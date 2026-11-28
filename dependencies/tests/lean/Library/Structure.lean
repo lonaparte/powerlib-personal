@@ -105,7 +105,7 @@ saturation and saturated windings, core flux, perfect coupling, harmonics and th
 DC link, switching, foreign objects and the gain of parity–time links). -/
 def engineeringEntries : Array Name := #[
   `theorem.Passive, `theorem.Passive.PH, `theorem.Grid.RLNetwork, `theorem.Grid.GridImpedance,
-  `theorem.Grid.ModulationTransfer, `theorem.generated.Conversion,
+  `theorem.Grid.ModulationTransfer, `theorem.Grid.MeasurementPoint, `theorem.generated.Conversion,
   `theorem.generated.LCLConversion, `theorem.GridTiedConverter.CurrentControl, `theorem.Drives,
   `theorem.PowerSystem.Frequency, `theorem.GridTiedConverter.GFL,
   `theorem.GridTiedConverter.GFL.DCLink, `theorem.GridTiedConverter.GFL.DCLink.PLLDC,
