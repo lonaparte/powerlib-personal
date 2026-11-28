@@ -1,4 +1,5 @@
 import theorem.Asymptotics.GaussianMoments
+import theorem.Dynamics.Calculus
 
 /-! # Fold slow passage: the inner Riccati problem and its solvability condition
 
@@ -37,7 +38,7 @@ Results.
 * The solvability functional `λ* = 1 - π^{-1/2} ∫ e^{-τ²} φ(τ) dτ` (`solvabilityShift`): equals
   `1` for every odd `φ`, equals `1/2` for `φ = τ²`.
 * Constant-rate ramp: time translation `τ ↦ τ + λ` maps solutions of `X' = τ + X²` onto
-  solutions of `X' = λ + τ + X²` and back (`riccatiRamp_shift`, `riccatiRamp_unshift`), so `λ`
+  solutions of `X' = λ + τ + X²` and back (`riccatiRamp_translate`), so `λ`
   cannot act as a threshold parameter.
 * Riccati–Schrödinger link: if `u ≠ 0` solves `-u'' + τ² u = λ u`, then `X = -u'/u` solves the
   grazing problem (`riccatiGraze_of_schrodinger`); the ground state `u = e^{-τ²/2}` has `λ = 1`
@@ -135,27 +136,24 @@ iff `η' = 2τη + (λ - 1) + η²` there. -/
   rw [solvabilityShift, integral_mul_const, Asymptotics.integral_exp_neg_sq]
   field_simp
 
-/-- Constant-rate ramp: if `X` solves `X' = τ + X²`, then `Y(τ) = X(τ + λ)` solves
-`Y' = λ + τ + Y²`. The margin parameter is absorbed by a time translation. -/
-@[tmio M, powerlib_foundation] theorem riccatiRamp_shift {X : ℝ → ℝ}
-    (hX : ∀ τ, HasDerivAt X (riccatiRamp 0 τ (X τ)) τ) (lam : ℝ) :
-    ∀ τ, HasDerivAt (fun s => X (s + lam)) (riccatiRamp lam τ (X (τ + lam))) τ := by
-  intro τ
-  have h := (hX (τ + lam)).comp τ ((hasDerivAt_id' τ).add_const lam)
-  rw [show riccatiRamp lam τ (X (τ + lam)) = riccatiRamp 0 (τ + lam) (X (τ + lam)) * 1 by
-    simp only [riccatiRamp]; ring]
-  exact h
-
-/-- Converse of `riccatiRamp_shift`: every solution of the ramp problem with parameter `λ` is
-a time translate of a solution with `λ = 0`. -/
-@[tmio M, powerlib_foundation] theorem riccatiRamp_unshift {Y : ℝ → ℝ} (lam : ℝ)
-    (hY : ∀ τ, HasDerivAt Y (riccatiRamp lam τ (Y τ)) τ) :
-    ∀ τ, HasDerivAt (fun s => Y (s - lam)) (riccatiRamp 0 τ (Y (τ - lam))) τ := by
-  intro τ
-  have h := (hY (τ - lam)).comp τ ((hasDerivAt_id' τ).sub_const lam)
-  rw [show riccatiRamp 0 τ (Y (τ - lam)) = riccatiRamp lam (τ - lam) (Y (τ - lam)) * 1 by
-    simp only [riccatiRamp]; ring]
-  exact h
+/-- Constant-rate ramp: time translation maps the solutions of `X' = τ + X²` onto the solutions
+of `Y' = λ + τ + Y²` (`Y(τ) = X(τ + λ)`) and back. The margin parameter is absorbed by a time
+translation. -/
+@[tmio M, powerlib_foundation] theorem riccatiRamp_translate {X : ℝ → ℝ} (lam : ℝ) :
+    (∀ τ, HasDerivAt X (riccatiRamp 0 τ (X τ)) τ) ↔
+      ∀ τ, HasDerivAt (fun s => X (s + lam)) (riccatiRamp lam τ (X (τ + lam))) τ := by
+  constructor
+  · intro hX τ
+    have h := (hX (τ + lam)).comp τ ((hasDerivAt_id' τ).add_const lam)
+    rw [show riccatiRamp lam τ (X (τ + lam)) = riccatiRamp 0 (τ + lam) (X (τ + lam)) * 1 by
+      simp only [riccatiRamp]; ring]
+    exact h
+  · intro hY τ
+    have h := (hY (τ - lam)).comp τ ((hasDerivAt_id' τ).sub_const lam)
+    simp only [Function.comp_def, sub_add_cancel] at h
+    rw [show riccatiRamp 0 τ (X τ) = riccatiRamp lam (τ - lam) (X τ) * 1 by
+      simp only [riccatiRamp]; ring]
+    exact h
 
 /-- Riccati–Schrödinger link: a nonvanishing solution of `-u'' + τ² u = λ u` gives the
 solution `X = -u'/u` of the grazing inner problem. -/
@@ -366,24 +364,18 @@ stays strictly below the separatrix `X = τ` for as long as it exists. -/
   rcases lt_or_eq_of_le hle' with hlt | heq
   · linarith
   exfalso
-  have hd := (hη τ hτ).tendsto_slope_zero_left
   have hslope : riccatiGraze lam τ (X τ) - 1 < 0 := by
     have hXτ : X τ = τ := by linarith
     simp only [riccatiGraze, hXτ]; linarith
-  have hev : ∀ᶠ t in 𝓝[<] (0 : ℝ), t⁻¹ • ((X (τ + t) - (τ + t)) - (X τ - τ)) < 0 :=
-    hd.eventually (gt_mem_nhds hslope)
-  have hev2 : ∀ᶠ t in 𝓝[<] (0 : ℝ), τ₁ - τ < t :=
-    nhdsWithin_le_nhds (eventually_gt_nhds (by linarith))
-  obtain ⟨t, ht, ht2, htneg⟩ := (hev.and (hev2.and self_mem_nhdsWithin)).exists
-  have htn : t < 0 := htneg
-  rw [heq, sub_zero, smul_eq_mul] at ht
-  have hpos : 0 < X (τ + t) - (τ + t) := by
-    by_contra hc
-    push Not at hc
-    have : 0 ≤ t⁻¹ * (X (τ + t) - (τ + t)) :=
-      mul_nonneg_of_nonpos_of_nonpos (inv_lt_zero.mpr htn).le hc
-    linarith
-  have := hle (τ + t) ⟨by linarith, by linarith⟩
+  -- `η` has negative slope at its zero `τ`, so it is positive just before `τ`
+  have hη' : HasDerivAt (fun s => -(X s - s)) (-(riccatiGraze lam τ (X τ) - 1)) τ :=
+    (hη τ hτ).neg
+  have hev := (Dynamics.eventually_sign_of_hasDerivAt hη' (by rw [heq, neg_zero])
+    (by linarith)).1
+  have hev2 : ∀ᶠ μ in 𝓝[<] τ, τ₁ < μ := nhdsWithin_le_nhds (eventually_gt_nhds h)
+  obtain ⟨μ, hμ, hμ1, hμτ⟩ := (hev.and (hev2.and self_mem_nhdsWithin)).exists
+  have hμτ' : μ < τ := hμτ
+  have := hle μ ⟨hμ1.le, hμτ'.le.trans hτ⟩
   linarith
 
 /-- **The critical value `λ = 1`.** The only solution of `X' = 1 − τ² + X²` that leaves the
@@ -455,8 +447,8 @@ attracting branch and exists for all `τ ∈ ℝ` is the separatrix `X = τ`. -/
   push Not at h2
   linarith
 
-/-- Consequently a global solution leaving the attracting branch exists only for `λ ≤ 1`, and at
-`λ = 1` it is the separatrix itself. -/
+/-- Consequently a global solution leaving the attracting branch exists only for `λ ≤ 1` (that
+at `λ = 1` it is the separatrix itself is `riccatiGraze_critical_eq`). -/
 @[tmio TM, powerlib_foundation] theorem le_one_of_global_branch
     (hX : ∀ τ, HasDerivAt X (riccatiGraze lam τ (X τ)) τ)
     (hbranch : Tendsto (fun τ => X τ - τ) atBot (𝓝 0)) : lam ≤ 1 := by

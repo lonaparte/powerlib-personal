@@ -160,13 +160,12 @@ the grid q-voltage alone. -/
   rw [this]
   positivity
 
-/-- The sign of the normal-form coefficient for gains of opposite signs:
-`k_p k_i < 0 → κ > 0`. -/
-@[tmio M, powerlib_domain] private theorem model_kappa_pos {m : Model} (hD0 : m.params.D0 ≠ 0)
-    (hdet : 0 < (jac m.params m.θ).det) :
-    m.params.kp * m.params.ki < 0 →
-      0 < hopfκ (m.params.V * Real.cos m.θ) (m.params.V * Real.sin m.θ)
-        (m.params.kp / m.params.D0) := by
+/-- The normal-form coefficient has the sign opposite to the gain product:
+`κ · (k_p k_i) < 0` for `k_p k_i ≠ 0` (supercritical for gains of opposite signs). -/
+@[tmio M, powerlib_domain] private theorem model_kappa_mul_neg {m : Model} (hD0 : m.params.D0 ≠ 0)
+    (hdet : 0 < (jac m.params m.θ).det) (hk : m.params.kp * m.params.ki ≠ 0) :
+    hopfκ (m.params.V * Real.cos m.θ) (m.params.V * Real.sin m.θ)
+        (m.params.kp / m.params.D0) * (m.params.kp * m.params.ki) < 0 := by
   have hA := model_Vcos_ne_zero hD0 hdet
   have hq := model_ratio_pos hD0 hdet
   set A := m.params.V * Real.cos m.θ
@@ -178,43 +177,13 @@ the grid q-voltage alone. -/
   have hprod : m.params.kp / m.params.D0 / A * (m.params.ki / m.params.D0 / A) =
       m.params.kp * m.params.ki / (m.params.D0 * A) ^ 2 := by
     field_simp
-  have hDA : 0 < (m.params.D0 * A) ^ 2 := by positivity
-  rw [hκ]
-  intro hk
-  have h1 : m.params.kp / m.params.D0 / A * (m.params.ki / m.params.D0 / A) < 0 := by
-    rw [hprod]; exact div_neg_of_neg_of_pos hk hDA
-  have h2 : m.params.kp / m.params.D0 / A < 0 := by
-    by_contra hc; push Not at hc; nlinarith
-  have h3 : -(A ^ 2 + B ^ 2) / 16 < 0 := by linarith
-  nlinarith
-
-/-- The sign of the normal-form coefficient for gains of equal signs:
-`k_p k_i > 0 → κ < 0`. -/
-@[tmio M, powerlib_domain] private theorem model_kappa_neg {m : Model} (hD0 : m.params.D0 ≠ 0)
-    (hdet : 0 < (jac m.params m.θ).det) :
-    0 < m.params.kp * m.params.ki →
-      hopfκ (m.params.V * Real.cos m.θ) (m.params.V * Real.sin m.θ)
-        (m.params.kp / m.params.D0) < 0 := by
-  have hA := model_Vcos_ne_zero hD0 hdet
-  have hq := model_ratio_pos hD0 hdet
-  set A := m.params.V * Real.cos m.θ
-  set B := m.params.V * Real.sin m.θ
-  have hAB : 0 < A ^ 2 + B ^ 2 := by positivity
-  have hκ : hopfκ A B (m.params.kp / m.params.D0) =
-      -(A ^ 2 + B ^ 2) / 16 * (m.params.kp / m.params.D0 / A) := by
-    unfold hopfκ; field_simp
-  have hprod : m.params.kp / m.params.D0 / A * (m.params.ki / m.params.D0 / A) =
-      m.params.kp * m.params.ki / (m.params.D0 * A) ^ 2 := by
-    field_simp
-  have hDA : 0 < (m.params.D0 * A) ^ 2 := by positivity
-  rw [hκ]
-  intro hk
-  have h1 : 0 < m.params.kp / m.params.D0 / A * (m.params.ki / m.params.D0 / A) := by
-    rw [hprod]; exact div_pos hk hDA
-  have h2 : 0 < m.params.kp / m.params.D0 / A := by
-    by_contra hc; push Not at hc; nlinarith
-  have h3 : -(A ^ 2 + B ^ 2) / 16 < 0 := by linarith
-  nlinarith
+  have h1 : 0 < m.params.kp / m.params.D0 / A * (m.params.kp * m.params.ki) *
+      (m.params.ki / m.params.D0 / A) := by
+    rw [mul_right_comm, hprod, div_mul_eq_mul_div, ← sq]
+    exact div_pos (lt_of_le_of_ne (sq_nonneg _) (pow_ne_zero 2 hk).symm) (by positivity)
+  have h2 := pos_of_mul_pos_left h1 hq.le
+  rw [hκ, mul_assoc]
+  exact mul_neg_of_neg_of_pos (by linarith) h2
 
 end Boundary
 
@@ -222,33 +191,16 @@ end Boundary
 
 section Members
 
-/-- An equilibrium of the translated field with a nondegenerate loop is balanced. -/
-@[tmio M, powerlib_domain] private theorem balance_of_model_field_zero {m : Model} (h : m.field 0 = 0) :
-    m.params.V * Real.sin m.θ = -(m.params.Xg * m.params.Id) := by
-  have h0 := congrArg (fun y : Dynamics.State 2 => y 0) h
-  have h1 := congrArg (fun y : Dynamics.State 2 => y 1) h
-  simp only [PiLp.zero_apply] at h0 h1
-  rw [model_field1, h0] at h1
-  simp only [PiLp.zero_apply, zero_add, mul_zero, zero_mul, sub_zero] at h1
-  unfold gridQ at h1
-  linarith
-
 /-- With a degenerate loop `D₀ = 0` the angle is frozen. -/
 @[tmio TM, powerlib_domain] private theorem not_las_of_D0_eq_zero {m : Model} (hD0 : m.params.D0 = 0) :
     connection% (m ∉ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold TMIO.Statement
   rw [(connection_proof% family_isAutonomous.mem_den_flow)]
   change ¬ LocalAsymptoticStable m.field 0
-  have hd : ∀ z : Dynamics.State 2, HasFDerivAt (fun z : Dynamics.State 2 => -(z 0))
-      (-(PiLp.proj 2 (fun _ : Fin 2 => ℝ) 0 : Dynamics.State 2 →L[ℝ] ℝ)) z := fun z =>
-    ((PiLp.proj 2 (fun _ : Fin 2 => ℝ) (0 : Fin 2) :
-      Dynamics.State 2 →L[ℝ] ℝ).hasFDerivAt (x := z)).neg
-  refine Dynamics.not_localAsymptoticStable_of_eventually_lie_nonpos m.field_contDiff
-    (fun z => (hd z).differentiableAt) (Eventually.of_forall fun z => ?_)
-    (Dynamics.frequently_of_forall_smul (EuclideanSpace.single 0 1) fun t ht => ?_)
-  · rw [(hd z).fderiv]
-    simp [model_field0, hD0]
-  · simp [ht]
+  refine Dynamics.not_localAsymptoticStable_of_linear_lie_nonpos m.field_contDiff
+    (ℓ := -(PiLp.proj 2 (fun _ : Fin 2 => ℝ) 0 : Dynamics.State 2 →L[ℝ] ℝ))
+    (fun h => by simpa using DFunLike.congr_fun h (EuclideanSpace.single 0 1))
+    (Eventually.of_forall fun z => by simp [model_field0, hD0])
 
 /-- A singular Jacobian (`det J = 0`) at a balanced point with `D₀ ≠ 0`: no local asymptotic
 stability (a line of equilibria for `k_i = 0` or `V = 0`, the fold `cos θ* = 0` otherwise). -/
@@ -301,28 +253,18 @@ stability (a line of equilibria for `k_i = 0` or `V = 0`, the fold `cos θ* = 0`
     have := Real.sin_sq_add_cos_sq m.θ
     rw [hs, hc] at this
     norm_num at this
-  have hd : ∀ z : Dynamics.State 2, HasFDerivAt (fun z : Dynamics.State 2 => -B * (z 1 - b * z 0))
-      ((-B) • ((PiLp.proj 2 (fun _ : Fin 2 => ℝ) 1 : Dynamics.State 2 →L[ℝ] ℝ) -
-        b • (PiLp.proj 2 (fun _ : Fin 2 => ℝ) 0 : Dynamics.State 2 →L[ℝ] ℝ))) z := fun z => by
-    have h0 := (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (0 : Fin 2) :
-      Dynamics.State 2 →L[ℝ] ℝ).hasFDerivAt (x := z)
-    have h1 := (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (1 : Fin 2) :
-      Dynamics.State 2 →L[ℝ] ℝ).hasFDerivAt (x := z)
-    exact ((h1.sub (h0.const_mul b)).const_mul (-B)).congr_fderiv (by ext v; simp)
-  refine Dynamics.not_localAsymptoticStable_of_eventually_lie_nonpos m.field_contDiff
-    (fun z => (hd z).differentiableAt) (Eventually.of_forall fun z => ?_)
-    (Dynamics.frequently_of_forall_smul (EuclideanSpace.single 1 B) fun t ht => ?_)
-  · rw [(hd z).fderiv]
-    have h1 := model_hg1 heq z
-    rw [hc, mul_zero, neg_zero, zero_mul, zero_add] at h1
-    have hcos := Real.cos_le_one (z 0)
-    simp only [smul_apply, sub_apply, PiLp.proj_apply, smul_eq_mul]
-    rw [h1]
-    unfold hopfN
-    nlinarith [sq_nonneg B]
-  · simp only [PiLp.zero_apply, mul_zero, sub_zero]
-    simp
-    nlinarith [sq_pos_of_ne_zero hBne]
+  refine Dynamics.not_localAsymptoticStable_of_linear_lie_nonpos m.field_contDiff
+    (ℓ := (-B) • ((PiLp.proj 2 (fun _ : Fin 2 => ℝ) 1 : Dynamics.State 2 →L[ℝ] ℝ) -
+        b • (PiLp.proj 2 (fun _ : Fin 2 => ℝ) 0 : Dynamics.State 2 →L[ℝ] ℝ)))
+    (fun h => hBne (by simpa using DFunLike.congr_fun h (EuclideanSpace.single 1 1)))
+    (Eventually.of_forall fun z => ?_)
+  have h1 := model_hg1 heq z
+  rw [hc, mul_zero, neg_zero, zero_mul, zero_add] at h1
+  have hcos := Real.cos_le_one (z 0)
+  simp only [smul_apply, sub_apply, PiLp.proj_apply, smul_eq_mul]
+  rw [h1]
+  unfold hopfN
+  nlinarith [sq_nonneg B]
 
 /-- A boundary point without proportional gain (`k_p = 0`) conserves an energy. -/
 @[tmio TM, powerlib_domain] private theorem not_las_of_hopf_kp_eq_zero {m : Model}
@@ -357,7 +299,8 @@ normal-form polynomial `hopfW` has derivative `−κ (φ² + (α/A) w²)² + O(s
   have hA := model_Vcos_ne_zero hD0 hdet
   have hα := model_kiD0_ne_zero hD0 hdet
   have hq := model_ratio_pos hD0 hdet
-  exact localAsymptoticStable_of_sineLienard hA hα hq (model_kappa_pos hD0 hdet hk)
+  have hκ := model_kappa_mul_neg hD0 hdet hk.ne
+  exact localAsymptoticStable_of_sineLienard hA hα hq (by nlinarith)
     m.field_contDiff
     (model_hg0 heq hD0 htr) (model_hg1 heq)
 
@@ -374,7 +317,8 @@ subcritical Hopf point, unstable (Chetaev with the normal-form polynomial, `κ <
   have hA := model_Vcos_ne_zero hD0 hdet
   have hα := model_kiD0_ne_zero hD0 hdet
   have hq := model_ratio_pos hD0 hdet
-  exact unstable_of_sineLienard hA hα hq (model_kappa_neg hD0 hdet hk) m.field_contDiff
+  have hκ := model_kappa_mul_neg hD0 hdet hk.ne'
+  exact unstable_of_sineLienard hA hα hq (by nlinarith) m.field_contDiff
     (model_hg0 heq hD0 htr) (model_hg1 heq)
 
 /-- Rate-coupled GFL PLL with physical gains (`V, k_p, k_i, ω_s > 0`, `D₀ > 0`, `cos θ > 0`)
@@ -388,36 +332,6 @@ exactly at the boundary angle `tan θ = ω_s k_p / k_i`: the operating point is 
   have htr := trace_jac_eq_zero_of_tan_eq p hki hωs hcos heq htan
   have hdet := det_jac_pos p hD0 hV hki hcos
   exact mem_den_unstable_of_hopf (Model.mk p θ) heq hD0.ne' htr hdet (mul_pos hkp hki)
-
-/-- With physical gains the operating point is locally asymptotically stable exactly below the
-boundary angle: `tan θ < ω_s k_p / k_i` (`V, k_p, k_i, ω_s > 0`, `D₀ > 0`, `cos θ > 0`,
-`V sin θ = −X_g i_d`). -/
-@[tmio TM, powerlib_domain] theorem mem_den_locallyAsymptoticallyStable_iff_tan_lt (p : Params)
-    (hD0 : 0 < p.D0) (hV : 0 < p.V) (hkp : 0 < p.kp) (hki : 0 < p.ki) (hωs : 0 < p.ωs) {θ : ℝ}
-    (hcos : 0 < Real.cos θ) (heq : p.V * Real.sin θ = -(p.Xg * p.Id)) :
-    connection% (Model.mk p θ ∈ family.den (.flow .locallyAsymptoticallyStable) ↔
-      Model.mk p θ ∈ {m : Model | Real.tan m.θ < m.params.ωs * m.params.kp / m.params.ki}) := by
-  unfold powerlib.TMIO.Statement
-  rw [Set.mem_ofPred_eq]
-  constructor
-  · intro h
-    by_contra hc
-    push Not at hc
-    have hu : Model.mk p θ ∈ family.den (.flow .unstable) := by
-      rcases hc.lt_or_eq with hc | hc
-      · have := mem_den_unstable_of_tan_gt p hD0 hV hki hωs hcos heq hc
-        unfold powerlib.TMIO.Statement at this
-        exact this
-      · have := mem_den_unstable_of_tan_eq p hD0 hV hkp hki hωs hcos heq hc.symm
-        unfold powerlib.TMIO.Statement at this
-        exact this
-    rw [(connection_proof% family_isAutonomous.mem_den_flow)] at h hu
-    exact hu h.1
-  · intro h
-    have := mem_den_locallyExponentiallyStable_of_tan_lt p hD0 hV hki hωs hcos heq h
-    unfold powerlib.TMIO.Statement at this
-    rw [(connection_proof% family_isAutonomous.mem_den_flow)] at this ⊢
-    exact Flow.locallyExponentiallyStable_localAsymptoticStable this
 
 /-- **Complete membership of the local asymptotic sentence.** A rate-coupled PLL model is locally
 asymptotically stable at `(θ*, 0)` exactly when the point is balanced with a nondegenerate loop
@@ -456,7 +370,7 @@ non-equilibrium or `D₀ = 0` (frozen angle); `det J < 0` or `tr J > 0` (linear 
       by_contra h
       exact Dynamics.unstable_of_ne_zero m.field_contDiff h hLAS.1
     have hD0 : m.params.D0 ≠ 0 := fun h => (fun hFlowConnection => (not_las_of_D0_eq_zero h) (family_isAutonomous.mem_den_flow.mpr hFlowConnection)) hLAS
-    have heq := balance_of_model_field_zero hf0
+    have heq := (field_equilibrium_eq_zero_iff m.params).mp (by simpa [Model.field] using hf0)
     have he : Meets m .equilibrium := ⟨heq, hD0⟩
     have hdet : 0 < (jac m.params m.θ).det := by
       rcases lt_trichotomy (jac m.params m.θ).det 0 with h | h | h
@@ -487,6 +401,24 @@ non-equilibrium or `D₀ = 0` (frozen angle); `det J < 0` or `tr J > 0` (linear 
       exact (family_isAutonomous.mem_den_flow.mp
         (mem_den_locallyAsymptoticallyStable_of_hopf m he.1 he.2 htr hdet hk))
 
+/-- With physical gains the operating point is locally asymptotically stable exactly below the
+boundary angle: `tan θ < ω_s k_p / k_i` (`V, k_p, k_i, ω_s > 0`, `D₀ > 0`, `cos θ > 0`,
+`V sin θ = −X_g i_d`). -/
+@[tmio TM, powerlib_domain] theorem mem_den_locallyAsymptoticallyStable_iff_tan_lt (p : Params)
+    (hD0 : 0 < p.D0) (hV : 0 < p.V) (hkp : 0 < p.kp) (hki : 0 < p.ki) (hωs : 0 < p.ωs) {θ : ℝ}
+    (hcos : 0 < Real.cos θ) (heq : p.V * Real.sin θ = -(p.Xg * p.Id)) :
+    connection% (Model.mk p θ ∈ family.den (.flow .locallyAsymptoticallyStable) ↔
+      Model.mk p θ ∈ {m : Model | Real.tan m.θ < m.params.ωs * m.params.kp / m.params.ki}) := by
+  have h := mem_den_locallyAsymptoticallyStable_iff (Model.mk p θ)
+  have htr := trace_jac_neg_iff p hD0 hV hki hωs hcos heq
+  unfold powerlib.TMIO.Statement at h ⊢
+  rw [h, Set.mem_ofPred_eq, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨-, -, hneg | ⟨-, hk⟩⟩
+    · exact htr.mp hneg
+    · exact absurd hk (not_lt.mpr (mul_pos hkp hki).le)
+  · exact fun h' => ⟨⟨heq, hD0.ne'⟩, det_jac_pos p hD0 hV hki hcos, Or.inl (htr.mpr h')⟩
+
 /-! ### The local asymptotic translation is not exact -/
 
 /-- A supercritical boundary PLL: `V = √2`, `X_g = ω_s = 1`, `k_p = −1/2`, `k_i = 1/2`,
@@ -503,20 +435,16 @@ def supercriticalPLL : Model := ⟨⟨Real.sqrt 2, ⟨0, 1, 0⟩, 1, -1 / 2, 1 /
     Real.sin_pi_div_four]
   linear_combination (-1 / 2 : ℝ) * h2
 
-/-- The supercritical boundary PLL has `D₀ ≠ 0` (`D₀ = 1/2`). -/
-@[tmio M, powerlib_domain] private theorem supercriticalPLL_D0_ne_zero :
-    supercriticalPLL.params.D0 ≠ 0 := by
-  have hD0 : supercriticalPLL.params.D0 = 1 / 2 := by
-    simp [Passive.SeriesRLC.reactance, Params.Xg, supercriticalPLL, Params.D0, Params.Lg]; norm_num
-  rw [hD0]; norm_num
+/-- The supercritical boundary PLL has `D₀ = 1/2`. -/
+@[tmio M, powerlib_domain] private theorem supercriticalPLL_D0 :
+    supercriticalPLL.params.D0 = 1 / 2 := by
+  simp [Passive.SeriesRLC.reactance, Params.Xg, supercriticalPLL, Params.D0, Params.Lg]; norm_num
 
 /-- The supercritical boundary PLL lies on the boundary: `tr J = 0`. -/
 @[tmio M, powerlib_domain] private theorem supercriticalPLL_trace_jac :
     (jac supercriticalPLL.params supercriticalPLL.θ).trace = 0 := by
   have h2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have hD0 : supercriticalPLL.params.D0 = 1 / 2 := by
-    simp [Passive.SeriesRLC.reactance, Params.Xg, supercriticalPLL, Params.D0, Params.Lg]; norm_num
-  rw [trace_jac, hD0]
+  rw [trace_jac, supercriticalPLL_D0]
   simp only [Passive.SeriesRLC.reactance, Params.Xg, supercriticalPLL, Real.cos_neg,
       Real.cos_pi_div_four, Params.Lg]
   linear_combination (1 / 2 : ℝ) * h2
@@ -525,9 +453,7 @@ def supercriticalPLL : Model := ⟨⟨Real.sqrt 2, ⟨0, 1, 0⟩, 1, -1 / 2, 1 /
 @[tmio M, powerlib_domain] private theorem supercriticalPLL_det_jac_pos :
     0 < (jac supercriticalPLL.params supercriticalPLL.θ).det := by
   have h2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have hD0 : supercriticalPLL.params.D0 = 1 / 2 := by
-    simp [Passive.SeriesRLC.reactance, Params.Xg, supercriticalPLL, Params.D0, Params.Lg]; norm_num
-  rw [det_jac _ (by rw [hD0]; norm_num), hD0]
+  rw [det_jac _ (by rw [supercriticalPLL_D0]; norm_num), supercriticalPLL_D0]
   simp only [supercriticalPLL, Real.cos_neg, Real.cos_pi_div_four]
   nlinarith [h2]
 
@@ -540,7 +466,7 @@ def supercriticalPLL : Model := ⟨⟨Real.sqrt 2, ⟨0, 1, 0⟩, 1, -1 / 2, 1 /
 @[tmio TM, powerlib_domain] theorem supercriticalPLL_mem_den_locallyAsymptoticallyStable :
     connection% (supercriticalPLL ∈ family.den (.flow .locallyAsymptoticallyStable)) := by
   exact mem_den_locallyAsymptoticallyStable_of_hopf supercriticalPLL supercriticalPLL_balance
-    supercriticalPLL_D0_ne_zero supercriticalPLL_trace_jac supercriticalPLL_det_jac_pos
+    (by rw [supercriticalPLL_D0]; norm_num) supercriticalPLL_trace_jac supercriticalPLL_det_jac_pos
     supercriticalPLL_kp_mul_ki_neg
 
 /-- **The local asymptotic translation is not exact.** The supercritical boundary PLL is locally

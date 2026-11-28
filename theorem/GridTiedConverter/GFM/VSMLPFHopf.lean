@@ -27,7 +27,10 @@ the loop is exactly `ȧ = b`, `ḃ = −H a − G`, `ċ = −λ c − G`, where
 Hence `g₂ = −ω_c P₀ / (2M)`, `g₃ = −ω_c K / (6M)` and the weak-focus coefficient of
 `Dynamics.Degenerate.localAsymptoticStable_of_hopf_weakFocus` is
 `κ = (ω_c P₀ / M)² (8H + λ²)/2 + H λ ω_c K (4H + λ²)/(2M) > 0`: every physical boundary model is a
-weak stable focus (a supercritical Hopf point), at every load.
+weak stable focus (a supercritical Hopf point), at every load. The third-order Liénard form of
+the lossy loop (`VSMLPFLossy.lienardField_eq_transport`, `λ`, `H` as here) and the absence of a
+Bogdanov–Takens point with damping (`VSMLPF.two_le_rootMultiplicity_zero_iff`) are in
+`theorem/GridTiedConverter/GFM/Bifurcation.lean`.
 
 Family and connection conclusions.
 No new family: connection conclusions on `VSMLPF.family`.
@@ -39,7 +42,11 @@ No new family: connection conclusions on `VSMLPF.family`.
   `VSMLPF.mem_den_unstable_of_K_neg`); at `K = 0` (a fold, or a vanishing power curve)
   `S = D ω_c (δ − δ*) + M ω_c ω − (P_f − P₀)` changes at the rate `ω_c P₀ (1 − cos(δ − δ*))`, which
   has one sign, so states arbitrarily close with `S` of the other sign never reach the operating
-  point (`Dynamics.not_localAsymptoticStable_of_lie_nonpos`). No case is left open.
+  point (`Dynamics.not_localAsymptoticStable_of_linear_lie_nonpos`). No case is left open.
+  For Lyapunov stability at `K = 0`, a fold (`K₀ ≠ 0`) is unstable and a vanishing power curve
+  is Lyapunov stable (`VSMLPF.mem_den_unstable_of_fold`,
+  `VSMLPF.mem_den_lyapunovStable_iff_of_physical`, in
+  `theorem/GridTiedConverter/GFM/VSMLPFFold.lean`).
 * `VSMLPF.not_exactUnder_locallyAsymptoticallyStable` (the local asymptotic translation is **not**
   exact within positive `M, D, ω_c`): it asks for the strict fast-filter condition, but the
   boundary model `VSMLPF.hopfBoundary` (`M = D = ω_c = 1`, `P₀ = 0`, `K₀ = 2`, `δ* = 0`, so
@@ -48,12 +55,18 @@ No new family: connection conclusions on `VSMLPF.family`.
   (`VSMLPF.hopfBoundary_not_mem_den_locallyExponentiallyStable`).
 * `VSMLPF.locallyAsymptoticallyStable_iff`: at the loading angle (`|P₀| < K₀`, positive
   parameters) local asymptotic stability holds iff `K ≤ D ω_c + D²/M`, the boundary included
-  (compare `VSMLPF.locallyExponentiallyStable_iff`, which must exclude it).
+  (compare `VSMLPF.locallyExponentiallyStable_iff`: strict `K < D ω_c + D²/M`).
+* On a lossy line (`theorem/GridTiedConverter/GFM/VSMLPFLossy.lean`, read through
+  `VSMLPFLossy.den_eq_preimage` with `P₀ = P_ref − c₀`) the boundary is a weak stable focus at
+  every load and line angle (`VSMLPFLossy.mem_den_locallyAsymptoticallyStable_of_hopf`), with the
+  same denotation (`VSMLPFLossy.mem_den_locallyAsymptoticallyStable_iff_of_physical`) and
+  loading-angle boundary (`VSMLPFLossy.locallyAsymptoticallyStable_iff`).
 
-Scope note: a SymPy computation (untrusted, not a library result) gives the first Lyapunov
-coefficient on the boundary as a negative multiple of
-`D⁸ + 8D⁶M²h² + 14D⁴M⁴h⁴ + 8D²M⁶h⁶ + M⁸h⁸ + P₀² M² (D⁴ + 10 D²M²h² + M⁴h⁴)`, `h² = D ω_c / M`;
-the formal proof uses only the explicit Lyapunov function.
+Scope note: the first Lyapunov coefficient on the boundary is a negative multiple of
+`D⁸ + 8D⁶M²h² + 14D⁴M⁴h⁴ + 8D²M⁶h⁶ + M⁸h⁸ + P₀² M² (D⁴ + 10 D²M²h² + M⁴h⁴)`, `h² = D ω_c / M`
+(`VSMLPF.firstLyapunov_eq`, `VSMLPF.firstLyapunov_eq_neg_mul_hopfCoeff` in
+`theorem/GridTiedConverter/GFM/HopfCoefficient.lean`); the proof here uses only the explicit
+Lyapunov function.
 -/
 
 noncomputable section
@@ -122,14 +135,6 @@ def hopfCoord (m : Model) : State 3 →L[ℝ] State 3 :=
   rw [Real.sin_add, ← hb, Model.K]
   ring
 
-/-- `‖(0, 0, t)‖ = |t|`. -/
-@[tmio T, powerlib_foundation] private theorem norm_mk3_zero_zero (t : ℝ) : ‖mk3 0 0 t‖ = |t| := by
-  have h : ‖mk3 0 0 t‖ ^ 2 = t ^ 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three]
-    simp
-  rw [← abs_norm, ← sq_eq_sq_iff_abs_eq_abs]
-  exact h
-
 /-- With `K = 0` at a balanced angle, `S = D ω_c (δ − δ*) + M ω_c ω − (P_f − P₀)` changes at the
 rate `ω_c P₀ (1 − cos(δ − δ*))`, of one sign: the operating point is not attractive. -/
 @[tmio TM, powerlib_domain] private theorem not_las_of_K_zero {m : Model} (hM : 0 < m.g.M) (hω : 0 < m.g.ωc)
@@ -138,9 +143,7 @@ rate `ω_c P₀ (1 − cos(δ − δ*))`, of one sign: the operating point is no
   unfold TMIO.Statement
   rw [(connection_proof% family_isAutonomous.mem_den_flow)]
   change ¬ LocalAsymptoticStable m.field 0
-  have hC : ContDiff ℝ 1 m.field := by
-    show ContDiff ℝ 1 fun z => m.g.field (z + m.point)
-    exact m.g.contDiff_field.comp (contDiff_id.add contDiff_const)
+  have hC : ContDiff ℝ 1 m.field := m.contDiff_field
   set S : State 3 →L[ℝ] ℝ := (m.g.D * m.g.ωc) • EuclideanSpace.proj (0 : Fin 3) +
     (m.g.M * m.g.ωc) • EuclideanSpace.proj (1 : Fin 3) - EuclideanSpace.proj (2 : Fin 3) with hS
   have hSz : ∀ z : State 3, S z = m.g.D * m.g.ωc * z 0 + m.g.M * m.g.ωc * z 1 - z 2 := by
@@ -159,32 +162,17 @@ rate `ω_c P₀ (1 − cos(δ − δ*))`, of one sign: the operating point is no
     ring
   have hcos : ∀ z : State 3, 0 ≤ 1 - Real.cos (z 0) := fun z => by
     linarith [Real.cos_le_one (z 0)]
+  have hS0 : S ≠ 0 := fun h => by simpa [hSz] using DFunLike.congr_fun h (mk3 0 0 1)
   rcases le_or_gt 0 m.g.P0 with hP | hP
-  · refine Dynamics.not_localAsymptoticStable_of_lie_nonpos (V := ⇑(-S)) (ρ := 1) hC
-      (-S).differentiable one_pos (fun x _ => ?_) (fun ε hε => ⟨mk3 0 0 (-(ε / 2)), ?_, ?_⟩)
-    · rw [(-S).fderiv]
-      show -S (m.field x) ≤ 0
-      rw [hSlie]
-      have := mul_nonneg (mul_nonneg hω.le hP) (hcos x)
-      linarith
-    · rw [sub_zero, norm_mk3_zero_zero, abs_neg, abs_of_pos (by linarith)]; linarith
-    · show -S (mk3 0 0 (-(ε / 2))) < -S 0
-      rw [hSz, hSz]
-      simp
-      linarith
-  · refine Dynamics.not_localAsymptoticStable_of_lie_nonpos (V := ⇑S) (ρ := 1) hC
-      S.differentiable one_pos (fun x _ => ?_) (fun ε hε => ⟨mk3 0 0 (ε / 2), ?_, ?_⟩)
-    · rw [S.fderiv, hSlie]
-      have h1 : 0 ≤ m.g.ωc * -m.g.P0 * (1 - Real.cos (x 0)) :=
-        mul_nonneg (mul_nonneg hω.le (neg_nonneg.mpr hP.le)) (hcos x)
-      have e : m.g.ωc * m.g.P0 * (1 - Real.cos (x 0)) =
-          -(m.g.ωc * -m.g.P0 * (1 - Real.cos (x 0))) := by ring
-      rw [e]
-      linarith
-    · rw [sub_zero, norm_mk3_zero_zero, abs_of_pos (by linarith)]; linarith
-    · rw [hSz, hSz]
-      simp
-      linarith
+  · refine Dynamics.not_localAsymptoticStable_of_linear_lie_nonpos hC (neg_ne_zero.mpr hS0)
+      (Filter.Eventually.of_forall fun x => ?_)
+    show -S (m.field x) ≤ 0
+    rw [hSlie]
+    linarith [mul_nonneg (mul_nonneg hω.le hP) (hcos x)]
+  · refine Dynamics.not_localAsymptoticStable_of_linear_lie_nonpos hC hS0
+      (Filter.Eventually.of_forall fun x => ?_)
+    rw [hSlie]
+    linarith [mul_nonneg (mul_nonneg hω.le (neg_nonneg.mpr hP.le)) (hcos x)]
 
 /-! ### Connection conclusions -/
 
@@ -199,9 +187,7 @@ every load. -/
   rw [(connection_proof% family_isAutonomous.mem_den_flow)]
   change LocalAsymptoticStable m.field 0
   have hMne : m.g.M ≠ 0 := hM.ne'
-  have hC : ContDiff ℝ 1 m.field := by
-    show ContDiff ℝ 1 fun z => m.g.field (z + m.point)
-    exact m.g.contDiff_field.comp (contDiff_id.add contDiff_const)
+  have hC : ContDiff ℝ 1 m.field := m.contDiff_field
   have hT : Function.Injective (hopfCoord m) := by
     refine (injective_iff_map_eq_zero (hopfCoord m)).mpr fun z hz => ?_
     have h0 := congrArg (fun w : State 3 => w 0) hz
@@ -300,9 +286,7 @@ is locally asymptotically stable exactly when the angle is balanced and
     have hls : LyapunovStable m.g.field m.point :=
       mem_den_flow_iff'.mp (family_isAutonomous.mem_den_flow (P := .lyapunovStable) |>.mpr hlas.1)
     have heq := Dynamics.isEquilibrium_of_lyapunovStable m.g.contDiff_field hls
-    have hb : m.g.K0 * Real.sin m.δ = m.g.P0 := by
-      have := ((m.g.field_eq_zero_iff hM.ne' hω.ne' _).mp heq).2.2
-      simpa [Model.point] using this
+    have hb : m.g.K0 * Real.sin m.δ = m.g.P0 := (m.field_point_eq_zero_iff hM.ne' hω.ne').mp heq
     refine ⟨hb, ?_, ?_⟩
     · rcases lt_trichotomy m.K 0 with hK | hK | hK
       · have hu := mem_den_unstable_of_K_neg m hM hD hω hb hK
@@ -338,7 +322,6 @@ def hopfBoundary : Model := ⟨⟨1, 1, 1, 0, 2⟩, 0⟩
     connection% (hopfBoundary ∉ family.den (.flow .locallyExponentiallyStable)) := by
   have hex := exactUnder_locallyExponentiallyStable
   unfold powerlib.TMIO.Statement at hex ⊢
-  unfold Family.ExactUnder TMIO.ExactUnder at hex
   intro h
   have hI : hopfBoundary ∈ TMIO.realize family.meets {.physical} := by
     rw [(connection_proof% TMIO.mem_realize)]
@@ -347,12 +330,9 @@ def hopfBoundary : Model := ⟨⟨1, 1, 1, 0, 2⟩, 0⟩
     subst hq
     show 0 < (1 : ℝ) ∧ 0 < (1 : ℝ) ∧ 0 < (1 : ℝ)
     norm_num
-  have h' : hopfBoundary ∈ TMIO.realize family.meets
-      (family.translate (.flow .locallyExponentiallyStable) ∪ {.physical}) := by
-    rw [hex]
-    exact ⟨h, hI⟩
-  rw [(connection_proof% TMIO.mem_realize)] at h'
-  have hf : Meets hopfBoundary .fastFilter := h' .fastFilter (by simp [family, translate])
+  have hf : Meets hopfBoundary .fastFilter :=
+    (TMIO.mem_realize _ _ _).mp ((Spectral.exactUnder_iff_forall.mp hex _ hI).mpr h)
+      .fastFilter (by simp [family, translate])
   norm_num [Meets, hopfBoundary, Model.K] at hf
 
 /-- **The local asymptotic translation is not exact within positive `M, D, ω_c`.** The translation
@@ -362,22 +342,14 @@ locally asymptotically stable. -/
     connection% (¬ family.ExactUnder {.physical} (.flow .locallyAsymptoticallyStable)) := by
   have hmem := hopfBoundary_mem_den_locallyAsymptoticallyStable
   unfold powerlib.TMIO.Statement at hmem ⊢
-  unfold Family.ExactUnder TMIO.ExactUnder
-  intro h
-  have hI : hopfBoundary ∈ TMIO.realize family.meets {.physical} := by
-    rw [(connection_proof% TMIO.mem_realize)]
-    intro q hq
-    rw [Set.mem_singleton_iff] at hq
-    subst hq
-    show 0 < (1 : ℝ) ∧ 0 < (1 : ℝ) ∧ 0 < (1 : ℝ)
-    norm_num
-  have h' : hopfBoundary ∈ TMIO.realize family.meets
-      (family.translate (.flow .locallyAsymptoticallyStable) ∪ {.physical}) := by
-    rw [h]
-    exact ⟨hmem, hI⟩
-  rw [(connection_proof% TMIO.mem_realize)] at h'
-  have hf : Meets hopfBoundary .fastFilter := h' .fastFilter (by simp [family, translate])
-  norm_num [Meets, hopfBoundary, Model.K] at hf
+  refine Spectral.not_exactUnder_of_witness ?_ hmem (q := .fastFilter)
+    (by simp [family, translate]) (by norm_num [family, Meets, hopfBoundary, Model.K])
+  rw [(connection_proof% TMIO.mem_realize)]
+  intro q hq
+  rw [Set.mem_singleton_iff] at hq
+  subst hq
+  show 0 < (1 : ℝ) ∧ 0 < (1 : ℝ) ∧ 0 < (1 : ℝ)
+  norm_num
 
 /-- At the loading angle (`|P₀| < K₀`, positive parameters) the equilibrium is locally
 asymptotically stable iff `K ≤ D ω_c + D²/M`: the Hopf boundary is included. -/

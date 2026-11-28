@@ -32,8 +32,8 @@ Nondegeneracy: `L_f, C_f, L_g ≠ 0`, `ω_g C_f ≠ 0`, `Δ ≠ 0`, `K_i^cc ≠ 
 `K_i^dc ≠ 0`, `ω_f ≠ 0`, `C_dc ≠ 0`, `v_dc^ref ≠ 0`.
 
 Source: work-sync `projects/vsc-stochastic-stability/notes/concepts/dc-link-dynamics.md` §1, §2,
-§7.2; code reference `simulation/src/.../models_dc.py` (`full_dynamics_dc`, `_alg_chain`,
-`_idref_const_power`).
+§7.2; code reference `simulation/src/.../models_dc.py` (the source's Python functions
+full_dynamics_dc, _alg_chain, _idref_const_power).
 
 Results.
 * Bridge-power invariant: `u = v_c + (R_f + jω L_f) i ⇒ u·i = v_c·i + R_f |i|²` is the filter's
@@ -181,11 +181,11 @@ def PbrAlg (θ : ℝ) : ℝ :=
         p.iqRef * ((1 - p.b) * sin θ + p.a * cos θ))) := by
   have s1 : p.vcD θ p.Vg 0 * p.iD θ + p.vcQ θ p.Vg 0 * p.iQ θ =
       (p.igQ θ p.Vg 0 * p.iD θ - p.igD θ p.Vg 0 * p.iQ θ) / p.wC := by
-    simp only [vcD, vcQ]; field_simp; ring
+    simp only [Network.vcD, Network.vcQ]; field_simp; ring
   have s2 : p.igQ θ p.Vg 0 * p.iD θ - p.igD θ p.Vg 0 * p.iQ θ =
       (-p.a * (p.iD θ ^ 2 + p.iQ θ ^ 2) + p.wC * p.Vg * ((1 - p.b) * p.iD θ - p.a * p.iQ θ)) /
         p.Δ := by
-    simp only [igD, igQ, solD, solQ]; field_simp; ring
+    simp only [Network.igD, Network.igQ, Network.solD, Network.solQ]; field_simp; ring
   have s3 : p.iD θ ^ 2 + p.iQ θ ^ 2 = p.idRef ^ 2 + p.iqRef ^ 2 := by
     simp only [Network.iD, Network.iQ, iparkD, iparkQ]
     linear_combination (p.idRef ^ 2 + p.iqRef ^ 2) * sin_sq_add_cos_sq θ
@@ -269,12 +269,6 @@ def qss13 (θ i : ℝ) : State 13 :=
   rw [idStar, p.qss13_11, p.qss13_12]
   field_simp; ring
 
-@[tmio T, powerlib_foundation] private lemma state13_ext_iff {x y : State 13} :
-    x = y ↔ ∀ i, x i = y i := by
-  constructor
-  · rintro rfl i; rfl
-  · intro h; ext i; exact h i
-
 /-- Coordinates `0 … 9` of a 13-state vector are those of its projection. -/
 @[tmio M, powerlib_domain] private lemma apply_eq_proj10 (x : State 13) (j : Fin 13)
     (hj : (j : ℕ) < 10) : x j = proj10 x ⟨j, hj⟩ := by
@@ -311,7 +305,7 @@ Static evidence on the model, not a connection conclusion. -/
     have hid : idStar d x = -(d.Kidc * x 11) := by simp [idStar, hvf]
     refine ⟨θ, idStar d x, hθ, ?_, ?_⟩
     · rw [← hP, Pbr, ← q.bridgePower_qss hKicc θ 0, ← hy]
-    · rw [state13_ext_iff]; intro j
+    · rw [PiLp.ext_iff]; intro j
       by_cases hj : (j : ℕ) < 10
       · rw [apply_eq_proj10 x j hj, hy]
         simp [qss13, hj, q]
@@ -326,7 +320,7 @@ Static evidence on the model, not a connection conclusion. -/
     have hid := p.idStar_qss13 d hKidc θ i
     have h10 : (p.withId i).field10 ((p.withId i).qssState θ 0) = 0 :=
       ((p.withId i).field10_eq_zero_iff hLf hCf hLg hwC hΔ hKicc hKi _).mpr ⟨θ, hθ, rfl⟩
-    rw [state13_ext_iff]; intro j
+    rw [PiLp.ext_iff]; intro j
     by_cases hj : (j : ℕ) < 10
     · have := p.field13_apply_lt d (p.qss13 d θ i) ⟨j, hj⟩
       rw [show Fin.castLE (by norm_num) (⟨j, hj⟩ : Fin 10) = j from Fin.ext rfl, hid, hq, h10]
@@ -384,20 +378,15 @@ def literatureField13 (x : State 13) : State 13 :=
 
 end Params
 
-/-- The reversal `diag(−1, −1, 1, 1, −1, −1, −1, −1, 1, 1, 1, 1, 1)` of the current coordinates
-of the 13-state model. -/
-abbrev currentReversal13 : Matrix (Fin 13) (Fin 13) ℝ :=
-  Dynamics.signMatrix ![-1, -1, 1, 1, -1, -1, -1, -1, 1, 1, 1, 1, 1]
-
 /-- §D8 boundary translation: the IN-positive 13-state field is the OUT-positive source field
-transported by the reversal of the current coordinates, with the frozen q-axis reference reversed
+transported by the reversal `diag(−1, −1, 1, 1, −1, −1, −1, −1, 1, 1, 1, 1, 1)` of the current
+coordinates, with the frozen q-axis reference reversed
 (the d-axis reference is endogenous and reverses with the state). -/
 @[tmio M, powerlib_domain] theorem Params.field13_eq_transport_literatureField13 (p : Params)
     (d : DCParams) :
     p.field13 d = Dynamics.transportField
-      (Dynamics.matrixCoord currentReversal13 (Dynamics.signMatrix_isUnit _)) 0
+      (Dynamics.signCoord ![-1, -1, 1, 1, -1, -1, -1, -1, 1, 1, 1, 1, 1]) 0
       (({ p with iqRef := -p.iqRef } : Params).literatureField13 d) := by
-  change _ = Dynamics.transportField (Dynamics.signCoord _) 0 _
   funext x
   apply WithLp.ofLp_injective
   ext j

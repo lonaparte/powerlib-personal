@@ -18,9 +18,11 @@ the Freidlin–Wentzell action and the quasi-potential of a gradient drift.
 
 Scope.
 * Probability theory / calculus of variations, not an engineering result.
-* No statement here asserts that a particular diffusion satisfies an LDP (Freidlin–Wentzell's
-  theorem is not formalized); the action and the quasi-potential are deterministic variational
-  objects.
+* No statement here asserts that a particular diffusion satisfies an LDP; the action and the
+  quasi-potential are deterministic variational objects. The principle as a predicate and the
+  contraction principle are in `theorem/Stochastic/LDPContraction.lean`, Schilder's theorem in
+  `theorem/Stochastic/Schilder.lean`, the Freidlin–Wentzell principle for additive noise in
+  `theorem/Stochastic/AdditiveNoise.lean`.
 
 Source: work-sync theory/T-large-deviations.md (LDP definition with rate function `I`, upper
 bound over `cl A`, lower bound over `int A`; Cramér / Chernoff), theory/T-freidlin-wentzell.md
@@ -38,7 +40,10 @@ Results.
   bound is Mathlib's `ProbabilityTheory.measure_ge_le_exp_mul_mgf`.
 * `fwAction`, `fwAction_nonneg` — the Freidlin–Wentzell action for `C¹` paths with a positive
   definite diffusion matrix (the note's hypothesis "`a` invertible, `φ` absolutely continuous"
-  is replaced by the explicit `C¹`/positive-definite class used here).
+  is replaced by the explicit `C¹`/positive-definite class used here). Degenerate noise (some
+  rows noiseless, e.g. a swing equation driven through its frequency row): the controlled action
+  `½∫|u|²` of `ẋ = b(x) + σ(x) u`, its quasi-potential and the Hamilton–Jacobi verification
+  theorem are in `theorem/Stochastic/ControlledAction.lean`.
 * `gradient_action_identity`, `gradient_action_ge`, `gradient_action_eq_iff` — for a gradient
   drift `b = −∇U` and unit diffusion, completing the square gives
   `S_{0T}(φ) = ½∫‖φ̇ − ∇U(φ)‖² + 2(U(φ(T)) − U(φ(0)))`, hence `S ≥ 2ΔU` with equality iff `φ`
@@ -691,15 +696,12 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : ℕ → 
     Integrable (fun ω => exp (t * X i ω)) μ ↔ Integrable (fun ω => exp (t * X 0 ω)) μ :=
   ((hid i).comp (measurable_const_mul t).exp).integrable_iff
 
-@[tmio T, powerlib_foundation] private theorem mgf_eq_of_identDistrib (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (i : ℕ)
-    (t : ℝ) : mgf (X i) μ t = mgf (X 0) μ t :=
-  ((hid i).comp (measurable_const_mul t).exp).integral_eq
-
 @[tmio T, powerlib_foundation] private theorem mgf_sum_eq [IsProbabilityMeasure μ] (hindep : iIndepFun X μ)
     (hmeas : ∀ i, Measurable (X i))
     (hid : ∀ i, IdentDistrib (X i) (X 0) μ μ) (n : ℕ) (t : ℝ) :
     mgf (∑ i ∈ Finset.range n, X i) μ t = mgf (X 0) μ t ^ n := by
-  rw [hindep.mgf_sum hmeas, Finset.prod_congr rfl fun i _ => mgf_eq_of_identDistrib hid i t,
+  rw [hindep.mgf_sum hmeas,
+    Finset.prod_congr rfl fun i _ => mgf_congr_of_identDistrib _ _ (hid i) t,
     Finset.prod_const, Finset.card_range]
 
 @[tmio T, powerlib_foundation] private theorem cgf_sum_eq [IsProbabilityMeasure μ] (hindep : iIndepFun X μ)
@@ -1496,15 +1498,7 @@ where `I = ∞`) use `P(S_n/n ∈ G) ≥ P(X₀ ∈ (x − δ, x])ⁿ` and `I(x)
 @[tmio T, powerlib_foundation] private theorem ereal_le_of_forall_coe_ge {a ℓ : EReal} (h : ∀ r : ℝ, ℓ ≤ r → a ≤ r) :
     a ≤ ℓ := by
   induction ℓ using EReal.rec with
-  | bot =>
-    have : a = ⊥ := by
-      induction a using EReal.rec with
-      | bot => rfl
-      | coe s =>
-        have := EReal.coe_le_coe_iff.mp (h (s - 1) bot_le)
-        linarith
-      | top => exact absurd (h 0 bot_le) (by simp)
-    rw [this]
+  | bot => rw [ereal_eq_bot_of_le fun r => h r bot_le]
   | coe s => exact h s le_rfl
   | top => exact le_top
 

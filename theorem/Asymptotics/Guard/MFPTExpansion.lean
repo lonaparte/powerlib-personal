@@ -7,17 +7,18 @@ import theorem.Asymptotics.EndpointLaplace
 One-variable real analysis of the explicit MFPT double integral: two-term expansions of
 `T_guard` and of the committed-to-guard ratio, which show that the `O(X^{−1/2})` rates are sharp
 and give the single-term asymptotics as corollaries.
-Nothing here is a stochastic statement (the integral is taken as the definition of the MFPT, as in
-the source note).
+The integral is the Kramers MFPT of the effective radial potential (`guardMFPT_eq`,
+`Asymptotics/Guard/MFPT.lean`); everything here is real analysis of that integral.
 
 Model boundary.
 * Exactly that of `Asymptotics/Guard/MFPT.lean`: truncated subcritical-Hopf potential
   `U(r) = αr²/2 − l₁r⁴/4` (`α, l₁ > 0`), barrier top `r_c = √(α/l₁)`, `ΔU = α²/(4l₁)`,
-  `T(r_b) = D̃⁻¹ ∫₀^{r_b} (dy/y) e^{U(y)/D̃} ∫₀^y z e^{−U(z)/D̃} dz` (`guardMFPT`),
+  `T(r_b) = D̃⁻¹ ∫₀^{r_b} (dy/y) e^{U(y)/D̃} ∫₀^y z e^{−U(z)/D̃} dz` (`guardMFPT`, `guardMFPT_eq`),
   `T_guard = T(r_c)`, `T_committed = T(r_b)` with any `r_b > r_c`,
   `P = guardPrefactor α l₁ D̃ = (√π/2)√(D̃l₁)/α²`, `X = ΔU/D̃`; asymptotic regime `D̃ → 0⁺` at
   fixed `α, l₁, r_b` (equivalently `X → ∞`).
-* Notation: `c = 2√l₁/(√π α)`, so that `c √D̃ = 1/√(πX)`.
+* Notation: `c = guardHalfOrder α l₁ = 2√l₁/(√π α)`, so that `c √D̃ = 1/√(πX)`; the leading
+  weight `W(D̃) = guardLead α l₁ D̃ = r_c⁻¹ e^{ΔU/D̃} √(π/(α/D̃))/2`.
 
 Source: work-sync theory/T-endpoint-laplace-asymptotics.md §1.2 ("趋近 2 的方式本身是
 `1 + O(X^{−1/2})`"), §1.3 (`T_guard ∼ (√π/2)√(D̃l₁)/α² e^X (1 + O(X^{−1/2}))`, "修正确为半阶"),
@@ -68,7 +69,7 @@ to `1 ± c√D̃ + O(D̃)` (`guard_weight_inside_two_term`, `guard_weight_beyond
 integral and the tails enter only at relative order `O(D̃)`: deterministic sandwiches
 `guardMFPT_guard_weight_bounds`, `guardMFPT_beyond_weight_bounds` (from the bounds of
 `Asymptotics/Guard/MFPT.lean`: `guardInner_ge_gauss`, `guardInner_le_gauss`,
-`guard_inside_ge`, `guard_inside_le`, `guard_tails_le`, `guardInner_reflect_le`). Cross-check
+`guard_inside_bounds`, `guard_tails_le`, `guardInner_reflect_le`). Cross-check
 with the truncated table (`guard_endpointCorrection_eq`): in `ξ = r_c − y`, `g₀ = 1/r_c`,
 `g₁ = 1/r_c²`, `φ₂ = 2α`, `φ₃ = −6l₁r_c` give `endpointCorrection = 2√l₁/(√π α) = c` (with
 `X` there `= 1/D̃`). Generic helpers: `tendsto_guardBeta`, `guardBeta_inv_isBigO`,
@@ -83,6 +84,32 @@ namespace powerlib.Asymptotics.Guard
 open Real Set Filter Topology MeasureTheory intervalIntegral
 
 variable {α l₁ : ℝ}
+
+/-! ## The leading weight and the half-order coefficient -/
+
+/-- The leading weight `W(D̃) = r_c⁻¹ e^{ΔU/D̃} √(π/(α/D̃))/2` of the barrier integral
+(`r_c = guardRadius α l₁ = √(α/l₁)`, `ΔU = barrierHeight α l₁`). -/
+def guardLead (α l₁ D : ℝ) : ℝ :=
+  (√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2)
+
+/-- The half-order coefficient `c = 2√l₁/(√π α)`, so that `c √D̃ = 1/√(πX)`. -/
+def guardHalfOrder (α l₁ : ℝ) : ℝ := 2 * √l₁ / (√π * α)
+
+@[tmio T, powerlib_foundation] theorem guardLead_pos (hα : 0 < α) (hl : 0 < l₁) {D : ℝ}
+    (hD : 0 < D) : 0 < guardLead α l₁ D := by
+  have : 0 < √(π / (α / D)) := Real.sqrt_pos.mpr (by positivity)
+  have : 0 < √(α / l₁) := Real.sqrt_pos.mpr (div_pos hα hl)
+  unfold guardLead
+  positivity
+
+/-- The half-order coefficient is positive: the `X^{−1/2}` term of `T_guard` (and of the ratio)
+is present for every `α, l₁ > 0`. -/
+@[tmio T, powerlib_foundation] theorem guardHalfOrder_pos (hα : 0 < α) (hl : 0 < l₁) :
+    0 < guardHalfOrder α l₁ := by
+  have := Real.sqrt_pos.mpr hl
+  have := Real.sqrt_pos.mpr Real.pi_pos
+  unfold guardHalfOrder
+  positivity
 
 /-! ## Morse substitution for the barrier weight -/
 
@@ -209,8 +236,9 @@ since `U(y) = ΔU − (l₁/4)(y² − r_c²)²` exactly. -/
 `r_c⁻¹ e^{ΔU/D̃} √(π/(α/D̃))/2 = (e^{ΔU/D̃}/2) · r_c⁻² √(π/β)/2`, `β = l₁/(4D̃)`. -/
 @[tmio M, powerlib_foundation] theorem guard_weight_lead_eq (hα : 0 < α) (hl : 0 < l₁) {D : ℝ}
     (hD : 0 < D) :
-    (√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2) =
+    guardLead α l₁ D =
       Real.exp (barrierHeight α l₁ / D) / 2 * ((α / l₁)⁻¹ * (√(π / (l₁ / (4 * D))) / 2)) := by
+  rw [guardLead]
   rw [Real.sqrt_div' _ hl.le, Real.sqrt_div' _ (div_pos hα hD).le, Real.sqrt_div' _ hD.le,
     Real.sqrt_div' _ (by positivity : (0 : ℝ) ≤ l₁ / (4 * D)), Real.sqrt_div' _ (by positivity),
     Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4), show √(4 : ℝ) = 2 by
@@ -229,7 +257,8 @@ since `U(y) = ΔU − (l₁/4)(y² − r_c²)²` exactly. -/
 `β = l₁/(4D̃)`. -/
 @[tmio T, powerlib_foundation] theorem guard_weight_coeff_eq (hα : 0 < α) (hl : 0 < l₁) {D : ℝ}
     (hD : 0 < D) :
-    ((α / l₁) ^ 2)⁻¹ / (α / l₁)⁻¹ / √(π * (l₁ / (4 * D))) = 2 * √l₁ / (√π * α) * √D := by
+    ((α / l₁) ^ 2)⁻¹ / (α / l₁)⁻¹ / √(π * (l₁ / (4 * D))) = guardHalfOrder α l₁ * √D := by
+  rw [guardHalfOrder]
   rw [Real.sqrt_mul Real.pi_pos.le, Real.sqrt_div' _ (by positivity : (0 : ℝ) ≤ 4 * D),
     Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4), show √(4 : ℝ) = 2 by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
@@ -247,8 +276,8 @@ since `U(y) = ΔU − (l₁/4)(y² − r_c²)²` exactly. -/
 @[tmio M, powerlib_foundation] theorem guard_weight_inside_two_term (hα : 0 < α) (hl : 0 < l₁) {a : ℝ}
     (ha : 0 < a) (har : a < √(α / l₁)) :
     (fun D => (∫ y in a..√(α / l₁), y⁻¹ * Real.exp (guardPotential α l₁ y / D)) /
-        ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2)) - 1 -
-        2 * √l₁ / (√π * α) * √D) =O[𝓝[>] 0] fun D => D := by
+        guardLead α l₁ D - 1 -
+        guardHalfOrder α l₁ * √D) =O[𝓝[>] 0] fun D => D := by
   have hρ : 0 < α / l₁ := div_pos hα hl
   have ha2 : a ^ 2 < α / l₁ := by
     have := pow_lt_pow_left₀ har ha.le two_ne_zero; rwa [Real.sq_sqrt hρ.le] at this
@@ -275,8 +304,8 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
     (ha : 0 < a) (har : a < √(α / l₁)) :
     (fun D => (∫ y in √(α / l₁)..√(2 * (α / l₁) - a ^ 2),
           y⁻¹ * Real.exp (guardPotential α l₁ y / D)) /
-        ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2)) - 1 +
-        2 * √l₁ / (√π * α) * √D) =O[𝓝[>] 0] fun D => D := by
+        guardLead α l₁ D - 1 +
+        guardHalfOrder α l₁ * √D) =O[𝓝[>] 0] fun D => D := by
   have hρ : 0 < α / l₁ := div_pos hα hl
   have ha2 : a ^ 2 < α / l₁ := by
     have := pow_lt_pow_left₀ har ha.le two_ne_zero; rwa [Real.sq_sqrt hρ.le] at this
@@ -304,8 +333,8 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
 @[tmio M, powerlib_foundation] theorem mul_guardPrefactor_exp_eq (hα : 0 < α) (hl : 0 < l₁) {D : ℝ}
     (hD : 0 < D) :
     D * (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)) =
-      D / α * ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2)) := by
-  rw [← mul_assoc, mul_guardPrefactor_eq hα hl hD]; ring
+      D / α * guardLead α l₁ D := by
+  rw [← mul_assoc, mul_guardPrefactor_eq hα hl hD, guardLead]; ring
 
 /-- **Sandwich of `T_guard`** by the normalized inside weight
 `w = ∫_a^{r_c} y⁻¹ e^{U/D̃} / W(D̃)`: for `0 < a < r_c` and `0 < D̃ ≤ a²`,
@@ -315,27 +344,24 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
     (ha : 0 < a) (har : a < √(α / l₁)) (hD : 0 < D) (hDa : D ≤ a ^ 2) :
     (1 - Real.exp (-(α / (2 * D)) * a ^ 2)) *
         ((∫ y in a..√(α / l₁), y⁻¹ * Real.exp (guardPotential α l₁ y / D)) /
-          ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2))) ≤
+          guardLead α l₁ D) ≤
         guardMFPT α l₁ D (guardRadius α l₁) /
           (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)) ∧
       guardMFPT α l₁ D (guardRadius α l₁) /
           (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)) ≤
         (1 + guardEps α l₁ a √(2 * (α / l₁) - a ^ 2) D) * (1 + 16 * l₁ * D / α ^ 2) *
           ((∫ y in a..√(α / l₁), y⁻¹ * Real.exp (guardPotential α l₁ y / D)) /
-            ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2))) := by
+            guardLead α l₁ D) := by
   have hρ : 0 < α / l₁ := div_pos hα hl
   have hrc : 0 < √(α / l₁) := Real.sqrt_pos.mpr hρ
-  have hW : 0 < (√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2) := by
-    have : 0 < √(π / (α / D)) := Real.sqrt_pos.mpr (by positivity)
-    positivity
+  have hW : 0 < guardLead α l₁ D := guardLead_pos hα hl hD
   have hQ : 0 < guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D) := by
     unfold guardPrefactor; positivity
   have hDQ := mul_guardPrefactor_exp_eq hα hl hD
   have htails := guard_tails_le (D := D) hα hl ha har le_rfl hD hDa
   rw [intervalIntegral.integral_same, add_zero] at htails
   have heps0 := guardEps_nonneg (D := D) hα hl ha har le_rfl hD
-  have hAm_lo := guard_inside_ge (α := α) (l₁ := l₁) (D := D) ha har.le
-  have hAm_hi := guard_inside_le (α := α) (l₁ := l₁) (D := D) ha har.le
+  obtain ⟨hAm_lo, hAm_hi⟩ := guard_inside_bounds (α := α) (l₁ := l₁) (D := D) ha har.le
   have hKa := guardInner_ge_gauss (l₁ := l₁) hα hl.le hD ha.le
   have hKr := guardInner_le_gauss hα hl hD
   have hKar : guardInner α l₁ D a ≤ guardInner α l₁ D √(α / l₁) := guardInner_mono ha.le har.le
@@ -352,11 +378,11 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
       (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)) =
       ((∫ y in (0 : ℝ)..a, guardIntegrand α l₁ D y) +
         ∫ y in a..√(α / l₁), guardIntegrand α l₁ D y) /
-        (D / α * ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2))) := by
-    rw [← hDQ, guardMFPT, guardRadius, hsplit]
+        (D / α * guardLead α l₁ D) := by
+    rw [← hDQ, guardMFPT_eq, guardRadius, hsplit]
     field_simp
   rw [hT]
-  generalize (√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2) = W
+  generalize guardLead α l₁ D = W
     at hW ⊢
   generalize (∫ y in a..√(α / l₁), y⁻¹ * Real.exp (guardPotential α l₁ y / D)) = I
     at htails hAm_lo hAm_hi hI0 ⊢
@@ -400,7 +426,7 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
     (1 - Real.exp (-(α / (2 * D)) * a ^ 2)) *
         ((∫ y in √(α / l₁)..√(2 * (α / l₁) - a ^ 2),
             y⁻¹ * Real.exp (guardPotential α l₁ y / D)) /
-          ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2))) ≤
+          guardLead α l₁ D) ≤
         (guardMFPT α l₁ D rb - guardMFPT α l₁ D (guardRadius α l₁)) /
           (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)) ∧
       (guardMFPT α l₁ D rb - guardMFPT α l₁ D (guardRadius α l₁)) /
@@ -408,10 +434,10 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
         (1 + guardKappa α l₁ a D) * (1 + 16 * l₁ * D / α ^ 2) *
           ((∫ y in √(α / l₁)..√(2 * (α / l₁) - a ^ 2),
               y⁻¹ * Real.exp (guardPotential α l₁ y / D)) /
-            ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2))) +
+            guardLead α l₁ D) +
         guardEps α l₁ a rb D * (1 + 16 * l₁ * D / α ^ 2) *
           ((∫ y in a..√(α / l₁), y⁻¹ * Real.exp (guardPotential α l₁ y / D)) /
-            ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2))) := by
+            guardLead α l₁ D) := by
   have hρ : 0 < α / l₁ := div_pos hα hl
   have hrc : 0 < √(α / l₁) := Real.sqrt_pos.mpr hρ
   have hrc2 : √(α / l₁) ^ 2 = α / l₁ := Real.sq_sqrt hρ.le
@@ -419,16 +445,13 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
     have := pow_lt_pow_left₀ har ha.le two_ne_zero; rwa [hrc2] at this
   have hrcψ : √(α / l₁) ≤ √(2 * (α / l₁) - a ^ 2) := Real.sqrt_le_sqrt (by linarith)
   have hψ0 : 0 < √(2 * (α / l₁) - a ^ 2) := hrc.trans_le hrcψ
-  have hW : 0 < (√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2) := by
-    have : 0 < √(π / (α / D)) := Real.sqrt_pos.mpr (by positivity)
-    positivity
+  have hW : 0 < guardLead α l₁ D := guardLead_pos hα hl hD
   have hDQ := mul_guardPrefactor_exp_eq hα hl hD
   have htails := guard_tails_le (D := D) hα hl ha har hψ hD hDa
   have heps0 := guardEps_nonneg (D := D) hα hl ha har hψ hD
   have hkap0 := guardKappa_nonneg (D := D) hα hl ha har hD
   have hkap := guardInner_reflect_le (D := D) hα hl ha har hD hDa
-  have hBm_lo := guard_inside_ge (α := α) (l₁ := l₁) (D := D) hrc hrcψ
-  have hBm_hi := guard_inside_le (α := α) (l₁ := l₁) (D := D) hrc hrcψ
+  obtain ⟨hBm_lo, hBm_hi⟩ := guard_inside_bounds (α := α) (l₁ := l₁) (D := D) hrc hrcψ
   have hKa := guardInner_ge_gauss (l₁ := l₁) hα hl.le hD ha.le
   have hKr := guardInner_le_gauss hα hl hD
   have hKar : guardInner α l₁ D a ≤ guardInner α l₁ D √(α / l₁) := guardInner_mono ha.le har.le
@@ -447,8 +470,8 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
       (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)) =
       ((∫ y in √(α / l₁)..√(2 * (α / l₁) - a ^ 2), guardIntegrand α l₁ D y) +
         ∫ y in √(2 * (α / l₁) - a ^ 2)..rb, guardIntegrand α l₁ D y) /
-        (D / α * ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2))) := by
-    rw [← hDQ, guardMFPT, guardMFPT, guardRadius,
+        (D / α * guardLead α l₁ D) := by
+    rw [← hDQ, guardMFPT_eq, guardMFPT_eq, guardRadius,
       ← integral_add_adjacent_intervals (intervalIntegrable_guardIntegrand hl hD hrc.le)
         (intervalIntegrable_guardIntegrand_of_pos hrc (hrc.trans_le (hrcψ.trans hψ))),
       ← integral_add_adjacent_intervals (intervalIntegrable_guardIntegrand_of_pos hrc hψ0)
@@ -456,7 +479,7 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
     field_simp
     ring
   rw [hT]
-  generalize (√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2) = W
+  generalize guardLead α l₁ D = W
     at hW ⊢
   generalize (∫ y in a..√(α / l₁), y⁻¹ * Real.exp (guardPotential α l₁ y / D)) = I
     at htails hI0 ⊢
@@ -501,12 +524,14 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
 
 /-! ## Two-term expansions and their single-term corollaries -/
 
-/-- Real-inequality core of `guardMFPT_guard_two_term`. -/
-@[tmio T, powerlib_foundation] private theorem guard_two_term_core {G w e ε c s C c₂ D : ℝ} (hD0 : 0 < D)
-    (hD1 : D ≤ 1) (hs1 : s ≤ 1) (hc0 : 0 ≤ c) (hc₂0 : 0 ≤ c₂) (he : e ≤ D) (hε0 : 0 ≤ ε)
-    (hε : ε ≤ D) (hw0 : 0 ≤ w) (hw : |w - 1 - c * s| ≤ C * D)
-    (hlo : (1 - e) * w ≤ G) (hhi : G ≤ (1 + ε) * (1 + c₂ * D) * w) :
-    |G - 1 - c * s| ≤ (|C| + (1 + 2 * c₂) * (1 + c + |C|)) * D := by
+/-- Real-inequality core of `guardMFPT_guard_two_term` (`X = K = 0`) and
+`guardMFPT_beyond_two_term`: `(1 − e) w ≤ G ≤ (1 + ε)(1 + c₂ D) w + X` with
+`w = 1 + c s + O(D)` and `X ≤ K D` give `G = 1 + c s + O(D)`. -/
+@[tmio T, powerlib_foundation] private theorem two_term_core {G w e ε c s C c₂ D X K : ℝ}
+    (hD0 : 0 < D) (hD1 : D ≤ 1) (hs1 : s ≤ 1) (hc0 : 0 ≤ c) (hc₂0 : 0 ≤ c₂) (he : e ≤ D)
+    (hε0 : 0 ≤ ε) (hε : ε ≤ D) (hw0 : 0 ≤ w) (hw : |w - 1 - c * s| ≤ C * D) (hK0 : 0 ≤ K)
+    (hX : X ≤ K * D) (hlo : (1 - e) * w ≤ G) (hhi : G ≤ (1 + ε) * (1 + c₂ * D) * w + X) :
+    |G - 1 - c * s| ≤ (|C| + (1 + 2 * c₂) * (1 + c + |C|) + K) * D := by
   have hCD : C * D ≤ |C| * D := mul_le_mul_of_nonneg_right (le_abs_self C) hD0.le
   have hCD1 : |C| * D ≤ |C| := by
     have := mul_le_mul_of_nonneg_left hD1 (abs_nonneg C); linarith
@@ -523,12 +548,14 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
     mul_le_mul hk hwb hw0 (by positivity)
   have eh : (1 + ε) * (1 + c₂ * D) * w = w + (ε + c₂ * D + ε * (c₂ * D)) * w := by ring
   have hB : 0 ≤ (1 + 2 * c₂) * D * (1 + c + |C|) := by positivity
+  have hKD : 0 ≤ K * D := mul_nonneg hK0 hD0.le
   rw [abs_le]
   constructor
   · nlinarith
   · nlinarith
 
-/-- Real-inequality core of `guardMFPT_beyond_two_term`. -/
+/-- Real-inequality core of `guardMFPT_beyond_two_term`: `two_term_core` at `s ↦ −s` with the
+cross term `X = ε (1 + c₂ D) w`. -/
 @[tmio T, powerlib_foundation] private theorem beyond_two_term_core {B w w' e κ ε c s C C' c₂ D : ℝ}
     (hD0 : 0 < D) (hD1 : D ≤ 1) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (hc0 : 0 ≤ c) (hc₂0 : 0 ≤ c₂)
     (he : e ≤ D) (hκ0 : 0 ≤ κ) (hκ : κ ≤ D) (hε : ε ≤ D)
@@ -537,39 +564,21 @@ half-order term has the opposite sign of the inside one (`guard_weight_inside_tw
     (hhi : B ≤ (1 + κ) * (1 + c₂ * D) * w' + ε * (1 + c₂ * D) * w) :
     |B - 1 + c * s| ≤
       (|C'| + (1 + 2 * c₂) * (1 + c + |C'|) + (1 + c₂) * (1 + c + |C|)) * D := by
-  have hCD' : C' * D ≤ |C'| * D := mul_le_mul_of_nonneg_right (le_abs_self C') hD0.le
+  have hCD : C * D ≤ |C| * D := mul_le_mul_of_nonneg_right (le_abs_self C) hD0.le
   have hCD1 : |C| * D ≤ |C| := by
     have := mul_le_mul_of_nonneg_left hD1 (abs_nonneg C); linarith
-  have hCD1' : |C'| * D ≤ |C'| := by
-    have := mul_le_mul_of_nonneg_left hD1 (abs_nonneg C'); linarith
-  have hCD : C * D ≤ |C| * D := mul_le_mul_of_nonneg_right (le_abs_self C) hD0.le
   have hcs : c * s ≤ c := by have := mul_le_mul_of_nonneg_left hs1 hc0; linarith
-  have hcs0 : 0 ≤ c * s := mul_nonneg hc0 hs0
-  rw [abs_le] at hw hw'
-  have hwb : w ≤ 1 + c + |C| := by linarith [hw.2]
-  have hwb' : w' ≤ 1 + c + |C'| := by linarith [hw'.2]
-  have h1 : e * w' ≤ D * (1 + c + |C'|) := mul_le_mul he hwb' hw'0 hD0.le
-  have hk : κ + c₂ * D + κ * (c₂ * D) ≤ (1 + 2 * c₂) * D := by
-    have : κ * (c₂ * D) ≤ 1 * (c₂ * D) :=
-      mul_le_mul_of_nonneg_right (hκ.trans hD1) (by positivity)
-    nlinarith
-  have hk0 : 0 ≤ κ + c₂ * D + κ * (c₂ * D) := by positivity
-  have h2 : (κ + c₂ * D + κ * (c₂ * D)) * w' ≤ (1 + 2 * c₂) * D * (1 + c + |C'|) :=
-    mul_le_mul hk hwb' hw'0 (by positivity)
+  have hwb : w ≤ 1 + c + |C| := by linarith [(abs_le.1 hw).2]
   have hk2 : ε * (1 + c₂ * D) ≤ D * (1 + c₂) := by
     have : c₂ * D ≤ c₂ := by have := mul_le_mul_of_nonneg_left hD1 hc₂0; linarith
     have : 0 ≤ 1 + c₂ * D := by positivity
     calc ε * (1 + c₂ * D) ≤ D * (1 + c₂ * D) := mul_le_mul_of_nonneg_right hε this
       _ ≤ D * (1 + c₂) := mul_le_mul_of_nonneg_left (by linarith) hD0.le
-  have h3 : ε * (1 + c₂ * D) * w ≤ D * (1 + c₂) * (1 + c + |C|) :=
-    mul_le_mul hk2 hwb hw0 (by positivity)
-  have eh : (1 + κ) * (1 + c₂ * D) * w' = w' + (κ + c₂ * D + κ * (c₂ * D)) * w' := by ring
-  have hB1 : 0 ≤ (1 + 2 * c₂) * D * (1 + c + |C'|) := by positivity
-  have hB2 : 0 ≤ D * (1 + c₂) * (1 + c + |C|) := by positivity
-  rw [abs_le]
-  constructor
-  · nlinarith
-  · nlinarith
+  have hX : ε * (1 + c₂ * D) * w ≤ (1 + c₂) * (1 + c + |C|) * D := by
+    have := mul_le_mul hk2 hwb hw0 (by positivity); linarith
+  have h := two_term_core (s := -s) hD0 hD1 (by linarith) hc0 hc₂0 he hκ0 hκ hw'0
+    (by rwa [mul_neg, sub_neg_eq_add]) (by positivity) hX hlo hhi
+  rwa [mul_neg, sub_neg_eq_add] at h
 
 /-- **Two-term expansion of `T_guard`** (source §1.3): as `D̃ → 0⁺`,
 `T_guard/(P e^X) = 1 + c √D̃ + O(D̃)` with `c = 2√l₁/(√π α)`, `P = guardPrefactor`, `X = ΔU/D̃`;
@@ -582,7 +591,7 @@ tails contribute only `O(D̃)` (`guardMFPT_guard_weight_bounds`). -/
 @[tmio M, powerlib_foundation] theorem guardMFPT_guard_two_term (hα : 0 < α) (hl : 0 < l₁) :
     (fun D => guardMFPT α l₁ D (guardRadius α l₁) /
         (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)) - 1 -
-        2 * √l₁ / (√π * α) * √D) =O[𝓝[>] 0] fun D => D := by
+        guardHalfOrder α l₁ * √D) =O[𝓝[>] 0] fun D => D := by
   have hρ : 0 < α / l₁ := div_pos hα hl
   have hrc : 0 < √(α / l₁) := Real.sqrt_pos.mpr hρ
   set a := √(α / l₁) / 2 with hadef
@@ -592,10 +601,10 @@ tails contribute only `O(D̃)` (`guardMFPT_guard_weight_bounds`). -/
   have he1 := tendsto_exp_neg_div_div hca
   have hε := tendsto_guardEps_div (rb := √(2 * (α / l₁) - a ^ 2)) hl ha har hρ
   obtain ⟨C, hC⟩ := (guard_weight_inside_two_term hα hl ha har).bound
-  have hc0 : 0 ≤ 2 * √l₁ / (√π * α) := by positivity
+  have hc0 : 0 ≤ guardHalfOrder α l₁ := (guardHalfOrder_pos hα hl).le
   have hc₂0 : 0 ≤ 16 * l₁ / α ^ 2 := by positivity
   apply Asymptotics.IsBigO.of_bound (|C| + (1 + 2 * (16 * l₁ / α ^ 2)) *
-    (1 + 2 * √l₁ / (√π * α) + |C|))
+    (1 + guardHalfOrder α l₁ + |C|))
   filter_upwards [hC, self_mem_nhdsWithin,
     nhdsWithin_le_nhds (eventually_lt_nhds (by positivity : (0 : ℝ) < a ^ 2)),
     nhdsWithin_le_nhds (eventually_lt_nhds (one_pos : (0 : ℝ) < 1)),
@@ -614,17 +623,16 @@ tails contribute only `O(D̃)` (`guardMFPT_guard_weight_bounds`). -/
   have hs0 : 0 ≤ √D := Real.sqrt_nonneg D
   have hs1 : √D ≤ 1 := by
     rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_le_sqrt hD1.le
-  have hW : 0 < (√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2) := by
-    have : 0 < √(π / (α / D)) := Real.sqrt_pos.mpr (by positivity)
-    positivity
+  have hW : 0 < guardLead α l₁ D := guardLead_pos hα hl hD
   have hw0 : 0 ≤ (∫ y in a..√(α / l₁), y⁻¹ * Real.exp (guardPotential α l₁ y / D)) /
-      ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2)) :=
+      guardLead α l₁ D :=
     div_nonneg (integral_nonneg har.le fun y hy =>
       mul_nonneg (inv_nonneg.2 (ha.le.trans hy.1)) (Real.exp_pos _).le) hW.le
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hD0] at hCD ⊢
   rw [show 16 * l₁ * D / α ^ 2 = 16 * l₁ / α ^ 2 * D by ring] at hhi
-  exact guard_two_term_core hD0 hD1.le hs1 hc0 hc₂0 he1le hε0 hεle hw0
-    (by simpa only [sub_sub] using hCD) hlo hhi
+  simpa only [add_zero] using two_term_core (X := 0) (K := 0) hD0 hD1.le hs1 hc0 hc₂0 he1le hε0
+    hεle hw0 (by simpa only [sub_sub] using hCD) le_rfl (by rw [zero_mul]) hlo
+    (by rwa [add_zero])
 
 /-- An expansion `f(D̃) = c √D̃ + O(D̃)` gives `f(D̃) = O(√D̃)` as `D̃ → 0⁺`. -/
 @[tmio T, powerlib_foundation] theorem isBigO_sqrt_of_isBigO {f : ℝ → ℝ} {c : ℝ}
@@ -646,7 +654,7 @@ two-term expansion `guardMFPT_guard_two_term` without its half-order term. -/
     (fun D => guardMFPT α l₁ D (guardRadius α l₁) /
         (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)) - 1) =O[𝓝[>] 0]
       fun D => √D :=
-  isBigO_sqrt_of_isBigO (c := 2 * √l₁ / (√π * α))
+  isBigO_sqrt_of_isBigO (c := guardHalfOrder α l₁)
     ((guardMFPT_guard_two_term hα hl).congr_left fun D => by ring)
 
 /-- `T_guard / (P e^X) → 1` as `D̃ → 0⁺`. -/
@@ -667,7 +675,7 @@ top the Morse amplitude is `(r_c² + u)⁻¹`, with slope `−r_c⁻⁴` (`guard
     (hrb : guardRadius α l₁ < rb) :
     (fun D => (guardMFPT α l₁ D rb - guardMFPT α l₁ D (guardRadius α l₁)) /
         (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)) - 1 +
-        2 * √l₁ / (√π * α) * √D) =O[𝓝[>] 0] fun D => D := by
+        guardHalfOrder α l₁ * √D) =O[𝓝[>] 0] fun D => D := by
   have hρ : 0 < α / l₁ := div_pos hα hl
   have hrc2 : √(α / l₁) ^ 2 = α / l₁ := Real.sq_sqrt hρ.le
   obtain ⟨a, ha, har, hψ⟩ := guard_exists_cut hα hl hrb
@@ -679,10 +687,10 @@ top the Morse amplitude is `(r_c² + u)⁻¹`, with slope `−r_c⁻⁴` (`guard
   have hκ := tendsto_guardKappa_div (α := α) hl ha (by linarith)
   obtain ⟨C, hC⟩ := (guard_weight_inside_two_term hα hl ha har).bound
   obtain ⟨C', hC'⟩ := (guard_weight_beyond_two_term hα hl ha har).bound
-  have hc0 : 0 ≤ 2 * √l₁ / (√π * α) := by positivity
+  have hc0 : 0 ≤ guardHalfOrder α l₁ := (guardHalfOrder_pos hα hl).le
   have hc₂0 : 0 ≤ 16 * l₁ / α ^ 2 := by positivity
   apply Asymptotics.IsBigO.of_bound (|C'| + (1 + 2 * (16 * l₁ / α ^ 2)) *
-    (1 + 2 * √l₁ / (√π * α) + |C'|) + (1 + 16 * l₁ / α ^ 2) * (1 + 2 * √l₁ / (√π * α) + |C|))
+    (1 + guardHalfOrder α l₁ + |C'|) + (1 + 16 * l₁ / α ^ 2) * (1 + guardHalfOrder α l₁ + |C|))
   filter_upwards [hC, hC', self_mem_nhdsWithin,
     nhdsWithin_le_nhds (eventually_lt_nhds (by positivity : (0 : ℝ) < a ^ 2)),
     nhdsWithin_le_nhds (eventually_lt_nhds (one_pos : (0 : ℝ) < 1)),
@@ -707,16 +715,14 @@ top the Morse amplitude is `(r_c² + u)⁻¹`, with slope `−r_c⁻⁴` (`guard
   have hρ' : 0 < α / l₁ := hρ
   have hrc : 0 < √(α / l₁) := Real.sqrt_pos.mpr hρ'
   have hrcψ : √(α / l₁) ≤ √(2 * (α / l₁) - a ^ 2) := Real.sqrt_le_sqrt (by linarith)
-  have hW : 0 < (√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2) := by
-    have : 0 < √(π / (α / D)) := Real.sqrt_pos.mpr (by positivity)
-    positivity
+  have hW : 0 < guardLead α l₁ D := guardLead_pos hα hl hD
   have hw0 : 0 ≤ (∫ y in a..√(α / l₁), y⁻¹ * Real.exp (guardPotential α l₁ y / D)) /
-      ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2)) :=
+      guardLead α l₁ D :=
     div_nonneg (integral_nonneg har.le fun y hy =>
       mul_nonneg (inv_nonneg.2 (ha.le.trans hy.1)) (Real.exp_pos _).le) hW.le
   have hw'0 : 0 ≤ (∫ y in √(α / l₁)..√(2 * (α / l₁) - a ^ 2),
       y⁻¹ * Real.exp (guardPotential α l₁ y / D)) /
-      ((√(α / l₁))⁻¹ * Real.exp (barrierHeight α l₁ / D) * (√(π / (α / D)) / 2)) :=
+      guardLead α l₁ D :=
     div_nonneg (integral_nonneg hrcψ fun y hy =>
       mul_nonneg (inv_nonneg.2 (hrc.le.trans hy.1)) (Real.exp_pos _).le) hW.le
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hD0] at hCD hCD' ⊢
@@ -761,7 +767,7 @@ relative error is `O(D̃)`. -/
 @[tmio M, powerlib_foundation] theorem guardMFPT_ratio_two_term (hα : 0 < α) (hl : 0 < l₁) {rb : ℝ}
     (hrb : guardRadius α l₁ < rb) :
     (fun D => guardMFPT α l₁ D rb / guardMFPT α l₁ D (guardRadius α l₁) - 2 +
-        2 * (2 * √l₁ / (√π * α)) * √D) =O[𝓝[>] 0] fun D => D := by
+        2 * (guardHalfOrder α l₁) * √D) =O[𝓝[>] 0] fun D => D := by
   have hG := guardMFPT_guard_two_term hα hl
   have hB := guardMFPT_beyond_two_term hα hl hrb
   have hG1 := guardMFPT_guard_isBigO hα hl
@@ -771,7 +777,7 @@ relative error is `O(D̃)`. -/
     refine ((Asymptotics.isBigO_refl (fun D : ℝ => √D) _).mul hG1).congr' EventuallyEq.rfl ?_
     filter_upwards [self_mem_nhdsWithin] with D hD
     exact Real.mul_self_sqrt (le_of_lt hD)
-  have hN := (hB.sub hG).add (hsG.const_mul_left (2 * (2 * √l₁ / (√π * α))))
+  have hN := (hB.sub hG).add (hsG.const_mul_left (2 * (guardHalfOrder α l₁)))
   have hGinv : (fun D => (guardMFPT α l₁ D (guardRadius α l₁) /
       (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)))⁻¹) =O[𝓝[>] 0]
       fun _ => (1 : ℝ) := by
@@ -779,14 +785,12 @@ relative error is `O(D̃)`. -/
     rw [inv_one] at this
     exact this.isBigO_one ℝ
   refine ((hN.mul hGinv).congr' ?_ ?_)
-  · filter_upwards [self_mem_nhdsWithin,
-      (tendsto_guardMFPT_guard hα hl).eventually (lt_mem_nhds (one_pos : (0 : ℝ) < 1))]
-      with D hD hTD
+  · filter_upwards [self_mem_nhdsWithin] with D hD
     have hD0 : (0 : ℝ) < D := hD
     have hQ : 0 < guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D) := by
       unfold guardPrefactor; positivity
-    have hT : guardMFPT α l₁ D (guardRadius α l₁) ≠ 0 := by
-      intro h; rw [h, zero_div] at hTD; exact lt_irrefl _ hTD
+    have hT : guardMFPT α l₁ D (guardRadius α l₁) ≠ 0 :=
+      (guardMFPT_pos hl hD0 (Real.sqrt_pos.mpr (div_pos hα hl))).ne'
     generalize guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D) = Q at hQ ⊢
     generalize guardMFPT α l₁ D (guardRadius α l₁) = T at hT ⊢
     field_simp
@@ -801,7 +805,7 @@ term. -/
     {rb : ℝ} (hrb : guardRadius α l₁ < rb) :
     (fun D => guardMFPT α l₁ D rb / guardMFPT α l₁ D (guardRadius α l₁) - 2) =O[𝓝[>] 0]
       fun D => √D :=
-  isBigO_sqrt_of_isBigO (c := -(2 * (2 * √l₁ / (√π * α))))
+  isBigO_sqrt_of_isBigO (c := -(2 * (guardHalfOrder α l₁)))
     ((guardMFPT_ratio_two_term hα hl hrb).congr_left fun D => by ring)
 
 /-- **`T_committed / T_guard → 2`** (source §1.2): for the truncated subcritical-Hopf potential
@@ -832,28 +836,17 @@ committed escape time by a factor of two. -/
 
 /-! ## The half-order coefficient: limits and sharpness -/
 
-/-- An expansion `f(D̃) = c √D̃ + O(D̃)` gives `f(D̃)/√D̃ → c` as `D̃ → 0⁺`. -/
+/-- An expansion `f(D̃) = c √D̃ + O(D̃)` gives `f(D̃)/√D̃ → c` as `D̃ → 0⁺`
+(`tendsto_div_of_isBigO_sq` at `s = √D̃`). -/
 @[tmio T, powerlib_foundation] theorem tendsto_div_sqrt_of_isBigO {f : ℝ → ℝ} {c : ℝ}
     (h : (fun D => f D - c * √D) =O[𝓝[>] 0] fun D => D) :
     Tendsto (fun D => f D / √D) (𝓝[>] 0) (𝓝 c) := by
-  have hm := h.mul (Asymptotics.isBigO_refl (fun D : ℝ => (√D)⁻¹) (𝓝[>] 0))
-  have hs : Tendsto (fun D : ℝ => D * (√D)⁻¹) (𝓝[>] 0) (𝓝 0) := by
-    have h0 : Tendsto (fun D : ℝ => √D) (𝓝[>] 0) (𝓝 0) := by
-      have := Real.continuous_sqrt.tendsto (0 : ℝ)
-      rw [Real.sqrt_zero] at this
-      exact this.mono_left nhdsWithin_le_nhds
-    refine h0.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with D hD
-    have hs : 0 < √D := Real.sqrt_pos.mpr hD
-    rw [show D = √D * √D from (Real.mul_self_sqrt (le_of_lt hD)).symm, Real.sqrt_mul_self hs.le]
-    field_simp
-  have ht := (hm.trans_tendsto hs).add_const c
-  rw [zero_add] at ht
-  refine ht.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with D hD
-  have hs : 0 < √D := Real.sqrt_pos.mpr hD
-  field_simp
-  ring
+  have hpos : ∀ᶠ D in 𝓝[>] (0 : ℝ), 0 < D := self_mem_nhdsWithin
+  refine tendsto_div_of_isBigO_sq ?_ (hpos.mono fun D hD => (Real.sqrt_pos.mpr hD).ne')
+    (h.congr' EventuallyEq.rfl (hpos.mono fun D hD => (Real.sq_sqrt hD.le).symm))
+  have := Real.continuous_sqrt.tendsto (0 : ℝ)
+  rw [Real.sqrt_zero] at this
+  exact this.mono_left nhdsWithin_le_nhds
 
 /-- **The half-order coefficient of `T_guard`**: `(T_guard/(P e^X) − 1)/√D̃ → 2√l₁/(√π α)` as
 `D̃ → 0⁺`. -/
@@ -861,24 +854,16 @@ committed escape time by a factor of two. -/
     (hl : 0 < l₁) :
     Tendsto (fun D => (guardMFPT α l₁ D (guardRadius α l₁) /
         (guardPrefactor α l₁ D * Real.exp (barrierHeight α l₁ / D)) - 1) / √D) (𝓝[>] 0)
-      (𝓝 (2 * √l₁ / (√π * α))) :=
+      (𝓝 (guardHalfOrder α l₁)) :=
   tendsto_div_sqrt_of_isBigO ((guardMFPT_guard_two_term hα hl).congr_left fun D => by ring)
 
-/-- **The half-order coefficient of the ratio**: `(T(r_b)/T(r_c) − 2)/√D̃ → −4√l₁/(√π α)` as
-`D̃ → 0⁺`, for every `r_b > r_c`. -/
+/-- **The half-order coefficient of the ratio**: `(T(r_b)/T(r_c) − 2)/√D̃ → −2c = −4√l₁/(√π α)`
+as `D̃ → 0⁺`, for every `r_b > r_c`. -/
 @[tmio M, powerlib_foundation] theorem tendsto_guardMFPT_ratio_sub_two_div_sqrt (hα : 0 < α) (hl : 0 < l₁)
     {rb : ℝ} (hrb : guardRadius α l₁ < rb) :
     Tendsto (fun D => (guardMFPT α l₁ D rb / guardMFPT α l₁ D (guardRadius α l₁) - 2) / √D)
-      (𝓝[>] 0) (𝓝 (-(4 * √l₁ / (√π * α)))) :=
+      (𝓝[>] 0) (𝓝 (-(2 * guardHalfOrder α l₁))) :=
   tendsto_div_sqrt_of_isBigO ((guardMFPT_ratio_two_term hα hl hrb).congr_left fun D => by ring)
-
-/-- The half-order coefficient `2√l₁/(√π α)` is positive: the `X^{−1/2}` term of `T_guard` (and
-of the ratio) is present for every `α, l₁ > 0`. -/
-@[tmio T, powerlib_foundation] theorem guardHalfOrder_pos (hα : 0 < α) (hl : 0 < l₁) :
-    0 < 2 * √l₁ / (√π * α) := by
-  have := Real.sqrt_pos.mpr hl
-  have := Real.sqrt_pos.mpr Real.pi_pos
-  positivity
 
 /-- **The rate of `T_guard ~ P e^X` is sharp**: `T_guard/(P e^X) − 1 =Θ(√D̃)` as `D̃ → 0⁺` (an upper
 bound is `guardMFPT_guard_isBigO`; the matching lower bound comes from the nonzero coefficient). -/
@@ -895,10 +880,7 @@ for every `r_b > r_c` (upper bound `guardMFPT_ratio_sub_two_isBigO`). -/
     {rb : ℝ} (hrb : guardRadius α l₁ < rb) :
     (fun D => guardMFPT α l₁ D rb / guardMFPT α l₁ D (guardRadius α l₁) - 2) =Θ[𝓝[>] 0]
       fun D => √D := by
-  have h4 : 0 < 4 * √l₁ / (√π * α) := by
-    have := guardHalfOrder_pos hα hl
-    have e : 4 * √l₁ / (√π * α) = 2 * (2 * √l₁ / (√π * α)) := by ring
-    rw [e]; positivity
+  have h4 : 0 < 2 * guardHalfOrder α l₁ := mul_pos two_pos (guardHalfOrder_pos hα hl)
   exact (Asymptotics.isTheta_of_div_tendsto_nhds_ne_zero
     (tendsto_guardMFPT_ratio_sub_two_div_sqrt hα hl hrb) (neg_ne_zero.mpr h4.ne')).symm
 
@@ -908,7 +890,8 @@ for every `r_b > r_c` (upper bound `guardMFPT_ratio_sub_two_isBigO`). -/
 `2√l₁/(√π α)` of `guardMFPT_guard_two_term` (large parameter `1/D̃`). -/
 @[tmio T, powerlib_foundation] theorem guard_endpointCorrection_eq (hα : 0 < α) (hl : 0 < l₁) :
     endpointCorrection (√(α / l₁))⁻¹ ((√(α / l₁)) ^ 2)⁻¹ (2 * α) (-(6 * l₁ * √(α / l₁))) =
-      2 * √l₁ / (√π * α) := by
+      guardHalfOrder α l₁ := by
+  rw [guardHalfOrder]
   unfold endpointCorrection
   rw [Real.sqrt_div' _ hl.le, Real.sqrt_div' _ Real.pi_pos.le,
     Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]
@@ -960,7 +943,8 @@ for every `r_b > r_c` (upper bound `guardMFPT_ratio_sub_two_isBigO`). -/
 
 /-- `√ΔU · 2√l₁/(√π α) = 1/√π`, `ΔU = α²/(4l₁)`. -/
 @[tmio M, powerlib_foundation] theorem sqrt_barrierHeight_mul_halfOrder (hα : 0 < α) (hl : 0 < l₁) :
-    √(barrierHeight α l₁) * (2 * √l₁ / (√π * α)) = 1 / √π := by
+    √(barrierHeight α l₁) * (guardHalfOrder α l₁) = 1 / √π := by
+  rw [guardHalfOrder]
   rw [barrierHeight, Real.sqrt_div' _ (by positivity : (0 : ℝ) ≤ 4 * l₁), Real.sqrt_sq hα.le,
     Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4), show √(4 : ℝ) = 2 by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]

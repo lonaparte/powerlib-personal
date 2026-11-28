@@ -1,5 +1,7 @@
 import theorem.GridTiedConverter.PLL.PIPLL
 import theorem.PH.Nonlinear
+import theorem.Potential.Barrier
+import theorem.SpecialFunctions.TrigZeros
 
 /-! # Port-Hamiltonian form of the reduced GFL PI-PLL (`T-gfl-ph`)
 
@@ -21,7 +23,9 @@ Source: work-sync `theory/T-gfl-ph.md` (1.1)–(1.4), §1.2 "复用 [[T-pll-ph]]
 
 Results.
 pH data (T-gfl-ph (1.2)), with an integrator set point `η*` (T-pll-ph (1.3)):
-`H(θ, η) = V(θ) + (K_i / 2)(η − η*)²` (`PLL.piPLLEnergy`), `∇H = (−h(θ), K_i (η − η*))`,
+`H(θ, η) = V(θ) + (K_i / 2)(η − η*)²` (`PLL.piPLLEnergy`, the separable energy
+`PhasePlane.Conservative.separableEnergy`), `∇H = (−h(θ), K_i (η − η*))`
+(`PhasePlane.Conservative.hasGradientAt_separableEnergy`),
 `J = [[0, 1], [−1, 0]]` (`pllJ`), `R = diag(K_p, 0) ⪰ 0` (`pllR`, `pllR_posSemidef`),
 `B = (−1, 0)ᵀ` (`pllB`), output `y = Bᵀ ∇H = h(θ)`. Every PI-PLL pH model of the library is this
 model: the SRF-PLL `PLL.pllPH` (`theorem/GridTiedConverter/PLL/PH.lean`, `h = srfPD V`), the reduced
@@ -31,15 +35,16 @@ matrices.
   `gflPH_zeroInputField`: under zero input, the PI-PLL with offset `K_i η*`.
 * `gflPH_output`, `gflPH_supply`, `gflPH_dampingPower`: `y = h(θ)`, `u y = h(θ) u`,
   `∇Hᵀ R ∇H = K_p h(θ)²`. The energy rate `Ḣ = −K_p h(θ)² + h(θ)(δω − K_i η*)` is the PI-PLL's
-  `PLL.piPLL_energy_rate` (`theorem/GridTiedConverter/PLL/PIPLL.lean`), for any local primitive.
-* `gflPH_trajectory_energy` (private): the energy rate along every input/state solution.
+  `PLL.piPLL_energy_rate` (`theorem/GridTiedConverter/PLL/PIPLL.lean`), for any local primitive;
+  along input/state solutions it is the generic `PH.NonlinearModel.trajectory_energy_derivative`.
 * Form-B characteristic `h = (1/(ω_g C_f)) [c₀ + c₁ sin θ + c₂ cos θ + c₃ sin 2θ + c₄ cos 2θ]`
-  (`formBH`), its potential (1.4) (`formBPotential`, proved to be a primitive of `−h` and equal to
-  `−∫₀^θ h`), and the fact that for `c₀ ≠ 0` the Hamiltonian is **unbounded below**
-  (`formBHamiltonian_not_bddBelow`); hence for no constant `c` is `H − c` a nonnegative storage,
-  and passivity cannot be obtained with storage `H − c`
-  (`formB_not_passiveWithStorage`, private). This violates assumption 3 (`H ≥ H_min`) of the parent
-  note `T-ph`, which `T-gfl-ph` §1.2 claims to inherit.
+  (`formBH`, the scaled trigonometric polynomial `SpecialFunctions.trigPoly2 c₀ c₂ c₁ c₄ c₃`), its
+  potential (1.4) (`formBPotential`, proved to be a primitive of `−h` and equal to `−∫₀^θ h`), and
+  the fact that for `c₀ ≠ 0` the Hamiltonian is **unbounded below**
+  (`formBHamiltonian_not_bddBelow`: it lies below a tilted line,
+  `Potential.Barrier.not_bddBelow_of_le_tilt`); hence for no constant `c` is `H − c` a nonnegative
+  storage, which passivity with the storage `H − c` would need. This violates assumption 3
+  (`H ≥ H_min`) of the parent note `T-ph`, which `T-gfl-ph` §1.2 claims to inherit.
 
 Family and connection conclusions.
 No family is defined here (and none may take
@@ -47,10 +52,7 @@ No family is defined here (and none may take
 constant `δω` is the PI-PLL family `PLL.PIPLL.family` (`gflPH_field` identifies the fields). The
 field identities (`gflPH_field`, `gflPH_zeroInputField`), the port quantities and the
 unboundedness of the form-B Hamiltonian
-(`formBHamiltonian_not_bddBelow`) are static evidence on the model, not connection conclusions;
-the energy identity along solutions (`gflPH_trajectory_energy`) and the failure of passivity with
-the particular storages `H − c` (`formB_not_passiveWithStorage`, a statement about one storage,
-not the passivity sentence) are private implementation evidence.
+(`formBHamiltonian_not_bddBelow`) are static evidence on the model, not connection conclusions.
 
 Correction (§1.2): "能量平衡与无源…无需重新证明" — the power balance holds, but passivity with a
 nonnegative storage fails whenever `c₀ ≠ 0`: `H` contains `−c₀ θ / (ω_g C_f)`.
@@ -91,8 +93,7 @@ def gflPHModel (h V : ℝ → ℝ) (hV : ∀ θ, HasDerivAt V (-h θ) θ) (Kp Ki
   dH := fun x => PhasePlane.mk (-h (x 0)) (Ki * (x 1 - ηs))
   skew := fun _ => PH.transpose_symplectic_two
   dissipation_posSemidef := fun _ => pllR_posSemidef hKp
-  hasGradient := fun x => PH.hasGradientAt_of_hasFDerivAt (hasFDerivAt_piPLLEnergy (hV (x 0)))
-    (fun v => by simp [dotProduct, Fin.sum_univ_two, PhasePlane.mk])
+  hasGradient x := PhasePlane.Conservative.hasGradientAt_separableEnergy (hV (x 0))
 
 variable {h V : ℝ → ℝ} {hV : ∀ θ, HasDerivAt V (-h θ) θ} {Kp Ki ηs : ℝ} {hKp : 0 ≤ Kp}
 
@@ -137,30 +138,13 @@ conclusion. -/
     dotProduct, Fin.sum_univ_two, Matrix.diagonal]
   ring
 
-/-- Along every input/state solution on a time set `s` (input `u(t) = (δω(t))`):
-`d/dt H(x(t)) = −K_p h(θ(t))² + h(θ(t)) δω(t)`.
-Implementation evidence: trajectory-level result outside the sentence language (Rules §3a). -/
-@[tmio TM, powerlib_domain] private theorem gflPH_trajectory_energy {u : ℝ → (Fin 1 → ℝ)}
-    {x : ℝ → State 2} {s : Set ℝ}
-    (hx : IsIntegralCurveOn x (fun t y => (gflPHModel h V hV Kp Ki ηs hKp).field y (u t)) s)
-    {t : ℝ} (ht : t ∈ s) :
-    HasDerivWithinAt (fun τ => (gflPHModel h V hV Kp Ki ηs hKp).H (x τ))
-      (-(Kp * h ((x t) 0) ^ 2) + h ((x t) 0) * u t 0) s t := by
-  have hd := (gflPHModel h V hV Kp Ki ηs hKp).trajectory_energy_derivative hx ht
-  have hu : u t = ![u t 0] := by
-    ext i
-    fin_cases i
-    rfl
-  rw [hu, gflPH_supply, gflPH_dampingPower] at hd
-  convert hd using 1
-  ring
-
 /-! ## Form-B characteristic and its potential (T-gfl-ph (1.3)–(1.4)) -/
 
-/-- `h(θ) = (1/(ω_g C_f)) [c₀ + c₁ sin θ + c₂ cos θ + c₃ sin 2θ + c₄ cos 2θ]` (T-gfl-ph (1.3)). -/
+/-- `h(θ) = (1/(ω_g C_f)) [c₀ + c₁ sin θ + c₂ cos θ + c₃ sin 2θ + c₄ cos 2θ]` (T-gfl-ph (1.3)):
+the trigonometric polynomial `SpecialFunctions.trigPoly2` (order constant, `cos θ`, `sin θ`,
+`cos 2θ`, `sin 2θ`) scaled by `1/(ω_g C_f)`. -/
 def formBH (ωg Cf c₀ c₁ c₂ c₃ c₄ : ℝ) (θ : ℝ) : ℝ :=
-  1 / (ωg * Cf) * (c₀ + c₁ * Real.sin θ + c₂ * Real.cos θ + c₃ * Real.sin (2 * θ) +
-    c₄ * Real.cos (2 * θ))
+  1 / (ωg * Cf) * SpecialFunctions.trigPoly2 c₀ c₂ c₁ c₄ c₃ θ
 
 /-- The potential (1.4): `(1/(ω_g C_f)) [−c₀θ + c₁(cos θ − 1) − c₂ sin θ
 + (c₃/2)(cos 2θ − 1) − (c₄/2) sin 2θ]`. -/
@@ -180,17 +164,12 @@ def formBPotential (ωg Cf c₀ c₁ c₂ c₃ c₄ : ℝ) (θ : ℝ) : ℝ :=
     (((Real.hasDerivAt_sin (2 * θ)).comp θ h2).const_mul (c₄ / 2))
   have h' := h.const_mul (1 / (ωg * Cf))
   refine HasDerivAt.congr_deriv h' ?_
-  simp only [formBH]
+  simp only [formBH, SpecialFunctions.trigPoly2]
   ring
 
 @[tmio M, powerlib_domain] theorem formBPotential_zero (ωg Cf c₀ c₁ c₂ c₃ c₄ : ℝ) :
     formBPotential ωg Cf c₀ c₁ c₂ c₃ c₄ 0 = 0 := by
   simp [formBPotential]
-
-@[tmio M, powerlib_domain] theorem continuous_formBH (ωg Cf c₀ c₁ c₂ c₃ c₄ : ℝ) :
-    Continuous (formBH ωg Cf c₀ c₁ c₂ c₃ c₄) := by
-  unfold formBH
-  fun_prop
 
 /-- (1.4) equals `−∫₀^θ h`. -/
 @[tmio M, powerlib_domain] theorem formBPotential_eq_neg_integral (ωg Cf c₀ c₁ c₂ c₃ c₄ θ : ℝ) :
@@ -199,7 +178,8 @@ def formBPotential (ωg Cf c₀ c₁ c₂ c₃ c₄ : ℝ) (θ : ℝ) : ℝ :=
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (f := formBPotential ωg Cf c₀ c₁ c₂ c₃ c₄) (a := 0) (b := θ)
     (fun t _ => hasDerivAt_formBPotential ωg Cf c₀ c₁ c₂ c₃ c₄ t)
-    ((continuous_formBH ωg Cf c₀ c₁ c₂ c₃ c₄).neg.intervalIntegrable 0 θ)
+    ((continuous_const.mul (SpecialFunctions.continuous_trigPoly2 c₀ c₂ c₁ c₄ c₃)).neg
+      |>.intervalIntegrable 0 θ)
   rw [intervalIntegral.integral_neg, formBPotential_zero, sub_zero] at hint
   linarith
 
@@ -208,14 +188,14 @@ def formBPotential (ωg Cf c₀ c₁ c₂ c₃ c₄ : ℝ) (θ : ℝ) : ℝ :=
     formBH ωg Cf 0 (-(Vg * ωg * Cf)) 0 0 0 θ = -Vg * Real.sin θ := by
   have hω : ωg ≠ 0 := left_ne_zero_of_mul hωC
   have hC : Cf ≠ 0 := right_ne_zero_of_mul hωC
-  simp only [formBH]
+  simp only [formBH, SpecialFunctions.trigPoly2]
   field_simp
   ring
 
 /-- The note's choice `c₁ = −V_g` gives `h = −V_g sin θ / (ω_g C_f)`. -/
 @[tmio M, powerlib_domain] theorem formBH_barePLL_note (ωg Cf Vg θ : ℝ) :
     formBH ωg Cf 0 (-Vg) 0 0 0 θ = -Vg * Real.sin θ / (ωg * Cf) := by
-  simp only [formBH]
+  simp only [formBH, SpecialFunctions.trigPoly2]
   ring
 
 /-- The form-B pH model with the potential (1.4). -/
@@ -233,7 +213,7 @@ Static evidence on the model, not a connection conclusion. -/
   have hk0 : k ≠ 0 := one_div_ne_zero hωC
   set M := |k| * (2 * |c₁| + |c₂| + |c₃| + |c₄|) with hM
   -- the bounded part of the potential
-  have hbound (θ : ℝ) : formBPotential ωg Cf c₀ c₁ c₂ c₃ c₄ θ ≤ -(k * c₀) * θ + M := by
+  have hbound (θ : ℝ) : formBPotential ωg Cf c₀ c₁ c₂ c₃ c₄ θ ≤ -(k * c₀ * θ) + M := by
     set B := c₁ * (Real.cos θ - 1) - c₂ * Real.sin θ + c₃ / 2 * (Real.cos (2 * θ) - 1) -
         c₄ / 2 * Real.sin (2 * θ) with hBdef
     have hc1 : |Real.cos θ - 1| ≤ 2 := by
@@ -257,33 +237,13 @@ Static evidence on the model, not a connection conclusion. -/
       calc k * B ≤ |k * B| := le_abs_self _
         _ = |k| * |B| := abs_mul _ _
         _ ≤ M := mul_le_mul_of_nonneg_left hB (abs_nonneg _)
-    have e : formBPotential ωg Cf c₀ c₁ c₂ c₃ c₄ θ = -(k * c₀) * θ + k * B := by
+    have e : formBPotential ωg Cf c₀ c₁ c₂ c₃ c₄ θ = -(k * c₀ * θ) + k * B := by
       simp only [formBPotential, hk, hBdef]
       ring
     rw [e]
     linarith
-  have hkc : k * c₀ ≠ 0 := mul_ne_zero hk0 hc₀
-  -- choose `θ` with `−(k c₀) θ = c − M − 1`
-  set θ := (M - c + 1) / (k * c₀) with hθ
-  have hθ' : -(k * c₀) * θ = c - M - 1 := by
-    rw [hθ]
-    field_simp
-    ring
-  have h1 := hc (PhasePlane.mk θ 0)
-  simp only [formBPHModel, gflPHModel_H, piPLLEnergy, PhasePlane.mk_apply_zero,
-    PhasePlane.mk_apply_one] at h1
-  have h2 := hbound θ
-  nlinarith
-
-/-- Consequently no shifted Hamiltonian `H − c` is a nonnegative storage, so the passivity
-statement of `T-ph` (1.4) is not available for the form-B GFL PLL with `c₀ ≠ 0`.
-Implementation evidence: a statement about the particular storages `H − c`, outside the sentence
-language (Rules §3a). -/
-@[tmio TM, powerlib_domain] private theorem formB_not_passiveWithStorage {ωg Cf c₀ c₁ c₂ c₃ c₄ Kp Ki : ℝ}
-    {hKp : 0 ≤ Kp} (hωC : ωg * Cf ≠ 0) (hc₀ : c₀ ≠ 0) (c : ℝ) :
-    ¬ (formBPHModel ωg Cf c₀ c₁ c₂ c₃ c₄ Kp Ki hKp).system.PassiveWith
-      (fun x => (formBPHModel ωg Cf c₀ c₁ c₂ c₃ c₄ Kp Ki hKp).H x - c) := by
-  rintro ⟨hnn, -⟩
-  exact formBHamiltonian_not_bddBelow (hKp := hKp) hωC hc₀ ⟨c, fun x => by linarith [hnn x]⟩
+  refine Potential.Barrier.not_bddBelow_of_le_tilt (mul_ne_zero hk0 hc₀) hbound ⟨c, ?_⟩
+  rintro _ ⟨θ, rfl⟩
+  simpa [formBPHModel, PhasePlane.Conservative.separableEnergy] using hc (PhasePlane.mk θ 0)
 
 end powerlib.PLL

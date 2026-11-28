@@ -1,4 +1,5 @@
 import theorem.Criteria.Routh3
+import theorem.Criteria.RouthHurwitz
 
 /-! # Routh–Hurwitz criterion for monic real quartics and real 4×4 matrices
 
@@ -12,8 +13,9 @@ Scope.
   engineering conclusions as connection statements (pattern:
   `theorem/GridTiedConverter/PLL/PIPLLFamily.lean`).
 
-Source: standard Routh–Hurwitz criterion for degree four (shared criteria interface for the
-work-sync formalization).
+Source: standard Routh–Hurwitz criterion for degree four, through the Routh step of every
+degree (`theorem/Criteria/RouthHurwitz.lean`; shared criteria interface for the work-sync
+formalization).
 
 Results.
 * Monic real quartic `s ^ 4 + a3 * s ^ 3 + a2 * s ^ 2 + a1 * s + a0`. Every complex root has
@@ -30,9 +32,8 @@ Results.
   determinant are nonnegative (`quartic_coeffs_nonneg_of_roots_re_nonpos`); hence a negative
   coefficient or a negative third Hurwitz determinant gives a root with positive real part
   (`exists_quartic_root_re_pos_of_violation`; for `a3 < 0` this is the Vieta statement that the
-  roots sum to `-a3`). `a0 < 0` gives a positive real root
-  (`exists_quartic_root_pos_of_const_neg`, an instance of
-  `Criteria.exists_pos_root_of_coeff_zero_neg`).
+  roots sum to `-a3`); `a0 < 0` gives a positive real root by the generic
+  `Criteria.exists_pos_root_of_coeff_zero_neg`.
 * Matrix interface for any state dimension: if `det (s • 1 - A)` is identified with the
   quartic for every `s`, `IsHurwitz A` iff the Routh conditions hold
   (`isHurwitz_iff_of_det_characteristicMatrix_quartic`, through the generic interface
@@ -41,8 +42,8 @@ Results.
   `det_characteristicMatrix_fin_four` computes the coefficients of a general 4×4 matrix
   (`invariants_of_blockTriangular_fin_four`: those of a block-triangular matrix from its two
   diagonal 2×2 blocks);
-  `isHurwitz_fin_four_iff` is the 4×4 iff in trace / principal-minor / determinant form and
-  `isHurwitz_companion_four_iff` the companion form. `RouthFin4 J` is that condition list and
+  `isHurwitz_fin_four_iff` is the 4×4 iff in trace / principal-minor / determinant form.
+  `RouthFin4 J` is that condition list and
   `RouthViolationFin4 J` its strict violation (each disjunct places a characteristic root in the
   open right half plane, `exists_eigenvalue_re_pos_of_violation_fin_four`). For a matrix whose
   characteristic determinant is a given monic quartic, its trace, principal-minor sums and
@@ -51,27 +52,22 @@ Results.
   (`routhFin4_iff_of_det_characteristicMatrix_quartic`,
   `routhViolationFin4_iff_of_det_characteristicMatrix_quartic`).
 * Semantic corollaries: linearization at an equilibrium of a caller-supplied `ContDiff ℝ 1`
-  field on `EuclideanSpace ℝ (Fin n)` (any dimension, quartic characteristic polynomial:
-  `locallyExponentiallyStable_of_jacobian_quartic`, `unstable_of_jacobian_quartic_violation`)
-  or `EuclideanSpace ℝ (Fin 4)` (`locallyExponentiallyStable_of_jacobian_fin_four`,
-  `unstable_of_jacobian_violation_fin_four`, whose disjunct `A.det < 0` is the saddle case), and the
-  attractive sentences of a linear field `x' = A (x - e)`, for every attractive sentence, in
-  both directions
-  (`holds_affine_iff_of_det_characteristicMatrix_quartic`, `holds_affine_fin_four_iff`). They only
-  repackage `hurwitz_linearization_locally_exponentially_stable`,
-  `unstable_of_exists_complex_eigenvalue_re_pos` and `Linear.holds_iff_isHurwitz`.
+  field on `EuclideanSpace ℝ (Fin 4)` (`locallyExponentiallyStable_of_jacobian_fin_four`,
+  `unstable_of_jacobian_violation_fin_four`, whose disjunct `A.det < 0` is the saddle case). They
+  only repackage `hurwitz_linearization_locally_exponentially_stable` and
+  `unstable_of_exists_complex_eigenvalue_re_pos`; the attractive sentences of a linear field
+  `x' = A (x - e)` are the linear hub `Linear.holds_iff_isHurwitz` with
+  `isHurwitz_iff_of_det_characteristicMatrix_quartic` or `isHurwitz_fin_four_iff`.
 
-Proof of the sufficient direction: for a root `x + i y` with `x ≥ 0`, the imaginary part forces
-`y = 0` (impossible: all terms positive) or `y² (4x + a3) = 4x³ + 3a3x² + 2a2x + a1`;
-substituting into the real part gives a degree-six polynomial in `x` whose coefficients are all
-nonpositive and whose constant term `a3²a0 − a3a2a1 + a1²` is negative.
-
-Proof of the necessary direction: factor the quartic as `(s² + b s + c)(s² + p s + q)` over ℝ
-(a complex root `x + i y` with `y ≠ 0` gives the factor `s² − 2x s + x² + y²`; a real root `r`
-leaves a real cubic, which has a real root `r'`, giving the factor `(s − r)(s − r')`). Each
-factor's roots are roots of the quartic, so the quadratic criterion
-`quadratic_roots_re_neg_iff` gives `b, c, p, q > 0`; then `a3, a1, a0 > 0` and the Hurwitz
-determinant identity gives the last condition.
+Proof of the criterion: one Routh step (`Criteria.hurwitz_iff_routhStep`,
+`theorem/Criteria/RouthHurwitz.lean`) reduces the quartic to `a3 s³ + (a2 − a1/a3) s² + a1 s + a0`,
+decided by the cubic criterion `cubic_roots_re_neg_iff`; the cubic conditions are the quartic ones
+after clearing the positive denominators. The factorization serves the closed-half-plane
+statement: factor the quartic as `(s² + b s + c)(s² + p s + q)` over ℝ (a complex root
+`x + i y` with `y ≠ 0` gives the factor `s² − 2x s + x² + y²`; a real root `r` leaves a real
+cubic, which has a real root `r'`, giving `(s − r)(s − r')`); each factor's roots are roots of
+the quartic, so nonpositive real parts give nonnegative `b, c, p, q`, and the Hurwitz determinant
+identity gives the last condition.
 -/
 
 noncomputable section
@@ -111,64 +107,67 @@ section Quartic
   push Not at h2
   nlinarith
 
+/-- **Routh–Hurwitz, degree four, both directions** (minimal Routh list): one Routh step
+(`Criteria.hurwitz_iff_routhStep`) to the cubic `a₃ s³ + (a₂ − a₁/a₃) s² + a₁ s + a₀`, decided by
+`cubic_roots_re_neg_iff`. -/
+@[tmio T, powerlib_foundation] theorem quartic_hurwitz_iff (a3 a2 a1 a0 : ℝ) :
+    (∀ s : ℂ, s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0 →
+      s.re < 0) ↔
+      0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 := by
+  set f : ℝ[X] := X ^ 4 + C a3 * X ^ 3 + C a2 * X ^ 2 + C a1 * X + C a0 with hf
+  have hd : f.natDegree = 4 := by rw [hf]; compute_degree!
+  have hm : f.Monic := by rw [hf]; monicity!
+  have hnc : f.nextCoeff = a3 := by
+    rw [nextCoeff_of_natDegree_pos (by rw [hd]; norm_num), hd]
+    simp [hf, coeff_X_pow]
+  have hev : ∀ s : ℂ, aeval s f =
+      s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) := fun s => by
+    simp [hf]
+  have hstep := hurwitz_iff_routhStep (p := f) (by rw [hd]; norm_num)
+    (by rw [hm.leadingCoeff]; exact one_pos)
+  simp only [hev, hnc] at hstep
+  rw [hstep]
+  by_cases h3 : 0 < a3
+  swap
+  · simp only [h3, false_and]
+  have h3' : (a3 : ℂ) ≠ 0 := by exact_mod_cast h3.ne'
+  have hq : ∀ s : ℂ, aeval s (routhStep f) = (a3 : ℂ) * (s ^ 3 +
+      (((a3 * a2 - a1) / a3 ^ 2 : ℝ) : ℂ) * s ^ 2 + ((a1 / a3 : ℝ) : ℂ) * s +
+        ((a0 / a3 : ℝ) : ℂ)) := by
+    intro s
+    rw [aeval_routhStep_eq, hm.leadingCoeff, hnc, hd, hev, hev]
+    push_cast
+    field_simp
+    ring
+  have hcub : (∀ s : ℂ, aeval s (routhStep f) = 0 → s.re < 0) ↔
+      ∀ s : ℂ, s ^ 3 + (((a3 * a2 - a1) / a3 ^ 2 : ℝ) : ℂ) * s ^ 2 + ((a1 / a3 : ℝ) : ℂ) * s +
+        ((a0 / a3 : ℝ) : ℂ) = 0 → s.re < 0 :=
+    forall_congr' fun s => imp_congr_left (by rw [hq, mul_eq_zero, or_iff_right h3'])
+  rw [hcub, cubic_roots_re_neg_iff]
+  have e : (a3 * a2 - a1) / a3 ^ 2 * (a1 / a3) - a0 / a3 =
+      ((a3 * a2 - a1) * a1 - a3 ^ 2 * a0) / a3 ^ 3 := by field_simp
+  simp only [h3, true_and]
+  constructor
+  · rintro ⟨h2, h0, hg⟩
+    have k2 : 0 < a3 * a2 - a1 := (div_pos_iff_of_pos_right (pow_pos h3 2)).mp h2
+    have k0 : 0 < a0 := (div_pos_iff_of_pos_right h3).mp h0
+    have kg : 0 < (a3 * a2 - a1) * a1 - a3 ^ 2 * a0 :=
+      (div_pos_iff_of_pos_right (pow_pos h3 3)).mp (by rw [← e]; linarith)
+    have k1 : 0 < a1 := pos_of_mul_pos_right (by nlinarith [pow_pos h3 2]) k2.le
+    exact ⟨k1, k0, by nlinarith⟩
+  · rintro ⟨h1, h0, hg⟩
+    have k2 : 0 < a3 * a2 - a1 := by linarith [quartic_routh_a1_lt h3 h1 h0 hg]
+    refine ⟨div_pos k2 (pow_pos h3 2), div_pos h0 h3, ?_⟩
+    have : 0 < (a3 * a2 - a1) / a3 ^ 2 * (a1 / a3) - a0 / a3 := by
+      rw [e]; exact div_pos (by nlinarith) (pow_pos h3 3)
+    linarith
+
 /-- **Routh–Hurwitz (sufficient), degree four.** -/
 @[tmio T, powerlib_foundation] theorem quartic_roots_re_neg_of {a3 a2 a1 a0 : ℝ} (h3 : 0 < a3)
     (h1 : 0 < a1) (h0 : 0 < a0) (hg : a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1) (s : ℂ)
     (hs : s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0) :
-    s.re < 0 := by
-  have h2 := quartic_routh_a2_pos h3 h1 h0 hg
-  obtain ⟨hr, hi⟩ := quartic_root_re_im hs
-  set x := s.re
-  set y := s.im
-  by_contra hx
-  push Not at hx
-  rcases mul_eq_zero.mp hi with hy | hq
-  · rw [hy] at hr
-    have : 0 < x ^ 4 + a3 * x ^ 3 + a2 * x ^ 2 + a1 * x + a0 := by positivity
-    linarith
-  · -- Coefficients of the eliminated degree-six polynomial.
-    have hc0 : a3 ^ 2 * a0 - a3 * a2 * a1 + a1 ^ 2 < 0 := by linarith
-    have h4 : 4 * a0 ≤ a3 * a1 + a2 ^ 2 := by
-      have hsq : a3 ^ 2 * (4 * a0) ≤ a3 ^ 2 * (a3 * a1 + a2 ^ 2) := by
-        nlinarith [sq_nonneg (a3 * a2 - 2 * a1), mul_pos (pow_pos h3 3) h1]
-      exact le_of_mul_le_mul_left hsq (pow_pos h3 2)
-    have hc1 : -2 * a3 ^ 2 * a1 - 2 * a3 * a2 ^ 2 + 8 * a3 * a0 ≤ 0 := by nlinarith
-    have hc2 : -8 * a3 ^ 2 * a2 - 4 * a3 * a1 - 4 * a2 ^ 2 + 16 * a0 ≤ 0 := by
-      nlinarith [mul_pos (pow_pos h3 2) h2]
-    have hc3 : -8 * a3 ^ 3 - 32 * a3 * a2 ≤ 0 := by nlinarith [pow_pos h3 3, mul_pos h3 h2]
-    have hc4 : -48 * a3 ^ 2 - 32 * a2 ≤ 0 := by nlinarith [pow_pos h3 2]
-    have hc5 : -96 * a3 ≤ 0 := by linarith
-    have t1 := mul_nonpos_of_nonpos_of_nonneg hc1 hx
-    have t2 := mul_nonpos_of_nonpos_of_nonneg hc2 (pow_nonneg hx 2)
-    have t3 := mul_nonpos_of_nonpos_of_nonneg hc3 (pow_nonneg hx 3)
-    have t4 := mul_nonpos_of_nonpos_of_nonneg hc4 (pow_nonneg hx 4)
-    have t5 := mul_nonpos_of_nonpos_of_nonneg hc5 (pow_nonneg hx 5)
-    have t6 : 0 ≤ x ^ 6 := pow_nonneg hx 6
-    have key : (a3 ^ 2 * a0 - a3 * a2 * a1 + a1 ^ 2) +
-        (-2 * a3 ^ 2 * a1 - 2 * a3 * a2 ^ 2 + 8 * a3 * a0) * x +
-        (-8 * a3 ^ 2 * a2 - 4 * a3 * a1 - 4 * a2 ^ 2 + 16 * a0) * x ^ 2 +
-        (-8 * a3 ^ 3 - 32 * a3 * a2) * x ^ 3 + (-48 * a3 ^ 2 - 32 * a2) * x ^ 4 +
-        (-96 * a3) * x ^ 5 - 64 * x ^ 6 = 0 := by
-      linear_combination (4 * x + a3) ^ 2 * hr +
-        ((4 * x ^ 3 + 3 * a3 * x ^ 2 + 2 * a2 * x + a1) + (4 * x + a3) * y ^ 2 -
-          (6 * x ^ 2 + 3 * a3 * x + a2) * (4 * x + a3)) * hq
-    linarith
-
-/-- Value of the monic real quartic. -/
-def quarticEval (a3 a2 a1 a0 x : ℝ) : ℝ := x ^ 4 + a3 * x ^ 3 + a2 * x ^ 2 + a1 * x + a0
-
-/-- `a0 < 0`: a positive real root (`Criteria.exists_pos_root_of_coeff_zero_neg`). -/
-@[tmio T, powerlib_foundation] theorem exists_quartic_root_pos_of_const_neg {a3 a2 a1 a0 : ℝ}
-    (h0 : a0 < 0) : ∃ r : ℝ, 0 < r ∧ r ^ 4 + a3 * r ^ 3 + a2 * r ^ 2 + a1 * r + a0 = 0 := by
-  obtain ⟨r, hr, hroot⟩ := exists_pos_root_of_coeff_zero_neg
-    (p := X ^ 4 + C a3 * X ^ 3 + C a2 * X ^ 2 + C a1 * X + C a0) (by monicity!) (by simpa using h0)
-  exact ⟨r, hr, by simpa using hroot⟩
-
-@[tmio T, powerlib_foundation] theorem quartic_real_root_complex {a3 a2 a1 a0 r : ℝ}
-    (h : r ^ 4 + a3 * r ^ 3 + a2 * r ^ 2 + a1 * r + a0 = 0) :
-    (r : ℂ) ^ 4 + (a3 : ℂ) * (r : ℂ) ^ 3 + (a2 : ℂ) * (r : ℂ) ^ 2 + (a1 : ℂ) * (r : ℂ) +
-      (a0 : ℂ) = 0 := by
-  exact_mod_cast h
+    s.re < 0 :=
+  (quartic_hurwitz_iff a3 a2 a1 a0).mpr ⟨h3, h1, h0, hg⟩ s hs
 
 /-! ### Necessary direction and instability -/
 
@@ -234,30 +233,8 @@ the Routh conditions hold. -/
 @[tmio T, powerlib_foundation] theorem quartic_routh_of_roots_re_neg {a3 a2 a1 a0 : ℝ}
     (H : ∀ s : ℂ, s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0 →
       s.re < 0) :
-    0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 := by
-  obtain ⟨b, c, p, q, h3, h2, h1, h0⟩ := quartic_factor_quadratics a3 a2 a1 a0
-  have hbc : 0 < b ∧ 0 < c := by
-    rw [← quadratic_roots_re_neg_iff]
-    intro s hs
-    exact H s (by rw [quartic_eq_mul_quadratics h3 h2 h1 h0, hs, zero_mul])
-  have hpq : 0 < p ∧ 0 < q := by
-    rw [← quadratic_roots_re_neg_iff]
-    intro s hs
-    exact H s (by rw [quartic_eq_mul_quadratics h3 h2 h1 h0, hs, mul_zero])
-  obtain ⟨hb, hc⟩ := hbc
-  obtain ⟨hp, hq⟩ := hpq
-  have hdet := quartic_hurwitzDet_eq h3 h2 h1 h0
-  have ha1 : 0 < a1 := by rw [h1]; positivity
-  refine ⟨by rw [h3]; positivity, ha1, by rw [h0]; positivity, ?_⟩
-  have : 0 < b * p * ((b + p) * (b * q + c * p) + (c - q) ^ 2) := by positivity
-  linarith
-
-/-- **Routh–Hurwitz, degree four, both directions** (minimal Routh list). -/
-@[tmio T, powerlib_foundation] theorem quartic_hurwitz_iff (a3 a2 a1 a0 : ℝ) :
-    (∀ s : ℂ, s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0 →
-      s.re < 0) ↔
-      0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 :=
-  ⟨quartic_routh_of_roots_re_neg, fun ⟨h3, h1, h0, hg⟩ => quartic_roots_re_neg_of h3 h1 h0 hg⟩
+    0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 :=
+  (quartic_hurwitz_iff a3 a2 a1 a0).mp H
 
 /-- Closed-half-plane version: if every root has nonpositive real part, all coefficients and
 the third Hurwitz determinant are nonnegative. -/
@@ -286,15 +263,6 @@ Hurwitz determinant) gives a root with positive real part. -/
   push Not at hn
   obtain ⟨h3, h2, h1, h0, hg⟩ := quartic_coeffs_nonneg_of_roots_re_nonpos hn
   rcases h with h | h | h | h | h <;> linarith
-
-/-- If the strict Routh conditions fail, some root has nonnegative real part. -/
-@[tmio T, powerlib_foundation] theorem exists_quartic_root_re_nonneg {a3 a2 a1 a0 : ℝ}
-    (h : ¬ (0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1)) :
-    ∃ s : ℂ, s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0 ∧
-      0 ≤ s.re := by
-  rw [← quartic_hurwitz_iff] at h
-  push Not at h
-  exact h
 
 end Quartic
 
@@ -410,55 +378,9 @@ traces and determinants of its diagonal blocks `P` (rows/columns `0, 1`) and `Q`
   simp [Fin.succAbove, Fin.lt_def, Fin.ext_iff]
   ring
 
-/-- **Routh–Hurwitz for real 4×4 matrices, both directions** in trace / principal-minor /
-determinant form. -/
-@[tmio T, powerlib_foundation] theorem isHurwitz_fin_four_iff (A : Matrix (Fin 4) (Fin 4) ℝ) :
-    LinearSystems.IsHurwitz A ↔
-      A.trace < 0 ∧ principalMinorSum3Fin4 A < 0 ∧ 0 < A.det ∧
-        principalMinorSum3Fin4 A ^ 2 + A.trace ^ 2 * A.det <
-          A.trace * principalMinorSum2Fin4 A * principalMinorSum3Fin4 A := by
-  rw [isHurwitz_iff_of_det_characteristicMatrix_quartic (a3 := -A.trace)
-    (a2 := principalMinorSum2Fin4 A) (a1 := -principalMinorSum3Fin4 A) (a0 := A.det) A
-    (fun s => by rw [det_characteristicMatrix_fin_four]; push_cast; ring), neg_pos, neg_pos]
-  have e1 : (-principalMinorSum3Fin4 A) ^ 2 + (-A.trace) ^ 2 * A.det =
-      principalMinorSum3Fin4 A ^ 2 + A.trace ^ 2 * A.det := by ring
-  have e2 : -A.trace * principalMinorSum2Fin4 A * -principalMinorSum3Fin4 A =
-      A.trace * principalMinorSum2Fin4 A * principalMinorSum3Fin4 A := by ring
-  rw [e1, e2]
-
-/-- A strict violation of a 4×4 Routh sign condition (`0 < tr A`, `m₂ < 0`, `0 < m₃`,
-`det A < 0`, or a negative third Hurwitz determinant) gives an eigenvalue with positive real
-part. -/
-@[tmio T, powerlib_foundation] theorem exists_eigenvalue_re_pos_of_violation_fin_four
-    (A : Matrix (Fin 4) (Fin 4) ℝ)
-    (h : 0 < A.trace ∨ principalMinorSum2Fin4 A < 0 ∨ 0 < principalMinorSum3Fin4 A ∨ A.det < 0 ∨
-      A.trace * principalMinorSum2Fin4 A * principalMinorSum3Fin4 A <
-        principalMinorSum3Fin4 A ^ 2 + A.trace ^ 2 * A.det) :
-    ∃ (μ : ℂ) (v : Fin 4 → ℂ),
-      v ≠ 0 ∧ A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v ∧ 0 < μ.re := by
-  refine exists_eigenvalue_re_pos_of_det_characteristicMatrix_quartic_violation
-    (a3 := -A.trace) (a2 := principalMinorSum2Fin4 A) (a1 := -principalMinorSum3Fin4 A)
-    (a0 := A.det) A (fun s => by rw [det_characteristicMatrix_fin_four]; push_cast; ring) ?_
-  have e1 : (-principalMinorSum3Fin4 A) ^ 2 + (-A.trace) ^ 2 * A.det =
-      principalMinorSum3Fin4 A ^ 2 + A.trace ^ 2 * A.det := by ring
-  have e2 : -A.trace * principalMinorSum2Fin4 A * -principalMinorSum3Fin4 A =
-      A.trace * principalMinorSum2Fin4 A * principalMinorSum3Fin4 A := by ring
-  rw [e1, e2, neg_lt_zero, neg_lt_zero]
-  exact h
-
-/-- Companion form of `s ^ 4 + a3 s ^ 3 + a2 s ^ 2 + a1 s + a0`. -/
-@[tmio T, powerlib_foundation] theorem isHurwitz_companion_four_iff (a0 a1 a2 a3 : ℝ) :
-    LinearSystems.IsHurwitz
-        !![0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1; -a0, -a1, -a2, -a3] ↔
-      0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 := by
-  refine isHurwitz_iff_of_det_characteristicMatrix_quartic _ fun s => ?_
-  rw [det_characteristicMatrix_fin_four]
-  simp [Matrix.trace, Fin.sum_univ_four, principalMinorSum2Fin4, principalMinorSum3Fin4,
-    det_fin_four]
-
 /-- The 4×4 Routh conditions on a matrix `J`: `tr J < 0`, `m₃(J) < 0`, `det J > 0` and
 `m₃² + tr² det < tr m₂ m₃`. -/
-def RouthFin4 (J : Matrix (Fin 4) (Fin 4) ℝ) : Prop :=
+abbrev RouthFin4 (J : Matrix (Fin 4) (Fin 4) ℝ) : Prop :=
   J.trace < 0 ∧ Criteria.principalMinorSum3Fin4 J < 0 ∧ 0 < J.det ∧
     Criteria.principalMinorSum3Fin4 J ^ 2 + J.trace ^ 2 * J.det <
       J.trace * Criteria.principalMinorSum2Fin4 J * Criteria.principalMinorSum3Fin4 J
@@ -466,7 +388,7 @@ def RouthFin4 (J : Matrix (Fin 4) (Fin 4) ℝ) : Prop :=
 /-- A strict violation of the 4×4 Routh conditions on a matrix `J`: `tr J > 0`, `m₂(J) < 0`,
 `m₃(J) > 0`, `det J < 0` or `tr m₂ m₃ < m₃² + tr² det`; each places a characteristic root in the
 open right half plane (`Criteria.exists_eigenvalue_re_pos_of_violation_fin_four`). -/
-def RouthViolationFin4 (J : Matrix (Fin 4) (Fin 4) ℝ) : Prop :=
+abbrev RouthViolationFin4 (J : Matrix (Fin 4) (Fin 4) ℝ) : Prop :=
   0 < J.trace ∨ Criteria.principalMinorSum2Fin4 J < 0 ∨ 0 < Criteria.principalMinorSum3Fin4 J ∨
     J.det < 0 ∨ J.trace * Criteria.principalMinorSum2Fin4 J * Criteria.principalMinorSum3Fin4 J <
       Criteria.principalMinorSum3Fin4 J ^ 2 + J.trace ^ 2 * J.det
@@ -520,6 +442,36 @@ third Hurwitz determinant (`coeffs_of_det_characteristicMatrix_quartic`). -/
   have e2 : -a3 * a2 * -a1 = a3 * a2 * a1 := by ring
   simp only [RouthViolationFin4, ht, h2, h3, hd, neg_pos, e1, e2]
 
+/-- The characteristic determinant of a 4×4 matrix as the monic quartic with coefficients
+`−tr A`, `m₂`, `−m₃`, `det A` (`det_characteristicMatrix_fin_four`). -/
+@[tmio T, powerlib_foundation] private theorem det_characteristicMatrix_fin_four_quartic
+    (A : Matrix (Fin 4) (Fin 4) ℝ) (s : ℂ) :
+    (Linear.characteristicMatrix A s).det =
+      s ^ 4 + ((-A.trace : ℝ) : ℂ) * s ^ 3 + ((principalMinorSum2Fin4 A : ℝ) : ℂ) * s ^ 2 +
+        ((-principalMinorSum3Fin4 A : ℝ) : ℂ) * s + ((A.det : ℝ) : ℂ) := by
+  rw [det_characteristicMatrix_fin_four]; push_cast; ring
+
+/-- **Routh–Hurwitz for real 4×4 matrices, both directions** in trace / principal-minor /
+determinant form (`RouthFin4`). -/
+@[tmio T, powerlib_foundation] theorem isHurwitz_fin_four_iff (A : Matrix (Fin 4) (Fin 4) ℝ) :
+    LinearSystems.IsHurwitz A ↔ RouthFin4 A :=
+  (isHurwitz_iff_of_det_characteristicMatrix_quartic A
+    (det_characteristicMatrix_fin_four_quartic A)).trans
+    (routhFin4_iff_of_det_characteristicMatrix_quartic A
+      (det_characteristicMatrix_fin_four_quartic A)).symm
+
+/-- A strict violation of a 4×4 Routh sign condition (`RouthViolationFin4`: `0 < tr A`, `m₂ < 0`,
+`0 < m₃`, `det A < 0`, or a negative third Hurwitz determinant) gives an eigenvalue with positive
+real part. -/
+@[tmio T, powerlib_foundation] theorem exists_eigenvalue_re_pos_of_violation_fin_four
+    (A : Matrix (Fin 4) (Fin 4) ℝ) (h : RouthViolationFin4 A) :
+    ∃ (μ : ℂ) (v : Fin 4 → ℂ),
+      v ≠ 0 ∧ A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v ∧ 0 < μ.re :=
+  exists_eigenvalue_re_pos_of_det_characteristicMatrix_quartic_violation A
+    (det_characteristicMatrix_fin_four_quartic A)
+    ((routhViolationFin4_iff_of_det_characteristicMatrix_quartic A
+      (det_characteristicMatrix_fin_four_quartic A)).1 h)
+
 end FinFour
 
 /-! ## Semantic corollaries (linearization and linear fields)
@@ -531,24 +483,7 @@ publishes its conclusions as connection statements (see
 
 section Semantic
 
-variable {n : ℕ}
-
-local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
 local notation "ℝ⁴" => EuclideanSpace ℝ (Fin 4)
-
-/-- Linearization at an equilibrium of a `C¹` field on `ℝⁿ` whose Jacobian has a quartic
-characteristic polynomial satisfying the Routh conditions: local exponential stability. -/
-@[tmio T, powerlib_foundation] theorem locallyExponentiallyStable_of_jacobian_quartic
-    {f : ℝⁿ → ℝⁿ} {x_eq : ℝⁿ}
-    (A : Matrix (Fin n) (Fin n) ℝ) (hf : ContDiff ℝ 1 f) (heq : f x_eq = 0)
-    (hJac : fderiv ℝ f x_eq = Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A)
-    {a3 a2 a1 a0 : ℝ}
-    (hchar : ∀ s : ℂ, (Linear.characteristicMatrix A s).det =
-      s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ))
-    (h3 : 0 < a3) (h1 : 0 < a1) (h0 : 0 < a0) (hg : a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1) :
-    LocallyExponentiallyStable f x_eq :=
-  hurwitz_linearization_locally_exponentially_stable A hf heq hJac
-    ((isHurwitz_iff_of_det_characteristicMatrix_quartic A hchar).2 ⟨h3, h1, h0, hg⟩)
 
 /-- Linearization at an equilibrium of a `C¹` field on `ℝ⁴`: a Jacobian satisfying the 4×4
 Routh conditions gives local exponential stability. -/
@@ -563,57 +498,15 @@ Routh conditions gives local exponential stability. -/
   hurwitz_linearization_locally_exponentially_stable A hf heq hJac
     ((isHurwitz_fin_four_iff A).2 ⟨htr, hm3, hdet, hg⟩)
 
-/-- Linearization at an equilibrium of a `C¹` field on `ℝⁿ` whose Jacobian has a quartic
-characteristic polynomial with a strict Routh sign violation (a negative coefficient or a
-negative third Hurwitz determinant): instability. -/
-@[tmio T, powerlib_foundation] theorem unstable_of_jacobian_quartic_violation
-    {f : ℝⁿ → ℝⁿ} {x_eq : ℝⁿ}
-    (A : Matrix (Fin n) (Fin n) ℝ) (hf : ContDiff ℝ 1 f) (heq : f x_eq = 0)
-    (hJac : fderiv ℝ f x_eq = Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A)
-    {a3 a2 a1 a0 : ℝ}
-    (hchar : ∀ s : ℂ, (Linear.characteristicMatrix A s).det =
-      s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ))
-    (h : a3 < 0 ∨ a2 < 0 ∨ a1 < 0 ∨ a0 < 0 ∨ a3 * a2 * a1 < a1 ^ 2 + a3 ^ 2 * a0) :
-    Unstable f x_eq :=
-  unstable_of_exists_complex_eigenvalue_re_pos A hf heq hJac
-    (exists_eigenvalue_re_pos_of_det_characteristicMatrix_quartic_violation A hchar h)
-
-/-- Continuous-time linear field `x' = A (x - e)` whose state matrix has a quartic
-characteristic polynomial: every attractive sentence of the Flow semantics (in particular global
-exponential stability) holds at `e` iff the Routh conditions hold. -/
-@[tmio T, powerlib_foundation] theorem holds_affine_iff_of_det_characteristicMatrix_quartic
-    (A : Matrix (Fin n) (Fin n) ℝ) (e : ℝⁿ) {P : Flow.Property} (hP : P.Attractive)
-    {a3 a2 a1 a0 : ℝ}
-    (hchar : ∀ s : ℂ, (Linear.characteristicMatrix A s).det =
-      s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ)) :
-    P.holds (LinearSystems.affineLinearVectorField A e) e ↔
-      0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 :=
-  (Linear.holds_iff_isHurwitz e hP).trans
-    (isHurwitz_iff_of_det_characteristicMatrix_quartic A hchar)
-
 /-- Linearization at an equilibrium of a `C¹` field on `ℝ⁴`: a Jacobian with a strict 4×4
 Routh sign violation gives instability. -/
 @[tmio T, powerlib_foundation] theorem unstable_of_jacobian_violation_fin_four
     {f : ℝ⁴ → ℝ⁴} {x_eq : ℝ⁴}
     (A : Matrix (Fin 4) (Fin 4) ℝ) (hf : ContDiff ℝ 1 f) (heq : f x_eq = 0)
     (hJac : fderiv ℝ f x_eq = Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) A)
-    (h : 0 < A.trace ∨ principalMinorSum2Fin4 A < 0 ∨ 0 < principalMinorSum3Fin4 A ∨ A.det < 0 ∨
-      A.trace * principalMinorSum2Fin4 A * principalMinorSum3Fin4 A <
-        principalMinorSum3Fin4 A ^ 2 + A.trace ^ 2 * A.det) :
-    Unstable f x_eq :=
+    (h : RouthViolationFin4 A) : Unstable f x_eq :=
   unstable_of_exists_complex_eigenvalue_re_pos A hf heq hJac
     (exists_eigenvalue_re_pos_of_violation_fin_four A h)
-
-/-- Four-state continuous-time linear field `x' = A (x - e)`: every attractive sentence of the
-Flow semantics (in particular global exponential stability) holds at `e` iff the 4×4 Routh
-conditions hold. -/
-@[tmio T, powerlib_foundation] theorem holds_affine_fin_four_iff (A : Matrix (Fin 4) (Fin 4) ℝ)
-    (e : ℝ⁴) {P : Flow.Property} (hP : P.Attractive) :
-    P.holds (LinearSystems.affineLinearVectorField A e) e ↔
-      A.trace < 0 ∧ principalMinorSum3Fin4 A < 0 ∧ 0 < A.det ∧
-        principalMinorSum3Fin4 A ^ 2 + A.trace ^ 2 * A.det <
-          A.trace * principalMinorSum2Fin4 A * principalMinorSum3Fin4 A :=
-  (Linear.holds_iff_isHurwitz e hP).trans (isHurwitz_fin_four_iff A)
 
 end Semantic
 

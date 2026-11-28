@@ -34,12 +34,12 @@ Results.
   pointwise; `gibbs2_not_integrable`: it is not normalizable in general (Corrections).
 * The saddle Jacobian is the PI-PLL Jacobian `PLL.piPLLJacobian K_p K_i c` at the slope
   `c = h'(θ_s)` (the derivative of the drift, `PLL.hasFDerivAt_piPLLField`; characteristic
-  polynomial `λ² − K_p c λ − K_i c` by `Criteria.det_real_characteristic_fin_two` with
-  `PLL.piPLLJacobian_trace`, `PLL.piPLLJacobian_det`); its barrier frequency and damping ratio are
-  the PI-PLL's `ω_b = PLL.omegaN c K_i = √(c K_i)` and `ζ_b = PLL.zeta c K_p K_i`
-  (`= (K_p/2)√(c/K_i)`, `PLL.zeta_eq`). `lambdaB_eigen`, `saddle_stable_eigen_neg`,
-  `langer_factor`, `langer_factor_gt_one`, `langer_factor_mul_textbook`: its eigenvalues and the
-  Langer factor `λ_b/ω_b = √(1 + ζ_b²) + ζ_b`.
+  polynomial `λ² − K_p c λ − K_i c` by `Criteria.det_characteristicMatrix_fin_two` with
+  `NormalForm.BogdanovTakens.trace_proportionalMatrix`, `det_proportionalMatrix`); its barrier
+  frequency and damping ratio are the PI-PLL's `ω_b = PLL.omegaN c K_i = √(c K_i)` and
+  `ζ_b = PLL.zeta c K_p K_i` (`= (K_p/2)√(c/K_i)`, `PLL.zeta_eq`). `lambdaB_eigen`,
+  `saddle_stable_eigen_neg`, `langer_factor`, `langer_factor_gt_one`, `langer_factor_mul_textbook`:
+  its eigenvalues and the Langer factor `λ_b/ω_b = √(1 + ζ_b²) + ζ_b`.
 * `truncExp_mean`, `truncExp_mean_lt`: `E[X | X < T] = μ − T e^{−T/μ}/(1 − e^{−T/μ}) < μ` for
   the exponential density with mean `μ`.
 
@@ -62,6 +62,7 @@ namespace powerlib.GFL.Noise.Escape
 
 open Real MeasureTheory Set Matrix
 open scoped ENNReal
+open powerlib.NormalForm.BogdanovTakens (proportionalMatrix)
 
 /-! ## Lyapunov pairing along trajectories (§0) -/
 
@@ -102,33 +103,24 @@ def fpFreq (Kp Ki ε : ℝ) (h : ℝ → ℝ) (ρ : ℝ → ℝ → ℝ) (θ η 
   -dθ (fun x y => (Kp * h x + Ki * y) * ρ x y) θ η - dη (fun x y => h x * ρ x y) θ η +
     ε ^ 2 / 2 * dθ (dθ ρ) θ η
 
-/-- Gibbs function `e^{−𝓗/T}`, `𝓗 = 𝒱(θ) + ½ K_i η²`. -/
-def gibbs2 (V : ℝ → ℝ) (Ki T θ η : ℝ) : ℝ := exp (-(V θ + Ki / 2 * η ^ 2) / T)
+/-- Gibbs function `e^{−𝓗/T}`, `𝓗 = 𝒱(θ) + ½ K_i η²`: in `θ`, the Gibbs weight
+`Stochastic.FP.gibbs` of the potential `𝒱 + ½ K_i η²` at intensity `T`. -/
+def gibbs2 (V : ℝ → ℝ) (Ki T θ η : ℝ) : ℝ :=
+  Stochastic.FP.gibbs (fun x => V x + Ki / 2 * η ^ 2) T θ
 
 @[tmio M, powerlib_domain] theorem gibbs2_hasDerivAt_θ {V h : ℝ → ℝ}
     (hV : ∀ x, HasDerivAt V (-h x) x)
     (Ki T η x : ℝ) :
     HasDerivAt (fun x => gibbs2 V Ki T x η) (h x / T * gibbs2 V Ki T x η) x := by
-  have hq : HasDerivAt (fun x => -(V x + Ki / 2 * η ^ 2) / T) (h x / T) x := by
-    have := ((hV x).add_const (Ki / 2 * η ^ 2)).neg.div_const T
-    convert! this using 1; rw [neg_neg]
-  have := hq.exp
-  unfold gibbs2
-  convert! this using 1
-  ring
+  have := Stochastic.FP.hasDerivAt_gibbs (D := T) ((hV x).add_const (Ki / 2 * η ^ 2))
+  rwa [neg_div, neg_neg] at this
 
 @[tmio M, powerlib_domain] theorem gibbs2_hasDerivAt_η (V : ℝ → ℝ) (Ki T θ y : ℝ) :
     HasDerivAt (fun y => gibbs2 V Ki T θ y) (-(Ki * y) / T * gibbs2 V Ki T θ y) y := by
   have hq : HasDerivAt (fun y : ℝ => V θ + Ki / 2 * y ^ 2) (Ki * y) y := by
-    have := ((hasDerivAt_pow 2 y).const_mul (Ki / 2)).const_add (V θ)
-    convert! this using 1; push_cast; ring
-  have hq' : HasDerivAt (fun y => -(V θ + Ki / 2 * y ^ 2) / T) (-(Ki * y) / T) y := by
-    have := hq.neg.div_const T
-    convert! this using 1
-  have := hq'.exp
-  unfold gibbs2
-  convert! this using 1
-  ring
+    convert! ((hasDerivAt_pow 2 y).const_mul (Ki / 2)).const_add (V θ) using 1; push_cast; ring
+  have := Stochastic.FP.hasDerivAt_gibbs (D := T) hq
+  rwa [← neg_div] at this
 
 /-- **Frequency-channel Gibbs law (§2)**: if `ε² = 2 K_p T` (i.e. `B Bᵀ = 2 T R`,
 `T = T_eff`), then `e^{−𝓗/T}` solves the stationary Fokker–Planck equation pointwise, for any
@@ -181,7 +173,7 @@ def lambdaB (Kp Ki c : ℝ) : ℝ := Kp * c / 2 + √(Kp ^ 2 * c ^ 2 / 4 + Ki * 
   have hs : 0 ≤ Kp ^ 2 * c ^ 2 / 4 + Ki * c := by positivity
   have hsq := Real.sq_sqrt hs
   ext i; fin_cases i <;>
-    simp [PLL.piPLLJacobian, lambdaB, Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;>
+    simp [proportionalMatrix, lambdaB, Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;>
     nlinarith [hsq]
 
 /-- The other eigenvalue `K_p c/2 − √(K_p² c²/4 + K_i c)` is negative (`K_i, c > 0`): the

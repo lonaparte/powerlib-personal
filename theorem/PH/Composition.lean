@@ -1,6 +1,7 @@
 import theorem.Port.PortHamiltonian
 import theorem.Linear.Coordinates
 import theorem.Criteria.Lyapunov
+import theorem.PH.Nonlinear
 
 /-! # Composition of port-Hamiltonian systems
 
@@ -29,8 +30,9 @@ Results.
   `toPH_storage`), and data related by a coordinate change give similar plants (`toPH_similar`).
 * Linear port-Hamiltonian plants: `lossless_lyapunov` (no dissipation conserves the stored
   energy), `fderiv_storage_field` (power balance of the stored energy
-  `Linear.quadraticEnergy Q`), `exists_quadraticDecay` (strict dissipation gives a quadratic-decay
-  certificate, `Linear.quadraticDecay_of_lyapunov` with `Port.PortHamiltonian.energy_rate`).
+  `Linear.quadraticEnergy Q`),
+  `exists_quadraticDecay` (strict dissipation gives a quadratic-decay certificate,
+  `Linear.quadraticDecay_of_lyapunov` with `Port.PortHamiltonian.energy_rate`).
 * Interconnection (`interconnect`): the composite is again a `DiagonalPH (ι₁ ⊕ ι₂) κ` with
   `J = [[J₁, −B₁ Mᵀ B₂ᵀ], [B₂ M B₁ᵀ, J₂]]`, `R = blkdiag(R₁, R₂)`, `H = H₁ + H₂`,
   `B = [B₁ g₁; B₂ g₂]`; its field restricts to the two subsystem fields under the coupling law
@@ -39,9 +41,7 @@ Results.
   (`blockDiag_posSemidef`), adding skew pairs keeps `J` skew (`skew_add`,
   `skew_add_sum_skewPair`), adding a nonnegative diagonal (constant-impedance loads) keeps
   `R ⪰ 0` (`posSemidef_add_diagonal`).
-* Strictly damped diagonal models: the energy `H = Σ wᵢ xᵢ² / 2` is `C¹` with derivative
-  `∇H · v` (`energy_hasFDerivAt`, `fderiv_energy_apply`, `energy_contDiff`), the unforced
-  field is `C¹` (`zeroInput_contDiff`), and a model whose every state is damped is globally
+* Strictly damped diagonal models: a model whose every state is damped is globally
   exponentially stable in every numbering (`toPH_mem_den_globallyExponentiallyStable`).
 * Related results elsewhere: frame rotation (T-power-system-ph §1.2, `v·i` is frame invariant)
   is `Transform.frameRotation_power_invariant` in `theorem/Transform/Park.lean`; Kron reduction
@@ -128,21 +128,10 @@ omit [Fintype κ] [DecidableEq ι] in
 /-- Power balance: `∇Hᵀ ẋ = uᵀ y − Σ dᵢ (∇H)ᵢ²`. -/
 @[tmio T, powerlib_foundation] theorem power_balance (m : DiagonalPH ι κ) (x : ι → ℝ) (u : κ → ℝ) :
     m.gradient x ⬝ᵥ m.field x u = m.supply x u - m.dampingPower x := by
-  have hskew : m.gradient x ⬝ᵥ (m.J *ᵥ m.gradient x) = 0 := by
-    have h : m.gradient x ⬝ᵥ (m.J *ᵥ m.gradient x) =
-        -(m.gradient x ⬝ᵥ (m.J *ᵥ m.gradient x)) := by
-      calc
-        _ = (m.Jᵀ *ᵥ m.gradient x) ⬝ᵥ m.gradient x := by
-          rw [dotProduct_mulVec, mulVec_transpose]
-        _ = _ := by rw [m.skew, neg_mulVec, neg_dotProduct, dotProduct_comm]
-    linarith
-  have hport : m.gradient x ⬝ᵥ (m.B *ᵥ u) = m.supply x u := by
-    rw [supply, output, dotProduct_mulVec, mulVec_transpose, dotProduct_comm]
-  have hdamping : m.gradient x ⬝ᵥ (diagonal m.d *ᵥ m.gradient x) = m.dampingPower x := by
-    simp only [dotProduct, mulVec_diagonal, dampingPower]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  simp only [field, sub_mulVec, dotProduct_add, dotProduct_sub, hskew, hport, hdamping]
-  ring
+  rw [field, dotProduct_phField m.skew, supply, output, dampingPower]
+  congr 1
+  simp only [dotProduct, mulVec_diagonal]
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 /-! ### Numbering the indices: the `Port.PortHamiltonian` plant -/
 
@@ -306,21 +295,13 @@ energy changes at the supplied power minus the dissipated power `(Q x)ᵀ R (Q x
   rw [Linear.fderiv_quadraticEnergy_apply h.kyp.symmetric]
   change WithLp.ofLp x ⬝ᵥ (h.Q *ᵥ WithLp.ofLp (h.plant.system.field x u)) = _
   have hf : WithLp.ofLp (h.plant.system.field x u) =
-      h.plant.A *ᵥ WithLp.ofLp x + h.B *ᵥ u := by
+      (h.J - h.R) *ᵥ (h.Q *ᵥ WithLp.ofLp x) + h.B *ᵥ u := by
     simp [Linear.Plant.system, Port.PortHamiltonian.plant, Linear.op,
-      Matrix.ofLp_toEuclideanCLM, Matrix.sub_mul, Matrix.sub_mulVec]
-  have hs : h.plant.system.supply x u = WithLp.ofLp x ⬝ᵥ (h.Q *ᵥ (h.B *ᵥ u)) := by
-    simp only [Port.System.supply, Linear.Plant.system, Port.PortHamiltonian.plant,
-      zero_mulVec, add_zero]
-    have hsym : WithLp.ofLp x ⬝ᵥ (h.Q *ᵥ (h.B *ᵥ u)) =
-        (h.Q *ᵥ WithLp.ofLp x) ⬝ᵥ (h.B *ᵥ u) := by
-      rw [dotProduct_mulVec]
-      congr 1
-      conv_lhs => rw [← h.energy_symmetric]
-      rw [vecMul_transpose]
-    rw [hsym, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose, dotProduct_comm]
-  rw [hf, mulVec_add, dotProduct_add, Port.PortHamiltonian.energy_rate, hs]
-  ring
+      Matrix.ofLp_toEuclideanCLM, Matrix.mulVec_mulVec, Matrix.sub_mul, Matrix.sub_mulVec]
+  have hs : h.plant.system.supply x u = u ⬝ᵥ (h.Bᵀ *ᵥ (h.Q *ᵥ WithLp.ofLp x)) := by
+    simp [Port.System.supply, Linear.Plant.system, Port.PortHamiltonian.plant, mulVec_mulVec]
+  rw [hf, dotProduct_mulVec, ← mulVec_transpose, h.energy_symmetric, dotProduct_phField h.skew,
+    hs]
 
 /-- Strictly positive dissipation gives a quadratic-decay certificate whose energy is the stored
 energy itself (`Linear.quadraticDecay_of_lyapunov` with `xᵀ Q A x = −(Q x)ᵀ R (Q x)`). -/
@@ -622,53 +603,6 @@ end Blocks
 /-! ## Strictly damped diagonal port-Hamiltonian models -/
 
 section Strict
-
-variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
-
-@[tmio T, powerlib_foundation] theorem exists_pos_lower {ι : Type*} [Finite ι] (f : ι → ℝ)
-    (hf : ∀ i, 0 < f i) : ∃ c > 0, ∀ i, c ≤ f i := by
-  rcases isEmpty_or_nonempty ι with h | h
-  · exact ⟨1, one_pos, fun i => isEmptyElim i⟩
-  · obtain ⟨i₀, hi₀⟩ := Finite.exists_min f
-    exact ⟨f i₀, hf i₀, hi₀⟩
-
-omit [DecidableEq ι] [Fintype κ] in
-@[tmio T, powerlib_foundation] theorem energy_hasFDerivAt (m : DiagonalPH ι κ) (x : ι → ℝ) :
-    HasFDerivAt m.energy
-      (∑ i, (m.w i * x i) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i) x := by
-  have h : ∀ i ∈ (Finset.univ : Finset ι), HasFDerivAt (fun y : ι → ℝ => m.w i * y i ^ 2 / 2)
-      ((m.w i * x i) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i) x := by
-    intro i _
-    have hp := ((hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : ι => ℝ) i x).pow 2).const_mul
-      (m.w i / 2)
-    convert hp using 1
-    · funext y; ring
-    · ext v
-      simp
-      ring
-  exact HasFDerivAt.fun_sum h
-
-omit [DecidableEq ι] [Fintype κ] in
-@[tmio T, powerlib_foundation] theorem fderiv_energy_apply (m : DiagonalPH ι κ) (x v : ι → ℝ) :
-    fderiv ℝ m.energy x v = m.gradient x ⬝ᵥ v := by
-  rw [(energy_hasFDerivAt m x).fderiv]
-  simp [dotProduct, DiagonalPH.gradient]
-
-omit [DecidableEq ι] [Fintype κ] in
-@[tmio T, powerlib_foundation] theorem energy_contDiff (m : DiagonalPH ι κ) :
-    ContDiff ℝ 1 m.energy := by
-  unfold DiagonalPH.energy
-  apply ContDiff.sum
-  intro i _
-  exact ((contDiff_const.mul ((contDiff_apply ℝ ℝ i).pow 2)).div_const 2)
-
-@[tmio T, powerlib_foundation] theorem zeroInput_contDiff (m : DiagonalPH ι κ) :
-    ContDiff ℝ 1 (fun x => m.field x 0) := by
-  have h : (fun x => m.field x 0) = fun x => m.stateMatrix *ᵥ x := by
-    funext x
-    rw [DiagonalPH.field_eq_stateMatrix, mulVec_zero, add_zero]
-  rw [h]
-  exact (Matrix.mulVecLin m.stateMatrix).toContinuousLinearMap.contDiff
 
 /-- A diagonal port-Hamiltonian model whose every state is damped is globally exponentially
 stable with zero input, in every numbering: equilibrium, global existence, and a uniform

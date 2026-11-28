@@ -19,7 +19,8 @@ Results.
 * `Plant` (`A`, `B`, `C`, `D`), the matrix action `op` on Euclidean state space (`affine_apply`,
   `op_mul_apply`, `op_cancel`).
 * `Plant.inputField` (the field under a constant input); `Plant.inputField_eq` (with an
-  equilibrium `e` it is the affine linear field of `A` centred at `e`), `Plant.inputField_zero`.
+  equilibrium `e` it is the affine linear field of `A` centred at `e`);
+  `Plant.inputField_lipschitzWith` (it is globally Lipschitz with constant `‖A‖`).
 -/
 
 noncomputable section
@@ -65,6 +66,13 @@ abbrev op (A : Matrix (Fin n) (Fin n) ℝ) : ℝⁿ →L[ℝ] ℝⁿ :=
 def Plant.inputField (M : Plant n p) (u : Fin p → ℝ) : ℝⁿ → ℝⁿ :=
   fun x => op M.A x + WithLp.toLp 2 (M.B *ᵥ u)
 
+/-- Under a constant input the field of a plant is globally Lipschitz, with constant `‖A‖`. -/
+@[tmio T, powerlib_foundation] theorem Plant.inputField_lipschitzWith (M : Plant n p)
+    (u : Fin p → ℝ) : LipschitzWith ‖op M.A‖₊ (M.inputField u) :=
+  LipschitzWith.of_dist_le_mul fun x y => by
+    simp only [Plant.inputField, dist_eq_norm, add_sub_add_right_eq_sub, ← map_sub, coe_nnnorm]
+    exact (op M.A).le_opNorm _
+
 /-- Under a constant input with an equilibrium `e`, the plant's field is the affine linear
 field of `A` centred at `e`. -/
 @[tmio T, powerlib_foundation] theorem Plant.inputField_eq (M : Plant n p) {u : Fin p → ℝ} {e : ℝⁿ}
@@ -73,11 +81,5 @@ field of `A` centred at `e`. -/
   have hb : WithLp.toLp 2 (M.B *ᵥ u) = -op M.A e := eq_neg_of_add_eq_zero_right he
   funext x
   rw [Plant.inputField, hb, affine_apply, map_sub, sub_eq_add_neg]
-
-/-- With zero input the origin is an equilibrium and the field is linear. -/
-@[tmio T, powerlib_foundation] theorem Plant.inputField_zero (M : Plant n p) :
-    M.inputField 0 = affineLinearVectorField M.A 0 := by
-  funext x
-  simp [Plant.inputField, affine_apply]
 
 end powerlib.Linear

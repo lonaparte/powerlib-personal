@@ -58,14 +58,19 @@ Source: work-sync `theory/T-vsg-control.md` §1.2, §1.10; `theory/T-sync-machin
 Results (static evidence on the model).
 * `exists_equilibrium_iff`, `field_eq_zero_iff_branches` — equilibria exist iff the power-angle
   curve reaches `P_m`; the equilibrium set is `ω = 0`, `δ ∈ {δ_s + 2nπ} ∪ {δ_u + 2nπ}`, with
-  `syncCoeff_deltaS_pos`, `syncCoeff_deltaU_neg` on the two branches; `hasDerivAt_Pe` — the
-  synchronizing coefficient `K(δ) = k₂ cos(δ − k₃)` is the slope `P_e'(δ)`.
+  `syncCoeff_deltaS_pos`, `syncCoeff_deltaU_neg` on the two branches (`syncCoeff_deltaS`:
+  `K(δ_s) = k₂ √(1 − a²)`); `hasDerivAt_Pe` — the synchronizing coefficient
+  `K(δ) = k₂ cos(δ − k₃)` is the slope `P_e'(δ)`.
+* `sinusoid M D P_m K` — the pure sine curve `P_e = K sin δ` (`k₁ = k₃ = 0`) that every lossless
+  instance reads, with its simp lemmas (`sinusoid_Pe`, `sinusoid_syncCoeff`, `sinusoid_deltaS`:
+  `δ_s = arcsin(P_m / K)`, `sinusoid_deltaU`).
 * `characteristic_polynomial`, `isHurwitz_jacobian_iff`, `dampingRatio_jacobian`,
-  `eigenvalues_real_iff` — the linearization has `M det(sI − J) = M s² + D s + K`,
-  `K = k₂ cos(δ₀ − k₃)`; it is Hurwitz iff `D > 0` and `K > 0`; its damping ratio
-  (`Criteria.dampingRatio`) is `D / (2 √(M K))`; exact overdamping threshold.
-* `field_eq_conservative`, `energy_eq_conservative` — the swing field and the energy
-  `W = ½ M ω² + U(δ)` are the conservative phase-plane field and energy
+  `eigenvalues_real_iff` — the mechanical-Jacobian laws of `PhasePlane.Conservative` at the
+  stiffness `K = k₂ cos(δ₀ − k₃)`: the linearization has `M det(sI − J) = M s² + D s + K`; it is
+  Hurwitz iff `D > 0` and `K > 0`; its damping ratio (`Criteria.dampingRatio`) is
+  `D / (2 √(M K))`; exact overdamping threshold.
+* `field_eq_conservative`, `energy` — the swing field is the conservative phase-plane field and
+  the energy `W = ½ M ω² + U(δ)` is the conservative energy `PhasePlane.Conservative.energy`
   (`theorem/PhasePlane/Conservative.lean`) with mass `M`, damping `D` and potential
   `U(δ) = ∫_{δ₀}^{δ} (P_e − P_m)` (`hasDerivAt_potential`); the energy balance `Ẇ = −D ω²`,
   conservation and monotone decay are the conservative ones (`PhasePlane.Conservative.energy_lie`,
@@ -73,6 +78,14 @@ Results (static evidence on the model).
   positive on a punctured neighbourhood of an equilibrium angle where the synchronizing
   coefficient stays positive.
 * `lipschitzWith_field` — the field is globally Lipschitz.
+* Downstream, for every `SwingParams` with `M ≠ 0` and `k₂ > 0` (the reduced grid-forming model,
+  `theorem/GridTiedConverter/GFM/Equilibria.lean`): the equilibria with angle in a period window
+  `[a, a + 2π)` and their number, two for `|P_m − k₁| < k₂`, one at the fold `|P_m − k₁| = k₂`,
+  none for `|P_m − k₁| > k₂` (`GFM.Reduced.equilibria_window`,
+  `GFM.Reduced.ncard_equilibria_window`, `GFM.Reduced.two_equilibria_per_period`,
+  `GFM.Reduced.fold_equilibrium_per_period`, `GFM.Reduced.no_equilibrium_per_period`). For
+  `M ≠ 0` the eigenvalue `0` of the Jacobian is double iff `D = 0` and `K = 0`
+  (`GFM.swing_two_le_rootMultiplicity_zero_iff`, `theorem/GridTiedConverter/GFM/Bifurcation.lean`).
 
 Family and connection conclusions.
 * A complete system (`Swing.Model`) is a parameter set `p : SwingParams` together with a selected
@@ -138,9 +151,9 @@ Family and connection conclusions.
 * The classical machine on an infinite bus written as a nonlinear port-Hamiltonian system in
   `(δ, p = M ω)` with `P_e = b sin δ` and a mechanical-power port (`ClassicalSM.family`,
   `theorem/PowerSystem/Synchronous/PH.lean`) is read through this family, the canonical one: its
-  swing reading `ClassicalSM.Model.toSwing` is `⟨⟨M, D, P_m, 0, b, 0⟩, δ*⟩` (`M > 0`, `D ≥ 0`,
+  swing reading `ClassicalSM.Model.toSwing` is `⟨sinusoid M D P_m b, δ*⟩` (`M > 0`, `D ≥ 0`,
   `b > 0`), and on every flow sentence its denotation and its translation are the pullbacks of this
-  family's (`ClassicalSM.den_flow_eq_preimage`, `ClassicalSM.mem_den_flow_iff_swing`,
+  family's (`ClassicalSM.mem_den_flow_iff_swing`, member by member,
   `ClassicalSM.realize_translate_flow_eq_preimage`, `ClassicalSM.exact_flow_iff`; the zero-input
   pH field is the swing field under `diag(1, M)`, `Dynamics.holds_transport_iff`). Its flow
   conclusions are derived from `Swing.chain_le_semantics`, `Swing.mem_den_*` and
@@ -361,6 +374,58 @@ def deltaU : ℝ := Real.pi - Real.arcsin p.loadRatio + p.k₃
   simp only [syncCoeff, deltaU, add_sub_cancel_right]
   exact mul_neg_of_pos_of_neg hk (SpecialFunctions.cos_pi_sub_arcsin_div_neg h hk)
 
+/-- At the stable angle the synchronizing coefficient is `K(δ_s) = k₂ √(1 − a²)`,
+`a = (P_m − k₁) / k₂`. -/
+@[tmio M, powerlib_domain] theorem syncCoeff_deltaS :
+    p.syncCoeff p.deltaS = p.k₂ * Real.sqrt (1 - p.loadRatio ^ 2) := by
+  simp only [syncCoeff, deltaS, add_sub_cancel_right, Real.cos_arcsin]
+
+/-! ### The pure sine power curve -/
+
+/-- The swing model with the pure sine power-angle curve `P_e(δ) = K sin δ` (`k₁ = k₃ = 0`),
+`M δ̈ + D δ̇ = P_m − K sin δ`: the reading of every instance on an ideal (lossless) line. -/
+def sinusoid (M D Pm K : ℝ) : SwingParams := ⟨M, D, Pm, 0, K, 0⟩
+
+section sinusoid
+
+variable (M D Pm K : ℝ)
+
+@[tmio M, simp, powerlib_domain] theorem sinusoid_M : (sinusoid M D Pm K).M = M := rfl
+
+@[tmio M, simp, powerlib_domain] theorem sinusoid_D : (sinusoid M D Pm K).D = D := rfl
+
+@[tmio M, simp, powerlib_domain] theorem sinusoid_Pm : (sinusoid M D Pm K).Pm = Pm := rfl
+
+@[tmio M, simp, powerlib_domain] theorem sinusoid_k₁ : (sinusoid M D Pm K).k₁ = 0 := rfl
+
+@[tmio M, simp, powerlib_domain] theorem sinusoid_k₂ : (sinusoid M D Pm K).k₂ = K := rfl
+
+@[tmio M, simp, powerlib_domain] theorem sinusoid_k₃ : (sinusoid M D Pm K).k₃ = 0 := rfl
+
+@[tmio M, simp, powerlib_domain] theorem sinusoid_Pe (δ : ℝ) :
+    (sinusoid M D Pm K).Pe δ = K * Real.sin δ := by
+  simp [Pe]
+
+@[tmio M, simp, powerlib_domain] theorem sinusoid_syncCoeff (δ : ℝ) :
+    (sinusoid M D Pm K).syncCoeff δ = K * Real.cos δ := by
+  simp [syncCoeff]
+
+@[tmio M, simp, powerlib_domain] theorem sinusoid_loadRatio :
+    (sinusoid M D Pm K).loadRatio = Pm / K := by
+  simp [loadRatio]
+
+/-- The stable angle of the sine curve, `δ_s = arcsin(P_m / K)`. -/
+@[tmio M, simp, powerlib_domain] theorem sinusoid_deltaS :
+    (sinusoid M D Pm K).deltaS = Real.arcsin (Pm / K) := by
+  simp [deltaS]
+
+/-- The unstable angle of the sine curve, `δ_u = π − arcsin(P_m / K)`. -/
+@[tmio M, simp, powerlib_domain] theorem sinusoid_deltaU :
+    (sinusoid M D Pm K).deltaU = Real.pi - Real.arcsin (Pm / K) := by
+  simp [deltaU]
+
+end sinusoid
+
 /-- The equilibrium set: `ω = 0` and `δ ∈ {δ_s + 2nπ} ∪ {δ_u + 2nπ}` (two equilibria per
 period of the power-angle curve). Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem field_eq_zero_iff_branches (hM : p.M ≠ 0) (hk : 0 < p.k₂)
@@ -407,30 +472,21 @@ period of the power-angle curve). Static evidence on the model, not a connection
 /-- `M · det(sI − J) = M s² + D s + K`, `K = k₂ cos(δ₀ − k₃)`. -/
 @[tmio M, powerlib_domain] theorem characteristic_polynomial (hM : p.M ≠ 0) (δ₀ : ℝ) (s : ℂ) :
     (p.M : ℂ) * (Linear.characteristicMatrix (p.jacobian δ₀) s).det =
-      (p.M : ℂ) * s ^ 2 + (p.D : ℂ) * s + (p.syncCoeff δ₀ : ℂ) := by
-  rw [Criteria.det_characteristicMatrix_fin_two, trace_jacobian, det_jacobian]
-  have hM' : (p.M : ℂ) ≠ 0 := by exact_mod_cast hM
-  push_cast
-  field_simp
-  ring
+      (p.M : ℂ) * s ^ 2 + (p.D : ℂ) * s + (p.syncCoeff δ₀ : ℂ) :=
+  PhasePlane.Conservative.characteristic_polynomial_jacobian hM p.D (p.syncCoeff δ₀) s
 
 /-- The linearization is Hurwitz iff all coefficients of `M s² + D s + K` are positive
-(`M > 0`; `Criteria.isHurwitz_iff_of_coeffs_quadratic`). -/
+(`M > 0`; `PhasePlane.Conservative.isHurwitz_jacobian_iff`). -/
 @[tmio TM, powerlib_domain] theorem isHurwitz_jacobian_iff (hM : 0 < p.M) (δ₀ : ℝ) :
     LinearSystems.IsHurwitz (p.jacobian δ₀) ↔ 0 < p.D ∧ 0 < p.syncCoeff δ₀ :=
-  Criteria.isHurwitz_iff_of_coeffs_quadratic _ hM (p.trace_jacobian δ₀) (p.det_jacobian δ₀)
+  PhasePlane.Conservative.isHurwitz_jacobian_iff hM p.D (p.syncCoeff δ₀)
 
 /-- Damping ratio of the linearization (`Criteria.dampingRatio`, `ζ = −tr J / (2 √det J)`):
 `ζ = D / (2 √(M K))`, `K = k₂ cos(δ − k₃)` (`M, K > 0`). -/
 @[tmio M, powerlib_domain] theorem dampingRatio_jacobian (hM : 0 < p.M) {δ : ℝ}
     (hK : 0 < p.syncCoeff δ) :
-    Criteria.dampingRatio (p.jacobian δ) = p.D / (2 * Real.sqrt (p.M * p.syncCoeff δ)) := by
-  have hs : Real.sqrt (p.syncCoeff δ / p.M) = Real.sqrt (p.M * p.syncCoeff δ) / p.M := by
-    rw [show p.syncCoeff δ / p.M = p.M * p.syncCoeff δ / p.M ^ 2 by field_simp,
-      Real.sqrt_div' _ (by positivity), Real.sqrt_sq hM.le]
-  have hpos : 0 < Real.sqrt (p.M * p.syncCoeff δ) := Real.sqrt_pos.mpr (mul_pos hM hK)
-  rw [Criteria.dampingRatio, trace_jacobian, det_jacobian, hs]
-  field_simp
+    Criteria.dampingRatio (p.jacobian δ) = p.D / (2 * Real.sqrt (p.M * p.syncCoeff δ)) :=
+  PhasePlane.Conservative.dampingRatio_jacobian hM hK p.D
 
 /-! ## Energy function -/
 
@@ -438,19 +494,12 @@ period of the power-angle curve). Static evidence on the model, not a connection
 def potential (δ₀ δ : ℝ) : ℝ :=
   -(p.Pm - p.k₁) * (δ - δ₀) - p.k₂ * (Real.cos (δ - p.k₃) - Real.cos (δ₀ - p.k₃))
 
-/-- Kinetic plus potential energy `W(δ, ω) = ½ M ω² + U(δ)`. -/
-def energy (δ₀ : ℝ) (x : State 2) : ℝ := p.M / 2 * x 1 ^ 2 + p.potential δ₀ (x 0)
-
-/-- The swing energy is the conservative energy `PhasePlane.Conservative.energy` with mass `M`
-and the potential `U = potential δ₀`; with `field_eq_conservative` and `hasDerivAt_potential`
-(`U' = P_e − P_m`) the energy balance `Ẇ = −D ω²`, its sign, conservation and monotone decay are
-`PhasePlane.Conservative.energy_lie`, `energy_lie_nonpos`, `energy_conserved` and
-`energy_antitone`. -/
-@[tmio M, powerlib_domain] theorem energy_eq_conservative (δ₀ : ℝ) :
-    p.energy δ₀ = PhasePlane.Conservative.energy p.M (p.potential δ₀) := by
-  funext x
-  simp only [energy, PhasePlane.Conservative.energy]
-  ring
+/-- Kinetic plus potential energy `W(δ, ω) = U(δ) + ½ M ω²`: the conservative energy
+`PhasePlane.Conservative.energy` with mass `M` and the potential `U = potential δ₀`. With
+`field_eq_conservative` and `hasDerivAt_potential` (`U' = P_e − P_m`) the energy balance
+`Ẇ = −D ω²`, its sign, conservation and monotone decay are `PhasePlane.Conservative.energy_lie`,
+`energy_lie_nonpos`, `energy_conserved` and `energy_antitone`. -/
+abbrev energy (δ₀ : ℝ) : State 2 → ℝ := PhasePlane.Conservative.energy p.M (p.potential δ₀)
 
 @[tmio M, powerlib_domain] theorem hasDerivAt_potential (δ₀ δ : ℝ) :
     HasDerivAt (p.potential δ₀) (p.Pe δ - p.Pm) δ := by
@@ -465,9 +514,8 @@ and the potential `U = potential δ₀`; with `field_eq_conservative` and `hasDe
   simp [potential]
 
 @[tmio M, powerlib_domain] theorem contDiff_energy (δ₀ : ℝ) {k : WithTop ℕ∞} :
-    ContDiff ℝ k (p.energy δ₀) := by
-  unfold energy potential
-  fun_prop
+    ContDiff ℝ k (p.energy δ₀) :=
+  PhasePlane.Conservative.contDiff_separableEnergy (by unfold potential; fun_prop) _ _
 
 /-- The potential is positive on a punctured neighbourhood of an equilibrium angle where the
 synchronizing coefficient stays positive. -/
@@ -554,18 +602,8 @@ damped local response) iff `D² ≥ 4 M K`, `K = k₂ cos(δ₀ − k₃)` (`M >
 @[tmio M, powerlib_domain] theorem eigenvalues_real_iff (hM : 0 < p.M) (δ₀ : ℝ) :
     (∀ (μ : ℂ) (v : Fin 2 → ℂ), v ≠ 0 →
         (p.jacobian δ₀).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → μ.im = 0) ↔
-      4 * p.M * p.syncCoeff δ₀ ≤ p.D ^ 2 := by
-  rw [Criteria.eigenvalues_real_iff_discriminant_nonneg, trace_jacobian, det_jacobian]
-  have hM2 : 0 < p.M ^ 2 := by positivity
-  have he : (-p.D / p.M) ^ 2 - 4 * (p.syncCoeff δ₀ / p.M) =
-      (p.D ^ 2 - 4 * p.M * p.syncCoeff δ₀) / p.M ^ 2 := by
-    field_simp
-  rw [he, div_nonneg_iff]
-  constructor
-  · rintro (⟨h, -⟩ | ⟨-, h⟩)
-    · linarith
-    · linarith
-  · intro h; left; exact ⟨by linarith, hM2.le⟩
+      4 * p.M * p.syncCoeff δ₀ ≤ p.D ^ 2 :=
+  PhasePlane.Conservative.eigenvalues_real_iff_jacobian hM p.D (p.syncCoeff δ₀)
 
 end SwingParams
 
@@ -839,14 +877,9 @@ conclusion. -/
       _ = 0 := by rw [hs, hK']; ring
   exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
 
-@[tmio M, powerlib_domain] private theorem norm_mkState_sub_point (m : Model) (s t : ℝ) :
-    ‖PhasePlane.mk (m.δ + s) t - m.point‖ ≤ |s| + |t| := by
-  refine ((Dynamics.norm_le_sum_abs _).trans_eq (Fin.sum_univ_two _)).trans (le_of_eq ?_)
-  simp [Model.point]
-
 @[tmio M, powerlib_domain] private theorem energy_mkState (p : SwingParams) (δ₀ s : ℝ) :
     p.energy δ₀ (PhasePlane.mk (δ₀ + s) 0) = p.potential δ₀ (δ₀ + s) := by
-  simp [SwingParams.energy]
+  simp [PhasePlane.Conservative.separableEnergy]
 
 /-- At a fold of the power-angle curve the energy takes values below its value at `(δ*, 0)`
 arbitrarily close to it (on the side where the accelerating power pushes). -/
@@ -854,20 +887,21 @@ arbitrarily close to it (on the side where the accelerating power pushes). -/
     (hK : m.p.syncCoeff m.δ = 0) (ha : m.p.Pm - m.p.k₁ ≠ 0) :
     ∀ ε > 0, ∃ x, ‖x - m.point‖ < ε ∧ m.p.energy m.δ x < m.p.energy m.δ m.point := by
   intro ε hε
-  have hE0 : m.p.energy m.δ m.point = 0 := by simp [SwingParams.energy, Model.point]
+  have hE0 : m.p.energy m.δ m.point = 0 := by
+    simp [PhasePlane.Conservative.separableEnergy, Model.point]
   rw [hE0]
   have hε2 : 0 < ε / 2 := by linarith
   rcases lt_or_gt_of_ne ha with hneg | hpos
   · refine ⟨PhasePlane.mk (m.δ + -(ε / 2)) 0, ?_, ?_⟩
-    · refine (norm_mkState_sub_point m _ 0).trans_lt ?_
-      rw [abs_zero, add_zero, abs_neg, abs_of_pos hε2]
+    · refine (PhasePlane.norm_mk_sub_mk_le _ _ _ _).trans_lt ?_
+      rw [add_sub_cancel_left, sub_zero, abs_zero, add_zero, abs_neg, abs_of_pos hε2]
       linarith
     · rw [energy_mkState, potential_fold m.p hb hK, Real.sin_neg]
       have := Real.sin_lt hε2
       nlinarith
   · refine ⟨PhasePlane.mk (m.δ + ε / 2) 0, ?_, ?_⟩
-    · refine (norm_mkState_sub_point m _ 0).trans_lt ?_
-      rw [abs_zero, add_zero, abs_of_pos hε2]
+    · refine (PhasePlane.norm_mk_sub_mk_le _ _ _ _).trans_lt ?_
+      rw [add_sub_cancel_left, sub_zero, abs_zero, add_zero, abs_of_pos hε2]
       linarith
     · rw [energy_mkState, potential_fold m.p hb hK]
       have := Real.sin_lt hε2
@@ -887,7 +921,8 @@ equilibria; and at a fold of the curve the dissipated energy takes negative valu
   have hC : ContDiff ℝ 1 m.p.field := m.p.contDiff_field
   have hEd : Differentiable ℝ (m.p.energy m.δ) :=
     (m.p.contDiff_energy (k := 1) _).differentiable one_ne_zero
-  have hE0 : m.p.energy m.δ m.point = 0 := by simp [SwingParams.energy, Model.point]
+  have hE0 : m.p.energy m.δ m.point = 0 := by
+    simp [PhasePlane.Conservative.separableEnergy, Model.point]
   have hD : 0 < m.p.D := by
     rcases lt_trichotomy m.p.D 0 with hD | hD | hD
     · exact absurd hlas.1 ((mem_den_flow_iff.mp (unstable_of hM hb (Or.inr hD))))
@@ -895,15 +930,15 @@ equilibria; and at a fold of the curve the dissipated energy takes negative valu
       refine Dynamics.not_localAsymptoticStable_of_lie_nonpos
         (V := fun x => -m.p.energy m.δ x) (ρ := 1) hC hEd.neg one_pos (fun x _ => ?_)
         (fun ε hε => ⟨PhasePlane.mk (m.δ + 0) (ε / 2), ?_, ?_⟩) hlas
-      · rw [fderiv_fun_neg, m.p.energy_eq_conservative, m.p.field_eq_conservative]
+      · rw [fderiv_fun_neg, m.p.field_eq_conservative]
         simp [PhasePlane.Conservative.energy_lie hM.ne' (m.p.hasDerivAt_potential m.δ), hD]
-      · refine (norm_mkState_sub_point m 0 (ε / 2)).trans_lt ?_
-        rw [abs_zero, zero_add, abs_of_pos (by linarith)]
+      · refine (PhasePlane.norm_mk_sub_mk_le _ _ _ _).trans_lt ?_
+        rw [add_sub_cancel_left, sub_zero, abs_zero, zero_add, abs_of_pos (by linarith)]
         linarith
       · show -m.p.energy m.δ (PhasePlane.mk (m.δ + 0) (ε / 2)) < -m.p.energy m.δ m.point
         rw [hE0, neg_zero, neg_lt_zero]
-        simp only [SwingParams.energy, PhasePlane.mk_apply_one, PhasePlane.mk_apply_zero, add_zero,
-          SwingParams.potential_self]
+        simp only [PhasePlane.Conservative.separableEnergy, PhasePlane.mk_apply_one,
+          PhasePlane.mk_apply_zero, add_zero, SwingParams.potential_self, sub_zero, zero_add]
         positivity
     · exact hD
   refine ⟨hD, ?_⟩
@@ -917,8 +952,8 @@ equilibria; and at a fold of the curve the dissipated energy takes negative valu
       · have := congrArg (fun y : State 2 => y 0) h
         simp [Model.point] at this
         linarith
-      · refine (norm_mkState_sub_point m (ε / 2) 0).trans_lt ?_
-        rw [abs_zero, add_zero, abs_of_pos (by linarith)]
+      · refine (PhasePlane.norm_mk_sub_mk_le _ _ _ _).trans_lt ?_
+        rw [add_sub_cancel_left, sub_zero, abs_zero, add_zero, abs_of_pos (by linarith)]
         linarith
       · rw [m.p.field_eq_zero_iff hM.ne']
         refine ⟨by simp, ?_⟩
@@ -926,7 +961,7 @@ equilibria; and at a fold of the curve the dissipated energy takes negative valu
         linarith
     · refine Dynamics.not_localAsymptoticStable_of_lie_nonpos (V := m.p.energy m.δ) (ρ := 1) hC
         hEd one_pos (fun x _ => ?_) (fold_seeds hb hK ha) hlas
-      rw [m.p.energy_eq_conservative, m.p.field_eq_conservative]
+      rw [m.p.field_eq_conservative]
       exact PhasePlane.Conservative.energy_lie_nonpos hM.ne' hD.le (m.p.hasDerivAt_potential _) x
   · exact hK
 
@@ -1066,8 +1101,8 @@ curve drifts (`(δ − δ*) ω` grows at the rate `ω²`, Chetaev's theorem). -/
           refine Dynamics.unstable_of_chetaev (W := fun x : State 2 => (x 0 - m.δ) * x 1)
             (r := 1) hC hW one_pos (fun ε hε => ⟨PhasePlane.mk (m.δ + ε / 4) (ε / 4), ?_, ?_⟩)
             (fun x _ hWx => ?_) hls
-          · refine (norm_mkState_sub_point m _ _).trans_lt ?_
-            rw [abs_of_pos (by linarith)]
+          · refine (PhasePlane.norm_mk_sub_mk_le _ _ _ _).trans_lt ?_
+            rw [add_sub_cancel_left, sub_zero, abs_of_pos (by linarith)]
             linarith
           · simp only [PhasePlane.mk_apply_zero, PhasePlane.mk_apply_one, add_sub_cancel_left]
             positivity
@@ -1097,7 +1132,7 @@ curve drifts (`(δ − δ*) ω` grows at the rate `ω²`, Chetaev's theorem). -/
           (W := fun x : State 2 => a * (m.p.M * x 1 + m.p.D * x 0)) (r := 1) hC
           (m.p.contDiff_energy _) hW one_pos (fun x _ => ?_) (fold_seeds hb hK ha)
           (fun x hx hEx => ?_) hls
-        · rw [m.p.energy_eq_conservative, m.p.field_eq_conservative]
+        · rw [m.p.field_eq_conservative]
           exact PhasePlane.Conservative.energy_lie_nonpos hM.ne' hD (m.p.hasDerivAt_potential _) x
         · have hd : HasFDerivAt (fun y : State 2 => a * (m.p.M * y 1 + m.p.D * y 0))
               (a • (m.p.M • (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (1 : Fin 2) : State 2 →L[ℝ] ℝ) +
@@ -1120,10 +1155,11 @@ curve drifts (`(δ − δ*) ω` grows at the rate `ω²`, Chetaev's theorem). -/
             linarith
           have hs0 : s₀ ≠ 0 := by
             intro h
-            have hE0 : m.p.energy m.δ m.point = 0 := by simp [SwingParams.energy, Model.point]
+            have hE0 : m.p.energy m.δ m.point = 0 := by
+              simp [PhasePlane.Conservative.separableEnergy, Model.point]
             rw [hE0] at hEx
-            have hEx' : m.p.M / 2 * x 1 ^ 2 + m.p.potential m.δ (x 0) < 0 := hEx
-            rw [hx0, h, add_zero, SwingParams.potential_self] at hEx'
+            have hEx' : m.p.potential m.δ (x 0) + m.p.M / 2 * (x 1 - 0) ^ 2 < 0 := hEx
+            rw [hx0, h, add_zero, SwingParams.potential_self, sub_zero] at hEx'
             have : 0 ≤ m.p.M / 2 * x 1 ^ 2 := by positivity
             linarith
           have hc := cos_lt_one_of_abs_le_one hs0 hs1
@@ -1303,14 +1339,12 @@ def family : Family Model Requirement 2 0 := ⟨fun m => (plant m).system, Meets
 @[tmio M, powerlib_domain] private theorem exists_root {m : Model} (hM : 0 < m.p.M)
     (hs : m.p.syncCoeff m.δ < 0 ∨ m.p.D < 0) :
     ∃ s : ℂ, (Linear.characteristicMatrix (plant m).A s).det = 0 ∧ 0 < s.re := by
-  rcases hs with hK | hD
-  · refine Criteria.exists_root_re_pos_of_det _ ?_
-    rw [neg_one_sq, one_mul, show (plant m).A = m.p.jacobian m.δ from rfl,
-      SwingParams.det_jacobian]
+  refine Criteria.exists_root_re_pos_of_violation_fin_two _
+    (hs.symm.imp (fun hD => ?_) fun hK => ?_)
+  · rw [show (plant m).A = m.p.jacobian m.δ from rfl, SwingParams.trace_jacobian, neg_div]
+    exact neg_pos.mpr (div_neg_of_neg_of_pos hD hM)
+  · rw [show (plant m).A = m.p.jacobian m.δ from rfl, SwingParams.det_jacobian]
     exact div_neg_of_neg_of_pos hK hM
-  · exact Criteria.exists_root_re_pos_of_trace_pos _
-      (by rw [show (plant m).A = m.p.jacobian m.δ from rfl, SwingParams.trace_jacobian, neg_div]
-          exact neg_pos.mpr (div_neg_of_neg_of_pos hD hM))
 
 /-- Every translation of the linearized swing family is sound (the linear table,
 `Spectral.chain_le_semantics_of_linearTable`): positive inertia, damping and synchronization make

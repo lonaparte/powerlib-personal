@@ -20,15 +20,25 @@ Model boundary.
   Directions as in the source: `i_s` flows from the grid into the converter, `i_dc` into the DC
   node.
 * Analysis frame of the source: grid `dq` frame, `θ_dq = θ − θ_g`, `i_dq = R_{θ_g}ᵀ i_s`
-  (`Z_s = R_s I + ω₀ L_s J`, `‖Z_s‖² = N = R_s² + ω₀² L_s²`). The stationary-frame model is
-  non-autonomous (`θ_g = ω₀ t`) and is not formalized; the grid-frame model is the source's.
+  (`Z_s = R_s I + ω₀ L_s J`, `‖Z_s‖² = N = R_s² + ω₀² L_s²`). The stationary-frame model, with
+  the grid angle adjoined as a state, is formalized in
+  `theorem.GridTiedConverter.GFM.Matching.StationaryFrame`: the frame map is a semiconjugacy to
+  this module's field (`StationaryFrame.fderiv_frame_field`), the stationary loop has no
+  equilibrium (`StationaryFrame.stationaryField_ne_zero`), and its operating state is a periodic
+  orbit whose existence and transversal exponential stability are private evidence there
+  (orbital stability is not a sentence of the library). The grid frame is the frame in which the
+  operating state is a point.
   State, in this order: `x = (θ_dq, u_dc, i_d, i_q) ∈ ℝ⁴` (`Model.field`):
   `θ_dq' = η u_dc − ω₀`, `C_dc u_dc' = −G_dc u_dc + i_dc(x) + μ (−sin θ_dq, cos θ_dq)ᵀ i_dq`,
   `L_s i_dq' = −Z_s i_dq + v₀ e₂ − μ (−sin θ_dq, cos θ_dq) u_dc`, with `i_dc` given by (18).
   Continuous time, autonomous. The operating point is `x* = (0, u*_dc, î_dq(0))`
-  (`Model.point`, an equilibrium when `N ≠ 0`, `field_point`). Excluded: the power-tracking
-  variant `S(θ_dq − θ*_dq)` with `μ = μ*`, direct angle control (24), the weak-grid controllers
-  of §IV and the time-scale-separated pendulum (21).
+  (`Model.point`, an equilibrium when `N ≠ 0`, `field_point`). The variants of the source's §III
+  and §IV are separate modules: PQ set-point tracking (28) with `μ = μ*` and
+  `∇S(θ_dq − θ*_dq)` in `theorem.GridTiedConverter.GFM.Matching.PowerTracking` (the shift leaves
+  the dissipation of this module unchanged, `PowerTracking.energy_lie`), direct angle control
+  (24) in `theorem.GridTiedConverter.GFM.Matching.DirectAngle`, the weak grid (30), (36) in
+  `theorem.GridTiedConverter.GFM.Matching.WeakGrid`. Excluded here and there: the
+  time-scale-separated pendulum (21) and the weak-grid voltage controller `μ̂_f`.
 * Parameter ranges: `C_dc, L_s, R_s > 0`; `G_dc`, `K_p`, `η`, `μ`, `u*_dc`, `v₀` real.
 
 Source: work-sync `theory/T-dc-voltage-gfm.md` §1.2, `theory/T-gfm-control.md` §1.6,
@@ -51,14 +61,19 @@ LaSalle that all trajectories converge to the set `{ũ_dc = 0, ∇S(θ_dq) = 0, 
 these equations is written in the work-sync notes, which contain only the condition.
 
 Results.
-* Static (source link): `potential_eq` (the potential is (16)), `potential_sub_potential_zero`
+* Static (source link): `cD_sq_add_cQ_sq` (the internal model `î = (cD, cQ)` at
+  `(c, s) = (cos θ, sin θ)` has `|î|² = ‖μ u* (−s, c) − v₀ e₂‖²/N`), `potential_eq` (the potential
+  is (16)), `potential_sub_potential_zero`
   (`S(θ) − S(0) = k (1 − cos θ)`, `k = L_s μ u* v₀/N`), `eta_mul_k` (`η ∇S` is the
-  synchronizing term `κ sin θ` of (18), (20)), `field_point`, `field_add_two_pi`,
-  `field_eq_zero_of_sin_eq_zero` (every `θ_dq ∈ πℤ` gives an equilibrium `(θ_dq, u*, î(θ_dq))`).
+  synchronizing term `κ sin θ` of (18), (20)), `N_eq_absSq` (`N = ‖Z_s(jω₀)‖²`,
+  `Passive.SeriesRLC.absSq`), `N_pos` (`‖Z_s‖² > 0` for `R_s ≠ 0`), `field_point`,
+  `field_add_two_pi`, `field_eq_zero_of_kappa_mul_sin_eq_zero` (every `θ_dq` with
+  `κ sin θ_dq = 0` gives an equilibrium `(θ_dq, u*, î(θ_dq))`), `field_eq_zero_of_sin_eq_zero`
+  (its case `θ_dq ∈ πℤ`).
 * Static (energy balance): `energy_lie` (the appendix formula for `dH/dt`, as a Lie derivative of
-  `H − S(0)` along the closed-loop field), `energy_lie_le` (`dH/dt ≤ −margin ũ_dc²`, by completing
-  the square with `‖T‖² = μ²ω₀²L_s²/N`), `margin_pos_iff` (for `η ≠ 0`, `margin > 0` is exactly the
-  source's (and the note's) condition).
+  `H − S(0)` along the closed-loop field), `energy_lie_eq_sos` (the same balance with the square
+  completed, using `‖T‖² = μ²ω₀²L_s²/N`), `energy_lie_le` (`dH/dt ≤ −margin ũ_dc²`),
+  `margin_pos_iff` (for `η ≠ 0`, `margin > 0` is exactly the source's (and the note's) condition).
 
 Family and connection conclusions.
 * Family `family : Family Model Requirement 4 0`: the closed loop about `x*`, the family of the
@@ -164,14 +179,20 @@ def ω0 : ℝ := m.η * m.ustar
 /-- `‖Z_s‖² = R_s² + ω₀² L_s²`. -/
 def N : ℝ := m.Rs ^ 2 + m.ω0 ^ 2 * m.Ls ^ 2
 
+/-- The internal model `î_d` as a function of `(cos θ, sin θ) = (c, s)` (the cylinder coordinates
+of `theorem/GridTiedConverter/GFM/Matching/LaSalle.lean`). -/
+def cD (c s : ℝ) : ℝ :=
+  (m.Rs * (m.μ * m.ustar * s) + m.ω0 * m.Ls * (m.v0 - m.μ * m.ustar * c)) / m.N
+
+/-- The internal model `î_q` as a function of `(cos θ, sin θ) = (c, s)`. -/
+def cQ (c s : ℝ) : ℝ :=
+  (-(m.ω0 * m.Ls) * (m.μ * m.ustar * s) + m.Rs * (m.v0 - m.μ * m.ustar * c)) / m.N
+
 /-- The internal model `î_dq(θ) = Z_s⁻¹ (v₀ e₂ − μ u* (−sin θ, cos θ))`, `d` component. -/
-def iHatD (θ : ℝ) : ℝ :=
-  (m.Rs * (m.μ * m.ustar * Real.sin θ) + m.ω0 * m.Ls * (m.v0 - m.μ * m.ustar * Real.cos θ)) / m.N
+abbrev iHatD (θ : ℝ) : ℝ := m.cD (Real.cos θ) (Real.sin θ)
 
 /-- The internal model, `q` component. -/
-def iHatQ (θ : ℝ) : ℝ :=
-  (-(m.ω0 * m.Ls) * (m.μ * m.ustar * Real.sin θ) + m.Rs * (m.v0 - m.μ * m.ustar * Real.cos θ)) /
-    m.N
+abbrev iHatQ (θ : ℝ) : ℝ := m.cQ (Real.cos θ) (Real.sin θ)
 
 /-- The synchronization potential `S(θ) = î(θ)ᵀ L_s î(θ)/2` of the source. -/
 def potential (θ : ℝ) : ℝ := m.Ls / 2 * (m.iHatD θ ^ 2 + m.iHatQ θ ^ 2)
@@ -211,6 +232,20 @@ def margin : ℝ := m.Gdc + m.Kp - m.μ ^ 2 * m.ω0 ^ 2 * m.Ls ^ 2 / (4 * m.Rs *
 
 end Model
 
+/-- `N` is the squared impedance magnitude `R_s² + X²` of the L filter at `ω₀`
+(`Passive.SeriesRLC.absSq`; the filter has no series capacitor). Static evidence on the model,
+not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem N_eq_absSq (m : Model) : m.N = m.filter.absSq m.ω0 := by
+  simp [Model.N, Passive.SeriesRLC.absSq, Passive.SeriesRLC.reactance, m.filter_noCap]
+  ring
+
+/-- `‖Z_s‖² = R_s² + ω₀² L_s² > 0` for `R_s ≠ 0`. Static evidence on the model, not a connection
+conclusion. -/
+@[tmio M, powerlib_domain] theorem N_pos (m : Model) (hR : m.Rs ≠ 0) : 0 < m.N := by
+  have : 0 < m.Rs ^ 2 := lt_of_le_of_ne (sq_nonneg _) (pow_ne_zero 2 hR).symm
+  unfold Model.N
+  positivity
+
 /-- Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem hasDerivAt_iHatD (m : Model) (θ : ℝ) :
     HasDerivAt m.iHatD
@@ -220,7 +255,7 @@ end Model
       (m.ω0 * m.Ls))
   convert h.div_const m.N using 1
   · funext θ
-    simp [Model.iHatD]
+    simp [Model.cD]
   · ring
 
 /-- Static evidence on the model, not a connection conclusion. -/
@@ -231,19 +266,19 @@ end Model
     ((((Real.hasDerivAt_cos θ).const_mul (m.μ * m.ustar)).const_sub m.v0).const_mul m.Rs)
   convert h.div_const m.N using 1
   · funext θ
-    simp [Model.iHatQ]
+    simp [Model.cQ]
   · ring
 
 /-- Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem energy_differentiable (m : Model) : Differentiable ℝ m.energy := by
+@[tmio M, powerlib_domain] theorem energy_differentiable
+    (m : Model) : Differentiable ℝ m.energy := by
   have h := fun j : Fin 4 => (PiLp.proj 2 (fun _ : Fin 4 => ℝ) j : State 4 →L[ℝ] ℝ).differentiable
   have h0 : Differentiable ℝ (fun x : State 4 => x 0) := h 0
   have h1 : Differentiable ℝ (fun x : State 4 => x 1) := h 1
   have h2 : Differentiable ℝ (fun x : State 4 => x 2) := h 2
   have h3 : Differentiable ℝ (fun x : State 4 => x 3) := h 3
-  have hd : Differentiable ℝ m.iHatD := fun θ => (hasDerivAt_iHatD m θ).differentiableAt
-  have hq : Differentiable ℝ m.iHatQ := fun θ => (hasDerivAt_iHatQ m θ).differentiableAt
   unfold Model.energy
+  simp only [Model.iHatD, Model.iHatQ, Model.cD, Model.cQ]
   fun_prop
 
 /-- The derivative of the energy. Static evidence on the model, not a connection conclusion. -/
@@ -295,7 +330,7 @@ Static evidence on the model, not a connection conclusion. -/
           ((x 2 - m.iHatD (x 0)) * (m.Rs * Real.cos (x 0) + m.ω0 * m.Ls * Real.sin (x 0)) +
             (x 3 - m.iHatQ (x 0)) * (m.Rs * Real.sin (x 0) - m.ω0 * m.Ls * Real.cos (x 0))) := by
   rw [fderiv_energy]
-  simp only [Model.field, Model.idc, Model.ixHat, Transform.parkQ, Model.iHatD, Model.iHatQ,
+  simp only [Model.field, Model.idc, Model.ixHat, Transform.parkQ, Model.cD, Model.cQ,
     Model.κ, Model.k, PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two,
     Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
@@ -303,7 +338,30 @@ Static evidence on the model, not a connection conclusion. -/
   simp only [Model.N, Model.ω0]
   ring
 
-@[tmio T, powerlib_foundation] private theorem sos_aux {R N B G u e1 e2 z1 z2 : ℝ} (hR : 0 < R) (hN : 0 < N)
+/-- The energy balance as a completed square:
+`dH/dt = −margin ũ² − ‖2R_sN ĩ + μω₀L_s ũ z(θ)‖²/(4R_sN²)`, `z(θ) = Z_sᵀ (cos θ, sin θ)`.
+Static evidence on the model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem energy_lie_eq_sos (m : Model) (hR : m.Rs ≠ 0) (hL : m.Ls ≠ 0)
+    (hC : m.Cdc ≠ 0) (x : State 4) :
+    fderiv ℝ m.energy x (m.field x) = -m.margin * (x 1 - m.ustar) ^ 2 -
+      ((2 * m.Rs * m.N * (x 2 - m.iHatD (x 0)) + m.μ * m.ω0 * m.Ls * (x 1 - m.ustar) *
+          (m.Rs * Real.cos (x 0) + m.ω0 * m.Ls * Real.sin (x 0))) ^ 2 +
+        (2 * m.Rs * m.N * (x 3 - m.iHatQ (x 0)) + m.μ * m.ω0 * m.Ls * (x 1 - m.ustar) *
+          (m.Rs * Real.sin (x 0) - m.ω0 * m.Ls * Real.cos (x 0))) ^ 2) / (4 * m.Rs * m.N ^ 2) := by
+  have hN : m.N ≠ 0 := (N_pos m hR).ne'
+  have hz : (m.Rs * Real.cos (x 0) + m.ω0 * m.Ls * Real.sin (x 0)) ^ 2 +
+      (m.Rs * Real.sin (x 0) - m.ω0 * m.Ls * Real.cos (x 0)) ^ 2 = m.N := by
+    unfold Model.N
+    linear_combination (m.Rs ^ 2 + m.ω0 ^ 2 * m.Ls ^ 2) * Real.sin_sq_add_cos_sq (x 0)
+  rw [energy_lie m hN hL hC]
+  unfold Model.margin
+  linear_combination (norm := skip)
+    ((m.μ * m.ω0 * m.Ls) ^ 2 * (x 1 - m.ustar) ^ 2 / (4 * m.Rs * m.N ^ 2)) * hz
+  field_simp
+  ring
+
+@[tmio T, powerlib_foundation] private theorem sos_aux {R N B G u e1 e2 z1 z2 : ℝ} (hR : 0 < R)
+    (hN : 0 < N)
     (hz : z1 ^ 2 + z2 ^ 2 = N) :
     -G * u ^ 2 - R * (e1 ^ 2 + e2 ^ 2) - B / N * u * (e1 * z1 + e2 * z2) ≤
       -(G - B ^ 2 / (4 * R * N)) * u ^ 2 := by
@@ -332,28 +390,14 @@ Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem energy_lie_le (m : Model) (hR : 0 < m.Rs) (hL : m.Ls ≠ 0)
     (hC : m.Cdc ≠ 0) (x : State 4) :
     fderiv ℝ m.energy x (m.field x) ≤ -m.margin * (x 1 - m.ustar) ^ 2 := by
-  have hN : 0 < m.N := by
-    unfold Model.N
-    have := sq_nonneg (m.ω0)
-    positivity
-  rw [energy_lie m hN.ne' hL hC]
-  have hz : (m.Rs * Real.cos (x 0) + m.ω0 * m.Ls * Real.sin (x 0)) ^ 2 +
-      (m.Rs * Real.sin (x 0) - m.ω0 * m.Ls * Real.cos (x 0)) ^ 2 = m.N := by
-    unfold Model.N
-    linear_combination (m.Rs ^ 2 + m.ω0 ^ 2 * m.Ls ^ 2) * Real.sin_sq_add_cos_sq (x 0)
-  have h := sos_aux (G := m.Gdc + m.Kp) (B := m.μ * m.ω0 * m.Ls) (u := x 1 - m.ustar)
-    (e1 := x 2 - m.iHatD (x 0)) (e2 := x 3 - m.iHatQ (x 0)) hR hN hz
-  have hm : m.margin = m.Gdc + m.Kp - (m.μ * m.ω0 * m.Ls) ^ 2 / (4 * m.Rs * m.N) := by
-    unfold Model.margin
-    ring
-  rw [hm]
-  linarith
+  rw [energy_lie_eq_sos m hR.ne' hL hC]
+  exact sub_le_self _ (by positivity)
 
-/-- Every `θ_dq` with `sin θ_dq = 0` gives an equilibrium `(θ_dq, u*, î(θ_dq))`; for
-`θ_dq = π` it is the saddle of `S` contained in the source's LaSalle set. Static evidence on the
-model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem field_eq_zero_of_sin_eq_zero (m : Model) (hN : m.N ≠ 0) {θ : ℝ}
-    (hθ : Real.sin θ = 0) :
+/-- Every `θ_dq` with `κ sin θ_dq = 0` gives an equilibrium `(θ_dq, u*, î(θ_dq))`: the internal
+model cancels the current rows, and the DC row reduces to the synchronizing term `−κ sin θ_dq`.
+Static evidence on the model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem field_eq_zero_of_kappa_mul_sin_eq_zero (m : Model)
+    (hN : m.N ≠ 0) {θ : ℝ} (h : m.κ * Real.sin θ = 0) :
     m.field (WithLp.toLp 2 ![θ, m.ustar, m.iHatD θ, m.iHatQ θ]) = 0 := by
   ext i
   fin_cases i
@@ -361,34 +405,46 @@ model, not a connection conclusion. -/
   · simp only [Model.field, Model.idc, Model.ixHat, Transform.parkQ, PiLp.toLp_apply,
       Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons,
-      Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.mk_one, hθ]
-    ring
-  · simp only [Model.field, Model.iHatD, Model.iHatQ, PiLp.toLp_apply, Matrix.cons_val_zero,
+      Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.mk_one]
+    linear_combination (-1 / m.Cdc) * h
+  · simp only [Model.field, Model.cD, Model.cQ, PiLp.toLp_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons,
-      Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.reduceFinMk, hθ]
+      Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.reduceFinMk]
+    field_simp
+    simp only [Model.N]
     ring
-  · simp only [Model.field, Model.iHatD, Model.iHatQ, PiLp.toLp_apply, Matrix.cons_val_zero,
+  · simp only [Model.field, Model.cD, Model.cQ, PiLp.toLp_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons,
-      Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.reduceFinMk, hθ]
+      Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.reduceFinMk]
     field_simp
     simp only [Model.N]
     ring
 
+/-- Every `θ_dq` with `sin θ_dq = 0` gives an equilibrium `(θ_dq, u*, î(θ_dq))`; for
+`θ_dq = π` it is the saddle of `S` contained in the source's LaSalle set. Static evidence on the
+model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem field_eq_zero_of_sin_eq_zero (m : Model) (hN : m.N ≠ 0) {θ : ℝ}
+    (hθ : Real.sin θ = 0) :
+    m.field (WithLp.toLp 2 ![θ, m.ustar, m.iHatD θ, m.iHatQ θ]) = 0 :=
+  field_eq_zero_of_kappa_mul_sin_eq_zero m hN (by rw [hθ, mul_zero])
+
 /-- The operating point is an equilibrium. An equivalent form of the damping requirement. -/
-@[tmio M, powerlib_domain] theorem field_point (m : Model) (hN : m.N ≠ 0) : m.field m.point = 0 := by
+@[tmio M, powerlib_domain] theorem field_point (m : Model)
+    (hN : m.N ≠ 0) : m.field m.point = 0 := by
   simpa [Model.point] using field_eq_zero_of_sin_eq_zero m hN (θ := 0) Real.sin_zero
 
 /-- The closed loop is `2π`-periodic in `θ_dq`. An equivalent form of the damping requirement. -/
 @[tmio M, powerlib_domain] theorem field_add_two_pi (m : Model) (θ u id iq : ℝ) :
     m.field (WithLp.toLp 2 ![θ + 2 * Real.pi, u, id, iq]) =
       m.field (WithLp.toLp 2 ![θ, u, id, iq]) := by
-  simp [Model.field, Model.idc, Model.ixHat, Transform.parkQ, Model.iHatD, Model.iHatQ]
+  simp [Model.field, Model.idc, Model.ixHat, Transform.parkQ, Model.cD, Model.cQ]
 
 /-- Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem energy_point (m : Model) : m.energy m.point = 0 := by
   simp [Model.energy, Model.point]
 
-@[tmio M, powerlib_domain] private theorem energy_pos (m : Model) (hC : 0 < m.Cdc) (hL : 0 < m.Ls) (hk : 0 < m.k)
+@[tmio M, powerlib_domain] private theorem energy_pos (m : Model) (hC : 0 < m.Cdc)
+    (hL : 0 < m.Ls) (hk : 0 < m.k)
     {x : State 4} (hx : |x 0| < 2 * Real.pi) (hne : x ≠ m.point) : 0 < m.energy x := by
   unfold Model.energy
   by_contra hle
@@ -420,6 +476,19 @@ model, not a connection conclusion. -/
   ext i
   fin_cases i <;> simp [Model.point, t0, u1, i2, i3]
 
+/-- `î_d² + î_q² = ‖μ u* (−s, c) − v₀ e₂‖² / N` on the cylinder coordinates.
+Static evidence on the model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem cD_sq_add_cQ_sq (m : Model) (hN : m.N ≠ 0) (c s : ℝ) :
+    m.cD c s ^ 2 + m.cQ c s ^ 2 =
+      ((m.μ * m.ustar * s) ^ 2 + (m.v0 - m.μ * m.ustar * c) ^ 2) / m.N := by
+  have hZ : (m.Rs * (m.μ * m.ustar * s) + m.ω0 * m.Ls * (m.v0 - m.μ * m.ustar * c)) ^ 2 +
+      (-(m.ω0 * m.Ls) * (m.μ * m.ustar * s) + m.Rs * (m.v0 - m.μ * m.ustar * c)) ^ 2 =
+      m.N * ((m.μ * m.ustar * s) ^ 2 + (m.v0 - m.μ * m.ustar * c) ^ 2) := by
+    simp only [Model.N]
+    ring
+  rw [Model.cD, Model.cQ, div_pow, div_pow, ← add_div, hZ]
+  field_simp
+
 /-- The source's potential (16): `S(θ) = L_s (μ²u*² − 2μu*v₀ cos θ + v₀²)/(2N)`. Static evidence
 on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem potential_eq (m : Model) (hN : m.N ≠ 0) (θ : ℝ) :
@@ -428,15 +497,7 @@ on the model, not a connection conclusion. -/
   have hw : (m.μ * m.ustar * Real.sin θ) ^ 2 + (m.v0 - m.μ * m.ustar * Real.cos θ) ^ 2 =
       m.μ ^ 2 * m.ustar ^ 2 - 2 * m.μ * m.ustar * m.v0 * Real.cos θ + m.v0 ^ 2 := by
     linear_combination (m.μ ^ 2 * m.ustar ^ 2) * Real.sin_sq_add_cos_sq θ
-  have hZ :
-      (m.Rs * (m.μ * m.ustar * Real.sin θ) +
-          m.ω0 * m.Ls * (m.v0 - m.μ * m.ustar * Real.cos θ)) ^ 2
-      + (-(m.ω0 * m.Ls) * (m.μ * m.ustar * Real.sin θ) +
-          m.Rs * (m.v0 - m.μ * m.ustar * Real.cos θ)) ^ 2
-      = m.N * ((m.μ * m.ustar * Real.sin θ) ^ 2 + (m.v0 - m.μ * m.ustar * Real.cos θ) ^ 2) := by
-    simp only [Model.N]
-    ring
-  rw [Model.potential, Model.iHatD, Model.iHatQ, div_pow, div_pow, ← add_div, hZ, hw]
+  rw [Model.potential, cD_sq_add_cQ_sq m hN, hw]
   field_simp
 
 /-- Static evidence on the model, not a connection conclusion. -/
@@ -511,13 +572,15 @@ end Model
   field_simp
   ring
 
-@[tmio T, powerlib_foundation] private theorem sq_add_sq_eq_zero {x y : ℝ} (h : x ^ 2 + y ^ 2 = 0) : x = 0 ∧ y = 0 := by
+@[tmio T, powerlib_foundation] private theorem sq_add_sq_eq_zero {x y : ℝ}
+    (h : x ^ 2 + y ^ 2 = 0) : x = 0 ∧ y = 0 := by
   have hx : x ^ 2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y]
   have hy : y ^ 2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y]
   exact ⟨pow_eq_zero_iff (n := 2) (by norm_num) |>.mp hx,
     pow_eq_zero_iff (n := 2) (by norm_num) |>.mp hy⟩
 
-@[tmio T, powerlib_foundation] private theorem eigen_re_im {A : Matrix (Fin 4) (Fin 4) ℝ} {lam : ℂ} {v : Fin 4 → ℂ}
+@[tmio T, powerlib_foundation] private theorem eigen_re_im {A : Matrix (Fin 4) (Fin 4) ℝ}
+    {lam : ℂ} {v : Fin 4 → ℂ}
     (h : Matrix.mulVec (A.map (algebraMap ℝ ℂ)) v = lam • v) (i : Fin 4) :
     A i 0 * (v 0).re + A i 1 * (v 1).re + A i 2 * (v 2).re + A i 3 * (v 3).re =
         lam.re * (v i).re - lam.im * (v i).im ∧
@@ -539,10 +602,7 @@ boundary `Re λ = 0` the dissipation forces `δu = 0`, `δĩ = 0`, and the DC ro
     (hR : 0 < m.Rs) (hs : 0 < m.μ * m.ustar * m.v0) (hη : m.η ≠ 0) (hδ : 0 < m.margin) :
     LinearSystems.IsHurwitz m.jac := by
   intro lam v hv hev
-  have hN : 0 < m.N := by
-    unfold Model.N
-    have := sq_nonneg m.ω0
-    positivity
+  have hN : 0 < m.N := N_pos m hR.ne'
   have hk : 0 < m.k := by
     unfold Model.k
     have : m.Ls * m.μ * m.ustar * m.v0 = m.Ls * (m.μ * m.ustar * m.v0) := by ring
@@ -679,15 +739,10 @@ boundary `Re λ = 0` the dissipation forces `δu = 0`, `δĩ = 0`, and the DC ro
 
 /-- Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem field_contDiff (m : Model) : ContDiff ℝ 1 m.field := by
-  have hd : ContDiff ℝ 1 m.iHatD := by
-    unfold Model.iHatD
-    fun_prop
-  have hq : ContDiff ℝ 1 m.iHatQ := by
-    unfold Model.iHatQ
-    fun_prop
   rw [contDiff_euclidean]
   intro i
-  fin_cases i <;> simp [Model.field, Model.idc, Model.ixHat, Transform.parkQ] <;> fun_prop
+  fin_cases i <;>
+    simp [Model.field, Model.idc, Model.ixHat, Transform.parkQ, Model.cD, Model.cQ] <;> fun_prop
 
 /-- Entries of the Jacobian applied to a vector. An equivalent form of the damping requirement. -/
 @[tmio M, powerlib_domain] theorem jac_apply (m : Model) (v : State 4) :
@@ -805,8 +860,8 @@ def Meets (m : Model) : Requirement → Prop
 /-- For `η ≠ 0`, `margin > 0` is the source's (and the note's) condition
 `(G_dc+K_p)/η² > L_s²μ²u*²/(4R_s‖Z_s‖²)`. An equivalent form of the damping requirement. -/
 @[tmio M, powerlib_domain] theorem margin_pos_iff (m : Model) (hη : m.η ≠ 0) :
-    connection% (m ∈ TMIO.realize Meets {.damped} ↔ m.Ls ^ 2 * m.μ ^ 2 * m.ustar ^ 2 / (4 * m.Rs * m.N) <
-      (m.Gdc + m.Kp) / m.η ^ 2) := by
+    connection% (m ∈ TMIO.realize Meets {.damped} ↔
+      m.Ls ^ 2 * m.μ ^ 2 * m.ustar ^ 2 / (4 * m.Rs * m.N) < (m.Gdc + m.Kp) / m.η ^ 2) := by
   simp only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, Meets]
   have hη2 : 0 < m.η ^ 2 := by positivity
   rw [lt_div_iff₀ hη2, Model.margin, Model.ω0, sub_pos]
@@ -840,24 +895,6 @@ def family : Family Model Requirement 4 0 :=
     m ∈ family.den (.flow P) ↔ P.holds m.field m.point :=
   Spectral.mem_den_flow_iff_shift (f := Model.field) (pt := Model.point) family_isAutonomous
 
-@[tmio TM, powerlib_domain] private theorem lyapunovStable (m : Model) (hC : 0 < m.Cdc) (hL : 0 < m.Ls) (hR : 0 < m.Rs)
-    (hk : 0 < m.k) (hδ : 0 ≤ m.margin) :
-    connection% (m ∈ family.den (.flow .lyapunovStable)) := by
-  unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow)]
-  change LyapunovStable m.field m.point
-  apply lyapunov_stable (D := {x : State 4 | |x 0| < 2 * Real.pi}) (by norm_num)
-  exact
-    { hD_open := isOpen_lt (continuous_abs.comp ((PiLp.proj 2 (fun _ : Fin 4 => ℝ) 0 :
-          State 4 →L[ℝ] ℝ).continuous)) continuous_const
-      hD_mem := by simp [Model.point, Real.pi_pos]
-      hcont := (energy_differentiable m).continuous
-      hV_diff := energy_differentiable m
-      hzero := energy_point m
-      hpos := fun x hx hne => energy_pos m hC hL hk hx hne
-      hLie_nonpos := fun x _ => (energy_lie_le m hR hL.ne' hC.ne' x).trans
-        (by nlinarith [sq_nonneg (x 1 - m.ustar)]) }
-
 /-- **Local exponential stability of the operating point** under the source's (and the note's)
 strict condition `margin > 0`, with `C_dc, L_s, R_s > 0`, `μ u* v₀ > 0` and `η ≠ 0`: the
 linearization is Hurwitz (`jac_isHurwitz`). -/
@@ -868,10 +905,7 @@ linearization is Hurwitz (`jac_isHurwitz`). -/
   unfold TMIO.Statement
   rw [(connection_proof% mem_den_flow)]
   change LocallyExponentiallyStable m.field m.point
-  have hN : 0 < m.N := by
-    unfold Model.N
-    have := sq_nonneg m.ω0
-    positivity
+  have hN : 0 < m.N := N_pos m hR.ne'
   exact hurwitz_linearization_locally_exponentially_stable m.jac (field_contDiff m)
     (field_point m hN.ne') (hasFDerivAt_field_point m hL.ne').fderiv
     (jac_isHurwitz m hC hL hR hs hη hδ)
@@ -890,14 +924,33 @@ linearization is Hurwitz (`jac_isHurwitz`). -/
 Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem k_pos (m : Model) (hL : 0 < m.Ls) (hR : 0 < m.Rs)
     (hs : 0 < m.μ * m.ustar * m.v0) : 0 < m.k := by
-  have hN : 0 < m.N := by
-    unfold Model.N
-    have := sq_nonneg m.ω0
-    positivity
+  have hN : 0 < m.N := N_pos m hR.ne'
   unfold Model.k
   have : m.Ls * m.μ * m.ustar * m.v0 = m.Ls * (m.μ * m.ustar * m.v0) := by ring
   rw [this]
   positivity
+
+/-- **Lyapunov stability of the operating point** under the note's condition in its non-strict
+form (`margin ≥ 0`), `C_dc, L_s, R_s > 0` and `μ u* v₀ > 0`: the energy `H − S(0)` is a local
+Lyapunov function on `|θ_dq| < 2π`. -/
+@[tmio TM, powerlib_domain] theorem mem_den_lyapunovStable (m : Model) (hC : 0 < m.Cdc)
+    (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hs : 0 < m.μ * m.ustar * m.v0) (hδ : 0 ≤ m.margin) :
+    connection% (m ∈ family.den (.flow .lyapunovStable)) := by
+  unfold TMIO.Statement
+  rw [(connection_proof% mem_den_flow)]
+  change LyapunovStable m.field m.point
+  have hk := k_pos m hL hR hs
+  apply lyapunov_stable (D := {x : State 4 | |x 0| < 2 * Real.pi}) (by norm_num)
+  exact
+    { hD_open := isOpen_lt (continuous_abs.comp ((PiLp.proj 2 (fun _ : Fin 4 => ℝ) 0 :
+          State 4 →L[ℝ] ℝ).continuous)) continuous_const
+      hD_mem := by simp [Model.point, Real.pi_pos]
+      hcont := (energy_differentiable m).continuous
+      hV_diff := energy_differentiable m
+      hzero := energy_point m
+      hpos := fun x hx hne => energy_pos m hC hL hk hx hne
+      hLie_nonpos := fun x _ => (energy_lie_le m hR hL.ne' hC.ne' x).trans
+        (by nlinarith [sq_nonneg (x 1 - m.ustar)]) }
 
 /-- Every translation of the stiff-grid matching family is sound. -/
 @[tmio TM, powerlib_domain] theorem chain_le_semantics :
@@ -912,8 +965,8 @@ Static evidence on the model, not a connection conclusion. -/
     · rfl
   · rw [(connection_proof% TMIO.mem_realize)] at hm
     obtain ⟨hC, hL, hR⟩ : Meets m .physical := hm .physical (by simp)
-    exact mem_den_flow.mpr ((mem_den_flow.mp (lyapunovStable m hC hL hR (k_pos m hL hR (hm .synchronizing (by simp)))
-      (hm .dissipative (by simp)))))
+    exact mem_den_lyapunovStable m hC hL hR (hm .synchronizing (by simp))
+      (hm .dissipative (by simp))
   · rw [(connection_proof% TMIO.mem_realize)] at hm
     obtain ⟨hC, hL, hR⟩ : Meets m .physical := hm .physical (by simp)
     exact mem_den_locallyExponentiallyStable m hC hL hR (hm .synchronizing (by simp))
@@ -958,15 +1011,5 @@ Static evidence on the model, not a connection conclusion. -/
   unfold powerlib.TMIO.Statement
   exact Family.exact_of_translate_eq_univ (F := family) realize_univ rfl
     (Set.eq_empty_iff_forall_notMem.mpr not_mem_den_globallyExponentiallyStable)
-
-/-- **Lyapunov stability of the operating point** under the note's condition in its non-strict
-form (`margin ≥ 0`), `C_dc, L_s, R_s > 0` and `μ u* v₀ > 0`: the energy `H − S(0)` is a local
-Lyapunov function on `|θ_dq| < 2π`. -/
-@[tmio TM, powerlib_domain] theorem mem_den_lyapunovStable (m : Model) (hC : 0 < m.Cdc) (hL : 0 < m.Ls)
-    (hR : 0 < m.Rs) (hs : 0 < m.μ * m.ustar * m.v0) (hδ : 0 ≤ m.margin) :
-    connection% (m ∈ family.den (.flow .lyapunovStable)) := by
-  unfold powerlib.TMIO.Statement
-  rw [(connection_proof% mem_den_flow)]
-  exact (mem_den_flow.mp (lyapunovStable m hC hL hR (k_pos m hL hR hs) hδ))
 
 end powerlib.GFM.Matching.MatchingStiffGrid

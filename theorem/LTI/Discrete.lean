@@ -15,7 +15,7 @@ Scope.
   finite-dimensional space are equivalent, so exponential decay does not depend on this choice
   (only the constant `C` does).
 * Exponential stability (uniform geometric decay of every trajectory) is
-  `∃ C > 0, ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ x : ℕ → State n, (∀ k, x (k + 1) = m.step (x k)) →
+  `∃ C > 0, ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ x : ℕ → State n, (∀ k, x (k + 1) = Φ *ᵥ x k) →
   ∀ k, ‖x k‖ ≤ C * ρ ^ k * ‖x 0‖`;
   it quantifies real constants, so it is written out in each statement that uses it rather
   than defined (single-semantics rule).
@@ -33,8 +33,11 @@ Results (all trajectory-level, for every initial state).
 * `exponentiallyStable_of_schurStable`: Schur stability gives `‖x k‖ ≤ C ρ^k ‖x 0‖` with
   `ρ < 1`, via the LeanForControl Gelfand-formula lemma
   `exists_pow_norm_lt_one_of_spectralRadius_lt_one`.
-* `exists_trajectory_not_tendsto_zero`: one eigenvalue with `‖μ‖ ≥ 1` yields a real
-  trajectory that does not converge to zero.
+* The discrete eigenmode: for a complex eigenpair `(μ, v)` of `Φ` the real and imaginary parts
+  `eigenmodeSeq part μ v k = part (μ^k v)` satisfy `Φ x_k = x_{k+1}` (`mulVec_eigenmodeSeq`) and
+  `(Re)² + (Im)² = |μ|^{2k} |v_j|²` componentwise (`eigenmodeSeq_sq_add_sq`);
+  `exists_trajectory_not_tendsto_zero`: one eigenvalue with `‖μ‖ ≥ 1` yields a real trajectory
+  that does not converge to zero.
 * `exponentiallyStable_iff_schurStable`, `asymptoticallyStable_iff_schurStable`.
 * Powers in blocks, in any seminormed ring: `norm_pow_le_of_block` (`‖x^m‖ ≤ e^{−γ}` and
   `‖x^r‖ ≤ B` for `r < m` give `‖x^k‖ ≤ B e^{γ} (e^{−γ/m})^k`), from the scalar
@@ -42,11 +45,15 @@ Results (all trajectory-level, for every initial state).
   (`theorem/Averaging/SwitchedStability.lean`) and the linearization of maps
   (`theorem/Map/Linearization.lean`).
 * Matrix powers on any finite index type (`L∞` operator norm): `norm_map_algebraMap`
-  (complexification preserves the norm), `norm_pow_le_norm_one_mul`, `exists_pow_norm_lt_one`
+  (complexification preserves the norm), `exists_pow_norm_lt_one`
   (spectral radius `< 1` of the complexification gives a contractive power, through the
   LeanForControl Gelfand-formula lemma) and `exists_pow_norm_le_exp` (a contractive power gives
   `‖P ^ n‖ ≤ C e^{-γ n}`); used by the Floquet criterion `theorem/Periodic/Floquet.lean`.
   `SchurStable.exists_pow_bound` is their composite for a Schur matrix.
+* Sampling windows `[t₀ + kT, t₀ + (k + 1) T)` (scalar time grid): `le_exp_of_sampled_decay`
+  (samples decaying like `e^{−a kT}`, bounded between samples, give decay at every instant) and
+  `floor_glue_eq` (window curves agreeing at the window ends glue to one curve); read by the
+  Floquet criterion, the sampled-data loop, exact sampling and the switched converter.
 * `prediction_closedForm`: the affine recursion `x⁺ = A x + B u + d` (any finite index types)
   has `x[k+j] = A^j x[k] + Σ_{i<j} A^{j−1−i}(B u[k+i] + d)` (multi-step prediction of
   theory/T-predictive-machine-control.md).
@@ -59,36 +66,30 @@ open scoped Topology
 
 abbrev State (n : ℕ) := Fin n → ℝ
 
-/-- A discrete-time autonomous LTI model `x (k+1) = Φ *ᵥ x k`. -/
-@[ext] structure Model (n : ℕ) where
-  Φ : Matrix (Fin n) (Fin n) ℝ
-
 variable {n : ℕ}
 
-def Model.step (m : Model n) (x : State n) : State n := m.Φ *ᵥ x
+/-- The explicit forward solution of `x (k+1) = Φ *ᵥ x k`. -/
+def response (Φ : Matrix (Fin n) (Fin n) ℝ) (initial : State n) (k : ℕ) : State n :=
+  (Φ ^ k) *ᵥ initial
 
-/-- The explicit forward solution. -/
-def response (m : Model n) (initial : State n) (k : ℕ) : State n :=
-  (m.Φ ^ k) *ᵥ initial
-
-@[tmio T, simp, powerlib_foundation] theorem response_zero (m : Model n) (initial : State n) :
-    response m initial 0 = initial := by
+@[tmio T, simp, powerlib_foundation] theorem response_zero (Φ : Matrix (Fin n) (Fin n) ℝ)
+    (initial : State n) : response Φ initial 0 = initial := by
   simp [response]
 
 /-- The explicit response solves the recursion. -/
-@[tmio T, powerlib_foundation] theorem response_isTrajectory (m : Model n) (initial : State n) :
-    ∀ k, response m initial (k + 1) = m.step (response m initial k) := by
+@[tmio T, powerlib_foundation] theorem response_isTrajectory (Φ : Matrix (Fin n) (Fin n) ℝ)
+    (initial : State n) : ∀ k, response Φ initial (k + 1) = Φ *ᵥ response Φ initial k := by
   intro k
-  simp [response, Model.step, pow_succ', Matrix.mulVec_mulVec]
+  simp [response, pow_succ', Matrix.mulVec_mulVec]
 
 /-- Every trajectory is the explicit response of its initial state. -/
-@[tmio T, powerlib_foundation] theorem eq_response {m : Model n} {x : ℕ → State n}
-    (hx : ∀ k, x (k + 1) = m.step (x k)) (k : ℕ) : x k = response m (x 0) k := by
+@[tmio T, powerlib_foundation] theorem eq_response {Φ : Matrix (Fin n) (Fin n) ℝ}
+    {x : ℕ → State n} (hx : ∀ k, x (k + 1) = Φ *ᵥ x k) (k : ℕ) : x k = response Φ (x 0) k := by
   induction k with
   | zero => simp
   | succ k ih =>
     rw [hx k, ih]
-    exact (response_isTrajectory m (x 0) k).symm
+    exact (response_isTrajectory Φ (x 0) k).symm
 
 /-- Schur stability: every complex eigenvalue lies in the open unit disk. -/
 def SchurStable (Φ : Matrix (Fin n) (Fin n) ℝ) : Prop :=
@@ -193,6 +194,49 @@ block of `m > 0` steps and a bound `B` on the shorter powers give
 
 end Blocks
 
+section SamplingWindows
+
+open Set
+
+/-- **Sampled decay gives decay at every instant.** If on every sampling window
+`t₀ + kT ≤ t < t₀ + (k + 1) T` a quantity is at most `K` times a sample bound `g k`, and the
+samples decay, `g k ≤ C e^{−a kT}`, then `f t ≤ K C e^{|a| T} e^{−a (t − t₀)}` for `t ≥ t₀`. -/
+@[tmio T, powerlib_foundation] theorem le_exp_of_sampled_decay {f : ℝ → ℝ} {g : ℕ → ℝ}
+    {T a K C t₀ : ℝ} (hT : 0 < T) (hK : 0 ≤ K) (hC : 0 ≤ C)
+    (hwin : ∀ (k : ℕ) (t : ℝ), t₀ + k * T ≤ t → t < t₀ + (k + 1) * T → f t ≤ K * g k)
+    (hg : ∀ k : ℕ, g k ≤ C * Real.exp (-(a * (k * T)))) {t : ℝ} (ht : t₀ ≤ t) :
+    f t ≤ K * C * Real.exp (|a| * T) * Real.exp (-(a * (t - t₀))) := by
+  set k := ⌊(t - t₀) / T⌋₊
+  have hτ : 0 ≤ (t - t₀) / T := div_nonneg (sub_nonneg.mpr ht) hT.le
+  have hk1 : (k : ℝ) * T ≤ t - t₀ := (le_div_iff₀ hT).mp (Nat.floor_le hτ)
+  have hk2 : t - t₀ < (k + 1) * T := (div_lt_iff₀ hT).mp (Nat.lt_floor_add_one _)
+  have hs : a * (t - t₀ - k * T) ≤ |a| * T :=
+    (mul_le_mul_of_nonneg_right (le_abs_self a) (by linarith)).trans
+      (mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg a))
+  have he : Real.exp (-(a * (k * T))) ≤ Real.exp (|a| * T) * Real.exp (-(a * (t - t₀))) := by
+    rw [← Real.exp_add, Real.exp_le_exp]
+    linarith
+  calc f t ≤ K * g k := hwin k t (by linarith) (by linarith)
+    _ ≤ K * (C * (Real.exp (|a| * T) * Real.exp (-(a * (t - t₀))))) := by
+        gcongr
+        exact (hg k).trans (by gcongr)
+    _ = K * C * Real.exp (|a| * T) * Real.exp (-(a * (t - t₀))) := by ring
+
+/-- **Gluing window curves.** If the curves `y k` of the windows `[kT, (k + 1) T]` agree at the
+window ends, the glued curve `t ↦ y ⌊t / T⌋₊ t` is `y k` on the whole closed window. -/
+@[tmio T, powerlib_foundation] theorem floor_glue_eq {α : Type*} {T : ℝ} (hT : 0 < T)
+    {y : ℕ → ℝ → α} (hy : ∀ k : ℕ, y k ((k + 1) * T) = y (k + 1) ((k + 1) * T)) {k : ℕ}
+    {t : ℝ} (ht : t ∈ Icc ((k : ℝ) * T) ((k + 1) * T)) : y ⌊t / T⌋₊ t = y k t := by
+  rcases lt_or_eq_of_le ht.2 with hlt | rfl
+  · rw [(Nat.floor_eq_iff (div_nonneg ((by positivity : (0 : ℝ) ≤ k * T).trans ht.1) hT.le)).2
+      ⟨(le_div_iff₀ hT).2 ht.1, (div_lt_iff₀ hT).2 hlt⟩]
+  · have h : ⌊((k : ℝ) + 1) * T / T⌋₊ = k + 1 := by
+      rw [mul_div_assoc, div_self hT.ne', mul_one]
+      exact_mod_cast Nat.floor_natCast (k + 1)
+    rw [h, ← hy k]
+
+end SamplingWindows
+
 section MatrixPowers
 
 open scoped Matrix.Norms.Operator
@@ -203,17 +247,6 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
     ‖P.map (algebraMap ℝ ℂ)‖ = ‖P‖ := by
   rw [Matrix.linfty_opNorm_def, Matrix.linfty_opNorm_def]
   simp [Complex.nnnorm_real]
-
-@[tmio T, powerlib_foundation] theorem norm_pow_le_norm_one_mul {Q : Matrix X X ℝ} (k : ℕ) :
-    ‖Q ^ k‖ ≤ ‖(1 : Matrix X X ℝ)‖ * ‖Q‖ ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, pow_succ]
-    calc ‖Q ^ k * Q‖ ≤ ‖Q ^ k‖ * ‖Q‖ := norm_mul_le _ _
-      _ ≤ ‖(1 : Matrix X X ℝ)‖ * ‖Q‖ ^ k * ‖Q‖ :=
-        mul_le_mul_of_nonneg_right ih (norm_nonneg _)
-      _ = _ := by ring
 
 /-- Spectral radius `< 1` gives a contractive power (wraps LeanForControl
 `exists_pow_norm_lt_one_of_spectralRadius_lt_one` on the complexification). -/
@@ -273,10 +306,10 @@ open scoped Matrix.Norms.Operator
 
 /-- Schur stability implies uniform exponential decay of every trajectory:
 `‖x k‖ ≤ C ρ^k ‖x 0‖` with `C > 0`, `0 ≤ ρ < 1`. -/
-@[tmio T, powerlib_foundation] theorem exponentiallyStable_of_schurStable {m : Model n}
-    (h : SchurStable m.Φ) :
+@[tmio T, powerlib_foundation] theorem exponentiallyStable_of_schurStable
+    {Φ : Matrix (Fin n) (Fin n) ℝ} (h : SchurStable Φ) :
     ∃ C > 0, ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧
-      ∀ x : ℕ → State n, (∀ k, x (k + 1) = m.step (x k)) → ∀ k, ‖x k‖ ≤ C * ρ ^ k * ‖x 0‖ := by
+      ∀ x : ℕ → State n, (∀ k, x (k + 1) = Φ *ᵥ x k) → ∀ k, ‖x k‖ ≤ C * ρ ^ k * ‖x 0‖ := by
   obtain ⟨C, hC, ρ, hρ0, hρ1, hb⟩ := h.exists_pow_bound
   refine ⟨C, hC, ρ, hρ0.le, hρ1, fun x hx k => ?_⟩
   rw [eq_response hx k, response]
@@ -287,22 +320,44 @@ end Decay
 
 section Converse
 
+/-- One real component (`part = Complex.reCLM` or `Complex.imCLM`) of the discrete eigenmode
+`k ↦ μ^k v`. -/
+def eigenmodeSeq (part : ℂ →L[ℝ] ℝ) (μ : ℂ) (v : Fin n → ℂ) (k : ℕ) : State n :=
+  fun j => part (μ ^ k * v j)
+
+/-- For a complex eigenpair `(μ, v)` of `Φ`, the real and imaginary parts of `μ^k v` are carried
+one step forward by `Φ`. -/
+@[tmio T, powerlib_foundation] theorem mulVec_eigenmodeSeq {Φ : Matrix (Fin n) (Fin n) ℝ} {μ : ℂ}
+    {v : Fin n → ℂ} (heig : Φ.map (algebraMap ℝ ℂ) *ᵥ v = μ • v) {part : ℂ →L[ℝ] ℝ}
+    (hpart : part = Complex.reCLM ∨ part = Complex.imCLM) (k : ℕ) :
+    Φ *ᵥ eigenmodeSeq part μ v k = eigenmodeSeq part μ v (k + 1) := by
+  rcases hpart with rfl | rfl
+  · have h := (MatrixAlgebra.matrixMulVec_re_smul_eigenpair Φ μ (μ ^ k) v heig).symm
+    rw [← pow_succ] at h
+    exact h
+  · have h := (MatrixAlgebra.matrixMulVec_im_smul_eigenpair Φ μ (μ ^ k) v heig).symm
+    rw [← pow_succ] at h
+    exact h
+
+/-- `|Re(μ^k v_j)|² + |Im(μ^k v_j)|² = |μ|^{2k} |v_j|²`. -/
+@[tmio T, powerlib_foundation] theorem eigenmodeSeq_sq_add_sq (μ : ℂ) (v : Fin n → ℂ) (k : ℕ)
+    (j : Fin n) :
+    eigenmodeSeq Complex.reCLM μ v k j ^ 2 + eigenmodeSeq Complex.imCLM μ v k j ^ 2 =
+      Complex.normSq μ ^ k * Complex.normSq (v j) := by
+  rw [← map_pow, ← Complex.normSq_mul, Complex.normSq_apply]
+  simp only [eigenmodeSeq, Complex.reCLM_apply, Complex.imCLM_apply]
+  ring
+
 /-- An eigenvalue on or outside the unit circle produces a real trajectory (the real or the
 imaginary part of the complex eigenmode `μ^k v`) that does not converge to zero. -/
-@[tmio T, powerlib_foundation] theorem exists_trajectory_not_tendsto_zero {m : Model n} {μ : ℂ}
-    {v : Fin n → ℂ} (hv : v ≠ 0) (heig : m.Φ.map (algebraMap ℝ ℂ) *ᵥ v = μ • v)
-    (hμ : 1 ≤ ‖μ‖) :
-    ∃ x : ℕ → State n, (∀ k, x (k + 1) = m.step (x k)) ∧ ¬ Tendsto x atTop (𝓝 0) := by
-  let x : ℕ → State n := fun k j => (μ ^ k * v j).re
-  let y : ℕ → State n := fun k j => (μ ^ k * v j).im
-  have hx : ∀ k, x (k + 1) = m.step (x k) := by
-    intro k
-    have h := MatrixAlgebra.matrixMulVec_re_smul_eigenpair m.Φ μ (μ ^ k) v heig
-    simpa [x, Model.step, pow_succ] using h
-  have hy : ∀ k, y (k + 1) = m.step (y k) := by
-    intro k
-    have h := MatrixAlgebra.matrixMulVec_im_smul_eigenpair m.Φ μ (μ ^ k) v heig
-    simpa [y, Model.step, pow_succ] using h
+@[tmio T, powerlib_foundation] theorem exists_trajectory_not_tendsto_zero
+    {Φ : Matrix (Fin n) (Fin n) ℝ} {μ : ℂ} {v : Fin n → ℂ} (hv : v ≠ 0)
+    (heig : Φ.map (algebraMap ℝ ℂ) *ᵥ v = μ • v) (hμ : 1 ≤ ‖μ‖) :
+    ∃ x : ℕ → State n, (∀ k, x (k + 1) = Φ *ᵥ x k) ∧ ¬ Tendsto x atTop (𝓝 0) := by
+  set x := eigenmodeSeq Complex.reCLM μ v
+  set y := eigenmodeSeq Complex.imCLM μ v
+  have hx : ∀ k, x (k + 1) = Φ *ᵥ x k := fun k => (mulVec_eigenmodeSeq heig (.inl rfl) k).symm
+  have hy : ∀ k, y (k + 1) = Φ *ᵥ y k := fun k => (mulVec_eigenmodeSeq heig (.inr rfl) k).symm
   by_contra hcon
   simp only [not_exists, not_and, not_not] at hcon
   have hxt := hcon x hx
@@ -317,10 +372,7 @@ imaginary part of the complex eigenmode `μ^k v`) that does not converge to zero
   have hpos : 0 < Complex.normSq (v j) := Complex.normSq_pos.mpr (by simpa using hj)
   have hlow : ∀ k, Complex.normSq (v j) ≤ x k j ^ 2 + y k j ^ 2 := by
     intro k
-    have he : x k j ^ 2 + y k j ^ 2 = Complex.normSq (μ ^ k * v j) := by
-      simp only [x, y, Complex.normSq_apply]
-      ring
-    rw [he, Complex.normSq_mul, map_pow]
+    rw [eigenmodeSeq_sq_add_sq]
     have h1 : 1 ≤ Complex.normSq μ := by
       rw [Complex.normSq_eq_norm_sq]
       nlinarith [norm_nonneg μ]
@@ -331,19 +383,21 @@ imaginary part of the complex eigenmode `μ^k v`) that does not converge to zero
   exact absurd (hlow k) (not_le.mpr hk)
 
 /-- Convergence of every trajectory forces a Schur matrix. -/
-@[tmio T, powerlib_foundation] theorem schurStable_of_asymptoticallyStable {m : Model n}
-    (h : (∀ x : ℕ → State n, (∀ k, x (k + 1) = m.step (x k)) → Tendsto x atTop (𝓝 0))) :
-    SchurStable m.Φ := by
+@[tmio T, powerlib_foundation] theorem schurStable_of_asymptoticallyStable
+    {Φ : Matrix (Fin n) (Fin n) ℝ}
+    (h : (∀ x : ℕ → State n, (∀ k, x (k + 1) = Φ *ᵥ x k) → Tendsto x atTop (𝓝 0))) :
+    SchurStable Φ := by
   intro μ v hv heig
   by_contra hμ
   obtain ⟨x, hx, hnot⟩ := exists_trajectory_not_tendsto_zero hv heig (not_lt.mp hμ)
   exact hnot (h x hx)
 
 /-- Uniform exponential decay of every trajectory implies convergence of every trajectory. -/
-@[tmio T, powerlib_foundation] theorem asymptoticallyStable_of_exponentiallyStable {m : Model n}
+@[tmio T, powerlib_foundation] theorem asymptoticallyStable_of_exponentiallyStable
+    {Φ : Matrix (Fin n) (Fin n) ℝ}
     (h : ∃ C > 0, ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧
-      ∀ x : ℕ → State n, (∀ k, x (k + 1) = m.step (x k)) → ∀ k, ‖x k‖ ≤ C * ρ ^ k * ‖x 0‖) :
-    (∀ x : ℕ → State n, (∀ k, x (k + 1) = m.step (x k)) → Tendsto x atTop (𝓝 0)) := by
+      ∀ x : ℕ → State n, (∀ k, x (k + 1) = Φ *ᵥ x k) → ∀ k, ‖x k‖ ≤ C * ρ ^ k * ‖x 0‖) :
+    (∀ x : ℕ → State n, (∀ k, x (k + 1) = Φ *ᵥ x k) → Tendsto x atTop (𝓝 0)) := by
   obtain ⟨C, -, ρ, hρ0, hρ1, hb⟩ := h
   intro x hx
   have hlim : Tendsto (fun k : ℕ => C * ρ ^ k * ‖x 0‖) atTop (𝓝 0) := by
@@ -352,16 +406,18 @@ imaginary part of the complex eigenmode `μ^k v`) that does not converge to zero
 
 /-- Uniform exponential decay of every trajectory (`‖x k‖ ≤ C ρ^k ‖x 0‖`, `C > 0`,
 `0 ≤ ρ < 1`) holds exactly for a Schur matrix. -/
-@[tmio T, powerlib_foundation] theorem exponentiallyStable_iff_schurStable (m : Model n) :
+@[tmio T, powerlib_foundation] theorem exponentiallyStable_iff_schurStable
+    (Φ : Matrix (Fin n) (Fin n) ℝ) :
     (∃ C > 0, ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧
-      ∀ x : ℕ → State n, (∀ k, x (k + 1) = m.step (x k)) → ∀ k, ‖x k‖ ≤ C * ρ ^ k * ‖x 0‖) ↔
-      SchurStable m.Φ :=
+      ∀ x : ℕ → State n, (∀ k, x (k + 1) = Φ *ᵥ x k) → ∀ k, ‖x k‖ ≤ C * ρ ^ k * ‖x 0‖) ↔
+      SchurStable Φ :=
   ⟨fun h => schurStable_of_asymptoticallyStable (asymptoticallyStable_of_exponentiallyStable h),
     exponentiallyStable_of_schurStable⟩
 
-@[tmio T, powerlib_foundation] theorem asymptoticallyStable_iff_schurStable (m : Model n) :
-    (∀ x : ℕ → State n, (∀ k, x (k + 1) = m.step (x k)) → Tendsto x atTop (𝓝 0)) ↔
-      SchurStable m.Φ :=
+@[tmio T, powerlib_foundation] theorem asymptoticallyStable_iff_schurStable
+    (Φ : Matrix (Fin n) (Fin n) ℝ) :
+    (∀ x : ℕ → State n, (∀ k, x (k + 1) = Φ *ᵥ x k) → Tendsto x atTop (𝓝 0)) ↔
+      SchurStable Φ :=
   ⟨schurStable_of_asymptoticallyStable,
     fun h => asymptoticallyStable_of_exponentiallyStable (exponentiallyStable_of_schurStable h)⟩
 

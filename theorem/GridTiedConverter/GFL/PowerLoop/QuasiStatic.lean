@@ -33,13 +33,15 @@ algebraic (quasi-static) network, continuous time.
 
 Source: work-sync `projects/vsc-parametric-oscillation/references/gfl-gfm-contrast/archive/
 notes/concepts/contrast-conclusions.md` (差别二 `P_SN = 3V_g²/(4X_g)`, 折叠角 45°;
-推论二 准静态无 Hopf); model `GFLQuasiStatic` in `.../archive/simulation/src/
-gfl_gfm_contrast_sim/models.py` (with `I_q = 0`). The source writes the model OUT-positive
+推论二 准静态无 Hopf); the source's Python model class GFLQuasiStatic in `.../archive/simulation/
+src/gfl_gfm_contrast_sim/models.py` (with `I_q = 0`). The source writes the model OUT-positive
 (`I_d = −i_d`, converter → grid) with export-positive power and reference
 (`P_exp = −P`, `P_ref,exp = −P_ref`); that form is `literatureField`, read through the current
 reversal by `field_eq_transport_literatureField` (conventions §D8).
 
 Results.
+* `IsEq.of_field_eq_zero`: every zero of the field meets the equilibrium conditions `IsEq`
+  (`k_P ≠ 0`); `field_point_eq_zero` is the converse at `(θ, 0, i_d)`.
 * `equilibrium_exists_iff`: an equilibrium exists iff `|P_ref| ≤ 3V²/(4X_g)`; the absorbed power
   curve is `P(θ) = −(3V²/(4X_g)) sin 2θ` (`power_of_isEq`), so the exported power `−P` is
   maximal exactly at the fold angle `θ = π/4` on the branch `|θ| < π/2` (`power_eq_PSN_iff`).
@@ -50,7 +52,9 @@ Results.
   `s³ + a₂ s² + a₁ s + a₀`, `a₂ = (V cos θ/2)(3k_P + 2k_p)`,
   `a₁ = (V/2)(3V k_P k_p cos 2θ + 2k_i cos θ)`, `a₀ = (3/2)V² k_P k_i cos 2θ`, and
   `a₂a₁ − a₀ =`
-  `(V²/4)[(9V k_P² k_p + 6V k_P k_p²) cos θ cos 2θ + 4k_i k_p cos² θ + 6k_P k_i sin² θ]`.
+  `(V²/4)[(9V k_P² k_p + 6V k_P k_p²) cos θ cos 2θ + 4k_i k_p cos² θ + 6k_P k_i sin² θ]`;
+  signs: `a₂ > 0` for `V cos θ > 0` (`a2_pos`), `a₀` has the sign of `cos 2θ` (`a0_pos_iff`,
+  `a0_neg_iff`), and `a₀ < a₂a₁` for `cos 2θ ≥ 0` (`a2_mul_a1_sub_a0_pos`).
 * "No-Hopf theorem" (exact form): for all positive gains, `cos θ > 0`:
   `cos 2θ > 0` (i.e. `|θ| < 45°`) ⇒ locally exponentially stable;
   `cos 2θ < 0` (`45° < |θ| < 90°`) ⇒ a positive real eigenvalue, unstable;
@@ -74,7 +78,7 @@ unavailable translation coverage. `chain_le_semantics` proves every translation 
 linearization (`Spectral.chain_le_semantics_of_jacobian`); `family_isAutonomous.exact_passive`
 proves the passivity translation exact. The stability results
 are connection memberships (`mem_den_locallyExponentiallyStable_of_cos_two_mul_pos`, `…_of_abs_lt`,
-`mem_den_unstable_of_cos_two_mul_neg`, `…_of_pi_div_four_lt`, with
+`mem_den_unstable_of_cos_two_mul_neg`, with
 `not_mem_den_lyapunovStable_of_cos_two_mul_neg`); `equilibrium_exists_iff` is static evidence on the
 model. The local exponential translation is exact (`exact_locallyExponentiallyStable`): by the
 converse linearization theorem (`Dynamics.locallyExponentiallyStable_iff_isHurwitz_jacobian`) local
@@ -213,18 +217,13 @@ def literatureField : Dynamics.State 3 → Dynamics.State 3 :=
   Dynamics.lift fun y => ![p.kp * (-p.V * Real.sin (y 0) + p.Xg * y 2) + p.ki * y 1,
     -p.V * Real.sin (y 0) + p.Xg * y 2, p.kP * (p.Pref - 3 / 2 * (p.V * Real.cos (y 0)) * y 2)]
 
-/-- The reversal `diag(1, 1, −1)` of the current coordinate. -/
-abbrev currentReversal : Matrix (Fin 3) (Fin 3) ℝ := Dynamics.signMatrix ![1, 1, -1]
-
 /-- §D8 boundary translation: the IN-positive field is the OUT-positive source field transported
-by the reversal of the current coordinate (`i_d = −I_d`), with the power reference reversed
-(`P_ref = −P_ref,exp`); the dispatch law keeps its form since both sides of `İ_d = k_P(P_ref − P)`
-change sign. -/
+by the reversal `diag(1, 1, −1)` of the current coordinate (`i_d = −I_d`), with the power reference
+reversed (`P_ref = −P_ref,exp`); the dispatch law keeps its form since both sides of
+`İ_d = k_P(P_ref − P)` change sign. -/
 @[tmio M, powerlib_domain] theorem field_eq_transport_literatureField :
-    field p = Dynamics.transportField
-      (Dynamics.matrixCoord currentReversal (Dynamics.signMatrix_isUnit _))
-      0 (literatureField { p with Pref := -p.Pref }) := by
-  change _ = Dynamics.transportField (Dynamics.signCoord _) 0 _
+    field p = Dynamics.transportField (Dynamics.signCoord ![1, 1, -1]) 0
+      (literatureField { p with Pref := -p.Pref }) := by
   funext y
   apply WithLp.ofLp_injective
   ext i
@@ -244,6 +243,21 @@ change sign. -/
   rw [power, PSN]
   linear_combination 3 / 2 * hP
 
+/-- Every zero of the field (for a nonzero dispatch gain) satisfies the equilibrium conditions
+`IsEq` at its angle and current. Static evidence on the model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem IsEq.of_field_eq_zero (hkP : p.kP ≠ 0) {z : Dynamics.State 3}
+    (h : field p z = 0) : IsEq p (z 0) (z 2) := by
+  have hc : ∀ i, coordField p (WithLp.ofLp z) i = 0 := by
+    intro i
+    have := congrArg (fun w : Dynamics.State 3 => w i) h
+    simpa [field, Dynamics.lift] using this
+  have hq : vq p (z 0) (z 2) = 0 := by simpa [coordField] using hc 1
+  have hP := hc 2
+  simp [coordField] at hP
+  rcases hP with hP | hP
+  · exact absurd hP hkP
+  · exact ⟨by unfold vq at hq; linarith, by linarith⟩
+
 /-- Quasi-static GFL: an equilibrium exists iff `|P_ref| ≤ 3V²/(4X_g)` (for either sign of the
 absorbed reference; the power-angle law `P_SN sin 2θ = −P_ref`,
 `SpecialFunctions.exists_mul_sin_two_mul_eq_iff`).
@@ -254,18 +268,7 @@ Static evidence on the model, not a connection conclusion. -/
   have hPSN : 0 ≤ PSN p := by unfold PSN; positivity
   constructor
   · rintro ⟨z, hz⟩
-    have hc : ∀ i, coordField p (WithLp.ofLp z) i = 0 := by
-      intro i
-      have := congrArg (fun w : Dynamics.State 3 => w i) hz
-      simpa [field, Dynamics.lift] using this
-    have hq : vq p (z 0) (z 2) = 0 := by simpa [coordField] using hc 1
-    have hP : p.Pref = power p (z 0) (z 2) := by
-      have := hc 2
-      simp [coordField] at this
-      rcases this with h | h
-      · exact absurd h hkP
-      · linarith
-    have hXI : -(p.Xg * z 2) = p.V * Real.sin (z 0) := by unfold vq at hq; linarith
+    obtain ⟨hXI, hP⟩ := IsEq.of_field_eq_zero p hkP hz
     rw [hP, power_of_isEq p hX.ne' hXI, abs_neg, abs_mul, abs_of_nonneg hPSN]
     exact mul_le_of_le_one_right hPSN (Real.abs_sin_le_one _)
   · intro h
@@ -355,12 +358,41 @@ def a0 (θ : ℝ) : ℝ := 3 / 2 * p.V ^ 2 * p.kP * p.ki * Real.cos (2 * θ)
   rw [h2]
   ring
 
-@[tmio M, powerlib_domain] theorem a2_mul_a1_sub_a0_pos (hV : 0 < p.V) (hkp : 0 < p.kp)
-    (hki : 0 < p.ki) (hkP : 0 < p.kP) {θ : ℝ} (hcos : 0 < Real.cos θ)
-    (hcos2 : 0 ≤ Real.cos (2 * θ)) : a0 p θ < a2 p θ * a1 p θ := by
+/-- `a₂ > 0` for `V cos θ > 0` and positive gains `k_p, k_P`. -/
+@[tmio M, powerlib_domain] theorem a2_pos (hkp : 0 < p.kp) (hkP : 0 < p.kP) {θ : ℝ}
+    (hA : 0 < p.V * Real.cos θ) : 0 < a2 p θ := by
+  unfold a2
+  have : 0 < 3 * p.kP + 2 * p.kp := by positivity
+  positivity
+
+/-- `a₀ = (3/2) V² k_P k_i cos 2θ` is positive exactly when `cos 2θ` is (`V ≠ 0`,
+`k_P, k_i > 0`). -/
+@[tmio M, powerlib_domain] theorem a0_pos_iff (hV : p.V ≠ 0) (hki : 0 < p.ki) (hkP : 0 < p.kP)
+    {θ : ℝ} : 0 < a0 p θ ↔ 0 < Real.cos (2 * θ) := by
+  have h : 0 < 3 / 2 * p.V ^ 2 * p.kP * p.ki := by positivity
+  unfold a0
+  exact mul_pos_iff_of_pos_left h
+
+/-- `a₀` is negative exactly when `cos 2θ` is (`V ≠ 0`, `k_P, k_i > 0`). -/
+@[tmio M, powerlib_domain] theorem a0_neg_iff (hV : p.V ≠ 0) (hki : 0 < p.ki) (hkP : 0 < p.kP)
+    {θ : ℝ} : a0 p θ < 0 ↔ Real.cos (2 * θ) < 0 := by
+  have h : 0 < 3 / 2 * p.V ^ 2 * p.kP * p.ki := by positivity
+  unfold a0
+  exact ⟨fun h' => neg_of_mul_neg_right h' h.le, mul_neg_of_pos_of_neg h⟩
+
+/-- The Hurwitz gap `a₀ < a₂ a₁` for positive gains, `V cos θ > 0` and `cos 2θ ≥ 0`. -/
+@[tmio M, powerlib_domain] theorem a2_mul_a1_sub_a0_pos (hkp : 0 < p.kp) (hki : 0 < p.ki)
+    (hkP : 0 < p.kP) {θ : ℝ} (hA : 0 < p.V * Real.cos θ) (hcos2 : 0 ≤ Real.cos (2 * θ)) :
+    a0 p θ < a2 p θ * a1 p θ := by
   have h := a2_mul_a1_sub_a0 p θ
+  have hV : p.V ≠ 0 := fun h0 => by rw [h0, zero_mul] at hA; exact lt_irrefl 0 hA
+  have hcos : Real.cos θ ≠ 0 := fun h0 => by rw [h0, mul_zero] at hA; exact lt_irrefl 0 hA
   have t1 : 0 ≤ (9 * p.V * p.kP ^ 2 * p.kp + 6 * p.V * p.kP * p.kp ^ 2) * Real.cos θ *
-      Real.cos (2 * θ) := by positivity
+      Real.cos (2 * θ) := by
+    have e : (9 * p.V * p.kP ^ 2 * p.kp + 6 * p.V * p.kP * p.kp ^ 2) * Real.cos θ *
+        Real.cos (2 * θ) = (9 * p.kP ^ 2 * p.kp + 6 * p.kP * p.kp ^ 2) * (p.V * Real.cos θ) *
+        Real.cos (2 * θ) := by ring
+    rw [e]; positivity
   have t2 : 0 < 4 * p.ki * p.kp * Real.cos θ ^ 2 := by positivity
   have t3 : 0 ≤ 6 * p.kP * p.ki * Real.sin θ ^ 2 := by positivity
   have : 0 < p.V ^ 2 / 4 * ((9 * p.V * p.kP ^ 2 * p.kp + 6 * p.V * p.kP * p.kp ^ 2) *
@@ -464,12 +496,8 @@ point, moved to the origin), and passivity holds without requirement. -/
       fderiv_field m.params m.θ 0 m.Id⟩
   · exact (Criteria.isHurwitz_fin_three_iff _).2 ((TMIO.mem_realize _ _ _).mp hm
       .jacobianStable (by simp))
-  · have hu : Meets m .jacobianUnstable :=
-      (TMIO.mem_realize _ _ _).mp hm .jacobianUnstable (by simp)
-    rcases hu with h | h
-    · exact Criteria.exists_root_re_pos_of_det _
-        (by rw [show ((-1 : ℝ) ^ 3) = -1 by norm_num, neg_one_mul, neg_lt_zero]; exact h)
-    · exact Criteria.exists_root_re_pos_of_trace_pos _ h
+  · exact Criteria.exists_root_re_pos_of_violation_fin_three _
+      (Or.symm ((TMIO.mem_realize _ _ _).mp hm .jacobianUnstable (by simp)))
 
 /-! ### Exactness of the local exponential translation -/
 
@@ -485,12 +513,7 @@ point. -/
     connection% ((⟨p, θ, Id⟩ : Model) ∈ TMIO.realize Meets {.equilibrium}) := by
   unfold TMIO.Statement
   simp only [TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, Meets]
-  have h1 := congrArg (fun y : Dynamics.State 3 => y 1) h
-  have h2 := congrArg (fun y : Dynamics.State 3 => y 2) h
-  simp [field, point, Dynamics.lift, coordField] at h1 h2
-  rcases h2 with h2 | h2
-  · exact absurd h2 hkP
-  · refine ⟨by unfold vq at h1; linarith, by linarith⟩
+  simpa [point] using IsEq.of_field_eq_zero p hkP h
 
 /-- The local exponential translation is exact: a model is locally exponentially stable at its
 selected point exactly when the point is an equilibrium (`IsEq`) and the closed-form Jacobian
@@ -529,15 +552,14 @@ equilibrium is locally exponentially stable for every positive gain triple. -/
   · exact heq
   refine ⟨?_, ?_, ?_⟩
   · show (jac p θ Id).trace < 0
-    rw [trace_jac]; unfold a2; have : 0 < p.V * Real.cos θ := mul_pos hV hcos
-    nlinarith
+    rw [trace_jac, neg_lt_zero]
+    exact a2_pos p hkp hkP (mul_pos hV hcos)
   · show (jac p θ Id).det < 0
-    rw [det_jac p heq.1]; unfold a0; have : 0 < p.V ^ 2 := by positivity
-    have : 0 < p.V ^ 2 * p.kP * p.ki * Real.cos (2 * θ) := by positivity
-    linarith
+    rw [det_jac p heq.1, neg_lt_zero]
+    exact (a0_pos_iff p hV.ne' hki hkP).mpr hcos2
   · show (jac p θ Id).trace * Criteria.principalMinorSum (jac p θ Id) < (jac p θ Id).det
     rw [trace_jac, principalMinorSum_jac p heq.1, det_jac p heq.1]
-    have := a2_mul_a1_sub_a0_pos p hV hkp hki hkP hcos hcos2.le
+    have := a2_mul_a1_sub_a0_pos p hkp hki hkP (mul_pos hV hcos) hcos2.le
     linarith
 
 /-- Same, stated with the angle: `|θ| < π/4`. -/
@@ -564,19 +586,8 @@ equilibrium is unstable (fold side of the branch). -/
   · exact heq
   refine Or.inl ?_
   show 0 < (jac p θ Id).det
-  rw [det_jac p heq.1]
-  unfold a0
-  have : 0 < p.V ^ 2 := by positivity
-  have : 0 < p.V ^ 2 * p.kP * p.ki := by positivity
-  nlinarith
-
-/-- Same, stated with the angle: `π/4 < θ < π/2`. -/
-@[tmio TM, powerlib_domain] theorem mem_den_unstable_of_pi_div_four_lt (p : Params) (hV : p.V ≠ 0)
-    (hki : 0 < p.ki) (hkP : 0 < p.kP) {θ Id : ℝ} (heq : IsEq p θ Id) (h1 : Real.pi / 4 < θ)
-    (h2 : θ < Real.pi / 2) :
-    connection% (Model.mk p θ Id ∈ family.den (.flow .unstable)) :=
-  mem_den_unstable_of_cos_two_mul_neg p hV hki hkP heq
-    (Real.cos_neg_of_pi_div_two_lt_of_lt (by linarith) (by linarith [Real.pi_pos]))
+  rw [det_jac p heq.1, neg_pos]
+  exact (a0_neg_iff p hV hki hkP).mpr hcos2
 
 /-- On the fold side of the branch (`cos 2θ < 0`) the equilibrium is not Lyapunov stable. -/
 @[tmio TM, powerlib_domain] theorem not_mem_den_lyapunovStable_of_cos_two_mul_neg (p : Params)
@@ -596,28 +607,17 @@ a nonzero purely imaginary eigenvalue. -/
     (hcos : 0 < Real.cos θ) (ω : ℝ) (hω : ω ≠ 0) :
     (Linear.characteristicMatrix (jac p θ Id) (Complex.I * ω)).det ≠ 0 := by
   intro h
-  rw [det_characteristicMatrix_jac p heq] at h
-  have hre := congrArg Complex.re h
-  have him := congrArg Complex.im h
-  simp [pow_succ, Complex.mul_re, Complex.mul_im] at hre him
-  -- `hre : a0 - a2 ω² = 0`, `him : a1 ω - ω³ = 0`
+  rw [det_characteristicMatrix_jac p heq, mul_comm] at h
+  obtain ⟨ha0, ha1⟩ := (Criteria.cubic_eval_mul_I_eq_zero_iff 1 (a2 p θ) (a1 p θ) (a0 p θ) hω).mp
+    (by rwa [Complex.ofReal_one, one_mul])
+  rw [one_mul] at ha1
   have hω2 : 0 < ω ^ 2 := by positivity
-  have ha1 : a1 p θ = ω ^ 2 := by
-    have : ω * (a1 p θ - ω ^ 2) = 0 := by linear_combination him
-    rcases mul_eq_zero.mp this with h0 | h0
-    · exact absurd h0 hω
-    · linarith
-  have ha0 : a0 p θ = a2 p θ * ω ^ 2 := by linear_combination hre
-  have ha2 : 0 < a2 p θ := by unfold a2; have : 0 < p.V * Real.cos θ := mul_pos hV hcos
-                              nlinarith
+  have ha2 := a2_pos p hkp hkP (mul_pos hV hcos)
   rcases le_or_gt 0 (Real.cos (2 * θ)) with hc2 | hc2
-  · have := a2_mul_a1_sub_a0_pos p hV hkp hki hkP hcos hc2
+  · have := a2_mul_a1_sub_a0_pos p hkp hki hkP (mul_pos hV hcos) hc2
     rw [ha1, ha0] at this
     linarith
-  · have : a0 p θ < 0 := by
-      unfold a0
-      have : 0 < p.V ^ 2 * p.kP * p.ki := by positivity
-      nlinarith
+  · have := (a0_neg_iff p hV.ne' hki hkP).mpr hc2
     nlinarith
 
 /-! ### Instability away from equilibrium -/

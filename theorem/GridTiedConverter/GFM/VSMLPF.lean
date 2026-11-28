@@ -28,7 +28,8 @@ Model boundary.
   the Jacobian computed by `fderiv` and the three-state Routh–Hurwitz criterion.
 
 Scaffold of the reading of `DroopLPF` through the swing family:
-`theorem/GridTiedConverter/GFM/DroopSwing.agda`.
+`theorem/GridTiedConverter/GFM/DroopSwing.agda`. Scaffold content of the family `VSMLPF.family`,
+read by the lossy-line and grid-frame readings: `theorem/GridTiedConverter/GFM/VSMLPF.agda`.
 
 Source: work-sync `projects/vsc-parametric-oscillation/references/gfl-gfm-contrast/
 gfl-gfm-parametric-contrast.md` §15–§16; `…/gfm-driven-gfl-parametric-resonance/notes/concepts/
@@ -37,13 +38,31 @@ gfm-periodic-source.md` ("三态局部候选"); `notes/theory-draft.md` §1.3, �
 
 Results.
 * Equilibrium set and existence (`field_eq_zero_iff`, `exists_equilibrium_iff`,
-  `field_equilibrium`): an equilibrium exists iff `|P₀| ≤ K₀`; the loading equilibrium is
-  `(δ₀, 0, P₀)`, `δ₀ = arcsin(P₀/K₀)`.
+  `field_equilibrium`, `Model.field_point_eq_zero_iff`): an equilibrium exists iff `|P₀| ≤ K₀`;
+  the selected point `(δ*, 0, P₀)` is one iff `K₀ sin δ* = P₀`; the loading equilibrium is
+  `(atLoading g).point = (δ₀, 0, P₀)`, `δ₀ = arcsin(P₀/K₀)`.
 * With `K = K₀ cos δ₀`: `ω_c > K/D − D/M` ⇒ locally exponentially stable, `ω_c < K/D − D/M` ⇒
-  unstable, hence (boundary excluded) stable ⇔ `K < D ω_c + D²/M` — light loading (large `K`) is
+  unstable, and stable ⇔ `K < D ω_c + D²/M` — light loading (large `K`) is
   the dangerous side.  On the boundary itself the equilibrium is asymptotically, not
   exponentially, stable (a supercritical Hopf point;
-  `theorem/GridTiedConverter/GFM/VSMLPFHopf.lean`).
+  `theorem/GridTiedConverter/GFM/VSMLPFHopf.lean`). At a fold (`K = 0`, `K₀ ≠ 0`) it is unstable
+  (`theorem/GridTiedConverter/GFM/VSMLPFFold.lean`).
+* Static results on this model in other modules: the characteristic polynomial
+  (`VSMLPF.charpoly_jacobian`) and no Bogdanov–Takens point with damping
+  (`VSMLPF.two_le_rootMultiplicity_zero_iff`, `VSMLPF.rootMultiplicity_zero_le_one`), in
+  `theorem/GridTiedConverter/GFM/Bifurcation.lean`; the fold `|P₀| = K₀` with the eigenvalues
+  `0, −D/M, −ω_c` (`VSMLPF.fold_characteristic_polynomial`, `VSMLPF.fold_jacobian`), in
+  `theorem/GridTiedConverter/GFM/Equilibria.lean`; the Hurwitz region `0 < K₀ cos δ < D ω_c + D²/M`
+  of the Jacobian at any angle and the frozen-coefficient thresholds of the grid-amplitude,
+  `P_ref` and grid-angle channels (`VSMLPF.isHurwitz_jacobian_iff`,
+  `VSMLPF.frozen_hurwitz_forall_iff`, `VSMLPF.frozen_pref_hurwitz_forall_iff`,
+  `VSMLPF.frozen_angle_hurwitz_forall_iff`), in
+  `theorem/GridTiedConverter/GFM/VSMLPFAlgebra.lean`;
+  Barbashin's function `VSMLPF.barbashin` with `Ḃ = −(D² + D M ω_c − K₀ M cos δ) ω²`
+  (`VSMLPF.barbashin_lie`), its well potential and well geometry, in
+  `theorem/GridTiedConverter/GFM/VSMConvergence.lean`, where under `|K₀| < D ω_c + D²/M` bounded
+  forward solutions are shown to converge to an equilibrium and the well sublevel sets to lie in
+  the region of attraction of the loading equilibrium (private trajectory-level evidence).
 
 Family and connection conclusions.
 * `VSMLPF.family`: a complete system (`VSMLPF.Model`) is a parameter set with a selected angle
@@ -69,6 +88,11 @@ Family and connection conclusions.
   negative-inertia model, via `Spectral.not_exact_of_den_subset`); the Lyapunov translation is not
   exact even within positive `M, D, ω_c` (`VSMLPF.not_exactUnder_lyapunovStable`: the flat curve
   `VSMLPF.flatCurve`, `K₀ = P₀ = 0`, is Lyapunov stable, `VSMLPF.flatCurve_mem_den_lyapunovStable`).
+  Its exact denotation within positive `M, D, ω_c` is
+  `VSMLPF.mem_den_lyapunovStable_iff_of_physical`
+  (`theorem/GridTiedConverter/GFM/VSMLPFFold.lean`): a balanced angle with
+  `0 < K ≤ D ω_c + D²/M`, or a vanishing power curve `K₀ = 0`; a fold (`K = 0`, `K₀ ≠ 0`) is
+  unstable (`VSMLPF.mem_den_unstable_of_fold`), so the flat curve is the only gap.
   The local asymptotic translation is not exact even within positive `M, D, ω_c`
   (`VSMLPF.not_exactUnder_locallyAsymptoticallyStable`, in
   `theorem/GridTiedConverter/GFM/VSMLPFHopf.lean`): on the Hopf boundary `K = D ω_c + D²/M` the
@@ -80,10 +104,13 @@ Family and connection conclusions.
   `0 < K ≤ D ω_c + D²/M`.
 * Connection conclusions at the loading angle (`VSMLPF.atLoading`): `locallyExponentiallyStable`,
   `unstable`, and the exact boundary `locallyExponentiallyStable_iff` (a member-equivalence:
-  local exponential stability iff `K < D ω_c + D²/M`, boundary excluded),
+  local exponential stability iff `K < D ω_c + D²/M`; the boundary is not exponentially stable),
   `unstable_atAntiLoading` (the second equilibrium `π − δ₀` is a saddle) and, in
   `theorem/GridTiedConverter/GFM/VSMLPFHopf.lean`, `locallyAsymptoticallyStable_iff` (local
   asymptotic stability iff `K ≤ D ω_c + D²/M`, boundary included).
+* The lossy line `P(δ) = c₀ + A sin(δ − α)` is read as this family (`VSMLPFLossy.family`,
+  `VSMLPFLossy.den_eq_preimage`, `theorem/GridTiedConverter/GFM/VSMLPFLossy.lean`): the laws
+  above hold on a lossy line with `P₀ = P_ref − c₀` and `K = A cos(δ* − α)`.
 * `DroopLPF.family` (two states, the `M → 0` limit) with the same pattern (within positive
   `D, ω_c` the local exponential translation is exact,
   `DroopLPF.exactUnder_locallyExponentiallyStable`, and not exact without that range,
@@ -102,14 +129,16 @@ Family and connection conclusions.
   `DroopLPF.not_exact_lyapunovStable`, the negative-damping model);
   `DroopLPF.locallyExponentiallyStable` (no Hopf boundary) and `DroopLPF.unstable_atAntiLoading` are
   connection conclusions.
-  The loop is the swing machine `⟨D/ω_c, D, P₀, 0, K₀, 0⟩` in the coordinates `ω = (P₀ − P_f)/D`
+  The loop is the swing machine `SwingParams.sinusoid (D/ω_c) D P₀ K₀` in the coordinates
+  `ω = (P₀ − P_f)/D`
   (`DroopLPF.swingField_eq_transport`: the loop is the droop + LPF closed loop of
   `theorem/GridTiedConverter/GFM/DroopVSM.lean` on an infinite bus, `DroopLPF.field_eq_droopField`,
   and the swing field its VSM image), so for `D, ω_c ≠ 0` every sentence is read through the swing
   family (`DroopLPF.mem_den_iff_swing`), and the laws above are the swing family's, carried over
   within `D, ω_c > 0` by the hub transfer of `theorem/Family/Reading.lean`.
 * Static evidence on the model: the equilibrium theorems `field_eq_zero_iff`,
-  `exists_equilibrium_iff`, `field_equilibrium`.  The transfer functions, the boundary frequency,
+  `exists_equilibrium_iff`, `field_equilibrium`, `Model.field_point_eq_zero_iff` (with
+  `Model.contDiff_field`).  The transfer functions, the boundary frequency,
   the first-order modulation `A₁`, the periodic time averages and the second-order reduction
   algebra are foundation.
 
@@ -145,9 +174,6 @@ def δ0 : ℝ := Real.arcsin (g.P0 / g.K0)
 
 /-- Synchronizing coefficient `K = K₀ cos δ₀`. -/
 def K : ℝ := g.K0 * Real.cos g.δ0
-
-/-- Loading equilibrium `(δ₀, 0, P₀)`. -/
-def equilibrium : State 3 := mk3 g.δ0 0 g.P0
 
 /-- Jacobian at angle `δ`. -/
 def jacobian (δ : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
@@ -279,6 +305,18 @@ def Model.field (m : Model) (z : State 3) : State 3 := m.g.field (z + m.point)
 /-- The synchronizing coefficient `K = K₀ cos δ*` at the selected angle. -/
 def Model.K (m : Model) : ℝ := m.g.K0 * Real.cos m.δ
 
+/-- The selected point `(δ*, 0, P₀)` is an equilibrium iff the angle is balanced,
+`K₀ sin δ* = P₀` (`field_eq_zero_iff`). Static evidence on the model, not a connection
+conclusion. -/
+@[tmio M, powerlib_domain] theorem Model.field_point_eq_zero_iff (m : Model) (hM : m.g.M ≠ 0)
+    (hω : m.g.ωc ≠ 0) : m.g.field m.point = 0 ↔ m.g.K0 * Real.sin m.δ = m.g.P0 := by
+  rw [m.g.field_eq_zero_iff hM hω]
+  simp [Model.point]
+
+/-- The translated field is smooth. Static evidence on the model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem Model.contDiff_field (m : Model) : ContDiff ℝ 1 m.field :=
+  m.g.contDiff_field.comp (contDiff_id.add contDiff_const)
+
 /-- Static requirements on VSM + power-filter models. -/
 inductive Requirement
   /-- Power balance at the selected angle: `K₀ sin δ* = P₀`. -/
@@ -326,13 +364,6 @@ Satisfaction of the power-balance requirement. -/
   simp only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, VSMLPF.Meets, VSMLPF.Model.K]
   exact SpecialFunctions.mul_sin_arcsin_div h hK0
 
-/-- The loading point `(δ₀, 0, P₀)` is an equilibrium when `|P₀| ≤ K₀`.
-Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem field_equilibrium (hM : g.M ≠ 0) (hω : g.ωc ≠ 0) (hK0 : 0 < g.K0)
-    (h : |g.P0| ≤ g.K0) : g.field g.equilibrium = 0 :=
-  (g.field_eq_zero_iff hM hω _).mpr ⟨by simp [equilibrium], by simp [equilibrium], by
-    rw [equilibrium, mk3_zero]; exact (by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, VSMLPF.Meets, VSMLPF.Model.K, VSMLPF.K] using (g.sin_δ0 hK0 h))⟩
-
 /-- Strictly inside the loadability limit the synchronizing coefficient is positive
 (`cos δ₀ = √(1 − (P₀/K₀)²) > 0`, `SpecialFunctions.cos_arcsin_div_pos`). -/
 @[tmio M, powerlib_domain] theorem K_pos (hK0 : 0 < g.K0) (h : |g.P0| < g.K0) :
@@ -366,29 +397,12 @@ imaginary root `j ω_H`, `ω_H² = K/M − D²/M²`. -/
   have hK' : g.K0 * Real.cos g.δ0 = g.K := rfl
   rw [hK'] at hc
   have hM' : (g.M : ℂ) ≠ 0 := by exact_mod_cast hM
-  have hzero : (g.M : ℂ) * ((ωH : ℂ) * Complex.I) ^ 3 +
-      ((g.D + g.M * g.ωc : ℝ) : ℂ) * ((ωH : ℂ) * Complex.I) ^ 2 +
-      ((g.D * g.ωc : ℝ) : ℂ) * ((ωH : ℂ) * Complex.I) + ((g.ωc * g.K : ℝ) : ℂ) = 0 := by
-    have h2 : ((ωH : ℂ) * Complex.I) ^ 2 = -((ωH ^ 2 : ℝ) : ℂ) := by
-      push_cast; ring_nf; rw [Complex.I_sq]; ring
-    have h3 : ((ωH : ℂ) * Complex.I) ^ 3 = -((ωH ^ 2 : ℝ) : ℂ) * ((ωH : ℂ) * Complex.I) := by
-      rw [pow_succ, h2]
-    rw [h3, h2]
-    have e : (g.M : ℂ) * (-((ωH ^ 2 : ℝ) : ℂ) * ((ωH : ℂ) * Complex.I)) +
-        ((g.D + g.M * g.ωc : ℝ) : ℂ) * -((ωH ^ 2 : ℝ) : ℂ) +
-        ((g.D * g.ωc : ℝ) : ℂ) * ((ωH : ℂ) * Complex.I) + ((g.ωc * g.K : ℝ) : ℂ) =
-        ((g.ωc * g.K - (g.D + g.M * g.ωc) * ωH ^ 2 : ℝ) : ℂ) +
-          (((g.D * g.ωc - g.M * ωH ^ 2) * ωH : ℝ) : ℂ) * Complex.I := by
-      push_cast; ring
-    rw [e]
-    have hre : g.ωc * g.K - (g.D + g.M * g.ωc) * ωH ^ 2 = 0 := by
-      rw [hH, hωc]; field_simp; ring
-    have him : g.D * g.ωc - g.M * ωH ^ 2 = 0 := by
-      rw [hH, hωc]; field_simp; ring
-    rw [hre, him]
-    simp
-  rw [hzero] at hc
-  exact (mul_eq_zero.mp hc).resolve_left hM'
+  have hre : g.ωc * g.K - (g.D + g.M * g.ωc) * ωH ^ 2 = 0 := by
+    rw [hH, hωc]; field_simp; ring
+  have him : g.D * g.ωc - g.M * ωH ^ 2 = 0 := by
+    rw [hH, hωc]; field_simp; ring
+  rw [Criteria.cubic_eval_mul_I, hre, him] at hc
+  simpa [hM'] using hc
 
 /-- Exact `u → δ` transfer function of the three-state model,
 `T(s) = ω_c K / ((s + ω_c)(M s² + D s) + ω_c K)`. -/
@@ -480,19 +494,6 @@ def fieldU (u : ℝ) (x : State 3) : State 3 := g.field (x - mk3 u 0 0)
 /-- `A₁ = ∂J/∂u |_{u=0} = ω_c P₀ e_{P_f} e_δᵀ` (entrywise), at the loading equilibrium. -/
 def A1 : Matrix (Fin 3) (Fin 3) ℝ := !![0, 0, 0; 0, 0, 0; g.ωc * g.P0, 0, 0]
 
-@[tmio M, powerlib_domain] theorem hasDerivAt_jacobian_u (hK0 : 0 < g.K0) (h : |g.P0| ≤ g.K0)
-    (i j : Fin 3) :
-    HasDerivAt (fun u => g.jacobian (g.δ0 - u) i j) (g.A1 i j) 0 := by
-  have hsin : g.K0 * Real.sin g.δ0 = g.P0 := (by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, VSMLPF.Meets, VSMLPF.Model.K, VSMLPF.K] using (g.sin_δ0 hK0 h))
-  have h1 : HasDerivAt (fun u : ℝ => g.δ0 - u) (-1) 0 := by
-    simpa using (hasDerivAt_id (0 : ℝ)).const_sub g.δ0
-  have key : HasDerivAt (fun u => g.ωc * (g.K0 * Real.cos (g.δ0 - u))) (g.ωc * g.P0) 0 := by
-    have h2 := ((h1.cos).const_mul g.K0).const_mul g.ωc
-    convert h2 using 1
-    rw [← hsin]; simp
-  fin_cases i <;> fin_cases j <;> simp [jacobian, A1] <;>
-    first | exact hasDerivAt_const _ _ | exact key
-
 /-- Correction: `A₁ ≠ 0` iff `P₀ ≠ 0` (for `ω_c ≠ 0`). -/
 @[tmio M, powerlib_domain] theorem A1_ne_zero_iff (hω : g.ωc ≠ 0) : g.A1 ≠ 0 ↔ g.P0 ≠ 0 := by
   constructor
@@ -509,10 +510,9 @@ def A1 : Matrix (Fin 3) (Fin 3) ℝ := !![0, 0, 0; 0, 0, 0; g.ωc * g.P0, 0, 0]
 
 /-! ## Time averages along periodic solutions of the forced model -/
 
-/-- Along a `T`-periodic solution of the forced three-state model with a continuous grid-angle
-signal `u`, the averaged filtered power and the averaged electrical power both equal `P₀`:
-`∫₀ᵀ P_f = P₀ T` and `∫₀ᵀ K₀ sin(δ − u) = P₀ T`. -/
-@[tmio TM, powerlib_domain] theorem periodic_time_averages (hM : g.M ≠ 0) (hω : g.ωc ≠ 0)
+/-- The componentwise integration argument of `periodic_time_averages`. -/
+@[tmio TM, powerlib_domain] private theorem periodic_time_averages_coord (hM : g.M ≠ 0)
+    (hω : g.ωc ≠ 0)
     {u δ ω Pf : ℝ → ℝ} (hu : Continuous u) {T : ℝ}
     (hδ : ∀ t, HasDerivAt δ (ω t) t)
     (hωd : ∀ t, HasDerivAt ω ((g.P0 - Pf t - g.D * ω t) / g.M) t)
@@ -557,6 +557,20 @@ signal `u`, the averaged filtered power and the averaged electrical power both e
   · linarith
   · linarith
 
+/-- Along a `T`-periodic solution of the forced three-state model `fieldU` with a continuous
+grid-angle signal `u`, the averaged filtered power and the averaged electrical power both equal
+`P₀`: `∫₀ᵀ P_f = P₀ T` and `∫₀ᵀ K₀ sin(δ − u) = P₀ T`. -/
+@[tmio TM, powerlib_domain] theorem periodic_time_averages (hM : g.M ≠ 0) (hω : g.ωc ≠ 0)
+    {u : ℝ → ℝ} (hu : Continuous u) {x : ℝ → State 3} {T : ℝ}
+    (hx : ∀ t, HasDerivAt x (g.fieldU (u t) (x t)) t) (hp : x T = x 0) :
+    ∫ t in (0 : ℝ)..T, x t 2 = g.P0 * T ∧
+      ∫ t in (0 : ℝ)..T, g.K0 * Real.sin (x t 0 - u t) = g.P0 * T := by
+  have hc : ∀ (i : Fin 3) (t : ℝ), HasDerivAt (fun τ => x τ i) (g.fieldU (u t) (x t) i) t :=
+    fun i t => (EuclideanSpace.proj i : State 3 →L[ℝ] ℝ).hasFDerivAt.comp_hasDerivAt t (hx t)
+  refine g.periodic_time_averages_coord hM hω hu (fun t => by simpa [fieldU] using hc 0 t)
+    (fun t => by simpa [fieldU] using hc 1 t) (fun t => by simpa [fieldU_apply_two] using hc 2 t)
+    (by rw [hp]) (by rw [hp]) (by rw [hp])
+
 end VSMLPF
 
 /-! ## The VSM + power-filter family -/
@@ -569,12 +583,6 @@ namespace VSMLPF
     m ∈ family.den (.flow P) ↔ P.holds m.g.field m.point :=
   Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.g.field) (pt := Model.point)
     family_isAutonomous
-
-@[tmio M, powerlib_domain] private theorem point_eq_zero {m : Model} (hp : Meets m .physical) (hb : Meets m .balanced) :
-    m.g.field m.point = 0 :=
-  (m.g.field_eq_zero_iff hp.1.ne' hp.2.2.ne' _).mpr
-    ⟨by simp [Model.point], by simp [Model.point],
-      by have hb' : m.g.K0 * Real.sin m.δ = m.g.P0 := hb; simpa [Model.point] using hb'⟩
 
 @[tmio M, powerlib_domain] private theorem fderiv_point (m : Model) :
     fderiv ℝ m.g.field m.point =
@@ -593,7 +601,7 @@ Routh–Hurwitz conditions of the Jacobian at the selected point). -/
   rw [(connection_proof% mem_den_flow_iff)]
   change LocallyExponentiallyStable m.g.field m.point
   refine Criteria.locallyExponentiallyStable_of_jacobian_fin_three (m.g.jacobian m.δ)
-    m.g.contDiff_field (point_eq_zero ⟨hM, hD, hω⟩ hb) (fderiv_point m) ?_ ?_ ?_
+    m.g.contDiff_field ((m.field_point_eq_zero_iff hM.ne' hω.ne').mpr hb) (fderiv_point m) ?_ ?_ ?_
   · rw [trace_jacobian, neg_div]
     have : 0 < m.g.D / m.g.M := div_pos hD hM
     linarith
@@ -615,7 +623,7 @@ Routh–Hurwitz conditions of the Jacobian at the selected point). -/
   rw [(connection_proof% mem_den_flow_iff)]
   change Unstable m.g.field m.point
   obtain ⟨hM, hD, hwc⟩ := hp
-  have heq := point_eq_zero ⟨hM, hD, hwc⟩ hb
+  have heq := (m.field_point_eq_zero_iff hM.ne' hwc.ne').mpr hb
   rcases hs with hs | hK
   · have hgap : (-(m.g.jacobian m.δ).trace) * Criteria.principalMinorSum (m.g.jacobian m.δ) <
         -(m.g.jacobian m.δ).det := by
@@ -689,7 +697,7 @@ satisfies the strict 3×3 Routh–Hurwitz conditions. -/
       (hm .fastFilter (by simp [family, translate]))
   have hp : Meets m .physical := (TMIO.mem_realize _ _ _).mp hI .physical rfl
   obtain ⟨hM, hD, hω⟩ := hp
-  rw [m.g.field_eq_zero_iff hM.ne' hω.ne'] at heq
+  rw [m.field_point_eq_zero_iff hM.ne' hω.ne'] at heq
   -- the cubic Routh criterion on `M s³ + (D + M ω_c) s² + D ω_c s + ω_c K`
   rw [Criteria.isHurwitz_iff_of_coeffs_cubic _ hM (a2 := m.g.D + m.g.M * m.g.ωc)
     (a1 := m.g.D * m.g.ωc) (a0 := m.g.ωc * m.K) (by rw [trace_jacobian]; field_simp; ring)
@@ -703,8 +711,7 @@ satisfies the strict 3×3 Routh–Hurwitz conditions. -/
     linarith
   rw [(connection_proof% TMIO.mem_realize)]
   rintro q (rfl | rfl | rfl | rfl)
-  · show m.g.K0 * Real.sin m.δ = m.g.P0
-    simpa [Model.point] using heq.2.2
+  · exact heq
   · exact ⟨hM, hD, hω⟩
   · exact hK
   · exact hf
@@ -737,6 +744,14 @@ def atLoading (g : VSMLPF) : Model := ⟨g, g.δ0⟩
 def atAntiLoading (g : VSMLPF) : Model := ⟨g, Real.pi - g.δ0⟩
 
 @[tmio M, simp, powerlib_domain] theorem atLoading_K (g : VSMLPF) : (atLoading g).K = g.K := rfl
+
+/-- The loading point `(δ₀, 0, P₀)` is an equilibrium when `|P₀| ≤ K₀`.
+Static evidence on the model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem field_equilibrium (hM : g.M ≠ 0) (hω : g.ωc ≠ 0) (hK0 : 0 < g.K0)
+    (h : |g.P0| ≤ g.K0) : g.field (atLoading g).point = 0 :=
+  ((atLoading g).field_point_eq_zero_iff hM hω).mpr
+    (by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, Meets,
+      Model.K, K, atLoading] using g.sin_δ0 hK0 h)
 
 @[tmio M, powerlib_domain] private theorem fast_iff (hp : g.Pos) :
     connection% (atLoading g ∈ TMIO.realize Meets {.fastFilter} ↔ g.K / g.D - g.D / g.M < g.ωc) := by
@@ -784,25 +799,22 @@ into the open right half-plane). -/
   · simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq]
       using (slow_iff hp).mpr hω
 
-/-- Exact stability boundary (boundary `K = D ω_c + D²/M` excluded): the loading equilibrium
-is locally exponentially stable iff `K < D ω_c + D²/M`.  Since `K = K₀ cos δ₀` decreases with
-load, light load is the dangerous side. -/
-@[tmio TM, powerlib_domain] theorem locallyExponentiallyStable_iff (hp : g.Pos) (h : |g.P0| < g.K0)
-    (hne : g.K ≠ g.D * g.ωc + g.D ^ 2 / g.M) :
+/-- Exact stability boundary: the loading equilibrium is locally exponentially stable iff
+`K < D ω_c + D²/M`; on the boundary `K = D ω_c + D²/M` itself it is not (the Jacobian has a purely
+imaginary pair).  Since `K = K₀ cos δ₀` decreases with load, light load is the dangerous side.
+The forward direction is the exactness `exactUnder_locallyExponentiallyStable`. -/
+@[tmio TM, powerlib_domain] theorem locallyExponentiallyStable_iff (hp : g.Pos)
+    (h : |g.P0| < g.K0) :
     connection% (atLoading g ∈ family.den (.flow .locallyExponentiallyStable) ↔
       atLoading g ∈ {m : Model | m.K < m.g.D * m.g.ωc + m.g.D ^ 2 / m.g.M}) := by
-  unfold powerlib.TMIO.Statement
+  have hex := exactUnder_locallyExponentiallyStable
+  unfold powerlib.TMIO.Statement at hex ⊢
   constructor
   · intro hs
-    by_contra hn
-    have hlt : g.D * g.ωc + g.D ^ 2 / g.M < g.K :=
-      lt_of_le_of_ne (not_lt.mp hn) (Ne.symm hne)
-    have hu := unstable hp h ((slow_iff hp).mp (by
-      simp only [TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, Meets, atLoading, Model.K]
-      exact Or.inl hlt))
-    unfold powerlib.TMIO.Statement at hu
-    rw [mem_den_flow_iff] at hs hu
-    exact hu (LocallyExponentiallyStable.lyapunovStable hs)
+    have hm := (Spectral.exactUnder_iff_forall.mp hex (atLoading g)
+      ((TMIO.mem_realize _ _ _).mpr fun q hq => by
+        rw [Set.mem_singleton_iff.mp hq]; exact ⟨hp.M, hp.D, hp.ωc⟩)).mpr hs
+    exact (TMIO.mem_realize _ _ _).mp hm .fastFilter (by simp [family, translate])
   · intro hK
     exact locallyExponentiallyStable hp h (((show g.K / g.D - g.D / g.M < g.ωc ↔ g.K < g.D * g.ωc + g.D ^ 2 / g.M from by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, VSMLPF.Meets, VSMLPF.Model.K, VSMLPF.atLoading, VSMLPF.K] using (fast_iff hp).symm)).mpr hK)
 
@@ -825,9 +837,9 @@ def offEquilibrium : Model := ⟨⟨1, 0, 1, 1, 0⟩, 0⟩
   unfold powerlib.TMIO.Statement
   refine Spectral.mem_den_unstable_of_ne_zero (fun m P => mem_den_flow_iff)
     offEquilibrium.g.contDiff_field fun h => ?_
-  rw [offEquilibrium.g.field_eq_zero_iff (by norm_num [offEquilibrium])
+  rw [offEquilibrium.field_point_eq_zero_iff (by norm_num [offEquilibrium])
     (by norm_num [offEquilibrium])] at h
-  simp [offEquilibrium, Model.point] at h
+  simp [offEquilibrium] at h
 
 /-- The instability translation is sound but not exact: every non-equilibrium point is unstable,
 while the translation asks for a balanced angle. -/
@@ -849,9 +861,9 @@ def negativeInertia : Model := ⟨⟨-1, -1, 1, 0, -1⟩, 0⟩
     connection% (negativeInertia ∈ family.den (.flow .locallyExponentiallyStable)) := by
   unfold powerlib.TMIO.Statement
   refine mem_den_flow_iff.mpr (Criteria.locallyExponentiallyStable_of_jacobian_fin_three _
-    negativeInertia.g.contDiff_field ((negativeInertia.g.field_eq_zero_iff
-      (by norm_num [negativeInertia]) (by norm_num [negativeInertia]) _).mpr
-      (by simp [negativeInertia, Model.point])) (fderiv_point negativeInertia) ?_ ?_ ?_)
+    negativeInertia.g.contDiff_field ((negativeInertia.field_point_eq_zero_iff
+      (by norm_num [negativeInertia]) (by norm_num [negativeInertia])).mpr
+      (by simp [negativeInertia])) (fderiv_point negativeInertia) ?_ ?_ ?_)
   · rw [trace_jacobian]
     norm_num [negativeInertia]
   · rw [det_jacobian]
@@ -919,7 +931,9 @@ def flatCurve : Model := ⟨⟨1, 1, 1, 0, 0⟩, 0⟩
     nlinarith [sq_nonneg (z 1 + z 2), sq_nonneg (z 1), sq_nonneg (z 2)]
 
 /-- Within positive inertia, damping and bandwidth the Lyapunov translation is not exact: the
-flat-curve VSM is physical and Lyapunov stable with a zero synchronizing coefficient. -/
+flat-curve VSM is physical and Lyapunov stable with a zero synchronizing coefficient. The exact
+denotation in this range is `mem_den_lyapunovStable_iff_of_physical`
+(`theorem/GridTiedConverter/GFM/VSMLPFFold.lean`). -/
 @[tmio TM, powerlib_domain] theorem not_exactUnder_lyapunovStable :
     connection% (¬ family.ExactUnder {.physical} (.flow .lyapunovStable)) := by
   unfold powerlib.TMIO.Statement
@@ -939,8 +953,9 @@ end VSMLPF
 /-! ## Second-order swing reduction: the oscillation blind zone `B = 1 − √(1 − ζ₀⁴)` -/
 
 /-- Second-order (quasi-static filter, `ω_c → ∞`) GFM swing model at load `P ∈ [0, K₀)`:
-`M δ̈ + D δ̇ = P − K₀ sin δ`, an instance of `Synchronous.SwingParams`. -/
-def swingReduced (M D P K0 : ℝ) : Synchronous.SwingParams := ⟨M, D, P, 0, K0, 0⟩
+`M δ̈ + D δ̇ = P − K₀ sin δ`, the pure sine swing model `Synchronous.SwingParams.sinusoid`. -/
+abbrev swingReduced (M D P K0 : ℝ) : Synchronous.SwingParams :=
+  Synchronous.SwingParams.sinusoid M D P K0
 
 /-- Exact algebra on the second-order swing model: with `ζ₀ = D / (2√(M K₀))` the
 linearization at the loading angle `δ_s = arcsin(P/K₀)` has only real eigenvalues (no
@@ -956,11 +971,9 @@ without an oscillatory mode is `B = 1 − √(1 − ζ₀⁴)` (for `ζ₀ ≤ 1
   set x := P / K0 with hx
   have hx0 : 0 ≤ x := div_nonneg hP hK0.le
   have hx1 : x < 1 := (div_lt_one hK0).mpr hPK
-  have hK : (swingReduced M D P K0).syncCoeff (swingReduced M D P K0).deltaS =
-      K0 * Real.sqrt (1 - x ^ 2) := by
-    simp [Synchronous.SwingParams.syncCoeff, Synchronous.SwingParams.deltaS,
-      Synchronous.SwingParams.loadRatio, swingReduced, Real.cos_arcsin, hx]
-  rw [hK]
+  rw [Synchronous.SwingParams.syncCoeff_deltaS]
+  simp only [Synchronous.SwingParams.sinusoid_k₂, Synchronous.SwingParams.sinusoid_loadRatio,
+    ← hx]
   change 4 * M * (K0 * Real.sqrt (1 - x ^ 2)) ≤ D ^ 2 ↔ _
   have hz : (D / (2 * Real.sqrt (M * K0))) ^ 4 = (D ^ 2 / (4 * M * K0)) ^ 2 := by
     have hs2 := Real.sq_sqrt (show 0 ≤ M * K0 by positivity)
@@ -1000,9 +1013,9 @@ without an oscillatory mode is `B = 1 − √(1 − ζ₀⁴)` (for `ζ₀ ≤ 1
     (hK0 : 0 < K0) (hD : 0 ≤ D) (hc : 0 < Real.cos δ) :
     Criteria.dampingRatio ((swingReduced M D P K0).jacobian δ) = 1 ↔
       Real.cos δ = (D / (2 * Real.sqrt (M * K0))) ^ 2 := by
-  rw [Synchronous.SwingParams.dampingRatio_jacobian _ hM
-    (by simpa [swingReduced, Synchronous.SwingParams.syncCoeff] using mul_pos hK0 hc)]
-  simp only [swingReduced, Synchronous.SwingParams.syncCoeff, sub_zero, ← mul_assoc]
+  rw [Synchronous.SwingParams.dampingRatio_jacobian _ hM (by simpa using mul_pos hK0 hc)]
+  simp only [Synchronous.SwingParams.sinusoid_M, Synchronous.SwingParams.sinusoid_D,
+    Synchronous.SwingParams.sinusoid_syncCoeff, ← mul_assoc]
   have hs1 : 0 < Real.sqrt (M * K0 * Real.cos δ) := Real.sqrt_pos.mpr (by positivity)
   have hs2 : 0 < Real.sqrt (M * K0) := Real.sqrt_pos.mpr (by positivity)
   rw [div_eq_one_iff_eq (by positivity), div_pow, mul_pow, Real.sq_sqrt (by positivity)]
@@ -1037,8 +1050,6 @@ def field (x : State 2) : State 2 :=
 
 def jacobian (δ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![0, -1 / q.D; q.ωc * (q.K0 * Real.cos δ), -q.ωc]
-
-def equilibrium : State 2 := PhasePlane.mk (Real.arcsin (q.P0 / q.K0)) q.P0
 
 @[tmio M, powerlib_domain] theorem contDiff_field {k : WithTop ℕ∞} : ContDiff ℝ k q.field := by
   rw [contDiff_euclidean]
@@ -1136,7 +1147,7 @@ def family : Family Model Requirement 2 0 :=
 
 /-- The swing parameters of the loop: inertia `M = D/ω_c`, damping `D`, mechanical power `P₀` and
 the power curve `K₀ sin δ` (`k₁ = k₃ = 0`). -/
-def swingParams : Synchronous.SwingParams := ⟨q.D / q.ωc, q.D, q.P0, 0, q.K0, 0⟩
+def swingParams : Synchronous.SwingParams := .sinusoid (q.D / q.ωc) q.D q.P0 q.K0
 
 /-- A droop + LPF model read as the swing model of its parameters at the same angle. -/
 def Model.toSwing (m : Model) : Synchronous.Swing.Model := ⟨m.q.swingParams, m.δ⟩
@@ -1167,9 +1178,8 @@ Static evidence on the model, not a connection conclusion. -/
       Dynamics.transportField (q.droopVSM.coord hD) q.droopVSM.offset q.field := by
   rw [q.field_eq_droopField, ← q.droopVSM.vsmField_eq_transport hD (inv_ne_zero hω),
     q.droopVSM.vsmField_infiniteBus q.K0 rfl rfl]
-  show (⟨q.D / q.ωc, q.D, q.P0, 0, q.K0, 0⟩ : Synchronous.SwingParams).field =
-    (⟨q.ωc⁻¹ * q.D, q.D, q.P0, 0, q.K0, 0⟩ : Synchronous.SwingParams).field
-  rw [div_eq_inv_mul]
+  rw [swingParams, div_eq_inv_mul]
+  rfl
 
 /-- The coordinate change maps the operating point to the swing model's. -/
 @[tmio M, powerlib_domain] private theorem affineCoord_point (m : Model) (hD : m.q.D ≠ 0) :
@@ -1180,8 +1190,7 @@ Static evidence on the model, not a connection conclusion. -/
     simp [Model.point, Model.toSwing, Synchronous.Swing.Model.point, droopVSM]
 
 /-- With nonzero droop gain and bandwidth a droop + LPF model satisfies exactly the sentences of
-its swing reading (`swingField_eq_transport`, inverted by
-`Dynamics.transportField_symm_transportField`, and `Spectral.mem_den_flow_iff_of_transport`). A
+its swing reading (`swingField_eq_transport` and `Spectral.mem_den_flow_iff_of_hub_transport`). A
 comparison of the two semantics connections at the two members. -/
 @[tmio TM, powerlib_domain] theorem mem_den_iff_swing (m : Model) (hD : m.q.D ≠ 0) (hω : m.q.ωc ≠ 0)
     (s : Sentence) :
@@ -1189,21 +1198,14 @@ comparison of the two semantics connections at the two members. -/
   unfold powerlib.TMIO.Statement
   refine Spectral.mem_den_iff_of_flow (g := Model.toSwing) family_isAutonomous
     Synchronous.Swing.family_isAutonomous (fun P => ?_) s
-  have hf : m.q.field = Dynamics.transportField (m.q.droopVSM.coord hD).symm
-      (-((m.q.droopVSM.coord hD).symm m.q.droopVSM.offset)) m.toSwing.p.field := by
-    rw [show m.toSwing.p = m.q.swingParams from rfl, m.q.swingField_eq_transport hD hω,
-      Dynamics.transportField_symm_transportField]
-  have hpt : m.point = Dynamics.affineCoord (m.q.droopVSM.coord hD).symm
-      (-((m.q.droopVSM.coord hD).symm m.q.droopVSM.offset)) m.toSwing.point := by
-    rw [← affineCoord_point m hD, Dynamics.affineCoord_symm_affineCoord]
-  exact Spectral.mem_den_flow_iff_of_transport (f := fun m : Model => m.q.field)
+  exact Spectral.mem_den_flow_iff_of_hub_transport (f := fun m : Model => m.q.field)
     (pt := Model.point) (φ := fun y : Synchronous.Swing.Model => y.p.field)
     (ψ := Synchronous.Swing.Model.point) (g := Model.toSwing)
     (fun _ _ => Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.q.field)
       (pt := Model.point) family_isAutonomous)
     (fun _ _ => Spectral.mem_den_flow_iff_shift (f := fun y : Synchronous.Swing.Model => y.p.field)
       (pt := Synchronous.Swing.Model.point) Synchronous.Swing.family_isAutonomous)
-    _ _ hf hpt P
+    _ _ (m.q.swingField_eq_transport hD hω) (affineCoord_point m hD).symm P
 
 @[tmio TM, powerlib_domain] private theorem den_iff_swing {m : Model} (hp : Meets m .physical) (s : Sentence) :
     connection% (m ∈ family.den s ↔ m.toSwing ∈ Synchronous.Swing.family.den s) := by
@@ -1217,7 +1219,7 @@ comparison of the two semantics connections at the two members. -/
     connection% (m.toSwing ∈ TMIO.realize Synchronous.Swing.Meets {.balanced} ↔
       m.q.K0 * Real.sin m.δ = m.q.P0) := by
   simp only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq]
-  simp [Synchronous.Swing.Meets, Model.toSwing, swingParams, Synchronous.SwingParams.Pe]
+  simp [Synchronous.Swing.Meets, Model.toSwing, swingParams]
 
 /-- The inertia requirement of the swing reading in the loop's terms. -/
 @[tmio M, powerlib_domain] private theorem swing_meets_inertia_iff (m : Model) :
@@ -1237,14 +1239,14 @@ comparison of the two semantics connections at the two members. -/
     connection% (m.toSwing ∈ TMIO.realize Synchronous.Swing.Meets {.synchronizing} ↔
       0 < m.q.K0 * Real.cos m.δ) := by
   simp only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq]
-  simp [Synchronous.Swing.Meets, Model.toSwing, swingParams, Synchronous.SwingParams.syncCoeff]
+  simp [Synchronous.Swing.Meets, Model.toSwing, swingParams]
 
 /-- The destabilizing requirement of the swing reading in the loop's terms. -/
 @[tmio M, powerlib_domain] private theorem swing_meets_destabilizing_iff (m : Model) :
     connection% (m.toSwing ∈ TMIO.realize Synchronous.Swing.Meets {.destabilizing} ↔
       m.q.K0 * Real.cos m.δ < 0 ∨ m.q.D < 0) := by
   simp only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq]
-  simp [Synchronous.Swing.Meets, Model.toSwing, swingParams, Synchronous.SwingParams.syncCoeff]
+  simp [Synchronous.Swing.Meets, Model.toSwing, swingParams]
 
 @[tmio M, powerlib_domain] private theorem physical_of {m : Model} {A : Set Requirement} (hA : .physical ∈ A)
     (hm : m ∈ TMIO.realize Meets A) :
@@ -1370,8 +1372,6 @@ def atLoading : Model := ⟨q, Real.arcsin (q.P0 / q.K0)⟩
 /-- The model read about the second equilibrium angle `π − arcsin(P₀/K₀)`. -/
 def atAntiLoading : Model := ⟨q, Real.pi - Real.arcsin (q.P0 / q.K0)⟩
 
-@[tmio M, powerlib_domain] theorem atLoading_point : q.atLoading.point = q.equilibrium := rfl
-
 /-- For every `D, ω_c, K₀ > 0` and `|P₀| < K₀` the loading equilibrium of droop + LPF is
 locally exponentially stable (`tr J = −ω_c < 0`, `det J = ω_c K / D > 0`): no Hopf boundary. -/
 @[tmio TM, powerlib_domain] theorem locallyExponentiallyStable (hD : 0 < q.D) (hω : 0 < q.ωc)
@@ -1405,7 +1405,7 @@ locally exponentially stable (`tr J = −ω_c < 0`, `det J = ω_c K / D > 0`): n
       by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq] using
         swing_meets_balanced_iff q.atAntiLoading).mpr
       (SpecialFunctions.mul_sin_pi_sub_arcsin_div h.le hK0))
-    (by simpa [Model.toSwing, swingParams, Synchronous.SwingParams.syncCoeff, atAntiLoading]
+    (by simpa [Model.toSwing, swingParams, atAntiLoading]
       using mul_neg_of_pos_of_neg hK0 (SpecialFunctions.cos_pi_sub_arcsin_div_neg h hK0))
   unfold powerlib.TMIO.Statement at hm
   exact (den_iff_swing ⟨hD, hω⟩ _).mpr hm
@@ -1423,7 +1423,7 @@ reading (`M = D/ω_c = 1`) is unbalanced, `K₀ sin 0 = 0 ≠ 1 = P₀`
   unfold powerlib.TMIO.Statement
   have hs := Synchronous.Swing.mem_den_unstable_of_not_balanced offEquilibrium.toSwing
     (by norm_num [offEquilibrium, Model.toSwing, swingParams])
-    (by norm_num [offEquilibrium, Model.toSwing, swingParams, Synchronous.SwingParams.Pe])
+    (by norm_num [offEquilibrium, Model.toSwing, swingParams])
   unfold powerlib.TMIO.Statement at hs
   exact (den_iff_swing (by norm_num [Meets, offEquilibrium]) _).mpr hs
 
@@ -1453,7 +1453,8 @@ def negativeDamping : Model := ⟨⟨-1, 1, 0, -1⟩, 0⟩
     (by norm_num [negativeDamping]) (.flow .locallyExponentiallyStable)
   unfold powerlib.TMIO.Statement at hm hr
   have he : negativeDamping.toSwing = Synchronous.Swing.negativeInertia := by
-    norm_num [negativeDamping, Model.toSwing, swingParams, Synchronous.Swing.negativeInertia]
+    norm_num [negativeDamping, Model.toSwing, swingParams, Synchronous.SwingParams.sinusoid,
+      Synchronous.Swing.negativeInertia]
   rw [hr, he]
   exact hm
 
@@ -1490,8 +1491,9 @@ Static evidence on the model, not a connection conclusion. -/
       Dynamics.affineCoord (q.droopVSM.coord hD) q.droopVSM.offset := by
   funext x
   rw [Function.comp_apply, DroopVSM.affineCoord_apply q.droopVSM hD]
-  simp only [energy, PhasePlane.Conservative.energy, PhasePlane.mk_apply_zero,
-    PhasePlane.mk_apply_one, Synchronous.SwingParams.potential, swingParams, droopVSM, sub_zero]
+  simp only [energy, PhasePlane.Conservative.energy, PhasePlane.Conservative.separableEnergy,
+    PhasePlane.mk_apply_zero, PhasePlane.mk_apply_one, Synchronous.SwingParams.potential,
+    swingParams, Synchronous.SwingParams.sinusoid, droopVSM, sub_zero]
   rcases eq_or_ne q.ωc 0 with hω | hω
   · simp only [hω, mul_zero, div_zero, zero_mul, zero_div, zero_add]
     ring
@@ -1542,8 +1544,9 @@ dissipated energy keeps the solution, and there `P₀ ((P₀ − P_f)/ω_c + D �
   have hiff := Synchronous.Swing.mem_den_lyapunovStable_iff_of_inertia m.toSwing (div_pos hD hω)
   unfold powerlib.TMIO.Statement at hiff
   rw [(connection_proof% den_iff_swing ⟨hD, hω⟩), hiff, Set.mem_ofPred_eq, Set.mem_ofPred_eq]
-  simp only [Model.toSwing, swingParams, Synchronous.SwingParams.Pe,
-    Synchronous.SwingParams.syncCoeff, zero_add, sub_zero]
+  simp only [Model.toSwing, swingParams, Synchronous.SwingParams.sinusoid_Pe,
+    Synchronous.SwingParams.sinusoid_syncCoeff, Synchronous.SwingParams.sinusoid_Pm,
+    Synchronous.SwingParams.sinusoid_D, Synchronous.SwingParams.sinusoid_k₂]
   constructor
   · rintro ⟨hb, (⟨-, hK⟩ | ⟨hK0, -⟩)⟩
     exacts [⟨hb, Or.inl hK⟩, ⟨hb, Or.inr hK0⟩]

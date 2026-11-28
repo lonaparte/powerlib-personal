@@ -80,8 +80,8 @@ abbrev gridAlphaBeta (V θg : ℝ) : Fin 2 → ℝ := posSeq V θg
 (`gridAlphaBeta`) this is `V_dq = V (cos(θ_g − θ̂), sin(θ_g − θ̂))` (T-pll-dynamics §1.2). -/
 @[tmio M, powerlib_domain] theorem park_posSeq (A α θh : ℝ) :
     park θh *ᵥ posSeq A α = ![A * Real.cos (α - θh), A * Real.sin (α - θh)] := by
-  ext i; fin_cases i <;>
-    simp [posSeq, Transform.clarke_mulVec_balanced, Real.cos_sub, Real.sin_sub] <;> ring
+  rw [posSeq, mulVec_mulVec, ← Transform.parkABC, Transform.parkABC_mulVec_balanced_frame,
+    add_zero]
 
 /-- The SRF-PLL phase detector: the q-axis grid voltage in the PLL frame. -/
 def phaseDetector (V θg θh : ℝ) : ℝ := (park θh *ᵥ gridAlphaBeta V θg) 1
@@ -92,13 +92,6 @@ def phaseDetector (V θg θh : ℝ) : ℝ := (park θh *ᵥ gridAlphaBeta V θg)
   rw [phaseDetector, park_posSeq]
   simp only [Matrix.cons_val_one, Matrix.cons_val_zero]
   rw [show θg - θh = -(θh - θg) by ring, Real.sin_neg]; ring
-
-/-- Projecting a grid-frame vector into the PLL frame: `park θ̂ · rot θ_g = park(θ̂ − θ_g)`. -/
-@[tmio M, powerlib_domain] theorem park_rot_mulVec (θh θg : ℝ) (vg : Fin 2 → ℝ) :
-    park θh *ᵥ (rot θg *ᵥ vg) = park (θh - θg) *ᵥ vg := by
-  rw [Matrix.mulVec_mulVec, Transform.park_eq_rot_neg, Transform.park_eq_rot_neg,
-    ← Transform.rot_add]
-  congr 2; ring
 
 /-- Perturbation projection (T-pll-dynamics §1.2, boxed): grid-frame voltage
 `(V + δv_d, δv_q)` seen on the q axis of a PLL frame advanced by `θ_e`. -/

@@ -31,23 +31,21 @@ Results.
   `Criteria.exists_root_norm_gt_one_of_coeff` — are in `theorem/Criteria/SchurCohn.lean`.
   - `LMM.norm_rho_le_norm_rhoRev`: all roots of `ρ` in the closed unit disk (in particular a
     zero-stable method) ⇒ `‖ρ(w)‖ ≤ ‖ρ*(w)‖` for `0 < ‖w‖ ≤ 1`, where `ρ*(w) = Σᵢ αᵢ w^{k-i}`
-    (`LMM.rhoRev`); contrapositive `LMM.exists_root_norm_gt_one_of_norm_rhoRev_lt` and
-    `LMM.not_rootCondition_of_norm_rhoRev_lt`: one point `0 < ‖w‖ ≤ 1` with
-    `‖ρ*(w)‖ < ‖ρ(w)‖` exhibits a root of `ρ` outside the closed unit disk.
+    (`LMM.rhoRev`); contrapositive `LMM.exists_root_norm_gt_one_of_norm_rhoRev_lt`: one point
+    `0 < ‖w‖ ≤ 1` with `‖ρ*(w)‖ < ‖ρ(w)‖` exhibits a root of `ρ` outside the closed unit disk
+    (which violates the root condition, `LMM.not_rootCondition_of_root`).
   - The Schur–Cohn bound for the BDF polynomial for every `k ≥ 1`:
     `bdfRhoSum_exists_root_norm_gt_one_of_lt`, with reversed polynomial
     `bdfRevSum k w = Σ_{j=1}^{k} (1 - w)^j / j` (`bdfRevSum_eq`); `bdfPoly_natDegree`,
     `bdfLMM_rho_eq` (`ρ(bdfLMM k) = bdfRhoSum k / H_k` for every `k`).
   - Top coefficients of `bdfRhoSum k`: `bdfPoly_coeff` (`c_k = H_k`), `bdfPoly_coeff_pred`
-    (`c_{k-1} = -k`), `bdfPoly_coeff_pred_pred` (`c_{k-2} = k(k-1)/4`); `bdfHarmonic_succ`.
+    (`c_{k-1} = -k`), `bdfPoly_coeff_pred_pred` (`c_{k-2} = k(k-1)/4`).
 * Instability:
   - `bdfRhoSum_exists_root_norm_gt_one_of_nineteen_le`: for every `k ≥ 19`, `bdfRhoSum k` has
     a root `ζ` with `1 < ‖ζ‖` (one argument, uniform in `k`).
   - `bdfRhoSum_exists_root_norm_gt_one`: for every `k ≥ 7`, `bdfRhoSum k` has a root `ζ` with
     `1 < ‖ζ‖`; hence `bdfLMM_exists_root_norm_gt_one` and `bdfLMM_not_rootCondition`:
     **the `k`-step BDF is not zero-stable for every `k ≥ 7`**.
-  - `LMM.not_rootCondition_of_rho_eq`: a method with the same `ρ` as one having a root outside
-    the closed unit disk violates the root condition.
   - `bdf7`, `bdf8`, `bdf9`: role names for `bdfLMM 7`, `bdfLMM 8`, `bdfLMM 9` (coefficients in
     the docstrings); exact order `k` is `bdfLMM_hasExactOrder`, failure of the root condition
     `bdfLMM_not_rootCondition` (numerically the unstable roots have
@@ -108,14 +106,6 @@ def RootCondition (m : LMM k) : Prop :=
 @[tmio T, powerlib_foundation] theorem not_rootCondition_of_root (m : LMM k) {ζ : ℂ} (h : m.rho ζ = 0)
     (h1 : 1 < ‖ζ‖) : ¬ m.RootCondition := fun hm => absurd (hm ζ h).1 (not_le.mpr h1)
 
-/-- A method whose `ρ` agrees with that of `m'` violates the root condition as soon as `ρ'` has a
-root outside the closed unit disk. -/
-@[tmio T, powerlib_foundation] theorem not_rootCondition_of_rho_eq {k' : ℕ} {m : LMM k}
-    {m' : LMM k'} (h : ∀ ζ, m.rho ζ = m'.rho ζ) (h' : ∃ ζ, m'.rho ζ = 0 ∧ 1 < ‖ζ‖) :
-    ¬ m.RootCondition := by
-  obtain ⟨ζ, hζ, h1⟩ := h'
-  exact m.not_rootCondition_of_root ((h ζ).trans hζ) h1
-
 end LMM
 
 /-! ## Schur–Cohn necessary condition for `ρ`
@@ -164,21 +154,10 @@ def rhoPoly (m : LMM k) : ℂ[X] := ∑ i, Polynomial.C (m.α i : ℂ) * X ^ (i 
 @[tmio T, powerlib_foundation] theorem norm_rho_le_norm_rhoRev (m : LMM k) (h : m.α (Fin.last k) ≠ 0)
     (hroots : ∀ ζ, m.rho ζ = 0 → ‖ζ‖ ≤ 1) {w : ℂ} (hw0 : w ≠ 0) (hw : ‖w‖ ≤ 1) :
     ‖m.rho w‖ ≤ ‖m.rhoRev w‖ := by
-  have hP : m.rhoPoly ≠ 0 := by
-    intro h0
-    have := m.rhoPoly_natDegree h
-    rw [h0, natDegree_zero] at this
-    subst this
-    apply h
-    have := congrArg (fun p => p.coeff 0) h0
-    simpa [rhoPoly, finsetSum_coeff, coeff_C_mul_X_pow] using this
-  have hr : ∀ ζ ∈ m.rhoPoly.roots, ‖ζ‖ ≤ 1 := fun ζ hζ => by
-    rw [mem_roots hP, IsRoot, rhoPoly_eval] at hζ
-    exact hroots ζ hζ
-  have := Criteria.norm_eval_le_of_roots_norm_le_one m.rhoPoly hr hw0 hw
-  rw [rhoPoly_eval, rhoPoly_eval, rhoPoly_natDegree m h, ← map_inv₀, rho_conj,
-    Complex.norm_conj] at this
-  rwa [m.rhoRev_eq hw0, norm_mul, norm_pow]
+  have := Criteria.norm_eval_le_norm_reverse_of_isRoot m.rhoPoly
+    (fun z => by simp only [rhoPoly_eval, rho_conj])
+    (fun ζ hζ => hroots ζ (by rwa [IsRoot, rhoPoly_eval] at hζ)) hw0 hw
+  rwa [rhoPoly_eval, rhoPoly_natDegree m h, rhoPoly_eval, ← m.rhoRev_eq hw0] at this
 
 /-- **A root outside the unit disk from one exact inequality.** If `‖ρ*(w)‖ < ‖ρ(w)‖` at a
 single point `0 < ‖w‖ ≤ 1`, then `ρ` has a root `ζ` with `1 < ‖ζ‖`. -/
@@ -188,13 +167,6 @@ single point `0 < ‖w‖ ≤ 1`, then `ρ` has a root `ζ` with `1 < ‖ζ‖`.
   by_contra hne
   simp only [not_exists, not_and, not_lt] at hne
   exact absurd (m.norm_rho_le_norm_rhoRev h hne hw0 hw) (not_le.mpr hlt)
-
-/-- The same witness violates the root condition. -/
-@[tmio T, powerlib_foundation] theorem not_rootCondition_of_norm_rhoRev_lt (m : LMM k)
-    (h : m.α (Fin.last k) ≠ 0) {w : ℂ} (hw0 : w ≠ 0) (hw : ‖w‖ ≤ 1)
-    (hlt : ‖m.rhoRev w‖ < ‖m.rho w‖) : ¬ m.RootCondition := by
-  obtain ⟨ζ, hζ, h1⟩ := m.exists_root_norm_gt_one_of_norm_rhoRev_lt h hw0 hw hlt
-  exact m.not_rootCondition_of_root hζ h1
 
 end LMM
 
@@ -306,17 +278,10 @@ the closed unit disk, then `‖bdfRhoSum k w‖ ≤ ‖bdfRevSum k w‖` for `0 
 @[tmio T, powerlib_foundation] theorem norm_bdfRhoSum_le_norm_bdfRevSum {k : ℕ} (hk : 0 < k)
     (hroots : ∀ ζ, bdfRhoSum k ζ = 0 → ‖ζ‖ ≤ 1) {w : ℂ} (hw0 : w ≠ 0) (hw : ‖w‖ ≤ 1) :
     ‖bdfRhoSum k w‖ ≤ ‖bdfRevSum k w‖ := by
-  have hP : bdfPoly k ≠ 0 := fun h0 => by
-    have := bdfPoly_natDegree hk
-    rw [h0, natDegree_zero] at this
-    omega
-  have hr : ∀ ζ ∈ (bdfPoly k).roots, ‖ζ‖ ≤ 1 := fun ζ hζ => by
-    rw [mem_roots hP, IsRoot, bdfPoly_eval] at hζ
-    exact hroots ζ hζ
-  have := Criteria.norm_eval_le_of_roots_norm_le_one (bdfPoly k) hr hw0 hw
-  rw [bdfPoly_eval, bdfPoly_eval, bdfPoly_natDegree hk, ← map_inv₀, bdfRhoSum_conj,
-    Complex.norm_conj] at this
-  rwa [bdfRevSum_eq k hw0, norm_mul, norm_pow]
+  have := Criteria.norm_eval_le_norm_reverse_of_isRoot (bdfPoly k)
+    (fun z => by simp only [bdfPoly_eval, bdfRhoSum_conj])
+    (fun ζ hζ => hroots ζ (by rwa [IsRoot, bdfPoly_eval] at hζ)) hw0 hw
+  rwa [bdfPoly_eval, bdfPoly_natDegree hk, bdfPoly_eval, ← bdfRevSum_eq k hw0] at this
 
 /-- One point `0 < ‖w‖ ≤ 1` with `‖bdfRevSum k w‖ < ‖bdfRhoSum k w‖` exhibits a root of
 `bdfRhoSum k` outside the closed unit disk. -/
@@ -327,22 +292,22 @@ the closed unit disk, then `‖bdfRhoSum k w‖ ≤ ‖bdfRevSum k w‖` for `0 
   simp only [not_exists, not_and, not_lt] at hne
   exact absurd (norm_bdfRhoSum_le_norm_bdfRevSum hk hne hw0 hw) (not_le.mpr hlt)
 
-/-! `bdfHarmonic`, `bdfPolyQ` (`bdfRhoSum k` with rational coefficients) and `bdfLMM` are
-defined in `theorem/Numerics/BDF.lean`. -/
+/-! `bdfPolyQ` (`bdfRhoSum k` with rational coefficients) and `bdfLMM` are defined in
+`theorem/Numerics/BDF.lean`; `H_k` is Mathlib's `harmonic k`. -/
 
 @[tmio T, powerlib_foundation] theorem bdfPolyQ_map (k : ℕ) :
     (bdfPolyQ k).map (algebraMap ℚ ℂ) = bdfPoly k := by
   simp [bdfPolyQ, bdfPoly, Polynomial.map_sum]
 
 @[tmio T, powerlib_foundation] theorem bdfLMM_rho_eq (k : ℕ) (ζ : ℂ) :
-    (bdfLMM k).rho ζ = (1 / (bdfHarmonic k : ℂ)) * bdfRhoSum k ζ := by
+    (bdfLMM k).rho ζ = (1 / (harmonic k : ℂ)) * bdfRhoSum k ζ := by
   have hdeg : ((bdfPolyQ k).map (algebraMap ℚ ℂ)).natDegree < k + 1 := by
     rw [bdfPolyQ_map]
     exact Nat.lt_succ_of_le (bdfPoly_natDegree_le k)
   rw [← bdfPoly_eval, ← bdfPolyQ_map, eval_eq_sum_range' hdeg, Finset.mul_sum]
   simp only [LMM.rho, bdfLMM, bdf]
   rw [Fin.sum_univ_eq_sum_range
-    (fun i => (((bdfPolyQ k).coeff i / bdfHarmonic k : ℚ) : ℂ) * ζ ^ i) (k + 1)]
+    (fun i => (((bdfPolyQ k).coeff i / harmonic k : ℚ) : ℂ) * ζ ^ i) (k + 1)]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [coeff_map, eq_ratCast]
   push_cast
@@ -411,18 +376,14 @@ defined in `theorem/Numerics/BDF.lean`. -/
   push_cast
   ring
 
-@[tmio T, powerlib_foundation] theorem bdfHarmonic_succ (k : ℕ) :
-    bdfHarmonic (k + 1) = bdfHarmonic k + 1 / ((k + 1 : ℕ) : ℚ) := by
-  simp only [bdfHarmonic, Finset.sum_range_succ]
-
 /-- `7/2 ≤ H_k < (3k - 7)/14` for every `k ≥ 19`. -/
-@[tmio T, powerlib_foundation] private theorem bdfHarmonic_bounds (n : ℕ) :
-    7 / 2 ≤ bdfHarmonic (n + 19) ∧
-      bdfHarmonic (n + 19) < (3 * ((n + 19 : ℕ) : ℚ) - 7) / 14 := by
+@[tmio T, powerlib_foundation] private theorem harmonic_bounds (n : ℕ) :
+    7 / 2 ≤ harmonic (n + 19) ∧
+      harmonic (n + 19) < (3 * ((n + 19 : ℕ) : ℚ) - 7) / 14 := by
   induction n with
-  | zero => norm_num [bdfHarmonic, Finset.sum_range_succ]
+  | zero => norm_num [harmonic, Finset.sum_range_succ]
   | succ n ih =>
-    rw [show n + 1 + 19 = (n + 19) + 1 by ring, bdfHarmonic_succ]
+    rw [show n + 1 + 19 = (n + 19) + 1 by ring, harmonic_succ, ← one_div]
     have hpos : (0 : ℚ) < 1 / ((n + 19 + 1 : ℕ) : ℚ) := by positivity
     have hle : 1 / ((n + 19 + 1 : ℕ) : ℚ) ≤ 3 / 14 := by
       rw [div_le_div_iff₀ (by positivity) (by norm_num)]
@@ -442,22 +403,21 @@ outside the closed unit disk. The second power sum of its roots is
   rw [leadingCoeff, hdeg, bdfPoly_coeff_pred (by omega), bdfPoly_coeff_pred_pred (by omega),
     bdfPoly_coeff]
   obtain ⟨n, rfl⟩ : ∃ n, k = n + 19 := ⟨k - 19, by omega⟩
-  obtain ⟨hH1, hH2⟩ := bdfHarmonic_bounds n
-  have hH1' : (7 / 2 : ℝ) ≤ (bdfHarmonic (n + 19) : ℝ) := by
+  obtain ⟨hH1, hH2⟩ := harmonic_bounds n
+  have hH1' : (7 / 2 : ℝ) ≤ (harmonic (n + 19) : ℝ) := by
     have := (Rat.cast_le (K := ℝ)).mpr hH1
     push_cast at this
     linarith
-  have hH2' : (bdfHarmonic (n + 19) : ℝ) < (3 * ((n + 19 : ℕ) : ℝ) - 7) / 14 := by
+  have hH2' : (harmonic (n + 19) : ℝ) < (3 * ((n + 19 : ℕ) : ℝ) - 7) / 14 := by
     have := (Rat.cast_lt (K := ℝ)).mpr hH2
     push_cast at this ⊢
     linarith
-  set h : ℝ := (bdfHarmonic (n + 19) : ℝ) with hh
+  set h : ℝ := (harmonic (n + 19) : ℝ) with hh
   set K : ℝ := ((n + 19 : ℕ) : ℝ) with hK
   have hK19 : (19 : ℝ) ≤ K := by rw [hK]; push_cast; linarith
   have eH : (∑ j ∈ Finset.range (n + 19), 1 / ((j + 1 : ℕ) : ℂ)) = ((h : ℝ) : ℂ) := by
-    rw [hh, bdfHarmonic]
-    push_cast
-    rfl
+    rw [hh]
+    simp [harmonic, one_div]
   have e2 : (-((n + 19 : ℕ) : ℂ)) ^ 2 - 2 * (((n + 19 : ℕ) : ℂ) * (((n + 19 : ℕ) : ℂ) - 1) / 4) *
       ((h : ℝ) : ℂ) = ((K ^ 2 - K * (K - 1) * h / 2 : ℝ) : ℂ) := by
     rw [hK]; push_cast; ring

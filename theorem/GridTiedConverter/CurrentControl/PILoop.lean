@@ -28,7 +28,7 @@ Model boundary.
 * The IMC-tuned instance is `theorem/GridTiedConverter/CurrentControl/IMC.lean`; the same IMC loop
   in a machine drive, `Drives.CascadeControl.IMCLoop` (`theorem/Drives/CascadeControl.lean`), is
   read through this family by its parameter map `IMCLoop.toPIParams`, and so is the drive speed
-  loop (`Drives.CascadeControl.speedLoopParams`).
+  loop (`Drives.CascadeControl.speedLoopModel`).
 
 Source: work-sync `theory/T-gfl-control.md` §1.4.1, §1.4.4; `theory/T-gfl-impedance.md` §1.4
 (scalar sanity check); `theory/T-gfl-reduced-order-dynamics.md` §1.3 (`A_ci`);
@@ -58,7 +58,8 @@ Results.
   `R + Kp (1 + k_p^Q) > 0 ∧ Ki (1 + k_p^Q) > 0`; the frozen reference is the case `κ = 0`.
 * Current-loop order (`firstOrderLag_error`, `piLoop_error`): with `G₁(s) = ω/(s + ω)`
   (`lagLoop`) and the PI closed loop `G_PI(s) = (2ζωs + ω²)/(s² + 2ζωs + ω²)` (`piLoop`;
-  `k_pc = 2ζωL`, `k_ic = ω²L`), `1 − G₁ = s/(s + ω)` and `1 − G_PI = s²/(s² + 2ζωs + ω²)`
+  `k_pc = 2ζωL`, `k_ic = ω²L`: the PI loop's transfer, `PIParams.transfer_eq_piLoop`; `G₁` is the
+  IMC loop's, `imc_transfer_eq`), `1 − G₁ = s/(s + ω)` and `1 − G_PI = s²/(s² + 2ζωs + ω²)`
   (`one_sub_lagLoop`, `one_sub_piLoop`); at any fixed `s`, `ω (1 − G₁(s)) → s` and
   `ω² (1 − G_PI(s)) → s²` as `ω → ∞`: the low-frequency error is of exact order `ω⁻¹` for the lag
   and `ω⁻²` for the PI loop.
@@ -200,15 +201,11 @@ def family : Family PIParams Spectral.Requirement 2 1 :=
 @[tmio M, powerlib_domain] theorem exists_root_of_unstable
     (h : (p.R + p.Kp) / p.L < 0 ∨ p.Ki / p.L < 0) :
     ∃ s : ℂ, (characteristicMatrix p.model.A s).det = 0 ∧ 0 < s.re := by
-  change ∃ s : ℂ, (characteristicMatrix !![-(p.R + p.Kp) / p.L, p.Ki / p.L; -1, 0] s).det = 0 ∧
-    0 < s.re
-  rcases h with h | h
-  · refine Criteria.exists_root_re_pos_of_trace_pos _ ?_
-    rw [Matrix.trace_fin_two_of, neg_div]
-    linarith
-  · refine Criteria.exists_root_re_pos_of_det _ ?_
-    rw [neg_one_sq, one_mul]
-    exact (p.det_model_A).trans_lt h
+  refine Criteria.exists_root_re_pos_of_violation_fin_two _
+    (h.imp (fun h => ?_) fun h => p.det_model_A.trans_lt h)
+  change 0 < Matrix.trace !![-(p.R + p.Kp) / p.L, p.Ki / p.L; -1, 0]
+  rw [Matrix.trace_fin_two_of, neg_div]
+  linarith
 
 /-- Closed-loop reference-to-current transfer function. Static evidence on the model, not a
 connection conclusion. -/
@@ -290,13 +287,10 @@ def refFamily : Family (PIParams × ℝ) Spectral.Requirement 2 1 :=
     ∃ s : ℂ, (characteristicMatrix (p.refFeedbackModel κ).A s).det = 0 ∧ 0 < s.re := by
   change ∃ s : ℂ, (characteristicMatrix
     !![-(p.R + p.Kp * (1 - κ)) / p.L, p.Ki / p.L; -(1 - κ), 0] s).det = 0 ∧ 0 < s.re
-  rcases h with h | h
-  · refine Criteria.exists_root_re_pos_of_trace_pos _ ?_
-    rw [Matrix.trace_fin_two_of, neg_div]
+  refine Criteria.exists_root_re_pos_of_violation_fin_two _ (h.imp (fun h => ?_) fun h => ?_)
+  · rw [Matrix.trace_fin_two_of, neg_div]
     linarith
-  · refine Criteria.exists_root_re_pos_of_det _ ?_
-    rw [neg_one_sq, one_mul, Matrix.det_fin_two_of, mul_zero, zero_sub, mul_neg, neg_neg,
-      div_mul_eq_mul_div]
+  · rw [Matrix.det_fin_two_of, mul_zero, zero_sub, mul_neg, neg_neg, div_mul_eq_mul_div]
     linarith
 
 /-- GFL reactive-power outer loop with `ξ_Q` frozen, PLL-aligned `v_q = 0` and `|v_g| = v_d`:
@@ -417,6 +411,22 @@ def piLoop (ζ ω : ℝ) (s : ℂ) : ℂ := (2 * ζ * ω * s + ω ^ 2) / (s ^ 2 
     (h : s ^ 2 + 2 * ζ * ω * s + ω ^ 2 ≠ 0) :
     1 - piLoop ζ ω s = s ^ 2 / (s ^ 2 + 2 * ζ * ω * s + ω ^ 2) := by
   rw [piLoop, eq_div_iff h, sub_mul, one_mul, div_mul_cancel₀ _ h]
+  ring
+
+/-- `G_PI` is the reference-to-current transfer of the PI loop (`PIParams.transfer_eq`) on a
+lossless branch `L di/dt = u` with the gains `k_pc = 2ζωL`, `k_ic = ω²L`. Static evidence on the
+model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem PIParams.transfer_eq_piLoop {L ζ ω : ℝ} (hL : L ≠ 0) {s : ℂ}
+    (hs : s ^ 2 + 2 * ζ * ω * s + ω ^ 2 ≠ 0) :
+    transfer (⟨⟨0, L, 0⟩, 2 * ζ * ω * L, ω ^ 2 * L, rfl⟩ : PIParams).model s 0 0 =
+      piLoop ζ ω s := by
+  have hd : (L : ℂ) * s ^ 2 + (((0 : ℝ) : ℂ) + ((2 * ζ * ω * L : ℝ) : ℂ)) * s +
+      ((ω ^ 2 * L : ℝ) : ℂ) ≠ 0 := by
+    rw [show (L : ℂ) * s ^ 2 + (((0 : ℝ) : ℂ) + ((2 * ζ * ω * L : ℝ) : ℂ)) * s +
+        ((ω ^ 2 * L : ℝ) : ℂ) = L * (s ^ 2 + 2 * ζ * ω * s + ω ^ 2) by push_cast; ring]
+    exact mul_ne_zero (by exact_mod_cast hL) hs
+  rw [PIParams.transfer_eq _ hL hd, piLoop, div_eq_div_iff hd hs]
+  push_cast
   ring
 
 /-- The lag error is of exact order `ω⁻¹`: `ω (1 − G₁(s)) → s`. -/

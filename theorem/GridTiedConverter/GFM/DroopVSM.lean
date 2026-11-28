@@ -1,6 +1,7 @@
 import theorem.PowerSystem.Synchronous.GeneralSwing
 import theorem.Dynamics.Transport
 import theorem.Spectral.Local
+import theorem.Family.Reading
 
 /-! # Droop with a first-order power filter is exactly a virtual synchronous machine
 
@@ -26,7 +27,7 @@ Under the invertible affine change of coordinates
 trajectories (mapped one-to-one) and the same Lyapunov stability, local exponential stability,
 local asymptotic stability and instability of corresponding equilibria.  On an infinite bus
 (`P = K₀ sin θ`, `ω_s = 0`) the droop + LPF loop is the canonical swing model
-`⟨τ_p K_R, K_R, P_ref, 0, K₀, 0⟩`.
+`SwingParams.sinusoid (τ_p K_R) K_R P_ref K₀` (`vsmField_infiniteBus`).
 
 Family and connection conclusions.
 * `DroopVSM.vsmFamily`: a complete system (`VSMModel`) is a VSM closed loop `θ̇ = ω`,
@@ -38,6 +39,17 @@ Family and connection conclusions.
   smoothness, balance, inertia and a destabilizing sign, passivity into nothing (exact), the
   remaining sentences into the whole, inconsistent, language.  `vsmFamily_chain_le_semantics`
   proves soundness.
+* Exact local decisions for an arbitrary `C¹` power map (the counterparts of the PI-PLL family's
+  `PLL.PIPLL.exact_locallyExponentiallyStable`, `PLL.PIPLL.mem_den_las_iff_of_nondegenerate`):
+  a VSM model is locally exponentially stable at its selected state exactly when the state is
+  balanced with `M D > 0` and `M P'(θ*) > 0`, no sign assumed on `M`, `D`
+  (`vsm_mem_den_locallyExponentiallyStable_iff`, converse linearization of the conservative
+  Jacobian `!![0, 1; −P'(θ*)/M, −D/M]`); at a hyperbolic slope (`M D ≠ 0`, `M P'(θ*) ≠ 0`) local
+  asymptotic stability holds exactly then as well (`vsm_mem_den_las_iff_of_nondegenerate`); within
+  `C¹` power maps and positive inertia the local exponential translation is exact
+  (`vsmFamily_exactUnder_locallyExponentiallyStable`). Bounded forward solutions of a VSM with a
+  `C¹` power map and isolated balance points converge to a balanced state (private trajectory-level
+  evidence in `theorem/GridTiedConverter/GFM/VSMConvergence.lean`).
 * `DroopVSM.droopFamily`: a complete system (`DroopModel`) is a droop + LPF closed loop with an
   arbitrary power map, `K_R ≠ 0`, `τ_p ≠ 0`, read about a selected state `y*`; its requirements are
   those of its VSM image `DroopModel.toVSM` (`M = τ_p K_R`, `D = K_R`, `x* = (θ*, ω_s − (P_f* −
@@ -45,9 +57,9 @@ Family and connection conclusions.
 * The large-signal equivalence is a comparison of connections: the droop family's semantics
   connection *is* the semantics connection of the VSM family read through `toVSM`
   (`semantics_eq_comap`), i.e. every sentence denotes the preimage of its VSM denotation
-  (`den_eq_preimage`); the proof is `vsmField_eq_transport` with the generic
-  `Dynamics.holds_transport_iff` (all nine flow sentences are invariant under the affine
-  coordinate change).  Read member-wise, `den_eq_preimage` gives every per-sentence
+  (`den_eq_preimage`); the proof is `vsmField_eq_transport` with the generic reading
+  `Spectral.mem_den_flow_iff_of_hub_transport` (all nine flow sentences are invariant under the
+  affine coordinate change).  Read member-wise, `den_eq_preimage` gives every per-sentence
   equivalence `m ∈ droopFamily.den s ↔ m.toVSM ∈ vsmFamily.den s` of the two families.
   Consequently the droop translation is sound
   (`droopFamily_chain_le_semantics`). Scaffold: `theorem/GridTiedConverter/GFM/DroopVSM.agda`.
@@ -73,8 +85,7 @@ Family and connection conclusions.
   `infiniteBus_locallyExponentiallyStable`, in `theorem/GridTiedConverter/GFM/DroopVSM.agda`).
 * `vsmField_eq_transport`, `VSMModel.vector_eq_conservative`, `VSMModel.field_eq_toSwing`,
   `VSMModel.vector_eq_zero_iff` and `equilibrium_iff` are static evidence on the model (field
-  identities and equilibrium correspondences).  The trajectory maps `isTrajectoryOn_vsm_of_droop`,
-  `isTrajectoryOn_droop_of_vsm` are private implementation evidence (trajectory level).
+  identities and equilibrium correspondences).
 
 Corrections.
 * T-gfm-control §1.8: "droop+LPF 单独是一阶；与 swing 端 θ̇ = ω 串联后无二阶动态" is wrong —
@@ -111,23 +122,10 @@ def droopField (x : State 2) : State 2 :=
 def vsmField (M D : ℝ) (x : State 2) : State 2 :=
   PhasePlane.mk (x 1) ((d.Pref - d.P (x 0) - D * (x 1 - d.ωs)) / M)
 
-/-- Linear part of the coordinate change. -/
-def coordMatrix : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; 0, -1 / d.KR]
-
-@[tmio M, powerlib_domain] theorem coordMatrix_inv (hK : d.KR ≠ 0) :
-    d.coordMatrix⁻¹ = !![1, 0; 0, -d.KR] := by
-  apply Matrix.inv_eq_left_inv
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [coordMatrix, Matrix.mul_apply, Fin.sum_univ_two]
-  field_simp
-
-@[tmio M, powerlib_domain] theorem coordMatrix_isUnit (hK : d.KR ≠ 0) : IsUnit d.coordMatrix := by
-  rw [Matrix.isUnit_iff_isUnit_det]
-  simp [coordMatrix, Matrix.det_fin_two, hK]
-
-/-- The coordinate change `(θ, P_f) ↦ (θ, −P_f/K_R) + (0, ω_s + P_ref/K_R)`. -/
-def coord (hK : d.KR ≠ 0) : State 2 ≃L[ℝ] State 2 :=
-  Dynamics.matrixCoord d.coordMatrix (d.coordMatrix_isUnit hK)
+/-- The coordinate change `(θ, P_f) ↦ (θ, −P_f/K_R) + (0, ω_s + P_ref/K_R)`: its linear part is
+the scaling `Dynamics.scaleCoord` of the second coordinate by `−1/K_R`. -/
+abbrev coord (hK : d.KR ≠ 0) : State 2 ≃L[ℝ] State 2 :=
+  Dynamics.scaleCoord (div_ne_zero (neg_ne_zero.mpr one_ne_zero) hK : -1 / d.KR ≠ 0)
 
 /-- Translation part of the coordinate change. -/
 def offset : State 2 := PhasePlane.mk 0 (d.ωs + d.Pref / d.KR)
@@ -137,8 +135,8 @@ def offset : State 2 := PhasePlane.mk 0 (d.ωs + d.Pref / d.KR)
     Dynamics.affineCoord (d.coord hK) d.offset x =
       PhasePlane.mk (x 0) (d.ωs - (x 1 - d.Pref) / d.KR) := by
   refine PhasePlane.ext_iff'.2 ⟨?_, ?_⟩
-  · simp [Dynamics.affineCoord, coord, offset, coordMatrix, PhasePlane.toEuclideanCLM_apply_zero]
-  · simp [Dynamics.affineCoord, coord, offset, coordMatrix, PhasePlane.toEuclideanCLM_apply_one]
+  · simp [Dynamics.affineCoord, offset]
+  · simp [Dynamics.affineCoord, offset]
     ring
 
 /-- **Large-signal equivalence.** In the coordinates `(θ, ω)` the droop + LPF field is
@@ -147,43 +145,8 @@ Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem vsmField_eq_transport (hK : d.KR ≠ 0) (hτ : d.τp ≠ 0) :
     d.vsmField (d.τp * d.KR) d.KR = Dynamics.transportField (d.coord hK) d.offset d.droopField := by
   funext y
-  have hinv : ∀ z : State 2, (d.coord hK).symm z = PhasePlane.mk (z 0) (-d.KR * z 1) := by
-    intro z
-    simp only [coord, Dynamics.matrixCoord_symm_apply, d.coordMatrix_inv hK]
-    refine PhasePlane.ext_iff'.2 ⟨?_, ?_⟩
-    · simp [PhasePlane.toEuclideanCLM_apply_zero]
-    · simp [PhasePlane.toEuclideanCLM_apply_one]
-  refine PhasePlane.ext_iff'.2 ⟨?_, ?_⟩
-  · simp only [Dynamics.transportField, hinv]
-    simp [coord, coordMatrix, offset, droopField, vsmField, PhasePlane.toEuclideanCLM_apply_zero]
-    field_simp
-    ring
-  · simp only [Dynamics.transportField, hinv]
-    simp [coord, coordMatrix, offset, droopField, vsmField, PhasePlane.toEuclideanCLM_apply_one]
-    field_simp
-    ring
-
-/-- Trajectories of droop + LPF map to trajectories of the VSM (`M = τ_p K_R`, `D = K_R`).
-Implementation evidence: trajectory-level result outside the sentence language (Rules §3a). -/
-@[tmio M, powerlib_domain] private theorem isTrajectoryOn_vsm_of_droop (hK : d.KR ≠ 0) (hτ : d.τp ≠ 0)
-    {φ : ℝ → State 2} {a b : ℝ} (hφ : IsTrajectoryOn φ d.droopField a b) :
-    IsTrajectoryOn (fun t => Dynamics.affineCoord (d.coord hK) d.offset (φ t))
-      (d.vsmField (d.τp * d.KR) d.KR) a b := by
-  rw [d.vsmField_eq_transport hK hτ]
-  exact Dynamics.isIntegralCurveOn_transport _ _ hφ
-
-/-- Trajectories of the VSM map back to trajectories of droop + LPF.
-Implementation evidence: trajectory-level result outside the sentence language (Rules §3a). -/
-@[tmio M, powerlib_domain] private theorem isTrajectoryOn_droop_of_vsm (hK : d.KR ≠ 0) (hτ : d.τp ≠ 0)
-    {χ : ℝ → State 2} {a b : ℝ}
-    (hχ : IsTrajectoryOn χ (d.vsmField (d.τp * d.KR) d.KR) a b) :
-    IsTrajectoryOn
-      (fun t => Dynamics.affineCoord (d.coord hK).symm (-((d.coord hK).symm d.offset)) (χ t))
-      d.droopField a b := by
-  rw [d.vsmField_eq_transport hK hτ] at hχ
-  have h := Dynamics.isIntegralCurveOn_transport (d.coord hK).symm
-    (-((d.coord hK).symm d.offset)) hχ
-  rwa [Dynamics.transportField_symm_transportField] at h
+  refine PhasePlane.ext_iff'.2 ⟨?_, ?_⟩ <;>
+    simp [Dynamics.transportField, offset, droopField, vsmField] <;> field_simp <;> ring
 
 /-- Equilibria correspond. Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem equilibrium_iff (hK : d.KR ≠ 0) (hτ : d.τp ≠ 0) (x : State 2) :
@@ -193,15 +156,17 @@ Implementation evidence: trajectory-level result outside the sentence language (
   exact Dynamics.transportField_affineCoord_eq_zero_iff _ _ _ _
 
 /-- On an infinite bus in the synchronous frame (`P = K₀ sin θ`, `ω_s = 0`) the VSM image of
-droop + LPF is the canonical swing model `M = τ_p K_R`, `D = K_R`, `P_m = P_ref`. -/
-@[tmio M, powerlib_domain] theorem vsmField_infiniteBus (K0 : ℝ) (hP : d.P = fun θ => K0 * Real.sin θ)
+droop + LPF is the canonical pure sine swing model `Synchronous.SwingParams.sinusoid` with
+`M = τ_p K_R`, `D = K_R`, `P_m = P_ref`. -/
+@[tmio M, powerlib_domain] theorem vsmField_infiniteBus (K0 : ℝ)
+    (hP : d.P = fun θ => K0 * Real.sin θ)
     (hω : d.ωs = 0) :
     d.vsmField (d.τp * d.KR) d.KR =
-      (⟨d.τp * d.KR, d.KR, d.Pref, 0, K0, 0⟩ : Synchronous.SwingParams).field := by
+      (Synchronous.SwingParams.sinusoid (d.τp * d.KR) d.KR d.Pref K0).field := by
   funext x
   refine PhasePlane.ext_iff'.2 ⟨?_, ?_⟩
   · simp [vsmField]
-  · simp [vsmField, Synchronous.SwingParams.accel, Synchronous.SwingParams.Pe, hP, hω]
+  · simp [vsmField, Synchronous.SwingParams.accel, hP, hω]
 
 /-! ## Linear shadow: transfer functions (foundation) -/
 
@@ -327,7 +292,8 @@ def vsmFamily : Family VSMModel VSMRequirement 2 0 :=
 @[tmio M, powerlib_domain] theorem vsmFamily_isAutonomous : vsmFamily.IsAutonomous VSMModel.field :=
   fun _ => rfl
 
-@[tmio TM, powerlib_domain] private theorem vsm_mem_den_flow_iff {m : VSMModel} {P : Flow.Property} :
+@[tmio TM, powerlib_domain] private theorem vsm_mem_den_flow_iff {m : VSMModel}
+    {P : Flow.Property} :
     m ∈ vsmFamily.den (.flow P) ↔ P.holds m.vector m.point :=
   Spectral.mem_den_flow_iff_shift (f := VSMModel.vector) (pt := VSMModel.point)
     vsmFamily_isAutonomous
@@ -403,6 +369,114 @@ place a VSM model in local exponential stability: the conservative linearization
     exact vsm_unstable (hm .smooth (by simp)) (hm .balanced (by simp))
       (hm .inertia (by simp)) (hm .destabilizing (by simp))
 
+/-! ### Exact local decisions at a hyperbolic slope -/
+
+/-- With a `C¹` power map the VSM field is `C¹`. -/
+@[tmio M, powerlib_domain] private theorem contDiff_vector {m : VSMModel} (hs : ContDiff ℝ 1 m.P) :
+    ContDiff ℝ 1 m.vector := by
+  rw [m.vector_eq_conservative]
+  exact PhasePlane.Conservative.field_contDiff (hs.sub contDiff_const)
+
+/-- The Jacobian of the VSM field at the selected state is the conservative Jacobian
+`!![0, 1; −P'(θ*)/M, −D/M]` (`PhasePlane.Conservative.hasFDerivAt_field`). -/
+@[tmio M, powerlib_domain] private theorem fderiv_vector {m : VSMModel} (hs : ContDiff ℝ 1 m.P) :
+    fderiv ℝ m.vector m.point = Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ)
+      (PhasePlane.Conservative.jacobian m.M m.D (deriv m.P (m.point 0))) := by
+  rw [m.vector_eq_conservative]
+  exact (PhasePlane.Conservative.hasFDerivAt_field
+    (((hs.differentiable one_ne_zero) _).hasDerivAt.sub_const _)).fderiv
+
+@[tmio T, powerlib_foundation] private theorem div_pos_iff_mul_pos {a b : ℝ} :
+    0 < a / b ↔ 0 < b * a := by
+  rw [div_pos_iff, mul_pos_iff]; tauto
+
+@[tmio T, powerlib_foundation] private theorem div_neg_iff_mul_neg {a b : ℝ} :
+    a / b < 0 ↔ b * a < 0 := by
+  rw [div_neg_iff, mul_neg_iff]; tauto
+
+/-- **Exact local exponential stability for an arbitrary power map.** A VSM model with a `C¹`
+power map is locally exponentially stable at its selected state exactly when the state is
+balanced (`ω* = 0`, `P(θ*) = P_ref + D ω_s`) and `M D > 0`, `M P'(θ*) > 0` (no sign is assumed
+on `M`, `D`). Converse linearization (`Dynamics.locallyExponentiallyStable_iff_isHurwitz_jacobian`):
+local exponential stability of the `C¹` field is an equilibrium with a Hurwitz Jacobian
+`!![0, 1; −P'(θ*)/M, −D/M]`, i.e. `tr = −D/M < 0`, `det = P'(θ*)/M > 0`. -/
+@[tmio TM, powerlib_domain] theorem vsm_mem_den_locallyExponentiallyStable_iff (m : VSMModel)
+    (hs : ContDiff ℝ 1 m.P) :
+    connection% (m ∈ vsmFamily.den (.flow .locallyExponentiallyStable) ↔
+      m.point 1 = 0 ∧ m.P (m.point 0) = m.Pref + m.D * m.ωs ∧ 0 < m.M * m.D ∧
+        0 < m.M * deriv m.P (m.point 0)) := by
+  unfold powerlib.TMIO.Statement
+  rw [vsm_mem_den_flow_iff]
+  change LocallyExponentiallyStable m.vector m.point ↔ _
+  rw [Dynamics.locallyExponentiallyStable_iff_isHurwitz_jacobian _ (contDiff_vector hs)
+    (fderiv_vector hs), Criteria.isHurwitz_fin_two_iff, PhasePlane.Conservative.trace_jacobian,
+    PhasePlane.Conservative.det_jacobian, neg_div, neg_lt_zero, div_pos_iff_mul_pos,
+    div_pos_iff_mul_pos]
+  constructor
+  · rintro ⟨heq, hD, hK⟩
+    have hM : m.M ≠ 0 := left_ne_zero_of_mul hD.ne'
+    obtain ⟨h1, h2⟩ := (m.vector_eq_zero_iff hM _).mp heq
+    exact ⟨h1, h2, hD, hK⟩
+  · rintro ⟨h1, h2, hD, hK⟩
+    exact ⟨(m.vector_eq_zero_iff (left_ne_zero_of_mul hD.ne') _).mpr ⟨h1, h2⟩, hD, hK⟩
+
+/-- **Local asymptotic stability at a hyperbolic slope.** When `M D ≠ 0` and `M P'(θ*) ≠ 0` the
+Jacobian `!![0, 1; −P'(θ*)/M, −D/M]` has nonzero trace and determinant, so no eigenvalue on the
+imaginary axis, and local asymptotic stability is decided by the linearization: it holds exactly
+when the state is balanced with `M D > 0`, `M P'(θ*) > 0`. A locally asymptotically stable state of
+the `C¹` field is an equilibrium (`Dynamics.isEquilibrium_of_lyapunovStable`), and there a positive
+trace (`M D < 0`) or a negative determinant (`M P'(θ*) < 0`, a saddle) is unstable. -/
+@[tmio TM, powerlib_domain] theorem vsm_mem_den_las_iff_of_nondegenerate (m : VSMModel)
+    (hs : ContDiff ℝ 1 m.P) (hD : m.M * m.D ≠ 0) (hK : m.M * deriv m.P (m.point 0) ≠ 0) :
+    connection% (m ∈ vsmFamily.den (.flow .locallyAsymptoticallyStable) ↔
+      m.point 1 = 0 ∧ m.P (m.point 0) = m.Pref + m.D * m.ωs ∧ 0 < m.M * m.D ∧
+        0 < m.M * deriv m.P (m.point 0)) := by
+  have hles := vsm_mem_den_locallyExponentiallyStable_iff m hs
+  unfold powerlib.TMIO.Statement at hles ⊢
+  refine ⟨fun hd => ?_, fun h => Spectral.den_locallyExponentiallyStable_subset_las (hles.mpr h)⟩
+  have hlas : LocalAsymptoticStable m.vector m.point := vsm_mem_den_flow_iff.mp hd
+  have heq : m.vector m.point = 0 :=
+    Dynamics.isEquilibrium_of_lyapunovStable (contDiff_vector hs) hlas.1
+  obtain ⟨h1, h2⟩ := (m.vector_eq_zero_iff (left_ne_zero_of_mul hD) _).mp heq
+  refine ⟨h1, h2, (lt_or_gt_of_ne hD).resolve_left fun hneg => ?_,
+    (lt_or_gt_of_ne hK).resolve_left fun hneg => ?_⟩
+  · refine Criteria.unstable_of_jacobian_trace_pos _ (contDiff_vector hs) heq (fderiv_vector hs)
+      ?_ hlas.1
+    rw [PhasePlane.Conservative.trace_jacobian, neg_div, neg_pos, div_neg_iff_mul_neg]
+    exact hneg
+  · refine Criteria.unstable_of_jacobian_det _ (contDiff_vector hs) heq (fderiv_vector hs)
+      ?_ hlas.1
+    rw [neg_one_sq, one_mul, PhasePlane.Conservative.det_jacobian, div_neg_iff_mul_neg]
+    exact hneg
+
+/-- **The local exponential translation is exact within `C¹` power maps and positive inertia**:
+a VSM model with a `C¹` power map and `M > 0` meets the local requirements (balance, damping,
+synchronizing slope) exactly when it is locally exponentially stable
+(`vsm_mem_den_locallyExponentiallyStable_iff`). -/
+@[tmio TM, powerlib_domain] theorem vsmFamily_exactUnder_locallyExponentiallyStable :
+    connection% (vsmFamily.ExactUnder {.smooth, .inertia} (.flow .locallyExponentiallyStable)) := by
+  unfold powerlib.TMIO.Statement
+  refine Spectral.exactUnder_iff_forall.mpr fun m hΔ => ?_
+  rw [(connection_proof% TMIO.mem_realize)] at hΔ
+  have hs : ContDiff ℝ 1 m.P := hΔ .smooth (by simp)
+  have hM : 0 < m.M := hΔ .inertia (by simp)
+  have h := vsm_mem_den_locallyExponentiallyStable_iff m hs
+  unfold powerlib.TMIO.Statement at h
+  rw [h, (connection_proof% TMIO.mem_realize)]
+  constructor
+  · intro hm
+    obtain ⟨h1, h2⟩ : vsmMeets m .balanced := hm .balanced (by simp [vsmFamily, vsmTranslate])
+    exact ⟨h1, h2, mul_pos hM (hm .damped (by simp [vsmFamily, vsmTranslate])),
+      mul_pos hM (hm .synchronizing (by simp [vsmFamily, vsmTranslate]))⟩
+  · rintro ⟨h1, h2, hD, hK⟩ q hq
+    simp only [vsmFamily, vsmTranslate, Set.mem_insert_iff, Set.mem_singleton_iff] at hq
+    rcases hq with rfl | rfl | rfl | rfl | rfl
+    · exact hs
+    · exact ⟨h1, h2⟩
+    · exact hM
+    · exact pos_of_mul_pos_right hD hM.le
+    · exact pos_of_mul_pos_right hK hM.le
+
 /-- **The VSM family is the swing family with an arbitrary law read through `toSwing`**: every
 sentence of a VSM model denotes the preimage of the denotation of its swing image
 `⟨M, D, P_ref + D ω_s, P(θ), θ*, ω*⟩` (`Synchronous.GeneralSwing.family`), because the two
@@ -476,16 +550,12 @@ def droopFamily : Family DroopModel VSMRequirement 2 0 :=
 
 /-- Every flow sentence of a droop + LPF model is the same sentence of its VSM image. -/
 @[tmio TM, powerlib_domain] private theorem holds_iff (m : DroopModel) (P : Flow.Property) :
-    connection% (m ∈ droopFamily.den (.flow P) ↔ m.toVSM ∈ vsmFamily.den (.flow P)) := by
-  unfold TMIO.Statement
-  rw [connection_proof% droopFamily_isAutonomous.mem_den_flow,
-    connection_proof% vsmFamily_isAutonomous.mem_den_flow]
-  have h1 : P.holds m.field 0 ↔ P.holds m.d.droopField m.point := Flow.Property.holds_shift_iff P
-  have h2 : P.holds m.toVSM.field 0 ↔
-      P.holds (m.d.vsmField (m.d.τp * m.d.KR) m.d.KR)
-        (Dynamics.affineCoord (m.d.coord m.KR_ne) m.d.offset m.point) :=
-    Flow.Property.holds_shift_iff P
-  rw [h1, h2, m.d.vsmField_eq_transport m.KR_ne m.τp_ne, Dynamics.holds_transport_iff]
+    connection% (m ∈ droopFamily.den (.flow P) ↔ m.toVSM ∈ vsmFamily.den (.flow P)) :=
+  Spectral.mem_den_flow_iff_of_hub_transport (f := fun m : DroopModel => m.d.droopField)
+    (pt := DroopModel.point) (φ := VSMModel.vector) (ψ := VSMModel.point) (g := DroopModel.toVSM)
+    (fun _ _ => Spectral.mem_den_flow_iff_shift droopFamily_isAutonomous)
+    (fun _ _ => Spectral.mem_den_flow_iff_shift vsmFamily_isAutonomous)
+    _ _ (m.d.vsmField_eq_transport m.KR_ne m.τp_ne) rfl P
 
 /-- **Large-signal equivalence as a comparison of connections.** The semantics connection of the
 droop + LPF family is the semantics connection of the VSM family read through `toVSM`

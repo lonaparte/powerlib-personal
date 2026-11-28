@@ -32,9 +32,9 @@ nonincreasing and, "by LaSalle", every trajectory converges to `{ũ_dc = 0, ∇S
 Results.
 * Static (public domain model identities, about the model's maps, not connection conclusions):
   `cylField_cyl`, `hasDerivAt_cyl_line`, `fderiv_cyl_field`, `cyl_contDiff`, `cylField_contDiff`,
-  `cylEnergy_contDiff`, `energy_eq_cylEnergy`, `cylLie_cyl`, `cyl_apply`, `cD_cos_sin`,
-  `cQ_cos_sin`, `fderiv_circle_cylField`, `exists_cyl_eq`, `cylLie_le`, `cylLie_eq_zero`,
-  `cylField_two_of_mem`, `cD_sq_add_cQ_sq`, `isCompact_cylSublevel`,
+  `cylEnergy_contDiff`, `energy_eq_cylEnergy`, `cylLie_cyl`, `cyl_apply`,
+  `fderiv_circle_cylField`, `exists_cyl_eq`, `cylLie_le`, `cylLie_eq_zero`,
+  `cylField_two_of_mem`, `isCompact_cylSublevel`,
   `cylLie_eq_zero_of_margin_eq_zero`, `cylEnergy_of_rel`, `cylField_two_of_rel`,
   `hasDerivAt_potential` (`∇S(θ) = k sin θ`), `boundaryModel_margin`.
 * Trajectory level (private implementation evidence, Rules §3a: set attraction and regions of
@@ -97,14 +97,23 @@ Family and connection conclusions.
 No synchronizing torque, `μ u* v₀ = 0` (outside the source's hypotheses; then `k = κ = 0`, `S` is
 constant, every `(θ, u*, î(θ))` is an equilibrium, `field_eq_zero_of_kappa_eq_zero`, and
 `H − S(0) = C_dc ũ²/2 + L_s ‖ĩ‖²/2`, `energy_eq_of_no_sync`). All with `C_dc, L_s, R_s > 0`.
-* (a) `margin > 0`: the dissipation is uniformly definite, `dH/dt ≤ −ε(ũ² + ‖ĩ‖²)`
-  (`energy_lie_le_sq`, any `μ u* v₀`), so `H` decays exponentially at `noSyncRate`
-  (`energy_lie_le_noSyncRate`); `θ' = η ũ` is integrable and the angle settles.
-  Private: `tendsto_equilibrium_of_no_sync` (every forward solution converges to one equilibrium
-  `(θ∞, u*, î(θ∞))` — no drift). Connection:
-  `mem_den_lyapunovStable_of_no_sync` (Lyapunov stable), `noSyncModel_mem_den_lyapunovStable`,
-  and the boundary `not_exact_lyapunovStable` (**REFUTED exactness**: the Lyapunov translation
-  `{physical, synchronizing, dissipative}` is sound but not exact, `noSyncModel` has `v₀ = 0`).
+* (a) `margin > 0` or `μ ≠ 0` (with `margin ≥ 0`): `tendsto_error_of_no_sync` (private, LaSalle on
+  the cylinder: with `margin > 0` the LaSalle set is `ũ = 0, ĩ = 0`, `cylLie_eq_zero`; at
+  `margin = 0` the segment argument `no_sync_margin_zero_segment`) gives `ũ_dc, ĩ_dq → 0`, and
+  `tendsto_equilibrium_of_no_sync` (private: every forward solution converges to one equilibrium
+  `(θ∞, u*, î(θ∞))`, for every `η` — no drift). Method: the rotation-reduced error
+  `red x = (ũ, R_θᵀ ĩ)` solves the autonomous field `redField` (`red_field_identity`), whose
+  Jacobian `redJac` is Hurwitz (`redJac_isHurwitz`, Routh–Hurwitz of `theorem.Criteria.Routh3`);
+  local exponential stability then bounds `ũ` exponentially after the solution enters the ball, and
+  `Dynamics.exists_tendsto_of_abs_deriv_le_exp` makes the angle converge. Lyapunov stability
+  (connection `mem_den_lyapunovStable_of_no_sync`): starting near `x*` the reduced error starts in
+  the ball of local exponential stability (`abs_u_err_le_norm_red`, `abs_d_err_le_norm_red`,
+  `abs_q_err_le_norm_red`, `norm_red_le`), stays exponentially small, and the angle moves by at
+  most `|η| C K₁ ‖x₀ − x*‖ / a` (`Dynamics.abs_sub_le_of_abs_deriv_le_exp`). Connection:
+  `noSyncModel_mem_den_lyapunovStable` and the boundary `not_exact_lyapunovStable` (**REFUTED
+  exactness**: the Lyapunov translation `{physical, synchronizing, dissipative}` is sound but not
+  exact, `noSyncModel` has `v₀ = 0`). With `margin > 0` the dissipation is moreover uniformly
+  definite, `dH/dt ≤ −ε(ũ² + ‖ĩ‖²)` (`energy_lie_le_sq`, any `μ u* v₀`).
 * Any margin: `not_mem_den_locallyAsymptoticallyStable_of_no_sync`,
   `not_mem_den_locallyExponentiallyStable_of_no_sync` (with `R_s > 0` the equilibria accumulate at
   `x*`).
@@ -116,19 +125,6 @@ constant, every `(θ, u*, î(θ))` is an equilibrium, `field_eq_zero_of_kappa_eq
   any `margin ≥ 0`) the deviation dynamics is `z' = (0, −margin z₁/C_dc, −R_s z₂/L_s, −R_s z₃/L_s)`,
   so `⟨z, z'⟩ ≤ 0`: Lyapunov stable (connection `mem_den_lyapunovStable_of_frozen`), not
   asymptotically.
-* (c) `margin = 0`, `μ ≠ 0` (so `u* v₀ = 0`): `tendsto_error_of_no_sync_margin_zero` (private,
-  LaSalle on the cylinder with the LaSalle-set argument `no_sync_margin_zero_segment`:
-  `ũ_dc, ĩ_dq → 0`) and `tendsto_equilibrium_of_no_sync_margin_zero` (private: every forward
-  solution converges to one equilibrium, for every `η`). Method: the rotation-reduced error
-  `red x = (ũ, R_θᵀ ĩ)` solves the autonomous field `redField` (`red_field_identity`), whose
-  Jacobian `redJac` is Hurwitz (`redJac_isHurwitz`, Routh–Hurwitz of `theorem.Criteria.Routh3`);
-  local exponential stability then bounds `ũ` exponentially after the solution enters the ball, and
-  `Dynamics.exists_tendsto_of_abs_deriv_le_exp` makes the angle converge. Lyapunov stability
-  (connection `mem_den_lyapunovStable_of_no_sync_of_mu_ne_zero`, for every `margin ≥ 0`): starting
-  near `x*` the reduced error starts in the ball of local exponential stability
-  (`abs_u_err_le_norm_red`, `abs_d_err_le_norm_red`, `abs_q_err_le_norm_red`, `norm_red_le`),
-  stays exponentially small, and the angle moves by at most `|η| C K₁ ‖x₀ − x*‖ / a`
-  (`Dynamics.abs_sub_le_of_abs_deriv_le_exp`).
 * Decision (connection `mem_den_lyapunovStable_iff_of_no_sync`): with `C_dc, L_s, R_s > 0`,
   `μ u* v₀ = 0` and `margin ≥ 0`, the operating point is Lyapunov stable iff
   `margin > 0 ∨ μ ≠ 0 ∨ η = 0`; it is never locally asymptotically stable (continuum of
@@ -142,14 +138,6 @@ open Set Filter Topology
 
 namespace Model
 variable (m : Model)
-
-/-- The internal model `î_d` as a function of `(cos θ, sin θ) = (c, s)`. -/
-def cD (c s : ℝ) : ℝ :=
-  (m.Rs * (m.μ * m.ustar * s) + m.ω0 * m.Ls * (m.v0 - m.μ * m.ustar * c)) / m.N
-
-/-- The internal model `î_q` as a function of `(cos θ, sin θ) = (c, s)`. -/
-def cQ (c s : ℝ) : ℝ :=
-  (-(m.ω0 * m.Ls) * (m.μ * m.ustar * s) + m.Rs * (m.v0 - m.μ * m.ustar * c)) / m.N
 
 /-- The closed loop on the cylinder, state `(c, s, u_dc, i_d, i_q)` with `(c, s)` standing for
 `(cos θ_dq, sin θ_dq)`: `c' = −s θ'`, `s' = c θ'`, `θ' = η u_dc − ω₀`, and the DC and current rows
@@ -182,8 +170,8 @@ Static evidence on the model, not a connection conclusion. -/
       Real.cos (x 0) * m.field x 0, m.field x 1, m.field x 2, m.field x 3] := by
   ext i
   fin_cases i <;>
-    simp [Model.cylField, cyl, Model.field, Model.idc, Model.ixHat, Transform.parkQ, Model.iHatD,
-        Model.iHatQ,
+    simp [Model.cylField, cyl, Model.field, Model.idc, Model.ixHat, Transform.parkQ, Model.cD,
+        Model.cQ,
       Model.cD, Model.cQ]
 
 /-- Static evidence on the model, not a connection conclusion. -/
@@ -237,7 +225,7 @@ Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem energy_eq_cylEnergy (m : Model) :
     m.energy = fun x => m.cylEnergy (cyl x) := by
   funext x
-  simp [Model.energy, Model.cylEnergy, cyl, Model.iHatD, Model.iHatQ, Model.cD, Model.cQ]
+  simp [Model.energy, Model.cylEnergy, cyl, Model.cD, Model.cQ]
 
 /-- Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem cylEnergy_contDiff (m : Model) : ContDiff ℝ 1 m.cylEnergy := by
@@ -277,14 +265,6 @@ Static evidence on the model, not a connection conclusion. -/
       cyl x 4 = x 3 := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp [cyl]
 
-/-- Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem cD_cos_sin (m : Model) (θ : ℝ) :
-    m.cD (Real.cos θ) (Real.sin θ) = m.iHatD θ := rfl
-
-/-- Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem cQ_cos_sin (m : Model) (θ : ℝ) :
-    m.cQ (Real.cos θ) (Real.sin θ) = m.iHatQ θ := rfl
-
 @[tmio T, powerlib_foundation] private theorem circle_contDiff : ContDiff ℝ 1 (fun y : State 5 => y 0 ^ 2 + y 1 ^ 2) := by
   have h0 := Dynamics.contDiff_coord (k := 1) (n := 5) 0
   have h1 := Dynamics.contDiff_coord (k := 1) (n := 5) 1
@@ -320,11 +300,6 @@ conclusion. -/
   rw [cylLie_cyl]
   simpa using energy_lie_le m hR hL hC x
 
-@[tmio M, powerlib_domain] private theorem N_pos (m : Model) (hR : 0 < m.Rs) : 0 < m.N := by
-  unfold Model.N
-  have := sq_nonneg m.ω0
-  positivity
-
 /-- On the cylinder, with `margin > 0`, `dH/dt = 0` only where `ũ_dc = 0` and `ĩ_dq = 0`.
 Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem cylLie_eq_zero (m : Model) (hR : 0 < m.Rs) (hL : 0 < m.Ls)
@@ -341,7 +316,7 @@ Static evidence on the model, not a connection conclusion. -/
         nlinarith [sq_nonneg (x 1 - m.ustar)]) (sq_nonneg _)
     have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h2
     linarith
-  have hl := energy_lie m (N_pos m hR).ne' hL.ne' hC.ne' x
+  have hl := energy_lie m (N_pos m hR.ne').ne' hL.ne' hC.ne' x
   rw [h0, hu, sub_self] at hl
   have hsum : m.Rs * ((x 2 - m.iHatD (x 0)) ^ 2 + (x 3 - m.iHatQ (x 0)) ^ 2) = 0 := by
     linarith
@@ -352,7 +327,7 @@ Static evidence on the model, not a connection conclusion. -/
     nlinarith [sq_nonneg (x 2 - m.iHatD (x 0)), sq_nonneg (x 3 - m.iHatQ (x 0))]
   have e1' := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp e1
   have e2' := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp e2
-  simp only [cyl_apply, cD_cos_sin, cQ_cos_sin]
+  simp only [cyl_apply]
   exact ⟨hu, by linarith, by linarith⟩
 
 /-- On the set `ũ_dc = 0`, `ĩ_dq = 0` the DC row of the cylinder field is `−κ s / C_dc`.
@@ -365,19 +340,6 @@ Static evidence on the model, not a connection conclusion. -/
   rw [h2, h3, h4]
   ring
 
-/-- `î_d² + î_q² = ‖μ u* (−s, c) − v₀ e₂‖² / N` on the cylinder coordinates.
-Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem cD_sq_add_cQ_sq (m : Model) (hN : m.N ≠ 0) (c s : ℝ) :
-    m.cD c s ^ 2 + m.cQ c s ^ 2 =
-      ((m.μ * m.ustar * s) ^ 2 + (m.v0 - m.μ * m.ustar * c) ^ 2) / m.N := by
-  have hZ : (m.Rs * (m.μ * m.ustar * s) + m.ω0 * m.Ls * (m.v0 - m.μ * m.ustar * c)) ^ 2 +
-      (-(m.ω0 * m.Ls) * (m.μ * m.ustar * s) + m.Rs * (m.v0 - m.μ * m.ustar * c)) ^ 2 =
-      m.N * ((m.μ * m.ustar * s) ^ 2 + (m.v0 - m.μ * m.ustar * c) ^ 2) := by
-    simp only [Model.N]
-    ring
-  rw [Model.cD, Model.cQ, div_pow, div_pow, ← add_div, hZ]
-  field_simp
-
 /-- The sublevel sets of the energy on the cylinder are compact.
 Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem isCompact_cylSublevel (m : Model) (hC : 0 < m.Cdc) (hL : 0 < m.Ls)
@@ -387,7 +349,7 @@ Static evidence on the model, not a connection conclusion. -/
   · exact (isClosed_eq circle_contDiff.continuous continuous_const).inter
       (isClosed_le (cylEnergy_contDiff m).continuous continuous_const)
   · rw [isBounded_iff_forall_norm_le]
-    have hN := N_pos m hR
+    have hN := N_pos m hR.ne'
     set K := |m.k|
     set Q := m.μ ^ 2 * m.ustar ^ 2 + m.v0 ^ 2 with hQ
     refine ⟨Real.sqrt (1 + 4 * (c + 2 * K) / m.Cdc + 2 * m.ustar ^ 2 + 4 * (c + 2 * K) / m.Ls +
@@ -450,33 +412,18 @@ Static evidence on the model, not a connection conclusion. -/
         (m.Rs * y 0 + m.ω0 * m.Ls * y 1) ∧
       y 4 - m.cQ (y 0) (y 1) = -(m.μ * m.ω0 * m.Ls / (2 * m.Rs * m.N)) * (y 2 - m.ustar) *
         (m.Rs * y 1 - m.ω0 * m.Ls * y 0) := by
-  have hN := N_pos m hR
+  have hN := N_pos m hR.ne'
   obtain ⟨x, rfl⟩ := exists_cyl_eq hy
-  rw [cylLie_cyl, energy_lie m hN.ne' hL.ne' hC.ne' x] at h0
-  simp only [cyl_apply, cD_cos_sin, cQ_cos_sin]
+  rw [cylLie_cyl, energy_lie_eq_sos m hR.ne' hL.ne' hC.ne' x, hm, neg_zero, zero_mul, zero_sub,
+    neg_eq_zero, div_eq_zero_iff] at h0
+  have key := h0.resolve_right (by positivity : (4 * m.Rs * m.N ^ 2 : ℝ) ≠ 0)
+  simp only [cyl_apply]
   set u := x 1 - m.ustar
   set e1 := x 2 - m.iHatD (x 0)
   set e2 := x 3 - m.iHatQ (x 0)
   set z1 := m.Rs * Real.cos (x 0) + m.ω0 * m.Ls * Real.sin (x 0)
   set z2 := m.Rs * Real.sin (x 0) - m.ω0 * m.Ls * Real.cos (x 0)
   set B := m.μ * m.ω0 * m.Ls
-  have hz : z1 ^ 2 + z2 ^ 2 = m.N := by
-    simp only [z1, z2, Model.N]
-    linear_combination (m.Rs ^ 2 + m.ω0 ^ 2 * m.Ls ^ 2) * Real.sin_sq_add_cos_sq (x 0)
-  set β := B / m.N with hβdef
-  have hβ : β * m.N = B := div_mul_cancel₀ _ hN.ne'
-  set γ := B ^ 2 / (4 * m.Rs * m.N) with hγdef
-  have hγ : γ * (4 * m.Rs * m.N) = B ^ 2 := div_mul_cancel₀ _ (by positivity)
-  have hGK : m.Gdc + m.Kp = γ := by
-    have : m.margin = m.Gdc + m.Kp - γ := by
-      simp only [Model.margin, γ, B]
-      ring
-    linarith
-  clear_value u e1 e2 z1 z2 β γ
-  have key :
-      (2 * m.Rs * m.N * e1 + B * u * z1) ^ 2 + (2 * m.Rs * m.N * e2 + B * u * z2) ^ 2 = 0 := by
-    linear_combination (-4 * m.Rs * m.N ^ 2) * h0 - 4 * m.Rs * m.N ^ 2 * u ^ 2 * hGK
-      - m.N * u ^ 2 * hγ - 4 * m.Rs * m.N * u * (e1 * z1 + e2 * z2) * hβ + B ^ 2 * u ^ 2 * hz
   have k1 : 2 * m.Rs * m.N * e1 + B * u * z1 = 0 := by
     nlinarith [sq_nonneg (2 * m.Rs * m.N * e1 + B * u * z1),
       sq_nonneg (2 * m.Rs * m.N * e2 + B * u * z2)]
@@ -553,7 +500,7 @@ connection conclusion. -/
   unfold Model.k
   have : m.Ls * m.μ * m.ustar * m.v0 = m.Ls * (m.μ * m.ustar * m.v0) := by ring
   rw [this]
-  exact div_ne_zero (mul_ne_zero hL.ne' hs) (N_pos m hR).ne'
+  exact div_ne_zero (mul_ne_zero hL.ne' hs) (N_pos m hR.ne').ne'
 
 @[tmio M, powerlib_domain] private theorem iHatD_continuous (m : Model) : Continuous m.iHatD :=
   continuous_iff_continuousAt.2 fun θ => (hasDerivAt_iHatD m θ).continuousAt
@@ -573,7 +520,7 @@ motion is a negatively damped pendulum `C_dc ũ' = g ũ − κ s`, `θ' = η ũ`
       fderiv ℝ m.cylEnergy (ψ t) (m.cylField (ψ t)) = 0) :
     ψ 0 1 = 0 ∧ ψ 0 2 = m.ustar ∧ ψ 0 3 = m.cD (ψ 0 0) (ψ 0 1) ∧
       ψ 0 4 = m.cQ (ψ 0 0) (ψ 0 1) := by
-  have hN := N_pos m hR
+  have hN := N_pos m hR.ne'
   have hμ : m.μ ≠ 0 := fun h => hs (by rw [h]; ring)
   have hu : m.ustar ≠ 0 := fun h => hs (by rw [h]; ring)
   have hω : m.ω0 ≠ 0 := mul_ne_zero hη hu
@@ -702,6 +649,57 @@ equilibria, region-of-attraction estimates), outside the sentence language of th
 they are private implementation evidence about the concrete model (Rules §3a). The generic tools
 they instantiate are the public foundation results of `theorem.Dynamics.LaSalle.Periodic`. -/
 
+/-- LaSalle on the cylinder (`margin ≥ 0`): the image of every forward solution converges to each
+set containing the positively invariant subsets of the zero set of `dH/dt` in the energy sublevel
+sets. -/
+@[tmio TM, powerlib_domain] private theorem tendsto_cyl_of_lasalle (m : Model) (hC : 0 < m.Cdc)
+    (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hδ : 0 ≤ m.margin) {M : Set (State 5)}
+    (hM : ∀ c, ∀ N ⊆ Dynamics.LaSalle.LieDerivZeroSet m.cylField m.cylEnergy
+      {y | y 0 ^ 2 + y 1 ^ 2 = 1 ∧ m.cylEnergy y ≤ c}, IsPositivelyInvariant N m.cylField → N ⊆ M)
+    {φ : ℝ → State 4} (hφ : IsIntegralCurveOn φ (fun _ x => m.field x) (Ici 0)) :
+    Tendsto (fun t => cyl (φ t)) atTop (𝓝ˢ M) :=
+  Dynamics.LaSalle.lasalle_levelSet (h := fun y : State 5 => y 0 ^ 2 + y 1 ^ 2) (c₀ := 1)
+    (cylField_contDiff m) (circle_contDiff.differentiable (by norm_num)) (cylEnergy_contDiff m)
+    (fderiv_circle_cylField m)
+    (fun y hy => (cylLie_le m hR hL.ne' hC.ne' hy).trans
+      (by nlinarith [sq_nonneg (y 2 - m.ustar)]))
+    (isCompact_cylSublevel m hC hL hR _) (hM _)
+    (Dynamics.LaSalle.isIntegralCurveOn_comp_of_fderiv
+      (cyl_contDiff.differentiable (by norm_num)) (fderiv_cyl_field m) hφ) (by simp) le_rfl
+
+/-- Reading a cylinder limit set: if the image of a solution converges to a set on which
+`u = u*` and `i = î(c, s)`, the DC and current errors tend to zero. -/
+@[tmio TM, powerlib_domain] private theorem tendsto_errors_of_tendsto_cyl (m : Model)
+    {φ : ℝ → State 4} {M : Set (State 5)} (hT : Tendsto (fun t => cyl (φ t)) atTop (𝓝ˢ M))
+    (hM : ∀ y ∈ M, y 2 = m.ustar ∧ y 3 = m.cD (y 0) (y 1) ∧ y 4 = m.cQ (y 0) (y 1)) :
+    Tendsto (fun t => φ t 1 - m.ustar) atTop (𝓝 0) ∧
+      Tendsto (fun t => φ t 2 - m.iHatD (φ t 0)) atTop (𝓝 0) ∧
+      Tendsto (fun t => φ t 3 - m.iHatQ (φ t 0)) atTop (𝓝 0) := by
+  have c5 : ∀ j : Fin 5, Continuous (fun y : State 5 => y j) := fun j =>
+    (Dynamics.contDiff_coord (k := 1) j).continuous
+  have hcD : Continuous (fun y : State 5 => y 3 - m.cD (y 0) (y 1)) := by
+    have h0 := c5 0
+    have h1 := c5 1
+    have h3 := c5 3
+    unfold Model.cD
+    fun_prop
+  have hcQ : Continuous (fun y : State 5 => y 4 - m.cQ (y 0) (y 1)) := by
+    have h0 := c5 0
+    have h1 := c5 1
+    have h4 := c5 4
+    unfold Model.cQ
+    fun_prop
+  refine ⟨?_, ?_, ?_⟩
+  · have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT ((c5 2).sub continuous_const)
+      (fun y hy => sub_eq_zero.mpr (hM y hy).1)
+    simpa using this
+  · have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT hcD
+      (fun y hy => sub_eq_zero.mpr (hM y hy).2.1)
+    simpa using this
+  · have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT hcQ
+      (fun y hy => sub_eq_zero.mpr (hM y hy).2.2)
+    simpa using this
+
 /-- The image of every forward solution on the cylinder converges to the set
 `{s = 0, u = u*, i = î(c, s)}`. -/
 @[tmio TM, powerlib_domain] private theorem tendsto_cyl (m : Model) (hC : 0 < m.Cdc) (hL : 0 < m.Ls) (hR : 0 < m.Rs)
@@ -709,20 +707,12 @@ they instantiate are the public foundation results of `theorem.Dynamics.LaSalle.
     (hφ : IsIntegralCurveOn φ (fun _ x => m.field x) (Ici 0)) :
     Tendsto (fun t => cyl (φ t)) atTop (𝓝ˢ {y : State 5 | y 1 = 0 ∧ y 2 = m.ustar ∧
       y 3 = m.cD (y 0) (y 1) ∧ y 4 = m.cQ (y 0) (y 1)}) := by
-  have hψ := Dynamics.LaSalle.isIntegralCurveOn_comp_of_fderiv
-    (cyl_contDiff.differentiable (by norm_num)) (fderiv_cyl_field m) hφ
   have hκ : m.κ ≠ 0 := by
     rw [← eta_mul_k]
     exact mul_ne_zero hη (k_ne_zero m hL hR hs)
   have h2 : ContDiff ℝ 1 (fun y : State 5 => y 2 - m.ustar) :=
     (Dynamics.contDiff_coord (k := 1) 2).sub contDiff_const
-  refine Dynamics.LaSalle.lasalle_levelSet (h := fun y : State 5 => y 0 ^ 2 + y 1 ^ 2) (c₀ := 1)
-    (c := m.cylEnergy (cyl (φ 0))) (cylField_contDiff m)
-    (circle_contDiff.differentiable (by norm_num)) (cylEnergy_contDiff m)
-    (fderiv_circle_cylField m)
-    (fun y hy => (cylLie_le m hR hL.ne' hC.ne' hy).trans
-      (by nlinarith [sq_nonneg (y 2 - m.ustar)]))
-    (isCompact_cylSublevel m hC hL hR _) ?_ hψ (by simp) le_rfl
+  refine tendsto_cyl_of_lasalle m hC hL hR hδ (fun _ => ?_) hφ
   rcases hδ.lt_or_eq with hδ | hδ
   · refine Dynamics.LaSalle.lasalle_condition_of_lieDeriv_mem (cylField_contDiff m) h2 ?_ ?_
     · rintro y ⟨⟨hy, -⟩, h0⟩
@@ -752,35 +742,11 @@ every forward solution of the stiff-grid closed loop converges to **one** equili
     ∃ j : ℤ, Tendsto φ atTop (𝓝 (WithLp.toLp 2 ![j * Real.pi, m.ustar,
       m.iHatD (j * Real.pi), m.iHatQ (j * Real.pi)])) := by
   have hT := tendsto_cyl m hC hL hR hη hs hδ hφ
-  have c5 : ∀ j : Fin 5, Continuous (fun y : State 5 => y j) := fun j =>
-    (Dynamics.contDiff_coord (k := 1) j).continuous
   have hsin : Tendsto (fun t => Real.sin (φ t 0)) atTop (𝓝 0) := by
-    have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT (c5 1) (fun y hy => hy.1)
+    have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT
+      (Dynamics.contDiff_coord (k := 1) (n := 5) 1).continuous (fun y hy => hy.1)
     simpa using this
-  have hu : Tendsto (fun t => φ t 1 - m.ustar) atTop (𝓝 0) := by
-    have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT ((c5 2).sub continuous_const)
-      (fun y hy => sub_eq_zero.mpr hy.2.1)
-    simpa using this
-  have hcD : Continuous (fun y : State 5 => y 3 - m.cD (y 0) (y 1)) := by
-    have h0 := c5 0
-    have h1 := c5 1
-    have h3 := c5 3
-    unfold Model.cD
-    fun_prop
-  have hcQ : Continuous (fun y : State 5 => y 4 - m.cQ (y 0) (y 1)) := by
-    have h0 := c5 0
-    have h1 := c5 1
-    have h4 := c5 4
-    unfold Model.cQ
-    fun_prop
-  have hd : Tendsto (fun t => φ t 2 - m.iHatD (φ t 0)) atTop (𝓝 0) := by
-    have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT hcD
-      (fun y hy => sub_eq_zero.mpr hy.2.2.1)
-    simpa [cD_cos_sin] using this
-  have hq : Tendsto (fun t => φ t 3 - m.iHatQ (φ t 0)) atTop (𝓝 0) := by
-    have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT hcQ
-      (fun y hy => sub_eq_zero.mpr hy.2.2.2)
-    simpa [cQ_cos_sin] using this
+  obtain ⟨hu, hd, hq⟩ := tendsto_errors_of_tendsto_cyl m hT fun y hy => hy.2
   have hθc : ContinuousOn (fun t => φ t 0) (Ici 0) :=
     ((Dynamics.contDiff_coord (k := 1) (n := 4) 0).continuous.comp_continuousOn hφ.continuousOn)
   obtain ⟨j, hj⟩ := Dynamics.LaSalle.exists_int_tendsto_of_tendsto_sin hθc hsin
@@ -800,7 +766,7 @@ every forward solution of the stiff-grid closed loop converges to **one** equili
       x 2 = m.iHatD (x 0) ∧ x 3 = m.iHatQ (x 0)}) := by
   obtain ⟨j, hj⟩ := tendsto_equilibrium m hC hL hR hη hs hδ hφ
   refine hj.mono_right (nhds_le_nhdsSet ?_)
-  have hN := (N_pos m hR).ne'
+  have hN := (N_pos m hR.ne').ne'
   simp [(hasDerivAt_potential m hN _).deriv, Real.sin_int_mul_pi]
 
 /-- A forward solution on `[0, ∞)` from every state (with `margin ≥ 0`): the cylinder solution
@@ -871,10 +837,8 @@ the energy well around the operating point — lies in its region of attraction:
 initial state a forward solution exists, and every forward solution converges to `x*`. -/
 @[tmio TM, powerlib_domain] private theorem basin (m : Model) (hC : 0 < m.Cdc) (hL : 0 < m.Ls) (hR : 0 < m.Rs)
     (hη : m.η ≠ 0) (hs : 0 < m.μ * m.ustar * m.v0) (hδ : 0 ≤ m.margin) :
-    ∀ x₀ ∈ {x : State 4 | |x 0| < Real.pi ∧ m.energy x < 2 * m.k},
-      (∃ φ : ℝ → State 4, φ 0 = x₀ ∧ IsIntegralCurveOn φ (fun _ x => m.field x) (Ici 0)) ∧
-      ∀ φ : ℝ → State 4, φ 0 = x₀ → IsIntegralCurveOn φ (fun _ x => m.field x) (Ici 0) →
-        Tendsto φ atTop (𝓝 m.point) := by
+    {x : State 4 | |x 0| < Real.pi ∧ m.energy x < 2 * m.k} ⊆
+      Flow.regionOfAttraction m.field m.point := by
   rintro x₀ ⟨hθ0, hE0⟩
   refine ⟨exists_solution m hC hL hR hδ x₀, fun φ hφ0 hφ => ?_⟩
   have hπ := Real.pi_pos
@@ -948,31 +912,13 @@ at `θ = π/2` has `∇S ≠ 0`, so the constant solution there does not converg
     ∃ φ : ℝ → State 4, IsIntegralCurveOn φ (fun _ x => m.field x) (Ici 0) ∧
       ¬ Tendsto φ atTop (𝓝ˢ {x : State 4 | x 1 = m.ustar ∧ deriv m.potential (x 0) = 0 ∧
         x 2 = m.iHatD (x 0) ∧ x 3 = m.iHatQ (x 0)}) := by
-  have hN := (N_pos m hR).ne'
+  have hN := (N_pos m hR.ne').ne'
   set p : State 4 := WithLp.toLp 2 ![Real.pi / 2, m.ustar, m.iHatD (Real.pi / 2),
     m.iHatQ (Real.pi / 2)] with hp
   have hω : m.ω0 = 0 := by simp [Model.ω0, hη]
   have hκ : m.κ = 0 := by simp [Model.κ, hω]
-  have hfp : m.field p = 0 := by
-    ext i
-    fin_cases i
-    · simp [hp, Model.field, hη, hω]
-    · simp only [hp, Model.field, Model.idc, Model.ixHat, Transform.parkQ, hκ, PiLp.toLp_apply,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-        Matrix.head_cons, Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.mk_one]
-      ring
-    · simp only [hp, Model.field, Model.iHatD, Model.iHatQ, hω, PiLp.toLp_apply,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-        Matrix.head_cons, Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.reduceFinMk]
-      field_simp
-      simp only [Model.N, hω]
-      ring
-    · simp only [hp, Model.field, Model.iHatD, Model.iHatQ, hω, PiLp.toLp_apply,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-        Matrix.head_cons, Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.reduceFinMk]
-      field_simp
-      simp only [Model.N, hω]
-      ring
+  have hfp : m.field p = 0 :=
+    field_eq_zero_of_kappa_mul_sin_eq_zero m hN (by rw [hκ, zero_mul])
   refine ⟨fun _ => p, fun t _ => ?_, fun h => ?_⟩
   · show HasDerivWithinAt (fun _ => p) (m.field p) (Ici 0) t
     rw [hfp]
@@ -1086,27 +1032,8 @@ model, not a connection conclusion. -/
 on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem field_eq_zero_of_kappa_eq_zero (m : Model) (hN : m.N ≠ 0)
     (hκ : m.κ = 0) (θ : ℝ) :
-    m.field (WithLp.toLp 2 ![θ, m.ustar, m.iHatD θ, m.iHatQ θ]) = 0 := by
-  ext i
-  fin_cases i
-  · simp [Model.field, Model.ω0]
-  · simp only [Model.field, Model.idc, Model.ixHat, Transform.parkQ, PiLp.toLp_apply,
-      Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons,
-      Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.mk_one, hκ]
-    ring
-  · simp only [Model.field, Model.iHatD, Model.iHatQ, PiLp.toLp_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-      Matrix.head_cons, Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.reduceFinMk]
-    field_simp
-    simp only [Model.N]
-    ring
-  · simp only [Model.field, Model.iHatD, Model.iHatQ, PiLp.toLp_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-      Matrix.head_cons, Matrix.tail_cons, PiLp.zero_apply, Fin.isValue, Fin.reduceFinMk]
-    field_simp
-    simp only [Model.N]
-    ring
+    m.field (WithLp.toLp 2 ![θ, m.ustar, m.iHatD θ, m.iHatQ θ]) = 0 :=
+  field_eq_zero_of_kappa_mul_sin_eq_zero m hN (by rw [hκ, zero_mul])
 
 /-- The internal model is Lipschitz in the angle. Static evidence on the model, not a connection
 conclusion. -/
@@ -1115,7 +1042,7 @@ conclusion. -/
       (|m.Rs * (m.μ * m.ustar)| + |m.ω0 * m.Ls * (m.μ * m.ustar)|) / m.N * |θ| := by
   have e : m.iHatD θ - m.iHatD 0 = (m.Rs * (m.μ * m.ustar) * Real.sin θ +
       m.ω0 * m.Ls * (m.μ * m.ustar) * (1 - Real.cos θ)) / m.N := by
-    simp only [Model.iHatD, Real.sin_zero, Real.cos_zero]
+    simp only [Model.cD, Real.sin_zero, Real.cos_zero]
     field_simp
     ring
   have hs : |Real.sin θ| ≤ |θ| := by simpa using Real.abs_sin_sub_sin_le θ 0
@@ -1136,7 +1063,7 @@ conclusion. -/
       (|m.Rs * (m.μ * m.ustar)| + |m.ω0 * m.Ls * (m.μ * m.ustar)|) / m.N * |θ| := by
   have e : m.iHatQ θ - m.iHatQ 0 = (-(m.ω0 * m.Ls * (m.μ * m.ustar)) * Real.sin θ +
       m.Rs * (m.μ * m.ustar) * (1 - Real.cos θ)) / m.N := by
-    simp only [Model.iHatQ, Real.sin_zero, Real.cos_zero]
+    simp only [Model.cQ, Real.sin_zero, Real.cos_zero]
     field_simp
     ring
   have hs : |Real.sin θ| ≤ |θ| := by simpa using Real.abs_sin_sub_sin_le θ 0
@@ -1168,7 +1095,7 @@ evidence on the model, not a connection conclusion. -/
     (hC : m.Cdc ≠ 0) (hδ : 0 < m.margin) (x : State 4) :
     fderiv ℝ m.energy x (m.field x) ≤ -(m.Rs * m.margin / (m.Gdc + m.Kp + m.Rs)) *
       ((x 1 - m.ustar) ^ 2 + ((x 2 - m.iHatD (x 0)) ^ 2 + (x 3 - m.iHatQ (x 0)) ^ 2)) := by
-  have hN := N_pos m hR
+  have hN := N_pos m hR.ne'
   rw [energy_lie m hN.ne' hL hC]
   have hz : (m.Rs * Real.cos (x 0) + m.ω0 * m.Ls * Real.sin (x 0)) ^ 2 +
       (m.Rs * Real.sin (x 0) - m.ω0 * m.Ls * Real.cos (x 0)) ^ 2 = m.N := by
@@ -1208,24 +1135,6 @@ evidence on the model, not a connection conclusion. -/
     field_simp
   nlinarith [q, e2']
 
-/-- The exponential decay rate `2 ε/(C_dc + L_s)` of the energy without synchronizing torque,
-`ε = R_s margin/(G_dc + K_p + R_s)`. -/
-def Model.noSyncRate (m : Model) : ℝ :=
-  2 * (m.Rs * m.margin / (m.Gdc + m.Kp + m.Rs)) / (m.Cdc + m.Ls)
-
-/-- Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem noSyncRate_pos (m : Model) (hC : 0 < m.Cdc) (hL : 0 < m.Ls)
-    (hR : 0 < m.Rs) (hδ : 0 < m.margin) : 0 < m.noSyncRate := by
-  have hP : m.margin ≤ m.Gdc + m.Kp := by
-    have : 0 ≤ m.μ ^ 2 * m.ω0 ^ 2 * m.Ls ^ 2 / (4 * m.Rs * m.N) := by
-      have := N_pos m hR
-      positivity
-    simp only [Model.margin]
-    linarith
-  have hPR : 0 < m.Gdc + m.Kp + m.Rs := by linarith
-  unfold Model.noSyncRate
-  positivity
-
 /-- Without synchronizing torque the energy is the quadratic `C_dc ũ²/2 + L_s ‖ĩ‖²/2`. Static
 evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem energy_eq_of_no_sync (m : Model) (hs : m.μ * m.ustar * m.v0 = 0)
@@ -1234,148 +1143,6 @@ evidence on the model, not a connection conclusion. -/
       m.Ls / 2 * ((x 2 - m.iHatD (x 0)) ^ 2 + (x 3 - m.iHatQ (x 0)) ^ 2) := by
   simp [Model.energy, k_eq_zero_of_no_sync m hs]
 
-/-- Without synchronizing torque and with `margin > 0`, `dH/dt ≤ −noSyncRate · H`. Static evidence
-on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem energy_lie_le_noSyncRate (m : Model) (hC : 0 < m.Cdc)
-    (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hs : m.μ * m.ustar * m.v0 = 0) (hδ : 0 < m.margin)
-    (x : State 4) :
-    fderiv ℝ m.energy x (m.field x) ≤ -m.noSyncRate * m.energy x := by
-  have h := energy_lie_le_sq m hR hL.ne' hC.ne' hδ x
-  rw [energy_eq_of_no_sync m hs]
-  have hε : 0 ≤ m.Rs * m.margin / (m.Gdc + m.Kp + m.Rs) := by
-    have := (noSyncRate_pos m hC hL hR hδ).le
-    unfold Model.noSyncRate at this
-    have hCL : 0 < m.Cdc + m.Ls := by linarith
-    have h2 := mul_nonneg this hCL.le
-    rw [div_mul_cancel₀ _ hCL.ne'] at h2
-    linarith
-  set ε := m.Rs * m.margin / (m.Gdc + m.Kp + m.Rs)
-  have hCL : 0 < m.Cdc + m.Ls := by linarith
-  have e : -m.noSyncRate * (m.Cdc / 2 * (x 1 - m.ustar) ^ 2 +
-      m.Ls / 2 * ((x 2 - m.iHatD (x 0)) ^ 2 + (x 3 - m.iHatQ (x 0)) ^ 2)) =
-      -ε * (m.Cdc / (m.Cdc + m.Ls) * (x 1 - m.ustar) ^ 2 +
-        m.Ls / (m.Cdc + m.Ls) * ((x 2 - m.iHatD (x 0)) ^ 2 + (x 3 - m.iHatQ (x 0)) ^ 2)) := by
-    simp only [Model.noSyncRate, ε]
-    field_simp
-  rw [e]
-  have h1 : m.Cdc / (m.Cdc + m.Ls) ≤ 1 := by rw [div_le_one hCL]; linarith
-  have h2 : m.Ls / (m.Cdc + m.Ls) ≤ 1 := by rw [div_le_one hCL]; linarith
-  have a1 := mul_le_mul_of_nonneg_right h1 (sq_nonneg (x 1 - m.ustar))
-  have a2 := mul_le_mul_of_nonneg_right h2
-    (add_nonneg (sq_nonneg (x 2 - m.iHatD (x 0))) (sq_nonneg (x 3 - m.iHatQ (x 0))))
-  nlinarith [mul_le_mul_of_nonneg_left (add_le_add a1 a2) hε]
-
-/-- Without synchronizing torque the DC-voltage error is bounded by the energy:
-`ũ² ≤ (2/C_dc) H`. Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem sq_u_err_le_energy_of_no_sync (m : Model) (hC : 0 < m.Cdc)
-    (hL : 0 < m.Ls) (hs : m.μ * m.ustar * m.v0 = 0) (x : State 4) :
-    (x 1 - m.ustar) ^ 2 ≤ 2 / m.Cdc * m.energy x := by
-  rw [energy_eq_of_no_sync m hs]
-  have b := sq_nonneg (x 2 - m.iHatD (x 0))
-  have c := sq_nonneg (x 3 - m.iHatQ (x 0))
-  rw [mul_add, ← mul_assoc, show 2 / m.Cdc * (m.Cdc / 2) = 1 by field_simp, one_mul]
-  nlinarith [mul_nonneg (div_pos two_pos hC).le
-    (mul_nonneg (div_pos hL two_pos).le (add_nonneg b c))]
-
-/-- Without synchronizing torque the `d`-current error is bounded by the energy:
-`ĩ_d² ≤ (2/L_s) H`. Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem sq_d_err_le_energy_of_no_sync (m : Model) (hC : 0 < m.Cdc)
-    (hL : 0 < m.Ls) (hs : m.μ * m.ustar * m.v0 = 0) (x : State 4) :
-    (x 2 - m.iHatD (x 0)) ^ 2 ≤ 2 / m.Ls * m.energy x := by
-  rw [energy_eq_of_no_sync m hs]
-  have a := sq_nonneg (x 1 - m.ustar)
-  have c := sq_nonneg (x 3 - m.iHatQ (x 0))
-  rw [mul_add,
-    show 2 / m.Ls * (m.Ls / 2 * ((x 2 - m.iHatD (x 0)) ^ 2 + (x 3 - m.iHatQ (x 0)) ^ 2)) =
-      (x 2 - m.iHatD (x 0)) ^ 2 + (x 3 - m.iHatQ (x 0)) ^ 2 by field_simp]
-  nlinarith [mul_nonneg (div_pos two_pos hL).le (mul_nonneg (div_pos hC two_pos).le a)]
-
-/-- Without synchronizing torque the `q`-current error is bounded by the energy:
-`ĩ_q² ≤ (2/L_s) H`. Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem sq_q_err_le_energy_of_no_sync (m : Model) (hC : 0 < m.Cdc)
-    (hL : 0 < m.Ls) (hs : m.μ * m.ustar * m.v0 = 0) (x : State 4) :
-    (x 3 - m.iHatQ (x 0)) ^ 2 ≤ 2 / m.Ls * m.energy x := by
-  rw [energy_eq_of_no_sync m hs]
-  have a := sq_nonneg (x 1 - m.ustar)
-  have b := sq_nonneg (x 2 - m.iHatD (x 0))
-  rw [mul_add,
-    show 2 / m.Ls * (m.Ls / 2 * ((x 2 - m.iHatD (x 0)) ^ 2 + (x 3 - m.iHatQ (x 0)) ^ 2)) =
-      (x 2 - m.iHatD (x 0)) ^ 2 + (x 3 - m.iHatQ (x 0)) ^ 2 by field_simp]
-  nlinarith [mul_nonneg (div_pos two_pos hL).le (mul_nonneg (div_pos hC two_pos).le a)]
-
-/-- Exponential decay of the energy along every solution segment (no synchronizing torque,
-`margin > 0`). Implementation evidence. -/
-@[tmio TM, powerlib_domain] private theorem energy_decay (m : Model) (hC : 0 < m.Cdc) (hL : 0 < m.Ls) (hR : 0 < m.Rs)
-    (hs : m.μ * m.ustar * m.v0 = 0) (hδ : 0 < m.margin) {t₀ t₁ : ℝ} {φ : ℝ → State 4}
-    (hφ : IsTrajectoryOn φ m.field t₀ t₁) :
-    ∀ t ∈ Icc t₀ t₁, m.energy (φ t) ≤ Real.exp (-m.noSyncRate * (t - t₀)) * m.energy (φ t₀) :=
-  Dynamics.le_exp_mul_of_hasDerivWithinAt (g := fun t => m.energy (φ t))
-    (fun t ht => ((energy_differentiable m) (φ t)).hasFDerivAt.comp_hasDerivWithinAt t (hφ t ht))
-    (fun t _ => energy_lie_le_noSyncRate m hC hL hR hs hδ (φ t))
-
-/-- The DC-voltage error `ũ` decays like `e^{−(rate/2)(t − t₀)}` along every segment. -/
-@[tmio TM, powerlib_domain] private theorem coord_decay_u (m : Model) (hC : 0 < m.Cdc)
-    (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hs : m.μ * m.ustar * m.v0 = 0) (hδ : 0 < m.margin)
-    {t₀ t₁ : ℝ} {φ : ℝ → State 4} (hφ : IsTrajectoryOn φ m.field t₀ t₁) {l E : ℝ} (hl : 0 < l)
-    (hE : m.energy (φ t₀) ≤ E) :
-    ∀ t ∈ Icc t₀ t₁,
-      |φ t 1 - m.ustar| ≤ (2 / m.Cdc * E / l + l) / 2 *
-        Real.exp (-(m.noSyncRate / 2) * (t - t₀)) := by
-  intro t ht
-  have hd := energy_decay m hC hL hR hs hδ hφ t ht
-  have hd' : m.energy (φ t) ≤ E * Real.exp (-(2 * (m.noSyncRate / 2)) * (t - t₀)) := by
-    rw [show 2 * (m.noSyncRate / 2) = m.noSyncRate by ring]
-    nlinarith [Real.exp_pos (-m.noSyncRate * (t - t₀))]
-  have hCp : 0 ≤ 2 / m.Cdc := by positivity
-  refine Dynamics.abs_le_of_sq_le_exp hl ?_
-  calc (φ t 1 - m.ustar) ^ 2 ≤ 2 / m.Cdc * m.energy (φ t) :=
-        sq_u_err_le_energy_of_no_sync m hC hL hs (φ t)
-    _ ≤ 2 / m.Cdc * (E * Real.exp (-(2 * (m.noSyncRate / 2)) * (t - t₀))) :=
-        mul_le_mul_of_nonneg_left hd' hCp
-    _ = _ := by ring
-
-/-- The `d`-current error `ĩ_d` decays like `e^{−(rate/2)(t − t₀)}` along every segment. -/
-@[tmio TM, powerlib_domain] private theorem coord_decay_d (m : Model) (hC : 0 < m.Cdc)
-    (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hs : m.μ * m.ustar * m.v0 = 0) (hδ : 0 < m.margin)
-    {t₀ t₁ : ℝ} {φ : ℝ → State 4} (hφ : IsTrajectoryOn φ m.field t₀ t₁) {l E : ℝ} (hl : 0 < l)
-    (hE : m.energy (φ t₀) ≤ E) :
-    ∀ t ∈ Icc t₀ t₁,
-      |φ t 2 - m.iHatD (φ t 0)| ≤ (2 / m.Ls * E / l + l) / 2 *
-        Real.exp (-(m.noSyncRate / 2) * (t - t₀)) := by
-  intro t ht
-  have hd := energy_decay m hC hL hR hs hδ hφ t ht
-  have hd' : m.energy (φ t) ≤ E * Real.exp (-(2 * (m.noSyncRate / 2)) * (t - t₀)) := by
-    rw [show 2 * (m.noSyncRate / 2) = m.noSyncRate by ring]
-    nlinarith [Real.exp_pos (-m.noSyncRate * (t - t₀))]
-  have hLp : 0 ≤ 2 / m.Ls := by positivity
-  refine Dynamics.abs_le_of_sq_le_exp hl ?_
-  calc (φ t 2 - m.iHatD (φ t 0)) ^ 2 ≤ 2 / m.Ls * m.energy (φ t) :=
-        sq_d_err_le_energy_of_no_sync m hC hL hs (φ t)
-    _ ≤ 2 / m.Ls * (E * Real.exp (-(2 * (m.noSyncRate / 2)) * (t - t₀))) :=
-        mul_le_mul_of_nonneg_left hd' hLp
-    _ = _ := by ring
-
-/-- The `q`-current error `ĩ_q` decays like `e^{−(rate/2)(t − t₀)}` along every segment. -/
-@[tmio TM, powerlib_domain] private theorem coord_decay_q (m : Model) (hC : 0 < m.Cdc)
-    (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hs : m.μ * m.ustar * m.v0 = 0) (hδ : 0 < m.margin)
-    {t₀ t₁ : ℝ} {φ : ℝ → State 4} (hφ : IsTrajectoryOn φ m.field t₀ t₁) {l E : ℝ} (hl : 0 < l)
-    (hE : m.energy (φ t₀) ≤ E) :
-    ∀ t ∈ Icc t₀ t₁,
-      |φ t 3 - m.iHatQ (φ t 0)| ≤ (2 / m.Ls * E / l + l) / 2 *
-        Real.exp (-(m.noSyncRate / 2) * (t - t₀)) := by
-  intro t ht
-  have hd := energy_decay m hC hL hR hs hδ hφ t ht
-  have hd' : m.energy (φ t) ≤ E * Real.exp (-(2 * (m.noSyncRate / 2)) * (t - t₀)) := by
-    rw [show 2 * (m.noSyncRate / 2) = m.noSyncRate by ring]
-    nlinarith [Real.exp_pos (-m.noSyncRate * (t - t₀))]
-  have hLp : 0 ≤ 2 / m.Ls := by positivity
-  refine Dynamics.abs_le_of_sq_le_exp hl ?_
-  calc (φ t 3 - m.iHatQ (φ t 0)) ^ 2 ≤ 2 / m.Ls * m.energy (φ t) :=
-        sq_q_err_le_energy_of_no_sync m hC hL hs (φ t)
-    _ ≤ 2 / m.Ls * (E * Real.exp (-(2 * (m.noSyncRate / 2)) * (t - t₀))) :=
-        mul_le_mul_of_nonneg_left hd' hLp
-    _ = _ := by ring
-
 @[tmio M, powerlib_domain] private theorem hasDerivWithinAt_angle (m : Model) {φ : ℝ → State 4} {s : Set ℝ} {t : ℝ}
     (h : HasDerivWithinAt φ (m.field (φ t)) s t) :
     HasDerivWithinAt (fun τ => φ τ 0) (m.η * (φ t 1 - m.ustar)) s t := by
@@ -1383,210 +1150,6 @@ on the model, not a connection conclusion. -/
   convert h0 using 1
   simp only [Model.field, Model.ω0, PiLp.toLp_apply, Matrix.cons_val_zero]
   ring
-
-/-- **No synchronizing torque, `margin > 0`: every forward solution converges to an equilibrium**
-`(θ∞, u*, î(θ∞))` of the continuum `{(θ, u*, î(θ))}`: `ũ_dc, ĩ_dq → 0` exponentially and the angle
-settles (`θ' = η ũ` is integrable), it does not drift. -/
-@[tmio TM, powerlib_domain] private theorem tendsto_equilibrium_of_no_sync (m : Model) (hC : 0 < m.Cdc) (hL : 0 < m.Ls)
-    (hR : 0 < m.Rs) (hs : m.μ * m.ustar * m.v0 = 0) (hδ : 0 < m.margin) {φ : ℝ → State 4}
-    (hφ : IsIntegralCurveOn φ (fun _ x => m.field x) (Ici 0)) :
-    ∃ θ : ℝ, Tendsto φ atTop (𝓝 (WithLp.toLp 2 ![θ, m.ustar, m.iHatD θ, m.iHatQ θ])) := by
-  have hρ := noSyncRate_pos m hC hL hR hδ
-  set E₀ := m.energy (φ 0)
-  have hbu : ∀ t, 0 ≤ t →
-      |φ t 1 - m.ustar| ≤ (2 / m.Cdc * E₀ / 1 + 1) / 2 * Real.exp (-(m.noSyncRate / 2) * t) :=
-    fun t ht => by
-      have := coord_decay_u m hC hL hR hs hδ
-        (hφ.mono Icc_subset_Ici_self : IsTrajectoryOn φ m.field 0 t)
-        one_pos le_rfl t ⟨ht, le_rfl⟩
-      simpa using this
-  have hbd : ∀ t, 0 ≤ t →
-      |φ t 2 - m.iHatD (φ t 0)| ≤
-        (2 / m.Ls * E₀ / 1 + 1) / 2 * Real.exp (-(m.noSyncRate / 2) * t) :=
-    fun t ht => by
-      have := coord_decay_d m hC hL hR hs hδ
-        (hφ.mono Icc_subset_Ici_self : IsTrajectoryOn φ m.field 0 t)
-        one_pos le_rfl t ⟨ht, le_rfl⟩
-      simpa using this
-  have hbq : ∀ t, 0 ≤ t →
-      |φ t 3 - m.iHatQ (φ t 0)| ≤
-        (2 / m.Ls * E₀ / 1 + 1) / 2 * Real.exp (-(m.noSyncRate / 2) * t) :=
-    fun t ht => by
-      have := coord_decay_q m hC hL hR hs hδ
-        (hφ.mono Icc_subset_Ici_self : IsTrajectoryOn φ m.field 0 t)
-        one_pos le_rfl t ⟨ht, le_rfl⟩
-      simpa using this
-  have hexp : Tendsto (fun t => Real.exp (-(m.noSyncRate / 2) * t)) atTop (𝓝 0) :=
-    Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith))
-  have sq0 : ∀ (g : ℝ → ℝ) (A : ℝ), (∀ t, 0 ≤ t → |g t| ≤ A * Real.exp (-(m.noSyncRate / 2) * t)) →
-      Tendsto g atTop (𝓝 0) := fun g A h => by
-    have hA : Tendsto (fun t => A * Real.exp (-(m.noSyncRate / 2) * t)) atTop (𝓝 0) := by
-      have := hexp.const_mul A
-      rwa [mul_zero] at this
-    refine squeeze_zero_norm' ?_ hA
-    filter_upwards [eventually_ge_atTop 0] with t ht
-    rw [Real.norm_eq_abs]
-    exact h t ht
-  obtain ⟨θ, hθ⟩ := Dynamics.exists_tendsto_of_abs_deriv_le_exp (θ := fun t => φ t 0)
-    (θ' := fun t => m.η * (φ t 1 - m.ustar)) (A := |m.η| * ((2 / m.Cdc * E₀ / 1 + 1) / 2))
-    (t₀ := 0) (half_pos hρ) (fun t ht => hasDerivWithinAt_angle m (hφ t ht))
-    (fun t ht => by
-      rw [abs_mul, sub_zero, mul_assoc]
-      exact mul_le_mul_of_nonneg_left (hbu t ht) (abs_nonneg _))
-  refine ⟨θ, Dynamics.tendsto_euclidean_of_coord fun i => ?_⟩
-  have hu := sq0 _ _ fun t ht => hbu t ht
-  have hd := sq0 _ _ fun t ht => hbd t ht
-  have hq := sq0 _ _ fun t ht => hbq t ht
-  fin_cases i
-  · simpa using hθ
-  · simpa using hu.add_const m.ustar
-  · simpa using hd.add (((iHatD_continuous m).tendsto _).comp hθ)
-  · simpa using hq.add (((iHatQ_continuous m).tendsto _).comp hθ)
-
-/-- **Lyapunov stability without synchronizing torque**: with `C_dc, L_s, R_s > 0`,
-`μ u* v₀ = 0` and `margin > 0` the operating point is Lyapunov stable; the angle moves by at most a
-multiple of the initial deviation. -/
-@[tmio TM, powerlib_domain] theorem mem_den_lyapunovStable_of_no_sync (m : Model) (hC : 0 < m.Cdc)
-    (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hs : m.μ * m.ustar * m.v0 = 0) (hδ : 0 < m.margin) :
-    connection% (m ∈ family.den (.flow .lyapunovStable)) := by
-  unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow')]
-  change LyapunovStable m.field m.point
-  have hN := N_pos m hR
-  have hρ := noSyncRate_pos m hC hL hR hδ
-  obtain ⟨Λ, hΛdef⟩ : ∃ Λ, Λ = (|m.Rs * (m.μ * m.ustar)| + |m.ω0 * m.Ls * (m.μ * m.ustar)|) /
-      m.N := ⟨_, rfl⟩
-  have hΛ : 0 ≤ Λ := by rw [hΛdef]; positivity
-  obtain ⟨κ₀, hκ₀⟩ : ∃ κ₀, κ₀ = m.Cdc / 2 + m.Ls * (1 + Λ) ^ 2 := ⟨_, rfl⟩
-  have hκ0 : 0 ≤ κ₀ := by rw [hκ₀]; positivity
-  obtain ⟨cu, hcu⟩ : ∃ cu, cu = 2 / m.Cdc * κ₀ := ⟨_, rfl⟩
-  obtain ⟨ce, hce⟩ : ∃ ce, ce = 2 / m.Ls * κ₀ := ⟨_, rfl⟩
-  have hcu0 : 0 ≤ cu := by rw [hcu]; positivity
-  have hce0 : 0 ≤ ce := by rw [hce]; positivity
-  obtain ⟨Kθ, hKθ⟩ : ∃ Kθ, Kθ = 1 + |m.η| * (cu + 1) / m.noSyncRate := ⟨_, rfl⟩
-  have hKθ0 : 0 ≤ Kθ := by rw [hKθ]; positivity
-  obtain ⟨K, hK⟩ : ∃ K, K = (1 + 2 * Λ) * Kθ + (cu + 1) / 2 + (ce + 1) := ⟨_, rfl⟩
-  have hK0 : 0 ≤ K := by rw [hK]; positivity
-  intro ε hε
-  refine ⟨ε / (K + 1), by positivity, fun t₀ t₁ φ hφ h0 t ht => ?_⟩
-  obtain ⟨δ, hδdef⟩ : ∃ δ, δ = ε / (K + 1) := ⟨_, rfl⟩
-  rw [← hδdef] at h0
-  have hδ0 : 0 < δ := by rw [hδdef]; positivity
-  have hKδ : K * δ < ε := by
-    rw [hδdef, mul_div_assoc', div_lt_iff₀ (by linarith)]
-    linarith
-  have hr : ‖φ t₀ - m.point‖ < δ := h0
-  have hc : ∀ i, |(φ t₀ - m.point) i| ≤ ‖φ t₀ - m.point‖ := fun i => by
-    simpa using PiLp.norm_apply_le (φ t₀ - m.point) i
-  have p0 : m.point 0 = 0 := by simp [Model.point]
-  have p1 : m.point 1 = m.ustar := by simp [Model.point]
-  have p2 : m.point 2 = m.iHatD 0 := by simp [Model.point]
-  have p3 : m.point 3 = m.iHatQ 0 := by simp [Model.point]
-  have hθ0 : |φ t₀ 0| ≤ δ := by
-    have := hc 0
-    rw [PiLp.sub_apply, p0, sub_zero] at this
-    linarith
-  have hu0 : |φ t₀ 1 - m.ustar| ≤ δ := by
-    have := hc 1
-    rw [PiLp.sub_apply, p1] at this
-    linarith
-  have hd0 : |φ t₀ 2 - m.iHatD 0| ≤ δ := by
-    have := hc 2
-    rw [PiLp.sub_apply, p2] at this
-    linarith
-  have hq0 : |φ t₀ 3 - m.iHatQ 0| ≤ δ := by
-    have := hc 3
-    rw [PiLp.sub_apply, p3] at this
-    linarith
-  have hD := abs_iHatD_sub_le m hN (φ t₀ 0)
-  have hQ := abs_iHatQ_sub_le m hN (φ t₀ 0)
-  rw [← hΛdef] at hD hQ
-  have hΛθ0 := mul_le_mul_of_nonneg_left hθ0 hΛ
-  have he1 : |φ t₀ 2 - m.iHatD (φ t₀ 0)| ≤ (1 + Λ) * δ := by
-    have := abs_sub_le (φ t₀ 2) (m.iHatD 0) (m.iHatD (φ t₀ 0))
-    rw [abs_sub_comm (m.iHatD 0)] at this
-    linarith
-  have he2 : |φ t₀ 3 - m.iHatQ (φ t₀ 0)| ≤ (1 + Λ) * δ := by
-    have := abs_sub_le (φ t₀ 3) (m.iHatQ 0) (m.iHatQ (φ t₀ 0))
-    rw [abs_sub_comm (m.iHatQ 0)] at this
-    linarith
-  have hE0 : m.energy (φ t₀) ≤ κ₀ * δ ^ 2 := by
-    rw [energy_eq_of_no_sync m hs, hκ₀]
-    have a : (φ t₀ 1 - m.ustar) ^ 2 ≤ δ ^ 2 := by
-      rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hu0 2
-    have b : (φ t₀ 2 - m.iHatD (φ t₀ 0)) ^ 2 ≤ ((1 + Λ) * δ) ^ 2 := by
-      rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) he1 2
-    have c : (φ t₀ 3 - m.iHatQ (φ t₀ 0)) ^ 2 ≤ ((1 + Λ) * δ) ^ 2 := by
-      rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) he2 2
-    have hC2 : 0 ≤ m.Cdc / 2 := by positivity
-    have hL2 : 0 ≤ m.Ls / 2 := by positivity
-    have i1 := mul_le_mul_of_nonneg_left a hC2
-    have i2 := mul_le_mul_of_nonneg_left (add_le_add b c) hL2
-    have e : m.Ls / 2 * (((1 + Λ) * δ) ^ 2 + ((1 + Λ) * δ) ^ 2) = m.Ls * (1 + Λ) ^ 2 * δ ^ 2 := by
-      ring
-    linarith
-  have hdecu := coord_decay_u m hC hL hR hs hδ hφ hδ0 hE0
-  have hdecd := coord_decay_d m hC hL hR hs hδ hφ hδ0 hE0
-  have hdecq := coord_decay_q m hC hL hR hs hδ hφ hδ0 hE0
-  have hsimp_u : (2 / m.Cdc * (κ₀ * δ ^ 2) / δ + δ) / 2 = (cu + 1) * δ / 2 := by
-    rw [hcu]; field_simp
-  have hsimp_e : (2 / m.Ls * (κ₀ * δ ^ 2) / δ + δ) / 2 = (ce + 1) * δ / 2 := by
-    rw [hce]; field_simp
-  -- the angle moves little
-  have hθ : |φ t 0 - φ t₀ 0| ≤ |m.η| * ((cu + 1) * δ / 2) / (m.noSyncRate / 2) :=
-    Dynamics.abs_sub_le_of_abs_deriv_le_exp (θ := fun τ => φ τ 0)
-      (θ' := fun τ => m.η * (φ τ 1 - m.ustar)) (half_pos hρ)
-      (fun τ hτ => hasDerivWithinAt_angle m (hφ τ hτ))
-      (fun τ hτ => by
-        rw [abs_mul, mul_assoc, ← hsimp_u]
-        exact mul_le_mul_of_nonneg_left (hdecu τ hτ) (abs_nonneg _)) t ht
-  have hθt : |φ t 0| ≤ δ * Kθ := by
-    have h1 := abs_sub_abs_le_abs_sub (φ t 0) (φ t₀ 0)
-    have h2 : |m.η| * ((cu + 1) * δ / 2) / (m.noSyncRate / 2) = δ * (Kθ - 1) := by
-      rw [hKθ]
-      field_simp
-      ring
-    rw [h2] at hθ
-    linarith
-  have hut := hdecu t ht
-  have hdt := hdecd t ht
-  have hqt := hdecq t ht
-  rw [hsimp_u] at hut
-  rw [hsimp_e] at hdt hqt
-  have hx : Real.exp (-(m.noSyncRate / 2) * (t - t₀)) ≤ 1 := by
-    rw [Real.exp_le_one_iff]
-    have := mul_nonneg (half_pos hρ).le (sub_nonneg.mpr ht.1)
-    linarith
-  have hp1 : (0 : ℝ) ≤ (cu + 1) * δ / 2 := by positivity
-  have hp2 : (0 : ℝ) ≤ (ce + 1) * δ / 2 := by positivity
-  have hut' : |φ t 1 - m.ustar| ≤ (cu + 1) * δ / 2 := by
-    have := mul_le_mul_of_nonneg_left hx hp1
-    linarith
-  have hdt' : |φ t 2 - m.iHatD (φ t 0)| ≤ (ce + 1) * δ / 2 := by
-    have := mul_le_mul_of_nonneg_left hx hp2
-    linarith
-  have hqt' : |φ t 3 - m.iHatQ (φ t 0)| ≤ (ce + 1) * δ / 2 := by
-    have := mul_le_mul_of_nonneg_left hx hp2
-    linarith
-  have hDt := abs_iHatD_sub_le m hN (φ t 0)
-  have hQt := abs_iHatQ_sub_le m hN (φ t 0)
-  rw [← hΛdef] at hDt hQt
-  have h2 : |φ t 2 - m.iHatD 0| ≤ (ce + 1) * δ / 2 + Λ * |φ t 0| := by
-    have := abs_sub_le (φ t 2) (m.iHatD (φ t 0)) (m.iHatD 0)
-    linarith
-  have h3 : |φ t 3 - m.iHatQ 0| ≤ (ce + 1) * δ / 2 + Λ * |φ t 0| := by
-    have := abs_sub_le (φ t 3) (m.iHatQ (φ t 0)) (m.iHatQ 0)
-    linarith
-  have hn := Dynamics.norm_le_sum_abs (φ t - m.point)
-  rw [Fin.sum_univ_four, PiLp.sub_apply, PiLp.sub_apply, PiLp.sub_apply, PiLp.sub_apply, p0, p1,
-    p2, p3, sub_zero] at hn
-  have hΛθ := mul_le_mul_of_nonneg_left hθt hΛ
-  have hfin : |φ t 0| + |φ t 1 - m.ustar| + |φ t 2 - m.iHatD 0| + |φ t 3 - m.iHatQ 0| ≤ K * δ := by
-    have e : K * δ = δ * Kθ + 2 * (Λ * (δ * Kθ)) + (cu + 1) * δ / 2 + 2 * ((ce + 1) * δ / 2) := by
-      rw [hK]; ring
-    rw [e]
-    linarith
-  linarith
 
 /-! ### Family conclusions without synchronizing torque -/
 
@@ -1602,7 +1165,7 @@ point. -/
     connection% (m ∉ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold powerlib.TMIO.Statement
   rw [mem_den_flow']
-  have hN := N_pos m hR
+  have hN := N_pos m hR.ne'
   have hκ := kappa_eq_zero_of_no_sync m hs
   set Λ := (|m.Rs * (m.μ * m.ustar)| + |m.ω0 * m.Ls * (m.μ * m.ustar)|) / m.N
   have hΛ : 0 ≤ Λ := by positivity
@@ -1640,39 +1203,6 @@ point. -/
   rw [mem_den_flow'] at h h2
   exact h2 (Flow.locallyExponentiallyStable_localAsymptoticStable h)
 
-/-- A stiff-grid model without grid voltage (`v₀ = 0`, so no synchronizing torque) and with
-`margin = 7/8 > 0`: `C_dc = L_s = R_s = η = μ = u*_dc = 1`, `G_dc = 1`, `K_p = 0`. -/
-def noSyncModel : Model :=
-  { dcLink := ⟨1, 1, 0⟩, Kp := 0, η := 1, μ := 1, ustar := 1, v0 := 0, filter := ⟨1, 1, 0⟩,
-    dcLink_noInd := rfl, filter_noCap := rfl }
-
-/-- Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem noSyncModel_margin : noSyncModel.margin = 7 / 8 := by
-  simp [Model.margin, Model.N, Model.ω0, noSyncModel]
-  norm_num
-
-/-- The model without synchronizing torque is Lyapunov stable. -/
-@[tmio TM, powerlib_domain] theorem noSyncModel_mem_den_lyapunovStable :
-    connection% (noSyncModel ∈ family.den (.flow .lyapunovStable)) :=
-  mem_den_lyapunovStable_of_no_sync noSyncModel (by norm_num [noSyncModel])
-    (by norm_num [noSyncModel]) (by norm_num [noSyncModel]) (by norm_num [noSyncModel])
-    (by rw [noSyncModel_margin]; norm_num)
-
-/-- **Boundary**: the Lyapunov translation `{physical, synchronizing, dissipative}` of
-`MatchingStiffGrid.family` is sound but **not exact** — `noSyncModel` violates `synchronizing`
-(`μ u* v₀ = 0`) and is Lyapunov stable. -/
-@[tmio TM, powerlib_domain] theorem not_exact_lyapunovStable :
-    connection% (¬ family.Exact (.flow .lyapunovStable)) := by
-  unfold powerlib.TMIO.Statement
-  refine Spectral.not_exact_of_witness noSyncModel_mem_den_lyapunovStable
-    (q := .synchronizing) (by
-      show Requirement.synchronizing ∈ translate (.flow .lyapunovStable)
-      simp [translate]) fun hd => ?_
-  have : (0 : ℝ) < 0 := by
-    have hd' : 0 < noSyncModel.μ * noSyncModel.ustar * noSyncModel.v0 := hd
-    simp [noSyncModel] at hd'
-  exact lt_irrefl _ this
-
 /-! ### No modulation and no damping: `μ = 0`, `margin = 0` -/
 
 /-- With `μ = 0` and `margin = 0` the DC error is conserved along every forward solution:
@@ -1706,7 +1236,7 @@ def noSyncModel : Model :=
     (hm : m.margin = 0) (a θ₀ : ℝ) :
     IsIntegralCurveOn (fun t => WithLp.toLp 2 ![θ₀ + m.η * a * t, m.ustar + a, m.iHatD θ₀,
       m.iHatQ θ₀]) (fun _ x => m.field x) univ := by
-  have hN := (N_pos m hR).ne'
+  have hN := (N_pos m hR.ne').ne'
   have hG : m.Gdc = -m.Kp := by
     have : m.margin = m.Gdc + m.Kp := by simp [Model.margin, hμ]
     linarith
@@ -1722,13 +1252,13 @@ def noSyncModel : Model :=
         PiLp.toLp_apply,
         Matrix.cons_val_zero, Matrix.cons_val_one, Fin.isValue, Fin.mk_one]
       ring
-    · simp only [Model.field, Model.iHatD, Model.iHatQ, hμ, PiLp.toLp_apply,
+    · simp only [Model.field, Model.cD, Model.cQ, hμ, PiLp.toLp_apply,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
         Matrix.head_cons, Matrix.tail_cons, Fin.isValue, Fin.reduceFinMk]
       field_simp
       simp only [Model.N]
       ring
-    · simp only [Model.field, Model.iHatD, Model.iHatQ, hμ, PiLp.toLp_apply,
+    · simp only [Model.field, Model.cD, Model.cQ, hμ, PiLp.toLp_apply,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
         Matrix.head_cons, Matrix.tail_cons, Fin.isValue, Fin.reduceFinMk]
       field_simp
@@ -1811,7 +1341,7 @@ angle drift away linearly. -/
     field_simp
   linarith
 
-/-! ### Modulation without synchronizing torque at `margin = 0`: `μ ≠ 0`, `u* v₀ = 0` -/
+/-! ### Convergence without synchronizing torque: `margin > 0` or `μ ≠ 0` -/
 
 /-- **LaSalle set at `margin = 0` without synchronizing torque** (`μ ≠ 0`, `μ u* v₀ = 0`): a
 solution segment of positive length staying on the cylinder where `dH/dt = 0` starts at
@@ -1824,7 +1354,7 @@ forces `μ ũ (s/L_s − u*η c/R_s) = 0 = μ ũ (c/L_s + u*η s/R_s)`, hence `�
     (hE : ∀ t ∈ Icc 0 T, ψ t 0 ^ 2 + ψ t 1 ^ 2 = 1 ∧
       fderiv ℝ m.cylEnergy (ψ t) (m.cylField (ψ t)) = 0) :
     ψ 0 2 = m.ustar ∧ ψ 0 3 = m.cD (ψ 0 0) (ψ 0 1) ∧ ψ 0 4 = m.cQ (ψ 0 0) (ψ 0 1) := by
-  have hN := N_pos m hR
+  have hN := N_pos m hR.ne'
   have hκ := kappa_eq_zero_of_no_sync m hs
   have hk := k_eq_zero_of_no_sync m hs
   have hrel := fun t (ht : t ∈ Icc 0 T) =>
@@ -1940,55 +1470,28 @@ forces `μ ũ (s/L_s − u*η c/R_s) = 0 = μ ũ (c/L_s + u*η s/R_s)`, hence `�
   rw [hu0, sub_self, mul_zero, zero_mul] at r3 r4
   exact ⟨hu0, by linarith, by linarith⟩
 
-/-- **Modulation without synchronizing torque at `margin = 0`** (`μ ≠ 0`, `u* v₀ = 0`): every
+/-- **No synchronizing torque, `margin > 0` or `μ ≠ 0`** (`u* v₀ = 0` when `μ ≠ 0`): every
 forward solution has `ũ_dc → 0` and `ĩ_dq → 0` (uniformly in the angle), by LaSalle on the
-cylinder. -/
-@[tmio TM, powerlib_domain] private theorem tendsto_error_of_no_sync_margin_zero (m : Model) (hC : 0 < m.Cdc)
-    (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hμ : m.μ ≠ 0) (hs : m.μ * m.ustar * m.v0 = 0)
-    (hm : m.margin = 0) {φ : ℝ → State 4}
+cylinder: with `margin > 0` the LaSalle set is `ũ = 0, ĩ = 0` (`cylLie_eq_zero`), at
+`margin = 0` the segment argument `no_sync_margin_zero_segment` applies. -/
+@[tmio TM, powerlib_domain] private theorem tendsto_error_of_no_sync (m : Model) (hC : 0 < m.Cdc)
+    (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hs : m.μ * m.ustar * m.v0 = 0) (hδ : 0 ≤ m.margin)
+    (hμ : 0 < m.margin ∨ m.μ ≠ 0) {φ : ℝ → State 4}
     (hφ : IsIntegralCurveOn φ (fun _ x => m.field x) (Ici 0)) :
     Tendsto (fun t => φ t 1 - m.ustar) atTop (𝓝 0) ∧
       Tendsto (fun t => φ t 2 - m.iHatD (φ t 0)) atTop (𝓝 0) ∧
       Tendsto (fun t => φ t 3 - m.iHatQ (φ t 0)) atTop (𝓝 0) := by
-  have hψ := Dynamics.LaSalle.isIntegralCurveOn_comp_of_fderiv
-    (cyl_contDiff.differentiable (by norm_num)) (fderiv_cyl_field m) hφ
-  have hT : Tendsto (fun t => cyl (φ t)) atTop (𝓝ˢ {y : State 5 | y 2 = m.ustar ∧
-      y 3 = m.cD (y 0) (y 1) ∧ y 4 = m.cQ (y 0) (y 1)}) := by
-    refine Dynamics.LaSalle.lasalle_levelSet (h := fun y : State 5 => y 0 ^ 2 + y 1 ^ 2) (c₀ := 1)
-      (c := m.cylEnergy (cyl (φ 0))) (cylField_contDiff m)
-      (circle_contDiff.differentiable (by norm_num)) (cylEnergy_contDiff m)
-      (fderiv_circle_cylField m)
-      (fun y hy => (cylLie_le m hR hL.ne' hC.ne' hy).trans
-        (by rw [hm]; simp))
-      (isCompact_cylSublevel m hC hL hR _) ?_ hψ (by simp) le_rfl
-    refine Dynamics.LaSalle.lasalle_condition_of_trajectories_mem (cylField_contDiff m) ?_
-    intro T ψ hT hψ hstay
-    exact no_sync_margin_zero_segment m hC hL hR hμ hs hm hT hψ fun t ht =>
-      ⟨(hstay t ht).1.1, (hstay t ht).2⟩
-  have c5 : ∀ j : Fin 5, Continuous (fun y : State 5 => y j) := fun j =>
-    (Dynamics.contDiff_coord (k := 1) j).continuous
-  have hcD : Continuous (fun y : State 5 => y 3 - m.cD (y 0) (y 1)) := by
-    have h0 := c5 0
-    have h1 := c5 1
-    have h3 := c5 3
-    unfold Model.cD
-    fun_prop
-  have hcQ : Continuous (fun y : State 5 => y 4 - m.cQ (y 0) (y 1)) := by
-    have h0 := c5 0
-    have h1 := c5 1
-    have h4 := c5 4
-    unfold Model.cQ
-    fun_prop
-  refine ⟨?_, ?_, ?_⟩
-  · have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT ((c5 2).sub continuous_const)
-      (fun y hy => sub_eq_zero.mpr hy.1)
-    simpa using this
-  · have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT hcD
-      (fun y hy => sub_eq_zero.mpr hy.2.1)
-    simpa [cD_cos_sin] using this
-  · have := Dynamics.LaSalle.tendsto_zero_of_tendsto_nhdsSet hT hcQ
-      (fun y hy => sub_eq_zero.mpr hy.2.2)
-    simpa [cQ_cos_sin] using this
+  refine tendsto_errors_of_tendsto_cyl m (M := {y : State 5 | y 2 = m.ustar ∧
+      y 3 = m.cD (y 0) (y 1) ∧ y 4 = m.cQ (y 0) (y 1)}) ?_ fun y hy => hy
+  refine tendsto_cyl_of_lasalle m hC hL hR hδ (fun _ => ?_) hφ
+  rcases hδ.lt_or_eq with hδ' | hm
+  · intro N hN _ y hy
+    obtain ⟨⟨hy1, -⟩, h0⟩ := hN hy
+    exact cylLie_eq_zero m hR hL hC hδ' hy1 h0
+  refine Dynamics.LaSalle.lasalle_condition_of_trajectories_mem (cylField_contDiff m) ?_
+  intro T ψ hT hψ hstay
+  exact no_sync_margin_zero_segment m hC hL hR (hμ.resolve_left (by rw [← hm]; exact lt_irrefl 0))
+    hs hm.symm hT hψ fun t ht => ⟨(hstay t ht).1.1, (hstay t ht).2⟩
 
 namespace Model
 variable (m : Model)
@@ -2004,42 +1507,44 @@ def redField (z : State 3) : State 3 :=
     (-(m.ω0 * m.Ls * z 1 + m.Rs * z 2)) / m.Ls - m.μ * m.Rs ^ 2 / (m.N * m.Ls) * z 0 -
       m.η * z 0 * z 1]
 
-/-- The reduction `x ↦ (ũ_dc, R_θᵀ (i_dq − î_dq(θ)))`. -/
+/-- The reduction `x ↦ (ũ_dc, R_θᵀ (i_dq − î_dq(θ)))`: the current error in the rotating frame,
+`R_θᵀ = T(θ)` the Park rows `Transform.parkD`, `Transform.parkQ`. -/
 def red (x : State 4) : State 3 :=
   WithLp.toLp 2 ![x 1 - m.ustar,
-    Real.cos (x 0) * (x 2 - m.iHatD (x 0)) + Real.sin (x 0) * (x 3 - m.iHatQ (x 0)),
-    -Real.sin (x 0) * (x 2 - m.iHatD (x 0)) + Real.cos (x 0) * (x 3 - m.iHatQ (x 0))]
+    Transform.parkD (x 0) (x 2 - m.iHatD (x 0)) (x 3 - m.iHatQ (x 0)),
+    Transform.parkQ (x 0) (x 2 - m.iHatD (x 0)) (x 3 - m.iHatQ (x 0))]
 
 end Model
 
 /-- Rotated internal model `R_θᵀ î(θ)`, both components. Static evidence on the model, not a
 connection conclusion. -/
 @[tmio M, powerlib_domain] theorem rot_iHat_eq (m : Model) (hN : m.N ≠ 0) (θ : ℝ) :
-    Real.cos θ * m.iHatD θ + Real.sin θ * m.iHatQ θ =
+    Transform.parkD θ (m.iHatD θ) (m.iHatQ θ) =
         (m.ω0 * m.Ls * m.v0 * Real.cos θ + m.Rs * m.v0 * Real.sin θ -
           m.ω0 * m.Ls * (m.μ * m.ustar)) / m.N ∧
-      -Real.sin θ * m.iHatD θ + Real.cos θ * m.iHatQ θ =
+      Transform.parkQ θ (m.iHatD θ) (m.iHatQ θ) =
         (-(m.ω0 * m.Ls * m.v0 * Real.sin θ) + m.Rs * m.v0 * Real.cos θ - m.Rs * (m.μ * m.ustar)) /
           m.N := by
   have hsc := Real.sin_sq_add_cos_sq θ
   constructor
-  · simp only [Model.iHatD, Model.iHatQ]
+  · simp only [Transform.parkD, Model.cD, Model.cQ]
     field_simp
     linear_combination (-(m.ω0 * m.Ls * (m.μ * m.ustar))) * hsc
-  · simp only [Model.iHatD, Model.iHatQ]
+  · simp only [Transform.parkQ, Model.cD, Model.cQ]
     field_simp
     linear_combination (-(m.Rs * (m.μ * m.ustar))) * hsc
 
 /-- Rotated slope `R_θᵀ î'(θ)` of the internal model, both components. Static evidence on the
 model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem rot_iHat_deriv_eq (m : Model) (hN : m.N ≠ 0) (θ : ℝ) :
-    Real.cos θ * (m.μ * m.ustar * (m.Rs * Real.cos θ + m.ω0 * m.Ls * Real.sin θ) / m.N) +
-        Real.sin θ * (m.μ * m.ustar * (m.Rs * Real.sin θ - m.ω0 * m.Ls * Real.cos θ) / m.N) =
+    Transform.parkD θ (m.μ * m.ustar * (m.Rs * Real.cos θ + m.ω0 * m.Ls * Real.sin θ) / m.N)
+        (m.μ * m.ustar * (m.Rs * Real.sin θ - m.ω0 * m.Ls * Real.cos θ) / m.N) =
         m.μ * m.ustar * m.Rs / m.N ∧
-      -Real.sin θ * (m.μ * m.ustar * (m.Rs * Real.cos θ + m.ω0 * m.Ls * Real.sin θ) / m.N) +
-        Real.cos θ * (m.μ * m.ustar * (m.Rs * Real.sin θ - m.ω0 * m.Ls * Real.cos θ) / m.N) =
+      Transform.parkQ θ (m.μ * m.ustar * (m.Rs * Real.cos θ + m.ω0 * m.Ls * Real.sin θ) / m.N)
+        (m.μ * m.ustar * (m.Rs * Real.sin θ - m.ω0 * m.Ls * Real.cos θ) / m.N) =
         -(m.μ * m.ustar * m.ω0 * m.Ls) / m.N := by
   have hsc := Real.sin_sq_add_cos_sq θ
+  simp only [Transform.parkD, Transform.parkQ]
   constructor
   · field_simp
     linear_combination (m.μ * m.ustar * m.Rs) * hsc
@@ -2051,22 +1556,23 @@ evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem red_field_identity (m : Model) (hN : m.N ≠ 0) (hL : m.Ls ≠ 0)
     (hκ : m.κ = 0) (x : State 4) :
     m.field x 1 = m.redField (m.red x) 0 ∧
-    -Real.sin (x 0) * m.field x 0 * (x 2 - m.iHatD (x 0)) +
-        Real.cos (x 0) * (m.field x 2 - m.μ * m.ustar *
-          (m.Rs * Real.cos (x 0) + m.ω0 * m.Ls * Real.sin (x 0)) / m.N * m.field x 0) +
-        (Real.cos (x 0) * m.field x 0 * (x 3 - m.iHatQ (x 0)) +
-          Real.sin (x 0) * (m.field x 3 - m.μ * m.ustar *
-            (m.Rs * Real.sin (x 0) - m.ω0 * m.Ls * Real.cos (x 0)) / m.N * m.field x 0)) =
+    Transform.parkD (x 0)
+        (m.field x 2 - m.μ * m.ustar *
+          (m.Rs * Real.cos (x 0) + m.ω0 * m.Ls * Real.sin (x 0)) / m.N * m.field x 0)
+        (m.field x 3 - m.μ * m.ustar *
+          (m.Rs * Real.sin (x 0) - m.ω0 * m.Ls * Real.cos (x 0)) / m.N * m.field x 0) +
+      m.field x 0 * Transform.parkQ (x 0) (x 2 - m.iHatD (x 0)) (x 3 - m.iHatQ (x 0)) =
       m.redField (m.red x) 1 ∧
-    -Real.cos (x 0) * m.field x 0 * (x 2 - m.iHatD (x 0)) +
-        -Real.sin (x 0) * (m.field x 2 - m.μ * m.ustar *
-          (m.Rs * Real.cos (x 0) + m.ω0 * m.Ls * Real.sin (x 0)) / m.N * m.field x 0) +
-        (-Real.sin (x 0) * m.field x 0 * (x 3 - m.iHatQ (x 0)) +
-          Real.cos (x 0) * (m.field x 3 - m.μ * m.ustar *
-            (m.Rs * Real.sin (x 0) - m.ω0 * m.Ls * Real.cos (x 0)) / m.N * m.field x 0)) =
+    Transform.parkQ (x 0)
+        (m.field x 2 - m.μ * m.ustar *
+          (m.Rs * Real.cos (x 0) + m.ω0 * m.Ls * Real.sin (x 0)) / m.N * m.field x 0)
+        (m.field x 3 - m.μ * m.ustar *
+          (m.Rs * Real.sin (x 0) - m.ω0 * m.Ls * Real.cos (x 0)) / m.N * m.field x 0) -
+      m.field x 0 * Transform.parkD (x 0) (x 2 - m.iHatD (x 0)) (x 3 - m.iHatQ (x 0)) =
       m.redField (m.red x) 2 := by
   obtain ⟨hY, hZ⟩ := rot_iHat_eq m hN (x 0)
   obtain ⟨hX, hW⟩ := rot_iHat_deriv_eq m hN (x 0)
+  simp only [Transform.parkD, Transform.parkQ] at hY hZ hX hW ⊢
   have hsc := Real.sin_sq_add_cos_sq (x 0)
   have hN1 : (m.Rs ^ 2 + m.ω0 ^ 2 * m.Ls ^ 2) / m.N = 1 := by
     rw [div_eq_one_iff_eq hN]
@@ -2077,17 +1583,17 @@ evidence on the model, not a connection conclusion. -/
     ring
   refine ⟨?_, ?_, ?_⟩
   · simp only [Model.field, Model.redField, Model.red, Model.idc, Model.ixHat, Transform.parkQ,
-      hκ, PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.head_cons, Matrix.tail_cons]
+      Transform.parkD, hκ, PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
     ring
-  · simp only [Model.field, Model.redField, Model.red, PiLp.toLp_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons,
-      Matrix.tail_cons, Model.ω0] at hY hZ hX hW hN1 ⊢
+  · simp only [Model.field, Model.redField, Model.red, Transform.parkD, Transform.parkQ,
+      PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, Model.ω0] at hY hZ hX hW hN1 ⊢
     linear_combination (-(m.η * x 1 - m.η * m.ustar)) * hX + (-m.Rs / m.Ls) * hY +
       (m.η * m.ustar * m.Ls / m.Ls) * hZ + (-(Real.sin (x 0) * m.v0) / m.Ls) * hN1
-  · simp only [Model.field, Model.redField, Model.red, PiLp.toLp_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons,
-      Matrix.tail_cons, Model.ω0] at hY hZ hX hW hc2 hN1 ⊢
+  · simp only [Model.field, Model.redField, Model.red, Transform.parkD, Transform.parkQ,
+      PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, Model.ω0] at hY hZ hX hW hc2 hN1 ⊢
     linear_combination (-(m.η * x 1 - m.η * m.ustar)) * hW + (-(m.η * m.ustar * m.Ls) / m.Ls) * hY +
       (-m.Rs / m.Ls) * hZ + (-(m.μ * x 1) / m.Ls) * hsc +
       ((m.μ * m.ustar - m.v0 * Real.cos (x 0)) / m.Ls) * hN1 + (-(x 1 - m.ustar)) * hc2
@@ -2102,10 +1608,9 @@ evidence. -/
     Dynamics.HasDerivWithinAt.euclidean_coord (hφ t ht) i
   obtain ⟨e0, e1, e2⟩ := red_field_identity m hN hL hκ (φ t)
   have hθ := hc 0
-  have hcos := hθ.cos
-  have hsin := hθ.sin
   have hD := (hasDerivAt_iHatD m (φ t 0)).comp_hasDerivWithinAt t hθ
   have hQ := (hasDerivAt_iHatQ m (φ t 0)).comp_hasDerivWithinAt t hθ
+  have hp := Transform.hasDerivWithinAt_parkD_parkQ hθ ((hc 2).sub hD) ((hc 3).sub hQ)
   apply Dynamics.hasDerivWithinAt_euclidean_of_coord
   intro i
   fin_cases i
@@ -2115,21 +1620,14 @@ evidence. -/
       simp [Model.red]
     · show m.redField (m.red (φ t)) 0 = _
       rw [← e0]
-  · have h := (hcos.mul ((hc 2).sub hD)).add (hsin.mul ((hc 3).sub hQ))
-    convert h using 1
+  · convert hp.1 using 1
     · funext τ
-      simp [Model.red]
-    · show m.redField (m.red (φ t)) 1 = _
-      rw [← e1]
-      simp only [Function.comp_apply, Pi.sub_apply]
-  · have h := ((hsin.neg).mul ((hc 2).sub hD)).add (hcos.mul ((hc 3).sub hQ))
-    convert h using 1
+      rfl
+    · exact e1.symm
+  · convert hp.2 using 1
     · funext τ
-      simp [Model.red]
-    · show m.redField (m.red (φ t)) 2 = _
-      rw [← e2]
-      simp only [Function.comp_apply, Pi.sub_apply, Pi.neg_apply]
-      ring
+      rfl
+    · exact e2.symm
 
 /-- The Jacobian of the reduced field at the origin. -/
 def Model.redJac (m : Model) : Matrix (Fin 3) (Fin 3) ℝ :=
@@ -2200,7 +1698,8 @@ conclusion. -/
       field_simp
       ring
 
-@[tmio T, powerlib_foundation] private theorem isHurwitz_aux {a b c1 c2 e f : ℝ} (ha : a ≤ 0) (he : e < 0) (hbc2 : b * c2 < 0)
+@[tmio T, powerlib_foundation] private theorem isHurwitz_aux {a b c1 c2 e f : ℝ} (ha : a ≤ 0)
+    (he : e < 0) (hbc2 : b * c2 ≤ 0)
     (hbc1 : b * c1 * f ≤ 0) (hdet : a * (e ^ 2 + f ^ 2) - b * c1 * f - b * e * c2 < 0) :
     LinearSystems.IsHurwitz !![a, 0, b; c1, e, f; c2, -f, e] := by
   rw [Criteria.isHurwitz_fin_three_iff]
@@ -2209,9 +1708,9 @@ conclusion. -/
     Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Matrix.empty_val',
     Matrix.cons_val_fin_one, Matrix.head_fin_const]
   have h1 : a ^ 2 * e ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (sq_nonneg a) he.le
-  have h2 : 0 ≤ a * (b * c2) := mul_nonneg_of_nonpos_of_nonpos ha hbc2.le
+  have h2 : 0 ≤ a * (b * c2) := mul_nonneg_of_nonpos_of_nonpos ha hbc2
   have h3 : a * e ^ 2 ≤ 0 := mul_nonpos_of_nonpos_of_nonneg ha (sq_nonneg e)
-  have h4 : 0 < b * c2 * e := mul_pos_of_neg_of_neg hbc2 he
+  have h4 : 0 ≤ b * c2 * e := mul_nonneg_of_nonpos_of_nonpos hbc2 he.le
   have h5 : e ^ 3 < 0 := by
     have : e ^ 3 = e * e ^ 2 := by ring
     rw [this]
@@ -2219,20 +1718,22 @@ conclusion. -/
   have h6 : e * f ^ 2 ≤ 0 := mul_nonpos_of_nonpos_of_nonneg he.le (sq_nonneg f)
   refine ⟨by linarith, by linarith, by nlinarith⟩
 
-/-- With `C_dc, L_s, R_s > 0`, `μ ≠ 0` and `margin ≥ 0` the reduced Jacobian is Hurwitz
-(Routh–Hurwitz: `tr < 0`, `det < 0`, `tr · Σ minors < det`; at `margin = 0` the determinant is
-`−μ²(X² − 3R_s²X + 4R_s⁴)/(4R_s C_dc L_s² N) < 0`, `X = ω₀²L_s²`). Static evidence on the model,
-not a connection conclusion. -/
+/-- With `C_dc, L_s, R_s > 0`, `margin ≥ 0` and `margin > 0` or `μ ≠ 0` the reduced Jacobian is
+Hurwitz (Routh–Hurwitz: `tr < 0`, `det < 0`, `tr · Σ minors < det`; the determinant times
+`4R_s C_dc L_s² N` is at most `−μ²(X² − 3R_s²X + 4R_s⁴)`, `X = ω₀²L_s²`, with equality at
+`margin = 0`, and `−4R_s C_dc L_s² N² margin` at `μ = 0`). Static evidence on the model, not a
+connection conclusion. -/
 @[tmio TM, powerlib_domain] theorem redJac_isHurwitz (m : Model) (hC : 0 < m.Cdc) (hL : 0 < m.Ls)
-    (hR : 0 < m.Rs) (hμ : m.μ ≠ 0) (hδ : 0 ≤ m.margin) : LinearSystems.IsHurwitz m.redJac := by
-  have hN := N_pos m hR
+    (hR : 0 < m.Rs) (hδ : 0 ≤ m.margin) (hμ : 0 < m.margin ∨ m.μ ≠ 0) :
+    LinearSystems.IsHurwitz m.redJac := by
+  have hN := N_pos m hR.ne'
+  have h4 : 0 < 4 * m.Rs * m.N := by positivity
+  have hmargin : m.margin * (4 * m.Rs * m.N) =
+      4 * m.Rs * m.N * (m.Gdc + m.Kp) - m.μ ^ 2 * m.ω0 ^ 2 * m.Ls ^ 2 := by
+    simp only [Model.margin]
+    field_simp
   have hP : m.μ ^ 2 * m.ω0 ^ 2 * m.Ls ^ 2 ≤ 4 * m.Rs * m.N * (m.Gdc + m.Kp) := by
-    have h := hδ
-    simp only [Model.margin] at h
-    have h4 : 0 < 4 * m.Rs * m.N := by positivity
-    have := (div_le_iff₀ h4).mp (by linarith : m.μ ^ 2 * m.ω0 ^ 2 * m.Ls ^ 2 / (4 * m.Rs * m.N) ≤
-      m.Gdc + m.Kp)
-    linarith
+    nlinarith [mul_nonneg hδ h4.le]
   have hP0 : 0 ≤ m.Gdc + m.Kp := by
     have : 0 ≤ m.μ ^ 2 * m.ω0 ^ 2 * m.Ls ^ 2 := by positivity
     have h4 : 0 < 4 * m.Rs * m.N := by positivity
@@ -2241,7 +1742,6 @@ not a connection conclusion. -/
       -(m.μ * m.ω0 * m.Rs / m.N), -m.Rs / m.Ls, m.ω0;
       -(m.μ * m.Rs ^ 2 / (m.N * m.Ls)), -m.ω0, -m.Rs / m.Ls] := rfl
   rw [e]
-  have hμ2 : 0 < m.μ ^ 2 := lt_of_le_of_ne (sq_nonneg _) (Ne.symm (pow_ne_zero 2 hμ))
   apply isHurwitz_aux
   · exact div_nonpos_of_nonpos_of_nonneg (by linarith) hC.le
   · exact div_neg_of_neg_of_pos (by linarith) hL
@@ -2249,7 +1749,7 @@ not a connection conclusion. -/
         -(m.μ ^ 2 * m.Rs ^ 2 / (m.Cdc * m.N * m.Ls)) := by
       field_simp
     rw [this]
-    have : 0 < m.μ ^ 2 * m.Rs ^ 2 / (m.Cdc * m.N * m.Ls) := by positivity
+    have : 0 ≤ m.μ ^ 2 * m.Rs ^ 2 / (m.Cdc * m.N * m.Ls) := by positivity
     linarith
   · have : m.μ / m.Cdc * -(m.μ * m.ω0 * m.Rs / m.N) * m.ω0 =
         -(m.μ ^ 2 * m.ω0 ^ 2 * m.Rs / (m.Cdc * m.N)) := by
@@ -2273,16 +1773,24 @@ not a connection conclusion. -/
       nlinarith [sq_nonneg (m.ω0 ^ 2 * m.Ls ^ 2 - 3 / 2 * m.Rs ^ 2), pow_pos hR 4]
     have hneg :
         -(m.Gdc + m.Kp) * m.N ^ 2 + m.μ ^ 2 * m.Rs * (m.ω0 ^ 2 * m.Ls ^ 2 - m.Rs ^ 2) < 0 := by
-      -- `4 R_s × (…) ≤ −μ² (X² − 3R_s²X + 4R_s⁴) < 0`
-      have h1 : 4 * m.Rs * ((m.Gdc + m.Kp) * m.N ^ 2) ≥ m.μ ^ 2 * m.ω0 ^ 2 * m.Ls ^ 2 * m.N := by
-        nlinarith [mul_le_mul_of_nonneg_right hP hN.le]
-      have h2 : m.μ ^ 2 * ((m.ω0 ^ 2 * m.Ls ^ 2) ^ 2 - 3 * m.Rs ^ 2 * (m.ω0 ^ 2 * m.Ls ^ 2) +
-          4 * m.Rs ^ 4) > 0 := mul_pos hμ2 hq
+      -- `4 R_s × (…) = −4 R_s N² margin − μ² (X² − 3R_s²X + 4R_s⁴)`: both terms `≤ 0`, one `< 0`
+      have h2 : 0 ≤ m.μ ^ 2 * ((m.ω0 ^ 2 * m.Ls ^ 2) ^ 2 -
+          3 * m.Rs ^ 2 * (m.ω0 ^ 2 * m.Ls ^ 2) + 4 * m.Rs ^ 4) := mul_nonneg (sq_nonneg _) hq.le
+      have h3 : 0 < m.margin * (4 * m.Rs * m.N) * m.N ∨ 0 < m.μ ^ 2 *
+          ((m.ω0 ^ 2 * m.Ls ^ 2) ^ 2 - 3 * m.Rs ^ 2 * (m.ω0 ^ 2 * m.Ls ^ 2) + 4 * m.Rs ^ 4) :=
+        hμ.imp (fun h => by positivity) fun h => mul_pos (by positivity) hq
       have h4R : 0 < 4 * m.Rs := by positivity
+      have e : 4 * m.Rs * (-(m.Gdc + m.Kp) * m.N ^ 2 + m.μ ^ 2 * m.Rs *
+          (m.ω0 ^ 2 * m.Ls ^ 2 - m.Rs ^ 2)) = -(m.margin * (4 * m.Rs * m.N) * m.N) -
+            m.μ ^ 2 * ((m.ω0 ^ 2 * m.Ls ^ 2) ^ 2 - 3 * m.Rs ^ 2 * (m.ω0 ^ 2 * m.Ls ^ 2) +
+              4 * m.Rs ^ 4) := by
+        rw [hmargin, hNdef]
+        ring
       have key : 4 * m.Rs * (-(m.Gdc + m.Kp) * m.N ^ 2 + m.μ ^ 2 * m.Rs *
           (m.ω0 ^ 2 * m.Ls ^ 2 - m.Rs ^ 2)) < 0 := by
-        rw [hNdef] at h1 ⊢
-        nlinarith
+        have h5 : 0 ≤ m.margin * (4 * m.Rs * m.N) * m.N := by positivity
+        rw [e]
+        rcases h3 with h3 | h3 <;> linarith
       by_contra hc
       push Not at hc
       have := mul_nonneg h4R.le hc
@@ -2294,37 +1802,32 @@ not a connection conclusion. -/
     rw [hdet] at this
     linarith
 
-/-- **No synchronizing torque at `margin = 0` with modulation (`μ ≠ 0`): every forward solution
-converges to one equilibrium** `(θ∞, u*, î(θ∞))`. LaSalle on the cylinder gives `ũ_dc, ĩ_dq → 0`;
-the rotation-reduced error `(ũ, R_θᵀ ĩ)` solves an autonomous system whose linearization is Hurwitz
-(`redJac_isHurwitz`), so once it is small it decays exponentially and `θ' = η ũ` is integrable.
-Implementation evidence (Rules §3a). -/
-@[tmio TM, powerlib_domain] private theorem tendsto_equilibrium_of_no_sync_margin_zero (m : Model) (hC : 0 < m.Cdc)
-    (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hμ : m.μ ≠ 0) (hs : m.μ * m.ustar * m.v0 = 0)
-    (hm : m.margin = 0) {φ : ℝ → State 4}
+/-- `|a p + b q| ≤ |p| + |q|` for `|a|, |b| ≤ 1`. -/
+@[tmio T, powerlib_foundation] private theorem abs_mul_add_mul_le_add {a b p q : ℝ}
+    (ha : |a| ≤ 1) (hb : |b| ≤ 1) : |a * p + b * q| ≤ |p| + |q| :=
+  calc |a * p + b * q| ≤ |a| * |p| + |b| * |q| := by
+        rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
+    _ ≤ 1 * |p| + 1 * |q| := by gcongr
+    _ = |p| + |q| := by ring
+
+/-- **No synchronizing torque with `margin > 0` or modulation (`μ ≠ 0`): every forward solution
+converges to one equilibrium** `(θ∞, u*, î(θ∞))` — no drift. LaSalle on the cylinder gives
+`ũ_dc, ĩ_dq → 0` (`tendsto_error_of_no_sync`); the rotation-reduced error `(ũ, R_θᵀ ĩ)` solves an
+autonomous system whose linearization is Hurwitz (`redJac_isHurwitz`), so once it is small it
+decays exponentially and `θ' = η ũ` is integrable. Implementation evidence (Rules §3a). -/
+@[tmio TM, powerlib_domain] private theorem tendsto_equilibrium_of_no_sync (m : Model)
+    (hC : 0 < m.Cdc) (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hs : m.μ * m.ustar * m.v0 = 0)
+    (hδ : 0 ≤ m.margin) (hμ : 0 < m.margin ∨ m.μ ≠ 0) {φ : ℝ → State 4}
     (hφ : IsIntegralCurveOn φ (fun _ x => m.field x) (Ici 0)) :
     ∃ θ : ℝ, Tendsto φ atTop (𝓝 (WithLp.toLp 2 ![θ, m.ustar, m.iHatD θ, m.iHatQ θ])) := by
-  have hN := N_pos m hR
+  have hN := N_pos m hR.ne'
   have hκ := kappa_eq_zero_of_no_sync m hs
-  obtain ⟨hu, hd, hq⟩ := tendsto_error_of_no_sync_margin_zero m hC hL hR hμ hs hm hφ
+  obtain ⟨hu, hd, hq⟩ := tendsto_error_of_no_sync m hC hL hR hs hδ hμ hφ
   have hρ : IsIntegralCurveOn (fun t => m.red (φ t)) (fun _ z => m.redField z) (Ici 0) :=
     red_isIntegralCurveOn m hN.ne' hL.ne' hκ hφ
   have hb : Tendsto (fun t => |φ t 2 - m.iHatD (φ t 0)| + |φ t 3 - m.iHatQ (φ t 0)|) atTop
       (𝓝 0) := by
     simpa using hd.abs.add hq.abs
-  have hrot : ∀ θ a b : ℝ, |Real.cos θ * a + Real.sin θ * b| ≤ |a| + |b| ∧
-      |-Real.sin θ * a + Real.cos θ * b| ≤ |a| + |b| := fun θ a b => by
-    have hc := Real.abs_cos_le_one θ
-    have hs := Real.abs_sin_le_one θ
-    constructor
-    · calc |Real.cos θ * a + Real.sin θ * b| ≤ |Real.cos θ| * |a| + |Real.sin θ| * |b| := by
-            rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
-        _ ≤ 1 * |a| + 1 * |b| := by gcongr
-        _ = |a| + |b| := by ring
-    · calc |-Real.sin θ * a + Real.cos θ * b| ≤ |Real.sin θ| * |a| + |Real.cos θ| * |b| := by
-            rw [← abs_neg (Real.sin θ), ← abs_mul, ← abs_mul]; exact abs_add_le _ _
-        _ ≤ 1 * |a| + 1 * |b| := by gcongr
-        _ = |a| + |b| := by ring
   have hρ0 : Tendsto (fun t => m.red (φ t)) atTop (𝓝 0) := by
     apply Dynamics.tendsto_euclidean_of_coord
     intro i
@@ -2332,13 +1835,16 @@ Implementation evidence (Rules §3a). -/
     · simpa [Model.red] using hu
     · simp only [PiLp.zero_apply]
       refine squeeze_zero_norm' (Eventually.of_forall fun t => ?_) hb
-      simpa [Model.red] using (hrot (φ t 0) _ _).1
+      simpa [Model.red, Transform.parkD] using abs_mul_add_mul_le_add (p := φ t 2 - m.iHatD (φ t 0))
+        (q := φ t 3 - m.iHatQ (φ t 0)) (Real.abs_cos_le_one (φ t 0)) (Real.abs_sin_le_one _)
     · simp only [PiLp.zero_apply]
       refine squeeze_zero_norm' (Eventually.of_forall fun t => ?_) hb
-      simpa [Model.red] using (hrot (φ t 0) _ _).2
+      simpa [Model.red, Transform.parkQ] using abs_mul_add_mul_le_add (a := -Real.sin (φ t 0))
+        (p := φ t 2 - m.iHatD (φ t 0)) (q := φ t 3 - m.iHatQ (φ t 0))
+        (by rw [abs_neg]; exact Real.abs_sin_le_one _) (Real.abs_cos_le_one (φ t 0))
   obtain ⟨r, Cc, a, hr, hC1, ha, hles⟩ := hurwitz_linearization_locally_exponentially_stable
     m.redJac (redField_contDiff m) (redField_zero m) (hasFDerivAt_redField_zero m hL.ne').fderiv
-    (redJac_isHurwitz m hC hL hR hμ hm.ge)
+    (redJac_isHurwitz m hC hL hR hδ hμ)
   obtain ⟨T₀, hT₀⟩ := eventually_atTop.mp
     ((hρ0.eventually (Metric.ball_mem_nhds 0 hr)).and (eventually_ge_atTop 0))
   have hin : ‖m.red (φ T₀) - 0‖ < r := by
@@ -2376,7 +1882,7 @@ Implementation evidence (Rules §3a). -/
   · simpa using hq.add (((iHatQ_continuous m).tendsto _).comp hθ)
 
 
-/-! ### Lyapunov stability without synchronizing torque at the boundary -/
+/-! ### Lyapunov stability without synchronizing torque -/
 
 /-- **Lyapunov stability with a frozen angle and no modulation**: with `C_dc, L_s, R_s > 0`,
 `μ = 0`, `η = 0` and `margin ≥ 0` the operating point is Lyapunov stable. In deviation coordinates
@@ -2403,11 +1909,11 @@ the closed loop is `z' = (0, −margin z₁/C_dc, −R_s z₂/L_s, −R_s z₃/L
         hμ, PiLp.toLp_apply, PiLp.add_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Fin.isValue, Fin.mk_one, ← hGK]
       ring
-    · simp only [Model.translated, Model.field, Model.point, Model.iHatD, hμ, hω,
+    · simp only [Model.translated, Model.field, Model.point, Model.cD, hμ, hω,
         PiLp.toLp_apply, PiLp.add_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Fin.isValue, Fin.reduceFinMk]
       ring
-    · simp only [Model.translated, Model.field, Model.point, Model.iHatQ, hμ, hω, hNR,
+    · simp only [Model.translated, Model.field, Model.point, Model.cQ, hμ, hω, hNR,
         PiLp.toLp_apply, PiLp.add_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons,
         Fin.isValue, Fin.reduceFinMk]
@@ -2426,14 +1932,6 @@ the closed loop is `z' = (0, −margin z₁/C_dc, −R_s z₂/L_s, −R_s z₃/L
         m.Rs * z 3 ^ 2 / m.Ls := by ring
   nlinarith [e]
 
-/-- `|a p + b q| ≤ |p| + |q|` for `|a|, |b| ≤ 1`. -/
-@[tmio T, powerlib_foundation] private theorem abs_mul_add_mul_le_add {a b p q : ℝ}
-    (ha : |a| ≤ 1) (hb : |b| ≤ 1) : |a * p + b * q| ≤ |p| + |q| :=
-  calc |a * p + b * q| ≤ |a| * |p| + |b| * |q| := by
-        rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
-    _ ≤ 1 * |p| + 1 * |q| := by gcongr
-    _ = |p| + |q| := by ring
-
 /-- The reduced error `red x = (ũ, R_θᵀ ĩ)` controls the DC-voltage error: `|ũ| ≤ ‖red x‖`.
 Implementation evidence (it names the model's reduction only; kept private with its users). -/
 @[tmio M, powerlib_domain] private theorem abs_u_err_le_norm_red (m : Model) (x : State 4) :
@@ -2446,52 +1944,26 @@ Implementation evidence (it names the model's reduction only; kept private with 
 Implementation evidence (it names the model's reduction only; kept private with its users). -/
 @[tmio M, powerlib_domain] private theorem abs_d_err_le_norm_red (m : Model) (x : State 4) :
     |x 2 - m.iHatD (x 0)| ≤ 2 * ‖m.red x‖ := by
-  have r1 : m.red x 1 = Real.cos (x 0) * (x 2 - m.iHatD (x 0)) +
-      Real.sin (x 0) * (x 3 - m.iHatQ (x 0)) := by simp [Model.red]
-  have r2 : m.red x 2 = -Real.sin (x 0) * (x 2 - m.iHatD (x 0)) +
-      Real.cos (x 0) * (x 3 - m.iHatQ (x 0)) := by simp [Model.red]
   have n1 := PiLp.norm_apply_le (m.red x) 1
   have n2 := PiLp.norm_apply_le (m.red x) 2
-  rw [r1, Real.norm_eq_abs] at n1
-  rw [r2, Real.norm_eq_abs] at n2
-  set c := Real.cos (x 0)
-  set s := Real.sin (x 0)
-  set e1 := x 2 - m.iHatD (x 0)
-  set e2 := x 3 - m.iHatQ (x 0)
-  have hsc : s ^ 2 + c ^ 2 = 1 := Real.sin_sq_add_cos_sq _
-  have hc := Real.abs_cos_le_one (x 0)
-  have hs := Real.abs_sin_le_one (x 0)
-  have i1 : e1 = c * (c * e1 + s * e2) - s * (-s * e1 + c * e2) := by
-    linear_combination (-e1) * hsc
-  rw [i1, sub_eq_add_neg, ← neg_mul]
-  have := abs_mul_add_mul_le_add (b := -s) (p := c * e1 + s * e2) (q := -s * e1 + c * e2) hc
-    (by rwa [abs_neg])
-  linarith
+  rw [Real.norm_eq_abs] at n1 n2
+  have := abs_mul_add_mul_le_add (b := -Real.sin (x 0)) (p := m.red x 1) (q := m.red x 2)
+    (Real.abs_cos_le_one (x 0)) (by rw [abs_neg]; exact Real.abs_sin_le_one _)
+  rw [← Transform.iparkD_park (x 0) (x 2 - m.iHatD (x 0)) (x 3 - m.iHatQ (x 0)), Transform.iparkD,
+    sub_eq_add_neg, ← neg_mul]
+  exact this.trans (by linarith)
 
 /-- The reduced error controls the `q`-current error: `|ĩ_q| ≤ 2 ‖red x‖`.
 Implementation evidence (it names the model's reduction only; kept private with its users). -/
 @[tmio M, powerlib_domain] private theorem abs_q_err_le_norm_red (m : Model) (x : State 4) :
     |x 3 - m.iHatQ (x 0)| ≤ 2 * ‖m.red x‖ := by
-  have r1 : m.red x 1 = Real.cos (x 0) * (x 2 - m.iHatD (x 0)) +
-      Real.sin (x 0) * (x 3 - m.iHatQ (x 0)) := by simp [Model.red]
-  have r2 : m.red x 2 = -Real.sin (x 0) * (x 2 - m.iHatD (x 0)) +
-      Real.cos (x 0) * (x 3 - m.iHatQ (x 0)) := by simp [Model.red]
   have n1 := PiLp.norm_apply_le (m.red x) 1
   have n2 := PiLp.norm_apply_le (m.red x) 2
-  rw [r1, Real.norm_eq_abs] at n1
-  rw [r2, Real.norm_eq_abs] at n2
-  set c := Real.cos (x 0)
-  set s := Real.sin (x 0)
-  set e1 := x 2 - m.iHatD (x 0)
-  set e2 := x 3 - m.iHatQ (x 0)
-  have hsc : s ^ 2 + c ^ 2 = 1 := Real.sin_sq_add_cos_sq _
-  have hc := Real.abs_cos_le_one (x 0)
-  have hs := Real.abs_sin_le_one (x 0)
-  have i2 : e2 = s * (c * e1 + s * e2) + c * (-s * e1 + c * e2) := by
-    linear_combination (-e2) * hsc
-  rw [i2]
-  have := abs_mul_add_mul_le_add (p := c * e1 + s * e2) (q := -s * e1 + c * e2) hs hc
-  linarith
+  rw [Real.norm_eq_abs] at n1 n2
+  have := abs_mul_add_mul_le_add (p := m.red x 1) (q := m.red x 2)
+    (Real.abs_sin_le_one (x 0)) (Real.abs_cos_le_one (x 0))
+  rw [← Transform.iparkQ_park (x 0) (x 2 - m.iHatD (x 0)) (x 3 - m.iHatQ (x 0)), Transform.iparkQ]
+  exact this.trans (by linarith)
 
 /-- The errors control the reduced error: `‖red x‖ ≤ |ũ| + 2 (|ĩ_d| + |ĩ_q|)`.
 Implementation evidence (it names the model's reduction only; kept private with its users). -/
@@ -2499,9 +1971,9 @@ Implementation evidence (it names the model's reduction only; kept private with 
     ‖m.red x‖ ≤ |x 1 - m.ustar| + 2 * (|x 2 - m.iHatD (x 0)| + |x 3 - m.iHatQ (x 0)|) := by
   have r0 : m.red x 0 = x 1 - m.ustar := by simp [Model.red]
   have r1 : m.red x 1 = Real.cos (x 0) * (x 2 - m.iHatD (x 0)) +
-      Real.sin (x 0) * (x 3 - m.iHatQ (x 0)) := by simp [Model.red]
+      Real.sin (x 0) * (x 3 - m.iHatQ (x 0)) := by simp [Model.red, Transform.parkD]
   have r2 : m.red x 2 = -Real.sin (x 0) * (x 2 - m.iHatD (x 0)) +
-      Real.cos (x 0) * (x 3 - m.iHatQ (x 0)) := by simp [Model.red]
+      Real.cos (x 0) * (x 3 - m.iHatQ (x 0)) := by simp [Model.red, Transform.parkQ]
   have hn := Dynamics.norm_le_sum_abs (m.red x)
   rw [Fin.sum_univ_three, r0, r1, r2] at hn
   have hc := Real.abs_cos_le_one (x 0)
@@ -2511,22 +1983,22 @@ Implementation evidence (it names the model's reduction only; kept private with 
     (a := -Real.sin (x 0)) (by rwa [abs_neg]) hc
   linarith
 
-/-- **Lyapunov stability without synchronizing torque, with modulation**: with
-`C_dc, L_s, R_s > 0`, `μ ≠ 0`, `μ u* v₀ = 0` and `margin ≥ 0` (in particular at `margin = 0`) the
-operating point is Lyapunov stable: the rotation-reduced error is locally exponentially stable and
-the angle moves by at most a multiple of the initial error. -/
-@[tmio TM, powerlib_domain] theorem mem_den_lyapunovStable_of_no_sync_of_mu_ne_zero (m : Model)
-    (hC : 0 < m.Cdc) (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hμ : m.μ ≠ 0)
-    (hs : m.μ * m.ustar * m.v0 = 0) (hδ : 0 ≤ m.margin) :
+/-- **Lyapunov stability without synchronizing torque**: with `C_dc, L_s, R_s > 0`,
+`μ u* v₀ = 0`, `margin ≥ 0` and `margin > 0` or `μ ≠ 0` (in particular at `margin = 0` with
+modulation) the operating point is Lyapunov stable: the rotation-reduced error is locally
+exponentially stable and the angle moves by at most a multiple of the initial error. -/
+@[tmio TM, powerlib_domain] theorem mem_den_lyapunovStable_of_no_sync (m : Model)
+    (hC : 0 < m.Cdc) (hL : 0 < m.Ls) (hR : 0 < m.Rs) (hs : m.μ * m.ustar * m.v0 = 0)
+    (hδ : 0 ≤ m.margin) (hμ : 0 < m.margin ∨ m.μ ≠ 0) :
     connection% (m ∈ family.den (.flow .lyapunovStable)) := by
   unfold TMIO.Statement
   rw [(connection_proof% mem_den_flow')]
   change LyapunovStable m.field m.point
-  have hN := N_pos m hR
+  have hN := N_pos m hR.ne'
   have hκ := kappa_eq_zero_of_no_sync m hs
   obtain ⟨r, Cc, a, hr, hC1, ha, hles⟩ := hurwitz_linearization_locally_exponentially_stable
     m.redJac (redField_contDiff m) (redField_zero m) (hasFDerivAt_redField_zero m hL.ne').fderiv
-    (redJac_isHurwitz m hC hL hR hμ hδ)
+    (redJac_isHurwitz m hC hL hR hδ hμ)
   obtain ⟨Λ, hΛdef⟩ : ∃ Λ, Λ = (|m.Rs * (m.μ * m.ustar)| + |m.ω0 * m.Ls * (m.μ * m.ustar)|) /
       m.N := ⟨_, rfl⟩
   have hΛ : 0 ≤ Λ := by rw [hΛdef]; positivity
@@ -2637,6 +2109,39 @@ the angle moves by at most a multiple of the initial error. -/
     linarith
   linarith
 
+/-- A stiff-grid model without grid voltage (`v₀ = 0`, so no synchronizing torque) and with
+`margin = 7/8 > 0`: `C_dc = L_s = R_s = η = μ = u*_dc = 1`, `G_dc = 1`, `K_p = 0`. -/
+def noSyncModel : Model :=
+  { dcLink := ⟨1, 1, 0⟩, Kp := 0, η := 1, μ := 1, ustar := 1, v0 := 0, filter := ⟨1, 1, 0⟩,
+    dcLink_noInd := rfl, filter_noCap := rfl }
+
+/-- Static evidence on the model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem noSyncModel_margin : noSyncModel.margin = 7 / 8 := by
+  simp [Model.margin, Model.N, Model.ω0, noSyncModel]
+  norm_num
+
+/-- The model without synchronizing torque is Lyapunov stable. -/
+@[tmio TM, powerlib_domain] theorem noSyncModel_mem_den_lyapunovStable :
+    connection% (noSyncModel ∈ family.den (.flow .lyapunovStable)) :=
+  mem_den_lyapunovStable_of_no_sync noSyncModel (by norm_num [noSyncModel])
+    (by norm_num [noSyncModel]) (by norm_num [noSyncModel]) (by norm_num [noSyncModel])
+    (by rw [noSyncModel_margin]; norm_num) (.inl (by rw [noSyncModel_margin]; norm_num))
+
+/-- **Boundary**: the Lyapunov translation `{physical, synchronizing, dissipative}` of
+`MatchingStiffGrid.family` is sound but **not exact** — `noSyncModel` violates `synchronizing`
+(`μ u* v₀ = 0`) and is Lyapunov stable. -/
+@[tmio TM, powerlib_domain] theorem not_exact_lyapunovStable :
+    connection% (¬ family.Exact (.flow .lyapunovStable)) := by
+  unfold powerlib.TMIO.Statement
+  refine Spectral.not_exact_of_witness noSyncModel_mem_den_lyapunovStable
+    (q := .synchronizing) (by
+      show Requirement.synchronizing ∈ translate (.flow .lyapunovStable)
+      simp [translate]) fun hd => ?_
+  have : (0 : ℝ) < 0 := by
+    have hd' : 0 < noSyncModel.μ * noSyncModel.ustar * noSyncModel.v0 := hd
+    simp [noSyncModel] at hd'
+  exact lt_irrefl _ this
+
 /-- **Lyapunov stability without synchronizing torque, decided** (`C_dc, L_s, R_s > 0`,
 `μ u* v₀ = 0`, `margin ≥ 0`): the operating point is Lyapunov stable exactly when
 `margin > 0`, or `μ ≠ 0`, or `η = 0`; the remaining case `margin = 0`, `μ = 0`, `η ≠ 0` is
@@ -2657,19 +2162,15 @@ unstable (`mem_den_unstable_of_mu_eq_zero`). -/
     unfold powerlib.TMIO.Statement at hu
     rw [mem_den_flow'] at h hu
     exact hu h
-  · rintro (h | h | h)
-    · have := mem_den_lyapunovStable_of_no_sync m hC hL hR hs h
+  · intro h
+    by_cases hμ : m.margin = 0 ∧ m.μ = 0
+    · have := mem_den_lyapunovStable_of_frozen m hC hL hR hμ.2
+        ((h.resolve_left (by rw [hμ.1]; exact lt_irrefl 0)).resolve_left (not_not.mpr hμ.2)) hδ
       unfold powerlib.TMIO.Statement at this
       exact this
-    · have := mem_den_lyapunovStable_of_no_sync_of_mu_ne_zero m hC hL hR h hs hδ
+    · have := mem_den_lyapunovStable_of_no_sync m hC hL hR hs hδ
+        (by rw [not_and_or] at hμ; exact hμ.imp (fun h => lt_of_le_of_ne hδ (Ne.symm h)) id)
       unfold powerlib.TMIO.Statement at this
       exact this
-    · by_cases hμ : m.μ = 0
-      · have := mem_den_lyapunovStable_of_frozen m hC hL hR hμ h hδ
-        unfold powerlib.TMIO.Statement at this
-        exact this
-      · have := mem_den_lyapunovStable_of_no_sync_of_mu_ne_zero m hC hL hR hμ hs hδ
-        unfold powerlib.TMIO.Statement at this
-        exact this
 
 end powerlib.GFM.Matching.MatchingStiffGrid

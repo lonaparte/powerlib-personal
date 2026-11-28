@@ -17,7 +17,7 @@ Results.
 * `cubicField c x = (c ‖x‖²) x` on `ℝⁿ` (`n ≥ 1`); for `n = 1` this is `ẋ = c x³`. Both fields
   are `C¹`, vanish at `0`, and have Jacobian `0` at `0` (every eigenvalue has real part `0`).
 * `c = −1`: the origin is globally asymptotically stable (`cubic_neg_globallyAsymptoticallyStable`,
-  strict Lyapunov function `‖x‖²`).
+  strict Lyapunov function `‖x‖²`, `Flow.isStrictLyapunovFunction_norm_sq`).
 * `c = +1`: the origin is unstable (`cubic_pos_unstable`): from `x₀ = r e`, the explicit
   solution `x(t) = (1 − 2r²t)^{−1/2} x₀` reaches norm `1` at `t = (1 − r²)/(2r²)`.
 * `linearization_inconclusive` packages both: no criterion that depends only on the Jacobian
@@ -56,36 +56,13 @@ def cubicField (c : ℝ) (x : State n) : State n := (c * ‖x‖ ^ 2) • x
     simp
   exact h0.fderiv
 
-@[tmio T, powerlib_foundation] private lemma lie_norm_sq (x v : State n) :
-    fderiv ℝ (fun y : State n => ‖y‖ ^ 2) x v = 2 * inner ℝ x v := by
-  have h := (hasStrictFDerivAt_norm_sq x).hasFDerivAt
-  rw [h.fderiv]
-  simp
-
 /-- `‖x‖²` is a strict global Lyapunov function for `ẋ = −‖x‖² x`. -/
 @[tmio T, powerlib_foundation] theorem cubic_neg_strictLyapunov :
-    _root_.IsStrictLyapunovFunction (cubicField (n := n) (-1)) (fun x => ‖x‖ ^ 2) 0 where
-  hcont := continuous_norm.pow 2
-  hV_c1 := contDiff_norm_sq ℝ
-  hzero := by simp
-  hpos := fun x hx => by positivity
-  hequil := cubicField_zero _
-  hLie_neg := by
-    intro x hx
-    rw [lie_norm_sq, cubicField, inner_smul_right, real_inner_self_eq_norm_sq]
+    _root_.IsStrictLyapunovFunction (cubicField (n := n) (-1)) (fun x => ‖x‖ ^ 2) 0 :=
+  Flow.isStrictLyapunovFunction_norm_sq (cubicField_zero _) fun x hx => by
+    rw [cubicField, inner_smul_right, real_inner_self_eq_norm_sq]
     have : 0 < ‖x‖ := norm_pos_iff.mpr hx
     nlinarith [pow_pos this 4]
-  hbounded_sublevel := by
-    intro c
-    apply Metric.isCompact_of_isClosed_isBounded
-    · exact isClosed_le (continuous_norm.pow 2) continuous_const
-    · rw [isBounded_iff_forall_norm_le]
-      refine ⟨max 1 c, fun x hx => ?_⟩
-      simp only [Set.mem_ofPred_eq] at hx
-      by_cases h1 : ‖x‖ ≤ 1
-      · exact h1.trans (le_max_left _ _)
-      · push Not at h1
-        exact (le_of_lt (by nlinarith)).trans ((hx.trans' le_rfl).trans (le_max_right _ _))
 
 /-- `ẋ = −‖x‖² x` (for `n = 1`, `ẋ = −x³`): the origin is globally asymptotically stable. -/
 @[tmio T, powerlib_foundation] theorem cubic_neg_globallyAsymptoticallyStable (hn : 0 < n) :
@@ -96,8 +73,7 @@ def cubicField (c : ℝ) (x : State n) : State n := (c * ‖x‖ ^ 2) • x
 /-- `ẋ = ‖x‖² x` (for `n = 1`, `ẋ = x³`): the origin is unstable. -/
 @[tmio T, powerlib_foundation] theorem cubic_pos_unstable (hn : 0 < n) :
     Unstable (cubicField (n := n) 1) 0 := by
-  intro hstab
-  obtain ⟨δ, hδ, hball⟩ := hstab 1 one_pos
+  refine _root_.unstable_of_fixed_escape one_pos fun δ hδ => ?_
   let e : State n := EuclideanSpace.single ⟨0, hn⟩ 1
   have he : ‖e‖ = 1 := by simp [e]
   set r : ℝ := min (δ / 2) (1 / 2) with hr
@@ -135,14 +111,13 @@ def cubicField (c : ℝ) (x : State n) : State n := (c * ‖x‖ ^ 2) • x
   have h0 : ‖φ 0 - 0‖ < δ := by
     simp only [φ, g, u, sub_zero, mul_zero, Real.sqrt_one, inv_one, one_smul]
     rw [hx₀]; exact hrδ
-  have hend := hball 0 t₁ φ hφ h0 t₁ ⟨ht₁, le_rfl⟩
   have hut₁ : u t₁ = r ^ 2 := by
     simp only [u, t₁]; field_simp; ring
   have : ‖φ t₁ - 0‖ = 1 := by
     simp only [φ, g, sub_zero, hut₁]
     rw [Real.sqrt_sq hr0.le, norm_smul, hx₀, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hr0),
       inv_mul_cancel₀ hr0.ne']
-  linarith
+  exact ⟨t₁, φ, t₁, hφ, h0, ⟨ht₁, le_rfl⟩, this.ge⟩
 
 /-- Two `C¹` systems with the same equilibrium and the same Jacobian (the zero matrix, all
 eigenvalues with zero real part), one globally asymptotically stable and one unstable. -/

@@ -27,8 +27,9 @@ Results.
   the right, `critical_tendsto_zero_of_pos`) and every solution starting at `x₀ < 0` cannot exist
   for a time `1 / |x₀|` (finite-time escape on the left, `critical_escape_of_neg`): the
   equilibrium is semistable.
-* Recovery rate `|f_x(√μ)| = 2√μ` (`recovery_rate`); with the potential `V(x) = −μx + x³/3`
-  (`V' = −f`), the barrier is `V(−√μ) − V(√μ) = (4/3) μ^{3/2}` (`barrier`).
+* Slopes `f_x(±√μ) = ∓2√μ` (`slopes`; the recovery rate on the stable branch is `2√μ`); with
+  the potential `V(x) = −μx + x³/3` (`V' = −f`), the barrier is
+  `V(−√μ) − V(√μ) = (4/3) μ^{3/2}` (`barrier`).
 * One-dimensional `Σ_SN` (`f = f_x = 0`) holds exactly at `μ = 0` (`saddleNodeCondition_iff`).
 
 Potential shapes: the barrier `(4/3) μ^{3/2}` is the local fold form of the tilted-washboard
@@ -91,17 +92,6 @@ def potential (μ : ℝ) (x : ℝ) : ℝ := -μ * x + x ^ 3 / 3
 @[tmio M, powerlib_foundation] theorem field_neg_sqrt {μ : ℝ} (hμ : 0 ≤ μ) : field μ (-√μ) = 0 :=
   (field_eq_zero_iff μ _).mpr ⟨hμ, Or.inr rfl⟩
 
-/-- Equilibria of the lifted system. -/
-@[tmio M, powerlib_foundation] theorem system_eq_zero_iff (μ : ℝ) (x : State 1) :
-    system μ x = 0 ↔ 0 ≤ μ ∧ (x = embed √μ ∨ x = embed (-√μ)) := by
-  rw [← embed_coord x, system, lift_eq_zero_iff, field_eq_zero_iff, embed_eq_iff, embed_eq_iff]
-
-/-- For `μ < 0` the fold system has no equilibrium. -/
-@[tmio M, powerlib_foundation] theorem no_equilibrium {μ : ℝ} (hμ : μ < 0) (x : State 1) :
-    system μ x ≠ 0 := by
-  rw [Ne, system_eq_zero_iff]
-  exact fun h => absurd h.1 (not_le.mpr hμ)
-
 /-- The equilibrium set of the normal form. -/
 @[tmio M, powerlib_foundation] theorem equilibria_eq (μ : ℝ) :
     {x : ℝ | field μ x = 0} = if μ < 0 then ∅ else {√μ, -√μ} := by
@@ -132,12 +122,6 @@ def potential (μ : ℝ) (x : ℝ) : ℝ := -μ * x + x ^ 3 / 3
     Unstable (system μ) (embed (-√μ)) :=
   lift_unstable (field_contDiff μ) (field_neg_sqrt hμ.le)
     (by rw [deriv_field]; have := Real.sqrt_pos.mpr hμ; linarith)
-
-/-- Local recovery rate on the stable branch: `|f_x(√μ)| = 2√μ`. -/
-@[tmio M, powerlib_foundation] theorem recovery_rate (μ : ℝ) :
-    |deriv (field μ) √μ| = 2 * √μ := by
-  rw [deriv_field, abs_of_nonpos (by have := Real.sqrt_nonneg μ; linarith)]
-  ring
 
 /-- Slopes at the two branches: `f_x(±√μ) = ∓2√μ`. -/
 @[tmio M, powerlib_foundation] theorem slopes (μ : ℝ) :
@@ -213,20 +197,12 @@ reach `|x| = 1` in finite time. -/
     (hψ : IsIntegralCurveOn ψ (fun _ r => field 0 r) (Icc a b)) (ha : 0 < ψ a) :
     ∀ t ∈ Icc a b, ψ t = ψ a / (1 + ψ a * (t - a)) := by
   have hpos := pos_of_pos (field_contDiff 0) (by simp [field]) hψ ha
-  have hconst := eq_of_hasDerivWithinAt_zero (F := fun t => (ψ t)⁻¹ - t) (a := a) (b := b)
-    (by
-      intro t ht
-      have hd : HasDerivWithinAt ψ (-(ψ t) ^ 2) (Icc a b) t := by
-        simpa [field] using hψ t ht
-      have h : HasDerivWithinAt (fun t => (ψ t)⁻¹ - t) (-(-(ψ t) ^ 2) / ψ t ^ 2 - 1)
-          (Icc a b) t := (hd.inv (hpos t ht).ne').sub (hasDerivWithinAt_id t (Icc a b))
-      convert h using 1
-      rw [neg_neg, div_self (pow_ne_zero 2 (hpos t ht).ne')]; ring)
+  have hinv := inv_eq_of_isIntegralCurveOn_sq (c := -1) (fun t ht => by simpa [field] using hψ t ht)
+    fun t ht => (hpos t ht).ne'
   intro t ht
-  have h := hconst t ht
   have hψt := (hpos t ht).ne'
   have hψa := ha.ne'
-  have hrec : (ψ t)⁻¹ = (ψ a)⁻¹ + (t - a) := by linarith
+  have hrec : (ψ t)⁻¹ = (ψ a)⁻¹ + (t - a) := by linarith [hinv t ht]
   have hden : 1 + ψ a * (t - a) ≠ 0 := by
     have := mul_nonneg ha.le (sub_nonneg.mpr ht.1); linarith
   rw [eq_div_iff hden]
@@ -253,24 +229,14 @@ reach `|x| = 1` in finite time. -/
   by_contra hb
   push Not at hb
   have hneg := neg_of_neg (field_contDiff 0) (by simp [field]) hψ ha
-  have hconst := eq_of_hasDerivWithinAt_zero (F := fun t => (ψ t)⁻¹ - t) (a := a) (b := b)
-    (by
-      intro t ht
-      have hd : HasDerivWithinAt ψ (-(ψ t) ^ 2) (Icc a b) t := by
-        simpa [field] using hψ t ht
-      have h : HasDerivWithinAt (fun t => (ψ t)⁻¹ - t) (-(-(ψ t) ^ 2) / ψ t ^ 2 - 1)
-          (Icc a b) t := (hd.inv (hneg t ht).ne).sub (hasDerivWithinAt_id t (Icc a b))
-      convert h using 1
-      rw [neg_neg, div_self (pow_ne_zero 2 (hneg t ht).ne)]; ring)
+  have hinv := inv_eq_of_isIntegralCurveOn_sq (c := -1) (fun t ht => by simpa [field] using hψ t ht)
+    fun t ht => (hneg t ht).ne
   set t := a - 1 / ψ a
   have ht : t ∈ Icc a b := ⟨by
     have : 0 < -(1 / ψ a) := by have := one_div_neg.mpr ha; linarith
     simp only [t]; linarith, hb⟩
-  have h := hconst t ht
-  simp only [t] at h
   have : (ψ (a - 1 / ψ a))⁻¹ = 0 := by
-    have h' : (ψ (a - 1 / ψ a))⁻¹ = (ψ a)⁻¹ + (a - 1 / ψ a - a) := by linarith
-    rw [h']; field_simp; ring
+    rw [hinv t ht]; field_simp; ring
   exact (inv_ne_zero (hneg _ ht).ne) this
 
 end powerlib.NormalForm.Fold

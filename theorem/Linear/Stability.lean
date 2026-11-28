@@ -1,4 +1,5 @@
 import theorem.Linear.Plant
+import theorem.Dynamics.Calculus
 
 /-! # The linear stability hub
 
@@ -220,9 +221,8 @@ exponentials `e^{-b t}`. -/
     {A : Matrix (Fin n) (Fin n) ℝ} {e : ℝⁿ}
     (h : LocallyExponentiallyStable (affineLinearVectorField A e) e) :
     Flow.GloballyExponentiallyStable (affineLinearVectorField A e) e := by
-  obtain ⟨r, C, a, hr, hC, ha, hb⟩ := h
-  refine ⟨affine_isEquilibrium A e, forwardComplete A e, C, a, hC, ha,
-    fun t₀ t₁ φ hφ t ht => ?_⟩
+  obtain ⟨r, C, a, hr, -, ha, hb⟩ := h
+  refine ⟨affine_isEquilibrium A e, forwardComplete A e, a, ha, C, fun t₀ t₁ φ hφ t ht => ?_⟩
   have hd : 0 ≤ ‖φ t₀ - e‖ := norm_nonneg _
   have hc : 0 < r / (2 * (‖φ t₀ - e‖ + 1)) := by positivity
   have hstart : ‖(e + (r / (2 * (‖φ t₀ - e‖ + 1))) • (φ t₀ - e)) - e‖ < r := by
@@ -274,9 +274,7 @@ def eigenmode (part : ℂ →L[ℝ] ℝ) (μ : ℂ) (v : Fin n → ℂ) (t : ℝ
     refine hasDerivAt_pi.2 fun j => ?_
     have h := part.hasFDerivAt.comp_hasDerivAt t (eigen_component_hasDerivAt A heig t j)
     convert h using 1 <;> first | rfl | simp [Matrix.mulVec, dotProduct, map_sum, hpart]
-  have h := (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n => ℝ)).symm.hasFDerivAt.comp_hasDerivAt
-    t hcomp
-  convert h using 1 <;> rfl
+  exact Dynamics.hasDerivAt_toLp hcomp
 
 @[tmio T, powerlib_foundation] theorem eigenmode_norm_sq (μ : ℂ) (v : Fin n → ℂ) (t : ℝ) :
     ‖eigenmode Complex.reCLM μ v t‖ ^ 2 + ‖eigenmode Complex.imCLM μ v t‖ ^ 2 =

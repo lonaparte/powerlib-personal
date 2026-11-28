@@ -64,7 +64,7 @@ Singular-perturbation limit:
   vanishes and the swing row is the first-order field).
 * Eigenvalues: `eigDisc`, `slowEig`, `fastEig` (the real roots of
   `M T_g s² + (M + D T_g) s + (D + K_R)`, slow root rationalized), `slowEig_root`,
-  `fastEig_root`, `slowEig_eq`, Vieta (`slowEig_add_fastEig`, `slowEig_mul_fastEig`),
+  `fastEig_root`, `slowEig_eq`, Vieta (`slowEig_vieta`),
   `slowEig_sub_fastEig`, `det_characteristicMatrix_eq_mul` /
   `det_characteristicMatrix_eq_zero_iff` (for a nonnegative discriminant the spectrum is
   `{λ_s, λ_f}`), `plant_mulVec_slowEigvec` (slow eigenvector `(1, M λ_s + D)`). Limits:
@@ -247,8 +247,8 @@ At the poles both sides are `0` (Lean's `x / 0 = 0`), so the identity holds for 
 of the state matrix. -/
 @[tmio M, powerlib_domain] theorem natFreq_sq (hM : 0 < M) (hTg : 0 < Tg) (hKD : 0 ≤ D + K) :
     natFreq M D K Tg ^ 2 = (D + K) / (M * Tg) := by
-  rw [natFreq, Criteria.naturalFrequency, det_plant hM.ne' hTg.ne', add_comm K D]
-  exact Real.sq_sqrt (div_nonneg hKD (mul_pos hM hTg).le)
+  rw [natFreq, Criteria.naturalFrequency_sq] <;> rw [det_plant hM.ne' hTg.ne', add_comm K D]
+  exact div_nonneg hKD (mul_pos hM hTg).le
 
 @[tmio M, powerlib_domain] theorem natFreq_pos (hM : 0 < M) (hTg : 0 < Tg) (hKD : 0 < D + K) :
     0 < natFreq M D K Tg := by
@@ -274,13 +274,13 @@ of the state matrix. -/
 @[tmio M, powerlib_domain] theorem two_mul_dampingRatio_mul_natFreq (hM : 0 < M) (hTg : 0 < Tg)
     (hKD : 0 < D + K) :
     2 * dampingRatio M D K Tg * natFreq M D K Tg = (M + D * Tg) / (M * Tg) := by
-  have hn := (natFreq_pos hM hTg hKD).ne'
   have hM' := hM.ne'
   have hTg' := hTg.ne'
-  rw [natFreq] at hn
-  rw [dampingRatio, natFreq, Criteria.dampingRatio, ← Criteria.naturalFrequency, trace_plant]
-  field_simp
-  ring
+  rw [dampingRatio, natFreq, Criteria.two_mul_dampingRatio_mul_naturalFrequency, trace_plant]
+  · field_simp
+    ring
+  · rw [det_plant hM' hTg', add_comm K D]
+    exact div_pos hKD (mul_pos hM hTg)
 
 /-- §2.5: the damping ratio strictly decreases as the droop gain `K_R` increases. -/
 @[tmio M, powerlib_domain] theorem dampingRatio_strictAntiOn (hM : 0 < M) (hTg : 0 < Tg)
@@ -387,16 +387,14 @@ right half plane. -/
 @[tmio TM, powerlib_domain] theorem exists_root_of_unstable (hM : 0 < M) (hTg : 0 < Tg)
     (h : K + D < 0 ∨ M + D * Tg < 0) :
     ∃ s : ℂ, (Linear.characteristicMatrix (plant M D K Tg).A s).det = 0 ∧ 0 < s.re := by
-  rcases h with h | h
-  · refine Criteria.exists_root_re_pos_of_det _ ?_
-    rw [neg_one_sq, one_mul, det_plant hM.ne' hTg.ne']
-    exact div_neg_of_neg_of_pos h (mul_pos hM hTg)
-  · refine Criteria.exists_root_re_pos_of_trace_pos _ ?_
-    rw [trace_plant]
+  refine Criteria.exists_root_re_pos_of_violation_fin_two _ (h.symm.imp (fun h => ?_) fun h => ?_)
+  · rw [trace_plant]
     have : -D / M + -1 / Tg = -((M + D * Tg) / (M * Tg)) := by
       field_simp
       ring
     rw [this, neg_pos]
+    exact div_neg_of_neg_of_pos h (mul_pos hM hTg)
+  · rw [det_plant hM.ne' hTg.ne']
     exact div_neg_of_neg_of_pos h (mul_pos hM hTg)
 
 /-! ## The family -/
@@ -618,18 +616,16 @@ slow root. -/
   ring
 
 /-- Vieta: `λ_s + λ_f = −(D/M + 1/T_g)`, `λ_s λ_f = (D + K_R)/(M T_g)`. -/
-@[tmio M, powerlib_domain] theorem slowEig_add_fastEig (hM : M ≠ 0) (hTg : Tg ≠ 0)
+@[tmio M, powerlib_domain] theorem slowEig_vieta (hM : M ≠ 0) (hTg : Tg ≠ 0)
     (hΔ : 0 ≤ eigDisc M D K Tg) (hS : M + D * Tg + Real.sqrt (eigDisc M D K Tg) ≠ 0) :
-    slowEig M D K Tg + fastEig M D K Tg = -(D / M + 1 / Tg) := by
-  rw [slowEig_eq hM hTg hΔ hS, fastEig]
-  field_simp
-  ring
-
-@[tmio M, powerlib_domain] theorem slowEig_mul_fastEig (hM : M ≠ 0) (hTg : Tg ≠ 0)
-    (hS : M + D * Tg + Real.sqrt (eigDisc M D K Tg) ≠ 0) :
-    slowEig M D K Tg * fastEig M D K Tg = (D + K) / (M * Tg) := by
-  unfold slowEig fastEig
-  field_simp
+    slowEig M D K Tg + fastEig M D K Tg = -(D / M + 1 / Tg) ∧
+      slowEig M D K Tg * fastEig M D K Tg = (D + K) / (M * Tg) := by
+  constructor
+  · rw [slowEig_eq hM hTg hΔ hS, fastEig]
+    field_simp
+    ring
+  · unfold slowEig fastEig
+    field_simp
 
 /-- For a nonnegative discriminant the characteristic polynomial factors over the two real
 roots: `det(sI − A) = (s − λ_s)(s − λ_f)`. -/
@@ -638,10 +634,11 @@ roots: `det(sI − A) = (s − λ_s)(s − λ_f)`. -/
     (Linear.characteristicMatrix (plant M D K Tg).A s).det =
       (s - slowEig M D K Tg) * (s - fastEig M D K Tg) := by
   rw [det_characteristicMatrix]
+  obtain ⟨hsum, hprod⟩ := slowEig_vieta hM hTg hΔ hS
   have e1 : ((D / M + 1 / Tg : ℝ) : ℂ) = -((slowEig M D K Tg : ℂ) + fastEig M D K Tg) := by
-    rw [← Complex.ofReal_add, slowEig_add_fastEig hM hTg hΔ hS, Complex.ofReal_neg, neg_neg]
+    rw [← Complex.ofReal_add, hsum, Complex.ofReal_neg, neg_neg]
   have e2 : (((D + K) / (M * Tg) : ℝ) : ℂ) = (slowEig M D K Tg : ℂ) * fastEig M D K Tg := by
-    rw [← Complex.ofReal_mul, slowEig_mul_fastEig hM hTg hS]
+    rw [← Complex.ofReal_mul, hprod]
   rw [e1, e2]
   ring
 

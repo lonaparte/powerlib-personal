@@ -24,7 +24,7 @@ Per period window `[a, a + 2π)` of the angle `θ_e`:
 * `two_equilibria_per_period` (`|c₀| < A`): exactly two equilibria `(θ_s, 0)`, `(θ_u, 0)`;
   `stableRoot_mem_den_locallyExponentiallyStable`: `(θ_s, 0)` is locally exponentially stable;
   `saddleRoot_mem_den_unstable`: `(θ_u, 0)` is unstable.
-* `fold_equilibrium_per_period`, `fold_hZeros_eq`, `fold_reducedField_eq_zero` (`|c₀| = A`):
+* `fold_equilibrium_per_period`, `fold_reducedField_eq_zero` (`|c₀| = A`):
   exactly one equilibrium `(θ_s, 0)`; its Jacobian is the nonzero nilpotent `[[0, K_i], [0, 0]]`
   (`fold_jacobian_nilpotent`; saddle-node / fold).
 * `no_equilibrium` (`|c₀| > A`): the reduced field has no equilibrium.
@@ -40,7 +40,7 @@ memberships of the reduced model's members `p.pllModel θ` of the PI-PLL family
 `stableRoot_mem_den_locallyExponentiallyStable` (the stable root is locally exponentially stable)
 and `saddleRoot_mem_den_unstable` (the saddle root is unstable). The count and the explicit pair
 (`two_equilibria_per_period`), the fold equilibrium and Jacobian (`fold_equilibrium_per_period`,
-`fold_hZeros_eq`, `fold_reducedField_eq_zero`, `fold_jacobian_nilpotent`), the absence of
+`fold_reducedField_eq_zero`, `fold_jacobian_nilpotent`), the absence of
 equilibria (`no_equilibrium`) and the existence criteria of the 10-state field
 (`field10_exists_equilibrium_iff`, `field10_exists_equilibrium_iff_explicit`) are static evidence
 on the model, not connection conclusions.
@@ -58,7 +58,7 @@ namespace powerlib.GFL.LCLine
 open Real Set
 open powerlib.Dynamics (State)
 open powerlib.PLL (piPLLJacobian)
-open powerlib.SpecialFunctions (sinusoidZeros stableRoot saddleRoot)
+open powerlib.SpecialFunctions (zerosIco sinusoidZeros stableRoot saddleRoot)
 
 namespace Params
 
@@ -67,17 +67,15 @@ variable (p : Params)
 @[tmio M, powerlib_domain] theorem amp_pos (hVg : 0 < p.Vg) (hΔ : p.Δ ≠ 0) : 0 < p.amp :=
   div_pos hVg (p.sqrt_Δ_pos hΔ)
 
-/-- Zeros of `h` (equivalently, the angles of equilibria) in the window `[a, a + 2π)`. -/
-def hZeros (a : ℝ) : Set ℝ := {θ | θ ∈ Ico a (a + 2 * π) ∧ p.h θ = 0}
-
+/-- The zeros of `h` (equivalently, the angles of equilibria) in the window `[a, a + 2π)` are
+those of the sinusoid `c₀ − A sin(θ + φ)`. -/
 @[tmio M, powerlib_domain] theorem hZeros_eq (hwC : p.wC ≠ 0) (hΔ : p.Δ ≠ 0) (a : ℝ) :
-    p.hZeros a = sinusoidZeros p.c0 p.amp p.phase a := by
-  ext θ
-  simp only [hZeros, sinusoidZeros, Set.mem_ofPred_eq, p.h_eq_polar hwC hΔ]
+    zerosIco p.h a (2 * π) = sinusoidZeros p.c0 p.amp p.phase a := by
+  rw [sinusoidZeros, funext (p.h_eq_polar hwC hΔ)]
 
 /-- At most two equilibrium angles per period, whatever the operating point. -/
 @[tmio M, powerlib_domain] theorem ncard_equilibria_le_two (hwC : p.wC ≠ 0) (hΔ : p.Δ ≠ 0)
-    (hVg : 0 < p.Vg) (a : ℝ) : (p.hZeros a).ncard ≤ 2 := by
+    (hVg : 0 < p.Vg) (a : ℝ) : (zerosIco p.h a (2 * π)).ncard ≤ 2 := by
   rw [p.hZeros_eq hwC hΔ]
   rcases lt_trichotomy |p.c0| p.amp with h | h | h
   · rw [SpecialFunctions.ncard_sinusoidZeros_of_lt h (p.amp_pos hVg hΔ)]
@@ -89,8 +87,9 @@ def hZeros (a : ℝ) : Set ℝ := {θ | θ ∈ Ico a (a + 2 * π) ∧ p.h θ = 0
 Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem two_equilibria_per_period (hwC : p.wC ≠ 0) (hΔ : p.Δ ≠ 0)
     (hVg : 0 < p.Vg) (hc : |p.c0| < p.amp) (a : ℝ) :
-    (p.hZeros a).ncard = 2 ∧
-      p.hZeros a = {stableRoot p.c0 p.amp p.phase a, saddleRoot p.c0 p.amp p.phase a} := by
+    (zerosIco p.h a (2 * π)).ncard = 2 ∧
+      zerosIco p.h a (2 * π) =
+        {stableRoot p.c0 p.amp p.phase a, saddleRoot p.c0 p.amp p.phase a} := by
   have hA := p.amp_pos hVg hΔ
   refine ⟨?_, ?_⟩
   · rw [p.hZeros_eq hwC hΔ]; exact SpecialFunctions.ncard_sinusoidZeros_of_lt hc hA
@@ -123,23 +122,18 @@ unstable. -/
   · rw [p.h_eq_polar hwC hΔ]; exact SpecialFunctions.saddleRoot_zero hc.le hA
   · rw [SpecialFunctions.cos_saddleRoot]; nlinarith
 
-/-- A4, `|c₀| = A` (saddle-node): exactly one equilibrium per period.
+/-- A4, `|c₀| = A` (saddle-node): in every period window exactly one equilibrium, the double root
+`θ_s = θ_u` (the count and the angle).
 Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem fold_equilibrium_per_period (hwC : p.wC ≠ 0) (hΔ : p.Δ ≠ 0)
     (hVg : 0 < p.Vg) (hc : |p.c0| = p.amp) (a : ℝ) :
-    (p.hZeros a).ncard = 1 := by
-  rw [p.hZeros_eq hwC hΔ]
-  exact SpecialFunctions.ncard_sinusoidZeros_of_eq hc (p.amp_pos hVg hΔ)
-
-/-- A4, `|c₀| = A` (saddle-node): the equilibrium angle of every period window is the double
-root `θ_s = θ_u`.
-Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem fold_hZeros_eq (hwC : p.wC ≠ 0) (hΔ : p.Δ ≠ 0)
-    (hVg : 0 < p.Vg) (hc : |p.c0| = p.amp) (a : ℝ) :
-    p.hZeros a = {stableRoot p.c0 p.amp p.phase a} := by
+    (zerosIco p.h a (2 * π)).ncard = 1 ∧
+      zerosIco p.h a (2 * π) = {stableRoot p.c0 p.amp p.phase a} := by
   have hA := p.amp_pos hVg hΔ
-  rw [p.hZeros_eq hwC hΔ, SpecialFunctions.sinusoidZeros_eq hc.le hA,
-    SpecialFunctions.stableRoot_eq_saddleRoot hc hA, Set.pair_eq_singleton]
+  have h : zerosIco p.h a (2 * π) = {stableRoot p.c0 p.amp p.phase a} := by
+    rw [p.hZeros_eq hwC hΔ, SpecialFunctions.sinusoidZeros_eq hc.le hA,
+      SpecialFunctions.stableRoot_eq_saddleRoot hc hA, Set.pair_eq_singleton]
+  exact ⟨by rw [h, Set.ncard_singleton], h⟩
 
 /-- A4, `|c₀| = A` (saddle-node): `(θ_s, 0)` is an equilibrium of the reduced field.
 Static evidence on the model, not a connection conclusion. -/
@@ -194,7 +188,7 @@ def snNumerator : ℝ := p.Δ * p.idRef - ((1 - p.b) * p.idRef + p.a * p.iqRef)
 
 @[tmio M, powerlib_domain] theorem c0_eq_snNumerator (hwC : p.wC ≠ 0) (hΔ : p.Δ ≠ 0) :
     p.c0 = p.snNumerator / (p.Δ * p.wC) := by
-  rw [c0, snNumerator]; field_simp
+  rw [Network.c0, snNumerator]; field_simp
 
 @[tmio M, powerlib_domain] private lemma sq_c0_mul (hwC : p.wC ≠ 0) (hΔ : p.Δ ≠ 0) :
     p.c0 ^ 2 * (p.Δ ^ 2 * p.wC ^ 2) = p.snNumerator ^ 2 := by
@@ -203,7 +197,7 @@ def snNumerator : ℝ := p.Δ * p.idRef - ((1 - p.b) * p.idRef + p.a * p.iqRef)
 @[tmio M, powerlib_domain] private lemma sq_amp_mul (hwC : p.wC ≠ 0) (hΔ : p.Δ ≠ 0) :
     p.amp ^ 2 * (p.Δ ^ 2 * p.wC ^ 2) = (p.wC * p.Vg) ^ 2 * p.Δ := by
   have hs := p.sqrt_Δ_pos hΔ
-  rw [amp, div_pow, Real.sq_sqrt p.Δ_nonneg]; field_simp
+  rw [Network.amp, div_pow, Real.sq_sqrt p.Δ_nonneg]; field_simp
 
 @[tmio M, powerlib_domain] private lemma abs_c0_lt_iff (hΔ : p.Δ ≠ 0) (hVg : 0 < p.Vg) :
     |p.c0| < p.amp ↔ p.c0 ^ 2 < p.amp ^ 2 := by

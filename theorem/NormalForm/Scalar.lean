@@ -1,5 +1,6 @@
 import theorem.Dynamics.Linearization
 import theorem.Dynamics.State
+import theorem.Dynamics.Coordinates
 import theorem.Dynamics.ConverseLinearization
 import theorem.Linear.Family
 
@@ -33,6 +34,9 @@ Results.
   `lift_locallyExponentiallyStable_iff`: with the converse linearization
   (`Dynamics.locallyExponentiallyStable_iff_isHurwitz_jacobian`), local exponential stability of
   `r` holds exactly when `g r = 0` and `g'(r) < 0`.
+* Scalar ODE helpers: sign preservation (`pos_of_pos`, `neg_of_neg`), constancy
+  (`eq_of_hasDerivWithinAt_zero`) and the quadratic ODE `ρ̇ = c ρ²` (`1/ρ` is affine,
+  `inv_eq_of_isIntegralCurveOn_sq`, read by the critical fold).
 * One-dimensional saddle-node hypersurface: `SaddleNodeCondition g ↔ ∃ x, g x = 0 ∧ deriv g x = 0`
   (`saddleNodeCondition_iff`).
 -/
@@ -96,29 +100,24 @@ def embedCLM : ℝ →L[ℝ] State 1 := (ContinuousLinearMap.id ℝ ℝ).smulRig
   ext i
   simp [embedCLM]
 
-/-- The coordinate of the one-dimensional state as a continuous linear functional. -/
-def coordCLM : State 1 →L[ℝ] ℝ := EuclideanSpace.proj 0
-
-@[tmio T, simp, powerlib_foundation] theorem coordCLM_apply (x : State 1) : coordCLM x = x 0 := rfl
-
 @[tmio T, powerlib_foundation] theorem lift_eq_comp (g : ℝ → ℝ) :
-    lift g = embedCLM ∘ g ∘ coordCLM := by
+    lift g = embedCLM ∘ g ∘ Dynamics.coord 0 := by
   funext x
   simp [lift]
 
 @[tmio T, powerlib_foundation] theorem lift_contDiff {g : ℝ → ℝ} {k : WithTop ℕ∞} (hg : ContDiff ℝ k g) :
     ContDiff ℝ k (lift g) := by
   rw [lift_eq_comp]
-  exact embedCLM.contDiff.comp (hg.comp coordCLM.contDiff)
+  exact embedCLM.contDiff.comp (hg.comp (Dynamics.coord 0).contDiff)
 
 /-- The Jacobian of the lifted scalar field is the `1 × 1` matrix of the scalar derivative. -/
 @[tmio T, powerlib_foundation] theorem hasFDerivAt_lift {g : ℝ → ℝ} {a : ℝ} {x : State 1}
     (hg : HasDerivAt g a (x 0)) :
     HasFDerivAt (lift g) (Matrix.toEuclideanCLM (n := Fin 1) (𝕜 := ℝ) !![a]) x := by
-  have h1 : HasFDerivAt (fun y : State 1 => g (coordCLM y)) (a • coordCLM) x :=
-    hg.comp_hasFDerivAt x coordCLM.hasFDerivAt
+  have h1 : HasFDerivAt (fun y : State 1 => g (Dynamics.coord 0 y)) (a • Dynamics.coord 0) x :=
+    hg.comp_hasFDerivAt x (Dynamics.coord 0).hasFDerivAt
   have h2 := embedCLM.hasFDerivAt.comp x h1
-  have hfun : (embedCLM ∘ fun y : State 1 => g (coordCLM y)) = lift g := by
+  have hfun : (embedCLM ∘ fun y : State 1 => g (Dynamics.coord 0 y)) = lift g := by
     rw [lift_eq_comp]; rfl
   rw [hfun] at h2
   convert h2 using 1
@@ -131,23 +130,6 @@ def coordCLM : State 1 →L[ℝ] ℝ := EuclideanSpace.proj 0
     fderiv ℝ (lift g) x =
       Matrix.toEuclideanCLM (n := Fin 1) (𝕜 := ℝ) !![deriv g (x 0)] :=
   (hasFDerivAt_lift hg.hasDerivAt).fderiv
-
-/-- The `1 × 1` matrix `(a)` with `a > 0` has the eigenpair `(a, 1)`. -/
-@[tmio T, powerlib_foundation] theorem exists_eigenpair_one_of_pos {a : ℝ} (ha : 0 < a) :
-    ∃ (μ : ℂ) (v : Fin 1 → ℂ), v ≠ 0 ∧
-      (!![a] : Matrix (Fin 1) (Fin 1) ℝ).map (algebraMap ℝ ℂ) *ᵥ v = μ • v ∧ 0 < μ.re :=
-  ⟨a, fun _ => 1, by intro h0; simpa using congrFun h0 0,
-    by ext i; fin_cases i; simp [Matrix.mulVec, dotProduct], by simpa using ha⟩
-
-/-- Scalar linearization: an equilibrium with negative slope is locally exponentially stable. -/
-@[tmio T, powerlib_foundation] theorem lift_locallyExponentiallyStable {g : ℝ → ℝ} {r : ℝ}
-    (hg : ContDiff ℝ 1 g) (h0 : g r = 0) (hslope : deriv g r < 0) :
-    LocallyExponentiallyStable (lift g) (embed r) := by
-  have hd : DifferentiableAt ℝ g r := hg.differentiable (by norm_num) r
-  refine hurwitz_linearization_locally_exponentially_stable !![deriv g r] (lift_contDiff hg)
-    ((lift_eq_zero_iff g r).mpr h0) ?_ ((Linear.isHurwitz_one_iff _).mpr hslope)
-  have := fderiv_lift (g := g) (x := embed r) (by simpa using hd)
-  simpa using this
 
 /-- A point of the lift of a `C¹` scalar field `ẋ = g x` is locally exponentially stable exactly
 when it is a zero with negative slope. -/
@@ -162,13 +144,19 @@ when it is a zero with negative slope. -/
       (NormalForm.lift_contDiff hg) hJac,
     NormalForm.lift_eq_zero_iff, Linear.isHurwitz_one_iff]
 
+/-- Scalar linearization: an equilibrium with negative slope is locally exponentially stable. -/
+@[tmio T, powerlib_foundation] theorem lift_locallyExponentiallyStable {g : ℝ → ℝ} {r : ℝ}
+    (hg : ContDiff ℝ 1 g) (h0 : g r = 0) (hslope : deriv g r < 0) :
+    LocallyExponentiallyStable (lift g) (embed r) :=
+  (lift_locallyExponentiallyStable_iff hg).mpr ⟨h0, hslope⟩
+
 /-- Scalar linearization: an equilibrium with positive slope is unstable. -/
 @[tmio T, powerlib_foundation] theorem lift_unstable {g : ℝ → ℝ} {r : ℝ}
     (hg : ContDiff ℝ 1 g) (h0 : g r = 0) (hslope : 0 < deriv g r) :
     Unstable (lift g) (embed r) := by
   have hd : DifferentiableAt ℝ g r := hg.differentiable (by norm_num) r
   refine unstable_of_exists_complex_eigenvalue_re_pos !![deriv g r] (lift_contDiff hg)
-    ((lift_eq_zero_iff g r).mpr h0) ?_ (exists_eigenpair_one_of_pos hslope)
+    ((lift_eq_zero_iff g r).mpr h0) ?_ (Linear.exists_eigenpair_one_of_pos hslope)
   have := fderiv_lift (g := g) (x := embed r) (by simpa using hd)
   simpa using this
 
@@ -186,7 +174,7 @@ when it is a zero with negative slope. -/
       IsIntegralCurveOn (fun t => φ t 0) (fun _ r => g r) s := by
   constructor
   · intro h t ht
-    have := coordCLM.hasFDerivAt.comp_hasDerivWithinAt t (h t ht)
+    have := (Dynamics.coord 0).hasFDerivAt.comp_hasDerivWithinAt t (h t ht)
     simpa [Function.comp_def] using this
   · intro h t ht
     have := hasDerivWithinAt_embed (g := g) (h t ht)
@@ -289,5 +277,20 @@ def SaddleNodeCondition (g : ℝ → ℝ) : Prop :=
     have h1 : HasDerivWithinAt F 0 (Icc t b) t :=
       (h t (Ico_subset_Icc_self ht)).mono (Icc_subset_Icc_left ht.1)
     exact h1.mono_of_mem_nhdsWithin (Icc_mem_nhdsGE ht.2)
+
+/-- **The quadratic scalar ODE `ρ̇ = c ρ²`** (the fold at `μ = 0`, the logistic equation at
+`μ = 0`): along a solution segment on which `ρ` does not vanish, `1/ρ` is affine,
+`1/ρ(t) = 1/ρ(a) − c (t − a)`. -/
+@[tmio T, powerlib_foundation] theorem inv_eq_of_isIntegralCurveOn_sq {c : ℝ} {ρ : ℝ → ℝ}
+    {a b : ℝ} (hρ : IsIntegralCurveOn ρ (fun _ r => c * r ^ 2) (Icc a b))
+    (hne : ∀ t ∈ Icc a b, ρ t ≠ 0) : ∀ t ∈ Icc a b, (ρ t)⁻¹ = (ρ a)⁻¹ - c * (t - a) := by
+  have hconst := eq_of_hasDerivWithinAt_zero (F := fun t => (ρ t)⁻¹ + c * t) (a := a) (b := b)
+    fun t ht => by
+      have h := ((hρ t ht).inv (hne t ht)).add ((hasDerivWithinAt_id t (Icc a b)).const_mul c)
+      refine h.congr_deriv ?_
+      field_simp [hne t ht]
+      ring
+  intro t ht
+  linarith [hconst t ht]
 
 end powerlib.NormalForm

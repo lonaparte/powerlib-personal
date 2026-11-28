@@ -101,6 +101,7 @@ namespace powerlib.PLL
 open Matrix
 open powerlib.Dynamics (State)
 open powerlib.PLL.PIPLL (srf)
+open powerlib.PhasePlane.Conservative (separableEnergy)
 
 /-- Shifted PLL Hamiltonian `V(1 − cos θ) + ½ K_i (η − η*)²`: the PI-PLL energy of the SRF
 potential. -/
@@ -117,7 +118,7 @@ abbrev pllPH (V Kp Ki ηs : ℝ) (hKp : 0 ≤ Kp) : PH.NonlinearModel 2 1 :=
 
 @[tmio M, powerlib_domain] theorem pllHamiltonian_nonneg {V Ki : ℝ} (hV : 0 ≤ V) (hKi : 0 ≤ Ki)
     (ηs : ℝ) (x : State 2) : 0 ≤ pllHamiltonian V Ki ηs x := by
-  simp only [pllHamiltonian, piPLLEnergy, srfPotential]
+  simp only [pllHamiltonian, piPLLEnergy, separableEnergy, srfPotential]
   have h1 : 0 ≤ 1 - Real.cos (x 0) := by linarith [Real.cos_le_one (x 0)]
   positivity
 
@@ -129,7 +130,7 @@ there; static evidence on the model, not a connection conclusion (Lyapunov stabi
 `PLLPH.mem_den_lyapunovStable`). -/
 @[tmio M, powerlib_domain] theorem pllHamiltonian_shifted_eq_zero {V Ki : ℝ} (δω : ℝ) :
     pllHamiltonian V Ki (δω / Ki) (PhasePlane.mk 0 (δω / Ki)) = 0 := by
-  simp [pllHamiltonian, piPLLEnergy, srfPotential, PhasePlane.mk]
+  simp [pllHamiltonian, piPLLEnergy, separableEnergy, srfPotential, PhasePlane.mk]
 
 /-- The shifted Hamiltonian is nonincreasing along the SRF-PLL with constant offset `δω`
 (`K_p ≥ 0`, `K_i > 0`): `Ḣ = −K_p h(θ)² ≤ 0`. -/
@@ -142,54 +143,23 @@ there; static evidence on the model, not a connection conclusion (Lyapunov stabi
   nlinarith [sq_nonneg (srfPD V (x 0))]
 
 /-- At a well bottom `cos θ* = 1` (`V, K_i > 0`) the Hamiltonian with set point `η*` has a strict
-local minimum at `(θ*, η*)`. -/
+local minimum at `(θ*, η*)`: `θ*` is a strict local minimum of the potential `V(1 − cos θ)`
+(`cos θ < 1` for `0 < |θ − θ*| < π`), so of the separable energy
+(`PhasePlane.Conservative.eventually_separableEnergy_lt`). -/
 @[tmio M, powerlib_domain] theorem pllPH_isStrictLocalMin {V Kp Ki ηs θ : ℝ} (hKp : 0 ≤ Kp)
     (hV : 0 < V) (hKi : 0 < Ki) (hθ : Real.cos θ = 1) :
     (pllPH V Kp Ki ηs hKp).IsStrictLocalMin (PhasePlane.mk θ ηs) := by
-  have hsθ : Real.sin θ = 0 := by
-    have := Real.sin_sq_add_cos_sq θ
-    rw [hθ] at this
-    exact pow_eq_zero_iff two_ne_zero |>.mp (by linarith)
-  have hball : Metric.ball (PhasePlane.mk θ ηs) Real.pi ∈ nhds (PhasePlane.mk θ ηs) :=
-    Metric.ball_mem_nhds _ Real.pi_pos
-  rw [PH.NonlinearModel.IsStrictLocalMin, eventually_nhdsWithin_iff]
-  filter_upwards [hball] with x hx hne
-  have hx0 : |x 0 - θ| < Real.pi := by
-    have h1 : |x 0 - θ| ≤ dist x (PhasePlane.mk θ ηs) := by
-      have := PiLp.dist_apply_le (p := 2) x (PhasePlane.mk θ ηs) 0
-      rw [Real.dist_eq] at this
-      simpa [PhasePlane.mk] using this
-    rw [Metric.mem_ball] at hx
-    exact lt_of_le_of_lt h1 hx
-  show pllHamiltonian V Ki ηs (PhasePlane.mk θ ηs) < pllHamiltonian V Ki ηs x
-  have hzero : pllHamiltonian V Ki ηs (PhasePlane.mk θ ηs) = 0 := by
-    simp [pllHamiltonian, piPLLEnergy, srfPotential, PhasePlane.mk, hθ]
-  rw [hzero]
-  simp only [pllHamiltonian, piPLLEnergy, srfPotential]
-  have hcos_shift : Real.cos (x 0) = Real.cos (x 0 - θ) := by
-    rw [Real.cos_sub, hθ, hsθ]
-    ring
-  have hcos : Real.cos (x 0) ≤ 1 := Real.cos_le_one _
-  by_cases h0 : x 0 - θ = 0
-  · have h1 : x 1 ≠ ηs := by
-      intro h1; apply hne
-      rw [Set.mem_singleton_iff, PhasePlane.ext_iff']
-      simp [PhasePlane.mk, h1]
-      linarith
-    have : 0 < (x 1 - ηs) ^ 2 := by
-      have := sub_ne_zero.mpr h1; positivity
-    have hc1 : Real.cos (x 0) = 1 := by rw [hcos_shift, h0, Real.cos_zero]
-    rw [hc1]
-    nlinarith
-  · have hlt : Real.cos (x 0) < 1 := by
-      have hx0' := abs_lt.mp hx0
-      have hne1 : Real.cos (x 0 - θ) ≠ 1 := fun h1 =>
-        h0 ((Real.cos_eq_one_iff_of_lt_of_lt (by linarith [Real.pi_pos])
-          (by linarith [Real.pi_pos])).mp h1)
-      rw [hcos_shift]
-      exact lt_of_le_of_ne (Real.cos_le_one _) hne1
-    have : 0 ≤ (x 1 - ηs) ^ 2 := sq_nonneg _
-    nlinarith
+  refine PhasePlane.Conservative.eventually_separableEnergy_lt hKi ?_
+  have hsθ : Real.sin θ = 0 := Real.sin_eq_zero_iff_cos_eq.mpr (.inl hθ)
+  rw [eventually_nhdsWithin_iff]
+  filter_upwards [Metric.ball_mem_nhds θ Real.pi_pos] with x hx hne
+  have hx' := abs_lt.mp (show |x - θ| < Real.pi by rwa [Metric.mem_ball, Real.dist_eq] at hx)
+  have hne1 : Real.cos (x - θ) ≠ 1 := fun h1 => sub_ne_zero.mpr hne
+    ((Real.cos_eq_one_iff_of_lt_of_lt (by linarith [Real.pi_pos])
+      (by linarith [Real.pi_pos])).mp h1)
+  have hcos : Real.cos x = Real.cos (x - θ) := by rw [Real.cos_sub, hθ, hsθ]; ring
+  rw [srfPotential, srfPotential, hθ, sub_self, mul_zero, hcos]
+  exact mul_pos hV (sub_pos.mpr (lt_of_le_of_ne (Real.cos_le_one _) hne1))
 
 /-- Lossless loop (`K_p = 0`, constant offset, `K_i ≠ 0`): the shifted Hamiltonian is a first
 integral, constant along every solution segment (T-invariant-coordinates §1.1 / §1.4: a strict
@@ -304,19 +274,28 @@ inconsistent. -/
   rw [gflPH_zeroInputField]
   rfl
 
-/-- On flow sentences the pH family agrees with the PI-PLL family (`K_i ≠ 0`): a model satisfies
-a flow sentence exactly when the SRF member of the PI-PLL family with offset `K_i η*` about the
-same phase does. A comparison of the two semantics connections at the two members. -/
-@[tmio TM, powerlib_domain] theorem mem_den_flow_iff_srf (m : Model) (hKi : m.Ki ≠ 0)
-    (P : Flow.Property) :
+/-- On flow sentences the pH family agrees with the PI-PLL family: a model satisfies a flow
+sentence exactly when the SRF member of the PI-PLL family with offset `K_i η*` about the same
+phase does. A comparison of the two semantics connections at the two members. For `K_i = 0`
+both fields ignore the integrator state, so the selected points `(θ*, η*)` and `(θ*, 0)` satisfy
+the same flow sentences. -/
+@[tmio TM, powerlib_domain] theorem mem_den_flow_iff_srf (m : Model) (P : Flow.Property) :
     connection% (m ∈ family.den (.flow P) ↔
       srf m.V m.Kp m.Ki (m.Ki * m.ηs) m.θ ∈ PIPLL.family.den (.flow P)) := by
   unfold powerlib.TMIO.Statement
-  rw [mem_den_flow_iff, (connection_proof% PIPLL.family_isAutonomous.mem_den_flow)]
-  change _ ↔ P.holds (fun z => piPLLField (srf m.V m.Kp m.Ki (m.Ki * m.ηs) m.θ).h m.Kp m.Ki
-    (m.Ki * m.ηs) (z + PhasePlane.mk m.θ (m.Ki * m.ηs / m.Ki))) 0
-  rw [Flow.Property.holds_shift_iff, srf_piPLLField, mul_div_cancel_left₀ _ hKi]
-  rfl
+  rcases ne_or_eq m.Ki 0 with hKi | hKi
+  · rw [mem_den_flow_iff, (connection_proof% PIPLL.family_isAutonomous.mem_den_flow)]
+    change _ ↔ P.holds (fun z => piPLLField (srf m.V m.Kp m.Ki (m.Ki * m.ηs) m.θ).h m.Kp m.Ki
+      (m.Ki * m.ηs) (z + PhasePlane.mk m.θ (m.Ki * m.ηs / m.Ki))) 0
+    rw [Flow.Property.holds_shift_iff, srf_piPLLField, mul_div_cancel_left₀ _ hKi]
+    rfl
+  rw [mem_den_flow_iff, (connection_proof% PIPLL.family_isAutonomous.mem_den_flow),
+    ← Flow.Property.holds_shift_iff]
+  congr! 1
+  funext z
+  ext i
+  fin_cases i <;>
+    simp [srf, srfPD, PIPLL.Model.field, PIPLL.Model.point, Model.point, hKi, mul_assoc]
 
 /-! ### Reading through the PI-PLL hub -/
 
@@ -324,34 +303,14 @@ same phase does. A comparison of the two semantics connections at the two member
 same phase. -/
 private def toSRF (m : Model) : PIPLL.Model := srf m.V m.Kp m.Ki (m.Ki * m.ηs) m.θ
 
-/-- The reading through the hub holds for every model: for `K_i ≠ 0` it is `mem_den_flow_iff_srf`;
-for `K_i = 0` both fields ignore the integrator state, so the selected points `(θ*, η*)` and
-`(θ*, 0)` satisfy the same flow sentences. -/
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff_toSRF (m : Model) (P : Flow.Property) :
-    connection% (m ∈ family.den (.flow P) ↔ toSRF m ∈ PIPLL.family.den (.flow P)) := by
-  change m ∈ family.den (.flow P) ↔ toSRF m ∈ PIPLL.family.den (.flow P)
-  rcases ne_or_eq m.Ki 0 with hKi | hKi
-  · exact mem_den_flow_iff_srf m hKi P
-  rw [mem_den_flow_iff, (connection_proof% PIPLL.family_isAutonomous.mem_den_flow), ← Flow.Property.holds_shift_iff]
-  congr! 1
-  funext z
-  ext i
-  fin_cases i <;>
-    simp [toSRF, srf, srfPD, PIPLL.Model.field, PIPLL.Model.point, Model.point, hKi, mul_assoc]
-
-@[tmio T, powerlib_foundation] private theorem sin_eq_zero_of_cos_sq {θ : ℝ} (h : Real.cos θ ^ 2 = 1) : Real.sin θ = 0 := by
-  have := Real.sin_sq_add_cos_sq θ
-  exact pow_eq_zero_iff two_ne_zero |>.mp (by linarith)
-
-/-- With `V K_i > 0` at a well bottom or an anti-phase point (`cos² θ* = 1`) the SRF member is
+/-- With `V K_i > 0` at a well bottom or an anti-phase point (`cos θ* = ±1`) the SRF member is
 phase-locked. -/
 @[tmio M, powerlib_domain] private theorem toSRF_phaseLocked {m : Model} (hVKi : 0 < m.V * m.Ki)
-    (hθ : Real.cos m.θ ^ 2 = 1) :
+    (hθ : Real.cos m.θ = 1 ∨ Real.cos m.θ = -1) :
     connection% (toSRF m ∈ TMIO.realize PIPLL.Meets {.phaseLocked}) := by
   unfold TMIO.Statement
   simp only [TMIO.mem_realize, Set.mem_singleton_iff, forall_eq]
-  refine ⟨show srfPD m.V m.θ = 0 by rw [srfPD, sin_eq_zero_of_cos_sq hθ, mul_zero, neg_zero],
-    Or.inl ?_⟩
+  refine ⟨show srfPD m.V m.θ = 0 from srfPD_eq_zero_of_cos_eq hθ, Or.inl ?_⟩
   show m.Ki ≠ 0
   rintro h0
   rw [h0, mul_zero] at hVKi
@@ -367,7 +326,7 @@ stability for the SRF member: phase-locked, with both slope-gain products `K_p (
   rw [(connection_proof% TMIO.mem_realize)]
   rintro q (rfl | rfl)
   · simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq] using
-      toSRF_phaseLocked hVKi (by rw [hθ]; norm_num)
+      toSRF_phaseLocked hVKi (.inl hθ)
   · show m.Kp * deriv (toSRF m).h (toSRF m).θ < 0 ∧ m.Ki * deriv (toSRF m).h (toSRF m).θ < 0
     rw [toSRF, PIPLL.srf_deriv, hθ]
     constructor <;> linarith [mul_comm m.V m.Kp, mul_comm m.V m.Ki]
@@ -409,7 +368,7 @@ with the slope-gain product `K_i (−V cos θ*) = V K_i` positive. -/
   rw [(connection_proof% TMIO.mem_realize)]
   rintro q (rfl | rfl)
   · simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq] using
-      toSRF_phaseLocked hVKi (by rw [hθ]; norm_num)
+      toSRF_phaseLocked hVKi (.inr hθ)
   · show 0 < m.Ki * deriv (toSRF m).h (toSRF m).θ ∨ 0 < m.Kp * deriv (toSRF m).h (toSRF m).θ
     rw [toSRF, PIPLL.srf_deriv, hθ]
     exact Or.inl (by linarith [mul_comm m.V m.Ki])
@@ -420,14 +379,14 @@ SRF member meets the PI-PLL's translated requirements, which are sound
 @[tmio TM, powerlib_domain] private theorem les_sound :
     connection% (TMIO.realize Meets {.slopeStable} ⊆ family.den (.flow .locallyExponentiallyStable)) := show TMIO.realize Meets {.slopeStable} ⊆ family.den (.flow .locallyExponentiallyStable) from
   Spectral.realize_subset_den_of_hub (F := family) (G := PIPLL.family) toSRF
-    (fun _ => toSRF_of_slopeStable) (fun m _ => (mem_den_flow_iff_toSRF m _).mpr)
+    (fun _ => toSRF_of_slopeStable) (fun m _ => (mem_den_flow_iff_srf m _).mpr)
     (Family.chain_le_semantics_iff.mp PIPLL.chain_le_semantics (.flow .locallyExponentiallyStable))
 
 /-- A saddle gives instability through the hub. -/
 @[tmio TM, powerlib_domain] private theorem unstable_sound :
     connection% (TMIO.realize Meets {.saddle} ⊆ family.den (.flow .unstable)) := show TMIO.realize Meets {.saddle} ⊆ family.den (.flow .unstable) from
   Spectral.realize_subset_den_of_hub (F := family) (G := PIPLL.family) toSRF
-    (fun _ => toSRF_of_saddle) (fun m _ => (mem_den_flow_iff_toSRF m _).mpr)
+    (fun _ => toSRF_of_saddle) (fun m _ => (mem_den_flow_iff_srf m _).mpr)
     (Family.chain_le_semantics_iff.mp PIPLL.chain_le_semantics (.flow .unstable))
 
 /-- Passivity of the SRF-PLL from the frequency-offset port to `y = h(θ)`, with storage `H ≥ 0`
@@ -446,10 +405,9 @@ local minimum there, `pllPH_isStrictLocalMin`). -/
     (hKi : 0 < m.Ki) (hθ : Real.cos m.θ = 1) :
     connection% (m ∈ family.den (.flow .lyapunovStable)) := by
   change m ∈ family.den (.flow .lyapunovStable)
-  refine (mem_den_flow_iff_toSRF m _).mpr
+  refine (mem_den_flow_iff_srf m _).mpr
     (PIPLL.mem_den_lyapunovStable_of_slope (toSRF m) ?_ m.damping hKi ?_)
-  · show srfPD m.V m.θ = 0
-    rw [srfPD, sin_eq_zero_of_cos_sq (by rw [hθ]; norm_num), mul_zero, neg_zero]
+  · exact srfPD_eq_zero_of_cos_eq (.inl hθ)
   · rw [toSRF, PIPLL.srf_deriv, hθ]
     linarith
 
@@ -502,7 +460,7 @@ energy these are exactly the PI-PLL's requirements on the SRF member. -/
   have hG := PIPLL.exact_locallyExponentiallyStable
   unfold powerlib.TMIO.Statement at hG ⊢
   exact Spectral.exactUnder_of_hub (G := PIPLL.family) (ΔG := ∅) toSRF (fun _ _ => by simp)
-    (fun m _ => mem_den_flow_iff_toSRF m _)
+    (fun m _ => mem_den_flow_iff_srf m _)
     (fun m hm => ⟨toSRF_of_slopeStable,
       slopeStable_of_toSRF ((TMIO.mem_realize _ _ _).mp hm .nonnegativeEnergy rfl)⟩)
     (Family.exactUnder_empty_iff.mpr hG)
@@ -515,9 +473,9 @@ def reversedAmplitude : Model := ⟨-1, 1, 1, 0, Real.pi, zero_le_one⟩
 @[tmio TM, powerlib_domain] theorem reversedAmplitude_mem_den_locallyExponentiallyStable :
     connection% (reversedAmplitude ∈ family.den (.flow .locallyExponentiallyStable)) := by
   unfold powerlib.TMIO.Statement
-  refine (mem_den_flow_iff_toSRF _ _).mpr (PIPLL.mem_den_locallyExponentiallyStable _ ?_ ?_ ?_)
-  · simp [toSRF, srf, srfPD, reversedAmplitude]
-  all_goals rw [toSRF, PIPLL.srf_deriv]; simp [srf, reversedAmplitude]
+  refine (mem_den_flow_iff_srf _ _).mpr (PIPLL.mem_den_locallyExponentiallyStable _ ?_ ?_ ?_)
+  · simp [srf, srfPD, reversedAmplitude]
+  all_goals rw [PIPLL.srf_deriv]; simp [srf, reversedAmplitude]
 
 /-- Without the context of nonnegative energy the local exponential translation is sound but not
 exact: the reversed-amplitude model is locally exponentially stable at an anti-phase point. -/
@@ -531,11 +489,6 @@ exact: the reversed-amplitude model is locally exponentially stable at an anti-p
   norm_num at this
 
 /-! ### The local asymptotic and Lyapunov translations -/
-
-@[tmio T, powerlib_foundation] private theorem norm_point_sub (θ ηs s w : ℝ) :
-    ‖PhasePlane.mk (θ + s) (ηs + w) - PhasePlane.mk θ ηs‖ ≤ |s| + |w| := by
-  refine ((Dynamics.norm_le_sum_abs _).trans_eq (Fin.sum_univ_two _)).trans (le_of_eq ?_)
-  simp [PhasePlane.mk]
 
 /-- Within nonnegative energy, local asymptotic stability at an equilibrium `(θ*, η*)` forces
 positive gains at a well bottom. The degenerate gains are decided by the model's structure: a dead
@@ -576,12 +529,13 @@ equilibrium has `sin θ* = 0`, and an anti-phase point (`cos θ* = −1`) is a s
       · rw [fderiv_fun_neg, _root_.neg_apply, srfField, piPLL_energy_rate (h := srfPD m.V) _ _ _ _
           (hasDerivAt_srfPotential m.V (x 0)), sub_self, mul_zero, add_zero, ← hKp0]
         simp
-      · refine (norm_point_sub _ _ _ _).trans_lt ?_
-        rw [abs_zero, zero_add, abs_of_pos (by linarith)]
+      · refine (PhasePlane.norm_mk_sub_mk_le _ _ _ _).trans_lt ?_
+        rw [add_sub_cancel_left, add_sub_cancel_left, abs_zero, zero_add,
+          abs_of_pos (by linarith)]
         linarith
       · show -pllHamiltonian m.V m.Ki m.ηs (PhasePlane.mk (m.θ + 0) (m.ηs + ε / 2)) <
           -pllHamiltonian m.V m.Ki m.ηs m.point
-        simp only [pllHamiltonian, piPLLEnergy, srfPotential, Model.point,
+        simp only [pllHamiltonian, piPLLEnergy, separableEnergy, srfPotential, Model.point,
           PhasePlane.mk_apply_zero, PhasePlane.mk_apply_one, add_zero, add_sub_cancel_left,
           sub_self]
         have : 0 < m.Ki / 2 * (ε / 2) ^ 2 := by positivity

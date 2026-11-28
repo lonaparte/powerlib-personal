@@ -1,6 +1,9 @@
 import theorem.Criteria.Hurwitz2
 import theorem.PhasePlane.Planar
+import theorem.PhasePlane.Conservative
+import theorem.NormalForm.BogdanovTakens
 import theorem.Linear.EigenMap
+import theorem.SpecialFunctions.Sinusoid
 
 /-! # PI phase-locked loop with a general phase-detector characteristic: the static model
 
@@ -32,11 +35,15 @@ Source: work-sync `theory/T-gfl-dynamics.md` §1.7 (boxed 2D ODE), §1.9 (equili
 equilibria-and-bifurcation.md` §1, §3 (written with `δω = 0`).
 
 Results.
-* Equilibria (`K_i ≠ 0`): exactly `{(θ*, δω / K_i) : h(θ*) = 0}`, for **every** constant `δω`.
+* Equilibria (`K_i ≠ 0`): exactly `{(θ*, δω / K_i) : h(θ*) = 0}`, for **every** constant `δω`;
+  with `θ*` in a window `[α, α + T)` they are counted by the zeros of `h` there
+  (`piPLL_equilibria_window`, `piPLL_ncard_equilibria_window`, `SpecialFunctions.zerosIco`).
   Hence existence of an equilibrium does not depend on `δω`. With `K_i = 0` an equilibrium needs
   `δω = 0` (`piPLLField_point_eq_zero_iff` covers both cases at the selected point).
-* Jacobian at any point: `[[K_p g, K_i], [g, 0]]` with `g = h'(θ)`; trace `K_p g`, determinant
-  `−K_i g` (so `K_i · tr + K_p · det = 0`); Hurwitz iff `K_p g < 0 ∧ K_i g < 0`.
+* Jacobian at any point: `[[K_p g, K_i], [g, 0]]` with `g = h'(θ)`, the proportional structure
+  `NormalForm.BogdanovTakens.proportionalMatrix K_p K_i g` (`piPLLJacobian`); trace `K_p g`,
+  determinant `−K_i g` (`trace_proportionalMatrix`, `det_proportionalMatrix`; so
+  `K_i · tr + K_p · det = 0`); Hurwitz iff `K_p g < 0 ∧ K_i g < 0`.
 * `h'(θ*) = 0` (`K_i ≠ 0`): the Jacobian at the equilibrium `(θ*, δω / K_i)` is
   `piPLLJacobian K_p K_i 0 = [[0, K_i], [0, 0]]` (`fderiv_piPLLField` at `g = 0`), a nonzero
   nilpotent matrix (`piPLLJacobian_zero_ne_zero`, `piPLLJacobian_zero_sq`): a double zero
@@ -46,13 +53,11 @@ Results.
 Correction (`T-gfl-dynamics` §1.12, `Σ_FD`, and §1.14 region D): the note claims that when
 `|δω| > K_p max |h|` "the system loses all equilibria". This is false for the reduced model of
 §1.7: the PI integrator absorbs any constant frequency offset, the equilibria are
-`(θ*, δω / K_i)` with the same `θ*` for every `δω`. `piPLL_exists_equilibrium_iff` and
-`piPLL_frequencyDriftBoundary_refuted` state this statically; the connection conclusions
-`PIPLL.frequencyDriftBoundary_refuted` and `PIPLL.frequencyDriftBoundary_stable` of
-`PIPLLFamily` refute the claim through the family's requirement and semantics connections. The
-note now states the boundary for a frequency ramp `ρ`; `PIPLLFamily` reads the ramped loop as the
-model `m.ramp ρ` with detector `h − ρ/K_i` (`PIPLL.ramp_hasDerivAt_iff`) and proves the boundary
-(`PIPLL.frequencyRampBoundary`: every ramp model is unstable when `ρ/K_i` leaves the range of `h`).
+`(θ*, δω / K_i)` with the same `θ*` for every `δω` (`piPLL_equilibria_eq`,
+`piPLL_exists_equilibrium_iff`). The note now states the boundary for a frequency ramp `ρ`;
+`PIPLLFamily` reads the ramped loop as the model `m.ramp ρ` with detector `h − ρ/K_i`
+(`PIPLL.ramp_hasDerivAt_iff`) and proves the boundary (`PIPLL.frequencyRampBoundary`: every ramp
+model is unstable when `ρ/K_i` leaves the range of `h`).
 
 Sign conventions of the sources. `T-gfl-dynamics` §1.7, `T-gfl-ph` (1.1) and this module use
 `θ̇ = K_p h + K_i η − δω`. The vsc note and `T-bogdanov-takens` §1.6 drop `δω` (take `δω = 0`).
@@ -64,6 +69,8 @@ inconsistent with §1.7–§1.10 and this module follows §1.7.
 noncomputable section
 namespace powerlib.PLL
 open Matrix
+open powerlib.NormalForm.BogdanovTakens (proportionalMatrix trace_proportionalMatrix
+  det_proportionalMatrix)
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
 /-! ## The model -/
@@ -73,8 +80,11 @@ local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 def piPLLField (h : ℝ → ℝ) (Kp Ki δω : ℝ) (x : ℝ²) : ℝ² :=
   WithLp.toLp 2 ![Kp * h (x 0) + Ki * x 1 - δω, h (x 0)]
 
-/-- The Jacobian matrix `[[K_p g, K_i], [g, 0]]`, `g = h'(θ)`. -/
-def piPLLJacobian (Kp Ki g : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![Kp * g, Ki; g, 0]
+/-- The Jacobian matrix `[[K_p g, K_i], [g, 0]]`, `g = h'(θ)`: the proportional structure of
+`NormalForm.BogdanovTakens` (trace `trace_proportionalMatrix`, determinant
+`det_proportionalMatrix`). -/
+abbrev piPLLJacobian (Kp Ki g : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  NormalForm.BogdanovTakens.proportionalMatrix Kp Ki g
 
 @[tmio M, simp, powerlib_domain] theorem piPLLField_apply_zero (h : ℝ → ℝ) (Kp Ki δω : ℝ)
     (x : ℝ²) : piPLLField h Kp Ki δω x 0 = Kp * h (x 0) + Ki * x 1 - δω := rfl
@@ -136,9 +146,9 @@ def piPLLJacobian (Kp Ki g : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![Kp * g, Ki;
   ext v i
   rw [Matrix.ofLp_toEuclideanCLM]
   fin_cases i
-  · simp [piPLLJacobian, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  · simp [proportionalMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     ring
-  · simp [piPLLJacobian, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  · simp [proportionalMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- The Jacobian of the field (as computed by `fderiv`). -/
 @[tmio M, powerlib_domain] theorem fderiv_piPLLField {h : ℝ → ℝ} {Kp Ki δω g : ℝ} {x : ℝ²}
@@ -147,38 +157,17 @@ def piPLLJacobian (Kp Ki g : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![Kp * g, Ki;
       Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (piPLLJacobian Kp Ki g) :=
   (hasFDerivAt_piPLLField hh).fderiv
 
-@[tmio M, simp, powerlib_domain] theorem piPLLJacobian_trace (Kp Ki g : ℝ) :
-    (piPLLJacobian Kp Ki g).trace = Kp * g := by
-  simp [piPLLJacobian, Matrix.trace_fin_two]
-
-@[tmio M, simp, powerlib_domain] theorem piPLLJacobian_det (Kp Ki g : ℝ) :
-    (piPLLJacobian Kp Ki g).det = -(Ki * g) := by
-  simp [piPLLJacobian, Matrix.det_fin_two]
-
 /-- Structural identity: trace and determinant are both proportional to `g`,
 `K_i · tr J + K_p · det J = 0` for every `g`. -/
 @[tmio M, powerlib_domain] theorem piPLLJacobian_trace_det_relation (Kp Ki g : ℝ) :
     Ki * (piPLLJacobian Kp Ki g).trace + Kp * (piPLLJacobian Kp Ki g).det = 0 := by
-  simp only [piPLLJacobian_trace, piPLLJacobian_det]
+  simp only [trace_proportionalMatrix, det_proportionalMatrix]
   ring
 
 /-- Hurwitz test of the Jacobian: `IsHurwitz ↔ K_p g < 0 ∧ K_i g < 0`. -/
 @[tmio TM, powerlib_domain] theorem piPLLJacobian_isHurwitz_iff (Kp Ki g : ℝ) :
     LinearSystems.IsHurwitz (piPLLJacobian Kp Ki g) ↔ Kp * g < 0 ∧ Ki * g < 0 := by
-  rw [Criteria.isHurwitz_fin_two_iff, piPLLJacobian_trace, piPLLJacobian_det, neg_pos]
-
-/-- With positive gains the Jacobian is Hurwitz exactly when `g = h'(θ*) < 0`. -/
-@[tmio TM, powerlib_domain] theorem piPLLJacobian_isHurwitz_iff_of_pos {Kp Ki : ℝ} (hKp : 0 < Kp)
-    (hKi : 0 < Ki) (g : ℝ) :
-    LinearSystems.IsHurwitz (piPLLJacobian Kp Ki g) ↔ g < 0 := by
-  rw [piPLLJacobian_isHurwitz_iff]
-  constructor
-  · rintro ⟨h1, _⟩
-    by_contra hg
-    push Not at hg
-    nlinarith
-  · intro hg
-    exact ⟨mul_neg_of_pos_of_neg hKp hg, mul_neg_of_pos_of_neg hKi hg⟩
+  rw [Criteria.isHurwitz_fin_two_iff, trace_proportionalMatrix, det_proportionalMatrix, neg_pos]
 
 /-- At `g = 0` the Jacobian is `[[0, K_i], [0, 0]]`, which squares to zero. -/
 @[tmio M, powerlib_domain] theorem piPLLJacobian_zero_sq (Kp Ki : ℝ) :
@@ -190,7 +179,7 @@ def piPLLJacobian (Kp Ki g : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![Kp * g, Ki;
     piPLLJacobian Kp Ki 0 ≠ 0 := by
   intro h
   have := congrFun (congrFun h 0) 1
-  simp [piPLLJacobian] at this
+  simp [proportionalMatrix] at this
   exact hKi this
 
 /-- At `g = 0` the Jacobian is not Hurwitz (its trace and determinant vanish). -/
@@ -259,6 +248,32 @@ Static evidence, not a connection conclusion. -/
   · rintro ⟨θ, hθ, rfl⟩
     exact ⟨hθ, rfl⟩
 
+/-- The equilibria with `θ` in a window `[α, α + T)` (`K_i ≠ 0`) are the points `(θ*, δω / K_i)`,
+`θ*` a zero of `h` in the window. Static evidence, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem piPLL_equilibria_window {h : ℝ → ℝ} {Kp Ki δω : ℝ}
+    (hKi : Ki ≠ 0) (α T : ℝ) :
+    {x : ℝ² | piPLLField h Kp Ki δω x = 0 ∧ x 0 ∈ Set.Ico α (α + T)} =
+      (fun θ => PhasePlane.mk θ (δω / Ki)) '' SpecialFunctions.zerosIco h α T := by
+  ext x
+  simp only [Set.mem_ofPred_eq, Set.mem_image, SpecialFunctions.zerosIco,
+    piPLLField_eq_zero_iff hKi]
+  constructor
+  · rintro ⟨⟨hz, h1⟩, hw⟩
+    exact ⟨x 0, ⟨hw, hz⟩, by rw [← h1, PhasePlane.mk_coords]⟩
+  · rintro ⟨θ, ⟨hw, hz⟩, rfl⟩
+    simp only [PhasePlane.mk_apply_zero, PhasePlane.mk_apply_one]
+    exact ⟨⟨hz, trivial⟩, hw⟩
+
+/-- Counting law: there are as many equilibria with `θ` in a window `[α, α + T)` as zeros of `h`
+there (`K_i ≠ 0`). Static evidence, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem piPLL_ncard_equilibria_window {h : ℝ → ℝ} {Kp Ki δω : ℝ}
+    (hKi : Ki ≠ 0) (α T : ℝ) :
+    {x : ℝ² | piPLLField h Kp Ki δω x = 0 ∧ x 0 ∈ Set.Ico α (α + T)}.ncard =
+      (SpecialFunctions.zerosIco h α T).ncard := by
+  rw [piPLL_equilibria_window hKi α T]
+  refine Set.ncard_image_of_injective _ fun θ θ' e => ?_
+  simpa using congrArg (fun x : ℝ² => x 0) e
+
 /-- Existence of an equilibrium does not depend on the constant frequency offset `δω`.
 Static evidence, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem piPLL_exists_equilibrium_iff {h : ℝ → ℝ} {Kp Ki δω : ℝ}
@@ -281,22 +296,6 @@ Static evidence, not a connection conclusion. -/
   · rw [piPLLField_eq_zero_iff hKi]
     simp [hKi]
 
-/-! ## Refutation of the frequency-drift boundary `Σ_FD` -/
-
-/-- `T-gfl-dynamics` §1.12 claims: if `|δω| > K_p max |h|`, the reduced PLL loses all
-equilibria. Counterexample: `h = −sin`, `K_p = K_i = 1`, `|h| ≤ 1`, `δω = 2`; the point
-`(0, 2)` is an equilibrium. Static evidence about the equilibrium set, not a connection
-conclusion; `PIPLL.frequencyDriftBoundary_refuted` (requirement connection) and
-`PIPLL.frequencyDriftBoundary_stable` (semantics connection: the point is even locally
-exponentially stable) in `PIPLLFamily` are the connection forms. -/
-@[tmio M, powerlib_domain] theorem piPLL_frequencyDriftBoundary_refuted :
-    ¬ (∀ (h : ℝ → ℝ) (Kp Ki δω M : ℝ), 0 < Kp → 0 < Ki → (∀ θ, |h θ| ≤ M) →
-        Kp * M < |δω| → ¬ ∃ x, piPLLField h Kp Ki δω x = 0) := by
-  intro H
-  apply H (fun θ => -Real.sin θ) 1 1 2 1 one_pos one_pos
-    (fun θ => by rw [abs_neg]; exact Real.abs_sin_le_one θ) (by norm_num)
-  exact ⟨PhasePlane.mk 0 2, (piPLLField_eq_zero_iff one_ne_zero _).mpr ⟨by simp, by simp⟩⟩
-
 /-! ## The SRF detector and the PI-PLL energy -/
 
 /-- SRF phase-detector characteristic `h(θ̃) = −V sin θ̃`. -/
@@ -309,6 +308,12 @@ def srfPD (V θ : ℝ) : ℝ := -(V * Real.sin θ)
 @[tmio M, powerlib_domain] theorem contDiff_srfPD (V : ℝ) : ContDiff ℝ 1 (srfPD V) :=
   (contDiff_const.mul Real.contDiff_sin).neg
 
+/-- The SRF detector vanishes at the in-phase and anti-phase points `cos θ = ±1`, where its slope
+`−V cos θ` (`hasDerivAt_srfPD`) is `∓V`. -/
+@[tmio M, powerlib_domain] theorem srfPD_eq_zero_of_cos_eq {V θ : ℝ}
+    (h : Real.cos θ = 1 ∨ Real.cos θ = -1) : srfPD V θ = 0 := by
+  rw [srfPD, Real.sin_eq_zero_iff_cos_eq.mpr h, mul_zero, neg_zero]
+
 /-- The potential `𝒱(θ) = V (1 − cos θ)` of the SRF detector (`𝒱′ = −srfPD V`, `𝒱(0) = 0`). -/
 def srfPotential (V θ : ℝ) : ℝ := V * (1 - Real.cos θ)
 
@@ -317,28 +322,11 @@ def srfPotential (V θ : ℝ) : ℝ := V * (1 - Real.cos θ)
   (((Real.hasDerivAt_cos θ).const_sub 1).const_mul V).congr_deriv (by simp [srfPD])
 
 /-- The PI-PLL energy `E(θ, η) = V(θ) + (K_i / 2) (η − η*)²` for a potential `V` of the detector
-(`V′ = −h`) and an integrator set point `η*`. -/
-def piPLLEnergy (V : ℝ → ℝ) (Ki ηs : ℝ) (x : ℝ²) : ℝ := V (x 0) + Ki / 2 * (x 1 - ηs) ^ 2
-
-/-- Where `V′ = −h` at `θ`, the energy has the derivative `(−h(θ), K_i (η − η*))`. -/
-@[tmio M, powerlib_domain] theorem hasFDerivAt_piPLLEnergy {h V : ℝ → ℝ} {Ki ηs : ℝ} {x : ℝ²}
-    (hV : HasDerivAt V (-h (x 0)) (x 0)) :
-    HasFDerivAt (piPLLEnergy V Ki ηs)
-      ((-h (x 0)) • (PiLp.proj 2 (fun _ : Fin 2 => ℝ) 0 : ℝ² →L[ℝ] ℝ) +
-        (Ki * (x 1 - ηs)) • (PiLp.proj 2 (fun _ : Fin 2 => ℝ) 1 : ℝ² →L[ℝ] ℝ)) x := by
-  have h0 := (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (0 : Fin 2) : ℝ² →L[ℝ] ℝ).hasFDerivAt (x := x)
-  have h1 := (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (1 : Fin 2) : ℝ² →L[ℝ] ℝ).hasFDerivAt (x := x)
-  refine ((hV.comp_hasFDerivAt x h0).add
-    (((h1.sub_const ηs).pow 2).const_mul (Ki / 2))).congr_fderiv ?_
-  ext v
-  simp
-  ring
-
-@[tmio M, powerlib_domain] theorem contDiff_piPLLEnergy {V : ℝ → ℝ} (hV : ContDiff ℝ 1 V)
-    (Ki ηs : ℝ) : ContDiff ℝ 1 (piPLLEnergy V Ki ηs) :=
-  (hV.comp ((PiLp.proj 2 (fun _ : Fin 2 => ℝ) 0 : ℝ² →L[ℝ] ℝ).contDiff)).add
-    (contDiff_const.mul
-      ((((PiLp.proj 2 (fun _ : Fin 2 => ℝ) 1 : ℝ² →L[ℝ] ℝ).contDiff).sub contDiff_const).pow 2))
+(`V′ = −h`) and an integrator set point `η*`: the separable energy of
+`PhasePlane.Conservative` (derivative `hasFDerivAt_separableEnergy`, `∇E = (−h(θ), K_i (η − η*))`;
+smoothness `contDiff_separableEnergy`). -/
+abbrev piPLLEnergy (V : ℝ → ℝ) (Ki ηs : ℝ) : ℝ² → ℝ :=
+  PhasePlane.Conservative.separableEnergy V Ki ηs
 
 /-- **Energy rate of the PI-PLL** (T-gfl-ph §1.2, T-pll-ph §1.2), pointwise, for every
 phase-detector characteristic `h`, every gain and every set point `η*`: where `V′ = −h` at `θ`
@@ -352,7 +340,7 @@ conclusion. -/
     (hV : HasDerivAt V (-h (x 0)) (x 0)) :
     fderiv ℝ (piPLLEnergy V Ki ηs) x (piPLLField h Kp Ki δω x) =
       -(Kp * h (x 0) ^ 2) + h (x 0) * (δω - Ki * ηs) := by
-  rw [(hasFDerivAt_piPLLEnergy hV).fderiv]
+  rw [(PhasePlane.Conservative.hasFDerivAt_separableEnergy hV).fderiv]
   simp [piPLLField]
   ring
 

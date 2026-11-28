@@ -34,25 +34,24 @@ Results.
 * Laplace estimate (`x = Re z > 0`): `integral_cexp_neg_mul_one_sub_cos(_mul)` write
   `e^{−z}π I₀` and `e^{−z}π(I₀ − I₁)` as `∫₀^π e^{−z(1−cos θ)}(1, 1 − cos θ) dθ`;
   `norm_integral_cexp_one_sub_cos_mul_le` (the second is `O(x^{−3/2})`),
-  `norm_integral_cexp_one_sub_cos_sub_gaussian_le` (the first differs from the complex Gaussian
-  `∫₀^∞ e^{−zθ²/2} = (2π/z)^{1/2}/2` by `O(‖z‖ x^{−5/2} + e^{−xπ²/4} x^{−1/2})`),
-  `norm_integral_gaussian_half`; elementary bounds `norm_cexp_sub_one_le_of_re_nonpos`,
+  `norm_integral_cexp_one_sub_cos_sub_gaussian_le` (the first differs from the half-line Gaussian
+  `gaussHalf z = ∫₀^∞ e^{−zθ²/2} = (2π/z)^{1/2}/2` by `O(‖z‖ x^{−5/2} + e^{−xπ²/4} x^{−1/2})`),
+  `norm_gaussHalf`; elementary bounds `norm_cexp_sub_one_le_of_re_nonpos`,
   `norm_cexp_sub_cexp_le`, `sq_div_two_sub_one_sub_cos_le`, `sq_mul_exp_le`,
   `pow_four_mul_exp_le` (`∫₀^π e^{−βθ²} ≤ √(π/β)/2` is
   `Asymptotics.integral_exp_neg_mul_sq_interval_bounds`).
 * **Laplace bounds in a sector**: `besselI_laplace_le` (for every `K > 0` there is `C ≥ 0` with
   `‖e^{−z}π I₀(z) − G(z)‖ ≤ (C/x)‖G(z)‖` and `‖e^{−z}π(I₀(z) − I₁(z))‖ ≤ (C/x)‖G(z)‖`,
-  `G(z) = ∫₀^∞ e^{−zθ²/2}`, whenever `x = Re z > 0`, `‖z‖ ≤ K x`).
+  `G = gaussHalf`, whenever `x = Re z > 0`, `‖z‖ ≤ K x`).
 * **Large argument**: `besselI0_div_besselI1_sub_one_le` (for every `K > 0` there are `C`, `x₀`
   with `‖I₀(z)/I₁(z) − 1‖ ≤ C/Re z` whenever `Re z ≥ x₀`, `‖z‖ ≤ K Re z`),
-  `besselI0_ne_zero_of_sector`, `besselI1_ne_zero_of_sector` (`I₀(z), I₁(z) ≠ 0` there),
+  `besselI_ne_zero_of_sector` (`I₀(z), I₁(z) ≠ 0` there),
   `tendsto_besselI0_div_besselI1` (`I₀/I₁ → 1` as `z → ∞` in a sector).
 * The physical ray `m = (1 + i)s` (`s = 1/δ`) of the conductor models: `one_add_I_mul_re`,
   `norm_one_add_I_mul_le`, `ray_re_tendsto`, `ray_mul_re_tendsto` (`Re((1 + i)s t) → ∞`),
-  `ray_sector` (`‖m‖ ≤ 2 Re m`), `ray_tendsto_zero`, `ray_re_pos`; the decay
-  `tendsto_mul_cexp_neg` (`m e^{−mt} → 0` as `Re m → ∞` in a sector); the angular-frequency
-  parametrization `m(ω) = (1 + i)√(ωμ/(2ρ))` (`one_add_I_mul_sqrt_sq`: `m² = jωμ/ρ`;
-  `sqrt_omega_tendsto_atTop`, `sqrt_omega_tendsto_zero`).
+  `ray_sector` (`‖m‖ ≤ 2 Re m`); the decay `tendsto_mul_cexp_neg` (`m e^{−mt} → 0` as
+  `Re m → ∞` in a sector); the angular-frequency parametrization `m(ω) = (1 + i)√(ωμ/(2ρ))`
+  (`one_add_I_mul_sqrt_sq`: `m² = jωμ/ρ`).
 
 The second-kind functions `K₀`, `K₁` are in `theorem/SpecialFunctions/BesselK.lean`; the solid
 conductor surface impedance built on `I₀/I₁` is in `theorem/Passive/Line/CableBessel.lean`.
@@ -469,15 +468,20 @@ on `[0, π]`, `∫₀^π e^{z cos θ} g(θ) dθ = Σ_n zⁿ/n! ∫₀^π cosⁿ�
           rw [hb2]; gcongr
       _ = _ := by rw [hbdef]; field_simp
 
+/-- The half-line Gaussian `G(z) = ∫₀^∞ e^{−z u²/2} du` (`= √(π/(2z))`, principal branch, for
+`Re z > 0`): the common large-argument scale of `π e^{−z} I_ν(z)` and `e^z K_ν(z)`
+(`theorem/SpecialFunctions/BesselK.lean`). Its modulus is `norm_gaussHalf`. -/
+def gaussHalf (z : ℂ) : ℂ := ∫ u in Ioi (0 : ℝ), Complex.exp (-(z / 2) * (u : ℂ) ^ 2)
+
 /-- Comparison with the Gaussian: `x = Re z > 0`,
 `‖∫₀^π e^{−z(1−cos θ)} − ∫₀^∞ e^{−zθ²/2}‖ ≤ ‖z‖π⁴/(12x²) · √(π/(x/π²))/2 + e^{−xπ²/4} √(π/(x/4))/2`.
 -/
 @[tmio T, powerlib_foundation] theorem norm_integral_cexp_one_sub_cos_sub_gaussian_le {z : ℂ}
     (hx : 0 < z.re) :
-    ‖(∫ θ in (0 : ℝ)..Real.pi, Complex.exp (-z * ((1 - Real.cos θ : ℝ) : ℂ))) -
-        ∫ θ in Ioi (0 : ℝ), Complex.exp (-(z / 2) * (θ : ℂ) ^ 2)‖ ≤
+    ‖(∫ θ in (0 : ℝ)..Real.pi, Complex.exp (-z * ((1 - Real.cos θ : ℝ) : ℂ))) - gaussHalf z‖ ≤
       ‖z‖ * Real.pi ^ 4 / (12 * z.re ^ 2) * (Real.sqrt (Real.pi / (z.re / Real.pi ^ 2)) / 2) +
         Real.exp (-(z.re * Real.pi ^ 2 / 4)) * (Real.sqrt (Real.pi / (z.re / 4)) / 2) := by
+  rw [gaussHalf]
   set x := z.re with hxdef
   have hz2 : 0 < (z / 2).re := by simp [x] at hx ⊢; linarith
   have hint := integrable_cexp_neg_mul_sq hz2
@@ -558,12 +562,12 @@ on `[0, π]`, `∫₀^π e^{z cos θ} g(θ) dθ = Σ_n zⁿ/n! ∫₀^π cosⁿ�
         (Eventually.of_forall fun θ => (Real.exp_pos _).le)
         (Ioi_subset_Ioi Real.pi_pos.le).eventuallyLE
 
-/-- Modulus of the half-line Gaussian: `‖∫₀^∞ e^{−zθ²/2}‖ = √(π/(‖z‖/2))/2` (`Re z > 0`). -/
-@[tmio T, powerlib_foundation] theorem norm_integral_gaussian_half {z : ℂ} (hx : 0 < z.re) :
-    ‖∫ θ in Ioi (0 : ℝ), Complex.exp (-(z / 2) * (θ : ℂ) ^ 2)‖ =
-      Real.sqrt (Real.pi / (‖z‖ / 2)) / 2 := by
+/-- Modulus of the half-line Gaussian: `‖G(z)‖ = ‖∫₀^∞ e^{−zθ²/2}‖ = √(π/(‖z‖/2))/2`
+(`Re z > 0`). -/
+@[tmio T, powerlib_foundation] theorem norm_gaussHalf {z : ℂ} (hx : 0 < z.re) :
+    ‖gaussHalf z‖ = Real.sqrt (Real.pi / (‖z‖ / 2)) / 2 := by
   have hz2 : 0 < (z / 2).re := by simp at hx ⊢; linarith
-  rw [integral_gaussian_complex_Ioi hz2, norm_div, Complex.norm_two,
+  rw [gaussHalf, integral_gaussian_complex_Ioi hz2, norm_div, Complex.norm_two,
     show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; ring, Complex.norm_cpow_real, norm_div,
     Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos, norm_div, Complex.norm_two,
     Real.sqrt_eq_rpow]
@@ -574,11 +578,9 @@ on `[0, π]`, `∫₀^π e^{z cos θ} g(θ) dθ = Σ_n zⁿ/n! ∫₀^π cosⁿ�
 `x = Re z > 0` and `‖z‖ ≤ K x`. Hence `π e^{−z} I_ν(z)/G(z) = 1 + O(1/x)`, `ν = 0, 1`. -/
 @[tmio T, powerlib_foundation] theorem besselI_laplace_le {K : ℝ} (hK : 0 < K) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ z : ℂ, 0 < z.re → ‖z‖ ≤ K * z.re →
-      ‖Complex.exp (-z) * (Real.pi * besselI0 z) -
-          ∫ θ in Ioi (0 : ℝ), Complex.exp (-(z / 2) * (θ : ℂ) ^ 2)‖ ≤
-        C / z.re * ‖∫ θ in Ioi (0 : ℝ), Complex.exp (-(z / 2) * (θ : ℂ) ^ 2)‖ ∧
+      ‖Complex.exp (-z) * (Real.pi * besselI0 z) - gaussHalf z‖ ≤ C / z.re * ‖gaussHalf z‖ ∧
       ‖Complex.exp (-z) * (Real.pi * besselI0 z - Real.pi * besselI1 z)‖ ≤
-        C / z.re * ‖∫ θ in Ioi (0 : ℝ), Complex.exp (-(z / 2) * (θ : ℂ) ^ 2)‖ := by
+        C / z.re * ‖gaussHalf z‖ := by
   set k₁ := Real.sqrt (K * Real.pi ^ 2 / 2) with hk₁
   set k₂ := Real.sqrt (2 * K) with hk₂
   set C₁ := Real.pi ^ 2 / 2 * k₁ with hC₁
@@ -591,9 +593,9 @@ on `[0, π]`, `∫₀^π e^{z cos θ} g(θ) dθ = Σ_n zⁿ/n! ∫₀^π cosⁿ�
   set x := z.re with hxdef
   have hz0 : 0 < ‖z‖ := lt_of_lt_of_le hx0 (Complex.re_le_norm z)
   have hπ := Real.pi_pos
-  set G := ∫ θ in Ioi (0 : ℝ), Complex.exp (-(z / 2) * (θ : ℂ) ^ 2) with hGdef
+  set G := gaussHalf z with hGdef
   set γ₀ := Real.sqrt (Real.pi / (‖z‖ / 2)) / 2 with hγ₀def
-  have hG : ‖G‖ = γ₀ := norm_integral_gaussian_half hx0
+  have hG : ‖G‖ = γ₀ := norm_gaussHalf hx0
   rw [hG]
   have hγ₀ : 0 < γ₀ := by positivity
   -- the two auxiliary Gaussian widths relative to `γ₀`
@@ -660,12 +662,12 @@ on `[0, π]`, `∫₀^π e^{z cos θ} g(θ) dθ = Σ_n zⁿ/n! ∫₀^π cosⁿ�
   have hx0 : 0 < x := by linarith
   have hxC : 4 * C ≤ x := le_trans (le_max_right _ _) hx
   obtain ⟨hAG, hB⟩ := hC z hx0 hzK
-  set G := ∫ θ in Ioi (0 : ℝ), Complex.exp (-(z / 2) * (θ : ℂ) ^ 2) with hGdef
+  set G := gaussHalf z with hGdef
   set A := Complex.exp (-z) * (Real.pi * besselI0 z) with hAdef
   set B := Complex.exp (-z) * (Real.pi * besselI0 z - Real.pi * besselI1 z) with hBdef
   set γ₀ := ‖G‖ with hγ₀def
   have hγ₀ : 0 < γ₀ := by
-    rw [hγ₀def, hGdef, norm_integral_gaussian_half hx0]
+    rw [hγ₀def, hGdef, norm_gaussHalf hx0]
     have hz0 : 0 < ‖z‖ := lt_of_lt_of_le hx0 (Complex.re_le_norm z)
     positivity
   -- `‖A‖ ≥ γ₀/2`
@@ -713,33 +715,25 @@ on `[0, π]`, `∫₀^π e^{z cos θ} g(θ) dθ = Σ_n zⁿ/n! ∫₀^π cosⁿ�
     _ = 4 * C / x * (1 / 2) := by ring
     _ ≤ 4 * C / x * ‖1 - q‖ := by gcongr
 
-/-- **`I₀` does not vanish far out in a sector**: for every `K > 0` there is `x₀ > 0` with
-`I₀(z) ≠ 0` whenever `Re z ≥ x₀` and `‖z‖ ≤ K Re z` (from the rate
-`besselI0_div_besselI1_sub_one_le`: `I₀(z) = 0` would give `‖I₀(z)/I₁(z) − 1‖ = 1`). -/
-@[tmio T, powerlib_foundation] theorem besselI0_ne_zero_of_sector {K : ℝ} (hK : 0 < K) :
-    ∃ x₀ : ℝ, 0 < x₀ ∧ ∀ z : ℂ, x₀ ≤ z.re → ‖z‖ ≤ K * z.re → besselI0 z ≠ 0 := by
+/-- **`I₀` and `I₁` do not vanish far out in a sector**: for every `K > 0` there is `x₀ > 0`
+with `I₀(z) ≠ 0` and `I₁(z) ≠ 0` whenever `Re z ≥ x₀` and `‖z‖ ≤ K Re z` (from the rate
+`besselI0_div_besselI1_sub_one_le`: either zero would give `‖I₀(z)/I₁(z) − 1‖ = 1`). -/
+@[tmio T, powerlib_foundation] theorem besselI_ne_zero_of_sector {K : ℝ} (hK : 0 < K) :
+    ∃ x₀ : ℝ, 0 < x₀ ∧ ∀ z : ℂ, x₀ ≤ z.re → ‖z‖ ≤ K * z.re →
+      besselI0 z ≠ 0 ∧ besselI1 z ≠ 0 := by
   obtain ⟨C, x₀, hx₀, hC⟩ := besselI0_div_besselI1_sub_one_le hK
-  refine ⟨max x₀ (|C| + 1), lt_max_of_lt_left hx₀, fun z hx hzK h0 => ?_⟩
+  refine ⟨max x₀ (|C| + 1), lt_max_of_lt_left hx₀, fun z hx hzK => ?_⟩
   have hxC : |C| + 1 ≤ z.re := le_trans (le_max_right _ _) hx
   have hpos : 0 < z.re := by linarith [abs_nonneg C]
   have hb := hC z (le_trans (le_max_left _ _) hx) hzK
-  rw [h0, zero_div, zero_sub, norm_neg, norm_one] at hb
-  have : C / z.re < 1 := by rw [div_lt_one hpos]; linarith [le_abs_self C]
-  linarith
-
-/-- **`I₁` does not vanish far out in a sector**: for every `K > 0` there is `x₀ > 0` with
-`I₁(z) ≠ 0` whenever `Re z ≥ x₀` and `‖z‖ ≤ K Re z` (from the rate
-`besselI0_div_besselI1_sub_one_le`: `I₁(z) = 0` would give `‖I₀(z)/I₁(z) − 1‖ = 1`). -/
-@[tmio T, powerlib_foundation] theorem besselI1_ne_zero_of_sector {K : ℝ} (hK : 0 < K) :
-    ∃ x₀ : ℝ, 0 < x₀ ∧ ∀ z : ℂ, x₀ ≤ z.re → ‖z‖ ≤ K * z.re → besselI1 z ≠ 0 := by
-  obtain ⟨C, x₀, hx₀, hC⟩ := besselI0_div_besselI1_sub_one_le hK
-  refine ⟨max x₀ (|C| + 1), lt_max_of_lt_left hx₀, fun z hx hzK h0 => ?_⟩
-  have hxC : |C| + 1 ≤ z.re := le_trans (le_max_right _ _) hx
-  have hpos : 0 < z.re := by linarith [abs_nonneg C]
-  have hb := hC z (le_trans (le_max_left _ _) hx) hzK
-  rw [h0, div_zero, zero_sub, norm_neg, norm_one] at hb
-  have : C / z.re < 1 := by rw [div_lt_one hpos]; linarith [le_abs_self C]
-  linarith
+  have hlt : C / z.re < 1 := by rw [div_lt_one hpos]; linarith [le_abs_self C]
+  constructor
+  · intro h0
+    rw [h0, zero_div, zero_sub, norm_neg, norm_one] at hb
+    linarith
+  · intro h0
+    rw [h0, div_zero, zero_sub, norm_neg, norm_one] at hb
+    linarith
 
 /-- **`I₀(z)/I₁(z) → 1` as `z → ∞` in a sector**: along any `f` with `Re f → +∞` and eventually
 `‖f‖ ≤ K Re f`. -/
@@ -782,20 +776,6 @@ theorem ray_re_tendsto : Tendsto (fun s : ℝ => ((1 + Complex.I) * (s : ℂ)).r
     ∀ᶠ s : ℝ in l, ‖(1 + Complex.I) * (s : ℂ)‖ ≤ 2 * ((1 + Complex.I) * (s : ℂ)).re :=
   hl.mono fun _ hs => norm_one_add_I_mul_le hs
 
-/-- `(1 + i)s → 0` as `s → 0⁺`. -/
-@[tmio T, powerlib_foundation]
-theorem ray_tendsto_zero : Tendsto (fun s : ℝ => (1 + Complex.I) * (s : ℂ)) (𝓝[>] 0) (𝓝 0) := by
-  have h : Tendsto (fun s : ℝ => (1 + Complex.I) * (s : ℂ)) (𝓝 0) (𝓝 0) := by
-    have hc : Continuous fun s : ℝ => (1 + Complex.I) * (s : ℂ) := by fun_prop
-    simpa using hc.tendsto 0
-  exact h.mono_left nhdsWithin_le_nhds
-
-/-- `Re((1 + i)s) > 0` for `s > 0`. -/
-@[tmio T, powerlib_foundation]
-theorem ray_re_pos : ∀ᶠ s : ℝ in 𝓝[>] 0, 0 < ((1 + Complex.I) * (s : ℂ)).re := by
-  filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
-  rw [one_add_I_mul_re]; exact hs
-
 /-- `m e^{−m t} → 0` as `m → ∞` in a sector (`t > 0`). -/
 @[tmio T, powerlib_foundation]
 theorem tendsto_mul_cexp_neg {ι : Type*} {l : Filter ι} {f : ι → ℂ} {t K : ℝ} (ht : 0 < t)
@@ -827,21 +807,5 @@ theorem tendsto_mul_cexp_neg {ι : Type*} {l : Filter ι} {f : ι → ℂ} {t K 
   push_cast
   field_simp
   ring
-
-/-- The physical propagation constant `m(ω) = (1 + i)√(ωμ/(2ρ))` moves along the ray:
-`√(ωμ/(2ρ)) → ∞` as `ω → ∞` (`μ, ρ > 0`). -/
-@[tmio T, powerlib_foundation] theorem sqrt_omega_tendsto_atTop {μ ρ : ℝ} (hμ : 0 < μ)
-    (hρ : 0 < ρ) : Tendsto (fun ω : ℝ => Real.sqrt (ω * μ / (2 * ρ))) atTop atTop :=
-  Real.tendsto_sqrt_atTop.comp ((tendsto_id.atTop_mul_const hμ).atTop_div_const (by positivity))
-
-/-- `√(ωμ/(2ρ)) → 0⁺` as `ω → 0⁺`. -/
-@[tmio T, powerlib_foundation] theorem sqrt_omega_tendsto_zero {μ ρ : ℝ} (hμ : 0 < μ)
-    (hρ : 0 < ρ) : Tendsto (fun ω : ℝ => Real.sqrt (ω * μ / (2 * ρ))) (𝓝[>] 0) (𝓝[>] 0) := by
-  refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
-  · have hc : Continuous fun ω : ℝ => Real.sqrt (ω * μ / (2 * ρ)) := by fun_prop
-    have := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
-    simpa using this
-  · filter_upwards [self_mem_nhdsWithin] with ω (hω : 0 < ω)
-    exact Real.sqrt_pos.mpr (by positivity)
 
 end powerlib.SpecialFunctions

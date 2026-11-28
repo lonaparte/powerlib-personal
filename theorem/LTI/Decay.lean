@@ -52,13 +52,11 @@ LeanForControl's affine linear field of `A` centred at the origin. -/
     {x : ℝ → Fin k → ℝ} (hx : ∀ t, HasDerivAt x (A *ᵥ x t) t) (t₀ t₁ : ℝ) :
     IsTrajectoryOn (fun t => WithLp.toLp 2 (x t)) (affineLinearVectorField A 0) t₀ t₁ := by
   intro t _
-  have h := (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin k => ℝ)).symm.hasFDerivAt.comp_hasDerivAt
-    t (hx t)
+  have h := Dynamics.hasDerivAt_toLp (hx t)
   convert h.hasDerivWithinAt using 1
-  · rfl
-  · show Linear.op A (WithLp.toLp 2 (x t) - 0) = _
-    rw [sub_zero]
-    rfl
+  show Linear.op A (WithLp.toLp 2 (x t) - 0) = _
+  rw [sub_zero]
+  rfl
 
 /-- The coordinates of the matrix-exponential solution solve `ẋ = A x` globally. -/
 @[tmio T, powerlib_foundation] theorem hasDerivAt_ofLp_solution (A : Matrix (Fin k) (Fin k) ℝ)
@@ -97,7 +95,8 @@ linear hub `Linear.globallyExponentiallyStable_of_isHurwitz`). -/
     (hA : IsHurwitz A) :
     ∃ K > 0, ∃ rate > 0, ∀ e : ℝ → ℝⁿ, (∀ t, HasDerivAt e (Linear.op A (e t)) t) →
       ∀ t, 0 ≤ t → ‖e t‖ ≤ K * Real.exp (-(rate * t)) * ‖e 0‖ := by
-  obtain ⟨-, -, C, a, hC, ha, hb⟩ := Linear.globallyExponentiallyStable_of_isHurwitz (0 : ℝⁿ) hA
+  obtain ⟨C, a, hC, ha, hb⟩ :=
+    (Linear.globallyExponentiallyStable_of_isHurwitz (0 : ℝⁿ) hA).exists_constant
   refine ⟨C, by linarith, a, ha, fun e he t ht => ?_⟩
   have htraj : IsTrajectoryOn e (affineLinearVectorField A 0) 0 t := fun s _ => by
     simpa [Linear.affine_apply] using (he s).hasDerivWithinAt
@@ -113,8 +112,7 @@ linear hub `Linear.globallyExponentiallyStable_of_isHurwitz`). -/
   refine (Linear.holds_iff_isHurwitz (0 : ℝⁿ)
     Flow.Property.attractive_globallyExponentiallyStable).mp ?_
   show Flow.GloballyExponentiallyStable _ _
-  refine ⟨Linear.affine_isEquilibrium A 0, Linear.forwardComplete A 0, max K 1, rate,
-    le_max_right _ _, hrate, ?_⟩
+  refine ⟨Linear.affine_isEquilibrium A 0, Linear.forwardComplete A 0, rate, hrate, K, ?_⟩
   intro t₀ t₁ φ hφ t ht
   have heq := Linear.trajectory_eq_solution hφ t ht
   set ψ : ℝ → ℝⁿ := fun s => Linear.solution A 0 t₀ (φ t₀) (s + t₀) with hψdef
@@ -127,9 +125,7 @@ linear hub `Linear.globallyExponentiallyStable_of_isHurwitz`). -/
   have hbound := hb ψ hψ (t - t₀) (by linarith [ht.1])
   rw [hψt, hψ0] at hbound
   simp only [sub_zero]
-  calc ‖φ t‖ ≤ K * Real.exp (-(rate * (t - t₀))) * ‖φ t₀‖ := hbound
-    _ ≤ max K 1 * Real.exp (-rate * (t - t₀)) * ‖φ t₀‖ := by
-      rw [neg_mul]; gcongr; exact le_max_left _ _
+  rwa [neg_mul]
 
 end Euclidean
 
@@ -146,9 +142,7 @@ Euclidean norm (`exists_global_bound_of_isHurwitz` read through `WithLp.toLp 2`)
     ∃ K > 0, ∃ rate > 0, ∀ x : ℝ → Fin k → ℝ, (∀ t, HasDerivAt x (A *ᵥ x t) t) → ∀ t, 0 ≤ t →
       ‖WithLp.toLp 2 (x t)‖ ≤ K * Real.exp (-(rate * t)) * ‖WithLp.toLp 2 (x 0)‖ := by
   obtain ⟨K, hK, rate, hr, hb⟩ := exists_global_bound_of_isHurwitz hA
-  exact ⟨K, hK, rate, hr, fun x hx => hb _ fun s =>
-    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin k => ℝ)).symm.hasFDerivAt.comp_hasDerivAt s
-      (hx s)⟩
+  exact ⟨K, hK, rate, hr, fun x hx => hb _ fun s => Dynamics.hasDerivAt_toLp (hx s)⟩
 
 /-- Conversely, exponential decay of every global coordinate solution of `ẋ = A x` forces `A` to
 be Hurwitz (`isHurwitz_of_global_bound` read through `WithLp.ofLp`). -/

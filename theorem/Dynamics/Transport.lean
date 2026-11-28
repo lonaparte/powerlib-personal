@@ -38,16 +38,16 @@ Results.
   when it holds for `g` at `φ(x*)` (`holds_transport_iff`, read for one sentence as
   `holds_transport_iff T c P`; `P.holds` unfolds to the sentence). Scaffold:
   `theorem/Flow/FlowSemantics.agda` (satisfaction of the sentences by a field at a point, invariant
-  under affine changes of coordinates: `transportSystem`, `invariant`).
+  under affine changes of coordinates: its Agda definitions transportSystem and invariant).
 * Matrix form: `T = P` for an invertible matrix `P` (`IsUnit P`), acting through
-  `Matrix.toEuclideanCLM` (`matrixCoord`); the Jacobian matrix becomes `P A P⁻¹`. Example: the
-  planar scaling `(θ, v) ↦ (θ, η v)`, `η ≠ 0` (`scaleMatrix`, `scaleCoord`, `scaleCoord_apply`,
-  `scaleCoord_symm_apply`). Sign changes `x ↦ (σᵢ xᵢ)ᵢ`, `σ : Fin n → ℤˣ` (`signMatrix`, an
-  involution: `signMatrix_mul_self`, `signMatrix_isUnit`, `signMatrix_inv`; `signCoord`,
-  `signCoord_apply`, `signCoord_symm`). A field is the transport of `g` by `T` about the origin
-  exactly when `T` conjugates them (`transportField_zero_eq_iff_comp`). Linear fields: the field
-  of `T A S` (`S = T⁻¹`) is that of `A` in the coordinates `x' = T x`, so every sentence at the
-  origin is invariant (`Linear.holds_conj`), and similar plants satisfy the same sentences
+  `Matrix.toEuclideanCLM` (`matrixCoord`). Example: the
+  planar scaling `(θ, v) ↦ (θ, η v)`, `η ≠ 0` (`scaleMatrix`, `scaleMatrix_mul_inv`, `scaleCoord`,
+  `scaleCoord_apply`, `scaleCoord_symm_apply`). Sign changes `x ↦ (σᵢ xᵢ)ᵢ`, `σ : Fin n → ℤˣ`
+  (`signMatrix`, an involution: `signMatrix_mul_self`, `signMatrix_isUnit`, `signMatrix_inv`;
+  `signCoord`, `signCoord_apply`, `signCoord_symm`). A field is the transport of `g` by `T` about
+  the origin exactly when `T` conjugates them (`transportField_zero_eq_iff_comp`). Linear fields:
+  the field of `T A S` (`S = T⁻¹`) is that of `A` in the coordinates `x' = T x`, so every sentence
+  at the origin is invariant (`Linear.holds_conj`), and similar plants satisfy the same sentences
   (`Linear.Similar.holds_iff`).
 * Time scaling `τ = t / c`, `c > 0` (e.g. a per-unit time base): `holds_timeScale_iff` (`P` of `f`
   is `P.timeScale c` of `c • f`, every `P` but sampled contraction; `Flow.Property.timeScale c` is
@@ -225,17 +225,6 @@ variable (P : Matrix (Fin n) (Fin n) ℝ) (hP : IsUnit P)
     (matrixCoord P hP).symm y = Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P⁻¹ y := by
   rw [← coe_matrixCoord_symm P hP, ContinuousLinearEquiv.coe_coe]
 
-/-- Matrix form of the Jacobian transport: `Df(x*) = A` becomes `Dg(P x* + c) = P A P⁻¹`. -/
-@[tmio T, powerlib_foundation] theorem fderiv_transportField_matrix (c : State n)
-    {f : State n → State n} {x : State n} (A : Matrix (Fin n) (Fin n) ℝ)
-    (hf : DifferentiableAt ℝ f x)
-    (hJac : fderiv ℝ f x = Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A) :
-    fderiv ℝ (transportField (matrixCoord P hP) c f) (affineCoord (matrixCoord P hP) c x) =
-      Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) (P * A * P⁻¹) := by
-  rw [fderiv_transportField _ c hf, hJac, coe_matrixCoord, coe_matrixCoord_symm, map_mul,
-    map_mul]
-  rfl
-
 end MatrixCoord
 
 /-! ### Sign changes of coordinates: `x ↦ (σᵢ xᵢ)ᵢ`, every `σᵢ = ±1` -/
@@ -295,11 +284,14 @@ def scaleMatrix (η : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; 0, η]
   rw [Matrix.isUnit_iff_isUnit_det]
   simpa [scaleMatrix, Matrix.det_fin_two] using hη
 
+/-- `diag(1, η)` and `diag(1, η⁻¹)` are inverse to each other (`η ≠ 0`). -/
+@[tmio T, powerlib_foundation] theorem scaleMatrix_mul_inv {η : ℝ} (hη : η ≠ 0) :
+    scaleMatrix η * scaleMatrix η⁻¹ = 1 ∧ scaleMatrix η⁻¹ * scaleMatrix η = 1 := by
+  constructor <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp [scaleMatrix, hη]
+
 @[tmio T, powerlib_foundation] private lemma scaleMatrix_inv {η : ℝ} (hη : η ≠ 0) :
-    (scaleMatrix η)⁻¹ = !![1, 0; 0, η⁻¹] := by
-  apply Matrix.inv_eq_left_inv
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [scaleMatrix, hη]
+    (scaleMatrix η)⁻¹ = !![1, 0; 0, η⁻¹] :=
+  Matrix.inv_eq_left_inv (scaleMatrix_mul_inv hη).2
 
 /-- The coordinate change `(θ, v) ↦ (θ, η v)`. -/
 def scaleCoord {η : ℝ} (hη : η ≠ 0) : State 2 ≃L[ℝ] State 2 :=

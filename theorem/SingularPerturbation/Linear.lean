@@ -1,4 +1,5 @@
 import theorem.Linear.Stability
+import theorem.Linear.Certificate
 import theorem.Criteria.Lyapunov
 import theorem.Criteria.Hurwitz
 
@@ -32,7 +33,8 @@ Results.
   the zero-input system is globally exponentially stable (`Flow.GloballyExponentiallyStable` of
   the affine linear field, through `Linear.globallyExponentiallyStable_of_isHurwitz`).
 * `isHurwitz_of_lt_epsStar` — the proof is Kokotović's composite Lyapunov argument, not spectral
-  continuity: in the coordinates `η = z + A₂₂⁻¹ A₂₁ x`, `V = xᵀ P₀ x + ηᵀ P₂ η` with
+  continuity: in the coordinates `η = z + A₂₂⁻¹ A₂₁ x` (slow and fast equations `slowField_eq`,
+  `A22_mulVec_gain`, `coordChange_blockMatrix`), `V = xᵀ P₀ x + ηᵀ P₂ η` with
   `P₀ A₀ + A₀ᵀ P₀ = -I`, `P₂ A₂₂ + A₂₂ᵀ P₂ = -I` (LeanForControl's Lyapunov solutions). Given
   these, `ε*` is explicit: `epsStar P₀ P₂ = 1 / (2 c + 1)` with
   `c = S (2S + 1)/2 + S₃`, `S = |P₀ A₁₂|₁ + |P₂ L A₀|₁`, `S₃ = |P₂ L A₁₂|₁`, `L = A₂₂⁻¹ A₂₁`,
@@ -101,18 +103,6 @@ def absSum {k l : Type*} [Fintype k] [Fintype l] (N : Matrix k l ℝ) : ℝ := �
     _ = absSum N * (δ * (u ⬝ᵥ u) + (w ⬝ᵥ w) / δ) / 2 := by
         rw [mul_div_assoc]
         simp only [absSum, Finset.sum_mul]
-
-/-- For `P = Pᵀ` with `P A + Aᵀ P = -I`: `xᵀ P A x = -|x|²/2`. -/
-@[tmio T, powerlib_foundation] theorem dotProduct_mulVec_lyapunov {k : ℕ} {A P : Matrix (Fin k) (Fin k) ℝ}
-    (hP : Pᵀ = P) (hL : P * A + Aᵀ * P = -1) (x : Fin k → ℝ) :
-    x ⬝ᵥ (P *ᵥ (A *ᵥ x)) = -(x ⬝ᵥ x) / 2 := by
-  have h := congrArg (fun Q => x ⬝ᵥ (Q *ᵥ x)) hL
-  simp only [add_mulVec, dotProduct_add, ← mulVec_mulVec, neg_mulVec, one_mulVec,
-    dotProduct_neg] at h
-  have h2 : x ⬝ᵥ (Aᵀ *ᵥ (P *ᵥ x)) = x ⬝ᵥ (P *ᵥ (A *ᵥ x)) := by
-    rw [dotProduct_mulVec, vecMul_transpose, Criteria.dotProduct_mulVec_comm_of_symm hP x (A *ᵥ x)]
-  rw [h2] at h
-  linarith
 
 /-! ## The linear singularly perturbed system -/
 
@@ -184,6 +174,17 @@ def compositeP (P0 : Matrix (Fin n) (Fin n) ℝ) (P2 : Matrix (Fin m) (Fin m) �
   rw [fromBlocks_mulVec]
   simp [sumElim_dotProduct_sumElim]
 
+/-- The slow equation in `(x, η)` coordinates, `η = z + L x`: `A₁₁x + A₁₂z = A₀x + A₁₂η`. -/
+@[tmio T, powerlib_foundation] theorem slowField_eq (x : Fin n → ℝ) (z : Fin m → ℝ) :
+    sp.A11 *ᵥ x + sp.A12 *ᵥ z = sp.reducedMatrix *ᵥ x + sp.A12 *ᵥ (z + sp.gain *ᵥ x) := by
+  simp only [reducedMatrix, gain, mulVec_add, sub_mulVec, ← mulVec_mulVec, Matrix.mul_assoc]
+  abel
+
+/-- The fast equation in `(x, η)` coordinates: `A₂₂ L x = A₂₁ x` (`A₂₂` invertible). -/
+@[tmio T, powerlib_foundation] theorem A22_mulVec_gain (hA22 : IsUnit sp.A22.det) (x : Fin n → ℝ) :
+    sp.A22 *ᵥ (sp.gain *ᵥ x) = sp.A21 *ᵥ x := by
+  rw [mulVec_mulVec, gain, ← Matrix.mul_assoc, mul_nonsing_inv _ hA22, Matrix.one_mul]
+
 /-- In `(x, η)` coordinates the full dynamics read `ẋ = A₀ x + A₁₂ η`,
 `η̇ = L (A₀ x + A₁₂ η) + A₂₂ η / ε`. -/
 @[tmio T, powerlib_foundation] theorem coordChange_blockMatrix (hA22 : IsUnit sp.A22.det) (ε : ℝ)
@@ -191,14 +192,10 @@ def compositeP (P0 : Matrix (Fin n) (Fin n) ℝ) (P2 : Matrix (Fin m) (Fin m) �
     sp.coordChange *ᵥ (sp.blockMatrix ε *ᵥ Sum.elim x (η - sp.gain *ᵥ x)) =
       Sum.elim (sp.reducedMatrix *ᵥ x + sp.A12 *ᵥ η)
         (sp.gain *ᵥ (sp.reducedMatrix *ᵥ x + sp.A12 *ᵥ η) + ε⁻¹ • (sp.A22 *ᵥ η)) := by
-  have hslow : sp.A11 *ᵥ x + sp.A12 *ᵥ (η - sp.gain *ᵥ x) =
-      sp.reducedMatrix *ᵥ x + sp.A12 *ᵥ η := by
-    simp only [reducedMatrix, gain, sub_mulVec, mulVec_sub, ← mulVec_mulVec, Matrix.mul_assoc]
-    abel
+  have hslow := sp.slowField_eq x (η - sp.gain *ᵥ x)
+  rw [sub_add_cancel] at hslow
   have hfast : sp.A21 *ᵥ x + sp.A22 *ᵥ (η - sp.gain *ᵥ x) = sp.A22 *ᵥ η := by
-    simp only [gain, mulVec_sub, mulVec_mulVec, ← Matrix.mul_assoc, mul_nonsing_inv _ hA22,
-      Matrix.one_mul]
-    abel
+    rw [mulVec_sub, sp.A22_mulVec_gain hA22]; abel
   rw [blockMatrix, fromBlocks_mulVec]
   simp only [Sum.elim_comp_inl, Sum.elim_comp_inr, smul_mulVec, ← smul_add]
   rw [hslow, hfast, coordChange, fromBlocks_mulVec]
@@ -235,10 +232,11 @@ def compositeP (P0 : Matrix (Fin n) (Fin n) ℝ) (P2 : Matrix (Fin m) (Fin m) �
   -- expand
   have e1 : x ⬝ᵥ (P0 *ᵥ (A0 *ᵥ x + sp.A12 *ᵥ η)) =
       -(x ⬝ᵥ x) / 2 + x ⬝ᵥ ((P0 * sp.A12) *ᵥ η) := by
-    rw [mulVec_add, dotProduct_add, dotProduct_mulVec_lyapunov h0 hL0, mulVec_mulVec]
+    rw [mulVec_add, dotProduct_add, Linear.quadratic_lyapunov h0 ((add_comm _ _).trans hL0),
+      mulVec_mulVec]
   have e2 : η ⬝ᵥ (P2 *ᵥ (L *ᵥ (A0 *ᵥ x + sp.A12 *ᵥ η) + ε⁻¹ • (sp.A22 *ᵥ η))) =
       η ⬝ᵥ ((P2 * L * A0) *ᵥ x) + η ⬝ᵥ ((P2 * L * sp.A12) *ᵥ η) - ε⁻¹ * ((η ⬝ᵥ η) / 2) := by
-    have hl := dotProduct_mulVec_lyapunov h2 hL2 η
+    have hl := Linear.quadratic_lyapunov h2 ((add_comm _ _).trans hL2) η
     simp only [mulVec_add, mulVec_smul, dotProduct_add, dotProduct_smul, smul_eq_mul,
       ← mulVec_mulVec] at hl ⊢
     rw [hl]
@@ -286,10 +284,8 @@ Hurwitz. -/
     (hL2 : P2 * sp.A22 + sp.A22ᵀ * P2 = -1)
     {ε : ℝ} (hε : 0 < ε) (hεs : ε < sp.epsStar P0 P2) :
     LinearSystems.IsHurwitz (sp.stateMatrix ε) := by
-  have h0 : P0ᵀ = P0 := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hP0.isHermitian.eq
-  have h2 : P2ᵀ = P2 := by
-    simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hP2.isHermitian.eq
+  have h0 : P0ᵀ = P0 := hP0.isHermitian.isSymm
+  have h2 : P2ᵀ = P2 := hP2.isHermitian.isSymm
   -- every state is `Sum.elim x (η - L x)`
   have hsplit : ∀ w : Fin n ⊕ Fin m → ℝ,
       w = Sum.elim (w ∘ Sum.inl) ((w ∘ Sum.inr + sp.gain *ᵥ (w ∘ Sum.inl)) -

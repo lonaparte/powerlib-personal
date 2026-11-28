@@ -28,7 +28,7 @@ Source: work-sync `theory/T-transient-stability.md` §1.3, §1.5, §1.6, §1.8, 
 Results.
 * `D ≥ 0`: the energy `W = ½ M ω² + U(δ)` is non-increasing along every solution on any
   interval (`PhasePlane.Conservative.energy_antitone` through
-  `SwingParams.field_eq_conservative` and `SwingParams.energy_eq_conservative`).
+  `SwingParams.field_eq_conservative`; `SwingParams.energy` is the conservative energy).
 * `firstSwing_le_deltaU_of_damping` (`D ≥ 0`): the undamped equal-area condition
   `½ M ω_c² ≤ ∫_{δ_c}^{δ_u} (P_e − P_m)` still guarantees `δ(t) ≤ δ_u` for all `t ≥ t_c`;
   `faultTrajectory_firstSwing_of_areas`: for the switched model with damping in the fault and
@@ -58,7 +58,9 @@ Results.
   value.
 * Public domain model identities: the well geometry (`wellWindow`, `isOpen_wellWindow`,
   `isCompact_wellSublevel`, `potential_le_energy`, `eq_deltaS_of_field_eq_zero`: the only
-  equilibrium in the window).
+  equilibrium in the window), and the LaSalle obligations of the well, `eq_zero_of_lie_energy`
+  (`Ẇ = 0` forces `ω = 0`, `D > 0`) and `eq_deltaS_of_rest` (at rest with `ω̇ = 0` in the window,
+  the state is `(δ_s, 0)`).
 
 Family and connection conclusions.
 * None: energy dissipation along solutions, first-swing bounds, region-of-attraction estimates
@@ -127,9 +129,8 @@ Implementation evidence: trajectory-level result outside the sentence language (
   rw [p.field_eq_conservative] at hφc
   have hdec := PhasePlane.Conservative.energy_antitone hM.ne' hD (p.hasDerivAt_potential δc)
     (convex_Ici tc) hφc (mem_Ici.mpr le_rfl) hts.1 hts.1
-  rw [← p.energy_eq_conservative] at hdec
-  simp only [h0, energy, PhasePlane.mk_apply_zero, PhasePlane.mk_apply_one, potential_self,
-    add_zero, hδs] at hdec
+  simp only [h0, PhasePlane.Conservative.separableEnergy, PhasePlane.mk_apply_zero,
+    PhasePlane.mk_apply_one, potential_self, sub_zero, zero_add, hδs] at hdec
   rw [← potential_eq_integral] at hE
   have hω : φ ts 1 = 0 := by
     have : p.M / 2 * φ ts 1 ^ 2 ≤ 0 := by linarith
@@ -160,7 +161,7 @@ def wellWindow : Set (State 2) := {x | p.deltaU - 2 * Real.pi < x 0 ∧ x 0 < p.
 @[tmio M, powerlib_domain] theorem potential_le_energy (hM : 0 < p.M) (δ₀ : ℝ) (x : State 2) :
     p.potential δ₀ (x 0) ≤ p.energy δ₀ x := by
   have : 0 ≤ p.M / 2 * x 1 ^ 2 := by positivity
-  simp only [energy]; linarith
+  simp only [PhasePlane.Conservative.separableEnergy, sub_zero]; linarith
 
 /-- Energy sublevel sets of the well below both saddle levels are compact. -/
 @[tmio M, powerlib_domain] theorem isCompact_wellSublevel (hM : 0 < p.M) {c : ℝ}
@@ -197,7 +198,7 @@ def wellWindow : Set (State 2) := {x | p.deltaU - 2 * Real.pi < x 0 ∧ x 0 < p.
     have hU := hδm (show x 0 ∈ Icc a b from ⟨h1, h2⟩)
     simp only [mem_ofPred_eq] at hU h3 h1 h2
     have hkin : p.M / 2 * x 1 ^ 2 ≤ c - p.potential p.deltaS δm := by
-      simp only [energy] at h3; linarith
+      simp only [PhasePlane.Conservative.separableEnergy, sub_zero] at h3; linarith
     have hx1 : x 1 ^ 2 ≤ 2 * (c - p.potential p.deltaS δm) / p.M := by
       rw [le_div_iff₀ hM]; nlinarith
     have hx0 : |x 0| ≤ |a| + |b| := by
@@ -246,45 +247,51 @@ def wellWindow : Set (State 2) := {x | p.deltaU - 2 * Real.pi < x 0 ∧ x 0 < p.
     have h2' : n < 0 := by exact_mod_cast hhi
     omega
 
+/-- **The energy is stationary only at rest** (`M, D > 0`): `Ẇ(x) = 0` forces `ω = 0`. -/
+@[tmio M, powerlib_domain] theorem eq_zero_of_lie_energy (hM : 0 < p.M) (hD : 0 < p.D)
+    (δ₀ : ℝ) {x : State 2} (hx : fderiv ℝ (p.energy δ₀) x (p.field x) = 0) : x 1 = 0 := by
+  rw [p.field_eq_conservative,
+    PhasePlane.Conservative.energy_lie hM.ne' (p.hasDerivAt_potential _)] at hx
+  have : p.D * x 1 ^ 2 = 0 := by linarith
+  rcases mul_eq_zero.mp this with h0 | h0
+  · exact absurd h0 hD.ne'
+  · exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h0
+
+/-- **At rest in the well, a stationary frequency means the stable equilibrium**: in the well
+window, `ω = 0` and `ω̇ = 0` give `x = (δ_s, 0)` (`M, k₂ > 0`, `|P_m − k₁| < k₂`). -/
+@[tmio M, powerlib_domain] theorem eq_deltaS_of_rest (hM : 0 < p.M) (hk : 0 < p.k₂)
+    (h : |p.Pm - p.k₁| < p.k₂) {x : State 2} (hx : x ∈ p.wellWindow) (hx1 : x 1 = 0)
+    (hder : fderiv ℝ (fun y : State 2 => y 1) x (p.field x) = 0) :
+    x = PhasePlane.mk p.deltaS 0 := by
+  have hfd : fderiv ℝ (fun y : State 2 => y 1) x =
+      (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (1 : Fin 2) : State 2 →L[ℝ] ℝ) :=
+    (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (1 : Fin 2) : State 2 →L[ℝ] ℝ).fderiv
+  rw [hfd, PiLp.proj_apply, field_apply_one] at hder
+  have hbal : p.Pe (x 0) = p.Pm := by
+    simp only [accel, hx1, mul_zero, sub_zero, div_eq_zero_iff, hM.ne', or_false] at hder
+    linarith
+  exact p.eq_deltaS_of_field_eq_zero hM.ne' hk h hx ((p.field_eq_zero_iff hM.ne' x).mpr ⟨hx1, hbal⟩)
+
 /-- **LaSalle on the potential well** (`M, D, k₂ > 0`, `|P_m − k₁| < k₂`): every energy
 sublevel set of the well window below both saddle levels lies in the region of attraction of
-`(δ_s, 0)`.
+`(δ_s, 0)` (the generic `Dynamics.LaSalle.regionOfAttraction_of_lasalle_sublevel` with the
+obligations `eq_zero_of_lie_energy`, `eq_deltaS_of_rest`).
 Implementation evidence: trajectory-level result outside the sentence language (Rules §3a). -/
 @[tmio TM, powerlib_domain] private theorem regionOfAttraction_well (hM : 0 < p.M) (hD : 0 < p.D)
     (hk : 0 < p.k₂) (h : |p.Pm - p.k₁| < p.k₂) {c : ℝ}
     (hc1 : c < p.potential p.deltaS p.deltaU)
     (hc2 : c < p.potential p.deltaS (p.deltaU - 2 * Real.pi)) :
-    ∀ x₀ ∈ {x ∈ p.wellWindow | p.energy p.deltaS x ≤ c},
-      (∃ φ : ℝ → State 2, φ 0 = x₀ ∧ IsIntegralCurveOn φ (fun _ x => p.field x) (Ici 0)) ∧
-      ∀ φ : ℝ → State 2, φ 0 = x₀ → IsIntegralCurveOn φ (fun _ x => p.field x) (Ici 0) →
-        Tendsto φ atTop (𝓝 (PhasePlane.mk p.deltaS 0)) := by
-  have hω : ∀ x : State 2, fderiv ℝ (p.energy p.deltaS) x (p.field x) = 0 → x 1 = 0 := by
-    intro x hx
-    rw [p.energy_eq_conservative, p.field_eq_conservative,
-      PhasePlane.Conservative.energy_lie hM.ne' (p.hasDerivAt_potential _)] at hx
-    have : p.D * x 1 ^ 2 = 0 := by linarith
-    rcases mul_eq_zero.mp this with h0 | h0
-    · exact absurd h0 hD.ne'
-    · exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h0
+    {x ∈ p.wellWindow | p.energy p.deltaS x ≤ c} ⊆
+      Flow.regionOfAttraction p.field (PhasePlane.mk p.deltaS 0) := by
   refine Dynamics.LaSalle.regionOfAttraction_of_lasalle_sublevel p.isOpen_wellWindow
-    p.contDiff_field (p.contDiff_energy _) (fun x _ => ?_) (p.isCompact_wellSublevel hM hc1 hc2) ?_
-  · rw [p.energy_eq_conservative, p.field_eq_conservative]
-    exact PhasePlane.Conservative.energy_lie_nonpos hM.ne' hD.le (p.hasDerivAt_potential _) x
-  · refine Dynamics.LaSalle.lasalle_condition_of_lieDeriv_mem p.contDiff_field
-      (h := fun x : State 2 => x 1) (Dynamics.contDiff_coord 1) ?_ ?_
-    · intro x hx
-      exact hω x hx.2
-    · intro x hx hder
-      have hx1 := hω x hx.2
-      have hfd : fderiv ℝ (fun y : State 2 => y 1) x =
-          (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (1 : Fin 2) : State 2 →L[ℝ] ℝ) :=
-        (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (1 : Fin 2) : State 2 →L[ℝ] ℝ).fderiv
-      rw [hfd, PiLp.proj_apply, field_apply_one] at hder
-      have hbal : p.Pe (x 0) = p.Pm := by
-        simp only [accel, hx1, mul_zero, sub_zero, div_eq_zero_iff, hM.ne', or_false] at hder
-        linarith
-      exact p.eq_deltaS_of_field_eq_zero hM.ne' hk h hx.1.1
-        ((p.field_eq_zero_iff hM.ne' x).mpr ⟨hx1, hbal⟩)
+    p.contDiff_field (p.contDiff_energy _) (fun x _ => ?_) (p.isCompact_wellSublevel hM hc1 hc2)
+    (Dynamics.LaSalle.lasalle_condition_of_lieDeriv_mem p.contDiff_field
+      (h := fun x : State 2 => x 1) (Dynamics.contDiff_coord 1)
+      (fun x hx => p.eq_zero_of_lie_energy hM hD _ hx.2)
+      (fun x hx hder => p.eq_deltaS_of_rest hM hk h hx.1.1 (p.eq_zero_of_lie_energy hM hD _ hx.2)
+        hder))
+  rw [p.field_eq_conservative]
+  exact PhasePlane.Conservative.energy_lie_nonpos hM.ne' hD.le (p.hasDerivAt_potential _) x
 
 /-- **Strict equal-area margin ⇒ convergence** (`M, D, k₂ > 0`, `|P_m − k₁| < k₂`,
 `P_m ≥ k₁`): a post-fault trajectory whose clearing state lies in the well window with
@@ -299,9 +306,10 @@ Implementation evidence: trajectory-level result outside the sentence language (
   set c := p.energy p.deltaS (PhasePlane.mk δc ωc)
   have hA : ∫ s in δc..p.deltaU, (p.Pe s - p.Pm) =
       p.potential p.deltaS p.deltaU - p.potential p.deltaS δc := by
-    rw [← p.Adec_eq_potential_sub p.deltaS δc p.deltaU, Adec]
+    rw [← p.potential_eq_integral]; exact p.Adec_eq_potential_sub p.deltaS δc p.deltaU
   have hc1 : c < p.potential p.deltaS p.deltaU := by
-    simp only [c, energy, PhasePlane.mk_apply_zero, PhasePlane.mk_apply_one]; linarith
+    simp only [c, PhasePlane.Conservative.separableEnergy, PhasePlane.mk_apply_zero,
+      PhasePlane.mk_apply_one, sub_zero]; linarith
   have hc2 : c < p.potential p.deltaS (p.deltaU - 2 * Real.pi) := by
     rw [p.potential_sub_two_pi]
     have : 0 ≤ 2 * Real.pi * (p.Pm - p.k₁) := mul_nonneg (by positivity) (by linarith)
@@ -420,10 +428,9 @@ Implementation evidence: trajectory-level result outside the sentence language (
   rw [fault.field_eq_conservative] at hφc
   have h := PhasePlane.Conservative.energy_antitone hM.ne' hD (fault.hasDerivAt_potential δ₀)
     (convex_Icc tf tc) hφc ⟨le_rfl, htc⟩ ⟨htc, le_rfl⟩ htc
-  rw [← fault.energy_eq_conservative] at h
-  simp only [h0, SwingParams.energy, PhasePlane.mk_apply_zero, PhasePlane.mk_apply_one,
-    SwingParams.potential_self, add_zero] at h
-  rw [SwingParams.Aacc_eq_neg_potential]
+  simp only [h0, PhasePlane.Conservative.separableEnergy, PhasePlane.mk_apply_zero,
+    PhasePlane.mk_apply_one, SwingParams.potential_self, sub_zero, zero_add] at h
+  rw [SwingParams.Aacc]
   norm_num at h
   linarith
 
@@ -444,7 +451,7 @@ Implementation evidence: trajectory-level result outside the sentence language (
   have hE := clearing_energy_le (hMeq ▸ hM) hDf hφ.2.2.1 hφ.1 h0
   rw [hMeq] at hE
   exact post.firstSwing_le_deltaU_of_damping hM hDp hk h hφ.2.2.2
-    (PhasePlane.mk_coords (φ tc)).symm hδc (by rw [← SwingParams.Adec]; linarith)
+    (PhasePlane.mk_coords (φ tc)).symm hδc (by rw [← post.potential_eq_integral]; linarith)
 
 /-- **Strict area margin ⇒ asymptotic recovery** for the switched model: with `D ≥ 0` in the
 fault stage, `D > 0` post-fault, `P_m ≥ k₁`, a clearing angle inside the well window and
@@ -465,7 +472,7 @@ Implementation evidence: trajectory-level result outside the sentence language (
   have hE := clearing_energy_le (hMeq ▸ hM) hDf hφ.2.2.1 hφ.1 h0
   rw [hMeq] at hE
   exact post.tendsto_of_firstSwing_margin hM hDp hk h hPk hφ.2.2.2
-    (PhasePlane.mk_coords (φ tc)).symm hwell hδc (by rw [← SwingParams.Adec]; linarith)
+    (PhasePlane.mk_coords (φ tc)).symm hwell hδc (by rw [← post.potential_eq_integral]; linarith)
 
 /-- Clearing-angle margin of a damped bolted fault.  With `D > 0` during a bolted fault
 (`P_e^f ≡ 0`) and `δ_cc ∈ (δ₀, δ_u]` the zero of the undamped equal-area function

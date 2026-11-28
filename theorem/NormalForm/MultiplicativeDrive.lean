@@ -1,5 +1,6 @@
 import dependencies.Mathlib
 import theorem.Attributes
+import theorem.SpecialFunctions.Elementary
 
 /-! # Multiplicative versus additive drive: discriminants, extended coordinates, amplitudes
 
@@ -36,7 +37,8 @@ Results.
   equals the additive one (`(χ, 0)`), exactly. This is the bit-exact oracle of an affine
   channel such as the dc-source current `I_dc`.
 * Amplitude conventions: `u = a cos ωt = û e^{jωt} + û* e^{−jωt}` with `û = a/2`, `|û|² = a²/4`
-  (`tone_coefficient`); the mean square over a period is `a²/2` (`tone_meanSquare`); the erosion
+  (`tone_coefficient`, from `SpecialFunctions.ofReal_mul_cos_eq_exp`); the mean square over a
+  period is `a²/2` (`tone_meanSquare`, from `SpecialFunctions.integral_cos_sq_period`); the erosion
   `α_eff = α − c_x a²/4` vanishes at the leading-order threshold `a*₍₂₎ = 2√(α/c_x)`
   (`erosion_threshold`); tone-wise erosion `c_x a²/4` is one half of `c_x` times the spectral
   mass `a²/2` (`multitone_erosion`).
@@ -257,14 +259,19 @@ section Extended
 
 variable {𝕜 : Type*} [Field 𝕜] {V : Type*} [AddCommGroup V] [Module 𝕜 V]
 
+/-- One argument at a time: a linear map on `V × 𝕜` vanishing on pure drive vectors only sees the
+state part. -/
+@[tmio T, powerlib_foundation] private theorem linear_state_only {W : Type*} [AddCommGroup W]
+    [Module 𝕜 W] (L : V × 𝕜 →ₗ[𝕜] W) (hL : ∀ s, L (0, s) = 0) (a : V × 𝕜) :
+    L a = L (a.1, 0) := by
+  conv_lhs => rw [show a = (a.1, 0) + (0, a.2) by ext <;> simp]
+  rw [map_add, hL, add_zero]
+
 /-- A bilinear tensor on `V × 𝕜` vanishing on pure drive arguments only sees state parts. -/
 @[tmio T, powerlib_foundation] theorem bilin_state_only (B : V × 𝕜 →ₗ[𝕜] V × 𝕜 →ₗ[𝕜] V)
     (hB₁ : ∀ s w, B (0, s) w = 0) (hB₂ : ∀ w s, B w (0, s) = 0) (a c : V × 𝕜) :
     B a c = B (a.1, 0) (c.1, 0) := by
-  have ha : a = (a.1, 0) + (0, a.2) := by ext <;> simp
-  have hc : c = (c.1, 0) + (0, c.2) := by ext <;> simp
-  rw [ha, map_add, LinearMap.add_apply, hB₁, add_zero, hc, map_add, hB₂, add_zero]
-  simp
+  rw [linear_state_only B (fun s => LinearMap.ext (hB₁ s)) a, linear_state_only _ (hB₂ _) c]
 
 /-- The same for a trilinear tensor. -/
 @[tmio T, powerlib_foundation] theorem trilin_state_only
@@ -272,12 +279,8 @@ variable {𝕜 : Type*} [Field 𝕜] {V : Type*} [AddCommGroup V] [Module 𝕜 V
     (hB₁ : ∀ s w z, B (0, s) w z = 0) (hB₂ : ∀ w s z, B w (0, s) z = 0)
     (hB₃ : ∀ w z s, B w z (0, s) = 0) (a c e : V × 𝕜) :
     B a c e = B (a.1, 0) (c.1, 0) (e.1, 0) := by
-  have ha : a = (a.1, 0) + (0, a.2) := by ext <;> simp
-  have hc : c = (c.1, 0) + (0, c.2) := by ext <;> simp
-  have he : e = (e.1, 0) + (0, e.2) := by ext <;> simp
-  rw [ha, map_add, LinearMap.add_apply, LinearMap.add_apply, hB₁, add_zero, hc, map_add,
-    LinearMap.add_apply, hB₂, add_zero, he, map_add, hB₃, add_zero]
-  simp
+  rw [linear_state_only B (fun s => LinearMap.ext fun w => LinearMap.ext (hB₁ s w)) a,
+    linear_state_only _ (fun s => LinearMap.ext (hB₂ _ s)) c, linear_state_only _ (hB₃ _ _) e]
 
 /-- The four-term cross-saturation formula with tensors on the extended space `V × 𝕜`
 (resolvents act on the state space `V`; their results re-enter with zero drive component). -/
@@ -313,14 +316,8 @@ end Extended
         (starRingEnd ℂ) (a / 2 : ℂ) * Complex.exp (-(θ * Complex.I)) ∧
       ‖(a / 2 : ℂ)‖ ^ 2 = a ^ 2 / 4 := by
   constructor
-  · have h1 : Complex.exp (θ * Complex.I) = Complex.cos θ + Complex.sin θ * Complex.I :=
-      Complex.exp_mul_I θ
-    have h2 : Complex.exp (-(θ * Complex.I)) = Complex.cos θ - Complex.sin θ * Complex.I := by
-      rw [show -((θ : ℂ) * Complex.I) = (-(θ : ℂ)) * Complex.I by ring, Complex.exp_mul_I,
-        Complex.cos_neg, Complex.sin_neg]; ring
-    rw [h1, h2, show (starRingEnd ℂ) (a / 2 : ℂ) = (a / 2 : ℂ) by
-      rw [map_div₀, Complex.conj_ofReal, map_ofNat]]
-    push_cast; ring
+  · rw [SpecialFunctions.ofReal_mul_cos_eq_exp, map_div₀, Complex.conj_ofReal, map_ofNat,
+      mul_add]
   · rw [norm_div, Complex.norm_real, Real.norm_eq_abs, div_pow, sq_abs]
     norm_num
 
@@ -328,24 +325,10 @@ end Extended
 @[tmio T, powerlib_foundation] theorem tone_meanSquare (a : ℝ) {ω T : ℝ} (hT : 0 < T)
     (hωT : ω * T = 2 * Real.pi) :
     (1 / T) * ∫ t in (0 : ℝ)..T, (a * Real.cos (ω * t)) ^ 2 = a ^ 2 / 2 := by
-  have hω : ω ≠ 0 := by
-    intro h; rw [h, zero_mul] at hωT; linarith [Real.pi_pos]
-  have hcos : ∀ t, (a * Real.cos (ω * t)) ^ 2 = a ^ 2 / 2 + a ^ 2 / 2 * Real.cos (2 * (ω * t)) := by
-    intro t; rw [Real.cos_two_mul]; ring
-  simp_rw [hcos]
-  rw [intervalIntegral.integral_add intervalIntegrable_const
-    (by apply Continuous.intervalIntegrable; fun_prop), intervalIntegral.integral_const,
-    intervalIntegral.integral_const_mul]
-  have hint : ∫ t in (0 : ℝ)..T, Real.cos (2 * (ω * t)) = 0 := by
-    have h := intervalIntegral.integral_comp_mul_left (a := 0) (b := T)
-      (fun t => Real.cos t) (c := 2 * ω) (by positivity)
-    simp only [mul_zero] at h
-    rw [show (fun t => Real.cos (2 * (ω * t))) = fun t => Real.cos (2 * ω * t) by
-      funext t; ring_nf, h, integral_cos, show 2 * ω * T = ((4 : ℕ) : ℝ) * Real.pi by
-        rw [mul_assoc, hωT]; push_cast; ring,
-      Real.sin_zero, sub_zero, Real.sin_nat_mul_pi]
-    simp
-  rw [hint, mul_zero, add_zero, smul_eq_mul, sub_zero]
+  have h := SpecialFunctions.integral_cos_sq_period 0 hωT
+  simp only [add_zero] at h
+  simp_rw [mul_pow]
+  rw [intervalIntegral.integral_const_mul, h]
   field_simp
 
 /-- The leading-order background threshold: `α − c_x a²/4 = 0` with `a ≥ 0` iff
@@ -353,7 +336,7 @@ end Extended
 @[tmio T, powerlib_foundation] theorem erosion_threshold {α cx a : ℝ} (hα : 0 ≤ α) (hc : 0 < cx)
     (ha : 0 ≤ a) :
     (α - cx * a ^ 2 / 4 = 0 ↔ a = 2 * √(α / cx)) ∧
-      (a < 2 * √(α / cx) → 0 < α - cx * a ^ 2 / 4 ∨ α = 0 ∧ a = 0) := by
+      (a < 2 * √(α / cx) → 0 < α - cx * a ^ 2 / 4) := by
   have hs : √(α / cx) ^ 2 = α / cx := Real.sq_sqrt (div_nonneg hα hc.le)
   have hs0 := Real.sqrt_nonneg (α / cx)
   have key : α - cx * a ^ 2 / 4 = cx / 4 * ((2 * √(α / cx)) ^ 2 - a ^ 2) := by
@@ -372,7 +355,6 @@ end Extended
       · nlinarith
     · intro h; rw [h]; ring
   · intro hlt
-    left
     rw [key]
     apply mul_pos (by positivity)
     nlinarith

@@ -78,14 +78,11 @@ port-Hamiltonian energy lies in the region of attraction of the locked equilibri
 Implementation evidence: trajectory-level result outside the sentence language (Rules §3a). -/
 @[tmio TM, powerlib_domain] private theorem srf_regionOfAttraction_hamiltonian {V Kp Ki : ℝ} (hV : 0 < V)
     (hKp : 0 < Kp) (hKi : 0 < Ki) (δω : ℝ) {c : ℝ} (hc : c < 2 * V) :
-    ∀ x₀ ∈ {x : State 2 | |x 0| < Real.pi ∧ pllHamiltonian V Ki (δω / Ki) x ≤ c},
-      (∃ φ : ℝ → State 2, φ 0 = x₀ ∧
-        IsIntegralCurveOn φ (fun _ x => srfField V Kp Ki δω x) (Ici 0)) ∧
-      ∀ φ : ℝ → State 2, φ 0 = x₀ →
-        IsIntegralCurveOn φ (fun _ x => srfField V Kp Ki δω x) (Ici 0) →
-        Tendsto φ atTop (𝓝 (PhasePlane.mk 0 (δω / Ki))) := by
+    {x : State 2 | |x 0| < Real.pi ∧ pllHamiltonian V Ki (δω / Ki) x ≤ c} ⊆
+      Flow.regionOfAttraction (srfField V Kp Ki δω) (PhasePlane.mk 0 (δω / Ki)) := by
   have hHc (ηs : ℝ) : ContDiff ℝ 1 (pllHamiltonian V Ki ηs) :=
-    contDiff_piPLLEnergy (contDiff_const.mul (contDiff_const.sub Real.contDiff_cos)) Ki ηs
+    PhasePlane.Conservative.contDiff_separableEnergy
+      (contDiff_const.mul (contDiff_const.sub Real.contDiff_cos)) Ki ηs
   set H := pllHamiltonian V Ki (δω / Ki)
   set W : Set (State 2) := {x | |x 0| < Real.pi}
   have hW : IsOpen W :=
@@ -106,7 +103,8 @@ Implementation evidence: trajectory-level result outside the sentence language (
       have hcos : Real.cos (x 0) = -1 := by
         rcases abs_eq (Real.pi_pos.le) |>.mp heq with h | h <;> rw [h] <;> simp
       have : 2 * V ≤ H x := by
-        simp only [H, pllHamiltonian, piPLLEnergy, srfPotential, hcos]
+        simp only [H, pllHamiltonian, piPLLEnergy, PhasePlane.Conservative.separableEnergy,
+          srfPotential, hcos]
         nlinarith [sq_nonneg (x 1 - δω / Ki)]
       linarith
   have hcompact : IsCompact {x ∈ W | H x ≤ c} := by
@@ -122,7 +120,8 @@ Implementation evidence: trajectory-level result outside the sentence language (
       have hcos : 0 ≤ V * (1 - Real.cos (x 0)) := by
         have := Real.cos_le_one (x 0); nlinarith
       have hη : (x 1 - δω / Ki) ^ 2 ≤ 2 * |c| / Ki := by
-        simp only [H, pllHamiltonian, piPLLEnergy, srfPotential] at h2
+        simp only [H, pllHamiltonian, piPLLEnergy, PhasePlane.Conservative.separableEnergy,
+          srfPotential] at h2
         rw [le_div_iff₀ hKi]
         nlinarith [le_abs_self c]
       nlinarith [sq_nonneg (x 1 - 2 * (δω / Ki))]
@@ -171,14 +170,10 @@ the region of attraction of the locked equilibrium.
 Implementation evidence: trajectory-level result outside the sentence language (Rules §3a). -/
 @[tmio TM, powerlib_domain] private theorem srf_regionOfAttraction_hamiltonian_lt {V Kp Ki : ℝ} (hV : 0 < V)
     (hKp : 0 < Kp) (hKi : 0 < Ki) (δω : ℝ) :
-    ∀ x₀ ∈ {x : State 2 | |x 0| < Real.pi ∧ pllHamiltonian V Ki (δω / Ki) x < 2 * V},
-      (∃ φ : ℝ → State 2, φ 0 = x₀ ∧
-        IsIntegralCurveOn φ (fun _ x => srfField V Kp Ki δω x) (Ici 0)) ∧
-      ∀ φ : ℝ → State 2, φ 0 = x₀ →
-        IsIntegralCurveOn φ (fun _ x => srfField V Kp Ki δω x) (Ici 0) →
-        Tendsto φ atTop (𝓝 (PhasePlane.mk 0 (δω / Ki))) := by
+    {x : State 2 | |x 0| < Real.pi ∧ pllHamiltonian V Ki (δω / Ki) x < 2 * V} ⊆
+      Flow.regionOfAttraction (srfField V Kp Ki δω) (PhasePlane.mk 0 (δω / Ki)) := by
   intro x₀ hx₀
-  exact srf_regionOfAttraction_hamiltonian hV hKp hKi δω hx₀.2 x₀ ⟨hx₀.1, le_rfl⟩
+  exact srf_regionOfAttraction_hamiltonian hV hKp hKi δω hx₀.2 ⟨hx₀.1, le_rfl⟩
 
 /-! ## 2. Pendulum energy in `(θ, ξ)` coordinates -/
 
@@ -237,21 +232,13 @@ def pendulumEnergy (a b Δω : ℝ) (x : State 2) : ℝ :=
     (contDiff_const.mul (contDiff_const.sub
       (Real.contDiff_cos.comp (Dynamics.contDiff_coord (n := 2) (k := 1) 0))))
 
-@[tmio M, powerlib_domain] private lemma contDiff_xiField (a b Δω : ℝ) :
-    ContDiff ℝ 1 (xiField a b Δω) := by
-  rw [xiField_eq_srfField]; exact contDiff_srfField _ _ _ _
-
 /-- For `a, b > 0` and `c < b` the well piece `{|θ| < π/2, E ≤ c}` of the pendulum energy lies
 in the region of attraction of `(0, −Δω/b)`.
 Implementation evidence: trajectory-level result outside the sentence language (Rules §3a). -/
 @[tmio TM, powerlib_domain] private theorem xi_regionOfAttraction_pendulum {a b Δω : ℝ} (ha : 0 < a) (hb : 0 < b)
     {c : ℝ} (hc : c < b) :
-    ∀ x₀ ∈ {x : State 2 | |x 0| < Real.pi / 2 ∧ pendulumEnergy a b Δω x ≤ c},
-      (∃ φ : ℝ → State 2, φ 0 = x₀ ∧
-        IsIntegralCurveOn φ (fun _ x => xiField a b Δω x) (Ici 0)) ∧
-      ∀ φ : ℝ → State 2, φ 0 = x₀ →
-        IsIntegralCurveOn φ (fun _ x => xiField a b Δω x) (Ici 0) →
-        Tendsto φ atTop (𝓝 (PhasePlane.mk 0 (-Δω / b))) := by
+    {x : State 2 | |x 0| < Real.pi / 2 ∧ pendulumEnergy a b Δω x ≤ c} ⊆
+      Flow.regionOfAttraction (xiField a b Δω) (PhasePlane.mk 0 (-Δω / b)) := by
   set E := pendulumEnergy a b Δω
   set W : Set (State 2) := {x | |x 0| < Real.pi / 2}
   have hW : IsOpen W :=
@@ -309,7 +296,7 @@ Implementation evidence: trajectory-level result outside the sentence language (
       have : x 1 ^ 2 ≤ ((Real.sqrt (2 * |c|) + |Δω| + a) / b) ^ 2 := by
         rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hξ 2
       linarith
-  refine Dynamics.LaSalle.regionOfAttraction_of_lasalle_sublevel hW (contDiff_xiField a b Δω)
+  refine Dynamics.LaSalle.regionOfAttraction_of_lasalle_sublevel hW (contDiff_srfField 1 a b (-Δω))
     (contDiff_pendulumEnergy a b Δω) (fun x hx => ?_) hcompact ?_
   · rw [pendulumEnergy_lie]
     have := mul_nonneg (mul_pos ha (hcosW x hx)).le (sq_nonneg (xiRate a b Δω x))
@@ -326,7 +313,7 @@ Implementation evidence: trajectory-level result outside the sentence language (
     rcases this with h | h
     · exact absurd h hpos.ne'
     · exact pow_eq_zero_iff two_ne_zero |>.mp h
-  refine Dynamics.LaSalle.lasalle_condition_of_lieDeriv_mem (contDiff_xiField a b Δω)
+  refine Dynamics.LaSalle.lasalle_condition_of_lieDeriv_mem (contDiff_srfField 1 a b (-Δω))
     (contDiff_xiRate a b Δω) hzero (fun x hx hd => ?_)
   have hw := hzero x hx
   rw [Dynamics.LaSalle.lieDerivZeroSet_def] at hx
@@ -354,13 +341,9 @@ Implementation evidence: trajectory-level result outside the sentence language (
 Implementation evidence: trajectory-level result outside the sentence language (Rules §3a). -/
 @[tmio TM, powerlib_domain] private theorem xi_regionOfAttraction_pendulum_lt {a b Δω : ℝ} (ha : 0 < a)
     (hb : 0 < b) :
-    ∀ x₀ ∈ {x : State 2 | |x 0| < Real.pi / 2 ∧ pendulumEnergy a b Δω x < b},
-      (∃ φ : ℝ → State 2, φ 0 = x₀ ∧
-        IsIntegralCurveOn φ (fun _ x => xiField a b Δω x) (Ici 0)) ∧
-      ∀ φ : ℝ → State 2, φ 0 = x₀ →
-        IsIntegralCurveOn φ (fun _ x => xiField a b Δω x) (Ici 0) →
-        Tendsto φ atTop (𝓝 (PhasePlane.mk 0 (-Δω / b))) := by
+    {x : State 2 | |x 0| < Real.pi / 2 ∧ pendulumEnergy a b Δω x < b} ⊆
+      Flow.regionOfAttraction (xiField a b Δω) (PhasePlane.mk 0 (-Δω / b)) := by
   intro x₀ hx₀
-  exact xi_regionOfAttraction_pendulum ha hb hx₀.2 x₀ ⟨hx₀.1, le_rfl⟩
+  exact xi_regionOfAttraction_pendulum ha hb hx₀.2 ⟨hx₀.1, le_rfl⟩
 
 end powerlib.PLL

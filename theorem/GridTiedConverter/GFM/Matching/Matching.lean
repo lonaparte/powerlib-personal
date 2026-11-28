@@ -2,6 +2,7 @@ import theorem.Dynamics.Transport
 import theorem.Dynamics.Instability
 import theorem.Spectral.Family
 import theorem.Spectral.Global
+import theorem.Family.Reading
 import theorem.LTI.Plant
 import theorem.Dynamics.Shift
 import theorem.PowerSystem.Synchronous.GeneralSwing
@@ -37,7 +38,6 @@ Results.
 * `matching_eq_swing`: with `M = C/η²`, `D = G/η²`, `τ = i_dc/η`,
   `P_e(θ, ω) = i_x(θ, ω/η)/η`, the swing field `Synchronous.GeneralSwing.field` is exactly the
   matching field in the coordinates `(θ, ω) = (θ, η v)`.
-* `matching_equilibrium_iff` (static): equilibria correspond.
 * `matching_swing`: along a solution, the converter frequency `ω = η u_dc` obeys
   `(C/η²) ω̇ = i_dc/η − (G/η²) ω − i_x/η` (T-gfm-control §1.6 table).
 
@@ -56,13 +56,11 @@ Family and connection conclusions.
   (`Synchronous.GeneralSwing.family`) pulled back along `MatchingModel.toSwing`
   (`M = C/η²`, `D = G/η²`, `τ = i_dc/η`, `P_e(θ, ω) = i_x(θ, ω/η)/η`, point `(θ*, η v*)`):
   the coordinate change `(θ, v) ↦ (θ, η v)` (`Dynamics.scaleCoord`) transports every sentence
-  (`Dynamics.holds_transport_iff`); read member-wise it gives every sentence-by-sentence
-  equivalence. The matched law `i_x(θ, ω/η)/η` depends on the speed whenever the load current
-  depends on the DC voltage, so the matching family reads through the swing family with an
-  arbitrary law, and through the canonical swing hub only on a speed-independent sinusoidal law
-  (`Synchronous.GeneralSwing.mem_den_iff_hub_of_sinusoid`). The solution correspondence
-  `matching_trajectory_iff` (a trajectory-level statement outside the sentence language) is
-  private implementation evidence. Scaffold:
+  (`Spectral.mem_den_flow_iff_of_hub_transport`); read member-wise it gives every
+  sentence-by-sentence equivalence. The matched law `i_x(θ, ω/η)/η` depends on the speed whenever
+  the load current depends on the DC voltage, so the matching family reads through the swing
+  family with an arbitrary law, and through the canonical swing hub only on a speed-independent
+  sinusoidal law (`Synchronous.GeneralSwing.mem_den_iff_hub_of_sinusoid`). Scaffold:
   `theorem/GridTiedConverter/GFM/Matching/MatchingSwing.agda`.
 * Global stability (Arghir–Dörfler 2020, quoted in T-dc-voltage-gfm §1.2 and T-gfm-control §1.6:
   `(G_dc + K_p)/η² > L_s² μ² v*²/(4 R_s ‖Z_s‖²)` ⇒ global stability via a shifted Hamiltonian
@@ -84,13 +82,17 @@ Family and connection conclusions.
   stability of the set of equilibria modulo `2π` (a set-stability notion outside the sentence
   language).
 
-Correction (T-dc-voltage-gfm §2.2 ROCOF). Exactly, `ω' = η v' = η (i_dc − i_x − G v)/C`; a
-step `ΔP` of exported power from equilibrium gives the initial ROCOF `−η ΔP/(C v*)`
-`= −ω_s ΔP/(C v*²)` (`matching_rocof`). With the note's data (`C = 20 mF`, `v* = 1500 V`,
-`ω_s = 100π`, `ΔP = 100 kW`) this is `2000π/9 ≈ 698 rad/s²` (`rocof_note_data`), not
-`∼10⁴ rad/s²`. The note's own formula `ΔP ω_s²/(C v*³)` evaluates to `400π²/27 ≈ 146`
-(`note_formula_value`) but is dimensionally inconsistent (one factor `η = ω_s/v*` too many).
-The ViSynC equivalence of §1.3 is not derived in the note and is not formalized.
+Correction (T-dc-voltage-gfm §2.2 ROCOF). Exactly, `ω' = η v' = η (i_dc − i_x − G v)/C` (the
+DC-node row of `matchingField`); a step `ΔP` of exported power from equilibrium gives the initial
+ROCOF `−η ΔP/(C v*)` `= −ω_s ΔP/(C v*²)` (`matching_rocof`). With the note's data
+(`C = 20 mF`, `v* = 1500 V`, `ω_s = 100π`, `ΔP = 100 kW`) this is `2000π/9 ≈ 698 rad/s²`
+(`rocof_note_data`), not `∼10⁴ rad/s²`. The note's own formula `ΔP ω_s²/(C v*³)` evaluates to
+`400π²/27 ≈ 146` (`note_formula_value`) but is dimensionally inconsistent (one factor
+`η = ω_s/v*` too many).
+ViSynC (§1.3) is formalized in `theorem.GridTiedConverter.GFM.Matching.ViSynC`: with a constant
+modulation amplitude on a lossless line it is exactly the VSM with a first-order power filter
+(inertia `K_J`, damping `K_D`, the DC link as the filter, `ω_c = (G + K_p)/C`), not the swing
+equation `M = K_J C/2`, `D = K_D C/2` the note states (`ViSynC.slowLink_mem_den_unstable`).
 -/
 
 noncomputable section
@@ -123,38 +125,10 @@ def matchedSwing (C G η idc : ℝ) (ix : ℝ → ℝ → ℝ) : State 2 → Sta
   · simp [transportField, matchingField, matchedSwing, Synchronous.GeneralSwing.field]
     field_simp
 
-/-- Solutions correspond one to one: `φ = (θ, v)` solves the matching model on `[a, b]` iff
-`(θ, η v)` solves the matched swing model.
-Implementation evidence: trajectory-level result outside the sentence language (Rules §3a). -/
-@[tmio M, powerlib_domain] private theorem matching_trajectory_iff {C G η idc : ℝ} (hC : C ≠ 0) (hη : η ≠ 0)
-    (ix : ℝ → ℝ → ℝ) (φ : ℝ → State 2) (a b : ℝ) :
-    IsTrajectoryOn φ (matchingField C G η idc ix) a b ↔
-      IsTrajectoryOn (fun t => scaleCoord hη (φ t)) (matchedSwing C G η idc ix) a b := by
-  constructor
-  · intro h
-    have h' := isIntegralCurveOn_transport (scaleCoord hη) 0 h
-    rw [matching_eq_swing hC hη] at h'
-    simpa [affineCoord_zero_apply] using h'
-  · intro h
-    have h1 : IsTrajectoryOn (fun t => affineCoord (scaleCoord hη) 0 (φ t))
-        (transportField (scaleCoord hη) 0 (matchingField C G η idc ix)) a b := by
-      rw [matching_eq_swing hC hη]
-      simp only [affineCoord_zero_apply]
-      exact h
-    have h2 := isIntegralCurveOn_transport (scaleCoord hη).symm (-((scaleCoord hη).symm 0)) h1
-    rw [transportField_symm_transportField] at h2
-    simpa only [affineCoord_symm_affineCoord] using h2
-
-/-- Equilibria correspond. Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem matching_equilibrium_iff {C G η idc : ℝ} (hC : C ≠ 0) (hη : η ≠ 0)
-    (ix : ℝ → ℝ → ℝ) (x : State 2) :
-    matchedSwing C G η idc ix (scaleCoord hη x) = 0 ↔ matchingField C G η idc ix x = 0 := by
-  rw [← matching_eq_swing hC hη, ← affineCoord_zero_apply (T := scaleCoord hη)]
-  exact transportField_affineCoord_eq_zero_iff _ _ _ _
-
 /-- Matching control: `θ̇ = η u_dc`, `C u̇_dc = i_dc − G u_dc − i_x` makes the converter
 frequency `ω = η u_dc` obey `(C/η²) ω̇ = i_dc/η − (G/η²) ω − i_x/η`. -/
-@[tmio T, powerlib_foundation] theorem matching_swing {η C G idc : ℝ} {u : ℝ → ℝ} {ix : ℝ → ℝ} {t : ℝ}
+@[tmio T, powerlib_foundation] theorem matching_swing {η C G idc : ℝ} {u : ℝ → ℝ} {ix : ℝ → ℝ}
+    {t : ℝ}
     (hη : η ≠ 0) (hC : C ≠ 0) (hu : HasDerivAt u ((idc - G * u t - ix t) / C) t) :
     HasDerivAt (fun s => η * u s)
       ((idc / η - G / η ^ 2 * (η * u t) - ix t / η) / (C / η ^ 2)) t := by
@@ -162,13 +136,6 @@ frequency `ω = η u_dc` obey `(C/η²) ω̇ = i_dc/η − (G/η²) ω − i_x/�
   field_simp
 
 /-! ## ROCOF of the matching law (Correction) -/
-
-/-- Exact frequency derivative of the matching law: `ω' = η v' = η (i_dc − i_x − G v)/C`.
-Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem matching_frequency_derivative {C G η idc : ℝ} (ix : ℝ → ℝ → ℝ)
-    (x : State 2) :
-    η * (matchingField C G η idc ix x) 1 = η * ((idc - ix (x 0) (x 1) - G * x 1) / C) := by
-  simp [matchingField]
 
 /-- Initial ROCOF after a step `ΔP` in exported power from equilibrium (`i_x = i_x0 + ΔP/v`):
 `−η ΔP/(C v)`. -/
@@ -180,7 +147,8 @@ Static evidence on the model, not a connection conclusion. -/
   field_simp
 
 /-- With `η = ω_s/v*`: `|ROCOF| = ω_s ΔP/(C v*²)`. -/
-@[tmio T, powerlib_foundation] theorem matching_rocof_omega {C ωs v ΔP : ℝ} (hC : C ≠ 0) (hv : v ≠ 0) :
+@[tmio T, powerlib_foundation] theorem matching_rocof_omega {C ωs v ΔP : ℝ} (hC : C ≠ 0)
+    (hv : v ≠ 0) :
     ωs / v * ΔP / (C * v) = ωs * ΔP / (C * v ^ 2) := by
   field_simp
 
@@ -274,8 +242,10 @@ def droopFamily : Family DroopNode Spectral.Requirement 1 1 :=
   Spectral.linearFamily (fun m => droopModel m.C m.G m.K m.vref) (fun m => 0 < m.G / m.C)
     (fun m => m.G / m.C < 0)
 
-@[tmio TM, powerlib_domain] private theorem droopDen_flow {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
-    connection% (droopFamily.den (.flow P) = {m | 0 < m.G / m.C}) := show droopFamily.den (.flow P) = {m | 0 < m.G / m.C} from
+@[tmio TM, powerlib_domain] private theorem droopDen_flow {P : Flow.Property}
+    (hP : P.Attractive ∨ P = .contractive) :
+    connection% (droopFamily.den (.flow P) = {m | 0 < m.G / m.C}) :=
+  show droopFamily.den (.flow P) = {m | 0 < m.G / m.C} from
   Spectral.linear_den (U := fun m : DroopNode => m.G / m.C < 0)
     (fun _ => (droop_isHurwitz_iff _ _ _ _).symm) hP
 
@@ -288,14 +258,16 @@ def droopFamily : Family DroopNode Spectral.Requirement 1 1 :=
 
 /-- The attractive sentences and sampled contraction of the droop node are carved out exactly by
 `G/C > 0`. -/
-@[tmio TM, powerlib_domain] theorem droopExact {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
+@[tmio TM, powerlib_domain] theorem droopExact {P : Flow.Property}
+    (hP : P.Attractive ∨ P = .contractive) :
     connection% (droopFamily.Exact (.flow P)) := by
   unfold powerlib.TMIO.Statement
   exact Spectral.linear_exact (fun m => (droop_isHurwitz_iff _ _ _ _).symm) hP
 
 /-- The droop small-signal DC node with `C > 0` satisfies an attractive sentence (in particular
 exponential stability) iff `G > 0`. -/
-@[tmio TM, powerlib_domain] theorem droop_mem_den_iff (m : DroopNode) (hC : 0 < m.C) {P : Flow.Property}
+@[tmio TM, powerlib_domain] theorem droop_mem_den_iff (m : DroopNode) (hC : 0 < m.C)
+    {P : Flow.Property}
     (hP : P.Attractive ∨ P = .contractive) :
     connection% (m ∈ droopFamily.den (.flow P) ↔ m ∈ {m : DroopNode | 0 < m.G}) := by
   unfold powerlib.TMIO.Statement
@@ -349,7 +321,8 @@ semantics. -/
 def matchingFamily : Family MatchingModel Spectral.Requirement 2 0 :=
   Spectral.localFamily MatchingModel.field (fun _ => False) (fun _ => False)
 
-@[tmio TM, powerlib_domain] private theorem matching_mem_den_flow {m : MatchingModel} {P : Flow.Property} :
+@[tmio TM, powerlib_domain] private theorem matching_mem_den_flow {m : MatchingModel}
+    {P : Flow.Property} :
     m ∈ matchingFamily.den (.flow P) ↔ P.holds (matchingField m.C m.G m.η m.idc m.ix) m.point :=
   Spectral.mem_den_flow_iff_shift
     (f := fun m : MatchingModel => matchingField m.C m.G m.η m.idc m.ix)
@@ -369,9 +342,7 @@ satisfies it at its selected point exactly when its matched swing model
       MatchingModel.toSwing ⁻¹' Synchronous.GeneralSwing.family.den (.flow P)) := by
   unfold powerlib.TMIO.Statement
   ext m
-  rw [Set.mem_preimage, matching_mem_den_flow, connection_proof% Spectral.mem_den_flow_iff_shift
-    (f := fun m : Synchronous.GeneralSwing.Model => Synchronous.GeneralSwing.field m.M m.D m.τ m.Pe)
-    (pt := Synchronous.GeneralSwing.Model.point) Synchronous.GeneralSwing.family_isAutonomous]
+  rw [Set.mem_preimage]
   have hpt : (m.toSwing).point = affineCoord (scaleCoord m.η_ne) 0 m.point := by
     rw [affineCoord_zero_apply]
     simp [Synchronous.GeneralSwing.Model.point, MatchingModel.toSwing, MatchingModel.point,
@@ -380,7 +351,11 @@ satisfies it at its selected point exactly when its matched swing model
       transportField (scaleCoord m.η_ne) 0 (matchingField m.C m.G m.η m.idc m.ix) := by
     rw [matching_eq_swing m.C_ne m.η_ne]
     rfl
-  rw [hpt, hfield, holds_transport_iff]
+  exact Spectral.mem_den_flow_iff_of_hub_transport (fun _ _ => matching_mem_den_flow)
+    (fun _ _ => Spectral.mem_den_flow_iff_shift (f := fun m : Synchronous.GeneralSwing.Model =>
+      Synchronous.GeneralSwing.field m.M m.D m.τ m.Pe) (pt := Synchronous.GeneralSwing.Model.point)
+      Synchronous.GeneralSwing.family_isAutonomous)
+    (scaleCoord m.η_ne) 0 hfield hpt P
 
 /-! ## Global stability of matching control: the sentence-language boundary -/
 
@@ -397,7 +372,8 @@ A load law `2π`-periodic in the modulation angle — every AC network seen thro
 the matching model the equilibria `(θ* + 2πk, v*)`, so no selected point is globally
 asymptotically stable on `ℝ²`, whatever the gains. The global result of the source is stability
 of the *set* of equilibria (the angle modulo `2π`), which is not a sentence of the library. -/
-@[tmio TM, powerlib_domain] theorem matching_not_mem_den_globallyAsymptoticallyStable (m : MatchingModel)
+@[tmio TM, powerlib_domain] theorem matching_not_mem_den_globallyAsymptoticallyStable
+    (m : MatchingModel)
     (hper : ∀ θ v, m.ix (θ + 2 * Real.pi) v = m.ix θ v) :
     connection% (m ∉ matchingFamily.den (.flow .globallyAsymptoticallyStable)) := by
   unfold powerlib.TMIO.Statement
@@ -413,7 +389,8 @@ of the *set* of equilibria (the angle modulo `2π`), which is not a sentence of 
     simp [MatchingModel.point] at h0
 
 /-- The same boundary for global exponential stability. -/
-@[tmio TM, powerlib_domain] theorem matching_not_mem_den_globallyExponentiallyStable (m : MatchingModel)
+@[tmio TM, powerlib_domain] theorem matching_not_mem_den_globallyExponentiallyStable
+    (m : MatchingModel)
     (hper : ∀ θ v, m.ix (θ + 2 * Real.pi) v = m.ix θ v) :
     connection% (m ∉ matchingFamily.den (.flow .globallyExponentiallyStable)) := by
   unfold powerlib.TMIO.Statement

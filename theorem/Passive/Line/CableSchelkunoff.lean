@@ -30,20 +30,20 @@ the Wedepohl–Wilcox `coth`/`csch` forms and their limits: "低频 → 管的�
 
 Results (cable impedance and static special-function analysis).
 Limits are proved along any filter (`m → 0` with `Re m > 0`, in a sector `‖m‖ ≤ K Re m` where
-needed; or `Re m → ∞` in a sector), then specialized to the physical ray `m = (1 + j)s` and to
-`ω`.
+needed; or `Re m → ∞` in a sector), and at high frequency also specialized to the physical ray
+`m = (1 + j)s`, `s = √(ωμ/(2ρ)) → ∞` (so `ω → ∞`).
 * Low frequency, DC resistance `ρ/(π(b² − a²))`: `tendsto_tubeDet_zero`
   (`D → (b² − a²)/(2ab)`), `tendsto_exactZmut_dc`, `tendsto_exactZin_dc`,
-  `tendsto_exactZout_dc`; ray `s → 0⁺`: `exactZmut_tendsto_dc`, `exactZin_tendsto_dc`,
-  `exactZout_tendsto_dc`.
+  `tendsto_exactZout_dc` (e.g. along the ray `m = (1 + j)s`, `s → 0⁺`).
 * High frequency: normalized forms `tubeDet_eq_norm`, `numIn_eq_norm`, `numOut_eq_norm`,
-  `exactZin_eq_norm`, `exactZout_eq_norm`, `exactZmut_eq_norm` (from
+  `exactZin_eq_norm`, `exactZout_eq_norm`, `exactZmut_eq_norm`, all over the normalized
+  determinant `tubeDetNorm` (`D' → 1` in a sector, `tendsto_tubeDetNorm`) (from
   `I_ν(z) = e^z G(z) Î_ν(z)/π`, `K_ν(z) = e^{−z} G(z) K̂_ν(z)`, `Î, K̂ → 1`,
   `G(ma)G(mb) = π/(2m√(ab))`, `gaussHalf_mul_gaussHalf`); `tendsto_exactZin_surface`,
   `tendsto_exactZout_surface` (`Z_in/(ρm/(2πa)) → 1`, `Z_out/(ρm/(2πb)) → 1`: surface
   impedances), `tendsto_exactZmut_zero` (`Z_mut → 0`: complete screening, `Z_mut ∼
   (ρ m/(π√(ab))) e^{−m t}`); ray `s → ∞`: `exactZin_tendsto_surface`,
-  `exactZout_tendsto_surface`, `exactZmut_tendsto_zero`.
+  `exactZout_tendsto_surface`.
 * High-frequency rates: `besselI0Norm_sub_one_isBigO`, `besselI1Norm_sub_one_isBigO`,
   `besselK0Norm_sub_one_isBigO`, `besselK1Norm_sub_one_isBigO` (`Î_ν − 1`, `K̂_ν − 1` are
   `O(1/Re m)`),
@@ -52,10 +52,6 @@ needed; or `Re m → ∞` in a sector), then specialized to the physical ray `m 
   `exactZout_sub_surface_isBigO` (`Z_in = ρm/(2πa) + O(1)`, `Z_out = ρm/(2πb) + O(1)`);
   `tendsto_exactZmut_div_asymptotic`, `exactZmut_div_asymptotic_tendsto`
   (`Z_mut ∼ (ρ m/(π√(ab))) e^{−m(b−a)}`).
-* Angular frequency `m(ω) = (1 + j)√(ωμ/(2ρ))`: `exactZin_tendsto_dc_omega`,
-  `exactZout_tendsto_dc_omega`, `exactZmut_tendsto_dc_omega` (`ω → 0⁺`),
-  `exactZin_tendsto_surface_omega`, `exactZout_tendsto_surface_omega`,
-  `exactZmut_tendsto_zero_omega` (`ω → ∞`).
 * Relation with the Wedepohl–Wilcox formulas: low frequency, all three ratios `→ 1`
   (`tendsto_exactZin_div_tubeZin_dc`, `tendsto_exactZout_div_tubeZout_dc`,
   `tendsto_exactZmut_div_tubeZmut_dc`); high frequency along the ray,
@@ -194,24 +190,13 @@ theorem tendsto_exactZin_dc {ρ a b K : ℝ} (ha : 0 < a) (hab : a < b) (hf : Te
     Tendsto (fun i => exactZin ρ a b (f i)) l (𝓝 ((ρ / (Real.pi * (b ^ 2 - a ^ 2)) : ℝ) : ℂ)) := by
   have hb : 0 < b := ha.trans hab
   have hD := tendsto_tubeDet_zero ha hb hf hre
-  -- `m I₀(ma) K₁(mb) → 1/b`
-  have hN1 := ((tendsto_besselI0_zero (tendsto_mul_ofReal (r := a) hf)).mul
-    (tendsto_mul_besselK1_zero (tendsto_mul_ofReal (r := b) hf)
-      (re_mul_ofReal_pos hb hre))).const_mul
-    ((1 / b : ℝ) : ℂ)
-  -- `m K₀(ma) I₁(mb) → 0`
-  have hN2 := ((tendsto_mul_besselK0_zero (tendsto_mul_ofReal (r := a) hf)
-    (re_mul_ofReal_pos ha hre)
-    (sector_mul_ofReal ha hsec)).mul ((tendsto_mul_ofReal (r := b) hf).mul
-    (tendsto_besselSeries1_sq_zero (tendsto_mul_ofReal (r := b) hf)))).const_mul
-    ((1 / (2 * a) : ℝ) : ℂ)
-  have hN := hN1.add hN2
+  have hN := tendsto_mul_besselI0_mul_besselK1_add_besselK0_mul_besselI1 ha hb hf hre hsec
   have hden : (((b ^ 2 - a ^ 2) / (2 * a * b) : ℝ) : ℂ) ≠ 0 := by
     have h3 : b ^ 2 - a ^ 2 ≠ 0 := by nlinarith
     exact_mod_cast div_ne_zero h3 (by positivity)
   have h := ((hN.div hD hden).const_mul ((ρ / (2 * Real.pi * a) : ℝ) : ℂ))
-  have e : ((ρ / (2 * Real.pi * a) : ℝ) : ℂ) * ((((1 / b : ℝ) : ℂ) * (1 * 1) +
-      ((1 / (2 * a) : ℝ) : ℂ) * (0 * (0 * 1))) / (((b ^ 2 - a ^ 2) / (2 * a * b) : ℝ) : ℂ)) =
+  have e : ((ρ / (2 * Real.pi * a) : ℝ) : ℂ) *
+      (((1 / b : ℝ) : ℂ) / (((b ^ 2 - a ^ 2) / (2 * a * b) : ℝ) : ℂ)) =
       ((ρ / (Real.pi * (b ^ 2 - a ^ 2)) : ℝ) : ℂ) := by
     have h3 : b ^ 2 - a ^ 2 ≠ 0 := by nlinarith
     have hR : ρ / (2 * Real.pi * a) * (1 / b / ((b ^ 2 - a ^ 2) / (2 * a * b))) =
@@ -220,17 +205,9 @@ theorem tendsto_exactZin_dc {ρ a b K : ℝ} (ha : 0 < a) (hab : a < b) (hf : Te
     rw [← hR]; push_cast; ring
   rw [e] at h
   refine h.congr fun i => ?_
-  have ha' : (a : ℂ) ≠ 0 := by exact_mod_cast ha.ne'
-  have hb' : (b : ℂ) ≠ 0 := by exact_mod_cast hb.ne'
-  have hπ : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  simp only [Pi.div_apply, exactZin, besselI1]
-  generalize besselI0 (f i * a) = A0
-  generalize besselK1 (f i * b) = B1
-  generalize besselK0 (f i * a) = A1
-  generalize besselSeries1 ((f i * b) ^ 2 / 4) = S
-  generalize tubeDet a b (f i) = D
+  simp only [Pi.div_apply, exactZin]
   push_cast
-  field_simp
+  ring
 
 /-- **Low-frequency limit of the exact outer-surface impedance**: `Z_out(m) → ρ/(π(b² − a²))` as
 `m → 0` in a sector `‖m‖ ≤ K Re m`. -/
@@ -240,24 +217,13 @@ theorem tendsto_exactZout_dc {ρ a b K : ℝ} (ha : 0 < a) (hab : a < b) (hf : T
     Tendsto (fun i => exactZout ρ a b (f i)) l (𝓝 ((ρ / (Real.pi * (b ^ 2 - a ^ 2)) : ℝ) : ℂ)) := by
   have hb : 0 < b := ha.trans hab
   have hD := tendsto_tubeDet_zero ha hb hf hre
-  -- `m I₀(mb) K₁(ma) → 1/a`
-  have hN1 := ((tendsto_besselI0_zero (tendsto_mul_ofReal (r := b) hf)).mul
-    (tendsto_mul_besselK1_zero (tendsto_mul_ofReal (r := a) hf)
-      (re_mul_ofReal_pos ha hre))).const_mul
-    ((1 / a : ℝ) : ℂ)
-  -- `m K₀(mb) I₁(ma) → 0`
-  have hN2 := ((tendsto_mul_besselK0_zero (tendsto_mul_ofReal (r := b) hf)
-    (re_mul_ofReal_pos hb hre)
-    (sector_mul_ofReal hb hsec)).mul ((tendsto_mul_ofReal (r := a) hf).mul
-    (tendsto_besselSeries1_sq_zero (tendsto_mul_ofReal (r := a) hf)))).const_mul
-    ((1 / (2 * b) : ℝ) : ℂ)
-  have hN := hN1.add hN2
+  have hN := tendsto_mul_besselI0_mul_besselK1_add_besselK0_mul_besselI1 hb ha hf hre hsec
   have hden : (((b ^ 2 - a ^ 2) / (2 * a * b) : ℝ) : ℂ) ≠ 0 := by
     have h3 : b ^ 2 - a ^ 2 ≠ 0 := by nlinarith
     exact_mod_cast div_ne_zero h3 (by positivity)
   have h := ((hN.div hD hden).const_mul ((ρ / (2 * Real.pi * b) : ℝ) : ℂ))
-  have e : ((ρ / (2 * Real.pi * b) : ℝ) : ℂ) * ((((1 / a : ℝ) : ℂ) * (1 * 1) +
-      ((1 / (2 * b) : ℝ) : ℂ) * (0 * (0 * 1))) / (((b ^ 2 - a ^ 2) / (2 * a * b) : ℝ) : ℂ)) =
+  have e : ((ρ / (2 * Real.pi * b) : ℝ) : ℂ) *
+      (((1 / a : ℝ) : ℂ) / (((b ^ 2 - a ^ 2) / (2 * a * b) : ℝ) : ℂ)) =
       ((ρ / (Real.pi * (b ^ 2 - a ^ 2)) : ℝ) : ℂ) := by
     have h3 : b ^ 2 - a ^ 2 ≠ 0 := by nlinarith
     have hR : ρ / (2 * Real.pi * b) * (1 / a / ((b ^ 2 - a ^ 2) / (2 * a * b))) =
@@ -266,17 +232,9 @@ theorem tendsto_exactZout_dc {ρ a b K : ℝ} (ha : 0 < a) (hab : a < b) (hf : T
     rw [← hR]; push_cast; ring
   rw [e] at h
   refine h.congr fun i => ?_
-  have ha' : (a : ℂ) ≠ 0 := by exact_mod_cast ha.ne'
-  have hb' : (b : ℂ) ≠ 0 := by exact_mod_cast hb.ne'
-  have hπ : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  simp only [Pi.div_apply, exactZout, besselI1]
-  generalize besselI0 (f i * b) = A0
-  generalize besselK1 (f i * a) = B1
-  generalize besselK0 (f i * b) = A1
-  generalize besselSeries1 ((f i * a) ^ 2 / 4) = S
-  generalize tubeDet a b (f i) = D
+  simp only [Pi.div_apply, exactZout]
   push_cast
-  field_simp
+  ring
 
 end LowFrequency
 
@@ -296,18 +254,23 @@ theorem cexp_neg_two_mul (w : ℂ) : Complex.exp (-(2 * w)) = (Complex.exp w ^ 2
     Complex.exp (m * b) = Complex.exp (m * a) * Complex.exp (m * ((b - a : ℝ) : ℂ)) := by
   rw [← Complex.exp_add]; push_cast; ring_nf
 
+/-- The normalized tube determinant `D'(m) = Î₁(mb)K̂₁(ma) − Î₁(ma)K̂₁(mb) e^{−2m(b−a)}`
+(`tubeDet_eq_norm`; `D' → 1` at high frequency, `tendsto_tubeDetNorm`). -/
+def tubeDetNorm (a b : ℝ) (m : ℂ) : ℂ :=
+  besselI1Norm (m * b) * besselK1Norm (m * a) - besselI1Norm (m * a) * besselK1Norm (m * b) *
+    Complex.exp (-(2 * (m * ((b - a : ℝ) : ℂ))))
+
 /-- Normalized determinant (`Re m > 0`, `a, b > 0`):
-`D(m) = (G(ma)G(mb)/π) e^{m(b−a)} (Î₁(mb)K̂₁(ma) − Î₁(ma)K̂₁(mb) e^{−2m(b−a)})`. -/
+`D(m) = (G(ma)G(mb)/π) e^{m(b−a)} D'(m)`. -/
 @[tmio M, powerlib_domain]
 theorem tubeDet_eq_norm {a b : ℝ} (ha : 0 < a) (hb : 0 < b) {m : ℂ} (hm : 0 < m.re) :
     tubeDet a b m = gaussHalf (m * a) * gaussHalf (m * b) / Real.pi *
       Complex.exp (m * ((b - a : ℝ) : ℂ)) *
-      (besselI1Norm (m * b) * besselK1Norm (m * a) - besselI1Norm (m * a) * besselK1Norm (m * b) *
-        Complex.exp (-(2 * (m * ((b - a : ℝ) : ℂ))))) := by
+      tubeDetNorm a b m := by
   have hGa : gaussHalf (m * a) ≠ 0 := gaussHalf_ne_zero (re_mul_ofReal_pos' ha hm)
   have hGb : gaussHalf (m * b) ≠ 0 := gaussHalf_ne_zero (re_mul_ofReal_pos' hb hm)
   have hπ : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  unfold tubeDet
+  unfold tubeDet tubeDetNorm
   rw [besselI1_eq_norm hGb, besselK1_eq_norm hGa, besselI1_eq_norm hGa, besselK1_eq_norm hGb,
     cexp_mul_eq a b m, cexp_neg_two_mul]
   have hu := Complex.exp_ne_zero (m * a)
@@ -368,8 +331,7 @@ theorem exactZin_eq_norm {ρ a b : ℝ} (ha : 0 < a) (hb : 0 < b) {m : ℂ} (hm 
     exactZin ρ a b m = (ρ : ℂ) * m / (2 * Real.pi * a) *
       ((besselI0Norm (m * a) * besselK1Norm (m * b) * Complex.exp (-(2 * (m * ((b - a : ℝ) : ℂ)))) +
         besselK0Norm (m * a) * besselI1Norm (m * b)) /
-      (besselI1Norm (m * b) * besselK1Norm (m * a) - besselI1Norm (m * a) * besselK1Norm (m * b) *
-        Complex.exp (-(2 * (m * ((b - a : ℝ) : ℂ)))))) := by
+      tubeDetNorm a b m) := by
   unfold exactZin
   rw [numIn_eq_norm ha hb hm, tubeDet_eq_norm ha hb hm,
     mul_div_mul_left _ _ (commonFactor_ne_zero ha hb hm)]
@@ -381,8 +343,7 @@ theorem exactZout_eq_norm {ρ a b : ℝ} (ha : 0 < a) (hb : 0 < b) {m : ℂ} (hm
       ((besselI0Norm (m * b) * besselK1Norm (m * a) +
         besselK0Norm (m * b) * besselI1Norm (m * a) *
           Complex.exp (-(2 * (m * ((b - a : ℝ) : ℂ))))) /
-      (besselI1Norm (m * b) * besselK1Norm (m * a) - besselI1Norm (m * a) * besselK1Norm (m * b) *
-        Complex.exp (-(2 * (m * ((b - a : ℝ) : ℂ)))))) := by
+      tubeDetNorm a b m) := by
   unfold exactZout
   rw [numOut_eq_norm ha hb hm, tubeDet_eq_norm ha hb hm,
     mul_div_mul_left _ _ (commonFactor_ne_zero ha hb hm)]
@@ -427,6 +388,19 @@ theorem exactZout_eq_norm {ρ a b : ℝ} (ha : 0 < a) (hb : 0 < b) {m : ℂ} (hm
     simpa [Complex.re_mul_ofReal] using hre.atTop_mul_const (sub_pos.mpr hab)
   exact tendsto_cexp_neg_two_mul hrer
 
+/-- The normalized tube determinant tends to `1` along every sector filter with `Re m → ∞`
+(`0 < a < b`). -/
+@[tmio M, powerlib_domain] theorem tendsto_tubeDetNorm {a b K : ℝ} (ha : 0 < a) (hab : a < b)
+    (hK : 0 < K) (hre : Tendsto (fun i => (f i).re) l atTop)
+    (hsec : ∀ᶠ i in l, ‖f i‖ ≤ K * (f i).re) :
+    Tendsto (fun i => tubeDetNorm a b (f i)) l (𝓝 1) := by
+  have h := ((tendsto_besselI1Norm_mul (ha.trans hab) hK hre hsec).mul
+    (tendsto_besselK1Norm_mul ha hre hsec)).sub (((tendsto_besselI1Norm_mul ha hK hre hsec).mul
+      (tendsto_besselK1Norm_mul (ha.trans hab) hre hsec)).mul
+        (tendsto_cexp_neg_two_mul_sub hab hre))
+  rw [show (1 : ℂ) * 1 - 1 * 1 * 0 = 1 by norm_num] at h
+  exact h
+
 /-- **High-frequency limit of the exact inner-surface impedance**: along any `m → ∞` in a sector
 (`Re m → ∞`, `‖m‖ ≤ K Re m`), `Z_in(m)/(ρ m/(2π a)) → 1` (the inner surface impedance). -/
 @[tmio M, powerlib_domain]
@@ -435,15 +409,13 @@ theorem tendsto_exactZin_surface {ρ a b K : ℝ} (hρ : ρ ≠ 0) (ha : 0 < a) 
     Tendsto (fun i => exactZin ρ a b (f i) / ((ρ : ℂ) * f i / (2 * Real.pi * a))) l (𝓝 1) := by
   have hb : 0 < b := ha.trans hab
   have hI0a := tendsto_besselI0Norm_mul ha hK hre hsec
-  have hI1a := tendsto_besselI1Norm_mul ha hK hre hsec
   have hK0a := tendsto_besselK0Norm_mul ha hre hsec
-  have hK1a := tendsto_besselK1Norm_mul ha hre hsec
   have hI1b := tendsto_besselI1Norm_mul (ha.trans hab) hK hre hsec
   have hK1b := tendsto_besselK1Norm_mul (ha.trans hab) hre hsec
   have hE := tendsto_cexp_neg_two_mul_sub hab hre
   have h := (((hI0a.mul hK1b).mul hE).add (hK0a.mul hI1b)).div
-    ((hI1b.mul hK1a).sub ((hI1a.mul hK1b).mul hE)) (by norm_num)
-  rw [show ((1 : ℂ) * 1 * 0 + 1 * 1) / (1 * 1 - 1 * 1 * 0) = 1 by norm_num] at h
+    (tendsto_tubeDetNorm ha hab hK hre hsec) one_ne_zero
+  rw [show ((1 : ℂ) * 1 * 0 + 1 * 1) / 1 = 1 by norm_num] at h
   refine h.congr' ?_
   filter_upwards [hre.eventually_gt_atTop 0] with i hi
   have hm0 : f i ≠ 0 := by intro h; rw [h] at hi; simp at hi
@@ -461,13 +433,11 @@ theorem tendsto_exactZout_surface {ρ a b K : ℝ} (hρ : ρ ≠ 0) (ha : 0 < a)
   have hI1a := tendsto_besselI1Norm_mul ha hK hre hsec
   have hK1a := tendsto_besselK1Norm_mul ha hre hsec
   have hI0b := tendsto_besselI0Norm_mul (ha.trans hab) hK hre hsec
-  have hI1b := tendsto_besselI1Norm_mul (ha.trans hab) hK hre hsec
   have hK0b := tendsto_besselK0Norm_mul (ha.trans hab) hre hsec
-  have hK1b := tendsto_besselK1Norm_mul (ha.trans hab) hre hsec
   have hE := tendsto_cexp_neg_two_mul_sub hab hre
   have h := (((hI0b.mul hK1a)).add ((hK0b.mul hI1a).mul hE)).div
-    ((hI1b.mul hK1a).sub ((hI1a.mul hK1b).mul hE)) (by norm_num)
-  rw [show ((1 : ℂ) * 1 + 1 * 1 * 0) / (1 * 1 - 1 * 1 * 0) = 1 by norm_num] at h
+    (tendsto_tubeDetNorm ha hab hK hre hsec) one_ne_zero
+  rw [show ((1 : ℂ) * 1 + 1 * 1 * 0) / 1 = 1 by norm_num] at h
   refine h.congr' ?_
   filter_upwards [hre.eventually_gt_atTop 0] with i hi
   have hm0 : f i ≠ 0 := by intro h; rw [h] at hi; simp at hi
@@ -490,8 +460,7 @@ theorem gaussHalf_mul_gaussHalf {a b : ℝ} (ha : 0 < a) (hb : 0 < b) {m : ℂ} 
 theorem exactZmut_eq_norm {ρ a b : ℝ} (ha : 0 < a) (hb : 0 < b) {m : ℂ} (hm : 0 < m.re) :
     exactZmut ρ a b m = ((ρ / (Real.pi * (Real.sqrt a * Real.sqrt b)) : ℝ) : ℂ) *
       (m * Complex.exp (-(m * ((b - a : ℝ) : ℂ)))) /
-      (besselI1Norm (m * b) * besselK1Norm (m * a) - besselI1Norm (m * a) * besselK1Norm (m * b) *
-        Complex.exp (-(2 * (m * ((b - a : ℝ) : ℂ))))) := by
+      tubeDetNorm a b m := by
   have hm0 : m ≠ 0 := by intro h; rw [h] at hm; simp at hm
   have hπ : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
   have hsa : (Real.sqrt a : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.mpr ha).ne'
@@ -500,8 +469,7 @@ theorem exactZmut_eq_norm {ρ a b : ℝ} (ha : 0 < a) (hb : 0 < b) {m : ℂ} (hm
   have hb2 : (b : ℂ) = (Real.sqrt b : ℂ) ^ 2 := by rw [← Complex.ofReal_pow, Real.sq_sqrt hb.le]
   unfold exactZmut
   rw [tubeDet_eq_norm ha hb hm, gaussHalf_mul_gaussHalf ha hb hm]
-  generalize besselI1Norm (m * b) * besselK1Norm (m * a) - besselI1Norm (m * a) *
-    besselK1Norm (m * b) * Complex.exp (-(2 * (m * ((b - a : ℝ) : ℂ)))) = D
+  generalize tubeDetNorm a b m = D
   rw [Complex.exp_neg]
   have hE := Complex.exp_ne_zero (m * ((b - a : ℝ) : ℂ))
   generalize Complex.exp (m * ((b - a : ℝ) : ℂ)) = E at hE ⊢
@@ -518,14 +486,9 @@ theorem tendsto_exactZmut_zero {ρ a b K : ℝ} (ha : 0 < a) (hab : a < b) (hK :
     (hre : Tendsto (fun i => (f i).re) l atTop) (hsec : ∀ᶠ i in l, ‖f i‖ ≤ K * (f i).re) :
     Tendsto (fun i => exactZmut ρ a b (f i)) l (𝓝 0) := by
   have hb : 0 < b := ha.trans hab
-  have hI1a := tendsto_besselI1Norm_mul ha hK hre hsec
-  have hK1a := tendsto_besselK1Norm_mul ha hre hsec
-  have hI1b := tendsto_besselI1Norm_mul (ha.trans hab) hK hre hsec
-  have hK1b := tendsto_besselK1Norm_mul (ha.trans hab) hre hsec
-  have hE := tendsto_cexp_neg_two_mul_sub hab hre
   have hm := tendsto_mul_cexp_neg (t := b - a) (by linarith) hre hsec
   have h := (hm.const_mul ((ρ / (Real.pi * (Real.sqrt a * Real.sqrt b)) : ℝ) : ℂ)).div
-    ((hI1b.mul hK1a).sub ((hI1a.mul hK1b).mul hE)) (by norm_num)
+    (tendsto_tubeDetNorm ha hab hK hre hsec) one_ne_zero
   rw [mul_zero, zero_div] at h
   refine h.congr' ?_
   filter_upwards [hre.eventually_gt_atTop 0] with i hi
@@ -548,8 +511,7 @@ theorem exactZmut_div_tubeZmut_eq {ρ a b : ℝ} (hρ : ρ ≠ 0) (ha : 0 < a) (
     exactZmut ρ a b m / tubeZmut ρ a b m =
       (((a + b) / (Real.sqrt a * Real.sqrt b) : ℝ) : ℂ) *
         ((1 - Complex.exp (-(2 * (m * ((b - a : ℝ) : ℂ))))) / 2) /
-      (besselI1Norm (m * b) * besselK1Norm (m * a) - besselI1Norm (m * a) * besselK1Norm (m * b) *
-        Complex.exp (-(2 * (m * ((b - a : ℝ) : ℂ))))) := by
+      tubeDetNorm a b m := by
   have hb : 0 < b := ha.trans hab
   have hm0 : m ≠ 0 := by intro h; rw [h] at hm; simp at hm
   have hρ' : (ρ : ℂ) ≠ 0 := by exact_mod_cast hρ
@@ -564,9 +526,8 @@ theorem exactZmut_div_tubeZmut_eq {ρ a b : ℝ} (hρ : ρ ≠ 0) (ha : 0 < a) (
   have hs : Complex.sinh (m * (b - a)) =
       (Complex.exp (m * ((b - a : ℝ) : ℂ)) - (Complex.exp (m * ((b - a : ℝ) : ℂ)))⁻¹) / 2 := by
     rw [← Complex.exp_neg, ← Complex.two_sinh]; push_cast; ring
+  generalize tubeDetNorm a b m = D
   rw [hs, cexp_neg_two_mul, Complex.exp_neg]
-  generalize besselI1Norm (m * b) * besselK1Norm (m * a) - besselI1Norm (m * a) *
-    besselK1Norm (m * b) * (Complex.exp (m * ((b - a : ℝ) : ℂ)) ^ 2)⁻¹ = D
   have hE := Complex.exp_ne_zero (m * ((b - a : ℝ) : ℂ))
   generalize Complex.exp (m * ((b - a : ℝ) : ℂ)) = E at hE hE2 ⊢
   have hE' : E - E⁻¹ ≠ 0 := by
@@ -589,15 +550,11 @@ theorem tendsto_exactZmut_div_tubeZmut {ρ a b K : ℝ} (hρ : ρ ≠ 0) (ha : 0
     (hsec : ∀ᶠ i in l, ‖f i‖ ≤ K * (f i).re) :
     Tendsto (fun i => exactZmut ρ a b (f i) / tubeZmut ρ a b (f i)) l
       (𝓝 (((a + b) / (2 * Real.sqrt (a * b)) : ℝ) : ℂ)) := by
-  have hI1a := tendsto_besselI1Norm_mul ha hK hre hsec
-  have hK1a := tendsto_besselK1Norm_mul ha hre hsec
-  have hI1b := tendsto_besselI1Norm_mul (ha.trans hab) hK hre hsec
-  have hK1b := tendsto_besselK1Norm_mul (ha.trans hab) hre hsec
   have hE := tendsto_cexp_neg_two_mul_sub hab hre
   have h := ((((tendsto_const_nhds (x := (1 : ℂ))).sub hE).div_const 2).const_mul
     (((a + b) / (Real.sqrt a * Real.sqrt b) : ℝ) : ℂ)).div
-    ((hI1b.mul hK1a).sub ((hI1a.mul hK1b).mul hE)) (by norm_num)
-  have e : (((a + b) / (Real.sqrt a * Real.sqrt b) : ℝ) : ℂ) * ((1 - 0) / 2) / (1 * 1 - 1 * 1 * 0) =
+    (tendsto_tubeDetNorm ha hab hK hre hsec) one_ne_zero
+  have e : (((a + b) / (Real.sqrt a * Real.sqrt b) : ℝ) : ℂ) * ((1 - 0) / 2) / 1 =
       (((a + b) / (2 * Real.sqrt (a * b)) : ℝ) : ℂ) := by
     rw [Real.sqrt_mul ha.le]; push_cast; ring
   rw [e] at h
@@ -644,7 +601,8 @@ theorem tendsto_exactZin_div_tubeZin_dc {ρ a b K : ℝ} (hρ : ρ ≠ 0) (ha : 
     (hsec : ∀ᶠ i in l, ‖f i‖ ≤ K * (f i).re) :
     Tendsto (fun i => exactZin ρ a b (f i) / tubeZin ρ a b (f i)) l (𝓝 1) := by
   have h := (tendsto_exactZin_dc (ρ := ρ) ha hab hf hre hsec).div
-    ((tubeZin_tendsto_dc ha hab).comp (tendsto_nhdsNE_of_re_pos hf hre)) (dc_ne_zero hρ ha hab)
+    ((tubeZin_tendsto_dc ha.ne' hab.ne (by linarith)).comp (tendsto_nhdsNE_of_re_pos hf hre))
+      (dc_ne_zero hρ ha hab)
   rwa [div_self (dc_ne_zero hρ ha hab)] at h
 
 /-- `Z_out/Z_out^{WW} → 1` at low frequency. -/
@@ -668,11 +626,10 @@ theorem tendsto_exactZmut_div_tubeZmut_dc {ρ a b : ℝ} (hρ : ρ ≠ 0) (ha : 
 
 end LowFrequencyWW
 
-/-! ## The physical ray `m = (1 + j)s` (`s = 1/δ`) and angular frequency
+/-! ## The physical ray `m = (1 + j)s` (`s = 1/δ = √(ωμ/(2ρ))`), high frequency
 
-The ray lemmas (`ray_re_tendsto`, `ray_sector`, `ray_tendsto_zero`, `ray_re_pos`) and the
-angular-frequency parametrization (`sqrt_omega_tendsto_atTop`, `sqrt_omega_tendsto_zero`) are in
-`theorem/SpecialFunctions/BesselI.lean`. -/
+The ray lemmas (`ray_re_tendsto`, `ray_sector`) are in `theorem/SpecialFunctions/BesselI.lean`;
+`s → ∞` is `ω → ∞`. -/
 
 /-- **Exact inner impedance, skin-effect limit** along `m = (1 + j)s`, `s → ∞`:
 `Z_in/(ρ m/(2π a)) → 1`. -/
@@ -688,11 +645,6 @@ theorem exactZout_tendsto_surface {ρ a b : ℝ} (hρ : ρ ≠ 0) (ha : 0 < a) (
     Tendsto (fun s : ℝ => exactZout ρ a b ((1 + Complex.I) * s) /
       ((ρ : ℂ) * ((1 + Complex.I) * s) / (2 * Real.pi * b))) atTop (𝓝 1) :=
   tendsto_exactZout_surface hρ ha hab two_pos ray_re_tendsto (ray_sector (eventually_ge_atTop 0))
-
-/-- **Exact transfer impedance, complete screening**: `Z_mut → 0` along `m = (1 + j)s`, `s → ∞`. -/
-@[tmio M, powerlib_domain] theorem exactZmut_tendsto_zero {ρ a b : ℝ} (ha : 0 < a) (hab : a < b) :
-    Tendsto (fun s : ℝ => exactZmut ρ a b ((1 + Complex.I) * s)) atTop (𝓝 0) :=
-  tendsto_exactZmut_zero ha hab two_pos ray_re_tendsto (ray_sector (eventually_ge_atTop 0))
 
 /-- **Exact vs Wedepohl–Wilcox inner impedance at high frequency**: `Z_in/Z_in^{WW} → 1`. -/
 @[tmio M, powerlib_domain]
@@ -739,89 +691,6 @@ theorem exactZmut_div_tubeZmut_tendsto_hf {ρ a b : ℝ} (hρ : ρ ≠ 0) (ha : 
   tendsto_exactZmut_div_tubeZmut hρ ha hab two_pos ray_re_tendsto
     (ray_sector (eventually_ge_atTop 0))
 
-/-- **Exact inner impedance, DC limit** along `m = (1 + j)s`, `s → 0⁺`. -/
-@[tmio M, powerlib_domain] theorem exactZin_tendsto_dc {ρ a b : ℝ} (ha : 0 < a) (hab : a < b) :
-    Tendsto (fun s : ℝ => exactZin ρ a b ((1 + Complex.I) * s)) (𝓝[>] 0)
-      (𝓝 ((ρ / (Real.pi * (b ^ 2 - a ^ 2)) : ℝ) : ℂ)) :=
-  tendsto_exactZin_dc ha hab ray_tendsto_zero ray_re_pos
-    (ray_sector (eventually_mem_nhdsWithin.mono fun _ hs => le_of_lt hs))
-
-/-- **Exact outer impedance, DC limit** along `m = (1 + j)s`, `s → 0⁺`. -/
-@[tmio M, powerlib_domain] theorem exactZout_tendsto_dc {ρ a b : ℝ} (ha : 0 < a) (hab : a < b) :
-    Tendsto (fun s : ℝ => exactZout ρ a b ((1 + Complex.I) * s)) (𝓝[>] 0)
-      (𝓝 ((ρ / (Real.pi * (b ^ 2 - a ^ 2)) : ℝ) : ℂ)) :=
-  tendsto_exactZout_dc ha hab ray_tendsto_zero ray_re_pos
-    (ray_sector (eventually_mem_nhdsWithin.mono fun _ hs => le_of_lt hs))
-
-/-- **Exact transfer impedance, DC limit** along `m = (1 + j)s`, `s → 0⁺` (no screening at DC). -/
-@[tmio M, powerlib_domain] theorem exactZmut_tendsto_dc {ρ a b : ℝ} (ha : 0 < a) (hab : a < b) :
-    Tendsto (fun s : ℝ => exactZmut ρ a b ((1 + Complex.I) * s)) (𝓝[>] 0)
-      (𝓝 ((ρ / (Real.pi * (b ^ 2 - a ^ 2)) : ℝ) : ℂ)) :=
-  tendsto_exactZmut_dc ha hab ray_tendsto_zero ray_re_pos
-
-/-- **Exact tube impedance in angular frequency**, `m(ω) = (1 + j)√(ωμ/(2ρ)) = √(jωμ/ρ)`,
-`ω → 0⁺`: the inner impedance tends to the DC resistance `ρ/(π(b² − a²))`. -/
-@[tmio M, powerlib_domain]
-theorem exactZin_tendsto_dc_omega {ρ a b μ : ℝ} (hρ : 0 < ρ) (hμ : 0 < μ) (ha : 0 < a)
-    (hab : a < b) :
-    let m : ℝ → ℂ := fun ω => (1 + Complex.I) * (Real.sqrt (ω * μ / (2 * ρ)) : ℂ)
-    Tendsto (fun ω => exactZin ρ a b (m ω)) (𝓝[>] 0)
-      (𝓝 ((ρ / (Real.pi * (b ^ 2 - a ^ 2)) : ℝ) : ℂ)) := by
-  intro m
-  exact (exactZin_tendsto_dc ha hab).comp (sqrt_omega_tendsto_zero hμ hρ)
-
-/-- **Exact tube impedance in angular frequency**, `m(ω) = (1 + j)√(ωμ/(2ρ)) = √(jωμ/ρ)`,
-`ω → 0⁺`: the outer impedance tends to the DC resistance `ρ/(π(b² − a²))`. -/
-@[tmio M, powerlib_domain]
-theorem exactZout_tendsto_dc_omega {ρ a b μ : ℝ} (hρ : 0 < ρ) (hμ : 0 < μ) (ha : 0 < a)
-    (hab : a < b) :
-    let m : ℝ → ℂ := fun ω => (1 + Complex.I) * (Real.sqrt (ω * μ / (2 * ρ)) : ℂ)
-    Tendsto (fun ω => exactZout ρ a b (m ω)) (𝓝[>] 0)
-      (𝓝 ((ρ / (Real.pi * (b ^ 2 - a ^ 2)) : ℝ) : ℂ)) := by
-  intro m
-  exact (exactZout_tendsto_dc ha hab).comp (sqrt_omega_tendsto_zero hμ hρ)
-
-/-- **Exact tube impedance in angular frequency**, `m(ω) = (1 + j)√(ωμ/(2ρ)) = √(jωμ/ρ)`,
-`ω → 0⁺`: the transfer impedance tends to the DC resistance `ρ/(π(b² − a²))`. -/
-@[tmio M, powerlib_domain]
-theorem exactZmut_tendsto_dc_omega {ρ a b μ : ℝ} (hρ : 0 < ρ) (hμ : 0 < μ) (ha : 0 < a)
-    (hab : a < b) :
-    let m : ℝ → ℂ := fun ω => (1 + Complex.I) * (Real.sqrt (ω * μ / (2 * ρ)) : ℂ)
-    Tendsto (fun ω => exactZmut ρ a b (m ω)) (𝓝[>] 0)
-      (𝓝 ((ρ / (Real.pi * (b ^ 2 - a ^ 2)) : ℝ) : ℂ)) := by
-  intro m
-  exact (exactZmut_tendsto_dc ha hab).comp (sqrt_omega_tendsto_zero hμ hρ)
-
-/-- **Exact tube impedance in angular frequency**, `m(ω) = (1 + j)√(ωμ/(2ρ)) = √(jωμ/ρ)`,
-`ω → ∞`: the inner impedance tends to the inner surface impedance, `Z_in/(ρ m/(2π a)) → 1`. -/
-@[tmio M, powerlib_domain]
-theorem exactZin_tendsto_surface_omega {ρ a b μ : ℝ} (hρ : 0 < ρ) (hμ : 0 < μ) (ha : 0 < a)
-    (hab : a < b) :
-    let m : ℝ → ℂ := fun ω => (1 + Complex.I) * (Real.sqrt (ω * μ / (2 * ρ)) : ℂ)
-    Tendsto (fun ω => exactZin ρ a b (m ω) / ((ρ : ℂ) * m ω / (2 * Real.pi * a))) atTop (𝓝 1) := by
-  intro m
-  exact (exactZin_tendsto_surface hρ.ne' ha hab).comp (sqrt_omega_tendsto_atTop hμ hρ)
-
-/-- **Exact tube impedance in angular frequency**, `m(ω) = (1 + j)√(ωμ/(2ρ)) = √(jωμ/ρ)`,
-`ω → ∞`: the outer impedance tends to the outer surface impedance, `Z_out/(ρ m/(2π b)) → 1`. -/
-@[tmio M, powerlib_domain]
-theorem exactZout_tendsto_surface_omega {ρ a b μ : ℝ} (hρ : 0 < ρ) (hμ : 0 < μ) (ha : 0 < a)
-    (hab : a < b) :
-    let m : ℝ → ℂ := fun ω => (1 + Complex.I) * (Real.sqrt (ω * μ / (2 * ρ)) : ℂ)
-    Tendsto (fun ω => exactZout ρ a b (m ω) / ((ρ : ℂ) * m ω / (2 * Real.pi * b))) atTop (𝓝 1) := by
-  intro m
-  exact (exactZout_tendsto_surface hρ.ne' ha hab).comp (sqrt_omega_tendsto_atTop hμ hρ)
-
-/-- **Exact tube impedance in angular frequency**, `m(ω) = (1 + j)√(ωμ/(2ρ)) = √(jωμ/ρ)`,
-`ω → ∞`: the transfer impedance tends to `0` (complete screening). -/
-@[tmio M, powerlib_domain]
-theorem exactZmut_tendsto_zero_omega {ρ a b μ : ℝ} (hρ : 0 < ρ) (hμ : 0 < μ) (ha : 0 < a)
-    (hab : a < b) :
-    let m : ℝ → ℂ := fun ω => (1 + Complex.I) * (Real.sqrt (ω * μ / (2 * ρ)) : ℂ)
-    Tendsto (fun ω => exactZmut ρ a b (m ω)) atTop (𝓝 0) := by
-  intro m
-  exact (exactZmut_tendsto_zero ha hab).comp (sqrt_omega_tendsto_atTop hμ hρ)
-
 /-! ## High-frequency rates -/
 
 open _root_.Asymptotics
@@ -831,20 +700,16 @@ section Rates
 variable {ι : Type*} {l : Filter ι} {f : ι → ℂ}
 
 /-- A relative bound `‖X(z) − G(z)‖ ≤ (C/Re z)‖G(z)‖` in a sector gives
-`X(f)/G(f) − 1 = O(1/Re f)`. -/
+`X(f)/G(f) − 1 = O(1/Re f)` (`SpecialFunctions.div_sub_one_isBigO_of_rel_bound`). -/
 @[tmio T, powerlib_foundation] private theorem div_gaussHalf_sub_one_isBigO {K C : ℝ} {X : ℂ → ℂ}
     (hre : Tendsto (fun i => (f i).re) l atTop) (hsec : ∀ᶠ i in l, ‖f i‖ ≤ K * (f i).re)
     (hb : ∀ z : ℂ, 0 < z.re → ‖z‖ ≤ K * z.re → ‖X z - gaussHalf z‖ ≤ C / z.re * ‖gaussHalf z‖) :
     (fun i => X (f i) / gaussHalf (f i) - 1) =O[l] (fun i => 1 / (f i).re) := by
   have hpos := hre.eventually_gt_atTop 0
-  refine IsBigO.of_bound C ?_
+  refine div_sub_one_isBigO_of_rel_bound (C := C) hre
+    (hpos.mono fun i hi => gaussHalf_ne_zero hi) ?_
   filter_upwards [hpos, hsec] with i hi hs
-  have hG := gaussHalf_ne_zero hi
-  have hGn : 0 < ‖gaussHalf (f i)‖ := norm_pos_iff.mpr hG
-  rw [show X (f i) / gaussHalf (f i) - 1 = (X (f i) - gaussHalf (f i)) / gaussHalf (f i) by
-    field_simp, norm_div, div_le_iff₀ hGn, Real.norm_eq_abs, abs_of_pos (by positivity)]
-  refine (hb _ hi hs).trans_eq ?_
-  ring
+  exact hb _ hi hs
 
 /-- Rate of the normalized `I₀`: in a sector, `Î₀(f) − 1 = O(1/Re f)`. -/
 @[tmio T, powerlib_foundation]
@@ -916,30 +781,22 @@ theorem innerRatio_sub_one_isBigO {a b K : ℝ} (ha : 0 < a) (hab : a < b) (hK :
     (fun i => (besselI0Norm (f i * a) * besselK1Norm (f i * b) *
         Complex.exp (-(2 * (f i * ((b - a : ℝ) : ℂ)))) +
         besselK0Norm (f i * a) * besselI1Norm (f i * b)) /
-      (besselI1Norm (f i * b) * besselK1Norm (f i * a) - besselI1Norm (f i * a) *
-        besselK1Norm (f i * b) * Complex.exp (-(2 * (f i * ((b - a : ℝ) : ℂ))))) - 1)
+tubeDetNorm a b (f i) - 1)
       =O[l] (fun i => 1 / (f i).re) := by
   have hb : 0 < b := ha.trans hab
   have hrer : ∀ {r : ℝ}, 0 < r → Tendsto (fun i => (f i * r).re) l atTop := fun hr => by
     simpa [Complex.re_mul_ofReal] using hre.atTop_mul_const hr
   have hI0a := tendsto_besselI0Norm_mul ha hK hre hsec
   have hI1a := tendsto_besselI1Norm_mul ha hK hre hsec
-  have hK1a := tendsto_besselK1Norm_mul ha hre hsec
   have hI1b := tendsto_besselI1Norm_mul (ha.trans hab) hK hre hsec
   have hK1b := tendsto_besselK1Norm_mul (ha.trans hab) hre hsec
-  have hE := tendsto_cexp_neg_two_mul_sub hab hre
   have rK0a := besselK0Norm_sub_one_isBigO (hrer ha) (sector_mul_ofReal ha hsec)
   have rK1a := besselK1Norm_sub_one_isBigO (hrer ha) (sector_mul_ofReal ha hsec)
   have rK0a' := rK0a.trans (inv_re_mul_isBigO ha)
   have rK1a' := rK1a.trans (inv_re_mul_isBigO ha)
   have rE := cexp_neg_two_mul_isBigO (t := b - a) (by linarith) hre
   set E := fun i => Complex.exp (-(2 * (f i * ((b - a : ℝ) : ℂ))))
-  set D := fun i => besselI1Norm (f i * b) * besselK1Norm (f i * a) - besselI1Norm (f i * a) *
-    besselK1Norm (f i * b) * E i with hDdef
-  have hD : Tendsto D l (𝓝 1) := by
-    have := (hI1b.mul hK1a).sub ((hI1a.mul hK1b).mul hE)
-    rw [show (1 : ℂ) * 1 - 1 * 1 * 0 = 1 by norm_num] at this
-    exact this
+  have hD := tendsto_tubeDetNorm ha hab hK hre hsec
   -- `N' − D' = (K̂₀(ma) − K̂₁(ma)) Î₁(mb) + e^{−2w}(Î₀(ma)K̂₁(mb) + Î₁(ma)K̂₁(mb))`
   have hdiff : (fun i => (besselK0Norm (f i * a) - 1 - (besselK1Norm (f i * a) - 1)) *
       besselI1Norm (f i * b) + E i * (besselI0Norm (f i * a) * besselK1Norm (f i * b) +
@@ -949,7 +806,7 @@ theorem innerRatio_sub_one_isBigO {a b K : ℝ} (ha : 0 < a) (hab : a < b) (hK :
     have h2 := (rE.mul (((hI0a.mul hK1b).add (hI1a.mul hK1b)).isBigO_one (F := ℝ))).congr_right
       (fun i => mul_one _)
     exact h1.add h2
-  have hinv : (fun i => (D i)⁻¹) =O[l] (fun _ => (1 : ℝ)) :=
+  have hinv : (fun i => (tubeDetNorm a b (f i))⁻¹) =O[l] (fun _ => (1 : ℝ)) :=
     (hD.inv₀ one_ne_zero).isBigO_one (F := ℝ)
   refine ((hdiff.mul hinv).congr_right (fun i => mul_one _)).congr' ?_ (EventuallyEq.refl _ _)
   filter_upwards [hD.eventually_ne one_ne_zero] with i hi
@@ -971,29 +828,21 @@ theorem outerRatio_sub_one_isBigO {a b K : ℝ} (ha : 0 < a) (hab : a < b) (hK :
     (fun i => (besselI0Norm (f i * b) * besselK1Norm (f i * a) +
         besselK0Norm (f i * b) * besselI1Norm (f i * a) *
           Complex.exp (-(2 * (f i * ((b - a : ℝ) : ℂ))))) /
-      (besselI1Norm (f i * b) * besselK1Norm (f i * a) - besselI1Norm (f i * a) *
-        besselK1Norm (f i * b) * Complex.exp (-(2 * (f i * ((b - a : ℝ) : ℂ))))) - 1)
+tubeDetNorm a b (f i) - 1)
       =O[l] (fun i => 1 / (f i).re) := by
   have hb : 0 < b := ha.trans hab
   have hrer : ∀ {r : ℝ}, 0 < r → Tendsto (fun i => (f i * r).re) l atTop := fun hr => by
     simpa [Complex.re_mul_ofReal] using hre.atTop_mul_const hr
   have hI1a := tendsto_besselI1Norm_mul ha hK hre hsec
   have hK1a := tendsto_besselK1Norm_mul ha hre hsec
-  have hI1b := tendsto_besselI1Norm_mul (ha.trans hab) hK hre hsec
   have hK0b := tendsto_besselK0Norm_mul (ha.trans hab) hre hsec
   have hK1b := tendsto_besselK1Norm_mul (ha.trans hab) hre hsec
-  have hE := tendsto_cexp_neg_two_mul_sub hab hre
   have rI0b := besselI0Norm_sub_one_isBigO hK (hrer hb) (sector_mul_ofReal hb hsec)
   have rI1b := besselI1Norm_sub_one_isBigO hK (hrer hb) (sector_mul_ofReal hb hsec)
   have rI0b' := rI0b.trans (inv_re_mul_isBigO hb)
   have rI1b' := rI1b.trans (inv_re_mul_isBigO hb)
   have rE := cexp_neg_two_mul_isBigO (t := b - a) (by linarith) hre
-  have hD : Tendsto (fun i => besselI1Norm (f i * b) * besselK1Norm (f i * a) -
-      besselI1Norm (f i * a) * besselK1Norm (f i * b) *
-        Complex.exp (-(2 * (f i * ((b - a : ℝ) : ℂ))))) l (𝓝 1) := by
-    have := (hI1b.mul hK1a).sub ((hI1a.mul hK1b).mul hE)
-    rw [show (1 : ℂ) * 1 - 1 * 1 * 0 = 1 by norm_num] at this
-    exact this
+  have hD := tendsto_tubeDetNorm ha hab hK hre hsec
   have h1 := ((rI0b'.sub rI1b').mul (hK1a.isBigO_one (F := ℝ))).congr_right (fun i => mul_one _)
   have h2 := (rE.mul (((hK0b.mul hI1a).add (hI1a.mul hK1b)).isBigO_one (F := ℝ))).congr_right
     (fun i => mul_one _)
@@ -1058,13 +907,8 @@ theorem tendsto_exactZmut_div_asymptotic {ρ a b K : ℝ} (hρ : ρ ≠ 0) (ha :
       ((ρ / (Real.pi * Real.sqrt (a * b)) : ℝ) * (f i * Complex.exp (-(f i * ((b - a : ℝ) : ℂ))))))
       l (𝓝 1) := by
   have hb : 0 < b := ha.trans hab
-  have hI1a := tendsto_besselI1Norm_mul ha hK hre hsec
-  have hK1a := tendsto_besselK1Norm_mul ha hre hsec
-  have hI1b := tendsto_besselI1Norm_mul (ha.trans hab) hK hre hsec
-  have hK1b := tendsto_besselK1Norm_mul (ha.trans hab) hre hsec
-  have hE := tendsto_cexp_neg_two_mul_sub hab hre
-  have hD := ((hI1b.mul hK1a).sub ((hI1a.mul hK1b).mul hE)).inv₀ (by norm_num)
-  rw [show ((1 : ℂ) * 1 - 1 * 1 * 0)⁻¹ = 1 by norm_num] at hD
+  have hD := (tendsto_tubeDetNorm ha hab hK hre hsec).inv₀ one_ne_zero
+  rw [inv_one] at hD
   refine hD.congr' ?_
   filter_upwards [hre.eventually_gt_atTop 0] with i hi
   have hf0 : f i ≠ 0 := by intro h; rw [h] at hi; simp at hi

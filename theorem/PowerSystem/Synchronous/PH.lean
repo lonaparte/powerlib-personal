@@ -8,6 +8,7 @@ import theorem.Spectral.Local
 import theorem.Family.Reading
 import theorem.Family.PassiveOnly
 import theorem.PH.FlatDirection
+import theorem.Potential.Barrier
 
 /-! # Synchronous machines as nonlinear port-Hamiltonian systems
 
@@ -23,17 +24,18 @@ Classical machine (`classicalSM`, T-ph §1.7 (1.12)), continuous time:
 * State order `x = (δ, p)`: rotor angle `δ` (electrical radians, relative to the infinite bus)
   and angular momentum `p = M ω` (`ω` the speed deviation). Parameters `M > 0`, `D ≥ 0`,
   synchronizing coefficient `b > 0` (`b = E V / X`), mechanical power `P_m ∈ ℝ`.
-* Hamiltonian `H(δ, p) = p² / (2M) − P_m δ − b cos δ`, i.e. electrical potential
-  `V_el(δ) = −b cos δ` so that `P_e = ∂V_el/∂δ = b sin δ`. Gradient `(b sin δ − P_m, p / M)`.
+* Hamiltonian `H(δ, p) = p² / (2M) − P_m δ − b cos δ` (`PhasePlane.Conservative.separableEnergy`
+  with `k = 1/M`), i.e. electrical potential `V_el(δ) = −b cos δ` so that
+  `P_e = ∂V_el/∂δ = b sin δ`. Gradient `(b sin δ − P_m, p / M)`.
 * pH data `J = !![0, 1; −1, 0]`, `R = diag(0, D)` (the note's `R₂₂ = D`, no `M⁻²`),
   `g = (0, 1)ᵀ`; external torque/power input `u`, output `y = ω`.
   Dynamics `δ̇ = ω`, `ṗ = P_m − b sin δ − D ω + u` (swing equation).
 * Not modelled: flux dynamics, AVR, governor, network beyond the single infinite bus,
   saturation, delay. Equilibrium-level and trajectory-level results under zero input `u = 0`.
 * Swing reading: the swing parameters `ClassicalSMParams.toSwing` are `M, D, P_m`, `k₁ = k₃ = 0`,
-  `k₂ = b`; under zero input the pH field is that swing field in the coordinates
-  `(δ, p) = (δ, M ω)` (`classicalSM_zeroInputField_eq_transport`, `T = diag(1, M)`). The swing
-  family has free parameters and no port; the image of `ClassicalSM.Model.toSwing` is the part
+  `k₂ = b` (`SwingParams.sinusoid`); under zero input the pH field is that swing field in the
+  coordinates `(δ, p) = (δ, M ω)` (`classicalSM_zeroInputField_eq_transport`, `T = diag(1, M)`). The
+  swing family has free parameters and no port; the image of `ClassicalSM.Model.toSwing` is the part
   with `M > 0`, `D ≥ 0`, `k₁ = k₃ = 0`, `k₂ > 0`.
 Seven-state dq machine (`syncMachine7`, T-sync-machine §1.13), continuous time:
 * State order `x = (Ψ_d, Ψ_q, Ψ_f, Ψ_kd, Ψ_kq, p, δ) ∈ ℝ⁷` (`Ψ_0` omitted, three-wire);
@@ -61,7 +63,8 @@ Results.
   (`classicalSM_hamiltonian_not_bddBelow`), while the dissipation inequality
   `H(x(t₁)) − H(x(t₀)) ≤ ∫ u ω` holds on every solution segment (the generic
   `PH.NonlinearModel.integral_dissipation` at `classicalSM p`); energy balance `Ḣ = u ω − D ω²`
-  (`classicalSM_power_balance`); equilibria `b sin δ = P_m`, `p = 0`
+  (the generic `PH.NonlinearModel.power_balance`: supply `u y` with `y = ω`, damping power
+  `D ω²` by `classicalSM_dampingPower`); equilibria `b sin δ = P_m`, `p = 0`
   (`classicalSM_isEquilibrium_iff`).
 * Classical machine, local structure of `H`: `H − H(x*)` has a strict local minimum at a stable
   equilibrium `δ* ∈ (−π/2, π/2)`, `b sin δ* = P_m`, `p* = 0` (`classicalSM_isStrictLocalMin`,
@@ -72,10 +75,12 @@ Results.
   fold `cos δ* = 0` the Hamiltonian and the accelerating power (`ClassicalSM.classicalSM_H_fold`;
   `Swing.Pe_fold` at `ClassicalSM.Model.toSwing`).
 * Seven-state machine: the pH field reproduces every rate equation of §1.13
-  (`syncMachine7_field`); the energy balance (`syncMachine7_power_balance`)
+  (`syncMachine7_field`); the energy balance
   `Ḣ = (v_d i_d + v_q i_q + v_f i_f + T_m ω_r) − (r_s(i_d²+i_q²) + r_f i_f² + r_kd i_kd² +
-  r_kq i_kq² + D ω_r²)`; `H ≥ 0` (`syncMachine7_H_nonneg`); passivity with storage `H`
-  (`SyncMachine7.mem_den_passive`).
+  r_kq i_kq² + D ω_r²)` is the generic `PH.NonlinearModel.power_balance` with port power
+  `syncMachine7_supply` and damping power `syncMachine7_dampingPower` (the speed-voltage and
+  electromagnetic-torque terms cancel in the skew `J`); `H ≥ 0` (`syncMachine7_H_nonneg`);
+  passivity with storage `H` (`SyncMachine7.mem_den_passive`).
 
 Family and connection conclusions.
 * `ClassicalSM.family`: a complete system is the classical machine together with a selected
@@ -91,7 +96,7 @@ Family and connection conclusions.
   conservation have no translation (the whole, inconsistent, language).
 * Equivalence with the swing family. The canonical family is `Swing.family`; on every flow
   sentence `ClassicalSM.family` is its pullback through `ClassicalSM.Model.toSwing`
-  (`⟨⟨M, D, P_m, 0, b, 0⟩, δ*⟩`), for both connections: the denotations
+  (`⟨SwingParams.sinusoid M D P_m b, δ*⟩`), for both connections: the denotations
   (`ClassicalSM.mem_den_flow_iff_swing`, member by member; every
   flow sentence is invariant under `diag(1, M)`, `Spectral.mem_den_flow_iff_of_transport`) and the
   translations (`ClassicalSM.realize_translate_flow_eq_preimage`: on the image positive inertia
@@ -173,23 +178,25 @@ structure ClassicalSMParams where
   D_nonneg : 0 ≤ D
   b_pos : 0 < b
 
-/-- `H(δ, p) = p² / (2M) − P_m δ − b cos δ`. -/
-def classicalSM_H (p : ClassicalSMParams) (x : State 2) : ℝ :=
-  1 / (2 * p.M) * x 1 ^ 2 - p.Pm * x 0 - p.b * Real.cos (x 0)
+/-- `H(δ, p) = −P_m δ − b cos δ + p² / (2M)`: the separable energy
+`PhasePlane.Conservative.separableEnergy` with potential `−P_m δ − b cos δ` and `k = 1/M`. -/
+abbrev classicalSM_H (p : ClassicalSMParams) : State 2 → ℝ :=
+  PhasePlane.Conservative.separableEnergy (fun δ => -p.Pm * δ - p.b * Real.cos δ) (1 / p.M) 0
 
 /-- `∇H = (b sin δ − P_m, p / M)`. -/
 def classicalSM_dH (p : ClassicalSMParams) (x : State 2) : State 2 :=
   WithLp.toLp 2 ![p.b * Real.sin (x 0) - p.Pm, x 1 / p.M]
 
+/-- The gradient of the separable energy (`PhasePlane.Conservative.hasGradientAt_separableEnergy`)
+with `(−P_m δ − b cos δ)' = b sin δ − P_m`. -/
 @[tmio M, powerlib_domain] theorem classicalSM_hasGradientAt (p : ClassicalSMParams) (x : State 2) :
     HasGradientAt (classicalSM_H p) (classicalSM_dH p x) x := by
-  have h1 := (((smCoord 1).hasFDerivAt (x := x)).pow 2).const_mul (1 / (2 * p.M))
-  have h0 := ((smCoord 0).hasFDerivAt (x := x)).const_mul p.Pm
-  have hc := ((Real.hasDerivAt_cos (x 0)).comp_hasFDerivAt x
-    ((smCoord 0).hasFDerivAt (x := x))).const_mul p.b
-  refine hasGradientAt_of_hasFDerivAt ((h1.sub h0).sub hc) (fun v => ?_)
-  simp [classicalSM_dH, dotProduct, Fin.sum_univ_two]
-  ring
+  have hU : HasDerivAt (fun δ => -p.Pm * δ - p.b * Real.cos δ)
+      (p.b * Real.sin (x 0) - p.Pm) (x 0) :=
+    (((hasDerivAt_id' _).const_mul _).sub ((Real.hasDerivAt_cos _).const_mul _)).congr_deriv
+      (by ring)
+  convert PhasePlane.Conservative.hasGradientAt_separableEnergy (k := 1 / p.M) (b := 0) hU using 1
+  simp [classicalSM_dH, PhasePlane.mk, div_eq_inv_mul]
 
 /-- The classical machine (T-ph (1.12)) as a nonlinear pH model. -/
 def classicalSM (p : ClassicalSMParams) : NonlinearModel 2 1 where
@@ -221,29 +228,16 @@ def classicalSM (p : ClassicalSMParams) : NonlinearModel 2 1 where
     Matrix.vecHead, Matrix.vecTail]
   ring
 
-/-- Energy balance of the classical machine: `Ḣ = u ω − D ω²`. -/
-@[tmio M, powerlib_domain] theorem classicalSM_power_balance (p : ClassicalSMParams) (x : State 2)
-    (u : Fin 1 → ℝ) :
-    fderiv ℝ (classicalSM p).H x ((classicalSM p).field x u) =
-      u 0 * (x 1 / p.M) - p.D * (x 1 / p.M) ^ 2 := by
-  rw [NonlinearModel.power_balance, classicalSM_dampingPower]
-  simp [NonlinearModel.supply, NonlinearModel.output, classicalSM, classicalSM_dH, mulVec,
-    dotProduct, Fin.sum_univ_two]
-
 /-- Correction: the classical-machine Hamiltonian is unbounded below whenever `P_m ≠ 0`,
-so T-ph §1.1 structural assumption 3 fails for (1.12). -/
+so T-ph §1.1 structural assumption 3 fails for (1.12): at `p = 0` it is the tilted washboard
+`−P_m δ − b cos δ` (`Potential.Barrier.washboard_not_bddBelow`). -/
 @[tmio M, powerlib_domain] theorem classicalSM_hamiltonian_not_bddBelow (p : ClassicalSMParams)
     (hPm : p.Pm ≠ 0) : ¬ BddBelow (Set.range (classicalSM p).H) := by
   rintro ⟨c, hc⟩
-  set δ : ℝ := (p.b - c + 1) / p.Pm
-  have hx := hc ⟨WithLp.toLp 2 ![δ, 0], rfl⟩
-  have hcos := Real.neg_one_le_cos δ
-  have hPmδ : p.Pm * δ = p.b - c + 1 := by
-    simp only [δ]
-    field_simp
-  simp only [classicalSM, classicalSM_H] at hx
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at hx
-  nlinarith [p.b_pos]
+  refine Potential.Barrier.washboard_not_bddBelow (A := p.b) (φ := 0) hPm ⟨c, ?_⟩
+  rintro _ ⟨δ, rfl⟩
+  simpa [classicalSM, PhasePlane.Conservative.separableEnergy, Potential.Barrier.washboard] using
+    hc ⟨WithLp.toLp 2 ![δ, 0], rfl⟩
 
 /-- Equilibria of the unforced classical machine: `b sin δ = P_m` and `p = 0`. -/
 @[tmio M, powerlib_domain] theorem classicalSM_isEquilibrium_iff (p : ClassicalSMParams) (x : State 2) :
@@ -313,39 +307,18 @@ def classicalSM_equilibrium (δs : ℝ) : State 2 := WithLp.toLp 2 ![δs, 0]
     have := hmono ⟨le_rfl, hδs.2.le⟩ ⟨hgt.le, hδ.2.le⟩ hgt
     linarith
 
-/-- `(δ*, 0)` with `b sin δ* = P_m`, `|δ*| < π/2` is a strict local minimum of `H`. -/
+/-- `(δ*, 0)` with `b sin δ* = P_m`, `|δ*| < π/2` is a strict local minimum of `H`: `δ*` is a
+strict local minimum of the potential (`classicalSM_potential_pos`), hence `(δ*, 0)` one of the
+separable energy (`PhasePlane.Conservative.eventually_separableEnergy_lt`). -/
 @[tmio M, powerlib_domain] theorem classicalSM_isStrictLocalMin (p : ClassicalSMParams) {δs : ℝ}
     (hδs : δs ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2)) (heq : p.b * Real.sin δs = p.Pm) :
     (classicalSM p).IsStrictLocalMin (classicalSM_equilibrium δs) := by
-  have hopen : IsOpen {x : State 2 | x 0 ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2)} :=
-    isOpen_Ioo.preimage (smCoord 0).continuous
-  have hmem : classicalSM_equilibrium δs ∈
-      {x : State 2 | x 0 ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2)} := by
-    simpa [classicalSM_equilibrium] using hδs
-  have hev := hopen.mem_nhds hmem
-  refine eventually_nhdsWithin_iff.mpr ?_
-  filter_upwards [hev] with x hx hne
-  have hM := p.M_pos
-  have hpot : 0 ≤ -p.Pm * (x 0 - δs) - p.b * (Real.cos (x 0) - Real.cos δs) := by
-    by_cases h0 : x 0 = δs
-    · simp [h0]
-    · exact (classicalSM_potential_pos p hδs heq hx h0).le
-  have hdiff : (classicalSM p).H x - (classicalSM p).H (classicalSM_equilibrium δs) =
-      (-p.Pm * (x 0 - δs) - p.b * (Real.cos (x 0) - Real.cos δs)) + 1 / (2 * p.M) * x 1 ^ 2 := by
-    simp [classicalSM, classicalSM_H, classicalSM_equilibrium]
-    ring
-  rw [← sub_pos, hdiff]
-  by_cases h0 : x 0 = δs
-  · have h1 : x 1 ≠ 0 := by
-      intro h1
-      apply hne
-      ext i
-      fin_cases i <;> simp [classicalSM_equilibrium, h0, h1]
-    have : 0 < 1 / (2 * p.M) * x 1 ^ 2 := by positivity
-    linarith
-  · have := classicalSM_potential_pos p hδs heq hx h0
-    have : 0 ≤ 1 / (2 * p.M) * x 1 ^ 2 := by positivity
-    linarith
+  have hU : ∀ᶠ δ in 𝓝[≠] δs, -p.Pm * δs - p.b * Real.cos δs < -p.Pm * δ - p.b * Real.cos δ := by
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (isOpen_Ioo.mem_nhds hδs), self_mem_nhdsWithin]
+      with δ hδ hne
+    linarith [classicalSM_potential_pos p hδs heq hδ hne]
+  exact PhasePlane.Conservative.eventually_separableEnergy_lt
+    (U := fun δ => -p.Pm * δ - p.b * Real.cos δ) (b := 0) (one_div_pos.mpr p.M_pos) hU
 
 @[tmio M, powerlib_domain] theorem classicalSM_contDiff_dH (p : ClassicalSMParams) :
     ContDiff ℝ 1 (classicalSM p).dH := by
@@ -385,8 +358,8 @@ def classicalSM_equilibrium (δs : ℝ) : State 2 := WithLp.toLp 2 ![δs, 0]
 
 /-- The classical machine as the canonical swing model
 `M ω̇ = P_m − (k₁ + k₂ sin(δ − k₃)) − D ω` (`theorem/PowerSystem/Synchronous/Swing.lean`) with
-`k₁ = k₃ = 0`, `k₂ = b`. -/
-def ClassicalSMParams.toSwing (p : ClassicalSMParams) : SwingParams := ⟨p.M, p.D, p.Pm, 0, p.b, 0⟩
+`k₁ = k₃ = 0`, `k₂ = b`: the sine-curve model `SwingParams.sinusoid M D P_m b`. -/
+def ClassicalSMParams.toSwing (p : ClassicalSMParams) : SwingParams := .sinusoid p.M p.D p.Pm p.b
 
 /-- Linearization of the unforced classical machine at `(δ*, 0)`:
 `A = (J − R) ∇²H = !![0, 1/M; −b cos δ*, −D/M]`, the swing Jacobian of `toSwing`
@@ -645,15 +618,14 @@ the swing reading, a saddle). -/
 machine is passive. -/
 @[tmio TM, powerlib_domain] theorem mem_den_passive_of_Pm_zero (m : Model) (hPm : m.p.Pm = 0) :
     connection% (m ∈ family.den .passive) := by
-  unfold powerlib.TMIO.Statement
-  refine family_isNonlinearPH.mem_den_passive
-    ((classicalSM m.p).bddBelow_range_shift_H.mpr ⟨-m.p.b, ?_⟩)
+  refine family_isNonlinearPH.mem_den_passive_shift ⟨-m.p.b, ?_⟩
   rintro _ ⟨x, rfl⟩
   have hM := m.p.M_pos
   have hb := m.p.b_pos
   have hc := Real.cos_le_one (x 0)
-  have hx : 0 ≤ 1 / (2 * m.p.M) * x 1 ^ 2 := by positivity
-  simp only [classicalSM, classicalSM_H, hPm, zero_mul, sub_zero]
+  have hx : 0 ≤ 1 / m.p.M / 2 * x 1 ^ 2 := by positivity
+  simp only [classicalSM, PhasePlane.Conservative.separableEnergy, hPm, neg_zero, zero_mul,
+    zero_sub, sub_zero]
   nlinarith
 
 /-- Every translation of the classical-machine family is sound: the flow translations are the
@@ -697,7 +669,7 @@ Static evidence on the model, not a connection conclusion. -/
     (heq : p.b * Real.sin δs = p.Pm) (hcos : Real.cos δs = 0) (s w : ℝ) :
     classicalSM_H p (WithLp.toLp 2 ![δs + s, w]) - classicalSM_H p (classicalSM_equilibrium δs) =
       1 / (2 * p.M) * w ^ 2 - p.Pm * (s - Real.sin s) := by
-  simp only [classicalSM_H, classicalSM_equilibrium]
+  simp only [PhasePlane.Conservative.separableEnergy, classicalSM_equilibrium]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
   rw [Real.cos_add, hcos, ← heq]
   ring
@@ -949,11 +921,6 @@ def syncMachine7_inductance (Ld Lq Lad Laq Lff Lfkd Lkdkd Lkqkq : ℝ) :
   ext i j
   fin_cases i <;> fin_cases j <;> rfl
 
-/-- With `Γ = L⁻¹`, the currents `i = Γ Ψ` satisfy the flux law `Ψ = L i`. -/
-@[tmio T, powerlib_foundation] theorem syncMachine7_flux_eq {L : Matrix (Fin 5) (Fin 5) ℝ} (hL : L.PosDef)
-    (Ψ : Fin 5 → ℝ) : L *ᵥ (L⁻¹ *ᵥ Ψ) = Ψ := by
-  rw [mulVec_mulVec, mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hL.det_pos.ne'), one_mulVec]
-
 /-- The storage matrix `blkdiag(Γ, 1/M, 0)` with `H = ½ xᵀ Q x`. -/
 def syncMachine7_Q (p : SyncMachine7Params) : Matrix (Fin 7) (Fin 7) ℝ :=
   Matrix.of fun i j =>
@@ -1001,19 +968,15 @@ def syncMachine7_g : Matrix (Fin 7) (Fin 4) ℝ :=
      0, 0, 0, 1;
      0, 0, 0, 0]
 
-/-- The seven-state dq synchronous machine of T-sync-machine §1.13 as a nonlinear pH model. -/
-def syncMachine7 (p : SyncMachine7Params) : NonlinearModel 7 4 where
-  J := syncMachine7_J
-  R _ := syncMachine7_R p
-  g _ := syncMachine7_g
-  H := Linear.quadraticEnergy (syncMachine7_Q p)
-  dH x := WithLp.toLp 2 (syncMachine7_Q p *ᵥ WithLp.ofLp x)
-  skew x := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [syncMachine7_J]
-  dissipation_posSemidef _ := PosSemidef.diagonal (fun i => by
-    fin_cases i <;> simp [p.rs_nonneg, p.rf_nonneg, p.rkd_nonneg, p.rkq_nonneg, p.D_nonneg])
-  hasGradient := hasGradientAt_quadraticEnergy (syncMachine7_Q_symm p)
+/-- The seven-state dq synchronous machine of T-sync-machine §1.13 as a nonlinear pH model: the
+quadratic pH model (`PH.quadratic`) with storage matrix `syncMachine7_Q`. -/
+def syncMachine7 (p : SyncMachine7Params) : NonlinearModel 7 4 :=
+  PH.quadratic syncMachine7_J (fun _ => syncMachine7_R p) (fun _ => syncMachine7_g)
+    (syncMachine7_Q p)
+    (fun x => by ext i j; fin_cases i <;> fin_cases j <;> simp [syncMachine7_J])
+    (fun _ => PosSemidef.diagonal fun i => by
+      fin_cases i <;> simp [p.rs_nonneg, p.rf_nonneg, p.rkd_nonneg, p.rkq_nonneg, p.D_nonneg])
+    (syncMachine7_Q_symm p)
 
 /-- The co-energy is `∇H = Q x = (i_d, i_q, i_f, i_kd, i_kq, ω_r, 0)`. -/
 @[tmio M, powerlib_domain] theorem syncMachine7_dH (p : SyncMachine7Params) (x : State 7) :
@@ -1045,8 +1008,8 @@ def syncMachine7 (p : SyncMachine7Params) : NonlinearModel 7 4 where
   rw [NonlinearModel.ofLp_field, syncMachine7_dH]
   ext i
   fin_cases i <;>
-    simp [syncMachine7, syncMachine7_J, syncMachine7_R, syncMachine7_g, mulVec, dotProduct,
-      Fin.sum_univ_succ, Matrix.diagonal_apply]
+    simp [syncMachine7, PH.quadratic, syncMachine7_J, syncMachine7_R, syncMachine7_g, mulVec,
+      dotProduct, Fin.sum_univ_succ, Matrix.diagonal_apply]
   all_goals ring
 
 /-- Damping power `r_s(i_d² + i_q²) + r_f i_f² + r_kd i_kd² + r_kq i_kq² + D ω_r²`. -/
@@ -1056,7 +1019,7 @@ def syncMachine7 (p : SyncMachine7Params) : NonlinearModel 7 4 where
         p.rf * syncMachine7_current p x 2 ^ 2 + p.rkd * syncMachine7_current p x 3 ^ 2 +
         p.rkq * syncMachine7_current p x 4 ^ 2 + p.D * syncMachine7_speed p x ^ 2 := by
   rw [NonlinearModel.dampingPower, syncMachine7_dH]
-  simp [syncMachine7, syncMachine7_R, mulVec, dotProduct, Fin.sum_univ_succ,
+  simp [syncMachine7, PH.quadratic, syncMachine7_R, mulVec, dotProduct, Fin.sum_univ_succ,
     Matrix.diagonal_apply]
   ring
 
@@ -1067,21 +1030,8 @@ def syncMachine7 (p : SyncMachine7Params) : NonlinearModel 7 4 where
       u 0 * syncMachine7_current p x 0 + u 1 * syncMachine7_current p x 1 +
         u 2 * syncMachine7_current p x 2 + u 3 * syncMachine7_speed p x := by
   rw [NonlinearModel.supply, NonlinearModel.output, syncMachine7_dH]
-  simp [syncMachine7, syncMachine7_g, mulVec, dotProduct, Fin.sum_univ_succ]
+  simp [syncMachine7, PH.quadratic, syncMachine7_g, mulVec, dotProduct, Fin.sum_univ_succ]
   ring
-
-/-- Energy balance of §1.13: `Ḣ = (v_d i_d + v_q i_q + v_f i_f + T_m ω_r) −
-(r_s(i_d²+i_q²) + r_f i_f² + r_kd i_kd² + r_kq i_kq² + D ω_r²)`; the speed-voltage and
-electromagnetic-torque terms cancel. -/
-@[tmio M, powerlib_domain] theorem syncMachine7_power_balance (p : SyncMachine7Params) (x : State 7)
-    (u : Fin 4 → ℝ) :
-    fderiv ℝ (syncMachine7 p).H x ((syncMachine7 p).field x u) =
-      (u 0 * syncMachine7_current p x 0 + u 1 * syncMachine7_current p x 1 +
-        u 2 * syncMachine7_current p x 2 + u 3 * syncMachine7_speed p x) -
-      (p.rs * (syncMachine7_current p x 0 ^ 2 + syncMachine7_current p x 1 ^ 2) +
-        p.rf * syncMachine7_current p x 2 ^ 2 + p.rkd * syncMachine7_current p x 3 ^ 2 +
-        p.rkq * syncMachine7_current p x 4 ^ 2 + p.D * syncMachine7_speed p x ^ 2) := by
-  rw [NonlinearModel.power_balance, syncMachine7_supply, syncMachine7_dampingPower]
 
 /-- `H = ½ Ψᵀ Γ Ψ + p² / (2M)`: magnetic plus kinetic energy, independent of `δ`. -/
 @[tmio M, powerlib_domain] theorem syncMachine7_H (p : SyncMachine7Params) (x : State 7) :
@@ -1089,7 +1039,7 @@ electromagnetic-torque terms cancel. -/
       (1 / 2 : ℝ) * (syncMachine7_flux x ⬝ᵥ (p.Γ *ᵥ syncMachine7_flux x)) +
         x 5 ^ 2 / (2 * p.M) := by
   have hQ : syncMachine7_Q p *ᵥ WithLp.ofLp x = _ := syncMachine7_dH p x
-  simp only [syncMachine7, Linear.quadraticEnergy]
+  simp only [syncMachine7, PH.quadratic, Linear.quadraticEnergy]
   rw [hQ]
   simp [syncMachine7_current, syncMachine7_flux, syncMachine7_speed, dotProduct,
     Fin.sum_univ_succ]
@@ -1136,8 +1086,10 @@ exponential stability is therefore exact (`PassiveOnly.exact_flow`). -/
   unfold powerlib.TMIO.Statement
   rw [(connection_proof% family_isNonlinearPH.mem_den_flow)]
   have h := (syncMachine7 p).not_locallyExponentiallyStable_of_col_eq_zero (k := 6)
-    (Q := syncMachine7_Q p) (funext fun _ => rfl)
-    (fun i j => by fin_cases i <;> fin_cases j <;> simp [syncMachine7, syncMachine7_J] <;> fun_prop)
+    (Q := syncMachine7_Q p) PH.quadratic_dH
+    (fun i j => by
+      fin_cases i <;> fin_cases j <;>
+        simp [syncMachine7, PH.quadratic, syncMachine7_J] <;> fun_prop)
     (fun _ _ => contDiff_const)
     (by ext k; fin_cases k <;> simp [syncMachine7_Q]) 0
   intro h0
