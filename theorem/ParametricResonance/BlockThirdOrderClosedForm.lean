@@ -1480,4 +1480,570 @@ whose residual is `realify (V ρ) · Y(t) − (t³/6) X G⁴`). -/
 
 end Monodromy
 
+
+/-! ## The basis of the subbundle and the third-order block criterion -/
+
+/-- A `2 × 2` matrix within `1/2` of the identity is invertible, `‖X⁻¹‖ ≤ 2`,
+`‖X⁻¹ − I‖ ≤ 2‖X − I‖`. -/
+@[tmio T, powerlib_foundation] theorem inv_near_one {X : Matrix (Fin 2) (Fin 2) ℝ}
+    (h : ‖X - 1‖ ≤ 1 / 2) : IsUnit X.det ∧ ‖X⁻¹‖ ≤ 2 ∧ ‖X⁻¹ - 1‖ ≤ 2 * ‖X - 1‖ := by
+  have hdet : IsUnit X.det := by
+    rw [isUnit_iff_ne_zero]
+    intro h0
+    obtain ⟨v, hv, hXv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h0
+    have e : v = -((X - 1) *ᵥ v) := by
+      rw [Matrix.sub_mulVec, hXv, Matrix.one_mulVec]; simp
+    have hn : ‖v‖ ≤ 1 / 2 * ‖v‖ := by
+      calc ‖v‖ = ‖(X - 1) *ᵥ v‖ := by conv_lhs => rw [e]
+                                      rw [norm_neg]
+        _ ≤ ‖X - 1‖ * ‖v‖ := linfty_opNorm_mulVec _ _
+        _ ≤ 1 / 2 * ‖v‖ := mul_le_mul_of_nonneg_right h (norm_nonneg _)
+    have : ‖v‖ = 0 := by linarith [norm_nonneg v]
+    exact hv (norm_eq_zero.mp this)
+  have hinv : X⁻¹ * X = 1 := Matrix.nonsing_inv_mul X hdet
+  have e1 : X⁻¹ - 1 = -(X⁻¹ * (X - 1)) := by rw [Matrix.mul_sub, hinv, Matrix.mul_one]; abel
+  have hb : ‖X⁻¹‖ ≤ 2 := by
+    have : ‖X⁻¹‖ ≤ 1 + ‖X⁻¹‖ * ‖X - 1‖ := by
+      calc ‖X⁻¹‖ = ‖1 + (X⁻¹ - 1)‖ := by rw [add_sub_cancel]
+        _ ≤ ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖X⁻¹ - 1‖ := norm_add_le _ _
+        _ = 1 + ‖X⁻¹ * (X - 1)‖ := by rw [norm_one, e1, norm_neg]
+        _ ≤ 1 + ‖X⁻¹‖ * ‖X - 1‖ := by gcongr; exact linfty_opNorm_mul _ _
+    nlinarith [norm_nonneg X⁻¹]
+  refine ⟨hdet, hb, ?_⟩
+  rw [e1, norm_neg]
+  exact (linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right hb (norm_nonneg _))
+
+/-- **The third-order reduction of the Taylor coefficients.** With `N = T G₂ + T²M²/2`,
+`N₃ = T G₃ + T²(M G₂ + G₂ M)/2 + T³M³/6` (the `ε²`, `ε³` coefficients of
+`I + TG + T²G²/2 + T³G³/6`, `G = εM + ε²G₂ + ε³G₃`), on `det M = 0 = mixedDet(M, G₂)`:
+`mixedDet(M, N) = 0` and `det N + T mixedDet(M, N₃) = T²(det G₂ + mixedDet(M, G₃))`. -/
+@[tmio T, powerlib_foundation] theorem taylor_third_reduction (M G₂ G₃ : Matrix (Fin 2) (Fin 2) ℝ)
+    (T : ℝ) (hd : M.det = 0) (hx : mixedDet M G₂ = 0) :
+    mixedDet M (T • G₂ + (T ^ 2 / 2) • (M * M)) = 0 ∧
+      (T • G₂ + (T ^ 2 / 2) • (M * M)).det + T * mixedDet M (T • G₃ +
+        (T ^ 2 / 2) • (M * G₂ + G₂ * M) + (T ^ 3 / 6) • (M * M * M)) =
+        T ^ 2 * (G₂.det + mixedDet M G₃) := by
+  have hd' : M 0 0 * M 1 1 - M 0 1 * M 1 0 = 0 := by rw [← Matrix.det_fin_two]; exact hd
+  have hx' : M 0 0 * G₂ 1 1 + M 1 1 * G₂ 0 0 - M 0 1 * G₂ 1 0 - M 1 0 * G₂ 0 1 = 0 := by
+    rw [← hx]; simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
+  constructor
+  · simp only [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+    linear_combination (T ^ 2 / 2 * (M 0 0 + M 1 1)) * hd' + T * hx'
+  · simp only [Matrix.det_fin_two, mixedDet, Matrix.trace_fin_two, Matrix.mul_apply,
+      Fin.sum_univ_two, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+    linear_combination (T ^ 3 * (2 * T * M 0 0 ^ 2 + 3 * T * M 0 0 * M 1 1 + T * M 0 1 * M 1 0 +
+      2 * T * M 1 1 ^ 2 + 6 * G₂ 0 0 + 12 * G₂ 1 1) / 12 - T ^ 3 / 2 * G₂ 1 1) * hd' +
+      (T ^ 3 * (M 0 0 + M 1 1) / 2) * hx'
+
+
+/-- The `ε²` Taylor coefficient `T G₂ + T²G₁²/2` of `I + TG + T²G²/2 + T³G³/6`. -/
+def taylorN (T : ℝ) (G₁ G₂ : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  T • G₂ + (T ^ 2 / 2) • (G₁ * G₁)
+
+/-- The `ε³` Taylor coefficient `T G₃ + T²(G₁G₂ + G₂G₁)/2 + T³G₁³/6`. -/
+def taylorN3 (T : ℝ) (G₁ G₂ G₃ : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  T • G₃ + (T ^ 2 / 2) • (G₁ * G₂ + G₂ * G₁) + (T ^ 3 / 6) • (G₁ * G₁ * G₁)
+
+/-- **The Taylor polynomial in `ε`.** For `G = εG₁ + ε²G₂ + ε³G₃`:
+`I + TG + T²G²/2 + T³G³/6 = I + εT G₁ + ε² N + ε³ N₃ + O(ε⁴)` uniformly for `0 ≤ ε ≤ 1`. -/
+@[tmio T, powerlib_foundation] theorem ypoly_expansion (G₁ G₂ G₃ : Matrix (Fin 2) (Fin 2) ℝ)
+    {T : ℝ} (hT : 0 ≤ T) :
+    ∃ C, 0 ≤ C ∧ ∀ ε, 0 ≤ ε → ε ≤ 1 →
+      ‖ypoly (ε • G₁ + ε ^ 2 • G₂ + ε ^ 3 • G₃) T -
+        (1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂ + ε ^ 3 • taylorN3 T G₁ G₂ G₃)‖ ≤
+        C * ε ^ 4 := by
+  set g1 := ‖G₁‖; set g2 := ‖G₂‖; set g3 := ‖G₃‖
+  set w := g2 + g3
+  set hh := g1 + w
+  refine ⟨T ^ 2 / 2 * (w * w + g1 * g3 + g3 * g1) + T ^ 3 / 6 * (w * hh * hh + g1 * w * hh +
+    g1 * g1 * w), by positivity, fun ε hε hε1 => ?_⟩
+  set W := G₂ + ε • G₃ with hW
+  set H := G₁ + ε • W with hH
+  have e : ypoly (ε • G₁ + ε ^ 2 • G₂ + ε ^ 3 • G₃) T -
+      (1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂ + ε ^ 3 • taylorN3 T G₁ G₂ G₃) =
+      ε ^ 4 • ((T ^ 2 / 2) • (W * W + G₁ * G₃ + G₃ * G₁) +
+        (T ^ 3 / 6) • (W * H * H + G₁ * W * H + G₁ * G₁ * W)) := by
+    simp only [ypoly, taylorN, taylorN3, hW, hH, Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul,
+      Matrix.mul_smul, smul_add, smul_smul, Matrix.mul_assoc]
+    module
+  rw [e, norm_smul, Real.norm_of_nonneg (by positivity)]
+  have hw : ‖W‖ ≤ w := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, Real.norm_of_nonneg hε]
+    have := mul_le_of_le_one_left (norm_nonneg G₃) hε1
+    simp only [w, g2, g3]; linarith
+  have hHn : ‖H‖ ≤ hh := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, Real.norm_of_nonneg hε]
+    have := mul_le_of_le_one_left (norm_nonneg W) hε1
+    simp only [hh, g1]; linarith
+  have h1 : ‖(T ^ 2 / 2) • (W * W + G₁ * G₃ + G₃ * G₁)‖ ≤ T ^ 2 / 2 * (w * w + g1 * g3 + g3 * g1) := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    refine mul_le_mul_of_nonneg_left (norm_add₃_le.trans ?_) (by positivity)
+    have a := (linfty_opNorm_mul W W).trans (mul_le_mul hw hw (norm_nonneg _) (by positivity))
+    have b := linfty_opNorm_mul G₁ G₃
+    have c := linfty_opNorm_mul G₃ G₁
+    linarith
+  have h2 : ‖(T ^ 3 / 6) • (W * H * H + G₁ * W * H + G₁ * G₁ * W)‖ ≤
+      T ^ 3 / 6 * (w * hh * hh + g1 * w * hh + g1 * g1 * w) := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    refine mul_le_mul_of_nonneg_left (norm_add₃_le.trans ?_) (by positivity)
+    have hw0 : 0 ≤ w := by positivity
+    have hh0 : 0 ≤ hh := by positivity
+    have a : ‖W * H * H‖ ≤ w * hh * hh := (linfty_opNorm_mul _ _).trans (mul_le_mul
+      ((linfty_opNorm_mul _ _).trans (mul_le_mul hw hHn (norm_nonneg _) hw0)) hHn (norm_nonneg _)
+      (by positivity))
+    have b : ‖G₁ * W * H‖ ≤ g1 * w * hh := (linfty_opNorm_mul _ _).trans (mul_le_mul
+      ((linfty_opNorm_mul _ _).trans (mul_le_mul le_rfl hw (norm_nonneg _) (norm_nonneg _)))
+      hHn (norm_nonneg _) (by positivity))
+    have c : ‖G₁ * G₁ * W‖ ≤ g1 * g1 * w := (linfty_opNorm_mul _ _).trans (mul_le_mul
+      (linfty_opNorm_mul _ _) hw (norm_nonneg _) (by positivity))
+    linarith
+  have := add_le_add h1 h2
+  calc ε ^ 4 * ‖(T ^ 2 / 2) • (W * W + G₁ * G₃ + G₃ * G₁) +
+        (T ^ 3 / 6) • (W * H * H + G₁ * W * H + G₁ * G₁ * W)‖ ≤ ε ^ 4 * (T ^ 2 / 2 *
+        (w * w + g1 * g3 + g3 * g1) + T ^ 3 / 6 * (w * hh * hh + g1 * w * hh + g1 * g1 * w)) :=
+        mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans this) (by positivity)
+    _ = _ := by ring
+
+section Basis
+
+variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+  (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+
+@[tmio T, powerlib_foundation] private theorem realify_modV_single :
+    realify (modV *ᵥ (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ)) =
+      Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 := by
+  ext (i | i) j
+  · fin_cases i <;> fin_cases j <;> simp [realify, modV, fromBlocks_mulVec, Matrix.mulVec,
+      dotProduct, Fin.sum_univ_two, Matrix.fromRows_apply_inl]
+  · fin_cases j <;> simp [realify, modV, fromBlocks_mulVec, Matrix.fromRows_apply_inr]
+
+/-- The real exponent matrix is linear in the coefficients:
+`G(ε) = εG₁ + ε²G₂ + ε³G₃`, `G_k = realify2 (a_k, b_k)`. -/
+@[tmio T, powerlib_foundation] theorem subG_eq (ε : ℝ) :
+    subG ω As A B ε = ε • realify2 (coreData ω As A B).a1 (coreData ω As A B).b1 +
+      ε ^ 2 • realify2 (coreData ω As A B).a2 (coreData ω As A B).b2 +
+      ε ^ 3 • realify2 (coreData ω As A B).a3 (coreData ω As A B).b3 := by
+  have e2r : ((ε : ℂ) ^ 2).re = ε ^ 2 := by rw [← Complex.ofReal_pow, Complex.ofReal_re]
+  have e2i : ((ε : ℂ) ^ 2).im = 0 := by rw [← Complex.ofReal_pow, Complex.ofReal_im]
+  have e3r : ((ε : ℂ) ^ 3).re = ε ^ 3 := by rw [← Complex.ofReal_pow, Complex.ofReal_re]
+  have e3i : ((ε : ℂ) ^ 3).im = 0 := by rw [← Complex.ofReal_pow, Complex.ofReal_im]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [subG, HData.aE, HData.bE, realify2, e2r, e2i, e3r, e3i] <;> ring
+
+/-- **The basis of the subbundle at `t = 0`**: `X(ε, 0) = [I; 0] + O(ε)`. -/
+@[tmio T, powerlib_foundation] theorem subX_zero :
+    ∃ c, 0 ≤ c ∧ ∀ ε, 0 ≤ ε → ε ≤ 1 →
+      ‖subX ω As A B ε 0 - Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0‖ ≤ c * ε := by
+  set D := coreData ω As A B
+  set N := (∑ m ∈ hr, ‖D.c1 m‖) + (∑ m ∈ hr, ‖D.c2 m‖) + ∑ m ∈ hr, ‖D.c3 m‖
+  have hN : 0 ≤ N := by
+    have q1 := Finset.sum_nonneg (s := hr) fun m _ => norm_nonneg (D.c1 m)
+    have q2 := Finset.sum_nonneg (s := hr) fun m _ => norm_nonneg (D.c2 m)
+    have q3 := Finset.sum_nonneg (s := hr) fun m _ => norm_nonneg (D.c3 m)
+    positivity
+  refine ⟨2 * (‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ * N), by positivity,
+    fun ε hε hε1 => ?_⟩
+  have h0 : D.ev c0 0 = Pi.single (Sum.inl 0) 1 := by
+    rw [HData.ev, Finset.sum_eq_single (1 : ℤ)]
+    · simp [HData.eh, c0]
+    · intro m _ hm; simp [c0, hm]
+    · intro h; exact absurd (by simp [hr] : (1 : ℤ) ∈ hr) h
+  have e : subX ω As A B ε 0 - Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 =
+      realify (modV *ᵥ ((ε : ℂ) • D.ev D.c1 0 + (ε : ℂ) ^ 2 • D.ev D.c2 0 +
+        (ε : ℂ) ^ 3 • D.ev D.c3 0)) := by
+    rw [subX, ← realify_modV_single, ← realify_sub, ← Matrix.mulVec_sub, HData.zeta, h0]
+    congr 2
+    abel
+  rw [e]
+  refine (norm_realify_le _).trans ?_
+  have h1 := D.norm_ev_le D.c1 0
+  have h2 := D.norm_ev_le D.c2 0
+  have h3 := D.norm_ev_le D.c3 0
+  have hv : ‖(ε : ℂ) • D.ev D.c1 0 + (ε : ℂ) ^ 2 • D.ev D.c2 0 + (ε : ℂ) ^ 3 • D.ev D.c3 0‖ ≤
+      ε * N := by
+    refine norm_add₃_le.trans ?_
+    rw [norm_smul, norm_smul, norm_smul, norm_pow, norm_pow, Complex.norm_real,
+      Real.norm_of_nonneg hε]
+    have e2 : ε ^ 2 ≤ ε := by nlinarith
+    have e3 : ε ^ 3 ≤ ε := by nlinarith [pow_le_one₀ hε hε1 (n := 2)]
+    have a1 := mul_le_mul_of_nonneg_left h1 hε
+    have a2 := mul_le_mul e2 h2 (norm_nonneg _) hε
+    have a3 := mul_le_mul e3 h3 (norm_nonneg _) hε
+    simp only [N]
+    nlinarith
+  have := (linfty_opNorm_mulVec modV _).trans (mul_le_mul_of_nonneg_left hv (norm_nonneg _))
+  nlinarith
+
+end Basis
+
+
+section Conj
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+/-- The basis `[X₀ | ε e_y]` of the subbundle and the scaled stable directions:
+`W = [[X_c, 0], [X_y, εI]]`. -/
+def basisW (Xc : Matrix (Fin 2) (Fin 2) ℝ) (Xy : Matrix Y (Fin 2) ℝ) (ε : ℝ) :
+    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
+  fromBlocks Xc 0 Xy (ε • 1)
+
+/-- Its inverse `[[X_c⁻¹, 0], [−ε⁻¹ X_y X_c⁻¹, ε⁻¹ I]]`. -/
+def basisWinv (Xc : Matrix (Fin 2) (Fin 2) ℝ) (Xy : Matrix Y (Fin 2) ℝ) (ε : ℝ) :
+    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
+  fromBlocks Xc⁻¹ 0 (-(ε⁻¹ • (Xy * Xc⁻¹))) (ε⁻¹ • 1)
+
+/-- **The block matrix in the basis of the subbundle**: `W⁻¹ [[P, Q], [R, S]] W` has the blocks
+`X_c⁻¹(P X_c + Q X_y)`, `ε X_c⁻¹ Q`, `ε⁻¹(R X_c + S X_y − X_y X_c⁻¹(P X_c + Q X_y))`,
+`S − X_y X_c⁻¹ Q`. -/
+@[tmio T, powerlib_foundation] theorem basis_conj (P : Matrix (Fin 2) (Fin 2) ℝ)
+    (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ)
+    {Xc : Matrix (Fin 2) (Fin 2) ℝ} (Xy : Matrix Y (Fin 2) ℝ) {ε : ℝ} (hε : ε ≠ 0)
+    (hX : IsUnit Xc.det) :
+    basisWinv Xc Xy ε * basisW Xc Xy ε = 1 ∧ basisW Xc Xy ε * basisWinv Xc Xy ε = 1 ∧
+      basisWinv Xc Xy ε * fromBlocks P Q R S * basisW Xc Xy ε =
+        fromBlocks (Xc⁻¹ * (P * Xc + Q * Xy)) (ε • (Xc⁻¹ * Q))
+          (ε⁻¹ • (R * Xc + S * Xy - Xy * Xc⁻¹ * (P * Xc + Q * Xy))) (S - Xy * Xc⁻¹ * Q) := by
+  have h1 : Xc⁻¹ * Xc = 1 := Matrix.nonsing_inv_mul Xc hX
+  have h2 : Xc * Xc⁻¹ = 1 := Matrix.mul_nonsing_inv Xc hX
+  refine ⟨?_, ?_, ?_⟩
+  · rw [basisWinv, basisW, fromBlocks_multiply, ← Matrix.fromBlocks_one]
+    congr 1
+    · rw [h1, Matrix.zero_mul, add_zero]
+    · rw [Matrix.mul_zero, Matrix.zero_mul, add_zero]
+    · rw [Matrix.neg_mul, Matrix.smul_mul, Matrix.mul_assoc, h1, Matrix.mul_one, Matrix.smul_mul,
+        Matrix.one_mul, neg_add_cancel]
+    · rw [Matrix.mul_zero, zero_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
+        inv_mul_cancel₀ hε, one_smul]
+  · rw [basisWinv, basisW, fromBlocks_multiply, ← Matrix.fromBlocks_one]
+    congr 1
+    · rw [h2, Matrix.zero_mul, add_zero]
+    · rw [Matrix.mul_zero, Matrix.zero_mul, add_zero]
+    · simp only [Matrix.mul_neg, Matrix.mul_smul, Matrix.smul_mul, Matrix.one_mul, ← Matrix.mul_assoc,
+        smul_smul, mul_inv_cancel₀ hε, inv_mul_cancel₀ hε, one_smul, Matrix.mul_assoc Xy Xc⁻¹,
+        add_neg_cancel]
+    · rw [Matrix.mul_zero, zero_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
+        mul_inv_cancel₀ hε, one_smul]
+  · rw [basisWinv, basisW, fromBlocks_multiply, fromBlocks_multiply]
+    congr 1
+    all_goals simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_sub, Matrix.neg_mul,
+        Matrix.mul_neg, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc, Matrix.zero_mul,
+        Matrix.mul_zero, Matrix.one_mul, Matrix.mul_one, add_zero, zero_add, smul_add, smul_sub,
+        smul_neg]
+    all_goals (try simp only [smul_smul, mul_inv_cancel₀ hε, inv_mul_cancel₀ hε, one_smul])
+    all_goals (try abel)
+
+/-- **The estimates of the subbundle blocks** (abstract form): from
+`‖Φ X₀ + X₀ Y‖ ≤ c₄ ε⁴` (`X₀ = [X_c; X_y]`, in rows), `‖X_c⁻¹‖ ≤ 2`,
+`‖X_c⁻¹ − I‖ ≤ 2c_X ε`, `‖X_y‖ ≤ c_X ε`, `Y = I + εT M + ε² N + ε³ N₃ + O(ε⁴)`,
+`Q = ε Q₂ + O(ε²)`, `S = E + ε S₁ + O(ε²)`, the blocks of `basis_conj` satisfy the four
+expansions of `BlockDecoupling.block_boundary_third` with `Q₁ = R₁ = R₂ = 0`. -/
+@[tmio T, powerlib_foundation] theorem basis_estimates {P : Matrix (Fin 2) (Fin 2) ℝ}
+    {Q : Matrix (Fin 2) Y ℝ} {R : Matrix Y (Fin 2) ℝ} {S : Matrix Y Y ℝ}
+    {Xc Yc M N N₃ : Matrix (Fin 2) (Fin 2) ℝ} {Xy : Matrix Y (Fin 2) ℝ} {E S₁ : Matrix Y Y ℝ}
+    {Q₂ : Matrix (Fin 2) Y ℝ} {T ε c₄ cX cQ cS cy : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (hc₄ : 0 ≤ c₄) (hcX : 0 ≤ cX) (hcQ : 0 ≤ cQ)
+    (hE4 : ‖Matrix.fromRows (P * Xc + Q * Xy + Xc * Yc) (R * Xc + S * Xy + Xy * Yc)‖ ≤ c₄ * ε ^ 4)
+    (hXinv : Xc⁻¹ * Xc = 1) (hXc : ‖Xc⁻¹‖ ≤ 2) (hXc1 : ‖Xc⁻¹ - 1‖ ≤ 2 * (cX * ε))
+    (hXy : ‖Xy‖ ≤ cX * ε)
+    (hY : ‖Yc - (1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃)‖ ≤ cy * ε ^ 4)
+    (hQ : ‖Q - ε • Q₂‖ ≤ cQ * ε ^ 2) (hS : ‖S - E - ε • S₁‖ ≤ cS * ε ^ 2) :
+    ‖Xc⁻¹ * (P * Xc + Q * Xy) + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃‖ ≤
+        (2 * c₄ + cy) * ε ^ 4 ∧
+      ‖ε • (Xc⁻¹ * Q) - ε • (0 : Matrix (Fin 2) Y ℝ) - ε ^ 2 • Q₂‖ ≤
+        (2 * cQ + 2 * cX * ‖Q₂‖) * ε ^ 3 ∧
+      ‖ε⁻¹ • (R * Xc + S * Xy - Xy * Xc⁻¹ * (P * Xc + Q * Xy)) - ε • (0 : Matrix Y (Fin 2) ℝ) -
+          ε ^ 2 • (0 : Matrix Y (Fin 2) ℝ)‖ ≤ (c₄ + 2 * cX * c₄) * ε ^ 3 ∧
+      ‖S - Xy * Xc⁻¹ * Q - E - ε • S₁‖ ≤ (cS + 2 * cX * (‖Q₂‖ + cQ)) * ε ^ 2 := by
+  set E4c := P * Xc + Q * Xy + Xc * Yc
+  set E4y := R * Xc + S * Xy + Xy * Yc
+  have hc : ‖E4c‖ ≤ c₄ * ε ^ 4 :=
+    (BlockAveraging.norm_submatrix_le (Matrix.fromRows E4c E4y) Sum.inl
+      (Function.Embedding.refl _)).trans hE4
+  have hy : ‖E4y‖ ≤ c₄ * ε ^ 4 :=
+    (BlockAveraging.norm_submatrix_le (Matrix.fromRows E4c E4y) Sum.inr
+      (Function.Embedding.refl _)).trans hE4
+  have hPc : P * Xc + Q * Xy = E4c - Xc * Yc := by simp only [E4c]; abel
+  have hRy : R * Xc + S * Xy = E4y - Xy * Yc := by simp only [E4y]; abel
+  have hε0 : 0 ≤ ε := hε.le
+  have hQn : ‖Q‖ ≤ (‖Q₂‖ + cQ) * ε := by
+    have : ‖Q‖ ≤ ‖ε • Q₂‖ + ‖Q - ε • Q₂‖ := by
+      calc ‖Q‖ = ‖ε • Q₂ + (Q - ε • Q₂)‖ := by rw [add_sub_cancel]
+        _ ≤ _ := norm_add_le _ _
+    rw [norm_smul, Real.norm_of_nonneg hε0] at this
+    have h2 : cQ * ε ^ 2 ≤ cQ * ε := by
+      have : ε ^ 2 ≤ ε := by nlinarith
+      exact mul_le_mul_of_nonneg_left this hcQ
+    nlinarith
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [hPc, Matrix.mul_sub, ← Matrix.mul_assoc, hXinv, Matrix.one_mul]
+    have e : Xc⁻¹ * E4c - Yc + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃ =
+        Xc⁻¹ * E4c - (Yc - (1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃)) := by abel
+    rw [e]
+    refine (norm_sub_le _ _).trans ?_
+    have := (linfty_opNorm_mul Xc⁻¹ E4c).trans (mul_le_mul hXc hc (norm_nonneg _) zero_le_two)
+    nlinarith
+  · have e : ε • (Xc⁻¹ * Q) - ε • (0 : Matrix (Fin 2) Y ℝ) - ε ^ 2 • Q₂ =
+        ε • (Xc⁻¹ * (Q - ε • Q₂) + (Xc⁻¹ - 1) * (ε • Q₂)) := by
+      simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, smul_zero, sub_zero,
+        Matrix.mul_smul, smul_add, smul_sub, smul_smul, sq]
+      abel
+    rw [e, norm_smul, Real.norm_of_nonneg hε0]
+    have a := (linfty_opNorm_mul Xc⁻¹ (Q - ε • Q₂)).trans (mul_le_mul hXc hQ (norm_nonneg _)
+      zero_le_two)
+    have b := (linfty_opNorm_mul (Xc⁻¹ - 1) (ε • Q₂)).trans (mul_le_mul hXc1
+      (le_of_eq (by rw [norm_smul, Real.norm_of_nonneg hε0])) (norm_nonneg _) (by positivity))
+    have := norm_add_le (Xc⁻¹ * (Q - ε • Q₂)) ((Xc⁻¹ - 1) * (ε • Q₂))
+    have h3 : ε * ‖Xc⁻¹ * (Q - ε • Q₂) + (Xc⁻¹ - 1) * (ε • Q₂)‖ ≤
+        ε * (2 * (cQ * ε ^ 2) + 2 * (cX * ε) * (ε * ‖Q₂‖)) :=
+      mul_le_mul_of_nonneg_left (by linarith) hε0
+    calc _ ≤ _ := h3
+      _ = (2 * cQ + 2 * cX * ‖Q₂‖) * ε ^ 3 := by ring
+  · rw [hRy, hPc]
+    have e : ε⁻¹ • (E4y - Xy * Yc - Xy * Xc⁻¹ * (E4c - Xc * Yc)) - ε • (0 : Matrix Y (Fin 2) ℝ) -
+        ε ^ 2 • (0 : Matrix Y (Fin 2) ℝ) = ε⁻¹ • (E4y - Xy * Xc⁻¹ * E4c) := by
+      rw [Matrix.mul_sub, Matrix.mul_assoc Xy Xc⁻¹ (Xc * Yc), ← Matrix.mul_assoc Xc⁻¹ Xc Yc, hXinv,
+        Matrix.one_mul]
+      simp only [smul_zero, sub_zero]
+      congr 1; abel
+    rw [e, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hε0)]
+    have a : ‖Xy * Xc⁻¹ * E4c‖ ≤ cX * ε * 2 * (c₄ * ε ^ 4) :=
+      (linfty_opNorm_mul _ _).trans (mul_le_mul ((linfty_opNorm_mul _ _).trans
+        (mul_le_mul hXy hXc (norm_nonneg _) (by positivity))) hc (norm_nonneg _) (by positivity))
+    have b := norm_sub_le E4y (Xy * Xc⁻¹ * E4c)
+    have h4 : ‖E4y - Xy * Xc⁻¹ * E4c‖ ≤ (c₄ + 2 * cX * c₄) * ε ^ 4 := by
+      have : cX * ε * 2 * (c₄ * ε ^ 4) ≤ 2 * cX * c₄ * ε ^ 4 := by
+        have : cX * ε * 2 * (c₄ * ε ^ 4) = 2 * cX * c₄ * ε ^ 4 * ε := by ring
+        rw [this]
+        exact mul_le_of_le_one_right (by positivity) hε1
+      nlinarith
+    calc ε⁻¹ * ‖E4y - Xy * Xc⁻¹ * E4c‖ ≤ ε⁻¹ * ((c₄ + 2 * cX * c₄) * ε ^ 4) :=
+          mul_le_mul_of_nonneg_left h4 (inv_nonneg.2 hε0)
+      _ = (c₄ + 2 * cX * c₄) * ε ^ 3 := by field_simp
+  · have e : S - Xy * Xc⁻¹ * Q - E - ε • S₁ = (S - E - ε • S₁) - Xy * Xc⁻¹ * Q := by abel
+    rw [e]
+    refine (norm_sub_le _ _).trans ?_
+    have a : ‖Xy * Xc⁻¹ * Q‖ ≤ cX * ε * 2 * ((‖Q₂‖ + cQ) * ε) :=
+      (linfty_opNorm_mul _ _).trans (mul_le_mul ((linfty_opNorm_mul _ _).trans
+        (mul_le_mul hXy hXc (norm_nonneg _) (by positivity))) hQn (norm_nonneg _) (by positivity))
+    have : cX * ε * 2 * ((‖Q₂‖ + cQ) * ε) = 2 * cX * (‖Q₂‖ + cQ) * ε ^ 2 := by ring
+    nlinarith
+
+end Conj
+
+
+/-! ## The third-order verdict for every block core -/
+
+section Verdict
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+/-- **The decisive third-order quantity** of the harmonic recursion:
+`K = |a₂|² − |b₂|² + 2 Re(a₁ ā₃) − 2 Re(b₁ b̄₃) = det G₂ + mixedDet(G₁, G₃)`
+(`G_k = realify2 (a_k, b_k)`). -/
+def thirdK (D : HData Y) : ℝ :=
+  ‖D.a2‖ ^ 2 - ‖D.b2‖ ^ 2 + 2 * (D.a1.re * D.a3.re + D.a1.im * D.a3.im) -
+    2 * (D.b1.re * D.b3.re + D.b1.im * D.b3.im)
+
+/-- **The second-order quantity** `Re(a₁ ā₂ − b₁ b̄₂) = mixedDet(G₁, G₂)/2`. -/
+def secondM (D : HData Y) : ℝ :=
+  D.a1.re * D.a2.re + D.a1.im * D.a2.im - (D.b1.re * D.b2.re + D.b1.im * D.b2.im)
+
+omit [Fintype Y] in
+@[tmio T, powerlib_foundation] private theorem toRows₁_sub {n : Type*}
+    (X Z : Matrix (Fin 2 ⊕ Y) n ℝ) : (X - Z).toRows₁ = X.toRows₁ - Z.toRows₁ := rfl
+
+omit [Fintype Y] in
+@[tmio T, powerlib_foundation] private theorem toRows₂_sub {n : Type*}
+    (X Z : Matrix (Fin 2 ⊕ Y) n ℝ) : (X - Z).toRows₂ = X.toRows₂ - Z.toRows₂ := rfl
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem norm_toRows₁_le (X : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ) :
+    ‖X.toRows₁‖ ≤ ‖X‖ :=
+  BlockAveraging.norm_submatrix_le X Sum.inl (Function.Embedding.refl _)
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem norm_toRows₂_le (X : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ) :
+    ‖X.toRows₂‖ ≤ ‖X‖ :=
+  BlockAveraging.norm_submatrix_le X Sum.inr (Function.Embedding.refl _)
+
+set_option maxHeartbeats 4000000 in
+/-- **A block core on its first-order boundary where the second-order quantity vanishes,
+decided at third order.** For `BlockAveraging.fullB 0 0 ω A_s A₁ B ε` (`ω > 0`, `T = 2π/ω`,
+`ρ(e^{TA_s}) < 1`) with the coefficients `a_k`, `b_k` of the harmonic recursion
+(`coreData`): on the first-order boundary `|a₁| = |b₁|`, `Re a₁ < 0` (`a₁ = u B₁₁ r`,
+`b₁ = ḡ/2`) with `secondM = Re(a₁ā₂ − b₁b̄₂) = 0`, the sign of
+`thirdK = |a₂|² − |b₂|² + 2 Re(a₁ā₃ − b₁b̄₃)` decides: `thirdK > 0` puts every Floquet multiplier
+inside the unit circle and `thirdK < 0` gives Floquet instability, for all small `ε > 0`. The
+monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbundle has the blocks of
+`BlockDecoupling.block_boundary_third` with `Q₁ = R₁ = R₂ = 0` and
+`K_eff = T² thirdK` (`taylor_third_reduction`). -/
+@[tmio T, powerlib_foundation] theorem core_third_order {ω : ℝ} (hω : 0 < ω) (As : Matrix Y Y ℝ)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (ha : (coreData ω As A B).a1.re < 0)
+    (hb : ‖(coreData ω As A B).a1‖ = ‖(coreData ω As A B).b1‖)
+    (hm : secondM (coreData ω As A B) = 0) :
+    (0 < thirdK (coreData ω As A B) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (thirdK (coreData ω As A B) < 0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.fullB 0 0 ω As A B ε) (2 * Real.pi / ω)) := by
+  set D := coreData ω As A B with hD
+  set T := 2 * Real.pi / ω with hTdef
+  have hT : 0 < T := by positivity
+  set E := BlockAveraging.expS As T with hE
+  set M := realify2 D.a1 D.b1 with hMdef
+  set G₂ := realify2 D.a2 D.b2 with hG₂
+  set G₃ := realify2 D.a3 D.b3 with hG₃
+  have hdet : M.det = 0 := by rw [hMdef, det_realify2, hb]; ring
+  have htr : M.trace < 0 := by rw [hMdef, trace_realify2]; linarith
+  have hx : mixedDet M G₂ = 0 := by
+    rw [hMdef, hG₂, mixedDet_realify2]; simp only [secondM] at hm; linarith
+  obtain ⟨hmixN, hKred⟩ := taylor_third_reduction M G₂ G₃ T hdet hx
+  set F := BlockAveraging.FzcB 0 0 ω T As A B with hF
+  set Fbar := T⁻¹ • ∫ t in (0 : ℝ)..T, F t with hFbar
+  set Q₂ := -(T • Fbar.toBlocks₁₂) with hQ₂
+  set S₁ := T • (E * Fbar.toBlocks₂₂) with hS₁
+  set N := taylorN T M G₂ with hN
+  set N₃ := taylorN3 T M G₂ G₃ with hN₃
+  have hmix' : mixedDet M (N + (0 : Matrix (Fin 2) Y ℝ) * (1 + E)⁻¹ * (0 : Matrix Y (Fin 2) ℝ)) =
+      0 := by
+    rw [Matrix.mul_zero, add_zero]; exact hmixN
+  have hKS1 : (N + (0 : Matrix (Fin 2) Y ℝ) * (1 + E)⁻¹ * (0 : Matrix Y (Fin 2) ℝ)).det +
+      T * mixedDet M (BlockDecoupling.effThird T M N₃ 0 Q₂ 0 0 E S₁) = T ^ 2 * thirdK D := by
+    have e1 : BlockDecoupling.effThird T M N₃ 0 Q₂ 0 0 E S₁ = N₃ := by
+      simp [BlockDecoupling.effThird]
+    rw [e1, Matrix.mul_zero, add_zero, hN, hN₃, taylorN, taylorN3, hKred, hG₂, hG₃, det_realify2,
+      mixedDet_realify2, thirdK]
+    ring
+  -- the constants
+  obtain ⟨C₂, hC₂, hsub⟩ := subX_monodromy As A B hω hρ
+  obtain ⟨cX, hcX, hX0⟩ := subX_zero As A B (ω := ω)
+  obtain ⟨cy, hcy, hYe⟩ := ypoly_expansion M G₂ G₃ hT.le
+  obtain ⟨MF, hM0, hMF⟩ := BlockAveraging.exists_bound_FzcB 0 0 ω hT.le As A B
+  have hFc : Continuous F := BlockAveraging.continuous_FzcB 0 0 ω T As A B
+  obtain ⟨cQ, hcQ, hf2⟩ := BlockBoundary.frame_blocks_two (E := E) hT hFc hM0 hMF
+  have hf3 := BlockThirdOrder.frame_blocks_three (E := E) hT hFc hM0 hMF
+  set cS := (1 + ‖E‖) * (‖Boundary.secondTerm F T‖ + ‖ThirdOrder.thirdTerm F T‖ + MF * T * (MF * T *
+    (MF * T * (MF * T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ * Real.exp (MF * T)))))) with hcS
+  have hcS0 : 0 ≤ cS := by positivity
+  set C := (2 * C₂ + cy) + (2 * cQ + 2 * cX * ‖Q₂‖) + (C₂ + 2 * cX * C₂) +
+    (cS + 2 * cX * (‖Q₂‖ + cQ)) with hCdef
+  have hC : 0 ≤ C := by positivity
+  have hS1 := BlockDecoupling.block_boundary_third (M := M) (N := N) (N₃ := N₃)
+    (Q₁ := (0 : Matrix (Fin 2) Y ℝ)) (Q₂ := Q₂) (R₁ := (0 : Matrix Y (Fin 2) ℝ))
+    (R₂ := (0 : Matrix Y (Fin 2) ℝ)) (E := E) (S₁ := S₁) hT hρ hdet htr hmix' hC
+  -- the conjugated monodromy for one small `ε`
+  have key : ∀ ε, 0 < ε → ε ≤ 1 → cX * ε ≤ 1 / 2 →
+      ∃ (Wm Wi : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (P : Matrix (Fin 2) (Fin 2) ℝ)
+        (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
+        Wi * Wm = 1 ∧ Wm * Wi = 1 ∧
+        Wi * Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) T 0 * Wm =
+          fromBlocks P Q R S ∧
+        ‖P + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 ∧
+        ‖Q - ε • (0 : Matrix (Fin 2) Y ℝ) - ε ^ 2 • Q₂‖ ≤ C * ε ^ 3 ∧
+        ‖R - ε • (0 : Matrix Y (Fin 2) ℝ) - ε ^ 2 • (0 : Matrix Y (Fin 2) ℝ)‖ ≤ C * ε ^ 3 ∧
+        ‖S - E - ε • S₁‖ ≤ C * ε ^ 2 := by
+    intro ε hε hε1 hεX
+    set Φ := Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) T 0 with hΦ
+    set X₀ := subX ω As A B ε 0 with hX₀
+    set Xc := X₀.toRows₁ with hXc
+    set Xy := X₀.toRows₂ with hXy
+    set Yc := ypoly (subG ω As A B ε) T with hYc
+    have hX0' := hX0 ε hε.le hε1
+    have hXc1 : ‖Xc - 1‖ ≤ cX * ε := by
+      have : Xc - 1 = (X₀ - Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0).toRows₁ := by
+        rw [toRows₁_sub, Matrix.toRows₁_fromRows]
+      rw [this]; exact (norm_toRows₁_le _).trans hX0'
+    have hXy1 : ‖Xy‖ ≤ cX * ε := by
+      have : Xy = (X₀ - Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0).toRows₂ := by
+        rw [toRows₂_sub, Matrix.toRows₂_fromRows, sub_zero]
+      rw [this]; exact (norm_toRows₂_le _).trans hX0'
+    obtain ⟨hU, hinv2, hinv1⟩ := inv_near_one (hXc1.trans hεX)
+    have hinv1' : ‖Xc⁻¹ - 1‖ ≤ 2 * (cX * ε) :=
+      hinv1.trans (mul_le_mul_of_nonneg_left hXc1 zero_le_two)
+    have hXinv : Xc⁻¹ * Xc = 1 := Matrix.nonsing_inv_mul Xc hU
+    -- the blocks of the monodromy
+    have hmono := BlockThirdOrder.monodromy_fullB_frame 0 0 hω As A B ε
+    set Φz := Periodic.monodromy (fun t => ε • F t) T 0 with hΦz
+    have hΦblk : Φ = fromBlocks (-Φz.toBlocks₁₁) (-Φz.toBlocks₁₂) (E * Φz.toBlocks₂₁)
+        (E * Φz.toBlocks₂₂) := hmono
+    -- `Φ X₀ + X₀ Y = O(ε⁴)` in rows
+    have hE4 : ‖Matrix.fromRows (-Φz.toBlocks₁₁ * Xc + -Φz.toBlocks₁₂ * Xy + Xc * Yc)
+        (E * Φz.toBlocks₂₁ * Xc + E * Φz.toBlocks₂₂ * Xy + Xy * Yc)‖ ≤ C₂ * ε ^ 4 := by
+      have h := hsub ε hε hε1
+      have e : Φ * X₀ + X₀ * Yc = Matrix.fromRows (-Φz.toBlocks₁₁ * Xc + -Φz.toBlocks₁₂ * Xy +
+          Xc * Yc) (E * Φz.toBlocks₂₁ * Xc + E * Φz.toBlocks₂₂ * Xy + Xy * Yc) := by
+        rw [← Matrix.fromRows_toRows X₀, hΦblk, Matrix.fromBlocks_mul_fromRows,
+          Matrix.fromRows_mul]
+        ext (i | i) j <;> rfl
+      rw [← e]
+      exact h
+    have hY := hYe ε hε.le hε1
+    rw [← subG_eq As A B ε] at hY
+    obtain ⟨-, hQb, -, -⟩ := hf2 ε hε hε1
+    obtain ⟨-, -, -, hSb⟩ := hf3 ε hε hε1
+    have hQb' : ‖-Φz.toBlocks₁₂ - ε • Q₂‖ ≤ cQ * ε ^ 2 := hQb
+    have hSb' : ‖E * Φz.toBlocks₂₂ - E - ε • S₁‖ ≤ cS * ε ^ 2 := hSb
+    obtain ⟨b1, b2, b3, b4⟩ := basis_estimates hε hε1 hC₂ hcX hcQ hE4 hXinv hinv2 hinv1' hXy1
+      hY hQb' hSb'
+    obtain ⟨hWi, hWm, hconj⟩ := basis_conj (-Φz.toBlocks₁₁) (-Φz.toBlocks₁₂)
+      (E * Φz.toBlocks₂₁) (E * Φz.toBlocks₂₂) Xy hε.ne' hU
+    refine ⟨basisW Xc Xy ε, basisWinv Xc Xy ε,
+      Xc⁻¹ * (-Φz.toBlocks₁₁ * Xc + -Φz.toBlocks₁₂ * Xy), ε • (Xc⁻¹ * -Φz.toBlocks₁₂),
+      ε⁻¹ • (E * Φz.toBlocks₂₁ * Xc + E * Φz.toBlocks₂₂ * Xy -
+        Xy * Xc⁻¹ * (-Φz.toBlocks₁₁ * Xc + -Φz.toBlocks₁₂ * Xy)),
+      E * Φz.toBlocks₂₂ - Xy * Xc⁻¹ * -Φz.toBlocks₁₂, hWi, hWm, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [hΦblk]; exact hconj
+    · refine b1.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+      simp only [hCdef]; nlinarith [mul_nonneg hcX (norm_nonneg Q₂)]
+    · refine b2.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+      simp only [hCdef]; nlinarith [mul_nonneg hcX (norm_nonneg Q₂)]
+    · refine b3.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+      simp only [hCdef]; nlinarith [mul_nonneg hcX (norm_nonneg Q₂)]
+    · refine b4.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+      simp only [hCdef]; nlinarith [mul_nonneg hcX (norm_nonneg Q₂)]
+  have hsmall : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε ∧ ε ≤ 1 ∧ cX * ε ≤ 1 / 2 := by
+    filter_upwards [BlockAveraging.eventually_lt_nhdsGT (show (0 : ℝ) < min 1 (1 / (2 * (cX + 1)))
+      by positivity)] with ε ⟨h0, h1⟩
+    refine ⟨h0, h1.le.trans (min_le_left _ _), ?_⟩
+    have h2 := h1.le.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h2
+    nlinarith
+  refine ⟨fun hK => ?_, fun hK => ?_⟩
+  · have hpos : 0 < (N + (0 : Matrix (Fin 2) Y ℝ) * (1 + E)⁻¹ * (0 : Matrix Y (Fin 2) ℝ)).det +
+        T * mixedDet M (BlockDecoupling.effThird T M N₃ 0 Q₂ 0 0 E S₁) := by
+      rw [hKS1]; positivity
+    filter_upwards [hS1.1 hpos, hsmall] with ε hε ⟨h0, h1, h2⟩
+    obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, hconj, c1, c2, c3, c4⟩ := key ε h0 h1 h2
+    intro μ v hv hΦv
+    have hΦeq : Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) T 0 =
+        Wm * fromBlocks P Q R S * Wi := by
+      rw [← hconj, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hWm, Matrix.one_mul, Matrix.mul_assoc,
+        hWm, Matrix.mul_one]
+    rw [hΦeq] at hΦv
+    obtain ⟨hv', hev⟩ := BlockAveraging.eig_conj hWm hWi hv hΦv
+    exact hε P Q R S c1 c2 c3 c4 μ _ hv' hev
+  · have hneg : (N + (0 : Matrix (Fin 2) Y ℝ) * (1 + E)⁻¹ * (0 : Matrix Y (Fin 2) ℝ)).det +
+        T * mixedDet M (BlockDecoupling.effThird T M N₃ 0 Q₂ 0 0 E S₁) < 0 := by
+      rw [hKS1]; exact mul_neg_of_pos_of_neg (by positivity) hK
+    filter_upwards [hS1.2 hneg, hsmall] with ε hε ⟨h0, h1, h2⟩
+    obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, hconj, c1, c2, c3, c4⟩ := key ε h0 h1 h2
+    obtain ⟨μ, hμ, hμ1⟩ := hε P Q R S c1 c2 c3 c4
+    have hΦeq : Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) T 0 =
+        Wm * fromBlocks P Q R S * Wi := by
+      rw [← hconj, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hWm, Matrix.one_mul, Matrix.mul_assoc,
+        hWm, Matrix.mul_one]
+    refine ⟨μ, ?_, hμ1⟩
+    rw [hΦeq]
+    exact BlockAveraging.spectrum_conj hWi hμ
+
+end Verdict
+
 end powerlib.ParametricResonance.BlockThirdOrderClosedForm
