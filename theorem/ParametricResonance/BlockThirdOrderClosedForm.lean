@@ -1,7 +1,102 @@
 import theorem.ParametricResonance.BlockThirdOrder
 import theorem.ParametricResonance.BlockCoreClosedForm
 
-/-! # HEADER -/
+/-! # Block cores at third order: the harmonic recursion and the verdict in closed form
+
+On the first-order boundary of a block core `BlockAveraging.fullB 0 0 ω A_s A₁ B ε` where the
+second-order quantity vanishes, `BlockThirdOrder.averagingB_boundary_third` decides by a
+combination of Picard integrals and `E = e^{TA_s}`. This file decides the same case by quantities
+in closed form, through an approximate critical Floquet subbundle built from harmonics.
+
+* Complex modal coordinates (`modV`, `modU`; `x_c = p r + q r̄`, `r = (1, −j)`): the core is
+  `Λ + ε C(t)`, `Λ = diag(jν, −jν, A_s)`, `C(t) = C + e^{jωt} A₊ + e^{−jωt} A₋`, `ν = ω/2`
+  (`coreData`, `fullB_modal`); complex conjugation is `cj (p, q, y) = (q̄, p̄, ȳ)` (`modV_cj`).
+* The harmonic recursion (`HData`): `Z = ∑ₖ εᵏ Zₖ`, `Zₖ(t) = ∑_m e^{jmνt} cₖ(m)`,
+  `Z₀ = e^{jνt} e_p`, solving `Z' = (Λ + εC(t))Z − a(ε)Z − b(ε)Z̄` order by order:
+  `(jmν − Λ) cₖ(m) = rhsₖ(m)`
+  (`solve_spec`, `coeff0` … `coeff3`), with the exponent coefficients fixed by solvability,
+  `aₖ = (lin c_{k−1})(1)_p`, `bₖ = (lin c_{k−1})(−1)_q`
+  (`lin c (m) = C c(m) + A₊ c(m − 2) + A₋ c(m + 2)`). The stable block enters only through the
+  resolvents `(jmν − A_s)⁻¹` at odd `m` (`res`, invertible when `ρ(e^{TA_s}) < 1`,
+  `resolvent_of_spectralRadius`); `a₃`, `b₃` use `m = ±1, ±3` and, through `−a₁ c₁`, the squares
+  of these resolvents. The residual is `O(ε⁴)` (`residual_eq`, `norm_residual_le`) and the
+  harmonics are odd, `Z(ε, T) = −Z(ε, 0)` (`zeta_antiperiodic`).
+* The real subbundle `X(ε, t) = realify (V Z)` (`n × 2`, `X r = V Z`) with the exponent matrix
+  `G(ε) = realify2 (a(ε), b(ε)) = εG₁ + ε²G₂ + ε³G₃` (`G r = a r + b r̄`, `subG_eq`) satisfies
+  `X' = fullB(ε, t) X − X G + O(ε⁴)` (`subX_residual`); variation of constants along
+  `X(t)(I + tG + t²G²/2 + t³G³/6)` (`norm_sub_transition_le`, `ypoly`) gives
+  `Φ X(ε, 0) = −X(ε, 0)(I + TG + T²G²/2 + T³G³/6) + O(ε⁴)` (`subX_monodromy`).
+* In the basis `[X(ε, 0) | ε e_y]` (`basisW`, `basis_conj`, `basis_estimates`; `X(ε, 0) = [I; 0] +
+  O(ε)`, `subX_zero`, `inv_near_one`) the monodromy has the blocks of
+  `BlockDecoupling.block_boundary_third` with `Q₁ = R₁ = R₂ = 0`, `M = G₁`, `N = T G₂ + T²G₁²/2`,
+  `N₃ = T G₃ + T²(G₁G₂ + G₂G₁)/2 + T³G₁³/6` (`taylorN`, `taylorN3`, `ypoly_expansion`), and
+  `K_eff = T² (det G₂ + mixedDet(G₁, G₃))` (`taylor_third_reduction`).
+* Verdict (`core_third_order`): on `|a₁| = |b₁|`, `Re a₁ < 0` (the first-order boundary) with
+  `secondM = Re(a₁ā₂ − b₁b̄₂) = 0`, the sign of `thirdK = |a₂|² − |b₂|² + 2 Re(a₁ā₃ − b₁b̄₃)`
+  decides: positive gives every Floquet multiplier inside the unit circle, negative Floquet
+  instability, for all small `ε > 0`; in physical coordinates `physical_transfer`,
+  `physical_third_order`.
+
+Scope.
+* Generic: block cores on `Fin 2 ⊕ Y` (`Y` finite) with the critical pair `±jω/2` in real modal
+  form, a stable block `A_s` with `ρ(e^{TA_s}) < 1` (`T = 2π/ω`, `ω > 0`), the modulation
+  `ε Re{A₁ e^{jωt}}` and the constant perturbation `εB` on all four blocks; `fullB` with
+  `s = d = 0` (damping and detuning belong to `B`); statements for all sufficiently small `ε > 0`.
+* The first-order data are `a₁ = u B₁₁ r` (the shift `BlockAveraging.shiftRe B + j shiftIm B`) and
+  `b₁ = ū (Ā₁₁/2) r = ḡ/2` (`g` the pump); the second-order quantity `secondM` is the value of
+  `Re(a₁ā₂ − b₁b̄₂)`; its identification with `BlockCoreClosedForm.blockMixed` is not stated here
+  (the three-state instances evaluate it directly,
+  `theorem/ParametricResonance/ThreeStateThirdOrder.lean`).
+* Not covered: the equality of `thirdK` with the Picard quantity `BlockThirdOrder.frameThird`
+  (`T² thirdK = frameThird` is expected; both criteria decide the same multipliers, so their signs
+  cannot disagree); fourth and higher orders.
+* Generic mathematics; no model family.
+
+Source: the wave-9 question of this library (the next order on `blockMixed = 0`); the reduction of
+a linear periodic system to an invariant (Floquet) subbundle by a near-identity harmonic
+transformation, the method of normal forms for linear periodic systems (Yakubovich–Starzhinskii,
+*Linear Differential Equations with Periodic Coefficients*; Nayfeh–Mook, *Nonlinear
+Oscillations*, Ch. 5); `BlockDecoupling.block_boundary_third`,
+`BlockCoreClosedForm.isUnit_sylv_of_spectralRadius`, `BlockThirdOrder.monodromy_fullB_frame`,
+`BlockBoundary.frame_blocks_two`, `Dynamics.eq_variationOfConstants_of_hasDerivAt`
+(`theorem/ParametricResonance/BlockDecoupling.lean`,
+`theorem/ParametricResonance/BlockCoreClosedForm.lean`,
+`theorem/ParametricResonance/BlockThirdOrder.lean`).
+
+Results.
+* `HData`, `cj`, `c0`, `HData.lin`, `HData.res`, `HData.solve`, `HData.a1` … `HData.b3`,
+  `HData.rhs1` … `HData.rhs3`, `HData.c1` … `HData.c3`, `HData.Λ` — the harmonic recursion.
+* `HData.solve_spec`, `HData.coeff0` … `HData.coeff3`, `HData.c1_eq_zero`, `HData.c2_eq_zero`,
+  `HData.c3_eq_zero` — the harmonic equations and supports.
+* `hr`, `HData.eh`, `HData.ev`, `HData.modC`, `HData.eh_add`, `HData.star_eh`,
+  `HData.hasDerivAt_eh`, `HData.hasDerivAt_ev`, `HData.ev_add`, `HData.ev_sub`, `HData.ev_smul`,
+  `HData.ev_mulVec`, `HData.ev_lin`, `HData.ev_cj`, `HData.hasDerivAt_ev_of_coeff` — harmonic
+  sums.
+* `HData.ode_orders`, `HData.zeta`, `HData.aE`, `HData.bE`, `HData.zeta'`, `HData.hasDerivAt_zeta`,
+  `HData.residual_eq`, `HData.norm_eh`, `HData.norm_ev_le`, `HData.norm_modC_le`,
+  `HData.resConst`, `HData.resConst_nonneg`, `HData.norm_residual_le` — the approximate solution.
+* `modV`, `modU`, `modU_mul_modV`, `modV_mul_modU`, `modV_cj`, `realify`, `realify2`,
+  `realify_add`, `realify_sub`, `realify_mulVec`, `realify_conj`, `norm_realify_le`,
+  `det_realify2`, `trace_realify2`, `mixedDet_realify2`, `coreData`, `fullB_modal` — real and
+  modal coordinates.
+* `norm_sub_transition_le` — variation of constants for an approximate matrix solution.
+* `subX`, `subX'`, `subG`, `realV`, `hasDerivAt_subX`, `subX_residual`, `HData.ev_antiperiodic`,
+  `HData.zeta_antiperiodic`, `HData.norm_zeta_le`, `HData.abConst`, `norm_realify2_le`,
+  `norm_modN_le`, `ypoly`, `ypoly'`, `hasDerivAt_ypoly`, `ypoly'_sub`, `norm_ypoly_le`, `mulR`,
+  `resolvent_of_spectralRadius`, `subX_monodromy` — the subbundle over one period.
+* `inv_near_one`, `taylor_third_reduction`, `taylorN`, `taylorN3`, `ypoly_expansion`, `subG_eq`,
+  `subX_zero`, `basisW`, `basisWinv`, `basis_conj`, `basis_estimates` — the basis of the
+  subbundle.
+* `thirdK`, `secondM`, `core_third_order`, `physical_transfer`, `physical_third_order` — the
+  verdict.
+
+Corrections.
+* The stable block does not enter through `e^{TA_s}` at third order either: only the resolvents
+  `(jmν − A_s)⁻¹`, `m = ±1, ±3`, and squares of them occur in `thirdK`.
+
+Family and connection conclusions.
+None: static evidence on linear periodic systems (Floquet multipliers).
+-/
 
 noncomputable section
 namespace powerlib.ParametricResonance.BlockThirdOrderClosedForm
@@ -728,7 +823,8 @@ def modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ := fromBlocks !![1, 1; -I, I] 
 /-- Its inverse: the rows `u = (1, j)/2`, `ū`, `e_yᵀ`. -/
 def modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ := fromBlocks !![1 / 2, I / 2; 1 / 2, -(I / 2)] 0 0 1
 
-@[tmio T, powerlib_foundation] theorem modU_mul_modV : (modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) * modV = 1 := by
+@[tmio T, powerlib_foundation] theorem modU_mul_modV :
+    (modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) * modV = 1 := by
   have h : !![(1 / 2 : ℂ), I / 2; 1 / 2, -(I / 2)] * !![1, 1; -I, I] = 1 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;>
       ring_nf <;> simp [Complex.I_sq] <;> norm_num
@@ -736,7 +832,8 @@ def modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ := fromBlocks !![1 / 2, I / 2;
   simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, Matrix.mul_one, h]
   exact Matrix.fromBlocks_one
 
-@[tmio T, powerlib_foundation] theorem modV_mul_modU : (modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) * modU = 1 := by
+@[tmio T, powerlib_foundation] theorem modV_mul_modU :
+    (modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) * modU = 1 := by
   have h : !![(1 : ℂ), 1; -I, I] * !![1 / 2, I / 2; 1 / 2, -(I / 2)] = 1 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;>
       ring_nf <;> simp [Complex.I_sq] <;> norm_num
@@ -908,7 +1005,8 @@ omit [Fintype Y] [DecidableEq Y] in
     [DecidableEq n] {𝒜 : ℝ → Matrix n n ℝ} (hA : Continuous 𝒜) {L : ℝ} (hL : ∀ t, ‖𝒜 t‖ ≤ L)
     {Z Z' : ℝ → Matrix n (Fin 2) ℝ} (hZ : ∀ t, HasDerivAt Z (Z' t) t) (hZ' : Continuous Z')
     {T δ : ℝ} (hT : 0 ≤ T) (hδ : ∀ t ∈ Icc 0 T, ‖Z' t - 𝒜 t * Z t‖ ≤ δ) :
-    ‖Z T - Periodic.transition 𝒜 T 0 * Z 0‖ ≤ T * (‖(1 : Matrix n n ℝ)‖ * Real.exp (L * T)) * δ := by
+    ‖Z T - Periodic.transition 𝒜 T 0 * Z 0‖ ≤
+      T * (‖(1 : Matrix n n ℝ)‖ * Real.exp (L * T)) * δ := by
   have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
   have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hδ 0 ⟨le_rfl, hT⟩)
   have hZc : Continuous Z := continuous_iff_continuousAt.2 fun t => (hZ t).continuousAt
@@ -930,7 +1028,8 @@ omit [Fintype Y] [DecidableEq Y] in
       abel
   have hvoc := Dynamics.eq_variationOfConstants_of_hasDerivAt hA continuous_const huc hx 0 T
   have e : (Z T - Periodic.transition 𝒜 T 0 * Z 0) *ᵥ v =
-      ∫ τ in (0 : ℝ)..T, LinearSystems.stateTransitionMatrix 𝒜 T τ *ᵥ ((1 : Matrix n n ℝ) *ᵥ u τ) := by
+      ∫ τ in (0 : ℝ)..T,
+        LinearSystems.stateTransitionMatrix 𝒜 T τ *ᵥ ((1 : Matrix n n ℝ) *ᵥ u τ) := by
     rw [Matrix.sub_mulVec, ← Matrix.mulVec_mulVec]
     rw [hvoc]
     simp only [Periodic.transition]
@@ -1361,7 +1460,8 @@ whose residual is `realify (V ρ) · Y(t) − (t³/6) X G⁴`). -/
   set Kz := (∑ m ∈ hr, ‖(c0 m : Fin 2 ⊕ Y → ℂ)‖) + (∑ m ∈ hr, ‖D.c1 m‖) +
     (∑ m ∈ hr, ‖D.c2 m‖) + ∑ m ∈ hr, ‖D.c3 m‖
   have hKz : 0 ≤ Kz := by
-    have hc := fun (c : ℤ → Fin 2 ⊕ Y → ℂ) => Finset.sum_nonneg (s := hr) fun m _ => norm_nonneg (c m)
+    have hc := fun (c : ℤ → Fin 2 ⊕ Y → ℂ) =>
+      Finset.sum_nonneg (s := hr) fun m _ => norm_nonneg (c m)
     have q0 := hc c0; have q1 := hc D.c1; have q2 := hc D.c2; have q3 := hc D.c3
     positivity
   set KX := 2 * (KV * Kz)
@@ -1578,7 +1678,8 @@ def taylorN3 (T : ℝ) (G₁ G₂ G₃ : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (F
     rw [norm_smul, Real.norm_of_nonneg hε]
     have := mul_le_of_le_one_left (norm_nonneg W) hε1
     simp only [hh, g1]; linarith
-  have h1 : ‖(T ^ 2 / 2) • (W * W + G₁ * G₃ + G₃ * G₁)‖ ≤ T ^ 2 / 2 * (w * w + g1 * g3 + g3 * g1) := by
+  have h1 : ‖(T ^ 2 / 2) • (W * W + G₁ * G₃ + G₃ * G₁)‖ ≤
+      T ^ 2 / 2 * (w * w + g1 * g3 + g3 * g1) := by
     rw [norm_smul, Real.norm_of_nonneg (by positivity)]
     refine mul_le_mul_of_nonneg_left (norm_add₃_le.trans ?_) (by positivity)
     have a := (linfty_opNorm_mul W W).trans (mul_le_mul hw hw (norm_nonneg _) (by positivity))
@@ -1722,7 +1823,8 @@ def basisWinv (Xc : Matrix (Fin 2) (Fin 2) ℝ) (Xy : Matrix Y (Fin 2) ℝ) (ε 
     congr 1
     · rw [h2, Matrix.zero_mul, add_zero]
     · rw [Matrix.mul_zero, Matrix.zero_mul, add_zero]
-    · simp only [Matrix.mul_neg, Matrix.mul_smul, Matrix.smul_mul, Matrix.one_mul, ← Matrix.mul_assoc,
+    · simp only [Matrix.mul_neg, Matrix.mul_smul, Matrix.smul_mul, Matrix.one_mul,
+        ← Matrix.mul_assoc,
         smul_smul, mul_inv_cancel₀ hε, inv_mul_cancel₀ hε, one_smul, Matrix.mul_assoc Xy Xc⁻¹,
         add_neg_cancel]
     · rw [Matrix.mul_zero, zero_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
@@ -2045,5 +2147,90 @@ monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbund
     exact BlockAveraging.spectrum_conj hWi hμ
 
 end Verdict
+
+
+/-! ## Physical coordinates -/
+
+section Physical
+
+variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+
+/-- **From the modal core to physical coordinates.** If `Q A₀c P = diag(base(0, ω/2), A_s)`
+(`P Q = Q P = 1`), Schur stability (eigenvector form) and Floquet instability of the modal core
+`fullB 0 0 ω A_s (Q A₁ P) (Q A₀' P) ε`, for all small `ε > 0`, transfer to the physical system
+`A₀c + ε(A₀' + Re{A₁ e^{jωt}})` (`BlockAveraging.physJ_eq`, `BlockAveraging.transition_conj`,
+`BlockAveraging.eig_conj`, `BlockAveraging.spectrum_conj`). -/
+@[tmio T, powerlib_foundation] theorem physical_transfer {ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) :
+    ((∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.fullB 0 0 ω As
+          (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+    ((∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (BlockAveraging.fullB 0 0 ω As
+        (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) ε)
+          (2 * Real.pi / ω)) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω)) := by
+  set B := Q * A0' * P
+  set Aq := Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)
+  have hT : 0 ≤ 2 * Real.pi / ω := by positivity
+  have hfun : ∀ ε, BlockAveraging.physJ A0c A0' A1 ω ε =
+      fun t => P * BlockAveraging.fullB 0 0 ω As Aq B ε t * Q := fun ε =>
+    funext fun t => BlockAveraging.physJ_eq hPQ hA0 A0' A1 ε t
+  refine ⟨fun hst => ?_, fun hun => ?_⟩
+  · filter_upwards [hst] with ε hε
+    intro μ v hv hμ
+    rw [hfun, Periodic.monodromy, zero_add,
+      BlockAveraging.transition_conj (BlockAveraging.continuous_fullB _ _ _ _ _ _ _) hPQ hQP hT]
+      at hμ
+    obtain ⟨hw, hw'⟩ := BlockAveraging.eig_conj hPQ hQP hv hμ
+    exact hε μ _ hw (by rw [Periodic.monodromy, zero_add]; exact hw')
+  · filter_upwards [hun] with ε hε
+    obtain ⟨ρ, hρm, hn1⟩ := hε
+    refine ⟨ρ, ?_, hn1⟩
+    rw [hfun, Periodic.monodromy, zero_add,
+      BlockAveraging.transition_conj (BlockAveraging.continuous_fullB _ _ _ _ _ _ _) hPQ hQP hT]
+    rw [Periodic.monodromy, zero_add] at hρm
+    exact BlockAveraging.spectrum_conj hQP hρm
+
+/-- **The third-order verdict in physical coordinates.** Let `Q A₀c P = diag(base(0, ω/2), A_s)`
+(`P Q = Q P = 1`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`) and let the modal data
+`D = coreData ω A_s (Q A₁ P) (Q A₀' P)` lie on the first-order boundary `|a₁| = |b₁|`,
+`Re a₁ < 0`, with `secondM D = 0`. Then `thirdK D > 0` gives every Floquet multiplier of
+`A₀c + ε(A₀' + Re{A₁ e^{jωt}})` inside the unit circle and `thirdK D < 0` Floquet instability,
+for all small `ε > 0` (`core_third_order` and `physical_transfer`). -/
+@[tmio T, powerlib_foundation] theorem physical_third_order {ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (ha : (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)).a1.re
+      < 0)
+    (hb : ‖(coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P)).a1‖ =
+      ‖(coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)).b1‖)
+    (hm : secondM (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+      (Q * A0' * P)) = 0) :
+    (0 < thirdK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P)) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+    (thirdK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P)) < 0 →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω)) := by
+  obtain ⟨hst, hun⟩ := core_third_order hω As _ _ hρ ha hb hm
+  obtain ⟨t1, t2⟩ := physical_transfer hω hPQ hQP As hA0 A0' A1
+  exact ⟨fun h => t1 (hst h), fun h => t2 (hun h)⟩
+
+end Physical
 
 end powerlib.ParametricResonance.BlockThirdOrderClosedForm

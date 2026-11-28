@@ -1,6 +1,58 @@
 import theorem.ParametricResonance.BlockDecoupling
 
-/-! # HEADER -/
+/-! # Block monodromies at third order: the frame expansion and the Picard decision
+
+`BlockBoundary.frame_blocks_two` expands a frame monodromy `diag(−I, E) Φ_z(T)` (`Φ_z` the
+transition matrix of `ż = εF(t) z`) to the order that decides the first-order boundary at second
+order. On the degenerate boundary `mixedDet(M, N_eff) = 0` the decision needs one order more
+(`BlockDecoupling.block_boundary_third`: `P` to `ε³`, `Q`, `R` to `ε²`, `S` to `ε`). This file
+supplies that expansion with an explicit constant and the resulting decision for frame
+monodromies and for the cores of `BlockAveraging`.
+
+* `frame_blocks_three`: with `F̄ = (1/T)∫₀ᵀ F`, `N₂ = Boundary.secondTerm F T`,
+  `N₃ = ThirdOrder.thirdTerm F T`, for `0 < ε ≤ 1`
+  `P = −(I + εT F̄₁₁ + ε² (N₂)₁₁ + ε³ (N₃)₁₁) + O(ε⁴)`, `Q = −εT F̄₁₂ − ε² (N₂)₁₂ + O(ε³)`,
+  `R = εT E F̄₂₁ + ε² E (N₂)₂₁ + O(ε³)`, `S = E + εT E F̄₂₂ + O(ε²)`, all with the constant
+  `(1 + ‖E‖)(‖N₂‖ + ‖N₃‖ + (M_F T)⁴ ‖I‖ e^{M_F T})` (`ThirdOrder.monodromy_expansion_three`).
+* `frame_boundary_third`: on `det F̄₁₁ = 0 > tr F̄₁₁` and `mixedDet(F̄₁₁, effSecond F T E) = 0`
+  the sign of `frameThird F T E = det N_eff + T mixedDet(F̄₁₁, N_eff3)`,
+  `N_eff3 = effThirdFrame F T E` (`BlockDecoupling.effThird` of the frame blocks), decides.
+* `averagingB_boundary_third`: the same for the first-order-shifted cores
+  `BlockAveraging.fullB s d ω A_s A₁ B ε` (`monodromy_fullB_frame`: their monodromy is the frame
+  monodromy of the standard form `BlockAveraging.FzcB`).
+
+The quantity `frameThird` is a function of Picard integrals of the standard form and of
+`E = e^{TA_s}`; its evaluation in closed form, free of `e^{TA_s}`, is the separate criterion of
+`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` (`core_third_order`, by the harmonic
+recursion).
+
+Scope.
+* Generic: real block matrices on `Fin 2 ⊕ Y` (`Y` finite) with the operator `L∞` norm, `F`
+  continuous and bounded, `T > 0`, `ρ(E) < 1` for the complexified `E`; statements for all
+  sufficiently small `ε > 0`.
+* Cores: `BlockAveraging.fullB s d ω A_s A₁ B ε`, `ω > 0`, `T = 2π/ω`, on the first-order
+  boundary with positive first-order damping and `mixedDet(M, N_eff) = 0`.
+* Generic mathematics; no model family.
+
+Source: the wave-9 question of this library (the next order on the degenerate boundary left by
+`BlockBoundary.averagingB_boundary` and `theorem/ParametricResonance/BlockCoreClosedForm.lean`);
+`BlockDecoupling.block_boundary_third`, `BlockDecoupling.effThird`
+(`theorem/ParametricResonance/BlockDecoupling.lean`), `ThirdOrder.monodromy_expansion_three`
+(`theorem/ParametricResonance/ThirdOrderBoundary.lean`), `BlockBoundary.frame_blocks_two`,
+`BlockAveraging.transition_fullB`.
+
+Results.
+* `frame_blocks_three` — the frame monodromy to third order with explicit constant.
+* `effThirdFrame`, `frameThird`, `frame_boundary_third` — the third-order decision of a frame
+  monodromy.
+* `monodromy_fullB_frame`, `averagingB_boundary_third` — the cores of `BlockAveraging`.
+
+Corrections.
+None: an extension (the case `mixedDet(M, N_eff) = 0` of `BlockBoundary.averagingB_boundary`).
+
+Family and connection conclusions.
+None: static evidence on linear periodic systems (Floquet multipliers).
+-/
 
 noncomputable section
 namespace powerlib.ParametricResonance.BlockThirdOrder
@@ -240,7 +292,8 @@ standard form `BlockAveraging.FzcB` (`T = 2π/ω`). -/
         (BlockAveraging.expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t => ε •
           BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B t) (2 * Real.pi / ω) 0).toBlocks₂₁)
         (BlockAveraging.expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t => ε •
-          BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B t) (2 * Real.pi / ω) 0).toBlocks₂₂) := by
+          BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B t) (2 * Real.pi / ω)
+          0).toBlocks₂₂) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
   rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullB s d ω hT.le As A B ε,
     psi_period' hω, psi_mul_blocks', Periodic.monodromy, zero_add]
@@ -254,15 +307,15 @@ standard form `BlockAveraging.FzcB` (`T = 2π/ω`). -/
 `K_eff = frameThird F_z T e^{TA_s}` decides: `K_eff > 0` puts every Floquet multiplier inside the
 unit circle, `K_eff < 0` gives Floquet instability, for all small `ε > 0`. -/
 @[tmio T, powerlib_foundation] theorem averagingB_boundary_third {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
-    (hs : 0 < s - BlockAveraging.shiftRe B)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (hs : 0 < s - BlockAveraging.shiftRe B)
     (hb : (s - BlockAveraging.shiftRe B) ^ 2 + (d - BlockAveraging.shiftIm B) ^ 2 =
       ‖Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2‖ ^ 2)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     (hmix : mixedDet (slowFlowMatrix (s - BlockAveraging.shiftRe B) (d - BlockAveraging.shiftIm B)
         (Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2))
-      (BlockBoundary.effSecond (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
-        (BlockAveraging.expS As (2 * Real.pi / ω))) = 0) :
+      (BlockBoundary.effSecond (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+        (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω))) = 0) :
     (0 < frameThird (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
         (BlockAveraging.expS As (2 * Real.pi / ω)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
