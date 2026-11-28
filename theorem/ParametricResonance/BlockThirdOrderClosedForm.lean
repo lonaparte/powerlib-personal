@@ -34,14 +34,15 @@ in closed form, through an approximate critical Floquet subbundle built from har
 * Verdict (`core_third_order`): on `|a₁| = |b₁|`, `Re a₁ < 0` (the first-order boundary) with
   `secondM = Re(a₁ā₂ − b₁b̄₂) = 0`, the sign of `thirdK = |a₂|² − |b₂|² + 2 Re(a₁ā₃ − b₁b̄₃)`
   decides: positive gives every Floquet multiplier inside the unit circle, negative Floquet
-  instability, for all small `ε > 0`; in physical coordinates `physical_transfer`,
-  `physical_third_order`.
+  instability, for all small `ε > 0`; for cores with damping and detuning in the pair
+  `core_third_order_sd`; in physical coordinates `physical_transfer`, `physical_third_order`.
 
 Scope.
 * Generic: block cores on `Fin 2 ⊕ Y` (`Y` finite) with the critical pair `±jω/2` in real modal
   form, a stable block `A_s` with `ρ(e^{TA_s}) < 1` (`T = 2π/ω`, `ω > 0`), the modulation
   `ε Re{A₁ e^{jωt}}` and the constant perturbation `εB` on all four blocks; `fullB` with
-  `s = d = 0` (damping and detuning belong to `B`); statements for all sufficiently small `ε > 0`.
+  `s = d = 0` (damping and detuning belong to `B`; `fullB_sd`, `core_third_order_sd` for the
+  general cores); statements for all sufficiently small `ε > 0`.
 * The first-order data are `a₁ = u B₁₁ r` (the shift `BlockAveraging.shiftRe B + j shiftIm B`) and
   `b₁ = ū (Ā₁₁/2) r = ḡ/2` (`g` the pump); the second-order quantity `secondM` is the value of
   `Re(a₁ā₂ − b₁b̄₂)`; its identification with `BlockCoreClosedForm.blockMixed` is not stated here
@@ -87,8 +88,8 @@ Results.
 * `inv_near_one`, `taylor_third_reduction`, `taylorN`, `taylorN3`, `ypoly_expansion`, `subG_eq`,
   `subX_zero`, `basisW`, `basisWinv`, `basis_conj`, `basis_estimates` — the basis of the
   subbundle.
-* `thirdK`, `secondM`, `core_third_order`, `physical_transfer`, `physical_third_order` — the
-  verdict.
+* `thirdK`, `secondM`, `core_third_order`, `fullB_sd`, `core_third_order_sd`,
+  `physical_transfer`, `physical_third_order` — the verdict.
 
 Corrections.
 * The stable block does not enter through `e^{TA_s}` at third order either: only the resolvents
@@ -2145,6 +2146,40 @@ monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbund
     refine ⟨μ, ?_, hμ1⟩
     rw [hΦeq]
     exact BlockAveraging.spectrum_conj hWi hμ
+
+/-- **The cores with damping and detuning in the critical pair.** `fullB s d ω A_s A₁ B ε` is the
+core `fullB 0 0 ω A_s A₁ B'` with `B' = B + diag(slowFlowMatrix s d 0, 0)`: the first-order damping
+`s` and detuning `d` of the pair are part of the constant perturbation. -/
+@[tmio T, powerlib_foundation] theorem fullB_sd (s d ω : ℝ) (As : Matrix Y Y ℝ)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) :
+    BlockAveraging.fullB s d ω As A B ε =
+      BlockAveraging.fullB 0 0 ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) ε := by
+  funext t
+  ext (i | i) (j | j) <;> (try fin_cases i) <;> (try fin_cases j) <;>
+    simp [BlockAveraging.fullB, BlockAveraging.fullN, TwoToOne.base, slowFlowMatrix] <;> ring
+
+/-- **Every block core at third order** (`core_third_order` for `fullB s d ω A_s A₁ B ε`, through
+`fullB_sd`): with `D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))` on `|a₁| = |b₁|`,
+`Re a₁ < 0`, `secondM D = 0`, the sign of `thirdK D` decides, for all small `ε > 0`. In particular
+this decides the degenerate boundary `coreMixed = 0` of `ThreeStateCore.three_state_boundary` and
+`blockMixed = 0` of `BlockCoreClosedForm.block_boundary`. -/
+@[tmio T, powerlib_foundation] theorem core_third_order_sd {s d ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (ha : (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0)
+    (hb : ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ =
+      ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖)
+    (hm : secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0) :
+    (0 < thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) < 0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω)) := by
+  simp only [fullB_sd s d ω As A B]
+  exact core_third_order hω As A _ hρ ha hb hm
 
 end Verdict
 
