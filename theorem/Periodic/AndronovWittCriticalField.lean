@@ -1,4 +1,4 @@
-import theorem.Periodic.PoincareMapJet
+import theorem.Periodic.PoincareMapJetClosedForm
 import theorem.Periodic.AndronovWittCritical
 import theorem.Periodic.DegenerateFlipOrbit
 
@@ -13,7 +13,7 @@ namespace powerlib.Periodic.AndronovWittCriticalField
 
 open Set Matrix Function Filter Topology
 open scoped Matrix.Norms.Operator
-open FlowDerivative FlipOrbit PoincareSection PoincareMapJet
+open FlowDerivative FlipOrbit PoincareSection PoincareMapJet PoincareMapJetClosedForm
 
 variable {n : ℕ} {f : (Fin n → ℝ) → Fin n → ℝ} {K : NNReal}
 
@@ -191,5 +191,34 @@ orbitally unstable (`AndronovWittCritical.orbit_unstable_of_cubicCoeff_pos`). -/
   simp only [← DegenerateFlipOrbit.bilin_apply] at hk ha hb
   exact AndronovWittCritical.orbit_unstable_of_cubicCoeff_pos hfK hxs hT hper hne hr hsT hsec hPp
     hPD hv hw hwv hS hC hρ hTay hk ha hb
+
+/-! ## The coefficients read by the critical eigenvector -/
+
+/-- **The left critical eigenvector does not see the projection.** If `wmᵀ Mm = μ wmᵀ` with
+`μ ≠ 0` for `Mm = sectionMatrix M f(p)` (the eigenvalue `−1` of the flip, `+1` of the fold),
+then `wm ⬝ f(p) = 0` (`Mm f(p) = 0`, `PoincareSection.sectionMatrix_maps`), so the coefficients
+of the reductions are read on the unprojected parts of
+`theorem/Periodic/PoincareMapJetClosedForm.lean`: `wm ⬝ Π₂(a, b) = wm ⬝ W₂(a, b)` and
+`wm ⬝ Π₃(e, e, e) = wm ⬝ W₃(e)`. The flip coefficient is thus
+`(wm ⬝ W₂(vm, vm))² + wm ⬝ W₃(vm) + wm ⬝ (W₂(vm, k) + W₂(k, vm))`, in terms of `f(p)`, `Df(p)`,
+`D²f(p)`, the monodromy and the second and third variations `P₂(T)`, `P₃(T)`. -/
+@[tmio T, powerlib_foundation] theorem dotProduct_poincareJet (hf : ContDiff ℝ 2 f)
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {wm : Fin n → ℝ} {μ : ℝ} (hμ : μ ≠ 0)
+    (hw : wm ᵥ* sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) = μ • wm) :
+    wm ⬝ᵥ f (xs 0) = 0 ∧
+      (∀ a b, wm ⬝ᵥ poincareJet f xs T 2 ![a, b] = wm ⬝ᵥ quadPart f xs T a b) ∧
+      ∀ e, wm ⬝ᵥ poincareJet f xs T 3 (fun _ => e) = wm ⬝ᵥ cubicPart f xs T e := by
+  have hMv := monodromy_mulVec_velocity (hf.of_le (by norm_num)) hxs hT hper
+  have hkill := (sectionMatrix_maps (M := monodromy (variationalMatrix f xs) T 0) hne).2 hMv
+  have h0 : wm ⬝ᵥ f (xs 0) = 0 := by
+    have h1 : wm ⬝ᵥ (sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ
+        f (xs 0)) = μ * (wm ⬝ᵥ f (xs 0)) := by
+      rw [Matrix.dotProduct_mulVec, hw, smul_dotProduct, smul_eq_mul]
+    rw [hkill, dotProduct_zero] at h1
+    exact (mul_eq_zero.1 h1.symm).resolve_left hμ
+  refine ⟨h0, fun a b => ?_, fun e => ?_⟩
+  · rw [poincareJet_two, dotProduct_sub, dotProduct_smul, h0, smul_zero, sub_zero]
+  · rw [poincareJet_three hf, dotProduct_sub, dotProduct_smul, h0, smul_zero, sub_zero]
 
 end powerlib.Periodic.AndronovWittCriticalField
