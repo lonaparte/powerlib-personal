@@ -213,7 +213,7 @@ variable (D)
     c0_ne (show -m ≠ 1 by omega)]
   simp [cj_zero]
 
-@[tmio T, powerlib_foundation] private theorem c1_eq_zero {m : ℤ}
+@[tmio T, powerlib_foundation] theorem c1_eq_zero {m : ℤ}
     (h : m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3) : D.c1 m = 0 := by
   rw [c1, D.rhs1_eq_zero h, solve_zero]
 
@@ -228,7 +228,7 @@ variable (D)
     simp [cj_zero]
   exact e
 
-@[tmio T, powerlib_foundation] private theorem c2_eq_zero {m : ℤ}
+@[tmio T, powerlib_foundation] theorem c2_eq_zero {m : ℤ}
     (h : m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5) : D.c2 m = 0 := by
   rw [c2, D.rhs2_eq_zero h, solve_zero]
 
@@ -246,7 +246,7 @@ variable (D)
     simp [cj_zero]
   exact e
 
-@[tmio T, powerlib_foundation] private theorem c3_eq_zero {m : ℤ}
+@[tmio T, powerlib_foundation] theorem c3_eq_zero {m : ℤ}
     (h : m ≠ -5 ∧ m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5 ∧ m ≠ 7) : D.c3 m = 0 := by
   rw [c3, D.rhs3_eq_zero h, solve_zero]
 
