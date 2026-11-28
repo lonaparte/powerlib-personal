@@ -3,8 +3,65 @@ import theorem.Periodic.PoincareSection
 
 /-! # The Taylor expansion of the Poincaré map and of the return time, to any order
 
-HEADER
+For `ẋ = f(x)` with a nonconstant `T`-periodic orbit `x_*`, `p = x_*(0)`, `v = f(p) ≠ 0`, the
+Poincaré map of the section `Σ = {v ⬝ (ξ − p) = 0}` is `Π(ξ) = x(τ(ξ); ξ)`
+(`theorem/Periodic/PoincareSection.lean`). Its expansion follows from that of the flow at the fixed
+time `T` (`theorem/Periodic/PeriodMapJet.lean`: `x(T; p + e) = p + u(e)` with
+`u(e) = ∑_{1 ≤ j ≤ N} P_j(T)(e, …, e) + O(‖e‖^{N+1})`) and from the expansion in time: along a
+solution `d^m x/dt^m = F_m(x)` for the iterated Lie derivatives `F₀ = id`, `F_{m+1} = DF_m f`
+(`lieDeriv`), so Taylor's theorem in time gives
+`x(T + s; ξ) = ∑_{m ≤ N} (s^m/m!) F_m(x(T; ξ)) + O(|s|^{N+1})` uniformly near `(p, 0)`
+(`norm_sub_sum_taylor_le`, `exists_flow_time_taylor`). With `F_m` expanded at `p`
+(`exists_lieDeriv_taylor`), `Π(p + e) = H(u(e), σ(e)) + O(‖e‖^{N+1})`, `σ(e) = τ(p + e) − T`, for
+the polynomial `H(u, s) = ∑_{m + k ≤ N} s^m/(m! k!) D^kF_m(p)(u, …, u)`, the partial sum of the
+**section series** on `E × ℝ` (`sectionSeries`, `sectionSeries_partialSum`; `h₁(u, s) = u + s v`).
+The section equation `v ⬝ (Π(p + e) − p) = 0` is solved order by order
+(`ImplicitJet.implicit_jet`):
+`τ(p + e) = T + ∑_{1 ≤ j ≤ N} τ_j(e, …, e) + O(‖e‖^{N+1})` and
+`Π(p + e) = p + ∑_{1 ≤ j ≤ N} Π_j(e, …, e) + O(‖e‖^{N+1})`, with `τ_j = −(v ⬝ W_j)/(v ⬝ v)`,
+`Π_j = W_j + τ_j v` (`returnTimeJet`, `poincareJet`), `W_j` the composite coefficient of order `j`
+of the section series along `(P(T), τ_1, …, τ_{j−1}, 0, …)`: a recursion in the flow jets
+`P_j(T)`, `v` and the derivatives at `p` of the Lie derivatives. At order one
+`τ₁(e) = −(v ⬝ M e)/(v ⬝ v)` and `Π₁ = sectionMatrix M v` (`returnTimeJet_one`,
+`poincareJet_one`); the orders two and three in closed form are
+`theorem/Periodic/PoincareMapJetClosedForm.lean`. This is the Taylor hypothesis of the critical
+cases of `theorem/Periodic/AndronovWittCritical.lean`, derived from the field
+(`exists_poincareMap_jet`; `theorem/Periodic/AndronovWittCriticalField.lean`).
 
+Scope.
+* `ẋ = f(x)` on `ℝ^{Fin n}` (sup norm), `f` of class `C^{N+1}` (`N ≥ 1`) and globally
+  `K`-Lipschitz (the flow `FlowDerivative.flow` on `[0, ∞)`), `x_*` a global `T`-periodic solution
+  with `f(x_*(0)) ≠ 0`. `C^{N+1}` is the regularity of the period-map expansion of order `N`
+  (`PeriodMapJet.periodMap_jet_of_contDiff`); the Lie derivatives need `C^N` only.
+* The return time is any `τ` with `τ(p) = T`, differentiable at `p`, whose Poincaré map lies on
+  the section near `p` (`poincareMap_jet`), for instance that of
+  `PoincareSection.exists_poincareMap` (`exists_poincareMap_jet`: remainder bounds `C ‖e‖^{N+1}`
+  for `‖e‖ ≤ ρ`; the constants are stated to exist).
+* The expansions hold for all displacements `e`, not only on the section; the coefficients are
+  multilinear maps, not necessarily symmetric.
+* Generic mathematics; no model family.
+
+Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poincaré map of a
+cycle) and §5.4 (its Taylor coefficients through the return time); Hartman, *Ordinary
+Differential Equations*, Ch. V (the higher variational equations); the open item of
+`theorem/Periodic/AndronovWittCritical.lean` (Scope: the cubic Taylor expansion of `Π` is a
+hypothesis; "deriving it from the expansion of the flow (`PeriodMapJet`, `PeriodMapTaylor`)
+through the return time is not done here").
+
+Results.
+* Time: `hasDerivAt_sum_pow_smul`, `norm_sub_sum_taylor_le` (Taylor's theorem in time).
+* Lie derivatives: `lieDeriv`, `contDiff_lieDeriv`, `hasDerivAt_lieDeriv`, `lieDeriv_one`.
+* The section series: `pairTerm`, `pairTerm_apply`, `pairTerm_diag`, `sectionSeries`,
+  `sectionSeries_diag`, `sectionSeries_partialSum`, `sectionSeries_zero`, `sectionSeries_one`.
+* The orbit: `returnTimeJet`, `poincareJet`, `exists_flow_time_taylor`, `exists_lieDeriv_taylor`,
+  `isBigO_poincareMap_sub_sectionSeries`, `isBigO_periodMap_sub_jet`, **`poincareMap_jet`**,
+  **`exists_poincareMap_jet`**, `returnTimeJet_one`, `poincareJet_one`.
+
+Corrections.
+None: an extension (the open item of `theorem/Periodic/AndronovWittCritical.lean`).
+
+Family and connection conclusions.
+None: static evidence on autonomous ODEs (the Taylor expansion of a Poincaré map).
 -/
 
 noncomputable section

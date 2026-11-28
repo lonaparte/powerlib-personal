@@ -1,9 +1,54 @@
 import theorem.Periodic.PeriodMapJet
 
-/-! # Truncated compositions of expansions and the expansion of an implicit section crossing
+/-! # Truncated compositions of expansions and the expansion of a section crossing
 
-HEADER
+A map known to order `N` composed with a map known to order `N` is known to order `N`, with the
+coefficients of Mathlib's formal composition `q ∘ p` (`FormalMultilinearSeries.comp`): for
+`‖e‖ ≤ 1` the partial sum of order `N` of `q` at `∑_{1 ≤ i ≤ N} p_i(e, …, e)` is
+`∑_{j ≤ N} (q ∘ p)_j(e, …, e)` up to `compRem q p N ‖e‖^{N+1}` (`norm_partialSum_comp_sub_le`, from
+`FormalMultilinearSeries.comp_partialSum`), and the partial sums are Lipschitz with their linear
+principal part (`norm_partialSum_sub_sub_le`).
 
+On this rests the expansion of an implicitly defined crossing. Let `h` be a series on `E × ℝ` (a
+state displacement `u` and a time correction `s`) with `h₁(0, s) = s v`, `ℓ` a section functional
+with `ℓ(v) ≠ 0`, and let `P(e) = h(u(e), σ(e)) + O(‖e‖^{N+1})` lie on `ℓ(P(e) − h₀) = 0`, where `u`
+has the jet `U` to order `N` and `σ = O(‖e‖)`. Then the crossing time `σ` and the crossing point
+`P` have expansions of order `N` whose coefficients solve the section equation order by order:
+`S_{k+1} = −ℓ(W_{k+1})/ℓ(v)`, `W_{k+1}` the composite coefficient of order `k + 1` of `h` along
+`(U, S_1, …, S_k, 0, …)` (`secJet`, `returnJet`), and `X_j = (h ∘ (U, S))_j` (`crossJet`), with
+`ℓ(X_j) = 0` (`ell_crossJet`): `implicit_jet`. Only the single block of a composition reads the
+top coefficient (`comp_sub_comp`), so `S_{k+1}` enters the order `k + 1` through `h₁` alone. For
+the Poincaré map of a periodic orbit (`theorem/Periodic/PoincareMapJet.lean`) `u` is the
+displacement of the period map, `σ` the correction of the return time and `h` the section series.
+
+Scope.
+* Real normed spaces; the expansions are `O(‖e‖^{N+1})` as `e → 0` (`Asymptotics.IsBigO` at
+  `𝓝 0`); the constant of the truncated composition is explicit (`compRem`).
+* The coefficients are continuous multilinear maps (`FormalMultilinearSeries`), not necessarily
+  symmetric; only their values on the diagonal enter the expansions.
+* The section is the hyperplane `ℓ = 0` of one functional; the crossing time is scalar.
+* Generic mathematics; no model family.
+
+Source: the composition of formal multilinear series (Mathlib
+`FormalMultilinearSeries.comp_partialSum`); the implicit function theorem solved order by order
+(Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §5.4: the Taylor coefficients of a
+Poincaré map through those of the return time); the open item of
+`theorem/Periodic/AndronovWittCritical.lean` (Scope: deriving the Taylor expansion of `Π` from that
+of the flow "needs the second and third derivatives of the implicit return time").
+
+Results.
+* Truncated compositions: `norm_diag_le`, `norm_sum_diag_le`, `compRem`, `compRem_nonneg`,
+  `norm_partialSum_comp_sub_le`, `fin1_sub`, `norm_partialSum_sub_sub_le`, `comp_congr`,
+  `compAlongComposition_single`, `comp_sub_comp`.
+* The crossing: `pairSeries`, `pairSeries_apply`, `sum_pairSeries`, `secJet`, `returnJet`,
+  `crossJet`, `secJet_of_lt`, `secJet_of_le`, `returnJet_zero`, `returnJet_succ`, `comp_secJet`,
+  `crossJet_succ`, `ell_crossJet`, `exists_bound_sub_comp`, **`implicit_jet`**.
+
+Corrections.
+None: an extension (the expansion of an implicit crossing to every order).
+
+Family and connection conclusions.
+None: static evidence (expansions of maps).
 -/
 
 noncomputable section
@@ -490,8 +535,8 @@ O(‖e‖^{n+2})` (`exists_bound_sub_comp`; the lower orders vanish by `ell_cros
             secJet h U ℓ v k j (fun _ => e) + if j = k + 1 then R else 0 := by
           intro j
           rcases eq_or_ne j (k + 1) with rfl | hj
-          · rw [ite_eq_left rfl, secJet_of_lt h U ℓ v (Nat.lt_succ_self k), secJet_of_le h U ℓ v le_rfl,
-              _root_.zero_apply, zero_add]
+          · rw [ite_eq_left rfl, secJet_of_lt h U ℓ v (Nat.lt_succ_self k),
+              secJet_of_le h U ℓ v le_rfl, _root_.zero_apply, zero_add]
           · have hj' : secJet h U ℓ v (k + 1) j = secJet h U ℓ v k j := Function.update_of_ne hj _ _
             rw [ite_eq_right hj, add_zero, hj']
         rw [Finset.sum_congr rfl fun j _ => ht j, Finset.sum_add_distrib, Finset.sum_ite_eq',

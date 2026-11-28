@@ -2,8 +2,51 @@ import theorem.Periodic.PoincareMapJet
 
 /-! # The Poincaré map and the return time to third order in closed form
 
-HEADER
+The recursion of `theorem/Periodic/PoincareMapJet.lean` at the orders two and three. With
+`p = x_*(0)`, `v = f(p)`, `M` the monodromy, `A₀ = Df(p)`, `D₂ = D²f(p)`, the flow jets
+`P₂ = P₂(T)`, `P₃ = P₃(T)` (`PeriodMapJet.flowJet`, the second and third variations of
+`theorem/Periodic/JetVariation.lean`) and `τ₁(e) = −(v ⬝ M e)/(v ⬝ v)`
+(`PoincareMapJet.returnTimeJet_one`):
 
+* `W₂(a, b) = P₂(a, b) + τ₁(a) A₀ M b + (τ₁(a) τ₁(b)/2) A₀ v` (`quadPart`),
+  `τ₂(a, b) = −(v ⬝ W₂(a, b))/(v ⬝ v)` and `Π₂(a, b) = W₂(a, b) + τ₂(a, b) v`
+  (`returnTimeJet_two`, `poincareJet_two`);
+* on the diagonal, with `u₁ = M e`, `u₂ = P₂(e, e)`, `u₃ = P₃(e, e, e)`, `τ₁ = τ₁(e)`,
+  `τ₂ = τ₂(e, e)`: `W₃(e) = u₃ + τ₁ A₀ u₂ + τ₂ A₀ u₁ + τ₁ τ₂ A₀ v + (τ₁/2) D₂(u₁, u₁)
+  + (τ₁²/2) (D₂(u₁, v) + A₀² u₁) + (τ₁³/6) (D₂(v, v) + A₀² v)` (`cubicPart`),
+  `τ₃(e) = −(v ⬝ W₃(e))/(v ⬝ v)` and `Π₃(e) = W₃(e) + τ₃(e) v` (`returnTimeJet_three`,
+  `poincareJet_three`).
+
+The terms with `τ` come from the time shift along the solution: `ẋ = f`, `ẍ = Df f`,
+`x⃛ = D²f(f, f) + Df Df f` (`F₂ = Df f`, `DF₂ u = D²f(u, f) + Df Df u`, `F₃ = DF₂ f`); the
+projection `Π_j = W_j + τ_j v` keeps the map on the section. The compositions of `2` and `3` are
+enumerated (`univ_composition_two`, `univ_composition_three`).
+
+Scope.
+* As in `theorem/Periodic/PoincareMapJet.lean`; these are identities of the coefficients (no
+  analysis): those of order two hold for every field (Mathlib `fderiv`), those of order three need
+  `f` of class `C²` (the derivative of `F₂ = Df f`).
+* `Π₂`, `τ₂` on every pair (the flip coefficient reads `Π₂(vm, k) + Π₂(k, vm)`), `Π₃`, `τ₃` on the
+  diagonal (what the reductions read).
+* Generic mathematics; no model family.
+
+Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §5.4 (the Taylor
+coefficients of a Poincaré map); the open item of `theorem/Periodic/AndronovWittCritical.lean`
+(Scope: the second and third derivatives of the implicit return time).
+
+Results.
+* `iteratedFDeriv_id_eq_zero`, `lieDeriv_one_eq`, `lieDeriv_two_eq`, `fderiv_lieDeriv_two`,
+  `sectionSeries_two_apply`, `sectionSeries_three_diag` — the section series at the orders two
+  and three.
+* `comp12`, `comp21`, `univ_composition_two`, `univ_composition_three`.
+* `quadPart`, `cubicPart`, `pairSeries_one`, `comp_two`, **`returnTimeJet_two`**,
+  **`poincareJet_two`**, `comp_three`, **`returnTimeJet_three`**, **`poincareJet_three`**.
+
+Corrections.
+None: an extension (closed forms of the coefficients of `PoincareMapJet`).
+
+Family and connection conclusions.
+None: static evidence on autonomous ODEs (the Taylor coefficients of a Poincaré map).
 -/
 
 noncomputable section
@@ -200,7 +243,8 @@ def cubicPart (e : Fin n → ℝ) : Fin n → ℝ :=
 
 /-- **The second coefficient of the return time**: `τ₂(a, b) = −(v ⬝ W₂(a, b))/(v ⬝ v)`. -/
 @[tmio T, powerlib_foundation] theorem returnTimeJet_two (a b : Fin n → ℝ) :
-    returnTimeJet f xs T 2 ![a, b] = -(f (xs 0) ⬝ᵥ quadPart f xs T a b) / (f (xs 0) ⬝ᵥ f (xs 0)) := by
+    returnTimeJet f xs T 2 ![a, b] =
+      -(f (xs 0) ⬝ᵥ quadPart f xs T a b) / (f (xs 0) ⬝ᵥ f (xs 0)) := by
   rw [returnTimeJet, returnJet_succ, _root_.smul_apply,
     ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply, comp_two,
     dotCLM_apply, dotCLM_apply, smul_eq_mul]

@@ -4,8 +4,58 @@ import theorem.Periodic.DegenerateFlipOrbit
 
 /-! # The critical periodic orbit decided from the field: flip and fold without a Taylor hypothesis
 
-HEADER
+`theorem/Periodic/AndronovWittCritical.lean` decides a nonconstant periodic orbit of `ẋ = f(x)`
+with a simple critical nontrivial multiplier `−1` (flip) or `+1` (fold), the others inside the unit
+circle, through the centre-manifold reductions of its Poincaré map `Π`, with the cubic Taylor
+expansion of `Π` at `p = x_*(0)` as a hypothesis. Here the hypothesis is discharged: for `f` of
+class `C⁴` the Poincaré map of `PoincareSection.exists_poincareMap` satisfies
+`‖Π(p + e) − p − Mm e − Π₂(e, e) − Π₃(e, e, e)‖ ≤ C ‖e‖⁴` near `0`, `Mm = sectionMatrix M f(p)`,
+with the coefficients `Π₂`, `Π₃` of `theorem/Periodic/PoincareMapJet.lean` computed from the field
+(`exists_cubic_poincareMap`). The verdicts, with `k − Mm k = Π₂(vm, vm) − a vm`,
+`a = wm ⬝ Π₂(vm, vm)` and `b = wm ⬝ Π₃(vm, vm, vm) + wm ⬝ (Π₂(vm, k) + Π₂(k, vm))`:
 
+* flip (`Mm vm = −vm`): `a² + b > 0` ⇒ orbitally stable and attracting (`orbit_stable_of_flip`),
+  `a² + b < 0` ⇒ orbitally unstable (`orbit_unstable_of_flip`);
+* fold (`Mm vm = vm`, the trivial multiplier `1` double): `a ≠ 0` ⇒ orbitally unstable
+  (`orbit_unstable_of_fold`); for `a = 0`, `b < 0` ⇒ orbitally stable and attracting
+  (`orbit_stable_of_cubic`) and `b > 0` ⇒ orbitally unstable (`orbit_unstable_of_cubic`).
+
+The left eigenvector `wm` annihilates `f(p)` (`dotProduct_poincareJet`), so `a` and `b` are read
+on the unprojected parts `W₂`, `W₃` of `theorem/Periodic/PoincareMapJetClosedForm.lean`:
+`a = wm ⬝ W₂(vm, vm)`, `W₂(a, b) = P₂(T)(a, b) + τ₁(a) Df(p) M b + (τ₁(a) τ₁(b)/2) Df(p) f(p)`,
+`τ₁(e) = −(f(p) ⬝ M e)/(f(p) ⬝ f(p))`, and `b` through `W₃`: the field, its first two derivatives
+at `p`, the monodromy and the second and third variations `P₂(T)`, `P₃(T)` along the orbit.
+
+Scope.
+* As in `theorem/Periodic/AndronovWittCritical.lean`: `ẋ = f(x)` on `ℝ^{Fin n}`, `f` globally
+  `K`-Lipschitz, here of class `C⁴` (the cubic expansion of the period map, `N = 3` in
+  `PoincareMapJet.exists_poincareMap_jet`), `x_*` a global `T`-periodic solution with
+  `f(x_*(0)) ≠ 0`; orbital stability, attraction and instability are written out in the
+  statements; no rate and no asymptotic phase.
+* The spectral hypotheses are on `Mm = sectionMatrix M f(p)` in projector form (the eigenvalue `0`
+  of `Mm` on `f(p)` belongs to the stable rest).
+* The degenerate cases `a² + b = 0`, `a = b = 0` and a pair of complex critical multipliers are not
+  treated here; the Taylor hypothesis of any order they need is
+  `PoincareMapJet.exists_poincareMap_jet`.
+* Generic mathematics; no model family.
+
+Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the cycle is stable
+or unstable with the fixed point of its Poincaré map) and §5.4 (flip and fold, the Taylor
+coefficients of the Poincaré map); the open item of `theorem/Periodic/AndronovWittCritical.lean`
+(Scope: the cubic Taylor expansion of `Π` is a hypothesis there).
+
+Results.
+* `exists_cubic_poincareMap` — the cubic expansion of the Poincaré map from the field.
+* **Flip**: `orbit_stable_of_flip`, `orbit_unstable_of_flip`.
+* **Fold**: `orbit_unstable_of_fold`, `orbit_stable_of_cubic`, `orbit_unstable_of_cubic`.
+* `dotProduct_poincareJet` — the coefficients read by the critical left eigenvector.
+
+Corrections.
+None: an extension (removes the Taylor hypothesis of the critical cases of
+`theorem/Periodic/AndronovWittCritical.lean`).
+
+Family and connection conclusions.
+None: static evidence on autonomous ODEs (orbital stability of a periodic orbit).
 -/
 
 noncomputable section
