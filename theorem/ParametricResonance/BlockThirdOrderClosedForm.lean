@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.BlockThirdOrder
+import theorem.ParametricResonance.BlockCoreClosedForm
 
 /-! # HEADER -/
 
@@ -201,39 +202,23 @@ variable {D}
     · simp [c0, Λ, fromBlocks_mulVec, Pi.single_apply]
   · rw [c0_ne hm, smul_zero, Matrix.mulVec_zero, sub_zero]
 
-@[tmio T, powerlib_foundation] theorem coeff1 (hν : D.ν ≠ 0)
-    (hres : ∀ m : ℤ, IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
-      D.As.map (algebraMap ℝ ℂ)).det) (m : ℤ) :
-    (I * (m : ℂ) * (D.ν : ℂ)) • D.c1 m - D.Λ *ᵥ D.c1 m = D.rhs1 m :=
-  D.solve_spec hν (hres m) (fun h => h ▸ D.rhs1_p) (fun h => h ▸ D.rhs1_q)
-
-@[tmio T, powerlib_foundation] theorem coeff2 (hν : D.ν ≠ 0)
-    (hres : ∀ m : ℤ, IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
-      D.As.map (algebraMap ℝ ℂ)).det) (m : ℤ) :
-    (I * (m : ℂ) * (D.ν : ℂ)) • D.c2 m - D.Λ *ᵥ D.c2 m = D.rhs2 m :=
-  D.solve_spec hν (hres m) (fun h => h ▸ D.rhs2_p) (fun h => h ▸ D.rhs2_q)
-
-@[tmio T, powerlib_foundation] theorem coeff3 (hν : D.ν ≠ 0)
-    (hres : ∀ m : ℤ, IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
-      D.As.map (algebraMap ℝ ℂ)).det) (m : ℤ) :
-    (I * (m : ℂ) * (D.ν : ℂ)) • D.c3 m - D.Λ *ᵥ D.c3 m = D.rhs3 m :=
-  D.solve_spec hν (hres m) (fun h => h ▸ D.rhs3_p) (fun h => h ▸ D.rhs3_q)
-
 variable (D)
 
 /-! ### Supports: odd harmonics `|m| ≤ 2k + 1` at order `k` -/
 
+@[tmio T, powerlib_foundation] private theorem rhs1_eq_zero {m : ℤ}
+    (h : m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3) : D.rhs1 m = 0 := by
+  obtain ⟨h1, h2, h3⟩ := h
+  rw [rhs1, lin, c0_ne h2, c0_ne (show m - 2 ≠ 1 by omega), c0_ne (show m + 2 ≠ 1 by omega),
+    c0_ne (show -m ≠ 1 by omega)]
+  simp [cj_zero]
+
 @[tmio T, powerlib_foundation] private theorem c1_eq_zero {m : ℤ}
     (h : m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3) : D.c1 m = 0 := by
-  obtain ⟨h1, h2, h3⟩ := h
-  have e : D.rhs1 m = 0 := by
-    rw [rhs1, lin, c0_ne h2, c0_ne (show m - 2 ≠ 1 by omega), c0_ne (show m + 2 ≠ 1 by omega),
-      c0_ne (show -m ≠ 1 by omega)]
-    simp [cj_zero]
-  rw [c1, e, solve_zero]
+  rw [c1, D.rhs1_eq_zero h, solve_zero]
 
-@[tmio T, powerlib_foundation] private theorem c2_eq_zero {m : ℤ}
-    (h : m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5) : D.c2 m = 0 := by
+@[tmio T, powerlib_foundation] private theorem rhs2_eq_zero {m : ℤ}
+    (h : m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5) : D.rhs2 m = 0 := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := h
   have e : D.rhs2 m = 0 := by
     rw [rhs2, lin, c0_ne h3, c0_ne (show -m ≠ 1 by omega),
@@ -241,10 +226,14 @@ variable (D)
       D.c1_eq_zero (m := m + 2) ⟨by omega, by omega, by omega⟩,
       D.c1_eq_zero (m := -m) ⟨by omega, by omega, by omega⟩]
     simp [cj_zero]
-  rw [c2, e, solve_zero]
+  exact e
 
-@[tmio T, powerlib_foundation] private theorem c3_eq_zero {m : ℤ}
-    (h : m ≠ -5 ∧ m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5 ∧ m ≠ 7) : D.c3 m = 0 := by
+@[tmio T, powerlib_foundation] private theorem c2_eq_zero {m : ℤ}
+    (h : m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5) : D.c2 m = 0 := by
+  rw [c2, D.rhs2_eq_zero h, solve_zero]
+
+@[tmio T, powerlib_foundation] private theorem rhs3_eq_zero {m : ℤ}
+    (h : m ≠ -5 ∧ m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5 ∧ m ≠ 7) : D.rhs3 m = 0 := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
   have e : D.rhs3 m = 0 := by
     rw [rhs3, lin, c0_ne h4, c0_ne (show -m ≠ 1 by omega),
@@ -255,7 +244,52 @@ variable (D)
       D.c1_eq_zero (m := m) ⟨by omega, by omega, by omega⟩,
       D.c1_eq_zero (m := -m) ⟨by omega, by omega, by omega⟩]
     simp [cj_zero]
-  rw [c3, e, solve_zero]
+  exact e
+
+@[tmio T, powerlib_foundation] private theorem c3_eq_zero {m : ℤ}
+    (h : m ≠ -5 ∧ m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5 ∧ m ≠ 7) : D.c3 m = 0 := by
+  rw [c3, D.rhs3_eq_zero h, solve_zero]
+
+/-! ### The harmonic equations at each order -/
+
+@[tmio T, powerlib_foundation] private theorem even_ne {m : ℤ} (hm : ¬Odd m) (k : ℤ)
+    (hk : Odd k) : m ≠ k := by
+  rintro rfl; exact hm hk
+
+variable {D}
+
+@[tmio T, powerlib_foundation] theorem coeff1 (hν : D.ν ≠ 0)
+    (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
+      D.As.map (algebraMap ℝ ℂ)).det) (m : ℤ) :
+    (I * (m : ℂ) * (D.ν : ℂ)) • D.c1 m - D.Λ *ᵥ D.c1 m = D.rhs1 m := by
+  by_cases hm : Odd m
+  · exact D.solve_spec hν (hres m hm) (fun h => h ▸ D.rhs1_p) (fun h => h ▸ D.rhs1_q)
+  · have h := D.rhs1_eq_zero ⟨even_ne hm _ (by decide), even_ne hm _ (by decide),
+      even_ne hm _ (by decide)⟩
+    rw [h, c1, h, solve_zero, smul_zero, Matrix.mulVec_zero, sub_zero]
+
+@[tmio T, powerlib_foundation] theorem coeff2 (hν : D.ν ≠ 0)
+    (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
+      D.As.map (algebraMap ℝ ℂ)).det) (m : ℤ) :
+    (I * (m : ℂ) * (D.ν : ℂ)) • D.c2 m - D.Λ *ᵥ D.c2 m = D.rhs2 m := by
+  by_cases hm : Odd m
+  · exact D.solve_spec hν (hres m hm) (fun h => h ▸ D.rhs2_p) (fun h => h ▸ D.rhs2_q)
+  · have h := D.rhs2_eq_zero ⟨even_ne hm _ (by decide), even_ne hm _ (by decide),
+      even_ne hm _ (by decide), even_ne hm _ (by decide), even_ne hm _ (by decide)⟩
+    rw [h, c2, h, solve_zero, smul_zero, Matrix.mulVec_zero, sub_zero]
+
+@[tmio T, powerlib_foundation] theorem coeff3 (hν : D.ν ≠ 0)
+    (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
+      D.As.map (algebraMap ℝ ℂ)).det) (m : ℤ) :
+    (I * (m : ℂ) * (D.ν : ℂ)) • D.c3 m - D.Λ *ᵥ D.c3 m = D.rhs3 m := by
+  by_cases hm : Odd m
+  · exact D.solve_spec hν (hres m hm) (fun h => h ▸ D.rhs3_p) (fun h => h ▸ D.rhs3_q)
+  · have h := D.rhs3_eq_zero ⟨even_ne hm _ (by decide), even_ne hm _ (by decide),
+      even_ne hm _ (by decide), even_ne hm _ (by decide), even_ne hm _ (by decide),
+      even_ne hm _ (by decide), even_ne hm _ (by decide)⟩
+    rw [h, c3, h, solve_zero, smul_zero, Matrix.mulVec_zero, sub_zero]
+
+variable (D)
 
 end HData
 
@@ -464,7 +498,7 @@ variable {D}
 `Z₃' = ΛZ₃ + C(t)Z₂ − a₁Z₂ − a₂Z₁ − a₃Z₀ − b₁Z̄₂ − b₂Z̄₁ − b₃Z̄₀` (`C(t) = modC t`,
 `Z̄ = cj Z`). -/
 @[tmio T, powerlib_foundation] theorem ode_orders (hν : D.ν ≠ 0)
-    (hres : ∀ m : ℤ, IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
+    (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
       D.As.map (algebraMap ℝ ℂ)).det) (t : ℝ) :
     HasDerivAt (D.ev c0) (D.Λ *ᵥ D.ev c0 t) t ∧
     HasDerivAt (D.ev D.c1) (D.Λ *ᵥ D.ev D.c1 t + (D.modC t *ᵥ D.ev c0 t - D.a1 • D.ev c0 t -
@@ -513,7 +547,7 @@ def zeta' (ε t : ℝ) : Fin 2 ⊕ Y → ℂ :=
 variable {D}
 
 @[tmio T, powerlib_foundation] theorem hasDerivAt_zeta (hν : D.ν ≠ 0)
-    (hres : ∀ m : ℤ, IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
+    (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
       D.As.map (algebraMap ℝ ℂ)).det) (ε t : ℝ) :
     HasDerivAt (D.zeta ε) (D.zeta' ε t) t := by
   obtain ⟨h0, h1, h2, h3⟩ := ode_orders hν hres t
@@ -862,5 +896,588 @@ omit [Fintype Y] [DecidableEq Y] in
     Matrix.smul_mul, smul_add, smul_smul]
   abel_nf
   module
+
+
+/-! ## Variation of constants for a matrix of solutions -/
+
+/-- **An approximate solution stays close to the transition matrix.** If `Z' = 𝒜(t) Z + ρ(t)` with
+`‖ρ(t)‖ ≤ δ` on `[0, T]` (`Z` differentiable on `ℝ`, `Z'` continuous, `‖𝒜(t)‖ ≤ L`), then
+`‖Z(T) − Φ(T, 0) Z(0)‖ ≤ T ‖I‖ e^{LT} δ` (variation of constants,
+`Dynamics.eq_variationOfConstants_of_hasDerivAt`, column by column). -/
+@[tmio T, powerlib_foundation] theorem norm_sub_transition_le {n : Type*} [Fintype n]
+    [DecidableEq n] {𝒜 : ℝ → Matrix n n ℝ} (hA : Continuous 𝒜) {L : ℝ} (hL : ∀ t, ‖𝒜 t‖ ≤ L)
+    {Z Z' : ℝ → Matrix n (Fin 2) ℝ} (hZ : ∀ t, HasDerivAt Z (Z' t) t) (hZ' : Continuous Z')
+    {T δ : ℝ} (hT : 0 ≤ T) (hδ : ∀ t ∈ Icc 0 T, ‖Z' t - 𝒜 t * Z t‖ ≤ δ) :
+    ‖Z T - Periodic.transition 𝒜 T 0 * Z 0‖ ≤ T * (‖(1 : Matrix n n ℝ)‖ * Real.exp (L * T)) * δ := by
+  have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
+  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hδ 0 ⟨le_rfl, hT⟩)
+  have hZc : Continuous Z := continuous_iff_continuousAt.2 fun t => (hZ t).continuousAt
+  refine BlockAveraging.opNorm_le_of_mulVec (by positivity) fun v => ?_
+  set u : ℝ → n → ℝ := fun τ => (Z' τ - 𝒜 τ * Z τ) *ᵥ v with hu
+  have huc : Continuous u := ((hZ'.sub (hA.matrix_mul hZc)).matrix_mulVec continuous_const)
+  set Lv : Matrix n (Fin 2) ℝ →L[ℝ] (n → ℝ) :=
+    LinearMap.toContinuousLinearMap ((Matrix.mulVecBilin ℝ ℝ).flip v) with hLv
+  have hLv_apply : ∀ M' : Matrix n (Fin 2) ℝ, Lv M' = M' *ᵥ v := fun M' => rfl
+  have hx : ∀ t, HasDerivAt (fun t => Z t *ᵥ v)
+      (𝒜 t *ᵥ (Z t *ᵥ v) + (1 : Matrix n n ℝ) *ᵥ u t) t := by
+    intro t
+    have h := Lv.hasFDerivAt.comp_hasDerivAt t (hZ t)
+    convert h using 1
+    · funext q; exact (hLv_apply _).symm
+    · show 𝒜 t *ᵥ (Z t *ᵥ v) + (1 : Matrix n n ℝ) *ᵥ u t = Z' t *ᵥ v
+      rw [Matrix.one_mulVec, hu]
+      simp only [Matrix.sub_mulVec, ← Matrix.mulVec_mulVec]
+      abel
+  have hvoc := Dynamics.eq_variationOfConstants_of_hasDerivAt hA continuous_const huc hx 0 T
+  have e : (Z T - Periodic.transition 𝒜 T 0 * Z 0) *ᵥ v =
+      ∫ τ in (0 : ℝ)..T, LinearSystems.stateTransitionMatrix 𝒜 T τ *ᵥ ((1 : Matrix n n ℝ) *ᵥ u τ) := by
+    rw [Matrix.sub_mulVec, ← Matrix.mulVec_mulVec]
+    rw [hvoc]
+    simp only [Periodic.transition]
+    abel
+  rw [e]
+  have hb : ∀ τ ∈ Set.uIoc (0 : ℝ) T,
+      ‖LinearSystems.stateTransitionMatrix 𝒜 T τ *ᵥ ((1 : Matrix n n ℝ) *ᵥ u τ)‖ ≤
+        ‖(1 : Matrix n n ℝ)‖ * Real.exp (L * T) * (δ * ‖v‖) := by
+    intro τ hτ
+    rw [Set.uIoc_of_le hT] at hτ
+    rw [Matrix.one_mulVec]
+    refine (linfty_opNorm_mulVec _ _).trans (mul_le_mul ?_ ?_ (norm_nonneg _) (by positivity))
+    · have h := Periodic.norm_transition_le (A := 𝒜) hL hτ.2
+      rw [Real.coe_toNNReal _ hL0] at h
+      refine h.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _))
+      nlinarith [hτ.1]
+    · exact (linfty_opNorm_mulVec _ _).trans
+        (mul_le_mul_of_nonneg_right (hδ τ ⟨hτ.1.le, hτ.2⟩) (norm_nonneg _))
+  have := intervalIntegral.norm_integral_le_of_norm_le_const hb
+  rw [sub_zero, abs_of_nonneg hT] at this
+  calc _ ≤ _ := this
+    _ = T * (‖(1 : Matrix n n ℝ)‖ * Real.exp (L * T)) * δ * ‖v‖ := by ring
+
+
+/-! ## The approximate critical subbundle of a core in real coordinates -/
+
+section Core
+
+variable (ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+  (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+
+/-- The real `n × 2` approximate critical subbundle `X(ε, t) = realify (V Z(ε, t))`. -/
+def subX (ε t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ :=
+  realify (modV *ᵥ (coreData ω As A B).zeta ε t)
+
+/-- Its derivative. -/
+def subX' (ε t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ :=
+  realify (modV *ᵥ (coreData ω As A B).zeta' ε t)
+
+/-- The real `2 × 2` exponent matrix `G(ε) = realify2 (a(ε), b(ε))`. -/
+def subG (ε : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  realify2 ((coreData ω As A B).aE ε) ((coreData ω As A B).bE ε)
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem realify_ofReal_smul (c : ℝ)
+    (v : Fin 2 ⊕ Y → ℂ) : realify ((c : ℂ) • v) = c • realify v := by
+  ext i j; fin_cases j <;> simp [realify]
+
+/-- The real-linear map `v ↦ realify (V v)`. -/
+def realV : (Fin 2 ⊕ Y → ℂ) →L[ℝ] Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun v => realify (modV *ᵥ v)
+      map_add' := fun v w => by rw [Matrix.mulVec_add, realify_add]
+      map_smul' := fun c v => by
+        rw [show c • v = (c : ℂ) • v from rfl, Matrix.mulVec_smul, realify_ofReal_smul]
+        rfl }
+
+@[tmio T, powerlib_foundation] theorem hasDerivAt_subX (hω : 0 < ω)
+    (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * ((ω / 2 : ℝ) : ℂ)) • (1 : Matrix Y Y ℂ) -
+      As.map (algebraMap ℝ ℂ)).det) (ε t : ℝ) :
+    HasDerivAt (subX ω As A B ε) (subX' ω As A B ε t) t := by
+  have hν : (coreData ω As A B).ν ≠ 0 := by simp [coreData]; exact hω.ne'
+  exact (realV.hasFDerivAt.comp_hasDerivAt t
+    (HData.hasDerivAt_zeta (D := coreData ω As A B) hν hres ε t) :)
+
+/-- **The real residual of the subbundle**:
+`X' − fullB(ε, t) X + X G(ε) = realify (V (Z' − (Λ + εC(t))Z + a(ε)Z + b(ε)Z̄))`. -/
+@[tmio T, powerlib_foundation] theorem subX_residual (ε t : ℝ) :
+    subX' ω As A B ε t - BlockAveraging.fullB 0 0 ω As A B ε t * subX ω As A B ε t +
+        subX ω As A B ε t * subG ω As A B ε =
+      realify (modV *ᵥ ((coreData ω As A B).zeta' ε t -
+        ((coreData ω As A B).Λ + (ε : ℂ) • (coreData ω As A B).modC t) *ᵥ
+          (coreData ω As A B).zeta ε t + (coreData ω As A B).aE ε • (coreData ω As A B).zeta ε t +
+        (coreData ω As A B).bE ε • cj ((coreData ω As A B).zeta ε t))) := by
+  set D := coreData ω As A B
+  set F := BlockAveraging.fullB 0 0 ω As A B ε t
+  have hF : F.map (algebraMap ℝ ℂ) * modV = modV * (D.Λ + (ε : ℂ) • D.modC t) := by
+    rw [← fullB_modal, ← Matrix.mul_assoc, ← Matrix.mul_assoc, modV_mul_modU, Matrix.one_mul]
+  have h1 : F * subX ω As A B ε t =
+      realify (modV *ᵥ ((D.Λ + (ε : ℂ) • D.modC t) *ᵥ D.zeta ε t)) := by
+    rw [subX, ← realify_mulVec, Matrix.mulVec_mulVec, hF, ← Matrix.mulVec_mulVec]
+  have h2 : subX ω As A B ε t * subG ω As A B ε =
+      realify (modV *ᵥ (D.aE ε • D.zeta ε t + D.bE ε • cj (D.zeta ε t))) := by
+    rw [subX, subG, ← realify_conj, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
+      modV_cj]
+  rw [h1, h2, subX', ← realify_sub, ← realify_add]
+  congr 1
+  simp only [Matrix.mulVec_add, Matrix.mulVec_sub]
+  abel
+
+end Core
+
+
+/-! ## Antiperiodicity and bounds -/
+
+namespace HData
+
+variable (D : HData Y)
+
+omit [Fintype Y] in
+@[tmio T, powerlib_foundation] private theorem c0_odd (m : ℤ)
+    (h : (c0 m : Fin 2 ⊕ Y → ℂ) ≠ 0) : Odd m := by
+  by_contra hm; exact h (c0_ne (even_ne hm _ (by decide)))
+
+@[tmio T, powerlib_foundation] private theorem c1_odd (m : ℤ) (h : D.c1 m ≠ 0) : Odd m := by
+  by_contra hm
+  exact h (D.c1_eq_zero ⟨even_ne hm _ (by decide), even_ne hm _ (by decide),
+    even_ne hm _ (by decide)⟩)
+
+@[tmio T, powerlib_foundation] private theorem c2_odd (m : ℤ) (h : D.c2 m ≠ 0) : Odd m := by
+  by_contra hm
+  exact h (D.c2_eq_zero ⟨even_ne hm _ (by decide), even_ne hm _ (by decide),
+    even_ne hm _ (by decide), even_ne hm _ (by decide), even_ne hm _ (by decide)⟩)
+
+@[tmio T, powerlib_foundation] private theorem c3_odd (m : ℤ) (h : D.c3 m ≠ 0) : Odd m := by
+  by_contra hm
+  exact h (D.c3_eq_zero ⟨even_ne hm _ (by decide), even_ne hm _ (by decide),
+    even_ne hm _ (by decide), even_ne hm _ (by decide), even_ne hm _ (by decide),
+    even_ne hm _ (by decide), even_ne hm _ (by decide)⟩)
+
+omit [DecidableEq Y] in
+/-- **Odd harmonics are antiperiodic**: `∑ e^{jmνt} c_m` changes sign over `T = π/ν`. -/
+@[tmio T, powerlib_foundation] theorem ev_antiperiodic {c : ℤ → Fin 2 ⊕ Y → ℂ}
+    (hc : ∀ m, c m ≠ 0 → Odd m) {T : ℝ} (hT : D.ν * T = Real.pi) :
+    D.ev c T = -D.ev c 0 := by
+  rw [ev, ev, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  by_cases h : c m = 0
+  · simp [h]
+  · have hm := hc m h
+    have e0 : D.eh m 0 = 1 := by simp [eh]
+    have eT : D.eh m T = -1 := by
+      rw [eh, show I * (m : ℂ) * (D.ν : ℂ) * (T : ℂ) = (m : ℂ) * ((Real.pi : ℂ) * I) by
+        rw [← hT]; push_cast; ring, Complex.exp_int_mul, Complex.exp_pi_mul_I, hm.neg_one_zpow]
+    rw [e0, eT, neg_smul, one_smul]
+
+@[tmio T, powerlib_foundation] theorem zeta_antiperiodic {T : ℝ} (hT : D.ν * T = Real.pi)
+    (ε : ℝ) : D.zeta ε T = -D.zeta ε 0 := by
+  rw [zeta, zeta, D.ev_antiperiodic c0_odd hT, D.ev_antiperiodic D.c1_odd hT,
+    D.ev_antiperiodic D.c2_odd hT, D.ev_antiperiodic D.c3_odd hT]
+  simp only [smul_neg]
+  abel
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem norm_smul_ofReal_pow_le {ε : ℝ} (hε : 0 ≤ ε)
+    (hε1 : ε ≤ 1) (n : ℕ) (v : Fin 2 ⊕ Y → ℂ) : ‖(ε : ℂ) ^ n • v‖ ≤ ‖v‖ := by
+  rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
+  exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hε hε1)
+
+@[tmio T, powerlib_foundation] theorem norm_zeta_le {ε : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (t : ℝ) : ‖D.zeta ε t‖ ≤ (∑ m ∈ hr, ‖(c0 m : Fin 2 ⊕ Y → ℂ)‖) + (∑ m ∈ hr, ‖D.c1 m‖) +
+      (∑ m ∈ hr, ‖D.c2 m‖) + ∑ m ∈ hr, ‖D.c3 m‖ := by
+  rw [zeta]
+  have h1 := (norm_smul_ofReal_pow_le hε hε1 1 (D.ev D.c1 t)).trans (D.norm_ev_le D.c1 t)
+  rw [pow_one] at h1
+  have h2 := (norm_smul_ofReal_pow_le hε hε1 2 (D.ev D.c2 t)).trans (D.norm_ev_le D.c2 t)
+  have h3 := (norm_smul_ofReal_pow_le hε hε1 3 (D.ev D.c3 t)).trans (D.norm_ev_le D.c3 t)
+  have h0 := D.norm_ev_le c0 t
+  have e := norm_add_le (D.ev c0 t + (ε : ℂ) • D.ev D.c1 t + (ε : ℂ) ^ 2 • D.ev D.c2 t)
+    ((ε : ℂ) ^ 3 • D.ev D.c3 t)
+  have e' : ‖D.ev c0 t + (ε : ℂ) • D.ev D.c1 t + (ε : ℂ) ^ 2 • D.ev D.c2 t‖ ≤
+      ‖D.ev c0 t‖ + ‖(ε : ℂ) • D.ev D.c1 t‖ + ‖(ε : ℂ) ^ 2 • D.ev D.c2 t‖ := norm_add₃_le
+  linarith
+
+/-- The bound of `‖a(ε)‖ + ‖b(ε)‖` per unit `ε`. -/
+def abConst : ℝ := ‖D.a1‖ + ‖D.a2‖ + ‖D.a3‖ + ‖D.b1‖ + ‖D.b2‖ + ‖D.b3‖
+
+@[tmio T, powerlib_foundation] private theorem norm_aE_bE_le {ε : ℝ} (hε : 0 ≤ ε)
+    (hε1 : ε ≤ 1) : ‖D.aE ε‖ + ‖D.bE ε‖ ≤ D.abConst * ε := by
+  have h2 : ε ^ 2 ≤ ε := by nlinarith
+  have h3 : ε ^ 3 ≤ ε := by nlinarith [pow_le_one₀ hε hε1 (n := 2)]
+  have ha : ‖D.aE ε‖ ≤ ε * ‖D.a1‖ + ε ^ 2 * ‖D.a2‖ + ε ^ 3 * ‖D.a3‖ := by
+    refine norm_add₃_le.trans ?_
+    simp only [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε, le_refl]
+  have hb : ‖D.bE ε‖ ≤ ε * ‖D.b1‖ + ε ^ 2 * ‖D.b2‖ + ε ^ 3 * ‖D.b3‖ := by
+    refine norm_add₃_le.trans ?_
+    simp only [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε, le_refl]
+  have := mul_le_mul_of_nonneg_right h2 (norm_nonneg D.a2)
+  have := mul_le_mul_of_nonneg_right h3 (norm_nonneg D.a3)
+  have := mul_le_mul_of_nonneg_right h2 (norm_nonneg D.b2)
+  have := mul_le_mul_of_nonneg_right h3 (norm_nonneg D.b3)
+  rw [abConst]
+  nlinarith
+
+end HData
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] theorem norm_realify2_le (a b : ℂ) :
+    ‖realify2 a b‖ ≤ 2 * (‖a‖ + ‖b‖) := by
+  refine BlockAveraging.opNorm_le_of_mulVec (by positivity) fun x => ?_
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_
+  have hx0 : |x 0| ≤ ‖x‖ := by rw [← Real.norm_eq_abs]; exact norm_le_pi_norm x 0
+  have hx1 : |x 1| ≤ ‖x‖ := by rw [← Real.norm_eq_abs]; exact norm_le_pi_norm x 1
+  have hab : ‖a + b‖ ≤ ‖a‖ + ‖b‖ := norm_add_le _ _
+  have hab' : ‖a - b‖ ≤ ‖a‖ + ‖b‖ := norm_sub_le _ _
+  have r1 := Complex.abs_re_le_norm (a + b)
+  have r2 := Complex.abs_im_le_norm (a + b)
+  have r3 := Complex.abs_re_le_norm (a - b)
+  have r4 := Complex.abs_im_le_norm (a - b)
+  have hxn : 0 ≤ ‖x‖ := norm_nonneg _
+  fin_cases i
+  · have e : (realify2 a b *ᵥ x) 0 = (a + b).re * x 0 - (a + b).im * x 1 := by
+      simp [realify2, Matrix.mulVec, dotProduct, Fin.sum_univ_two]; ring
+    rw [show ((0 : Fin 2) : Fin 2) = 0 from rfl] at *
+    simp only [Fin.zero_eta, Fin.isValue] at e ⊢
+    rw [e, Real.norm_eq_abs]
+    calc |(a + b).re * x 0 - (a + b).im * x 1| ≤ |(a + b).re| * |x 0| + |(a + b).im| * |x 1| := by
+          rw [← abs_mul, ← abs_mul]; exact abs_sub _ _
+      _ ≤ (‖a‖ + ‖b‖) * ‖x‖ + (‖a‖ + ‖b‖) * ‖x‖ := by
+          gcongr <;> linarith
+      _ = 2 * (‖a‖ + ‖b‖) * ‖x‖ := by ring
+  · have e : (realify2 a b *ᵥ x) 1 = (a - b).im * x 0 + (a - b).re * x 1 := by
+      simp [realify2, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    simp only [Fin.mk_one, Fin.isValue] at e ⊢
+    rw [e, Real.norm_eq_abs]
+    calc |(a - b).im * x 0 + (a - b).re * x 1| ≤ |(a - b).im| * |x 0| + |(a - b).re| * |x 1| := by
+          rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
+      _ ≤ (‖a‖ + ‖b‖) * ‖x‖ + (‖a‖ + ‖b‖) * ‖x‖ := by
+          gcongr <;> linarith
+      _ = 2 * (‖a‖ + ‖b‖) * ‖x‖ := by ring
+
+@[tmio T, powerlib_foundation] theorem norm_modN_le (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (ω t : ℝ) : ‖BlockAveraging.modN A ω t‖ ≤ ‖A‖ := by
+  rw [← BlockAveraging.norm_map_real, modN_map]
+  have hs : ‖A.map star‖ = ‖A‖ := by
+    simp only [linfty_opNorm_def, Matrix.map_apply, nnnorm_star]
+  have e1 : ‖Complex.exp (I * ((2 : ℤ) : ℂ) * ((ω / 2 : ℝ) : ℂ) * (t : ℂ))‖ = 1 := by
+    rw [show I * ((2 : ℤ) : ℂ) * ((ω / 2 : ℝ) : ℂ) * (t : ℂ) = ((ω * t : ℝ) : ℂ) * I by
+      push_cast; ring]
+    exact Complex.norm_exp_ofReal_mul_I _
+  have e2 : ‖Complex.exp (I * ((-2 : ℤ) : ℂ) * ((ω / 2 : ℝ) : ℂ) * (t : ℂ))‖ = 1 := by
+    rw [show I * ((-2 : ℤ) : ℂ) * ((ω / 2 : ℝ) : ℂ) * (t : ℂ) = ((-(ω * t) : ℝ) : ℂ) * I by
+      push_cast; ring]
+    exact Complex.norm_exp_ofReal_mul_I _
+  rw [norm_smul]
+  refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (norm_nonneg _)).trans ?_
+  rw [norm_smul, norm_smul, e1, e2, hs, one_mul]
+  have : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
+  rw [this]
+  linarith
+
+
+/-! ## The cubic Taylor polynomial of the exponent and the one-period map of the subbundle -/
+
+/-- The cubic Taylor polynomial `I + tG + t²G²/2 + t³G³/6` of `e^{tG}`. -/
+def ypoly (G : Matrix (Fin 2) (Fin 2) ℝ) (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  1 + t • G + (t ^ 2 / 2) • (G * G) + (t ^ 3 / 6) • (G * G * G)
+
+/-- Its derivative `G + tG² + t²G³/2`. -/
+def ypoly' (G : Matrix (Fin 2) (Fin 2) ℝ) (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  G + t • (G * G) + (t ^ 2 / 2) • (G * G * G)
+
+@[tmio T, powerlib_foundation] theorem hasDerivAt_ypoly (G : Matrix (Fin 2) (Fin 2) ℝ) (t : ℝ) :
+    HasDerivAt (ypoly G) (ypoly' G t) t := by
+  have h1 : HasDerivAt (fun t : ℝ => t) 1 t := hasDerivAt_id t
+  have h2 : HasDerivAt (fun t : ℝ => t ^ 2 / 2) t t := by
+    simpa using ((hasDerivAt_pow 2 t).div_const 2)
+  have h3 : HasDerivAt (fun t : ℝ => t ^ 3 / 6) (t ^ 2 / 2) t := by
+    convert (hasDerivAt_pow 3 t).div_const 6 using 1; push_cast; ring
+  have h := (((hasDerivAt_const t (1 : Matrix (Fin 2) (Fin 2) ℝ)).add (h1.smul_const G)).add
+    (h2.smul_const (G * G))).add (h3.smul_const (G * G * G))
+  exact h.congr_deriv (by simp only [ypoly', zero_add, one_smul])
+
+@[tmio T, powerlib_foundation] theorem ypoly'_sub (G : Matrix (Fin 2) (Fin 2) ℝ) (t : ℝ) :
+    ypoly' G t - ypoly G t * G = -((t ^ 3 / 6) • (G * G * G * G)) := by
+  simp only [ypoly, ypoly', Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul]
+  abel
+
+@[tmio T, powerlib_foundation] theorem norm_ypoly_le (G : Matrix (Fin 2) (Fin 2) ℝ) {t : ℝ}
+    (ht : 0 ≤ t) : ‖ypoly G t‖ ≤ ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + t * ‖G‖ +
+      t ^ 2 / 2 * ‖G‖ ^ 2 + t ^ 3 / 6 * ‖G‖ ^ 3 := by
+  have hG2 : ‖G * G‖ ≤ ‖G‖ ^ 2 := by rw [sq]; exact linfty_opNorm_mul _ _
+  have hG3 : ‖G * G * G‖ ≤ ‖G‖ ^ 3 := by
+    rw [pow_succ]; exact (linfty_opNorm_mul _ _).trans
+      (mul_le_mul_of_nonneg_right hG2 (norm_nonneg _))
+  have e := norm_add_le (1 + t • G + (t ^ 2 / 2) • (G * G)) ((t ^ 3 / 6) • (G * G * G))
+  have e' : ‖1 + t • G + (t ^ 2 / 2) • (G * G)‖ ≤
+      ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖t • G‖ + ‖(t ^ 2 / 2) • (G * G)‖ := norm_add₃_le
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg ht, Real.norm_of_nonneg (by positivity)] at e'
+  rw [norm_smul, Real.norm_of_nonneg (by positivity)] at e
+  have := mul_le_mul_of_nonneg_left hG2 (show 0 ≤ t ^ 2 / 2 by positivity)
+  have := mul_le_mul_of_nonneg_left hG3 (show 0 ≤ t ^ 3 / 6 by positivity)
+  rw [ypoly]
+  linarith
+
+/-- Right multiplication of `n × 2` matrices by `2 × 2` matrices as a continuous bilinear map. -/
+def mulR {n : Type*} [Fintype n] :
+    Matrix n (Fin 2) ℝ →L[ℝ] Matrix (Fin 2) (Fin 2) ℝ →L[ℝ] Matrix n (Fin 2) ℝ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun M => LinearMap.toContinuousLinearMap
+        { toFun := fun G => M * G
+          map_add' := fun G G' => Matrix.mul_add M G G'
+          map_smul' := fun c G => Matrix.mul_smul M c G }
+      map_add' := fun M M' => ContinuousLinearMap.ext fun G => Matrix.add_mul M M' G
+      map_smul' := fun c M => ContinuousLinearMap.ext fun G => Matrix.smul_mul c M G }
+
+@[tmio T, powerlib_foundation] theorem resolvent_of_spectralRadius {ω : ℝ} (hω : 0 < ω)
+    {As : Matrix Y Y ℝ}
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (m : ℤ) (hm : Odd m) :
+    IsUnit ((I * (m : ℂ) * ((ω / 2 : ℝ) : ℂ)) • (1 : Matrix Y Y ℂ) -
+      As.map (algebraMap ℝ ℂ)).det := by
+  set μ : ℝ := m * (ω / 2) with hμ
+  have hπ : NormalForm.rot (μ * (2 * Real.pi / ω)) = -1 := by
+    obtain ⟨k, rfl⟩ := hm
+    have e : μ * (2 * Real.pi / ω) = (k : ℝ) * (2 * Real.pi) + Real.pi := by
+      rw [hμ]; push_cast; field_simp
+    rw [e, NormalForm.rot, Real.cos_int_mul_two_pi_add_pi,
+      show (k : ℝ) * (2 * Real.pi) + Real.pi = ((2 * k + 1 : ℤ) : ℝ) * Real.pi by push_cast; ring,
+      Real.sin_int_mul_pi, zero_smul, add_zero, neg_one_smul]
+  have h := BlockCoreClosedForm.isUnit_sylv_of_spectralRadius hρ hπ
+  set Ac := As.map (algebraMap ℝ ℂ)
+  set z : ℂ := I * (m : ℂ) * ((ω / 2 : ℝ) : ℂ) with hz
+  have key : ∀ (z w : ℂ) (M : Matrix Y Y ℂ),
+      (z • 1 - M) * (w • 1 - M) = (z * w) • 1 - (z + w) • M + M * M := by
+    intro z w M
+    simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
+      Matrix.mul_one]
+    module
+  have hI : z * -z = ((μ ^ 2 : ℝ) : ℂ) := by
+    rw [hz, hμ]; push_cast; ring_nf; rw [Complex.I_sq]; ring
+  have hR : (As * As + μ ^ 2 • (1 : Matrix Y Y ℝ)).map (algebraMap ℝ ℂ) =
+      ((μ ^ 2 : ℝ) : ℂ) • 1 + Ac * Ac := by
+    ext i j
+    simp only [Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.mul_apply,
+      Matrix.one_apply, Ac, smul_eq_mul]
+    push_cast
+    split_ifs <;> simp [add_comm]
+  have hprod : (z • (1 : Matrix Y Y ℂ) - Ac) * ((-z) • (1 : Matrix Y Y ℂ) - Ac) =
+      (As * As + μ ^ 2 • (1 : Matrix Y Y ℝ)).map (algebraMap ℝ ℂ) := by
+    rw [key, add_neg_cancel, zero_smul, sub_zero, hI, hR]
+  have hdet := congrArg Matrix.det hprod
+  rw [Matrix.det_mul, ← RingHom.mapMatrix_apply, ← RingHom.map_det] at hdet
+  have hu : IsUnit ((algebraMap ℝ ℂ) (As * As + μ ^ 2 • (1 : Matrix Y Y ℝ)).det) := h.map _
+  rw [← hdet] at hu
+  exact (IsUnit.mul_iff.mp hu).1
+
+
+/-! ## Continuity -/
+
+namespace HData
+
+variable (D : HData Y)
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem continuous_eh (m : ℤ) : Continuous (D.eh m) := by
+  unfold eh; fun_prop
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem continuous_ev (c : ℤ → Fin 2 ⊕ Y → ℂ) :
+    Continuous (D.ev c) :=
+  continuous_finset_sum _ fun m _ => (D.continuous_eh m).smul continuous_const
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem continuous_cj {f : ℝ → Fin 2 ⊕ Y → ℂ}
+    (hf : Continuous f) : Continuous fun t => cj (f t) :=
+  continuous_pi fun i => ((continuous_apply _).comp hf).star
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem continuous_modC : Continuous D.modC :=
+  (continuous_const.add ((D.continuous_eh 2).smul continuous_const)).add
+    ((D.continuous_eh (-2)).smul continuous_const)
+
+@[tmio T, powerlib_foundation] private theorem continuous_zeta' (ε : ℝ) :
+    Continuous (D.zeta' ε) := by
+  have h0 := D.continuous_ev c0
+  have h1 := D.continuous_ev D.c1
+  have h2 := D.continuous_ev D.c2
+  have h3 := D.continuous_ev D.c3
+  have hM := D.continuous_modC
+  have hcj : Continuous (cj : (Fin 2 ⊕ Y → ℂ) → (Fin 2 ⊕ Y → ℂ)) :=
+    continuous_pi fun i => (continuous_apply _).star
+  have hmv : ∀ {f : ℝ → Fin 2 ⊕ Y → ℂ}, Continuous f →
+      Continuous fun t => D.modC t *ᵥ f t := fun hf => hM.matrix_mulVec hf
+  have hΛ : ∀ {f : ℝ → Fin 2 ⊕ Y → ℂ}, Continuous f →
+      Continuous fun t => D.Λ *ᵥ f t := fun hf => continuous_const.matrix_mulVec hf
+  have m0 := hmv h0
+  have m1 := hmv h1
+  have m2 := hmv h2
+  have l0 := hΛ h0
+  have l1 := hΛ h1
+  have l2 := hΛ h2
+  have l3 := hΛ h3
+  unfold zeta'
+  fun_prop
+
+end HData
+
+/-! ## The one-period map along the subbundle -/
+
+section Monodromy
+
+variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+  (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+
+@[tmio T, powerlib_foundation] private theorem norm_fullB_le {ε : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (t : ℝ) : ‖BlockAveraging.fullB 0 0 ω As A B ε t‖ ≤
+      ‖(fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ +
+        ‖A‖ + ‖B‖ := by
+  have e : BlockAveraging.fullB 0 0 ω As A B ε t = fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As +
+      ε • BlockAveraging.modN A ω t + ε • B := by
+    simp [BlockAveraging.fullB, BlockAveraging.fullN]
+  rw [e]
+  refine norm_add₃_le.trans ?_
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg hε]
+  have h1 := mul_le_mul hε1 (norm_modN_le A ω t) (norm_nonneg _) zero_le_one
+  have h2 := mul_le_mul_of_nonneg_right hε1 (norm_nonneg B)
+  linarith
+
+/-- **The subbundle is invariant over one period up to `O(ε⁴)`**: with `T = 2π/ω`, `Φ` the
+monodromy of `fullB 0 0 ω A_s A₁ B ε`, `X₀ = X(ε, 0)` and `G = G(ε)`,
+`‖Φ X₀ + X₀ (I + TG + T²G²/2 + T³G³/6)‖ ≤ C ε⁴` for `0 < ε ≤ 1` (the subbundle is
+antiperiodic, `X(ε, T) = −X₀`; variation of constants along `X(ε, t)(I + tG + t²G²/2 + t³G³/6)`,
+whose residual is `realify (V ρ) · Y(t) − (t³/6) X G⁴`). -/
+@[tmio T, powerlib_foundation] theorem subX_monodromy (hω : 0 < ω)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
+    ∃ C, 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ 1 →
+      ‖Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) (2 * Real.pi / ω) 0 *
+          subX ω As A B ε 0 + subX ω As A B ε 0 * ypoly (subG ω As A B ε) (2 * Real.pi / ω)‖ ≤
+        C * ε ^ 4 := by
+  set D := coreData ω As A B with hD
+  set T := 2 * Real.pi / ω with hTdef
+  have hT : 0 < T := by positivity
+  have hres := resolvent_of_spectralRadius hω hρ
+  have hνT : D.ν * T = Real.pi := by simp only [hD, coreData, hTdef]; field_simp
+  -- constants
+  set KV := ‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖
+  set Kz := (∑ m ∈ hr, ‖(c0 m : Fin 2 ⊕ Y → ℂ)‖) + (∑ m ∈ hr, ‖D.c1 m‖) +
+    (∑ m ∈ hr, ‖D.c2 m‖) + ∑ m ∈ hr, ‖D.c3 m‖
+  have hKz : 0 ≤ Kz := by
+    have hc := fun (c : ℤ → Fin 2 ⊕ Y → ℂ) => Finset.sum_nonneg (s := hr) fun m _ => norm_nonneg (c m)
+    have q0 := hc c0; have q1 := hc D.c1; have q2 := hc D.c2; have q3 := hc D.c3
+    positivity
+  set KX := 2 * (KV * Kz)
+  set KG := 2 * D.abConst
+  have hKG : 0 ≤ KG := by simp only [KG, HData.abConst]; positivity
+  set KY := ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + T * KG + T ^ 2 / 2 * KG ^ 2 + T ^ 3 / 6 * KG ^ 3
+  set Kρ := 2 * (KV * D.resConst)
+  set L := ‖(fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ +
+    ‖A‖ + ‖B‖
+  set K := Kρ * KY + T ^ 3 / 6 * (KX * KG ^ 4)
+  have hK : 0 ≤ K := by
+    have := D.resConst_nonneg
+    positivity
+  refine ⟨T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ * Real.exp (L * T)) * K,
+    by positivity, fun ε hε hε1 => ?_⟩
+  set G := subG ω As A B ε with hGdef
+  have hGε : ‖G‖ ≤ KG * ε := by
+    refine (norm_realify2_le _ _).trans ?_
+    have := D.norm_aE_bE_le hε.le hε1
+    simp only [KG]; nlinarith
+  have hG1 : ‖G‖ ≤ KG := hGε.trans (by nlinarith)
+  have hX : ∀ t, ‖subX ω As A B ε t‖ ≤ KX := fun t => by
+    refine (norm_realify_le _).trans ?_
+    have := (linfty_opNorm_mulVec modV (D.zeta ε t)).trans
+      (mul_le_mul_of_nonneg_left (D.norm_zeta_le hε.le hε1 t) (norm_nonneg _))
+    simp only [KX]; linarith
+  have hY : ∀ t ∈ Icc 0 T, ‖ypoly G t‖ ≤ KY := fun t ht => by
+    refine (norm_ypoly_le G ht.1).trans ?_
+    have h1 := mul_le_mul ht.2 hG1 (norm_nonneg _) hT.le
+    have h2 := mul_le_mul (pow_le_pow_left₀ ht.1 ht.2 2) (pow_le_pow_left₀ (norm_nonneg _) hG1 2)
+      (by positivity) (by positivity)
+    have h3 := mul_le_mul (pow_le_pow_left₀ ht.1 ht.2 3) (pow_le_pow_left₀ (norm_nonneg _) hG1 3)
+      (by positivity) (by positivity)
+    simp only [KY]
+    nlinarith
+  -- the approximate solution `Z(t) = X(t) Y(t)`
+  set Z : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ := fun t => subX ω As A B ε t * ypoly G t with hZdef
+  set Z' : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ :=
+    fun t => subX' ω As A B ε t * ypoly G t + subX ω As A B ε t * ypoly' G t with hZ'def
+  have hZ : ∀ t, HasDerivAt Z (Z' t) t := fun t => by
+    have h := ContinuousLinearMap.hasDerivAt_of_bilinear (B := mulR)
+      (fun _ => hasDerivAt_subX ω As A B hω hres ε t) (fun _ => hasDerivAt_ypoly G t)
+    refine h.congr_deriv ?_
+    show subX ω As A B ε t * ypoly' G t + subX' ω As A B ε t * ypoly G t = Z' t
+    rw [hZ'def]; abel
+  have hXc : Continuous (subX ω As A B ε) := continuous_iff_continuousAt.2 fun t =>
+    (hasDerivAt_subX ω As A B hω hres ε t).continuousAt
+  have hX'c : Continuous (subX' ω As A B ε) := realV.continuous.comp (D.continuous_zeta' ε)
+  have hYc : Continuous (ypoly G) := continuous_iff_continuousAt.2 fun t =>
+    (hasDerivAt_ypoly G t).continuousAt
+  have hY'c : Continuous (ypoly' G) := by unfold ypoly'; fun_prop
+  have hZ'c : Continuous Z' := (hX'c.matrix_mul hYc).add (hXc.matrix_mul hY'c)
+  have hδ : ∀ t ∈ Icc 0 T, ‖Z' t - BlockAveraging.fullB 0 0 ω As A B ε t * Z t‖ ≤ K * ε ^ 4 := by
+    intro t ht
+    have hcomm : G * ypoly G t = ypoly G t * G := by
+      simp only [ypoly, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
+        Matrix.mul_one, Matrix.one_mul, Matrix.mul_assoc]
+    have e : Z' t - BlockAveraging.fullB 0 0 ω As A B ε t * Z t =
+        (subX' ω As A B ε t - BlockAveraging.fullB 0 0 ω As A B ε t * subX ω As A B ε t +
+          subX ω As A B ε t * G) * ypoly G t +
+        subX ω As A B ε t * (ypoly' G t - ypoly G t * G) := by
+      simp only [hZ'def, hZdef, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc,
+        hcomm]
+      abel
+    rw [e, ypoly'_sub, subX_residual]
+    have hr1 := (norm_realify_le _).trans (mul_le_mul_of_nonneg_left
+      ((linfty_opNorm_mulVec modV _).trans (mul_le_mul_of_nonneg_left
+        (D.norm_residual_le hε.le hε1 t) (norm_nonneg _))) zero_le_two)
+    have hG4 : ‖G * G * G * G‖ ≤ (KG * ε) ^ 4 := by
+      have := pow_le_pow_left₀ (norm_nonneg _) hGε 4
+      refine le_trans ?_ this
+      calc ‖G * G * G * G‖ ≤ ‖G * G * G‖ * ‖G‖ := linfty_opNorm_mul _ _
+        _ ≤ (‖G * G‖ * ‖G‖) * ‖G‖ := by gcongr; exact linfty_opNorm_mul _ _
+        _ ≤ ((‖G‖ * ‖G‖) * ‖G‖) * ‖G‖ := by gcongr; exact linfty_opNorm_mul _ _
+        _ = ‖G‖ ^ 4 := by ring
+    refine (norm_add_le _ _).trans ?_
+    refine (add_le_add (linfty_opNorm_mul _ _) (linfty_opNorm_mul _ _)).trans ?_
+    have ht0 : (0 : ℝ) ≤ t ^ 3 / 6 := div_nonneg (pow_nonneg ht.1 3) (by norm_num)
+    have hT0 : (0 : ℝ) ≤ T ^ 3 / 6 := div_nonneg (pow_nonneg hT.le 3) (by norm_num)
+    rw [norm_neg, norm_smul, Real.norm_of_nonneg ht0]
+    have hYt := hY t ht
+    have hXt := hX t
+    have ht3 : t ^ 3 / 6 ≤ T ^ 3 / 6 := by
+      have := pow_le_pow_left₀ ht.1 ht.2 3; linarith
+    have hKρ : 0 ≤ Kρ := by have := D.resConst_nonneg; positivity
+    have a1 : ‖realify (modV *ᵥ ((coreData ω As A B).zeta' ε t -
+        ((coreData ω As A B).Λ + (ε : ℂ) • (coreData ω As A B).modC t) *ᵥ
+          (coreData ω As A B).zeta ε t + (coreData ω As A B).aE ε • (coreData ω As A B).zeta ε t +
+        (coreData ω As A B).bE ε • cj ((coreData ω As A B).zeta ε t)))‖ ≤ Kρ * ε ^ 4 := by
+      simp only [Kρ]; linarith
+    have a2 := mul_le_mul a1 hYt (norm_nonneg _) (by positivity)
+    have a3 : ‖subX ω As A B ε t‖ * (t ^ 3 / 6 * ‖G * G * G * G‖) ≤
+        KX * (T ^ 3 / 6 * (KG * ε) ^ 4) :=
+      mul_le_mul hXt (mul_le_mul ht3 hG4 (norm_nonneg _) hT0)
+        (mul_nonneg ht0 (norm_nonneg _)) ((norm_nonneg _).trans hXt)
+    have : K * ε ^ 4 = Kρ * ε ^ 4 * KY + KX * (T ^ 3 / 6 * (KG * ε) ^ 4) := by
+      simp only [K]; ring
+    linarith
+  have hvoc := norm_sub_transition_le (BlockAveraging.continuous_fullB 0 0 ω As A B ε)
+    (fun t => norm_fullB_le As A B (ω := ω) hε.le hε1 t) hZ hZ'c hT.le hδ
+  have hZ0 : Z 0 = subX ω As A B ε 0 := by
+    simp [hZdef, ypoly]
+  have hZT : Z T = -(subX ω As A B ε 0 * ypoly G T) := by
+    simp only [hZdef, subX]
+    rw [D.zeta_antiperiodic hνT, Matrix.mulVec_neg]
+    have : realify (-(modV *ᵥ D.zeta ε 0)) = -realify (modV *ᵥ D.zeta ε 0) := by
+      ext i j; fin_cases j <;> simp [realify]
+    rw [this, Matrix.neg_mul]
+  rw [hZ0, hZT] at hvoc
+  rw [Periodic.monodromy, zero_add]
+  calc _ = ‖-(subX ω As A B ε 0 * ypoly G T) -
+        Periodic.transition (BlockAveraging.fullB 0 0 ω As A B ε) T 0 * subX ω As A B ε 0‖ := by
+          rw [← norm_neg]; congr 1; abel
+    _ ≤ _ := hvoc
+    _ = _ := by ring
+
+end Monodromy
 
 end powerlib.ParametricResonance.BlockThirdOrderClosedForm
