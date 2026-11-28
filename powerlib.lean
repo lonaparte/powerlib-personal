@@ -405,6 +405,9 @@ import theorem.ParametricResonance.ClusterMultiplicity
 import theorem.ParametricResonance.ForcedOrbitClusterMultiplicity
 import theorem.ParametricResonance.DutyCycleThresholdExplicit
 import theorem.ParametricResonance.LockedStatePairs
+import theorem.ParametricResonance.BlockThirdOrder
+import theorem.ParametricResonance.BlockThirdOrderClosedForm
+import theorem.ParametricResonance.ThreeStateThirdOrder
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
@@ -555,6 +558,7 @@ import theorem.PowerSystem.Synchronous.OneAxis
 import theorem.PowerSystem.Synchronous.SubharmonicClassification
 import theorem.PowerSystem.Synchronous.LoadedSubharmonicClassification
 import theorem.PowerSystem.Synchronous.ConstantPowerSubharmonicClassification
+import theorem.PowerSystem.Synchronous.FluxDecayThirdOrder
 import theorem.GridTiedConverter.PLL.PortEuler
 import theorem.Transform.Circulant
 import theorem.Transform.ComplexImpedance

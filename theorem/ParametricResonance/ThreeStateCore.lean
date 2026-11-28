@@ -40,7 +40,9 @@ Scope.
 * Not covered here: modulated coupling `A₁₂`, `A₂₁` (harmonics `3ω/2` enter the same integrals),
   a first-order shift `B₁₁ ≠ 0` of the pair, larger stable blocks — all three are
   `theorem/ParametricResonance/BlockCoreClosedForm.lean` (`effSecond_closed_form`,
-  `block_boundary`); `coreMixed = 0` (next order).
+  `block_boundary`); `coreMixed = 0` is decided at third order by the sign of `thirdK` in
+  `BlockThirdOrderClosedForm.core_third_order_sd`
+  (`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`).
 * Generic mathematics; no model family. No engineering instance is given here; the flux-decay
   (Heffron–Phillips) machine with a pumped synchronizing coefficient is
   `theorem/PowerSystem/Synchronous/FluxDecayParametric.lean`.

@@ -52,8 +52,10 @@ Model boundary.
   `(machine ε t).stateMatrix`, period `2π/(2ν)`, for all sufficiently small `ε > 0`; linearization
   about the equilibrium of the unpumped machine (the variational equation is exact for the
   linear model).
-* Not covered: `d' = 0` on the boundary (next order); the location of the critical multipliers
-  themselves (only the verdict inside/outside the unit circle is stated).
+* `d' = 0` on the boundary is decided at third order in
+  `theorem/PowerSystem/Synchronous/FluxDecayThirdOrder.lean` (`converse_thirdOrder_boundary`: the
+  sign of `7s'(1 + 9ν²τ²) − 48κν²τ³`, `κ = coupK`). Not covered: the location of the critical
+  multipliers themselves (only the verdict inside/outside the unit circle is stated).
 * The machine is the data model of the flux-decay family `Synchronous.FluxDecay.family`
   (`theorem/PowerSystem/Synchronous/FluxDecay.lean`: a `Params` with `H, ω₀, K₃, T'_{d0} > 0`),
   whose members include the frozen machines `machine ε t` and the unpumped machines `params ε`

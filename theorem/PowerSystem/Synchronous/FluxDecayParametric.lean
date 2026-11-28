@@ -52,7 +52,9 @@ Model boundary.
   a modulated coupling `A₁₂` through the angle component of the field mode's right eigenvector;
   the field's left eigenvector is `e₃ᵀ` there) — it is
   `theorem/PowerSystem/Synchronous/FluxDecayConverse.lean`, with the same boundary verdict
-  (the sign of `−d'`); `fieldMixed = 0`, `d' = 0` (next order).
+  (the sign of `−d'`); `fieldMixed = 0` and `d' = 0` are decided at third order in
+  `theorem/PowerSystem/Synchronous/FluxDecayThirdOrder.lean` (`weak_thirdOrder_boundary`: always
+  Schur stable; `driven_thirdOrder_boundary`: the sign of `7s'(1 + 9ν²τ²) − 48κν²τ³`).
 * The machine is the data model of the flux-decay family `Synchronous.FluxDecay.family`
   (`theorem/PowerSystem/Synchronous/FluxDecay.lean`: a `Params` with `H, ω₀, K₃, T'_{d0} > 0`),
   whose members include the frozen machines `machine ε t` and the unpumped machines `params ε`
