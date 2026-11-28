@@ -63,8 +63,9 @@ systems (`Linear`), the polynomial example families (`Nonlinear`), estimation (`
 and search (`Architecture`, `Attributes`, `LibrarySearch`). An entry is a directory (the modules
 directly in it) or a single module.
 * `Grid.Interconnection` (and its generated block matrices): the interconnection of a source and a
-  load plant with ports is linear-systems theory; the other modules of `Grid/` and the component
-  models of `Passive/` are engineering.
+  load plant with ports is linear-systems theory; `Grid.TwoPort`: the impedance-parameter algebra
+  of an arbitrary two-port (termination, inverters, the T network) is network algebra; the other
+  modules of `Grid/` and the component models of `Passive/` are engineering.
 * `Transform`: coordinate transformations and unit bases (Clarke, Park, space vectors, complex
   power in dq, per-unit scaling, circulant line matrices) are identities, not models.
 * `PowerSystem/Network`: only the graph and node-network modules (weighted Laplacians,
@@ -80,6 +81,7 @@ directly in it) or a single module.
 def genericEntries : Array Name := #[
   `theorem.Architecture, `theorem.Attributes, `theorem.LibrarySearch, `theorem.Asymptotics,
   `theorem.Asymptotics.Guard, `theorem.Averaging, `theorem.Grid.Interconnection,
+  `theorem.Grid.TwoPort,
   `theorem.Criteria, `theorem.DAE, `theorem.Delay, `theorem.Dynamics, `theorem.Dynamics.Degenerate,
   `theorem.Dynamics.LaSalle, `theorem.Envelope, `theorem.Estimation, `theorem.Family, `theorem.Flow,
   `theorem.Information, `theorem.LTI, `theorem.Linear, `theorem.LinearAlgebra, `theorem.Map,
@@ -93,8 +95,14 @@ def genericEntries : Array Name := #[
 
 /-- Engineering models of power electronics and power systems: model families, their connection
 conclusions and the static evidence about them, including the passive components of `Passive/`
-(RL branch, LCL filter, lines) with their generated parameter conversions, and the grid structure
-of `Grid/` (RL networks, grid impedance, power flow). -/
+(RL branch, LCL filter, coupled windings and capacitive couplers, lines) with their generated
+parameter conversions, the grid structure of `Grid/` (RL networks, grid impedance, power flow) and
+the wireless power links of `WPT/` (coil pair, compensation, coupled resonators, bifurcation,
+frequency tracking, relay and multiple receivers, capacitive links, parity–time symmetry,
+identification, in-motion transfer, current limits, soft switching and flux limits, joint,
+reactive, envelope, soft-switching and lossy limits, ratings, bridge losses, the DC side,
+saturation and saturated windings, core flux, perfect coupling, harmonics and their totals, the
+DC link, switching, foreign objects and the gain of parity–time links). -/
 def engineeringEntries : Array Name := #[
   `theorem.Passive, `theorem.Passive.PH, `theorem.Grid.RLNetwork, `theorem.Grid.GridImpedance,
   `theorem.Grid.ModulationTransfer, `theorem.generated.Conversion,
@@ -108,7 +116,7 @@ def engineeringEntries : Array Name := #[
   `theorem.GridTiedConverter.GFM.Limiting, `theorem.Passive.Line,
   `theorem.PowerSystem.Network.FrequencyDivider, `theorem.Grid.PowerFlow,
   `theorem.PowerSystem.Network.Swing, `theorem.Numerics.EMT,
-  `theorem.GridTiedConverter.PLL, `theorem.PowerSystem.Synchronous]
+  `theorem.GridTiedConverter.PLL, `theorem.PowerSystem.Synchronous, `theorem.WPT]
 
 /-- The registrations of a module: its own name in any table, or its directory in the generic
 or engineering table. -/
