@@ -74,7 +74,7 @@ Ch. IV; Nayfeh–Mook, *Nonlinear Oscillations*, §5); `Semisimple.simple_eigenv
 `ForcedOrbit.expS_add`, `ForcedOrbit.forced_orbit`, `ForcedOrbit.jacRem_bound`,
 `ForcedOrbitSecond.orbit_variational_second`, `ForcedOrbit.smooth_estimates`,
 `ForcedOrbit.smooth_link`, `ForcedOrbit.expS_block`, `ForcedOrbit.exists_minv_of_modal`,
-`ForcedOrbitCluster.charpoly_conj_eq`.
+`ForcedOrbitCluster.charpoly_conj_eq`, `Linear.complexify_mul_eq_one`.
 
 Results.
 * `firstTerm`, `monodromy_first_order` — `‖Φ_ε(T) − e^{TA} − εS₁‖ ≤ Kε²`.
@@ -1187,11 +1187,6 @@ omit [Fintype Y] [DecidableEq Y] in
         ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) * Q.map (algebraMap ℝ ℂ) := by
   rw [expS_modal hPQ hQP As hA0, psi_two_pi hω, Matrix.map_mul, Matrix.map_mul, frame0_map'']
 
-@[tmio T, powerlib_foundation] private theorem map_mul_one {m n : Type*} [Fintype m]
-    [DecidableEq m] [Fintype n] [DecidableEq n] {P : Matrix m n ℝ} {Q : Matrix n m ℝ}
-    (h : P * Q = 1) : P.map (algebraMap ℝ ℂ) * Q.map (algebraMap ℝ ℂ) = 1 := by
-  rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
-
 /-- **Eigen-data of `e^{TA}` in real modal coordinates.** Under the modal hypotheses of
 `expS_modal` (`T = 2π/ω`, so `e^{TA} = P diag(−I, e^{TA_s}) Q`), for `e ≠ −1` the index
 (minimal polynomial), the algebraic multiplicity and the membership in the spectrum of `e` are the
@@ -1229,7 +1224,8 @@ same for `e^{TA}` and for `e^{TA_s}` (`Resolvent.index_conj`, `Resolvent.index_f
       rootMultiplicity_eq_zero hne, zero_add]
   refine ⟨?_, hma, ?_⟩
   · rw [expS_modal_map hω hPQ hQP As hA0,
-      LinearAlgebra.Resolvent.index_conj (map_mul_one hPQ) (map_mul_one hQP),
+      LinearAlgebra.Resolvent.index_conj (Linear.complexify_mul_eq_one hPQ)
+        (Linear.complexify_mul_eq_one hQP),
       LinearAlgebra.Resolvent.index_fromBlocks, h0, Nat.zero_max]
   · rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.mem_spectrum_iff_isRoot_charpoly,
       ← rootMultiplicity_pos (Matrix.charpoly_monic _).ne_zero,
@@ -1300,7 +1296,8 @@ diagonal). -/
   set l' : Fin 2 ⊕ Y → ℂ := Sum.elim 0 ls with hl'
   have hmap := expS_modal_map hω hPQ hQP As hA0
   rw [← hEc, ← hM₀] at hmap
-  have hQPc := map_mul_one hQP
+  have hQPc : Q.map (algebraMap ℝ ℂ) * P.map (algebraMap ℝ ℂ) = 1 :=
+    Linear.complexify_mul_eq_one hQP
   have hr0 : M₀ *ᵥ r' = e • r' := by
     funext i
     rcases i with i | i
