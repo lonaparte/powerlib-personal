@@ -32,15 +32,18 @@ the harmonic recursion at every order of
   nonvanishing `harmK D k` (`k ≥ 1`) decides, positive Schur stable and negative Floquet unstable,
   for all small `ε > 0`; the critical multiplier is
   `μ_c = −1 − (T harmK D k/(2 Re a₁)) ε^{k+1} + O(ε^{k+2})`
-  (`core_critical_multiplier_harmonic`). No `e^{TA_s}` enters.
+  (`core_critical_multiplier_harmonic`; in physical coordinates `physical_all_orders_harmonic`);
+  if every `harmK D k` vanishes, `−1` is an exact multiplier (`core_flat_harmonic`). No
+  `e^{TA_s}` enters.
 
 Scope.
 * Generic: the block cores of `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` on
   `Fin 2 ⊕ Y` (`Y` finite) with damping `s` and detuning `d` of the pair, a stable block `A_s` with
   `ρ(e^{TA_s}) < 1`, the modulation `ε Re{A₁ e^{jωt}}` and the constant `εB`, `ω > 0`; every
   order `k`; the verdicts for all small `ε > 0` (the size of the neighbourhood depends on `k`).
-* The flat case (every `harmK D k = 0`, `k ≥ 0`) is `BlockAllOrders.core_flat` through
-  `frameKappa_boundary_iff`.
+* The flat case (every `harmK D k = 0`): `−1` is an exact multiplier for all small `ε > 0`, with
+  no multiplier of modulus `> 1` (`core_flat_harmonic`). Physical coordinates
+  (`Q A₀c P = diag(base(0, ω/2), A_s)`): `physical_all_orders_harmonic`.
 * Generic mathematics; no model family.
 
 Source: the open items of `theorem/ParametricResonance/BlockFourthOrderClosedForm.lean` and
@@ -58,7 +61,8 @@ Results.
 * `frame_eq_harmonic`, `frame_trace_zero`, `frame_detCoeff_harmonic`, `kappaCoeff_congr`,
   `frameKappa_eq_harmonic` — the identification at every order.
 * `frameKappa_harmonic`, `frameKappa_boundary_iff`, `core_all_orders_harmonic`,
-  `core_critical_multiplier_harmonic` — the verdict at every order.
+  `core_critical_multiplier_harmonic`, `core_flat_harmonic`, `physical_all_orders_harmonic` — the
+  verdict at every order.
 
 Corrections.
 * On the `k`-th order boundary `κₖ = δₖ/τ₀` (`CriticalBranch.kappaCoeff_low`) is
@@ -610,6 +614,127 @@ every core with `ρ(e^{TA_s}) < 1` and every `k`: `κₖ = BlockAllOrders.frameK
           (gS (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) (k + 1) ε) ε))) k :=
   kappaCoeff_congr k (fun j hj => (frame_eq_harmonic hω As A B hρ (k + 1) (by omega)).1)
     (fun j hj => (frame_eq_harmonic hω As A B hρ (k + 1) (by omega)).2)
+
+/-- **The flat core in harmonic form.** For every core with `ρ(e^{TA_s}) < 1` and `Re a₁ < 0`
+(notation of `core_all_orders_harmonic`), if every harmonic decisive quantity vanishes,
+`harmK D k = 0` for all `k`, then for all small `ε > 0` the core has a real Floquet solution with
+multiplier exactly `−1`, `x(nT) = (−1)ⁿ x(0)`, `x(0) = v ≠ 0`, and no multiplier of modulus `> 1`
+(`BlockAllOrders.core_flat`, `frameKappa_boundary_iff`). -/
+@[tmio T, powerlib_foundation] theorem core_flat_harmonic {s d ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (ha : (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0)
+    (hK : ∀ k, harmK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) k = 0) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), (∃ v : Fin 2 ⊕ Y → ℝ, v ≠ 0 ∧ ∀ n : ℕ,
+        Periodic.transition (BlockAveraging.fullB s d ω As A B ε) (n * (2 * Real.pi / ω)) 0 *ᵥ v =
+          (-1 : ℝ) ^ n • v) ∧
+      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε)
+        (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1 := by
+  obtain ⟨ha', hδ⟩ := ThirdOrderIdentification.first_order_data (s := s) (d := d) hω As A B hρ
+  have hs : 0 < s - BlockAveraging.shiftRe B := by linarith
+  have h0 := hK 0
+  rw [(harmK_low _).1] at h0
+  have hbd : (s - BlockAveraging.shiftRe B) ^ 2 + (d - BlockAveraging.shiftIm B) ^ 2 =
+      ‖Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2‖ ^ 2 := by linarith
+  have hflat : ∀ k, BlockAllOrders.frameKappa (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+      (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) k = 0 := fun k =>
+    (frameKappa_boundary_iff hω As A B hρ ha.ne (hK 0) (k + 1)).mpr (fun i _ => hK i) k
+      (Nat.lt_succ_self k)
+  exact BlockAllOrders.core_flat hω As A B hs hbd hρ hflat
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem mem_spectrum_of_det_eq_zero {n : Type*} [Fintype n]
+    [DecidableEq n] {M : Matrix n n ℝ} {μ : ℝ} (h : (μ • (1 : Matrix n n ℝ) - M).det = 0) :
+    (μ : ℂ) ∈ spectrum ℂ (M.map (algebraMap ℝ ℂ)) := by
+  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map, Polynomial.IsRoot,
+    Polynomial.eval_map]
+  have h3 : M.charpoly.eval μ = 0 := by
+    rwa [Matrix.eval_charpoly, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal]
+  have h4 : Polynomial.eval₂ (algebraMap ℝ ℂ) (algebraMap ℝ ℂ μ) M.charpoly = 0 := by
+    rw [Polynomial.eval₂_at_apply, h3, map_zero]
+  simpa using h4
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem det_eq_zero_of_mem_spectrum'' {n : Type*}
+    [Fintype n] [DecidableEq n] {M : Matrix n n ℝ} {μ : ℝ}
+    (h : (μ : ℂ) ∈ spectrum ℂ (M.map (algebraMap ℝ ℂ))) :
+    (μ • (1 : Matrix n n ℝ) - M).det = 0 := by
+  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map, Polynomial.IsRoot,
+    Polynomial.eval_map] at h
+  have h2 : Polynomial.eval₂ (algebraMap ℝ ℂ) (algebraMap ℝ ℂ μ) M.charpoly = 0 := by
+    simpa using h
+  rw [Polynomial.eval₂_at_apply] at h2
+  have h3 : M.charpoly.eval μ = 0 := (algebraMap ℝ ℂ).injective (by rw [h2, map_zero])
+  rwa [Matrix.eval_charpoly, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal] at h3
+
+set_option maxHeartbeats 1000000 in
+/-- **The verdict at every order in physical coordinates.** Let
+`Q A₀c P = diag(base(0, ω/2), A_s)` (`P Q = Q P = 1`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`) and
+`D = coreData ω A_s (Q A₁ P) (Q A₀' P)` with `Re a₁ < 0`, `k ≥ 1` and `harmK D i = 0` for `i < k`.
+Then for all small `ε > 0`, for `A₀c + ε(A₀' + Re{A₁ e^{jωt}})`: `harmK D k > 0` puts every Floquet
+multiplier inside the unit circle, `harmK D k < 0` gives Floquet instability, and there is a real
+multiplier `μ_c = −1 − (T harmK D k/(2 Re a₁)) ε^{k+1} + O(ε^{k+2})`
+(`core_all_orders_harmonic`, `core_critical_multiplier_harmonic`,
+`BlockThirdOrderClosedForm.physical_transfer`, `BlockAveraging.spectrum_conj`). -/
+@[tmio T, powerlib_foundation] theorem physical_all_orders_harmonic {X : Type*} [Fintype X]
+    [DecidableEq X] {ω : ℝ} (hω : 0 < ω) {P : Matrix X (Fin 2 ⊕ Y) ℝ}
+    {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix X X ℝ}
+    (As : Matrix Y Y ℝ) (hA0 : Q * A0c * P = fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As)
+    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (ha : (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+      (Q * A0' * P)).a1.re < 0) {k : ℕ} (hk1 : 1 ≤ k)
+    (hK : ∀ i < k, harmK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+      (Q * A0' * P)) i = 0) :
+    (0 < harmK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P)) k →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+    (harmK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P)) k < 0 →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω)) ∧
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
+      (μ • (1 : Matrix X X ℝ) -
+        Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω) 0).det = 0 ∧
+      |μ - (-1 - 2 * Real.pi / ω *
+          harmK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+            (Q * A0' * P)) k /
+          (2 * (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+            (Q * A0' * P)).a1.re) * ε ^ (k + 1))| ≤ K * ε ^ (k + 2) := by
+  have hT : 0 ≤ 2 * Real.pi / ω := by positivity
+  have e : Q * A0' * P + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = Q * A0' * P := by
+    have h0 : slowFlowMatrix 0 0 0 = 0 := by
+      ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
+    rw [h0, fromBlocks_zero, add_zero]
+  have hsd := core_all_orders_harmonic (s := 0) (d := 0) hω As
+    (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) hρ (by rwa [e]) hk1
+    (by rwa [e])
+  have hmul := core_critical_multiplier_harmonic (s := 0) (d := 0) hω As
+    (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) hρ (by rwa [e]) hk1
+    (by rwa [e])
+  rw [e] at hsd hmul
+  obtain ⟨t1, t2⟩ := BlockThirdOrderClosedForm.physical_transfer hω hPQ hQP As hA0 A0' A1
+  refine ⟨fun h => t1 (hsd.1 h), fun h => t2 (hsd.2 h), ?_⟩
+  obtain ⟨K, hK0, hev⟩ := hmul
+  refine ⟨K, hK0, ?_⟩
+  filter_upwards [hev] with ε hε
+  obtain ⟨μ, hdet, hb⟩ := hε
+  refine ⟨μ, ?_, hb⟩
+  have hfun : BlockAveraging.physJ A0c A0' A1 ω ε = fun t => P * BlockAveraging.fullB 0 0 ω As
+      (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) ε t * Q :=
+    funext fun t => BlockAveraging.physJ_eq hPQ hA0 A0' A1 ε t
+  have hm : Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω) 0 =
+      P * Periodic.monodromy (BlockAveraging.fullB 0 0 ω As
+        (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) ε)
+        (2 * Real.pi / ω) 0 * Q := by
+    rw [hfun, Periodic.monodromy, Periodic.monodromy, zero_add,
+      BlockAveraging.transition_conj (BlockAveraging.continuous_fullB _ _ _ _ _ _ _) hPQ hQP hT]
+  rw [hm]
+  exact det_eq_zero_of_mem_spectrum''
+    (BlockAveraging.spectrum_conj hQP (mem_spectrum_of_det_eq_zero hdet))
 
 end Core
 
