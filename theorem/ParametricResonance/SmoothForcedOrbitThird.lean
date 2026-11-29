@@ -53,7 +53,8 @@ forced periodic orbit (Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
 Results.
 * `taylor_three` — `‖G(q₀ + h) − G(q₀) − G'h − ½G''hh − ⅙G'''hhh‖ ≤ L‖h‖⁴`;
   `taylor_split` — the expansion of `G(q₀ + h₁ + h₂)` to the orders `‖h₁‖⁴`, `‖h₁‖²‖h₂‖`, `‖h₂‖²`.
-* `smH3`, `smB3`, `continuous_smH3`, `smH3_periodic`, `continuous_smB3` — the third-order data.
+* `smH3`, `smB3`, `continuous_smH3`, `smH3_periodic`, `continuous_smB3` — the third-order data;
+  `third_response` — existence, uniqueness and Green-function form of `y₃`.
 * `smooth_h3_bound`, `smooth_B3_bound` — the third-order estimates of the nonlinearity and of the
   Jacobian along the second-order orbit.
 * `smooth_orbit_boundary_third_floquet` — level L1 on `Δ = 0`, decided by the sign of `Δ₃`.
@@ -285,6 +286,30 @@ omit [DecidableEq X] in
       ((y₂ t, (0 : ℝ)) : (X → ℝ) × ℝ) :=
     ((fderiv ℝ (fderiv ℝ (jacX F)) q0).continuous.comp hk).clm_apply hk₂
   exact continuous_toMatrix.comp ((h1.const_smul (1 / 6 : ℝ)).add h2)
+
+/-- The third-order forced response exists and is unique: with `(I − e^{TA})⁻¹` (`A = ∂ₓF(q₀)`,
+`T = 2π/ω`) and a continuous `T`-periodic `y₂`, the `T`-periodic solutions of
+`ẏ₃ = A y₃ + h₃` are exactly the Green function `y₃ = G h₃` (`ForcedOrbit.green`). -/
+@[tmio T, powerlib_foundation] theorem third_response {F : (X → ℝ) × ℝ → X → ℝ}
+    {q0 : (X → ℝ) × ℝ} {Minv : Matrix X X ℝ} {Vh ω : ℝ} (hω : 0 < ω)
+    (hL : Minv * (1 - expS (matX F q0) (2 * Real.pi / ω)) = 1)
+    (hR : (1 - expS (matX F q0) (2 * Real.pi / ω)) * Minv = 1) (A0' : Matrix X X ℝ)
+    (z : X → ℂ) {y₂ : ℝ → X → ℝ} (hy₂ : Continuous y₂)
+    (h₂yp : ∀ t, y₂ (t + 2 * Real.pi / ω) = y₂ t) :
+    (∀ t, ForcedOrbit.green (matX F q0) Minv (2 * Real.pi / ω) (smH3 F q0 Vh ω A0' z y₂)
+        (t + 2 * Real.pi / ω) =
+      ForcedOrbit.green (matX F q0) Minv (2 * Real.pi / ω) (smH3 F q0 Vh ω A0' z y₂) t) ∧
+    (∀ t, HasDerivAt (ForcedOrbit.green (matX F q0) Minv (2 * Real.pi / ω)
+        (smH3 F q0 Vh ω A0' z y₂))
+      (matX F q0 *ᵥ ForcedOrbit.green (matX F q0) Minv (2 * Real.pi / ω)
+        (smH3 F q0 Vh ω A0' z y₂) t + smH3 F q0 Vh ω A0' z y₂ t) t) ∧
+    ∀ y₃ : ℝ → X → ℝ, (∀ t, y₃ (t + 2 * Real.pi / ω) = y₃ t) →
+      (∀ t, HasDerivAt y₃ (matX F q0 *ᵥ y₃ t + smH3 F q0 Vh ω A0' z y₂ t) t) →
+      y₃ = ForcedOrbit.green (matX F q0) Minv (2 * Real.pi / ω) (smH3 F q0 Vh ω A0' z y₂) := by
+  have hc := continuous_smH3 F q0 Vh ω A0' z hy₂
+  have hp := smH3_periodic F q0 Vh hω.ne' A0' z h₂yp
+  refine ⟨ForcedOrbit.green_periodic _ _ _ hc hp, ForcedOrbit.green_hasDerivAt hL hR hc hp,
+    fun y₃ hy hd => funext fun t => ForcedOrbit.periodic_eq_green hL hR hc hp hd hy t⟩
 
 /-- The balls of the split Taylor bound for a `C⁴` map. -/
 @[tmio T, powerlib_foundation] private theorem exists_split_ball {P V : Type*}

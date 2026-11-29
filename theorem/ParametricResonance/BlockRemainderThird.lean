@@ -29,7 +29,8 @@ physical coordinates.
   `RemainderSecond.frame_boundary_second` void) the sign of `frameThirdR F G H T E =
   det N_eff + T mixedDet(F̄₁₁, effThirdR F G H T E)` decides (`BlockDecoupling.block_boundary_third`
   with these blocks): positive, every multiplier inside the unit circle; negative, a multiplier
-  outside, for all small `ε > 0`. For `G = H = 0` this is `BlockThirdOrder.frameThird`.
+  outside, for all small `ε > 0`. For `G = H = 0` the quantity is that of
+  `BlockThirdOrder.frameThird` (`N₁₁(F, 0) = 0`).
 * Cores (`averagingR3_boundary_third`): `BlockAveraging.fullR s d ω A_s A₁ B R` with
   `R ε t = R₂(t) + ε R₃(t) + ε² R₄,ε(t)`; the standard form is `ε F_z + ε² Ψ⁻¹R₂Ψ + ε³ Ψ⁻¹R₃Ψ +
   ε⁴ Ψ⁻¹R₄Ψ` (`RemainderSecond.frameConj`). Physical coordinates (`physicalR3_boundary_third`,
@@ -47,9 +48,10 @@ Scope.
 * Cores and physical coordinates: `ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`, the first-order
   boundary `(s − a)² + (d − b)² = |g/2|²`, `s − a > 0` (physical: `|λ₁| = |g/2|`, `Re λ₁ < 0`);
   `R₂`, `R₃` continuous, `R₄,ε` continuous and bounded uniformly in small `ε`.
-* Not covered: a closed form of `frameThirdR` free of `e^{TA_s}` (for `G = H = 0` it is the
-  harmonic quantity of `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`); points where
-  `frameThirdR` vanishes as well (fourth order).
+* Not covered: a closed form of `frameThirdR` free of `e^{TA_s}` (for `G = H = 0` and the cores
+  of `BlockAveraging` the harmonic criterion of
+  `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` decides the same multipliers);
+  points where `frameThirdR` vanishes as well (fourth order).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ForcedOrbitCriticalMultipliers.lean`
@@ -64,12 +66,15 @@ not derived)"); the small-parameter (Picard–Dyson) expansion of the monodromy
 
 Results.
 * `mixTerm`, `secondTerm_add_smul`, `mixTerm_add_smul`, `norm_secondTerm_le`, `norm_mixTerm_le`,
-  `norm_thirdTerm_add_sub_le`, `expansionConst`, `monodromy_expansion_third` — the expansion.
+  `norm_thirdTerm_add_sub_le`, `expansionConst`, `expansionConst_nonneg`,
+  `monodromy_expansion_third` — the expansion.
 * `frame_blocks_of_expansion_three`, `frame_blocks_third` — the blocks with explicit constants.
-* `effThirdR`, `frameThirdR`, `frame_boundary_thirdR` — the third-order decision of a frame
-  monodromy with second- and third-order data.
-* `averagingR3_boundary_third` — the `n`-state core with an expanded remainder;
-  `physThird`, `physicalR3_boundary_third` — physical coordinates.
+* `secondData`, `thirdData`, `effThirdR`, `frameThirdR`, `secondData_eff`,
+  `frameThirdR_of_isEmpty`, `frame_boundary_thirdR` — the third-order decision of a frame
+  monodromy with second- and third-order data (two states: `frameThirdR_of_isEmpty`).
+* `monodromy_fullR_frame3`, `averagingR3_boundary_third` — the `n`-state core with an expanded
+  remainder; `physThird`, `physical_monodromy_frame3`, `physicalR3_boundary_third` — physical
+  coordinates.
 
 Corrections.
 None: an extension (the case `mixedDet = 0` of `RemainderSecond.frame_boundary_second`,
@@ -620,6 +625,21 @@ effSecond F T E + (∫₀ᵀ G)₁₁`. -/
       (secondTerm F T).toBlocks₁₁ + (∫ t in (0 : ℝ)..T, G t).toBlocks₁₁ := rfl
   rw [h, BlockBoundary.effSecond]
   abel
+
+/-- **Two states.** Without a stable block (`Y` empty) the couplings vanish and the decisive
+quantity is `frameThirdR F G H T E = det N₁₁ + T mixedDet(F̄₁₁, (N₃')₁₁)`, `N = N₂(F) + ∫₀ᵀ G`,
+`N₃' = N₃(F) + N₁₁(F, G) + ∫₀ᵀ H` (the quantity of `ThirdOrder.critical_jury_three` for the
+critical block itself). -/
+@[tmio T, powerlib_foundation] theorem frameThirdR_of_isEmpty [IsEmpty Y]
+    (F G H : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (T : ℝ) (E : Matrix Y Y ℝ) :
+    frameThirdR F G H T E = (secondData F G T).toBlocks₁₁.det +
+      T * mixedDet (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₁ (thirdData F G H T).toBlocks₁₁ := by
+  have hz : ∀ (A : Matrix (Fin 2) Y ℝ) (B : Matrix Y (Fin 2) ℝ), A * B = 0 := fun A B => by
+    ext i j; simp [Matrix.mul_apply]
+  have h1 : (secondData F G T).toBlocks₁₁ =
+      (secondTerm F T).toBlocks₁₁ + (∫ t in (0 : ℝ)..T, G t).toBlocks₁₁ := rfl
+  simp only [frameThirdR, effThirdR, BlockDecoupling.effThird, BlockBoundary.effSecond, hz,
+    Matrix.zero_mul, add_zero, sub_zero, smul_zero, h1]
 
 set_option maxHeartbeats 1000000 in
 /-- **The boundary of a frame monodromy with second- and third-order data, at third order.** Let
