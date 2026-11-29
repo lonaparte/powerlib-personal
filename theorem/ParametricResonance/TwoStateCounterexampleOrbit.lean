@@ -38,8 +38,10 @@ Scope.
   compared (the quoted theorems state existence in their ball, not uniqueness in a larger one);
   `two_state_family_stable` and `two_state_family_unstable` carry location and verdict for one
   radius.
-* Not covered: the conic `Δ₃(b, d) = 0` (e.g. `TwoStateCounterexample.two_state_degenerate`),
-  decided at the next order.
+* The conic `Δ₃(b, d) = 0` (e.g. `TwoStateCounterexample.two_state_degenerate`) is decided at
+  every order in `theorem/ParametricResonance/TwoStateConicAllOrders.lean`
+  (`TwoStateConicAllOrders.two_state_conic_all_orders`; `κ₃ = 0`,
+  `TwoStateReversible.two_state_conic_kappa_four`).
 * Numerically (a research note, not a theorem), integrating `cexField` directly:
   `(μ_c + 1)/ε³ = −1.07164, −1.07396, −1.07455` at `ε = 0.04, 0.02, 0.01` for `b = −2`,
   `d = −3/2` (predicted `Δ₃/π = −1.07474`); `1.51616, 1.51685, 1.51702` for `b = d = 0`

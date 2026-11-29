@@ -455,6 +455,9 @@ import theorem.ParametricResonance.PolynomialFieldJets
 import theorem.ParametricResonance.TwoStateCounterexampleOrbit
 import theorem.ParametricResonance.ForcedOrbitAnalytic
 import theorem.ParametricResonance.SmoothForcedOrbitAllOrders
+import theorem.ParametricResonance.TwoStateConicAllOrders
+import theorem.ParametricResonance.TwoStateReversible
+import theorem.ParametricResonance.ThreeStateFifthOrder
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
@@ -633,6 +636,7 @@ import theorem.PowerSystem.Synchronous.FluxDecayThirdOrder
 import theorem.PowerSystem.Synchronous.FluxDecayPumped
 import theorem.PowerSystem.Synchronous.FluxDecayPumpedCases
 import theorem.PowerSystem.Synchronous.OneAxisFieldPumped
+import theorem.PowerSystem.Synchronous.FluxDecayDoublyDegenerate
 import theorem.GridTiedConverter.PLL.PortEuler
 import theorem.Transform.Circulant
 import theorem.Transform.ComplexImpedance

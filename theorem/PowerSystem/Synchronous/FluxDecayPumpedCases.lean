@@ -43,8 +43,9 @@ cases it leaves open.
   points (`d' = 0`, `48κν²τ³ = 7s'(1 + 9ν²τ²)`) `κ₀ = κ₁ = κ₂ = 0`
   (`driven_doublyDegenerate_kappa`, `converse_doublyDegenerate_kappa`) and the first
   nonvanishing `κₖ`, `k ≥ 3`, decides (`driven_doublyDegenerate_mem_den_iff`,
-  `converse_doublyDegenerate_mem_den_iff`); `κ₃ = frameFourth/(T tr F̄₁₁)`
-  (`BlockAllOrders.frameKappa_low`) has no closed form free of `e^{Tλ₃}` here.
+  `converse_doublyDegenerate_mem_den_iff`); there `κ₃ = 0` and
+  `κ₄ = 5πs'⁵(5 + 13ν²τ²)/(4608ν⁵(1 + 25ν²τ²)) > 0`, both machines unstable
+  (`theorem/PowerSystem/Synchronous/FluxDecayDoublyDegenerate.lean`).
 * Zero first-order damping (`D̂ = 0` for `Weak`, `s' = 0` for `Driven`, `Converse`). With
   `d'² < (η̂ν)²/16` the first-order verdict is instability; with `(η̂ν)²/16 < d'²` the averaged
   slow flow is a centre and the second-order damping `Re a₂` of the modal core decides
@@ -77,9 +78,10 @@ Model boundary.
   the pump period (discrete time, no ports); the frozen and unpumped machines are members of
   `Synchronous.FluxDecay.family` (continuous time).
 * The verdicts concern the distinguished limits of the data models at `ε`, pump frequency `2ν`,
-  for all sufficiently small `ε > 0`, with `H, ω₀, K₃, T'_{d0}, ν > 0`. Not covered: the sign of
-  the first nonvanishing `κₖ` at the doubly degenerate points (no closed form of `κ₃` or beyond);
-  zero first-order damping with `Re a₂ = 0` (`K̂₂K̂₄ = 0`, resp. `κd' = 0`) or on the centre's
+  for all sufficiently small `ε > 0`, with `H, ω₀, K₃, T'_{d0}, ν > 0`. The doubly degenerate
+  points are decided in `theorem/PowerSystem/Synchronous/FluxDecayDoublyDegenerate.lean`
+  (`κ₄ > 0`: unstable). Not covered: zero first-order damping with `Re a₂ = 0` (`K̂₂K̂₄ = 0`,
+  resp. `κd' = 0`) or on the centre's
   edge `d'² = (η̂ν)²/16`; the nonlinear pumped machine (treated at no load, pumped through the
   field voltage, in `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
 * The free rotor is the single witness of the inexact instability translation: `K₁ = K₂ = K₄ =

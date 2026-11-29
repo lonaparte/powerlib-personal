@@ -37,7 +37,8 @@ Source: the open item of `theorem/ParametricResonance/TwoStateConicAllOrders.lea
 vanishing of `κ₃` is structural"); reversible systems (Arnold, *Geometrical
 Methods in the Theory of ODEs*, §4; Lamb–Roberts, Physica D 112 (1998));
 `CriticalBranch.critical_branch`, `SeriesAllOrders.series_frame_family`,
-`SeriesAllOrders.physical_series_frame`, `SeriesAllOrders.seriesKappa_low`, `SmoothAllOrders.analytic_orbit_ball`,
+`SeriesAllOrders.physical_series_frame`, `SeriesAllOrders.seriesKappa_low`,
+`SmoothAllOrders.analytic_orbit_ball`,
 `Periodic.spectrum_monodromy`, LeanForControl `stateTransitionMatrix_mul_unique`,
 `stateTransitionMatrix_inv`.
 

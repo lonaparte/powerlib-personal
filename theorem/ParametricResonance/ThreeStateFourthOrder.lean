@@ -32,7 +32,8 @@ Scope.
 * Not covered: larger stable blocks in closed form (the resolvents are matrices,
   `BlockThirdOrderClosedForm.HData.res`; `FourthOrderIdentification.core_fourth_order_sd` decides
   them through `a₄`, `b₄` as defined); fifth and higher orders in closed form for one stable
-  mode (every order is decided through `AllOrdersIdentification.harmK` and
+  mode (the same-row core at fifth order: `ThreeStateFifthOrder.sr_harmK4`; every order is
+  decided through `AllOrdersIdentification.harmK` and
   `AllOrdersIdentification.core_all_orders_harmonic`, with `a_k`, `b_k` given by the recursion
   `BlockAllOrdersHarmonic.cS`).
 * Generic mathematics; no model family.

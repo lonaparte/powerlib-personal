@@ -44,10 +44,13 @@ Scope.
   `SeriesAllOrders.orbit_all_orders` vanish (`SeriesAllOrders.physSeries_kappa_low`); the next
   nonvanishing one decides: the variational matrix along the forced orbit of an analytic field is
   a power series in `ε` (`ForcedOrbitAnalytic.jacobian_series`,
-  `SmoothAllOrders.smooth_orbit_all_orders`, `SmoothAllOrders.analytic_kappa_low`).
+  `SmoothAllOrders.smooth_orbit_all_orders`, `SmoothAllOrders.analytic_kappa_low`; for this family
+  `TwoStateConicAllOrders.two_state_conic_all_orders`, with `κ₃ = 0` by reversibility,
+  `TwoStateReversible.two_state_kappa_three`).
 * Numerically (a research note, not a theorem): the critical multiplier of the actual forced
   orbit at `b = −2`, `d = −3/2` is `μ_c ≈ −1 − 1.0747 ε³` (`(3941/11520) π = 1.07474`); at the
-  degenerate point `μ_c + 1 ≈ 1.2540 ε⁵` (`κ₃ = 0`, `κ₄ ≈ −1.254`).
+  degenerate point `μ_c + 1 ≈ 1.2540 ε⁵` (`κ₃ = 0` is proved,
+  `TwoStateReversible.two_state_kappa_three`; `κ₄ ≈ −1.254`).
 
 Source: the open question of the wave-10 report of this library (whether `Δ₃ > 0` always holds for
 two states; the forced Duffing oscillator has `Δ₃ > 0` on both branches of `Δ = 0`);
