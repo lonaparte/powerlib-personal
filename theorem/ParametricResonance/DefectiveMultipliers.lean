@@ -1,7 +1,7 @@
 import theorem.ParametricResonance.NoncriticalMultipliers
 import theorem.LinearAlgebra.ResolventGrowth
 
-/-! # Defective multipliers of block monodromies: the rate `ε^{1/q}`, unconditional
+/-! # Defective multipliers of block monodromies (rate `ε^{1/q}`); the second-order frame
 
 `theorem/ParametricResonance/NoncriticalMultipliers.lean` counts every multiplier of a block
 monodromy `Φ = diag(−I₂, E) + O(ε)` and locates the simple and semisimple ones to first order; for
@@ -26,6 +26,14 @@ Levels (the settings of `NoncriticalMultipliers`, no boundary or stability condi
   `averagingN_defective_multipliers`, `averagingB_defective_multipliers`;
 * frames with second-order data `ż = (εF + ε²G + ε³H_ε) z` (the frame behind the forced-orbit
   levels): `frame_second_defective_multipliers`.
+
+For the second-order frame the simple and semisimple rates of `Noncritical.frame_simple_multiplier`
+hold unchanged: `Φ = M₀ + ε M₀ ∫₀ᵀ F + O(ε²)` (`‖Φ_z(T) − I − ∫₀ᵀ(εF + ε²G + ε³H_ε)‖ = O(ε²)` and
+`‖∫₀ᵀ(ε²G + ε³H_ε)‖ ≤ ε²(M_G + M_H)T`), so a simple eigenvalue `e ≠ −1` of `E` gives one multiplier
+at `e + ε l E (∫₀ᵀ F)₂₂ r + O(ε²)` (`frame_second_simple_multiplier`) and a semisimple one its
+multipliers by `W E (∫₀ᵀ F)₂₂ V` (`frame_second_semisimple_multipliers`); `G` and `H_ε` do not
+enter the first-order coefficient. These are not instances of `frame_simple_multiplier`, whose
+frame is `ż = εF(t) z`.
 The forced-orbit levels in physical coordinates (`e^{TA}` with the index of `e` in `e^{TA}`) are
 in `theorem/ParametricResonance/ForcedOrbitMultiplierRates.lean`.
 
@@ -38,6 +46,8 @@ Scope.
 Source: the open item of `theorem/ParametricResonance/NoncriticalMultipliers.lean` (Scope: "the
 rate `O(ε^{1/q})` … is not instantiated for block monodromies"); `Resolvent.eigenvalues_of_aeval`;
 Mathlib `Matrix.fromBlocks_diagonal_pow`; `Averaging.norm_transition_sub_one_le`,
+`Averaging.norm_transition_sub_integral_le`, `Noncritical.simple_multiplier_of_near`,
+`Noncritical.semisimple_multipliers_of_near`,
 `BlockAveraging.transition_fullN`, `transition_fullB`.
 
 Results.
@@ -45,9 +55,11 @@ Results.
 * `block_defective_multipliers`, `frame_defective_multipliers`,
   `averagingN_defective_multipliers`, `averagingB_defective_multipliers`,
   `frame_second_defective_multipliers`.
+* `frame_second_simple_multiplier`, `frame_second_semisimple_multipliers`.
 
 Corrections.
-None: an extension (the defective rate instantiated).
+None: an extension (the defective rate instantiated; the first-order rates of the second-order
+frame).
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
@@ -399,6 +411,180 @@ each with `|μ − e|^q ≤ Kε`. -/
       ≤ ‖fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ * (ε * L * T *
           (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ * Real.exp (L * T))) := by gcongr
     _ = c * ε := by rw [hc]; ring
+
+/-- The second-order frame to first order: for `0 < ε ≤ min(ε₁, 1)`,
+`‖Φ(ε) − M₀ − ε M₀ ∫₀ᵀ F‖ ≤ cε²`, `M₀ = diag(−I, E)`. -/
+@[tmio T, powerlib_foundation] private theorem frame_second_expansion
+    {X : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {F G : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {H : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {T ε₁ MF MG MH : ℝ} (hT : 0 ≤ T) (_hε₁ : 0 < ε₁) (hF : Continuous F) (hG : Continuous G)
+    (hH : ∀ ε, 0 < ε → ε ≤ ε₁ → Continuous (H ε)) (hMF0 : 0 ≤ MF) (hMG0 : 0 ≤ MG)
+    (hMH0 : 0 ≤ MH) (hMF : ∀ t, ‖F t‖ ≤ MF) (hMG : ∀ t, ‖G t‖ ≤ MG)
+    (hMH : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ t, ‖H ε t‖ ≤ MH) {E : Matrix Y Y ℝ}
+    (hmono : ∀ ε, 0 < ε → ε ≤ ε₁ → Periodic.monodromy (X ε) T 0 =
+      fromBlocks
+        (-(Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₁₁)
+        (-(Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₁₂)
+        (E * (Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₂₁)
+        (E * (Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₂₂))
+    : ∀ ε, 0 < ε → ε ≤ ε₁ → ε ≤ 1 →
+      ‖Periodic.monodromy (X ε) T 0 - fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E -
+        ε • (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * ∫ t in (0 : ℝ)..T, F t)‖ ≤
+        ‖fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ *
+          (((MF + MG + MH) * T) ^ 2 * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ *
+            Real.exp ((MF + MG + MH) * T)) + (MG + MH) * T) * ε ^ 2 := by
+  intro ε hε0 hεe hε1
+  set M₀ := fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E with hM₀
+  set L := MF + MG + MH with hL
+  have hL0 : 0 ≤ L := by positivity
+  have hHc := hH ε hε0 hεe
+  have hε2 : ε ^ 2 ≤ ε := by nlinarith
+  have hε3 : ε ^ 3 ≤ ε ^ 2 := by nlinarith [sq_nonneg ε]
+  have hε3' : ε ^ 3 ≤ ε := hε3.trans hε2
+  have hAb : ∀ t, ‖ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t‖ ≤ ε * L := fun t => by
+    refine (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl) |>.trans ?_
+    rw [norm_smul, norm_smul, norm_smul, Real.norm_of_nonneg hε0.le,
+      Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), hL]
+    nlinarith [hMF t, hMG t, hMH ε hε0 hεe t, norm_nonneg (F t), norm_nonneg (G t),
+      norm_nonneg (H ε t), mul_le_mul_of_nonneg_right hε2 hMG0,
+      mul_le_mul_of_nonneg_right hε3' hMH0]
+  rw [hmono ε hε0 hεe, frame_form', ← hM₀]
+  set Φ := Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0 with hΦ
+  have hb := Averaging.norm_transition_sub_integral_le
+    (A := fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) (by fun_prop) hAb
+    (mul_nonneg hε0.le hL0) hT
+  rw [← zero_add T, ← Periodic.monodromy, zero_add, ← hΦ] at hb
+  have hint : ∫ t in (0 : ℝ)..T, (ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) =
+      ε • (∫ t in (0 : ℝ)..T, F t) + (ε ^ 2 • (∫ t in (0 : ℝ)..T, G t) +
+        ε ^ 3 • ∫ t in (0 : ℝ)..T, H ε t) := by
+    rw [intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
+      (by apply Continuous.intervalIntegrable; fun_prop),
+      intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
+      (by apply Continuous.intervalIntegrable; fun_prop), intervalIntegral.integral_smul,
+      intervalIntegral.integral_smul, intervalIntegral.integral_smul, add_assoc]
+  have hGi : ‖∫ t in (0 : ℝ)..T, G t‖ ≤ MG * T := by
+    have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := T)
+      (f := G) (C := MG) (fun t _ => hMG t)
+    rwa [sub_zero, abs_of_nonneg hT] at h
+  have hHi : ‖∫ t in (0 : ℝ)..T, H ε t‖ ≤ MH * T := by
+    have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := T)
+      (f := H ε) (C := MH) (fun t _ => hMH ε hε0 hεe t)
+    rwa [sub_zero, abs_of_nonneg hT] at h
+  have e1 : M₀ * Φ - M₀ - ε • (M₀ * ∫ t in (0 : ℝ)..T, F t) =
+      M₀ * ((Φ - 1 - ∫ t in (0 : ℝ)..T, (ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t)) +
+        (ε ^ 2 • (∫ t in (0 : ℝ)..T, G t) + ε ^ 3 • ∫ t in (0 : ℝ)..T, H ε t)) := by
+    rw [hint]
+    simp only [Matrix.mul_add, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one]
+    abel
+  rw [e1]
+  refine (norm_mul_le _ _).trans ?_
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+  have hexp : Real.exp (ε * L * T) ≤ Real.exp (L * T) :=
+    Real.exp_le_exp.mpr (by nlinarith [mul_nonneg hL0 hT])
+  have hsmall : ‖ε ^ 2 • (∫ t in (0 : ℝ)..T, G t) + ε ^ 3 • ∫ t in (0 : ℝ)..T, H ε t‖ ≤
+      (MG + MH) * T * ε ^ 2 := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
+      Real.norm_of_nonneg (by positivity)]
+    have h1 := mul_le_mul_of_nonneg_left hGi (sq_nonneg ε)
+    have h2 := mul_le_mul_of_nonneg_left hHi (by positivity : (0 : ℝ) ≤ ε ^ 3)
+    have h3 : ε ^ 3 * (MH * T) ≤ ε ^ 2 * (MH * T) :=
+      mul_le_mul_of_nonneg_right hε3 (mul_nonneg hMH0 hT)
+    nlinarith
+  calc ‖(Φ - 1 - ∫ t in (0 : ℝ)..T, (ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t)) +
+        (ε ^ 2 • (∫ t in (0 : ℝ)..T, G t) + ε ^ 3 • ∫ t in (0 : ℝ)..T, H ε t)‖
+      ≤ ε * L * T * (ε * L * T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ *
+          Real.exp (ε * L * T))) + (MG + MH) * T * ε ^ 2 :=
+        (norm_add_le _ _).trans (add_le_add hb hsmall)
+    _ ≤ ε * L * T * (ε * L * T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ *
+          Real.exp (L * T))) + (MG + MH) * T * ε ^ 2 := by gcongr
+    _ = ((L * T) ^ 2 * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ * Real.exp (L * T)) +
+          (MG + MH) * T) * ε ^ 2 := by ring
+
+/-- **A simple multiplier of the second-order frame, to first order.** Under the hypotheses of
+`frame_second_defective_multipliers`, for a simple eigenvalue `e ≠ −1` of the complexified `E`
+(`E r = e r`, `l E = e l`, `l r = 1`) there are `ρ > 0` and `K` such that for all small `ε > 0`
+exactly one multiplier lies in `B(e, ρ)`, within `Kε²` of `e + ε l E (∫₀ᵀ F)₂₂ r`: the
+second-order terms `ε²G + ε³H_ε` do not enter the first-order coefficient
+(`Noncritical.simple_multiplier_of_near` with `M₁ = diag(−I, E) ∫₀ᵀ F`). -/
+@[tmio T, powerlib_foundation] theorem frame_second_simple_multiplier
+    {X : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {F G : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {H : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {T ε₁ MF MG MH : ℝ} (hT : 0 ≤ T) (hε₁ : 0 < ε₁) (hF : Continuous F) (hG : Continuous G)
+    (hH : ∀ ε, 0 < ε → ε ≤ ε₁ → Continuous (H ε)) (hMF0 : 0 ≤ MF) (hMG0 : 0 ≤ MG)
+    (hMH0 : 0 ≤ MH) (hMF : ∀ t, ‖F t‖ ≤ MF) (hMG : ∀ t, ‖G t‖ ≤ MG)
+    (hMH : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ t, ‖H ε t‖ ≤ MH) {E : Matrix Y Y ℝ}
+    (hmono : ∀ ε, 0 < ε → ε ≤ ε₁ → Periodic.monodromy (X ε) T 0 =
+      fromBlocks
+        (-(Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₁₁)
+        (-(Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₁₂)
+        (E * (Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₂₁)
+        (E * (Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₂₂))
+    {e : ℂ} {r l : Y → ℂ} (hr : E.map (algebraMap ℝ ℂ) *ᵥ r = e • r)
+    (hl : l ᵥ* E.map (algebraMap ℝ ℂ) = e • l) (hlr : l ⬝ᵥ r = 1)
+    (hsimple : (E.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = 1) (he : e ≠ -1) :
+    ∃ ρ K : ℝ, 0 < ρ ∧ ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
+      rootsIn ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ)).charpoly (ball e ρ) = 1 ∧
+      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ)), μ ∈ ball e ρ →
+        ‖μ - (e + (ε : ℂ) * (l ⬝ᵥ ((E * (∫ t in (0 : ℝ)..T, F t).toBlocks₂₂).map
+          (algebraMap ℝ ℂ) *ᵥ r)))‖ ≤ K * ε ^ 2 := by
+  have hexp := frame_second_expansion hT hε₁ hF hG hH hMF0 hMG0 hMH0 hMF hMG hMH hmono
+  have hM₁b : (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E *
+      ∫ t in (0 : ℝ)..T, F t).toBlocks₂₂ = E * (∫ t in (0 : ℝ)..T, F t).toBlocks₂₂ := by
+    rw [← frame_form', Matrix.toBlocks_fromBlocks₂₂]
+  obtain ⟨ρ, K, hρ, h⟩ := simple_multiplier_of_near hr hl hlr hsimple he
+    (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * ∫ t in (0 : ℝ)..T, F t)
+    (C := ‖fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ *
+      (((MF + MG + MH) * T) ^ 2 * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ *
+        Real.exp ((MF + MG + MH) * T)) + (MG + MH) * T)) (by positivity)
+  refine ⟨ρ, K, hρ, ?_⟩
+  filter_upwards [h, Ioo_mem_nhdsGT (lt_min hε₁ one_pos)] with ε hε ⟨hε0, hεm⟩
+  rw [← hM₁b]
+  exact hε _ (hexp ε hε0 (hεm.le.trans (min_le_left _ _)) (hεm.le.trans (min_le_right _ _)))
+
+/-- **Semisimple multipliers of the second-order frame, to first order.** Under the hypotheses of
+`frame_second_defective_multipliers`, for a semisimple eigenvalue `e ≠ −1` of the complexified `E`
+of multiplicity `m` (`E V = eV`, `W E = eW`, `W V = I`) and a circle `|ζ − ν| = ρ'` free of
+eigenvalues of `W E (∫₀ᵀ F)₂₂ V`: for all small `ε > 0` the multipliers in `B(e + εν, ερ')` are as
+many as the eigenvalues of `W E (∫₀ᵀ F)₂₂ V` in `B(ν, ρ')`. -/
+@[tmio T, powerlib_foundation] theorem frame_second_semisimple_multipliers {m : Type*}
+    [Fintype m] [DecidableEq m]
+    {X : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {F G : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {H : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {T ε₁ MF MG MH : ℝ} (hT : 0 ≤ T) (hε₁ : 0 < ε₁) (hF : Continuous F) (hG : Continuous G)
+    (hH : ∀ ε, 0 < ε → ε ≤ ε₁ → Continuous (H ε)) (hMF0 : 0 ≤ MF) (hMG0 : 0 ≤ MG)
+    (hMH0 : 0 ≤ MH) (hMF : ∀ t, ‖F t‖ ≤ MF) (hMG : ∀ t, ‖G t‖ ≤ MG)
+    (hMH : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ t, ‖H ε t‖ ≤ MH) {E : Matrix Y Y ℝ}
+    (hmono : ∀ ε, 0 < ε → ε ≤ ε₁ → Periodic.monodromy (X ε) T 0 =
+      fromBlocks
+        (-(Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₁₁)
+        (-(Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₁₂)
+        (E * (Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₂₁)
+        (E * (Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0).toBlocks₂₂))
+    {e : ℂ} {V : Matrix Y m ℂ} {W : Matrix m Y ℂ} (hEV : E.map (algebraMap ℝ ℂ) * V = e • V)
+    (hWE : W * E.map (algebraMap ℝ ℂ) = e • W) (hWV : W * V = 1)
+    (hmult : (E.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = Fintype.card m)
+    (he : e ≠ -1) {ν : ℂ} {ρ' : ℝ} (hρ' : 0 < ρ')
+    (hν : ∀ z ∈ sphere ν ρ', z ∉ spectrum ℂ (W * (E * (∫ t in (0 : ℝ)..T, F t).toBlocks₂₂).map
+      (algebraMap ℝ ℂ) * V)) :
+    ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
+      rootsIn ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ)).charpoly
+        (ball (e + ε * ν) (ε * ρ')) =
+      rootsIn (W * (E * (∫ t in (0 : ℝ)..T, F t).toBlocks₂₂).map (algebraMap ℝ ℂ) * V).charpoly
+        (ball ν ρ') := by
+  have hexp := frame_second_expansion hT hε₁ hF hG hH hMF0 hMG0 hMH0 hMF hMG hMH hmono
+  have hM₁b : (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E *
+      ∫ t in (0 : ℝ)..T, F t).toBlocks₂₂ = E * (∫ t in (0 : ℝ)..T, F t).toBlocks₂₂ := by
+    rw [← frame_form', Matrix.toBlocks_fromBlocks₂₂]
+  have h := semisimple_multipliers_of_near hEV hWE hWV hmult he
+    (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * ∫ t in (0 : ℝ)..T, F t)
+    (C := ‖fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ *
+      (((MF + MG + MH) * T) ^ 2 * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ *
+        Real.exp ((MF + MG + MH) * T)) + (MG + MH) * T)) (by positivity) hρ'
+    (by rw [hM₁b]; exact hν)
+  filter_upwards [h, Ioo_mem_nhdsGT (lt_min hε₁ one_pos)] with ε hε ⟨hε0, hεm⟩
+  rw [hε _ (hexp ε hε0 (hεm.le.trans (min_le_left _ _)) (hεm.le.trans (min_le_right _ _))), hM₁b]
 
 end Frame
 
