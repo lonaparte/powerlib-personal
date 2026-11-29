@@ -46,8 +46,11 @@ Scope.
 * The phase function `Θ_σ` belongs to the point `x_*(σ)` and is defined and Lipschitz on the
   ball `‖ξ − x_*(σ)‖ < δ`, with `Θ_σ(x_*(σ)) = 0`; asymptotic phases are unique only up to the
   periods of `x_*`, and this fixes the branch.
-* The rate `−log ρ/T` itself is not decided here (one expects it to be attained when the
-  eigenvalues of modulus `ρ` are semisimple and to fail at a Jordan block; neither is proved).
+* The rate `−log ρ/T` itself is decided in `theorem/Periodic/AndronovWittBoundaryRate.lean`: for
+  `Df` Lipschitz it is attained, with a Lipschitz asymptotic phase, exactly when the eigenvalues
+  of modulus `ρ` are semisimple (`AndronovWittBoundaryRate.boundaryRate_iff_spectrum`,
+  `AndronovWittBoundaryRate.andronov_witt_boundaryRate`); explicit cycles that lose it at a
+  Jordan block and keep it at a semisimple pair are `theorem/Periodic/BoundaryRateCycles.lean`.
   The converse uses only the solutions from the ball about `x_*(0)`, sampled at the times `kT`.
   The hypothesis and the conclusion on the eigenvalues are the spectral-radius inequalities
   `ρ(DΠ(p)) < e^{−λT}` resp. `ρ(DΠ(p)) ≤ e^{−λT}` (`spectralRadius_lt_ofReal_iff`,

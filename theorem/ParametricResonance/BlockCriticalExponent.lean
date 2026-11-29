@@ -50,7 +50,9 @@ Scope.
   exact decoupling of `theorem/ParametricResonance/BlockDecoupling.lean`); the localization of
   the remaining multipliers is pseudospectral, not
   `dist(μ, σ(E)) = O(ε)`, which is false for a non-diagonalizable `E` (the eigenvalues of
-  `E + O(ε)` are in general only `O(ε^{1/k})`-close, `k` the size of a Jordan block); the forced
+  `E + O(ε)` are in general only `O(ε^{1/k})`-close, `k` the size of a Jordan block:
+  `Defective.jordan_rate_sharp`; the count of these multipliers is
+  `Noncritical.block_multiplier_count`); the forced
   orbits of `theorem/ParametricResonance/SmoothForcedOrbitSecond.lean` are not instantiated here
   (their block expansions are internal to `ForcedOrbitSecond.orbit_boundary_floquet`); they are in
   `theorem/ParametricResonance/ForcedOrbitCriticalMultipliers.lean`

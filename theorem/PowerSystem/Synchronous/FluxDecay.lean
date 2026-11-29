@@ -95,7 +95,10 @@ Family and connection conclusions.
   pump, the small-signal analysis of this family and first-order averaging agree.
 * The reading through the classical swing at constant flux is
   `theorem/PowerSystem/Synchronous/FluxDecaySwing.lean`; the nonlinear one-axis machine read
-  through this family at an equilibrium is `theorem/PowerSystem/Synchronous/OneAxis.lean`.
+  through this family at an equilibrium is `theorem/PowerSystem/Synchronous/OneAxis.lean`; the
+  pumped machine read through its monodromy matrix (`Synchronous.FluxDecayPumped.family`), with
+  the verdicts of the parametric families as its sentences and their agreement with the frozen
+  and unpumped members of this family, is `theorem/PowerSystem/Synchronous/FluxDecayPumped.lean`.
 -/
 
 noncomputable section

@@ -49,7 +49,13 @@ Scope.
 * Cores: `BlockAveraging.fullB s d ω A_s A B ε` with arbitrary complex `A` and real `B` on all four
   blocks; `A₂₂`, `B₂₂` drop out at this order; `sylv_fin_one` reduces `sylv` for one real mode to
   `ThreeStateCore.lamInv`, the case of `ThreeStateCore.effSecond_core`.
-* Not covered: `blockMixed = 0` (next order); remainders `ε² R_ε(t)` of a physical orbit
+* Not covered here: `blockMixed = 0` — decided at third order by the sign of `thirdK` in
+  `BlockThirdOrderClosedForm.core_third_order_sd`, whose hypothesis `secondM = 0` is
+  `blockMixed = 0` (`ThirdOrderIdentification.blockMixed_eq_secondM`)
+  (`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`; one real stable mode in closed
+  form: `ThreeStateThirdOrderGeneral.three_state_third_order`; the same-row core at `d = 0`:
+  `ThreeStateThirdOrder.sr_third_order`), and at every further order by
+  `BlockAllOrders.core_all_orders`; remainders `ε² R_ε(t)` of a physical orbit
   (`theorem/ParametricResonance/BlockRemainderSecond.lean`).
 * Generic mathematics; no model family. The flux-decay machine instance is
   `theorem/PowerSystem/Synchronous/FluxDecayParametric.lean`.
@@ -1218,7 +1224,8 @@ detuning `d`), `β = (0, b)ᵀ`, `γ = ρ(−2d, −2s)`, `B₂₂ = ρb`, `A₁
 `blockMixed = d(s² + d² − 3a²/32)/ν − 2bρl(s² + d² − a²/16)/(l² + ν²)`: the constant and the
 modulated coupling terms through the resolvent `(l − jν)⁻¹` add up to a multiple of
 `s² + d² − |g/2|²` and vanish on the first-order boundary, where the verdict is the sign of
-`−d`. -/
+`−d`. At `d = 0` the third order decides: `ThreeStateThirdOrder.sr_third_order` (the sign of
+`7s(l² + 9ν²) − 24bρν²`). -/
 @[tmio T, powerlib_foundation] theorem sameRow_blockMixed (s d a b ρ l ν : ℝ)
     (hν : 0 < ν) :
     blockMixed 0 0 (2 * ν) !![l]

@@ -47,12 +47,15 @@ Scope.
 * The constants `δ`, `C`, `λ` are not explicit here: the rate is `λ = −log q/(3T/2)` with
   `q < 1` a geometric rate of `Π` (from the Schur stability of `DΠ(p)`). Every rate
   `λ < −log ρ(DΠ(p))/T`, with a Lipschitz asymptotic phase, and the optimality of `−log ρ/T` are
-  `theorem/Periodic/AndronovWittRate.lean`; explicit closed-form constants, for `Df` globally
-  Lipschitz and a contraction datum `‖(M − f(p) wᵀ)^N‖ ≤ q < 1` (equivalent to the Schur
+  `theorem/Periodic/AndronovWittRate.lean`; the boundary rate `−log ρ/T` itself (attained exactly
+  when the multipliers of modulus `ρ` are semisimple) is
+  `theorem/Periodic/AndronovWittBoundaryRate.lean`; explicit closed-form constants, for `Df`
+  globally Lipschitz and a contraction datum `‖(M − f(p) wᵀ)^N‖ ≤ q < 1` (equivalent to the Schur
   stability of the deflation), are `theorem/Periodic/AndronovWittQuantitative.lean`. In the
   critical case (a nontrivial multiplier on the unit circle, the others inside) the multipliers
   decide nothing; the transfer of the verdict of `Π` to the orbit and its flip/fold reductions are
-  `theorem/Periodic/AndronovWittCritical.lean`, planar counterexamples
+  `theorem/Periodic/AndronovWittCritical.lean` (with the Taylor coefficients of `Π` from the field:
+  `theorem/Periodic/AndronovWittCriticalField.lean`), planar counterexamples
   `theorem/Periodic/CriticalCycles.lean`.
 * Generic mathematics; no model family.
 

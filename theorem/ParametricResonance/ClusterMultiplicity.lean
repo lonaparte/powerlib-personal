@@ -40,9 +40,11 @@ Scope.
 * Cores: `BlockAveraging.fullN s d ω A_s A₁ ε`, `BlockAveraging.fullB … B ε` on the first-order
   boundary with positive first-order damping, as in `BlockCritical.averagingN_multipliers`,
   `averagingB_multipliers`.
-* Not covered: the multipliers away from `−1` (pseudospectral localization only,
-  `BlockCritical.block_noncritical_multipliers`; their multiplicities are those of `S + X Q`, a
-  perturbation of `E` of size `O(ε)`, about which nothing finer is claimed).
+* The multipliers away from `−1`: counted for every disc whose boundary avoids `−1` and `σ(E)`,
+  and located to first order for simple and semisimple eigenvalues of `E`, in
+  `theorem/ParametricResonance/NoncriticalMultipliers.lean` (`Noncritical.block_multiplier_count`,
+  `block_simple_multiplier`, `block_semisimple_multipliers`, `frame_multiplier_count`,
+  `averagingN_multiplier_count`, `averagingB_multiplier_count`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/BlockCriticalExponent.lean` (Scope: "the

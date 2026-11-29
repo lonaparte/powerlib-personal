@@ -44,10 +44,12 @@ Scope.
   constants existential; eigenvalues of the complexified monodromy (spectrum).
 * Not covered here: the multiplicity inside each cluster (exactly one simple multiplier in each,
   at every level: `theorem/ParametricResonance/ForcedOrbitClusterMultiplicity.lean`); the
-  localization away from `−1` is pseudospectral. `Δ = 0` (next order: the generic block
-  criterion is `BlockDecoupling.block_boundary_third`; the third-order block expansions of these
-  monodromies are not derived). The
-  nonlinear (level L0) consequences beyond the verdict of
+  localization away from `−1` is pseudospectral here; the count, with multiplicity, is
+  `theorem/ParametricResonance/NoncriticalMultipliers.lean`. `Δ = 0` (next order: the third-order
+  block expansions and the decision by `Δ₃` are
+  `theorem/ParametricResonance/ForcedOrbitThirdOrder.lean` and, for a `C⁵` field,
+  `theorem/ParametricResonance/SmoothForcedOrbitThird.lean`; the location of the multipliers at
+  third order is not derived). The nonlinear (level L0) consequences beyond the verdict of
   `ForcedOrbitSecond.smooth_orbit_boundary` (e.g. the rate of attraction) are not stated.
 * Generic mathematics; no model family.
 

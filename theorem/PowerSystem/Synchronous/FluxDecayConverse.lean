@@ -52,14 +52,19 @@ Model boundary.
   `(machine ε t).stateMatrix`, period `2π/(2ν)`, for all sufficiently small `ε > 0`; linearization
   about the equilibrium of the unpumped machine (the variational equation is exact for the
   linear model).
-* Not covered: `d' = 0` on the boundary (next order); the location of the critical multipliers
-  themselves (only the verdict inside/outside the unit circle is stated).
+* `d' = 0` on the boundary is decided at third order in
+  `theorem/PowerSystem/Synchronous/FluxDecayThirdOrder.lean` (`converse_thirdOrder_boundary`: the
+  sign of `7s'(1 + 9ν²τ²) − 48κν²τ³`, `κ = coupK`). Not covered: the location of the critical
+  multipliers themselves (only the verdict inside/outside the unit circle is stated).
 * The machine is the data model of the flux-decay family `Synchronous.FluxDecay.family`
   (`theorem/PowerSystem/Synchronous/FluxDecay.lean`: a `Params` with `H, ω₀, K₃, T'_{d0} > 0`),
   whose members include the frozen machines `machine ε t` and the unpumped machines `params ε`
   of `Converse` (`FluxDecay.converseModel`, `FluxDecay.converseUnpumped`); the statements here
-  are Floquet statements about the periodic state matrix, not sentences of that family, and
-  state no connection between families or representations, so no scaffold is involved.
+  are Floquet statements about the periodic state matrix; they are read as sentences of the
+  pumped family `Synchronous.FluxDecayPumped.family` in
+  `theorem/PowerSystem/Synchronous/FluxDecayPumped.lean` (`converse_mem_den_iff`), which also
+  states their connection with `Synchronous.FluxDecay.family`; this module states no connection
+  itself, so no scaffold is involved.
 
 Source: W. G. Heffron, R. A. Phillips, "Effect of a modern amplidyne voltage regulator on
 underexcited operation of large turbine generators", AIEE Trans. PAS-71 (1952); F. P. deMello,
