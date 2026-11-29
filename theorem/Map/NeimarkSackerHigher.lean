@@ -51,7 +51,7 @@ Scope.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker
-normal form) and §9.6 (the Chenciner bifurcation: the normal form
+normal form) and Ch. 9 (the Chenciner bifurcation of fixed points: the normal form
 `w ↦ μ w (1 + d₁ |w|² + d₂ |w|⁴) + O(|w|⁶)` and the second Lyapunov coefficient); Iooss,
 *Bifurcation of Maps and Applications* (1979) (normal forms of maps at every order off the
 resonances); Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*,

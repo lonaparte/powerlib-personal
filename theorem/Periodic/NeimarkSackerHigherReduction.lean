@@ -41,7 +41,7 @@ Scope.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7, §5.4 (centre
-manifolds of maps, the restricted map), §9.6 (the second Lyapunov coefficient of maps); Carr,
+manifolds of maps, the restricted map), Ch. 9 (the second Lyapunov coefficient of maps); Carr,
 *Applications of Centre Manifold Theory* (1981), Ch. 2; the open items of
 `theorem/Periodic/NeimarkSackerReduction.lean` ("`Re(μ̄ c₁) = 0` is not decided") and
 `theorem/Periodic/AndronovWittDegenerate.lean` ("A vanishing coefficient at the order of the
