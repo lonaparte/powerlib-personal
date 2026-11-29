@@ -1,7 +1,7 @@
 import theorem.LinearAlgebra.SpectralGroupCounting
 import theorem.LinearAlgebra.Eigen
 
-/-! # Perturbation of semisimple and of defective eigenvalues: rates
+/-! # Perturbation of a semisimple eigenvalue: reduction and first-order rates
 
 `theorem/LinearAlgebra/SpectralGroupCounting.lean` counts the eigenvalues of `F` near a group of
 eigenvalues of `E`. This file locates them, for `F = E + Δ`:
@@ -18,7 +18,14 @@ eigenvalues of `E`. This file locates them, for `F = E + Δ`:
 * **simple eigenvalue** (`m = 1`, `E r = e r`, `l E = e l`, `l r = 1`): exactly one eigenvalue
   `μ` of `F` in `B(e, ρ)`, `|μ − e − l Δ r| ≤ (Σᵢ|lᵢ|) c₀ ‖Δ‖²`
   (`simple_eigenvalue_perturbation`); for `F = E + εS₁ + O(ε²)` (constant `C`):
-  `|μ − e − ε l S₁ r| ≤ (Σᵢ|lᵢ|)(‖r‖ C + c₀ (‖S₁‖ + C)²) ε²` (`simple_eigenvalue_first_order`).
+  `|μ − e − ε l S₁ r| ≤ (Σᵢ|lᵢ|)(‖r‖ C + c₀ (‖S₁‖ + C)²) ε²` (`simple_eigenvalue_first_order`);
+* **semisimple eigenvalue to first order** (`F = E + εS₁ + O(ε²)`): the eigenvalues of `F` near
+  `e` are those of `eI + εB̃`, `‖B̃ − W S₁ V‖ ≤ Kε` (`semisimple_first_order`); they are `O(ε)`
+  from `e` (`semisimple_order_one`), counted in `B(e + εν, ερ')` by the eigenvalues of the
+  compressed matrix `W S₁ V` in `B(ν, ρ')` (`semisimple_first_order_count`), and each lies within
+  `ερ'` of `e + εν`, `ν ∈ σ(W S₁ V)`, for every `ρ' > 0` (`semisimple_first_order_location`).
+  A defective eigenvalue moves by `O(ε^{1/q})` instead:
+  `theorem/LinearAlgebra/DefectivePerturbation.lean`.
 
 Scope.
 * Generic: complex square matrices on a finite index type with the operator `L∞` norm; the
@@ -31,13 +38,16 @@ reduced resolvent, first-order perturbation of a semisimple eigenvalue by the ei
 compressed operator `W S₁ V`); Stewart–Sun, *Matrix Perturbation Theory*, Ch. V (invariant
 subspaces as graphs, `Z ↦ G(Z W Δ (V + Z) − Δ(V + Z))`); the Weinstein–Aronszajn identity
 (Mathlib `Matrix.det_one_add_mul_comm`); `LinearAlgebra.geom_le_alg`;
-`SpectralCount.rootsIn_charpoly_ball_eq`.
+`SpectralCount.rootsIn_charpoly_ball_eq`, `SpectralCount.rootsIn_charpoly_smul_add`,
+`SpectralCount.eventually_spectrum_near`.
 
 Results.
 * `charpoly_eq_mul_of_invariant` — `W U = I`, `F U = U B` ⇒ `charpoly B ∣ charpoly F`.
 * `isUnit_bordered`, `reducedResolvent`, `resolvent_semisimple`, `rootsIn_ball_semisimple`.
 * `exists_invariant`, `semisimple_reduction`.
 * `simple_eigenvalue_perturbation`, `simple_eigenvalue_first_order`.
+* `semisimple_first_order`, `semisimple_order_one`, `semisimple_first_order_count`,
+  `semisimple_first_order_location`.
 
 Corrections.
 None: new generic infrastructure.
