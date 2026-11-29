@@ -162,22 +162,18 @@ end Uniqueness
 
 section TwoByTwo
 
-@[tmio T, powerlib_foundation] private theorem abs_entry (R : Matrix (Fin 2) (Fin 2) ℝ)
-    (i j : Fin 2) : |R i j| ≤ ‖R‖ := by
-  have := BlockAveraging.entry_le_opNorm R i j
-  rwa [Real.norm_eq_abs] at this
-
 @[tmio T, powerlib_foundation] private theorem abs_trace_le (R : Matrix (Fin 2) (Fin 2) ℝ) :
     |R.trace| ≤ 2 * ‖R‖ := by
   rw [Matrix.trace_fin_two]
-  have h0 := abs_le.mp (abs_entry R 0 0)
-  have h1 := abs_le.mp (abs_entry R 1 1)
+  have h0 := abs_le.mp (Averaging.entry_le_norm R 0 0)
+  have h1 := abs_le.mp (Averaging.entry_le_norm R 1 1)
   rw [abs_le]; constructor <;> linarith
 
 @[tmio T, powerlib_foundation] private theorem abs_mul_entry_le (X R : Matrix (Fin 2) (Fin 2) ℝ)
     (i j k l : Fin 2) : |X i j * R k l| ≤ ‖X‖ * ‖R‖ := by
   rw [abs_mul]
-  exact mul_le_mul (abs_entry X i j) (abs_entry R k l) (abs_nonneg _) (norm_nonneg _)
+  exact mul_le_mul (Averaging.entry_le_norm X i j) (Averaging.entry_le_norm R k l) (abs_nonneg _)
+    (norm_nonneg _)
 
 @[tmio T, powerlib_foundation] private theorem abs_det_le (R : Matrix (Fin 2) (Fin 2) ℝ) :
     |R.det| ≤ 2 * ‖R‖ ^ 2 := by
