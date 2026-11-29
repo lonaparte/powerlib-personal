@@ -2,6 +2,8 @@ import theorem.PowerSystem.Synchronous.FluxDecayPumped
 import theorem.ParametricResonance.BlockNegativeDamping
 import theorem.Periodic.FloquetLyapunov
 import theorem.ParametricResonance.CoreAllOrdersClosedForm
+import theorem.ParametricResonance.CriticalBranchFlat
+import theorem.ParametricResonance.CoreZeroDamping
 
 /-! # The pumped flux-decay machine: negative damping, the boundary at every order, the free rotor
 
@@ -32,8 +34,10 @@ cases it leaves open.
   `converseKappaCoeff`; `driven_boundary_all_orders`, `converse_boundary_all_orders`, through
   `CoreAllOrders.physical_all_orders`): `κₖ < 0` attractive, `κₖ > 0` unstable
   (`driven_boundary_mem_den_iff`, `converse_boundary_mem_den_iff`); if every `κₖ` vanishes, `−1`
-  is a multiplier for all small `ε > 0` and no attractive sentence holds
-  (`driven_boundary_flat_not_mem_den`, `converse_boundary_flat_not_mem_den`). In closed form
+  is a simple multiplier and the others lie inside the unit circle for all small `ε > 0`
+  (`FlatBranch.physical_flat_powerBounded`): the pumped machine is Lyapunov stable and satisfies
+  no attractive sentence (`driven_boundary_flat_mem_den_lyapunovStable`,
+  `converse_boundary_flat_mem_den_lyapunovStable`). In closed form
   `κ₁ = −T secondM/s'` and `κ₂ = −T thirdK/(2s')` (`CoreAllOrders.core_kappa_low`): the
   second- and third-order verdicts of `Synchronous.FluxDecayPumped`. At the doubly degenerate
   points (`d' = 0`, `48κν²τ³ = 7s'(1 + 9ν²τ²)`) `κ₀ = κ₁ = κ₂ = 0`
@@ -41,6 +45,17 @@ cases it leaves open.
   nonvanishing `κₖ`, `k ≥ 3`, decides (`driven_doublyDegenerate_mem_den_iff`,
   `converse_doublyDegenerate_mem_den_iff`); `κ₃ = frameFourth/(T tr F̄₁₁)`
   (`BlockAllOrders.frameKappa_low`) has no closed form free of `e^{Tλ₃}` here.
+* Zero first-order damping (`D̂ = 0` for `Weak`, `s' = 0` for `Driven`, `Converse`). With
+  `d'² < (η̂ν)²/16` the first-order verdict is instability; with `(η̂ν)²/16 < d'²` the averaged
+  slow flow is a centre and the second-order damping `Re a₂` of the modal core decides
+  (`ZeroDamping.physical_zero_damping`): in closed form `Re a₂ = −ω₀K₃K̂₂K̂₄τ/(4Hm)` (`Weak`, the
+  flux-decay damping torque at order `ε²`) and `Re a₂ = −2κντ³d'/m` (`Driven`, `Converse`, with
+  their flux-decay gains `κ`), `m = 1 + ν²τ²` (`weak_zeroDamping_data`,
+  `driven_zeroDamping_data`, `converse_zeroDamping_data`). The machine is attractive for all small
+  `ε > 0` exactly when `K̂₂K̂₄ > 0`, resp. `κd' > 0`, and unstable when it is negative
+  (`weak_zeroDamping_floquet`, `driven_zeroDamping_floquet`, `converse_zeroDamping_floquet`;
+  `weak_zeroDamping_mem_den_iff`, `driven_zeroDamping_mem_den_iff`,
+  `converse_zeroDamping_mem_den_iff`).
 * Multipliers on the unit circle. Lyapunov stability and instability of a pumped machine are
   decided by the Floquet multipliers in every case (`Periodic.floquet_den_lyapunovStable`,
   `Periodic.floquet_den_unstable` of `theorem/Periodic/FloquetLyapunov.lean`: the closed unit disk
@@ -62,10 +77,10 @@ Model boundary.
   the pump period (discrete time, no ports); the frozen and unpumped machines are members of
   `Synchronous.FluxDecay.family` (continuous time).
 * The verdicts concern the distinguished limits of the data models at `ε`, pump frequency `2ν`,
-  for all sufficiently small `ε > 0`, with `H, ω₀, K₃, T'_{d0}, ν > 0`. Not covered: zero
-  first-order damping (`D̂ = 0`, `s' = 0`); the sign of the first nonvanishing `κₖ` at the doubly
-  degenerate points (no closed form of `κ₃` or beyond); Lyapunov stability in the flat case
-  (whether the multiplier `−1` is semisimple); the nonlinear pumped machine.
+  for all sufficiently small `ε > 0`, with `H, ω₀, K₃, T'_{d0}, ν > 0`. Not covered: the sign of
+  the first nonvanishing `κₖ` at the doubly degenerate points (no closed form of `κ₃` or beyond);
+  zero first-order damping with `Re a₂ = 0` (`K̂₂K̂₄ = 0`, resp. `κd' = 0`) or on the centre's
+  edge `d'² = (η̂ν)²/16`; the nonlinear pumped machine.
 * The free rotor is the single witness of the inexact instability translation: `K₁ = K₂ = K₄ =
   D = 0`, `κ = 0`, `H = ω₀ = K₃ = T'_{d0} = 1`, `Ω = 1`.
 
@@ -77,7 +92,9 @@ points of `Driven` and `Converse`") and the wave-10 report (exactness of the ins
 translation); W. G. Heffron, R. A. Phillips, AIEE Trans. PAS-71 (1952); F. P. deMello,
 C. Concordia, IEEE Trans. PAS-88 (1969); P. Kundur, *Power System Stability and Control* (1994)
 §12.3; `NegativeDamping.physical_unstable_damping`, `CoreAllOrders.physical_all_orders`,
-`CoreAllOrders.core_kappa_low`, `Periodic.floquet_not_exact_unstable`.
+`CoreAllOrders.core_kappa_low`, `FlatBranch.physical_flat_powerBounded`,
+`ZeroDamping.physical_zero_damping`, `ZeroDamping.three_state_re_a2`,
+`Periodic.floquet_not_exact_unstable`, `Periodic.floquet_lyapunovStable_not_attractive`.
 
 Results.
 * `weak_floquetUnstable_of_damping`, `driven_floquetUnstable_of_damping`,
@@ -86,6 +103,9 @@ Results.
   `converse_boundary_all_orders` — the first-order boundary at every order;
   `driven_doublyDegenerate_kappa`, `converse_doublyDegenerate_kappa` — `κ₀ = κ₁ = κ₂ = 0` at
   the doubly degenerate points.
+* `weak_zeroDamping_data`, `driven_zeroDamping_data`, `converse_zeroDamping_data` — `Re a₂` at
+  zero first-order damping in closed form; `weak_zeroDamping_floquet`,
+  `driven_zeroDamping_floquet`, `converse_zeroDamping_floquet` — the second-order verdicts.
 
 Family and connection conclusions.
 * `weak_negDamping_mem_den_unstable`, `driven_negDamping_mem_den_unstable`,
@@ -94,9 +114,12 @@ Family and connection conclusions.
 * `weak_mem_den_iff_of_ne`, `driven_mem_den_iff_of_ne`, `converse_mem_den_iff_of_ne`: the
   attractive sentences for every nonzero first-order damping.
 * `driven_boundary_mem_den_iff`, `converse_boundary_mem_den_iff`,
-  `driven_doublyDegenerate_mem_den_iff`, `converse_doublyDegenerate_mem_den_iff`,
-  `driven_boundary_flat_not_mem_den`, `converse_boundary_flat_not_mem_den`: the boundary verdicts
-  at every order as sentences.
+  `driven_doublyDegenerate_mem_den_iff`, `converse_doublyDegenerate_mem_den_iff`: the boundary
+  verdicts at every order as sentences; `driven_boundary_flat_mem_den_lyapunovStable`,
+  `converse_boundary_flat_mem_den_lyapunovStable`: the flat case is Lyapunov stable and not
+  attractive.
+* `weak_zeroDamping_mem_den_iff`, `driven_zeroDamping_mem_den_iff`,
+  `converse_zeroDamping_mem_den_iff`: zero first-order damping as sentences.
 * `not_exact_unstable` (boundary witness): the instability translation is sound, not exact.
 -/
 
@@ -740,8 +763,8 @@ variable (f : Driven)
 `s'² + d'² = (η̂ν)²/16` with `s' > 0`, let `κₖ` be the first nonvanishing coefficient of the
 critical exponent of the machine's modal core (`drivenKappaCoeff`): `κₖ < 0` puts every Floquet
 multiplier inside the unit circle and `κₖ > 0` gives Floquet instability, for all small `ε > 0`;
-if every `κₖ` vanishes, `−1` is a multiplier and none lies outside the unit circle
-(`CoreAllOrders.physical_all_orders`, `CoreAllOrders.physical_flat`). -/
+if every `κₖ` vanishes, the monodromy matrix has a power-bounded spectrum with the multiplier
+`−1` (`CoreAllOrders.physical_all_orders`, `FlatBranch.physical_flat_powerBounded`). -/
 @[tmio M, powerlib_domain] theorem driven_boundary_all_orders (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
     (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : 0 < f.sD)
     (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) :
@@ -751,10 +774,10 @@ if every `κₖ` vanishes, `−1` is a multiplier and none lies outside the unit
       (0 < drivenKappaCoeff f k → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)))) ∧
     ((∀ k : ℕ, drivenKappaCoeff f k = 0) → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      LTI.PowerBoundedSpectrum (Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
+        (2 * Real.pi / (2 * f.ν)) 0) ∧
       (-1 : ℂ) ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-        (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)) ∧
-      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-        (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1) := by
+        (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ))) := by
   obtain ⟨hQP, hPQ, hA0, hs', hb', hρ⟩ := driven_boundary_data f hH hω hν hτ hs hb
   have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
       physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε := fun ε =>
@@ -763,8 +786,8 @@ if every `κₖ` vanishes, `−1` is a multiplier and none lies outside the unit
   refine ⟨fun k hk => ?_, fun hflat => ?_⟩
   · exact CoreAllOrders.physical_all_orders (by positivity) hPQ hQP _ hA0 f.shiftMatrix
       f.pumpMatrix hs' hb' hρ hk
-  · exact CoreAllOrders.physical_flat (by positivity) hPQ hQP _ hA0 f.shiftMatrix f.pumpMatrix
-      hs' hb' hρ hflat
+  · exact FlatBranch.physical_flat_powerBounded (by positivity) hPQ hQP _ hA0 f.shiftMatrix
+      f.pumpMatrix hs' hb' hρ hflat
 
 /-- **The doubly degenerate point of the driven-field family: the first three coefficients
 vanish.** On the first-order boundary with `s' > 0`, `d' = 0` and `48κν²τ³ = 7s'(1 + 9ν²τ²)`
@@ -854,7 +877,7 @@ variable (f : Converse)
 `s'² + d'² = (η̂ν)²/16` with `s' > 0`, the first nonvanishing coefficient `κₖ` of the critical
 exponent of the machine's modal core (`converseKappaCoeff`) decides: `κₖ < 0` every Floquet
 multiplier inside the unit circle, `κₖ > 0` Floquet instability, for all small `ε > 0`; if every
-`κₖ` vanishes, `−1` is a multiplier and none lies outside the unit circle. -/
+`κₖ` vanishes, the monodromy matrix has a power-bounded spectrum with the multiplier `−1`. -/
 @[tmio M, powerlib_domain] theorem converse_boundary_all_orders (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
     (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : 0 < f.sD)
     (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) :
@@ -864,10 +887,10 @@ multiplier inside the unit circle, `κₖ > 0` Floquet instability, for all smal
       (0 < converseKappaCoeff f k → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)))) ∧
     ((∀ k : ℕ, converseKappaCoeff f k = 0) → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      LTI.PowerBoundedSpectrum (Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
+        (2 * Real.pi / (2 * f.ν)) 0) ∧
       (-1 : ℂ) ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-        (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)) ∧
-      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-        (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1) := by
+        (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ))) := by
   obtain ⟨hQP, hPQ, hA0, hs', hb', hρ⟩ := converse_boundary_data f hH hω hν hτ hs hb
   have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
       physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε := fun ε =>
@@ -876,8 +899,8 @@ multiplier inside the unit circle, `κₖ > 0` Floquet instability, for all smal
   refine ⟨fun k hk => ?_, fun hflat => ?_⟩
   · exact CoreAllOrders.physical_all_orders (by positivity) hPQ hQP _ hA0 f.shiftMatrix
       f.pumpMatrix hs' hb' hρ hk
-  · exact CoreAllOrders.physical_flat (by positivity) hPQ hQP _ hA0 f.shiftMatrix f.pumpMatrix
-      hs' hb' hρ hflat
+  · exact FlatBranch.physical_flat_powerBounded (by positivity) hPQ hQP _ hA0 f.shiftMatrix
+      f.pumpMatrix hs' hb' hρ hflat
 
 /-- **The doubly degenerate point of the converse family: the first three coefficients vanish.**
 On the first-order boundary with `s' > 0`, `d' = 0` and `48κν²τ³ = 7s'(1 + 9ν²τ²)`
@@ -1012,27 +1035,39 @@ is unstable when `κₖ > 0` (`κ₃ = frameFourth/(T tr F̄₁₁)`, `BlockAllO
     exacts [k0, k1, k2]
   · exact hk3 j h3 hj
 
-/-- **The flat case of the driven-field machines.** On the first-order boundary with `s' > 0`, if
-every coefficient `κₖ` of the modal core vanishes, then for all small `ε > 0` the pumped machine
-has the Floquet multiplier `−1` and satisfies no attractive sentence (none of its multipliers
-lies outside the unit circle, `driven_boundary_all_orders`). -/
-@[tmio TM, powerlib_domain] theorem driven_boundary_flat_not_mem_den (f : Driven) (hH : 0 < f.H)
-    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) (hs : 0 < f.sD)
-    (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) (hflat : ∀ k, drivenKappaCoeff f k = 0)
-    {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
+/-- **The flat case of the driven-field machines: Lyapunov stable, not attractive.** On the
+first-order boundary with `s' > 0`, if every coefficient `κₖ` of the modal core vanishes, then for
+all small `ε > 0` the pumped machine is Lyapunov stable and satisfies no attractive sentence: the
+multiplier `−1` is simple and the others lie strictly inside the unit circle
+(`FlatBranch.physical_flat_powerBounded`, `Periodic.floquet_lyapunovStable_not_attractive`). -/
+@[tmio TM, powerlib_domain] theorem driven_boundary_flat_mem_den_lyapunovStable (f : Driven)
+    (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν)
+    (hs : 0 < f.sD) (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16)
+    (hflat : ∀ k, drivenKappaCoeff f k = 0) {P : Flow.Property}
+    (hP : P.Attractive ∨ P = .contractive) :
     connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
-      drivenPumped f hH hω hK hT hν ε ∉ family.den (.flow P)) := by
+      drivenPumped f hH hω hK hT hν ε ∈ family.den (.flow .lyapunovStable) ∧
+        drivenPumped f hH hω hK hT hν ε ∉ family.den (.flow P)) := by
   unfold powerlib.TMIO.Statement
   obtain ⟨-, h2⟩ := driven_boundary_all_orders f hH hω.ne' hν (mul_pos hK hT) hs hb
   obtain ⟨e, he, h⟩ := exists_of_eventually (h2 hflat)
-  refine ⟨e, he, fun ε hε hlt hmem => ?_⟩
-  have hB : ∀ t, (drivenPumped f hH hω hK hT hν ε).stateMatrix t =
-      (f.machine ε t).stateMatrix := fun t =>
-    congrArg Params.stateMatrix (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t)
-  have hS := (pumped_mem_den_iff_of_stateMatrix hB rfl hP).mp hmem
-  obtain ⟨v, hv, hMv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp (h ε hε hlt).1
-  have := hS (-1) v hv hMv
-  simp at this
+  refine ⟨e, he, fun ε hε hlt => ?_⟩
+  obtain ⟨hpb, hm⟩ := h ε hε hlt
+  have hB : (drivenPumped f hH hω hK hT hν ε).stateMatrix =
+      fun t => (f.machine ε t).stateMatrix :=
+    funext fun t => congrArg Params.stateMatrix
+      (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t)
+  have hpb' : LTI.PowerBoundedSpectrum (Periodic.monodromy
+      (drivenPumped f hH hω hK hT hν ε).stateMatrix
+        (drivenPumped f hH hω hK hT hν ε).period 0) := by
+    rw [hB]; exact hpb
+  have hm' : (-1 : ℂ) ∈ spectrum ℂ ((Periodic.monodromy
+      (drivenPumped f hH hω hK hT hν ε).stateMatrix
+        (drivenPumped f hH hω hK hT hν ε).period 0).map (algebraMap ℝ ℂ)) := by
+    rw [hB]; exact hm
+  have hn : ‖(-1 : ℂ)‖ = 1 := by rw [norm_neg, norm_one]
+  exact (connection_proof% Periodic.floquet_lyapunovStable_not_attractive
+    (A := FluxDecayPumped.Model.stateMatrix) (T := FluxDecayPumped.Model.period) hpb' hm' hn hP)
 
 /-- **The converse machines on the first-order boundary, decided at every order.** On the
 boundary `s'² + d'² = (η̂ν)²/16` with `s' > 0`, if `κₖ` (`converseKappaCoeff`) is the first
@@ -1088,26 +1123,457 @@ sentence exactly when `κₖ < 0` and is unstable when `κₖ > 0`. -/
     exacts [k0, k1, k2]
   · exact hk3 j h3 hj
 
-/-- **The flat case of the converse machines.** On the first-order boundary with `s' > 0`, if
-every coefficient `κₖ` of the modal core vanishes, then for all small `ε > 0` the pumped machine
-has the Floquet multiplier `−1` and satisfies no attractive sentence. -/
-@[tmio TM, powerlib_domain] theorem converse_boundary_flat_not_mem_den (f : Converse)
+/-- **The flat case of the converse machines: Lyapunov stable, not attractive.** On the
+first-order boundary with `s' > 0`, if every coefficient `κₖ` of the modal core vanishes, then for
+all small `ε > 0` the pumped machine is Lyapunov stable and satisfies no attractive sentence: the
+multiplier `−1` is simple and the others lie strictly inside the unit circle
+(`FlatBranch.physical_flat_powerBounded`, `Periodic.floquet_lyapunovStable_not_attractive`). -/
+@[tmio TM, powerlib_domain] theorem converse_boundary_flat_mem_den_lyapunovStable (f : Converse)
     (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν)
     (hs : 0 < f.sD) (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16)
     (hflat : ∀ k, converseKappaCoeff f k = 0) {P : Flow.Property}
     (hP : P.Attractive ∨ P = .contractive) :
     connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
-      conversePumped f hH hω hK hT hν ε ∉ family.den (.flow P)) := by
+      conversePumped f hH hω hK hT hν ε ∈ family.den (.flow .lyapunovStable) ∧
+        conversePumped f hH hω hK hT hν ε ∉ family.den (.flow P)) := by
   unfold powerlib.TMIO.Statement
   obtain ⟨-, h2⟩ := converse_boundary_all_orders f hH hω.ne' hν (mul_pos hK hT) hs hb
   obtain ⟨e, he, h⟩ := exists_of_eventually (h2 hflat)
-  refine ⟨e, he, fun ε hε hlt hmem => ?_⟩
-  have hB : ∀ t, (conversePumped f hH hω hK hT hν ε).stateMatrix t =
-      (f.machine ε t).stateMatrix := fun t =>
-    congrArg Params.stateMatrix (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t)
-  have hS := (pumped_mem_den_iff_of_stateMatrix hB rfl hP).mp hmem
-  obtain ⟨v, hv, hMv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp (h ε hε hlt).1
-  have := hS (-1) v hv hMv
-  simp at this
+  refine ⟨e, he, fun ε hε hlt => ?_⟩
+  obtain ⟨hpb, hm⟩ := h ε hε hlt
+  have hB : (conversePumped f hH hω hK hT hν ε).stateMatrix =
+      fun t => (f.machine ε t).stateMatrix :=
+    funext fun t => congrArg Params.stateMatrix
+      (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t)
+  have hpb' : LTI.PowerBoundedSpectrum (Periodic.monodromy
+      (conversePumped f hH hω hK hT hν ε).stateMatrix
+        (conversePumped f hH hω hK hT hν ε).period 0) := by
+    rw [hB]; exact hpb
+  have hm' : (-1 : ℂ) ∈ spectrum ℂ ((Periodic.monodromy
+      (conversePumped f hH hω hK hT hν ε).stateMatrix
+        (conversePumped f hH hω hK hT hν ε).period 0).map (algebraMap ℝ ℂ)) := by
+    rw [hB]; exact hm
+  have hn : ‖(-1 : ℂ)‖ = 1 := by rw [norm_neg, norm_one]
+  exact (connection_proof% Periodic.floquet_lyapunovStable_not_attractive
+    (A := FluxDecayPumped.Model.stateMatrix) (T := FluxDecayPumped.Model.period) hpb' hm' hn hP)
+
+/-! ## Zero first-order damping: the second-order damping decides -/
+
+/-- The zero-damping verdict of a three-state system `physJ A₀c A₀' A₁ (2ν)` from closed-form
+modal data: `a₁ = −jd`, `|b₁| = |c|/4`, `Re a₂ = r` (`ZeroDamping.physical_zero_damping`). -/
+@[tmio T, powerlib_foundation] private theorem zeroDamping_of_data
+    {A0c A0' : Matrix (Fin 3) (Fin 3) ℝ} {A1 : Matrix (Fin 3) (Fin 3) ℂ} {ν l d c r : ℝ}
+    (hν : 0 < ν) (hl : l < 0) {P : Matrix (Fin 3) (Fin 2 ⊕ Fin 1) ℝ}
+    {Q : Matrix (Fin 2 ⊕ Fin 1) (Fin 3) ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
+    (hA0 : Q * A0c * P = fromBlocks (TwoToOne.base 0 ν) 0 0 !![l])
+    (ha2 : (coreData (2 * ν) !![l] (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+      (Q * A0' * P)).a2.re = r)
+    (ha1 : (coreData (2 * ν) !![l] (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+      (Q * A0' * P)).a1 = ⟨0, -d⟩)
+    (hb1 : ‖(coreData (2 * ν) !![l] (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+      (Q * A0' * P)).b1‖ = |c| / 4) :
+    (0 < r → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      Periodic.FloquetUnstable (physJ A0c A0' A1 (2 * ν) ε) (2 * Real.pi / (2 * ν))) ∧
+    (r < 0 → c ^ 2 / 16 < d ^ 2 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      LTI.SchurStable (Periodic.monodromy (physJ A0c A0' A1 (2 * ν) ε)
+        (2 * Real.pi / (2 * ν)) 0)) := by
+  have hA0' : Q * A0c * P = fromBlocks (TwoToOne.base 0 (2 * ν / 2)) 0 0 !![l] := by
+    rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]
+  have hre : (coreData (2 * ν) !![l] (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+      (Q * A0' * P)).a1.re = 0 := by rw [ha1]
+  obtain ⟨c1, c2⟩ := ZeroDamping.physical_zero_damping (by positivity : (0 : ℝ) < 2 * ν) hPQ
+    hQP _ hA0' A0' A1 (ThreeStateThirdOrder.rho_one hν hl) hre
+  refine ⟨fun h => c1 (by rw [ha2]; exact h), fun h hc => c2 (by rw [ha2]; exact h) ?_⟩
+  rw [hb1, ha1]
+  have hn : ‖(⟨0, -d⟩ : ℂ)‖ = |d| := by
+    rw [show (⟨0, -d⟩ : ℂ) = ((-d : ℝ) : ℂ) * I from by apply Complex.ext <;> simp]
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_neg]
+  rw [hn]
+  have h4 : (|c| / 4) ^ 2 < |d| ^ 2 := by
+    rw [div_pow, sq_abs, sq_abs]; linarith
+  exact lt_of_pow_lt_pow_left₀ 2 (abs_nonneg _) h4
+
+/-- A family of members decided by eventual Schur stability under `C` and eventual Floquet
+instability under `¬C`. -/
+@[tmio TM, powerlib_domain] private theorem decide_of_eventually
+    {x : ℝ → FluxDecayPumped.Model} {B : ℝ → ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ : ℝ}
+    (hB : ∀ ε t, (x ε).stateMatrix t = B ε t) (hτ : ∀ ε, (x ε).period = τ) {C : Prop}
+    (hs : C → ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy (B ε) τ 0))
+    (hu : ¬C → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (B ε) τ) {P : Flow.Property}
+    (hP : P.Attractive ∨ P = .contractive) :
+    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → (x ε ∈ family.den (.flow P) ↔ C) ∧
+      (¬C → x ε ∈ family.den (.flow .unstable)) := by
+  by_cases hC : C
+  · obtain ⟨e, he, h⟩ := exists_of_eventually (hs hC)
+    exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
+      ((pumped_mem_den_iff_of_stateMatrix (hB ε) (hτ ε) hP).mpr (h ε hε hlt)) hC,
+      fun h' => absurd hC h'⟩⟩
+  · obtain ⟨e, he, h⟩ := exists_of_eventually (hu hC)
+    exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
+      ((pumped_unstable_of_stateMatrix (hB ε) (hτ ε) (h ε hε hlt)).2 hP) hC,
+      fun _ => (pumped_unstable_of_stateMatrix (hB ε) (hτ ε) (h ε hε hlt)).1⟩⟩
+
+/-- `0 ^ 2 + y < z` from `y < z`. -/
+@[tmio T, powerlib_foundation] private theorem zero_sq_add_lt {y z : ℝ} (h : y < z) :
+    (0 : ℝ) ^ 2 + y < z := by
+  rw [zero_pow two_ne_zero, zero_add]; exact h
+
+section DrivenZero
+
+variable (f : Driven)
+
+/-- **The second-order damping of the driven-field machine at zero first-order damping.** For
+`s' = 0` (the mechanical damping compensating the flux-decay damping torque, `D̂ = −4Hκτ`) the
+harmonic coefficient `a₂` of the machine's modal core has `Re a₂ = −2κντ³d'/(1 + ν²τ²)`
+(`κ = FluxDecayThirdOrder.drivenKappa`, `ZeroDamping.three_state_re_a2`), and the first-order
+data are `a₁ = −jd'`, `|b₁| = |η̂ν|/4`. -/
+@[tmio M, powerlib_domain] theorem driven_zeroDamping_data (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
+    (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : f.sD = 0) :
+    (coreData (2 * f.ν) !![f.fieldPole]
+        ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).a2.re =
+        -(2 * drivenKappa f * f.ν * f.tau ^ 3 * f.dD / (1 + f.ν ^ 2 * f.tau ^ 2)) ∧
+      (coreData (2 * f.ν) !![f.fieldPole]
+        ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).a1 =
+        ⟨0, -f.dD⟩ ∧
+      ‖(coreData (2 * f.ν) !![f.fieldPole]
+        ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).b1‖ =
+        |f.ηh * f.ν| / 4 := by
+  have hA : (modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ) =
+      fromBlocks !![0, 0; ((f.ηh * f.ν : ℝ) : ℂ), 0] !![0; (((f.ηh * f.ν) * 0 : ℝ) : ℂ)]
+        !![(((f.ηh * f.ν) * f.coupRho : ℝ) : ℂ), 0] 0 := by
+    rw [f.modalA_eq hν.ne' hω]
+    congr 1
+    · ext i j; fin_cases i <;> fin_cases j <;> simp
+    · ext i j; fin_cases i; fin_cases j <;> simp [mul_comm]
+  have hB : modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec =
+      fromBlocks !![0, 0; -(2 * f.dD), -(2 * f.sD)] !![0; f.coupB]
+        !![-(2 * f.coupRho * f.dD), -(2 * f.coupRho * f.sD)] !![f.coupRho * f.coupB] :=
+    f.modalB_eq hν.ne' hω hH.ne'
+  rw [hA, hB]
+  obtain ⟨h1, h2⟩ := ZeroDamping.three_state_first_order (l := f.fieldPole) hν.ne' 0 0
+    (-(2 * f.dD)) (-(2 * f.sD)) 0 f.coupB (-(2 * f.coupRho * f.dD)) (-(2 * f.coupRho * f.sD))
+    (f.coupRho * f.coupB) (f.ηh * f.ν) 0 f.coupRho
+  refine ⟨?_, ?_, h2⟩
+  · rw [ZeroDamping.three_state_re_a2 hν.ne', hs]
+    have htau : f.tau ≠ 0 := hτ.ne'
+    have hm : 1 + f.ν ^ 2 * f.tau ^ 2 ≠ 0 := by positivity
+    simp only [Driven.fieldPole, Driven.coupB, Driven.coupRho, drivenKappa, Driven.mden]
+    rw [show f.K₃ * f.Td0 = f.tau from rfl]
+    have hH0 := hH.ne'
+    have hν0 := hν.ne'
+    field_simp
+    ring
+  · rw [h1, hs]; apply Complex.ext <;> simp; ring
+
+/-- **The driven-field machine at zero first-order damping, decided at second order.** For
+`s' = 0` the Floquet multipliers of the machine (state `(Δδ, Δω, ΔE'_q)`, period `2π/(2ν)`) are
+decided for all small `ε > 0` by the second-order damping `Re a₂ = −2κντ³d'/(1 + ν²τ²)`:
+`κd' < 0` gives Floquet instability; `κd' > 0` with the first-order centre `(η̂ν)²/16 < d'²` puts
+every multiplier inside the unit circle (`ZeroDamping.physical_zero_damping`). -/
+@[tmio M, powerlib_domain] theorem driven_zeroDamping_floquet (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
+    (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : f.sD = 0) :
+    (drivenKappa f * f.dD < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
+      (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν))) ∧
+    (0 < drivenKappa f * f.dD → (f.ηh * f.ν) ^ 2 / 16 < f.dD ^ 2 →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy
+        (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) := by
+  obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν.ne' hω hτ
+  have hl : f.fieldPole < 0 := by
+    rw [Driven.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+  obtain ⟨ha2, ha1, hb1⟩ := driven_zeroDamping_data f hH hω hν hτ hs
+  obtain ⟨c1, c2⟩ := zeroDamping_of_data hν hl hPQ hQP hQAP ha2 ha1 hb1
+  have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε := fun ε =>
+    funext fun t => f.machine_stateMatrix hH.ne' hω ε t
+  have hpos : 0 < 2 * f.ν * f.tau ^ 3 / (1 + f.ν ^ 2 * f.tau ^ 2) := by
+    have : 0 < f.tau := hτ
+    positivity
+  have hrew : 2 * drivenKappa f * f.ν * f.tau ^ 3 * f.dD / (1 + f.ν ^ 2 * f.tau ^ 2) =
+      drivenKappa f * f.dD * (2 * f.ν * f.tau ^ 3 / (1 + f.ν ^ 2 * f.tau ^ 2)) := by ring
+  simp only [hfun]
+  refine ⟨fun hk => c1 ?_, fun hk hc => c2 ?_ hc⟩
+  · rw [hrew]; have := mul_neg_of_neg_of_pos hk hpos; linarith
+  · rw [hrew]; have := mul_pos hk hpos; linarith
+
+end DrivenZero
+
+/-- **The driven-field machines at zero first-order damping, as sentences.** For `s' = 0`,
+`κd' ≠ 0` and `d'² ≠ (η̂ν)²/16`, for all small `ε > 0` the pumped machine satisfies an attractive
+sentence exactly when `(η̂ν)²/16 < d'²` and `κd' > 0`, and it is unstable otherwise
+(`driven_zeroDamping_floquet`; `FluxDecayParametric.Driven.firstOrder_unstable` below the
+centre). -/
+@[tmio TM, powerlib_domain] theorem driven_zeroDamping_mem_den_iff (f : Driven) (hH : 0 < f.H)
+    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) (hs : f.sD = 0)
+    (hκ : drivenKappa f * f.dD ≠ 0) (hc : f.dD ^ 2 ≠ (f.ηh * f.ν) ^ 2 / 16)
+    {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      (drivenPumped f hH hω hK hT hν ε ∈ family.den (.flow P) ↔
+        ((f.ηh * f.ν) ^ 2 / 16 < f.dD ^ 2 ∧ 0 < drivenKappa f * f.dD)) ∧
+      (¬((f.ηh * f.ν) ^ 2 / 16 < f.dD ^ 2 ∧ 0 < drivenKappa f * f.dD) →
+        drivenPumped f hH hω hK hT hν ε ∈ family.den (.flow .unstable))) := by
+  unfold powerlib.TMIO.Statement
+  have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
+  obtain ⟨z1, z2⟩ := driven_zeroDamping_floquet f hH hω.ne' hν hτ hs
+  refine decide_of_eventually (x := drivenPumped f hH hω hK hT hν)
+    (B := fun ε t => (f.machine ε t).stateMatrix)
+    (fun ε t => congrArg Params.stateMatrix
+      (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t))
+    (fun _ => rfl) (fun h => z2 h.2 h.1) (fun h => ?_) hP
+  rcases lt_or_gt_of_ne hκ with hneg | hpos
+  · exact z1 hneg
+  · have h' : f.dD ^ 2 < (f.ηh * f.ν) ^ 2 / 16 :=
+      lt_of_le_of_ne (not_lt.1 fun h' => h ⟨h', hpos⟩) hc
+    exact f.firstOrder_unstable hH hω.ne' hν hτ (by rw [hs]; exact zero_sq_add_lt h')
+
+section ConverseZero
+
+variable (f : Converse)
+
+/-- **The second-order damping of the converse machine at zero first-order damping.** For
+`s' = 0` (`D̂ = −4Hκτ`) the harmonic coefficient `a₂` of the machine's modal core has
+`Re a₂ = −2κντ³d'/(1 + ν²τ²)` (`κ = FluxDecayConverse.Converse.coupK`,
+`ZeroDamping.three_state_re_a2`), and the first-order data are `a₁ = −jd'`, `|b₁| = |η̂ν|/4`. -/
+@[tmio M, powerlib_domain] theorem converse_zeroDamping_data (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
+    (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : f.sD = 0) :
+    (coreData (2 * f.ν) !![f.fieldPole]
+        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)).a2.re =
+        -(2 * f.coupK * f.ν * f.tau ^ 3 * f.dD / (1 + f.ν ^ 2 * f.tau ^ 2)) ∧
+      (coreData (2 * f.ν) !![f.fieldPole]
+        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)).a1 =
+        ⟨0, -f.dD⟩ ∧
+      ‖(coreData (2 * f.ν) !![f.fieldPole]
+        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)).b1‖ =
+        |f.ηh * f.ν| / 4 := by
+  have hK : f.K₃ ≠ 0 := by rintro h; rw [h, zero_mul] at hτ; exact lt_irrefl _ hτ
+  have hT : f.Td0 ≠ 0 := by rintro h; rw [h, mul_zero] at hτ; exact lt_irrefl _ hτ
+  have hA : (modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ) =
+      fromBlocks !![0, 0; ((f.ηh * f.ν : ℝ) : ℂ), 0] !![0; ((f.ηh * f.ν * f.fieldAngle : ℝ) : ℂ)]
+        !![(((f.ηh * f.ν) * 0 : ℝ) : ℂ), 0] 0 := by
+    rw [f.modalA_eq hν.ne' hω]
+    congr 1
+    ext i j; fin_cases i; fin_cases j <;> simp
+  rw [hA, f.modalB_eq hν.ne' hω hH.ne' hτ]
+  obtain ⟨h1, h2⟩ := ZeroDamping.three_state_first_order (l := f.fieldPole) hν.ne'
+    (-(2 * f.coupK * f.tau)) 0 (-(2 * f.dD)) (-(f.Dh / (2 * f.H)))
+    (f.coupK * f.ω₀ * f.K₂ * f.tau ^ 3 / (f.H * f.mden))
+    (f.ω₀ * f.K₂ * f.tau * (f.sD + f.ν * f.tau * f.dD - f.coupK * f.tau) / (f.H * f.ν * f.mden))
+    (-(f.K4h / f.Td0)) 0 (2 * f.coupK * f.tau) (f.ηh * f.ν) f.fieldAngle 0
+  have hD : f.Dh / (2 * f.H) = -(2 * f.coupK * f.tau) := by
+    have e : f.sD = f.Dh / (4 * f.H) + f.coupK * f.tau := by
+      simp only [Converse.sD, Converse.coupK]; ring
+    have e2 : f.Dh / (2 * f.H) = 2 * (f.Dh / (4 * f.H)) := by
+      have := hH.ne'; field_simp; ring
+    linarith
+  refine ⟨?_, ?_, h2⟩
+  · rw [ZeroDamping.three_state_re_a2 hν.ne', hs]
+    simp only [mul_zero, zero_mul, zero_div, add_zero, sub_zero, zero_add]
+    have hm : 1 + f.ν ^ 2 * f.tau ^ 2 ≠ 0 := by positivity
+    simp only [Converse.fieldPole, Converse.coupK, Converse.mden]
+    rw [show f.K₃ * f.Td0 = f.tau from rfl]
+    have hH0 := hH.ne'
+    have hν0 := hν.ne'
+    have htau : f.tau ≠ 0 := hτ.ne'
+    rw [show f.tau = f.K₃ * f.Td0 from rfl] at htau ⊢
+    field_simp
+    ring
+  · rw [h1, hD]; apply Complex.ext <;> simp; ring
+
+/-- **The converse machine at zero first-order damping, decided at second order.** For `s' = 0`
+the Floquet multipliers of the machine are decided for all small `ε > 0` by the second-order
+damping `Re a₂ = −2κντ³d'/(1 + ν²τ²)`: `κd' < 0` gives Floquet instability; `κd' > 0` with the
+first-order centre `(η̂ν)²/16 < d'²` puts every multiplier inside the unit circle. -/
+@[tmio M, powerlib_domain] theorem converse_zeroDamping_floquet (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
+    (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : f.sD = 0) :
+    (f.coupK * f.dD < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
+      (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν))) ∧
+    (0 < f.coupK * f.dD → (f.ηh * f.ν) ^ 2 / 16 < f.dD ^ 2 →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy
+        (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) := by
+  obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν.ne' hω hH.ne' hτ
+  have hl : f.fieldPole < 0 := by
+    rw [Converse.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+  obtain ⟨ha2, ha1, hb1⟩ := converse_zeroDamping_data f hH hω hν hτ hs
+  obtain ⟨c1, c2⟩ := zeroDamping_of_data hν hl hPQ hQP hQAP ha2 ha1 hb1
+  have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε := fun ε =>
+    funext fun t => f.machine_stateMatrix hH.ne' hω ε t
+  have hpos : 0 < 2 * f.ν * f.tau ^ 3 / (1 + f.ν ^ 2 * f.tau ^ 2) := by
+    have : 0 < f.tau := hτ
+    positivity
+  have hrew : 2 * f.coupK * f.ν * f.tau ^ 3 * f.dD / (1 + f.ν ^ 2 * f.tau ^ 2) =
+      f.coupK * f.dD * (2 * f.ν * f.tau ^ 3 / (1 + f.ν ^ 2 * f.tau ^ 2)) := by ring
+  simp only [hfun]
+  refine ⟨fun hk => c1 ?_, fun hk hc => c2 ?_ hc⟩
+  · rw [hrew]; have := mul_neg_of_neg_of_pos hk hpos; linarith
+  · rw [hrew]; have := mul_pos hk hpos; linarith
+
+end ConverseZero
+
+/-- **The converse machines at zero first-order damping, as sentences.** For `s' = 0`,
+`κd' ≠ 0` and `d'² ≠ (η̂ν)²/16`, for all small `ε > 0` the pumped machine satisfies an attractive
+sentence exactly when `(η̂ν)²/16 < d'²` and `κd' > 0`, and it is unstable otherwise
+(`converse_zeroDamping_floquet`; `FluxDecayConverse.Converse.firstOrder_unstable` below the
+centre). -/
+@[tmio TM, powerlib_domain] theorem converse_zeroDamping_mem_den_iff (f : Converse)
+    (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν)
+    (hs : f.sD = 0) (hκ : f.coupK * f.dD ≠ 0) (hc : f.dD ^ 2 ≠ (f.ηh * f.ν) ^ 2 / 16)
+    {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      (conversePumped f hH hω hK hT hν ε ∈ family.den (.flow P) ↔
+        ((f.ηh * f.ν) ^ 2 / 16 < f.dD ^ 2 ∧ 0 < f.coupK * f.dD)) ∧
+      (¬((f.ηh * f.ν) ^ 2 / 16 < f.dD ^ 2 ∧ 0 < f.coupK * f.dD) →
+        conversePumped f hH hω hK hT hν ε ∈ family.den (.flow .unstable))) := by
+  unfold powerlib.TMIO.Statement
+  have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
+  obtain ⟨z1, z2⟩ := converse_zeroDamping_floquet f hH hω.ne' hν hτ hs
+  refine decide_of_eventually (x := conversePumped f hH hω hK hT hν)
+    (B := fun ε t => (f.machine ε t).stateMatrix)
+    (fun ε t => congrArg Params.stateMatrix
+      (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t))
+    (fun _ => rfl) (fun h => z2 h.2 h.1) (fun h => ?_) hP
+  rcases lt_or_gt_of_ne hκ with hneg | hpos
+  · exact z1 hneg
+  · have h' : f.dD ^ 2 < (f.ηh * f.ν) ^ 2 / 16 :=
+      lt_of_le_of_ne (not_lt.1 fun h' => h ⟨h', hpos⟩) hc
+    exact f.firstOrder_unstable hH hω.ne' hν hτ (by rw [hs]; exact zero_sq_add_lt h')
+
+section WeakZero
+
+variable (f : Weak)
+
+/-- **The second-order damping of the weak-coupling machine at zero mechanical damping.** For
+`D̂ = 0` the harmonic coefficient `a₂` of the machine's modal core has
+`Re a₂ = −ω₀K₃K̂₂K̂₄τ/(4H(1 + ν²τ²))` (`τ = K₃T'_{d0}`: the flux-decay damping torque, of order
+`ε²` since `K₂ = εK̂₂`, `K₄ = εK̂₄`), and the first-order data are `a₁ = −jd̂ν`,
+`|b₁| = |η̂ν|/4`. -/
+@[tmio M, powerlib_domain] theorem weak_zeroDamping_data (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
+    (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hD : f.Dh = 0) :
+    (coreData (2 * f.ν) !![f.fieldPole]
+        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).a2.re =
+        -(f.ω₀ * f.K₃ * f.K2h * f.K4h * (f.K₃ * f.Td0) /
+          (4 * f.H * (1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2))) ∧
+      (coreData (2 * f.ν) !![f.fieldPole]
+        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).a1 =
+        ⟨0, -(f.dh * f.ν)⟩ ∧
+      ‖(coreData (2 * f.ν) !![f.fieldPole]
+        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).b1‖ =
+        |f.ηh * f.ν| / 4 := by
+  have hK : f.K₃ ≠ 0 := by rintro h; rw [h, zero_mul] at hτ; exact lt_irrefl _ hτ
+  have hT : f.Td0 ≠ 0 := by rintro h; rw [h, mul_zero] at hτ; exact lt_irrefl _ hτ
+  have hA : (modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ) =
+      fromBlocks !![0, 0; ((f.ηh * f.ν : ℝ) : ℂ), 0] !![0; (((f.ηh * f.ν) * 0 : ℝ) : ℂ)]
+        !![(((f.ηh * f.ν) * 0 : ℝ) : ℂ), 0] 0 := by
+    rw [f.modalA_eq hν.ne' hω, Weak.modalA]
+    congr 1
+    · ext i j; fin_cases i <;> fin_cases j <;> simp
+    · ext i j; fin_cases i; fin_cases j <;> simp
+  have hB : modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec Weak.fieldVec =
+      fromBlocks !![0, 0; -(2 * f.dh * f.ν), -(f.Dh / (2 * f.H))]
+        !![0; f.ω₀ * f.K2h / (2 * f.H * f.ν)] !![-(f.K4h / f.Td0), 0] !![0] := by
+    rw [f.modalB_eq hν.ne' hω, Weak.modalB]
+    congr 1
+    ext i j; fin_cases i; fin_cases j; simp
+  rw [hA, hB]
+  obtain ⟨h1, h2⟩ := ZeroDamping.three_state_first_order (l := f.fieldPole) hν.ne' 0 0
+    (-(2 * f.dh * f.ν)) (-(f.Dh / (2 * f.H))) 0 (f.ω₀ * f.K2h / (2 * f.H * f.ν))
+    (-(f.K4h / f.Td0)) 0 0 (f.ηh * f.ν) 0 0
+  refine ⟨?_, ?_, h2⟩
+  · rw [ZeroDamping.three_state_re_a2 hν.ne']
+    simp only [mul_zero, zero_mul, zero_div, add_zero, sub_zero]
+    have hm : 1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 ≠ 0 := by positivity
+    simp only [Weak.fieldPole]
+    have hH0 := hH.ne'
+    have hν0 := hν.ne'
+    field_simp
+    ring
+  · rw [h1, hD]; apply Complex.ext <;> simp; ring
+
+/-- **The weak-coupling machine at zero mechanical damping, decided at second order.** For
+`D̂ = 0` the Floquet multipliers of the machine are decided for all small `ε > 0` by the
+flux-decay damping `Re a₂ = −ω₀K₃K̂₂K̂₄τ/(4H(1 + ν²τ²))`: `K̂₂K̂₄ < 0` gives Floquet instability;
+`K̂₂K̂₄ > 0` with the first-order centre `η̂² < 16d̂²` puts every multiplier inside the unit
+circle. -/
+@[tmio M, powerlib_domain] theorem weak_zeroDamping_floquet (hH : 0 < f.H) (hω : 0 < f.ω₀)
+    (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) (hD : f.Dh = 0) :
+    (f.K2h * f.K4h < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
+      (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν))) ∧
+    (0 < f.K2h * f.K4h → f.ηh ^ 2 < 16 * f.dh ^ 2 →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy
+        (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) := by
+  have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
+  obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν.ne' hω.ne'
+  have hl : f.fieldPole < 0 := by
+    rw [Weak.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+  obtain ⟨ha2, ha1, hb1⟩ := weak_zeroDamping_data f hH hω.ne' hν hτ hD
+  obtain ⟨c1, c2⟩ := zeroDamping_of_data hν hl hPQ hQP hQAP ha2 ha1 hb1
+  have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε := fun ε =>
+    funext fun t => f.machine_stateMatrix hH.ne' hω.ne' ε t
+  have hpos : 0 < f.ω₀ * f.K₃ * (f.K₃ * f.Td0) /
+      (4 * f.H * (1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2)) := by positivity
+  have hrew : f.ω₀ * f.K₃ * f.K2h * f.K4h * (f.K₃ * f.Td0) /
+      (4 * f.H * (1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2)) = f.K2h * f.K4h *
+        (f.ω₀ * f.K₃ * (f.K₃ * f.Td0) / (4 * f.H * (1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2))) := by
+    ring
+  simp only [hfun]
+  refine ⟨fun hk => c1 ?_, fun hk hc => c2 ?_ ?_⟩
+  · rw [hrew]; have := mul_neg_of_neg_of_pos hk hpos; linarith
+  · rw [hrew]; have := mul_pos hk hpos; linarith
+  · have : 0 < f.ν ^ 2 := by positivity
+    rw [mul_pow, mul_pow]; nlinarith
+
+end WeakZero
+
+/-- **The weak-coupling machines at zero mechanical damping, as sentences.** For `D̂ = 0`,
+`K̂₂K̂₄ ≠ 0` and `η̂² ≠ 16d̂²`, for all small `ε > 0` the pumped machine satisfies an attractive
+sentence exactly when `η̂² < 16d̂²` and `K̂₂K̂₄ > 0` (the flux decay damps the swing at order
+`ε²`), and it is unstable otherwise (`weak_zeroDamping_floquet`;
+`FluxDecayParametric.Weak.firstOrder_unstable` below the centre). This completes
+`weak_mem_den_iff_of_ne` at `D̂ = 0`. -/
+@[tmio TM, powerlib_domain] theorem weak_zeroDamping_mem_den_iff (f : Weak) (hH : 0 < f.H)
+    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) (hD : f.Dh = 0)
+    (hκ : f.K2h * f.K4h ≠ 0) (hc : f.ηh ^ 2 ≠ 16 * f.dh ^ 2)
+    {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      (weakPumped f hH hω hK hT hν ε ∈ family.den (.flow P) ↔
+        (f.ηh ^ 2 < 16 * f.dh ^ 2 ∧ 0 < f.K2h * f.K4h)) ∧
+      (¬(f.ηh ^ 2 < 16 * f.dh ^ 2 ∧ 0 < f.K2h * f.K4h) →
+        weakPumped f hH hω hK hT hν ε ∈ family.den (.flow .unstable))) := by
+  unfold powerlib.TMIO.Statement
+  have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
+  obtain ⟨z1, z2⟩ := weak_zeroDamping_floquet f hH hω hK hT hν hD
+  refine decide_of_eventually (x := weakPumped f hH hω hK hT hν)
+    (B := fun ε t => (f.machine ε t).stateMatrix)
+    (fun ε t => congrArg Params.stateMatrix
+      (FluxDecayPumped.weakPumped_machine f hH hω hK hT hν ε t))
+    (fun _ => rfl) (fun h => z2 h.2 h.1) (fun h => ?_) hP
+  rcases lt_or_gt_of_ne hκ with hneg | hpos
+  · exact z1 hneg
+  · have h' : 16 * f.dh ^ 2 < f.ηh ^ 2 := lt_of_le_of_ne (not_lt.1 fun h' => h ⟨h', hpos⟩) hc.symm
+    refine f.firstOrder_unstable hH hω.ne' hν hτ ?_
+    rw [hD]
+    have : 0 < f.H ^ 2 * f.ν ^ 2 := by positivity
+    nlinarith
 
 end powerlib.Synchronous.FluxDecayPumpedCases
