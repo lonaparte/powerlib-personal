@@ -39,6 +39,8 @@ Results.
   `orbit_unstable_of_flipJet_field`.
 * **A complex pair**: `orbit_stable_of_neimarkSacker_field`,
   `orbit_unstable_of_neimarkSacker_field`.
+* **With the candidates constructed** (no `kⱼ` or `H` assumed): `orbit_of_firstCoeff_field`,
+  `orbit_of_flipJet_field`, `orbit_of_neimarkSacker_field`.
 
 Corrections.
 None: an extension (the degenerate critical cases decided from the field).
@@ -358,5 +360,122 @@ the orbit orbitally unstable. -/
     exists_jet_poincareMap (N := 3) hf hfK hxs hT hper hne (by norm_num)
   exact orbit_unstable_of_neimarkSacker hfK hxs hT hper hne hr hsT hsec hPp hPD hμ hres hMV hWM
     hWV hL hS hρ hTay hWH hH hσ hl
+
+/-! ## The verdicts with the candidates constructed, from the field -/
+
+/-- **A multiplier `+1` at any order, from the field, with the candidate constructed.**
+`AndronovWittDegenerate.orbit_of_firstCoeff` for `f` of class `C^{q+1}`, `Mm = sectionMatrix
+M f(p)` and `Πⱼ = poincareJet f x_* T j`: there are `kⱼ` (`wm ⬝ kⱼ = 0`) solving the homological
+equations to order `q − 1`, and for them a first nonvanishing coefficient `c ≠ 0` of the scalar
+polynomial decides: `q` odd and `c < 0` ⇒ orbitally stable and attracting; `q` even or `c > 0` ⇒
+orbitally unstable. -/
+@[tmio T, powerlib_foundation] theorem orbit_of_firstCoeff_field {q : ℕ}
+    (hf : ContDiff ℝ (q + 1) f) (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ}
+    (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T) (hper : Periodic xs T)
+    (hne : f (xs 0) ≠ 0) {vm wm : Fin n → ℝ}
+    (hv : sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ vm = vm)
+    (hw : wm ᵥ* sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) = wm)
+    (hwv : wm ⬝ᵥ vm = 1)
+    (hS : LTI.SchurStable (sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) -
+      vecMulVec vm wm))
+    (hq : 2 ≤ q) :
+    ∃ k : ℕ → Fin n → ℝ, (∀ j, wm ⬝ᵥ k j = 0) ∧
+      jetDefect (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs) T 0)
+        (f (xs 0)))).toContinuousLinearMap 1 (dotCLM wm) (poincareJet f xs T) q vm k =O[𝓝 0]
+          (fun t => t ^ q) ∧
+      ∀ c : ℝ, c ≠ 0 →
+        (fun t => jetScalar 1 (dotCLM wm) (poincareJet f xs T) q vm k t - (t + c * t ^ q))
+          =O[𝓝 0] (fun t => t ^ (q + 1)) →
+        (Odd q → c < 0 →
+          (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
+              Metric.infDist (x t) (range xs) < ε) ∧
+          ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < c →
+              Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+        (Even q ∨ 0 < c →
+          ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
+            ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
+  obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hρ, hTay⟩ :=
+    exists_jet_poincareMap (N := q) hf hfK hxs hT hper hne (by omega)
+  exact orbit_of_firstCoeff hfK hxs hT hper hne hr hsT hsec hPp hPD hv hw hwv hS hρ hTay hq
+
+/-- **A multiplier `−1` at any odd order, from the field, with the candidate constructed.**
+`AndronovWittDegenerate.orbit_of_flipJet` for `f` of class `C^{q+1}`, `Mm = sectionMatrix
+M f(p)` and `Πⱼ = poincareJet f x_* T j`: there are `kⱼ` (`wm ⬝ kⱼ = 0`) solving the homological
+equations to order `q − 1`, and for them the first nonvanishing coefficient of the second
+iterate of the scalar polynomial, `t − κ t^{2j+1}`, decides: `κ > 0` stable and attracting,
+`κ < 0` unstable. -/
+@[tmio T, powerlib_foundation] theorem orbit_of_flipJet_field {q : ℕ}
+    (hf : ContDiff ℝ (q + 1) f) (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ}
+    (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T) (hper : Periodic xs T)
+    (hne : f (xs 0) ≠ 0) {vm wm : Fin n → ℝ}
+    (hv : sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ vm = -vm)
+    (hw : wm ᵥ* sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) = -wm)
+    (hwv : wm ⬝ᵥ vm = 1)
+    (hS : LTI.SchurStable (sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) +
+      vecMulVec vm wm))
+    (hq : 2 ≤ q) :
+    ∃ k : ℕ → Fin n → ℝ, (∀ j, wm ⬝ᵥ k j = 0) ∧
+      jetDefect (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs) T 0)
+        (f (xs 0)))).toContinuousLinearMap (-1) (dotCLM wm) (poincareJet f xs T) q vm k
+          =O[𝓝 0] (fun t => t ^ q) ∧
+      ∀ (κ : ℝ) (j : ℕ), 0 < j → 2 * j + 1 ≤ q →
+        (fun t => jetScalar (-1) (dotCLM wm) (poincareJet f xs T) q vm k
+          (jetScalar (-1) (dotCLM wm) (poincareJet f xs T) q vm k t) -
+            (t - κ * t ^ (2 * j + 1))) =O[𝓝 0] (fun t => t ^ (2 * j + 2)) →
+        (0 < κ →
+          (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
+              Metric.infDist (x t) (range xs) < ε) ∧
+          ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < c →
+              Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+        (κ < 0 →
+          ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
+            ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
+  obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hρ, hTay⟩ :=
+    exists_jet_poincareMap (N := q) hf hfK hxs hT hper hne (by omega)
+  exact orbit_of_flipJet hfK hxs hT hper hne hr hsT hsec hPp hPD hv hw hwv hS hρ hTay hq
+
+/-- **A complex pair, from the field, with the quadratic candidate constructed.**
+`AndronovWittDegenerate.orbit_of_neimarkSacker` for `f` of class `C⁴`, `Mm = sectionMatrix
+M f(p)` split by `V`, `W` (`A = Map.rotCLM μ`, `|μ| = 1`, `μᵏ ≠ 1` for `k ≤ 4`, `Mm − V A W` Schur
+stable) and `Πⱼ = poincareJet f x_* T j`: there is a bilinear `H` solving the homological
+equation, and for it the first Lyapunov coefficient `Re(μ̄ c₁)` of the complex Taylor
+coefficients `g` of the planar polynomial decides: negative — orbitally stable and attracting,
+positive — orbitally unstable. -/
+@[tmio T, powerlib_foundation] theorem orbit_of_neimarkSacker_field (hf : ContDiff ℝ 4 f)
+    (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
+    {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (hne : f (xs 0) ≠ 0)
+    {μ : ℂ} (hμ : ‖μ‖ = 1) (hres : ∀ k : ℕ, 1 ≤ k → k ≤ 4 → μ ^ k ≠ 1)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ V x =
+      V (Map.rotCLM μ x))
+    (hWM : ∀ e, W (sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e) =
+      Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
+      V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm) :
+    ∃ H : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ), (∀ x, W (H x x) = 0) ∧
+      (∀ x, H (Map.rotCLM μ x) (Map.rotCLM μ x) - Lm *ᵥ H x x =
+        poincareJet f xs T 2 (fun _ => V x) - V (W (poincareJet f xs T 2 (fun _ => V x)))) ∧
+      ∀ g : ℕ → ℕ → ℂ, (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (poincareJet f xs T 2
+          (fun _ => V x + H x x) + poincareJet f xs T 3 (fun _ => V x + H x x))) -
+            Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] (fun x => ‖x‖ ^ 4) →
+        ((conj μ * Map.nsCoeff μ g).re < 0 →
+          (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
+              Metric.infDist (x t) (range xs) < ε) ∧
+          ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < c →
+              Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+        (0 < (conj μ * Map.nsCoeff μ g).re →
+          ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
+            ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
+  obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hρ, hTay⟩ :=
+    exists_jet_poincareMap (N := 3) hf hfK hxs hT hper hne (by norm_num)
+  exact orbit_of_neimarkSacker hfK hxs hT hper hne hr hsT hsec hPp hPD hμ hres hMV hWM hWV hL hS
+    hρ hTay
 
 end powerlib.Periodic.AndronovWittDegenerateField
