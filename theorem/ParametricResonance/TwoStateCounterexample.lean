@@ -9,7 +9,7 @@ and the question was whether `Δ₃ > 0` holds for every two-state forced system
 file computes `Δ` and `Δ₃` exactly for the family
 `ẍ + x + x² + β x³ − δ x ẋ² = 3ε cos 2t − ε ẋ` (damping `σ = 1/2`, zero detuning, drive on the
 first-order boundary): `Δ = 0` and
-`Δ₃ = π²(5563 − 1728b + 8640d + 6480b² − 17280bd + 11520d²)/11520` (`b = −β`, `d = δ`), which
+`Δ₃ = π²(5563 − 1728b + 8640d + 6480b² − 17280bd + 11520d²)/11520` (`b = β`, `d = δ`), which
 takes both signs and vanishes on a conic.
 
 * The system in modal coordinates `z = (x, −ẋ)`: `ż = base(0, 1) z + ε(0, −3 cos 2t) + ε A₀' z +
@@ -33,19 +33,21 @@ Scope.
 * One explicit two-parameter family of normalized forced oscillators (two states, no stable
   block, zero detuning); generic mathematics, no engineering model. The decisive quantities are
   exact (polynomials in `b`, `d` times `π²`).
-* The analytic hypotheses of `ForcedOrbitThird.orbit_boundary_third` (or the smooth data of
-  `ForcedOrbitThird.smooth_orbit_boundary_third`: iterated Fréchet derivatives of this polynomial
-  field) are not discharged here, so the instability of the forced orbit for `Δ₃ < 0` (and its
-  stability for the Duffing control) is the conclusion of those theorems for this system, not a
-  separate statement; likewise `μ_c = −1 + (Δ₃/(2σT)) ε³ + O(ε⁴) = −1 + (Δ₃/π) ε³ + O(ε⁴)`
-  (`ThirdMultiplier.orbit_critical_multiplier_third`) lies below `−1` for `Δ₃ < 0`.
+* The analytic hypotheses of `ForcedOrbitThird.smooth_orbit_boundary_third` (the iterated Fréchet
+  derivatives of this polynomial field) are discharged in
+  `theorem/ParametricResonance/TwoStateCounterexampleOrbit.lean`: the field `cexField` has these
+  data (`cex_smooth_data`), the forced orbit is unstable for `Δ₃ < 0` and stable for `Δ₃ > 0` at
+  L0 (`two_state_family_L0`, `two_state_counterexample_unstable`, `two_state_duffing_stable`),
+  and `μ_c = −1 + (Δ₃/(2σT)) ε³ + O(ε⁴) = −1 + (Δ₃/π) ε³ + O(ε⁴)`
+  (`two_state_family_multiplier`) lies below `−1` for `Δ₃ < 0`.
 * At the degenerate point `Δ = Δ₃ = 0` the first two coefficients `κ₁`, `κ₂` of
   `SeriesAllOrders.orbit_all_orders` vanish (`SeriesAllOrders.physSeries_kappa_low`); the next
-  nonvanishing one decides if the variational matrix along the orbit is a power series in `ε`
-  (the analyticity of the forced orbit is not derived here).
+  nonvanishing one decides: the variational matrix along the forced orbit of an analytic field is
+  a power series in `ε` (`ForcedOrbitAnalytic.jacobian_series`,
+  `SmoothAllOrders.smooth_orbit_all_orders`, `SmoothAllOrders.analytic_kappa_low`).
 * Numerically (a research note, not a theorem): the critical multiplier of the actual forced
   orbit at `b = −2`, `d = −3/2` is `μ_c ≈ −1 − 1.0747 ε³` (`(3941/11520) π = 1.07474`); at the
-  degenerate point `μ_c + 1 = O(ε⁵)`.
+  degenerate point `μ_c + 1 ≈ 1.2540 ε⁵` (`κ₃ = 0`, `κ₄ ≈ −1.254`).
 
 Source: the open question of the wave-10 report of this library (whether `Δ₃ > 0` always holds for
 two states; the forced Duffing oscillator has `Δ₃ > 0` on both branches of `Δ = 0`);
@@ -801,7 +803,7 @@ def cexR3 (b d t : ℝ) : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ := from
 /-- **The family `ẍ + x + x² + β x³ − δ x ẋ² = 3ε cos 2t − ε ẋ` on the branch of zero
 detuning.** In the modal coordinates `z = (x, −ẋ)` the cubic is `C(z, z, z) = (0, b z₁³ − d z₁
     z₂²)`
-with `b = −β`, `d = δ` (`ω = 2`, `T = π`, `σ = 1/2`, `V̂ = 3`: `|λ₁| = |g/2|`); with the forced
+with `b = β`, `d = δ` (`ω = 2`, `T = π`, `σ = 1/2`, `V̂ = 3`: `|λ₁| = |g/2|`); with the forced
 responses of `cex_responses` and the variational data `A₁ = A₀' + 2Q(y₁, ·)`, `A₂ = cexR2 b d`,
 `A₃ = cexR3 b d`, for all `b`, `d`: `λ₁ = −1/2`, `g = −j`, `Δ = orbitMixed … = 0` and
 `Δ₃ = physThird … = π² (5563 − 1728b + 8640d + 6480b² − 17280bd + 11520d²)/11520`, an indefinite

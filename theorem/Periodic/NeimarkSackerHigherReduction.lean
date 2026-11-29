@@ -33,11 +33,11 @@ Scope.
   `(V, W)` with `A = rotCLM μ` and the deflated map of norm below one (resp. `Lm` Schur stable);
   non-resonance `μᵐ ≠ 1` for `1 ≤ m ≤ N + 1`.
 * The candidate `φ` of order `N` (defect `O(‖x‖^N)`) and the complex expansion `Pf` of the planar
-  map along it are **hypotheses**: their existence at order `N` (a polynomial `φ` of degree
-  `N − 1` solving the homological equations `φ_j(A x) − L φ_j(x) = (known)` degree by degree,
-  the two-dimensional analog of `FoldReduction.exists_jetCandidate`) is not formalized; at order
-  three it is (`NeimarkSackerReduction.exists_bilin_homological`,
-  `theorem/Periodic/NeimarkSackerResolvent.lean`).
+  map along it are **hypotheses** here. They exist at every order (a polynomial `φ` of degree
+  `N − 1` solving the homological equations `φ_j(A x) − L φ_j(x) = (known)` degree by degree, and
+  the partial sum of the planar map along it); the verdicts with both constructed are
+  `theorem/Periodic/NeimarkSackerJetCandidate.lean` (`exists_neimarkSacker_higher`,
+  `orbit_of_neimarkSacker_higher_constructed`, `orbit_of_neimarkSacker_higher_field_constructed`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7, §5.4 (centre

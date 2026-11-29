@@ -37,7 +37,8 @@ Scope.
 * The Lyapunov coefficient of the return map is not computed formally: the return time to
   `{arg z₁ = 0}` is `2π` and the return map on `z₂` is the time-`2π` map of the transverse
   equation, `z₂ ↦ e^{iθ} z₂ (1 + 2π c |z₂|^{2p} + O(|z₂|^{2p+2}))` (checked numerically). The
-  algebraic rate `|z₂(t)|² ~ 1/(2|c| p t)^{1/p}` is not formalized.
+  algebraic rate `|z₂(t)|² ~ 1/(2|c| p t)^{1/p}` of the flow is not formalized (for planar maps
+  in normal form, `theorem/Map/NeimarkSackerRate.lean`).
 * Generic mathematics; no model family.
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poincaré map

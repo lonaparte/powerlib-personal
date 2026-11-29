@@ -51,7 +51,8 @@ Scope.
   multiplier `μ_c = −1 + (Δ₃/(2σT)) ε³ + O(ε⁴)` is
   `theorem/ParametricResonance/ForcedOrbitThirdMultiplier.lean`; `Δ = Δ₃ = 0` and every further
   order, for variational data analytic in `ε`, is
-  `theorem/ParametricResonance/ForcedOrbitAllOrders.lean`; for two states
+  `theorem/ParametricResonance/ForcedOrbitAllOrders.lean` (for analytic fields at L0:
+  `SmoothAllOrders.smooth_orbit_all_orders`); for two states
   `Δ₃ = T²(det Λ₂ + mixedDet(Λ₁, Λ₃))` in averaged form is
   `theorem/ParametricResonance/TwoStateThirdOrder.lean`, and `Δ₃` takes both signs
   (`theorem/ParametricResonance/TwoStateCounterexample.lean`). Not covered: a closed form of `Δ₃`

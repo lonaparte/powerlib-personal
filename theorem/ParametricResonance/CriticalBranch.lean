@@ -990,7 +990,8 @@ all small `ε > 0` (`κₖ = δₖ/τ₀`, `τ₀ = tr F₀ < 0`). -/
 coefficient of the critical exponent vanishes, then (analyticity) `κ = 0` near `0`: for all small
 `ε > 0` the multiplier `−1` is exact — `Φ(ε) v = −v` for a real `v ≠ 0` (for a monodromy, a
 solution with `x((n + 1)T) = −x(nT)`, bounded and not decaying) — and every multiplier has modulus
-`≤ 1`: neither Schur stable nor Floquet unstable. -/
+`≤ 1`: neither Schur stable nor Floquet unstable (`FlatBranch.branch_flat_simple`: `−1` is
+simple and the others lie strictly inside the unit circle, so the system is Lyapunov stable). -/
 @[tmio T, powerlib_foundation] theorem branch_flat
     {Φ : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {E : Matrix Y Y ℝ}
     (hΦ : ∀ i j, AnalyticAt ℝ (fun ε => Φ ε i j) 0) (h0 : Φ 0 = fromBlocks (-1) 0 0 E)

@@ -53,7 +53,8 @@ Scope.
   `AndronovWittBoundaryRate.andronov_witt_boundaryRate`); explicit cycles that lose it at a
   Jordan block and keep it at a semisimple pair are `theorem/Periodic/BoundaryRateCycles.lean`.
   For `f` only of class `C¹` the rate can fail at simple multipliers:
-  `theorem/Periodic/BoundaryRateC1.lean`. The converse uses only the solutions from the ball about `x_*(0)`, sampled at the times `kT`.
+  `theorem/Periodic/BoundaryRateC1.lean`. The converse uses only the solutions from the ball
+  about `x_*(0)`, sampled at the times `kT`.
   The hypothesis and the conclusion on the eigenvalues are the spectral-radius inequalities
   `ρ(DΠ(p)) < e^{−λT}` resp. `ρ(DΠ(p)) ≤ e^{−λT}` (`spectralRadius_lt_ofReal_iff`,
   `spectralRadius_le_ofReal_iff`).

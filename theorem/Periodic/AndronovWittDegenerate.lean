@@ -66,9 +66,9 @@ Scope.
   states the verdict with it constructed.
 * A vanishing coefficient at the order of the expansion is not decided here: the next order
   decides (for `±1` at every order from the field, `orbit_of_firstCoeff_field`,
-  `orbit_of_flipJet_field`; for the complex pair at every order, with a candidate of that
-  order, `theorem/Periodic/NeimarkSackerHigherReduction.lean`), and only a flat jet leaves it
-  open (`Map.flat_jet_undecided`, `Map.flat_fold_undecided`,
+  `orbit_of_flipJet_field`; for the complex pair at every order, with the candidate constructed,
+  `NeimarkSackerJetCandidate.orbit_of_neimarkSacker_higher_field_constructed`), and only a flat
+  jet leaves it open (`Map.flat_jet_undecided`, `Map.flat_fold_undecided`,
   `Map.NeimarkSackerHigher.flat_ns_undecided`).
 * Generic mathematics; no model family.
 

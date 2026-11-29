@@ -39,10 +39,11 @@ and the first nonvanishing **radial coefficient** decides.
 Scope.
 * Planar maps `F : ℝ² → ℝ²` in the complex coordinate `Map.cplx`, with the expansion
   `cplx (F x) = Pf(cplx x) + O(‖x‖^{N+1})` as a **hypothesis** (any polynomial `Pf` with linear
-  part `μ z`); the map semantics of `theorem/Map/Defs.lean`. The normal form is constructed;
-  the normal-form coefficients are not shown to be unique (any normal form gives the verdict; for
-  the 3-jet, `c₁` of the construction is `Map.nsCoeff μ g`, checked numerically, not
-  formalized). No rate, no invariant circle, no bifurcation parameter.
+  part `μ z`); the map semantics of `theorem/Map/Defs.lean`. The normal form is constructed, and
+  any normal form gives the verdict. Its first coefficient is `a₁ = Map.nsCoeff μ g` for every
+  normal form, the higher ones are not unique (`theorem/Map/NeimarkSackerFirstCoeff.lean`); the
+  algebraic rate at a first negative radial coefficient is `theorem/Map/NeimarkSackerRate.lean`.
+  No invariant circle, no bifurcation parameter.
 * The resonances `μᵐ = 1`, `m ≤ N + 1`, are excluded (they keep further monomials `z̄^{m−1}`,
   `z^{j} z̄^{k}` with `j − k − 1 = ± m`, in the normal form; the strong ones `m = 3, 4` are not
   treated here).

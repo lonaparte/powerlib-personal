@@ -75,6 +75,8 @@ import theorem.Map.ExactRateCounterexample
 import theorem.Map.NeimarkSackerHigher
 import theorem.Map.FlatFold
 import theorem.Map.StrongResonance
+import theorem.Map.NeimarkSackerRate
+import theorem.Map.NeimarkSackerFirstCoeff
 import theorem.LTI.Oscillator2
 import theorem.LTI.SecondOrderResonance
 import theorem.LTI.BoundedForcing
@@ -444,6 +446,15 @@ import theorem.ParametricResonance.AllOrdersIdentification
 import theorem.ParametricResonance.DefectiveMultipliers
 import theorem.ParametricResonance.ForcedOrbitMultiplierRates
 import theorem.ParametricResonance.EffectiveMatrixIdentification
+import theorem.ParametricResonance.BlockNegativeDamping
+import theorem.ParametricResonance.CoreAllOrdersClosedForm
+import theorem.ParametricResonance.ForcedOrbitNegativeDamping
+import theorem.ParametricResonance.CriticalBranchFlat
+import theorem.ParametricResonance.CoreZeroDamping
+import theorem.ParametricResonance.PolynomialFieldJets
+import theorem.ParametricResonance.TwoStateCounterexampleOrbit
+import theorem.ParametricResonance.ForcedOrbitAnalytic
+import theorem.ParametricResonance.SmoothForcedOrbitAllOrders
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
@@ -509,6 +520,8 @@ import theorem.Periodic.NeimarkSackerResolvent
 import theorem.Periodic.NeimarkSackerHigherReduction
 import theorem.Periodic.NeimarkSackerCycles
 import theorem.Periodic.StrongResonanceReduction
+import theorem.Periodic.FloquetLyapunov
+import theorem.Periodic.NeimarkSackerJetCandidate
 import theorem.PhasePlane.Adler
 import theorem.PhasePlane.Classification
 import theorem.PhasePlane.Conservative
@@ -618,6 +631,8 @@ import theorem.PowerSystem.Synchronous.LoadedSubharmonicClassification
 import theorem.PowerSystem.Synchronous.ConstantPowerSubharmonicClassification
 import theorem.PowerSystem.Synchronous.FluxDecayThirdOrder
 import theorem.PowerSystem.Synchronous.FluxDecayPumped
+import theorem.PowerSystem.Synchronous.FluxDecayPumpedCases
+import theorem.PowerSystem.Synchronous.OneAxisFieldPumped
 import theorem.GridTiedConverter.PLL.PortEuler
 import theorem.Transform.Circulant
 import theorem.Transform.ComplexImpedance

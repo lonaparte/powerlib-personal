@@ -365,7 +365,8 @@ modulating `K₁` and the angle response `z₀` modulating `K₂`, `K₄`. -/
 
 /-- **The pump** `g = u A₁ r̄ = jω₀Vz_E/(4Hν(X'_d + X_e))` (`u`, `r` the eigenvectors of
 `FluxDecayParametric.Weak`). -/
-@[tmio M, powerlib_domain] theorem pump_eq (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0) (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) :
+@[tmio M, powerlib_domain] theorem pump_eq (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
+    (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) :
     m.weak.leftVec ⬝ᵥ (smA1 m.field m.point m.Vh m.z *ᵥ star m.weak.rightVec) =
       ((m.ω₀ * m.V / (4 * m.H * m.ν * (m.Xd' + m.Xe)) : ℝ) : ℂ) * I * m.zE := by
   rw [m.smA1_point ha hq hH hT]

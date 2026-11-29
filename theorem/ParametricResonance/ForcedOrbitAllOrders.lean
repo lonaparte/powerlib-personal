@@ -46,10 +46,11 @@ Scope.
   `ForcedOrbitThird.orbit_boundary_third` (real modal coordinates, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`,
   the first-order boundary); verdicts for all sufficiently small `ε > 0`.
 * Level L1: the hypothesis is the expansion of the variational matrix along the forced orbits
-  (data analytic in `ε`). That a polynomial or analytic field with cosine forcing has an analytic
-  forced orbit (analytic implicit function theorem on periodic functions), which would give this
-  hypothesis and the level L0 statement, is not derived here; for merely smooth data the Taylor
-  coefficients do not decide (`CriticalBranch.smooth_flat_counterexample`).
+  (data analytic in `ε`). For a field analytic at the equilibrium it holds
+  (`ForcedOrbitAnalytic.jacobian_series`, the analytic implicit function theorem on bounded
+  continuous functions), and the level L0 statement is `SmoothAllOrders.smooth_orbit_all_orders`;
+  for merely smooth data the Taylor coefficients do not decide
+  (`CriticalBranch.smooth_flat_counterexample`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ForcedOrbitThirdOrder.lean` (Scope:

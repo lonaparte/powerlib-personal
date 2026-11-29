@@ -41,6 +41,8 @@ Scope.
   `frameKappa F T E k` is harmonic (`AllOrdersIdentification.frameKappa_eq_harmonic`; on the
   `k`-th order boundary `κₖ = T harmK D k/(2 Re a₁)`, `AllOrdersIdentification.frameKappa_harmonic`;
   `theorem/ParametricResonance/AllOrdersIdentification.lean`).
+* If every harmonic decisive quantity vanishes (`AllOrdersIdentification.harmK D k = 0` for all
+  `k`), `core_flat` holds (`AllOrdersIdentification.core_flat_harmonic`).
 * Generic mathematics; no model family.
 
 Source: the wave-10 question of this library (the degenerate boundaries `mixedDet = 0`,

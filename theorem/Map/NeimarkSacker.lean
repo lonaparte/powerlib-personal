@@ -38,10 +38,11 @@ Scope.
 * Maps `F : ℝ² → ℝ²`, `ℝ² = EuclideanSpace ℝ (Fin 2)`, read in the complex coordinate `cplx`
   (an isometry, `norm_cplx`), with the expansion as an explicit hypothesis
   `‖cplx (F x) − nsJet μ g (cplx x)‖ ≤ K ‖x‖⁴` on `‖x‖ ≤ ρ`; the map semantics of
-  `theorem/Map/Defs.lean`. Only the verdicts are proved: no rate (it is algebraic,
-  `|w|² ~ 1/(2|ℓ₁| k)`, checked numerically, not formalized), no invariant circle (the
-  Neimark–Sacker bifurcation under a parameter is not treated), and exponential stability is
-  not excluded formally here (the derivative is a rotation).
+  `theorem/Map/Defs.lean`. Only the verdicts are proved here: the algebraic rate
+  `k |z_k|² → 1/(2|ℓ₁|)` and the failure of exponential stability for `ℓ₁ < 0` are
+  `theorem/Map/NeimarkSackerRate.lean` and `NeimarkSackerFirstCoeff.ns_rate_nsCoeff` (the first
+  coefficient of every normal form is `nsCoeff μ g`, `theorem/Map/NeimarkSackerFirstCoeff.lean`).
+  No invariant circle (the Neimark–Sacker bifurcation under a parameter is not treated).
 * The reduction of a fixed point of a map on `ℝⁿ` (a Poincaré map) with a critical pair and a
   stable complement to this planar map is `theorem/Periodic/NeimarkSackerReduction.lean`.
 * Generic; nothing here describes a physical system (foundation).

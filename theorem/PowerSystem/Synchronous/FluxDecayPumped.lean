@@ -70,8 +70,11 @@ Model boundary.
   depth and the weak couplings of order `ε`), for all sufficiently small `ε > 0`, with
   `H, ω₀, K₃, T'_{d0}, ν > 0`; the frozen machine at time `t` is the flux-decay machine with the
   pump frozen at its value at `t`, the unpumped (averaged) machine the one without pump. Not
-  covered: negative first-order damping below the threshold (no verdict of the data models), the
-  doubly degenerate boundary points of `Driven` and `Converse`, the nonlinear pumped machine.
+  covered here: negative first-order damping, the doubly degenerate boundary points of `Driven`
+  and `Converse` and zero first-order damping (all in
+  `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean`), and the nonlinear pumped machine
+  (at no load, pumped through the field voltage, in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
 
 Source: Agda scaffold `theorem/PowerSystem/Synchronous/FluxDecayPumped.agda` (the two families,
 exact sampling without pump, the obligations Lean proves and the agreement and tongue it
