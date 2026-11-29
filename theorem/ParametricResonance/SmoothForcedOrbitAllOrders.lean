@@ -26,6 +26,9 @@ theory, and treats the flat case.
   `κₖ < 0` all Floquet multipliers inside the unit circle and the nonlinear orbit locally
   exponentially stable, `κₖ > 0` Floquet instability and the orbit unstable from every initial
   time; if all `κₖ` vanish, `−1` is an exact multiplier of the orbit for every small `ε > 0`.
+* Uniqueness (`exists_interval_of_eventually_gt`, `coeff_eq_of_tsum_eq`,
+  `jacobian_series_unique`): geometrically bounded power series agreeing on `(0, ε₁]` have equal
+  coefficients, so `R`, and with it every `κₖ`, is determined by the field.
 * The first coefficients (`eq_zero_of_norm_le_mul`, `jacobian_coeff_low`, `analytic_kappa_low`):
   `R₀ = A₂ = D_x(∂ₓF)(q₀) y₂ + B₂` and `R₁ = A₃ = D_x(∂ₓF)(q₀) y₃ + B₃` (the second- and
   third-order coefficients of the variational matrix, compared with
@@ -43,9 +46,9 @@ Scope.
   `|λ₁| = |g/2|`, `Re λ₁ < 0` (`λ₁ = u A₀' r`, `g = u A₁ r̄`). Conclusions for all sufficiently
   small `ε > 0`; the constants and radii are not explicit.
 * The coefficients `Rₙ` are the Taylor coefficients of the variational matrix along the orbit
-  (an analytic map into bounded continuous matrix functions); they are characterized by the
-  identity in the statements, and `R₀`, `R₁` are given in closed form by the second- and
-  third-order data; `κₖ` for `k ≥ 3` is not reduced to closed form here.
+  (an analytic map into bounded continuous matrix functions) and are determined by the identity
+  in the statements (`jacobian_series_unique`); `R₀`, `R₁` are given in closed form by the
+  second- and third-order data; `κₖ` for `k ≥ 3` is not reduced to closed form here.
 * Solutions of the stability statements are integral curves on `[s, ∞)`, those of the instability
   statements on segments `[s, t]`. In the flat case the linearization decides neither stability
   nor instability.
@@ -68,6 +71,8 @@ Results.
 * `analytic_orbit_all_orders_floquet` — level L1 at every order, and the flat case.
 * `smooth_orbit_all_orders` — level L0 at every order.
 * `eq_zero_of_norm_le_mul`, `jacobian_coeff_low` — `R₀ = A₂`, `R₁ = A₃`.
+* `exists_interval_of_eventually_gt`, `coeff_eq_of_tsum_eq`, `jacobian_series_unique` — the
+  coefficients `Rₙ` are unique.
 * `analytic_kappa_low` — `κ₁ = −Δ/(2σ)`, and `κ₂ = −Δ₃/(2σT)` on `Δ = 0`.
 
 Corrections.
@@ -734,6 +739,144 @@ expansion `ForcedOrbitThird.orbit_variational_third` along the same orbits). -/
     rw [hk', norm_smul, Real.norm_of_nonneg h0.le, mul_comm]
     exact mul_le_mul_of_nonneg_right ((norm_sub_le _ _).trans (add_le_add hS hR4)) h0.le
   exact ⟨funext h0eq, funext h1eq⟩
+
+omit [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] in
+/-- A property holding on a right neighbourhood of `0` holds on an interval `(0, ε₁]`. -/
+@[tmio T, powerlib_foundation] theorem exists_interval_of_eventually_gt {p : ℝ → Prop}
+    (h : ∀ᶠ ε in 𝓝[>] (0 : ℝ), p ε) : ∃ ε₁, 0 < ε₁ ∧ ∀ ε, 0 < ε → ε ≤ ε₁ → p ε := by
+  obtain ⟨ε₁, hε₁, h1⟩ := exists_interval_of_eventually (eventually_nhdsWithin_iff.1 h)
+  exact ⟨ε₁, hε₁, fun ε h0 h2 => h1 ε h0 h2 h0⟩
+
+omit [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] in
+/-- **Coefficients of power series in `ε` are unique**: two geometrically bounded series
+`∑ₙ εⁿ aₙ`, `∑ₙ εⁿ bₙ` that agree for `0 < ε ≤ ε₁` have `aₙ = bₙ` (strong induction: after the
+common first `m` terms, `aₘ − bₘ = −ε ∑ₙ εⁿ (aₙ₊ₘ₊₁ − bₙ₊ₘ₊₁) = O(ε)`). -/
+@[tmio T, powerlib_foundation] theorem coeff_eq_of_tsum_eq {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [CompleteSpace V] {a b : ℕ → V} {C r : ℝ} (hr : 0 ≤ r)
+    (ha : ∀ n, ‖a n‖ ≤ C * r ^ n)
+    (hb : ∀ n, ‖b n‖ ≤ C * r ^ n) {ε₁ : ℝ} (hε₁ : 0 < ε₁)
+    (h : ∀ ε, 0 < ε → ε ≤ ε₁ → ∑' n, ε ^ n • a n = ∑' n, ε ^ n • b n) : a = b := by
+  set D : ℕ → V := fun n => a n - b n with hD
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (ha 0)
+  have hDb : ∀ n, ‖D n‖ ≤ 2 * C * r ^ n := fun n => by
+    have := norm_sub_le (a n) (b n); simp only [hD]; linarith [ha n, hb n]
+  set ε₂ := min ε₁ (1 / (2 * (r + 1))) with hε₂
+  have hε₂0 : 0 < ε₂ := lt_min hε₁ (by positivity)
+  have hsm : ∀ ε, 0 < ε → ε ≤ ε₂ → ∀ m, Summable (fun n => ε ^ n • D (n + m)) ∧
+      ‖∑' n, ε ^ n • D (n + m)‖ ≤ 2 * C * r ^ m * 2 := by
+    intro ε h0 h1 m
+    have hεr : ε * r ≤ 1 / 2 := by
+      have h' := h1.trans (min_le_right _ _)
+      rw [le_div_iff₀ (by positivity)] at h'
+      nlinarith
+    have hb' : ∀ n, ‖ε ^ n • D (n + m)‖ ≤ 2 * C * r ^ m * (ε * r) ^ n := fun n => by
+      rw [norm_smul, norm_pow, Real.norm_of_nonneg h0.le]
+      calc ε ^ n * ‖D (n + m)‖ ≤ ε ^ n * (2 * C * r ^ (n + m)) :=
+            mul_le_mul_of_nonneg_left (hDb _) (by positivity)
+        _ = 2 * C * r ^ m * (ε * r) ^ n := by ring
+    have hgeo := (hasSum_geometric_of_lt_one (by positivity) (by linarith : ε * r < 1)).mul_left
+      (2 * C * r ^ m)
+    have hs := Summable.of_norm_bounded hgeo.summable hb'
+    refine ⟨hs, (hs.hasSum.norm_le_of_bounded hgeo hb').trans ?_⟩
+    have h1' : 0 < 1 - ε * r := by linarith
+    rw [mul_inv_le_iff₀ h1']
+    nlinarith [mul_nonneg hC (pow_nonneg hr m)]
+  have hzero : ∀ ε, 0 < ε → ε ≤ ε₂ → ∑' n, ε ^ n • D n = 0 := by
+    intro ε h0 h1
+    have ha' : Summable fun n => ε ^ n • a n := by
+      refine Summable.of_norm_bounded ((summable_geometric_of_lt_one (by positivity)
+        (show ε * r < 1 by
+          have h' := h1.trans (min_le_right _ _)
+          rw [le_div_iff₀ (by positivity)] at h'
+          nlinarith)).mul_left C) fun n => ?_
+      rw [norm_smul, norm_pow, Real.norm_of_nonneg h0.le]
+      calc ε ^ n * ‖a n‖ ≤ ε ^ n * (C * r ^ n) := mul_le_mul_of_nonneg_left (ha n) (by positivity)
+        _ = C * (ε * r) ^ n := by ring
+    have hab : (fun n => ε ^ n • D n) = fun n => ε ^ n • a n - ε ^ n • b n := by
+      funext n; simp only [hD, smul_sub]
+    have hb'' : Summable fun n => ε ^ n • b n := by
+      have e : (fun n => ε ^ n • b n) = fun n => ε ^ n • a n - ε ^ n • D n := by
+        funext n; simp only [hD, smul_sub, sub_sub_cancel]
+      rw [e]; exact ha'.sub (by simpa using (hsm ε h0 h1 0).1)
+    rw [hab, ha'.tsum_sub hb'', h ε h0 (h1.trans (min_le_left _ _)), sub_self]
+  suffices hm : ∀ m, D m = 0 from funext fun m => sub_eq_zero.1 (hm m)
+  intro m
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+    refine eq_zero_of_norm_le_mul (K := 2 * C * r ^ (m + 1) * 2) hε₂0 fun ε h0 h1 => ?_
+    obtain ⟨hs0, -⟩ := hsm ε h0 h1 0
+    obtain ⟨hsm', -⟩ := hsm ε h0 h1 m
+    obtain ⟨-, hbd⟩ := hsm ε h0 h1 (m + 1)
+    have hs0' : Summable fun n => ε ^ n • D n := by simpa using hs0
+    -- the first `m` terms vanish
+    have e1 := (hs0'.sum_add_tsum_nat_add m).symm
+    rw [hzero ε h0 h1, Finset.sum_eq_zero (fun i hi => by rw [ih i (Finset.mem_range.1 hi),
+      smul_zero]), zero_add] at e1
+    have e2 : (fun n => ε ^ (n + m) • D (n + m)) = fun n => ε ^ m • (ε ^ n • D (n + m)) := by
+      funext n; rw [smul_smul, ← pow_add, add_comm m n]
+    rw [e2, hsm'.tsum_const_smul] at e1
+    have e3 : ∑' n, ε ^ n • D (n + m) = 0 := by
+      rcases smul_eq_zero.1 e1.symm with h' | h'
+      · exact absurd h' (pow_ne_zero _ h0.ne')
+      · exact h'
+    rw [hsm'.tsum_eq_zero_add] at e3
+    have e4 : (fun n => ε ^ (n + 1) • D (n + 1 + m)) = fun n => ε • (ε ^ n • D (n + (m + 1))) := by
+      funext n; rw [smul_smul, pow_succ, mul_comm, show n + 1 + m = n + (m + 1) by ring]
+    have hsm1 : Summable fun n => ε ^ n • D (n + (m + 1)) := (hsm ε h0 h1 (m + 1)).1
+    rw [e4, hsm1.tsum_const_smul, pow_zero, one_smul, zero_add] at e3
+    rw [eq_neg_of_add_eq_zero_left e3, norm_neg, norm_smul, Real.norm_of_nonneg h0.le, mul_comm]
+    exact mul_le_mul_of_nonneg_right hbd h0.le
+
+/-- **The coefficients `Rₙ` are unique.** Two geometrically bounded families `R`, `R'` for which
+the variational matrix along the small forced orbits of an analytic field is
+`A + ε(A₀' + Re{A₁ e^{jωt}}) + ε² ∑ₙ εⁿ Rₙ(t)` coincide (`coeff_eq_of_tsum_eq` along the orbit of
+`analytic_orbit_ball`): the coefficients `κₖ` of `analytic_orbit_all_orders_floquet` and
+`smooth_orbit_all_orders` are determined by the field. -/
+@[tmio T, powerlib_foundation] theorem jacobian_series_unique {F : (X → ℝ) × ℝ → X → ℝ}
+    {q0 : (X → ℝ) × ℝ} (hF : AnalyticAt ℝ F q0) (hF0 : F q0 = 0) (Vh : ℝ) {ω : ℝ} (hω : 0 < ω)
+    (A0' : Matrix X X ℝ) {Minv : Matrix X X ℝ}
+    (hL : Minv * (1 - expS (matX F q0) (2 * Real.pi / ω)) = 1)
+    (hR : (1 - expS (matX F q0) (2 * Real.pi / ω)) * Minv = 1) (A1 : Matrix X X ℂ)
+    {R R' : ℕ → ℝ → Matrix X X ℝ} {C r C' r' : ℝ} (hr : 0 ≤ r) (hr' : 0 ≤ r')
+    (hRb : ∀ n t, ‖R n t‖ ≤ C * r ^ n) (hRb' : ∀ n t, ‖R' n t‖ ≤ C' * r' ^ n)
+    (hRJ : ∀ c : ℝ, ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+      (∀ t, ‖y t‖ ≤ c * |ε|) →
+      (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+        ε • (A0' *ᵥ y t)) t) →
+      ∀ t, smJ F q0 Vh ω A0' ε t (y t) = physJR (matX F q0) A0' A1
+        (fun ε t => ∑' n, ε ^ n • R n t) ω ε t)
+    (hRJ' : ∀ c : ℝ, ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+      (∀ t, ‖y t‖ ≤ c * |ε|) →
+      (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+        ε • (A0' *ᵥ y t)) t) →
+      ∀ t, smJ F q0 Vh ω A0' ε t (y t) = physJR (matX F q0) A0' A1
+        (fun ε t => ∑' n, ε ^ n • R' n t) ω ε t) : R = R' := by
+  obtain ⟨c, -, hex⟩ := analytic_orbit_ball hF hF0 Vh hω A0' hL hR
+  obtain ⟨ε₀, hε₀, hex'⟩ := exists_interval_of_eventually_gt hex
+  obtain ⟨ε₁, hε₁, hJ⟩ := exists_interval_of_eventually (hRJ c)
+  obtain ⟨ε₂, hε₂, hJ'⟩ := exists_interval_of_eventually (hRJ' c)
+  set ε₃ := min ε₀ (min ε₁ ε₂) with hε₃
+  have hε₃0 : 0 < ε₃ := lt_min hε₀ (lt_min hε₁ hε₂)
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hRb 0 0)
+  have hC' : 0 ≤ C' := by simpa using (norm_nonneg _).trans (hRb' 0 0)
+  have hbd : ∀ (D s : ℝ), 0 ≤ s → D ≤ max C C' → s ≤ max r r' → ∀ n : ℕ,
+      D * s ^ n ≤ max C C' * max r r' ^ n := fun D s hs hD hs' n =>
+    mul_le_mul hD (pow_le_pow_left₀ hs hs' n) (by positivity) (le_max_of_le_left hC)
+  funext n t
+  have hS : ∀ ε, 0 < ε → ε ≤ ε₃ → ∑' n, ε ^ n • R n t = ∑' n, ε ^ n • R' n t := by
+    intro ε h0 h1
+    obtain ⟨y, hyp, hyb, hyd⟩ := hex' ε h0 (h1.trans (min_le_left _ _))
+    have hyb' : ∀ t, ‖y t‖ ≤ c * |ε| := fun t => by rw [abs_of_pos h0]; exact hyb t
+    have e1 := hJ ε h0 (h1.trans ((min_le_right _ _).trans (min_le_left _ _))) y hyp hyb' hyd t
+    have e2 := hJ' ε h0 (h1.trans ((min_le_right _ _).trans (min_le_right _ _))) y hyp hyb' hyd t
+    rw [e1, physJR, physJR, add_right_inj] at e2
+    exact smul_right_injective (Matrix X X ℝ) (pow_ne_zero 2 h0.ne') e2
+  have := coeff_eq_of_tsum_eq (a := fun n => R n t) (b := fun n => R' n t)
+    (le_max_of_le_left hr : (0 : ℝ) ≤ max r r')
+    (fun n => (hRb n t).trans (hbd C r hr (le_max_left _ _) (le_max_left _ _) n))
+    (fun n => (hRb' n t).trans (hbd C' r' hr' (le_max_right _ _) (le_max_right _ _) n))
+    hε₃0 hS
+  exact congrFun this n
 
 /-- **The first two coefficients of the critical exponent are `Δ` and `Δ₃`.** For an analytic
 field on the first-order boundary data of `analytic_orbit_all_orders_floquet` (modal

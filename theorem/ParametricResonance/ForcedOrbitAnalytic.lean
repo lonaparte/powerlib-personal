@@ -46,7 +46,7 @@ Scope.
   `exp`, `sin`, `cos`, rational functions without poles at `q₀`), `F(q₀) = 0`, scalar input
   `w₀ + ε V̂ cos ωt`, `ω > 0`, `T = 2π/ω`, state perturbation `ε A₀'`; `I − e^{TA}` invertible
   (`A = ∂ₓF(q₀)` without eigenvalues in `(2πj/T)ℤ`; on the first-order boundary it follows from the
-  modal coordinates, `ForcedOrbitFloquet.exists_minv_of_modal`).
+  modal coordinates, `ForcedOrbit.exists_minv_of_modal`).
 * The statements hold for `ε` in a neighbourhood of `0` (both signs); radii are not explicit.
   For merely smooth fields the orbit need not be analytic and the Taylor coefficients need not
   decide (`CriticalBranch.smooth_flat_counterexample`).
