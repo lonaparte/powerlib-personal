@@ -39,7 +39,9 @@ Scope.
   characteristic polynomials for all small `ε > 0`.
 * Only invariants are determined: the effective matrices depend on the basis (conjugating the
   critical block by `I + εW`, `W` a `2 × 2` matrix, replaces `N` by `N + T(MW − WM)`, which has
-  the same trace and the same `mixedDet` with `M`).
+  the same trace and the same `mixedDet` with `M`); `tr M`, `det M`, `tr N_eff`,
+  `mixedDet(M, N_eff)`, `tr N_eff3` and `K_eff` are all the basis-free quantities
+  (`EffectiveMatrixIdentification.third_order_invariants_complete`).
 * The multiplier statement gives a real eigenvalue and its expansion; that it is the only
   multiplier of its cluster, and a simple one, is `ClusterMultiplicity.block_cluster_simple`.
 * Generic mathematics; no model family.

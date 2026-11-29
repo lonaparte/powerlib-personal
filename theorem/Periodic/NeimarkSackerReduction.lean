@@ -48,7 +48,8 @@ Scope.
   constructed. Kuznetsov's formula with the resolvents `(I − M)⁻¹`, `(μ² I − M)⁻¹` on the
   complexification is `theorem/Periodic/NeimarkSackerResolvent.lean`
   (`NeimarkSackerResolvent.kz_nsCoeff`, `NeimarkSackerResolvent.neimarkSacker_resolvent`).
-* `Re(μ̄ c₁) = 0` is not decided by `c₁` (`Map.ns_coeff_zero_undecided`); the next orders decide
+* `Re(μ̄ c₁) = 0` is not decided by `c₁` (`Map.ns_coeff_zero_undecided` for `c₁ = 0`,
+  `Map.ns_lyapunov_zero_undecided` for `c₁ ≠ 0`); the next orders decide
   by the first nonvanishing radial coefficient of the normal form
   (`theorem/Map/NeimarkSackerHigher.lean`, `theorem/Periodic/NeimarkSackerHigherReduction.lean`).
 * Generic; nothing here describes a physical system (foundation).

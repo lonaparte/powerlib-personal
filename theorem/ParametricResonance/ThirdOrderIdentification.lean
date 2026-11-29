@@ -43,8 +43,9 @@ Scope.
 * The identification is of invariants (traces, determinants, `mixedDet` with the first-order
   matrix). The matrices themselves: `F̄₁₁ = G₁`, while `N_eff` and `taylorN T G₁ G₂` differ by
   `T[G₁, W₁]` (`W₁` the first-order coefficient of the subbundle basis) and are not equal in
-  general (`EffectiveMatrixIdentification.effective_matrices`, `effective_matrices_differ`,
-  `theorem/ParametricResonance/EffectiveMatrixIdentification.lean`).
+  general (`EffectiveMatrixIdentification.effective_matrices`, `effective_matrices_differ`);
+  the invariants used here are all the basis-free ones
+  (`EffectiveMatrixIdentification.third_order_invariants_complete`).
 * Higher orders: `theorem/ParametricResonance/FourthOrderIdentification.lean` (fourth) and
   `theorem/ParametricResonance/AllOrdersIdentification.lean` (every order), through the generic
   comparison `FourthOrderIdentification.coefficients_of_subspace`.

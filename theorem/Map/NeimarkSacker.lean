@@ -24,7 +24,7 @@ decrease, `localAsymptoticStable_of_sq_lyapunov`) and `ℓ₁ > 0` instability
   strong resonances `1:3`, `1:4`); all four are excluded here, as the homological equations of
   `z², z z̄, z̄², z³, z z̄², z̄³` need `μᵃ μ̄ᵇ ≠ μ` (`exists_nf`). The strong resonances are
   decided in `theorem/Map/StrongResonance.lean` (`Map.resonance13_unstable`,
-  `Map.resonance13_cubic`, `Map.resonance14`).
+  `Map.resonance13_cubic`, `Map.resonance14`, `Map.resonance14_unstable_of_pos`).
 * **The multipliers decide nothing**: the maps `z ↦ μ z (1 + c |z|²)` all have the derivative
   `z ↦ μ z` (`rotCLM`), and are asymptotically stable for `c = −1`, unstable for `c = 1`, stable
   but not attracting for `c = 0` (`ns_multipliers_do_not_decide`; realized by cycles of fields

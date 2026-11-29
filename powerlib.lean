@@ -74,6 +74,7 @@ import theorem.Map.NeimarkSacker
 import theorem.Map.ExactRateCounterexample
 import theorem.Map.NeimarkSackerHigher
 import theorem.Map.FlatFold
+import theorem.Map.StrongResonance
 import theorem.LTI.Oscillator2
 import theorem.LTI.SecondOrderResonance
 import theorem.LTI.BoundedForcing
@@ -442,6 +443,7 @@ import theorem.ParametricResonance.BlockAllOrdersHarmonic
 import theorem.ParametricResonance.AllOrdersIdentification
 import theorem.ParametricResonance.DefectiveMultipliers
 import theorem.ParametricResonance.ForcedOrbitMultiplierRates
+import theorem.ParametricResonance.EffectiveMatrixIdentification
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
@@ -506,6 +508,7 @@ import theorem.Periodic.BoundaryRateCyclesMultipliers
 import theorem.Periodic.NeimarkSackerResolvent
 import theorem.Periodic.NeimarkSackerHigherReduction
 import theorem.Periodic.NeimarkSackerCycles
+import theorem.Periodic.StrongResonanceReduction
 import theorem.PhasePlane.Adler
 import theorem.PhasePlane.Classification
 import theorem.PhasePlane.Conservative
