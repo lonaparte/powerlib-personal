@@ -20,7 +20,7 @@ its amplitude and its stability exactly, inside the amplitude equation.
 Scope.
 * The complex amplitude equation `ampField σ Δ c η β` (real `σ, Δ, η, β`, complex `c`) and the
   same field in the real coordinates `(Re z, Im z)` on `State 2 = EuclideanSpace ℝ (Fin 2)`
-  (`ampSystem`, via `toReal` of `theorem/ParametricResonance/SlowFlow.lean`): continuous time,
+  (`ampSystem`, via `PhasePlane.complexIso`): continuous time,
   autonomous, no input. Its linear part is exactly `slowFlowField σ Δ c`.
 * Sign convention: `Δ` is the detuning of the slow flow, `Δ = ω_p/2 − ω` (pump half-frequency
   minus natural frequency); with the opposite convention `Δ' = −Δ` the linear part reads
@@ -55,9 +55,9 @@ Sharpenings.
   not limited to a steady state of this equation.
 
 Results.
-* `ampField`, `ampSystem`, `toReal_ampField`, `hasDerivAt_ampSystem_iff` — the complex equation
+* `ampField`, `ampSystem`, `complexIso_ampField`, `hasDerivAt_ampSystem_iff` — the complex equation
   and its real two-state field (global solutions correspond); `ampSystem_contDiff`,
-  `ampSystem_zero`, `norm_toReal`.
+  `ampSystem_zero`.
 * `ampJacobian`, `hasFDerivAt_ampSystem`, `fderiv_ampSystem`, `ampJacobian_zero` — the Jacobian;
   at the zero state it is `slowFlowMatrix σ Δ c`.
 * `trace_ampJacobian`, `det_ampJacobian` — trace `−2(σ + 2η|x|²)` everywhere; at a nontrivial
@@ -96,7 +96,7 @@ namespace powerlib.ParametricResonance.Saturation
 
 open Complex Matrix
 open powerlib.Dynamics (State)
-open powerlib.PhasePlane (mk norm_sq_eq)
+open powerlib.PhasePlane (complexIso mk norm_sq_eq)
 
 /-! ## The model -/
 
@@ -119,22 +119,21 @@ def ampJacobian (σ Δ : ℝ) (c : ℂ) (η β : ℝ) (x : State 2) : Matrix (Fi
 
 variable {σ Δ η β : ℝ} {c : ℂ}
 
-@[tmio T, powerlib_foundation] theorem norm_toReal (z : ℂ) : ‖toReal z‖ = ‖z‖ :=
-  Complex.orthonormalBasisOneI.repr.norm_map z
-
-@[tmio M, powerlib_foundation] theorem toReal_ampField (σ Δ : ℝ) (c : ℂ) (η β : ℝ) (z : ℂ) :
-    ampSystem σ Δ c η β (toReal z) = toReal (ampField σ Δ c η β z) := by
+@[tmio M, powerlib_foundation] theorem complexIso_ampField (σ Δ : ℝ) (c : ℂ) (η β : ℝ) (z : ℂ) :
+    ampSystem σ Δ c η β (complexIso z) = complexIso (ampField σ Δ c η β z) := by
   have hn : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
     rw [Complex.sq_norm, Complex.normSq_apply]; ring
   ext i
   fin_cases i
-  · simp only [ampSystem, ampField, slowFlowField, PhasePlane.mk_apply_zero, toReal_apply_zero,
-      toReal_apply_one, Fin.zero_eta, Complex.add_re, Complex.mul_re, Complex.neg_re, Complex.ofReal_re,
+  · simp only [ampSystem, ampField, slowFlowField, PhasePlane.mk_apply_zero,
+      PhasePlane.complexIso_apply_zero, PhasePlane.complexIso_apply_one, Fin.zero_eta,
+      Complex.add_re, Complex.mul_re, Complex.neg_re, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.add_im, Complex.mul_im,
       Complex.neg_im, Complex.conj_re, Complex.conj_im, hn]
     ring
-  · simp only [ampSystem, ampField, slowFlowField, PhasePlane.mk_apply_one, toReal_apply_zero,
-      toReal_apply_one, Fin.mk_one, Complex.add_re, Complex.mul_re, Complex.neg_re, Complex.ofReal_re,
+  · simp only [ampSystem, ampField, slowFlowField, PhasePlane.mk_apply_one,
+      PhasePlane.complexIso_apply_zero, PhasePlane.complexIso_apply_one, Fin.mk_one,
+      Complex.add_re, Complex.mul_re, Complex.neg_re, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.add_im, Complex.mul_im,
       Complex.neg_im, Complex.conj_re, Complex.conj_im, hn]
     ring
@@ -143,16 +142,16 @@ variable {σ Δ η β : ℝ} {c : ℂ}
 the complex amplitude equation. -/
 @[tmio M, powerlib_foundation] theorem hasDerivAt_ampSystem_iff (σ Δ : ℝ) (c : ℂ) (η β : ℝ)
     (z : ℝ → ℂ) :
-    (∀ t, HasDerivAt (fun t => toReal (z t)) (ampSystem σ Δ c η β (toReal (z t))) t) ↔
+    (∀ t, HasDerivAt (fun t => complexIso (z t)) (ampSystem σ Δ c η β (complexIso (z t))) t) ↔
       ∀ t, HasDerivAt z (ampField σ Δ c η β (z t)) t := by
   refine forall_congr' fun t => ?_
-  rw [toReal_ampField]
+  rw [complexIso_ampField]
   constructor
   · intro h
-    have h' := toReal.symm.hasFDerivAt.comp_hasDerivAt t h
+    have h' := complexIso.symm.toContinuousLinearEquiv.hasFDerivAt.comp_hasDerivAt t h
     simpa [Function.comp_def] using h'
   · intro h
-    exact toReal.hasFDerivAt.comp_hasDerivAt t h
+    exact complexIso.toContinuousLinearEquiv.hasFDerivAt.comp_hasDerivAt t h
 
 @[tmio M, powerlib_foundation] theorem ampSystem_contDiff (σ Δ : ℝ) (c : ℂ) (η β : ℝ)
     {k : WithTop ℕ∞} : ContDiff ℝ k (ampSystem σ Δ c η β) := by
@@ -379,13 +378,13 @@ there is a steady state with `|z|² = A > 0` iff `D = (η² + β²)|c|² − (σ
 
 /-! ## Stability of the nontrivial states -/
 
-@[tmio M, powerlib_foundation] private theorem toReal_eq_zero {z : ℂ}
-    (hz : ampField σ Δ c η β z = 0) : ampSystem σ Δ c η β (toReal z) = 0 := by
-  rw [toReal_ampField, hz, map_zero]
+@[tmio M, powerlib_foundation] private theorem complexIso_eq_zero {z : ℂ}
+    (hz : ampField σ Δ c η β z = 0) : ampSystem σ Δ c η β (complexIso z) = 0 := by
+  rw [complexIso_ampField, hz, map_zero]
 
-@[tmio T, powerlib_foundation] private theorem toReal_ne_zero {z : ℂ} (hz0 : z ≠ 0) :
-    toReal z ≠ 0 := by
-  rwa [Ne, ContinuousLinearEquiv.map_eq_zero_iff]
+@[tmio T, powerlib_foundation] private theorem complexIso_ne_zero {z : ℂ} (hz0 : z ≠ 0) :
+    complexIso z ≠ 0 := by
+  rwa [Ne, LinearIsometryEquiv.map_eq_zero_iff]
 
 /-- **Stability of a nontrivial steady state** (trace `−2(σ + 2η|z|²)`, determinant
 `4|z|²(ησ − βΔ + (η² + β²)|z|²)` of the Jacobian, `trace_ampJacobian`, `det_ampJacobian`): a
@@ -393,12 +392,12 @@ steady state `z ≠ 0` is locally exponentially stable iff `σ + 2η|z|² > 0` a
 `ησ − βΔ + (η² + β²)|z|² > 0`. -/
 @[tmio TM, powerlib_foundation] theorem stable_iff {z : ℂ} (hz : ampField σ Δ c η β z = 0)
     (hz0 : z ≠ 0) :
-    LocallyExponentiallyStable (ampSystem σ Δ c η β) (toReal z) ↔
+    LocallyExponentiallyStable (ampSystem σ Δ c η β) (complexIso z) ↔
       0 < σ + 2 * η * ‖z‖ ^ 2 ∧ 0 < η * σ - β * Δ + (η ^ 2 + β ^ 2) * ‖z‖ ^ 2 := by
-  have hx := toReal_eq_zero hz
+  have hx := complexIso_eq_zero hz
   rw [Dynamics.locallyExponentiallyStable_iff_isHurwitz_of_eq _ (ampSystem_contDiff σ Δ c η β) hx
     (fderiv_ampSystem σ Δ c η β _), Criteria.isHurwitz_fin_two_iff, trace_ampJacobian,
-    det_ampJacobian hx (toReal_ne_zero hz0), norm_toReal]
+    det_ampJacobian hx (complexIso_ne_zero hz0), complexIso.norm_map]
   have hp : 0 < 4 * ‖z‖ ^ 2 := by positivity
   constructor
   · rintro ⟨h1, h2⟩
@@ -409,11 +408,11 @@ steady state `z ≠ 0` is locally exponentially stable iff `σ + 2η|z|² > 0` a
 /-- A nontrivial steady state with `ησ − βΔ + (η² + β²)|z|² < 0` is a saddle, hence unstable. -/
 @[tmio TM, powerlib_foundation] theorem unstable_of_det {z : ℂ} (hz : ampField σ Δ c η β z = 0)
     (hz0 : z ≠ 0) (h : η * σ - β * Δ + (η ^ 2 + β ^ 2) * ‖z‖ ^ 2 < 0) :
-    Unstable (ampSystem σ Δ c η β) (toReal z) := by
-  have hx := toReal_eq_zero hz
+    Unstable (ampSystem σ Δ c η β) (complexIso z) := by
+  have hx := complexIso_eq_zero hz
   refine Criteria.unstable_of_jacobian_det _ (ampSystem_contDiff σ Δ c η β) hx
     (fderiv_ampSystem σ Δ c η β _) ?_
-  rw [det_ampJacobian hx (toReal_ne_zero hz0), norm_toReal]
+  rw [det_ampJacobian hx (complexIso_ne_zero hz0), complexIso.norm_map]
   have hp : 0 < 4 * ‖z‖ ^ 2 := by positivity
   have := mul_neg_of_pos_of_neg hp h
   norm_num
@@ -422,9 +421,9 @@ steady state `z ≠ 0` is locally exponentially stable iff `σ + 2η|z|² > 0` a
 /-- A nontrivial steady state with `σ + 2η|z|² < 0` (positive trace) is unstable. -/
 @[tmio TM, powerlib_foundation] theorem unstable_of_trace {z : ℂ}
     (hz : ampField σ Δ c η β z = 0) (h : σ + 2 * η * ‖z‖ ^ 2 < 0) :
-    Unstable (ampSystem σ Δ c η β) (toReal z) :=
-  Criteria.unstable_of_jacobian_trace_pos _ (ampSystem_contDiff σ Δ c η β) (toReal_eq_zero hz)
-    (fderiv_ampSystem σ Δ c η β _) (by rw [trace_ampJacobian, norm_toReal]; linarith)
+    Unstable (ampSystem σ Δ c η β) (complexIso z) :=
+  Criteria.unstable_of_jacobian_trace_pos _ (ampSystem_contDiff σ Δ c η β) (complexIso_eq_zero hz)
+    (fderiv_ampSystem σ Δ c η β _) (by rw [trace_ampJacobian, complexIso.norm_map]; linarith)
 
 /-- **Upper and lower branch.** At a nontrivial steady state the determinant factor is a square
 root of the discriminant: `(ησ − βΔ + (η² + β²)|z|²)² = (η² + β²)|c|² − (σβ + Δη)²`. The upper
@@ -527,7 +526,7 @@ has an exponent with `Re λ > 0` (`Branches.slowFlow_unstable_iff`: here the par
 iff `σ + η|z|² > 0` (the upper root `η|z|² = √(|c|² − Δ²) − σ` with `|c|² > Δ²`). -/
 @[tmio TM, powerlib_foundation] theorem damping_stable_iff (hη : 0 < η) {z : ℂ}
     (hz : ampField σ Δ c η 0 z = 0) (hz0 : z ≠ 0) :
-    LocallyExponentiallyStable (ampSystem σ Δ c η 0) (toReal z) ↔ 0 < σ + η * ‖z‖ ^ 2 := by
+    LocallyExponentiallyStable (ampSystem σ Δ c η 0) (complexIso z) ↔ 0 < σ + η * ‖z‖ ^ 2 := by
   rw [stable_iff hz hz0]
   have hA : 0 < ‖z‖ ^ 2 := by positivity
   constructor
@@ -550,7 +549,7 @@ exponentially stable. -/
     Unstable (ampSystem σ Δ c η 0) 0 ∧ (∃ z : ℂ, z ≠ 0 ∧ ampField σ Δ c η 0 z = 0) ∧
       ∀ z : ℂ, z ≠ 0 → ampField σ Δ c η 0 z = 0 →
         ‖z‖ ^ 2 = (√(‖c‖ ^ 2 - Δ ^ 2) - σ) / η ∧
-          LocallyExponentiallyStable (ampSystem σ Δ c η 0) (toReal z) := by
+          LocallyExponentiallyStable (ampSystem σ Δ c η 0) (complexIso z) := by
   have hr : σ < √(‖c‖ ^ 2 - Δ ^ 2) := (Real.lt_sqrt hσ).mpr (by linarith)
   refine ⟨zero_unstable (Or.inr ⟨⟨hσ, hc⟩, not_lt.mpr hσ⟩),
     (damping_exists_iff hη).mpr ⟨by nlinarith [sq_nonneg σ], hr⟩, fun z hz0 hz => ?_⟩
@@ -611,7 +610,8 @@ the cubic term cannot saturate the growth. -/
     ((LocallyExponentiallyStable (ampSystem σ Δ c η 0) 0 ∧
         ∃ z : ℂ, z ≠ 0 ∧ ampField σ Δ c η 0 z = 0) ↔
       0 < σ ∧ Δ ^ 2 ≤ ‖c‖ ^ 2 ∧ ‖c‖ ^ 2 < σ ^ 2 + Δ ^ 2) ∧
-    ∀ z : ℂ, z ≠ 0 → ampField σ Δ c η 0 z = 0 → Unstable (ampSystem σ Δ c η 0) (toReal z) := by
+    ∀ z : ℂ, z ≠ 0 → ampField σ Δ c η 0 z = 0 →
+      Unstable (ampSystem σ Δ c η 0) (complexIso z) := by
   have hS : 0 < η ^ 2 + 0 ^ 2 := by nlinarith
   refine ⟨?_, fun z hz0 hz => ?_⟩
   · rw [coexistence_iff hS]
@@ -717,9 +717,9 @@ pump: states down to `|c| = σ`, below the linear threshold) or `σ² + Δ² < |
 iff `β(β|z|² − Δ) > 0`, and a saddle (unstable) iff `β(β|z|² − Δ) < 0`. -/
 @[tmio TM, powerlib_foundation] theorem shift_stable_iff (hσ : 0 < σ) {z : ℂ}
     (hz : ampField σ Δ c 0 β z = 0) (hz0 : z ≠ 0) :
-    (LocallyExponentiallyStable (ampSystem σ Δ c 0 β) (toReal z) ↔
+    (LocallyExponentiallyStable (ampSystem σ Δ c 0 β) (complexIso z) ↔
         0 < β * (β * ‖z‖ ^ 2 - Δ)) ∧
-      (β * (β * ‖z‖ ^ 2 - Δ) < 0 → Unstable (ampSystem σ Δ c 0 β) (toReal z)) := by
+      (β * (β * ‖z‖ ^ 2 - Δ) < 0 → Unstable (ampSystem σ Δ c 0 β) (complexIso z)) := by
   have e : 0 * σ - β * Δ + (0 ^ 2 + β ^ 2) * ‖z‖ ^ 2 = β * (β * ‖z‖ ^ 2 - Δ) := by ring
   refine ⟨?_, fun h => unstable_of_det hz hz0 (by rw [e]; exact h)⟩
   rw [stable_iff hz hz0, e]
@@ -737,9 +737,9 @@ zero state (`zero_unstable`); lowering it, the large state survives down to `|c|
     (h1 : σ ^ 2 < ‖c‖ ^ 2) (h2 : ‖c‖ ^ 2 < σ ^ 2 + Δ ^ 2) :
     LocallyExponentiallyStable (ampSystem σ Δ c 0 β) 0 ∧
       (∃ z : ℂ, ‖z‖ ^ 2 = (|Δ| + √(‖c‖ ^ 2 - σ ^ 2)) / |β| ∧ ampField σ Δ c 0 β z = 0 ∧
-        LocallyExponentiallyStable (ampSystem σ Δ c 0 β) (toReal z)) ∧
+        LocallyExponentiallyStable (ampSystem σ Δ c 0 β) (complexIso z)) ∧
       (∃ z : ℂ, ‖z‖ ^ 2 = (|Δ| - √(‖c‖ ^ 2 - σ ^ 2)) / |β| ∧ z ≠ 0 ∧
-        ampField σ Δ c 0 β z = 0 ∧ Unstable (ampSystem σ Δ c 0 β) (toReal z)) := by
+        ampField σ Δ c 0 β z = 0 ∧ Unstable (ampSystem σ Δ c 0 β) (complexIso z)) := by
   have hβ : β ≠ 0 := by rintro rfl; simp at hΔβ
   set s := √(‖c‖ ^ 2 - σ ^ 2) with hsdef
   have hs : s ^ 2 = ‖c‖ ^ 2 - σ ^ 2 := Real.sq_sqrt (by linarith)
@@ -795,7 +795,7 @@ exponentially stable. -/
     Unstable (ampSystem σ Δ c 0 β) 0 ∧ (∃ z : ℂ, z ≠ 0 ∧ ampField σ Δ c 0 β z = 0) ∧
       ∀ z : ℂ, z ≠ 0 → ampField σ Δ c 0 β z = 0 →
         β * (β * ‖z‖ ^ 2 - Δ) = |β| * √(‖c‖ ^ 2 - σ ^ 2) ∧
-          LocallyExponentiallyStable (ampSystem σ Δ c 0 β) (toReal z) := by
+          LocallyExponentiallyStable (ampSystem σ Δ c 0 β) (complexIso z) := by
   have hD : σ ^ 2 ≤ ‖c‖ ^ 2 := by nlinarith [sq_nonneg Δ]
   refine ⟨zero_unstable (Or.inr ⟨⟨hσ.le, hc⟩, not_lt.mpr hσ.le⟩),
     (shift_exists_iff hβ).mpr ⟨hD, Or.inr hc⟩, fun z hz0 hz => ?_⟩

@@ -73,7 +73,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.BlockAveraging
 open Complex Matrix Filter Topology Set
 open scoped Matrix.Norms.Operator
-open NormalForm (rot quarter)
+open _root_.powerlib.ParametricResonance.NormalForm (rot quarter)
 open TwoToOne (base modReal stdForm left right)
 
 /-! ### A lower bound for a quadratic with roots in the right half plane -/

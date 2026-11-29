@@ -407,11 +407,13 @@ saddle iff `γ(3γa² − 4(ν² − ω₀²)) < 0`: for a hardening spring (`γ
     (hz : ampField (ζ * ω₀) ((ν ^ 2 - ω₀ ^ 2) / (2 * ν)) (I * ((ε * ω₀ ^ 2 / (4 * ν) : ℝ) : ℂ)) 0
       (3 * γ / (8 * ν)) z = 0) (hz0 : z ≠ 0) :
     (LocallyExponentiallyStable (ampSystem (ζ * ω₀) ((ν ^ 2 - ω₀ ^ 2) / (2 * ν))
-        (I * ((ε * ω₀ ^ 2 / (4 * ν) : ℝ) : ℂ)) 0 (3 * γ / (8 * ν))) (toReal z) ↔
+        (I * ((ε * ω₀ ^ 2 / (4 * ν) : ℝ) : ℂ)) 0 (3 * γ / (8 * ν)))
+          (PhasePlane.complexIso z) ↔
         0 < γ * (3 * γ * ‖z‖ ^ 2 - 4 * (ν ^ 2 - ω₀ ^ 2))) ∧
       (γ * (3 * γ * ‖z‖ ^ 2 - 4 * (ν ^ 2 - ω₀ ^ 2)) < 0 →
         Unstable (ampSystem (ζ * ω₀) ((ν ^ 2 - ω₀ ^ 2) / (2 * ν))
-          (I * ((ε * ω₀ ^ 2 / (4 * ν) : ℝ) : ℂ)) 0 (3 * γ / (8 * ν))) (toReal z)) := by
+          (I * ((ε * ω₀ ^ 2 / (4 * ν) : ℝ) : ℂ)) 0 (3 * γ / (8 * ν)))
+            (PhasePlane.complexIso z)) := by
   obtain ⟨h1, h2⟩ := Saturation.shift_stable_iff (mul_pos hζ hω) hz hz0
   have e : 3 * γ / (8 * ν) * (3 * γ / (8 * ν) * ‖z‖ ^ 2 - (ν ^ 2 - ω₀ ^ 2) / (2 * ν)) =
       3 / (64 * ν ^ 2) * (γ * (3 * γ * ‖z‖ ^ 2 - 4 * (ν ^ 2 - ω₀ ^ 2))) := by

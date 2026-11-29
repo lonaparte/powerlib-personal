@@ -42,7 +42,7 @@ namespace powerlib.ParametricResonance.TwoToOne
 
 open Matrix Complex Set Filter Topology ComplexConjugate
 open scoped Matrix.Norms.Operator
-open NormalForm (rot quarter)
+open _root_.powerlib.ParametricResonance.NormalForm (rot quarter)
 
 /-! ## The two-state modal model -/
 

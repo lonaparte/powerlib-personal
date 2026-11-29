@@ -287,15 +287,15 @@ determinant (a saddle) iff `a² < −8d(2 + d)`; i.e. the state
 exponential stability and instability of the averaged equation. -/
 @[tmio M, powerlib_domain] theorem swing_hurwitz_iff (hp : p.Pos) (hξ : 0 < p.dampingRatio)
     {d : ℝ} (hd : -1 < d) (ε : ℝ) {z : ℂ} (hz : (swingField p ε d) z = 0) (hz0 : z ≠ 0) :
-    (LinearSystems.IsHurwitz ((swingJac p ε d) (toReal z)) ↔ -(8 * d * (2 + d)) < ‖z‖ ^ 2) ∧
-      (‖z‖ ^ 2 < -(8 * d * (2 + d)) → ((swingJac p ε d) (toReal z)).det < 0) := by
+    (LinearSystems.IsHurwitz ((swingJac p ε d) (PhasePlane.complexIso z)) ↔ -(8 * d * (2 + d)) < ‖z‖ ^ 2) ∧
+      (‖z‖ ^ 2 < -(8 * d * (2 + d)) → ((swingJac p ε d) (PhasePlane.complexIso z)).det < 0) := by
   have hn := natFreq_pos hp
   have hd' : 0 < 1 + d := by linarith
   have hx : Saturation.ampSystem (Params.dampingRatio p * natFreq p)
       (natFreq p * d * (2 + d) / (2 * (1 + d))) (I * ((ε * natFreq p / (4 * (1 + d)) : ℝ) : ℂ)) 0
-      (-(natFreq p) / (16 * (1 + d))) (toReal z) = 0 := by
-    rw [Saturation.toReal_ampField, hz, map_zero]
-  have hx0 : toReal z ≠ 0 := by rwa [Ne, ContinuousLinearEquiv.map_eq_zero_iff]
+      (-(natFreq p) / (16 * (1 + d))) (PhasePlane.complexIso z) = 0 := by
+    rw [Saturation.complexIso_ampField, hz, map_zero]
+  have hx0 : PhasePlane.complexIso z ≠ 0 := by rwa [Ne, LinearIsometryEquiv.map_eq_zero_iff]
   have hA : 0 < ‖z‖ ^ 2 := by positivity
   have e : 4 * ‖z‖ ^ 2 * (0 * (p.dampingRatio * natFreq p) -
       -natFreq p / (16 * (1 + d)) * (natFreq p * d * (2 + d) / (2 * (1 + d))) +
@@ -304,7 +304,7 @@ exponential stability and instability of the averaged equation. -/
     field_simp; ring
   have hpos : 0 < 4 * ‖z‖ ^ 2 * (natFreq p ^ 2 / (256 * (1 + d) ^ 2)) := by positivity
   rw [Criteria.isHurwitz_fin_two_iff, Saturation.trace_ampJacobian,
-    Saturation.det_ampJacobian hx hx0, Saturation.norm_toReal, e]
+    Saturation.det_ampJacobian hx hx0, PhasePlane.complexIso.norm_map, e]
   have htr : -2 * (p.dampingRatio * natFreq p + 2 * 0 * ‖z‖ ^ 2) < 0 := by
     have := mul_pos hξ hn; linarith
   refine ⟨⟨fun h => ?_, fun h => ⟨htr, mul_pos hpos (by linarith)⟩⟩, fun h => ?_⟩
@@ -357,9 +357,9 @@ sustained oscillation although the small-signal (averaged linear) verdict is sta
     LinearSystems.IsHurwitz (slowFlowMatrix (p.dampingRatio * natFreq p)
         (natFreq p * d * (2 + d) / (2 * (1 + d))) (I * ((ε * natFreq p / (4 * (1 + d)) : ℝ) : ℂ))) ∧
       (∃ z : ℂ, ‖z‖ ^ 2 = 4 * √(ε ^ 2 - 16 * p.dampingRatio ^ 2 * (1 + d) ^ 2) - 8 * d * (2 + d) ∧
-        (swingField p ε d) z = 0 ∧ LinearSystems.IsHurwitz ((swingJac p ε d) (toReal z))) ∧
+        (swingField p ε d) z = 0 ∧ LinearSystems.IsHurwitz ((swingJac p ε d) (PhasePlane.complexIso z))) ∧
       (∃ z : ℂ, ‖z‖ ^ 2 = -4 * √(ε ^ 2 - 16 * p.dampingRatio ^ 2 * (1 + d) ^ 2) - 8 * d * (2 + d) ∧
-        z ≠ 0 ∧ (swingField p ε d) z = 0 ∧ ((swingJac p ε d) (toReal z)).det < 0) := by
+        z ≠ 0 ∧ (swingField p ε d) z = 0 ∧ ((swingJac p ε d) (PhasePlane.complexIso z)).det < 0) := by
   have hd' : 0 < 1 + d := by linarith
   set Y := ε ^ 2 - 16 * p.dampingRatio ^ 2 * (1 + d) ^ 2 with hY
   have hY0 : 0 < √Y := Real.sqrt_pos.mpr (by linarith)
@@ -396,7 +396,7 @@ Hurwitz Jacobian. -/
       (∃ z : ℂ, z ≠ 0 ∧ (swingField p ε d) z = 0) ∧
       ∀ z : ℂ, z ≠ 0 → (swingField p ε d) z = 0 →
         ‖z‖ ^ 2 = 4 * √(ε ^ 2 - 16 * p.dampingRatio ^ 2 * (1 + d) ^ 2) - 8 * d * (2 + d) ∧
-          LinearSystems.IsHurwitz ((swingJac p ε d) (toReal z)) := by
+          LinearSystems.IsHurwitz ((swingJac p ε d) (PhasePlane.complexIso z)) := by
   have hn := natFreq_pos hp
   have hd' : 0 < 1 + d := by linarith
   set Y := ε ^ 2 - 16 * p.dampingRatio ^ 2 * (1 + d) ^ 2 with hY

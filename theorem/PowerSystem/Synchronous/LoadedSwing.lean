@@ -328,19 +328,19 @@ and instability of the averaged equation. -/
     (hz0 : z ≠ 0) :
     (LinearSystems.IsHurwitz (Saturation.ampJacobian (p.D / (2 * p.M))
         ((ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν)) (I * ((ε * loadedFreqSq p δ₀ / (4 * ν) : ℝ) : ℂ)) 0
-        (betaLoaded p δ₀ ν) (toReal z)) ↔
+        (betaLoaded p δ₀ ν) (PhasePlane.complexIso z)) ↔
         0 < betaLoaded p δ₀ ν *
           (betaLoaded p δ₀ ν * ‖z‖ ^ 2 - (ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν))) ∧
       (betaLoaded p δ₀ ν *
           (betaLoaded p δ₀ ν * ‖z‖ ^ 2 - (ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν)) < 0 →
         (Saturation.ampJacobian (p.D / (2 * p.M)) ((ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν))
-          (I * ((ε * loadedFreqSq p δ₀ / (4 * ν) : ℝ) : ℂ)) 0 (betaLoaded p δ₀ ν) (toReal z)).det
+          (I * ((ε * loadedFreqSq p δ₀ / (4 * ν) : ℝ) : ℂ)) 0 (betaLoaded p δ₀ ν) (PhasePlane.complexIso z)).det
             < 0) := by
   have hM := M_pos hp
   have hx : Saturation.ampSystem (p.D / (2 * p.M)) ((ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν))
-      (I * ((ε * loadedFreqSq p δ₀ / (4 * ν) : ℝ) : ℂ)) 0 (betaLoaded p δ₀ ν) (toReal z) = 0 := by
-    rw [Saturation.toReal_ampField, hz, map_zero]
-  have hx0 : toReal z ≠ 0 := by rwa [Ne, ContinuousLinearEquiv.map_eq_zero_iff]
+      (I * ((ε * loadedFreqSq p δ₀ / (4 * ν) : ℝ) : ℂ)) 0 (betaLoaded p δ₀ ν) (PhasePlane.complexIso z) = 0 := by
+    rw [Saturation.complexIso_ampField, hz, map_zero]
+  have hx0 : PhasePlane.complexIso z ≠ 0 := by rwa [Ne, LinearIsometryEquiv.map_eq_zero_iff]
   have hA : 0 < ‖z‖ ^ 2 := by positivity
   have e : 4 * ‖z‖ ^ 2 * (0 * (p.D / (2 * p.M)) - betaLoaded p δ₀ ν *
       ((ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν)) + (0 ^ 2 + betaLoaded p δ₀ ν ^ 2) * ‖z‖ ^ 2) =
@@ -351,7 +351,7 @@ and instability of the averaged equation. -/
     have : 0 < p.D / (2 * p.M) := by positivity
     linarith
   rw [Criteria.isHurwitz_fin_two_iff, Saturation.trace_ampJacobian,
-    Saturation.det_ampJacobian hx hx0, Saturation.norm_toReal, e]
+    Saturation.det_ampJacobian hx hx0, PhasePlane.complexIso.norm_map, e]
   refine ⟨⟨fun h => pos_of_mul_pos_right h.2 hpos.le, fun h => ⟨htr, mul_pos hpos h⟩⟩,
     fun h => mul_neg_of_pos_of_neg hpos h⟩
 

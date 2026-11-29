@@ -127,10 +127,10 @@ local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
   simp only [phase] at this
   simp only [pos, this]
 
-@[tmio T, powerlib_foundation] private theorem norm_toReal_symm₃ (x : ℝ²) :
-    ‖toReal.symm x‖ = ‖x‖ := by
-  have h := Saturation.norm_toReal (toReal.symm x)
-  rw [ContinuousLinearEquiv.apply_symm_apply] at h
+@[tmio T, powerlib_foundation] private theorem norm_complexIso_symm₃ (x : ℝ²) :
+    ‖PhasePlane.complexIso.symm x‖ = ‖x‖ := by
+  have h := PhasePlane.complexIso.norm_map (PhasePlane.complexIso.symm x)
+  rw [LinearIsometryEquiv.apply_symm_apply] at h
   exact h.symm
 
 @[tmio T, powerlib_foundation] private theorem half_bound₃ {x : ℝ} (hx : 0 ≤ x) :
@@ -526,37 +526,37 @@ abbrev secondAmp (b d k₁ α₂ α₃ ν : ℝ) : ℂ → ℂ :=
 /-- The Jacobian of `secondAmp` at `w` in the real coordinates `(Re w, Im w)`. -/
 abbrev secondJac (b d k₁ α₂ α₃ ν : ℝ) (w : ℂ) : Matrix (Fin 2) (Fin 2) ℝ :=
   ampJacobian (b / 2) (d / (2 * ν)) (I * ((k₁ / (4 * ν) : ℝ) : ℂ)) 0
-    (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) (toReal w)
+    (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) (PhasePlane.complexIso w)
 
 /-- The derivative of the second-order field in the real coordinates. -/
 def secondDerivR (b d k₁ α₂ α₃ ν : ℝ) (x : ℝ²) (t : ℝ) : ℝ² →L[ℝ] ℝ² :=
-  (toReal : ℂ →L[ℝ] ℝ²).comp ((secondDeriv b (ν ^ 2 - d) k₁ α₂ α₃ ν (toReal.symm x) t).comp
-    (toReal.symm : ℝ² →L[ℝ] ℂ))
+  PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap.comp ((secondDeriv b (ν ^ 2 - d) k₁ α₂ α₃ ν (PhasePlane.complexIso.symm x) t).comp
+    PhasePlane.complexIso.symm.toContinuousLinearEquiv.toContinuousLinearMap)
 
 /-- **The cut-off second-order field in real coordinates at a locked state** `w*` of
 `secondAmp`: derivative, Lipschitz derivative within `1` of `w*`, continuity in time, period
 average `0` at `w*` and its derivative `secondJac` there. -/
 @[tmio T, powerlib_foundation] theorem second_hyp {ρc : ℝ} (hν : 0 < ν) {wstar : ℂ}
     (hw0 : secondAmp b d k₁ α₂ α₃ ν wstar = 0) (hρc : ‖wstar‖ + 1 < ρc) :
-    (∀ x : ℝ², ‖x - toReal wstar‖ ≤ 1 → ∀ t, HasFDerivAt (fun y => realField
+    (∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ∀ t, HasFDerivAt (fun y => realField
       (QuadraticCubic.cutSecond b (ν ^ 2 - d) k₁ α₂ α₃ ν ρc) y t)
         (secondDerivR b d k₁ α₂ α₃ ν x t) x) ∧
-    (∀ x y : ℝ², ‖x - toReal wstar‖ ≤ 1 → ‖y - toReal wstar‖ ≤ 1 → ∀ t,
+    (∀ x y : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖y - PhasePlane.complexIso wstar‖ ≤ 1 → ∀ t,
       ‖secondDerivR b d k₁ α₂ α₃ ν x t - secondDerivR b d k₁ α₂ α₃ ν y t‖ ≤
         (6 * |α₃| / ν + 5 * α₂ ^ 2 / ν ^ 3) * (‖wstar‖ + 1) * ‖x - y‖) ∧
-    Continuous (secondDerivR b d k₁ α₂ α₃ ν (toReal wstar)) ∧
+    Continuous (secondDerivR b d k₁ α₂ α₃ ν (PhasePlane.complexIso wstar)) ∧
     Averaging.fieldAverage (realField (QuadraticCubic.cutSecond b (ν ^ 2 - d) k₁ α₂ α₃ ν ρc))
-      (2 * Real.pi / ν) (toReal wstar) = 0 ∧
+      (2 * Real.pi / ν) (PhasePlane.complexIso wstar) = 0 ∧
     HasFDerivAt (Averaging.fieldAverage (realField (QuadraticCubic.cutSecond b (ν ^ 2 - d) k₁
       α₂ α₃ ν ρc)) (2 * Real.pi / ν))
       (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (secondJac b d k₁ α₂ α₃ ν wstar))
-      (toReal wstar) := by
+      (PhasePlane.complexIso wstar) := by
   have hρc0 : 0 ≤ ρc := by linarith [norm_nonneg wstar]
-  have hball : ∀ x : ℝ², ‖x - toReal wstar‖ ≤ 1 → ‖toReal.symm x‖ ≤ ‖wstar‖ + 1 := by
+  have hball : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖PhasePlane.complexIso.symm x‖ ≤ ‖wstar‖ + 1 := by
     intro x hx
-    rw [norm_toReal_symm₃]
-    have := norm_le_norm_add_norm_sub' x (toReal wstar)
-    rw [Saturation.norm_toReal] at this
+    rw [norm_complexIso_symm₃]
+    have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
+    rw [PhasePlane.complexIso.norm_map] at this
     linarith
   have hav : ∀ x : ℝ², ‖x‖ ≤ ρc → Averaging.fieldAverage (realField (QuadraticCubic.cutSecond b
       (ν ^ 2 - d) k₁ α₂ α₃ ν ρc)) (2 * Real.pi / ν) x =
@@ -565,43 +565,43 @@ average `0` at `w*` and its derivative `secondJac` there. -/
     intro x hx
     rw [SubharmonicOrbit.fieldAverage_realField (fun w => Averaging.PeriodicField.continuous_snd
       (QuadraticCubic.cutSecond_hyp hν hρc0) w)]
-    have hw : ‖toReal.symm x‖ ≤ ρc := by rw [norm_toReal_symm₃]; exact hx
+    have hw : ‖PhasePlane.complexIso.symm x‖ ≤ ρc := by rw [norm_complexIso_symm₃]; exact hx
     have e : Averaging.fieldAverage (QuadraticCubic.cutSecond b (ν ^ 2 - d) k₁ α₂ α₃ ν ρc)
-        (2 * Real.pi / ν) (toReal.symm x) =
+        (2 * Real.pi / ν) (PhasePlane.complexIso.symm x) =
         Averaging.fieldAverage (secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν) (2 * Real.pi / ν)
-          (toReal.symm x) := by
+          (PhasePlane.complexIso.symm x) := by
       simp only [Averaging.fieldAverage, QuadraticCubic.cutSecond,
         DuffingMathieu.clampC_of_norm_le hw]
     rw [e, QuadraticCubic.fieldAverage_secondField hν, show ν ^ 2 - (ν ^ 2 - d) = d by ring,
-      ← Saturation.toReal_ampField, ContinuousLinearEquiv.apply_symm_apply]
-  have hy : ‖toReal wstar‖ < ρc := by rw [Saturation.norm_toReal]; linarith
+      ← Saturation.complexIso_ampField, LinearIsometryEquiv.apply_symm_apply]
+  have hy : ‖PhasePlane.complexIso wstar‖ < ρc := by rw [PhasePlane.complexIso.norm_map]; linarith
   refine ⟨fun x hx t => ?_, fun x y hx hy t => ?_, ?_, ?_, ?_⟩
   · apply SubharmonicOrbit.hasFDerivAt_realField
     exact hasFDerivAt_cutSecond (by linarith [hball x hx]) t
   · have e : secondDerivR b d k₁ α₂ α₃ ν x t - secondDerivR b d k₁ α₂ α₃ ν y t =
-        (toReal : ℂ →L[ℝ] ℝ²).comp ((secondDeriv b (ν ^ 2 - d) k₁ α₂ α₃ ν (toReal.symm x) t -
-          secondDeriv b (ν ^ 2 - d) k₁ α₂ α₃ ν (toReal.symm y) t).comp
-            (toReal.symm : ℝ² →L[ℝ] ℂ)) := by
+        PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap.comp ((secondDeriv b (ν ^ 2 - d) k₁ α₂ α₃ ν (PhasePlane.complexIso.symm x) t -
+          secondDeriv b (ν ^ 2 - d) k₁ α₂ α₃ ν (PhasePlane.complexIso.symm y) t).comp
+            PhasePlane.complexIso.symm.toContinuousLinearEquiv.toContinuousLinearMap) := by
       simp only [secondDerivR, ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_sub]
     rw [e]
-    refine (SubharmonicOrbit.norm_conj_toReal_le _).trans ?_
+    refine (SubharmonicOrbit.norm_conj_complexIso_le _).trans ?_
     have h := norm_secondDeriv_sub_le (b := b) (k₀ := ν ^ 2 - d) (k₁ := k₁) (α₂ := α₂)
       (α₃ := α₃) hν (hball x hx) (hball y hy) t
-    rw [← map_sub, norm_toReal_symm₃] at h
+    rw [← map_sub, norm_complexIso_symm₃] at h
     exact h
   · refine continuous_clm_apply.mpr fun h => ?_
     simp only [secondDerivR, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
-    exact toReal.continuous.comp
+    exact PhasePlane.complexIso.continuous.comp
       ((continuous_clm_apply.mp (continuous_secondDeriv _ _ _ _ _ _ _)) _)
-  · rw [hav _ hy.le, Saturation.toReal_ampField]
-    show toReal (secondAmp b d k₁ α₂ α₃ ν wstar) = 0
+  · rw [hav _ hy.le, Saturation.complexIso_ampField]
+    show PhasePlane.complexIso (secondAmp b d k₁ α₂ α₃ ν wstar) = 0
     rw [hw0, map_zero]
   · refine (Saturation.hasFDerivAt_ampSystem _ _ _ _ _ _).congr_of_eventuallyEq ?_
-    filter_upwards [Metric.ball_mem_nhds (toReal wstar) (sub_pos.mpr hy)] with x hx
+    filter_upwards [Metric.ball_mem_nhds (PhasePlane.complexIso wstar) (sub_pos.mpr hy)] with x hx
     rw [Metric.mem_ball, dist_eq_norm] at hx
     apply hav
-    have := norm_le_norm_add_norm_sub' x (toReal wstar)
-    linarith [norm_sub_rev x (toReal wstar)]
+    have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
+    linarith [norm_sub_rev x (PhasePlane.complexIso wstar)]
 
 /-! ## The core estimates and the periodic orbit of the amplitude equation with an input -/
 
@@ -636,10 +636,10 @@ coordinates, `F⁰ = secondField b (ν² − d) k₁⁰ α₂⁰ α₃⁰ ν`); 
       (∀ w : ℝ → ℂ, (∀ t, HasDerivAt w (inputClamp b d k₁ α₂ α₃ ν ε (‖wstar‖ + 3) U t (w t)) t) →
         ∀ s, ‖Wmap α₂ ν ε (‖wstar‖ + 3) (w s) s - wstar‖ ≤ 1 / 2 →
         ∀ t ∈ Icc s (s + 2 * Real.pi / ν), ‖w t - wstar‖ ≤ 3 / 2 ∧
-          HasDerivAt (fun t => toReal (Wmap α₂ ν ε (‖wstar‖ + 3) (w t) t))
+          HasDerivAt (fun t => PhasePlane.complexIso (Wmap α₂ ν ε (‖wstar‖ + 3) (w t) t))
             (ε • realField (QuadraticCubic.cutSecond b (ν ^ 2 - d) k10 a20 a30 ν (‖wstar‖ + 3))
-              (toReal (Wmap α₂ ν ε (‖wstar‖ + 3) (w t) t)) t +
-              toReal (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (w t) t)) t) ∧
+              (PhasePlane.complexIso (Wmap α₂ ν ε (‖wstar‖ + 3) (w t) t)) t +
+              PhasePlane.complexIso (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (w t) t)) t) ∧
       ∀ w w' t, ‖w - wstar‖ ≤ 3 / 2 → ‖w' - wstar‖ ≤ 3 / 2 →
         ‖transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U w t‖ ≤ ε * √ε * Mq ∧
         ‖transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U w t -
@@ -742,8 +742,10 @@ coordinates, `F⁰ = secondField b (ν² − d) k₁⁰ α₂⁰ α₃⁰ ν`); 
     have := hdisc (w t) hwt
     rw [hρc]; rw [hr] at this; linarith
   have hD := hasDerivAt_Wmap_input (b := b) (d := d) (k₁ := k₁) (α₃ := α₃) hν hε (hw t) hwn
-  have hD' := (toReal : ℂ →L[ℝ] ℝ²).hasFDerivAt.comp_hasDerivAt t hD
+  have hD' := PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t hD
   refine hD'.congr_deriv ?_
+  have hcoe (z : ℂ) :
+      PhasePlane.complexIso.toContinuousLinearEquiv z = PhasePlane.complexIso z := rfl
   -- the transformed field is the limit field at `W` plus the transformed remainder
   have hcl : clampC ρc (w t) = w t := DuffingMathieu.clampC_of_norm_le hwn.le
   have hWeq : Wmap α₂ ν ε ρc (w t) t = w t - √ε • nearId α₂ ν (w t) t := by
@@ -754,11 +756,11 @@ coordinates, `F⁰ = secondField b (ν² − d) k₁⁰ α₂⁰ α₃⁰ ν`); 
     have h3 := hdisc (w t) hwt
     rw [hρc]; rw [hr] at h3; linarith
   have hf : realField (QuadraticCubic.cutSecond b (ν ^ 2 - d) k10 a20 a30 ν ρc)
-      (toReal (Wmap α₂ ν ε ρc (w t) t)) t =
-      toReal (secondField b (ν ^ 2 - d) k10 a20 a30 ν (w t - √ε • nearId α₂ ν (w t) t) t) := by
-    simp only [realField, ContinuousLinearEquiv.symm_apply_apply, QuadraticCubic.cutSecond]
+      (PhasePlane.complexIso (Wmap α₂ ν ε ρc (w t) t)) t =
+      PhasePlane.complexIso (secondField b (ν ^ 2 - d) k10 a20 a30 ν (w t - √ε • nearId α₂ ν (w t) t) t) := by
+    simp only [realField, LinearIsometryEquiv.symm_apply_apply, QuadraticCubic.cutSecond]
     rw [DuffingMathieu.clampC_of_norm_le hWn, hWeq]
-  rw [hf, ContinuousLinearEquiv.coe_coe, ← map_smul, ← map_add]
+  rw [hf, ContinuousLinearEquiv.coe_coe, ← map_smul, ← map_add, hcoe]
   congr 1
   simp only [transRem, transIn]
   abel
@@ -850,21 +852,21 @@ uniqueness clause included). -/
   obtain ⟨hbil, -, hWD, hsurj, -, hbund, hTR⟩ :=
     hcore ε hε hεε₁ k₁ α₂ α₃ U hk₁ hα₂ hα₃ hA2' hA3' hK0' hU hUl
   -- the family of transformed amplitudes
-  choose w₀ hw₀ using fun y : ℝ² => hsurj (toReal.symm y) 0
+  choose w₀ hw₀ using fun y : ℝ² => hsurj (PhasePlane.complexIso.symm y) 0
   choose W hW0 hW using fun y : ℝ² =>
     exists_inputClamp_solution (b := b) (d := d) hν hε hε1 hρc0 hA2' hA3' hK0' hlu hUl' hUc 0
       (w₀ y)
-  set X : ℝ² → ℝ → ℝ² := fun y t => toReal (Wmap α₂ ν ε ρc (W y t) t) with hX
-  set Q : ℝ² → ℝ → ℝ² := fun y t => toReal (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (W y t) t)
+  set X : ℝ² → ℝ → ℝ² := fun y t => PhasePlane.complexIso (Wmap α₂ ν ε ρc (W y t) t) with hX
+  set Q : ℝ² → ℝ → ℝ² := fun y t => PhasePlane.complexIso (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (W y t) t)
     with hQ
   have hX0 : ∀ y, X y 0 = y := fun y => by
-    simp only [hX, hW0, hw₀, ContinuousLinearEquiv.apply_symm_apply]
-  have hstart : ∀ y : ℝ², ‖y - toReal wstar‖ ≤ 1 / 2 →
+    simp only [hX, hW0, hw₀, LinearIsometryEquiv.apply_symm_apply]
+  have hstart : ∀ y : ℝ², ‖y - PhasePlane.complexIso wstar‖ ≤ 1 / 2 →
       ‖Wmap α₂ ν ε ρc (W y 0) 0 - wstar‖ ≤ 1 / 2 := by
     intro y hy
-    rw [hW0, hw₀, ← norm_toReal_symm₃, map_sub, ContinuousLinearEquiv.symm_apply_apply] at *
+    rw [hW0, hw₀, ← norm_complexIso_symm₃, map_sub, LinearIsometryEquiv.symm_apply_apply] at *
     exact hy
-  have hper : ∀ y, ‖y - toReal wstar‖ ≤ 1 / 2 → ∀ t ∈ Icc (0 : ℝ) T,
+  have hper : ∀ y, ‖y - PhasePlane.complexIso wstar‖ ≤ 1 / 2 → ∀ t ∈ Icc (0 : ℝ) T,
       ‖W y t - wstar‖ ≤ 3 / 2 ∧ HasDerivAt (X y)
         (ε • realField (QuadraticCubic.cutSecond b (ν ^ 2 - d) k10 a20 a30 ν ρc) (X y t) t +
           Q y t) t :=
@@ -908,23 +910,23 @@ uniqueness clause included). -/
     (fun y hy t ht => by
       have h := (hTR (W y t) (W y t) t (hper y (hy.trans hr₀h) t ht).1
         (hper y (hy.trans hr₀h) t ht).1).1
-      simp only [hQ, Saturation.norm_toReal]
+      simp only [hQ, PhasePlane.complexIso.norm_map]
       exact h)
     (fun y y' hy hy' t ht => by
       have h := (hTR (W y t) (W y' t) t (hper y (hy.trans hr₀h) t ht).1
         (hper y' (hy'.trans hr₀h) t ht).1).2
       have hb2 := hbil (W y t) (W y' t) t
-      simp only [hQ, hX, ← map_sub, Saturation.norm_toReal]
+      simp only [hQ, hX, ← map_sub, PhasePlane.complexIso.norm_map]
       calc _ ≤ ε * √ε * Lq * ‖W y t - W y' t‖ := h
         _ ≤ ε * √ε * Lq * (2 * ‖Wmap α₂ ν ε ρc (W y t) t - Wmap α₂ ν ε ρc (W y' t) t‖) :=
             mul_le_mul_of_nonneg_left hb2 (by positivity)
         _ = ε * √ε * (2 * Lq) * ‖Wmap α₂ ν ε ρc (W y t) t - Wmap α₂ ν ε ρc (W y' t) t‖ := by
             ring)
-  have hyε' : ‖yε - toReal wstar‖ ≤ 2 * √ε * ‖B‖ * CS / T := by
+  have hyε' : ‖yε - PhasePlane.complexIso wstar‖ ≤ 2 * √ε * ‖B‖ * CS / T := by
     refine hyε.trans (le_of_eq ?_)
     rw [show 2 * (ε * √ε) * ‖B‖ * CS = ε * (2 * √ε * ‖B‖ * CS) by ring,
       mul_div_mul_left _ _ hε.ne']
-  have hyεh : ‖yε - toReal wstar‖ ≤ 1 / 2 := by
+  have hyεh : ‖yε - PhasePlane.complexIso wstar‖ ≤ 1 / 2 := by
     refine hyε.trans ?_
     rw [div_le_iff₀ (by positivity)]
     have := mul_le_mul_of_nonneg_left hr₀h (by positivity : (0 : ℝ) ≤ ε * T)
@@ -935,8 +937,8 @@ uniqueness clause included). -/
     have h1 : Wmap α₂ ν ε ρc (w T) T = Wmap α₂ ν ε ρc (w 0) 0 := by
       have := hfix
       simp only [hX] at this
-      have h0' : toReal (Wmap α₂ ν ε ρc (w 0) 0) = yε := hX0 yε
-      exact toReal.injective (this.trans h0'.symm)
+      have h0' : PhasePlane.complexIso (Wmap α₂ ν ε ρc (w 0) 0) = yε := hX0 yε
+      exact PhasePlane.complexIso.injective (this.trans h0'.symm)
     have h2 : Wmap α₂ ν ε ρc (w T) 0 = Wmap α₂ ν ε ρc (w 0) 0 := by
       rw [← h1, show T = 0 + 2 * Real.pi / ν by rw [zero_add], Wmap_periodic hν]
     have := hbil (w T) (w 0) 0
@@ -966,7 +968,7 @@ uniqueness clause included). -/
       (fun s hs => by
         have h := (hTR (W yε s) (W yε s) s (hper yε hyεh s ⟨hs.1, hs.2.trans ht''.2⟩).1
           (hper yε hyεh s ⟨hs.1, hs.2.trans ht''.2⟩).1).1
-        simp only [hQ, Saturation.norm_toReal]
+        simp only [hQ, PhasePlane.complexIso.norm_map]
         exact h)
     rw [hX0, sub_zero] at hdr
     have hdr' : ‖X yε t' - yε‖ ≤ √ε * ((M + Mq) * T) := by
@@ -981,14 +983,14 @@ uniqueness clause included). -/
             exact mul_le_mul_of_nonneg_right hεs (by positivity)
     have hW1 : ‖w t' - Wmap α₂ ν ε ρc (w t') t'‖ ≤ √ε * Dc := by
       rw [norm_sub_rev]; exact hWD _ _
-    have hW2 : ‖Wmap α₂ ν ε ρc (w t') t' - toReal.symm yε‖ = ‖X yε t' - yε‖ := by
-      rw [← norm_toReal_symm₃, map_sub, ContinuousLinearEquiv.symm_apply_apply]
-    have hW3 : ‖toReal.symm yε - wstar‖ ≤ 2 * √ε * ‖B‖ * CS / T := by
-      rw [← norm_toReal_symm₃ (yε - toReal wstar), map_sub,
-        ContinuousLinearEquiv.symm_apply_apply] at hyε'
+    have hW2 : ‖Wmap α₂ ν ε ρc (w t') t' - PhasePlane.complexIso.symm yε‖ = ‖X yε t' - yε‖ := by
+      rw [← norm_complexIso_symm₃, map_sub, LinearIsometryEquiv.symm_apply_apply]
+    have hW3 : ‖PhasePlane.complexIso.symm yε - wstar‖ ≤ 2 * √ε * ‖B‖ * CS / T := by
+      rw [← norm_complexIso_symm₃ (yε - PhasePlane.complexIso wstar), map_sub,
+        LinearIsometryEquiv.symm_apply_apply] at hyε'
       exact hyε'
     calc ‖w t' - wstar‖ = ‖(w t' - Wmap α₂ ν ε ρc (w t') t') +
-          (Wmap α₂ ν ε ρc (w t') t' - toReal.symm yε) + (toReal.symm yε - wstar)‖ := by
+          (Wmap α₂ ν ε ρc (w t') t' - PhasePlane.complexIso.symm yε) + (PhasePlane.complexIso.symm yε - wstar)‖ := by
           congr 1; abel
       _ ≤ √ε * Dc + √ε * ((M + Mq) * T) + 2 * √ε * ‖B‖ * CS / T := by
           refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
@@ -997,22 +999,22 @@ uniqueness clause included). -/
   refine ⟨w, hW yε, hwper, fun t => (hwin t).1, fun t => (hwin t).2, ?_⟩
   -- uniqueness: a clamped solution starting near `w*` that returns after one period is `w`
   intro z hz hz0
-  set y' := toReal (Wmap α₂ ν ε ρc (z 0) 0) with hy'
-  have hy'b : ‖y' - toReal wstar‖ ≤ r₀ := by
-    rw [hy', ← map_sub, Saturation.norm_toReal]
+  set y' := PhasePlane.complexIso (Wmap α₂ ν ε ρc (z 0) 0) with hy'
+  have hy'b : ‖y' - PhasePlane.complexIso wstar‖ ≤ r₀ := by
+    rw [hy', ← map_sub, PhasePlane.complexIso.norm_map]
     calc ‖Wmap α₂ ν ε ρc (z 0) 0 - wstar‖ ≤ ‖Wmap α₂ ν ε ρc (z 0) 0 - z 0‖ + ‖z 0 - wstar‖ :=
           norm_sub_le_norm_sub_add_norm_sub _ _ _
       _ ≤ r₀ / 2 + r₀ / 2 := add_le_add ((hWD _ _).trans hsD) hz0
       _ = r₀ := by ring
   have hw₀z : w₀ y' = z 0 := by
     have h1 : Wmap α₂ ν ε ρc (w₀ y') 0 = Wmap α₂ ν ε ρc (z 0) 0 := by
-      rw [hw₀, hy', ContinuousLinearEquiv.symm_apply_apply]
+      rw [hw₀, hy', LinearIsometryEquiv.symm_apply_apply]
     have := hbil (w₀ y') (z 0) 0
     rw [h1, sub_self, norm_zero, mul_zero] at this
     exact sub_eq_zero.mp (norm_le_zero_iff.mp this)
   have hWz : W y' = z := inputClamp_unique hν hε hε1 hρc0 hA2' hA3' hK0' hlu hUl' (hW y') hz
     (t₀ := 0) (by rw [hW0, hw₀z])
-  have hy'h : ‖y' - toReal wstar‖ ≤ 1 / 2 := hy'b.trans hr₀h
+  have hy'h : ‖y' - PhasePlane.complexIso wstar‖ ≤ 1 / 2 := hy'b.trans hr₀h
   refine ⟨fun t ht => ?_, fun hzT => ?_⟩
   · rw [← hWz]; exact (hper y' hy'h t ht).1
   · have hXT : X y' T = y' := by
@@ -1178,18 +1180,18 @@ Lyapunov matrix of the Jacobian, LeanForControl
     have e : √ε * (Dc + C + 1) = √ε * (Dc + C) + √ε := by ring
     linarith only [h5, e, hs0]
   -- the transformed amplitudes in real coordinates
-  set X : ℝ → ℝ² := fun s => toReal (Wmap α₂ ν ε ρc (x s) s) with hX
-  set Z : ℝ → ℝ² := fun s => toReal (Wmap α₂ ν ε ρc (w s) s) with hZ
+  set X : ℝ → ℝ² := fun s => PhasePlane.complexIso (Wmap α₂ ν ε ρc (x s) s) with hX
+  set Z : ℝ → ℝ² := fun s => PhasePlane.complexIso (Wmap α₂ ν ε ρc (w s) s) with hZ
   have hXZ : ∀ s, ‖X s - Z s‖ = ‖Wmap α₂ ν ε ρc (x s) s - Wmap α₂ ν ε ρc (w s) s‖ := fun s => by
-    simp only [hX, hZ, ← map_sub, Saturation.norm_toReal]
-  have hpt : ∀ s, ‖X s - toReal wstar‖ ≤ 1 / 2 →
+    simp only [hX, hZ, ← map_sub, PhasePlane.complexIso.norm_map]
+  have hpt : ∀ s, ‖X s - PhasePlane.complexIso wstar‖ ≤ 1 / 2 →
       ‖Wmap α₂ ν ε ρc (x s) s - wstar‖ ≤ 1 / 2 := fun s hs => by
-    simpa only [hX, ← map_sub, Saturation.norm_toReal] using hs
-  have hpz : ∀ s, ‖Z s - toReal wstar‖ ≤ 1 / 2 →
+    simpa only [hX, ← map_sub, PhasePlane.complexIso.norm_map] using hs
+  have hpz : ∀ s, ‖Z s - PhasePlane.complexIso wstar‖ ≤ 1 / 2 →
       ‖Wmap α₂ ν ε ρc (w s) s - wstar‖ ≤ 1 / 2 := fun s hs => by
-    simpa only [hZ, ← map_sub, Saturation.norm_toReal] using hs
-  have hzb : ∀ s, ‖Z s - toReal wstar‖ ≤ r₁ * p₁ / (2 * 1 * p₂) * 1 := fun s => by
-    simp only [hZ, ← map_sub, Saturation.norm_toReal]
+    simpa only [hZ, ← map_sub, PhasePlane.complexIso.norm_map] using hs
+  have hzb : ∀ s, ‖Z s - PhasePlane.complexIso wstar‖ ≤ r₁ * p₁ / (2 * 1 * p₂) * 1 := fun s => by
+    simp only [hZ, ← map_sub, PhasePlane.complexIso.norm_map]
     calc ‖Wmap α₂ ν ε ρc (w s) s - wstar‖ ≤ ‖Wmap α₂ ν ε ρc (w s) s - w s‖ + ‖w s - wstar‖ :=
           norm_sub_le_norm_sub_add_norm_sub _ _ _
       _ ≤ √ε * Dc + √ε * C := add_le_add (hWD _ _) (hwC s)
@@ -1199,15 +1201,15 @@ Lyapunov matrix of the Jacobian, LeanForControl
   have hstab := Averaging.exp_stable_perturbed hfh one_pos hL₂0 hD hDl hDc hA hPd hEq hp₁
     one_pos hbd hQ1 (le_refl a) hr₁0 hr₁ρ hκc hr₁κ hε hε1 hηε hεη (by positivity) hMq hεa hεq hερ
     hηκ (x := X) (z := Z)
-    (qx := fun s => toReal (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (x s) s))
-    (qz := fun s => toReal (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (w s) s))
+    (qx := fun s => PhasePlane.complexIso (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (x s) s))
+    (qz := fun s => PhasePlane.complexIso (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (w s) s))
     (fun s hxs hzs u hu => by
       have hx' := hbund x hx s (hpt s (hxs.trans hr₁h)) u hu
       have hz' := hbund w hw s (hpz s (hzs.trans hr₁h)) u hu
       refine ⟨hx'.2, hz'.2, ?_, ?_, ?_⟩
-      · rw [Saturation.norm_toReal]; exact (hTR _ _ u hx'.1 hx'.1).1
-      · rw [Saturation.norm_toReal]; exact (hTR _ _ u hz'.1 hz'.1).1
-      · rw [← map_sub, Saturation.norm_toReal, hXZ]
+      · rw [PhasePlane.complexIso.norm_map]; exact (hTR _ _ u hx'.1 hx'.1).1
+      · rw [PhasePlane.complexIso.norm_map]; exact (hTR _ _ u hz'.1 hz'.1).1
+      · rw [← map_sub, PhasePlane.complexIso.norm_map, hXZ]
         calc _ ≤ ε * √ε * Lq * ‖x u - w u‖ := (hTR _ _ u hx'.1 hz'.1).2
           _ ≤ ε * √ε * Lq * (2 * ‖Wmap α₂ ν ε ρc (x u) u - Wmap α₂ ν ε ρc (w u) u‖) :=
               mul_le_mul_of_nonneg_left (hbil _ _ u) (by positivity)
@@ -1440,38 +1442,38 @@ form of the Jacobian). -/
     have e : √ε * (Dc + C + 1) = √ε * (Dc + C) + √ε := by ring
     linarith only [h5, e, hs0]
   -- the family of transformed amplitudes from time `0`
-  choose w₀ hw₀ using fun y : ℝ² => hsurj (toReal.symm y) 0
+  choose w₀ hw₀ using fun y : ℝ² => hsurj (PhasePlane.complexIso.symm y) 0
   choose xs hxs0 hxs using fun y : ℝ² =>
     exists_inputClamp_solution (b := b) (d := d) hν hε hε1 hρc0 hA2' hA3' hK0' hlu hUl' hUc 0
       (w₀ y)
-  set X : ℝ² → ℝ → ℝ² := fun y s => toReal (Wmap α₂ ν ε ρc (xs y s) s) with hX
-  set Z : ℝ → ℝ² := fun s => toReal (Wmap α₂ ν ε ρc (w s) s) with hZ
+  set X : ℝ² → ℝ → ℝ² := fun y s => PhasePlane.complexIso (Wmap α₂ ν ε ρc (xs y s) s) with hX
+  set Z : ℝ → ℝ² := fun s => PhasePlane.complexIso (Wmap α₂ ν ε ρc (w s) s) with hZ
   have hX0 : ∀ y, X y 0 = y := fun y => by
-    simp only [hX, hxs0, hw₀, ContinuousLinearEquiv.apply_symm_apply]
+    simp only [hX, hxs0, hw₀, LinearIsometryEquiv.apply_symm_apply]
   have hXZ : ∀ y s, ‖X y s - Z s‖ = ‖Wmap α₂ ν ε ρc (xs y s) s - Wmap α₂ ν ε ρc (w s) s‖ :=
-    fun y s => by simp only [hX, hZ, ← map_sub, Saturation.norm_toReal]
+    fun y s => by simp only [hX, hZ, ← map_sub, PhasePlane.complexIso.norm_map]
   have hZb : ∀ s, ‖Wmap α₂ ν ε ρc (w s) s - wstar‖ ≤ r₁ / 2 := fun s =>
     calc ‖Wmap α₂ ν ε ρc (w s) s - wstar‖ ≤ ‖Wmap α₂ ν ε ρc (w s) s - w s‖ + ‖w s - wstar‖ :=
           norm_sub_le_norm_sub_add_norm_sub _ _ _
       _ ≤ √ε * Dc + √ε * C := add_le_add (hWD _ _) (hwC s)
       _ = √ε * (Dc + C) := by ring
       _ ≤ r₁ / 2 := hsDC
-  have hzb : ∀ s, ‖Z s - toReal wstar‖ ≤ r₁ / 2 := fun s => by
-    simp only [hZ, ← map_sub, Saturation.norm_toReal]; exact hZb s
+  have hzb : ∀ s, ‖Z s - PhasePlane.complexIso wstar‖ ≤ r₁ / 2 := fun s => by
+    simp only [hZ, ← map_sub, PhasePlane.complexIso.norm_map]; exact hZb s
   obtain ⟨y, hy, t, ht, hesc⟩ := Averaging.unstable_perturbed hfh one_pos hL₂0 hD hDl hDc hA hH
     hHw hα (fun e => hqlow e) (le_refl a) (le_refl ηH) hr₁0 hr₁ρ hκ0.le hκ1 hκq hr₁κ hε hε1 hηε
     hεη (by positivity) hMq hεa hεH hερ hηκ (X := X)
-    (Q := fun y s => toReal (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (xs y s) s)) hX0 (z := Z)
-    (qz := fun s => toReal (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (w s) s))
+    (Q := fun y s => PhasePlane.complexIso (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (xs y s) s)) hX0 (z := Z)
+    (qz := fun s => PhasePlane.complexIso (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (w s) s))
     (fun y s hxs' hzs u hu => by
       have hx' := hbund (xs y) (hxs y) s (by
-        simpa only [hX, ← map_sub, Saturation.norm_toReal] using hxs'.trans hr₁h) u hu
+        simpa only [hX, ← map_sub, PhasePlane.complexIso.norm_map] using hxs'.trans hr₁h) u hu
       have hz' := hbund w hw s (by
-        simpa only [hZ, ← map_sub, Saturation.norm_toReal] using hzs.trans hr₁h) u hu
+        simpa only [hZ, ← map_sub, PhasePlane.complexIso.norm_map] using hzs.trans hr₁h) u hu
       refine ⟨hx'.2, hz'.2, ?_, ?_, ?_⟩
-      · rw [Saturation.norm_toReal]; exact (hTR _ _ u hx'.1 hx'.1).1
-      · rw [Saturation.norm_toReal]; exact (hTR _ _ u hz'.1 hz'.1).1
-      · rw [← map_sub, Saturation.norm_toReal, hXZ]
+      · rw [PhasePlane.complexIso.norm_map]; exact (hTR _ _ u hx'.1 hx'.1).1
+      · rw [PhasePlane.complexIso.norm_map]; exact (hTR _ _ u hz'.1 hz'.1).1
+      · rw [← map_sub, PhasePlane.complexIso.norm_map, hXZ]
         calc _ ≤ ε * √ε * Lq * ‖xs y u - w u‖ := (hTR _ _ u hx'.1 hz'.1).2
           _ ≤ ε * √ε * Lq * (2 * ‖Wmap α₂ ν ε ρc (xs y u) u - Wmap α₂ ν ε ρc (w u) u‖) :=
               mul_le_mul_of_nonneg_left (hbil _ _ u) (by positivity)
@@ -1483,8 +1485,8 @@ form of the Jacobian). -/
   have hg : Continuous fun s => ‖X y s - Z s‖ := by
     have hxc : Continuous x := continuous_iff_continuousAt.mpr fun s => (hxs y s).continuousAt
     have hwc : Continuous w := continuous_iff_continuousAt.mpr fun s => (hw s).continuousAt
-    exact ((toReal.continuous.comp (continuous_Wmap_comp₃ hxc)).sub
-      (toReal.continuous.comp (continuous_Wmap_comp₃ hwc))).norm
+    exact ((PhasePlane.complexIso.continuous.comp (continuous_Wmap_comp₃ hxc)).sub
+      (PhasePlane.complexIso.continuous.comp (continuous_Wmap_comp₃ hwc))).norm
   have hg0 : ‖X y 0 - Z 0‖ < r₁ / 2 := by
     have : ‖X y 0 - Z 0‖ ≤ r₁ / 4 := by rw [hX0]; exact hy.trans (min_le_right _ _)
     linarith

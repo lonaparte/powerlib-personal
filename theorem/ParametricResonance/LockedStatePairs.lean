@@ -249,15 +249,17 @@ the determinant at `0` is `σ² + Δ² − |c|²`, `Saturation.ampJacobian_zero`
 the amplitude condition reads `σ² + (Δ − β|z|²)² = |c|²`). -/
 @[tmio M, powerlib_foundation] theorem shift_det_eq_zero_iff (hβ : β ≠ 0) {z : ℂ}
     (hz : ampField σ Δ c 0 β z = 0) :
-    (ampJacobian σ Δ c 0 β (toReal z)).det = 0 ↔
+    (ampJacobian σ Δ c 0 β (PhasePlane.complexIso z)).det = 0 ↔
       (z = 0 ∧ σ ^ 2 + Δ ^ 2 = ‖c‖ ^ 2) ∨ (z ≠ 0 ∧ σ ^ 2 = ‖c‖ ^ 2) := by
   by_cases hz0 : z = 0
   · subst hz0
     rw [map_zero, ampJacobian_zero, det_slowFlowMatrix, sub_eq_zero]
     exact ⟨fun h => Or.inl ⟨rfl, h⟩, fun h => h.elim (fun h => h.2) fun h => (h.1 rfl).elim⟩
-  · have hx : ampSystem σ Δ c 0 β (toReal z) = 0 := by rw [toReal_ampField, hz, map_zero]
-    have hx0 : toReal z ≠ 0 := by rwa [Ne, ContinuousLinearEquiv.map_eq_zero_iff]
-    rw [det_ampJacobian hx hx0, norm_toReal]
+  · have hx : ampSystem σ Δ c 0 β (PhasePlane.complexIso z) = 0 := by
+      rw [complexIso_ampField, hz, map_zero]
+    have hx0 : PhasePlane.complexIso z ≠ 0 := by
+      rwa [Ne, LinearIsometryEquiv.map_eq_zero_iff]
+    rw [det_ampJacobian hx hx0, PhasePlane.complexIso.norm_map]
     have hA := (exists_norm_sq_eq_iff (η := 0) (pow_pos (norm_pos_iff.mpr hz0) 2)).mp
       ⟨z, rfl, hz⟩
     have hn : 0 < ‖z‖ ^ 2 := pow_pos (norm_pos_iff.mpr hz0) 2
@@ -286,13 +288,14 @@ the amplitude condition reads `σ² + (Δ − β|z|²)² = |c|²`). -/
 (`shift_det_eq_zero_iff`). -/
 @[tmio M, powerlib_foundation] theorem shift_det_ne_zero (hβ : β ≠ 0) (hcs : σ ^ 2 ≠ ‖c‖ ^ 2)
     {z : ℂ} (hz : ampField σ Δ c 0 β z = 0) (hz0 : z ≠ 0) :
-    (ampJacobian σ Δ c 0 β (toReal z)).det ≠ 0 := fun h =>
+    (ampJacobian σ Δ c 0 β (PhasePlane.complexIso z)).det ≠ 0 := fun h =>
   ((shift_det_eq_zero_iff hβ hz).mp h).elim (fun h => hz0 h.1) fun h => hcs h.2
 
 /-- **Off the first-order boundary, the trivial zero is nondegenerate** (`η = 0`, `β ≠ 0`,
 `σ² + Δ² ≠ |c|²`, `shift_det_eq_zero_iff`). -/
 @[tmio M, powerlib_foundation] theorem zero_det_ne_zero (hβ : β ≠ 0)
-    (h : σ ^ 2 + Δ ^ 2 ≠ ‖c‖ ^ 2) : (ampJacobian σ Δ c 0 β (toReal 0)).det ≠ 0 := fun h' =>
+    (h : σ ^ 2 + Δ ^ 2 ≠ ‖c‖ ^ 2) :
+    (ampJacobian σ Δ c 0 β (PhasePlane.complexIso 0)).det ≠ 0 := fun h' =>
   ((shift_det_eq_zero_iff hβ (ampField_zero σ Δ c 0 β)).mp h').elim (fun h'' => h h''.2)
     fun h'' => h''.1 rfl
 

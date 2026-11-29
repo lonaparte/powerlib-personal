@@ -33,7 +33,7 @@ averaged system, `Averaging.exists_periodic_orbit`); the scaled swing model
 Results.
 * `scaled_orbit_unique` — the periodic solution of the cut-off scaled model of
   `SubharmonicOrbit.scaled_orbit` is the only solution with `x(2π/ν) = x(0)` within `r₀` of
-  `toReal w*` at `t = 0`.
+  `PhasePlane.complexIso w*` at `t = 0`.
 * `subharmonic_orbit_unique` — **the subharmonic swing orbit is unique in its tube**: the
   `2π/ν`-periodic swing solution `(δ_ε, δ̇_ε)` with `|δ_ε − √ε Re(w* e^{jνt})| ≤ C ε √ε` stays in
   the tube of radius `√ε r₀`, and every `2π/ν`-periodic swing solution that stays in this tube is
@@ -77,10 +77,10 @@ uniqueness part of Bogoliubov's second theorem `Averaging.exists_periodic_orbit`
       ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ ωn : ℝ, ωn ^ 2 = ν ^ 2 - ε * d →
       ∃ x : ℝ → ℝ², (∀ t, HasDerivAt x (ε • realField (limitCut b d ν (‖wstar‖ + 3)) (x t) t +
           ε ^ 2 • realField (rCut ωn ν d ε (‖wstar‖ + 3)) (x t) t) t) ∧
-        (∀ t, x (t + 2 * Real.pi / ν) = x t) ∧ (∀ t, ‖x t - toReal wstar‖ ≤ C * ε) ∧
+        (∀ t, x (t + 2 * Real.pi / ν) = x t) ∧ (∀ t, ‖x t - PhasePlane.complexIso wstar‖ ≤ C * ε) ∧
         ∀ z : ℝ → ℝ², (∀ t, HasDerivAt z (ε • realField (limitCut b d ν (‖wstar‖ + 3)) (z t) t +
           ε ^ 2 • realField (rCut ωn ν d ε (‖wstar‖ + 3)) (z t) t) t) →
-          z (2 * Real.pi / ν) = z 0 → ‖z 0 - toReal wstar‖ ≤ r₀ → z = x := by
+          z (2 * Real.pi / ν) = z 0 → ‖z 0 - PhasePlane.complexIso wstar‖ ≤ r₀ → z = x := by
   set ρc := ‖wstar‖ + 3 with hρc
   have hρc0 : 0 ≤ ρc := by positivity
   set T := 2 * Real.pi / ν with hT
@@ -131,15 +131,15 @@ uniqueness part of Bogoliubov's second theorem `Averaging.exists_periodic_orbit`
   obtain ⟨h0, hA⟩ := averaged_limitCut_at (b := b) (d := d) (ρc := ρc) hν hw0 (by linarith)
   have hAB := fun v => (toEuclideanCLM_inv_apply' hdet v).1
   have hBA := fun v => (toEuclideanCLM_inv_apply' hdet v).2
-  have hball : ∀ x : ℝ², ‖x - toReal wstar‖ ≤ 1 → ‖x‖ ≤ ‖wstar‖ + 1 := by
+  have hball : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖x‖ ≤ ‖wstar‖ + 1 := by
     intro x hx
-    have := norm_le_norm_add_norm_sub' x (toReal wstar)
-    rw [Saturation.norm_toReal] at this
+    have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
+    rw [PhasePlane.complexIso.norm_map] at this
     linarith
-  have hD : ∀ x : ℝ², ‖x - toReal wstar‖ ≤ 1 → ∀ t,
+  have hD : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ∀ t,
       HasFDerivAt (fun y => realField (limitCut b d ν ρc) y t) (limitDeriv b d ν x t) x :=
     fun x hx t => hasFDerivAt_limitCut (by linarith [hball x hx]) t
-  have hDl : ∀ x y : ℝ², ‖x - toReal wstar‖ ≤ 1 → ‖y - toReal wstar‖ ≤ 1 → ∀ t,
+  have hDl : ∀ x y : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖y - PhasePlane.complexIso wstar‖ ≤ 1 → ∀ t,
       ‖limitDeriv b d ν x t - limitDeriv b d ν y t‖ ≤ L₂ * ‖x - y‖ :=
     fun x y hx hy t => norm_limitDeriv_sub_le hν (hball x hx) (hball y hy) t
   have hερ : 2 * ε * (M + Mr) * T ≤ 1 := by
@@ -190,10 +190,10 @@ uniqueness part of Bogoliubov's second theorem `Averaging.exists_periodic_orbit`
 
 variable {p : Params}
 
-@[tmio T, powerlib_foundation] private theorem norm_toReal_symm' (x : ℝ²) :
-    ‖toReal.symm x‖ = ‖x‖ := by
-  have h := Saturation.norm_toReal (toReal.symm x)
-  rw [ContinuousLinearEquiv.apply_symm_apply] at h
+@[tmio T, powerlib_foundation] private theorem norm_complexIso_symm' (x : ℝ²) :
+    ‖PhasePlane.complexIso.symm x‖ = ‖x‖ := by
+  have h := PhasePlane.complexIso.norm_map (PhasePlane.complexIso.symm x)
+  rw [LinearIsometryEquiv.apply_symm_apply] at h
   exact h.symm
 
 @[tmio T, powerlib_foundation] private theorem exp_period' {ν : ℝ} (hν : 0 < ν) :
@@ -241,62 +241,64 @@ phase-locked state of the averaged limit amplitude equation (`limitAmp b d ν w*
   have hCε : C * ε ≤ 1 := (mul_le_mul_of_nonneg_left hεε₁ hC).trans hCε₁
   obtain ⟨h1, h2, h3, h4⟩ := swing_orbit_of_real hp hν hε hb hd hx hper hbd hCε
   -- the phase-plane point of the orbit
-  have hvdpε : ∀ t, vdp ν t (pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t)
-      (vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t) = ((√ε : ℝ) : ℂ) * toReal.symm (x t) :=
+  have hvdpε : ∀ t, vdp ν t (pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t)
+      (vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t) = ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t) :=
     fun t => vdp_pos_vel' hν.ne' _ t
   refine ⟨_, _, h1, h2, h3, h4, fun t => ?_, ?_⟩
   · rw [hvdpε, ← mul_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le]
-    have e : toReal.symm (x t) - wstar = toReal.symm (x t - toReal wstar) := by
-      simp only [map_sub, ContinuousLinearEquiv.symm_apply_apply]
-    rw [e, norm_toReal_symm']
+    have e : PhasePlane.complexIso.symm (x t) - wstar = PhasePlane.complexIso.symm (x t - PhasePlane.complexIso wstar) := by
+      simp only [map_sub, LinearIsometryEquiv.symm_apply_apply]
+    rw [e, norm_complexIso_symm']
     exact mul_le_mul_of_nonneg_left ((hbd t).trans hCr) hs0.le
   intro δ δ' hδ hδ' hδper htube
   -- the scaled amplitude of `(δ, δ̇)` solves the cut-off scaled model
-  set z : ℝ → ℝ² := fun t => toReal (((√ε : ℝ) : ℂ)⁻¹ * vdp ν t (δ t) (δ' t)) with hz
-  have hzw : ∀ t, ‖toReal.symm (z t) - wstar‖ ≤ r₀ := fun t => by
-    simp only [hz, ContinuousLinearEquiv.symm_apply_apply]
+  set z : ℝ → ℝ² := fun t => PhasePlane.complexIso (((√ε : ℝ) : ℂ)⁻¹ * vdp ν t (δ t) (δ' t)) with hz
+  have hzw : ∀ t, ‖PhasePlane.complexIso.symm (z t) - wstar‖ ≤ r₀ := fun t => by
+    simp only [hz, LinearIsometryEquiv.symm_apply_apply]
     have h5 := htube t
     have e : vdp ν t (δ t) (δ' t) - ((√ε : ℝ) : ℂ) * wstar =
         ((√ε : ℝ) : ℂ) * (((√ε : ℝ) : ℂ)⁻¹ * vdp ν t (δ t) (δ' t) - wstar) := by
       field_simp
     rw [e, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le] at h5
     exact le_of_mul_le_mul_left h5 hs0
-  have hzin : ∀ t, ‖toReal.symm (z t)‖ ≤ ρc := fun t => by
-    have := norm_le_norm_add_norm_sub' (toReal.symm (z t)) wstar
+  have hzin : ∀ t, ‖PhasePlane.complexIso.symm (z t)‖ ≤ ρc := fun t => by
+    have := norm_le_norm_add_norm_sub' (PhasePlane.complexIso.symm (z t)) wstar
     have := hzw t
     rw [hρc]; linarith
   have hzsol : ∀ t, HasDerivAt z (ε • realField (limitCut b d ν ρc) (z t) t +
       ε ^ 2 • realField (rCut (natFreq p) ν d ε ρc) (z t) t) t := by
     intro t
     have h5 := hasDerivAt_scaled_limit hp hν hε hb hd hδ hδ' t
-    have h6 := (toReal : ℂ →L[ℝ] ℝ²).hasFDerivAt.comp_hasDerivAt t h5
+    have h6 := PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t h5
     refine h6.congr_deriv ?_
+    have hcoe (q : ℂ) :
+        PhasePlane.complexIso.toContinuousLinearEquiv q = PhasePlane.complexIso q := rfl
     have hcl := DuffingMathieu.clampC_of_norm_le (hzin t)
-    simp only [hz, ContinuousLinearEquiv.symm_apply_apply] at hcl
+    simp only [hz, LinearIsometryEquiv.symm_apply_apply] at hcl
     simp only [ContinuousLinearEquiv.coe_coe, map_add, map_smul, hz, realField,
-      ContinuousLinearEquiv.symm_apply_apply, limitCut, rCut, DuffingMathieu.cutField, hcl]
+      hcoe, LinearIsometryEquiv.symm_apply_apply, limitCut, rCut, DuffingMathieu.cutField, hcl]
   have hzT : z T = z 0 := by
     have e1 : δ T = δ 0 := by have := (hδper 0).1; rwa [zero_add] at this
     have e2 : δ' T = δ' 0 := by have := (hδper 0).2; rwa [zero_add] at this
     have hE : Complex.exp (-(((ν * T : ℝ) : ℂ) * I)) = 1 := exp_period' hν
     simp only [hz, e1, e2, vdp, hE, mul_zero, Complex.ofReal_zero, zero_mul, neg_zero,
       Complex.exp_zero]
-  have hz0 : ‖z 0 - toReal wstar‖ ≤ r₀ := by
-    rw [← norm_toReal_symm', map_sub]
-    simp only [ContinuousLinearEquiv.symm_apply_apply]
+  have hz0 : ‖z 0 - PhasePlane.complexIso wstar‖ ≤ r₀ := by
+    rw [← norm_complexIso_symm', map_sub]
+    simp only [LinearIsometryEquiv.symm_apply_apply]
     simpa [hz] using hzw 0
   have hzx : z = x := huniq z hzsol hzT hz0
   -- back to the swing model
-  have hδeq : ∀ t, ((√ε : ℝ) : ℂ) * toReal.symm (x t) = vdp ν t (δ t) (δ' t) := fun t => by
+  have hδeq : ∀ t, ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t) = vdp ν t (δ t) (δ' t) := fun t => by
     rw [← hzx]
-    simp only [hz, ContinuousLinearEquiv.symm_apply_apply]
+    simp only [hz, LinearIsometryEquiv.symm_apply_apply]
     field_simp
   constructor
   · funext t
-    show δ t = pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t
+    show δ t = pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t
     rw [hδeq, DuffingMathieu.pos_vdp]
   · funext t
-    show δ' t = vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t
+    show δ' t = vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t
     rw [hδeq, DuffingMathieu.vel_vdp hν.ne']
 
 end powerlib.Synchronous.SubharmonicOrbit

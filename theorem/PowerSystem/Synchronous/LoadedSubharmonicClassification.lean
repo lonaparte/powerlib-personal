@@ -93,10 +93,10 @@ local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
 /-! ## Elementary facts -/
 
-@[tmio T, powerlib_foundation] private theorem norm_toReal_symm₆ (x : ℝ²) :
-    ‖toReal.symm x‖ = ‖x‖ := by
-  have h := Saturation.norm_toReal (toReal.symm x)
-  rw [ContinuousLinearEquiv.apply_symm_apply] at h
+@[tmio T, powerlib_foundation] private theorem norm_complexIso_symm₆ (x : ℝ²) :
+    ‖PhasePlane.complexIso.symm x‖ = ‖x‖ := by
+  have h := PhasePlane.complexIso.norm_map (PhasePlane.complexIso.symm x)
+  rw [LinearIsometryEquiv.apply_symm_apply] at h
   exact h.symm
 
 @[tmio T, powerlib_foundation] private theorem toEuclideanCLM_inv_apply₆
@@ -134,15 +134,15 @@ on the disc of the clamp. -/
         (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) x := by
   rw [SubharmonicOrbit.fieldAverage_realField (fun w => Averaging.PeriodicField.continuous_snd
     (QuadraticCubic.cutSecond_hyp hν hρc0) w)]
-  have hw : ‖toReal.symm x‖ ≤ ρc := by rw [norm_toReal_symm₆]; exact hx
+  have hw : ‖PhasePlane.complexIso.symm x‖ ≤ ρc := by rw [norm_complexIso_symm₆]; exact hx
   have e : Averaging.fieldAverage (QuadraticCubic.cutSecond b (ν ^ 2 - d) k₁ α₂ α₃ ν ρc)
-      (2 * Real.pi / ν) (toReal.symm x) =
+      (2 * Real.pi / ν) (PhasePlane.complexIso.symm x) =
       Averaging.fieldAverage (secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν) (2 * Real.pi / ν)
-        (toReal.symm x) := by
+        (PhasePlane.complexIso.symm x) := by
     simp only [Averaging.fieldAverage, QuadraticCubic.cutSecond,
       DuffingMathieu.clampC_of_norm_le hw]
   rw [e, QuadraticCubic.fieldAverage_secondField hν, show ν ^ 2 - (ν ^ 2 - d) = d by ring,
-    ← Saturation.toReal_ampField, ContinuousLinearEquiv.apply_symm_apply]
+    ← Saturation.complexIso_ampField, LinearIsometryEquiv.apply_symm_apply]
 
 /-! ## The classification for the amplitude equation with an input -/
 
@@ -200,48 +200,48 @@ one period (`input_orbit`, the transformed equation and
     (realField (QuadraticCubic.cutSecond b (ν ^ 2 - d) k10 a20 a30 ν ρc)) T with hF
   -- the zeros in the disc and their nondegeneracy
   set Z : Set ℂ := {w | secondAmp b d k10 a20 a30 ν w = 0 ∧ ‖w‖ ≤ R + 1} with hZ
-  have hsh : ∀ w ∈ Z, F (toReal w) = 0 ∧
+  have hsh : ∀ w ∈ Z, F (PhasePlane.complexIso w) = 0 ∧
       HasFDerivAt F (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ)
-        (secondJac b d k10 a20 a30 ν w)) (toReal w) := fun w hw => by
+        (secondJac b d k10 a20 a30 ν w)) (PhasePlane.complexIso w) := fun w hw => by
     obtain ⟨-, -, -, h0, hA⟩ := second_hyp (ρc := ρc) hν hw.1 (by linarith [hw.2])
     exact ⟨h0, hA⟩
   set K := Metric.closedBall (0 : ℝ²) (R + 1) with hK
   have hKc : IsCompact K := isCompact_closedBall _ _
-  have hzK : ∀ y ∈ K, F y = 0 → toReal.symm y ∈ Z := by
+  have hzK : ∀ y ∈ K, F y = 0 → PhasePlane.complexIso.symm y ∈ Z := by
     intro y hy h0
     rw [Metric.mem_closedBall, dist_zero_right] at hy
     rw [hF, fieldAverage_cutSecond₆ hν hρc0 (by linarith)] at h0
-    have h1 : toReal (secondAmp b d k10 a20 a30 ν (toReal.symm y)) = 0 := by
-      rw [← Saturation.toReal_ampField, ContinuousLinearEquiv.apply_symm_apply]; exact h0
-    refine ⟨by rwa [ContinuousLinearEquiv.map_eq_zero_iff] at h1, ?_⟩
-    rw [norm_toReal_symm₆]; exact hy
+    have h1 : PhasePlane.complexIso (secondAmp b d k10 a20 a30 ν (PhasePlane.complexIso.symm y)) = 0 := by
+      rw [← Saturation.complexIso_ampField, LinearIsometryEquiv.apply_symm_apply]; exact h0
+    refine ⟨by rwa [LinearIsometryEquiv.map_eq_zero_iff] at h1, ?_⟩
+    rw [norm_complexIso_symm₆]; exact hy
   have hFc : Continuous F := Averaging.fieldAverage_continuous hfh
   have hZf : Z.Finite := by
     have hfin := Averaging.zeros_finite_of_isCompact hKc hFc.continuousOn fun y hy h0 => by
       have hw := hzK y hy h0
       obtain ⟨-, hA⟩ := hsh _ hw
-      rw [ContinuousLinearEquiv.apply_symm_apply] at hA
+      rw [LinearIsometryEquiv.apply_symm_apply] at hA
       exact ⟨_, _, hA, fun v => (toEuclideanCLM_inv_apply₆ (hdeg _ hw.1 hw.2) v).2⟩
-    refine (hfin.image toReal.symm).subset fun w hw => ⟨toReal w, ⟨?_, (hsh w hw).1⟩, ?_⟩
-    · rw [Metric.mem_closedBall, dist_zero_right, Saturation.norm_toReal]; exact hw.2
-    · exact ContinuousLinearEquiv.symm_apply_apply _ _
+    refine (hfin.image PhasePlane.complexIso.symm).subset fun w hw => ⟨PhasePlane.complexIso w, ⟨?_, (hsh w hw).1⟩, ?_⟩
+    · rw [Metric.mem_closedBall, dist_zero_right, PhasePlane.complexIso.norm_map]; exact hw.2
+    · exact LinearIsometryEquiv.symm_apply_apply _ _
   have : Finite Z := hZf.to_subtype
   -- the lower bound of the averaged field on the disc
   obtain ⟨c, ρK, hc, hρK, hlow⟩ := Averaging.lower_bound_of_isCompact hKc hFc.continuousOn
-    (ι := Z) (ystar := fun i => toReal i.1)
+    (ι := Z) (ystar := fun i => PhasePlane.complexIso i.1)
     (A := fun i => Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (secondJac b d k10 a20 a30 ν i.1))
     (B := fun i => Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ)
       (secondJac b d k10 a20 a30 ν i.1)⁻¹)
     (fun i => (hsh i.1 i.2).1) (fun i => (hsh i.1 i.2).2)
     (fun i v => (toEuclideanCLM_inv_apply₆ (hdeg i.1 i.2.1 i.2.2) v).2)
-    (fun y hy h0 => ⟨⟨toReal.symm y, hzK y hy h0⟩,
-      (ContinuousLinearEquiv.apply_symm_apply _ _).symm⟩)
+    (fun y hy h0 => ⟨⟨PhasePlane.complexIso.symm y, hzK y hy h0⟩,
+      (LinearIsometryEquiv.apply_symm_apply _ _).symm⟩)
   -- the orbit of each zero
   have hO := fun i : Z => input_orbit hν hK1 hK2 hK3 hA2 hA3 hK0 hmu hlu i.2.1
     (hdeg i.1 i.2.1 i.2.2)
   choose εf Cf rf hεf hCf hrf horbf using hO
-  obtain ⟨ε₁, hε₁0, hε₁⟩ := PH.exists_pos_lower _ hεf
-  obtain ⟨r₁, hr₁0, hr₁⟩ := PH.exists_pos_lower _ hrf
+  obtain ⟨ε₁, hε₁0, hε₁⟩ := Averaging.exists_pos_lower _ hεf
+  obtain ⟨r₁, hr₁0, hr₁⟩ := Averaging.exists_pos_lower _ hrf
   obtain ⟨C, hC0, hC⟩ := exists_ge_all₆ Cf
   set r₀ := min r₁ (1 / 2) with hr₀
   have hr₀0 : 0 < r₀ := lt_min hr₁0 (by norm_num)
@@ -394,15 +394,17 @@ one period (`input_orbit`, the transformed equation and
     have hTRε := hTR ε hε hε1 k₁ α₂ α₃ U hk₁ hα₂ hα₃ hA2' hA3' hK0'
       (fun w t hw => hU w t (hw.trans (by linarith)))
       (fun w w' t hw hw' => hUl w w' t (hw.trans (by linarith)) (hw'.trans (by linarith)))
-    have hxW : ∀ t ∈ Icc 0 (0 + T), HasDerivAt (fun s => toReal (W s))
+    have hxW : ∀ t ∈ Icc 0 (0 + T), HasDerivAt (fun s => PhasePlane.complexIso (W s))
         (ε • realField (QuadraticCubic.cutSecond b (ν ^ 2 - d) k10 a20 a30 ν ρc)
-          (toReal (W t)) t + toReal (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (z t) t)) t := by
+          (PhasePlane.complexIso (W t)) t + PhasePlane.complexIso (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (z t) t)) t := by
       intro t ht
       rw [zero_add] at ht
       have hwn : ‖z t‖ < ρc := by linarith [hzn t ht]
       have hD := hasDerivAt_Wmap_input (b := b) (d := d) (k₁ := k₁) (α₃ := α₃) hν hε (hz t) hwn
-      have hD' := (toReal : ℂ →L[ℝ] ℝ²).hasFDerivAt.comp_hasDerivAt t hD
+      have hD' := PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t hD
       refine hD'.congr_deriv ?_
+      have hcoe (q : ℂ) :
+          PhasePlane.complexIso.toContinuousLinearEquiv q = PhasePlane.complexIso q := rfl
       have hcl' : clampC ρc (z t) = z t := DuffingMathieu.clampC_of_norm_le hwn.le
       have hWeq : W t = z t - √ε • nearId α₂ ν (z t) t := by
         simp only [hWdef, Wmap, hcl']
@@ -410,48 +412,48 @@ one period (`input_orbit`, the transformed equation and
         have := norm_le_norm_add_norm_sub' (W t) (z t)
         linarith [hWD t, hzn t ht]
       have hf : realField (QuadraticCubic.cutSecond b (ν ^ 2 - d) k10 a20 a30 ν ρc)
-          (toReal (W t)) t =
-          toReal (secondField b (ν ^ 2 - d) k10 a20 a30 ν (z t - √ε • nearId α₂ ν (z t) t) t) := by
-        simp only [realField, ContinuousLinearEquiv.symm_apply_apply, QuadraticCubic.cutSecond]
+          (PhasePlane.complexIso (W t)) t =
+          PhasePlane.complexIso (secondField b (ν ^ 2 - d) k10 a20 a30 ν (z t - √ε • nearId α₂ ν (z t) t) t) := by
+        simp only [realField, LinearIsometryEquiv.symm_apply_apply, QuadraticCubic.cutSecond]
         rw [DuffingMathieu.clampC_of_norm_le hWn, hWeq]
-      rw [hf, ContinuousLinearEquiv.coe_coe, ← map_smul, ← map_add]
+      rw [hf, ContinuousLinearEquiv.coe_coe, ← map_smul, ← map_add, hcoe]
       congr 1
       simp only [transRem, transIn]
       abel
     have hq : ∀ t ∈ Icc 0 (0 + T),
-        ‖toReal (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (z t) t)‖ ≤ ε * √ε * Mq := by
+        ‖PhasePlane.complexIso (transRem b d k₁ α₂ α₃ k10 a20 a30 ν ε U (z t) t)‖ ≤ ε * √ε * Mq := by
       intro t ht
       rw [zero_add] at ht
-      rw [Saturation.norm_toReal]
+      rw [PhasePlane.complexIso.norm_map]
       have hn : ‖z t‖ ≤ R + 1 := by linarith [hzn t ht]
       exact (hTRε (z t) (z t) t hn hn).1
-    have hWT : toReal (W (0 + T)) = toReal (W 0) := by
+    have hWT : PhasePlane.complexIso (W (0 + T)) = PhasePlane.complexIso (W 0) := by
       simp only [hWdef, zero_add]
       rw [hzT, show T = 0 + 2 * Real.pi / ν by rw [zero_add], Wmap_periodic hν]
     have hav := Averaging.perturbed_periodic_fieldAverage_le hfh hε.le
       (mul_le_of_le_one_right hε.le hs1) (by rw [sq]; exact mul_le_mul_of_nonneg_left hεs hε.le)
       hMq hxW hq hWT
     -- `W(0)` is near a zero
-    have hav' : T * ‖F (toReal (W 0))‖ ≤ √ε * CS := by
-      have h1 : ε * (T * ‖F (toReal (W 0))‖) ≤ ε * (√ε * CS) := by
-        calc ε * (T * ‖F (toReal (W 0))‖) ≤ ε * √ε * CS := hav
+    have hav' : T * ‖F (PhasePlane.complexIso (W 0))‖ ≤ √ε * CS := by
+      have h1 : ε * (T * ‖F (PhasePlane.complexIso (W 0))‖) ≤ ε * (√ε * CS) := by
+        calc ε * (T * ‖F (PhasePlane.complexIso (W 0))‖) ≤ ε * √ε * CS := hav
           _ = ε * (√ε * CS) := by ring
       exact le_of_mul_le_mul_left h1 hε
-    have hW0K : toReal (W 0) ∈ K := by
-      rw [hK, Metric.mem_closedBall, dist_zero_right, Saturation.norm_toReal]
+    have hW0K : PhasePlane.complexIso (W 0) ∈ K := by
+      rw [hK, Metric.mem_closedBall, dist_zero_right, PhasePlane.complexIso.norm_map]
       have := norm_le_norm_add_norm_sub' (W 0) (z 0)
       linarith [hWD 0, hzR]
     rcases hlow _ hW0K with h | ⟨i, hi⟩
     · exfalso
-      have h1 : c * ρK * T ≤ T * ‖F (toReal (W 0))‖ := by
+      have h1 : c * ρK * T ≤ T * ‖F (PhasePlane.complexIso (W 0))‖ := by
         rw [mul_comm T]; exact mul_le_mul_of_nonneg_right h hT0.le
       linarith
     · have h1 : ‖W 0 - i.1‖ ≤ √ε * (CS / (c * T)) := by
         have h2 : c * T * ‖W 0 - i.1‖ ≤ √ε * CS := by
-          have e : ‖toReal (W 0) - toReal i.1‖ = ‖W 0 - i.1‖ := by
-            rw [← map_sub, Saturation.norm_toReal]
-          calc c * T * ‖W 0 - i.1‖ = T * (c * ‖toReal (W 0) - toReal i.1‖) := by rw [e]; ring
-            _ ≤ T * ‖F (toReal (W 0))‖ := mul_le_mul_of_nonneg_left hi hT0.le
+          have e : ‖PhasePlane.complexIso (W 0) - PhasePlane.complexIso i.1‖ = ‖W 0 - i.1‖ := by
+            rw [← map_sub, PhasePlane.complexIso.norm_map]
+          calc c * T * ‖W 0 - i.1‖ = T * (c * ‖PhasePlane.complexIso (W 0) - PhasePlane.complexIso i.1‖) := by rw [e]; ring
+            _ ≤ T * ‖F (PhasePlane.complexIso (W 0))‖ := mul_le_mul_of_nonneg_left hi hT0.le
             _ ≤ √ε * CS := hav'
         calc ‖W 0 - i.1‖ = c * T * ‖W 0 - i.1‖ / (c * T) := by field_simp
           _ ≤ √ε * CS / (c * T) := by gcongr

@@ -73,7 +73,7 @@ Results.
   the second-order part is Lipschitz and bounded on discs, uniformly in `0 < ε ≤ 1`, and
   `2π/ν`-periodic.
 * `realField`, `realField_hyp`, `fieldAverage_realField`, `hasFDerivAt_realField`,
-  `norm_conj_toReal_le` — fields read in the real coordinates.
+  `norm_conj_complexIso_le` — fields read in the real coordinates.
 * `limitAmp`, `limitJac`, `fieldAverage_limitField`, `limitCut`, `rCut`, `rCut_hyp`,
   `limitDeriv`, `hasFDerivAt_limitCut`, `norm_limitDeriv_sub_le`, `continuous_limitDeriv`,
   `fieldAverage_limitCut`, `averaged_limitCut_at` — the hypotheses of Bogoliubov's theorem for the
@@ -672,14 +672,14 @@ def rBound (ν d K r : ℝ) : ℝ := |d| / ν * (r ^ 3 / 6 + r) + K / ν * (r ^ 
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
-@[tmio T, powerlib_foundation] private theorem norm_toReal_symm (x : ℝ²) :
-    ‖toReal.symm x‖ = ‖x‖ := by
-  have h := Saturation.norm_toReal (toReal.symm x)
-  rw [ContinuousLinearEquiv.apply_symm_apply] at h
+@[tmio T, powerlib_foundation] private theorem norm_complexIso_symm (x : ℝ²) :
+    ‖PhasePlane.complexIso.symm x‖ = ‖x‖ := by
+  have h := PhasePlane.complexIso.norm_map (PhasePlane.complexIso.symm x)
+  rw [LinearIsometryEquiv.apply_symm_apply] at h
   exact h.symm
 
 /-- A field on `ℂ` read in the real coordinates `(Re w, Im w)`. -/
-def realField (g : ℂ → ℝ → ℂ) (x : ℝ²) (t : ℝ) : ℝ² := toReal (g (toReal.symm x) t)
+def realField (g : ℂ → ℝ → ℂ) (x : ℝ²) (t : ℝ) : ℝ² := PhasePlane.complexIso (g (PhasePlane.complexIso.symm x) t)
 
 /-- **The hypotheses of `Averaging.kbm_first_order` survive the real coordinates.** -/
 @[tmio T, powerlib_foundation] theorem realField_hyp {g : ℂ → ℝ → ℂ} {T ℓ M : ℝ}
@@ -692,41 +692,42 @@ def realField (g : ℂ → ℝ → ℂ) (x : ℝ²) (t : ℝ) : ℝ² := toReal 
   refine ⟨hg.1, hg.2.1, ?_, fun x t => by simp only [realField, hg.2.2.2.1], fun x y t => ?_,
     fun x t => ?_⟩
   · have : Function.uncurry (realField g) =
-        (fun q : ℂ × ℝ => toReal (g q.1 q.2)) ∘ fun q : ℝ² × ℝ => (toReal.symm q.1, q.2) := by
+        (fun q : ℂ × ℝ => PhasePlane.complexIso (g q.1 q.2)) ∘ fun q : ℝ² × ℝ => (PhasePlane.complexIso.symm q.1, q.2) := by
       funext q; rfl
     rw [this]
-    exact (toReal.continuous.comp hg.2.2.1).comp
-      ((toReal.symm.continuous.comp continuous_fst).prodMk continuous_snd)
+    exact (PhasePlane.complexIso.continuous.comp hg.2.2.1).comp
+      ((PhasePlane.complexIso.symm.continuous.comp continuous_fst).prodMk continuous_snd)
   · simp only [realField]
-    rw [← map_sub, Saturation.norm_toReal, ← norm_toReal_symm (x - y), map_sub]
+    rw [← map_sub, PhasePlane.complexIso.norm_map, ← norm_complexIso_symm (x - y), map_sub]
     exact hg.2.2.2.2.1 _ _ _
   · simp only [realField]
-    rw [Saturation.norm_toReal]
+    rw [PhasePlane.complexIso.norm_map]
     exact hg.2.2.2.2.2 _ _
 
 /-- The period average commutes with the real coordinates. -/
 @[tmio T, powerlib_foundation] theorem fieldAverage_realField {g : ℂ → ℝ → ℂ} {T : ℝ}
     (hg : ∀ w, Continuous (g w)) (x : ℝ²) :
     Averaging.fieldAverage (realField g) T x =
-      toReal (Averaging.fieldAverage g T (toReal.symm x)) := by
+      PhasePlane.complexIso (Averaging.fieldAverage g T (PhasePlane.complexIso.symm x)) := by
   simp only [Averaging.fieldAverage, realField, map_smul]
   congr 1
-  exact ContinuousLinearMap.intervalIntegral_comp_comm (toReal : ℂ →L[ℝ] ℝ²)
+  exact ContinuousLinearMap.intervalIntegral_comp_comm PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap
     ((hg _).intervalIntegrable _ _)
 
 /-- The derivative of a field read in the real coordinates. -/
 @[tmio T, powerlib_foundation] theorem hasFDerivAt_realField {g : ℂ → ℝ → ℂ} {D : ℂ →L[ℝ] ℂ}
-    {x : ℝ²} {t : ℝ} (h : HasFDerivAt (fun w => g w t) D (toReal.symm x)) :
+    {x : ℝ²} {t : ℝ} (h : HasFDerivAt (fun w => g w t) D (PhasePlane.complexIso.symm x)) :
     HasFDerivAt (fun y => realField g y t)
-      ((toReal : ℂ →L[ℝ] ℝ²).comp (D.comp (toReal.symm : ℝ² →L[ℝ] ℂ))) x :=
-  toReal.hasFDerivAt.comp x (h.comp x toReal.symm.hasFDerivAt)
+      (PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap.comp (D.comp PhasePlane.complexIso.symm.toContinuousLinearEquiv.toContinuousLinearMap)) x :=
+  PhasePlane.complexIso.toContinuousLinearEquiv.hasFDerivAt.comp x (h.comp x PhasePlane.complexIso.symm.toContinuousLinearEquiv.hasFDerivAt)
 
 /-- The real-coordinate conjugate of an operator has the same norm bound. -/
-@[tmio T, powerlib_foundation] theorem norm_conj_toReal_le (D : ℂ →L[ℝ] ℂ) :
-    ‖(toReal : ℂ →L[ℝ] ℝ²).comp (D.comp (toReal.symm : ℝ² →L[ℝ] ℂ))‖ ≤ ‖D‖ := by
+@[tmio T, powerlib_foundation] theorem norm_conj_complexIso_le (D : ℂ →L[ℝ] ℂ) :
+    ‖PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap.comp (D.comp PhasePlane.complexIso.symm.toContinuousLinearEquiv.toContinuousLinearMap)‖ ≤ ‖D‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun h => ?_
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
-  rw [Saturation.norm_toReal, ← norm_toReal_symm h]
+  change ‖PhasePlane.complexIso (D (PhasePlane.complexIso.symm h))‖ ≤ ‖D‖ * ‖h‖
+  rw [PhasePlane.complexIso.norm_map, ← norm_complexIso_symm h]
   exact D.le_opNorm _
 
 /-! ## The scaled swing model in the hypotheses of Bogoliubov's theorem -/
@@ -738,7 +739,7 @@ abbrev limitAmp (b d ν : ℝ) : ℂ → ℂ :=
 
 /-- The Jacobian of the averaged limit field at `w` in the real coordinates `(Re w, Im w)`. -/
 abbrev limitJac (b d ν : ℝ) (w : ℂ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  ampJacobian (b / 2) (d / (2 * ν)) (I * ((ν / 4 : ℝ) : ℂ)) 0 (-ν / 16) (toReal w)
+  ampJacobian (b / 2) (d / (2 * ν)) (I * ((ν / 4 : ℝ) : ℂ)) 0 (-ν / 16) (PhasePlane.complexIso w)
 
 /-- The period average of the limit field is the averaged limit amplitude field. -/
 @[tmio M, powerlib_foundation] theorem fieldAverage_limitField {b d ν : ℝ} (hν : 0 < ν) (w : ℂ) :
@@ -778,8 +779,8 @@ def rCut (ωn ν d ε ρc : ℝ) (w : ℂ) (t : ℝ) : ℂ := rfull ωn ν d ε 
 
 /-- The derivative of the cut-off limit field in the real coordinates. -/
 def limitDeriv (b d ν : ℝ) (x : ℝ²) (t : ℝ) : ℝ² →L[ℝ] ℝ² :=
-  (toReal : ℂ →L[ℝ] ℝ²).comp ((vdpDeriv b (ν ^ 2 - d) (ν ^ 2) (-(ν ^ 2) / 6) ν (toReal.symm x)
-    t).comp (toReal.symm : ℝ² →L[ℝ] ℂ))
+  PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap.comp ((vdpDeriv b (ν ^ 2 - d) (ν ^ 2) (-(ν ^ 2) / 6) ν (PhasePlane.complexIso.symm x)
+    t).comp PhasePlane.complexIso.symm.toContinuousLinearEquiv.toContinuousLinearMap)
 
 @[tmio T, powerlib_foundation] private theorem clampC_eventually {ρc : ℝ} {w : ℂ} (hw : ‖w‖ < ρc) :
     ∀ᶠ z in 𝓝 w, DuffingMathieu.clampC ρc z = z := by
@@ -793,8 +794,8 @@ def limitDeriv (b d ν : ℝ) (x : ℝ²) (t : ℝ) : ℝ² →L[ℝ] ℝ² :=
     (hx : ‖x‖ < ρc) (t : ℝ) :
     HasFDerivAt (fun y => realField (limitCut b d ν ρc) y t) (limitDeriv b d ν x t) x := by
   apply hasFDerivAt_realField
-  have hw : ‖toReal.symm x‖ < ρc := by rw [norm_toReal_symm]; exact hx
-  refine (hasFDerivAt_vdpField b (ν ^ 2 - d) (ν ^ 2) (-(ν ^ 2) / 6) ν (toReal.symm x)
+  have hw : ‖PhasePlane.complexIso.symm x‖ < ρc := by rw [norm_complexIso_symm]; exact hx
+  refine (hasFDerivAt_vdpField b (ν ^ 2 - d) (ν ^ 2) (-(ν ^ 2) / 6) ν (PhasePlane.complexIso.symm x)
     t).congr_of_eventuallyEq ?_
   filter_upwards [clampC_eventually hw] with z hz
   simp only [limitCut, DuffingMathieu.cutField, hz]
@@ -803,16 +804,16 @@ def limitDeriv (b d ν : ℝ) (x : ℝ²) (t : ℝ) : ℝ² →L[ℝ] ℝ² :=
     {x y : ℝ²} (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r) (t : ℝ) :
     ‖limitDeriv b d ν x t - limitDeriv b d ν y t‖ ≤ ν * r * ‖x - y‖ := by
   have e : limitDeriv b d ν x t - limitDeriv b d ν y t =
-      (toReal : ℂ →L[ℝ] ℝ²).comp ((vdpDeriv b (ν ^ 2 - d) (ν ^ 2) (-(ν ^ 2) / 6) ν (toReal.symm x)
-        t - vdpDeriv b (ν ^ 2 - d) (ν ^ 2) (-(ν ^ 2) / 6) ν (toReal.symm y) t).comp
-        (toReal.symm : ℝ² →L[ℝ] ℂ)) := by
+      PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap.comp ((vdpDeriv b (ν ^ 2 - d) (ν ^ 2) (-(ν ^ 2) / 6) ν (PhasePlane.complexIso.symm x)
+        t - vdpDeriv b (ν ^ 2 - d) (ν ^ 2) (-(ν ^ 2) / 6) ν (PhasePlane.complexIso.symm y) t).comp
+        PhasePlane.complexIso.symm.toContinuousLinearEquiv.toContinuousLinearMap) := by
     simp only [limitDeriv, ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_sub]
   rw [e]
-  refine (norm_conj_toReal_le _).trans ?_
+  refine (norm_conj_complexIso_le _).trans ?_
   have h := norm_vdpDeriv_sub_le (b := b) (k₀ := ν ^ 2 - d) (k₁ := ν ^ 2) (γ := -(ν ^ 2) / 6) hν
-    (r := r) (z := toReal.symm x) (w := toReal.symm y) (by rw [norm_toReal_symm]; exact hx)
-    (by rw [norm_toReal_symm]; exact hy) t
-  rw [← map_sub, norm_toReal_symm] at h
+    (r := r) (z := PhasePlane.complexIso.symm x) (w := PhasePlane.complexIso.symm y) (by rw [norm_complexIso_symm]; exact hx)
+    (by rw [norm_complexIso_symm]; exact hy) t
+  rw [← map_sub, norm_complexIso_symm] at h
   refine h.trans (le_of_eq ?_)
   rw [abs_div, abs_neg, abs_of_nonneg (sq_nonneg ν)]
   field_simp; ring
@@ -821,7 +822,7 @@ def limitDeriv (b d ν : ℝ) (x : ℝ²) (t : ℝ) : ℝ² →L[ℝ] ℝ² :=
     Continuous (limitDeriv b d ν x) := by
   refine continuous_clm_apply.mpr fun h => ?_
   simp only [limitDeriv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
-  exact toReal.continuous.comp ((continuous_clm_apply.mp (continuous_vdpDeriv _ _ _ _ _ _)) _)
+  exact PhasePlane.complexIso.continuous.comp ((continuous_clm_apply.mp (continuous_vdpDeriv _ _ _ _ _ _)) _)
 
 /-- Near the averaged state the period average of the cut-off field in real coordinates is the
 real averaged limit field `ampSystem`. -/
@@ -832,32 +833,32 @@ real averaged limit field `ampSystem`. -/
   rw [fieldAverage_realField (fun w => Averaging.PeriodicField.continuous_snd
     (DuffingMathieu.cutField_hyp (b := b) (k₀ := ν ^ 2 - d) (k₁ := ν ^ 2)
       (γ := -(ν ^ 2) / 6) hν (ρ := ρc) ((norm_nonneg _).trans hx)) w)]
-  have hw : ‖toReal.symm x‖ ≤ ρc := by rw [norm_toReal_symm]; exact hx
-  have e : Averaging.fieldAverage (limitCut b d ν ρc) (2 * Real.pi / ν) (toReal.symm x) =
-      Averaging.fieldAverage (limitField b d ν) (2 * Real.pi / ν) (toReal.symm x) := by
+  have hw : ‖PhasePlane.complexIso.symm x‖ ≤ ρc := by rw [norm_complexIso_symm]; exact hx
+  have e : Averaging.fieldAverage (limitCut b d ν ρc) (2 * Real.pi / ν) (PhasePlane.complexIso.symm x) =
+      Averaging.fieldAverage (limitField b d ν) (2 * Real.pi / ν) (PhasePlane.complexIso.symm x) := by
     simp only [Averaging.fieldAverage, limitCut, DuffingMathieu.cutField,
       DuffingMathieu.clampC_of_norm_le hw]
-  rw [e, fieldAverage_limitField hν, ← Saturation.toReal_ampField,
-    ContinuousLinearEquiv.apply_symm_apply]
+  rw [e, fieldAverage_limitField hν, ← Saturation.complexIso_ampField,
+    LinearIsometryEquiv.apply_symm_apply]
 
 /-- At a phase-locked state `w*` (`‖w*‖ < ρc`) the averaged cut-off field in real coordinates
 vanishes and has the derivative `limitJac b d ν w*`. -/
 @[tmio M, powerlib_foundation] theorem averaged_limitCut_at {b d ν ρc : ℝ} (hν : 0 < ν)
     {wstar : ℂ} (hw0 : limitAmp b d ν wstar = 0) (hρc : ‖wstar‖ < ρc) :
-    Averaging.fieldAverage (realField (limitCut b d ν ρc)) (2 * Real.pi / ν) (toReal wstar) = 0 ∧
+    Averaging.fieldAverage (realField (limitCut b d ν ρc)) (2 * Real.pi / ν) (PhasePlane.complexIso wstar) = 0 ∧
       HasFDerivAt (Averaging.fieldAverage (realField (limitCut b d ν ρc)) (2 * Real.pi / ν))
-        (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (limitJac b d ν wstar)) (toReal wstar) := by
-  have hy : ‖toReal wstar‖ < ρc := by rw [Saturation.norm_toReal]; exact hρc
+        (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (limitJac b d ν wstar)) (PhasePlane.complexIso wstar) := by
+  have hy : ‖PhasePlane.complexIso wstar‖ < ρc := by rw [PhasePlane.complexIso.norm_map]; exact hρc
   refine ⟨?_, ?_⟩
-  · rw [fieldAverage_limitCut hν hy.le, Saturation.toReal_ampField]
-    show toReal (limitAmp b d ν wstar) = 0
+  · rw [fieldAverage_limitCut hν hy.le, Saturation.complexIso_ampField]
+    show PhasePlane.complexIso (limitAmp b d ν wstar) = 0
     rw [hw0, map_zero]
   · refine (Saturation.hasFDerivAt_ampSystem _ _ _ _ _ _).congr_of_eventuallyEq ?_
-    filter_upwards [Metric.ball_mem_nhds (toReal wstar) (sub_pos.mpr hy)] with x hx
+    filter_upwards [Metric.ball_mem_nhds (PhasePlane.complexIso wstar) (sub_pos.mpr hy)] with x hx
     rw [Metric.mem_ball, dist_eq_norm] at hx
     apply fieldAverage_limitCut hν
-    have := norm_le_norm_add_norm_sub' x (toReal wstar)
-    linarith [norm_sub_rev x (toReal wstar)]
+    have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
+    linarith [norm_sub_rev x (PhasePlane.complexIso wstar)]
 
 @[tmio T, powerlib_foundation] private theorem toEuclideanCLM_inv_apply
     {J : Matrix (Fin 2) (Fin 2) ℝ} (hJ : J.det ≠ 0) (v : ℝ²) :
@@ -883,7 +884,7 @@ of the cut-off scaled model). -/
       ωn ^ 2 = ν ^ 2 - ε * d →
       ∃ x : ℝ → ℝ², (∀ t, HasDerivAt x (ε • realField (limitCut b d ν (‖wstar‖ + 3)) (x t) t +
           ε ^ 2 • realField (rCut ωn ν d ε (‖wstar‖ + 3)) (x t) t) t) ∧
-        (∀ t, x (t + 2 * Real.pi / ν) = x t) ∧ ∀ t, ‖x t - toReal wstar‖ ≤ C * ε := by
+        (∀ t, x (t + 2 * Real.pi / ν) = x t) ∧ ∀ t, ‖x t - PhasePlane.complexIso wstar‖ ≤ C * ε := by
   set ρc := ‖wstar‖ + 3 with hρc
   have hρc0 : 0 ≤ ρc := by positivity
   set T := 2 * Real.pi / ν with hT
@@ -933,15 +934,15 @@ of the cut-off scaled model). -/
   obtain ⟨h0, hA⟩ := averaged_limitCut_at (b := b) (d := d) (ρc := ρc) hν hw0 (by linarith)
   have hAB := fun v => (toEuclideanCLM_inv_apply hdet v).1
   have hBA := fun v => (toEuclideanCLM_inv_apply hdet v).2
-  have hball : ∀ x : ℝ², ‖x - toReal wstar‖ ≤ 1 → ‖x‖ ≤ ‖wstar‖ + 1 := by
+  have hball : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖x‖ ≤ ‖wstar‖ + 1 := by
     intro x hx
-    have := norm_le_norm_add_norm_sub' x (toReal wstar)
-    rw [Saturation.norm_toReal] at this
+    have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
+    rw [PhasePlane.complexIso.norm_map] at this
     linarith
-  have hD : ∀ x : ℝ², ‖x - toReal wstar‖ ≤ 1 → ∀ t,
+  have hD : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ∀ t,
       HasFDerivAt (fun y => realField (limitCut b d ν ρc) y t) (limitDeriv b d ν x t) x :=
     fun x hx t => hasFDerivAt_limitCut (by linarith [hball x hx]) t
-  have hDl : ∀ x y : ℝ², ‖x - toReal wstar‖ ≤ 1 → ‖y - toReal wstar‖ ≤ 1 → ∀ t,
+  have hDl : ∀ x y : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖y - PhasePlane.complexIso wstar‖ ≤ 1 → ∀ t,
       ‖limitDeriv b d ν x t - limitDeriv b d ν y t‖ ≤ L₂ * ‖x - y‖ :=
     fun x y hx hy t => norm_limitDeriv_sub_le hν (hball x hx) (hball y hy) t
   have hερ : 2 * ε * (M + Mr) * T ≤ 1 := by
@@ -979,15 +980,19 @@ coordinates, a solution of the scaled limit form of the swing model. -/
 @[tmio M, powerlib_domain] theorem uncut_of_real {b d ν ωn ε ρc : ℝ} {x : ℝ → ℝ²} (t : ℝ)
     (hx : HasDerivAt x (ε • realField (limitCut b d ν ρc) (x t) t +
       ε ^ 2 • realField (rCut ωn ν d ε ρc) (x t) t) t) (hxb : ‖x t‖ ≤ ρc) :
-    HasDerivAt (fun t => toReal.symm (x t))
-      (ε • limitField b d ν (toReal.symm (x t)) t +
-        ε ^ 2 • rfull ωn ν d ε (toReal.symm (x t)) t) t := by
-  have h := toReal.symm.hasFDerivAt.comp_hasDerivAt t hx
-  have hw : ‖toReal.symm (x t)‖ ≤ ρc := by rw [norm_toReal_symm]; exact hxb
+    HasDerivAt (fun t => PhasePlane.complexIso.symm (x t))
+      (ε • limitField b d ν (PhasePlane.complexIso.symm (x t)) t +
+        ε ^ 2 • rfull ωn ν d ε (PhasePlane.complexIso.symm (x t)) t) t := by
+  have h := PhasePlane.complexIso.symm.toContinuousLinearEquiv.hasFDerivAt.comp_hasDerivAt t hx
+  have hw : ‖PhasePlane.complexIso.symm (x t)‖ ≤ ρc := by rw [norm_complexIso_symm]; exact hxb
+  have hsymm (z : ℂ) :
+      PhasePlane.complexIso.symm.toContinuousLinearEquiv
+          (PhasePlane.complexIso z) = z := by
+    exact PhasePlane.complexIso.symm_apply_apply z
   convert h using 1
   · rfl
   · rw [ContinuousLinearEquiv.coe_coe, map_add, map_smul, map_smul]
-    simp only [realField, ContinuousLinearEquiv.symm_apply_apply, limitCut, rCut,
+    simp only [realField, hsymm, limitCut, rCut,
       DuffingMathieu.cutField, DuffingMathieu.clampC_of_norm_le hw]
 
 @[tmio T, powerlib_foundation] private theorem vel_period {ν : ℝ} (hν : 0 < ν) (w : ℂ) (t : ℝ) :
@@ -1000,33 +1005,33 @@ coordinates, a solution of the scaled limit form of the swing model. -/
   simp only [vel, he]
 
 /-- The swing solution carried by a periodic solution `x` of the cut-off real system that stays
-within `C ε ≤ 1` of `toReal w*`: `δ = pos ν (√ε w) t`, `δ̇ = vel ν (√ε w) t`, `w = toReal⁻¹ x`. -/
+within `C ε ≤ 1` of `PhasePlane.complexIso w*`: `δ = pos ν (√ε w) t`, `δ̇ = vel ν (√ε w) t`, `w = PhasePlane.complexIso⁻¹ x`. -/
 @[tmio M, powerlib_domain] theorem swing_orbit_of_real (hp : p.Pos) {ν b d ε C : ℝ} (hν : 0 < ν)
     (hε : 0 < ε) (hb : 2 * p.dampingRatio * natFreq p = ε * b)
     (hd : natFreq p ^ 2 = ν ^ 2 - ε * d) {wstar : ℂ} {x : ℝ → ℝ²}
     (hx : ∀ t, HasDerivAt x (ε • realField (limitCut b d ν (‖wstar‖ + 3)) (x t) t +
       ε ^ 2 • realField (rCut (natFreq p) ν d ε (‖wstar‖ + 3)) (x t) t) t)
-    (hper : ∀ t, x (t + 2 * Real.pi / ν) = x t) (hbd : ∀ t, ‖x t - toReal wstar‖ ≤ C * ε)
+    (hper : ∀ t, x (t + 2 * Real.pi / ν) = x t) (hbd : ∀ t, ‖x t - PhasePlane.complexIso wstar‖ ≤ C * ε)
     (hCε : C * ε ≤ 1) :
-    (∀ t, HasDerivAt (fun t => pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t)
-      (vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t) t) ∧
-    (∀ t, HasDerivAt (fun t => vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t)
+    (∀ t, HasDerivAt (fun t => pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t)
+      (vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t) t) ∧
+    (∀ t, HasDerivAt (fun t => vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t)
       ((frozen p (modKs p ε (2 * ν)) t).toSwing.accel
-        (pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t)
-        (vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t)) t) ∧
-    (∀ t, pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x (t + 2 * Real.pi / ν))) (t + 2 * Real.pi / ν) =
-        pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t ∧
-      vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x (t + 2 * Real.pi / ν))) (t + 2 * Real.pi / ν) =
-        vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t) ∧
-    ∀ t, |pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x t)) t -
+        (pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t)
+        (vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t)) t) ∧
+    (∀ t, pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x (t + 2 * Real.pi / ν))) (t + 2 * Real.pi / ν) =
+        pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t ∧
+      vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x (t + 2 * Real.pi / ν))) (t + 2 * Real.pi / ν) =
+        vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t) ∧
+    ∀ t, |pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t -
       √ε * (wstar * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re| ≤ C * ε * √ε := by
   have hxb : ∀ t, ‖x t‖ ≤ ‖wstar‖ + 3 := by
     intro t
-    have := norm_le_norm_add_norm_sub' (x t) (toReal wstar)
-    rw [Saturation.norm_toReal] at this
+    have := norm_le_norm_add_norm_sub' (x t) (PhasePlane.complexIso wstar)
+    rw [PhasePlane.complexIso.norm_map] at this
     linarith [hbd t]
   have hw := fun t => uncut_of_real t (hx t) (hxb t)
-  have hsw := fun t => swing_of_scaled hp hν hε hb hd (w := fun t => toReal.symm (x t)) t (hw t)
+  have hsw := fun t => swing_of_scaled hp hν hε hb hd (w := fun t => PhasePlane.complexIso.symm (x t)) t (hw t)
   refine ⟨fun t => (hsw t).1, fun t => (hsw t).2, fun t => ?_, fun t => ?_⟩
   · rw [hper t]
     exact ⟨pos_period hν _ t, vel_period hν _ t⟩
@@ -1036,12 +1041,12 @@ within `C ε ≤ 1` of `toReal w*`: `δ = pos ν (√ε w) t`, `δ̇ = vel ν (�
     rw [e]
     refine (abs_pos_sub_le' ν _ _ t).trans ?_
     rw [← mul_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0]
-    have h1 : ‖toReal.symm (x t) - wstar‖ ≤ C * ε := by
-      have : toReal.symm (x t) - wstar = toReal.symm (x t - toReal wstar) := by
-        simp only [map_sub, ContinuousLinearEquiv.symm_apply_apply]
-      rw [this, norm_toReal_symm]
+    have h1 : ‖PhasePlane.complexIso.symm (x t) - wstar‖ ≤ C * ε := by
+      have : PhasePlane.complexIso.symm (x t) - wstar = PhasePlane.complexIso.symm (x t - PhasePlane.complexIso wstar) := by
+        simp only [map_sub, LinearIsometryEquiv.symm_apply_apply]
+      rw [this, norm_complexIso_symm]
       exact hbd t
-    calc √ε * ‖toReal.symm (x t) - wstar‖ ≤ √ε * (C * ε) := mul_le_mul_of_nonneg_left h1 hs0
+    calc √ε * ‖PhasePlane.complexIso.symm (x t) - wstar‖ ≤ √ε * (C * ε) := mul_le_mul_of_nonneg_left h1 hs0
       _ = C * ε * √ε := by ring
 
 /-- **The saturated half-frequency oscillation is a periodic solution of the swing model.**
@@ -1208,33 +1213,33 @@ angle and speed at `τ` agree on `[τ, T₁]` (the field is globally Lipschitz).
       ∀ t, τ ≤ t → ‖x t - x₂ t‖ ≤ K * Real.exp (-(β * ε * (t - τ))) * ‖x τ - x₂ τ‖)
     {δ δ' : ℝ → ℝ} (hδ : ∀ t, HasDerivAt δ (δ' t) t)
     (hδ' : ∀ t, HasDerivAt δ' ((frozen p (modKs p ε (2 * ν)) t).toSwing.accel (δ t) (δ' t)) t)
-    {τ : ℝ} (hτ : ‖vdp ν τ (δ τ - pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ τ)) τ)
-        (δ' τ - vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ τ)) τ)‖ ≤ √ε * δ₀)
+    {τ : ℝ} (hτ : ‖vdp ν τ (δ τ - pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ τ)) τ)
+        (δ' τ - vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ τ)) τ)‖ ≤ √ε * δ₀)
     {t : ℝ} (ht : τ ≤ t) :
-    ‖vdp ν t (δ t - pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ t)) t)
-        (δ' t - vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ t)) t)‖ ≤
+    ‖vdp ν t (δ t - pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ t)) t)
+        (δ' t - vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ t)) t)‖ ≤
       K * Real.exp (-(β * ε * (t - τ))) *
-        ‖vdp ν τ (δ τ - pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ τ)) τ)
-          (δ' τ - vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ τ)) τ)‖ := by
+        ‖vdp ν τ (δ τ - pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ τ)) τ)
+          (δ' τ - vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ τ)) τ)‖ := by
   have hs0 : 0 < √ε := Real.sqrt_pos.mpr hε
   have hs0' : ((√ε : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hs0.ne'
-  have hdev : ∀ s, vdp ν s (δ s - pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ s)) s)
-      (δ' s - vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ s)) s) =
-      vdp ν s (δ s) (δ' s) - ((√ε : ℝ) : ℂ) * toReal.symm (x₂ s) := fun s => by
+  have hdev : ∀ s, vdp ν s (δ s - pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ s)) s)
+      (δ' s - vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ s)) s) =
+      vdp ν s (δ s) (δ' s) - ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ s) := fun s => by
     rw [vdp_sub, vdp_pos_vel hν.ne']
   set w0 : ℂ := ((√ε : ℝ) : ℂ)⁻¹ * vdp ν τ (δ τ) (δ' τ) with hw0
   have hsw0 : ((√ε : ℝ) : ℂ) * w0 = vdp ν τ (δ τ) (δ' τ) := by rw [hw0]; field_simp
-  obtain ⟨x, hxτ, hx⟩ := hex τ (toReal w0)
+  obtain ⟨x, hxτ, hx⟩ := hex τ (PhasePlane.complexIso w0)
   -- the deviation of the amplitudes is the swing deviation divided by `√ε`
   have hnorm : ∀ s, ‖x s - x₂ s‖ * √ε =
-      ‖((√ε : ℝ) : ℂ) * toReal.symm (x s) - ((√ε : ℝ) : ℂ) * toReal.symm (x₂ s)‖ := by
+      ‖((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x s) - ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ s)‖ := by
     intro s
     rw [← mul_sub, ← map_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le,
-      norm_toReal_symm, mul_comm]
-  have hdevτ : vdp ν τ (δ τ - pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ τ)) τ)
-      (δ' τ - vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ τ)) τ) =
-      ((√ε : ℝ) : ℂ) * toReal.symm (x τ) - ((√ε : ℝ) : ℂ) * toReal.symm (x₂ τ) := by
-    rw [hdev, hxτ, ContinuousLinearEquiv.symm_apply_apply, hsw0]
+      norm_complexIso_symm, mul_comm]
+  have hdevτ : vdp ν τ (δ τ - pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ τ)) τ)
+      (δ' τ - vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ τ)) τ) =
+      ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x τ) - ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ τ) := by
+    rw [hdev, hxτ, LinearIsometryEquiv.symm_apply_apply, hsw0]
   have hx0 : ‖x τ - x₂ τ‖ ≤ δ₀ := by
     have h := hnorm τ
     rw [← hdevτ] at h
@@ -1256,16 +1261,16 @@ angle and speed at `τ` agree on `[τ, T₁]` (the field is globally Lipschitz).
   -- the swing solution through the cut-off solution
   have hw := fun s (hs : τ ≤ s) => uncut_of_real s (hx s) (hbx s hs)
   have hsw := fun s (hs : τ ≤ s) =>
-    swing_of_scaled hp hν hε hb hd (w := fun t => toReal.symm (x t)) s (hw s hs)
-  have hpos0 : pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x τ)) τ = δ τ := by
-    rw [hxτ, ContinuousLinearEquiv.symm_apply_apply, hsw0, DuffingMathieu.pos_vdp]
-  have hvel0 : vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x τ)) τ = δ' τ := by
-    rw [hxτ, ContinuousLinearEquiv.symm_apply_apply, hsw0, DuffingMathieu.vel_vdp hν.ne']
+    swing_of_scaled hp hν hε hb hd (w := fun t => PhasePlane.complexIso.symm (x t)) s (hw s hs)
+  have hpos0 : pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x τ)) τ = δ τ := by
+    rw [hxτ, LinearIsometryEquiv.symm_apply_apply, hsw0, DuffingMathieu.pos_vdp]
+  have hvel0 : vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x τ)) τ = δ' τ := by
+    rw [hxτ, LinearIsometryEquiv.symm_apply_apply, hsw0, DuffingMathieu.vel_vdp hν.ne']
   have huniq := swing_unique_Icc hp (T₁ := t) (fun s hs => (hsw s hs.1).1)
     (fun s hs => (hsw s hs.1).2) (fun s _ => hδ s) (fun s _ => hδ' s) hpos0 hvel0 t ⟨ht, le_rfl⟩
-  have hdevt : vdp ν t (δ t - pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ t)) t)
-      (δ' t - vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ t)) t) =
-      ((√ε : ℝ) : ℂ) * toReal.symm (x t) - ((√ε : ℝ) : ℂ) * toReal.symm (x₂ t) := by
+  have hdevt : vdp ν t (δ t - pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ t)) t)
+      (δ' t - vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ t)) t) =
+      ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t) - ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ t) := by
     rw [hdev, ← huniq.1, ← huniq.2, vdp_pos_vel hν.ne']
   rw [hdevt, hdevτ, ← hnorm t, ← hnorm τ]
   have h := hst t ht
@@ -1304,15 +1309,15 @@ the swing model whose phase-plane deviation `‖vdp ν τ (δ − δ_ε) (δ̇ �
   have hf := realField_hyp (DuffingMathieu.cutField_hyp (b := b) (k₀ := ν ^ 2 - d) (k₁ := ν ^ 2)
     (γ := -(ν ^ 2) / 6) hν hρc0)
   obtain ⟨-, hA⟩ := averaged_limitCut_at (b := b) (d := d) (ρc := ρc) hν hw0 (by linarith)
-  have hball : ∀ x : ℝ², ‖x - toReal wstar‖ ≤ 1 → ‖x‖ ≤ ‖wstar‖ + 1 := by
+  have hball : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖x‖ ≤ ‖wstar‖ + 1 := by
     intro x hx
-    have := norm_le_norm_add_norm_sub' x (toReal wstar)
-    rw [Saturation.norm_toReal] at this
+    have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
+    rw [PhasePlane.complexIso.norm_map] at this
     linarith
-  have hD : ∀ x : ℝ², ‖x - toReal wstar‖ ≤ 1 → ∀ t,
+  have hD : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ∀ t,
       HasFDerivAt (fun y => realField (limitCut b d ν ρc) y t) (limitDeriv b d ν x t) x :=
     fun x hx t => hasFDerivAt_limitCut (by linarith [hball x hx]) t
-  have hDl : ∀ x y : ℝ², ‖x - toReal wstar‖ ≤ 1 → ‖y - toReal wstar‖ ≤ 1 → ∀ t,
+  have hDl : ∀ x y : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖y - PhasePlane.complexIso wstar‖ ≤ 1 → ∀ t,
       ‖limitDeriv b d ν x t - limitDeriv b d ν y t‖ ≤ ν * (‖wstar‖ + 1) * ‖x - y‖ :=
     fun x y hx hy t => norm_limitDeriv_sub_le hν (hball x hx) (hball y hy) t
   obtain ⟨ε₂, δ₁, K', β, hε₂, hδ₁, hK', hβ, hstab⟩ := Averaging.exp_stable_of_hurwitz hf one_pos
@@ -1342,7 +1347,7 @@ the swing model whose phase-plane deviation `‖vdp ν τ (δ − δ_ε) (δ̇ �
   have hCε : C * ε ≤ 1 := (mul_le_mul_of_nonneg_left hεε₁ hC).trans hCε₁
   obtain ⟨h1, h2, h3, h4⟩ := swing_orbit_of_real hp hν hε hb hd hx₂ hper hbd hCε
   refine ⟨_, _, h1, h2, h3, h4, fun δ δ' hδ hδ' τ hτ t ht => ?_⟩
-  have hz : ∀ t, ‖x₂ t - toReal wstar‖ ≤ δ₁ := fun t =>
+  have hz : ∀ t, ‖x₂ t - PhasePlane.complexIso wstar‖ ≤ δ₁ := fun t =>
     (hbd t).trans (hCδ.trans (min_le_left _ _))
   have hstab' := hstab ε hε hεε₂ _ hr
   have hin : ∀ t, ‖x₂ t‖ + K' * δ₀ ≤ ρc := by
@@ -1351,8 +1356,8 @@ the swing model whose phase-plane deviation `‖vdp ν τ (δ − δ_ε) (δ̇ �
       have : δ₀ ≤ 1 / (K' + 1) := min_le_right _ _
       calc K' * δ₀ ≤ K' * (1 / (K' + 1)) := mul_le_mul_of_nonneg_left this hK'.le
         _ ≤ 1 := by rw [mul_one_div, div_le_one (by positivity)]; linarith
-    have h6 := norm_le_norm_add_norm_sub' (x₂ t) (toReal wstar)
-    rw [Saturation.norm_toReal] at h6
+    have h6 := norm_le_norm_add_norm_sub' (x₂ t) (PhasePlane.complexIso wstar)
+    rw [PhasePlane.complexIso.norm_map] at h6
     have h7 := hbd t
     linarith
   have hex : ∀ τ (y₀ : ℝ²), ∃ x : ℝ → ℝ², x τ = y₀ ∧
@@ -1426,15 +1431,15 @@ characteristic root `μ` with `Re μ > 0` (e.g. the saddle branch, negative dete
   have hf := realField_hyp (DuffingMathieu.cutField_hyp (b := b) (k₀ := ν ^ 2 - d) (k₁ := ν ^ 2)
     (γ := -(ν ^ 2) / 6) hν hρc0)
   obtain ⟨-, hA⟩ := averaged_limitCut_at (b := b) (d := d) (ρc := ρc) hν hw0 (by linarith)
-  have hball : ∀ x : ℝ², ‖x - toReal wstar‖ ≤ 1 → ‖x‖ ≤ ‖wstar‖ + 1 := by
+  have hball : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖x‖ ≤ ‖wstar‖ + 1 := by
     intro x hx
-    have := norm_le_norm_add_norm_sub' x (toReal wstar)
-    rw [Saturation.norm_toReal] at this
+    have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
+    rw [PhasePlane.complexIso.norm_map] at this
     linarith
-  have hD : ∀ x : ℝ², ‖x - toReal wstar‖ ≤ 1 → ∀ t,
+  have hD : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ∀ t,
       HasFDerivAt (fun y => realField (limitCut b d ν ρc) y t) (limitDeriv b d ν x t) x :=
     fun x hx t => hasFDerivAt_limitCut (by linarith [hball x hx]) t
-  have hDl : ∀ x y : ℝ², ‖x - toReal wstar‖ ≤ 1 → ‖y - toReal wstar‖ ≤ 1 → ∀ t,
+  have hDl : ∀ x y : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖y - PhasePlane.complexIso wstar‖ ≤ 1 → ∀ t,
       ‖limitDeriv b d ν x t - limitDeriv b d ν y t‖ ≤ ν * (‖wstar‖ + 1) * ‖x - y‖ :=
     fun x y hx hy t => norm_limitDeriv_sub_le hν (hball x hx) (hball y hy) t
   obtain ⟨ε₂, δ₁, hε₂, hδ₁, hunst⟩ := Averaging.unstable_of_root hf one_pos (by positivity) hD hDl
@@ -1465,7 +1470,7 @@ characteristic root `μ` with `Re μ > 0` (e.g. the saddle branch, negative dete
   obtain ⟨h1, h2, h3, h4⟩ := swing_orbit_of_real hp hν hε hb hd hx₂ hper hbd hCε
   refine ⟨_, _, h1, h2, h3, h4, fun η hη => ?_⟩
   have hs0 : 0 < √ε := Real.sqrt_pos.mpr hε
-  have hz : ∀ t, ‖x₂ t - toReal wstar‖ ≤ δ₁ := fun t =>
+  have hz : ∀ t, ‖x₂ t - PhasePlane.complexIso wstar‖ ≤ δ₁ := fun t =>
     (hbd t).trans (hCδ.trans (min_le_left _ _))
   set η' := min η (δ₀ / 2) with hη'
   have hη'0 : 0 < η' := lt_min hη (by positivity)
@@ -1484,25 +1489,25 @@ characteristic root `μ` with `Re μ > 0` (e.g. the saddle branch, negative dete
     intro u hu
     have h5 := hsle u hu
     have h6 := norm_le_norm_add_norm_sub' (x u) (x₂ u)
-    have h7 := norm_le_norm_add_norm_sub' (x₂ u) (toReal wstar)
-    rw [Saturation.norm_toReal] at h7
+    have h7 := norm_le_norm_add_norm_sub' (x₂ u) (PhasePlane.complexIso wstar)
+    rw [PhasePlane.complexIso.norm_map] at h7
     have h8 := hbd u
     have h9 : δ₀ ≤ 1 := min_le_right _ _
     linarith
   have hsw := fun u (hu : u ∈ Icc 0 s) =>
-    swing_of_scaled hp hν hε hb hd (w := fun t => toReal.symm (x t)) u
+    swing_of_scaled hp hν hε hb hd (w := fun t => PhasePlane.complexIso.symm (x t)) u
       (uncut_of_real u (hx u) (hbx u hu))
   obtain ⟨δ, δ', hδ0, hδ0', hδ, hδ'⟩ := exists_swing_solution hp ε (2 * ν)
-    (pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x 0)) 0) (vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x 0)) 0)
+    (pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x 0)) 0) (vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x 0)) 0)
   have huniq := swing_unique_Icc hp (T₁ := s) (fun u hu => (hsw u hu).1)
     (fun u hu => (hsw u hu).2) (fun u _ => hδ u) (fun u _ => hδ' u) hδ0.symm hδ0'.symm
   -- the deviations in the phase-plane norm
-  have hdev : ∀ u ∈ Icc 0 s, ‖vdp ν u (δ u - pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ u)) u)
-      (δ' u - vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x₂ u)) u)‖ = √ε * ‖x u - x₂ u‖ := by
+  have hdev : ∀ u ∈ Icc 0 s, ‖vdp ν u (δ u - pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ u)) u)
+      (δ' u - vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ u)) u)‖ = √ε * ‖x u - x₂ u‖ := by
     intro u hu
     rw [vdp_sub, ← (huniq u hu).1, ← (huniq u hu).2, vdp_pos_vel hν.ne', vdp_pos_vel hν.ne',
       ← mul_sub, ← map_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le,
-      norm_toReal_symm]
+      norm_complexIso_symm]
   refine ⟨δ, δ', hδ, hδ', ?_, s, hs.1, ?_⟩
   · rw [hdev 0 ⟨le_rfl, hs.1⟩]
     exact mul_le_mul_of_nonneg_left (hx0.trans (min_le_left _ _)) hs0.le

@@ -239,7 +239,7 @@ abbrev constAmp (b d ν δ₀ : ℝ) : ℂ → ℂ :=
 /-- The Jacobian of `constAmp` at `w` in the real coordinates `(Re w, Im w)`. -/
 abbrev constJac (b d ν δ₀ : ℝ) (w : ℂ) : Matrix (Fin 2) (Fin 2) ℝ :=
   ampJacobian (b / 2) (d / (2 * ν)) (I * ((ν * (3 - Real.tan δ₀ ^ 2) / 12 : ℝ) : ℂ)) 0
-    (-(ν / 48) * (3 + 5 * Real.tan δ₀ ^ 2)) (toReal w)
+    (-(ν / 48) * (3 + 5 * Real.tan δ₀ ^ 2)) (PhasePlane.complexIso w)
 
 /-- The bound `Ξ = (ν² + |d|)|tan δ₀|/(2ν²)` of the forced-response phasor `|X̂|` for the machines
 of the scaling. -/

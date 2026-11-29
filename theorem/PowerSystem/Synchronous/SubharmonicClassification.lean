@@ -84,10 +84,10 @@ local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
 /-! ## Elementary facts -/
 
-@[tmio T, powerlib_foundation] private theorem norm_toReal_symm₅ (x : ℝ²) :
-    ‖toReal.symm x‖ = ‖x‖ := by
-  have h := Saturation.norm_toReal (toReal.symm x)
-  rw [ContinuousLinearEquiv.apply_symm_apply] at h
+@[tmio T, powerlib_foundation] private theorem norm_complexIso_symm₅ (x : ℝ²) :
+    ‖PhasePlane.complexIso.symm x‖ = ‖x‖ := by
+  have h := PhasePlane.complexIso.norm_map (PhasePlane.complexIso.symm x)
+  rw [LinearIsometryEquiv.apply_symm_apply] at h
   exact h.symm
 
 @[tmio T, powerlib_foundation] private theorem toEuclideanCLM_inv_apply₅
@@ -269,15 +269,15 @@ one of them; solutions exist from every initial state and drift by at most `Dε`
         (∀ w, limitAmp b d ν w = 0 → ‖w‖ ≤ R →
           (∀ t, HasDerivAt (x w) (ε • realField (limitCut b d ν (R + 3)) (x w t) t +
             ε ^ 2 • realField (rCut ωn ν d ε (R + 3)) (x w t) t) t) ∧
-          (∀ t, x w (t + 2 * Real.pi / ν) = x w t) ∧ ∀ t, ‖x w t - toReal w‖ ≤ C * ε) ∧
+          (∀ t, x w (t + 2 * Real.pi / ν) = x w t) ∧ ∀ t, ‖x w t - PhasePlane.complexIso w‖ ≤ C * ε) ∧
         (∀ z : ℝ → ℝ², (∀ t, HasDerivAt z (ε • realField (limitCut b d ν (R + 3)) (z t) t +
             ε ^ 2 • realField (rCut ωn ν d ε (R + 3)) (z t) t) t) →
           z (2 * Real.pi / ν) = z 0 → ∀ w, limitAmp b d ν w = 0 → ‖w‖ ≤ R →
-          ‖z 0 - toReal w‖ ≤ r₀ → z = x w) ∧
+          ‖z 0 - PhasePlane.complexIso w‖ ≤ r₀ → z = x w) ∧
         (∀ z : ℝ → ℝ², (∀ t, HasDerivAt z (ε • realField (limitCut b d ν (R + 3)) (z t) t +
             ε ^ 2 • realField (rCut ωn ν d ε (R + 3)) (z t) t) t) →
           z (2 * Real.pi / ν) = z 0 → ‖z 0‖ ≤ R →
-          ∃ w, limitAmp b d ν w = 0 ∧ ‖w‖ ≤ R ∧ z = x w ∧ ‖z 0 - toReal w‖ ≤ C * ε) ∧
+          ∃ w, limitAmp b d ν w = 0 ∧ ‖w‖ ≤ R ∧ z = x w ∧ ‖z 0 - PhasePlane.complexIso w‖ ≤ C * ε) ∧
         (∀ y₀ : ℝ², ∃ z : ℝ → ℝ², z 0 = y₀ ∧ ∀ t, HasDerivAt z
           (ε • realField (limitCut b d ν (R + 3)) (z t) t +
             ε ^ 2 • realField (rCut ωn ν d ε (R + 3)) (z t) t) t) ∧
@@ -304,25 +304,25 @@ one of them; solutions exist from every initial state and drift by at most `Dε`
   set Z : Set ℂ := {w | limitAmp b d ν w = 0 ∧ ‖w‖ ≤ R} with hZ
   have hZf : Z.Finite := (limitAmp_finite hν).subset fun w hw => hw.1
   have : Finite Z := hZf.to_subtype
-  have hball : ∀ (i : Z) (x : ℝ²), ‖x - toReal i.1‖ ≤ 1 → ‖x‖ ≤ R + 1 := by
+  have hball : ∀ (i : Z) (x : ℝ²), ‖x - PhasePlane.complexIso i.1‖ ≤ 1 → ‖x‖ ≤ R + 1 := by
     intro i x hx
-    have := norm_le_norm_add_norm_sub' x (toReal i.1)
-    rw [Saturation.norm_toReal] at this
+    have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso i.1)
+    rw [PhasePlane.complexIso.norm_map] at this
     linarith [i.2.2]
   have hzero : ∀ y ∈ Metric.closedBall (0 : ℝ²) R,
       Averaging.fieldAverage (realField (limitCut b d ν ρc)) T y = 0 →
-      ∃ i : Z, y = toReal i.1 := by
+      ∃ i : Z, y = PhasePlane.complexIso i.1 := by
     intro y hy h0
     rw [Metric.mem_closedBall, dist_zero_right] at hy
     rw [fieldAverage_limitCut hν (by linarith)] at h0
-    have h1 : toReal (limitAmp b d ν (toReal.symm y)) = 0 := by
-      rw [← Saturation.toReal_ampField, ContinuousLinearEquiv.apply_symm_apply]; exact h0
-    have h2 : limitAmp b d ν (toReal.symm y) = 0 := by
-      rwa [ContinuousLinearEquiv.map_eq_zero_iff] at h1
-    exact ⟨⟨toReal.symm y, h2, by rw [norm_toReal_symm₅]; exact hy⟩,
-      (ContinuousLinearEquiv.apply_symm_apply _ _).symm⟩
+    have h1 : PhasePlane.complexIso (limitAmp b d ν (PhasePlane.complexIso.symm y)) = 0 := by
+      rw [← Saturation.complexIso_ampField, LinearIsometryEquiv.apply_symm_apply]; exact h0
+    have h2 : limitAmp b d ν (PhasePlane.complexIso.symm y) = 0 := by
+      rwa [LinearIsometryEquiv.map_eq_zero_iff] at h1
+    exact ⟨⟨PhasePlane.complexIso.symm y, h2, by rw [norm_complexIso_symm₅]; exact hy⟩,
+      (LinearIsometryEquiv.apply_symm_apply _ _).symm⟩
   obtain ⟨ε₁, C, r₀, hε₁, hC, hr₀, hcl⟩ := Averaging.periodic_orbit_classification_compact hf
-    hℓr0 hMr0 (ι := Z) (ystar := fun i => toReal i.1) (ρ := fun _ => 1)
+    hℓr0 hMr0 (ι := Z) (ystar := fun i => PhasePlane.complexIso i.1) (ρ := fun _ => 1)
     (L₂ := fun _ => ν * (R + 1)) (Df := limitDeriv b d ν)
     (A := fun i => Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (limitJac b d ν i.1))
     (B := fun i => Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (limitJac b d ν i.1)⁻¹)
@@ -430,13 +430,13 @@ zero `w*`, `|w*| ≤ R`, a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` wit
   have hT0 : 0 < T := by positivity
   obtain ⟨x, hx, hun, hK, hex, hdrift⟩ := hcl ε hε hεε₁ (natFreq p) hd
   -- the swing solutions carried by the orbits
-  set δw : ℂ → ℝ → ℝ := fun w t => pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x w t)) t with hδw
-  set δw' : ℂ → ℝ → ℝ := fun w t => vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x w t)) t with hδw'
+  set δw : ℂ → ℝ → ℝ := fun w t => pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x w t)) t with hδw
+  set δw' : ℂ → ℝ → ℝ := fun w t => vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x w t)) t with hδw'
   have hxin : ∀ w, limitAmp b d ν w = 0 → ‖w‖ ≤ R → ∀ t, ‖x w t‖ ≤ ρc := by
     intro w hw0 hwR t
     have h1 := (hx w hw0 hwR).2.2 t
-    have := norm_le_norm_add_norm_sub' (x w t) (toReal w)
-    rw [Saturation.norm_toReal] at this
+    have := norm_le_norm_add_norm_sub' (x w t) (PhasePlane.complexIso w)
+    rw [PhasePlane.complexIso.norm_map] at this
     rw [hρc]; linarith
   have hsw : ∀ w, limitAmp b d ν w = 0 → ‖w‖ ≤ R → ∀ t,
       HasDerivAt (δw w) (δw' w t) t ∧ HasDerivAt (δw' w)
@@ -448,14 +448,14 @@ zero `w*`, `|w*| ≤ R`, a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` wit
       δ T = δ 0 → δ' T = δ' 0 → ‖vdp ν 0 (δ 0) (δ' 0)‖ ≤ √ε * (R + 1 / 2) →
       ∃ z : ℝ → ℝ², (∀ t, HasDerivAt z (ε • realField (limitCut b d ν ρc) (z t) t +
           ε ^ 2 • realField (rCut (natFreq p) ν d ε ρc) (z t) t) t) ∧ z T = z 0 ∧
-        ((√ε : ℝ) : ℂ) * toReal.symm (z 0) = vdp ν 0 (δ 0) (δ' 0) := by
+        ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (z 0) = vdp ν 0 (δ 0) (δ' 0) := by
     intro δ δ' hδ hδ' hTδ hTδ' h0
-    obtain ⟨z, hz0, hz⟩ := hex (toReal (((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 (δ 0) (δ' 0)))
-    have hz0v : ((√ε : ℝ) : ℂ) * toReal.symm (z 0) = vdp ν 0 (δ 0) (δ' 0) := by
-      rw [hz0, ContinuousLinearEquiv.symm_apply_apply]; field_simp
+    obtain ⟨z, hz0, hz⟩ := hex (PhasePlane.complexIso (((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 (δ 0) (δ' 0)))
+    have hz0v : ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (z 0) = vdp ν 0 (δ 0) (δ' 0) := by
+      rw [hz0, LinearIsometryEquiv.symm_apply_apply]; field_simp
     have hz0n : ‖z 0‖ ≤ R + 1 / 2 := by
       have e : ‖vdp ν 0 (δ 0) (δ' 0)‖ = √ε * ‖z 0‖ := by
-        rw [← hz0v, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le, norm_toReal_symm₅]
+        rw [← hz0v, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le, norm_complexIso_symm₅]
       rw [e] at h0
       exact le_of_mul_le_mul_left h0 hs0
     have hzn : ∀ t ∈ Icc 0 T, ‖z t‖ ≤ ρc := fun t ht => by
@@ -464,31 +464,31 @@ zero `w*`, `|w*| ≤ R`, a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` wit
       rw [hρc]; linarith
     have hsz := fun t (ht : t ∈ Icc 0 T) =>
       swing_of_scaled hp hν hε hb hd t (uncut_of_real t (hz t) (hzn t ht))
-    have hpos0 : pos ν (((√ε : ℝ) : ℂ) * toReal.symm (z 0)) 0 = δ 0 := by
+    have hpos0 : pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (z 0)) 0 = δ 0 := by
       rw [hz0v, DuffingMathieu.pos_vdp]
-    have hvel0 : vel ν (((√ε : ℝ) : ℂ) * toReal.symm (z 0)) 0 = δ' 0 := by
+    have hvel0 : vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (z 0)) 0 = δ' 0 := by
       rw [hz0v, DuffingMathieu.vel_vdp hν.ne']
     have hU := swing_unique_Icc hp (τ := 0) (T₁ := T) (fun s hs => (hsz s hs).1)
       (fun s hs => (hsz s hs).2) (fun s _ => hδ s) (fun s _ => hδ' s) hpos0 hvel0
     refine ⟨z, hz, ?_, hz0v⟩
     obtain ⟨e1, e2⟩ := hU T ⟨hT0.le, le_rfl⟩
-    have h5 : ((√ε : ℝ) : ℂ) * toReal.symm (z T) = vdp ν T (δ T) (δ' T) := by
+    have h5 : ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (z T) = vdp ν T (δ T) (δ' T) := by
       rw [← e1, ← e2, vdp_pos_vel₅ hν.ne']
     have h7 : vdp ν T (δ T) (δ' T) = vdp ν 0 (δ 0) (δ' 0) := by
       rw [hTδ, hTδ', hT, vdp_period₅ hν]
     have h8 := mul_left_cancel₀ hs0' (h5.trans (h7.trans hz0v.symm))
-    exact toReal.symm.injective h8
+    exact PhasePlane.complexIso.symm.injective h8
   -- a periodic swing solution equal to an orbit at `t = 0` is that orbit
   have hglob : ∀ w, limitAmp b d ν w = 0 → ‖w‖ ≤ R → ∀ δ δ' : ℝ → ℝ,
       (∀ t, HasDerivAt δ (δ' t) t) →
       (∀ t, HasDerivAt δ' ((frozen p (modKs p ε (2 * ν)) t).toSwing.accel (δ t) (δ' t)) t) →
-      ((√ε : ℝ) : ℂ) * toReal.symm (x w 0) = vdp ν 0 (δ 0) (δ' 0) → δ = δw w ∧ δ' = δw' w := by
+      ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x w 0) = vdp ν 0 (δ 0) (δ' 0) → δ = δw w ∧ δ' = δw' w := by
     intro w hw0 hwR δ δ' hδ hδ' h0
     refine swing_unique_univ₅ hp hδ hδ' (fun t => (hsw w hw0 hwR t).1)
       (fun t => (hsw w hw0 hwR t).2) (t₀ := 0) ?_ ?_
-    · show δ 0 = pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x w 0)) 0
+    · show δ 0 = pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x w 0)) 0
       rw [h0, DuffingMathieu.pos_vdp]
-    · show δ' 0 = vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x w 0)) 0
+    · show δ' 0 = vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x w 0)) 0
       rw [h0, DuffingMathieu.vel_vdp hν.ne']
   -- uniqueness near each locked state
   have hloc : ∀ w, limitAmp b d ν w = 0 → ‖w‖ ≤ R → ∀ δ δ' : ℝ → ℝ,
@@ -502,11 +502,11 @@ zero `w*`, `|w*| ≤ R`, a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` wit
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le] at this
       nlinarith
     obtain ⟨z, hz, hzT, hz0v⟩ := hcore δ δ' hδ hδ' hTδ hTδ' h0'
-    have hzw : ‖z 0 - toReal w‖ ≤ r₁ := by
+    have hzw : ‖z 0 - PhasePlane.complexIso w‖ ≤ r₁ := by
       have e : vdp ν 0 (δ 0) (δ' 0) - ((√ε : ℝ) : ℂ) * w =
-          ((√ε : ℝ) : ℂ) * toReal.symm (z 0 - toReal w) := by
-        rw [map_sub, ContinuousLinearEquiv.symm_apply_apply, mul_sub, hz0v]
-      rw [e, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le, norm_toReal_symm₅] at h0
+          ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (z 0 - PhasePlane.complexIso w) := by
+        rw [map_sub, LinearIsometryEquiv.symm_apply_apply, mul_sub, hz0v]
+      rw [e, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le, norm_complexIso_symm₅] at h0
       exact (le_of_mul_le_mul_left h0 hs0).trans (min_le_left _ _)
     have hzx := hun z hz hzT w hw0 hwR hzw
     exact hglob w hw0 hwR δ δ' hδ hδ' (by rw [← hzx]; exact hz0v)
@@ -514,13 +514,13 @@ zero `w*`, `|w*| ≤ R`, a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` wit
     fun t => ?_, fun t => ?_, fun t => ?_, hloc w hw0 hwR⟩, fun t => ?_, ?_⟩
   · have h1 : x w (t + 2 * Real.pi / ν) = x w t := (hx w hw0 hwR).2.1 t
     simp only [hδw, hδw', hT, h1, pos_period₅ hν, vel_period₅ hν, and_self]
-  · show ‖vdp ν t (pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x w t)) t)
-      (vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x w t)) t) - ((√ε : ℝ) : ℂ) * w‖ ≤ C * ε * √ε
+  · show ‖vdp ν t (pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x w t)) t)
+      (vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x w t)) t) - ((√ε : ℝ) : ℂ) * w‖ ≤ C * ε * √ε
     rw [vdp_pos_vel₅ hν.ne', ← mul_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le]
-    have e : toReal.symm (x w t) - w = toReal.symm (x w t - toReal w) := by
-      rw [map_sub, ContinuousLinearEquiv.symm_apply_apply]
-    rw [e, norm_toReal_symm₅]
-    calc √ε * ‖x w t - toReal w‖ ≤ √ε * (C * ε) :=
+    have e : PhasePlane.complexIso.symm (x w t) - w = PhasePlane.complexIso.symm (x w t - PhasePlane.complexIso w) := by
+      rw [map_sub, LinearIsometryEquiv.symm_apply_apply]
+    rw [e, norm_complexIso_symm₅]
+    calc √ε * ‖x w t - PhasePlane.complexIso w‖ ≤ √ε * (C * ε) :=
           mul_le_mul_of_nonneg_left ((hx w hw0 hwR).2.2 t) hs0.le
       _ = C * ε * √ε := by ring
   · -- the half-period shift of the orbit of `w*` is the orbit of `−w*`
@@ -547,16 +547,16 @@ zero `w*`, `|w*| ≤ R`, a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` wit
       rw [show T + a = a + 2 * Real.pi / ν by rw [hT]; ring, zero_add, (hper a).2]
     have hstart : ‖vdp ν 0 (δw w (0 + a)) (δw' w (0 + a)) - ((√ε : ℝ) : ℂ) * -w‖ ≤ √ε * r₀ := by
       have e : vdp ν 0 (δw w (0 + a)) (δw' w (0 + a)) =
-          -(((√ε : ℝ) : ℂ) * toReal.symm (x w a)) := by
+          -(((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x w a)) := by
         rw [zero_add, ← neg_neg (vdp ν 0 _ _), ← vdp_half₅ hν, zero_add]
-        show -vdp ν a (pos ν (((√ε : ℝ) : ℂ) * toReal.symm (x w a)) a)
-          (vel ν (((√ε : ℝ) : ℂ) * toReal.symm (x w a)) a) = _
+        show -vdp ν a (pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x w a)) a)
+          (vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x w a)) a) = _
         rw [vdp_pos_vel₅ hν.ne']
       rw [e, mul_neg, neg_sub_neg, norm_sub_rev, ← mul_sub, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg hs0.le]
-      have e2 : toReal.symm (x w a) - w = toReal.symm (x w a - toReal w) := by
-        rw [map_sub, ContinuousLinearEquiv.symm_apply_apply]
-      rw [e2, norm_toReal_symm₅]
+      have e2 : PhasePlane.complexIso.symm (x w a) - w = PhasePlane.complexIso.symm (x w a - PhasePlane.complexIso w) := by
+        rw [map_sub, LinearIsometryEquiv.symm_apply_apply]
+      rw [e2, norm_complexIso_symm₅]
       exact mul_le_mul_of_nonneg_left (((hx w hw0 hwR).2.2 a).trans hCε) hs0.le
     obtain ⟨h1, h2⟩ := hloc (-w) hw0' hwR' (fun s => δw w (s + a)) (fun s => δw' w (s + a))
       hδs hδs' hTs hTs' hstart
@@ -577,7 +577,7 @@ zero `w*`, `|w*| ≤ R`, a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` wit
       (h0.trans (mul_le_mul_of_nonneg_left (by linarith) hs0.le))
     have hz0R : ‖z 0‖ ≤ R := by
       have e : ‖vdp ν 0 (δ 0) (δ' 0)‖ = √ε * ‖z 0‖ := by
-        rw [← hz0v, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le, norm_toReal_symm₅]
+        rw [← hz0v, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le, norm_complexIso_symm₅]
       rw [e] at h0
       exact le_of_mul_le_mul_left h0 hs0
     obtain ⟨w, hw0, hwR, hzx, -⟩ := hK z hz hzT hz0R

@@ -79,7 +79,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.Branches
 
 open Matrix Complex Set Filter Topology
-open NormalForm (nfMatrix)
+open _root_.powerlib.ParametricResonance.NormalForm (nfMatrix)
 
 /-! ## The two unstable branches of the slow flow -/
 
