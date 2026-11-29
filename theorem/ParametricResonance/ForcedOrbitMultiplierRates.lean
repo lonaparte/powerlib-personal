@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.ForcedOrbitSecond
+import theorem.ParametricResonance.NoncriticalMultipliers
 import theorem.ParametricResonance.SmoothForcedOrbit
 import theorem.LinearAlgebra.ResolventGrowth
 import theorem.LinearAlgebra.SemisimplePerturbation
@@ -34,10 +35,22 @@ same with the second-order data of `ForcedOrbitSecond.orbit_variational_second` 
 `ForcedOrbit.smooth_estimates`):
 `A = ∂ₓF(q₀)`, `A₁(t) = A₀' + Re{A₁ᶜ e^{jωt}}` with `A₁ᶜ = ForcedOrbit.smA1`
 (`smooth_orbit_simple_multiplier`, `smooth_orbit_semisimple_multipliers`,
-`smooth_orbit_defective_multipliers`). In real modal coordinates (`P Q = I = Q P`,
-`e^{TA} = P diag(−I, e^{TA_s}) Q`) an eigenvalue `e ≠ −1` of `e^{TA_s}` with eigenvectors `r_s`,
-`l_s` gives `r = P(0; r_s)`, `l = (0, l_s) Q` and `l S₁ r = l_s (Q S₁ P)₂₂ r_s`, the first-order
-coefficient in the frame of `NoncriticalMultipliers`.
+`smooth_orbit_defective_multipliers`).
+
+Real modal coordinates (`Q A P = diag(base(0, ω/2), A_s)`, `P Q = I = Q P`, `T = 2π/ω`): then
+`e^{tA} = P Ψ(t) Q`, `Ψ(t) = diag(R(ωt/2), e^{tA_s})` (`expS_modal`), so `e^{TA} =
+P diag(−I, E) Q` with `E = e^{TA_s}`, and for `e ≠ −1` the index, the algebraic multiplicity and the
+membership in the spectrum of `e` agree for `e^{TA}` and `E` (`modal_eigen`, from
+`Resolvent.index_conj`, `Resolvent.index_fromBlocks`). The stable block of the first-order term is
+the first-order term of the stable block, `(Q S₁ P)₂₂ = ∫₀ᵀ e^{(T−s)A_s} (Q A₁(s) P)₂₂ e^{sA_s} ds`
+(`firstTerm_modal`), and eigenvectors `r_s`, `l_s` of `E` give `r = P(0; r_s)`, `l = (0, l_s) Q`
+with `l S r = l_s (Q S P)₂₂ r_s` for every `S` (`modal_simple_data`): the simple multiplier is at
+`e + ε l_s S₁ˢ r_s + O(ε²)`, `S₁ˢ = ∫₀ᵀ e^{(T−s)A_s} (Q A₁(s) P)₂₂ e^{sA_s} ds`
+(`modal_simple_multiplier`). With `modal_eigen` the defective rates hold with the index of `e` in
+`E` itself: at the modal core `BlockAveraging.fullR` (`averagingR2_defective_multipliers`), in
+physical coordinates `BlockAveraging.physJR` (`physicalR2_defective_multipliers`), along the forced
+orbit (`orbit_modal_defective_multipliers`) and for a `C³` field
+(`smooth_orbit_modal_defective_multipliers`).
 
 Scope.
 * Generic: real state matrices on a finite index type with the operator `L∞` norm (sup norm on
@@ -60,7 +73,8 @@ Ch. IV; Nayfeh–Mook, *Nonlinear Oscillations*, §5); `Semisimple.simple_eigenv
 `Semisimple.semisimple_first_order_count`, `Resolvent.eigenvalues_of_index`,
 `ForcedOrbit.expS_add`, `ForcedOrbit.forced_orbit`, `ForcedOrbit.jacRem_bound`,
 `ForcedOrbitSecond.orbit_variational_second`, `ForcedOrbit.smooth_estimates`,
-`ForcedOrbit.smooth_link`.
+`ForcedOrbit.smooth_link`, `ForcedOrbit.expS_block`, `ForcedOrbit.exists_minv_of_modal`,
+`ForcedOrbitCluster.charpoly_conj_eq`.
 
 Results.
 * `firstTerm`, `monodromy_first_order` — `‖Φ_ε(T) − e^{TA} − εS₁‖ ≤ Kε²`.
@@ -75,6 +89,10 @@ Results.
   with second-order data (L1).
 * `smooth_orbit_simple_multiplier`, `smooth_orbit_semisimple_multipliers`,
   `smooth_orbit_defective_multipliers` — the forced orbit of a `C³` field (L0).
+* Modal coordinates: `expS_modal`, `modal_eigen`, `firstTerm_modal`, `modal_simple_data`,
+  `modal_simple_multiplier`; `averagingR2_defective_multipliers`,
+  `physicalR2_defective_multipliers`, `orbit_modal_defective_multipliers`,
+  `smooth_orbit_modal_defective_multipliers` (the index of `e` in `E = e^{TA_s}`).
 
 Corrections.
 None: an extension (the first-order monodromy term of the forced-orbit levels, and the rates).
@@ -1096,7 +1114,8 @@ algebraic multiplicity `m_a`: for all small `ε > 0` the variational monodromy a
           ((expS (matX F q0) (2 * Real.pi / ω)).map
             (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
         ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => smJ F q0 Vh ω A0' ε t (y t))
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
+          (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
           ‖μ - e‖ ^ (minpoly ℂ ((expS (matX F q0) (2 * Real.pi / ω)).map
             (algebraMap ℝ ℂ))).rootMultiplicity e ≤ K' * ε := by
   obtain ⟨K, ρ, ε0, KJ, KD, hK, hρ, hε0, hKJ, hKD, hNc, hN0, hNL, hDx, hJc, hJ⟩ :=
@@ -1108,5 +1127,461 @@ algebraic multiplicity `m_a`: for all small `ε > 0` the variational monodromy a
   exact h
 
 end Smooth
+
+/-! ## Real modal coordinates -/
+
+section Modal
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+open TwoToOne (base)
+open BlockAveraging (Psi)
+open _root_.powerlib.ParametricResonance.NormalForm (rot)
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem frame0_map'' (E : Matrix Y Y ℝ) :
+    (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E).map (algebraMap ℝ ℂ) =
+      fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 (E.map (algebraMap ℝ ℂ)) := by
+  rw [Matrix.fromBlocks_map]
+  congr 1
+  ext i j
+  simp only [Matrix.map_apply, Matrix.neg_apply, Matrix.one_apply]
+  split_ifs <;> simp
+
+/-- **The exponential in real modal coordinates.** If `P Q = I = Q P` and
+`Q A P = diag(base(0, ω/2), A_s)`, then `e^{tA} = P Ψ(t) Q` with
+`Ψ(t) = diag(R(ωt/2), e^{tA_s})` (`ForcedOrbit.expS_block`, `NormedSpace.map_exp`). -/
+@[tmio T, powerlib_foundation] theorem expS_modal {ω : ℝ} {P : Matrix X (Fin 2 ⊕ Y) ℝ}
+    {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1) {A : Matrix X X ℝ}
+    (As : Matrix Y Y ℝ) (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As) (t : ℝ) :
+    expS A t = P * Psi ω As t * Q := by
+  set φ := ForcedOrbit.conjHom P Q hPQ hQP
+  have hφ : ∀ M, φ M = P * M * Q := fun M => rfl
+  have hA : A = P * fromBlocks (base 0 (ω / 2)) 0 0 As * Q := by
+    rw [← hA0, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hPQ, Matrix.one_mul, Matrix.mul_assoc,
+      hPQ, Matrix.mul_one]
+  have hφc : Continuous φ := by
+    show Continuous fun M => P * M * Q
+    exact (continuous_const.matrix_mul continuous_id).matrix_mul continuous_const
+  have e : NormedSpace.exp (t • A) =
+      φ (NormedSpace.exp (t • fromBlocks (base 0 (ω / 2)) 0 0 As)) := by
+    have h := NormedSpace.map_exp φ hφc (t • fromBlocks (base 0 (ω / 2)) 0 0 As)
+    convert h.symm using 2
+    all_goals first | rfl | rw [hφ, hA, Matrix.mul_smul, Matrix.smul_mul]
+  rw [← ForcedOrbit.expS_block, BlockAveraging.expS, BlockAveraging.expS, e, hφ]
+
+@[tmio T, powerlib_foundation] private theorem psi_two_pi {ω : ℝ} (hω : ω ≠ 0)
+    (As : Matrix Y Y ℝ) :
+    Psi ω As (2 * Real.pi / ω) = fromBlocks (-1) 0 0 (expS As (2 * Real.pi / ω)) := by
+  have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
+  rw [BlockAveraging.Psi, h]
+  congr 1
+  simp [rot]
+
+@[tmio T, powerlib_foundation] private theorem expS_modal_map {ω : ℝ} (hω : ω ≠ 0)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As) :
+    (expS A (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) = P.map (algebraMap ℝ ℂ) *
+      fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0
+        ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) * Q.map (algebraMap ℝ ℂ) := by
+  rw [expS_modal hPQ hQP As hA0, psi_two_pi hω, Matrix.map_mul, Matrix.map_mul, frame0_map'']
+
+@[tmio T, powerlib_foundation] private theorem map_mul_one {m n : Type*} [Fintype m]
+    [DecidableEq m] [Fintype n] [DecidableEq n] {P : Matrix m n ℝ} {Q : Matrix n m ℝ}
+    (h : P * Q = 1) : P.map (algebraMap ℝ ℂ) * Q.map (algebraMap ℝ ℂ) = 1 := by
+  rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
+
+/-- **Eigen-data of `e^{TA}` in real modal coordinates.** Under the modal hypotheses of
+`expS_modal` (`T = 2π/ω`, so `e^{TA} = P diag(−I, e^{TA_s}) Q`), for `e ≠ −1` the index
+(minimal polynomial), the algebraic multiplicity and the membership in the spectrum of `e` are the
+same for `e^{TA}` and for `e^{TA_s}` (`Resolvent.index_conj`, `Resolvent.index_fromBlocks`,
+`ForcedOrbitCluster.charpoly_conj_eq`). -/
+@[tmio T, powerlib_foundation] theorem modal_eigen {ω : ℝ} (hω : ω ≠ 0)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As) {e : ℂ} (he1 : e ≠ -1) :
+    (minpoly ℂ ((expS A (2 * Real.pi / ω)).map (algebraMap ℝ ℂ))).rootMultiplicity e =
+        (minpoly ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ))).rootMultiplicity e ∧
+      ((expS A (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e =
+        ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
+      (e ∈ spectrum ℂ ((expS A (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) ↔
+        e ∈ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ))) := by
+  have h0 : (minpoly ℂ (-1 : Matrix (Fin 2) (Fin 2) ℂ)).rootMultiplicity e = 0 := by
+    by_contra h
+    have hmem := (LinearAlgebra.Resolvent.index_pos_iff _ e).mp (Nat.pos_of_ne_zero h)
+    rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, sub_neg_eq_add] at hmem
+    apply hmem
+    have hne : e + 1 ≠ 0 := fun h => he1 (eq_neg_of_add_eq_zero_left h)
+    rw [show e • (1 : Matrix (Fin 2) (Fin 2) ℂ) + 1 = (e + 1) • 1 by rw [add_smul, one_smul],
+      ← Algebra.algebraMap_eq_smul_one]
+    exact (isUnit_iff_ne_zero.mpr hne).map _
+  have hne : ¬ (-1 : Matrix (Fin 2) (Fin 2) ℂ).charpoly.IsRoot e := by
+    intro h
+    have h1 := LinearAlgebra.SpectralCount.norm_sub_le_of_isRoot_charpoly h (-1)
+    rw [neg_one_smul, sub_self, norm_zero] at h1
+    exact he1 (by rw [← sub_eq_zero, ← norm_le_zero_iff, sub_neg_eq_add]; simpa using h1)
+  have hma : ((expS A (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e =
+      ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e := by
+    rw [expS_modal hPQ hQP As hA0, psi_two_pi hω, ForcedOrbitCluster.charpoly_conj_eq hPQ hQP,
+      frame0_map'', Matrix.charpoly_fromBlocks_zero₁₂, rootMultiplicity_mul
+        ((Matrix.charpoly_monic _).mul (Matrix.charpoly_monic _)).ne_zero,
+      rootMultiplicity_eq_zero hne, zero_add]
+  refine ⟨?_, hma, ?_⟩
+  · rw [expS_modal_map hω hPQ hQP As hA0,
+      LinearAlgebra.Resolvent.index_conj (map_mul_one hPQ) (map_mul_one hQP),
+      LinearAlgebra.Resolvent.index_fromBlocks, h0, Nat.zero_max]
+  · rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.mem_spectrum_iff_isRoot_charpoly,
+      ← rootMultiplicity_pos (Matrix.charpoly_monic _).ne_zero,
+      ← rootMultiplicity_pos (Matrix.charpoly_monic _).ne_zero, hma]
+
+/-- **The first-order term in real modal coordinates.** Under the modal hypotheses of
+`expS_modal`, the stable block of `Q S₁ P` is the first-order term of the stable block:
+`(Q S₁ P)₂₂ = ∫₀ᵀ e^{(T−s)A_s} (Q A₁(s) P)₂₂ e^{sA_s} ds` (`Q e^{tA} P = Ψ(t)`, block
+diagonal). -/
+@[tmio T, powerlib_foundation] theorem firstTerm_modal {ω : ℝ} {P : Matrix X (Fin 2 ⊕ Y) ℝ}
+    {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1) {A : Matrix X X ℝ}
+    (As : Matrix Y Y ℝ) (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    {A₁ : ℝ → Matrix X X ℝ} (hA₁ : Continuous A₁) (T : ℝ) :
+    (Q * firstTerm A A₁ T * P).toBlocks₂₂ =
+      firstTerm As (fun s => (Q * A₁ s * P).toBlocks₂₂) T := by
+  let L : Matrix X X ℝ →L[ℝ] Matrix Y Y ℝ := LinearMap.toContinuousLinearMap
+    { toFun := fun M => (Q * M * P).toBlocks₂₂
+      map_add' := fun M N => by
+        rw [Matrix.mul_add, Matrix.add_mul]; ext i j; simp [Matrix.toBlocks₂₂]
+      map_smul' := fun c M => by
+        rw [Matrix.mul_smul, Matrix.smul_mul]; ext i j; simp [Matrix.toBlocks₂₂] }
+  have hL : ∀ M, L M = (Q * M * P).toBlocks₂₂ := fun M => rfl
+  have hc : Continuous fun s => expS A (T - s) * A₁ s * expS A s :=
+    (((continuous_expS A).comp (continuous_const.sub continuous_id)).mul hA₁).mul
+      (continuous_expS A)
+  have h := L.intervalIntegral_comp_comm (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 T)
+  rw [firstTerm, ← hL]
+  refine h.symm.trans ?_
+  rw [firstTerm]
+  refine intervalIntegral.integral_congr fun s _ => ?_
+  show (Q * (expS A (T - s) * A₁ s * expS A s) * P).toBlocks₂₂ =
+    expS As (T - s) * (Q * A₁ s * P).toBlocks₂₂ * expS As s
+  have hPsi : ∀ t, Q * expS A t = Psi ω As t * Q := fun t => by
+    rw [expS_modal hPQ hQP As hA0, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hQP, Matrix.one_mul]
+  have hPsi' : ∀ t, expS A t * P = P * Psi ω As t := fun t => by
+    rw [expS_modal hPQ hQP As hA0, Matrix.mul_assoc, hQP, Matrix.mul_one]
+  have e1 : Q * (expS A (T - s) * A₁ s * expS A s) * P =
+      Psi ω As (T - s) * (Q * A₁ s * P) * Psi ω As s := by
+    simp only [Matrix.mul_assoc]
+    rw [hPsi' s, ← Matrix.mul_assoc Q (expS A (T - s)), hPsi]
+    simp only [Matrix.mul_assoc]
+  rw [e1, ← fromBlocks_toBlocks (Q * A₁ s * P), BlockAveraging.Psi, BlockAveraging.Psi,
+    fromBlocks_multiply, fromBlocks_multiply]
+  simp
+
+/-- **Modal eigenvectors.** Under the modal hypotheses of `expS_modal` (`T = 2π/ω`), let `r_s`,
+`l_s` be right and left eigenvectors of the complexified `e^{TA_s}` for `e`, `l_s r_s = 1`. Then
+`r = P(0; r_s)` and `l = (0, l_s) Q` are eigenvectors of `e^{TA}` for `e`, `l r = 1`, and for every
+`S` the first-order coefficient is read in the stable block: `l S r = l_s (Q S P)₂₂ r_s`. -/
+@[tmio T, powerlib_foundation] theorem modal_simple_data {ω : ℝ} (hω : ω ≠ 0)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As) {e : ℂ} {rs ls : Y → ℂ}
+    (hr : (expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) *ᵥ rs = e • rs)
+    (hl : ls ᵥ* (expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) = e • ls)
+    (hlr : ls ⬝ᵥ rs = 1) :
+    (expS A (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) *ᵥ
+        (P.map (algebraMap ℝ ℂ) *ᵥ Sum.elim 0 rs) = e • (P.map (algebraMap ℝ ℂ) *ᵥ Sum.elim 0 rs) ∧
+      (Sum.elim 0 ls ᵥ* Q.map (algebraMap ℝ ℂ)) ᵥ* (expS A (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) =
+        e • (Sum.elim 0 ls ᵥ* Q.map (algebraMap ℝ ℂ)) ∧
+      (Sum.elim 0 ls ᵥ* Q.map (algebraMap ℝ ℂ)) ⬝ᵥ (P.map (algebraMap ℝ ℂ) *ᵥ Sum.elim 0 rs) = 1 ∧
+      ∀ S : Matrix X X ℝ, (Sum.elim 0 ls ᵥ* Q.map (algebraMap ℝ ℂ)) ⬝ᵥ
+          (S.map (algebraMap ℝ ℂ) *ᵥ (P.map (algebraMap ℝ ℂ) *ᵥ Sum.elim 0 rs)) =
+        ls ⬝ᵥ ((Q * S * P).toBlocks₂₂.map (algebraMap ℝ ℂ) *ᵥ rs) := by
+  set Ec := (expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) with hEc
+  set M₀ := fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 Ec with hM₀
+  set r' : Fin 2 ⊕ Y → ℂ := Sum.elim 0 rs with hr'
+  set l' : Fin 2 ⊕ Y → ℂ := Sum.elim 0 ls with hl'
+  have hmap := expS_modal_map hω hPQ hQP As hA0
+  rw [← hEc, ← hM₀] at hmap
+  have hQPc := map_mul_one hQP
+  have hr0 : M₀ *ᵥ r' = e • r' := by
+    funext i
+    rcases i with i | i
+    · simp [hM₀, hr', Matrix.fromBlocks_mulVec]
+    · simp only [hM₀, hr', Matrix.fromBlocks_mulVec, Sum.elim_inr, Pi.smul_apply]
+      rw [show (Sum.elim 0 rs ∘ Sum.inl : Fin 2 → ℂ) = 0 from rfl,
+        show (Sum.elim 0 rs ∘ Sum.inr : Y → ℂ) = rs from rfl, hr]
+      simp
+  have hl0 : l' ᵥ* M₀ = e • l' := by
+    funext j
+    rcases j with j | j
+    · simp [hM₀, hl', Matrix.vecMul, dotProduct, Fintype.sum_sum_type, fromBlocks]
+    · have := congrFun hl j
+      simpa [hM₀, hl', Matrix.vecMul, dotProduct, Fintype.sum_sum_type, fromBlocks] using this
+  refine ⟨?_, ?_, ?_, fun S => ?_⟩
+  · rw [hmap]
+    simp only [← Matrix.mulVec_mulVec]
+    rw [Matrix.mulVec_mulVec (M := Q.map _) (N := P.map _), hQPc, Matrix.one_mulVec, hr0,
+      Matrix.mulVec_smul]
+  · rw [hmap]
+    simp only [← Matrix.vecMul_vecMul]
+    rw [Matrix.vecMul_vecMul l' (Q.map _) (P.map _), hQPc, Matrix.vecMul_one, hl0,
+      Matrix.smul_vecMul]
+  · rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hQPc, Matrix.one_mulVec, ← hlr]
+    simp [hl', hr', dotProduct, Fintype.sum_sum_type]
+  · rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
+      ← Matrix.map_mul, ← Matrix.map_mul]
+    simp [hl', hr', dotProduct, Matrix.mulVec, Fintype.sum_sum_type, Matrix.toBlocks₂₂]
+
+/-- **A simple multiplier of `A + εA₁ + ε²R_ε` in modal data.** Under the modal hypotheses of
+`expS_modal` (`T = 2π/ω`) and those of `periodic_simple_multiplier`, let `e ≠ −1` be a simple
+eigenvalue of the complexified `e^{TA_s}` (`r_s`, `l_s`, `l_s r_s = 1`). There are `ρ > 0`, `K` such
+that for all small `ε > 0` exactly one multiplier lies in `B(e, ρ)`, within `Kε²` of
+`e + ε l_s S₁ˢ r_s`, `S₁ˢ = ∫₀ᵀ e^{(T−s)A_s} (Q A₁(s) P)₂₂ e^{sA_s} ds` (`modal_simple_data`,
+`firstTerm_modal`, `modal_eigen`). -/
+@[tmio T, powerlib_foundation] theorem modal_simple_multiplier {ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As) {A₁ : ℝ → Matrix X X ℝ}
+    (hA₁ : Continuous A₁) {R : ℝ → ℝ → Matrix X X ℝ} {ε₁ CR : ℝ} (hε₁ : 0 < ε₁)
+    (hRc : ∀ ε, 0 < ε → ε ≤ ε₁ → Continuous (R ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖R ε t‖ ≤ CR) {e : ℂ}
+    (he1 : e ≠ -1) {rs ls : Y → ℂ}
+    (hr : (expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) *ᵥ rs = e • rs)
+    (hl : ls ᵥ* (expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) = e • ls)
+    (hlr : ls ⬝ᵥ rs = 1)
+    (hsimple : ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e =
+      1) :
+    ∃ ρ K : ℝ, 0 < ρ ∧ ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
+      rootsIn ((Periodic.monodromy (fun t => A + ε • A₁ t + ε ^ 2 • R ε t)
+        (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)).charpoly (ball e ρ) = 1 ∧
+      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => A + ε • A₁ t + ε ^ 2 • R ε t)
+        (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), μ ∈ ball e ρ →
+        ‖μ - (e + (ε : ℂ) * (ls ⬝ᵥ ((firstTerm As (fun s => (Q * A₁ s * P).toBlocks₂₂)
+          (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) *ᵥ rs)))‖ ≤ K * ε ^ 2 := by
+  obtain ⟨hr', hl', hlr', hcoef⟩ := modal_simple_data hω.ne' hPQ hQP As hA0 hr hl hlr
+  obtain ⟨-, hma, -⟩ := modal_eigen hω.ne' hPQ hQP As hA0 he1
+  have h := periodic_simple_multiplier (R := R) (CR := CR) hA₁ (by positivity) hε₁ hRc hRb hr' hl'
+    hlr' (by rw [hma, hsimple])
+  rw [hcoef, firstTerm_modal hPQ hQP As hA0 hA₁] at h
+  exact h
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem fullR_split (s d ω : ℝ) (As : Matrix Y Y ℝ)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) :
+    BlockAveraging.fullR s d ω As A B Rm ε = fun t => fromBlocks (base 0 (ω / 2)) 0 0 As +
+      ε • (fromBlocks (base s (-d)) 0 0 0 + BlockAveraging.modN A ω t + B) + ε ^ 2 • Rm ε t := by
+  funext t
+  have hb : base (ε * s) (ω / 2 - ε * d) = base 0 (ω / 2) + ε • base s (-d) := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [base] <;> ring
+  have hf : fromBlocks (base (ε * s) (ω / 2 - ε * d)) 0 0 As =
+      fromBlocks (base 0 (ω / 2)) 0 0 As + ε • fromBlocks (base s (-d)) 0 0 (0 : Matrix Y Y ℝ) := by
+    rw [hb, fromBlocks_smul, fromBlocks_add]; simp
+  rw [BlockAveraging.fullR, BlockAveraging.fullB, BlockAveraging.fullN, hf, smul_add, smul_add]
+  abel
+
+/-- **Defective multipliers of the `n`-state core with an expanded remainder, with the index of
+`E`.** For `BlockAveraging.fullR s d ω A_s A₁ B (R₂ + εR₃)` (`ω > 0`, `T = 2π/ω`; the setting of
+`Noncritical.averagingR2_multiplier_count`) and an eigenvalue `e ≠ −1` of `E = e^{TA_s}` of index
+`q` (in `E`) and algebraic multiplicity `m_a`: for all small `ε > 0` exactly `m_a` multipliers lie
+in `B(e, ρ₀)`, each with `|μ − e|^q ≤ Kε` (`fullR = A_m + εA₁ + ε²R_ε`, `e^{TA_m} = diag(−I, E)`,
+`periodic_defective_multipliers`, `modal_eigen`). -/
+@[tmio T, powerlib_foundation] theorem averagingR2_defective_multipliers {s d ω : ℝ}
+    (hω : 0 < ω) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    {R₂ : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {R₃ : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {ε₁ CR : ℝ}
+    (hε₁ : 0 < ε₁) (hR₂ : Continuous R₂) (hR₃c : ∀ ε, 0 < ε → ε ≤ ε₁ → Continuous (R₃ ε))
+    (hR₃b : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ t, ‖R₃ ε t‖ ≤ CR)
+    {e : ℂ} (he : e ∈ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)))
+    (he1 : e ≠ -1) :
+    ∃ ρ₀ K' : ℝ, 0 < ρ₀ ∧ 0 ≤ K' ∧ ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
+        rootsIn ((Periodic.monodromy (BlockAveraging.fullR s d ω As A B
+          (fun ε t => R₂ t + ε • R₃ ε t) ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)).charpoly
+          (ball e ρ₀) =
+          ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
+        ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullR s d ω As A B
+          (fun ε t => R₂ t + ε • R₃ ε t) ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
+          ‖μ - e‖ ^ (minpoly ℂ ((expS As (2 * Real.pi / ω)).map
+            (algebraMap ℝ ℂ))).rootMultiplicity e ≤ K' * ε := by
+  obtain ⟨hidx, hma, hsp⟩ := modal_eigen hω.ne' (P := 1) (Q := 1) (A := fromBlocks
+    (base 0 (ω / 2)) 0 0 As) (Matrix.one_mul 1) (Matrix.one_mul 1) As
+    (by rw [Matrix.one_mul, Matrix.mul_one]) he1
+  have hCR : 0 ≤ CR := (norm_nonneg _).trans (hR₃b ε₁ hε₁ le_rfl 0)
+  obtain ⟨C₂, hC₂⟩ := (isCompact_Icc (a := (0 : ℝ))
+    (b := 2 * Real.pi / ω)).exists_bound_of_continuousOn hR₂.continuousOn
+  have hRc : ∀ ε, 0 < ε → ε ≤ ε₁ → Continuous ((fun ε t => R₂ t + ε • R₃ ε t) ε) :=
+    fun ε h0 h1 => hR₂.add ((hR₃c ε h0 h1).const_smul ε)
+  have hRb : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ t ∈ Icc 0 (2 * Real.pi / ω),
+      ‖(fun ε t => R₂ t + ε • R₃ ε t) ε t‖ ≤ C₂ + ε₁ * CR := fun ε h0 h1 t ht => by
+    refine (norm_add_le _ _).trans (add_le_add (hC₂ t ht) ?_)
+    rw [norm_smul, Real.norm_of_nonneg h0.le]
+    exact (mul_le_mul_of_nonneg_left (hR₃b ε h0 h1 t) h0.le).trans
+      (mul_le_mul_of_nonneg_right h1 hCR)
+  have hA₁ : Continuous fun t => fromBlocks (base s (-d)) 0 0 (0 : Matrix Y Y ℝ) +
+      BlockAveraging.modN A ω t + B :=
+    (continuous_const.add (BlockAveraging.continuous_modN A ω)).add continuous_const
+  obtain ⟨ρ₀, K', hρ₀, hK', h⟩ := periodic_defective_multipliers hA₁ (by positivity) hε₁ hRc hRb
+    (hsp.mpr he)
+  refine ⟨ρ₀, K', hρ₀, hK', ?_⟩
+  filter_upwards [h] with ε hε
+  rw [fullR_split, ← hidx, ← hma]
+  exact hε
+
+/-- **Defective multipliers in physical coordinates, with the index of `E`.** For the variational
+matrix `BlockAveraging.physJR A₀ᶜ A₀' A₁ (R₂ + εR₃) ω ε` (`Q A₀ᶜ P = diag(base(0, ω/2), A_s)`,
+`P Q = I = Q P`, `T = 2π/ω`; the setting of `Noncritical.physicalR2_multiplier_count`) and an
+eigenvalue `e ≠ −1` of `E = e^{TA_s}` of index `q` and algebraic multiplicity `m_a`: for all small
+`ε > 0` exactly `m_a` multipliers lie in `B(e, ρ₀)`, each with `|μ − e|^q ≤ Kε`. -/
+@[tmio T, powerlib_foundation] theorem physicalR2_defective_multipliers {Z : Type*} [Fintype Z]
+    [DecidableEq Z] {ω : ℝ} (hω : 0 < ω) {P : Matrix Z (Fin 2 ⊕ Y) ℝ}
+    {Q : Matrix (Fin 2 ⊕ Y) Z ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix Z Z ℝ}
+    (As : Matrix Y Y ℝ) (hA0 : Q * A0c * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (A0' : Matrix Z Z ℝ) (A1 : Matrix Z Z ℂ)
+    {R₂ : ℝ → Matrix Z Z ℝ} {R₃ : ℝ → ℝ → Matrix Z Z ℝ} {ε₁ CR : ℝ}
+    (hε₁ : 0 < ε₁) (hR₂ : Continuous R₂) (hR₃c : ∀ ε, 0 < ε → ε ≤ ε₁ → Continuous (R₃ ε))
+    (hR₃b : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ t, ‖R₃ ε t‖ ≤ CR)
+    {e : ℂ} (he : e ∈ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)))
+    (he1 : e ≠ -1) :
+    ∃ ρ₀ K' : ℝ, 0 < ρ₀ ∧ 0 ≤ K' ∧ ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
+        rootsIn ((Periodic.monodromy (BlockAveraging.physJR A0c A0' A1
+          (fun ε t => R₂ t + ε • R₃ ε t) ω ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)).charpoly
+          (ball e ρ₀) =
+          ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
+        ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.physJR A0c A0' A1
+          (fun ε t => R₂ t + ε • R₃ ε t) ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
+          ‖μ - e‖ ^ (minpoly ℂ ((expS As (2 * Real.pi / ω)).map
+            (algebraMap ℝ ℂ))).rootMultiplicity e ≤ K' * ε := by
+  obtain ⟨hidx, hma, hsp⟩ := modal_eigen hω.ne' hPQ hQP As hA0 he1
+  have hCR : 0 ≤ CR := (norm_nonneg _).trans (hR₃b ε₁ hε₁ le_rfl 0)
+  obtain ⟨C₂, hC₂⟩ := (isCompact_Icc (a := (0 : ℝ))
+    (b := 2 * Real.pi / ω)).exists_bound_of_continuousOn hR₂.continuousOn
+  have hRc : ∀ ε, 0 < ε → ε ≤ ε₁ → Continuous ((fun ε t => R₂ t + ε • R₃ ε t) ε) :=
+    fun ε h0 h1 => hR₂.add ((hR₃c ε h0 h1).const_smul ε)
+  have hRb : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ t ∈ Icc 0 (2 * Real.pi / ω),
+      ‖(fun ε t => R₂ t + ε • R₃ ε t) ε t‖ ≤ C₂ + ε₁ * CR := fun ε h0 h1 t ht => by
+    refine (norm_add_le _ _).trans (add_le_add (hC₂ t ht) ?_)
+    rw [norm_smul, Real.norm_of_nonneg h0.le]
+    exact (mul_le_mul_of_nonneg_left (hR₃b ε h0 h1 t) h0.le).trans
+      (mul_le_mul_of_nonneg_right h1 hCR)
+  have hA₁ : Continuous fun t => A0' + BlockAveraging.modX A1 ω t := by
+    refine continuous_const.add (continuous_pi fun i => continuous_pi fun j => ?_)
+    simp only [BlockAveraging.modX]
+    fun_prop
+  obtain ⟨ρ₀, K', hρ₀, hK', h⟩ := periodic_defective_multipliers hA₁ (by positivity) hε₁ hRc hRb
+    (hsp.mpr he)
+  refine ⟨ρ₀, K', hρ₀, hK', ?_⟩
+  filter_upwards [h] with ε hε
+  rw [← hidx, ← hma]
+  exact hε
+
+set_option maxHeartbeats 1000000 in
+/-- **Defective multipliers along the forced orbit in modal coordinates, with the index of `E`.**
+Under the hypotheses of `orbit_second_monodromy_first_order` and real modal coordinates of `A`
+(`Q A P = diag(base(0, ω/2), A_s)`, `T = 2π/ω`; the setting of
+`Noncritical.orbit_multiplier_count`),
+for an eigenvalue `e ≠ −1` of `E = e^{TA_s}` of index `q` (in `E`) and algebraic multiplicity
+`m_a`: for all small `ε > 0` the variational monodromy along every orbit with `‖y‖ ≤ cε` has
+exactly `m_a` multipliers in `B(e, ρ₀)`, each with `|μ − e|^q ≤ Kε`. -/
+@[tmio T, powerlib_foundation] theorem orbit_modal_defective_multipliers
+    {A Minv : Matrix X X ℝ} {T : ℝ}
+    (hT : 0 < T) (hL : Minv * (1 - expS A T) = 1) (hR : (1 - expS A T) * Minv = 1)
+    {b : ℝ → X → ℝ} (hb : Continuous b) (hbp : ∀ t, b (t + T) = b t)
+    {N : ℝ → ℝ → (X → ℝ) → X → ℝ} {K ρ ε0 : ℝ} (hK : 0 ≤ K) (hρ : 0 < ρ) (hε0 : 0 < ε0)
+    (hNc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => N ε p.1 p.2)
+      (Set.univ ×ˢ Metric.closedBall 0 ρ))
+    (hNp : ∀ ε t y, N ε (t + T) y = N ε t y)
+    (hN0 : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t, ‖N ε t 0‖ ≤ K * ε ^ 2)
+    (hNL : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y1 y2, ‖y1‖ ≤ ρ → ‖y2‖ ≤ ρ →
+      ‖N ε t y1 - N ε t y2‖ ≤ K * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖)
+    {y₁ : ℝ → X → ℝ} (h₁p : ∀ t, y₁ (t + T) = y₁ t)
+    (h₁d : ∀ t, HasDerivAt y₁ (A *ᵥ y₁ t + b t) t)
+    {h₂ : ℝ → X → ℝ} (h₂c : Continuous h₂) (h₂p : ∀ t, h₂ (t + T) = h₂ t) {K₂ : ℝ}
+    (hN₂ : ∀ ε, 0 < ε → ε ≤ ε0 → ∀ t, ‖N ε t (ε • y₁ t) - ε ^ 2 • h₂ t‖ ≤ K₂ * ε ^ 3)
+    {y₂ : ℝ → X → ℝ} (h₂yp : ∀ t, y₂ (t + T) = y₂ t)
+    (h₂d : ∀ t, HasDerivAt y₂ (A *ᵥ y₂ t + h₂ t) t)
+    {Jf : ℝ → ℝ → (X → ℝ) → Matrix X X ℝ} {Dx : (X → ℝ) →ₗ[ℝ] Matrix X X ℝ} {KJ KD : ℝ}
+    (hKJ : 0 ≤ KJ) (hKD : 0 ≤ KD) (hDx : ∀ v, ‖Dx v‖ ≤ KD * ‖v‖)
+    (hJc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => Jf ε p.1 p.2)
+      (Set.univ ×ˢ Metric.closedBall 0 ρ))
+    (hJL : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y y', ‖y‖ ≤ ρ → ‖y'‖ ≤ ρ →
+      ‖Jf ε t y - Jf ε t y' - Dx (y - y')‖ ≤ KJ * (‖y‖ + ‖y'‖ + ε) * ‖y - y'‖)
+    {A₁ B₂ : ℝ → Matrix X X ℝ} (hA₁ : Continuous A₁) (hB₂ : Continuous B₂)
+    (hJ₂ : ∀ ε, 0 < ε → ε ≤ ε0 → ∀ t,
+      ‖Jf ε t (ε • y₁ t) - A - ε • A₁ t - ε ^ 2 • B₂ t‖ ≤ KJ * ε ^ 3)
+    {ω : ℝ} (hω : 0 < ω) (hTω : T = 2 * Real.pi / ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
+    (hPQ : P * Q = 1) (hQP : Q * P = 1) (As : Matrix Y Y ℝ)
+    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    {e : ℂ} (he : e ∈ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)))
+    (he1 : e ≠ -1) :
+    ∃ c, 0 ≤ c ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) ∧
+      ∃ ρ₀ K' : ℝ, 0 < ρ₀ ∧ 0 ≤ K' ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ,
+        (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) →
+        rootsIn ((Periodic.monodromy (fun t => Jf ε t (y t)) T 0).map
+          (algebraMap ℝ ℂ)).charpoly
+          (ball e ρ₀) =
+          ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
+        ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => Jf ε t (y t)) T 0).map
+          (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
+          ‖μ - e‖ ^ (minpoly ℂ ((expS As (2 * Real.pi / ω)).map
+            (algebraMap ℝ ℂ))).rootMultiplicity e ≤ K' * ε := by
+  subst hTω
+  obtain ⟨hidx, hma, hsp⟩ := modal_eigen hω.ne' hPQ hQP As hA0 he1
+  obtain ⟨c, hc, hex, ρ₀, K', hρ₀, hK', h⟩ := orbit_second_defective_multipliers hT hL hR hb hbp
+    hK hρ hε0 hNc hNp hN0 hNL h₁p h₁d h₂c h₂p hN₂ h₂yp h₂d hKJ hKD hDx hJc hJL hA₁ hB₂ hJ₂
+    (hsp.mpr he)
+  refine ⟨c, hc, hex, ρ₀, K', hρ₀, hK', ?_⟩
+  rw [← hidx, ← hma]
+  exact h
+
+set_option maxHeartbeats 4000000 in
+/-- **Defective multipliers of the forced orbit of a `C³` field in modal coordinates, with the
+index of `E`.** Under the hypotheses of `smooth_orbit_defective_multipliers` with real modal
+coordinates of `∂ₓF(q₀)` (pair `±jω/2`, stable block `A_s`, `ρ(e^{TA_s}) < 1`, which gives
+`(I − e^{TA})⁻¹`, `ForcedOrbit.exists_minv_of_modal`), for an eigenvalue `e ≠ −1` of
+`E = e^{TA_s}` of index `q` and algebraic multiplicity `m_a`: for all small `ε > 0` the variational
+monodromy along every orbit with `‖y‖ ≤ cε` has exactly `m_a` multipliers in `B(e, ρ₀)`, each with
+`|μ − e|^q ≤ Kε`. -/
+@[tmio T, powerlib_foundation] theorem smooth_orbit_modal_defective_multipliers
+    {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0)
+    {Vh ω : ℝ} (hω : 0 < ω) {z : X → ℂ}
+    (hz : ((ω : ℂ) * I) • z - (ForcedOrbit.matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
+      (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
+    (A0' : Matrix X X ℝ) {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
+    (hPQ : P * Q = 1) (hQP : Q * P = 1) (As : Matrix Y Y ℝ)
+    (hA0 : Q * ForcedOrbit.matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    {e : ℂ} (he : e ∈ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)))
+    (he1 : e ≠ -1) :
+    ∃ c, 0 ≤ c ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧
+        (∀ t, ‖y t‖ ≤ c * ε) ∧ ∀ t, HasDerivAt y
+          (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
+      ∃ ρ₀ K' : ℝ, 0 < ρ₀ ∧ 0 ≤ K' ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ,
+        (∀ t, y (t + 2 * Real.pi / ω) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) →
+        rootsIn ((Periodic.monodromy (fun t => ForcedOrbit.smJ F q0 Vh ω A0' ε t (y t))
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)).charpoly
+          (ball e ρ₀) =
+          ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
+        ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => ForcedOrbit.smJ F q0 Vh ω A0' ε t (y t))
+          (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
+          ‖μ - e‖ ^ (minpoly ℂ ((expS As (2 * Real.pi / ω)).map
+            (algebraMap ℝ ℂ))).rootMultiplicity e ≤ K' * ε := by
+  obtain ⟨hidx, hma, hsp⟩ := modal_eigen hω.ne' hPQ hQP As hA0 he1
+  obtain ⟨Minv, hL, hR⟩ := ForcedOrbit.exists_minv_of_modal hω hPQ hQP As hA0 hsr
+  obtain ⟨c, hc, hex, ρ₀, K', hρ₀, hK', h⟩ := smooth_orbit_defective_multipliers hF hF0 hω hz A0'
+    hL hR (hsp.mpr he)
+  refine ⟨c, hc, hex, ρ₀, K', hρ₀, hK', ?_⟩
+  rw [← hidx, ← hma]
+  exact h
+
+end Modal
 
 end powerlib.ParametricResonance.MultiplierRates
