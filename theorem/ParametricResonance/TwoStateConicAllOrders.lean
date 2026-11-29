@@ -35,8 +35,8 @@ Scope.
   `κ₃ = 0` and `κ₄ ≈ −1.254 < 0`: stable. The vanishing of `κ₃` is structural: the oscillator is
   reversible (`F(Sz, w) = −S F(z, w)`, `S = diag(1, −1)`), so the system at `−ε` is the
   time-reversed system at `ε` shifted by `T/2`, and `μ_c(ε) μ_c(−ε) = 1`; at order `ε⁴` this
-  reads `2κ₃ + κ₁² = 0`, at order `ε⁶` `2κ₅ + 2κ₁κ₃ − κ₂² = 0`. This identity is not formalized
-  here.
+  reads `2κ₃ + κ₁² = 0`, at order `ε⁶` `2κ₅ + 2κ₁κ₃ − κ₂² = 0`. The order `ε⁴` (hence
+  `κ₃ = 0`) is proved in `theorem/ParametricResonance/TwoStateReversible.lean`.
 * Conclusions for all sufficiently small `ε > 0`; the constants and radii are existential.
 
 Source: the open item of `theorem/ParametricResonance/TwoStateCounterexampleOrbit.lean` (Scope:
