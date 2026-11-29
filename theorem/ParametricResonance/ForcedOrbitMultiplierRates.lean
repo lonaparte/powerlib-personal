@@ -58,7 +58,7 @@ first-order monodromy of a perturbed constant system (variation of constants in 
 picture: Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic Coefficients*,
 Ch. IV; Nayfeh–Mook, *Nonlinear Oscillations*, §5); `Semisimple.simple_eigenvalue_first_order`,
 `Semisimple.semisimple_first_order_count`, `Resolvent.eigenvalues_of_index`,
-`ForcedOrbit.forced_orbit`, `ForcedOrbit.jacRem_bound`,
+`ForcedOrbit.expS_add`, `ForcedOrbit.forced_orbit`, `ForcedOrbit.jacRem_bound`,
 `ForcedOrbitSecond.orbit_variational_second`, `ForcedOrbit.smooth_estimates`,
 `ForcedOrbit.smooth_link`.
 
@@ -102,11 +102,6 @@ section Expansion
 `ẋ = (A + εA₁(t)) x`. -/
 def firstTerm (A : Matrix X X ℝ) (A₁ : ℝ → Matrix X X ℝ) (T : ℝ) : Matrix X X ℝ :=
   ∫ s in (0 : ℝ)..T, expS A (T - s) * A₁ s * expS A s
-
-@[tmio T, powerlib_foundation] private theorem expS_mul_expS (A : Matrix X X ℝ) (s t : ℝ) :
-    expS A s * expS A t = expS A (s + t) := by
-  have hc : Commute (s • A) (t • A) := ((Commute.refl A).smul_left s).smul_right t
-  rw [expS, expS, expS, ← Matrix.exp_add_of_commute _ _ hc, add_smul]
 
 /-- The interaction picture: on `[0, T]`, `Φ_{A+B}(T, 0) = e^{TA} Φ_G(T, 0)` with
 `G(t) = e^{−tA} B(t) e^{tA}` (frozen outside `[0, T]`). -/
@@ -155,7 +150,7 @@ def firstTerm (A : Matrix X X ℝ) (A₁ : ℝ → Matrix X X ℝ) (T : ℝ) : M
   simp only [ContinuousLinearMap.mul_apply'] at h
   rw [← h, firstTerm]
   refine intervalIntegral.integral_congr fun s _ => ?_
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, expS_mul_expS, ← sub_eq_add_neg]
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ForcedOrbit.expS_add, ← sub_eq_add_neg]
 
 /-- **The monodromy to first order.** For `ẋ = (A + εA₁(t) + ε²R_ε(t)) x` with `A₁` continuous and
 `R_ε` continuous with `‖R_ε‖ ≤ C_R` on `[0, T]` (`0 < ε ≤ ε₁`, `T ≥ 0`) there is `K` with
