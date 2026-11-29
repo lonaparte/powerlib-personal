@@ -1,14 +1,16 @@
 import theorem.PowerSystem.Synchronous.FluxDecayPumped
 import theorem.ParametricResonance.BlockNegativeDamping
 import theorem.Periodic.FloquetLyapunov
+import theorem.ParametricResonance.CoreAllOrdersClosedForm
 
-/-! # The pumped flux-decay machine: negative damping, critical multipliers, the free rotor
+/-! # The pumped flux-decay machine: negative damping, the boundary at every order, the free rotor
 
 `theorem/PowerSystem/Synchronous/FluxDecayPumped.lean` reads the linearized one-axis
 (flux-decay) machine with a pumped synchronizing coefficient through its Floquet semantics
 (`Synchronous.FluxDecayPumped.family`) and decides the three distinguished limits of the data
 models (`FluxDecayParametric.Weak`, `FluxDecayParametric.Driven`, `FluxDecayConverse.Converse`)
-for positive first-order damping. This module adds the cases it leaves open.
+for positive first-order damping, away from the doubly degenerate points. This module adds the
+cases it leaves open.
 
 * Negative first-order damping (`D̂ < 0` for `Weak`, `s' < 0` for `Driven`, `Converse`;
   `s' = D̂/(4H) + κτ` contains the flux-decay damping torque). The first-order shift of the swing
@@ -22,8 +24,23 @@ for positive first-order damping. This module adds the cases it leaves open.
   (`weak_negDamping_mem_den_unstable`, `driven_negDamping_mem_den_unstable`,
   `converse_negDamping_mem_den_unstable`). With the positive case of
   `Synchronous.FluxDecayPumped`, every nonzero first-order damping is decided
-  (`weak_mem_den_iff_of_ne`, `driven_mem_den_iff_of_ne`, `converse_mem_den_iff_of_ne`): attractive
-  exactly for positive damping on the stable side of the 2:1 threshold.
+  (`weak_mem_den_iff_of_ne`, `driven_mem_den_iff_of_ne`, `converse_mem_den_iff_of_ne`).
+* The first-order boundary at every order (`Driven`, `Converse`). The state matrix is exactly
+  `A₀c + ε(A₀' + A₁ cos 2νt)`, so the monodromy matrix is entire in `ε` and the verdict on the
+  boundary `s'² + d'² = (η̂ν)²/16`, `s' > 0`, is the sign of the first nonvanishing Taylor
+  coefficient `κₖ` of the critical exponent of the modal core (`drivenKappaCoeff`,
+  `converseKappaCoeff`; `driven_boundary_all_orders`, `converse_boundary_all_orders`, through
+  `CoreAllOrders.physical_all_orders`): `κₖ < 0` attractive, `κₖ > 0` unstable
+  (`driven_boundary_mem_den_iff`, `converse_boundary_mem_den_iff`); if every `κₖ` vanishes, `−1`
+  is a multiplier for all small `ε > 0` and no attractive sentence holds
+  (`driven_boundary_flat_not_mem_den`, `converse_boundary_flat_not_mem_den`). In closed form
+  `κ₁ = −T secondM/s'` and `κ₂ = −T thirdK/(2s')` (`CoreAllOrders.core_kappa_low`): the
+  second- and third-order verdicts of `Synchronous.FluxDecayPumped`. At the doubly degenerate
+  points (`d' = 0`, `48κν²τ³ = 7s'(1 + 9ν²τ²)`) `κ₀ = κ₁ = κ₂ = 0`
+  (`driven_doublyDegenerate_kappa`, `converse_doublyDegenerate_kappa`) and the first
+  nonvanishing `κₖ`, `k ≥ 3`, decides (`driven_doublyDegenerate_mem_den_iff`,
+  `converse_doublyDegenerate_mem_den_iff`); `κ₃ = frameFourth/(T tr F̄₁₁)`
+  (`BlockAllOrders.frameKappa_low`) has no closed form free of `e^{Tλ₃}` here.
 * Multipliers on the unit circle. Lyapunov stability and instability of a pumped machine are
   decided by the Floquet multipliers in every case (`Periodic.floquet_den_lyapunovStable`,
   `Periodic.floquet_den_unstable` of `theorem/Periodic/FloquetLyapunov.lean`: the closed unit disk
@@ -45,8 +62,10 @@ Model boundary.
   the pump period (discrete time, no ports); the frozen and unpumped machines are members of
   `Synchronous.FluxDecay.family` (continuous time).
 * The verdicts concern the distinguished limits of the data models at `ε`, pump frequency `2ν`,
-  for all sufficiently small `ε > 0`, with `H, ω₀, K₃, T'_{d0}, ν > 0`. Zero first-order damping
-  (`D̂ = 0`, `s' = 0`) is not decided here.
+  for all sufficiently small `ε > 0`, with `H, ω₀, K₃, T'_{d0}, ν > 0`. Not covered: zero
+  first-order damping (`D̂ = 0`, `s' = 0`); the sign of the first nonvanishing `κₖ` at the doubly
+  degenerate points (no closed form of `κ₃` or beyond); Lyapunov stability in the flat case
+  (whether the multiplier `−1` is semisimple); the nonlinear pumped machine.
 * The free rotor is the single witness of the inexact instability translation: `K₁ = K₂ = K₄ =
   D = 0`, `κ = 0`, `H = ω₀ = K₃ = T'_{d0} = 1`, `Ω = 1`.
 
@@ -57,11 +76,16 @@ damping below the threshold (no verdict of the data models), the doubly degenera
 points of `Driven` and `Converse`") and the wave-10 report (exactness of the instability
 translation); W. G. Heffron, R. A. Phillips, AIEE Trans. PAS-71 (1952); F. P. deMello,
 C. Concordia, IEEE Trans. PAS-88 (1969); P. Kundur, *Power System Stability and Control* (1994)
-§12.3; `NegativeDamping.physical_unstable_damping`, `Periodic.floquet_not_exact_unstable`.
+§12.3; `NegativeDamping.physical_unstable_damping`, `CoreAllOrders.physical_all_orders`,
+`CoreAllOrders.core_kappa_low`, `Periodic.floquet_not_exact_unstable`.
 
 Results.
 * `weak_floquetUnstable_of_damping`, `driven_floquetUnstable_of_damping`,
   `converse_floquetUnstable_of_damping` — negative first-order damping, every pump depth.
+* `drivenKappaCoeff`, `converseKappaCoeff`; `driven_boundary_all_orders`,
+  `converse_boundary_all_orders` — the first-order boundary at every order;
+  `driven_doublyDegenerate_kappa`, `converse_doublyDegenerate_kappa` — `κ₀ = κ₁ = κ₂ = 0` at
+  the doubly degenerate points.
 
 Family and connection conclusions.
 * `weak_negDamping_mem_den_unstable`, `driven_negDamping_mem_den_unstable`,
@@ -69,6 +93,10 @@ Family and connection conclusions.
   machines are all unstable.
 * `weak_mem_den_iff_of_ne`, `driven_mem_den_iff_of_ne`, `converse_mem_den_iff_of_ne`: the
   attractive sentences for every nonzero first-order damping.
+* `driven_boundary_mem_den_iff`, `converse_boundary_mem_den_iff`,
+  `driven_doublyDegenerate_mem_den_iff`, `converse_doublyDegenerate_mem_den_iff`,
+  `driven_boundary_flat_not_mem_den`, `converse_boundary_flat_not_mem_den`: the boundary verdicts
+  at every order as sentences.
 * `not_exact_unstable` (boundary witness): the instability translation is sound, not exact.
 -/
 
@@ -84,6 +112,8 @@ open powerlib.Synchronous.FluxDecayPumped (family weakPumped drivenPumped conver
 open powerlib.Synchronous.FluxDecayThirdOrder (drivenKappa)
 open powerlib.ParametricResonance
 open powerlib.ParametricResonance.BlockAveraging (physJ physLeft physRight modalP modalQ)
+open powerlib.ParametricResonance.BlockThirdOrderClosedForm (coreData thirdK secondM)
+open powerlib.ParametricResonance.ThreeStateThirdOrder (srA srB cvA cvB)
 
 /-! ## Small-parameter helpers -/
 
@@ -631,5 +661,453 @@ unstable (`Periodic.floquet_den_unstable`) without meeting the instability requi
   exact (connection_proof% Periodic.floquet_not_exact_unstable
     (A := FluxDecayPumped.Model.stateMatrix) (T := FluxDecayPumped.Model.period) (x := x) hd h1
     norm_one h2 h3)
+
+/-! ## The first-order boundary at every order: the doubly degenerate points -/
+
+@[tmio T, powerlib_foundation] private theorem norm_neg_sub_mul_I_sq (a b : ℝ) :
+    ‖-(a : ℂ) - (b : ℂ) * I‖ ^ 2 = a ^ 2 + b ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  simp
+  ring
+
+@[tmio T, powerlib_foundation] private theorem norm_mul_I_half_sq (c : ℝ) :
+    ‖(c : ℂ) * I / 2‖ ^ 2 = c ^ 2 / 4 := by
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  simp
+  ring
+
+@[tmio T, powerlib_foundation] private theorem add_fromBlocks_slowFlow_zero {Y : Type*}
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    B + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = B := by
+  have h : slowFlowMatrix 0 0 0 = 0 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
+  rw [h, Matrix.fromBlocks_zero, add_zero]
+
+/-- The Taylor coefficients `κₖ` of the critical exponent of the modal core of the driven-field
+machine (`BlockAllOrders.frameKappa` of `fullB 0 0 2ν (λ₃) (Q A₁ P) (Q A₀' P)`, `λ₃ = −1/τ`,
+with the modal coordinates of `FluxDecayParametric.Driven.modal`). -/
+def drivenKappaCoeff (f : Driven) (k : ℕ) : ℝ :=
+  BlockAllOrders.frameKappa (BlockAveraging.FzcB 0 0 (2 * f.ν) (2 * Real.pi / (2 * f.ν))
+      !![f.fieldPole]
+      ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec))
+    (2 * Real.pi / (2 * f.ν)) (BlockAveraging.expS !![f.fieldPole] (2 * Real.pi / (2 * f.ν))) k
+
+/-- The Taylor coefficients `κₖ` of the critical exponent of the modal core of the converse
+machine (`FluxDecayConverse.Converse.modal`). -/
+def converseKappaCoeff (f : Converse) (k : ℕ) : ℝ :=
+  BlockAllOrders.frameKappa (BlockAveraging.FzcB 0 0 (2 * f.ν) (2 * Real.pi / (2 * f.ν))
+      !![f.fieldPole]
+      ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight))
+    (2 * Real.pi / (2 * f.ν)) (BlockAveraging.expS !![f.fieldPole] (2 * Real.pi / (2 * f.ν))) k
+
+section DrivenBoundary
+
+variable (f : Driven)
+
+/-- The modal data of the driven-field machine on its first-order boundary: the hypotheses of
+`CoreAllOrders.physical_all_orders`. -/
+@[tmio M, powerlib_domain] private theorem driven_boundary_data (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
+    (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : 0 < f.sD)
+    (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) :
+    modalQ f.leftVec f.fieldLeft * modalP f.rightVec Weak.fieldVec = 1 ∧
+      modalP f.rightVec Weak.fieldVec * modalQ f.leftVec f.fieldLeft = 1 ∧
+      modalQ f.leftVec f.fieldLeft * f.critMatrix * modalP f.rightVec Weak.fieldVec =
+        fromBlocks (TwoToOne.base 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] ∧
+      (physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
+        physRight (modalP f.rightVec Weak.fieldVec))).re < 0 ∧
+      ‖physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
+          physRight (modalP f.rightVec Weak.fieldVec))‖ =
+        ‖physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ
+          (f.pumpMatrix *ᵥ star (physRight (modalP f.rightVec Weak.fieldVec))) / 2‖ ∧
+      spectralRadius ℂ ((BlockAveraging.expS (!![f.fieldPole] : Matrix (Fin 1) (Fin 1) ℝ)
+        (2 * Real.pi / (2 * f.ν))).map (algebraMap ℝ ℂ)) < 1 := by
+  obtain ⟨hQP, hPQ, hQAP, hL, hR⟩ := f.modal hν.ne' hω hτ
+  have hl : f.fieldPole < 0 := by
+    rw [Driven.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+  refine ⟨hQP, hPQ, by rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero], ?_, ?_,
+    ThreeStateThirdOrder.rho_one hν hl⟩
+  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_sub_mul_I]; linarith
+  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω]
+    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+    rw [norm_neg_sub_mul_I_sq, norm_mul_I_half_sq, hb]
+    ring
+
+/-- **The driven-field machine on its first-order boundary, at every order.** On the boundary
+`s'² + d'² = (η̂ν)²/16` with `s' > 0`, let `κₖ` be the first nonvanishing coefficient of the
+critical exponent of the machine's modal core (`drivenKappaCoeff`): `κₖ < 0` puts every Floquet
+multiplier inside the unit circle and `κₖ > 0` gives Floquet instability, for all small `ε > 0`;
+if every `κₖ` vanishes, `−1` is a multiplier and none lies outside the unit circle
+(`CoreAllOrders.physical_all_orders`, `CoreAllOrders.physical_flat`). -/
+@[tmio M, powerlib_domain] theorem driven_boundary_all_orders (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
+    (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : 0 < f.sD)
+    (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) :
+    (∀ k : ℕ, (∀ j < k, drivenKappaCoeff f j = 0) →
+      (drivenKappaCoeff f k < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy
+        (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) ∧
+      (0 < drivenKappaCoeff f k → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
+        (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)))) ∧
+    ((∀ k : ℕ, drivenKappaCoeff f k = 0) → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      (-1 : ℂ) ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
+        (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)) ∧
+      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
+        (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1) := by
+  obtain ⟨hQP, hPQ, hA0, hs', hb', hρ⟩ := driven_boundary_data f hH hω hν hτ hs hb
+  have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε := fun ε =>
+    funext fun t => f.machine_stateMatrix hH.ne' hω ε t
+  simp only [hfun]
+  refine ⟨fun k hk => ?_, fun hflat => ?_⟩
+  · exact CoreAllOrders.physical_all_orders (by positivity) hPQ hQP _ hA0 f.shiftMatrix
+      f.pumpMatrix hs' hb' hρ hk
+  · exact CoreAllOrders.physical_flat (by positivity) hPQ hQP _ hA0 f.shiftMatrix f.pumpMatrix
+      hs' hb' hρ hflat
+
+/-- **The doubly degenerate point of the driven-field family: the first three coefficients
+vanish.** On the first-order boundary with `s' > 0`, `d' = 0` and `48κν²τ³ = 7s'(1 + 9ν²τ²)`
+(`κ = FluxDecayThirdOrder.drivenKappa`), the coefficients `κ₀`, `κ₁ = −T secondM/s'` and
+`κ₂ = −T thirdK/(2s')` of the modal core vanish (`CoreAllOrders.core_kappa_low`,
+`BlockCoreClosedForm.sameRow_blockMixed`, `FluxDecayThirdOrder.driven_thirdOrder_boundary`): the
+verdict is the first nonvanishing `κₖ` with `k ≥ 3`. -/
+@[tmio M, powerlib_domain] theorem driven_doublyDegenerate_kappa (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
+    (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : 0 < f.sD)
+    (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) (hd : f.dD = 0)
+    (hk : 48 * drivenKappa f * f.ν ^ 2 * f.tau ^ 3 = 7 * f.sD * (1 + 9 * f.ν ^ 2 * f.tau ^ 2)) :
+    drivenKappaCoeff f 0 = 0 ∧ drivenKappaCoeff f 1 = 0 ∧ drivenKappaCoeff f 2 = 0 := by
+  obtain ⟨-, -, -, hs', hb', hρ⟩ := driven_boundary_data f hH hω hν hτ hs hb
+  obtain ⟨hs'', hb''⟩ := CoreAllOrders.modal_boundary f.shiftMatrix f.pumpMatrix hs' hb'
+  have hω2 : (0 : ℝ) < 2 * f.ν := by positivity
+  obtain ⟨k0, k1, k2⟩ := CoreAllOrders.core_kappa_low hω2 _ _ _ hρ hs'' hb''
+  rw [add_fromBlocks_slowFlow_zero] at k1 k2
+  have hmB : modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec =
+      srB f.sD f.coupB f.coupRho := by
+    rw [f.modalB_eq hν.ne' hω hH.ne', hd, srB]
+    congr 1 <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp
+  have hmA : (modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ) = srA (f.ηh * f.ν) f.coupRho := by
+    rw [f.modalA_eq hν.ne' hω]; rfl
+  have hm : secondM (coreData (2 * f.ν) !![f.fieldPole]
+      ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)) = 0 := by
+    have h := ThirdOrderIdentification.blockMixed_eq_secondM (s := 0) (d := 0) hω2
+      !![f.fieldPole] ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec) hρ
+    rw [add_fromBlocks_slowFlow_zero, f.modalB_eq hν.ne' hω hH.ne', f.modalA_eq hν.ne' hω,
+      BlockCoreClosedForm.sameRow_blockMixed _ _ _ _ _ _ _ hν, hd] at h
+    rw [f.modalB_eq hν.ne' hω hH.ne', f.modalA_eq hν.ne' hω, hd]
+    have hz : (0 : ℝ) * (f.sD ^ 2 + 0 ^ 2 - 3 * (f.ηh * f.ν) ^ 2 / 32) / f.ν -
+        2 * f.coupB * f.coupRho * f.fieldPole * (f.sD ^ 2 + 0 ^ 2 - (f.ηh * f.ν) ^ 2 / 16) /
+          (f.fieldPole ^ 2 + f.ν ^ 2) = 0 := by
+      rw [hd] at hb
+      have : f.sD ^ 2 + 0 ^ 2 - (f.ηh * f.ν) ^ 2 / 16 = 0 := by linarith
+      rw [this]; ring
+    rw [hz] at h
+    linarith
+  have hK : thirdK (coreData (2 * f.ν) !![f.fieldPole]
+      ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)) = 0 := by
+    rw [hmA, hmB, (FluxDecayThirdOrder.driven_thirdOrder_boundary f hH hω hν hτ hs hb hd).1, hk,
+      sub_self, mul_zero, zero_div]
+  exact ⟨k0, by rw [drivenKappaCoeff, k1, hm]; simp, by rw [drivenKappaCoeff, k2 hm, hK]; simp⟩
+
+end DrivenBoundary
+
+section ConverseBoundary
+
+variable (f : Converse)
+
+/-- The modal data of the converse machine on its first-order boundary: the hypotheses of
+`CoreAllOrders.physical_all_orders`. -/
+@[tmio M, powerlib_domain] private theorem converse_boundary_data (hH : 0 < f.H)
+    (hω : f.ω₀ ≠ 0) (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : 0 < f.sD)
+    (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) :
+    modalQ f.leftVec Weak.fieldVec * modalP f.rightVec f.fieldRight = 1 ∧
+      modalP f.rightVec f.fieldRight * modalQ f.leftVec Weak.fieldVec = 1 ∧
+      modalQ f.leftVec Weak.fieldVec * f.critMatrix * modalP f.rightVec f.fieldRight =
+        fromBlocks (TwoToOne.base 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] ∧
+      (physLeft (modalQ f.leftVec Weak.fieldVec) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
+        physRight (modalP f.rightVec f.fieldRight))).re < 0 ∧
+      ‖physLeft (modalQ f.leftVec Weak.fieldVec) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
+          physRight (modalP f.rightVec f.fieldRight))‖ =
+        ‖physLeft (modalQ f.leftVec Weak.fieldVec) ⬝ᵥ
+          (f.pumpMatrix *ᵥ star (physRight (modalP f.rightVec f.fieldRight))) / 2‖ ∧
+      spectralRadius ℂ ((BlockAveraging.expS (!![f.fieldPole] : Matrix (Fin 1) (Fin 1) ℝ)
+        (2 * Real.pi / (2 * f.ν))).map (algebraMap ℝ ℂ)) < 1 := by
+  obtain ⟨hQP, hPQ, hQAP, hL, hR⟩ := f.modal hν.ne' hω hH.ne' hτ
+  have hl : f.fieldPole < 0 := by
+    rw [Converse.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+  refine ⟨hQP, hPQ, by rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero], ?_, ?_,
+    ThreeStateThirdOrder.rho_one hν hl⟩
+  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, re_neg_sub_mul_I]; linarith
+  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, f.pump_eq hν.ne' hω]
+    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+    rw [norm_neg_sub_mul_I_sq, norm_mul_I_half_sq, hb]
+    ring
+
+/-- **The converse machine on its first-order boundary, at every order.** On the boundary
+`s'² + d'² = (η̂ν)²/16` with `s' > 0`, the first nonvanishing coefficient `κₖ` of the critical
+exponent of the machine's modal core (`converseKappaCoeff`) decides: `κₖ < 0` every Floquet
+multiplier inside the unit circle, `κₖ > 0` Floquet instability, for all small `ε > 0`; if every
+`κₖ` vanishes, `−1` is a multiplier and none lies outside the unit circle. -/
+@[tmio M, powerlib_domain] theorem converse_boundary_all_orders (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
+    (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : 0 < f.sD)
+    (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) :
+    (∀ k : ℕ, (∀ j < k, converseKappaCoeff f j = 0) →
+      (converseKappaCoeff f k < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy
+        (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) ∧
+      (0 < converseKappaCoeff f k → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
+        (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)))) ∧
+    ((∀ k : ℕ, converseKappaCoeff f k = 0) → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      (-1 : ℂ) ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
+        (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)) ∧
+      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
+        (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1) := by
+  obtain ⟨hQP, hPQ, hA0, hs', hb', hρ⟩ := converse_boundary_data f hH hω hν hτ hs hb
+  have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε := fun ε =>
+    funext fun t => f.machine_stateMatrix hH.ne' hω ε t
+  simp only [hfun]
+  refine ⟨fun k hk => ?_, fun hflat => ?_⟩
+  · exact CoreAllOrders.physical_all_orders (by positivity) hPQ hQP _ hA0 f.shiftMatrix
+      f.pumpMatrix hs' hb' hρ hk
+  · exact CoreAllOrders.physical_flat (by positivity) hPQ hQP _ hA0 f.shiftMatrix f.pumpMatrix
+      hs' hb' hρ hflat
+
+/-- **The doubly degenerate point of the converse family: the first three coefficients vanish.**
+On the first-order boundary with `s' > 0`, `d' = 0` and `48κν²τ³ = 7s'(1 + 9ν²τ²)`
+(`κ = FluxDecayConverse.Converse.coupK`), the coefficients `κ₀`, `κ₁` and `κ₂` of the modal core
+vanish (`CoreAllOrders.core_kappa_low`, `FluxDecayConverse.Converse.blockMixed_eq`,
+`FluxDecayThirdOrder.converse_thirdOrder_boundary`): the verdict is the first nonvanishing `κₖ`
+with `k ≥ 3`. -/
+@[tmio M, powerlib_domain] theorem converse_doublyDegenerate_kappa (hH : 0 < f.H)
+    (hω : f.ω₀ ≠ 0) (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : 0 < f.sD)
+    (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) (hd : f.dD = 0)
+    (hk : 48 * f.coupK * f.ν ^ 2 * f.tau ^ 3 = 7 * f.sD * (1 + 9 * f.ν ^ 2 * f.tau ^ 2)) :
+    converseKappaCoeff f 0 = 0 ∧ converseKappaCoeff f 1 = 0 ∧ converseKappaCoeff f 2 = 0 := by
+  obtain ⟨-, -, -, hs', hb', hρ⟩ := converse_boundary_data f hH hω hν hτ hs hb
+  obtain ⟨hs'', hb''⟩ := CoreAllOrders.modal_boundary f.shiftMatrix f.pumpMatrix hs' hb'
+  have hω2 : (0 : ℝ) < 2 * f.ν := by positivity
+  obtain ⟨k0, k1, k2⟩ := CoreAllOrders.core_kappa_low hω2 _ _ _ hρ hs'' hb''
+  rw [add_fromBlocks_slowFlow_zero] at k1 k2
+  have hmB : modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight =
+      cvB (-(2 * f.coupK * f.tau)) (-(f.Dh / (2 * f.H)))
+        (f.coupK * f.ω₀ * f.K₂ * f.tau ^ 3 / (f.H * f.mden))
+        (f.ω₀ * f.K₂ * f.tau * (f.sD - f.coupK * f.tau) / (f.H * f.ν * f.mden))
+        (-(f.K4h / f.Td0)) (2 * f.coupK * f.tau) := by
+    rw [f.modalB_eq hν.ne' hω hH.ne' hτ, hd, cvB]
+    congr 1 <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp
+  have hmA : (modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ) = cvA (f.ηh * f.ν) f.fieldAngle := by
+    rw [f.modalA_eq hν.ne' hω]; rfl
+  have hm : secondM (coreData (2 * f.ν) !![f.fieldPole]
+      ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)) = 0 := by
+    have h := ThirdOrderIdentification.blockMixed_eq_secondM (s := 0) (d := 0) hω2
+      !![f.fieldPole] ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight) hρ
+    rw [add_fromBlocks_slowFlow_zero, f.blockMixed_eq hν hω hH.ne' hτ, hd] at h
+    have hz : (0 : ℝ) * (f.sD ^ 2 + 0 ^ 2 - 3 * (f.ηh * f.ν) ^ 2 / 32) / f.ν +
+        f.ω₀ * f.K₂ * f.K₃ * f.K4h * f.tau ^ 2 * (f.sD ^ 2 + 0 ^ 2 - (f.ηh * f.ν) ^ 2 / 16) /
+          (f.H * f.mden ^ 2) = 0 := by
+      rw [hd] at hb
+      have : f.sD ^ 2 + 0 ^ 2 - (f.ηh * f.ν) ^ 2 / 16 = 0 := by linarith
+      rw [this]; ring
+    rw [hz] at h
+    linarith
+  have hK : thirdK (coreData (2 * f.ν) !![f.fieldPole]
+      ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)) = 0 := by
+    rw [hmA, hmB, (FluxDecayThirdOrder.converse_thirdOrder_boundary f hH hω hν hτ hs hb hd).1,
+      hk, sub_self, mul_zero, zero_div]
+  exact ⟨k0, by rw [converseKappaCoeff, k1, hm]; simp, by rw [converseKappaCoeff, k2 hm, hK]; simp⟩
+
+end ConverseBoundary
+
+/-! ## The boundary verdicts as sentences -/
+
+/-- A member whose periodic state matrix is `B` with period `τ` satisfies an attractive sentence
+exactly when the monodromy of `B` over `τ` is Schur stable. -/
+@[tmio TM, powerlib_domain] private theorem pumped_mem_den_iff_of_stateMatrix
+    {x : FluxDecayPumped.Model} {B : ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ : ℝ}
+    (hB : ∀ t, x.stateMatrix t = B t) (hτ : x.period = τ) {P : Flow.Property}
+    (hP : P.Attractive ∨ P = .contractive) :
+    x ∈ family.den (.flow P) ↔ LTI.SchurStable (Periodic.monodromy B τ 0) := by
+  rw [(connection_proof% FluxDecayPumped.den_attractive hP)]
+  change LTI.SchurStable (Periodic.monodromy x.stateMatrix x.period 0) ↔ _
+  rw [show x.stateMatrix = B from funext hB, hτ]
+
+/-- A member whose periodic state matrix `B` has a Floquet multiplier outside the unit circle is
+unstable and satisfies no attractive sentence. -/
+@[tmio TM, powerlib_domain] private theorem pumped_unstable_of_stateMatrix
+    {x : FluxDecayPumped.Model} {B : ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ : ℝ}
+    (hB : ∀ t, x.stateMatrix t = B t) (hτ : x.period = τ) (h : Periodic.FloquetUnstable B τ) :
+    x ∈ family.den (.flow .unstable) ∧
+      ∀ {P : Flow.Property}, (P.Attractive ∨ P = .contractive) → x ∉ family.den (.flow P) := by
+  have h' : Periodic.FloquetUnstable x.stateMatrix x.period := by
+    rw [show x.stateMatrix = B from funext hB, hτ]; exact h
+  refine ⟨(connection_proof% FluxDecayPumped.mem_den_unstable x h'), fun hP => ?_⟩
+  rw [pumped_mem_den_iff_of_stateMatrix hB hτ hP]
+  exact Periodic.not_schurStable_of_floquetUnstable h
+
+/-- **The driven-field machines on the first-order boundary, decided at every order.** On the
+boundary `s'² + d'² = (η̂ν)²/16` with `s' > 0`, if `κₖ` (`drivenKappaCoeff`) is the first
+nonvanishing coefficient of the critical exponent of the modal core, then for all small `ε > 0`
+the pumped machine satisfies an attractive sentence exactly when `κₖ < 0`, and it is unstable
+when `κₖ > 0` (`driven_boundary_all_orders`). With `κ₁ = −T secondM/s'` this is the second-order
+verdict, the sign of `−d'`; with `κ₂ = −T thirdK/(2s')` the third-order one. -/
+@[tmio TM, powerlib_domain] theorem driven_boundary_mem_den_iff (f : Driven) (hH : 0 < f.H)
+    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) (hs : 0 < f.sD)
+    (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) {k : ℕ}
+    (hk : ∀ j < k, drivenKappaCoeff f j = 0) (hk0 : drivenKappaCoeff f k ≠ 0)
+    {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      (drivenPumped f hH hω hK hT hν ε ∈ family.den (.flow P) ↔ drivenKappaCoeff f k < 0) ∧
+        (0 < drivenKappaCoeff f k →
+          drivenPumped f hH hω hK hT hν ε ∈ family.den (.flow .unstable))) := by
+  unfold powerlib.TMIO.Statement
+  obtain ⟨h1, -⟩ := driven_boundary_all_orders f hH hω.ne' hν (mul_pos hK hT) hs hb
+  obtain ⟨hst, hun⟩ := h1 k hk
+  have hB : ∀ ε t, (drivenPumped f hH hω hK hT hν ε).stateMatrix t =
+      (f.machine ε t).stateMatrix := fun ε t =>
+    congrArg Params.stateMatrix (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t)
+  rcases lt_or_gt_of_ne hk0 with hneg | hpos
+  · obtain ⟨e, he, h⟩ := exists_of_eventually (hst hneg)
+    exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
+      ((pumped_mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr (h ε hε hlt)) hneg,
+      fun h' => absurd h' (not_lt.2 hneg.le)⟩⟩
+  · obtain ⟨e, he, h⟩ := exists_of_eventually (hun hpos)
+    exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
+      ((pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).2 hP) (not_lt.2 hpos.le),
+      fun _ => (pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).1⟩⟩
+
+/-- **The driven-field machines at the doubly degenerate point, decided beyond third order.** On
+the first-order boundary with `s' > 0`, `d' = 0` and `48κν²τ³ = 7s'(1 + 9ν²τ²)`, where the
+first-, second- and third-order verdicts are all silent (`κ₀ = κ₁ = κ₂ = 0`,
+`driven_doublyDegenerate_kappa`), let `κₖ` (`k ≥ 3`) be the first nonvanishing coefficient: for
+all small `ε > 0` the pumped machine satisfies an attractive sentence exactly when `κₖ < 0` and
+is unstable when `κₖ > 0` (`κ₃ = frameFourth/(T tr F̄₁₁)`, `BlockAllOrders.frameKappa_low`). -/
+@[tmio TM, powerlib_domain] theorem driven_doublyDegenerate_mem_den_iff (f : Driven)
+    (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν)
+    (hs : 0 < f.sD) (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) (hd : f.dD = 0)
+    (hk : 48 * drivenKappa f * f.ν ^ 2 * f.tau ^ 3 = 7 * f.sD * (1 + 9 * f.ν ^ 2 * f.tau ^ 2))
+    {k : ℕ} (hk3 : ∀ j, 3 ≤ j → j < k → drivenKappaCoeff f j = 0)
+    (hk0 : drivenKappaCoeff f k ≠ 0) {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      (drivenPumped f hH hω hK hT hν ε ∈ family.den (.flow P) ↔ drivenKappaCoeff f k < 0) ∧
+        (0 < drivenKappaCoeff f k →
+          drivenPumped f hH hω hK hT hν ε ∈ family.den (.flow .unstable))) := by
+  obtain ⟨k0, k1, k2⟩ := driven_doublyDegenerate_kappa f hH hω.ne' hν (mul_pos hK hT) hs hb hd hk
+  refine driven_boundary_mem_den_iff f hH hω hK hT hν hs hb (fun j hj => ?_) hk0 hP
+  rcases lt_or_ge j 3 with h3 | h3
+  · interval_cases j
+    exacts [k0, k1, k2]
+  · exact hk3 j h3 hj
+
+/-- **The flat case of the driven-field machines.** On the first-order boundary with `s' > 0`, if
+every coefficient `κₖ` of the modal core vanishes, then for all small `ε > 0` the pumped machine
+has the Floquet multiplier `−1` and satisfies no attractive sentence (none of its multipliers
+lies outside the unit circle, `driven_boundary_all_orders`). -/
+@[tmio TM, powerlib_domain] theorem driven_boundary_flat_not_mem_den (f : Driven) (hH : 0 < f.H)
+    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) (hs : 0 < f.sD)
+    (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) (hflat : ∀ k, drivenKappaCoeff f k = 0)
+    {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      drivenPumped f hH hω hK hT hν ε ∉ family.den (.flow P)) := by
+  unfold powerlib.TMIO.Statement
+  obtain ⟨-, h2⟩ := driven_boundary_all_orders f hH hω.ne' hν (mul_pos hK hT) hs hb
+  obtain ⟨e, he, h⟩ := exists_of_eventually (h2 hflat)
+  refine ⟨e, he, fun ε hε hlt hmem => ?_⟩
+  have hB : ∀ t, (drivenPumped f hH hω hK hT hν ε).stateMatrix t =
+      (f.machine ε t).stateMatrix := fun t =>
+    congrArg Params.stateMatrix (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t)
+  have hS := (pumped_mem_den_iff_of_stateMatrix hB rfl hP).mp hmem
+  obtain ⟨v, hv, hMv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp (h ε hε hlt).1
+  have := hS (-1) v hv hMv
+  simp at this
+
+/-- **The converse machines on the first-order boundary, decided at every order.** On the
+boundary `s'² + d'² = (η̂ν)²/16` with `s' > 0`, if `κₖ` (`converseKappaCoeff`) is the first
+nonvanishing coefficient of the critical exponent of the modal core, then for all small `ε > 0`
+the pumped machine satisfies an attractive sentence exactly when `κₖ < 0`, and it is unstable
+when `κₖ > 0` (`converse_boundary_all_orders`). -/
+@[tmio TM, powerlib_domain] theorem converse_boundary_mem_den_iff (f : Converse) (hH : 0 < f.H)
+    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) (hs : 0 < f.sD)
+    (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) {k : ℕ}
+    (hk : ∀ j < k, converseKappaCoeff f j = 0) (hk0 : converseKappaCoeff f k ≠ 0)
+    {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      (conversePumped f hH hω hK hT hν ε ∈ family.den (.flow P) ↔ converseKappaCoeff f k < 0) ∧
+        (0 < converseKappaCoeff f k →
+          conversePumped f hH hω hK hT hν ε ∈ family.den (.flow .unstable))) := by
+  unfold powerlib.TMIO.Statement
+  obtain ⟨h1, -⟩ := converse_boundary_all_orders f hH hω.ne' hν (mul_pos hK hT) hs hb
+  obtain ⟨hst, hun⟩ := h1 k hk
+  have hB : ∀ ε t, (conversePumped f hH hω hK hT hν ε).stateMatrix t =
+      (f.machine ε t).stateMatrix := fun ε t =>
+    congrArg Params.stateMatrix (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t)
+  rcases lt_or_gt_of_ne hk0 with hneg | hpos
+  · obtain ⟨e, he, h⟩ := exists_of_eventually (hst hneg)
+    exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
+      ((pumped_mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr (h ε hε hlt)) hneg,
+      fun h' => absurd h' (not_lt.2 hneg.le)⟩⟩
+  · obtain ⟨e, he, h⟩ := exists_of_eventually (hun hpos)
+    exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
+      ((pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).2 hP) (not_lt.2 hpos.le),
+      fun _ => (pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).1⟩⟩
+
+/-- **The converse machines at the doubly degenerate point, decided beyond third order.** On the
+first-order boundary with `s' > 0`, `d' = 0` and `48κν²τ³ = 7s'(1 + 9ν²τ²)`
+(`converse_doublyDegenerate_kappa`: `κ₀ = κ₁ = κ₂ = 0`), let `κₖ` (`k ≥ 3`) be the first
+nonvanishing coefficient: for all small `ε > 0` the pumped machine satisfies an attractive
+sentence exactly when `κₖ < 0` and is unstable when `κₖ > 0`. -/
+@[tmio TM, powerlib_domain] theorem converse_doublyDegenerate_mem_den_iff (f : Converse)
+    (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν)
+    (hs : 0 < f.sD) (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) (hd : f.dD = 0)
+    (hk : 48 * f.coupK * f.ν ^ 2 * f.tau ^ 3 = 7 * f.sD * (1 + 9 * f.ν ^ 2 * f.tau ^ 2))
+    {k : ℕ} (hk3 : ∀ j, 3 ≤ j → j < k → converseKappaCoeff f j = 0)
+    (hk0 : converseKappaCoeff f k ≠ 0) {P : Flow.Property}
+    (hP : P.Attractive ∨ P = .contractive) :
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      (conversePumped f hH hω hK hT hν ε ∈ family.den (.flow P) ↔ converseKappaCoeff f k < 0) ∧
+        (0 < converseKappaCoeff f k →
+          conversePumped f hH hω hK hT hν ε ∈ family.den (.flow .unstable))) := by
+  obtain ⟨k0, k1, k2⟩ :=
+    converse_doublyDegenerate_kappa f hH hω.ne' hν (mul_pos hK hT) hs hb hd hk
+  refine converse_boundary_mem_den_iff f hH hω hK hT hν hs hb (fun j hj => ?_) hk0 hP
+  rcases lt_or_ge j 3 with h3 | h3
+  · interval_cases j
+    exacts [k0, k1, k2]
+  · exact hk3 j h3 hj
+
+/-- **The flat case of the converse machines.** On the first-order boundary with `s' > 0`, if
+every coefficient `κₖ` of the modal core vanishes, then for all small `ε > 0` the pumped machine
+has the Floquet multiplier `−1` and satisfies no attractive sentence. -/
+@[tmio TM, powerlib_domain] theorem converse_boundary_flat_not_mem_den (f : Converse)
+    (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν)
+    (hs : 0 < f.sD) (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16)
+    (hflat : ∀ k, converseKappaCoeff f k = 0) {P : Flow.Property}
+    (hP : P.Attractive ∨ P = .contractive) :
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      conversePumped f hH hω hK hT hν ε ∉ family.den (.flow P)) := by
+  unfold powerlib.TMIO.Statement
+  obtain ⟨-, h2⟩ := converse_boundary_all_orders f hH hω.ne' hν (mul_pos hK hT) hs hb
+  obtain ⟨e, he, h⟩ := exists_of_eventually (h2 hflat)
+  refine ⟨e, he, fun ε hε hlt hmem => ?_⟩
+  have hB : ∀ t, (conversePumped f hH hω hK hT hν ε).stateMatrix t =
+      (f.machine ε t).stateMatrix := fun t =>
+    congrArg Params.stateMatrix (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t)
+  have hS := (pumped_mem_den_iff_of_stateMatrix hB rfl hP).mp hmem
+  obtain ⟨v, hv, hMv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp (h ε hε hlt).1
+  have := hS (-1) v hv hMv
+  simp at this
 
 end powerlib.Synchronous.FluxDecayPumpedCases
