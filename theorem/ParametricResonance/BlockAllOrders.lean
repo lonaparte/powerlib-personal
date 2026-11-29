@@ -36,10 +36,11 @@ Scope.
   first-order boundary `det F̄₁₁ = 0 > tr F̄₁₁`; statements for all sufficiently small `ε > 0`.
 * Cores: `BlockAveraging.fullB s d ω A_s A₁ B ε`, `ω > 0`, `T = 2π/ω`, on the first-order boundary
   with positive first-order damping, `ρ(e^{TA_s}) < 1`.
-* The closed form of `frameFourth` free of `e^{TA_s}` (the harmonic recursion of
-  `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` one step further, `a₄, b₄`) is not
-  derived here; `frameFourth` is a function of the Picard terms `N₁ … N₄` of the standard form and
-  of `E`.
+* `frameFourth` is a function of the Picard terms `N₁ … N₄` of the standard form and of `E`; its
+  closed form free of `e^{TA_s}` is `FourthOrderIdentification.frameFourth_closed_form`, and every
+  `frameKappa F T E k` is harmonic (`AllOrdersIdentification.frameKappa_eq_harmonic`; on the
+  `k`-th order boundary `κₖ = T harmK D k/(2 Re a₁)`, `AllOrdersIdentification.frameKappa_harmonic`;
+  `theorem/ParametricResonance/AllOrdersIdentification.lean`).
 * Generic mathematics; no model family.
 
 Source: the wave-10 question of this library (the degenerate boundaries `mixedDet = 0`,

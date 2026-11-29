@@ -434,6 +434,11 @@ import theorem.ParametricResonance.ForcedOrbitThirdMultiplier
 import theorem.ParametricResonance.ForcedOrbitAllOrders
 import theorem.ParametricResonance.TwoStateThirdOrder
 import theorem.ParametricResonance.TwoStateCounterexample
+import theorem.ParametricResonance.BlockFourthOrderClosedForm
+import theorem.ParametricResonance.FourthOrderIdentification
+import theorem.ParametricResonance.ThreeStateFourthOrder
+import theorem.ParametricResonance.BlockAllOrdersHarmonic
+import theorem.ParametricResonance.AllOrdersIdentification
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability

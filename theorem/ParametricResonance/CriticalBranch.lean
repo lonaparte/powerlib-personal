@@ -45,7 +45,9 @@ structurally for families analytic in `ε` (a monodromy `Φ_ε(T)` is an entire 
   `BlockDecoupling.decoupled_block_second`, `G = (I + E)⁻¹`), `F₂ = BlockDecoupling.effThird`
   (the `N_eff3` of `decoupled_block_third`, with `T M = A`), `F₃ = effFourth`;
   `κ₁ = mixedDet(A, F₁)/tr A`, `κ₂ = K_eff/tr A` if `κ₁ = 0` (`K_eff = det F₁ + mixedDet(A, F₂)`),
-  and the first new order `κ₃ = (mixedDet(F₁, F₂) + mixedDet(A, F₃))/tr A` if `κ₁ = κ₂ = 0`.
+  and the first new order `κ₃ = (mixedDet(F₁, F₂) + mixedDet(A, F₃))/tr A` if `κ₁ = κ₂ = 0`
+  (for the block cores every `κₖ` in harmonic closed form,
+  `AllOrdersIdentification.frameKappa_harmonic`, `frameKappa_eq_harmonic`).
 
 Scope.
 * Generic: real block matrices on `Fin 2 ⊕ Y` (`Y` finite) whose entries are analytic functions

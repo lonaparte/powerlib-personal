@@ -58,10 +58,10 @@ Scope.
   (`ThirdOrderIdentification.frameThird_eq_thirdK`, `third_order_criteria_agree`,
   `theorem/ParametricResonance/ThirdOrderIdentification.lean`).
 * Fourth and higher orders are decided in Picard form by `BlockAllOrders.core_all_orders`
-  (`theorem/ParametricResonance/BlockAllOrders.lean`); the fourth order in harmonic closed form
-  (`a₄`, `b₄`, `fourthK`) is `theorem/ParametricResonance/BlockFourthOrderClosedForm.lean` and
-  `FourthOrderIdentification.core_fourth_order_sd`. Not covered: the harmonic closed form beyond
-  fourth order.
+  (`theorem/ParametricResonance/BlockAllOrders.lean`) and in harmonic form at every order by
+  `AllOrdersIdentification.core_all_orders_harmonic` (the recursion at every order,
+  `theorem/ParametricResonance/BlockAllOrdersHarmonic.lean`; the fourth order explicitly,
+  `theorem/ParametricResonance/BlockFourthOrderClosedForm.lean`).
 * Generic mathematics; no model family.
 
 Source: the wave-9 question of this library (the next order on `blockMixed = 0`); the reduction of
