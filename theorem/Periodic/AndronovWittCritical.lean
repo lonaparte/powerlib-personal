@@ -46,11 +46,14 @@ Scope.
   solutions is defined). Only the stable/unstable verdicts are transferred: no rate (a critical
   orbit attracts at most algebraically) and no asymptotic phase (it may fail to exist).
 * The reductions take the cubic Taylor expansion of `Π` at `p` as a **hypothesis**
-  (`‖Π(p + e) − p − Mm e − P₂(e, e) − P₃(e, e, e)‖ ≤ C ‖e‖⁴` near `0`); deriving it from the
-  expansion of the flow (`theorem/Periodic/PeriodMapJet.lean`,
-  `theorem/Periodic/PeriodMapTaylor.lean`) through the return time is not done here (it needs the
-  second and third derivatives of the implicit return time). The degenerate cases `a² + b = 0`,
-  `a = b = 0` and a pair of complex critical multipliers are not treated.
+  (`‖Π(p + e) − p − Mm e − P₂(e, e) − P₃(e, e, e)‖ ≤ C ‖e‖⁴` near `0`). For `f` of class `C⁴` it is
+  derived from the field, through the expansions of the flow and of the return time, in
+  `theorem/Periodic/PoincareMapJet.lean` (to every order: `exists_poincareMap_jet`; closed forms
+  of `P₂`, `P₃` in `theorem/Periodic/PoincareMapJetClosedForm.lean`), and the verdicts from the
+  field are `theorem/Periodic/AndronovWittCriticalField.lean`. The degenerate cases `a² + b = 0`,
+  `a = b = 0` (at every order) and a pair of complex critical multipliers are decided in
+  `theorem/Periodic/AndronovWittDegenerate.lean` (from the field:
+  `theorem/Periodic/AndronovWittDegenerateField.lean`).
 * Generic mathematics; no model family.
 
 Source: A. A. Andronov and A. A. Witt, "Zur Stabilität nach Liapounoff", Phys. Z. Sowjetunion 4

@@ -69,6 +69,8 @@ import theorem.Map.AsymptoticPhaseRegularity
 import theorem.Map.AsymptoticPhaseLipschitz
 import theorem.Map.AsymptoticPhaseLipschitzLocal
 import theorem.Map.ExactRate
+import theorem.Map.DegenerateFold
+import theorem.Map.NeimarkSacker
 import theorem.LTI.Oscillator2
 import theorem.LTI.SecondOrderResonance
 import theorem.LTI.BoundedForcing
@@ -420,6 +422,8 @@ import theorem.ParametricResonance.ForcedOrbitThirdOrder
 import theorem.ParametricResonance.NoncriticalMultipliers
 import theorem.ParametricResonance.SmoothForcedOrbitThird
 import theorem.ParametricResonance.ThreeStateThirdOrderGeneral
+import theorem.ParametricResonance.CriticalMultiplierExpansion
+import theorem.ParametricResonance.ThirdOrderIdentification
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
@@ -470,6 +474,10 @@ import theorem.Periodic.FloquetFamily
 import theorem.Periodic.ImplicitJet
 import theorem.Periodic.PoincareMapJet
 import theorem.Periodic.PoincareMapJetClosedForm
+import theorem.Periodic.AndronovWittDegenerate
+import theorem.Periodic.AndronovWittDegenerateField
+import theorem.Periodic.DegenerateFoldReduction
+import theorem.Periodic.NeimarkSackerReduction
 import theorem.PhasePlane.Adler
 import theorem.PhasePlane.Classification
 import theorem.PhasePlane.Conservative

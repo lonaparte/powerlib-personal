@@ -45,12 +45,18 @@ Scope.
   general cores); statements for all sufficiently small `ε > 0`.
 * The first-order data are `a₁ = u B₁₁ r` (the shift `BlockAveraging.shiftRe B + j shiftIm B`) and
   `b₁ = ū (Ā₁₁/2) r = ḡ/2` (`g` the pump); the second-order quantity `secondM` is the value of
-  `Re(a₁ā₂ − b₁b̄₂)`; its identification with `BlockCoreClosedForm.blockMixed` is not stated here
-  (the three-state instances evaluate it directly,
-  `theorem/ParametricResonance/ThreeStateThirdOrder.lean`).
-* Not covered: the equality of `thirdK` with the Picard quantity `BlockThirdOrder.frameThird`
-  (`T² thirdK = frameThird` is expected; both criteria decide the same multipliers, so their signs
-  cannot disagree); fourth and higher orders.
+  `Re(a₁ā₂ − b₁b̄₂)`; `BlockCoreClosedForm.blockMixed = 2 secondM` and
+  `ThreeStateCore.coreMixed = 2 secondM` for every core
+  (`ThirdOrderIdentification.blockMixed_eq_secondM`, `coreMixed_eq_secondM`); for one real stable
+  mode every coefficient is in closed form in
+  `theorem/ParametricResonance/ThreeStateThirdOrderGeneral.lean`.
+* `thirdK` and the Picard quantity `BlockThirdOrder.frameThird` agree: `frameThird = T² thirdK` on
+  the boundary, and the hypotheses of the two criteria are equivalent
+  (`ThirdOrderIdentification.frameThird_eq_thirdK`, `third_order_criteria_agree`,
+  `theorem/ParametricResonance/ThirdOrderIdentification.lean`).
+* Fourth and higher orders are decided in Picard form by `BlockAllOrders.core_all_orders`
+  (`theorem/ParametricResonance/BlockAllOrders.lean`). Not covered: the harmonic closed form
+  beyond third order (`a₄`, `b₄`).
 * Generic mathematics; no model family.
 
 Source: the wave-9 question of this library (the next order on `blockMixed = 0`); the reduction of
@@ -2162,7 +2168,8 @@ core `fullB 0 0 ω A_s A₁ B'` with `B' = B + diag(slowFlowMatrix s d 0, 0)`: t
 `fullB_sd`): with `D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))` on `|a₁| = |b₁|`,
 `Re a₁ < 0`, `secondM D = 0`, the sign of `thirdK D` decides, for all small `ε > 0`. In particular
 this decides the degenerate boundary `coreMixed = 0` of `ThreeStateCore.three_state_boundary` and
-`blockMixed = 0` of `BlockCoreClosedForm.block_boundary`. -/
+`blockMixed = 0` of `BlockCoreClosedForm.block_boundary` (`coreMixed = blockMixed = 2 secondM`,
+`ThirdOrderIdentification.coreMixed_eq_secondM`, `blockMixed_eq_secondM`). -/
 @[tmio T, powerlib_foundation] theorem core_third_order_sd {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)

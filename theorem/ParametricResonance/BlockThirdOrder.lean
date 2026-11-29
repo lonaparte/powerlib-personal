@@ -24,7 +24,10 @@ monodromies and for the cores of `BlockAveraging`.
 The quantity `frameThird` is a function of Picard integrals of the standard form and of
 `E = e^{TA_s}`; its evaluation in closed form, free of `e^{TA_s}`, is the separate criterion of
 `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` (`core_third_order`, by the harmonic
-recursion).
+recursion); the two agree, `frameThird = T² thirdK` on the boundary, with a closed form off it
+(`ThirdOrderIdentification.frameThird_eq_thirdK`, `frameThird_closed_form`,
+`theorem/ParametricResonance/ThirdOrderIdentification.lean`). Every further order:
+`theorem/ParametricResonance/BlockAllOrders.lean` (`frame_all_orders`, `frameKappa`).
 
 Scope.
 * Generic: real block matrices on `Fin 2 ⊕ Y` (`Y` finite) with the operator `L∞` norm, `F`

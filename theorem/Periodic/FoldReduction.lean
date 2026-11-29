@@ -59,9 +59,11 @@ Scope.
   `exists_reduced_map_at` `k₂` solves the deflated equation `k₂ − L k₂ = Q P₂(v, v)` (unique,
   `exists_sub_apply_eq`, and then `w k₂ = 0`); the decision theorems accept any solution of
   `(I − M) k₂ = Q P₂(v, v)`.
-* `a = b = 0` is not decided (the quartic and higher coefficients are needed; no finite order
-  suffices in general). Degenerate cases are not treated; nor are the multipliers `−1` (done in
-  `FlipReduction`, which `exists_reduced_map_at` also covers at `μ = −1`) or complex pairs.
+* `a = b = 0` is decided at every order by the first nonvanishing coefficient of the restricted
+  map in `theorem/Periodic/DegenerateFoldReduction.lean` (no finite order suffices in general,
+  `Map.flat_jet_undecided`). The multiplier `−1` is done in `FlipReduction` (which
+  `exists_reduced_map_at` also covers at `μ = −1`), complex pairs in
+  `theorem/Periodic/NeimarkSackerReduction.lean`.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), Ch. 4 (the fold of fixed

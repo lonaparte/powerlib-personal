@@ -34,9 +34,9 @@ Scope.
   statements; no rate and no asymptotic phase.
 * The spectral hypotheses are on `Mm = sectionMatrix M f(p)` in projector form (the eigenvalue `0`
   of `Mm` on `f(p)` belongs to the stable rest).
-* The degenerate cases `a² + b = 0`, `a = b = 0` and a pair of complex critical multipliers are not
-  treated here; the Taylor hypothesis of any order they need is
-  `PoincareMapJet.exists_poincareMap_jet`.
+* The degenerate cases `a² + b = 0`, `a = b = 0` and a pair of complex critical multipliers are
+  decided from the field in `theorem/Periodic/AndronovWittDegenerateField.lean`, with the Taylor
+  hypothesis of `PoincareMapJet.exists_poincareMap_jet`.
 * Generic mathematics; no model family.
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the cycle is stable

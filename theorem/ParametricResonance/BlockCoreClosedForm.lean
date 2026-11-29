@@ -50,9 +50,12 @@ Scope.
   blocks; `A₂₂`, `B₂₂` drop out at this order; `sylv_fin_one` reduces `sylv` for one real mode to
   `ThreeStateCore.lamInv`, the case of `ThreeStateCore.effSecond_core`.
 * Not covered here: `blockMixed = 0` — decided at third order by the sign of `thirdK` in
-  `BlockThirdOrderClosedForm.core_third_order_sd`
-  (`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`; the same-row core at `d = 0` in
-  closed form: `ThreeStateThirdOrder.sr_third_order`); remainders `ε² R_ε(t)` of a physical orbit
+  `BlockThirdOrderClosedForm.core_third_order_sd`, whose hypothesis `secondM = 0` is
+  `blockMixed = 0` (`ThirdOrderIdentification.blockMixed_eq_secondM`)
+  (`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`; one real stable mode in closed
+  form: `ThreeStateThirdOrderGeneral.three_state_third_order`; the same-row core at `d = 0`:
+  `ThreeStateThirdOrder.sr_third_order`), and at every further order by
+  `BlockAllOrders.core_all_orders`; remainders `ε² R_ε(t)` of a physical orbit
   (`theorem/ParametricResonance/BlockRemainderSecond.lean`).
 * Generic mathematics; no model family. The flux-decay machine instance is
   `theorem/PowerSystem/Synchronous/FluxDecayParametric.lean`.

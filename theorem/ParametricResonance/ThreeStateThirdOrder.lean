@@ -37,6 +37,11 @@ Scope.
 * The intermediate coefficients (`*_a1` … `*_b3`, `*_c1p1`, …) are private: they are the
   harmonic recursion evaluated for the data; the public results are the closed forms
   `*_thirdK`, `*_secondM` and the verdicts.
+* The general three-state core (any complex modulation, any real constant part, damping and
+  detuning) in closed form: `ThreeStateThirdOrderGeneral.closedThirdK`,
+  `ThreeStateThirdOrderGeneral.three_state_third_order`
+  (`theorem/ParametricResonance/ThreeStateThirdOrderGeneral.lean`); the closed forms here are its
+  values at the three data.
 * Generic mathematics; no model family. The machine instances are
   `theorem/PowerSystem/Synchronous/FluxDecayThirdOrder.lean`.
 
