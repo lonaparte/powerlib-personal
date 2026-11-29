@@ -19,6 +19,7 @@ lean_lib PowerLibUpstream where
     .one `theorem.Attributes,
     .one `theorem.Criteria.Hurwitz,
     .one `theorem.Criteria.Lyapunov,
+    .one `theorem.Dynamics.Calculus,
     .one `theorem.Dynamics.ConverseLinearization,
     .one `theorem.Dynamics.Linearization,
     .one `theorem.Dynamics.Locality,
