@@ -46,8 +46,8 @@ Model boundary.
 * Real modal coordinates `Q ∂ₓF(q₀) P = diag(base(0, ω/2), A_s)` with `ρ(e^{TA_s}) < 1`; `z` with
   `(jωI − ∂ₓF(q₀)) z = V̂ ∂_wF(q₀)`; `y₂` any `T`-periodic solution of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂`.
 * The first-order boundary `|λ₁| = |g/2|`, `Re λ₁ < 0` (`λ₁ = u A₀' r`, `g = u A₁ r̄`,
-  `A₁ = ForcedOrbit.smA1`). Conclusions for all sufficiently small `ε > 0`; `Δ = 0` is not decided
-  (it needs the next order).
+  `A₁ = ForcedOrbit.smA1`). Conclusions for all sufficiently small `ε > 0`; `Δ = 0` is decided at
+  the next order for a `C⁵` field in `theorem/ParametricResonance/SmoothForcedOrbitThird.lean`.
 * Solutions of the stability statements are integral curves on `[s, ∞)`, those of the instability
   statements on segments `[s, t]`.
 

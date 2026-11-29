@@ -546,7 +546,8 @@ of its spectrum strictly inside the unit circle, in projector form (`Mm vm = −
 `wmᵀ Mm = −wmᵀ`, `wm ⬝ vm = 1`, `Mm + vm wmᵀ` Schur stable; the eigenvalue `0` of `Mm` on `f(p)`
 is part of the stable rest), and the cubic expansion
 `‖Π(p + e) − p − Mm e − P₂(e, e) − P₃(e, e, e)‖ ≤ C ‖e‖⁴` on `‖e‖ ≤ ρ₀` — a **hypothesis** here
-(the Taylor expansion of `Π` is not derived from that of the flow). If the flip coefficient
+(derived from the field for `f` of class `C⁴`: `AndronovWittCriticalField.orbit_stable_of_flip`).
+If the flip coefficient
 `a² + b`, `a = wm ⬝ P₂(vm, vm)`, `b = wm ⬝ P₃(vm, vm, vm) + wm ⬝ (P₂(vm, k) + P₂(k, vm))`,
 `k − Mm k = P₂(vm, vm) − a vm`, is positive, the orbit is orbitally stable and attracting. -/
 @[tmio T, powerlib_foundation] theorem orbit_stable_of_flipCoeff_pos (hfK : LipschitzWith K f)
@@ -607,8 +608,8 @@ derivative `Mm` with a simple eigenvalue `+1` (the trivial multiplier `1` is the
 monodromy, `PoincareSection.one_mem_spectrum_deflate_iff`) and the rest of its spectrum strictly
 inside the unit circle, in projector form (`Mm vm = vm`, `wmᵀ Mm = wmᵀ`, `wm ⬝ vm = 1`,
 `Mm − vm wmᵀ` Schur stable), and the cubic expansion of `Π` with remainder `C ‖e‖⁴` (a
-**hypothesis**). If the fold coefficient `a = wm ⬝ P₂(vm, vm)` is not zero, the orbit is
-orbitally unstable. -/
+**hypothesis**; from the field: `AndronovWittCriticalField.orbit_unstable_of_fold`). If the fold
+coefficient `a = wm ⬝ P₂(vm, vm)` is not zero, the orbit is orbitally unstable. -/
 @[tmio T, powerlib_foundation] theorem orbit_unstable_of_foldCoeff_ne_zero
     (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
     {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ}

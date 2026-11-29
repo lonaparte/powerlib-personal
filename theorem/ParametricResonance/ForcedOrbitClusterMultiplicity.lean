@@ -33,10 +33,13 @@ Scope.
   `smooth_orbit_boundary_multipliers` (unchanged); the characteristic polynomial of the
   complexified monodromy and its `rootMultiplicity`; statements for all sufficiently small
   `ε > 0`, constants existential.
-* Not covered: the multipliers away from `−1` (pseudospectral localization only, as in
-  `ForcedOrbitCriticalMultipliers`); `Δ = 0` at the forced-orbit levels (the third-order criterion
-  of `BlockDecoupling.block_boundary_third` needs the third-order block expansions of these
-  monodromies, which are not derived here).
+* Not covered here: the multipliers away from `−1` (counted in
+  `theorem/ParametricResonance/NoncriticalMultipliers.lean`:
+  `Noncritical.frame_second_multiplier_count`, `averagingR2_multiplier_count`,
+  `physicalR2_multiplier_count`, `orbit_multiplier_count`, `smooth_orbit_multiplier_count`);
+  `Δ = 0` at the forced-orbit levels (decided by `ForcedOrbitThird.orbit_boundary_third`,
+  `theorem/ParametricResonance/ForcedOrbitThirdOrder.lean`; the multiplicities there are not
+  stated).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ForcedOrbitCriticalMultipliers.lean`

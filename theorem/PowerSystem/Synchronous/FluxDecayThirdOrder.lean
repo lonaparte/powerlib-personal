@@ -36,8 +36,11 @@ Model boundary.
   first-order boundary with positive first-order damping. Not covered: points where the
   third-order quantity vanishes as well (`7s'(1 + 9ν²τ²) = 48κν²τ³`); the location of the
   multipliers themselves.
-* The machine is a data model (as `ParametricSwing`'s `Params`), not a model family: no
-  connection between families or representations is stated, so no scaffold is involved.
+* The machine is a data model (as `ParametricSwing`'s `Params`); its third-order verdicts are
+  read as sentences of the pumped family `Synchronous.FluxDecayPumped.family` in
+  `theorem/PowerSystem/Synchronous/FluxDecayPumped.lean` (`weak_mem_den_iff`,
+  `driven_mem_den_iff`, `converse_mem_den_iff`). No connection between families or
+  representations is stated here, so no scaffold is involved.
 
 Source: W. G. Heffron, R. A. Phillips, AIEE Trans. PAS-71 (1952); F. P. deMello, C. Concordia,
 IEEE Trans. PAS-88 (1969); P. Kundur, *Power System Stability and Control* (1994) §12.3 (the

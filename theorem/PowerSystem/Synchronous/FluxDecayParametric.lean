@@ -60,8 +60,11 @@ Model boundary.
   whose members include the frozen machines `machine ε t` and the unpumped machines `params ε`
   of `Weak` and `Driven` (`FluxDecay.weakModel`, `FluxDecay.drivenModel`,
   `FluxDecay.weakUnpumped`, `FluxDecay.drivenUnpumped`); the statements here are Floquet
-  statements about the periodic state matrix, not sentences of that family, and state no
-  connection between families or representations, so no scaffold is involved.
+  statements about the periodic state matrix; they are read as sentences of the pumped family
+  `Synchronous.FluxDecayPumped.family` in `theorem/PowerSystem/Synchronous/FluxDecayPumped.lean`
+  (`weak_mem_den_iff`, `driven_mem_den_iff`), which also states their connection with
+  `Synchronous.FluxDecay.family`; this module states no connection itself, so no scaffold is
+  involved.
 
 Source: W. G. Heffron, R. A. Phillips, "Effect of a modern amplidyne voltage regulator on
 underexcited operation of large turbine generators", AIEE Trans. PAS-71 (1952); F. P. deMello,

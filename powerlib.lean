@@ -68,6 +68,7 @@ import theorem.Map.DegenerateFlipCoefficients
 import theorem.Map.AsymptoticPhaseRegularity
 import theorem.Map.AsymptoticPhaseLipschitz
 import theorem.Map.AsymptoticPhaseLipschitzLocal
+import theorem.Map.ExactRate
 import theorem.LTI.Oscillator2
 import theorem.LTI.SecondOrderResonance
 import theorem.LTI.BoundedForcing
@@ -76,6 +77,7 @@ import theorem.LTI.HarmonicTransfer
 import theorem.LTI.ResonancePeakEdge
 import theorem.LTI.FourierRealForm
 import theorem.LTI.StartUpForced
+import theorem.LTI.PowerBounded
 import theorem.SpecialFunctions.AmplitudePhase
 import theorem.SpecialFunctions.BesselI
 import theorem.SpecialFunctions.BesselK
@@ -263,6 +265,9 @@ import theorem.LinearAlgebra.Eigen
 import theorem.LinearAlgebra.Frobenius
 import theorem.LinearAlgebra.LyapunovODE
 import theorem.LinearAlgebra.Congruence
+import theorem.LinearAlgebra.DefectivePerturbation
+import theorem.LinearAlgebra.SemisimplePerturbation
+import theorem.LinearAlgebra.SpectralGroupCounting
 import theorem.Drives.CascadeControl
 import theorem.Drives.DirectTorqueControl
 import theorem.Drives.InductionMachine
@@ -408,6 +413,13 @@ import theorem.ParametricResonance.LockedStatePairs
 import theorem.ParametricResonance.BlockThirdOrder
 import theorem.ParametricResonance.BlockThirdOrderClosedForm
 import theorem.ParametricResonance.ThreeStateThirdOrder
+import theorem.ParametricResonance.BlockAllOrders
+import theorem.ParametricResonance.BlockRemainderThird
+import theorem.ParametricResonance.CriticalBranch
+import theorem.ParametricResonance.ForcedOrbitThirdOrder
+import theorem.ParametricResonance.NoncriticalMultipliers
+import theorem.ParametricResonance.SmoothForcedOrbitThird
+import theorem.ParametricResonance.ThreeStateThirdOrderGeneral
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
@@ -451,6 +463,13 @@ import theorem.Periodic.AndronovWittQuantitative
 import theorem.Periodic.AndronovWittRate
 import theorem.Periodic.AndronovWittCritical
 import theorem.Periodic.CriticalCycles
+import theorem.Periodic.AndronovWittBoundaryRate
+import theorem.Periodic.AndronovWittCriticalField
+import theorem.Periodic.BoundaryRateCycles
+import theorem.Periodic.FloquetFamily
+import theorem.Periodic.ImplicitJet
+import theorem.Periodic.PoincareMapJet
+import theorem.Periodic.PoincareMapJetClosedForm
 import theorem.PhasePlane.Adler
 import theorem.PhasePlane.Classification
 import theorem.PhasePlane.Conservative
@@ -559,6 +578,7 @@ import theorem.PowerSystem.Synchronous.SubharmonicClassification
 import theorem.PowerSystem.Synchronous.LoadedSubharmonicClassification
 import theorem.PowerSystem.Synchronous.ConstantPowerSubharmonicClassification
 import theorem.PowerSystem.Synchronous.FluxDecayThirdOrder
+import theorem.PowerSystem.Synchronous.FluxDecayPumped
 import theorem.GridTiedConverter.PLL.PortEuler
 import theorem.Transform.Circulant
 import theorem.Transform.ComplexImpedance
