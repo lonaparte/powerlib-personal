@@ -28,11 +28,17 @@ the Taylor polynomial `F(z) = μ z + ∑_{2 ≤ j + k ≤ 3} g_{jk} zʲ z̄ᵏ` 
   `4|w|⁶ ℓ₁ (1 − |d|²/|c₁|²) + O(|w|⁷)`; the Chetaev function for `|c₁| < |d|` is
   `Re(conj(μ̄d) w⁴)`, increment `≥ 4|w|⁶|d|(|d| − |c₁|) + O(|w|⁷)`. The weaker conditions
   `ℓ₁ + |d| < 0` (stable) and `ℓ₁ − |d| > 0` (unstable) follow (`resonance14_of_lyapunovCoeff`).
-* **The band left open** is `|d| = |c₁|` at `1:4`: the cubic normal form does not decide there.
-  For `c₁ = d = 0` the maps `z ↦ μ z (1 ∓ |z|⁴)` of `Map.ns_coeff_zero_undecided` (any `|μ| = 1`,
-  in particular `μ = ±i`, where `r14Coeff μ 0 = 0`) have the same third-order jet and opposite
-  verdicts. For `|d| = |c₁| > 0` this file decides nothing (the quartic functions degenerate:
-  `|γ| = 1`, resp. `|d|(|d| − |c₁|) = 0`) and no example is formalized.
+* **`1:4`, `ℓ₁ > 0`, every `d`** (`resonance14_unstable_of_pos`): unstable, also on the band
+  `|d| = |c₁|`. For `|c₁| ≤ |d|` the Chetaev function `Re(conj(μ̄d) w⁴) + (ℓ₁/2)|w|⁴` grows by at
+  least `ℓ₁²|w|⁶ + O(|w|⁷)` where it is positive (the growing invariant ray of the averaged flow
+  `ẇ = A|w|²w + B w̄³`, `A = μ̄c₁`, `B = μ̄d`, is `B e^{−4iφ} = Ā`, radial rate `2 Re A`).
+* **The cases the cubic normal form does not decide** at `1:4`:
+  `ℓ₁ < 0` with `|d| = |c₁| > 0` (`resonance14_equal_undecided`: `z ↦ μ(z − z²z̄ + z̄³ ∓ z|z|⁴)`,
+  `c₁ = −μ`, `d = μ`, the neutral ray `B e^{−4iφ} = −A` decided at fifth order, stable for `−`,
+  unstable for `+`); `ℓ₁ = 0` with `|d| < |c₁|` (`ns_lyapunov_zero_undecided`:
+  `z ↦ μ z(1 + j|z|² ∓ |z|⁴)`, `c₁ = jμ`, `d = 0`, for every `|μ| = 1`); `c₁ = d = 0`
+  (`Map.ns_coeff_zero_undecided`). With `ℓ₁ = 0` and `|c₁| < |d|`, `resonance14` gives
+  instability. Not decided here and without an example: `ℓ₁ = 0`, `|d| = |c₁| > 0`.
 
 Scope.
 * Maps `F : ℝ² → ℝ²` read in the complex coordinate `cplx` (an isometry), the expansion an
@@ -55,7 +61,10 @@ Results.
 * `resonance13_unstable` — `1:3` with `g₀₂ ≠ 0`: unstable.
 * `resonance13_cubic` — `1:3` with `g₀₂ = 0`: the first Lyapunov coefficient decides.
 * `r14Coeff`, `resonance14` — `1:4`: the coefficient `d` and Arnold's conditions.
+* `resonance14_unstable_of_pos` — `1:4`: `ℓ₁ > 0` ⇒ unstable, for every `d`.
 * `resonance14_of_lyapunovCoeff` — `1:4`: the conditions `ℓ₁ ± |d| ≷ 0`.
+* `r14Example`, `r14ExampleJet`, `resonance14_equal_undecided`, `nsZeroExample`,
+  `nsZeroExampleJet`, `ns_lyapunov_zero_undecided` — the undecided cases.
 
 Corrections.
 None: an extension (the strong resonances `1:3`, `1:4` excluded by
@@ -718,6 +727,31 @@ variable {Z : Type*} {l : Filter Z}
     linarith
   nlinarith [mul_le_mul_of_nonneg_left hb (by positivity : (0 : ℝ) ≤ 4 * ‖w‖ ^ 2)]
 
+/-- **The quartic increment of `|w|⁴`.** With `ρ = w w̄` and
+`X = (μc̄ + μ̄c) ρ² + μ d̄ w⁴ + μ̄ d w̄⁴`: `Re(2ρX) = 4|w|⁶ Re(μ̄c) + 4|w|² Re(conj(μ̄d) w⁴)`. -/
+@[tmio T, powerlib_foundation] private theorem sr_quartic_rhoX (μ c d w : ℂ) :
+    (2 * (w * conj w) * ((μ * conj c + conj μ * c) * (w * conj w) ^ 2 + μ * conj d * w ^ 4 +
+      conj μ * d * conj w ^ 4)).re =
+      4 * ‖w‖ ^ 6 * (conj μ * c).re + 4 * ‖w‖ ^ 2 * (conj (conj μ * d) * w ^ 4).re := by
+  have hρ : w * conj w = ((‖w‖ ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  have hre1 : (μ * conj c + conj μ * c).re = 2 * (conj μ * c).re := by
+    have : μ * conj c = conj (conj μ * c) := by simp [map_mul]
+    rw [this, Complex.add_re, Complex.conj_re]; ring
+  have hre2 : (μ * conj d * w ^ 4 + conj μ * d * conj w ^ 4).re =
+      2 * (conj (conj μ * d) * w ^ 4).re := by
+    have h1 : μ * conj d * w ^ 4 = conj (conj μ * d) * w ^ 4 := by simp [map_mul]
+    have h2 : conj μ * d * conj w ^ 4 = conj (conj (conj μ * d) * w ^ 4) := by
+      simp [map_mul, map_pow]
+    rw [h1, h2, Complex.add_re, Complex.conj_re]; ring
+  have e : 2 * (w * conj w) * ((μ * conj c + conj μ * c) * (w * conj w) ^ 2 +
+      μ * conj d * w ^ 4 + conj μ * d * conj w ^ 4) =
+      ((2 * (‖w‖ ^ 2) ^ 3 : ℝ) : ℂ) * (μ * conj c + conj μ * c) +
+        ((2 * ‖w‖ ^ 2 : ℝ) : ℂ) * (μ * conj d * w ^ 4 + conj μ * d * conj w ^ 4) := by
+    rw [hρ]; push_cast; ring
+  rw [e, Complex.add_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul, hre1, hre2]
+  ring
+
 /-- `b ≤ a − (κ/2) a²` from `b² ≤ a² − κ a³` (`a, b ≥ 0`, `κ a ≤ 2`). -/
 @[tmio T, powerlib_foundation] private theorem sr_sqrt_step {a b κ : ℝ} (ha : 0 ≤ a)
     (hb : 0 ≤ b) (hκa : κ * a ≤ 2) (h : b ^ 2 ≤ a ^ 2 - κ * a ^ 3) :
@@ -739,7 +773,8 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
     (hFx : (fun x => cplx (F x)) =O[𝓝 0] fun x => ‖x‖) :
     (‖d‖ < ‖c‖ → (conj μ * c).re < 0 → LocalAsymptoticStable F 0) ∧
       (‖d‖ < ‖c‖ → 0 < (conj μ * c).re → Unstable F 0) ∧
-      (‖c‖ < ‖d‖ → Unstable F 0) := by
+      (‖c‖ < ‖d‖ → Unstable F 0) ∧
+      (0 < (conj μ * c).re → ‖c‖ ≤ ‖d‖ → Unstable F 0) := by
   set N : ℝ² → ℝ := fun x => ‖x‖ with hN
   have hN0 : Tendsto N (𝓝 0) (𝓝 0) := by simpa [hN] using (continuous_norm (E := ℝ²)).tendsto 0
   have hN1 : N =O[𝓝 0] fun _ => (1 : ℝ) := hN0.isBigO_one ℝ
@@ -891,7 +926,7 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
   have hγn : 0 < ‖c‖ → ‖γ‖ = ‖d‖ / ‖c‖ := fun _ => by
     rw [hγ, norm_div, Complex.norm_conj, norm_mul, norm_mul, Complex.norm_conj, hμn, one_mul,
       one_mul]
-  refine ⟨fun hdc hl => ?_, fun hdc hl => ?_, fun hcd => ?_⟩
+  refine ⟨fun hdc hl => ?_, fun hdc hl => ?_, fun hcd => ?_, fun hl hcd => ?_⟩
   · -- stable: `√V₄` decreases like `−c (√V₄)²`
     have hcpos : 0 < ‖c‖ := lt_of_le_of_lt (norm_nonneg d) hdc
     have hγ1 : ‖γ‖ < 1 := by rw [hγn hcpos, div_lt_one hcpos]; exact hdc
@@ -1148,6 +1183,128 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
       refine sr_seed (U := U) (K₀ := K₀) ?_ hβ0 (by norm_num)
       filter_upwards [hK₀] with x hx
       simpa [hN] using hx
+  · -- `0 < ℓ₁`, `|c| ≤ |d|`: the Chetaev function `Re(conj(μ̄d) w⁴) + (ℓ₁/2) |w|⁴`
+    have hd0 : d ≠ 0 := by
+      intro h
+      rw [h, norm_zero] at hcd
+      have hc0 : c = 0 := norm_le_zero_iff.mp hcd
+      have : ℓ = 0 := by rw [hℓ, hc0, mul_zero, Complex.zero_re]
+      linarith
+    have h4 : μ ^ 4 = 1 := hd.resolve_left hd0
+    set β := conj (conj μ * d) with hβ
+    have hβn : ‖β‖ = ‖d‖ := by
+      rw [hβ, Complex.norm_conj, norm_mul, Complex.norm_conj, hμn, one_mul]
+    have hβ0 : β ≠ 0 := by rw [hβ, map_ne_zero]; exact mul_ne_zero (by
+      intro h; rw [h, mul_zero] at hμc; exact zero_ne_one hμc) hd0
+    set κ₂ := ℓ / 2 with hκ₂
+    have hκ₂0 : 0 < κ₂ := by rw [hκ₂]; linarith
+    set V : ℝ² → ℝ := fun x => (β * U x ^ 4).re + κ₂ * ‖U x‖ ^ 4 with hV
+    have hΔ4 : (fun x => V (F x) - V x - ((β * (4 * μ ^ 3 * (c * ρ x * U x ^ 4 +
+        d * ρ x ^ 3))).re + κ₂ * (2 * ρ x * X x).re)) =O[𝓝 0] fun x => N x ^ 7 := by
+      refine ((hreO ((E5 h4).const_mul_left β)).add
+        ((hreO E4).const_mul_left κ₂)).congr_left fun x => ?_
+      have h1 : (ρ' x ^ 2).re = ‖U (F x)‖ ^ 4 := by
+        rw [hρ're x, ← Complex.ofReal_pow, Complex.ofReal_re]; ring
+      have h2 : (ρ x ^ 2).re = ‖U x‖ ^ 4 := by
+        rw [hρre x, ← Complex.ofReal_pow, Complex.ofReal_re]; ring
+      simp only [hV, Complex.sub_re, Complex.add_re, mul_sub, mul_add, h1, h2]
+      ring
+    have hev : ∀ᶠ x in 𝓝 (0 : ℝ²), (N x / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * N x) ∧
+        ‖V (F x) - V x - ((β * (4 * μ ^ 3 * (c * ρ x * U x ^ 4 + d * ρ x ^ 3))).re +
+          κ₂ * (2 * ρ x * X x).re)‖ ≤ (ℓ ^ 2 / 128) * ‖N x ^ 6‖ :=
+      hcomp.and ((hΔ4.trans_isLittleO h67).def (by positivity))
+    obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp hev
+    set r' := min r 1 with hr'
+    have hr'0 : 0 < r' := lt_min hr one_pos
+    have hpt : ∀ y : ℝ², ‖y - 0‖ < r' → 0 < V y → (‖y‖ / 2 ≤ ‖U y‖ ∧ ‖U y‖ ≤ 2 * ‖y‖) ∧
+        V y + (ℓ ^ 2 / 128) * ‖y‖ ^ 6 ≤ V (F y) ∧ ‖y‖ ≤ 1 := by
+      intro y hy hVy
+      rw [sub_zero] at hy
+      obtain ⟨⟨h1, h2⟩, h3⟩ := hball (show dist y 0 < r by
+        rw [dist_zero_right]; exact hy.trans_le (min_le_left _ _))
+      simp only [hN, Real.norm_eq_abs, abs_pow, abs_norm] at h1 h2 h3
+      refine ⟨⟨h1, h2⟩, ?_, (hy.trans_le (min_le_right _ _)).le⟩
+      have hU6 : ‖y‖ ^ 6 / 64 ≤ ‖U y‖ ^ 6 := by
+        have := pow_le_pow_left₀ (by positivity) h1 6
+        calc ‖y‖ ^ 6 / 64 = (‖y‖ / 2) ^ 6 := by ring
+          _ ≤ ‖U y‖ ^ 6 := this
+      have hch := sr_quartic_chetaev μ c d (U y) hμc h4
+      have hρX := sr_quartic_rhoX μ c d (U y)
+      have hρy : ρ y = U y * conj (U y) := rfl
+      have hXy : X y = (μ * conj c + conj μ * c) * (U y * conj (U y)) ^ 2 +
+          μ * conj d * U y ^ 4 + conj μ * d * conj (U y) ^ 4 := rfl
+      rw [← hρy, ← hβ] at hch
+      rw [← hρy, ← hXy, ← hβ, ← hℓ] at hρX
+      have hVy' : -(κ₂ * ‖U y‖ ^ 4) < (β * U y ^ 4).re := by
+        simp only [hV] at hVy; linarith
+      have hd1 : 0 ≤ ‖d‖ - ‖c‖ := by linarith
+      have hw2 : 0 ≤ ‖U y‖ ^ 2 := by positivity
+      have key : ℓ ^ 2 * ‖U y‖ ^ 6 ≤ (β * (4 * μ ^ 3 * (c * ρ y * U y ^ 4 +
+          d * ρ y ^ 3))).re + κ₂ * (2 * ρ y * X y).re := by
+        have e1 : 0 ≤ 4 * ‖U y‖ ^ 6 * ‖d‖ * (‖d‖ - ‖c‖) := by positivity
+        have e2 : κ₂ * (4 * ‖U y‖ ^ 2) * (-(κ₂ * ‖U y‖ ^ 4)) ≤
+            κ₂ * (4 * ‖U y‖ ^ 2) * (β * U y ^ 4).re :=
+          mul_le_mul_of_nonneg_left hVy'.le (by positivity)
+        have e3 : ℓ ^ 2 * ‖U y‖ ^ 6 = 4 * κ₂ * ℓ * ‖U y‖ ^ 6 -
+            κ₂ * (4 * ‖U y‖ ^ 2) * (κ₂ * ‖U y‖ ^ 4) := by rw [hκ₂]; ring
+        rw [hρX]
+        nlinarith [hch, e1, e2, e3]
+      have := (abs_le.mp h3).1
+      have hl2 : 0 ≤ ℓ ^ 2 := sq_nonneg _
+      nlinarith [mul_le_mul_of_nonneg_left hU6 hl2]
+    have hVb : ∀ y : ℝ², ‖y - 0‖ < r' → |V y| ≤ 16 * (‖d‖ + κ₂) * ‖y‖ ^ 4 := by
+      intro y hy
+      rw [sub_zero] at hy
+      obtain ⟨⟨-, h2⟩, -⟩ := hball (show dist y 0 < r by
+        rw [dist_zero_right]; exact hy.trans_le (min_le_left _ _))
+      simp only [hN] at h2
+      have hU4 : ‖U y‖ ^ 4 ≤ 16 * ‖y‖ ^ 4 := by
+        have := pow_le_pow_left₀ (norm_nonneg _) h2 4
+        calc ‖U y‖ ^ 4 ≤ (2 * ‖y‖) ^ 4 := this
+          _ = 16 * ‖y‖ ^ 4 := by ring
+      have hre : |(β * U y ^ 4).re| ≤ ‖d‖ * ‖U y‖ ^ 4 := by
+        calc |(β * U y ^ 4).re| ≤ ‖β * U y ^ 4‖ := Complex.abs_re_le_norm _
+          _ = ‖d‖ * ‖U y‖ ^ 4 := by rw [norm_mul, norm_pow, hβn]
+      calc |V y| ≤ |(β * U y ^ 4).re| + |κ₂ * ‖U y‖ ^ 4| := abs_add_le _ _
+        _ ≤ ‖d‖ * ‖U y‖ ^ 4 + κ₂ * ‖U y‖ ^ 4 := by
+          rw [abs_of_nonneg (by positivity : (0 : ℝ) ≤ κ₂ * ‖U y‖ ^ 4)]; linarith
+        _ = (‖d‖ + κ₂) * ‖U y‖ ^ 4 := by ring
+        _ ≤ (‖d‖ + κ₂) * (16 * ‖y‖ ^ 4) := by gcongr
+        _ = 16 * (‖d‖ + κ₂) * ‖y‖ ^ 4 := by ring
+    refine unstable_of_add_pow_le (V := V) (B := 16 * (‖d‖ + κ₂))
+      (c := (ℓ ^ 2 / 128) / (256 * (‖d‖ + κ₂) ^ 2)) (m := 2) hr'0
+      (div_pos (by positivity) (by positivity)) (fun y hy => ?_) (fun y hy hVy => ?_) ?_
+    · have hy' := hy
+      rw [sub_zero] at hy'
+      have h3 : ‖y‖ ≤ 1 := (hy'.trans_le (min_le_right _ _)).le
+      have : ‖y‖ ^ 4 ≤ 1 := pow_le_one₀ (norm_nonneg _) h3
+      calc V y ≤ |V y| := le_abs_self _
+        _ ≤ 16 * (‖d‖ + κ₂) * ‖y‖ ^ 4 := hVb y hy
+        _ ≤ 16 * (‖d‖ + κ₂) * 1 := by gcongr
+        _ = 16 * (‖d‖ + κ₂) := mul_one _
+    · obtain ⟨-, h2, h3⟩ := hpt y hy hVy
+      have hV2 : V y ^ 2 ≤ 256 * (‖d‖ + κ₂) ^ 2 * ‖y‖ ^ 6 := by
+        have := hVb y hy
+        have h8 : ‖y‖ ^ 8 ≤ ‖y‖ ^ 6 := pow_le_pow_of_le_one (norm_nonneg _) h3 (by norm_num)
+        calc V y ^ 2 = |V y| ^ 2 := (sq_abs _).symm
+          _ ≤ (16 * (‖d‖ + κ₂) * ‖y‖ ^ 4) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
+          _ = 256 * (‖d‖ + κ₂) ^ 2 * ‖y‖ ^ 8 := by ring
+          _ ≤ 256 * (‖d‖ + κ₂) ^ 2 * ‖y‖ ^ 6 := by gcongr
+      have hK : (ℓ ^ 2 / 128) / (256 * (‖d‖ + κ₂) ^ 2) * V y ^ 2 ≤ (ℓ ^ 2 / 128) * ‖y‖ ^ 6 := by
+        calc (ℓ ^ 2 / 128) / (256 * (‖d‖ + κ₂) ^ 2) * V y ^ 2 ≤
+            (ℓ ^ 2 / 128) / (256 * (‖d‖ + κ₂) ^ 2) * (256 * (‖d‖ + κ₂) ^ 2 * ‖y‖ ^ 6) :=
+              mul_le_mul_of_nonneg_left hV2 (div_nonneg (by positivity) (by positivity))
+          _ = (ℓ ^ 2 / 128) * ‖y‖ ^ 6 := by field_simp
+      linarith
+    · obtain ⟨K₀, hK₀⟩ := hUx.bound
+      intro δ hδ
+      obtain ⟨y, hy, hpos⟩ := sr_seed (U := U) (K₀ := K₀) (by
+        filter_upwards [hK₀] with x hx
+        simpa [hN] using hx) hβ0 (k := 4) (by norm_num) δ hδ
+      refine ⟨y, hy, ?_⟩
+      simp only [hV]
+      have : 0 ≤ κ₂ * ‖U y‖ ^ 4 := by positivity
+      linarith
 
 /-- The coefficients of the near-identity change solving the homological equations, the `ū³`
 equation left with its residual `d` when it is resonant (`μ̄³ = μ`). -/
@@ -1263,7 +1420,8 @@ set_option maxHeartbeats 2000000 in
       2 * conj μ * h 0 2 * conj (g 0 2) = c) :
     (‖d‖ < ‖c‖ → (conj μ * c).re < 0 → LocalAsymptoticStable F 0) ∧
       (‖d‖ < ‖c‖ → 0 < (conj μ * c).re → Unstable F 0) ∧
-      (‖c‖ < ‖d‖ → Unstable F 0) := by
+      (‖c‖ < ‖d‖ → Unstable F 0) ∧
+      (0 < (conj μ * c).re → ‖c‖ ≤ ‖d‖ → Unstable F 0) := by
   have hμc : μ * conj μ = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
   have key := srnf_residual E20 E11 E02 E30 E12 E03 Ec
@@ -1329,7 +1487,36 @@ resonant: `μ̄³ = μ`). With `ℓ₁ = Re(μ̄ c₁)`:
     rw [this, one_pow]
   obtain ⟨h, d, E20, E11, E02, E30, E12, E03, Ec, hd4, -⟩ := exists_srnf μ g hμc h2 h3
   rw [hd4 h4] at E03
-  exact resonant_planar hμ hρ hF (Or.inr h4) E20 E11 E02 E30 E12 E03 Ec
+  obtain ⟨a, b, c', -⟩ := resonant_planar hμ hρ hF (Or.inr h4) E20 E11 E02 E30 E12 E03 Ec
+  exact ⟨a, b, c'⟩
+
+/-- **The strong resonance `1:4`: a positive first Lyapunov coefficient destabilizes, for every
+`d`.** In the setting of `resonance14`, `Re(μ̄ c₁) > 0` ⇒ `0` is unstable, whatever `d`. For
+`|d| < |c₁|` this is `resonance14`; for `|c₁| ≤ |d|` (including the equality band `|d| = |c₁|`)
+the Chetaev function `V = Re(conj(μ̄d) w⁴) + (ℓ₁/2) |w|⁴` grows by at least
+`ℓ₁² |w|⁶ + O(|w|⁷)` wherever it is positive: its increment is at least
+`4|w|⁶ (|d|(|d| − |c₁|) + κ ℓ₁) + 4κ|w|² Re(conj(μ̄d) w⁴)`, `κ = ℓ₁/2`, and
+`Re(conj(μ̄d) w⁴) > −κ|w|⁴` where `V > 0` (in the averaged flow: the invariant ray
+`B e^{−4iφ} = Ā` grows at the rate `2 Re A`). -/
+@[tmio T, powerlib_foundation] theorem resonance14_unstable_of_pos {F : ℝ² → ℝ²} {μ : ℂ}
+    (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1) {g : ℕ → ℕ → ℂ} {K ρ : ℝ} (hρ : 0 < ρ)
+    (hF : ∀ x : ℝ², ‖x‖ ≤ ρ → ‖cplx (F x) - nsJet μ g (cplx x)‖ ≤ K * ‖x‖ ^ 4)
+    (hl : 0 < (conj μ * nsCoeff μ g).re) : Unstable F 0 := by
+  have hμc : μ * conj μ = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  have h3 : μ ^ 3 = 1 → g 0 2 = 0 := fun h => by
+    exfalso; apply h2
+    have : μ = 1 := by
+      calc μ = μ * μ ^ 3 := by rw [h, mul_one]
+        _ = μ ^ 4 := by ring
+        _ = 1 := h4
+    rw [this, one_pow]
+  obtain ⟨h, d, E20, E11, E02, E30, E12, E03, Ec, hd4, -⟩ := exists_srnf μ g hμc h2 h3
+  rw [hd4 h4] at E03
+  obtain ⟨-, b, -, e⟩ := resonant_planar hμ hρ hF (Or.inr h4) E20 E11 E02 E30 E12 E03 Ec
+  by_cases hdc : ‖r14Coeff μ g‖ < ‖nsCoeff μ g‖
+  · exact b hdc hl
+  · exact e hl (not_lt.mp hdc)
 
 /-- **The strong resonance `1:4`, the conditions on `ℓ₁ ± |d|`.** In the setting of
 `resonance14`: `Re(μ̄ c₁) + |d| < 0` ⇒ locally asymptotically stable, `Re(μ̄ c₁) − |d| > 0` ⇒
@@ -1372,7 +1559,7 @@ and `Re(μ̄ c₁) < 0` ⇒ locally asymptotically stable, `> 0` ⇒ unstable. -
   obtain ⟨h, d, E20, E11, E02, E30, E12, E03, Ec, -, hd0⟩ :=
     exists_srnf μ g hμc h2 (fun _ => hb)
   rw [hd0 h4] at E03
-  obtain ⟨hs, hu, -⟩ := resonant_planar hμ hρ hF (Or.inl rfl) E20 E11 E02 E30 E12 E03 Ec
+  obtain ⟨hs, hu, -, -⟩ := resonant_planar hμ hρ hF (Or.inl rfl) E20 E11 E02 E30 E12 E03 Ec
   have hc : ∀ l : ℝ, l = (conj μ * nsCoeff μ g).re → l ≠ 0 → ‖(0 : ℂ)‖ < ‖nsCoeff μ g‖ :=
     fun l hl hl0 => by
       rw [norm_zero, norm_pos_iff]
@@ -1380,5 +1567,213 @@ and `Re(μ̄ c₁) < 0` ⇒ locally asymptotically stable, `> 0` ⇒ unstable. -
   exact ⟨fun hl => hs (hc _ rfl hl.ne) hl, fun hl => hu (hc _ rfl hl.ne') hl⟩
 
 end Cubic
+
+/-! ## The undecided cases -/
+
+section Undecided
+
+/-- The maps `z ↦ μ (z − z² z̄ + z̄³ + σ z |z|⁴)` (`σ = ∓1`): at `1:4` their cubic normal form has
+`c₁ = −μ`, `d = μ` (`|d| = |c₁|`, `Re(μ̄ c₁) = −1`). -/
+def r14Example (μ : ℂ) (σ : ℝ) (x : ℝ²) : ℝ² :=
+  ofCplx (μ * (cplx x - cplx x ^ 2 * conj (cplx x) + conj (cplx x) ^ 3 +
+    (σ : ℂ) * cplx x * ((‖x‖ ^ 4 : ℝ) : ℂ)))
+
+/-- Their Taylor coefficients: `g₂₁ = −μ`, `g₀₃ = μ`, all others `0`. -/
+def r14ExampleJet (μ : ℂ) : ℕ → ℕ → ℂ :=
+  fun j k => if j = 2 ∧ k = 1 then -μ else if j = 0 ∧ k = 3 then μ else 0
+
+@[tmio T, powerlib_foundation] private theorem r14Example_ray (μ : ℂ) {u : ℂ} (hu : ‖u‖ = 1)
+    (hu4 : u ^ 4 = 1) (a : ℝ) :
+    r14Example μ 1 (ofCplx (u * a)) = ofCplx (μ * u * ((a + a ^ 5 : ℝ) : ℂ)) := by
+  have huc : u * conj u = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hu]; norm_num
+  have hcu : conj u = u ^ 3 := by
+    calc conj u = u ^ 4 * conj u := by rw [hu4, one_mul]
+      _ = u ^ 3 * (u * conj u) := by ring
+      _ = u ^ 3 := by rw [huc, mul_one]
+  have hn : ‖ofCplx (u * a)‖ = |a| := by
+    rw [norm_ofCplx, norm_mul, hu, one_mul, Complex.norm_real, Real.norm_eq_abs]
+  rw [r14Example, cplx_ofCplx, hn]
+  congr 1
+  have ha4 : ((|a| ^ 4 : ℝ) : ℂ) = (a : ℂ) ^ 4 := by
+    rw [show |a| ^ 4 = a ^ 4 by rw [← abs_pow, abs_of_nonneg (by positivity)]]
+    push_cast; ring
+  rw [ha4, map_mul, Complex.conj_ofReal, hcu]
+  push_cast
+  linear_combination (μ * (a : ℂ) ^ 3 * u ^ 5) * hu4
+
+/-- **`|d| = |c₁|` with `Re(μ̄ c₁) < 0` is not decided by the cubic normal form at `1:4`.** For
+`μ = ±i` (`|μ| = 1`, `μ⁴ = 1`) the maps `F_σ(z) = μ (z − z² z̄ + z̄³ + σ z |z|⁴)` (`r14Example`)
+have the same Taylor polynomial `nsJet μ g` to third order (`g = r14ExampleJet μ`, remainder
+`|z|⁵ ≤ |z|⁴` on `|z| ≤ 1`), with `c₁ = nsCoeff μ g = −μ`, `d = r14Coeff μ g = μ`,
+`|d| = |c₁| = 1`, `Re(μ̄ c₁) = −1`; `F₋` is locally asymptotically stable
+(`|F₋(z)| ≤ |z| − |z|⁵`) and `F₊` is unstable (the rays `μᵏ ℝ` are invariant and
+`|z| ↦ |z| + |z|⁵` along them: the neutral ray `w⁴ > 0` of the normal form decides at fifth
+order). -/
+@[tmio T, powerlib_foundation] theorem resonance14_equal_undecided {μ : ℂ} (hμ : ‖μ‖ = 1)
+    (h4 : μ ^ 4 = 1) :
+    nsCoeff μ (r14ExampleJet μ) = -μ ∧ r14Coeff μ (r14ExampleJet μ) = μ ∧
+      ‖r14Coeff μ (r14ExampleJet μ)‖ = ‖nsCoeff μ (r14ExampleJet μ)‖ ∧
+      (conj μ * nsCoeff μ (r14ExampleJet μ)).re = -1 ∧
+      (∀ x : ℝ², ‖x‖ ≤ 1 → ‖cplx (r14Example μ (-1) x) -
+        nsJet μ (r14ExampleJet μ) (cplx x)‖ ≤ 1 * ‖x‖ ^ 4) ∧
+      (∀ x : ℝ², ‖x‖ ≤ 1 → ‖cplx (r14Example μ 1 x) -
+        nsJet μ (r14ExampleJet μ) (cplx x)‖ ≤ 1 * ‖x‖ ^ 4) ∧
+      LocalAsymptoticStable (r14Example μ (-1)) 0 ∧ Unstable (r14Example μ 1) 0 := by
+  have hμc : μ * conj μ = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  have hns : nsCoeff μ (r14ExampleJet μ) = -μ := by simp [nsCoeff, r14ExampleJet]
+  have hr14 : r14Coeff μ (r14ExampleJet μ) = μ := by simp [r14Coeff, r14ExampleJet]
+  have hjet : ∀ (σ : ℝ) (x : ℝ²), |σ| = 1 → ‖x‖ ≤ 1 → ‖cplx (r14Example μ σ x) -
+      nsJet μ (r14ExampleJet μ) (cplx x)‖ ≤ 1 * ‖x‖ ^ 4 := fun σ x hσ hx => by
+    rw [r14Example, cplx_ofCplx]
+    have e : μ * (cplx x - cplx x ^ 2 * conj (cplx x) + conj (cplx x) ^ 3 +
+        (σ : ℂ) * cplx x * ((‖x‖ ^ 4 : ℝ) : ℂ)) - nsJet μ (r14ExampleJet μ) (cplx x) =
+        μ * ((σ : ℂ) * cplx x * ((‖x‖ ^ 4 : ℝ) : ℂ)) := by
+      simp only [nsJet, r14ExampleJet]; norm_num; ring
+    rw [e, norm_mul, norm_mul, norm_mul, hμ, Complex.norm_real, Complex.norm_real, norm_cplx,
+      Real.norm_eq_abs, hσ, Real.norm_of_nonneg (by positivity)]
+    have : ‖x‖ ^ 5 ≤ ‖x‖ ^ 4 := pow_le_pow_of_le_one (norm_nonneg x) hx (by norm_num)
+    nlinarith [norm_nonneg x]
+  refine ⟨hns, hr14, by rw [hr14, hns, norm_neg], ?_, fun x hx => hjet (-1) x (by norm_num) hx,
+    fun x hx => hjet 1 x (by norm_num) hx, ?_, ?_⟩
+  · rw [hns, mul_neg, Complex.neg_re, mul_comm, hμc, Complex.one_re]
+  · -- `|F₋(z)| ≤ |z| − |z|⁵`
+    refine localAsymptoticStable_of_norm_le_sub_pow (r := 1 / 2) (c := 1) (m := 5)
+      (by norm_num) one_pos (by norm_num) fun y hy => ?_
+    rw [sub_zero] at hy ⊢
+    rw [sub_zero]
+    set z := cplx y with hz
+    have hzn : ‖z‖ = ‖y‖ := norm_cplx y
+    set t := ‖y‖ with ht
+    have ht0 : 0 ≤ t := norm_nonneg _
+    have hzz : z * conj z = ((t ^ 2 : ℝ) : ℂ) := by
+      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hzn]
+    have e : z - z ^ 2 * conj z + conj z ^ 3 + ((-1 : ℝ) : ℂ) * z * ((t ^ 4 : ℝ) : ℂ) =
+        z * ((1 - t ^ 2 - t ^ 4 : ℝ) : ℂ) + conj z ^ 3 := by
+      have : z ^ 2 * conj z = z * ((t ^ 2 : ℝ) : ℂ) := by rw [← hzz]; ring
+      rw [this]; push_cast; ring
+    have h2 : t ^ 2 ≤ 1 / 4 := by nlinarith
+    have h4' : t ^ 4 ≤ 1 / 16 := by nlinarith [sq_nonneg (t ^ 2)]
+    have ha : 0 ≤ 1 - t ^ 2 - t ^ 4 := by linarith
+    rw [r14Example, norm_ofCplx, ← hz, e, norm_mul, hμ, one_mul]
+    calc ‖z * ((1 - t ^ 2 - t ^ 4 : ℝ) : ℂ) + conj z ^ 3‖ ≤
+        ‖z * ((1 - t ^ 2 - t ^ 4 : ℝ) : ℂ)‖ + ‖conj z ^ 3‖ := norm_add_le _ _
+      _ = t * (1 - t ^ 2 - t ^ 4) + t ^ 3 := by
+        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ha, norm_pow, Complex.norm_conj,
+          hzn]
+      _ = t - 1 * t ^ 5 := by ring
+  · -- the invariant rays `μᵏ ℝ` and `|z| ↦ |z| + |z|⁵`
+    intro hLS
+    obtain ⟨δ, hδ, hb⟩ := hLS 1 one_pos
+    set t := min δ 1 / 2 with ht
+    have ht0 : 0 < t := by positivity
+    have ht1 : t < δ := by have := min_le_left δ 1; linarith
+    have hiter : ∀ k : ℕ, ∃ a : ℝ, t + k * t ^ 5 ≤ a ∧
+        (r14Example μ 1)^[k] (ofCplx ((t : ℂ))) = ofCplx (μ ^ k * a) := by
+      intro k
+      induction k with
+      | zero => exact ⟨t, by simp, by simp⟩
+      | succ k ih =>
+        obtain ⟨a, ha, he⟩ := ih
+        have ha0 : t ≤ a := le_trans (by nlinarith [pow_pos ht0 5]) ha
+        refine ⟨a + a ^ 5, ?_, ?_⟩
+        · have : t ^ 5 ≤ a ^ 5 := pow_le_pow_left₀ ht0.le ha0 5
+          push_cast; linarith
+        · rw [Function.iterate_succ_apply', he]
+          have hu : ‖μ ^ k‖ = 1 := by rw [norm_pow, hμ, one_pow]
+          have hu4 : (μ ^ k) ^ 4 = 1 := by rw [← pow_mul, mul_comm, pow_mul, h4, one_pow]
+          rw [r14Example_ray μ hu hu4 a, pow_succ]
+          congr 1; ring
+    obtain ⟨k, hk⟩ := exists_nat_gt (1 / t ^ 5)
+    obtain ⟨a, ha, he⟩ := hiter k
+    have hy : ‖ofCplx ((t : ℂ)) - 0‖ < δ := by
+      rw [sub_zero, norm_ofCplx, Complex.norm_real, Real.norm_of_nonneg ht0.le]; exact ht1
+    have := hb _ hy k
+    rw [he, sub_zero, norm_ofCplx, norm_mul, norm_pow, hμ, one_pow, one_mul,
+      Complex.norm_real, Real.norm_eq_abs] at this
+    have hk' : 1 < k * t ^ 5 := by
+      rw [div_lt_iff₀ (by positivity)] at hk; linarith
+    have : a ≤ |a| := le_abs_self a
+    linarith
+
+/-- The maps `z ↦ μ z (1 + j|z|² + σ|z|⁴)` (`σ = ∓1`): `c₁ = jμ`, `Re(μ̄ c₁) = 0`, `d = 0`. -/
+def nsZeroExample (μ : ℂ) (σ : ℝ) (x : ℝ²) : ℝ² :=
+  ofCplx (μ * cplx x * (1 + Complex.I * ((‖x‖ ^ 2 : ℝ) : ℂ) + (σ : ℂ) * ((‖x‖ ^ 4 : ℝ) : ℂ)))
+
+/-- Their Taylor coefficients: `g₂₁ = jμ`, all others `0`. -/
+def nsZeroExampleJet (μ : ℂ) : ℕ → ℕ → ℂ :=
+  fun j k => if j = 2 ∧ k = 1 then Complex.I * μ else 0
+
+/-- **`Re(μ̄ c₁) = 0` with `c₁ ≠ 0` decides nothing.** For every `|μ| = 1` (in particular at
+`1:4`, where `d = r14Coeff μ g = 0 < |c₁|`) the maps `z ↦ μ z (1 + j|z|² ∓ |z|⁴)`
+(`nsZeroExample`) have the same Taylor polynomial to third order (`g = nsZeroExampleJet μ`,
+`c₁ = jμ ≠ 0`, `Re(μ̄ c₁) = 0`), and the first is locally asymptotically stable
+(`|F₋(z)|² = |z|²(1 − |z|⁴ + |z|⁸)`), the second unstable (`|F₊(z)| ≥ |z| + |z|⁵`). -/
+@[tmio T, powerlib_foundation] theorem ns_lyapunov_zero_undecided {μ : ℂ} (hμ : ‖μ‖ = 1) :
+    nsCoeff μ (nsZeroExampleJet μ) = Complex.I * μ ∧ r14Coeff μ (nsZeroExampleJet μ) = 0 ∧
+      (conj μ * nsCoeff μ (nsZeroExampleJet μ)).re = 0 ∧
+      (∀ x : ℝ², ‖x‖ ≤ 1 → ‖cplx (nsZeroExample μ (-1) x) -
+        nsJet μ (nsZeroExampleJet μ) (cplx x)‖ ≤ 1 * ‖x‖ ^ 4) ∧
+      (∀ x : ℝ², ‖x‖ ≤ 1 → ‖cplx (nsZeroExample μ 1 x) -
+        nsJet μ (nsZeroExampleJet μ) (cplx x)‖ ≤ 1 * ‖x‖ ^ 4) ∧
+      LocalAsymptoticStable (nsZeroExample μ (-1)) 0 ∧ Unstable (nsZeroExample μ 1) 0 := by
+  have hμc : μ * conj μ = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  have hns : nsCoeff μ (nsZeroExampleJet μ) = Complex.I * μ := by
+    simp [nsCoeff, nsZeroExampleJet]
+  have hjet : ∀ (σ : ℝ) (x : ℝ²), |σ| = 1 → ‖x‖ ≤ 1 → ‖cplx (nsZeroExample μ σ x) -
+      nsJet μ (nsZeroExampleJet μ) (cplx x)‖ ≤ 1 * ‖x‖ ^ 4 := fun σ x hσ hx => by
+    rw [nsZeroExample, cplx_ofCplx]
+    have hzz : cplx x * conj (cplx x) = (‖x‖ : ℂ) ^ 2 := by
+      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_cplx]; push_cast; ring
+    have e : μ * cplx x * (1 + Complex.I * ((‖x‖ ^ 2 : ℝ) : ℂ) + (σ : ℂ) * ((‖x‖ ^ 4 : ℝ) : ℂ)) -
+        nsJet μ (nsZeroExampleJet μ) (cplx x) = μ * cplx x * ((σ : ℂ) * ((‖x‖ ^ 4 : ℝ) : ℂ)) := by
+      simp only [nsJet, nsZeroExampleJet]
+      norm_num
+      linear_combination (-(Complex.I * μ * cplx x)) * hzz
+    rw [e, norm_mul, norm_mul, norm_mul, hμ, Complex.norm_real, Complex.norm_real, norm_cplx,
+      Real.norm_eq_abs, hσ, Real.norm_of_nonneg (by positivity)]
+    have : ‖x‖ ^ 5 ≤ ‖x‖ ^ 4 := pow_le_pow_of_le_one (norm_nonneg x) hx (by norm_num)
+    nlinarith [norm_nonneg x]
+  have hnorm : ∀ (σ : ℝ) (y : ℝ²), ‖nsZeroExample μ σ y‖ =
+      ‖y‖ * Real.sqrt ((1 + σ * ‖y‖ ^ 4) ^ 2 + (‖y‖ ^ 2) ^ 2) := fun σ y => by
+    rw [nsZeroExample, norm_ofCplx, norm_mul, norm_mul, hμ, one_mul, norm_cplx]
+    congr 1
+    have e : (1 + Complex.I * ((‖y‖ ^ 2 : ℝ) : ℂ) + (σ : ℂ) * ((‖y‖ ^ 4 : ℝ) : ℂ)) =
+        ((1 + σ * ‖y‖ ^ 4 : ℝ) : ℂ) + ((‖y‖ ^ 2 : ℝ) : ℂ) * Complex.I := by push_cast; ring
+    rw [e, Complex.norm_add_mul_I]
+  refine ⟨hns, by simp [r14Coeff, nsZeroExampleJet], ?_, fun x hx => hjet (-1) x (by norm_num) hx,
+    fun x hx => hjet 1 x (by norm_num) hx, ?_, ?_⟩
+  · rw [hns, ← mul_assoc, mul_comm (conj μ), mul_assoc, mul_comm (conj μ), hμc, mul_one,
+      Complex.I_re]
+  · refine localAsymptoticStable_of_norm_le_sub_pow (r := 1 / 2) (c := 1 / 4) (m := 5)
+      (by norm_num) (by norm_num) (by norm_num) fun y hy => ?_
+    rw [sub_zero] at hy ⊢
+    rw [sub_zero, hnorm]
+    set t := ‖y‖ with ht
+    have ht0 : 0 ≤ t := norm_nonneg _
+    have hsq : Real.sqrt ((1 + -1 * t ^ 4) ^ 2 + (t ^ 2) ^ 2) ≤ 1 - 1 / 4 * t ^ 4 := by
+      have h4 : t ^ 4 ≤ 1 / 16 := by
+        have : t ^ 4 ≤ (1 / 2) ^ 4 := pow_le_pow_left₀ ht0 hy.le 4
+        norm_num at this; linarith
+      rw [Real.sqrt_le_iff]
+      refine ⟨by linarith, ?_⟩
+      nlinarith [pow_nonneg ht0 4]
+    calc t * Real.sqrt ((1 + -1 * t ^ 4) ^ 2 + (t ^ 2) ^ 2) ≤ t * (1 - 1 / 4 * t ^ 4) :=
+          mul_le_mul_of_nonneg_left hsq ht0
+      _ = t - 1 / 4 * t ^ 5 := by ring
+  · refine unstable_of_norm_add_pow_le (by norm_num) (r := 1) (c := 1) (m := 5) one_pos one_pos
+      fun y _ => ?_
+    rw [sub_zero, sub_zero, hnorm]
+    set t := ‖y‖ with ht
+    have ht0 : 0 ≤ t := norm_nonneg _
+    have hsq : 1 + 1 * t ^ 4 ≤ Real.sqrt ((1 + 1 * t ^ 4) ^ 2 + (t ^ 2) ^ 2) := by
+      rw [Real.le_sqrt (by positivity) (by positivity)]
+      nlinarith [pow_nonneg ht0 4]
+    calc t + 1 * t ^ 5 = t * (1 + 1 * t ^ 4) := by ring
+      _ ≤ t * Real.sqrt ((1 + 1 * t ^ 4) ^ 2 + (t ^ 2) ^ 2) := mul_le_mul_of_nonneg_left hsq ht0
+
+end Undecided
 
 end powerlib.Map

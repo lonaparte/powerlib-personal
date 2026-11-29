@@ -37,7 +37,9 @@ identifies invariants only. This file identifies the matrices themselves.
   `mixedDet(M, N)`, `tr N₃` and `K = det N + T mixedDet(M, N₃)` — the quantities of
   `ThirdOrderIdentification.frame_subbundle_eq` — and, for `M` not a multiple of `I`, two second
   order coefficients with the same `tr` and `mixedDet` with `M` differ by such a commutator:
-  `tr N_eff` and `mixedDet(M, N_eff)` are all the basis-free content of `N_eff`. `N_eff` itself,
+  `tr N_eff` and `mixedDet(M, N_eff)` are all the basis-free content of `N_eff`, and two pairs
+  `(N, N₃)` with the same four invariants differ by a change `I + εW₁ + ε²W₂`
+  (`third_order_invariants_complete`). `N_eff` itself,
   `det N_eff` and `mixedDet(M, N_eff3)` separately are not (`effective_matrices_differ`); so the
   coefficients of the characteristic polynomial of the critical block (its trace to `ε³`, its
   determinant to `ε⁴`) and the critical multiplier
@@ -49,9 +51,12 @@ Scope.
   the operator `L∞` norm, `T ≠ 0`, `I + E` invertible, uniform constants, all small `ε > 0`; the
   cores of `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` on `Fin 2 ⊕ Y` with
   `ρ(e^{TA_s}) < 1`, `ω > 0`; equalities of real `2 × 2` matrices for every such core.
-* `W₂` is given by the harmonic recursion (`HData.c2`), not in closed form; the completeness of
-  the third-order invariants (that `tr N₃` and `K` are all that is basis-free at third order) is
-  not stated.
+* `W₂` is given by the harmonic recursion (`HData.c2`), not in closed form: it involves the
+  stable components of `c₁(m)` (the resolvents `(jmν − A_s)⁻¹`, `m = −1, 1, 3`, applied to the
+  stable columns of `C`, `A₊`, `A₋`) through `lin c₁`, a sum with no short closed form.
+* The third-order invariants are complete (`third_order_invariants_complete`) for `M` not a
+  multiple of `I`; for `M = mI` the change is `N ↦ N`, `N₃ ↦ N₃ + [N, W₁]` and the invariants are
+  different (not stated).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ThirdOrderIdentification.lean` (Scope: "the
@@ -68,7 +73,8 @@ Results.
 * `norm_mul_cubic_sub_le`, `matrix_coeffs_eq_zero_three`, `matrix_coeffs_eq_zero_four` —
   expansions of products and their coefficients.
 * `basis_change_coefficients` — two bases of an approximately invariant subspace.
-* `basis_invariants`, `second_order_invariants_complete` — the basis-free quantities.
+* `basis_invariants`, `second_order_invariants_complete`, `third_order_invariants_complete` —
+  the basis-free quantities and their completeness.
 * `subW₁`, `subW₂`, `effective_matrices` — the frame and the subbundle form of a core.
 * `a1_b1_eq`, `subW₁_eq`, `realify2_commutator`, `realify2_eq_zero_iff`,
   `realify2_commute_iff`, `effSecond_eq_taylorN_iff` — the difference in closed form.
@@ -513,6 +519,40 @@ coefficient of the critical block is fixed by the basis only up to `T[M, W]`, an
         first | linear_combination hc | linear_combination M 0 1 * htr | ring
   · rintro ⟨W, rfl⟩
     exact ⟨(basis_invariants T M N N W W).1, (basis_invariants T M N N W W).2.1⟩
+
+/-- **The third-order invariants are complete.** For a `2 × 2` matrix `M` that is not a multiple
+of `I` and `T ≠ 0`, two pairs `(N, N₃)`, `(N', N₃')` have the same `tr N`, `mixedDet(M, N)`,
+`tr N₃` and `K = det N + T mixedDet(M, N₃)` exactly when they differ by a change of basis
+`I + εW₁ + ε²W₂`: `N' = N + T[M, W₁]`, `N₃' = N₃ + [N, W₁] + T[M, W₂] − T W₁[M, W₁]`
+(`second_order_invariants_complete` twice: first for `W₁`, then for `W₂`, the `K`-equality giving
+the `mixedDet` of the third-order coefficients). So `tr N_eff3` and `K_eff` are all the
+basis-free content of `N_eff3` given `N_eff`. -/
+@[tmio T, powerlib_foundation] theorem third_order_invariants_complete {T : ℝ} (hT : T ≠ 0)
+    {M : Matrix (Fin 2) (Fin 2) ℝ} (hM : M 0 1 ≠ 0 ∨ M 1 0 ≠ 0 ∨ M 0 0 ≠ M 1 1)
+    (N N₃ N' N₃' : Matrix (Fin 2) (Fin 2) ℝ) :
+    (N'.trace = N.trace ∧ mixedDet M N' = mixedDet M N ∧ N₃'.trace = N₃.trace ∧
+        N'.det + T * mixedDet M N₃' = N.det + T * mixedDet M N₃) ↔
+      ∃ W₁ W₂ : Matrix (Fin 2) (Fin 2) ℝ, N' = N + T • (M * W₁ - W₁ * M) ∧
+        N₃' = N₃ + (N * W₁ - W₁ * N) + T • (M * W₂ - W₂ * M) - T • (W₁ * (M * W₁ - W₁ * M)) := by
+  constructor
+  · rintro ⟨h1, h2, h3, h4⟩
+    obtain ⟨W₁, hW₁⟩ := (second_order_invariants_complete hT hM N N').mp ⟨h1, h2⟩
+    set N₃'' := N₃ + (N * W₁ - W₁ * N) + T • (M * 0 - 0 * M) - T • (W₁ * (M * W₁ - W₁ * M))
+      with hN₃''
+    obtain ⟨-, -, i3, i4⟩ := basis_invariants T M N N₃ W₁ 0
+    rw [← hW₁] at i4
+    have hmd : mixedDet M N₃' = mixedDet M N₃'' := by
+      have : T * mixedDet M N₃' = T * mixedDet M N₃'' := by linarith
+      exact mul_left_cancel₀ hT this
+    obtain ⟨W₂, hW₂⟩ := (second_order_invariants_complete hT hM N₃'' N₃').mp
+      ⟨by rw [h3, i3], hmd⟩
+    refine ⟨W₁, W₂, hW₁, ?_⟩
+    rw [hW₂, hN₃'']
+    simp only [Matrix.mul_zero, Matrix.zero_mul, sub_zero, smul_zero, add_zero]
+    abel
+  · rintro ⟨W₁, W₂, rfl, rfl⟩
+    obtain ⟨i1, i2, i3, i4⟩ := basis_invariants T M N N₃ W₁ W₂
+    exact ⟨i1, i2, i3, i4⟩
 
 end Invariants
 

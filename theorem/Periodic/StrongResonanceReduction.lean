@@ -14,17 +14,20 @@ planar step does. This file replaces that step by `theorem/Map/StrongResonance.l
   the quadratic candidate the defect is `O(‖x‖³)` and the restricted map has the planar
   polynomial `σ(x) = A x + W(P₂(γ, γ) + P₃(γ, γ, γ))`, `γ = V x + H(x, x)`, as its jet of order
   three (`candidate_jet`; the steps of `NeimarkSackerReduction.neimarkSacker_of_jet`, stated
-  once); `Map.resonance14` (`resonance14_of_jet`, with `H` constructed `exists_resonance14`,
-  `exists_candidate`) and `Map.resonance13_cubic` (`resonance13_cubic_of_jet`) then decide `p`.
+  once); `Map.resonance14` and `Map.resonance14_unstable_of_pos` (`resonance14_of_jet`, with `H`
+  constructed `exists_resonance14`, `exists_candidate`: `|d| < |c₁|`, `ℓ₁ < 0` ⇒ stable;
+  `ℓ₁ > 0` ⇒ unstable for every `d`; `|c₁| < |d|` ⇒ unstable) and `Map.resonance13_cubic`
+  (`resonance13_cubic_of_jet`) then decide `p`.
   At `1:3` with `g₀₂ ≠ 0` the expansion of order two suffices and no candidate is needed: the
   linear candidate `φ = 0` has defect `O(‖x‖²)`, the restricted map is
   `A x + W P₂(V x, V x) + O(‖x‖³)`, and `Map.resonance13_unstable` gives instability
   (`resonance13_unstable_of_jet`).
 * **Periodic orbits** (the pattern of `theorem/Periodic/AndronovWittDegenerate.lean`): for the
   Poincaré map `Π` of a periodic orbit of `ẋ = f(x)` read on `Fin n → ℝ` (`euclid_data`, the
-  reading `map_coords` of that file), `orbit_of_resonance14` (Arnold's conditions: orbitally
-  stable and attracting, or orbitally unstable), `orbit_of_resonance13_cubic` and
-  `orbit_unstable_of_resonance13`.
+  reading `map_coords` of that file), `orbit_of_resonance14` (the conditions above: orbitally
+  stable and attracting, or orbitally unstable), `orbit_of_resonance13_cubic` (both with the
+  quadratic candidate constructed; with `H` assumed: `orbit_of_resonance14_of_candidate`,
+  `orbit_of_resonance13_cubic_of_candidate`) and `orbit_unstable_of_resonance13`.
 
 Scope.
 * As in `theorem/Periodic/NeimarkSackerReduction.lean` and
@@ -34,10 +37,10 @@ Scope.
   spectral hypothesis is the splitting `(V, W)` with `A = Map.rotCLM μ` and the rest of the
   spectrum inside the unit circle; the complex coefficients `g` are those of the planar
   polynomial `σ` (in `Map.cplx`).
-* At the orbit level `H` is a hypothesis (it exists by
-  `NeimarkSackerReduction.exists_bilin_homological`, as in
-  `AndronovWittDegenerate.orbit_of_neimarkSacker`); only the verdicts are transferred. The band
-  `|d| = |c₁|` at `1:4` is not decided (`theorem/Map/StrongResonance.lean`).
+* `H` exists by `NeimarkSackerReduction.exists_bilin_homological` (no non-resonance), as in
+  `AndronovWittDegenerate.orbit_of_neimarkSacker`; only the verdicts are transferred. At `1:4`
+  the cases `ℓ₁ < 0`, `|d| = |c₁| > 0` and `ℓ₁ = 0`, `|d| ≤ |c₁|` are not decided by the cubic
+  jet (`Map.resonance14_equal_undecided`, `Map.ns_lyapunov_zero_undecided`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35;
@@ -53,7 +56,8 @@ Results.
 * `candidate_jet`, `exists_candidate` — the restricted map along the quadratic candidate.
 * `resonance14_of_jet`, `exists_resonance14`, `resonance13_cubic_of_jet`,
   `resonance13_unstable_of_jet` — the fixed point on `ℝⁿ`.
-* `orbit_of_resonance14`, `orbit_of_resonance13_cubic`, `orbit_unstable_of_resonance13` — the
+* `orbit_of_resonance14_of_candidate`, `orbit_of_resonance13_cubic_of_candidate`,
+  `orbit_of_resonance14`, `orbit_of_resonance13_cubic`, `orbit_unstable_of_resonance13` — the
   periodic orbit.
 
 Corrections.
@@ -244,8 +248,8 @@ place of the non-resonance (a fixed point `p` of `P` with strict derivative `M`,
 expansion of order three, the quadratic candidate `H`, and `g` the complex Taylor coefficients
 to third order of the planar polynomial `A x + W(P₂(γ, γ) + P₃(γ, γ, γ))`, `γ = V x + H(x, x)`):
 with `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`, `|d| < |c₁|` and `Re(μ̄ c₁) < 0` give local
-asymptotic stability of `p`, `|d| < |c₁|` and `Re(μ̄ c₁) > 0` instability, `|c₁| < |d|`
-instability (`Map.resonance14` for the restricted map). -/
+asymptotic stability of `p`, `Re(μ̄ c₁) > 0` instability (for every `d`), `|c₁| < |d|`
+instability (`Map.resonance14`, `Map.resonance14_unstable_of_pos` for the restricted map). -/
 @[tmio T, powerlib_foundation] theorem resonance14_of_jet {P : ℝⁿ → ℝⁿ} {p : ℝⁿ} {μ : ℂ}
     (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1) (hP : HasStrictFDerivAt P M p)
     (hPp : P p = p) (hMV : ∀ x, M (V x) = V (Map.rotCLM μ x))
@@ -262,13 +266,13 @@ instability (`Map.resonance14` for the restricted map). -/
       Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 4) :
     (‖Map.r14Coeff μ g‖ < ‖Map.nsCoeff μ g‖ → (conj μ * Map.nsCoeff μ g).re < 0 →
         Map.LocalAsymptoticStable P p) ∧
-      (‖Map.r14Coeff μ g‖ < ‖Map.nsCoeff μ g‖ → 0 < (conj μ * Map.nsCoeff μ g).re →
-        Map.Unstable P p) ∧
+      (0 < (conj μ * Map.nsCoeff μ g).re → Map.Unstable P p) ∧
       (‖Map.nsCoeff μ g‖ < ‖Map.r14Coeff μ g‖ → Map.Unstable P p) := by
   obtain ⟨r, C, ρ, hρ, hF, hLAS, hLS⟩ :=
     reduced_planar hμ hP hPp hMV hWM hWV hm hLm hρ₀ hTay hWH hH hσ
-  obtain ⟨h1, h2', h3⟩ := Map.resonance14 hμ h4 h2 hρ hF
-  exact ⟨fun a b => hLAS (h1 a b), fun a b hP' => h2' a b (hLS.mpr hP'),
+  obtain ⟨h1, -, h3⟩ := Map.resonance14 hμ h4 h2 hρ hF
+  exact ⟨fun a b => hLAS (h1 a b),
+    fun a hP' => Map.resonance14_unstable_of_pos hμ h4 h2 hρ hF a (hLS.mpr hP'),
     fun a hP' => h3 a (hLS.mpr hP')⟩
 
 /-- **The strong resonance `1:3` without `z̄²` of a map on `ℝⁿ`.** In the setting of
@@ -345,8 +349,7 @@ with `g` the third-order complex Taylor coefficients of the planar polynomial
             (fun x => ‖x‖ ^ 4) →
         (‖Map.r14Coeff μ g‖ < ‖Map.nsCoeff μ g‖ → (conj μ * Map.nsCoeff μ g).re < 0 →
             Map.LocalAsymptoticStable P p) ∧
-          (‖Map.r14Coeff μ g‖ < ‖Map.nsCoeff μ g‖ → 0 < (conj μ * Map.nsCoeff μ g).re →
-            Map.Unstable P p) ∧
+          (0 < (conj μ * Map.nsCoeff μ g).re → Map.Unstable P p) ∧
           (‖Map.nsCoeff μ g‖ < ‖Map.r14Coeff μ g‖ → Map.Unstable P p) := by
   obtain ⟨H, hWH, hH⟩ := exists_candidate hμ hMV hWM hWV hLm Pj
   exact ⟨H, hWH, hH, fun g hσ =>
@@ -591,8 +594,8 @@ off by `V`, `W` (`A = Map.rotCLM μ`), the rest of the spectrum inside the unit 
 candidate `H` and the third-order complex Taylor coefficients `g` of the planar polynomial
 `A x + W(Π₂(γ, γ) + Π₃(γ, γ, γ))`, `γ = V x + H(x, x)`. With `c₁ = Map.nsCoeff μ g`,
 `d = Map.r14Coeff μ g`: `|d| < |c₁|`, `Re(μ̄ c₁) < 0` ⇒ orbitally stable and attracting;
-`|d| < |c₁|`, `Re(μ̄ c₁) > 0` ⇒ orbitally unstable; `|c₁| < |d|` ⇒ orbitally unstable. -/
-@[tmio T, powerlib_foundation] theorem orbit_of_resonance14 (hfK : LipschitzWith K f)
+`Re(μ̄ c₁) > 0` ⇒ orbitally unstable (every `d`); `|c₁| < |d|` ⇒ orbitally unstable. -/
+@[tmio T, powerlib_foundation] theorem orbit_of_resonance14_of_candidate (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
     (hsT : s ≤ T / 2)
@@ -621,7 +624,7 @@ candidate `H` and the third-order complex Taylor coefficients `g` of the planar 
       ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
         Metric.infDist (x 0) (range xs) < c →
           Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
-    (‖Map.r14Coeff μ g‖ < ‖Map.nsCoeff μ g‖ → 0 < (conj μ * Map.nsCoeff μ g).re →
+    (0 < (conj μ * Map.nsCoeff μ g).re →
       ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
         ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) ∧
     (‖Map.nsCoeff μ g‖ < ‖Map.r14Coeff μ g‖ →
@@ -631,20 +634,22 @@ candidate `H` and the third-order complex Taylor coefficients `g` of the planar 
     hH', hσ'⟩ := euclid_data hPD hPp hMV hWM hWV hL hS hρ₀ hTay hWH hH hσ
   obtain ⟨hst, hun1, hun2⟩ :=
     resonance14_of_jet hμ h4 h2 hP' hPp' hMV' hWM' hWV' hm hLm hρ hTay' hWH' hH' hσ'
-  refine ⟨fun a b => ?_, fun a b => ?_, fun a => ?_⟩
+  refine ⟨fun a b => ?_, fun a => ?_, fun a => ?_⟩
   · have hmap := hst a b
     exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap⟩
   · exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
-      (hun1 a b)
+      (hun1 a)
   · exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
       (hun2 a)
 
 /-- **A periodic orbit at the strong resonance `1:3` without `z̄²`.** In the setting of
-`orbit_of_resonance14` with `μ³ = 1`, `μ ≠ 1` in place of `μ⁴ = 1`, `μ² ≠ 1`, and `g₀₂ = 0`:
+`orbit_of_resonance14_of_candidate` with `μ³ = 1`, `μ ≠ 1` in place of `μ⁴ = 1`, `μ² ≠ 1`, and
+`g₀₂ = 0`:
 `Re(μ̄ c₁) < 0` ⇒ orbitally stable and attracting, `> 0` ⇒ orbitally unstable. -/
-@[tmio T, powerlib_foundation] theorem orbit_of_resonance13_cubic (hfK : LipschitzWith K f)
+@[tmio T, powerlib_foundation] theorem orbit_of_resonance13_cubic_of_candidate
+    (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
     (hsT : s ≤ T / 2)
@@ -689,9 +694,190 @@ candidate `H` and the third-order complex Taylor coefficients `g` of the planar 
   · exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
       (hun a)
 
+/-- The powers of a Schur stable matrix acting on `Fin n → ℝ` (sup norm) become arbitrarily
+small (the Euclidean bound `Map.exists_pow_norm_toEuclideanCLM_lt_one`, read through
+`EuclideanSpace.equiv`). -/
+@[tmio T, powerlib_foundation] private theorem pow_toLin_small {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hS : LTI.SchurStable Lm) :
+    ∀ δ > 0, ∃ k : ℕ, ‖(Matrix.toLin' Lm).toContinuousLinearMap ^ k‖ < δ := by
+  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
+  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  set X := (Matrix.toLin' Lm).toContinuousLinearMap with hX
+  have hpow : ∀ (k : ℕ) (y : Fin n → ℝ), (X ^ k) y = ε ((Linear.op Lm ^ k) (ε.symm y)) := by
+    intro k
+    induction k with
+    | zero => intro y; simp
+    | succ k ih =>
+      intro y
+      rw [pow_succ, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, ih, pow_succ,
+        ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
+      congr 2
+  obtain ⟨m, -, hLm⟩ := Map.exists_pow_norm_toEuclideanCLM_lt_one hS
+  intro δ hδ
+  set D := (‖εL‖ + 1) * (‖εS‖ + 1) with hD
+  obtain ⟨k, hk⟩ := NeimarkSackerReduction.pow_norm_small hLm (δ / (2 * D)) (by positivity)
+  refine ⟨k, lt_of_le_of_lt (ContinuousLinearMap.opNorm_le_bound _ (by positivity : (0 : ℝ) ≤
+    ‖εL‖ * ‖Linear.op Lm ^ k‖ * ‖εS‖) fun y => ?_) ?_⟩
+  · rw [hpow]
+    calc ‖ε ((Linear.op Lm ^ k) (ε.symm y))‖ ≤ ‖εL‖ * ‖(Linear.op Lm ^ k) (ε.symm y)‖ :=
+          εL.le_opNorm _
+      _ ≤ ‖εL‖ * (‖Linear.op Lm ^ k‖ * ‖ε.symm y‖) := by
+          gcongr; exact (Linear.op Lm ^ k).le_opNorm _
+      _ ≤ ‖εL‖ * (‖Linear.op Lm ^ k‖ * (‖εS‖ * ‖y‖)) := by gcongr; exact εS.le_opNorm y
+      _ = ‖εL‖ * ‖Linear.op Lm ^ k‖ * ‖εS‖ * ‖y‖ := by ring
+  · have h1 : ‖εL‖ * ‖Linear.op Lm ^ k‖ * ‖εS‖ ≤ D * ‖Linear.op Lm ^ k‖ := by
+      rw [hD]; nlinarith [norm_nonneg εL, norm_nonneg εS, norm_nonneg (Linear.op Lm ^ k)]
+    have hD0 : 0 < D := by positivity
+    have h2 : D * ‖Linear.op Lm ^ k‖ < D * (δ / (2 * D)) := mul_lt_mul_of_pos_left hk hD0
+    have h3 : D * (δ / (2 * D)) = δ / 2 := by field_simp
+    linarith
+
+/-- **A periodic orbit at the strong resonance `1:4`, with the quadratic candidate
+constructed.** Under the hypotheses of `orbit_of_resonance14_of_candidate` without `H`, `g`:
+there is a bilinear `H` (`W H(x, x) = 0`) solving `H(A x, A x) − Lm H(x, x) = Q Π₂(V x, V x)`
+(`NeimarkSackerReduction.exists_bilin_homological`; no non-resonance is needed), and for it,
+with `g` the third-order complex Taylor coefficients of the planar polynomial
+`A x + W(Π₂(γ, γ) + Π₃(γ, γ, γ))`, `γ = V x + H(x, x)`: `|d| < |c₁|`, `Re(μ̄ c₁) < 0` ⇒
+orbitally stable and attracting; `Re(μ̄ c₁) > 0` ⇒ orbitally unstable; `|c₁| < |d|` ⇒ orbitally
+unstable (`c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`). -/
+@[tmio T, powerlib_foundation] theorem orbit_of_resonance14 (hfK : LipschitzWith K f)
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
+    (hsT : s ≤ T / 2)
+    (hsec : ∀ ξ, ‖ξ - xs 0‖ < r →
+      |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0)
+    (hPp : poincareMap hfK τ (xs 0) = xs 0) {Mm : Matrix (Fin n) (Fin n) ℝ}
+    (hPD : HasStrictFDerivAt (poincareMap hfK τ) (Matrix.toLin' Mm).toContinuousLinearMap (xs 0))
+    {μ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
+    (h2 : μ ^ 2 ≠ 1)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, Mm *ᵥ V x = V (Map.rotCLM μ x)) (hWM : ∀ e, W (Mm *ᵥ e) = Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = Mm *ᵥ e - V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖poincareMap hfK τ (xs 0 + e) - xs 0 - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 3, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (3 + 1)) :
+    ∃ H : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ), (∀ x, W (H x x) = 0) ∧
+      (∀ x, H (Map.rotCLM μ x) (Map.rotCLM μ x) - Lm *ᵥ H x x =
+        Pj 2 (fun _ => V x) - V (W (Pj 2 (fun _ => V x)))) ∧
+      ∀ g : ℕ → ℕ → ℂ, (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (Pj 2 (fun _ => V x + H x x) +
+          Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0]
+            (fun x => ‖x‖ ^ 4) →
+        (‖Map.r14Coeff μ g‖ < ‖Map.nsCoeff μ g‖ → (conj μ * Map.nsCoeff μ g).re < 0 →
+          (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
+              Metric.infDist (x t) (range xs) < ε) ∧
+          ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < c →
+              Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+        (0 < (conj μ * Map.nsCoeff μ g).re →
+          ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
+            ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) ∧
+        (‖Map.nsCoeff μ g‖ < ‖Map.r14Coeff μ g‖ →
+          ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
+            ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
+  obtain ⟨hAn, hAs⟩ := NeimarkSackerReduction.rotCLM_spec hμ
+  set A := Map.rotCLM μ with hA
+  set Qf : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) := ContinuousLinearMap.id ℝ (Fin n → ℝ) - V.comp W
+    with hQf
+  set R : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ) :=
+    ((ContinuousLinearMap.compL ℝ (Fin n → ℝ) (Fin n → ℝ) (Fin n → ℝ) Qf).comp
+      (DegenerateFlipOrbit.bilin (Pj 2))).bilinearComp V V with hR
+  have hRa : ∀ x y, R x y = DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y) -
+      V (W (DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y))) := fun x y => by simp [hR, hQf]
+  obtain ⟨H, hH⟩ := NeimarkSackerReduction.exists_bilin_homological
+    (L := (Matrix.toLin' Lm).toContinuousLinearMap) (pow_toLin_small hS) hAn hAs R
+  have hWL : ∀ e, W (Lm *ᵥ e) = 0 := fun e => by rw [hL, map_sub, hWM, hWV, sub_self]
+  have hW : ∀ x y, W (H x y) = 0 := by
+    have hA' : ∀ x y, W (H (A x) (A y)) = 0 := fun x y => by
+      have := congrArg W (hH x y)
+      simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply] at this
+      rwa [map_sub, hWL, sub_zero, hRa, map_sub, hWV, sub_self] at this
+    intro x y
+    obtain ⟨x', rfl⟩ := hAs x
+    obtain ⟨y', rfl⟩ := hAs y
+    exact hA' x' y'
+  have hHd : ∀ x, H (A x) (A x) - Lm *ᵥ H x x =
+      Pj 2 (fun _ => V x) - V (W (Pj 2 (fun _ => V x))) := fun x => by
+    have := hH x x
+    simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply] at this
+    rw [this, hRa, DegenerateFlipOrbit.bilin_diag]
+  exact ⟨H, fun x => hW x x, hHd, fun g hσ => orbit_of_resonance14_of_candidate hfK hxs hT
+    hper hne hr hsT hsec hPp hPD hμ h4 h2 hMV hWM hWV hL hS hρ₀ hTay (fun x => hW x x) hHd hσ⟩
+
+/-- **A periodic orbit at the strong resonance `1:3` without `z̄²`, with the quadratic candidate
+constructed.** Under the hypotheses of `orbit_of_resonance13_cubic_of_candidate` without `H`,
+`g`: there is `H` as in `orbit_of_resonance14`, and for it, if `g₀₂ = 0`, `Re(μ̄ c₁) < 0` ⇒
+orbitally stable and attracting, `> 0` ⇒ orbitally unstable. -/
+@[tmio T, powerlib_foundation] theorem orbit_of_resonance13_cubic (hfK : LipschitzWith K f)
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
+    (hsT : s ≤ T / 2)
+    (hsec : ∀ ξ, ‖ξ - xs 0‖ < r →
+      |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0)
+    (hPp : poincareMap hfK τ (xs 0) = xs 0) {Mm : Matrix (Fin n) (Fin n) ℝ}
+    (hPD : HasStrictFDerivAt (poincareMap hfK τ) (Matrix.toLin' Mm).toContinuousLinearMap (xs 0))
+    {μ : ℂ} (hμ : ‖μ‖ = 1) (h3 : μ ^ 3 = 1)
+    (h1 : μ ≠ 1)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, Mm *ᵥ V x = V (Map.rotCLM μ x)) (hWM : ∀ e, W (Mm *ᵥ e) = Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = Mm *ᵥ e - V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖poincareMap hfK τ (xs 0 + e) - xs 0 - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 3, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (3 + 1)) :
+    ∃ H : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ), (∀ x, W (H x x) = 0) ∧
+      (∀ x, H (Map.rotCLM μ x) (Map.rotCLM μ x) - Lm *ᵥ H x x =
+        Pj 2 (fun _ => V x) - V (W (Pj 2 (fun _ => V x)))) ∧
+      ∀ g : ℕ → ℕ → ℂ, (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (Pj 2 (fun _ => V x + H x x) +
+          Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0]
+            (fun x => ‖x‖ ^ 4) →
+        g 0 2 = 0 →
+        ((conj μ * Map.nsCoeff μ g).re < 0 →
+          (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
+              Metric.infDist (x t) (range xs) < ε) ∧
+          ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < c →
+              Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+        (0 < (conj μ * Map.nsCoeff μ g).re →
+          ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
+            ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
+  obtain ⟨hAn, hAs⟩ := NeimarkSackerReduction.rotCLM_spec hμ
+  set A := Map.rotCLM μ with hA
+  set Qf : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) := ContinuousLinearMap.id ℝ (Fin n → ℝ) - V.comp W
+    with hQf
+  set R : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ) :=
+    ((ContinuousLinearMap.compL ℝ (Fin n → ℝ) (Fin n → ℝ) (Fin n → ℝ) Qf).comp
+      (DegenerateFlipOrbit.bilin (Pj 2))).bilinearComp V V with hR
+  have hRa : ∀ x y, R x y = DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y) -
+      V (W (DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y))) := fun x y => by simp [hR, hQf]
+  obtain ⟨H, hH⟩ := NeimarkSackerReduction.exists_bilin_homological
+    (L := (Matrix.toLin' Lm).toContinuousLinearMap) (pow_toLin_small hS) hAn hAs R
+  have hWL : ∀ e, W (Lm *ᵥ e) = 0 := fun e => by rw [hL, map_sub, hWM, hWV, sub_self]
+  have hW : ∀ x y, W (H x y) = 0 := by
+    have hA' : ∀ x y, W (H (A x) (A y)) = 0 := fun x y => by
+      have := congrArg W (hH x y)
+      simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply] at this
+      rwa [map_sub, hWL, sub_zero, hRa, map_sub, hWV, sub_self] at this
+    intro x y
+    obtain ⟨x', rfl⟩ := hAs x
+    obtain ⟨y', rfl⟩ := hAs y
+    exact hA' x' y'
+  have hHd : ∀ x, H (A x) (A x) - Lm *ᵥ H x x =
+      Pj 2 (fun _ => V x) - V (W (Pj 2 (fun _ => V x))) := fun x => by
+    have := hH x x
+    simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply] at this
+    rw [this, hRa, DegenerateFlipOrbit.bilin_diag]
+  exact ⟨H, fun x => hW x x, hHd, fun g hσ hb => orbit_of_resonance13_cubic_of_candidate hfK
+    hxs hT hper hne hr hsT hsec hPp hPD hμ h3 h1 hMV hWM hWV hL hS hρ₀ hTay (fun x => hW x x) hHd
+    hσ hb⟩
+
 set_option maxHeartbeats 1000000 in
 /-- **A periodic orbit at the strong resonance `1:3` with `g₀₂ ≠ 0` is orbitally unstable.** Let
-`x_*`, `τ`, `Π` be as in `orbit_of_resonance14` with `μ³ = 1`, `μ ≠ 1`, the splitting `V`, `W`,
+`x_*`, `τ`, `Π` be as in `orbit_of_resonance14_of_candidate` with `μ³ = 1`, `μ ≠ 1`, the
+splitting `V`, `W`,
 `Lm` Schur stable, and only the expansion of order two
 `‖Π(p + e) − p − Mm e − Π₂(e, e)‖ ≤ C ‖e‖³` (a **hypothesis**). If the planar polynomial
 `A x + W Π₂(V x, V x)` has in the complex coordinate the Taylor polynomial `nsJet μ g` to second
