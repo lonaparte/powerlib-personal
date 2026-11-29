@@ -15,8 +15,8 @@ the next order: the critical block of the monodromy is
 determinant is `1 + ε² T tr G₂ + O(ε³) = 1 + 2ε² T Re a₂ + O(ε³)`: the second-order damping
 `Re a₂` decides.
 
-* Two by two estimates (`det_one_add`, `abs_det_sub_le`, `abs_trace_le`,
-  `trace_taylorN_add`): with `tr G₁ = 0`, `tr(taylorN T G₁ G₂) + T² det G₁ = T tr G₂`.
+* Two by two estimates (`det_one_add`, `abs_det_sub_le`, `trace_taylorN_add`): with `tr G₁ = 0`,
+  `tr(taylorN T G₁ G₂) + T² det G₁ = T tr G₂`.
 * The block monodromy (`block_centre`): with `tr G₁ = 0`, the critical block
   `P = −(I + εTG₁ + ε²N) + O(ε³)`, `Q = O(ε²)`, `R = O(ε³)`, `S = E + O(ε)`, `ρ(E) < 1`:
   `tr G₂ > 0` gives a multiplier outside the unit circle, and `tr G₂ < 0` with `det G₁ > 0` puts
@@ -53,8 +53,7 @@ first-order damping); `ThirdOrderIdentification.subbundle_blocks`,
 Starzhinskii, *Linear Differential Equations with Periodic Coefficients*).
 
 Results.
-* `det_one_add`, `abs_det_sub_le`, `abs_trace_le`, `trace_taylorN_add` — two by two
-  estimates.
+* `det_one_add`, `abs_det_sub_le`, `trace_taylorN_add` — two by two estimates.
 * `block_centre` — the block monodromy at zero first-order trace.
 * `core_zero_damping`, `physical_zero_damping` — cores and physical coordinates.
 * `three_state_data`, `three_state_re_a2`, `three_state_first_order` — three-state cores in
@@ -117,7 +116,7 @@ open ThirdOrderIdentification (subG₁ subG₂)
   nlinarith
 
 /-- The trace of a `2 × 2` matrix is bounded by twice its norm. -/
-@[tmio T, powerlib_foundation] theorem abs_trace_le (A : Matrix (Fin 2) (Fin 2) ℝ) :
+@[tmio T, powerlib_foundation] private theorem abs_trace_le (A : Matrix (Fin 2) (Fin 2) ℝ) :
     |A.trace| ≤ 2 * ‖A‖ := by
   rw [Matrix.trace_fin_two]
   have h0 := BlockAllOrders.abs_entry_le_norm A 0 0

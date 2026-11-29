@@ -80,7 +80,8 @@ Model boundary.
   for all sufficiently small `ε > 0`, with `H, ω₀, K₃, T'_{d0}, ν > 0`. Not covered: the sign of
   the first nonvanishing `κₖ` at the doubly degenerate points (no closed form of `κ₃` or beyond);
   zero first-order damping with `Re a₂ = 0` (`K̂₂K̂₄ = 0`, resp. `κd' = 0`) or on the centre's
-  edge `d'² = (η̂ν)²/16`; the nonlinear pumped machine.
+  edge `d'² = (η̂ν)²/16`; the nonlinear pumped machine (treated at no load, pumped through the
+  field voltage, in `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
 * The free rotor is the single witness of the inexact instability translation: `K₁ = K₂ = K₄ =
   D = 0`, `κ = 0`, `H = ω₀ = K₃ = T'_{d0} = 1`, `Ω = 1`.
 
