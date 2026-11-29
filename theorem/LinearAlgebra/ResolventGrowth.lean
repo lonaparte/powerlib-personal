@@ -17,7 +17,14 @@ The order `q` of the minimal polynomial is sharp: if `q > 0` there is a vector `
 `u(c) = Σ_{i<q} c^i (E − e)^{q−1−i} v`, `c = z − e`, with `u(0) = (E − e)^{q−1} v ≠ 0`; hence
 `‖(zI − E)⁻¹‖ ≥ c₀/|z − e|^q` near `e` (`resolvent_lower_bound`), `q > 0` exactly for the
 eigenvalues (`index_pos_iff`), and no bound `C/|z − e|^{q'}` with `q' < q` holds
-(`index_le_of_resolvent_bound`): the index is the order of the pole of the resolvent.
+(`index_le_of_resolvent_bound`): the index is the order of the pole of the resolvent. It is also
+the exponent at which the kernels stabilize: `ker (E − e)^k ⊆ ker (E − e)^q` for every `k`
+(`ker_pow_index`; `(X − e)^k` and `p` are coprime), so `ker (E − e)^q = ker (E − e)^{q+1}` is the
+generalized eigenspace, and `index(e) ≤ k` iff `ker (E − e)^{k+1} = ker (E − e)^k`
+(`index_le_iff`): the minimal-polynomial definition and the kernel definition of the index agree.
+The index of a block-diagonal matrix is the larger of the indices of its blocks
+(`index_fromBlocks`), and it is invariant under conjugation `M ↦ P M Q`, `P Q = I = Q P`
+(`index_conj`).
 
 This discharges the hypothesis of `Defective.eigenvalues_of_resolvent_growth`: for every matrix `E`
 and every eigenvalue `e` of index `q` there are `ρ₀, C_r` such that every `F` with
@@ -50,6 +57,8 @@ Results.
 * `resolvent_growth_of_aeval`, `resolvent_growth` — `‖(zI − E)⁻¹‖ ≤ C_r/|z − e|^q`.
 * `index_pos_iff`, `resolvent_lower_bound`, `index_le_of_resolvent_bound` — the order is exactly
   the index.
+* `ker_pow_index`, `index_le_iff` — the index as the stabilization exponent of
+  `ker (E − e)^k`; `index_fromBlocks`, `index_conj`.
 * `eigenvalues_of_aeval`, `eigenvalues_of_index` — the unconditional `O(‖F − E‖^{1/q})` bound
   with the count; `exists_perturbation_of_index` — the rate is attained.
 
@@ -334,6 +343,146 @@ as `c = z − e → 0`). -/
     rw [le_div_iff₀ (by positivity)] at hδc
     nlinarith [abs_nonneg C]
   linarith
+
+/-! ## The index as the exponent at which the kernels stabilize -/
+
+/-- **The generalized eigenspace is `ker (E − e)^q`.** For `q = index(e)` (root multiplicity in
+the minimal polynomial `(X − e)^q p`), every `v` with `(E − e)^k v = 0` for some `k` has
+`(E − e)^q v = 0` (`(X − e)^k` and `p` are coprime: `a (X − e)^k + b p = 1`). -/
+@[tmio T, powerlib_foundation] theorem ker_pow_index (E : Matrix ι ι ℂ) (e : ℂ) {k : ℕ}
+    {v : ι → ℂ} (hv : (E - e • (1 : Matrix ι ι ℂ)) ^ k *ᵥ v = 0) :
+    (E - e • (1 : Matrix ι ι ℂ)) ^ (minpoly ℂ E).rootMultiplicity e *ᵥ v = 0 := by
+  set q := (minpoly ℂ E).rootMultiplicity e with hqdef
+  obtain ⟨p, hp, hpe⟩ := minpoly_factor E e
+  rw [← hqdef] at hp
+  obtain ⟨a, b, hab⟩ : IsCoprime ((X - C e) ^ k) p :=
+    ((irreducible_X_sub_C e).coprime_iff_not_dvd.mpr fun h => hpe (dvd_iff_isRoot.mp h)).pow_left
+  have key : (X - C e) ^ q = (a * (X - C e) ^ q) * (X - C e) ^ k + b * minpoly ℂ E := by
+    linear_combination (-(X - C e) ^ q) * hab - b * hp
+  have h2 := congrArg (aeval E) key
+  rw [map_add, map_mul (aeval E) (a * (X - C e) ^ q), map_mul (aeval E) b, minpoly.aeval,
+    mul_zero, add_zero] at h2
+  simp only [map_pow, aeval_X_sub_C] at h2
+  rw [h2, ← Matrix.mulVec_mulVec, hv, Matrix.mulVec_zero]
+
+/-- **The index is the exponent at which the kernels stabilize.** For every `k`,
+`index(e) ≤ k` iff `ker (E − e)^{k+1} ⊆ ker (E − e)^k` (equivalently `=`): the kernels stabilize at
+`q = index(e)` (`ker_pow_index`) and at no smaller exponent (a Jordan vector of height `q`). With
+`ker_pow_index`, `ker (E − e)^q = ker (E − e)^{q+1}` is the generalized eigenspace. -/
+@[tmio T, powerlib_foundation] theorem index_le_iff (E : Matrix ι ι ℂ) (e : ℂ) (k : ℕ) :
+    (minpoly ℂ E).rootMultiplicity e ≤ k ↔ ∀ v : ι → ℂ,
+      (E - e • (1 : Matrix ι ι ℂ)) ^ (k + 1) *ᵥ v = 0 →
+        (E - e • (1 : Matrix ι ι ℂ)) ^ k *ᵥ v = 0 := by
+  set q := (minpoly ℂ E).rootMultiplicity e with hqdef
+  set N := E - e • (1 : Matrix ι ι ℂ) with hN
+  constructor
+  · intro hqk v hv
+    have h1 := ker_pow_index E e hv
+    rw [← hqdef, ← hN] at h1
+    rw [show k = (k - q) + q by omega, pow_add, ← Matrix.mulVec_mulVec, h1, Matrix.mulVec_zero]
+  · intro h
+    by_contra hlt
+    push Not at hlt
+    obtain ⟨v, hv, hv0⟩ := exists_jordan_vector (E := E) (e := e) (by omega)
+    rw [← hqdef, ← hN] at hv hv0
+    have h1 : N ^ (k + 1) *ᵥ (N ^ (q - 1 - k) *ᵥ v) = 0 := by
+      rw [Matrix.mulVec_mulVec, ← pow_add, show k + 1 + (q - 1 - k) = q by omega, hv0]
+    have h2 := h (N ^ (q - 1 - k) *ᵥ v) h1
+    rw [Matrix.mulVec_mulVec, ← pow_add, show k + (q - 1 - k) = q - 1 by omega] at h2
+    exact hv h2
+
+@[tmio T, powerlib_foundation] private theorem index_eq_of_iff {m n : Type*} [Fintype m]
+    [DecidableEq m] [Fintype n] [DecidableEq n] {E : Matrix m m ℂ} {E' : Matrix n n ℂ} {e : ℂ}
+    (h : ∀ k, (∀ v : m → ℂ, (E - e • (1 : Matrix m m ℂ)) ^ (k + 1) *ᵥ v = 0 →
+        (E - e • (1 : Matrix m m ℂ)) ^ k *ᵥ v = 0) ↔
+      (∀ v : n → ℂ, (E' - e • (1 : Matrix n n ℂ)) ^ (k + 1) *ᵥ v = 0 →
+        (E' - e • (1 : Matrix n n ℂ)) ^ k *ᵥ v = 0)) :
+    (minpoly ℂ E).rootMultiplicity e = (minpoly ℂ E').rootMultiplicity e :=
+  le_antisymm ((index_le_iff E e _).mpr ((h _).mpr ((index_le_iff E' e _).mp le_rfl)))
+    ((index_le_iff E' e _).mpr ((h _).mp ((index_le_iff E e _).mp le_rfl)))
+
+/-- **The index of a block-diagonal matrix** is the larger of the indices of its blocks
+(`ker (M − e)^k = ker (A − e)^k × ker (D − e)^k`). -/
+@[tmio T, powerlib_foundation] theorem index_fromBlocks {m n : Type*} [Fintype m]
+    [DecidableEq m] [Fintype n] [DecidableEq n] (A : Matrix m m ℂ) (D : Matrix n n ℂ) (e : ℂ) :
+    (minpoly ℂ (fromBlocks A 0 0 D)).rootMultiplicity e =
+      max ((minpoly ℂ A).rootMultiplicity e) ((minpoly ℂ D).rootMultiplicity e) := by
+  have hpow : ∀ k, (fromBlocks A 0 0 D - e • (1 : Matrix (m ⊕ n) (m ⊕ n) ℂ)) ^ k =
+      fromBlocks ((A - e • (1 : Matrix m m ℂ)) ^ k) 0 0 ((D - e • (1 : Matrix n n ℂ)) ^ k) := by
+    intro k
+    have h1 : fromBlocks A 0 0 D - e • (1 : Matrix (m ⊕ n) (m ⊕ n) ℂ) =
+        fromBlocks (A - e • (1 : Matrix m m ℂ)) 0 0 (D - e • (1 : Matrix n n ℂ)) := by
+      rw [← Matrix.fromBlocks_one, fromBlocks_smul, sub_eq_add_neg, sub_eq_add_neg,
+        sub_eq_add_neg, fromBlocks_neg, fromBlocks_add]
+      simp
+    rw [h1, fromBlocks_diagonal_pow]
+  have hvec : ∀ k (v : m ⊕ n → ℂ),
+      (fromBlocks A 0 0 D - e • (1 : Matrix (m ⊕ n) (m ⊕ n) ℂ)) ^ k *ᵥ v = 0 ↔
+        (A - e • (1 : Matrix m m ℂ)) ^ k *ᵥ (v ∘ Sum.inl) = 0 ∧
+          (D - e • (1 : Matrix n n ℂ)) ^ k *ᵥ (v ∘ Sum.inr) = 0 := by
+    intro k v
+    rw [hpow, fromBlocks_mulVec]
+    simp only [Matrix.zero_mulVec, add_zero, zero_add]
+    constructor
+    · intro h
+      exact ⟨funext fun i => congrFun h (Sum.inl i), funext fun i => congrFun h (Sum.inr i)⟩
+    · rintro ⟨h1, h2⟩
+      funext i
+      rcases i with i | i
+      · exact congrFun h1 i
+      · exact congrFun h2 i
+  have hiff : ∀ k, (minpoly ℂ (fromBlocks A 0 0 D)).rootMultiplicity e ≤ k ↔
+      (minpoly ℂ A).rootMultiplicity e ≤ k ∧ (minpoly ℂ D).rootMultiplicity e ≤ k := by
+    intro k
+    rw [index_le_iff, index_le_iff, index_le_iff]
+    constructor
+    · intro h
+      refine ⟨fun v hv => ?_, fun v hv => ?_⟩
+      · have := (hvec k (Sum.elim v 0)).mp (h _ ((hvec (k + 1) _).mpr ⟨hv, by
+          simp [Matrix.mulVec_zero]⟩))
+        exact this.1
+      · have := (hvec k (Sum.elim 0 v)).mp (h _ ((hvec (k + 1) _).mpr ⟨by
+          simp [Matrix.mulVec_zero], hv⟩))
+        exact this.2
+    · rintro ⟨hA, hD⟩ v hv
+      obtain ⟨h1, h2⟩ := (hvec (k + 1) v).mp hv
+      exact (hvec k v).mpr ⟨hA _ h1, hD _ h2⟩
+  exact le_antisymm ((hiff _).mpr ⟨le_max_left _ _, le_max_right _ _⟩)
+    (max_le ((hiff _).mp le_rfl).1 ((hiff _).mp le_rfl).2)
+
+/-- **The index is invariant under conjugation.** For `P Q = I`, `Q P = I` (possibly different
+index types), `index(e, P M Q) = index(e, M)` (`(P M Q − e)^k = P (M − e)^k Q`). -/
+@[tmio T, powerlib_foundation] theorem index_conj {W : Type*} [Fintype W] [DecidableEq W]
+    {P : Matrix ι W ℂ} {Q : Matrix W ι ℂ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
+    (M : Matrix W W ℂ) (e : ℂ) :
+    (minpoly ℂ (P * M * Q)).rootMultiplicity e = (minpoly ℂ M).rootMultiplicity e := by
+  have hpow : ∀ k, (P * M * Q - e • (1 : Matrix ι ι ℂ)) ^ k =
+      P * (M - e • (1 : Matrix W W ℂ)) ^ k * Q := by
+    have h1 : P * M * Q - e • (1 : Matrix ι ι ℂ) = P * (M - e • (1 : Matrix W W ℂ)) * Q := by
+      rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hPQ]
+    intro k
+    induction k with
+    | zero => rw [pow_zero, pow_zero, Matrix.mul_one, hPQ]
+    | succ k ih =>
+      rw [pow_succ, ih, h1, pow_succ]
+      simp only [Matrix.mul_assoc]
+      rw [← Matrix.mul_assoc Q P, hQP, Matrix.one_mul]
+  have hinj : ∀ w : W → ℂ, P *ᵥ w = 0 → w = 0 := fun w h => by
+    rw [← Matrix.one_mulVec w, ← hQP, ← Matrix.mulVec_mulVec, h, Matrix.mulVec_zero]
+  refine (index_eq_of_iff fun k => ?_)
+  simp only [hpow]
+  constructor
+  · intro h w hw
+    have h1 := h (P *ᵥ w) (by rw [Matrix.mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, hQP,
+      Matrix.mul_one, ← Matrix.mulVec_mulVec, hw, Matrix.mulVec_zero])
+    rw [Matrix.mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, hQP, Matrix.mul_one,
+      ← Matrix.mulVec_mulVec] at h1
+    exact hinj _ h1
+  · intro h v hv
+    have hv' : P *ᵥ ((M - e • (1 : Matrix W W ℂ)) ^ (k + 1) *ᵥ (Q *ᵥ v)) = 0 := by
+      rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]; simpa only [Matrix.mul_assoc] using hv
+    rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, h _ (hinj _ hv'),
+      Matrix.mulVec_zero]
 
 /-! ## The unconditional rate `‖F − E‖^{1/q}` -/
 
