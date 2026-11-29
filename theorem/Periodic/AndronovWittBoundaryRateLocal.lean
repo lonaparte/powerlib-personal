@@ -1,13 +1,14 @@
 import theorem.Periodic.AndronovWittBoundaryRate
 
-/-! # The boundary rate along the whole orbit and for fields without a global Lipschitz bound
+/-! # The boundary rate: along the whole orbit, explicit, without a global Lipschitz bound
 
 `theorem/Periodic/AndronovWittBoundaryRate.lean` decides the rate `λ > 0` of a nonconstant
 `T`-periodic orbit `x_*` of `ẋ = f(x)` from the section point `p = x_*(0)`: for `f` differentiable,
 globally Lipschitz, with Lipschitz derivative, the orbit attracts with asymptotic phase at the
 rate `λ` exactly when the Poincaré Jacobian `DΠ(p) = sectionMatrix M f(p)` is power bounded at
 `e^{−λT}`, i.e. when `1` is a simple multiplier, every other multiplier has modulus `≤ e^{−λT}`
-and those of modulus `e^{−λT}` are semisimple. This module removes its two restrictions.
+and those of modulus `e^{−λT}` are semisimple. This module extends it from the section point to
+the whole orbit, states its constants, and removes the global Lipschitz bounds.
 
 * **From every point of the orbit** (`uniform_of_section`, `infDist_of_uniform`). A Lipschitz
   phase at the section point gives one from every point `x_*(σ)`: `Θ_σ = Θ₀ ∘` the flow over the
@@ -17,6 +18,11 @@ and those of modulus `e^{−λT}` are semisimple. This module removes its two re
   argument of `AndronovWittRate.infDist_orbit_rate`). At the boundary rate:
   `asymptoticPhase_boundaryRate`, `infDist_orbit_boundaryRate`, and the criterion in these forms,
   `boundaryRate_iff_uniform`.
+* **Explicit constants** (`asymptoticPhase_boundaryRate_explicit`). From `x_*(0)` the radius is
+  `δ = min(r/(2M₀ + 1), q(1 − q)/(4c₂M₀² + 1))`, `r = T/(2(W + 1))`, `q = e^{−λT}`
+  (`boundaryRadius`), the phase gain `C_θ = 2M₀W/(1 − q)` (`boundaryPhaseGain`) and the gain
+  `C = e^{3KT/2} (2M₀ + B C_θ) e^{λ(T + 2C_θδ)}`, `B = ‖f(p)‖ e^{KT}` (`boundaryGain`), where
+  `W = Σᵢ |wᵢ|` (`boundaryWeight`) and `c₂ = AndronovWittQuantitative.curvature K L₂ T ‖f(p)‖ W`.
 * **Without a global Lipschitz bound** (`uniform_of_localField`, `decay_localField`). A field `f`
   of class `C¹` agrees within distance `1` of the orbit with the globally Lipschitz cut-off field
   `f̃ = f ∘ ψ_R` of `theorem/Periodic/LocalField.lean`, which has the same orbit and the same
@@ -50,8 +56,10 @@ Scope.
   (and, at the boundary, differentiable with Lipschitz derivative). The local forms assume only
   `f` of class `C²` (sufficiency, criterion) or `C¹` (necessity, rates below `−log ρ/T`); the
   necessity assumes that the solutions from the ball about `x_*(0)` exist (sufficiency proves it).
-* The constants `δ`, `C`, `L` are not explicit (those of the section-point sufficiency are
-  explicit in the proof of `AndronovWittBoundaryRate.asymptoticPhase_lipschitz_of_norm_pow_le`).
+* The constants are explicit for the phase and the rate from `x_*(0)`
+  (`asymptoticPhase_boundaryRate_explicit`); the Lipschitz constant of the phase, the uniform
+  constants and the localized constants are not (the Lipschitz radius comes from the adapted norm
+  of `AndronovWittRate.exists_contraction_of_spectrum`, the localization radius from the cut-off).
 * Generic mathematics; no model family.
 
 Source: A. A. Andronov and A. A. Witt, "Zur Stabilität nach Liapounoff", Phys. Z. Sowjetunion 4
@@ -61,13 +69,16 @@ asymptotic stability with asymptotic phase); the localization by a smooth cut-of
 `theorem/Periodic/AndronovWittBoundaryRate.lean` (Scope: "Fields without a global Lipschitz bound
 (cut off as in `theorem/Periodic/LocalField.lean`) are not treated"; "The uniform version from
 every point `x_*(σ)` of the orbit and the orbital-distance form from the whole orbit … are not
-repeated") and of `theorem/Periodic/AndronovWittRate.lean` (Scope: "The localization to fields
-without a global Lipschitz bound … is not repeated here").
+repeated"; "The constants of sufficiency are explicit in the proof … but not stated") and of
+`theorem/Periodic/AndronovWittRate.lean` (Scope: "The localization to fields without a global
+Lipschitz bound … is not repeated here").
 
 Results.
 * `uniform_of_section`, `infDist_of_uniform` — from the section point to the whole orbit.
 * `asymptoticPhase_boundaryRate`, `infDist_orbit_boundaryRate`, `boundaryRate_iff_uniform` — the
   boundary rate uniformly along the orbit and in orbital distance.
+* `boundaryWeight`, `boundaryRadius`, `boundaryPhaseGain`, `boundaryGain`, `boundaryRadius_pos`,
+  `asymptoticPhase_boundaryRate_explicit` — the explicit constants from `x_*(0)`.
 * `exists_lipschitzWith_fderiv_localField`, `uniform_of_localField`, `decay_localField` — the
   localization.
 * `andronov_witt_rate_local` — every rate below `−log ρ/T`, `f` of class `C¹`.
@@ -388,6 +399,165 @@ every solution starting within `δ` of the orbit. -/
         _ = ‖x 0 - xs 0‖ := dist_eq_norm _ _
     exact (h x hx (hD.trans_lt hx0) t ht).trans
       (mul_le_mul_of_nonneg_left hD (by positivity))
+
+/-! ## Explicit constants at the section point -/
+
+/-- The weight `W = Σᵢ |wᵢ|` of the explicit return time `τ(ξ) = T − w ⬝ (ξ − p)` of the boundary
+rate, `w = Mᵀ f(p)/|f(p)|²` (`p = x_*(0)`, `M` the monodromy). -/
+def boundaryWeight (f : (Fin n → ℝ) → Fin n → ℝ) (xs : ℝ → Fin n → ℝ) (T : ℝ) : ℝ :=
+  ∑ i, |((f (xs 0) ⬝ᵥ f (xs 0))⁻¹ • (f (xs 0) ᵥ* monodromy (variationalMatrix f xs) T 0)) i|
+
+/-- The radius `δ = min(r/(2M₀ + 1), q(1 − q)/(4c₂M₀² + 1))`, `r = T/(2(W + 1))`, `q = e^{−λT}`,
+`c₂ = AndronovWittQuantitative.curvature K L₂ T V W`. -/
+def boundaryRadius (K L₂ T V W lam M₀ : ℝ) : ℝ :=
+  min (T / (2 * (W + 1)) / (2 * M₀ + 1))
+    (Real.exp (-(lam * T)) * (1 - Real.exp (-(lam * T))) /
+      (4 * AndronovWittQuantitative.curvature K L₂ T V W * M₀ ^ 2 + 1))
+
+/-- The phase gain `C_θ = 2 M₀ W/(1 − e^{−λT})`. -/
+def boundaryPhaseGain (T W lam M₀ : ℝ) : ℝ := W * (2 * M₀) / (1 - Real.exp (-(lam * T)))
+
+/-- The gain `C = e^{3KT/2} (2M₀ + B C_θ) e^{λ(T + 2 C_θ δ)}`, `B = V e^{KT}`
+(`AndronovWittQuantitative.speed`), `δ = boundaryRadius`. -/
+def boundaryGain (K L₂ T V W lam M₀ : ℝ) : ℝ :=
+  Real.exp (K * (3 * T / 2)) *
+    (2 * M₀ + AndronovWittQuantitative.speed K T V * boundaryPhaseGain T W lam M₀) *
+    Real.exp (lam * (T + 2 * boundaryPhaseGain T W lam M₀ * boundaryRadius K L₂ T V W lam M₀))
+
+/-- The speed of the orbit is at most `V e^{KT}`, `V = ‖f(x_*(0))‖` (Grönwall for the velocity
+`d/dt f(x_*(t)) = Df(x_*(t)) f(x_*(t))` on one period). -/
+@[tmio T, powerlib_foundation] private theorem norm_sub_le_speed' (hfd : Differentiable ℝ f)
+    (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
+    {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (a b : ℝ) :
+    ‖xs a - xs b‖ ≤ AndronovWittQuantitative.speed K T ‖f (xs 0)‖ * |a - b| := by
+  have hz : ∀ r, HasDerivAt (fun r => f (xs r)) (fderiv ℝ f (xs r) (f (xs r))) r := fun r =>
+    (hfd (xs r)).hasFDerivAt.comp_hasDerivAt r (hxs r)
+  have hb := norm_le_of_hasDerivWithinAt (w := fun r => f (xs r)) (s := 0) (t := T) K.2 le_rfl
+    (fun r _ => (hz r).hasDerivWithinAt)
+    (fun r _ => by
+      calc ‖fderiv ℝ f (xs r) (f (xs r))‖ ≤ ‖fderiv ℝ f (xs r)‖ * ‖f (xs r)‖ :=
+            (fderiv ℝ f (xs r)).le_opNorm _
+        _ ≤ K * ‖f (xs r)‖ :=
+            mul_le_mul_of_nonneg_right (norm_fderiv_le_of_lipschitz ℝ hfK) (norm_nonneg _)
+        _ = K * ‖f (xs r)‖ + 0 := (add_zero _).symm)
+    le_rfl
+  have hvel : ∀ t, ‖f (xs t)‖ ≤ AndronovWittQuantitative.speed K T ‖f (xs 0)‖ := fun t => by
+    obtain ⟨y, hy, hty⟩ := hper.exists_mem_Ico₀ hT t
+    rw [hty]
+    have h := hb y (Ico_subset_Icc_self hy)
+    simp only [zero_mul, add_zero, sub_zero] at h
+    exact h
+  have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := univ)
+    (fun t _ => (hxs t).hasDerivWithinAt) (fun t _ => hvel t) convex_univ (mem_univ b)
+    (mem_univ a)
+  rwa [Real.norm_eq_abs] at h
+
+@[tmio T, powerlib_foundation] theorem boundaryRadius_pos {K L₂ T V W lam M₀ : ℝ} (hK : 0 ≤ K)
+    (hL₂ : 0 ≤ L₂) (hT : 0 < T) (hV : 0 ≤ V) (hW : 0 ≤ W) (hlam : 0 < lam) (hM₀ : 0 ≤ M₀) :
+    0 < boundaryRadius K L₂ T V W lam M₀ := by
+  have hq0 : 0 < Real.exp (-(lam * T)) := Real.exp_pos _
+  have hq1 : Real.exp (-(lam * T)) < 1 := Real.exp_lt_one_iff.2 (by nlinarith)
+  have h1q : 0 < 1 - Real.exp (-(lam * T)) := by linarith
+  have hc₂ : 0 ≤ AndronovWittQuantitative.curvature K L₂ T V W := by
+    rw [AndronovWittQuantitative.curvature, AndronovWittQuantitative.growth,
+      AndronovWittQuantitative.speed]
+    positivity
+  exact lt_min (by positivity) (by positivity)
+
+/-- **The boundary rate with explicit constants, from `x_*(0)`.** Let `x_*` be a `T`-periodic
+solution of `ẋ = f(x)`, `f` differentiable and globally `K`-Lipschitz with `L₂`-Lipschitz
+derivative, `V = ‖f(x_*(0))‖`, `W = boundaryWeight`, and let `‖DΠ(p)ᵏ‖ ≤ M₀ e^{−λkT}` for all
+`k` (`M₀ ≥ 0`, `λ > 0`). Then every solution `x` on `[0, ∞)` with `‖x(0) − p‖ ≤ δ`,
+`δ = boundaryRadius K L₂ T V W λ M₀`, has a phase `θ`, `|θ| ≤ C_θ ‖x(0) − p‖`
+(`C_θ = boundaryPhaseGain`), with `‖x(t) − x_*(t + θ)‖ ≤ C e^{−λt} ‖x(0) − p‖` for all `t ≥ 0`
+(`C = boundaryGain`): the constants of the proof of
+`AndronovWittBoundaryRate.asymptoticPhase_lipschitz_of_norm_pow_le`, stated. -/
+@[tmio T, powerlib_foundation] theorem asymptoticPhase_boundaryRate_explicit
+    (hfd : Differentiable ℝ f) (hfK : LipschitzWith K f) (hL : LipschitzWith L₂ (fderiv ℝ f))
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    (hper : Periodic xs T) {lam M₀ : ℝ} (hlam : 0 < lam) (hM₀ : 0 ≤ M₀)
+    (hpow : ∀ k : ℕ, ‖(sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0))) ^ k‖ ≤
+      M₀ * Real.exp (-(lam * T)) ^ k)
+    {x : ℝ → Fin n → ℝ} (hx : IsIntegralCurveOn x (fun _ => f) (Ici 0))
+    (hx0 : ‖x 0 - xs 0‖ ≤ boundaryRadius K L₂ T ‖f (xs 0)‖ (boundaryWeight f xs T) lam M₀) :
+    ∃ θ : ℝ, |θ| ≤ boundaryPhaseGain T (boundaryWeight f xs T) lam M₀ * ‖x 0 - xs 0‖ ∧
+      ∀ t, 0 ≤ t → ‖x t - xs (t + θ)‖ ≤
+        boundaryGain K L₂ T ‖f (xs 0)‖ (boundaryWeight f xs T) lam M₀ * Real.exp (-(lam * t)) *
+          ‖x 0 - xs 0‖ := by
+  set p := xs 0 with hp
+  set v := f p with hv
+  set M := monodromy (variationalMatrix f xs) T 0 with hM
+  set w : Fin n → ℝ := (v ⬝ᵥ v)⁻¹ • (v ᵥ* M) with hw
+  set W := ∑ i, |w i| with hW
+  have hWdef : boundaryWeight f xs T = W := rfl
+  rw [hWdef] at hx0 ⊢
+  have hW0 : 0 ≤ W := Finset.sum_nonneg fun i _ => abs_nonneg _
+  set S := sectionMatrix M v with hS
+  have hSD : M - vecMulVec v w = S := rfl
+  set τ := AndronovWittQuantitative.returnTime T w p with hτ
+  set F := poincareMap hfK τ with hF
+  set q := Real.exp (-(lam * T)) with hq
+  have hq0 : 0 < q := Real.exp_pos _
+  have hq1 : q < 1 := Real.exp_lt_one_iff.2 (by nlinarith)
+  have h1q : 0 < 1 - q := by linarith
+  set c₂ := AndronovWittQuantitative.curvature K L₂ T ‖v‖ W with hc₂
+  have hc₂0 : 0 ≤ c₂ := by
+    rw [hc₂, AndronovWittQuantitative.curvature, AndronovWittQuantitative.growth,
+      AndronovWittQuantitative.speed]
+    have := K.2; have := L₂.2
+    positivity
+  set r := T / (2 * (W + 1)) with hr
+  have hr0 : 0 < r := by positivity
+  have hWr : W * r ≤ T / 2 := by
+    rw [hr, mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  have hstep : ∀ ξ, ‖ξ - p‖ ≤ r → |τ ξ - T| ≤ W * ‖ξ - p‖ ∧
+      ‖F ξ - p - S *ᵥ (ξ - p)‖ ≤ c₂ * ‖ξ - p‖ ^ 2 := fun ξ hξ => by
+    have h := AndronovWittQuantitative.step_bounds hfd hfK hL hxs hT hper w (W := W) le_rfl
+      (ξ := ξ) ((mul_le_mul_of_nonneg_left hξ hW0).trans hWr)
+    exact ⟨h.1, by rw [← hSD]; exact h.2.2⟩
+  set δ₁ := boundaryRadius K L₂ T ‖v‖ W lam M₀ with hδ₁
+  have hδ₁' : δ₁ = min (r / (2 * M₀ + 1)) (q * (1 - q) / (4 * c₂ * M₀ ^ 2 + 1)) := rfl
+  have hδr : 2 * M₀ * δ₁ ≤ r := by
+    have h1 : δ₁ ≤ r / (2 * M₀ + 1) := by rw [hδ₁']; exact min_le_left _ _
+    have h2 : (2 * M₀ + 1) * δ₁ ≤ r := by rwa [le_div_iff₀' (by positivity)] at h1
+    have : 0 ≤ δ₁ := (norm_nonneg _).trans hx0
+    nlinarith
+  have hδc : 4 * c₂ * M₀ ^ 2 * δ₁ ≤ q * (1 - q) := by
+    have h1 : δ₁ ≤ q * (1 - q) / (4 * c₂ * M₀ ^ 2 + 1) := by rw [hδ₁']; exact min_le_right _ _
+    have h2 : (4 * c₂ * M₀ ^ 2 + 1) * δ₁ ≤ q * (1 - q) := by
+      rwa [le_div_iff₀' (by positivity)] at h1
+    have : 0 ≤ δ₁ := (norm_nonneg _).trans hx0
+    nlinarith
+  have hdecay : ∀ k : ℕ, ‖F^[k] (x 0) - p‖ ≤ 2 * M₀ * q ^ k * ‖x 0 - p‖ := fun k =>
+    Map.norm_iterate_sub_le_of_norm_pow_le hc₂0 (fun ξ hξ => (hstep ξ hξ).2) hq0 hq1 hM₀ hpow
+      hδr hδc hx0 k
+  have hτL : ∀ k : ℕ, |τ (F^[k] (x 0)) - T| ≤ W * ‖F^[k] (x 0) - p‖ := fun k => by
+    refine (hstep _ ?_).1
+    refine (hdecay k).trans (le_trans ?_ hδr)
+    have h1 : q ^ k ≤ 1 := pow_le_one₀ hq0.le hq1.le
+    have h2 : 2 * M₀ * q ^ k ≤ 2 * M₀ := by nlinarith
+    calc 2 * M₀ * q ^ k * ‖x 0 - p‖ ≤ 2 * M₀ * ‖x 0 - p‖ :=
+          mul_le_mul_of_nonneg_right h2 (norm_nonneg _)
+      _ ≤ 2 * M₀ * δ₁ := mul_le_mul_of_nonneg_left hx0 (by positivity)
+  set d := ‖x 0 - p‖ with hd
+  have hd0 : 0 ≤ d := norm_nonneg _
+  have hsmall : W * (2 * M₀) * d ≤ T / 2 := by
+    calc W * (2 * M₀) * d ≤ W * (2 * M₀ * δ₁) := by
+          rw [mul_assoc]; exact mul_le_mul_of_nonneg_left
+            (mul_le_mul_of_nonneg_left hx0 (by positivity)) hW0
+      _ ≤ W * r := mul_le_mul_of_nonneg_left hδr hW0
+      _ ≤ T / 2 := hWr
+  have hB0 : 0 ≤ AndronovWittQuantitative.speed K T ‖v‖ := by
+    rw [AndronovWittQuantitative.speed]; positivity
+  obtain ⟨hθ, hrate⟩ := AndronovWittBoundaryRate.asymptoticPhase_of_samples_rate hfK hxs hT hper
+    hB0 (norm_sub_le_speed' hfd hfK hxs hT hper) τ hx hlam (by positivity : (0 : ℝ) ≤ 2 * M₀)
+    hW0 hd0 hx0 hsmall (fun k => by have := hdecay k; rwa [mul_assoc (2 * M₀)] at this ⊢) hτL
+  refine ⟨-∑' j : ℕ, (τ (F^[j] (x 0)) - T), ?_, fun t ht => ?_⟩
+  · rw [abs_neg]
+    exact hθ
+  · rw [← sub_eq_add_neg]
+    exact hrate t ht
 
 /-! ## Fields without a global Lipschitz bound -/
 
