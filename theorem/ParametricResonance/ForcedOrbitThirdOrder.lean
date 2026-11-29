@@ -47,8 +47,15 @@ Scope.
   `A₁ = A₀' + Re{A₁ᶜ e^{jωt}}` on the boundary `|λ₁| = |g/2|`, `Re λ₁ < 0`, and `Δ = 0`.
   Statements for all small `ε > 0`.
 * The conclusions are Floquet statements (level L1); for a smooth field the nonlinear orbit
-  (level L0) follows in `theorem/ParametricResonance/SmoothForcedOrbitThird.lean`. Not covered:
-  `Δ = Δ₃ = 0` (fourth order); a closed form of `Δ₃` free of `e^{TA_s}`.
+  (level L0) follows in `theorem/ParametricResonance/SmoothForcedOrbitThird.lean`. The critical
+  multiplier `μ_c = −1 + (Δ₃/(2σT)) ε³ + O(ε⁴)` is
+  `theorem/ParametricResonance/ForcedOrbitThirdMultiplier.lean`; `Δ = Δ₃ = 0` and every further
+  order, for variational data analytic in `ε`, is
+  `theorem/ParametricResonance/ForcedOrbitAllOrders.lean`; for two states
+  `Δ₃ = T²(det Λ₂ + mixedDet(Λ₁, Λ₃))` in averaged form is
+  `theorem/ParametricResonance/TwoStateThirdOrder.lean`, and `Δ₃` takes both signs
+  (`theorem/ParametricResonance/TwoStateCounterexample.lean`). Not covered: a closed form of `Δ₃`
+  free of `e^{TA_s}` with a stable block.
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ForcedOrbitCriticalMultipliers.lean` (Scope:

@@ -22,12 +22,17 @@ decrease, `localAsymptoticStable_of_sq_lyapunov`) and `ℓ₁ > 0` instability
 * The resonances: `k = 1, 2` are the multipliers `±1` (the fold and the flip, a real double
   multiplier); `k = 3` keeps the term `z̄²`, `k = 4` keeps `z̄³`, which compete with `c₁` (the
   strong resonances `1:3`, `1:4`); all four are excluded here, as the homological equations of
-  `z², z z̄, z̄², z³, z z̄², z̄³` need `μᵃ μ̄ᵇ ≠ μ` (`exists_nf`).
+  `z², z z̄, z̄², z³, z z̄², z̄³` need `μᵃ μ̄ᵇ ≠ μ` (`exists_nf`). The strong resonances are
+  decided in `theorem/Map/StrongResonance.lean` (`Map.resonance13_unstable`,
+  `Map.resonance13_cubic`, `Map.resonance14`).
 * **The multipliers decide nothing**: the maps `z ↦ μ z (1 + c |z|²)` all have the derivative
   `z ↦ μ z` (`rotCLM`), and are asymptotically stable for `c = −1`, unstable for `c = 1`, stable
-  but not attracting for `c = 0` (`ns_multipliers_do_not_decide`).
+  but not attracting for `c = 0` (`ns_multipliers_do_not_decide`; realized by cycles of fields
+  on `ℝ⁴` in `theorem/Periodic/NeimarkSackerCycles.lean`).
 * **`c₁ = 0` decides nothing**: `z ↦ μ z (1 ∓ |z|⁴)` have the same third-order jet `μ z`
-  (`c₁ = 0`) and opposite verdicts (`ns_coeff_zero_undecided`).
+  (`c₁ = 0`) and opposite verdicts (`ns_coeff_zero_undecided`); the next orders decide
+  (`theorem/Map/NeimarkSackerHigher.lean`), only a flat radial jet leaves it open
+  (`NeimarkSackerHigher.flat_ns_undecided`).
 
 Scope.
 * Maps `F : ℝ² → ℝ²`, `ℝ² = EuclideanSpace ℝ (Fin 2)`, read in the complex coordinate `cplx`
