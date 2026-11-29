@@ -1,6 +1,7 @@
 import theorem.Periodic.AndronovWittCritical
 import theorem.Periodic.DegenerateFlipOrbit
 import theorem.Periodic.DegenerateFoldReduction
+import theorem.Periodic.NeimarkSackerReduction
 
 /-! # Periodic orbits at degenerate critical multipliers: the Poincaré map decides
 
@@ -31,6 +32,15 @@ homogeneous `j`-linear `Πⱼ` (a `FormalMultilinearSeries`).
   iterate, `σ(σ(t)) = t − κ t^{2j+1} + O(t^{2j+2})` for the scalar polynomial `σ`, decides:
   `κ > 0` — orbitally stable and attracting (`orbit_stable_of_flipJet`), `κ < 0` — orbitally
   unstable (`orbit_unstable_of_flipJet`). The flip and the degenerate flip are `2j + 1 = 3, 5`.
+* **A complex pair `e^{±iθ}`.** If `DΠ(p)` has a complex pair `μ, μ̄` on the unit circle with no
+  strong resonance (`μᵏ ≠ 1`, `k = 1, …, 4`) and the rest of its spectrum inside, split off by
+  `V`, `W` with the rotation `A = Map.rotCLM μ`, the first Lyapunov coefficient `Re(μ̄ c₁)` of
+  the two-dimensional centre map (`theorem/Periodic/NeimarkSackerReduction.lean`,
+  `theorem/Map/NeimarkSacker.lean`) decides: negative — orbitally stable and attracting
+  (`orbit_stable_of_neimarkSacker`), positive — orbitally unstable
+  (`orbit_unstable_of_neimarkSacker`). The multipliers alone decide nothing and `c₁ = 0` leaves
+  it open (`Map.ns_multipliers_do_not_decide`, `Map.ns_coeff_zero_undecided`, for the planar map
+  that the Poincaré map reduces to).
 
 Scope.
 * As in `theorem/Periodic/AndronovWittCritical.lean`: `ẋ = f(x)` on `ℝ^{Fin n}` with the sup
@@ -39,30 +49,34 @@ Scope.
   `Π` on the section `f(p) ⬝ (ξ − p) = 0`), e.g. the one of `PoincareSection.exists_poincareMap`.
   Orbital stability, attraction and instability are written out in the statements; only the
   stable/unstable verdicts are transferred (no rate, no asymptotic phase).
-* The Taylor expansion of `Π` at `p` (of order `5` for the degenerate flip, of order `q` in
-  general) is a **hypothesis**; `Πⱼ` need not be symmetric (`Π₂` is read bilinearly through
-  `DegenerateFlipOrbit.bilin` for the closed forms of the degenerate flip). The spectral
-  hypothesis is the projector form (`Mm vm = ±vm`, `wmᵀ Mm = ±wmᵀ`, `wm ⬝ vm = 1`,
+* The Taylor expansion of `Π` at `p` (of order `5` for the degenerate flip, `3` for the complex
+  pair, of order `q` in general) is a **hypothesis**, discharged from the field in
+  `theorem/Periodic/AndronovWittDegenerateField.lean`; `Πⱼ` need not be symmetric (`Π₂` is read
+  bilinearly through `DegenerateFlipOrbit.bilin` for the closed forms of the degenerate flip).
+  The spectral hypothesis is the projector form (`Mm vm = ±vm`, `wmᵀ Mm = ±wmᵀ`, `wm ⬝ vm = 1`,
   `Mm ∓ vm wmᵀ` Schur stable; the eigenvalue `0` of `DΠ(p)` on `f(p)` belongs to the stable
   rest). `k₂, k₃, k₄` of the degenerate flip are any solutions of its homological equations
   (`DegenerateFlipOrbit.exists_homological_coord`: they exist and are unique); the `kⱼ` of the
-  order-`q` theorems are any solutions of the polynomial condition `jetDefect = O(t^q)`.
+  order-`q` theorems are any solutions of the polynomial condition `jetDefect = O(t^q)`. For the
+  complex pair: the splitting `(V, W)` with the deflated matrix `Lm = Mm − V A W` Schur stable,
+  and the solution `H` of the homological equation taken as given.
 * A vanishing coefficient at the order of the expansion is not decided (the next order is
   needed, and no finite order decides in general: `Map.flat_jet_undecided`).
 * Generic mathematics; no model family.
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poincaré map of a
-cycle decides its stability), §5.4 (the projection method), Ch. 9 (degenerate folds and flips of
-maps, §9.5); Kuznetsov and Meijer, SIAM J. Sci. Comput. 26 (2005) (the fifth-order coefficient of
-the degenerate flip); the open item of `theorem/Periodic/AndronovWittCritical.lean` (Scope: "The
-degenerate cases `a² + b = 0`, `a = b = 0` and a pair of complex critical multipliers are not
-treated").
+cycle decides its stability), §4.7 (the Neimark–Sacker normal form), §5.4 (the projection
+method), Ch. 9 (degenerate folds and flips of maps, §9.5); Kuznetsov and Meijer, SIAM J. Sci.
+Comput. 26 (2005) (the fifth-order coefficient of the degenerate flip); the open item of
+`theorem/Periodic/AndronovWittCritical.lean` (Scope: "The degenerate cases `a² + b = 0`,
+`a = b = 0` and a pair of complex critical multipliers are not treated").
 
 Results.
 * **Degenerate flip**: `orbit_stable_of_degenerateFlip`, `orbit_unstable_of_degenerateFlip`.
 * **Degenerate fold, every order**: `orbit_stable_of_firstCoeff_neg`,
   `orbit_unstable_of_firstCoeff`.
 * **Flip, every odd order**: `orbit_stable_of_flipJet`, `orbit_unstable_of_flipJet`.
+* **A complex pair**: `orbit_stable_of_neimarkSacker`, `orbit_unstable_of_neimarkSacker`.
 
 Corrections.
 None: an extension (the degenerate critical cases of the Andronov–Witt theorem, which
@@ -75,7 +89,7 @@ None: static evidence on autonomous ODEs (orbital stability of a periodic orbit)
 noncomputable section
 namespace powerlib.Periodic.AndronovWittDegenerate
 
-open Set Matrix Function Filter Topology
+open Set Matrix Function Filter Topology ComplexConjugate
 open scoped Matrix.Norms.Operator
 open FlowDerivative FlipOrbit PoincareSection AndronovWittCritical DegenerateFlipOrbit
   FlipReduction FoldReduction
@@ -501,5 +515,224 @@ orbit is orbitally unstable. -/
   exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
     ((flip_of_jet hP' hPp' hv' (fun e => by rw [hw', neg_one_mul]) hwv' hm hLm hρ hTay'
       (hwkE hwk) hDE hj hjq hσE).2 hκ)
+
+/-! ## A complex pair of critical multipliers -/
+
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
+/-- **The map data read on `ℝⁿ`.** For a map `F` of `Fin n → ℝ` with fixed point `p`, strict
+derivative `Mm` and an expansion of order `q`, the map `euclidMap F` on `ℝⁿ` has the fixed point,
+the strict derivative `Linear.op Mm` and the expansion with the terms `conjSeries` read through
+`(EuclideanSpace.equiv (Fin n) ℝ).symm`. -/
+@[tmio T, powerlib_foundation] private theorem map_coords {F : (Fin n → ℝ) → Fin n → ℝ}
+    {p : Fin n → ℝ} {Mm : Matrix (Fin n) (Fin n) ℝ}
+    (hF : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap p) (hFp : F p = p)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {q : ℕ} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖F (p + e) - p - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (q + 1)) :
+    ∃ ρ C' : ℝ, 0 < ρ ∧
+      HasStrictFDerivAt (euclidMap F) (Linear.op Mm) ((EuclideanSpace.equiv (Fin n) ℝ).symm p) ∧
+      euclidMap F ((EuclideanSpace.equiv (Fin n) ℝ).symm p) =
+        (EuclideanSpace.equiv (Fin n) ℝ).symm p ∧
+      ∀ e, ‖e‖ ≤ ρ → ‖euclidMap F ((EuclideanSpace.equiv (Fin n) ℝ).symm p + e) -
+        (EuclideanSpace.equiv (Fin n) ℝ).symm p - Linear.op Mm e -
+        ∑ j ∈ Finset.Icc 2 q,
+          conjSeries (EuclideanSpace.equiv (Fin n) ℝ).symm Pj j (fun _ => e)‖ ≤
+            C' * ‖e‖ ^ (q + 1) := by
+  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
+  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
+  refine ⟨ρ₀ / (‖εL‖ + 1), ‖εS‖ * max C 0 * ‖εL‖ ^ (q + 1), by positivity, ?_, ?_, ?_⟩
+  · have h1 : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap (ε (ε.symm p)) := by
+      rwa [ContinuousLinearEquiv.apply_symm_apply]
+    have h := (ε.symm.hasStrictFDerivAt (x := F (ε (ε.symm p)))).comp (ε.symm p)
+      (h1.comp (ε.symm p) ε.hasStrictFDerivAt)
+    have hfun : euclidMap F = fun x => ε.symm (F (ε x)) := rfl
+    have hM' : Linear.op Mm = (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp
+        ((Matrix.toLin' Mm).toContinuousLinearMap.comp (ε : ℝⁿ →L[ℝ] (Fin n → ℝ))) := by
+      ext1 y; rfl
+    rw [hfun, hM']
+    exact h
+  · show ε.symm (F (ε (ε.symm p))) = ε.symm p
+    rw [ContinuousLinearEquiv.apply_symm_apply, hFp]
+  · intro e he
+    have hεe : ‖ε e‖ ≤ ρ₀ := by
+      have h1 : ‖ε e‖ ≤ ‖εL‖ * ‖e‖ := εL.le_opNorm e
+      have h2 : ‖εL‖ * ‖e‖ ≤ (‖εL‖ + 1) * ‖e‖ := by nlinarith [norm_nonneg e]
+      have h3 : (‖εL‖ + 1) * ‖e‖ ≤ ρ₀ := by
+        rw [le_div_iff₀ (by positivity)] at he; linarith
+      linarith
+    have hid : euclidMap F (ε.symm p + e) - ε.symm p - Linear.op Mm e -
+        ∑ j ∈ Finset.Icc 2 q, conjSeries ε.symm Pj j (fun _ => e) =
+        ε.symm (F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)) := by
+      have hE : euclidMap F (ε.symm p + e) = ε.symm (F (p + ε e)) := by
+        show ε.symm (F (ε (ε.symm p + e))) = _
+        rw [map_add, ContinuousLinearEquiv.apply_symm_apply]
+      rw [hE, hop]
+      simp only [conjSeries_apply, map_sub, map_sum, ContinuousLinearEquiv.symm_symm]
+    rw [hid]
+    have hT0 : ‖F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)‖ ≤
+        max C 0 * ‖ε e‖ ^ (q + 1) :=
+      (hTay _ hεe).trans (by gcongr; exact le_max_left _ _)
+    have hC : 0 ≤ max C 0 := le_max_right _ _
+    calc ‖ε.symm (F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e))‖
+        ≤ ‖εS‖ * ‖F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)‖ :=
+          εS.le_opNorm _
+      _ ≤ ‖εS‖ * (max C 0 * ‖ε e‖ ^ (q + 1)) := by gcongr
+      _ ≤ ‖εS‖ * (max C 0 * (‖εL‖ * ‖e‖) ^ (q + 1)) := by gcongr; exact εL.le_opNorm e
+      _ = ‖εS‖ * max C 0 * ‖εL‖ ^ (q + 1) * ‖e‖ ^ (q + 1) := by ring
+
+/-- **A complex pair of critical multipliers of a map of `Fin n → ℝ`, decided.** The hypotheses of
+`NeimarkSackerReduction.neimarkSacker_of_jet` in the coordinates `Fin n → ℝ`: a map `F` with fixed
+point `p`, strict derivative `Mm`, the splitting `V : ℝ² → (Fin n → ℝ)`, `W` with
+`Mm V = V A`, `W Mm = A W`, `W V = I` (`A = Map.rotCLM μ`, `|μ| = 1`, `μᵏ ≠ 1` for `k ≤ 4`),
+the deflated matrix `Lm e = Mm e − V A W e` Schur stable, the expansion of order three, a
+quadratic candidate `H` (`W H(x, x) = 0`) with `H(A x, A x) − Lm H(x, x) = Q P₂(V x, V x)`,
+`Q e = e − V W e`, and the third-order complex Taylor polynomial `nsJet μ g` of the planar
+polynomial `A x + W(P₂(γ, γ) + P₃(γ, γ, γ))`, `γ = V x + H(x, x)`. Then `Re(μ̄ c₁) < 0` gives
+local asymptotic stability of `euclidMap F` at `p`, `> 0` instability. -/
+@[tmio T, powerlib_foundation] private theorem ns_coords {F : (Fin n → ℝ) → Fin n → ℝ}
+    {p : Fin n → ℝ} {Mm : Matrix (Fin n) (Fin n) ℝ}
+    (hF : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap p) (hFp : F p = p)
+    {μ : ℂ} (hμ : ‖μ‖ = 1) (hres : ∀ k : ℕ, 1 ≤ k → k ≤ 4 → μ ^ k ≠ 1)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, Mm *ᵥ V x = V (Map.rotCLM μ x)) (hWM : ∀ e, W (Mm *ᵥ e) = Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = Mm *ᵥ e - V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖F (p + e) - p - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 3, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (3 + 1))
+    {H : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ)} (hWH : ∀ x, W (H x x) = 0)
+    (hH : ∀ x, H (Map.rotCLM μ x) (Map.rotCLM μ x) - Lm *ᵥ H x x =
+      Pj 2 (fun _ => V x) - V (W (Pj 2 (fun _ => V x))))
+    {g : ℕ → ℕ → ℂ}
+    (hσ : (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (Pj 2 (fun _ => V x + H x x) +
+      Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 4) :
+    ((conj μ * Map.nsCoeff μ g).re < 0 → Map.LocalAsymptoticStable (euclidMap F)
+        ((EuclideanSpace.equiv (Fin n) ℝ).symm p)) ∧
+      (0 < (conj μ * Map.nsCoeff μ g).re → Map.Unstable (euclidMap F)
+        ((EuclideanSpace.equiv (Fin n) ℝ).symm p)) := by
+  obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ := map_coords hF hFp hρ₀ hTay
+  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
+  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  set A := Map.rotCLM μ with hA
+  set VE : ℝ² →L[ℝ] ℝⁿ := εS.comp V with hVE
+  set WE : ℝⁿ →L[ℝ] ℝ² := W.comp εL with hWE
+  set HE : ℝ² →L[ℝ] ℝ² →L[ℝ] ℝⁿ :=
+    (ContinuousLinearMap.compL ℝ ℝ² (Fin n → ℝ) ℝⁿ εS).comp H with hHE
+  set PjE := conjSeries ε.symm Pj with hPjE
+  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
+  have hVEa : ∀ x, VE x = ε.symm (V x) := fun x => rfl
+  have hWEa : ∀ y, WE y = W (ε y) := fun y => rfl
+  have hHEa : ∀ x y, HE x y = ε.symm (H x y) := fun x y => by simp [hHE, hεS]
+  have hPjEa : ∀ j (z : Fin n → ℝ), PjE j (fun _ => ε.symm z) = ε.symm (Pj j (fun _ => z)) :=
+    fun j z => by
+      rw [hPjE, conjSeries_apply, ContinuousLinearEquiv.symm_symm,
+        ContinuousLinearEquiv.apply_symm_apply]
+  have hMV' : ∀ x, Linear.op Mm (VE x) = VE (A x) := fun x => by
+    rw [hop, hVEa, ContinuousLinearEquiv.apply_symm_apply, hMV]; rfl
+  have hWM' : ∀ e, WE (Linear.op Mm e) = A (WE e) := fun e => by
+    rw [hWEa, hop, ContinuousLinearEquiv.apply_symm_apply, hWM]; rfl
+  have hWV' : ∀ x, WE (VE x) = x := fun x => by
+    rw [hWEa, hVEa, ContinuousLinearEquiv.apply_symm_apply, hWV]
+  have hLop : Linear.op Lm = NeimarkSackerReduction.pairDeflate (Linear.op Mm) VE WE A := by
+    ext1 y
+    rw [NeimarkSackerReduction.pairDeflate_apply, hop, hVEa, hWEa]
+    show ε.symm (Lm *ᵥ ε y) = _
+    rw [hL, map_sub]
+  obtain ⟨m, hm, hLm⟩ := Map.exists_pow_norm_toEuclideanCLM_lt_one hS
+  rw [hLop] at hLm
+  have hWH' : ∀ x, WE (HE x x) = 0 := fun x => by
+    rw [hWEa, hHEa, ContinuousLinearEquiv.apply_symm_apply, hWH]
+  have hH' : ∀ x, HE (A x) (A x) - NeimarkSackerReduction.pairDeflate (Linear.op Mm) VE WE A
+      (HE x x) = NeimarkSackerReduction.pairProj VE WE (PjE 2 (fun _ => VE x)) := fun x => by
+    rw [← hLop, NeimarkSackerReduction.pairProj_apply, hHEa, hHEa]
+    show ε.symm (H (A x) (A x)) - ε.symm (Lm *ᵥ ε (ε.symm (H x x))) = _
+    rw [ContinuousLinearEquiv.apply_symm_apply, ← map_sub, hH x, hVEa, hPjEa, hWEa, hVEa,
+      ContinuousLinearEquiv.apply_symm_apply, map_sub]
+  have hσ' : (fun x : ℝ² => Map.cplx (A x + WE (PjE 2 (fun _ => VE x + HE x x) +
+      PjE 3 (fun _ => VE x + HE x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0]
+      fun x => ‖x‖ ^ 4 := by
+    refine hσ.congr_left fun x => ?_
+    have e1 : VE x + HE x x = ε.symm (V x + H x x) := by rw [hVEa, hHEa, map_add]
+    rw [e1, hPjEa, hPjEa, ← map_add, hWEa, ContinuousLinearEquiv.apply_symm_apply]
+  exact NeimarkSackerReduction.neimarkSacker_of_jet hμ hres hP' hPp' hMV' hWM' hWV' hm hLm hρ
+    hTay' hWH' hH' hσ'
+
+/-- **A complex pair of critical multipliers, stable side.** Let `x_*`, `τ` and the Poincaré map
+`Π` be as in `orbit_stable_of_degenerateFlip`, with `DΠ(p) = Mm` having a complex pair
+`μ, μ̄` (`|μ| = 1`, no strong resonance `μᵏ = 1`, `k = 1, …, 4`) split off by
+`V : ℝ² → (Fin n → ℝ)`, `W` with `Mm V = V A`, `W Mm = A W`, `W V = I` (`A = Map.rotCLM μ`, the
+rotation `z ↦ μ z`), the rest of the spectrum inside the unit circle (`Lm = Mm − V A W` Schur
+stable; the eigenvalue `0` on `f(p)` belongs to it), and the expansion
+`‖Π(p + e) − p − Mm e − Π₂(e, e) − Π₃(e, e, e)‖ ≤ C ‖e‖⁴` (a **hypothesis**). Let the quadratic
+candidate `H` (`W H(x, x) = 0`) solve `H(A x, A x) − Lm H(x, x) = Q Π₂(V x, V x)`,
+`Q e = e − V W e`, and let `g` be the complex Taylor coefficients to third order of the planar
+polynomial `A x + W(Π₂(γ, γ) + Π₃(γ, γ, γ))`, `γ = V x + H(x, x)`. If the first Lyapunov
+coefficient `Re(μ̄ c₁)`, `c₁ = Map.nsCoeff μ g`, is negative, the orbit is orbitally stable and
+attracting. -/
+@[tmio T, powerlib_foundation] theorem orbit_stable_of_neimarkSacker (hfK : LipschitzWith K f)
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    (hper : Periodic xs T) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r) (hsT : s ≤ T / 2)
+    (hsec : ∀ ξ, ‖ξ - xs 0‖ < r → |τ ξ - T| < s)
+    (hPp : poincareMap hfK τ (xs 0) = xs 0) {Mm : Matrix (Fin n) (Fin n) ℝ}
+    (hPD : HasStrictFDerivAt (poincareMap hfK τ) (Matrix.toLin' Mm).toContinuousLinearMap (xs 0))
+    {μ : ℂ} (hμ : ‖μ‖ = 1) (hres : ∀ k : ℕ, 1 ≤ k → k ≤ 4 → μ ^ k ≠ 1)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, Mm *ᵥ V x = V (Map.rotCLM μ x)) (hWM : ∀ e, W (Mm *ᵥ e) = Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = Mm *ᵥ e - V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖poincareMap hfK τ (xs 0 + e) - xs 0 - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 3, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (3 + 1))
+    {H : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ)} (hWH : ∀ x, W (H x x) = 0)
+    (hH : ∀ x, H (Map.rotCLM μ x) (Map.rotCLM μ x) - Lm *ᵥ H x x =
+      Pj 2 (fun _ => V x) - V (W (Pj 2 (fun _ => V x))))
+    {g : ℕ → ℕ → ℂ}
+    (hσ : (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (Pj 2 (fun _ => V x + H x x) +
+      Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 4)
+    (hl : (conj μ * Map.nsCoeff μ g).re < 0) :
+    (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+      Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
+        Metric.infDist (x t) (range xs) < ε) ∧
+    ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+      Metric.infDist (x 0) (range xs) < c →
+        Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0) := by
+  have hmap := (ns_coords hPD hPp hμ hres hMV hWM hWV hL hS hρ₀ hTay hWH hH hσ).1 hl
+  exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT hsec hmap.1,
+    orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT hsec hmap⟩
+
+/-- **A complex pair of critical multipliers, unstable side.** Under the hypotheses of
+`orbit_stable_of_neimarkSacker` (with `Π` on the section and `f(p) ≠ 0`), a positive first
+Lyapunov coefficient `Re(μ̄ c₁)` makes the orbit orbitally unstable. -/
+@[tmio T, powerlib_foundation] theorem orbit_unstable_of_neimarkSacker (hfK : LipschitzWith K f)
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
+    (hsT : s ≤ T / 2)
+    (hsec : ∀ ξ, ‖ξ - xs 0‖ < r →
+      |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0)
+    (hPp : poincareMap hfK τ (xs 0) = xs 0) {Mm : Matrix (Fin n) (Fin n) ℝ}
+    (hPD : HasStrictFDerivAt (poincareMap hfK τ) (Matrix.toLin' Mm).toContinuousLinearMap (xs 0))
+    {μ : ℂ} (hμ : ‖μ‖ = 1) (hres : ∀ k : ℕ, 1 ≤ k → k ≤ 4 → μ ^ k ≠ 1)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, Mm *ᵥ V x = V (Map.rotCLM μ x)) (hWM : ∀ e, W (Mm *ᵥ e) = Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = Mm *ᵥ e - V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖poincareMap hfK τ (xs 0 + e) - xs 0 - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 3, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (3 + 1))
+    {H : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ)} (hWH : ∀ x, W (H x x) = 0)
+    (hH : ∀ x, H (Map.rotCLM μ x) (Map.rotCLM μ x) - Lm *ᵥ H x x =
+      Pj 2 (fun _ => V x) - V (W (Pj 2 (fun _ => V x))))
+    {g : ℕ → ℕ → ℂ}
+    (hσ : (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (Pj 2 (fun _ => V x + H x x) +
+      Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 4)
+    (hl : 0 < (conj μ * Map.nsCoeff μ g).re) :
+    ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
+      ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs) :=
+  orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
+    ((ns_coords hPD hPp hμ hres hMV hWM hWV hL hS hρ₀ hTay hWH hH hσ).2 hl)
 
 end powerlib.Periodic.AndronovWittDegenerate
