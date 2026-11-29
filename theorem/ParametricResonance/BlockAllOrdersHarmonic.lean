@@ -2,15 +2,70 @@ import theorem.ParametricResonance.BlockFourthOrderClosedForm
 
 /-! # Block cores at every order: the harmonic recursion
 
-DRAFT
+`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` and
+`theorem/ParametricResonance/BlockFourthOrderClosedForm.lean` build, for a block core
+`BlockAveraging.fullB 0 0 ω A_s A₁ B ε`, an approximate critical Floquet subbundle from harmonics
+to third and fourth order. This file builds it at every order `N`, so that the critical exponent
+is decided by the harmonic recursion at every order
+(`theorem/ParametricResonance/AllOrdersIdentification.lean`).
+
+* The recursion at every order (`cS`, `aS`, `bS`, `rhsS`, by well-founded recursion):
+  `c₀ = e_p` at `m = 1`, `a_{n+1} = (lin c_n)(1)_p`, `b_{n+1} = (lin c_n)(−1)_q`
+  (`a₀ = b₀ = 0`) and `c_{n+1}(m) = solve m (lin c_n (m) − ∑_{j ≤ n+1} (a_j c_{n+1−j}(m) +
+  b_j cj c_{n+1−j}(−m)))` (`cS_succ`); `(jmν − Λ) c_{n+1}(m) = rhs_{n+1}(m)` for every `m`
+  (`coeffS`, the solvability at `m = ±1` fixes `a_{n+1}`, `b_{n+1}`); `c_n` has odd harmonics
+  `|m| ≤ 2n + 1` (`cS_eq_zero`); the first orders are those of the third- and fourth-order files
+  (`cS_low`). The stable block enters only through the resolvents `(jmν − A_s)⁻¹`, odd `m`.
+* Harmonic sums over `|m| ≤ R` (`hR`, `evR`, `evR_lin`, `evR_cj`, `hasDerivAt_evR_of_coeff`,
+  `evR_antiperiodic`) and the equations of each order (`ode_S`, `ode_S_zero`).
+* The approximate Floquet solution of order `N`, `Z = ∑_{k ≤ N} εᵏ Z_k`,
+  `a(ε) = ∑ εᵏ a_k`, `b(ε) = ∑ εᵏ b_k` (`zetaS`, `aES`, `bES`, `hasDerivAt_zetaS`): its residual
+  is `−εᴺ⁺¹ C(t) Z_N + ∑_{j ≤ N} ∑_{N+1−j ≤ i ≤ N} ε^{j+i}(a_j Z_i + b_j Z̄_i)`
+  (`residualS_eq`), of norm `≤ resConstS N · εᴺ⁺¹` (`norm_residualS_le`).
+* The real subbundle of order `N` (`subXS`, `subGS = ε gS`, `subGS_eq`, `subXS_residual`) and
+  its one-period map (`ypolyS N G t = ∑_{k ≤ N} tᵏGᵏ/k!`, `hasDerivAt_ypolyS`, `ypolyS'_sub`,
+  `norm_ypolyS_le`): `‖Φ X(ε, 0) + X(ε, 0) ypolyS N G T‖ ≤ C εᴺ⁺¹` (`subXS_monodromy`),
+  `X(ε, 0) = [I; 0] + O(ε)` (`subXS_zero`); `ypolyS N (εg) T = I + ε hS N T g ε`
+  (`ypolyS_smul`) with `hS = T g QS`, `QS(0) = I` (`hS_eq_mul`, `QS_zero`).
 
 Scope.
+* Generic: harmonic data `HData Y` (`Y` finite) and the block cores of
+  `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` (`fullB 0 0 ω A_s A₁ B ε`,
+  `coreData`), `ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`; every order `N`, the estimates for
+  `0 < ε ≤ 1` with constants uniform in `ε` (depending on `N`).
+* The construction is asymptotic at each order; the convergence of the harmonic series is not
+  claimed (and not needed: the frame family is analytic, `BlockAllOrders.frame_family`).
 * Generic mathematics; no model family.
 
-Source: draft.
+Source: the open item of `theorem/ParametricResonance/BlockFourthOrderClosedForm.lean` (the
+harmonic recursion at fifth and higher order), the wave-11 question of this library; the reduction
+of a linear periodic system to an invariant (Floquet) subbundle by a near-identity harmonic
+transformation (Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic
+Coefficients*; Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
+`BlockThirdOrderClosedForm.HData.solve_spec`, `BlockThirdOrderClosedForm.norm_sub_transition_le`,
+`BlockThirdOrderClosedForm.fullB_modal`, `BlockThirdOrderClosedForm.resolvent_of_spectralRadius`,
+`Finset.sum_range_diag_flip`, `Real.sum_le_exp_of_nonneg`.
 
 Results.
-* draft.
+* `cS`, `aS`, `bS`, `rhsS`, `cS_zero`, `cS_succ`, `cS_eq_zero`, `coeffS`, `coeffS_zero`,
+  `cS_low` — the recursion at every order.
+* `hR`, `evR`, `evR_add`, `evR_sub`, `evR_smul`, `evR_sum`, `evR_mulVec`, `evR_lin`, `evR_cj`,
+  `hasDerivAt_evR`, `hasDerivAt_evR_of_coeff`, `norm_evR_le`, `evR_antiperiodic`,
+  `continuous_evR`, `ode_S`, `ode_S_zero` — harmonic sums and the equations of each order.
+* `ZS`, `zetaS`, `aES`, `bES`, `zetaS'`, `hasDerivAt_zetaS`, `residualS_eq`, `NZ`, `resConstS`,
+  `NZ_nonneg`, `resConstS_nonneg`, `norm_residualS_le`, `abConstS`, `norm_aES_bES_le`,
+  `norm_zetaS_le`, `zetaS_antiperiodic`, `continuous_zetaS'` — the solution of order `N`.
+* `subXS`, `subXS'`, `subGS`, `hasDerivAt_subXS`, `subXS_residual`, `ypolyS`, `ypolyS'`,
+  `hasDerivAt_ypolyS`, `ypolyS'_sub`, `ypolyS_comm`, `norm_ypolyS_le`, `subXS_monodromy`,
+  `subXS_zero` — the subbundle of order `N`.
+* `gS`, `subGS_eq`, `hS`, `QS`, `ypolyS_smul`, `hS_eq_mul`, `QS_zero` — the exponent as a
+  polynomial in `ε`.
+
+Corrections.
+None: an extension (every order of the harmonic recursion of `BlockThirdOrderClosedForm`).
+
+Family and connection conclusions.
+None: static evidence on linear periodic systems (Floquet multipliers).
 -/
 
 noncomputable section
@@ -205,7 +260,7 @@ variable {D}
 
 end Recursion
 
-/-! ### The first orders are those of `BlockThirdOrderClosedForm` and `BlockFourthOrderClosedForm` -/
+/-! ### The first orders are those of the third- and fourth-order files -/
 
 section Low
 
@@ -504,7 +559,8 @@ variable {D}
     (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
       D.As.map (algebraMap ℝ ℂ)).det) (N : ℕ) (ε t : ℝ) :
     HasDerivAt (zetaS D N ε) (zetaS' D N ε t) t := by
-  have e : zetaS D N ε = fun t => ZS D N 0 t + ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ZS D N (k + 1) t := by
+  have e : zetaS D N ε =
+      fun t => ZS D N 0 t + ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ZS D N (k + 1) t := by
     funext t'; rw [zetaS, Finset.sum_range_succ', pow_zero, one_smul, add_comm]
   rw [e]
   have hs := HasDerivAt.sum (u := range N) (A := fun k t => (ε : ℂ) ^ (k + 1) • ZS D N (k + 1) t)
