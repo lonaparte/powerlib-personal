@@ -71,6 +71,9 @@ import theorem.Map.AsymptoticPhaseLipschitzLocal
 import theorem.Map.ExactRate
 import theorem.Map.DegenerateFold
 import theorem.Map.NeimarkSacker
+import theorem.Map.ExactRateCounterexample
+import theorem.Map.NeimarkSackerHigher
+import theorem.Map.FlatFold
 import theorem.LTI.Oscillator2
 import theorem.LTI.SecondOrderResonance
 import theorem.LTI.BoundedForcing
@@ -270,6 +273,7 @@ import theorem.LinearAlgebra.Congruence
 import theorem.LinearAlgebra.DefectivePerturbation
 import theorem.LinearAlgebra.SemisimplePerturbation
 import theorem.LinearAlgebra.SpectralGroupCounting
+import theorem.LinearAlgebra.Complexification
 import theorem.Drives.CascadeControl
 import theorem.Drives.DirectTorqueControl
 import theorem.Drives.InductionMachine
@@ -424,6 +428,12 @@ import theorem.ParametricResonance.SmoothForcedOrbitThird
 import theorem.ParametricResonance.ThreeStateThirdOrderGeneral
 import theorem.ParametricResonance.CriticalMultiplierExpansion
 import theorem.ParametricResonance.ThirdOrderIdentification
+import theorem.ParametricResonance.ModalThirdOrder
+import theorem.ParametricResonance.FourStateThirdOrder
+import theorem.ParametricResonance.ForcedOrbitThirdMultiplier
+import theorem.ParametricResonance.ForcedOrbitAllOrders
+import theorem.ParametricResonance.TwoStateThirdOrder
+import theorem.ParametricResonance.TwoStateCounterexample
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
@@ -478,6 +488,16 @@ import theorem.Periodic.AndronovWittDegenerate
 import theorem.Periodic.AndronovWittDegenerateField
 import theorem.Periodic.DegenerateFoldReduction
 import theorem.Periodic.NeimarkSackerReduction
+import theorem.Periodic.PoincareMapJetRecursion
+import theorem.Periodic.PoincareMapJetFourth
+import theorem.Periodic.PoincareMapJetFifth
+import theorem.Periodic.DegenerateFlipClosedForm
+import theorem.Periodic.AndronovWittBoundaryRateLocal
+import theorem.Periodic.BoundaryRateC1
+import theorem.Periodic.BoundaryRateCyclesMultipliers
+import theorem.Periodic.NeimarkSackerResolvent
+import theorem.Periodic.NeimarkSackerHigherReduction
+import theorem.Periodic.NeimarkSackerCycles
 import theorem.PhasePlane.Adler
 import theorem.PhasePlane.Classification
 import theorem.PhasePlane.Conservative
