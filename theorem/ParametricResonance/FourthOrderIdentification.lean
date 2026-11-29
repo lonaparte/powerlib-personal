@@ -8,7 +8,8 @@ On the fourth-order boundary of a block core `BlockAveraging.fullB s d ω A_s A�
 (`T = 2π/ω`, `ρ(e^{TA_s}) < 1`; the first-order boundary with `κ₁ = κ₂ = 0`)
 `BlockAllOrders.core_all_orders` decides by the sign of `κ₃ = frameFourth/(T tr F̄₁₁)`, a
 function of the Picard terms `N₁ … N₄` of the standard form
-`F = BlockAveraging.FzcB s d ω T A_s A₁ B` and of `E = e^{TA_s}`. This file identifies `frameFourth` with the harmonic recursion of
+`F = BlockAveraging.FzcB s d ω T A_s A₁ B` and of `E = e^{TA_s}`. This file identifies
+`frameFourth` with the harmonic recursion of
 `theorem/ParametricResonance/BlockFourthOrderClosedForm.lean`
 (`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`, `G_k = realify2 (a_k, b_k)`) and
 decides the fourth-order boundary in closed form.
@@ -35,7 +36,8 @@ decides the fourth-order boundary in closed form.
   fourth-order boundary; `core_fourth_order_sd`, `fourthK > 0` puts every Floquet multiplier inside
   the unit circle and `fourthK < 0` gives Floquet instability, for all small `ε > 0`;
   `core_critical_multiplier_fourth`, the critical multiplier is
-  `μ_c = −1 − (T fourthK/(2 Re a₁)) ε⁴ + O(ε⁵)`.
+  `μ_c = −1 − (T fourthK/(2 Re a₁)) ε⁴ + O(ε⁵)`; in physical coordinates
+  `physical_fourth_order`.
 
 Scope.
 * Generic: the block cores of `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` on
@@ -65,8 +67,8 @@ Results.
 * `mtc_hpoly` — the Taylor coefficients of the harmonic exponent.
 * `subG₄`, `frame_fourth_eq`, `frameFourth_closed_form`, `frameFourth_eq_fourthK` — the
   identification.
-* `frameKappa_fourth`, `core_fourth_order_sd`, `core_critical_multiplier_fourth` — the fourth
-  order.
+* `frameKappa_fourth`, `core_fourth_order_sd`, `core_critical_multiplier_fourth`,
+  `physical_fourth_order` — the fourth order.
 
 Corrections.
 * `frameFourth = T² fourthK` holds with the constant `1`, but only on the fourth-order boundary
@@ -931,6 +933,47 @@ the factor `−T/(2 Re a₁) > 0`, the `ε⁴` coefficient of the critical multi
           mul_le_mul_of_nonneg_left (hεC.trans (mul_le_mul_of_nonneg_right (le_abs_self C)
             (by positivity))) hε0'.le
       _ = |C| * ε ^ 5 := by ring
+
+/-- **The fourth-order verdict in physical coordinates.** Let `Q A₀c P = diag(base(0, ω/2), A_s)`
+(`P Q = Q P = 1`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`) and let the modal data
+`D = coreData ω A_s (Q A₁ P) (Q A₀' P)` lie on the fourth-order boundary `|a₁| = |b₁|`,
+`Re a₁ < 0`, `secondM D = thirdK D = 0`. Then `fourthK D > 0` gives every Floquet multiplier of
+`A₀c + ε(A₀' + Re{A₁ e^{jωt}})` inside the unit circle and `fourthK D < 0` Floquet instability,
+for all small `ε > 0` (`core_fourth_order_sd`, `BlockThirdOrderClosedForm.physical_transfer`). -/
+@[tmio T, powerlib_foundation] theorem physical_fourth_order {X : Type*} [Fintype X]
+    [DecidableEq X] {ω : ℝ} (hω : 0 < ω) {P : Matrix X (Fin 2 ⊕ Y) ℝ}
+    {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix X X ℝ}
+    (As : Matrix Y Y ℝ) (hA0 : Q * A0c * P = fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As)
+    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (ha : (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+      (Q * A0' * P)).a1.re < 0)
+    (hb : ‖(coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P)).a1‖ =
+      ‖(coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)).b1‖)
+    (hm : secondM (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+      (Q * A0' * P)) = 0)
+    (hk : thirdK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+      (Q * A0' * P)) = 0) :
+    (0 < fourthK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P)) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+    (fourthK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P)) < 0 →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω)) := by
+  have e : Q * A0' * P + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = Q * A0' * P := by
+    have h0 : slowFlowMatrix 0 0 0 = 0 := by
+      ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
+    rw [h0, fromBlocks_zero, add_zero]
+  have hsd := core_fourth_order_sd (s := 0) (d := 0) hω As
+    (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) hρ (by rwa [e])
+    (by rwa [e]) (by rwa [e]) (by rwa [e])
+  rw [e] at hsd
+  obtain ⟨t1, t2⟩ := BlockThirdOrderClosedForm.physical_transfer hω hPQ hQP As hA0 A0' A1
+  exact ⟨fun h => t1 (hsd.1 h), fun h => t2 (hsd.2 h)⟩
 
 end Core
 

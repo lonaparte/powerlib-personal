@@ -13,7 +13,8 @@ free of `e^{TA_s}` (`theorem/ParametricResonance/FourthOrderIdentification.lean`
   (`lin c (m) = C c(m) + A₊ c(m − 2) + A₋ c(m + 2)`) fix the solvability of
   `(jmν − Λ) c₄(m) = rhs₄(m)` (`coeff4`); `c₄` is an odd harmonic (`c4_odd`). As at third order
   the stable block enters only through the resolvents `(jmν − A_s)⁻¹` at odd `m` (`HData.res`);
-  every term of `a₄`, `b₄` is a product of three resolvents or critical units `(jkν)⁻¹`.
+  for one real stable mode every monomial of `a₄`, `b₄` is a product of three resolvents or
+  critical units `(jkν)⁻¹` (`theorem/ParametricResonance/ThreeStateFourthOrder.lean`).
 * The approximate Floquet solution `Z = Z₀ + εZ₁ + ε²Z₂ + ε³Z₃ + ε⁴Z₄` with
   `a(ε) = εa₁ + … + ε⁴a₄`, `b(ε) = εb₁ + … + ε⁴b₄` (`zeta4`, `aE4`, `bE4`; `ode_fourth`,
   `hasDerivAt_zeta4`) has the residual `ε⁵ρ` (`residual4_eq`), `‖ρ‖ ≤ resConst4`
