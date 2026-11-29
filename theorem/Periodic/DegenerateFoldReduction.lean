@@ -1,6 +1,8 @@
 import theorem.Periodic.FoldReduction
 import theorem.Map.DegenerateFlipCoefficients
 import theorem.Map.DegenerateFold
+import Mathlib.Analysis.Calculus.Taylor
+import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 
 /-! # A simple multiplier `±1` at any order: the centre map from a candidate curve
 
@@ -44,10 +46,13 @@ Scope.
   `|μ| = 1`, a power of `M − μ v wᵀ` of norm below one). For a period or Poincaré map, `P` and its
   expansion of order `q` are **hypotheses** (`Pⱼ` homogeneous `j`-linear, a
   `FormalMultilinearSeries`, not assumed symmetric).
-* The existence of the `kⱼ` (the solvability of the recursion: `μʲ − M` is invertible on
-  `ker w` since every other multiplier lies inside the unit circle) is not proved here; the
-  theorems accept any `kⱼ ∈ ker w` with `D₀ = O(t^q)`; every such choice gives the verdict on
-  `P`, so the parity of `q` and the sign of `c` do not depend on it.
+* The `kⱼ` exist (`exists_jetCandidate`): order by order the defect is `t^J d + O(t^{J+1})` with
+  `d ∈ ker w` (the leading coefficient of a smooth function, by Taylor's theorem), and
+  `(μ^J − M) k_J = d` is solvable in `ker w` since every other multiplier lies inside the unit
+  circle (`exists_homological_pow`); the theorems accept any `kⱼ ∈ ker w` with
+  `D₀ = O(t^q)`, and every such choice gives the verdict on `P`, so the parity of `q` and the
+  sign of `c` do not depend on it (`exists_jet_firstCoeff`, `exists_jet_flip`: the verdicts with
+  the candidate constructed).
 * If every coefficient of the restricted map vanishes (a flat jet) nothing is decided
   (`Map.flat_jet_undecided`).
 * Generic; nothing here describes a physical system (foundation).
@@ -69,6 +74,9 @@ Results.
   `w_jetGraph`, `hasStrictDerivAt_jetGraph`, `norm_jetGraph_sub_le`, `jet_expansion`;
   `conjSeries`, `conjSeries_apply`, `jet_conj` (change of coordinates).
 * **Decisions from the Taylor coefficients**: `firstCoeff_of_jet`, `flip_of_jet`.
+* **The candidate exists**: `exists_homological_pow` (the homological equation of order `J`),
+  `exists_jetCandidate` (the recursion); `exists_jet_firstCoeff`, `exists_jet_flip` (the
+  decisions with the candidate constructed).
 
 Corrections.
 None: an extension (the degenerate fold `a = b = 0` of `theorem/Periodic/FoldReduction.lean` and
@@ -897,5 +905,342 @@ through `φ` (the data `φ M φ⁻¹`, `w ∘ φ⁻¹`, `conjSeries φ Pj`, `φ 
     map_smul]
 
 end Conj
+
+/-! ## The homological equations are solvable: the polynomial candidate exists -/
+
+section Exist
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A polynomial `∑_{i<J} tⁱ cᵢ` that is `O(t^J)` near `0` (off `0`) has no coefficient below
+degree `J`. -/
+@[tmio T, powerlib_foundation] private theorem coeff_eq_zero_of_isBigO : ∀ (J : ℕ) (c : ℕ → E),
+    (fun t : ℝ => ∑ i ∈ Finset.range J, t ^ i • c i) =O[𝓝[≠] 0] (fun t => t ^ J) →
+      ∀ i < J, c i = 0 := by
+  intro J
+  induction J with
+  | zero => intro c _ i hi; omega
+  | succ J ih =>
+    intro c h
+    have hsplit : ∀ t : ℝ, ∑ i ∈ Finset.range (J + 1), t ^ i • c i =
+        t • ∑ i ∈ Finset.range J, t ^ i • c (i + 1) + c 0 := fun t => by
+      rw [Finset.sum_range_succ', Finset.smul_sum]
+      simp only [pow_zero, one_smul, pow_succ, mul_comm, mul_smul]
+    -- the constant term
+    have hc0 : c 0 = 0 := by
+      have hcont : Continuous fun t : ℝ => ∑ i ∈ Finset.range (J + 1), t ^ i • c i := by
+        fun_prop
+      have h1 := (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := {(0 : ℝ)}ᶜ))
+      have h0 : ∑ i ∈ Finset.range (J + 1), (0 : ℝ) ^ i • c i = c 0 := by
+        rw [hsplit]; simp
+      rw [h0] at h1
+      have h2 : Tendsto (fun t : ℝ => ∑ i ∈ Finset.range (J + 1), t ^ i • c i) (𝓝[≠] 0)
+          (𝓝 0) := h.trans_tendsto (by
+            have := ((continuous_pow (J + 1)).tendsto (0 : ℝ)).mono_left
+              (nhdsWithin_le_nhds (s := {(0 : ℝ)}ᶜ))
+            simpa using this)
+      exact tendsto_nhds_unique h1 h2
+    -- the remaining polynomial divided by `t`
+    have hq : (fun t : ℝ => ∑ i ∈ Finset.range J, t ^ i • c (i + 1)) =O[𝓝[≠] 0]
+        fun t => t ^ J := by
+      obtain ⟨C, hC⟩ := h.bound
+      refine IsBigO.of_bound C ?_
+      filter_upwards [hC, self_mem_nhdsWithin] with t ht ht0
+      rw [hsplit, hc0, add_zero, norm_smul, norm_pow, pow_succ] at ht
+      have htn : 0 < ‖t‖ := norm_pos_iff.mpr ht0
+      rw [norm_pow]
+      have : ‖t‖ * ‖∑ i ∈ Finset.range J, t ^ i • c (i + 1)‖ ≤ ‖t‖ * (C * ‖t‖ ^ J) := by
+        calc _ ≤ C * (‖t‖ ^ J * ‖t‖) := ht
+          _ = ‖t‖ * (C * ‖t‖ ^ J) := by ring
+      exact le_of_mul_le_mul_left this htn
+    have hrest := ih (fun i => c (i + 1)) hq
+    intro i hi
+    rcases i with _ | i
+    · exact hc0
+    · exact hrest i (by omega)
+
+/-- **The leading coefficient of a smooth function of order `J`.** If `g` is smooth and
+`g = O(t^J)` near `0`, then `g(t) = t^J d + O(t^{J+1})` with `d = g^{(J)}(0)/J!` (Taylor's
+theorem `taylor_isLittleO_univ`; the coefficients below `J` vanish,
+`coeff_eq_zero_of_isBigO`). -/
+@[tmio T, powerlib_foundation] private theorem exists_leading {g : ℝ → E} {J : ℕ}
+    (hg : ContDiff ℝ ⊤ g) (hO : g =O[𝓝 0] fun t => t ^ J) :
+    ∃ d : E, (fun t => g t - t ^ J • d) =O[𝓝 0] fun t => t ^ (J + 1) := by
+  have hT := taylor_isLittleO_univ (f := g) (x₀ := 0) (n := J + 1) (hg.of_le le_top)
+  set c : ℕ → E := fun i => ((i.factorial : ℝ)⁻¹) • iteratedDerivWithin i g Set.univ 0 with hc
+  have hTe : ∀ x, taylorWithinEval g (J + 1) Set.univ 0 x =
+      ∑ i ∈ Finset.range (J + 2), x ^ i • c i := by
+    intro x
+    rw [taylor_within_apply]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [hc, sub_zero, smul_smul, mul_comm]
+  have hR : (fun x => g x - ∑ i ∈ Finset.range (J + 2), x ^ i • c i) =O[𝓝 0]
+      fun x => x ^ (J + 1) :=
+    hT.isBigO.congr (fun x => by rw [hTe]) (fun x => by simp)
+  set p : ℝ → E := fun x => ∑ i ∈ Finset.range J, x ^ i • c i with hpdef
+  have hsplit : ∀ x : ℝ, ∑ i ∈ Finset.range (J + 2), x ^ i • c i =
+      p x + x ^ J • c J + x ^ (J + 1) • c (J + 1) := fun x => by
+    simp only [hpdef, Finset.sum_range_succ]
+  have hJ : (fun x : ℝ => x ^ J • c J) =O[𝓝 0] fun x => x ^ J :=
+    isBigO_smul_const (isBigO_refl _ _) (c J)
+  have hJ1 : (fun x : ℝ => x ^ (J + 1) • c (J + 1)) =O[𝓝 0] fun x => x ^ J :=
+    isBigO_smul_const (isBigO_pow_of_le (by omega)) (c (J + 1))
+  have hp : p =O[𝓝 0] fun x => x ^ J := by
+    refine (((hO.sub (hR.trans (isBigO_pow_of_le (by omega)))).sub hJ).sub hJ1).congr_left
+      fun x => ?_
+    rw [hsplit]; abel
+  have hc0 := coeff_eq_zero_of_isBigO J c (hp.mono nhdsWithin_le_nhds)
+  have hp0 : ∀ x, p x = 0 := fun x =>
+    Finset.sum_eq_zero fun i hi => by rw [hc0 i (Finset.mem_range.mp hi), smul_zero]
+  refine ⟨c J, (hR.add (isBigO_smul_const (isBigO_refl (fun x : ℝ => x ^ (J + 1)) _)
+    (c (J + 1)))).congr_left fun x => ?_⟩
+  rw [hsplit, hp0]; abel
+
+/-- The polynomial defect is smooth. -/
+@[tmio T, powerlib_foundation] private theorem contDiff_jetDefect (M : E →L[ℝ] E) (μ : ℝ)
+    (w : E →L[ℝ] ℝ) (Pj : FormalMultilinearSeries ℝ E E) (q : ℕ) (v : E) (k : ℕ → E) :
+    ContDiff ℝ ⊤ (jetDefect M μ w Pj q v k) := by
+  have hG : ContDiff ℝ ⊤ (jetGraph k q) := by
+    unfold jetGraph
+    exact ContDiff.sum fun j _ => (contDiff_id.pow j).smul contDiff_const
+  have hγ : ContDiff ℝ ⊤ fun t : ℝ => t • v + jetGraph k q t :=
+    (contDiff_id.smul contDiff_const).add hG
+  have hN : ContDiff ℝ ⊤ (jetNonlin Pj q v k) := by
+    unfold jetNonlin
+    exact ContDiff.sum fun i _ => (ContinuousMultilinearMap.contDiff _).comp
+      (contDiff_pi.2 fun _ => hγ)
+  have hS : ContDiff ℝ ⊤ (jetScalar μ w Pj q v k) := by
+    unfold jetScalar
+    exact (contDiff_const.mul contDiff_id).add (w.contDiff.comp hN)
+  unfold jetDefect
+  exact ((M.contDiff.comp hG).add (hN.sub ((w.contDiff.comp hN).smul contDiff_const))).sub
+    (hG.comp hS)
+
+/-- The Taylor polynomial along the curve is `O(t²)`. -/
+@[tmio T, powerlib_foundation] private theorem isBigO_jetNonlin_sq
+    (Pj : FormalMultilinearSeries ℝ E E) (q : ℕ) (v : E) (k : ℕ → E) :
+    jetNonlin Pj q v k =O[𝓝 0] fun t => t ^ 2 := by
+  have hγ := isBigO_jetCurve v k q
+  have hi : ∀ i ∈ Finset.Icc 2 q,
+      (fun t : ℝ => Pj i (fun _ => t • v + jetGraph k q t)) =O[𝓝 0] fun t => t ^ 2 :=
+    fun i hi => by
+      have h := isBigO_multilin (Pj i) (isBigO_diag (ι := Fin i) hγ)
+      rw [Fintype.card_fin] at h
+      exact h.trans (isBigO_pow_of_le (Finset.mem_Icc.mp hi).1)
+  exact ((IsBigO.sum hi).congr_left fun t => Finset.sum_apply t _ _)
+
+/-- Changing the candidate at the index `J` (where it vanished) by `κ`. -/
+@[tmio T, powerlib_foundation] private theorem jetGraph_update {k : ℕ → E} {q J : ℕ}
+    (hJ : J ∈ Finset.Icc 2 (q - 1)) (hkJ : k J = 0) (κ : E) (t : ℝ) :
+    jetGraph (Function.update k J κ) q t = jetGraph k q t + t ^ J • κ := by
+  unfold jetGraph
+  have e : ∀ j, t ^ j • Function.update k J κ j =
+      Function.update (fun j => t ^ j • k j) J (t ^ J • κ) j := fun j => by
+    by_cases h : j = J
+    · subst h; simp
+    · simp [Function.update_of_ne h]
+  simp only [e]
+  rw [Finset.sum_update_of_mem hJ, ← Finset.add_sum_erase _ _ hJ, hkJ, smul_zero, zero_add,
+    Finset.sdiff_singleton_eq_erase, add_comm]
+
+/-- **One step of the recursion.** Changing the coefficient `k_J` (which vanished,
+`2 ≤ J ≤ q − 1`) by `κ` changes the polynomial defect by `t^J (M κ − μ^J κ) + O(t^{J+1})`. -/
+@[tmio T, powerlib_foundation] private theorem jetDefect_step {M : E →L[ℝ] E} {μ : ℝ}
+    {w : E →L[ℝ] ℝ} {v : E} (Pj : FormalMultilinearSeries ℝ E E) {q : ℕ} {k : ℕ → E} {J : ℕ}
+    (hJ2 : 2 ≤ J) (hJq : J + 1 ≤ q) (hkJ : k J = 0) (κ : E) :
+    (fun t => jetDefect M μ w Pj q v (Function.update k J κ) t - jetDefect M μ w Pj q v k t -
+      t ^ J • (M κ - μ ^ J • κ)) =O[𝓝 0] fun t => t ^ (J + 1) := by
+  set k' := Function.update k J κ with hk'
+  have hJ : J ∈ Finset.Icc 2 (q - 1) := Finset.mem_Icc.mpr ⟨hJ2, by omega⟩
+  have hupd : ∀ t, jetGraph k' q t = jetGraph k q t + t ^ J • κ := jetGraph_update hJ hkJ κ
+  have hγO := isBigO_jetCurve v k q
+  have hγ'O := isBigO_jetCurve v k' q
+  -- the Taylor polynomials differ by `O(t^{J+1})`
+  have hN : (fun t => jetNonlin Pj q v k' t - jetNonlin Pj q v k t) =O[𝓝 0]
+      fun t => t ^ (J + 1) := by
+    have hj : ∀ i ∈ Finset.Icc 2 q, (fun t : ℝ => Pj i (fun _ => t • v + jetGraph k' q t) -
+        Pj i (fun _ => t • v + jetGraph k q t)) =O[𝓝 0] fun t => t ^ (J + 1) := fun i hi => by
+      have hi2 : 2 ≤ i := (Finset.mem_Icc.mp hi).1
+      have hαβ : (fun t : ℝ => (fun _ : Fin i => t • v + jetGraph k' q t) -
+          fun _ => t • v + jetGraph k q t) =O[𝓝 0] fun t => t ^ J :=
+        (isBigO_diag (isBigO_smul_const (isBigO_refl (fun t : ℝ => t ^ J) _) κ)).congr_left
+          fun t => by funext l; simp [hupd]
+      have h := isBigO_multilin_sub (Pj i) (isBigO_diag hγ'O) (isBigO_diag hγO) hαβ
+      rw [Fintype.card_fin] at h
+      exact h.trans ((Dynamics.isBigO_pow_of_tendsto tendsto_id
+        (by omega : J + 1 ≤ i - 1 + J)).congr_left fun t => by simp [pow_add])
+    exact ((IsBigO.sum hj).congr_left fun t => by
+      rw [Finset.sum_apply, jetNonlin, jetNonlin, Finset.sum_sub_distrib])
+  have hQ : (fun t => (jetNonlin Pj q v k' t - jetNonlin Pj q v k t) -
+      w (jetNonlin Pj q v k' t - jetNonlin Pj q v k t) • v) =O[𝓝 0] fun t => t ^ (J + 1) :=
+    hN.sub (isBigO_smul_const ((w.isBigO_comp _ _).trans hN) v)
+  -- the scalar polynomials
+  have hσO : ∀ k₀ : ℕ → E, (fun t => jetScalar μ w Pj q v k₀ t) =O[𝓝 0] fun t => t := fun k₀ =>
+    ((isBigO_refl (fun t : ℝ => t) _).const_mul_left μ).add
+      ((w.isBigO_comp _ _).trans (isBigO_jetNonlin Pj q v k₀))
+  have hσ0 := (hσO k).trans_tendsto tendsto_id
+  have hσ'0 := (hσO k').trans_tendsto tendsto_id
+  have hσσ : (fun t => jetScalar μ w Pj q v k' t - jetScalar μ w Pj q v k t) =O[𝓝 0]
+      fun t => t ^ (J + 1) :=
+    ((w.isBigO_comp _ _).trans hN).congr_left fun t => by simp only [jetScalar, map_sub]; ring
+  -- the candidate at the two scalars
+  have hη : (fun t => jetGraph k q (jetScalar μ w Pj q v k' t) -
+      jetGraph k q (jetScalar μ w Pj q v k t)) =O[𝓝 0] fun t => t ^ (J + 1) := by
+    refine IsBigO.trans ?_ hσσ
+    refine IsBigO.of_bound (∑ j ∈ Finset.Icc 2 (q - 1), j * ‖k j‖) ?_
+    have hb1 := hσ'0.eventually (Metric.closedBall_mem_nhds (0 : ℝ) one_pos)
+    have hb2 := hσ0.eventually (Metric.closedBall_mem_nhds (0 : ℝ) one_pos)
+    filter_upwards [hb1, hb2] with t ht1 ht2
+    rw [dist_zero_right, Real.norm_eq_abs] at ht1 ht2
+    rw [Real.norm_eq_abs]
+    exact norm_jetGraph_sub_le k q ht1 ht2
+  -- the power `σ'^J` against `(μ t)^J`
+  have hpow : (fun t => jetScalar μ w Pj q v k' t ^ J - (μ * t) ^ J) =O[𝓝 0]
+      fun t => t ^ (J + 1) := by
+    have hab : (fun t => jetScalar μ w Pj q v k' t - μ * t) =O[𝓝 0] fun t => t ^ 2 :=
+      ((w.isBigO_comp _ _).trans (isBigO_jetNonlin_sq Pj q v k')).congr_left fun t => by
+        simp only [jetScalar]; ring
+    have hμt : (fun t : ℝ => μ * t) =O[𝓝 0] fun t => t :=
+      (isBigO_refl (fun t : ℝ => t) _).const_mul_left μ
+    have hsum : (fun t => ∑ i ∈ Finset.range J, jetScalar μ w Pj q v k' t ^ i *
+        (μ * t) ^ (J - 1 - i)) =O[𝓝 0] fun t => t ^ (J - 1) := by
+      have hi : ∀ i ∈ Finset.range J, (fun t => jetScalar μ w Pj q v k' t ^ i *
+          (μ * t) ^ (J - 1 - i)) =O[𝓝 0] fun t => t ^ (J - 1) := fun i hi => by
+        have hiJ : i < J := Finset.mem_range.mp hi
+        exact (((hσO k').pow i).mul (hμt.pow (J - 1 - i))).congr_right fun t => by
+          rw [← pow_add, show i + (J - 1 - i) = J - 1 by omega]
+      exact (IsBigO.sum hi).congr_left fun t => Finset.sum_apply t _ _
+    refine ((hsum.mul hab).congr_left fun t => geom_sum₂_mul _ _ J).congr_right fun t => ?_
+    rw [← pow_add, show J - 1 + 2 = J + 1 by omega]
+  refine ((hQ.sub hη).sub (isBigO_smul_const hpow κ)).congr_left fun t => ?_
+  simp only [jetDefect, hupd, map_add, map_sub, map_smul, mul_pow]
+  module
+
+end Exist
+
+/-- **The homological equation of order `J` is solvable.** Under the projector hypothesis at
+`μ = ±1` (a power of `L = M − μ v wᵀ` of norm below one), for every `d ∈ ker w` there is
+`κ ∈ ker w` with `μ^J κ − M κ = d`: `μ^J − L` is invertible (`exists_sub_apply_eq` for
+`μ^{−J} L`) and `M = L` on `ker w`. -/
+@[tmio T, powerlib_foundation] theorem exists_homological_pow (hμ : |μ| = 1)
+    (hw : ∀ e, w (M e) = μ * w e) (hwv : w v = 1) {m : ℕ} (hLm : ‖deflateAt M v w μ ^ m‖ < 1)
+    (J : ℕ) {d : ℝⁿ} (hd : w d = 0) : ∃ κ : ℝⁿ, w κ = 0 ∧ μ ^ J • κ - M κ = d := by
+  set c : ℝ := μ ^ J with hc
+  have hc1 : |c| = 1 := by rw [hc, abs_pow, hμ, one_pow]
+  have hc0 : c ≠ 0 := by rintro h; rw [h, abs_zero] at hc1; exact zero_ne_one hc1
+  set L := deflateAt M v w μ with hL
+  set S : ℝⁿ →ₗ[ℝ] ℝⁿ := c • LinearMap.id - (L : ℝⁿ →ₗ[ℝ] ℝⁿ) with hS
+  have hinj : Function.Injective S := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro z hz
+    have h1 : c • z - L z = 0 := by simpa [hS] using hz
+    exact eq_zero_of_apply_eq_smul hLm hc1 (sub_eq_zero.mp h1).symm
+  obtain ⟨κ, hκS⟩ := (LinearMap.injective_iff_surjective.mp hinj) d
+  have hκ' : c • κ - L κ = d := by simpa [hS] using hκS
+  have hwκ : w κ = 0 := by
+    have h1 := congrArg w hκ'
+    rw [map_sub, map_smul, w_deflateAt hw hwv, sub_zero, hd, smul_eq_mul] at h1
+    exact (mul_eq_zero.mp h1).resolve_left hc0
+  refine ⟨κ, hwκ, ?_⟩
+  have hML : M κ = L κ := by rw [hL, deflateAt_apply, hwκ, mul_zero, zero_smul, sub_zero]
+  rw [hML]; exact hκ'
+
+/-- The polynomial defect takes values in `ker w` when `w kⱼ = 0`. -/
+@[tmio T, powerlib_foundation] private theorem w_jetDefect (hw : ∀ e, w (M e) = μ * w e)
+    (hwv : w v = 1) (Pj : FormalMultilinearSeries ℝ ℝⁿ ℝⁿ) (q : ℕ) {k : ℕ → ℝⁿ}
+    (hwk : ∀ j, w (k j) = 0) (t : ℝ) : w (jetDefect M μ w Pj q v k t) = 0 := by
+  simp only [jetDefect, map_add, map_sub, map_smul, hw, w_jetGraph hwk, hwv, smul_eq_mul]
+  ring
+
+/-- **The polynomial candidate exists (the recursion).** Under the projector hypothesis at a
+simple multiplier `μ = ±1` (`w ∘ M = μ w`, `w v = 1`, a power of `M − μ v wᵀ` of norm below
+one), for every family `Pⱼ` and every order `q ≥ 2` there are `kⱼ ∈ ker w` with
+`jetDefect M μ w Pj q v k = O(t^q)`: order by order, if the defect is `t^J d + O(t^{J+1})`
+(`d ∈ ker w`), the coefficient `k_J` with `(μ^J − M) k_J = d` removes `t^J` and changes nothing
+below. -/
+@[tmio T, powerlib_foundation] theorem exists_jetCandidate (hμ : |μ| = 1)
+    (hw : ∀ e, w (M e) = μ * w e) (hwv : w v = 1) {m : ℕ}
+    (hLm : ‖deflateAt M v w μ ^ m‖ < 1) (Pj : FormalMultilinearSeries ℝ ℝⁿ ℝⁿ) {q : ℕ}
+    (hq : 2 ≤ q) :
+    ∃ k : ℕ → ℝⁿ, (∀ j, w (k j) = 0) ∧ jetDefect M μ w Pj q v k =O[𝓝 0] fun t => t ^ q := by
+  suffices h : ∀ J, 2 ≤ J → J ≤ q → ∃ k : ℕ → ℝⁿ, (∀ j, w (k j) = 0) ∧ (∀ j, J ≤ j → k j = 0) ∧
+      jetDefect M μ w Pj q v k =O[𝓝 0] fun t => t ^ J by
+    obtain ⟨k, hwk, -, hD⟩ := h q hq le_rfl
+    exact ⟨k, hwk, hD⟩
+  intro J hJ
+  induction J, hJ using Nat.le_induction with
+  | base =>
+    intro _
+    refine ⟨0, fun j => by simp, fun j _ => rfl, ?_⟩
+    have hN := isBigO_jetNonlin_sq Pj q v (0 : ℕ → ℝⁿ)
+    refine (hN.sub (isBigO_smul_const ((w.isBigO_comp _ _).trans hN) v)).congr_left fun t => ?_
+    have h0 : ∀ s : ℝ, jetGraph (0 : ℕ → ℝⁿ) q s = 0 := fun s => by simp [jetGraph]
+    simp only [jetDefect, h0, map_zero, zero_add, sub_zero]
+  | succ J hJ ih =>
+    intro hJq
+    obtain ⟨k, hwk, hk0, hD⟩ := ih (by omega)
+    obtain ⟨d, hd⟩ := exists_leading (contDiff_jetDefect M μ w Pj q v k) hD
+    -- the leading coefficient projected to `ker w`
+    have hd' : (fun t => jetDefect M μ w Pj q v k t - t ^ J • specProj v w d) =O[𝓝 0]
+        fun t => t ^ (J + 1) := by
+      refine (((specProj v w).isBigO_comp _ _).trans hd).congr_left fun t => ?_
+      simp only [map_sub, map_smul]
+      rw [specProj_apply (e := jetDefect M μ w Pj q v k t), w_jetDefect hw hwv Pj q hwk t,
+        zero_smul, sub_zero]
+    obtain ⟨κ, hwκ, hκ⟩ := exists_homological_pow hμ hw hwv hLm J (w_specProj hwv d)
+    refine ⟨Function.update k J κ, fun j => ?_, fun j hj => ?_, ?_⟩
+    · by_cases h : j = J
+      · subst h; simpa using hwκ
+      · rw [Function.update_of_ne h]; exact hwk j
+    · rw [Function.update_of_ne (by omega)]; exact hk0 j (by omega)
+    · have hstep := jetDefect_step (M := M) (μ := μ) (w := w) (v := v) Pj hJ (by omega)
+        (hk0 J le_rfl) κ
+      refine (hstep.add hd').congr_left fun t => ?_
+      rw [← hκ]
+      module
+
+/-- **A simple multiplier `+1` at any order, with the candidate constructed.** Under the
+hypotheses of `firstCoeff_of_jet` without the coefficients `kⱼ`: there are `kⱼ ∈ ker w` solving
+the homological equations to order `q − 1` (`exists_jetCandidate`), and for them, if the scalar
+polynomial is `σ(t) = t + c t^q + O(t^{q+1})` with `c ≠ 0`, the verdicts of `firstCoeff_of_jet`
+hold. -/
+@[tmio T, powerlib_foundation] theorem exists_jet_firstCoeff {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
+    (hP : HasStrictFDerivAt P M p) (hPp : P p = p) (hv : M v = v) (hw : ∀ e, w (M e) = w e)
+    (hwv : w v = 1) {m : ℕ} (hm : 0 < m) (hLm : ‖deflateAt M v w 1 ^ m‖ < 1)
+    {Pj : FormalMultilinearSeries ℝ ℝⁿ ℝⁿ} {q : ℕ} {K ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖P (p + e) - p - M e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤
+      K * ‖e‖ ^ (q + 1))
+    (hq : 2 ≤ q) :
+    ∃ k : ℕ → ℝⁿ, (∀ j, w (k j) = 0) ∧ jetDefect M 1 w Pj q v k =O[𝓝 0] (fun t => t ^ q) ∧
+      ∀ c : ℝ, c ≠ 0 → (fun t => jetScalar 1 w Pj q v k t - (t + c * t ^ q)) =O[𝓝 0]
+        (fun t => t ^ (q + 1)) →
+        (Even q → Map.Unstable P p) ∧ (Odd q → 0 < c → Map.Unstable P p) ∧
+        (Odd q → c < 0 → Map.LocalAsymptoticStable P p ∧ ¬ Map.LocallyExponentiallyStable P p) := by
+  obtain ⟨k, hwk, hD⟩ := exists_jetCandidate (μ := 1) (by norm_num)
+    (fun e => by rw [hw, one_mul]) hwv hLm Pj hq
+  exact ⟨k, hwk, hD, fun c hc hσ =>
+    firstCoeff_of_jet hP hPp hv hw hwv hm hLm hρ₀ hTay hq hwk hD hc hσ⟩
+
+/-- **A simple multiplier `−1` at any odd order, with the candidate constructed.** Under the
+hypotheses of `flip_of_jet` without the `kⱼ`: there are `kⱼ ∈ ker w` solving the homological
+equations to order `q − 1`, and for them, if `σ(σ(t)) = t − κ t^{2j+1} + O(t^{2j+2})`
+(`j ≥ 1`, `2j + 1 ≤ q`), the verdicts of `flip_of_jet` hold. -/
+@[tmio T, powerlib_foundation] theorem exists_jet_flip {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
+    (hP : HasStrictFDerivAt P M p) (hPp : P p = p) (hv : M v = -v) (hw : ∀ e, w (M e) = -w e)
+    (hwv : w v = 1) {m : ℕ} (hm : 0 < m) (hLm : ‖deflate M v w ^ m‖ < 1)
+    {Pj : FormalMultilinearSeries ℝ ℝⁿ ℝⁿ} {q : ℕ} {K ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖P (p + e) - p - M e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤
+      K * ‖e‖ ^ (q + 1))
+    (hq : 2 ≤ q) :
+    ∃ k : ℕ → ℝⁿ, (∀ j, w (k j) = 0) ∧ jetDefect M (-1) w Pj q v k =O[𝓝 0] (fun t => t ^ q) ∧
+      ∀ (κ : ℝ) (j : ℕ), 0 < j → 2 * j + 1 ≤ q →
+        (fun t => jetScalar (-1) w Pj q v k (jetScalar (-1) w Pj q v k t) -
+          (t - κ * t ^ (2 * j + 1))) =O[𝓝 0] (fun t => t ^ (2 * j + 2)) →
+        (0 < κ → Map.LocalAsymptoticStable P p ∧ ¬ Map.LocallyExponentiallyStable P p) ∧
+          (κ < 0 → Map.Unstable P p) := by
+  obtain ⟨k, hwk, hD⟩ := exists_jetCandidate (μ := -1) (by norm_num)
+    (fun e => by rw [hw, neg_one_mul]) hwv (by rw [deflateAt_neg_one]; exact hLm) Pj hq
+  exact ⟨k, hwk, hD, fun κ j hj hjq hσ =>
+    flip_of_jet hP hPp hv hw hwv hm hLm hρ₀ hTay hwk hD hj hjq hσ⟩
 
 end powerlib.Periodic.FoldReduction
