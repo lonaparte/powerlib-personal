@@ -46,7 +46,9 @@ Scope.
   Lipschitz bound, a return time, the section). The expansion of order `N` of the map (of the
   Poincaré map) is a hypothesis at the map and orbit levels and derived at the field level.
 * The `Hⱼ` are not unique off the diagonal, and the theorems accept every `Pf` with the expansion
-  property; the uniqueness of the normal-form coefficients is not treated here.
+  property and every normal form of it; the first normal-form coefficient is the same for all
+  (`a₁ = Map.nsCoeff μ g`), the higher ones are not (`theorem/Map/NeimarkSackerFirstCoeff.lean`).
+* No rate at the orbit level (for planar maps: `theorem/Map/NeimarkSackerRate.lean`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §5.4 (centre manifolds of
