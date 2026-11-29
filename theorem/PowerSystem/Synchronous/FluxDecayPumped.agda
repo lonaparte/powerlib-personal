@@ -21,7 +21,9 @@ module theorem.PowerSystem.Synchronous.FluxDecayPumped where
 -- the pumped member at small `ε` satisfies the attractive sentences exactly on the stable side of
 -- the 2:1 threshold decided at first, second and third order (`pumped-verdict`), and is unstable
 -- on its unstable side (`pumped-unstable`), while the unpumped (averaged) member and the frozen
--- members at every time satisfy them (`unpumped-verdict`, `frozen-verdict`).
+-- members at every time satisfy them (`unpumped-verdict`, `frozen-verdict`). The unpumped member
+-- is the averaged one: the average of the pumped state matrix over one period is the unpumped
+-- state matrix (`Synchronous.FluxDecayPumped.Model.average_stateMatrix`).
 -- (3) Hence agreement of the pumped verdict with the unpumped and with the frozen verdict is
 -- exactly the stable side of the threshold (`agreement`), and on the unstable side the small-signal
 -- verdicts of the frozen and the averaged machine are attractive while the pumped machine is

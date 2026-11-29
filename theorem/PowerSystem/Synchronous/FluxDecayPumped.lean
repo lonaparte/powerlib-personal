@@ -1,6 +1,7 @@
 import theorem.PowerSystem.Synchronous.FluxDecayThirdOrder
 import theorem.PowerSystem.Synchronous.FluxDecay
 import theorem.Periodic.FloquetFamily
+import theorem.Dynamics.Lyapunov
 
 /-! # The pumped flux-decay machine as a model family: its Floquet verdicts as sentences
 
@@ -14,9 +15,12 @@ monodromy matrix `Φ(2π/Ω, 0)` with step length the pump period (`Periodic.flo
 `theorem/Periodic/FloquetFamily.lean`), the stroboscopic reading of the switched and the sampled
 families. Its requirements are Schur stability of the monodromy matrix and a Floquet multiplier
 outside the unit circle; every translation is sound, and the attractive sentences are translated
-exactly (`den_attractive`: they denote the Schur members). The state matrix is continuous and
+exactly (`den_attractive`: they denote the Schur members); Lyapunov stability is not
+(`not_exact_lyapunovStable`: multipliers on the unit circle). The state matrix is continuous and
 `2π/Ω`-periodic, so a Schur monodromy matrix gives uniform exponential decay of the transition
-matrix of the continuous-time machine (`transition_decay_of_schurStable`).
+matrix of the continuous-time machine (`transition_decay_of_schurStable`), and its average over a
+period is the state matrix of the unpumped machine (`Model.average_stateMatrix`: the unpumped
+machine is the averaged machine).
 
 * The verdicts of the parametric families as sentences. The three distinguished limits of
   `FluxDecayParametric.Weak`, `FluxDecayParametric.Driven` and `FluxDecayConverse.Converse` at
@@ -37,7 +41,9 @@ matrix of the continuous-time machine (`transition_decay_of_schurStable`).
   `Periodic.floquetFamily_system_eq_sampled` and `LTI.sampled_reading`). At `ε = 0` the members
   have no pump and read as the frozen machines `Synchronous.FluxDecay.weakModel`, … at `ε = 0`
   (`weakPumped_zero_mem_den_iff`, …), on the stability boundary (`weakPumped_zero_not_mem_den`,
-  …: the multipliers `−1, −1` of the undamped swing pair). For small `ε > 0` the frozen machines,
+  …: the multipliers `−1, −1` of the undamped swing pair; the weak-coupling member is Lyapunov
+  stable there, `weakModel_zero_mem_den_lyapunovStable`, `weakPumped_zero_mem_den_lyapunovStable`).
+  For small `ε > 0` the frozen machines,
   uniformly in time, satisfy the attractive sentences of `Synchronous.FluxDecay.family` exactly
   when the first-order damping is positive (`weak_frozen_mem_den_iff`, `driven_frozen_mem_den_iff`,
   `converse_frozen_mem_den_iff`: the Routh quantity is `ε(c₁ + O(ε))` uniformly in `t`, with
@@ -81,7 +87,8 @@ so between its models only Hurwitz sentences are transferred).
 Results.
 * `Model`, `Model.machine`, `Model.stateMatrix`, `Model.period`, `Model.monodromy`,
   `Model.unpumped`; `Model.period_pos`, `Model.machine_eq_pumped`, `Model.stateMatrix_periodic`,
-  `Model.continuous_stateMatrix`, `Model.stateMatrix_of_unpumped` (static evidence).
+  `Model.continuous_stateMatrix`, `Model.stateMatrix_of_unpumped`, `Model.average_stateMatrix`
+  (static evidence).
 * `transition_decay_of_schurStable` — Floquet: a Schur monodromy matrix bounds the transition
   matrix by `K e^{−β(t − s)}`.
 * `weakPumped`, `drivenPumped`, `conversePumped`; `weakPumped_machine`, `drivenPumped_machine`,
@@ -90,12 +97,14 @@ Results.
 Family and connection conclusions.
 * `FluxDecayPumped.family : Family Model Spectral.Requirement 3 0` (`Periodic.floquetFamily`):
   `chain_le_semantics` (every translation is sound), `exact_attractive`, `den_attractive`,
-  `mem_den_unstable`.
+  `mem_den_unstable`; `weakPumped_zero_mem_den_lyapunovStable` and `not_exact_lyapunovStable`
+  (the boundary witness: the Lyapunov translation is sound, not exact).
 * The parametric verdicts as sentences: `weak_mem_den_iff`, `weak_mem_den_unstable`,
   `driven_mem_den_iff`, `driven_mem_den_unstable`, `converse_mem_den_iff`,
   `converse_mem_den_unstable`.
 * The frozen machines (`Synchronous.FluxDecay.family`): `weak_frozen_mem_den_iff`,
-  `driven_frozen_mem_den_iff`, `converse_frozen_mem_den_iff`.
+  `driven_frozen_mem_den_iff`, `converse_frozen_mem_den_iff`;
+  `weakModel_zero_mem_den_lyapunovStable`.
 * Two families: `mem_den_iff_unpumped` (exact, every sentence, without pump);
   `weakPumped_zero_mem_den_iff`, `drivenPumped_zero_mem_den_iff`, `conversePumped_zero_mem_den_iff`
   (at `ε = 0`) and `weakPumped_zero_not_mem_den`, `drivenPumped_zero_not_mem_den`,
@@ -186,6 +195,37 @@ def unpumped : FluxDecay.Model := ⟨x.p, x.H_pos, x.ω₀_pos, x.K₃_pos, x.Td
     x.stateMatrix = fun _ => x.p.stateMatrix := by
   funext t
   simp only [stateMatrix, machine, h, zero_mul, add_zero]
+
+/-- The pump enters the state matrix through one entry: `A(t) = A₀ + cos Ωt · E` with
+`E = −(κ/(2H)) e₂e₁ᵀ`, `A₀` the state matrix of the unpumped machine. -/
+@[tmio M, powerlib_domain] private theorem stateMatrix_eq (t : ℝ) :
+    x.stateMatrix t = x.p.stateMatrix +
+      Real.cos (x.Ω * t) • !![0, 0, 0; -(x.κ / (2 * x.p.H)), 0, 0; 0, 0, 0] := by
+  have hH : 2 * x.p.H ≠ 0 := by have := x.H_pos; positivity
+  ext i j
+  fin_cases i <;> fin_cases j
+  all_goals simp [stateMatrix, machine, Params.stateMatrix]
+  field_simp
+  ring
+
+/-- **The unpumped machine is the averaged machine.** The average of the periodic state matrix
+over one pump period, `(Ω/2π)∫₀^{2π/Ω} A(t) dt`, is the state matrix of the unpumped machine: the
+cosine pump averages out (the first-order average of `Averaging.fieldAverage`). -/
+@[tmio M, powerlib_domain] theorem average_stateMatrix :
+    x.period⁻¹ • intervalIntegral x.stateMatrix 0 x.period MeasureTheory.volume =
+      x.p.stateMatrix := by
+  have hΩ := x.Ω_pos.ne'
+  have hT := x.period_pos.ne'
+  set E : Matrix (Fin 3) (Fin 3) ℝ := !![0, 0, 0; -(x.κ / (2 * x.p.H)), 0, 0; 0, 0, 0]
+  have h : x.stateMatrix = fun t => x.p.stateMatrix + Real.cos (x.Ω * t) • E :=
+    funext x.stateMatrix_eq
+  rw [h, intervalIntegral.integral_add intervalIntegrable_const
+      ((by fun_prop : Continuous fun t => Real.cos (x.Ω * t) • E).intervalIntegrable _ _),
+    intervalIntegral.integral_const, intervalIntegral.integral_smul_const,
+    intervalIntegral.integral_comp_mul_left (fun t => Real.cos t) hΩ, integral_cos]
+  have e : x.Ω * x.period = 2 * Real.pi := by unfold period; field_simp
+  rw [e, mul_zero, Real.sin_two_pi, Real.sin_zero, sub_zero, sub_self, smul_zero, zero_smul,
+    add_zero, smul_smul, inv_mul_cancel₀ hT, one_smul]
 
 end Model
 
@@ -450,6 +490,70 @@ multipliers `e^{±jνπ/ν} = −1` lie on the unit circle. -/
   unfold powerlib.TMIO.Statement
   rw [(connection_proof% weakPumped_zero_mem_den_iff f hH hω hK hT hν 0 (.flow P))]
   exact (connection_proof% FluxDecay.weakModel_zero_not_mem_den f hH hω hK hT 0 hP)
+
+/-- At `ε = 0` the frozen weak-coupling machine is Lyapunov stable: the critical machine `A₀c`
+rotates the swing pair and damps the field, so `ν²Δδ² + ω₀²Δω² + ΔE'_q²` does not increase
+(`Dynamics.lyapunovStable_of_inner_nonpos`). -/
+@[tmio TM, powerlib_domain] theorem weakModel_zero_mem_den_lyapunovStable (f : Weak)
+    (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : f.ν ≠ 0) (t : ℝ) :
+    connection% (FluxDecay.weakModel f hH hω hK hT 0 t ∈
+      FluxDecay.family.den (.flow .lyapunovStable)) := by
+  unfold powerlib.TMIO.Statement
+  rw [(connection_proof% FluxDecay.family_isLinear.mem_den_flow),
+    FluxDecay.weakModel_zero_plant f hH hω hK hT t]
+  change LyapunovStable (affineLinearVectorField f.critMatrix 0) 0
+  have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
+  set T : Dynamics.State 3 →L[ℝ] Dynamics.State 3 :=
+    Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (Matrix.diagonal ![f.ν, f.ω₀, 1]) with hT'
+  have hTi : ∀ (v : Dynamics.State 3) (i : Fin 3), T v i = ![f.ν, f.ω₀, 1] i * v i := by
+    intro v i
+    rw [hT', Dynamics.toEuclideanCLM_apply3]
+    fin_cases i <;> simp
+  refine Dynamics.lyapunovStable_of_inner_nonpos (by norm_num) T (fun u v huv => ?_) fun v => ?_
+  · have h0 := hTi u 0
+    have h1 := hTi u 1
+    have h2 := hTi u 2
+    rw [huv, hTi v 0] at h0
+    rw [huv, hTi v 1] at h1
+    rw [huv, hTi v 2] at h2
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons, one_mul] at h0 h1 h2
+    exact Dynamics.state3_ext (mul_left_cancel₀ hν h0).symm (mul_left_cancel₀ hω.ne' h1).symm
+      h2.symm
+  · simp only [PiLp.inner_apply, Fin.sum_univ_three, RCLike.inner_apply, conj_trivial, hTi,
+      affineLinearVectorField, sub_zero, Dynamics.toEuclideanCLM_apply3, Weak.critMatrix]
+    simp
+    have e : f.ν * v 0 * (f.ν * (f.ω₀ * v 1)) + f.ω₀ * v 1 * (f.ω₀ * (-(f.ν ^ 2 / f.ω₀) * v 0)) +
+        v 2 * (-1 / (f.K₃ * f.Td0) * v 2) = -(v 2 ^ 2 / (f.K₃ * f.Td0)) := by
+      field_simp
+      ring
+    nlinarith [div_nonneg (sq_nonneg (v 2)) hτ.le]
+
+/-- At `ε = 0` the weak-coupling member is Lyapunov stable (`weakPumped_zero_mem_den_iff`,
+`weakModel_zero_mem_den_lyapunovStable`), though it satisfies no attractive sentence. -/
+@[tmio TM, powerlib_domain] theorem weakPumped_zero_mem_den_lyapunovStable (f : Weak)
+    (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) :
+    connection% (weakPumped f hH hω hK hT hν 0 ∈ family.den (.flow .lyapunovStable)) := by
+  unfold powerlib.TMIO.Statement
+  exact (connection_proof% weakPumped_zero_mem_den_iff f hH hω hK hT hν 0 _).mpr
+    (connection_proof% weakModel_zero_mem_den_lyapunovStable f hH hω hK hT hν.ne' 0)
+
+/-- **Lyapunov stability is not translated exactly.** Its translation, a Schur stable monodromy
+matrix, misses the members with multipliers on the unit circle: the weak-coupling member at
+`ε = 0` (`H = ω₀ = ν = K₃ = T'_{d0} = 1`) is Lyapunov stable with the multipliers `−1, −1`
+(`Spectral.not_exact_of_witness`). -/
+@[tmio TM, powerlib_domain] theorem not_exact_lyapunovStable :
+    connection% (¬ family.Exact (.flow .lyapunovStable)) := by
+  unfold powerlib.TMIO.Statement
+  have h1 : (0 : ℝ) < 1 := one_pos
+  let f : Weak := ⟨1, 1, 1, 1, 1, 0, 0, 0, 0, 0⟩
+  have hn : weakPumped f h1 h1 h1 h1 h1 0 ∉ family.den (.flow .locallyExponentiallyStable) :=
+    weakPumped_zero_not_mem_den f h1 h1 h1 h1 h1 (P := .locallyExponentiallyStable)
+      (Or.inl trivial)
+  rw [(connection_proof% den_attractive (P := .locallyExponentiallyStable) (Or.inl trivial))]
+    at hn
+  exact Spectral.not_exact_of_witness (q := .stable)
+    (weakPumped_zero_mem_den_lyapunovStable f h1 h1 h1 h1 h1) rfl hn
 
 @[tmio M, powerlib_domain] private theorem weak_coeff2 (f : Weak) (ε t : ℝ) :
     coeff2 (f.machine ε t) =
