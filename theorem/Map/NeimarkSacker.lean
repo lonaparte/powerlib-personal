@@ -49,7 +49,8 @@ item of `theorem/Periodic/AndronovWittCritical.lean` (Scope: "a pair of complex 
 multipliers [is] not treated").
 
 Results.
-* Complex coordinate: `cplx`, `norm_cplx`, `ofCplx`, `cplx_ofCplx`, `norm_ofCplx`.
+* Complex coordinate: `cplx`, `norm_cplx`, `cplx_add`, `cplx_sub`, `ofCplx`, `cplx_ofCplx`,
+  `norm_ofCplx`.
 * The normal form: `nsJet` (the Taylor polynomial), `nsCoeff` (`c₁`).
 * `localAsymptoticStable_of_sq_lyapunov`: a squared Lyapunov function `V ≍ ‖y‖²` with
   `V(F y) ≤ V(y) − c V(y)²` gives local asymptotic stability.
@@ -478,6 +479,12 @@ def cplx (x : ℝ²) : ℂ := (x 0 : ℂ) + (x 1 : ℂ) * Complex.I
 @[tmio T, powerlib_foundation] theorem norm_cplx (x : ℝ²) : ‖cplx x‖ = ‖x‖ := by
   rw [cplx, Complex.norm_add_mul_I, EuclideanSpace.norm_eq, Fin.sum_univ_two]
   simp [Real.norm_eq_abs, sq_abs]
+
+@[tmio T, powerlib_foundation] theorem cplx_add (x y : ℝ²) : cplx (x + y) = cplx x + cplx y :=
+  map_add Complex.orthonormalBasisOneI.repr.symm x y
+
+@[tmio T, powerlib_foundation] theorem cplx_sub (x y : ℝ²) : cplx (x - y) = cplx x - cplx y :=
+  map_sub Complex.orthonormalBasisOneI.repr.symm x y
 
 /-- `|μ w + c w² w̄|² = |w|² (1 + 2 Re(μ̄ c) |w|² + |c|² |w|⁴)` for `|μ| = 1`. -/
 @[tmio T, powerlib_foundation] private theorem norm_sq_nf {μ : ℂ} (hμ : μ * conj μ = 1)
