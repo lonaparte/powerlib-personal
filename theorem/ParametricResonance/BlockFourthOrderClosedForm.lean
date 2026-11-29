@@ -42,9 +42,10 @@ Scope.
   in `ε`.
 * The identification with the Picard quantity `BlockAllOrders.frameFourth` and the verdict are in
   `theorem/ParametricResonance/FourthOrderIdentification.lean`; one real stable mode in closed form
-  in `theorem/ParametricResonance/ThreeStateFourthOrder.lean`. Not covered: the harmonic
-  recursion at fifth and higher orders (`BlockAllOrders.core_all_orders` decides them in Picard
-  form).
+  in `theorem/ParametricResonance/ThreeStateFourthOrder.lean`. The harmonic recursion at every
+  order is `theorem/ParametricResonance/BlockAllOrdersHarmonic.lean` (`cS_low`: its first orders
+  are the ones here), the verdict at every order
+  `AllOrdersIdentification.core_all_orders_harmonic`.
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/BlockAllOrders.lean` (Scope: the closed

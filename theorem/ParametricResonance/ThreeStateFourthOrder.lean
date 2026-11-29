@@ -31,7 +31,10 @@ Scope.
   verdict for `l < 0`, `ω > 0`, `T = 2π/ω`, and all sufficiently small `ε > 0`.
 * Not covered: larger stable blocks in closed form (the resolvents are matrices,
   `BlockThirdOrderClosedForm.HData.res`; `FourthOrderIdentification.core_fourth_order_sd` decides
-  them through `a₄`, `b₄` as defined); fifth and higher orders in closed form.
+  them through `a₄`, `b₄` as defined); fifth and higher orders in closed form for one stable
+  mode (every order is decided through `AllOrdersIdentification.harmK` and
+  `AllOrdersIdentification.core_all_orders_harmonic`, with `a_k`, `b_k` given by the recursion
+  `BlockAllOrdersHarmonic.cS`).
 * Generic mathematics; no model family.
 
 Source: the wave-11 question of this library (the fourth order of the general three-state core,
