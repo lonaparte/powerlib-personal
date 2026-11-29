@@ -36,7 +36,12 @@ Scope.
 * Not covered here: the multipliers away from `−1` (counted in
   `theorem/ParametricResonance/NoncriticalMultipliers.lean`:
   `Noncritical.frame_second_multiplier_count`, `averagingR2_multiplier_count`,
-  `physicalR2_multiplier_count`, `orbit_multiplier_count`, `smooth_orbit_multiplier_count`);
+  `physicalR2_multiplier_count`, `orbit_multiplier_count`, `smooth_orbit_multiplier_count`;
+  located to first order, and at an eigenvalue of index `q` to `O(ε^{1/q})`, in
+  `theorem/ParametricResonance/ForcedOrbitMultiplierRates.lean`:
+  `MultiplierRates.orbit_second_simple_multiplier`, `orbit_second_semisimple_multipliers`,
+  `orbit_second_defective_multipliers`, `orbit_modal_defective_multipliers`,
+  `smooth_orbit_simple_multiplier`);
   `Δ = 0` at the forced-orbit levels (decided by `ForcedOrbitThird.orbit_boundary_third`,
   `theorem/ParametricResonance/ForcedOrbitThirdOrder.lean`; the multiplicities there are not
   stated).

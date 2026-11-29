@@ -25,7 +25,8 @@ eigenvalues of `E`. This file locates them, for `F = E + Δ`:
   compressed matrix `W S₁ V` in `B(ν, ρ')` (`semisimple_first_order_count`), and each lies within
   `ερ'` of `e + εν`, `ν ∈ σ(W S₁ V)`, for every `ρ' > 0` (`semisimple_first_order_location`).
   A defective eigenvalue moves by `O(ε^{1/q})` instead:
-  `theorem/LinearAlgebra/DefectivePerturbation.lean`.
+  `theorem/LinearAlgebra/DefectivePerturbation.lean`; the resolvent hypothesis there holds for
+  every matrix, `theorem/LinearAlgebra/ResolventGrowth.lean`.
 
 Scope.
 * Generic: complex square matrices on a finite index type with the operator `L∞` norm; the

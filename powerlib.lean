@@ -274,6 +274,7 @@ import theorem.LinearAlgebra.DefectivePerturbation
 import theorem.LinearAlgebra.SemisimplePerturbation
 import theorem.LinearAlgebra.SpectralGroupCounting
 import theorem.LinearAlgebra.Complexification
+import theorem.LinearAlgebra.ResolventGrowth
 import theorem.Drives.CascadeControl
 import theorem.Drives.DirectTorqueControl
 import theorem.Drives.InductionMachine
@@ -439,6 +440,8 @@ import theorem.ParametricResonance.FourthOrderIdentification
 import theorem.ParametricResonance.ThreeStateFourthOrder
 import theorem.ParametricResonance.BlockAllOrdersHarmonic
 import theorem.ParametricResonance.AllOrdersIdentification
+import theorem.ParametricResonance.DefectiveMultipliers
+import theorem.ParametricResonance.ForcedOrbitMultiplierRates
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
