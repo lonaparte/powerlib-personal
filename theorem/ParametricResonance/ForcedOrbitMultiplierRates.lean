@@ -24,17 +24,20 @@ The forced-orbit levels. Along the forced orbit of `ẏ = A y + ε b(t) + N_ε(t
 `ForcedOrbit.forced_orbit`) with a Jacobian field `J_ε(t, y) = A + D_x y + ε D_u(t) +
 O(‖y‖² + ε²)`, the variational matrix is `A + ε A₁(t) + ε² R_ε(t)` with
 `A₁ = D_x y_p + D_u` (`y_p` the first-order orbit), so its monodromy is `e^{TA} + ε S₁ + O(ε²)`
-along every small orbit (`orbit_monodromy_first_order`, level L1; with the second-order data of
-`ForcedOrbitSecond.orbit_variational_second`, `orbit_second_monodromy_first_order`), and the three
-rates hold (`orbit_simple_multiplier`, `orbit_semisimple_multipliers`,
-`orbit_defective_multipliers`). For a `C³` field `F(x, w)` with the drive `w₀ + εV̂ cos ωt` and
-the perturbation `εA₀'` (level L0, the Jacobian bounds from `ForcedOrbit.smooth_estimates`):
+along every small orbit (`orbit_monodromy_first_order`, level L1), and the three rates hold
+(`orbit_simple_multiplier`, `orbit_semisimple_multipliers`, `orbit_defective_multipliers`); the
+same with the second-order data of `ForcedOrbitSecond.orbit_variational_second` (the setting of
+`ForcedOrbitCluster` and `ForcedOrbitCritical`), `orbit_second_monodromy_first_order`,
+`orbit_second_simple_multiplier`, `orbit_second_semisimple_multipliers`,
+`orbit_second_defective_multipliers`. For a `C³` field `F(x, w)` with the drive
+`w₀ + εV̂ cos ωt` and the perturbation `εA₀'` (level L0, the Jacobian bounds from
+`ForcedOrbit.smooth_estimates`):
 `A = ∂ₓF(q₀)`, `A₁(t) = A₀' + Re{A₁ᶜ e^{jωt}}` with `A₁ᶜ = ForcedOrbit.smA1`
 (`smooth_orbit_simple_multiplier`, `smooth_orbit_semisimple_multipliers`,
-`smooth_orbit_defective_multipliers`). In real modal coordinates (`Q A P = diag(R, A_s)`,
+`smooth_orbit_defective_multipliers`). In real modal coordinates (`P Q = I = Q P`,
 `e^{TA} = P diag(−I, e^{TA_s}) Q`) an eigenvalue `e ≠ −1` of `e^{TA_s}` with eigenvectors `r_s`,
-`l_s` gives `r = P(0; r_s)`, `l = (0, l_s) Q`, and `l S₁ r` is the coefficient
-`l_s E (∫₀ᵀ F_z)₂₂ r_s` of `Noncritical.frame_simple_multiplier`.
+`l_s` gives `r = P(0; r_s)`, `l = (0, l_s) Q` and `l S₁ r = l_s (Q S₁ P)₂₂ r_s`, the first-order
+coefficient in the frame of `NoncriticalMultipliers`.
 
 Scope.
 * Generic: real state matrices on a finite index type with the operator `L∞` norm (sup norm on
@@ -65,8 +68,11 @@ Results.
   `M₀` (complexified).
 * `periodic_simple_multiplier`, `periodic_semisimple_multipliers`,
   `periodic_defective_multipliers` — for `A + εA₁ + ε²R_ε`.
-* `orbit_monodromy_first_order`, `orbit_second_monodromy_first_order`, `orbit_simple_multiplier`,
-  `orbit_semisimple_multipliers`, `orbit_defective_multipliers` — the forced orbit (L1).
+* `orbit_monodromy_first_order`, `orbit_simple_multiplier`, `orbit_semisimple_multipliers`,
+  `orbit_defective_multipliers` — the forced orbit (L1).
+* `orbit_second_monodromy_first_order`, `orbit_second_simple_multiplier`,
+  `orbit_second_semisimple_multipliers`, `orbit_second_defective_multipliers` — the forced orbit
+  with second-order data (L1).
 * `smooth_orbit_simple_multiplier`, `smooth_orbit_semisimple_multipliers`,
   `smooth_orbit_defective_multipliers` — the forced orbit of a `C³` field (L0).
 
@@ -793,6 +799,171 @@ variational monodromy along every orbit with `‖y‖ ≤ cε` has exactly `m_a`
     hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp hpd
   obtain ⟨ρ₀, K', hρ₀, hK', h⟩ := defective_of_near he
     (‖firstTerm A (fun t => Dx (yp t) + Du t) T‖ + |Km|)
+  refine ⟨c, hc, hex, ρ₀, K', hρ₀, hK', ?_⟩
+  filter_upwards [h, hexp, Ioo_mem_nhdsGT one_pos] with ε hε hε' ⟨h0, h1⟩
+  intro y hy1 hy2 hy3
+  exact hε _ (near_of_expansion h0.le h1.le (hε' y hy1 hy2 hy3))
+
+set_option maxHeartbeats 1000000 in
+/-- **A simple multiplier along the forced orbit, second-order data.** Under the hypotheses of
+`orbit_second_monodromy_first_order` (the setting of the cluster theorems), for a simple
+eigenvalue `e` of `e^{TA}` (`r`, `l`, `l r = 1`): the forced orbit exists for all small `ε > 0`,
+and for all small `ε > 0` the variational monodromy along every orbit with `‖y‖ ≤ cε` has exactly
+one multiplier in `B(e, ρ)`, within `Kε²` of `e + ε l S₁ r`,
+`S₁ = ∫₀ᵀ e^{(T−s)A} A₁(s) e^{sA} ds`. -/
+@[tmio T, powerlib_foundation] theorem orbit_second_simple_multiplier
+    {A Minv : Matrix X X ℝ} {T : ℝ}
+    (hT : 0 < T) (hL : Minv * (1 - expS A T) = 1) (hR : (1 - expS A T) * Minv = 1)
+    {b : ℝ → X → ℝ} (hb : Continuous b) (hbp : ∀ t, b (t + T) = b t)
+    {N : ℝ → ℝ → (X → ℝ) → X → ℝ} {K ρ ε0 : ℝ} (hK : 0 ≤ K) (hρ : 0 < ρ) (hε0 : 0 < ε0)
+    (hNc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => N ε p.1 p.2)
+      (Set.univ ×ˢ Metric.closedBall 0 ρ))
+    (hNp : ∀ ε t y, N ε (t + T) y = N ε t y)
+    (hN0 : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t, ‖N ε t 0‖ ≤ K * ε ^ 2)
+    (hNL : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y1 y2, ‖y1‖ ≤ ρ → ‖y2‖ ≤ ρ →
+      ‖N ε t y1 - N ε t y2‖ ≤ K * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖)
+    {y₁ : ℝ → X → ℝ} (h₁p : ∀ t, y₁ (t + T) = y₁ t)
+    (h₁d : ∀ t, HasDerivAt y₁ (A *ᵥ y₁ t + b t) t)
+    {h₂ : ℝ → X → ℝ} (h₂c : Continuous h₂) (h₂p : ∀ t, h₂ (t + T) = h₂ t) {K₂ : ℝ}
+    (hN₂ : ∀ ε, 0 < ε → ε ≤ ε0 → ∀ t, ‖N ε t (ε • y₁ t) - ε ^ 2 • h₂ t‖ ≤ K₂ * ε ^ 3)
+    {y₂ : ℝ → X → ℝ} (h₂yp : ∀ t, y₂ (t + T) = y₂ t)
+    (h₂d : ∀ t, HasDerivAt y₂ (A *ᵥ y₂ t + h₂ t) t)
+    {Jf : ℝ → ℝ → (X → ℝ) → Matrix X X ℝ} {Dx : (X → ℝ) →ₗ[ℝ] Matrix X X ℝ} {KJ KD : ℝ}
+    (hKJ : 0 ≤ KJ) (hKD : 0 ≤ KD) (hDx : ∀ v, ‖Dx v‖ ≤ KD * ‖v‖)
+    (hJc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => Jf ε p.1 p.2)
+      (Set.univ ×ˢ Metric.closedBall 0 ρ))
+    (hJL : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y y', ‖y‖ ≤ ρ → ‖y'‖ ≤ ρ →
+      ‖Jf ε t y - Jf ε t y' - Dx (y - y')‖ ≤ KJ * (‖y‖ + ‖y'‖ + ε) * ‖y - y'‖)
+    {A₁ B₂ : ℝ → Matrix X X ℝ} (hA₁ : Continuous A₁) (hB₂ : Continuous B₂)
+    (hJ₂ : ∀ ε, 0 < ε → ε ≤ ε0 → ∀ t,
+      ‖Jf ε t (ε • y₁ t) - A - ε • A₁ t - ε ^ 2 • B₂ t‖ ≤ KJ * ε ^ 3)
+    {e : ℂ} {r l : X → ℂ} (hr : (expS A T).map (algebraMap ℝ ℂ) *ᵥ r = e • r)
+    (hl : l ᵥ* (expS A T).map (algebraMap ℝ ℂ) = e • l) (hlr : l ⬝ᵥ r = 1)
+    (hsimple : ((expS A T).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = 1) :
+    ∃ c, 0 ≤ c ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) ∧
+      ∃ ρ' K' : ℝ, 0 < ρ' ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ,
+        (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) →
+        rootsIn ((Periodic.monodromy (fun t => Jf ε t (y t)) T 0).map
+          (algebraMap ℝ ℂ)).charpoly (ball e ρ') = 1 ∧
+        ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => Jf ε t (y t)) T 0).map
+          (algebraMap ℝ ℂ)), μ ∈ ball e ρ' →
+          ‖μ - (e + (ε : ℂ) * (l ⬝ᵥ (((firstTerm A A₁ T).map (algebraMap ℝ ℂ)) *ᵥ r)))‖ ≤
+            K' * ε ^ 2 := by
+  obtain ⟨c, Km, hc, hKm, hex, hexp⟩ := orbit_second_monodromy_first_order hT hL hR hb hbp hK hρ
+    hε0 hNc hNp hN0 hNL h₁p h₁d h₂c h₂p hN₂ h₂yp h₂d hKJ hKD hDx hJc hJL hA₁ hB₂ hJ₂
+  obtain ⟨ρ', K', hρ', h⟩ := simple_of_expansion (S₁ := (firstTerm A A₁ T)) hr hl hlr hsimple hKm
+  refine ⟨c, hc, hex, ρ', K', hρ', ?_⟩
+  filter_upwards [h, hexp] with ε hε hε'
+  intro y hy1 hy2 hy3
+  exact hε _ (hε' y hy1 hy2 hy3)
+
+set_option maxHeartbeats 1000000 in
+/-- **Semisimple multipliers along the forced orbit, second-order data.** Under the hypotheses of
+`orbit_second_monodromy_first_order`, for a semisimple eigenvalue `e` of `e^{TA}` of
+multiplicity `m` (`V`, `W`, `W V = I`) and a circle `|ζ − ν| = ρ'` free of eigenvalues of
+`W S₁ V`: for all small `ε > 0` the variational monodromy along every orbit with `‖y‖ ≤ cε` has in
+`B(e + εν, ερ')` as many multipliers as `W S₁ V` has eigenvalues in `B(ν, ρ')`. -/
+@[tmio T, powerlib_foundation] theorem orbit_second_semisimple_multipliers {m : Type*}
+    [Fintype m] [DecidableEq m] {A Minv : Matrix X X ℝ} {T : ℝ}
+    (hT : 0 < T) (hL : Minv * (1 - expS A T) = 1) (hR : (1 - expS A T) * Minv = 1)
+    {b : ℝ → X → ℝ} (hb : Continuous b) (hbp : ∀ t, b (t + T) = b t)
+    {N : ℝ → ℝ → (X → ℝ) → X → ℝ} {K ρ ε0 : ℝ} (hK : 0 ≤ K) (hρ : 0 < ρ) (hε0 : 0 < ε0)
+    (hNc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => N ε p.1 p.2)
+      (Set.univ ×ˢ Metric.closedBall 0 ρ))
+    (hNp : ∀ ε t y, N ε (t + T) y = N ε t y)
+    (hN0 : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t, ‖N ε t 0‖ ≤ K * ε ^ 2)
+    (hNL : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y1 y2, ‖y1‖ ≤ ρ → ‖y2‖ ≤ ρ →
+      ‖N ε t y1 - N ε t y2‖ ≤ K * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖)
+    {y₁ : ℝ → X → ℝ} (h₁p : ∀ t, y₁ (t + T) = y₁ t)
+    (h₁d : ∀ t, HasDerivAt y₁ (A *ᵥ y₁ t + b t) t)
+    {h₂ : ℝ → X → ℝ} (h₂c : Continuous h₂) (h₂p : ∀ t, h₂ (t + T) = h₂ t) {K₂ : ℝ}
+    (hN₂ : ∀ ε, 0 < ε → ε ≤ ε0 → ∀ t, ‖N ε t (ε • y₁ t) - ε ^ 2 • h₂ t‖ ≤ K₂ * ε ^ 3)
+    {y₂ : ℝ → X → ℝ} (h₂yp : ∀ t, y₂ (t + T) = y₂ t)
+    (h₂d : ∀ t, HasDerivAt y₂ (A *ᵥ y₂ t + h₂ t) t)
+    {Jf : ℝ → ℝ → (X → ℝ) → Matrix X X ℝ} {Dx : (X → ℝ) →ₗ[ℝ] Matrix X X ℝ} {KJ KD : ℝ}
+    (hKJ : 0 ≤ KJ) (hKD : 0 ≤ KD) (hDx : ∀ v, ‖Dx v‖ ≤ KD * ‖v‖)
+    (hJc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => Jf ε p.1 p.2)
+      (Set.univ ×ˢ Metric.closedBall 0 ρ))
+    (hJL : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y y', ‖y‖ ≤ ρ → ‖y'‖ ≤ ρ →
+      ‖Jf ε t y - Jf ε t y' - Dx (y - y')‖ ≤ KJ * (‖y‖ + ‖y'‖ + ε) * ‖y - y'‖)
+    {A₁ B₂ : ℝ → Matrix X X ℝ} (hA₁ : Continuous A₁) (hB₂ : Continuous B₂)
+    (hJ₂ : ∀ ε, 0 < ε → ε ≤ ε0 → ∀ t,
+      ‖Jf ε t (ε • y₁ t) - A - ε • A₁ t - ε ^ 2 • B₂ t‖ ≤ KJ * ε ^ 3)
+    {e : ℂ} {V : Matrix X m ℂ} {W : Matrix m X ℂ}
+    (hEV : (expS A T).map (algebraMap ℝ ℂ) * V = e • V)
+    (hWE : W * (expS A T).map (algebraMap ℝ ℂ) = e • W) (hWV : W * V = 1)
+    (hmult : ((expS A T).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = Fintype.card m)
+    {ν : ℂ} {ρ' : ℝ} (hρ' : 0 < ρ')
+    (hν : ∀ ζ ∈ sphere ν ρ', ζ ∉ spectrum ℂ (W * ((firstTerm A A₁ T).map (algebraMap ℝ ℂ)) * V)) :
+    ∃ c, 0 ≤ c ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ,
+        (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) →
+        rootsIn ((Periodic.monodromy (fun t => Jf ε t (y t)) T 0).map
+          (algebraMap ℝ ℂ)).charpoly (ball (e + ε * ν) (ε * ρ')) =
+          rootsIn (W * ((firstTerm A A₁ T).map (algebraMap ℝ ℂ)) * V).charpoly (ball ν ρ') := by
+  obtain ⟨c, Km, hc, hKm, hex, hexp⟩ := orbit_second_monodromy_first_order hT hL hR hb hbp hK hρ
+    hε0 hNc hNp hN0 hNL h₁p h₁d h₂c h₂p hN₂ h₂yp h₂d hKJ hKD hDx hJc hJL hA₁ hB₂ hJ₂
+  have h := semisimple_of_expansion hEV hWE hWV hmult hKm hρ' hν
+  refine ⟨c, hc, hex, ?_⟩
+  filter_upwards [h, hexp] with ε hε hε'
+  intro y hy1 hy2 hy3
+  exact hε _ (hε' y hy1 hy2 hy3)
+
+set_option maxHeartbeats 1000000 in
+/-- **Multipliers at an eigenvalue of index `q` along the forced orbit, second-order data.** Under
+the hypotheses of `orbit_second_monodromy_first_order`, for an eigenvalue `e` of `e^{TA}` of
+index `q` and algebraic multiplicity `m_a`: for all small `ε > 0` the variational monodromy along
+every orbit with `‖y‖ ≤ cε` has exactly `m_a` multipliers in `B(e, ρ₀)`, each with
+`|μ − e|^q ≤ Kε`. -/
+@[tmio T, powerlib_foundation] theorem orbit_second_defective_multipliers
+    {A Minv : Matrix X X ℝ} {T : ℝ}
+    (hT : 0 < T) (hL : Minv * (1 - expS A T) = 1) (hR : (1 - expS A T) * Minv = 1)
+    {b : ℝ → X → ℝ} (hb : Continuous b) (hbp : ∀ t, b (t + T) = b t)
+    {N : ℝ → ℝ → (X → ℝ) → X → ℝ} {K ρ ε0 : ℝ} (hK : 0 ≤ K) (hρ : 0 < ρ) (hε0 : 0 < ε0)
+    (hNc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => N ε p.1 p.2)
+      (Set.univ ×ˢ Metric.closedBall 0 ρ))
+    (hNp : ∀ ε t y, N ε (t + T) y = N ε t y)
+    (hN0 : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t, ‖N ε t 0‖ ≤ K * ε ^ 2)
+    (hNL : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y1 y2, ‖y1‖ ≤ ρ → ‖y2‖ ≤ ρ →
+      ‖N ε t y1 - N ε t y2‖ ≤ K * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖)
+    {y₁ : ℝ → X → ℝ} (h₁p : ∀ t, y₁ (t + T) = y₁ t)
+    (h₁d : ∀ t, HasDerivAt y₁ (A *ᵥ y₁ t + b t) t)
+    {h₂ : ℝ → X → ℝ} (h₂c : Continuous h₂) (h₂p : ∀ t, h₂ (t + T) = h₂ t) {K₂ : ℝ}
+    (hN₂ : ∀ ε, 0 < ε → ε ≤ ε0 → ∀ t, ‖N ε t (ε • y₁ t) - ε ^ 2 • h₂ t‖ ≤ K₂ * ε ^ 3)
+    {y₂ : ℝ → X → ℝ} (h₂yp : ∀ t, y₂ (t + T) = y₂ t)
+    (h₂d : ∀ t, HasDerivAt y₂ (A *ᵥ y₂ t + h₂ t) t)
+    {Jf : ℝ → ℝ → (X → ℝ) → Matrix X X ℝ} {Dx : (X → ℝ) →ₗ[ℝ] Matrix X X ℝ} {KJ KD : ℝ}
+    (hKJ : 0 ≤ KJ) (hKD : 0 ≤ KD) (hDx : ∀ v, ‖Dx v‖ ≤ KD * ‖v‖)
+    (hJc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => Jf ε p.1 p.2)
+      (Set.univ ×ˢ Metric.closedBall 0 ρ))
+    (hJL : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y y', ‖y‖ ≤ ρ → ‖y'‖ ≤ ρ →
+      ‖Jf ε t y - Jf ε t y' - Dx (y - y')‖ ≤ KJ * (‖y‖ + ‖y'‖ + ε) * ‖y - y'‖)
+    {A₁ B₂ : ℝ → Matrix X X ℝ} (hA₁ : Continuous A₁) (hB₂ : Continuous B₂)
+    (hJ₂ : ∀ ε, 0 < ε → ε ≤ ε0 → ∀ t,
+      ‖Jf ε t (ε • y₁ t) - A - ε • A₁ t - ε ^ 2 • B₂ t‖ ≤ KJ * ε ^ 3)
+    {e : ℂ} (he : e ∈ spectrum ℂ ((expS A T).map (algebraMap ℝ ℂ))) :
+    ∃ c, 0 ≤ c ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) ∧
+      ∃ ρ₀ K' : ℝ, 0 < ρ₀ ∧ 0 ≤ K' ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ,
+        (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) →
+        rootsIn ((Periodic.monodromy (fun t => Jf ε t (y t)) T 0).map
+          (algebraMap ℝ ℂ)).charpoly (ball e ρ₀) =
+          ((expS A T).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
+        ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => Jf ε t (y t)) T 0).map
+          (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
+          ‖μ - e‖ ^ (minpoly ℂ ((expS A T).map (algebraMap ℝ ℂ))).rootMultiplicity e ≤
+            K' * ε := by
+  obtain ⟨c, Km, hc, hKm, hex, hexp⟩ := orbit_second_monodromy_first_order hT hL hR hb hbp hK hρ
+    hε0 hNc hNp hN0 hNL h₁p h₁d h₂c h₂p hN₂ h₂yp h₂d hKJ hKD hDx hJc hJL hA₁ hB₂ hJ₂
+  obtain ⟨ρ₀, K', hρ₀, hK', h⟩ := defective_of_near he (‖firstTerm A A₁ T‖ + |Km|)
   refine ⟨c, hc, hex, ρ₀, K', hρ₀, hK', ?_⟩
   filter_upwards [h, hexp, Ioo_mem_nhdsGT one_pos] with ε hε hε' ⟨h0, h1⟩
   intro y hy1 hy2 hy3
