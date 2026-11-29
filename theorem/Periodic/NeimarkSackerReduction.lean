@@ -1,4 +1,5 @@
 import theorem.Periodic.DegenerateFoldReduction
+import theorem.Periodic.DegenerateFlipOrbit
 import theorem.Map.NeimarkSacker
 
 /-! # A pair of critical multipliers `e^{±iθ}` of a map on `ℝⁿ`: the two-dimensional centre map
@@ -39,10 +40,12 @@ Scope.
   a power of `L` of norm below one (every multiplier off the critical pair strictly inside the
   unit circle); no resonance `μᵏ = 1` (`k ≤ 4`).
 * The coefficients `g` enter as the third-order Taylor polynomial of an explicit planar
-  polynomial in `P₂`, `P₃`, `V`, `W`, `H` (in the complex coordinate `Map.cplx`); the solution `H`
-  of the homological equation is taken as given (it exists and is unique since the spectrum of
-  `H ↦ H(A·, A·)` lies on the unit circle and that of `L` inside; not proved here). Kuznetsov's
-  formula with the resolvents `(I − M)⁻¹`, `(μ² I − M)⁻¹` on the complexification is not stated.
+  polynomial in `P₂`, `P₃`, `V`, `W`, `H` (in the complex coordinate `Map.cplx`). The solution `H`
+  of the homological equation exists (`exists_bilin_homological`: `H ↦ H(A·, A·) − L H` is
+  injective since `A` is an isometry and the powers of `L` tend to `0`, hence onto; no
+  non-resonance is needed for it), and `exists_neimarkSacker` states the verdict with `H`
+  constructed. Kuznetsov's formula with the resolvents `(I − M)⁻¹`, `(μ² I − M)⁻¹` on the
+  complexification is not stated.
 * `Re(μ̄ c₁) = 0` is not decided (`Map.ns_coeff_zero_undecided`).
 * Generic; nothing here describes a physical system (foundation).
 
@@ -62,6 +65,8 @@ Results.
   `exists_reduced_map_of_candidate_pair_taylor`; `rotCLM_spec` (the rotation is an isometry onto
   the plane).
 * **The decisions**: `neimarkSacker_of_candidate`, `neimarkSacker_of_jet`.
+* **The candidate exists**: `pow_norm_small`, `exists_bilin_homological`; the decision with the
+  candidate constructed, `exists_neimarkSacker`.
 
 Corrections.
 None: an extension (the complex pair of critical multipliers of a fixed point with a stable
@@ -631,5 +636,127 @@ stable, and `> 0` ⇒ unstable. -/
     simp only [Map.cplx_add, Map.cplx_sub, map_add, map_sub]
     ring
   exact neimarkSacker_of_candidate hμ hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay hφ hφ0 hWH hD hs
+
+/-! ## The quadratic candidate exists -/
+
+/-- A power of norm below one makes the powers arbitrarily small. -/
+@[tmio T, powerlib_foundation] theorem pow_norm_small {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {L : E →L[ℝ] E} {m : ℕ} (hLm : ‖L ^ m‖ < 1) :
+    ∀ δ > 0, ∃ k : ℕ, ‖L ^ k‖ < δ := by
+  intro δ hδ
+  obtain ⟨j, hj⟩ := exists_pow_lt_of_lt_one hδ hLm
+  refine ⟨m * (j + 1), ?_⟩
+  rw [pow_mul]
+  calc ‖(L ^ m) ^ (j + 1)‖ ≤ ‖L ^ m‖ ^ (j + 1) := norm_pow_le' _ (Nat.succ_pos j)
+    _ ≤ ‖L ^ m‖ ^ j := pow_le_pow_of_le_one (norm_nonneg _) hLm.le (Nat.le_succ j)
+    _ < δ := hj
+
+/-- **The homological equation of a quadratic centre-manifold coefficient is solvable.** Let `E`
+be finite-dimensional, `L : E → E` with arbitrarily small powers (spectrum inside the unit
+circle) and `A` an isometry of `ℝ²` onto itself. Then for every bilinear `R : ℝ² × ℝ² → E` there
+is a bilinear `H` with `H(A x, A y) − L H(x, y) = R(x, y)`: the operator `H ↦ H(A·, A·) − L H` is
+injective (a solution of the homogeneous equation is `H(x, y) = Lᵏ H(x', y')` with
+`‖x'‖ = ‖x‖`, `‖y'‖ = ‖y‖`, for every `k`), hence onto. No non-resonance condition on `A` is
+needed. -/
+@[tmio T, powerlib_foundation] theorem exists_bilin_homological {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {L : E →L[ℝ] E}
+    (hL : ∀ δ > 0, ∃ k : ℕ, ‖L ^ k‖ < δ) {A : ℝ² →L[ℝ] ℝ²} (hAn : ∀ x, ‖A x‖ = ‖x‖)
+    (hAs : Function.Surjective A) (R : ℝ² →L[ℝ] ℝ² →L[ℝ] E) :
+    ∃ H : ℝ² →L[ℝ] ℝ² →L[ℝ] E, ∀ x y, H (A x) (A y) - L (H x y) = R x y := by
+  let T : (ℝ² →L[ℝ] ℝ² →L[ℝ] E) →ₗ[ℝ] (ℝ² →L[ℝ] ℝ² →L[ℝ] E) :=
+    { toFun := fun B => B.bilinearComp A A - (ContinuousLinearMap.compL ℝ ℝ² E E L).comp B
+      map_add' := fun B B' => by
+        ext x y; simp only [ContinuousLinearMap.bilinearComp_apply, sub_apply,
+          add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+          ContinuousLinearMap.compL_apply, map_add]; abel
+      map_smul' := fun c B => by
+        ext x y; simp only [ContinuousLinearMap.bilinearComp_apply, sub_apply,
+          smul_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+          ContinuousLinearMap.compL_apply, map_smul, RingHom.id_apply, smul_sub] }
+  have hT : ∀ B x y, T B x y = B (A x) (A y) - L (B x y) := fun B x y => by
+    simp [T]
+  have hinj : Function.Injective T := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro B hB
+    have h0 : ∀ x y, B (A x) (A y) = L (B x y) := fun x y => by
+      have := hT B x y
+      rw [hB] at this
+      simp only [zero_apply] at this
+      exact (sub_eq_zero.mp this.symm)
+    have hpow : ∀ (k : ℕ) (x y : ℝ²), ∃ x' y' : ℝ², ‖x'‖ = ‖x‖ ∧ ‖y'‖ = ‖y‖ ∧
+        B x y = (L ^ k) (B x' y') := by
+      intro k
+      induction k with
+      | zero => intro x y; exact ⟨x, y, rfl, rfl, by simp⟩
+      | succ k ih =>
+        intro x y
+        obtain ⟨x', y', hx', hy', he⟩ := ih x y
+        obtain ⟨x'', rfl⟩ := hAs x'
+        obtain ⟨y'', rfl⟩ := hAs y'
+        refine ⟨x'', y'', by rw [← hx', hAn], by rw [← hy', hAn], ?_⟩
+        rw [he, h0, pow_succ]; rfl
+    ext x y
+    simp only [zero_apply]
+    refine norm_le_zero_iff.mp (le_of_forall_pos_le_add fun δ hδ => ?_)
+    set C := ‖B‖ * ‖x‖ * ‖y‖ + 1 with hC
+    have hC0 : 0 < C := by positivity
+    obtain ⟨k, hk⟩ := hL (δ / C) (by positivity)
+    obtain ⟨x', y', hx', hy', he⟩ := hpow k x y
+    rw [zero_add, he]
+    calc ‖(L ^ k) (B x' y')‖ ≤ ‖L ^ k‖ * ‖B x' y'‖ := (L ^ k).le_opNorm _
+      _ ≤ ‖L ^ k‖ * (‖B‖ * ‖x‖ * ‖y‖) := by
+          gcongr
+          calc ‖B x' y'‖ ≤ ‖B x'‖ * ‖y'‖ := (B x').le_opNorm y'
+            _ ≤ ‖B‖ * ‖x'‖ * ‖y'‖ := by gcongr; exact B.le_opNorm x'
+            _ = ‖B‖ * ‖x‖ * ‖y‖ := by rw [hx', hy']
+      _ ≤ ‖L ^ k‖ * C := by gcongr; linarith
+      _ ≤ δ / C * C := by gcongr
+      _ = δ := by field_simp
+  obtain ⟨H, hH⟩ := (LinearMap.injective_iff_surjective.mp hinj) R
+  exact ⟨H, fun x y => by rw [← hT, hH]⟩
+
+/-- **A pair of critical multipliers, with the quadratic candidate constructed.** Under the
+hypotheses of `neimarkSacker_of_jet` without `H`: there is a bilinear `H` with `W H(x, x) = 0`
+solving `H(A x, A x) − L H(x, x) = Q P₂(V x, V x)` (`exists_bilin_homological`), and for it, if
+`g` are the third-order complex Taylor coefficients of the planar polynomial
+`A x + W(P₂(γ, γ) + P₃(γ, γ, γ))`, `γ = V x + H(x, x)`, then `Re(μ̄ c₁) < 0` gives local asymptotic
+stability and `> 0` instability. -/
+@[tmio T, powerlib_foundation] theorem exists_neimarkSacker {P : ℝⁿ → ℝⁿ} {p : ℝⁿ} {μ : ℂ}
+    (hμ : ‖μ‖ = 1) (hres : ∀ k : ℕ, 1 ≤ k → k ≤ 4 → μ ^ k ≠ 1)
+    (hP : HasStrictFDerivAt P M p) (hPp : P p = p) (hMV : ∀ x, M (V x) = V (Map.rotCLM μ x))
+    (hWM : ∀ e, W (M e) = Map.rotCLM μ (W e)) (hWV : ∀ x, W (V x) = x) {m : ℕ} (hm : 0 < m)
+    (hLm : ‖pairDeflate M V W (Map.rotCLM μ) ^ m‖ < 1) {Pj : FormalMultilinearSeries ℝ ℝⁿ ℝⁿ}
+    {K ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖P (p + e) - p - M e - ∑ j ∈ Finset.Icc 2 3, Pj j (fun _ => e)‖ ≤
+      K * ‖e‖ ^ 4) :
+    ∃ H : ℝ² →L[ℝ] ℝ² →L[ℝ] ℝⁿ, (∀ x, W (H x x) = 0) ∧
+      (∀ x, H (Map.rotCLM μ x) (Map.rotCLM μ x) -
+        pairDeflate M V W (Map.rotCLM μ) (H x x) = pairProj V W (Pj 2 (fun _ => V x))) ∧
+      ∀ g : ℕ → ℕ → ℂ, (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (Pj 2 (fun _ => V x + H x x) +
+          Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0]
+            (fun x => ‖x‖ ^ 4) →
+        ((conj μ * Map.nsCoeff μ g).re < 0 → Map.LocalAsymptoticStable P p) ∧
+          (0 < (conj μ * Map.nsCoeff μ g).re → Map.Unstable P p) := by
+  obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
+  set A := Map.rotCLM μ with hA
+  set R : ℝ² →L[ℝ] ℝ² →L[ℝ] ℝⁿ := ((ContinuousLinearMap.compL ℝ ℝⁿ ℝⁿ ℝⁿ (pairProj V W)).comp
+    (DegenerateFlipOrbit.bilin (Pj 2))).bilinearComp V V with hR
+  have hRa : ∀ x y, R x y = pairProj V W (DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y)) :=
+    fun x y => by simp [hR]
+  obtain ⟨H, hH⟩ := exists_bilin_homological (pow_norm_small hLm) hAn hAs R
+  have hW : ∀ x y, W (H x y) = 0 := by
+    have hA' : ∀ x y, W (H (A x) (A y)) = 0 := fun x y => by
+      have := congrArg W (hH x y)
+      rwa [map_sub, (pairDeflate_spec hMV hWM hWV _).2.2, sub_zero, hRa,
+        (pairProj_spec hWV).1] at this
+    intro x y
+    obtain ⟨x', rfl⟩ := hAs x
+    obtain ⟨y', rfl⟩ := hAs y
+    exact hA' x' y'
+  have hHd : ∀ x, H (A x) (A x) - pairDeflate M V W A (H x x) =
+      pairProj V W (Pj 2 (fun _ => V x)) := fun x => by
+    rw [hH, hRa, DegenerateFlipOrbit.bilin_diag]
+  exact ⟨H, fun x => hW x x, hHd, fun g hσ =>
+    neimarkSacker_of_jet hμ hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay (fun x => hW x x) hHd hσ⟩
 
 end powerlib.Periodic.NeimarkSackerReduction
