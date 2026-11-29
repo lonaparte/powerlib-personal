@@ -181,27 +181,6 @@ omit [Fintype Y] [DecidableEq Y] in
   calc |A 0 0 + A 1 1| ≤ |A 0 0| + |A 1 1| := abs_add_le _ _
     _ ≤ 2 * ‖A‖ := by linarith
 
-@[tmio T, powerlib_foundation] private theorem abs_det_sub_le (A B : Matrix (Fin 2) (Fin 2) ℝ) :
-    |A.det - B.det| ≤ 2 * ‖A - B‖ * (‖A‖ + ‖B‖) := by
-  have h := fun (M : Matrix (Fin 2) (Fin 2) ℝ) (i j : Fin 2) =>
-    BlockAllOrders.abs_entry_le_norm M i j
-  rw [Matrix.det_fin_two, Matrix.det_fin_two]
-  have e : A 0 0 * A 1 1 - A 0 1 * A 1 0 - (B 0 0 * B 1 1 - B 0 1 * B 1 0) =
-      (A - B) 0 0 * A 1 1 + B 0 0 * (A - B) 1 1 - ((A - B) 0 1 * A 1 0 + B 0 1 * (A - B) 1 0) := by
-    simp only [Matrix.sub_apply]; ring
-  rw [e]
-  have hD := norm_nonneg (A - B)
-  have hA := norm_nonneg A
-  have hB := norm_nonneg B
-  calc _ ≤ |(A - B) 0 0 * A 1 1 + B 0 0 * (A - B) 1 1| +
-        |(A - B) 0 1 * A 1 0 + B 0 1 * (A - B) 1 0| := abs_sub _ _
-    _ ≤ (|(A - B) 0 0| * |A 1 1| + |B 0 0| * |(A - B) 1 1|) +
-        (|(A - B) 0 1| * |A 1 0| + |B 0 1| * |(A - B) 1 0|) := by
-          gcongr <;> exact (abs_add_le _ _).trans (by rw [abs_mul, abs_mul])
-    _ ≤ (‖A - B‖ * ‖A‖ + ‖B‖ * ‖A - B‖) + (‖A - B‖ * ‖A‖ + ‖B‖ * ‖A - B‖) := by
-          gcongr <;> exact h _ _ _
-    _ = 2 * ‖A - B‖ * (‖A‖ + ‖B‖) := by ring
-
 /-- **One step of the comparison** (no limits): a block matrix `[[P, Q], [R, S]]` with a Riccati
 graph (`S X_r − X_r P = R − X_r Q X_r`, critical block `P − Q X_r = −(I + εF)`) and a basis
 `[X_c; X_y]` with `‖[P, Q; R, S][X_c; X_y] + [X_c; X_y](I + εH)‖ ≤ δ` (in rows),
@@ -420,7 +399,7 @@ equation, hence is `O(εⁿ⁺¹)`; then `F = X_c H X_c⁻¹ + O(εⁿ)`.) -/
         _ ≤ (3 / 2 * hb) * 2 := by gcongr
         _ = 3 * hb := by ring
     rw [← hdet]
-    refine (abs_det_sub_le _ _).trans ?_
+    refine (BlockAllOrders.abs_det_sub_le _ _).trans ?_
     have h0 : 0 ≤ ‖Fe ε - Xc * H ε * Xc⁻¹‖ := norm_nonneg _
     have := mul_le_mul m1 (add_le_add m6.le hM) (by positivity) (h0.trans m1)
     nlinarith

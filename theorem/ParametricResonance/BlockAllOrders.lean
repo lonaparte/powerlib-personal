@@ -57,7 +57,7 @@ Equations with Periodic Coefficients*); `CriticalBranch.branch_verdict`,
 
 Results.
 * Picard series: `fourthTerm`, `peanoBakerTerm_smul`, `peanoBakerTerm_low`, `abs_entry_le_norm`,
-  `monodromy_analytic`.
+  `abs_det_sub_le`, `monodromy_analytic`.
 * Frames: `frameCoeff`, `frameKappa`, `frame_family`, `frame_effCoeff_zero`, `effFourthFrame`,
   `frameFourth`, `frame_effCoeff_low`, `frame_detCoeff_low`, `frameKappa_low`,
   `frame_all_orders`, `frame_flat`.
@@ -140,6 +140,38 @@ omit [DecidableEq X] in
     _ ≤ ‖A‖ * ‖(Pi.single j (1 : ℝ) : Z → ℝ)‖ := Matrix.linfty_opNorm_mulVec _ _
     _ ≤ ‖A‖ * 1 := mul_le_mul_of_nonneg_left hs (norm_nonneg _)
     _ = ‖A‖ := mul_one _
+
+/-- `|det A − det B| ≤ 2‖A − B‖(‖A‖ + ‖B‖)` for real `2 × 2` matrices (operator `L∞` norm). -/
+@[tmio T, powerlib_foundation] theorem abs_det_sub_le (A B : Matrix (Fin 2) (Fin 2) ℝ) :
+    |A.det - B.det| ≤ 2 * ‖A - B‖ * (‖A‖ + ‖B‖) := by
+  have e : ∀ i j : Fin 2, |A i j - B i j| ≤ ‖A - B‖ := fun i j => by
+    have := abs_entry_le_norm (A - B) i j
+    simpa using this
+  have a : ∀ i j : Fin 2, |A i j| ≤ ‖A‖ := abs_entry_le_norm A
+  have b : ∀ i j : Fin 2, |B i j| ≤ ‖B‖ := abs_entry_le_norm B
+  have key : ∀ x y u w : ℝ, |x * y - u * w| ≤ |x - u| * |y| + |u| * |y - w| := fun x y u w => by
+    have : x * y - u * w = (x - u) * y + u * (y - w) := by ring
+    rw [this]
+    calc |(x - u) * y + u * (y - w)| ≤ |(x - u) * y| + |u * (y - w)| := abs_add_le _ _
+      _ = |x - u| * |y| + |u| * |y - w| := by rw [abs_mul, abs_mul]
+  rw [Matrix.det_fin_two, Matrix.det_fin_two]
+  have h1 := key (A 0 0) (A 1 1) (B 0 0) (B 1 1)
+  have h2 := key (A 0 1) (A 1 0) (B 0 1) (B 1 0)
+  have hsplit : |A 0 0 * A 1 1 - A 0 1 * A 1 0 - (B 0 0 * B 1 1 - B 0 1 * B 1 0)| ≤
+      |A 0 0 * A 1 1 - B 0 0 * B 1 1| + |A 0 1 * A 1 0 - B 0 1 * B 1 0| := by
+    have : A 0 0 * A 1 1 - A 0 1 * A 1 0 - (B 0 0 * B 1 1 - B 0 1 * B 1 0) =
+        (A 0 0 * A 1 1 - B 0 0 * B 1 1) - (A 0 1 * A 1 0 - B 0 1 * B 1 0) := by ring
+    rw [this]; exact abs_sub _ _
+  have hn : 0 ≤ ‖A - B‖ := norm_nonneg _
+  have m1 : |A 0 0 - B 0 0| * |A 1 1| ≤ ‖A - B‖ * ‖A‖ :=
+    mul_le_mul (e 0 0) (a 1 1) (abs_nonneg _) hn
+  have m2 : |B 0 0| * |A 1 1 - B 1 1| ≤ ‖B‖ * ‖A - B‖ :=
+    mul_le_mul (b 0 0) (e 1 1) (abs_nonneg _) (norm_nonneg _)
+  have m3 : |A 0 1 - B 0 1| * |A 1 0| ≤ ‖A - B‖ * ‖A‖ :=
+    mul_le_mul (e 0 1) (a 1 0) (abs_nonneg _) hn
+  have m4 : |B 0 1| * |A 1 0 - B 1 0| ≤ ‖B‖ * ‖A - B‖ :=
+    mul_le_mul (b 0 1) (e 1 0) (abs_nonneg _) (norm_nonneg _)
+  nlinarith
 
 /-- **The monodromy is a power series in `ε`.** For `ż = εF(t) z` (`‖F‖ ≤ M_F`, `T ≥ 0`) every
 entry of the monodromy `Φ_ε(T)` is analytic at `ε = 0` with Taylor coefficients the entries of

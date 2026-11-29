@@ -15,8 +15,8 @@ the next order: the critical block of the monodromy is
 determinant is `1 + ε² T tr G₂ + O(ε³) = 1 + 2ε² T Re a₂ + O(ε³)`: the second-order damping
 `Re a₂` decides.
 
-* Two by two estimates (`det_one_add`, `abs_det_sub_le`, `trace_taylorN_add`): with `tr G₁ = 0`,
-  `tr(taylorN T G₁ G₂) + T² det G₁ = T tr G₂`.
+* Two by two estimates (`det_one_add`, `BlockAllOrders.abs_det_sub_le`, `trace_taylorN_add`):
+  with `tr G₁ = 0`, `tr(taylorN T G₁ G₂) + T² det G₁ = T tr G₂`.
 * The block monodromy (`block_centre`): with `tr G₁ = 0`, the critical block
   `P = −(I + εTG₁ + ε²N) + O(ε³)`, `Q = O(ε²)`, `R = O(ε³)`, `S = E + O(ε)`, `ρ(E) < 1`:
   `tr G₂ > 0` gives a multiplier outside the unit circle, and `tr G₂ < 0` with `det G₁ > 0` puts
@@ -53,7 +53,7 @@ first-order damping); `ThirdOrderIdentification.subbundle_blocks`,
 Starzhinskii, *Linear Differential Equations with Periodic Coefficients*).
 
 Results.
-* `det_one_add`, `abs_det_sub_le`, `trace_taylorN_add` — two by two estimates.
+* `det_one_add`, `trace_taylorN_add` — two by two estimates.
 * `block_centre` — the block monodromy at zero first-order trace.
 * `core_zero_damping`, `physical_zero_damping` — cores and physical coordinates.
 * `three_state_data`, `three_state_re_a2`, `three_state_first_order` — three-state cores in
@@ -82,38 +82,6 @@ open ThirdOrderIdentification (subG₁ subG₂)
   rw [Matrix.det_fin_two, Matrix.det_fin_two, Matrix.trace_fin_two]
   simp
   ring
-
-/-- `|det A − det B| ≤ 2‖A − B‖(‖A‖ + ‖B‖)` for real `2 × 2` matrices (operator `L∞` norm). -/
-@[tmio T, powerlib_foundation] theorem abs_det_sub_le (A B : Matrix (Fin 2) (Fin 2) ℝ) :
-    |A.det - B.det| ≤ 2 * ‖A - B‖ * (‖A‖ + ‖B‖) := by
-  have e : ∀ i j : Fin 2, |A i j - B i j| ≤ ‖A - B‖ := fun i j => by
-    have := BlockAllOrders.abs_entry_le_norm (A - B) i j
-    simpa using this
-  have a : ∀ i j : Fin 2, |A i j| ≤ ‖A‖ := BlockAllOrders.abs_entry_le_norm A
-  have b : ∀ i j : Fin 2, |B i j| ≤ ‖B‖ := BlockAllOrders.abs_entry_le_norm B
-  have key : ∀ x y u w : ℝ, |x * y - u * w| ≤ |x - u| * |y| + |u| * |y - w| := fun x y u w => by
-    have : x * y - u * w = (x - u) * y + u * (y - w) := by ring
-    rw [this]
-    calc |(x - u) * y + u * (y - w)| ≤ |(x - u) * y| + |u * (y - w)| := abs_add_le _ _
-      _ = |x - u| * |y| + |u| * |y - w| := by rw [abs_mul, abs_mul]
-  rw [Matrix.det_fin_two, Matrix.det_fin_two]
-  have h1 := key (A 0 0) (A 1 1) (B 0 0) (B 1 1)
-  have h2 := key (A 0 1) (A 1 0) (B 0 1) (B 1 0)
-  have hsplit : |A 0 0 * A 1 1 - A 0 1 * A 1 0 - (B 0 0 * B 1 1 - B 0 1 * B 1 0)| ≤
-      |A 0 0 * A 1 1 - B 0 0 * B 1 1| + |A 0 1 * A 1 0 - B 0 1 * B 1 0| := by
-    have : A 0 0 * A 1 1 - A 0 1 * A 1 0 - (B 0 0 * B 1 1 - B 0 1 * B 1 0) =
-        (A 0 0 * A 1 1 - B 0 0 * B 1 1) - (A 0 1 * A 1 0 - B 0 1 * B 1 0) := by ring
-    rw [this]; exact abs_sub _ _
-  have hn : 0 ≤ ‖A - B‖ := norm_nonneg _
-  have m1 : |A 0 0 - B 0 0| * |A 1 1| ≤ ‖A - B‖ * ‖A‖ :=
-    mul_le_mul (e 0 0) (a 1 1) (abs_nonneg _) hn
-  have m2 : |B 0 0| * |A 1 1 - B 1 1| ≤ ‖B‖ * ‖A - B‖ :=
-    mul_le_mul (b 0 0) (e 1 1) (abs_nonneg _) (norm_nonneg _)
-  have m3 : |A 0 1 - B 0 1| * |A 1 0| ≤ ‖A - B‖ * ‖A‖ :=
-    mul_le_mul (e 0 1) (a 1 0) (abs_nonneg _) hn
-  have m4 : |B 0 1| * |A 1 0 - B 1 0| ≤ ‖B‖ * ‖A - B‖ :=
-    mul_le_mul (b 0 1) (e 1 0) (abs_nonneg _) (norm_nonneg _)
-  nlinarith
 
 /-- The trace of a `2 × 2` matrix is bounded by twice its norm. -/
 @[tmio T, powerlib_foundation] private theorem abs_trace_le (A : Matrix (Fin 2) (Fin 2) ℝ) :
@@ -230,10 +198,10 @@ matrix with the stated expansions has a Riccati decoupling `X` with
     rw [hZ, Matrix.trace_sub, hZ₀, Matrix.trace_add, Matrix.trace_smul, Matrix.trace_smul, htr,
       smul_eq_mul, smul_eq_mul, mul_zero, zero_add]
   have htrW := abs_trace_le W
-  have hdZ := abs_det_sub_le Z Z₀
+  have hdZ := BlockAllOrders.abs_det_sub_le Z Z₀
   have hZZ₀ : Z - Z₀ = -W := by rw [hZ]; abel
   rw [hZZ₀, norm_neg] at hdZ
-  have hdZ₀ := abs_det_sub_le Z₀ ((ε * T) • G₁)
+  have hdZ₀ := BlockAllOrders.abs_det_sub_le Z₀ ((ε * T) • G₁)
   have hZ₀G : Z₀ - (ε * T) • G₁ = ε ^ 2 • N := by rw [hZ₀]; abel
   rw [hZ₀G, hnN', hnG] at hdZ₀
   have hdetG : ((ε * T) • G₁).det = ε ^ 2 * (T ^ 2 * G₁.det) := by
