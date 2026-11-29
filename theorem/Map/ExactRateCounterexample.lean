@@ -13,8 +13,9 @@ proves it on the scalar map, for `0 < ρ < 1`,
 * **Regularity** (`hasDerivAt_slowMap`, `hasDerivAt_slowMap_zero`, `contDiffOn_slowMap`): `F` is
   of class `C¹` on `(−1, 1)`, with `F'(x) = ρ (1 + 1/L + 1/L²)`, `L = log(1/|x|)`, for `x ≠ 0`,
   and `F'(0) = ρ`. The linear part `D = ρ` is power bounded at `ρ` (`|ρᵏ| = ρᵏ`), but the
-  remainder `F(x) − ρx = ρx/L` is not `O(x²)` (`not_isBigO_sq_slowMap`), and `F'` is not
-  Lipschitz at `0`.
+  remainder `F(x) − ρx = ρx/L` is not `O(x²)` (`not_isBigO_sq_slowMap`); correspondingly
+  `F'(x) − ρ = ρ (1/L + 1/L²)` is not `O(|x|)`, so `F'` is not Lipschitz at `0` (not stated
+  separately).
 * **Every rate above `ρ`** (`rate_slowMap`): for `q > ρ` and `|x| < e^{−ρ/(q − ρ)}` one has
   `ρ (1 + 1/L) < q`, so `|Fᵏ x| ≤ qᵏ |x|` with the constant `1`.
 * **Not the rate `ρ`** (`le_abs_iterate_slowMap`, `tendsto_slowMap`, `not_rate_slowMap`): along

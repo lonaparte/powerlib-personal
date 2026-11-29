@@ -13,7 +13,7 @@ gives a `C¹` field whose cycle has simple multipliers (so the multiplier condit
   `φ(z) = 2/log(1 + 1/z²)` (`φ(0) = 0`), of the order `1/log(1/|z|)` near `0`. It is of class `C¹`
   with `g'(0) = −a` (`hasDerivAt_slowField`, `contDiff_slowField`;
   `g'(z) = −a + aφ + aφ²/(1 + z²)`),
-  but `g(z) + a z = a z φ(z)` is not `O(z²)`. Along every solution with `z(0) > 0`,
+  and `g(z) + a z = a z φ(z)` is only `o(z)`. Along every solution with `z(0) > 0`,
   `e^{at} z(t) ≥ z(0) (1 + a φ(z(0)) t)` (`le_exp_mul_slowField`): with `w = e^{at} z`,
   `ẇ = a φ(z) w`, `w²` does not decrease, so `z(t) ≥ z(0) e^{−at}`, `φ(z(t)) ≥ 1/(c + at)`,
   `c = 1/φ(z(0))`, and `w/(c + at)` does not decrease.
