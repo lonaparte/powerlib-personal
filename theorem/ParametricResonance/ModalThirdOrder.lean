@@ -1,0 +1,1240 @@
+import theorem.ParametricResonance.ThirdOrderIdentification
+import theorem.ParametricResonance.SmoothOrbitStability
+
+/-! # Block cores at third order: the coefficients in closed form for every stable block
+
+`BlockThirdOrderClosedForm.core_third_order_sd` decides a block core
+`BlockAveraging.fullB s d ω A_s A B ε` on its degenerate first-order boundary (`|a₁| = |b₁|`,
+`Re a₁ < 0`, `secondM = 0`) by the sign of `thirdK = |a₂|² − |b₂|² + 2 Re(ā₁a₃ − b̄₁b₃)`, through
+the coefficients `a_k`, `b_k` of the harmonic recursion `BlockThirdOrderClosedForm.HData`;
+`ThreeStateThirdOrderGeneral` evaluates them for one real stable mode. This file evaluates them
+for every stable block, where the scalar resolvents `(jmν − l)⁻¹` become the matrices
+`R(m) = (jmν − A_s)⁻¹` (`HData.res`).
+
+* Resolvent form (`coeffs_resolvent_form`, any finite `Y`, any real `A_s`). For real harmonic
+  data (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapS` exchanging `p`, `q`;
+  `P = A₊`, `M = A₋`) `a₁ = C_pp`, `b₁ = M_qp`, and `a₂`, `b₂`, `a₃`, `b₃` (`resA2`, `resB2`,
+  `resA3`, `resB3`) are polynomials in the critical entries, `(jν)⁻¹` and the paths through the
+  stable block between the couplings `rowS X a = X_{a,·}`, `colS X a = X_{·,a}`: `path1`
+  (`u R(m) w`), `pathSq` (`u R(m)² w`) and `path2` (`u R(m) K R(n) w`, `K` one of the
+  stable–stable blocks `C₂₂`, `P₂₂`, `M₂₂`), at `m, n = ±1, ±3`. For example
+  `a₂ = (C_pq C_qp/2 + M_pq P_qp/4)/(jν) + C_p· R(1) C_·p + P_p· R(−1) M_·p + M_p· R(3) P_·p`
+  and `b₂ = C_qp (M_qq − M_pp)/(2jν) + C_q· R(−1) M_·p + M_q· R(1) C_·p`. Hence `secondM`,
+  `thirdK` (`resSecondM`, `resThirdK`, `secondM_resolvent_form`, `thirdK_resolvent_form`).
+* Diagonalizable blocks (`coeffs_modal`, `secondM_thirdK_modal`). The forms are invariant under a
+  change of stable coordinates (`stab W V X = diag(1, W) X diag(1, V)`, `res_stab`). For
+  `A_s = V diag(λ₁ … λ_m) W` (`W V = 1`, complex `λᵢ`, `Re λᵢ ≠ 0`) the resolvents are
+  `V diag((jmν − λᵢ)⁻¹) W` (`res_modal`), so in the eigenbasis (rows `X_{a,·} V`, columns
+  `W X_{·,a}`, blocks `W X₂₂ V`: `rowS_stab`, `colS_stab`, `toBlocks₂₂_stab`) every path is a
+  finite sum over the modes (`modalRes`, `path1_modalRes`, `pathSq_modalRes`, `path2_modalRes`):
+  `∑ᵢ uᵢwᵢ/(jmν − λᵢ)`, `∑ᵢ uᵢwᵢ/(jmν − λᵢ)²`, `∑ᵢₖ uᵢKᵢₖwₖ/((jmν − λᵢ)(jnν − λₖ))`.
+* Cores (`coreC`, `coreP`, `coreData_eq`, `coreC_star`, `coreP_star`): the modal entries of
+  `fullB s d ω A_s A B ε` for every `Y`, `C_pp = ((B₀₀ + B₁₁)/2 − s) + j((B₁₀ − B₀₁)/2 − d)`,
+  `C_py = (B_{0y} + jB_{1y})/2`, `C_yp = B_{y0} − jB_{y1}`, `C_yy' = B_{yy'}`,
+  `P_py = (A_{0y} + jA_{1y})/4`, `P_yp = (A_{y0} − jA_{y1})/2`, `P_yy' = A_{yy'}/2`, `M = coreP Ā`;
+  so `secondM`, `thirdK` of the core are rational in `ω`, `s`, `d`, the entries of `A`, `B` and
+  the resolvents (`resolvents`, `core_resolvent_form`), resp. the eigenvalues `λᵢ` and the modal
+  entries in the eigenbasis (`core_modal`).
+* Verdicts. On the first-order boundary `(s − shiftRe B)² + (d − shiftIm B)² = |g/2|²`,
+  `s > shiftRe B`, with `BlockCoreClosedForm.blockMixed = 0`: the sign of `resThirdK` decides,
+  positive Schur stable and negative Floquet unstable for all small `ε > 0`
+  (`resolvent_third_order` for every block with `ρ(e^{TA_s}) < 1`; `modal_third_order` for
+  `A_s = V diag(λ) W`, `Re λᵢ < 0`, which gives `ρ(e^{TA_s}) < 1`: `spectralRadius_expS_modal`;
+  in physical coordinates `physical_modal_third_order`). One order lower
+  `blockMixed = 2 resSecondM` (`resolvent_blockMixed`, `modal_blockMixed`), and the first-order
+  boundary test is the sign of the modal sum `resSecondM` (`modal_block_boundary`).
+
+Scope.
+* Generic mathematics: harmonic data and block cores on `Fin 2 ⊕ Y` (`Y` finite). The resolvent
+  identities hold for every real `A_s` and every `ν` (with Lean's matrix inverse; for
+  `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, the matrices `jmν − A_s`, `m` odd, are invertible); the modal
+  identities for `A_s` diagonalizable over `ℂ` without purely imaginary eigenvalues; the verdicts
+  for `ω > 0` and all sufficiently small `ε > 0`.
+* `Y = Fin 1` is `ThreeStateThirdOrderGeneral.coeffs_closed_form` (`R(m) = rs ν l m`); two stable
+  modes (two real modes, one complex pair in real form) are evaluated in
+  `theorem/ParametricResonance/FourStateThirdOrder.lean`.
+* Not covered: a modal form for defective stable blocks (their resolvents have higher-order
+  poles; the resolvent form covers them); the coefficients beyond third order (decided in Picard
+  form by `BlockAllOrders.core_all_orders`).
+* Generic mathematics; no model family.
+
+Source: the wave-11 question of this library (the third order of block cores with larger stable
+blocks, left open in `theorem/ParametricResonance/ThreeStateThirdOrderGeneral.lean`, Scope);
+`BlockThirdOrderClosedForm.HData`, `BlockThirdOrderClosedForm.core_third_order_sd`,
+`BlockThirdOrderClosedForm.physical_third_order`, `ThirdOrderIdentification.blockMixed_eq_secondM`,
+`ThirdOrderIdentification.first_order_data`, `BlockCoreClosedForm.block_boundary`
+(`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`,
+`theorem/ParametricResonance/ThirdOrderIdentification.lean`,
+`theorem/ParametricResonance/BlockCoreClosedForm.lean`); normal forms of linear periodic systems
+by harmonic balance and the spectral resolution of the resolvent (Yakubovich–Starzhinskii,
+*Linear Differential Equations with Periodic Coefficients*; Kato, *Perturbation Theory for Linear
+Operators*, Ch. I §5).
+
+Results.
+* `ip`, `iq`, `swapS`, `rowS`, `colS`, `path1`, `pathSq`, `path2` — couplings and paths.
+* `resA2`, `resB2`, `resA3`, `resB3`, `resSecondM`, `resThirdK`, `coeffs_resolvent_form`,
+  `secondM_resolvent_form`, `thirdK_resolvent_form` — the recursion in resolvent form.
+* `stab`, `modalRes`, `stab_crit`, `rowS_stab`, `colS_stab`, `toBlocks₂₂_stab`, `res_stab`,
+  `res_modal`, `path1_modalRes`, `pathSq_modalRes`, `path2_modalRes`, `coeffs_modal`,
+  `secondM_thirdK_modal` — diagonalizable stable blocks.
+* `coreC`, `coreP`, `coreData_eq`, `coreC_star`, `coreP_star`, `resolvents`,
+  `core_resolvent_form`, `core_modal`, `spectralRadius_expS_modal` — block cores.
+* `resolvent_third_order`, `modal_third_order`, `physical_modal_third_order`,
+  `resolvent_blockMixed`, `modal_blockMixed`, `modal_block_boundary` — the verdicts.
+
+Corrections.
+* The closed forms need no assumption on the stable block: only its resolvents at
+  `m = ±1, ±3` (and their squares and products through `C₂₂`, `P₂₂`, `M₂₂`) enter, never
+  `e^{TA_s}`; `ρ(e^{TA_s}) < 1` is used only by the verdicts.
+
+Family and connection conclusions.
+None: static evidence on linear periodic systems (Floquet multipliers).
+-/
+
+noncomputable section
+namespace powerlib.ParametricResonance.ModalThirdOrder
+
+open Matrix Complex Filter Topology
+open scoped Matrix.Norms.Operator
+open BlockThirdOrderClosedForm
+
+set_option linter.unusedSimpArgs false
+set_option linter.unnecessarySeqFocus false
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+/-! ## Couplings and paths through the stable block -/
+
+/-- The modal index `p`: the amplitude of the critical eigenvector `r = (1, −j)`. -/
+abbrev ip : Fin 2 ⊕ Y := Sum.inl 0
+
+/-- The modal index `q`: the amplitude of the conjugate eigenvector `r̄`. -/
+abbrev iq : Fin 2 ⊕ Y := Sum.inl 1
+
+/-- Complex conjugation of the modal indices, `p ↔ q`, stable indices fixed (the index map of
+`BlockThirdOrderClosedForm.cj`). -/
+abbrev swapS : Fin 2 ⊕ Y → Fin 2 ⊕ Y := Sum.map Fin.rev id
+
+/-- The coupling of the critical index `a` (`0 = p`, `1 = q`) to the stable block, the row
+`X_{a,y}` of a modal matrix. -/
+def rowS (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (a : Fin 2) : Y → ℂ :=
+  fun y => X (Sum.inl a) (Sum.inr y)
+
+/-- The coupling of the stable block to the critical index `a`, the column `X_{y,a}`. -/
+def colS (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (a : Fin 2) : Y → ℂ :=
+  fun y => X (Sum.inr y) (Sum.inl a)
+
+/-- A path from the critical pair through one stable resolvent and back: `u R(m) w`. -/
+def path1 (R : ℤ → Matrix Y Y ℂ) (m : ℤ) (u w : Y → ℂ) : ℂ := u ⬝ᵥ (R m *ᵥ w)
+
+/-- A path through the square of one resolvent: `u R(m)² w`. -/
+def pathSq (R : ℤ → Matrix Y Y ℂ) (m : ℤ) (u w : Y → ℂ) : ℂ := u ⬝ᵥ (R m *ᵥ (R m *ᵥ w))
+
+/-- A path through two resolvents and a stable–stable block `K`: `u R(m) K R(n) w`. -/
+def path2 (R : ℤ → Matrix Y Y ℂ) (m n : ℤ) (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) : ℂ :=
+  u ⬝ᵥ (R m *ᵥ (K *ᵥ (R n *ᵥ w)))
+
+/-! ## The coefficients in resolvent form -/
+
+section ResolventForm
+
+/-- **The second-order shift `a₂` in resolvent form**: the pair–pair terms through `(jν)⁻¹` and
+the paths through the stable resolvents `R(m)` at the harmonics `m = 1, −1, 3` of `ν`. -/
+def resA2 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℂ :=
+  (C ip iq * C iq ip / 2 + M ip iq * P iq ip / 4) / (I * ν) + path1 R 1 (rowS C 0) (colS C 0) +
+    path1 R (-1) (rowS P 0) (colS M 0) + path1 R 3 (rowS M 0) (colS P 0)
+
+/-- **The second-order pump `b₂` in resolvent form** (`P` does not enter). -/
+def resB2 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C _P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℂ :=
+  C iq ip * (M iq iq - M ip ip) / (2 * I * ν) + path1 R (-1) (rowS C 1) (colS M 0) +
+    path1 R 1 (rowS M 1) (colS C 0)
+
+/-- **The third-order shift `a₃` in resolvent form**: the paths through two resolvents and a
+stable–stable block (`C₂₂`, `P₂₂`, `M₂₂`), through the square of one resolvent (weighted by
+`a₁ = C_pp`, `b₁ = M_qp`), through one resolvent weighted by a pair–pair entry and `(jν)⁻¹`, and
+the pair–pair terms through `(jν)⁻²`. -/
+def resA3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℂ :=
+  path2 R 1 1 (rowS C 0) C.toBlocks₂₂ (colS C 0) +
+    path2 R 1 (-1) (rowS C 0) P.toBlocks₂₂ (colS M 0) +
+    path2 R 1 3 (rowS C 0) M.toBlocks₂₂ (colS P 0) +
+    path2 R (-1) (-1) (rowS P 0) C.toBlocks₂₂ (colS M 0) +
+    path2 R (-1) 1 (rowS P 0) M.toBlocks₂₂ (colS C 0) +
+    path2 R 3 3 (rowS M 0) C.toBlocks₂₂ (colS P 0) +
+    path2 R 3 1 (rowS M 0) P.toBlocks₂₂ (colS C 0) -
+    C ip ip * (pathSq R 1 (rowS C 0) (colS C 0) + pathSq R (-1) (rowS P 0) (colS M 0) +
+      pathSq R 3 (rowS M 0) (colS P 0)) -
+    M iq ip * (pathSq R 1 (rowS C 0) (colS P 1) + pathSq R (-1) (rowS P 0) (colS C 1)) +
+    (C ip iq * (path1 R 1 (rowS C 1) (colS C 0) + path1 R (-1) (rowS P 1) (colS M 0) +
+        path1 R 3 (rowS M 1) (colS P 0)) +
+      C iq ip * (path1 R 1 (rowS C 0) (colS C 1) + path1 R (-1) (rowS P 0) (colS M 1) +
+        path1 R 3 (rowS M 0) (colS P 1)) +
+      P ip ip * (path1 R 1 (rowS C 0) (colS M 0) - path1 R (-1) (rowS C 0) (colS M 0) +
+        path1 R 3 (rowS M 0) (colS C 0) - path1 R 1 (rowS M 0) (colS C 0)) +
+      M ip ip * (path1 R 3 (rowS C 0) (colS P 0) - path1 R 1 (rowS C 0) (colS P 0) +
+        path1 R 1 (rowS P 0) (colS C 0) - path1 R (-1) (rowS P 0) (colS C 0))) / (2 * I * ν) +
+    (P iq ip * (path1 R 1 (rowS C 0) (colS M 1) + path1 R 3 (rowS M 0) (colS C 1)) +
+      M ip iq * (path1 R 3 (rowS C 1) (colS P 0) + path1 R 1 (rowS P 1) (colS C 0))) /
+      (4 * I * ν) +
+    (4 * C ip iq * C iq ip * (C iq iq - C ip ip) + M ip iq * P iq ip * (C iq iq - C ip ip) +
+      2 * C ip iq * P iq ip * (M iq iq - M ip ip) + 2 * C iq ip * M ip iq * (P iq iq - P ip ip) +
+      4 * C iq ip * M ip ip * P ip iq - 4 * C ip iq * M iq ip * P iq iq) / (16 * (I * ν) ^ 2)
+
+/-- **The third-order pump `b₃` in resolvent form** (the paths of `resA3` ending in the
+`q`-row). -/
+def resB3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℂ :=
+  path2 R (-1) (-1) (rowS C 1) C.toBlocks₂₂ (colS M 0) +
+    path2 R (-1) 1 (rowS C 1) M.toBlocks₂₂ (colS C 0) +
+    path2 R (-3) (-1) (rowS P 1) M.toBlocks₂₂ (colS M 0) +
+    path2 R 1 1 (rowS M 1) C.toBlocks₂₂ (colS C 0) +
+    path2 R 1 (-1) (rowS M 1) P.toBlocks₂₂ (colS M 0) +
+    path2 R 1 3 (rowS M 1) M.toBlocks₂₂ (colS P 0) -
+    C ip ip * (pathSq R (-1) (rowS C 1) (colS M 0) + pathSq R 1 (rowS M 1) (colS C 0)) -
+    M iq ip * (pathSq R (-1) (rowS C 1) (colS C 1) + pathSq R (-3) (rowS P 1) (colS M 1) +
+      pathSq R 1 (rowS M 1) (colS P 1)) +
+    (M iq iq * (path1 R 1 (rowS C 1) (colS C 0) + path1 R (-1) (rowS P 1) (colS M 0) +
+        path1 R 3 (rowS M 1) (colS P 0)) +
+      C iq ip * (path1 R (-1) (rowS C 1) (colS M 1) + path1 R 1 (rowS M 1) (colS C 1) -
+        path1 R (-1) (rowS C 0) (colS M 0) - path1 R 1 (rowS M 0) (colS C 0)) -
+      M ip ip * (path1 R (-1) (rowS C 1) (colS C 0) + path1 R (-3) (rowS P 1) (colS M 0) +
+        path1 R 1 (rowS M 1) (colS P 0)) +
+      P ip ip * path1 R 1 (rowS M 1) (colS M 0) - P iq iq * path1 R (-1) (rowS M 1) (colS M 0)) /
+      (2 * I * ν) +
+    P iq ip * (path1 R 1 (rowS M 1) (colS M 1) - path1 R (-1) (rowS M 0) (colS M 0)) /
+      (4 * I * ν) +
+    (4 * C iq ip * M iq iq * (C iq iq - C ip ip) -
+      4 * C iq ip * (C ip iq * M iq ip + C iq ip * M ip iq) +
+      2 * P iq ip * (M iq iq - M ip ip) ^ 2 - M ip iq * M iq ip * P iq ip +
+      4 * M iq ip * (M ip ip * P iq iq + M iq iq * P ip ip - 2 * M iq iq * P iq iq)) /
+      (16 * (I * ν) ^ 2)
+
+/-- **The second-order quantity in resolvent form**: `Re(ā₁a₂ − b̄₁b₂)` with `a₁ = C_pp`,
+`b₁ = M_qp`. -/
+def resSecondM (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℝ :=
+  (star (C ip ip) * resA2 ν R C P M - star (M iq ip) * resB2 ν R C P M).re
+
+/-- **The third-order quantity in resolvent form**: `|a₂|² − |b₂|² + 2 Re(ā₁a₃ − b̄₁b₃)`. -/
+def resThirdK (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℝ :=
+  ‖resA2 ν R C P M‖ ^ 2 - ‖resB2 ν R C P M‖ ^ 2 +
+    2 * (star (C ip ip) * resA3 ν R C P M - star (M iq ip) * resB3 ν R C P M).re
+
+end ResolventForm
+
+/-! ## The harmonic recursion in resolvent form -/
+
+section Recursion
+
+/-- The critical resolvent unit `(jν)⁻¹`. -/
+private def ci (ν : ℝ) : ℂ := (I * (ν : ℂ))⁻¹
+
+@[tmio T, powerlib_foundation] private theorem star_ci (ν : ℝ) : star (ci ν) = -ci ν := by
+  simp only [ci, star_inv₀, star_mul', Complex.star_def, Complex.conj_I, Complex.conj_ofReal]
+  rw [neg_mul, inv_neg]
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem elim_ext {x y x' y' : ℂ} {w w' : Y → ℂ}
+    (h1 : x = x') (h2 : y = y') (h3 : w = w') :
+    (Sum.elim ![x, y] w : Fin 2 ⊕ Y → ℂ) = Sum.elim ![x', y'] w' := by
+  rw [h1, h2, h3]
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem elim_add (x y x' y' : ℂ) (w w' : Y → ℂ) :
+    (Sum.elim ![x, y] w : Fin 2 ⊕ Y → ℂ) + Sum.elim ![x', y'] w' =
+      Sum.elim ![x + x', y + y'] (w + w') := by
+  funext i; rcases i with k | k
+  · fin_cases k <;> rfl
+  · rfl
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem elim_sub (x y x' y' : ℂ) (w w' : Y → ℂ) :
+    (Sum.elim ![x, y] w : Fin 2 ⊕ Y → ℂ) - Sum.elim ![x', y'] w' =
+      Sum.elim ![x - x', y - y'] (w - w') := by
+  funext i; rcases i with k | k
+  · fin_cases k <;> rfl
+  · rfl
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem elim_smul (c x y : ℂ) (w : Y → ℂ) :
+    c • (Sum.elim ![x, y] w : Fin 2 ⊕ Y → ℂ) = Sum.elim ![c * x, c * y] (c • w) := by
+  funext i; rcases i with k | k
+  · fin_cases k <;> rfl
+  · rfl
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem zero_elim :
+    (0 : Fin 2 ⊕ Y → ℂ) = Sum.elim ![0, 0] 0 := by
+  funext i; rcases i with k | k
+  · fin_cases k <;> rfl
+  · rfl
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem mulVec_elim
+    (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (x y : ℂ) (w : Y → ℂ) :
+    X *ᵥ Sum.elim ![x, y] w = Sum.elim ![X ip ip * x + X ip iq * y + rowS X 0 ⬝ᵥ w,
+      X iq ip * x + X iq iq * y + rowS X 1 ⬝ᵥ w]
+      (x • colS X 0 + y • colS X 1 + X.toBlocks₂₂ *ᵥ w) := by
+  funext i; rcases i with k | k
+  · fin_cases k <;>
+      simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fin.sum_univ_two, rowS]
+  · simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fin.sum_univ_two, colS,
+      Matrix.toBlocks₂₂]
+    ring
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem cj_elim (x y : ℂ) (w : Y → ℂ) :
+    cj (Sum.elim ![x, y] w : Fin 2 ⊕ Y → ℂ) = Sum.elim ![star y, star x] (star w) := by
+  funext i; rcases i with k | k
+  · fin_cases k <;> rfl
+  · rfl
+
+variable (D : HData Y)
+
+@[tmio T, powerlib_foundation] private theorem solve_elim (m : ℤ) (x y : ℂ) (w : Y → ℂ) :
+    D.solve m (Sum.elim ![x, y] w) = Sum.elim ![x / (I * ((m : ℂ) - 1) * (D.ν : ℂ)),
+      y / (I * ((m : ℂ) + 1) * (D.ν : ℂ))] (D.res m *ᵥ w) := rfl
+
+omit [Fintype Y] in
+@[tmio T, powerlib_foundation] private theorem c0_one :
+    (c0 1 : Fin 2 ⊕ Y → ℂ) = Sum.elim ![1, 0] 0 := by
+  funext i; rcases i with k | k
+  · fin_cases k <;> simp [c0]
+  · simp [c0]
+
+omit [Fintype Y] in
+@[tmio T, powerlib_foundation] private theorem c0_ne {m : ℤ} (h : m ≠ 1) :
+    (c0 m : Fin 2 ⊕ Y → ℂ) = Sum.elim ![0, 0] 0 := by
+  rw [← zero_elim]; simp [c0, h]
+
+@[tmio T, powerlib_foundation] private theorem a1_eq : D.a1 = D.C ip ip := by
+  simp [HData.a1, HData.lin, c0]
+
+@[tmio T, powerlib_foundation] private theorem b1_eq : D.b1 = D.Am iq ip := by
+  simp [HData.b1, HData.lin, c0]
+
+@[tmio T, powerlib_foundation] private theorem c1_m1 :
+    D.c1 (-1) = Sum.elim ![-(D.Am ip ip * ci D.ν / 2), 0] (D.res (-1) *ᵥ colS D.Am 0) := by
+  rw [HData.c1, HData.rhs1, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg, c0_one,
+    c0_ne (show (-1 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide), mulVec_elim,
+    elim_add, elim_sub, elim_smul, cj_elim, solve_elim, a1_eq, b1_eq]
+  refine elim_ext ?_ ?_ ?_
+  · simp [ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · simp
+  · congr 1; simp
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem star_Am
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) (i j : Fin 2 ⊕ Y) :
+    star (D.Am i j) = D.Ap (swapS i) (swapS j) := by
+  have hs : ∀ k : Fin 2 ⊕ Y, swapS (swapS k) = k := by
+    intro k; rcases k with k | k
+    · fin_cases k <;> rfl
+    · rfl
+  have h := hP (swapS i) (swapS j)
+  rw [hs, hs] at h
+  rw [← h, star_star]
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T,
+    powerlib_foundation] private theorem star_colS_eq {X X' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    (h : ∀ i j, star (X i j) = X' (swapS i) (swapS j)) (a : Fin 2) :
+    star (colS X a) = colS X' (Fin.rev a) := by
+  funext y; exact h _ _
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem star_mulVec_map (M : Matrix Y Y ℂ) (w : Y → ℂ) :
+    star (M *ᵥ w) = M.map star *ᵥ star w := by
+  funext i; simp [Matrix.mulVec, dotProduct, star_sum, star_mul', mul_comm]
+
+@[tmio T, powerlib_foundation] private theorem inv_map_star (S : Matrix Y Y ℂ) :
+    S⁻¹.map star = (S.map star)⁻¹ := by
+  have h : ∀ T : Matrix Y Y ℂ, T.map star = Tᴴᵀ := fun T => by ext i j; simp
+  rw [h, h, Matrix.conjTranspose_nonsing_inv, Matrix.transpose_nonsing_inv]
+
+@[tmio T, powerlib_foundation] private theorem res_map_star (m : ℤ) :
+    (D.res m).map star = D.res (-m) := by
+  rw [HData.res, inv_map_star, HData.res]
+  congr 1
+  ext i j
+  by_cases h : i = j
+  · subst h; simp [Matrix.one_apply]
+  · simp [Matrix.one_apply, h]
+
+@[tmio T, powerlib_foundation] private theorem star_res_mulVec (m : ℤ) (w : Y → ℂ) :
+    star (D.res m *ᵥ w) = D.res (-m) *ᵥ star w := by
+  rw [star_mulVec_map, res_map_star]
+
+@[tmio T, powerlib_foundation] private theorem r0 : Fin.rev (0 : Fin 2) = 1 := rfl
+
+@[tmio T, powerlib_foundation] private theorem r1 : Fin.rev (1 : Fin 2) = 0 := rfl
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem swap_ip : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem swap_iq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
+
+@[tmio T, powerlib_foundation] private theorem c1_p1 :
+    D.c1 1 = Sum.elim ![0, D.C iq ip * ci D.ν / 2] (D.res 1 *ᵥ (colS D.C 0)) := by
+  rw [HData.c1, HData.rhs1, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg, c0_one,
+    c0_ne (show (-1 : ℤ) ≠ 1 by decide), c0_ne (show (3 : ℤ) ≠ 1 by decide),
+    c0_ne (show (5 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide), mulVec_elim,
+    elim_add, elim_sub, elim_smul, cj_elim, solve_elim, a1_eq, b1_eq]
+  refine elim_ext ?_ ?_ ?_
+  · simp [ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+  · simp [ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · congr 1; simp
+
+@[tmio T, powerlib_foundation] private theorem c1_p3 :
+    D.c1 3 = Sum.elim ![D.Ap ip ip * ci D.ν / 2,
+        D.Ap iq ip * ci D.ν / 4] (D.res 3 *ᵥ (colS D.Ap 0)) := by
+  rw [HData.c1, HData.rhs1, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg, c0_one,
+    c0_ne (show (-1 : ℤ) ≠ 1 by decide), c0_ne (show (3 : ℤ) ≠ 1 by decide),
+    c0_ne (show (5 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide), mulVec_elim,
+    elim_add, elim_sub, elim_smul, cj_elim, solve_elim, a1_eq, b1_eq]
+  refine elim_ext ?_ ?_ ?_
+  · simp [ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · simp [ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · congr 1; simp
+
+@[tmio T, powerlib_foundation] private theorem cj_c1_m1
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    cj (D.c1 (-1)) = Sum.elim ![0, D.Ap iq iq * ci D.ν / 2] (D.res 1 *ᵥ (colS D.Ap 1)) := by
+  rw [c1_m1, cj_elim]
+  refine elim_ext ?_ ?_ ?_
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am D hP,
+      swap_ip, swap_iq]
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am D hP,
+      swap_ip, swap_iq]
+    ring
+  · rw [star_res_mulVec]; congr 1
+    exact star_colS_eq (star_Am D hP) _
+
+@[tmio T, powerlib_foundation] private theorem cj_c1_p1
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j)) :
+    cj (D.c1 1) = Sum.elim ![-(D.C ip iq * ci D.ν / 2), 0] (D.res (-1) *ᵥ (colS D.C 1)) := by
+  rw [c1_p1, cj_elim]
+  refine elim_ext ?_ ?_ ?_
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hC, swap_ip,
+      swap_iq]
+    ring
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hC, swap_ip,
+      swap_iq]
+  · rw [star_res_mulVec]; congr 1; exact star_colS_eq hC _
+
+@[tmio T, powerlib_foundation] private theorem cj_c1_p3
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    cj (D.c1 3) = Sum.elim ![-(D.Am ip iq * ci D.ν / 4),
+        -(D.Am iq iq * ci D.ν / 2)] (D.res (-3) *ᵥ (colS D.Am 1)) := by
+  rw [c1_p3, cj_elim]
+  refine elim_ext ?_ ?_ ?_
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am D hP,
+      swap_ip, swap_iq]
+    ring
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am D hP,
+      swap_ip, swap_iq]
+    ring
+  · rw [star_res_mulVec]; congr 1
+    exact star_colS_eq hP _
+
+@[tmio T, powerlib_foundation] private theorem c2_m3
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    D.c2 (-3) = Sum.elim ![-(path1 D.res (-1) (rowS D.Am 0) (colS D.Am 0) * ci D.ν / 4) +
+        D.Am ip ip ^ 2 * ci D.ν ^ 2 / 8 - D.Am ip iq * D.Am iq ip * ci D.ν ^ 2 / 16,
+        -(path1 D.res (-1) (rowS D.Am 1) (colS D.Am 0) * ci D.ν / 2) -
+        D.Am iq ip * D.Am iq iq * ci D.ν ^ 2 / 4 +
+        D.Am ip ip * D.Am iq ip * ci D.ν ^ 2 / 4] (D.res (-3) *ᵥ (-(D.Am ip ip * ci D.ν / 2) •
+        (colS D.Am 0) + D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.Am 0)) - (D.Am iq ip) •
+        (D.res (-3) *ᵥ (colS D.Am 1)))) := by
+  have z5 : D.c1 (-5) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z3 : D.c1 (-3) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z5' : D.c1 5 = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  rw [HData.c2, HData.rhs2, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
+  simp only [cj_c1_p3 D hP, z5, z3, z5']
+  simp only [c1_m1, c1_p1, c1_p3, z5, z3, z5', c0_one, c0_ne (show (-1 : ℤ) ≠ 1 by decide),
+    c0_ne (show (3 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide),
+    c0_ne (show (5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
+    solve_elim, a1_eq, b1_eq]
+  refine elim_ext ?_ ?_ ?_
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · congr 1
+    simp only [Matrix.mulVec_zero, zero_smul, smul_zero, star_zero, star_one, add_zero, zero_add,
+      sub_zero, zero_sub, mul_zero, mul_one]
+
+@[tmio T, powerlib_foundation] private theorem c2_m1
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j)) :
+    D.c2 (-1) = Sum.elim ![-(path1 D.res (-1) (rowS D.C 0) (colS D.Am 0) * ci D.ν / 2) -
+        path1 D.res 1 (rowS D.Am 0) (colS D.C 0) * ci D.ν / 2 -
+        D.C ip iq * D.Am iq ip * ci D.ν ^ 2 / 4 - D.C iq ip * D.Am ip iq * ci D.ν ^ 2 / 4,
+        0] (D.res (-1) *ᵥ (-(D.Am ip ip * ci D.ν / 2) • (colS D.C 0) +
+        D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.Am 0)) + (D.C iq ip * ci D.ν / 2) • (colS D.Am 1) +
+        D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (colS D.C 0)) - (D.C ip ip) • (D.res (-1) *ᵥ (colS D.Am 0)) -
+        (D.Am iq ip) • (D.res (-1) *ᵥ (colS D.C 1)))) := by
+  have z5 : D.c1 (-5) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z3 : D.c1 (-3) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z5' : D.c1 5 = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  rw [HData.c2, HData.rhs2, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
+  simp only [cj_c1_p1 D hC, z5, z3, z5']
+  simp only [c1_m1, c1_p1, c1_p3, z5, z3, z5', c0_one, c0_ne (show (-1 : ℤ) ≠ 1 by decide),
+    c0_ne (show (3 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide),
+    c0_ne (show (5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
+    solve_elim, a1_eq, b1_eq]
+  refine elim_ext ?_ ?_ ?_
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+  · congr 1
+    simp only [Matrix.mulVec_zero, zero_smul, smul_zero, star_zero, star_one, add_zero, zero_add,
+      sub_zero, zero_sub, mul_zero, mul_one]
+    module
+
+@[tmio T, powerlib_foundation] private theorem c2_p1
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    D.c2 1 = Sum.elim ![0, path1 D.res (-1) (rowS D.Ap 1) (colS D.Am 0) * ci D.ν / 2 +
+        path1 D.res 1 (rowS D.C 1) (colS D.C 0) * ci D.ν / 2 +
+        path1 D.res 3 (rowS D.Am 1) (colS D.Ap 0) * ci D.ν / 2 -
+        D.C ip ip * D.C iq ip * ci D.ν ^ 2 / 4 - D.Am ip ip * D.Ap iq ip * ci D.ν ^ 2 / 4 -
+        D.Am iq ip * D.Ap iq iq * ci D.ν ^ 2 / 4 + D.C iq ip * D.C iq iq * ci D.ν ^ 2 / 4 +
+        D.Am iq ip * D.Ap ip ip * ci D.ν ^ 2 / 4 +
+        D.Am iq iq * D.Ap iq ip * ci D.ν ^ 2 / 8] (D.res 1 *ᵥ ((D.C iq ip * ci D.ν / 2) •
+        (colS D.C 1) + D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (colS D.C 0)) - (D.Am ip ip * ci D.ν / 2) •
+        (colS D.Ap 0) + D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.Am 0)) +
+        (D.Ap ip ip * ci D.ν / 2) • (colS D.Am 0) + (D.Ap iq ip * ci D.ν / 4) • (colS D.Am 1) +
+        D.Am.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (colS D.Ap 0)) - (D.C ip ip) • (D.res 1 *ᵥ (colS D.C 0)) -
+        (D.Am iq ip) • (D.res 1 *ᵥ (colS D.Ap 1)))) := by
+  have z5 : D.c1 (-5) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z3 : D.c1 (-3) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z5' : D.c1 5 = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  rw [HData.c2, HData.rhs2, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
+  simp only [cj_c1_m1 D hP, z5, z3, z5']
+  simp only [c1_m1, c1_p1, c1_p3, z5, z3, z5', c0_one, c0_ne (show (-1 : ℤ) ≠ 1 by decide),
+    c0_ne (show (3 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide),
+    c0_ne (show (5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
+    solve_elim, a1_eq, b1_eq]
+  refine elim_ext ?_ ?_ ?_
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · congr 1
+    simp only [Matrix.mulVec_zero, zero_smul, smul_zero, star_zero, star_one, add_zero, zero_add,
+      sub_zero, zero_sub, mul_zero, mul_one]
+    module
+
+@[tmio T, powerlib_foundation] private theorem c2_p3 :
+    D.c2 3 = Sum.elim ![path1 D.res 1 (rowS D.Ap 0) (colS D.C 0) * ci D.ν / 2 +
+        path1 D.res 3 (rowS D.C 0) (colS D.Ap 0) * ci D.ν / 2 +
+        D.C iq ip * D.Ap ip iq * ci D.ν ^ 2 / 4 + D.C ip iq * D.Ap iq ip * ci D.ν ^ 2 / 8,
+        path1 D.res 1 (rowS D.Ap 1) (colS D.C 0) * ci D.ν / 4 +
+        path1 D.res 3 (rowS D.C 1) (colS D.Ap 0) * ci D.ν / 4 -
+        D.C ip ip * D.Ap iq ip * ci D.ν ^ 2 / 16 + D.C iq ip * D.Ap ip ip * ci D.ν ^ 2 / 8 +
+        D.C iq ip * D.Ap iq iq * ci D.ν ^ 2 / 8 +
+        D.C iq iq * D.Ap iq ip * ci D.ν ^ 2 / 16] (D.res 3 *ᵥ ((D.Ap ip ip * ci D.ν / 2) •
+        (colS D.C 0) + (D.Ap iq ip * ci D.ν / 4) • (colS D.C 1) +
+        D.C.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (colS D.Ap 0)) + (D.C iq ip * ci D.ν / 2) • (colS D.Ap 1) +
+        D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (colS D.C 0)) - (D.C ip ip) •
+        (D.res 3 *ᵥ (colS D.Ap 0)))) := by
+  have z5 : D.c1 (-5) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z3 : D.c1 (-3) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z5' : D.c1 5 = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  rw [HData.c2, HData.rhs2, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
+  simp only [z5, z3, z5']
+  simp only [c1_m1, c1_p1, c1_p3, z5, z3, z5', c0_one, c0_ne (show (-1 : ℤ) ≠ 1 by decide),
+    c0_ne (show (3 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide),
+    c0_ne (show (5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
+    solve_elim, a1_eq, b1_eq]
+  refine elim_ext ?_ ?_ ?_
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · congr 1
+    simp only [Matrix.mulVec_zero, zero_smul, smul_zero, star_zero, star_one, add_zero, zero_add,
+      sub_zero, zero_sub, mul_zero, mul_one]
+    module
+
+@[tmio T, powerlib_foundation] private theorem a2_eq : D.a2 = resA2 D.ν D.res D.C D.Ap D.Am := by
+  rw [HData.a2, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c1_m1, c1_p1, c1_p3, mulVec_elim,
+    elim_add, Pi.add_apply]
+  simp [resA2, path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+  ring
+
+@[tmio T, powerlib_foundation] private theorem b2_eq : D.b2 = resB2 D.ν D.res D.C D.Ap D.Am := by
+  have z3 : D.c1 (-3) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  rw [HData.b2, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c1_m1, c1_p1, z3, mulVec_elim,
+    elim_add, Pi.add_apply]
+  simp [resB2, path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+  ring
+
+set_option maxHeartbeats 1000000 in
+@[tmio T, powerlib_foundation] private theorem a3_eq
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    D.a3 = resA3 D.ν D.res D.C D.Ap D.Am := by
+  rw [HData.a3, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c2_p1 D hP, c2_m1 D hC, c2_p3 D,
+    mulVec_elim, elim_add, Pi.add_apply]
+  simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.mulVec_add, Matrix.mulVec_sub,
+    Matrix.mulVec_smul, Matrix.mulVec_neg, dotProduct_add, dotProduct_sub, dotProduct_smul,
+    dotProduct_neg, smul_eq_mul, neg_smul]
+  simp only [resA3, path1, pathSq, path2, ci]
+  ring
+
+set_option maxHeartbeats 1000000 in
+@[tmio T, powerlib_foundation] private theorem b3_eq
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    D.b3 = resB3 D.ν D.res D.C D.Ap D.Am := by
+  rw [HData.b3, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c2_m1 D hC, c2_m3 D hP, c2_p1 D hP,
+    mulVec_elim, elim_add, Pi.add_apply]
+  simp only [Sum.elim_inl, Matrix.cons_val_one, Matrix.cons_val_zero, Matrix.mulVec_add,
+    Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg, dotProduct_add, dotProduct_sub,
+    dotProduct_smul, dotProduct_neg, smul_eq_mul, neg_smul]
+  simp only [resB3, path1, pathSq, path2, ci]
+  ring
+
+end Recursion
+
+/-! ## The recursion in resolvent form -/
+
+section ResolventTheorems
+
+/-- **The harmonic coefficients of a real block core in resolvent form, for every stable
+block.** For harmonic data `D` on `Fin 2 ⊕ Y` (any finite `Y`, any real `A_s`) whose modal
+matrices come from a real system (`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`,
+`σ = swapS`): `a₁ = C_pp`, `b₁ = (A₋)_qp`, and `a₂`, `b₂`, `a₃`, `b₃` are `resA2` … `resB3` of
+`(ν, R, C, P, M) = (D.ν, D.res, D.C, D.Ap, D.Am)`, with the matrix resolvents
+`R(m) = (jmν − A_s)⁻¹`. -/
+@[tmio T, powerlib_foundation] theorem coeffs_resolvent_form (D : HData Y)
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    D.a1 = D.C ip ip ∧ D.b1 = D.Am iq ip ∧ D.a2 = resA2 D.ν D.res D.C D.Ap D.Am ∧
+      D.b2 = resB2 D.ν D.res D.C D.Ap D.Am ∧ D.a3 = resA3 D.ν D.res D.C D.Ap D.Am ∧
+      D.b3 = resB3 D.ν D.res D.C D.Ap D.Am :=
+  ⟨a1_eq D, b1_eq D, a2_eq D, b2_eq D, a3_eq D hC hP, b3_eq D hC hP⟩
+
+/-- **The second-order quantity in resolvent form**: `secondM D = resSecondM D.ν D.res D.C D.Ap
+D.Am` (hypotheses of `coeffs_resolvent_form`). -/
+@[tmio T, powerlib_foundation] theorem secondM_resolvent_form (D : HData Y)
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    secondM D = resSecondM D.ν D.res D.C D.Ap D.Am := by
+  obtain ⟨h1, h2, h3, h4, -, -⟩ := coeffs_resolvent_form D hC hP
+  rw [secondM, resSecondM, h1, h2, h3, h4]
+  simp only [Complex.sub_re, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im]
+  ring
+
+/-- **The third-order quantity in resolvent form**: `thirdK D = resThirdK D.ν D.res D.C D.Ap
+D.Am` (hypotheses of `coeffs_resolvent_form`). -/
+@[tmio T, powerlib_foundation] theorem thirdK_resolvent_form (D : HData Y)
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    thirdK D = resThirdK D.ν D.res D.C D.Ap D.Am := by
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := coeffs_resolvent_form D hC hP
+  rw [thirdK, resThirdK, h1, h2, h3, h4, h5, h6]
+  simp only [Complex.sub_re, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im]
+  ring
+
+end ResolventTheorems
+
+/-! ## Diagonalizable stable blocks: sums over the modes -/
+
+section Modal
+
+/-- **The change of stable coordinates** `X ↦ diag(1, W) X diag(1, V)` (`W V = 1`): with
+`A_s = V diag(λ) W` the modal matrices in the eigenbasis of the stable block. -/
+def stab (W V : Matrix Y Y ℂ) (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ :=
+  fromBlocks 1 0 0 W * X * fromBlocks 1 0 0 V
+
+/-- The stable resolvents in the eigenbasis: `diag((jmν − λᵢ)⁻¹)`. -/
+def modalRes (ν : ℝ) (lam : Y → ℂ) (m : ℤ) : Matrix Y Y ℂ :=
+  diagonal fun i => (I * (m : ℂ) * (ν : ℂ) - lam i)⁻¹
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem stab_eq (W V : Matrix Y Y ℂ)
+    (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    stab W V X = fromBlocks X.toBlocks₁₁ (X.toBlocks₁₂ * V) (W * X.toBlocks₂₁)
+      (W * X.toBlocks₂₂ * V) := by
+  conv_lhs => rw [stab, ← fromBlocks_toBlocks X]
+  rw [fromBlocks_multiply, fromBlocks_multiply]
+  simp [Matrix.mul_assoc]
+
+omit [DecidableEq Y] in
+/-- The change of stable coordinates keeps the critical entries. -/
+@[tmio T, powerlib_foundation] theorem stab_crit (W V : Matrix Y Y ℂ)
+    (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (a b : Fin 2) :
+    stab W V X (Sum.inl a) (Sum.inl b) = X (Sum.inl a) (Sum.inl b) := by
+  rw [stab_eq]; rfl
+
+omit [DecidableEq Y] in
+/-- The couplings into the stable block in its eigenbasis: `X_{a,·} V`. -/
+@[tmio T, powerlib_foundation] theorem rowS_stab (W V : Matrix Y Y ℂ)
+    (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (a : Fin 2) :
+    rowS (stab W V X) a = rowS X a ᵥ* V := by
+  rw [stab_eq]; funext y; rfl
+
+omit [DecidableEq Y] in
+/-- The couplings out of the stable block in its eigenbasis: `W X_{·,a}`. -/
+@[tmio T, powerlib_foundation] theorem colS_stab (W V : Matrix Y Y ℂ)
+    (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (a : Fin 2) :
+    colS (stab W V X) a = W *ᵥ colS X a := by
+  rw [stab_eq]; funext y; rfl
+
+omit [DecidableEq Y] in
+/-- The stable–stable block in the eigenbasis: `W X₂₂ V`. -/
+@[tmio T, powerlib_foundation] theorem toBlocks₂₂_stab (W V : Matrix Y Y ℂ)
+    (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    (stab W V X).toBlocks₂₂ = W * X.toBlocks₂₂ * V := by
+  rw [stab_eq]; rfl
+
+@[tmio T, powerlib_foundation] private theorem conj_res {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+    (X : Matrix Y Y ℂ) : V * (W * X) = X := by
+  rw [← Matrix.mul_assoc, hVW, Matrix.one_mul]
+
+@[tmio T, powerlib_foundation] private theorem path1_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+    (R : ℤ → Matrix Y Y ℂ) (m : ℤ) (u w : Y → ℂ) :
+    path1 (fun m => W * R m * V) m (u ᵥ* V) (W *ᵥ w) = path1 R m u w := by
+  simp only [path1, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hVW,
+    Matrix.mul_one, conj_res hVW]
+
+@[tmio T, powerlib_foundation] private theorem pathSq_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+    (R : ℤ → Matrix Y Y ℂ) (m : ℤ) (u w : Y → ℂ) :
+    pathSq (fun m => W * R m * V) m (u ᵥ* V) (W *ᵥ w) = pathSq R m u w := by
+  simp only [pathSq, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hVW,
+    Matrix.mul_one, conj_res hVW]
+
+@[tmio T, powerlib_foundation] private theorem path2_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+    (R : ℤ → Matrix Y Y ℂ) (m n : ℤ) (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
+    path2 (fun m => W * R m * V) m n (u ᵥ* V) (W * K * V) (W *ᵥ w) = path2 R m n u K w := by
+  simp only [path2, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hVW,
+    Matrix.mul_one, conj_res hVW]
+
+/-- **The coefficients are invariant under a change of stable coordinates**: for `V W = 1`, the
+resolvent forms of `(R, C, P, M)` and of `(W R V, stab W V C, stab W V P, stab W V M)` agree. -/
+@[tmio T, powerlib_foundation] theorem res_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1) (ν : ℝ)
+    (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    resA2 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) = resA2 ν R C P M ∧
+      resB2 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) = resB2 ν R C P M ∧
+      resA3 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) = resA3 ν R C P M ∧
+      resB3 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) = resB3 ν R C P M := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+    simp only [resA2, resB2, resA3, resB3, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
+      path1_stab hVW, pathSq_stab hVW, path2_stab hVW]
+
+/-- **The resolvents of a diagonalizable stable block**: if `A_s = V diag(λ) W` (`W V = 1`) and
+no `λᵢ` is purely imaginary, then `(jmν − A_s)⁻¹ = V diag((jmν − λᵢ)⁻¹) W` for every `m`. -/
+@[tmio T, powerlib_foundation] theorem res_modal (D : HData Y) {V W : Matrix Y Y ℂ} {lam : Y → ℂ}
+    (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (m : ℤ) : D.res m = V * modalRes D.ν lam m * W := by
+  have hVW : V * W = 1 := mul_eq_one_comm.mp hWV
+  have hne : ∀ i, I * (m : ℂ) * (D.ν : ℂ) - lam i ≠ 0 := by
+    intro i h
+    have := congrArg Complex.re h
+    simp at this
+    exact hlam i (by linarith)
+  have hS : (I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) - D.As.map (algebraMap ℝ ℂ) =
+      V * diagonal (fun i => I * (m : ℂ) * (D.ν : ℂ) - lam i) * W := by
+    rw [hAs, show diagonal (fun i => I * (m : ℂ) * (D.ν : ℂ) - lam i) =
+      (I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) - diagonal lam by
+        ext i j; by_cases h : i = j
+        · subst h; simp
+        · simp [h]]
+    rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hVW]
+  rw [HData.res, hS]
+  refine Matrix.inv_eq_left_inv ?_
+  have hd : modalRes D.ν lam m * diagonal (fun i => I * (m : ℂ) * (D.ν : ℂ) - lam i) = 1 := by
+    rw [modalRes, diagonal_mul_diagonal, ← diagonal_one]
+    congr 1; funext i; exact inv_mul_cancel₀ (hne i)
+  calc V * modalRes D.ν lam m * W * (V * diagonal (fun i => I * (m : ℂ) * (D.ν : ℂ) - lam i) * W)
+      = V * (modalRes D.ν lam m * (W * V) * diagonal (fun i => I * (m : ℂ) * (D.ν : ℂ) - lam i))
+        * W := by simp only [Matrix.mul_assoc]
+    _ = 1 := by rw [hWV, Matrix.mul_one, hd, Matrix.mul_one, hVW]
+
+/-- One mode at a time: the path through one resolvent in the eigenbasis is
+`∑ᵢ uᵢ wᵢ/(jmν − λᵢ)`. -/
+@[tmio T, powerlib_foundation] theorem path1_modalRes (ν : ℝ) (lam : Y → ℂ) (m : ℤ)
+    (u w : Y → ℂ) :
+    path1 (modalRes ν lam) m u w = ∑ i, u i * w i / (I * (m : ℂ) * (ν : ℂ) - lam i) := by
+  simp only [path1, modalRes, mulVec_diagonal, dotProduct]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [div_eq_mul_inv]; ring
+
+/-- The path through the square of one resolvent: `∑ᵢ uᵢ wᵢ/(jmν − λᵢ)²`. -/
+@[tmio T, powerlib_foundation] theorem pathSq_modalRes (ν : ℝ) (lam : Y → ℂ) (m : ℤ)
+    (u w : Y → ℂ) :
+    pathSq (modalRes ν lam) m u w = ∑ i, u i * w i / (I * (m : ℂ) * (ν : ℂ) - lam i) ^ 2 := by
+  simp only [pathSq, modalRes, mulVec_diagonal, dotProduct]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [div_eq_mul_inv, ← inv_pow]; ring
+
+/-- The path through two resolvents and the stable–stable block `K` of the eigenbasis:
+`∑ᵢ ∑ₖ uᵢ Kᵢₖ wₖ/((jmν − λᵢ)(jnν − λₖ))`. -/
+@[tmio T, powerlib_foundation] theorem path2_modalRes (ν : ℝ) (lam : Y → ℂ) (m n : ℤ)
+    (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
+    path2 (modalRes ν lam) m n u K w = ∑ i, ∑ k, u i * K i k * w k /
+      ((I * (m : ℂ) * (ν : ℂ) - lam i) * (I * (n : ℂ) * (ν : ℂ) - lam k)) := by
+  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
+    funext k; exact mulVec_diagonal f v k
+  simp only [path2, modalRes, hd]
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
+  rw [div_eq_mul_inv, mul_inv]; ring
+
+@[tmio T, powerlib_foundation] private theorem res_conj_modal (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) : (fun m => W * D.res m * V) = modalRes D.ν lam := by
+  funext m
+  rw [res_modal D hWV hAs hlam m, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hWV, Matrix.one_mul,
+    Matrix.mul_assoc, hWV, Matrix.mul_one]
+
+/-- **The harmonic coefficients for a diagonalizable stable block, as sums over its modes.** For
+real harmonic data `D` (hypotheses of `coeffs_resolvent_form`) with `A_s = V diag(λ) W`
+(`W V = 1`, complex `λᵢ`, `Re λᵢ ≠ 0`): `a₂`, `b₂`, `a₃`, `b₃` are `resA2` … `resB3` with the
+diagonal resolvents `modalRes ν λ` and the modal matrices in the eigenbasis `stab W V C`, … —
+finite sums over the modes of rational functions of `λᵢ`, `ν` and the modal entries
+(`path1_modalRes`, `pathSq_modalRes`, `path2_modalRes`). -/
+@[tmio T, powerlib_foundation] theorem coeffs_modal (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    D.a2 = resA2 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
+      D.b2 = resB2 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
+      D.a3 = resA3 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
+      D.b3 = resB3 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) := by
+  obtain ⟨-, -, h2, h3, h4, h5⟩ := coeffs_resolvent_form D hC hP
+  obtain ⟨e2, e3, e4, e5⟩ := res_stab (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  rw [res_conj_modal D hWV hAs hlam] at e2 e3 e4 e5
+  exact ⟨h2.trans e2.symm, h3.trans e3.symm, h4.trans e4.symm, h5.trans e5.symm⟩
+
+/-- **The second- and third-order quantities for a diagonalizable stable block** (hypotheses of
+`coeffs_modal`): `secondM D` and `thirdK D` are `resSecondM`, `resThirdK` of the diagonal
+resolvents and the modal matrices in the eigenbasis. -/
+@[tmio T, powerlib_foundation] theorem secondM_thirdK_modal (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    secondM D = resSecondM D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap)
+        (stab W V D.Am) ∧
+      thirdK D = resThirdK D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap)
+        (stab W V D.Am) := by
+  obtain ⟨e2, e3, e4, e5⟩ := res_stab (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  rw [res_conj_modal D hWV hAs hlam] at e2 e3 e4 e5
+  refine ⟨?_, ?_⟩
+  · rw [secondM_resolvent_form D hC hP, resSecondM, resSecondM, e2, e3, stab_crit, stab_crit]
+  · rw [thirdK_resolvent_form D hC hP, resThirdK, resThirdK, e2, e3, e4, e5, stab_crit,
+      stab_crit]
+
+
+end Modal
+
+/-! ## Block cores in modal coordinates -/
+
+section Core
+
+/-- **The constant part of a block core in modal coordinates**, entry by entry: `U B' V` for
+`B' = B + diag(slowFlowMatrix s d 0, 0)` (damping `s` and detuning `d` of the pair added to an
+arbitrary real `B`), `U = modU`, `V = modV`. With `u = (1, j)/2`, `r = (1, −j)`:
+`C_pp = u B₁₁ r − (s + jd)`, `C_pq = u B₁₁ r̄`, `C_py = (B_{0y} + jB_{1y})/2`,
+`C_yp = B_{y0} − jB_{y1}`, `C_yy' = B_{yy'}`; the `q`-row and column are the conjugates. -/
+def coreC (s d : ℝ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ :=
+  fromBlocks
+    !![⟨(B ip ip + B iq iq) / 2 - s, (B iq ip - B ip iq) / 2 - d⟩,
+        ⟨(B ip ip - B iq iq) / 2, (B ip iq + B iq ip) / 2⟩;
+      ⟨(B ip ip - B iq iq) / 2, -((B ip iq + B iq ip) / 2)⟩,
+        ⟨(B ip ip + B iq iq) / 2 - s, d - (B iq ip - B ip iq) / 2⟩]
+    (Matrix.of fun a y => ![⟨B ip (Sum.inr y) / 2, B iq (Sum.inr y) / 2⟩,
+      ⟨B ip (Sum.inr y) / 2, -(B iq (Sum.inr y) / 2)⟩] a)
+    (Matrix.of fun y a => ![⟨B (Sum.inr y) ip, -B (Sum.inr y) iq⟩,
+      ⟨B (Sum.inr y) ip, B (Sum.inr y) iq⟩] a)
+    (B.toBlocks₂₂.map (algebraMap ℝ ℂ))
+
+/-- **A modulation of a block core in modal coordinates**: `U (A/2) V` entry by entry
+(`P = coreP A` is the harmonic `e^{jωt}`, `coreP Ā` the harmonic `e^{−jωt}` of
+`Re{A e^{jωt}}`): `P_py = (A_{0y} + jA_{1y})/4`, `P_yp = (A_{y0} − jA_{y1})/2`,
+`P_yy' = A_{yy'}/2`. -/
+def coreP (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ :=
+  fromBlocks
+    !![(A ip ip + A iq iq + I * (A iq ip - A ip iq)) / 4,
+        (A ip ip - A iq iq + I * (A ip iq + A iq ip)) / 4;
+      (A ip ip - A iq iq - I * (A ip iq + A iq ip)) / 4,
+        (A ip ip + A iq iq - I * (A iq ip - A ip iq)) / 4]
+    (Matrix.of fun a y => ![(A ip (Sum.inr y) + I * A iq (Sum.inr y)) / 4,
+      (A ip (Sum.inr y) - I * A iq (Sum.inr y)) / 4] a)
+    (Matrix.of fun y a => ![(A (Sum.inr y) ip - I * A (Sum.inr y) iq) / 2,
+      (A (Sum.inr y) ip + I * A (Sum.inr y) iq) / 2] a)
+    ((1 / 2 : ℂ) • A.toBlocks₂₂)
+
+@[tmio T, powerlib_foundation] private theorem modal_C (s d : ℝ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    modU * (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0).map (algebraMap ℝ ℂ) * modV =
+      coreC s d B := by
+  ext (i | i) (j | j)
+  · fin_cases i <;> fin_cases j <;>
+      simp [modU, modV, coreC, slowFlowMatrix, Matrix.mul_apply, Fintype.sum_sum_type,
+        Fin.sum_univ_two, Complex.ext_iff] <;> (try refine ⟨?_, ?_⟩) <;> ring
+  · fin_cases i <;>
+      simp [modU, modV, coreC, slowFlowMatrix, Matrix.mul_apply, Fintype.sum_sum_type,
+        Fin.sum_univ_two, Complex.ext_iff, Matrix.one_apply] <;> refine ⟨?_, ?_⟩ <;> ring
+  · fin_cases j <;>
+      simp [modU, modV, coreC, slowFlowMatrix, Matrix.mul_apply, Fintype.sum_sum_type,
+        Fin.sum_univ_two, Complex.ext_iff, Matrix.one_apply]
+  · simp [modU, modV, coreC, slowFlowMatrix, Matrix.mul_apply, Fintype.sum_sum_type,
+      Fin.sum_univ_two, Matrix.one_apply, Matrix.toBlocks₂₂]
+
+@[tmio T, powerlib_foundation] private theorem modal_P (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    modU * ((1 / 2 : ℂ) • A) * modV = coreP A := by
+  ext (i | i) (j | j)
+  · fin_cases i <;> fin_cases j <;>
+      simp [modU, modV, coreP, Matrix.mul_apply, Fintype.sum_sum_type, Fin.sum_univ_two] <;>
+      ring_nf <;> simp [Complex.I_sq] <;> ring_nf
+  · fin_cases i <;>
+      simp [modU, modV, coreP, Matrix.mul_apply, Fintype.sum_sum_type, Fin.sum_univ_two,
+        Matrix.one_apply] <;> ring_nf
+  · fin_cases j <;>
+      simp [modU, modV, coreP, Matrix.mul_apply, Fintype.sum_sum_type, Fin.sum_univ_two,
+        Matrix.one_apply] <;> ring_nf
+  · simp [modU, modV, coreP, Matrix.mul_apply, Fintype.sum_sum_type, Fin.sum_univ_two,
+      Matrix.one_apply, Matrix.toBlocks₂₂]
+
+/-- **The harmonic data of a block core.** For `BlockAveraging.fullB s d ω A_s A B ε`
+(`BlockThirdOrderClosedForm.fullB_sd`), the data
+`coreData ω A_s A (B + diag(slowFlowMatrix s d 0, 0))` are `ν = ω/2`, the stable block `A_s`,
+`C = coreC s d B`, `A₊ = coreP A`, `A₋ = coreP Ā`. -/
+@[tmio T, powerlib_foundation] theorem coreData_eq (s d ω : ℝ) (As : Matrix Y Y ℝ)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) =
+      ⟨ω / 2, As, coreC s d B, coreP A, coreP (A.map star)⟩ := by
+  simp only [coreData, modal_C, modal_P]
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- The modal constant part is real: `conj C_ij = C_{σi σj}`. -/
+@[tmio T, powerlib_foundation] theorem coreC_star (s d : ℝ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (i j : Fin 2 ⊕ Y) :
+    star (coreC s d B i j) = coreC s d B (swapS i) (swapS j) := by
+  rcases i with i | i <;> rcases j with j | j
+  · fin_cases i <;> fin_cases j <;> simp [coreC, r0, r1, Complex.ext_iff]
+  · fin_cases i <;> simp [coreC, r0, r1, Complex.ext_iff]
+  · fin_cases j <;> simp [coreC, r0, r1, Complex.ext_iff]
+  · simp [coreC, Matrix.toBlocks₂₂]
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- The two harmonics of a real modulation are conjugate: `conj P_ij = M_{σi σj}` for
+`P = coreP A`, `M = coreP Ā`. -/
+@[tmio T, powerlib_foundation] theorem coreP_star (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (i j : Fin 2 ⊕ Y) : star (coreP A i j) = coreP (A.map star) (swapS i) (swapS j) := by
+  rcases i with i | i <;> rcases j with j | j
+  · fin_cases i <;> fin_cases j <;>
+      simp [coreP, r0, r1, star_div₀, star_mul', star_ofNat] <;> ring
+  · fin_cases i <;> simp [coreP, r0, r1, star_div₀, star_mul', star_ofNat] <;> ring
+  · fin_cases j <;> simp [coreP, r0, r1, star_div₀, star_mul', star_ofNat] <;> ring
+  · simp [coreP, star_div₀, star_mul', star_ofNat, Matrix.toBlocks₂₂]
+
+end Core
+
+/-! ## The second- and third-order quantities of a block core -/
+
+section CoreQuantities
+
+/-- The resolvents `(jmν − A_s)⁻¹` of a real stable block (`HData.res`). -/
+def resolvents (ν : ℝ) (As : Matrix Y Y ℝ) (m : ℤ) : Matrix Y Y ℂ :=
+  ((I * (m : ℂ) * (ν : ℂ)) • (1 : Matrix Y Y ℂ) - As.map (algebraMap ℝ ℂ))⁻¹
+
+/-- **The second- and third-order quantities of a block core in resolvent form, for every stable
+block.** For `BlockAveraging.fullB s d ω A_s A B ε` (any real `A_s`, any complex `A`, any real
+`B` on all four blocks) the quantities of `BlockThirdOrderClosedForm.core_third_order_sd`,
+`secondM` and `thirdK` of `coreData ω A_s A (B + diag(slowFlowMatrix s d 0, 0))`, are `resSecondM`
+and `resThirdK` of `ν = ω/2`, the matrix resolvents `(jmν − A_s)⁻¹` and the modal matrices
+`coreC s d B`, `coreP A`, `coreP Ā`. -/
+@[tmio T, powerlib_foundation] theorem core_resolvent_form (s d ω : ℝ) (As : Matrix Y Y ℝ)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) =
+        resSecondM (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A) (coreP (A.map star)) ∧
+      thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) =
+        resThirdK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A) (coreP (A.map star)) := by
+  rw [coreData_eq]
+  exact ⟨secondM_resolvent_form _ (coreC_star s d B) (coreP_star A),
+    thirdK_resolvent_form _ (coreC_star s d B) (coreP_star A)⟩
+
+/-- **The second- and third-order quantities of a block core with a diagonalizable stable
+block, as sums over its modes.** With `A_s = V diag(λ) W` (`W V = 1`, `Re λᵢ ≠ 0`):
+`secondM` and `thirdK` of the core are `resSecondM`, `resThirdK` of the diagonal resolvents
+`modalRes (ω/2) λ` and the modal matrices in the eigenbasis `stab W V (coreC s d B)`,
+`stab W V (coreP A)`, `stab W V (coreP Ā)`. -/
+@[tmio T, powerlib_foundation] theorem core_modal (s d ω : ℝ) {As : Matrix Y Y ℝ}
+    {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re ≠ 0)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) =
+        resSecondM (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+          (stab W V (coreP (A.map star))) ∧
+      thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) =
+        resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+          (stab W V (coreP (A.map star))) := by
+  rw [coreData_eq]
+  exact secondM_thirdK_modal _ hWV hAs hlam (coreC_star s d B) (coreP_star A)
+
+/-- **A diagonalizable stable block with `Re λᵢ < 0` contracts over every period**:
+`A_s = V diag(λ) W` (`W V = 1`) gives `ρ(e^{TA_s}) < 1` for `T > 0` (the eigenvalues of
+`e^{TA_s}` are `e^{Tλᵢ}`). -/
+@[tmio T, powerlib_foundation] theorem spectralRadius_expS_modal {As : Matrix Y Y ℝ}
+    {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0) {T : ℝ}
+    (hT : 0 < T) :
+    spectralRadius ℂ ((BlockAveraging.expS As T).map (algebraMap ℝ ℂ)) < 1 := by
+  have hVW : V * W = 1 := mul_eq_one_comm.mp hWV
+  set φ : Matrix Y Y ℝ →+* Matrix Y Y ℂ := (algebraMap ℝ ℂ).mapMatrix with hφ
+  have hφc : Continuous φ := continuous_id.matrix_map Complex.continuous_ofReal
+  have hVinv : V⁻¹ = W := Matrix.inv_eq_left_inv hWV
+  have hVu : IsUnit V :=
+    (Matrix.isUnit_iff_isUnit_det V).mpr (Matrix.isUnit_det_of_left_inverse hWV)
+  set e : Y → ℂ := fun i => Complex.exp ((T : ℂ) * lam i) with he
+  have hexp : (BlockAveraging.expS As T).map (algebraMap ℝ ℂ) = V * diagonal e * W := by
+    have h1 : (BlockAveraging.expS As T).map (algebraMap ℝ ℂ) =
+        NormedSpace.exp (φ (T • As)) := by
+      rw [BlockAveraging.expS]; exact NormedSpace.map_exp φ hφc (T • As)
+    have h2 : φ (T • As) = V * diagonal (fun i => (T : ℂ) * lam i) * V⁻¹ := by
+      have e1 : φ (T • As) = (T : ℂ) • As.map (algebraMap ℝ ℂ) := by
+        ext i j; simp [hφ]
+      have e2 : diagonal (fun i => (T : ℂ) * lam i) = (T : ℂ) • diagonal lam := by
+        rw [← diagonal_smul]; rfl
+      rw [e1, hAs, e2, hVinv, Matrix.mul_smul, Matrix.smul_mul]
+    rw [h1, h2, Matrix.exp_conj _ _ hVu, Matrix.exp_diagonal, Pi.exp_def, hVinv, he]
+    simp only [← Complex.exp_eq_exp_ℂ]
+  rw [hexp]
+  apply ForcedOrbit.spectralRadius_lt_one_of_eig
+  intro μ v hv hμ
+  have hz : W *ᵥ v ≠ 0 := by
+    intro h; apply hv
+    have : V *ᵥ (W *ᵥ v) = v := by simp [Matrix.mulVec_mulVec, hVW]
+    rw [← this, h, Matrix.mulVec_zero]
+  have hDz : diagonal e *ᵥ (W *ᵥ v) = μ • (W *ᵥ v) := by
+    have : W *ᵥ ((V * diagonal e * W) *ᵥ v) = diagonal e *ᵥ (W *ᵥ v) := by
+      simp only [Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hWV, Matrix.one_mul]
+    rw [← this, hμ, Matrix.mulVec_smul]
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hz
+  have h3 := congrFun hDz i
+  rw [mulVec_diagonal, Pi.smul_apply, smul_eq_mul] at h3
+  have hμe : μ = e i := (mul_right_cancel₀ hi h3).symm
+  rw [hμe, he, Complex.norm_exp, Complex.re_ofReal_mul, Real.exp_lt_one_iff]
+  exact mul_neg_of_pos_of_neg hT (hlam i)
+
+end CoreQuantities
+
+/-! ## The verdicts -/
+
+section Verdict
+
+open BlockAveraging (shiftRe shiftIm)
+open TwoToOne (left right)
+
+@[tmio T, powerlib_foundation] private theorem first_order_hyps {s d ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (hs : 0 < s - shiftRe B)
+    (hb : (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 =
+      ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2) :
+    (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0 ∧
+      ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ =
+        ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖ := by
+  obtain ⟨ha, hδ⟩ := ThirdOrderIdentification.first_order_data (s := s) (d := d) hω As A B hρ
+  refine ⟨by rw [ha]; linarith, ?_⟩
+  have h0 : ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ ^ 2 =
+      ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖ ^ 2 := by
+    linarith
+  exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h0
+
+/-- **Every block core on its degenerate first-order boundary, decided at third order in
+resolvent form.** For `BlockAveraging.fullB s d ω A_s A B ε` — the critical pair
+`−εs ± j(ω/2 − εd)`, any finite stable block with `ρ(e^{TA_s}) < 1` (`T = 2π/ω`), an arbitrary
+complex modulation `ε Re{A e^{jωt}}` and real constant part `εB` on all four blocks — on the
+first-order boundary `(s − shiftRe B)² + (d − shiftIm B)² = |g/2|²`, `s > shiftRe B`
+(`g = u A₁₁ r̄`) where `BlockCoreClosedForm.blockMixed s d ω A_s A B = 0`: the sign of
+`resThirdK (ω/2) (resolvents (ω/2) A_s) (coreC s d B) (coreP A) (coreP Ā)` decides, positive
+putting every Floquet multiplier inside the unit circle and negative giving Floquet
+instability, for all small `ε > 0` (`BlockThirdOrderClosedForm.core_third_order_sd`,
+`ThirdOrderIdentification.blockMixed_eq_secondM`, `core_resolvent_form`). -/
+@[tmio T, powerlib_foundation] theorem resolvent_third_order {s d ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (hs : 0 < s - shiftRe B)
+    (hb : (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 =
+      ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hm : BlockCoreClosedForm.blockMixed s d ω As A B = 0) :
+    (0 < resThirdK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A) (coreP (A.map star)) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (resThirdK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A) (coreP (A.map star)) <
+          0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω)) := by
+  obtain ⟨ha, hb'⟩ := first_order_hyps hω As A B hρ hs hb
+  have hm' := ThirdOrderIdentification.blockMixed_eq_secondM (s := s) (d := d) hω As A B hρ
+  have h := core_third_order_sd hω As A B hρ ha hb' (by linarith)
+  rwa [(core_resolvent_form s d ω As A B).2] at h
+
+/-- **A block core with a diagonalizable stable block on its degenerate first-order boundary,
+decided at third order by sums over the modes.** For `BlockAveraging.fullB s d ω A_s A B ε` with
+`A_s = V diag(λ) W` (`W V = 1`, complex `λᵢ`, `Re λᵢ < 0`), an arbitrary complex modulation
+`ε Re{A e^{jωt}}` and real constant part `εB`, on the first-order boundary
+`(s − shiftRe B)² + (d − shiftIm B)² = |g/2|²`, `s > shiftRe B`, with
+`BlockCoreClosedForm.blockMixed s d ω A_s A B = 0`: the sign of
+`resThirdK (ω/2) (modalRes (ω/2) λ) (stab W V (coreC s d B)) (stab W V (coreP A))
+(stab W V (coreP Ā))` — a finite sum over the modes (`path1_modalRes`, `pathSq_modalRes`,
+`path2_modalRes`) — decides: positive puts every Floquet multiplier inside the unit circle,
+negative gives Floquet instability, for all small `ε > 0`. -/
+@[tmio T, powerlib_foundation] theorem modal_third_order {s d ω : ℝ} (hω : 0 < ω)
+    {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hs : 0 < s - shiftRe B)
+    (hb : (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 =
+      ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hm : BlockCoreClosedForm.blockMixed s d ω As A B = 0) :
+    (0 < resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+        (stab W V (coreP (A.map star))) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+          (stab W V (coreP (A.map star))) < 0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω)) := by
+  have hρ := spectralRadius_expS_modal hWV hAs hlam (T := 2 * Real.pi / ω) (by positivity)
+  obtain ⟨ha, hb'⟩ := first_order_hyps hω As A B hρ hs hb
+  have hm' := ThirdOrderIdentification.blockMixed_eq_secondM (s := s) (d := d) hω As A B hρ
+  have h := core_third_order_sd hω As A B hρ ha hb' (by linarith)
+  rwa [(core_modal s d ω hWV hAs (fun i => (hlam i).ne) A B).2] at h
+
+/-- **The third-order verdict in physical coordinates for a diagonalizable stable block.** Let
+`Q A₀c P = diag(base(0, ω/2), A_s)` (`P Q = Q P = 1`), `A_s = V diag(λ) W` (`W V = 1`,
+`Re λᵢ < 0`), `A = Q A₁ P`, `B = Q A₀' P` (the modal modulation and constant part), on the
+first-order boundary `shiftRe B² + shiftIm B² = |g/2|²`, `shiftRe B < 0` (`g = u A₁₁ r̄`) with
+`blockMixed 0 0 ω A_s A B = 0`. Then the modal-sum quantity
+`resThirdK (ω/2) (modalRes (ω/2) λ) (stab W V (coreC 0 0 B)) (stab W V (coreP A))
+(stab W V (coreP Ā)) > 0` puts every Floquet multiplier of `A₀c + ε(A₀' + Re{A₁ e^{jωt}})` inside
+the unit circle and `< 0` gives Floquet instability, for all small `ε > 0`
+(`BlockThirdOrderClosedForm.physical_third_order`). -/
+@[tmio T, powerlib_foundation] theorem physical_modal_third_order {X : Type*} [Fintype X]
+    [DecidableEq X] {ω : ℝ} (hω : 0 < ω) {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ}
+    (hWV : W * V = 1) (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
+    (hlam : ∀ i, (lam i).re < 0) {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
+    (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix X X ℝ}
+    (hA0 : Q * A0c * P = fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) {A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    {B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (hA : Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ) = A) (hB : Q * A0' * P = B)
+    (hs : shiftRe B < 0)
+    (hb : shiftRe B ^ 2 + shiftIm B ^ 2 = ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hm : BlockCoreClosedForm.blockMixed 0 0 ω As A B = 0) :
+    (0 < resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B)) (stab W V (coreP A))
+        (stab W V (coreP (A.map star))) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B)) (stab W V (coreP A))
+          (stab W V (coreP (A.map star))) < 0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω)) := by
+  have h0 : B + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = B := by
+    ext (i | i) (j | j) <;> (try fin_cases i) <;> (try fin_cases j) <;> simp [slowFlowMatrix]
+  have hρ := spectralRadius_expS_modal hWV hAs hlam (T := 2 * Real.pi / ω) (by positivity)
+  obtain ⟨ha, hb'⟩ := first_order_hyps (s := 0) (d := 0) hω As A B hρ (by linarith)
+    (by rw [zero_sub, zero_sub, neg_sq, neg_sq]; exact hb)
+  have hm' := ThirdOrderIdentification.blockMixed_eq_secondM (s := 0) (d := 0) hω As A B hρ
+  have hK := (core_modal 0 0 ω hWV hAs (fun i => (hlam i).ne) A B).2
+  rw [h0] at ha hb' hm' hK
+  subst hA hB
+  have h := physical_third_order hω hPQ hQP As hA0 A0' A1 hρ ha hb' (by linarith)
+  rwa [hK] at h
+
+/-- **The second-order quantity of `BlockCoreClosedForm` in resolvent form, for every stable
+block**: `blockMixed s d ω A_s A B = 2 resSecondM (ω/2) (resolvents (ω/2) A_s) (coreC s d B)
+(coreP A) (coreP Ā)` when `ρ(e^{TA_s}) < 1` (`ThirdOrderIdentification.blockMixed_eq_secondM`,
+`core_resolvent_form`). -/
+@[tmio T, powerlib_foundation] theorem resolvent_blockMixed {s d ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
+    BlockCoreClosedForm.blockMixed s d ω As A B =
+      2 * resSecondM (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A)
+        (coreP (A.map star)) := by
+  rw [ThirdOrderIdentification.blockMixed_eq_secondM hω As A B hρ,
+    (core_resolvent_form s d ω As A B).1]
+
+/-- **The second-order quantity of `BlockCoreClosedForm` for a diagonalizable stable block, as
+a sum over its modes**: `blockMixed s d ω A_s A B = 2 resSecondM (ω/2) (modalRes (ω/2) λ)
+(stab W V (coreC s d B)) (stab W V (coreP A)) (stab W V (coreP Ā))` for `A_s = V diag(λ) W`,
+`W V = 1`, `Re λᵢ < 0`. -/
+@[tmio T, powerlib_foundation] theorem modal_blockMixed {s d ω : ℝ} (hω : 0 < ω)
+    {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    BlockCoreClosedForm.blockMixed s d ω As A B =
+      2 * resSecondM (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B))
+        (stab W V (coreP A)) (stab W V (coreP (A.map star))) := by
+  rw [ThirdOrderIdentification.blockMixed_eq_secondM hω As A B
+    (spectralRadius_expS_modal hWV hAs hlam (T := 2 * Real.pi / ω) (by positivity)),
+    (core_modal s d ω hWV hAs (fun i => (hlam i).ne) A B).1]
+
+/-- **The first-order boundary test by sums over the modes.** For a block core with a
+diagonalizable stable block (`A_s = V diag(λ) W`, `W V = 1`, `Re λᵢ < 0`) on the first-order
+boundary `(s − shiftRe B)² + (d − shiftIm B)² = |g/2|²`, `s > shiftRe B`: the sign of
+`resSecondM (ω/2) (modalRes (ω/2) λ) (stab W V (coreC s d B)) (stab W V (coreP A))
+(stab W V (coreP Ā)) = Re(ā₁a₂ − b̄₁b₂)` decides, positive putting every Floquet multiplier
+inside the unit circle and negative giving Floquet instability, for all small `ε > 0`
+(`BlockCoreClosedForm.block_boundary`, `modal_blockMixed`). -/
+@[tmio T, powerlib_foundation] theorem modal_block_boundary {s d ω : ℝ} (hω : 0 < ω)
+    {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hs : 0 < s - shiftRe B)
+    (hb : (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 =
+      ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2) :
+    (0 < resSecondM (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+        (stab W V (coreP (A.map star))) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (resSecondM (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+          (stab W V (coreP (A.map star))) < 0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω)) := by
+  have hρ := spectralRadius_expS_modal hWV hAs hlam (T := 2 * Real.pi / ω) (by positivity)
+  have h := BlockCoreClosedForm.block_boundary hω As A B hs hb hρ
+  rw [modal_blockMixed hω hWV hAs hlam A B] at h
+  exact ⟨fun hp => h.1 (by linarith), fun hn => h.2 (by linarith)⟩
+
+end Verdict
+
+end powerlib.ParametricResonance.ModalThirdOrder
