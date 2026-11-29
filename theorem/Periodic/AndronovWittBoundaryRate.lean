@@ -17,7 +17,8 @@ the nontrivial multipliers of modulus `ρ` are semisimple: the rate `−log ρ/T
 semisimple peripheral multipliers and fails at a Jordan block
 (`theorem/Periodic/BoundaryRateCycles.lean` gives both on explicit fields).
 
-* **Sufficiency** (`asymptoticPhase_of_norm_pow_le`, for `Df` Lipschitz). The solution is read at
+* **Sufficiency** (`asymptoticPhase_lipschitz_of_norm_pow_le`, `asymptoticPhase_of_norm_pow_le`,
+  for `Df` Lipschitz). The solution is read at
   the explicit times `τ(ξ) = T − w ⬝ (ξ − p)`, `w = Mᵀ f(p)/|f(p)|²`
   (`AndronovWittQuantitative.returnTime`): the map `F(ξ) = x(τ(ξ); ξ)` fixes `p`, has the linear
   part `M − f(p) wᵀ = DΠ(p)` and a quadratic remainder (`AndronovWittQuantitative.step_bounds`),
@@ -27,7 +28,10 @@ semisimple peripheral multipliers and fails at a Jordan block
   `|τ(Fᵏ ξ) − T| ≤ W ‖Fᵏ ξ − p‖`; the phase `θ = −Σ_j (τ(Fʲ ξ) − T)` has the tail
   `|t_k − kT + θ| ≤ C_θ qᵏ ‖ξ − p‖`, so `t ≤ (k + 1) T + O(‖ξ − p‖)` on `[t_k, t_{k+1}]` and
   `qᵏ ≤ E e^{−λt}` (`asymptoticPhase_of_samples_rate`, the sampling argument of
-  `AndronovWittRate.asymptoticPhase_rate_of_section` with the samples given).
+  `AndronovWittRate.asymptoticPhase_rate_of_section` with the samples given). The phase is a
+  Lipschitz function of `ξ`: `F` has the strict derivative `DΠ(p)`, whose eigenvalues have
+  modulus `≤ q < (1 + q)/2`, so `F` contracts differences at the rate `(1 + q)/2`
+  (`AndronovWittRate.exists_contraction_of_spectrum`) and `τ` is `W`-Lipschitz.
 * **Necessity** (`norm_sectionMatrix_pow_le_of_decay`, for `f` of class `C¹`). If the solutions
   from the ball about `p` approach the orbit like `C e^{−λt} ‖x(0) − p‖` (orbital distance only),
   the flow over `kT` has the derivative `Mᵏ` at `p` and the orbit is tangent to `f(p)` near `p`
@@ -52,15 +56,16 @@ Scope.
   (`T > 0`, not necessarily minimal), `f(x_*(0)) ≠ 0` for the necessity. Sufficiency needs `f`
   differentiable and globally `K`-Lipschitz with `Df` globally `L₂`-Lipschitz (the setting of
   `theorem/Periodic/AndronovWittQuantitative.lean`, which gives the quadratic remainder of `F`);
-  necessity needs `f` of class `C¹` and globally Lipschitz. A field that is only `C¹` is not
-  enough for sufficiency at the boundary in general (the remainder of `F` is then only
-  `o(‖ξ − p‖)`) and is not treated; for `λ < −log ρ/T` it is
-  `AndronovWittRate.andronov_witt_rate`. Fields without a global Lipschitz bound (cut off as in
-  `theorem/Periodic/LocalField.lean`) are not treated.
-* The rate is measured from `x_*(0)`: solutions with `‖x(0) − x_*(0)‖ < δ`, the phase `θ`
-  depends on the solution and satisfies `|θ| ≤ C ‖x(0) − x_*(0)‖`. The uniform version from every
-  point of the orbit and its Lipschitz dependence on `x(0)` (as in
-  `AndronovWittRate.asymptoticPhase_rate`) are not repeated. The constants of sufficiency are
+  necessity needs `f` of class `C¹` and globally Lipschitz. For a field that is only `C¹` the
+  remainder of `F` is only `o(‖ξ − p‖)`, for which the map statement fails in general
+  (`theorem/Map/ExactRate.lean`, Scope); sufficiency at the boundary is then not treated (for
+  `λ < −log ρ/T` it is `AndronovWittRate.andronov_witt_rate`). Fields without a global
+  Lipschitz bound (cut off as in `theorem/Periodic/LocalField.lean`) are not treated.
+* The rate is measured from `x_*(0)`: solutions with `‖x(0) − x_*(0)‖ < δ`; the phase is a
+  Lipschitz function `Θ(x(0))`, `Θ(x_*(0)) = 0` (in the criterion: a phase `θ` of each solution
+  with `|θ| ≤ C ‖x(0) − x_*(0)‖`). The uniform version from every point `x_*(σ)` of the orbit and
+  the orbital-distance form from the whole orbit (as in `AndronovWittRate.asymptoticPhase_rate`,
+  `AndronovWittRate.infDist_orbit_rate`) are not repeated. The constants of sufficiency are
   explicit in the proof (radius `min(r/(2M + 1), q(1 − q)/(4c₂M² + 1))`, `r = T/(2(W + 1))`,
   `c₂` = `AndronovWittQuantitative.curvature`) but not stated.
 * Generic mathematics; no model family.
@@ -76,8 +81,9 @@ and to fail at a Jordan block; neither is proved)").
 Results.
 * `asymptoticPhase_of_samples_rate` — the asymptotic phase at the exact rate `λ = −log q/T` from
   samples `‖Πᵏ(x(0)) − p‖ ≤ C₁ qᵏ d` of a solution at accumulated return times.
-* `asymptoticPhase_of_norm_pow_le` — sufficiency: `‖DΠ(p)ᵏ‖ ≤ M e^{−λkT}` gives the asymptotic
-  phase at the rate `λ`.
+* `asymptoticPhase_lipschitz_of_norm_pow_le`, `asymptoticPhase_of_norm_pow_le` — sufficiency:
+  `‖DΠ(p)ᵏ‖ ≤ M e^{−λkT}` gives the asymptotic phase at the rate `λ`, a Lipschitz function of
+  the initial state.
 * `norm_sectionMatrix_pow_le_of_decay` — necessity: orbital decay at the rate `λ` gives
   `‖DΠ(p)ᵏ‖ ≤ max(‖P‖ |C|, 1) e^{−λkT}`.
 * **The theorem**: `boundaryRate_iff` (phase form ⇔ power bound, orbital form ⇔ power bound),
@@ -273,22 +279,81 @@ since the crossing times satisfy `t_k = kT − θ + O(qᵏ)`. -/
 
 /-! ## Sufficiency -/
 
-/-- **Sufficiency: a power-bounded Poincaré Jacobian gives the asymptotic phase at the rate
-`λ`.** Let `x_*` be a `T`-periodic solution of `ẋ = f(x)`, `f` differentiable and globally
-`K`-Lipschitz with `L₂`-Lipschitz derivative, and let the Poincaré Jacobian
+/-- `|w ⬝ y| ≤ (Σᵢ |wᵢ|) ‖y‖` in the sup norm. -/
+@[tmio T, powerlib_foundation] private theorem abs_dotProduct_le_sum (w y : Fin n → ℝ) :
+    |w ⬝ᵥ y| ≤ (∑ i, |w i|) * ‖y‖ := by
+  rw [dotProduct, Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_left (by simpa [Real.norm_eq_abs] using norm_le_pi_norm y i)
+    (abs_nonneg _)
+
+/-- The solution read at the explicit time `T − w ⬝ (ξ − p)` has the strict derivative
+`M − f(p) wᵀ` at `p = x_*(0)`. -/
+@[tmio T, powerlib_foundation] private theorem hasStrictFDerivAt_timeShift (hf : ContDiff ℝ 1 f)
+    (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
+    {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (w : Fin n → ℝ) :
+    HasStrictFDerivAt (poincareMap hfK (AndronovWittQuantitative.returnTime T w (xs 0)))
+      (Matrix.toLin' (monodromy (variationalMatrix f xs) T 0 -
+        vecMulVec (f (xs 0)) w)).toContinuousLinearMap (xs 0) := by
+  set p := xs 0 with hp
+  set τ := AndronovWittQuantitative.returnTime T w p with hτ
+  have hfix : xs T = p := by simpa using hper 0
+  have hFlD := hasStrictFDerivAt_flow_prod hf hfK hxs hT
+  rw [show f (xs T) = f p by rw [hfix]] at hFlD
+  have hτD : HasStrictFDerivAt τ (-dotCLM w) p := by
+    have e : τ = fun ξ => (T + dotCLM w p) - dotCLM w ξ := by
+      funext ξ
+      simp only [hτ, AndronovWittQuantitative.returnTime, dotCLM_apply, dotProduct_sub]
+      ring
+    rw [e]
+    exact (hasStrictFDerivAt_const _ p).sub (dotCLM w).hasStrictFDerivAt |>.congr_fderiv
+      (by simp)
+  have hτp : τ p = T := by simp [hτ, AndronovWittQuantitative.returnTime]
+  have hpair : HasStrictFDerivAt (fun ξ : Fin n → ℝ => (ξ, τ ξ))
+      ((ContinuousLinearMap.id ℝ (Fin n → ℝ)).prod (-dotCLM w)) p :=
+    (hasStrictFDerivAt_id p).prodMk hτD
+  have hcomp := HasStrictFDerivAt.comp p (hτp ▸ hFlD : HasStrictFDerivAt
+    (fun q : (Fin n → ℝ) × ℝ =>
+      flow (G := fun _ => f) (hfK.continuous.comp continuous_snd) (fun _ => hfK) 0 q.1 q.2) _
+        (p, τ p)) hpair
+  refine hcomp.congr_fderiv ?_
+  ext1 e
+  have hMT : transition (variationalMatrix f xs) (τ p) 0 =
+      monodromy (variationalMatrix f xs) T 0 := by
+    rw [hτp, monodromy, zero_add]
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.prod_apply,
+    ContinuousLinearMap.id_apply, _root_.add_apply, ContinuousLinearMap.coe_fst',
+    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_snd',
+    LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply, _root_.neg_apply,
+    dotCLM_apply, hMT]
+  have hv : vecMulVec (f p) w *ᵥ e = (w ⬝ᵥ e) • f p := by
+    funext i
+    simp only [Matrix.mulVec, dotProduct, vecMulVec_apply, Pi.smul_apply, smul_eq_mul,
+      Finset.sum_mul]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    ring
+  rw [Matrix.sub_mulVec, hv, sub_eq_add_neg, neg_smul]
+
+/-- **Sufficiency, with a Lipschitz asymptotic phase: a power-bounded Poincaré Jacobian gives
+the rate `λ`.** Let `x_*` be a `T`-periodic solution of `ẋ = f(x)`, `f` differentiable and
+globally `K`-Lipschitz with `L₂`-Lipschitz derivative, and let the Poincaré Jacobian
 `DΠ(p) = sectionMatrix M f(p)`, `p = x_*(0)`, satisfy `‖DΠ(p)ᵏ‖ ≤ M₀ e^{−λkT}` for all `k`,
-`λ > 0`. Then there are `δ > 0`, `C ≥ 0` such that every solution `x` on `[0, ∞)` with
-`‖x(0) − p‖ < δ` has a phase `θ`, `|θ| ≤ C ‖x(0) − p‖`, with
-`‖x(t) − x_*(t + θ)‖ ≤ C e^{−λt} ‖x(0) − p‖` for all `t ≥ 0`. -/
-@[tmio T, powerlib_foundation] theorem asymptoticPhase_of_norm_pow_le (hfd : Differentiable ℝ f)
-    (hfK : LipschitzWith K f) (hL : LipschitzWith L₂ (fderiv ℝ f)) {xs : ℝ → Fin n → ℝ}
-    (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T) (hper : Periodic xs T)
-    {lam M₀ : ℝ} (hlam : 0 < lam)
+`λ > 0`. Then there are `δ > 0`, `C, L ≥ 0` and a phase function `Θ` with `Θ(p) = 0`,
+`L`-Lipschitz on the ball `‖ξ − p‖ < δ`, such that every solution `x` on `[0, ∞)` with
+`‖x(0) − p‖ < δ` satisfies `‖x(t) − x_*(t + Θ(x(0)))‖ ≤ C e^{−λt} ‖x(0) − p‖` for `t ≥ 0`. The
+phase is `Θ(ξ) = −Σ_j (τ(Fʲ ξ) − T)` for the time-shift map `F` of
+`AndronovWittQuantitative.returnTime`. -/
+@[tmio T, powerlib_foundation] theorem asymptoticPhase_lipschitz_of_norm_pow_le
+    (hfd : Differentiable ℝ f) (hfK : LipschitzWith K f) (hL : LipschitzWith L₂ (fderiv ℝ f))
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    (hper : Periodic xs T) {lam M₀ : ℝ} (hlam : 0 < lam)
     (hpow : ∀ k : ℕ, ‖(sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0))) ^ k‖ ≤
       M₀ * Real.exp (-(lam * T)) ^ k) :
-    ∃ δ C : ℝ, 0 < δ ∧ 0 ≤ C ∧ ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
-      ‖x 0 - xs 0‖ < δ → ∃ θ : ℝ, |θ| ≤ C * ‖x 0 - xs 0‖ ∧
-        ∀ t, 0 ≤ t → ‖x t - xs (t + θ)‖ ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs 0‖ := by
+    ∃ δ C L : ℝ, 0 < δ ∧ 0 ≤ C ∧ 0 ≤ L ∧ ∃ Θ : (Fin n → ℝ) → ℝ, Θ (xs 0) = 0 ∧
+      (∀ ξ ξ', ‖ξ - xs 0‖ < δ → ‖ξ' - xs 0‖ < δ → |Θ ξ - Θ ξ'| ≤ L * ‖ξ - ξ'‖) ∧
+      ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) → ‖x 0 - xs 0‖ < δ →
+        ∀ t, 0 ≤ t → ‖x t - xs (t + Θ (x 0))‖ ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs 0‖ := by
   have hf : ContDiff ℝ 1 f := contDiff_one_iff_fderiv.2 ⟨hfd, hL.continuous⟩
   set p := xs 0 with hp
   set v := f p with hv
@@ -325,56 +390,134 @@ since the crossing times satisfy `t_k = kT − θ + O(qᵏ)`. -/
     have h := AndronovWittQuantitative.step_bounds hfd hfK hL hxs hT hper w (W := W) le_rfl
       (ξ := ξ) ((mul_le_mul_of_nonneg_left hξ hW0).trans hWr)
     exact ⟨h.1, by rw [← hSD]; exact h.2.2⟩
+  have hFp : F p = p := (Map.hasFDerivAt_of_norm_sub_le_sq hr0 fun ξ hξ => (hstep ξ hξ).2).1
   -- the radius of the rate
-  set δ := min (r / (2 * M' + 1)) (q * (1 - q) / (4 * c₂ * M' ^ 2 + 1)) with hδ
-  have hδ0 : 0 < δ := lt_min (by positivity) (by positivity)
-  have hδr : 2 * M' * δ ≤ r := by
-    have h1 : δ ≤ r / (2 * M' + 1) := min_le_left _ _
-    have h2 : (2 * M' + 1) * δ ≤ r := by rwa [le_div_iff₀' (by positivity)] at h1
+  set δ₁ := min (r / (2 * M' + 1)) (q * (1 - q) / (4 * c₂ * M' ^ 2 + 1)) with hδ₁
+  have hδ₁0 : 0 < δ₁ := lt_min (by positivity) (by positivity)
+  have hδr : 2 * M' * δ₁ ≤ r := by
+    have h1 : δ₁ ≤ r / (2 * M' + 1) := min_le_left _ _
+    have h2 : (2 * M' + 1) * δ₁ ≤ r := by rwa [le_div_iff₀' (by positivity)] at h1
     nlinarith
-  have hδc : 4 * c₂ * M' ^ 2 * δ ≤ q * (1 - q) := by
-    have h1 : δ ≤ q * (1 - q) / (4 * c₂ * M' ^ 2 + 1) := min_le_right _ _
-    have h2 : (4 * c₂ * M' ^ 2 + 1) * δ ≤ q * (1 - q) := by
+  have hδc : 4 * c₂ * M' ^ 2 * δ₁ ≤ q * (1 - q) := by
+    have h1 : δ₁ ≤ q * (1 - q) / (4 * c₂ * M' ^ 2 + 1) := min_le_right _ _
+    have h2 : (4 * c₂ * M' ^ 2 + 1) * δ₁ ≤ q * (1 - q) := by
       rwa [le_div_iff₀' (by positivity)] at h1
     nlinarith
+  have hdecay : ∀ ξ, ‖ξ - p‖ ≤ δ₁ → ∀ k : ℕ, ‖F^[k] ξ - p‖ ≤ 2 * M' * q ^ k * ‖ξ - p‖ :=
+    fun ξ hξ k => Map.norm_iterate_sub_le_of_norm_pow_le hc₂0 (fun ξ hξ => (hstep ξ hξ).2) hq0
+      hq1 hM'0 hpow' hδr hδc hξ k
+  have hτL : ∀ ξ, ‖ξ - p‖ ≤ δ₁ → ∀ k : ℕ, |τ (F^[k] ξ) - T| ≤ W * ‖F^[k] ξ - p‖ :=
+    fun ξ hξ k => by
+      refine (hstep _ ?_).1
+      refine (hdecay ξ hξ k).trans (le_trans ?_ hδr)
+      have h1 : q ^ k ≤ 1 := pow_le_one₀ hq0.le hq1.le
+      have h2 : 2 * M' * q ^ k ≤ 2 * M' := by nlinarith
+      calc 2 * M' * q ^ k * ‖ξ - p‖ ≤ 2 * M' * ‖ξ - p‖ :=
+            mul_le_mul_of_nonneg_right h2 (norm_nonneg _)
+        _ ≤ 2 * M' * δ₁ := mul_le_mul_of_nonneg_left hξ (by positivity)
+  -- the contraction of differences, at the rate `(1 + q)/2`
+  have hspec : ∀ μ ∈ spectrum ℂ (S.map (algebraMap ℝ ℂ)), ‖μ‖ < (1 + q) / 2 := fun μ hμ =>
+    (((LTI.exists_norm_pow_le_iff_real S hq0).1 ⟨M', hpow'⟩).1 μ hμ).trans_lt (by linarith)
+  have hFD : HasStrictFDerivAt F (Matrix.toLin' S).toContinuousLinearMap p := by
+    rw [← hSD]; exact hasStrictFDerivAt_timeShift hf hfK hxs hT hper w
+  obtain ⟨r₁, N, hr₁, hN, hcon⟩ := AndronovWittRate.exists_contraction_of_spectrum hFD hFp
+    (by positivity) (by linarith) hspec
+  set q' := (1 + q) / 2 with hq'
+  have hq'0 : 0 < q' := by positivity
+  have hq'1 : q' < 1 := by linarith
+  -- the phase
+  set Θ : (Fin n → ℝ) → ℝ := fun ξ => -∑' j : ℕ, (τ (F^[j] ξ) - T) with hΘ
+  set δ := min δ₁ r₁ with hδ
+  have hδ0 : 0 < δ := lt_min hδ₁0 hr₁
+  have hsum : ∀ ξ, ‖ξ - p‖ < δ → Summable fun j : ℕ => τ (F^[j] ξ) - T := fun ξ hξ =>
+    Summable.of_norm_bounded
+      ((summable_geometric_of_lt_one hq0.le hq1).mul_left (W * (2 * M' * ‖ξ - p‖)))
+      fun j => by
+        rw [Real.norm_eq_abs]
+        refine (hτL ξ (hξ.le.trans (min_le_left _ _)) j).trans ?_
+        calc W * ‖F^[j] ξ - p‖ ≤ W * (2 * M' * q ^ j * ‖ξ - p‖) :=
+              mul_le_mul_of_nonneg_left (hdecay ξ (hξ.le.trans (min_le_left _ _)) j) hW0
+          _ = W * (2 * M' * ‖ξ - p‖) * q ^ j := by ring
+  have hΘp : Θ p = 0 := by
+    simp [hΘ, Function.iterate_fixed hFp, hτ, AndronovWittQuantitative.returnTime]
+  set Lθ := W * N / (1 - q') with hLθ
+  have hLθ0 : 0 ≤ Lθ := by
+    have : 0 < 1 - q' := by linarith
+    positivity
+  have hΘL : ∀ ξ ξ', ‖ξ - p‖ < δ → ‖ξ' - p‖ < δ → |Θ ξ - Θ ξ'| ≤ Lθ * ‖ξ - ξ'‖ :=
+    fun ξ ξ' hξ hξ' => by
+      have e : Θ ξ - Θ ξ' = ∑' j : ℕ, (τ (F^[j] ξ') - τ (F^[j] ξ)) := by
+        rw [show (fun j : ℕ => τ (F^[j] ξ') - τ (F^[j] ξ)) =
+          fun j => (τ (F^[j] ξ') - T) - (τ (F^[j] ξ) - T) from funext fun j => by ring]
+        rw [(hsum ξ' hξ').tsum_sub (hsum ξ hξ)]; simp only [hΘ]; ring
+      rw [e]
+      have hg : HasSum (fun j : ℕ => W * N * ‖ξ - ξ'‖ * q' ^ j)
+          (W * N * ‖ξ - ξ'‖ * (1 - q')⁻¹) :=
+        (hasSum_geometric_of_lt_one hq'0.le hq'1).mul_left _
+      have h := tsum_of_norm_bounded (f := fun j : ℕ => τ (F^[j] ξ') - τ (F^[j] ξ)) hg
+        fun j => by
+          rw [Real.norm_eq_abs]
+          have hτd : τ (F^[j] ξ') - τ (F^[j] ξ) = w ⬝ᵥ (F^[j] ξ - F^[j] ξ') := by
+            simp only [hτ, AndronovWittQuantitative.returnTime, dotProduct_sub]; ring
+          rw [hτd]
+          refine (abs_dotProduct_le_sum w _).trans ?_
+          have hc := hcon ξ ξ' (hξ.trans_le (min_le_right _ _))
+            (hξ'.trans_le (min_le_right _ _)) j
+          calc W * ‖F^[j] ξ - F^[j] ξ'‖ ≤ W * (N * q' ^ j * ‖ξ - ξ'‖) :=
+                mul_le_mul_of_nonneg_left hc hW0
+            _ = W * N * ‖ξ - ξ'‖ * q' ^ j := by ring
+      rw [Real.norm_eq_abs] at h
+      calc _ ≤ _ := h
+        _ = Lθ * ‖ξ - ξ'‖ := by rw [hLθ]; field_simp
+  -- the rate
   obtain ⟨B, hB0, hB⟩ := exists_bound_orbit hf hxs hT hper
   set Cθ := W * (2 * M') / (1 - q) with hCθ
   set Cs := Real.exp (K * (3 * T / 2)) * (2 * M' + B * Cθ) *
-    Real.exp (lam * (T + 2 * Cθ * δ)) with hCs
+    Real.exp (lam * (T + 2 * Cθ * δ₁)) with hCs
   have hCθ0 : 0 ≤ Cθ := by positivity
   have hCs0 : 0 ≤ Cs := by positivity
-  refine ⟨δ, max Cθ Cs, hδ0, le_max_of_le_left hCθ0, fun x hx hx0 => ?_⟩
+  refine ⟨δ, Cs, Lθ, hδ0, hCs0, hLθ0, Θ, hΘp, hΘL, fun x hx hx0 t ht => ?_⟩
   set d := ‖x 0 - p‖ with hd
   have hd0 : 0 ≤ d := norm_nonneg _
-  have hy : ∀ k : ℕ, ‖F^[k] (x 0) - p‖ ≤ 2 * M' * q ^ k * d := fun k =>
-    Map.norm_iterate_sub_le_of_norm_pow_le hc₂0 (fun ξ hξ => (hstep ξ hξ).2) hq0 hq1 hM'0
-      hpow' hδr hδc hx0.le k
-  have hτL : ∀ k : ℕ, |τ (F^[k] (x 0)) - T| ≤ W * ‖F^[k] (x 0) - p‖ := fun k => by
-    refine (hstep _ ?_).1
-    refine (hy k).trans (le_trans ?_ hδr)
-    have h1 : q ^ k ≤ 1 := pow_le_one₀ hq0.le hq1.le
-    have h2 : 2 * M' * q ^ k ≤ 2 * M' := by nlinarith
-    calc 2 * M' * q ^ k * d ≤ 2 * M' * d := mul_le_mul_of_nonneg_right h2 hd0
-      _ ≤ 2 * M' * δ := mul_le_mul_of_nonneg_left hx0.le (by positivity)
+  have hdδ : d ≤ δ₁ := hx0.le.trans (min_le_left _ _)
   have hsmall : W * (2 * M') * d ≤ T / 2 := by
-    calc W * (2 * M') * d ≤ W * (2 * M' * δ) := by
+    calc W * (2 * M') * d ≤ W * (2 * M' * δ₁) := by
           rw [mul_assoc]; exact mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left hx0.le (by positivity)) hW0
+            (mul_le_mul_of_nonneg_left hdδ (by positivity)) hW0
       _ ≤ W * r := mul_le_mul_of_nonneg_left hδr hW0
       _ ≤ T / 2 := hWr
-  obtain ⟨hθ, hrate⟩ := asymptoticPhase_of_samples_rate hfK hxs hT hper hB0 hB τ hx hlam
-    (by positivity : (0 : ℝ) ≤ 2 * M') hW0 hd0 hx0.le hsmall
-    (fun k => by have := hy k; rwa [mul_assoc (2 * M')] at this ⊢) hτL
-  refine ⟨-∑' j : ℕ, (τ (F^[j] (x 0)) - T), ?_, fun t ht => ?_⟩
-  · rw [abs_neg]
-    exact hθ.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hd0)
-  · rw [← sub_eq_add_neg]
-    refine (hrate t ht).trans ?_
-    have h1 : Real.exp (K * (3 * T / 2)) * (2 * M' + B * (W * (2 * M') / (1 - q))) *
-        Real.exp (lam * (T + 2 * (W * (2 * M') / (1 - q)) * δ)) = Cs := by rw [hCs, hCθ]
-    rw [h1]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_right _ _)
-      (Real.exp_pos _).le) hd0
+  obtain ⟨-, hrate⟩ := asymptoticPhase_of_samples_rate hfK hxs hT hper hB0 hB τ hx hlam
+    (by positivity : (0 : ℝ) ≤ 2 * M') hW0 hd0 hdδ hsmall
+    (fun k => by have := hdecay (x 0) hdδ k; rwa [mul_assoc (2 * M')] at this ⊢)
+    (hτL (x 0) hdδ)
+  have e : t + Θ (x 0) = t - ∑' j : ℕ, (τ (F^[j] (x 0)) - T) := by
+    simp only [hΘ]; ring
+  rw [e]
+  refine (hrate t ht).trans_eq ?_
+  rw [hCs, hCθ]
+
+/-- **Sufficiency: a power-bounded Poincaré Jacobian gives the asymptotic phase at the rate
+`λ`.** Under the hypotheses of `asymptoticPhase_lipschitz_of_norm_pow_le` there are `δ > 0`,
+`C ≥ 0` such that every solution `x` on `[0, ∞)` with `‖x(0) − p‖ < δ` has a phase `θ`,
+`|θ| ≤ C ‖x(0) − p‖`, with `‖x(t) − x_*(t + θ)‖ ≤ C e^{−λt} ‖x(0) − p‖` for all `t ≥ 0`. -/
+@[tmio T, powerlib_foundation] theorem asymptoticPhase_of_norm_pow_le (hfd : Differentiable ℝ f)
+    (hfK : LipschitzWith K f) (hL : LipschitzWith L₂ (fderiv ℝ f)) {xs : ℝ → Fin n → ℝ}
+    (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T) (hper : Periodic xs T)
+    {lam M₀ : ℝ} (hlam : 0 < lam)
+    (hpow : ∀ k : ℕ, ‖(sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0))) ^ k‖ ≤
+      M₀ * Real.exp (-(lam * T)) ^ k) :
+    ∃ δ C : ℝ, 0 < δ ∧ 0 ≤ C ∧ ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+      ‖x 0 - xs 0‖ < δ → ∃ θ : ℝ, |θ| ≤ C * ‖x 0 - xs 0‖ ∧
+        ∀ t, 0 ≤ t → ‖x t - xs (t + θ)‖ ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs 0‖ := by
+  obtain ⟨δ, C, L, hδ, hC, hL0, Θ, hΘp, hΘL, hrate⟩ :=
+    asymptoticPhase_lipschitz_of_norm_pow_le hfd hfK hL hxs hT hper hlam hpow
+  refine ⟨δ, max C L, hδ, le_max_of_le_left hC, fun x hx hx0 => ⟨Θ (x 0), ?_, fun t ht => ?_⟩⟩
+  · have h := hΘL (x 0) (xs 0) hx0 (by simpa using hδ)
+    rw [hΘp, sub_zero] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+  · refine (hrate x hx hx0 t ht).trans ?_
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _)
+      (Real.exp_pos _).le) (norm_nonneg _)
 
 /-! ## Necessity -/
 
