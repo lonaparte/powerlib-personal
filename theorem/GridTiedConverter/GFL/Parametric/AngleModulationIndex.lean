@@ -76,7 +76,7 @@ deviation `η = y − w e₁`, plus `εA₀'`. -/
       p.jac (p.xs + (y - (ε * Real.cos (ω * t)) • e0)) + ε • A0' := by
   have hq : (p.xs + y, (0 : ℝ) + ε * (1 * Real.cos (ω * t))).1 2 ≠ 0 := by
     simpa [xs, add_comm] using hy
-  simp only [ParametricResonance.ForcedOrbit.smJ]
+  simp only [ParametricResonance.ForcedOrbit.smJ, ParametricResonance.ForcedOrbit.smJV, smul_eq_mul]
   rw [p.matX_afield hq]
   simp [add_sub_assoc]
 
@@ -126,12 +126,8 @@ deviation `η = y − w e₁`, plus `εA₀'`. -/
           rw [← sub_add_sub_cancel q' q (p.xs, 0)]; exact norm_add_le _ _
       _ ≤ R / 3 + R / 3 := add_le_add (hq'.trans hξ) hqd
       _ ≤ R := by linarith
-  have hqball : q ∈ closedBall (p.xs, (0 : ℝ)) R := hball q (mem_closedBall_self (norm_nonneg _))
-  have ht := ParametricResonance.ForcedOrbit.taylor_sub hKL
-    (fun q' hq' => hd q' (hball q' hq'))
-    (fun q' hq' => hl q' (hball q' hq') q hqball) le_rfl
-    (q1 := q + (ξ, 0)) (q2 := q)
-    (by simp) (by simp)
+  have ht := ParametricResonance.ForcedOrbit.quad_remainder hKL hd hl (a := q) (h := (ξ, 0))
+    (by rw [ParametricResonance.ForcedOrbit.norm_prod_zero]; exact hball)
   have hm := ParametricResonance.ForcedOrbit.matX_mulVec p.afield q ξ
   have hy2' : |y t 2| < 1 := by
     have h1 : |y t 2| ≤ ‖y t‖ := by rw [← Real.norm_eq_abs]; exact norm_le_pi_norm (y t) 2
@@ -153,7 +149,7 @@ deviation `η = y − w e₁`, plus `εA₀'`. -/
     simp [hqdef, add_sub_assoc]
   rw [e1] at hm
   have e2 : q + (ξ, 0) = (p.xs + y t + ξ, ε * Real.cos (ω * t)) := by simp [hqdef]
-  rw [add_sub_cancel_left, ParametricResonance.ForcedOrbit.norm_prod_zero, ← hm, e2] at ht
+  rw [ParametricResonance.ForcedOrbit.norm_prod_zero, ← hm, e2] at ht
   set Jq := p.jac (p.xs + (y t - (ε * Real.cos (ω * t)) • e0))
   have key : p.afield (p.xs + y t + ξ, ε * Real.cos (ω * t)) -
       p.afield (p.xs + y t, ε * Real.cos (ω * t)) -
@@ -166,7 +162,7 @@ deviation `η = y − w e₁`, plus `εA₀'`. -/
   calc _ ≤ ‖p.afield (p.xs + y t + ξ, ε * Real.cos (ω * t)) - p.afield q - Jq *ᵥ ξ‖ +
         ‖(Jq - p.A0 - ε • TwoToOne.modReal (p.gA1 (p.zc (ω * I))) ω t) *ᵥ ξ‖ :=
         norm_add_le _ _
-    _ ≤ KL * ‖ξ‖ * ‖ξ‖ + K * ε ^ 2 * ‖ξ‖ := by
+    _ ≤ KL * ‖ξ‖ ^ 2 + K * ε ^ 2 * ‖ξ‖ := by
         gcongr
         exact (Matrix.linfty_opNorm_mulVec _ _).trans (by gcongr)
     _ = K * ε ^ 2 * ‖ξ‖ + KL * ‖ξ‖ ^ 2 := by ring

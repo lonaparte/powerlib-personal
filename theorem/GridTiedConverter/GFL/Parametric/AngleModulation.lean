@@ -403,7 +403,7 @@ def R (η : Fin 4 → ℝ) : Fin 4 → ℝ := ![p.kp * p.R2 η, p.R2 η, p.R3 η
         simpa using p.contDiffAt_afield (n := 2) hq
       exact hc.comp (0 : Fin 4 → ℝ) ((contDiffAt_const.add contDiffAt_id).prodMk contDiffAt_const)
     exact h1.sub hLc.contDiffAt
-  obtain ⟨r, K, hr, hK, hd, hl⟩ := ParametricResonance.ForcedOrbit.exists_taylor_ball hG2
+  obtain ⟨r, K, hr, hK, hd, hl⟩ := ParametricResonance.ForcedOrbit.exists_lipschitz_ball hG2
   have hG0 : G 0 = 0 := by
     have := p.field_xs hs
     rw [p.field_eq_afield _ 0] at this
@@ -411,11 +411,10 @@ def R (η : Fin 4 → ℝ) : Fin 4 → ℝ := ![p.kp * p.R2 η, p.R2 η, p.R3 η
   refine Asymptotics.IsBigO.of_bound K ?_
   filter_upwards [Metric.closedBall_mem_nhds (0 : Fin 4 → ℝ) hr] with η hη
   have hη' : ‖η‖ ≤ r := by simpa using hη
-  have ht := ParametricResonance.ForcedOrbit.taylor_sub hK hd hl hη'
-    (q1 := η) (q2 := 0) (by simp) (by simp)
+  have ht := ParametricResonance.ForcedOrbit.quad_remainder hK hd hl (a := 0) (h := η)
+    (Metric.closedBall_subset_closedBall (by simpa using hη'))
   rw [hRG, norm_pow, norm_norm]
-  calc ‖G η‖ ≤ K * ‖η‖ * ‖η‖ := by simpa [hG0, hd0.fderiv] using ht
-    _ = K * ‖η‖ ^ 2 := by ring
+  simpa [hG0, hd0.fderiv] using ht
 
 /-- `∂R/∂η` at `η`, in closed form: the PLL rows `k_{p,PLL}·(V₀[cos δ₀ − cos(δ₀ + η₁)], 0, 0, 0)`,
 `(V₀[cos δ₀ − cos(δ₀ + η₁)], 0, 0, 0)` and the dc row. -/
@@ -759,8 +758,8 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   ext i j
   have h1 := ParametricResonance.ForcedOrbit.hasDerivAt_matX_line hF2 ((0 : Fin 4 → ℝ), (1 : ℝ)) i j
   have h2 := ParametricResonance.ForcedOrbit.hasDerivAt_matX_line hF2 (-e0, (0 : ℝ)) i j
-  have heq : (fun t : ℝ => ((matX p.afield ((p.xs, (0 : ℝ)) + t • ((0 : Fin 4 → ℝ), (1 : ℝ))) i j :
-      ℝ) : ℂ)) = fun t => ((matX p.afield ((p.xs, (0 : ℝ)) + t • (-e0, (0 : ℝ))) i j : ℝ) : ℂ) := by
+  have heq : (fun t : ℝ => matX p.afield ((p.xs, (0 : ℝ)) + t • ((0 : Fin 4 → ℝ), (1 : ℝ))) i j) =
+      fun t => matX p.afield ((p.xs, (0 : ℝ)) + t • (-e0, (0 : ℝ))) i j := by
     funext t
     have e1 : ((p.xs, (0 : ℝ)) + t • ((0 : Fin 4 → ℝ), (1 : ℝ))) = (p.xs, t) := by
       ext <;> simp
@@ -769,7 +768,7 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
     rw [e1, e2, p.matX_afield (by simp [xs]), p.matX_afield (by simp [xs, e0])]
     simp
   rw [heq] at h1
-  have h := Complex.ofReal_injective (h1.unique h2)
+  have h := h1.unique h2
   have e1 : smM1 p.afield (p.xs, 0) i j = LinearMap.toMatrix'
       ((fderiv ℝ (ParametricResonance.ForcedOrbit.jacX p.afield) (p.xs, 0) ((0 : Fin 4 → ℝ), (1 : ℝ)) :
         (Fin 4 → ℝ) →L[ℝ] (Fin 4 → ℝ)) : (Fin 4 → ℝ) →ₗ[ℝ] (Fin 4 → ℝ)) i j := rfl

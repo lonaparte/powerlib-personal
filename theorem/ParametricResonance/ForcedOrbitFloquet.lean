@@ -34,8 +34,8 @@ Results.
   matrix along an orbit and its bound `K_J(c² + 1) + K_D C`.
 * `harm`, `continuous_harm`, `harm_periodic`, `harm_hasDerivAt` (`Re{z e^{jωt}}` solves
   `ẏ = A y + Re{β e^{jωt}}` when `(jωI − A) z = β`), `DxC`, `Dx_harm`, `modReal_add`.
-* `eq_expS_of_hasDerivAt`, `expS_block`, `exists_minv_of_modal` — the modal coordinates
-  give `(I − e^{TA})⁻¹`.
+* `eq_expS_of_hasDerivAt` (uniqueness from Mathlib's `ODE_solution_unique_univ`), `expS_block`,
+  `exists_minv_of_modal` — the modal coordinates give `(I − e^{TA})⁻¹`.
 * `orbit_variational` — for small `ε` the variational matrix along the (unique small)
   forced orbit is `physJ A A₀' A₁ R ω ε`.
 * `orbit_floquet_stable`, `orbit_floquet_unstable` — end-to-end criterion for the
@@ -57,7 +57,7 @@ open scoped Matrix.Norms.Operator
 open Transform (complexSymm rot J)
 open TwoToOne (modReal)
 open BlockAveraging (expS physJ physLeft physRight physical_stable physical_unstable modalP modalQ
-  modal_three norm_expS_one hasDerivAt_expS expS_comm expS_mul_neg conjAlgEquiv)
+  modal_three norm_expS_one hasDerivAt_expS conjAlgEquiv)
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
@@ -156,14 +156,15 @@ omit [DecidableEq X] in
     ← Finset.sum_mul]
   linear_combination Real.cos (ω * t) * hre - Real.sin (ω * t) * him
 
-/-- The complexified `D_x` applied to a complex vector. -/
-def DxC (Dx : (X → ℝ) →ₗ[ℝ] Matrix X X ℝ) (z : X → ℂ) : Matrix X X ℂ :=
+/-- A real-linear map into matrices (`D_x`, `D_w(∂ₓF)`) applied to a complex vector:
+`M(Re z) + j M(Im z)`. -/
+def DxC {U : Type*} (Dx : (U → ℝ) →ₗ[ℝ] Matrix X X ℝ) (z : U → ℂ) : Matrix X X ℂ :=
   fun i j => ⟨Dx (fun k => (z k).re) i j, Dx (fun k => (z k).im) i j⟩
 
 omit [Fintype X] [DecidableEq X] in
 /-- `D_x Re{z e^{jωt}} = Re{(D_x z) e^{jωt}}`. -/
-@[tmio T, powerlib_foundation] theorem Dx_harm (Dx : (X → ℝ) →ₗ[ℝ] Matrix X X ℝ) (z : X → ℂ)
-    (ω t : ℝ) : Dx (harm z ω t) = modReal (DxC Dx z) ω t := by
+@[tmio T, powerlib_foundation] theorem Dx_harm {U : Type*} (Dx : (U → ℝ) →ₗ[ℝ] Matrix X X ℝ)
+    (z : U → ℂ) (ω t : ℝ) : Dx (harm z ω t) = modReal (DxC Dx z) ω t := by
   have e : harm z ω t = Real.cos (ω * t) • (fun k => (z k).re) -
       Real.sin (ω * t) • (fun k => (z k).im) := by
     funext k; simp [harm]; ring
@@ -187,20 +188,13 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 @[tmio T, powerlib_foundation] theorem eq_expS_of_hasDerivAt {Z : Type*} [Fintype Z] [DecidableEq Z]
     {B : Matrix Z Z ℝ} {Yf : ℝ → Matrix Z Z ℝ} (hY : ∀ t, HasDerivAt Yf (Yf t * B) t)
     (h0 : Yf 0 = 1) (t : ℝ) : Yf t = expS B t := by
-  have hZ : ∀ t, HasDerivAt (fun t => Yf t * expS B (-t)) 0 t := by
-    intro t
-    have hE := (hasDerivAt_expS B (-t)).scomp t (hasDerivAt_neg t)
-    have h := (hY t).mul hE
-    refine h.congr_deriv ?_
-    simp only [Function.comp_apply, neg_one_smul, Matrix.mul_neg]
-    rw [expS_comm B (-t), ← Matrix.mul_assoc, add_neg_cancel]
-  have hc : ∀ t, Yf t * expS B (-t) = 1 := by
-    intro t
-    have := is_const_of_deriv_eq_zero (f := fun t => Yf t * expS B (-t))
-      (fun t => (hZ t).differentiableAt) (fun t => (hZ t).deriv) t 0
-    rw [this]; simp [h0, BlockAveraging.expS]
-  calc Yf t = Yf t * (expS B (-t) * expS B t) := by rw [(expS_mul_neg B t).2, Matrix.mul_one]
-    _ = expS B t := by rw [← Matrix.mul_assoc, hc t, Matrix.one_mul]
+  have hlip : LipschitzWith ‖B‖₊ fun Y : Matrix Z Z ℝ => Y * B :=
+    LipschitzWith.of_dist_le_mul fun Y Y' => by
+      rw [dist_eq_norm, dist_eq_norm, ← Matrix.sub_mul, coe_nnnorm, mul_comm ‖B‖]
+      exact norm_mul_le _ _
+  exact congrFun (ODE_solution_unique_univ (v := fun _ Y => Y * B) (s := fun _ => univ)
+    (t₀ := 0) (fun _ => hlip.lipschitzOnWith) (fun t => ⟨hY t, trivial⟩)
+    (fun t => ⟨hasDerivAt_expS B t, trivial⟩) (by simp [h0, BlockAveraging.expS])) t
 
 /-- `e^{t diag(complexSymm(0, ω/2), A_s)} = Ψ(t) = diag(R(ωt/2), e^{tA_s})`. -/
 @[tmio T, powerlib_foundation] theorem expS_block (ω : ℝ) (As : Matrix Y Y ℝ) (t : ℝ) :

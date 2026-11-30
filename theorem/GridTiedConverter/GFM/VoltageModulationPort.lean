@@ -80,7 +80,7 @@ Floquet multipliers inside the unit circle. -/
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (u : Fin 3 → ℂ), u ≠ 0 →
           (Periodic.monodromy (fun t => smJV (reparam (c.psfield P (P (δ0, V0))) Φ)
-            (sxeq P δ0 V0, 0) w (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
+            (sxeq P δ0 V0, 0) (harm w (2 * Ω)) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hm : matX (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) = c.A0r := by
@@ -117,7 +117,7 @@ Floquet multipliers inside the unit circle. -/
           ((sxeq P δ0 V0, (0 : W → ℝ)).1 + y t, (sxeq P δ0 V0, (0 : W → ℝ)).2 +
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV (reparam (c.psfield P (P (δ0, V0))) Φ)
-          (sxeq P δ0 V0, 0) w (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
+          (sxeq P δ0 V0, 0) (harm w (2 * Ω)) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hm : matX (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) = c.A0r := by
     rw [c.matX_sfield hP, c.sjac_eq hPδ]

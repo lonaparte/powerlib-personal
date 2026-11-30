@@ -59,7 +59,8 @@ model with the changed parameter or with an inactive limit).
 noncomputable section
 open Complex Matrix Filter Topology
 open powerlib.ParametricResonance.ForcedOrbit (matX smJ smJ_shift smJ_congr_ball eventually_tube
-  satMap exists_ball_sat_eq)
+  exists_ball_sat_eq)
+open powerlib.SpecialFunctions (clampSym)
 
 /-! ### Synchronizing core (VSG): damping `D + ε D₁`, power saturation -/
 
@@ -211,14 +212,14 @@ although `sat_M ∘ P` is not smooth. -/
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (c.sfield (satMap M P) (P (δ0, V0)) (sxeq P δ0 V0 + y t,
+        ∀ t, HasDerivAt y (c.sfield (clampSym M ∘ P) (P (δ0, V0)) (sxeq P δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (c.sfield (satMap M P) (P (δ0, V0)) (sxeq P δ0 V0 + y t,
+        (∀ t, HasDerivAt y (c.sfield (clampSym M ∘ P) (P (δ0, V0)) (sxeq P δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (v : Fin 3 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => smJ (c.sfield (satMap M P) (P (δ0, V0)))
+          (Periodic.monodromy (fun t => smJ (c.sfield (clampSym M ∘ P) (P (δ0, V0)))
             (sxeq P δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   obtain ⟨k, hk, h1, h2⟩ := c.orbit_smooth_stable hP hΩ hω0 hH hd2 hPδ0 hV0 hH1 hH2 hPδ hPV
@@ -226,7 +227,7 @@ although `sat_M ∘ P` is not smooth. -/
   obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (sxeq P δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [sxeq] using hM)
   have hGF : ∀ q, ‖q - (sxeq P δ0 V0, V0)‖ < r →
-      c.sfield (satMap M P) (P (δ0, V0)) q = c.sfield P (P (δ0, V0)) q := fun q hq => by
+      c.sfield (clampSym M ∘ P) (P (δ0, V0)) q = c.sfield P (P (δ0, V0)) q := fun q hq => by
     simp only [sfield, hsat q hq]
   have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, ‖y t‖ ≤ k * ε) → ∀ t,
       ‖(sxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) - (sxeq P δ0 V0, V0)‖ < r :=
@@ -255,20 +256,20 @@ unstable. -/
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (c.sfield (satMap M P) (P (δ0, V0)) (sxeq P δ0 V0 + y t,
+        ∀ t, HasDerivAt y (c.sfield (clampSym M ∘ P) (P (δ0, V0)) (sxeq P δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (c.sfield (satMap M P) (P (δ0, V0)) (sxeq P δ0 V0 + y t,
+        (∀ t, HasDerivAt y (c.sfield (clampSym M ∘ P) (P (δ0, V0)) (sxeq P δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJ (c.sfield (satMap M P) (P (δ0, V0)))
+        Periodic.FloquetUnstable (fun t => smJ (c.sfield (clampSym M ∘ P) (P (δ0, V0)))
           (sxeq P δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨k, hk, h1, h2⟩ := c.orbit_smooth_unstable hP hΩ hω0 hH hd2 hPδ0 hV0 hH1 hH2 hPδ hPV
     hPδδ hPδV Vh A0' hg
   obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (sxeq P δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [sxeq] using hM)
   have hGF : ∀ q, ‖q - (sxeq P δ0 V0, V0)‖ < r →
-      c.sfield (satMap M P) (P (δ0, V0)) q = c.sfield P (P (δ0, V0)) q := fun q hq => by
+      c.sfield (clampSym M ∘ P) (P (δ0, V0)) q = c.sfield P (P (δ0, V0)) q := fun q hq => by
     simp only [sfield, hsat q hq]
   have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, ‖y t‖ ≤ k * ε) → ∀ t,
       ‖(sxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) - (sxeq P δ0 V0, V0)‖ < r :=
@@ -691,14 +692,14 @@ limited system. -/
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (dfield mp ω1 ωm (satMap M P) (P (δ0, V0)) (dxeq P δ0 V0 + y t,
+        ∀ t, HasDerivAt y (dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)) (dxeq P δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (dfield mp ω1 ωm (satMap M P) (P (δ0, V0)) (dxeq P δ0 V0 + y t,
+        (∀ t, HasDerivAt y (dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)) (dxeq P δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (v : Fin 3 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => smJ (dfield mp ω1 ωm (satMap M P) (P (δ0, V0)))
+          (Periodic.monodromy (fun t => smJ (dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)))
             (dxeq P δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   obtain ⟨k, hk, h1, h2⟩ := orbit_droop_stable mp ω1 ωm hP hΩ hmp hω1 hd2 hPδ0 hV0 hH1 hH2 hPδ
@@ -706,7 +707,7 @@ limited system. -/
   obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (dxeq P δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [dxeq] using hM)
   have hGF : ∀ q, ‖q - (dxeq P δ0 V0, V0)‖ < r →
-      dfield mp ω1 ωm (satMap M P) (P (δ0, V0)) q = dfield mp ω1 ωm P (P (δ0, V0)) q :=
+      dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)) q = dfield mp ω1 ωm P (P (δ0, V0)) q :=
     fun q hq => by simp only [dfield, hsat q hq]
   have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, ‖y t‖ ≤ k * ε) → ∀ t,
       ‖(dxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) - (dxeq P δ0 V0, V0)‖ < r :=
@@ -734,20 +735,20 @@ limited system. -/
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (dfield mp ω1 ωm (satMap M P) (P (δ0, V0)) (dxeq P δ0 V0 + y t,
+        ∀ t, HasDerivAt y (dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)) (dxeq P δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (dfield mp ω1 ωm (satMap M P) (P (δ0, V0)) (dxeq P δ0 V0 + y t,
+        (∀ t, HasDerivAt y (dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)) (dxeq P δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJ (dfield mp ω1 ωm (satMap M P) (P (δ0, V0)))
+        Periodic.FloquetUnstable (fun t => smJ (dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)))
           (dxeq P δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨k, hk, h1, h2⟩ := orbit_droop_unstable mp ω1 ωm hP hΩ hmp hω1 hd2 hPδ0 hV0 hH1 hH2
     hPδ hPV hPδδ hPδV Vh A0' hg
   obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (dxeq P δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [dxeq] using hM)
   have hGF : ∀ q, ‖q - (dxeq P δ0 V0, V0)‖ < r →
-      dfield mp ω1 ωm (satMap M P) (P (δ0, V0)) q = dfield mp ω1 ωm P (P (δ0, V0)) q :=
+      dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)) q = dfield mp ω1 ωm P (P (δ0, V0)) q :=
     fun q hq => by simp only [dfield, hsat q hq]
   have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, ‖y t‖ ≤ k * ε) → ∀ t,
       ‖(dxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) - (dxeq P δ0 V0, V0)‖ < r :=
@@ -896,14 +897,14 @@ limited system. -/
     ∃ c, 0 ≤ c ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-        ∀ t, HasDerivAt y (d.mfield (satMap M ixV) (d.G + ixV (δ0, V0)) (d.meq ixV δ0 V0 + y t,
+        ∀ t, HasDerivAt y (d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)) (d.meq ixV δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ c * ε) →
-        (∀ t, HasDerivAt y (d.mfield (satMap M ixV) (d.G + ixV (δ0, V0)) (d.meq ixV δ0 V0 + y t,
+        (∀ t, HasDerivAt y (d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)) (d.meq ixV δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (v : Fin 4 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => smJ (d.mfield (satMap M ixV) (d.G + ixV (δ0, V0)))
+          (Periodic.monodromy (fun t => smJ (d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)))
             (d.meq ixV δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   obtain ⟨c, hc, h1, h2⟩ := d.orbit_matching_stable_spec hP hΩ hωb hωf hC hτ hK hKV hKδδ hKδV
@@ -911,7 +912,7 @@ limited system. -/
   obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (d.meq ixV δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [meq] using hM)
   have hGF : ∀ q, ‖q - (d.meq ixV δ0 V0, V0)‖ < r →
-      d.mfield (satMap M ixV) (d.G + ixV (δ0, V0)) q = d.mfield ixV (d.G + ixV (δ0, V0)) q :=
+      d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)) q = d.mfield ixV (d.G + ixV (δ0, V0)) q :=
     fun q hq => by simp only [mfield, hsat q hq]
   have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, ‖y t‖ ≤ c * ε) → ∀ t,
       ‖(d.meq ixV δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) -
@@ -944,20 +945,20 @@ limited system. -/
     ∃ c, 0 ≤ c ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-        ∀ t, HasDerivAt y (d.mfield (satMap M ixV) (d.G + ixV (δ0, V0)) (d.meq ixV δ0 V0 + y t,
+        ∀ t, HasDerivAt y (d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)) (d.meq ixV δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ c * ε) →
-        (∀ t, HasDerivAt y (d.mfield (satMap M ixV) (d.G + ixV (δ0, V0)) (d.meq ixV δ0 V0 + y t,
+        (∀ t, HasDerivAt y (d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)) (d.meq ixV δ0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJ (d.mfield (satMap M ixV) (d.G + ixV (δ0, V0)))
+        Periodic.FloquetUnstable (fun t => smJ (d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)))
           (d.meq ixV δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨c, hc, h1, h2⟩ := d.orbit_matching_unstable_spec hP hΩ hωb hωf hC hτ hK hKV hKδδ hKδV
     hD2 hr hu hur hsr Vh A0' hg
   obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (d.meq ixV δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [meq] using hM)
   have hGF : ∀ q, ‖q - (d.meq ixV δ0 V0, V0)‖ < r →
-      d.mfield (satMap M ixV) (d.G + ixV (δ0, V0)) q = d.mfield ixV (d.G + ixV (δ0, V0)) q :=
+      d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)) q = d.mfield ixV (d.G + ixV (δ0, V0)) q :=
     fun q hq => by simp only [mfield, hsat q hq]
   have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, ‖y t‖ ≤ c * ε) → ∀ t,
       ‖(d.meq ixV δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) -

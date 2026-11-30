@@ -12,8 +12,9 @@ of the Floquet multipliers from the initial time.
 Scope.
 * The linear time-varying system `ẋ = A(t) x` with a continuous real state matrix
   `A : ℝ → Matrix X X ℝ` that is uniformly bounded, `‖A t‖ ≤ M` (operator `L∞` norm,
-  `Matrix.Norms.Operator`; vectors carry the sup norm). Every `T`-periodic continuous `A` is
-  uniformly bounded (`exists_bound_of_periodic`).
+  `Matrix.Norms.Operator`; vectors carry the sup norm). Every `T`-periodic continuous `A`, like
+  every continuous periodic function into a normed group, is uniformly bounded
+  (`exists_bound_of_periodic`).
 * No model family; every statement is generic in the state matrix `A`.
 * One transition matrix. `transition A t s` is an abbreviation of LeanForControl's Peano–Baker
   state-transition matrix `LinearSystems.stateTransitionMatrix A t s`
@@ -78,15 +79,13 @@ variable {A : ℝ → Matrix X X ℝ} {M : ℝ}
   exact (Matrix.linfty_opNorm_mulVec _ _).trans
     (mul_le_mul_of_nonneg_right ((hM t).trans (le_max_left _ _)) (norm_nonneg _))
 
-/-- A continuous periodic state matrix (period `T > 0`) is uniformly bounded. -/
-@[tmio T, powerlib_foundation] theorem exists_bound_of_periodic {T : ℝ} (hA : Continuous A)
-    (hP : Periodic A T) (hT : 0 < T) : ∃ M, ∀ t, ‖A t‖ ≤ M := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
-    hA.continuousOn
-  refine ⟨M, fun t => ?_⟩
-  obtain ⟨y, hy, hty⟩ := hP.exists_mem_Ico₀ hT t
-  rw [hty]
-  exact hM y (Ico_subset_Icc_self hy)
+/-- A continuous periodic function (period `T > 0`) into a normed group, for instance a state
+matrix, is uniformly bounded (Mathlib's `Function.Periodic.isBounded_of_continuous`). -/
+@[tmio T, powerlib_foundation] theorem exists_bound_of_periodic {E : Type*}
+    [SeminormedAddCommGroup E] {f : ℝ → E} {T : ℝ} (hf : Continuous f) (hP : Periodic f T)
+    (hT : 0 < T) : ∃ M, ∀ t, ‖f t‖ ≤ M := by
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 (hP.isBounded_of_continuous hT.ne' hf)
+  exact ⟨M, fun t => hM _ (mem_range_self t)⟩
 
 /-! ## Uniqueness and growth -/
 

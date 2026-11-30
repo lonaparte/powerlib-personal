@@ -19,8 +19,8 @@ hypothesis of the formalization, not a claim of the report.
 Results.
 * `row_sum_le_norm` (`linfty_opNorm_def`), `one_le_norm_of_trace_det` — a real `2 × 2` `N` with
   `tr N > 1` and `det N > 1 − tr N + (tr N)²/2` has `‖N‖∞ ≥ 1`.
-* `expS_complexSymm`, `expS_conj` — `e^{t complexSymm(−σ, β)} = e^{−σt} R(βt)` and
-  `e^{t S⁻¹AS} = S⁻¹ e^{tA} S`.
+* `expS_complexSymm` — `e^{t complexSymm(−σ, β)} = e^{−σt} R(βt)`; a change of basis acts on
+  `e^{tA}` by Mathlib's `Matrix.exp_conj'`.
 * `no_contracting_basis` — with `βT = π/4` and `e^{−σT}√2 > 1`, `‖e^{T S⁻¹A_sS}‖∞ ≥ 1` for every
   real basis `S` (trace and determinant do not depend on `S`).
 * `spectralRadius_expS_complexSymm` — for `σT > 0` the same block has every eigenvalue of
@@ -93,23 +93,17 @@ open BlockAveraging (expS)
     module
   · simp
 
-/-- `e^{t S⁻¹ A S} = S⁻¹ e^{tA} S`. -/
-@[tmio T, powerlib_foundation] theorem expS_conj (A S : Matrix (Fin 2) (Fin 2) ℝ) (hS : IsUnit S.det)
-    (t : ℝ) : expS (S⁻¹ * A * S) t = S⁻¹ * expS A t * S := by
-  refine (ForcedOrbit.eq_expS_of_hasDerivAt (Z := Fin 2) (B := S⁻¹ * A * S)
-    (Yf := fun t => S⁻¹ * expS A t * S) (fun t => ?_) ?_ t).symm
-  · refine (((BlockAveraging.hasDerivAt_expS A t).const_mul S⁻¹).mul_const S).congr_deriv ?_
-    calc S⁻¹ * (expS A t * A) * S = S⁻¹ * (expS A t * (S * S⁻¹) * A * S) := by
-          rw [Matrix.mul_nonsing_inv _ hS, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-      _ = _ := by simp only [Matrix.mul_assoc]
-  · simp [ForcedOrbit.expS_zero, Matrix.nonsing_inv_mul _ hS]
-
 /-- The block `A_s = complexSymm(−σ, β)` with `βT = π/4` and `e^{−σT} √2 > 1`: in **every** real
 basis `S` the `∞`-operator norm of `e^{T S⁻¹A_sS}` is at least one. -/
 @[tmio T, powerlib_foundation] theorem no_contracting_basis {σ β T : ℝ} (hβ : β * T = Real.pi / 4)
     (hr : 1 < Real.exp (-(σ * T)) * Real.sqrt 2) (S : Matrix (Fin 2) (Fin 2) ℝ)
     (hS : IsUnit S.det) : 1 ≤ ‖expS (S⁻¹ * complexSymm (-σ) β * S) T‖ := by
-  rw [expS_conj _ _ hS, expS_complexSymm, hβ]
+  have hconj : expS (S⁻¹ * complexSymm (-σ) β * S) T =
+      S⁻¹ * expS (complexSymm (-σ) β) T * S := by
+    rw [expS, expS, show T • (S⁻¹ * complexSymm (-σ) β * S) = S⁻¹ * (T • complexSymm (-σ) β) * S
+      by rw [Matrix.mul_smul, Matrix.smul_mul],
+      Matrix.exp_conj' S _ ((Matrix.isUnit_iff_isUnit_det S).2 hS)]
+  rw [hconj, expS_complexSymm, hβ]
   set r := Real.exp (-(σ * T)) with hrd
   have h2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
   have htr : (S⁻¹ * (r • rot (Real.pi / 4)) * S).trace = r * Real.sqrt 2 := by
@@ -135,7 +129,9 @@ modulus `e^{−σT} < 1` (`e^{4TA_s} = −e^{−4σT} I`). -/
   have h4 : expS (complexSymm (-σ) β) T ^ 4 =
       (-Real.exp (-(4 * (σ * T)))) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
     have e : expS (complexSymm (-σ) β) T ^ 4 = expS (complexSymm (-σ) β) (T + T + T + T) := by
-      rw [← ForcedOrbit.expS_add, ← ForcedOrbit.expS_add, ← ForcedOrbit.expS_add]
+      have h : ∀ a b, expS (complexSymm (-σ) β) a * expS (complexSymm (-σ) β) b =
+          expS (complexSymm (-σ) β) (a + b) := fun a b => (Averaging.exp_add_smul _ a b).symm
+      rw [← h, ← h, ← h]
       simp [pow_succ, Matrix.mul_assoc]
     rw [e, expS_complexSymm, show β * (T + T + T + T) = Real.pi by linarith, Transform.rot_pi]
     ext i j

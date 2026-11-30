@@ -28,9 +28,9 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2.1 (input
 `A₁ = Σ (∂A/∂x_l) z_l + G û`); the port formulation with voltage, current and power sources is new.
 
 Results.
-* `reparam`, `linCV`, `contDiffAt_reparam`, `matXV_reparam`, `fderivW_reparam`,
-  `fderivWC_reparam`, `smDxV_reparam`, `smMwV_reparam`, `smA1V_reparam` — reparametrized inputs:
-  the source transforms with the derivative of the chart.
+* `reparam`, `contDiffAt_reparam`, `matX_reparam`, `fderivW_reparam`, `fderivWC_reparam`,
+  `smDx_reparam`, `smMwV_reparam`, `smA1V_reparam` — reparametrized inputs: the source
+  transforms with the derivative of the chart (`SmoothForcedOrbitVec.linCV`).
 * `thLog`, `thCoord`, `thPolar`, `thPolarAbs`, `thLog_zero`, `thCoord_zero`, `thCoord_eq`,
   `contDiffAt_thLog`, `contDiffAt_thCoord`, `hasDerivAt_thLog_line`, `linCV_thCoord` — Thevenin
   coordinates of a chart (magnitude coordinate `a|e|/V₀ + b`, angle) and its amplitudes
@@ -51,14 +51,14 @@ Results.
   source and the reactive power as a magnitude source, both with `X/(U₀V₀)`.
 * `port_thevenin` — the port current and voltage depend on the network only through `e_th`.
 * `phasor`, `phasor_shift`, `phasor_mag`, `contDiff_phasorArg`, `contDiffAt_phasor`,
-  `matXV_phasor`, `smA1V_phasor`, `forced_phasor` — the grid-phasor model of a scalar-voltage
+  `matX_phasor`, `smA1V_phasor`, `forced_phasor` — the grid-phasor model of a scalar-voltage
   model.
 * `phasor_port_data`, `orbit_phasor_port_stable`, `orbit_phasor_port_unstable`,
   `orbit_phasor_port_exp_stable`, `orbit_phasor_port_three_stable`,
   `orbit_phasor_port_three_unstable`, `orbit_phasor_port_three_exp_stable` — end-to-end for
   every grid-synchronized model and every chart: `(jωI − A₀) z_rel = v̂ b_V − jωθ̂ e`,
   `A₁ = D_x(∂ₓG) z_rel + v̂ D_V(∂ₓG)`.
-* `matXV_slice`, `fderivW_slice`, `smDxV_slice`, `smMwV_slice`, `slice_port_data`,
+* `matX_slice`, `fderivW_slice`, `smDx_slice`, `smMwV_slice`, `slice_port_data`,
   `orbit_slice_port_stable`, `orbit_slice_port_unstable`, `orbit_slice_port_exp_stable` —
   absolute-frame models: `(jωI − A₀) z = v̂ b_V + θ̂ b_θ`,
   `A₁ = D_x(∂ₓG) z + v̂ D_V(∂ₓG) + θ̂ D_θ(∂ₓH)`.
@@ -84,10 +84,6 @@ def reparam (G : (X → ℝ) × (U → ℝ) → X → ℝ) (Φ : (W → ℝ) →
     (X → ℝ) × (W → ℝ) → X → ℝ :=
   fun q => G (q.1, Φ q.2)
 
-/-- A real-linear map between input spaces applied to a complex amplitude. -/
-def linCV (L : (W → ℝ) →L[ℝ] (U → ℝ)) (w : W → ℂ) : U → ℂ :=
-  fun k => ⟨L (fun j => (w j).re) k, L (fun j => (w j).im) k⟩
-
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] theorem contDiffAt_reparam {G : (X → ℝ) × (U → ℝ) → X → ℝ}
     {Φ : (W → ℝ) → U → ℝ} {q : (X → ℝ) × (W → ℝ)} {n : WithTop ℕ∞}
@@ -96,17 +92,16 @@ omit [DecidableEq X] in
   hG.comp q (contDiffAt_fst.prodMk (hΦ.comp q contDiffAt_snd))
 
 /-- The partial Jacobian is that of `G` at `(x, Φ(w))`. -/
-@[tmio T, powerlib_foundation] theorem matXV_reparam {G : (X → ℝ) × (U → ℝ) → X → ℝ}
+@[tmio T, powerlib_foundation] theorem matX_reparam {G : (X → ℝ) × (U → ℝ) → X → ℝ}
     {Φ : (W → ℝ) → U → ℝ} {q : (X → ℝ) × (W → ℝ)} (hG : DifferentiableAt ℝ G (q.1, Φ q.2))
-    (hΦ : DifferentiableAt ℝ Φ q.2) : matXV (reparam G Φ) q = matXV G (q.1, Φ q.2) := by
+    (hΦ : DifferentiableAt ℝ Φ q.2) : matX (reparam G Φ) q = matX G (q.1, Φ q.2) := by
   have hF : DifferentiableAt ℝ (reparam G Φ) q :=
     hG.comp q (differentiableAt_fst.prodMk (hΦ.comp q differentiableAt_snd))
-  refine matXV_of_line hF fun y => ?_
-  have hl := hG.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
-    (hasDerivAt_lineV (q.1, Φ q.2) ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ))) (by simp)
-  rw [← matXV_mulVec] at hl
-  refine hl.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s => ?_)
-  simp only [Function.comp_def, reparam]
+  refine matX_of_line hF fun y => ?_
+  have hl := HasFDerivAt.hasLineDerivAt hG.hasFDerivAt ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ))
+  rw [← matX_mulVec] at hl
+  refine HasDerivAt.congr_of_eventuallyEq hl (Filter.Eventually.of_forall fun s => ?_)
+  simp only [reparam]
   congr 1
   ext <;> simp
 
@@ -121,7 +116,7 @@ omit [DecidableEq X] in
   refine fderivW_of_lineV hF a ?_
   have hc : HasDerivAt (fun s : ℝ => ((q.1, Φ (q.2 + s • a)) : (X → ℝ) × (U → ℝ))) (0, Φ' a) 0 := by
     refine (hasDerivAt_const (0 : ℝ) q.1).prodMk ?_
-    exact hΦ.comp_hasDerivAt_of_eq (0 : ℝ) (hasDerivAt_lineV q.2 a) (by simp)
+    exact HasFDerivAt.hasLineDerivAt hΦ a
   have h := hG.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hc (by simp)
   exact h
 
@@ -133,13 +128,14 @@ omit [DecidableEq X] in
     (hG : DifferentiableAt ℝ G (q.1, Φ q.2)) (hΦ : HasFDerivAt Φ Φ' q.2) (w : W → ℂ) :
     fderivWC (reparam G Φ) q w = fderivWC G (q.1, Φ q.2) (linCV Φ' w) := by
   funext i
-  simp only [fderivWC, fderivW_reparam hG hΦ, linCV]
+  simp only [fderivWC, linCV, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,
+    fderivW_reparam hG hΦ]
 
 /-- `D_x(∂ₓF)(q₀) = D_x(∂ₓG)(x₀, Φ(w₀))`. -/
-@[tmio T, powerlib_foundation] theorem smDxV_reparam {G : (X → ℝ) × (U → ℝ) → X → ℝ}
+@[tmio T, powerlib_foundation] theorem smDx_reparam {G : (X → ℝ) × (U → ℝ) → X → ℝ}
     {Φ : (W → ℝ) → U → ℝ} {q0 : (X → ℝ) × (W → ℝ)} (hG : ContDiffAt ℝ 2 G (q0.1, Φ q0.2))
     (hΦ : ContDiffAt ℝ 2 Φ q0.2) (y : X → ℝ) :
-    smDxV (reparam G Φ) q0 y = smDxV G (q0.1, Φ q0.2) y := by
+    smDx (reparam G Φ) q0 y = smDx G (q0.1, Φ q0.2) y := by
   have hΦd : DifferentiableAt ℝ Φ q0.2 := hΦ.differentiableAt (by norm_num)
   have hev : ∀ᶠ t in 𝓝 (0 : ℝ), DifferentiableAt ℝ G (q0.1 + t • y, Φ q0.2) := by
     have h1 : ∀ᶠ q in 𝓝 (q0.1, Φ q0.2), ContDiffAt ℝ 2 G q := hG.eventually (by simp)
@@ -147,11 +143,11 @@ omit [DecidableEq X] in
     have h2 := hc.tendsto 0
     simp only [zero_smul, add_zero] at h2
     exact (h2.eventually h1).mono fun t ht => ht.differentiableAt (by norm_num)
-  refine smDxV_of_line (contDiffAt_reparam hG hΦ) y
-    (Jr := fun t => matXV G ((q0.1, Φ q0.2).1 + t • y, (q0.1, Φ q0.2).2)) ?_ fun i j => ?_
+  refine smDx_of_line (contDiffAt_reparam hG hΦ) y
+    (Jr := fun t => matX G ((q0.1, Φ q0.2).1 + t • y, (q0.1, Φ q0.2).2)) ?_ fun i j => ?_
   · filter_upwards [hev] with t ht
-    exact matXV_reparam ht hΦd
-  · have h := hasDerivAt_matXV_line hG ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ)) i j
+    exact matX_reparam ht hΦd
+  · have h := hasDerivAt_matX_line hG ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ)) i j
     have e : ∀ t : ℝ, ((q0.1, Φ q0.2) : (X → ℝ) × (U → ℝ)) + t • ((y, (0 : U → ℝ))) =
         ((q0.1, Φ q0.2).1 + t • y, (q0.1, Φ q0.2).2) := fun t => by ext <;> simp
     simp only [e] at h
@@ -179,21 +175,21 @@ omit [DecidableEq X] in
     filter_upwards [h2.eventually h1, h3.eventually h1'] with t ht ht'
     exact ⟨ht.differentiableAt (by norm_num), ht'.differentiableAt (by norm_num)⟩
   refine smMwV_of_line (contDiffAt_reparam hG hΦ) a
-    (Jr := fun t => matXV G (q0.1, Φ (q0.2 + t • a))) ?_ fun i j => ?_
+    (Jr := fun t => matX G (q0.1, Φ (q0.2 + t • a))) ?_ fun i j => ?_
   · filter_upwards [hev] with t ht
-    exact matXV_reparam ht.1 ht.2
-  · have hJ : DifferentiableAt ℝ (jacXV G) (q0.1, Φ q0.2) :=
+    exact matX_reparam ht.1 ht.2
+  · have hJ : DifferentiableAt ℝ (jacX G) (q0.1, Φ q0.2) :=
       ((hG.fderiv_right (m := 1) (by norm_num)).clm_comp contDiffAt_const).differentiableAt
         (by norm_num)
     have hc : HasDerivAt (fun s : ℝ => ((q0.1, Φ (q0.2 + s • a)) : (X → ℝ) × (U → ℝ)))
         (0, Φ' a) 0 := by
       refine (hasDerivAt_const (0 : ℝ) q0.1).prodMk ?_
-      exact hΦ'.comp_hasDerivAt_of_eq (0 : ℝ) (hasDerivAt_lineV q0.2 a) (by simp)
+      exact HasFDerivAt.hasLineDerivAt hΦ' a
     have hl := hJ.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hc (by simp)
     have h2 := (ContinuousLinearMap.apply ℝ (X → ℝ) (Pi.single j 1)).hasFDerivAt.comp_hasDerivAt
       (0 : ℝ) hl
     have h3 := hasDerivAt_pi.1 h2 i
-    simpa [matXV, smMwV, LinearMap.toMatrix'_apply, Function.comp_def] using h3
+    simpa [matX, smMwV, LinearMap.toMatrix'_apply, Function.comp_def] using h3
 
 /-- The modulation transforms with the source: `A₁^F(ŵ, z) = A₁^G(Φ' ŵ, z)`. -/
 @[tmio T, powerlib_foundation] theorem smA1V_reparam {G : (X → ℝ) × (U → ℝ) → X → ℝ}
@@ -201,10 +197,10 @@ omit [DecidableEq X] in
     (hG : ContDiffAt ℝ 2 G (q0.1, Φ q0.2)) (hΦ : ContDiffAt ℝ 2 Φ q0.2)
     (hΦ' : HasFDerivAt Φ Φ' q0.2) (w : W → ℂ) (z : X → ℂ) :
     smA1V (reparam G Φ) q0 w z = smA1V G (q0.1, Φ q0.2) (linCV Φ' w) z := by
-  have hD : smDxV (reparam G Φ) q0 = smDxV G (q0.1, Φ q0.2) :=
-    LinearMap.ext fun y => smDxV_reparam hG hΦ y
+  have hD : smDx (reparam G Φ) q0 = smDx G (q0.1, Φ q0.2) :=
+    LinearMap.ext fun y => smDx_reparam hG hΦ y
   ext i j
-  simp only [smA1V, hD, Matrix.add_apply, linC, smMwV_reparam hG hΦ hΦ', linCV]
+  simp only [smA1V, hD, Matrix.add_apply, DxC, smMwV_reparam hG hΦ hΦ', linCV]
 
 end Reparam
 
@@ -778,18 +774,18 @@ omit [DecidableEq X] in
     (X → ℝ) × ℝ)) (x0, ![u0, 0]) h (contDiff_phasorArg e).contDiffAt
 
 /-- The partial Jacobian is that of `G` at the relative state. -/
-@[tmio T, powerlib_foundation] theorem matXV_phasor {G : (X → ℝ) × ℝ → X → ℝ} {e : X → ℝ}
+@[tmio T, powerlib_foundation] theorem matX_phasor {G : (X → ℝ) × ℝ → X → ℝ} {e : X → ℝ}
     {q : (X → ℝ) × (Fin 2 → ℝ)} (hG : DifferentiableAt ℝ G (q.1 - q.2 1 • e, q.2 0)) :
-    matXV (phasor G e) q = matX G (q.1 - q.2 1 • e, q.2 0) := by
+    matX (phasor G e) q = matX G (q.1 - q.2 1 • e, q.2 0) := by
   have hL : DifferentiableAt ℝ (fun q : (X → ℝ) × (Fin 2 → ℝ) =>
       ((q.1 - q.2 1 • e, q.2 0) : (X → ℝ) × ℝ)) q :=
     ((contDiff_phasorArg (n := 1) e).differentiable (by norm_num)) q
-  refine matXV_of_line (hG.comp q hL) fun y => ?_
+  refine matX_of_line (hG.comp q hL) fun y => ?_
   set g : (X → ℝ) × ℝ := (q.1 - q.2 1 • e, q.2 0) with hg
-  have hl := hG.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) (hasDerivAt_line g (y, 0)) (by simp)
+  have hl := HasFDerivAt.hasLineDerivAt hG.hasFDerivAt ((y, 0) : (X → ℝ) × ℝ)
   rw [← matX_mulVec] at hl
-  refine hl.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s => ?_)
-  simp only [Function.comp_def, hg]
+  refine HasDerivAt.congr_of_eventuallyEq hl (Filter.Eventually.of_forall fun s => ?_)
+  simp only [hg]
   show G _ = G _
   congr 1
   ext i
@@ -804,15 +800,15 @@ that it agrees with the scalar-voltage model at `θ_g = 0`. Then the Jacobian, `
 and `D_V(∂ₓ·)` are those of the scalar model, and the angle channel enters through
 `b_θ = ∂_θH` and `D_θ(∂ₓH)`. The phasor model is such a model (`phasor_mag`). -/
 
-@[tmio T, powerlib_foundation] theorem matXV_slice {H : (X → ℝ) × (Fin 2 → ℝ) → X → ℝ}
+@[tmio T, powerlib_foundation] theorem matX_slice {H : (X → ℝ) × (Fin 2 → ℝ) → X → ℝ}
     {G : (X → ℝ) × ℝ → X → ℝ} (hHG : ∀ x V, H (x, ![V, 0]) = G (x, V)) {x : X → ℝ} {V : ℝ}
     (hH : DifferentiableAt ℝ H (x, ![V, 0])) (hG : DifferentiableAt ℝ G (x, V)) :
-    matXV H (x, ![V, 0]) = matX G (x, V) := by
-  refine matXV_of_line hH fun y => ?_
-  have hl := hG.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) (hasDerivAt_line (x, V) (y, 0)) (by simp)
+    matX H (x, ![V, 0]) = matX G (x, V) := by
+  refine matX_of_line hH fun y => ?_
+  have hl := HasFDerivAt.hasLineDerivAt hG.hasFDerivAt ((y, 0) : (X → ℝ) × ℝ)
   rw [← matX_mulVec] at hl
-  refine hl.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s => ?_)
-  simp only [Function.comp_def, hHG]
+  refine HasDerivAt.congr_of_eventuallyEq hl (Filter.Eventually.of_forall fun s => ?_)
+  simp only [hHG]
   congr 1
   ext <;> simp
 
@@ -822,12 +818,11 @@ omit [DecidableEq X] in
     (hH : DifferentiableAt ℝ H (x0, ![u0, 0])) (hG : DifferentiableAt ℝ G (x0, u0)) :
     fderiv ℝ H (x0, ![u0, 0]) (0, uMag) = fderiv ℝ G (x0, u0) (0, 1) := by
   refine fderivW_of_lineV hH uMag ?_
-  have hl := hG.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) (hasDerivAt_line (x0, u0) (0, 1))
-    (by simp)
-  refine hl.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s => ?_)
+  have hl := HasFDerivAt.hasLineDerivAt hG.hasFDerivAt (((0 : X → ℝ), (1 : ℝ)) : (X → ℝ) × ℝ)
+  refine HasDerivAt.congr_of_eventuallyEq hl (Filter.Eventually.of_forall fun s => ?_)
   have e : ![u0, 0] + s • uMag = ![u0 + s, 0] := by
     funext k; fin_cases k <;> simp [uMag]
-  simp only [Function.comp_def, e, hHG]
+  simp only [e, hHG]
   congr 1
   ext <;> simp
 
@@ -840,15 +835,20 @@ omit [DecidableEq X] in
   rw [hc0] at h2
   exact (h2.eventually h1).mono fun t ht => ht.differentiableAt (by norm_num)
 
-@[tmio T, powerlib_foundation] theorem smDxV_slice {H : (X → ℝ) × (Fin 2 → ℝ) → X → ℝ}
+@[tmio T, powerlib_foundation] theorem smDx_slice {H : (X → ℝ) × (Fin 2 → ℝ) → X → ℝ}
     {G : (X → ℝ) × ℝ → X → ℝ} (hHG : ∀ x V, H (x, ![V, 0]) = G (x, V)) {x0 : X → ℝ} {u0 : ℝ}
     (hH : ContDiffAt ℝ 2 H (x0, ![u0, 0])) (hG : ContDiffAt ℝ 2 G (x0, u0)) (y : X → ℝ) :
-    smDxV H (x0, ![u0, 0]) y = smDx G (x0, u0) y := by
-  refine smDxV_eq_smDx hH hG y ?_
-  filter_upwards [eventually_diff_curve hH (fun t => (x0 + t • y, ![u0, 0])) (by fun_prop)
-    (by simp), eventually_diff_curve hG (fun t => (x0 + t • y, u0)) (by fun_prop) (by simp)]
-    with t h1 h2
-  exact matXV_slice hHG h1 h2
+    smDx H (x0, ![u0, 0]) y = smDx G (x0, u0) y := by
+  refine smDx_of_line hH y (Jr := fun t => matX G (x0 + t • y, u0)) ?_ fun i j => ?_
+  · filter_upwards [eventually_diff_curve hH (fun t => (x0 + t • y, ![u0, 0])) (by fun_prop)
+      (by simp), eventually_diff_curve hG (fun t => (x0 + t • y, u0)) (by fun_prop) (by simp)]
+      with t h1 h2
+    exact matX_slice hHG h1 h2
+  · have h := hasDerivAt_matX_line hG ((y, 0) : (X → ℝ) × ℝ) i j
+    have e : ∀ t : ℝ, ((x0, u0) : (X → ℝ) × ℝ) + t • ((y, 0) : (X → ℝ) × ℝ) = (x0 + t • y, u0) :=
+      fun t => by ext <;> simp
+    simp only [e] at h
+    exact h
 
 @[tmio T, powerlib_foundation] theorem smMwV_slice {H : (X → ℝ) × (Fin 2 → ℝ) → X → ℝ}
     {G : (X → ℝ) × ℝ → X → ℝ} (hHG : ∀ x V, H (x, ![V, 0]) = G (x, V)) {x0 : X → ℝ} {u0 : ℝ}
@@ -856,12 +856,17 @@ omit [DecidableEq X] in
     smMwV H (x0, ![u0, 0]) uMag = smM1 G (x0, u0) := by
   have e : ∀ t : ℝ, ![u0, 0] + t • uMag = ![u0 + t, 0] := fun t => by
     funext k; fin_cases k <;> simp [uMag]
-  refine smMwV_eq_smM1 hH hG uMag ?_
-  filter_upwards [eventually_diff_curve hH (fun t => (x0, ![u0, 0] + t • uMag)) (by fun_prop)
-    (by simp), eventually_diff_curve hG (fun t => (x0, u0 + t)) (by fun_prop) (by simp)]
-    with t h1 h2
-  rw [e] at h1 ⊢
-  exact matXV_slice hHG h1 h2
+  refine smMwV_of_line hH uMag (Jr := fun t => matX G (x0, u0 + t)) ?_ fun i j => ?_
+  · filter_upwards [eventually_diff_curve hH (fun t => (x0, ![u0, 0] + t • uMag)) (by fun_prop)
+      (by simp), eventually_diff_curve hG (fun t => (x0, u0 + t)) (by fun_prop) (by simp)]
+      with t h1 h2
+    rw [e] at h1 ⊢
+    exact matX_slice hHG h1 h2
+  · have h := hasDerivAt_matX_line hG (((0 : X → ℝ), (1 : ℝ)) : (X → ℝ) × ℝ) i j
+    have e' : ∀ t : ℝ, ((x0, u0) : (X → ℝ) × ℝ) + t • ((0 : X → ℝ), (1 : ℝ)) = (x0, u0 + t) :=
+      fun t => by ext <;> simp
+    simp only [e'] at h
+    exact h
 
 /-! #### The general source form for the phasor model -/
 
@@ -872,8 +877,8 @@ omit [DecidableEq X] in
       DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ) := by
   rw [smA1V_gridSrc (phasor_shift G e) (contDiffAt_phasor hG),
     smMwV_slice (phasor_mag G e) (contDiffAt_phasor hG) hG]
-  have hD : smDxV (phasor G e) (x0, ![u0, 0]) = smDx G (x0, u0) :=
-    LinearMap.ext fun y => smDxV_slice (phasor_mag G e) (contDiffAt_phasor hG) hG y
+  have hD : smDx (phasor G e) (x0, ![u0, 0]) = smDx G (x0, u0) :=
+    LinearMap.ext fun y => smDx_slice (phasor_mag G e) (contDiffAt_phasor hG) hG y
   rw [hD]
 
 /-- The forced response: `(jωI − A₀) z = ∂_wF(v̂, θ̂)` iff
@@ -887,7 +892,7 @@ omit [DecidableEq X] in
         v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - (((ω : ℂ) * I) * θ) • ofv e := by
   have hF := (contDiffAt_phasor (e := e) hG).differentiableAt (by norm_num)
   have hG' := hG.differentiableAt (by norm_num)
-  rw [← matXV_slice (phasor_mag G e) hF hG', forced_gridSrc (phasor_shift G e) hF,
+  rw [← matX_slice (phasor_mag G e) hF hG', forced_gridSrc (phasor_shift G e) hF,
     fderivW_slice (phasor_mag G e) hF hG']
 
 end Phasor
@@ -913,19 +918,19 @@ the Jacobian is `∂ₓG(x₀, u₀)`, the response `z_rel + θ̂ e` solves the 
     (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - (((ω : ℂ) * I) * θ) • ofv e) :
     ContDiffAt ℝ 3 (reparam (phasor G e) Φ) (x0, 0) ∧ reparam (phasor G e) Φ (x0, 0) = 0 ∧
-      matXV (reparam (phasor G e) Φ) (x0, 0) = matX G (x0, u0) ∧
+      matX (reparam (phasor G e) Φ) (x0, 0) = matX G (x0, u0) ∧
       ((ω : ℂ) * I) • (z + θ • ofv e) -
-          (matXV (reparam (phasor G e) Φ) (x0, 0)).map (algebraMap ℝ ℂ) *ᵥ (z + θ • ofv e) =
+          (matX (reparam (phasor G e) Φ) (x0, 0)).map (algebraMap ℝ ℂ) *ᵥ (z + θ • ofv e) =
         fderivWC (reparam (phasor G e) Φ) (x0, 0) w ∧
       smA1V (reparam (phasor G e) Φ) (x0, 0) w (z + θ • ofv e) =
         DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ) := by
   have hph : ContDiffAt ℝ 3 (phasor G e) ((x0, (0 : W → ℝ)).1, Φ (x0, (0 : W → ℝ)).2) := by
     simp only [hΦ0]; exact contDiffAt_phasor hG
   have hΦd : HasFDerivAt Φ (fderiv ℝ Φ 0) 0 := (hΦ.differentiableAt (by norm_num)).hasFDerivAt
-  have hm : matXV (reparam (phasor G e) Φ) (x0, 0) = matX G (x0, u0) := by
-    rw [matXV_reparam (hph.differentiableAt (by norm_num)) (hΦ.differentiableAt (by norm_num))]
+  have hm : matX (reparam (phasor G e) Φ) (x0, 0) = matX G (x0, u0) := by
+    rw [matX_reparam (hph.differentiableAt (by norm_num)) (hΦ.differentiableAt (by norm_num))]
     simp only [hΦ0]
-    rw [matXV_phasor (by simpa using hG.differentiableAt (by norm_num))]
+    rw [matX_phasor (by simpa using hG.differentiableAt (by norm_num))]
     simp
   refine ⟨contDiffAt_reparam hph hΦ, ?_, hm, ?_, ?_⟩
   · simp only [reparam, phasor, hΦ0]; simpa using hG0
@@ -967,11 +972,13 @@ Floquet multiplier lies inside the unit circle. -/
           (∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
             (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (u : X → ℂ), u ≠ 0 →
-          (Periodic.monodromy (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) w ω A0' ε t (y t))
-            (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
+          (Periodic.monodromy (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) (harm w ω) A0' ε t
+            (y t)) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
-  exact smooth_orbit_floquet_stable_vec hF hF0 hω hPQ hQP As (by rw [hm]; exact hA0) hsr hzF A0'
-    hs (by rw [hA1]; exact hg)
+  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam (phasor G e) Φ) (x0, 0) w hω.ne'
+  exact smooth_orbit_floquet_stable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As (by rw [hm]; exact hA0)
+    hsr hzF A0'
+    hs (by rw [← hA1] at hg; exact hg)
 
 /-- End-to-end, parametric instability, for every grid-synchronized model and every chart:
 `|λ₁| < |g/2|`. -/
@@ -998,11 +1005,13 @@ Floquet multiplier lies inside the unit circle. -/
           (∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
             (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable
-          (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) w ω A0' ε t (y t))
+          (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) (harm w ω) A0' ε t (y t))
           (2 * Real.pi / ω) := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
-  exact smooth_orbit_floquet_unstable_vec hF hF0 hω hPQ hQP As (by rw [hm]; exact hA0) hsr hzF A0'
-    (by rw [hA1]; exact hg)
+  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam (phasor G e) Φ) (x0, 0) w hω.ne'
+  exact smooth_orbit_floquet_unstable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As
+    (by rw [hm]; exact hA0) hsr hzF A0'
+    (by rw [← hA1] at hg; exact hg)
 
 /-- End-to-end with orbital stability for every grid-synchronized model and every chart: in the
 stable case the forced orbit is locally exponentially stable. -/
@@ -1031,8 +1040,10 @@ stable case the forced orbit is locally exponentially stable. -/
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
-  exact smooth_orbit_exp_stable_vec hF hF0 hω hPQ hQP As (by rw [hm]; exact hA0) hsr hzF A0'
-    hs (by rw [hA1]; exact hg)
+  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam (phasor G e) Φ) (x0, 0) w hω.ne'
+  exact smooth_orbit_exp_stable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As (by rw [hm]; exact hA0)
+    hsr hzF A0'
+    hs (by rw [← hA1] at hg; exact hg)
 
 /-- Three-state models from their eigen-data (pair `±jΩ`, real pole `λ₃ < 0`, drive at `2Ω`),
 stability, for every chart. -/
@@ -1061,12 +1072,15 @@ stability, for every chart. -/
           (∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
             (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (a : Fin 3 → ℂ), a ≠ 0 →
-          (Periodic.monodromy (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) w (2 * Ω) A0' ε t
-            (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
+          (Periodic.monodromy (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) (harm w (2 * Ω)) A0'
+            ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
   rw [← hm] at hr hu hr3 hu3
-  exact smooth_orbit_floquet_three_stable_vec hF hF0 hΩ hl3 hr hu hur hr3 hu3 hur3 hzF A0' hs
-    (by rw [hA1]; exact hg)
+  obtain ⟨hd, hdp, hβ, hGw⟩ :=
+    harm_drive (reparam (phasor G e) Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
+  exact smooth_orbit_floquet_three_stable_vec hF hF0 hΩ hd hdp hβ hGw hl3 hr hu hur hr3 hu3 hur3
+    hzF A0' hs
+    (by rw [← hA1] at hg; exact hg)
 
 /-- Three-state models from their eigen-data, parametric instability, for every chart. -/
 @[tmio T, powerlib_foundation] theorem orbit_phasor_port_three_unstable
@@ -1094,12 +1108,15 @@ stability, for every chart. -/
           (∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
             (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable
-          (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) w (2 * Ω) A0' ε t (y t))
+          (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) (harm w (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
   rw [← hm] at hr hu hr3 hu3
-  exact smooth_orbit_floquet_three_unstable_vec hF hF0 hΩ hl3 hr hu hur hr3 hu3 hur3 hzF A0'
-    (by rw [hA1]; exact hg)
+  obtain ⟨hd, hdp, hβ, hGw⟩ :=
+    harm_drive (reparam (phasor G e) Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
+  exact smooth_orbit_floquet_three_unstable_vec hF hF0 hΩ hd hdp hβ hGw hl3 hr hu hur hr3 hu3
+    hur3 hzF A0'
+    (by rw [← hA1] at hg; exact hg)
 
 /-- Three-state models from their eigen-data, end-to-end with orbital stability, for every
 chart. -/
@@ -1130,8 +1147,11 @@ chart. -/
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
   rw [← hm] at hr hu hr3 hu3
-  exact smooth_orbit_exp_three_stable_vec hF hF0 hΩ hl3 hr hu hur hr3 hu3 hur3 hzF A0' hs
-    (by rw [hA1]; exact hg)
+  obtain ⟨hd, hdp, hβ, hGw⟩ :=
+    harm_drive (reparam (phasor G e) Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
+  exact smooth_orbit_exp_three_stable_vec hF hF0 hΩ hd hdp hβ hGw hl3 hr hu hur hr3 hu3 hur3 hzF
+    A0' hs
+    (by rw [← hA1] at hg; exact hg)
 
 end EndToEnd
 
@@ -1157,8 +1177,8 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
     (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) + θ • ofv (fderiv ℝ H (x0, ![u0, 0]) (0, uAng))) :
     ContDiffAt ℝ 3 (reparam H Φ) (x0, 0) ∧ reparam H Φ (x0, 0) = 0 ∧
-      matXV (reparam H Φ) (x0, 0) = matX G (x0, u0) ∧
-      ((ω : ℂ) * I) • z - (matXV (reparam H Φ) (x0, 0)).map (algebraMap ℝ ℂ) *ᵥ z =
+      matX (reparam H Φ) (x0, 0) = matX G (x0, u0) ∧
+      ((ω : ℂ) * I) • z - (matX (reparam H Φ) (x0, 0)).map (algebraMap ℝ ℂ) *ᵥ z =
         fderivWC (reparam H Φ) (x0, 0) w ∧
       smA1V (reparam H Φ) (x0, 0) w z =
         DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ) +
@@ -1166,10 +1186,10 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
   have hH' : ContDiffAt ℝ 3 H ((x0, (0 : W → ℝ)).1, Φ (x0, (0 : W → ℝ)).2) := by
     simp only [hΦ0]; exact hH
   have hΦd : HasFDerivAt Φ (fderiv ℝ Φ 0) 0 := (hΦ.differentiableAt (by norm_num)).hasFDerivAt
-  have hm : matXV (reparam H Φ) (x0, 0) = matX G (x0, u0) := by
-    rw [matXV_reparam (hH'.differentiableAt (by norm_num)) (hΦ.differentiableAt (by norm_num))]
+  have hm : matX (reparam H Φ) (x0, 0) = matX G (x0, u0) := by
+    rw [matX_reparam (hH'.differentiableAt (by norm_num)) (hΦ.differentiableAt (by norm_num))]
     simp only [hΦ0]
-    exact matXV_slice hHG (hH.differentiableAt (by norm_num)) (hG.differentiableAt (by norm_num))
+    exact matX_slice hHG (hH.differentiableAt (by norm_num)) (hG.differentiableAt (by norm_num))
   have hsrc : ∀ a b : ℂ, gridSrc a b = a • ofv uMag + b • ofv uAng := fun a b => rfl
   refine ⟨contDiffAt_reparam hH' hΦ, ?_, hm, ?_, ?_⟩
   · simp only [reparam, hΦ0, hHG]; exact hG0
@@ -1180,7 +1200,8 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
       rw [← fderivW_slice hHG (hH.differentiableAt (by norm_num)) (hG.differentiableAt
         (by norm_num))]
       funext i
-      simp only [fderivWC, hsrc]
+      simp only [fderivWC, linCV, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,
+        hsrc]
       have e1 : (fun k => ((v • ofv uMag + θ • ofv uAng) k).re) = v.re • uMag + θ.re • uAng := by
         funext k; simp [ofv]
       have e2 : (fun k => ((v • ofv uMag + θ • ofv uAng) k).im) = v.im • uMag + θ.im • uAng := by
@@ -1192,15 +1213,15 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
     rw [h1]; exact hz
   · rw [smA1V_reparam (hH'.of_le (by norm_num)) (hΦ.of_le (by norm_num)) hΦd, hvθ]
     simp only [hΦ0]
-    have hD : smDxV H (x0, ![u0, 0]) = smDx G (x0, u0) :=
-      LinearMap.ext fun y => smDxV_slice hHG (hH.of_le (by norm_num)) (hG.of_le (by norm_num)) y
+    have hD : smDx H (x0, ![u0, 0]) = smDx G (x0, u0) :=
+      LinearMap.ext fun y => smDx_slice hHG (hH.of_le (by norm_num)) (hG.of_le (by norm_num)) y
     have hM := smMwV_slice hHG (hH.of_le (by norm_num)) (hG.of_le (by norm_num))
     have e1 : (fun k => ((gridSrc v θ) k).re) = v.re • uMag + θ.re • uAng := by
       funext k; simp [gridSrc, ofv]
     have e2 : (fun k => ((gridSrc v θ) k).im) = v.im • uMag + θ.im • uAng := by
       funext k; simp [gridSrc, ofv]
     ext i j
-    simp only [smA1V, hD, Matrix.add_apply, linC, e1, e2, map_add, map_smul, hM,
+    simp only [smA1V, hD, Matrix.add_apply, DxC, e1, e2, map_add, map_smul, hM,
       Matrix.smul_apply, Matrix.map_apply]
     apply Complex.ext <;> simp <;> ring
 
@@ -1231,11 +1252,13 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
           (∀ t, HasDerivAt y (reparam H Φ ((x0, (0 : W → ℝ)).1 + y t,
             (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (u : X → ℂ), u ≠ 0 →
-          (Periodic.monodromy (fun t => smJV (reparam H Φ) (x0, 0) w ω A0' ε t (y t))
+          (Periodic.monodromy (fun t => smJV (reparam H Φ) (x0, 0) (harm w ω) A0' ε t (y t))
             (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := slice_port_data hHG hH hG hG0 hΦ hΦ0 hvθ hz
-  exact smooth_orbit_floquet_stable_vec hF hF0 hω hPQ hQP As (by rw [hm]; exact hA0) hsr hzF A0'
-    hs (by rw [hA1]; exact hg)
+  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam H Φ) (x0, 0) w hω.ne'
+  exact smooth_orbit_floquet_stable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As (by rw [hm]; exact hA0)
+    hsr hzF A0'
+    hs (by rw [← hA1] at hg; exact hg)
 
 /-- End-to-end, parametric instability, for absolute-frame models: `|λ₁| < |g/2|`. -/
 @[tmio T, powerlib_foundation] theorem orbit_slice_port_unstable {Y : Type*} [Fintype Y]
@@ -1261,11 +1284,13 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
         (∀ t, ‖y t‖ ≤ c * ε) →
           (∀ t, HasDerivAt y (reparam H Φ ((x0, (0 : W → ℝ)).1 + y t,
             (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJV (reparam H Φ) (x0, 0) w ω A0' ε t (y t))
+        Periodic.FloquetUnstable (fun t => smJV (reparam H Φ) (x0, 0) (harm w ω) A0' ε t (y t))
           (2 * Real.pi / ω) := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := slice_port_data hHG hH hG hG0 hΦ hΦ0 hvθ hz
-  exact smooth_orbit_floquet_unstable_vec hF hF0 hω hPQ hQP As (by rw [hm]; exact hA0) hsr hzF A0'
-    (by rw [hA1]; exact hg)
+  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam H Φ) (x0, 0) w hω.ne'
+  exact smooth_orbit_floquet_unstable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As
+    (by rw [hm]; exact hA0) hsr hzF A0'
+    (by rw [← hA1] at hg; exact hg)
 
 /-- End-to-end with orbital stability for absolute-frame models. -/
 @[tmio T, powerlib_foundation] theorem orbit_slice_port_exp_stable {Y : Type*} [Fintype Y]
@@ -1294,8 +1319,10 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := slice_port_data hHG hH hG hG0 hΦ hΦ0 hvθ hz
-  exact smooth_orbit_exp_stable_vec hF hF0 hω hPQ hQP As (by rw [hm]; exact hA0) hsr hzF A0'
-    hs (by rw [hA1]; exact hg)
+  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam H Φ) (x0, 0) w hω.ne'
+  exact smooth_orbit_exp_stable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As (by rw [hm]; exact hA0)
+    hsr hzF A0'
+    hs (by rw [← hA1] at hg; exact hg)
 
 end Slice
 

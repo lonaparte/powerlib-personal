@@ -54,7 +54,7 @@ namespace VoltageModulation
 namespace Core
 open Complex Matrix Filter Topology
 open powerlib.ParametricResonance
-open powerlib.ParametricResonance.ForcedOrbit (ofv matX smDx smM1 harm DxC matXV smA1V smJV
+open powerlib.ParametricResonance.ForcedOrbit (ofv matX smDx smM1 harm DxC smA1V smJV
   fderivWC gridSrc)
 
 variable (c : Core)
@@ -178,16 +178,16 @@ Floquet multipliers inside the unit circle. -/
           ![V0, 0] + ε • harm (gridSrc v θ) (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (w : Fin 3 → ℂ), w ≠ 0 →
           (Periodic.monodromy (fun t => smJV (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0])
-            (gridSrc v θ) (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
+            (harm (gridSrc v θ) (2 * Ω)) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ w = μ • w → ‖μ‖ < 1 := by
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hG : ContDiffAt ℝ 3 (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) :=
     (c.contDiff_sfield hP _).contDiffAt
-  have hm : matXV (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) =
+  have hm : matX (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) =
       matX (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) := by
-    rw [psfield, PortDisturbance.matXV_phasor (by simpa using hG.differentiableAt (by norm_num))]
+    rw [psfield, PortDisturbance.matX_phasor (by simpa using hG.differentiableAt (by norm_num))]
     simp
-  have hm' : matXV (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) = c.A0r := by
+  have hm' : matX (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) = c.A0r := by
     rw [hm, c.matX_sfield hP, c.sjac_eq hPδ]
   have hz := (PortDisturbance.forced_phasor (e := eδ) (hG.of_le (by norm_num)) v θ (2 * Ω)
     (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ + θ • ofv eδ)).2
@@ -196,11 +196,15 @@ Floquet multipliers inside the unit circle. -/
   have hA1 := (PortDisturbance.smA1V_phasor (e := eδ) (hG.of_le (by norm_num)) v θ
     (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ)).trans (c.smA1_sfield hP hPδδ hPδV v _)
   rw [ParametricResonance.Element.pump] at hg
+  obtain ⟨hdr, hdp, hβ, hGw⟩ := ParametricResonance.ForcedOrbit.harm_drive
+    (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) (by positivity : 2 * Ω ≠ 0)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_three_stable_vec
     (F := c.psfield P (P (δ0, V0))) (PortDisturbance.contDiffAt_phasor hG)
     (by rw [psfield, PortDisturbance.phasor_mag]; exact c.sfield_eq_zero P δ0 V0)
-    hΩ (neg_neg_of_pos hd2) (by rw [hm']; exact hr) (by rw [hm']; exact hu) hur
+    hΩ hdr hdp hβ hGw (neg_neg_of_pos hd2) (by rw [hm']; exact hr) (by rw [hm']; exact hu) hur
     (by rw [hm']; exact hr3) (by rw [hm']; exact hu3) hur3 hz A0' hs ?_
+  change ‖_ ⬝ᵥ (ParametricResonance.ForcedOrbit.smA1V (c.psfield P (P (δ0, V0)))
+    (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) _ *ᵥ _) / 2‖ ^ 2 < _
   rw [psfield, hA1]
   exact hg
 
@@ -226,16 +230,16 @@ instability: `|λ₁| < |g/2|`. -/
         (∀ t, HasDerivAt y (c.psfield P (P (δ0, V0)) (sxeq P δ0 V0 + y t,
           ![V0, 0] + ε • harm (gridSrc v θ) (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV (c.psfield P (P (δ0, V0)))
-          (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) (2 * Ω) A0' ε t (y t))
+          (sxeq P δ0 V0, ![V0, 0]) (harm (gridSrc v θ) (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hG : ContDiffAt ℝ 3 (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) :=
     (c.contDiff_sfield hP _).contDiffAt
-  have hm : matXV (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) =
+  have hm : matX (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) =
       matX (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) := by
-    rw [psfield, PortDisturbance.matXV_phasor (by simpa using hG.differentiableAt (by norm_num))]
+    rw [psfield, PortDisturbance.matX_phasor (by simpa using hG.differentiableAt (by norm_num))]
     simp
-  have hm' : matXV (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) = c.A0r := by
+  have hm' : matX (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) = c.A0r := by
     rw [hm, c.matX_sfield hP, c.sjac_eq hPδ]
   have hz := (PortDisturbance.forced_phasor (e := eδ) (hG.of_le (by norm_num)) v θ (2 * Ω)
     (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ + θ • ofv eδ)).2
@@ -244,11 +248,15 @@ instability: `|λ₁| < |g/2|`. -/
   have hA1 := (PortDisturbance.smA1V_phasor (e := eδ) (hG.of_le (by norm_num)) v θ
     (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ)).trans (c.smA1_sfield hP hPδδ hPδV v _)
   rw [ParametricResonance.Element.pump] at hg
+  obtain ⟨hdr, hdp, hβ, hGw⟩ := ParametricResonance.ForcedOrbit.harm_drive
+    (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) (by positivity : 2 * Ω ≠ 0)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_three_unstable_vec
     (F := c.psfield P (P (δ0, V0))) (PortDisturbance.contDiffAt_phasor hG)
     (by rw [psfield, PortDisturbance.phasor_mag]; exact c.sfield_eq_zero P δ0 V0)
-    hΩ (neg_neg_of_pos hd2) (by rw [hm']; exact hr) (by rw [hm']; exact hu) hur
+    hΩ hdr hdp hβ hGw (neg_neg_of_pos hd2) (by rw [hm']; exact hr) (by rw [hm']; exact hu) hur
     (by rw [hm']; exact hr3) (by rw [hm']; exact hu3) hur3 hz A0' ?_
+  change _ < ‖_ ⬝ᵥ (ParametricResonance.ForcedOrbit.smA1V (c.psfield P (P (δ0, V0)))
+    (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) _ *ᵥ _) / 2‖ ^ 2
   rw [psfield, hA1]
   exact hg
 

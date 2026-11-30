@@ -1003,12 +1003,9 @@ def PsiInv (ω : ℝ) (As : Matrix Y Y ℝ) (t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fi
 
 @[tmio T, powerlib_foundation] theorem expS_mul_neg (As : Matrix Y Y ℝ) (t : ℝ) :
     expS As t * expS As (-t) = 1 ∧ expS As (-t) * expS As t = 1 := by
-  have hc : Commute (t • As) ((-t) • As) := (Commute.refl As).smul_left t |>.smul_right (-t)
-  constructor
-  · rw [expS, expS, ← Matrix.exp_add_of_commute _ _ hc, ← add_smul, add_neg_cancel, zero_smul,
-      NormedSpace.exp_zero]
-  · rw [expS, expS, ← Matrix.exp_add_of_commute _ _ hc.symm, ← add_smul, neg_add_cancel,
-      zero_smul, NormedSpace.exp_zero]
+  have h : ∀ a b, expS As a * expS As b = expS As (a + b) := fun a b =>
+    (Averaging.exp_add_smul As a b).symm
+  constructor <;> rw [h] <;> simp [expS]
 
 @[tmio T, powerlib_foundation] theorem psi_mul_inv (ω : ℝ) (As : Matrix Y Y ℝ) (t : ℝ) :
     Psi ω As t * PsiInv ω As t = 1 := by

@@ -84,7 +84,7 @@ with all Floquet multipliers inside the unit circle. -/
         (∀ t, HasDerivAt y (reparam p.gfield Φ ((p.xs, (0 : W → ℝ)).1 + y t,
           (p.xs, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (u : Fin 4 → ℂ), u ≠ 0 →
-          (Periodic.monodromy (fun t => smJV (reparam p.gfield Φ) (p.xs, 0) w (2 * Ω) A0' ε t
+          (Periodic.monodromy (fun t => smJV (reparam p.gfield Φ) (p.xs, 0) (harm w (2 * Ω)) A0' ε t
             (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
   obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
   obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
@@ -122,7 +122,7 @@ with all Floquet multipliers inside the unit circle. -/
         (∀ t, HasDerivAt y (reparam p.gfield Φ ((p.xs, (0 : W → ℝ)).1 + y t,
           (p.xs, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable
-          (fun t => smJV (reparam p.gfield Φ) (p.xs, 0) w (2 * Ω) A0' ε t (y t))
+          (fun t => smJV (reparam p.gfield Φ) (p.xs, 0) (harm w (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
   obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
@@ -200,7 +200,8 @@ forced orbit with all Floquet multipliers inside the unit circle. -/
         (∀ t, HasDerivAt y (p.gfield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
           ε • harm (gridSrc v θ) (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (w : Fin 4 → ℂ), w ≠ 0 →
-          (Periodic.monodromy (fun t => smJV p.gfield (p.xs, 0) (gridSrc v θ) (2 * Ω) A0' ε t (y t))
+          (Periodic.monodromy (fun t => smJV p.gfield (p.xs, 0) (harm (gridSrc v θ) (2 * Ω)) A0' ε t
+            (y t))
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ w = μ • w → ‖μ‖ < 1 :=
   p.orbit_gfl_chart_stable hsd hΩ hC hki hL hA hB h3 hq (Φ := id) contDiffAt_id rfl
     (by rw [fderiv_id]; funext k; simp [linCV]) A0' hs hg
@@ -226,7 +227,7 @@ forced orbit with all Floquet multipliers inside the unit circle. -/
         (∀ t, HasDerivAt y (p.gfield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
           ε • harm (gridSrc v θ) (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable
-          (fun t => smJV p.gfield (p.xs, 0) (gridSrc v θ) (2 * Ω) A0' ε t (y t))
+          (fun t => smJV p.gfield (p.xs, 0) (harm (gridSrc v θ) (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) :=
   p.orbit_gfl_chart_unstable hsd hΩ hC hki hL hA hB h3 hq (Φ := id) contDiffAt_id rfl
     (by rw [fderiv_id]; funext k; simp [linCV]) A0' hg

@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.SmoothForcedOrbit
+import theorem.SpecialFunctions.Clamp
 
 /-! # Transfer of the end-to-end statements: parameter changes and inactive limiters
 
@@ -13,9 +14,9 @@ although `G` need not be smooth.
 Scope.
 * Fields `(X → ℝ) × ℝ → X → ℝ` on a finite state space with the sup norm; scalar input
   `w₀ + εV̂ cos ωt`; the orbit tube `‖y‖ ≤ cε`.
-* Saturation `max(−M, min(M, P))` of a scalar port map `P(x_i, w)` continuous at the operating
-  point with `|P| < M` there. The switching set `|P| = M` is not reached by the tube for small
-  `ε`; nothing is claimed about solutions that reach it.
+* Saturation `clampSym M ∘ P = max(−M, min(P, M))` of a scalar port map `P(x_i, w)` continuous
+  at the operating point with `|P| < M` there. The switching set `|P| = M` is not reached by the
+  tube for small `ε`; nothing is claimed about solutions that reach it.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §2.1 (the unfolding `A₀(ε) = A₀c + εA₀'` of a design parameter) and §3; limits are
@@ -26,7 +27,8 @@ Results.
   differentiable; along the orbit this is `smJ`.
 * `eventually_tube` — the tube lies in any ball around `q₀` for small `ε > 0`.
 * `matX_congr_ball`, `smJ_congr_ball` — fields that agree on a ball have the same Jacobians there.
-* `satMap`, `exists_ball_sat_eq` — an inactive saturation is inactive on a ball.
+* `exists_ball_sat_eq` — an inactive saturation `SpecialFunctions.clampSym M ∘ P` is inactive on a
+  ball.
 
 Corrections.
 None: an extension.
@@ -71,7 +73,7 @@ the shifted field `G = F + ε A₀'(x − x₀)`, wherever `F` is differentiable
     (hF : ∀ t, DifferentiableAt ℝ F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t)))) :
     (fun t => smJ F q0 Vh ω A ε t (y t)) =
       fun t => matX G (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) :=
-  funext fun t => by rw [smJ, matX_shift hG (hF t)]
+  funext fun t => by rw [smJ, smJV, smul_eq_mul, matX_shift hG (hF t)]
 
 /-! ### Fields that agree near the operating point -/
 
@@ -115,18 +117,16 @@ coincide. -/
     (A : Matrix X X ℝ) (ε : ℝ) (y : ℝ → X → ℝ)
     (hy : ∀ t, ‖(q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) - q0‖ < r) :
     (fun t => smJ G q0 Vh ω A ε t (y t)) = fun t => smJ F q0 Vh ω A ε t (y t) :=
-  funext fun t => by rw [smJ, smJ, matX_congr_ball hGF (hy t)]
-
-/-- The saturation `max(−M, min(M, P))` of a scalar port map. -/
-def satMap (M : ℝ) (P : ℝ × ℝ → ℝ) (z : ℝ × ℝ) : ℝ := max (-M) (min M (P z))
+  funext fun t => by rw [smJ, smJ, smJV, smJV, smul_eq_mul, matX_congr_ball hGF (hy t)]
 
 omit [DecidableEq X] in
-/-- A saturation that is inactive at the operating point (`|P(z₀)| < M`, `P` continuous there) is
-inactive on a ball around it: `sat_M P = P` for all states within `r` of `q₀`, where
-`z = (x_i, V)`. -/
+/-- A saturation `clampSym M ∘ P` (`max(−M, min(P, M))`) that is inactive at the operating point
+(`|P(z₀)| < M`, `P` continuous there) is inactive on a ball around it: `sat_M P = P` for all
+states within `r` of `q₀`, where `z = (x_i, V)`. -/
 @[tmio T, powerlib_foundation] theorem exists_ball_sat_eq {P : ℝ × ℝ → ℝ} {q0 : (X → ℝ) × ℝ}
     (i : X) {M : ℝ} (hP : ContinuousAt P (q0.1 i, q0.2)) (hM : |P (q0.1 i, q0.2)| < M) :
-    ∃ r, 0 < r ∧ ∀ q : (X → ℝ) × ℝ, ‖q - q0‖ < r → satMap M P (q.1 i, q.2) = P (q.1 i, q.2) := by
+    ∃ r, 0 < r ∧ ∀ q : (X → ℝ) × ℝ, ‖q - q0‖ < r →
+      (SpecialFunctions.clampSym M ∘ P) (q.1 i, q.2) = P (q.1 i, q.2) := by
   have h : ∀ᶠ z in 𝓝 (q0.1 i, q0.2), |P z| < M :=
     (continuous_abs.continuousAt.comp hP).eventually_lt continuousAt_const hM
   obtain ⟨r, hr, hb⟩ := Metric.eventually_nhds_iff.1 h
@@ -138,7 +138,6 @@ inactive on a ball around it: `sat_M P = P` for all states within `r` of `q₀`,
     have h2 : ‖q.1 - q0.1‖ ≤ ‖q - q0‖ := norm_fst_le (q - q0)
     have h3 : ‖q.2 - q0.2‖ ≤ ‖q - q0‖ := norm_snd_le (q - q0)
     exact ⟨by linarith, by linarith⟩
-  obtain ⟨hl, hu⟩ := abs_lt.1 (hb hd)
-  rw [satMap, min_eq_right hu.le, max_eq_right hl.le]
+  exact SpecialFunctions.clampSym_of_abs_le (hb hd).le
 
 end powerlib.ParametricResonance.ForcedOrbit

@@ -26,7 +26,7 @@ Results.
 * `smooth_forced_orbit_hurwitz`: for all small `ε > 0`, existence of the periodic orbit in the
   ball of radius `cε`, uniqueness there, and `‖y − ε Re{z e^{jωt}}‖ ≤ Cε²`.
 * `jac_orbit_expansion`: `‖J(y(t)) − A₀ − ε Re{A₁ e^{jωt}}‖ ≤ Kε²` along every
-  `y = ε Re{z e^{jωt}} + O(ε²)`.
+  `y = ε Re{z e^{jωt}} + O(ε²)` (the remainder bound `jacRem_bound`).
 * `slow_det`, `slow_re_max`: the characteristic polynomial `(μ + σ)² + Δ² − ε²|g|²/4`. Its largest
   real part is `−σ + √(ε²|g|²/4 − Δ²)`, attained by a root.
 * `slow_growth_iff`, `slow_crit_tuned`: `Re μ₊ > 0 ⟺ ε𝒜 > 1` with `𝒜 = |g|/(2√(σ² + Δ²))`
@@ -92,16 +92,19 @@ forced response. -/
       ∀ y : ℝ → Fin m → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
         (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t)))) t) →
         ∀ t, ‖y t - ε • harm z ω t‖ ≤ C * ε ^ 2 := by
+  obtain ⟨hd, hdp, hβ, hG⟩ := cos_drive F q0 Vh hω.ne'
+  obtain ⟨a, ha⟩ := Periodic.exists_bound_of_periodic hd hdp (by positivity)
   obtain ⟨K, ρ, ε0, -, -, hK, hρ, hε0, -, -, hNc, hN0, hNL, -, -, -⟩ :=
-    smooth_estimates hF hF0 Vh ω 0
+    smooth_estimates_vec hF hF0 hd ha 0
   obtain ⟨Minv, hL, hR⟩ := exists_minv_of_hurwitz hA (T := 2 * Real.pi / ω) (by positivity)
-  obtain ⟨hb, hbp, hNp, -, hpp, hpd, -⟩ := smooth_link F q0 hω.ne' hz 0
+  obtain ⟨hb, hbp, hNp, -, hpp, hpd, -⟩ := smooth_link_vec F q0 hω.ne' hd hdp hβ hG hz 0
   obtain ⟨c, C, ε1, hc, hC, hε1, -, -, H⟩ :=
     forced_orbit (by positivity) hL hR hb hbp hK hρ hε0 hNc hNp hN0 hNL
-  have e : ∀ ε t y, matX F q0 *ᵥ y + (ε • smB F q0 Vh ω t + smN F q0 Vh ω 0 ε t y) =
+  have e : ∀ ε t y, matX F q0 *ᵥ y + (ε • smBV F q0 (fun t => Vh * Real.cos (ω * t)) t +
+      smNV F q0 (fun t => Vh * Real.cos (ω * t)) 0 ε t y) =
       F (q0.1 + y, q0.2 + ε * (Vh * Real.cos (ω * t))) := by
     intro ε t y
-    rw [smN_rhs]
+    rw [smNV_rhs]
     simp
   refine ⟨c, C, ε1, hc, hC, hε1, fun ε hε hε' => ?_⟩
   obtain ⟨⟨y, hy1, hy2, hy3⟩, huniq, hexp⟩ := H ε hε hε'
@@ -111,7 +114,7 @@ forced response. -/
     fun y hy1 hy2 hy3 t => hexp y hy1 hy2 (fun t => by rw [e]; exact hy3 t) (harm z ω) hpp hpd t⟩
 
 /-- Along any state `y = ε Re{z e^{jωt}} + O(ε²)` (in particular along the forced orbit), the
-Jacobian is `A₀ + ε Re{A₁ e^{jωt}} + O(ε²)`, `A₁ = smA1` the modulation of `smooth_link`. -/
+Jacobian is `A₀ + ε Re{A₁ e^{jωt}} + O(ε²)`, `A₁ = smA1` the modulation of the cosine drive. -/
 @[tmio T, powerlib_foundation] theorem jac_orbit_expansion {X : Type*} [Fintype X] [DecidableEq X]
     {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0)
     {Vh ω : ℝ} (hω : ω ≠ 0) {z : X → ℂ}
@@ -121,38 +124,35 @@ Jacobian is `A₀ + ε Re{A₁ e^{jωt}} + O(ε²)`, `A₁ = smA1` the modulatio
       ‖y - ε • harm z ω t‖ ≤ C * ε ^ 2 →
       ‖matX F (q0.1 + y, q0.2 + ε * (Vh * Real.cos (ω * t))) - matX F q0 -
         ε • modReal (smA1 F q0 Vh z) ω t‖ ≤ K * ε ^ 2 := by
+  obtain ⟨hd, hdp, hβ, hG⟩ := cos_drive F q0 Vh hω
+  have hda : ∀ t, ‖Vh * Real.cos (ω * t)‖ ≤ |Vh| := fun t => by
+    rw [Real.norm_eq_abs, abs_mul]
+    exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)
   obtain ⟨-, ρ, ε0, KJ, KD, -, hρ, hε0, hKJ, hKD, -, -, -, hDx, -, hJ⟩ :=
-    smooth_estimates hF hF0 Vh ω 0
-  obtain ⟨-, -, -, -, -, -, hlink⟩ := smooth_link F q0 hω hz 0
+    smooth_estimates_vec hF hF0 hd hda 0
+  obtain ⟨-, -, -, -, -, -, hlink⟩ := smooth_link_vec F q0 hω hd hdp hβ hG hz 0
   refine ⟨KJ * (c ^ 2 + 1) + KD * |C|, min ε0 (ρ / (c + 1)), by positivity,
     lt_min hε0 (by positivity), fun ε hε hε2 t y hy hye => ?_⟩
-  have hε0' : ε ≤ ε0 := hε2.trans (min_le_left _ _)
-  have hyρ : ‖y‖ ≤ ρ := by
+  have hcρ : c * ε ≤ ρ := by
     have h1 : ε ≤ ρ / (c + 1) := hε2.trans (min_le_right _ _)
-    have h2 : c * ε ≤ ρ := by
-      calc c * ε ≤ (c + 1) * ε := by nlinarith
-        _ ≤ (c + 1) * (ρ / (c + 1)) := by gcongr
-        _ = ρ := by field_simp
-    linarith
-  have hj := hJ ε hε hε0' t y hyρ
-  have hl := hlink t
+    calc c * ε ≤ (c + 1) * ε := by nlinarith
+      _ ≤ (c + 1) * (ρ / (c + 1)) := by gcongr
+      _ = ρ := by field_simp
+  rcases hε.eq_or_lt with rfl | hεp
+  · simp [norm_le_zero_iff.1 (by simpa using hy : ‖y‖ ≤ 0)]
+  -- the deviation from the first-order Jacobian is `ε²` times the remainder of `jacRem_bound`
+  have hb := jacRem_bound hεp hKJ hKD hDx (hJ ε hε (hε2.trans (min_le_left _ _)))
+    (y := fun _ => y) (yp := fun _ => harm z ω t) (C := |C|) (fun _ => hy) hcρ
+    (fun _ => hye.trans (by gcongr; exact le_abs_self C)) t
   have key : matX F (q0.1 + y, q0.2 + ε * (Vh * Real.cos (ω * t))) - matX F q0 -
-      ε • modReal (smA1 F q0 Vh z) ω t =
-      (smJ F q0 Vh ω 0 ε t y - matX F q0 - smDx F q0 y - ε • smDu F q0 Vh ω 0 t) +
-        smDx F q0 (y - ε • harm z ω t) := by
-    rw [map_sub, map_smul]
-    have e2 : modReal (smA1 F q0 Vh z) ω t = smDx F q0 (harm z ω t) + smDu F q0 Vh ω 0 t := by
-      rw [hl, zero_add]
-    rw [e2, smJ, smul_zero, add_zero, smul_add]
-    abel
-  rw [key]
-  calc _ ≤ ‖smJ F q0 Vh ω 0 ε t y - matX F q0 - smDx F q0 y - ε • smDu F q0 Vh ω 0 t‖ +
-        ‖smDx F q0 (y - ε • harm z ω t)‖ := norm_add_le _ _
-    _ ≤ KJ * (‖y‖ ^ 2 + ε ^ 2) + KD * ‖y - ε • harm z ω t‖ := add_le_add hj (hDx _)
-    _ ≤ KJ * ((c * ε) ^ 2 + ε ^ 2) + KD * (|C| * ε ^ 2) := by
-        gcongr
-        · exact (le_abs_self C).trans le_rfl |> fun h => hye.trans (by nlinarith [sq_nonneg ε])
-    _ = (KJ * (c ^ 2 + 1) + KD * |C|) * ε ^ 2 := by ring
+      ε • modReal (smA1 F q0 Vh z) ω t = ε ^ 2 • jacRem (smJV F q0 (fun t => Vh * Real.cos (ω * t))
+        0) (matX F q0) (smDx F q0) (smDuV F q0 (fun t => Vh * Real.cos (ω * t)) 0) (fun _ => y)
+        (fun _ => harm z ω t) ε t := by
+    simp only [jacRem, smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 hεp.ne'), one_smul, hlink,
+      zero_add]
+    simp [smJV, smA1]
+  rw [key, norm_smul, Real.norm_of_nonneg (by positivity), mul_comm]
+  exact mul_le_mul_of_nonneg_right hb (by positivity)
 
 /-! ### The averaged 2:1 pair -/
 

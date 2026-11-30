@@ -132,7 +132,7 @@ amplitudes `(V̂, θ̂)`, end-to-end, stability: at the Hopf point (`ω₁ω_m =
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (a : Fin 3 → ℂ), a ≠ 0 →
           (Periodic.monodromy (fun t => smJV (reparam (PortDisturbance.phasor
-            (dG mp ω1 ωm P δ0 V0) e3) Φ) (dxeq P δ0 V0, 0) w (2 * Ω) A0' ε t (y t))
+            (dG mp ω1 ωm P δ0 V0) e3) Φ) (dxeq P δ0 V0, 0) (harm w (2 * Ω)) A0' ε t (y t))
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   obtain ⟨hd2c, hr, hu, hur, hr3, hu3, hur3, -, -⟩ := droop_data mp ω1 ωm hP hΩ hmp hω1 hd2
     hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV 0
@@ -173,7 +173,7 @@ instability: `|λ₁| < |g/2|`. -/
           ((dxeq P δ0 V0, (0 : W → ℝ)).1 + y t, (dxeq P δ0 V0, (0 : W → ℝ)).2 +
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV (reparam (PortDisturbance.phasor
-          (dG mp ω1 ωm P δ0 V0) e3) Φ) (dxeq P δ0 V0, 0) w (2 * Ω) A0' ε t (y t))
+          (dG mp ω1 ωm P δ0 V0) e3) Φ) (dxeq P δ0 V0, 0) (harm w (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hd2c, hr, hu, hur, hr3, hu3, hur3, -, -⟩ := droop_data mp ω1 ωm hP hΩ hmp hω1 hd2
     hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV 0
@@ -265,7 +265,7 @@ variable (d : DVOCCore)
             ε • harm w (2 * 1) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (a : Fin 3 → ℂ), a ≠ 0 →
           (Periodic.monodromy (fun t => smJV (reparam (PortDisturbance.phasor (d.rfieldV V0) e3)
-            Φ) (xeq Ψ0, 0) w (2 * 1) A0' ε t (y t)) (2 * Real.pi / (2 * 1)) 0).map
+            Φ) (xeq Ψ0, 0) (harm w (2 * 1)) A0' ε t (y t)) (2 * Real.pi / (2 * 1)) 0).map
             (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
   have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
@@ -307,7 +307,8 @@ variable (d : DVOCCore)
           ((xeq Ψ0, (0 : W → ℝ)).1 + y t, (xeq Ψ0, (0 : W → ℝ)).2 +
             ε • harm w (2 * 1) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV (reparam (PortDisturbance.phasor
-          (d.rfieldV V0) e3) Φ) (xeq Ψ0, 0) w (2 * 1) A0' ε t (y t)) (2 * Real.pi / (2 * 1)) := by
+          (d.rfieldV V0) e3) Φ) (xeq Ψ0, 0) (harm w (2 * 1)) A0' ε t (y t))
+          (2 * Real.pi / (2 * 1)) := by
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
   have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
       Linear.complexify (hopfMatrix νδ νP νK) := by rw [hm]
@@ -407,7 +408,7 @@ amplitudes `(V̂, θ̂)`, end-to-end, stability, with the modal coordinates of `
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (a : Fin 4 → ℂ), a ≠ 0 →
           (Periodic.monodromy (fun t => smJV (reparam (PortDisturbance.phasor
-            (p.rfield (p.Peq δ0)) e4) Φ) (p.xeq δ0, 0) w (2 * Ω) A0' ε t (y t))
+            (p.rfield (p.Peq δ0)) e4) Φ) (p.xeq δ0, 0) (harm w (2 * Ω)) A0' ε t (y t))
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   obtain ⟨P, Q, hPQ, hQP, hA0, hL, hR⟩ :=
     p.modal_rfield (p.Peq δ0) δ0 hΩ hk h1 h2 hD hDd hW hWW huW hWr
@@ -453,7 +454,7 @@ amplitudes `(V̂, θ̂)`, end-to-end, stability, with the modal coordinates of `
           ((p.xeq δ0, (0 : W → ℝ)).1 + y t, (p.xeq δ0, (0 : W → ℝ)).2 +
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV (reparam (PortDisturbance.phasor
-          (p.rfield (p.Peq δ0)) e4) Φ) (p.xeq δ0, 0) w (2 * Ω) A0' ε t (y t))
+          (p.rfield (p.Peq δ0)) e4) Φ) (p.xeq δ0, 0) (harm w (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨P, Q, hPQ, hQP, hA0, hL, hR⟩ :=
     p.modal_rfield (p.Peq δ0) δ0 hΩ hk h1 h2 hD hDd hW hWW huW hWr
@@ -560,7 +561,7 @@ def mG (ixV : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : (Fin 4 → ℝ) × ℝ → Fi
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (a : Fin 4 → ℂ), a ≠ 0 →
           (Periodic.monodromy (fun t => smJV (reparam (PortDisturbance.phasor
-            (d.mG ixV δ0 V0) e4) Φ) (d.meq ixV δ0 V0, 0) w (2 * Ω) A0' ε t (y t))
+            (d.mG ixV δ0 V0) e4) Φ) (d.meq ixV δ0 V0, 0) (harm w (2 * Ω)) A0' ε t (y t))
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   obtain ⟨-, P, Q, hPQ, hQP, hA0, hL, hR⟩ := d.matching_data hP hΩ hωb hωf hC hτ hK hKV hD2
     hr hu hur hW hWW huW hWr 0
@@ -607,7 +608,7 @@ def mG (ixV : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : (Fin 4 → ℝ) × ℝ → Fi
           ((d.meq ixV δ0 V0, (0 : W → ℝ)).1 + y t, (d.meq ixV δ0 V0, (0 : W → ℝ)).2 +
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV (reparam (PortDisturbance.phasor
-          (d.mG ixV δ0 V0) e4) Φ) (d.meq ixV δ0 V0, 0) w (2 * Ω) A0' ε t (y t))
+          (d.mG ixV δ0 V0) e4) Φ) (d.meq ixV δ0 V0, 0) (harm w (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨-, P, Q, hPQ, hQP, hA0, hL, hR⟩ := d.matching_data hP hΩ hωb hωf hC hτ hK hKV hD2
     hr hu hur hW hWW huW hWr 0
@@ -668,7 +669,7 @@ namespace powerlib.GFM.VoltageModulation.DynQV
 open Complex Matrix Filter Topology
 open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (ofv matX smDx smM1 smJV harm DxC gridSrc reparam
-  matXV smMwV uMag uAng)
+  matX smMwV uMag uAng)
 open powerlib.GFM.PortVariants (e4 e5)
 
 variable (c : DynQV)
@@ -714,7 +715,7 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (a : Fin 4 → ℂ), a ≠ 0 →
           (Periodic.monodromy (fun t => smJV (reparam (PortDisturbance.phasor (c.qG P Q δ0 E0 V0)
-              e4) Φ) (qxeq P δ0 E0 V0, 0) w (2 * Ω) A0' ε t
+              e4) Φ) (qxeq P δ0 E0 V0, 0) (harm w (2 * Ω)) A0' ε t
             (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   have hm : matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [qG, c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
@@ -766,7 +767,7 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
           ((qxeq P δ0 E0 V0, (0 : W → ℝ)).1 + y t, (qxeq P δ0 E0 V0, (0 : W → ℝ)).2 +
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV (reparam (PortDisturbance.phasor (c.qG P Q δ0 E0
-            V0) e4) Φ) (qxeq P δ0 E0 V0, 0) w (2 * Ω) A0'
+            V0) e4) Φ) (qxeq P δ0 E0 V0, 0) (harm w (2 * Ω)) A0'
           ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
   have hm : matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [qG, c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
@@ -876,7 +877,7 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (a : Fin 5 → ℂ), a ≠ 0 →
           (Periodic.monodromy (fun t => smJV (reparam (PortDisturbance.phasor (c.qGf ωq P Q δ0 E0
-              V0) e5) Φ) (qxeqf P Q δ0 E0 V0, 0) w (2 * Ω) A0' ε t
+              V0) e5) Φ) (qxeqf P Q δ0 E0 V0, 0) (harm w (2 * Ω)) A0' ε t
             (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   have hm : matX (c.qGf ωq P Q δ0 E0 V0) (qxeqf P Q δ0 E0 V0, V0) = c.A0f ωq := by
     rw [qGf, c.matX_qfieldf ωq hP hQ, c.qjacf_eq ωq hPδ hPE hQδ hQE]
@@ -933,7 +934,7 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
           ((qxeqf P Q δ0 E0 V0, (0 : W → ℝ)).1 + y t, (qxeqf P Q δ0 E0 V0, (0 : W → ℝ)).2 +
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV (reparam (PortDisturbance.phasor (c.qGf ωq P Q δ0
-            E0 V0) e5) Φ) (qxeqf P Q δ0 E0 V0, 0) w (2 * Ω) A0'
+            E0 V0) e5) Φ) (qxeqf P Q δ0 E0 V0, 0) (harm w (2 * Ω)) A0'
           ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
   have hm : matX (c.qGf ωq P Q δ0 E0 V0) (qxeqf P Q δ0 E0 V0, V0) = c.A0f ωq := by
     rw [qGf, c.matX_qfieldf ωq hP hQ, c.qjacf_eq ωq hPδ hPE hQδ hQE]
@@ -1015,7 +1016,7 @@ namespace powerlib.GFM.VoltageModulation.DynQV
 open Complex Matrix Filter Topology
 open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (ofv matX smDx smM1 smJV harm DxC gridSrc reparam
-  matXV smMwV uMag uAng)
+  matX smMwV uMag uAng)
 
 variable (c : DynQV) (R X ωb : ℝ)
 
@@ -1068,18 +1069,18 @@ def nfieldAbs (Pset Eset Qset : ℝ) (q : (Fin 6 → ℝ) × (Fin 2 → ℝ)) : 
 /-- The Jacobian of the fixed-frame model is `njac` at every state and every grid angle. -/
 @[tmio M, powerlib_domain] theorem matXV_nfieldAbs (Pset Eset Qset : ℝ)
     (q : (Fin 6 → ℝ) × (Fin 2 → ℝ)) :
-    matXV (c.nfieldAbs R X ωb Pset Eset Qset) q = c.njac R X ωb (q.1, q.2 0) := by
-  refine ParametricResonance.ForcedOrbit.matXV_of_line
+    matX (c.nfieldAbs R X ωb Pset Eset Qset) q = c.njac R X ωb (q.1, q.2 0) := by
+  refine ParametricResonance.ForcedOrbit.matX_of_line
     ((c.contDiff_nfieldAbs R X ωb (n := 1) _ _ _).differentiable (by norm_num) _) fun y => ?_
   have hd : DifferentiableAt ℝ (c.nfield R X ωb Pset Eset Qset) (q.1, q.2 0) :=
     (c.contDiff_nfield R X ωb (n := 1) _ _ _).differentiable (by norm_num) _
-  have hl := hd.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
-    (ParametricResonance.ForcedOrbit.hasDerivAt_line (q.1, q.2 0) (y, 0)) (by simp)
+  have hl : HasDerivAt _ _ _ :=
+    HasFDerivAt.hasLineDerivAt hd.hasFDerivAt ((y, 0) : (Fin 6 → ℝ) × ℝ)
   rw [← ParametricResonance.ForcedOrbit.matX_mulVec, c.matX_nfield] at hl
   have h2 := hl.add_const (![0, 0, 0, 0, ωb / X * (q.2 0 - q.2 0 * Real.cos (q.2 1)),
     -(ωb / X * (q.2 0 * Real.sin (q.2 1)))] : Fin 6 → ℝ)
   refine h2.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s => ?_)
-  simp only [Function.comp_def, c.nfieldAbs_eq]
+  simp only [c.nfieldAbs_eq]
   congr 2
   ext <;> simp
 
@@ -1171,7 +1172,7 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (a : Fin 6 → ℂ), a ≠ 0 →
           (Periodic.monodromy (fun t => smJV (reparam (c.nHp R X ωb δ0 E0 V0) Φ) (nxeq R X δ0 E0 V0,
-              0) w (2 * Ω) A0' ε t
+              0) (harm w (2 * Ω)) A0' ε t
             (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   have hm : matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0
       V0, V0)) := c.matX_nfield R X ωb _ _ _ _
@@ -1237,7 +1238,7 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
           ((nxeq R X δ0 E0 V0, (0 : W → ℝ)).1 + y t, (nxeq R X δ0 E0 V0, (0 : W → ℝ)).2 +
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV (reparam (c.nHp R X ωb δ0 E0 V0) Φ) (nxeq R X δ0 E0
-            V0, 0) w (2 * Ω) A0'
+            V0, 0) (harm w (2 * Ω)) A0'
           ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
   have hm : matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0
       V0, V0)) := c.matX_nfield R X ωb _ _ _ _

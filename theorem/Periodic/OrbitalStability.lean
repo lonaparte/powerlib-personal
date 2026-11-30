@@ -7,7 +7,8 @@ A solution `x_*` of `ẋ = G(t, x)` whose linearization `J(t)` is continuous and
 monodromy spectral radius below one attracts every solution that starts close enough, uniformly
 in the initial time and exponentially: `‖x(t) − x_*(t)‖ ≤ K e^{−β(t − s)} ‖x(s) − x_*(s)‖`. The
 proof combines variation of constants around `J`, the uniform exponential bound of the periodic
-linear system, an integral Grönwall inequality and a first-exit argument.
+linear system, LeanForControl's integral Grönwall inequality `gronwall_const` and a first-exit
+argument.
 
 Scope.
 * Finite state space with the sup norm. `G` is continuous on the tube `‖x − x_*(t)‖ ≤ ρ` only,
@@ -20,7 +21,6 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 forced trajectory); [8, 9] of that report (Floquet theory).
 
 Results.
-* `le_of_integral_gronwall` — `g(τ) ≤ a + b ∫ₛ^τ g` on `[s, t]` gives `g(t) ≤ a e^{b(t − s)}`.
 * `deviation_estimate` — with `‖Φ(t, τ)‖ ≤ K₀ e^{−β₀(t − τ)}` and the deviation below `η` on
   `[s, t]`: `‖e(t)‖ ≤ K₀ ‖e(s)‖ e^{(K₀Lη − β₀)(t − s)}`.
 * `exp_stable_of_floquet` — `ρ(Φ(T, 0)) < 1` gives `δ > 0`, `K`, `β > 0` with the exponential
@@ -37,40 +37,6 @@ noncomputable section
 namespace powerlib.Periodic
 open Set Matrix Function Filter Topology
 open scoped Matrix.Norms.Operator
-
-/-- Integral Grönwall inequality: a continuous nonnegative `g` with
-`g(τ) ≤ a + b ∫ₛ^τ g` on `[s, t]` (`a, b ≥ 0`) satisfies `g(t) ≤ a e^{b(t − s)}`. -/
-@[tmio T, powerlib_foundation] theorem le_of_integral_gronwall {g : ℝ → ℝ} (hg : Continuous g)
-    (hg0 : ∀ τ, 0 ≤ g τ) {a b s t : ℝ} (hb : 0 ≤ b) (hst : s ≤ t)
-    (h : ∀ τ ∈ Icc s t, g τ ≤ a + b * ∫ σ in s..τ, g σ) :
-    g t ≤ a * Real.exp (b * (t - s)) := by
-  set H : ℝ → ℝ := fun τ => ∫ σ in s..τ, g σ with hH
-  have hHd : ∀ τ, HasDerivAt H (g τ) τ := fun τ =>
-    intervalIntegral.integral_hasDerivAt_right (hg.intervalIntegrable _ _)
-      hg.aestronglyMeasurable.stronglyMeasurableAtFilter hg.continuousAt
-  have hH0 : ∀ τ ∈ Icc s t, 0 ≤ H τ := fun τ hτ =>
-    intervalIntegral.integral_nonneg hτ.1 fun σ _ => hg0 σ
-  have hgr := norm_le_gronwallBound_of_norm_deriv_right_le (f := H) (f' := g) (δ := 0) (K := b)
-    (ε := a) (a := s) (b := t)
-    (fun τ _ => (hHd τ).continuousAt.continuousWithinAt)
-    (fun τ _ => (hHd τ).hasDerivWithinAt)
-    (by simp [hH])
-    (fun τ hτ => by
-      rw [Real.norm_of_nonneg (hg0 τ), Real.norm_of_nonneg (hH0 τ (Ico_subset_Icc_self hτ))]
-      have := h τ (Ico_subset_Icc_self hτ)
-      linarith)
-  have hHt := hgr t ⟨hst, le_rfl⟩
-  rw [Real.norm_of_nonneg (hH0 t ⟨hst, le_rfl⟩)] at hHt
-  have hgt := h t ⟨hst, le_rfl⟩
-  rcases eq_or_lt_of_le hb with hb0 | hbpos
-  · subst hb0; simpa using hgt
-  · rw [gronwallBound_of_K_ne_0 hbpos.ne'] at hHt
-    simp only [zero_mul, zero_add] at hHt
-    have : b * H t ≤ a * (Real.exp (b * (t - s)) - 1) := by
-      have := mul_le_mul_of_nonneg_left hHt hb
-      rwa [show b * (a / b * (Real.exp (b * (t - s)) - 1)) = a * (Real.exp (b * (t - s)) - 1) by
-        field_simp] at this
-    linarith
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
@@ -90,11 +56,11 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
   set e : ℝ → X → ℝ := fun τ => x τ - xs τ with he
   have hxsc : Continuous xs := continuous_iff_continuousAt.2 fun t => (hxs t).continuousAt
   have hxc : ContinuousOn x (Ici s) := hx.continuousOn
-  set c : ℝ → ℝ := fun τ => max s (min τ t) with hcd
-  have hmax : Continuous c := continuous_const.max (continuous_id.min continuous_const)
-  have hcI : ∀ τ, c τ ∈ Icc s t := fun τ => ⟨le_max_left _ _, max_le hst (min_le_right _ _)⟩
-  have hcid : ∀ τ ∈ Icc s t, c τ = τ := fun τ hτ => by
-    simp only [hcd]; rw [min_eq_left hτ.2, max_eq_right hτ.1]
+  -- the clamp of the time to `[s, t]` (Mathlib's `Set.projIcc`)
+  set c : ℝ → ℝ := fun τ => (projIcc s t hst τ : ℝ) with hcd
+  have hmax : Continuous c := continuous_subtype_val.comp continuous_projIcc
+  have hcI : ∀ τ, c τ ∈ Icc s t := fun τ => (projIcc s t hst τ).2
+  have hcid : ∀ τ ∈ Icc s t, c τ = τ := fun τ hτ => congrArg Subtype.val (projIcc_of_mem hst hτ)
   have hxm : Continuous fun τ => x (c τ) :=
     hxc.comp_continuous hmax fun τ => (hcI τ).1
   set et : ℝ → X → ℝ := fun τ => e (c τ) with het
@@ -161,7 +127,6 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
   -- the weighted deviation and Grönwall
   set g : ℝ → ℝ := fun τ => Real.exp (β0 * (τ - s)) * ‖et τ‖ with hg
   have hgc : Continuous g := by fun_prop
-  have hg0 : ∀ τ, 0 ≤ g τ := fun τ => by positivity
   have hgi : ∀ t' ∈ Icc s t, g t' ≤ K0 * ‖e s‖ + K0 * L * η * ∫ σ in s..t', g σ := by
     intro t' ht'
     have h := hint t' ht'
@@ -191,7 +156,8 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
           ∫ τ in s..t', K0 * Real.exp (-(β0 * (t' - τ))) * (L * η) * ‖et τ‖) :=
           mul_le_mul_of_nonneg_left h hpos.le
       _ = _ := by rw [mul_add, hE, hI]
-  have hgt := le_of_integral_gronwall hgc hg0 (by positivity) hst hgi
+  have hgt := gronwall_const (by positivity : 0 ≤ K0 * L * η) hgc.continuousOn
+    (fun τ hτ => by rw [intervalIntegral.integral_const_mul]; exact hgi τ hτ) t ⟨hst, le_rfl⟩
   have hm : c t = t := hcid t ⟨hst, le_rfl⟩
   have het' : et t = e t := by simp [het, hm]
   have hgt' : Real.exp (β0 * (t - s)) * ‖e t‖ ≤

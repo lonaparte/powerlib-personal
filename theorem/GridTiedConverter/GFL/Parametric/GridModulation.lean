@@ -103,11 +103,11 @@ constant. -/
   have hq' : ((q.1, (0 : ℝ)) : (Fin 4 → ℝ) × ℝ).1 2 ≠ 0 := hq
   have hd : DifferentiableAt ℝ p'.afield (q.1, 0) :=
     (p'.contDiffAt_afield (n := 1) hq').differentiableAt (by norm_num)
-  have hl := hd.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
-    (ParametricResonance.ForcedOrbit.hasDerivAt_line (q.1, 0) (y, 0)) (by simp)
+  have hl : HasDerivAt _ _ _ :=
+    HasFDerivAt.hasLineDerivAt hd.hasFDerivAt ((y, 0) : (Fin 4 → ℝ) × ℝ)
   have e : ∀ s : ℝ, ((q.1, (0 : ℝ)) : (Fin 4 → ℝ) × ℝ) + s • ((y, (0 : ℝ)) : (Fin 4 → ℝ) × ℝ) =
       (q.1 + s • y, 0) := fun s => by ext <;> simp
-  simp only [Function.comp_def, e] at hl
+  simp only [e] at hl
   rw [← ParametricResonance.ForcedOrbit.matX_mulVec, p'.matX_afield hq', zero_smul,
     sub_zero] at hl
   have h2 := hl.add_const ((3 / (2 * p.C) * (p.vd0 - p'.vd0) * p.id0) • e2)
@@ -211,8 +211,7 @@ def zv (s : ℂ) : Fin 4 → ℂ :=
     have e : ∀ t : ℝ, (p.xs, (0 : ℝ)) + t • ((y, (0 : ℝ)) : (Fin 4 → ℝ) × ℝ) =
         ((p.xs, (0 : ℝ)).1 + t • y, (p.xs, (0 : ℝ)).2) := fun t => by ext <;> simp
     simp only [e] at h
-    have h2 := Complex.reCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ) h
-    simpa [Function.comp_def, ParametricResonance.ForcedOrbit.smDx] using h2
+    exact h
 
 /-- The modulation along the relative response is the source's `A₁`: `D_x(∂ₓF) z = A₁(z)`. -/
 @[tmio M, powerlib_domain] theorem DxC_vfield (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0)
