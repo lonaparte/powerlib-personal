@@ -27,10 +27,13 @@ Source: slides "Hidden Instability of Grid-Following Converters Under Small Grid
 Variations" (KTH, 2026-11-27), pp. 2–25, 28–30.
 
 Results.
-* `field`, `afield`, `xs`, `field_eq_afield`, `shift_solution`, `toFourState`,
-  `field_eq_fourState`, `isEq_fourState` — the model (pp. 2–3).
+* `field`, `afield`, `vfield`, `xs`, `field_eq_afield`, `afield_eq_vfield`, `shift_solution`,
+  `toFourState`, `field_eq_fourState`, `isEq_fourState` — the model (pp. 2–3); `vfield` is the
+  field in `δ` under the source magnitude `V₀(1 + r)`, of which `afield` is the phasor model at
+  `r = 0`.
 * `field_xs`, `eq_char`, `arcsin_branch` — the operating point (p. 4).
-* `A31`, `A0`, `jac`, `jac_xs`, `contDiffAt_afield`, `matX_afield`, `matX_afield_xs`,
+* `A31`, `A0`, `jac`, `jac_xs`, `contDiffAt_vfield`, `contDiffAt_afield`, `matX_afield`,
+  `matX_afield_xs`,
   `R2`, `R3`, `R`, `field_decomp`, `R_isBigO`, `dR`, `jac_eq_A0_add`, `hasDerivAt_R`:
   * the deviation equations, `A₀` and the exact remainder `R = O(‖η‖²)` (pp. 5–9);
   * `J_p = A₀ + ∂R/∂η` with `∂R/∂η` in closed form (pp. 11–14).
@@ -115,6 +118,13 @@ def afield (q : (Fin 4 → ℝ) × ℝ) : Fin 4 → ℝ :=
   ![p.kp * (-p.V0 * Real.sin (q.1 0 - q.2) + p.Xg * p.idv q.1) + p.ki * q.1 1,
     -p.V0 * Real.sin (q.1 0 - q.2) + p.Xg * p.idv q.1,
     3 / (2 * p.C) * (p.vd0 * p.id0 - p.V0 * Real.cos (q.1 0 - q.2) * p.idv q.1 / q.1 2),
+    q.1 2 - 1]
+
+/-- The field in `δ` under the source magnitude `V₀(1 + r)`, `q = (x, r)`. -/
+def vfield (q : (Fin 4 → ℝ) × ℝ) : Fin 4 → ℝ :=
+  ![p.kp * (-(p.V0 * (1 + q.2)) * Real.sin (q.1 0) + p.Xg * p.idv q.1) + p.ki * q.1 1,
+    -(p.V0 * (1 + q.2)) * Real.sin (q.1 0) + p.Xg * p.idv q.1,
+    3 / (2 * p.C) * (p.vd0 * p.id0 - p.V0 * (1 + q.2) * Real.cos (q.1 0) * p.idv q.1 / q.1 2),
     q.1 2 - 1]
 
 /-- The operating point `(δ₀, 0, 1, 0)`. -/
@@ -244,26 +254,42 @@ def jac (x : Fin 4 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   ext i j
   fin_cases i <;> fin_cases j <;> simp [jac, A0, xs, idv, vd0, hA] <;> ring
 
-@[tmio M, powerlib_domain] theorem contDiffAt_afield {n : WithTop ℕ∞} {q : (Fin 4 → ℝ) × ℝ}
-    (hq : q.1 2 ≠ 0) : ContDiffAt ℝ n p.afield q := by
+/-- The absolute-angle field is the magnitude-driven field at the relative angle and `r = 0`. -/
+@[tmio M, powerlib_domain] theorem afield_eq_vfield (x : Fin 4 → ℝ) (θ : ℝ) :
+    p.afield (x, θ) = p.vfield (x - θ • e0, 0) := by
+  funext i
+  fin_cases i <;> simp [afield, vfield, idv, e0]
+
+@[tmio M, powerlib_domain] theorem contDiffAt_vfield {n : WithTop ℕ∞} {q : (Fin 4 → ℝ) × ℝ}
+    (hq : q.1 2 ≠ 0) : ContDiffAt ℝ n p.vfield q := by
   have hx : ∀ i : Fin 4, ContDiff ℝ n fun q : (Fin 4 → ℝ) × ℝ => q.1 i := fun i =>
     (contDiff_apply ℝ ℝ i).comp contDiff_fst
-  have ha : ContDiff ℝ n fun q : (Fin 4 → ℝ) × ℝ => q.1 0 - q.2 := (hx 0).sub contDiff_snd
+  have hV : ContDiff ℝ n fun q : (Fin 4 → ℝ) × ℝ => p.V0 * (1 + q.2) :=
+    contDiff_const.mul (contDiff_const.add contDiff_snd)
   have hid : ContDiff ℝ n fun q : (Fin 4 → ℝ) × ℝ => p.idv q.1 := by
     unfold idv
     exact (contDiff_const.add (contDiff_const.mul ((hx 2).sub contDiff_const))).add
       (contDiff_const.mul (hx 3))
   have hvq : ContDiff ℝ n fun q : (Fin 4 → ℝ) × ℝ =>
-      -p.V0 * Real.sin (q.1 0 - q.2) + p.Xg * p.idv q.1 :=
-    (contDiff_const.mul (Real.contDiff_sin.comp ha)).add (contDiff_const.mul hid)
+      -(p.V0 * (1 + q.2)) * Real.sin (q.1 0) + p.Xg * p.idv q.1 :=
+    (hV.neg.mul (Real.contDiff_sin.comp (hx 0))).add (contDiff_const.mul hid)
   refine contDiffAt_pi.2 fun i => ?_
   fin_cases i
   · exact ((contDiff_const.mul hvq).add (contDiff_const.mul (hx 1))).contDiffAt
   · exact hvq.contDiffAt
   · exact contDiffAt_const.mul (contDiffAt_const.sub
-      (((contDiff_const.mul (Real.contDiff_cos.comp ha)).mul hid).contDiffAt.div
+      (((hV.mul (Real.contDiff_cos.comp (hx 0))).mul hid).contDiffAt.div
         (hx 2).contDiffAt hq))
   · exact ((hx 2).sub contDiff_const).contDiffAt
+
+@[tmio M, powerlib_domain] theorem contDiffAt_afield {n : WithTop ℕ∞} {q : (Fin 4 → ℝ) × ℝ}
+    (hq : q.1 2 ≠ 0) : ContDiffAt ℝ n p.afield q := by
+  have h : p.afield = fun q => p.vfield (q.1 - q.2 • e0, 0) :=
+    funext fun q => p.afield_eq_vfield q.1 q.2
+  have hq' : ((q.1 - q.2 • e0, (0 : ℝ)) : (Fin 4 → ℝ) × ℝ).1 2 ≠ 0 := by simpa [e0] using hq
+  rw [h]
+  exact (p.contDiffAt_vfield hq').comp q
+    ((contDiff_fst.sub (contDiff_snd.smul contDiff_const)).prodMk contDiff_const).contDiffAt
 
 /-- The Jacobian of the absolute-angle field is the GFL Jacobian at the shifted state
 `(φ − w, ξ_PLL, v_dc, ξ_DVC)`. -/

@@ -157,7 +157,7 @@ exponentially stable (hypotheses of `orbit_smooth_stable`). -/
     (c.contDiff_sfield hP _).contDiffAt (c.sfield_eq_zero P δ0 V0) hΩ (neg_neg_of_pos hd2)
     (by rw [hm]; exact hr) (by rw [hm]; exact hu) hur (by rw [hm]; exact hr3)
     (by rw [hm]; exact hu3) hur3 (c.zorb_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV Vh) A0' hs ?_
-  rw [c.smA1_sfield hP hPδδ hPδV]
+  rw [ParametricResonance.ForcedOrbit.smA1, c.smA1_sfield hP hPδδ hPδV]
   have e : c.forcedV (2 * Ω * I) Vh 0 = c.forcedVδ (2 * Ω * I) Vh := rfl
   rw [e, hp]; exact hg
 

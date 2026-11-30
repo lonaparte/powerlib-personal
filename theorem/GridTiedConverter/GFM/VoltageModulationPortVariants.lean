@@ -14,8 +14,11 @@ angle; injected-current magnitude and angle, or injected active and reactive pow
 Thevenin amplitudes `(V̂, θ̂)` of its chart, and proves the end-to-end Floquet statements for every
 grid-synchronized model. Here they are instantiated for every GFM model of the library that has
 a voltage-modulation end-to-end theorem; each receives the disturbance of an arbitrary chart `Φ`
-(`PortDisturbance.Port.linCV_polarAbs` for the VI chart, `PortDisturbance.PQVPort.linCV_polarAbs`
-for the PQV chart). For the quasi-static models the angle enters through the relative angle
+through `hΦ : ContDiffAt ℝ 3 Φ 0`, `hΦ0 : Φ 0 = ![V₀, 0]` and the amplitudes `hvθ`. For the VI
+chart of a port `pt` with the Thevenin magnitude `pt.V0 = V₀`,
+`obtain ⟨hΦ, hΦ0, hvθ⟩ := pt.chartAbs hN hV ŵ` (`PortDisturbance.Port.chartAbs`) supplies all three
+with `(V̂, θ̂) = (V₀ pt.effV ŵ, pt.effθ ŵ)`; for the PQV chart `PortDisturbance.PQVPort.chartAbs`
+does the same. For the quasi-static models the angle enters through the relative angle
 (`PortDisturbance.phasor`):
 * `(2jΩ − A₀) z_rel = V̂ b_V − 2jΩθ̂ e_δ`;
 * `A₁ = D_x(∂ₓG) z_rel + V̂ D_V(∂ₓG)`.
@@ -60,7 +63,6 @@ None: an extension.
 Family and connection conclusions.
 * The synchronizing core is `VoltageModulationPort`; the GFL converter is
   `GFL.Parametric.PortModulation`. All models share the charts and the Thevenin amplitudes.
-* The VI and PQV corollaries of every theorem here are in `VoltageModulationPortVariantsVIPQV`.
 -/
 
 noncomputable section
