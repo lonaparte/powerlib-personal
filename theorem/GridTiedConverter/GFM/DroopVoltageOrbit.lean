@@ -436,9 +436,10 @@ multipliers inside the unit circle. -/
             μ • v → ‖μ‖ < 1 := by
   obtain ⟨hd2c, hr, hu, hur, hr3, hu3, hur3, hz, hp⟩ := droop_data mp ω1 ωm hP hΩ hmp hω1 hd2
     hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh
-  exact ParametricResonance.ForcedOrbit.smooth_orbit_floquet_three_stable
+  exact ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
     (contDiff_dfield mp ω1 ωm hP _).contDiffAt (dfield_eq_zero mp ω1 ωm P δ0 V0) hΩ
-    (neg_neg_of_pos hd2c) hr hu hur hr3 hu3 hur3 hz A0' hs (by rw [hp]; exact hg)
+    (ParametricResonance.BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2c) hr hu hur
+      hr3 hu3 hur3 (by positivity)) hz A0' hs (by rw [hp]; exact hg)
 
 /-- The droop core with two filters, end-to-end parametric instability: `|λ₁| < |g_V/2|`. -/
 @[tmio M, powerlib_domain] theorem orbit_droop_unstable {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
@@ -463,9 +464,10 @@ multipliers inside the unit circle. -/
           (dxeq P δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hd2c, hr, hu, hur, hr3, hu3, hur3, hz, hp⟩ := droop_data mp ω1 ωm hP hΩ hmp hω1 hd2
     hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh
-  exact ParametricResonance.ForcedOrbit.smooth_orbit_floquet_three_unstable
+  exact ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
     (contDiff_dfield mp ω1 ωm hP _).contDiffAt (dfield_eq_zero mp ω1 ωm P δ0 V0) hΩ
-    (neg_neg_of_pos hd2c) hr hu hur hr3 hu3 hur3 hz A0' (by rw [hp]; exact hg)
+    (ParametricResonance.BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2c) hr hu hur
+      hr3 hu3 hur3 (by positivity)) hz A0' (by rw [hp]; exact hg)
 
 end Droop
 end VoltageModulation

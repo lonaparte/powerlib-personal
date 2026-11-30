@@ -326,12 +326,14 @@ circle. -/
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
   have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
       Linear.complexify (hopfMatrix νδ νP νK) := by rw [hm]
-  have h := ParametricResonance.ForcedOrbit.smooth_orbit_floquet_three_stable
+  have h := ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
     (d.contDiffAt_rfieldV V0 hp (by simp [xeq])) (rfieldV_eq_zero d hV0 hpe)
-    (Ω := 1) (Vh := Vh) one_pos (l3 := νP - νδ) (by linarith)
-    (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
-    (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
-    (left3_right3 hνK) (d.zorb_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0 Vh) A0' hs
+    (Ω := 1) (Vh := Vh) one_pos
+    (ParametricResonance.BlockAveraging.stable_modal_three one_ne_zero (l3 := νP - νδ)
+      (by linarith) (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
+      (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
+      (left3_right3 hνK) (by positivity))
+    (d.zorb_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0 Vh) A0' hs
     (by rw [d.pump_hopf hp hpe hP hP2 hτ hδ hPn hKn hνK hV0 Vh]; exact hg)
   simpa only [mul_one] using h
 
@@ -359,12 +361,14 @@ circle. -/
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
   have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
       Linear.complexify (hopfMatrix νδ νP νK) := by rw [hm]
-  have h := ParametricResonance.ForcedOrbit.smooth_orbit_floquet_three_unstable
+  have h := ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
     (d.contDiffAt_rfieldV V0 hp (by simp [xeq])) (rfieldV_eq_zero d hV0 hpe)
-    (Ω := 1) (Vh := Vh) one_pos (l3 := νP - νδ) (by linarith)
-    (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
-    (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
-    (left3_right3 hνK) (d.zorb_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0 Vh) A0'
+    (Ω := 1) (Vh := Vh) one_pos
+    (ParametricResonance.BlockAveraging.stable_modal_three one_ne_zero (l3 := νP - νδ)
+      (by linarith) (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
+      (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
+      (left3_right3 hνK) (by positivity))
+    (d.zorb_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0 Vh) A0'
     (by rw [d.pump_hopf hp hpe hP hP2 hτ hδ hPn hKn hνK hV0 Vh]; exact hg)
   simpa only [mul_one] using h
 

@@ -51,24 +51,8 @@ part has no multiplier `1`. -/
 @[tmio T, powerlib_foundation] theorem exists_minv_of_hurwitz {m : ℕ}
     {A : Matrix (Fin m) (Fin m) ℝ} (hA : LinearSystems.IsHurwitz A) {T : ℝ} (hT : 0 < T) :
     ∃ Minv : Matrix (Fin m) (Fin m) ℝ, Minv * (1 - expS A T) = 1 ∧ (1 - expS A T) * Minv = 1 := by
-  have hsr := spectralRadius_expS_of_hurwitz hA hT
-  have h1 : (1 : ℂ) ∉ spectrum ℂ ((expS A T).map (algebraMap ℝ ℂ)) := by
-    intro hmem
-    have hle : ((‖(1 : ℂ)‖₊ : NNReal) : ENNReal) ≤
-        spectralRadius ℂ ((expS A T).map (algebraMap ℝ ℂ)) := by
-      rw [spectralRadius_eq_of_unital]
-      exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ ((expS A T).map (algebraMap ℝ ℂ))) =>
-        ((‖k‖₊ : NNReal) : ENNReal)) 1 hmem
-    rw [nnnorm_one, ENNReal.coe_one] at hle
-    exact absurd hsr (not_lt.2 hle)
-  rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one, one_smul,
-    Matrix.isUnit_iff_isUnit_det] at h1
-  have hmap : (1 : Matrix (Fin m) (Fin m) ℂ) - (expS A T).map (algebraMap ℝ ℂ) =
-      (1 - expS A T).map (algebraMap ℝ ℂ) := by
-    ext i j; simp [Matrix.one_apply]; split_ifs <;> simp
-  rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, isUnit_iff_ne_zero,
-    map_ne_zero] at h1
-  have hu : IsUnit (1 - expS A T).det := isUnit_iff_ne_zero.2 h1
+  have hu := (Matrix.isUnit_iff_isUnit_det _).1
+    (LTI.isUnit_one_sub_of_spectralRadius_lt_one (spectralRadius_expS_of_hurwitz hA hT))
   exact ⟨(1 - expS A T)⁻¹, Matrix.nonsing_inv_mul _ hu, Matrix.mul_nonsing_inv _ hu⟩
 
 /-- The forced orbit of a `C³` field with a Hurwitz Jacobian, for any drive frequency: for all

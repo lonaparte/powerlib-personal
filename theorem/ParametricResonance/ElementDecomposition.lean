@@ -47,7 +47,8 @@ Results.
   (eigenvector phase, pump time origin), its modulus `|g|` is not.
 * Lemma 1: `modulation_eq_zero_of_const`, `contribution_modulation_eq_zero_of_const` — an entry
   of the Jacobian that does not depend on state and input has `(A₁)_ik = 0`, hence `Γ_ik = 0`.
-* Lemma 2: `dotProduct_star_eq_zero` — for a real `A₀` and a non-real eigenvalue
+* Lemma 2: `dotProduct_eq_zero_of_eig` — left and right eigenvectors of distinct eigenvalues are
+  orthogonal; `dotProduct_star_eq_zero` — for a real `A₀` and a non-real eigenvalue
   (`Im λ ≠ 0`), `u ⬝ᵥ r̄ = 0`; hence `pump_smul_eq_zero`: `A₁ = c A₀` gives `g = 0`.
   `exists_pump_smul_ne_zero` shows the premise `Im λ ≠ 0` cannot be dropped (a real eigenvalue
   with `A₁ = A₀` has `g = λ ≠ 0`); the source's proof uses it implicitly.
@@ -228,22 +229,30 @@ def modulation {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ## Lemma 2: proportional modulation -/
 
+/-- Left and right eigenvectors of distinct eigenvalues are orthogonal: `u A = μ u`, `A r = ν r`,
+`μ ≠ ν` give `u ⬝ᵥ r = 0` (any finite index type). -/
+@[tmio T, powerlib_foundation] theorem dotProduct_eq_zero_of_eig {ι : Type*} [Fintype ι]
+    {A : Matrix ι ι ℂ} {u r : ι → ℂ} {μ ν : ℂ} (hu : u ᵥ* A = μ • u) (hr : A *ᵥ r = ν • r)
+    (h : μ ≠ ν) : u ⬝ᵥ r = 0 := by
+  have h1 : u ⬝ᵥ (A *ᵥ r) = ν * (u ⬝ᵥ r) := by rw [hr, dotProduct_smul, smul_eq_mul]
+  have h2 : u ⬝ᵥ (A *ᵥ r) = μ * (u ⬝ᵥ r) := by
+    rw [dotProduct_mulVec, hu, smul_dotProduct, smul_eq_mul]
+  have h3 : (μ - ν) * (u ⬝ᵥ r) = 0 := by linear_combination h1 - h2
+  exact (mul_eq_zero.mp h3).resolve_left (sub_ne_zero.mpr h)
+
 /-- For a real state matrix and a non-real eigenvalue, the left eigenvector of `λ` annihilates the
-right eigenvector of `λ̄`: `u ⬝ᵥ r̄ = 0`. -/
-@[tmio T, powerlib_foundation] theorem dotProduct_star_eq_zero {A : Matrix (Fin n) (Fin n) ℝ}
-    {lam : ℂ} {u r : Fin n → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
+right eigenvector of `λ̄`: `u ⬝ᵥ r̄ = 0` (any finite index type). -/
+@[tmio T, powerlib_foundation] theorem dotProduct_star_eq_zero {ι : Type*} [Fintype ι]
+    {A : Matrix ι ι ℝ} {lam : ℂ} {u r : ι → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
     (hu : vecMul u (Linear.complexify A) = lam • u) (hlam : lam.im ≠ 0) :
     u ⬝ᵥ star r = 0 := by
-  have h1 : u ⬝ᵥ (Linear.complexify A *ᵥ star r) = conj lam * (u ⬝ᵥ star r) := by
-    rw [Modal.complexify_mulVec_star, hr, star_smul, dotProduct_smul, smul_eq_mul]
+  have hs : Linear.complexify A *ᵥ star r = conj lam • star r := by
+    rw [Modal.complexify_mulVec_star, hr, star_smul]
     rfl
-  have h2 : u ⬝ᵥ (Linear.complexify A *ᵥ star r) = lam * (u ⬝ᵥ star r) := by
-    rw [dotProduct_mulVec, hu, smul_dotProduct, smul_eq_mul]
-  have h3 : (lam - conj lam) * (u ⬝ᵥ star r) = 0 := by linear_combination h1 - h2
-  have h4 : lam - conj lam ≠ 0 := by
-    rw [Complex.sub_conj]
-    exact mul_ne_zero (by exact_mod_cast mul_ne_zero two_ne_zero hlam) I_ne_zero
-  exact (mul_eq_zero.mp h3).resolve_left h4
+  refine dotProduct_eq_zero_of_eig hu hs fun h => hlam ?_
+  have := congrArg Complex.im h
+  rw [Complex.conj_im] at this
+  linarith
 
 /-- Lemma 2: `A₁ = c A₀` (real `A₀`, non-real eigenvalue) gives `g = 0`. -/
 @[tmio T, powerlib_foundation] theorem pump_smul_eq_zero {A : Matrix (Fin n) (Fin n) ℝ}

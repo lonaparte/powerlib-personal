@@ -136,9 +136,10 @@ amplitudes `(V̂, θ̂)`, end-to-end, stability: at the Hopf point (`ω₁ω_m =
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   obtain ⟨hd2c, hr, hu, hur, hr3, hu3, hur3, -, -⟩ := droop_data mp ω1 ωm hP hΩ hmp hω1 hd2
     hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV 0
-  exact PortDisturbance.orbit_phasor_port_three_stable
+  exact PortDisturbance.orbit_phasor_port_stable
     (contDiff_dfield mp ω1 ωm hP _).contDiffAt (dfield_eq_zero mp ω1 ωm P δ0 V0) e3 hΦ hΦ0 hvθ
-    hΩ (neg_neg_of_pos hd2c) hr hu hur hr3 hu3 hur3 hz A0' hs hg
+    hΩ (BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2c) hr hu hur hr3 hu3 hur3
+      (by positivity)) hz A0' hs hg
 
 /-- The droop core with two filters under a chart disturbance, end-to-end, parametric
 instability: `|λ₁| < |g/2|`. -/
@@ -177,9 +178,10 @@ instability: `|λ₁| < |g/2|`. -/
           (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hd2c, hr, hu, hur, hr3, hu3, hur3, -, -⟩ := droop_data mp ω1 ωm hP hΩ hmp hω1 hd2
     hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV 0
-  exact PortDisturbance.orbit_phasor_port_three_unstable
+  exact PortDisturbance.orbit_phasor_port_unstable
     (contDiff_dfield mp ω1 ωm hP _).contDiffAt (dfield_eq_zero mp ω1 ωm P δ0 V0) e3 hΦ hΦ0 hvθ
-    hΩ (neg_neg_of_pos hd2c) hr hu hur hr3 hu3 hur3 hz A0' hg
+    hΩ (BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2c) hr hu hur hr3 hu3 hur3
+      (by positivity)) hz A0' hg
 
 
 /-- The droop core with two filters under a chart disturbance, end-to-end with orbital stability. -/
@@ -217,9 +219,10 @@ instability: `|λ₁| < |g/2|`. -/
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hd2c, hr, hu, hur, hr3, hu3, hur3, -, -⟩ := droop_data mp ω1 ωm hP hΩ hmp hω1 hd2
     hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV 0
-  exact PortDisturbance.orbit_phasor_port_three_exp_stable
+  exact PortDisturbance.orbit_phasor_port_exp_stable
     (contDiff_dfield mp ω1 ωm hP _).contDiffAt (dfield_eq_zero mp ω1 ωm P δ0 V0) e3 hΦ hΦ0 hvθ
-    hΩ (neg_neg_of_pos hd2c) hr hu hur hr3 hu3 hur3 hz A0' hs hg
+    hΩ (BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2c) hr hu hur hr3 hu3 hur3
+      (by positivity)) hz A0' hs hg
 
 end powerlib.GFM.VoltageModulation.Droop
 
@@ -270,12 +273,12 @@ variable (d : DVOCCore)
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
   have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
       Linear.complexify (hopfMatrix νδ νP νK) := by rw [hm]
-  exact PortDisturbance.orbit_phasor_port_three_stable
+  exact PortDisturbance.orbit_phasor_port_stable
     (d.contDiffAt_rfieldV V0 hp (by simp [xeq])) (rfieldV_eq_zero d hV0 hpe) e3 hΦ hΦ0 hvθ
-    one_pos (l3 := νP - νδ) (by linarith)
-    (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
-    (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
-    (left3_right3 hνK) hz A0' hs hg
+    one_pos (BlockAveraging.stable_modal_three one_ne_zero (l3 := νP - νδ) (by linarith)
+      (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
+      (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
+      (left3_right3 hνK) (by positivity)) hz A0' hs hg
 
 /-- The dVOC core under a chart disturbance, end-to-end, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_dvoc_chart_unstable {V0 Ψ0 K νδ νP νK : ℝ}
@@ -312,12 +315,12 @@ variable (d : DVOCCore)
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
   have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
       Linear.complexify (hopfMatrix νδ νP νK) := by rw [hm]
-  exact PortDisturbance.orbit_phasor_port_three_unstable
+  exact PortDisturbance.orbit_phasor_port_unstable
     (d.contDiffAt_rfieldV V0 hp (by simp [xeq])) (rfieldV_eq_zero d hV0 hpe) e3 hΦ hΦ0 hvθ
-    one_pos (l3 := νP - νδ) (by linarith)
-    (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
-    (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
-    (left3_right3 hνK) hz A0' hg
+    one_pos (BlockAveraging.stable_modal_three one_ne_zero (l3 := νP - νδ) (by linarith)
+      (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
+      (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
+      (left3_right3 hνK) (by positivity)) hz A0' hg
 
 
 /-- The dVOC core under a chart disturbance, end-to-end with orbital stability. -/
@@ -352,12 +355,12 @@ variable (d : DVOCCore)
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
   have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
       Linear.complexify (hopfMatrix νδ νP νK) := by rw [hm]
-  exact PortDisturbance.orbit_phasor_port_three_exp_stable
+  exact PortDisturbance.orbit_phasor_port_exp_stable
     (d.contDiffAt_rfieldV V0 hp (by simp [xeq])) (rfieldV_eq_zero d hV0 hpe) e3 hΦ hΦ0 hvθ
-    one_pos (l3 := νP - νδ) (by linarith)
-    (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
-    (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
-    (left3_right3 hνK) hz A0' hs hg
+    one_pos (BlockAveraging.stable_modal_three one_ne_zero (l3 := νP - νδ) (by linarith)
+      (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
+      (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
+      (left3_right3 hνK) (by positivity)) hz A0' hs hg
 
 end powerlib.GFM.DVOCCore
 
@@ -413,10 +416,8 @@ amplitudes `(V̂, θ̂)`, end-to-end, stability, with the modal coordinates of `
   obtain ⟨P, Q, hPQ, hQP, hA0, hL, hR⟩ :=
     p.modal_rfield (p.Peq δ0) δ0 hΩ hk h1 h2 hD hDd hW hWW huW hWr
   refine PortDisturbance.orbit_phasor_port_stable (p.contDiff_rfield (p.Peq δ0)).contDiffAt
-    (p.rfield_eq_zero δ0 hZ hZ0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0
-    hsr hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR]; exact hg
+    (p.rfield_eq_zero δ0 hZ hZ0) e4 hΦ hΦ0 hvθ hΩ
+    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' hs hg
 
 /-- The PSC with active damping under a chart disturbance, end-to-end, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_psc_chart_unstable (δ0 : ℝ) (hZ : p.Z ≠ 0)
@@ -459,9 +460,8 @@ amplitudes `(V̂, θ̂)`, end-to-end, stability, with the modal coordinates of `
   obtain ⟨P, Q, hPQ, hQP, hA0, hL, hR⟩ :=
     p.modal_rfield (p.Peq δ0) δ0 hΩ hk h1 h2 hD hDd hW hWW huW hWr
   refine PortDisturbance.orbit_phasor_port_unstable (p.contDiff_rfield (p.Peq δ0)).contDiffAt
-    (p.rfield_eq_zero δ0 hZ hZ0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0
-    hsr hz A0' ?_
-  rw [hL, hR]; exact hg
+    (p.rfield_eq_zero δ0 hZ hZ0) e4 hΦ hΦ0 hvθ hΩ
+    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' hg
 
 
 /-- The PSC with active damping under a chart disturbance, end-to-end with orbital stability. -/
@@ -501,10 +501,8 @@ amplitudes `(V̂, θ̂)`, end-to-end, stability, with the modal coordinates of `
   obtain ⟨P, Q, hPQ, hQP, hA0, hL, hR⟩ :=
     p.modal_rfield (p.Peq δ0) δ0 hΩ hk h1 h2 hD hDd hW hWW huW hWr
   refine PortDisturbance.orbit_phasor_port_exp_stable (p.contDiff_rfield (p.Peq δ0)).contDiffAt
-    (p.rfield_eq_zero δ0 hZ hZ0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0
-    hsr hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR]; exact hg
+    (p.rfield_eq_zero δ0 hZ hZ0) e4 hΦ hΦ0 hvθ hΩ
+    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' hs hg
 
 end powerlib.GFM.PSCFull.Model
 
@@ -566,10 +564,8 @@ def mG (ixV : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : (Fin 4 → ℝ) × ℝ → Fi
   obtain ⟨-, P, Q, hPQ, hQP, hA0, hL, hR⟩ := d.matching_data hP hΩ hωb hωf hC hτ hK hKV hD2
     hr hu hur hW hWW huW hWr 0
   refine PortDisturbance.orbit_phasor_port_stable (d.contDiff_mfield hP _).contDiffAt
-    (d.mfield_eq_zero ixV δ0 V0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0
-    hsr hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR]; exact hg
+    (d.mfield_eq_zero ixV δ0 V0) e4 hΦ hΦ0 hvθ hΩ
+    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' hs hg
 
 /-- Matching control under a chart disturbance, end-to-end, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_matching_chart_unstable {ixV : ℝ × ℝ → ℝ}
@@ -613,9 +609,8 @@ def mG (ixV : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : (Fin 4 → ℝ) × ℝ → Fi
   obtain ⟨-, P, Q, hPQ, hQP, hA0, hL, hR⟩ := d.matching_data hP hΩ hωb hωf hC hτ hK hKV hD2
     hr hu hur hW hWW huW hWr 0
   refine PortDisturbance.orbit_phasor_port_unstable (d.contDiff_mfield hP _).contDiffAt
-    (d.mfield_eq_zero ixV δ0 V0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0
-    hsr hz A0' ?_
-  rw [hL, hR]; exact hg
+    (d.mfield_eq_zero ixV δ0 V0) e4 hΦ hΦ0 hvθ hΩ
+    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' hg
 
 
 /-- Matching control under a chart disturbance, end-to-end with orbital stability. -/
@@ -656,10 +651,8 @@ def mG (ixV : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : (Fin 4 → ℝ) × ℝ → Fi
   obtain ⟨-, P, Q, hPQ, hQP, hA0, hL, hR⟩ := d.matching_data hP hΩ hωb hωf hC hτ hK hKV hD2
     hr hu hur hW hWW huW hWr 0
   refine PortDisturbance.orbit_phasor_port_exp_stable (d.contDiff_mfield hP _).contDiffAt
-    (d.mfield_eq_zero ixV δ0 V0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0
-    hsr hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR]; exact hg
+    (d.mfield_eq_zero ixV δ0 V0) e4 hΦ hΦ0 hvθ hΩ
+    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' hs hg
 
 end powerlib.GFM.Matching.MatchingCore
 
@@ -687,8 +680,8 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
     (hQδ : dδ Q ((δ0, E0), V0) = c.Qδ) (hQE : dE Q ((δ0, E0), V0) = c.QE)
     (hF : c.charF (Ω * I) = 0) (hFd : c.charFd (Ω * I) ≠ 0)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS c.A0r
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP (c.right (Ω * I)) *
-        ParametricResonance.ForcedOrbit.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP (c.right (Ω * I)) *
+        ParametricResonance.BlockAveraging.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
     {W : Type*} [Fintype W] {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ}
     (hvθ : ForcedOrbit.linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {z : Fin 4 → ℂ}
@@ -720,18 +713,11 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
   have hm : matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [qG, c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
   have hl := c.lag_ne hτ hΩ.ne'
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
-      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
-      hsr
-  have hA0' : Qm * matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine PortDisturbance.orbit_phasor_port_stable (c.contDiff_qfield hP hQ _ _ _).contDiffAt
-    (c.qfield_eq_zero P Q δ0 E0 V0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
-    hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR]; exact hg
+    (c.qfield_eq_zero P Q δ0 E0 V0) e4 hΦ hΦ0 hvθ hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
+    hz A0' hs hg
 
 /-- The dynamic Q–V core under a chart disturbance, end-to-end, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_qv_chart_unstable {P Q : (ℝ × ℝ) × ℝ → ℝ} (hP : ContDiff ℝ
@@ -741,8 +727,8 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
     (hQδ : dδ Q ((δ0, E0), V0) = c.Qδ) (hQE : dE Q ((δ0, E0), V0) = c.QE)
     (hF : c.charF (Ω * I) = 0) (hFd : c.charFd (Ω * I) ≠ 0)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS c.A0r
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP (c.right (Ω * I)) *
-        ParametricResonance.ForcedOrbit.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP (c.right (Ω * I)) *
+        ParametricResonance.BlockAveraging.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
     {W : Type*} [Fintype W] {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ}
     (hvθ : ForcedOrbit.linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {z : Fin 4 → ℂ}
@@ -772,17 +758,11 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
   have hm : matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [qG, c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
   have hl := c.lag_ne hτ hΩ.ne'
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
-      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
-      hsr
-  have hA0' : Qm * matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine PortDisturbance.orbit_phasor_port_unstable (c.contDiff_qfield hP hQ _ _ _).contDiffAt
-    (c.qfield_eq_zero P Q δ0 E0 V0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
-    hA0' hsrs hz A0' ?_
-  rw [hL, hR]; exact hg
+    (c.qfield_eq_zero P Q δ0 E0 V0) e4 hΦ hΦ0 hvθ hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
+    hz A0' hg
 
 /-- The dynamic Q–V core under a chart disturbance, end-to-end with orbital stability. -/
 @[tmio M, powerlib_domain] theorem orbit_qv_chart_exp_stable {P Q : (ℝ × ℝ) × ℝ → ℝ} (hP : ContDiff
@@ -792,8 +772,8 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
     (hQδ : dδ Q ((δ0, E0), V0) = c.Qδ) (hQE : dE Q ((δ0, E0), V0) = c.QE)
     (hF : c.charF (Ω * I) = 0) (hFd : c.charFd (Ω * I) ≠ 0)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS c.A0r
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP (c.right (Ω * I)) *
-        ParametricResonance.ForcedOrbit.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP (c.right (Ω * I)) *
+        ParametricResonance.BlockAveraging.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
     {W : Type*} [Fintype W] {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ}
     (hvθ : ForcedOrbit.linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {z : Fin 4 → ℂ}
@@ -821,18 +801,11 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
   have hm : matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [qG, c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
   have hl := c.lag_ne hτ hΩ.ne'
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
-      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
-      hsr
-  have hA0' : Qm * matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine PortDisturbance.orbit_phasor_port_exp_stable (c.contDiff_qfield hP hQ _ _ _).contDiffAt
-    (c.qfield_eq_zero P Q δ0 E0 V0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
-    hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR]; exact hg
+    (c.qfield_eq_zero P Q δ0 E0 V0) e4 hΦ hΦ0 hvθ hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
+    hz A0' hs hg
 
 /-- The filtered dynamic Q–V field at the operating point. -/
 def qGf (ωq : ℝ) (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 5 → ℝ) × ℝ → Fin 5 → ℝ :=
@@ -883,20 +856,14 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
     rw [qGf, c.matX_qfieldf ωq hP hQ, c.qjacf_eq ωq hPδ hPE hQδ hQE]
   obtain ⟨hF, hFd, -⟩ := c.hopff_facts ωq hτ hωq hΩ.ne' hR hA hB
   have hl := c.lagf_ne ωq hτ hωq hΩ.ne'
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR', hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
+  refine PortDisturbance.orbit_phasor_port_stable (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt
+    (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) e5 hΦ hΦ0 hvθ hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
       (c.rightf_eig ωq hω0 hH hτ.ne' hl hF) (c.leftf_eig ωq hω0 hH hτ.ne' hl hF)
       (c.leftf_rightf ωq hω0 hH hl hFd) (c.hopff_simple ωq hω0 hH hτ hωq hΩ.ne' hFd)
       (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
-      (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.qGf ωq P Q δ0 E0 V0) (qxeqf P Q δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
-  refine PortDisturbance.orbit_phasor_port_stable (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt
-    (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) e5 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
-    hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR']; exact hs
-  · rw [hL, hR']; exact hg
+      (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz A0' hs hg
 
 /-- The filtered dynamic Q–V core under a chart disturbance, end-to-end, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_qvf_chart_unstable (ωq : ℝ) {P Q : (ℝ × ℝ) × ℝ → ℝ}
@@ -940,19 +907,14 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
     rw [qGf, c.matX_qfieldf ωq hP hQ, c.qjacf_eq ωq hPδ hPE hQδ hQE]
   obtain ⟨hF, hFd, -⟩ := c.hopff_facts ωq hτ hωq hΩ.ne' hR hA hB
   have hl := c.lagf_ne ωq hτ hωq hΩ.ne'
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR', hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
+  refine PortDisturbance.orbit_phasor_port_unstable (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt
+    (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) e5 hΦ hΦ0 hvθ hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
       (c.rightf_eig ωq hω0 hH hτ.ne' hl hF) (c.leftf_eig ωq hω0 hH hτ.ne' hl hF)
       (c.leftf_rightf ωq hω0 hH hl hFd) (c.hopff_simple ωq hω0 hH hτ hωq hΩ.ne' hFd)
       (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
-      (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.qGf ωq P Q δ0 E0 V0) (qxeqf P Q δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
-  refine PortDisturbance.orbit_phasor_port_unstable (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt
-    (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) e5 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
-    hA0' hsrs hz A0' ?_
-  rw [hL, hR']; exact hg
+      (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz A0' hg
 
 /-- The filtered dynamic Q–V core under a chart disturbance, end-to-end with orbital stability. -/
 @[tmio M, powerlib_domain] theorem orbit_qvf_chart_exp_stable (ωq : ℝ) {P Q : (ℝ × ℝ) × ℝ → ℝ}
@@ -995,20 +957,14 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
     rw [qGf, c.matX_qfieldf ωq hP hQ, c.qjacf_eq ωq hPδ hPE hQδ hQE]
   obtain ⟨hF, hFd, -⟩ := c.hopff_facts ωq hτ hωq hΩ.ne' hR hA hB
   have hl := c.lagf_ne ωq hτ hωq hΩ.ne'
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR', hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
+  refine PortDisturbance.orbit_phasor_port_exp_stable (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt
+    (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) e5 hΦ hΦ0 hvθ hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
       (c.rightf_eig ωq hω0 hH hτ.ne' hl hF) (c.leftf_eig ωq hω0 hH hτ.ne' hl hF)
       (c.leftf_rightf ωq hω0 hH hl hFd) (c.hopff_simple ωq hω0 hH hτ hωq hΩ.ne' hFd)
       (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
-      (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.qGf ωq P Q δ0 E0 V0) (qxeqf P Q δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
-  refine PortDisturbance.orbit_phasor_port_exp_stable (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt
-    (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) e5 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
-    hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR']; exact hs
-  · rw [hL, hR']; exact hg
+      (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz A0' hs hg
 
 end powerlib.GFM.VoltageModulation.DynQV
 
@@ -1176,12 +1132,6 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
             (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   have hm : matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0
       V0, V0)) := c.matX_nfield R X ωb _ _ _ _
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hb := c.fderivW_nfieldAbs_ang R X ωb (lossyP R X ((δ0, E0), V0)) E0
     (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0) V0
   have hM := c.smMwV_nfieldAbs_ang R X ωb (lossyP R X ((δ0, E0), V0)) E0
@@ -1197,10 +1147,11 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
   have hHG : ∀ x V, (c.nHp R X ωb δ0 E0 V0) (x, ![V, 0]) = (c.nGp R X ωb δ0 E0 V0) (x, V) := fun x V
       => c.nfieldAbs_slice R X ωb _ _ _ x V
   refine PortDisturbance.orbit_slice_port_stable hHG (c.contDiff_nfieldAbs R X ωb _ _ _).contDiffAt
-    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΦ hΦ0 hvθ
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz' A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, hzero, add_zero]; exact hg
+    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΦ hΦ0 hvθ hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+      hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz' A0' hs ?_
+  rw [hzero, add_zero]; exact hg
 
 /-- The dynamic network model under a chart disturbance, end-to-end, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_net_chart_unstable (hZ : R ^ 2 + X ^ 2 ≠ 0) {δ0 E0 V0 Ω :
@@ -1242,12 +1193,6 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
           ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
   have hm : matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0
       V0, V0)) := c.matX_nfield R X ωb _ _ _ _
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hb := c.fderivW_nfieldAbs_ang R X ωb (lossyP R X ((δ0, E0), V0)) E0
     (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0) V0
   have hM := c.smMwV_nfieldAbs_ang R X ωb (lossyP R X ((δ0, E0), V0)) E0
@@ -1264,9 +1209,11 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
       => c.nfieldAbs_slice R X ωb _ _ _ x V
   refine PortDisturbance.orbit_slice_port_unstable hHG (c.contDiff_nfieldAbs R X ωb _ _
       _).contDiffAt
-    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΦ hΦ0 hvθ
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz' A0' ?_
-  rw [hL, hR, hzero, add_zero]; exact hg
+    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΦ hΦ0 hvθ hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+      hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz' A0' ?_
+  rw [hzero, add_zero]; exact hg
 
 /-- The dynamic network model under a chart disturbance, end-to-end with orbital stability. -/
 @[tmio M, powerlib_domain] theorem orbit_net_chart_exp_stable (hZ : R ^ 2 + X ^ 2 ≠ 0) {δ0 E0 V0 Ω
@@ -1306,12 +1253,6 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   have hm : matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0
       V0, V0)) := c.matX_nfield R X ωb _ _ _ _
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hb := c.fderivW_nfieldAbs_ang R X ωb (lossyP R X ((δ0, E0), V0)) E0
     (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0) V0
   have hM := c.smMwV_nfieldAbs_ang R X ωb (lossyP R X ((δ0, E0), V0)) E0
@@ -1328,9 +1269,10 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
       => c.nfieldAbs_slice R X ωb _ _ _ x V
   refine PortDisturbance.orbit_slice_port_exp_stable hHG (c.contDiff_nfieldAbs R X ωb _ _
       _).contDiffAt
-    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΦ hΦ0 hvθ
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz' A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, hzero, add_zero]; exact hg
+    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΦ hΦ0 hvθ hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+      hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz' A0' hs ?_
+  rw [hzero, add_zero]; exact hg
 
 end powerlib.GFM.VoltageModulation.DynQV

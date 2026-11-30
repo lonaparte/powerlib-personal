@@ -17,17 +17,19 @@ forced orbit. A scalar input with the drive `V̂ cos ωt` is the case `β = V̂ 
 `G = V̂ D_w(∂ₓF)(q₀)` (`cos_drive`); the phasor drive `Re{ŵ e^{jωt}}` of a multi-channel input is
 `SmoothForcedOrbitVec.harm_drive`. The derivatives of a concrete model are identified from
 directional derivatives along lines (real or complexified), and real modal coordinates are built
-from the critical eigenvectors and a basis of the stable subspace.
+from the critical eigenvectors (`BlockAveraging.modal_of_basis`, `StableBasis`).
 
 Model boundary.
 * `F : ℝ^X × W → ℝ^X` (finite `X`, sup norms, `W` a real normed space), `ContDiffAt ℝ 3 F q₀`,
   `F q₀ = 0`; drive `w₀ + ε d(t)` with `d` continuous and `2π/ω`-periodic; state perturbation
   `ε A₀'` with a constant real `A₀'`.
-* The Floquet statements need real modal coordinates of `∂ₓF(q₀)` with the pair `±jω/2` and a
-  stable block `A_s` with one-period spectral radius `ρ(e^{TA_s}) < 1` (`T = 2π/ω`), or the
-  eigen-data of a three-state core with a real pole `λ₃ < 0`. The spectral condition does not
-  depend on the basis of the stable subspace; `StableBasis` constructs the basis from the critical
-  eigenvectors.
+* The Floquet statements take the eigenvectors `r`, `u` (`u r = 1`) of the pair `±jΩ` of
+  `∂ₓF(q₀)` (drive at `2Ω`) and the existence of real modal coordinates with critical columns `r`,
+  rows `u` and a stable block `A_s` with one-period spectral radius `ρ(e^{TA_s}) < 1`
+  (`T = π/Ω`). They are supplied by `BlockAveraging.modal_of_basis` (a basis of the stable
+  subspace), `BlockAveraging.stable_modal_three` (three-state cores with a real pole `λ₃ < 0`),
+  `stable_modal_of_eig` (`StableBasis`: a basis-free spectral condition) or
+  `stable_modal_of_hurwitz` (`StableHurwitz`: all other eigenvalues in the open left half plane).
 * The exponential stability of the nonlinear solutions near the orbit is derived from the
   multipliers in `SmoothOrbitStability`; parameter changes `p → p + εp₁` and limiters inactive at
   the operating point are covered by `FieldTransfer`.
@@ -46,15 +48,10 @@ Results.
   (`ContinuousOn` on `ℝ × {‖y‖ ≤ ρ}`, Lipschitz and Taylor bounds); `smooth_link_vec` — the
   harmonic data.
 * `smooth_orbit_floquet_stable_vec`, `smooth_orbit_floquet_unstable_vec` — end-to-end for a `C³`
-  field with general modal coordinates; `smooth_orbit_floquet_three_stable_vec`,
-  `smooth_orbit_floquet_three_unstable_vec` — for three-state fields from their eigen-data.
+  field from the critical eigen-data and modal coordinates.
 * `smM1`, `smJ`, `smA1`, `cos_drive` — a scalar input driven by `V̂ cos ωt`;
-  `smooth_orbit_floquet_stable`, `smooth_orbit_floquet_unstable`,
-  `smooth_orbit_floquet_three_stable`, `smooth_orbit_floquet_three_unstable` — the end-to-end
-  statements for it.
-* `real_right_eig_gen`, `real_left_eig_gen`, `basisP`, `basisQ`, `modal_of_basis` — modal
-  coordinates from `r`, `u` (`u r = 1`) and a basis `W` of an invariant complement with left
-  inverse `W'` annihilating the pair (`A W = W A_s`, `W' W = I`, `u W = 0`, `W' r = 0`).
+  `smooth_orbit_floquet_stable`, `smooth_orbit_floquet_unstable` — the end-to-end statements for
+  it.
 * `matX_of_line`, `fderivW_of_lineV`, `hasDerivAt_matX_line`, `smDx_of_line`, `smMwV_of_line` —
   the derivatives from directional derivatives along lines (Mathlib's
   `HasFDerivAt.hasLineDerivAt`); `fderivW_of_line`, `smM1_of_line` — along `w₀ + t` for a scalar
@@ -77,7 +74,7 @@ open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
 open Transform (complexSymm)
 open TwoToOne (modReal)
-open BlockAveraging (expS physLeft physRight modalP modalQ modal_three norm_expS_one)
+open BlockAveraging (expS physLeft physRight)
 
 /-! ### Taylor estimates from a Lipschitz derivative -/
 
@@ -406,155 +403,87 @@ and `D_x y_p + D_u = A₀' + Re{A₁ e^{jωt}}` with `A₁ = D_x(∂ₓF)(q₀) 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 /-- End-to-end for a `C³` vector field, stability. `F(x₀, w₀) = 0`, drive `w₀ + ε d(t)` acting
-harmonically to first order (`∂_wF d = Re{β e^{jωt}}`, `D_w(∂ₓF) d = Re{G e^{jωt}}`), state
-matrix perturbation `ε A₀'`; `∂ₓF(q₀)` has real modal coordinates with the pair `±jω/2`; `z` the
-first-order forced response `(jωI − A₀) z = β`. If `Re λ₁ < 0` and `|g/2| < |λ₁|`
+harmonically at `2Ω` to first order (`∂_wF d = Re{β e^{2jΩt}}`, `D_w(∂ₓF) d = Re{G e^{2jΩt}}`),
+state matrix perturbation `ε A₀'`; `∂ₓF(q₀)` has the pair `±jΩ` with eigenvectors `r`, `u` and
+real modal coordinates `P`, `Q` with critical columns `r`, rows `u` and a stable block of
+one-period spectral radius below one (`hmod`: from `BlockAveraging.modal_of_basis`,
+`BlockAveraging.stable_modal_three`, `stable_modal_of_eig` or `stable_modal_of_hurwitz`); `z` the
+first-order forced response `(2jΩI − A₀) z = β`. If `Re λ₁ < 0` and `|g/2| < |λ₁|`
 (`λ₁ = u A₀' r`, `g = u A₁ r̄`, `A₁ = D_x(∂ₓF) z + G`), then for all small `ε > 0` the forced
 orbit exists (unique in the ball of radius `cε`) and every Floquet multiplier of its variational
 equation lies inside the unit circle. -/
 @[tmio T, powerlib_foundation] theorem smooth_orbit_floquet_stable_vec
     {F : (X → ℝ) × W → X → ℝ} {q0 : (X → ℝ) × W} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0)
-    {ω : ℝ} (hω : 0 < ω) {d : ℝ → W} (hd : Continuous d)
-    (hdp : ∀ t, d (t + 2 * Real.pi / ω) = d t) {β : X → ℂ} {G : Matrix X X ℂ}
-    (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm β ω t)
-    (hG : ∀ t, smMwV F q0 (d t) = modReal G ω t)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = β)
+    {Ω : ℝ} (hΩ : 0 < Ω) {d : ℝ → W} (hd : Continuous d)
+    (hdp : ∀ t, d (t + 2 * Real.pi / (2 * Ω)) = d t) {β : X → ℂ} {G : Matrix X X ℂ}
+    (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm β (2 * Ω) t)
+    (hG : ∀ t, smMwV F q0 (d t) = modReal G (2 * Ω) t) {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX F q0 * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ} (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = β)
     (A0' : Matrix X X ℝ)
-    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
-    (hg : ‖physLeft Q ⬝ᵥ ((DxC (smDx F q0) z + G) *ᵥ star (physRight P)) / 2‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2) :
+    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
+    (hg : ‖u ⬝ᵥ ((DxC (smDx F q0) z + G) *ᵥ star r) / 2‖ ^ 2 <
+      ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-        (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ c * ε) →
           (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => smJV F q0 d A0' ε t (y t)) (2 * Real.pi / ω) 0).map
-            (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
+          (Periodic.monodromy (fun t => smJV F q0 d A0' ε t (y t))
+            (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
+  obtain ⟨P, Q, As, hPQ, hQP, hA0, rfl, rfl, hsr⟩ := hmod
   obtain ⟨a, ha⟩ := Periodic.exists_bound_of_periodic hd hdp (by positivity)
   obtain ⟨K, ρ, ε0, KJ, KD, hK, hρ, hε0, hKJ, hKD, hNc, hN0, hNL, hDx, hJc, hJ⟩ :=
     smooth_estimates_vec hF hF0 hd ha A0'
-  obtain ⟨Minv, hL, hR⟩ := exists_minv_of_modal hω hPQ hQP As hA0 hsr
-  obtain ⟨hb, hbp, hNp, hDu, hpp, hpd, hlink⟩ := smooth_link_vec F q0 hω.ne' hd hdp hβ hG hz A0'
-  have h := orbit_floquet_stable (by positivity) hL hR hb hbp hK hρ hε0 hNc hNp hN0 hNL hKJ hKD
-    hDx hDu hJc hJ hpp hpd hω rfl hPQ hQP As hA0 hsr A0' _ hlink hs hg
+  obtain ⟨hb, hbp, hNp, hDu, hpp, hpd, hlink⟩ :=
+    smooth_link_vec F q0 (by positivity) hd hdp hβ hG hz A0'
+  have h := orbit_floquet_stable hb hbp hK hρ hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp
+    hpd (by positivity) rfl hPQ hQP As (by rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]) hsr A0' _
+    hlink hs hg
   simp only [smNV_rhs] at h
   exact h
 
 /-- End-to-end for a `C³` vector field, parametric instability: `|λ₁| < |g/2|`. -/
 @[tmio T, powerlib_foundation] theorem smooth_orbit_floquet_unstable_vec
     {F : (X → ℝ) × W → X → ℝ} {q0 : (X → ℝ) × W} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0)
-    {ω : ℝ} (hω : 0 < ω) {d : ℝ → W} (hd : Continuous d)
-    (hdp : ∀ t, d (t + 2 * Real.pi / ω) = d t) {β : X → ℂ} {G : Matrix X X ℂ}
-    (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm β ω t)
-    (hG : ∀ t, smMwV F q0 (d t) = modReal G ω t)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = β)
+    {Ω : ℝ} (hΩ : 0 < Ω) {d : ℝ → W} (hd : Continuous d)
+    (hdp : ∀ t, d (t + 2 * Real.pi / (2 * Ω)) = d t) {β : X → ℂ} {G : Matrix X X ℂ}
+    (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm β (2 * Ω) t)
+    (hG : ∀ t, smMwV F q0 (d t) = modReal G (2 * Ω) t) {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX F q0 * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ} (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = β)
     (A0' : Matrix X X ℝ)
-    (hg : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ ((DxC (smDx F q0) z + G) *ᵥ star (physRight P)) / 2‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-        (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-          ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
-        (∀ t, ‖y t‖ ≤ c * ε) →
-          (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJV F q0 d A0' ε t (y t)) (2 * Real.pi / ω) := by
-  obtain ⟨a, ha⟩ := Periodic.exists_bound_of_periodic hd hdp (by positivity)
-  obtain ⟨K, ρ, ε0, KJ, KD, hK, hρ, hε0, hKJ, hKD, hNc, hN0, hNL, hDx, hJc, hJ⟩ :=
-    smooth_estimates_vec hF hF0 hd ha A0'
-  obtain ⟨Minv, hL, hR⟩ := exists_minv_of_modal hω hPQ hQP As hA0 hsr
-  obtain ⟨hb, hbp, hNp, hDu, hpp, hpd, hlink⟩ := smooth_link_vec F q0 hω.ne' hd hdp hβ hG hz A0'
-  have h := orbit_floquet_unstable (by positivity) hL hR hb hbp hK hρ hε0 hNc hNp hN0 hNL hKJ hKD
-    hDx hDu hJc hJ hpp hpd hω rfl hPQ hQP As hA0 hsr A0' _ hlink hg
-  simp only [smNV_rhs] at h
-  exact h
-
-end Smooth
-
-section Three
-
-variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-- Three-state `C³` fields, end-to-end stability (eigen-data of `∂ₓF(q₀)`: pair `±jΩ`, real pole
-`λ₃ < 0`; drive at `2Ω`). -/
-@[tmio T, powerlib_foundation] theorem smooth_orbit_floquet_three_stable_vec
-    {F : (Fin 3 → ℝ) × W → Fin 3 → ℝ} {q0 : (Fin 3 → ℝ) × W}
-    (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Ω : ℝ} (hΩ : 0 < Ω) {d : ℝ → W}
-    (hd : Continuous d) (hdp : ∀ t, d (t + 2 * Real.pi / (2 * Ω)) = d t) {β : Fin 3 → ℂ}
-    {G : Matrix (Fin 3) (Fin 3) ℂ} (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm β (2 * Ω) t)
-    (hG : ∀ t, smMwV F q0 (d t) = modReal G (2 * Ω) t)
-    {l3 : ℝ} (hl3 : l3 < 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : (matX F q0).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (matX F q0).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : matX F q0 *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* matX F q0 = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1)
-    {z : Fin 3 → ℂ} (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = β)
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ)
-    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
-    (hg : ‖u ⬝ᵥ ((DxC (smDx F q0) z + G) *ᵥ star r) / 2‖ ^ 2 <
-      ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
-        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-          ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
-        (∀ t, ‖y t‖ ≤ c * ε) →
-          (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) →
-        ∀ (μ : ℂ) (v : Fin 3 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => smJV F q0 d A0' ε t (y t))
-            (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
-  have hω : 0 < 2 * Ω := by linarith
-  have hA0 : modalQ u u3 * matX F q0 * modalP r r3 =
-      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
-    rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
-  have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
-    rw [norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg (by positivity) hl3
-  exact smooth_orbit_floquet_stable_vec hF hF0 hω hd hdp hβ hG hPQ hQP _ hA0
-    (BlockAveraging.spectralRadius_lt_one_of_norm _ hq) hz A0'
-    (by rw [hLu, hRr]; exact hs) (by rw [hLu, hRr]; exact hg)
-
-/-- Three-state `C³` fields, end-to-end parametric instability. -/
-@[tmio T, powerlib_foundation] theorem smooth_orbit_floquet_three_unstable_vec
-    {F : (Fin 3 → ℝ) × W → Fin 3 → ℝ} {q0 : (Fin 3 → ℝ) × W}
-    (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Ω : ℝ} (hΩ : 0 < Ω) {d : ℝ → W}
-    (hd : Continuous d) (hdp : ∀ t, d (t + 2 * Real.pi / (2 * Ω)) = d t) {β : Fin 3 → ℂ}
-    {G : Matrix (Fin 3) (Fin 3) ℂ} (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm β (2 * Ω) t)
-    (hG : ∀ t, smMwV F q0 (d t) = modReal G (2 * Ω) t)
-    {l3 : ℝ} (hl3 : l3 < 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : (matX F q0).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (matX F q0).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : matX F q0 *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* matX F q0 = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1)
-    {z : Fin 3 → ℂ} (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = β)
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 <
       ‖u ⬝ᵥ ((DxC (smDx F q0) z + G) *ᵥ star r) / 2‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
+    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ c * ε) →
           (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV F q0 d A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
-  have hω : 0 < 2 * Ω := by linarith
-  have hA0 : modalQ u u3 * matX F q0 * modalP r r3 =
-      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
-    rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
-  have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
-    rw [norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg (by positivity) hl3
-  exact smooth_orbit_floquet_unstable_vec hF hF0 hω hd hdp hβ hG hPQ hQP _ hA0
-    (BlockAveraging.spectralRadius_lt_one_of_norm _ hq) hz A0' (by rw [hLu, hRr]; exact hg)
+  obtain ⟨P, Q, As, hPQ, hQP, hA0, rfl, rfl, hsr⟩ := hmod
+  obtain ⟨a, ha⟩ := Periodic.exists_bound_of_periodic hd hdp (by positivity)
+  obtain ⟨K, ρ, ε0, KJ, KD, hK, hρ, hε0, hKJ, hKD, hNc, hN0, hNL, hDx, hJc, hJ⟩ :=
+    smooth_estimates_vec hF hF0 hd ha A0'
+  obtain ⟨hb, hbp, hNp, hDu, hpp, hpd, hlink⟩ :=
+    smooth_link_vec F q0 (by positivity) hd hdp hβ hG hz A0'
+  have h := orbit_floquet_unstable hb hbp hK hρ hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp
+    hpd (by positivity) rfl hPQ hQP As (by rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]) hsr A0' _
+    hlink hg
+  simp only [smNV_rhs] at h
+  exact h
 
-end Three
+end Smooth
 
 /-! ### A scalar input driven by `V̂ cos ωt` -/
 
@@ -595,263 +524,65 @@ harmonic to first order with `β = V̂ ∂_wF(q₀)` and `G = V̂ D_w(∂ₓF)(q
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
-/-- End-to-end for a `C³` field with a scalar input driven by `V̂ cos ωt`, stability:
-`smooth_orbit_floquet_stable_vec` with `β = V̂ ∂_wF(q₀)`, `A₁ = smA1`. -/
+/-- End-to-end for a `C³` field with a scalar input driven by `V̂ cos 2Ωt`, stability:
+`smooth_orbit_floquet_stable_vec` with `β = V̂ ∂_wF(q₀)`, `A₁ = smA1` (`cos_drive`). -/
 @[tmio T, powerlib_foundation] theorem smooth_orbit_floquet_stable {F : (X → ℝ) × ℝ → X → ℝ}
-    {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
-      (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
-    (A0' : Matrix X X ℝ)
-    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
-    (hg : ‖physLeft Q ⬝ᵥ (smA1 F q0 Vh z *ᵥ star (physRight P)) / 2‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-        (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-          ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
-            ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
-        (∀ t, ‖y t‖ ≤ c * ε) →
-          (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
-            ε • (A0' *ᵥ y t)) t) →
-        ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => smJ F q0 Vh ω A0' ε t (y t)) (2 * Real.pi / ω) 0).map
-            (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  obtain ⟨hd, hdp, hβ, hG⟩ := cos_drive F q0 Vh hω.ne'
-  exact smooth_orbit_floquet_stable_vec hF hF0 hω hd hdp hβ hG hPQ hQP As hA0 hsr hz A0' hs hg
-
-/-- End-to-end for a `C³` field with a scalar input driven by `V̂ cos ωt`, parametric
-instability: `|λ₁| < |g/2|`. -/
-@[tmio T, powerlib_foundation] theorem smooth_orbit_floquet_unstable {F : (X → ℝ) × ℝ → X → ℝ}
-    {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
-      (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
-    (A0' : Matrix X X ℝ)
-    (hg : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ (smA1 F q0 Vh z *ᵥ star (physRight P)) / 2‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-        (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-          ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
-            ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
-        (∀ t, ‖y t‖ ≤ c * ε) →
-          (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
-            ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJ F q0 Vh ω A0' ε t (y t)) (2 * Real.pi / ω) := by
-  obtain ⟨hd, hdp, hβ, hG⟩ := cos_drive F q0 Vh hω.ne'
-  exact smooth_orbit_floquet_unstable_vec hF hF0 hω hd hdp hβ hG hPQ hQP As hA0 hsr hz A0' hg
-
-/-- Three-state `C³` fields with a scalar input driven by `V̂ cos 2Ωt`, end-to-end stability
-(eigen-data of `∂ₓF(q₀)`: pair `±jΩ`, real pole `λ₃ < 0`). -/
-@[tmio T, powerlib_foundation] theorem smooth_orbit_floquet_three_stable
-    {F : (Fin 3 → ℝ) × ℝ → Fin 3 → ℝ} {q0 : (Fin 3 → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0)
-    (hF0 : F q0 = 0) {Vh Ω : ℝ} (hΩ : 0 < Ω)
-    {l3 : ℝ} (hl3 : l3 < 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : (matX F q0).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (matX F q0).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : matX F q0 *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* matX F q0 = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1)
-    {z : Fin 3 → ℂ}
+    {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh Ω : ℝ} (hΩ : 0 < Ω)
+    {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX F q0 * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ}
     (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
       (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ)
+    (A0' : Matrix X X ℝ)
     (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
     (hg : ‖u ⬝ᵥ (smA1 F q0 Vh z *ᵥ star r) / 2‖ ^ 2 <
       ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
+    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (2 * Ω * t))) +
             ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ c * ε) →
           (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (2 * Ω * t))) +
             ε • (A0' *ᵥ y t)) t) →
-        ∀ (μ : ℂ) (v : Fin 3 → ℂ), v ≠ 0 →
+        ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
           (Periodic.monodromy (fun t => smJ F q0 Vh (2 * Ω) A0' ε t (y t))
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   obtain ⟨hd, hdp, hβ, hG⟩ := cos_drive F q0 Vh (by positivity : (2 * Ω) ≠ 0)
-  exact smooth_orbit_floquet_three_stable_vec hF hF0 hΩ hd hdp hβ hG hl3 hr hu hur hr3 hu3 hur3
-    hz A0' hs hg
+  exact smooth_orbit_floquet_stable_vec hF hF0 hΩ hd hdp hβ hG hmod hz A0' hs hg
 
-/-- Three-state `C³` fields with a scalar input driven by `V̂ cos 2Ωt`, end-to-end parametric
-instability. -/
-@[tmio T, powerlib_foundation] theorem smooth_orbit_floquet_three_unstable
-    {F : (Fin 3 → ℝ) × ℝ → Fin 3 → ℝ} {q0 : (Fin 3 → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0)
-    (hF0 : F q0 = 0) {Vh Ω : ℝ} (hΩ : 0 < Ω)
-    {l3 : ℝ} (hl3 : l3 < 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : (matX F q0).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (matX F q0).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : matX F q0 *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* matX F q0 = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1)
-    {z : Fin 3 → ℂ}
+/-- End-to-end for a `C³` field with a scalar input driven by `V̂ cos 2Ωt`, parametric
+instability: `|λ₁| < |g/2|`. -/
+@[tmio T, powerlib_foundation] theorem smooth_orbit_floquet_unstable {F : (X → ℝ) × ℝ → X → ℝ}
+    {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh Ω : ℝ} (hΩ : 0 < Ω)
+    {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX F q0 * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ}
     (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
       (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ)
+    (A0' : Matrix X X ℝ)
     (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 <
       ‖u ⬝ᵥ (smA1 F q0 Vh z *ᵥ star r) / 2‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
+    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (2 * Ω * t))) +
             ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ c * ε) →
           (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (2 * Ω * t))) +
             ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJ F q0 Vh (2 * Ω) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hd, hdp, hβ, hG⟩ := cos_drive F q0 Vh (by positivity : (2 * Ω) ≠ 0)
-  exact smooth_orbit_floquet_three_unstable_vec hF hF0 hΩ hd hdp hβ hG hl3 hr hu hur hr3 hu3
-    hur3 hz A0' hg
+  exact smooth_orbit_floquet_unstable_vec hF hF0 hΩ hd hdp hβ hG hmod hz A0' hg
 
 end Scalar
-
-/-! ### Modal coordinates from the critical eigenvectors and a basis of the stable subspace -/
-
-section Basis
-
-variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] theorem real_right_eig_gen {A : Matrix X X ℝ} {r : X → ℂ} {Ω : ℝ}
-    (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r) :
-    A *ᵥ (fun k => (r k).re) = -Ω • (fun k => (r k).im) ∧
-      A *ᵥ (fun k => (r k).im) = Ω • (fun k => (r k).re) := by
-  constructor <;> funext i <;> have h := congrFun hr i
-  · have h1 := congrArg Complex.re h
-    simp [Matrix.mulVec, dotProduct, Complex.re_sum] at h1
-    simp [Matrix.mulVec, dotProduct]; linarith
-  · have h1 := congrArg Complex.im h
-    simp [Matrix.mulVec, dotProduct, Complex.im_sum] at h1
-    simp [Matrix.mulVec, dotProduct]; linarith
-
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] theorem real_left_eig_gen {A : Matrix X X ℝ} {u : X → ℂ} {Ω : ℝ}
-    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) :
-    (fun k => (u k).re) ᵥ* A = -Ω • (fun k => (u k).im) ∧
-      (fun k => (u k).im) ᵥ* A = Ω • (fun k => (u k).re) := by
-  constructor <;> funext i <;> have h := congrFun hu i
-  · have h1 := congrArg Complex.re h
-    simp [Matrix.vecMul, dotProduct, Complex.re_sum] at h1
-    simp [Matrix.vecMul, dotProduct]; linarith
-  · have h1 := congrArg Complex.im h
-    simp [Matrix.vecMul, dotProduct, Complex.im_sum] at h1
-    simp [Matrix.vecMul, dotProduct]; linarith
-
-/-- `P = [Re r, −Im r | W]`. -/
-def basisP (r : X → ℂ) (W : Matrix X Y ℝ) : Matrix X (Fin 2 ⊕ Y) ℝ :=
-  Matrix.fromCols (Matrix.of fun i j => ![(r i).re, -(r i).im] j) W
-
-/-- `Q = [2 Re u; 2 Im u; W']`. -/
-def basisQ (u : X → ℂ) (W' : Matrix Y X ℝ) : Matrix (Fin 2 ⊕ Y) X ℝ :=
-  Matrix.fromRows (Matrix.of fun i j => ![2 * (u j).re, 2 * (u j).im] i) W'
-
-/-- Modal coordinates of any real matrix with the simple pair `±jΩ` (eigenvectors `r`, `u`,
-`u r = 1`) and an invariant complement spanned by `W` (`A W = W A_s`) with left inverse `W'`
-(`W' W = I`) annihilating the critical pair (`u W = 0`, `W' r = 0`): `Q P = I`, `P Q = I`,
-`Q A P = diag(complexSymm(0, Ω), A_s)`, `(ℓ, 0) Q = u`, `P (r₀, 0) = r`. -/
-@[tmio T, powerlib_foundation] theorem modal_of_basis (e : X ≃ Fin 2 ⊕ Y) {A : Matrix X X ℝ}
-    {Ω : ℝ} (hΩ : Ω ≠ 0) {r u : X → ℂ}
-    (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    {W : Matrix X Y ℝ} {W' : Matrix Y X ℝ} {As : Matrix Y Y ℝ} (hW : A * W = W * As)
-    (hWW : W' * W = 1) (huW : u ᵥ* W.map (algebraMap ℝ ℂ) = 0)
-    (hWr : W'.map (algebraMap ℝ ℂ) *ᵥ r = 0) :
-    basisQ u W' * basisP r W = 1 ∧ basisP r W * basisQ u W' = 1 ∧
-      basisQ u W' * A * basisP r W = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
-      physLeft (basisQ u W') = u ∧ physRight (basisP r W) = r := by
-  obtain ⟨hx, hy⟩ := real_right_eig_gen hr
-  obtain ⟨hp, hq⟩ := real_left_eig_gen hu
-  set x : X → ℝ := fun k => (r k).re with hxd
-  set y : X → ℝ := fun k => (r k).im with hyd
-  set p : X → ℝ := fun k => (u k).re with hpd
-  set q : X → ℝ := fun k => (u k).im with hqd
-  have hre : p ⬝ᵥ x - q ⬝ᵥ y = 1 := by
-    have h := congrArg Complex.re hur
-    simp [dotProduct, Complex.re_sum] at h
-    simp only [hxd, hyd, hpd, hqd, dotProduct]; linarith
-  have him : p ⬝ᵥ y + q ⬝ᵥ x = 0 := by
-    have h := congrArg Complex.im hur
-    simp [dotProduct, Complex.im_sum, Finset.sum_add_distrib] at h
-    simp only [hxd, hyd, hpd, hqd, dotProduct]; linarith
-  have e1 : -Ω * (q ⬝ᵥ x) = -Ω * (p ⬝ᵥ y) := by
-    have h := Matrix.dotProduct_mulVec p A x
-    rw [hx, hp, dotProduct_smul, smul_dotProduct] at h
-    simpa [smul_eq_mul] using h.symm
-  have e2 : -Ω * (q ⬝ᵥ y) = Ω * (p ⬝ᵥ x) := by
-    have h := Matrix.dotProduct_mulVec p A y
-    rw [hy, hp, dotProduct_smul, smul_dotProduct] at h
-    simpa [smul_eq_mul] using h.symm
-  have hqx : q ⬝ᵥ x = p ⬝ᵥ y := mul_left_cancel₀ (neg_ne_zero.2 hΩ) e1
-  have hpx2 : p ⬝ᵥ x = -(q ⬝ᵥ y) :=
-    mul_left_cancel₀ hΩ (show Ω * (p ⬝ᵥ x) = Ω * (-(q ⬝ᵥ y)) by linarith)
-  have hpx : p ⬝ᵥ x = 1 / 2 := by linarith
-  have hqy : q ⬝ᵥ y = -(1 / 2) := by linarith
-  have hpy : p ⬝ᵥ y = 0 := by linarith
-  have hqx0 : q ⬝ᵥ x = 0 := by linarith
-  have hpW : p ᵥ* W = 0 := by
-    funext l; have h := congrArg Complex.re (congrFun huW l)
-    simpa [Matrix.vecMul, dotProduct, Complex.re_sum] using h
-  have hqW : q ᵥ* W = 0 := by
-    funext l; have h := congrArg Complex.im (congrFun huW l)
-    simpa [Matrix.vecMul, dotProduct, Complex.im_sum] using h
-  have hWx : W' *ᵥ x = 0 := by
-    funext k; have h := congrArg Complex.re (congrFun hWr k)
-    simpa [Matrix.mulVec, dotProduct, Complex.re_sum] using h
-  have hWy : W' *ᵥ y = 0 := by
-    funext k; have h := congrArg Complex.im (congrFun hWr k)
-    simpa [Matrix.mulVec, dotProduct, Complex.im_sum] using h
-  set Pc : Matrix X (Fin 2) ℝ := Matrix.of fun i j => ![(r i).re, -(r i).im] j with hPc
-  set Qc : Matrix (Fin 2) X ℝ := Matrix.of fun i j => ![2 * (u j).re, 2 * (u j).im] i with hQc
-  have hQP1 : Qc * Pc = 1 := by
-    simp only [dotProduct, hxd, hyd, hpd, hqd] at hpx hqy hpy hqx0
-    ext a b
-    fin_cases a <;> fin_cases b <;>
-      simp [hQc, hPc, Matrix.mul_apply, mul_assoc, ← Finset.mul_sum] <;> linarith
-  have hQW : Qc * W = 0 := by
-    ext a l
-    have h1 := congrFun hpW l
-    have h2 := congrFun hqW l
-    simp only [Matrix.vecMul, dotProduct, Pi.zero_apply] at h1 h2
-    fin_cases a <;> simp [hQc, Matrix.mul_apply, mul_assoc, ← Finset.mul_sum, hpd, hqd] at h1 h2 ⊢
-    · simpa using h1
-    · simpa using h2
-  have hWP : W' * Pc = 0 := by
-    ext k b
-    have h1 := congrFun hWx k
-    have h2 := congrFun hWy k
-    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at h1 h2
-    fin_cases b <;> simp [hPc, Matrix.mul_apply, hxd, hyd] at h1 h2 ⊢
-    · simpa [mul_comm] using h1
-    · simpa [mul_comm] using h2
-  have hQP : basisQ u W' * basisP r W = 1 := by
-    rw [basisQ, basisP, ← hPc, ← hQc, Matrix.fromRows_mul_fromCols, hQP1, hQW, hWP, hWW,
-      fromBlocks_one]
-  have hAPc : A * Pc = Pc * Transform.complexSymm 0 Ω := by
-    ext i b
-    have hxi := congrFun hx i
-    have hyi := congrFun hy i
-    simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hxi hyi
-    fin_cases b <;> simp [hPc, Matrix.mul_apply, Transform.complexSymm, Fin.sum_univ_two, hxd, hyd]
-      at hxi hyi ⊢ <;> linarith
-  refine ⟨hQP, (Matrix.mul_eq_one_comm_of_equiv e.symm).1 hQP, ?_, ?_, ?_⟩
-  · rw [Matrix.mul_assoc, basisP, Matrix.mul_fromCols, ← hPc, hAPc, hW, basisQ, ← hQc,
-      Matrix.fromRows_mul_fromCols, ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-      ← Matrix.mul_assoc, hQP1, hQW, hWP, hWW]
-    simp
-  · funext k
-    simp only [physLeft, basisQ, Matrix.fromRows_map, Matrix.sumElim_vecMul_fromRows,
-      Matrix.zero_vecMul, add_zero]
-    simp [Matrix.vecMul, dotProduct, Fin.sum_univ_two, TwoToOne.left]
-    apply Complex.ext <;> simp
-  · funext k
-    simp only [physRight, basisP, Matrix.fromCols_map, Matrix.fromCols_mulVec_sumElim,
-      Matrix.mulVec_zero, add_zero]
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, TwoToOne.right]
-
-end Basis
 
 /-! ### Derivatives from directional derivatives -/
 

@@ -198,11 +198,12 @@ Floquet multipliers inside the unit circle. -/
   rw [ParametricResonance.Element.pump] at hg
   obtain ⟨hdr, hdp, hβ, hGw⟩ := ParametricResonance.ForcedOrbit.harm_drive
     (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) (by positivity : 2 * Ω ≠ 0)
-  refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_three_stable_vec
+  rw [← hm'] at hr hu hr3 hu3
+  refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable_vec
     (F := c.psfield P (P (δ0, V0))) (PortDisturbance.contDiffAt_phasor hG)
     (by rw [psfield, PortDisturbance.phasor_mag]; exact c.sfield_eq_zero P δ0 V0)
-    hΩ hdr hdp hβ hGw (neg_neg_of_pos hd2) (by rw [hm']; exact hr) (by rw [hm']; exact hu) hur
-    (by rw [hm']; exact hr3) (by rw [hm']; exact hu3) hur3 hz A0' hs ?_
+    hΩ hdr hdp hβ hGw (ParametricResonance.BlockAveraging.stable_modal_three hΩ.ne'
+      (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 (by positivity)) hz A0' hs ?_
   change ‖_ ⬝ᵥ (ParametricResonance.ForcedOrbit.smA1V (c.psfield P (P (δ0, V0)))
     (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) _ *ᵥ _) / 2‖ ^ 2 < _
   rw [psfield, hA1]
@@ -250,11 +251,12 @@ instability: `|λ₁| < |g/2|`. -/
   rw [ParametricResonance.Element.pump] at hg
   obtain ⟨hdr, hdp, hβ, hGw⟩ := ParametricResonance.ForcedOrbit.harm_drive
     (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) (by positivity : 2 * Ω ≠ 0)
-  refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_three_unstable_vec
+  rw [← hm'] at hr hu hr3 hu3
+  refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable_vec
     (F := c.psfield P (P (δ0, V0))) (PortDisturbance.contDiffAt_phasor hG)
     (by rw [psfield, PortDisturbance.phasor_mag]; exact c.sfield_eq_zero P δ0 V0)
-    hΩ hdr hdp hβ hGw (neg_neg_of_pos hd2) (by rw [hm']; exact hr) (by rw [hm']; exact hu) hur
-    (by rw [hm']; exact hr3) (by rw [hm']; exact hu3) hur3 hz A0' ?_
+    hΩ hdr hdp hβ hGw (ParametricResonance.BlockAveraging.stable_modal_three hΩ.ne'
+      (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 (by positivity)) hz A0' ?_
   change _ < ‖_ ⬝ᵥ (ParametricResonance.ForcedOrbit.smA1V (c.psfield P (P (δ0, V0)))
     (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) _ *ᵥ _) / 2‖ ^ 2
   rw [psfield, hA1]

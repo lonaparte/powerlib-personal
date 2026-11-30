@@ -13,6 +13,8 @@ the open left half plane, the stable block `A_s` is Hurwitz and `ρ(e^{TA_s}) < 
 Scope.
 * `A : Matrix (Fin n) (Fin n) ℝ`, `n = m + 2`, the pair `±jΩ` (`Ω ≠ 0`) with right and left
   eigenvectors `r`, `u`, `u r = 1`; complex eigenpairs of the complexification.
+* Characteristic polynomials as functions `ℂ → ℂ` with a factorization `(s² + Ω²) R(s)` and the
+  matching derivative identity, as supplied by a concrete model.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §2.1–§2.2 (the stable remainder of the averaging step); Gelfand's
@@ -23,6 +25,11 @@ Results.
 * `stable_modal_of_hurwitz` — modal coordinates `Q A P = diag(complexSymm(0, Ω), A_s)` with
   `ρ(e^{TA_s}) < 1` from geometric simplicity of `jΩ` and the left-half-plane condition on the
   other eigenvalues.
+* `hopf_of_factor`, `sq_add_sq_ne_zero` — the Hopf facts of a characteristic polynomial that
+  factors as `P(s) = (s² + Ω²) R(s)` (with `P'(s) = 2s R(s) + (s² + Ω²) R'(s)`): `P(jΩ) = 0`,
+  `P'(jΩ) = 2jΩ R(jΩ)` (a simple root iff `R(jΩ) ≠ 0`) and `P(2jΩ) = −3Ω² R(2jΩ)` (no resonance
+  of the forced response at `2jΩ` iff `R(2jΩ) ≠ 0`); every other root is a root of `R`, since
+  `μ² + Ω² ≠ 0` for `μ ≠ ±jΩ`.
 
 Corrections.
 None: replaces a hypothesis on `e^{TA}` by one on the eigenvalues of `A`.
@@ -34,7 +41,7 @@ None: static evidence on the linear algebra of the modal decomposition.
 noncomputable section
 namespace powerlib.ParametricResonance.ForcedOrbit
 open Complex Matrix
-open BlockAveraging (expS)
+open BlockAveraging (expS modal_of_basis)
 
 /-- A Hurwitz block contracts over every positive time: `ρ(e^{T A_s}) < 1`. -/
 @[tmio T, powerlib_foundation] theorem spectralRadius_expS_of_hurwitz {m : ℕ}
@@ -100,5 +107,29 @@ matrix only: the pair `±jΩ` with eigenvectors `r`, `u` (`u r = 1`), geometric 
     have := congrArg star h0
     simpa using this
   simpa using hstab μ v hv0 hAv hmu1 hmu2
+
+/-! ### Hopf facts from a factorization of the characteristic polynomial -/
+
+/-- A characteristic polynomial with the factor `s² + Ω²`, `P(s) = (s² + Ω²) R(s)` and
+`P'(s) = 2s R(s) + (s² + Ω²) R'(s)`: `P(jΩ) = 0`, `P'(jΩ) = 2jΩ R(jΩ)` and
+`P(2jΩ) = −3Ω² R(2jΩ)`. -/
+@[tmio T, powerlib_foundation] theorem hopf_of_factor {P Pd R Rd : ℂ → ℂ} {Ω : ℝ}
+    (hP : ∀ s, P s = (s ^ 2 + (Ω : ℂ) ^ 2) * R s)
+    (hPd : ∀ s, Pd s = 2 * s * R s + (s ^ 2 + (Ω : ℂ) ^ 2) * Rd s) :
+    P (Ω * I) = 0 ∧ Pd (Ω * I) = 2 * (Ω * I) * R (Ω * I) ∧
+      P (2 * Ω * I) = -3 * Ω ^ 2 * R (2 * Ω * I) := by
+  have h1 : ((Ω : ℂ) * I) ^ 2 + (Ω : ℂ) ^ 2 = 0 := by linear_combination (Ω : ℂ) ^ 2 * I_sq
+  refine ⟨by rw [hP, h1, zero_mul], by rw [hPd, h1, zero_mul, add_zero], ?_⟩
+  rw [hP]
+  linear_combination 4 * (Ω : ℂ) ^ 2 * R (2 * Ω * I) * I_sq
+
+/-- Off the pair `±jΩ`, `μ² + Ω² = (μ − jΩ)(μ + jΩ) ≠ 0`: the other roots of `(s² + Ω²) R(s)` are
+roots of `R`. -/
+@[tmio T, powerlib_foundation] theorem sq_add_sq_ne_zero {μ : ℂ} {Ω : ℝ} (h1 : μ ≠ Ω * I)
+    (h2 : μ ≠ -(Ω * I)) : μ ^ 2 + (Ω : ℂ) ^ 2 ≠ 0 := by
+  have e : μ ^ 2 + (Ω : ℂ) ^ 2 = (μ - Ω * I) * (μ + Ω * I) := by
+    linear_combination (Ω : ℂ) ^ 2 * I_sq
+  rw [e]
+  exact mul_ne_zero (sub_ne_zero.2 h1) fun h => h2 (eq_neg_of_add_eq_zero_left h)
 
 end powerlib.ParametricResonance.ForcedOrbit

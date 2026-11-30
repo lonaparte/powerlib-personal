@@ -29,8 +29,8 @@ Results.
   forced system of the model; `orbN_zero`, `orbN_lip`, `orbJ_taylor`, `E20_mulVec`,
   `orbJ_hasFDerivAt` (`orbJ` is the Jacobian of the vector field), `nl_periodic`, `nlD_periodic`,
   `continuous_orbN`, `continuous_orbJ`, `continuous_orbDu`, `orbDx_bound` — its estimates.
-* `orbit_data` — the data at the Hopf point (`(I − e^{TA₀})⁻¹`, `y_p = Re{z_V e^{2jΩt}}`, `D_x y_p + D_u = A₀' +
-  Re{A₁ e^{2jΩt}}`, `u A₁ r̄ = g_V`).
+* `orbit_data` — the data at the Hopf point (`y_p = Re{z_V e^{2jΩt}}`,
+  `D_x y_p + D_u = A₀' + Re{A₁ e^{2jΩt}}`, `u A₁ r̄ = g_V`).
 * `orbit_voltage_stable`, `orbit_voltage_unstable` — the end-to-end Floquet statements.
 
 Corrections.
@@ -347,17 +347,14 @@ def orbDu (δ0 V0 Vh ω : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ) (t : ℝ) : Ma
 
 /-! ### The forced orbit of the voltage-modulated VSG and its Floquet multipliers -/
 
-/-- The data shared by the two end-to-end statements: `(I − e^{TA₀})⁻¹`, the first-order orbit
+/-- The data shared by the two end-to-end statements: the first-order orbit
 `y_p = Re{z_V e^{2jΩt}}`, the link `D_x y_p + D_u = A₀' + Re{A₁ e^{2jΩt}}` and the pump. -/
 @[tmio M, powerlib_domain] theorem orbit_data {δ0 V0 Vh Ω : ℝ} (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hΩ : 0 < Ω) (hω0 : p.ω0 ≠ 0) (hH : p.H ≠ 0) (hd2 : 0 < (p.core δ0 V0).d2)
     (hPδ : (p.core δ0 V0).Pδ ≠ 0) (hV0 : V0 ≠ 0)
     (hH1 : (p.core δ0 V0).a * (p.core δ0 V0).ωc = (Ω : ℂ) ^ 2)
     (hH2 : (p.core δ0 V0).d0 = ((p.core δ0 V0).a + (p.core δ0 V0).ωc) * (Ω : ℂ) ^ 2) :
-    ∃ Minv : Matrix (Fin 3) (Fin 3) ℝ, Minv * (1 - BlockAveraging.expS (p.core δ0 V0).A0r
-        (2 * Real.pi / (2 * Ω))) = 1 ∧ (1 - BlockAveraging.expS (p.core δ0 V0).A0r
-        (2 * Real.pi / (2 * Ω))) * Minv = 1 ∧
-      (∀ t, harm ((p.core δ0 V0).forcedV (2 * Ω * I) Vh) (2 * Ω) (t + 2 * Real.pi / (2 * Ω)) =
+    (∀ t, harm ((p.core δ0 V0).forcedV (2 * Ω * I) Vh) (2 * Ω) (t + 2 * Real.pi / (2 * Ω)) =
         harm ((p.core δ0 V0).forcedV (2 * Ω * I) Vh) (2 * Ω) t) ∧
       (∀ t, HasDerivAt (harm ((p.core δ0 V0).forcedV (2 * Ω * I) Vh) (2 * Ω))
         ((p.core δ0 V0).A0r *ᵥ harm ((p.core δ0 V0).forcedV (2 * Ω * I) Vh) (2 * Ω) t +
@@ -369,19 +366,6 @@ def orbDu (δ0 V0 Vh ω : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ) (t : ℝ) : Ma
       (p.core δ0 V0).left (Ω * I) ⬝ᵥ ((p.core δ0 V0).A1 ((p.core δ0 V0).forcedVδ (2 * Ω * I) Vh)
           Vh *ᵥ star ((p.core δ0 V0).right (Ω * I))) = (p.core δ0 V0).gV V0 Ω Vh := by
   set cr := p.core δ0 V0 with hcr
-  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := cr.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
-  obtain ⟨hQP, hPQ, hQAP, -, -⟩ := BlockAveraging.modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
-  have hω : 0 < 2 * Ω := by linarith
-  have hA0 : BlockAveraging.modalQ (cr.left (Ω * I)) cr.u3 * cr.A0r *
-      BlockAveraging.modalP (cr.right (Ω * I)) cr.r3 =
-      fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 !![-cr.d2] := by
-    rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
-  have hq : ‖BlockAveraging.expS (!![-cr.d2] : Matrix (Fin 1) (Fin 1) ℝ)
-      (2 * Real.pi / (2 * Ω))‖ < 1 := by
-    rw [BlockAveraging.norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg (by positivity) (neg_neg_of_pos hd2)
-  obtain ⟨Minv, hL, hR⟩ := ForcedOrbit.exists_minv_of_modal hω hPQ hQP _ hA0
-    (BlockAveraging.spectralRadius_lt_one_of_norm _ hq)
   have hΩ2 : (2 * Ω) ≠ 0 := by positivity
   have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
   have hchar : cr.charP (2 * Ω * I) ≠ 0 := by
@@ -395,7 +379,7 @@ def orbDu (δ0 V0 Vh ω : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ) (t : ℝ) : Ma
     have hf := cr.forcedV_eq (s := 2 * Ω * I) (Vh : ℂ) hω0 hH hchar
     rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at hf
     rw [Core.A0r_map]; push_cast; exact hf
-  refine ⟨Minv, hL, hR, fun t => ForcedOrbit.harm_periodic _ hΩ2 t,
+  refine ⟨fun t => ForcedOrbit.harm_periodic _ hΩ2 t,
     fun t => ForcedOrbit.harm_hasDerivAt hz t, fun t => ?_, ?_⟩
   · have hωc : cr.ωc = p.ωc := rfl
     have hPδδ : (p.core δ0 V0).Pδδ = cr.Pδδ := rfl
@@ -434,7 +418,7 @@ nonlinear model has, for all small `ε > 0`, a `2π/(2Ω)`-periodic forced orbit
         ∀ (μ : ℂ) (v : Fin 3 → ℂ), v ≠ 0 →
           (Periodic.monodromy (fun t => p.orbJ δ0 V0 Vh (2 * Ω) A0' ε t (y t))
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  obtain ⟨Minv, hL, hR, hpp, hpd, hlink, hpump⟩ :=
+  obtain ⟨hpp, hpd, hlink, hpump⟩ :=
     p.orbit_data (Vh := Vh) A0' hΩ hω0 hH hd2 hPδ hV0 hH1 hH2
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := (p.core δ0 V0).hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hΩ2 : (2 * Ω) ≠ 0 := by positivity
@@ -443,9 +427,9 @@ nonlinear model has, for all small `ε > 0`, a `2π/(2Ω)`-periodic forced orbit
       ‖(p.core δ0 V0).left (Ω * I) ⬝ᵥ
         (A0'.map (algebraMap ℝ ℂ) *ᵥ (p.core δ0 V0).right (Ω * I))‖ ^ 2 := by
     rw [hpump]; exact hg
-  exact ForcedOrbit.orbit_floquet_three_stable (Minv := Minv) (K := |p.ωc * (p.E / p.X)| * (|V0| + |Vh|) * ‖(e2 : Fin 3 → ℝ)‖ + ‖A0'‖)
+  exact ForcedOrbit.orbit_floquet_three_stable (K := |p.ωc * (p.E / p.X)| * (|V0| + |Vh|) * ‖(e2 : Fin 3 → ℝ)‖ + ‖A0'‖)
     (KJ := |p.ωc * (p.E / p.X)| * (|V0| + |Vh|) * ‖E20‖) (KD := |p.ωc * (p.core δ0 V0).Pδδ| * ‖E20‖)
-    (ρ := 1) (ε0 := 1) (by positivity) hL hR (ForcedOrbit.continuous_harm _ _)
+    (ρ := 1) (ε0 := 1) (ForcedOrbit.continuous_harm _ _)
     (ForcedOrbit.harm_periodic _ hΩ2) (by positivity) one_pos one_pos
     (fun ε _ _ => (p.continuous_orbN δ0 V0 Vh (2 * Ω) A0' ε).continuousOn)
     (fun ε t y => by simp only [orbN, p.nl_periodic δ0 V0 Vh hΩ2])
@@ -475,7 +459,7 @@ variational equation along the forced orbit is Floquet unstable for all small `�
             p.orbN δ0 V0 Vh (2 * Ω) A0' ε t (y t))) t) →
         Periodic.FloquetUnstable (fun t => p.orbJ δ0 V0 Vh (2 * Ω) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨Minv, hL, hR, hpp, hpd, hlink, hpump⟩ :=
+  obtain ⟨hpp, hpd, hlink, hpump⟩ :=
     p.orbit_data (Vh := Vh) A0' hΩ hω0 hH hd2 hPδ hV0 hH1 hH2
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := (p.core δ0 V0).hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hΩ2 : (2 * Ω) ≠ 0 := by positivity
@@ -484,9 +468,9 @@ variational equation along the forced orbit is Floquet unstable for all small `�
       ‖(p.core δ0 V0).left (Ω * I) ⬝ᵥ ((p.core δ0 V0).A1
         ((p.core δ0 V0).forcedVδ (2 * Ω * I) Vh) Vh *ᵥ star ((p.core δ0 V0).right (Ω * I))) / 2‖ ^ 2 := by
     rw [hpump]; exact hg
-  exact ForcedOrbit.orbit_floquet_three_unstable (Minv := Minv) (K := |p.ωc * (p.E / p.X)| * (|V0| + |Vh|) * ‖(e2 : Fin 3 → ℝ)‖ + ‖A0'‖)
+  exact ForcedOrbit.orbit_floquet_three_unstable (K := |p.ωc * (p.E / p.X)| * (|V0| + |Vh|) * ‖(e2 : Fin 3 → ℝ)‖ + ‖A0'‖)
     (KJ := |p.ωc * (p.E / p.X)| * (|V0| + |Vh|) * ‖E20‖) (KD := |p.ωc * (p.core δ0 V0).Pδδ| * ‖E20‖)
-    (ρ := 1) (ε0 := 1) (by positivity) hL hR (ForcedOrbit.continuous_harm _ _)
+    (ρ := 1) (ε0 := 1) (ForcedOrbit.continuous_harm _ _)
     (ForcedOrbit.harm_periodic _ hΩ2) (by positivity) one_pos one_pos
     (fun ε _ _ => (p.continuous_orbN δ0 V0 Vh (2 * Ω) A0' ε).continuousOn)
     (fun ε t y => by simp only [orbN, p.nl_periodic δ0 V0 Vh hΩ2])

@@ -281,10 +281,12 @@ the unit circle. -/
     rw [c.matX_sfield hP, c.sjac_eq hPδ]
   have hp := c.pump_voltage_hopf V0 Ω Vh hPδ0 hV0 hH hΩ.ne' hd2.ne' hH1 hH2
   rw [ParametricResonance.Element.pump] at hp
-  refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_three_stable
-    (c.contDiff_sfield hP _).contDiffAt (c.sfield_eq_zero P δ0 V0) hΩ (neg_neg_of_pos hd2)
-    (by rw [hm]; exact hr) (by rw [hm]; exact hu) hur (by rw [hm]; exact hr3)
-    (by rw [hm]; exact hu3) hur3 (c.zorb_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV Vh) A0' hs ?_
+  rw [← hm] at hr hu hr3 hu3
+  refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
+    (c.contDiff_sfield hP _).contDiffAt (c.sfield_eq_zero P δ0 V0) hΩ
+    (ParametricResonance.BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2) hr hu hur
+      hr3 hu3 hur3 (by positivity))
+    (c.zorb_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV Vh) A0' hs ?_
   rw [smA1, c.smA1_sfield hP hPδδ hPδV]
   have e : c.forcedV (2 * Ω * I) Vh 0 = c.forcedVδ (2 * Ω * I) Vh := rfl
   rw [e, hp]; exact hg
@@ -316,10 +318,12 @@ instability: `|λ₁| < |g_V/2|` makes the forced periodic orbit Floquet unstabl
     rw [c.matX_sfield hP, c.sjac_eq hPδ]
   have hp := c.pump_voltage_hopf V0 Ω Vh hPδ0 hV0 hH hΩ.ne' hd2.ne' hH1 hH2
   rw [ParametricResonance.Element.pump] at hp
-  refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_three_unstable
-    (c.contDiff_sfield hP _).contDiffAt (c.sfield_eq_zero P δ0 V0) hΩ (neg_neg_of_pos hd2)
-    (by rw [hm]; exact hr) (by rw [hm]; exact hu) hur (by rw [hm]; exact hr3)
-    (by rw [hm]; exact hu3) hur3 (c.zorb_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV Vh) A0' ?_
+  rw [← hm] at hr hu hr3 hu3
+  refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
+    (c.contDiff_sfield hP _).contDiffAt (c.sfield_eq_zero P δ0 V0) hΩ
+    (ParametricResonance.BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2) hr hu hur
+      hr3 hu3 hur3 (by positivity))
+    (c.zorb_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV Vh) A0' ?_
   rw [smA1, c.smA1_sfield hP hPδδ hPδV]
   have e : c.forcedV (2 * Ω * I) Vh 0 = c.forcedVδ (2 * Ω * I) Vh := rfl
   rw [e, hp]; exact hg

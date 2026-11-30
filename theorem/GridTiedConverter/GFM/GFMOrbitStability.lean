@@ -61,8 +61,8 @@ stable for the nonlinear system (hypotheses of `orbit_voltage_stable_spec`). -/
     (h12 : ((2 * Ω : ℝ) : ℂ) * I + (p.coeffs δ0).αd * (1 - (p.coeffs δ0).b) ≠ 0)
     (h22 : ((2 * Ω : ℝ) : ℂ) * I + (p.coeffs δ0).αd * (1 - (p.coeffs δ0).bb) ≠ 0)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS (p.Jreal δ0)
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP (p.rmode δ0 Ω) *
-        ParametricResonance.ForcedOrbit.critQ (p.umode δ0 Ω))).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP (p.rmode δ0 Ω) *
+        ParametricResonance.BlockAveraging.critQ (p.umode δ0 Ω))).map (algebraMap ℝ ℂ)) < 1)
     (Vh : ℝ) (A0' : Matrix (Fin 4) (Fin 4) ℝ) (hs : (p.shift δ0 Ω A0').re < 0)
     (hg : ‖p.pumpV δ0 Ω Vh / 2‖ ^ 2 < ‖p.shift δ0 Ω A0'‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
@@ -73,17 +73,13 @@ stable for the nonlinear system (hypotheses of `orbit_voltage_stable_spec`). -/
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hr, hu, hur⟩ := p.modes (p.Peq δ0) δ0 Ω hk h1 h2 hD hDd
-  rw [p.matX_eq_Jreal] at hr hu
-  obtain ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      _ hsr
+  rw [← p.matX_eq_Jreal (p.Peq δ0)] at hsr
   have hz := p.zorb_eq (p.Peq δ0) δ0 Ω Vh hk hD2 h12 h22
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
-    (p.contDiff_rfield (p.Peq δ0)).contDiffAt (p.rfield_eq_zero δ0 hZ hZ0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As ?_ hsrs hz A0' ?_ ?_
-  · rw [p.matX_eq_Jreal, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, p.pump_rfield]; exact hg
+    (p.contDiff_rfield (p.Peq δ0)).contDiffAt (p.rfield_eq_zero δ0 hZ hZ0) hΩ
+    (ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur _
+      hsr) hz A0' hs ?_
+  rw [p.pump_rfield]; exact hg
 
 end powerlib.GFM.PSCFull.Model
 
@@ -113,12 +109,14 @@ variable (d : DVOCCore)
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
   have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
       Linear.complexify (hopfMatrix νδ νP νK) := by rw [hm]
-  have h := ParametricResonance.ForcedOrbit.smooth_orbit_exp_three_stable
+  have h := ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
     (d.contDiffAt_rfieldV V0 hp (by simp [xeq])) (rfieldV_eq_zero d hV0 hpe)
-    (Ω := 1) (Vh := Vh) one_pos (l3 := νP - νδ) (by linarith)
-    (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
-    (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
-    (left3_right3 hνK) (d.zorb_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0 Vh) A0' hs
+    (Ω := 1) (Vh := Vh) one_pos
+    (ParametricResonance.BlockAveraging.stable_modal_three one_ne_zero (l3 := νP - νδ)
+      (by linarith) (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
+      (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
+      (left3_right3 hνK) (by positivity))
+    (d.zorb_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0 Vh) A0' hs
     (by rw [d.pump_hopf hp hpe hP hP2 hτ hδ hPn hKn hνK hV0 Vh]; exact hg)
   simpa only [mul_one] using h
 
@@ -153,10 +151,12 @@ exponentially stable (hypotheses of `orbit_smooth_stable`). -/
     rw [c.matX_sfield hP, c.sjac_eq hPδ]
   have hp := c.pump_voltage_hopf V0 Ω Vh hPδ0 hV0 hH hΩ.ne' hd2.ne' hH1 hH2
   rw [ParametricResonance.Element.pump] at hp
-  refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_three_stable
-    (c.contDiff_sfield hP _).contDiffAt (c.sfield_eq_zero P δ0 V0) hΩ (neg_neg_of_pos hd2)
-    (by rw [hm]; exact hr) (by rw [hm]; exact hu) hur (by rw [hm]; exact hr3)
-    (by rw [hm]; exact hu3) hur3 (c.zorb_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV Vh) A0' hs ?_
+  rw [← hm] at hr hu hr3 hu3
+  refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
+    (c.contDiff_sfield hP _).contDiffAt (c.sfield_eq_zero P δ0 V0) hΩ
+    (ParametricResonance.BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2) hr hu hur
+      hr3 hu3 hur3 (by positivity))
+    (c.zorb_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV Vh) A0' hs ?_
   rw [ParametricResonance.ForcedOrbit.smA1, c.smA1_sfield hP hPδδ hPδV]
   have e : c.forcedV (2 * Ω * I) Vh 0 = c.forcedVδ (2 * Ω * I) Vh := rfl
   rw [e, hp]; exact hg
@@ -191,9 +191,10 @@ variable (mp ω1 ωm : ℝ)
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hd2c, hr, hu, hur, hr3, hu3, hur3, hz, hp⟩ := droop_data mp ω1 ωm hP hΩ hmp hω1 hd2
     hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh
-  exact ParametricResonance.ForcedOrbit.smooth_orbit_exp_three_stable
+  exact ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
     (contDiff_dfield mp ω1 ωm hP _).contDiffAt (dfield_eq_zero mp ω1 ωm P δ0 V0) hΩ
-    (neg_neg_of_pos hd2c) hr hu hur hr3 hu3 hur3 hz A0' hs (by rw [hp]; exact hg)
+    (ParametricResonance.BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2c) hr hu hur
+      hr3 hu3 hur3 (by positivity)) hz A0' hs (by rw [hp]; exact hg)
 
 end powerlib.GFM.VoltageModulation.Droop
 
@@ -215,8 +216,8 @@ variable (d : MatchingCore)
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS (d.jacobian K)
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP r *
-        ParametricResonance.ForcedOrbit.critQ u)).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP r *
+        ParametricResonance.BlockAveraging.critQ u)).map (algebraMap ℝ ℂ)) < 1)
     (Vh : ℝ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
     (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
     (hg : ‖d.mpumpV u r K Kδδ KδV KV Ω Vh / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
@@ -242,16 +243,11 @@ variable (d : MatchingCore)
       (Vh : ℂ) • (fun i => ((fderiv ℝ (d.mfield ixV (d.G + ixV (δ0, V0)))
         (d.meq ixV δ0 V0, V0) (0, 1) i : ℝ) : ℂ)) := by
     rw [hm, hb, ← hf, smul_sub, Matrix.mulVec_smul, smul_comm]
-  obtain ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      _ hsr
-  have hA0' : Q * matX (d.mfield ixV (d.G + ixV (δ0, V0))) (d.meq ixV δ0 V0, V0) * P =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
-    (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, d.pump_mfield hP hKδδ hKδV]; exact hg
+    (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu
+      hur _ hsr)
+    hz A0' hs ?_
+  rw [d.pump_mfield hP hKδδ hKδV]; exact hg
 
 end powerlib.GFM.Matching.MatchingCore

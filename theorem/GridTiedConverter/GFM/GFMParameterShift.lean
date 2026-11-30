@@ -58,8 +58,8 @@ model with the changed parameter or with an inactive limit).
 
 noncomputable section
 open Complex Matrix Filter Topology
-open powerlib.ParametricResonance.ForcedOrbit (matX smJ smJ_shift smJ_congr_ball eventually_tube
-  exists_ball_sat_eq)
+open powerlib.ParametricResonance.ForcedOrbit (matX smJ exists_ball_sat_eq orbit_stable_shift
+  orbit_unstable_shift orbit_stable_congr_ball orbit_unstable_congr_ball)
 open powerlib.SpecialFunctions (clampSym)
 
 /-! ### Synchronizing core (VSG): damping `D + ε D₁`, power saturation -/
@@ -151,15 +151,11 @@ the unit circle. -/
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   have hd : ∀ q, DifferentiableAt ℝ (c.sfield P (P (δ0, V0))) q :=
     (c.contDiff_sfield hP _).differentiable (by norm_num)
-  obtain ⟨k, hk, h1, h2⟩ := c.orbit_smooth_stable hP hΩ hω0 hH.ne' hd2 hPδ0 hV0 hH1 hH2 hPδ hPV
-    hPδδ hPδV Vh (c.dampMat D1) (c.re_shift_damped hΩ.ne' hω0 hH hH1 hd2 hωc hD1)
-    (by rw [c.shift_damped hΩ.ne' hω0 hH.ne' hH1]; exact hg)
-  have hG := fun ε => c.sfield_damped P (P (δ0, V0)) δ0 V0 ε D1
-  refine ⟨k, hk, h1.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
-    h2.mono fun ε h y hy1 hy2 hy3 μ v hv hμ => h y hy1 hy2 (fun t => ?_) μ v hv ?_⟩
-  · rw [hG, add_sub_cancel_left]; exact hy3 t
-  · have := hy3 t; rwa [hG, add_sub_cancel_left] at this
-  · rwa [smJ_shift (sxeq P δ0 V0, V0) (hG ε) Vh (2 * Ω) y fun t => hd _]
+  exact orbit_stable_shift (q0 := (sxeq P δ0 V0, V0))
+    (fun ε => c.sfield_damped P (P (δ0, V0)) δ0 V0 ε D1) one_pos (fun q _ => hd q)
+    (c.orbit_smooth_stable hP hΩ hω0 hH.ne' hd2 hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh
+      (c.dampMat D1) (c.re_shift_damped hΩ.ne' hω0 hH hH1 hd2 hωc hD1)
+      (by rw [c.shift_damped hΩ.ne' hω0 hH.ne' hH1]; exact hg))
 
 /-- VSG core with a damping change, parametric instability: `|λ₁| < |g_V/2|` makes the forced
 orbit of the system with damping `D + εD₁` Floquet unstable for all small `ε > 0`. -/
@@ -185,14 +181,10 @@ orbit of the system with damping `D + εD₁` Floquet unstable for all small `ε
           (sxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t)))) (2 * Real.pi / (2 * Ω)) := by
   have hd : ∀ q, DifferentiableAt ℝ (c.sfield P (P (δ0, V0))) q :=
     (c.contDiff_sfield hP _).differentiable (by norm_num)
-  obtain ⟨k, hk, h1, h2⟩ := c.orbit_smooth_unstable hP hΩ hω0 hH hd2 hPδ0 hV0 hH1 hH2 hPδ hPV
-    hPδδ hPδV Vh (c.dampMat D1) (by rw [c.shift_damped hΩ.ne' hω0 hH hH1]; exact hg)
-  have hG := fun ε => c.sfield_damped P (P (δ0, V0)) δ0 V0 ε D1
-  refine ⟨k, hk, h1.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
-    h2.mono fun ε h y hy1 hy2 hy3 => ?_⟩
-  · rw [hG, add_sub_cancel_left]; exact hy3 t
-  · rw [← smJ_shift (sxeq P δ0 V0, V0) (hG ε) Vh (2 * Ω) y fun t => hd _]
-    exact h y hy1 hy2 fun t => by have := hy3 t; rwa [hG, add_sub_cancel_left] at this
+  exact orbit_unstable_shift (q0 := (sxeq P δ0 V0, V0))
+    (fun ε => c.sfield_damped P (P (δ0, V0)) δ0 V0 ε D1) one_pos (fun q _ => hd q)
+    (c.orbit_smooth_unstable hP hΩ hω0 hH hd2 hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh (c.dampMat D1)
+      (by rw [c.shift_damped hΩ.ne' hω0 hH hH1]; exact hg))
 
 /-- VSG core with a saturated power map `sat_M ∘ P` (a static power/current limit), end-to-end:
 if the limit is inactive at the operating point (`|P(δ₀, V₀)| < M`), every conclusion of
@@ -222,23 +214,11 @@ although `sat_M ∘ P` is not smooth. -/
           (Periodic.monodromy (fun t => smJ (c.sfield (clampSym M ∘ P) (P (δ0, V0)))
             (sxeq P δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  obtain ⟨k, hk, h1, h2⟩ := c.orbit_smooth_stable hP hΩ hω0 hH hd2 hPδ0 hV0 hH1 hH2 hPδ hPV
-    hPδδ hPδV Vh A0' hs hg
-  obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (sxeq P δ0 V0, V0)) 0
+  obtain ⟨ρb, hρb, hsat⟩ := exists_ball_sat_eq (q0 := (sxeq P δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [sxeq] using hM)
-  have hGF : ∀ q, ‖q - (sxeq P δ0 V0, V0)‖ < r →
-      c.sfield (clampSym M ∘ P) (P (δ0, V0)) q = c.sfield P (P (δ0, V0)) q := fun q hq => by
-    simp only [sfield, hsat q hq]
-  have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, ‖y t‖ ≤ k * ε) → ∀ t,
-      ‖(sxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) - (sxeq P δ0 V0, V0)‖ < r :=
-    (eventually_tube (sxeq P δ0 V0, V0) hr k Vh).mono fun ε h y hy t =>
-      h (y t) _ (hy t) (Real.abs_cos_le_one _)
-  refine ⟨k, hk, (h1.and hin).mono fun ε ⟨⟨y, hy1, hy2, hy3⟩, hε⟩ =>
-    ⟨y, hy1, hy2, fun t => ?_⟩, (h2.and hin).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 μ v hv hμ =>
-      h y hy1 hy2 (fun t => ?_) μ v hv ?_⟩
-  · rw [hGF _ (hε y hy2 t)]; exact hy3 t
-  · rw [← hGF _ (hε y hy2 t)]; exact hy3 t
-  · rwa [smJ_congr_ball hGF Vh (2 * Ω) A0' ε y (hε y hy2)] at hμ
+  exact orbit_stable_congr_ball (q0 := (sxeq P δ0 V0, V0))
+    (G := c.sfield (clampSym M ∘ P) (P (δ0, V0))) hρb (fun q hq => by simp only [sfield, hsat q hq])
+    (c.orbit_smooth_stable hP hΩ hω0 hH hd2 hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh A0' hs hg)
 
 /-- VSG core with a saturated power map, parametric instability: with the limit inactive at the
 operating point, `|λ₁| < |g_V/2|` makes the forced orbit of the limited system Floquet
@@ -264,22 +244,11 @@ unstable. -/
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJ (c.sfield (clampSym M ∘ P) (P (δ0, V0)))
           (sxeq P δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨k, hk, h1, h2⟩ := c.orbit_smooth_unstable hP hΩ hω0 hH hd2 hPδ0 hV0 hH1 hH2 hPδ hPV
-    hPδδ hPδV Vh A0' hg
-  obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (sxeq P δ0 V0, V0)) 0
+  obtain ⟨ρb, hρb, hsat⟩ := exists_ball_sat_eq (q0 := (sxeq P δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [sxeq] using hM)
-  have hGF : ∀ q, ‖q - (sxeq P δ0 V0, V0)‖ < r →
-      c.sfield (clampSym M ∘ P) (P (δ0, V0)) q = c.sfield P (P (δ0, V0)) q := fun q hq => by
-    simp only [sfield, hsat q hq]
-  have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, ‖y t‖ ≤ k * ε) → ∀ t,
-      ‖(sxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) - (sxeq P δ0 V0, V0)‖ < r :=
-    (eventually_tube (sxeq P δ0 V0, V0) hr k Vh).mono fun ε h y hy t =>
-      h (y t) _ (hy t) (Real.abs_cos_le_one _)
-  refine ⟨k, hk, (h1.and hin).mono fun ε ⟨⟨y, hy1, hy2, hy3⟩, hε⟩ =>
-    ⟨y, hy1, hy2, fun t => ?_⟩, (h2.and hin).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 => ?_⟩
-  · rw [hGF _ (hε y hy2 t)]; exact hy3 t
-  · rw [smJ_congr_ball hGF Vh (2 * Ω) A0' ε y (hε y hy2)]
-    exact h y hy1 hy2 fun t => by rw [← hGF _ (hε y hy2 t)]; exact hy3 t
+  exact orbit_unstable_congr_ball (q0 := (sxeq P δ0 V0, V0))
+    (G := c.sfield (clampSym M ∘ P) (P (δ0, V0))) hρb (fun q hq => by simp only [sfield, hsat q hq])
+    (c.orbit_smooth_unstable hP hΩ hω0 hH hd2 hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh A0' hg)
 
 end powerlib.GFM.VoltageModulation.Core
 
@@ -335,8 +304,8 @@ all Floquet multipliers of its variational equation inside the unit circle. -/
     (h12 : ((2 * Ω : ℝ) : ℂ) * I + (p.coeffs δ0).αd * (1 - (p.coeffs δ0).b) ≠ 0)
     (h22 : ((2 * Ω : ℝ) : ℂ) * I + (p.coeffs δ0).αd * (1 - (p.coeffs δ0).bb) ≠ 0)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS (p.Jreal δ0)
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP (p.rmode δ0 Ω) *
-        ParametricResonance.ForcedOrbit.critQ (p.umode δ0 Ω))).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP (p.rmode δ0 Ω) *
+        ParametricResonance.BlockAveraging.critQ (p.umode δ0 Ω))).map (algebraMap ℝ ℂ)) < 1)
     (Vh k1 : ℝ)
     (hs : (((k1 / p.k : ℝ) : ℂ) * (((Ω : ℂ) * I) * ((Ω : ℂ) * I + p.ωf) /
       (p.coeffs δ0).Dd ((Ω : ℂ) * I))).re < 0)
@@ -357,15 +326,10 @@ all Floquet multipliers of its variational equation inside the unit circle. -/
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   have hd : ∀ q, DifferentiableAt ℝ (p.rfield (p.Peq δ0)) q :=
     (p.contDiff_rfield (p.Peq δ0) (n := 1)).differentiable (by norm_num)
-  obtain ⟨c, hc, h1', h2'⟩ := p.orbit_voltage_stable_spec δ0 hZ hZ0 hΩ hk h1 h2 hD hDd hD2 h12
-    h22 hsr Vh (gainMat k1) (by rw [p.shift_gained δ0 Ω k1 hk]; exact hs)
-    (by rw [p.shift_gained δ0 Ω k1 hk]; exact hg)
-  have hG := fun ε => p.rfield_gained δ0 ε k1
-  refine ⟨c, hc, h1'.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
-    h2'.mono fun ε h y hy1 hy2 hy3 μ v hv hμ => h y hy1 hy2 (fun t => ?_) μ v hv ?_⟩
-  · rw [hG, add_sub_cancel_left]; exact hy3 t
-  · have := hy3 t; rwa [hG, add_sub_cancel_left] at this
-  · rwa [smJ_shift (p.xeq δ0, p.V) (hG ε) Vh (2 * Ω) y fun t => hd _]
+  exact orbit_stable_shift (q0 := (p.xeq δ0, p.V)) (fun ε => p.rfield_gained δ0 ε k1) one_pos
+    (fun q _ => hd q)
+    (p.orbit_voltage_stable_spec δ0 hZ hZ0 hΩ hk h1 h2 hD hDd hD2 h12 h22 hsr Vh (gainMat k1)
+      (by rw [p.shift_gained δ0 Ω k1 hk]; exact hs) (by rw [p.shift_gained δ0 Ω k1 hk]; exact hg))
 
 /-- PSC with a gain change, parametric instability: `|λ₁| < |g_V/2|` makes the forced orbit of
 the system with gain `k + εk₁` Floquet unstable for all small `ε > 0`. -/
@@ -378,8 +342,8 @@ the system with gain `k + εk₁` Floquet unstable for all small `ε > 0`. -/
     (h12 : ((2 * Ω : ℝ) : ℂ) * I + (p.coeffs δ0).αd * (1 - (p.coeffs δ0).b) ≠ 0)
     (h22 : ((2 * Ω : ℝ) : ℂ) * I + (p.coeffs δ0).αd * (1 - (p.coeffs δ0).bb) ≠ 0)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS (p.Jreal δ0)
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP (p.rmode δ0 Ω) *
-        ParametricResonance.ForcedOrbit.critQ (p.umode δ0 Ω))).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP (p.rmode δ0 Ω) *
+        ParametricResonance.BlockAveraging.critQ (p.umode δ0 Ω))).map (algebraMap ℝ ℂ)) < 1)
     (Vh k1 : ℝ)
     (hg : ‖((k1 / p.k : ℝ) : ℂ) * (((Ω : ℂ) * I) * ((Ω : ℂ) * I + p.ωf) /
       (p.coeffs δ0).Dd ((Ω : ℂ) * I))‖ ^ 2 < ‖p.pumpV δ0 Ω Vh / 2‖ ^ 2) :
@@ -396,14 +360,10 @@ the system with gain `k + εk₁` Floquet unstable for all small `ε > 0`. -/
           (p.xeq δ0 + y t, p.V + ε * (Vh * Real.cos (2 * Ω * t)))) (2 * Real.pi / (2 * Ω)) := by
   have hd : ∀ q, DifferentiableAt ℝ (p.rfield (p.Peq δ0)) q :=
     (p.contDiff_rfield (p.Peq δ0) (n := 1)).differentiable (by norm_num)
-  obtain ⟨c, hc, h1', h2'⟩ := p.orbit_voltage_unstable_spec δ0 hZ hZ0 hΩ hk h1 h2 hD hDd hD2 h12
-    h22 hsr Vh (gainMat k1) (by rw [p.shift_gained δ0 Ω k1 hk]; exact hg)
-  have hG := fun ε => p.rfield_gained δ0 ε k1
-  refine ⟨c, hc, h1'.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
-    h2'.mono fun ε h y hy1 hy2 hy3 => ?_⟩
-  · rw [hG, add_sub_cancel_left]; exact hy3 t
-  · rw [← smJ_shift (p.xeq δ0, p.V) (hG ε) Vh (2 * Ω) y fun t => hd _]
-    exact h y hy1 hy2 fun t => by have := hy3 t; rwa [hG, add_sub_cancel_left] at this
+  exact orbit_unstable_shift (q0 := (p.xeq δ0, p.V)) (fun ε => p.rfield_gained δ0 ε k1) one_pos
+    (fun q _ => hd q)
+    (p.orbit_voltage_unstable_spec δ0 hZ hZ0 hΩ hk h1 h2 hD hDd hD2 h12 h22 hsr Vh (gainMat k1)
+      (by rw [p.shift_gained δ0 Ω k1 hk]; exact hg))
 
 end powerlib.GFM.PSCFull.Model
 
@@ -491,20 +451,12 @@ Floquet multipliers of its variational equation inside the unit circle. -/
   have hre : (left νδ νP νK ⬝ᵥ ((kpMat d.η kp1).map (algebraMap ℝ ℂ) *ᵥ right νP νK)).re < 0 := by
     rw [re_shift_kp]
     exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hkp1 (by linarith)) (by positivity)
-  obtain ⟨c, hc, h1, h2⟩ := d.orbit_voltage_stable hp hpe hP hP2 hτ hδ hPn hKn hνK hkp hki hV0
-    hi Vh (kpMat d.η kp1) hre (by rw [shift_kp]; exact hg)
-  have hG := fun ε => d.rfieldV_kp V0 Ψ0 ε kp1
-  have hsmall : ∀ᶠ ε in 𝓝[>] (0 : ℝ), c * ε < 1 := by
-    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (c + 1) by positivity)] with ε hε
-    have := (lt_div_iff₀ (by positivity : (0 : ℝ) < c + 1)).1 hε.2
-    nlinarith [hε.1]
-  refine ⟨c, hc, h1.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
-    (h2.and hsmall).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 μ v hv hμ =>
-      h y hy1 hy2 (fun t => ?_) μ v hv ?_⟩
-  · rw [hG, add_sub_cancel_left]; exact hy3 t
-  · have := hy3 t; rwa [hG, add_sub_cancel_left] at this
-  · rwa [smJ_shift (xeq Ψ0, V0) (hG ε) Vh 2 y fun t =>
-      d.differentiableAt_tube hp V0 Ψ0 ((hy2 t).trans_lt hε) _]
+  refine orbit_stable_shift (q0 := (xeq Ψ0, V0)) (fun ε => d.rfieldV_kp V0 Ψ0 ε kp1) one_pos
+    (fun q hq => ?_)
+    (d.orbit_voltage_stable hp hpe hP hP2 hτ hδ hPn hKn hνK hkp hki hV0 hi Vh (kpMat d.η kp1) hre
+      (by rw [shift_kp]; exact hg))
+  simpa using d.differentiableAt_tube hp V0 Ψ0 (y := q.1 - xeq Ψ0)
+    (lt_of_le_of_lt (norm_fst_le (q - (xeq Ψ0, V0))) hq) q.2
 
 /-- dVOC with a `k_p` change, parametric instability: `|λ₁| < |g_V/2|` makes the forced orbit
 of the system with gain `k_p + εk_{p1}` Floquet unstable for all small `ε > 0`. -/
@@ -527,19 +479,12 @@ of the system with gain `k_p + εk_{p1}` Floquet unstable for all small `ε > 0`
           (xeq Ψ0 + y t, V0 + ε * (Vh * Real.cos (2 * t)))) t) →
         Periodic.FloquetUnstable (fun t => matX ((d.kpShift ε kp1).rfieldV V0)
           (xeq Ψ0 + y t, V0 + ε * (Vh * Real.cos (2 * t)))) (2 * Real.pi / 2) := by
-  obtain ⟨c, hc, h1, h2⟩ := d.orbit_voltage_unstable hp hpe hP hP2 hτ hδ hPn hKn hνK hkp hki
-    hV0 hi Vh (kpMat d.η kp1) (by rw [shift_kp]; exact hg)
-  have hG := fun ε => d.rfieldV_kp V0 Ψ0 ε kp1
-  have hsmall : ∀ᶠ ε in 𝓝[>] (0 : ℝ), c * ε < 1 := by
-    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (c + 1) by positivity)] with ε hε
-    have := (lt_div_iff₀ (by positivity : (0 : ℝ) < c + 1)).1 hε.2
-    nlinarith [hε.1]
-  refine ⟨c, hc, h1.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
-    (h2.and hsmall).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 => ?_⟩
-  · rw [hG, add_sub_cancel_left]; exact hy3 t
-  · rw [← smJ_shift (xeq Ψ0, V0) (hG ε) Vh 2 y fun t =>
-      d.differentiableAt_tube hp V0 Ψ0 ((hy2 t).trans_lt hε) _]
-    exact h y hy1 hy2 fun t => by have := hy3 t; rwa [hG, add_sub_cancel_left] at this
+  refine orbit_unstable_shift (q0 := (xeq Ψ0, V0)) (fun ε => d.rfieldV_kp V0 Ψ0 ε kp1) one_pos
+    (fun q hq => ?_)
+    (d.orbit_voltage_unstable hp hpe hP hP2 hτ hδ hPn hKn hνK hkp hki hV0 hi Vh (kpMat d.η kp1)
+      (by rw [shift_kp]; exact hg))
+  simpa using d.differentiableAt_tube hp V0 Ψ0 (y := q.1 - xeq Ψ0)
+    (lt_of_le_of_lt (norm_fst_le (q - (xeq Ψ0, V0))) hq) q.2
 
 end powerlib.GFM.DVOCCore
 
@@ -629,15 +574,10 @@ multipliers of its variational equation inside the unit circle. -/
       rw [div_div, mul_comm]]
     have : 0 < Ω ^ 2 := by positivity
     exact mul_neg_of_neg_of_pos (by linarith) (by positivity)
-  obtain ⟨k, hk, h1, h2⟩ := orbit_droop_stable mp ω1 ωm hP hΩ hmp hω1 hd2 hPδ0 hV0 hH1 hH2 hPδ
-    hPV hPδδ hPδV Vh (mpMat mp1) hre
-    (by rw [shift_mp Pδ PV Pδδ PδV hΩ.ne' hmp hω1 hH1]; exact hg)
-  have hG := fun ε => dfield_mp mp ω1 ωm ε mp1 P δ0 V0
-  refine ⟨k, hk, h1.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
-    h2.mono fun ε h y hy1 hy2 hy3 μ v hv hμ => h y hy1 hy2 (fun t => ?_) μ v hv ?_⟩
-  · rw [hG, add_sub_cancel_left]; exact hy3 t
-  · have := hy3 t; rwa [hG, add_sub_cancel_left] at this
-  · rwa [smJ_shift (dxeq P δ0 V0, V0) (hG ε) Vh (2 * Ω) y fun t => hd _]
+  exact orbit_stable_shift (q0 := (dxeq P δ0 V0, V0)) (fun ε => dfield_mp mp ω1 ωm ε mp1 P δ0 V0)
+    one_pos (fun q _ => hd q)
+    (orbit_droop_stable mp ω1 ωm hP hΩ hmp hω1 hd2 hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh
+      (mpMat mp1) hre (by rw [shift_mp Pδ PV Pδδ PδV hΩ.ne' hmp hω1 hH1]; exact hg))
 
 /-- Droop with a droop-gain change, parametric instability: `|λ₁| < |g_V/2|` makes the forced
 orbit of the system with gain `m_p + εm_{p1}` Floquet unstable for all small `ε > 0`. -/
@@ -663,15 +603,10 @@ orbit of the system with gain `m_p + εm_{p1}` Floquet unstable for all small `�
           (dxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t)))) (2 * Real.pi / (2 * Ω)) := by
   have hd : ∀ q, DifferentiableAt ℝ (dfield mp ω1 ωm P (P (δ0, V0))) q :=
     (contDiff_dfield mp ω1 ωm hP _).differentiable (by norm_num)
-  obtain ⟨k, hk, h1, h2⟩ := orbit_droop_unstable mp ω1 ωm hP hΩ hmp hω1 hd2 hPδ0 hV0 hH1 hH2
-    hPδ hPV hPδδ hPδV Vh (mpMat mp1)
-    (by rw [shift_mp Pδ PV Pδδ PδV hΩ.ne' hmp hω1 hH1]; exact hg)
-  have hG := fun ε => dfield_mp mp ω1 ωm ε mp1 P δ0 V0
-  refine ⟨k, hk, h1.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
-    h2.mono fun ε h y hy1 hy2 hy3 => ?_⟩
-  · rw [hG, add_sub_cancel_left]; exact hy3 t
-  · rw [← smJ_shift (dxeq P δ0 V0, V0) (hG ε) Vh (2 * Ω) y fun t => hd _]
-    exact h y hy1 hy2 fun t => by have := hy3 t; rwa [hG, add_sub_cancel_left] at this
+  exact orbit_unstable_shift (q0 := (dxeq P δ0 V0, V0)) (fun ε => dfield_mp mp ω1 ωm ε mp1 P δ0 V0)
+    one_pos (fun q _ => hd q)
+    (orbit_droop_unstable mp ω1 ωm hP hΩ hmp hω1 hd2 hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh
+      (mpMat mp1) (by rw [shift_mp Pδ PV Pδδ PδV hΩ.ne' hmp hω1 hH1]; exact hg))
 
 /-- Droop with a saturated power map `sat_M ∘ P`, end-to-end: with the limit inactive at the
 operating point (`|P(δ₀, V₀)| < M`), every conclusion of `orbit_droop_stable` holds for the
@@ -702,23 +637,12 @@ limited system. -/
           (Periodic.monodromy (fun t => smJ (dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)))
             (dxeq P δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  obtain ⟨k, hk, h1, h2⟩ := orbit_droop_stable mp ω1 ωm hP hΩ hmp hω1 hd2 hPδ0 hV0 hH1 hH2 hPδ
-    hPV hPδδ hPδV Vh A0' hs hg
-  obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (dxeq P δ0 V0, V0)) 0
+  obtain ⟨ρb, hρb, hsat⟩ := exists_ball_sat_eq (q0 := (dxeq P δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [dxeq] using hM)
-  have hGF : ∀ q, ‖q - (dxeq P δ0 V0, V0)‖ < r →
-      dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)) q = dfield mp ω1 ωm P (P (δ0, V0)) q :=
-    fun q hq => by simp only [dfield, hsat q hq]
-  have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, ‖y t‖ ≤ k * ε) → ∀ t,
-      ‖(dxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) - (dxeq P δ0 V0, V0)‖ < r :=
-    (eventually_tube (dxeq P δ0 V0, V0) hr k Vh).mono fun ε h y hy t =>
-      h (y t) _ (hy t) (Real.abs_cos_le_one _)
-  refine ⟨k, hk, (h1.and hin).mono fun ε ⟨⟨y, hy1, hy2, hy3⟩, hε⟩ =>
-    ⟨y, hy1, hy2, fun t => ?_⟩, (h2.and hin).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 μ v hv hμ =>
-      h y hy1 hy2 (fun t => ?_) μ v hv ?_⟩
-  · rw [hGF _ (hε y hy2 t)]; exact hy3 t
-  · rw [← hGF _ (hε y hy2 t)]; exact hy3 t
-  · rwa [smJ_congr_ball hGF Vh (2 * Ω) A0' ε y (hε y hy2)] at hμ
+  exact orbit_stable_congr_ball (q0 := (dxeq P δ0 V0, V0))
+    (G := dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0))) hρb
+    (fun q hq => by simp only [dfield, hsat q hq])
+    (orbit_droop_stable mp ω1 ωm hP hΩ hmp hω1 hd2 hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh A0' hs hg)
 
 /-- Droop with a saturated power map, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_droop_limited_unstable {mp ω1 ωm : ℝ}
@@ -743,22 +667,12 @@ limited system. -/
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJ (dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)))
           (dxeq P δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨k, hk, h1, h2⟩ := orbit_droop_unstable mp ω1 ωm hP hΩ hmp hω1 hd2 hPδ0 hV0 hH1 hH2
-    hPδ hPV hPδδ hPδV Vh A0' hg
-  obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (dxeq P δ0 V0, V0)) 0
+  obtain ⟨ρb, hρb, hsat⟩ := exists_ball_sat_eq (q0 := (dxeq P δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [dxeq] using hM)
-  have hGF : ∀ q, ‖q - (dxeq P δ0 V0, V0)‖ < r →
-      dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0)) q = dfield mp ω1 ωm P (P (δ0, V0)) q :=
-    fun q hq => by simp only [dfield, hsat q hq]
-  have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, ‖y t‖ ≤ k * ε) → ∀ t,
-      ‖(dxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) - (dxeq P δ0 V0, V0)‖ < r :=
-    (eventually_tube (dxeq P δ0 V0, V0) hr k Vh).mono fun ε h y hy t =>
-      h (y t) _ (hy t) (Real.abs_cos_le_one _)
-  refine ⟨k, hk, (h1.and hin).mono fun ε ⟨⟨y, hy1, hy2, hy3⟩, hε⟩ =>
-    ⟨y, hy1, hy2, fun t => ?_⟩, (h2.and hin).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 => ?_⟩
-  · rw [hGF _ (hε y hy2 t)]; exact hy3 t
-  · rw [smJ_congr_ball hGF Vh (2 * Ω) A0' ε y (hε y hy2)]
-    exact h y hy1 hy2 fun t => by rw [← hGF _ (hε y hy2 t)]; exact hy3 t
+  exact orbit_unstable_congr_ball (q0 := (dxeq P δ0 V0, V0))
+    (G := dfield mp ω1 ωm (clampSym M ∘ P) (P (δ0, V0))) hρb
+    (fun q hq => by simp only [dfield, hsat q hq])
+    (orbit_droop_unstable mp ω1 ωm hP hΩ hmp hω1 hd2 hPδ0 hV0 hH1 hH2 hPδ hPV hPδδ hPδV Vh A0' hg)
 
 end powerlib.GFM.VoltageModulation.Droop
 
@@ -807,8 +721,8 @@ circle. -/
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS (d.jacobian K)
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP r *
-        ParametricResonance.ForcedOrbit.critQ u)).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP r *
+        ParametricResonance.BlockAveraging.critQ u)).map (algebraMap ℝ ℂ)) < 1)
     (Vh k1 : ℝ) (hs : (-((k1 / d.τ : ℝ) : ℂ) * (u 3 * r 2)).re < 0)
     (hg : ‖d.mpumpV u r K Kδδ KδV KV Ω Vh / 2‖ ^ 2 < ‖-((k1 / d.τ : ℝ) : ℂ) * (u 3 * r 2)‖ ^ 2) :
     ∃ c, 0 ≤ c ∧
@@ -826,15 +740,10 @@ circle. -/
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   have hd : ∀ q, DifferentiableAt ℝ (d.mfield ixV (d.G + ixV (δ0, V0))) q :=
     (d.contDiff_mfield hP _).differentiable (by norm_num)
-  obtain ⟨c, hc, h1, h2⟩ := d.orbit_matching_stable_spec hP hΩ hωb hωf hC hτ hK hKV hKδδ hKδV
-    hD2 hr hu hur hsr Vh (kdcMat d.τ k1) (by rw [shift_kdc]; exact hs)
-    (by rw [shift_kdc]; exact hg)
-  have hG := fun ε => d.mfield_kdc ixV (d.G + ixV (δ0, V0)) δ0 V0 ε k1
-  refine ⟨c, hc, h1.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
-    h2.mono fun ε h y hy1 hy2 hy3 μ v hv hμ => h y hy1 hy2 (fun t => ?_) μ v hv ?_⟩
-  · rw [hG, add_sub_cancel_left]; exact hy3 t
-  · have := hy3 t; rwa [hG, add_sub_cancel_left] at this
-  · rwa [smJ_shift (d.meq ixV δ0 V0, V0) (hG ε) Vh (2 * Ω) y fun t => hd _]
+  exact orbit_stable_shift (q0 := (d.meq ixV δ0 V0, V0))
+    (fun ε => d.mfield_kdc ixV (d.G + ixV (δ0, V0)) δ0 V0 ε k1) one_pos (fun q _ => hd q)
+    (d.orbit_matching_stable_spec hP hΩ hωb hωf hC hτ hK hKV hKδδ hKδV hD2 hr hu hur hsr Vh
+      (kdcMat d.τ k1) (by rw [shift_kdc]; exact hs) (by rw [shift_kdc]; exact hg))
 
 /-- Matching control with a `k_dc` change, parametric instability: `|λ₁| < |g_V/2|` makes the
 forced orbit of the system with gain `k_dc + εk₁` Floquet unstable for all small `ε > 0`. -/
@@ -847,8 +756,8 @@ forced orbit of the system with gain `k_dc + εk₁` Floquet unstable for all sm
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS (d.jacobian K)
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP r *
-        ParametricResonance.ForcedOrbit.critQ u)).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP r *
+        ParametricResonance.BlockAveraging.critQ u)).map (algebraMap ℝ ℂ)) < 1)
     (Vh k1 : ℝ)
     (hg : ‖-((k1 / d.τ : ℝ) : ℂ) * (u 3 * r 2)‖ ^ 2 < ‖d.mpumpV u r K Kδδ KδV KV Ω Vh / 2‖ ^ 2) :
     ∃ c, 0 ≤ c ∧
@@ -865,14 +774,10 @@ forced orbit of the system with gain `k_dc + εk₁` Floquet unstable for all sm
           (2 * Real.pi / (2 * Ω)) := by
   have hd : ∀ q, DifferentiableAt ℝ (d.mfield ixV (d.G + ixV (δ0, V0))) q :=
     (d.contDiff_mfield hP _).differentiable (by norm_num)
-  obtain ⟨c, hc, h1, h2⟩ := d.orbit_matching_unstable_spec hP hΩ hωb hωf hC hτ hK hKV hKδδ hKδV
-    hD2 hr hu hur hsr Vh (kdcMat d.τ k1) (by rw [shift_kdc]; exact hg)
-  have hG := fun ε => d.mfield_kdc ixV (d.G + ixV (δ0, V0)) δ0 V0 ε k1
-  refine ⟨c, hc, h1.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
-    h2.mono fun ε h y hy1 hy2 hy3 => ?_⟩
-  · rw [hG, add_sub_cancel_left]; exact hy3 t
-  · rw [← smJ_shift (d.meq ixV δ0 V0, V0) (hG ε) Vh (2 * Ω) y fun t => hd _]
-    exact h y hy1 hy2 fun t => by have := hy3 t; rwa [hG, add_sub_cancel_left] at this
+  exact orbit_unstable_shift (q0 := (d.meq ixV δ0 V0, V0))
+    (fun ε => d.mfield_kdc ixV (d.G + ixV (δ0, V0)) δ0 V0 ε k1) one_pos (fun q _ => hd q)
+    (d.orbit_matching_unstable_spec hP hΩ hωb hωf hC hτ hK hKV hKδδ hKδV hD2 hr hu hur hsr Vh
+      (kdcMat d.τ k1) (by rw [shift_kdc]; exact hg))
 
 /-- Matching control with a saturated DC current `sat_M ∘ i_x` (a static DC-side current limit),
 end-to-end without a stable basis among the hypotheses: with the limit inactive at the operating
@@ -888,8 +793,8 @@ limited system. -/
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS (d.jacobian K)
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP r *
-        ParametricResonance.ForcedOrbit.critQ u)).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP r *
+        ParametricResonance.BlockAveraging.critQ u)).map (algebraMap ℝ ℂ)) < 1)
     (Vh : ℝ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
     (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
     (hg : ‖d.mpumpV u r K Kδδ KδV KV Ω Vh / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2)
@@ -907,24 +812,13 @@ limited system. -/
           (Periodic.monodromy (fun t => smJ (d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)))
             (d.meq ixV δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  obtain ⟨c, hc, h1, h2⟩ := d.orbit_matching_stable_spec hP hΩ hωb hωf hC hτ hK hKV hKδδ hKδV
-    hD2 hr hu hur hsr Vh A0' hs hg
-  obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (d.meq ixV δ0 V0, V0)) 0
+  obtain ⟨ρb, hρb, hsat⟩ := exists_ball_sat_eq (q0 := (d.meq ixV δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [meq] using hM)
-  have hGF : ∀ q, ‖q - (d.meq ixV δ0 V0, V0)‖ < r →
-      d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)) q = d.mfield ixV (d.G + ixV (δ0, V0)) q :=
-    fun q hq => by simp only [mfield, hsat q hq]
-  have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, ‖y t‖ ≤ c * ε) → ∀ t,
-      ‖(d.meq ixV δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) -
-        (d.meq ixV δ0 V0, V0)‖ < r :=
-    (eventually_tube (d.meq ixV δ0 V0, V0) hr c Vh).mono fun ε h y hy t =>
-      h (y t) _ (hy t) (Real.abs_cos_le_one _)
-  refine ⟨c, hc, (h1.and hin).mono fun ε ⟨⟨y, hy1, hy2, hy3⟩, hε⟩ =>
-    ⟨y, hy1, hy2, fun t => ?_⟩, (h2.and hin).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 μ v hv hμ =>
-      h y hy1 hy2 (fun t => ?_) μ v hv ?_⟩
-  · rw [hGF _ (hε y hy2 t)]; exact hy3 t
-  · rw [← hGF _ (hε y hy2 t)]; exact hy3 t
-  · rwa [smJ_congr_ball hGF Vh (2 * Ω) A0' ε y (hε y hy2)] at hμ
+  exact orbit_stable_congr_ball (q0 := (d.meq ixV δ0 V0, V0))
+    (G := d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0))) hρb
+    (fun q hq => by simp only [mfield, hsat q hq])
+    (d.orbit_matching_stable_spec hP hΩ hωb hωf hC hτ hK hKV hKδδ hKδV hD2 hr hu hur hsr Vh A0' hs
+      hg)
 
 /-- Matching control with a saturated DC current, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_matching_limited_unstable {ixV : ℝ × ℝ → ℝ}
@@ -937,8 +831,8 @@ limited system. -/
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS (d.jacobian K)
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP r *
-        ParametricResonance.ForcedOrbit.critQ u)).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP r *
+        ParametricResonance.BlockAveraging.critQ u)).map (algebraMap ℝ ℂ)) < 1)
     (Vh : ℝ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
     (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 < ‖d.mpumpV u r K Kδδ KδV KV Ω Vh / 2‖ ^ 2)
     {M : ℝ} (hM : |ixV (δ0, V0)| < M) :
@@ -953,22 +847,12 @@ limited system. -/
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJ (d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)))
           (d.meq ixV δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨c, hc, h1, h2⟩ := d.orbit_matching_unstable_spec hP hΩ hωb hωf hC hτ hK hKV hKδδ hKδV
-    hD2 hr hu hur hsr Vh A0' hg
-  obtain ⟨r, hr, hsat⟩ := exists_ball_sat_eq (q0 := (d.meq ixV δ0 V0, V0)) 0
+  obtain ⟨ρb, hρb, hsat⟩ := exists_ball_sat_eq (q0 := (d.meq ixV δ0 V0, V0)) 0
     hP.continuous.continuousAt (by simpa [meq] using hM)
-  have hGF : ∀ q, ‖q - (d.meq ixV δ0 V0, V0)‖ < r →
-      d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0)) q = d.mfield ixV (d.G + ixV (δ0, V0)) q :=
-    fun q hq => by simp only [mfield, hsat q hq]
-  have hin : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, ‖y t‖ ≤ c * ε) → ∀ t,
-      ‖(d.meq ixV δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) -
-        (d.meq ixV δ0 V0, V0)‖ < r :=
-    (eventually_tube (d.meq ixV δ0 V0, V0) hr c Vh).mono fun ε h y hy t =>
-      h (y t) _ (hy t) (Real.abs_cos_le_one _)
-  refine ⟨c, hc, (h1.and hin).mono fun ε ⟨⟨y, hy1, hy2, hy3⟩, hε⟩ =>
-    ⟨y, hy1, hy2, fun t => ?_⟩, (h2.and hin).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 => ?_⟩
-  · rw [hGF _ (hε y hy2 t)]; exact hy3 t
-  · rw [smJ_congr_ball hGF Vh (2 * Ω) A0' ε y (hε y hy2)]
-    exact h y hy1 hy2 fun t => by rw [← hGF _ (hε y hy2 t)]; exact hy3 t
+  exact orbit_unstable_congr_ball (q0 := (d.meq ixV δ0 V0, V0))
+    (G := d.mfield (clampSym M ∘ ixV) (d.G + ixV (δ0, V0))) hρb
+    (fun q hq => by simp only [mfield, hsat q hq])
+    (d.orbit_matching_unstable_spec hP hΩ hωb hωf hC hτ hK hKV hKδδ hKδV hD2 hr hu hur hsr Vh A0'
+      hg)
 
 end powerlib.GFM.Matching.MatchingCore

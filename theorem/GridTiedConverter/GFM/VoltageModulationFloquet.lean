@@ -6,7 +6,7 @@ import theorem.ParametricResonance.BlockAveragingPhysical
 Composition of the voltage pump with the rigorous averaging theorem. For the synchronizing core
 `VoltageModulation.Core` (any power map `P(δ, V)`: constant EMF, losses, Q–V droop) at its Hopf
 point, the real modal coordinates are built from the eigenvectors (`hopf_eigendata`,
-`BlockAveraging.modal_three`), and the complete three-state variational system
+`BlockAveraging.stable_modal_three`), and the complete three-state variational system
 `A₀c + ε(A₀' + Re{A₁ e^{2jΩt}})`, with `A₁` the modulation along the voltage-forced response,
 is Floquet stable or unstable according to `|g_V/2| ≶ |λ₁|`, `λ₁ = u A₀' r`, with the closed-form
 voltage pump `g_V` of `pump_voltage_hopf`.

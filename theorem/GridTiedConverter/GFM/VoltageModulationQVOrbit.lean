@@ -400,8 +400,8 @@ inside the unit circle. -/
     (hQδV : dV (dδ Q) ((δ0, E0), V0) = c.QδV) (hQEV : dV (dE Q) ((δ0, E0), V0) = c.QEV)
     (hF : c.charF (Ω * I) = 0) (hFd : c.charFd (Ω * I) ≠ 0) (hF2 : c.charF (2 * Ω * I) ≠ 0)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS c.A0r
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP (c.right (Ω * I)) *
-        ParametricResonance.ForcedOrbit.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP (c.right (Ω * I)) *
+        ParametricResonance.BlockAveraging.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
     (Vh : ℝ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
     (hs : (c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))).re < 0)
     (hg : ‖c.gV Ω Vh / 2‖ ^ 2 <
@@ -421,21 +421,15 @@ inside the unit circle. -/
   have hm : matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
   have hl := c.lag_ne hτ hΩ.ne'
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
-      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
-      hsr
-  have hA0' : Qm * matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
-    (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, hA1]; exact hg
+    (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
+    hz A0' hs ?_
+  rw [hA1]; exact hg
 
 /-- The synchronizing core with a dynamic Q–V loop, grid-voltage modulation, end-to-end,
 parametric instability: `|λ₁| < |g_V/2|` makes the forced orbit Floquet unstable. -/
@@ -452,8 +446,8 @@ parametric instability: `|λ₁| < |g_V/2|` makes the forced orbit Floquet unsta
     (hQδV : dV (dδ Q) ((δ0, E0), V0) = c.QδV) (hQEV : dV (dE Q) ((δ0, E0), V0) = c.QEV)
     (hF : c.charF (Ω * I) = 0) (hFd : c.charFd (Ω * I) ≠ 0) (hF2 : c.charF (2 * Ω * I) ≠ 0)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS c.A0r
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP (c.right (Ω * I)) *
-        ParametricResonance.ForcedOrbit.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP (c.right (Ω * I)) *
+        ParametricResonance.BlockAveraging.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
     (Vh : ℝ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
     (hg : ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2 <
       ‖c.gV Ω Vh / 2‖ ^ 2) :
@@ -471,20 +465,15 @@ parametric instability: `|λ₁| < |g_V/2|` makes the forced orbit Floquet unsta
   have hm : matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
   have hl := c.lag_ne hτ hΩ.ne'
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
-      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
-      hsr
-  have hA0' : Qm * matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
-    (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_
-  rw [hL, hR, hA1]; exact hg
+    (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
+    hz A0' ?_
+  rw [hA1]; exact hg
 
 /-- The synchronizing core with a dynamic Q–V loop: under the hypotheses of `orbit_qv_stable` the
 forced orbit exists and is locally exponentially stable for the nonlinear driven system. -/
@@ -501,8 +490,8 @@ forced orbit exists and is locally exponentially stable for the nonlinear driven
     (hQδV : dV (dδ Q) ((δ0, E0), V0) = c.QδV) (hQEV : dV (dE Q) ((δ0, E0), V0) = c.QEV)
     (hF : c.charF (Ω * I) = 0) (hFd : c.charFd (Ω * I) ≠ 0) (hF2 : c.charF (2 * Ω * I) ≠ 0)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS c.A0r
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP (c.right (Ω * I)) *
-        ParametricResonance.ForcedOrbit.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP (c.right (Ω * I)) *
+        ParametricResonance.BlockAveraging.critQ (c.left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
     (Vh : ℝ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
     (hs : (c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))).re < 0)
     (hg : ‖c.gV Ω Vh / 2‖ ^ 2 <
@@ -519,21 +508,15 @@ forced orbit exists and is locally exponentially stable for the nonlinear driven
   have hm : matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
   have hl := c.lag_ne hτ hΩ.ne'
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
-      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
-      hsr
-  have hA0' : Qm * matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
-    (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, hA1]; exact hg
+    (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+      (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
+    hz A0' hs ?_
+  rw [hA1]; exact hg
 
 end DynQV
 end VoltageModulation

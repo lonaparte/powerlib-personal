@@ -10,10 +10,9 @@ nonlinear solutions: every solution of the driven system that starts close to th
 to it exponentially.
 
 Model boundary.
-* The hypotheses of `smooth_orbit_floquet_stable_vec` (general modal coordinates with
-  `ρ(e^{TA_s}) < 1`) or of `smooth_orbit_floquet_three_stable_vec` (three-state eigen-data), or
-  their scalar forms with the drive `V̂ cos ωt`; deviation coordinates `x = state − x₀`; solutions
-  are integral curves on `[s, ∞)`.
+* The hypotheses of `smooth_orbit_floquet_stable_vec` (critical eigen-data with modal
+  coordinates, `ρ(e^{TA_s}) < 1`), or its scalar form with the drive `V̂ cos 2Ωt`; deviation
+  coordinates `x = state − x₀`; solutions are integral curves on `[s, ∞)`.
 * The conclusion holds for all small `ε > 0`, with `δ`, `K`, `β` depending on `ε`.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
@@ -21,11 +20,10 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 multipliers).
 
 Results.
-* `spectralRadius_lt_one_of_eig` — eigenvalues inside the unit circle give spectral radius below
-  one.
-* `smooth_orbit_exp_stable_vec`, `smooth_orbit_exp_three_stable_vec` — the forced orbit exists and
-  is locally exponentially stable for the nonlinear driven system; `smooth_orbit_exp_stable`,
-  `smooth_orbit_exp_three_stable` — the same for a scalar input driven by `V̂ cos ωt`.
+* `smooth_orbit_exp_stable_vec` — the forced orbit exists and is locally exponentially stable for
+  the nonlinear driven system (the multipliers give `ρ < 1` by
+  `LTI.spectralRadius_lt_one_iff_eig`); `smooth_orbit_exp_stable` — the same for a scalar input
+  driven by `V̂ cos 2Ωt`.
 
 Corrections.
 None: an extension (orbital stability of the actual forced orbit).
@@ -39,27 +37,11 @@ namespace powerlib.ParametricResonance.ForcedOrbit
 open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
 open Transform (complexSymm)
-open BlockAveraging (expS physLeft physRight modalP modalQ modal_three norm_expS_one)
+open BlockAveraging (expS physLeft physRight)
 
 section Smooth
 
 variable {X W : Type*} [Fintype X] [DecidableEq X] [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-- Eigenvalues inside the unit circle give a spectral radius below one. -/
-@[tmio T, powerlib_foundation] theorem spectralRadius_lt_one_of_eig (M : Matrix X X ℂ)
-    (h : ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 → M *ᵥ v = μ • v → ‖μ‖ < 1) :
-    spectralRadius ℂ M < 1 := by
-  rcases isEmpty_or_nonempty X with hX | hX
-  · rw [Subsingleton.elim M 0, spectrum.spectralRadius_zero]
-    exact zero_lt_one
-  · have h1 : ((1 : NNReal) : ENNReal) = 1 := rfl
-    rw [← h1]
-    apply spectrum.spectralRadius_lt_of_forall_lt
-    intro z hz
-    rw [LTI.mem_spectrum_iff_exists_eigvec] at hz
-    obtain ⟨v, hv, hMv⟩ := hz
-    have := h z v hv hMv
-    exact_mod_cast this
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
@@ -69,27 +51,28 @@ the nonlinear driven system: every solution starting within `δ` of `y(s)` appro
 `‖x(t) − y(t)‖ ≤ K e^{−β(t − s)} ‖x(s) − y(s)‖` (deviation coordinates `x = state − x₀`). -/
 @[tmio T, powerlib_foundation] theorem smooth_orbit_exp_stable_vec
     {F : (X → ℝ) × W → X → ℝ} {q0 : (X → ℝ) × W} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0)
-    {ω : ℝ} (hω : 0 < ω) {d : ℝ → W} (hd : Continuous d)
-    (hdp : ∀ t, d (t + 2 * Real.pi / ω) = d t) {β : X → ℂ} {G : Matrix X X ℂ}
-    (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm β ω t)
-    (hG : ∀ t, smMwV F q0 (d t) = TwoToOne.modReal G ω t)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = β)
+    {Ω : ℝ} (hΩ : 0 < Ω) {d : ℝ → W} (hd : Continuous d)
+    (hdp : ∀ t, d (t + 2 * Real.pi / (2 * Ω)) = d t) {β : X → ℂ} {G : Matrix X X ℂ}
+    (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm β (2 * Ω) t)
+    (hG : ∀ t, smMwV F q0 (d t) = TwoToOne.modReal G (2 * Ω) t) {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX F q0 * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ} (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = β)
     (A0' : Matrix X X ℝ)
-    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
-    (hg : ‖physLeft Q ⬝ᵥ ((DxC (smDx F q0) z + G) *ᵥ star (physRight P)) / 2‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2) :
+    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
+    (hg : ‖u ⬝ᵥ ((DxC (smDx F q0) z + G) *ᵥ star r) / 2‖ ^ 2 <
+      ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-      (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+      (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
       (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) ∧
       ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → X → ℝ),
         IsIntegralCurveOn x (fun t v => F (q0.1 + v, q0.2 + ε • d t) + ε • (A0' *ᵥ v)) (Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  obtain ⟨c, hc, hex, hfl⟩ := smooth_orbit_floquet_stable_vec hF hF0 hω hd hdp hβ hG hPQ hQP As
-    hA0 hsr hz A0' hs hg
+  obtain ⟨c, hc, hex, hfl⟩ := smooth_orbit_floquet_stable_vec hF hF0 hΩ hd hdp hβ hG hmod hz A0'
+    hs hg
   obtain ⟨a, ha⟩ := Periodic.exists_bound_of_periodic hd hdp (by positivity)
   obtain ⟨-, ρ, ε0, -, -, -, hρ, hε0, -, -, -, -, -, -, hJc, -⟩ :=
     smooth_estimates_vec hF hF0 hd ha A0'
@@ -118,15 +101,15 @@ the nonlinear driven system: every solution starting within `δ` of `y(s)` appro
   obtain ⟨y, hper, hbd, hode⟩ := hεex
   refine ⟨y, hper, hbd, hode, ?_⟩
   have hεpos' : 0 < ε := hεpos
-  have hT : 0 < 2 * Real.pi / ω := by positivity
+  have hT : 0 < 2 * Real.pi / (2 * Ω) := by positivity
   have hyc : Continuous y := continuous_iff_continuousAt.2 fun t => (hode t).continuousAt
   have hJcont : Continuous fun t => smJV F q0 d A0' ε t (y t) :=
     (hJc ε hεpos'.le hε0').comp_continuous (continuous_id.prodMk hyc) fun t =>
       Set.mk_mem_prod (Set.mem_univ _) (mem_closedBall_zero_iff.2 ((hbd t).trans hcρ))
-  have hJp : Function.Periodic (fun t => smJV F q0 d A0' ε t (y t)) (2 * Real.pi / ω) := by
+  have hJp : Function.Periodic (fun t => smJV F q0 d A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
     intro t
     simp only [smJV, hper t, hdp t]
-  have hsr' := spectralRadius_lt_one_of_eig _ (hεfl y hper hbd hode)
+  have hsr' := (LTI.spectralRadius_lt_one_iff_eig _).2 (hεfl y hper hbd hode)
   have hpt : ∀ t (v : X → ℝ), ‖v - y t‖ ≤ R / 3 →
       ‖((q0.1 + v, q0.2 + ε • d t) : (X → ℝ) × W) - q0‖ ≤ 2 * R / 3 := by
     intro t v hv
@@ -180,107 +163,38 @@ the nonlinear driven system: every solution starting within `δ` of `y(s)` appro
 
 end Smooth
 
-section Three
-
-variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-
-/-- Three-state `C³` fields, end-to-end with orbital stability: in the stable case the forced
-orbit is locally exponentially stable. -/
-@[tmio T, powerlib_foundation] theorem smooth_orbit_exp_three_stable_vec
-    {F : (Fin 3 → ℝ) × W → Fin 3 → ℝ} {q0 : (Fin 3 → ℝ) × W}
-    (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Ω : ℝ} (hΩ : 0 < Ω) {d : ℝ → W}
-    (hd : Continuous d) (hdp : ∀ t, d (t + 2 * Real.pi / (2 * Ω)) = d t) {β : Fin 3 → ℂ}
-    {G : Matrix (Fin 3) (Fin 3) ℂ} (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm β (2 * Ω) t)
-    (hG : ∀ t, smMwV F q0 (d t) = TwoToOne.modReal G (2 * Ω) t)
-    {l3 : ℝ} (hl3 : l3 < 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : (matX F q0).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (matX F q0).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : matX F q0 *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* matX F q0 = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1)
-    {z : Fin 3 → ℂ} (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = β)
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ)
-    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
-    (hg : ‖u ⬝ᵥ ((DxC (smDx F q0) z + G) *ᵥ star r) / 2‖ ^ 2 <
-      ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
-      (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-      (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 3 → ℝ),
-        IsIntegralCurveOn x (fun t v => F (q0.1 + v, q0.2 + ε • d t) + ε • (A0' *ᵥ v)) (Ici s) →
-        ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
-          ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
-  have hω : 0 < 2 * Ω := by linarith
-  have hA0 : modalQ u u3 * matX F q0 * modalP r r3 =
-      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
-    rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
-  have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
-    rw [norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg (by positivity) hl3
-  exact smooth_orbit_exp_stable_vec hF hF0 hω hd hdp hβ hG hPQ hQP _ hA0
-    (BlockAveraging.spectralRadius_lt_one_of_norm _ hq) hz A0'
-    (by rw [hLu, hRr]; exact hs) (by rw [hLu, hRr]; exact hg)
-
-end Three
-
 section Scalar
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
-/-- End-to-end with orbital stability for a scalar input driven by `V̂ cos ωt`: under the
+/-- End-to-end with orbital stability for a scalar input driven by `V̂ cos 2Ωt`: under the
 hypotheses of `smooth_orbit_floquet_stable`, for all small `ε > 0` the forced orbit is locally
 exponentially stable for the nonlinear driven system. -/
 @[tmio T, powerlib_foundation] theorem smooth_orbit_exp_stable {F : (X → ℝ) × ℝ → X → ℝ}
-    {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh Ω : ℝ} (hΩ : 0 < Ω)
+    {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX F q0 * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
     {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
-      (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
-    (A0' : Matrix X X ℝ)
-    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
-    (hg : ‖physLeft Q ⬝ᵥ (smA1 F q0 Vh z *ᵥ star (physRight P)) / 2‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-      (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-      (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
-        ε • (A0' *ᵥ y t)) t) ∧
-      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → X → ℝ),
-        IsIntegralCurveOn x (fun t v => F (q0.1 + v, q0.2 + ε * (Vh * Real.cos (ω * t))) +
-          ε • (A0' *ᵥ v)) (Ici s) →
-        ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
-          ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  obtain ⟨hd, hdp, hβ, hG⟩ := cos_drive F q0 Vh hω.ne'
-  exact smooth_orbit_exp_stable_vec hF hF0 hω hd hdp hβ hG hPQ hQP As hA0 hsr hz A0' hs hg
-
-/-- Three-state `C³` fields with a scalar input driven by `V̂ cos 2Ωt` (pair `±jΩ`, real pole
-`λ₃ < 0`): the forced orbit exists and is locally exponentially stable. -/
-@[tmio T, powerlib_foundation] theorem smooth_orbit_exp_three_stable
-    {F : (Fin 3 → ℝ) × ℝ → Fin 3 → ℝ} {q0 : (Fin 3 → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0)
-    (hF0 : F q0 = 0) {Vh Ω : ℝ} (hΩ : 0 < Ω)
-    {l3 : ℝ} (hl3 : l3 < 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : (matX F q0).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (matX F q0).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : matX F q0 *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* matX F q0 = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1)
-    {z : Fin 3 → ℂ}
     (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
       (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ)
+    (A0' : Matrix X X ℝ)
     (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
     (hg : ‖u ⬝ᵥ (smA1 F q0 Vh z *ᵥ star r) / 2‖ ^ 2 <
       ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
+    ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
       (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
       (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (2 * Ω * t))) +
         ε • (A0' *ᵥ y t)) t) ∧
-      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 3 → ℝ),
+      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → X → ℝ),
         IsIntegralCurveOn x (fun t v => F (q0.1 + v, q0.2 + ε * (Vh * Real.cos (2 * Ω * t))) +
           ε • (A0' *ᵥ v)) (Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hd, hdp, hβ, hG⟩ := cos_drive F q0 Vh (by positivity : (2 * Ω) ≠ 0)
-  exact smooth_orbit_exp_three_stable_vec hF hF0 hΩ hd hdp hβ hG hl3 hr hu hur hr3 hu3 hur3 hz
-    A0' hs hg
+  exact smooth_orbit_exp_stable_vec hF hF0 hΩ hd hdp hβ hG hmod hz A0' hs hg
 
 end Scalar
 

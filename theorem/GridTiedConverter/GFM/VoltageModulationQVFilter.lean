@@ -384,29 +384,22 @@ the strict Routh condition `c₀τ < c₂c₁` excludes. -/
   have hl2 : c.lagf ωq (2 * Ω * I) ≠ 0 := by
     have := c.lagf_ne ωq (ω := 2 * Ω) hτ hωq (mul_ne_zero two_ne_zero hΩ)
     push_cast at this; exact this
+  obtain ⟨h1, h2, h3⟩ := ParametricResonance.ForcedOrbit.hopf_of_factor (c.charP5_factor ωq hA hB)
+    (c.charP5d_factor ωq hA)
   have hF : c.charFf ωq (Ω * I) = 0 := by
     have h := c.charP5_eq ωq hl1
-    rw [c.charP5_factor ωq hA hB, show ((Ω : ℂ) * I) ^ 2 + (Ω : ℂ) ^ 2 = 0 by
-      linear_combination (Ω : ℂ) ^ 2 * I_sq, zero_mul] at h
+    rw [h1] at h
     exact (mul_eq_zero.mp h).resolve_left hl1
-  refine ⟨hF, ?_, ?_⟩
-  · intro hd
-    have h := c.charP5d_eq ωq hl1
-    rw [hF, hd, mul_zero, mul_zero, add_zero, c.charP5d_factor ωq hA,
-      show ((Ω : ℂ) * I) ^ 2 + (Ω : ℂ) ^ 2 = 0 by linear_combination (Ω : ℂ) ^ 2 * I_sq,
-      zero_mul, add_zero] at h
+  refine ⟨hF, fun hd => ?_, fun h0 => ?_⟩
+  · have h := c.charP5d_eq ωq hl1
+    rw [hF, hd, mul_zero, mul_zero, add_zero, h2] at h
     exact mul_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero))
       (c.cubicf_ne ωq hΩ hR) h.symm
-  · intro h0
-    have h := c.charP5_eq ωq hl2
-    rw [h0, mul_zero, c.charP5_factor ωq hA hB] at h
-    have e : (2 * (Ω : ℂ) * I) ^ 2 + (Ω : ℂ) ^ 2 = -3 * (Ω : ℂ) ^ 2 := by
-      linear_combination 4 * (Ω : ℂ) ^ 2 * I_sq
-    rw [e] at h
-    have h3 := c.cubicf_ne ωq (k := 2 * Ω) (mul_ne_zero two_ne_zero hΩ) hR
-    push_cast at h3
-    rw [show (2 * (Ω : ℂ) * I) = (2 * (Ω : ℂ)) * I by ring] at h
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ hΩc)) h3 h.symm
+  · have h := c.charP5_eq ωq hl2
+    rw [h0, mul_zero, h3] at h
+    have h4 := c.cubicf_ne ωq (k := 2 * Ω) (mul_ne_zero two_ne_zero hΩ) hR
+    push_cast at h4
+    exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ hΩc)) h4 h.symm
 
 /-- Geometric simplicity of `jΩ` for the filtered core. -/
 @[tmio M, powerlib_domain] theorem hopff_simple (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hτ : 0 < c.τ)
@@ -433,12 +426,8 @@ the cubic factor satisfies the Routh–Hurwitz conditions `c₂ > 0`, `c₀ > 0`
     (h1 : μ ≠ (Ω : ℂ) * I) (hm : μ ≠ -((Ω : ℂ) * I)) : μ.re < 0 := by
   have hP := (c.eigf_cases ωq hω0 hH hτ.ne' h).2 hv
   rw [c.charP5_factor ωq hA hB] at hP
-  have hne : μ ^ 2 + (Ω : ℂ) ^ 2 ≠ 0 := by
-    have : μ ^ 2 + (Ω : ℂ) ^ 2 = (μ - (Ω : ℂ) * I) * (μ + (Ω : ℂ) * I) := by
-      linear_combination (Ω : ℂ) ^ 2 * I_sq
-    rw [this]
-    exact mul_ne_zero (sub_ne_zero.mpr h1) (fun h => hm (eq_neg_of_add_eq_zero_left h))
-  have hC := (mul_eq_zero.mp hP).resolve_left hne
+  have hC := (mul_eq_zero.mp hP).resolve_left
+    (ParametricResonance.ForcedOrbit.sq_add_sq_ne_zero h1 hm)
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ.ne'
   have hg : c.c0f ωq Ω / c.τ < c.c2f ωq / c.τ * (c.c1f ωq Ω / c.τ) := by
     have e : c.c2f ωq / c.τ * (c.c1f ωq Ω / c.τ) - c.c0f ωq Ω / c.τ =
@@ -777,23 +766,18 @@ multipliers inside the unit circle. -/
   have hl2 : c.lagf ωq (2 * Ω * I) ≠ 0 := by
     have := c.lagf_ne ωq (ω := 2 * Ω) hτ hωq (by positivity)
     push_cast at this; exact this
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR', hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
-      (c.rightf_eig ωq hω0 hH hτ.ne' hl hF) (c.leftf_eig ωq hω0 hH hτ.ne' hl hF)
-      (c.leftf_rightf ωq hω0 hH hl hFd) (c.hopff_simple ωq hω0 hH hτ hωq hΩ.ne' hFd)
-      (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
-      (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.qfieldf ωq P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeqf P Q δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorbf_qfieldf ωq hP hQ hω0 hH hτ.ne' hPδ hPE hQδ hQE hPV hQV hl2 hF2 Vh
   have hA1 := c.smA1_qfieldf ωq hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forcedf ωq (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
-    (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt (c.qfieldf_eq_zero ωq P Q δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR']; exact hs
-  · rw [hL, hR', hA1]; exact hg
+    (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
+      (c.rightf_eig ωq hω0 hH hτ.ne' hl hF) (c.leftf_eig ωq hω0 hH hτ.ne' hl hF)
+      (c.leftf_rightf ωq hω0 hH hl hFd) (c.hopff_simple ωq hω0 hH hτ hωq hΩ.ne' hFd)
+      (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
+      (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz A0' hs ?_
+  rw [hA1]; exact hg
 
 /-- The filtered dynamic Q–V core with explicit conditions, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_qvf_hopf_unstable {P Q : (ℝ × ℝ) × ℝ → ℝ}
@@ -833,22 +817,18 @@ multipliers inside the unit circle. -/
   have hl2 : c.lagf ωq (2 * Ω * I) ≠ 0 := by
     have := c.lagf_ne ωq (ω := 2 * Ω) hτ hωq (by positivity)
     push_cast at this; exact this
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR', hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
-      (c.rightf_eig ωq hω0 hH hτ.ne' hl hF) (c.leftf_eig ωq hω0 hH hτ.ne' hl hF)
-      (c.leftf_rightf ωq hω0 hH hl hFd) (c.hopff_simple ωq hω0 hH hτ hωq hΩ.ne' hFd)
-      (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
-      (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.qfieldf ωq P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeqf P Q δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorbf_qfieldf ωq hP hQ hω0 hH hτ.ne' hPδ hPE hQδ hQE hPV hQV hl2 hF2 Vh
   have hA1 := c.smA1_qfieldf ωq hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forcedf ωq (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
-    (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt (c.qfieldf_eq_zero ωq P Q δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_
-  rw [hL, hR', hA1]; exact hg
+    (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
+      (c.rightf_eig ωq hω0 hH hτ.ne' hl hF) (c.leftf_eig ωq hω0 hH hτ.ne' hl hF)
+      (c.leftf_rightf ωq hω0 hH hl hFd) (c.hopff_simple ωq hω0 hH hτ hωq hΩ.ne' hFd)
+      (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
+      (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz A0' ?_
+  rw [hA1]; exact hg
 
 /-- The filtered dynamic Q–V core with explicit conditions: the forced orbit exists and is
 locally exponentially stable for the nonlinear driven system. -/
@@ -887,23 +867,18 @@ locally exponentially stable for the nonlinear driven system. -/
   have hl2 : c.lagf ωq (2 * Ω * I) ≠ 0 := by
     have := c.lagf_ne ωq (ω := 2 * Ω) hτ hωq (by positivity)
     push_cast at this; exact this
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR', hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
-      (c.rightf_eig ωq hω0 hH hτ.ne' hl hF) (c.leftf_eig ωq hω0 hH hτ.ne' hl hF)
-      (c.leftf_rightf ωq hω0 hH hl hFd) (c.hopff_simple ωq hω0 hH hτ hωq hΩ.ne' hFd)
-      (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
-      (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.qfieldf ωq P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeqf P Q δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorbf_qfieldf ωq hP hQ hω0 hH hτ.ne' hPδ hPE hQδ hQE hPV hQV hl2 hF2 Vh
   have hA1 := c.smA1_qfieldf ωq hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forcedf ωq (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
-    (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt (c.qfieldf_eq_zero ωq P Q δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR']; exact hs
-  · rw [hL, hR', hA1]; exact hg
+    (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
+      (c.rightf_eig ωq hω0 hH hτ.ne' hl hF) (c.leftf_eig ωq hω0 hH hτ.ne' hl hF)
+      (c.leftf_rightf ωq hω0 hH hl hFd) (c.hopff_simple ωq hω0 hH hτ hωq hΩ.ne' hFd)
+      (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
+      (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz A0' hs ?_
+  rw [hA1]; exact hg
 
 /-! ### Connection with the unfiltered loop -/
 

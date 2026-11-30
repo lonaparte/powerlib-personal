@@ -18,8 +18,9 @@ Scope.
   hypotheses (`Q A₀c P = diag(complexSymm(0, ω/2), A_s)`) and the stable block enters through
   the spectral radius `ρ(e^{TA_s}) < 1` (`T = 2π/ω`), as in `BlockAveraging`; `StableBasis`
   constructs `P`, `Q` from the critical eigenvectors.
-* `modal_three` builds `P`, `Q` for three states from right/left eigenvectors of `jΩ` and of a real
-  pole `λ₃`; `norm_expS_one` gives `‖e^{Tλ₃}‖ = e^{λ₃T} < 1` for `λ₃ < 0`, hence `ρ < 1`.
+* `modal_of_basis` builds `P`, `Q` from right/left eigenvectors of `jΩ` and a basis of an
+  invariant complement; `stable_modal_three` does so for three states with a real pole `λ₃ < 0`,
+  where `‖e^{Tλ₃}‖ = e^{λ₃T} < 1` (`norm_expS_one`) gives `ρ < 1`.
 * The forced orbit itself is constructed in `ForcedOrbit` (composition: `ForcedOrbitFloquet`).
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
@@ -27,15 +28,22 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 trajectory, `g_m = l_mᴴ A₁ r_m*`, first-order averaging, `σ_m`, `Δ_m`), [8, 9] of that report.
 
 Results.
-* `modReal_conj`, `conjAlgEquiv`, `transition_conj`, `spectrum_conj` — a constant real similarity
-  conjugates the modulation, the transition matrix (`Periodic.transition_frame`) and the Floquet
-  multipliers (`AlgEquiv.spectrum_eq`); `pump_conj`, `shift_conj` — `g = u A₁ r̄` and
+* `modReal_conj`, `conjAlgEquiv`, `transition_conj`, `spectrum_conj`, `expS_conj` — a constant
+  real similarity conjugates the modulation, the transition matrix (`Periodic.transition_frame`),
+  the Floquet multipliers (`AlgEquiv.spectrum_eq`) and the matrix exponential
+  (`NormedSpace.map_exp`); `pump_conj`, `shift_conj` — `g = u A₁ r̄` and
   `λ₁ = u A₀' r = a + jb` in physical coordinates (`physLeft`, `physRight`).
 * `physJ`, `physJ_eq`, `modal_remainder`, `spectrum_monodromy_physJ`, `physical_stable`,
   `physical_unstable` — the criterion in physical coordinates, from
   `BlockAveraging.averagingN_stable`, `averagingN_unstable` with `s = d = 0`, `B = Q A₀' P`.
-* `real_right_eig`, `real_left_eig`, `modalP`, `modalQ`, `modal_three`, `norm_expS_one`,
-  `three_stable`, `three_unstable` — three-state cores from their eigen-data.
+* `real_right_eig`, `real_left_eig`, `critP`, `critQ`, `crit_real` — the critical pair in real
+  form: `[2 Re u; 2 Im u][Re r, −Im r] = I` (the real form of `u r = 1`, `u r̄ = 0`) and the
+  intertwining relations with `complexSymm(0, Ω)`.
+* `basisP`, `basisQ`, `modal_of_basis` — modal coordinates from `r`, `u` (`u r = 1`) and a basis
+  `W` of an invariant complement with left inverse `W'` annihilating the pair (`A W = W A_s`,
+  `W' W = I`, `u W = 0`, `W' r = 0`).
+* `norm_expS_one`, `stable_modal_three`, `three_stable`, `three_unstable` — three-state cores
+  from their eigen-data.
 
 Corrections.
 None: the first-order 2:1 criterion of §2.2 holds for the complete system in physical coordinates,
@@ -139,6 +147,23 @@ solves `Ẏ = P F Q Y` (`Periodic.transition_frame` with the zero standard form)
     rw [← Matrix.map_mul, hQP, Matrix.map_one _ (map_zero _) (map_one _)]
   rw [Matrix.map_mul, Matrix.map_mul]
   exact AlgEquiv.spectrum_eq (conjAlgEquiv hPQc hQPc) _
+
+/-- A constant real similarity conjugates the matrix exponential: `Q A P = B` gives
+`e^{tA} = P e^{tB} Q` (`NormedSpace.map_exp` along `conjAlgEquiv`). -/
+@[tmio T, powerlib_foundation] theorem expS_conj {P : Matrix X (Fin 2 ⊕ Y) ℝ}
+    {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1) {A : Matrix X X ℝ}
+    {B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hA : Q * A * P = B) (t : ℝ) :
+    expS A t = P * expS B t * Q := by
+  have hA' : A = P * B * Q := by
+    rw [← hA, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hPQ, Matrix.one_mul, Matrix.mul_assoc,
+      hPQ, Matrix.mul_one]
+  have hc : Continuous (conjAlgEquiv hPQ hQP) := by
+    show Continuous fun M => P * M * Q
+    exact (continuous_const.matrix_mul continuous_id).matrix_mul continuous_const
+  have h := NormedSpace.map_exp (conjAlgEquiv hPQ hQP) hc (t • B)
+  rw [map_smul] at h
+  rw [expS, expS, hA']
+  exact h.symm
 
 /-- The physical left eigenvector `u = (ℓ, 0) Q` of the critical pair. -/
 def physLeft (Q : Matrix (Fin 2 ⊕ Y) X ℝ) : X → ℂ :=
@@ -299,143 +324,135 @@ uniformly in small `ε`. -/
 
 end Physical
 
-/-! ### Three-state cores: modal coordinates from the eigenvectors -/
+/-! ### Modal coordinates from the eigenvectors -/
 
-section Three
+section Modal
 
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
 /-- Real and imaginary parts of a right eigenvector of `jΩ`: `A x = −Ω y`, `A y = Ω x`. -/
-@[tmio T, powerlib_foundation] theorem real_right_eig {A : Matrix (Fin 3) (Fin 3) ℝ} {r : Fin 3 → ℂ}
-    {Ω : ℝ} (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r) :
+@[tmio T, powerlib_foundation] theorem real_right_eig {A : Matrix X X ℝ} {r : X → ℂ} {Ω : ℝ}
+    (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r) :
     A *ᵥ (fun k => (r k).re) = -Ω • (fun k => (r k).im) ∧
       A *ᵥ (fun k => (r k).im) = Ω • (fun k => (r k).re) := by
   constructor <;> funext i <;> have h := congrFun hr i
   · have h1 := congrArg Complex.re h
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three] at h1
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]; linarith
+    simp [Matrix.mulVec, dotProduct, Complex.re_sum] at h1
+    simp [Matrix.mulVec, dotProduct]; linarith
   · have h1 := congrArg Complex.im h
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three] at h1
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]; linarith
+    simp [Matrix.mulVec, dotProduct, Complex.im_sum] at h1
+    simp [Matrix.mulVec, dotProduct]; linarith
 
+omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
 /-- Real and imaginary parts of a left eigenvector of `jΩ`: `p A = −Ω q`, `q A = Ω p`. -/
-@[tmio T, powerlib_foundation] theorem real_left_eig {A : Matrix (Fin 3) (Fin 3) ℝ} {u : Fin 3 → ℂ}
-    {Ω : ℝ} (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) :
+@[tmio T, powerlib_foundation] theorem real_left_eig {A : Matrix X X ℝ} {u : X → ℂ} {Ω : ℝ}
+    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) :
     (fun k => (u k).re) ᵥ* A = -Ω • (fun k => (u k).im) ∧
       (fun k => (u k).im) ᵥ* A = Ω • (fun k => (u k).re) := by
   constructor <;> funext i <;> have h := congrFun hu i
   · have h1 := congrArg Complex.re h
-    simp [Matrix.vecMul, dotProduct, Fin.sum_univ_three] at h1
-    simp [Matrix.vecMul, dotProduct, Fin.sum_univ_three]; linarith
+    simp [Matrix.vecMul, dotProduct, Complex.re_sum] at h1
+    simp [Matrix.vecMul, dotProduct]; linarith
   · have h1 := congrArg Complex.im h
-    simp [Matrix.vecMul, dotProduct, Fin.sum_univ_three] at h1
-    simp [Matrix.vecMul, dotProduct, Fin.sum_univ_three]; linarith
+    simp [Matrix.vecMul, dotProduct, Complex.im_sum] at h1
+    simp [Matrix.vecMul, dotProduct]; linarith
 
-/-- `P = [Re r, −Im r, r₃]`. -/
-def modalP (r : Fin 3 → ℂ) (r3 : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 2 ⊕ Fin 1) ℝ :=
-  Matrix.of fun i j => Sum.elim ![(r i).re, -(r i).im] (fun _ => r3 i) j
+/-- `[Re r, −Im r]`. -/
+def critP (r : X → ℂ) : Matrix X (Fin 2) ℝ := Matrix.of fun i j => ![(r i).re, -(r i).im] j
 
-/-- `Q = [2 Re u; 2 Im u; u₃]`. -/
-def modalQ (u : Fin 3 → ℂ) (u3 : Fin 3 → ℝ) : Matrix (Fin 2 ⊕ Fin 1) (Fin 3) ℝ :=
-  Matrix.of fun i j => Sum.elim ![2 * (u j).re, 2 * (u j).im] (fun _ => u3 j) i
+/-- `[2 Re u; 2 Im u]`. -/
+def critQ (u : X → ℂ) : Matrix (Fin 2) X ℝ := Matrix.of fun i j => ![2 * (u j).re, 2 * (u j).im] i
 
-/-- The modal coordinates of a three-state core with the pair `±jΩ` (right/left eigenvectors
-`r`, `u`, `u r = 1`) and a real pole `λ₃` (eigenvectors `r₃`, `u₃`, `u₃ r₃ = 1`):
-`Q P = I`, `P Q = I`, `Q A P = diag(complexSymm(0, Ω), λ₃)`, `(ℓ, 0) Q = u`, `P (r₀, 0) = r`.
-The biorthogonality `u r̄ = u r₃ = u₃ r = 0` follows from the eigenvalue equations. -/
-@[tmio T, powerlib_foundation] theorem modal_three {A : Matrix (Fin 3) (Fin 3) ℝ} {Ω l3 : ℝ}
-    (hΩ : Ω ≠ 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : A *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* A = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1) :
-    modalQ u u3 * modalP r r3 = 1 ∧ modalP r r3 * modalQ u u3 = 1 ∧
-      modalQ u u3 * A * modalP r r3 = fromBlocks (complexSymm 0 Ω) 0 0 !![l3] ∧
-      physLeft (modalQ u u3) = u ∧ physRight (modalP r r3) = r := by
+omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
+/-- The critical pair in real form: `[2 Re u; 2 Im u] [Re r, −Im r] = I` (the real form of
+`u r = 1` and `u r̄ = 0`, `Element.dotProduct_star_eq_zero`),
+`[2 Re u; 2 Im u] A = complexSymm(0, Ω) [2 Re u; 2 Im u]` and
+`A [Re r, −Im r] = [Re r, −Im r] complexSymm(0, Ω)`. -/
+@[tmio T, powerlib_foundation] theorem crit_real {A : Matrix X X ℝ} {Ω : ℝ} (hΩ : Ω ≠ 0)
+    {r u : X → ℂ} (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
+    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1) :
+    critQ u * critP r = 1 ∧ critQ u * A = complexSymm 0 Ω * critQ u ∧
+      A * critP r = critP r * complexSymm 0 Ω := by
   obtain ⟨hx, hy⟩ := real_right_eig hr
   obtain ⟨hp, hq⟩ := real_left_eig hu
-  set x : Fin 3 → ℝ := fun k => (r k).re with hxd
-  set y : Fin 3 → ℝ := fun k => (r k).im with hyd
-  set p : Fin 3 → ℝ := fun k => (u k).re with hpd
-  set q : Fin 3 → ℝ := fun k => (u k).im with hqd
-  have hre : p ⬝ᵥ x - q ⬝ᵥ y = 1 := by
-    have h := congrArg Complex.re hur
-    simp [dotProduct, Fin.sum_univ_three] at h
-    simp [hxd, hyd, hpd, hqd, dotProduct, Fin.sum_univ_three]; linarith
-  have him : p ⬝ᵥ y + q ⬝ᵥ x = 0 := by
-    have h := congrArg Complex.im hur
-    simp [dotProduct, Fin.sum_univ_three] at h
-    simp [hxd, hyd, hpd, hqd, dotProduct, Fin.sum_univ_three]; linarith
-  -- the eigenvalue equations evaluated two ways
-  have e1 : -Ω * (q ⬝ᵥ x) = -Ω * (p ⬝ᵥ y) := by
-    have h := Matrix.dotProduct_mulVec p A x
-    rw [hx, hp, dotProduct_smul, smul_dotProduct] at h
-    simpa [smul_eq_mul] using h.symm
-  have e2 : -Ω * (q ⬝ᵥ y) = Ω * (p ⬝ᵥ x) := by
-    have h := Matrix.dotProduct_mulVec p A y
-    rw [hy, hp, dotProduct_smul, smul_dotProduct] at h
-    simpa [smul_eq_mul] using h.symm
-  have hqx : q ⬝ᵥ x = p ⬝ᵥ y := mul_left_cancel₀ (neg_ne_zero.2 hΩ) e1
-  have hpx2 : p ⬝ᵥ x = -(q ⬝ᵥ y) := by
-    have := mul_left_cancel₀ hΩ (show Ω * (p ⬝ᵥ x) = Ω * (-(q ⬝ᵥ y)) by linarith)
-    exact this
-  have hpx : p ⬝ᵥ x = 1 / 2 := by linarith
-  have hqy : q ⬝ᵥ y = -(1 / 2) := by linarith
-  have hpy : p ⬝ᵥ y = 0 := by linarith
-  have hqx0 : q ⬝ᵥ x = 0 := by linarith
-  -- the third pole
-  have f1 : l3 * (p ⬝ᵥ r3) = -Ω * (q ⬝ᵥ r3) := by
-    have h := Matrix.dotProduct_mulVec p A r3
-    rw [hr3, hp, dotProduct_smul, smul_dotProduct] at h
-    simpa [smul_eq_mul] using h
-  have f2 : l3 * (q ⬝ᵥ r3) = Ω * (p ⬝ᵥ r3) := by
-    have h := Matrix.dotProduct_mulVec q A r3
-    rw [hr3, hq, dotProduct_smul, smul_dotProduct] at h
-    simpa [smul_eq_mul] using h
-  have g1 : l3 * (u3 ⬝ᵥ x) = -Ω * (u3 ⬝ᵥ y) := by
-    have h := Matrix.dotProduct_mulVec u3 A x
-    rw [hx, hu3, dotProduct_smul, smul_dotProduct] at h
-    simpa [smul_eq_mul] using h.symm
-  have g2 : l3 * (u3 ⬝ᵥ y) = Ω * (u3 ⬝ᵥ x) := by
-    have h := Matrix.dotProduct_mulVec u3 A y
-    rw [hy, hu3, dotProduct_smul, smul_dotProduct] at h
-    simpa [smul_eq_mul] using h.symm
-  have hpos : 0 < l3 ^ 2 + Ω ^ 2 := by positivity
-  have hpr3 : p ⬝ᵥ r3 = 0 := by
-    have : (p ⬝ᵥ r3) * (l3 ^ 2 + Ω ^ 2) = 0 := by linear_combination l3 * f1 - Ω * f2
-    exact (mul_eq_zero.1 this).resolve_right hpos.ne'
-  have hqr3 : q ⬝ᵥ r3 = 0 := by
-    have : (q ⬝ᵥ r3) * (l3 ^ 2 + Ω ^ 2) = 0 := by linear_combination l3 * f2 + Ω * f1
-    exact (mul_eq_zero.1 this).resolve_right hpos.ne'
-  have hu3x : u3 ⬝ᵥ x = 0 := by
-    have : (u3 ⬝ᵥ x) * (l3 ^ 2 + Ω ^ 2) = 0 := by linear_combination l3 * g1 - Ω * g2
-    exact (mul_eq_zero.1 this).resolve_right hpos.ne'
-  have hu3y : u3 ⬝ᵥ y = 0 := by
-    have : (u3 ⬝ᵥ y) * (l3 ^ 2 + Ω ^ 2) = 0 := by linear_combination l3 * g2 + Ω * g1
-    exact (mul_eq_zero.1 this).resolve_right hpos.ne'
-  have hQP : modalQ u u3 * modalP r r3 = 1 := by
-    simp only [dotProduct, Fin.sum_univ_three] at hpx hqy hpy hqx0 hpr3 hqr3 hu3x hu3y hur3
-    ext i j
-    rcases i with i | i <;> rcases j with j | j <;> fin_cases i <;> fin_cases j <;>
-      simp [modalQ, modalP, Matrix.mul_apply, Fin.sum_univ_three] <;>
-      simp [hxd, hyd, hpd, hqd] at hpx hqy hpy hqx0 hpr3 hqr3 hu3x hu3y <;> linarith
-  have hPQ : modalP r r3 * modalQ u u3 = 1 :=
-    (Matrix.mul_eq_one_comm_of_equiv (finSumFinEquiv)).1 hQP
-  have hAP : A * modalP r r3 = modalP r r3 * fromBlocks (complexSymm 0 Ω) 0 0 !![l3] := by
-    ext i j
+  have h0 := Element.dotProduct_star_eq_zero (lam := (Ω : ℂ) * I) hr hu (by simpa using hΩ)
+  have h1 := congrArg Complex.re hur
+  have h2 := congrArg Complex.im hur
+  have h3 := congrArg Complex.re h0
+  have h4 := congrArg Complex.im h0
+  simp only [dotProduct, Complex.re_sum, Complex.im_sum, Complex.mul_re, Complex.mul_im,
+    Pi.star_apply, Complex.star_def, Complex.conj_re, Complex.conj_im, Complex.one_re,
+    Complex.one_im, Complex.zero_re, Complex.zero_im, Finset.sum_sub_distrib,
+    Finset.sum_add_distrib, mul_neg, Finset.sum_neg_distrib, sub_neg_eq_add] at h1 h2 h3 h4
+  refine ⟨?_, ?_, ?_⟩
+  · ext a b
+    fin_cases a <;> fin_cases b <;>
+      simp [critQ, critP, Matrix.mul_apply, mul_assoc, ← Finset.mul_sum] <;> linarith
+  · ext a k
+    have hpk := congrFun hp k
+    have hqk := congrFun hq k
+    simp only [Matrix.vecMul, dotProduct, Pi.smul_apply, smul_eq_mul] at hpk hqk
+    fin_cases a <;> simp [critQ, Matrix.mul_apply, Fin.sum_univ_two, complexSymm,
+      ← Finset.mul_sum, mul_assoc] <;> linarith
+  · ext i b
     have hxi := congrFun hx i
     have hyi := congrFun hy i
-    have hri := congrFun hr3 i
-    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, Pi.smul_apply, smul_eq_mul]
-      at hxi hyi hri
-    rcases j with j | j <;> fin_cases j <;>
-      simp [modalP, Matrix.mul_apply, Fin.sum_univ_three, complexSymm, fromBlocks, hxd, hyd]
-        at hxi hyi hri ⊢ <;>
-      linarith
-  refine ⟨hQP, hPQ, ?_, ?_, ?_⟩
-  · rw [Matrix.mul_assoc, hAP, ← Matrix.mul_assoc, hQP, Matrix.one_mul]
+    simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hxi hyi
+    fin_cases b <;> simp [critP, Matrix.mul_apply, complexSymm, Fin.sum_univ_two]
+      at hxi hyi ⊢ <;> linarith
+
+/-- `P = [Re r, −Im r | W]`. -/
+def basisP (r : X → ℂ) (W : Matrix X Y ℝ) : Matrix X (Fin 2 ⊕ Y) ℝ :=
+  Matrix.fromCols (critP r) W
+
+/-- `Q = [2 Re u; 2 Im u; W']`. -/
+def basisQ (u : X → ℂ) (W' : Matrix Y X ℝ) : Matrix (Fin 2 ⊕ Y) X ℝ :=
+  Matrix.fromRows (critQ u) W'
+
+/-- Modal coordinates of any real matrix with the simple pair `±jΩ` (eigenvectors `r`, `u`,
+`u r = 1`) and an invariant complement spanned by `W` (`A W = W A_s`) with left inverse `W'`
+(`W' W = I`) annihilating the critical pair (`u W = 0`, `W' r = 0`): `Q P = I`, `P Q = I`,
+`Q A P = diag(complexSymm(0, Ω), A_s)`, `(ℓ, 0) Q = u`, `P (r₀, 0) = r`. -/
+@[tmio T, powerlib_foundation] theorem modal_of_basis (e : X ≃ Fin 2 ⊕ Y) {A : Matrix X X ℝ}
+    {Ω : ℝ} (hΩ : Ω ≠ 0) {r u : X → ℂ}
+    (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
+    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
+    {W : Matrix X Y ℝ} {W' : Matrix Y X ℝ} {As : Matrix Y Y ℝ} (hW : A * W = W * As)
+    (hWW : W' * W = 1) (huW : u ᵥ* W.map (algebraMap ℝ ℂ) = 0)
+    (hWr : W'.map (algebraMap ℝ ℂ) *ᵥ r = 0) :
+    basisQ u W' * basisP r W = 1 ∧ basisP r W * basisQ u W' = 1 ∧
+      basisQ u W' * A * basisP r W = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft (basisQ u W') = u ∧ physRight (basisP r W) = r := by
+  obtain ⟨hQP1, -, hAPc⟩ := crit_real hΩ hr hu hur
+  have hQW : critQ u * W = 0 := by
+    ext a l
+    have h1 := congrArg Complex.re (congrFun huW l)
+    have h2 := congrArg Complex.im (congrFun huW l)
+    simp [Matrix.vecMul, dotProduct, Complex.re_sum, Complex.im_sum] at h1 h2
+    fin_cases a <;> simp [critQ, Matrix.mul_apply, mul_assoc, ← Finset.mul_sum, h1, h2]
+  have hWP : W' * critP r = 0 := by
+    ext k b
+    have h1 := congrArg Complex.re (congrFun hWr k)
+    have h2 := congrArg Complex.im (congrFun hWr k)
+    simp [Matrix.mulVec, dotProduct, Complex.re_sum, Complex.im_sum] at h1 h2
+    fin_cases b <;> simp [critP, Matrix.mul_apply, h1, h2]
+  have hQP : basisQ u W' * basisP r W = 1 := by
+    rw [basisQ, basisP, Matrix.fromRows_mul_fromCols, hQP1, hQW, hWP, hWW, fromBlocks_one]
+  refine ⟨hQP, (Matrix.mul_eq_one_comm_of_equiv e.symm).1 hQP, ?_, ?_, ?_⟩
+  · rw [Matrix.mul_assoc, basisP, Matrix.mul_fromCols, hAPc, hW, basisQ,
+      Matrix.fromRows_mul_fromCols, ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+      ← Matrix.mul_assoc, hQP1, hQW, hWP, hWW]
+    simp
   · funext k
-    simp [physLeft, modalQ, Matrix.vecMul, dotProduct, Fintype.sum_sum_type, left]
+    simp only [physLeft, basisQ, Matrix.fromRows_map, Matrix.sumElim_vecMul_fromRows,
+      Matrix.zero_vecMul, add_zero]
+    simp [critQ, Matrix.vecMul, dotProduct, Fin.sum_univ_two, left]
     apply Complex.ext <;> simp
   · funext k
-    simp [physRight, modalP, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, right]
+    simp only [physRight, basisP, Matrix.fromCols_map, Matrix.fromCols_mulVec_sumElim,
+      Matrix.mulVec_zero, add_zero]
+    simp [critP, Matrix.mulVec, dotProduct, Fin.sum_univ_two, right]
 
 /-- The stable block of a real pole contracts over one period: `‖e^{Tλ₃}‖ = e^{λ₃ T}`. -/
 @[tmio T, powerlib_foundation] theorem norm_expS_one (l3 T : ℝ) :
@@ -446,6 +463,49 @@ The biorthogonality `u r̄ = u r₃ = u₃ r = 0` follows from the eigenvalue eq
     funext i; rw [Pi.exp_def, Real.exp_eq_exp_ℝ]
   rw [expS, hd, Matrix.exp_diagonal, Matrix.linfty_opNorm_diagonal, he, pi_norm_const,
     Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+
+/-- Real modal coordinates of a three-state core with a contracting stable block, from its
+eigen-data: the pair `±jΩ` (right/left eigenvectors `r`, `u`, `u r = 1`) and a real pole
+`λ₃ < 0` (eigenvectors `r₃`, `u₃`, `u₃ r₃ = 1`); `modal_of_basis` with `W = r₃`, `W' = u₃`
+(`u r₃ = u₃ r = 0` by `Element.dotProduct_eq_zero_of_eig`) and `ρ(e^{Tλ₃}) < 1`. -/
+@[tmio T, powerlib_foundation] theorem stable_modal_three {A : Matrix (Fin 3) (Fin 3) ℝ}
+    {Ω l3 : ℝ} (hΩ : Ω ≠ 0) (hl3 : l3 < 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
+    (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
+    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
+    (hr3 : A *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* A = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1) {T : ℝ}
+    (hT : 0 < T) :
+    ∃ (P : Matrix (Fin 3) (Fin 2 ⊕ Fin 1) ℝ) (Q : Matrix (Fin 2 ⊕ Fin 1) (Fin 3) ℝ)
+      (As : Matrix (Fin 1) (Fin 1) ℝ), P * Q = 1 ∧ Q * P = 1 ∧
+      Q * A * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧ physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As T).map (algebraMap ℝ ℂ)) < 1 := by
+  set W : Matrix (Fin 3) (Fin 1) ℝ := Matrix.of fun i _ => r3 i
+  set W' : Matrix (Fin 1) (Fin 3) ℝ := Matrix.of fun _ j => u3 j
+  have hne : (Ω : ℂ) * I ≠ l3 := fun h => hΩ (by simpa using congrArg Complex.im h)
+  have hr3c : A.map (algebraMap ℝ ℂ) *ᵥ (fun i => (r3 i : ℂ)) = (l3 : ℂ) • fun i => (r3 i : ℂ) := by
+    funext i
+    simpa [Matrix.mulVec, dotProduct] using congrArg (fun v : Fin 3 → ℝ => ((v i : ℝ) : ℂ)) hr3
+  have hu3c : (fun i => (u3 i : ℂ)) ᵥ* A.map (algebraMap ℝ ℂ) = (l3 : ℂ) • fun i => (u3 i : ℂ) := by
+    funext i
+    simpa [Matrix.vecMul, dotProduct] using congrArg (fun v : Fin 3 → ℝ => ((v i : ℝ) : ℂ)) hu3
+  have huW : u ᵥ* W.map (algebraMap ℝ ℂ) = 0 := by
+    funext j
+    simpa [W, Matrix.vecMul, dotProduct] using Element.dotProduct_eq_zero_of_eig hu hr3c hne
+  have hWr : W'.map (algebraMap ℝ ℂ) *ᵥ r = 0 := by
+    funext j
+    simpa [W', Matrix.mulVec, dotProduct] using
+      Element.dotProduct_eq_zero_of_eig hu3c hr (Ne.symm hne)
+  have hW : A * W = W * !![l3] := by
+    ext i j
+    simpa [W, Matrix.mul_apply, Matrix.mulVec, dotProduct, mul_comm] using congrFun hr3 i
+  have hWW : W' * W = 1 := by
+    ext i j
+    fin_cases i; fin_cases j
+    simpa [W, W', Matrix.mul_apply, dotProduct] using hur3
+  obtain ⟨hQP, hPQ, hA0, hL, hR⟩ :=
+    modal_of_basis finSumFinEquiv.symm hΩ hr hu hur hW hWW huW hWr
+  refine ⟨_, _, _, hPQ, hQP, hA0, hL, hR, spectralRadius_lt_one_of_norm _ ?_⟩
+  rw [norm_expS_one, Real.exp_lt_one_iff]
+  exact mul_neg_of_pos_of_neg hT hl3
 
 /-- Three-state cores, stability: a core with the pair `±jΩ` (eigenvectors `r`, `u`, `u r = 1`)
 and a real pole `λ₃ < 0` (eigenvectors `r₃`, `u₃`, `u₃ r₃ = 1`), driven at `ω = 2Ω`. With
@@ -465,16 +525,11 @@ and a real pole `λ₃ < 0` (eigenvectors `r₃`, `u₃`, `u₃ r₃ = 1`), driv
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 3 → ℂ), v ≠ 0 →
       (Periodic.monodromy (physJ A0c A0' A1 Rm (2 * Ω) ε) (2 * Real.pi / (2 * Ω)) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  obtain ⟨hQP, hPQ, hQAP, hL, hR⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
-  have hω : 0 < 2 * Ω := by linarith
-  have hA0 : modalQ u u3 * A0c * modalP r r3 =
-      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
-    rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
-  have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
-    rw [norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg (by positivity) hl3
-  exact physical_stable hω hPQ hQP _ hA0 A0' A1 Rm hε1 hRc hRb (by rw [hL, hR]; exact hs)
-    (by rw [hL, hR]; exact hg) (spectralRadius_lt_one_of_norm _ hq)
+  obtain ⟨P, Q, As, hPQ, hQP, hA0, rfl, rfl, hsr⟩ :=
+    stable_modal_three hΩ.ne' hl3 hr hu hur hr3 hu3 hur3 (T := 2 * Real.pi / (2 * Ω))
+      (by positivity)
+  exact physical_stable (by positivity) hPQ hQP As
+    (by rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]) A0' A1 Rm hε1 hRc hRb hs hg hsr
 
 /-- Three-state cores, parametric instability: `|λ₁| < |g/2|` gives Floquet instability for all
 small `ε > 0`. -/
@@ -490,17 +545,12 @@ small `ε > 0`. -/
     (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 < ‖u ⬝ᵥ (A1 *ᵥ star r) / 2‖ ^ 2) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ),
       Periodic.FloquetUnstable (physJ A0c A0' A1 Rm (2 * Ω) ε) (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨hQP, hPQ, hQAP, hL, hR⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
-  have hω : 0 < 2 * Ω := by linarith
-  have hA0 : modalQ u u3 * A0c * modalP r r3 =
-      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
-    rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
-  have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
-    rw [norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg (by positivity) hl3
-  exact physical_unstable hω hPQ hQP _ hA0 A0' A1 Rm hε1 hRc hRb (by rw [hL, hR]; exact hg)
-    (spectralRadius_lt_one_of_norm _ hq)
+  obtain ⟨P, Q, As, hPQ, hQP, hA0, rfl, rfl, hsr⟩ :=
+    stable_modal_three hΩ.ne' hl3 hr hu hur hr3 hu3 hur3 (T := 2 * Real.pi / (2 * Ω))
+      (by positivity)
+  exact physical_unstable (by positivity) hPQ hQP As
+    (by rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]) A0' A1 Rm hε1 hRc hRb hg hsr
 
-end Three
+end Modal
 
 end powerlib.ParametricResonance.BlockAveraging

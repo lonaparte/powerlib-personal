@@ -261,7 +261,7 @@ modal coordinates from the eigenvectors and a basis of the stable subspace. -/
       (Vh : ℂ) • (fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ)) ∧
     ∃ (P : Matrix (Fin 4) (Fin 2 ⊕ Fin 2) ℝ) (Q : Matrix (Fin 2 ⊕ Fin 2) (Fin 4) ℝ),
       P * Q = 1 ∧ Q * P = 1 ∧
-      Q * matX F q0 * P = Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As ∧
+      Q * matX F q0 * P = Matrix.fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
       ParametricResonance.BlockAveraging.physLeft Q = u ∧
       ParametricResonance.BlockAveraging.physRight P = r := by
   intro F q0
@@ -277,10 +277,9 @@ modal coordinates from the eigenvectors and a basis of the stable subspace. -/
   · rw [hm, hb, ← hf, smul_sub, Matrix.mulVec_smul, smul_comm]
   · have hW2 : matX F q0 * W = W * As := by rw [hm]; exact hW
     rw [hm] at hW2 ⊢
-    obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.ForcedOrbit.modal_of_basis
+    obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.BlockAveraging.modal_of_basis
       finSumFinEquiv.symm hΩ.ne' hr hu hur hW2 hWW huW hWr
-    refine ⟨_, _, hPQ, hQP, ?_, hL, hR⟩
-    rw [hA0, mul_div_cancel_left₀ Ω two_ne_zero]
+    exact ⟨_, _, hPQ, hQP, hA0, hL, hR⟩
 
 /-- Matching control with a voltage-dependent DC current `i_x(δ, V)` (`C³`), grid-voltage
 modulation, end-to-end, stability. At an operating point whose core `A₀ = jacobian K`
@@ -321,10 +320,9 @@ periodic orbit with all Floquet multipliers inside the unit circle. -/
   obtain ⟨hz, P, Q, hPQ, hQP, hA0, hL, hR⟩ := d.matching_data hP hΩ hωb hωf hC hτ hK hKV hD2
     hr hu hur hW hWW huW hWr Vh
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
-    (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0 hsr hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, d.pump_mfield hP hKδδ hKδV]; exact hg
+    (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0) hΩ
+    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' hs ?_
+  rw [d.pump_mfield hP hKδδ hKδV]; exact hg
 
 /-- Matching control with a voltage-dependent DC current, end-to-end parametric instability:
 `|λ₁| < |g_V/2|` makes the forced periodic orbit Floquet unstable for all small `ε > 0`. -/
@@ -358,9 +356,9 @@ periodic orbit with all Floquet multipliers inside the unit circle. -/
   obtain ⟨hz, P, Q, hPQ, hQP, hA0, hL, hR⟩ := d.matching_data hP hΩ hωb hωf hC hτ hK hKV hD2
     hr hu hur hW hWW huW hWr Vh
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
-    (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0 hsr hz A0' ?_
-  rw [hL, hR, d.pump_mfield hP hKδδ hKδV]; exact hg
+    (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0) hΩ
+    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' ?_
+  rw [d.pump_mfield hP hKδδ hKδV]; exact hg
 
 /-- Matching control end-to-end without a stable basis among the hypotheses: the basis is
 constructed from the eigenvectors, and the stable part enters through the spectral radius of
@@ -375,8 +373,8 @@ constructed from the eigenvectors, and the stable part enters through the spectr
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS (d.jacobian K)
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP r *
-        ParametricResonance.ForcedOrbit.critQ u)).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP r *
+        ParametricResonance.BlockAveraging.critQ u)).map (algebraMap ℝ ℂ)) < 1)
     (Vh : ℝ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
     (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
     (hg : ‖d.mpumpV u r K Kδδ KδV KV Ω Vh / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
@@ -408,17 +406,12 @@ constructed from the eigenvectors, and the stable part enters through the spectr
       (Vh : ℂ) • (fun i => ((fderiv ℝ (d.mfield ixV (d.G + ixV (δ0, V0)))
         (d.meq ixV δ0 V0, V0) (0, 1) i : ℝ) : ℂ)) := by
     rw [hm, hb, ← hf, smul_sub, Matrix.mulVec_smul, smul_comm]
-  obtain ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      _ hsr
-  have hA0' : Q * matX (d.mfield ixV (d.G + ixV (δ0, V0))) (d.meq ixV δ0 V0, V0) * P =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
-    (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, d.pump_mfield hP hKδδ hKδV]; exact hg
+    (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu
+      hur _ hsr)
+    hz A0' hs ?_
+  rw [d.pump_mfield hP hKδδ hKδV]; exact hg
 
 /-- Matching control end-to-end without a stable basis among the hypotheses, parametric
 instability. -/
@@ -432,8 +425,8 @@ instability. -/
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS (d.jacobian K)
-      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.ForcedOrbit.critP r *
-        ParametricResonance.ForcedOrbit.critQ u)).map (algebraMap ℝ ℂ)) < 1)
+      (2 * Real.pi / (2 * Ω)) * (1 - ParametricResonance.BlockAveraging.critP r *
+        ParametricResonance.BlockAveraging.critQ u)).map (algebraMap ℝ ℂ)) < 1)
     (Vh : ℝ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
     (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 < ‖d.mpumpV u r K Kδδ KδV KV Ω Vh / 2‖ ^ 2) :
     ∃ c, 0 ≤ c ∧
@@ -462,16 +455,12 @@ instability. -/
       (Vh : ℂ) • (fun i => ((fderiv ℝ (d.mfield ixV (d.G + ixV (δ0, V0)))
         (d.meq ixV δ0 V0, V0) (0, 1) i : ℝ) : ℂ)) := by
     rw [hm, hb, ← hf, smul_sub, Matrix.mulVec_smul, smul_comm]
-  obtain ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      _ hsr
-  have hA0' : Q * matX (d.mfield ixV (d.G + ixV (δ0, V0))) (d.meq ixV δ0 V0, V0) * P =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
-    (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_
-  rw [hL, hR, d.pump_mfield hP hKδδ hKδV]; exact hg
+    (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu
+      hur _ hsr)
+    hz A0' ?_
+  rw [d.pump_mfield hP hKδδ hKδV]; exact hg
 
 end MatchingCore
 end powerlib.GFM.Matching

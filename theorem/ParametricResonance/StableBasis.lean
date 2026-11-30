@@ -19,11 +19,9 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 averaging step of §2.2.
 
 Results.
-* `critP`, `critQ`, `crit_real` — `[2 Re u; 2 Im u][Re r, −Im r] = I` and
-  `[2 Re u; 2 Im u] A = complexSymm(0, Ω) [2 Re u; 2 Im u]`.
 * `mulVec_eq_of_cols`, `exists_stable_basis` — `W`, `W'`, `A_s` with `A W = W A_s`, `W' W = I`,
-  `u W = 0`, `W' r = 0`.
-* `norm_le_spectralRadius`, `expS_compl` — `e^{TA}(I − Π) = P diag(0, e^{TA_s}) Q`.
+  `u W = 0`, `W' r = 0`, from the real form of the critical pair (`BlockAveraging.crit_real`).
+* `expS_compl` — `e^{TA}(I − Π) = P diag(0, e^{TA_s}) Q`.
 * `stable_modal_of_eig` — real modal coordinates `Q A P = diag(complexSymm(0, Ω), A_s)` with
   critical columns `Re r`, `−Im r`, and `ρ(e^{TA_s}) < 1` from `ρ(e^{TA}(I − Π)) < 1`.
 
@@ -38,65 +36,11 @@ noncomputable section
 namespace powerlib.ParametricResonance.ForcedOrbit
 open Complex Matrix Module
 open scoped Matrix.Norms.Operator
-open BlockAveraging (expS)
+open BlockAveraging (expS critP critQ crit_real basisP basisQ modal_of_basis)
 
 section StableBasis
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
-
-/-- `[Re r, −Im r]`. -/
-def critP (r : X → ℂ) : Matrix X (Fin 2) ℝ := Matrix.of fun i j => ![(r i).re, -(r i).im] j
-
-/-- `[2 Re u; 2 Im u]`. -/
-def critQ (u : X → ℂ) : Matrix (Fin 2) X ℝ := Matrix.of fun i j => ![2 * (u j).re, 2 * (u j).im] i
-
-omit [DecidableEq X] in
-/-- The critical pair in real form: `[2 Re u; 2 Im u] [Re r, −Im r] = I` and
-`[2 Re u; 2 Im u] A = complexSymm(0, Ω) [2 Re u; 2 Im u]`. -/
-@[tmio T, powerlib_foundation] theorem crit_real {A : Matrix X X ℝ} {Ω : ℝ} (hΩ : Ω ≠ 0)
-    {r u : X → ℂ} (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1) :
-    critQ u * critP r = 1 ∧ critQ u * A = Transform.complexSymm 0 Ω * critQ u := by
-  obtain ⟨hx, hy⟩ := real_right_eig_gen hr
-  obtain ⟨hp, hq⟩ := real_left_eig_gen hu
-  set x : X → ℝ := fun k => (r k).re with hxd
-  set y : X → ℝ := fun k => (r k).im with hyd
-  set p : X → ℝ := fun k => (u k).re with hpd
-  set q : X → ℝ := fun k => (u k).im with hqd
-  have hre : p ⬝ᵥ x - q ⬝ᵥ y = 1 := by
-    have h := congrArg Complex.re hur
-    simp [dotProduct, Complex.re_sum] at h
-    simp only [hxd, hyd, hpd, hqd, dotProduct]; linarith
-  have him : p ⬝ᵥ y + q ⬝ᵥ x = 0 := by
-    have h := congrArg Complex.im hur
-    simp [dotProduct, Complex.im_sum, Finset.sum_add_distrib] at h
-    simp only [hxd, hyd, hpd, hqd, dotProduct]; linarith
-  have e1 : -Ω * (q ⬝ᵥ x) = -Ω * (p ⬝ᵥ y) := by
-    have h := Matrix.dotProduct_mulVec p A x
-    rw [hx, hp, dotProduct_smul, smul_dotProduct] at h
-    simpa [smul_eq_mul] using h.symm
-  have e2 : -Ω * (q ⬝ᵥ y) = Ω * (p ⬝ᵥ x) := by
-    have h := Matrix.dotProduct_mulVec p A y
-    rw [hy, hp, dotProduct_smul, smul_dotProduct] at h
-    simpa [smul_eq_mul] using h.symm
-  have hqx : q ⬝ᵥ x = p ⬝ᵥ y := mul_left_cancel₀ (neg_ne_zero.2 hΩ) e1
-  have hpx2 : p ⬝ᵥ x = -(q ⬝ᵥ y) :=
-    mul_left_cancel₀ hΩ (show Ω * (p ⬝ᵥ x) = Ω * (-(q ⬝ᵥ y)) by linarith)
-  have hpx : p ⬝ᵥ x = 1 / 2 := by linarith
-  have hqy : q ⬝ᵥ y = -(1 / 2) := by linarith
-  have hpy : p ⬝ᵥ y = 0 := by linarith
-  have hqx0 : q ⬝ᵥ x = 0 := by linarith
-  refine ⟨?_, ?_⟩
-  · simp only [dotProduct, hxd, hyd, hpd, hqd] at hpx hqy hpy hqx0
-    ext a b
-    fin_cases a <;> fin_cases b <;>
-      simp [critQ, critP, Matrix.mul_apply, mul_assoc, ← Finset.mul_sum] <;> linarith
-  · ext a k
-    have hpk := congrFun hp k
-    have hqk := congrFun hq k
-    simp only [Matrix.vecMul, dotProduct, Pi.smul_apply, smul_eq_mul, hpd, hqd] at hpk hqk
-    fin_cases a <;> simp [critQ, Matrix.mul_apply, Fin.sum_univ_two, Transform.complexSymm,
-      ← Finset.mul_sum, mul_assoc] <;> linarith
 
 omit [Fintype X] [DecidableEq X] in
 @[tmio T, powerlib_foundation] theorem mulVec_eq_of_cols {Z : Type*} [Fintype Z] [DecidableEq Z]
@@ -116,7 +60,7 @@ pair, and `A_s = W' A W`, with `A W = W A_s`, `W' W = I`, `u W = 0`, `W' r = 0`.
     ∃ (W : Matrix X (Fin m) ℝ) (W' : Matrix (Fin m) X ℝ),
       A * W = W * (W' * A * W) ∧ W' * W = 1 ∧ u ᵥ* W.map (algebraMap ℝ ℂ) = 0 ∧
         W'.map (algebraMap ℝ ℂ) *ᵥ r = 0 := by
-  obtain ⟨hQP, hQA⟩ := crit_real hΩ hr hu hur
+  obtain ⟨hQP, hQA, -⟩ := crit_real hΩ hr hu hur
   set Pc := critP r with hPc
   set Qc := critQ u with hQc
   set K : Submodule ℝ (X → ℝ) := LinearMap.ker (Matrix.mulVecLin Qc) with hK
@@ -209,15 +153,6 @@ pair, and `A_s = W' A W`, with `A W = W A_s`, `W' W = I`, `u W = 0`, `W' r = 0`.
     · simp [Complex.re_sum]; linarith [h1]
     · simp [Complex.im_sum]; linarith [h2]
 
-omit [DecidableEq X] in
-/-- An eigenvalue of `M` is bounded by the spectral radius. -/
-@[tmio T, powerlib_foundation] theorem norm_le_spectralRadius {M : Matrix X X ℂ} {μ : ℂ}
-    {v : X → ℂ} (hv : v ≠ 0) (h : M *ᵥ v = μ • v) [DecidableEq X] :
-    (‖μ‖₊ : ENNReal) ≤ spectralRadius ℂ M := by
-  have hz : μ ∈ spectrum ℂ M := LTI.mem_spectrum_iff_exists_eigvec.2 ⟨v, hv, h⟩
-  rw [spectralRadius_eq_of_unital]
-  exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ M) => (‖k‖₊ : ENNReal)) μ hz
-
 /-- The linear monodromy restricted to the complement of the critical plane: in modal coordinates
 `e^{TA}(I − Π) = P diag(0, e^{TA_s}) Q` when `I − Π = P diag(0, I) Q`. -/
 @[tmio T, powerlib_foundation] theorem expS_compl {Y : Type*} [Fintype Y] [DecidableEq Y]
@@ -227,20 +162,7 @@ omit [DecidableEq X] in
     (hPim : 1 - Pim = P * fromBlocks 0 0 0 1 * Q) :
     expS A T * (1 - Pim) = P * fromBlocks 0 0 0 (expS As T) * Q := by
   set B := fromBlocks (Transform.complexSymm 0 Ω) 0 0 As with hB
-  set φ := BlockAveraging.conjAlgEquiv hPQ hQP
-  have hφ : ∀ M, φ M = P * M * Q := fun M => rfl
-  have hA : A = P * B * Q := by
-    rw [← hA0, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hPQ, Matrix.one_mul, Matrix.mul_assoc,
-      hPQ, Matrix.mul_one]
-  have hφc : Continuous φ := by
-    show Continuous fun M => P * M * Q
-    exact (continuous_const.matrix_mul continuous_id).matrix_mul continuous_const
-  have hexpA : expS A T = P * expS B T * Q := by
-    have e : NormedSpace.exp (T • A) = φ (NormedSpace.exp (T • B)) := by
-      have h := NormedSpace.map_exp φ hφc (T • B)
-      convert h.symm using 2
-      all_goals first | rfl | rw [hφ, hA, Matrix.mul_smul, Matrix.smul_mul]
-    rw [BlockAveraging.expS, BlockAveraging.expS, e, hφ]
+  have hexpA : expS A T = P * expS B T * Q := BlockAveraging.expS_conj hPQ hQP hA0 T
   have hpsi : expS B T = fromBlocks (Transform.rot (2 * Ω * T / 2)) 0 0 (expS As T) := by
     have h := expS_block (2 * Ω) As T
     rw [show 2 * Ω / 2 = Ω by ring] at h
@@ -285,8 +207,7 @@ below one. -/
     simp only [critP, critQ]
     abel
   have hcompl := expS_compl hPQ hQP As hA0 T hPim
-  refine ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, ?_⟩
-  rw [← LTI.schurStable_iff_spectralRadius_lt_one]
+  refine ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, (LTI.spectralRadius_lt_one_iff_eig _).2 ?_⟩
   intro μ w hw heq
   set v : Fin n → ℂ := P.map (algebraMap ℝ ℂ) *ᵥ Sum.elim (0 : Fin 2 → ℂ) w with hv
   have hQv : Q.map (algebraMap ℝ ℂ) *ᵥ v = Sum.elim (0 : Fin 2 → ℂ) w := by
@@ -308,9 +229,7 @@ below one. -/
     have : (Sum.elim (0 : Fin 2 → ℂ) (μ • w)) = μ • Sum.elim (0 : Fin 2 → ℂ) w := by
       funext j; rcases j with j | j <;> simp
     rw [this, Matrix.mulVec_smul]
-  have hle := norm_le_spectralRadius hv0 hev
-  have hlt : (‖μ‖₊ : ENNReal) < 1 := hle.trans_lt hsr
-  exact_mod_cast hlt
+  exact (LTI.spectralRadius_lt_one_iff_eig _).1 hsr μ v hv0 hev
 
 end StableBasis
 

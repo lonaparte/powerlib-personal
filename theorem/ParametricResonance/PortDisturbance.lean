@@ -21,8 +21,9 @@ Model boundary.
   `U₀∠ψ₀`).
 * Models: a scalar-voltage model `G(x, V)` in relative-angle coordinates with the relative angle
   along `e` (`phasor G e`), or an absolute-frame model `H(x, (V, θ_g))` agreeing with `G` at
-  `θ_g = 0`; `C³` at the operating point; modal coordinates or three-state eigen-data of
-  `∂ₓG`; decay and detuning `εA₀'` of order `ε`.
+  `θ_g = 0`; `C³` at the operating point; eigenvectors of the pair `±jΩ` of `∂ₓG` with modal
+  coordinates (`modal_of_basis`, `stable_modal_three`, `stable_modal_of_eig`,
+  `stable_modal_of_hurwitz`), drive at `ω = 2Ω`; decay and detuning `εA₀'` of order `ε`.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2.1 (input vector `û`,
 `A₁ = Σ (∂A/∂x_l) z_l + G û`); the port formulation with voltage, current and power sources is new.
@@ -54,10 +55,8 @@ Results.
   `matX_phasor`, `smA1V_phasor`, `forced_phasor` — the grid-phasor model of a scalar-voltage
   model.
 * `phasor_port_data`, `orbit_phasor_port_stable`, `orbit_phasor_port_unstable`,
-  `orbit_phasor_port_exp_stable`, `orbit_phasor_port_three_stable`,
-  `orbit_phasor_port_three_unstable`, `orbit_phasor_port_three_exp_stable` — end-to-end for
-  every grid-synchronized model and every chart: `(jωI − A₀) z_rel = v̂ b_V − jωθ̂ e`,
-  `A₁ = D_x(∂ₓG) z_rel + v̂ D_V(∂ₓG)`.
+  `orbit_phasor_port_exp_stable` — end-to-end for every grid-synchronized model and every chart:
+  `(jωI − A₀) z_rel = v̂ b_V − jωθ̂ e`, `A₁ = D_x(∂ₓG) z_rel + v̂ D_V(∂ₓG)`.
 * `matX_slice`, `fderivW_slice`, `smDx_slice`, `smMwV_slice`, `slice_port_data`,
   `orbit_slice_port_stable`, `orbit_slice_port_unstable`, `orbit_slice_port_exp_stable` —
   absolute-frame models: `(jωI − A₀) z = v̂ b_V + θ̂ b_θ`,
@@ -944,41 +943,44 @@ the Jacobian is `∂ₓG(x₀, u₀)`, the response `z_rel + θ̂ e` solves the 
 
 /-- End-to-end, stability, for every grid-synchronized model `G` (relative angle along `e`,
 magnitude input) and every port-disturbance chart `Φ` with Thevenin amplitudes `(v̂, θ̂)`: with
-modal coordinates of `∂ₓG(x₀, u₀)` (pair `±jω/2`, stable block), `z` the relative response
-`(jωI − A₀) z = v̂ b_V − jωθ̂ e`, `Re λ₁ < 0` and `|g/2| < |λ₁|` with
-`g = u [D_x(∂ₓG) z + v̂ D_V(∂ₓG)] r̄`, the forced orbit exists for all small `ε > 0` and every
-Floquet multiplier lies inside the unit circle. -/
+the eigenvectors `r`, `u` of the pair `±jΩ` of `∂ₓG(x₀, u₀)` and modal coordinates (`hmod`,
+stable block), drive at `ω = 2Ω`, `z` the relative response `(jωI − A₀) z = v̂ b_V − jωθ̂ e`,
+`Re λ₁ < 0` and `|g/2| < |λ₁|` with `g = u [D_x(∂ₓG) z + v̂ D_V(∂ₓG)] r̄`, the forced orbit exists
+for all small `ε > 0` and every Floquet multiplier lies inside the unit circle. -/
 @[tmio T, powerlib_foundation] theorem orbit_phasor_port_stable {Y : Type*} [Fintype Y]
     [DecidableEq Y] {G : (X → ℝ) × ℝ → X → ℝ} {x0 : X → ℝ} {u0 : ℝ}
     (hG : ContDiffAt ℝ 3 G (x0, u0)) (hG0 : G (x0, u0) = 0) (e : X → ℝ)
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
-    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
-      v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - (((ω : ℂ) * I) * θ) • ofv e)
+    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {Ω : ℝ} (hΩ : 0 < Ω)
+    {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ}
+    (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
+      v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - ((((2 * Ω : ℝ) : ℂ) * I) * θ) • ofv e)
     (A0' : Matrix X X ℝ)
-    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
-    (hg : ‖physLeft Q ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ)) *ᵥ
-        star (physRight P)) / 2‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2) :
+    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
+    (hg : ‖u ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ)) *ᵥ
+        star r) / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-        (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           ∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ c * ε) →
           (∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) →
-        ∀ (μ : ℂ) (u : X → ℂ), u ≠ 0 →
-          (Periodic.monodromy (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) (harm w ω) A0' ε t
-            (y t)) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
+            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
+        ∀ (μ : ℂ) (a : X → ℂ), a ≠ 0 →
+          (Periodic.monodromy (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) (harm w (2 * Ω)) A0'
+            ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
-  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam (phasor G e) Φ) (x0, 0) w hω.ne'
-  exact smooth_orbit_floquet_stable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As (by rw [hm]; exact hA0)
-    hsr hzF A0'
-    hs (by rw [← hA1] at hg; exact hg)
+  rw [← hm] at hmod
+  obtain ⟨hd, hdp, hβ, hGw⟩ :=
+    harm_drive (reparam (phasor G e) Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
+  exact smooth_orbit_floquet_stable_vec hF hF0 hΩ hd hdp hβ hGw hmod hzF A0' hs
+    (by rw [← hA1] at hg; exact hg)
 
 /-- End-to-end, parametric instability, for every grid-synchronized model and every chart:
 `|λ₁| < |g/2|`. -/
@@ -986,31 +988,35 @@ Floquet multiplier lies inside the unit circle. -/
     [DecidableEq Y] {G : (X → ℝ) × ℝ → X → ℝ} {x0 : X → ℝ} {u0 : ℝ}
     (hG : ContDiffAt ℝ 3 G (x0, u0)) (hG0 : G (x0, u0) = 0) (e : X → ℝ)
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
-    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
-      v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - (((ω : ℂ) * I) * θ) • ofv e)
+    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {Ω : ℝ} (hΩ : 0 < Ω)
+    {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ}
+    (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
+      v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - ((((2 * Ω : ℝ) : ℂ) * I) * θ) • ofv e)
     (A0' : Matrix X X ℝ)
-    (hg : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ)) *ᵥ
-        star (physRight P)) / 2‖ ^ 2) :
+    (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 <
+      ‖u ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ)) *ᵥ
+        star r) / 2‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-        (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           ∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ c * ε) →
           (∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) →
+            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable
-          (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) (harm w ω) A0' ε t (y t))
-          (2 * Real.pi / ω) := by
+          (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) (harm w (2 * Ω)) A0' ε t (y t))
+          (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
-  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam (phasor G e) Φ) (x0, 0) w hω.ne'
-  exact smooth_orbit_floquet_unstable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As
-    (by rw [hm]; exact hA0) hsr hzF A0'
+  rw [← hm] at hmod
+  obtain ⟨hd, hdp, hβ, hGw⟩ :=
+    harm_drive (reparam (phasor G e) Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
+  exact smooth_orbit_floquet_unstable_vec hF hF0 hΩ hd hdp hβ hGw hmod hzF A0'
     (by rw [← hA1] at hg; exact hg)
 
 /-- End-to-end with orbital stability for every grid-synchronized model and every chart: in the
@@ -1019,138 +1025,33 @@ stable case the forced orbit is locally exponentially stable. -/
     [DecidableEq Y] {G : (X → ℝ) × ℝ → X → ℝ} {x0 : X → ℝ} {u0 : ℝ}
     (hG : ContDiffAt ℝ 3 G (x0, u0)) (hG0 : G (x0, u0) = 0) (e : X → ℝ)
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
-    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
-      v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - (((ω : ℂ) * I) * θ) • ofv e)
+    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {Ω : ℝ} (hΩ : 0 < Ω)
+    {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ}
+    (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
+      v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - ((((2 * Ω : ℝ) : ℂ) * I) * θ) • ofv e)
     (A0' : Matrix X X ℝ)
-    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
-    (hg : ‖physLeft Q ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ)) *ᵥ
-        star (physRight P)) / 2‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2) :
+    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
+    (hg : ‖u ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ)) *ᵥ
+        star r) / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-      (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-      (∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
-        (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → X → ℝ),
-        IsIntegralCurveOn x (fun t a => reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + a,
-          (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ a)) (Set.Ici s) →
-        ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
-          ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
-  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam (phasor G e) Φ) (x0, 0) w hω.ne'
-  exact smooth_orbit_exp_stable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As (by rw [hm]; exact hA0)
-    hsr hzF A0'
-    hs (by rw [← hA1] at hg; exact hg)
-
-/-- Three-state models from their eigen-data (pair `±jΩ`, real pole `λ₃ < 0`, drive at `2Ω`),
-stability, for every chart. -/
-@[tmio T, powerlib_foundation] theorem orbit_phasor_port_three_stable
-    {G : (Fin 3 → ℝ) × ℝ → Fin 3 → ℝ} {x0 : Fin 3 → ℝ} {u0 : ℝ}
-    (hG : ContDiffAt ℝ 3 G (x0, u0)) (hG0 : G (x0, u0) = 0) (e : Fin 3 → ℝ)
-    {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
-    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {Ω : ℝ} (hΩ : 0 < Ω)
-    {l3 : ℝ} (hl3 : l3 < 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (matX G (x0, u0)).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : matX G (x0, u0) *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* matX G (x0, u0) = l3 • u3)
-    (hur3 : u3 ⬝ᵥ r3 = 1) {z : Fin 3 → ℂ}
-    (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
-      v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - ((((2 * Ω : ℝ) : ℂ) * I) * θ) • ofv e)
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ)
-    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
-    (hg : ‖u ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ)) *ᵥ
-        star r) / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
-        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-          ∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
-        (∀ t, ‖y t‖ ≤ c * ε) →
-          (∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
-        ∀ (μ : ℂ) (a : Fin 3 → ℂ), a ≠ 0 →
-          (Periodic.monodromy (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) (harm w (2 * Ω)) A0'
-            ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
-  obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
-  rw [← hm] at hr hu hr3 hu3
-  obtain ⟨hd, hdp, hβ, hGw⟩ :=
-    harm_drive (reparam (phasor G e) Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
-  exact smooth_orbit_floquet_three_stable_vec hF hF0 hΩ hd hdp hβ hGw hl3 hr hu hur hr3 hu3 hur3
-    hzF A0' hs
-    (by rw [← hA1] at hg; exact hg)
-
-/-- Three-state models from their eigen-data, parametric instability, for every chart. -/
-@[tmio T, powerlib_foundation] theorem orbit_phasor_port_three_unstable
-    {G : (Fin 3 → ℝ) × ℝ → Fin 3 → ℝ} {x0 : Fin 3 → ℝ} {u0 : ℝ}
-    (hG : ContDiffAt ℝ 3 G (x0, u0)) (hG0 : G (x0, u0) = 0) (e : Fin 3 → ℝ)
-    {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
-    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {Ω : ℝ} (hΩ : 0 < Ω)
-    {l3 : ℝ} (hl3 : l3 < 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (matX G (x0, u0)).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : matX G (x0, u0) *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* matX G (x0, u0) = l3 • u3)
-    (hur3 : u3 ⬝ᵥ r3 = 1) {z : Fin 3 → ℂ}
-    (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
-      v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - ((((2 * Ω : ℝ) : ℂ) * I) * θ) • ofv e)
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ)
-    (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 <
-      ‖u ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ)) *ᵥ
-        star r) / 2‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
-        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-          ∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
-        (∀ t, ‖y t‖ ≤ c * ε) →
-          (∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable
-          (fun t => smJV (reparam (phasor G e) Φ) (x0, 0) (harm w (2 * Ω)) A0' ε t (y t))
-          (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
-  rw [← hm] at hr hu hr3 hu3
-  obtain ⟨hd, hdp, hβ, hGw⟩ :=
-    harm_drive (reparam (phasor G e) Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
-  exact smooth_orbit_floquet_three_unstable_vec hF hF0 hΩ hd hdp hβ hGw hl3 hr hu hur hr3 hu3
-    hur3 hzF A0'
-    (by rw [← hA1] at hg; exact hg)
-
-/-- Three-state models from their eigen-data, end-to-end with orbital stability, for every
-chart. -/
-@[tmio T, powerlib_foundation] theorem orbit_phasor_port_three_exp_stable
-    {G : (Fin 3 → ℝ) × ℝ → Fin 3 → ℝ} {x0 : Fin 3 → ℝ} {u0 : ℝ}
-    (hG : ContDiffAt ℝ 3 G (x0, u0)) (hG0 : G (x0, u0) = 0) (e : Fin 3 → ℝ)
-    {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
-    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {Ω : ℝ} (hΩ : 0 < Ω)
-    {l3 : ℝ} (hl3 : l3 < 0) {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (matX G (x0, u0)).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : matX G (x0, u0) *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* matX G (x0, u0) = l3 • u3)
-    (hur3 : u3 ⬝ᵥ r3 = 1) {z : Fin 3 → ℂ}
-    (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
-      v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - ((((2 * Ω : ℝ) : ℂ) * I) * θ) • ofv e)
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ)
-    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
-    (hg : ‖u ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ)) *ᵥ
-        star r) / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
       (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
       (∀ t, HasDerivAt y (reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + y t,
         (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 3 → ℝ),
+      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → X → ℝ),
         IsIntegralCurveOn x (fun t a => reparam (phasor G e) Φ ((x0, (0 : W → ℝ)).1 + a,
           (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ a)) (Set.Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := phasor_port_data hG hG0 e hΦ hΦ0 hvθ hz
-  rw [← hm] at hr hu hr3 hu3
+  rw [← hm] at hmod
   obtain ⟨hd, hdp, hβ, hGw⟩ :=
     harm_drive (reparam (phasor G e) Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
-  exact smooth_orbit_exp_three_stable_vec hF hF0 hΩ hd hdp hβ hGw hl3 hr hu hur hr3 hu3 hur3 hzF
-    A0' hs
+  exact smooth_orbit_exp_stable_vec hF hF0 hΩ hd hdp hβ hGw hmod hzF A0' hs
     (by rw [← hA1] at hg; exact hg)
 
 end EndToEnd
@@ -1232,33 +1133,37 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
     (hHG : ∀ x V, H (x, ![V, 0]) = G (x, V)) {x0 : X → ℝ} {u0 : ℝ}
     (hH : ContDiffAt ℝ 3 H (x0, ![u0, 0])) (hG : ContDiffAt ℝ 3 G (x0, u0)) (hG0 : G (x0, u0) = 0)
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
-    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
+    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {Ω : ℝ} (hΩ : 0 < Ω)
+    {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ}
+    (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) + θ • ofv (fderiv ℝ H (x0, ![u0, 0]) (0, uAng)))
     (A0' : Matrix X X ℝ)
-    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
-    (hg : ‖physLeft Q ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ) +
-        θ • (smMwV H (x0, ![u0, 0]) uAng).map (algebraMap ℝ ℂ)) *ᵥ star (physRight P)) / 2‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2) :
+    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
+    (hg : ‖u ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ) +
+        θ • (smMwV H (x0, ![u0, 0]) uAng).map (algebraMap ℝ ℂ)) *ᵥ star r) / 2‖ ^ 2 <
+      ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-        (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           ∀ t, HasDerivAt y (reparam H Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ c * ε) →
           (∀ t, HasDerivAt y (reparam H Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) →
-        ∀ (μ : ℂ) (u : X → ℂ), u ≠ 0 →
-          (Periodic.monodromy (fun t => smJV (reparam H Φ) (x0, 0) (harm w ω) A0' ε t (y t))
-            (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
+            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
+        ∀ (μ : ℂ) (a : X → ℂ), a ≠ 0 →
+          (Periodic.monodromy (fun t => smJV (reparam H Φ) (x0, 0) (harm w (2 * Ω)) A0' ε t (y t))
+            (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := slice_port_data hHG hH hG hG0 hΦ hΦ0 hvθ hz
-  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam H Φ) (x0, 0) w hω.ne'
-  exact smooth_orbit_floquet_stable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As (by rw [hm]; exact hA0)
-    hsr hzF A0'
-    hs (by rw [← hA1] at hg; exact hg)
+  rw [← hm] at hmod
+  obtain ⟨hd, hdp, hβ, hGw⟩ :=
+    harm_drive (reparam H Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
+  exact smooth_orbit_floquet_stable_vec hF hF0 hΩ hd hdp hβ hGw hmod hzF A0' hs
+    (by rw [← hA1] at hg; exact hg)
 
 /-- End-to-end, parametric instability, for absolute-frame models: `|λ₁| < |g/2|`. -/
 @[tmio T, powerlib_foundation] theorem orbit_slice_port_unstable {Y : Type*} [Fintype Y]
@@ -1266,30 +1171,35 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
     (hHG : ∀ x V, H (x, ![V, 0]) = G (x, V)) {x0 : X → ℝ} {u0 : ℝ}
     (hH : ContDiffAt ℝ 3 H (x0, ![u0, 0])) (hG : ContDiffAt ℝ 3 G (x0, u0)) (hG0 : G (x0, u0) = 0)
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
-    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
+    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {Ω : ℝ} (hΩ : 0 < Ω)
+    {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ}
+    (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) + θ • ofv (fderiv ℝ H (x0, ![u0, 0]) (0, uAng)))
     (A0' : Matrix X X ℝ)
-    (hg : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ) +
-        θ • (smMwV H (x0, ![u0, 0]) uAng).map (algebraMap ℝ ℂ)) *ᵥ star (physRight P)) / 2‖ ^ 2) :
+    (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 <
+      ‖u ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ) +
+        θ • (smMwV H (x0, ![u0, 0]) uAng).map (algebraMap ℝ ℂ)) *ᵥ star r) / 2‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-        (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           ∀ t, HasDerivAt y (reparam H Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ c * ε) →
           (∀ t, HasDerivAt y (reparam H Φ ((x0, (0 : W → ℝ)).1 + y t,
-            (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJV (reparam H Φ) (x0, 0) (harm w ω) A0' ε t (y t))
-          (2 * Real.pi / ω) := by
+            (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
+        Periodic.FloquetUnstable
+          (fun t => smJV (reparam H Φ) (x0, 0) (harm w (2 * Ω)) A0' ε t (y t))
+          (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := slice_port_data hHG hH hG hG0 hΦ hΦ0 hvθ hz
-  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam H Φ) (x0, 0) w hω.ne'
-  exact smooth_orbit_floquet_unstable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As
-    (by rw [hm]; exact hA0) hsr hzF A0'
+  rw [← hm] at hmod
+  obtain ⟨hd, hdp, hβ, hGw⟩ :=
+    harm_drive (reparam H Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
+  exact smooth_orbit_floquet_unstable_vec hF hF0 hΩ hd hdp hβ hGw hmod hzF A0'
     (by rw [← hA1] at hg; exact hg)
 
 /-- End-to-end with orbital stability for absolute-frame models. -/
@@ -1298,31 +1208,35 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
     (hHG : ∀ x V, H (x, ![V, 0]) = G (x, V)) {x0 : X → ℝ} {u0 : ℝ}
     (hH : ContDiffAt ℝ 3 H (x0, ![u0, 0])) (hG : ContDiffAt ℝ 3 G (x0, u0)) (hG0 : G (x0, u0) = 0)
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
-    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
+    {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {Ω : ℝ} (hΩ : 0 < Ω)
+    {r u : X → ℂ}
+    (hmod : ∃ (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ),
+      P * Q = 1 ∧ Q * P = 1 ∧ Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = u ∧ physRight P = r ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1)
+    {z : X → ℂ}
+    (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) + θ • ofv (fderiv ℝ H (x0, ![u0, 0]) (0, uAng)))
     (A0' : Matrix X X ℝ)
-    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
-    (hg : ‖physLeft Q ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ) +
-        θ • (smMwV H (x0, ![u0, 0]) uAng).map (algebraMap ℝ ℂ)) *ᵥ star (physRight P)) / 2‖ ^ 2 <
-      ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2) :
+    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
+    (hg : ‖u ⬝ᵥ ((DxC (smDx G (x0, u0)) z + v • (smM1 G (x0, u0)).map (algebraMap ℝ ℂ) +
+        θ • (smMwV H (x0, ![u0, 0]) uAng).map (algebraMap ℝ ℂ)) *ᵥ star r) / 2‖ ^ 2 <
+      ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
-      (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+      (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
       (∀ t, HasDerivAt y (reparam H Φ ((x0, (0 : W → ℝ)).1 + y t,
-        (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) ∧
+        (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
       ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → X → ℝ),
         IsIntegralCurveOn x (fun t a => reparam H Φ ((x0, (0 : W → ℝ)).1 + a,
-          (x0, (0 : W → ℝ)).2 + ε • harm w ω t) + ε • (A0' *ᵥ a)) (Set.Ici s) →
+          (x0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ a)) (Set.Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hF, hF0, hm, hzF, hA1⟩ := slice_port_data hHG hH hG hG0 hΦ hΦ0 hvθ hz
-  obtain ⟨hd, hdp, hβ, hGw⟩ := harm_drive (reparam H Φ) (x0, 0) w hω.ne'
-  exact smooth_orbit_exp_stable_vec hF hF0 hω hd hdp hβ hGw hPQ hQP As (by rw [hm]; exact hA0)
-    hsr hzF A0'
-    hs (by rw [← hA1] at hg; exact hg)
+  rw [← hm] at hmod
+  obtain ⟨hd, hdp, hβ, hGw⟩ :=
+    harm_drive (reparam H Φ) (x0, 0) w (by positivity : (2 * Ω) ≠ 0)
+  exact smooth_orbit_exp_stable_vec hF hF0 hΩ hd hdp hβ hGw hmod hzF A0' hs
+    (by rw [← hA1] at hg; exact hg)
 
 end Slice
 

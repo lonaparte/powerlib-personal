@@ -616,14 +616,8 @@ than `±jΩ` lies in the open left half plane. -/
   have hX : X ≠ 0 := fun h => hne (by simp [h])
   have hP := c.neig_charP R X ωb x V hX hω0 hH hτ hv he
   rw [c.ncharP_factor R X ωb x hA hB] at hP
-  rcases mul_eq_zero.1 hP with h | h
-  · exfalso
-    have h' : (μ - Ω * I) * (μ + Ω * I) = 0 := by
-      linear_combination h - (Ω : ℂ) ^ 2 * Complex.I_sq
-    rcases mul_eq_zero.1 h' with h'' | h''
-    · exact hμ1 (sub_eq_zero.1 h'')
-    · exact hμ2 (eq_neg_of_add_eq_zero_left h'')
-  · exact c.nquartic_re_neg R X ωb x h6 h5 h1 h0 hg h
+  exact c.nquartic_re_neg R X ωb x h6 h5 h1 h0 hg ((mul_eq_zero.1 hP).resolve_left
+    (ParametricResonance.ForcedOrbit.sq_add_sq_ne_zero hμ1 hμ2))
 
 /-- The Hopf facts: `jΩ` is a simple root of the characteristic polynomial. -/
 @[tmio M, powerlib_domain] theorem nhopf_facts (x : Fin 6 → ℝ) {Ω : ℝ} (hΩ : Ω ≠ 0)

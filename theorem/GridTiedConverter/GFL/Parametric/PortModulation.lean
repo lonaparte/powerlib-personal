@@ -88,16 +88,12 @@ with all Floquet multipliers inside the unit circle. -/
             (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
   obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
   obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hLm, hRm, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX p.vfield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [p.matX_vfield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   exact PortDisturbance.orbit_phasor_port_stable (p.contDiffAt_vfield (by simp [xs]))
-    (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs (p.hz_vfield hsd hD2 v θ) A0'
-    (by rw [hLm, hRm]; exact hs) (by rw [hLm, hRm, p.DxC_vfield hsd, p.smM1_vfield hsd]; exact hg)
+    (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
+    ((p.matX_vfield_xs hsd) ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4)
+      (m := 2) rfl hΩ.ne' hr hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    (p.hz_vfield hsd hD2 v θ) A0'
+    hs (by rw [p.DxC_vfield hsd, p.smM1_vfield hsd]; exact hg)
 
 /-- The GFL converter under a chart disturbance, end-to-end, parametric instability:
 `|λ₁| < |g/2|`. -/
@@ -126,16 +122,12 @@ with all Floquet multipliers inside the unit circle. -/
           (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
   obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hLm, hRm, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX p.vfield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [p.matX_vfield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   exact PortDisturbance.orbit_phasor_port_unstable (p.contDiffAt_vfield (by simp [xs]))
-    (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs (p.hz_vfield hsd hD2 v θ) A0'
-    (by rw [hLm, hRm, p.DxC_vfield hsd, p.smM1_vfield hsd]; exact hg)
+    (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
+    ((p.matX_vfield_xs hsd) ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4)
+      (m := 2) rfl hΩ.ne' hr hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    (p.hz_vfield hsd hD2 v θ) A0'
+    (by rw [p.DxC_vfield hsd, p.smM1_vfield hsd]; exact hg)
 
 /-- The GFL converter under a chart disturbance, end-to-end with orbital stability: in the
 stable case the forced orbit is locally exponentially stable. -/
@@ -162,16 +154,12 @@ stable case the forced orbit is locally exponentially stable. -/
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
   obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hLm, hRm, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX p.vfield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [p.matX_vfield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   exact PortDisturbance.orbit_phasor_port_exp_stable (p.contDiffAt_vfield (by simp [xs]))
-    (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs (p.hz_vfield hsd hD2 v θ) A0'
-    (by rw [hLm, hRm]; exact hs) (by rw [hLm, hRm, p.DxC_vfield hsd, p.smM1_vfield hsd]; exact hg)
+    (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
+    ((p.matX_vfield_xs hsd) ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4)
+      (m := 2) rfl hΩ.ne' hr hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    (p.hz_vfield hsd hD2 v θ) A0'
+    hs (by rw [p.DxC_vfield hsd, p.smM1_vfield hsd]; exact hg)
 
 /-! ### The grid source: the chart `Φ = id` -/
 

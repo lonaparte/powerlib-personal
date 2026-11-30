@@ -26,8 +26,8 @@ Results.
 * `charF_decoupled`, `charFd_decoupled`, `kdyn`, `gV_decoupled`, `norm_gV_decoupled` — a
   decoupled EMF (`P_E = Q_δ = 0`, `P_V = 0`): the core's characteristic polynomial and
   `|g_V|² = (Ω/2)²(V̂/V₀)²|κ_dyn|²/(1 + β²)`.
-* `dotProduct_eq_zero_of_eig`, `Wd`, `Wd'`, `Asd`, `decoupled_basis`, `norm_expS_Asd` — the explicit
-  stable basis and `‖e^{T diag(−d₂, −b/τ)}‖ < 1`.
+* `Wd`, `Wd'`, `Asd`, `decoupled_basis`, `norm_expS_Asd` — the explicit stable basis
+  (orthogonality from `Element.dotProduct_eq_zero_of_eig`) and `‖e^{T diag(−d₂, −b/τ)}‖ < 1`.
 * `orbit_qv_decoupled_stable`, `orbit_qv_decoupled_unstable`, `orbit_qv_decoupled_exp_stable` —
   end-to-end without a spectral hypothesis.
 * `fderiv_eq_of_line`, `dδ_eq_of`, `dE_eq_of`, `dV_eq_of`, `linkP`, `linkQ`, `contDiff_linkP`,
@@ -115,17 +115,6 @@ the EMF response `z_E = −k_q Q_V V̂/(2jΩτ + b)` at the pump frequency. -/
     (-(2 * c.H * (Ω : ℂ) ^ 2 * c.core3.d2 * Vh *
       (c.PδV - c.PδE * c.kq * c.QV / c.lag (2 * Ω * I)))) * I_sq
 
-omit c in
-/-- Left and right eigenvectors of distinct eigenvalues are orthogonal. -/
-@[tmio T, powerlib_foundation] theorem dotProduct_eq_zero_of_eig {n : Type*} [Fintype n]
-    {A : Matrix n n ℂ} {u r : n → ℂ} {μ ν : ℂ} (hu : u ᵥ* A = μ • u) (hr : A *ᵥ r = ν • r)
-    (h : μ ≠ ν) : u ⬝ᵥ r = 0 := by
-  have h1 : u ⬝ᵥ (A *ᵥ r) = ν * (u ⬝ᵥ r) := by rw [hr, dotProduct_smul, smul_eq_mul]
-  have h2 : u ⬝ᵥ (A *ᵥ r) = μ * (u ⬝ᵥ r) := by
-    rw [dotProduct_mulVec, hu, smul_dotProduct, smul_eq_mul]
-  have h3 : (μ - ν) * (u ⬝ᵥ r) = 0 := by linear_combination h1 - h2
-  exact (mul_eq_zero.mp h3).resolve_left (sub_ne_zero.mpr h)
-
 /-- The stable basis of the decoupled core: the real pole `−d₂` of the three-state core and the
 EMF pole `−b/τ`. -/
 def Wd : Matrix (Fin 4) (Fin 2) ℝ :=
@@ -171,8 +160,8 @@ def Asd : Matrix (Fin 2) (Fin 2) ℝ := !![-c.core3.d2, 0; 0, -c.b / c.τ]
     funext i
     have := congrArg (fun v : Fin 3 → ℝ => ((v i : ℝ) : ℂ)) hu3
     simpa [vecMul, dotProduct, Fin.sum_univ_three] using this
-  have o1 := dotProduct_eq_zero_of_eig hu hr3c hne
-  have o2 := dotProduct_eq_zero_of_eig hu3c hr hne'
+  have o1 := ParametricResonance.Element.dotProduct_eq_zero_of_eig hu hr3c hne
+  have o2 := ParametricResonance.Element.dotProduct_eq_zero_of_eig hu3c hr hne'
   have hl : ∀ k : Fin 3, c.left (Ω * I) k.castSucc = c.core3.left (Ω * I) k := by
     intro k; fin_cases k <;> simp [left, Core.left, charFd_decoupled c hPE, core3, a, Core.a]
   have hrr : ∀ k : Fin 3, c.right (Ω * I) k.castSucc = c.core3.right (Ω * I) k := by
@@ -281,24 +270,18 @@ multipliers inside the unit circle. The stable basis is explicit (`Wd`, `Wd'`,
         linear_combination 4 * (Ω : ℂ) ^ 2 * I_sq
       rw [this]; exact mul_ne_zero (by norm_num) (pow_ne_zero _ hΩc)
   obtain ⟨hW, hWW, huW, hWr⟩ := c.decoupled_basis hPE0 hQδ0 hΩ.ne' hω0 hH hH1 hH2
-  obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.ForcedOrbit.modal_of_basis
+  obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.BlockAveraging.modal_of_basis
     finSumFinEquiv.symm hΩ.ne' (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF)
     (c.left_right hω0 hH hl hFd) hW hWW huW hWr
   have hsrs := BlockAveraging.spectralRadius_lt_one_of_norm _
     (c.norm_expS_Asd hd2 hb (T := 2 * Real.pi / (2 * Ω)) (by positivity))
-  have hA0' : ParametricResonance.ForcedOrbit.basisQ (c.left (Ω * I)) c.Wd' *
-      matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) *
-        ParametricResonance.ForcedOrbit.basisP (c.right (Ω * I)) c.Wd =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 c.Asd := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
     (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP c.Asd hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, hA1]; exact hg
+    hΩ ⟨_, _, c.Asd, hPQ, hQP, by rw [hm]; exact hA0, hL, hR, hsrs⟩ hz A0' hs ?_
+  rw [hA1]; exact hg
 
 /-- The decoupled dynamic Q–V core, end-to-end, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_qv_decoupled_unstable {P Q : (ℝ × ℝ) × ℝ → ℝ}
@@ -348,23 +331,18 @@ multipliers inside the unit circle. The stable basis is explicit (`Wd`, `Wd'`,
         linear_combination 4 * (Ω : ℂ) ^ 2 * I_sq
       rw [this]; exact mul_ne_zero (by norm_num) (pow_ne_zero _ hΩc)
   obtain ⟨hW, hWW, huW, hWr⟩ := c.decoupled_basis hPE0 hQδ0 hΩ.ne' hω0 hH hH1 hH2
-  obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.ForcedOrbit.modal_of_basis
+  obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.BlockAveraging.modal_of_basis
     finSumFinEquiv.symm hΩ.ne' (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF)
     (c.left_right hω0 hH hl hFd) hW hWW huW hWr
   have hsrs := BlockAveraging.spectralRadius_lt_one_of_norm _
     (c.norm_expS_Asd hd2 hb (T := 2 * Real.pi / (2 * Ω)) (by positivity))
-  have hA0' : ParametricResonance.ForcedOrbit.basisQ (c.left (Ω * I)) c.Wd' *
-      matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) *
-        ParametricResonance.ForcedOrbit.basisP (c.right (Ω * I)) c.Wd =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 c.Asd := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
     (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP c.Asd hA0' hsrs hz A0' ?_
-  rw [hL, hR, hA1]; exact hg
+    hΩ ⟨_, _, c.Asd, hPQ, hQP, by rw [hm]; exact hA0, hL, hR, hsrs⟩ hz A0' ?_
+  rw [hA1]; exact hg
 
 /-- The decoupled dynamic Q–V core: the forced orbit exists and is locally exponentially stable
 for the nonlinear driven system. -/
@@ -414,24 +392,18 @@ for the nonlinear driven system. -/
         linear_combination 4 * (Ω : ℂ) ^ 2 * I_sq
       rw [this]; exact mul_ne_zero (by norm_num) (pow_ne_zero _ hΩc)
   obtain ⟨hW, hWW, huW, hWr⟩ := c.decoupled_basis hPE0 hQδ0 hΩ.ne' hω0 hH hH1 hH2
-  obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.ForcedOrbit.modal_of_basis
+  obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.BlockAveraging.modal_of_basis
     finSumFinEquiv.symm hΩ.ne' (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF)
     (c.left_right hω0 hH hl hFd) hW hWW huW hWr
   have hsrs := BlockAveraging.spectralRadius_lt_one_of_norm _
     (c.norm_expS_Asd hd2 hb (T := 2 * Real.pi / (2 * Ω)) (by positivity))
-  have hA0' : ParametricResonance.ForcedOrbit.basisQ (c.left (Ω * I)) c.Wd' *
-      matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) *
-        ParametricResonance.ForcedOrbit.basisP (c.right (Ω * I)) c.Wd =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 c.Asd := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
     (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP c.Asd hA0' hsrs hz A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, hA1]; exact hg
+    hΩ ⟨_, _, c.Asd, hPQ, hQP, by rw [hm]; exact hA0, hL, hR, hsrs⟩ hz A0' hs ?_
+  rw [hA1]; exact hg
 
 /-! ### Directional derivatives from line derivatives -/
 
@@ -642,9 +614,9 @@ grid-voltage modulation, end-to-end, stability: `orbit_qv_stable` with the port 
     (hF2 : (linkCore ω0 H D ωc τ kq X δ0 E0 V0).charF (2 * Ω * I) ≠ 0)
     (hsr : spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS
       (linkCore ω0 H D ωc τ kq X δ0 E0 V0).A0r (2 * Real.pi / (2 * Ω)) *
-      (1 - ParametricResonance.ForcedOrbit.critP
+      (1 - ParametricResonance.BlockAveraging.critP
         ((linkCore ω0 H D ωc τ kq X δ0 E0 V0).right (Ω * I)) *
-        ParametricResonance.ForcedOrbit.critQ
+        ParametricResonance.BlockAveraging.critQ
           ((linkCore ω0 H D ωc τ kq X δ0 E0 V0).left (Ω * I)))).map (algebraMap ℝ ℂ)) < 1)
     (Vh : ℝ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
     (hs : ((linkCore ω0 H D ωc τ kq X δ0 E0 V0).left (Ω * I) ⬝ᵥ

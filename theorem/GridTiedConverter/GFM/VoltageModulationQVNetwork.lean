@@ -416,12 +416,6 @@ response at `2jΩ`. Then `Re λ₁ < 0` and `|g_V/2| < |λ₁|` (`g_V = u A₁(z
             (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   have hm : matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)) :=
     c.matX_nfield R X ωb _ _ _ _
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz' : (((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
       (matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
         c.nz R X ωb δ0 E0 V0 Ω Vh =
@@ -431,10 +425,11 @@ response at `2jΩ`. Then `Re λ₁ < 0` and `|g_V/2| < |λ₁|` (`g_V = u A₁(z
     rw [hm, hb]; exact c.nz_eq R X ωb hΩ.ne' hstab Vh
   have hA1 := c.smA1_nfield R X ωb δ0 E0 V0 Vh (c.nz R X ωb δ0 E0 V0 Ω Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
-    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz' A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, hA1]; exact hg
+    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+      hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz' A0' hs ?_
+  rw [hA1]; exact hg
 
 /-- The dynamic-network core, end-to-end, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_net_unstable
@@ -461,12 +456,6 @@ response at `2jΩ`. Then `Re λ₁ < 0` and `|g_V/2| < |λ₁|` (`g_V = u A₁(z
           (y t)) (2 * Real.pi / (2 * Ω)) := by
   have hm : matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)) :=
     c.matX_nfield R X ωb _ _ _ _
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz' : (((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
       (matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
         c.nz R X ωb δ0 E0 V0 Ω Vh =
@@ -476,9 +465,11 @@ response at `2jΩ`. Then `Re λ₁ < 0` and `|g_V/2| < |λ₁|` (`g_V = u A₁(z
     rw [hm, hb]; exact c.nz_eq R X ωb hΩ.ne' hstab Vh
   have hA1 := c.smA1_nfield R X ωb δ0 E0 V0 Vh (c.nz R X ωb δ0 E0 V0 Ω Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
-    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz' A0' ?_
-  rw [hL, hR, hA1]; exact hg
+    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+      hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz' A0' ?_
+  rw [hA1]; exact hg
 
 /-- The dynamic-network core: the forced orbit exists and is locally exponentially stable for the
 nonlinear driven system. -/
@@ -504,12 +495,6 @@ nonlinear driven system. -/
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   have hm : matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)) :=
     c.matX_nfield R X ωb _ _ _ _
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz' : (((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
       (matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
         c.nz R X ωb δ0 E0 V0 Ω Vh =
@@ -519,10 +504,11 @@ nonlinear driven system. -/
     rw [hm, hb]; exact c.nz_eq R X ωb hΩ.ne' hstab Vh
   have hA1 := c.smA1_nfield R X ωb δ0 E0 V0 Vh (c.nz R X ωb δ0 E0 V0 Ω Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
-    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz' A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, hA1]; exact hg
+    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+      hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz' A0' hs ?_
+  rw [hA1]; exact hg
 
 end DynQV
 end VoltageModulation

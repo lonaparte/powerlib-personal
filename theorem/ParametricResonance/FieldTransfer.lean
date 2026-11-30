@@ -29,6 +29,11 @@ Results.
 * `matX_congr_ball`, `smJ_congr_ball` — fields that agree on a ball have the same Jacobians there.
 * `exists_ball_sat_eq` — an inactive saturation `SpecialFunctions.clampSym M ∘ P` is inactive on a
   ball.
+* `orbit_stable_congr_ball`, `orbit_unstable_congr_ball` — the end-to-end conclusions (forced
+  orbit, multipliers inside the unit circle or Floquet instability) transfer to a field that
+  agrees with `F` on a ball around the operating point; `orbit_stable_shift`,
+  `orbit_unstable_shift` — and from `F` with the perturbation `εA(x − x₀)` to the shifted family
+  `G_ε = F + εA(x − x₀)` with its own Jacobian.
 
 Corrections.
 None: an extension.
@@ -139,5 +144,142 @@ states within `r` of `q₀`, where `z = (x_i, V)`. -/
     have h3 : ‖q.2 - q0.2‖ ≤ ‖q - q0‖ := norm_snd_le (q - q0)
     exact ⟨by linarith, by linarith⟩
   exact SpecialFunctions.clampSym_of_abs_le (hb hd).le
+
+/-! ### Transfer of the end-to-end conclusions -/
+
+/-- The end-to-end stability conclusion transfers between fields that agree on a ball around the
+operating point (an inactive limiter): for small `ε` the orbit tube lies in the ball, where the
+two fields and their Jacobians `smJ` coincide. -/
+@[tmio T, powerlib_foundation] theorem orbit_stable_congr_ball {F G : (X → ℝ) × ℝ → X → ℝ}
+    {q0 : (X → ℝ) × ℝ} {r : ℝ} (hr : 0 < r) (hGF : ∀ q, ‖q - q0‖ < r → G q = F q)
+    {Vh ω T : ℝ} {A0' : Matrix X X ℝ}
+    (h : ∃ k, 0 ≤ k ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
+        ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ k * ε) →
+        (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) →
+        ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+          (Periodic.monodromy (fun t => smJ F q0 Vh ω A0' ε t (y t)) T 0).map
+            (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) :
+    ∃ k, 0 ≤ k ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
+        ∀ t, HasDerivAt y (G (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ k * ε) →
+        (∀ t, HasDerivAt y (G (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) →
+        ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+          (Periodic.monodromy (fun t => smJ G q0 Vh ω A0' ε t (y t)) T 0).map
+            (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
+  obtain ⟨k, hk, h1, h2⟩ := h
+  have hin := eventually_tube q0 hr k Vh
+  refine ⟨k, hk, (h1.and hin).mono fun ε ⟨⟨y, hy1, hy2, hy3⟩, hε⟩ =>
+    ⟨y, hy1, hy2, fun t => ?_⟩, (h2.and hin).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 μ v hv hμ =>
+      h y hy1 hy2 (fun t => ?_) μ v hv ?_⟩
+  · rw [hGF _ (hε (y t) _ (hy2 t) (Real.abs_cos_le_one _))]; exact hy3 t
+  · rw [← hGF _ (hε (y t) _ (hy2 t) (Real.abs_cos_le_one _))]; exact hy3 t
+  · rwa [smJ_congr_ball hGF Vh ω A0' ε y fun t => hε (y t) _ (hy2 t) (Real.abs_cos_le_one _)]
+      at hμ
+
+/-- The end-to-end instability conclusion transfers between fields that agree on a ball around
+the operating point. -/
+@[tmio T, powerlib_foundation] theorem orbit_unstable_congr_ball {F G : (X → ℝ) × ℝ → X → ℝ}
+    {q0 : (X → ℝ) × ℝ} {r : ℝ} (hr : 0 < r) (hGF : ∀ q, ‖q - q0‖ < r → G q = F q)
+    {Vh ω T : ℝ} {A0' : Matrix X X ℝ}
+    (h : ∃ k, 0 ≤ k ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
+        ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ k * ε) →
+        (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) →
+        Periodic.FloquetUnstable (fun t => smJ F q0 Vh ω A0' ε t (y t)) T) :
+    ∃ k, 0 ≤ k ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
+        ∀ t, HasDerivAt y (G (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ k * ε) →
+        (∀ t, HasDerivAt y (G (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) →
+        Periodic.FloquetUnstable (fun t => smJ G q0 Vh ω A0' ε t (y t)) T := by
+  obtain ⟨k, hk, h1, h2⟩ := h
+  have hin := eventually_tube q0 hr k Vh
+  refine ⟨k, hk, (h1.and hin).mono fun ε ⟨⟨y, hy1, hy2, hy3⟩, hε⟩ =>
+    ⟨y, hy1, hy2, fun t => ?_⟩, (h2.and hin).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 => ?_⟩
+  · rw [hGF _ (hε (y t) _ (hy2 t) (Real.abs_cos_le_one _))]; exact hy3 t
+  · rw [smJ_congr_ball hGF Vh ω A0' ε y fun t => hε (y t) _ (hy2 t) (Real.abs_cos_le_one _)]
+    exact h y hy1 hy2 fun t => by
+      rw [← hGF _ (hε (y t) _ (hy2 t) (Real.abs_cos_le_one _))]; exact hy3 t
+
+/-- The end-to-end stability conclusion for `F` with the perturbation `εA(x − x₀)` is the
+conclusion for the shifted family `G_ε = F + εA(x − x₀)` (a parameter change `p → p + εp₁`),
+with the true Jacobian of `G_ε`; `F` differentiable on a ball around the operating point. -/
+@[tmio T, powerlib_foundation] theorem orbit_stable_shift {F : (X → ℝ) × ℝ → X → ℝ}
+    {G : ℝ → (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} {A : Matrix X X ℝ}
+    (hG : ∀ ε x V, G ε (x, V) = F (x, V) + ε • (A *ᵥ (x - q0.1))) {r : ℝ} (hr : 0 < r)
+    (hF : ∀ q, ‖q - q0‖ < r → DifferentiableAt ℝ F q) {Vh ω T : ℝ}
+    (h : ∃ k, 0 ≤ k ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
+        ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ k * ε) →
+        (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A *ᵥ y t)) t) →
+        ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+          (Periodic.monodromy (fun t => smJ F q0 Vh ω A ε t (y t)) T 0).map
+            (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) :
+    ∃ k, 0 ≤ k ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
+        ∀ t, HasDerivAt y (G ε (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t)))) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ k * ε) →
+        (∀ t, HasDerivAt y (G ε (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t)))) t) →
+        ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+          (Periodic.monodromy (fun t => matX (G ε)
+            (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t)))) T 0).map
+            (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
+  obtain ⟨k, hk, h1, h2⟩ := h
+  have hin := eventually_tube q0 hr k Vh
+  have e : ∀ ε (y : X → ℝ) (V : ℝ), G ε (q0.1 + y, V) = F (q0.1 + y, V) + ε • (A *ᵥ y) :=
+    fun ε y V => by rw [hG, add_sub_cancel_left]
+  refine ⟨k, hk, h1.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
+    (h2.and hin).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 μ v hv hμ =>
+      h y hy1 hy2 (fun t => ?_) μ v hv ?_⟩
+  · rw [e]; exact hy3 t
+  · rw [← e]; exact hy3 t
+  · rwa [smJ_shift q0 (hG ε) Vh ω y fun t =>
+      hF _ (hε (y t) _ (hy2 t) (Real.abs_cos_le_one _))]
+
+/-- The end-to-end instability conclusion for `F` with the perturbation `εA(x − x₀)` is the
+conclusion for the shifted family `G_ε = F + εA(x − x₀)`. -/
+@[tmio T, powerlib_foundation] theorem orbit_unstable_shift {F : (X → ℝ) × ℝ → X → ℝ}
+    {G : ℝ → (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} {A : Matrix X X ℝ}
+    (hG : ∀ ε x V, G ε (x, V) = F (x, V) + ε • (A *ᵥ (x - q0.1))) {r : ℝ} (hr : 0 < r)
+    (hF : ∀ q, ‖q - q0‖ < r → DifferentiableAt ℝ F q) {Vh ω T : ℝ}
+    (h : ∃ k, 0 ≤ k ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
+        ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ k * ε) →
+        (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A *ᵥ y t)) t) →
+        Periodic.FloquetUnstable (fun t => smJ F q0 Vh ω A ε t (y t)) T) :
+    ∃ k, 0 ≤ k ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
+        ∀ t, HasDerivAt y (G ε (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t)))) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ k * ε) →
+        (∀ t, HasDerivAt y (G ε (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t)))) t) →
+        Periodic.FloquetUnstable (fun t => matX (G ε)
+          (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t)))) T := by
+  obtain ⟨k, hk, h1, h2⟩ := h
+  have hin := eventually_tube q0 hr k Vh
+  have e : ∀ ε (y : X → ℝ) (V : ℝ), G ε (q0.1 + y, V) = F (q0.1 + y, V) + ε • (A *ᵥ y) :=
+    fun ε y V => by rw [hG, add_sub_cancel_left]
+  refine ⟨k, hk, h1.mono fun ε ⟨y, hy1, hy2, hy3⟩ => ⟨y, hy1, hy2, fun t => ?_⟩,
+    (h2.and hin).mono fun ε ⟨h, hε⟩ y hy1 hy2 hy3 => ?_⟩
+  · rw [e]; exact hy3 t
+  · rw [← smJ_shift q0 (hG ε) Vh ω y fun t => hF _ (hε (y t) _ (hy2 t) (Real.abs_cos_le_one _))]
+    exact h y hy1 hy2 fun t => by rw [← e]; exact hy3 t
 
 end powerlib.ParametricResonance.ForcedOrbit

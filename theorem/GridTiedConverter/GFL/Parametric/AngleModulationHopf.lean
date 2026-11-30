@@ -315,18 +315,14 @@ forced orbit with all Floquet multipliers inside the unit circle. -/
     have := p.field_xs hsd
     rw [p.field_eq_afield _ 0] at this
     simpa using this
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hLm, hRm, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX p.afield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [p.matX_afield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := p.hz_afield hsd (ω := 2 * Ω) hD2
   have hA1 := p.smA1_afield hsd (p.zc (((2 * Ω : ℝ) : ℂ) * I))
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable (p.contDiffAt_afield hq0) hF0
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_ ?_
-  · rw [hLm, hRm]; exact hs
-  · rw [hLm, hRm, hA1]; exact hg
+    hΩ
+    ((p.matX_afield_xs hsd) ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4)
+      (m := 2) rfl hΩ.ne' hr hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz A0' hs ?_
+  rw [hA1]; exact hg
 
 /-- The GFL converter under the grid-angle variation, end-to-end, parametric instability:
 `|λ₁| < |g_m/2|`. -/
@@ -356,17 +352,14 @@ forced orbit with all Floquet multipliers inside the unit circle. -/
     have := p.field_xs hsd
     rw [p.field_eq_afield _ 0] at this
     simpa using this
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hLm, hRm, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX p.afield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [p.matX_afield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := p.hz_afield hsd (ω := 2 * Ω) hD2
   have hA1 := p.smA1_afield hsd (p.zc (((2 * Ω : ℝ) : ℂ) * I))
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable (p.contDiffAt_afield hq0)
-    hF0 (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_
-  rw [hLm, hRm, hA1]; exact hg
+    hF0 hΩ
+    ((p.matX_afield_xs hsd) ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4)
+      (m := 2) rfl hΩ.ne' hr hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz A0' ?_
+  rw [hA1]; exact hg
 
 /-- The GFL converter under the grid-angle variation, end-to-end: the forced orbit exists and is
 locally exponentially stable for the nonlinear driven system. -/
@@ -395,18 +388,13 @@ locally exponentially stable for the nonlinear driven system. -/
     have := p.field_xs hsd
     rw [p.field_eq_afield _ 0] at this
     simpa using this
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hLm, hRm, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX p.afield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
-    rw [p.matX_afield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := p.hz_afield hsd (ω := 2 * Ω) hD2
   have hA1 := p.smA1_afield hsd (p.zc (((2 * Ω : ℝ) : ℂ) * I))
-  refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable (p.contDiffAt_afield hq0) hF0
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_ ?_
-  · rw [hLm, hRm]; exact hs
-  · rw [hLm, hRm, hA1]; exact hg
+  refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable (p.contDiffAt_afield hq0) hF0 hΩ
+    ((p.matX_afield_xs hsd) ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4)
+      (m := 2) rfl hΩ.ne' hr hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    hz A0' hs ?_
+  rw [hA1]; exact hg
 
 end Params
 end powerlib.GFL.Parametric.AngleModulation

@@ -8,7 +8,8 @@ chart) or the injected active and reactive power (PQV chart). The synchronizing 
 (`VoltageModulation.Core`, general `C³` power map `P(δ, V)` of the Thevenin source) is driven by
 a chart `Φ` of the magnitude and the angle of the Thevenin source at the port
 (`reparam psfield Φ`); the end-to-end theorems are the Core instances of
-`PortDisturbance.orbit_phasor_port_three_stable`, `_unstable` and `_exp_stable`, as for the other
+`PortDisturbance.orbit_phasor_port_stable`, `_unstable` and `_exp_stable` with the three-state
+modal coordinates `BlockAveraging.stable_modal_three`, as for the other
 GFM models in `VoltageModulationPortVariants`. For a chart with Thevenin amplitudes `(V̂, θ̂)`:
 * the relative angle `z_δ = z_V,δ V̂ − S(s) θ̂`;
 * the single modulated element `(P_f, δ)`: `ω_c(P_δδ z_δ + P_δV V̂)`;
@@ -87,8 +88,10 @@ Floquet multipliers inside the unit circle. -/
     rw [c.matX_sfield hP, c.sjac_eq hPδ]
   rw [← hm] at hr hu hr3 hu3
   rw [Element.pump] at hg
-  exact PortDisturbance.orbit_phasor_port_three_stable (c.contDiff_sfield hP _).contDiffAt
-    (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3
+  exact PortDisturbance.orbit_phasor_port_stable (c.contDiff_sfield hP _).contDiffAt
+    (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ
+    (BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3
+      (by positivity))
     (c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ) A0' hs
     (by rw [c.smA1_sfield hP hPδδ hPδV]; exact hg)
 
@@ -123,8 +126,10 @@ Floquet multipliers inside the unit circle. -/
     rw [c.matX_sfield hP, c.sjac_eq hPδ]
   rw [← hm] at hr hu hr3 hu3
   rw [Element.pump] at hg
-  exact PortDisturbance.orbit_phasor_port_three_unstable (c.contDiff_sfield hP _).contDiffAt
-    (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3
+  exact PortDisturbance.orbit_phasor_port_unstable (c.contDiff_sfield hP _).contDiffAt
+    (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ
+    (BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3
+      (by positivity))
     (c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ) A0'
     (by rw [c.smA1_sfield hP hPδδ hPδV]; exact hg)
 
@@ -157,8 +162,10 @@ Floquet multipliers inside the unit circle. -/
     rw [c.matX_sfield hP, c.sjac_eq hPδ]
   rw [← hm] at hr hu hr3 hu3
   rw [Element.pump] at hg
-  exact PortDisturbance.orbit_phasor_port_three_exp_stable (c.contDiff_sfield hP _).contDiffAt
-    (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3
+  exact PortDisturbance.orbit_phasor_port_exp_stable (c.contDiff_sfield hP _).contDiffAt
+    (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ
+    (BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3
+      (by positivity))
     (c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ) A0' hs
     (by rw [c.smA1_sfield hP hPδδ hPδV]; exact hg)
 

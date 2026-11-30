@@ -23,7 +23,10 @@ Scope.
   `LinearSystems.IsHurwitz`; it is invariant under negation (`schurStable_neg_iff`).
   `schurStable_iff_spectralRadius_lt_one` connects it with the
   Banach-algebra spectral radius, through `mem_spectrum_iff_exists_eigvec` (the spectrum of a
-  complex matrix over any finite index type is its set of eigenvalues).
+  complex matrix over any finite index type is its set of eigenvalues) and
+  `spectralRadius_lt_one_iff_eig` (spectral radius below one iff every eigenvalue is in the open
+  unit disk, any finite index type); `isUnit_one_sub_of_spectralRadius_lt_one` (then `I − E` is
+  invertible).
 * These are general mathematics: foundation results.
 
 Source: work-sync theory/T-numerical-integration.md §2.7 (discrete recursion
@@ -123,35 +126,48 @@ open scoped Matrix.Norms.Frobenius
     exact Module.End.hasEigenvalue_of_hasEigenvector
       ⟨Module.End.mem_eigenspace_iff.mpr (by simpa [Matrix.toLin'_apply] using hMv), hv⟩
 
+/-- A complex square matrix (any finite index type) has spectral radius below one exactly when
+every eigenvalue lies in the open unit disk. -/
+@[tmio T, powerlib_foundation] theorem spectralRadius_lt_one_iff_eig {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (M : Matrix ι ι ℂ) :
+    spectralRadius ℂ M < 1 ↔ ∀ (μ : ℂ) (v : ι → ℂ), v ≠ 0 → M *ᵥ v = μ • v → ‖μ‖ < 1 := by
+  constructor
+  · intro h μ v hv hMv
+    by_contra hμ
+    have hle : spectralRadius ℂ M < ‖μ‖₊ := h.trans_le (by exact_mod_cast not_lt.1 hμ)
+    exact (mem_spectrum_iff_exists_eigvec.2 ⟨v, hv, hMv⟩)
+      (spectrum.mem_resolventSet_of_spectralRadius_lt hle)
+  · intro h
+    rcases isEmpty_or_nonempty ι with hι | hι
+    · rw [Subsingleton.elim M 0, spectrum.spectralRadius_zero]
+      exact zero_lt_one
+    · have h1 : ((1 : NNReal) : ENNReal) = 1 := rfl
+      rw [← h1]
+      refine spectrum.spectralRadius_lt_of_forall_lt _ fun z hz => ?_
+      obtain ⟨v, hv, hMv⟩ := mem_spectrum_iff_exists_eigvec.1 hz
+      exact_mod_cast h z v hv hMv
+
 /-- Schur stability is exactly spectral radius below one (spectral radius of the
 complexification in the Banach algebra of complex matrices). -/
 @[tmio T, powerlib_foundation] theorem schurStable_iff_spectralRadius_lt_one
     (Φ : Matrix (Fin n) (Fin n) ℝ) :
-    SchurStable Φ ↔ spectralRadius ℂ (Φ.map (algebraMap ℝ ℂ)) < 1 := by
-  constructor
-  · intro h
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · rw [Subsingleton.elim (Φ.map (algebraMap ℝ ℂ)) 0, spectrum.spectralRadius_zero]
-      exact zero_lt_one
-    · have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
-      have h1 : ((1 : NNReal) : ENNReal) = 1 := rfl
-      rw [← h1]
-      apply spectrum.spectralRadius_lt_of_forall_lt
-      intro z hz
-      rw [mem_spectrum_iff_exists_eigvec] at hz
-      obtain ⟨v, hv, hMv⟩ := hz
-      have := h z v hv hMv
-      exact_mod_cast this
-  · intro h μ v hv hMv
-    have hz : μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)) := by
-      rw [mem_spectrum_iff_exists_eigvec]
-      exact ⟨v, hv, hMv⟩
-    have hle : (‖μ‖₊ : ENNReal) ≤ spectralRadius ℂ (Φ.map (algebraMap ℝ ℂ)) := by
-      rw [spectralRadius_eq_of_unital]
-      exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ))) =>
-        (‖k‖₊ : ENNReal)) μ hz
-    have hlt : (‖μ‖₊ : ENNReal) < 1 := hle.trans_lt h
-    exact_mod_cast hlt
+    SchurStable Φ ↔ spectralRadius ℂ (Φ.map (algebraMap ℝ ℂ)) < 1 :=
+  (spectralRadius_lt_one_iff_eig _).symm
+
+/-- A real matrix whose complexification has spectral radius below one has `I − E` invertible:
+`1` is in the resolvent set. -/
+@[tmio T, powerlib_foundation] theorem isUnit_one_sub_of_spectralRadius_lt_one {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {E : Matrix ι ι ℝ}
+    (h : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1) : IsUnit (1 - E) := by
+  have h1 := spectrum.mem_resolventSet_of_spectralRadius_lt (k := (1 : ℂ))
+    (by rwa [nnnorm_one, ENNReal.coe_one])
+  rw [spectrum.mem_resolventSet_iff, Algebra.algebraMap_eq_smul_one, one_smul,
+    Matrix.isUnit_iff_isUnit_det] at h1
+  have hmap : (1 : Matrix ι ι ℂ) - E.map (algebraMap ℝ ℂ) = (1 - E).map (algebraMap ℝ ℂ) := by
+    ext i j; simp [Matrix.one_apply]; split_ifs <;> simp
+  rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, isUnit_iff_ne_zero, map_ne_zero] at h1
+  rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+  exact h1
 
 end Spectral
 
