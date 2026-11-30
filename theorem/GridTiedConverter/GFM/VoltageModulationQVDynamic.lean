@@ -24,16 +24,20 @@ the dynamic Q–V loop and the voltage excitation are new.
 Results.
 * `A0r`, `Bv`, `A1` — the state matrix, the voltage input and the modulation (rows `P_f` and `E`).
 * `lag`, `Keff`, `PVeff`, `charF`, `charFd`, `hasDerivAt_charF`, `charF_clear` — the
-  characteristic function `F(s) = s(s + a)(s + ω_c) + ω₀ω_c K_eff(s)/(2H)` and its derivative.
+  characteristic function `F(s) = s(s + a)(s + ω_c) + ω₀ω_c K_eff(s)/(2H)` (`a = D/2H`) and its
+  derivative.
 * `right_eig`, `left_eig`, `left_right` — the eigentriple at a root of `F`; `lag_ne` — the lag
   never vanishes on the imaginary axis.
 * `forcedδ`, `forced`, `forced_eq` — the forced response
   `z_δ = −(ω₀ω_c P_V,eff(s) V/2H)/F(s)`, `z_E = −k_q(Q_δ z_δ + Q_V V)/(τs + b)`.
 * `gV`, `gV_eq` — the voltage pump `u A₁ r̄` element by element.
-* `core3`, `charF_kq_zero`, `gV_kq_zero` — without the Q–V loop the core is the three-state core
-  and its pump is that of `VoltageModulationQV.pump_eq`.
-* `Keff_static`, `PVeff_static` — at `τ = 0` the effective coefficients are the total
-  derivatives along the quasi-static branch `E = E* − k_q(Q − Q*)`.
+* `core3`, `b`, `d0`, `d1` — the three-state core with the same partials, the static loop gain and
+  the constant and coupling terms of the characteristic polynomial.
+* `charF_decoupled`, `d1_decoupled`, `charFd_decoupled`, `gV_kq_zero` — without coupling
+  through the Q–V loop (`k_q P_E = 0`) the characteristic function is the three-state core's;
+  without the loop the pump is that of `VoltageModulationQV.pump_eq`.
+* `loop_static`, `Keff_static`, `PVeff_static` — at `τ = 0` the effective coefficients are the
+  total derivatives along the quasi-static branch `E = E* − k_q(Q − Q*)`.
 
 Corrections.
 None: an extension.
@@ -78,6 +82,10 @@ namespace DynQV
 
 variable (c : DynQV)
 
+/-- The three-state synchronizing core with the same `P_δ`, `P_V`, `P_δδ`, `P_δV`; its `a`,
+`charP`, `charD` are those of the four-state core without the Q–V coupling. -/
+def core3 : Core := ⟨c.ω0, c.H, c.D, c.ωc, c.Pδ, c.PV, c.Pδδ, c.PδV⟩
+
 /-- The state matrix in `(δ, Δω, P_f, E)`. -/
 def A0r : Matrix (Fin 4) (Fin 4) ℝ :=
   !![0, c.ω0, 0, 0;
@@ -97,9 +105,12 @@ def A1 (zδ zE V : ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
     -(c.kq / c.τ) * (c.Qδδ * zδ + c.QδE * zE + c.QδV * V), 0, 0,
       -(c.kq / c.τ) * (c.QδE * zδ + c.QEE * zE + c.QEV * V)]
 
-def a : ℂ := (c.D : ℂ) / (2 * c.H)
 /-- `b = 1 + k_q Q_E`: the static gain of the Q–V loop. -/
 def b : ℝ := 1 + c.kq * c.QE
+/-- `d₀ = ω₀ω_cP_δ/2H`, the constant term `Core.d0` of the core polynomial, as a real number. -/
+def d0 : ℝ := c.ω0 * c.ωc * c.Pδ / (2 * c.H)
+/-- `d₁ = ω₀ω_c k_q P_E Q_δ/2H`: the angle–EMF coupling through the Q–V loop. -/
+def d1 : ℝ := c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H)
 /-- The Q–V lag `τ s + b`. -/
 def lag (s : ℂ) : ℂ := c.τ * s + c.b
 /-- The synchronizing coefficient seen through the Q–V loop, `P_δ − k_q P_E Q_δ/(τ s + b)`. -/
@@ -108,18 +119,17 @@ def Keff (s : ℂ) : ℂ := c.Pδ - c.kq * c.PE * c.Qδ / c.lag s
 def PVeff (s : ℂ) : ℂ := c.PV - c.kq * c.PE * c.QV / c.lag s
 /-- The characteristic function `s(s + a)(s + ω_c) + ω₀ω_c K_eff(s)/(2H)`; its zeros away from
 `s = −b/τ` are the eigenvalues. -/
-def charF (s : ℂ) : ℂ := s * (s + c.a) * (s + c.ωc) + c.ω0 * c.ωc * c.Keff s / (2 * c.H)
+def charF (s : ℂ) : ℂ :=
+  s * (s + c.core3.a) * (s + c.ωc) + c.ω0 * c.ωc * c.Keff s / (2 * c.H)
 /-- Its derivative. -/
-def charFd (s : ℂ) : ℂ :=
-  3 * s ^ 2 + 2 * (c.a + c.ωc) * s + c.a * c.ωc +
-    c.ω0 * c.ωc * c.τ * c.kq * c.PE * c.Qδ / (2 * c.H * c.lag s ^ 2)
+def charFd (s : ℂ) : ℂ := c.core3.charD s + c.τ * c.d1 / c.lag s ^ 2
 
 def right (s : ℂ) : Fin 4 → ℂ :=
   ![1, s / c.ω0, -(2 * c.H * s + c.D) * s / c.ω0, -(c.kq * c.Qδ) / c.lag s]
 
 def left (s : ℂ) : Fin 4 → ℂ :=
   let k := -(c.ω0 : ℂ) / (2 * c.H * c.charFd s)
-  ![k * (-(2 * c.H * (s + c.ωc) * (s + c.a)) / c.ω0), k * (-(2 * c.H * (s + c.ωc))), k,
+  ![k * (-(2 * c.H * (s + c.ωc) * (s + c.core3.a)) / c.ω0), k * (-(2 * c.H * (s + c.ωc))), k,
     k * (c.τ * c.ωc * c.PE / c.lag s)]
 
 /-- The forced angle `z_δ = −(ω₀ω_c P_V,eff(s) V/2H)/F(s)`. -/
@@ -139,16 +149,15 @@ def forced (s V : ℂ) : Fin 4 → ℂ :=
     have := (hinv.const_mul (-(c.kq * c.PE * c.Qδ : ℂ))).const_add (c.Pδ : ℂ)
     convert this using 1
     funext x; simp [Keff, div_eq_mul_inv]; ring
-  have hp : HasDerivAt (fun x : ℂ => x * (x + c.a) * (x + c.ωc))
-      (3 * s ^ 2 + 2 * (c.a + c.ωc) * s + c.a * c.ωc) s := by
-    have h1 := (((hasDerivAt_id' s).mul ((hasDerivAt_id' s).add_const c.a)).mul
+  have hp : HasDerivAt (fun x : ℂ => x * (x + c.core3.a) * (x + c.ωc)) (c.core3.charD s) s := by
+    have h1 := (((hasDerivAt_id' s).mul ((hasDerivAt_id' s).add_const c.core3.a)).mul
       ((hasDerivAt_id' s).add_const (c.ωc : ℂ)))
     convert h1 using 1
-    simp only [Pi.mul_apply]; ring
+    simp only [Core.charD, Pi.mul_apply]; simp [core3]; ring
   have := hp.add (hK.const_mul ((c.ω0 * c.ωc : ℂ) / (2 * c.H)))
   convert this using 1
   · funext x; simp [charF]; ring
-  · simp only [charFd]; field_simp
+  · simp only [charFd, d1]; push_cast; field_simp
 
 /-- The characteristic function with the denominators cleared:
 `2H (τs + b) F(s) = s(2Hs + D)(s + ω_c)(τs + b) + ω₀ω_c(P_δ(τs + b) − k_q P_E Q_δ)`. -/
@@ -156,7 +165,7 @@ def forced (s V : ℂ) : Fin 4 → ℂ :=
     2 * c.H * c.lag s * c.charF s = s * (2 * c.H * s + c.D) * (s + c.ωc) * c.lag s +
       c.ω0 * c.ωc * (c.Pδ * c.lag s - c.kq * c.PE * c.Qδ) := by
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
-  simp only [charF, Keff, a]
+  simp only [charF, Keff, Core.a, core3]
   field_simp
 
 @[tmio M, powerlib_domain] theorem right_eig {s : ℂ} (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0)
@@ -182,7 +191,8 @@ def forced (s V : ℂ) : Fin 4 → ℂ :=
   have key := c.charF_clear hH hl
   rw [hs, mul_zero] at key
   funext j
-  fin_cases j <;> simp [A0r, left, vecMul, dotProduct, Fin.sum_univ_four, a] <;> field_simp
+  fin_cases j <;> simp [A0r, left, vecMul, dotProduct, Fin.sum_univ_four, Core.a, core3] <;>
+    field_simp
   · congr 1; linear_combination key
   · ring
   · ring
@@ -194,7 +204,7 @@ def forced (s V : ℂ) : Fin 4 → ℂ :=
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   calc c.left s ⬝ᵥ c.right s = c.charFd s / c.charFd s := by
         conv_rhs => arg 1; rw [charFd]
-        simp [left, right, dotProduct, Fin.sum_univ_four, a]
+        simp [left, right, dotProduct, Fin.sum_univ_four, Core.charD, Core.a, core3, d1]
         field_simp
         ring
     _ = 1 := div_self hd
@@ -245,13 +255,22 @@ through those of `Q`, each on the angle and EMF components `1`, `r̄_E` of `r̄`
 
 /-! ### Reductions -/
 
-/-- The three-state synchronizing core with the same `P_δ`, `P_V`, `P_δδ`, `P_δV`. -/
-def core3 : Core := ⟨c.ω0, c.H, c.D, c.ωc, c.Pδ, c.PV, c.Pδδ, c.PδV⟩
-
-/-- Without the Q–V loop (`k_q = 0`) the characteristic function is that of the three-state core. -/
-@[tmio M, powerlib_domain] theorem charF_kq_zero (h : c.kq = 0) (s : ℂ) :
+/-- Without coupling through the Q–V loop (`k_q P_E = 0`: no loop, or an EMF that does not move
+the power) the characteristic function is that of the three-state core. -/
+@[tmio M, powerlib_domain] theorem charF_decoupled (h : c.kq * c.PE = 0) (s : ℂ) :
     c.charF s = c.core3.charP s := by
-  simp [charF, Keff, h, Core.charP, Core.d0, a, Core.a, core3]
+  have h' : (c.kq : ℂ) * c.PE = 0 := by exact_mod_cast h
+  simp [charF, Keff, h', Core.charP, Core.d0, core3]
+
+/-- Without coupling through the Q–V loop the coupling term vanishes, `d₁ = 0`. -/
+@[tmio M, powerlib_domain] theorem d1_decoupled (h : c.kq * c.PE = 0) : c.d1 = 0 := by
+  rw [d1, show c.ω0 * c.ωc * c.kq * c.PE * c.Qδ = c.ω0 * c.ωc * (c.kq * c.PE) * c.Qδ by ring, h]
+  simp
+
+/-- Its derivative, likewise. -/
+@[tmio M, powerlib_domain] theorem charFd_decoupled (h : c.kq * c.PE = 0) (s : ℂ) :
+    c.charFd s = c.core3.charD s := by
+  simp [charFd, c.d1_decoupled h]
 
 /-- Without the Q–V loop the voltage pump is the pump of the three-state core
 (`VoltageModulationQV.pump_eq`). -/
@@ -260,35 +279,33 @@ def core3 : Core := ⟨c.ω0, c.H, c.D, c.ωc, c.Pδ, c.PV, c.Pδδ, c.PδV⟩
       (c.core3.left (Ω * I)) (c.core3.right (Ω * I)) := by
   rw [gV_eq]
   simp [Element.pump, Core.A1, Core.left, Core.right, left, right, forced, forcedδ,
-    Core.forcedVδ, PVeff, Keff, charF, Core.charP, charFd, Core.charD, h, core3, a, Core.a,
+    Core.forcedVδ, PVeff, Keff, charF, Core.charP, charFd, Core.charD, h, core3, d1, Core.a,
     Core.d0, dotProduct, mulVec, Fin.sum_univ_three]
+
+/-- At `τ = 0` the Q–V loop is static: `k_q P_E Y/(τs + b) = −P_E e` for the slope
+`e = −k_q(Y + Q_E e)` of the quasi-static branch `E = E* − k_q(Q − Q*)` along a variable whose
+`Q`-sensitivity is `Y`. -/
+@[tmio M, powerlib_domain] theorem loop_static (hτ : c.τ = 0) (hb : c.b ≠ 0) {Y e : ℝ}
+    (he : e = -(c.kq * (Y + c.QE * e))) (s : ℂ) :
+    (c.kq : ℂ) * c.PE * Y / c.lag s = -(c.PE * e) := by
+  have hbc : (c.b : ℂ) ≠ 0 := by exact_mod_cast hb
+  have he' : e = -(c.kq * Y) / c.b := by rw [eq_div_iff hb, b]; linear_combination he
+  simp only [lag, hτ, he', Complex.ofReal_zero, zero_mul, zero_add]
+  push_cast
+  field_simp
 
 /-- The quasi-static limit `τ = 0`: the effective synchronizing coefficient is the total
 derivative `P_δ + P_E E_δ` along the branch `E = E* − k_q(Q − Q*)`, whose slope solves
 `E_δ = −k_q(Q_δ + Q_E E_δ)`. -/
 @[tmio M, powerlib_domain] theorem Keff_static (hτ : c.τ = 0) (hb : c.b ≠ 0) {e : ℝ}
     (he : e = -(c.kq * (c.Qδ + c.QE * e))) (s : ℂ) : c.Keff s = c.Pδ + c.PE * e := by
-  have hbc : (c.b : ℂ) ≠ 0 := by exact_mod_cast hb
-  have he' : e = -(c.kq * c.Qδ) / c.b := by
-    rw [eq_div_iff hb, b]; linear_combination (1 + c.kq * c.QE) * he - c.kq * c.QE * he + he * 0
-  have hi : (c.b : ℂ) * (c.b : ℂ)⁻¹ = 1 := mul_inv_cancel₀ hbc
-  simp only [Keff, lag, hτ, he']
-  push_cast
-  field_simp
-  linear_combination (-(c.kq * c.PE * c.Qδ : ℂ)) * hi
+  rw [Keff, c.loop_static hτ hb he s]; ring
 
 /-- The quasi-static limit `τ = 0`: the effective voltage sensitivity is the total derivative
 `P_V + P_E E_V` along the quasi-static Q–V branch, `E_V = −k_q(Q_V + Q_E E_V)`. -/
 @[tmio M, powerlib_domain] theorem PVeff_static (hτ : c.τ = 0) (hb : c.b ≠ 0) {e : ℝ}
     (he : e = -(c.kq * (c.QV + c.QE * e))) (s : ℂ) : c.PVeff s = c.PV + c.PE * e := by
-  have hbc : (c.b : ℂ) ≠ 0 := by exact_mod_cast hb
-  have he' : e = -(c.kq * c.QV) / c.b := by
-    rw [eq_div_iff hb, b]; linear_combination he
-  have hi : (c.b : ℂ) * (c.b : ℂ)⁻¹ = 1 := mul_inv_cancel₀ hbc
-  simp only [PVeff, lag, hτ, he']
-  push_cast
-  field_simp
-  linear_combination (-(c.kq * c.PE * c.QV : ℂ)) * hi
+  rw [PVeff, c.loop_static hτ hb he s]; ring
 
 end DynQV
 end VoltageModulation

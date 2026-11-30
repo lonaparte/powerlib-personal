@@ -28,8 +28,9 @@ Results.
 * `gVf`, `rhoEfff`, `gVf_compact` — `g_V = −(ω₀ω_c/(2H F'(jΩ))) ρ_eff`.
 * `charP5`, `charP5d`, `c2f`, `c1f`, `c0f`, `charP5_eq`, `charP5d_eq`, `charP5_factor`,
   `charP5d_factor`, `eigf_cases`, `cubicf_ne`, `hopff_facts`, `hopff_simple`, `eigf_stable` — the
-  quintic, its factorization, and the stability of the other modes (`Criteria.cubic_roots_re_neg_of`).
-* `portf`, `qfieldf`, `contDiff_portf`, `contDiff_qfieldf`, `qjacf`, `matX_qfieldf`, `qxeqf`,
+  quintic, its factorization (Hopf facts through `ForcedOrbit.hopf_of_cleared`), and the stability
+  of the other modes (`Criteria.cubic_hurwitz`).
+* `qfieldf` (on `port`), `contDiff_qfieldf`, `qjacf`, `matX_qfieldf`, `qxeqf`,
   `qfieldf_eq_zero`, `qjacf_eq`, `fderivW_qfieldf`, `smDx_qfieldf`, `smM1_qfieldf`,
   `smA1_qfieldf`, `zorbf_qfieldf` — the smooth field.
 * `orbit_qvf_hopf_stable`, `orbit_qvf_hopf_unstable`, `orbit_qvf_hopf_exp_stable`,
@@ -89,11 +90,10 @@ def Kf (s : ℂ) : ℂ := c.Pδ - c.kq * ωq * c.PE * c.Qδ / c.lagf ωq s
 /-- The effective voltage sensitivity `P_V − k_q ω_q P_E Q_V/L(s)`. -/
 def PVf (s : ℂ) : ℂ := c.PV - c.kq * ωq * c.PE * c.QV / c.lagf ωq s
 
-def charFf (s : ℂ) : ℂ := s * (s + c.a) * (s + c.ωc) + c.ω0 * c.ωc * c.Kf ωq s / (2 * c.H)
+def charFf (s : ℂ) : ℂ :=
+  s * (s + c.core3.a) * (s + c.ωc) + c.ω0 * c.ωc * c.Kf ωq s / (2 * c.H)
 
-def charFfd (s : ℂ) : ℂ :=
-  3 * s ^ 2 + 2 * (c.a + c.ωc) * s + c.a * c.ωc +
-    c.ω0 * c.ωc * c.kq * ωq * c.PE * c.Qδ * c.lagfd ωq s / (2 * c.H * c.lagf ωq s ^ 2)
+def charFfd (s : ℂ) : ℂ := c.core3.charD s + ωq * c.d1 * c.lagfd ωq s / c.lagf ωq s ^ 2
 
 def rightf (s : ℂ) : Fin 5 → ℂ :=
   ![1, s / c.ω0, -(2 * c.H * s + c.D) * s / c.ω0, -(c.kq * ωq * c.Qδ) / c.lagf ωq s,
@@ -101,7 +101,7 @@ def rightf (s : ℂ) : Fin 5 → ℂ :=
 
 def leftf (s : ℂ) : Fin 5 → ℂ :=
   let k := -(c.ω0 : ℂ) / (2 * c.H * c.charFfd ωq s)
-  ![k * (-(2 * c.H * (s + c.ωc) * (s + c.a)) / c.ω0), k * (-(2 * c.H * (s + c.ωc))), k,
+  ![k * (-(2 * c.H * (s + c.ωc) * (s + c.core3.a)) / c.ω0), k * (-(2 * c.H * (s + c.ωc))), k,
     k * (c.τ * c.ωc * c.PE * (s + ωq) / c.lagf ωq s), k * (-(c.kq * c.ωc * c.PE) / c.lagf ωq s)]
 
 def forcedfδ (s V : ℂ) : ℂ := -(c.ω0 * c.ωc * c.PVf ωq s * V / (2 * c.H)) / c.charFf ωq s
@@ -116,7 +116,7 @@ def forcedf (s V : ℂ) : Fin 5 → ℂ :=
     2 * c.H * c.lagf ωq s * c.charFf ωq s = s * (2 * c.H * s + c.D) * (s + c.ωc) * c.lagf ωq s +
       c.ω0 * c.ωc * (c.Pδ * c.lagf ωq s - c.kq * ωq * c.PE * c.Qδ) := by
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
-  simp only [charFf, Kf, a]
+  simp only [charFf, Kf, Core.a, core3]
   field_simp
 
 @[tmio M, powerlib_domain] theorem rightf_eig {s : ℂ} (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0)
@@ -143,7 +143,8 @@ def forcedf (s V : ℂ) : Fin 5 → ℂ :=
   have key := c.charFf_clear ωq hH hl
   rw [hs, mul_zero] at key
   funext j
-  fin_cases j <;> simp [A0f, leftf, vecMul, dotProduct, Fin.sum_univ_five, a] <;> field_simp
+  fin_cases j <;> simp [A0f, leftf, vecMul, dotProduct, Fin.sum_univ_five, Core.a, core3] <;>
+    field_simp
   · congr 1; linear_combination key
   · ring
   · ring
@@ -156,7 +157,7 @@ def forcedf (s V : ℂ) : Fin 5 → ℂ :=
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   calc c.leftf ωq s ⬝ᵥ c.rightf ωq s = c.charFfd ωq s / c.charFfd ωq s := by
         conv_rhs => arg 1; rw [charFfd]
-        simp [leftf, rightf, dotProduct, Fin.sum_univ_five, a, lagfd]
+        simp [leftf, rightf, dotProduct, Fin.sum_univ_five, Core.charD, Core.a, core3, d1, lagfd]
         field_simp
         ring
     _ = 1 := div_self hd
@@ -214,14 +215,10 @@ def rhoEfff (Ω Vh : ℝ) : ℂ :=
 /-! ### The quintic and its factorization at the Hopf point -/
 
 /-- The characteristic quintic `L(s)(s(s + a)(s + ω_c) + d₀) − ω_q d₁`. -/
-def charP5 (s : ℂ) : ℂ :=
-  c.lagf ωq s * (s * (s + c.a) * (s + c.ωc) + c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-    ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H))
+def charP5 (s : ℂ) : ℂ := c.lagf ωq s * c.core3.charP s - ωq * c.d1
 
 /-- Its derivative. -/
-def charP5d (s : ℂ) : ℂ :=
-  c.lagfd ωq s * (s * (s + c.a) * (s + c.ωc) + c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-    c.lagf ωq s * (3 * s ^ 2 + 2 * (c.a + c.ωc) * s + c.a * c.ωc)
+def charP5d (s : ℂ) : ℂ := c.lagfd ωq s * c.core3.charP s + c.lagf ωq s * c.core3.charD s
 
 /-- The cubic factor `τs³ + c₂s² + c₁s + c₀`: `c₂`. -/
 def c2f : ℝ := c.τ * (c.D / (2 * c.H) + c.ωc) + (c.τ * ωq + 1)
@@ -233,18 +230,20 @@ def c1f (Ω : ℝ) : ℝ :=
 
 /-- `c₀`. -/
 def c0f (Ω : ℝ) : ℝ :=
-  c.τ * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) + (c.τ * ωq + 1) * (c.D / (2 * c.H) * c.ωc) +
+  c.τ * c.d0 + (c.τ * ωq + 1) * (c.D / (2 * c.H) * c.ωc) +
     ωq * c.b * (c.D / (2 * c.H) + c.ωc) - c.c2f ωq * Ω ^ 2
 
 @[tmio M, powerlib_domain] theorem charP5_eq {s : ℂ} (hl : c.lagf ωq s ≠ 0) :
     c.lagf ωq s * c.charFf ωq s = c.charP5 ωq s := by
-  simp only [charFf, Kf, charP5]
+  simp only [charFf, Kf, charP5, Core.charP, Core.d0, core3, d1]
+  push_cast
   field_simp
   ring
 
 @[tmio M, powerlib_domain] theorem charP5d_eq {s : ℂ} (hl : c.lagf ωq s ≠ 0) :
     c.lagfd ωq s * c.charFf ωq s + c.lagf ωq s * c.charFfd ωq s = c.charP5d ωq s := by
-  simp only [charFf, Kf, charFfd, charP5d]
+  simp only [charFf, Kf, charFfd, charP5d, Core.charP, Core.d0, core3, d1]
+  push_cast
   field_simp
   ring
 
@@ -252,28 +251,28 @@ def c0f (Ω : ℝ) : ℝ :=
 `c₀Ω² = l₀d₀ − ω_q d₁` (`l₁ = τω_q + 1`, `l₀ = ω_q b`), the quintic factors as
 `(s² + Ω²)(τs³ + c₂s² + c₁s + c₀)`. -/
 @[tmio M, powerlib_domain] theorem charP5_factor {Ω : ℝ}
-    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc))
-    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-      ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H))) (s : ℂ) :
+    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc))
+    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * c.d0 - ωq * c.d1) (s : ℂ) :
     c.charP5 ωq s = (s ^ 2 + (Ω : ℂ) ^ 2) *
       (c.τ * s ^ 3 + c.c2f ωq * s ^ 2 + c.c1f ωq Ω * s + c.c0f ωq Ω) := by
-  have hA' : ((c.c1f ωq Ω * Ω ^ 2 : ℝ) : ℂ) = (((c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc) : ℝ) : ℂ) := by rw [hA]
-  have hB' : ((c.c0f ωq Ω * Ω ^ 2 : ℝ) : ℂ) = ((ωq * c.b * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-      ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H)) : ℝ) : ℂ) := by rw [hB]
-  simp only [charP5, lagf, a, c2f, c1f, c0f, b] at hA' hB' ⊢
+  have hA' : ((c.c1f ωq Ω * Ω ^ 2 : ℝ) : ℂ) =
+      (((c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc) : ℝ) : ℂ) := by rw [hA]
+  have hB' : ((c.c0f ωq Ω * Ω ^ 2 : ℝ) : ℂ) = ((ωq * c.b * c.d0 - ωq * c.d1 : ℝ) : ℂ) := by
+    rw [hB]
+  simp only [charP5, lagf, c2f, c1f, c0f, b, d0, d1, Core.charP, Core.d0, Core.a, core3]
+    at hA' hB' ⊢
   push_cast at hA' hB' ⊢
   linear_combination (-s) * hA' - hB'
 
 @[tmio M, powerlib_domain] theorem charP5d_factor {Ω : ℝ}
-    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc)) (s : ℂ) :
+    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc))
+    (s : ℂ) :
     c.charP5d ωq s = 2 * s * (c.τ * s ^ 3 + c.c2f ωq * s ^ 2 + c.c1f ωq Ω * s + c.c0f ωq Ω) +
       (s ^ 2 + (Ω : ℂ) ^ 2) * (3 * c.τ * s ^ 2 + 2 * c.c2f ωq * s + c.c1f ωq Ω) := by
-  have hA' : ((c.c1f ωq Ω * Ω ^ 2 : ℝ) : ℂ) = (((c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc) : ℝ) : ℂ) := by rw [hA]
-  simp only [charP5d, lagf, lagfd, a, c2f, c1f, c0f, b] at hA' ⊢
+  have hA' : ((c.c1f ωq Ω * Ω ^ 2 : ℝ) : ℂ) =
+      (((c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc) : ℝ) : ℂ) := by rw [hA]
+  simp only [charP5d, lagf, lagfd, c2f, c1f, c0f, b, d0, Core.charP, Core.charD, Core.d0, Core.a,
+    core3] at hA' ⊢
   push_cast at hA' ⊢
   linear_combination -hA'
 
@@ -304,7 +303,8 @@ the eigenvector is a multiple of `rightf λ`. -/
     simp only [lagf]; linear_combination (μ + ωq) * h3' - c.kq * h4'
   have hchar : c.charP5 ωq μ * v 0 = 0 := by
     rw [e2] at h2
-    simp only [charP5, a]
+    simp only [charP5, d1, Core.charP, Core.d0, Core.a, core3]
+    push_cast
     field_simp at h2 ⊢
     linear_combination (c.lagf ωq μ) * h2 - (c.ωc * c.ω0 * c.PE) * E1
   refine ⟨fun hl hq => ?_, fun hv => ?_⟩
@@ -338,7 +338,9 @@ the eigenvector is a multiple of `rightf λ`. -/
           rcases h4' with h | h
           · linear_combination h
           · exact absurd h hv4
-        simp only [charP5, lagf, hk, hm]
+        simp only [charP5, lagf, hm, d1]
+        push_cast
+        rw [hk]
         ring
       · have hl : c.lagf ωq μ = 0 := by
           simp at E1; rcases E1 with h | h
@@ -349,7 +351,8 @@ the eigenvector is a multiple of `rightf λ`. -/
           · simp [h]
           · simp [h]
           · exact absurd h hv3
-        simp only [charP5, hl, zero_mul, zero_sub]
+        simp only [charP5, hl, zero_mul, zero_sub, d1]
+        push_cast
         linear_combination (-(ωq * c.ω0 * c.kq * c.Qδ / (2 * c.H) : ℂ)) * hp
     · exact (mul_eq_zero.mp hchar).resolve_right hv0
 
@@ -374,32 +377,18 @@ the strict Routh condition `c₀τ < c₂c₁` excludes. -/
 /-- At the explicit Hopf point with the strict Routh condition: `F(jΩ) = 0`, `F'(jΩ) ≠ 0`,
 `F(2jΩ) ≠ 0`. -/
 @[tmio M, powerlib_domain] theorem hopff_facts (hτ : 0 < c.τ) (hωq : 0 < ωq) {Ω : ℝ}
-    (hΩ : Ω ≠ 0) (hR : c.c0f ωq Ω * c.τ < c.c2f ωq * c.c1f ωq Ω) (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc))
-    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-      ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H))) :
+    (hΩ : Ω ≠ 0) (hR : c.c0f ωq Ω * c.τ < c.c2f ωq * c.c1f ωq Ω)
+    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc))
+    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * c.d0 - ωq * c.d1) :
     c.charFf ωq (Ω * I) = 0 ∧ c.charFfd ωq (Ω * I) ≠ 0 ∧ c.charFf ωq (2 * Ω * I) ≠ 0 := by
-  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
-  have hl1 := c.lagf_ne ωq hτ hωq hΩ
   have hl2 : c.lagf ωq (2 * Ω * I) ≠ 0 := by
     have := c.lagf_ne ωq (ω := 2 * Ω) hτ hωq (mul_ne_zero two_ne_zero hΩ)
     push_cast at this; exact this
-  obtain ⟨h1, h2, h3⟩ := ParametricResonance.ForcedOrbit.hopf_of_factor (c.charP5_factor ωq hA hB)
-    (c.charP5d_factor ωq hA)
-  have hF : c.charFf ωq (Ω * I) = 0 := by
-    have h := c.charP5_eq ωq hl1
-    rw [h1] at h
-    exact (mul_eq_zero.mp h).resolve_left hl1
-  refine ⟨hF, fun hd => ?_, fun h0 => ?_⟩
-  · have h := c.charP5d_eq ωq hl1
-    rw [hF, hd, mul_zero, mul_zero, add_zero, h2] at h
-    exact mul_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero))
-      (c.cubicf_ne ωq hΩ hR) h.symm
-  · have h := c.charP5_eq ωq hl2
-    rw [h0, mul_zero, h3] at h
-    have h4 := c.cubicf_ne ωq (k := 2 * Ω) (mul_ne_zero two_ne_zero hΩ) hR
-    push_cast at h4
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ hΩc)) h4 h.symm
+  have h2 := c.cubicf_ne ωq (k := 2 * Ω) (mul_ne_zero two_ne_zero hΩ) hR
+  push_cast at h2
+  exact ForcedOrbit.hopf_of_cleared hΩ (c.charP5_factor ωq hA hB) (c.charP5d_factor ωq hA)
+    (fun s hl => c.charP5_eq ωq hl) (fun s hl => c.charP5d_eq ωq hl) (c.lagf_ne ωq hτ hωq hΩ)
+    hl2 (c.cubicf_ne ωq hΩ hR) h2
 
 /-- Geometric simplicity of `jΩ` for the filtered core. -/
 @[tmio M, powerlib_domain] theorem hopff_simple (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hτ : 0 < c.τ)
@@ -418,52 +407,35 @@ the strict Routh condition `c₀τ < c₂c₁` excludes. -/
 the cubic factor satisfies the Routh–Hurwitz conditions `c₂ > 0`, `c₀ > 0`, `c₀τ < c₂c₁`. -/
 @[tmio M, powerlib_domain] theorem eigf_stable (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hτ : 0 < c.τ)
     {Ω : ℝ} (h2 : 0 < c.c2f ωq) (h0 : 0 < c.c0f ωq Ω)
-    (hR : c.c0f ωq Ω * c.τ < c.c2f ωq * c.c1f ωq Ω) (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc))
-    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-      ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H)))
+    (hR : c.c0f ωq Ω * c.τ < c.c2f ωq * c.c1f ωq Ω)
+    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc))
+    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * c.d0 - ωq * c.d1)
     {μ : ℂ} {v : Fin 5 → ℂ} (hv : v ≠ 0) (h : (c.A0f ωq).map (algebraMap ℝ ℂ) *ᵥ v = μ • v)
     (h1 : μ ≠ (Ω : ℂ) * I) (hm : μ ≠ -((Ω : ℂ) * I)) : μ.re < 0 := by
   have hP := (c.eigf_cases ωq hω0 hH hτ.ne' h).2 hv
   rw [c.charP5_factor ωq hA hB] at hP
   have hC := (mul_eq_zero.mp hP).resolve_left
     (ParametricResonance.ForcedOrbit.sq_add_sq_ne_zero h1 hm)
-  have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ.ne'
-  have hg : c.c0f ωq Ω / c.τ < c.c2f ωq / c.τ * (c.c1f ωq Ω / c.τ) := by
-    have e : c.c2f ωq / c.τ * (c.c1f ωq Ω / c.τ) - c.c0f ωq Ω / c.τ =
-        (c.c2f ωq * c.c1f ωq Ω - c.c0f ωq Ω * c.τ) / c.τ ^ 2 := by
-      field_simp
-    have : 0 < (c.c2f ωq * c.c1f ωq Ω - c.c0f ωq Ω * c.τ) / c.τ ^ 2 :=
-      div_pos (by linarith) (by positivity)
-    linarith
-  refine Criteria.cubic_roots_re_neg_of (div_pos h2 hτ) (div_pos h0 hτ) hg μ ?_
-  push_cast
-  field_simp
-  linear_combination hC
+  exact Criteria.cubic_hurwitz c.τ (c.c2f ωq) (c.c1f ωq Ω) (c.c0f ωq Ω) hτ h2
+    (by nlinarith [mul_pos h0 hτ]) h0 (by linarith) μ hC
 
 /-! ### The filtered core as a smooth field -/
-
-/-- The port point `((δ, E), V)` of a state of the filtered core. -/
-def portf (q : (Fin 5 → ℝ) × ℝ) : (ℝ × ℝ) × ℝ := ((q.1 0, q.1 3), q.2)
 
 /-- The synchronizing core with a filtered dynamic Q–V loop: states `(δ, Δω, P_f, E, Q_f)`,
 `τĖ = E* − E − k_q(Q_f − Q*)`, `Q̇_f = ω_q(Q(δ, E, V) − Q_f)`. -/
 def qfieldf (P Q : (ℝ × ℝ) × ℝ → ℝ) (Pset Eset Qset : ℝ) (q : (Fin 5 → ℝ) × ℝ) : Fin 5 → ℝ :=
-  ![c.ω0 * q.1 1, (Pset - q.1 2 - c.D * q.1 1) / (2 * c.H), c.ωc * (P (portf q) - q.1 2),
-    (Eset - q.1 3 - c.kq * (q.1 4 - Qset)) / c.τ, ωq * (Q (portf q) - q.1 4)]
-
-omit c ωq in
-@[tmio T, powerlib_foundation] theorem contDiff_portf {n : WithTop ℕ∞} : ContDiff ℝ n portf :=
-  (((contDiff_apply ℝ ℝ (0 : Fin 5)).comp contDiff_fst).prodMk
-    ((contDiff_apply ℝ ℝ (3 : Fin 5)).comp contDiff_fst)).prodMk contDiff_snd
+  ![c.ω0 * q.1 1, (Pset - q.1 2 - c.D * q.1 1) / (2 * c.H), c.ωc * (P (port q) - q.1 2),
+    (Eset - q.1 3 - c.kq * (q.1 4 - Qset)) / c.τ, ωq * (Q (port q) - q.1 4)]
 
 @[tmio M, powerlib_domain] theorem contDiff_qfieldf {P Q : (ℝ × ℝ) × ℝ → ℝ} {n : WithTop ℕ∞}
     (hP : ContDiff ℝ n P) (hQ : ContDiff ℝ n Q) (Pset Eset Qset : ℝ) :
     ContDiff ℝ n (c.qfieldf ωq P Q Pset Eset Qset) := by
   have hx : ∀ i : Fin 5, ContDiff ℝ n fun q : (Fin 5 → ℝ) × ℝ => q.1 i := fun i =>
     (contDiff_apply ℝ ℝ i).comp contDiff_fst
-  have hPq : ContDiff ℝ n fun q => P (portf q) := hP.comp contDiff_portf
-  have hQq : ContDiff ℝ n fun q => Q (portf q) := hQ.comp contDiff_portf
+  have hPq : ContDiff ℝ n fun q : (Fin 5 → ℝ) × ℝ => P (port q) :=
+    hP.comp contDiff_port
+  have hQq : ContDiff ℝ n fun q : (Fin 5 → ℝ) × ℝ => Q (port q) :=
+    hQ.comp contDiff_port
   refine contDiff_pi.2 fun i => ?_
   fin_cases i
   · exact contDiff_const.mul (hx 1)
@@ -477,9 +449,9 @@ omit c ωq in
 def qjacf (P Q : (ℝ × ℝ) × ℝ → ℝ) (q : (Fin 5 → ℝ) × ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=
   !![0, c.ω0, 0, 0, 0;
     0, -c.D / (2 * c.H), -1 / (2 * c.H), 0, 0;
-    c.ωc * dδ P (portf q), 0, -c.ωc, c.ωc * dE P (portf q), 0;
+    c.ωc * dδ P (port q), 0, -c.ωc, c.ωc * dE P (port q), 0;
     0, 0, 0, -1 / c.τ, -c.kq / c.τ;
-    ωq * dδ Q (portf q), 0, 0, ωq * dE Q (portf q), -ωq]
+    ωq * dδ Q (port q), 0, 0, ωq * dE Q (port q), -ωq]
 
 @[tmio M, powerlib_domain] theorem matX_qfieldf {P Q : (ℝ × ℝ) × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     (hQ : ContDiff ℝ 3 Q) (Pset Eset Qset : ℝ) (q : (Fin 5 → ℝ) × ℝ) :
@@ -489,12 +461,14 @@ def qjacf (P Q : (ℝ × ℝ) × ℝ → ℝ) (q : (Fin 5 → ℝ) × ℝ) : Mat
   have hl : ∀ i, HasDerivAt (fun s : ℝ => (q.1 + s • y) i) (y i) 0 := fun i => by
     simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (y i)).const_add (q.1 i)
   have hline : ∀ G : (ℝ × ℝ) × ℝ → ℝ, ContDiff ℝ 3 G →
-      HasDerivAt (fun s : ℝ => G (portf (q.1 + s • y, q.2)))
-        (y 0 * dδ G (portf q) + y 3 * dE G (portf q)) 0 := fun G hG => by
-    have h := hasDerivAt_port_line ((hG.differentiable (by norm_num)) (portf q)) (y 0) (y 3) 0
-    simp only [zero_mul, add_zero, portf] at h ⊢
+      HasDerivAt (fun s : ℝ => G (port (q.1 + s • y, q.2)))
+        (y 0 * dδ G (port q) + y 3 * dE G (port q)) 0 := fun G hG => by
+    have h := ((hG.differentiable (by norm_num)) (port q)).hasFDerivAt.hasLineDerivAt
+      ((y 0, y 3), 0)
+    unfold HasLineDerivAt at h
+    rw [fderiv_split, zero_mul, add_zero] at h
     convert h using 1
-    funext s; simp
+    funext s; simp [port]
   refine hasDerivAt_pi.2 fun i => ?_
   fin_cases i
   · refine ((hl 1).const_mul c.ω0).congr_deriv ?_
@@ -522,13 +496,13 @@ def qxeqf (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : Fin 5 → ℝ 
 @[tmio M, powerlib_domain] theorem qfieldf_eq_zero (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) :
     c.qfieldf ωq P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)) (qxeqf P Q δ0 E0 V0, V0) = 0 := by
   funext i
-  fin_cases i <;> simp [qfieldf, qxeqf, portf]
+  fin_cases i <;> simp [qfieldf, qxeqf, port]
 
 @[tmio M, powerlib_domain] theorem qjacf_eq {P Q : (ℝ × ℝ) × ℝ → ℝ} {δ0 E0 V0 : ℝ}
     (hPδ : dδ P ((δ0, E0), V0) = c.Pδ) (hPE : dE P ((δ0, E0), V0) = c.PE)
     (hQδ : dδ Q ((δ0, E0), V0) = c.Qδ) (hQE : dE Q ((δ0, E0), V0) = c.QE) :
     c.qjacf ωq P Q (qxeqf P Q δ0 E0 V0, V0) = c.A0f ωq := by
-  have e : portf (qxeqf P Q δ0 E0 V0, V0) = ((δ0, E0), V0) := by simp [portf, qxeqf]
+  have e : port (qxeqf P Q δ0 E0 V0, V0) = ((δ0, E0), V0) := by simp [port, qxeqf]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [qjacf, A0f, e, hPδ, hPE, hQδ, hQE]
 
@@ -537,12 +511,15 @@ def qxeqf (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : Fin 5 → ℝ 
     (hQV : dV Q ((δ0, E0), V0) = c.QV) :
     ofv (fderiv ℝ (c.qfieldf ωq P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeqf P Q δ0 E0 V0, V0) (0, 1)) = c.Bvf ωq := by
   have hlv : ∀ G : (ℝ × ℝ) × ℝ → ℝ, ContDiff ℝ 3 G →
-      HasDerivAt (fun s : ℝ => G (portf (qxeqf P Q δ0 E0 V0, V0 + s))) (dV G ((δ0, E0), V0)) 0 :=
+      HasDerivAt (fun s : ℝ => G (port (qxeqf P Q δ0 E0 V0, V0 + s))) (dV G ((δ0, E0), V0)) 0 :=
     fun G hG => by
-      have h := hasDerivAt_port_line ((hG.differentiable (by norm_num)) ((δ0, E0), V0)) 0 0 1
-      simp only [zero_mul, mul_zero, add_zero, mul_one, one_mul, zero_add] at h
+      have h := ((hG.differentiable (by norm_num)) ((δ0, E0), V0)).hasFDerivAt.hasLineDerivAt
+        ((0, 0), 1)
+      unfold HasLineDerivAt at h
+      rw [fderiv_split] at h
+      simp only [zero_mul, one_mul, zero_add] at h
       convert h using 1
-      funext s; simp [portf, qxeqf]
+      funext s; simp [port, qxeqf]
   have e : fderiv ℝ (c.qfieldf ωq P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeqf P Q δ0 E0 V0, V0) (0, 1) =
       ![0, 0, c.ωc * c.PV, 0, ωq * c.QV] := by
     refine ParametricResonance.ForcedOrbit.fderivW_of_line
@@ -578,13 +555,14 @@ def qxeqf (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : Fin 5 → ℝ 
         0, 0, 0, 0, 0;
         ωq * (y 0 * c.Qδδ + y 3 * c.QδE), 0, 0, ωq * (y 0 * c.QδE + y 3 * c.QEE), 0] := by
   have hline : ∀ G : (ℝ × ℝ) × ℝ → ℝ, ContDiff ℝ 2 G →
-      HasDerivAt (fun t : ℝ => G (portf (qxeqf P Q δ0 E0 V0 + t • y, V0)))
+      HasDerivAt (fun t : ℝ => G (port (qxeqf P Q δ0 E0 V0 + t • y, V0)))
         (y 0 * dδ G ((δ0, E0), V0) + y 3 * dE G ((δ0, E0), V0)) 0 := fun G hG => by
-    have h := hasDerivAt_port_line ((hG.differentiable (by norm_num)) ((δ0, E0), V0))
-      (y 0) (y 3) 0
-    simp only [zero_mul, mul_zero, add_zero] at h
+    have h := ((hG.differentiable (by norm_num)) ((δ0, E0), V0)).hasFDerivAt.hasLineDerivAt
+      ((y 0, y 3), 0)
+    unfold HasLineDerivAt at h
+    rw [fderiv_split, zero_mul, add_zero] at h
     convert h using 1
-    funext t; simp [portf, qxeqf]
+    funext t; simp [port, qxeqf]
   have hPd := hline _ (contDiff_dδ hP)
   rw [hPδδ, hPδE] at hPd
   have hPe := hline _ (contDiff_dE hP)
@@ -639,12 +617,15 @@ def qxeqf (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : Fin 5 → ℝ 
         0, 0, 0, 0, 0;
         ωq * c.QδV, 0, 0, ωq * c.QEV, 0] := by
   have hline : ∀ G : (ℝ × ℝ) × ℝ → ℝ, ContDiff ℝ 2 G →
-      HasDerivAt (fun t : ℝ => G (portf (qxeqf P Q δ0 E0 V0, V0 + t))) (dV G ((δ0, E0), V0)) 0 :=
+      HasDerivAt (fun t : ℝ => G (port (qxeqf P Q δ0 E0 V0, V0 + t))) (dV G ((δ0, E0), V0)) 0 :=
     fun G hG => by
-      have h := hasDerivAt_port_line ((hG.differentiable (by norm_num)) ((δ0, E0), V0)) 0 0 1
-      simp only [zero_mul, mul_zero, add_zero, mul_one, one_mul, zero_add] at h
+      have h := ((hG.differentiable (by norm_num)) ((δ0, E0), V0)).hasFDerivAt.hasLineDerivAt
+        ((0, 0), 1)
+      unfold HasLineDerivAt at h
+      rw [fderiv_split] at h
+      simp only [zero_mul, one_mul, zero_add] at h
       convert h using 1
-      funext t; simp [portf, qxeqf]
+      funext t; simp [port, qxeqf]
   have hPd := hline _ (contDiff_dδ hP)
   rw [hPδV] at hPd
   have hPe := hline _ (contDiff_dE hP)
@@ -741,10 +722,8 @@ multipliers inside the unit circle. -/
     (hQδV : dV (dδ Q) ((δ0, E0), V0) = c.QδV) (hQEV : dV (dE Q) ((δ0, E0), V0) = c.QEV)
     (h2 : 0 < c.c2f ωq) (h0 : 0 < c.c0f ωq Ω)
     (hR : c.c0f ωq Ω * c.τ < c.c2f ωq * c.c1f ωq Ω)
-    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc))
-    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-      ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H)))
+    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc))
+    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * c.d0 - ωq * c.d1)
     (Vh : ℝ) (A0' : Matrix (Fin 5) (Fin 5) ℝ)
     (hs : (c.leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.rightf ωq (Ω * I))).re < 0) (hg : ‖c.gVf ωq Ω Vh / 2‖ ^ 2 < ‖c.leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.rightf ωq (Ω * I))‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
@@ -793,10 +772,8 @@ multipliers inside the unit circle. -/
     (hQδV : dV (dδ Q) ((δ0, E0), V0) = c.QδV) (hQEV : dV (dE Q) ((δ0, E0), V0) = c.QEV)
     (h2 : 0 < c.c2f ωq) (h0 : 0 < c.c0f ωq Ω)
     (hR : c.c0f ωq Ω * c.τ < c.c2f ωq * c.c1f ωq Ω)
-    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc))
-    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-      ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H)))
+    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc))
+    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * c.d0 - ωq * c.d1)
     (Vh : ℝ) (A0' : Matrix (Fin 5) (Fin 5) ℝ)
     (hg : ‖c.leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.rightf ωq (Ω * I))‖ ^ 2 < ‖c.gVf ωq Ω Vh / 2‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
@@ -845,10 +822,8 @@ locally exponentially stable for the nonlinear driven system. -/
     (hQδV : dV (dδ Q) ((δ0, E0), V0) = c.QδV) (hQEV : dV (dE Q) ((δ0, E0), V0) = c.QEV)
     (h2 : 0 < c.c2f ωq) (h0 : 0 < c.c0f ωq Ω)
     (hR : c.c0f ωq Ω * c.τ < c.c2f ωq * c.c1f ωq Ω)
-    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc))
-    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-      ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H)))
+    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc))
+    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * c.d0 - ωq * c.d1)
     (Vh : ℝ) (A0' : Matrix (Fin 5) (Fin 5) ℝ)
     (hs : (c.leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.rightf ωq (Ω * I))).re < 0) (hg : ‖c.gVf ωq Ω Vh / 2‖ ^ 2 < ‖c.leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.rightf ωq (Ω * I))‖ ^ 2) :
     ∃ k, 0 ≤ k ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 5 → ℝ,
@@ -888,8 +863,7 @@ omit ωq in
 @[tmio M, powerlib_domain] theorem Kf_tendsto {s : ℂ} (hl : c.lag s ≠ 0) :
     Tendsto (fun ωq : ℝ => c.Kf ωq s) atTop (𝓝 (c.Keff s)) := by
   have h1 : Tendsto (fun x : ℝ => ((x : ℂ))⁻¹) atTop (𝓝 0) := by
-    have h := (Complex.continuous_ofReal.tendsto 0).comp (tendsto_inv_atTop_zero (𝕜 := ℝ))
-    simpa [Function.comp_def] using h
+    simpa using SpecialFunctions.tendsto_const_mul_inv_ofReal 1
   have hg : Tendsto (fun x : ℝ => (s * ((x : ℂ))⁻¹ + 1) * (c.τ * s + 1) + c.kq * c.QE) atTop
       (𝓝 (c.lag s)) := by
     have := (((h1.const_mul s).add_const 1).mul_const (c.τ * s + 1)).add_const
@@ -908,62 +882,94 @@ omit ωq in
     ((s + x) * (c.τ * s + 1) + c.kq * x * c.QE) / x by field_simp, div_div_eq_mul_div]
   ring
 
-/-- The EMF behind `R + jX` with a filtered dynamic Q–V loop at any operating point, end-to-end, stability, with explicit conditions. -/
-@[tmio M, powerlib_domain] theorem orbit_lossyf_hopf_stable {ω0 H D ωc τ kq ωq R X δ0 E0 V0 Ω : ℝ}
+/-- The EMF behind `R + jX` with a filtered dynamic Q–V loop at any operating point, end-to-end,
+stability, with explicit conditions. -/
+@[tmio M, powerlib_domain] theorem orbit_lossyf_hopf_stable
+    {ω0 H D ωc τ kq ωq R X δ0 E0 V0 Ω : ℝ}
     (hΩ : 0 < Ω) (hω0 : ω0 ≠ 0) (hH : H ≠ 0) (hτ : 0 < τ) (hωq : 0 < ωq)
-    (h2 : 0 < (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c2f ωq) (h0 : 0 < (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω)
-    (hR : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).τ < (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c2f ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c1f ωq Ω)
-    (hA : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c1f ωq Ω * Ω ^ 2 = ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).τ * ωq + 1) *
-        ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ω0 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ωc * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).Pδ / (2 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).H)) +
-      ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).b * ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).D / (2 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).H) * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ωc))
-    (hB : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω * Ω ^ 2 = ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).b *
-        ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ω0 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ωc * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).Pδ / (2 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).H)) -
-      ωq * ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ω0 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ωc * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).kq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).PE * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).Qδ / (2 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).H)))
+    (h2 : 0 < (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c2f ωq)
+    (h0 : 0 < (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω)
+    (hR : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω * τ <
+      (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c2f ωq *
+        (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c1f ωq Ω)
+    (hA : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c1f ωq Ω * Ω ^ 2 =
+      (τ * ωq + 1) * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).d0 +
+        ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).b * (D / (2 * H) * ωc))
+    (hB : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω * Ω ^ 2 =
+      ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).b *
+          (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).d0 -
+        ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).d1)
     (Vh : ℝ) (A0' : Matrix (Fin 5) (Fin 5) ℝ)
-    (hs : ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).rightf ωq (Ω * I))).re < 0) (hg : ‖(lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).gVf ωq Ω Vh / 2‖ ^ 2 < ‖(lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).rightf ωq (Ω * I))‖ ^ 2) :
+    (hs : ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ
+        (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).rightf ωq (Ω * I))).re < 0)
+    (hg : ‖(lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).gVf ωq Ω Vh / 2‖ ^ 2 <
+      ‖(lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ
+        (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).rightf ωq (Ω * I))‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 5 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X) (lossyQ R X) (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0 + y t,
-          V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
+        ∀ t, HasDerivAt y ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X)
+          (lossyQ R X) (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))
+          (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0 + y t,
+            V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 5 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X) (lossyQ R X) (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0 + y t,
-          V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
+        (∀ t, HasDerivAt y ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X)
+          (lossyQ R X) (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))
+          (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0 + y t,
+            V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (v : Fin 5 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => smJ ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X) (lossyQ R X) (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0, V0)
-            Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v =
-            μ • v → ‖μ‖ < 1 :=
-  (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).orbit_qvf_hopf_stable ωq (contDiff_lossyP R X) (contDiff_lossyQ R X) hΩ hω0 hH hτ hωq
-    rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl h2 h0 hR hA hB Vh A0' hs hg
+          (Periodic.monodromy (fun t => smJ
+            ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X) (lossyQ R X)
+              (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+            (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0, V0) Vh (2 * Ω) A0' ε t (y t))
+            (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 :=
+  (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).orbit_qvf_hopf_stable ωq (contDiff_lossyP R X)
+    (contDiff_lossyQ R X) hΩ hω0 hH hτ hωq rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+    rfl rfl h2 h0 hR hA hB Vh A0' hs hg
 
-/-- The EMF behind `R + jX` with a filtered dynamic Q–V loop at any operating point, end-to-end, parametric instability, with explicit conditions. -/
-@[tmio M, powerlib_domain] theorem orbit_lossyf_hopf_unstable {ω0 H D ωc τ kq ωq R X δ0 E0 V0 Ω : ℝ}
+/-- The EMF behind `R + jX` with a filtered dynamic Q–V loop at any operating point, end-to-end,
+parametric instability, with explicit conditions. -/
+@[tmio M, powerlib_domain] theorem orbit_lossyf_hopf_unstable
+    {ω0 H D ωc τ kq ωq R X δ0 E0 V0 Ω : ℝ}
     (hΩ : 0 < Ω) (hω0 : ω0 ≠ 0) (hH : H ≠ 0) (hτ : 0 < τ) (hωq : 0 < ωq)
-    (h2 : 0 < (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c2f ωq) (h0 : 0 < (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω)
-    (hR : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).τ < (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c2f ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c1f ωq Ω)
-    (hA : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c1f ωq Ω * Ω ^ 2 = ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).τ * ωq + 1) *
-        ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ω0 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ωc * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).Pδ / (2 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).H)) +
-      ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).b * ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).D / (2 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).H) * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ωc))
-    (hB : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω * Ω ^ 2 = ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).b *
-        ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ω0 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ωc * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).Pδ / (2 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).H)) -
-      ωq * ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ω0 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).ωc * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).kq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).PE * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).Qδ / (2 * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).H)))
+    (h2 : 0 < (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c2f ωq)
+    (h0 : 0 < (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω)
+    (hR : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω * τ <
+      (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c2f ωq *
+        (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c1f ωq Ω)
+    (hA : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c1f ωq Ω * Ω ^ 2 =
+      (τ * ωq + 1) * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).d0 +
+        ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).b * (D / (2 * H) * ωc))
+    (hB : (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).c0f ωq Ω * Ω ^ 2 =
+      ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).b *
+          (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).d0 -
+        ωq * (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).d1)
     (Vh : ℝ) (A0' : Matrix (Fin 5) (Fin 5) ℝ)
-    (hg : ‖(lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).rightf ωq (Ω * I))‖ ^ 2 < ‖(lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).gVf ωq Ω Vh / 2‖ ^ 2) :
+    (hg : ‖(lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).leftf ωq (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ
+        (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).rightf ωq (Ω * I))‖ ^ 2 <
+      ‖(lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).gVf ωq Ω Vh / 2‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 5 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X) (lossyQ R X) (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0 + y t,
-          V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
+        ∀ t, HasDerivAt y ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X)
+          (lossyQ R X) (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))
+          (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0 + y t,
+            V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 5 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X) (lossyQ R X) (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0 + y t,
-          V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJ ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X) (lossyQ R X) (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+        (∀ t, HasDerivAt y ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X)
+          (lossyQ R X) (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))
+          (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0 + y t,
+            V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
+        Periodic.FloquetUnstable (fun t => smJ
+            ((lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).qfieldf ωq (lossyP R X) (lossyQ R X)
+              (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
           (qxeqf (lossyP R X) (lossyQ R X) δ0 E0 V0, V0) Vh (2 * Ω) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) :=
-  (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).orbit_qvf_hopf_unstable ωq (contDiff_lossyP R X) (contDiff_lossyQ R X) hΩ hω0 hH hτ hωq
-    rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl h2 h0 hR hA hB Vh A0' hg
+  (lossyCore ω0 H D ωc τ kq R X δ0 E0 V0).orbit_qvf_hopf_unstable ωq (contDiff_lossyP R X)
+    (contDiff_lossyQ R X) hΩ hω0 hH hτ hωq rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+    rfl rfl h2 h0 hR hA hB Vh A0' hg
 
 end DynQV
 end VoltageModulation

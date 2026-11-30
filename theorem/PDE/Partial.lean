@@ -23,7 +23,7 @@ Results.
 * `dx F`, `dt F` are the partial derivatives `fderiv ℝ F p (1,0)`, `fderiv ℝ F p (0,1)`;
   `hasFDerivAt_fderiv_apply`, `differentiable_dx`, `differentiable_dt` (for `C²` functions),
   `dx_dt_comm` (mixed partials commute, Mathlib `ContDiffAt.isSymmSndFDerivAt`), `fderiv_combo`
-  (the partial derivative of `a·F − b·G`).
+  (the directional derivative of `a·F − b·G`, on any real normed space).
 * `hasFDerivAt_of_partials`: a map of `ℝ × ℝ` into any normed space, differentiable at `0`, has
   the Fréchet derivative `v ↦ v₁ a + v₂ b` built from its partial derivatives `a`, `b` there.
 -/
@@ -100,9 +100,10 @@ def dt (F : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ := fderiv ℝ F p (0, 1)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
   exact (hF.contDiffAt.isSymmSndFDerivAt (by simp)) (1, 0) (0, 1)
 
-/-- Partial derivative of `a·F − b·G`. -/
-@[tmio T, powerlib_foundation] theorem fderiv_combo {F G : ℝ × ℝ → ℝ} (hF : Differentiable ℝ F)
-    (hG : Differentiable ℝ G) (a b : ℝ) (w p : ℝ × ℝ) :
+/-- Directional derivative of `a·F − b·G`, on any real normed space. -/
+@[tmio T, powerlib_foundation] theorem fderiv_combo {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {F G : E → ℝ} (hF : Differentiable ℝ F)
+    (hG : Differentiable ℝ G) (a b : ℝ) (w p : E) :
     fderiv ℝ (fun q => a * F q - b * G q) p w = a * fderiv ℝ F p w - b * fderiv ℝ G p w := by
   rw [fderiv_fun_sub ((hF p).const_mul a) ((hG p).const_mul b), fderiv_const_mul (hF p),
     fderiv_const_mul (hG p)]

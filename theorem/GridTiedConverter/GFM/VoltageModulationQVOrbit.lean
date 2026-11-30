@@ -18,9 +18,8 @@ Model boundary.
 * Hypotheses: the sixteen partial derivatives of `P`, `Q` at `(δ₀, E₀, V₀)` (the mixed ones are
   symmetric, `dδ_dE`); `F(jΩ) = 0`, `F'(jΩ) ≠ 0`, `F(2jΩ) ≠ 0`; the stable part through the
   spectral radius of `e^{TA₀}(I − Π)` below one (`T = π/Ω`, `Π` the real projector onto the critical
-  plane). `VoltageModulationQVLink` removes the last hypothesis when the EMF is decoupled, and
-  `VoltageModulationQVHopf` replaces all of them by explicit real conditions at any operating
-  point; the filtered loop is `VoltageModulationQVFilter`, the dynamic line
+  plane). `VoltageModulationQVHopf` replaces all of them by explicit real conditions at any
+  operating point; the filtered loop is `VoltageModulationQVFilter`, the dynamic line
   `VoltageModulationQVNetwork`.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
@@ -28,8 +27,10 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 dynamic Q–V loop and the voltage excitation are new.
 
 Results.
-* `dδ`, `dE`, `dV`, `contDiff_dδ`, `contDiff_dE`, `fderiv_split`, `hasDerivAt_port_line`,
-  `dδ_dE` — partial derivatives of a port map along lines; symmetry of the mixed partial.
+* `dδ`, `dE`, `dV`, `contDiff_dδ`, `contDiff_dE`, `fderiv_split`, `dδ_dE` — partial
+  derivatives of a port map (along lines through Mathlib's `HasFDerivAt.hasLineDerivAt`);
+  symmetry of the mixed partial.
+* `portCore` — the core of given port maps at a point (its partials, by definition).
 * `port`, `qfield`, `contDiff_port`, `contDiff_qfield`, `qjac`, `matX_qfield`, `qxeq`,
   `qfield_eq_zero`, `qjac_eq` — the field, its Jacobian at every state, `∂ₓF(x₀) = A₀`.
 * `fderivW_qfield`, `smDx_qfield`, `smM1_qfield`, `smA1_qfield`, `zorb_qfield` — the voltage
@@ -83,20 +84,6 @@ omit c in
   simp [dδ, dE, dV]
 
 omit c in
-@[tmio T, powerlib_foundation] theorem hasDerivAt_port_line {G : (ℝ × ℝ) × ℝ → ℝ} {α β γ : ℝ}
-    (hG : DifferentiableAt ℝ G ((α, β), γ)) (u v w : ℝ) :
-    HasDerivAt (fun s : ℝ => G ((α + s * u, β + s * v), γ + s * w))
-      (u * dδ G ((α, β), γ) + v * dE G ((α, β), γ) + w * dV G ((α, β), γ)) 0 := by
-  have h1 : HasDerivAt (fun s : ℝ => α + s * u) u 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const u).const_add α
-  have h2 : HasDerivAt (fun s : ℝ => β + s * v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const v).const_add β
-  have h3 : HasDerivAt (fun s : ℝ => γ + s * w) w 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const w).const_add γ
-  rw [← fderiv_split]
-  exact hG.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) ((h1.prodMk h2).prodMk h3) (by simp)
-
-omit c in
 /-- The mixed partials of a `C³` port map agree: `∂_δ∂_E G = ∂_E∂_δ G`. -/
 @[tmio T, powerlib_foundation] theorem dδ_dE {G : (ℝ × ℝ) × ℝ → ℝ} (hG : ContDiff ℝ 3 G)
     (p : (ℝ × ℝ) × ℝ) : dδ (dE G) p = dE (dδ G) p := by
@@ -110,10 +97,38 @@ omit c in
     fderiv ℝ (fun p => fderiv ℝ G p ((1, 0), 0)) p ((0, 1), 0)
   rw [e1, e1, hs]
 
+/-- The dynamic Q–V core of the port maps `P`, `Q` at the point `p`: its sixteen partial
+derivatives are those of `P`, `Q` there, so the identification hypotheses of the end-to-end
+theorems hold by `rfl`. -/
+def portCore (ω0 H D ωc τ kq : ℝ) (P Q : (ℝ × ℝ) × ℝ → ℝ) (p : (ℝ × ℝ) × ℝ) : DynQV where
+  ω0 := ω0
+  H := H
+  D := D
+  ωc := ωc
+  τ := τ
+  kq := kq
+  Pδ := dδ P p
+  PE := dE P p
+  PV := dV P p
+  Qδ := dδ Q p
+  QE := dE Q p
+  QV := dV Q p
+  Pδδ := dδ (dδ P) p
+  PδE := dE (dδ P) p
+  PEE := dE (dE P) p
+  PδV := dV (dδ P) p
+  PEV := dV (dE P) p
+  Qδδ := dδ (dδ Q) p
+  QδE := dE (dδ Q) p
+  QEE := dE (dE Q) p
+  QδV := dV (dδ Q) p
+  QEV := dV (dE Q) p
+
 /-! ### The field -/
 
-/-- The port point `((δ, E), V)` of a state. -/
-def port (q : (Fin 4 → ℝ) × ℝ) : (ℝ × ℝ) × ℝ := ((q.1 0, q.1 3), q.2)
+/-- The port point `((δ, E), V)` of a state whose angle and EMF are the components `0` and `3`
+(the four-state core here, the five-state filtered core of `VoltageModulationQVFilter`). -/
+def port {m : ℕ} [NeZero m] (q : (Fin m → ℝ) × ℝ) : (ℝ × ℝ) × ℝ := ((q.1 0, q.1 3), q.2)
 
 /-- The synchronizing core with a dynamic Q–V loop: states `(δ, Δω, P_f, E)`,
 `δ̇ = ω₀ Δω`, `Δω̇ = (P* − P_f − D Δω)/(2H)`, `Ṗ_f = ω_c(P(δ, E, V) − P_f)`,
@@ -123,18 +138,20 @@ def qfield (P Q : (ℝ × ℝ) × ℝ → ℝ) (Pset Eset Qset : ℝ) (q : (Fin 
     (Eset - q.1 3 - c.kq * (Q (port q) - Qset)) / c.τ]
 
 omit c in
-@[tmio T, powerlib_foundation] theorem contDiff_port {n : WithTop ℕ∞} :
-    ContDiff ℝ n port :=
-  (((contDiff_apply ℝ ℝ (0 : Fin 4)).comp contDiff_fst).prodMk
-    ((contDiff_apply ℝ ℝ (3 : Fin 4)).comp contDiff_fst)).prodMk contDiff_snd
+@[tmio T, powerlib_foundation] theorem contDiff_port {m : ℕ} [NeZero m] {n : WithTop ℕ∞} :
+    ContDiff ℝ n (port (m := m)) :=
+  (((contDiff_apply ℝ ℝ (0 : Fin m)).comp contDiff_fst).prodMk
+    ((contDiff_apply ℝ ℝ (3 : Fin m)).comp contDiff_fst)).prodMk contDiff_snd
 
 @[tmio M, powerlib_domain] theorem contDiff_qfield {P Q : (ℝ × ℝ) × ℝ → ℝ} {n : WithTop ℕ∞}
     (hP : ContDiff ℝ n P) (hQ : ContDiff ℝ n Q) (Pset Eset Qset : ℝ) :
     ContDiff ℝ n (c.qfield P Q Pset Eset Qset) := by
   have hx : ∀ i : Fin 4, ContDiff ℝ n fun q : (Fin 4 → ℝ) × ℝ => q.1 i := fun i =>
     (contDiff_apply ℝ ℝ i).comp contDiff_fst
-  have hPq : ContDiff ℝ n fun q => P (port q) := hP.comp contDiff_port
-  have hQq : ContDiff ℝ n fun q => Q (port q) := hQ.comp contDiff_port
+  have hPq : ContDiff ℝ n fun q : (Fin 4 → ℝ) × ℝ => P (port q) :=
+    hP.comp contDiff_port
+  have hQq : ContDiff ℝ n fun q : (Fin 4 → ℝ) × ℝ => Q (port q) :=
+    hQ.comp contDiff_port
   refine contDiff_pi.2 fun i => ?_
   fin_cases i
   · exact contDiff_const.mul (hx 1)
@@ -160,10 +177,12 @@ def qjac (P Q : (ℝ × ℝ) × ℝ → ℝ) (q : (Fin 4 → ℝ) × ℝ) : Matr
   have hline : ∀ G : (ℝ × ℝ) × ℝ → ℝ, ContDiff ℝ 3 G →
       HasDerivAt (fun s : ℝ => G (port (q.1 + s • y, q.2)))
         (y 0 * dδ G (port q) + y 3 * dE G (port q)) 0 := fun G hG => by
-    have h := hasDerivAt_port_line ((hG.differentiable (by norm_num)) (port q)) (y 0) (y 3) 0
-    simp only [zero_mul, add_zero, port] at h ⊢
+    have h := ((hG.differentiable (by norm_num)) (port q)).hasFDerivAt.hasLineDerivAt
+      ((y 0, y 3), 0)
+    unfold HasLineDerivAt at h
+    rw [fderiv_split, zero_mul, add_zero] at h
     convert h using 1
-    funext s; simp
+    funext s; simp [port]
   refine hasDerivAt_pi.2 fun i => ?_
   fin_cases i
   · refine ((hl 1).const_mul c.ω0).congr_deriv ?_
@@ -206,8 +225,11 @@ def qxeq (P : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : Fin 4 → ℝ := 
   have hlv : ∀ G : (ℝ × ℝ) × ℝ → ℝ, ContDiff ℝ 3 G →
       HasDerivAt (fun s : ℝ => G (port (qxeq P δ0 E0 V0, V0 + s))) (dV G ((δ0, E0), V0)) 0 :=
     fun G hG => by
-      have h := hasDerivAt_port_line ((hG.differentiable (by norm_num)) ((δ0, E0), V0)) 0 0 1
-      simp only [zero_mul, mul_zero, add_zero, mul_one, one_mul, zero_add] at h
+      have h := ((hG.differentiable (by norm_num)) ((δ0, E0), V0)).hasFDerivAt.hasLineDerivAt
+        ((0, 0), 1)
+      unfold HasLineDerivAt at h
+      rw [fderiv_split] at h
+      simp only [zero_mul, one_mul, zero_add] at h
       convert h using 1
       funext s; simp [port, qxeq]
   have e : fderiv ℝ (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)))
@@ -245,9 +267,10 @@ def qxeq (P : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : Fin 4 → ℝ := 
   have hline : ∀ G : (ℝ × ℝ) × ℝ → ℝ, ContDiff ℝ 2 G →
       HasDerivAt (fun t : ℝ => G (port (qxeq P δ0 E0 V0 + t • y, V0)))
         (y 0 * dδ G ((δ0, E0), V0) + y 3 * dE G ((δ0, E0), V0)) 0 := fun G hG => by
-    have h := hasDerivAt_port_line ((hG.differentiable (by norm_num)) ((δ0, E0), V0))
-      (y 0) (y 3) 0
-    simp only [zero_mul, mul_zero, add_zero] at h
+    have h := ((hG.differentiable (by norm_num)) ((δ0, E0), V0)).hasFDerivAt.hasLineDerivAt
+      ((y 0, y 3), 0)
+    unfold HasLineDerivAt at h
+    rw [fderiv_split, zero_mul, add_zero] at h
     convert h using 1
     funext t; simp [port, qxeq]
   have hPd := hline _ (contDiff_dδ hP)
@@ -299,8 +322,11 @@ def qxeq (P : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : Fin 4 → ℝ := 
   have hline : ∀ G : (ℝ × ℝ) × ℝ → ℝ, ContDiff ℝ 2 G →
       HasDerivAt (fun t : ℝ => G (port (qxeq P δ0 E0 V0, V0 + t))) (dV G ((δ0, E0), V0)) 0 :=
     fun G hG => by
-      have h := hasDerivAt_port_line ((hG.differentiable (by norm_num)) ((δ0, E0), V0)) 0 0 1
-      simp only [zero_mul, mul_zero, add_zero, mul_one, one_mul, zero_add] at h
+      have h := ((hG.differentiable (by norm_num)) ((δ0, E0), V0)).hasFDerivAt.hasLineDerivAt
+        ((0, 0), 1)
+      unfold HasLineDerivAt at h
+      rw [fderiv_split] at h
+      simp only [zero_mul, one_mul, zero_add] at h
       convert h using 1
       funext t; simp [port, qxeq]
   have hPd := hline _ (contDiff_dδ hP)

@@ -812,10 +812,8 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
     (hQδ : dδ Q ((δ0, E0), V0) = c.Qδ) (hQE : dE Q ((δ0, E0), V0) = c.QE)
     (h2 : 0 < c.c2f ωq) (h0 : 0 < c.c0f ωq Ω)
     (hR : c.c0f ωq Ω * c.τ < c.c2f ωq * c.c1f ωq Ω)
-    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc))
-    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-      ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H)))
+    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc))
+    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * c.d0 - ωq * c.d1)
     {W : Type*} [Fintype W] {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ}
     (hvθ : ForcedOrbit.linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {z : Fin 5 → ℂ}
@@ -865,10 +863,8 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
     (hQδ : dδ Q ((δ0, E0), V0) = c.Qδ) (hQE : dE Q ((δ0, E0), V0) = c.QE)
     (h2 : 0 < c.c2f ωq) (h0 : 0 < c.c0f ωq Ω)
     (hR : c.c0f ωq Ω * c.τ < c.c2f ωq * c.c1f ωq Ω)
-    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc))
-    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-      ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H)))
+    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc))
+    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * c.d0 - ωq * c.d1)
     {W : Type*} [Fintype W] {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ}
     (hvθ : ForcedOrbit.linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {z : Fin 5 → ℂ}
@@ -916,10 +912,8 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
     (hQδ : dδ Q ((δ0, E0), V0) = c.Qδ) (hQE : dE Q ((δ0, E0), V0) = c.QE)
     (h2 : 0 < c.c2f ωq) (h0 : 0 < c.c0f ωq Ω)
     (hR : c.c0f ωq Ω * c.τ < c.c2f ωq * c.c1f ωq Ω)
-    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) +
-      ωq * c.b * (c.D / (2 * c.H) * c.ωc))
-    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * (c.ω0 * c.ωc * c.Pδ / (2 * c.H)) -
-      ωq * (c.ω0 * c.ωc * c.kq * c.PE * c.Qδ / (2 * c.H)))
+    (hA : c.c1f ωq Ω * Ω ^ 2 = (c.τ * ωq + 1) * c.d0 + ωq * c.b * (c.D / (2 * c.H) * c.ωc))
+    (hB : c.c0f ωq Ω * Ω ^ 2 = ωq * c.b * c.d0 - ωq * c.d1)
     {W : Type*} [Fintype W] {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ}
     (hvθ : ForcedOrbit.linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {z : Fin 5 → ℂ}

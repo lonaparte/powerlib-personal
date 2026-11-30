@@ -21,7 +21,8 @@ Results.
   `a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1` (`quartic_hurwitz_iff`). These are the Routh-array
   conditions; the remaining classical conditions `0 < a2` and `a1 < a3 * a2` follow from them
   (`quartic_routh_a2_pos`, `quartic_routh_a1_lt`). Sufficient direction:
-  `quartic_roots_re_neg_of`; necessary direction: `quartic_routh_of_roots_re_neg`.
+  `quartic_roots_re_neg_of`; necessary direction: `quartic_routh_of_roots_re_neg`. Any
+  positive leading coefficient: `quartic_hurwitz`.
 * Factorization: every monic real quartic is a product of two monic real quadratics
   (`quartic_factor_quadratics`, from the fundamental theorem of algebra `Complex.exists_root`
   and the real cubic root `exists_cubic_real_root`), and the third Hurwitz determinant of such
@@ -153,6 +154,27 @@ section Quartic
         ((4 * x ^ 3 + 3 * a3 * x ^ 2 + 2 * a2 * x + a1) + (4 * x + a3) * y ^ 2 -
           (6 * x ^ 2 + 3 * a3 * x + a2) * (4 * x + a3)) * hq
     linarith
+
+
+/-- **Routh–Hurwitz (sufficient), degree four, any positive leading coefficient**:
+`a₄s⁴ + a₃s³ + a₂s² + a₁s + a₀` with `a₄, a₃, a₁, a₀ > 0` and `a₄a₁² + a₃²a₀ < a₃a₂a₁` (the
+monic criterion `quartic_roots_re_neg_of` after division by `a₄`). -/
+@[tmio T, powerlib_foundation] theorem quartic_hurwitz (a4 a3 a2 a1 a0 : ℝ) (h4 : 0 < a4)
+    (h3 : 0 < a3) (h1 : 0 < a1) (h0 : 0 < a0) (hg : a4 * a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1)
+    (s : ℂ) (hs : (a4 : ℂ) * s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s +
+      (a0 : ℂ) = 0) : s.re < 0 := by
+  have ha : (a4 : ℂ) ≠ 0 := by exact_mod_cast h4.ne'
+  refine quartic_roots_re_neg_of (a2 := a2 / a4) (div_pos h3 h4) (div_pos h1 h4)
+    (div_pos h0 h4) ?_ s ?_
+  · have key : a3 / a4 * (a2 / a4) * (a1 / a4) - ((a1 / a4) ^ 2 + (a3 / a4) ^ 2 * (a0 / a4)) =
+        (a3 * a2 * a1 - (a4 * a1 ^ 2 + a3 ^ 2 * a0)) / a4 ^ 3 := by
+      field_simp
+    have : 0 < (a3 * a2 * a1 - (a4 * a1 ^ 2 + a3 ^ 2 * a0)) / a4 ^ 3 :=
+      div_pos (by linarith) (pow_pos h4 3)
+    linarith
+  · push_cast
+    field_simp
+    linear_combination hs
 
 /-- Value of the monic real quartic. -/
 def quarticEval (a3 a2 a1 a0 x : ℝ) : ℝ := x ^ 4 + a3 * x ^ 3 + a2 * x ^ 2 + a1 * x + a0

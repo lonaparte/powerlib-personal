@@ -30,6 +30,9 @@ Results.
   `P'(jΩ) = 2jΩ R(jΩ)` (a simple root iff `R(jΩ) ≠ 0`) and `P(2jΩ) = −3Ω² R(2jΩ)` (no resonance
   of the forced response at `2jΩ` iff `R(2jΩ) ≠ 0`); every other root is a root of `R`, since
   `μ² + Ω² ≠ 0` for `μ ≠ ±jΩ`.
+* `det_two_ne_zero` — no eigenvalue at `2jΩ` when the other eigenvalues are stable.
+* `hopf_of_cleared` — the same facts for a characteristic function `F` known through a cleared
+  form `L F = P` (a rational `F` with a denominator `L` that does not vanish at `jΩ`, `2jΩ`).
 
 Corrections.
 None: replaces a hypothesis on `e^{TA}` by one on the eigenvalues of `A`.
@@ -123,6 +126,30 @@ matrix only: the pair `±jΩ` with eigenvectors `r`, `u` (`u r = 1`), geometric 
   rw [hP]
   linear_combination 4 * (Ω : ℂ) ^ 2 * R (2 * Ω * I) * I_sq
 
+/-- The Hopf facts of a characteristic function `F` known through a cleared form: `L F = P`,
+`L' F + L F' = P'` where `L ≠ 0`, and `P(s) = (s² + Ω²) R(s)` with `P'` as in `hopf_of_factor`.
+If `L` and `R` do not vanish at `jΩ` and `2jΩ`, then `F(jΩ) = 0`, `F'(jΩ) ≠ 0` (a simple root)
+and `F(2jΩ) ≠ 0` (no resonance of the forced response). -/
+@[tmio T, powerlib_foundation] theorem hopf_of_cleared {F Fd L Ld P Pd R Rd : ℂ → ℂ} {Ω : ℝ}
+    (hΩ : Ω ≠ 0) (hP : ∀ s, P s = (s ^ 2 + (Ω : ℂ) ^ 2) * R s)
+    (hPd : ∀ s, Pd s = 2 * s * R s + (s ^ 2 + (Ω : ℂ) ^ 2) * Rd s)
+    (hF : ∀ s, L s ≠ 0 → L s * F s = P s) (hFd : ∀ s, L s ≠ 0 → Ld s * F s + L s * Fd s = Pd s)
+    (hL1 : L (Ω * I) ≠ 0) (hL2 : L (2 * Ω * I) ≠ 0) (hR1 : R (Ω * I) ≠ 0)
+    (hR2 : R (2 * Ω * I) ≠ 0) : F (Ω * I) = 0 ∧ Fd (Ω * I) ≠ 0 ∧ F (2 * Ω * I) ≠ 0 := by
+  obtain ⟨h1, h2, h3⟩ := hopf_of_factor hP hPd
+  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
+  have hF1 : F (Ω * I) = 0 := by
+    have h := hF _ hL1
+    rw [h1] at h
+    exact (mul_eq_zero.mp h).resolve_left hL1
+  refine ⟨hF1, fun hd => ?_, fun h0 => ?_⟩
+  · have h := hFd _ hL1
+    rw [hF1, hd, mul_zero, mul_zero, add_zero, h2] at h
+    exact mul_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero)) hR1 h.symm
+  · have h := hF _ hL2
+    rw [h0, mul_zero, h3] at h
+    exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ hΩc)) hR2 h.symm
+
 /-- Off the pair `±jΩ`, `μ² + Ω² = (μ − jΩ)(μ + jΩ) ≠ 0`: the other roots of `(s² + Ω²) R(s)` are
 roots of `R`. -/
 @[tmio T, powerlib_foundation] theorem sq_add_sq_ne_zero {μ : ℂ} {Ω : ℝ} (h1 : μ ≠ Ω * I)
@@ -131,5 +158,20 @@ roots of `R`. -/
     linear_combination (Ω : ℂ) ^ 2 * I_sq
   rw [e]
   exact mul_ne_zero (sub_ne_zero.2 h1) fun h => h2 (eq_neg_of_add_eq_zero_left h)
+
+/-- When every eigenvalue other than `±jΩ` lies in the open left half plane, `2jΩ` is not an
+eigenvalue: `det(2jΩ − A) ≠ 0`, so the forced response at the pump frequency exists and is
+unique. -/
+@[tmio T, powerlib_foundation] theorem det_two_ne_zero {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
+    {Ω : ℝ} (hΩ : Ω ≠ 0)
+    (hstab : ∀ (μ : ℂ) (v : Fin n → ℂ), v ≠ 0 → A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+      μ ≠ (Ω : ℂ) * I → μ ≠ -((Ω : ℂ) * I) → μ.re < 0) :
+    (Linear.characteristicMatrix A (((2 * Ω : ℝ) : ℂ) * I)).det ≠ 0 := by
+  intro h
+  obtain ⟨v, hv, hAv⟩ := (Linear.det_characteristicMatrix_eq_zero_iff_exists_eigenpair A _).1 h
+  have := hstab _ v hv hAv
+    (fun h0 => hΩ (by have := congrArg Complex.im h0; simp at this; linarith))
+    (fun h0 => hΩ (by have := congrArg Complex.im h0; simp at this; linarith))
+  simp at this
 
 end powerlib.ParametricResonance.ForcedOrbit
