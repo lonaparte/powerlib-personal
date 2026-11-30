@@ -5,7 +5,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 /-! # Partial derivatives on `ℝ × ℝ` (foundation)
 
 Calculus tools for functions `F : ℝ × ℝ → ℝ` of `(x, t)`, shared by the one-dimensional PDE
-modules.
+modules, and the Fréchet derivative of a map of two real variables from its partial derivatives
+(used for the first-order expansion of `theorem/GridTiedConverter/GFM/VSGRow.lean`).
 
 Scope.
 * Generic calculus; nothing here describes a physical system and no model family is defined.
@@ -23,6 +24,8 @@ Results.
   `hasFDerivAt_fderiv_apply`, `differentiable_dx`, `differentiable_dt` (for `C²` functions),
   `dx_dt_comm` (mixed partials commute, Mathlib `ContDiffAt.isSymmSndFDerivAt`), `fderiv_combo`
   (the partial derivative of `a·F − b·G`).
+* `hasFDerivAt_of_partials`: a map of `ℝ × ℝ` into any normed space, differentiable at `0`, has
+  the Fréchet derivative `v ↦ v₁ a + v₂ b` built from its partial derivatives `a`, `b` there.
 -/
 
 noncomputable section
@@ -103,6 +106,31 @@ def dt (F : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ := fderiv ℝ F p (0, 1)
     fderiv ℝ (fun q => a * F q - b * G q) p w = a * fderiv ℝ F p w - b * fderiv ℝ G p w := by
   rw [fderiv_fun_sub ((hF p).const_mul a) ((hG p).const_mul b), fderiv_const_mul (hF p),
     fderiv_const_mul (hG p)]
+  simp
+
+/-- A map of two real variables (any normed codomain) differentiable at `0`, with partial
+derivatives `a` and `b` there, has the Fréchet derivative `v ↦ v₁ a + v₂ b`. -/
+@[tmio T, powerlib_foundation] theorem hasFDerivAt_of_partials {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {f : ℝ × ℝ → W} {a b : W} (hd : DifferentiableAt ℝ f 0)
+    (ha : HasDerivAt (fun t : ℝ => f (t, 0)) a 0) (hb : HasDerivAt (fun t : ℝ => f (0, t)) b 0) :
+    HasFDerivAt f ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight a +
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight b) 0 := by
+  have h := hd.hasFDerivAt
+  have l1 : HasDerivAt (fun t : ℝ => ((t, 0) : ℝ × ℝ)) ((1, 0) : ℝ × ℝ) 0 :=
+    (hasDerivAt_id (0 : ℝ)).prodMk (hasDerivAt_const _ _)
+  have l2 : HasDerivAt (fun t : ℝ => ((0, t) : ℝ × ℝ)) ((0, 1) : ℝ × ℝ) 0 :=
+    (hasDerivAt_const _ _).prodMk (hasDerivAt_id (0 : ℝ))
+  have h' : HasFDerivAt f (fderiv ℝ f 0) ((0 : ℝ), (0 : ℝ)) := by
+    rw [Prod.mk_zero_zero]; exact h
+  have e1 : fderiv ℝ f 0 (1, 0) = a :=
+    (HasFDerivAt.comp_hasDerivAt (f := fun t : ℝ => ((t, 0) : ℝ × ℝ)) (0 : ℝ) h' l1).unique ha
+  have e2 : fderiv ℝ f 0 (0, 1) = b :=
+    (HasFDerivAt.comp_hasDerivAt (f := fun t : ℝ => ((0, t) : ℝ × ℝ)) (0 : ℝ) h' l2).unique hb
+  convert h using 1
+  refine ContinuousLinearMap.ext fun v => ?_
+  have hv : v = v.1 • ((1, 0) : ℝ × ℝ) + v.2 • ((0, 1) : ℝ × ℝ) := by ext <;> simp
+  rw [hv]
+  simp only [map_add, map_smul, e1, e2]
   simp
 
 end powerlib.PDE

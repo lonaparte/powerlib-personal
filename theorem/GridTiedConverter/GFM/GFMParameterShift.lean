@@ -92,7 +92,7 @@ def dampMat (D1 : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := !![0, 0, 0; 0, -(D1 / (2 
   have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hω : (c.ω0 : ℂ) ≠ 0 := by exact_mod_cast hω0
-  have hn : (c.d2 : ℂ) + Ω * I ≠ 0 := Model.add_mul_I_ne hΩ
+  have hn : (c.d2 : ℂ) + Ω * I ≠ 0 := SpecialFunctions.add_mul_I_ne_zero hΩ
   simp only [left, right, dampMat, dotProduct, mulVec, Fin.sum_univ_three, Matrix.map_apply]
   simp only [hD]
   simp
@@ -517,13 +517,13 @@ def mpMat (mp1 : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := !![0, 0, -mp1; 0, 0, 0; 0,
   have hH1c : (ω1 : ℂ) * ωm = (Ω : ℂ) ^ 2 := by exact_mod_cast hH1
   have hD := (core mp ω1 ωm Pδ PV Pδδ PδV).charD_hopf Ω (by rw [ha]; exact hH1c)
   rw [ha] at hD
-  have hn : ((ω1 + ωm : ℝ) : ℂ) + Ω * I ≠ 0 := Model.add_mul_I_ne hΩ
+  have hn : ((ω1 + ωm : ℝ) : ℂ) + Ω * I ≠ 0 := SpecialFunctions.add_mul_I_ne_zero hΩ
   have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
   have hmpc : (mp : ℂ) ≠ 0 := by exact_mod_cast hmp
   have hω1c : (ω1 : ℂ) ≠ 0 := by exact_mod_cast hω1
   have hn2 : (ω1 : ℂ) + ωm + Ω * I ≠ 0 := by simpa using hn
   simp only [dleft, dright, Core.left, Core.right, hD, ha]
-  simp [core, Lm, Li, mpMat, vecMul, mulVec, dotProduct, Fin.sum_univ_three]
+  simp [core, DroopCore.coordMatrix, Li, mpMat, vecMul, mulVec, dotProduct, Fin.sum_univ_three]
   field_simp
   linear_combination (mp1 : ℂ) * hH1c + ((mp1 : ℂ) * (Ω : ℂ) ^ 2) * I_sq
 

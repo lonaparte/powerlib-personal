@@ -215,9 +215,10 @@ def d2 : ℝ := c.D / (2 * c.H) + c.ωc
   have hP2 := c.charP_hopf Ω hH1 hH2
   rw [a_add_ωc] at hP2 hH2
   have hn1 : (c.d2 : ℂ) + 2 * Ω * I ≠ 0 := by
-    have := Model.add_mul_I_ne (x := c.d2) (y := 2 * Ω) (by positivity); push_cast at this
+    have := SpecialFunctions.add_mul_I_ne_zero (x := c.d2) (y := 2 * Ω) (by positivity)
+    push_cast at this
     exact this
-  have hn2 : (c.d2 : ℂ) + Ω * I ≠ 0 := Model.add_mul_I_ne hΩ
+  have hn2 : (c.d2 : ℂ) + Ω * I ≠ 0 := SpecialFunctions.add_mul_I_ne_zero hΩ
   rw [c.pump_eq _ _ _ hPδ, c.rho_voltage _ V V0 hPδ hV0 hH, c.charD_hopf Ω hH1, hP2, hH2,
     a_add_ωc]
   push_cast

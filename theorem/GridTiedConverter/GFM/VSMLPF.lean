@@ -1045,27 +1045,30 @@ def equilibrium : State 2 := PhasePlane.mk (Real.arcsin (q.P0 / q.K0)) q.P0
   intro i
   fin_cases i <;> simp [field] <;> fun_prop
 
+/-- The loop as a `DroopVSM` closed loop on an infinite bus in the synchronous frame: droop gain
+`K_R = D`, filter time constant `τ_p = 1/ω_c`, `P_ref = P₀`, `ω_s = 0`, power map `K₀ sin`. -/
+def droopVSM : DroopVSM := ⟨q.D, q.ωc⁻¹, q.P0, 0, fun δ => q.K0 * Real.sin δ⟩
+
+/-- The droop + LPF field is the droop field `DroopVSM.droopField` of `droopVSM`.
+Static evidence on the model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem field_eq_droopField : q.field = q.droopVSM.droopField := by
+  funext x
+  refine PhasePlane.ext_iff'.2 ⟨?_, ?_⟩
+  · simp only [field, droopVSM, DroopVSM.droopField, PhasePlane.mk_apply_zero]
+    ring
+  · simp only [field, droopVSM, DroopVSM.droopField, PhasePlane.mk_apply_one, div_inv_eq_mul]
+    ring
+
+/-- The Jacobian of droop + LPF: the `DroopVSM` Jacobian (`DroopVSM.hasFDerivAt_droopField`) of
+`droopVSM`. -/
 @[tmio M, powerlib_domain] theorem hasFDerivAt_field (x : State 2) :
     HasFDerivAt q.field (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (q.jacobian (x 0))) x := by
-  rw [← hasFDerivWithinAt_univ, hasFDerivWithinAt_euclidean]
-  intro i
-  rw [hasFDerivWithinAt_univ]
-  have h0 := (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (0 : Fin 2) : State 2 →L[ℝ] ℝ).hasFDerivAt (x := x)
-  have h1 := (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (1 : Fin 2) : State 2 →L[ℝ] ℝ).hasFDerivAt (x := x)
-  fin_cases i
-  · have h := ((hasFDerivAt_const q.P0 x).sub h1).const_mul q.D⁻¹
-    convert h using 1
-    · funext y; simp [field, div_eq_inv_mul]
-    · apply ContinuousLinearMap.ext; intro v
-      simp [jacobian, PhasePlane.toEuclideanCLM_apply_zero]
-      ring
-  · have hs := (Real.hasDerivAt_sin (x 0)).comp_hasFDerivAt x h0
-    have h := ((hs.const_mul q.K0).sub h1).const_mul q.ωc
-    convert h using 1
-    · funext y; simp [field]
-    · apply ContinuousLinearMap.ext; intro v
-      simp [jacobian, PhasePlane.toEuclideanCLM_apply_one]
-      ring
+  have hJ : q.droopVSM.droopJacobian (q.K0 * Real.cos (x 0)) = q.jacobian (x 0) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [DroopVSM.droopJacobian, droopVSM, jacobian]
+    ring
+  rw [q.field_eq_droopField, ← hJ]
+  exact q.droopVSM.hasFDerivAt_droopField ((Real.hasDerivAt_sin (x 0)).const_mul q.K0)
 
 
 /-- Equilibria of droop + LPF: `P_f = P₀` and `K₀ sin δ = P₀`.
@@ -1140,20 +1143,6 @@ def swingParams : Synchronous.SwingParams := ⟨q.D / q.ωc, q.D, q.P0, 0, q.K0,
 
 /-- A droop + LPF model read as the swing model of its parameters at the same angle. -/
 def Model.toSwing (m : Model) : Synchronous.Swing.Model := ⟨m.q.swingParams, m.δ⟩
-
-/-- The loop as a `DroopVSM` closed loop on an infinite bus in the synchronous frame: droop gain
-`K_R = D`, filter time constant `τ_p = 1/ω_c`, `P_ref = P₀`, `ω_s = 0`, power map `K₀ sin`. -/
-def droopVSM : DroopVSM := ⟨q.D, q.ωc⁻¹, q.P0, 0, fun δ => q.K0 * Real.sin δ⟩
-
-/-- The droop + LPF field is the droop field `DroopVSM.droopField` of `droopVSM`.
-Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem field_eq_droopField : q.field = q.droopVSM.droopField := by
-  funext x
-  refine PhasePlane.ext_iff'.2 ⟨?_, ?_⟩
-  · simp only [field, droopVSM, DroopVSM.droopField, PhasePlane.mk_apply_zero]
-    ring
-  · simp only [field, droopVSM, DroopVSM.droopField, PhasePlane.mk_apply_one, div_inv_eq_mul]
-    ring
 
 /-- **Large-signal equivalence** (`D, ω_c ≠ 0`). In the coordinates `(δ, ω) = (δ, (P₀ − P_f)/D)`
 (`DroopVSM.affineCoord_apply`) the droop + LPF field is the swing field of `swingParams`, i.e. the

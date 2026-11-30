@@ -2,6 +2,7 @@ import theorem.Criteria.Routh4
 import theorem.Modal.Sensitivity
 import theorem.Dynamics.Coordinates
 import Mathlib.Analysis.SpecificLimits.Basic
+import theorem.SpecialFunctions.Elementary
 
 /-! # Matching control with a DC source: characteristic equation and the 2:1 kinematic factor
 
@@ -44,7 +45,7 @@ Results.
   (`springSensitivity_strictAntiOn`).
 * The damping budget (14) as first-order derivatives at the spring-swing point (`C s² + k_s + W`,
   `W = ω_b K`, roots `±jΩ`, `Ω² = (k_s + W)/C`, `κ = k_s/W`), from a differentiable root branch of
-  `P + p Q` (`exists_root_branch_affine`): `damping_dcSource` — along `ε₁ = 1/τ` (with
+  `P + p Q` (`Modal.exists_root_branch_affine`): `damping_dcSource` — along `ε₁ = 1/τ` (with
   `k_dc = k_s τ`) the root branch has `dλ/dε₁ = −k_s/(2CΩ²)`, so `dσ/dε₁ = κ/(2(1 + κ))`;
   `damping_filter` — along `ε₂ = 1/ω_f`, `dλ/dε₂ = W/(2C)`, so `dσ/dε₂ = −Ω²/(2(1 + κ))`;
   `damping_conductance` — along `G`, `dλ/dG = −1/(2C)`, so `dσ/dG = 1/(2C)`. All three
@@ -177,9 +178,7 @@ end MatchingCore
 @[tmio T, powerlib_foundation] theorem tendsto_dcSource (ks : ℝ) {s : ℂ} (hs : s ≠ 0) :
     Tendsto (fun τ : ℝ => (ks : ℂ) * τ * s / (1 + τ * s)) atTop (𝓝 (ks : ℂ)) := by
   have h1 : Tendsto (fun τ : ℝ => (τ : ℂ)⁻¹) atTop (𝓝 0) := by
-    have := tendsto_inv_atTop_zero.comp (tendsto_id (α := ℝ))
-    exact (Complex.continuous_ofReal.tendsto 0).comp this |>.congr (fun τ => by simp)
-      |>.trans (by simp)
+    simpa using SpecialFunctions.tendsto_const_mul_inv_ofReal 1
   have h2 : Tendsto (fun τ : ℝ => (ks : ℂ) * s / ((τ : ℂ)⁻¹ + s)) atTop
       (𝓝 ((ks : ℂ) * s / (0 + s))) :=
     tendsto_const_nhds.div (h1.add tendsto_const_nhds) (by simpa using hs)
@@ -200,11 +199,8 @@ end MatchingCore
 /-- A fast measurement filter: `ω_f/(s + ω_f) → 1` as `ω_f → ∞`. -/
 @[tmio T, powerlib_foundation] theorem tendsto_filter (s : ℂ) :
     Tendsto (fun ωf : ℝ => (ωf : ℂ) / (s + ωf)) atTop (𝓝 1) := by
-  have h1 : Tendsto (fun ωf : ℝ => s * (ωf : ℂ)⁻¹) atTop (𝓝 (s * 0)) :=
-    tendsto_const_nhds.mul ((Complex.continuous_ofReal.tendsto 0).comp
-      (tendsto_inv_atTop_zero.comp (tendsto_id (α := ℝ))) |>.congr (fun ωf => by simp)
-        |>.trans (by simp))
-  rw [mul_zero] at h1
+  have h1 : Tendsto (fun ωf : ℝ => s * (ωf : ℂ)⁻¹) atTop (𝓝 0) := by
+    simpa using SpecialFunctions.tendsto_const_mul_inv_ofReal s
   have h2 : Tendsto (fun ωf : ℝ => 1 / (s * (ωf : ℂ)⁻¹ + 1)) atTop (𝓝 (1 / (0 + 1))) :=
     tendsto_const_nhds.div (h1.add tendsto_const_nhds) (by norm_num)
   rw [zero_add, div_one] at h2
@@ -295,34 +291,6 @@ def springForced (M ks K : ℝ) (s : ℂ) : ℂ := (K : ℂ) / (M * s ^ 2 + ks +
 
 /-! ## The damping budget (14) as first-order derivatives -/
 
-/-- A simple root `λ₀` of `P` with `Q(λ₀) ≠ 0` continues to a differentiable root branch of
-`P + p Q`, with `dλ/dp = −Q(λ₀)/P'(λ₀)`. -/
-@[tmio T, powerlib_foundation] theorem exists_root_branch_affine {P Q : ℂ → ℂ} {P' Q' lam0 : ℂ}
-    (hP : HasStrictDerivAt P P' lam0) (hQ : HasStrictDerivAt Q Q' lam0) (hP0 : P lam0 = 0)
-    (hQ0 : Q lam0 ≠ 0) (hP' : P' ≠ 0) :
-    ∃ lam : ℝ → ℂ, lam 0 = lam0 ∧ (∀ᶠ p in 𝓝 (0 : ℝ), P (lam p) + p * Q (lam p) = 0) ∧
-      HasDerivAt lam (-Q lam0 / P') 0 := by
-  have hf : HasStrictDerivAt (fun z => P z / Q z) (P' / Q lam0) lam0 := by
-    have := hP.div hQ hQ0
-    convert this using 1
-    rw [hP0]; field_simp; ring
-  have hf' : P' / Q lam0 ≠ 0 := div_ne_zero hP' hQ0
-  obtain ⟨lam, h0, hev, hd⟩ := Modal.exists_root_branch (c := 1) (K0 := 0) hf hf'
-    (by simp [hP0])
-  refine ⟨lam, h0, ?_, ?_⟩
-  · have hc : ContinuousAt (fun p => Q (lam p)) 0 := by
-      have := hQ.hasDerivAt.continuousAt
-      rw [← h0] at this
-      exact this.comp hd.continuousAt
-    have hne : ∀ᶠ p in 𝓝 (0 : ℝ), Q (lam p) ≠ 0 :=
-      hc.eventually_ne (by rw [h0]; exact hQ0)
-    filter_upwards [hev, hne] with p hp hq
-    have : P (lam p) / Q (lam p) + (p : ℂ) = 0 := by simpa using hp
-    field_simp at this
-    linear_combination this
-  · convert hd using 1
-    field_simp
-
 /-- (14), the DC-source term: along `ε₁ = 1/τ` the root branch of
 `s(Cs² + W + k_s) + ε₁(Cs² + W)` through `jΩ` has `dλ/dε₁ = −k_s/(2CΩ²)`, real, so
 `dσ/dε₁ = κ/(2(1 + κ))`. -/
@@ -352,7 +320,7 @@ def springForced (M ks K : ℝ) (s : ℂ) : ℂ := (K : ℂ) / (M * s ^ 2 + ks +
   have hP'v : 3 * (C : ℂ) * (Ω * I) ^ 2 + W + ks = -2 * C * Ω ^ 2 := by
     linear_combination (3 * C * Ω ^ 2 : ℂ) * I_sq - hΩ2c
   have hks' : (ks : ℂ) ≠ 0 := by exact_mod_cast hks.ne'
-  obtain ⟨lam, h0, hev, hd⟩ := exists_root_branch_affine hP hQ hP0
+  obtain ⟨lam, h0, hev, hd⟩ := Modal.exists_root_branch_affine hP hQ hP0
     (by rw [hQ0]; exact neg_ne_zero.mpr hks')
     (by rw [hP'v]; exact mul_ne_zero (mul_ne_zero (by norm_num) hC') (pow_ne_zero 2 hΩc))
   refine ⟨lam, h0, hev, ?_, ?_⟩
@@ -392,7 +360,7 @@ def springForced (M ks K : ℝ) (s : ℂ) : ℂ := (K : ℂ) / (M * s ^ 2 + ks +
   have hQ0 : (Ω * I : ℂ) * (C * (Ω * I) ^ 2 + ks) = -(W : ℂ) * (Ω * I) := by
     linear_combination (Ω * I : ℂ) * (C * Ω ^ 2 * I_sq) - (Ω * I : ℂ) * hΩ2c
   have hW' : (W : ℂ) ≠ 0 := by exact_mod_cast hW.ne'
-  obtain ⟨lam, h0, hev, hd⟩ := exists_root_branch_affine hP hQ hP0
+  obtain ⟨lam, h0, hev, hd⟩ := Modal.exists_root_branch_affine hP hQ hP0
     (by rw [hQ0]; exact mul_ne_zero (neg_ne_zero.mpr hW') (mul_ne_zero hΩc I_ne_zero))
     (mul_ne_zero hC' (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero)))
   refine ⟨lam, h0, hev, ?_, ?_⟩
@@ -421,7 +389,8 @@ def springForced (M ks K : ℝ) (s : ℂ) : ℂ := (K : ℂ) / (M * s ^ 2 + ks +
     · simp
   have hP0 : (C : ℂ) * (Ω * I) ^ 2 + ks + W = 0 := by
     linear_combination (C * Ω ^ 2 : ℂ) * I_sq - hΩ2c
-  obtain ⟨lam, h0, hev, hd⟩ := exists_root_branch_affine hP (hasStrictDerivAt_id (Ω * I : ℂ)) hP0
+  obtain ⟨lam, h0, hev, hd⟩ :=
+    Modal.exists_root_branch_affine hP (hasStrictDerivAt_id (Ω * I : ℂ)) hP0
     (mul_ne_zero hΩc I_ne_zero)
     (mul_ne_zero hC' (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero)))
   refine ⟨lam, h0, hev, ?_⟩

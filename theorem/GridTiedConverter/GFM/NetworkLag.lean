@@ -1,4 +1,5 @@
-import theorem.GridTiedConverter.GFM.DroopSideband
+import theorem.Grid.MeasurementPoint
+import theorem.SpecialFunctions.Elementary
 
 /-! # The network lag of the synchronizing power: `p ≈ K δ − K_d δ̇` and `τ_net` (16)
 
@@ -14,8 +15,8 @@ Model boundary.
   (`current0`), first-order correction `i₁ = −(X/ω_b) i₀'/Z` (`current1`); terms of second order in
   `d/dt ÷ ω_b` (the residual `(X/ω_b) i₁'`) are excluded. Port power `p = Re(E e^{jδ} ī)`
   (`portPower`).
-* The PCC (measurement behind `x_up`) case is covered here only for a lossless link
-  (`lagRatio_lossless`); the resistive PCC terms of (16) are derived in `NetworkLagPCC.lean`.
+* Measurement at the PCC (behind `x_up`) and the lag ratio of (16) are derived in
+  `NetworkLagPCC.lean`.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §4.4 (`p ≈ K_s δ − K_d δ̇`, `d₁ ↦ d₁ − d₀ τ_net`, (16)
@@ -27,11 +28,11 @@ Results.
 * `portPower_current1` — the first-order current contributes exactly `−K_d δ̇` to the port power,
   `K_d = 2 R X² E²/(ω_b |Z|⁴)` (`lagCoeff`); the static part is
   `Grid.MeasurementPoint.measuredPower_eq` at the port.
-* `hasDerivAt_lagRatio` — the port lag ratio `τ = K_d/K`, `K = E V (X cos δ₀ + R sin δ₀)/|Z|²`
-  (`lagRatio`), has `dτ/dR = 2E/(ω_b V X cos δ₀)` at `R = 0`: `Ω τ = (μ/X)(2E/V) R/cos δ₀ + O(R²)`,
-  the `r_g` term of (16) for port measurement (all resistance downstream).
-* `lagRatio_lossless` — lossless link, measurement behind `x_up`: `τ = (x_up/X) tan Ψ/ω_b`, the
-  `x_up tan δ₀` term of (16).
+* The lag ratio `τ = K_d/K` and its first-order coefficients in the resistances are derived for
+  measurement at the PCC in `NetworkLagPCC.lean` (`pccLagRatio`); port measurement is its case
+  `x_f = 0` (no filter upstream of the measurement): `hasDerivAt_pccLagRatio` with
+  `(a_f, a_g) = (0, 1)` gives `dτ/dR = 2E/(ω_b V X cos δ₀)` at `R = 0`, the `r_g` term of (16), and
+  `pccLagRatio_lossless` with `x_f = x_up` the `x_up tan δ₀` term.
 
 Corrections.
 * At the port the exact first-order lag is `τ = 2RX²E/(ω_b V |Z|² (X cos δ₀ + R sin δ₀))`; (16)
@@ -59,8 +60,8 @@ def current1 (E R X ωb δ δd : ℝ) : ℂ :=
 /-- Port power `Re(E e^{jδ} conj i)`. -/
 def portPower (E δ : ℝ) (i : ℂ) : ℝ := ((E : ℂ) * exp ((δ : ℂ) * I) * conj i).re
 
-@[tmio M, powerlib_domain] theorem imp_ne_zero {R X : ℝ} (hX : X ≠ 0) : imp R X ≠ 0 := by
-  intro h; have := congrArg Complex.im h; simp [imp] at this; exact hX this
+@[tmio M, powerlib_domain] theorem imp_ne_zero {R X : ℝ} (hX : X ≠ 0) : imp R X ≠ 0 :=
+  SpecialFunctions.add_mul_I_ne_zero hX
 
 /-- `i₀` along a differentiable angle: `i₀' = jE e^{jδ} δ̇/Z`. -/
 @[tmio M, powerlib_domain] theorem hasDerivAt_current0 (E V R X : ℝ) {δ : ℝ → ℝ} {δd t : ℝ}
@@ -96,8 +97,7 @@ def lagCoeff (E R X ωb : ℝ) : ℝ := 2 * R * X ^ 2 * E ^ 2 / (ωb * (R ^ 2 + 
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]; simp
   have hZc : conj (imp R X) = (R : ℂ) - X * I := by
     simp [imp, map_add, map_mul, conj_ofReal, conj_I]; ring
-  have hZc0 : (R : ℂ) - X * I ≠ 0 := by
-    intro h; have := congrArg Complex.im h; simp at this; exact hX this
+  have hZc0 : (R : ℂ) - X * I ≠ 0 := SpecialFunctions.sub_mul_I_ne_zero hX
   have e : (E : ℂ) * exp ((δ : ℂ) * I) * conj (current1 E R X ωb δ δd) =
       ((X / ωb * E ^ 2 * δd : ℝ) : ℂ) * I / ((R : ℂ) - X * I) ^ 2 := by
     simp only [current1, map_div₀, map_mul, map_neg, conj_ofReal, conj_I, hZc]
@@ -122,57 +122,6 @@ def lagCoeff (E R X ωb : ℝ) : ℝ := 2 * R * X ^ 2 * E ^ 2 / (ωb * (R ^ 2 + 
   · simp [h0]
   field_simp
   ring
-
-/-- The lag ratio `τ = K_d/K` of the port power, with `K = E V (X cos δ₀ + R sin δ₀)/|Z|²` the
-static synchronizing coefficient (`Grid.MeasurementPoint.deriv_measuredPower` at the port):
-`τ = 2 R X² E/(ω_b V |Z|² (X cos δ₀ + R sin δ₀))`. -/
-def lagRatio (E V X ωb δ0 R : ℝ) : ℝ :=
-  lagCoeff E R X ωb / (E * V * (X * Real.cos δ0 + R * Real.sin δ0) / (R ^ 2 + X ^ 2))
-
-/-- First order in `R`: `dτ/dR = 2E/(ω_b V X cos δ₀)` at `R = 0`, i.e.
-`Ω τ = (μ/X)(2E/V) R/cos δ₀ + O(R²)`: the resistive term of (16) for port measurement. -/
-@[tmio M, powerlib_domain] theorem hasDerivAt_lagRatio {E V X ωb δ0 : ℝ} (hE : E ≠ 0) (hV : V ≠ 0) (hX : X ≠ 0)
-    (hωb : ωb ≠ 0) (hc : Real.cos δ0 ≠ 0) :
-    HasDerivAt (lagRatio E V X ωb δ0) (2 * E / (ωb * V * X * Real.cos δ0)) 0 := by
-  have hform : lagRatio E V X ωb δ0 = fun R =>
-      2 * X ^ 2 * E / (ωb * V) * (R / ((R ^ 2 + X ^ 2) * (X * Real.cos δ0 + R * Real.sin δ0))) := by
-    funext R
-    simp only [lagRatio, lagCoeff]
-    rcases eq_or_ne (X * Real.cos δ0 + R * Real.sin δ0) 0 with h | h
-    · simp [h]
-    have hRX : R ^ 2 + X ^ 2 ≠ 0 := by positivity
-    field_simp
-  rw [hform]
-  have hden : HasDerivAt (fun R : ℝ => (R ^ 2 + X ^ 2) * (X * Real.cos δ0 + R * Real.sin δ0))
-      ((2 * 0 * 1) * (X * Real.cos δ0 + 0 * Real.sin δ0) +
-        (0 ^ 2 + X ^ 2) * (1 * Real.sin δ0)) 0 := by
-    have h1 : HasDerivAt (fun R : ℝ => R ^ 2 + X ^ 2) (2 * 0 * 1) 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).pow 2).add_const (X ^ 2)
-    have h2 : HasDerivAt (fun R : ℝ => X * Real.cos δ0 + R * Real.sin δ0) (1 * Real.sin δ0) 0 :=
-      ((hasDerivAt_id (0 : ℝ)).mul_const (Real.sin δ0)).const_add _
-    exact h1.mul h2
-  have hd0 : (0 ^ 2 + X ^ 2) * (X * Real.cos δ0 + 0 * Real.sin δ0) ≠ 0 := by
-    simp [hX, hc]
-  have h := ((hasDerivAt_id (0 : ℝ)).div hden (by simpa using hd0)).const_mul
-    (2 * X ^ 2 * E / (ωb * V))
-  convert h using 1
-  · funext R; rfl
-  · have hid : (id (0 : ℝ)) = 0 := rfl
-    rw [hid]
-    norm_num
-    field_simp
-
-/-- Lossless link measured behind `x_up` (`K_d = x_up E V sin Ψ/(ω_b X²)`,
-`DroopSideband.hasDerivAt_shortcut`; `K = E V cos Ψ/X`): `τ = K_d/K = (x_up/X) tan Ψ/ω_b`, the first
-term of (16), `Ω τ = μ (x_up/X) tan δ₀`. -/
-@[tmio M, powerlib_domain] theorem lagRatio_lossless {E V X xup ωb Ψ : ℝ} (hE : E ≠ 0) (hV : V ≠ 0) (hX : X ≠ 0)
-    (hc : Real.cos Ψ ≠ 0) :
-    (xup * E * V * Real.sin Ψ / (ωb * X ^ 2)) / (E * V * Real.cos Ψ / X) =
-      xup / X * Real.tan Ψ / ωb := by
-  rw [Real.tan_eq_sin_div_cos]
-  rcases eq_or_ne ωb 0 with h0 | h0
-  · simp [h0]
-  field_simp
 
 end NetworkLag
 end powerlib.GFM

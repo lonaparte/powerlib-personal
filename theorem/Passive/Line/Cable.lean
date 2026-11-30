@@ -1,6 +1,7 @@
 import dependencies.Mathlib
 import theorem.Attributes
 import theorem.SpecialFunctions.BesselI
+import theorem.SpecialFunctions.Elementary
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.Complex.Trigonometric
@@ -628,15 +629,6 @@ DC resistance of the tube (no screening at DC). -/
 @[tmio T, powerlib_foundation] theorem one_add_I_ne_zero : (1 + Complex.I) ≠ 0 := by
   intro h; have := congrArg Complex.re h; simp at this
 
-/-- `c/s → 0` in `ℂ` as `s → ∞`. -/
-@[tmio T, powerlib_foundation] theorem tendsto_const_mul_inv_ofReal (c : ℂ) :
-    Tendsto (fun s : ℝ => c * ((s⁻¹ : ℝ) : ℂ)) atTop (𝓝 0) := by
-  have h : Tendsto (fun s : ℝ => ((s⁻¹ : ℝ) : ℂ)) atTop (𝓝 0) := by
-    have := (Complex.continuous_ofReal.tendsto 0).comp tendsto_inv_atTop_zero
-    rw [Complex.ofReal_zero] at this
-    exact this
-  simpa using h.const_mul c
-
 /-- **High-frequency limit of the inner-surface impedance**: along `m = (1 + i)s`,
 `Z_in(m)/(ρ m/(2π a)) → 1` as `s → ∞` (skin effect on the inner surface). -/
 @[tmio M, powerlib_domain] theorem tubeZin_tendsto_surface {ρ a b : ℝ} (hρ : ρ ≠ 0) (ha : 0 < a)
@@ -645,7 +637,7 @@ DC resistance of the tube (no screening at DC). -/
       ((ρ : ℂ) * ((1 + Complex.I) * s) / (2 * Real.pi * a))) atTop (𝓝 1) := by
   have ht : 0 < b - a := by linarith
   have h := (tendsto_cosh_div_sinh (SpecialFunctions.ray_mul_re_tendsto ht)).sub
-    (tendsto_const_mul_inv_ofReal (1 / ((1 + Complex.I) * ((a + b : ℝ) : ℂ))))
+    (SpecialFunctions.tendsto_const_mul_inv_ofReal (1 / ((1 + Complex.I) * ((a + b : ℝ) : ℂ))))
   rw [sub_zero] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with s hs
@@ -672,7 +664,7 @@ DC resistance of the tube (no screening at DC). -/
       ((ρ : ℂ) * ((1 + Complex.I) * s) / (2 * Real.pi * b))) atTop (𝓝 1) := by
   have ht : 0 < b - a := by linarith
   have h := (tendsto_cosh_div_sinh (SpecialFunctions.ray_mul_re_tendsto ht)).add
-    (tendsto_const_mul_inv_ofReal (1 / ((1 + Complex.I) * ((a + b : ℝ) : ℂ))))
+    (SpecialFunctions.tendsto_const_mul_inv_ofReal (1 / ((1 + Complex.I) * ((a + b : ℝ) : ℂ))))
   rw [add_zero] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with s hs

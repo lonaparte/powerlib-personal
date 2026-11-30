@@ -10,10 +10,10 @@ correction of its Hopf boundary and the 2:1 kinematic factor at the Hopf point.
 Scope.
 * Real cubics and complex rational functions only; no converter model is fixed here. The
   readings of droop, VSG and dVOC as such cubics are stated with the converter models in
-  `theorem/GridTiedConverter/GFM/` (`DroopPump.charPoly`, `DroopTwoFilter` for VSG,
+  `theorem/GridTiedConverter/GFM/` (`DroopCore.charPoly` in `DroopPump`, `DroopTwoFilter` for VSG,
   `DVOCPump.charPoly_hopf`), and the first-order network expansion behind the lag
   `p ≈ K_s δ − K_d δ̇` (`d₁ ↦ d₁ − d₀ τ`, source §4.4) in `NetworkLag.lean` and
-  `DroopSideband.charPoly` there.
+  `DroopCore.charPoly` with the shortcut coefficient `K_d` (`DroopSideband`).
 * Root parametrization: `(s + p)((s + σ)² + Ω²) = s³ + d₂ s² + d₁ s + d₀` with
   `d₂ = p + 2σ`, `d₁ = σ² + Ω² + 2σp`, `d₀ = p (σ² + Ω²)` (`coeff2`, `coeff1`, `coeff0`).
   Hopf margin `κ_H = 1 − d₀/(d₂ d₁)` (`hopfMargin`), bandwidth ratio `β_L = Ω/d₂`, and the
@@ -40,9 +40,11 @@ Results.
   `w = ω_c`, (17)): with `a_q`, `a_f` the boundary values without and with the lag,
   `a_f/a_q = (1 + (w + a_f)τ)(w + a_q)/(w + a_f)`, `a_q ≤ a_f`, and
   `(1 + wτ)(1 − a_f/w) ≤ a_f/a_q ≤ (1 + wτ)(1 + a_f/w)` (`boundary_shift`).
-* 2:1 kinematic factor at the Hopf point (`d₁ = Ω²`, `d₀ = d₂Ω²`): the sensitivity
+* 2:1 kinematic factor: the sensitivity
   `S(s) = s(s² + d₂s + d₁)/(s³ + d₂s² + d₁s + d₀) = 1/(1 + L(s))`, `L = d₀/(s(s² + d₂s + d₁))`
-  (`loopSensitivity_eq`), equals `(4 + 6jβ)/(3 + 6jβ)` at `s = 2jΩ` (`loopSensitivity_hopf`), with
+  (`loopSensitivity_eq`), is exactly `S(2jΩ) = 1 − (1 + s²)/((1 + 2jβ)(s² + 4js − 3))` for roots
+  `−p`, `−σ ± jΩ`, `β = Ω/p`, `s = σ/Ω` (`loopSensitivity_root`, `kinFactor`); at the Hopf point
+  (`d₁ = Ω²`, `d₀ = d₂Ω²`, `σ = 0`) it is `(4 + 6jβ)/(3 + 6jβ)` (`loopSensitivity_hopf`), with
   `|S|² = 1 + 7/(9 + 36β²)` (`normSq_hopfFactor`), hence `1 < |S|² ≤ 16/9` for every real `β`
   (`hopfFactor_bounds`), strictly decreasing in `β ≥ 0` (`normSq_hopfFactor_strictAntiOn`),
   and `25/18 ≤ |S|² ≤ 16/9` on `0 ≤ β ≤ 1/2` (`hopfFactor_bounds_half`). The double integrator
@@ -288,34 +290,75 @@ def hopfFactor (β : ℝ) : ℂ := (4 + 6 * (β : ℂ) * I) / (3 + 6 * (β : ℂ
       s * (s ^ 2 + (d2 : ℂ) * s + (d1 : ℂ)) := by ring
   rw [loopSensitivity, hD', one_add_div hD, one_div_div]
 
-/-- At the Hopf point (`d₁ = Ω²`, `d₀ = d₂Ω²`, roots `±jΩ`, `−d₂`), the 2:1 kinematic factor is
-`S(2jΩ) = (4 + 6jβ)/(3 + 6jβ)`, `β = Ω/d₂` (Table 6, droop row). -/
-@[tmio T, powerlib_foundation] theorem loopSensitivity_hopf {d2 Ω : ℝ} (h2 : 0 < d2)
-    (hΩ : 0 < Ω) :
-    loopSensitivity d2 (Ω ^ 2) (d2 * Ω ^ 2) (2 * (Ω : ℂ) * I) = hopfFactor (Ω / d2) := by
-  have hd2 : (d2 : ℂ) ≠ 0 := by exact_mod_cast h2.ne'
-  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
-  have hden : (2 * (Ω : ℂ) * I) ^ 3 + (d2 : ℂ) * (2 * (Ω : ℂ) * I) ^ 2 +
-      ((Ω ^ 2 : ℝ) : ℂ) * (2 * (Ω : ℂ) * I) + ((d2 * Ω ^ 2 : ℝ) : ℂ) =
-      -3 * (Ω : ℂ) ^ 2 * (d2 + 2 * (Ω : ℂ) * I) := by
+/-- `S(2jΩ)` of a third-order loop with roots `−p`, `−σ ± jΩ`, in `β = Ω/p` and `s = σ/Ω`. -/
+def kinFactor (β s : ℝ) : ℂ :=
+  1 - (1 + (s : ℂ) ^ 2) / ((1 + 2 * (β : ℂ) * I) * ((s : ℂ) ^ 2 + 4 * (s : ℂ) * I - 3))
+
+@[tmio T, powerlib_foundation] theorem kin_den_ne (s : ℝ) :
+    (s : ℂ) ^ 2 + 4 * (s : ℂ) * I - 3 ≠ 0 := by
+  intro h
+  have h1 := congrArg Complex.re h
+  have h2 := congrArg Complex.im h
+  simp [pow_two] at h1 h2
+  have : s = 0 := by linarith
+  subst this
+  norm_num at h1
+
+@[tmio T, powerlib_foundation] theorem one_add_two_mul_I_ne (β : ℝ) : 1 + 2 * (β : ℂ) * I ≠ 0 := by
+  intro h
+  have := congrArg Complex.re h
+  simp at this
+
+/-- Exact, off the Hopf point: for every third-order loop with roots `−p`, `−σ ± jΩ` the 2:1
+kinematic factor is `S(2jΩ) = 1 − (1 + s²)/((1 + 2jβ)(s² + 4js − 3))`, `β = Ω/p`, `s = σ/Ω`. -/
+@[tmio T, powerlib_foundation] theorem loopSensitivity_root (p σ Ω : ℝ) (hp : p ≠ 0) (hΩ : Ω ≠ 0) :
+    loopSensitivity (coeff2 p σ) (coeff1 p σ Ω) (coeff0 p σ Ω) (2 * (Ω : ℂ) * I) =
+      kinFactor (Ω / p) (σ / Ω) := by
+  have hpc : (p : ℂ) ≠ 0 := by exact_mod_cast hp
+  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
+  have hk1 := one_add_two_mul_I_ne (Ω / p)
+  have hk2 := kin_den_ne (σ / Ω)
+  have hD : (2 * (Ω : ℂ) * I) ^ 3 + (coeff2 p σ : ℂ) * (2 * (Ω : ℂ) * I) ^ 2 +
+      (coeff1 p σ Ω : ℂ) * (2 * (Ω : ℂ) * I) + (coeff0 p σ Ω : ℂ) =
+      (p * Ω ^ 2 : ℂ) * (1 + 2 * ((Ω / p : ℝ) : ℂ) * I) *
+        (((σ / Ω : ℝ) : ℂ) ^ 2 + 4 * ((σ / Ω : ℝ) : ℂ) * I - 3) := by
+    rw [cubic_factor]
     push_cast
-    linear_combination (8 * (Ω : ℂ) ^ 3 * I + 4 * d2 * Ω ^ 2) * I_sq
-  have hnum : (2 * (Ω : ℂ) * I) * ((2 * (Ω : ℂ) * I) ^ 2 + (d2 : ℂ) * (2 * (Ω : ℂ) * I) +
-      ((Ω ^ 2 : ℝ) : ℂ)) = -2 * (Ω : ℂ) ^ 2 * (2 * d2 + 3 * (Ω : ℂ) * I) := by
-    push_cast
-    linear_combination (8 * (Ω : ℂ) ^ 3 * I + 4 * d2 * Ω ^ 2) * I_sq
-  have hne : (d2 : ℂ) + 2 * (Ω : ℂ) * I ≠ 0 := by
-    intro h
-    have := congrArg Complex.re h
-    simp at this
-    linarith
-  have hne' : (3 : ℂ) + 6 * ((Ω / d2 : ℝ) : ℂ) * I ≠ 0 := by
-    intro h
-    have := congrArg Complex.re h
-    simp at this
-  rw [loopSensitivity, hden, hnum, hopfFactor, div_eq_div_iff (by
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 2 hΩc)) hne) hne']
+    field_simp
+    ring_nf
+    rw [I_sq]
+    linear_combination (8 * (Ω : ℂ) ^ 3 * I) * I_sq
+  have hD0 : (p * Ω ^ 2 : ℂ) * (1 + 2 * ((Ω / p : ℝ) : ℂ) * I) *
+      (((σ / Ω : ℝ) : ℂ) ^ 2 + 4 * ((σ / Ω : ℝ) : ℂ) * I - 3) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (mul_ne_zero hpc (pow_ne_zero 2 hΩc)) hk1) hk2
+  rw [loopSensitivity, show (2 * (Ω : ℂ) * I) * ((2 * (Ω : ℂ) * I) ^ 2 + (coeff2 p σ : ℂ) *
+      (2 * (Ω : ℂ) * I) + (coeff1 p σ Ω : ℂ)) =
+      ((2 * (Ω : ℂ) * I) ^ 3 + (coeff2 p σ : ℂ) * (2 * (Ω : ℂ) * I) ^ 2 +
+      (coeff1 p σ Ω : ℂ) * (2 * (Ω : ℂ) * I) + (coeff0 p σ Ω : ℂ)) - (coeff0 p σ Ω : ℂ) by ring,
+    hD, kinFactor, sub_div, div_self hD0]
+  congr 1
+  rw [div_eq_div_iff hD0 (mul_ne_zero hk1 hk2)]
+  simp only [coeff0]
   push_cast
+  field_simp
+  ring
+
+/-- At the Hopf point (`d₁ = Ω²`, `d₀ = d₂Ω²`, roots `±jΩ`, `−d₂`), the 2:1 kinematic factor is
+`S(2jΩ) = (4 + 6jβ)/(3 + 6jβ)`, `β = Ω/d₂` (Table 6, droop row): `loopSensitivity_root` at
+`σ = 0`. -/
+@[tmio T, powerlib_foundation] theorem loopSensitivity_hopf {d2 Ω : ℝ} (h2 : d2 ≠ 0)
+    (hΩ : Ω ≠ 0) :
+    loopSensitivity d2 (Ω ^ 2) (d2 * Ω ^ 2) (2 * (Ω : ℂ) * I) = hopfFactor (Ω / d2) := by
+  have h := loopSensitivity_root d2 0 Ω h2 hΩ
+  simp only [coeff2, coeff1, coeff0, mul_zero, add_zero, zero_mul, ne_eq,
+    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_add, zero_div] at h
+  rw [h]
+  generalize Ω / d2 = β
+  have hk1 := one_add_two_mul_I_ne β
+  have h3 : (3 : ℂ) + 6 * (β : ℂ) * I ≠ 0 := by
+    intro h; have := congrArg Complex.re h; simp at this
+  simp only [kinFactor, hopfFactor, Complex.ofReal_zero]
+  rw [show ((0 : ℂ)) ^ 2 + 4 * 0 * I - 3 = -3 by ring, eq_div_iff h3]
   field_simp
   ring
 

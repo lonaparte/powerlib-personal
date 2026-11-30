@@ -192,6 +192,7 @@ import theorem.GridTiedConverter.GFM.DVOCPump
 import theorem.GridTiedConverter.GFM.PSCPump
 import theorem.GridTiedConverter.GFM.PSCActiveDamping
 import theorem.GridTiedConverter.GFM.PSCFull
+import theorem.GridTiedConverter.GFM.SeriesLink
 import theorem.GridTiedConverter.GFM.DroopNetwork
 import theorem.GridTiedConverter.GFM.MatchingNetwork
 import theorem.GridTiedConverter.GFM.MatchingResistance

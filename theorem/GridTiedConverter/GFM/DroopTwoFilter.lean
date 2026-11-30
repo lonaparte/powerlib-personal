@@ -1,30 +1,37 @@
 import theorem.GridTiedConverter.GFM.VSMLPF
 
-/-! # Droop with two first-order filters is exactly the VSM with a power filter (three states)
+/-! # The droop core; with two filters on an infinite bus it is exactly the VSM with a power filter
 
-The three-state droop core of the source (power measurement low-pass `ω_m`, droop filter `ω_1`)
-on an infinite bus is the three-state VSM + power-filter model `VSMLPF` in affine coordinates,
-for every state (large signal), and its Routh condition is the Hopf margin `κ_H > 0`.
+The three-state droop core of the source (power measurement low-pass `ω_m`, droop filter `ω_1`),
+with an arbitrary power map and the grid angle as input (`DroopCore`; its linearization and pump
+coefficient are in `DroopPump`). On an infinite bus (`DroopTwoFilter`) it is the three-state
+VSM + power-filter model `VSMLPF` in affine coordinates, for every state (large signal), and its
+Routh condition is the Hopf margin `κ_H > 0`.
 
 Model boundary.
-* State `x = (δ, p_m, p_f) : Dynamics.State 3`, in this order: angle of the internal EMF relative
-  to the infinite bus (rad), measured power after the measurement low-pass, filtered power after
-  the droop low-pass (pu). Continuous time, autonomous (grid angle fixed):
-  `δ̇ = m_p (P* − p_f)`, `ṗ_m = ω_m (K₀ sin δ − p_m)`, `ṗ_f = ω_1 (p_m − p_f)` (`field`),
-  `K₀ = E V/X` (constant EMF amplitude, lossless quasi-static network: no network dynamics, no
-  resistance), export-positive active power, constant set-point `P*`.
+* `DroopCore`: state `x = (δ, p_m, p_f) : Dynamics.State 3`, in this order: converter angle
+  (rad), measured power after the measurement low-pass, filtered power after the droop low-pass
+  (pu); grid angle `θ` as input; continuous time:
+  `δ̇ = m_p (P* − p_f)`, `ṗ_m = ω_m (P(δ − θ) − p_m)`, `ṗ_f = ω_1 (p_m − p_f)` (`DroopCore.field`),
+  with a static power map `P(Ψ)` of the relative angle (quasi-static network: `P = K₀ sin` on a
+  lossless line, `Grid.MeasurementPoint.measuredPower` for a series R–L link), constant set-point
+  `P*`.
+* `DroopTwoFilter`: the core on an infinite bus, `P = K₀ sin`, `θ = 0` (`core`),
+  `K₀ = E V/X` (constant EMF amplitude, lossless quasi-static network), export-positive active
+  power.
 * Excluded: Q–V droop and voltage loop, inner current and voltage loops, current limiting, PLL,
-  delay, PWM, network electromagnetic dynamics. The grid-angle input and the dynamic network of
-  the source are not part of this model.
+  delay, PWM, network electromagnetic dynamics.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §3 (droop and VSG cores, the correspondence (8)
 `ω₁ ↔ D/2H`, `ω_m ↔ ω_c`, `m_p ↔ ω₀/D`), Table 2 (`D_droop`), Table 3 (droop row of `κ_H`).
 
 Results.
+* `DroopCore.coordMatrix`, `DroopCore.coordMatrix_isUnit` — the linear part
+  `L(y) = (y₀, −m_p y₂, y₁)` of the droop–VSG coordinates.
 * `field_coord` — with `T(δ, p_m, p_f) = (δ, m_p (P* − p_f), p_m)` (`coord`, the angle, the droop
   frequency and the measured power), `VSMLPF.field (T x) = L (field x)` for every state `x`, where
-  `L(y) = (y₀, −m_p y₂, y₁)` is the linear part of `T` (`coordLin`), and the VSM parameters are
+  `field` is the infinite-bus core (`core.field 0`) and the VSM parameters are
   `M = 1/(m_p ω₁)`, `D = 1/m_p`, `ω_c = ω_m`, `P₀ = P*`, `K₀` (`toVSM`). Hence `T` maps
   solutions of the droop core to solutions of `VSMLPF` and back (`T` is invertible for
   `m_p ≠ 0`, `coord_injective`).
@@ -46,7 +53,31 @@ noncomputable section
 namespace powerlib.GFM
 open powerlib.Dynamics (State mk3 state3_ext)
 
-/-- Parameters of the three-state droop core with a measurement and a droop low-pass. -/
+/-- Parameters of the droop core with a grid-angle input and an arbitrary power map. -/
+structure DroopCore where
+  mp : ℝ
+  ω1 : ℝ
+  ωm : ℝ
+  Pref : ℝ
+  P : ℝ → ℝ
+
+namespace DroopCore
+
+/-- The droop core field with grid angle `θ`. -/
+def field (d : DroopCore) (θ : ℝ) (x : State 3) : State 3 :=
+  mk3 (d.mp * (d.Pref - x 2)) (d.ωm * (d.P (x 0 - θ) - x 1)) (d.ω1 * (x 1 - x 2))
+
+/-- The linear part of the droop–VSG coordinates `(δ, p_m, p_f) ↦ (δ, m_p (P* − p_f), p_m)`. -/
+def coordMatrix (mp : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := !![1, 0, 0; 0, 0, -mp; 0, 1, 0]
+
+@[tmio M, powerlib_domain] theorem coordMatrix_isUnit {mp : ℝ} (hmp : mp ≠ 0) :
+    IsUnit (coordMatrix mp) := by
+  rw [Matrix.isUnit_iff_isUnit_det]
+  simp [coordMatrix, Matrix.det_fin_three, hmp]
+
+end DroopCore
+
+/-- Parameters of the three-state droop core on an infinite bus (`P = K₀ sin`). -/
 structure DroopTwoFilter where
   mp : ℝ
   ω1 : ℝ
@@ -58,9 +89,9 @@ namespace DroopTwoFilter
 
 variable (d : DroopTwoFilter)
 
-/-- The closed-loop field on `(δ, p_m, p_f)`. -/
-def field (x : State 3) : State 3 :=
-  mk3 (d.mp * (d.Pref - x 2)) (d.ωm * (d.K0 * Real.sin (x 0) - x 1)) (d.ω1 * (x 1 - x 2))
+/-- The droop core with the lossless power map `P = K₀ sin`; the closed loop on `(δ, p_m, p_f)`
+is its field at grid angle `0`. -/
+def core : DroopCore := ⟨d.mp, d.ω1, d.ωm, d.Pref, fun Ψ => d.K0 * Real.sin Ψ⟩
 
 /-- The VSM + power-filter parameters of the droop core. -/
 def toVSM : VSMLPF := ⟨1 / (d.mp * d.ω1), 1 / d.mp, d.ωm, d.Pref, d.K0⟩
@@ -68,13 +99,11 @@ def toVSM : VSMLPF := ⟨1 / (d.mp * d.ω1), 1 / d.mp, d.ωm, d.Pref, d.K0⟩
 /-- The coordinate change `(δ, p_m, p_f) ↦ (δ, m_p (P* − p_f), p_m)`. -/
 def coord (x : State 3) : State 3 := mk3 (x 0) (d.mp * (d.Pref - x 2)) (x 1)
 
-/-- The linear part of `coord`. -/
-def coordLin (y : State 3) : State 3 := mk3 (y 0) (-(d.mp * y 2)) (y 1)
-
 @[tmio M, powerlib_domain] theorem field_coord (hmp : d.mp ≠ 0) (hω1 : d.ω1 ≠ 0) (x : State 3) :
-    d.toVSM.field (d.coord x) = d.coordLin (d.field x) := by
+    d.toVSM.field (d.coord x) = Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ)
+      (DroopCore.coordMatrix d.mp) (d.core.field 0 x) := by
   apply state3_ext <;>
-    simp [VSMLPF.field, toVSM, coord, coordLin, field, Dynamics.mk3]
+    simp [VSMLPF.field, toVSM, coord, core, DroopCore.field, DroopCore.coordMatrix, Dynamics.mk3]
   · field_simp
     ring
 

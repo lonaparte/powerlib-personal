@@ -119,7 +119,7 @@ with `r = right(jΩ)`, `u = left(jΩ)`, `u r = 1`, and the real pole `−d₂` w
   have hD1 : c.charD ((Ω : ℂ) * I) ≠ 0 := by
     rw [c.charD_hopf Ω hH1, a_add_ωc]
     refine mul_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero)) ?_
-    exact Model.add_mul_I_ne hΩ
+    exact SpecialFunctions.add_mul_I_ne_zero hΩ
   have hD3 : c.charD (-(c.d2 : ℂ)) = (c.d2 : ℂ) ^ 2 + (Ω : ℂ) ^ 2 := by
     simp only [charD]; rw [a_add_ωc, hH1]; ring
   have hD3' : c.charD (-(c.d2 : ℂ)) ≠ 0 := by

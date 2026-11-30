@@ -24,6 +24,10 @@ Results.
 * `complexQuadratic_realConst_roots_re_neg_iff`: special case used for the decoupled current loop
   with inductance mismatch (`theorem/GridTiedConverter/CurrentControl/Mismatch.lean`): if `β = c` is
   real then the condition is `Re α > 0 ∧ c > 0`, independently of `Im α`.
+* `quadratic_root_damping`: a root `−σ + jΩ` (`Ω ≠ 0`) of `s² + a s + c` with real `a` and
+  complex `c` has `σ = a/2 + Im c/(2Ω)` and `Ω² = Re c + σ(σ − a)` (the damping budget of a
+  second-order loop with a frequency-dependent coefficient `c = c(λ)`, e.g.
+  `theorem/GridTiedConverter/GFM/PSCFull.lean`).
 -/
 
 noncomputable section
@@ -100,5 +104,21 @@ namespace powerlib.Criteria
     exact ⟨ha, pos_of_mul_pos_right hc (by positivity)⟩
   · rintro ⟨ha, hc⟩
     exact ⟨ha, by positivity⟩
+
+/-- Damping and frequency of a root `λ = −σ + jΩ` (`Ω ≠ 0`) of `λ² + a λ + c` with real `a` and
+complex `c`: `σ = a/2 + Im c/(2Ω)` and `Ω² = Re c + σ(σ − a)`. -/
+@[tmio T, powerlib_foundation] theorem quadratic_root_damping {a σ Ω : ℝ} {c : ℂ} (hΩ : Ω ≠ 0)
+    (h : ((-σ : ℝ) + (Ω : ℂ) * Complex.I) ^ 2 + (a : ℂ) * ((-σ : ℝ) + (Ω : ℂ) * Complex.I) + c =
+      0) :
+    σ = a / 2 + c.im / (2 * Ω) ∧ Ω ^ 2 = c.re + σ * (σ - a) := by
+  have hre := congrArg Complex.re h
+  have him := congrArg Complex.im h
+  simp only [pow_two, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
+    Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.zero_re,
+    Complex.zero_im] at hre him
+  constructor
+  · field_simp
+    linarith
+  · linarith
 
 end powerlib.Criteria

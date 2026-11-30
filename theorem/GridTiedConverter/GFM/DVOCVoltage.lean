@@ -1,4 +1,5 @@
 import theorem.GridTiedConverter.GFM.DVOCPump
+import theorem.SpecialFunctions.Elementary
 
 /-! # dVOC with a DC bus under grid-voltage amplitude modulation
 
@@ -43,7 +44,8 @@ None: static evidence on the dVOC core (input, modulation, pump coefficient).
 noncomputable section
 namespace powerlib.GFM
 namespace DVOCCore
-open powerlib.Dynamics (State)
+open powerlib.Dynamics (State hasFDerivAt_div)
+open powerlib.SpecialFunctions (add_mul_I_ne_zero)
 open Complex Matrix
 
 variable (d : DVOCCore)
@@ -140,19 +142,6 @@ def modMatrixV (V0 K P2 vh : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3) �
       (K / d.C : ℝ) * z 0 + (d.P0 * vh / (d.C * V0) : ℝ) - (2 * d.P0 / d.C : ℝ) * z 1, 0;
     0, 0, 0]
 
-@[tmio T, powerlib_foundation] private theorem hasFDerivAt_quot {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {c e : E → ℝ} {c' e' : E →L[ℝ] ℝ} {x : E}
-    (hc : HasFDerivAt c c' x) (he : HasFDerivAt e e' x) (hx : e x ≠ 0) :
-    HasFDerivAt (fun y => c y / e y) ((e x)⁻¹ • c' - (c x / e x ^ 2) • e') x := by
-  have hi := (hasFDerivAt_inv hx).comp x he
-  have h := hc.mul hi
-  convert h using 1
-  · funext y; simp [div_eq_mul_inv]
-  · ext v
-    simp
-    field_simp
-    ring
-
 /-- `A₁` of the dVOC core along the forced direction `(z⁽¹⁾, V̂)` (grid angle fixed): the
 `(δ,δ)`, `(v_dc,δ)`, `(v_dc,v_dc)` entries acquire the direct voltage terms
 `−ηK V̂/V₀`, `−(K/C) V̂/V₀`, `(P₀/C) V̂/V₀` (`G_V ≠ 0`). -/
@@ -172,8 +161,8 @@ def modMatrixV (V0 K P2 vh : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3) �
   have hdp := hP2.comp_hasFDerivAt (x, V0) hL
   have hp := hP.comp_hasFDerivAt (x, V0) hL
   have h00 := (hW.mul hdp).const_mul (-d.η)
-  have h10 := (hasFDerivAt_quot (hW.mul hdp) (hv.const_mul d.C) (by simpa [hx1] using hC)).neg
-  have h11 := hasFDerivAt_quot (hW.mul hp) ((hv.pow 2).const_mul d.C) (by simp [hx1, hC])
+  have h10 := (hasFDerivAt_div (hW.mul hdp) (hv.const_mul d.C) (by simpa [hx1] using hC)).neg
+  have h11 := hasFDerivAt_div (hW.mul hp) ((hv.pow 2).const_mul d.C) (by simp [hx1, hC])
   have e00 : HasFDerivAt (fun q : State 3 × ℝ => d.jacAtV θ V0 q 0 0) _ (x, V0) :=
     h00.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q => by
       simp [jacAtV, jacV, jacobian, div_eq_mul_inv])
@@ -259,10 +248,6 @@ def numV (νδ νP νK τ : ℝ) : ℂ :=
   (νK : ℂ) * (3 * (νP : ℂ) ^ 2 + νP * νδ + I * νP - 3 * I * νδ + 6) -
     τ * νP * ((νP : ℂ) + I) * ((νP : ℂ) + 3 * νδ - 2 * I)
 
-@[tmio T, powerlib_foundation] private theorem ne_of_im {x y : ℝ} (hy : y ≠ 0) :
-    (x : ℂ) + y * I ≠ 0 := by
-  intro h; have := congrArg Complex.im h; simp at this; exact hy this
-
 /-- The 2:1 pump coefficient of the dVOC core under a voltage-magnitude modulation of relative
 amplitude `v` (normalization `r_{x_I} = 1`): `g_V = −(j v/(6ν_K)) N_V/𝒟`. -/
 @[tmio M, powerlib_domain] theorem pumpV_eq {νδ νP νK τ : ℝ} (hνK : νK ≠ 0) (v : ℝ) :
@@ -271,16 +256,16 @@ amplitude `v` (normalization `r_{x_I} = 1`): `g_V = −(j v/(6ν_K)) N_V/𝒟`. 
         (right νP νK) = -(I * v / (6 * νK)) * (numV νδ νP νK τ / denD νδ νP) := by
   have hνK' : (νK : ℂ) ≠ 0 := by exact_mod_cast hνK
   have h1 : (νP : ℂ) - νδ - I ≠ 0 := by
-    have := ne_of_im (x := νP - νδ) (y := -1) (by norm_num); push_cast at this
+    have := add_mul_I_ne_zero (x := νP - νδ) (y := -1) (by norm_num); push_cast at this
     simpa [sub_eq_add_neg] using this
   have h2 : (νP : ℂ) - νδ - 2 * I ≠ 0 := by
-    have := ne_of_im (x := νP - νδ) (y := -2) (by norm_num); push_cast at this
+    have := add_mul_I_ne_zero (x := νP - νδ) (y := -2) (by norm_num); push_cast at this
     simpa [sub_eq_add_neg] using this
   have hA : (νδ : ℂ) - νP + I ≠ 0 := by
-    have := ne_of_im (x := νδ - νP) (y := 1) (by norm_num); push_cast at this
+    have := add_mul_I_ne_zero (x := νδ - νP) (y := 1) (by norm_num); push_cast at this
     simpa using this
   have hB : (νδ : ℂ) - νP + 2 * I ≠ 0 := by
-    have := ne_of_im (x := νδ - νP) (y := 2) (by norm_num); push_cast at this
+    have := add_mul_I_ne_zero (x := νδ - νP) (y := 2) (by norm_num); push_cast at this
     simpa using this
   have hB' : (νδ : ℂ) - νP + I * 2 ≠ 0 := by rwa [mul_comm]
   have h2' : (νP : ℂ) - νδ - I * 2 ≠ 0 := by rwa [mul_comm]
@@ -299,8 +284,8 @@ modulation of `(δ,δ)` and `(v_dc,δ)` still pumps: `g_V = −v/(2(ν_δ + j))`
         (right 0 νK) = -(v / (2 * ((νδ : ℂ) + I))) := by
   rw [pumpV_eq hνK]
   have hνK' : (νK : ℂ) ≠ 0 := by exact_mod_cast hνK
-  have hA : (νδ : ℂ) + I ≠ 0 := by simpa using ne_of_im (x := νδ) (y := 1) one_ne_zero
-  have hB : (νδ : ℂ) + 2 * I ≠ 0 := by simpa using ne_of_im (x := νδ) (y := 2) two_ne_zero
+  have hA : (νδ : ℂ) + I ≠ 0 := by simpa using add_mul_I_ne_zero (x := νδ) (y := 1) one_ne_zero
+  have hB : (νδ : ℂ) + 2 * I ≠ 0 := by simpa using add_mul_I_ne_zero (x := νδ) (y := 2) two_ne_zero
   have hB' : (νδ : ℂ) + I * 2 ≠ 0 := by rwa [mul_comm]
   simp [numV, denD]
   field_simp

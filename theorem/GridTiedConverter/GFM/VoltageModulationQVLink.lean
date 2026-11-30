@@ -92,7 +92,7 @@ the EMF response `z_E = −k_q Q_V V̂/(2jΩτ + b)` at the pump frequency. -/
   have hdc : (c.core3.d2 : ℂ) ≠ 0 := by exact_mod_cast hd2
   have hD := c.core3.charD_hopf Ω hH1
   rw [Core.a_add_ωc] at hD
-  have hn : (c.core3.d2 : ℂ) + Ω * I ≠ 0 := Model.add_mul_I_ne hΩ
+  have hn : (c.core3.d2 : ℂ) + Ω * I ≠ 0 := SpecialFunctions.add_mul_I_ne_zero hΩ
   have hn' : 1 + ((Ω / c.core3.d2 : ℝ) : ℂ) * I ≠ 0 := by
     intro h; have := congrArg Complex.re h; simp at this
   have hd0 : (c.ω0 * c.ωc * c.Pδ / (2 * c.H) : ℂ) = c.core3.d2 * (Ω : ℂ) ^ 2 := by
@@ -261,7 +261,7 @@ multipliers inside the unit circle. The stable basis is explicit (`Wd`, `Wd'`,
   have hFd : c.charFd (Ω * I) ≠ 0 := by
     rw [charFd_decoupled c hPE0, c.core3.charD_hopf Ω hH1, Core.a_add_ωc]
     exact mul_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero))
-      (Model.add_mul_I_ne hΩ.ne')
+      (SpecialFunctions.add_mul_I_ne_zero hΩ.ne')
   have hF2 : c.charF (2 * Ω * I) ≠ 0 := by
     rw [charF_decoupled c hPE0, c.core3.charP_factor Ω hH1 hH2]
     refine mul_ne_zero ?_ ?_
@@ -322,7 +322,7 @@ multipliers inside the unit circle. The stable basis is explicit (`Wd`, `Wd'`,
   have hFd : c.charFd (Ω * I) ≠ 0 := by
     rw [charFd_decoupled c hPE0, c.core3.charD_hopf Ω hH1, Core.a_add_ωc]
     exact mul_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero))
-      (Model.add_mul_I_ne hΩ.ne')
+      (SpecialFunctions.add_mul_I_ne_zero hΩ.ne')
   have hF2 : c.charF (2 * Ω * I) ≠ 0 := by
     rw [charF_decoupled c hPE0, c.core3.charP_factor Ω hH1 hH2]
     refine mul_ne_zero ?_ ?_
@@ -383,7 +383,7 @@ for the nonlinear driven system. -/
   have hFd : c.charFd (Ω * I) ≠ 0 := by
     rw [charFd_decoupled c hPE0, c.core3.charD_hopf Ω hH1, Core.a_add_ωc]
     exact mul_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero))
-      (Model.add_mul_I_ne hΩ.ne')
+      (SpecialFunctions.add_mul_I_ne_zero hΩ.ne')
   have hF2 : c.charF (2 * Ω * I) ≠ 0 := by
     rw [charF_decoupled c hPE0, c.core3.charP_factor Ω hH1 hH2]
     refine mul_ne_zero ?_ ?_

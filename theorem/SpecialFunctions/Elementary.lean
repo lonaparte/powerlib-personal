@@ -17,8 +17,9 @@ Source: elementary analysis, used by the swing-equation damping estimates
 (`theorem/PowerSystem/Synchronous/DampedEAC.lean`), the PLL–DC boundary analysis
 (`theorem/GridTiedConverter/GFL/DCLink/PLLDC/Boundary.lean`), the sensorless drive averaging
 (`theorem/Drives/Sensorless.lean`), the Thévenin modulation map
-(`theorem/Grid/ModulationTransfer.lean`) and the SFR nadir-time
-correction (`theorem/PowerSystem/Frequency/SFR.lean`).
+(`theorem/Grid/ModulationTransfer.lean`), the SFR nadir-time
+correction (`theorem/PowerSystem/Frequency/SFR.lean`) and the series-link impedances `R ± jX` of
+`theorem/GridTiedConverter/GFM/`.
 
 Results.
 * Exponential: `exp_neg_lt_quadratic` (`e^{−u} < 1 − u + u²/2` for `u > 0`, by strict
@@ -32,6 +33,8 @@ Results.
 * Complex exponential: `normSq_affine_exp` (`|a e^{jδ} + b|² = a² + b² + 2ab cos δ`),
   `im_logDeriv_affine_exp`
   (`Im(a j e^{jδ}/(a e^{jδ} + b)) = (a² + ab cos δ)/(a² + b² + 2ab cos δ)`).
+* Off the real axis: `add_mul_I_ne_zero`, `sub_mul_I_ne_zero` (`x ± j y ≠ 0` for `y ≠ 0`);
+  `tendsto_const_mul_inv_ofReal` (`c/s → 0` in `ℂ` as `s → ∞`).
 * Complex argument: `arg_eq_arctan` (`arg z = arctan (Im z / Re z)` for `Re z > 0`).
 -/
 
@@ -179,6 +182,27 @@ open Complex
   nlinarith [hs]
 
 end ComplexExp
+
+/-! ## Complex numbers off the real axis, and a complex limit -/
+
+/-- `c/s → 0` in `ℂ` as `s → ∞`. -/
+@[tmio T, powerlib_foundation] theorem tendsto_const_mul_inv_ofReal (c : ℂ) :
+    Filter.Tendsto (fun s : ℝ => c * ((s⁻¹ : ℝ) : ℂ)) Filter.atTop (nhds 0) := by
+  have h : Filter.Tendsto (fun s : ℝ => ((s⁻¹ : ℝ) : ℂ)) Filter.atTop (nhds 0) := by
+    have := (Complex.continuous_ofReal.tendsto 0).comp tendsto_inv_atTop_zero
+    rw [Complex.ofReal_zero] at this
+    exact this
+  simpa using h.const_mul c
+
+/-- `x + j y ≠ 0` for `y ≠ 0` (an impedance `R + jX` with `X ≠ 0`). -/
+@[tmio T, powerlib_foundation] theorem add_mul_I_ne_zero {x y : ℝ} (hy : y ≠ 0) :
+    (x : ℂ) + y * Complex.I ≠ 0 :=
+  fun h => hy (by simpa using congrArg Complex.im h)
+
+/-- `x − j y ≠ 0` for `y ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem sub_mul_I_ne_zero {x y : ℝ} (hy : y ≠ 0) :
+    (x : ℂ) - y * Complex.I ≠ 0 :=
+  fun h => hy (by simpa using congrArg Complex.im h)
 
 /-! ## Complex argument -/
 

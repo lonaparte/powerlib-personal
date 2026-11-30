@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.ElementDecomposition
+import theorem.SpecialFunctions.Elementary
 
 /-! # Grid-voltage amplitude modulation: parametric excitation of the synchronizing stiffness
 
@@ -315,9 +316,6 @@ def d2 : ℝ := p.D / (2 * p.H) + p.ωc
 @[tmio M, powerlib_domain] theorem a_add_ωc : p.a + (p.ωc : ℂ) = (p.d2 : ℂ) := by
   simp [a, d2]
 
-@[tmio T, powerlib_foundation] theorem add_mul_I_ne {x y : ℝ} (hy : y ≠ 0) : (x : ℂ) + y * I ≠ 0 := by
-  intro h; have := congrArg Complex.im h; simp at this; exact hy this
-
 /-- Voltage-amplitude modulation at the Hopf point (`λ = jΩ`, `ω_p = 2Ω`, `β = Ω/d₂`):
 `g_V = (jΩ/2)(V̂/V₀)(3 + 6jβ − tan² δ₀)/((3 + 6jβ)(1 + jβ))`. -/
 @[tmio M, powerlib_domain] theorem pump_voltage_hopf (δ0 V0 Ω : ℝ) (V : ℂ) (hc : Real.cos δ0 ≠ 0)
@@ -331,8 +329,9 @@ def d2 : ℝ := p.D / (2 * p.H) + p.ωc
   have hP2 := p.charP_hopf δ0 V0 Ω hH1 hH2
   rw [a_add_ωc] at hP2 hH2
   have hn1 : (p.d2 : ℂ) + 2 * Ω * I ≠ 0 := by
-    have := add_mul_I_ne (x := p.d2) (y := 2 * Ω) (by positivity); push_cast at this; exact this
-  have hn2 : (p.d2 : ℂ) + Ω * I ≠ 0 := add_mul_I_ne hΩ
+    have := SpecialFunctions.add_mul_I_ne_zero (x := p.d2) (y := 2 * Ω) (by positivity)
+    push_cast at this; exact this
+  have hn2 : (p.d2 : ℂ) + Ω * I ≠ 0 := SpecialFunctions.add_mul_I_ne_zero hΩ
   have hs : p.charP δ0 V0 (2 * Ω * I) ≠ 0 := by
     rw [hP2]; exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 2 hΩc)) hn1
   rw [p.pump_eq δ0 V0 _ _ _ hc hV0 hX, (p.rho_forced δ0 V0 _ V 0 hc hV0 hX hH hs).1,
@@ -365,8 +364,9 @@ def d2 : ℝ := p.D / (2 * p.H) + p.ωc
   have hP2 := p.charP_hopf δ0 V0 Ω hH1 hH2
   rw [a_add_ωc] at hP2 hH2
   have hn1 : (p.d2 : ℂ) + 2 * Ω * I ≠ 0 := by
-    have := add_mul_I_ne (x := p.d2) (y := 2 * Ω) (by positivity); push_cast at this; exact this
-  have hn2 : (p.d2 : ℂ) + Ω * I ≠ 0 := add_mul_I_ne hΩ
+    have := SpecialFunctions.add_mul_I_ne_zero (x := p.d2) (y := 2 * Ω) (by positivity)
+    push_cast at this; exact this
+  have hn2 : (p.d2 : ℂ) + Ω * I ≠ 0 := SpecialFunctions.add_mul_I_ne_zero hΩ
   have hs : p.charP δ0 V0 (2 * Ω * I) ≠ 0 := by
     rw [hP2]; exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 2 hΩc)) hn1
   rw [p.pump_eq δ0 V0 _ _ _ hc hV0 hX, (p.rho_forced δ0 V0 _ 0 θ hc hV0 hX hH hs).2,

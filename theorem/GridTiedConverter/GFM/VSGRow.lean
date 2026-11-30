@@ -1,13 +1,15 @@
 import theorem.ParametricResonance.ThirdOrderCore
 import theorem.Modal.Sensitivity
+import theorem.PDE.Partial
 
 /-! # VSG: the 2:1 kinematic factor off the Hopf point and the damping slope
 
 The VSG row of Table 6 and the VSG threshold of Table 12 on the VSG loop
 `s(s + a)(s + ω_c) + d₀` (`a = D/2H`, `d₀ = ω₀ω_c K_s/2H`). The 2:1 kinematic factor of every
-third-order loop is derived exactly off the Hopf point (`loopSensitivity_root`); on the VSG loop
-it is a function of `ε = Ω/ω_c` and `s = σ/Ω` only (`vsg_root`), whose first-order expansion is
-proved as a Fréchet derivative (`vsg_row_firstOrder`). The damping slope `dσ/dD` at the Hopf point
+third-order loop off the Hopf point (`ThirdOrder.loopSensitivity_root`) is, on the VSG loop, a
+function of `ε = Ω/ω_c` and `s = σ/Ω` only (`vsg_root`), whose first-order expansion is proved as
+a Fréchet derivative from its partial derivatives (`vsg_row_firstOrder`,
+`PDE.hasFDerivAt_of_partials`). The damping slope `dσ/dD` at the Hopf point
 is derived from the root branch of the mode (`vsg_slope`, `vsg_decay_slope`).
 
 Scope.
@@ -24,13 +26,13 @@ threshold `≈ (3/(2P)) √(K_s/(2Hω₀)) (D − D_ss)`), and the VSG single re
 `σ_m ≈ D/4H − Ω_m²/(2ω_c) − (D/2H)²/(2ω_c)` quoted in §4.1.
 
 Results.
-* `hasFDerivAt_of_partials` — a function of two real variables differentiable at `0` with
-  partial derivatives `a`, `b` has the Fréchet derivative `v ↦ v₁ a + v₂ b`.
-* `loopSensitivity_root` — exact: `S(2jΩ) = 1 − (1 + s²)/((1 + 2jβ)(s² + 4js − 3))`,
-  `β = Ω/p`, `s = σ/Ω` (`kinFactor`), for every third-order loop.
+* The kinematic factor of every third-order loop off the Hopf point is
+  `ThirdOrder.loopSensitivity_root`: `S(2jΩ) = 1 − (1 + s²)/((1 + 2jβ)(s² + 4js − 3))`, `β = Ω/p`,
+  `s = σ/Ω` (`ThirdOrder.kinFactor`).
 * `vsg_root` — on the VSG loop `a/Ω = (ε(1 − 3s²) + 2s)/(1 − 2sε)` (`vsgX`),
   `β = ε/(1 + ε(x − 2s))` (`vsgBeta`), and `S(2jΩ) = kinFactor(β(ε, s), s)`.
-* `kinFactor_zero`, `hasDerivAt_kin_eps`, `hasDerivAt_kin_sigma`, `vsg_row_firstOrder` —
+* `kinFactor_zero`, `hasDerivAt_kin_eps`, `hasDerivAt_kin_sigma`, `differentiableAt_kin`
+  (`vsgBeta_eps`, `vsgBeta_zero`), `vsg_row_firstOrder` —
   `S = 4/3 − (2j/3) ε + (4j/9) s + o(|ε| + |s|)`: the VSG row of Table 6.
 * `vsg_slope` — at the Hopf point `Ω² = a₀ω_c` the mode continues to a differentiable branch
   `λ(a)` with `λ'(a₀) = −(jΩ + ω_c)/(2(jΩ + a₀ + ω_c))` (`Modal.exists_root_branch` on
@@ -55,88 +57,6 @@ namespace powerlib.GFM
 namespace VSGRow
 open Complex Filter Topology
 open powerlib.ParametricResonance.ThirdOrder
-
-/-! ### A first-order expansion in two real variables from its partial derivatives -/
-
-/-- A function of two real variables, differentiable at `0`, with partial derivatives `a` and
-`b` there, has the Fréchet derivative `v ↦ v₁ a + v₂ b`. -/
-@[tmio T, powerlib_foundation] theorem hasFDerivAt_of_partials {f : ℝ × ℝ → ℂ} {a b : ℂ}
-    (hd : DifferentiableAt ℝ f 0) (ha : HasDerivAt (fun t : ℝ => f (t, 0)) a 0)
-    (hb : HasDerivAt (fun t : ℝ => f (0, t)) b 0) :
-    HasFDerivAt f ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight a +
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight b) 0 := by
-  have h := hd.hasFDerivAt
-  have l1 : HasDerivAt (fun t : ℝ => ((t, 0) : ℝ × ℝ)) ((1, 0) : ℝ × ℝ) 0 :=
-    (hasDerivAt_id (0 : ℝ)).prodMk (hasDerivAt_const _ _)
-  have l2 : HasDerivAt (fun t : ℝ => ((0, t) : ℝ × ℝ)) ((0, 1) : ℝ × ℝ) 0 :=
-    (hasDerivAt_const _ _).prodMk (hasDerivAt_id (0 : ℝ))
-  have h' : HasFDerivAt f (fderiv ℝ f 0) ((0 : ℝ), (0 : ℝ)) := by
-    rw [Prod.mk_zero_zero]; exact h
-  have c1 := HasFDerivAt.comp_hasDerivAt (f := fun t : ℝ => ((t, 0) : ℝ × ℝ)) (0 : ℝ) h' l1
-  have c2 := HasFDerivAt.comp_hasDerivAt (f := fun t : ℝ => ((0, t) : ℝ × ℝ)) (0 : ℝ) h' l2
-  have e1 : fderiv ℝ f 0 (1, 0) = a := c1.unique ha
-  have e2 : fderiv ℝ f 0 (0, 1) = b := c2.unique hb
-  convert h using 1
-  refine ContinuousLinearMap.ext fun v => ?_
-  have hv : v = v.1 • ((1, 0) : ℝ × ℝ) + v.2 • ((0, 1) : ℝ × ℝ) := by ext <;> simp
-  rw [hv]
-  simp only [map_add, map_smul, e1, e2]
-  simp
-
-/-! ### The 2:1 kinematic factor off the Hopf point -/
-
-/-- `S(2jΩ)` of a third-order loop with roots `−p`, `−σ ± jΩ`, in `β = Ω/p` and `s = σ/Ω`. -/
-def kinFactor (β s : ℝ) : ℂ :=
-  1 - (1 + (s : ℂ) ^ 2) / ((1 + 2 * (β : ℂ) * I) * ((s : ℂ) ^ 2 + 4 * (s : ℂ) * I - 3))
-
-@[tmio T, powerlib_foundation] theorem kin_den_ne (s : ℝ) : (s : ℂ) ^ 2 + 4 * (s : ℂ) * I - 3 ≠ 0 := by
-  intro h
-  have h1 := congrArg Complex.re h
-  have h2 := congrArg Complex.im h
-  simp [pow_two] at h1 h2
-  have : s = 0 := by linarith
-  subst this
-  norm_num at h1
-
-@[tmio T, powerlib_foundation] theorem one_add_two_mul_I_ne (β : ℝ) : 1 + 2 * (β : ℂ) * I ≠ 0 := by
-  intro h
-  have := congrArg Complex.re h
-  simp at this
-
-/-- Exact: for every third-order loop with roots `−p`, `−σ ± jΩ` the 2:1 kinematic factor is
-`S(2jΩ) = 1 − (1 + s²)/((1 + 2jβ)(s² + 4js − 3))`, `β = Ω/p`, `s = σ/Ω`; at `s = 0` this is
-`(4 + 6jβ)/(3 + 6jβ)` (`loopSensitivity_hopf`). -/
-@[tmio T, powerlib_foundation] theorem loopSensitivity_root (p σ Ω : ℝ) (hp : p ≠ 0) (hΩ : Ω ≠ 0) :
-    loopSensitivity (coeff2 p σ) (coeff1 p σ Ω) (coeff0 p σ Ω) (2 * (Ω : ℂ) * I) =
-      kinFactor (Ω / p) (σ / Ω) := by
-  have hpc : (p : ℂ) ≠ 0 := by exact_mod_cast hp
-  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
-  have hk1 := one_add_two_mul_I_ne (Ω / p)
-  have hk2 := kin_den_ne (σ / Ω)
-  have hD : (2 * (Ω : ℂ) * I) ^ 3 + (coeff2 p σ : ℂ) * (2 * (Ω : ℂ) * I) ^ 2 +
-      (coeff1 p σ Ω : ℂ) * (2 * (Ω : ℂ) * I) + (coeff0 p σ Ω : ℂ) =
-      (p * Ω ^ 2 : ℂ) * (1 + 2 * ((Ω / p : ℝ) : ℂ) * I) *
-        (((σ / Ω : ℝ) : ℂ) ^ 2 + 4 * ((σ / Ω : ℝ) : ℂ) * I - 3) := by
-    rw [cubic_factor]
-    push_cast
-    field_simp
-    ring_nf
-    rw [I_sq]
-    linear_combination (8 * (Ω : ℂ) ^ 3 * I) * I_sq
-  have hD0 : (p * Ω ^ 2 : ℂ) * (1 + 2 * ((Ω / p : ℝ) : ℂ) * I) *
-      (((σ / Ω : ℝ) : ℂ) ^ 2 + 4 * ((σ / Ω : ℝ) : ℂ) * I - 3) ≠ 0 :=
-    mul_ne_zero (mul_ne_zero (mul_ne_zero hpc (pow_ne_zero 2 hΩc)) hk1) hk2
-  rw [loopSensitivity, show (2 * (Ω : ℂ) * I) * ((2 * (Ω : ℂ) * I) ^ 2 + (coeff2 p σ : ℂ) *
-      (2 * (Ω : ℂ) * I) + (coeff1 p σ Ω : ℂ)) =
-      ((2 * (Ω : ℂ) * I) ^ 3 + (coeff2 p σ : ℂ) * (2 * (Ω : ℂ) * I) ^ 2 +
-      (coeff1 p σ Ω : ℂ) * (2 * (Ω : ℂ) * I) + (coeff0 p σ Ω : ℂ)) - (coeff0 p σ Ω : ℂ) by ring,
-    hD, kinFactor, sub_div, div_self hD0]
-  congr 1
-  rw [div_eq_div_iff hD0 (mul_ne_zero hk1 hk2)]
-  simp only [coeff0]
-  push_cast
-  field_simp
-  ring
 
 /-! ### The VSG loop `s(s + a)(s + ω_c) + d₀` -/
 
@@ -259,22 +179,13 @@ def vsgBeta (ε s : ℝ) : ℝ := ε / (1 + ε * (vsgX ε s - 2 * s))
     HasFDerivAt (fun v : ℝ × ℝ => kinFactor (vsgBeta v.1 v.2) v.2)
       ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (-(2 / 3 : ℂ) * I) +
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight ((4 / 9 : ℂ) * I)) 0 :=
-  hasFDerivAt_of_partials differentiableAt_kin hasDerivAt_kin_eps hasDerivAt_kin_sigma
+  PDE.hasFDerivAt_of_partials differentiableAt_kin hasDerivAt_kin_eps hasDerivAt_kin_sigma
 
 /-! ### The damping slope at the Hopf point -/
 
 /-- `Q(s) = s + d₀/(s(s + ω_c))`: the VSG cubic `s(s + a)(s + ω_c) + d₀` is `s(s + ω_c)(Q(s) + a)`,
 affine in `a = D/2H`. -/
 def vsgQ (w d0 : ℝ) (s : ℂ) : ℂ := s + d0 / (s * (s + w))
-
-@[tmio T, powerlib_foundation] theorem hopf_point_ne (w Ω : ℝ) (hΩ : Ω ≠ 0) :
-    (Ω : ℂ) * I * ((Ω : ℂ) * I + w) ≠ 0 := by
-  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
-  refine mul_ne_zero (mul_ne_zero hΩc I_ne_zero) ?_
-  intro h
-  have := congrArg Complex.im h
-  simp at this
-  exact hΩ this
 
 /-- The damping slope of the VSG mode at its Hopf point (`Ω² = a₀ ω_c`,
 `d₀ = (a₀ + ω_c) a₀ ω_c`): the mode continues to a differentiable branch `λ(a)`, `a = D/2H`, with
@@ -287,9 +198,10 @@ def vsgQ (w d0 : ℝ) (s : ℂ) : ℂ := s + d0 / (s * (s + w))
   set d0 : ℝ := (a0 + w) * a0 * w with hd0
   have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
   have hHc : (Ω : ℂ) ^ 2 = a0 * w := by exact_mod_cast hH
-  have hne := hopf_point_ne w Ω hΩ.ne'
   have hwc : (w : ℂ) + Ω * I ≠ 0 := by
     intro h; have := congrArg Complex.re h; simp at this; linarith
+  have hne : (Ω : ℂ) * I * ((Ω : ℂ) * I + w) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero hΩc I_ne_zero) (by rw [add_comm]; exact hwc)
   have hden2 : (Ω : ℂ) * I + a0 + w ≠ 0 := by
     intro h; have := congrArg Complex.im h; simp at this; linarith
   -- strict derivative of `Q`

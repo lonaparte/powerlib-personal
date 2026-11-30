@@ -14,7 +14,8 @@ Scope.
   `Linear.complexify A`), a right eigenvector `r` (`A₀ r = λ r`) and a left eigenvector written as
   a row `u` (`u A₀ = λ u`, `u ⬝ᵥ r = 1`). The source writes the left eigenvector as `l_mᴴ`; here
   `u = l_mᴴ`, so the source's `l*_{m,i}` is `u i`.
-* A complex modulation matrix `A₁`; the pump coefficient is `g = u A₁ r̄` (`pump`), the element
+* A complex modulation matrix `A₁`; the pump coefficient is `g = u A₁ r̄` (`pump`; `pumpBar` with
+  the conjugate mode vector `r̄` given, for complex conjugate coordinates), the element
   weight `w_ik = u_i (A₀)_ik r_k` (`weight`), the element contribution
   `Γ_ik = u_i (A₁)_ik r̄_k` (`contribution`) and the relative modulation
   `ρ_ik = (A₁)_ik/(A₀)_ik` (`ratio`).
@@ -89,6 +90,12 @@ def weight (A : Matrix (Fin n) (Fin n) ℂ) (u r : Fin n → ℂ) (i k : Fin n) 
 /-- First-order 2:1 pump coefficient `g = u A₁ r̄`. -/
 def pump (A₁ : Matrix (Fin n) (Fin n) ℂ) (u r : Fin n → ℂ) : ℂ :=
   u ⬝ᵥ (A₁ *ᵥ star r)
+
+/-- The pump coefficient with the conjugate mode vector `r̄` given directly, `g = u A₁ r̄`: in
+complex conjugate coordinates (`(ℓ, ℓ̄)`, `(i, ī)`) the conjugate of a vector of the real state
+space is not `star`. `pump A₁ u r = pumpBar A₁ u (star r)` by definition. -/
+def pumpBar (A₁ : Matrix (Fin n) (Fin n) ℂ) (u rbar : Fin n → ℂ) : ℂ :=
+  u ⬝ᵥ (A₁ *ᵥ rbar)
 
 /-- Element contribution `Γ_ik = u_i (A₁)_ik r̄_k`. -/
 def contribution (A₁ : Matrix (Fin n) (Fin n) ℂ) (u r : Fin n → ℂ) (i k : Fin n) : ℂ :=

@@ -1,4 +1,5 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationSmooth
+import theorem.GridTiedConverter.GFM.DroopTwoFilter
 
 /-! # The droop core with two filters under grid-voltage modulation: forced orbit and Floquet multipliers
 
@@ -29,7 +30,8 @@ Results.
   `star_map_mulVec`, `conj_pump`, `conj_forced` — eigen-data, pump and forced response under a
   real change of coordinates.
 * `dfield`, `core` (correspondence (8): `ω₀ = 1`, `2H = 1/(m_p ω₁)`, `D = 1/m_p`, `ω_c = ω_m`),
-  `Lm`, `Li`, `Lm_mul_Li`, `Li_mul_Lm`, `contDiff_dfield`, `djac`, `matX_dfield`, `dxeq`,
+  `Li` (the inverse of `L = DroopCore.coordMatrix`), `coordMatrix_mul_Li`, `Li_mul_coordMatrix`,
+  `contDiff_dfield`, `djac`, `matX_dfield`, `dxeq`,
   `dfield_eq_zero`, `djac_eq` (`∂ₓF(x₀) = L⁻¹ A0r L`), `fderivW_dfield`, `smDx_dfield`,
   `smM1_dfield`, `smA1_dfield` (`A₁ = L⁻¹ A₁^core L`), `core_a`, `core_d0`, `core_d2`
   (`d₂ = ω₁ + ω_m`).
@@ -148,21 +150,22 @@ def core (Pδ PV Pδδ PδV : ℝ) : Core where
   Pδδ := Pδδ
   PδV := PδV
 
-/-- The linear part of `(δ, p_m, p_f) ↦ (δ, Δω, P_f) = (δ, m_p(P* − p_f), p_m)`. -/
-def Lm : Matrix (Fin 3) (Fin 3) ℝ := !![1, 0, 0; 0, 0, -mp; 0, 1, 0]
-
-/-- Its inverse. -/
+/-- The inverse of the linear part `L = DroopCore.coordMatrix` of
+`(δ, p_m, p_f) ↦ (δ, Δω, P_f) = (δ, m_p(P* − p_f), p_m)`. -/
 def Li : Matrix (Fin 3) (Fin 3) ℝ := !![1, 0, 0; 0, 0, 1; 0, -1 / mp, 0]
 
 omit ω1 ωm in
-@[tmio M, powerlib_domain] theorem Lm_mul_Li (hmp : mp ≠ 0) : Lm mp * Li mp = 1 := by
+@[tmio M, powerlib_domain] theorem coordMatrix_mul_Li (hmp : mp ≠ 0) :
+    DroopCore.coordMatrix mp * Li mp = 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Lm, Li, Matrix.mul_apply, Fin.sum_univ_three]
+  fin_cases i <;> fin_cases j <;>
+    simp [DroopCore.coordMatrix, Li, Matrix.mul_apply, Fin.sum_univ_three]
   field_simp
 
 omit ω1 ωm in
-@[tmio M, powerlib_domain] theorem Li_mul_Lm (hmp : mp ≠ 0) : Li mp * Lm mp = 1 :=
-  (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl _)).1 (Lm_mul_Li mp hmp)
+@[tmio M, powerlib_domain] theorem Li_mul_coordMatrix (hmp : mp ≠ 0) :
+    Li mp * DroopCore.coordMatrix mp = 1 :=
+  (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl _)).1 (coordMatrix_mul_Li mp hmp)
 
 @[tmio M, powerlib_domain] theorem contDiff_dfield {P : ℝ × ℝ → ℝ} {n : WithTop ℕ∞}
     (hP : ContDiff ℝ n P) (Pset : ℝ) : ContDiff ℝ n (dfield mp ω1 ωm P Pset) := by
@@ -218,10 +221,11 @@ omit mp ω1 ωm in
 @[tmio M, powerlib_domain] theorem djac_eq {P : ℝ × ℝ → ℝ} {δ0 V0 Pδ : ℝ} (PV Pδδ PδV : ℝ)
     (hmp : mp ≠ 0) (hω1 : ω1 ≠ 0) (hPδ : Pd P (δ0, V0) = Pδ) :
     djac mp ω1 ωm P (dxeq P δ0 V0, V0) =
-      Li mp * (core mp ω1 ωm Pδ PV Pδδ PδV).A0r * Lm mp := by
+      Li mp * (core mp ω1 ωm Pδ PV Pδδ PδV).A0r * DroopCore.coordMatrix mp := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [djac, Core.A0r, core, Li, Lm, dxeq, hPδ, Matrix.mul_apply, Fin.sum_univ_three] <;>
+    simp [djac, Core.A0r, core, Li, DroopCore.coordMatrix, dxeq, hPδ, Matrix.mul_apply,
+      Fin.sum_univ_three] <;>
     field_simp
 
 omit mp ω1 ωm in
@@ -297,14 +301,14 @@ coordinate change: `A₁ = L⁻¹ A₁^core(z_δ, V̂) L`. -/
     (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (z : Fin 3 → ℂ) :
     smA1 (dfield mp ω1 ωm P (P (δ0, V0))) (dxeq P δ0 V0, V0) Vh z =
       (Li mp).map (algebraMap ℝ ℂ) * (core mp ω1 ωm Pδ PV Pδδ PδV).A1 (z 0) Vh *
-        (Lm mp).map (algebraMap ℝ ℂ) := by
+        (DroopCore.coordMatrix mp).map (algebraMap ℝ ℂ) := by
   have hdx := smDx_dfield mp ω1 ωm hP hPδδ
   have hm := smM1_dfield mp ω1 ωm hP hPδV
   ext i j
   simp only [ParametricResonance.ForcedOrbit.smA1, ParametricResonance.ForcedOrbit.DxC, hdx, hm,
     Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply]
   fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-    simp [Core.A1, core, Li, Lm, Matrix.mul_apply, Fin.sum_univ_three,
+    simp [Core.A1, core, Li, DroopCore.coordMatrix, Matrix.mul_apply, Fin.sum_univ_three,
       -mul_eq_mul_left_iff, -mul_eq_mul_right_iff] <;> ring
 
 omit mp ω1 ωm in
@@ -335,7 +339,7 @@ def dright (Pδ PV Pδδ PδV Ω : ℝ) : Fin 3 → ℂ :=
 
 /-- The left eigenvector in the droop coordinates: `u(jΩ) L`. -/
 def dleft (Pδ PV Pδδ PδV Ω : ℝ) : Fin 3 → ℂ :=
-  (core mp ω1 ωm Pδ PV Pδδ PδV).left (Ω * I) ᵥ* (Lm mp).map (algebraMap ℝ ℂ)
+  (core mp ω1 ωm Pδ PV Pδδ PδV).left (Ω * I) ᵥ* (DroopCore.coordMatrix mp).map (algebraMap ℝ ℂ)
 
 /-- The data of the droop core at its Hopf point, transported from the synchronizing core. -/
 @[tmio M, powerlib_domain] theorem droop_data {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
@@ -355,8 +359,8 @@ def dleft (Pδ PV Pδδ PδV Ω : ℝ) : Fin 3 → ℂ :=
       ((Ω : ℂ) * I) • dleft mp ω1 ωm Pδ PV Pδδ PδV Ω ∧
     dleft mp ω1 ωm Pδ PV Pδδ PδV Ω ⬝ᵥ dright mp ω1 ωm Pδ PV Pδδ PδV Ω = 1 ∧
     matX F q0 *ᵥ (Li mp *ᵥ c.r3) = (-c.d2) • (Li mp *ᵥ c.r3) ∧
-    (c.u3 ᵥ* Lm mp) ᵥ* matX F q0 = (-c.d2) • (c.u3 ᵥ* Lm mp) ∧
-    (c.u3 ᵥ* Lm mp) ⬝ᵥ (Li mp *ᵥ c.r3) = 1 ∧
+    (c.u3 ᵥ* DroopCore.coordMatrix mp) ᵥ* matX F q0 = (-c.d2) • (c.u3 ᵥ* DroopCore.coordMatrix mp) ∧
+    (c.u3 ᵥ* DroopCore.coordMatrix mp) ⬝ᵥ (Li mp *ᵥ c.r3) = 1 ∧
     (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
       (Vh : ℂ) • (fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ)) ∧
     dleft mp ω1 ωm Pδ PV Pδδ PδV Ω ⬝ᵥ (smA1 F q0 Vh z *ᵥ
@@ -375,8 +379,8 @@ def dleft (Pδ PV Pδδ PδV Ω : ℝ) : Fin 3 → ℂ :=
     show (mp : ℂ) * ω1 * ωm * Pδ = ((ω1 : ℂ) + ωm) * (Ω : ℂ) ^ 2
     exact_mod_cast hH2
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1c hH2c
-  have hLL := Lm_mul_Li mp hmp
-  have hm : matX F q0 = Li mp * c.A0r * Lm mp := by
+  have hLL := coordMatrix_mul_Li mp hmp
+  have hm : matX F q0 = Li mp * c.A0r * DroopCore.coordMatrix mp := by
     simp only [F, q0]
     rw [matX_dfield mp ω1 ωm hP, djac_eq mp ω1 ωm PV Pδδ PδV hmp hω1 hPδ]
   have hzc := c.zorb_sfield hP hΩ.ne' hω0 hH hH1c hH2c hPδ hPV Vh

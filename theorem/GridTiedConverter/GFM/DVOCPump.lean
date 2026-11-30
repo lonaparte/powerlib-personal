@@ -1,6 +1,7 @@
 import theorem.ParametricResonance.ElementDecomposition
 import theorem.ParametricResonance.ThirdOrderCore
 import theorem.Dynamics.Coordinates
+import theorem.Dynamics.Calculus
 
 /-! # dVOC with a DC bus: Jacobian, modulation and the 2:1 pump coefficient at the Hopf point
 
@@ -54,7 +55,7 @@ None: static evidence on the dVOC core (Jacobian, modulation, eigentriple, pump 
 
 noncomputable section
 namespace powerlib.GFM
-open powerlib.Dynamics (State mk3 state3_ext toEuclideanCLM_apply3)
+open powerlib.Dynamics (State mk3 state3_ext toEuclideanCLM_apply3 hasFDerivAt_div)
 open Complex ComplexConjugate Matrix
 
 /-- Parameters of the dVOC core with a DC link and an arbitrary port-power map. -/
@@ -67,20 +68,6 @@ structure DVOCCore where
   p : ℝ → ℝ
 
 namespace DVOCCore
-
-/-- Quotient rule for a scalar quotient of two differentiable scalar maps. -/
-@[tmio T, powerlib_foundation] private theorem hasFDerivAt_div' {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {c e : E → ℝ} {c' e' : E →L[ℝ] ℝ} {x : E}
-    (hc : HasFDerivAt c c' x) (he : HasFDerivAt e e' x) (hx : e x ≠ 0) :
-    HasFDerivAt (fun y => c y / e y) ((e x)⁻¹ • c' - (c x / e x ^ 2) • e') x := by
-  have hi := (hasFDerivAt_inv hx).comp x he
-  have h := hc.mul hi
-  convert h using 1
-  · funext y; simp [div_eq_mul_inv]
-  · ext v
-    simp
-    field_simp
-    ring
 
 variable (d : DVOCCore)
 
@@ -115,7 +102,7 @@ def inputVec (K v : ℝ) : Fin 3 → ℝ := ![d.η * K, K / (d.C * v), 0]
     · apply ContinuousLinearMap.ext; intro v
       simp [jacobian, toEuclideanCLM_apply3]
       ring
-  · have h := HasFDerivAt.const_mul ((hasFDerivAt_const d.P0 x).sub (hasFDerivAt_div' hs h1 hv))
+  · have h := HasFDerivAt.const_mul ((hasFDerivAt_const d.P0 x).sub (hasFDerivAt_div hs h1 hv))
       d.C⁻¹
     convert h using 1
     · funext y; simp [field, div_eq_inv_mul]
@@ -179,8 +166,8 @@ def modMatrix (K P2 : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3) ℂ :=
   have hdp := hP2.comp_hasFDerivAt (x, θ) hL
   have hp := hP.comp_hasFDerivAt (x, θ) hL
   have h00 := hdp.const_mul (-d.η)
-  have h10 := (hasFDerivAt_div' hdp (hV.const_mul d.C) (by simpa [hx1] using hC)).neg
-  have h11 := hasFDerivAt_div' hp ((hV.pow 2).const_mul d.C) (by simp [hx1, hC])
+  have h10 := (hasFDerivAt_div hdp (hV.const_mul d.C) (by simpa [hx1] using hC)).neg
+  have h11 := hasFDerivAt_div hp ((hV.pow 2).const_mul d.C) (by simp [hx1, hC])
   have e00 : HasFDerivAt (fun q : State 3 × ℝ => d.jacAt q 0 0) _ (x, θ) :=
     h00.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q => by simp [jacAt, jacobian])
   have e10 : HasFDerivAt (fun q : State 3 × ℝ => d.jacAt q 1 0) _ (x, θ) :=

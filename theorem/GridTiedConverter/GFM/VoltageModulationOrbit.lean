@@ -371,7 +371,7 @@ def orbDu (δ0 V0 Vh ω : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ) (t : ℝ) : Ma
   have hchar : cr.charP (2 * Ω * I) ≠ 0 := by
     rw [cr.charP_hopf Ω hH1 hH2, Core.a_add_ωc]
     refine mul_ne_zero (by simpa using hΩc) ?_
-    have := Model.add_mul_I_ne (x := cr.d2) (y := 2 * Ω) (by positivity)
+    have := SpecialFunctions.add_mul_I_ne_zero (x := cr.d2) (y := 2 * Ω) (by positivity)
     push_cast at this
     exact this
   have hz : (((2 * Ω : ℝ) : ℂ) * I) • cr.forcedV (2 * Ω * I) Vh -

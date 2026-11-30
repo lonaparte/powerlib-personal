@@ -40,6 +40,8 @@ Results.
   `Real.sin_bound`, `Real.cos_bound`, `Real.one_sub_sq_div_two_le_cos`.
 * `hasDerivAt_mulVec`: a matrix (rectangular, any finite index types, real or complex entries)
   maps a differentiable curve to a differentiable curve, `(M x)' = M x'`.
+* `hasFDerivAt_div`: the Fréchet quotient rule `(c/e)' = c'/e − (c/e²) e'` for real `c`, `e` on a
+  normed space; `hasDerivAt_quad`: `c₀ + c₁ t + c₂ t²` has derivative `c₁` at `0`.
 * `firstIntegral_const`: a differentiable `I` with `∇I · f ≡ 0` is constant along every solution
   segment of `f` (LeanForControl's `antitoneOn_V_comp_traj` applied to `±I`).
 -/
@@ -511,6 +513,31 @@ open Matrix in
   refine hasDerivAt_pi.2 fun i => ?_
   simp only [Matrix.mulVec, dotProduct]
   exact HasDerivAt.fun_sum fun k _ => (hasDerivAt_pi.1 hx k).const_mul _
+
+/-! ## Fréchet quotient rule -/
+
+/-- Quotient rule for the Fréchet derivative of a real quotient `c/e` on a normed space (Mathlib
+states it for `HasDerivAt` only): `(c/e)' = c'/e − (c/e²) e'`. -/
+@[tmio T, powerlib_foundation] theorem hasFDerivAt_div {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {c e : E → ℝ} {c' e' : E →L[ℝ] ℝ} {x : E} (hc : HasFDerivAt c c' x)
+    (he : HasFDerivAt e e' x) (hx : e x ≠ 0) :
+    HasFDerivAt (fun y => c y / e y) ((e x)⁻¹ • c' - (c x / e x ^ 2) • e') x := by
+  have h := hc.mul ((hasFDerivAt_inv hx).comp x he)
+  convert h using 1
+  · funext y; simp [div_eq_mul_inv]
+  · ext v
+    simp
+    field_simp
+    ring
+
+/-- The derivative at `0` of a quadratic `c₀ + c₁ t + c₂ t²` is `c₁`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_quad (c0 c1 c2 : ℝ) :
+    HasDerivAt (fun t : ℝ => c0 + c1 * t + c2 * t ^ 2) c1 0 := by
+  have h := (((hasDerivAt_id (0 : ℝ)).const_mul c1).const_add c0).add
+    (((hasDerivAt_id (0 : ℝ)).pow 2).const_mul c2)
+  convert h using 1
+  · funext t; simp
+  · simp
 
 /-! ## First integrals -/
 
