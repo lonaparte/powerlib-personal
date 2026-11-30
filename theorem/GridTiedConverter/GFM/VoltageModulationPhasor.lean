@@ -30,9 +30,9 @@ two-channel grid source is new.
 
 Results.
 * `eδ`, `psfield` — the model; with `θ_g = 0` it is `sfield` (`PortDisturbance.phasor_mag`).
-* `forcedθδ`, `forcedθ`, `forcedθ_eq`, `forcedθδ_sens`, `hz_sfield` — the
-  relative forced response `(2jΩ − A₀)(z_V v̂ + z_θ θ̂) = v̂ B_V − 2jΩθ̂ e_δ`; the relative angle
-  forced by `θ̂` is `−S(s)θ̂`.
+* `hz_sfield` — the relative forced response `(2jΩ − A₀)(z_V v̂ + z_θ θ̂) = v̂ B_V − 2jΩθ̂ e_δ`
+  (`Core.forcedV_eq`, `Core.forcedθ_eq`); the relative angle forced by `θ̂` is `−S(s)θ̂`
+  (`Core.forcedθδ_eq`).
 * `pump_phasor`, `pump_phasor_flat` — `g = v̂ g_V + θ̂ g_θ`; with `P_δδ = 0` only the magnitude
   channel pumps.
 * `orbit_phasor_stable`, `orbit_phasor_unstable` — end-to-end Floquet statements for the general
@@ -68,42 +68,7 @@ def eδ : Fin 3 → ℝ := ![1, 0, 0]
 def psfield (P : ℝ × ℝ → ℝ) (Pset : ℝ) : (Fin 3 → ℝ) × (Fin 2 → ℝ) → Fin 3 → ℝ :=
   PortDisturbance.phasor (c.sfield P Pset) eδ
 
-/-! ### The relative response to the angle channel -/
-
-/-- The relative angle forced by `θ̂`: `z_δ = −θ̂ s(s + a)(s + ω_c)/D(s) = −S(s) θ̂`. -/
-def forcedθδ (s θ : ℂ) : ℂ := -(θ * (s * (s + c.a) * (s + c.ωc))) / c.charP s
-
-/-- The relative response to `θ̂`: `(sI − A₀) z = −sθ̂ e_δ`. -/
-def forcedθ (s θ : ℂ) : Fin 3 → ℂ :=
-  ![c.forcedθδ s θ, s * θ * c.d0 / (c.ω0 * c.charP s),
-    -(2 * c.H * s + c.D) * s * θ * c.d0 / (c.ω0 * c.charP s)]
-
-@[tmio M, powerlib_domain] theorem forcedθ_eq {s : ℂ} (θ : ℂ) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0)
-    (hs : c.charP s ≠ 0) :
-    (s • (1 : Matrix (Fin 3) (Fin 3) ℂ) - c.A0) *ᵥ c.forcedθ s θ = -(s * θ) • ofv eδ := by
-  have hω : (c.ω0 : ℂ) ≠ 0 := by exact_mod_cast hω0
-  have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
-  have key : s * (s + c.a) * (s + c.ωc) + c.d0 = c.charP s := by simp [charP]
-  simp only [forcedθ, forcedθδ]
-  generalize c.charP s = P at hs key
-  funext i
-  fin_cases i
-  · simp [A0, eδ, ofv, mulVec, dotProduct, Fin.sum_univ_three, Matrix.one_apply]
-    field_simp
-    linear_combination (norm := skip) (-(s * θ)) * key
-    ring_nf
-  · simp [A0, eδ, ofv, mulVec, dotProduct, Fin.sum_univ_three, Matrix.one_apply, a]
-    field_simp; ring
-  · simp [A0, eδ, ofv, mulVec, dotProduct, Fin.sum_univ_three, Matrix.one_apply, a, d0]
-    field_simp; ring
-
-/-- The relative angle is the negative loop sensitivity: `z_δ = −(1 − d₀/D(s)) θ̂`. -/
-@[tmio M, powerlib_domain] theorem forcedθδ_sens {s : ℂ} (θ : ℂ) (hs : c.charP s ≠ 0) :
-    c.forcedθδ s θ = -(1 - c.d0 / c.charP s) * θ := by
-  simp only [forcedθδ]
-  field_simp
-  simp only [charP]
-  ring
+/-! ### The relative response to the grid source -/
 
 /-- The relative forced response to the grid source `(v̂, θ̂)` at `2jΩ`:
 `(2jΩ − A₀)(z_V v̂ + z_θ θ̂) = v̂ B_V − 2jΩθ̂ e_δ`; in the absolute angle the response is
@@ -111,17 +76,20 @@ def forcedθ (s θ : ℂ) : Fin 3 → ℂ :=
 @[tmio M, powerlib_domain] theorem hz_sfield {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     {δ0 V0 Ω : ℝ} (hΩ : Ω ≠ 0) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0)
     (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2) (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2)
-    (hPδ : Pd P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV) (v θ : ℂ) :
+    (hPδ : PDE.dx P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV) (v θ : ℂ) :
     (((2 * Ω : ℝ) : ℂ) * I) • (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ) -
         (matX (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
           (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ) =
       v • ofv (fderiv ℝ (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) (0, 1)) -
         ((((2 * Ω : ℝ) : ℂ) * I) * θ) • ofv eδ := by
   have hcp := c.charP_two_ne hΩ hH1 hH2
-  rw [c.fderivW_sfield hP hPV, c.matX_sfield hP, c.sjac_eq hPδ, A0r_map]
+  rw [c.fderivW_sfield hP hPV, c.matX_sxeq hP hPδ, A0r_map]
   have h1 := c.forcedV_eq v hω0 hH hcp
   have h2 := c.forcedθ_eq θ hω0 hH hcp
-  rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at h1 h2
+  have he : ![-((2 * Ω * I : ℂ) * θ), 0, 0] = -((2 * Ω * I : ℂ) * θ) • ofv eδ := by
+    funext i; fin_cases i <;> simp [eδ, ofv]
+  rw [he, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at h2
+  rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at h1
   push_cast
   rw [Matrix.mulVec_add, smul_add]
   calc (2 * (Ω : ℂ) * I) • c.forcedV (2 * Ω * I) v + (2 * (Ω : ℂ) * I) • c.forcedθ (2 * Ω * I) θ -
@@ -159,9 +127,9 @@ Floquet multipliers inside the unit circle. -/
 @[tmio M, powerlib_domain] theorem orbit_phasor_stable {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     {δ0 V0 Ω : ℝ} (hΩ : 0 < Ω) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hd2 : 0 < c.d2)
     (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2) (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2)
-    (hPδ : Pd P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
-    (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = c.Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = c.PδV) (v θ : ℂ)
+    (hPδ : PDE.dx P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
+    (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = c.Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = c.PδV) (v θ : ℂ)
     (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hs : (c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))).re < 0)
     (hg : ‖Element.pump (c.A1 (c.forcedVδ (2 * Ω * I) v + c.forcedθδ (2 * Ω * I) θ) v)
@@ -180,7 +148,6 @@ Floquet multipliers inside the unit circle. -/
           (Periodic.monodromy (fun t => smJV (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0])
             (harm (gridSrc v θ) (2 * Ω)) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ w = μ • w → ‖μ‖ < 1 := by
-  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hG : ContDiffAt ℝ 3 (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) :=
     (c.contDiff_sfield hP _).contDiffAt
   have hm : matX (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) =
@@ -188,7 +155,7 @@ Floquet multipliers inside the unit circle. -/
     rw [psfield, PortDisturbance.matX_phasor (by simpa using hG.differentiableAt (by norm_num))]
     simp
   have hm' : matX (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) = c.A0r := by
-    rw [hm, c.matX_sfield hP, c.sjac_eq hPδ]
+    rw [hm, c.matX_sxeq hP hPδ]
   have hz := (PortDisturbance.forced_phasor (e := eδ) (hG.of_le (by norm_num)) v θ (2 * Ω)
     (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ + θ • ofv eδ)).2
     (by rw [add_sub_cancel_right]; exact c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ)
@@ -198,12 +165,10 @@ Floquet multipliers inside the unit circle. -/
   rw [ParametricResonance.Element.pump] at hg
   obtain ⟨hdr, hdp, hβ, hGw⟩ := ParametricResonance.ForcedOrbit.harm_drive
     (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) (by positivity : 2 * Ω ≠ 0)
-  rw [← hm'] at hr hu hr3 hu3
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable_vec
     (F := c.psfield P (P (δ0, V0))) (PortDisturbance.contDiffAt_phasor hG)
     (by rw [psfield, PortDisturbance.phasor_mag]; exact c.sfield_eq_zero P δ0 V0)
-    hΩ hdr hdp hβ hGw (ParametricResonance.BlockAveraging.stable_modal_three hΩ.ne'
-      (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 (by positivity)) hz A0' hs ?_
+    hΩ hdr hdp hβ hGw (hm' ▸ c.hopf_modal hΩ hω0 hH hd2 hH1 hH2) hz A0' hs ?_
   change ‖_ ⬝ᵥ (ParametricResonance.ForcedOrbit.smA1V (c.psfield P (P (δ0, V0)))
     (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) _ *ᵥ _) / 2‖ ^ 2 < _
   rw [psfield, hA1]
@@ -214,9 +179,9 @@ instability: `|λ₁| < |g/2|`. -/
 @[tmio M, powerlib_domain] theorem orbit_phasor_unstable {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     {δ0 V0 Ω : ℝ} (hΩ : 0 < Ω) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hd2 : 0 < c.d2)
     (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2) (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2)
-    (hPδ : Pd P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
-    (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = c.Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = c.PδV) (v θ : ℂ)
+    (hPδ : PDE.dx P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
+    (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = c.Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = c.PδV) (v θ : ℂ)
     (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hg : ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2 <
       ‖Element.pump (c.A1 (c.forcedVδ (2 * Ω * I) v + c.forcedθδ (2 * Ω * I) θ) v)
@@ -233,7 +198,6 @@ instability: `|λ₁| < |g/2|`. -/
         Periodic.FloquetUnstable (fun t => smJV (c.psfield P (P (δ0, V0)))
           (sxeq P δ0 V0, ![V0, 0]) (harm (gridSrc v θ) (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hG : ContDiffAt ℝ 3 (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) :=
     (c.contDiff_sfield hP _).contDiffAt
   have hm : matX (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) =
@@ -241,7 +205,7 @@ instability: `|λ₁| < |g/2|`. -/
     rw [psfield, PortDisturbance.matX_phasor (by simpa using hG.differentiableAt (by norm_num))]
     simp
   have hm' : matX (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) = c.A0r := by
-    rw [hm, c.matX_sfield hP, c.sjac_eq hPδ]
+    rw [hm, c.matX_sxeq hP hPδ]
   have hz := (PortDisturbance.forced_phasor (e := eδ) (hG.of_le (by norm_num)) v θ (2 * Ω)
     (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ + θ • ofv eδ)).2
     (by rw [add_sub_cancel_right]; exact c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ)
@@ -251,12 +215,10 @@ instability: `|λ₁| < |g/2|`. -/
   rw [ParametricResonance.Element.pump] at hg
   obtain ⟨hdr, hdp, hβ, hGw⟩ := ParametricResonance.ForcedOrbit.harm_drive
     (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) (by positivity : 2 * Ω ≠ 0)
-  rw [← hm'] at hr hu hr3 hu3
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable_vec
     (F := c.psfield P (P (δ0, V0))) (PortDisturbance.contDiffAt_phasor hG)
     (by rw [psfield, PortDisturbance.phasor_mag]; exact c.sfield_eq_zero P δ0 V0)
-    hΩ hdr hdp hβ hGw (ParametricResonance.BlockAveraging.stable_modal_three hΩ.ne'
-      (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 (by positivity)) hz A0' ?_
+    hΩ hdr hdp hβ hGw (hm' ▸ c.hopf_modal hΩ hω0 hH hd2 hH1 hH2) hz A0' ?_
   change _ < ‖_ ⬝ᵥ (ParametricResonance.ForcedOrbit.smA1V (c.psfield P (P (δ0, V0)))
     (sxeq P δ0 V0, ![V0, 0]) (gridSrc v θ) _ *ᵥ _) / 2‖ ^ 2
   rw [psfield, hA1]

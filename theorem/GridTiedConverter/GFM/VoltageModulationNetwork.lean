@@ -27,8 +27,8 @@ Results.
   `SeriesLink.volt_lossless`: `K_V = (E/X) ω_b(ω_b sin δ₀ − jω cos δ₀)/(ω_b² − ω²)`,
   `−H_V = (E/X) ω_b(ω_b cos δ₀ + jω sin δ₀)/(ω_b² − ω²)` (`E` the link amplitude: `E` for droop,
   `m_a` for matching).
-* Droop: `hasDerivAt_netV` (`∂(net)/∂V = −a_n e^{jθ_g}`, `G_V = 0`), `coeffsV`, `pump_kernel_V`
-  (kernel form of the voltage pump), `pump_lossless_V` —
+* Droop: `hasDerivAt_netV` (`∂(net)/∂V = −a_n e^{jθ_g}`, `G_V = 0`), `coeffsV`,
+  `pump_lossless_V` (from the kernel form `Coeffs.pump_kernel`) —
   `g = u_{p_m} ω_m [(E/X) ω_b(ω_b cos δ₀ + jω sin δ₀)/(ω_b² − ω²)
   − z_δ ((EV/X) sin δ₀ − (H_q(λ) − H_q(jω) − H_q(s₂)))]`, `z_δ = −m_p ω₁ ω_m K_V(jω)/D(jω)`.
 * Matching: `coeffsV`, `pump_hopf_V` — at a Hopf mode `λ = jΩ`, `ω = 2Ω`:
@@ -68,15 +68,6 @@ depend on it (`G_V = 0`) and only the input column changes. -/
 /-- The coefficients with the grid-voltage magnitude as input (`b_i = b_ī = −a_n` at `θ_g = 0`). -/
 def coeffsV (δ0 : ℂ) : Coeffs := { p.coeffs δ0 with bi := -(p.an : ℂ), bm := -(p.an : ℂ) }
 
-/-- Kernel form of the voltage pump. -/
-@[tmio M, powerlib_domain] theorem pump_kernel_V (δ0 s1 s2 lam : ℂ) :
-    ParametricResonance.Element.pumpBar ((p.coeffsV δ0).A1 ((p.coeffsV δ0).forced s1))
-        ((p.coeffsV δ0).left lam) ((p.coeffsV δ0).right s2) =
-      (-(p.mp * p.ω1) / (p.coeffsV δ0).Dd lam) * p.ωm *
-        ((p.coeffsV δ0).forcedδ s1 * ((p.coeffsV δ0).Pδδ + ((p.coeffsV δ0).Hq lam -
-          (p.coeffsV δ0).Hq s1 - (p.coeffsV δ0).Hq s2)) - (p.coeffsV δ0).Hθ s1) :=
-  Coeffs.pump_kernel (q := p.coeffsV δ0) rfl rfl s1 s2 lam
-
 /-- The exact voltage pump of the droop core with a dynamic lossless link:
 `g = u_{p_m} ω_m [(E/X) ω_b(ω_b cos δ₀ + jω sin δ₀)/(ω_b² − ω²)
 − z_δ ((EV/X) sin δ₀ − (H_q(λ) − H_q(jω) − H_q(s₂)))]`, with the voltage-forced angle
@@ -90,7 +81,10 @@ def coeffsV (δ0 : ℂ) : Coeffs := { p.coeffs δ0 with bi := -(p.an : ℂ), bm 
             ((p.ωb : ℂ) ^ 2 - (ω : ℂ) ^ 2)) -
           (p.coeffsV δ0).forcedδ ((ω : ℂ) * I) * (((p.A * p.V * Real.sin δ0 / p.X : ℝ) : ℂ) -
             ((p.coeffsV δ0).Hq lam - (p.coeffsV δ0).Hq ((ω : ℂ) * I) - (p.coeffsV δ0).Hq s2))) := by
-  rw [p.pump_kernel_V, show (p.coeffsV δ0).Pδδ = p.pwδδ δ0 (p.i0 δ0) (p.m0 δ0) from rfl,
+  rw [Coeffs.pump_kernel (q := p.coeffsV δ0) rfl rfl,
+    show (p.coeffsV δ0).mp * (p.coeffsV δ0).ω1 = p.mp * p.ω1 from rfl,
+    show (p.coeffsV δ0).ωm = p.ωm from rfl,
+    show (p.coeffsV δ0).Pδδ = p.pwδδ δ0 (p.i0 δ0) (p.m0 δ0) from rfl,
     (p.pw_lossless δ0 hR hX).1,
     show (p.coeffsV δ0).Hθ ((ω : ℂ) * I) = p.tqu (-p.an) (-p.an) δ0 ((ω : ℂ) * I) from rfl,
     ← neg_neg (p.tqu (-p.an) (-p.an) δ0 ((ω : ℂ) * I)), (p.volt_lossless δ0 ω hR hX hμ).2]

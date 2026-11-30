@@ -45,7 +45,7 @@ Results (generic core, `Coeffs`).
 * `upf_eq`, `weight_pfδ`, `weight_branch` — Table 4: `w_{p_f δ} = (jΩ/2) c_D K_hf/K_r`,
   `w_{p_f ℓ} + w_{p_f ℓ̄} = (jΩ/2) c_D K_ℓ(λ)/K_r` with `c_D = 2jΩ/D'(λ)`, `K_r = Ω²/(k ω_f)`.
 * `sensitivity_eq` — Table 6: `S_m = (4 − 4jζ₀)/(4 − 4jζ₀ − K(2jΩ)/K_r)` exactly.
-* `normalizedPump_eq` — `ĝ = 2|g|/Ω = |c_D| |z_δ| |G|/|K_r|` exactly.
+* `normalizedPump_upf`, `normalizedPump_eq` — `ĝ = 2|g|/Ω = |c_D| |z_δ| |G|/|K_r|` exactly.
 
 Results (the model, `Model`).
 * `pw_eq` (the grid reactance does not enter `p`), `cur_ell0` (the operating point does not depend
@@ -368,6 +368,21 @@ mode vector `r(s₂)`, `s₂ = λ̄`. -/
   rw [I_sq]
   ring
 
+/-- The normalized pump of `(−k/D_d(λ)) ω_f x y`:
+`ĝ = |2jΩ/D_d(λ)| |x| |y|/|Ω²/(k ω_f)|`, `Ω = Im λ`. -/
+@[tmio T, powerlib_foundation] theorem normalizedPump_upf (lam x y : ℂ) (hΩ : 0 < lam.im)
+    (hDd : q.Dd lam ≠ 0) (hkω : q.k * q.ωf ≠ 0) :
+    ParametricResonance.Element.normalizedPump ((-q.k / q.Dd lam) * q.ωf * x * y) lam.im =
+      ‖2 * I * (lam.im : ℂ) / q.Dd lam‖ * ‖x‖ * ‖y‖ / ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ := by
+  have hΩc : (lam.im : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
+  rw [ParametricResonance.Element.normalizedPump, upf_eq lam hΩc hDd]
+  have hK : ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ ≠ 0 := by
+    rw [norm_ne_zero_iff]; exact div_ne_zero (pow_ne_zero _ hΩc) hkω
+  have h2 : ‖(2 : ℂ)‖ = 2 := by norm_num
+  simp only [norm_mul, norm_div, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_pos hΩ, h2] at hK ⊢
+  field_simp
+
 /-- The exact normalized pump `ĝ = 2|g|/Ω`: `ĝ = |c_D| |z_δ| |G|/|K_r|` with
 `c_D = 2jΩ/D'(λ)`, `K_r = Ω²/(k ω_f)`, `Ω = Im λ`. -/
 @[tmio T, powerlib_foundation] theorem normalizedPump_eq (lam : ℂ) (ω : ℂ) (hΩ : 0 < lam.im) (hDd : q.Dd lam ≠ 0)
@@ -377,14 +392,7 @@ mode vector `r(s₂)`, `s₂ = λ̄`. -/
           (q.right (conj lam))) lam.im =
       ‖2 * I * (lam.im : ℂ) / q.Dd lam‖ * ‖q.forcedδ ω‖ * ‖q.G ω (conj lam) lam‖ /
         ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ := by
-  have hΩc : (lam.im : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
-  rw [ParametricResonance.Element.normalizedPump, pump_eq, upf_eq lam hΩc hDd]
-  have hK : ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ ≠ 0 := by
-    rw [norm_ne_zero_iff]; exact div_ne_zero (pow_ne_zero _ hΩc) hkω
-  have h2 : ‖(2 : ℂ)‖ = 2 := by norm_num
-  simp only [norm_mul, norm_div, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos hΩ, h2] at hK ⊢
-  field_simp
+  rw [pump_eq]; exact q.normalizedPump_upf lam _ _ hΩ hDd hkω
 
 /-- The characteristic polynomial of the four-state core:
 `det(sI − J) = D(s)(s + α_d(1 − b))(s + α_d(1 − b̄))`. -/

@@ -31,7 +31,7 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 Results.
 * `hasFDerivAt_field`, `hasDerivAt_field_input` — the Jacobian (`jacobian K`) and the input
   vector `(−1, 0, 0, 0)` of the grid frequency.
-* `charPoly` — `C τ det(sI − A₀) = (1 + τs)(s + ω_f)(C s² + G s) + k_dc s (s + ω_f) +
+* `Dm`, `charPoly` — `C τ det(sI − A₀) = D_m(s) = (1 + τs)(s + ω_f)(C s² + G s) + k_dc s (s + ω_f) +
   ω_b K ω_f (1 + τ s)`; `charEq_iff` — for `(1 + τs)(s + ω_f) ≠ 0`, `s` is a root iff
   `C s² + G s + k_dc s/(1 + τs) + ω_b K ω_f/(s + ω_f) = 0` (the source's equation, with `G`).
 * `tendsto_dcSource`, `tendsto_filter` — `k_s τ s/(1 + τ s) → k_s` as `τ → ∞` (`k_dc = k_s τ`,
@@ -134,15 +134,18 @@ def jacobian (K : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   · simpa [field] using hasDerivAt_const θdot ((x 3 - d.G * x 2 - d.ix (x 0)) / d.C)
   · simpa [field] using hasDerivAt_const θdot ((d.Istar - d.kdc * (x 2 - 1) - x 3) / d.τ)
 
-/-- `C τ det(sI − A₀) = (1 + τs)(s + ω_f)(Cs² + Gs) + k_dc s(s + ω_f) + ω_b K ω_f (1 + τs)`. -/
+/-- `D_m(s) = (1 + τs)(s + ω_f)(Cs² + Gs) + k_dc s(s + ω_f) + ω_b K ω_f (1 + τs)`. -/
+def Dm (K : ℝ) (s : ℂ) : ℂ :=
+  (1 + d.τ * s) * (s + d.ωf) * (d.C * s ^ 2 + d.G * s) + d.kdc * s * (s + d.ωf) +
+    d.ωb * K * d.ωf * (1 + d.τ * s)
+
+/-- `C τ det(sI − A₀) = D_m(s)`. -/
 @[tmio M, powerlib_domain] theorem charPoly (K : ℝ) (hC : d.C ≠ 0) (hτ : d.τ ≠ 0) (s : ℂ) :
-    (d.C : ℂ) * d.τ * (Linear.characteristicMatrix (d.jacobian K) s).det =
-      (1 + d.τ * s) * (s + d.ωf) * (d.C * s ^ 2 + d.G * s) + d.kdc * s * (s + d.ωf) +
-        d.ωb * K * d.ωf * (1 + d.τ * s) := by
+    (d.C : ℂ) * d.τ * (Linear.characteristicMatrix (d.jacobian K) s).det = d.Dm K s := by
   have hC' : (d.C : ℂ) ≠ 0 := by exact_mod_cast hC
   have hτ' : (d.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
   rw [Criteria.det_fin_four]
-  simp [Linear.characteristicMatrix, jacobian]
+  simp [Linear.characteristicMatrix, jacobian, Dm]
   field_simp
   ring
 
@@ -160,7 +163,7 @@ def jacobian (K : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
         ((1 + d.τ * s) * (s + d.ωf)) := by
     have h1' : (1 : ℂ) + s * d.τ ≠ 0 := by rwa [mul_comm]
     have h2' : (d.ωf : ℂ) + s ≠ 0 := by rwa [add_comm]
-    rw [eq_div_iff (mul_ne_zero h1 h2), hp]
+    rw [eq_div_iff (mul_ne_zero h1 h2), hp, Dm]
     field_simp
   constructor
   · intro hD; rw [key, hD]; simp

@@ -26,9 +26,6 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 is new.
 
 Results.
-* `conj_right`, `conj_left`, `conj_dot`, `conj_right_real`, `conj_left_real`, `conj_dot_real`,
-  `star_map_mulVec`, `conj_pump`, `conj_forced` — eigen-data, pump and forced response under a
-  real change of coordinates.
 * `dfield`, `core` (correspondence (8): `ω₀ = 1`, `2H = 1/(m_p ω₁)`, `D = 1/m_p`, `ω_c = ω_m`),
   `Li` (the inverse of `L = DroopCore.coordMatrix`), `coordMatrix_mul_Li`, `Li_mul_coordMatrix`,
   `contDiff_dfield`, `djac`, `matX_dfield`, `dxeq`,
@@ -51,82 +48,8 @@ namespace VoltageModulation
 namespace Droop
 open Complex Matrix Filter Topology
 open powerlib.ParametricResonance.ForcedOrbit (ofv matX smDx smM1 smA1 smJ)
-open Core (Pd contDiff_Pd hasDerivAt_P_line)
-
-/-! ### Conjugation of eigen-data and pump by a real change of coordinates -/
-
-section Conj
-
-variable {X : Type*} [Fintype X] [DecidableEq X]
-
-@[tmio T, powerlib_foundation] theorem conj_right {A Li Lm : Matrix X X ℝ} (h : Lm * Li = 1)
-    {r : X → ℂ} {l : ℂ} (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = l • r) :
-    (Li * A * Lm).map (algebraMap ℝ ℂ) *ᵥ (Li.map (algebraMap ℝ ℂ) *ᵥ r) =
-      l • (Li.map (algebraMap ℝ ℂ) *ᵥ r) := by
-  have h' : Lm.map (algebraMap ℝ ℂ) * Li.map (algebraMap ℝ ℂ) = 1 := by
-    rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
-  rw [Matrix.map_mul, Matrix.map_mul, Matrix.mulVec_mulVec, Matrix.mul_assoc, h', Matrix.mul_one,
-    ← Matrix.mulVec_mulVec, hr, Matrix.mulVec_smul]
-
-@[tmio T, powerlib_foundation] theorem conj_left {A Li Lm : Matrix X X ℝ} (h : Lm * Li = 1)
-    {u : X → ℂ} {l : ℂ} (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = l • u) :
-    (u ᵥ* Lm.map (algebraMap ℝ ℂ)) ᵥ* (Li * A * Lm).map (algebraMap ℝ ℂ) =
-      l • (u ᵥ* Lm.map (algebraMap ℝ ℂ)) := by
-  have h' : Lm.map (algebraMap ℝ ℂ) * Li.map (algebraMap ℝ ℂ) = 1 := by
-    rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
-  rw [Matrix.map_mul, Matrix.map_mul, Matrix.vecMul_vecMul, ← Matrix.mul_assoc,
-    ← Matrix.mul_assoc, h', Matrix.one_mul, ← Matrix.vecMul_vecMul, hu, Matrix.smul_vecMul]
-
-@[tmio T, powerlib_foundation] theorem conj_dot {Li Lm : Matrix X X ℝ} (h : Lm * Li = 1)
-    (u r : X → ℂ) :
-    (u ᵥ* Lm.map (algebraMap ℝ ℂ)) ⬝ᵥ (Li.map (algebraMap ℝ ℂ) *ᵥ r) = u ⬝ᵥ r := by
-  have h' : Lm.map (algebraMap ℝ ℂ) * Li.map (algebraMap ℝ ℂ) = 1 := by
-    rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
-  rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, h', Matrix.one_mulVec]
-
-@[tmio T, powerlib_foundation] theorem conj_right_real {A Li Lm : Matrix X X ℝ} (h : Lm * Li = 1)
-    {r : X → ℝ} {l : ℝ} (hr : A *ᵥ r = l • r) :
-    (Li * A * Lm) *ᵥ (Li *ᵥ r) = l • (Li *ᵥ r) := by
-  rw [Matrix.mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, h, Matrix.mul_one,
-    ← Matrix.mulVec_mulVec, hr, Matrix.mulVec_smul]
-
-@[tmio T, powerlib_foundation] theorem conj_left_real {A Li Lm : Matrix X X ℝ} (h : Lm * Li = 1)
-    {u : X → ℝ} {l : ℝ} (hu : u ᵥ* A = l • u) :
-    (u ᵥ* Lm) ᵥ* (Li * A * Lm) = l • (u ᵥ* Lm) := by
-  rw [Matrix.vecMul_vecMul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h, Matrix.one_mul,
-    ← Matrix.vecMul_vecMul, hu, Matrix.smul_vecMul]
-
-@[tmio T, powerlib_foundation] theorem conj_dot_real {Li Lm : Matrix X X ℝ} (h : Lm * Li = 1)
-    (u r : X → ℝ) : (u ᵥ* Lm) ⬝ᵥ (Li *ᵥ r) = u ⬝ᵥ r := by
-  rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, h, Matrix.one_mulVec]
-
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] theorem star_map_mulVec (M : Matrix X X ℝ) (r : X → ℂ) :
-    star (M.map (algebraMap ℝ ℂ) *ᵥ r) = M.map (algebraMap ℝ ℂ) *ᵥ star r := by
-  funext i
-  simp [Matrix.mulVec, dotProduct, star_sum, mul_comm]
-
-@[tmio T, powerlib_foundation] theorem conj_pump {Li Lm : Matrix X X ℝ} (h : Lm * Li = 1)
-    (B : Matrix X X ℂ) (u r : X → ℂ) :
-    (u ᵥ* Lm.map (algebraMap ℝ ℂ)) ⬝ᵥ ((Li.map (algebraMap ℝ ℂ) * B * Lm.map (algebraMap ℝ ℂ)) *ᵥ
-      star (Li.map (algebraMap ℝ ℂ) *ᵥ r)) = u ⬝ᵥ (B *ᵥ star r) := by
-  have h' : Lm.map (algebraMap ℝ ℂ) * Li.map (algebraMap ℝ ℂ) = 1 := by
-    rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
-  rw [star_map_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, h',
-    Matrix.mul_one, ← Matrix.mulVec_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, h',
-    Matrix.one_mulVec]
-
-@[tmio T, powerlib_foundation] theorem conj_forced {A Li Lm : Matrix X X ℝ} (h : Lm * Li = 1)
-    {s : ℂ} {z b : X → ℂ} (hz : s • z - A.map (algebraMap ℝ ℂ) *ᵥ z = b) :
-    s • (Li.map (algebraMap ℝ ℂ) *ᵥ z) -
-        (Li * A * Lm).map (algebraMap ℝ ℂ) *ᵥ (Li.map (algebraMap ℝ ℂ) *ᵥ z) =
-      Li.map (algebraMap ℝ ℂ) *ᵥ b := by
-  have h' : Lm.map (algebraMap ℝ ℂ) * Li.map (algebraMap ℝ ℂ) = 1 := by
-    rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
-  rw [Matrix.map_mul, Matrix.map_mul, Matrix.mulVec_mulVec, Matrix.mul_assoc, h', Matrix.mul_one,
-    ← Matrix.mulVec_mulVec, ← hz, Matrix.mulVec_sub, Matrix.mulVec_smul]
-
-end Conj
+open powerlib.Linear (conj_right conj_left conj_dot conj_right_real conj_left_real conj_dot_real
+  conj_forced)
 
 /-! ### The droop core with two filters and a voltage-dependent power map -/
 
@@ -181,7 +104,7 @@ omit ω1 ωm in
 
 /-- The Jacobian of the droop core at `(x, V)`. -/
 def djac (P : ℝ × ℝ → ℝ) (q : (Fin 3 → ℝ) × ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![0, 0, -mp; ωm * Pd P (q.1 0, q.2), -ωm, 0; 0, ω1, -ω1]
+  !![0, 0, -mp; ωm * PDE.dx P (q.1 0, q.2), -ωm, 0; 0, ω1, -ω1]
 
 @[tmio M, powerlib_domain] theorem matX_dfield {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     (Pset : ℝ) (q : (Fin 3 → ℝ) × ℝ) : matX (dfield mp ω1 ωm P Pset) q = djac mp ω1 ωm P q := by
@@ -189,9 +112,10 @@ def djac (P : ℝ × ℝ → ℝ) (q : (Fin 3 → ℝ) × ℝ) : Matrix (Fin 3) 
     ((contDiff_dfield mp ω1 ωm hP Pset).differentiable (by norm_num) _) fun y => ?_
   have hl : ∀ i, HasDerivAt (fun s : ℝ => (q.1 + s • y) i) (y i) 0 := fun i => by
     simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (y i)).const_add (q.1 i)
-  have hPl := hasDerivAt_P_line ((hP.differentiable (by norm_num)) (q.1 0, q.2)) (y 0) 0
-  have hlin : fderiv ℝ P (q.1 0, q.2) (y 0, 0) = y 0 * Pd P (q.1 0, q.2) := by
-    rw [Pd, show ((y 0, (0 : ℝ)) : ℝ × ℝ) = y 0 • ((1, 0) : ℝ × ℝ) by simp, map_smul,
+  have hPl : HasDerivAt _ _ (0 : ℝ) :=
+    ((hP.differentiable (by norm_num)) (q.1 0, q.2)).hasFDerivAt.hasLineDerivAt (y 0, 0)
+  have hlin : fderiv ℝ P (q.1 0, q.2) (y 0, 0) = y 0 * PDE.dx P (q.1 0, q.2) := by
+    rw [PDE.dx, show ((y 0, (0 : ℝ)) : ℝ × ℝ) = y 0 • ((1, 0) : ℝ × ℝ) by simp, map_smul,
       smul_eq_mul]
   have hPl' : HasDerivAt (fun s : ℝ => P ((q.1 + s • y) 0, q.2))
       (fderiv ℝ P (q.1 0, q.2) (y 0, 0)) 0 := by
@@ -219,7 +143,7 @@ omit mp ω1 ωm in
 
 /-- Correspondence (8) for the Jacobian: `∂ₓF_droop(x₀) = L⁻¹ A0r L`. -/
 @[tmio M, powerlib_domain] theorem djac_eq {P : ℝ × ℝ → ℝ} {δ0 V0 Pδ : ℝ} (PV Pδδ PδV : ℝ)
-    (hmp : mp ≠ 0) (hω1 : ω1 ≠ 0) (hPδ : Pd P (δ0, V0) = Pδ) :
+    (hmp : mp ≠ 0) (hω1 : ω1 ≠ 0) (hPδ : PDE.dx P (δ0, V0) = Pδ) :
     djac mp ω1 ωm P (dxeq P δ0 V0, V0) =
       Li mp * (core mp ω1 ωm Pδ PV Pδδ PδV).A0r * DroopCore.coordMatrix mp := by
   ext i j
@@ -232,7 +156,8 @@ omit mp ω1 ωm in
 @[tmio M, powerlib_domain] theorem fderivW_dfield {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     (mp ω1 ωm : ℝ) {δ0 V0 PV : ℝ} (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) :
     fderiv ℝ (dfield mp ω1 ωm P (P (δ0, V0))) (dxeq P δ0 V0, V0) (0, 1) = ![0, ωm * PV, 0] := by
-  have hPl := hasDerivAt_P_line ((hP.differentiable (by norm_num)) (δ0, V0)) 0 1
+  have hPl : HasDerivAt _ _ (0 : ℝ) :=
+    ((hP.differentiable (by norm_num)) (δ0, V0)).hasFDerivAt.hasLineDerivAt (0, 1)
   refine ParametricResonance.ForcedOrbit.fderivW_of_line
     ((contDiff_dfield mp ω1 ωm hP _).differentiable (by norm_num) _) (hasDerivAt_pi.2 fun i => ?_)
   fin_cases i
@@ -245,12 +170,13 @@ omit mp ω1 ωm in
       (Filter.Eventually.of_forall fun s => by simp [dfield, dxeq])
 
 @[tmio M, powerlib_domain] theorem smDx_dfield {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
-    {δ0 V0 Pδδ : ℝ} (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ) (y : Fin 3 → ℝ) :
+    {δ0 V0 Pδδ : ℝ} (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ) (y : Fin 3 → ℝ) :
     smDx (dfield mp ω1 ωm P (P (δ0, V0))) (dxeq P δ0 V0, V0) y =
       !![0, 0, 0; ωm * (y 0 * Pδδ), 0, 0; 0, 0, 0] := by
-  have hPl := hasDerivAt_P_line (((contDiff_Pd hP).differentiable (by norm_num)) (δ0, V0))
-    (y 0) 0
-  have hlin : fderiv ℝ (Pd P) (δ0, V0) (y 0, 0) = y 0 * Pδδ := by
+  have hPl : HasDerivAt _ _ (0 : ℝ) :=
+    (PDE.differentiable_dx (hP.of_le (by norm_num)) (δ0, V0)).hasFDerivAt.hasLineDerivAt
+    ((y 0), 0)
+  have hlin : fderiv ℝ (PDE.dx P) (δ0, V0) (y 0, 0) = y 0 * Pδδ := by
     rw [show ((y 0, (0 : ℝ)) : ℝ × ℝ) = y 0 • ((1, 0) : ℝ × ℝ) by simp, map_smul, smul_eq_mul,
       hPδδ]
   rw [hlin] at hPl
@@ -272,10 +198,11 @@ omit mp ω1 ωm in
   · exact hasDerivAt_const (0 : ℝ) (-ω1)
 
 @[tmio M, powerlib_domain] theorem smM1_dfield {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
-    {δ0 V0 PδV : ℝ} (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV) :
+    {δ0 V0 PδV : ℝ} (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) :
     smM1 (dfield mp ω1 ωm P (P (δ0, V0))) (dxeq P δ0 V0, V0) =
       !![0, 0, 0; ωm * PδV, 0, 0; 0, 0, 0] := by
-  have hPl := hasDerivAt_P_line (((contDiff_Pd hP).differentiable (by norm_num)) (δ0, V0)) 0 1
+  have hPl : HasDerivAt _ _ (0 : ℝ) :=
+    (PDE.differentiable_dx (hP.of_le (by norm_num)) (δ0, V0)).hasFDerivAt.hasLineDerivAt (0, 1)
   rw [hPδV] at hPl
   refine ParametricResonance.ForcedOrbit.smM1_of_line
     ((contDiff_dfield mp ω1 ωm (n := 2) (hP.of_le (by norm_num)) _).contDiffAt)
@@ -297,8 +224,8 @@ omit mp ω1 ωm in
 /-- The modulation of the droop core along `(z, V̂)` is the core modulation conjugated by the
 coordinate change: `A₁ = L⁻¹ A₁^core(z_δ, V̂) L`. -/
 @[tmio M, powerlib_domain] theorem smA1_dfield {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
-    {δ0 V0 Pδ PV Pδδ PδV : ℝ} (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (z : Fin 3 → ℂ) :
+    {δ0 V0 Pδ PV Pδδ PδV : ℝ} (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (z : Fin 3 → ℂ) :
     smA1 (dfield mp ω1 ωm P (P (δ0, V0))) (dxeq P δ0 V0, V0) Vh z =
       (Li mp).map (algebraMap ℝ ℂ) * (core mp ω1 ωm Pδ PV Pδδ PδV).A1 (z 0) Vh *
         (DroopCore.coordMatrix mp).map (algebraMap ℝ ℂ) := by
@@ -345,9 +272,9 @@ def dleft (Pδ PV Pδδ PδV Ω : ℝ) : Fin 3 → ℂ :=
 @[tmio M, powerlib_domain] theorem droop_data {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     {δ0 V0 Ω Pδ PV Pδδ PδV : ℝ} (hΩ : 0 < Ω) (hmp : mp ≠ 0) (hω1 : ω1 ≠ 0)
     (hd2 : 0 < ω1 + ωm) (hPδ0 : Pδ ≠ 0) (hV0 : V0 ≠ 0) (hH1 : ω1 * ωm = Ω ^ 2)
-    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : Pd P (δ0, V0) = Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) :
+    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : PDE.dx P (δ0, V0) = Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) :
     let c := core mp ω1 ωm Pδ PV Pδδ PδV
     let F := dfield mp ω1 ωm P (P (δ0, V0))
     let q0 := (dxeq P δ0 V0, V0)
@@ -386,7 +313,7 @@ def dleft (Pδ PV Pδδ PδV Ω : ℝ) : Fin 3 → ℂ :=
   have hzc := c.zorb_sfield hP hΩ.ne' hω0 hH hH1c hH2c hPδ hPV Vh
   have hbc : (fun i => ((fderiv ℝ (c.sfield P (P (δ0, V0))) (Core.sxeq P δ0 V0, V0) (0, 1) i :
       ℝ) : ℂ)) = c.Bv := c.fderivW_sfield hP hPV
-  rw [c.matX_sfield hP, c.sjac_eq hPδ, hbc] at hzc
+  rw [c.matX_sxeq hP hPδ, hbc] at hzc
   have hb : (fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ)) =
       (Li mp).map (algebraMap ℝ ℂ) *ᵥ c.Bv := by
     simp only [F, q0]
@@ -403,8 +330,13 @@ def dleft (Pδ PV Pδδ PδV Ω : ℝ) : Fin 3 → ℂ :=
   · rw [hm, hb]
     conv_rhs => rw [← Matrix.mulVec_smul]
     exact conj_forced hLL hzc
-  · simp only [F, q0]
-    rw [smA1_dfield mp ω1 ωm hP hPδδ hPδV, dleft, dright, conj_pump hLL, hz0, hp]
+  · have hinv : DroopCore.coordMatrix mp = (Li mp)⁻¹ := (Matrix.inv_eq_left_inv hLL).symm
+    have hpump := ParametricResonance.Element.pump_similar
+      ((Matrix.isUnit_iff_isUnit_det _).2 (Matrix.isUnit_det_of_left_inverse hLL))
+      (c.A1 (z 0) Vh) (c.left (Ω * I)) (c.right (Ω * I))
+    rw [ParametricResonance.Element.pump, ParametricResonance.Element.pump, ← hinv] at hpump
+    simp only [F, q0]
+    rw [smA1_dfield mp ω1 ωm hP hPδδ hPδV, dleft, dright, hpump, hz0, hp]
     rfl
 
 /-- The droop core with two filters and a general `C³` power map `P(δ, V)`, grid-voltage
@@ -417,9 +349,9 @@ multipliers inside the unit circle. -/
 @[tmio M, powerlib_domain] theorem orbit_droop_stable {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     {δ0 V0 Ω Pδ PV Pδδ PδV : ℝ} (hΩ : 0 < Ω) (hmp : mp ≠ 0) (hω1 : ω1 ≠ 0)
     (hd2 : 0 < ω1 + ωm) (hPδ0 : Pδ ≠ 0) (hV0 : V0 ≠ 0) (hH1 : ω1 * ωm = Ω ^ 2)
-    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : Pd P (δ0, V0) = Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
+    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : PDE.dx P (δ0, V0) = Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hs : (dleft mp ω1 ωm Pδ PV Pδδ PδV Ω ⬝ᵥ
       (A0'.map (algebraMap ℝ ℂ) *ᵥ dright mp ω1 ωm Pδ PV Pδδ PδV Ω)).re < 0)
     (hg : ‖(core mp ω1 ωm Pδ PV Pδδ PδV).gV V0 Ω Vh / 2‖ ^ 2 <
@@ -449,9 +381,9 @@ multipliers inside the unit circle. -/
 @[tmio M, powerlib_domain] theorem orbit_droop_unstable {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     {δ0 V0 Ω Pδ PV Pδδ PδV : ℝ} (hΩ : 0 < Ω) (hmp : mp ≠ 0) (hω1 : ω1 ≠ 0)
     (hd2 : 0 < ω1 + ωm) (hPδ0 : Pδ ≠ 0) (hV0 : V0 ≠ 0) (hH1 : ω1 * ωm = Ω ^ 2)
-    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : Pd P (δ0, V0) = Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
+    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : PDE.dx P (δ0, V0) = Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hg : ‖dleft mp ω1 ωm Pδ PV Pδδ PδV Ω ⬝ᵥ
         (A0'.map (algebraMap ℝ ℂ) *ᵥ dright mp ω1 ωm Pδ PV Pδδ PδV Ω)‖ ^ 2 <
       ‖(core mp ω1 ωm Pδ PV Pδδ PδV).gV V0 Ω Vh / 2‖ ^ 2) :

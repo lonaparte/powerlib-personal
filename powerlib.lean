@@ -202,7 +202,6 @@ import theorem.GridTiedConverter.GFM.VoltageModulation
 import theorem.GridTiedConverter.GFM.VoltageModulationQV
 import theorem.GridTiedConverter.GFM.VoltageModulationNetwork
 import theorem.GridTiedConverter.GFM.VoltageModulationFloquet
-import theorem.GridTiedConverter.GFM.VoltageModulationOrbit
 import theorem.GridTiedConverter.GFM.DVOCVoltage
 import theorem.GridTiedConverter.GFM.PSCVoltage
 import theorem.GridTiedConverter.GFM.PSCOrbit

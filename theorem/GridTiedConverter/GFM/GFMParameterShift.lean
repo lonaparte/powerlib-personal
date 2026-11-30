@@ -131,9 +131,9 @@ the unit circle. -/
     {δ0 V0 Ω : ℝ} (hΩ : 0 < Ω) (hω0 : c.ω0 ≠ 0) (hH : 0 < c.H) (hd2 : 0 < c.d2)
     (hωc : 0 ≤ c.ωc) (hPδ0 : c.Pδ ≠ 0) (hV0 : V0 ≠ 0)
     (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2) (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2)
-    (hPδ : Pd P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
-    (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = c.Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = c.PδV) (Vh : ℝ) {D1 : ℝ} (hD1 : 0 < D1)
+    (hPδ : PDE.dx P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
+    (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = c.Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = c.PδV) (Vh : ℝ) {D1 : ℝ} (hD1 : 0 < D1)
     (hg : ‖c.gV V0 Ω Vh / 2‖ ^ 2 <
       ‖-((D1 / (4 * c.H) : ℝ) : ℂ) * ((c.ωc + Ω * I) / (c.d2 + Ω * I))‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
@@ -163,9 +163,9 @@ orbit of the system with damping `D + εD₁` Floquet unstable for all small `ε
     {δ0 V0 Ω : ℝ} (hΩ : 0 < Ω) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hd2 : 0 < c.d2)
     (hPδ0 : c.Pδ ≠ 0) (hV0 : V0 ≠ 0)
     (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2) (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2)
-    (hPδ : Pd P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
-    (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = c.Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = c.PδV) (Vh D1 : ℝ)
+    (hPδ : PDE.dx P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
+    (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = c.Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = c.PδV) (Vh D1 : ℝ)
     (hg : ‖-((D1 / (4 * c.H) : ℝ) : ℂ) * ((c.ωc + Ω * I) / (c.d2 + Ω * I))‖ ^ 2 <
       ‖c.gV V0 Ω Vh / 2‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
@@ -194,9 +194,9 @@ although `sat_M ∘ P` is not smooth. -/
     {δ0 V0 Ω : ℝ} (hΩ : 0 < Ω) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hd2 : 0 < c.d2)
     (hPδ0 : c.Pδ ≠ 0) (hV0 : V0 ≠ 0)
     (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2) (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2)
-    (hPδ : Pd P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
-    (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = c.Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = c.PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
+    (hPδ : PDE.dx P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
+    (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = c.Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = c.PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hs : (c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))).re < 0)
     (hg : ‖c.gV V0 Ω Vh / 2‖ ^ 2 <
       ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2)
@@ -227,9 +227,9 @@ unstable. -/
     {δ0 V0 Ω : ℝ} (hΩ : 0 < Ω) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hd2 : 0 < c.d2)
     (hPδ0 : c.Pδ ≠ 0) (hV0 : V0 ≠ 0)
     (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2) (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2)
-    (hPδ : Pd P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
-    (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = c.Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = c.PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
+    (hPδ : PDE.dx P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
+    (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = c.Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = c.PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hg : ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2 <
       ‖c.gV V0 Ω Vh / 2‖ ^ 2)
     {M : ℝ} (hM : |P (δ0, V0)| < M) :
@@ -408,19 +408,17 @@ omit d in
   field_simp
   ring
 
-/-- The state `xeq Ψ₀ + y` keeps `v_dc ≠ 0` while `‖y‖ < 1`, so the dVOC field is differentiable
-along every orbit of the tube for `cε < 1`. -/
+/-- The states within distance `1` of `(xeq Ψ₀, V₀)` keep `v_dc ≠ 0`, so the dVOC field is
+differentiable along every orbit of the tube for `cε < 1`. -/
 @[tmio M, powerlib_domain] theorem differentiableAt_tube (hp : ContDiff ℝ 3 d.p) (V0 Ψ0 : ℝ)
-    {y : Fin 3 → ℝ} (hy : ‖y‖ < 1) (V : ℝ) :
-    DifferentiableAt ℝ (d.rfieldV V0) (xeq Ψ0 + y, V) := by
-  have h1 := norm_le_pi_norm y 1
+    (q : (Fin 3 → ℝ) × ℝ) (hq : ‖q - (xeq Ψ0, V0)‖ < 1) : DifferentiableAt ℝ (d.rfieldV V0) q := by
+  have h1 := (norm_le_pi_norm (q.1 - xeq Ψ0) 1).trans_lt
+    ((norm_fst_le (q - (xeq Ψ0, V0))).trans_lt hq)
   rw [Real.norm_eq_abs] at h1
-  have hx : (xeq Ψ0 + y) 1 ≠ 0 := by
-    simp only [xeq, Pi.add_apply]
+  have hx : q.1 1 ≠ 0 := by
     intro h
-    have := (abs_lt.1 (lt_of_le_of_lt h1 hy)).1
-    simp at h
-    linarith
+    have := (abs_lt.1 h1).1
+    simp [xeq, h] at this
   exact (d.contDiffAt_rfieldV V0 hp hx).differentiableAt (by norm_num)
 
 /-- dVOC with gain `k_p + εk_{p1}` and grid voltage `V₀ + εV̂ cos 2t`, end-to-end: the gain
@@ -451,12 +449,10 @@ Floquet multipliers of its variational equation inside the unit circle. -/
   have hre : (left νδ νP νK ⬝ᵥ ((kpMat d.η kp1).map (algebraMap ℝ ℂ) *ᵥ right νP νK)).re < 0 := by
     rw [re_shift_kp]
     exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hkp1 (by linarith)) (by positivity)
-  refine orbit_stable_shift (q0 := (xeq Ψ0, V0)) (fun ε => d.rfieldV_kp V0 Ψ0 ε kp1) one_pos
-    (fun q hq => ?_)
+  exact orbit_stable_shift (q0 := (xeq Ψ0, V0)) (fun ε => d.rfieldV_kp V0 Ψ0 ε kp1) one_pos
+    (d.differentiableAt_tube hp V0 Ψ0)
     (d.orbit_voltage_stable hp hpe hP hP2 hτ hδ hPn hKn hνK hkp hki hV0 hi Vh (kpMat d.η kp1) hre
       (by rw [shift_kp]; exact hg))
-  simpa using d.differentiableAt_tube hp V0 Ψ0 (y := q.1 - xeq Ψ0)
-    (lt_of_le_of_lt (norm_fst_le (q - (xeq Ψ0, V0))) hq) q.2
 
 /-- dVOC with a `k_p` change, parametric instability: `|λ₁| < |g_V/2|` makes the forced orbit
 of the system with gain `k_p + εk_{p1}` Floquet unstable for all small `ε > 0`. -/
@@ -479,12 +475,10 @@ of the system with gain `k_p + εk_{p1}` Floquet unstable for all small `ε > 0`
           (xeq Ψ0 + y t, V0 + ε * (Vh * Real.cos (2 * t)))) t) →
         Periodic.FloquetUnstable (fun t => matX ((d.kpShift ε kp1).rfieldV V0)
           (xeq Ψ0 + y t, V0 + ε * (Vh * Real.cos (2 * t)))) (2 * Real.pi / 2) := by
-  refine orbit_unstable_shift (q0 := (xeq Ψ0, V0)) (fun ε => d.rfieldV_kp V0 Ψ0 ε kp1) one_pos
-    (fun q hq => ?_)
+  exact orbit_unstable_shift (q0 := (xeq Ψ0, V0)) (fun ε => d.rfieldV_kp V0 Ψ0 ε kp1) one_pos
+    (d.differentiableAt_tube hp V0 Ψ0)
     (d.orbit_voltage_unstable hp hpe hP hP2 hτ hδ hPn hKn hνK hkp hki hV0 hi Vh (kpMat d.η kp1)
       (by rw [shift_kp]; exact hg))
-  simpa using d.differentiableAt_tube hp V0 Ψ0 (y := q.1 - xeq Ψ0)
-    (lt_of_le_of_lt (norm_fst_le (q - (xeq Ψ0, V0))) hq) q.2
 
 end powerlib.GFM.DVOCCore
 
@@ -492,7 +486,6 @@ end powerlib.GFM.DVOCCore
 /-! ### Droop with two filters: droop gain `m_p + ε m_{p1}`, power saturation -/
 
 namespace powerlib.GFM.VoltageModulation.Droop
-open powerlib.GFM.VoltageModulation.Core (Pd)
 
 /-- The state-matrix change of a droop-gain change. -/
 def mpMat (mp1 : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := !![0, 0, -mp1; 0, 0, 0; 0, 0, 0]
@@ -548,9 +541,9 @@ multipliers of its variational equation inside the unit circle. -/
     (hP : ContDiff ℝ 3 P)
     {δ0 V0 Ω Pδ PV Pδδ PδV : ℝ} (hΩ : 0 < Ω) (hmp : mp ≠ 0) (hω1 : ω1 ≠ 0)
     (hd2 : 0 < ω1 + ωm) (hPδ0 : Pδ ≠ 0) (hV0 : V0 ≠ 0) (hH1 : ω1 * ωm = Ω ^ 2)
-    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : Pd P (δ0, V0) = Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) {mp1 : ℝ} (hmp1 : mp1 / mp < 0)
+    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : PDE.dx P (δ0, V0) = Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) {mp1 : ℝ} (hmp1 : mp1 / mp < 0)
     (hg : ‖(core mp ω1 ωm Pδ PV Pδδ PδV).gV V0 Ω Vh / 2‖ ^ 2 <
       ‖((mp1 / (2 * mp) : ℝ) : ℂ) * ((Ω : ℂ) * I * (ω1 + ωm) / (((ω1 + ωm : ℝ) : ℂ) + Ω * I))‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
@@ -585,9 +578,9 @@ orbit of the system with gain `m_p + εm_{p1}` Floquet unstable for all small `�
     (hP : ContDiff ℝ 3 P)
     {δ0 V0 Ω Pδ PV Pδδ PδV : ℝ} (hΩ : 0 < Ω) (hmp : mp ≠ 0) (hω1 : ω1 ≠ 0)
     (hd2 : 0 < ω1 + ωm) (hPδ0 : Pδ ≠ 0) (hV0 : V0 ≠ 0) (hH1 : ω1 * ωm = Ω ^ 2)
-    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : Pd P (δ0, V0) = Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV) (Vh mp1 : ℝ)
+    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : PDE.dx P (δ0, V0) = Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) (Vh mp1 : ℝ)
     (hg : ‖((mp1 / (2 * mp) : ℝ) : ℂ) * ((Ω : ℂ) * I * (ω1 + ωm) /
       (((ω1 + ωm : ℝ) : ℂ) + Ω * I))‖ ^ 2 < ‖(core mp ω1 ωm Pδ PV Pδδ PδV).gV V0 Ω Vh / 2‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
@@ -615,9 +608,9 @@ limited system. -/
     (hP : ContDiff ℝ 3 P)
     {δ0 V0 Ω Pδ PV Pδδ PδV : ℝ} (hΩ : 0 < Ω) (hmp : mp ≠ 0) (hω1 : ω1 ≠ 0)
     (hd2 : 0 < ω1 + ωm) (hPδ0 : Pδ ≠ 0) (hV0 : V0 ≠ 0) (hH1 : ω1 * ωm = Ω ^ 2)
-    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : Pd P (δ0, V0) = Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
+    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : PDE.dx P (δ0, V0) = Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hs : (dleft mp ω1 ωm Pδ PV Pδδ PδV Ω ⬝ᵥ
       (A0'.map (algebraMap ℝ ℂ) *ᵥ dright mp ω1 ωm Pδ PV Pδδ PδV Ω)).re < 0)
     (hg : ‖(core mp ω1 ωm Pδ PV Pδδ PδV).gV V0 Ω Vh / 2‖ ^ 2 <
@@ -649,9 +642,9 @@ limited system. -/
     {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     {δ0 V0 Ω Pδ PV Pδδ PδV : ℝ} (hΩ : 0 < Ω) (hmp : mp ≠ 0) (hω1 : ω1 ≠ 0)
     (hd2 : 0 < ω1 + ωm) (hPδ0 : Pδ ≠ 0) (hV0 : V0 ≠ 0) (hH1 : ω1 * ωm = Ω ^ 2)
-    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : Pd P (δ0, V0) = Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
+    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : PDE.dx P (δ0, V0) = Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hg : ‖dleft mp ω1 ωm Pδ PV Pδδ PδV Ω ⬝ᵥ
         (A0'.map (algebraMap ℝ ℂ) *ᵥ dright mp ω1 ωm Pδ PV Pδδ PδV Ω)‖ ^ 2 <
       ‖(core mp ω1 ωm Pδ PV Pδδ PδV).gV V0 Ω Vh / 2‖ ^ 2)
@@ -680,7 +673,6 @@ end powerlib.GFM.VoltageModulation.Droop
 /-! ### Matching control: DC gain `k_dc + ε k₁`, DC-current saturation -/
 
 namespace powerlib.GFM.Matching.MatchingCore
-open powerlib.GFM.VoltageModulation.Core (Pd)
 variable (d : MatchingCore)
 
 /-- The matching core with DC gain `k_dc + ε k₁`. -/
@@ -714,9 +706,9 @@ with the changed gain and all Floquet multipliers of its variational equation in
 circle. -/
 @[tmio M, powerlib_domain] theorem orbit_kdc_stable {ixV : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 ixV)
     {δ0 V0 Ω K KV Kδδ KδV : ℝ} (hΩ : 0 < Ω) (hωb : d.ωb ≠ 0) (hωf : d.ωf ≠ 0) (hC : d.C ≠ 0)
-    (hτ : d.τ ≠ 0) (hK : Pd ixV (δ0, V0) = K) (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV)
-    (hKδδ : fderiv ℝ (Pd ixV) (δ0, V0) (1, 0) = Kδδ)
-    (hKδV : fderiv ℝ (Pd ixV) (δ0, V0) (0, 1) = KδV)
+    (hτ : d.τ ≠ 0) (hK : PDE.dx ixV (δ0, V0) = K) (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV)
+    (hKδδ : fderiv ℝ (PDE.dx ixV) (δ0, V0) (1, 0) = Kδδ)
+    (hKδV : fderiv ℝ (PDE.dx ixV) (δ0, V0) (0, 1) = KδV)
     (hD2 : d.Dm K (((2 * Ω : ℝ) : ℂ) * I) ≠ 0) {r u : Fin 4 → ℂ}
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
@@ -749,9 +741,9 @@ circle. -/
 forced orbit of the system with gain `k_dc + εk₁` Floquet unstable for all small `ε > 0`. -/
 @[tmio M, powerlib_domain] theorem orbit_kdc_unstable {ixV : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 ixV)
     {δ0 V0 Ω K KV Kδδ KδV : ℝ} (hΩ : 0 < Ω) (hωb : d.ωb ≠ 0) (hωf : d.ωf ≠ 0) (hC : d.C ≠ 0)
-    (hτ : d.τ ≠ 0) (hK : Pd ixV (δ0, V0) = K) (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV)
-    (hKδδ : fderiv ℝ (Pd ixV) (δ0, V0) (1, 0) = Kδδ)
-    (hKδV : fderiv ℝ (Pd ixV) (δ0, V0) (0, 1) = KδV)
+    (hτ : d.τ ≠ 0) (hK : PDE.dx ixV (δ0, V0) = K) (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV)
+    (hKδδ : fderiv ℝ (PDE.dx ixV) (δ0, V0) (1, 0) = Kδδ)
+    (hKδV : fderiv ℝ (PDE.dx ixV) (δ0, V0) (0, 1) = KδV)
     (hD2 : d.Dm K (((2 * Ω : ℝ) : ℂ) * I) ≠ 0) {r u : Fin 4 → ℂ}
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
@@ -786,9 +778,9 @@ limited system. -/
 @[tmio M, powerlib_domain] theorem orbit_matching_limited_stable {ixV : ℝ × ℝ → ℝ}
     (hP : ContDiff ℝ 3 ixV)
     {δ0 V0 Ω K KV Kδδ KδV : ℝ} (hΩ : 0 < Ω) (hωb : d.ωb ≠ 0) (hωf : d.ωf ≠ 0) (hC : d.C ≠ 0)
-    (hτ : d.τ ≠ 0) (hK : Pd ixV (δ0, V0) = K) (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV)
-    (hKδδ : fderiv ℝ (Pd ixV) (δ0, V0) (1, 0) = Kδδ)
-    (hKδV : fderiv ℝ (Pd ixV) (δ0, V0) (0, 1) = KδV)
+    (hτ : d.τ ≠ 0) (hK : PDE.dx ixV (δ0, V0) = K) (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV)
+    (hKδδ : fderiv ℝ (PDE.dx ixV) (δ0, V0) (1, 0) = Kδδ)
+    (hKδV : fderiv ℝ (PDE.dx ixV) (δ0, V0) (0, 1) = KδV)
     (hD2 : d.Dm K (((2 * Ω : ℝ) : ℂ) * I) ≠ 0) {r u : Fin 4 → ℂ}
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
@@ -824,9 +816,9 @@ limited system. -/
 @[tmio M, powerlib_domain] theorem orbit_matching_limited_unstable {ixV : ℝ × ℝ → ℝ}
     (hP : ContDiff ℝ 3 ixV)
     {δ0 V0 Ω K KV Kδδ KδV : ℝ} (hΩ : 0 < Ω) (hωb : d.ωb ≠ 0) (hωf : d.ωf ≠ 0) (hC : d.C ≠ 0)
-    (hτ : d.τ ≠ 0) (hK : Pd ixV (δ0, V0) = K) (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV)
-    (hKδδ : fderiv ℝ (Pd ixV) (δ0, V0) (1, 0) = Kδδ)
-    (hKδV : fderiv ℝ (Pd ixV) (δ0, V0) (0, 1) = KδV)
+    (hτ : d.τ ≠ 0) (hK : PDE.dx ixV (δ0, V0) = K) (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV)
+    (hKδδ : fderiv ℝ (PDE.dx ixV) (δ0, V0) (1, 0) = Kδδ)
+    (hKδV : fderiv ℝ (PDE.dx ixV) (δ0, V0) (0, 1) = KδV)
     (hD2 : d.Dm K (((2 * Ω : ℝ) : ℂ) * I) ≠ 0) {r u : Fin 4 → ℂ}
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)

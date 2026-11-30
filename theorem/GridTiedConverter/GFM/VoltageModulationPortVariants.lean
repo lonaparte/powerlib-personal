@@ -84,7 +84,6 @@ namespace powerlib.GFM.VoltageModulation.Droop
 open Complex Matrix Filter Topology
 open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (ofv matX smDx smM1 smJV harm DxC gridSrc reparam)
-open Core (Pd)
 open powerlib.GFM.PortVariants (e3)
 
 variable (mp ω1 ωm : ℝ)
@@ -101,9 +100,9 @@ amplitudes `(V̂, θ̂)`, end-to-end, stability: at the Hopf point (`ω₁ω_m =
 @[tmio M, powerlib_domain] theorem orbit_droop_chart_stable {P : ℝ × ℝ → ℝ}
     (hP : ContDiff ℝ 3 P) {δ0 V0 Ω Pδ PV Pδδ PδV : ℝ} (hΩ : 0 < Ω) (hmp : mp ≠ 0)
     (hω1 : ω1 ≠ 0) (hd2 : 0 < ω1 + ωm) (hPδ0 : Pδ ≠ 0) (hV0 : V0 ≠ 0) (hH1 : ω1 * ωm = Ω ^ 2)
-    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : Pd P (δ0, V0) = Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV)
+    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : PDE.dx P (δ0, V0) = Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV)
     {W : Type*} [Fintype W] {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ}
     (hvθ : ForcedOrbit.linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {z : Fin 3 → ℂ}
@@ -146,9 +145,9 @@ instability: `|λ₁| < |g/2|`. -/
 @[tmio M, powerlib_domain] theorem orbit_droop_chart_unstable {P : ℝ × ℝ → ℝ}
     (hP : ContDiff ℝ 3 P) {δ0 V0 Ω Pδ PV Pδδ PδV : ℝ} (hΩ : 0 < Ω) (hmp : mp ≠ 0)
     (hω1 : ω1 ≠ 0) (hd2 : 0 < ω1 + ωm) (hPδ0 : Pδ ≠ 0) (hV0 : V0 ≠ 0) (hH1 : ω1 * ωm = Ω ^ 2)
-    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : Pd P (δ0, V0) = Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV)
+    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : PDE.dx P (δ0, V0) = Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV)
     {W : Type*} [Fintype W] {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ}
     (hvθ : ForcedOrbit.linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {z : Fin 3 → ℂ}
@@ -188,9 +187,9 @@ instability: `|λ₁| < |g/2|`. -/
 @[tmio M, powerlib_domain] theorem orbit_droop_chart_exp_stable {P : ℝ × ℝ → ℝ}
     (hP : ContDiff ℝ 3 P) {δ0 V0 Ω Pδ PV Pδδ PδV : ℝ} (hΩ : 0 < Ω) (hmp : mp ≠ 0)
     (hω1 : ω1 ≠ 0) (hd2 : 0 < ω1 + ωm) (hPδ0 : Pδ ≠ 0) (hV0 : V0 ≠ 0) (hH1 : ω1 * ωm = Ω ^ 2)
-    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : Pd P (δ0, V0) = Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = PδV)
+    (hH2 : mp * ω1 * ωm * Pδ = (ω1 + ωm) * Ω ^ 2) (hPδ : PDE.dx P (δ0, V0) = Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV)
     {W : Type*} [Fintype W] {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ}
     (hvθ : ForcedOrbit.linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {z : Fin 3 → ℂ}
@@ -512,7 +511,6 @@ namespace powerlib.GFM.Matching.MatchingCore
 open Complex Matrix Filter Topology
 open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (ofv matX smDx smM1 smJV harm DxC gridSrc reparam)
-open powerlib.GFM.VoltageModulation.Core (Pd)
 open powerlib.GFM.PortVariants (e4)
 
 variable (d : MatchingCore)
@@ -524,9 +522,7 @@ def mG (ixV : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : (Fin 4 → ℝ) × ℝ → Fi
 /-- Matching control under a port disturbance `ŵ` of any chart `Φ` with Thevenin amplitudes
 `(V̂, θ̂)`, end-to-end, stability. -/
 @[tmio M, powerlib_domain] theorem orbit_matching_chart_stable {ixV : ℝ × ℝ → ℝ}
-    (hP : ContDiff ℝ 3 ixV) {δ0 V0 Ω K KV : ℝ} (hΩ : 0 < Ω) (hωb : d.ωb ≠ 0) (hωf : d.ωf ≠ 0)
-    (hC : d.C ≠ 0) (hτ : d.τ ≠ 0) (hK : Pd ixV (δ0, V0) = K)
-    (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV) (hD2 : d.Dm K (((2 * Ω : ℝ) : ℂ) * I) ≠ 0)
+    (hP : ContDiff ℝ 3 ixV) {δ0 V0 Ω K : ℝ} (hΩ : 0 < Ω) (hK : PDE.dx ixV (δ0, V0) = K)
     {r u : Fin 4 → ℂ}
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
@@ -561,17 +557,15 @@ def mG (ixV : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : (Fin 4 → ℝ) × ℝ → Fi
           (Periodic.monodromy (fun t => smJV (reparam (PortDisturbance.phasor
             (d.mG ixV δ0 V0) e4) Φ) (d.meq ixV δ0 V0, 0) (harm w (2 * Ω)) A0' ε t (y t))
             (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ a = μ • a → ‖μ‖ < 1 := by
-  obtain ⟨-, P, Q, hPQ, hQP, hA0, hL, hR⟩ := d.matching_data hP hΩ hωb hωf hC hτ hK hKV hD2
-    hr hu hur hW hWW huW hWr 0
+  obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.BlockAveraging.modal_of_basis
+    finSumFinEquiv.symm hΩ.ne' hr hu hur hW hWW huW hWr
   refine PortDisturbance.orbit_phasor_port_stable (d.contDiff_mfield hP _).contDiffAt
     (d.mfield_eq_zero ixV δ0 V0) e4 hΦ hΦ0 hvθ hΩ
-    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' hs hg
+    (by rw [d.matX_meq hP hK]; exact ⟨_, _, As, hPQ, hQP, hA0, hL, hR, hsr⟩) hz A0' hs hg
 
 /-- Matching control under a chart disturbance, end-to-end, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_matching_chart_unstable {ixV : ℝ × ℝ → ℝ}
-    (hP : ContDiff ℝ 3 ixV) {δ0 V0 Ω K KV : ℝ} (hΩ : 0 < Ω) (hωb : d.ωb ≠ 0) (hωf : d.ωf ≠ 0)
-    (hC : d.C ≠ 0) (hτ : d.τ ≠ 0) (hK : Pd ixV (δ0, V0) = K)
-    (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV) (hD2 : d.Dm K (((2 * Ω : ℝ) : ℂ) * I) ≠ 0)
+    (hP : ContDiff ℝ 3 ixV) {δ0 V0 Ω K : ℝ} (hΩ : 0 < Ω) (hK : PDE.dx ixV (δ0, V0) = K)
     {r u : Fin 4 → ℂ}
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
@@ -606,18 +600,16 @@ def mG (ixV : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : (Fin 4 → ℝ) × ℝ → Fi
         Periodic.FloquetUnstable (fun t => smJV (reparam (PortDisturbance.phasor
           (d.mG ixV δ0 V0) e4) Φ) (d.meq ixV δ0 V0, 0) (harm w (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨-, P, Q, hPQ, hQP, hA0, hL, hR⟩ := d.matching_data hP hΩ hωb hωf hC hτ hK hKV hD2
-    hr hu hur hW hWW huW hWr 0
+  obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.BlockAveraging.modal_of_basis
+    finSumFinEquiv.symm hΩ.ne' hr hu hur hW hWW huW hWr
   refine PortDisturbance.orbit_phasor_port_unstable (d.contDiff_mfield hP _).contDiffAt
     (d.mfield_eq_zero ixV δ0 V0) e4 hΦ hΦ0 hvθ hΩ
-    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' hg
+    (by rw [d.matX_meq hP hK]; exact ⟨_, _, As, hPQ, hQP, hA0, hL, hR, hsr⟩) hz A0' hg
 
 
 /-- Matching control under a chart disturbance, end-to-end with orbital stability. -/
 @[tmio M, powerlib_domain] theorem orbit_matching_chart_exp_stable {ixV : ℝ × ℝ → ℝ}
-    (hP : ContDiff ℝ 3 ixV) {δ0 V0 Ω K KV : ℝ} (hΩ : 0 < Ω) (hωb : d.ωb ≠ 0) (hωf : d.ωf ≠ 0)
-    (hC : d.C ≠ 0) (hτ : d.τ ≠ 0) (hK : Pd ixV (δ0, V0) = K)
-    (hKV : fderiv ℝ ixV (δ0, V0) (0, 1) = KV) (hD2 : d.Dm K (((2 * Ω : ℝ) : ℂ) * I) ≠ 0)
+    (hP : ContDiff ℝ 3 ixV) {δ0 V0 Ω K : ℝ} (hΩ : 0 < Ω) (hK : PDE.dx ixV (δ0, V0) = K)
     {r u : Fin 4 → ℂ}
     (hr : (d.jacobian K).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* (d.jacobian K).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
@@ -648,11 +640,11 @@ def mG (ixV : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : (Fin 4 → ℝ) × ℝ → Fi
           (d.meq ixV δ0 V0, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ a)) (Set.Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  obtain ⟨-, P, Q, hPQ, hQP, hA0, hL, hR⟩ := d.matching_data hP hΩ hωb hωf hC hτ hK hKV hD2
-    hr hu hur hW hWW huW hWr 0
+  obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := ParametricResonance.BlockAveraging.modal_of_basis
+    finSumFinEquiv.symm hΩ.ne' hr hu hur hW hWW huW hWr
   refine PortDisturbance.orbit_phasor_port_exp_stable (d.contDiff_mfield hP _).contDiffAt
     (d.mfield_eq_zero ixV δ0 V0) e4 hΦ hΦ0 hvθ hΩ
-    ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, hsr⟩ hz A0' hs hg
+    (by rw [d.matX_meq hP hK]; exact ⟨_, _, As, hPQ, hQP, hA0, hL, hR, hsr⟩) hz A0' hs hg
 
 end powerlib.GFM.Matching.MatchingCore
 

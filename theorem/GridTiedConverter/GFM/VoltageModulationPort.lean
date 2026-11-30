@@ -59,9 +59,9 @@ with `g = l A₁(z_V,δ V̂ + z_θ,δ θ̂, V̂) r̄` give for all small `ε > 0
 Floquet multipliers inside the unit circle. -/
 @[tmio M, powerlib_domain] theorem orbit_chart_stable (hP : ContDiff ℝ 3 P) {Ω : ℝ} (hΩ : 0 < Ω)
     (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hd2 : 0 < c.d2) (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2)
-    (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2) (hPδ : Pd P (δ0, V0) = c.Pδ)
-    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV) (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = c.Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = c.PδV) (hΦ : ContDiffAt ℝ 3 Φ 0)
+    (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2) (hPδ : PDE.dx P (δ0, V0) = c.Pδ)
+    (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = c.Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = c.PδV) (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ)
     (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hs : (c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))).re < 0)
@@ -83,15 +83,11 @@ Floquet multipliers inside the unit circle. -/
           (Periodic.monodromy (fun t => smJV (reparam (c.psfield P (P (δ0, V0))) Φ)
             (sxeq P δ0 V0, 0) (harm w (2 * Ω)) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
-  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
-  have hm : matX (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) = c.A0r := by
-    rw [c.matX_sfield hP, c.sjac_eq hPδ]
-  rw [← hm] at hr hu hr3 hu3
+  have hm := c.matX_sxeq hP hPδ (P (δ0, V0))
   rw [Element.pump] at hg
   exact PortDisturbance.orbit_phasor_port_stable (c.contDiff_sfield hP _).contDiffAt
     (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ
-    (BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3
-      (by positivity))
+    (hm ▸ c.hopf_modal hΩ hω0 hH hd2 hH1 hH2)
     (c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ) A0' hs
     (by rw [c.smA1_sfield hP hPδδ hPδV]; exact hg)
 
@@ -100,9 +96,9 @@ Floquet multipliers inside the unit circle. -/
 @[tmio M, powerlib_domain] theorem orbit_chart_unstable (hP : ContDiff ℝ 3 P) {Ω : ℝ}
     (hΩ : 0 < Ω) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hd2 : 0 < c.d2)
     (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2) (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2)
-    (hPδ : Pd P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
-    (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = c.Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = c.PδV) (hΦ : ContDiffAt ℝ 3 Φ 0)
+    (hPδ : PDE.dx P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
+    (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = c.Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = c.PδV) (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ)
     (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hg : ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2 <
@@ -121,15 +117,11 @@ Floquet multipliers inside the unit circle. -/
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
         Periodic.FloquetUnstable (fun t => smJV (reparam (c.psfield P (P (δ0, V0))) Φ)
           (sxeq P δ0 V0, 0) (harm w (2 * Ω)) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
-  have hm : matX (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) = c.A0r := by
-    rw [c.matX_sfield hP, c.sjac_eq hPδ]
-  rw [← hm] at hr hu hr3 hu3
+  have hm := c.matX_sxeq hP hPδ (P (δ0, V0))
   rw [Element.pump] at hg
   exact PortDisturbance.orbit_phasor_port_unstable (c.contDiff_sfield hP _).contDiffAt
     (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ
-    (BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3
-      (by positivity))
+    (hm ▸ c.hopf_modal hΩ hω0 hH hd2 hH1 hH2)
     (c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ) A0'
     (by rw [c.smA1_sfield hP hPδδ hPδV]; exact hg)
 
@@ -137,9 +129,9 @@ Floquet multipliers inside the unit circle. -/
 @[tmio M, powerlib_domain] theorem orbit_chart_exp_stable (hP : ContDiff ℝ 3 P) {Ω : ℝ}
     (hΩ : 0 < Ω) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hd2 : 0 < c.d2)
     (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2) (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2)
-    (hPδ : Pd P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
-    (hPδδ : fderiv ℝ (Pd P) (δ0, V0) (1, 0) = c.Pδδ)
-    (hPδV : fderiv ℝ (Pd P) (δ0, V0) (0, 1) = c.PδV) (hΦ : ContDiffAt ℝ 3 Φ 0)
+    (hPδ : PDE.dx P (δ0, V0) = c.Pδ) (hPV : fderiv ℝ P (δ0, V0) (0, 1) = c.PV)
+    (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = c.Pδδ)
+    (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = c.PδV) (hΦ : ContDiffAt ℝ 3 Φ 0)
     (hΦ0 : Φ 0 = ![V0, 0]) {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ)
     (A0' : Matrix (Fin 3) (Fin 3) ℝ)
     (hs : (c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))).re < 0)
@@ -157,15 +149,11 @@ Floquet multipliers inside the unit circle. -/
             ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ a)) (Set.Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
-  have hm : matX (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) = c.A0r := by
-    rw [c.matX_sfield hP, c.sjac_eq hPδ]
-  rw [← hm] at hr hu hr3 hu3
+  have hm := c.matX_sxeq hP hPδ (P (δ0, V0))
   rw [Element.pump] at hg
   exact PortDisturbance.orbit_phasor_port_exp_stable (c.contDiff_sfield hP _).contDiffAt
     (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ
-    (BlockAveraging.stable_modal_three hΩ.ne' (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3
-      (by positivity))
+    (hm ▸ c.hopf_modal hΩ hω0 hH hd2 hH1 hH2)
     (c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ) A0' hs
     (by rw [c.smA1_sfield hP hPδδ hPδV]; exact hg)
 

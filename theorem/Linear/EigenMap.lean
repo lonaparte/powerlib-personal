@@ -38,6 +38,9 @@ Results.
   has `γ λ + δ = 0`. Instances: `isHurwitz_mobius_iff`, `schurStable_mobius_iff`; positive
   scaling keeps spectral stability and the Hurwitz property (`spectrallyStable_smul_iff`,
   `isHurwitz_smul_iff`).
+* Similarity `T A S` with `S T = 1`: `charpoly_conj`, `spectrallyStable_conj`; the eigen-data
+  and forced responses are transported (`conj_right`, `conj_left`, `conj_dot`, their real
+  versions `conj_right_real`, `conj_left_real`, `conj_dot_real`, and `conj_forced`).
 * Characteristic polynomials: `spectrallyStable_iff_forall_eigen`,
   `spectrallyStable_congr_charpoly` (matrices with the same characteristic polynomial, possibly on
   different index types, are spectrally stable together), `isHurwitz_congr_charpoly`;
@@ -290,6 +293,61 @@ spectrally stable together. -/
 @[tmio T, powerlib_foundation] theorem spectrallyStable_conj {T S : Matrix ι ι ℝ} (hST : S * T = 1)
     (A : Matrix ι ι ℝ) : SpectrallyStable (T * A * S) ↔ SpectrallyStable A :=
   spectrallyStable_congr_charpoly (charpoly_conj hST A)
+
+/-- A right eigenvector of `A` gives the right eigenvector `T r` of `T A S` (`S T = 1`). -/
+@[tmio T, powerlib_foundation] theorem conj_right {A T S : Matrix ι ι ℝ} (h : S * T = 1)
+    {r : ι → ℂ} {l : ℂ} (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = l • r) :
+    (T * A * S).map (algebraMap ℝ ℂ) *ᵥ (T.map (algebraMap ℝ ℂ) *ᵥ r) =
+      l • (T.map (algebraMap ℝ ℂ) *ᵥ r) := by
+  have h' : S.map (algebraMap ℝ ℂ) * T.map (algebraMap ℝ ℂ) = 1 := by
+    rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
+  rw [Matrix.map_mul, Matrix.map_mul, Matrix.mulVec_mulVec, Matrix.mul_assoc, h', Matrix.mul_one,
+    ← Matrix.mulVec_mulVec, hr, Matrix.mulVec_smul]
+
+/-- A left eigenvector of `A` gives the left eigenvector `u S` of `T A S` (`S T = 1`). -/
+@[tmio T, powerlib_foundation] theorem conj_left {A T S : Matrix ι ι ℝ} (h : S * T = 1)
+    {u : ι → ℂ} {l : ℂ} (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = l • u) :
+    (u ᵥ* S.map (algebraMap ℝ ℂ)) ᵥ* (T * A * S).map (algebraMap ℝ ℂ) =
+      l • (u ᵥ* S.map (algebraMap ℝ ℂ)) := by
+  have h' : S.map (algebraMap ℝ ℂ) * T.map (algebraMap ℝ ℂ) = 1 := by
+    rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
+  rw [Matrix.map_mul, Matrix.map_mul, Matrix.vecMul_vecMul, ← Matrix.mul_assoc,
+    ← Matrix.mul_assoc, h', Matrix.one_mul, ← Matrix.vecMul_vecMul, hu, Matrix.smul_vecMul]
+
+/-- `(u S)(T r) = u r`. -/
+@[tmio T, powerlib_foundation] theorem conj_dot {T S : Matrix ι ι ℝ} (h : S * T = 1)
+    (u r : ι → ℂ) :
+    (u ᵥ* S.map (algebraMap ℝ ℂ)) ⬝ᵥ (T.map (algebraMap ℝ ℂ) *ᵥ r) = u ⬝ᵥ r := by
+  have h' : S.map (algebraMap ℝ ℂ) * T.map (algebraMap ℝ ℂ) = 1 := by
+    rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
+  rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, h', Matrix.one_mulVec]
+
+@[tmio T, powerlib_foundation] theorem conj_right_real {A T S : Matrix ι ι ℝ} (h : S * T = 1)
+    {r : ι → ℝ} {l : ℝ} (hr : A *ᵥ r = l • r) :
+    (T * A * S) *ᵥ (T *ᵥ r) = l • (T *ᵥ r) := by
+  rw [Matrix.mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, h, Matrix.mul_one,
+    ← Matrix.mulVec_mulVec, hr, Matrix.mulVec_smul]
+
+@[tmio T, powerlib_foundation] theorem conj_left_real {A T S : Matrix ι ι ℝ} (h : S * T = 1)
+    {u : ι → ℝ} {l : ℝ} (hu : u ᵥ* A = l • u) :
+    (u ᵥ* S) ᵥ* (T * A * S) = l • (u ᵥ* S) := by
+  rw [Matrix.vecMul_vecMul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h, Matrix.one_mul,
+    ← Matrix.vecMul_vecMul, hu, Matrix.smul_vecMul]
+
+@[tmio T, powerlib_foundation] theorem conj_dot_real {T S : Matrix ι ι ℝ} (h : S * T = 1)
+    (u r : ι → ℝ) : (u ᵥ* S) ⬝ᵥ (T *ᵥ r) = u ⬝ᵥ r := by
+  rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, h, Matrix.one_mulVec]
+
+/-- A forced response `(s − A) z = b` gives `(s − T A S)(T z) = T b`. -/
+@[tmio T, powerlib_foundation] theorem conj_forced {A T S : Matrix ι ι ℝ} (h : S * T = 1)
+    {s : ℂ} {z b : ι → ℂ} (hz : s • z - A.map (algebraMap ℝ ℂ) *ᵥ z = b) :
+    s • (T.map (algebraMap ℝ ℂ) *ᵥ z) -
+        (T * A * S).map (algebraMap ℝ ℂ) *ᵥ (T.map (algebraMap ℝ ℂ) *ᵥ z) =
+      T.map (algebraMap ℝ ℂ) *ᵥ b := by
+  have h' : S.map (algebraMap ℝ ℂ) * T.map (algebraMap ℝ ℂ) = 1 := by
+    rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
+  rw [Matrix.map_mul, Matrix.map_mul, Matrix.mulVec_mulVec, Matrix.mul_assoc, h', Matrix.mul_one,
+    ← Matrix.mulVec_mulVec, ← hz, Matrix.mulVec_sub, Matrix.mulVec_smul]
 
 @[tmio T, powerlib_foundation] theorem isHurwitz_transpose_iff {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} :
     IsHurwitz Aᵀ ↔ IsHurwitz A :=

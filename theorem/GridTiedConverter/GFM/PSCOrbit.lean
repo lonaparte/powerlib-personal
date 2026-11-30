@@ -35,11 +35,11 @@ core), `verification/check_psc.py`; the voltage excitation is new.
 Results.
 * `realifyInv_conj`, `realify_ofv`, `realify_mul_realifyInv`, `realify_ofv_line` — the coordinates.
 * `rfield`, `rfield_lift` — `rfield(x, V) = R⁻¹ f_V(R x)`; `contDiff_rfield` — the field is smooth.
-* `Jgen`, `Jgen_eq`, `line_pw`, `hasDerivAt_real0`, `field_line`, `matX_rfield` —
+* `Jgen`, `Jgen_eq`, `line_pw`, `field_line`, `matX_rfield` —
   `∂ₓ rfield(x, V) = R⁻¹ J_V(R x) R` at every state.
 * `Jgen_line`, `withV_consts`, `Jgen_lineV`, `field_lineV` — `A₁`, `G_V`, `B_V` as derivatives of
   the general Jacobian and of the field.
-* `Peq`, `xeq`, `re_add_I_im`, `realify_xeq`, `rfield_eq_zero`, `Jreal`, `matX_rfield_eq`,
+* `Peq`, `xeq`, `realify_xeq`, `rfield_eq_zero`, `Jreal`, `matX_rfield_eq`,
   `matX_eq_Jreal`, `smDx_rfield`, `smM1_rfield`, `fderivW_rfield` — the equilibrium and the data
   of the forced system.
 * `Coeffs.A1lin`, `rmode`, `umode`, `shift`, `pumpV`, `zorb`, `modes`, `zorb_eq`, `smA1_rfield`,
@@ -213,11 +213,6 @@ def Jgen (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   · funext t; simp only [Pi.add_apply, Pi.mul_apply]; rw [pw_eq]; ring
   · simp only [pwδ, pwℓ, pwm]; ring_nf
 
-/-- Real-parameter restriction of a complex line derivative at `0`. -/
-@[tmio T, powerlib_foundation] theorem hasDerivAt_real0 {e : ℂ → ℂ} {e' : ℂ}
-    (h : HasDerivAt e e' 0) : HasDerivAt (fun t : ℝ => e t) e' 0 :=
-  HasDerivAt.comp_ofReal (by simpa using h)
-
 /-- The complexified field along a real line: `d/ds f(z + s w) = J(z) w`. -/
 @[tmio M, powerlib_domain] theorem field_line (Pref : ℝ) (z w : Fin 4 → ℂ) :
     HasDerivAt (fun s : ℝ => p.field 0 Pref (z + (s : ℂ) • w)) (p.Jgen z *ᵥ w) 0 := by
@@ -225,21 +220,22 @@ def Jgen (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
     simpa using ((hasDerivAt_id (0 : ℂ)).mul_const b).const_add a
   refine hasDerivAt_pi.2 fun i => ?_
   fin_cases i
-  · have h := hasDerivAt_real0 (((hl (z 1) (w 1)).const_sub (Pref : ℂ)).const_mul (p.k : ℂ))
+  · have h := HasDerivAt.comp_ofReal (z := 0)
+      (((hl (z 1) (w 1)).const_sub (Pref : ℂ)).const_mul (p.k : ℂ))
     convert h.sub_const ((0 : ℝ) : ℂ) using 1
     · funext s; simp [field]
     · simp [Jgen, mulVec, dotProduct, Fin.sum_univ_four]
-  · have h := hasDerivAt_real0 (((p.line_pw (z 0) (z 2) (z 3) (w 0) (w 2) (w 3)).sub
+  · have h := HasDerivAt.comp_ofReal (z := 0) (((p.line_pw (z 0) (z 2) (z 3) (w 0) (w 2) (w 3)).sub
       (hl (z 1) (w 1))).const_mul (p.ωf : ℂ))
     convert h using 1
     · funext s; simp [field]
     · simp [Jgen, mulVec, dotProduct, Fin.sum_univ_four]; ring
-  · have h := hasDerivAt_real0 (((p.line_cur (z 0) (z 2) (w 0) (w 2) 0).sub
+  · have h := HasDerivAt.comp_ofReal (z := 0) (((p.line_cur (z 0) (z 2) (w 0) (w 2) 0).sub
       (hl (z 2) (w 2))).const_mul (p.αd : ℂ))
     convert h using 1
     · funext s; simp [field]
     · simp [Jgen, mulVec, dotProduct, Fin.sum_univ_four]; ring
-  · have h := hasDerivAt_real0 (((p.line_curt (z 0) (z 3) (w 0) (w 3) 0).sub
+  · have h := HasDerivAt.comp_ofReal (z := 0) (((p.line_curt (z 0) (z 3) (w 0) (w 3) 0).sub
       (hl (z 3) (w 3))).const_mul (p.αd : ℂ))
     convert h using 1
     · funext s; simp [field]
@@ -272,11 +268,13 @@ equilibrium state. -/
       ((p.coeffs δ0).A1 w i j) 0 := by
   fin_cases i <;> fin_cases j <;> simp [Jgen, Coeffs.A1, coeffs]
   all_goals (try exact hasDerivAt_const _ _)
-  · exact (hasDerivAt_real0 (p.line_pwδ _ _ _ _ _ _)).const_mul _
-  · exact (hasDerivAt_real0 (p.line_pwℓ _ _ _ _)).const_mul _
-  · exact (hasDerivAt_real0 (p.line_pwm _ _ _ _)).const_mul _
-  · convert (hasDerivAt_real0 (p.line_curδ0 δ0 (w 0))).const_mul (p.αd : ℂ) using 1; ring
-  · convert (hasDerivAt_real0 (p.line_curtδ0 δ0 (w 0))).const_mul (p.αd : ℂ) using 1; ring
+  · exact (HasDerivAt.comp_ofReal (z := 0) (p.line_pwδ _ _ _ _ _ _)).const_mul _
+  · exact (HasDerivAt.comp_ofReal (z := 0) (p.line_pwℓ _ _ _ _)).const_mul _
+  · exact (HasDerivAt.comp_ofReal (z := 0) (p.line_pwm _ _ _ _)).const_mul _
+  · convert (HasDerivAt.comp_ofReal (z := 0) (p.line_curδ0 δ0 (w 0))).const_mul (p.αd : ℂ)
+      using 1; ring
+  · convert (HasDerivAt.comp_ofReal (z := 0) (p.line_curtδ0 δ0 (w 0))).const_mul (p.αd : ℂ)
+      using 1; ring
 
 @[tmio M, powerlib_domain] theorem withV_consts (V' : ℝ) :
     (p.withV V').k = p.k ∧ (p.withV V').ωf = p.ωf ∧ (p.withV V').αd = p.αd ∧
@@ -327,22 +325,18 @@ def Peq (δ0 : ℝ) : ℝ := (p.volt δ0 (p.ell0 δ0) * conj (p.cur δ0 (p.ell0 
 /-- The equilibrium state `x₀ = (δ₀, p*, Re ℓ₀, Im ℓ₀)`. -/
 def xeq (δ0 : ℝ) : Fin 4 → ℝ := ![δ0, p.Peq δ0, (p.ell0 δ0).re, (p.ell0 δ0).im]
 
-omit p in
-@[tmio T, powerlib_foundation] theorem re_add_I_im (z : ℂ) : (z.re : ℂ) + I * (z.im : ℂ) = z := by
-  rw [mul_comm]; exact re_add_im z
-
 @[tmio M, powerlib_domain] theorem realify_xeq (δ0 : ℝ) :
     realify *ᵥ ofv (p.xeq δ0) = ![(δ0 : ℂ), (p.Peq δ0 : ℂ), p.ell0 δ0, p.m0 δ0] := by
   rw [realify_ofv]
   funext i
-  fin_cases i <;> simp [xeq, re_add_I_im, p.m0_real]
+  fin_cases i <;> simp [xeq, mul_comm I, re_add_im, p.m0_real]
 
 /-- `x₀` is an equilibrium of the real field with `p* = Peq δ₀` and the nominal grid voltage. -/
 @[tmio M, powerlib_domain] theorem rfield_eq_zero (δ0 : ℝ) (hZ : p.Z ≠ 0) (hZ0 : p.Z0 ≠ 0) :
     p.rfield (p.Peq δ0) (p.xeq δ0, p.V) = 0 := by
   have hc := p.cur_ell0 δ0 hZ hZ0
   funext i
-  fin_cases i <;> simp [rfield, xeq, re_add_I_im, withV_self, hc, Peq]
+  fin_cases i <;> simp [rfield, xeq, mul_comm I, re_add_im, withV_self, hc, Peq]
 
 /-- The real Jacobian of the core: `R⁻¹ J R`, a real matrix. -/
 def Jreal (δ0 : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=

@@ -36,6 +36,8 @@ Results.
 * `physJ`, `physJ_eq`, `modal_remainder`, `spectrum_monodromy_physJ`, `physical_stable`,
   `physical_unstable` — the criterion in physical coordinates, from
   `BlockAveraging.averagingN_stable`, `averagingN_unstable` with `s = d = 0`, `B = Q A₀' P`.
+* `real_right_of_cast`, `real_left_of_cast` — a real eigenvector of a real eigenvalue of the
+  complexified matrix is a real eigenvector.
 * `real_right_eig`, `real_left_eig`, `critP`, `critQ`, `crit_real` — the critical pair in real
   form: `[2 Re u; 2 Im u][Re r, −Im r] = I` (the real form of `u r = 1`, `u r̄ = 0`) and the
   intertwining relations with `complexSymm(0, Ω)`.
@@ -357,6 +359,24 @@ omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
   · have h1 := congrArg Complex.im h
     simp [Matrix.vecMul, dotProduct, Complex.im_sum] at h1
     simp [Matrix.vecMul, dotProduct]; linarith
+
+omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
+/-- A real right eigenvector of the complexified matrix with a real eigenvalue is a real
+eigenvector. -/
+@[tmio T, powerlib_foundation] theorem real_right_of_cast {A : Matrix X X ℝ} {w : X → ℝ} {l : ℝ}
+    (h : A.map (algebraMap ℝ ℂ) *ᵥ (fun i => (w i : ℂ)) = (l : ℂ) • (fun i => (w i : ℂ))) :
+    A *ᵥ w = l • w := by
+  funext i
+  simpa [Matrix.mulVec, dotProduct, Complex.re_sum] using congrArg Complex.re (congrFun h i)
+
+omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
+/-- A real left eigenvector of the complexified matrix with a real eigenvalue is a real
+eigenvector. -/
+@[tmio T, powerlib_foundation] theorem real_left_of_cast {A : Matrix X X ℝ} {w : X → ℝ} {l : ℝ}
+    (h : (fun i => (w i : ℂ)) ᵥ* A.map (algebraMap ℝ ℂ) = (l : ℂ) • (fun i => (w i : ℂ))) :
+    w ᵥ* A = l • w := by
+  funext i
+  simpa [Matrix.vecMul, dotProduct, Complex.re_sum] using congrArg Complex.re (congrFun h i)
 
 /-- `[Re r, −Im r]`. -/
 def critP (r : X → ℂ) : Matrix X (Fin 2) ℝ := Matrix.of fun i j => ![(r i).re, -(r i).im] j

@@ -24,10 +24,12 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 Results.
 * `jacV`, `hasFDerivAt_fieldV` — the Jacobian of the voltage-scaled field;
   `hasDerivAt_fieldV_input` — `B_V = −(ηP₀, P₀/C, 0)/V₀`.
-* `line_jacV`, `modulationV_eq` — `A₁` along `(z⁽¹⁾, V̂)`: `(δ,δ) = −η(p'' z_δ + K V̂/V₀)`,
-  `(v_dc,δ) = −(p'' z_δ + K V̂/V₀)/C + (K/C) z_v`, `(v_dc,v_dc) = (K/C) z_δ + (P₀/C) V̂/V₀ − (2P₀/C) z_v`.
+* `line_jacV`, `modMatrixV` — `A₁` along `(z⁽¹⁾, V̂)`: `(δ,δ) = −η(p'' z_δ + K V̂/V₀)`,
+  `(v_dc,δ) = −(p'' z_δ + K V̂/V₀)/C + (K/C) z_v`,
+  `(v_dc,v_dc) = (K/C) z_δ + (P₀/C) V̂/V₀ − (2P₀/C) z_v` (the derivatives of `jacV` along the line;
+  `DVOCOrbit.smA1_rfieldV`).
 * `voltage_equilibrium` — at `V = V₀`: nominal Jacobian, `B_V = −(ν_P/(ν_K V₀)) B_θ`, normalized
-  modulation `hopfModV`; `forcedV_eq` — the voltage forced response `−(v ν_P/ν_K) z⁽¹⁾`.
+  modulation `hopfModV`; the voltage forced response is `−(v ν_P/ν_K) z⁽¹⁾` (`forced_eq`).
 * `pumpV_eq` — `g_V = −(j v/(6ν_K)) N_V/𝒟` with
   `N_V = ν_K(3ν_P² + ν_P ν_δ + 6 + j(ν_P − 3ν_δ)) − τ ν_P(ν_P + j)(ν_P + 3ν_δ − 2j)` and
   `𝒟 = (ν_i + j)(ν_i + 2j)` of (25); `normalizedPumpV_eq` — `ĝ_V = (|v|/(3|ν_K|)) |N_V|/|𝒟|`.
@@ -130,10 +132,6 @@ modulable entries of the Jacobian move with the derivatives
 
 /-! ## The modulation `A₁` under a voltage-magnitude modulation -/
 
-/-- The Jacobian along `(x, V)` at the fixed grid angle `θ`. -/
-def jacAtV (θ V0 : ℝ) (q : State 3 × ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  d.jacV V0 q.2 (d.p (q.1 0 - θ)) (deriv d.p (q.1 0 - θ)) (q.1 1)
-
 /-- The voltage modulation matrix at the equilibrium (`v_dc = 1`, `p(Ψ₀) = P₀`, `V = V₀`),
 `P₂ = p''(Ψ₀)`, along `(z⁽¹⁾, V̂)`. -/
 def modMatrixV (V0 K P2 vh : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3) ℂ :=
@@ -141,67 +139,6 @@ def modMatrixV (V0 K P2 vh : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3) �
     (-(P2 / d.C) : ℝ) * z 0 - (K * vh / (d.C * V0) : ℝ) + (K / d.C : ℝ) * z 1,
       (K / d.C : ℝ) * z 0 + (d.P0 * vh / (d.C * V0) : ℝ) - (2 * d.P0 / d.C : ℝ) * z 1, 0;
     0, 0, 0]
-
-/-- `A₁` of the dVOC core along the forced direction `(z⁽¹⁾, V̂)` (grid angle fixed): the
-`(δ,δ)`, `(v_dc,δ)`, `(v_dc,v_dc)` entries acquire the direct voltage terms
-`−ηK V̂/V₀`, `−(K/C) V̂/V₀`, `(P₀/C) V̂/V₀` (`G_V ≠ 0`). -/
-@[tmio M, powerlib_domain] theorem modulationV_eq {x : State 3} {θ V0 K P2 vh : ℝ}
-    (hC : d.C ≠ 0) (hV0 : V0 ≠ 0) (hx1 : x 1 = 1) (hpe : d.p (x 0 - θ) = d.P0)
-    (hP : HasDerivAt d.p K (x 0 - θ)) (hP2 : HasDerivAt (deriv d.p) P2 (x 0 - θ))
-    (z : Fin 3 → ℂ) :
-    ParametricResonance.Element.modulation (d.jacAtV θ V0) (x, V0)
-        (WithLp.toLp 2 (fun i => (z i).re), vh) (WithLp.toLp 2 (fun i => (z i).im), 0) =
-      d.modMatrixV V0 K P2 vh z := by
-  have hK : deriv d.p (x 0 - θ) = K := hP.deriv
-  have hL := ((PiLp.proj 2 (fun _ : Fin 3 => ℝ) (0 : Fin 3)).hasFDerivAt.comp (x, V0)
-    (hasFDerivAt_fst (𝕜 := ℝ) (p := (x, V0)))).sub_const θ
-  have hv := (PiLp.proj 2 (fun _ : Fin 3 => ℝ) (1 : Fin 3) : State 3 →L[ℝ] ℝ).hasFDerivAt.comp
-    (x, V0) (hasFDerivAt_fst (𝕜 := ℝ) (p := (x, V0)))
-  have hW := (hasFDerivAt_snd (𝕜 := ℝ) (p := (x, V0))).mul_const V0⁻¹
-  have hdp := hP2.comp_hasFDerivAt (x, V0) hL
-  have hp := hP.comp_hasFDerivAt (x, V0) hL
-  have h00 := (hW.mul hdp).const_mul (-d.η)
-  have h10 := (hasFDerivAt_div (hW.mul hdp) (hv.const_mul d.C) (by simpa [hx1] using hC)).neg
-  have h11 := hasFDerivAt_div (hW.mul hp) ((hv.pow 2).const_mul d.C) (by simp [hx1, hC])
-  have e00 : HasFDerivAt (fun q : State 3 × ℝ => d.jacAtV θ V0 q 0 0) _ (x, V0) :=
-    h00.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q => by
-      simp [jacAtV, jacV, jacobian, div_eq_mul_inv])
-  have e10 : HasFDerivAt (fun q : State 3 × ℝ => d.jacAtV θ V0 q 1 0) _ (x, V0) :=
-    h10.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q => by
-      simp [jacAtV, jacV, jacobian, div_eq_mul_inv])
-  have e11 : HasFDerivAt (fun q : State 3 × ℝ => d.jacAtV θ V0 q 1 1) _ (x, V0) :=
-    h11.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q => by
-      simp [jacAtV, jacV, jacobian, div_eq_mul_inv])
-  have hz0 := Complex.re_add_im (z 0)
-  have hz1 := Complex.re_add_im (z 1)
-  have hV0' : (V0 : ℂ) ≠ 0 := by exact_mod_cast hV0
-  have hC' : (d.C : ℂ) ≠ 0 := by exact_mod_cast hC
-  ext i k
-  by_cases hik : (i = 0 ∧ k = 0) ∨ (i = 1 ∧ k = 0) ∨ (i = 1 ∧ k = 1)
-  · rcases hik with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · simp only [ParametricResonance.Element.modulation]
-      rw [e00.fderiv]
-      simp [modMatrixV, hK]
-      conv_rhs => rw [← hz0]
-      field_simp
-      ring
-    · simp only [ParametricResonance.Element.modulation]
-      rw [e10.fderiv]
-      simp [modMatrixV, hx1, hK]
-      conv_rhs => rw [← hz0, ← hz1]
-      field_simp
-      ring
-    · simp only [ParametricResonance.Element.modulation]
-      rw [e11.fderiv]
-      simp [modMatrixV, hx1, hpe]
-      conv_rhs => rw [← hz0, ← hz1]
-      field_simp
-      ring
-  · have hc : ∃ c : ℝ, ∀ q, d.jacAtV θ V0 q i k = c := by
-      fin_cases i <;> fin_cases k <;> simp at hik ⊢ <;> simp [jacAtV, jacV, jacobian]
-    obtain ⟨c, hc⟩ := hc
-    rw [ParametricResonance.Element.modulation_eq_zero_of_const hc]
-    fin_cases i <;> fin_cases k <;> simp at hik ⊢ <;> simp [modMatrixV]
 
 /-! ## The normalized Hopf point under a voltage modulation -/
 
@@ -234,13 +171,6 @@ normalized `hopfModV` with relative amplitude `V̂/V₀`. -/
     have hV0' : (V0 : ℂ) ≠ 0 := by exact_mod_cast hV0
     have hC' : (d.C : ℂ) ≠ 0 := by exact_mod_cast hC
     ext i k; fin_cases i <;> fin_cases k <;> simp [modMatrixV, hopfModV] <;> field_simp
-
-/-- The forced response to the voltage input `−(v ν_P/ν_K) B_θ` is the same multiple of the
-angle forced response: `(2jI − A₀)(c z⁽¹⁾) = c B_θ`. -/
-@[tmio M, powerlib_domain] theorem forcedV_eq {νδ νP νK : ℝ} (hνK : νK ≠ 0) (c : ℂ) :
-    Linear.characteristicMatrix (hopfMatrix νδ νP νK) (2 * I) *ᵥ (c • forced νδ νP νK) =
-      c • hopfInput νδ νK := by
-  rw [Matrix.mulVec_smul, forced_eq hνK]
 
 /-- The numerator of the voltage pump,
 `N_V = ν_K(3ν_P² + ν_P ν_δ + 6 + j(ν_P − 3ν_δ)) − τ ν_P (ν_P + j)(ν_P + 3ν_δ − 2j)`. -/

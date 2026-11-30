@@ -49,6 +49,8 @@ Results.
   (`hopfFactor_bounds`), strictly decreasing in `β ≥ 0` (`normSq_hopfFactor_strictAntiOn`),
   and `25/18 ≤ |S|² ≤ 16/9` on `0 ≤ β ≤ 1/2` (`hopfFactor_bounds_half`). The double integrator
   `L = Ω²/s²` gives `S(2jΩ) = 4/3` (`doubleIntegrator_sensitivity`).
+* The modal weight at the Hopf point: `−d₀/D'(jΩ) = (Ω/2)(β + j)/(1 + β²)`, `β = Ω/d₂`
+  (`weight_hopf`, Table 4).
 * The constant-power-pole/PI-zero factor (dVOC row of Table 6):
   `s²(s − a)/((s + d₂)(s² + Ω²))` at `s = 2jΩ` equals `(4/3)(2jΩ − a)/(2jΩ + d₂)`
   (`poleZeroFactor_hopf`), of squared modulus `(16/9)(4Ω² + a²)/(4Ω² + d₂²)`
@@ -361,6 +363,22 @@ kinematic factor is `S(2jΩ) = 1 − (1 + s²)/((1 + 2jβ)(s² + 4js − 3))`, `
   rw [show ((0 : ℂ)) ^ 2 + 4 * 0 * I - 3 = -3 by ring, eq_div_iff h3]
   field_simp
   ring
+
+/-- The modal weight `w = −d₀/D'(jΩ)` of `D(s) = s³ + d₂s² + d₁s + d₀` at the Hopf point
+(`d₁ = Ω²`, `d₀ = d₂Ω²`, roots `±jΩ`, `−d₂`): `w = (Ω/2)(β + j)/(1 + β²)`, `β = Ω/d₂`
+(Table 4). -/
+@[tmio T, powerlib_foundation] theorem weight_hopf {d2 Ω : ℝ} (h2 : d2 ≠ 0) (hΩ : Ω ≠ 0) :
+    -((d2 : ℂ) * (Ω : ℂ) ^ 2) /
+        (3 * ((Ω : ℂ) * I) ^ 2 + 2 * (d2 : ℂ) * ((Ω : ℂ) * I) + (Ω : ℂ) ^ 2) =
+      ((Ω / 2 : ℝ) : ℂ) * (((Ω / d2 : ℝ) : ℂ) + I) / (1 + ((Ω / d2 : ℝ) : ℂ) ^ 2) := by
+  have hden : 3 * ((Ω : ℂ) * I) ^ 2 + 2 * (d2 : ℂ) * ((Ω : ℂ) * I) + (Ω : ℂ) ^ 2 =
+      2 * (Ω : ℂ) * I * ((d2 : ℂ) + Ω * I) := by
+    linear_combination (Ω : ℂ) ^ 2 * I_sq
+  rw [hden]
+  apply Complex.ext <;>
+    simp [pow_two, Complex.div_re, Complex.div_im, Complex.normSq_apply, Complex.mul_re,
+      Complex.mul_im] <;>
+    field_simp <;> ring
 
 @[tmio T, powerlib_foundation] theorem normSq_hopfFactor (β : ℝ) :
     Complex.normSq (hopfFactor β) = 1 + 7 / (9 + 36 * β ^ 2) := by

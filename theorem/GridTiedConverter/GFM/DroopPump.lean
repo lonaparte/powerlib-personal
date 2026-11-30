@@ -339,26 +339,12 @@ def left (K Kd0 : ℝ) (lam : ℂ) : Fin 3 → ℂ :=
       (Ω / 2 : ℝ) * (((Ω / (d.ω1 + d.ωm) : ℝ) : ℂ) + I) /
         (1 + ((Ω / (d.ω1 + d.ωm) : ℝ) : ℂ) ^ 2) := by
   rw [weight_eq, h0]
-  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
-  have hsc : ((d.ω1 + d.ωm : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hsum.ne'
   have h1c : (d.ω1 : ℂ) * d.ωm = (Ω : ℂ) ^ 2 := by exact_mod_cast h1
-  have hden : d.charPolyDeriv 0 ((Ω : ℂ) * I) =
-      2 * (Ω : ℂ) * I * (((d.ω1 + d.ωm : ℝ) : ℂ) + Ω * I) := by
-    simp only [charPolyDeriv]
-    push_cast
-    linear_combination (3 * (Ω : ℂ) ^ 2 - 2 * Ω ^ 2) * I_sq + h1c
-  have hne : ((d.ω1 + d.ωm : ℝ) : ℂ) + Ω * I ≠ 0 := by
-    intro h; have := congrArg Complex.re h; simp at this; linarith
-  have hne2 : (1 : ℂ) + ((Ω / (d.ω1 + d.ωm) : ℝ) : ℂ) ^ 2 ≠ 0 := by
-    have : (0 : ℝ) < 1 + (Ω / (d.ω1 + d.ωm)) ^ 2 := by positivity
-    exact_mod_cast this.ne'
-  rw [hden]
-  have hs : 0 < d.ω1 + d.ωm := hsum
-  generalize d.ω1 + d.ωm = D2 at hs hsc hne hne2 ⊢
-  apply Complex.ext <;>
-    simp [pow_two, Complex.div_re, Complex.div_im, Complex.normSq_apply, Complex.mul_re,
-      Complex.mul_im] <;>
-    field_simp <;> ring
+  have hden : d.charPolyDeriv 0 ((Ω : ℂ) * I) = 3 * ((Ω : ℂ) * I) ^ 2 +
+      2 * ((d.ω1 + d.ωm : ℝ) : ℂ) * ((Ω : ℂ) * I) + (Ω : ℂ) ^ 2 := by
+    simp only [charPolyDeriv]; push_cast; linear_combination h1c
+  rw [hden, ← ParametricResonance.ThirdOrder.weight_hopf hsum.ne' hΩ.ne']
+  push_cast; ring
 
 /-- At the Hopf point the 2:1 kinematic factor is `S(2jΩ) = (4 + 6jβ)/(3 + 6jβ)`. -/
 @[tmio M, powerlib_domain] theorem sensitivity_hopf {K Ω : ℝ} (hΩ : 0 < Ω)

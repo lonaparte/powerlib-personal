@@ -39,8 +39,7 @@ Results.
 * `orbit_variational` — for small `ε` the variational matrix along the (unique small)
   forced orbit is `physJ A A₀' A₁ R ω ε`.
 * `orbit_floquet_stable`, `orbit_floquet_unstable` — end-to-end criterion for the
-  forced orbit; `orbit_floquet_three_stable`, `orbit_floquet_three_unstable` — for three-state
-  cores from their eigen-data.
+  forced orbit.
 
 Corrections.
 None: with the forced orbit and the `O(ε²)` terms included, the first-order 2:1 criterion of §2.2
@@ -57,7 +56,7 @@ open scoped Matrix.Norms.Operator
 open Transform (complexSymm rot J)
 open TwoToOne (modReal)
 open BlockAveraging (expS physJ physLeft physRight physical_stable physical_unstable
-  stable_modal_three hasDerivAt_expS)
+  hasDerivAt_expS)
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
@@ -244,8 +243,8 @@ end Modal
 
 The forced system is `ẏ = A y + ε b(t) + N_ε(t, y)` near the equilibrium (`y = x − x₀`), with the
 hypotheses of `ForcedOrbit.forced_orbit`; its variational matrix along a solution `y` is
-`J_ε(t, y(t))` with `J_ε(t, y) = A + D_x y + ε D_u(t) + O(‖y‖² + ε²)` (for a concrete model, `J_ε` is
-the Jacobian of the vector field, see `VoltageModulation.Model.orbJ_hasFDerivAt`). -/
+`J_ε(t, y(t))` with `J_ε(t, y) = A + D_x y + ε D_u(t) + O(‖y‖² + ε²)` (for a smooth field, `J_ε` is
+the Jacobian of the vector field, see `SmoothForcedOrbit`). -/
 
 section Orbit
 
@@ -416,97 +415,6 @@ forced orbit is Floquet unstable for all small `ε > 0`. -/
     intro y hy1 hy2 hy3
     rw [(hmain ε h0 h1.le).2 y hy1 hy2 hy3]
     exact hε
-
-/-- Three-state cores, end-to-end stability: `A` has the pair `±jΩ` (eigenvectors `r`, `u`,
-`u r = 1`) and a real pole `λ₃ < 0` (`r₃`, `u₃`, `u₃ r₃ = 1`), drive at `ω = 2Ω`. With
-`λ₁ = u A₀' r` and `g = u A₁ r̄`, `Re λ₁ < 0` and `|g/2| < |λ₁|`: the forced orbit exists, is unique
-in the ball of radius `cε`, and its variational equation has all Floquet multipliers inside the unit
-circle for all small `ε > 0`. -/
-@[tmio T, powerlib_foundation] theorem orbit_floquet_three_stable {A : Matrix (Fin 3) (Fin 3) ℝ}
-    {T : ℝ}
-    {b : ℝ → (Fin 3) → ℝ} (hb : Continuous b) (hbp : ∀ t, b (t + T) = b t)
-    {N : ℝ → ℝ → ((Fin 3) → ℝ) → (Fin 3) → ℝ} {K ρ ε0 : ℝ} (hK : 0 ≤ K) (hρ : 0 < ρ) (hε0 : 0 < ε0)
-    (hNc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × ((Fin 3) → ℝ) => N ε p.1 p.2)
-      (Set.univ ×ˢ Metric.closedBall 0 ρ))
-    (hNp : ∀ ε t y, N ε (t + T) y = N ε t y)
-    (hN0 : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t, ‖N ε t 0‖ ≤ K * ε ^ 2)
-    (hNL : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y1 y2, ‖y1‖ ≤ ρ → ‖y2‖ ≤ ρ →
-      ‖N ε t y1 - N ε t y2‖ ≤ K * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖)
-    {Jf : ℝ → ℝ → ((Fin 3) → ℝ) → Matrix (Fin 3) (Fin 3) ℝ}
-    {Dx : ((Fin 3) → ℝ) →ₗ[ℝ] Matrix (Fin 3) (Fin 3) ℝ}
-    {Du : ℝ → Matrix (Fin 3) (Fin 3) ℝ} {KJ KD : ℝ} (hKJ : 0 ≤ KJ) (hKD : 0 ≤ KD)
-    (hDx : ∀ v, ‖Dx v‖ ≤ KD * ‖v‖) (hDu : Continuous Du)
-    (hJc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × ((Fin 3) → ℝ) => Jf ε p.1 p.2)
-      (Set.univ ×ˢ Metric.closedBall 0 ρ))
-    (hJ : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y, ‖y‖ ≤ ρ →
-      ‖Jf ε t y - A - Dx y - ε • Du t‖ ≤ KJ * (‖y‖ ^ 2 + ε ^ 2))
-    {yp : ℝ → (Fin 3) → ℝ} (hpp : ∀ t, yp (t + T) = yp t)
-    (hpd : ∀ t, HasDerivAt yp (A *ᵥ yp t + b t) t)
-    {Ω l3 : ℝ} (hΩ : 0 < Ω) (hl3 : l3 < 0) (hTΩ : T = 2 * Real.pi / (2 * Ω))
-    {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : A *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* A = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1)
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ) (A1 : Matrix (Fin 3) (Fin 3) ℂ)
-    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modReal A1 (2 * Ω) t)
-    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
-    (hg : ‖u ⬝ᵥ (A1 *ᵥ star r) / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → (Fin 3) → ℝ, (∀ t, y (t + T) = y t) ∧
-          (∀ t, ‖y t‖ ≤ c * ε) ∧
-          ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → (Fin 3) → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
-          (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) →
-        ∀ (μ : ℂ) (v : Fin 3 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => Jf ε t (y t)) T 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
-            ‖μ‖ < 1 := by
-  obtain ⟨P, Q, As, hPQ, hQP, hA0, rfl, rfl, hsr⟩ :=
-    stable_modal_three hΩ.ne' hl3 hr hu hur hr3 hu3 hur3 (T := 2 * Real.pi / (2 * Ω))
-      (by positivity)
-  exact orbit_floquet_stable hb hbp hK hρ hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp hpd
-    (by positivity) hTΩ hPQ hQP As (by rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]) hsr A0' A1
-    hlink hs hg
-
-/-- Three-state cores, end-to-end parametric instability: `|λ₁| < |g/2|`. -/
-@[tmio T, powerlib_foundation] theorem orbit_floquet_three_unstable {A : Matrix (Fin 3) (Fin 3) ℝ}
-    {T : ℝ}
-    {b : ℝ → (Fin 3) → ℝ} (hb : Continuous b) (hbp : ∀ t, b (t + T) = b t)
-    {N : ℝ → ℝ → ((Fin 3) → ℝ) → (Fin 3) → ℝ} {K ρ ε0 : ℝ} (hK : 0 ≤ K) (hρ : 0 < ρ) (hε0 : 0 < ε0)
-    (hNc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × ((Fin 3) → ℝ) => N ε p.1 p.2)
-      (Set.univ ×ˢ Metric.closedBall 0 ρ))
-    (hNp : ∀ ε t y, N ε (t + T) y = N ε t y)
-    (hN0 : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t, ‖N ε t 0‖ ≤ K * ε ^ 2)
-    (hNL : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y1 y2, ‖y1‖ ≤ ρ → ‖y2‖ ≤ ρ →
-      ‖N ε t y1 - N ε t y2‖ ≤ K * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖)
-    {Jf : ℝ → ℝ → ((Fin 3) → ℝ) → Matrix (Fin 3) (Fin 3) ℝ}
-    {Dx : ((Fin 3) → ℝ) →ₗ[ℝ] Matrix (Fin 3) (Fin 3) ℝ}
-    {Du : ℝ → Matrix (Fin 3) (Fin 3) ℝ} {KJ KD : ℝ} (hKJ : 0 ≤ KJ) (hKD : 0 ≤ KD)
-    (hDx : ∀ v, ‖Dx v‖ ≤ KD * ‖v‖) (hDu : Continuous Du)
-    (hJc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × ((Fin 3) → ℝ) => Jf ε p.1 p.2)
-      (Set.univ ×ˢ Metric.closedBall 0 ρ))
-    (hJ : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y, ‖y‖ ≤ ρ →
-      ‖Jf ε t y - A - Dx y - ε • Du t‖ ≤ KJ * (‖y‖ ^ 2 + ε ^ 2))
-    {yp : ℝ → (Fin 3) → ℝ} (hpp : ∀ t, yp (t + T) = yp t)
-    (hpd : ∀ t, HasDerivAt yp (A *ᵥ yp t + b t) t)
-    {Ω l3 : ℝ} (hΩ : 0 < Ω) (hl3 : l3 < 0) (hTΩ : T = 2 * Real.pi / (2 * Ω))
-    {r u : Fin 3 → ℂ} {r3 u3 : Fin 3 → ℝ}
-    (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hr3 : A *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* A = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1)
-    (A0' : Matrix (Fin 3) (Fin 3) ℝ) (A1 : Matrix (Fin 3) (Fin 3) ℂ)
-    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modReal A1 (2 * Ω) t)
-    (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 < ‖u ⬝ᵥ (A1 *ᵥ star r) / 2‖ ^ 2) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → (Fin 3) → ℝ, (∀ t, y (t + T) = y t) ∧
-          (∀ t, ‖y t‖ ≤ c * ε) ∧
-          ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → (Fin 3) → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
-          (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) →
-        Periodic.FloquetUnstable (fun t => Jf ε t (y t)) T := by
-  obtain ⟨P, Q, As, hPQ, hQP, hA0, rfl, rfl, hsr⟩ :=
-    stable_modal_three hΩ.ne' hl3 hr hu hur hr3 hu3 hur3 (T := 2 * Real.pi / (2 * Ω))
-      (by positivity)
-  exact orbit_floquet_unstable hb hbp hK hρ hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp hpd
-    (by positivity) hTΩ hPQ hQP As (by rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]) hsr A0' A1
-    hlink hg
 
 end Orbit
 

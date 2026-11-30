@@ -162,14 +162,7 @@ the angle pump (`normalizedPump_eq`) with `|z_δ| |G|` replaced by `|v| |G_V|`. 
           (q.right (conj lam))) lam.im =
       ‖2 * I * (lam.im : ℂ) / q.Dd lam‖ * ‖v‖ * ‖q.GVb w ω (conj lam) lam‖ /
         ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ := by
-  have hΩc : (lam.im : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
-  rw [ParametricResonance.Element.normalizedPump, pumpV_eq, upf_eq lam hΩc hDd]
-  have hK : ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ ≠ 0 := by
-    rw [norm_ne_zero_iff]; exact div_ne_zero (pow_ne_zero _ hΩc) hkω
-  have h2 : ‖(2 : ℂ)‖ = 2 := by norm_num
-  simp only [norm_mul, norm_div, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos hΩ, h2] at hK ⊢
-  field_simp
+  rw [pumpV_eq]; exact q.normalizedPump_upf lam _ _ hΩ hDd hkω
 
 end Coeffs
 

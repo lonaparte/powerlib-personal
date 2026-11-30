@@ -17,19 +17,18 @@ Model boundary.
   the Hopf point) and the grid voltage `V₀ + ε Re{V̂ e^{2jΩt}}`; the variational matrix is taken
   to first order in `ε` (`BlockAveraging.physJ` with zero remainder).
 * The forced response is that of `A₀c` at `2jΩ`; the variational matrix is taken to first order.
-  The nonlinear model with its forced orbit and the `O(ε²)` terms is `VoltageModulationOrbit`.
+  The nonlinear model with its forced orbit and the `O(ε²)` terms is `VoltageModulationSmooth`.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §2.1–§2.2 (first-order averaging, `ε_crit = 4(σ_m/Ω_m)/ĝ_m`), §3
 (VSG core); the voltage excitation is new.
 
 Results.
-* `A0r`, `A0r_map` — the real state matrix; `charP_factor` — at the Hopf point
-  `D(s) = (s + d₂)(s² + Ω²)`.
-* `r3`, `u3`, `cD3`, `r3_cast`, `u3_cast` — the real eigenvectors of the pole `−d₂`;
-  `real_right_of_cast`, `real_left_of_cast`.
+* `charP_factor` — at the Hopf point `D(s) = (s + d₂)(s² + Ω²)`.
+* `r3`, `u3`, `cD3`, `r3_cast`, `u3_cast` — the real eigenvectors of the pole `−d₂`.
 * `hopf_eigendata` — `A r = jΩ r`, `u A = jΩ u`, `u r = 1`, `A r₃ = −d₂ r₃`, `u₃ A = −d₂ u₃`,
-  `u₃ r₃ = 1` with `r = right(jΩ)`, `u = left(jΩ)`.
+  `u₃ r₃ = 1` with `r = right(jΩ)`, `u = left(jΩ)`; `hopf_modal` — the real modal coordinates
+  (`BlockAveraging.stable_modal_three`).
 * `gV` — `g_V = (jΩ/2)(V̂/V₀)(κ₁(3 + 6jβ) + κ₂)/((3 + 6jβ)(1 + jβ))`.
 * `floquet_voltage_stable` — `Re λ₁ < 0`, `|g_V/2| < |λ₁|`: all Floquet multipliers inside the
   unit circle for all small `ε > 0`; `floquet_voltage_unstable` — `|λ₁| < |g_V/2|`: Floquet
@@ -52,13 +51,6 @@ open powerlib.ParametricResonance
 open powerlib.ParametricResonance.BlockAveraging
 
 variable (c : Core)
-
-/-- The real state matrix of the core. -/
-def A0r : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![0, c.ω0, 0; 0, -c.D / (2 * c.H), -1 / (2 * c.H); c.ωc * c.Pδ, 0, -c.ωc]
-
-@[tmio M, powerlib_domain] theorem A0r_map : c.A0r.map (algebraMap ℝ ℂ) = c.A0 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [A0r, A0]
 
 /-- At the Hopf point the characteristic polynomial is `(s + d₂)(s² + Ω²)`. -/
 @[tmio M, powerlib_domain] theorem charP_factor (Ω : ℝ) (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2)
@@ -85,22 +77,6 @@ def u3 : Fin 3 → ℝ :=
 
 @[tmio M, powerlib_domain] theorem u3_cast : (fun i => ((c.u3 i : ℝ) : ℂ)) = c.left (-(c.d2 : ℂ)) := by
   funext i; fin_cases i <;> simp [u3, left, cD3, charD, a]
-
-@[tmio T, powerlib_foundation] theorem real_right_of_cast {A : Matrix (Fin 3) (Fin 3) ℝ}
-    {w : Fin 3 → ℝ} {l : ℝ}
-    (h : A.map (algebraMap ℝ ℂ) *ᵥ (fun i => (w i : ℂ)) = (l : ℂ) • (fun i => (w i : ℂ))) :
-    A *ᵥ w = l • w := by
-  funext i
-  have := congrArg Complex.re (congrFun h i)
-  simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_three] using this
-
-@[tmio T, powerlib_foundation] theorem real_left_of_cast {A : Matrix (Fin 3) (Fin 3) ℝ}
-    {w : Fin 3 → ℝ} {l : ℝ}
-    (h : (fun i => (w i : ℂ)) ᵥ* A.map (algebraMap ℝ ℂ) = (l : ℂ) • (fun i => (w i : ℂ))) :
-    w ᵥ* A = l • w := by
-  funext i
-  have := congrArg Complex.re (congrFun h i)
-  simpa [Matrix.vecMul, dotProduct, Fin.sum_univ_three] using this
 
 /-- The eigen-data of the core at the Hopf point (`a ω_c = Ω²`, `d₀ = d₂ Ω²`): the pair `±jΩ`
 with `r = right(jΩ)`, `u = left(jΩ)`, `u r = 1`, and the real pole `−d₂` with `r₃`, `u₃`,
@@ -137,6 +113,19 @@ with `r = right(jΩ)`, `u = left(jΩ)`, `u r = 1`, and the real pole `−d₂` w
     have h' : ((c.u3 ⬝ᵥ c.r3 : ℝ) : ℂ) = 1 := by
       rw [← h]; simp [dotProduct, Fin.sum_univ_three]
     exact_mod_cast h'
+
+/-- Real modal coordinates of the core at the Hopf point, with the contracting real pole `−d₂`
+(`BlockAveraging.stable_modal_three`): the modal premise of the end-to-end theorems. -/
+@[tmio M, powerlib_domain] theorem hopf_modal {Ω : ℝ} (hΩ : 0 < Ω) (hω0 : c.ω0 ≠ 0)
+    (hH : c.H ≠ 0) (hd2 : 0 < c.d2) (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2)
+    (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2) :
+    ∃ (P : Matrix (Fin 3) (Fin 2 ⊕ Fin 1) ℝ) (Q : Matrix (Fin 2 ⊕ Fin 1) (Fin 3) ℝ)
+      (As : Matrix (Fin 1) (Fin 1) ℝ), P * Q = 1 ∧ Q * P = 1 ∧
+      Q * c.A0r * P = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
+      physLeft Q = c.left (Ω * I) ∧ physRight P = c.right (Ω * I) ∧
+      spectralRadius ℂ ((expS As (2 * Real.pi / (2 * Ω))).map (algebraMap ℝ ℂ)) < 1 := by
+  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
+  exact stable_modal_three hΩ.ne' (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 (by positivity)
 
 /-- The pump `g_V` of a voltage modulation of amplitude `V̂` at `ω = 2Ω` (closed form of
 `pump_voltage_hopf`). -/

@@ -270,8 +270,8 @@ omit d in
   have hc : ((-(Vh / V0 * νP / νK) : ℝ) • forced νδ νP νK) =
       (((-(Vh / V0 * νP / νK) : ℝ) : ℂ)) • forced νδ νP νK := by
     funext i; simp [Complex.real_smul]
-  have hf := forcedV_eq (νδ := νδ) (νP := νP) hνK (((-(Vh / V0 * νP / νK) : ℝ) : ℂ))
-  rw [Linear.characteristicMatrix, Matrix.sub_mulVec, Matrix.smul_mulVec,
+  have hf := congrArg ((((-(Vh / V0 * νP / νK) : ℝ) : ℂ)) • ·) (forced_eq (νδ := νδ) (νP := νP) hνK)
+  rw [← Matrix.mulVec_smul, Linear.characteristicMatrix, Matrix.sub_mulVec, Matrix.smul_mulVec,
     Matrix.one_mulVec] at hf
   rw [hc, show (((2 * 1 : ℝ) : ℂ) * I) = 2 * I by push_cast; ring]
   rw [hf, smul_smul]
