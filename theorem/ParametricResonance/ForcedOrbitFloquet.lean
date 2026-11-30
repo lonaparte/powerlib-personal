@@ -55,7 +55,7 @@ namespace powerlib.ParametricResonance.ForcedOrbit
 open Complex Matrix Set Filter Topology
 open scoped Matrix.Norms.Operator
 open TwoToOne (base)
-open NormalForm (rot quarter)
+open _root_.powerlib.ParametricResonance.NormalForm (rot quarter)
 open BlockAveraging (expS modX physJ physJR physLeft physRight physical_stable_R
   physical_unstable_R eventually_lt_nhdsGT modalP modalQ modal_three norm_expS_one hasDerivAt_expS
   expS_comm expS_mul_neg)

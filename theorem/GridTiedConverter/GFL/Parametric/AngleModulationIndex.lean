@@ -337,11 +337,11 @@ forced orbit for all small `ε > 0`. -/
 frozen PLL block, `z₁⁽¹⁾ = −s²/L_PLL(s)` (`PLLBlock.transfer_pllBlock`): the relative-angle
 response is the negative PLL sensitivity. -/
 @[tmio M, powerlib_domain] theorem zc_decoupled (hG : p.Gam = 0) {s : ℂ} (hL : p.Ldc s ≠ 0)
-    (hP : PLLBlock.LPLL p.vd0 p.kp p.ki s ≠ 0) :
+    (hP : PLL.loopPoly p.vd0 p.kp p.ki s ≠ 0) :
     p.zc s 0 = Linear.transfer (PLLBlock.pllBlock p.vd0 p.kp p.ki) s 0 0 := by
   rw [PLLBlock.transfer_pllBlock _ _ _ hP]
   simp only [zc, Matrix.cons_val_zero, p.Dg_decoupled hG]
-  simp only [PLLBlock.LPLL, PLL.loopPoly] at hP ⊢
+  simp only [PLL.loopPoly] at hP ⊢
   field_simp
 
 /-- At no load (`i_{d0} = 0`) the angle variation does not reach the dc loop (`A₃₁ = 0`, so
