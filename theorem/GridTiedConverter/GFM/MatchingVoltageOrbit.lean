@@ -261,7 +261,7 @@ modal coordinates from the eigenvectors and a basis of the stable subspace. -/
       (Vh : ℂ) • (fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ)) ∧
     ∃ (P : Matrix (Fin 4) (Fin 2 ⊕ Fin 2) ℝ) (Q : Matrix (Fin 2 ⊕ Fin 2) (Fin 4) ℝ),
       P * Q = 1 ∧ Q * P = 1 ∧
-      Q * matX F q0 * P = Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As ∧
+      Q * matX F q0 * P = Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As ∧
       ParametricResonance.BlockAveraging.physLeft Q = u ∧
       ParametricResonance.BlockAveraging.physRight P = r := by
   intro F q0
@@ -412,7 +412,7 @@ constructed from the eigenvectors, and the stable part enters through the spectr
     ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
       _ hsr
   have hA0' : Q * matX (d.mfield ixV (d.G + ixV (δ0, V0))) (d.meq ixV δ0 V0, V0) * P =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
     (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0)
@@ -466,7 +466,7 @@ instability. -/
     ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
       _ hsr
   have hA0' : Q * matX (d.mfield ixV (d.G + ixV (δ0, V0))) (d.meq ixV δ0 V0, V0) * P =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
     (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0)

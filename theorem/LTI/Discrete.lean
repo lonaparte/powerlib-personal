@@ -20,7 +20,8 @@ Scope.
   it quantifies real constants, so it is written out in each statement that uses it rather
   than defined (single-semantics rule).
 * `SchurStable Φ` is stated through complex eigenpairs of the complexification, exactly like
-  `LinearSystems.IsHurwitz`.  `schurStable_iff_spectralRadius_lt_one` connects it with the
+  `LinearSystems.IsHurwitz`; it is invariant under negation (`schurStable_neg_iff`).
+  `schurStable_iff_spectralRadius_lt_one` connects it with the
   Banach-algebra spectral radius, through `mem_spectrum_iff_exists_eigvec` (the spectrum of a
   complex matrix over any finite index type is its set of eigenvalues).
 * These are general mathematics: foundation results.
@@ -42,7 +43,8 @@ Results (all trajectory-level, for every initial state).
   (`theorem/Averaging/SwitchedStability.lean`) and the linearization of maps
   (`theorem/Map/Linearization.lean`).
 * Matrix powers on any finite index type (`L∞` operator norm): `norm_map_algebraMap`
-  (complexification preserves the norm), `norm_pow_le_norm_one_mul`, `exists_pow_norm_lt_one`
+  (complexification preserves the norm, rectangular matrices), `entry_le_opNorm` (entries are
+  bounded by the norm), `norm_pow_le_norm_one_mul`, `exists_pow_norm_lt_one`
   (spectral radius `< 1` of the complexification gives a contractive power, through the
   LeanForControl Gelfand-formula lemma) and `exists_pow_norm_le_exp` (a contractive power gives
   `‖P ^ n‖ ≤ C e^{-γ n}`); used by the Floquet criterion `theorem/Periodic/Floquet.lean`.
@@ -93,6 +95,16 @@ def response (m : Model n) (initial : State n) (k : ℕ) : State n :=
 /-- Schur stability: every complex eigenvalue lies in the open unit disk. -/
 def SchurStable (Φ : Matrix (Fin n) (Fin n) ℝ) : Prop :=
   ∀ (μ : ℂ) (v : Fin n → ℂ), v ≠ 0 → Φ.map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1
+
+/-- Schur stability is invariant under negation: the eigenvalues of `−Φ` are those of `Φ`
+negated. -/
+@[tmio T, powerlib_foundation] theorem schurStable_neg_iff (Φ : Matrix (Fin n) (Fin n) ℝ) :
+    SchurStable (-Φ) ↔ SchurStable Φ := by
+  have key : ∀ Q : Matrix (Fin n) (Fin n) ℝ, SchurStable Q → SchurStable (-Q) := by
+    intro Q hQ μ v hv h
+    rw [Matrix.map_neg _ (map_neg _), Matrix.neg_mulVec, neg_eq_iff_eq_neg, ← neg_smul] at h
+    simpa using hQ (-μ) v hv h
+  exact ⟨fun h => by simpa using key _ h, key Φ⟩
 
 section Spectral
 
@@ -199,10 +211,26 @@ open scoped Matrix.Norms.Operator
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-@[tmio T, powerlib_foundation] theorem norm_map_algebraMap (P : Matrix X X ℝ) :
-    ‖P.map (algebraMap ℝ ℂ)‖ = ‖P‖ := by
+@[tmio T, powerlib_foundation] theorem norm_map_algebraMap {m n : Type*} [Fintype m] [Fintype n]
+    (P : Matrix m n ℝ) : ‖P.map (algebraMap ℝ ℂ)‖ = ‖P‖ := by
   rw [Matrix.linfty_opNorm_def, Matrix.linfty_opNorm_def]
   simp [Complex.nnnorm_real]
+
+/-- An entry is bounded by the operator `L∞` norm (rectangular, any normed field). -/
+@[tmio T, powerlib_foundation] theorem entry_le_opNorm {m n 𝕜 : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] [NormedField 𝕜] (M : Matrix m n 𝕜) (i : m) (j : n) : ‖M i j‖ ≤ ‖M‖ := by
+  have h := linfty_opNorm_mulVec M (Pi.single j 1)
+  have h1 : ‖(Pi.single j (1 : 𝕜) : n → 𝕜)‖ ≤ 1 := by
+    refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun k => ?_
+    by_cases hk : k = j
+    · subst hk; simp
+    · simp [hk]
+  have h2 : ‖M i j‖ ≤ ‖M *ᵥ Pi.single j 1‖ := by
+    have := norm_le_pi_norm (M *ᵥ Pi.single j (1 : 𝕜)) i
+    simpa [mulVec_single] using this
+  calc ‖M i j‖ ≤ ‖M‖ * ‖(Pi.single j (1 : 𝕜) : n → 𝕜)‖ := h2.trans h
+    _ ≤ ‖M‖ * 1 := by gcongr
+    _ = ‖M‖ := mul_one _
 
 @[tmio T, powerlib_foundation] theorem norm_pow_le_norm_one_mul {Q : Matrix X X ℝ} (k : ℕ) :
     ‖Q ^ k‖ ≤ ‖(1 : Matrix X X ℝ)‖ * ‖Q‖ ^ k := by
@@ -226,10 +254,7 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
   · obtain ⟨m, hm, hlt⟩ := exists_pow_norm_lt_one_of_spectralRadius_lt_one
       (P.map (algebraMap ℝ ℂ)) hρ
     refine ⟨m, hm, ?_⟩
-    have hmap : (P ^ m).map (algebraMap ℝ ℂ) = (P.map (algebraMap ℝ ℂ)) ^ m := by
-      have h := map_pow ((algebraMap ℝ ℂ).mapMatrix (m := X)) P m
-      simpa [RingHom.mapMatrix_apply] using h
-    rw [← norm_map_algebraMap, hmap]
+    rw [← norm_map_algebraMap, Matrix.map_pow]
     exact hlt
 
 /-- A contractive power gives geometric decay of all powers (`norm_pow_le_of_block` with

@@ -92,7 +92,7 @@ with all Floquet multipliers inside the unit circle. -/
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX p.vfield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [p.matX_vfield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   exact PortDisturbance.orbit_phasor_port_stable (p.contDiffAt_vfield (by simp [xs]))
     (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ
@@ -130,7 +130,7 @@ with all Floquet multipliers inside the unit circle. -/
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX p.vfield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [p.matX_vfield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   exact PortDisturbance.orbit_phasor_port_unstable (p.contDiffAt_vfield (by simp [xs]))
     (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ
@@ -166,7 +166,7 @@ stable case the forced orbit is locally exponentially stable. -/
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX p.vfield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [p.matX_vfield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   exact PortDisturbance.orbit_phasor_port_exp_stable (p.contDiffAt_vfield (by simp [xs]))
     (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ

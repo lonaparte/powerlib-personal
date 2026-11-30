@@ -897,7 +897,7 @@ end Phasor
 section EndToEnd
 
 open ForcedOrbit
-open TwoToOne (base)
+open Transform (complexSymm)
 open BlockAveraging (expS physLeft physRight)
 open scoped Matrix.Norms.Operator
 
@@ -949,7 +949,7 @@ Floquet multiplier lies inside the unit circle. -/
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
     {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - (((ω : ℂ) * I) * θ) • ofv e)
@@ -981,7 +981,7 @@ Floquet multiplier lies inside the unit circle. -/
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
     {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - (((ω : ℂ) * I) * θ) • ofv e)
@@ -1012,7 +1012,7 @@ stable case the forced orbit is locally exponentially stable. -/
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
     {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) - (((ω : ℂ) * I) * θ) • ofv e)
@@ -1140,7 +1140,7 @@ end EndToEnd
 section Slice
 
 open ForcedOrbit
-open TwoToOne (base)
+open Transform (complexSymm)
 open BlockAveraging (expS physLeft physRight)
 open scoped Matrix.Norms.Operator
 
@@ -1213,7 +1213,7 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
     {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) + θ • ofv (fderiv ℝ H (x0, ![u0, 0]) (0, uAng)))
@@ -1245,7 +1245,7 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
     {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) + θ • ofv (fderiv ℝ H (x0, ![u0, 0]) (0, uAng)))
@@ -1275,7 +1275,7 @@ chart `Φ`: the response `z` of the absolute frame solves `(jωI − A₀) z = v
     {Φ : (W → ℝ) → Fin 2 → ℝ} (hΦ : ContDiffAt ℝ 3 Φ 0) (hΦ0 : Φ 0 = ![u0, 0])
     {w : W → ℂ} {v θ : ℂ} (hvθ : linCV (fderiv ℝ Φ 0) w = gridSrc v θ) {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX G (x0, u0) * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX G (x0, u0)).map (algebraMap ℝ ℂ) *ᵥ z =
       v • ofv (fderiv ℝ G (x0, u0) (0, 1)) + θ • ofv (fderiv ℝ H (x0, ![u0, 0]) (0, uAng)))

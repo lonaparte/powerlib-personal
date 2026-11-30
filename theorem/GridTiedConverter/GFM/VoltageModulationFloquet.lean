@@ -1,5 +1,5 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQV
-import theorem.ParametricResonance.BlockAveragingDetuned
+import theorem.ParametricResonance.BlockAveragingPhysical
 
 /-! # Floquet stability of the voltage-modulated synchronizing core
 
@@ -15,7 +15,7 @@ Model boundary.
 * `VoltageModulation.Core` at the Hopf point `a ω_c = Ω²`, `d₀ = d₂Ω²` (`A0r`): pair `±jΩ`, real
   pole `−d₂ < 0`. The family `A₀(ε) = A₀c + ε A₀'` (any real `A₀'`: damping and detuning away from
   the Hopf point) and the grid voltage `V₀ + ε Re{V̂ e^{2jΩt}}`; the variational matrix is taken
-  to first order in `ε` (`BlockAveraging.physJ`).
+  to first order in `ε` (`BlockAveraging.physJ` with zero remainder).
 * The forced response is that of `A₀c` at `2jΩ`; the variational matrix is taken to first order.
   The nonlinear model with its forced orbit and the `O(ε²)` terms is `VoltageModulationOrbit`.
 
@@ -157,7 +157,7 @@ forced response. With `λ₁ = u A₀' r` (first-order shift of the critical eig
     (hg : ‖c.gV V0 Ω V / 2‖ ^ 2 <
       ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 3 → ℂ), v ≠ 0 →
-      (Periodic.monodromy (physJ c.A0r A0' (c.A1 (c.forcedVδ (2 * Ω * I) V) V) (2 * Ω) ε)
+      (Periodic.monodromy (physJ c.A0r A0' (c.A1 (c.forcedVδ (2 * Ω * I) V) V) 0 (2 * Ω) ε)
           (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hp := c.pump_voltage_hopf V0 Ω V hPδ hV0 hH hΩ.ne' hd2.ne' hH1 hH2
@@ -165,7 +165,10 @@ forced response. With `λ₁ = u A₀' r` (first-order shift of the critical eig
   have hg' : ‖c.left (Ω * I) ⬝ᵥ (c.A1 (c.forcedVδ (2 * Ω * I) V) V *ᵥ star (c.right (Ω * I))) / 2‖ ^ 2 <
       ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2 := by
     rw [hp]; exact hg
-  exact three_stable hΩ (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 A0' _ hs hg'
+  exact three_stable hΩ (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 A0' _ 0 one_pos
+    (fun _ _ _ => continuous_zero) (CR := 0) (fun _ _ _ _ => by
+      simp [Matrix.linfty_opNorm_def, Finset.sup_const Finset.univ_nonempty])
+    hs hg'
 
 /-- Parametric instability of the voltage-modulated core: `|λ₁| < |g_V/2|` gives Floquet
 instability of the complete three-state system for all small `ε > 0`. -/
@@ -176,14 +179,18 @@ instability of the complete three-state system for all small `ε > 0`. -/
     (hg : ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2 <
       ‖c.gV V0 Ω V / 2‖ ^ 2) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
-      (physJ c.A0r A0' (c.A1 (c.forcedVδ (2 * Ω * I) V) V) (2 * Ω) ε) (2 * Real.pi / (2 * Ω)) := by
+      (physJ c.A0r A0' (c.A1 (c.forcedVδ (2 * Ω * I) V) V) 0 (2 * Ω) ε)
+      (2 * Real.pi / (2 * Ω)) := by
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hp := c.pump_voltage_hopf V0 Ω V hPδ hV0 hH hΩ.ne' hd2.ne' hH1 hH2
   rw [Element.pump] at hp
   have hg' : ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2 <
       ‖c.left (Ω * I) ⬝ᵥ (c.A1 (c.forcedVδ (2 * Ω * I) V) V *ᵥ star (c.right (Ω * I))) / 2‖ ^ 2 := by
     rw [hp]; exact hg
-  exact three_unstable hΩ (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 A0' _ hg'
+  exact three_unstable hΩ (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 A0' _ 0 one_pos
+    (fun _ _ _ => continuous_zero) (CR := 0) (fun _ _ _ _ => by
+      simp [Matrix.linfty_opNorm_def, Finset.sup_const Finset.univ_nonempty])
+    hg'
 
 end Core
 end VoltageModulation

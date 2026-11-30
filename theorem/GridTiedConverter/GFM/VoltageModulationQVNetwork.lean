@@ -420,7 +420,7 @@ response at `2jΩ`. Then `Re λ₁ < 0` and `|g_V/2| < |λ₁|` (`g_V = u A₁(z
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz' : (((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
       (matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
@@ -465,7 +465,7 @@ response at `2jΩ`. Then `Re λ₁ < 0` and `|g_V/2| < |λ₁|` (`g_V = u A₁(z
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz' : (((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
       (matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
@@ -508,7 +508,7 @@ nonlinear driven system. -/
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz' : (((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
       (matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ

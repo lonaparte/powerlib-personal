@@ -43,10 +43,10 @@ Results.
   coordinates from `r`, `u` (`u r = 1`) and a basis `W` of an invariant complement with left
   inverse `W'` annihilating the pair (`A W = W A_s`, `W' W = I`, `u W = 0`, `W' r = 0`).
 * `ofv`, `matX_of_lift`, `fderivW_of_lift`, `hasDerivAt_matX_line`, `smDx_of_lift`,
-  `smM1_of_lift`, `DxC_of_lift`, `hasDerivAt_conj_entries`, `hasDerivAt_mulVec_c` — the derivatives
-  from complexified directional derivatives (eventually along the line for the second
-  derivatives); `matX_of_line`, `fderivW_of_line`, `smDx_of_line`, `smM1_of_line` — the real
-  versions.
+  `smM1_of_lift`, `DxC_of_lift`, `hasDerivAt_conj_entries` — the derivatives
+  from complexified directional derivatives (`Dynamics.hasDerivAt_mulVec` over `ℂ`; eventually
+  along the line for the second derivatives); `matX_of_line`, `fderivW_of_line`, `smDx_of_line`,
+  `smM1_of_line` — the real versions.
 
 Corrections.
 None: an extension (the first-order criterion for the actual forced orbit of a smooth model).
@@ -59,8 +59,9 @@ noncomputable section
 namespace powerlib.ParametricResonance.ForcedOrbit
 open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
-open TwoToOne (base)
-open BlockAveraging (expS modX physLeft physRight modalP modalQ modal_three norm_expS_one)
+open Transform (complexSymm)
+open TwoToOne (modReal)
+open BlockAveraging (expS physLeft physRight modalP modalQ modal_three norm_expS_one)
 
 /-! ### Taylor estimates from a locally Lipschitz derivative -/
 
@@ -357,7 +358,7 @@ def smA1 (F : (X → ℝ) × ℝ → X → ℝ) (q0 : (X → ℝ) × ℝ) (Vh : 
       Continuous (smDu F q0 Vh ω A0') ∧
       (∀ t, harm z ω (t + 2 * Real.pi / ω) = harm z ω t) ∧
       (∀ t, HasDerivAt (harm z ω) (matX F q0 *ᵥ harm z ω t + smB F q0 Vh ω t) t) ∧
-      ∀ t, smDx F q0 (harm z ω t) + smDu F q0 Vh ω A0' t = A0' + modX (smA1 F q0 Vh z) ω t := by
+      ∀ t, smDx F q0 (harm z ω t) + smDu F q0 Vh ω A0' t = A0' + modReal (smA1 F q0 Vh z) ω t := by
   have e : ∀ t, ω * (t + 2 * Real.pi / ω) = ω * t + 2 * Real.pi := fun t => by field_simp
   have hbh : ∀ t, harm ((Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ)) ω t =
       smB F q0 Vh ω t := fun t => by
@@ -367,10 +368,10 @@ def smA1 (F : (X → ℝ) × ℝ → X → ℝ) (q0 : (X → ℝ) × ℝ) (Vh : 
     by unfold smDu; fun_prop, fun t => harm_periodic z hω t, fun t => ?_, fun t => ?_⟩
   · have h := harm_hasDerivAt hz t
     rwa [hbh] at h
-  · rw [Dx_harm, smA1, modX_add, smDu]
-    have hm : modX ((Vh : ℂ) • (smM1 F q0).map (algebraMap ℝ ℂ)) ω t =
+  · rw [Dx_harm, smA1, modReal_add, smDu]
+    have hm : modReal ((Vh : ℂ) • (smM1 F q0).map (algebraMap ℝ ℂ)) ω t =
         (Vh * Real.cos (ω * t)) • smM1 F q0 := by
-      ext i j; simp [modX]; ring
+      ext i j; simp [modReal, NormalForm.pumpRe]; ring
     rw [hm]; abel
 
 /-- End-to-end for a `C³` vector field, stability. `F(x₀, w₀) = 0`, drive `w₀ + ε V̂ cos ωt`,
@@ -383,7 +384,7 @@ unit circle. -/
     [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ}
     {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
       (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
@@ -414,7 +415,7 @@ unit circle. -/
     [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ}
     {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
       (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
@@ -464,7 +465,7 @@ real pole `λ₃ < 0`; drive at `2Ω`). -/
   obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
   have hω : 0 < 2 * Ω := by linarith
   have hA0 : modalQ u u3 * matX F q0 * modalP r r3 =
-      fromBlocks (base 0 (2 * Ω / 2)) 0 0 !![l3] := by
+      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
     rw [norm_expS_one, Real.exp_lt_one_iff]
@@ -496,7 +497,7 @@ real pole `λ₃ < 0`; drive at `2Ω`). -/
   obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
   have hω : 0 < 2 * Ω := by linarith
   have hA0 : modalQ u u3 * matX F q0 * modalP r r3 =
-      fromBlocks (base 0 (2 * Ω / 2)) 0 0 !![l3] := by
+      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
     rw [norm_expS_one, Real.exp_lt_one_iff]
@@ -549,7 +550,7 @@ def basisQ (u : X → ℂ) (W' : Matrix Y X ℝ) : Matrix (Fin 2 ⊕ Y) X ℝ :=
 /-- Modal coordinates of any real matrix with the simple pair `±jΩ` (eigenvectors `r`, `u`,
 `u r = 1`) and an invariant complement spanned by `W` (`A W = W A_s`) with left inverse `W'` (`W' W = I`)
 annihilating the critical pair (`u W = 0`, `W' r = 0`): `Q P = I`, `P Q = I`,
-`Q A P = diag(base(0, Ω), A_s)`, `(ℓ, 0) Q = u`, `P (r₀, 0) = r`. -/
+`Q A P = diag(complexSymm(0, Ω), A_s)`, `(ℓ, 0) Q = u`, `P (r₀, 0) = r`. -/
 @[tmio T, powerlib_foundation] theorem modal_of_basis (e : X ≃ Fin 2 ⊕ Y) {A : Matrix X X ℝ}
     {Ω : ℝ} (hΩ : Ω ≠ 0) {r u : X → ℂ}
     (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
@@ -558,7 +559,7 @@ annihilating the critical pair (`u W = 0`, `W' r = 0`): `Q P = I`, `P Q = I`,
     (hWW : W' * W = 1) (huW : u ᵥ* W.map (algebraMap ℝ ℂ) = 0)
     (hWr : W'.map (algebraMap ℝ ℂ) *ᵥ r = 0) :
     basisQ u W' * basisP r W = 1 ∧ basisP r W * basisQ u W' = 1 ∧
-      basisQ u W' * A * basisP r W = fromBlocks (TwoToOne.base 0 Ω) 0 0 As ∧
+      basisQ u W' * A * basisP r W = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
       physLeft (basisQ u W') = u ∧ physRight (basisP r W) = r := by
   obtain ⟨hx, hy⟩ := real_right_eig_gen hr
   obtain ⟨hp, hq⟩ := real_left_eig_gen hu
@@ -627,12 +628,12 @@ annihilating the critical pair (`u W = 0`, `W' r = 0`): `Q P = I`, `P Q = I`,
   have hQP : basisQ u W' * basisP r W = 1 := by
     rw [basisQ, basisP, ← hPc, ← hQc, Matrix.fromRows_mul_fromCols, hQP1, hQW, hWP, hWW,
       fromBlocks_one]
-  have hAPc : A * Pc = Pc * TwoToOne.base 0 Ω := by
+  have hAPc : A * Pc = Pc * Transform.complexSymm 0 Ω := by
     ext i b
     have hxi := congrFun hx i
     have hyi := congrFun hy i
     simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at hxi hyi
-    fin_cases b <;> simp [hPc, Matrix.mul_apply, TwoToOne.base, Fin.sum_univ_two, hxd, hyd]
+    fin_cases b <;> simp [hPc, Matrix.mul_apply, Transform.complexSymm, Fin.sum_univ_two, hxd, hyd]
       at hxi hyi ⊢ <;> linarith
   refine ⟨hQP, (Matrix.mul_eq_one_comm_of_equiv e.symm).1 hQP, ?_, ?_, ?_⟩
   · rw [Matrix.mul_assoc, basisP, Matrix.mul_fromCols, ← hPc, hAPc, hW, basisQ, ← hQc,
@@ -778,15 +779,6 @@ omit [DecidableEq X] in
   refine HasDerivAt.fun_sum fun k _ => ?_
   refine HasDerivAt.mul_const (HasDerivAt.fun_sum fun l _ => ?_) _
   exact (hM l k).const_mul _
-
-omit [DecidableEq X] in
-/-- Derivative of `M v(s)`. -/
-@[tmio T, powerlib_foundation] theorem hasDerivAt_mulVec_c {G : ℝ → X → ℂ} {G' : X → ℂ} {s : ℝ}
-    (M : Matrix X X ℂ) (h : HasDerivAt G G' s) :
-    HasDerivAt (fun s => M *ᵥ G s) (M *ᵥ G') s := by
-  refine hasDerivAt_pi.2 fun i => ?_
-  simp only [Matrix.mulVec, dotProduct]
-  exact HasDerivAt.fun_sum fun k _ => (hasDerivAt_pi.1 h k).const_mul _
 
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] theorem map_ofReal_mulVec_ofv (M : Matrix X X ℝ) (y : X → ℝ) :

@@ -96,8 +96,9 @@ def rSpec (A : Matrix (Fin n) (Fin n) ℝ) (S : Set ℂ) : Submodule ℝ (Fin n 
 
 /-! ## Conjugation -/
 
-@[tmio T, powerlib_foundation] theorem complexify_mulVec_star (A : Matrix (Fin n) (Fin n) ℝ)
-    (v : Fin n → ℂ) :
+/-- A complexified real matrix commutes with conjugation (rectangular, any finite index types). -/
+@[tmio T, powerlib_foundation] theorem complexify_mulVec_star {m k : Type*} [Fintype k]
+    (A : Matrix m k ℝ) (v : k → ℂ) :
     A.map (algebraMap ℝ ℂ) *ᵥ star v = star (A.map (algebraMap ℝ ℂ) *ᵥ v) := by
   funext i
   simp [Matrix.mulVec, dotProduct]

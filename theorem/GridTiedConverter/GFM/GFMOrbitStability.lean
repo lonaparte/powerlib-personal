@@ -246,7 +246,7 @@ variable (d : MatchingCore)
     ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
       _ hsr
   have hA0' : Q * matX (d.mfield ixV (d.G + ixV (δ0, V0))) (d.meq ixV δ0 V0, V0) * P =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
     (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0)

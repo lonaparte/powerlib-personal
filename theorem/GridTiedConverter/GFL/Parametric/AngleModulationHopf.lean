@@ -319,7 +319,7 @@ forced orbit with all Floquet multipliers inside the unit circle. -/
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX p.afield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [p.matX_afield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := p.hz_afield hsd (ω := 2 * Ω) hD2
   have hA1 := p.smA1_afield hsd (p.zc (((2 * Ω : ℝ) : ℂ) * I))
@@ -360,7 +360,7 @@ forced orbit with all Floquet multipliers inside the unit circle. -/
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX p.afield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [p.matX_afield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := p.hz_afield hsd (ω := 2 * Ω) hD2
   have hA1 := p.smA1_afield hsd (p.zc (((2 * Ω : ℝ) : ℂ) * I))
@@ -399,7 +399,7 @@ locally exponentially stable for the nonlinear driven system. -/
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX p.afield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [p.matX_afield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := p.hz_afield hsd (ω := 2 * Ω) hD2
   have hA1 := p.smA1_afield hsd (p.zc (((2 * Ω : ℝ) : ℂ) * I))

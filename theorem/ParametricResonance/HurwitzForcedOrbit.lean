@@ -29,8 +29,8 @@ Results.
   `y = ε Re{z e^{jωt}} + O(ε²)`.
 * `slow_det`, `slow_re_max`: the characteristic polynomial `(μ + σ)² + Δ² − ε²|g|²/4`. Its largest
   real part is `−σ + √(ε²|g|²/4 − Δ²)`, attained by a root.
-* `slow_growth_iff`, `slow_crit_tuned`: `Re μ₊ > 0 ⟺ ε𝒜 > 1` with `𝒜 = |g|/(2√(σ² + Δ²))`;
-  at exact tuning `ε_crit = 2σ/|g|`.
+* `slow_growth_iff`, `slow_crit_tuned`: `Re μ₊ > 0 ⟺ ε𝒜 > 1` with `𝒜 = |g|/(2√(σ² + Δ²))`
+  (the threshold arithmetic `lt_norm_half_sq_iff`); at exact tuning `ε_crit = 2σ/|g|`.
 
 Corrections.
 None.
@@ -43,7 +43,8 @@ noncomputable section
 namespace powerlib.ParametricResonance.ForcedOrbit
 open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
-open BlockAveraging (expS modX)
+open TwoToOne (modReal)
+open BlockAveraging (expS)
 
 /-- For a Hurwitz matrix `A` and `T > 0`, `I − e^{TA}` is invertible: the monodromy of the linear
 part has no multiplier `1`. -/
@@ -119,7 +120,7 @@ Jacobian is `A₀ + ε Re{A₁ e^{jωt}} + O(ε²)`, `A₁ = smA1` the modulatio
     ∃ K ε2, 0 ≤ K ∧ 0 < ε2 ∧ ∀ ε, 0 ≤ ε → ε ≤ ε2 → ∀ (t : ℝ) (y : X → ℝ), ‖y‖ ≤ c * ε →
       ‖y - ε • harm z ω t‖ ≤ C * ε ^ 2 →
       ‖matX F (q0.1 + y, q0.2 + ε * (Vh * Real.cos (ω * t))) - matX F q0 -
-        ε • modX (smA1 F q0 Vh z) ω t‖ ≤ K * ε ^ 2 := by
+        ε • modReal (smA1 F q0 Vh z) ω t‖ ≤ K * ε ^ 2 := by
   obtain ⟨-, ρ, ε0, KJ, KD, -, hρ, hε0, hKJ, hKD, -, -, -, hDx, -, hJ⟩ :=
     smooth_estimates hF hF0 Vh ω 0
   obtain ⟨-, -, -, -, -, -, hlink⟩ := smooth_link F q0 hω hz 0
@@ -136,11 +137,11 @@ Jacobian is `A₀ + ε Re{A₁ e^{jωt}} + O(ε²)`, `A₁ = smA1` the modulatio
   have hj := hJ ε hε hε0' t y hyρ
   have hl := hlink t
   have key : matX F (q0.1 + y, q0.2 + ε * (Vh * Real.cos (ω * t))) - matX F q0 -
-      ε • modX (smA1 F q0 Vh z) ω t =
+      ε • modReal (smA1 F q0 Vh z) ω t =
       (smJ F q0 Vh ω 0 ε t y - matX F q0 - smDx F q0 y - ε • smDu F q0 Vh ω 0 t) +
         smDx F q0 (y - ε • harm z ω t) := by
     rw [map_sub, map_smul]
-    have e2 : modX (smA1 F q0 Vh z) ω t = smDx F q0 (harm z ω t) + smDu F q0 Vh ω 0 t := by
+    have e2 : modReal (smA1 F q0 Vh z) ω t = smDx F q0 (harm z ω t) + smDu F q0 Vh ω 0 t := by
       rw [hl, zero_add]
     rw [e2, smJ, smul_zero, add_zero, smul_add]
     abel
@@ -212,19 +213,14 @@ square root of a negative number read as `0`), attained by `μ₊`. -/
     0 < -σ + Real.sqrt (ε ^ 2 * ‖g‖ ^ 2 / 4 - Δ ^ 2) ↔
       1 < ε * (‖g‖ / (2 * Real.sqrt (σ ^ 2 + Δ ^ 2))) := by
   have hs : 0 < Real.sqrt (σ ^ 2 + Δ ^ 2) := Real.sqrt_pos.2 (by positivity)
+  have hn : ‖(ε : ℂ) * g / 2‖ ^ 2 = ε ^ 2 * ‖g‖ ^ 2 / 4 := by
+    rw [norm_div, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε, Complex.norm_two]; ring
   have e1 : (0 < -σ + Real.sqrt (ε ^ 2 * ‖g‖ ^ 2 / 4 - Δ ^ 2)) ↔
       σ < Real.sqrt (ε ^ 2 * ‖g‖ ^ 2 / 4 - Δ ^ 2) := by
     constructor <;> intro h <;> linarith
-  rw [e1, Real.lt_sqrt hσ.le, mul_div_assoc', one_lt_div (by positivity)]
-  constructor
-  · intro h
-    have h1 : (2 * Real.sqrt (σ ^ 2 + Δ ^ 2)) ^ 2 < (ε * ‖g‖) ^ 2 := by
-      rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity)]; nlinarith
-    exact lt_of_pow_lt_pow_left₀ 2 (by positivity) h1
-  · intro h
-    have h1 := pow_lt_pow_left₀ h (by positivity) two_ne_zero
-    rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity)] at h1
-    nlinarith
+  rw [e1, Real.lt_sqrt hσ.le, mul_div_assoc', one_lt_div (by positivity),
+    ← lt_norm_half_sq_iff hε (by positivity) g, hn]
+  constructor <;> intro h <;> linarith
 
 /-- At exact tuning the threshold is `ε_crit = 2σ/|g|`. -/
 @[tmio T, powerlib_foundation] theorem slow_crit_tuned {σ : ℝ} (g : ℂ) (hσ : 0 < σ) :

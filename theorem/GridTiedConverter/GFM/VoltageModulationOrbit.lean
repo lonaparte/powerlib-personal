@@ -364,7 +364,7 @@ def orbDu (δ0 V0 Vh ω : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ) (t : ℝ) : Ma
           p.orbB δ0 V0 Vh (2 * Ω) t) t) ∧
       (∀ t, p.orbDx δ0 V0 (harm ((p.core δ0 V0).forcedV (2 * Ω * I) Vh) (2 * Ω) t) +
           p.orbDu δ0 V0 Vh (2 * Ω) A0' t =
-        A0' + BlockAveraging.modX ((p.core δ0 V0).A1 ((p.core δ0 V0).forcedVδ (2 * Ω * I) Vh) Vh)
+        A0' + TwoToOne.modReal ((p.core δ0 V0).A1 ((p.core δ0 V0).forcedVδ (2 * Ω * I) Vh) Vh)
           (2 * Ω) t) ∧
       (p.core δ0 V0).left (Ω * I) ⬝ᵥ ((p.core δ0 V0).A1 ((p.core δ0 V0).forcedVδ (2 * Ω * I) Vh)
           Vh *ᵥ star ((p.core δ0 V0).right (Ω * I))) = (p.core δ0 V0).gV V0 Ω Vh := by
@@ -374,7 +374,7 @@ def orbDu (δ0 V0 Vh ω : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ) (t : ℝ) : Ma
   have hω : 0 < 2 * Ω := by linarith
   have hA0 : BlockAveraging.modalQ (cr.left (Ω * I)) cr.u3 * cr.A0r *
       BlockAveraging.modalP (cr.right (Ω * I)) cr.r3 =
-      fromBlocks (TwoToOne.base 0 (2 * Ω / 2)) 0 0 !![-cr.d2] := by
+      fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 !![-cr.d2] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hq : ‖BlockAveraging.expS (!![-cr.d2] : Matrix (Fin 1) (Fin 1) ℝ)
       (2 * Real.pi / (2 * Ω))‖ < 1 := by
@@ -402,7 +402,8 @@ def orbDu (δ0 V0 Vh ω : ℝ) (A0' : Matrix (Fin 3) (Fin 3) ℝ) (t : ℝ) : Ma
     have hPδV : (p.core δ0 V0).PδV = cr.PδV := rfl
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [orbDx, orbDu, E20, harm, Core.forcedV, Core.A1, BlockAveraging.modX, hωc, hPδδ,
+      simp [orbDx, orbDu, E20, harm, Core.forcedV, Core.A1, TwoToOne.modReal, NormalForm.pumpRe,
+        hωc, hPδδ,
         hPδV]
     ring
   · have hp := cr.pump_voltage_hopf V0 Ω Vh hPδ hV0 hH hΩ.ne' hd2.ne' hH1 hH2

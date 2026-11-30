@@ -1,9 +1,9 @@
 import theorem.ParametricResonance.ForcedOrbit
-import theorem.ParametricResonance.BlockAveragingRemainder
+import theorem.ParametricResonance.BlockAveragingPhysical
 
 /-! # Floquet multipliers of the variational equation along the forced orbit
 
-Composition of `ForcedOrbit` with `BlockAveragingRemainder`. For a forced system whose Jacobian
+Composition of `ForcedOrbit` with `BlockAveragingPhysical`. For a forced system whose Jacobian
 satisfies `J_ε(t, y) = A + D_x y + ε D_u(t) + O(‖y‖² + ε²)`, the variational matrix along the forced
 orbit is `A + ε(D_x y_p + D_u) + ε² R_ε(t)` with `R_ε` continuous and uniformly bounded; with the
 first-order orbit `y_p = Re{z e^{jωt}}` and `D_u = A₀' + Re{G e^{jωt}}` this is
@@ -33,11 +33,11 @@ Results.
 * `jacRem`, `jacRem_eq`, `jacRem_bound`, `continuous_jacRem` — the remainder of the variational
   matrix along an orbit and its bound `K_J(c² + 1) + K_D C`.
 * `harm`, `continuous_harm`, `harm_periodic`, `harm_hasDerivAt` (`Re{z e^{jωt}}` solves
-  `ẏ = A y + Re{β e^{jωt}}` when `(jωI − A) z = β`), `DxC`, `Dx_harm`, `modX_add`.
-* `eq_expS_of_hasDerivAt`, `expS_block`, `conjHom`, `exists_minv_of_modal` — the modal coordinates
+  `ẏ = A y + Re{β e^{jωt}}` when `(jωI − A) z = β`), `DxC`, `Dx_harm`, `modReal_add`.
+* `eq_expS_of_hasDerivAt`, `expS_block`, `exists_minv_of_modal` — the modal coordinates
   give `(I − e^{TA})⁻¹`.
 * `orbit_variational` — for small `ε` the variational matrix along the (unique small)
-  forced orbit is `physJR A A₀' A₁ R ω ε`.
+  forced orbit is `physJ A A₀' A₁ R ω ε`.
 * `orbit_floquet_stable`, `orbit_floquet_unstable` — end-to-end criterion for the
   forced orbit; `orbit_floquet_three_stable`, `orbit_floquet_three_unstable` — for three-state
   cores from their eigen-data.
@@ -54,11 +54,10 @@ noncomputable section
 namespace powerlib.ParametricResonance.ForcedOrbit
 open Complex Matrix Set Filter Topology
 open scoped Matrix.Norms.Operator
-open TwoToOne (base)
-open NormalForm (rot quarter)
-open BlockAveraging (expS modX physJ physJR physLeft physRight physical_stable_R
-  physical_unstable_R eventually_lt_nhdsGT modalP modalQ modal_three norm_expS_one hasDerivAt_expS
-  expS_comm expS_mul_neg)
+open Transform (complexSymm rot J)
+open TwoToOne (modReal)
+open BlockAveraging (expS physJ physLeft physRight physical_stable physical_unstable modalP modalQ
+  modal_three norm_expS_one hasDerivAt_expS expS_comm expS_mul_neg conjAlgEquiv)
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
@@ -164,19 +163,19 @@ def DxC (Dx : (X → ℝ) →ₗ[ℝ] Matrix X X ℝ) (z : X → ℂ) : Matrix X
 omit [Fintype X] [DecidableEq X] in
 /-- `D_x Re{z e^{jωt}} = Re{(D_x z) e^{jωt}}`. -/
 @[tmio T, powerlib_foundation] theorem Dx_harm (Dx : (X → ℝ) →ₗ[ℝ] Matrix X X ℝ) (z : X → ℂ)
-    (ω t : ℝ) : Dx (harm z ω t) = modX (DxC Dx z) ω t := by
+    (ω t : ℝ) : Dx (harm z ω t) = modReal (DxC Dx z) ω t := by
   have e : harm z ω t = Real.cos (ω * t) • (fun k => (z k).re) -
       Real.sin (ω * t) • (fun k => (z k).im) := by
     funext k; simp [harm]; ring
   rw [e, map_sub, map_smul, map_smul]
   ext i j
-  simp [modX, DxC]
+  simp [modReal, NormalForm.pumpRe, DxC]
   ring
 
 omit [Fintype X] [DecidableEq X] in
-@[tmio T, powerlib_foundation] theorem modX_add (A B : Matrix X X ℂ) (ω t : ℝ) :
-    modX (A + B) ω t = modX A ω t + modX B ω t := by
-  ext i j; simp [modX]; ring
+@[tmio T, powerlib_foundation] theorem modReal_add (A B : Matrix X X ℂ) (ω t : ℝ) :
+    modReal (A + B) ω t = modReal A ω t + modReal B ω t := by
+  ext i j; simp [modReal, NormalForm.pumpRe]; ring
 
 /-! ### `(I − e^{TA})⁻¹` from the modal coordinates -/
 
@@ -203,9 +202,9 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
   calc Yf t = Yf t * (expS B (-t) * expS B t) := by rw [(expS_mul_neg B t).2, Matrix.mul_one]
     _ = expS B t := by rw [← Matrix.mul_assoc, hc t, Matrix.one_mul]
 
-/-- `e^{t diag(base(0, ω/2), A_s)} = Ψ(t) = diag(R(ωt/2), e^{tA_s})`. -/
+/-- `e^{t diag(complexSymm(0, ω/2), A_s)} = Ψ(t) = diag(R(ωt/2), e^{tA_s})`. -/
 @[tmio T, powerlib_foundation] theorem expS_block (ω : ℝ) (As : Matrix Y Y ℝ) (t : ℝ) :
-    expS (fromBlocks (base 0 (ω / 2)) 0 0 As) t = BlockAveraging.Psi ω As t := by
+    expS (fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) t = BlockAveraging.Psi ω As t := by
   refine (eq_expS_of_hasDerivAt (fun t => ?_) ?_ t).symm
   · refine (BlockAveraging.hasDerivAt_psi ω As t).congr_deriv ?_
     rw [BlockAveraging.Psi, fromBlocks_multiply]
@@ -213,34 +212,21 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
     congr 1
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [base, quarter, rot, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-  · simp [BlockAveraging.Psi, BlockAveraging.expS, rot]
+      simp [complexSymm, J, rot, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+  · simp [BlockAveraging.Psi, BlockAveraging.expS]
 
-/-- The conjugation `M ↦ P M Q` as a ring homomorphism (`P Q = I`, `Q P = I`). -/
-def conjHom {X : Type*} [Fintype X] [DecidableEq X] (P : Matrix X (Fin 2 ⊕ Y) ℝ)
-    (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (hPQ : P * Q = 1) (hQP : Q * P = 1) :
-    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ →+* Matrix X X ℝ where
-  toFun M := P * M * Q
-  map_one' := by rw [Matrix.mul_one, hPQ]
-  map_mul' M N := by
-    rw [show P * M * Q * (P * N * Q) = P * M * (Q * P) * N * Q by simp only [Matrix.mul_assoc],
-      hQP, Matrix.mul_one]
-    simp only [Matrix.mul_assoc]
-  map_zero' := by simp
-  map_add' M N := by rw [Matrix.mul_add, Matrix.add_mul]
-
-/-- With real modal coordinates `Q A P = diag(base(0, ω/2), A_s)` and `ρ(e^{TA_s}) < 1`
+/-- With real modal coordinates `Q A P = diag(complexSymm(0, ω/2), A_s)` and `ρ(e^{TA_s}) < 1`
 (`T = 2π/ω`), `I − e^{TA}` is invertible: the monodromy of the linear part has no multiplier `1`. -/
 @[tmio T, powerlib_foundation] theorem exists_minv_of_modal {X : Type*} [Fintype X] [DecidableEq X]
     {ω : ℝ} (hω : 0 < ω) {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) {A : Matrix X X ℝ} (As : Matrix Y Y ℝ)
-    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (hA0 : Q * A * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
     ∃ Minv : Matrix X X ℝ, Minv * (1 - expS A (2 * Real.pi / ω)) = 1 ∧
       (1 - expS A (2 * Real.pi / ω)) * Minv = 1 := by
   set T := 2 * Real.pi / ω with hT
-  set B := fromBlocks (base 0 (ω / 2)) 0 0 As with hB
-  set φ := conjHom P Q hPQ hQP
+  set B := fromBlocks (complexSymm 0 (ω / 2)) 0 0 As with hB
+  set φ := conjAlgEquiv hPQ hQP
   have hφ : ∀ M, φ M = P * M * Q := fun M => rfl
   have hA : A = P * B * Q := by
     rw [← hA0, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hPQ, Matrix.one_mul, Matrix.mul_assoc,
@@ -257,9 +243,7 @@ def conjHom {X : Type*} [Fintype X] [DecidableEq X] (P : Matrix X (Fin 2 ⊕ Y) 
   have hpsiT : expS B T = fromBlocks (-1) 0 0 (expS As T) := by
     rw [hB, expS_block, BlockAveraging.Psi]
     have h : ω * T / 2 = Real.pi := by rw [hT]; field_simp
-    rw [h]
-    congr 1
-    simp [rot]
+    rw [h, Transform.rot_pi]
   have hunit : IsUnit (1 - expS As T) := by
     have h1 : (1 : ℂ) ∉ spectrum ℂ ((expS As T).map (algebraMap ℝ ℂ)) := by
       intro hmem
@@ -340,14 +324,15 @@ is `A + ε(A₀' + Re{A₁ e^{jωt}}) + ε² R_ε(t)` with `R_ε` continuous and
     {yp : ℝ → X → ℝ} (hpp : ∀ t, yp (t + T) = yp t)
     (hpd : ∀ t, HasDerivAt yp (A *ᵥ yp t + b t) t)
     {ω : ℝ} (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ)
-    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modX A1 ω t) :
+    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modReal A1 ω t) :
     ∃ c ε1 CR, 0 ≤ c ∧ 0 < ε1 ∧ ∃ Rm : ℝ → ℝ → Matrix X X ℝ,
       (∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε)) ∧
       (∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) ∧
       ∀ ε, 0 < ε → ε ≤ ε1 → (∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) ∧
         ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
-          (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) → (fun t => Jf ε t (y t)) = physJR A A0' A1 Rm ω ε := by
+          (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) →
+            (fun t => Jf ε t (y t)) = physJ A A0' A1 Rm ω ε := by
   obtain ⟨c, C, ε1, hc, hC, hε1, hε1e, hcρ, hmain⟩ := forced_orbit hT hL hR hb hbp hK hρ hε0
     hNc hNp hN0 hNL
   have hex : ∀ ε, 0 < ε → ε ≤ ε1 → ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
@@ -379,7 +364,7 @@ is `A + ε(A₀' + Re{A₁ e^{jωt}}) + ε² R_ε(t)` with `R_ε` continuous and
     have hyo : y = orb ε := (hmain ε h0 h1).2.1 y (orb ε) hy1 hy2 hy3
       (horbS ε h0 h1).1 (horbS ε h0 h1).2.1 (horbS ε h0 h1).2.2
     funext t
-    rw [hyo, jacRem_eq Jf A Dx Du (orb ε) yp h0.ne' t, hlink, physJR, physJ]
+    rw [hyo, jacRem_eq Jf A Dx Du (orb ε) yp h0.ne' t, hlink, physJ]
 
 /-- End-to-end, stability: for all small `ε > 0` the forced orbit exists (unique in the ball of
 radius `cε`), and when `A` has real modal coordinates with the pair `±jω/2`, `Re λ₁ < 0` and
@@ -407,10 +392,10 @@ equation `ξ̇ = J_ε(t, y(t)) ξ` lies inside the unit circle. -/
     {ω : ℝ} (hω : 0 < ω) (hTω : T = 2 * Real.pi / ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) (As : Matrix Y Y ℝ)
-    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (hA0 : Q * A * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ)
-    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modX A1 ω t)
+    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modReal A1 ω t)
     (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
     (hg : ‖physLeft Q ⬝ᵥ (A1 *ᵥ star (physRight P)) / 2‖ ^ 2 <
       ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2) :
@@ -423,11 +408,11 @@ equation `ξ̇ = J_ε(t, y(t)) ξ` lies inside the unit circle. -/
             ‖μ‖ < 1 := by
   obtain ⟨c, ε1, CR, hc, hε1, Rm, hRc, hRb, hmain⟩ :=
     orbit_variational hT hL hR hb hbp hK hρ hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp hpd A0' A1 hlink
-  have h := physical_stable_R hω hPQ hQP As hA0 A0' A1 Rm hε1 hRc hRb hs hg hsr
+  have h := physical_stable hω hPQ hQP As hA0 A0' A1 Rm hε1 hRc hRb hs hg hsr
   refine ⟨c, hc, ?_, ?_⟩
-  · filter_upwards [eventually_lt_nhdsGT hε1] with ε ⟨h0, h1⟩
+  · filter_upwards [Ioo_mem_nhdsGT hε1] with ε ⟨h0, h1⟩
     exact (hmain ε h0 h1.le).1
-  · filter_upwards [h, eventually_lt_nhdsGT hε1] with ε hε ⟨h0, h1⟩
+  · filter_upwards [h, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
     intro y hy1 hy2 hy3 μ v hv hμ
     rw [(hmain ε h0 h1.le).2 y hy1 hy2 hy3, hTω] at hμ
     exact hε μ v hv hμ
@@ -456,10 +441,10 @@ forced orbit is Floquet unstable for all small `ε > 0`. -/
     {ω : ℝ} (hω : 0 < ω) (hTω : T = 2 * Real.pi / ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) (As : Matrix Y Y ℝ)
-    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (hA0 : Q * A * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ)
-    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modX A1 ω t)
+    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modReal A1 ω t)
     (hg : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 <
       ‖physLeft Q ⬝ᵥ (A1 *ᵥ star (physRight P)) / 2‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
@@ -469,11 +454,11 @@ forced orbit is Floquet unstable for all small `ε > 0`. -/
         Periodic.FloquetUnstable (fun t => Jf ε t (y t)) T := by
   obtain ⟨c, ε1, CR, hc, hε1, Rm, hRc, hRb, hmain⟩ :=
     orbit_variational hT hL hR hb hbp hK hρ hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp hpd A0' A1 hlink
-  have h := physical_unstable_R hω hPQ hQP As hA0 A0' A1 Rm hε1 hRc hRb hg hsr
+  have h := physical_unstable hω hPQ hQP As hA0 A0' A1 Rm hε1 hRc hRb hg hsr
   refine ⟨c, hc, ?_, ?_⟩
-  · filter_upwards [eventually_lt_nhdsGT hε1] with ε ⟨h0, h1⟩
+  · filter_upwards [Ioo_mem_nhdsGT hε1] with ε ⟨h0, h1⟩
     exact (hmain ε h0 h1.le).1
-  · filter_upwards [h, eventually_lt_nhdsGT hε1] with ε hε ⟨h0, h1⟩
+  · filter_upwards [h, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
     intro y hy1 hy2 hy3
     rw [(hmain ε h0 h1.le).2 y hy1 hy2 hy3, hTω]
     exact hε
@@ -508,7 +493,7 @@ circle for all small `ε > 0`. -/
     (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
     (hr3 : A *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* A = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1)
     (A0' : Matrix (Fin 3) (Fin 3) ℝ) (A1 : Matrix (Fin 3) (Fin 3) ℂ)
-    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modX A1 (2 * Ω) t)
+    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modReal A1 (2 * Ω) t)
     (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
     (hg : ‖u ⬝ᵥ (A1 *ᵥ star r) / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → (Fin 3) → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
@@ -520,7 +505,7 @@ circle for all small `ε > 0`. -/
             ‖μ‖ < 1 := by
   obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
   have hω : 0 < 2 * Ω := by linarith
-  have hA0 : modalQ u u3 * A * modalP r r3 = fromBlocks (base 0 (2 * Ω / 2)) 0 0 !![l3] := by
+  have hA0 : modalQ u u3 * A * modalP r r3 = fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
     rw [norm_expS_one, Real.exp_lt_one_iff]
@@ -554,7 +539,7 @@ circle for all small `ε > 0`. -/
     (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
     (hr3 : A *ᵥ r3 = l3 • r3) (hu3 : u3 ᵥ* A = l3 • u3) (hur3 : u3 ⬝ᵥ r3 = 1)
     (A0' : Matrix (Fin 3) (Fin 3) ℝ) (A1 : Matrix (Fin 3) (Fin 3) ℂ)
-    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modX A1 (2 * Ω) t)
+    (hlink : ∀ t, Dx (yp t) + Du t = A0' + modReal A1 (2 * Ω) t)
     (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 < ‖u ⬝ᵥ (A1 *ᵥ star r) / 2‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → (Fin 3) → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) ∧
@@ -563,7 +548,7 @@ circle for all small `ε > 0`. -/
         Periodic.FloquetUnstable (fun t => Jf ε t (y t)) T := by
   obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
   have hω : 0 < 2 * Ω := by linarith
-  have hA0 : modalQ u u3 * A * modalP r r3 = fromBlocks (base 0 (2 * Ω / 2)) 0 0 !![l3] := by
+  have hA0 : modalQ u u3 * A * modalP r r3 = fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
     rw [norm_expS_one, Real.exp_lt_one_iff]

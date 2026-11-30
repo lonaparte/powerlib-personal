@@ -34,8 +34,9 @@ Results.
 * `slowFlow_holds_iff` — every attractive sentence of the
   Flow semantics at `0` (in particular global exponential stability) holds iff `α₀ > 0` and
   `|g|² < α₀² + Δ²`; with `g = ε𝒢/2`, `ε ≥ 0`, `α₀ > 0`: iff `ε |𝒢| < 2 √(α₀² + Δ²)`
-  (`slowFlow_threshold_iff`), i.e. `ε_crit = 2√(α₀² + Δ²)/|𝒢|`. Stability goes through the
-  linear stability hub (`Criteria.holds_affine_fin_two_iff`).
+  (`slowFlow_threshold_iff`), i.e. `ε_crit = 2√(α₀² + Δ²)/|𝒢|`; the threshold arithmetic
+  `|ε g/2|² ≶ S ⟺ ε|g| ≶ 2√S` is `norm_half_sq_lt_iff`, `lt_norm_half_sq_iff`. Stability goes
+  through the linear stability hub (`Criteria.holds_affine_fin_two_iff`).
 * `exp_victim_tuned`, `exp_victim_tuned_conj`, `monodromy_victim_tuned` — at zero pump amplitude
   and perfect tuning (`ω_cr T = π`, `T = 2π/ω_p`) the victim eigenvalues `−α₀ ± jω_cr` of a
   constant state matrix give the Floquet multiplier `−e^{−α₀T}` (a real negative double
@@ -156,6 +157,22 @@ and `|g|² < α₀² + Δ²`. -/
   · rintro ⟨h1, h2⟩; exact ⟨by linarith, by linarith⟩
   · rintro ⟨h1, h2⟩; exact ⟨by linarith, by linarith⟩
 
+/-- The threshold arithmetic of the 2:1 criterion: for `ε ≥ 0`,
+`|ε g/2|² < S ⟺ ε |g| < 2 √S`. -/
+@[tmio T, powerlib_foundation] theorem norm_half_sq_lt_iff {ε : ℝ} (hε : 0 ≤ ε) (S : ℝ)
+    (g : ℂ) : ‖(ε : ℂ) * g / 2‖ ^ 2 < S ↔ ε * ‖g‖ < 2 * √S := by
+  rw [norm_div, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε, Complex.norm_two,
+    ← Real.lt_sqrt (by positivity)]
+  constructor <;> intro h <;> linarith
+
+/-- The threshold arithmetic of the 2:1 criterion: for `ε ≥ 0`, `S ≥ 0`,
+`S < |ε g/2|² ⟺ 2 √S < ε |g|`. -/
+@[tmio T, powerlib_foundation] theorem lt_norm_half_sq_iff {ε S : ℝ} (hε : 0 ≤ ε) (hS : 0 ≤ S)
+    (g : ℂ) : S < ‖(ε : ℂ) * g / 2‖ ^ 2 ↔ 2 * √S < ε * ‖g‖ := by
+  rw [norm_div, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε, Complex.norm_two,
+    ← Real.sqrt_lt hS (by positivity)]
+  constructor <;> intro h <;> linarith
+
 /-- Leading-order threshold: with `g = ε 𝒢 / 2`, `ε ≥ 0` and `α₀ > 0`, the slow flow is
 exponentially stable iff `ε |𝒢| < 2 √(α₀² + Δ²)`. -/
 @[tmio TM, powerlib_foundation] theorem slowFlow_threshold_iff {α₀ Δ ε : ℝ} (hα : 0 < α₀) (hε : 0 ≤ ε)
@@ -163,22 +180,8 @@ exponentially stable iff `ε |𝒢| < 2 √(α₀² + Δ²)`. -/
     Flow.GloballyExponentiallyStable (slowFlowSystem α₀ Δ ((ε : ℂ) * G / 2)) 0 ↔
       ε * ‖G‖ < 2 * √(α₀ ^ 2 + Δ ^ 2) := by
   refine (slowFlow_holds_iff α₀ Δ _ Flow.Property.attractive_globallyExponentiallyStable).trans ?_
-  have hn : ‖(ε : ℂ) * G / 2‖ = ε * ‖G‖ / 2 := by
-    rw [norm_div, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε]; simp
-  rw [hn]
-  have hpos : 0 ≤ ε * ‖G‖ := mul_nonneg hε (norm_nonneg G)
-  have hs : 0 ≤ α₀ ^ 2 + Δ ^ 2 := by positivity
-  constructor
-  · rintro ⟨-, h⟩
-    have : ε * ‖G‖ / 2 < √(α₀ ^ 2 + Δ ^ 2) := by
-      rw [← Real.sqrt_sq (by positivity : 0 ≤ ε * ‖G‖ / 2)]
-      exact Real.sqrt_lt_sqrt (by positivity) h
-    linarith
-  · intro h
-    refine ⟨hα, ?_⟩
-    have h2 : ε * ‖G‖ / 2 < √(α₀ ^ 2 + Δ ^ 2) := by linarith
-    have := pow_lt_pow_left₀ h2 (by positivity) (two_ne_zero)
-    rwa [Real.sq_sqrt hs] at this
+  rw [← norm_half_sq_lt_iff hε]
+  exact ⟨fun h => h.2, fun h => ⟨hα, h⟩⟩
 
 /-! ## Floquet multipliers at zero amplitude and perfect tuning -/
 

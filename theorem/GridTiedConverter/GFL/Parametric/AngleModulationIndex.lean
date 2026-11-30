@@ -93,7 +93,7 @@ deviation `η = y − w e₁`, plus `εA₀'`. -/
         ∀ (t : ℝ) (ξ : Fin 4 → ℝ), ‖ξ‖ ≤ r →
           ‖p.afield (p.xs + y t + ξ, ε * Real.cos (ω * t)) -
               p.afield (p.xs + y t, ε * Real.cos (ω * t)) -
-            (p.A0 + ε • BlockAveraging.modX (p.gA1 (p.zc (ω * I))) ω t) *ᵥ ξ‖ ≤
+            (p.A0 + ε • TwoToOne.modReal (p.gA1 (p.zc (ω * I))) ω t) *ᵥ ξ‖ ≤
             K * ε ^ 2 * ‖ξ‖ + L * ‖ξ‖ ^ 2 := by
   obtain ⟨c, K, ε2, hc, hK, hε2, H⟩ := p.jac_angle_expansion hs hA hω
   have hq0 : (p.xs, (0 : ℝ)).1 2 ≠ 0 := by simp [xs]
@@ -157,14 +157,14 @@ deviation `η = y − w e₁`, plus `εA₀'`. -/
   set Jq := p.jac (p.xs + (y t - (ε * Real.cos (ω * t)) • e0))
   have key : p.afield (p.xs + y t + ξ, ε * Real.cos (ω * t)) -
       p.afield (p.xs + y t, ε * Real.cos (ω * t)) -
-      (p.A0 + ε • BlockAveraging.modX (p.gA1 (p.zc (ω * I))) ω t) *ᵥ ξ =
+      (p.A0 + ε • TwoToOne.modReal (p.gA1 (p.zc (ω * I))) ω t) *ᵥ ξ =
       (p.afield (p.xs + y t + ξ, ε * Real.cos (ω * t)) - p.afield q - Jq *ᵥ ξ) +
-        (Jq - p.A0 - ε • BlockAveraging.modX (p.gA1 (p.zc (ω * I))) ω t) *ᵥ ξ := by
+        (Jq - p.A0 - ε • TwoToOne.modReal (p.gA1 (p.zc (ω * I))) ω t) *ᵥ ξ := by
     rw [Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.add_mulVec]
     abel
   rw [key]
   calc _ ≤ ‖p.afield (p.xs + y t + ξ, ε * Real.cos (ω * t)) - p.afield q - Jq *ᵥ ξ‖ +
-        ‖(Jq - p.A0 - ε • BlockAveraging.modX (p.gA1 (p.zc (ω * I))) ω t) *ᵥ ξ‖ :=
+        ‖(Jq - p.A0 - ε • TwoToOne.modReal (p.gA1 (p.zc (ω * I))) ω t) *ᵥ ξ‖ :=
         norm_add_le _ _
     _ ≤ KL * ‖ξ‖ * ‖ξ‖ + K * ε ^ 2 * ‖ξ‖ := by
         gcongr

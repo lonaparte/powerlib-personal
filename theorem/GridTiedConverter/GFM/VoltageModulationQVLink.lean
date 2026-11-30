@@ -289,7 +289,7 @@ multipliers inside the unit circle. The stable basis is explicit (`Wd`, `Wd'`,
   have hA0' : ParametricResonance.ForcedOrbit.basisQ (c.left (Ω * I)) c.Wd' *
       matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) *
         ParametricResonance.ForcedOrbit.basisP (c.right (Ω * I)) c.Wd =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 c.Asd := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 c.Asd := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
@@ -356,7 +356,7 @@ multipliers inside the unit circle. The stable basis is explicit (`Wd`, `Wd'`,
   have hA0' : ParametricResonance.ForcedOrbit.basisQ (c.left (Ω * I)) c.Wd' *
       matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) *
         ParametricResonance.ForcedOrbit.basisP (c.right (Ω * I)) c.Wd =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 c.Asd := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 c.Asd := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
@@ -422,7 +422,7 @@ for the nonlinear driven system. -/
   have hA0' : ParametricResonance.ForcedOrbit.basisQ (c.left (Ω * I)) c.Wd' *
       matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) *
         ParametricResonance.ForcedOrbit.basisP (c.right (Ω * I)) c.Wd =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 c.Asd := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 c.Asd := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh

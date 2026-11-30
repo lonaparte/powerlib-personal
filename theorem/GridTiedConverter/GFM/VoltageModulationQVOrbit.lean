@@ -426,7 +426,7 @@ inside the unit circle. -/
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
       hsr
   have hA0' : Qm * matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
@@ -476,7 +476,7 @@ parametric instability: `|λ₁| < |g_V/2|` makes the forced orbit Floquet unsta
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
       hsr
   have hA0' : Qm * matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
@@ -524,7 +524,7 @@ forced orbit exists and is locally exponentially stable for the nonlinear driven
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
       hsr
   have hA0' : Qm * matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh

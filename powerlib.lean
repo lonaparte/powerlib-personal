@@ -333,8 +333,7 @@ import theorem.ParametricResonance.ResonantNormalForm
 import theorem.ParametricResonance.PeriodicAveraging
 import theorem.ParametricResonance.TwoToOneAveraging
 import theorem.ParametricResonance.BlockAveraging
-import theorem.ParametricResonance.BlockAveragingDetuned
-import theorem.ParametricResonance.BlockAveragingRemainder
+import theorem.ParametricResonance.BlockAveragingPhysical
 import theorem.ParametricResonance.ForcedOrbit
 import theorem.ParametricResonance.ForcedOrbitFloquet
 import theorem.ParametricResonance.SmoothForcedOrbit

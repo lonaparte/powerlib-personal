@@ -58,8 +58,9 @@ noncomputable section
 namespace powerlib.ParametricResonance.ForcedOrbit
 open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
-open TwoToOne (base)
-open BlockAveraging (expS modX physLeft physRight modalP modalQ modal_three norm_expS_one)
+open Transform (complexSymm)
+open TwoToOne (modReal)
+open BlockAveraging (expS physLeft physRight modalP modalQ modal_three norm_expS_one)
 
 section Vec
 
@@ -110,13 +111,13 @@ def linC (M : (U → ℝ) →ₗ[ℝ] Matrix X X ℝ) (w : U → ℂ) : Matrix X
 omit [Fintype X] [DecidableEq X] [Fintype U] in
 /-- `M Re{w e^{jωt}} = Re{(M w) e^{jωt}}`. -/
 @[tmio T, powerlib_foundation] theorem linC_harm (M : (U → ℝ) →ₗ[ℝ] Matrix X X ℝ) (w : U → ℂ)
-    (ω t : ℝ) : M (harm w ω t) = modX (linC M w) ω t := by
+    (ω t : ℝ) : M (harm w ω t) = modReal (linC M w) ω t := by
   have e : harm w ω t = Real.cos (ω * t) • (fun k => (w k).re) -
       Real.sin (ω * t) • (fun k => (w k).im) := by
     funext k; simp [harm]; ring
   rw [e, map_sub, map_smul, map_smul]
   ext i j
-  simp [modX, linC]
+  simp [modReal, NormalForm.pumpRe, linC]
   ring
 
 /-- The input direction `∂_wF(q₀) ŵ` for a complex amplitude `ŵ`. -/
@@ -376,7 +377,7 @@ equilibrium at `q₀` and the drive `w₀ + ε Re{ŵ e^{jωt}}`. -/
       Continuous (smDuV F q0 w ω A0') ∧
       (∀ t, harm z ω (t + 2 * Real.pi / ω) = harm z ω t) ∧
       (∀ t, HasDerivAt (harm z ω) (matXV F q0 *ᵥ harm z ω t + smBV F q0 w ω t) t) ∧
-      ∀ t, smDxV F q0 (harm z ω t) + smDuV F q0 w ω A0' t = A0' + modX (smA1V F q0 w z) ω t := by
+      ∀ t, smDxV F q0 (harm z ω t) + smDuV F q0 w ω A0' t = A0' + modReal (smA1V F q0 w z) ω t := by
   refine ⟨?_, fun t => by simp only [smBV, harm_periodic w hω t],
     fun ε t y => by simp only [smNV, smBV, harm_periodic w hω t], ?_,
     fun t => harm_periodic z hω t, fun t => ?_, fun t => ?_⟩
@@ -385,7 +386,7 @@ equilibrium at `q₀` and the drive `w₀ + ε Re{ŵ e^{jωt}}`. -/
       ((LinearMap.continuous_of_finiteDimensional (smMwV F q0)).comp (continuous_harm w ω))
   · have h := harm_hasDerivAt hz t
     rwa [harm_fderivWC] at h
-  · rw [Dx_harm, smA1V, modX_add, smDuV, linC_harm]; abel
+  · rw [Dx_harm, smA1V, modReal_add, smDuV, linC_harm]; abel
 
 /-- End-to-end for a `C³` vector field with a vector input, stability. `F(x₀, w₀) = 0`, drive
 `w₀ + ε Re{ŵ e^{jωt}}` with a complex amplitude `ŵ` (any relative phases between the input
@@ -398,7 +399,7 @@ Floquet multiplier of its variational equation lies inside the unit circle. -/
     {q0 : (X → ℝ) × (U → ℝ)} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {w : U → ℂ} {ω : ℝ}
     (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matXV F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matXV F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matXV F q0).map (algebraMap ℝ ℂ) *ᵥ z = fderivWC F q0 w)
     (A0' : Matrix X X ℝ)
@@ -430,7 +431,7 @@ Floquet multiplier of its variational equation lies inside the unit circle. -/
     {q0 : (X → ℝ) × (U → ℝ)} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {w : U → ℂ} {ω : ℝ}
     (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matXV F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matXV F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matXV F q0).map (algebraMap ℝ ℂ) *ᵥ z = fderivWC F q0 w)
     (A0' : Matrix X X ℝ)
@@ -460,7 +461,7 @@ exponentially stable for the nonlinear driven system. -/
     {q0 : (X → ℝ) × (U → ℝ)} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {w : U → ℂ} {ω : ℝ}
     (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matXV F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matXV F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matXV F q0).map (algebraMap ℝ ℂ) *ᵥ z = fderivWC F q0 w)
     (A0' : Matrix X X ℝ)
@@ -904,7 +905,7 @@ pair `±jΩ`, real pole `λ₃ < 0`; drive at `2Ω`). -/
   obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
   have hω : 0 < 2 * Ω := by linarith
   have hA0 : modalQ u u3 * matXV F q0 * modalP r r3 =
-      fromBlocks (base 0 (2 * Ω / 2)) 0 0 !![l3] := by
+      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
     rw [norm_expS_one, Real.exp_lt_one_iff]
@@ -939,7 +940,7 @@ pair `±jΩ`, real pole `λ₃ < 0`; drive at `2Ω`). -/
   obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
   have hω : 0 < 2 * Ω := by linarith
   have hA0 : modalQ u u3 * matXV F q0 * modalP r r3 =
-      fromBlocks (base 0 (2 * Ω / 2)) 0 0 !![l3] := by
+      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
     rw [norm_expS_one, Real.exp_lt_one_iff]
@@ -973,7 +974,7 @@ case the forced orbit is locally exponentially stable. -/
   obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
   have hω : 0 < 2 * Ω := by linarith
   have hA0 : modalQ u u3 * matXV F q0 * modalP r r3 =
-      fromBlocks (base 0 (2 * Ω / 2)) 0 0 !![l3] := by
+      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
     rw [norm_expS_one, Real.exp_lt_one_iff]

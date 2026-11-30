@@ -20,12 +20,12 @@ averaging step of §2.2.
 
 Results.
 * `critP`, `critQ`, `crit_real` — `[2 Re u; 2 Im u][Re r, −Im r] = I` and
-  `[2 Re u; 2 Im u] A = base(0, Ω) [2 Re u; 2 Im u]`.
+  `[2 Re u; 2 Im u] A = complexSymm(0, Ω) [2 Re u; 2 Im u]`.
 * `mulVec_eq_of_cols`, `exists_stable_basis` — `W`, `W'`, `A_s` with `A W = W A_s`, `W' W = I`,
   `u W = 0`, `W' r = 0`.
 * `norm_le_spectralRadius`, `expS_compl` — `e^{TA}(I − Π) = P diag(0, e^{TA_s}) Q`.
-* `stable_modal_of_eig` — real modal coordinates `Q A P = diag(base(0, Ω), A_s)` with critical
-  columns `Re r`, `−Im r`, and `ρ(e^{TA_s}) < 1` from `ρ(e^{TA}(I − Π)) < 1`.
+* `stable_modal_of_eig` — real modal coordinates `Q A P = diag(complexSymm(0, Ω), A_s)` with
+  critical columns `Re r`, `−Im r`, and `ρ(e^{TA_s}) < 1` from `ρ(e^{TA}(I − Π)) < 1`.
 
 Corrections.
 None: removes the stable basis from the hypotheses of the end-to-end statements.
@@ -52,11 +52,11 @@ def critQ (u : X → ℂ) : Matrix (Fin 2) X ℝ := Matrix.of fun i j => ![2 * (
 
 omit [DecidableEq X] in
 /-- The critical pair in real form: `[2 Re u; 2 Im u] [Re r, −Im r] = I` and
-`[2 Re u; 2 Im u] A = base(0, Ω) [2 Re u; 2 Im u]`. -/
+`[2 Re u; 2 Im u] A = complexSymm(0, Ω) [2 Re u; 2 Im u]`. -/
 @[tmio T, powerlib_foundation] theorem crit_real {A : Matrix X X ℝ} {Ω : ℝ} (hΩ : Ω ≠ 0)
     {r u : X → ℂ} (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1) :
-    critQ u * critP r = 1 ∧ critQ u * A = TwoToOne.base 0 Ω * critQ u := by
+    critQ u * critP r = 1 ∧ critQ u * A = Transform.complexSymm 0 Ω * critQ u := by
   obtain ⟨hx, hy⟩ := real_right_eig_gen hr
   obtain ⟨hp, hq⟩ := real_left_eig_gen hu
   set x : X → ℝ := fun k => (r k).re with hxd
@@ -95,7 +95,7 @@ omit [DecidableEq X] in
     have hpk := congrFun hp k
     have hqk := congrFun hq k
     simp only [Matrix.vecMul, dotProduct, Pi.smul_apply, smul_eq_mul, hpd, hqd] at hpk hqk
-    fin_cases a <;> simp [critQ, Matrix.mul_apply, Fin.sum_univ_two, TwoToOne.base,
+    fin_cases a <;> simp [critQ, Matrix.mul_apply, Fin.sum_univ_two, Transform.complexSymm,
       ← Finset.mul_sum, mul_assoc] <;> linarith
 
 omit [Fintype X] [DecidableEq X] in
@@ -223,11 +223,11 @@ omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] theorem expS_compl {Y : Type*} [Fintype Y] [DecidableEq Y]
     {A : Matrix X X ℝ} {Ω : ℝ} {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) (As : Matrix Y Y ℝ)
-    (hA0 : Q * A * P = fromBlocks (TwoToOne.base 0 Ω) 0 0 As) (T : ℝ) {Pim : Matrix X X ℝ}
+    (hA0 : Q * A * P = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As) (T : ℝ) {Pim : Matrix X X ℝ}
     (hPim : 1 - Pim = P * fromBlocks 0 0 0 1 * Q) :
     expS A T * (1 - Pim) = P * fromBlocks 0 0 0 (expS As T) * Q := by
-  set B := fromBlocks (TwoToOne.base 0 Ω) 0 0 As with hB
-  set φ := conjHom P Q hPQ hQP
+  set B := fromBlocks (Transform.complexSymm 0 Ω) 0 0 As with hB
+  set φ := BlockAveraging.conjAlgEquiv hPQ hQP
   have hφ : ∀ M, φ M = P * M * Q := fun M => rfl
   have hA : A = P * B * Q := by
     rw [← hA0, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hPQ, Matrix.one_mul, Matrix.mul_assoc,
@@ -241,7 +241,7 @@ omit [DecidableEq X] in
       convert h.symm using 2
       all_goals first | rfl | rw [hφ, hA, Matrix.mul_smul, Matrix.smul_mul]
     rw [BlockAveraging.expS, BlockAveraging.expS, e, hφ]
-  have hpsi : expS B T = fromBlocks (NormalForm.rot (2 * Ω * T / 2)) 0 0 (expS As T) := by
+  have hpsi : expS B T = fromBlocks (Transform.rot (2 * Ω * T / 2)) 0 0 (expS As T) := by
     have h := expS_block (2 * Ω) As T
     rw [show 2 * Ω / 2 = Ω by ring] at h
     rw [hB, h]; rfl
@@ -263,7 +263,7 @@ below one. -/
     (hsr : spectralRadius ℂ ((expS A T * (1 - critP r * critQ u)).map (algebraMap ℝ ℂ)) < 1) :
     ∃ (P : Matrix (Fin n) (Fin 2 ⊕ Fin m) ℝ) (Q : Matrix (Fin 2 ⊕ Fin m) (Fin n) ℝ)
       (As : Matrix (Fin m) (Fin m) ℝ), P * Q = 1 ∧ Q * P = 1 ∧
-      Q * A * P = fromBlocks (TwoToOne.base 0 Ω) 0 0 As ∧
+      Q * A * P = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
       BlockAveraging.physLeft Q = u ∧ BlockAveraging.physRight P = r ∧
       spectralRadius ℂ ((expS As T).map (algebraMap ℝ ℂ)) < 1 := by
   obtain ⟨W, W', hW, hWW, huW, hWr⟩ := exists_stable_basis hΩ hr hu hur (m := m)

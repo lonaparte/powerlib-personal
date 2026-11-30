@@ -724,7 +724,7 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
       hsr
   have hA0' : Qm * matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine PortDisturbance.orbit_phasor_port_stable (c.contDiff_qfield hP hQ _ _ _).contDiffAt
     (c.qfield_eq_zero P Q δ0 E0 V0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
@@ -776,7 +776,7 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
       hsr
   have hA0' : Qm * matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine PortDisturbance.orbit_phasor_port_unstable (c.contDiff_qfield hP hQ _ _ _).contDiffAt
     (c.qfield_eq_zero P Q δ0 E0 V0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
@@ -825,7 +825,7 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _
       hsr
   have hA0' : Qm * matX (c.qG P Q δ0 E0 V0) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine PortDisturbance.orbit_phasor_port_exp_stable (c.contDiff_qfield hP hQ _ _ _).contDiffAt
     (c.qfield_eq_zero P Q δ0 E0 V0) e4 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
@@ -889,7 +889,7 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
       (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
       (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.qGf ωq P Q δ0 E0 V0) (qxeqf P Q δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine PortDisturbance.orbit_phasor_port_stable (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt
     (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) e5 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
@@ -946,7 +946,7 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
       (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
       (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.qGf ωq P Q δ0 E0 V0) (qxeqf P Q δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine PortDisturbance.orbit_phasor_port_unstable (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt
     (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) e5 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
@@ -1001,7 +1001,7 @@ chart `Φ` with Thevenin amplitudes `(V̂, θ̂)`, end-to-end, stability. -/
       (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2')
       (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.qGf ωq P Q δ0 E0 V0) (qxeqf P Q δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   refine PortDisturbance.orbit_phasor_port_exp_stable (c.contDiff_qfieldf ωq hP hQ _ _ _).contDiffAt
     (c.qfieldf_eq_zero ωq P Q δ0 E0 V0) e5 hΦ hΦ0 hvθ (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As
@@ -1179,7 +1179,7 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hb := c.fderivW_nfieldAbs_ang R X ωb (lossyP R X ((δ0, E0), V0)) E0
     (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0) V0
@@ -1245,7 +1245,7 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hb := c.fderivW_nfieldAbs_ang R X ωb (lossyP R X ((δ0, E0), V0)) E0
     (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0) V0
@@ -1309,7 +1309,7 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
     ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
       hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.nGp R X ωb δ0 E0 V0) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hb := c.fderivW_nfieldAbs_ang R X ωb (lossyP R X ((δ0, E0), V0)) E0
     (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0) V0

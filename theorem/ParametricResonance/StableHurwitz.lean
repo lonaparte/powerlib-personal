@@ -20,7 +20,7 @@ formula through `LinearSystems.spectralRadius_exp_complexification_lt_one`.
 
 Results.
 * `spectralRadius_expS_of_hurwitz` — a Hurwitz block has `ρ(e^{TA_s}) < 1`, `T > 0`.
-* `stable_modal_of_hurwitz` — modal coordinates `Q A P = diag(base(0, Ω), A_s)` with
+* `stable_modal_of_hurwitz` — modal coordinates `Q A P = diag(complexSymm(0, Ω), A_s)` with
   `ρ(e^{TA_s}) < 1` from geometric simplicity of `jΩ` and the left-half-plane condition on the
   other eigenvalues.
 
@@ -59,7 +59,7 @@ matrix only: the pair `±jΩ` with eigenvectors `r`, `u` (`u r = 1`), geometric 
       μ ≠ (Ω : ℂ) * I → μ ≠ -((Ω : ℂ) * I) → μ.re < 0) {T : ℝ} (hT : 0 < T) :
     ∃ (P : Matrix (Fin n) (Fin 2 ⊕ Fin m) ℝ) (Q : Matrix (Fin 2 ⊕ Fin m) (Fin n) ℝ)
       (As : Matrix (Fin m) (Fin m) ℝ), P * Q = 1 ∧ Q * P = 1 ∧
-      Q * A * P = fromBlocks (TwoToOne.base 0 Ω) 0 0 As ∧
+      Q * A * P = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
       BlockAveraging.physLeft Q = u ∧ BlockAveraging.physRight P = r ∧
       spectralRadius ℂ ((expS As T).map (algebraMap ℝ ℂ)) < 1 := by
   obtain ⟨W, W', hW, hWW, huW, hWr⟩ := exists_stable_basis hΩ hr hu hur (m := m)

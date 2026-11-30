@@ -304,7 +304,7 @@ multipliers inside the unit circle. -/
       (fun μ v hv h h1 h2 => c.eig_stable hω0 hH hτ hb hp hq hA hB hv h h1 h2)
       (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ.ne' hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
@@ -358,7 +358,7 @@ instability. -/
       (fun μ v hv h h1 h2 => c.eig_stable hω0 hH hτ hb hp hq hA hB hv h h1 h2)
       (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ.ne' hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
@@ -410,7 +410,7 @@ exists and is locally exponentially stable for the nonlinear driven system. -/
       (fun μ v hv h h1 h2 => c.eig_stable hω0 hH hτ hb hp hq hA hB hv h h1 h2)
       (T := 2 * Real.pi / (2 * Ω)) (by positivity)
   have hA0' : Qm * matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
+      Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As := by
     rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ.ne' hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh

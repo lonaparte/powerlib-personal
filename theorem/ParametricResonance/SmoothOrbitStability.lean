@@ -37,7 +37,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.ForcedOrbit
 open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
-open TwoToOne (base)
+open Transform (complexSymm)
 open BlockAveraging (expS physLeft physRight modalP modalQ modal_three norm_expS_one)
 
 section Quad
@@ -104,7 +104,7 @@ nonlinear driven system: every solution starting within `δ` of `y(s)` approache
     [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ}
     {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
@@ -246,7 +246,7 @@ orbit exists and is locally exponentially stable. -/
   obtain ⟨hQP, hPQ, hQAP, hLu, hRr⟩ := modal_three hΩ.ne' hr hu hur hr3 hu3 hur3
   have hω : 0 < 2 * Ω := by linarith
   have hA0 : modalQ u u3 * matX F q0 * modalP r r3 =
-      fromBlocks (base 0 (2 * Ω / 2)) 0 0 !![l3] := by
+      fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
     rw [norm_expS_one, Real.exp_lt_one_iff]

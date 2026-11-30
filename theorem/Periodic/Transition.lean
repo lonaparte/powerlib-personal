@@ -34,6 +34,8 @@ Results.
 * `transition_unique`, `trajectory_eq` — every forward matrix or vector solution is
   `Φ(t, s) C`, resp. `Φ(t, s) x(s)` (upstream uniqueness `stateTransitionMatrix_mul_unique`,
   `stateTransitionMatrix_mulVec_unique` on `[s, t]`).
+* `transition_frame` — change of frame: `Ψ' + Ψ F = A Ψ` on `[0, T]` and `Ψ(0) = I` give
+  `Φ_A(T, 0) = Ψ(T) Φ_F(T, 0)`.
 * `norm_transition_le` — `‖Φ(t, s)‖ ≤ ‖I‖ e^{M (t - s)}` (Peano–Baker term bounds).
 * `transition_add_period` — `Φ(t + T, s + T) = Φ(t, s)` for a `T`-periodic `A` (any real
   period).
@@ -98,6 +100,27 @@ variable {A : ℝ → Matrix X X ℝ} {M : ℝ}
   exact LinearSystems.stateTransitionMatrix_mul_unique hA (fun r _ => hM r) (Y s)
     (hYs.isIntegralSolution (hA.continuousOn.mul hYs.continuousOn)) hYs.continuousOn t
     right_mem_uIcc
+
+/-- Change of frame (gauge transformation): if `Ψ` is differentiable on `[0, T]` with
+`Ψ' + Ψ F = A Ψ` there and `Ψ(0) = I`, then `Φ_A(T, 0) = Ψ(T) Φ_F(T, 0)` (`Ψ Φ_F(·, 0)` solves
+`Ẏ = A Y`, uniqueness on `[0, T]`). -/
+@[tmio T, powerlib_foundation] theorem transition_frame {F Ψ Ψ' : ℝ → Matrix X X ℝ}
+    (hA : Continuous A) (hF : Continuous F) {T : ℝ} (hT : 0 ≤ T)
+    (hΨ : ∀ t ∈ Icc 0 T, HasDerivAt Ψ (Ψ' t) t)
+    (hframe : ∀ t ∈ Icc 0 T, Ψ' t + Ψ t * F t = A t * Ψ t) (h0 : Ψ 0 = 1) :
+    transition A T 0 = Ψ T * transition F T 0 := by
+  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
+    hA.continuousOn
+  have hY : IsIntegralCurveOn (fun t => Ψ t * transition F t 0) (matField A) (uIcc 0 T) := by
+    intro r hr
+    rw [uIcc_of_le hT] at hr
+    refine (((hΨ r hr).mul (Dynamics.stm_hasDerivAt hF r 0)).congr_deriv ?_).hasDerivWithinAt
+    rw [matField, ← Matrix.mul_assoc, ← Matrix.add_mul, hframe r hr, Matrix.mul_assoc]
+  have hu := LinearSystems.stateTransitionMatrix_mul_unique hA (M := B)
+    (fun r hr => by rw [uIcc_of_le hT] at hr; exact hB r hr) _
+    (hY.isIntegralSolution (hA.continuousOn.mul hY.continuousOn)) hY.continuousOn T
+    right_mem_uIcc
+  simpa [h0, LinearSystems.stateTransitionMatrix_self] using hu.symm
 
 /-- Every forward vector solution of `ẋ = A(t) x` is `x(t) = Φ(t, s) x(s)`. -/
 @[tmio T, powerlib_foundation] theorem trajectory_eq (hA : Continuous A) (hM : ∀ t, ‖A t‖ ≤ M)

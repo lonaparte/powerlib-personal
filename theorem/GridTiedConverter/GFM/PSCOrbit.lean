@@ -262,7 +262,7 @@ def Jgen (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
         (realify *ᵥ ofv x + (s : ℂ) • (realify *ᵥ ofv y)) := by
     funext s; rw [p.rfield_lift, realify_ofv_line]
   rw [e, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-  exact ParametricResonance.ForcedOrbit.hasDerivAt_mulVec_c realifyInv
+  exact Dynamics.hasDerivAt_mulVec realifyInv
     ((p.withV V).field_line Pref _ _)
 
 /-- The modulation `A₁ = DJ[w]` is the derivative of the Jacobian along `z₀ + t w` at the
@@ -400,7 +400,7 @@ def Jreal (δ0 : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
         ![(δ0 : ℂ), (p.Peq δ0 : ℂ), p.ell0 δ0, p.m0 δ0] := by
     funext s; dsimp only; rw [p.rfield_lift, realify_xeq]
   rw [e]
-  exact ParametricResonance.ForcedOrbit.hasDerivAt_mulVec_c _ (p.field_lineV Pref _ _)
+  exact Dynamics.hasDerivAt_mulVec _ (p.field_lineV Pref _ _)
 
 /-- The pair `±jΩ` in the real coordinates: right eigenvector `r = R⁻¹ r_c(jΩ)`. -/
 def rmode (δ0 Ω : ℝ) : Fin 4 → ℂ := realifyInv *ᵥ (p.coeffs δ0).right ((Ω : ℂ) * I)
@@ -515,7 +515,7 @@ and a real basis `W` of the stable subspace of `Jreal`. -/
     ∃ (P : Matrix (Fin 4) (Fin 2 ⊕ Fin 2) ℝ) (Q : Matrix (Fin 2 ⊕ Fin 2) (Fin 4) ℝ),
       P * Q = 1 ∧ Q * P = 1 ∧
       Q * ParametricResonance.ForcedOrbit.matX (p.rfield Pref) (p.xeq δ0, p.V) * P =
-        Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As ∧
+        Matrix.fromBlocks (Transform.complexSymm 0 (2 * Ω / 2)) 0 0 As ∧
       ParametricResonance.BlockAveraging.physLeft Q = p.umode δ0 Ω ∧
       ParametricResonance.BlockAveraging.physRight P = p.rmode δ0 Ω := by
   obtain ⟨hr, hu, hur⟩ := p.modes Pref δ0 Ω hk h1 h2 hD hDd

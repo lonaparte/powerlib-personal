@@ -21,6 +21,8 @@ gfm-driven-gfl-parametric-resonance/notes/concepts/network-modulation-transfer.m
 for any `F`.
 
 Results.
+* `integral_cos_nat_mul`, `integral_sin_nat_mul` — `∫₀^{2π} cos mφ dφ = 0` (`m ≥ 1`) and
+  `∫₀^{2π} sin mφ dφ = 0`.
 * `swingCoeff_eq`, `harmonicRatio_eq` — the swing is even in `φ` (`integral_sin_moment_eq_zero`),
   so `V_n = a_n/2` is real (`cosCoeff` `a_n = (1/π)∫ F(δ(φ)) cos nφ dφ`) and `ε_n = |a_n|/V̄`.
 * Small swing, explicit constants: under a Taylor bound `|F(δ₀+h) − F(δ₀) − F' h| ≤ C h²`
@@ -53,6 +55,15 @@ open Filter Topology Asymptotics
     Real.sin_zero, sub_zero]
   have : (m : ℝ) * (2 * Real.pi) = ((2 * m : ℕ) : ℝ) * Real.pi := by push_cast; ring
   rw [this, Real.sin_nat_mul_pi, smul_zero]
+
+/-- `∫₀^{2π} sin(m φ) dφ = 0` for every natural `m`. -/
+@[tmio T, powerlib_foundation] theorem integral_sin_nat_mul (m : ℕ) :
+    ∫ φ in (0 : ℝ)..2 * Real.pi, Real.sin (m * φ) = 0 := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm
+  rw [intervalIntegral.integral_comp_mul_left (fun x => Real.sin x) hm', integral_sin, mul_zero,
+    Real.cos_zero, Real.cos_nat_mul_two_pi, sub_self, smul_zero]
 
 /-- `∫₀^{2π} cos φ cos(n φ) dφ` is `π` for `n = 1` and `0` otherwise. -/
 @[tmio T, powerlib_foundation] theorem integral_cos_mul_cos_nat (n : ℕ) :

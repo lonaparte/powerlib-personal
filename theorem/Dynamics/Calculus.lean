@@ -38,8 +38,8 @@ Results.
   (`sin x − x = O(x³)`), `sin_sub_taylor_isBigO` (`sin x − (x − x³/6) = O(x⁴)`),
   `one_sub_cos_sub_isBigO` (`1 − cos x − x²/2 = O(x⁴)`), from Mathlib's
   `Real.sin_bound`, `Real.cos_bound`, `Real.one_sub_sq_div_two_le_cos`.
-* `hasDerivAt_mulVec`: a matrix (rectangular, any finite index types) maps a differentiable
-  curve to a differentiable curve, `(M x)' = M x'`.
+* `hasDerivAt_mulVec`: a matrix (rectangular, any finite index types, real or complex entries)
+  maps a differentiable curve to a differentiable curve, `(M x)' = M x'`.
 * `firstIntegral_const`: a differentiable `I` with `∇I · f ≡ 0` is constant along every solution
   segment of `f` (LeanForControl's `antitoneOn_V_comp_traj` applied to `±I`).
 -/
@@ -504,12 +504,13 @@ end Asymptotic
 
 open Matrix in
 /-- A matrix maps a differentiable curve to a differentiable curve: `(M x)' = M x'` (rectangular
-`M`, any finite index types). -/
-@[tmio T, powerlib_foundation] theorem hasDerivAt_mulVec {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (M : Matrix ι κ ℝ) {x : ℝ → κ → ℝ} {x' : κ → ℝ} {t : ℝ} (hx : HasDerivAt x x' t) :
-    HasDerivAt (fun s => M *ᵥ x s) (M *ᵥ x') t := by
-  have h := (LinearMap.toContinuousLinearMap (Matrix.mulVecLin M)).hasFDerivAt.comp_hasDerivAt t hx
-  simpa [Function.comp_def] using h
+`M`, any finite index types, entries in any normed `ℝ`-algebra such as `ℝ` or `ℂ`). -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_mulVec {ι κ 𝕜 : Type*} [Fintype ι] [Fintype κ]
+    [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜] (M : Matrix ι κ 𝕜) {x : ℝ → κ → 𝕜} {x' : κ → 𝕜} {t : ℝ}
+    (hx : HasDerivAt x x' t) : HasDerivAt (fun s => M *ᵥ x s) (M *ᵥ x') t := by
+  refine hasDerivAt_pi.2 fun i => ?_
+  simp only [Matrix.mulVec, dotProduct]
+  exact HasDerivAt.fun_sum fun k _ => (hasDerivAt_pi.1 hx k).const_mul _
 
 /-! ## First integrals -/
 

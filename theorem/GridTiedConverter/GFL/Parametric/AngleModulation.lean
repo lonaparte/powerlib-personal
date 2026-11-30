@@ -801,7 +801,7 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
       ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
         (∀ t, HasDerivAt y (p.afield (p.xs + y t, ε * Real.cos (ω * t))) t) →
         ∀ t, ‖p.jac (p.xs + (y t - (ε * Real.cos (ω * t)) • e0)) - p.A0 -
-          ε • BlockAveraging.modX (p.gA1 (p.zc (ω * I))) ω t‖ ≤ K * ε ^ 2 := by
+          ε • TwoToOne.modReal (p.gA1 (p.zc (ω * I))) ω t‖ ≤ K * ε ^ 2 := by
   obtain ⟨c, C, ε1, hc, hC, hε1, H⟩ := p.orbit_angle hs hA hω
   have hq : (p.xs, (0 : ℝ)).1 2 ≠ 0 := by simp [xs]
   have hF0 : p.afield (p.xs, 0) = 0 := by
