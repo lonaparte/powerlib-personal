@@ -139,7 +139,7 @@ exponential rate, level L0), Schur stability of the variational monodromy over a
           ∀ t, 0 ≤ t → ‖z t - z_orb t‖ ≤ K * Real.exp (-(rate * t)) * ‖z 0 - z_orb 0‖) ↔
         LTI.SchurStable (Periodic.monodromy (fun _ => A₀) T 0)) ∧
       (LTI.SchurStable (Periodic.monodromy (fun _ => A₀) T 0) ↔ LinearSystems.IsHurwitz A₀) :=
-  ⟨ParametricResonance.jacobian_along_orbit hf u z_orb,
+  ⟨fun t => (hf (z_orb t) (u t)).fderiv,
     (ParametricResonance.orbitExponentiallyStable_iff hf horb).trans
       (floquet_iff_smallSignal_of_const A₀ hT).symm,
     floquet_iff_smallSignal_of_const A₀ hT⟩
@@ -282,7 +282,10 @@ from `0`. -/
   by_cases hH : LinearSystems.IsHurwitz A₀
   · obtain ⟨ε₀, hε₀, h⟩ := Periodic.exists_schurStable_of_isHurwitz hH hA₁ hP hT
     exact ⟨ε₀, hε₀, fun ε hε => iff_of_true (h ε hε) hH⟩
-  · obtain ⟨μ, v, hv, heig, hre⟩ := (Criteria.not_isHurwitz_iff A₀).mp hH
+  · have hnot := hH
+    simp only [LinearSystems.IsHurwitz, LinearSystems.IsHurwitzWithRate, neg_zero,
+      not_forall, not_lt] at hnot
+    obtain ⟨μ, v, hv, heig, hre⟩ := hnot
     have hμ : μ ∈ spectrum ℂ (A₀.map (algebraMap ℝ ℂ)) :=
       LTI.mem_spectrum_iff_exists_eigvec.mpr ⟨v, hv, heig⟩
     have hre' : 0 < μ.re := lt_of_le_of_ne hre (hhyp μ hμ).symm

@@ -37,7 +37,7 @@ namespace powerlib.ParametricResonance.StableBlockNorm
 open Matrix
 open scoped Matrix.Norms.Operator
 open TwoToOne (base)
-open NormalForm (rot quarter)
+open _root_.powerlib.ParametricResonance.NormalForm (rot quarter)
 open BlockAveraging (expS)
 
 /-- A row sum is bounded by the `∞`-operator norm. -/
@@ -87,7 +87,7 @@ open BlockAveraging (expS)
     expS (base σ β) t = Real.exp (-(σ * t)) • rot (β * t) := by
   refine (ForcedOrbit.eq_expS_of_hasDerivAt (Z := Fin 2) (B := base σ β)
     (Yf := fun t => Real.exp (-(σ * t)) • rot (β * t)) (fun t => ?_) ?_ t).symm
-  · have hr := NormalForm.hasDerivAt_rot (2 * β) t
+  · have hr := _root_.powerlib.ParametricResonance.NormalForm.hasDerivAt_rot (2 * β) t
     have e : (fun t => rot (2 * β * t / 2)) = fun t => rot (β * t) := by
       funext t; congr 1; ring
     rw [e] at hr
