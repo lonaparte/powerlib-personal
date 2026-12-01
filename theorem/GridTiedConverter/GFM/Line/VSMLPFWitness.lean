@@ -117,6 +117,4 @@ exponentially stable (`Δ₁, …, Δ₅ = 4, 22, 104, 61, 61`). -/
 
 end VSMLPF
 
-end VSMLPF
-
 end powerlib.GFM.Line
