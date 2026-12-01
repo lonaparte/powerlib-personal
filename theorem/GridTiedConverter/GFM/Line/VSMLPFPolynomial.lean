@@ -176,18 +176,6 @@ variable (g : VSMLPF)
   push_cast
   field_simp
 
-@[tmio M, powerlib_domain] private theorem trace_jacobian (δ id iq : ℝ) :
-    (g.jacobian δ id iq).trace = -(g.D / g.M + g.ωc) - 2 * g.σ := by
-  simp [jacobian, Matrix.trace, Fin.sum_univ_five, Network.σ]; ring
-
-@[tmio M, powerlib_domain] private theorem det_jacobian (δ id iq : ℝ) :
-    (g.jacobian δ id iq).det =
-      -((g.ωc * g.E ^ 2 * g.X / (g.L ^ 2 * g.M)) - g.ωc * g.reactive δ id iq / g.M * g.ρ) := by
-  simp only [Matrix.det_succ_row_zero, Fin.sum_univ_succ, Fin.sum_univ_zero,
-    Matrix.submatrix_apply]
-  simp [jacobian, Fin.succAbove, Fin.lt_def, Network.ρ, Network.σ]
-  linear_combination (-(g.ωc * g.E ^ 2 * g.X / (g.L ^ 2 * g.M))) * Real.sin_sq_add_cos_sq δ
-
 end VSMLPF
 
 end powerlib.GFM.Line
