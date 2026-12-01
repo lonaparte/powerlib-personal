@@ -56,6 +56,8 @@ Results.
   the derivatives from directional derivatives along lines (Mathlib's
   `HasFDerivAt.hasLineDerivAt`); `fderivW_of_line`, `smM1_of_line` — along `w₀ + t` for a scalar
   input.
+* `matX_of_slice` — the partial Jacobian of a field that agrees with another one on the state
+  slice up to a shift of the state and an additive constant.
 * `ofv`, `hasDerivAt_ofv`, `matX_of_lift`, `fderivW_of_lift`, `smDx_of_lift`, `smM1_of_lift`,
   `DxC_of_lift`, `hasDerivAt_conj_entries`, `map_ofReal_mulVec_ofv` — the derivatives from
   complexified directional derivatives (`Dynamics.hasDerivAt_mulVec` over `ℂ`; eventually along
@@ -603,6 +605,22 @@ variable {X W : Type*} [Fintype X] [DecidableEq X] [NormedAddCommGroup W] [Norme
     exact hl.unique (h y)
   ext i j
   simpa [Matrix.mulVec_single_one] using congrFun (hv (Pi.single j 1)) i
+
+/-- The partial Jacobian sees only the state slice: if `F(q₁ + y, q₂) = G(q₁' + y, q₂') + c` for
+every `y`, with `F` and `G` differentiable at `q` and `q'`, then `∂ₓF(q) = ∂ₓG(q')`. -/
+@[tmio T, powerlib_foundation] theorem matX_of_slice {W' : Type*} [NormedAddCommGroup W']
+    [NormedSpace ℝ W'] {F : (X → ℝ) × W → X → ℝ} {G : (X → ℝ) × W' → X → ℝ}
+    {q : (X → ℝ) × W} {q' : (X → ℝ) × W'} {c : X → ℝ} (hF : DifferentiableAt ℝ F q)
+    (hG : DifferentiableAt ℝ G q') (h : ∀ y, F (q.1 + y, q.2) = G (q'.1 + y, q'.2) + c) :
+    matX F q = matX G q' := by
+  refine matX_of_line hF fun y => ?_
+  have hl : HasDerivAt (fun s : ℝ => G (q' + s • ((y, 0) : (X → ℝ) × W'))) (matX G q' *ᵥ y)
+      0 := by
+    rw [matX_mulVec]; exact HasFDerivAt.hasLineDerivAt hG.hasFDerivAt _
+  refine (hl.add_const c).congr_of_eventuallyEq (Filter.Eventually.of_forall fun s => ?_)
+  simp only [h]
+  congr 2
+  ext <;> simp
 
 omit [DecidableEq X] in
 /-- The input derivative `∂_wF(q) a` from the directional derivative along `w + s a`. -/

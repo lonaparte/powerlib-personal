@@ -775,21 +775,9 @@ omit [DecidableEq X] in
 /-- The partial Jacobian is that of `G` at the relative state. -/
 @[tmio T, powerlib_foundation] theorem matX_phasor {G : (X → ℝ) × ℝ → X → ℝ} {e : X → ℝ}
     {q : (X → ℝ) × (Fin 2 → ℝ)} (hG : DifferentiableAt ℝ G (q.1 - q.2 1 • e, q.2 0)) :
-    matX (phasor G e) q = matX G (q.1 - q.2 1 • e, q.2 0) := by
-  have hL : DifferentiableAt ℝ (fun q : (X → ℝ) × (Fin 2 → ℝ) =>
-      ((q.1 - q.2 1 • e, q.2 0) : (X → ℝ) × ℝ)) q :=
-    ((contDiff_phasorArg (n := 1) e).differentiable (by norm_num)) q
-  refine matX_of_line (hG.comp q hL) fun y => ?_
-  set g : (X → ℝ) × ℝ := (q.1 - q.2 1 • e, q.2 0) with hg
-  have hl := HasFDerivAt.hasLineDerivAt hG.hasFDerivAt ((y, 0) : (X → ℝ) × ℝ)
-  rw [← matX_mulVec] at hl
-  refine HasDerivAt.congr_of_eventuallyEq hl (Filter.Eventually.of_forall fun s => ?_)
-  simp only [hg]
-  show G _ = G _
-  congr 1
-  ext i
-  · simp; ring
-  · simp
+    matX (phasor G e) q = matX G (q.1 - q.2 1 • e, q.2 0) :=
+  matX_of_slice (c := 0) (hG.comp q ((contDiff_phasorArg (n := 1) e).differentiable
+    (by norm_num) q)) hG fun y => by simp [phasor, sub_add_eq_add_sub]
 
 /-! #### Absolute-frame models agreeing with a scalar-voltage model at `θ_g = 0`
 
@@ -802,14 +790,8 @@ and `D_V(∂ₓ·)` are those of the scalar model, and the angle channel enters 
 @[tmio T, powerlib_foundation] theorem matX_slice {H : (X → ℝ) × (Fin 2 → ℝ) → X → ℝ}
     {G : (X → ℝ) × ℝ → X → ℝ} (hHG : ∀ x V, H (x, ![V, 0]) = G (x, V)) {x : X → ℝ} {V : ℝ}
     (hH : DifferentiableAt ℝ H (x, ![V, 0])) (hG : DifferentiableAt ℝ G (x, V)) :
-    matX H (x, ![V, 0]) = matX G (x, V) := by
-  refine matX_of_line hH fun y => ?_
-  have hl := HasFDerivAt.hasLineDerivAt hG.hasFDerivAt ((y, 0) : (X → ℝ) × ℝ)
-  rw [← matX_mulVec] at hl
-  refine HasDerivAt.congr_of_eventuallyEq hl (Filter.Eventually.of_forall fun s => ?_)
-  simp only [hHG]
-  congr 1
-  ext <;> simp
+    matX H (x, ![V, 0]) = matX G (x, V) :=
+  matX_of_slice (c := 0) hH hG fun y => by simp [hHG]
 
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] theorem fderivW_slice {H : (X → ℝ) × (Fin 2 → ℝ) → X → ℝ}

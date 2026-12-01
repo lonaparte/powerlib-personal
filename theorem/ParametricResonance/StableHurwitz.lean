@@ -30,6 +30,8 @@ Results.
   `P'(jΩ) = 2jΩ R(jΩ)` (a simple root iff `R(jΩ) ≠ 0`) and `P(2jΩ) = −3Ω² R(2jΩ)` (no resonance
   of the forced response at `2jΩ` iff `R(2jΩ) ≠ 0`); every other root is a root of `R`, since
   `μ² + Ω² ≠ 0` for `μ ≠ ±jΩ`.
+* `quartic_hopf_facts` — the same facts for a monic real quartic on the Hopf surface
+  `a₁ = a₃Ω²`, `a₀ = (a₂ − Ω²)Ω²` (`R(s) = s² + a₃s + a₂ − Ω²`).
 * `det_two_ne_zero` — no eigenvalue at `2jΩ` when the other eigenvalues are stable.
 * `hopf_of_cleared` — the same facts for a characteristic function `F` known through a cleared
   form `L F = P` (a rational `F` with a denominator `L` that does not vanish at `jΩ`, `2jΩ`).
@@ -149,6 +151,31 @@ and `F(2jΩ) ≠ 0` (no resonance of the forced response). -/
   · have h := hF _ hL2
     rw [h0, mul_zero, h3] at h
     exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ hΩc)) hR2 h.symm
+
+/-- The Hopf facts of a monic real quartic `P` on the Hopf surface `a₁ = a₃Ω²`,
+`a₀ = (a₂ − Ω²)Ω²` (`hopf_of_factor` with `R(s) = s² + a₃s + a₂ − Ω²`): for `Ω ≠ 0`, `a₃ ≠ 0`,
+`P(jΩ) = 0`, `P'(jΩ) ≠ 0` and `P(2jΩ) ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem quartic_hopf_facts {P Pd : ℂ → ℂ} {a3 a2 a1 a0 Ω : ℝ}
+    (hP : ∀ s, P s = s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ))
+    (hPd : ∀ s, Pd s = 4 * s ^ 3 + 3 * (a3 : ℂ) * s ^ 2 + 2 * (a2 : ℂ) * s + (a1 : ℂ))
+    (hΩ : Ω ≠ 0) (h3 : a3 ≠ 0) (hA : a1 = a3 * Ω ^ 2) (hB : a0 = (a2 - Ω ^ 2) * Ω ^ 2) :
+    P (Ω * I) = 0 ∧ Pd (Ω * I) ≠ 0 ∧ P (2 * Ω * I) ≠ 0 := by
+  obtain ⟨h1, h2, h4⟩ := hopf_of_factor (P := P) (Pd := Pd) (Ω := Ω)
+    (R := fun s => s ^ 2 + (a3 : ℂ) * s + ((a2 : ℂ) - Ω ^ 2)) (Rd := fun s => 2 * s + a3)
+    (fun s => by rw [hP, hA, hB]; push_cast; ring) (fun s => by rw [hPd, hA]; push_cast; ring)
+  have hR : ∀ k : ℝ, k ≠ 0 →
+      (k * Ω * I : ℂ) ^ 2 + (a3 : ℂ) * (k * Ω * I) + ((a2 : ℂ) - Ω ^ 2) ≠ 0 := fun k hk h => by
+    have := congrArg Complex.im h
+    simp [pow_two, Complex.mul_im, Complex.mul_re] at this
+    tauto
+  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
+  refine ⟨h1, ?_, ?_⟩
+  · rw [h2]
+    refine mul_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero)) ?_
+    simpa using hR 1 one_ne_zero
+  · rw [h4]
+    refine mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 2 hΩc)) ?_
+    simpa using hR 2 two_ne_zero
 
 /-- Off the pair `±jΩ`, `μ² + Ω² = (μ − jΩ)(μ + jΩ) ≠ 0`: the other roots of `(s² + Ω²) R(s)` are
 roots of `R`. -/

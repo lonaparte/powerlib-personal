@@ -86,7 +86,7 @@ Floquet multipliers inside the unit circle. -/
   have hm := c.matX_sxeq hP hPδ (P (δ0, V0))
   rw [Element.pump] at hg
   exact PortDisturbance.orbit_phasor_port_stable (c.contDiff_sfield hP _).contDiffAt
-    (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ
+    (c.sfield_eq_zero P δ0 V0) (Pi.single 0 1) hΦ hΦ0 hvθ hΩ
     (hm ▸ c.hopf_modal hΩ hω0 hH hd2 hH1 hH2)
     (c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ) A0' hs
     (by rw [c.smA1_sfield hP hPδδ hPδV]; exact hg)
@@ -120,7 +120,7 @@ Floquet multipliers inside the unit circle. -/
   have hm := c.matX_sxeq hP hPδ (P (δ0, V0))
   rw [Element.pump] at hg
   exact PortDisturbance.orbit_phasor_port_unstable (c.contDiff_sfield hP _).contDiffAt
-    (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ
+    (c.sfield_eq_zero P δ0 V0) (Pi.single 0 1) hΦ hΦ0 hvθ hΩ
     (hm ▸ c.hopf_modal hΩ hω0 hH hd2 hH1 hH2)
     (c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ) A0'
     (by rw [c.smA1_sfield hP hPδδ hPδV]; exact hg)
@@ -152,7 +152,7 @@ Floquet multipliers inside the unit circle. -/
   have hm := c.matX_sxeq hP hPδ (P (δ0, V0))
   rw [Element.pump] at hg
   exact PortDisturbance.orbit_phasor_port_exp_stable (c.contDiff_sfield hP _).contDiffAt
-    (c.sfield_eq_zero P δ0 V0) eδ hΦ hΦ0 hvθ hΩ
+    (c.sfield_eq_zero P δ0 V0) (Pi.single 0 1) hΦ hΦ0 hvθ hΩ
     (hm ▸ c.hopf_modal hΩ hω0 hH hd2 hH1 hH2)
     (c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ) A0' hs
     (by rw [c.smA1_sfield hP hPδδ hPδV]; exact hg)

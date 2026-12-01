@@ -29,7 +29,8 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 two-channel grid source is new.
 
 Results.
-* `eδ`, `psfield` — the model; with `θ_g = 0` it is `sfield` (`PortDisturbance.phasor_mag`).
+* `psfield` — the model, relative angle along `e_δ = Pi.single 0 1`; with `θ_g = 0` it is
+  `sfield` (`PortDisturbance.phasor_mag`).
 * `hz_sfield` — the relative forced response `(2jΩ − A₀)(z_V v̂ + z_θ θ̂) = v̂ B_V − 2jΩθ̂ e_δ`
   (`Core.forcedV_eq`, `Core.forcedθ_eq`); the relative angle forced by `θ̂` is `−S(s)θ̂`
   (`Core.forcedθδ_eq`).
@@ -59,14 +60,11 @@ open powerlib.ParametricResonance.ForcedOrbit (ofv matX smDx smM1 harm DxC smA1V
 
 variable (c : Core)
 
-/-- The angle state `e_δ = (1, 0, 0)`. -/
-def eδ : Fin 3 → ℝ := ![1, 0, 0]
-
 /-- The synchronizing core under the grid phasor `w = (V, θ_g)`, in the absolute angle `φ`:
 `φ̇ = ω₀Δω`, `2HΔω̇ = P* − P_f − DΔω`, `Ṗ_f = ω_c(P(φ − θ_g, V) − P_f)`; the grid-phasor model of
 `sfield` with the relative angle along `e_δ`. -/
 def psfield (P : ℝ × ℝ → ℝ) (Pset : ℝ) : (Fin 3 → ℝ) × (Fin 2 → ℝ) → Fin 3 → ℝ :=
-  PortDisturbance.phasor (c.sfield P Pset) eδ
+  PortDisturbance.phasor (c.sfield P Pset) (Pi.single 0 1)
 
 /-! ### The relative response to the grid source -/
 
@@ -81,13 +79,13 @@ def psfield (P : ℝ × ℝ → ℝ) (Pset : ℝ) : (Fin 3 → ℝ) × (Fin 2 �
         (matX (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
           (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ) =
       v • ofv (fderiv ℝ (c.sfield P (P (δ0, V0))) (sxeq P δ0 V0, V0) (0, 1)) -
-        ((((2 * Ω : ℝ) : ℂ) * I) * θ) • ofv eδ := by
+        ((((2 * Ω : ℝ) : ℂ) * I) * θ) • ofv (Pi.single 0 1) := by
   have hcp := c.charP_two_ne hΩ hH1 hH2
   rw [c.fderivW_sfield hP hPV, c.matX_sxeq hP hPδ, A0r_map]
   have h1 := c.forcedV_eq v hω0 hH hcp
   have h2 := c.forcedθ_eq θ hω0 hH hcp
-  have he : ![-((2 * Ω * I : ℂ) * θ), 0, 0] = -((2 * Ω * I : ℂ) * θ) • ofv eδ := by
-    funext i; fin_cases i <;> simp [eδ, ofv]
+  have he : ![-((2 * Ω * I : ℂ) * θ), 0, 0] = -((2 * Ω * I : ℂ) * θ) • ofv (Pi.single 0 1) := by
+    funext i; fin_cases i <;> simp [ofv]
   rw [he, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at h2
   rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at h1
   push_cast
@@ -156,11 +154,12 @@ Floquet multipliers inside the unit circle. -/
     simp
   have hm' : matX (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) = c.A0r := by
     rw [hm, c.matX_sxeq hP hPδ]
-  have hz := (PortDisturbance.forced_phasor (e := eδ) (hG.of_le (by norm_num)) v θ (2 * Ω)
-    (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ + θ • ofv eδ)).2
+  have hz := (PortDisturbance.forced_phasor (e := Pi.single 0 1) (hG.of_le (by norm_num)) v θ
+    (2 * Ω)
+    (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ + θ • ofv (Pi.single 0 1))).2
     (by rw [add_sub_cancel_right]; exact c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ)
   rw [← hm] at hz
-  have hA1 := (PortDisturbance.smA1V_phasor (e := eδ) (hG.of_le (by norm_num)) v θ
+  have hA1 := (PortDisturbance.smA1V_phasor (e := Pi.single 0 1) (hG.of_le (by norm_num)) v θ
     (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ)).trans (c.smA1_sfield hP hPδδ hPδV v _)
   rw [ParametricResonance.Element.pump] at hg
   obtain ⟨hdr, hdp, hβ, hGw⟩ := ParametricResonance.ForcedOrbit.harm_drive
@@ -206,11 +205,12 @@ instability: `|λ₁| < |g/2|`. -/
     simp
   have hm' : matX (c.psfield P (P (δ0, V0))) (sxeq P δ0 V0, ![V0, 0]) = c.A0r := by
     rw [hm, c.matX_sxeq hP hPδ]
-  have hz := (PortDisturbance.forced_phasor (e := eδ) (hG.of_le (by norm_num)) v θ (2 * Ω)
-    (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ + θ • ofv eδ)).2
+  have hz := (PortDisturbance.forced_phasor (e := Pi.single 0 1) (hG.of_le (by norm_num)) v θ
+    (2 * Ω)
+    (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ + θ • ofv (Pi.single 0 1))).2
     (by rw [add_sub_cancel_right]; exact c.hz_sfield hP hΩ.ne' hω0 hH hH1 hH2 hPδ hPV v θ)
   rw [← hm] at hz
-  have hA1 := (PortDisturbance.smA1V_phasor (e := eδ) (hG.of_le (by norm_num)) v θ
+  have hA1 := (PortDisturbance.smA1V_phasor (e := Pi.single 0 1) (hG.of_le (by norm_num)) v θ
     (c.forcedV (2 * Ω * I) v + c.forcedθ (2 * Ω * I) θ)).trans (c.smA1_sfield hP hPδδ hPδV v _)
   rw [ParametricResonance.Element.pump] at hg
   obtain ⟨hdr, hdp, hβ, hGw⟩ := ParametricResonance.ForcedOrbit.harm_drive

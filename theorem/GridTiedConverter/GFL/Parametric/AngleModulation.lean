@@ -1,6 +1,7 @@
 import theorem.ParametricResonance.HurwitzForcedOrbit
 import theorem.ParametricResonance.ElementDecomposition
 import theorem.GridTiedConverter.GFL.DCLink.FourState
+import theorem.SpecialFunctions.Elementary
 
 /-! # GFL converter under small grid-angle variations: forced response, `A₁`, modal contributions
 
@@ -19,7 +20,10 @@ Model boundary.
   and the forced-orbit and Floquet machinery of `SmoothForcedOrbit` applies. `shift_solution`
   carries solutions back to the source's coordinates; `matX_afield` identifies the Jacobians.
 * The model is the library's four-state model `DCLink.FourState` with the IN-positive current
-  `−i_{d0}` (`toFourState`, `field_eq_fourState`, `isEq_fourState`).
+  `−i_{d0}` (`toFourState`, `field_eq_fourState`, `afield_eq_fourState`, `isEq_fourState`): its
+  Jacobian, characteristic quartic, `det A₀` and the Routh necessary condition are taken from
+  there (`A0_eq_fourState`, `jac_eq_fourState`, `det_characteristicMatrix_A0`, `det_neg_A0`,
+  `cos_two_pos_of_hurwitz`); the closed forms below are the source's, in its sign convention.
 * The orbit statements assume `A₀` Hurwitz (`LinearSystems.IsHurwitz`); the drive frequency is
   arbitrary.
 
@@ -28,36 +32,45 @@ Variations" (KTH, 2026-11-27), pp. 2–25, 28–30.
 
 Results.
 * `field`, `afield`, `vfield`, `xs`, `field_eq_afield`, `afield_eq_vfield`, `shift_solution`,
-  `toFourState`, `field_eq_fourState`, `isEq_fourState` — the model (pp. 2–3); `vfield` is the
-  field in `δ` under the source magnitude `V₀(1 + r)`, of which `afield` is the phasor model at
-  `r = 0`.
-* `field_xs`, `eq_char`, `arcsin_branch` — the operating point (p. 4).
-* `A31`, `A0`, `jac`, `jac_xs`, `contDiffAt_vfield`, `contDiffAt_afield`, `matX_afield`,
-  `matX_afield_xs`,
-  `R2`, `R3`, `R`, `field_decomp`, `R_isBigO`, `dR`, `jac_eq_A0_add`, `hasDerivAt_R`:
+  `toFourState`, `field_eq_fourState`, `afield_eq_fourState`, `isEq_fourState` — the model
+  (pp. 2–3); `vfield` is the field in `δ` under the source magnitude `V₀(1 + r)`, of which
+  `afield` is the phasor model at `r = 0`. The angle direction `e₁` is `Pi.single 0 1`.
+* `field_xs`, `afield_xs`, `eq_char`, `arcsin_branch` — the operating point (p. 4).
+* `A31`, `A0`, `A0_eq_fourState`, `jac`, `jac_eq_fourState`, `jac_xs`, `contDiffAt_vfield`,
+  `contDiffAt_afield`, `matX_afield`, `matX_afield_xs`, `R2`, `R3`, `R`, `field_decomp`,
+  `R_isBigO`, `dR`, `jac_eq_A0_add`, `hasDerivAt_R`:
   * the deviation equations, `A₀` and the exact remainder `R = O(‖η‖²)` (pp. 5–9);
-  * `J_p = A₀ + ∂R/∂η` with `∂R/∂η` in closed form (pp. 11–14).
-* `Ldc`, `Gam`, `Dg`, `da3`, …, `da0`, `Dg_eq`, `det_sub_A0`, `zc`, `e0c`, `zc_eq`, `zc_eq_inv`,
-  `zc_three`, `zc_two` — the forced response `z⁽¹⁾ = −jω_p(jω_pI − A₀)⁻¹e₁` in closed form
-  (pp. 10, 29).
-* `fderivW_afield`, `hz_afield`, `Dg_ne_of_hurwitz`, `harm_add_e0`, `orbit_angle` — the periodic
-  response `η_p = ε Re{z⁽¹⁾e^{jω_pt}} + O(ε²)`: existence, uniqueness in a ball of radius `cε`,
-  and the expansion (pp. 10, 28).
-* `kdc`, `dJ`, `ih`, `vh`, `b1`, `b3`, `b4`, `gA1`, `smDx_afield`, `smM1_afield`, `smA1_afield`,
-  `jac_angle_expansion` — `A₁(ω_p)` with `b₁, b₃, b₄`, and
-  `J_p = A₀ + ε Re{A₁e^{jω_pt}} + O(ε²)` along the forced trajectory (pp. 15–19).
+  * `J_p = A₀ + ∂R/∂η` with `∂R/∂η` in closed form (pp. 11–14); `J_p` is
+    `DCLink.FourState.jacGen`, whose derivative `DCLink.FourState.hasFDerivAt_field` gives
+    `matX_afield`.
+* `Ldc`, `Gam`, `Dg`, `da3`, …, `da0`, `Dg_eq`, `det_characteristicMatrix_A0`, `zc`, `zc_eq`,
+  `zc_eq_inv`, `zc_three`, `zc_two` — the forced response `z⁽¹⁾ = −jω_p(jω_pI − A₀)⁻¹e₁` in closed
+  form (pp. 10, 29); `D_GFL` is the quartic `det(sI − A₀)` of
+  `DCLink.FourState.det_characteristicMatrix_A0_quartic`.
+* `fderivW_afield`, `hz_afield`, `harm_add_single`, `orbit_angle` — the periodic response
+  `η_p = ε Re{z⁽¹⁾e^{jω_pt}} + O(ε²)`: existence, uniqueness in a ball of radius `cε`, and the
+  expansion (pp. 10, 28); `A₀` Hurwitz excludes `D_GFL(jω_p) = 0`
+  (`Criteria.det_characteristicMatrix_ne_zero_of_isHurwitz`).
+* `toFourState_γ`, `dJ`, `ih`, `vh`, `b1`, `b3`, `b4`, `gA1`, `smDx_afield`, `smM1_afield`,
+  `smA1_afield`, `jac_angle_expansion`, `gA1_zc_noload` — `A₁(ω_p)` with `b₁, b₃, b₄` and the
+  dc gain `3/(2C) = γ` of `DCLink.FourState`, and `J_p = A₀ + ε Re{A₁e^{jω_pt}} + O(ε²)` along the
+  forced trajectory (pp. 15–19); at no load `A₁ = 0`.
 * `ratio11`, `ratio21`, `ratio31`, `ratio33`, `ratio34` — the relative modulations (p. 22).
 * `pump_eq_sum`, `contribution31` — `g_m = Γ₁₁ + Γ₂₁ + Γ₃₁ + Γ₃₃ + Γ₃₄` and `Γ₃₁` (pp. 21, 25).
-* `det_neg_A0_eq`, `det_neg_A0`, `cos_two_pos_of_hurwitz`, `angle_lt_pi_div_four`,
-  `tan_cot_bounds`, `cot_tan_asymp` — `det(−A₀) = (3k_{i,PLL}k_iv V₀²/2C) cos 2δ₀`, nominal
-  stability forces `|δ₀| < π/4`, `0 < |tan δ₀| < 1 < |cot δ₀|`, `|cot δ₀|² ∼ δ₀⁻²` (p. 23).
+* `det_neg_A0`, `cos_two_pos_of_hurwitz`, `angle_lt_pi_div_four`, `tan_cot_bounds`,
+  `cot_tan_asymp` — `det(−A₀) = (3k_{i,PLL}k_iv V₀²/2C) cos 2δ₀` (`DCLink.FourState.det_A0`),
+  nominal stability forces `cos 2δ₀ > 0`
+  (`Criteria.isHurwitz_iff_of_det_characteristicMatrix_quartic`,
+  `DCLink.FourState.cos_two_mul_pos_of_a0_pos`), hence `|δ₀| < π/4`,
+  `0 < |tan δ₀| < 1 < |cot δ₀|`, `|cot δ₀|² ∼ δ₀⁻²` (p. 23).
 * `delta_ratio` — `|Γ^{(δ)}₃₁|/|Γ^{(δ)}_{ik}| = |cot δ₀|²|w₃₁|/|w_ik|` (p. 24).
 * `continuous_Ldc`, `continuous_Dg`, `zc_small`, `zc_small_isBigO`, `zc_large`, `zc_large_isBigO`
-  — the response component table as `ω_p → 0` and `ω_p → ∞` (p. 29).
+  — the response component table as `ω_p → 0` and `ω_p → ∞` (p. 29;
+  `SpecialFunctions.isBigO_of_tendsto_mul`).
 * The generic statements used for pp. 20–21 and 26–27 are `Element.sum_weight`,
   `Element.contribution_eq`, `ForcedOrbit.slow_det`, `ForcedOrbit.slow_re_max`,
   `ForcedOrbit.slow_growth_iff` and `ForcedOrbit.slow_crit_tuned`. The Floquet statements at a
-  2:1 resonance are in `GFL.Parametric.AngleModulationHopf`.
+  2:1 resonance are in `GFL.Parametric.AngleModulationHopf` and `GFL.Parametric.PortModulation`.
 
 Corrections.
 None: every formula of the slides checks.
@@ -130,26 +143,19 @@ def vfield (q : (Fin 4 → ℝ) × ℝ) : Fin 4 → ℝ :=
 /-- The operating point `(δ₀, 0, 1, 0)`. -/
 def xs : Fin 4 → ℝ := ![p.δ0, 0, 1, 0]
 
-end Params
-
-/-- The angle direction `e₁ = (1, 0, 0, 0)`. -/
-def e0 : Fin 4 → ℝ := ![1, 0, 0, 0]
-
-namespace Params
-variable (p : Params)
-
 @[tmio M, powerlib_domain] theorem field_eq_afield (x : Fin 4 → ℝ) (w d : ℝ) :
-    p.field x d = p.afield (x + w • e0, w) - d • e0 := by
+    p.field x d = p.afield (x + w • Pi.single 0 1, w) - d • Pi.single 0 1 := by
   funext i
-  fin_cases i <;> simp [field, afield, idv, e0]
+  fin_cases i <;> simp [field, afield, idv]
 
 /-- A solution of the absolute-angle system with the grid angle `w(t)` is, after subtracting
 `w(t) e₁`, a solution of the source's system with `θ̇_g = ẇ`. -/
 @[tmio M, powerlib_domain] theorem shift_solution {y : ℝ → Fin 4 → ℝ} {w w' : ℝ → ℝ}
     (hw : ∀ t, HasDerivAt w (w' t) t) (hy : ∀ t, HasDerivAt y (p.afield (p.xs + y t, w t)) t)
     (t : ℝ) :
-    HasDerivAt (fun t => y t - w t • e0) (p.field (p.xs + (y t - w t • e0)) (w' t)) t := by
-  have h := (hy t).sub ((hw t).smul_const e0)
+    HasDerivAt (fun t => y t - w t • Pi.single 0 1)
+      (p.field (p.xs + (y t - w t • Pi.single 0 1)) (w' t)) t := by
+  have h := (hy t).sub ((hw t).smul_const (Pi.single 0 1 : Fin 4 → ℝ))
   rw [p.field_eq_afield _ (w t)]
   convert h using 2
   abel_nf
@@ -171,13 +177,25 @@ def toFourState : DCLink.FourState.Params where
   line_lossless := rfl
   dcLink_noInd := rfl
 
-@[tmio M, powerlib_domain] theorem field_eq_fourState (x : Fin 4 → ℝ) :
-    p.field x 0 = DCLink.FourState.coordField p.toFourState x := by
+/-- The field is the four-state field with the input `−θ̇_g e₁` (the input of
+`DCLink.FourState.fieldAngle`). -/
+@[tmio M, powerlib_domain] theorem field_eq_fourState (x : Fin 4 → ℝ) (d : ℝ) :
+    p.field x d = DCLink.FourState.coordField p.toFourState x - d • Pi.single 0 1 := by
   funext i
   fin_cases i <;>
     simp [field, DCLink.FourState.coordField, DCLink.FourState.vq, DCLink.FourState.idc, idv,
       toFourState, DCLink.FourState.Params.γ, Passive.SeriesRLC.reactance,
       -mul_eq_mul_left_iff, -mul_eq_mul_right_iff] <;> ring
+
+/-- The absolute-angle field is the four-state field at the relative state `φ − w`. -/
+@[tmio M, powerlib_domain] theorem afield_eq_fourState (q : (Fin 4 → ℝ) × ℝ) :
+    p.afield q = DCLink.FourState.coordField p.toFourState (q.1 - q.2 • Pi.single 0 1) := by
+  have h := p.field_eq_fourState (q.1 - q.2 • Pi.single 0 1) 0
+  rw [p.field_eq_afield _ q.2] at h
+  simpa using h
+
+/-- The dc gain `3/(2C)` is `γ` of `DCLink.FourState`. -/
+@[tmio M, powerlib_domain] theorem toFourState_γ : p.toFourState.γ = 3 / (2 * p.C) := rfl
 
 @[tmio M, powerlib_domain] theorem isEq_fourState :
     DCLink.FourState.IsEq p.toFourState p.δ0 ↔ p.V0 * Real.sin p.δ0 = p.Xg * p.id0 := by
@@ -190,6 +208,12 @@ def toFourState : DCLink.FourState.Params where
     p.field p.xs 0 = 0 := by
   funext i
   fin_cases i <;> simp [field, xs, idv, vd0, hs]
+
+@[tmio M, powerlib_domain] theorem afield_xs (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) :
+    p.afield (p.xs, 0) = 0 := by
+  have h := p.field_xs hs
+  rw [p.field_eq_afield _ 0] at h
+  simpa using h
 
 /-- Conversely, an equilibrium with `i_d = i_{d0}` (and `k_i, k_iv ≠ 0`) is `(δ, 0, 1, 0)` with
 `V₀ sin δ = X_g i_{d0}`. -/
@@ -216,14 +240,8 @@ def toFourState : DCLink.FourState.Params where
 @[tmio M, powerlib_domain] theorem arcsin_branch (hV : 0 < p.V0) (hX : |p.Xg * p.id0| ≤ p.V0)
     (hδ : p.δ0 = Real.arcsin (p.Xg * p.id0 / p.V0)) :
     p.V0 * Real.sin p.δ0 = p.Xg * p.id0 ∧ 0 ≤ p.vd0 := by
-  have h1 : -1 ≤ p.Xg * p.id0 / p.V0 := by
-    rw [le_div_iff₀ hV]; linarith [neg_abs_le (p.Xg * p.id0)]
-  have h2 : p.Xg * p.id0 / p.V0 ≤ 1 := by
-    rw [div_le_iff₀ hV]; linarith [le_abs_self (p.Xg * p.id0)]
-  refine ⟨?_, ?_⟩
-  · rw [hδ, Real.sin_arcsin h1 h2]; field_simp
-  · rw [vd0, hδ]; exact mul_nonneg hV.le (Real.cos_arcsin_nonneg _)
-
+  refine ⟨by rw [hδ]; exact SpecialFunctions.mul_sin_arcsin_div hX hV, ?_⟩
+  rw [vd0, hδ]; exact mul_nonneg hV.le (Real.cos_arcsin_nonneg _)
 
 /-! ### The Jacobian -/
 
@@ -254,11 +272,30 @@ def jac (x : Fin 4 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   ext i j
   fin_cases i <;> fin_cases j <;> simp [jac, A0, xs, idv, vd0, hA] <;> ring
 
+/-- `A₀` is the four-state `A₀` at `δ₀` (`DCLink.FourState.A0`). -/
+@[tmio M, powerlib_domain] theorem A0_eq_fourState (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) :
+    p.A0 = DCLink.FourState.A0 p.toFourState p.δ0 := by
+  have hA : p.A31 = -(p.toFourState.γ * p.V0 * Real.sin p.δ0 * -p.id0) := by
+    simp only [A31, toFourState_γ]
+    linear_combination (-(3 * p.id0 / (2 * p.C))) * hs
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [A0, DCLink.FourState.A0, toFourState, vd0, DCLink.FourState.vd0,
+      DCLink.FourState.Params.γ, Passive.SeriesRLC.reactance, hA] <;> ring
+
+/-- The Jacobian is the four-state closed form `DCLink.FourState.jacGen`. -/
+@[tmio M, powerlib_domain] theorem jac_eq_fourState (x : Fin 4 → ℝ) :
+    p.jac x = DCLink.FourState.jacGen p.toFourState (x 0) (x 2) (x 3) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [jac, DCLink.FourState.jacGen, toFourState, idv, DCLink.FourState.idc,
+      DCLink.FourState.Params.γ, Passive.SeriesRLC.reactance] <;> ring
+
 /-- The absolute-angle field is the magnitude-driven field at the relative angle and `r = 0`. -/
 @[tmio M, powerlib_domain] theorem afield_eq_vfield (x : Fin 4 → ℝ) (θ : ℝ) :
-    p.afield (x, θ) = p.vfield (x - θ • e0, 0) := by
+    p.afield (x, θ) = p.vfield (x - θ • Pi.single 0 1, 0) := by
   funext i
-  fin_cases i <;> simp [afield, vfield, idv, e0]
+  fin_cases i <;> simp [afield, vfield, idv]
 
 @[tmio M, powerlib_domain] theorem contDiffAt_vfield {n : WithTop ℕ∞} {q : (Fin 4 → ℝ) × ℝ}
     (hq : q.1 2 ≠ 0) : ContDiffAt ℝ n p.vfield q := by
@@ -284,53 +321,37 @@ def jac (x : Fin 4 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
 
 @[tmio M, powerlib_domain] theorem contDiffAt_afield {n : WithTop ℕ∞} {q : (Fin 4 → ℝ) × ℝ}
     (hq : q.1 2 ≠ 0) : ContDiffAt ℝ n p.afield q := by
-  have h : p.afield = fun q => p.vfield (q.1 - q.2 • e0, 0) :=
+  have h : p.afield = fun q => p.vfield (q.1 - q.2 • Pi.single 0 1, 0) :=
     funext fun q => p.afield_eq_vfield q.1 q.2
-  have hq' : ((q.1 - q.2 • e0, (0 : ℝ)) : (Fin 4 → ℝ) × ℝ).1 2 ≠ 0 := by simpa [e0] using hq
+  have hq' : ((q.1 - q.2 • Pi.single 0 1, (0 : ℝ)) : (Fin 4 → ℝ) × ℝ).1 2 ≠ 0 := by simpa using hq
   rw [h]
   exact (p.contDiffAt_vfield hq').comp q
     ((contDiff_fst.sub (contDiff_snd.smul contDiff_const)).prodMk contDiff_const).contDiffAt
 
 /-- The Jacobian of the absolute-angle field is the GFL Jacobian at the shifted state
-`(φ − w, ξ_PLL, v_dc, ξ_DVC)`. -/
+`(φ − w, ξ_PLL, v_dc, ξ_DVC)`: the derivative of the four-state field
+(`DCLink.FourState.hasFDerivAt_field`, `afield_eq_fourState`). -/
 @[tmio M, powerlib_domain] theorem matX_afield {q : (Fin 4 → ℝ) × ℝ} (hq : q.1 2 ≠ 0) :
-    matX p.afield q = p.jac (q.1 - q.2 • e0) := by
+    matX p.afield q = p.jac (q.1 - q.2 • Pi.single 0 1) := by
+  set x : Fin 4 → ℝ := q.1 - q.2 • Pi.single 0 1 with hxdef
+  let e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 4 => ℝ)
+  have hx : (e.symm x) 2 ≠ 0 := by simpa [x, e] using hq
+  have hF : HasFDerivAt (DCLink.FourState.coordField p.toFourState)
+      (Matrix.toLin' (p.jac x)).toContinuousLinearMap x := by
+    have h := e.hasFDerivAt.comp x
+      ((DCLink.FourState.hasFDerivAt_field p.toFourState hx).comp x e.symm.hasFDerivAt)
+    refine h.congr_fderiv ?_
+    ext v i
+    simp [e, p.jac_eq_fourState, Matrix.mulVec, dotProduct]
   refine ParametricResonance.ForcedOrbit.matX_of_line
     ((p.contDiffAt_afield (n := 1) hq).differentiableAt (by norm_num)) fun y => ?_
-  have hl : ∀ i, HasDerivAt (fun s : ℝ => (q.1 + s • y) i) (y i) 0 := fun i => by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (y i)).const_add (q.1 i)
-  have ha : HasDerivAt (fun s : ℝ => (q.1 + s • y) 0 - q.2) (y 0) 0 := (hl 0).sub_const _
-  have hc : HasDerivAt (fun s : ℝ => Real.cos ((q.1 + s • y) 0 - q.2))
-      (-Real.sin (q.1 0 - q.2) * y 0) 0 := by simpa using ha.cos
-  have hs : HasDerivAt (fun s : ℝ => Real.sin ((q.1 + s • y) 0 - q.2))
-      (Real.cos (q.1 0 - q.2) * y 0) 0 := by simpa using ha.sin
-  have hid : HasDerivAt (fun s : ℝ => p.idv (q.1 + s • y)) (p.kpv * y 2 + p.kiv * y 3) 0 := by
-    have := ((((hl 2).sub_const 1).const_mul p.kpv).const_add p.id0).add ((hl 3).const_mul p.kiv)
-    exact this
-  have e2 : (q.1 - q.2 • e0) 2 = q.1 2 := by simp [e0]
-  have e3 : p.idv (q.1 - q.2 • e0) = p.idv q.1 := by simp [idv, e0]
-  have e0' : (q.1 - q.2 • e0) 0 = q.1 0 - q.2 := by simp [e0]
-  refine hasDerivAt_pi.2 fun i => ?_
-  fin_cases i
-  · refine (((((hs.const_mul (-p.V0)).add (hid.const_mul p.Xg)).const_mul p.kp).add
-      ((hl 1).const_mul p.ki))).congr_deriv ?_
-    show _ = (p.jac (q.1 - q.2 • e0) *ᵥ y) 0
-    simp only [jac, e0', e2, e3]
-    simp [mulVec, dotProduct, Fin.sum_univ_four]; ring
-  · refine ((hs.const_mul (-p.V0)).add (hid.const_mul p.Xg)).congr_deriv ?_
-    show _ = (p.jac (q.1 - q.2 • e0) *ᵥ y) 1
-    simp only [jac, e0', e2, e3]
-    simp [mulVec, dotProduct, Fin.sum_univ_four]; ring
-  · have hd := ((hc.const_mul p.V0).mul hid).div (hl 2) (by simpa using hq)
-    refine ((hd.const_sub (p.vd0 * p.id0)).const_mul (3 / (2 * p.C))).congr_deriv ?_
-    show _ = (p.jac (q.1 - q.2 • e0) *ᵥ y) 2
-    simp only [jac, e0', e2, e3]
-    simp [mulVec, dotProduct, Fin.sum_univ_four]
-    field_simp
-    ring
-  · refine ((hl 2).sub_const 1).congr_deriv ?_
-    show _ = (p.jac (q.1 - q.2 • e0) *ᵥ y) 3
-    simp [jac, mulVec, dotProduct, Fin.sum_univ_four]
+  have hl : HasDerivAt (fun s : ℝ => x + s • y) y 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const y).const_add x
+  refine (hF.comp_hasDerivAt_of_eq 0 hl (by simp)).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun s => ?_)
+  simp only [Function.comp_apply, p.afield_eq_fourState, x]
+  congr 1
+  abel
 
 /-- At the operating point the Jacobian of the absolute-angle field is `A₀`. -/
 @[tmio M, powerlib_domain] theorem matX_afield_xs (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) :
@@ -354,16 +375,16 @@ def R (η : Fin 4 → ℝ) : Fin 4 → ℝ := ![p.kp * p.R2 η, p.R2 η, p.R3 η
 
 /-- The local GFL equations: `η̇ = A₀η − (1, 0, 0, 0)θ̇_g + R(η)`, exactly. -/
 @[tmio M, powerlib_domain] theorem field_decomp (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0)
-    (η : Fin 4 → ℝ) (d : ℝ) : p.field (p.xs + η) d = p.A0 *ᵥ η - d • e0 + p.R η := by
+    (η : Fin 4 → ℝ) (d : ℝ) : p.field (p.xs + η) d = p.A0 *ᵥ η - d • Pi.single 0 1 + p.R η := by
   funext i
   fin_cases i
-  · simp [field, A0, R, R2, xs, idv, vd0, e0, dotProduct, Fin.sum_univ_four]
+  · simp [field, A0, R, R2, xs, idv, vd0, dotProduct, Fin.sum_univ_four, vecHead]
     linear_combination (-p.kp) * hs
-  · simp [field, A0, R, R2, xs, idv, vd0, e0, dotProduct, Fin.sum_univ_four]
+  · simp [field, A0, R, R2, xs, idv, vd0, dotProduct, Fin.sum_univ_four, vecHead, vecTail]
     linear_combination (-1 : ℝ) * hs
-  · simp [field, A0, R, R3, xs, idv, vd0, A31, e0, dotProduct, Fin.sum_univ_four]
+  · simp [field, A0, R, R3, xs, idv, vd0, A31, dotProduct, Fin.sum_univ_four, vecHead, vecTail]
     ring
-  · simp [field, A0, R, xs, e0, dotProduct, Fin.sum_univ_four]
+  · simp [field, A0, R, xs, dotProduct, Fin.sum_univ_four, vecHead, vecTail]
 
 
 /-- `R(η) = O(‖η‖²)`: the constant and linear terms cancel. -/
@@ -404,10 +425,7 @@ def R (η : Fin 4 → ℝ) : Fin 4 → ℝ := ![p.kp * p.R2 η, p.R2 η, p.R3 η
       exact hc.comp (0 : Fin 4 → ℝ) ((contDiffAt_const.add contDiffAt_id).prodMk contDiffAt_const)
     exact h1.sub hLc.contDiffAt
   obtain ⟨r, K, hr, hK, hd, hl⟩ := ParametricResonance.ForcedOrbit.exists_lipschitz_ball hG2
-  have hG0 : G 0 = 0 := by
-    have := p.field_xs hs
-    rw [p.field_eq_afield _ 0] at this
-    simpa [hG] using this
+  have hG0 : G 0 = 0 := by simpa [hG] using p.afield_xs hs
   refine Asymptotics.IsBigO.of_bound K ?_
   filter_upwards [Metric.closedBall_mem_nhds (0 : Fin 4 → ℝ) hr] with η hη
   have hη' : ‖η‖ ≤ r := by simpa using hη
@@ -494,15 +512,18 @@ def da0 : ℝ := p.ki * p.vd0 * (3 * p.vd0 * p.kiv / (2 * p.C)) - p.Gam * p.ki *
   push_cast
   ring
 
-@[tmio M, powerlib_domain] theorem det_sub_A0 (s : ℂ) :
-    (s • (1 : Matrix (Fin 4) (Fin 4) ℂ) - p.A0.map (algebraMap ℝ ℂ)).det = p.Dg s := by
-  have a1 : Fin.succAbove (1 : Fin 4) (2 : Fin 3) = 3 := rfl
-  have a2 : Fin.succAbove (2 : Fin 4) (2 : Fin 3) = 3 := rfl
-  have a3 : Fin.succAbove (3 : Fin 4) (2 : Fin 3) = 2 := rfl
-  rw [Matrix.det_succ_row_zero]
-  simp [Fin.sum_univ_succ, Matrix.det_fin_three, A0, Matrix.submatrix, Matrix.one_apply, a1, a2,
-    a3]
-  simp only [Dg, Ldc, Gam, A31]
+/-- `det(sI − A₀) = D_GFL(s)`: the four-state quartic
+(`DCLink.FourState.det_characteristicMatrix_A0_quartic`) in the source's coefficients. -/
+@[tmio M, powerlib_domain] theorem det_characteristicMatrix_A0
+    (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) (s : ℂ) :
+    (Linear.characteristicMatrix p.A0 s).det = p.Dg s := by
+  have h : p.V0 * Real.sin p.δ0 = -(p.toFourState.Xg * p.toFourState.id0) := by
+    simp [toFourState, Passive.SeriesRLC.reactance, hs]
+  rw [p.A0_eq_fourState hs, DCLink.FourState.det_characteristicMatrix_A0_quartic _ h, p.Dg_eq]
+  simp only [DCLink.FourState.a3, DCLink.FourState.a2, DCLink.FourState.a1, DCLink.FourState.a0,
+    DCLink.FourState.twoAlphaCl_eq, DCLink.FourState.omegaClSq_eq, DCLink.FourState.Γc,
+    da3, da2, da1, da0, Gam, A31, toFourState, DCLink.FourState.vd0, vd0,
+    DCLink.FourState.Params.γ, Passive.SeriesRLC.reactance]
   push_cast
   ring
 
@@ -512,32 +533,24 @@ def zc (s : ℂ) : Fin 4 → ℂ :=
   ![-(s ^ 2 * p.Ldc s) / p.Dg s, s * (p.vd0 * p.Ldc s - p.Gam * (p.kpv * s + p.kiv)) / p.Dg s,
     -(p.A31 * s ^ 3) / p.Dg s, -(p.A31 * s ^ 2) / p.Dg s]
 
-end Params
-
-/-- `e₁` as a complex vector. -/
-def e0c : Fin 4 → ℂ := ![1, 0, 0, 0]
-
-namespace Params
-variable (p : Params)
-
 /-- `s z⁽¹⁾ = A₀ z⁽¹⁾ − s e₁`. -/
 @[tmio M, powerlib_domain] theorem zc_eq {s : ℂ} (hD : p.Dg s ≠ 0) :
-    s • p.zc s - p.A0.map (algebraMap ℝ ℂ) *ᵥ p.zc s = -s • e0c := by
+    s • p.zc s - p.A0.map (algebraMap ℝ ℂ) *ᵥ p.zc s = -s • Pi.single 0 1 := by
   funext i
-  fin_cases i <;> simp [zc, A0, e0c, mulVec, dotProduct, Fin.sum_univ_four] <;> field_simp <;>
+  fin_cases i <;> simp [zc, A0, mulVec, dotProduct, Fin.sum_univ_four] <;> field_simp <;>
     simp only [Dg, Ldc, Gam, A31] <;> push_cast <;> ring
 
 /-- `z⁽¹⁾ = −s (sI − A₀)⁻¹ e₁`. -/
-@[tmio M, powerlib_domain] theorem zc_eq_inv {s : ℂ} (hD : p.Dg s ≠ 0) :
-    p.zc s = -s • ((s • (1 : Matrix (Fin 4) (Fin 4) ℂ) - p.A0.map (algebraMap ℝ ℂ))⁻¹ *ᵥ e0c) := by
-  have hu : IsUnit (s • (1 : Matrix (Fin 4) (Fin 4) ℂ) - p.A0.map (algebraMap ℝ ℂ)).det := by
-    rw [p.det_sub_A0]; exact isUnit_iff_ne_zero.2 hD
-  have hM : (s • (1 : Matrix (Fin 4) (Fin 4) ℂ) - p.A0.map (algebraMap ℝ ℂ)) *ᵥ p.zc s =
-      -s • e0c := by
-    rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]; exact p.zc_eq hD
-  calc p.zc s = ((s • (1 : Matrix (Fin 4) (Fin 4) ℂ) - p.A0.map (algebraMap ℝ ℂ))⁻¹ *
-        (s • (1 : Matrix (Fin 4) (Fin 4) ℂ) - p.A0.map (algebraMap ℝ ℂ))) *ᵥ p.zc s := by
-        rw [Matrix.nonsing_inv_mul _ hu, Matrix.one_mulVec]
+@[tmio M, powerlib_domain] theorem zc_eq_inv (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) {s : ℂ}
+    (hD : p.Dg s ≠ 0) :
+    p.zc s = -s • ((Linear.characteristicMatrix p.A0 s)⁻¹ *ᵥ Pi.single 0 1) := by
+  have hu : IsUnit (Linear.characteristicMatrix p.A0 s).det := by
+    rw [p.det_characteristicMatrix_A0 hs]; exact isUnit_iff_ne_zero.2 hD
+  have hM : Linear.characteristicMatrix p.A0 s *ᵥ p.zc s = -s • Pi.single 0 1 := by
+    rw [Linear.characteristicMatrix, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
+    exact p.zc_eq hD
+  calc p.zc s = ((Linear.characteristicMatrix p.A0 s)⁻¹ * Linear.characteristicMatrix p.A0 s) *ᵥ
+        p.zc s := by rw [Matrix.nonsing_inv_mul _ hu, Matrix.one_mulVec]
     _ = _ := by rw [← Matrix.mulVec_mulVec, hM, Matrix.mulVec_smul]
 
 /-- `z₃⁽¹⁾ = s z₄⁽¹⁾`. -/
@@ -587,33 +600,28 @@ variable (p : Params)
 /-- In the absolute angle the forced response is `z⁽¹⁾ + e₁`. -/
 @[tmio M, powerlib_domain] theorem hz_afield (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) {ω : ℝ}
     (hD : p.Dg (ω * I) ≠ 0) :
-    ((ω : ℂ) * I) • (p.zc (ω * I) + e0c) -
-        (matX p.afield (p.xs, 0)).map (algebraMap ℝ ℂ) *ᵥ (p.zc (ω * I) + e0c) =
+    ((ω : ℂ) * I) • (p.zc (ω * I) + Pi.single 0 1) -
+        (matX p.afield (p.xs, 0)).map (algebraMap ℝ ℂ) *ᵥ (p.zc (ω * I) + Pi.single 0 1) =
       ((1 : ℝ) : ℂ) • fun i => ((fderiv ℝ p.afield (p.xs, 0) (0, 1) i : ℝ) : ℂ) := by
   rw [p.matX_afield_xs hs, p.fderivW_afield hs, smul_add, Matrix.mulVec_add, add_sub_add_comm,
     p.zc_eq hD]
   funext i
-  fin_cases i <;> simp [A0, e0c, mulVec, dotProduct, Fin.sum_univ_four, Matrix.vecHead,
-    Matrix.vecTail]
+  fin_cases i <;> simp [A0]
 
-/-- A Hurwitz `A₀` has no eigenvalue `jω`: `D_GFL(jω) ≠ 0`. -/
-@[tmio M, powerlib_domain] theorem Dg_ne_of_hurwitz (hA : LinearSystems.IsHurwitz p.A0) (ω : ℝ) :
+/-- A Hurwitz `A₀` has no eigenvalue `jω`: `D_GFL(jω) ≠ 0`
+(`Criteria.det_characteristicMatrix_ne_zero_of_isHurwitz`). -/
+@[tmio M, powerlib_domain] private theorem Dg_ne_of_hurwitz
+    (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) (hA : LinearSystems.IsHurwitz p.A0) (ω : ℝ) :
     p.Dg (ω * I) ≠ 0 := by
-  intro h
-  rw [← p.det_sub_A0] at h
-  obtain ⟨v, hv, hMv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h
-  have he : p.A0.map (algebraMap ℝ ℂ) *ᵥ v = ((ω : ℂ) * I) • v := by
-    rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero] at hMv
-    exact hMv.symm
-  have := hA _ v hv he
-  simp at this
+  rw [← p.det_characteristicMatrix_A0 hs]
+  exact Criteria.det_characteristicMatrix_ne_zero_of_isHurwitz hA (by simp)
 
-@[tmio M, powerlib_domain] theorem harm_add_e0 (z : Fin 4 → ℂ) (ω t : ℝ) :
-    harm (z + e0c) ω t = harm z ω t + Real.cos (ω * t) • e0 := by
+@[tmio M, powerlib_domain] theorem harm_add_single (z : Fin 4 → ℂ) (ω t : ℝ) :
+    harm (z + Pi.single 0 1) ω t = harm z ω t + Real.cos (ω * t) • Pi.single 0 1 := by
   funext i
   fin_cases i
-  · simp [harm, e0c, e0]; ring
-  all_goals simp [harm, e0c, e0]
+  · simp [harm]; ring
+  all_goals simp [harm]
 
 /-- The periodic GFL response to the grid-angle variation `θ_g = θ_{g0} + ε cos ω_p t`, for a Hurwitz
 `A₀` and any `ω_p > 0`: for all small `ε > 0` there is a `2π/ω_p`-periodic solution `y` of the
@@ -632,19 +640,16 @@ absolute-angle system in the ball of radius `cε`, unique there; its deviation
         (∀ t, HasDerivAt y2 (p.afield (p.xs + y2 t, ε * Real.cos (ω * t))) t) → y1 = y2) ∧
       ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
         (∀ t, HasDerivAt y (p.afield (p.xs + y t, ε * Real.cos (ω * t))) t) →
-        (∀ t, HasDerivAt (fun t => y t - (ε * Real.cos (ω * t)) • e0)
-          (p.field (p.xs + (y t - (ε * Real.cos (ω * t)) • e0))
+        (∀ t, HasDerivAt (fun t => y t - (ε * Real.cos (ω * t)) • Pi.single 0 1)
+          (p.field (p.xs + (y t - (ε * Real.cos (ω * t)) • Pi.single 0 1))
             (-(ε * ω * Real.sin (ω * t)))) t) ∧
-        ∀ t, ‖(y t - (ε * Real.cos (ω * t)) • e0) - ε • harm (p.zc (ω * I)) ω t‖ ≤ C * ε ^ 2 := by
+        ∀ t, ‖(y t - (ε * Real.cos (ω * t)) • Pi.single 0 1) - ε • harm (p.zc (ω * I)) ω t‖ ≤
+          C * ε ^ 2 := by
   have hq : (p.xs, (0 : ℝ)).1 2 ≠ 0 := by simp [xs]
   have hA' : LinearSystems.IsHurwitz (matX p.afield (p.xs, 0)) := by
     rw [p.matX_afield_xs hs]; exact hA
-  have hF0 : p.afield (p.xs, 0) = 0 := by
-    have := p.field_xs hs
-    rw [p.field_eq_afield _ 0] at this
-    simpa using this
   obtain ⟨c, C, ε1, hc, hC, hε1, H⟩ := ParametricResonance.ForcedOrbit.smooth_forced_orbit_hurwitz
-    (p.contDiffAt_afield hq) hF0 hA' hω (p.hz_afield hs (p.Dg_ne_of_hurwitz hA ω))
+    (p.contDiffAt_afield hq) (p.afield_xs hs) hA' hω (p.hz_afield hs (p.Dg_ne_of_hurwitz hs hA ω))
   have e : ∀ ε t (v : Fin 4 → ℝ), p.afield ((p.xs, (0 : ℝ)).1 + v,
       (p.xs, (0 : ℝ)).2 + ε * (1 * Real.cos (ω * t))) = p.afield (p.xs + v, ε * Real.cos (ω * t)) :=
     fun ε t v => by simp
@@ -659,24 +664,21 @@ absolute-angle system in the ball of radius `cε`, unique there; its deviation
         exact this.congr_deriv (by ring)
     exact p.shift_solution hw hy3 t
   · have h := hexp y hy1 hy2 (fun t => by rw [e]; exact hy3 t) t
-    rw [harm_add_e0, smul_add, smul_smul] at h
+    rw [harm_add_single, smul_add, smul_smul] at h
     convert h using 2
     abel
 
 /-! ### The first-order periodic coefficient `A₁` -/
 
-/-- `3/(2C)`. -/
-def kdc : ℝ := 3 / (2 * p.C)
-
 /-- The derivative of the Jacobian at the operating point along `y`. -/
 def dJ (y : Fin 4 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   !![p.kp * (p.V0 * Real.sin p.δ0 * y 0), 0, 0, 0;
     p.V0 * Real.sin p.δ0 * y 0, 0, 0, 0;
-    p.kdc * (p.vd0 * y 0 * p.id0 +
+    p.toFourState.γ * (p.vd0 * y 0 * p.id0 +
       p.V0 * Real.sin p.δ0 * (p.kpv * y 2 + p.kiv * y 3) - p.V0 * Real.sin p.δ0 * p.id0 * y 2), 0,
-      p.kdc * (p.V0 * Real.sin p.δ0 * y 0 * (p.kpv - p.id0) -
+      p.toFourState.γ * (p.V0 * Real.sin p.δ0 * y 0 * (p.kpv - p.id0) -
         p.vd0 * (2 * (p.id0 - p.kpv) * y 2 - p.kiv * y 3)),
-      p.kdc * (p.kiv * (p.V0 * Real.sin p.δ0 * y 0 + p.vd0 * y 2));
+      p.toFourState.γ * (p.kiv * (p.V0 * Real.sin p.δ0 * y 0 + p.vd0 * y 2));
     0, 0, 0, 0]
 
 /-- The complex current coefficient `î_d = k_pv z₃ + k_iv z₄`. -/
@@ -695,7 +697,8 @@ def b4 (z : Fin 4 → ℂ) : ℂ := -(p.kiv * (p.vh z - p.vd0 * z 2))
 def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   !![p.kp * p.Xg * p.id0 * z 0, 0, 0, 0;
     p.Xg * p.id0 * z 0, 0, 0, 0;
-    (p.kdc : ℂ) * p.b1 z, 0, (p.kdc : ℂ) * p.b3 z, (p.kdc : ℂ) * p.b4 z;
+    (p.toFourState.γ : ℂ) * p.b1 z, 0, (p.toFourState.γ : ℂ) * p.b3 z,
+      (p.toFourState.γ : ℂ) * p.b4 z;
     0, 0, 0, 0]
 
 @[tmio M, powerlib_domain] theorem smDx_afield (y : Fin 4 → ℝ) :
@@ -733,19 +736,19 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   · have h := ((((hs.const_mul (3 * p.V0)).mul hid).div_const (2 * p.C)).div (hl 2)
       (by simp [xs]))
     refine h.congr_deriv ?_
-    simp [dJ, kdc, xs, idv, vd0]
+    simp [dJ, toFourState_γ, xs, idv, vd0]
     ring
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
   · have h := (((hc.const_mul p.V0).const_mul 3).div_const (2 * p.C)).mul
       (((hasDerivAt_const (0 : ℝ) p.kpv).div (hl 2) (by simp [xs])).sub
         (hid.div ((hl 2).pow 2) (by simp [xs])))
     refine h.neg.congr_deriv ?_
-    simp [dJ, kdc, xs, idv, vd0]
+    simp [dJ, toFourState_γ, xs, idv, vd0]
     ring
   · have h := ((((hc.const_mul p.V0).const_mul 3).mul_const p.kiv).div_const (2 * p.C)).div (hl 2)
       (by simp [xs])
     refine h.neg.congr_deriv ?_
-    simp [dJ, kdc, xs, vd0]
+    simp [dJ, toFourState_γ, xs, vd0]
     ring
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
@@ -753,19 +756,22 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
 
 
-@[tmio M, powerlib_domain] theorem smM1_afield : smM1 p.afield (p.xs, 0) = -p.dJ e0 := by
+@[tmio M, powerlib_domain] theorem smM1_afield :
+    smM1 p.afield (p.xs, 0) = -p.dJ (Pi.single 0 1) := by
   have hF2 : ContDiffAt ℝ 2 p.afield (p.xs, 0) := p.contDiffAt_afield (by simp [xs])
   ext i j
   have h1 := ParametricResonance.ForcedOrbit.hasDerivAt_matX_line hF2 ((0 : Fin 4 → ℝ), (1 : ℝ)) i j
-  have h2 := ParametricResonance.ForcedOrbit.hasDerivAt_matX_line hF2 (-e0, (0 : ℝ)) i j
+  have h2 := ParametricResonance.ForcedOrbit.hasDerivAt_matX_line hF2
+    (-(Pi.single 0 1 : Fin 4 → ℝ), (0 : ℝ)) i j
   have heq : (fun t : ℝ => matX p.afield ((p.xs, (0 : ℝ)) + t • ((0 : Fin 4 → ℝ), (1 : ℝ))) i j) =
-      fun t => matX p.afield ((p.xs, (0 : ℝ)) + t • (-e0, (0 : ℝ))) i j := by
+      fun t => matX p.afield ((p.xs, (0 : ℝ)) + t • (-Pi.single 0 1, (0 : ℝ))) i j := by
     funext t
     have e1 : ((p.xs, (0 : ℝ)) + t • ((0 : Fin 4 → ℝ), (1 : ℝ))) = (p.xs, t) := by
       ext <;> simp
-    have e2 : ((p.xs, (0 : ℝ)) + t • (-e0, (0 : ℝ))) = (p.xs - t • e0, 0) := by
+    have e2 : ((p.xs, (0 : ℝ)) + t • (-Pi.single 0 1, (0 : ℝ))) =
+        (p.xs - t • Pi.single 0 1, 0) := by
       ext <;> simp [sub_eq_add_neg]
-    rw [e1, e2, p.matX_afield (by simp [xs]), p.matX_afield (by simp [xs, e0])]
+    rw [e1, e2, p.matX_afield (by simp [xs]), p.matX_afield (by simp [xs])]
     simp
   rw [heq] at h1
   have h := h1.unique h2
@@ -773,20 +779,21 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
       ((fderiv ℝ (ParametricResonance.ForcedOrbit.jacX p.afield) (p.xs, 0) ((0 : Fin 4 → ℝ), (1 : ℝ)) :
         (Fin 4 → ℝ) →L[ℝ] (Fin 4 → ℝ)) : (Fin 4 → ℝ) →ₗ[ℝ] (Fin 4 → ℝ)) i j := rfl
   have e2 : LinearMap.toMatrix'
-      ((fderiv ℝ (ParametricResonance.ForcedOrbit.jacX p.afield) (p.xs, 0) (-e0, (0 : ℝ)) :
-        (Fin 4 → ℝ) →L[ℝ] (Fin 4 → ℝ)) : (Fin 4 → ℝ) →ₗ[ℝ] (Fin 4 → ℝ)) i j =
-      smDx p.afield (p.xs, 0) (-e0) i j := rfl
+      ((fderiv ℝ (ParametricResonance.ForcedOrbit.jacX p.afield) (p.xs, 0)
+        (-Pi.single 0 1, (0 : ℝ)) : (Fin 4 → ℝ) →L[ℝ] (Fin 4 → ℝ)) :
+          (Fin 4 → ℝ) →ₗ[ℝ] (Fin 4 → ℝ)) i j =
+      smDx p.afield (p.xs, 0) (-Pi.single 0 1) i j := rfl
   rw [e1, h, e2, p.smDx_afield]
-  fin_cases i <;> fin_cases j <;> simp [dJ, e0]
+  fin_cases i <;> fin_cases j <;> simp [dJ]
 
 /-- `A₁ = D_x(∂ₓF)[z⁽¹⁾ + e₁] + D_w(∂ₓF)` of the absolute-angle field is the source's `A₁(ω_p)`. -/
 @[tmio M, powerlib_domain] theorem smA1_afield (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0)
-    (z : Fin 4 → ℂ) : smA1 p.afield (p.xs, 0) 1 (z + e0c) = p.gA1 z := by
+    (z : Fin 4 → ℂ) : smA1 p.afield (p.xs, 0) 1 (z + Pi.single 0 1) = p.gA1 z := by
   ext i j
   simp only [ParametricResonance.ForcedOrbit.smA1, ParametricResonance.ForcedOrbit.DxC,
     Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply, p.smM1_afield, p.smDx_afield]
   fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-    simp [dJ, gA1, e0c, e0, b1, b3, b4, ih, vh, hs, Complex.mul_re, Complex.mul_im,
+    simp [dJ, gA1, b1, b3, b4, ih, vh, hs, Complex.mul_re, Complex.mul_im,
       -mul_eq_mul_left_iff, -mul_eq_mul_right_iff] <;> ring
 
 /-- Along the forced GFL trajectory `J_p(t; ε) = A₀ + ε Re{A₁(ω_p) e^{jω_p t}} + O(ε²)`, with
@@ -799,16 +806,13 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
         ∀ t, HasDerivAt y (p.afield (p.xs + y t, ε * Real.cos (ω * t))) t) ∧
       ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
         (∀ t, HasDerivAt y (p.afield (p.xs + y t, ε * Real.cos (ω * t))) t) →
-        ∀ t, ‖p.jac (p.xs + (y t - (ε * Real.cos (ω * t)) • e0)) - p.A0 -
+        ∀ t, ‖p.jac (p.xs + (y t - (ε * Real.cos (ω * t)) • Pi.single 0 1)) - p.A0 -
           ε • TwoToOne.modReal (p.gA1 (p.zc (ω * I))) ω t‖ ≤ K * ε ^ 2 := by
   obtain ⟨c, C, ε1, hc, hC, hε1, H⟩ := p.orbit_angle hs hA hω
   have hq : (p.xs, (0 : ℝ)).1 2 ≠ 0 := by simp [xs]
-  have hF0 : p.afield (p.xs, 0) = 0 := by
-    have := p.field_xs hs
-    rw [p.field_eq_afield _ 0] at this
-    simpa using this
   obtain ⟨K, ε2, hK, hε2, HJ⟩ := ParametricResonance.ForcedOrbit.jac_orbit_expansion
-    (p.contDiffAt_afield hq) hF0 hω.ne' (p.hz_afield hs (p.Dg_ne_of_hurwitz hA ω)) (C := C) hc
+    (p.contDiffAt_afield hq) (p.afield_xs hs) hω.ne'
+    (p.hz_afield hs (p.Dg_ne_of_hurwitz hs hA ω)) (C := C) hc
   refine ⟨c, K, min ε1 (min ε2 (1 / (2 * (c + 1)))), hc, hK,
     lt_min hε1 (lt_min hε2 (by positivity)), fun ε hε hε' => ?_⟩
   have hε1' : ε ≤ ε1 := hε'.trans (min_le_left _ _)
@@ -832,15 +836,22 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
     have : y t 2 = -1 := by linarith
     rw [this] at hy2'
     norm_num at hy2'
-  have hexp' : ‖y t - ε • harm (p.zc (ω * I) + e0c) ω t‖ ≤ C * ε ^ 2 := by
+  have hexp' : ‖y t - ε • harm (p.zc (ω * I) + Pi.single 0 1) ω t‖ ≤ C * ε ^ 2 := by
     have h := (hexp y hy1 hy2 hy3).2 t
-    rw [harm_add_e0, smul_add, smul_smul]
+    rw [harm_add_single, smul_add, smul_smul]
     convert h using 2
     abel
   have hj := HJ ε hε.le hε2' t (y t) (hy2 t) hexp'
   rw [p.matX_afield (by simpa using hne), p.matX_afield_xs hs, p.smA1_afield hs] at hj
   convert hj using 3
   simp [add_sub_assoc]
+
+/-- At no load (`i_{d0} = 0`) the angle variation does not reach the dc loop (`A₃₁ = 0`, so
+`z₃ = z₄ = 0`), and the periodic coefficient matrix vanishes: `A₁ = 0`. -/
+@[tmio M, powerlib_domain] theorem gA1_zc_noload (h : p.id0 = 0) (s : ℂ) :
+    p.gA1 (p.zc s) = 0 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [gA1, zc, A31, b1, b3, b4, ih, vh, h]
 
 /-! ### Relative modulation of the GFL entries -/
 
@@ -895,9 +906,10 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
     mul_inv_cancel₀ (by rw [← Complex.ofReal_sin]; exact_mod_cast hsn)
   have hi1 : (p.id0 : ℂ) * (p.id0 : ℂ)⁻¹ = 1 := mul_inv_cancel₀ (by exact_mod_cast hi)
   rw [div_eq_iff hden]
-  show (p.kdc : ℂ) * p.b1 z = ((Real.cot p.δ0 : ℂ) * z 0 + p.ih z / p.id0 - z 2) * ((p.A31 : ℝ) : ℂ)
+  show (p.toFourState.γ : ℂ) * p.b1 z =
+    ((Real.cot p.δ0 : ℂ) * z 0 + p.ih z / p.id0 - z 2) * ((p.A31 : ℝ) : ℂ)
   rw [Real.cot_eq_cos_div_sin]
-  simp only [kdc, b1, A31, vd0]
+  simp only [toFourState_γ, b1, A31, vd0]
   push_cast
   linear_combination (3 / (2 * (p.C : ℂ)) * (p.id0 * Complex.cos p.δ0 *
     (Complex.sin p.δ0)⁻¹ * z 0)) * hsc - (3 / (2 * (p.C : ℂ)) * (p.V0 * Complex.cos p.δ0 * p.id0 *
@@ -919,10 +931,11 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   have hk1 : ((p.kpv : ℂ) - p.id0) * ((p.kpv : ℂ) - p.id0)⁻¹ = 1 :=
     mul_inv_cancel₀ (by exact_mod_cast hk)
   rw [div_eq_iff hden]
-  show (p.kdc : ℂ) * p.b3 z = (-(Real.tan p.δ0 : ℂ) * z 0 - 2 * z 2 - p.kiv / (p.kpv - p.id0) * z 3) *
-    ((-(3 * p.vd0 * (p.kpv - p.id0)) / (2 * p.C) : ℝ) : ℂ)
+  show (p.toFourState.γ : ℂ) * p.b3 z =
+    (-(Real.tan p.δ0 : ℂ) * z 0 - 2 * z 2 - p.kiv / (p.kpv - p.id0) * z 3) *
+      ((-(3 * p.vd0 * (p.kpv - p.id0)) / (2 * p.C) : ℝ) : ℂ)
   rw [Real.tan_eq_sin_div_cos]
-  simp only [kdc, b3, vh, ih, vd0]
+  simp only [toFourState_γ, b3, vh, ih, vd0]
   push_cast
   linear_combination (-(3 / (2 * (p.C : ℂ))) * (p.kpv - p.id0) * z 0) * hsc -
     (3 / (2 * (p.C : ℂ)) * (p.kpv - p.id0) * z 0 * p.V0 * Complex.sin p.δ0) * hc1 -
@@ -941,10 +954,10 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   have hc1 : Complex.cos p.δ0 * (Complex.cos p.δ0)⁻¹ = 1 :=
     mul_inv_cancel₀ (by rw [← Complex.ofReal_cos]; exact_mod_cast hc)
   rw [div_eq_iff hden]
-  show (p.kdc : ℂ) * p.b4 z = (-(Real.tan p.δ0 : ℂ) * z 0 - z 2) *
+  show (p.toFourState.γ : ℂ) * p.b4 z = (-(Real.tan p.δ0 : ℂ) * z 0 - z 2) *
     ((-(3 * p.vd0 * p.kiv) / (2 * p.C) : ℝ) : ℂ)
   rw [Real.tan_eq_sin_div_cos]
-  simp only [kdc, b4, vh, vd0]
+  simp only [toFourState_γ, b4, vh, vd0]
   push_cast
   linear_combination (-(3 / (2 * (p.C : ℂ))) * p.kiv * z 0) * hsc -
     (3 / (2 * (p.C : ℂ)) * p.kiv * z 0 * p.V0 * Complex.sin p.δ0) * hc1
@@ -969,54 +982,32 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
     ParametricResonance.Element.contribution (p.gA1 z) u r 2 0 =
       3 * u 2 * star (r 0) / (2 * p.C) *
         (p.vd0 * p.id0 * z 0 + p.Xg * p.id0 * (p.ih z - p.id0 * z 2)) := by
-  simp [ParametricResonance.Element.contribution, gA1, b1, kdc]
+  simp [ParametricResonance.Element.contribution, gA1, b1, toFourState_γ]
   ring
 
 /-! ### Nominal stability restricts the equilibrium angle -/
 
-@[tmio M, powerlib_domain] theorem det_neg_A0_eq : (-p.A0).det = p.da0 := by
-  have h := p.det_sub_A0 0
-  rw [p.Dg_eq] at h
-  have hm : (0 : ℂ) • (1 : Matrix (Fin 4) (Fin 4) ℂ) - p.A0.map (algebraMap ℝ ℂ) =
-      (-p.A0).map (algebraMap ℝ ℂ) := by
-    ext i j; simp
-  rw [hm, ← RingHom.mapMatrix_apply, ← RingHom.map_det] at h
-  simp at h
-  exact_mod_cast h
-
-/-- `det(−A₀) = (3k_{i,PLL}k_iv V₀²/2C) cos 2δ₀`. -/
+/-- `det(−A₀) = (3k_{i,PLL}k_iv V₀²/2C) cos 2δ₀`: `det A₀` of `DCLink.FourState.det_A0`. -/
 @[tmio M, powerlib_domain] theorem det_neg_A0 (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) :
     (-p.A0).det = 3 * p.ki * p.kiv * p.V0 ^ 2 * Real.cos (2 * p.δ0) / (2 * p.C) := by
-  rw [p.det_neg_A0_eq, Real.cos_two_mul]
-  simp only [da0, Gam, A31, vd0]
-  have h := Real.sin_sq_add_cos_sq p.δ0
-  linear_combination (3 * p.ki * p.kiv / (2 * p.C) * (p.V0 * Real.sin p.δ0 + p.Xg * p.id0)) *
-    hs - (3 * p.ki * p.kiv * p.V0 ^ 2 / (2 * p.C)) * h
+  have h : p.V0 * Real.sin p.δ0 = -(p.toFourState.Xg * p.toFourState.id0) := by
+    simp [toFourState, Passive.SeriesRLC.reactance, hs]
+  rw [Matrix.det_neg, p.A0_eq_fourState hs, DCLink.FourState.det_A0 _ h]
+  simp [DCLink.FourState.Params.γ, toFourState]
+  ring
 
-/-- A stable fourth-order matrix has `det(−A₀) > 0`; with `C, k_{i,PLL}, k_iv > 0` this forces
-`cos 2δ₀ > 0`. -/
+/-- A stable fourth-order matrix has `a₀ = det A₀ > 0` (Routh,
+`Criteria.isHurwitz_iff_of_det_characteristicMatrix_quartic`); with `C, k_{i,PLL}, k_iv > 0` this
+forces `cos 2δ₀ > 0` (`DCLink.FourState.cos_two_mul_pos_of_a0_pos`). -/
 @[tmio M, powerlib_domain] theorem cos_two_pos_of_hurwitz
     (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) (hA : LinearSystems.IsHurwitz p.A0)
     (hC : 0 < p.C) (hki : 0 < p.ki) (hkiv : 0 < p.kiv) : 0 < Real.cos (2 * p.δ0) := by
-  have H : ∀ s : ℂ, s ^ 4 + (p.da3 : ℂ) * s ^ 3 + (p.da2 : ℂ) * s ^ 2 + (p.da1 : ℂ) * s +
-      (p.da0 : ℂ) = 0 → s.re < 0 := by
-    intro s hs0
-    rw [← p.Dg_eq, ← p.det_sub_A0] at hs0
-    obtain ⟨v, hv, hMv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hs0
-    have he : p.A0.map (algebraMap ℝ ℂ) *ᵥ v = s • v := by
-      rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero] at hMv
-      exact hMv.symm
-    simpa using hA s v hv he
-  obtain ⟨-, -, h0, -⟩ := Criteria.quartic_routh_of_roots_re_neg H
-  rw [← p.det_neg_A0_eq, p.det_neg_A0 hs] at h0
-  by_contra hneg
-  rw [not_lt] at hneg
-  have hK : 0 ≤ 3 * p.ki * p.kiv * p.V0 ^ 2 / (2 * p.C) := by positivity
-  have : 3 * p.ki * p.kiv * p.V0 ^ 2 * Real.cos (2 * p.δ0) / (2 * p.C) ≤ 0 := by
-    rw [show 3 * p.ki * p.kiv * p.V0 ^ 2 * Real.cos (2 * p.δ0) / (2 * p.C) =
-      3 * p.ki * p.kiv * p.V0 ^ 2 / (2 * p.C) * Real.cos (2 * p.δ0) by ring]
-    exact mul_nonpos_of_nonneg_of_nonpos hK hneg
-  linarith
+  have h : p.V0 * Real.sin p.δ0 = -(p.toFourState.Xg * p.toFourState.id0) := by
+    simp [toFourState, Passive.SeriesRLC.reactance, hs]
+  rw [p.A0_eq_fourState hs] at hA
+  obtain ⟨-, -, h0, -⟩ := (Criteria.isHurwitz_iff_of_det_characteristicMatrix_quartic _
+    (DCLink.FourState.det_characteristicMatrix_A0_quartic _ h)).1 hA
+  exact DCLink.FourState.cos_two_mul_pos_of_a0_pos _ hC hki hkiv h h0
 
 end Params
 
@@ -1109,19 +1100,6 @@ and `ρ^{(δ)}_{ik} = −tan δ₀ z₁` otherwise: `|Γ^{(δ)}_{31}|/|Γ^{(δ)}
   have : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw
   field_simp
 
-/-- From a finite limit of `f·g` and `‖g⁻¹‖ = |h|` eventually, `f = O(h)`. -/
-@[tmio T, powerlib_foundation] private theorem isBigO_of_tendsto_mul {l : Filter ℝ}
-    {f g : ℝ → ℂ} {h : ℝ → ℝ} {c : ℂ} (H : Tendsto (fun ω => f ω * g ω) l (𝓝 c))
-    (hg : ∀ᶠ ω in l, g ω ≠ 0 ∧ ‖(g ω)⁻¹‖ = |h ω|) : f =O[l] h := by
-  have h1 : (fun ω => f ω * g ω) =O[l] (fun _ => (1 : ℝ)) := H.isBigO_one ℝ
-  have h2 : (fun ω => (g ω)⁻¹) =O[l] h :=
-    Asymptotics.IsBigO.of_bound 1 (hg.mono fun ω hω => by rw [hω.2, one_mul, Real.norm_eq_abs])
-  refine (h1.mul h2).congr' ?_ ?_
-  · filter_upwards [hg] with ω hω
-    field_simp [hω.1]
-  · filter_upwards with ω
-    simp
-
 namespace Params
 variable (p : Params)
 
@@ -1195,14 +1173,14 @@ variable (p : Params)
     refine ⟨inv_ne_zero (pow_ne_zero n hne), ?_⟩
     rw [inv_inv, norm_pow, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
       abs_pow]
-  refine ⟨isBigO_of_tendsto_mul (g := fun ω : ℝ => (((ω : ℂ) * I) ^ 2)⁻¹)
+  refine ⟨SpecialFunctions.isBigO_of_tendsto_mul (g := fun ω : ℝ => (((ω : ℂ) * I) ^ 2)⁻¹)
       (c := -(p.Ldc 0) / p.Dg 0) ?_ (ev 2),
-    isBigO_of_tendsto_mul (g := fun ω : ℝ => (((ω : ℂ) * I) ^ 1)⁻¹)
+    SpecialFunctions.isBigO_of_tendsto_mul (g := fun ω : ℝ => (((ω : ℂ) * I) ^ 1)⁻¹)
       (c := (p.vd0 * p.Ldc 0 - p.Gam * p.kiv) / p.Dg 0) ?_
       ((ev 1).mono fun ω h => by simpa using h),
-    isBigO_of_tendsto_mul (g := fun ω : ℝ => (((ω : ℂ) * I) ^ 3)⁻¹)
+    SpecialFunctions.isBigO_of_tendsto_mul (g := fun ω : ℝ => (((ω : ℂ) * I) ^ 3)⁻¹)
       (c := -(p.A31 : ℂ) / p.Dg 0) ?_ (ev 3),
-    isBigO_of_tendsto_mul (g := fun ω : ℝ => (((ω : ℂ) * I) ^ 2)⁻¹)
+    SpecialFunctions.isBigO_of_tendsto_mul (g := fun ω : ℝ => (((ω : ℂ) * I) ^ 2)⁻¹)
       (c := -(p.A31 : ℂ) / p.Dg 0) ?_ (ev 2)⟩
   · simpa [div_eq_mul_inv] using h1
   · simpa [div_eq_mul_inv] using h2
@@ -1318,13 +1296,14 @@ variable (p : Params)
     refine ⟨pow_ne_zero n hne, ?_⟩
     rw [norm_inv, norm_pow, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
       Real.norm_eq_abs, abs_inv, abs_pow]
-  refine ⟨isBigO_of_tendsto_mul (g := fun ω : ℝ => ((ω : ℂ) * I) ^ 1) (c := p.kp * p.vd0) ?_
+  refine ⟨SpecialFunctions.isBigO_of_tendsto_mul (g := fun ω : ℝ => ((ω : ℂ) * I) ^ 1)
+      (c := p.kp * p.vd0) ?_ ((ev 1).mono fun ω h => by simpa using h),
+    SpecialFunctions.isBigO_of_tendsto_mul (g := fun ω : ℝ => ((ω : ℂ) * I) ^ 1) (c := p.vd0) ?_
       ((ev 1).mono fun ω h => by simpa using h),
-    isBigO_of_tendsto_mul (g := fun ω : ℝ => ((ω : ℂ) * I) ^ 1) (c := p.vd0) ?_
-      ((ev 1).mono fun ω h => by simpa using h),
-    isBigO_of_tendsto_mul (g := fun ω : ℝ => ((ω : ℂ) * I) ^ 1) (c := -(p.A31 : ℂ)) ?_
-      ((ev 1).mono fun ω h => by simpa using h),
-    isBigO_of_tendsto_mul (g := fun ω : ℝ => ((ω : ℂ) * I) ^ 2) (c := -(p.A31 : ℂ)) ?_ (ev 2)⟩
+    SpecialFunctions.isBigO_of_tendsto_mul (g := fun ω : ℝ => ((ω : ℂ) * I) ^ 1)
+      (c := -(p.A31 : ℂ)) ?_ ((ev 1).mono fun ω h => by simpa using h),
+    SpecialFunctions.isBigO_of_tendsto_mul (g := fun ω : ℝ => ((ω : ℂ) * I) ^ 2)
+      (c := -(p.A31 : ℂ)) ?_ (ev 2)⟩
   · simpa using h1
   · simpa using h2
   · simpa using h3

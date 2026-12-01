@@ -25,8 +25,7 @@ Model boundary.
 * The GFL model of `AngleModulation`/`GridModulation`; a chart `Φ` of class `C³` at `0` with
   `Φ(0) = 0` (relative magnitude and angle of the Thevenin source, `PortDisturbance.thPolar`).
 * The end-to-end statements at the Hopf point of the DVC mode with the decay and detuning `εA₀'`
-  of order `ε`, as in `AngleModulationHopf`; the modal coordinates are those of
-  `ForcedOrbit.stable_modal_of_hurwitz`.
+  of order `ε`; the modal coordinates are those of `AngleModulationHopf.hopf_modal`.
 
 Source: slides "Hidden Instability of Grid-Following Converters Under Small Grid Angle
 Variations" (KTH, 2026-11-27) (model); the port disturbances are new, in the form of technical
@@ -37,6 +36,8 @@ Results.
   end-to-end Floquet statements and exponential stability for every chart.
 * `orbit_gfl_grid_stable`, `orbit_gfl_grid_unstable`, `orbit_gfl_grid_exp_stable` — the general
   grid source `V = V₀(1 + ε Re{v̂ e^{j2Ωt}})`, `θ_g = θ_{g0} + ε Re{θ̂ e^{j2Ωt}}` (`Φ = id`).
+  The angle source `θ_g = θ_{g0} + ε cos 2Ωt` of the source is `(v̂, θ̂) = (0, 1)`: its field is
+  `afield` (`gfield_src_angle`) and its pump is `g_m = l A₁(z⁽¹⁾(2jΩ)) r̄`.
 
 Corrections.
 None: an extension.
@@ -86,13 +87,10 @@ with all Floquet multipliers inside the unit circle. -/
         ∀ (μ : ℂ) (u : Fin 4 → ℂ), u ≠ 0 →
           (Periodic.monodromy (fun t => smJV (reparam p.gfield Φ) (p.xs, 0) (harm w (2 * Ω)) A0' ε t
             (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
-  obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
-  obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
+  obtain ⟨hmod, hD2⟩ := p.hopf_modal hsd hΩ hC hki hL hA hB h3 hq
   exact PortDisturbance.orbit_phasor_port_stable (p.contDiffAt_vfield (by simp [xs]))
-    (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
-    ((p.matX_vfield_xs hsd) ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4)
-      (m := 2) rfl hΩ.ne' hr hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
-    (p.hz_vfield hsd hD2 v θ) A0'
+    (p.vfield_xs hsd) _ hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
+    ((p.matX_vfield_xs hsd) ▸ hmod) (p.hz_vfield hsd hD2 v θ) A0'
     hs (by rw [p.DxC_vfield hsd, p.smM1_vfield hsd]; exact hg)
 
 /-- The GFL converter under a chart disturbance, end-to-end, parametric instability:
@@ -120,13 +118,10 @@ with all Floquet multipliers inside the unit circle. -/
         Periodic.FloquetUnstable
           (fun t => smJV (reparam p.gfield Φ) (p.xs, 0) (harm w (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
-  obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
+  obtain ⟨hmod, hD2⟩ := p.hopf_modal hsd hΩ hC hki hL hA hB h3 hq
   exact PortDisturbance.orbit_phasor_port_unstable (p.contDiffAt_vfield (by simp [xs]))
-    (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
-    ((p.matX_vfield_xs hsd) ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4)
-      (m := 2) rfl hΩ.ne' hr hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
-    (p.hz_vfield hsd hD2 v θ) A0'
+    (p.vfield_xs hsd) _ hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
+    ((p.matX_vfield_xs hsd) ▸ hmod) (p.hz_vfield hsd hD2 v θ) A0'
     (by rw [p.DxC_vfield hsd, p.smM1_vfield hsd]; exact hg)
 
 /-- The GFL converter under a chart disturbance, end-to-end with orbital stability: in the
@@ -152,13 +147,10 @@ stable case the forced orbit is locally exponentially stable. -/
           (p.xs, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ a)) (Set.Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
-  obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
+  obtain ⟨hmod, hD2⟩ := p.hopf_modal hsd hΩ hC hki hL hA hB h3 hq
   exact PortDisturbance.orbit_phasor_port_exp_stable (p.contDiffAt_vfield (by simp [xs]))
-    (p.vfield_xs hsd) e0 hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
-    ((p.matX_vfield_xs hsd) ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4)
-      (m := 2) rfl hΩ.ne' hr hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
-    (p.hz_vfield hsd hD2 v θ) A0'
+    (p.vfield_xs hsd) _ hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
+    ((p.matX_vfield_xs hsd) ▸ hmod) (p.hz_vfield hsd hD2 v θ) A0'
     hs (by rw [p.DxC_vfield hsd, p.smM1_vfield hsd]; exact hg)
 
 /-! ### The grid source: the chart `Φ = id` -/

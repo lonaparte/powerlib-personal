@@ -18,8 +18,9 @@ Source: elementary analysis, used by the swing-equation damping estimates
 (`theorem/GridTiedConverter/GFL/DCLink/PLLDC/Boundary.lean`), the sensorless drive averaging
 (`theorem/Drives/Sensorless.lean`), the Thévenin modulation map
 (`theorem/Grid/ModulationTransfer.lean`), the SFR nadir-time
-correction (`theorem/PowerSystem/Frequency/SFR.lean`) and the series-link impedances `R ± jX` of
-`theorem/GridTiedConverter/GFM/`.
+correction (`theorem/PowerSystem/Frequency/SFR.lean`), the series-link impedances `R ± jX` of
+`theorem/GridTiedConverter/GFM/` and the GFL response asymptotics
+(`theorem/GridTiedConverter/GFL/Parametric/AngleModulation.lean`).
 
 Results.
 * Exponential: `exp_neg_lt_quadratic` (`e^{−u} < 1 − u + u²/2` for `u > 0`, by strict
@@ -34,7 +35,8 @@ Results.
   `im_logDeriv_affine_exp`
   (`Im(a j e^{jδ}/(a e^{jδ} + b)) = (a² + ab cos δ)/(a² + b² + 2ab cos δ)`).
 * Off the real axis: `add_mul_I_ne_zero`, `sub_mul_I_ne_zero` (`x ± j y ≠ 0` for `y ≠ 0`);
-  `tendsto_const_mul_inv_ofReal` (`c/s → 0` in `ℂ` as `s → ∞`).
+  `tendsto_const_mul_inv_ofReal` (`c/s → 0` in `ℂ` as `s → ∞`), `isBigO_of_tendsto_mul` (`f = O(h)`
+  from a finite limit of `f g` with `‖g⁻¹‖ = |h|`).
 * Complex argument: `arg_eq_arctan` (`arg z = arctan (Im z / Re z)` for `Re z > 0`).
 -/
 
@@ -193,6 +195,20 @@ end ComplexExp
     rw [Complex.ofReal_zero] at this
     exact this
   simpa using h.const_mul c
+
+/-- A complex function with a finite limit of `f·g` is `O(h)` when `‖g⁻¹‖ = |h|` eventually (for
+instance `f = O(ωⁿ)` from a limit of `f/(jω)ⁿ`). -/
+@[tmio T, powerlib_foundation] theorem isBigO_of_tendsto_mul {l : Filter ℝ} {f g : ℝ → ℂ}
+    {h : ℝ → ℝ} {c : ℂ} (H : Filter.Tendsto (fun ω => f ω * g ω) l (nhds c))
+    (hg : ∀ᶠ ω in l, g ω ≠ 0 ∧ ‖(g ω)⁻¹‖ = |h ω|) : f =O[l] h := by
+  have h1 : (fun ω => f ω * g ω) =O[l] (fun _ => (1 : ℝ)) := H.isBigO_one ℝ
+  have h2 : (fun ω => (g ω)⁻¹) =O[l] h :=
+    Asymptotics.IsBigO.of_bound 1 (hg.mono fun ω hω => by rw [hω.2, one_mul, Real.norm_eq_abs])
+  refine (h1.mul h2).congr' ?_ ?_
+  · filter_upwards [hg] with ω hω
+    field_simp [hω.1]
+  · filter_upwards with ω
+    simp
 
 /-- `x + j y ≠ 0` for `y ≠ 0` (an impedance `R + jX` with `X ≠ 0`). -/
 @[tmio T, powerlib_foundation] theorem add_mul_I_ne_zero {x y : ℝ} (hy : y ≠ 0) :

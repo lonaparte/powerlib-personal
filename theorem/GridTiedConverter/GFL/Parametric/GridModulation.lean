@@ -1,4 +1,4 @@
-import theorem.GridTiedConverter.GFL.Parametric.AngleModulationIndex
+import theorem.GridTiedConverter.GFL.Parametric.AngleModulationHopf
 import theorem.ParametricResonance.PortDisturbance
 
 /-! # GFL converter under a general grid phasor source: voltage magnitude and angle
@@ -30,11 +30,11 @@ and the two-channel source are new, in the form of technical report `GFM_five_un
 (2026-11-07) §2.1 (`A₁ = Σ (∂A/∂x_l) z_l + G û`).
 
 Results.
-* `e2`, `gfield`, `scaleV`, `scaleV_one`, `gfield_angle`, `vfield_eq_scaled`, `matX_vfield`,
+* `gfield`, `scaleV`, `scaleV_one`, `gfield_angle`, `vfield_eq_scaled`, `matX_vfield`,
   `matX_vfield_xs`, `vfield_xs` — the model; with the magnitude channel at zero `gfield` is
   `afield`; the Jacobian is `J_p` at `V₀(1 + r)`.
 * `bV`, `fderiv_vfield` — the magnitude direction `b_V = −i_{d0}(k_{p,PLL}X_g, X_g, 3v_{d0}/2C, 0)`.
-* `NV`, `PV`, `zv`, `zv_eq`, `zv_noload`, `ofv_e0`, `hz_vfield` — the relative forced response
+* `NV`, `PV`, `zv`, `zv_eq`, `zv_noload`, `hz_vfield` — the relative forced response
   `(jωI − A₀)(v̂ z_V + θ̂ z⁽¹⁾) = v̂ b_V − jωθ̂ e₁`; `b_V` and `z_V` vanish at no load.
 * `smDx_vfield`, `DxC_vfield`, `A0V`, `smM1_vfield` — `D_x(∂ₓF) z = A₁^{(θ)}(z)` and
   `D_V(∂ₓF) = A₀^{(V)}`, hence `A₁ = A₁^{(θ)}(z_rel) + v̂ A₀^{(V)}`.
@@ -49,7 +49,7 @@ Corrections.
 None: an extension.
 
 Family and connection conclusions.
-* With `v̂ = 0`, `θ̂ = 1` the statements are those of `AngleModulationHopf` (`gfield_src_angle`,
+* With `v̂ = 0`, `θ̂ = 1` the field is the angle-modulation field `afield` (`gfield_src_angle`,
   `DxC_vfield`).
 * The GFM counterpart is `GFM.VoltageModulation.Core.psfield` (`GFM.VoltageModulationPhasor`):
   the same general source form, with one modulated element instead of five.
@@ -62,15 +62,13 @@ open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (ofv matX smDx smM1 harm DxC uMag uAng gridSrc)
 open scoped Matrix.Norms.Operator
 
-/-- `e₃ = (0, 0, 1, 0)`. -/
-def e2 : Fin 4 → ℝ := ![0, 0, 1, 0]
-
 namespace Params
 variable (p : Params)
 
 /-- The GFL field under the grid source `V₀(1 + w₀)∠w₁`, in the absolute PLL angle: the
 grid-phasor model of `vfield` with the relative angle along `e₁`. -/
-def gfield : (Fin 4 → ℝ) × (Fin 2 → ℝ) → Fin 4 → ℝ := PortDisturbance.phasor p.vfield e0
+def gfield : (Fin 4 → ℝ) × (Fin 2 → ℝ) → Fin 4 → ℝ :=
+  PortDisturbance.phasor p.vfield (Pi.single 0 1)
 
 /-- The parameters with the source magnitude scaled, `V₀ ↦ c V₀`. -/
 def scaleV (c : ℝ) : Params := { p with V0 := p.V0 * c }
@@ -88,31 +86,20 @@ def scaleV (c : ℝ) : Params := { p with V0 := p.V0 * c }
 constant. -/
 @[tmio M, powerlib_domain] theorem vfield_eq_scaled (x : Fin 4 → ℝ) (r : ℝ) :
     p.vfield (x, r) = (p.scaleV (1 + r)).afield (x, 0) +
-      (3 / (2 * p.C) * (p.vd0 - (p.scaleV (1 + r)).vd0) * p.id0) • e2 := by
+      (3 / (2 * p.C) * (p.vd0 - (p.scaleV (1 + r)).vd0) * p.id0) • Pi.single 2 1 := by
   funext i
-  fin_cases i <;> simp [vfield, afield, scaleV, idv, vd0, e2]
+  fin_cases i <;> simp [vfield, afield, scaleV, idv, vd0]
   ring
 
 /-- The partial Jacobian at any state with `v_dc ≠ 0`: the source's `J_p` with the magnitude
 `V₀(1 + r)`. -/
 @[tmio M, powerlib_domain] theorem matX_vfield {q : (Fin 4 → ℝ) × ℝ} (hq : q.1 2 ≠ 0) :
     matX p.vfield q = (p.scaleV (1 + q.2)).jac q.1 := by
-  set p' := p.scaleV (1 + q.2)
-  refine ParametricResonance.ForcedOrbit.matX_of_line
-    ((p.contDiffAt_vfield (n := 1) hq).differentiableAt (by norm_num)) fun y => ?_
   have hq' : ((q.1, (0 : ℝ)) : (Fin 4 → ℝ) × ℝ).1 2 ≠ 0 := hq
-  have hd : DifferentiableAt ℝ p'.afield (q.1, 0) :=
-    (p'.contDiffAt_afield (n := 1) hq').differentiableAt (by norm_num)
-  have hl : HasDerivAt _ _ _ :=
-    HasFDerivAt.hasLineDerivAt hd.hasFDerivAt ((y, 0) : (Fin 4 → ℝ) × ℝ)
-  have e : ∀ s : ℝ, ((q.1, (0 : ℝ)) : (Fin 4 → ℝ) × ℝ) + s • ((y, (0 : ℝ)) : (Fin 4 → ℝ) × ℝ) =
-      (q.1 + s • y, 0) := fun s => by ext <;> simp
-  simp only [e] at hl
-  rw [← ParametricResonance.ForcedOrbit.matX_mulVec, p'.matX_afield hq', zero_smul,
-    sub_zero] at hl
-  have h2 := hl.add_const ((3 / (2 * p.C) * (p.vd0 - p'.vd0) * p.id0) • e2)
-  refine h2.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s => ?_)
-  simp only [p.vfield_eq_scaled, p']
+  rw [ParametricResonance.ForcedOrbit.matX_of_slice
+    ((p.contDiffAt_vfield (n := 1) hq).differentiableAt (by norm_num))
+    (((p.scaleV (1 + q.2)).contDiffAt_afield (n := 1) hq').differentiableAt (by norm_num))
+    fun y => p.vfield_eq_scaled _ _, (p.scaleV (1 + q.2)).matX_afield hq', zero_smul, sub_zero]
 
 /-- At the operating point the Jacobian is `A₀`. -/
 @[tmio M, powerlib_domain] theorem matX_vfield_xs (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) :
@@ -124,15 +111,13 @@ constant. -/
     p.vfield (p.xs, 0) = 0 := by
   have h := p.afield_eq_vfield p.xs 0
   rw [zero_smul, sub_zero] at h
-  rw [← h]
-  have := p.field_xs hs
-  rw [p.field_eq_afield _ 0] at this
-  simpa using this
+  rw [← h, p.afield_xs hs]
 
 /-! ### The magnitude direction -/
 
 /-- The magnitude direction `∂F/∂v = −i_{d0}(k_{p,PLL}X_g, X_g, 3v_{d0}/2C, 0)`. -/
-def bV : Fin 4 → ℝ := ![-(p.kp * p.Xg * p.id0), -(p.Xg * p.id0), -(p.kdc * p.vd0 * p.id0), 0]
+def bV : Fin 4 → ℝ :=
+  ![-(p.kp * p.Xg * p.id0), -(p.Xg * p.id0), -(p.toFourState.γ * p.vd0 * p.id0), 0]
 
 @[tmio M, powerlib_domain] theorem fderiv_vfield (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) :
     fderiv ℝ p.vfield (p.xs, 0) (0, 1) = p.bV := by
@@ -142,12 +127,12 @@ def bV : Fin 4 → ℝ := ![-(p.kp * p.Xg * p.id0), -(p.Xg * p.id0), -(p.kdc * p
   simp only [one_smul] at h
   refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s => ?_)
   funext i
-  fin_cases i <;> simp [vfield, xs, bV, idv, vd0, kdc, mul_assoc, ← hs] <;> ring
+  fin_cases i <;> simp [vfield, xs, bV, idv, vd0, toFourState_γ, mul_assoc, ← hs] <;> ring
 
 /-! ### The forced response to a general grid source -/
 
 /-- `N_V(s) = L_dc(s) + (3v_{d0}/2C)(k_pv s + k_iv)`. -/
-def NV (s : ℂ) : ℂ := p.Ldc s + p.kdc * p.vd0 * (p.kpv * s + p.kiv)
+def NV (s : ℂ) : ℂ := p.Ldc s + p.toFourState.γ * p.vd0 * (p.kpv * s + p.kiv)
 
 /-- `P_V(s) = v_{d0} s² + (k_{p,PLL} s + k_{i,PLL})(v_{d0}² + X_g² i_{d0}²)`. -/
 def PV (s : ℂ) : ℂ := p.vd0 * s ^ 2 + (p.kp * s + p.ki) * (p.vd0 ^ 2 + p.Xg ^ 2 * p.id0 ^ 2)
@@ -155,20 +140,17 @@ def PV (s : ℂ) : ℂ := p.vd0 * s ^ 2 + (p.kp * s + p.ki) * (p.vd0 ^ 2 + p.Xg 
 /-- The response to the magnitude channel, `z_V = (sI − A₀)⁻¹ b_V`, in closed form. -/
 def zv (s : ℂ) : Fin 4 → ℂ :=
   ![-(p.Xg * p.id0 * (p.kp * s + p.ki) * p.NV s) / p.Dg s, -(p.Xg * p.id0 * s * p.NV s) / p.Dg s,
-    -(p.kdc * p.id0 * s * p.PV s) / p.Dg s, -(p.kdc * p.id0 * p.PV s) / p.Dg s]
+    -(p.toFourState.γ * p.id0 * s * p.PV s) / p.Dg s, -(p.toFourState.γ * p.id0 * p.PV s) / p.Dg s]
 
 @[tmio M, powerlib_domain] theorem zv_eq {s : ℂ} (hD : p.Dg s ≠ 0) :
     s • p.zv s - p.A0.map (algebraMap ℝ ℂ) *ᵥ p.zv s = ofv p.bV := by
   funext i
   fin_cases i <;> simp [zv, A0, bV, ofv, mulVec, dotProduct, Fin.sum_univ_four] <;> field_simp <;>
-    simp only [Dg, Ldc, Gam, A31, NV, PV, kdc] <;> push_cast <;> ring
+    simp only [Dg, Ldc, Gam, A31, NV, PV, toFourState_γ] <;> push_cast <;> ring
 
 /-- At no load the magnitude channel does not force the state: `b_V = 0`, `z_V = 0`. -/
 @[tmio M, powerlib_domain] theorem zv_noload (h : p.id0 = 0) (s : ℂ) : p.bV = 0 ∧ p.zv s = 0 := by
   refine ⟨?_, ?_⟩ <;> funext i <;> fin_cases i <;> simp [bV, zv, h]
-
-@[tmio M, powerlib_domain] theorem ofv_e0 : ofv e0 = e0c := by
-  funext i; fin_cases i <;> simp [ofv, e0, e0c]
 
 /-- The relative forced response to the source `(v̂, θ̂)`:
 `(jωI − A₀)(v̂ z_V + θ̂ z⁽¹⁾) = v̂ b_V − jωθ̂ e₁`; in the absolute angle the response is
@@ -177,8 +159,11 @@ def zv (s : ℂ) : Fin 4 → ℂ :=
     (hD : p.Dg (ω * I) ≠ 0) (v θ : ℂ) :
     ((ω : ℂ) * I) • (v • p.zv (ω * I) + θ • p.zc (ω * I)) -
         (matX p.vfield (p.xs, 0)).map (algebraMap ℝ ℂ) *ᵥ (v • p.zv (ω * I) + θ • p.zc (ω * I)) =
-      v • ofv (fderiv ℝ p.vfield (p.xs, 0) (0, 1)) - (((ω : ℂ) * I) * θ) • ofv e0 := by
-  rw [p.matX_vfield_xs hs, p.fderiv_vfield hs, ofv_e0, Matrix.mulVec_add, Matrix.mulVec_smul,
+      v • ofv (fderiv ℝ p.vfield (p.xs, 0) (0, 1)) -
+        (((ω : ℂ) * I) * θ) • ofv (Pi.single 0 1) := by
+  have he : ofv (Pi.single 0 1 : Fin 4 → ℝ) = Pi.single 0 1 := by
+    funext i; fin_cases i <;> simp [ofv]
+  rw [p.matX_vfield_xs hs, p.fderiv_vfield hs, he, Matrix.mulVec_add, Matrix.mulVec_smul,
     Matrix.mulVec_smul]
   have h1 := p.zv_eq hD
   have h2 := p.zc_eq hD

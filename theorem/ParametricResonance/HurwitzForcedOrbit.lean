@@ -27,10 +27,14 @@ Results.
   ball of radius `cε`, uniqueness there, and `‖y − ε Re{z e^{jωt}}‖ ≤ Cε²`.
 * `jac_orbit_expansion`: `‖J(y(t)) − A₀ − ε Re{A₁ e^{jωt}}‖ ≤ Kε²` along every
   `y = ε Re{z e^{jωt}} + O(ε²)` (the remainder bound `jacRem_bound`).
+* `field_orbit_expansion`: the relative dynamics about such a `y`,
+  `‖F(y + ξ) − F(y) − [A₀ + ε Re{A₁ e^{jωt}}]ξ‖ ≤ Kε²‖ξ‖ + L‖ξ‖²`.
 * `slow_det`, `slow_re_max`: the characteristic polynomial `(μ + σ)² + Δ² − ε²|g|²/4`. Its largest
   real part is `−σ + √(ε²|g|²/4 − Δ²)`, attained by a root.
 * `slow_growth_iff`, `slow_crit_tuned`: `Re μ₊ > 0 ⟺ ε𝒜 > 1` with `𝒜 = |g|/(2√(σ² + Δ²))`
   (the threshold arithmetic `lt_norm_half_sq_iff`); at exact tuning `ε_crit = 2σ/|g|`.
+* `slow_index_eq`: with `σ = −ε Re λ₁`, `Δ = ε Im λ₁` the index `ε𝒜 = |g|/(2|λ₁|)` does not depend
+  on `ε`.
 
 Corrections.
 None.
@@ -138,6 +142,54 @@ Jacobian is `A₀ + ε Re{A₁ e^{jωt}} + O(ε²)`, `A₁ = smA1` the modulatio
   rw [key, norm_smul, Real.norm_of_nonneg (by positivity), mul_comm]
   exact mul_le_mul_of_nonneg_right hb (by positivity)
 
+/-- The relative dynamics about any state `y = ε Re{z e^{jωt}} + O(ε²)` (in particular about the
+forced orbit): `F(y + ξ) − F(y) = [A₀ + ε Re{A₁ e^{jωt}}] ξ + O(ε²‖ξ‖ + ‖ξ‖²)`, from
+`jac_orbit_expansion` and the quadratic Taylor remainder. -/
+@[tmio T, powerlib_foundation] theorem field_orbit_expansion {X : Type*} [Fintype X]
+    [DecidableEq X] {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0)
+    (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : ω ≠ 0) {z : X → ℂ}
+    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
+      (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ)) {c C : ℝ} (hc : 0 ≤ c) :
+    ∃ K L r ε3, 0 ≤ K ∧ 0 ≤ L ∧ 0 < r ∧ 0 < ε3 ∧ ∀ ε, 0 ≤ ε → ε ≤ ε3 →
+      ∀ (t : ℝ) (y ξ : X → ℝ), ‖y‖ ≤ c * ε → ‖y - ε • harm z ω t‖ ≤ C * ε ^ 2 → ‖ξ‖ ≤ r →
+        ‖F (q0.1 + y + ξ, q0.2 + ε * (Vh * Real.cos (ω * t))) -
+            F (q0.1 + y, q0.2 + ε * (Vh * Real.cos (ω * t))) -
+          (matX F q0 + ε • modReal (smA1 F q0 Vh z) ω t) *ᵥ ξ‖ ≤
+          K * ε ^ 2 * ‖ξ‖ + L * ‖ξ‖ ^ 2 := by
+  obtain ⟨K, ε2, hK, hε2, HJ⟩ := jac_orbit_expansion hF hF0 hω hz (C := C) hc
+  obtain ⟨R, L, hR, hL, hd, hl⟩ := exists_lipschitz_ball (hF.of_le (by norm_num))
+  refine ⟨K, L, R / 3, min ε2 (R / (3 * (c + |Vh| + 1))), hK, hL, by positivity,
+    lt_min hε2 (by positivity), fun ε hε hε' t y ξ hy hye hξ => ?_⟩
+  have hεR : ε * (3 * (c + |Vh| + 1)) ≤ R :=
+    (le_div_iff₀ (by positivity)).1 (hε'.trans (min_le_right _ _))
+  set q : (X → ℝ) × ℝ := (q0.1 + y, q0.2 + ε * (Vh * Real.cos (ω * t))) with hqdef
+  have hqd : ‖q - q0‖ ≤ R / 3 := by
+    have e : q - q0 = (y, ε * (Vh * Real.cos (ω * t))) :=
+      Prod.ext (by simp [hqdef]) (by simp [hqdef])
+    rw [e, Prod.norm_def, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg hε]
+    have h1 := mul_nonneg hε (abs_nonneg Vh)
+    have h2 := mul_le_mul_of_nonneg_left (Real.abs_cos_le_one (ω * t)) h1
+    exact max_le (by nlinarith) (by nlinarith)
+  have ht := quad_remainder hL hd hl (a := q) (h := (ξ, 0)) fun q' hq' => by
+    rw [mem_closedBall, dist_eq_norm, norm_prod_zero] at hq'
+    rw [mem_closedBall, dist_eq_norm, ← sub_add_sub_cancel q' q q0]
+    linarith [norm_add_le (q' - q) (q - q0)]
+  rw [norm_prod_zero, ← matX_mulVec] at ht
+  have e2 : q + (ξ, 0) = (q0.1 + y + ξ, q0.2 + ε * (Vh * Real.cos (ω * t))) := by simp [hqdef]
+  rw [e2] at ht
+  have hJ := HJ ε hε (hε'.trans (min_le_left _ _)) t y hy hye
+  have key : F (q0.1 + y + ξ, q0.2 + ε * (Vh * Real.cos (ω * t))) - F q -
+      (matX F q0 + ε • modReal (smA1 F q0 Vh z) ω t) *ᵥ ξ =
+      (F (q0.1 + y + ξ, q0.2 + ε * (Vh * Real.cos (ω * t))) - F q - matX F q *ᵥ ξ) +
+        (matX F q - matX F q0 - ε • modReal (smA1 F q0 Vh z) ω t) *ᵥ ξ := by
+    rw [Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.add_mulVec]
+    abel
+  rw [key]
+  calc _ ≤ _ := norm_add_le _ _
+    _ ≤ L * ‖ξ‖ ^ 2 + K * ε ^ 2 * ‖ξ‖ :=
+        add_le_add ht ((Matrix.linfty_opNorm_mulVec _ _).trans (by gcongr))
+    _ = K * ε ^ 2 * ‖ξ‖ + L * ‖ξ‖ ^ 2 := by ring
+
 /-! ### The averaged 2:1 pair -/
 
 /-- The characteristic polynomial of the averaged 2:1 matrix
@@ -205,6 +257,19 @@ square root of a negative number read as `0`), attained by `μ₊`. -/
   rw [e1, Real.lt_sqrt hσ.le, mul_div_assoc', one_lt_div (by positivity),
     ← lt_norm_half_sq_iff hε (by positivity) g, hn]
   constructor <;> intro h <;> linarith
+
+/-- With the decay `σ = −ε Re λ₁` and the detuning `Δ = ε Im λ₁` of order `ε` the index does not
+depend on `ε > 0`: `ε𝒜 = |g|/(2|λ₁|)`. -/
+@[tmio T, powerlib_foundation] theorem slow_index_eq {g l1 : ℂ} {ε : ℝ} (hε : 0 < ε) :
+    ε * (‖g‖ / (2 * Real.sqrt ((-(ε * l1.re)) ^ 2 + (ε * l1.im) ^ 2))) = ‖g‖ / (2 * ‖l1‖) := by
+  have hs : Real.sqrt ((-(ε * l1.re)) ^ 2 + (ε * l1.im) ^ 2) = ε * ‖l1‖ := by
+    rw [show (-(ε * l1.re)) ^ 2 + (ε * l1.im) ^ 2 = ε ^ 2 * (l1.re * l1.re + l1.im * l1.im) by
+      ring, Real.sqrt_mul (sq_nonneg ε), Real.sqrt_sq hε.le, Complex.norm_def,
+      Complex.normSq_apply]
+  rw [hs]
+  by_cases h : ‖l1‖ = 0
+  · simp [h]
+  · field_simp
 
 /-- At exact tuning the threshold is `ε_crit = 2σ/|g|`. -/
 @[tmio T, powerlib_foundation] theorem slow_crit_tuned {σ : ℝ} (g : ℂ) (hσ : 0 < σ) :

@@ -23,6 +23,10 @@ Results.
   (`quartic_routh_a2_pos`, `quartic_routh_a1_lt`). Sufficient direction:
   `quartic_roots_re_neg_of`; necessary direction: `quartic_routh_of_roots_re_neg`. Any
   positive leading coefficient: `quartic_hurwitz`.
+* Hopf surface: `a₁ = a₃Ω²`, `a₀ = (a₂ − Ω²)Ω²`, `a₂ > Ω²` for some `Ω > 0` iff
+  `0 < a₁ < a₃a₂` and `a₁² + a₃²a₀ = a₃a₂a₁` (`quartic_hopf_iff`), with `Ω = √(a₁/a₃)`
+  (`quartic_hopf_freq`); there the quartic is `(s² + Ω²)(s² + a₃s + a₂ − Ω²)` and, for `a₃ > 0`,
+  every root other than `±jΩ` has negative real part (`quartic_hopf_re_neg`).
 * Factorization: every monic real quartic is a product of two monic real quadratics
   (`quartic_factor_quadratics`, from the fundamental theorem of algebra `Complex.exists_root`
   and the real cubic root `exists_cubic_real_root`), and the third Hurwitz determinant of such
@@ -280,6 +284,46 @@ the Routh conditions hold. -/
       s.re < 0) ↔
       0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 :=
   ⟨quartic_routh_of_roots_re_neg, fun ⟨h3, h1, h0, hg⟩ => quartic_roots_re_neg_of h3 h1 h0 hg⟩
+
+/-- The Hopf surface of a monic real quartic: for `a₃ > 0`, the conditions `a₁ = a₃Ω²`,
+`a₀ = (a₂ − Ω²)Ω²`, `a₂ > Ω²` hold for some `Ω > 0` exactly on the Routh boundary
+`a₁² + a₃²a₀ = a₃a₂a₁` with `0 < a₁ < a₃a₂`. -/
+@[tmio T, powerlib_foundation] theorem quartic_hopf_iff {a3 a2 a1 a0 : ℝ} (h3 : 0 < a3) :
+    (∃ Ω : ℝ, 0 < Ω ∧ a1 = a3 * Ω ^ 2 ∧ a0 = (a2 - Ω ^ 2) * Ω ^ 2 ∧ 0 < a2 - Ω ^ 2) ↔
+      0 < a1 ∧ a1 < a3 * a2 ∧ a1 ^ 2 + a3 ^ 2 * a0 = a3 * a2 * a1 := by
+  constructor
+  · rintro ⟨Ω, hΩ, hA, hB, hq⟩
+    refine ⟨by rw [hA]; positivity, by rw [hA]; nlinarith, ?_⟩
+    rw [hA, hB]; ring
+  · rintro ⟨h1, h2, hD⟩
+    have hr : 0 < a1 / a3 := div_pos h1 h3
+    refine ⟨Real.sqrt (a1 / a3), Real.sqrt_pos.2 hr, ?_, ?_, ?_⟩
+    · rw [Real.sq_sqrt hr.le]; field_simp
+    · rw [Real.sq_sqrt hr.le]
+      field_simp
+      linear_combination hD
+    · rw [Real.sq_sqrt hr.le, sub_pos, div_lt_iff₀ h3]
+      linarith
+
+/-- The Hopf frequency of a monic quartic is `Ω = √(a₁/a₃)`. -/
+@[tmio T, powerlib_foundation] theorem quartic_hopf_freq {a3 a1 Ω : ℝ} (h3 : 0 < a3)
+    (hΩ : 0 < Ω) (hA : a1 = a3 * Ω ^ 2) : Ω = Real.sqrt (a1 / a3) := by
+  rw [hA, mul_div_cancel_left₀ _ h3.ne', Real.sqrt_sq hΩ.le]
+
+/-- On the Hopf surface `a₁ = a₃Ω²`, `a₀ = (a₂ − Ω²)Ω²` a monic real quartic is
+`(s² + Ω²)(s² + a₃s + a₂ − Ω²)`; with `a₃ > 0` and `a₂ > Ω²` every root other than `±jΩ` lies in
+the open left half plane. -/
+@[tmio T, powerlib_foundation] theorem quartic_hopf_re_neg {a3 a2 a1 a0 Ω : ℝ}
+    (hA : a1 = a3 * Ω ^ 2) (hB : a0 = (a2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < a3) (hq : 0 < a2 - Ω ^ 2)
+    {μ : ℂ} (hμ : μ ^ 4 + (a3 : ℂ) * μ ^ 3 + (a2 : ℂ) * μ ^ 2 + (a1 : ℂ) * μ + (a0 : ℂ) = 0)
+    (h1 : μ ≠ Ω * Complex.I) (h2 : μ ≠ -(Ω * Complex.I)) : μ.re < 0 := by
+  rw [quartic_eq_mul_quadratics (b := 0) (c := Ω ^ 2) (p := a3) (q := a2 - Ω ^ 2) (by ring)
+    (by ring) (by rw [hA]; ring) (by rw [hB]; ring)] at hμ
+  rcases mul_eq_zero.1 hμ with h | h
+  · refine absurd ?_ (mul_ne_zero (sub_ne_zero.2 h1) fun h0 => h2 (eq_neg_of_add_eq_zero_left h0))
+    push_cast at h
+    linear_combination h - (Ω : ℂ) ^ 2 * Complex.I_sq
+  · exact (quadratic_roots_re_neg_iff _ _).2 ⟨h3, hq⟩ μ h
 
 /-- Closed-half-plane version: if every root has nonpositive real part, all coefficients and
 the third Hurwitz determinant are nonnegative. -/
