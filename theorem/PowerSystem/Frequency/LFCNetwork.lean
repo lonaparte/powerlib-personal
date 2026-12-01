@@ -156,7 +156,7 @@ variable (α β) in
 /-- The `N`-area LFC family: every model read as the port system of its transported plant, with
 the matrix requirement language of `Frequency.LFC`. -/
 def netFamily :
-    Family (NetModel α β) Requirement (Fintype.card (α ⊕ (β ⊕ α))) (Fintype.card α) :=
+    Family (NetModel α β) Spectral.RateRequirement (Fintype.card (α ⊕ (β ⊕ α))) (Fintype.card α) :=
   ⟨fun m => m.plant.system, fun m => Spectral.MeetsMatrix m.plant.A, translate⟩
 
 @[tmio M, powerlib_domain] theorem netFamily_isLinear :

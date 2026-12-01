@@ -427,15 +427,11 @@ def Model.plant (m : Model) : Linear.Plant 2 1 :=
   rcases m with ⟨V, Kp, Ki, c⟩
   cases c <;> rfl
 
-/-- Requirements on the linearized PLL, all static: the rate language
-(`Spectral.RateRequirement`; its satisfaction is fixed by `family`). -/
-abbrev Requirement := Spectral.RateRequirement
-
 /-- The linearized SRF-PLL family (`Spectral.rateFamily`): every model read as the port system of
 its channel's plant; `stable` is both positive loop gains `0 < V K_p`, `0 < V K_i` (state-matrix
 trace `< 0`, determinant `> 0`), `unstable` a negative loop gain `V K_p < 0` or `V K_i < 0`,
 `rate a` a strict spectral margin at the rate `a`. -/
-def family : Family Model Requirement 2 1 :=
+def family : Family Model Spectral.RateRequirement 2 1 :=
   Spectral.rateFamily Model.plant (fun m => 0 < m.V * m.Kp ∧ 0 < m.V * m.Ki)
     (fun m => m.V * m.Kp < 0 ∨ m.V * m.Ki < 0) fun m a => Linear.RateMargin m.plant.A a
 

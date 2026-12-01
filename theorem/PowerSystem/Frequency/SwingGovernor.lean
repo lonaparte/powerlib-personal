@@ -357,15 +357,11 @@ def Model.plant (m : Model) : Linear.Plant 2 1 := SwingGovernor.plant m.M m.D m.
   Criteria.isHurwitz_iff_of_coeffs_quadratic _ (mul_pos hM hTg)
     (by rw [trace_plant]; field_simp; ring) (det_plant hM.ne' hTg.ne')
 
-/-- Requirements on the swing + governor models, all static: the rate language
-(`Spectral.RateRequirement`; its satisfaction is fixed by `family`). -/
-abbrev Requirement := Spectral.RateRequirement
-
 /-- The swing + governor family (`Spectral.rateFamily`): every model read as the port system of
 its plant (load deviation in, frequency deviation out); `stable` is `0 < M + D T_g` and
 `0 < K_R + D` (trace `< 0`, determinant `> 0`), `unstable` is `K_R + D < 0` or `M + D T_g < 0`
 (determinant `< 0` or trace `> 0`), `rate a` a strict spectral margin at the rate `a`. -/
-def family : Family Model Requirement 2 1 :=
+def family : Family Model Spectral.RateRequirement 2 1 :=
   Spectral.rateFamily Model.plant (fun m => 0 < m.M + m.D * m.Tg ∧ 0 < m.K + m.D)
     (fun m => m.K + m.D < 0 ∨ m.M + m.D * m.Tg < 0) fun m a => Linear.RateMargin m.plant.A a
 
@@ -496,7 +492,7 @@ step, read from the connection theorem `isHurwitz_iff_of_nonneg` and linearity. 
 
 /-- The same models under the symbolic constant input, translated about its selected
 steady state (`Family.constantInput`). -/
-abbrev loadStepFamily (ΔPL : ℝ) : Family Model Requirement 2 0 :=
+abbrev loadStepFamily (ΔPL : ℝ) : Family Model Spectral.RateRequirement 2 0 :=
   family.constantInput Model.plant (load ΔPL) fun m => steadyState m.D m.K ΔPL
 
 /-! ## Singular-perturbation limit `T_g → 0` -/
@@ -866,7 +862,7 @@ def Model.reduce (m : Model) : ReducedModel := ⟨m.M, m.D, m.K, m.M_pos⟩
 plant (load deviation in, frequency deviation out); `stable` is `0 < K_R + D`, `unstable`
 `K_R + D < 0`, `rate a` is `a M ≤ K_R + D` (the rate `a` does not exceed the pole magnitude
 `(K_R + D)/M`). -/
-def reducedFamily : Family ReducedModel Requirement 1 1 :=
+def reducedFamily : Family ReducedModel Spectral.RateRequirement 1 1 :=
   Spectral.rateFamily ReducedModel.plant (fun r => 0 < r.K + r.D) (fun r => r.K + r.D < 0)
     fun r a => a * r.M ≤ r.K + r.D
 

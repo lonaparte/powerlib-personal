@@ -1,4 +1,5 @@
 import theorem.TMIO.ClaimElab
+import theorem.SpecialFunctions.Elementary
 import theorem.Family.Basic
 import theorem.Flow.Certificate
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -18,13 +19,14 @@ Source: the quadratic-decay certificates of `theorem/Flow/Certificate.lean` (for
 completeness from compact energy sublevels); the family interface of `theorem/Family/Basic.lean`.
 
 Results.
-* Static: `Gain`, `field`, `energy`, `field_smooth`, `not_lipschitzWith` (with a nonnegative gain
+* Static: `field`, `energy`, `field_smooth`, `not_lipschitzWith` (with a nonnegative gain
   the field admits no global Lipschitz constant), `energy_lie`, `certificate` (the energy is a
   quadratic-decay certificate with rate `2α`), `Requirement`, `Meets`, `translate`,
   `family_isAutonomous`.
 
 Family and connection conclusions.
-* `Nonlinear.Cubic.family : Family Gain Requirement n 0`: every gain read as its autonomous field.
+* `Nonlinear.Cubic.family : Family SpecialFunctions.Positive Requirement n 0`: every gain read as
+  its autonomous field.
   The requirement language bounds the decay rate from below (`decayRateAtLeast a`); decay at `a`
   translates into `a ≤ α`, instability and conservation into the whole language, which no model
   meets (`realize_univ`), every other sentence into no requirement.
@@ -38,15 +40,13 @@ Family and connection conclusions.
 noncomputable section
 
 namespace powerlib.Nonlinear.Cubic
+open powerlib.SpecialFunctions (Positive)
 
 open Set TMIO
 
 variable {n : ℕ}
 
 local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
-
-/-- A positive linear damping gain. -/
-abbrev Gain := {α : ℝ // 0 < α}
 
 /-- The cubic damping field with linear gain `α`. -/
 def field (α : ℝ) (x : ℝⁿ) : ℝⁿ := (-(α + ‖x‖ ^ 2)) • x
@@ -80,7 +80,7 @@ def energy (x : ℝⁿ) : ℝ := ‖x‖ ^ 2
   ring
 
 /-- The energy is a quadratic-decay certificate with rate `2α`. -/
-def certificate (α : Gain) : Flow.QuadraticDecay (field (n := n) α.1) energy 0 where
+def certificate (α : Positive) : Flow.QuadraticDecay (field (n := n) α.1) energy 0 where
   lower := 1
   upper := 1
   rate := 2 * α.1
@@ -101,7 +101,7 @@ inductive Requirement
   | decayRateAtLeast (a : ℝ)
 
 /-- Satisfaction of a requirement by a model. -/
-def Meets (α : Gain) : Requirement → Prop
+def Meets (α : Positive) : Requirement → Prop
   | .decayRateAtLeast a => a ≤ α.1
 
 /-- The translation of the sentences: a decay rate bounds the gain from below; instability and
@@ -113,7 +113,7 @@ def translate : Sentence → Set Requirement
   | _ => ∅
 
 /-- The cubic family: every gain read as its autonomous field. -/
-def family : Family Gain Requirement n 0 :=
+def family : Family Positive Requirement n 0 :=
   ⟨fun α => .continuous (Port.System.autonomous (field α.1)), Meets, translate⟩
 
 @[tmio M, powerlib_foundation] theorem family_isAutonomous :
@@ -121,14 +121,14 @@ def family : Family Gain Requirement n 0 :=
 
 /-- Every model is globally exponentially stable, with a solution through every state. -/
 @[tmio TM, powerlib_foundation]
-theorem mem_den_globallyExponentiallyStable (α : Gain) :
+theorem mem_den_globallyExponentiallyStable (α : Positive) :
     connection% (α ∈ (family (n := n)).den (.flow .globallyExponentiallyStable)) :=
   family_isAutonomous.mem_den_flow.mpr
     ((certificate α).globallyExponentiallyStable (field_smooth _))
 
 /-- The energy never increases, so along a solution segment it decays no faster than at the rate
 `2 (α + r₀)`, with `r₀` the initial energy. -/
-@[tmio TM, powerlib_foundation] private theorem energy_lower (α : Gain) {φ : ℝ → ℝⁿ} {a b t : ℝ}
+@[tmio TM, powerlib_foundation] private theorem energy_lower (α : Positive) {φ : ℝ → ℝⁿ} {a b t : ℝ}
     (hφ : IsTrajectoryOn φ (field α.1) a b) (ht : t ∈ Icc a b) :
     Real.exp (-(2 * (α.1 + ‖φ a‖ ^ 2) * (t - a))) * ‖φ a‖ ^ 2 ≤ ‖φ t‖ ^ 2 := by
   have hdec : ∀ s ∈ Icc a b, ‖φ s‖ ^ 2 ≤ ‖φ a‖ ^ 2 := fun s hs => by
@@ -167,9 +167,9 @@ passivity; none is unstable or conservative; and a model decays at the rate `a` 
 @[tmio TM, powerlib_foundation] theorem chain_eq_semantics (hn : 0 < n) :
     connection% ((family (n := n)).chain = (family (n := n)).semantics) := by
   unfold powerlib.TMIO.Statement
-  have hges : ∀ α : Gain, Flow.GloballyExponentiallyStable (field (n := n) α.1) 0 :=
+  have hges : ∀ α : Positive, Flow.GloballyExponentiallyStable (field (n := n) α.1) 0 :=
     fun α => family_isAutonomous.mem_den_flow.mp (mem_den_globallyExponentiallyStable α)
-  have hall : ∀ {P : Flow.Property}, (∀ α : Gain, P.holds (field (n := n) α.1) 0) →
+  have hall : ∀ {P : Flow.Property}, (∀ α : Positive, P.holds (field (n := n) α.1) 0) →
       (family (n := n)).den (.flow P) = univ := fun h => by
     ext α
     simp only [family_isAutonomous.mem_den_flow, mem_univ, iff_true]

@@ -346,7 +346,7 @@ def boundaryFamily : Family BoundaryModel Unit 1 0 :=
   nlinarith [c.rate_pos]
 
 -- Global denotation includes existence through every state and convergence of every solution.
-@[powerlib_domain] theorem cubic_global (n : ℕ) (α : Nonlinear.Cubic.Gain) :
+@[powerlib_domain] theorem cubic_global (n : ℕ) (α : SpecialFunctions.Positive) :
     connection% (α ∈ (Nonlinear.Cubic.family (n := n)).den (.flow .globallyAsymptoticallyStable)) := by
   unfold powerlib.TMIO.Statement
   rw [(connection_proof% Nonlinear.Cubic.family_isAutonomous.mem_den_flow)]

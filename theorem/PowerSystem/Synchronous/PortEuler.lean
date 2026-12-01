@@ -304,17 +304,15 @@ end SMIB11
 
 namespace SMIB11Rel
 
-/-- The explicit Euler discretization of the corrected 11-state system with step `h > 0`. -/
-abbrev Euler := Numerics.EulerStep SMIB11Params
-
 /-- The Euler discretization family: every discretization read as the Euler discretization of its
 corrected port system, with step length its step. -/
-def eulerFamily : Family Euler PassiveOnly.Requirement 11 4 :=
+def eulerFamily : Family SMIB11.Euler PassiveOnly.Requirement 11 4 :=
   Numerics.eulerPortFamily family smib11Rel_system Numerics.EulerStep.design Numerics.EulerStep.h
 
 /-- The Euler realization: every discretization realizes its system. -/
 def euler :
-    Implementation SMIB11Params PassiveOnly.Requirement Euler PassiveOnly.Requirement 11 4 11 4 :=
+    Implementation SMIB11Params PassiveOnly.Requirement SMIB11.Euler PassiveOnly.Requirement
+      11 4 11 4 :=
   Numerics.eulerPorts family smib11Rel_system Numerics.EulerStep.design Numerics.EulerStep.h
 
 /-- **The Euler realization of the corrected 11-state system is sound without a step
@@ -334,7 +332,7 @@ stability, whatever its step. -/
 The outputs `(i_f, ω_r, −I_D, −I_Q)` do not depend on the inputs. -/
 @[tmio TM, powerlib_domain] theorem euler_not_mem_den_passive :
     connection% (∀ (p : SMIB11Params) (h : ℝ) (hh : 0 < h),
-      (⟨p, h, hh⟩ : Euler) ∉ eulerFamily.den .passive) := by
+      (⟨p, h, hh⟩ : SMIB11.Euler) ∉ eulerFamily.den .passive) := by
   unfold powerlib.TMIO.Statement
   intro p h hh
   exact Numerics.eulerPortFamily_not_mem_den_passive (design := Numerics.EulerStep.design)

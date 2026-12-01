@@ -293,15 +293,11 @@ def Model.plant (m : Model) : Linear.Plant 3 1 := SFR.plant m.M m.D m.K m.F m.Tg
     (trace_A hM.ne' hTg.ne' hTR.ne') (principalMinorSum_A hM.ne' hTg.ne' hTR.ne')
     (det_A hM.ne' hTg.ne' hTR.ne'), routhQuantity, sub_pos]
 
-/-- Requirements on the SFR models, all static: the rate language
-(`Spectral.RateRequirement`; its satisfaction is fixed by `family`). -/
-abbrev Requirement := Spectral.RateRequirement
-
 /-- The SFR family (`Spectral.rateFamily`): every model read as the port system of its plant
 (load deviation in, frequency deviation out); `stable` is the Routh–Hurwitz conditions `a₂ > 0`,
 `a₀ > 0`, `a₂ a₁ − a₃ a₀ > 0`, `unstable` is `a₀ < 0` (determinant `> 0`) or `a₂ < 0` (trace
 `> 0`), `rate a` a strict spectral margin at the rate `a`. -/
-def family : Family Model Requirement 3 1 :=
+def family : Family Model Spectral.RateRequirement 3 1 :=
   Spectral.rateFamily Model.plant (fun m => 0 < coeff2 m.M m.D m.Tg m.TR ∧
       0 < coeff0 m.D m.K ∧ 0 < routhQuantity m.M m.D m.K m.F m.Tg m.TR)
     (fun m => coeff0 m.D m.K < 0 ∨ coeff2 m.M m.D m.Tg m.TR < 0)
@@ -654,7 +650,7 @@ every forward solution under the load step. -/
 
 /-- The same models under the symbolic constant input, translated about its selected
 steady state (`Family.constantInput`). -/
-abbrev loadStepFamily (ΔPL : ℝ) : Family Model Requirement 3 0 :=
+abbrev loadStepFamily (ΔPL : ℝ) : Family Model Spectral.RateRequirement 3 0 :=
   family.constantInput Model.plant (load ΔPL) fun m => steadyState m.D m.K ΔPL
 
 end powerlib.Frequency.SFR

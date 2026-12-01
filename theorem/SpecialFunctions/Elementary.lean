@@ -43,6 +43,9 @@ Results.
 noncomputable section
 namespace powerlib.SpecialFunctions
 
+/-- The positive reals `{x : ℝ // 0 < x}` (parameter types such as gains and element values). -/
+abbrev Positive := {x : ℝ // 0 < x}
+
 /-! ## Exponential -/
 
 section Exponential
