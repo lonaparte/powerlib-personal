@@ -132,17 +132,8 @@ def coeffsV (δ0 : ℂ) : Coeffs := { p.coeffs δ0 with bi := -(p.an : ℂ), bm 
     p.kernel_hopf (δ0 : ℂ) hR hX hωf hΩ hΩb zθ
   have hd := (p.volt_lossless δ0 ω hR hX hμ).2
   have hp : q.Pθθ = ((-(p.A * p.V * Real.sin δ0 / p.X)) : ℝ) := (p.pw_lossless δ0 hR hX).1
-  rw [Coeffs.pump_kernel _ _ _ hCc, ← mul_assoc, mul_one_div_cancel hDd, one_mul]
-  have hsplit : -q.Pθθ * zθ - zθ * (q.Kv ((ω : ℂ) * I) + q.Kv (conj ((Ω : ℂ) * I)) -
-        q.Kv ((Ω : ℂ) * I)) + q.ρv ((ω : ℂ) * I) * zθ * (q.Hj ((ω : ℂ) * I) - q.Hj ((Ω : ℂ) * I)) +
-        zθ * q.ρv (conj ((Ω : ℂ) * I)) * (q.Hj (conj ((Ω : ℂ) * I)) - q.Hj ((Ω : ℂ) * I)) +
-        q.Hd ((ω : ℂ) * I) =
-      -q.Pθθ * zθ + q.Hd ((ω : ℂ) * I) + (-zθ * (q.Kv (((2 * Ω : ℝ) : ℂ) * I) +
-        q.Kv (conj ((Ω : ℂ) * I)) - q.Kv ((Ω : ℂ) * I)) + q.ρv (((2 * Ω : ℝ) : ℂ) * I) * zθ *
-        (q.Hj (((2 * Ω : ℝ) : ℂ) * I) - q.Hj ((Ω : ℂ) * I)) + zθ * q.ρv (conj ((Ω : ℂ) * I)) *
-        (q.Hj (conj ((Ω : ℂ) * I)) - q.Hj ((Ω : ℂ) * I))) := by
-    simp only [ω]; ring
-  rw [hsplit, hk, hp, show q.Hd ((ω : ℂ) * I) = -(-p.tqu (-p.an) (-p.an) δ0 ((ω : ℂ) * I)) by
+  rw [Coeffs.pump_kernel_mul _ _ _ hCc hDd, hk, hp, show q.Hd ((ω : ℂ) * I) =
+      -(-p.tqu (-p.an) (-p.an) δ0 ((ω : ℂ) * I)) by
     rw [neg_neg]; rfl, hd]
   push_cast
   ring

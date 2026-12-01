@@ -1,7 +1,7 @@
 import theorem.GridTiedConverter.GFM.DVOCVoltage
 import theorem.ParametricResonance.SmoothForcedOrbit
 
-/-! # dVOC with a DC bus under grid-voltage modulation: forced orbit and Floquet multipliers of the nonlinear model
+/-! # dVOC with a DC bus under voltage modulation: nonlinear forced orbit and Floquet multipliers
 
 End-to-end statement for the dVOC core of `DVOCPump` with the port power scaled by the grid-voltage
 magnitude (`DVOCVoltage`). The real field `rfieldV` is smooth wherever `v_dc ≠ 0`; its Jacobian,
@@ -29,7 +29,8 @@ Results.
 * `xeq`, `rfieldV_eq_zero`, `fderivW_rfieldV` (`∂_V F = inputV`), `dxMat`, `m1Mat`, `smDx_rfieldV`,
   `smM1_rfieldV`, `smA1_rfieldV` (`A₁ = modMatrixV`) — the data of the forced system.
 * `right3`, `left3`, `right3_eig`, `left3_eig`, `left3_right3` — the real pole `ν_P − ν_δ`:
-  `r₃ = (ν_δ λ₃/ν_K, λ₃, 1)`, `u₃ = (−ν_K, ν_P, 1)/(1 + λ₃²)`.
+  `r₃ = (ν_δ λ₃/ν_K, λ₃, 1)`, `u₃ = (−ν_K, ν_P, 1)/(1 + λ₃²)`; `hopf_modal` — the real modal
+  coordinates of `hopfMatrix`.
 * `matX_hopf`, `zorb_hopf`, `pump_hopf` — at the normalized Hopf point.
 * `orbit_voltage_stable`, `orbit_voltage_unstable` — the end-to-end Floquet statements.
 
@@ -241,6 +242,23 @@ omit d in
   field_simp
   ring
 
+omit d in
+/-- The real modal coordinates of `hopfMatrix` with the contracting real pole `ν_P − ν_δ`
+(`BlockAveraging.stable_modal_three`, `Ω = 1`): the modal premise of the end-to-end theorems. -/
+@[tmio M, powerlib_domain] theorem hopf_modal {νδ νP νK : ℝ} (hνK : νK ≠ 0) (hi : νP < νδ) :
+    ∃ (P : Matrix (Fin 3) (Fin 2 ⊕ Fin 1) ℝ) (Q : Matrix (Fin 2 ⊕ Fin 1) (Fin 3) ℝ)
+      (As : Matrix (Fin 1) (Fin 1) ℝ), P * Q = 1 ∧ Q * P = 1 ∧
+      Q * hopfMatrix νδ νP νK * P =
+        fromBlocks (Transform.complexSymm 0 1) 0 0 As ∧
+      ParametricResonance.BlockAveraging.physLeft Q = left νδ νP νK ∧
+      ParametricResonance.BlockAveraging.physRight P = right νP νK ∧
+      spectralRadius ℂ ((ParametricResonance.BlockAveraging.expS As
+        (2 * Real.pi / (2 * 1))).map (algebraMap ℝ ℂ)) < 1 :=
+  ParametricResonance.BlockAveraging.stable_modal_three one_ne_zero (l3 := νP - νδ)
+    (by linarith) (by simpa [Linear.complexify] using right_eig hνK)
+    (by simpa [Linear.complexify] using left_eig hνK) (left_right hνK) (right3_eig hνK)
+    (left3_eig hνK) (left3_right3 hνK) (by positivity)
+
 /-- At the normalized Hopf point the partial Jacobian of the real field is `hopfMatrix`. -/
 @[tmio M, powerlib_domain] theorem matX_hopf {V0 Ψ0 K νδ νP νK : ℝ} (hp : ContDiff ℝ 3 d.p)
     (hpe : d.p Ψ0 = d.P0) (hP : HasDerivAt d.p K Ψ0) (hδ : d.η * K = νδ)
@@ -324,15 +342,10 @@ circle. -/
           (Periodic.monodromy (fun t => smJ (d.rfieldV V0) (xeq Ψ0, V0) Vh 2 A0' ε t (y t))
             (2 * Real.pi / 2) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
-  have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
-      Linear.complexify (hopfMatrix νδ νP νK) := by rw [hm]
   have h := ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
     (d.contDiffAt_rfieldV V0 hp (by simp [xeq])) (rfieldV_eq_zero d hV0 hpe)
     (Ω := 1) (Vh := Vh) one_pos
-    (ParametricResonance.BlockAveraging.stable_modal_three one_ne_zero (l3 := νP - νδ)
-      (by linarith) (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
-      (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
-      (left3_right3 hνK) (by positivity))
+    (hm ▸ hopf_modal hνK hi)
     (d.zorb_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0 Vh) A0' hs
     (by rw [d.pump_hopf hp hpe hP hP2 hτ hδ hPn hKn hνK hV0 Vh]; exact hg)
   simpa only [mul_one] using h
@@ -359,15 +372,10 @@ circle. -/
         Periodic.FloquetUnstable (fun t => smJ (d.rfieldV V0) (xeq Ψ0, V0) Vh 2 A0' ε t (y t))
           (2 * Real.pi / 2) := by
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
-  have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
-      Linear.complexify (hopfMatrix νδ νP νK) := by rw [hm]
   have h := ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
     (d.contDiffAt_rfieldV V0 hp (by simp [xeq])) (rfieldV_eq_zero d hV0 hpe)
     (Ω := 1) (Vh := Vh) one_pos
-    (ParametricResonance.BlockAveraging.stable_modal_three one_ne_zero (l3 := νP - νδ)
-      (by linarith) (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
-      (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
-      (left3_right3 hνK) (by positivity))
+    (hm ▸ hopf_modal hνK hi)
     (d.zorb_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0 Vh) A0'
     (by rw [d.pump_hopf hp hpe hP hP2 hτ hδ hPn hKn hνK hV0 Vh]; exact hg)
   simpa only [mul_one] using h

@@ -123,11 +123,13 @@ the real root `−p`, `p = d₂ − 2σ`. -/
   simp only [coeff2, coeff1, coeff0]
   ring
 
-@[tmio T, powerlib_foundation] private theorem coeff1_pos {p σ Ω : ℝ} (hp : 0 ≤ p) (hσ : 0 ≤ σ) (hΩ : 0 < Ω) :
+@[tmio T, powerlib_foundation] private theorem coeff1_pos {p σ Ω : ℝ} (hp : 0 ≤ p)
+    (hσ : 0 ≤ σ) (hΩ : 0 < Ω) :
     0 < coeff1 p σ Ω := by
   unfold coeff1; positivity
 
-@[tmio T, powerlib_foundation] private theorem coeff2_pos {p σ : ℝ} (hp : 0 < p) (hσ : 0 ≤ σ) : 0 < coeff2 p σ := by
+@[tmio T, powerlib_foundation] private theorem coeff2_pos {p σ : ℝ} (hp : 0 < p) (hσ : 0 ≤ σ) : 0 <
+    coeff2 p σ := by
   unfold coeff2; positivity
 
 @[tmio T, powerlib_foundation] theorem hopfMargin_eq {p σ Ω : ℝ} (hp : 0 < p) (hσ : 0 ≤ σ)

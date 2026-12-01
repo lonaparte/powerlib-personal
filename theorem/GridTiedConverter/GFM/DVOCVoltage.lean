@@ -128,7 +128,8 @@ modulable entries of the Jacobian move with the derivatives
   · have h := (hV.mul hp1).div ((hv.pow 2).const_mul d.C) hne2
     convert h using 1
     · funext t; simp [jacV, jacobian]
-    · simp only [Pi.mul_apply, Pi.pow_apply, zero_mul, add_zero, hpe, div_self hV0]; field_simp; ring
+    · simp only [Pi.mul_apply, Pi.pow_apply, zero_mul, add_zero, hpe, div_self
+        hV0]; field_simp; ring
 
 /-! ## The modulation `A₁` under a voltage-magnitude modulation -/
 
@@ -231,7 +232,8 @@ normalization of the eigenvectors. -/
           (hopfModV νδ νP νK τ v ((-(v * νP / νK) : ℝ) • forced νδ νP νK))
           (c⁻¹ • left νδ νP νK) (c • right νP νK)) 1 =
       |v| / (3 * |νK|) * (‖numV νδ νP νK τ‖ / ‖denD νδ νP‖) := by
-  rw [ParametricResonance.Element.normalizedPump, ParametricResonance.Element.norm_pump_rescale _ _ _ hc,
+  rw [ParametricResonance.Element.normalizedPump,
+      ParametricResonance.Element.norm_pump_rescale _ _ _ hc,
     pumpV_eq hνK, norm_mul, norm_neg, norm_div, norm_div, norm_mul, norm_mul]
   simp only [Complex.norm_I, Complex.norm_real, Real.norm_eq_abs, one_mul]
   rw [show ‖(6 : ℂ)‖ = 6 by simp]

@@ -17,8 +17,8 @@ Scope.
 * The statement is local: initial deviations `‖x(s) − x_*(s)‖ ≤ δ`.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
-统一元素级比较：A₀、A₁ 与 Γ") §2.2 (Floquet multipliers inside the unit circle as the stability criterion of the
-forced trajectory); [8, 9] of that report (Floquet theory).
+统一元素级比较：A₀、A₁ 与 Γ") §2.2 (Floquet multipliers inside the unit circle as the stability criterion of
+the forced trajectory); [8, 9] of that report (Floquet theory).
 
 Results.
 * `deviation_estimate` — with `‖Φ(t, τ)‖ ≤ K₀ e^{−β₀(t − τ)}` and the deviation below `η` on
@@ -182,7 +182,8 @@ forward solution with `‖x(s) − xs(s)‖ ≤ δ` satisfies
     (hGc : ContinuousOn (fun p : ℝ × (X → ℝ) => G p.1 p.2) {p | ‖p.2 - xs p.1‖ ≤ ρ})
     (hR : ∀ t e, ‖e‖ ≤ ρ → ‖G t (xs t + e) - G t (xs t) - J t *ᵥ e‖ ≤ L * ‖e‖ ^ 2) :
     ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → X → ℝ), IsIntegralCurveOn x G (Ici s) →
-      ‖x s - xs s‖ ≤ δ → ∀ t, s ≤ t → ‖x t - xs t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - xs s‖ := by
+      ‖x s - xs s‖ ≤ δ → ∀ t, s ≤ t → ‖x t - xs t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x
+          s - xs s‖ := by
   obtain ⟨K0, β0, hβ0, hΦ⟩ := uniformlyExponentiallyStable_of_spectralRadius_lt_one hJc hJp hT hsr
   set K1 := |K0| + 1 with hK1
   have hK1p : 0 < K1 := by positivity

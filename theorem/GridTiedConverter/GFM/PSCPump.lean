@@ -29,9 +29,9 @@ Results.
 * `root_re` — every non-real characteristic root has real part `−ω_f/2`: `σ_m = ω_f/2` exactly.
 * `jacAt_const`, `modulation_eq` — only `(p_f, δ)` is modulated (Lemma 1):
   `A₁ = ω_f P₂ (z_δ − 1) e_{p_f} e_δᵀ`.
-* `forced_eq` — the forced response `z⁽¹⁾ = (kω_fK, −ω_fK s)/D(s)`; `sensitivity_eq` — `S = 1 − z_δ = s(s + ω_f)/D(s)`;
-  `sensitivity_mode` — at `s = 2jΩ_m` with the roots `−ω_f/2 ± jΩ_m`,
-  `S = (4 − 4jζ)/(3 − 4jζ − ζ²)`, `ζ = ω_f/(2Ω_m)`.
+* `forced_eq` — the forced response `z⁽¹⁾ = (kω_fK, −ω_fK s)/D(s)`; `sensitivity_eq` —
+  `S = 1 − z_δ = s(s + ω_f)/D(s)`; `sensitivity_mode` — at `s = 2jΩ_m` with the roots
+  `−ω_f/2 ± jΩ_m`, `S = (4 − 4jζ)/(3 − 4jζ − ζ²)`, `ζ = ω_f/(2Ω_m)`.
 * `right_eig`, `left_eig`, `left_right`; `weight_01`, `weight_10`, `weight_11`
   (`−kω_fK/D'(λ)`, `−kω_fK/D'(λ)`, `−ω_fλ/D'(λ)`), and at `λ = −ω_f/2 + jΩ_m` (`D' = 2jΩ_m`)
   the Table 4 values (`weight_mode`).
@@ -202,11 +202,13 @@ def forced (K : ℝ) (s : ℂ) : Fin 2 → ℂ :=
   have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
   have hD' := hD
   simp only [charPolyEval, hK] at hD' ⊢
-  have hden : (3 : ℂ) - 4 * I * ((d.ωf / (2 * Ω) : ℝ) : ℂ) - ((d.ωf / (2 * Ω) : ℝ) : ℂ) ^ 2 ≠ 0 := by
+  have hden : (3 : ℂ) - 4 * I * ((d.ωf / (2 * Ω) : ℝ) : ℂ) -
+      ((d.ωf / (2 * Ω) : ℝ) : ℂ) ^ 2 ≠ 0 := by
     intro h
     apply hD'
     have e : (2 * (Ω : ℂ) * I) ^ 2 + (d.ωf : ℂ) * (2 * Ω * I) + ((Ω ^ 2 + d.ωf ^ 2 / 4 : ℝ) : ℂ) =
-        -(Ω : ℂ) ^ 2 * (3 - 4 * I * ((d.ωf / (2 * Ω) : ℝ) : ℂ) - ((d.ωf / (2 * Ω) : ℝ) : ℂ) ^ 2) := by
+        -(Ω : ℂ) ^ 2 * (3 - 4 * I * ((d.ωf / (2 * Ω) : ℝ) : ℂ) -
+            ((d.ωf / (2 * Ω) : ℝ) : ℂ) ^ 2) := by
       push_cast; field_simp; linear_combination (64 * (Ω : ℂ) ^ 2) * I_sq
     rw [e, h, mul_zero]
   rw [div_eq_div_iff hD' hden]

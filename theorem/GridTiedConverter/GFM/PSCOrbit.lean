@@ -1,7 +1,7 @@
 import theorem.GridTiedConverter.GFM.PSCVoltage
 import theorem.ParametricResonance.StableBasis
 
-/-! # PSC with active damping under grid-voltage modulation: the real model, its forced orbit and Floquet multipliers
+/-! # Actively damped PSC under voltage modulation: real model, forced orbit, Floquet multipliers
 
 End-to-end statement for the four-state PSC of `PSCFull` driven through the grid-voltage
 magnitude. The real field in the states `(δ, p_f, ℓ_d, ℓ_q)` is defined from the model functions
@@ -198,7 +198,8 @@ def Jgen (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Jgen, Coeffs.J, coeffs]
 
-/-- The power along a line: `d/dt p(δ + t z_δ, ℓ + t z_ℓ, ℓ̄ + t z_ℓ̄) = P_δ z_δ + P_ℓ z_ℓ + P_ℓ̄ z_ℓ̄`. -/
+/-- The power along a line:
+`d/dt p(δ + t z_δ, ℓ + t z_ℓ, ℓ̄ + t z_ℓ̄) = P_δ z_δ + P_ℓ z_ℓ + P_ℓ̄ z_ℓ̄`. -/
 @[tmio M, powerlib_domain] theorem line_pw (δ ℓ m zδ zℓ zm : ℂ) :
     HasDerivAt (fun t => p.pw (δ + t * zδ) (ℓ + t * zℓ) (m + t * zm))
       (p.pwδ δ ℓ m * zδ + p.pwℓ δ m * zℓ + p.pwm δ ℓ * zm) 0 := by

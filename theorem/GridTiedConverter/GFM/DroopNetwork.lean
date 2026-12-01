@@ -157,7 +157,8 @@ def forced (s : ℂ) : Fin 5 → ℂ :=
 
 variable {q}
 
-@[tmio T, powerlib_foundation] theorem right_eig {lam : ℂ} (hmp : q.mp ≠ 0) (hω1 : q.ω1 ≠ 0) (h1 : lam + q.e ≠ 0)
+@[tmio T, powerlib_foundation] theorem right_eig {lam : ℂ} (hmp : q.mp ≠ 0) (hω1 : q.ω1 ≠ 0)
+    (h1 : lam + q.e ≠ 0)
     (h2 : lam + q.eb ≠ 0) (hD : q.D lam = 0) :
     q.J *ᵥ q.right lam = lam • q.right lam := by
   have hD' : lam * (lam + q.ω1) * (lam + q.ωm) + q.mp * q.ω1 * q.ωm *
@@ -173,7 +174,8 @@ variable {q}
   · linear_combination -e1
   · linear_combination -e2
 
-@[tmio T, powerlib_foundation] theorem left_eig {lam : ℂ} (hmp : q.mp ≠ 0) (hω1 : q.ω1 ≠ 0) (h1 : lam + q.e ≠ 0)
+@[tmio T, powerlib_foundation] theorem left_eig {lam : ℂ} (hmp : q.mp ≠ 0) (hω1 : q.ω1 ≠ 0)
+    (h1 : lam + q.e ≠ 0)
     (h2 : lam + q.eb ≠ 0) (hD : q.D lam = 0) :
     vecMul (q.left lam) q.J = lam • q.left lam := by
   have hD' : lam * (lam + q.ω1) * (lam + q.ωm) + q.mp * q.ω1 * q.ωm *
@@ -194,7 +196,8 @@ variable {q}
   · field_simp; rw [← hd1]; ring
   · field_simp; rw [← hd2]; ring
 
-@[tmio T, powerlib_foundation] theorem left_right {lam : ℂ} (hmp : q.mp ≠ 0) (hω1 : q.ω1 ≠ 0) (h1 : lam + q.e ≠ 0)
+@[tmio T, powerlib_foundation] theorem left_right {lam : ℂ} (hmp : q.mp ≠ 0) (hω1 : q.ω1 ≠ 0)
+    (h1 : lam + q.e ≠ 0)
     (h2 : lam + q.eb ≠ 0) (hDd : q.Dd lam ≠ 0) :
     q.left lam ⬝ᵥ q.right lam = 1 := by
   have hdef : q.Dd lam = (lam + q.ω1) * (lam + q.ωm) + lam * (lam + q.ω1) +
@@ -214,7 +217,8 @@ variable {q}
   field_simp
   linear_combination (-1 : ℂ) * hDD
 
-@[tmio T, powerlib_foundation] theorem forced_eq {s : ℂ} (hmp : q.mp ≠ 0) (hω1 : q.ω1 ≠ 0) (hD : q.D s ≠ 0)
+@[tmio T, powerlib_foundation] theorem forced_eq {s : ℂ} (hmp : q.mp ≠ 0) (hω1 : q.ω1 ≠ 0)
+    (hD : q.D s ≠ 0)
     (h1 : s + q.e ≠ 0) (h2 : s + q.eb ≠ 0) :
     (s • (1 : Matrix (Fin 5) (Fin 5) ℂ) - q.J) *ᵥ q.forced s = q.B := by
   have hDdef : q.D s = s * (s + q.ω1) * (s + q.ωm) + q.mp * q.ω1 * q.ωm * q.K s := rfl
@@ -259,7 +263,8 @@ def G (s1 s2 lam : ℂ) : ℂ :=
 
 /-- Kernel form: with the Park rotations `P_δi = −jP_i`, `P_δī = jP_ī` of the port power,
 `g = u_{p_m} ω_m [z_δ (P_δδ + H_q(λ) − H_q(s₁) − H_q(s₂)) − H_θ(s₁)]`. -/
-@[tmio T, powerlib_foundation] theorem pump_kernel (hi : q.Pδi = -I * q.Pi) (hm : q.Pδm = I * q.Pm) (s1 s2 lam : ℂ) :
+@[tmio T, powerlib_foundation] theorem pump_kernel (hi : q.Pδi = -I * q.Pi) (hm : q.Pδm = I * q.Pm)
+    (s1 s2 lam : ℂ) :
     ParametricResonance.Element.pumpBar (q.A1 (q.forced s1)) (q.left lam) (q.right s2) =
       (-(q.mp * q.ω1) / q.Dd lam) * q.ωm *
         (q.forcedδ s1 * (q.Pδδ + (q.Hq lam - q.Hq s1 - q.Hq s2)) - q.Hθ s1) := by

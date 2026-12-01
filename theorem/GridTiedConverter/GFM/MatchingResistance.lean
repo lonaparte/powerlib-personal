@@ -31,7 +31,8 @@ Results.
   (`F_R(s, 0) = ω_b m_a V sin δ₀/X² − (m_a²/X²) ω_b² s/(s² + ω_b²)`), `Fδ_zero`
   (`F_δ(0) = −ω_b m_a V sin δ₀/X`, real).
 * `branch_deriv` — `F_s λ' + F_R + F_δ δ₀' = 0` along every differentiable root branch.
-* `resistance_slope` — `λ'(0) = (m_a²/X²) ω_b²/(2C(ω_b² − Ω²)) + j ω_b m_a V sin δ₀ (1/X − δ₀')/(2CΩX)`.
+* `resistance_slope` —
+  `λ'(0) = (m_a²/X²) ω_b²/(2C(ω_b² − Ω²)) + j ω_b m_a V sin δ₀ (1/X − δ₀')/(2CΩX)`.
 * `report14_resistance`, `report14_resistance_branch` — with `μ = Ω/ω_b`, `κ_dc = k_s/(ω_b K)`:
   `(1 + κ_dc) σ'(0)/Ω = −(1/X)(m_a/V) μ/(2 cos δ₀) · 1/(1 − μ²)`, exactly.
 
@@ -96,7 +97,8 @@ def spring (ks τ ωf R : ℝ) : Model := { p with R := R, G := 0, τ := τ, kdc
 
 /-- The spring-swing limit: for `τ, ω_f → ∞` with `k_dc = k_s τ` and `G = 0`, the characteristic
 function `D(s)` of the full core tends to `F(s, R)/ω_b`. -/
-@[tmio M, powerlib_domain] theorem spring_limit (ks δ0 R : ℝ) (s : ℂ) (hs : s ≠ 0) (hωb : p.ωb ≠ 0) :
+@[tmio M, powerlib_domain] theorem spring_limit (ks δ0 R : ℝ) (s : ℂ) (hs : s ≠ 0)
+    (hωb : p.ωb ≠ 0) :
     Tendsto (fun x : ℝ × ℝ => ((p.spring ks x.1 x.2 R).coeffs δ0).D s) (atTop ×ˢ atTop)
       (𝓝 (p.Fss ks δ0 s R / p.ωb)) := by
   have hωc : (p.ωb : ℂ) ≠ 0 := by exact_mod_cast hωb
@@ -108,7 +110,8 @@ function `D(s)` of the full core tends to `F(s, R)/ω_b`. -/
       (SpecialFunctions.tendsto_const_mul_inv_ofReal 1).comp tendsto_snd
   have hev : ∀ᶠ x : ℝ × ℝ in atTop ×ˢ atTop,
       ((p.spring ks x.1 x.2 R).coeffs δ0).D s =
-        (p.C * s + ks / (s + ((x.1⁻¹ : ℝ) : ℂ)) + p.KvR s R) * (s * (1 + s * ((x.2⁻¹ : ℝ) : ℂ)) / p.ωb) +
+        (p.C * s + ks / (s + ((x.1⁻¹ : ℝ) : ℂ)) + p.KvR s R) *
+            (s * (1 + s * ((x.2⁻¹ : ℝ) : ℂ)) / p.ωb) +
           (p.PθR δ0 R + p.HjR s R) := by
     have h1 : ∀ᶠ x : ℝ × ℝ in atTop ×ˢ atTop, 0 < x.1 :=
       (tendsto_fst : Tendsto (fun x : ℝ × ℝ => x.1) (atTop ×ˢ atTop) atTop).eventually
@@ -125,13 +128,15 @@ function `D(s)` of the full core tends to `F(s, R)/ω_b`. -/
     rw [Coeffs.D, Coeffs.M, hKv, hKθ]
     have hτ : (x.1 : ℂ) ≠ 0 := by exact_mod_cast hx1.ne'
     have hf : (x.2 : ℂ) ≠ 0 := by exact_mod_cast hx2.ne'
-    have e1 : ((p.spring ks x.1 x.2 R).coeffs δ0).kdc / (((p.spring ks x.1 x.2 R).coeffs δ0).τ * s + 1) =
+    have e1 : ((p.spring ks x.1 x.2 R).coeffs δ0).kdc /
+        (((p.spring ks x.1 x.2 R).coeffs δ0).τ * s + 1) =
         ks / (s + ((x.1⁻¹ : ℝ) : ℂ)) := by
       simp only [coeffs, spring]
       push_cast
       rw [show (x.1 : ℂ) * s + 1 = x.1 * (s + (x.1 : ℂ)⁻¹) by field_simp, mul_comm (ks : ℂ),
         mul_div_mul_left _ _ hτ]
-    have e2 : ((p.spring ks x.1 x.2 R).coeffs δ0).ρv s = s * (1 + s * ((x.2⁻¹ : ℝ) : ℂ)) / p.ωb := by
+    have e2 : ((p.spring ks x.1 x.2 R).coeffs δ0).ρv s = s *
+        (1 + s * ((x.2⁻¹ : ℝ) : ℂ)) / p.ωb := by
       simp only [Coeffs.ρv, coeffs, spring]
       push_cast
       field_simp
@@ -387,7 +392,8 @@ the source's `−(R/X) μ/(2 cos δ₀)` times `(E/V)/(1 − μ²)`, `E = m_a v�
   have hHj := (hi1.sub hi2).const_mul (I * ((p.an : ℂ) * p.A ^ 2 / 2))
   have hP := ((hj1.const_mul (I * ((p.A : ℂ) ^ 2 - p.V * p.φ δ0))).sub
     (hj2.const_mul (I * ((p.A : ℂ) ^ 2 - p.V * p.φt δ0)))).div_const 2
-  have h := ((hKv.const_mul s).const_add (p.C * s ^ 2 + ks : ℂ)).add ((hP.add hHj).const_mul (p.ωb : ℂ))
+  have h := ((hKv.const_mul s).const_add (p.C * s ^ 2 + ks : ℂ)).add
+      ((hP.add hHj).const_mul (p.ωb : ℂ))
   convert h using 1
   · funext R
     simp only [Fss_eq, KvR, HjR, PθR, Pi.add_apply, Pi.sub_apply, Pi.inv_apply]
@@ -402,7 +408,8 @@ the source's `−(R/X) μ/(2 cos δ₀)` times `(E/V)/(1 − μ²)`, `E = m_a v�
   have hi2 := ((hasDerivAt_id s).add_const (p.an * ((R : ℂ) - p.X * I))).inv h2
   have hKv := (hi1.add hi2).const_mul ((p.an : ℂ) * p.A ^ 2 / 2)
   have hHj := (hi1.sub hi2).const_mul (I * ((p.an : ℂ) * p.A ^ 2 / 2))
-  have h := (((((hasDerivAt_id s).mul (hasDerivAt_id s)).const_mul (p.C : ℂ)).add_const (ks : ℂ)).add
+  have h := (((((hasDerivAt_id s).mul (hasDerivAt_id s)).const_mul
+      (p.C : ℂ)).add_const (ks : ℂ)).add
     ((hasDerivAt_id s).mul hKv)).add ((hHj.const_add (p.PθR δ0 R)).const_mul (p.ωb : ℂ))
   convert h using 1
   · funext s

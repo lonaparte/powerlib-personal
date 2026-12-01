@@ -253,7 +253,8 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 /-- For small `ε` the variational matrix `t ↦ J_ε(t, y(t))` along the (unique small) forced orbit
 is `A + ε(A₀' + Re{A₁ e^{jωt}}) + ε² R_ε(t)` with `R_ε` continuous and uniformly bounded, whenever
 `D_x y_p + D_u = A₀' + Re{A₁ e^{jωt}}` for the first-order orbit `y_p`. -/
-@[tmio T, powerlib_foundation] theorem orbit_variational {A Minv : Matrix X X ℝ} {T : ℝ} (hT : 0 < T)
+@[tmio T, powerlib_foundation] theorem orbit_variational {A Minv : Matrix X X ℝ}
+    {T : ℝ} (hT : 0 < T)
     (hL : Minv * (1 - expS A T) = 1) (hR : (1 - expS A T) * Minv = 1)
     {b : ℝ → X → ℝ} (hb : Continuous b) (hbp : ∀ t, b (t + T) = b t)
     {N : ℝ → ℝ → (X → ℝ) → X → ℝ} {K ρ ε0 : ℝ} (hK : 0 ≤ K) (hρ : 0 < ρ) (hε0 : 0 < ε0)
@@ -285,7 +286,8 @@ is `A + ε(A₀' + Re{A₁ e^{jωt}}) + ε² R_ε(t)` with `R_ε` continuous and
   obtain ⟨c, C, ε1, hc, hC, hε1, hε1e, hcρ, hmain⟩ := forced_orbit hT hL hR hb hbp hK hρ hε0
     hNc hNp hN0 hNL
   have hex : ∀ ε, 0 < ε → ε ≤ ε1 → ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-          ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t := fun ε h0 h1 => (hmain ε h0 h1).1
+          ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t := fun ε h0 h1 =>
+              (hmain ε h0 h1).1
   set orb : ℝ → ℝ → X → ℝ := fun ε =>
     if h : 0 < ε ∧ ε ≤ ε1 then Classical.choose (hex ε h.1 h.2) else 0 with horb
   have horbS : ∀ ε, 0 < ε → ε ≤ ε1 → (∀ t, orb ε (t + T) = orb ε t) ∧

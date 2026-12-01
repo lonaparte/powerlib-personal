@@ -2,7 +2,7 @@ import theorem.GridTiedConverter.GFM.VoltageModulationFloquet
 import theorem.ParametricResonance.SmoothForcedOrbit
 import theorem.PDE.Partial
 
-/-! # The voltage-modulated synchronizing core with a general power map: forced orbit and Floquet multipliers
+/-! # Voltage-modulated synchronizing core, general power map: forced orbit and Floquet multipliers
 
 The power map is any `C³` function `P(δ, V)`: the constant EMF behind a lossless link
 (`VoltageModulation.Model.P`, whose partial derivatives are `Model.partials`), with losses, or with
@@ -28,7 +28,8 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 
 Results.
 * `sfield`, `contDiff_sfield`, `sjac`, `matX_sfield` — the field and its Jacobian at every state
-  (`∂P/∂δ` is `PDE.dx P`).
+  (`∂P/∂δ` is `PDE.dx P`, along state lines `PDE.hasDerivAt_dx_line`).
+* `hasDerivAt_sjac` — the Jacobian along a curve.
 * `sxeq`, `sfield_eq_zero`, `matX_sxeq` (`∂ₓF(x₀) = A0r`), `fderivW_sfield` (`∂_V F = B_V`),
   `smDx_sfield`, `smM1_sfield`, `smA1_sfield` (`A₁ = A₁(z_δ, V̂)` for complex `V̂`),
   `charP_two_ne`, `zorb_sfield`, `pump_sfield` (`u A₁ r̄ = g_V`).
@@ -78,14 +79,7 @@ def sjac (P : ℝ × ℝ → ℝ) (q : (Fin 3 → ℝ) × ℝ) : Matrix (Fin 3) 
     ((c.contDiff_sfield hP Pset).differentiable (by norm_num) _) fun y => ?_
   have hl : ∀ i, HasDerivAt (fun s : ℝ => (q.1 + s • y) i) (y i) 0 := fun i => by
     simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (y i)).const_add (q.1 i)
-  have hPl : HasDerivAt _ _ (0 : ℝ) :=
-    ((hP.differentiable (by norm_num)) (q.1 0, q.2)).hasFDerivAt.hasLineDerivAt (y 0, 0)
-  have hlin : fderiv ℝ P (q.1 0, q.2) (y 0, 0) = y 0 * PDE.dx P (q.1 0, q.2) := by
-    rw [PDE.dx, show ((y 0, (0 : ℝ)) : ℝ × ℝ) = y 0 • ((1, 0) : ℝ × ℝ) by simp, map_smul,
-      smul_eq_mul]
-  have hPl' : HasDerivAt (fun s : ℝ => P ((q.1 + s • y) 0, q.2))
-      (fderiv ℝ P (q.1 0, q.2) (y 0, 0)) 0 := by
-    convert hPl using 1; funext s; simp
+  have hPl' := PDE.hasDerivAt_dx_line ((hP.differentiable (by norm_num)) (q.1 0, q.2)) y
   refine hasDerivAt_pi.2 fun i => ?_
   fin_cases i
   · refine ((hl 1).const_mul c.ω0).congr_deriv ?_
@@ -97,7 +91,24 @@ def sjac (P : ℝ × ℝ → ℝ) (q : (Fin 3 → ℝ) × ℝ) : Matrix (Fin 3) 
     simp [sjac, A0r, mulVec, dotProduct, Fin.sum_univ_three]; ring
   · refine ((hPl'.sub (hl 2)).const_mul c.ωc).congr_deriv ?_
     show _ = (c.sjac P q *ᵥ y) 2
-    rw [hlin]; simp [sjac, A0r, mulVec, dotProduct, Fin.sum_univ_three]; ring
+    simp [sjac, A0r, mulVec, dotProduct, Fin.sum_univ_three]; ring
+
+/-- The entries of the Jacobian along a curve `γ`, from the derivative `a` of
+`ω_c ∂_δP(γ_δ, γ_V)` along it. -/
+@[tmio M, powerlib_domain] theorem hasDerivAt_sjac {P : ℝ × ℝ → ℝ} (γ : ℝ → (Fin 3 → ℝ) × ℝ)
+    {a : ℝ} (hPd : HasDerivAt (fun t => c.ωc * PDE.dx P ((γ t).1 0, (γ t).2)) a 0)
+    (i j : Fin 3) :
+    HasDerivAt (fun t => c.sjac P (γ t) i j) (!![0, 0, 0; 0, 0, 0; a, 0, 0] i j) 0 := by
+  fin_cases i <;> fin_cases j
+  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
+  · exact hasDerivAt_const (0 : ℝ) c.ω0
+  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
+  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
+  · exact hasDerivAt_const (0 : ℝ) (-c.D / (2 * c.H))
+  · exact hasDerivAt_const (0 : ℝ) (-1 / (2 * c.H))
+  · exact hPd
+  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
+  · exact hasDerivAt_const (0 : ℝ) (-c.ωc)
 
 /-- The operating point `x₀ = (δ₀, 0, P(δ₀, V₀))`. -/
 def sxeq (P : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : Fin 3 → ℝ := ![δ0, 0, P (δ0, V0)]
@@ -148,22 +159,11 @@ def sxeq (P : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : Fin 3 → ℝ := ![δ0, 0, P 
     rw [show ((y 0, (0 : ℝ)) : ℝ × ℝ) = y 0 • ((1, 0) : ℝ × ℝ) by simp, map_smul, smul_eq_mul,
       hPδδ]
   rw [hlin] at hPl
-  refine ParametricResonance.ForcedOrbit.smDx_of_line
+  exact ParametricResonance.ForcedOrbit.smDx_of_line
     ((c.contDiff_sfield (n := 2) (hP.of_le (by norm_num)) _).contDiffAt) y
-    (Jr := fun t => c.sjac P (sxeq P δ0 V0 + t • y, V0))
     (Filter.Eventually.of_forall fun t => c.matX_sfield hP _ (sxeq P δ0 V0 + t • y, V0))
-    fun i j => ?_
-  fin_cases i <;> fin_cases j
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) c.ω0
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (-c.D / (2 * c.H))
-  · exact hasDerivAt_const (0 : ℝ) (-1 / (2 * c.H))
-  · exact (hPl.const_mul c.ωc).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun t => by simp [sjac, A0r, sxeq])
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (-c.ωc)
+    (c.hasDerivAt_sjac _ ((hPl.const_mul c.ωc).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun t => by simp [sxeq])))
 
 @[tmio M, powerlib_domain] theorem smM1_sfield {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     {δ0 V0 : ℝ} (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = c.PδV) :
@@ -172,22 +172,11 @@ def sxeq (P : ℝ × ℝ → ℝ) (δ0 V0 : ℝ) : Fin 3 → ℝ := ![δ0, 0, P 
   have hPl : HasDerivAt _ _ (0 : ℝ) :=
     (PDE.differentiable_dx (hP.of_le (by norm_num)) (δ0, V0)).hasFDerivAt.hasLineDerivAt (0, 1)
   rw [hPδV] at hPl
-  refine ParametricResonance.ForcedOrbit.smM1_of_line
+  exact ParametricResonance.ForcedOrbit.smM1_of_line
     ((c.contDiff_sfield (n := 2) (hP.of_le (by norm_num)) _).contDiffAt)
-    (Jr := fun t => c.sjac P (sxeq P δ0 V0, V0 + t))
     (Filter.Eventually.of_forall fun t => c.matX_sfield hP _ (sxeq P δ0 V0, V0 + t))
-    fun i j => ?_
-  fin_cases i <;> fin_cases j
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) c.ω0
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (-c.D / (2 * c.H))
-  · exact hasDerivAt_const (0 : ℝ) (-1 / (2 * c.H))
-  · exact (hPl.const_mul c.ωc).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun t => by simp [sjac, A0r, sxeq])
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (-c.ωc)
+    (c.hasDerivAt_sjac _ ((hPl.const_mul c.ωc).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun t => by simp [sxeq])))
 
 /-- The modulation of the nonlinear core along `(z, V̂)`, for any complex `V̂`, is the core's
 `A₁(z_δ, V̂)`: `D_x(∂ₓF) z + V̂ D_V(∂ₓF) = A₁(z_δ, V̂)`. -/

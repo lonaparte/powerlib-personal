@@ -382,7 +382,8 @@ angle and for the voltage. -/
   obtain ⟨hPV, hPδV⟩ := p.vin_lossless δ0 hRf hRg hra hX
   obtain ⟨hPδδ, hPδ⟩ := p.curvature_lossless δ0 hRf hRg hX
   obtain ⟨h1, h2, -, -, -, -, -⟩ := p.plain_of_ra δ0 hra
-  have hD : (p.coeffs δ0).D s1 = s1 * (s1 + p.ωf) + p.k * p.ωf * (p.V * p.E * Real.cos δ0 / p.X) := by
+  have hD : (p.coeffs δ0).D s1 = s1 * (s1 + p.ωf) + p.k * p.ωf *
+      (p.V * p.E * Real.cos δ0 / p.X) := by
     simp only [Coeffs.D, Coeffs.K, h1, h2, zero_mul, add_zero, hPδ, hra]
     simp
     rfl

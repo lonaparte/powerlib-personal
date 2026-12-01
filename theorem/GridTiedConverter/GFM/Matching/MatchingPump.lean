@@ -16,8 +16,8 @@ Model boundary.
   filtered DC voltage, DC-link voltage, DC-source current, all pu), the grid frequency deviation
   `θ̇_g` as input, continuous time:
   `δ̇ = ω_b (v_f − 1) − θ̇_g`, `v̇_f = ω_f (v − v_f)`, `C v̇ = i_s − G v − i_x(δ)`,
-  `τ i̇_s = I* − k_dc (v − 1) − i_s` (`field`), with the DC current `i_x(δ)` drawn by the converter a
-  static map of the angle (quasi-static network; the `E = m_a v` and network-frequency effects of
+  `τ i̇_s = I* − k_dc (v − 1) − i_s` (`field`), with the DC current `i_x(δ)` drawn by the converter
+  a static map of the angle (quasi-static network; the `E = m_a v` and network-frequency effects of
   the source, of relative order `μ_p`, are excluded), `K = i_x'(δ₀)`.
 * Spring-swing reading: the absolute angle `θ_c` with `M θ̈_c + (k_s + K) θ_c = K θ_g`
   (`M = C/ω_b`, `k_s = k_dc/(τ ω_b)`), the limit of the core for a fast measurement filter and a
@@ -158,7 +158,8 @@ def Dm (K : ℝ) (s : ℂ) : ℂ :=
   have hC' : (d.C : ℂ) ≠ 0 := by exact_mod_cast hC
   have hτ' : (d.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
   have hp := d.charPoly K hC hτ s
-  have key : (d.C : ℂ) * s ^ 2 + d.G * s + d.kdc * s / (1 + d.τ * s) + d.ωb * K * d.ωf / (s + d.ωf) =
+  have key : (d.C : ℂ) * s ^ 2 + d.G * s + d.kdc * s / (1 + d.τ * s) + d.ωb * K *
+      d.ωf / (s + d.ωf) =
       (d.C : ℂ) * d.τ * (Linear.characteristicMatrix (d.jacobian K) s).det /
         ((1 + d.τ * s) * (s + d.ωf)) := by
     have h1' : (1 : ℂ) + s * d.τ ≠ 0 := by rwa [mul_comm]

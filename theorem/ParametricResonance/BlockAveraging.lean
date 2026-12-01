@@ -209,7 +209,8 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 /-- From an `O(ε²)` approximate eigenvector of `−(I + εT M)` to the pseudo-eigenvalue
 `ν = (1 + μ)/ε` of `−T M`. -/
-@[tmio T, powerlib_foundation] theorem pseudo_eig {μ : ℂ} {vc : Fin 2 → ℂ} {Ms : Matrix (Fin 2) (Fin 2) ℝ}
+@[tmio T, powerlib_foundation] theorem pseudo_eig {μ : ℂ} {vc : Fin 2 → ℂ}
+    {Ms : Matrix (Fin 2) (Fin 2) ℝ}
     {ε T K : ℝ} (hε : 0 < ε)
     (h : ‖(1 + μ) • vc + ((ε * T : ℝ) : ℂ) • (Ms.map (algebraMap ℝ ℂ) *ᵥ vc)‖ ≤ K * ε ^ 2 * ‖vc‖) :
     ‖((1 + μ) / ε) • vc + (T : ℂ) • (Ms.map (algebraMap ℝ ℂ) *ᵥ vc)‖ ≤ K * ε * ‖vc‖ := by
@@ -509,7 +510,8 @@ set_option maxHeartbeats 1000000 in
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ)
       (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
       ‖P + 1 + (ε * T) • Ms‖ ≤ C * ε ^ 2 → ‖Q‖ ≤ C * ε → ‖R‖ ≤ C * ε → ‖S‖ ≤ q + C * ε →
-      ∃ μ : ℝ, μ < -1 ∧ (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - fromBlocks P Q R S).det = 0 := by
+      ∃ μ : ℝ, μ < -1 ∧ (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - fromBlocks P Q R
+          S).det = 0 := by
   obtain ⟨m, hm⟩ : ∃ m, m = ‖Ms‖ := ⟨_, rfl⟩
   have hm0 : 0 ≤ m := hm ▸ norm_nonneg _
   obtain ⟨τ, hτ⟩ : ∃ τ, τ = |Ms.trace| := ⟨_, rfl⟩
@@ -545,7 +547,8 @@ set_option maxHeartbeats 1000000 in
   obtain ⟨η, hη⟩ : ∃ η, η = min (-(T ^ 2 * Ms.det) / 2) 1 / 2 := ⟨_, rfl⟩
   have hηpos : 0 < η := by rw [hη]; exact half_pos (lt_min (by linarith) one_pos)
   have hη1 : a1 ^ 2 - a1 * T * Ms.trace + T ^ 2 * Ms.det ≤ -(2 * η) := by
-    have : 2 * η ≤ -(T ^ 2 * Ms.det) / 2 := by rw [hη]; linarith [min_le_left (-(T ^ 2 * Ms.det) / 2) 1]
+    have : 2 * η ≤ -(T ^ 2 * Ms.det) / 2 := by
+      rw [hη]; linarith [min_le_left (-(T ^ 2 * Ms.det) / 2) 1]
     linarith
   have hη2 : 2 * η ≤ a2 ^ 2 - a2 * T * Ms.trace + T ^ 2 * Ms.det := by
     have : 2 * η ≤ 1 := by rw [hη]; linarith [min_le_right (-(T ^ 2 * Ms.det) / 2) 1]
@@ -753,11 +756,13 @@ omit [Fintype Y] [DecidableEq Y] in
         (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul h11 hPn (norm_nonneg _) (by positivity))
       have e2 : ‖(-1 : ℝ) ^ k • (Yk * Δ)‖ ≤ (a + k * t) * (C * ε ^ 2) := by
         rw [norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-        exact (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul hYn hP (norm_nonneg _) (by positivity))
+        exact (Matrix.linfty_opNorm_mul _ _).trans
+            (mul_le_mul hYn hP (norm_nonneg _) (by positivity))
       have e3 : ‖(-1 : ℝ) ^ k • ((k : ℝ) • (X * X))‖ ≤ k * (ε * t) ^ 2 := by
         rw [norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_smul,
           Real.norm_of_nonneg (Nat.cast_nonneg k)]
-        refine mul_le_mul_of_nonneg_left ((Matrix.linfty_opNorm_mul _ _).trans ?_) (Nat.cast_nonneg k)
+        refine mul_le_mul_of_nonneg_left ((Matrix.linfty_opNorm_mul _ _).trans ?_)
+            (Nat.cast_nonneg k)
         rw [sq]; exact mul_le_mul hXn hXn (norm_nonneg _) (mul_nonneg hε.le ht0)
       have e4 : ‖B * R‖ ≤ c * ε * (C * ε) :=
         (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul h12 hR (norm_nonneg _) (by positivity))
@@ -1076,10 +1081,12 @@ def Gz (ω : ℝ) (As : Matrix Y Y ℝ) (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ 
 /-- Clamping to `[0, T]`. -/
 def clampT (T t : ℝ) : ℝ := max 0 (min t T)
 
-@[tmio T, powerlib_foundation] theorem clampT_of_mem {T t : ℝ} (ht : t ∈ Icc 0 T) : clampT T t = t := by
+@[tmio T, powerlib_foundation] theorem clampT_of_mem {T t : ℝ} (ht : t ∈ Icc 0 T) :
+    clampT T t = t := by
   rw [clampT, min_eq_left ht.2, max_eq_right ht.1]
 
-@[tmio T, powerlib_foundation] theorem clampT_mem {T : ℝ} (hT : 0 ≤ T) (t : ℝ) : clampT T t ∈ Icc 0 T :=
+@[tmio T, powerlib_foundation] theorem clampT_mem {T : ℝ} (hT : 0 ≤ T) (t : ℝ) : clampT
+    T t ∈ Icc 0 T :=
   ⟨le_max_left _ _, max_le hT (min_le_right _ _)⟩
 
 @[tmio T, powerlib_foundation] theorem continuous_clampT (T : ℝ) : Continuous (clampT T) :=

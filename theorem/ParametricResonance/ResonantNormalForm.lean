@@ -32,8 +32,8 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 
 Results.
 * `modal_projection` — `u ⬝ᵥ (A₀ x) = λ z` and
-  `u ⬝ᵥ (Re{A₁ e} x) = (g/2) e z̄ + (h₁/2) e z + (h₂/2) ē z + (h₃/2) ē z̄ + (u ⬝ᵥ (e A₁ + ē Ā₁) w)/2`
-  with `g = pump A₁ u r`, `h₁ = u A₁ r`, `h₂ = u Ā₁ r`, `h₃ = u Ā₁ r̄`: the only term that is
+  `u ⬝ᵥ (Re{A₁ e} x) = (g/2) e z̄ + (h₁/2) e z + (h₂/2) ē z + (h₃/2) ē z̄ + (u ⬝ᵥ (e A₁ + ē Ā₁)
+  w)/2` with `g = pump A₁ u r`, `h₁ = u A₁ r`, `h₂ = u Ā₁ r`, `h₃ = u Ā₁ r̄`: the only term that is
   stationary in the frame `z = e^{jω t/2} A` is `(g/2) e z̄`.
 * `nfMatrix_mulVec` — `nfMatrix` is the real form of `z ↦ (−σ + jΩ) z + c e^{jωt} z̄`.
 * `nfMatrix_mul_rot` — `A(t) R(ωt/2) = R(ωt/2)((ω/2)J + M)` with `M` the slow-flow matrix
@@ -180,7 +180,8 @@ def nfMatrix (σ Ω ω : ℝ) (c : ℂ) (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :
 
 /-- A slow-flow eigenvalue `μ` with `Re μ > 0` gives the Floquet multiplier `−e^{μT}` outside the
 unit circle. -/
-@[tmio T, powerlib_foundation] private theorem floquetUnstable_nf_of_root (σ Ω : ℝ) {ω : ℝ} (hω : 0 < ω) (c : ℂ) {μ : ℂ}
+@[tmio T, powerlib_foundation] private theorem floquetUnstable_nf_of_root (σ Ω : ℝ) {ω : ℝ}
+    (hω : 0 < ω) (c : ℂ) {μ : ℂ}
     (hμ : (Linear.characteristicMatrix (slowFlowMatrix σ (ω / 2 - Ω) c) μ).det = 0)
     (hre : 0 < μ.re) :
     Periodic.FloquetUnstable (nfMatrix σ Ω ω c) (2 * Real.pi / ω) := by

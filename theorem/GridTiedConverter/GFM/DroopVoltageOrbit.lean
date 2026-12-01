@@ -1,7 +1,7 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationSmooth
 import theorem.GridTiedConverter.GFM.DroopTwoFilter
 
-/-! # The droop core with two filters under grid-voltage modulation: forced orbit and Floquet multipliers
+/-! # The two-filter droop core under voltage modulation: forced orbit and Floquet multipliers
 
 End-to-end statement for the three-state droop core (power-measurement filter `ω_m`, droop filter
 `ω₁`) with a general `C³` power map `P(δ, V)`. Its Jacobian at the operating point is the
@@ -112,14 +112,7 @@ def djac (P : ℝ × ℝ → ℝ) (q : (Fin 3 → ℝ) × ℝ) : Matrix (Fin 3) 
     ((contDiff_dfield mp ω1 ωm hP Pset).differentiable (by norm_num) _) fun y => ?_
   have hl : ∀ i, HasDerivAt (fun s : ℝ => (q.1 + s • y) i) (y i) 0 := fun i => by
     simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (y i)).const_add (q.1 i)
-  have hPl : HasDerivAt _ _ (0 : ℝ) :=
-    ((hP.differentiable (by norm_num)) (q.1 0, q.2)).hasFDerivAt.hasLineDerivAt (y 0, 0)
-  have hlin : fderiv ℝ P (q.1 0, q.2) (y 0, 0) = y 0 * PDE.dx P (q.1 0, q.2) := by
-    rw [PDE.dx, show ((y 0, (0 : ℝ)) : ℝ × ℝ) = y 0 • ((1, 0) : ℝ × ℝ) by simp, map_smul,
-      smul_eq_mul]
-  have hPl' : HasDerivAt (fun s : ℝ => P ((q.1 + s • y) 0, q.2))
-      (fderiv ℝ P (q.1 0, q.2) (y 0, 0)) 0 := by
-    convert hPl using 1; funext s; simp
+  have hPl' := PDE.hasDerivAt_dx_line ((hP.differentiable (by norm_num)) (q.1 0, q.2)) y
   refine hasDerivAt_pi.2 fun i => ?_
   fin_cases i
   · refine (((hasDerivAt_const (0 : ℝ) Pset).sub (hl 2)).const_mul mp).congr_deriv ?_
@@ -127,7 +120,7 @@ def djac (P : ℝ × ℝ → ℝ) (q : (Fin 3 → ℝ) × ℝ) : Matrix (Fin 3) 
     simp [djac, mulVec, dotProduct, Fin.sum_univ_three]
   · refine ((hPl'.sub (hl 1)).const_mul ωm).congr_deriv ?_
     show _ = (djac mp ω1 ωm P q *ᵥ y) 1
-    rw [hlin]; simp [djac, mulVec, dotProduct, Fin.sum_univ_three]; ring
+    simp [djac, mulVec, dotProduct, Fin.sum_univ_three]; ring
   · refine (((hl 1).sub (hl 2)).const_mul ω1).congr_deriv ?_
     show _ = (djac mp ω1 ωm P q *ᵥ y) 2
     simp [djac, mulVec, dotProduct, Fin.sum_univ_three]; ring
@@ -186,16 +179,10 @@ omit mp ω1 ωm in
     (Filter.Eventually.of_forall fun t => matX_dfield mp ω1 ωm hP _ (dxeq P δ0 V0 + t • y, V0))
     fun i j => ?_
   fin_cases i <;> fin_cases j
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (-mp)
-  · exact (hPl.const_mul ωm).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun t => by simp [djac, dxeq])
-  · exact hasDerivAt_const (0 : ℝ) (-ωm)
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) ω1
-  · exact hasDerivAt_const (0 : ℝ) (-ω1)
+  all_goals first
+    | exact hasDerivAt_const (0 : ℝ) _
+    | exact (hPl.const_mul ωm).congr_of_eventuallyEq
+        (Filter.Eventually.of_forall fun t => by simp [djac, dxeq])
 
 @[tmio M, powerlib_domain] theorem smM1_dfield {P : ℝ × ℝ → ℝ} (hP : ContDiff ℝ 3 P)
     {δ0 V0 PδV : ℝ} (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) :
@@ -210,16 +197,10 @@ omit mp ω1 ωm in
     (Filter.Eventually.of_forall fun t => matX_dfield mp ω1 ωm hP _ (dxeq P δ0 V0, V0 + t))
     fun i j => ?_
   fin_cases i <;> fin_cases j
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (-mp)
-  · exact (hPl.const_mul ωm).congr_of_eventuallyEq
-      (Filter.Eventually.of_forall fun t => by simp [djac, dxeq])
-  · exact hasDerivAt_const (0 : ℝ) (-ωm)
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact hasDerivAt_const (0 : ℝ) ω1
-  · exact hasDerivAt_const (0 : ℝ) (-ω1)
+  all_goals first
+    | exact hasDerivAt_const (0 : ℝ) _
+    | exact (hPl.const_mul ωm).congr_of_eventuallyEq
+        (Filter.Eventually.of_forall fun t => by simp [djac, dxeq])
 
 /-- The modulation of the droop core along `(z, V̂)` is the core modulation conjugated by the
 coordinate change: `A₁ = L⁻¹ A₁^core(z_δ, V̂) L`. -/

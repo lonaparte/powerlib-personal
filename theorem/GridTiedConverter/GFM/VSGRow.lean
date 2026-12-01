@@ -220,7 +220,10 @@ def vsgQ (w d0 : ℝ) (s : ℂ) : ℂ := s + d0 / (s * (s + w))
     simp only [hQ', hd0]
     push_cast
     field_simp
-    linear_combination (-(Ω : ℂ)^2*(I^2*(Ω : ℂ)^2 + 2*I*(Ω : ℂ)*(a0 : ℂ) + 2*I*(Ω : ℂ)*(w : ℂ) - (Ω : ℂ)^2 + 2*(a0 : ℂ)*(w : ℂ) + (w : ℂ)^2)) * I_sq + (2*I*(Ω : ℂ)*(a0 : ℂ) + 2*I*(Ω : ℂ)*(w : ℂ) - (Ω : ℂ)^2 + (a0 : ℂ)*(w : ℂ) + (w : ℂ)^2) * hHc
+    linear_combination (-(Ω : ℂ)^2*(I^2*(Ω : ℂ)^2 + 2*I*(Ω : ℂ)*(a0 : ℂ) + 2*I*(Ω : ℂ)*(w : ℂ) -
+        (Ω : ℂ)^2 + 2*(a0 : ℂ)*(w : ℂ) + (w : ℂ)^2)) * I_sq +
+            (2*I*(Ω : ℂ)*(a0 : ℂ) + 2*I*(Ω : ℂ)*(w : ℂ) - (Ω : ℂ)^2 + (a0 : ℂ)*(w : ℂ) +
+                (w : ℂ)^2) * hHc
   have hw' : (Ω : ℂ) * I + w ≠ 0 := by rw [add_comm]; exact hwc
   have hQ'ne : Q' ≠ 0 := by
     rw [hQ'eq]; exact div_ne_zero (mul_ne_zero two_ne_zero hden2) hw'
@@ -231,7 +234,8 @@ def vsgQ (w d0 : ℝ) (s : ℂ) : ℂ := s + d0 / (s * (s + w))
     simp only [vsgQ, hd0]
     push_cast
     field_simp
-    linear_combination ((Ω : ℂ)^2*(I*(Ω : ℂ) + (a0 : ℂ) + (w : ℂ))) * I_sq + (-I*(Ω : ℂ) - (a0 : ℂ) - (w : ℂ)) * hHc
+    linear_combination ((Ω : ℂ)^2*(I*(Ω : ℂ) + (a0 : ℂ) + (w : ℂ))) * I_sq +
+        (-I*(Ω : ℂ) - (a0 : ℂ) - (w : ℂ)) * hHc
   obtain ⟨lam, h0, hev, hd⟩ := Modal.exists_root_branch hQ hQ'ne hroot0
   refine ⟨lam, h0, ?_, by rw [← hQ'val]; exact hd⟩
   have hcont : ContinuousAt (fun a => lam a * (lam a + w)) a0 :=
@@ -307,7 +311,8 @@ def vsgQ (w d0 : ℝ) (s : ℂ) : ℂ := s + d0 / (s * (s + w))
     field_simp
     ring
   · rw [div_le_iff₀ (by positivity)]
-    have h := Real.sqrt_le_sqrt (show ω1 * ωm ≤ ((ω1 + ωm) / 2) ^ 2 by nlinarith [sq_nonneg (ω1 - ωm)])
+    have h := Real.sqrt_le_sqrt
+        (show ω1 * ωm ≤ ((ω1 + ωm) / 2) ^ 2 by nlinarith [sq_nonneg (ω1 - ωm)])
     rw [Real.sqrt_sq (by positivity)] at h
     linarith
 

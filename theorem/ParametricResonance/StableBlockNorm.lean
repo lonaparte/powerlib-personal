@@ -13,8 +13,8 @@ Scope.
   `det S` a unit.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
-统一元素级比较：A₀、A₁ 与 Γ") §2.2 (the stable remainder of first-order averaging). The counterexample concerns a
-hypothesis of the formalization, not a claim of the report.
+统一元素级比较：A₀、A₁ 与 Γ") §2.2 (the stable remainder of first-order averaging). The counterexample
+concerns a hypothesis of the formalization, not a claim of the report.
 
 Results.
 * `row_sum_le_norm` (`linfty_opNorm_def`), `one_le_norm_of_trace_det` — a real `2 × 2` `N` with

@@ -178,7 +178,8 @@ def stdForm (s d ω : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) (t : ℝ) : Matrix (
 @[tmio T, powerlib_foundation] theorem rot_add_pi (θ : ℝ) : rot (θ + Real.pi) = -rot θ := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [rot, Real.cos_add_pi, Real.sin_add_pi]
 
-@[tmio T, powerlib_foundation] theorem rot_neg_add_pi (θ : ℝ) : rot (-(θ + Real.pi)) = -rot (-θ) := by
+@[tmio T, powerlib_foundation] theorem rot_neg_add_pi (θ : ℝ) : rot (-(θ + Real.pi)) =
+    -rot (-θ) := by
   rw [show -(θ + Real.pi) = -θ - Real.pi by ring]
   ext i j; fin_cases i <;> fin_cases j <;> simp [rot, Real.cos_sub_pi, Real.sin_sub_pi]
 

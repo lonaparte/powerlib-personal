@@ -25,7 +25,8 @@ Model boundary.
   `Q = (X(E² − EV cos δ) − R EV sin δ)/Z²` (`lossyP`, `lossyQ`), quasi-static network.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
-统一元素级比较：A₀、A₁ 与 Γ") §2.1–§2.2, §3 (VSG core); the dynamic Q–V loop and the voltage excitation are new.
+统一元素级比较：A₀、A₁ 与 Γ") §2.1–§2.2, §3 (VSG core); the dynamic Q–V loop and the voltage excitation are
+new.
 
 Results.
 * `eig_cases` — every eigenpair is the Q–V pole or a root of `F` with eigenvector `∝ right λ`.
@@ -34,7 +35,7 @@ Results.
   point.
 * `hopf_facts` (`F(jΩ) = 0`, `F'(jΩ) ≠ 0`, `F(2jΩ) ≠ 0`, through
   `ForcedOrbit.hopf_of_cleared`), `hopf_simple`, `eig_stable` (the other modes, through
-  `Criteria.quadratic_roots_re_neg_iff`).
+  `Criteria.quadratic_roots_re_neg_iff`), `hopf_modal` (the real modal coordinates).
 * `orbit_qv_hopf_stable`, `orbit_qv_hopf_unstable`, `orbit_qv_hopf_exp_stable` — end-to-end with
   explicit conditions.
 * `rhoEff`, `gV_compact`, `gV_hopf` — `g_V = −ω₀ω_c(τjΩ + b)ρ_eff/(2H·2jΩ(q − τΩ² + jpΩ))`.
@@ -231,6 +232,25 @@ remaining quadratic `τs² + ps + q` are stable (`τ, b, p, q > 0`). -/
 
 /-! ### End-to-end with explicit conditions -/
 
+/-- Real modal coordinates of the core at the explicit Hopf point
+(`ForcedOrbit.stable_modal_of_hurwitz`): the modal premise of the end-to-end theorems. -/
+@[tmio M, powerlib_domain] theorem hopf_modal (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hτ : 0 < c.τ)
+    {Ω : ℝ} (hΩ : 0 < Ω) (hb : 0 < c.b) (hp : 0 < c.p4) (hq : 0 < c.q4 Ω)
+    (hA : c.p4 * Ω ^ 2 = c.τ * c.d0 + c.b * (c.D / (2 * c.H)) * c.ωc)
+    (hB : c.q4 Ω * Ω ^ 2 = c.b * c.d0 - c.d1) :
+    ∃ (P : Matrix (Fin 4) (Fin 2 ⊕ Fin 2) ℝ) (Q : Matrix (Fin 2 ⊕ Fin 2) (Fin 4) ℝ)
+      (As : Matrix (Fin 2) (Fin 2) ℝ), P * Q = 1 ∧ Q * P = 1 ∧
+      Q * c.A0r * P = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
+      BlockAveraging.physLeft Q = c.left (Ω * I) ∧ BlockAveraging.physRight P = c.right (Ω * I) ∧
+      spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / (2 * Ω))).map
+        (algebraMap ℝ ℂ)) < 1 := by
+  obtain ⟨hF, hFd, -⟩ := c.hopf_facts hτ.ne' hΩ.ne' hp.ne' hA hB
+  have hl := c.lag_ne hτ.ne' hΩ.ne'
+  exact ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne'
+    (c.right_eig hω0 hH hτ.ne' hl hF) (c.left_eig hω0 hH hτ.ne' hl hF)
+    (c.left_right hω0 hH hl hFd) (c.hopf_simple hω0 hH hτ.ne' hΩ.ne' hFd)
+    (fun μ v hv h h1 h2 => c.eig_stable hω0 hH hτ hb hp hq hA hB hv h h1 h2) (by positivity)
+
 /-- The synchronizing core with a dynamic Q–V loop at any operating point, grid-voltage
 modulation, end-to-end, stability, with every spectral hypothesis explicit: at the Hopf point
 `pΩ² = τd₀ + b a ω_c`, `qΩ² = b d₀ − d₁` with a stable Q–V pole and remaining pair
@@ -257,30 +277,29 @@ multipliers inside the unit circle. -/
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)) (qxeq P δ0 E0 V0 + y t,
+        ∀ t, HasDerivAt y (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))
+            (qxeq P δ0 E0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)) (qxeq P δ0 E0 V0 + y t,
+        (∀ t, HasDerivAt y (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))
+            (qxeq P δ0 E0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (v : Fin 4 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => ParametricResonance.ForcedOrbit.smJ (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)))
+          (Periodic.monodromy (fun t => ParametricResonance.ForcedOrbit.smJ
+              (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)))
             (qxeq P δ0 E0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) 0).map
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  have hm : matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) = c.A0r := by
+  have hm : matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)))
+      (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
-  obtain ⟨hF, hFd, hF2⟩ := c.hopf_facts hτ.ne' hΩ.ne' hp.ne' hA hB
-  have hl := c.lag_ne hτ.ne' hΩ.ne'
+  obtain ⟨-, -, hF2⟩ := c.hopf_facts hτ.ne' hΩ.ne' hp.ne' hA hB
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ.ne' hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
     (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0) hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne'
-      (c.right_eig hω0 hH hτ.ne' hl hF) (c.left_eig hω0 hH hτ.ne' hl hF)
-      (c.left_right hω0 hH hl hFd) (c.hopf_simple hω0 hH hτ.ne' hΩ.ne' hFd)
-      (fun μ v hv h h1 h2 => c.eig_stable hω0 hH hτ hb hp hq hA hB hv h h1 h2)
-      (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    (hm ▸ c.hopf_modal hω0 hH hτ hΩ hb hp hq hA hB)
     hz A0' hs ?_
   rw [hA1]; exact hg
 
@@ -306,28 +325,27 @@ instability. -/
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)) (qxeq P δ0 E0 V0 + y t,
+        ∀ t, HasDerivAt y (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))
+            (qxeq P δ0 E0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)) (qxeq P δ0 E0 V0 + y t,
+        (∀ t, HasDerivAt y (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))
+            (qxeq P δ0 E0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => ParametricResonance.ForcedOrbit.smJ (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)))
+        Periodic.FloquetUnstable (fun t => ParametricResonance.ForcedOrbit.smJ
+            (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)))
           (qxeq P δ0 E0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
-  have hm : matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) = c.A0r := by
+  have hm : matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)))
+      (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
-  obtain ⟨hF, hFd, hF2⟩ := c.hopf_facts hτ.ne' hΩ.ne' hp.ne' hA hB
-  have hl := c.lag_ne hτ.ne' hΩ.ne'
+  obtain ⟨-, -, hF2⟩ := c.hopf_facts hτ.ne' hΩ.ne' hp.ne' hA hB
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ.ne' hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
     (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0) hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne'
-      (c.right_eig hω0 hH hτ.ne' hl hF) (c.left_eig hω0 hH hτ.ne' hl hF)
-      (c.left_right hω0 hH hl hFd) (c.hopf_simple hω0 hH hτ.ne' hΩ.ne' hFd)
-      (fun μ v hv h h1 h2 => c.eig_stable hω0 hH hτ hb hp hq hA hB hv h h1 h2)
-      (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    (hm ▸ c.hopf_modal hω0 hH hτ hΩ hb hp hq hA hB)
     hz A0' ?_
   rw [hA1]; exact hg
 
@@ -353,27 +371,25 @@ exists and is locally exponentially stable for the nonlinear driven system. -/
       ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2) :
     ∃ k, 0 ≤ k ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
       (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-      (∀ t, HasDerivAt y (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)) (qxeq P δ0 E0 V0 + y t,
+      (∀ t, HasDerivAt y (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))
+          (qxeq P δ0 E0 V0 + y t,
         V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 4 → ℝ),
-        IsIntegralCurveOn x (fun t v => c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)) (qxeq P δ0 E0 V0 + v,
+        IsIntegralCurveOn x (fun t v => c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))
+            (qxeq P δ0 E0 V0 + v,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Set.Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  have hm : matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0))) (qxeq P δ0 E0 V0, V0) = c.A0r := by
+  have hm : matX (c.qfield P Q (P ((δ0, E0), V0)) E0 (Q ((δ0, E0), V0)))
+      (qxeq P δ0 E0 V0, V0) = c.A0r := by
     rw [c.matX_qfield hP hQ, c.qjac_eq hPδ hPE hQδ hQE]
-  obtain ⟨hF, hFd, hF2⟩ := c.hopf_facts hτ.ne' hΩ.ne' hp.ne' hA hB
-  have hl := c.lag_ne hτ.ne' hΩ.ne'
+  obtain ⟨-, -, hF2⟩ := c.hopf_facts hτ.ne' hΩ.ne' hp.ne' hA hB
   have hz := c.zorb_qfield hP hQ hΩ.ne' hω0 hH hτ.ne' hPδ hPE hQδ hQE hPV hQV hF2 Vh
   have hA1 := c.smA1_qfield hP hQ hPδδ hPδE hPEE hQδδ hQδE hQEE hPδV hPEV hQδV hQEV Vh
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
     (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0) hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne'
-      (c.right_eig hω0 hH hτ.ne' hl hF) (c.left_eig hω0 hH hτ.ne' hl hF)
-      (c.left_right hω0 hH hl hFd) (c.hopf_simple hω0 hH hτ.ne' hΩ.ne' hFd)
-      (fun μ v hv h h1 h2 => c.eig_stable hω0 hH hτ hb hp hq hA hB hv h h1 h2)
-      (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    (hm ▸ c.hopf_modal hω0 hH hτ hΩ hb hp hq hA hB)
     hz A0' hs ?_
   rw [hA1]; exact hg
 

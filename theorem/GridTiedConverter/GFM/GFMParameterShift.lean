@@ -545,7 +545,8 @@ multipliers of its variational equation inside the unit circle. -/
     (hPV : fderiv ℝ P (δ0, V0) (0, 1) = PV) (hPδδ : fderiv ℝ (PDE.dx P) (δ0, V0) (1, 0) = Pδδ)
     (hPδV : fderiv ℝ (PDE.dx P) (δ0, V0) (0, 1) = PδV) (Vh : ℝ) {mp1 : ℝ} (hmp1 : mp1 / mp < 0)
     (hg : ‖(core mp ω1 ωm Pδ PV Pδδ PδV).gV V0 Ω Vh / 2‖ ^ 2 <
-      ‖((mp1 / (2 * mp) : ℝ) : ℂ) * ((Ω : ℂ) * I * (ω1 + ωm) / (((ω1 + ωm : ℝ) : ℂ) + Ω * I))‖ ^ 2) :
+      ‖((mp1 / (2 * mp) : ℝ) : ℂ) *
+          ((Ω : ℂ) * I * (ω1 + ωm) / (((ω1 + ωm : ℝ) : ℂ) + Ω * I))‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧

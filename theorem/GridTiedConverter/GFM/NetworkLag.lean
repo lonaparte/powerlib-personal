@@ -10,8 +10,8 @@ link the quasi-static current plus its first-order correction gives the port pow
 
 Model boundary.
 * Series link `Z = R + jX` (base frequency `ω_b`, inductance `X/ω_b`) between the EMF
-  `E e^{jδ(t)}` (constant amplitude) and the grid voltage `V` (constant angle), in the frame rotating
-  at `ω_b`: `(X/ω_b) i' + Z i = E e^{jδ} − V`. Quasi-static current `i₀ = (E e^{jδ} − V)/Z`
+  `E e^{jδ(t)}` (constant amplitude) and the grid voltage `V` (constant angle), in the frame
+  rotating at `ω_b`: `(X/ω_b) i' + Z i = E e^{jδ} − V`. Quasi-static current `i₀ = (E e^{jδ} − V)/Z`
   (`current0`), first-order correction `i₁ = −(X/ω_b) i₀'/Z` (`current1`); terms of second order in
   `d/dt ÷ ω_b` (the residual `(X/ω_b) i₁'`) are excluded. Port power `p = Re(E e^{jδ} ī)`
   (`portPower`).

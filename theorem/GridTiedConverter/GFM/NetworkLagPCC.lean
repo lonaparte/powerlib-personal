@@ -55,7 +55,8 @@ open Complex ComplexConjugate
 `Re(i₀ ī₁) = −(X/ω_b) E δ̇ ((E − V cos δ) X + V sin δ R)/|Z|⁴`. -/
 @[tmio M, powerlib_domain] theorem re_current0_conj_current1 (E V R X ωb δ δd : ℝ) (hX : X ≠ 0) :
     (current0 E V R X δ * conj (current1 E R X ωb δ δd)).re =
-      -(X / ωb * E * δd * ((E - V * Real.cos δ) * X + V * Real.sin δ * R) / (R ^ 2 + X ^ 2) ^ 2) := by
+      -(X / ωb * E * δd * ((E - V * Real.cos δ) * X + V * Real.sin δ * R) /
+          (R ^ 2 + X ^ 2) ^ 2) := by
   have h1 : exp ((δ : ℂ) * I) = (Real.cos δ : ℂ) + Real.sin δ * I := by
     rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
   have hZ := imp_ne_zero (R := R) hX
@@ -78,13 +79,21 @@ open Complex ComplexConjugate
         (-((X / ωb : ℝ) : ℂ) * (-I * E * ((c : ℂ) + s * -I) * δd / ((R : ℂ) + X * -I)) /
           ((R : ℂ) + X * -I))) =
       ((-(X / ωb * E * δd * ((E - V * c) * X + V * s * R) / (R ^ 2 + X ^ 2) ^ 2) : ℝ) : ℂ) +
-        (((X / ωb * E * δd * ((E - V * c) * R - V * s * X) / (R ^ 2 + X ^ 2) ^ 2) : ℝ) : ℂ) * I := by
+        (((X / ωb * E * δd * ((E - V * c) * R - V * s * X) / (R ^ 2 + X ^ 2) ^ 2) :
+            ℝ) : ℂ) * I := by
     have hA : (R : ℂ) + I * X ≠ 0 := by rw [mul_comm]; exact hZ
     have hB : (R : ℂ) + -(I * X) ≠ 0 := by
       rw [show (R : ℂ) + -(I * X) = R - X * I by ring]; exact hZc
     push_cast
     field_simp
-    linear_combination (-(E : ℂ)*(X : ℂ)*(δd : ℂ)*((E : ℂ)*I^2*(R : ℂ)*(X : ℂ)^3 + (E : ℂ)*I*(R : ℂ)^4*(s : ℂ)^2 + 2*(E : ℂ)*I*(R : ℂ)^2*(X : ℂ)^2*(s : ℂ)^2 - (E : ℂ)*I*(R : ℂ)^2*(X : ℂ)^2 + (E : ℂ)*I*(X : ℂ)^4*(s : ℂ)^2 - (E : ℂ)*I*(X : ℂ)^4 - (E : ℂ)*(R : ℂ)^3*(X : ℂ) - I^2*(R : ℂ)*(V : ℂ)*(X : ℂ)^3*(c : ℂ) - I^2*(V : ℂ)*(X : ℂ)^4*(s : ℂ) + I*(R : ℂ)^2*(V : ℂ)*(X : ℂ)^2*(c : ℂ) + I*(V : ℂ)*(X : ℂ)^4*(c : ℂ) - (R : ℂ)^4*(V : ℂ)*(s : ℂ) + (R : ℂ)^3*(V : ℂ)*(X : ℂ)*(c : ℂ))) * I_sq + ((E : ℂ)^2*I*(X : ℂ)*(δd : ℂ)*((R : ℂ)^2 + (X : ℂ)^2)^2) * hsc'
+    linear_combination (-(E : ℂ)*(X : ℂ)*(δd : ℂ)*((E : ℂ)*I^2*(R : ℂ)*(X : ℂ)^3 +
+        (E : ℂ)*I*(R : ℂ)^4*(s : ℂ)^2 + 2*(E : ℂ)*I*(R : ℂ)^2*(X : ℂ)^2*(s : ℂ)^2 -
+            (E : ℂ)*I*(R : ℂ)^2*(X : ℂ)^2 + (E : ℂ)*I*(X : ℂ)^4*(s : ℂ)^2 - (E : ℂ)*I*(X : ℂ)^4 -
+                (E : ℂ)*(R : ℂ)^3*(X : ℂ) - I^2*(R : ℂ)*(V : ℂ)*(X : ℂ)^3*(c : ℂ) -
+                    I^2*(V : ℂ)*(X : ℂ)^4*(s : ℂ) + I*(R : ℂ)^2*(V : ℂ)*(X : ℂ)^2*(c : ℂ) +
+                        I*(V : ℂ)*(X : ℂ)^4*(c : ℂ) - (R : ℂ)^4*(V : ℂ)*(s : ℂ) +
+                            (R : ℂ)^3*(V : ℂ)*(X : ℂ)*(c : ℂ))) * I_sq +
+                                ((E : ℂ)^2*I*(X : ℂ)*(δd : ℂ)*((R : ℂ)^2 + (X : ℂ)^2)^2) * hsc'
   rw [key]
   simp only [add_re, ofReal_re, mul_re, I_re, I_im, ofReal_im]
   ring
@@ -115,7 +124,10 @@ open Complex ComplexConjugate
       rw [show (R : ℂ) + -(I * X) = R - X * I by ring]; exact hZc
     push_cast
     field_simp
-    linear_combination (-(E : ℂ)*(δd : ℂ)*((E : ℂ)*I*(R : ℂ)^2*(s : ℂ)^2 + (E : ℂ)*I*(X : ℂ)^2*(s : ℂ)^2 - (E : ℂ)*I*(X : ℂ)^2 + I*(V : ℂ)*(X : ℂ)^2*(c : ℂ) + (R : ℂ)^2*(V : ℂ)*(s : ℂ))) * I_sq + ((E : ℂ)^2*I*(δd : ℂ)*((R : ℂ)^2 + (X : ℂ)^2)) * hsc'
+    linear_combination (-(E : ℂ)*(δd : ℂ)*((E : ℂ)*I*(R : ℂ)^2*(s : ℂ)^2 +
+        (E : ℂ)*I*(X : ℂ)^2*(s : ℂ)^2 - (E : ℂ)*I*(X : ℂ)^2 + I*(V : ℂ)*(X : ℂ)^2*(c : ℂ) +
+            (R : ℂ)^2*(V : ℂ)*(s : ℂ))) * I_sq +
+                ((E : ℂ)^2*I*(δd : ℂ)*((R : ℂ)^2 + (X : ℂ)^2)) * hsc'
   rw [key]
   simp only [add_re, ofReal_re, mul_re, I_re, I_im, ofReal_im]
   ring
@@ -166,7 +178,8 @@ def pccLagCoeff (E V rf rg xf xg ωb δ : ℝ) : ℝ :=
 @[tmio M, powerlib_domain] theorem pccFirst_eq (E V rf rg xf xg ωb δ δd : ℝ) (hX : xf + xg ≠ 0) :
     pccFirst E V rf rg xf xg ωb δ δd = -(pccLagCoeff E V rf rg xf xg ωb δ * δd) := by
   have hcross : current1 E (rf + rg) (xf + xg) ωb δ δd * conj (current0 E V (rf + rg) (xf + xg) δ) =
-      conj (current0 E V (rf + rg) (xf + xg) δ * conj (current1 E (rf + rg) (xf + xg) ωb δ δd)) := by
+      conj (current0 E V (rf + rg) (xf + xg) δ * conj
+          (current1 E (rf + rg) (xf + xg) ωb δ δd)) := by
     rw [map_mul, Complex.conj_conj, mul_comm]
   rw [pccFirst, portPower_current1 _ _ _ _ _ _ hX, re_dcurrent0_conj_current0 _ _ _ _ _ _ hX,
     hcross, Complex.add_conj, Complex.re_mul_ofReal, re_current0_conj_current1 _ _ _ _ _ _ _ hX]
@@ -222,7 +235,8 @@ def pccLagRatio (E V xf xg ωb δ rf rg : ℝ) : ℝ :=
     (hV : V ≠ 0) (hX : xf + xg ≠ 0) (hωb : ωb ≠ 0) :
     ωb * (xf + xg) * pccLagRatio E V xf xg ωb δ rf rg =
       (xf + xg) * (2 * E * rg * (xf + xg) ^ 2 + 2 * V * Real.cos δ * rf * (xf + xg) ^ 2 +
-        V * Real.sin δ * (xf * (rf + rg) ^ 2 + xf * (xf + xg) ^ 2 - 2 * rf * (rf + rg) * (xf + xg))) /
+        V * Real.sin δ * (xf * (rf + rg) ^ 2 + xf * (xf + xg) ^ 2 - 2 * rf * (rf + rg)
+            * (xf + xg))) /
       (V * ((rf + rg) ^ 2 + (xf + xg) ^ 2) *
         ((xf + xg) * Real.cos δ - (rf - rg) * Real.sin δ)) := by
   have hN : (rf + rg) ^ 2 + (xf + xg) ^ 2 ≠ 0 := by positivity
@@ -241,7 +255,8 @@ def pccLagRatio (E V xf xg ωb δ rf rg : ℝ) : ℝ :=
   have hfun : (fun t => ωb * (xf + xg) * pccLagRatio E V xf xg ωb δ (t * af) (t * ag)) = fun t =>
       ((xf + xg) * (V * Real.sin δ * xf * (xf + xg) ^ 2) +
           (xf + xg) * (2 * E * ag * (xf + xg) ^ 2 + 2 * V * Real.cos δ * af * (xf + xg) ^ 2) * t +
-          (xf + xg) * (V * Real.sin δ * (xf * (af + ag) ^ 2 - 2 * af * (af + ag) * (xf + xg))) * t ^ 2) /
+          (xf + xg) * (V * Real.sin δ *
+              (xf * (af + ag) ^ 2 - 2 * af * (af + ag) * (xf + xg))) * t ^ 2) /
         ((V * (xf + xg) ^ 2 + 0 * t + V * (af + ag) ^ 2 * t ^ 2) *
           (Real.cos δ * (xf + xg) + (-(af - ag) * Real.sin δ) * t + 0 * t ^ 2)) := by
     funext t

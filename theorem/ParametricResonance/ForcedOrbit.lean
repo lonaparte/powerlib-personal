@@ -249,7 +249,8 @@ def green (A Minv : Matrix X X ℝ) (T : ℝ) (h : ℝ → X → ℝ) (t : ℝ) 
     (hh : Continuous h) (hper : ∀ s, h (s + T) = h s) {y : ℝ → X → ℝ}
     (hy : ∀ t, HasDerivAt y (A *ᵥ y t + h t) t) (hyp : ∀ t, y (t + T) = y t) (t : ℝ) :
     y t = green A Minv T h t := by
-  have hw : ∀ t, HasDerivAt (fun t => y t - green A Minv T h t) (A *ᵥ (y t - green A Minv T h t)) t := by
+  have hw : ∀ t, HasDerivAt (fun t => y t - green A Minv T h t)
+      (A *ᵥ (y t - green A Minv T h t)) t := by
     intro t
     have := (hy t).sub (green_hasDerivAt hL hR hh hper t)
     refine this.congr_deriv ?_
@@ -472,8 +473,10 @@ there, and the first-order expansion `‖y − ε y_p‖ ≤ C ε²`. -/
   have hε1p : 0 < ε1 := lt_min hε0 (lt_min hρc (lt_min (by positivity) (by positivity)))
   have hε1a : ε1 ≤ ε0 := min_le_left _ _
   have hε1b : ε1 ≤ ρ / (c + 1) := (min_le_right _ _).trans (min_le_left _ _)
-  have hε1c : ε1 ≤ 1 / (a + 1) := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hε1d : ε1 ≤ 1 / (κ + 1) := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hε1c : ε1 ≤ 1 / (a + 1) := (min_le_right _ _).trans
+      ((min_le_right _ _).trans (min_le_left _ _))
+  have hε1d : ε1 ≤ 1 / (κ + 1) := (min_le_right _ _).trans
+      ((min_le_right _ _).trans (min_le_right _ _))
   have hcρ : ∀ ε, 0 ≤ ε → ε ≤ ε1 → c * ε ≤ ρ := by
     intro ε hε h
     have h1 : (c + 1) * ε ≤ ρ := by
@@ -502,7 +505,8 @@ there, and the first-order expansion `‖y − ε y_p‖ ≤ C ε²`. -/
   have hq : CL * K * (2 * (c * ε) + ε) < 1 := by
     have : CL * K * (2 * (c * ε) + ε) = a * ε := by rw [ha]; ring
     rw [this]; exact hεa
-  obtain ⟨hex, huniq⟩ := orbit_contraction (N := N ε) hL hR hb hbp (hNc ε hε.le hε0') (hNp ε) hCL hCL0 hK
+  obtain ⟨hex, huniq⟩ := orbit_contraction (N := N ε) hL hR hb hbp (hNc ε hε.le hε0')
+      (hNp ε) hCL hCL0 hK
     hε.le hr0 hrρ hBb (hN0 ε hε.le hε0') (hNL ε hε.le hε0') hmap hq
   refine ⟨?_, huniq, ?_⟩
   · obtain ⟨y, -, hyp, hyb, hyd⟩ := hex

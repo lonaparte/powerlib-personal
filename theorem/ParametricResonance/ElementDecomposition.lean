@@ -339,7 +339,8 @@ slow flow holds iff `ε < ε_crit = 4 (σ/Ω)/ĝ`. -/
 /-- State matrix of `ẍ + 2σẋ + Ω² x = 0` in the state `(x, ẋ)`. -/
 def mathieuA₀ (σ Ω : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; -Ω ^ 2, -(2 * σ)]
 
-/-- Modulation matrix of the stiffness pump `Ω² h cos(ω_p t) x`: `J(t) = A₀ + ε Re{A₁ e^{jω_p t}}`. -/
+/-- Modulation matrix of the stiffness pump `Ω² h cos(ω_p t) x`: `J(t) = A₀ + ε Re{A₁ e^{jω_p t}}`.
+-/
 def mathieuA₁ (Ω h : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![0, 0; -((Ω ^ 2 * h : ℝ) : ℂ), 0]
 
 /-- The mode `λ = −σ + jΩ_m`. -/
@@ -353,7 +354,8 @@ def mathieuRight (σ Ωm : ℝ) : Fin 2 → ℂ := ![1, mathieuEig σ Ωm]
 def mathieuLeft (σ Ωm : ℝ) : Fin 2 → ℂ :=
   ![-I * (mathieuEig σ Ωm + 2 * (σ : ℂ)) / (2 * (Ωm : ℂ)), -I / (2 * (Ωm : ℂ))]
 
-@[tmio T, powerlib_foundation] private theorem mathieu_char {σ Ω Ωm : ℝ} (hm : Ωm ^ 2 = Ω ^ 2 - σ ^ 2) :
+@[tmio T, powerlib_foundation] private theorem mathieu_char {σ Ω Ωm : ℝ}
+    (hm : Ωm ^ 2 = Ω ^ 2 - σ ^ 2) :
     mathieuEig σ Ωm ^ 2 = -((Ω : ℂ) ^ 2) - 2 * (σ : ℂ) * mathieuEig σ Ωm := by
   have hm' : (Ωm : ℂ) ^ 2 = (Ω : ℂ) ^ 2 - (σ : ℂ) ^ 2 := by exact_mod_cast hm
   unfold mathieuEig

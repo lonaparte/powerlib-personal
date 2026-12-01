@@ -623,9 +623,9 @@ def zc (s : ℂ) : Fin 4 → ℂ :=
   · simp [harm]; ring
   all_goals simp [harm]
 
-/-- The periodic GFL response to the grid-angle variation `θ_g = θ_{g0} + ε cos ω_p t`, for a Hurwitz
-`A₀` and any `ω_p > 0`: for all small `ε > 0` there is a `2π/ω_p`-periodic solution `y` of the
-absolute-angle system in the ball of radius `cε`, unique there; its deviation
+/-- The periodic GFL response to the grid-angle variation `θ_g = θ_{g0} + ε cos ω_p t`, for a
+Hurwitz `A₀` and any `ω_p > 0`: for all small `ε > 0` there is a `2π/ω_p`-periodic solution `y` of
+the absolute-angle system in the ball of radius `cε`, unique there; its deviation
 `η = y − ε cos(ω_p t) e₁` solves the source's equations with `θ̇_g = −εω_p sin ω_p t`, and
 `η = ε Re{z⁽¹⁾ e^{jω_p t}} + O(ε²)`. -/
 @[tmio M, powerlib_domain] theorem orbit_angle (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0)
@@ -776,7 +776,8 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   rw [heq] at h1
   have h := h1.unique h2
   have e1 : smM1 p.afield (p.xs, 0) i j = LinearMap.toMatrix'
-      ((fderiv ℝ (ParametricResonance.ForcedOrbit.jacX p.afield) (p.xs, 0) ((0 : Fin 4 → ℝ), (1 : ℝ)) :
+      ((fderiv ℝ (ParametricResonance.ForcedOrbit.jacX p.afield) (p.xs, 0)
+          ((0 : Fin 4 → ℝ), (1 : ℝ)) :
         (Fin 4 → ℝ) →L[ℝ] (Fin 4 → ℝ)) : (Fin 4 → ℝ) →ₗ[ℝ] (Fin 4 → ℝ)) i j := rfl
   have e2 : LinearMap.toMatrix'
       ((fderiv ℝ (ParametricResonance.ForcedOrbit.jacX p.afield) (p.xs, 0)
@@ -1079,8 +1080,9 @@ end Params
     · simp [hcs]
     · field_simp
 
-/-- The angle-response parts `Γ^{(δ)}_{ik} = ρ^{(δ)}_{ik}(r̄_k/r_k)w_ik` with `ρ^{(δ)}_{31} = cot δ₀ z₁`
-and `ρ^{(δ)}_{ik} = −tan δ₀ z₁` otherwise: `|Γ^{(δ)}_{31}|/|Γ^{(δ)}_{ik}| = |cot δ₀|²|w₃₁|/|w_ik|`. -/
+/-- The angle-response parts `Γ^{(δ)}_{ik} = ρ^{(δ)}_{ik}(r̄_k/r_k)w_ik` with
+`ρ^{(δ)}_{31} = cot δ₀ z₁` and `ρ^{(δ)}_{ik} = −tan δ₀ z₁` otherwise:
+`|Γ^{(δ)}_{31}|/|Γ^{(δ)}_{ik}| = |cot δ₀|²|w₃₁|/|w_ik|`. -/
 @[tmio M, powerlib_domain] theorem delta_ratio {δ0 : ℝ} (hsn : Real.sin δ0 ≠ 0)
     (hcs : Real.cos δ0 ≠ 0) {z1 w31 w r1 rk : ℂ} (hz : z1 ≠ 0) (hw : w ≠ 0) (hr1 : r1 ≠ 0)
     (hrk : rk ≠ 0) :
@@ -1213,7 +1215,8 @@ variable (p : Params)
   simp only [Function.comp_def, mul_zero, add_zero, zero_pow (by norm_num : (2 : ℕ) ≠ 0),
     zero_pow (by norm_num : (3 : ℕ) ≠ 0), zero_pow (by norm_num : (4 : ℕ) ≠ 0)] at hDn0
   have ev : ∀ᶠ ω : ℝ in atTop, (ω : ℂ) ≠ 0 ∧ 1 + (p.da3 : ℂ) * ((ω : ℂ) * I)⁻¹ +
-      p.da2 * ((ω : ℂ) * I)⁻¹ ^ 2 + p.da1 * ((ω : ℂ) * I)⁻¹ ^ 3 + p.da0 * ((ω : ℂ) * I)⁻¹ ^ 4 ≠ 0 := by
+      p.da2 * ((ω : ℂ) * I)⁻¹ ^ 2 + p.da1 * ((ω : ℂ) * I)⁻¹ ^ 3 + p.da0 *
+          ((ω : ℂ) * I)⁻¹ ^ 4 ≠ 0 := by
     filter_upwards [eventually_ne_atTop 0, hDn0.eventually_ne one_ne_zero] with ω h1 h2
     exact ⟨by exact_mod_cast h1, h2⟩
   have hDg : ∀ ω : ℝ, (ω : ℂ) ≠ 0 → p.Dg (ω * I) = ((ω : ℂ) * I) ^ 4 * (1 + (p.da3 : ℂ) *
@@ -1243,7 +1246,8 @@ variable (p : Params)
     push_cast
     field_simp
     ring
-  · have hP : Continuous fun u : ℂ => (p.vd0 : ℂ) * (1 + α * ((p.kpv - p.id0) * u + p.kiv * u ^ 2)) -
+  · have hP : Continuous fun u : ℂ => (p.vd0 : ℂ) *
+      (1 + α * ((p.kpv - p.id0) * u + p.kiv * u ^ 2)) -
         p.Gam * (p.kpv * u + p.kiv * u ^ 2) := by fun_prop
     have h := ((hP.tendsto 0).comp hu).div hDn0 one_ne_zero
     simp only [Function.comp_def, mul_zero, add_zero, zero_pow (by norm_num : (2 : ℕ) ≠ 0),
@@ -1260,17 +1264,8 @@ variable (p : Params)
     generalize 1 + (p.da3 : ℂ) * s⁻¹ + p.da2 * s⁻¹ ^ 2 + p.da1 * s⁻¹ ^ 3 +
       p.da0 * s⁻¹ ^ 4 = Dn at hDn ⊢
     field_simp
-  · refine ((tendsto_const_nhds (x := -(p.A31 : ℂ))).div hDn0 one_ne_zero |>.congr' ?_).trans ?_
-    · filter_upwards [ev] with ω hω
-      obtain ⟨hω0, hDn⟩ := hω
-      have hs : (ω : ℂ) * I ≠ 0 := mul_ne_zero hω0 I_ne_zero
-      simp only [Pi.div_apply, zc]
-      simp only [Matrix.cons_val]
-      rw [hDg ω hω0]
-      generalize (ω : ℂ) * I = s at hs hDn ⊢
-      field_simp
-    · simp
-  · refine ((tendsto_const_nhds (x := -(p.A31 : ℂ))).div hDn0 one_ne_zero |>.congr' ?_).trans ?_
+  all_goals
+    refine ((tendsto_const_nhds (x := -(p.A31 : ℂ))).div hDn0 one_ne_zero |>.congr' ?_).trans ?_
     · filter_upwards [ev] with ω hω
       obtain ⟨hω0, hDn⟩ := hω
       have hs : (ω : ℂ) * I ≠ 0 := mul_ne_zero hω0 I_ne_zero

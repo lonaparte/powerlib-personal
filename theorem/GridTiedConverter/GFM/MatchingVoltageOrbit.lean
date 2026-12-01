@@ -87,14 +87,7 @@ def mfield (ixV : ℝ × ℝ → ℝ) (Istar : ℝ) (q : (Fin 4 → ℝ) × ℝ)
     ((d.contDiff_mfield hP Istar).differentiable (by norm_num) _) fun y => ?_
   have hl : ∀ i, HasDerivAt (fun s : ℝ => (q.1 + s • y) i) (y i) 0 := fun i => by
     simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (y i)).const_add (q.1 i)
-  have hPl : HasDerivAt _ _ (0 : ℝ) :=
-    ((hP.differentiable (by norm_num)) (q.1 0, q.2)).hasFDerivAt.hasLineDerivAt (y 0, 0)
-  have hlin : fderiv ℝ ixV (q.1 0, q.2) (y 0, 0) = y 0 * PDE.dx ixV (q.1 0, q.2) := by
-    rw [PDE.dx, show ((y 0, (0 : ℝ)) : ℝ × ℝ) = y 0 • ((1, 0) : ℝ × ℝ) by simp, map_smul,
-      smul_eq_mul]
-  have hPl' : HasDerivAt (fun s : ℝ => ixV ((q.1 + s • y) 0, q.2))
-      (fderiv ℝ ixV (q.1 0, q.2) (y 0, 0)) 0 := by
-    convert hPl using 1; funext s; simp
+  have hPl' := PDE.hasDerivAt_dx_line ((hP.differentiable (by norm_num)) (q.1 0, q.2)) y
   refine hasDerivAt_pi.2 fun i => ?_
   fin_cases i
   · refine (((hl 1).sub_const 1).const_mul d.ωb).congr_deriv ?_
@@ -105,7 +98,7 @@ def mfield (ixV : ℝ × ℝ → ℝ) (Istar : ℝ) (q : (Fin 4 → ℝ) × ℝ)
     simp [jacobian, mulVec, dotProduct, Fin.sum_univ_four]; ring
   · refine ((((hl 3).sub ((hl 2).const_mul d.G)).sub hPl').div_const d.C).congr_deriv ?_
     show _ = (d.jacobian (PDE.dx ixV (q.1 0, q.2)) *ᵥ y) 2
-    rw [hlin]; simp [jacobian, mulVec, dotProduct, Fin.sum_univ_four]; ring
+    simp [jacobian, mulVec, dotProduct, Fin.sum_univ_four]; ring
   · refine ((((hasDerivAt_const (0 : ℝ) Istar).sub (((hl 2).sub_const 1).const_mul d.kdc)).sub
       (hl 3)).div_const d.τ).congr_deriv ?_
     show _ = (d.jacobian (PDE.dx ixV (q.1 0, q.2)) *ᵥ y) 3

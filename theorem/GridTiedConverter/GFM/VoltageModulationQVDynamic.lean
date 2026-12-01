@@ -18,8 +18,8 @@ Model boundary.
 * Quasi-static network (the port maps); the Q–V loop is a first-order lag on the EMF magnitude.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
-统一元素级比较：A₀、A₁ 与 Γ") §2 (framework: `A₀`, `A₁ = Σ (∂A/∂x_l) z_l + G û`, `g = u A₁ r̄`), §3 (VSG core);
-the dynamic Q–V loop and the voltage excitation are new.
+统一元素级比较：A₀、A₁ 与 Γ") §2 (framework: `A₀`, `A₁ = Σ (∂A/∂x_l) z_l + G û`, `g = u A₁ r̄`), §3 (VSG
+core); the dynamic Q–V loop and the voltage excitation are new.
 
 Results.
 * `A0r`, `Bv`, `A1` — the state matrix, the voltage input and the modulation (rows `P_f` and `E`).

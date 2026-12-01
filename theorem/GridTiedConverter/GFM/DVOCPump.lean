@@ -249,7 +249,8 @@ def hopfMod (νδ νP νK τ : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3)
     (νK : ℂ) * (z 0 - 1) - (2 * νP : ℝ) * z 1, 0; 0, 0, 0]
 
 /-- The physical Jacobian, input and modulation at the equilibrium are the normalized ones. -/
-@[tmio M, powerlib_domain] theorem jacobian_equilibrium {K τ νδ νP νK : ℝ} (hδ : d.η * K = νδ) (hP : d.P0 / d.C = νP) (hK : K / d.C = νK) (hνK : νK ≠ 0)
+@[tmio M, powerlib_domain] theorem jacobian_equilibrium {K τ νδ νP νK : ℝ} (hδ : d.η * K = νδ)
+    (hP : d.P0 / d.C = νP) (hK : K / d.C = νK) (hνK : νK ≠ 0)
     (hkp : d.η * d.kp = (1 + νδ * νP) / νK) (hki : d.η * d.ki = (νδ - νP) / νK)
     (z : Fin 3 → ℂ) :
     d.jacobian d.P0 K 1 = hopfMatrix νδ νP νK ∧
@@ -359,7 +360,8 @@ def forced (νδ νP νK : ℝ) : Fin 3 → ℂ :=
 /-- Table 6, dVOC row: `S = 1 − z_δ = −z_Ψ = (4/3)(2j − ν_P)/(2j + ν_i)`, which is the pole–zero
 factor of `theorem/ParametricResonance/ThirdOrderCore.lean`. -/
 @[tmio M, powerlib_domain] theorem sensitivity_eq (νδ νP νK : ℝ) :
-    1 - forced νδ νP νK 0 = ParametricResonance.ThirdOrder.poleZeroFactor (νδ - νP) 1 νP (2 * I) := by
+    1 - forced νδ νP νK 0 = ParametricResonance.ThirdOrder.poleZeroFactor (νδ - νP) 1
+        νP (2 * I) := by
   have hp := ParametricResonance.ThirdOrder.poleZeroFactor_hopf (d2 := νδ - νP) (a := νP)
     (one_ne_zero (α := ℝ))
   simp only [Complex.ofReal_one, mul_one] at hp
@@ -473,7 +475,8 @@ eigenvectors (`Element.norm_pump_rescale`). -/
         (ParametricResonance.Element.pump (hopfMod νδ νP νK τ (forced νδ νP νK))
           (c⁻¹ • left νδ νP νK) (c • right νP νK)) 1 =
       4 / 3 * (‖numN νδ νP νK τ‖ / ‖denD νδ νP‖) := by
-  rw [ParametricResonance.Element.normalizedPump, ParametricResonance.Element.norm_pump_rescale _ _ _ hc,
+  rw [ParametricResonance.Element.normalizedPump,
+      ParametricResonance.Element.norm_pump_rescale _ _ _ hc,
     pump_eq hνK, norm_mul, norm_neg, norm_div, norm_div]
   norm_num
   ring

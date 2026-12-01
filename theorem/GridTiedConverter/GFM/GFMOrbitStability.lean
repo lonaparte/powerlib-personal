@@ -67,9 +67,11 @@ stable for the nonlinear system (hypotheses of `orbit_voltage_stable_spec`). -/
     (hg : ‖p.pumpV δ0 Ω Vh / 2‖ ^ 2 < ‖p.shift δ0 Ω A0'‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
       (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-      (∀ t, HasDerivAt y (p.rfield (p.Peq δ0) (p.xeq δ0 + y t, p.V + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
+      (∀ t, HasDerivAt y (p.rfield (p.Peq δ0)
+          (p.xeq δ0 + y t, p.V + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 4 → ℝ),
-        IsIntegralCurveOn x (fun t v => p.rfield (p.Peq δ0) (p.xeq δ0 + v, p.V + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Ici s) →
+        IsIntegralCurveOn x (fun t v => p.rfield (p.Peq δ0)
+            (p.xeq δ0 + v, p.V + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hr, hu, hur⟩ := p.modes (p.Peq δ0) δ0 Ω hk h1 h2 hD hDd
@@ -101,21 +103,18 @@ variable (d : DVOCCore)
       ‖left νδ νP νK ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ right νP νK)‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
       (∀ t, y (t + 2 * Real.pi / 2) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-      (∀ t, HasDerivAt y (d.rfieldV V0 (xeq Ψ0 + y t, V0 + ε * (Vh * Real.cos (2 * t))) + ε • (A0' *ᵥ y t)) t) ∧
+      (∀ t, HasDerivAt y (d.rfieldV V0 (xeq Ψ0 + y t, V0 + ε * (Vh * Real.cos (2 * t))) + ε •
+          (A0' *ᵥ y t)) t) ∧
       ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 3 → ℝ),
-        IsIntegralCurveOn x (fun t v => d.rfieldV V0 (xeq Ψ0 + v, V0 + ε * (Vh * Real.cos (2 * t))) + ε • (A0' *ᵥ v)) (Ici s) →
+        IsIntegralCurveOn x (fun t v => d.rfieldV V0 (xeq Ψ0 + v, V0 + ε * (Vh * Real.cos (2 * t)))
+            + ε • (A0' *ᵥ v)) (Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   have hm := d.matX_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0
-  have hmc : (matX (d.rfieldV V0) (xeq Ψ0, V0)).map (algebraMap ℝ ℂ) =
-      Linear.complexify (hopfMatrix νδ νP νK) := by rw [hm]
   have h := ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
     (d.contDiffAt_rfieldV V0 hp (by simp [xeq])) (rfieldV_eq_zero d hV0 hpe)
     (Ω := 1) (Vh := Vh) one_pos
-    (ParametricResonance.BlockAveraging.stable_modal_three one_ne_zero (l3 := νP - νδ)
-      (by linarith) (by rw [hmc]; simpa using right_eig hνK) (by rw [hmc]; simpa using left_eig hνK)
-      (left_right hνK) (by rw [hm]; exact right3_eig hνK) (by rw [hm]; exact left3_eig hνK)
-      (left3_right3 hνK) (by positivity))
+    (hm ▸ hopf_modal hνK hi)
     (d.zorb_hopf hp hpe hP hδ hPn hKn hνK hkp hki hV0 Vh) A0' hs
     (by rw [d.pump_hopf hp hpe hP hP2 hτ hδ hPn hKn hνK hV0 Vh]; exact hg)
   simpa only [mul_one] using h
@@ -141,9 +140,11 @@ exponentially stable (hypotheses of `orbit_smooth_stable`). -/
       ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2) :
     ∃ k, 0 ≤ k ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
       (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-      (∀ t, HasDerivAt y (c.sfield P (P (δ0, V0)) (sxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
+      (∀ t, HasDerivAt y (c.sfield P (P (δ0, V0))
+          (sxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 3 → ℝ),
-        IsIntegralCurveOn x (fun t v => c.sfield P (P (δ0, V0)) (sxeq P δ0 V0 + v, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Ici s) →
+        IsIntegralCurveOn x (fun t v => c.sfield P (P (δ0, V0))
+            (sxeq P δ0 V0 + v, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   have hm := c.matX_sxeq hP hPδ (P (δ0, V0))
@@ -174,9 +175,11 @@ variable (mp ω1 ωm : ℝ)
         (A0'.map (algebraMap ℝ ℂ) *ᵥ dright mp ω1 ωm Pδ PV Pδδ PδV Ω)‖ ^ 2) :
     ∃ k, 0 ≤ k ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
       (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-      (∀ t, HasDerivAt y (dfield mp ω1 ωm P (P (δ0, V0)) (dxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
+      (∀ t, HasDerivAt y (dfield mp ω1 ωm P (P (δ0, V0))
+          (dxeq P δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 3 → ℝ),
-        IsIntegralCurveOn x (fun t v => dfield mp ω1 ωm P (P (δ0, V0)) (dxeq P δ0 V0 + v, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Ici s) →
+        IsIntegralCurveOn x (fun t v => dfield mp ω1 ωm P (P (δ0, V0))
+            (dxeq P δ0 V0 + v, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hd2c, hr, hu, hur, hr3, hu3, hur3, hz, hp⟩ := droop_data mp ω1 ωm hP hΩ hmp hω1 hd2
@@ -212,9 +215,11 @@ variable (d : MatchingCore)
     (hg : ‖d.mpumpV u r K Kδδ KδV KV Ω Vh / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
     ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
       (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-      (∀ t, HasDerivAt y (d.mfield ixV (d.G + ixV (δ0, V0)) (d.meq ixV δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
+      (∀ t, HasDerivAt y (d.mfield ixV (d.G + ixV (δ0, V0))
+          (d.meq ixV δ0 V0 + y t, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 4 → ℝ),
-        IsIntegralCurveOn x (fun t v => d.mfield ixV (d.G + ixV (δ0, V0)) (d.meq ixV δ0 V0 + v, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Ici s) →
+        IsIntegralCurveOn x (fun t v => d.mfield ixV (d.G + ixV (δ0, V0))
+            (d.meq ixV δ0 V0 + v, V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable

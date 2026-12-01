@@ -241,7 +241,8 @@ def syncClosed (E V R ra X αd δ0 : ℝ) (s : ℂ) : ℂ :=
 /-! ## Static and fast synchronizing coefficients -/
 
 /-- `K(0) = E V (X cos δ₀ + R sin δ₀)/(R² + X²)`: the active resistance does not enter. -/
-@[tmio M, powerlib_domain] theorem syncClosed_zero {E V R ra X αd δ0 : ℝ} (hαd : αd ≠ 0) (hX : X ≠ 0) :
+@[tmio M, powerlib_domain] theorem syncClosed_zero {E V R ra X αd δ0 : ℝ}
+    (hαd : αd ≠ 0) (hX : X ≠ 0) :
     syncClosed E V R ra X αd δ0 0 =
       ((E * V * (X * Real.cos δ0 + R * Real.sin δ0) / (R ^ 2 + X ^ 2) : ℝ) : ℂ) := by
   have h : R ^ 2 + X ^ 2 ≠ 0 := by positivity
@@ -290,7 +291,8 @@ fast value `K_hf = E V cos α cos(α − δ₀)/X` (the leading-coefficient rati
 /-- At `s = j x α_d` (lossless network): `K = E V N/D` with
 `N = (X cos δ₀ − x² B) + j x (2X cos δ₀ + r_a sin δ₀)`, `B = X cos δ₀ + r_a sin δ₀`,
 `D = X² − (r_a² + X²) x² + 2j X² x`. -/
-@[tmio M, powerlib_domain] theorem syncClosed_imag {E V ra X αd δ0 x : ℝ} (hαd : αd ≠ 0) (hX : X ≠ 0) :
+@[tmio M, powerlib_domain] theorem syncClosed_imag {E V ra X αd δ0 x : ℝ}
+    (hαd : αd ≠ 0) (hX : X ≠ 0) :
     syncClosed E V 0 ra X αd δ0 (((x * αd : ℝ) : ℂ) * I) =
       ((E * V : ℝ) : ℂ) *
         (((X * Real.cos δ0 - x ^ 2 * (X * Real.cos δ0 + ra * Real.sin δ0) : ℝ) : ℂ) +
@@ -315,7 +317,8 @@ fast value `K_hf = E V cos α cos(α − δ₀)/X` (the leading-coefficient rati
 `r_a = ρ sin α`, `X = ρ cos α`, any load angle `δ₀`):
 `Im K = E V x [cos(α − δ₀)(c² − x² + 2x²c²) − c cos δ₀ (c² + x²)]/(ρ((c² − x²)² + 4x²c⁴))`,
 `c = cos α`. -/
-@[tmio M, powerlib_domain] theorem im_syncClosed {E V ρ α αd δ0 x : ℝ} (hρ : 0 < ρ) (hc : Real.cos α ≠ 0)
+@[tmio M, powerlib_domain] theorem im_syncClosed {E V ρ α αd δ0 x : ℝ} (hρ : 0 < ρ)
+    (hc : Real.cos α ≠ 0)
     (hαd : αd ≠ 0) :
     (syncClosed E V 0 (ρ * Real.sin α) (ρ * Real.cos α) αd δ0
         (((x * αd : ℝ) : ℂ) * I)).im =
@@ -343,7 +346,8 @@ fast value `K_hf = E V cos α cos(α − δ₀)/X` (the leading-coefficient rati
 
 /-- No load (`δ₀ = 0`): `−Im K(j x α_d) = ΔK F_i(x, α)` with `ΔK = E V sin²α/X` and
 `F_i = 2x³cos²α/((x² + cos²α)² − x² sin²2α)` — the active-damping term of (13) is exact. -/
-@[tmio M, powerlib_domain] theorem neg_im_syncClosed_noLoad {E V ρ α αd x : ℝ} (hρ : 0 < ρ) (hc : Real.cos α ≠ 0)
+@[tmio M, powerlib_domain] theorem neg_im_syncClosed_noLoad {E V ρ α αd x : ℝ} (hρ : 0 < ρ)
+    (hc : Real.cos α ≠ 0)
     (hαd : αd ≠ 0) :
     -(syncClosed E V 0 (ρ * Real.sin α) (ρ * Real.cos α) αd 0
         (((x * αd : ℝ) : ℂ) * I)).im =
@@ -362,7 +366,8 @@ fast value `K_hf = E V cos α cos(α − δ₀)/X` (the leading-coefficient rati
 /-- At the load angle `δ₀ = α` the static/fast stiffness gap vanishes, `ΔK = 0`, while the lag
 does not: `Im K(j x α_d) = E V x sin²α (cos²α − x²)/(ρ((cos²α − x²)² + 4x²cos⁴α))`. Hence at load
 the lag is not `−ΔK F_i` with the exact `ΔK`. -/
-@[tmio M, powerlib_domain] theorem im_syncClosed_load_alpha {E V ρ α αd x : ℝ} (hρ : 0 < ρ) (hc : Real.cos α ≠ 0)
+@[tmio M, powerlib_domain] theorem im_syncClosed_load_alpha {E V ρ α αd x : ℝ} (hρ : 0 < ρ)
+    (hc : Real.cos α ≠ 0)
     (hαd : αd ≠ 0) :
     Real.sin α * Real.sin (α - α) = 0 ∧
       (syncClosed E V 0 (ρ * Real.sin α) (ρ * Real.cos α) αd α

@@ -37,6 +37,8 @@ Results (generic core, `Coeffs`).
   `D(s) = M(s) ρ_v(s) + K_θ(s)`, `M(s) = Cs + G + k_dc/(τs + 1) + K_v(s)`).
 * `pump_kernel` — `g = (1/D'(λ)) [−P_θθ z_θ − z_θ(K_v(s₁) + K_v(s₂) − K_v(λ))
   + z_v(H_j(s₁) − H_j(λ)) + z_θ ρ_v(s₂)(H_j(s₂) − H_j(λ)) + H_d(s₁)]`, `z_v = ρ_v(s₁) z_θ`.
+* `pump_kernel_mul` — the same cleared of `D'(λ)`, regrouped as `−P_θθ z_θ + H_d(s₁)` plus the
+  kernel.
 
 Results (the model, `Model`, lossless link).
 * The transfers `K_v`, `H_j` are the amplitude transfers of the link (`SeriesLink.tin`,
@@ -60,8 +62,8 @@ Corrections.
 * The full-order form of the sideband ratio is the matching report's (20),
   `tan δ₀ S + (μ² tan δ₀ − jμ)/(1 − μ²)`, exact at a Hopf mode for an ideal measurement filter
   (`pump_hopf`), not the unified report's (22); the same structure holds for droop
-  (`DroopNetwork.pump_lossless`). The numerically smaller deviation of (22) reported in §8 comes from
-  `S ≈ c_κ`, `σ ≠ 0` and the `1/ω_f` term, not from the form of (22).
+  (`DroopNetwork.pump_lossless`). The numerically smaller deviation of (22) reported in §8 comes
+  from `S ≈ c_κ`, `σ ≠ 0` and the `1/ω_f` term, not from the form of (22).
 * The exact cancellation of §5.5 is `kernel_hopf`: with `z_v = jμ z_θ` (ideal filter) the network
   kernel vanishes at the Hopf mode; for a finite filter it is `O(Ω⁴/ω_f)`.
 
@@ -165,7 +167,8 @@ def forced (s : ℂ) : Fin 6 → ℂ :=
 
 variable {q}
 
-@[tmio T, powerlib_foundation] theorem right_eig {lam : ℂ} (hωb : q.ωb ≠ 0) (hωf : q.ωf ≠ 0) (hC : q.C ≠ 0) (hτ : q.τ ≠ 0)
+@[tmio T, powerlib_foundation] theorem right_eig {lam : ℂ} (hωb : q.ωb ≠ 0) (hωf : q.ωf ≠ 0)
+    (hC : q.C ≠ 0) (hτ : q.τ ≠ 0)
     (h1 : lam + q.e ≠ 0) (h2 : lam + q.eb ≠ 0) (h3 : q.τ * lam + 1 ≠ 0) (hD : q.D lam = 0) :
     q.J *ᵥ q.right lam = lam • q.right lam := by
   have hD' : (q.C * lam + q.G + q.kdc / (q.τ * lam + 1) + (q.Pi * q.h lam + q.Pm * q.ht lam)) *
@@ -183,7 +186,8 @@ variable {q}
   · linear_combination (-(I + q.ρv lam)) * e1
   · linear_combination (-(-I + q.ρv lam)) * e2
 
-@[tmio T, powerlib_foundation] theorem left_eig {lam : ℂ} (hωb : q.ωb ≠ 0) (hωf : q.ωf ≠ 0) (hC : q.C ≠ 0) (hτ : q.τ ≠ 0)
+@[tmio T, powerlib_foundation] theorem left_eig {lam : ℂ} (hωb : q.ωb ≠ 0) (hωf : q.ωf ≠ 0)
+    (hC : q.C ≠ 0) (hτ : q.τ ≠ 0)
     (h1 : lam + q.e ≠ 0) (h2 : lam + q.eb ≠ 0) (h3 : q.τ * lam + 1 ≠ 0) (hD : q.D lam = 0) :
     vecMul (q.left lam) q.J = lam • q.left lam := by
   have hD' : (q.C * lam + q.G + q.kdc / (q.τ * lam + 1) + (q.Pi * (q.av / (lam + q.e)) +
@@ -224,7 +228,8 @@ variable {q}
     ring
   rw [hsum, hT, one_div_mul_cancel hDd]
 
-@[tmio T, powerlib_foundation] theorem forced_eq {s : ℂ} (hωb : q.ωb ≠ 0) (hωf : q.ωf ≠ 0) (hC : q.C ≠ 0) (hτ : q.τ ≠ 0)
+@[tmio T, powerlib_foundation] theorem forced_eq {s : ℂ} (hωb : q.ωb ≠ 0) (hωf : q.ωf ≠ 0)
+    (hC : q.C ≠ 0) (hτ : q.τ ≠ 0)
     (hD : q.D s ≠ 0) (h1 : s + q.e ≠ 0) (h2 : s + q.eb ≠ 0) (h3 : q.τ * s + 1 ≠ 0) :
     (s • (1 : Matrix (Fin 6) (Fin 6) ℂ) - q.J) *ᵥ q.forced s = q.B := by
   have hDdef : q.D s = q.M s * q.ρv s + q.Kθ s := rfl
@@ -272,6 +277,17 @@ variable {q}
   field_simp
   ring_nf
   rw [I_sq]
+  ring
+
+/-- The kernel form cleared of `D'(λ)`, regrouped as `−P_θθ z_θ + H_d(s₁)` plus the kernel
+`−z_θ (K_v(s₁) + K_v(s₂) − K_v(λ)) + z_v (H_j(s₁) − H_j(λ)) + z_θ ρ_v(s₂) (H_j(s₂) − H_j(λ))`. -/
+@[tmio T, powerlib_foundation] theorem pump_kernel_mul (s1 s2 lam : ℂ) (hC : q.C ≠ 0)
+    (hD : q.Dd lam ≠ 0) :
+    q.Dd lam * ParametricResonance.Element.pumpBar (q.A1 (q.forced s1)) (q.left lam) (q.right s2) =
+      -q.Pθθ * q.forcedθ s1 + q.Hd s1 + (-q.forcedθ s1 * (q.Kv s1 + q.Kv s2 - q.Kv lam) +
+        q.ρv s1 * q.forcedθ s1 * (q.Hj s1 - q.Hj lam) +
+        q.forcedθ s1 * q.ρv s2 * (q.Hj s2 - q.Hj lam)) := by
+  rw [pump_kernel _ _ _ hC, ← mul_assoc, mul_one_div_cancel hD, one_mul]
   ring
 
 end Coeffs
@@ -400,7 +416,8 @@ direct term is the grid-angle transfer of the link (`SeriesLink.angle_transfer`,
     q.Dd ((Ω : ℂ) * I) * ParametricResonance.Element.pumpBar (q.A1 (q.forced ((ω : ℂ) * I)))
         (q.left ((Ω : ℂ) * I)) (q.right (conj ((Ω : ℂ) * I))) =
       -((p.A * p.V / p.X : ℝ) : ℂ) * ((Real.sin δ0 : ℂ) * (1 - zθ) +
-          ((ω : ℂ) ^ 2 * Real.sin δ0 - I * ω * p.ωb * Real.cos δ0) / ((p.ωb : ℂ) ^ 2 - (ω : ℂ) ^ 2)) -
+          ((ω : ℂ) ^ 2 * Real.sin δ0 - I * ω * p.ωb * Real.cos δ0) /
+              ((p.ωb : ℂ) ^ 2 - (ω : ℂ) ^ 2)) -
         zθ * (12 * ((p.A : ℂ) ^ 2 / p.X) * p.ωb * (Ω : ℂ) ^ 4 /
           (p.ωf * (((p.ωb : ℂ) ^ 2 - (Ω : ℂ) ^ 2) * ((p.ωb : ℂ) ^ 2 - 4 * (Ω : ℂ) ^ 2)))) := by
   intro q ω zθ
@@ -417,17 +434,8 @@ direct term is the grid-angle transfer of the link (`SeriesLink.angle_transfer`,
     push_cast
     ring
   have hp : q.Pθθ = ((-(p.A * p.V * Real.sin δ0 / p.X)) : ℝ) := (p.pw_lossless δ0 hR hX).1
-  rw [Coeffs.pump_kernel _ _ _ hCc, ← mul_assoc, mul_one_div_cancel hDd, one_mul]
-  have hsplit : -q.Pθθ * zθ - zθ * (q.Kv ((ω : ℂ) * I) + q.Kv (conj ((Ω : ℂ) * I)) -
-        q.Kv ((Ω : ℂ) * I)) + q.ρv ((ω : ℂ) * I) * zθ * (q.Hj ((ω : ℂ) * I) - q.Hj ((Ω : ℂ) * I)) +
-        zθ * q.ρv (conj ((Ω : ℂ) * I)) * (q.Hj (conj ((Ω : ℂ) * I)) - q.Hj ((Ω : ℂ) * I)) +
-        q.Hd ((ω : ℂ) * I) =
-      -q.Pθθ * zθ + q.Hd ((ω : ℂ) * I) + (-zθ * (q.Kv (((2 * Ω : ℝ) : ℂ) * I) +
-        q.Kv (conj ((Ω : ℂ) * I)) - q.Kv ((Ω : ℂ) * I)) + q.ρv (((2 * Ω : ℝ) : ℂ) * I) * zθ *
-        (q.Hj (((2 * Ω : ℝ) : ℂ) * I) - q.Hj ((Ω : ℂ) * I)) + zθ * q.ρv (conj ((Ω : ℂ) * I)) *
-        (q.Hj (conj ((Ω : ℂ) * I)) - q.Hj ((Ω : ℂ) * I))) := by
-    simp only [ω]; ring
-  rw [hsplit, hk, hp, show q.Hd ((ω : ℂ) * I) = -(-q.Hd ((ω : ℂ) * I)) by ring, hd]
+  rw [Coeffs.pump_kernel_mul _ _ _ hCc hDd, hk, hp, show q.Hd ((ω : ℂ) * I) =
+      -(-q.Hd ((ω : ℂ) * I)) by ring, hd]
   have hD : (p.ωb : ℂ) ^ 2 - (ω : ℂ) ^ 2 ≠ 0 := by
     have : p.ωb ^ 2 - ω ^ 2 ≠ 0 := fun h => hμ (by linarith)
     exact_mod_cast this

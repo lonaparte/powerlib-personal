@@ -72,10 +72,12 @@ def u3 : Fin 3 → ℝ :=
   ![k * (-(2 * c.H * (-c.d2 + c.ωc) * (-c.d2 + c.D / (2 * c.H))) / c.ω0),
     k * (-(2 * c.H * (-c.d2 + c.ωc))), k]
 
-@[tmio M, powerlib_domain] theorem r3_cast : (fun i => ((c.r3 i : ℝ) : ℂ)) = c.right (-(c.d2 : ℂ)) := by
+@[tmio M, powerlib_domain] theorem r3_cast : (fun i => ((c.r3 i : ℝ) : ℂ)) = c.right
+    (-(c.d2 : ℂ)) := by
   funext i; fin_cases i <;> simp [r3, right]
 
-@[tmio M, powerlib_domain] theorem u3_cast : (fun i => ((c.u3 i : ℝ) : ℂ)) = c.left (-(c.d2 : ℂ)) := by
+@[tmio M, powerlib_domain] theorem u3_cast : (fun i => ((c.u3 i : ℝ) : ℂ)) = c.left
+    (-(c.d2 : ℂ)) := by
   funext i; fin_cases i <;> simp [u3, left, cD3, charD, a]
 
 /-- The eigen-data of the core at the Hopf point (`a ω_c = Ω²`, `d₀ = d₂ Ω²`): the pair `±jΩ`
@@ -102,7 +104,8 @@ with `r = right(jΩ)`, `u = left(jΩ)`, `u r = 1`, and the real pole `−d₂` w
     rw [hD3]
     have : (0 : ℝ) < c.d2 ^ 2 + Ω ^ 2 := by positivity
     exact_mod_cast this.ne'
-  refine ⟨by rw [A0r_map]; exact c.right_eig hω0 hH hP1, by rw [A0r_map]; exact c.left_eig hω0 hH hP1,
+  refine ⟨by rw [A0r_map]; exact c.right_eig hω0 hH hP1,
+      by rw [A0r_map]; exact c.left_eig hω0 hH hP1,
     c.left_right hω0 hH hD1, ?_, ?_, ?_⟩
   · apply real_right_of_cast
     rw [r3_cast, A0r_map, c.right_eig hω0 hH hP3]; push_cast; rfl
@@ -151,7 +154,8 @@ forced response. With `λ₁ = u A₀' r` (first-order shift of the critical eig
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := c.hopf_eigendata hΩ.ne' hω0 hH hH1 hH2
   have hp := c.pump_voltage_hopf V0 Ω V hPδ hV0 hH hΩ.ne' hd2.ne' hH1 hH2
   rw [Element.pump] at hp
-  have hg' : ‖c.left (Ω * I) ⬝ᵥ (c.A1 (c.forcedVδ (2 * Ω * I) V) V *ᵥ star (c.right (Ω * I))) / 2‖ ^ 2 <
+  have hg' : ‖c.left (Ω * I) ⬝ᵥ
+      (c.A1 (c.forcedVδ (2 * Ω * I) V) V *ᵥ star (c.right (Ω * I))) / 2‖ ^ 2 <
       ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2 := by
     rw [hp]; exact hg
   exact three_stable hΩ (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 A0' _ 0 one_pos
@@ -174,7 +178,8 @@ instability of the complete three-state system for all small `ε > 0`. -/
   have hp := c.pump_voltage_hopf V0 Ω V hPδ hV0 hH hΩ.ne' hd2.ne' hH1 hH2
   rw [Element.pump] at hp
   have hg' : ‖c.left (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ c.right (Ω * I))‖ ^ 2 <
-      ‖c.left (Ω * I) ⬝ᵥ (c.A1 (c.forcedVδ (2 * Ω * I) V) V *ᵥ star (c.right (Ω * I))) / 2‖ ^ 2 := by
+      ‖c.left (Ω * I) ⬝ᵥ (c.A1 (c.forcedVδ (2 * Ω * I) V) V *ᵥ star
+          (c.right (Ω * I))) / 2‖ ^ 2 := by
     rw [hp]; exact hg
   exact three_unstable hΩ (neg_neg_of_pos hd2) hr hu hur hr3 hu3 hur3 A0' _ 0 one_pos
     (fun _ _ _ => continuous_zero) (CR := 0) (fun _ _ _ _ => by

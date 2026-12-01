@@ -143,7 +143,8 @@ def linkQ (X : ℝ) (p : (ℝ × ℝ) × ℝ) : ℝ := (p.1.2 ^ 2 - p.1.2 * p.2 
 @[tmio M, powerlib_domain] theorem dE_linkP (X : ℝ) :
     dE (linkP X) = fun p => p.2 * Real.sin p.1.1 / X :=
   dE_eq_of ((contDiff_linkP X (n := 1)).differentiable (by norm_num)) fun p => by
-    have h := ((((hasDerivAt_id' (0 : ℝ)).const_add p.1.2).mul_const (p.2 * Real.sin p.1.1))).div_const X
+    have h := ((((hasDerivAt_id' (0 : ℝ)).const_add p.1.2).mul_const
+        (p.2 * Real.sin p.1.1))).div_const X
     convert h using 1
     · funext s; simp [linkP]; ring
     · simp
@@ -343,7 +344,8 @@ of the voltage pump through a first-order low-pass at the pump frequency `2Ω`. 
         (1 + (2 * Ω * τ / (linkCore ω0 H D ωc τ kq X 0 E0 V0).b) ^ 2) := by
   rw [kdyn_link Ω hX hE0 hV0]
   set b := (linkCore ω0 H D ωc τ kq X 0 E0 V0).b with hbd
-  have hl : (linkCore ω0 H D ωc τ kq X 0 E0 V0).lag (2 * Ω * I) = (b : ℂ) + (2 * Ω * τ : ℝ) * I := by
+  have hl : (linkCore ω0 H D ωc τ kq X 0 E0 V0).lag (2 * Ω * I) = (b : ℂ) +
+      (2 * Ω * τ : ℝ) * I := by
     simp only [lag]; rw [← hbd]; push_cast
     show (τ : ℂ) * (2 * Ω * I) + b = b + 2 * Ω * τ * I
     ring
@@ -404,7 +406,9 @@ lower one approached as `τ → ∞`. -/
 @[tmio M, powerlib_domain] theorem normSq_kdyn_link_bounds {ω0 H D ωc τ kq X E0 V0 : ℝ} (Ω : ℝ)
     (hX : X ≠ 0) (hE0 : E0 ≠ 0) (hV0 : V0 ≠ 0) (hb : (linkCore ω0 H D ωc τ kq X 0 E0 V0).b ≠ 0)
     (hk : 1 ≤ (1 + kq * V0 / (X * (linkCore ω0 H D ωc τ kq X 0 E0 V0).b)) ^ 2) :
-    1 ≤ ‖(linkCore ω0 H D ωc τ kq X 0 E0 V0).kdyn V0 Ω‖ ^ 2 ∧ ‖(linkCore ω0 H D ωc τ kq X 0 E0 V0).kdyn V0 Ω‖ ^ 2 ≤ (1 + kq * V0 / (X * (linkCore ω0 H D ωc τ kq X 0 E0 V0).b)) ^ 2 := by
+    1 ≤ ‖(linkCore ω0 H D ωc τ kq X 0 E0 V0).kdyn V0 Ω‖ ^ 2 ∧
+        ‖(linkCore ω0 H D ωc τ kq X 0 E0 V0).kdyn V0 Ω‖ ^ 2 ≤
+            (1 + kq * V0 / (X * (linkCore ω0 H D ωc τ kq X 0 E0 V0).b)) ^ 2 := by
   rw [normSq_kdyn_link Ω hX hE0 hV0 hb]
   set κ := (1 + kq * V0 / (X * (linkCore ω0 H D ωc τ kq X 0 E0 V0).b)) ^ 2
   set θ := (2 * Ω * τ / (linkCore ω0 H D ωc τ kq X 0 E0 V0).b) ^ 2

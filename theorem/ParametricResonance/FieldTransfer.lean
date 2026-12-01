@@ -19,8 +19,8 @@ Scope.
   tube for small `ε`; nothing is claimed about solutions that reach it.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
-统一元素级比较：A₀、A₁ 与 Γ") §2.1 (the unfolding `A₀(ε) = A₀c + εA₀'` of a design parameter) and §3; limits are
-outside the model of the report.
+统一元素级比较：A₀、A₁ 与 Γ") §2.1 (the unfolding `A₀(ε) = A₀c + εA₀'` of a design parameter) and §3; limits
+are outside the model of the report.
 
 Results.
 * `matX_shift`, `smJ_shift` — `G = F + εA(x − x₀)` has Jacobian `∂ₓF + εA` wherever `F` is

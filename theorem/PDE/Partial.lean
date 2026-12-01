@@ -1,6 +1,7 @@
 import dependencies.Mathlib
 import theorem.Attributes
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
 /-! # Partial derivatives on `ℝ × ℝ` (foundation)
 
@@ -22,8 +23,9 @@ Results.
   which its directional derivative vanishes (characteristics).
 * `dx F`, `dt F` are the partial derivatives `fderiv ℝ F p (1,0)`, `fderiv ℝ F p (0,1)`;
   `hasFDerivAt_fderiv_apply`, `differentiable_dx`, `differentiable_dt` (for `C²` functions),
-  `dx_dt_comm` (mixed partials commute, Mathlib `ContDiffAt.isSymmSndFDerivAt`), `fderiv_combo`
-  (the directional derivative of `a·F − b·G`, on any real normed space).
+  `hasDerivAt_dx_line` (`s ↦ P((v + s y)₀, t)` has the derivative `y₀ ∂ₓP`), `dx_dt_comm`
+  (mixed partials commute, Mathlib `ContDiffAt.isSymmSndFDerivAt`), `fderiv_combo` (the
+  directional derivative of `a·F − b·G`, on any real normed space).
 * `hasFDerivAt_of_partials`: a map of `ℝ × ℝ` into any normed space, differentiable at `0`, has
   the Fréchet derivative `v ↦ v₁ a + v₂ b` built from its partial derivatives `a`, `b` there.
 -/
@@ -91,6 +93,18 @@ def dt (F : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ := fderiv ℝ F p (0, 1)
 
 @[tmio T, powerlib_foundation] theorem differentiable_dt {F : ℝ × ℝ → ℝ} (hF : ContDiff ℝ 2 F) :
     Differentiable ℝ (dt F) := fun p => (hasFDerivAt_fderiv_apply hF (0, 1) p).differentiableAt
+
+/-- A function of `(x, t)` read at the component `0` of a vector `v : Fin m → ℝ`, along the line
+`v + s y` at fixed `t`: the derivative is `y₀ ∂ₓP(v₀, t)`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_dx_line {m : ℕ} [NeZero m] {P : ℝ × ℝ → ℝ}
+    {q : (Fin m → ℝ) × ℝ} (hP : DifferentiableAt ℝ P (q.1 0, q.2)) (y : Fin m → ℝ) :
+    HasDerivAt (fun s : ℝ => P ((q.1 + s • y) 0, q.2)) (y 0 * dx P (q.1 0, q.2)) 0 := by
+  have hPl : HasDerivAt _ _ (0 : ℝ) := hP.hasFDerivAt.hasLineDerivAt (y 0, 0)
+  have hlin : fderiv ℝ P (q.1 0, q.2) (y 0, 0) = y 0 * dx P (q.1 0, q.2) := by
+    rw [dx, show ((y 0, (0 : ℝ)) : ℝ × ℝ) = y 0 • ((1, 0) : ℝ × ℝ) by simp, map_smul,
+      smul_eq_mul]
+  rw [← hlin]
+  convert hPl using 1; funext s; simp
 
 /-- Mixed partials commute for `C²` functions. -/
 @[tmio T, powerlib_foundation] theorem dx_dt_comm {F : ℝ × ℝ → ℝ} (hF : ContDiff ℝ 2 F) (p : ℝ × ℝ) :

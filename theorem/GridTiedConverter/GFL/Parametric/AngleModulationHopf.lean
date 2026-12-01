@@ -83,7 +83,8 @@ def gleft (s : ℂ) : Fin 4 → ℂ := (s * p.Ldc s / p.Dgd s) • p.glv s
   simp [Dgd]
   ring
 
-/-- Off the characteristic polynomial, `A₀ r − s r = −D(s)/((k_p s + k_i)L_dc(s)) (k_p, 1, 0, 0)`. -/
+/-- Off the characteristic polynomial, `A₀ r − s r = −D(s)/((k_p s + k_i)L_dc(s)) (k_p, 1, 0, 0)`.
+-/
 @[tmio M, powerlib_domain] theorem gright_res {s : ℂ} (hC : p.C ≠ 0)
     (hk : (p.kp : ℂ) * s + p.ki ≠ 0) (hL : p.Ldc s ≠ 0) :
     p.A0.map (algebraMap ℝ ℂ) *ᵥ p.gright s =

@@ -107,7 +107,8 @@ def coord (x : State 3) : State 3 := mk3 (x 0) (d.mp * (d.Pref - x 2)) (x 1)
   · field_simp
     ring
 
-@[tmio M, powerlib_domain] theorem coord_injective (hmp : d.mp ≠ 0) : Function.Injective d.coord := by
+@[tmio M, powerlib_domain] theorem coord_injective (hmp : d.mp ≠ 0) :
+    Function.Injective d.coord := by
   intro x y h
   have h0 := congrArg (· 0) h
   have h1 := congrArg (· 1) h
