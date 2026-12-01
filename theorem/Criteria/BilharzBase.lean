@@ -1,0 +1,1 @@
+import theorem.Criteria.BilharzQuartic
