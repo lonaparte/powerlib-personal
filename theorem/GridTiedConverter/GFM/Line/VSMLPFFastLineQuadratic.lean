@@ -84,19 +84,47 @@ small `e > 0` it is positive for `t ≥ c e + C e²` and negative for `−1 ≤ 
     have hf := sandwich_factor (g3 := g3) hb2 hg3 he.le he1.le kA kB hup (by linarith)
       (t := t)
     have hP0 := (abs_le.mp hpos).1
+    have hbase : 0 < α * (c * e + C * e ^ 2) +
+        e * (b0 + b1 * (c * e + C * e ^ 2) + b2 * (c * e + C * e ^ 2) ^ 2) +
+        e ^ 2 * (g0 + g1 * (c * e + C * e ^ 2) + g2 * (c * e + C * e ^ 2) ^ 2 +
+          g3 * (c * e + C * e ^ 2) ^ 3) := by
+      linarith
     have hm := mul_nonneg (sub_nonneg.mpr ht) (show (0 : ℝ) ≤ α + e * (b1 + b2 *
       (c * e + C * e ^ 2 + t)) + e ^ 2 * (g1 + g2 * (c * e + C * e ^ 2 + t) +
         g3 * ((c * e + C * e ^ 2) ^ 2 + (c * e + C * e ^ 2) * t + t ^ 2)) by linarith)
-    linarith
+    have hdiff : 0 ≤
+        (α * t + e * (b0 + b1 * t + b2 * t ^ 2) +
+          e ^ 2 * (g0 + g1 * t + g2 * t ^ 2 + g3 * t ^ 3)) -
+        (α * (c * e + C * e ^ 2) +
+          e * (b0 + b1 * (c * e + C * e ^ 2) + b2 * (c * e + C * e ^ 2) ^ 2) +
+          e ^ 2 * (g0 + g1 * (c * e + C * e ^ 2) + g2 * (c * e + C * e ^ 2) ^ 2 +
+            g3 * (c * e + C * e ^ 2) ^ 3)) := by
+      rw [hinc]
+      exact hm
+    exact lt_of_lt_of_le hbase (sub_nonneg.mp hdiff)
   · have hinc := sandwich_increment α b0 b1 b2 g0 g1 g2 g3 e t (c * e - C * e ^ 2)
     have hf := sandwich_factor (g3 := g3) hb2 hg3 he.le he1.le kA kB ht1 hlow
     have hP0 := (abs_le.mp hneg).2
     rw [show c * e + -(C * e ^ 2) = c * e - C * e ^ 2 by ring] at hP0
+    have hbase : α * (c * e - C * e ^ 2) +
+        e * (b0 + b1 * (c * e - C * e ^ 2) + b2 * (c * e - C * e ^ 2) ^ 2) +
+        e ^ 2 * (g0 + g1 * (c * e - C * e ^ 2) + g2 * (c * e - C * e ^ 2) ^ 2 +
+          g3 * (c * e - C * e ^ 2) ^ 3) < 0 := by
+      have hαC' : α * -(C * e ^ 2) = -((2 * K0 + α) * e ^ 2) := by linarith
+      linarith
     have hm := mul_nonneg (sub_nonneg.mpr ht2) (show (0 : ℝ) ≤ α + e * (b1 + b2 *
       (t + (c * e - C * e ^ 2))) + e ^ 2 * (g1 + g2 * (t + (c * e - C * e ^ 2)) +
         g3 * (t ^ 2 + t * (c * e - C * e ^ 2) + (c * e - C * e ^ 2) ^ 2)) by linarith)
-    have hαC' : α * -(C * e ^ 2) = -((2 * K0 + α) * e ^ 2) := by linarith
-    linarith
+    have hdiff : 0 ≤
+        (α * (c * e - C * e ^ 2) +
+          e * (b0 + b1 * (c * e - C * e ^ 2) + b2 * (c * e - C * e ^ 2) ^ 2) +
+          e ^ 2 * (g0 + g1 * (c * e - C * e ^ 2) + g2 * (c * e - C * e ^ 2) ^ 2 +
+            g3 * (c * e - C * e ^ 2) ^ 3)) -
+        (α * t + e * (b0 + b1 * t + b2 * t ^ 2) +
+          e ^ 2 * (g0 + g1 * t + g2 * t ^ 2 + g3 * t ^ 3)) := by
+      rw [hinc]
+      exact hm
+    exact lt_of_le_of_lt (sub_nonneg.mp hdiff) hbase
 
 end FastLine
 
