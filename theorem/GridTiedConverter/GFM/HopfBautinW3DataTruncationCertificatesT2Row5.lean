@@ -22,4 +22,3 @@ def cT2_50_val : PExpr := (.add (.add (.add (.mul (.atom [-6] []) (.atom nTV2_50
 end BautinW3
 end VSM
 end powerlib.GFM.Line
-

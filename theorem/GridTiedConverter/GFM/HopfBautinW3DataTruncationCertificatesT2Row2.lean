@@ -69,4 +69,3 @@ def cT2_23_val : PExpr := (.add (.add (.add (.add (.add (.add (.add (.add (.mul 
 end BautinW3
 end VSM
 end powerlib.GFM.Line
-

@@ -40,4 +40,3 @@ def cT2_41_val : PExpr := (.add (.add (.add (.add (.add (.add (.mul (.atom [-6] 
 end BautinW3
 end VSM
 end powerlib.GFM.Line
-

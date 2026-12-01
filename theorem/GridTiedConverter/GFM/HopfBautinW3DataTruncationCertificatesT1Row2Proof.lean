@@ -20,4 +20,3 @@ open powerlib.Dynamics.PolyCertificate Dynamics.Degenerate.PlanarFocus
 end BautinW3
 end VSM
 end powerlib.GFM.Line
-
