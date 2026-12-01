@@ -1,6 +1,5 @@
-import theorem.Attributes
+import theorem.SpecialFunctions.FundamentalDirection
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-! # The fundamental of a bounded periodic signal: the `4/π` law (foundation)
@@ -122,21 +121,6 @@ def squareWave (V T : ℝ) (t : ℝ) : ℝ := V * if 0 ≤ cos (2 * π / T * t) 
   calc 2 / T * ∫ t in (0 : ℝ)..T, v t * cos (2 * π / T * t - θ)
       ≤ 2 / T * (V * (2 * T / π)) := mul_le_mul_of_nonneg_left hle (by positivity)
     _ = 4 * V / π := by field_simp; ring
-
-/-- The amplitude `√(a² + b²)` is the projection of `(a, b)` on the direction of its argument. -/
-@[tmio T, powerlib_foundation] private lemma exists_sqrt_eq_mul_cos_add_mul_sin (a b : ℝ) :
-    ∃ θ, √(a ^ 2 + b ^ 2) = a * cos θ + b * sin θ := by
-  refine ⟨Complex.arg ⟨a, b⟩, ?_⟩
-  have ha : ‖(⟨a, b⟩ : ℂ)‖ * cos (Complex.arg ⟨a, b⟩) = a := Complex.norm_mul_cos_arg _
-  have hb : ‖(⟨a, b⟩ : ℂ)‖ * sin (Complex.arg ⟨a, b⟩) = b := Complex.norm_mul_sin_arg _
-  set r := ‖(⟨a, b⟩ : ℂ)‖
-  set θ := Complex.arg ⟨a, b⟩
-  have hr : 0 ≤ r := norm_nonneg _
-  have hab : a ^ 2 + b ^ 2 = r ^ 2 := by
-    rw [← ha, ← hb]
-    linear_combination r ^ 2 * cos_sq_add_sin_sq θ
-  rw [hab, sqrt_sq hr, ← ha, ← hb]
-  linear_combination -r * cos_sq_add_sin_sq θ
 
 /-- The `4/π` law: a signal bounded by `V` on a period has fundamental amplitude at most `4V/π`. -/
 @[tmio T, powerlib_foundation] theorem fundamental_le {v : ℝ → ℝ} {T V : ℝ} (hT : 0 < T)
