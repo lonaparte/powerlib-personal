@@ -153,7 +153,7 @@ statement.) -/
     ⟨⟨hN.E, hN.V, hN.R, mul_pos hε hX, one_div_pos.mpr hε⟩, hM, hD⟩
   have hb' : Meets (m.atScale ε D) .balanced := by
     change (m.atScale ε D).g.qssPower (m.atScale ε D).δ = m.g.Pref
-    rw [atScale_qssPower m D hε.ne' hZ]; exact hb
+    rw [FastLine.atScale_qssPower m D hε.ne' hZ]; exact hb
   obtain ⟨Hup, Hdn⟩ := H ε hε hεε0 D hD
   exact ⟨fun h => mem_den_locallyExponentiallyStable _ hp' hb' (Hup h),
     fun h => mem_den_unstable _ hp' hb' (Hdn h)⟩
