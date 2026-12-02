@@ -1,0 +1,22 @@
+import theorem.GridTiedConverter.GFM.HopfLineLPFAngleCertificateSigmaKZero
+
+noncomputable section
+namespace powerlib.GFM.Line
+namespace VSMLPF
+open Complex
+
+namespace Internal
+
+@[tmio M, powerlib_domain] theorem agK_sigma_delta_one (c d σ w O : ℝ) :
+    24 * σ ^ 3 * O * w * c * angleBautinF c d σ w O *
+        (w * c - (σ ^ 2 + w ^ 2 + O ^ 2) * (c * d - O ^ 2)) =
+      agKPolynomial c d 1 σ w O - agKPolynomial c d 0 σ w O := by
+  simp only [angleBautinF, agKPolynomial, agKS1, agKS2, agKS3, agKS4, agKS5, agKS6,
+    agKS7, agKS8, agKS9, agKS10, agKS11, agKS12, agKS13, agKS14, agKS15, agKS16,
+    agKS17, agKS18, agKS19]
+  ring
+
+end Internal
+
+end VSMLPF
+end powerlib.GFM.Line
