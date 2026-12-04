@@ -153,21 +153,6 @@ private def coneRate (Xs Ys qs r θ ω z v0 v1 v3 L : ℝ) : ℝ :=
     10 * (ω / (Ys * r ^ 4) - 1) * (v1 / (Ys * r ^ 4) - 4 * (ω / (Ys * r ^ 4)) * L / r) -
     20 * (qs * z / r ^ 3) * (qs * v3 / r ^ 3 - 3 * (qs * z / r ^ 3) * L / r)
 
-@[tmio T, powerlib_foundation] private theorem hasFDerivAt_div_aux {c d : State 4 → ℝ}
-    {c' d' : State 4 →L[ℝ] ℝ} {y : State 4} (hc : HasFDerivAt c c' y) (hd : HasFDerivAt d d' y)
-    (hy : d y ≠ 0) :
-    HasFDerivAt (fun y => c y / d y) ((d y)⁻¹ • c' - (c y / d y ^ 2) • d') y := by
-  have hinv := (hasDerivAt_inv hy).comp_hasFDerivAt y hd
-  have h := hc.mul hinv
-  refine (h.congr_fderiv ?_).congr_of_eventuallyEq (Eventually.of_forall fun z => ?_)
-  · ext v
-    simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul,
-      _root_.sub_apply]
-    simp
-    field_simp
-    ring
-  · simp [div_eq_mul_inv]
-
 @[tmio T, powerlib_foundation] private theorem fderiv_coneW {Xs Ys qs δs ζs : ℝ}
     {g : State 4 → ℝ} {Lg : State 4 →L[ℝ] ℝ} {y : State 4} (hg : HasFDerivAt g Lg y)
     (hr : g y ≠ 0) (hXs : Xs ≠ 0) (hYs : Ys ≠ 0) (v : State 4) :
@@ -176,9 +161,9 @@ private def coneRate (Xs Ys qs r θ ω z v0 v1 v3 L : ℝ) : ℝ :=
   have h0 := (Dynamics.hasFDerivAt_coord 0 y).sub_const δs
   have h1 := Dynamics.hasFDerivAt_coord 1 y
   have h3 := ((Dynamics.hasFDerivAt_coord 3 y).sub_const ζs).const_mul qs
-  have hA1 := hasFDerivAt_div_aux h0 ((hg.pow 5).const_mul Xs) (by positivity)
-  have hA2 := hasFDerivAt_div_aux h1 ((hg.pow 4).const_mul Ys) (by positivity)
-  have hA3 := hasFDerivAt_div_aux h3 (hg.pow 3) (by positivity)
+  have hA1 := Dynamics.hasFDerivAt_div h0 ((hg.pow 5).const_mul Xs) (by positivity)
+  have hA2 := Dynamics.hasFDerivAt_div h1 ((hg.pow 4).const_mul Ys) (by positivity)
+  have hA3 := Dynamics.hasFDerivAt_div h3 (hg.pow 3) (by positivity)
   have hW := ((((hA1.sub_const 1).pow 2).const_mul 4).const_sub (1 / 100)).sub
     (((hA2.sub_const 1).pow 2).const_mul 5) |>.sub (((hA3.pow 2).const_mul 10))
   have hW' : HasFDerivAt (coneW Xs Ys qs δs ζs g) _ y := hW
