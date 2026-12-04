@@ -366,26 +366,20 @@ def Model.plant (m : Model) : Linear.Plant 5 2 := LFC.plant m.a m.b m.ωs m.T
 /-- The seven-state plant of a model (with governor dynamics). -/
 def Model.plant7 (m : Model) : Linear.Plant 7 2 := LFC.plant7 m.a m.b m.ωs m.T
 
-/-- Requirements on the state matrix of an LFC plant, all static: the rate language of
-`theorem/Spectral/LinearNamed.lean` read on the state matrix (`Spectral.MeetsMatrix`): `stable`
-(the state matrix is Hurwitz), `unstable` (a characteristic root in the open right half plane),
-`rate a` (a strict spectral margin at the rate `a`). -/
-abbrev Requirement := Spectral.RateRequirement
-
 /-- The translation of the sentences (`Spectral.rateTranslate`): Lyapunov stability, the
 attractive sentences and sampled contraction into `stable`, instability into `unstable`, a decay
 rate into its margin. Conservation and passivity are translated into the whole language, which no
 model meets (unavailable translation coverage, not a usable translation). -/
-abbrev translate : Sentence → Set Requirement := Spectral.rateTranslate
+abbrev translate : Sentence → Set Spectral.RateRequirement := Spectral.rateTranslate
 
 /-- The five-state LFC family: every model read as the port system of its plant (area loads in,
 area frequencies out). -/
-def family : Family Model Requirement 5 2 :=
+def family : Family Model Spectral.RateRequirement 5 2 :=
   ⟨fun m => m.plant.system, fun m => Spectral.MeetsMatrix m.plant.A, translate⟩
 
 /-- The seven-state LFC family: the same models read through their seven-state plant (governor
 dynamics). -/
-def family7 : Family Model Requirement 7 2 :=
+def family7 : Family Model Spectral.RateRequirement 7 2 :=
   ⟨fun m => m.plant7.system, fun m => Spectral.MeetsMatrix m.plant7.A, translate⟩
 
 @[tmio M, powerlib_domain] theorem family_isLinear : family.IsLinear Model.plant := fun _ => rfl
@@ -457,12 +451,12 @@ steady state in deviation coordinates). -/
 
 /-- The same models under the symbolic constant input, translated about its selected
 steady state (`Family.constantInput`). -/
-abbrev constantInputFamily (u : Fin 2 → ℝ) : Family Model Requirement 5 0 :=
+abbrev constantInputFamily (u : Fin 2 → ℝ) : Family Model Spectral.RateRequirement 5 0 :=
   family.constantInput Model.plant u fun _ => steadyState u
 
 /-- The seven-state models under the symbolic constant input, translated about its selected
 steady state (`Family.constantInput`). -/
-abbrev constantInputFamily7 (u : Fin 2 → ℝ) : Family Model Requirement 7 0 :=
+abbrev constantInputFamily7 (u : Fin 2 → ℝ) : Family Model Spectral.RateRequirement 7 0 :=
   family7.constantInput Model.plant7 u fun _ => steadyState7 u
 
 end powerlib.Frequency.LFC

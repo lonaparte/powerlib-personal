@@ -35,25 +35,26 @@ folding `−(K_d'/K)λ̄ z_Ψ ≈ +j(x_up/X)(μ_p/2) z_Ψ`), §4.4 (the lag `p �
 
 Results.
 * `hasFDerivAt_field`, `hasDerivAt_field_angle`, `hasDerivAt_field_rate` — the Jacobian
-  (`jacobian (stiff K κ u x) (K_d(Ψ))`, with the shortcut entry `(p_m, p_f) = ω_m m_p K_d`) and the
-  input vectors `∂f/∂θ`, `∂f/∂θ̇ = (0, ω_m(K_d − P/ω_b), 0)`.
+  (`DroopCore.jacobian (stiff K κ u x) (K_d(Ψ))`, with the shortcut entry
+  `(p_m, p_f) = ω_m m_p K_d`) and the input vectors `∂f/∂θ`, `∂f/∂θ̇ = (0, ω_m(K_d − P/ω_b), 0)`.
 * `jacAt_const`, `modulation_eq` — only `(p_m, δ)` and `(p_m, p_f)` are modulated (Lemma 1), with
   `(A₁)_{p_m δ} = ω_m[P₂(z_δ − 1) − jωK/ω_b + κ_d(m_p z_{p_f} + jω)]`,
   `(A₁)_{p_m p_f} = ω_m m_p κ_d (z_δ − 1)` (`modMatrix`).
-* `charPoly` — `D(s) = s(s + ω₁)(s + ω_m) + m_p ω₁ ω_m (K − K_d s)`: the lag `K_d` enters as
-  `d₁ ↦ d₁ − d₀ τ`, `τ = K_d/K` (`ThirdOrderCore.lagged_roots_re_neg_iff`).
-* `forced_eq`, `forced_angle_row` — the forced response
-  `z_δ = m_p ω₁ ω_m (K + jω(P₀/ω_b − K_d))/D(jω)`.
-* `right_eig`, `left_eig`, `left_right`, `weight_eq` (`w_{p_m δ} = −m_p ω₁ ω_m K/D'(λ)`),
-  `contribution_eq_zero`.
+* The characteristic polynomial `D(s) = s(s + ω₁)(s + ω_m) + m_p ω₁ ω_m (K − K_d s)`
+  (`DroopCore.charPoly`): the lag `K_d` enters as `d₁ ↦ d₁ − d₀ τ`, `τ = K_d/K`
+  (`ThirdOrderCore.lagged_roots_re_neg_iff`); the eigentriple (`DroopCore.right_eig`,
+  `left_eig`, `left_right`) and the stiffness weight `w_{p_m δ} = −m_p ω₁ ω_m K/D'(λ)`
+  (`DroopCore.weight_eq`) are those of the core with the shortcut coefficient `K_d`.
+* `forced_eq` — the forced response `z_δ = m_p ω₁ ω_m (K + jω(P₀/ω_b − K_d))/D(jω)`
+  (`DroopCore.forced` with the rate coefficient `K_d − P₀/ω_b`); `contribution_eq_zero`.
 * `pump_eq` — exactly `g = ρ_eff · w_{p_m δ}` with
   `ρ_eff = (P₂/K)(z_δ − 1) − jω/ω_b − (κ_d/K)(jω + λ̄)(z_δ − 1)` (`effRatio`), i.e.
   `ρ_eff = S[−P₂/K + (κ_d/K)(jω + λ̄)] − jω/ω_b`, `S = 1 − z_δ` (`effRatio_eq`).
 * `effRatio_lossless` — lossless link, `λ = −σ + jΩ`, `ω = 2Ω`:
   `ρ_eff = S[tan Ψ₀ + (x_up/X)(jΩ − σ)/ω_b] − 2jΩ/ω_b`.
-* `effRatio_port`, `charPolyEval_port` — port measurement (`K_d = 0`) with `−P₂/K = P₀/K = t`:
-  `ρ_eff = t S₀ − j(ω/ω_b)(1 + t²(1 − S₀))`, `S₀` the quasi-static loop sensitivity of the
-  droop core (`DroopCore.one_sub_forced_zero`, Table 6).
+* `effRatio_port` — port measurement (`K_d = 0`, the characteristic polynomial of the quasi-static
+  core) with `−P₂/K = P₀/K = t`: `ρ_eff = t S₀ − j(ω/ω_b)(1 + t²(1 − S₀))`, `S₀` the quasi-static
+  loop sensitivity of the droop core (`DroopCore.one_sub_forced_zero`, Table 6).
 * `hasDerivAt_shortcut` — `K_d = x_up E V sin Ψ/(ω_b X²)` from `|i₀|²`.
 
 Corrections.
@@ -78,14 +79,10 @@ namespace powerlib.GFM
 open powerlib.Dynamics (State mk3 state3_ext toEuclideanCLM_apply3)
 open Complex ComplexConjugate Matrix
 
-/-- Parameters of the droop core with the first-order network sideband in the measured power. -/
-structure DroopSideband where
-  mp : ℝ
-  ω1 : ℝ
-  ωm : ℝ
-  Pref : ℝ
+/-- Parameters of the droop core with the first-order network sideband in the measured power:
+the core data (`DroopCore`) with the base frequency `ω_b` and the shortcut map `K_d`. -/
+structure DroopSideband extends DroopCore where
   ωb : ℝ
-  P : ℝ → ℝ
   Kd : ℝ → ℝ
 
 namespace DroopSideband
@@ -100,10 +97,6 @@ def power (u : ℝ × ℝ) (x : State 3) : ℝ :=
 /-- The droop core field with the input `u = (θ, θ̇)`. -/
 def field (u : ℝ × ℝ) (x : State 3) : State 3 :=
   mk3 (d.mp * (d.Pref - x 2)) (d.ωm * (d.power u x - x 1)) (d.ω1 * (x 1 - x 2))
-
-/-- The Jacobian with stiffness entry `a` and shortcut coefficient `c`. -/
-def jacobian (a c : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![0, 0, -d.mp; d.ωm * a, -d.ωm, d.ωm * d.mp * c; 0, d.ω1, -d.ω1]
 
 /-- The stiffness entry `P'(Ψ)(1 − θ̇/ω_b) − K_d'(Ψ) Ψ̇`. -/
 def stiff (K κ : ℝ) (u : ℝ × ℝ) (x : State 3) : ℝ :=
@@ -125,7 +118,7 @@ def stiff (K κ : ℝ) (u : ℝ × ℝ) (x : State 3) : ℝ :=
     convert h using 1
     · funext y; simp [field]
     · apply ContinuousLinearMap.ext; intro v
-      simp [jacobian, toEuclideanCLM_apply3]
+      simp [DroopCore.jacobian, toEuclideanCLM_apply3]
   · have hs := hP.comp_hasFDerivAt x (h0.sub_const u.1)
     have hk := hK.comp_hasFDerivAt x (h0.sub_const u.1)
     have hv : HasFDerivAt (fun y : State 3 => d.mp * (d.Pref - y 2) - u.2)
@@ -135,13 +128,13 @@ def stiff (K κ : ℝ) (u : ℝ × ℝ) (x : State 3) : ℝ :=
     convert h using 1
     · funext y; simp [field, power]
     · apply ContinuousLinearMap.ext; intro v
-      simp [jacobian, stiff, toEuclideanCLM_apply3]
+      simp [DroopCore.jacobian, stiff, toEuclideanCLM_apply3]
       ring
   · have h := (h1.sub h2).const_mul d.ω1
     convert h using 1
     · funext y; simp [field]
     · apply ContinuousLinearMap.ext; intro v
-      simp [jacobian, toEuclideanCLM_apply3]
+      simp [DroopCore.jacobian, toEuclideanCLM_apply3]
       ring
 
 /-- `∂f/∂θ = (0, −ω_m a, 0)` with the stiffness entry `a`. -/
@@ -196,7 +189,7 @@ modulated. -/
 @[tmio M, powerlib_domain] theorem jacAt_const {i k : Fin 3}
     (h : ¬ ((i = 1 ∧ k = 0) ∨ (i = 1 ∧ k = 2))) :
     ∃ c : ℝ, ∀ q, d.jacAt q i k = c := by
-  fin_cases i <;> fin_cases k <;> simp at h ⊢ <;> simp [jacAt, jacobian]
+  fin_cases i <;> fin_cases k <;> simp at h ⊢ <;> simp [jacAt, DroopCore.jacobian]
 
 /-- The modulation along the forced direction `(z, û)`, `û = (1, jω)`:
 `(A₁)_{p_m δ} = ω_m [P₂ (z_δ − 1) − jωK/ω_b + κ_d (m_p z_{p_f} + jω)]`,
@@ -237,7 +230,7 @@ def modMatrix (P2 K κ ω : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3) �
   · rcases hik with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · have h10' : HasFDerivAt (fun q : State 3 × (ℝ × ℝ) => d.jacAt q 1 0) _ q :=
         h10.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q => by
-          simp [jacAt, jacobian, stiff, -mul_eq_mul_left_iff]; ring)
+          simp [jacAt, DroopCore.jacobian, stiff, -mul_eq_mul_left_iff]; ring)
       simp only [ParametricResonance.Element.modulation, h10'.fderiv, modMatrix]
       simp [q, hu, hx, hKd]
       apply Complex.ext
@@ -245,7 +238,7 @@ def modMatrix (P2 K κ ω : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3) �
       · simp [-mul_eq_mul_left_iff]; ring
     · have h12' : HasFDerivAt (fun q : State 3 × (ℝ × ℝ) => d.jacAt q 1 2) _ q :=
         h12.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q => by
-          simp [jacAt, jacobian])
+          simp [jacAt, DroopCore.jacobian])
       simp only [ParametricResonance.Element.modulation, h12'.fderiv, modMatrix]
       simp
       apply Complex.ext <;> simp [-mul_eq_mul_left_iff] <;> ring
@@ -253,130 +246,26 @@ def modMatrix (P2 K κ ω : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3) �
     rw [ParametricResonance.Element.modulation_eq_zero_of_const hc]
     fin_cases i <;> fin_cases k <;> simp at hik ⊢ <;> simp [modMatrix]
 
-/-! ## Characteristic polynomial and forced response at the equilibrium -/
-
-/-- `D(s) = s(s + ω₁)(s + ω_m) + m_p ω₁ ω_m (K − K_d s)`. -/
-def charPolyEval (K Kd0 : ℝ) (s : ℂ) : ℂ :=
-  s * (s + d.ω1) * (s + d.ωm) + ((d.mp * d.ω1 * d.ωm : ℝ) : ℂ) * (K - Kd0 * s)
-
-@[tmio M, powerlib_domain] theorem charPoly (K Kd0 : ℝ) (s : ℂ) :
-    (Linear.characteristicMatrix (d.jacobian K Kd0) s).det = d.charPolyEval K Kd0 s := by
-  simp [Linear.characteristicMatrix, jacobian, charPolyEval, Matrix.det_fin_three]
-  ring
+/-! ## Forced response at the equilibrium -/
 
 /-- The complex input vector of the drive `θ = Re e^{jωt}`: `B_θ + jω B_θ̇`. -/
 def inputVec (K Kd0 P0 ω : ℝ) : Fin 3 → ℂ :=
   fun i => (d.inputAngle K i : ℂ) + I * ω * (d.inputRate P0 Kd0 i : ℂ)
 
-/-- The forced response `z⁽¹⁾(jω)`: `z_δ = m_p ω₁ ω_m (K + jω(P₀/ω_b − K_d))/D(jω)`,
-`z_{p_f} = −jω z_δ/m_p`, `z_{p_m} = (jω + ω₁) z_{p_f}/ω₁`. -/
-def forced (K Kd0 P0 ω : ℝ) : Fin 3 → ℂ :=
-  let zδ := ((d.mp * d.ω1 * d.ωm : ℝ) : ℂ) * (K + I * ω * (P0 / d.ωb - Kd0)) /
-    d.charPolyEval K Kd0 (ω * I)
-  ![zδ, ((ω : ℂ) * I + d.ω1) * (-((ω : ℂ) * I) * zδ / d.mp) / d.ω1, -((ω : ℂ) * I) * zδ / d.mp]
-
-/-- `(jωI − A₀) z⁽¹⁾ = B_θ + jω B_θ̇`. -/
+/-- `(jωI − A₀) z⁽¹⁾ = B_θ + jω B_θ̇`: the forced response of the core (`DroopCore.forced_eq`)
+with the rate coefficient `b = K_d − P₀/ω_b`, i.e.
+`z_δ = m_p ω₁ ω_m (K + jω(P₀/ω_b − K_d))/D(jω)`,
+`D(s) = s(s + ω₁)(s + ω_m) + m_p ω₁ ω_m (K − K_d s)`. -/
 @[tmio M, powerlib_domain] theorem forced_eq {K Kd0 P0 ω : ℝ} (hmp : d.mp ≠ 0) (hω1 : d.ω1 ≠ 0)
     (hD : d.charPolyEval K Kd0 (ω * I) ≠ 0) :
-    Linear.characteristicMatrix (d.jacobian K Kd0) ((ω : ℂ) * I) *ᵥ d.forced K Kd0 P0 ω =
-      d.inputVec K Kd0 P0 ω := by
-  have hmp' : (d.mp : ℂ) ≠ 0 := by exact_mod_cast hmp
-  have hω1' : (d.ω1 : ℂ) ≠ 0 := by exact_mod_cast hω1
-  have hI3 : I ^ 3 = -I := by rw [pow_succ, I_sq]; ring
-  have hI4 : I ^ 4 = 1 := by rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, I_sq]; norm_num
-  have hDdef : d.charPolyEval K Kd0 ((ω : ℂ) * I) =
-      (ω : ℂ) * I * ((ω : ℂ) * I + d.ω1) * ((ω : ℂ) * I + d.ωm) +
-        ((d.mp * d.ω1 * d.ωm : ℝ) : ℂ) * (K - Kd0 * ((ω : ℂ) * I)) := rfl
+    Linear.characteristicMatrix (d.jacobian K Kd0) ((ω : ℂ) * I) *ᵥ
+        d.forced K Kd0 (Kd0 - P0 / d.ωb) ((ω : ℂ) * I) = d.inputVec K Kd0 P0 ω := by
+  rw [d.toDroopCore.forced_eq hmp hω1 hD]
   funext i
-  fin_cases i <;>
-    simp [Linear.characteristicMatrix, jacobian, forced, inputVec, inputAngle, inputRate, mulVec,
-      dotProduct, Fin.sum_univ_three] <;>
-    generalize hDg : d.charPolyEval K Kd0 ((ω : ℂ) * I) = D at hD hDdef ⊢ <;>
-    field_simp
-  · ring
-  · rw [hDdef]
-    push_cast
-    ring
-  · ring
-
-/-- The forced response satisfies the angle row `jω z_δ + m_p z_{p_f} = 0`. -/
-@[tmio M, powerlib_domain] theorem forced_angle_row {K Kd0 P0 ω : ℝ} (hmp : d.mp ≠ 0) :
-    (ω : ℂ) * I * d.forced K Kd0 P0 ω 0 + d.mp * d.forced K Kd0 P0 ω 2 = 0 := by
-  have hmp' : (d.mp : ℂ) ≠ 0 := by exact_mod_cast hmp
-  simp only [forced, Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons,
-    Matrix.head_cons]
-  field_simp
+  fin_cases i <;> simp [DroopCore.forcing, inputVec, inputAngle, inputRate]
   ring
-
-/-! ## The eigentriple -/
-
-/-- `D'(λ) = (λ + ω₁)(λ + ω_m) + λ(λ + ω_m) + λ(λ + ω₁) − m_p ω₁ ω_m K_d`. -/
-def charPolyDeriv (Kd0 : ℝ) (s : ℂ) : ℂ :=
-  (s + d.ω1) * (s + d.ωm) + s * (s + d.ωm) + s * (s + d.ω1) - ((d.mp * d.ω1 * d.ωm * Kd0 : ℝ) : ℂ)
-
-/-- Right eigenvector `(1, −λ(λ + ω₁)/(m_p ω₁), −λ/m_p)` (as for the quasi-static core). -/
-def right (lam : ℂ) : Fin 3 → ℂ :=
-  ![1, -(lam * (lam + d.ω1)) / ((d.mp : ℂ) * d.ω1), -lam / d.mp]
-
-/-- Left eigenvector `c (ω_m K/λ, 1, (λ + ω_m)/ω₁)`, `c = −m_p ω₁/D'(λ)`. -/
-def left (K Kd0 : ℝ) (lam : ℂ) : Fin 3 → ℂ :=
-  let c := -((d.mp : ℂ) * d.ω1) / d.charPolyDeriv Kd0 lam
-  ![c * ((d.ωm * K : ℝ) / lam), c, c * ((lam + d.ωm) / d.ω1)]
-
-@[tmio M, powerlib_domain] theorem right_eig {K Kd0 : ℝ} {lam : ℂ} (hmp : d.mp ≠ 0)
-    (hω1 : d.ω1 ≠ 0) (hroot : d.charPolyEval K Kd0 lam = 0) :
-    Linear.complexify (d.jacobian K Kd0) *ᵥ d.right lam = lam • d.right lam := by
-  have hmp' : (d.mp : ℂ) ≠ 0 := by exact_mod_cast hmp
-  have hω1' : (d.ω1 : ℂ) ≠ 0 := by exact_mod_cast hω1
-  simp only [charPolyEval] at hroot
-  push_cast at hroot
-  funext i
-  fin_cases i <;>
-    simp [Linear.complexify, jacobian, right, mulVec, dotProduct, Fin.sum_univ_three] <;>
-    field_simp
-  · linear_combination hroot
-  · ring
-
-@[tmio M, powerlib_domain] theorem left_eig {K Kd0 : ℝ} {lam : ℂ} (hω1 : d.ω1 ≠ 0)
-    (hlam : lam ≠ 0) (hroot : d.charPolyEval K Kd0 lam = 0) :
-    vecMul (d.left K Kd0 lam) (Linear.complexify (d.jacobian K Kd0)) = lam • d.left K Kd0 lam := by
-  have hω1' : (d.ω1 : ℂ) ≠ 0 := by exact_mod_cast hω1
-  simp only [charPolyEval] at hroot
-  push_cast at hroot
-  simp only [left]
-  generalize -((d.mp : ℂ) * d.ω1) / d.charPolyDeriv Kd0 lam = c
-  funext i
-  fin_cases i <;>
-    simp [Linear.complexify, jacobian, vecMul, dotProduct, Fin.sum_univ_three] <;>
-    field_simp
-  · ring
-  · linear_combination (-c) * hroot
-
-@[tmio M, powerlib_domain] theorem left_right {K Kd0 : ℝ} {lam : ℂ} (hmp : d.mp ≠ 0)
-    (hω1 : d.ω1 ≠ 0) (hlam : lam ≠ 0) (hroot : d.charPolyEval K Kd0 lam = 0)
-    (hD' : d.charPolyDeriv Kd0 lam ≠ 0) :
-    d.left K Kd0 lam ⬝ᵥ d.right lam = 1 := by
-  have hmp' : (d.mp : ℂ) ≠ 0 := by exact_mod_cast hmp
-  have hω1' : (d.ω1 : ℂ) ≠ 0 := by exact_mod_cast hω1
-  simp only [charPolyEval] at hroot
-  push_cast at hroot
-  simp only [left, right, dotProduct, Fin.sum_univ_three, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
-  push_cast
-  field_simp
-  simp only [charPolyDeriv]
-  push_cast
-  linear_combination (-1 : ℂ) * hroot
 
 /-! ## The pump coefficient and the effective ratio -/
-
-/-- The stiffness weight `w_{p_m δ} = −m_p ω₁ ω_m K/D'(λ)`. -/
-@[tmio M, powerlib_domain] theorem weight_eq (K Kd0 : ℝ) (lam : ℂ) :
-    ParametricResonance.Element.weight (Linear.complexify (d.jacobian K Kd0)) (d.left K Kd0 lam)
-        (d.right lam) 1 0 =
-      -((d.mp * d.ω1 * d.ωm * K : ℝ) : ℂ) / d.charPolyDeriv Kd0 lam := by
-  simp [ParametricResonance.Element.weight, Linear.complexify, jacobian, left, right]
-  ring
 
 /-- Lemma 1: only `Γ_{p_m δ}` and `Γ_{p_m p_f}` can be nonzero. -/
 @[tmio M, powerlib_domain] theorem contribution_eq_zero (P2 K κ ω : ℝ) (z u r : Fin 3 → ℂ)
@@ -391,7 +280,7 @@ def effRatio (P2 K κ ω : ℝ) (lam zδ : ℂ) : ℂ :=
 
 /-- `g = ρ_eff · w_{p_m δ}`: the stiffness element and its shortcut element `(p_m, p_f)` combine
 exactly into one effective ratio on the stiffness weight. Only the angle row of the forced
-response (`forced_angle_row`) is used. -/
+response (`DroopCore.forced_angle_row`) is used. -/
 @[tmio M, powerlib_domain] theorem pump_eq {K Kd0 P2 κ ω : ℝ} (hK : K ≠ 0) (hmp : d.mp ≠ 0)
     (hωm : d.ωm ≠ 0) (z : Fin 3 → ℂ) (hz : (ω : ℂ) * I * z 0 + d.mp * z 2 = 0) (lam : ℂ) :
     ParametricResonance.Element.pump (d.modMatrix P2 K κ ω z) (d.left K Kd0 lam) (d.right lam) =
@@ -402,8 +291,8 @@ response (`forced_angle_row`) is used. -/
   have hωm' : (d.ωm : ℂ) ≠ 0 := by exact_mod_cast hωm
   have hz2 : z 2 = -((ω : ℂ) * I * z 0) / d.mp := by
     field_simp; linear_combination hz
-  simp [ParametricResonance.Element.pump, modMatrix, left, right, mulVec, dotProduct,
-    Fin.sum_univ_three, effRatio, hz2]
+  simp [ParametricResonance.Element.pump, modMatrix, DroopCore.left, DroopCore.right, mulVec,
+    dotProduct, Fin.sum_univ_three, effRatio, hz2]
   field_simp
   ring
 
@@ -431,12 +320,6 @@ plus the term `−S (x_up/X) σ/ω_b`. -/
   push_cast
   ring
 
-/-- With port measurement (`K_d = 0`) the quasi-static characteristic polynomial is that of the
-droop core. -/
-@[tmio M, powerlib_domain] theorem charPolyEval_port (K : ℝ) (s : ℂ) :
-    d.charPolyEval K 0 s = (DroopCore.mk d.mp d.ω1 d.ωm d.Pref d.P).charPolyEval K s := by
-  simp [charPolyEval, DroopCore.charPolyEval]
-
 /-- Port measurement (`K_d = 0`), lossless curve (`−P₂/K = P₀/K = t = tan Ψ₀`): with the
 quasi-static loop sensitivity `S₀ = 1 − m_p ω₁ ω_m K/D₀(jω)` (Table 6), the exact effective ratio
 along the forced response of the sideband model is
@@ -445,7 +328,7 @@ power also drives the forced response. -/
 @[tmio M, powerlib_domain] theorem effRatio_port {P2 K P0 ω t : ℝ} (hK : K ≠ 0)
     (hD : d.charPolyEval K 0 ((ω : ℂ) * I) ≠ 0) (hP2 : -(P2 / K) = t) (hP0 : P0 / K = t)
     (lam : ℂ) :
-    d.effRatio P2 K 0 ω lam (d.forced K 0 P0 ω 0) =
+    d.effRatio P2 K 0 ω lam (d.forced K 0 (-(P0 / d.ωb)) ((ω : ℂ) * I) 0) =
       (t : ℂ) * (1 - ((d.mp * d.ω1 * d.ωm * K : ℝ) : ℂ) / d.charPolyEval K 0 ((ω : ℂ) * I)) -
         I * (ω / d.ωb : ℝ) *
           (1 + (t : ℂ) ^ 2 * (((d.mp * d.ω1 * d.ωm * K : ℝ) : ℂ) /
@@ -457,7 +340,7 @@ power also drives the forced response. -/
   have hP0' : (P0 : ℂ) = t * K := by
     have : P0 = t * K := by field_simp at hP0; linarith
     exact_mod_cast this
-  simp only [effRatio, forced, Matrix.cons_val_zero]
+  simp only [effRatio, DroopCore.forced, Matrix.cons_val_zero]
   generalize d.charPolyEval K 0 ((ω : ℂ) * I) = D at hD ⊢
   push_cast
   rw [hP2', hP0']

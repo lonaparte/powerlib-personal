@@ -34,7 +34,7 @@ For the cores of `BlockAveraging` the frame `Ψ(T) = diag(−I, e^{TA_s})` gives
 the `n`-state core is thereby decided by model data — the second Picard term of the critical
 block of the standard form, the coupling blocks of its mean and the one-period map
 `E = e^{TA_s}` of the stable modes — for `BlockAveraging.fullN` (`averagingN_boundary`) and for
-the first-order-shifted `BlockAveraging.fullB` of physical families
+the first-order-shifted `BlockAveraging.fullN` of physical families
 (`averagingB_boundary`). For two states (`Y` empty) `N_eff = N₂` and the decision is
 `Boundary.full_boundary_decided`, in closed form `SecondOrder.full_boundary_closed_form`.
 
@@ -43,11 +43,11 @@ Scope.
   stated expansions with constants `C` (uniform in `ε`), `T > 0`, `ρ(E) < 1` for the complexified
   `E`; statements for all sufficiently small `ε > 0`. Complex eigenvectors of the complexified
   matrix (`LTI.SchurStable` form) for stability, a real eigenvalue for instability.
-* Cores: `BlockAveraging.fullN s d ω A_s A₁ ε` and `BlockAveraging.fullB … B ε`, `ω > 0`,
+* Cores: `BlockAveraging.fullN s d ω A_s A₁ ε` and `BlockAveraging.fullN … B 0 ε`, `ω > 0`,
   `T = 2π/ω`, the critical pair on the first-order boundary with positive first-order damping
   (`s > 0`, resp. `s − a > 0`). `effSecond` is stated through the clamped standard forms
-  `BlockAveraging.Fzc`, `FzcB` (equal to `Fz`, `FzB` on `[0, T]`).
-* Not covered: `BlockAveragingRemainder.fullR = fullB + ε² R_ε(t)` with a remainder that is only
+  `BlockAveraging.Fzc` (equal to `Fz` on `[0, T]`).
+* Not covered: `BlockAveraging.fullN` with a remainder `ε² R_ε(t)` that is only
   bounded: its contribution `T R̄_ε` to the `O(ε²)` term is not determined by those hypotheses, so
   the boundary is not decided there; closed forms of `N_eff` for particular cores are not derived.
   Both are taken up in `theorem/ParametricResonance/BlockRemainderSecond.lean` (an expanded
@@ -90,6 +90,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.BlockBoundary
 
 open Matrix Complex Set Filter Topology
+open Transform (complexSymm)
 open scoped Matrix.Norms.Operator
 open Boundary (mixedDet)
 
@@ -294,7 +295,7 @@ section TwoByTwo
   rw [Matrix.det_fin_two]
   have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
     rw [abs_mul, sq]
-    exact mul_le_mul (Averaging.entry_le_norm Z i j) (Averaging.entry_le_norm Z k l)
+    exact mul_le_mul (LTI.abs_entry_le_norm Z i j) (LTI.abs_entry_le_norm Z k l)
       (abs_nonneg _) (norm_nonneg _)
   calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
     _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
@@ -305,7 +306,7 @@ section TwoByTwo
     simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
   have h : ∀ i j k l, |M i j * Z k l| ≤ ‖M‖ * ‖Z‖ := fun i j k l => by
     rw [abs_mul]
-    exact mul_le_mul (Averaging.entry_le_norm M i j) (Averaging.entry_le_norm Z k l)
+    exact mul_le_mul (LTI.abs_entry_le_norm M i j) (LTI.abs_entry_le_norm Z k l)
       (abs_nonneg _) (norm_nonneg _)
   rw [e]
   have a1 := abs_le.mp (h 0 0 1 1)
@@ -568,7 +569,7 @@ complement `P + Q(μ I − S)⁻¹R` at `μ = −1`. -/
     rw [hε0]
     exact lt_min one_pos (lt_min (by positivity) (div_pos hTm (by linarith [hL0 0, hL0 b₁])))
   rw [hε0] at hε0pos
-  filter_upwards [BlockAveraging.eventually_lt_nhdsGT hε0pos] with ε ⟨hε, hεlt⟩
+  filter_upwards [Ioo_mem_nhdsGT hε0pos] with ε ⟨hε, hεlt⟩
   have hε1 : ε ≤ 1 := (hεlt.trans_le (min_le_left _ _)).le
   have hεη : ε < η / (C + 1) := hεlt.trans_le ((min_le_right _ _).trans (min_le_left _ _))
   have hεL : ε < -(T * m) / (L 0 + L b₁ + 1) :=
@@ -795,16 +796,16 @@ omit [Fintype Y] in
     (e2 : R.map (algebraMap ℝ ℂ) *ᵥ vc + S.map (algebraMap ℝ ℂ) *ᵥ vs = μ • vs) :
     (1 - θ) * ‖vs‖ ≤ σ * (a * ‖vc‖) := by
   have hSn' : ‖S.map (algebraMap ℝ ℂ) ^ n‖ ≤ θ := by
-    rw [← map_pow_real', BlockAveraging.norm_map_real]; exact hSn
+    rw [← map_pow_real', LTI.norm_map_algebraMap]; exact hSn
   have h := norm_le_of_pow_norm_le hSn' hμ vs
   have hw : μ • vs - S.map (algebraMap ℝ ℂ) *ᵥ vs = R.map (algebraMap ℝ ℂ) *ᵥ vc := by
     rw [← e2]; abel
   rw [hw] at h
-  simp only [BlockAveraging.norm_map_real] at h
+  simp only [LTI.norm_map_algebraMap] at h
   have hσ0 : 0 ≤ σ := (Finset.sum_nonneg fun j _ => pow_nonneg (norm_nonneg S) j).trans hσ
   refine h.trans (mul_le_mul hσ ?_ (norm_nonneg _) hσ0)
   refine (linfty_opNorm_mulVec _ _).trans ?_
-  rw [BlockAveraging.norm_map_real]
+  rw [LTI.norm_map_algebraMap]
   exact mul_le_mul_of_nonneg_right hR (norm_nonneg _)
 
 omit [DecidableEq Y] in
@@ -822,11 +823,11 @@ omit [DecidableEq Y] in
     abel
   have h1 : ‖(P + 1).map (algebraMap ℝ ℂ) *ᵥ vc‖ ≤ CP * ε * ‖vc‖ := by
     refine (linfty_opNorm_mulVec _ _).trans ?_
-    rw [BlockAveraging.norm_map_real]
+    rw [LTI.norm_map_algebraMap]
     exact mul_le_mul_of_nonneg_right hPn (norm_nonneg _)
   have h2 : ‖Q.map (algebraMap ℝ ℂ) *ᵥ vs‖ ≤ CQ * ε * (Ky * ε * ‖vc‖) := by
     refine (linfty_opNorm_mulVec _ _).trans ?_
-    rw [BlockAveraging.norm_map_real]
+    rw [LTI.norm_map_algebraMap]
     exact mul_le_mul hQn hvsb (norm_nonneg _) (by positivity)
   have h3 : CQ * ε * (Ky * ε * ‖vc‖) ≤ CQ * Ky * ε * ‖vc‖ := by
     have hε2 : ε ^ 2 ≤ ε := by nlinarith
@@ -865,7 +866,7 @@ omit [DecidableEq Y] in
     rw [norm_smul, show -1 - μ = -(1 + μ) by ring, norm_neg]
     have h1 : ‖(S - E).map (algebraMap ℝ ℂ) *ᵥ vs‖ ≤ C * ε * ‖vs‖ := by
       refine (linfty_opNorm_mulVec _ _).trans ?_
-      rw [BlockAveraging.norm_map_real]
+      rw [LTI.norm_map_algebraMap]
       exact mul_le_mul_of_nonneg_right hS (norm_nonneg _)
     calc ‖1 + μ‖ * ‖vs‖ + ‖(S - E).map (algebraMap ℝ ℂ) *ᵥ vs‖
         ≤ L1 * ε * ‖vs‖ + C * ε * ‖vs‖ :=
@@ -909,12 +910,12 @@ omit [DecidableEq Y] in
   have h1 : ‖(Q * NE⁻¹ * R - ε ^ 2 • (Q₁ * NE⁻¹ * R₁)).map (algebraMap ℝ ℂ) *ᵥ vc‖ ≤
       (C * KE * CR + ‖Q₁‖ * KE * C) * ε ^ 3 * ‖vc‖ := by
     refine (linfty_opNorm_mulVec _ _).trans ?_
-    rw [BlockAveraging.norm_map_real]
+    rw [LTI.norm_map_algebraMap]
     exact mul_le_mul_of_nonneg_right hD (norm_nonneg _)
   have h2 : ‖(Q * NE⁻¹).map (algebraMap ℝ ℂ) *ᵥ z‖ ≤
       CQ * ε * KE * ((L1 + C) * Ky * ε ^ 2 * ‖vc‖) := by
     refine (linfty_opNorm_mulVec _ _).trans ?_
-    rw [BlockAveraging.norm_map_real]
+    rw [LTI.norm_map_algebraMap]
     exact mul_le_mul ((linfty_opNorm_mul _ _).trans (mul_le_mul hQn hNEb (norm_nonneg _)
       (by positivity))) hzb (norm_nonneg _) (by positivity)
   refine (norm_add_le _ _).trans ?_
@@ -961,7 +962,7 @@ omit [DecidableEq Y] in
   have h1 : ‖(P + 1 + (ε * T) • M + ε ^ 2 • N).map (algebraMap ℝ ℂ) *ᵥ vc‖ ≤
       C * ε ^ 3 * ‖vc‖ := by
     refine (linfty_opNorm_mulVec _ _).trans ?_
-    rw [BlockAveraging.norm_map_real]
+    rw [LTI.norm_map_algebraMap]
     exact mul_le_mul_of_nonneg_right hP (norm_nonneg _)
   have e : (C + Kw) * ε ^ 3 * ‖vc‖ = C * ε ^ 3 * ‖vc‖ + Kw * ε ^ 3 * ‖vc‖ := by ring
   rw [e]
@@ -1033,7 +1034,7 @@ an eigenvector whose stable part is `(μ I − S)⁻¹ R x = O(ε)`; the critica
     rw [hε0]
     exact lt_min one_pos (lt_min (by positivity) (lt_min (by positivity)
       (lt_min (by positivity) (by positivity))))
-  filter_upwards [BlockAveraging.eventually_lt_nhdsGT hε0pos] with ε ⟨hε, hεlt⟩
+  filter_upwards [Ioo_mem_nhdsGT hε0pos] with ε ⟨hε, hεlt⟩
   rw [hε0] at hεlt
   have hε1 : ε ≤ 1 := (hεlt.trans_le (min_le_left _ _)).le
   have hεa : ε < η / (C + 1) := hεlt.trans_le ((min_le_right _ _).trans (min_le_left _ _))
@@ -1145,7 +1146,13 @@ an eigenvector whose stable part is `(μ I − S)⁻¹ R x = O(ε)`; the critica
             mul_le_mul_of_nonneg_left hBv (by positivity)
         _ = K9 * ε ^ 4 * ‖vc‖ := by rw [hK9]; ring
     exact le_of_mul_le_mul_right h' hvcpos
-  rw [BlockAveraging.det_smul_one_add] at hdetB
+  have hdetν : ((1 + μ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) +
+      ((1 : ℝ) : ℂ) • Br.map (algebraMap ℝ ℂ)).det =
+      (1 + μ) ^ 2 + ((1 * Br.trace : ℝ) : ℂ) * (1 + μ) + ((1 ^ 2 * Br.det : ℝ) : ℂ) := by
+    rw [Averaging.det_smul_one_add]
+    simp [Matrix.trace_fin_two, Matrix.det_fin_two]
+    ring
+  rw [hdetν] at hdetB
   have htrB : 1 * Br.trace = -(ε * α) + ε ^ 2 * n₁ := by
     rw [hBr, hα, hn₁, Matrix.trace_add, Matrix.trace_smul, Matrix.trace_smul, smul_eq_mul,
       smul_eq_mul]
@@ -1172,8 +1179,8 @@ section Core
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 open TwoToOne (left right)
-open _root_.powerlib.ParametricResonance.NormalForm (rot)
-open BlockAveraging (fullN Fzc FzcB fullB expS Psi shiftRe shiftIm)
+open Transform (rot)
+open BlockAveraging (fullN Fzc expS Psi shiftRe shiftIm)
 
 /-- The effective second-order matrix of a block standard form `F` over `[0, T]` with stable
 one-period map `E`: `N_eff = (N₂)₁₁ + Q₁ (I + E)⁻¹ R₁` with `Q₁ = −T F̄₁₂`, `R₁ = T E F̄₂₁`, i.e.
@@ -1336,12 +1343,12 @@ inside the unit circle and `< 0` a multiplier outside, for all small `ε > 0`. -
   obtain ⟨C, hC, hblk⟩ := frame_blocks_two (E := E) hT hF hM0 hM
   refine ⟨fun hmix => ?_, fun hmix => ?_⟩
   · have h := block_boundary_stable hT hρ hdet htr hC hmix
-    filter_upwards [h, BlockAveraging.eventually_lt_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
+    filter_upwards [h, Ioo_mem_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
     obtain ⟨hP, hQ, hR, hS⟩ := hblk ε hε0 hε1.le
     rw [hmono ε hε0 hε1.le]
     exact hε _ _ _ _ hP hQ hR hS
   · have h := block_boundary_unstable hT hρ hdet htr hC hmix
-    filter_upwards [h, BlockAveraging.eventually_lt_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
+    filter_upwards [h, Ioo_mem_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
     obtain ⟨hP, hQ, hR, hS⟩ := hblk ε hε0 hε1.le
     obtain ⟨ν, hν, hdetν⟩ := hε _ _ _ _ hP hQ hR hS
     refine ⟨ν, ?_, ?_⟩
@@ -1367,7 +1374,7 @@ inside the unit circle and `< 0` a multiplier outside, for all small `ε > 0`. -
   have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
   rw [BlockAveraging.Psi, h]
   congr 1
-  simp [rot]
+  simp [Transform.rot_eq_cos_add_sin_J]
 
 omit [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem psi_mul_blocks (E : Matrix Y Y ℝ)
@@ -1386,39 +1393,44 @@ critical block of the block standard form `F_z = BlockAveraging.Fzc` plus the Sc
 correction `−T² F̄₁₂ (I + E)⁻¹ E F̄₂₁` through the stable block, `E = e^{TA_s}`):
 `mixedDet(M, N_eff) > 0` gives all Floquet multipliers inside the unit circle and
 `mixedDet(M, N_eff) < 0` Floquet instability, for all small `ε > 0`. The verdict is a function of
-the model data `A₀ = diag(base, A_s)` and `A₁` alone. -/
+the model data `A₀ = diag(complexSymm, A_s)` and `A₁` alone. -/
 @[tmio T, powerlib_foundation] theorem averagingN_boundary {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hs : 0 < s)
     (hb : s ^ 2 + d ^ 2 = ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
     (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
     (0 < mixedDet (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2))
-        (effSecond (Fzc s d ω (2 * Real.pi / ω) As A) (2 * Real.pi / ω) (expS As (2 * Real.pi / ω))) →
+        (effSecond (Fzc s d ω (2 * Real.pi / ω) As A 0) (2 * Real.pi / ω)
+          (expS As (2 * Real.pi / ω))) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (fullN s d ω As A ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v =
-          μ • v → ‖μ‖ < 1) ∧
+        (Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (mixedDet (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2))
-          (effSecond (Fzc s d ω (2 * Real.pi / ω) As A) (2 * Real.pi / ω)
+          (effSecond (Fzc s d ω (2 * Real.pi / ω) As A 0) (2 * Real.pi / ω)
             (expS As (2 * Real.pi / ω))) < 0 →
-        ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (fullN s d ω As A ε) (2 * Real.pi / ω)) := by
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω)) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A
-  have hF11 := BlockAveraging.average_toBlocks₁₁ s d hω As A
+  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A 0
+  have hF11 := BlockAveraging.average_toBlocks₁₁ s d hω As A 0
+  simp only [BlockAveraging.shiftRe_zero, BlockAveraging.shiftIm_zero, sub_zero] at hF11
   have hdet : (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2)).det = 0 := by
     rw [det_slowFlowMatrix, ← hb]; ring
   have htr : (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2)).trace < 0 := by
     rw [trace_slowFlowMatrix]; linarith
   rw [← hF11] at hdet htr ⊢
-  exact frame_boundary hT (BlockAveraging.continuous_Fzc s d ω _ As A) hM0 hM hρ
+  exact frame_boundary hT (BlockAveraging.continuous_Fzc s d ω _ As A 0) hM0 hM hρ
     (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A ε,
-        psi_period hω, psi_mul_blocks, Periodic.monodromy, zero_add]) hdet htr
+      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A 0 0 ε
+          continuous_const]
+      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
+      rw [psi_period hω, psi_mul_blocks, Periodic.monodromy, zero_add]) hdet htr
 
 /-- **The `n`-state core with a first-order shift, on its boundary.** The same decision for
-`BlockAveraging.fullB s d ω A_s A₁ B ε = fullN + ε B` (a constant `O(ε)` perturbation `B` of the
+`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (a constant `O(ε)` perturbation `B` of the
 state matrix in modal coordinates: the physical damping and detuning of `A₀(ε) = A₀c + εA₀'`),
 whose first-order slow flow is `slowFlowMatrix (s − a) (d − b) (g/2)` (`a + jb` the first-order
 eigenvalue shift of `B`, `BlockAveraging.shiftRe`, `shiftIm`), on its boundary
-`(s − a)² + (d − b)² = |g/2|²`, `s − a > 0`, with the standard form `BlockAveraging.FzcB`. -/
+`(s − a)² + (d − b)² = |g/2|²`, `s − a > 0`, with the standard form `BlockAveraging.Fzc`. -/
 @[tmio T, powerlib_foundation] theorem averagingB_boundary {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (hs : 0 < s - shiftRe B)
@@ -1427,20 +1439,20 @@ eigenvalue shift of `B`, `BlockAveraging.shiftRe`, `shiftIm`), on its boundary
     (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
     (0 < mixedDet (slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
           (Element.pump A.toBlocks₁₁ left right / 2))
-        (effSecond (FzcB s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
+        (effSecond (Fzc s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
           (expS As (2 * Real.pi / ω))) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (fullB s d ω As A B ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ
+        (Periodic.monodromy (fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ
           v = μ • v → ‖μ‖ < 1) ∧
       (mixedDet (slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
             (Element.pump A.toBlocks₁₁ left right / 2))
-          (effSecond (FzcB s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
+          (effSecond (Fzc s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
             (expS As (2 * Real.pi / ω))) < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (fullB s d ω As A B ε) (2 * Real.pi / ω)) := by
+          Periodic.FloquetUnstable (fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_FzcB s d ω hT.le As A B
-  have hF11 := BlockAveraging.average_toBlocks₁₁_B s d hω As A B
+  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
+  have hF11 := BlockAveraging.average_toBlocks₁₁ s d hω As A B
   have hdet : (slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
       (Element.pump A.toBlocks₁₁ left right / 2)).det = 0 := by
     rw [det_slowFlowMatrix, ← hb]; ring
@@ -1448,10 +1460,12 @@ eigenvalue shift of `B`, `BlockAveraging.shiftRe`, `shiftIm`), on its boundary
       (Element.pump A.toBlocks₁₁ left right / 2)).trace < 0 := by
     rw [trace_slowFlowMatrix]; linarith
   rw [← hF11] at hdet htr ⊢
-  exact frame_boundary hT (BlockAveraging.continuous_FzcB s d ω _ As A B) hM0 hM hρ
+  exact frame_boundary hT (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM hρ
     (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullB s d ω hT.le As A B ε,
-        psi_period hω, psi_mul_blocks, Periodic.monodromy, zero_add]) hdet htr
+      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
+          continuous_const]
+      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
+      rw [psi_period hω, psi_mul_blocks, Periodic.monodromy, zero_add]) hdet htr
 
 end Core
 

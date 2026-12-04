@@ -9,20 +9,22 @@ therefore uses the basis-free condition `ρ(e^{TA_s}) < 1` instead.
 
 Scope.
 * Real `2 × 2` blocks, operator `∞`-norm (`Matrix.Norms.Operator`); the damped rotation block
-  `A_s = base(σ, β)` of `TwoToOne`; real changes of basis `S` with `det S` a unit.
+  `A_s = complexSymm(−σ, β)` (the real form of `−σ + jβ`); real changes of basis `S` with
+  `det S` a unit.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
-统一元素级比较：A₀、A₁ 与 Γ") §2.2 (the stable remainder of first-order averaging). The counterexample concerns a
-hypothesis of the formalization, not a claim of the report.
+统一元素级比较：A₀、A₁ 与 Γ") §2.2 (the stable remainder of first-order averaging). The counterexample
+concerns a hypothesis of the formalization, not a claim of the report.
 
 Results.
-* `row_sum_le_norm`, `one_le_norm_of_trace_det` — a real `2 × 2` `N` with `tr N > 1` and
-  `det N > 1 − tr N + (tr N)²/2` has `‖N‖∞ ≥ 1`.
-* `expS_base`, `expS_conj` — `e^{t base(σ, β)} = e^{−σt} R(βt)` and `e^{t S⁻¹AS} = S⁻¹ e^{tA} S`.
+* `row_sum_le_norm` (`linfty_opNorm_def`), `one_le_norm_of_trace_det` — a real `2 × 2` `N` with
+  `tr N > 1` and `det N > 1 − tr N + (tr N)²/2` has `‖N‖∞ ≥ 1`.
+* `expS_complexSymm` — `e^{t complexSymm(−σ, β)} = e^{−σt} R(βt)`; a change of basis acts on
+  `e^{tA}` by Mathlib's `Matrix.exp_conj'`.
 * `no_contracting_basis` — with `βT = π/4` and `e^{−σT}√2 > 1`, `‖e^{T S⁻¹A_sS}‖∞ ≥ 1` for every
   real basis `S` (trace and determinant do not depend on `S`).
-* `spectralRadius_expS_base` — for `σT > 0` the same block has every eigenvalue of `e^{TA_s}` of
-  modulus `e^{−σT} < 1`.
+* `spectralRadius_expS_complexSymm` — for `σT > 0` the same block has every eigenvalue of
+  `e^{TA_s}` of modulus `e^{−σT} < 1`.
 
 Corrections.
 The hypothesis `‖e^{TA_s}‖∞ < 1` used earlier in the formalization depends on the basis and can
@@ -36,28 +38,17 @@ noncomputable section
 namespace powerlib.ParametricResonance.StableBlockNorm
 open Matrix
 open scoped Matrix.Norms.Operator
-open TwoToOne (base)
-open _root_.powerlib.ParametricResonance.NormalForm (rot quarter)
+open Transform (complexSymm rot J)
 open BlockAveraging (expS)
 
 /-- A row sum is bounded by the `∞`-operator norm. -/
 @[tmio T, powerlib_foundation] theorem row_sum_le_norm (N : Matrix (Fin 2) (Fin 2) ℝ) (i : Fin 2) :
     |N i 0| + |N i 1| ≤ ‖N‖ := by
-  set v : Fin 2 → ℝ := fun j => if 0 ≤ N i j then 1 else -1 with hv
-  have hsign : ∀ a : ℝ, a * (if 0 ≤ a then 1 else -1) = |a| := by
-    intro a; split_ifs with h
-    · simp [abs_of_nonneg h]
-    · simp [abs_of_neg (not_le.1 h)]
-  have hvn : ‖v‖ ≤ 1 := by
-    refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun j => ?_
-    simp only [hv]; split_ifs <;> simp
-  have h1 : (N *ᵥ v) i = |N i 0| + |N i 1| := by
-    simp only [mulVec, dotProduct, Fin.sum_univ_two, hv, hsign]
-  calc |N i 0| + |N i 1| = (N *ᵥ v) i := h1.symm
-    _ ≤ ‖N *ᵥ v‖ := (le_abs_self _).trans (by
-        have := norm_le_pi_norm (N *ᵥ v) i; rwa [Real.norm_eq_abs] at this)
-    _ ≤ ‖N‖ * ‖v‖ := linfty_opNorm_mulVec _ _
-    _ ≤ ‖N‖ := by nlinarith [norm_nonneg N, norm_nonneg v]
+  rw [linfty_opNorm_def]
+  have h := Finset.le_sup (f := fun i => ∑ j, ‖N i j‖₊) (Finset.mem_univ i)
+  have e : ((∑ j, ‖N i j‖₊ : NNReal) : ℝ) = |N i 0| + |N i 1| := by simp [Fin.sum_univ_two]
+  rw [← e]
+  exact_mod_cast h
 
 /-- A real `2 × 2` matrix with `tr N > 1` and `det N > 1 − tr N + (tr N)²/2` has `‖N‖∞ ≥ 1`. -/
 @[tmio T, powerlib_foundation] theorem one_le_norm_of_trace_det {N : Matrix (Fin 2) (Fin 2) ℝ}
@@ -82,12 +73,12 @@ open BlockAveraging (expS)
     exact h1.trans (mul_le_mul hb hc (abs_nonneg _) (by linarith [le_abs_self (N 0 0)]))
   nlinarith [sq_nonneg (N 0 0 - N 1 1)]
 
-/-- `e^{t base(σ, β)} = e^{−σt} R(βt)`. -/
-@[tmio T, powerlib_foundation] theorem expS_base (σ β t : ℝ) :
-    expS (base σ β) t = Real.exp (-(σ * t)) • rot (β * t) := by
-  refine (ForcedOrbit.eq_expS_of_hasDerivAt (Z := Fin 2) (B := base σ β)
+/-- `e^{t complexSymm(−σ, β)} = e^{−σt} R(βt)`. -/
+@[tmio T, powerlib_foundation] theorem expS_complexSymm (σ β t : ℝ) :
+    expS (complexSymm (-σ) β) t = Real.exp (-(σ * t)) • rot (β * t) := by
+  refine (ForcedOrbit.eq_expS_of_hasDerivAt (Z := Fin 2) (B := complexSymm (-σ) β)
     (Yf := fun t => Real.exp (-(σ * t)) • rot (β * t)) (fun t => ?_) ?_ t).symm
-  · have hr := _root_.powerlib.ParametricResonance.NormalForm.hasDerivAt_rot (2 * β) t
+  · have hr := NormalForm.hasDerivAt_rot (2 * β) t
     have e : (fun t => rot (2 * β * t / 2)) = fun t => rot (β * t) := by
       funext t; congr 1; ring
     rw [e] at hr
@@ -95,39 +86,34 @@ open BlockAveraging (expS)
       have := ((hasDerivAt_id t).const_mul σ).neg.exp
       simpa using this
     refine (he.smul hr).congr_deriv ?_
-    have hb : base σ β = -σ • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β • quarter := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [base, quarter]
+    have hb : complexSymm (-σ) β = -σ • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β • J := by
+      ext i j; fin_cases i <;> fin_cases j <;> simp [complexSymm, J]
     rw [hb, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
     rw [show (2 * β / 2) = β by ring, show 2 * β * t / 2 = β * t by ring]
     module
-  · simp [rot]
+  · simp
 
-/-- `e^{t S⁻¹ A S} = S⁻¹ e^{tA} S`. -/
-@[tmio T, powerlib_foundation] theorem expS_conj (A S : Matrix (Fin 2) (Fin 2) ℝ) (hS : IsUnit S.det)
-    (t : ℝ) : expS (S⁻¹ * A * S) t = S⁻¹ * expS A t * S := by
-  refine (ForcedOrbit.eq_expS_of_hasDerivAt (Z := Fin 2) (B := S⁻¹ * A * S)
-    (Yf := fun t => S⁻¹ * expS A t * S) (fun t => ?_) ?_ t).symm
-  · refine (((BlockAveraging.hasDerivAt_expS A t).const_mul S⁻¹).mul_const S).congr_deriv ?_
-    calc S⁻¹ * (expS A t * A) * S = S⁻¹ * (expS A t * (S * S⁻¹) * A * S) := by
-          rw [Matrix.mul_nonsing_inv _ hS, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-      _ = _ := by simp only [Matrix.mul_assoc]
-  · simp [ForcedOrbit.expS_zero, Matrix.nonsing_inv_mul _ hS]
-
-/-- The block `A_s = base(σ, β)` with `βT = π/4` and `e^{−σT} √2 > 1`: in **every** real basis
-`S` the `∞`-operator norm of `e^{T S⁻¹A_sS}` is at least one. -/
+/-- The block `A_s = complexSymm(−σ, β)` with `βT = π/4` and `e^{−σT} √2 > 1`: in **every** real
+basis `S` the `∞`-operator norm of `e^{T S⁻¹A_sS}` is at least one. -/
 @[tmio T, powerlib_foundation] theorem no_contracting_basis {σ β T : ℝ} (hβ : β * T = Real.pi / 4)
     (hr : 1 < Real.exp (-(σ * T)) * Real.sqrt 2) (S : Matrix (Fin 2) (Fin 2) ℝ)
-    (hS : IsUnit S.det) : 1 ≤ ‖expS (S⁻¹ * base σ β * S) T‖ := by
-  rw [expS_conj _ _ hS, expS_base, hβ]
+    (hS : IsUnit S.det) : 1 ≤ ‖expS (S⁻¹ * complexSymm (-σ) β * S) T‖ := by
+  have hconj : expS (S⁻¹ * complexSymm (-σ) β * S) T =
+      S⁻¹ * expS (complexSymm (-σ) β) T * S := by
+    rw [expS, expS, show T • (S⁻¹ * complexSymm (-σ) β * S) = S⁻¹ * (T • complexSymm (-σ) β) * S
+      by rw [Matrix.mul_smul, Matrix.smul_mul],
+      Matrix.exp_conj' S _ ((Matrix.isUnit_iff_isUnit_det S).2 hS)]
+  rw [hconj, expS_complexSymm, hβ]
   set r := Real.exp (-(σ * T)) with hrd
   have h2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
   have htr : (S⁻¹ * (r • rot (Real.pi / 4)) * S).trace = r * Real.sqrt 2 := by
     rw [Matrix.trace_mul_cycle, Matrix.mul_nonsing_inv _ hS, Matrix.one_mul]
-    simp [rot, quarter, trace_fin_two, Real.cos_pi_div_four, Real.sin_pi_div_four]
+    simp [rot, trace_fin_two, Real.cos_pi_div_four, Real.sin_pi_div_four]
+    ring
   have hdet : (S⁻¹ * (r • rot (Real.pi / 4)) * S).det = r ^ 2 := by
     rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_nonsing_inv, mul_comm, ← mul_assoc,
       Ring.mul_inverse_cancel _ hS, one_mul]
-    simp [rot, quarter, det_fin_two, Real.cos_pi_div_four, Real.sin_pi_div_four]
+    simp [rot, det_fin_two, Real.cos_pi_div_four, Real.sin_pi_div_four]
     nlinarith [h2]
   refine one_le_norm_of_trace_det (by rw [htr]; linarith) ?_
   rw [htr, hdet]
@@ -135,25 +121,23 @@ open BlockAveraging (expS)
 
 /-- The same block is spectrally contracting when `σ T > 0`: every eigenvalue of `e^{TA_s}` has
 modulus `e^{−σT} < 1` (`e^{4TA_s} = −e^{−4σT} I`). -/
-@[tmio T, powerlib_foundation] theorem spectralRadius_expS_base {σ β T : ℝ} (hβ : β * T = Real.pi / 4)
-    (hσ : 0 < σ * T) :
-    spectralRadius ℂ ((expS (base σ β) T).map (algebraMap ℝ ℂ)) < 1 := by
+@[tmio T, powerlib_foundation] theorem spectralRadius_expS_complexSymm {σ β T : ℝ}
+    (hβ : β * T = Real.pi / 4) (hσ : 0 < σ * T) :
+    spectralRadius ℂ ((expS (complexSymm (-σ) β) T).map (algebraMap ℝ ℂ)) < 1 := by
   rw [← LTI.schurStable_iff_spectralRadius_lt_one]
   intro μ v hv heq
-  have h4 : expS (base σ β) T ^ 4 = (-Real.exp (-(4 * (σ * T)))) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-    have e : expS (base σ β) T ^ 4 = expS (base σ β) (T + T + T + T) := by
-      rw [← ForcedOrbit.expS_add, ← ForcedOrbit.expS_add, ← ForcedOrbit.expS_add]
+  have h4 : expS (complexSymm (-σ) β) T ^ 4 =
+      (-Real.exp (-(4 * (σ * T)))) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+    have e : expS (complexSymm (-σ) β) T ^ 4 = expS (complexSymm (-σ) β) (T + T + T + T) := by
+      have h : ∀ a b, expS (complexSymm (-σ) β) a * expS (complexSymm (-σ) β) b =
+          expS (complexSymm (-σ) β) (a + b) := fun a b => (Averaging.exp_add_smul _ a b).symm
+      rw [← h, ← h, ← h]
       simp [pow_succ, Matrix.mul_assoc]
-    rw [e, expS_base, show β * (T + T + T + T) = Real.pi by linarith]
+    rw [e, expS_complexSymm, show β * (T + T + T + T) = Real.pi by linarith, Transform.rot_pi]
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [rot, quarter] <;> ring_nf
+    fin_cases i <;> fin_cases j <;> simp <;> ring_nf
   have hv4 := Linear.mulVec_pow_of_eigen heq 4
-  have hmp : ((expS (base σ β) T).map (algebraMap ℝ ℂ)) ^ 4 =
-      ((expS (base σ β) T) ^ 4).map (algebraMap ℝ ℂ) := by
-    have h := (RingHom.mapMatrix (algebraMap ℝ ℂ) :
-      Matrix (Fin 2) (Fin 2) ℝ →+* Matrix (Fin 2) (Fin 2) ℂ).map_pow (expS (base σ β) T) 4
-    simpa [RingHom.mapMatrix_apply] using h.symm
-  rw [hmp, h4] at hv4
+  rw [← Matrix.map_pow, h4] at hv4
   have hm : ((-Real.exp (-(4 * (σ * T)))) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).map
       (algebraMap ℝ ℂ) *ᵥ v = ((-Real.exp (-(4 * (σ * T))) : ℝ) : ℂ) • v := by
     rw [show ((-Real.exp (-(4 * (σ * T)))) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).map

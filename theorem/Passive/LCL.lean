@@ -83,6 +83,7 @@ noncomputable section
 namespace powerlib.Passive.LCL
 
 open Matrix LinearSystems TMIO
+open powerlib.SpecialFunctions (Positive)
 
 /-- The circuit parameters: the two inductive branches and the lossless shunt capacitor. -/
 @[ext] structure Circuit where
@@ -96,37 +97,37 @@ open Matrix LinearSystems TMIO
   capacitor_noInd : capacitor.Γ = 0
 
 /-- The capacitance, as a positive scaling factor. -/
-def Circuit.capacitance (m : Circuit) : RL.Positive := ⟨m.capacitor.C, m.capacitance_pos⟩
+def Circuit.capacitance (m : Circuit) : Positive := ⟨m.capacitor.C, m.capacitance_pos⟩
 
 /-- The circuit with branches `first`, `second` and capacitance `C`. -/
-def Circuit.ofParams (first second : RL.Impedance) (C : RL.Positive) : Circuit :=
+def Circuit.ofParams (first second : RL.Impedance) (C : Positive) : Circuit :=
   ⟨first, second, ⟨0, C.val, 0⟩, C.property, rfl, rfl⟩
 
 @[tmio M, simp, powerlib_domain] theorem Circuit.first_ofParams (first second : RL.Impedance)
-    (C : RL.Positive) : (Circuit.ofParams first second C).first = first := rfl
+    (C : Positive) : (Circuit.ofParams first second C).first = first := rfl
 
 @[tmio M, simp, powerlib_domain] theorem Circuit.second_ofParams (first second : RL.Impedance)
-    (C : RL.Positive) : (Circuit.ofParams first second C).second = second := rfl
+    (C : Positive) : (Circuit.ofParams first second C).second = second := rfl
 
 @[tmio M, simp, powerlib_domain] theorem Circuit.capacitance_ofParams (first second : RL.Impedance)
-    (C : RL.Positive) : (Circuit.ofParams first second C).capacitance = C := rfl
+    (C : Positive) : (Circuit.ofParams first second C).capacitance = C := rfl
 
 /-- The state-space parameters. -/
 @[ext] structure StateSpace where
   first : RL.StateSpace
   second : RL.StateSpace
-  capacitorGain : RL.Positive
+  capacitorGain : Positive
 
 /-- The Agda-generated conversion from circuit to state-space parameters. -/
 def toStateSpace (m : Circuit) : StateSpace :=
-  let y := generated.convertLCL (fun a (b : RL.Positive) => a * b.val) RL.reciprocal
+  let y := generated.convertLCL (fun a (b : Positive) => a * b.val) RL.reciprocal
     (((m.first.resistance, m.first.inductance), (m.second.resistance, m.second.inductance)),
       m.capacitance)
   ⟨⟨y.1.1.1, y.1.1.2⟩, ⟨y.1.2.1, y.1.2.2⟩, y.2⟩
 
 /-- The same generated conversion, back to circuit parameters. -/
 def toCircuit (m : StateSpace) : Circuit :=
-  let y := generated.convertLCL (fun a (b : RL.Positive) => a * b.val) RL.reciprocal
+  let y := generated.convertLCL (fun a (b : Positive) => a * b.val) RL.reciprocal
     (((m.first.decay, m.first.inputGain), (m.second.decay, m.second.inputGain)),
       m.capacitorGain)
   Circuit.ofParams (RL.Impedance.ofParams y.1.1.1 y.1.1.2) (RL.Impedance.ofParams y.1.2.1 y.1.2.2)

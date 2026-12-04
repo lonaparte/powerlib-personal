@@ -113,7 +113,7 @@ then `p₁ = p₂` (both are `∏ (X − z)` over the roots of `p₁ q₁` in `U
     (h : ∀ᶠ ε in 𝓝[>] (0 : ℝ), |a + b * ε + c * ε ^ 2| ≤ K * ε ^ 3) :
     a = 0 ∧ b = 0 ∧ c = 0 := by
   have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), |a + b * ε + c * ε ^ 2| ≤ K * ε ^ 3 ∧ 0 < ε ∧ ε < 1 := by
-    filter_upwards [h, BlockAveraging.eventually_lt_nhdsGT one_pos] with ε h1 h2
+    filter_upwards [h, Ioo_mem_nhdsGT one_pos] with ε h1 h2
     exact ⟨h1, h2⟩
   have ha : a = 0 := by
     refine eq_zero_of_abs_le_mul (L := |K| + |b| + |c|) ?_
@@ -165,14 +165,14 @@ section TwoByTwo
 @[tmio T, powerlib_foundation] private theorem abs_trace_le (R : Matrix (Fin 2) (Fin 2) ℝ) :
     |R.trace| ≤ 2 * ‖R‖ := by
   rw [Matrix.trace_fin_two]
-  have h0 := abs_le.mp (Averaging.entry_le_norm R 0 0)
-  have h1 := abs_le.mp (Averaging.entry_le_norm R 1 1)
+  have h0 := abs_le.mp (LTI.abs_entry_le_norm R 0 0)
+  have h1 := abs_le.mp (LTI.abs_entry_le_norm R 1 1)
   rw [abs_le]; constructor <;> linarith
 
 @[tmio T, powerlib_foundation] private theorem abs_mul_entry_le (X R : Matrix (Fin 2) (Fin 2) ℝ)
     (i j k l : Fin 2) : |X i j * R k l| ≤ ‖X‖ * ‖R‖ := by
   rw [abs_mul]
-  exact mul_le_mul (Averaging.entry_le_norm X i j) (Averaging.entry_le_norm R k l) (abs_nonneg _)
+  exact mul_le_mul (LTI.abs_entry_le_norm X i j) (LTI.abs_entry_le_norm R k l) (abs_nonneg _)
     (norm_nonneg _)
 
 @[tmio T, powerlib_foundation] private theorem abs_det_le (R : Matrix (Fin 2) (Fin 2) ℝ) :
@@ -259,7 +259,7 @@ determinant (to `ε⁴`) of `−P − I` carry agree: `tr M = tr M'`, `det M = d
       |ε ^ 2 * (T ^ 2 * (M.det - M'.det)) + ε ^ 3 * (T * (mixedDet M N - mixedDet M' N')) +
         ε ^ 4 * ((N.det + T * mixedDet M N₃) - (N'.det + T * mixedDet M' N₃')) +
         ε ^ 5 * (mixedDet N N₃ - mixedDet N' N₃') + ε ^ 6 * (N₃.det - N₃'.det)| ≤ Kd * ε ^ 5 := by
-    filter_upwards [h, BlockAveraging.eventually_lt_nhdsGT one_pos] with ε ⟨P, P', hP, hP', htr,
+    filter_upwards [h, Ioo_mem_nhdsGT one_pos] with ε ⟨P, P', hP, hP', htr,
       hdet⟩ ⟨h0, h1⟩
     refine ⟨h0, h1, ?_, ?_⟩
     · set X := (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃ with hX
@@ -388,7 +388,7 @@ variable {Y Y' : Type*} [Fintype Y] [DecidableEq Y] [Fintype Y'] [DecidableEq Y'
     rw [hmap, Matrix.add_mulVec, Matrix.one_mulVec, hBv, add_smul, one_smul]
   have hvn : 0 < ‖v‖ := norm_pos_iff.mpr hv
   have h := linfty_opNorm_mulVec ((B + 1).map (algebraMap ℝ ℂ)) v
-  rw [hev, norm_smul, BlockAveraging.norm_map_real] at h
+  rw [hev, norm_smul, LTI.norm_map_algebraMap] at h
   exact le_of_mul_le_mul_right h hvn
 
 set_option maxHeartbeats 2000000 in
@@ -456,7 +456,7 @@ same trace and determinant; `coefficients_unique`.) -/
     refine lt_min one_pos (lt_min (by positivity) (lt_min (by positivity) ?_))
     exact div_pos (by linarith) (by positivity)
   refine coefficients_unique (K := max K K') hT ?_
-  filter_upwards [h, hdec, hdec', BlockAveraging.eventually_lt_nhdsGT hδ0]
+  filter_upwards [h, hdec, hdec', Ioo_mem_nhdsGT hδ0]
     with ε hε hd hd' ⟨h0, hlt⟩
   obtain ⟨P, Q, R, S, P', Q', R', S', hP, hQ, hR, hS, hP', hQ', hR', hS', hchar⟩ := hε
   obtain ⟨X, hX, -, hSX, hcrit⟩ := hd P Q R S hP hQ hR hS
@@ -582,7 +582,7 @@ coefficient of the critical multiplier. (A sign change of `det(μI − (P − Q 
   have haL : a * L = 2 * (k * ct + C₅) + a := by
     rw [hL, mul_add, mul_div_cancel₀ _ ha0.ne', mul_one]
   refine ⟨L, hL0, ?_⟩
-  filter_upwards [hdec, BlockAveraging.eventually_lt_nhdsGT
+  filter_upwards [hdec, Ioo_mem_nhdsGT
     (show 0 < min 1 (a / ((k + L) ^ 2 + L * ct + 1)) from lt_min one_pos (by positivity))]
     with ε hε ⟨h0, hlt⟩
   intro P Q R S hP hQ hR hS

@@ -3,7 +3,7 @@ import theorem.ParametricResonance.BlockCoreClosedForm
 
 /-! # Block cores at third order: the harmonic recursion and the verdict in closed form
 
-On the first-order boundary of a block core `BlockAveraging.fullB 0 0 ω A_s A₁ B ε` where the
+On the first-order boundary of a block core `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` where the
 second-order quantity vanishes, `BlockThirdOrder.averagingB_boundary_third` decides by a
 combination of Picard integrals and `E = e^{TA_s}`. This file decides the same case by quantities
 in closed form, through an approximate critical Floquet subbundle built from harmonics.
@@ -23,7 +23,7 @@ in closed form, through an approximate critical Floquet subbundle built from har
   harmonics are odd, `Z(ε, T) = −Z(ε, 0)` (`zeta_antiperiodic`).
 * The real subbundle `X(ε, t) = realify (V Z)` (`n × 2`, `X r = V Z`) with the exponent matrix
   `G(ε) = realify2 (a(ε), b(ε)) = εG₁ + ε²G₂ + ε³G₃` (`G r = a r + b r̄`, `subG_eq`) satisfies
-  `X' = fullB(ε, t) X − X G + O(ε⁴)` (`subX_residual`); variation of constants along
+  `X' = fullN(ε, t) X − X G + O(ε⁴)` (`subX_residual`); variation of constants along
   `X(t)(I + tG + t²G²/2 + t³G³/6)` (`norm_sub_transition_le`, `ypoly`) gives
   `Φ X(ε, 0) = −X(ε, 0)(I + TG + T²G²/2 + T³G³/6) + O(ε⁴)` (`subX_monodromy`).
 * In the basis `[X(ε, 0) | ε e_y]` (`basisW`, `basis_conj`, `basis_estimates`; `X(ε, 0) = [I; 0] +
@@ -40,7 +40,7 @@ in closed form, through an approximate critical Floquet subbundle built from har
 Scope.
 * Generic: block cores on `Fin 2 ⊕ Y` (`Y` finite) with the critical pair `±jω/2` in real modal
   form, a stable block `A_s` with `ρ(e^{TA_s}) < 1` (`T = 2π/ω`, `ω > 0`), the modulation
-  `ε Re{A₁ e^{jωt}}` and the constant perturbation `εB` on all four blocks; `fullB` with
+  `ε Re{A₁ e^{jωt}}` and the constant perturbation `εB` on all four blocks; `fullN` with
   `s = d = 0` (damping and detuning belong to `B`; `fullB_sd`, `core_third_order_sd` for the
   general cores); statements for all sufficiently small `ε > 0`.
 * The first-order data are `a₁ = u B₁₁ r` (the shift `BlockAveraging.shiftRe B + j shiftIm B`) and
@@ -109,6 +109,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.BlockThirdOrderClosedForm
 
 open Matrix Complex Set Filter Topology
+open Transform (complexSymm)
 open scoped Matrix.Norms.Operator
 open Boundary (mixedDet)
 
@@ -925,7 +926,7 @@ omit [DecidableEq Y] in
   simp [mixedDet, realify2]; ring
 
 
-/-- **The harmonic data of a core** `BlockAveraging.fullB 0 0 ω A_s A₁ B ε`: `ν = ω/2`, the modal
+/-- **The harmonic data of a core** `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε`: `ν = ω/2`, the modal
 matrices `C = U B V`, `A₊ = U (A₁/2) V`, `A₋ = U (Ā₁/2) V` (`U = modU`, `V = modV`). -/
 def coreData (ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) : HData Y :=
@@ -948,7 +949,7 @@ omit [Fintype Y] [DecidableEq Y] in
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem modN_map (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (ω t : ℝ) :
-    (BlockAveraging.modN A ω t).map (algebraMap ℝ ℂ) =
+    (TwoToOne.modReal A ω t).map (algebraMap ℝ ℂ) =
       (1 / 2 : ℂ) • (Complex.exp (I * ((2 : ℤ) : ℂ) * ((ω / 2 : ℝ) : ℂ) * (t : ℂ)) • A +
         Complex.exp (I * ((-2 : ℤ) : ℂ) * ((ω / 2 : ℝ) : ℂ) * (t : ℂ)) • A.map star) := by
   have e1 : I * ((2 : ℤ) : ℂ) * ((ω / 2 : ℝ) : ℂ) * (t : ℂ) = ((ω * t : ℝ) : ℂ) * I := by
@@ -957,16 +958,16 @@ omit [Fintype Y] [DecidableEq Y] in
     push_cast; ring
   rw [e1, e2]
   ext i j
-  simp only [Matrix.map_apply, BlockAveraging.modN, Matrix.smul_apply, Matrix.add_apply,
+  simp only [Matrix.map_apply, TwoToOne.modReal, Matrix.smul_apply, Matrix.add_apply,
     smul_eq_mul]
   exact re_cos_sin (A i j) (ω * t)
 
 @[tmio T, powerlib_foundation] private theorem modal_base (ω : ℝ) (As : Matrix Y Y ℝ) :
-    modU * (fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As).map (algebraMap ℝ ℂ) * modV =
+    modU * (fromBlocks (complexSymm 0 (ω / 2)) 0 0 As).map (algebraMap ℝ ℂ) * modV =
       (coreData ω As 0 0).Λ := by
-  have hb : (TwoToOne.base 0 (ω / 2)).map (algebraMap ℝ ℂ) =
+  have hb : (complexSymm 0 (ω / 2)).map (algebraMap ℝ ℂ) =
       !![0, -((ω / 2 : ℝ) : ℂ); ((ω / 2 : ℝ) : ℂ), 0] := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [TwoToOne.base]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [complexSymm]
   have h : !![(1 / 2 : ℂ), I / 2; 1 / 2, -(I / 2)] *
       !![0, -((ω / 2 : ℝ) : ℂ); ((ω / 2 : ℝ) : ℂ), 0] * !![1, 1; -I, I] =
       !![I * ((ω / 2 : ℝ) : ℂ), 0; 0, -(I * ((ω / 2 : ℝ) : ℂ))] := by
@@ -977,18 +978,19 @@ omit [Fintype Y] [DecidableEq Y] in
     Matrix.map_zero _ (map_zero _), hb, h]
   rfl
 
-/-- **The core in modal coordinates**: `U fullB(ε, t) V = Λ + ε C(t)`. -/
+/-- **The core in modal coordinates**: `U fullN(ε, t) V = Λ + ε C(t)`. -/
 @[tmio T, powerlib_foundation] theorem fullB_modal (ω : ℝ) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε t : ℝ) :
-    modU * (BlockAveraging.fullB 0 0 ω As A B ε t).map (algebraMap ℝ ℂ) * modV =
+    modU * (BlockAveraging.fullN 0 0 ω As A B 0 ε t).map (algebraMap ℝ ℂ) * modV =
       (coreData ω As A B).Λ + (ε : ℂ) • (coreData ω As A B).modC t := by
-  have hmap : (BlockAveraging.fullB 0 0 ω As A B ε t).map (algebraMap ℝ ℂ) =
-      (fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As).map (algebraMap ℝ ℂ) +
-        (ε : ℂ) • ((BlockAveraging.modN A ω t).map (algebraMap ℝ ℂ) +
+  have hmap : (BlockAveraging.fullN 0 0 ω As A B 0 ε t).map (algebraMap ℝ ℂ) =
+      (fromBlocks (complexSymm 0 (ω / 2)) 0 0 As).map (algebraMap ℝ ℂ) +
+        (ε : ℂ) • ((TwoToOne.modReal A ω t).map (algebraMap ℝ ℂ) +
           B.map (algebraMap ℝ ℂ)) := by
     ext i j
-    simp only [BlockAveraging.fullB, BlockAveraging.fullN, mul_zero, sub_zero, Matrix.map_apply,
-      Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Complex.coe_algebraMap]
+    simp only [BlockAveraging.fullN, mul_zero, sub_zero, neg_zero, Pi.zero_apply, smul_zero,
+      add_zero, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
+      Complex.coe_algebraMap]
     push_cast
     ring
   have hΛ : (coreData ω As A B).Λ = (coreData ω As 0 0).Λ := rfl
@@ -1103,16 +1105,16 @@ def realV : (Fin 2 ⊕ Y → ℂ) →L[ℝ] Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ :=
     (HData.hasDerivAt_zeta (D := coreData ω As A B) hν hres ε t) :)
 
 /-- **The real residual of the subbundle**:
-`X' − fullB(ε, t) X + X G(ε) = realify (V (Z' − (Λ + εC(t))Z + a(ε)Z + b(ε)Z̄))`. -/
+`X' − fullN(ε, t) X + X G(ε) = realify (V (Z' − (Λ + εC(t))Z + a(ε)Z + b(ε)Z̄))`. -/
 @[tmio T, powerlib_foundation] theorem subX_residual (ε t : ℝ) :
-    subX' ω As A B ε t - BlockAveraging.fullB 0 0 ω As A B ε t * subX ω As A B ε t +
+    subX' ω As A B ε t - BlockAveraging.fullN 0 0 ω As A B 0 ε t * subX ω As A B ε t +
         subX ω As A B ε t * subG ω As A B ε =
       realify (modV *ᵥ ((coreData ω As A B).zeta' ε t -
         ((coreData ω As A B).Λ + (ε : ℂ) • (coreData ω As A B).modC t) *ᵥ
           (coreData ω As A B).zeta ε t + (coreData ω As A B).aE ε • (coreData ω As A B).zeta ε t +
         (coreData ω As A B).bE ε • cj ((coreData ω As A B).zeta ε t))) := by
   set D := coreData ω As A B
-  set F := BlockAveraging.fullB 0 0 ω As A B ε t
+  set F := BlockAveraging.fullN 0 0 ω As A B 0 ε t
   have hF : F.map (algebraMap ℝ ℂ) * modV = modV * (D.Λ + (ε : ℂ) • D.modC t) := by
     rw [← fullB_modal, ← Matrix.mul_assoc, ← Matrix.mul_assoc, modV_mul_modU, Matrix.one_mul]
   have h1 : F * subX ω As A B ε t =
@@ -1259,8 +1261,8 @@ omit [Fintype Y] [DecidableEq Y] in
       _ = 2 * (‖a‖ + ‖b‖) * ‖x‖ := by ring
 
 @[tmio T, powerlib_foundation] theorem norm_modN_le (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (ω t : ℝ) : ‖BlockAveraging.modN A ω t‖ ≤ ‖A‖ := by
-  rw [← BlockAveraging.norm_map_real, modN_map]
+    (ω t : ℝ) : ‖TwoToOne.modReal A ω t‖ ≤ ‖A‖ := by
+  rw [← LTI.norm_map_algebraMap, modN_map]
   have hs : ‖A.map star‖ = ‖A‖ := by
     simp only [linfty_opNorm_def, Matrix.map_apply, nnnorm_star]
   have e1 : ‖Complex.exp (I * ((2 : ℤ) : ℂ) * ((ω / 2 : ℝ) : ℂ) * (t : ℂ))‖ = 1 := by
@@ -1340,11 +1342,11 @@ def mulR {n : Type*} [Fintype n] :
     IsUnit ((I * (m : ℂ) * ((ω / 2 : ℝ) : ℂ)) • (1 : Matrix Y Y ℂ) -
       As.map (algebraMap ℝ ℂ)).det := by
   set μ : ℝ := m * (ω / 2) with hμ
-  have hπ : NormalForm.rot (μ * (2 * Real.pi / ω)) = -1 := by
+  have hπ : Transform.rot (μ * (2 * Real.pi / ω)) = -1 := by
     obtain ⟨k, rfl⟩ := hm
     have e : μ * (2 * Real.pi / ω) = (k : ℝ) * (2 * Real.pi) + Real.pi := by
       rw [hμ]; push_cast; field_simp
-    rw [e, NormalForm.rot, Real.cos_int_mul_two_pi_add_pi,
+    rw [e, Transform.rot_eq_cos_add_sin_J, Real.cos_int_mul_two_pi_add_pi,
       show (k : ℝ) * (2 * Real.pi) + Real.pi = ((2 * k + 1 : ℤ) : ℝ) * Real.pi by push_cast; ring,
       Real.sin_int_mul_pi, zero_smul, add_zero, neg_one_smul]
   have h := BlockCoreClosedForm.isUnit_sylv_of_spectralRadius hρ hπ
@@ -1433,12 +1435,12 @@ variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y
   (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
 
 @[tmio T, powerlib_foundation] private theorem norm_fullB_le {ε : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
-    (t : ℝ) : ‖BlockAveraging.fullB 0 0 ω As A B ε t‖ ≤
-      ‖(fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ +
+    (t : ℝ) : ‖BlockAveraging.fullN 0 0 ω As A B 0 ε t‖ ≤
+      ‖(fromBlocks (complexSymm 0 (ω / 2)) 0 0 As : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ +
         ‖A‖ + ‖B‖ := by
-  have e : BlockAveraging.fullB 0 0 ω As A B ε t = fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As +
-      ε • BlockAveraging.modN A ω t + ε • B := by
-    simp [BlockAveraging.fullB, BlockAveraging.fullN]
+  have e : BlockAveraging.fullN 0 0 ω As A B 0 ε t = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As +
+      ε • TwoToOne.modReal A ω t + ε • B := by
+    simp [BlockAveraging.fullN, smul_add, add_assoc]
   rw [e]
   refine norm_add₃_le.trans ?_
   rw [norm_smul, norm_smul, Real.norm_of_nonneg hε]
@@ -1447,14 +1449,14 @@ variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y
   linarith
 
 /-- **The subbundle is invariant over one period up to `O(ε⁴)`**: with `T = 2π/ω`, `Φ` the
-monodromy of `fullB 0 0 ω A_s A₁ B ε`, `X₀ = X(ε, 0)` and `G = G(ε)`,
+monodromy of `fullN 0 0 ω A_s A₁ B 0 ε`, `X₀ = X(ε, 0)` and `G = G(ε)`,
 `‖Φ X₀ + X₀ (I + TG + T²G²/2 + T³G³/6)‖ ≤ C ε⁴` for `0 < ε ≤ 1` (the subbundle is
 antiperiodic, `X(ε, T) = −X₀`; variation of constants along `X(ε, t)(I + tG + t²G²/2 + t³G³/6)`,
 whose residual is `realify (V ρ) · Y(t) − (t³/6) X G⁴`). -/
 @[tmio T, powerlib_foundation] theorem subX_monodromy (hω : 0 < ω)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
     ∃ C, 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ 1 →
-      ‖Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) (2 * Real.pi / ω) 0 *
+      ‖Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω) 0 *
           subX ω As A B ε 0 + subX ω As A B ε 0 * ypoly (subG ω As A B ε) (2 * Real.pi / ω)‖ ≤
         C * ε ^ 4 := by
   set D := coreData ω As A B with hD
@@ -1476,7 +1478,7 @@ whose residual is `realify (V ρ) · Y(t) − (t³/6) X G⁴`). -/
   have hKG : 0 ≤ KG := by simp only [KG, HData.abConst]; positivity
   set KY := ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + T * KG + T ^ 2 / 2 * KG ^ 2 + T ^ 3 / 6 * KG ^ 3
   set Kρ := 2 * (KV * D.resConst)
-  set L := ‖(fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ +
+  set L := ‖(fromBlocks (complexSymm 0 (ω / 2)) 0 0 As : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ +
     ‖A‖ + ‖B‖
   set K := Kρ * KY + T ^ 3 / 6 * (KX * KG ^ 4)
   have hK : 0 ≤ K := by
@@ -1521,13 +1523,13 @@ whose residual is `realify (V ρ) · Y(t) − (t³/6) X G⁴`). -/
     (hasDerivAt_ypoly G t).continuousAt
   have hY'c : Continuous (ypoly' G) := by unfold ypoly'; fun_prop
   have hZ'c : Continuous Z' := (hX'c.matrix_mul hYc).add (hXc.matrix_mul hY'c)
-  have hδ : ∀ t ∈ Icc 0 T, ‖Z' t - BlockAveraging.fullB 0 0 ω As A B ε t * Z t‖ ≤ K * ε ^ 4 := by
+  have hδ : ∀ t ∈ Icc 0 T, ‖Z' t - BlockAveraging.fullN 0 0 ω As A B 0 ε t * Z t‖ ≤ K * ε ^ 4 := by
     intro t ht
     have hcomm : G * ypoly G t = ypoly G t * G := by
       simp only [ypoly, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
         Matrix.mul_one, Matrix.one_mul, Matrix.mul_assoc]
-    have e : Z' t - BlockAveraging.fullB 0 0 ω As A B ε t * Z t =
-        (subX' ω As A B ε t - BlockAveraging.fullB 0 0 ω As A B ε t * subX ω As A B ε t +
+    have e : Z' t - BlockAveraging.fullN 0 0 ω As A B 0 ε t * Z t =
+        (subX' ω As A B ε t - BlockAveraging.fullN 0 0 ω As A B 0 ε t * subX ω As A B ε t +
           subX ω As A B ε t * G) * ypoly G t +
         subX ω As A B ε t * (ypoly' G t - ypoly G t * G) := by
       simp only [hZ'def, hZdef, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc,
@@ -1567,7 +1569,8 @@ whose residual is `realify (V ρ) · Y(t) − (t³/6) X G⁴`). -/
     have : K * ε ^ 4 = Kρ * ε ^ 4 * KY + KX * (T ^ 3 / 6 * (KG * ε) ^ 4) := by
       simp only [K]; ring
     linarith
-  have hvoc := norm_sub_transition_le (BlockAveraging.continuous_fullB 0 0 ω As A B ε)
+  have hvoc := norm_sub_transition_le (BlockAveraging.continuous_fullN 0 0 ω As A B 0 ε
+      continuous_const)
     (fun t => norm_fullB_le As A B (ω := ω) hε.le hε1 t) hZ hZ'c hT.le hδ
   have hZ0 : Z 0 = subX ω As A B ε 0 := by
     simp [hZdef, ypoly]
@@ -1580,7 +1583,7 @@ whose residual is `realify (V ρ) · Y(t) − (t³/6) X G⁴`). -/
   rw [hZ0, hZT] at hvoc
   rw [Periodic.monodromy, zero_add]
   calc _ = ‖-(subX ω As A B ε 0 * ypoly G T) -
-        Periodic.transition (BlockAveraging.fullB 0 0 ω As A B ε) T 0 * subX ω As A B ε 0‖ := by
+        Periodic.transition (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 * subX ω As A B ε 0‖ := by
           rw [← norm_neg]; congr 1; abel
     _ ≤ _ := hvoc
     _ = _ := by ring
@@ -1981,7 +1984,7 @@ omit [DecidableEq Y] in
 
 set_option maxHeartbeats 4000000 in
 /-- **A block core on its first-order boundary where the second-order quantity vanishes,
-decided at third order.** For `BlockAveraging.fullB 0 0 ω A_s A₁ B ε` (`ω > 0`, `T = 2π/ω`,
+decided at third order.** For `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`,
 `ρ(e^{TA_s}) < 1`) with the coefficients `a_k`, `b_k` of the harmonic recursion
 (`coreData`): on the first-order boundary `|a₁| = |b₁|`, `Re a₁ < 0` (`a₁ = u B₁₁ r`,
 `b₁ = ḡ/2`) with `secondM = Re(a₁ā₂ − b₁b̄₂) = 0`, the sign of
@@ -1998,11 +2001,11 @@ monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbund
     (hm : secondM (coreData ω As A B) = 0) :
     (0 < thirdK (coreData ω As A B) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) (2 * Real.pi / ω) 0).map
+        (Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (thirdK (coreData ω As A B) < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (BlockAveraging.fullB 0 0 ω As A B ε) (2 * Real.pi / ω)) := by
+          Periodic.FloquetUnstable (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω)) := by
   set D := coreData ω As A B with hD
   set T := 2 * Real.pi / ω with hTdef
   have hT : 0 < T := by positivity
@@ -2015,7 +2018,7 @@ monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbund
   have hx : mixedDet M G₂ = 0 := by
     rw [hMdef, hG₂, mixedDet_realify2]; simp only [secondM] at hm; linarith
   obtain ⟨hmixN, hKred⟩ := taylor_third_reduction M G₂ G₃ T hdet hx
-  set F := BlockAveraging.FzcB 0 0 ω T As A B with hF
+  set F := BlockAveraging.Fzc 0 0 ω T As A B with hF
   set Fbar := T⁻¹ • ∫ t in (0 : ℝ)..T, F t with hFbar
   set Q₂ := -(T • Fbar.toBlocks₁₂) with hQ₂
   set S₁ := T • (E * Fbar.toBlocks₂₂) with hS₁
@@ -2035,8 +2038,8 @@ monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbund
   obtain ⟨C₂, hC₂, hsub⟩ := subX_monodromy As A B hω hρ
   obtain ⟨cX, hcX, hX0⟩ := subX_zero As A B (ω := ω)
   obtain ⟨cy, hcy, hYe⟩ := ypoly_expansion M G₂ G₃ hT.le
-  obtain ⟨MF, hM0, hMF⟩ := BlockAveraging.exists_bound_FzcB 0 0 ω hT.le As A B
-  have hFc : Continuous F := BlockAveraging.continuous_FzcB 0 0 ω T As A B
+  obtain ⟨MF, hM0, hMF⟩ := BlockAveraging.exists_bound_Fzc 0 0 ω hT.le As A B
+  have hFc : Continuous F := BlockAveraging.continuous_Fzc 0 0 ω T As A B
   obtain ⟨cQ, hcQ, hf2⟩ := BlockBoundary.frame_blocks_two (E := E) hT hFc hM0 hMF
   have hf3 := BlockThirdOrder.frame_blocks_three (E := E) hT hFc hM0 hMF
   set cS := (1 + ‖E‖) * (‖Boundary.secondTerm F T‖ + ‖ThirdOrder.thirdTerm F T‖ + MF * T * (MF * T *
@@ -2053,14 +2056,14 @@ monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbund
       ∃ (Wm Wi : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (P : Matrix (Fin 2) (Fin 2) ℝ)
         (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
         Wi * Wm = 1 ∧ Wm * Wi = 1 ∧
-        Wi * Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) T 0 * Wm =
+        Wi * Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 * Wm =
           fromBlocks P Q R S ∧
         ‖P + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 ∧
         ‖Q - ε • (0 : Matrix (Fin 2) Y ℝ) - ε ^ 2 • Q₂‖ ≤ C * ε ^ 3 ∧
         ‖R - ε • (0 : Matrix Y (Fin 2) ℝ) - ε ^ 2 • (0 : Matrix Y (Fin 2) ℝ)‖ ≤ C * ε ^ 3 ∧
         ‖S - E - ε • S₁‖ ≤ C * ε ^ 2 := by
     intro ε hε hε1 hεX
-    set Φ := Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) T 0 with hΦ
+    set Φ := Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 with hΦ
     set X₀ := subX ω As A B ε 0 with hX₀
     set Xc := X₀.toRows₁ with hXc
     set Xy := X₀.toRows₂ with hXy
@@ -2119,7 +2122,7 @@ monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbund
     · refine b4.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
       simp only [hCdef]; nlinarith [mul_nonneg hcX (norm_nonneg Q₂)]
   have hsmall : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε ∧ ε ≤ 1 ∧ cX * ε ≤ 1 / 2 := by
-    filter_upwards [BlockAveraging.eventually_lt_nhdsGT (show (0 : ℝ) < min 1 (1 / (2 * (cX + 1)))
+    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < min 1 (1 / (2 * (cX + 1)))
       by positivity)] with ε ⟨h0, h1⟩
     refine ⟨h0, h1.le.trans (min_le_left _ _), ?_⟩
     have h2 := h1.le.trans (min_le_right _ _)
@@ -2132,7 +2135,7 @@ monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbund
     filter_upwards [hS1.1 hpos, hsmall] with ε hε ⟨h0, h1, h2⟩
     obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, hconj, c1, c2, c3, c4⟩ := key ε h0 h1 h2
     intro μ v hv hΦv
-    have hΦeq : Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) T 0 =
+    have hΦeq : Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 =
         Wm * fromBlocks P Q R S * Wi := by
       rw [← hconj, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hWm, Matrix.one_mul, Matrix.mul_assoc,
         hWm, Matrix.mul_one]
@@ -2145,26 +2148,28 @@ monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbund
     filter_upwards [hS1.2 hneg, hsmall] with ε hε ⟨h0, h1, h2⟩
     obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, hconj, c1, c2, c3, c4⟩ := key ε h0 h1 h2
     obtain ⟨μ, hμ, hμ1⟩ := hε P Q R S c1 c2 c3 c4
-    have hΦeq : Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) T 0 =
+    have hΦeq : Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 =
         Wm * fromBlocks P Q R S * Wi := by
       rw [← hconj, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hWm, Matrix.one_mul, Matrix.mul_assoc,
         hWm, Matrix.mul_one]
     refine ⟨μ, ?_, hμ1⟩
     rw [hΦeq]
-    exact BlockAveraging.spectrum_conj hWi hμ
+    rw [BlockAveraging.spectrum_conj hWm hWi]; exact hμ
 
-/-- **The cores with damping and detuning in the critical pair.** `fullB s d ω A_s A₁ B ε` is the
-core `fullB 0 0 ω A_s A₁ B'` with `B' = B + diag(slowFlowMatrix s d 0, 0)`: the first-order damping
+/-- **The cores with damping and detuning in the critical pair.** `fullN s d ω A_s A₁ B 0 ε` is the
+core `fullN 0 0 ω A_s A₁ B' 0` with `B' = B + diag(slowFlowMatrix s d 0, 0)`: the first-order
+damping
 `s` and detuning `d` of the pair are part of the constant perturbation. -/
 @[tmio T, powerlib_foundation] theorem fullB_sd (s d ω : ℝ) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) :
-    BlockAveraging.fullB s d ω As A B ε =
-      BlockAveraging.fullB 0 0 ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) ε := by
+    BlockAveraging.fullN s d ω As A B 0 ε =
+      BlockAveraging.fullN 0 0 ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) 0 ε := by
   funext t
   ext (i | i) (j | j) <;> (try fin_cases i) <;> (try fin_cases j) <;>
-    simp [BlockAveraging.fullB, BlockAveraging.fullN, TwoToOne.base, slowFlowMatrix] <;> ring
+    simp [BlockAveraging.fullN, complexSymm, TwoToOne.modReal, NormalForm.pumpRe,
+      slowFlowMatrix] <;> ring
 
-/-- **Every block core at third order** (`core_third_order` for `fullB s d ω A_s A₁ B ε`, through
+/-- **Every block core at third order** (`core_third_order` for `fullN s d ω A_s A₁ B 0 ε`, through
 `fullB_sd`): with `D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))` on `|a₁| = |b₁|`,
 `Re a₁ < 0`, `secondM D = 0`, the sign of `thirdK D` decides, for all small `ε > 0`. In particular
 this decides the degenerate boundary `coreMixed = 0` of `ThreeStateCore.three_state_boundary` and
@@ -2180,11 +2185,11 @@ this decides the degenerate boundary `coreMixed = 0` of `ThreeStateCore.three_st
     (hm : secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0) :
     (0 < thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω) 0).map
+        (Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω)) := by
+          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) := by
   simp only [fullB_sd s d ω As A B]
   exact core_third_order hω As A _ hρ ha hb hm
 
@@ -2197,39 +2202,44 @@ section Physical
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
-/-- **From the modal core to physical coordinates.** If `Q A₀c P = diag(base(0, ω/2), A_s)`
+/-- **From the modal core to physical coordinates.** If `Q A₀c P = diag(complexSymm(0, ω/2), A_s)`
 (`P Q = Q P = 1`), Schur stability (eigenvector form) and Floquet instability of the modal core
-`fullB 0 0 ω A_s (Q A₁ P) (Q A₀' P) ε`, for all small `ε > 0`, transfer to the physical system
+`fullN 0 0 ω A_s (Q A₁ P) (Q A₀' P) 0 ε`, for all small `ε > 0`, transfer to the physical system
 `A₀c + ε(A₀' + Re{A₁ e^{jωt}})` (`BlockAveraging.physJ_eq`, `BlockAveraging.transition_conj`,
 `BlockAveraging.eig_conj`, `BlockAveraging.spectrum_conj`). -/
 @[tmio T, powerlib_foundation] theorem physical_transfer {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
-    (hA0 : Q * A0c * P = fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
     (A1 : Matrix X X ℂ) :
     ((∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.fullB 0 0 ω As
-          (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) ε)
+        (Periodic.monodromy (BlockAveraging.fullN 0 0 ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map
+            (algebraMap ℝ ℂ)) (Q * A0' * P) 0 ε)
           (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω) 0).map
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-    ((∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (BlockAveraging.fullB 0 0 ω As
-        (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) ε)
+    ((∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (BlockAveraging.fullN 0 0 ω As (Q.map
+        (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) 0 ε)
           (2 * Real.pi / ω)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω)) := by
+        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) := by
   set B := Q * A0' * P
   set Aq := Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)
   have hT : 0 ≤ 2 * Real.pi / ω := by positivity
-  have hfun : ∀ ε, BlockAveraging.physJ A0c A0' A1 ω ε =
-      fun t => P * BlockAveraging.fullB 0 0 ω As Aq B ε t * Q := fun ε =>
-    funext fun t => BlockAveraging.physJ_eq hPQ hA0 A0' A1 ε t
+  have hfun : ∀ ε, BlockAveraging.physJ A0c A0' A1 0 ω ε =
+      fun t => P * BlockAveraging.fullN 0 0 ω As Aq B 0 ε t * Q := fun ε =>
+    funext fun t => by
+      rw [BlockAveraging.physJ_eq hPQ hA0 A0' A1 0 ε t]
+      simp only [show (fun ε t => Q * (0 : ℝ → ℝ → Matrix X X ℝ) ε t * P) = 0 from by
+        funext ε t; simp]
+      rfl
   refine ⟨fun hst => ?_, fun hun => ?_⟩
   · filter_upwards [hst] with ε hε
     intro μ v hv hμ
     rw [hfun, Periodic.monodromy, zero_add,
-      BlockAveraging.transition_conj (BlockAveraging.continuous_fullB _ _ _ _ _ _ _) hPQ hQP hT]
+      BlockAveraging.transition_conj (BlockAveraging.continuous_fullN _ _ _ _ _ _ 0 _
+          continuous_const) hPQ hQP hT]
       at hμ
     obtain ⟨hw, hw'⟩ := BlockAveraging.eig_conj hPQ hQP hv hμ
     exact hε μ _ hw (by rw [Periodic.monodromy, zero_add]; exact hw')
@@ -2237,11 +2247,13 @@ variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
     obtain ⟨ρ, hρm, hn1⟩ := hε
     refine ⟨ρ, ?_, hn1⟩
     rw [hfun, Periodic.monodromy, zero_add,
-      BlockAveraging.transition_conj (BlockAveraging.continuous_fullB _ _ _ _ _ _ _) hPQ hQP hT]
+      BlockAveraging.transition_conj (BlockAveraging.continuous_fullN _ _ _ _ _ _ 0 _
+          continuous_const) hPQ hQP hT]
     rw [Periodic.monodromy, zero_add] at hρm
-    exact BlockAveraging.spectrum_conj hQP hρm
+    rw [BlockAveraging.spectrum_conj hPQ hQP]; exact hρm
 
-/-- **The third-order verdict in physical coordinates.** Let `Q A₀c P = diag(base(0, ω/2), A_s)`
+/-- **The third-order verdict in physical coordinates.** Let `Q A₀c P = diag(complexSymm(0, ω/2),
+A_s)`
 (`P Q = Q P = 1`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`) and let the modal data
 `D = coreData ω A_s (Q A₁ P) (Q A₀' P)` lie on the first-order boundary `|a₁| = |b₁|`,
 `Re a₁ < 0`, with `secondM D = 0`. Then `thirdK D > 0` gives every Floquet multiplier of
@@ -2250,7 +2262,7 @@ for all small `ε > 0` (`core_third_order` and `physical_transfer`). -/
 @[tmio T, powerlib_foundation] theorem physical_third_order {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
-    (hA0 : Q * A0c * P = fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
     (A1 : Matrix X X ℂ)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     (ha : (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)).a1.re
@@ -2263,12 +2275,12 @@ for all small `ε > 0` (`core_third_order` and `physical_transfer`). -/
     (0 < thirdK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
         (Q * A0' * P)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω) 0).map
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
     (thirdK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
         (Q * A0' * P)) < 0 →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω)) := by
+        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) := by
   obtain ⟨hst, hun⟩ := core_third_order hω As _ _ hρ ha hb hm
   obtain ⟨t1, t2⟩ := physical_transfer hω hPQ hQP As hA0 A0' A1
   exact ⟨fun h => t1 (hst h), fun h => t2 (hun h)⟩

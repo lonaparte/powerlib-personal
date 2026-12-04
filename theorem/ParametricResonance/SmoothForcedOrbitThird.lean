@@ -34,9 +34,9 @@ Model boundary.
   expansion, `C⁵` for the third-order Jacobian), `F(q₀) = 0`; scalar input `w₀ + εV̂ cos ωt`,
   `ω > 0`, `T = 2π/ω`; state perturbation `εA₀'` with a constant real `A₀'`; deviation coordinates
   `x = state − x₀`.
-* Real modal coordinates `Q ∂ₓF(q₀) P = diag(base(0, ω/2), A_s)` with `ρ(e^{TA_s}) < 1`; `z` with
-  `(jωI − ∂ₓF(q₀)) z = V̂ ∂_wF(q₀)`; `y₂`, `y₃` any `T`-periodic solutions of
-  `ẏ₂ = ∂ₓF(q₀) y₂ + h₂`, `ẏ₃ = ∂ₓF(q₀) y₃ + h₃` (`ForcedOrbitSecond.smH2`, `smH3`).
+* Real modal coordinates `Q ∂ₓF(q₀) P = diag(complexSymm(0, ω/2), A_s)` with
+  `ρ(e^{TA_s}) < 1`; `z` with `(jωI − ∂ₓF(q₀)) z = V̂ ∂_wF(q₀)`; `y₂`, `y₃` any `T`-periodic
+  solutions of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂`, `ẏ₃ = ∂ₓF(q₀) y₃ + h₃` (`ForcedOrbitSecond.smH2`, `smH3`).
 * The first-order boundary `|λ₁| = |g/2|`, `Re λ₁ < 0` (`λ₁ = u A₀' r`, `g = u A₁ r̄`,
   `A₁ = ForcedOrbit.smA1`) with `Δ = 0`. Conclusions for all sufficiently small `ε > 0`; `Δ₃ = 0`
   is not decided (fourth order).
@@ -48,7 +48,8 @@ Source: the open item of `theorem/ParametricResonance/ForcedOrbitCriticalMultipl
 boundary: "`Δ = 0` is not decided (it needs the next order)"); third-order perturbation of a
 forced periodic orbit (Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
 `ForcedOrbitThird.orbit_boundary_third`, `ForcedOrbitSecond.smooth_orbit_L0`,
-`ForcedOrbitSecond.taylor_two`, `ForcedOrbit.quad_remainder`, `ForcedOrbit.taylor_sub`.
+`ForcedOrbitSecond.taylor_two`, `ForcedOrbit.quad_remainder`,
+`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le'`.
 
 Results.
 * `taylor_three` — `‖G(q₀ + h) − G(q₀) − G'h − ½G''hh − ⅙G'''hhh‖ ≤ L‖h‖⁴`;
@@ -75,14 +76,15 @@ set_option maxSynthPendingDepth 3
 
 open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
-open ForcedOrbit (taylor_sub exists_taylor_ball jacX matX matX_mulVec smDx smM1 smB smN smJ smDu
-  smA1 smooth_estimates smooth_link harm norm_prod_zero continuous_toMatrix exists_minv_of_modal
-  exists_lipschitz_ball quad_remainder smN_rhs exists_bound_of_periodic_vec)
+open ForcedOrbit (jacX matX matX_mulVec smDx smM1 smMwV smB smN smJ smJV smDu smA1 smooth_estimates
+  smooth_link harm norm_prod_zero continuous_toMatrix exists_minv_of_modal exists_lipschitz_ball
+  quad_remainder smN_rhs)
 open ForcedOrbitSecond (taylor_two smK smH2 smB2 smooth_h2_bound smooth_jac_lip continuous_smK
   smK_periodic smK_smul continuous_smH2 continuous_smB2 smH2_periodic orbitMixed smooth_orbit_L0)
-open BlockAveraging (expS modX physJR physLeft physRight)
+open BlockAveraging (expS physJ physLeft physRight)
+open TwoToOne (modReal)
 open RemainderThird (physThird)
-open TwoToOne (base)
+open Transform (complexSymm)
 
 /-! ## Third-order Taylor bounds -/
 
@@ -199,9 +201,12 @@ the first-order remainder of `G'` at `q₀` in the direction `h₁`, and `taylor
     linarith
   have ha := quad_remainder hL₁ hd hl hsub
   have hm : ‖h₁‖ ≤ r := by linarith
-  have hb := taylor_sub (G := fderiv ℝ G) (q0 := q0) (r := r) (L := L₂) hL₂ hd2 hl2 hm
-    (q1 := q0 + h₁) (q2 := q0) (by rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left])
+  have hb := (convex_closedBall q0 ‖h₁‖).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+    (fun q hq => (hd2 q (closedBall_subset_closedBall hm hq)).hasFDerivWithinAt)
+    (fun q hq => (hl2 q (closedBall_subset_closedBall hm hq)).trans
+      (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hq) hL₂))
     (mem_closedBall_self (by positivity))
+    (by rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left] : q0 + h₁ ∈ _)
   rw [add_sub_cancel_left] at hb
   have hb' : ‖(fderiv ℝ G (q0 + h₁) - fderiv ℝ G q0 - fderiv ℝ (fderiv ℝ G) q0 h₁) h₂‖ ≤
       L₂ * ‖h₁‖ ^ 2 * ‖h₂‖ := by
@@ -323,9 +328,9 @@ omit [DecidableEq X] in
         L * (‖h₁‖ ^ 4 + ‖h₁‖ ^ 2 * ‖h₂‖ + ‖h₂‖ ^ 2) := by
   obtain ⟨r1, L1, hr1, hL1, hd1, hl1⟩ := exists_lipschitz_ball (hG.of_le (by norm_num))
   have hG1 : ContDiffAt ℝ 3 (fderiv ℝ G) q0 := hG.fderiv_right (m := 3) (by norm_num)
-  obtain ⟨r2, L2, hr2, hL2, hd2, hl2⟩ := exists_taylor_ball (hG1.of_le (by norm_num))
+  obtain ⟨r2, L2, hr2, hL2, hd2, hl2⟩ := exists_lipschitz_ball (hG1.of_le (by norm_num))
   have hG2 : ContDiffAt ℝ 2 (fderiv ℝ (fderiv ℝ G)) q0 := hG1.fderiv_right (m := 2) (by norm_num)
-  obtain ⟨r3, L3, hr3, hL3, hd3, hl3⟩ := exists_taylor_ball hG2
+  obtain ⟨r3, L3, hr3, hL3, hd3, hl3⟩ := exists_lipschitz_ball hG2
   set r := min r1 (min r2 r3) with hr
   have hs1 : closedBall q0 r ⊆ closedBall q0 r1 := closedBall_subset_closedBall (min_le_left _ _)
   have hs2 : closedBall q0 r ⊆ closedBall q0 r2 :=
@@ -335,7 +340,8 @@ omit [DecidableEq X] in
   refine ⟨r, L1 + L2 + L3, lt_min hr1 (lt_min hr2 hr3), by positivity, fun h₁ h₂ hh => ?_⟩
   have ht := taylor_split hL1 hL2 hL3 (fun q hq => hd1 q (hs1 hq))
     (fun q hq q' hq' => hl1 q (hs1 hq) q' (hs1 hq')) (fun q hq => hd2 q (hs2 hq))
-    (fun q hq => hl2 q (hs2 hq)) (fun q hq => hd3 q (hs3 hq)) (fun q hq => hl3 q (hs3 hq)) hh
+    (fun q hq => hl2 q (hs2 hq) q0 (mem_closedBall_self hr2.le)) (fun q hq => hd3 q (hs3 hq))
+    (fun q hq => hl3 q (hs3 hq) q0 (mem_closedBall_self hr3.le)) hh
   refine ht.trans ?_
   have a1 := norm_nonneg h₁
   have a2 := norm_nonneg h₂
@@ -447,7 +453,8 @@ of `∂ₓF` at `q₀` for `h₁ = ε k`, `h₂ = ε² (y₂, 0)`. -/
         (1 / 6 : ℝ) • D3 (ε • k) (ε • k) (ε • k) - D2 (ε • k) (ε ^ 2 • k₂) :
           (X → ℝ) →L[ℝ] (X → ℝ)) : (X → ℝ) →ₗ[ℝ] (X → ℝ)) := by
     rw [hlin, hquad, hcub, hmix, smK_point]
-    simp only [smJ, smDu, smDx, smM1, smB2, smB3, matX, LinearMap.coe_mk, AddHom.coe_mk, hD1, hD2,
+    simp only [smJ, smJV, smul_eq_mul, smDu, smDx, smM1, smMwV, smB2, smB3, matX, LinearMap.coe_mk,
+        AddHom.coe_mk, hD1, hD2,
       hD3, hkd, hk₂, ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_add,
       ContinuousLinearMap.toLinearMap_smul, map_sub, map_add, map_smul, smul_add, smul_smul]
     module
@@ -465,7 +472,7 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] private theorem exists_bound_smK' (z : X → ℂ) (Vh : ℝ) {ω : ℝ}
     (hω : 0 < ω) : ∃ B, 0 ≤ B ∧ ∀ t, ‖smK z Vh ω t‖ ≤ B := by
-  obtain ⟨Bh, hBh⟩ := exists_bound_of_periodic_vec (ForcedOrbit.continuous_harm z ω)
+  obtain ⟨Bh, hBh⟩ := Periodic.exists_bound_of_periodic (ForcedOrbit.continuous_harm z ω)
     (ForcedOrbit.harm_periodic z hω.ne') (by positivity : (0 : ℝ) < 2 * Real.pi / ω)
   refine ⟨max (max Bh |Vh|) 0, le_max_right _ _, fun t => ?_⟩
   rw [smK, Prod.norm_def, Real.norm_eq_abs]
@@ -489,7 +496,7 @@ variational equation inside the unit circle and `Δ₃ < 0` makes it Floquet uns
     [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 5 F q0)
     (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
       (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
@@ -535,7 +542,7 @@ variational equation inside the unit circle and `Δ₃ < 0` makes it Floquet uns
   obtain ⟨r5, L5, hr5, hL5, hJ3b⟩ := smooth_B3_bound hF Vh ω A0' z y₂
   obtain ⟨Bk, hBk0, hBk⟩ := exists_bound_smK' z Vh hω
   have hy₂c : Continuous y₂ := continuous_iff_continuousAt.2 fun t => (h₂d t).continuousAt
-  obtain ⟨E0, hE0⟩ := exists_bound_of_periodic_vec hy₂c h₂yp hT
+  obtain ⟨E0, hE0⟩ := Periodic.exists_bound_of_periodic hy₂c h₂yp hT
   set B2 := max E0 0 with hB2
   have hB2b : ∀ t, ‖y₂ t‖ ≤ B2 := fun t => (hE0 t).trans (le_max_left _ _)
   have hB20 : 0 ≤ B2 := le_max_right _ _
@@ -679,7 +686,7 @@ periodic orbit `y` exists and is locally exponentially stable for the nonlinear 
     [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 5 F q0)
     (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
       (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))

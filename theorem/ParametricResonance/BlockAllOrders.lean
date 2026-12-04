@@ -27,14 +27,14 @@ the named quantities of the second- and third-order theorems, and gives the four
 * The verdict at every order: the first nonvanishing `κₖ` decides, `κₖ < 0` all multipliers
   inside the unit circle, `κₖ > 0` a multiplier outside (`frame_all_orders`); if every `κₖ`
   vanishes, `−1` is an exact multiplier and none exceeds `1` in modulus (`frame_flat`). For the
-  cores `BlockAveraging.fullB s d ω A_s A₁ B ε` on the first-order boundary: `core_all_orders`,
+  cores `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` on the first-order boundary: `core_all_orders`,
   `core_flat` (a real Floquet solution with `x(nT) = (−1)ⁿ x(0)`; `fullB_periodic`).
 
 Scope.
 * Generic: `ż = εF(t) z` on `ℝ^X` (finite `X`), `F` bounded (operator `L∞` norm), `T ≥ 0`;
   frame monodromies `diag(−I, E) Φ_ε(T)` on `Fin 2 ⊕ Y` with `ρ(E) < 1`, `T > 0`, on the
   first-order boundary `det F̄₁₁ = 0 > tr F̄₁₁`; statements for all sufficiently small `ε > 0`.
-* Cores: `BlockAveraging.fullB s d ω A_s A₁ B ε`, `ω > 0`, `T = 2π/ω`, on the first-order boundary
+* Cores: `BlockAveraging.fullN s d ω A_s A₁ B 0 ε`, `ω > 0`, `T = 2π/ω`, on the first-order boundary
   with positive first-order damping, `ρ(e^{TA_s}) < 1`.
 * The closed form of `frameFourth` free of `e^{TA_s}` (the harmonic recursion of
   `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` one step further, `a₄, b₄`) is not
@@ -50,11 +50,11 @@ Systems Theory*, Ch. 5; LeanForControl `LinearSystems.stateTransitionMatrix`,
 dependence of the monodromy on a parameter (Yakubovich–Starzhinskii, *Linear Differential
 Equations with Periodic Coefficients*); `CriticalBranch.branch_verdict`,
 `CriticalBranch.branch_flat`, `CriticalBranch.effCoeff_one` … `effCoeff_three`,
-`BlockThirdOrder.monodromy_fullB_frame`, `BlockAveraging.average_toBlocks₁₁_B`.
+`BlockThirdOrder.monodromy_fullB_frame`, `BlockAveraging.average_toBlocks₁₁`.
 
 Results.
-* Picard series: `fourthTerm`, `peanoBakerTerm_smul`, `peanoBakerTerm_low`, `abs_entry_le_norm`,
-  `monodromy_analytic`.
+* Picard series: `fourthTerm`, `peanoBakerTerm_smul`, `peanoBakerTerm_low`,
+  `LTI.abs_entry_le_norm`, `monodromy_analytic`.
 * Frames: `frameCoeff`, `frameKappa`, `frame_family`, `frame_effCoeff_zero`, `effFourthFrame`,
   `frameFourth`, `frame_effCoeff_low`, `frame_detCoeff_low`, `frameKappa_low`,
   `frame_all_orders`, `frame_flat`.
@@ -120,24 +120,6 @@ def fourthTerm (A : ℝ → Matrix X X ℝ) (t : ℝ) : Matrix X X ℝ :=
   rw [LinearSystems.peanoBakerTerm, fourthTerm]
   simp_rw [h3]
 
-omit [DecidableEq X] in
-/-- An entry is bounded by the operator `L∞` norm. -/
-@[tmio T, powerlib_foundation] theorem abs_entry_le_norm {Z : Type*} [Fintype Z]
-    (A : Matrix X Z ℝ) (i : X) (j : Z) : |A i j| ≤ ‖A‖ := by
-  classical
-  have h1 : A i j = (A *ᵥ Pi.single j 1) i := by
-    simp [Matrix.mulVec, dotProduct, Pi.single_apply]
-  rw [h1, ← Real.norm_eq_abs]
-  have hs : ‖(Pi.single j (1 : ℝ) : Z → ℝ)‖ ≤ 1 := by
-    refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun k => ?_
-    by_cases hk : k = j
-    · subst hk; simp
-    · simp [hk]
-  calc ‖(A *ᵥ Pi.single j 1) i‖ ≤ ‖A *ᵥ Pi.single j 1‖ := norm_le_pi_norm _ i
-    _ ≤ ‖A‖ * ‖(Pi.single j (1 : ℝ) : Z → ℝ)‖ := Matrix.linfty_opNorm_mulVec _ _
-    _ ≤ ‖A‖ * 1 := mul_le_mul_of_nonneg_left hs (norm_nonneg _)
-    _ = ‖A‖ := mul_one _
-
 /-- **The monodromy is a power series in `ε`.** For `ż = εF(t) z` (`‖F‖ ≤ M_F`, `T ≥ 0`) every
 entry of the monodromy `Φ_ε(T)` is analytic at `ε = 0` with Taylor coefficients the entries of
 the Peano–Baker (Picard) terms `Nₖ(T)`: `Φ_ε(T) = ∑ₖ εᵏ Nₖ(T)` for every `ε`, with
@@ -168,7 +150,7 @@ the Peano–Baker (Picard) terms `Nₖ(T)`: `Φ_ε(T) = ∑ₖ εᵏ Nₖ(T)` fo
   have hbd : ∀ n, |LinearSystems.peanoBakerTerm F n T 0 i j| ≤
       ‖(1 : Matrix X X ℝ)‖ * (MF * T) ^ n / n.factorial := by
     intro n
-    refine (abs_entry_le_norm _ i j).trans ?_
+    refine (LTI.abs_entry_le_norm _ i j).trans ?_
     have := LinearSystems.norm_peanoBakerTerm_le (A := F) (t₀ := 0) (t₁ := T)
       (fun s _ => hM s) n T Set.right_mem_uIcc
     rwa [sub_zero, abs_of_nonneg hT] at this
@@ -424,10 +406,10 @@ circle, `κₖ > 0` a multiplier outside (`CriticalBranch.branch_verdict` for th
       fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • F t) T 0 := fun ε h0 h1 => by
     rw [hmono ε h0 h1, diag_mul_blocks]
   refine ⟨fun hneg => ?_, fun hpos => ?_⟩
-  · filter_upwards [hv.1 hneg, BlockAveraging.eventually_lt_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
+  · filter_upwards [hv.1 hneg, Ioo_mem_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
     rw [hfr ε h0 h1.le]
     exact hε
-  · filter_upwards [hv.2 hpos, BlockAveraging.eventually_lt_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
+  · filter_upwards [hv.2 hpos, Ioo_mem_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
     rw [hfr ε h0 h1.le]
     exact hε
 
@@ -462,7 +444,7 @@ multiplier `−1` is exact (`Φ(ε) v = −v` for a real `v ≠ 0`) and every mu
     rw [hφ, frame_effCoeff_zero F hT.ne' E, Matrix.trace_smul, smul_eq_mul]
     exact mul_neg_of_pos_of_neg hT htr
   have hv := branch_flat hΨ hΨ0 hρ hdet' htr' (by rw [hφ]; exact hflat)
-  filter_upwards [hv, BlockAveraging.eventually_lt_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
+  filter_upwards [hv, Ioo_mem_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
   rw [hmono ε h0 h1.le, ← diag_mul_blocks]
   exact hε
 
@@ -475,23 +457,19 @@ section Core
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 omit [Fintype Y] [DecidableEq Y] in
-/-- The core `BlockAveraging.fullB s d ω A_s A₁ B ε` is `2π/ω`-periodic in time. -/
+/-- The core `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` is `2π/ω`-periodic in time. -/
 @[tmio T, powerlib_foundation] theorem fullB_periodic (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) :
-    Function.Periodic (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω) := by
+    Function.Periodic (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) := by
   intro t
-  have h : ω * (t + 2 * Real.pi / ω) = ω * t + 2 * Real.pi := by field_simp
-  have hm : BlockAveraging.modN A ω (t + 2 * Real.pi / ω) = BlockAveraging.modN A ω t := by
-    unfold BlockAveraging.modN
-    rw [h, Real.cos_add_two_pi, Real.sin_add_two_pi]
-  simp only [BlockAveraging.fullB, BlockAveraging.fullN, hm]
+  simp only [BlockAveraging.fullN, TwoToOne.periodic_modReal A hω.ne' t, Pi.zero_apply]
 
-/-- **The `n`-state core at every order.** For `BlockAveraging.fullB s d ω A_s A₁ B ε` on the
+/-- **The `n`-state core at every order.** For `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` on the
 first-order boundary `(s − a)² + (d − b)² = |g/2|²`, `s − a > 0` (`a + jb` the first-order shift
 of `B`, `g` the pump), with `ρ(e^{TA_s}) < 1` (`T = 2π/ω`), let `κₖ` be the first nonvanishing
 coefficient of the critical exponent, `κₖ = frameKappa F_z T e^{TA_s} k` for the standard form
-`F_z = BlockAveraging.FzcB`. For all small `ε > 0`: `κₖ < 0` puts every Floquet multiplier inside
+`F_z = BlockAveraging.Fzc`. For all small `ε > 0`: `κₖ < 0` puts every Floquet multiplier inside
 the unit circle, `κₖ > 0` gives Floquet instability. (`κ₁ = mixedDet(M, N_eff)/tr M`, `κ₂`,
 `κ₃`: `frameKappa_low`; `BlockThirdOrder.averagingB_boundary_third` is the order `k = 2`.) -/
 @[tmio T, powerlib_foundation] theorem core_all_orders {s d ω : ℝ} (hω : 0 < ω)
@@ -500,20 +478,20 @@ the unit circle, `κₖ > 0` gives Floquet instability. (`κ₁ = mixedDet(M, N_
     (hb : (s - BlockAveraging.shiftRe B) ^ 2 + (d - BlockAveraging.shiftIm B) ^ 2 =
       ‖Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2‖ ^ 2)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
-    {k : ℕ} (hk : ∀ j < k, frameKappa (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+    {k : ℕ} (hk : ∀ j < k, frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
       (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) j = 0) :
-    (frameKappa (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
+    (frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
         (BlockAveraging.expS As (2 * Real.pi / ω)) k < 0 →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω) 0).map
+        (Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-    (0 < frameKappa (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
+    (0 < frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
         (BlockAveraging.expS As (2 * Real.pi / ω)) k →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-        Periodic.FloquetUnstable (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω)) := by
+        Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, -, hM⟩ := BlockAveraging.exists_bound_FzcB s d ω hT.le As A B
-  have hF11 := BlockAveraging.average_toBlocks₁₁_B s d hω As A B
+  obtain ⟨MF, -, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
+  have hF11 := BlockAveraging.average_toBlocks₁₁ s d hω As A B
   have hdet : (slowFlowMatrix (s - BlockAveraging.shiftRe B) (d - BlockAveraging.shiftIm B)
       (Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2)).det = 0 := by
     rw [det_slowFlowMatrix, ← hb]; ring
@@ -534,16 +512,16 @@ decaying), and no multiplier of modulus `> 1` — neither Schur stable nor Floqu
     (hb : (s - BlockAveraging.shiftRe B) ^ 2 + (d - BlockAveraging.shiftIm B) ^ 2 =
       ‖Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2‖ ^ 2)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
-    (hflat : ∀ k, frameKappa (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+    (hflat : ∀ k, frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
       (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) k = 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), (∃ v : Fin 2 ⊕ Y → ℝ, v ≠ 0 ∧ ∀ n : ℕ,
-        Periodic.transition (BlockAveraging.fullB s d ω As A B ε) (n * (2 * Real.pi / ω)) 0 *ᵥ v =
+        Periodic.transition (BlockAveraging.fullN s d ω As A B 0 ε) (n * (2 * Real.pi / ω)) 0 *ᵥ v =
           (-1 : ℝ) ^ n • v) ∧
-      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε)
+      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε)
         (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1 := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, -, hM⟩ := BlockAveraging.exists_bound_FzcB s d ω hT.le As A B
-  have hF11 := BlockAveraging.average_toBlocks₁₁_B s d hω As A B
+  obtain ⟨MF, -, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
+  have hF11 := BlockAveraging.average_toBlocks₁₁ s d hω As A B
   have hdet : (slowFlowMatrix (s - BlockAveraging.shiftRe B) (d - BlockAveraging.shiftIm B)
       (Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2)).det = 0 := by
     rw [det_slowFlowMatrix, ← hb]; ring
@@ -556,13 +534,13 @@ decaying), and no multiplier of modulus `> 1` — neither Schur stable nor Floqu
   filter_upwards [h] with ε hε
   obtain ⟨⟨v, hv, hMv⟩, -, hle⟩ := hε
   refine ⟨⟨v, hv, fun n => ?_⟩, hle⟩
-  have hc := BlockAveraging.continuous_fullB s d ω As A B ε
+  have hc := BlockAveraging.continuous_fullN s d ω As A B 0 ε continuous_const
   have hP := fullB_periodic s d hω As A B ε
   obtain ⟨Mb, hMb⟩ := Periodic.exists_bound_of_periodic hc hP hT
   have hpow := Periodic.transition_add_nat_mul_period hc hMb hT.le hP 0 n
   rw [zero_add] at hpow
   rw [hpow]
-  have key : ∀ m : ℕ, Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε)
+  have key : ∀ m : ℕ, Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε)
       (2 * Real.pi / ω) 0 ^ m *ᵥ v = (-1 : ℝ) ^ m • v := by
     intro m
     induction m with

@@ -27,7 +27,8 @@ Under the invertible affine change of coordinates
 trajectories (mapped one-to-one) and the same Lyapunov stability, local exponential stability,
 local asymptotic stability and instability of corresponding equilibria.  On an infinite bus
 (`P = K₀ sin θ`, `ω_s = 0`) the droop + LPF loop is the canonical swing model
-`SwingParams.sinusoid (τ_p K_R) K_R P_ref K₀` (`vsmField_infiniteBus`).
+`SwingParams.sinusoid (τ_p K_R) K_R P_ref K₀` (`vsmField_infiniteBus`). The linearization of
+droop + LPF is `droopJacobian` (`hasFDerivAt_droopField`, any differentiable power map).
 
 Family and connection conclusions.
 * `DroopVSM.vsmFamily`: a complete system (`VSMModel`) is a VSM closed loop `θ̇ = ω`,
@@ -117,6 +118,34 @@ variable (d : DroopVSM)
 /-- Droop + LPF closed loop on `(θ, P_f)`. -/
 def droopField (x : State 2) : State 2 :=
   PhasePlane.mk (d.ωs - (x 1 - d.Pref) / d.KR) ((d.P (x 0) - x 1) / d.τp)
+
+/-- The Jacobian of droop + LPF with synchronizing coefficient `K = P'(θ)`. -/
+def droopJacobian (K : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![0, -1 / d.KR; K / d.τp, -1 / d.τp]
+
+/-- The linearization of droop + LPF for any differentiable power map: `∂f = droopJacobian K`
+with `K = P'(θ)`. Static evidence on the model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem hasFDerivAt_droopField {K : ℝ} {x : State 2}
+    (hP : HasDerivAt d.P K (x 0)) :
+    HasFDerivAt d.droopField
+      (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (d.droopJacobian K)) x := by
+  rw [← hasFDerivWithinAt_univ, hasFDerivWithinAt_euclidean]
+  intro i
+  rw [hasFDerivWithinAt_univ]
+  have h0 := (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (0 : Fin 2) : State 2 →L[ℝ] ℝ).hasFDerivAt (x := x)
+  have h1 := (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (1 : Fin 2) : State 2 →L[ℝ] ℝ).hasFDerivAt (x := x)
+  fin_cases i
+  · have h := ((h1.sub_const d.Pref).const_mul d.KR⁻¹).const_sub d.ωs
+    convert h using 1
+    · funext y; simp [droopField, PhasePlane.mk, div_eq_inv_mul]
+    · apply ContinuousLinearMap.ext; intro v
+      simp [droopJacobian, PhasePlane.toEuclideanCLM_apply_zero]
+      ring
+  · have h := ((hP.comp_hasFDerivAt x h0).sub h1).const_mul d.τp⁻¹
+    convert h using 1
+    · funext y; simp [droopField, PhasePlane.mk, div_eq_inv_mul]
+    · apply ContinuousLinearMap.ext; intro v
+      simp [droopJacobian, PhasePlane.toEuclideanCLM_apply_one]
+      ring
 
 /-- VSM closed loop on `(θ, ω)` with inertia `M` and damping `D`. -/
 def vsmField (M D : ℝ) (x : State 2) : State 2 :=

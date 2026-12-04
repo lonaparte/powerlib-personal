@@ -416,10 +416,6 @@ def b1 (θ0 : ℝ) : Fin 4 → ℝ :=
 
 /-! ## Characteristic polynomial -/
 
-/-- `L_PLL(λ) = λ² + k_p v_{d0} λ + k_i v_{d0}`: the PLL loop polynomial `PLL.loopPoly` at the
-amplitude `v_{d0}`. -/
-abbrev LPLL (θ0 : ℝ) (s : ℂ) : ℂ := PLL.loopPoly (vd0 p θ0) p.kp p.ki s
-
 /-- The DC-voltage outer loop of the model at `θ₀` (`DCParams`,
 `theorem/GridTiedConverter/GFL/DCLink/VoltageControl.lean`): `V_d = (3/2) v_{d0}`, `V_dc* = 1`,
 gains `(k_pv, k_iv)`, operating current `I_d0 = i_{d0}` with feedforward `i_ff = i_{d0}`, the
@@ -467,7 +463,7 @@ Jacobian `[[−(a K_p + b), −a K_i], [1, 0]]` of `dcLoop θ₀` (`DCParams.jac
 @[tmio M, powerlib_domain] theorem det_characteristicMatrix_A0 {θ0 : ℝ}
     (h : p.V0 * Real.sin θ0 = -(p.Xg * p.id0)) (s : ℂ) :
     (Linear.characteristicMatrix (A0 p θ0) s).det =
-      LPLL p θ0 s * Ldc p θ0 s -
+      PLL.loopPoly (vd0 p θ0) p.kp p.ki s * Ldc p θ0 s -
         (Γc p : ℂ) * ((p.kp : ℂ) * s + p.ki) * ((p.kpv : ℂ) * s + p.kiv) := by
   rw [Criteria.det_characteristicMatrix_fin_four]
   have hA : A0 p θ0 2 0 = p.γ * p.Xg * p.id0 ^ 2 := by
@@ -482,7 +478,8 @@ Jacobian `[[−(a K_p + b), −a K_i], [1, 0]]` of `dcLoop θ₀` (`DCParams.jac
 /-- Exact decoupling at `Γ = 0`: the characteristic polynomial factors as `L_PLL · L_dc`. -/
 @[tmio M, powerlib_domain] theorem decoupled_of_Gamma_zero {θ0 : ℝ}
     (h : p.V0 * Real.sin θ0 = -(p.Xg * p.id0)) (hΓ : Γc p = 0) (s : ℂ) :
-    (Linear.characteristicMatrix (A0 p θ0) s).det = LPLL p θ0 s * Ldc p θ0 s := by
+    (Linear.characteristicMatrix (A0 p θ0) s).det =
+      PLL.loopPoly (vd0 p θ0) p.kp p.ki s * Ldc p θ0 s := by
   rw [det_characteristicMatrix_A0 p h, hΓ]
   push_cast
   ring
@@ -504,7 +501,7 @@ def a0 (θ0 : ℝ) : ℝ := p.ki * vd0 p θ0 * omegaClSq p θ0 - Γc p * p.ki * 
       s ^ 4 + (a3 p θ0 : ℂ) * s ^ 3 + (a2 p θ0 : ℂ) * s ^ 2 + (a1 p θ0 : ℂ) * s +
         (a0 p θ0 : ℂ) := by
   rw [det_characteristicMatrix_A0 p h]
-  simp only [LPLL, PLL.loopPoly, Ldc, a3, a2, a1, a0]
+  simp only [PLL.loopPoly, Ldc, a3, a2, a1, a0]
   push_cast
   ring
 

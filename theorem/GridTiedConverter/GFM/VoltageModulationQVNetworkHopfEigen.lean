@@ -20,7 +20,7 @@ private def nrightResRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (i : Fin 6) : P
   have hω : (c.ω0 : ℂ) ≠ 0 := by exact_mod_cast hω0
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
-  simp [nrightResRow, njac, nright, mulVec, dotProduct, Fin.sum_univ_six]
+  simp [nrightResRow, njac, npδ, npE, nqδ, nqE, nright, mulVec, dotProduct, Fin.sum_univ_six]
   field_simp
 
 @[powerlib_foundation] private theorem nright_res_row1 (x : Fin 6 → ℝ) (V : ℝ) {s : ℂ}
@@ -30,7 +30,7 @@ private def nrightResRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (i : Fin 6) : P
   have hω : (c.ω0 : ℂ) ≠ 0 := by exact_mod_cast hω0
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
-  simp [nrightResRow, njac, nright, mulVec, dotProduct, Fin.sum_univ_six]
+  simp [nrightResRow, njac, npδ, npE, nqδ, nqE, nright, mulVec, dotProduct, Fin.sum_univ_six]
   field_simp
   ring
 
@@ -43,7 +43,7 @@ private def nrightResRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (i : Fin 6) : P
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
   have htr := Complex.cos_sq_add_sin_sq ((x 0 : ℝ) : ℂ)
-  simp [nrightResRow, njac, nright, mulVec, dotProduct, Fin.sum_univ_six]
+  simp [nrightResRow, njac, npδ, npE, nqδ, nqE, nright, mulVec, dotProduct, Fin.sum_univ_six]
   linear_combination (norm := skip) (c.ωc * x 3 * c.nw R X ωb x s) * htr
   simp only [nw, ny, nr3]
   field_simp
@@ -60,7 +60,7 @@ private def nrightResRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (i : Fin 6) : P
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
   have htr := Complex.cos_sq_add_sin_sq ((x 0 : ℝ) : ℂ)
-  simp [nrightResRow, njac, nright, mulVec, dotProduct, Fin.sum_univ_six]
+  simp [nrightResRow, njac, npδ, npE, nqδ, nqE, nright, mulVec, dotProduct, Fin.sum_univ_six]
   linear_combination (norm := skip) (-(c.kq * x 3 * c.ny R X ωb x s / c.τ)) * htr
   simp only [nw, ny, nr3]
   field_simp
@@ -76,7 +76,7 @@ private def nrightResRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (i : Fin 6) : P
   have hω : (c.ω0 : ℂ) ≠ 0 := by exact_mod_cast hω0
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
-  simp [nrightResRow, njac, nright, mulVec, dotProduct, Fin.sum_univ_six]
+  simp [nrightResRow, njac, npδ, npE, nqδ, nqE, nright, mulVec, dotProduct, Fin.sum_univ_six]
   simp only [nw, ny, nr3]
   field_simp
   simp only [nΛ, nΔ, nT, nρ, nqδ, nqE]
@@ -91,7 +91,7 @@ private def nrightResRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (i : Fin 6) : P
   have hω : (c.ω0 : ℂ) ≠ 0 := by exact_mod_cast hω0
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
-  simp [nrightResRow, njac, nright, mulVec, dotProduct, Fin.sum_univ_six]
+  simp [nrightResRow, njac, npδ, npE, nqδ, nqE, nright, mulVec, dotProduct, Fin.sum_univ_six]
   simp only [nw, ny, nr3]
   field_simp
   simp only [nΛ, nΔ, nT, nρ, nqδ, nqE]
@@ -134,7 +134,7 @@ private def nlvEigRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (j : Fin 6) : Prop
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
   have htr := Complex.cos_sq_add_sin_sq ((x 0 : ℝ) : ℂ)
-  simp [nlvEigRow, njac, nlv, vecMul, dotProduct, Fin.sum_univ_six]
+  simp [nlvEigRow, njac, npδ, npE, nqδ, nqE, nlv, vecMul, dotProduct, Fin.sum_univ_six]
   linear_combination (norm := skip) (1 / (c.ω0 * c.nΛ R X ωb x s)) * hP +
     (ωb / X * x 3 * c.nφ R X ωb x s) * htr
   simp only [nψ, nφ, nu3]
@@ -150,7 +150,7 @@ private def nlvEigRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (j : Fin 6) : Prop
   have hω : (c.ω0 : ℂ) ≠ 0 := by exact_mod_cast hω0
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
-  simp [nlvEigRow, njac, nlv, vecMul, dotProduct, Fin.sum_univ_six]
+  simp [nlvEigRow, njac, npδ, npE, nqδ, nqE, nlv, vecMul, dotProduct, Fin.sum_univ_six]
   field_simp
   ring
 
@@ -161,7 +161,7 @@ private def nlvEigRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (j : Fin 6) : Prop
   have hω : (c.ω0 : ℂ) ≠ 0 := by exact_mod_cast hω0
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
-  simp [nlvEigRow, njac, nlv, vecMul, dotProduct, Fin.sum_univ_six]
+  simp [nlvEigRow, njac, npδ, npE, nqδ, nqE, nlv, vecMul, dotProduct, Fin.sum_univ_six]
   field_simp
   ring
 
@@ -174,7 +174,7 @@ private def nlvEigRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (j : Fin 6) : Prop
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
   have htr := Complex.cos_sq_add_sin_sq ((x 0 : ℝ) : ℂ)
-  simp [nlvEigRow, njac, nlv, vecMul, dotProduct, Fin.sum_univ_six]
+  simp [nlvEigRow, njac, npδ, npE, nqδ, nqE, nlv, vecMul, dotProduct, Fin.sum_univ_six]
   linear_combination (norm := skip) (ωb / X * c.nψ R X ωb x s) * htr
   simp only [nψ, nφ, nu3]
   field_simp
@@ -190,7 +190,7 @@ private def nlvEigRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (j : Fin 6) : Prop
   have hω : (c.ω0 : ℂ) ≠ 0 := by exact_mod_cast hω0
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
-  simp [nlvEigRow, njac, nlv, vecMul, dotProduct, Fin.sum_univ_six]
+  simp [nlvEigRow, njac, npδ, npE, nqδ, nqE, nlv, vecMul, dotProduct, Fin.sum_univ_six]
   simp only [nψ, nφ, nu3]
   field_simp
   simp only [nΛ, nΔ, nT, nρ, npE, nqE]
@@ -205,7 +205,7 @@ private def nlvEigRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (j : Fin 6) : Prop
   have hω : (c.ω0 : ℂ) ≠ 0 := by exact_mod_cast hω0
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ
-  simp [nlvEigRow, njac, nlv, vecMul, dotProduct, Fin.sum_univ_six]
+  simp [nlvEigRow, njac, npδ, npE, nqδ, nqE, nlv, vecMul, dotProduct, Fin.sum_univ_six]
   simp only [nψ, nφ, nu3]
   field_simp
   simp only [nΛ, nΔ, nT, nρ, npE, nqE]

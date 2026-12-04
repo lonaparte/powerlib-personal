@@ -119,10 +119,12 @@ noncomputable section
 namespace powerlib.Synchronous.FluxDecayParametric
 
 open Complex Matrix Filter Topology
+open Transform (complexSymm)
 open scoped Matrix.Norms.Operator
 open powerlib.ParametricResonance
-open powerlib.ParametricResonance.BlockAveraging (physJ physLeft physRight modX expS modalP modalQ
-  FzcB shiftRe shiftIm)
+open powerlib.ParametricResonance.BlockAveraging (physJ physLeft physRight expS modalP modalQ Fzc
+  shiftRe shiftIm)
+open powerlib.ParametricResonance.TwoToOne (modReal)
 open powerlib.ParametricResonance.BlockCoreClosedForm
 
 /-! ## The linearized one-axis machine -/
@@ -246,10 +248,12 @@ def pumpMatrix : Matrix (Fin 3) (Fin 3) ℂ :=
 
 /-- **The family's state matrix** is `A₀c + ε(A₀' + Re{A₁ e^{j2νt}})`. -/
 @[tmio M, powerlib_domain] theorem machine_stateMatrix (hH : f.H ≠ 0) (hω : f.ω₀ ≠ 0) (ε t : ℝ) :
-    (f.machine ε t).stateMatrix = physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε t := by
+    (f.machine ε t).stateMatrix = physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε t :=
+        by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Params.stateMatrix, machine, params, K1t, physJ, modX, critMatrix, shiftMatrix,
+    simp [Params.stateMatrix, machine, params, K1t, physJ, modReal,
+      ParametricResonance.NormalForm.pumpRe, critMatrix, shiftMatrix,
       pumpMatrix,
       -Complex.ofReal_mul, -Complex.ofReal_pow, -Complex.ofReal_div] <;>
     field_simp <;> ring
@@ -333,12 +337,13 @@ def fieldPole : ℝ := -1 / (f.K₃ * f.Td0)
   · simp [Weak.fieldVec, dotProduct, Fin.sum_univ_three]
 
 /-- **The modal form of the family.** With `P = [Re r, −Im r, e₃]`, `Q = [2 Re u; 2 Im u; e₃ᵀ]`:
-`Q P = P Q = I`, `Q A₀c P = diag(base(0, ν), λ₃)`, and the physical eigenvectors are `u`, `r`. -/
+`Q P = P Q = I`, `Q A₀c P = diag(complexSymm(0, ν), λ₃)`, and the physical eigenvectors are `u`,
+`r`. -/
 @[tmio M, powerlib_domain] theorem modal (hν : f.ν ≠ 0) (hω : f.ω₀ ≠ 0) :
     modalQ f.leftVec fieldVec * modalP f.rightVec fieldVec = 1 ∧
       modalP f.rightVec fieldVec * modalQ f.leftVec fieldVec = 1 ∧
       modalQ f.leftVec fieldVec * f.critMatrix * modalP f.rightVec fieldVec =
-        fromBlocks (TwoToOne.base 0 f.ν) 0 0 !![f.fieldPole] ∧
+        fromBlocks (complexSymm 0 f.ν) 0 0 !![f.fieldPole] ∧
       physLeft (modalQ f.leftVec fieldVec) = f.leftVec ∧
       physRight (modalP f.rightVec fieldVec) = f.rightVec := by
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := f.eigen hν hω
@@ -396,10 +401,11 @@ for all small `ε > 0` (`BlockAveraging.three_stable`). -/
         (16 * f.H ^ 2) := div_pos (by linarith) (by positivity)
     linarith
   have h := BlockAveraging.three_stable hν (f.fieldPole_neg hτ) h1 h2 h3 h4 h5 h6 f.shiftMatrix
-    f.pumpMatrix hs hg'
+    f.pumpMatrix 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
+    (fun _ _ _ _ => by simp) hs hg'
   filter_upwards [h] with ε hε
   rw [show (fun t => (f.machine ε t).stateMatrix) =
-      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε from
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
     funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
   exact hε
 
@@ -422,10 +428,11 @@ is Floquet unstable for all small `ε > 0` (`BlockAveraging.three_unstable`). -/
         (16 * f.H ^ 2) < 0 := div_neg_of_neg_of_pos (by linarith) (by positivity)
     linarith
   have h := BlockAveraging.three_unstable hν (f.fieldPole_neg hτ) h1 h2 h3 h4 h5 h6 f.shiftMatrix
-    f.pumpMatrix hg'
+    f.pumpMatrix 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
+    (fun _ _ _ _ => by simp) hg'
   filter_upwards [h] with ε hε
   rw [show (fun t => (f.machine ε t).stateMatrix) =
-      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε from
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
     funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
   exact hε
 
@@ -448,7 +455,8 @@ def modalA : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ :=
   obtain ⟨⟨r0, r0'⟩, ⟨r1, r1'⟩, ⟨r2, r2'⟩⟩ := f.rightVec_parts
   obtain ⟨⟨l0, l0'⟩, ⟨l1, l1'⟩, ⟨l2, l2'⟩⟩ := f.leftVec_parts
   ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;>
-    simp [modalQ, modalP, fieldVec, shiftMatrix, modalB, Matrix.mul_apply, Fin.sum_univ_three,
+    simp [modalQ, modalP, BlockAveraging.basisQ, BlockAveraging.basisP, BlockAveraging.critQ,
+      BlockAveraging.critP, fieldVec, shiftMatrix, modalB, Matrix.mul_apply, Fin.sum_univ_three,
       r0, r0', r1, r1', r2, r2', l0, l0', l1, l1', l2, l2'] <;> field_simp
 
 @[tmio M, powerlib_domain] theorem modalA_eq (hν : f.ν ≠ 0) (hω : f.ω₀ ≠ 0) :
@@ -459,14 +467,15 @@ def modalA : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ :=
   obtain ⟨⟨r0, r0'⟩, ⟨r1, r1'⟩, ⟨r2, r2'⟩⟩ := f.rightVec_parts
   obtain ⟨⟨l0, l0'⟩, ⟨l1, l1'⟩, ⟨l2, l2'⟩⟩ := f.leftVec_parts
   ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;>
-    simp [modalQ, modalP, fieldVec, pumpMatrix, modalA, Matrix.mul_apply, Fin.sum_univ_three,
+    simp [modalQ, modalP, BlockAveraging.basisQ, BlockAveraging.basisP, BlockAveraging.critQ,
+      BlockAveraging.critP, fieldVec, pumpMatrix, modalA, Matrix.mul_apply, Fin.sum_univ_three,
       r0, r0', r1, r1', r2, r2', l0, l0', l1, l1', l2, l2'] <;> field_simp
 
 /-- The pump of the modal critical block: `g = u (Q A₁ P)₁₁ r̄ = j η̂ν/2`. -/
 @[tmio M, powerlib_domain] theorem pump_modalA :
     Element.pump f.modalA.toBlocks₁₁ TwoToOne.left TwoToOne.right =
       ((f.ηh * f.ν : ℝ) : ℂ) * I / 2 := by
-  rw [TwoToOne.pump_base]
+  rw [TwoToOne.pump_left_right]
   simp [modalA]
   try ring
 
@@ -502,7 +511,7 @@ def modalA : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ :=
           (4 * f.H * f.ν * f.Td0 * (f.fieldPole ^ 2 + f.ν ^ 2)))⟩ := by
   apply Complex.ext <;> simp only [projC] <;>
     simp only [Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_one] <;>
-    simp [modalB, ThreeStateCore.lamInv, NormalForm.quarter] <;>
+    simp [modalB, ThreeStateCore.lamInv, Transform.J] <;>
     field_simp <;> ring
 
 set_option maxHeartbeats 1000000 in
@@ -574,7 +583,7 @@ stabilizing for `ω₀K₂K₃K₄ > 0` wherever `D̂τ + 4Hd̂ > 0` (`τ = K₃
   have hω2 : 0 < 2 * f.ν := by linarith
   have hT : 0 < 2 * Real.pi / (2 * f.ν) := by positivity
   have hA0 : modalQ f.leftVec fieldVec * f.critMatrix * modalP f.rightVec fieldVec =
-      fromBlocks (TwoToOne.base 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
+      fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hρ : spectralRadius ℂ ((expS (!![f.fieldPole] : Matrix (Fin 1) (Fin 1) ℝ)
       (2 * Real.pi / (2 * f.ν))).map (algebraMap ℝ ℂ)) < 1 := by
@@ -636,12 +645,12 @@ stabilizing for `ω₀K₂K₃K₄ > 0` wherever `D̂τ + 4Hd̂ > 0` (`τ = K₃
   refine ⟨fun hpos => ?_, fun hneg => ?_⟩
   · filter_upwards [h.1 (mul_pos hT hpos)] with ε hε
     rw [show (fun t => (f.machine ε t).stateMatrix) =
-        physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε from
+        physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
       funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
     exact hε
   · filter_upwards [h.2 (mul_neg_of_pos_of_neg hT hneg)] with ε hε
     rw [show (fun t => (f.machine ε t).stateMatrix) =
-        physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε from
+        physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
       funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
     exact hε
 
@@ -701,10 +710,13 @@ def pumpMatrix : Matrix (Fin 3) (Fin 3) ℂ :=
 /-- **The family's state matrix** is `A₀c + ε(A₀' + Re{A₁ e^{j2νt}})`. -/
 @[tmio M, powerlib_domain] theorem machine_stateMatrix (hH : f.H ≠ 0) (hω : f.ω₀ ≠ 0)
     (ε t : ℝ) :
-    (f.machine ε t).stateMatrix = physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε t := by
+    (f.machine ε t).stateMatrix = physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε t :=
+        by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Params.stateMatrix, machine, params, physJ, modX, critMatrix, shiftMatrix,
+    simp [Params.stateMatrix, machine, params, physJ, modReal,
+        ParametricResonance.NormalForm.pumpRe,
+      critMatrix, shiftMatrix,
       pumpMatrix, -Complex.ofReal_mul, -Complex.ofReal_pow, -Complex.ofReal_div] <;>
     field_simp <;> ring
 
@@ -786,7 +798,7 @@ def dD : ℝ := f.dh * f.ν + f.ω₀ * f.K₃ * f.K₄ * f.K2h / (4 * f.H * f.�
     modalQ f.leftVec f.fieldLeft * modalP f.rightVec Weak.fieldVec = 1 ∧
       modalP f.rightVec Weak.fieldVec * modalQ f.leftVec f.fieldLeft = 1 ∧
       modalQ f.leftVec f.fieldLeft * f.critMatrix * modalP f.rightVec Weak.fieldVec =
-        fromBlocks (TwoToOne.base 0 f.ν) 0 0 !![f.fieldPole] ∧
+        fromBlocks (complexSymm 0 f.ν) 0 0 !![f.fieldPole] ∧
       physLeft (modalQ f.leftVec f.fieldLeft) = f.leftVec ∧
       physRight (modalP f.rightVec Weak.fieldVec) = f.rightVec := by
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := f.eigen hν hω hτ
@@ -841,10 +853,11 @@ the flux decay at the oscillation frequency enter at first order. -/
     have : (f.ηh * f.ν / 2) ^ 2 / 4 = (f.ηh * f.ν) ^ 2 / 16 := by ring
     linarith
   have h := BlockAveraging.three_stable hν (f.fieldPole_neg hτ) h1 h2 h3 h4 h5 h6 f.shiftMatrix
-    f.pumpMatrix hs' hg'
+    f.pumpMatrix 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
+    (fun _ _ _ _ => by simp) hs' hg'
   filter_upwards [h] with ε hε
   rw [show (fun t => (f.machine ε t).stateMatrix) =
-      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε from
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
     funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
   exact hε
 
@@ -862,10 +875,11 @@ the flux decay at the oscillation frequency enter at first order. -/
     have : (f.ηh * f.ν / 2) ^ 2 / 4 = (f.ηh * f.ν) ^ 2 / 16 := by ring
     linarith
   have h := BlockAveraging.three_unstable hν (f.fieldPole_neg hτ) h1 h2 h3 h4 h5 h6 f.shiftMatrix
-    f.pumpMatrix hg'
+    f.pumpMatrix 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
+    (fun _ _ _ _ => by simp) hg'
   filter_upwards [h] with ε hε
   rw [show (fun t => (f.machine ε t).stateMatrix) =
-      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε from
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
     funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
   exact hε
 
@@ -884,7 +898,8 @@ def coupRho : ℝ := f.K₃ * f.K₄ * f.ν * f.tau / f.mden
   obtain ⟨⟨r0, r0'⟩, ⟨r1, r1'⟩, ⟨r2, r2'⟩⟩ := f.rightVec_parts
   obtain ⟨⟨l0, l0'⟩, ⟨l1, l1'⟩, ⟨l2, l2'⟩⟩ := f.leftVec_parts
   ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;>
-    simp [modalQ, modalP, Weak.fieldVec, fieldLeft, shiftMatrix, Matrix.mul_apply,
+    simp [modalQ, modalP, BlockAveraging.basisQ, BlockAveraging.basisP, BlockAveraging.critQ,
+      BlockAveraging.critP, Weak.fieldVec, fieldLeft, shiftMatrix, Matrix.mul_apply,
       Fin.sum_univ_three, r0, r0', r1, r1', r2, r2', l0, l0', l1, l1', l2, l2', sD, dD, coupB,
       coupRho] <;> field_simp <;> ring
 
@@ -899,7 +914,8 @@ def coupRho : ℝ := f.K₃ * f.K₄ * f.ν * f.tau / f.mden
   obtain ⟨⟨r0, r0'⟩, ⟨r1, r1'⟩, ⟨r2, r2'⟩⟩ := f.rightVec_parts
   obtain ⟨⟨l0, l0'⟩, ⟨l1, l1'⟩, ⟨l2, l2'⟩⟩ := f.leftVec_parts
   ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;>
-    simp [modalQ, modalP, Weak.fieldVec, fieldLeft, pumpMatrix, Matrix.mul_apply,
+    simp [modalQ, modalP, BlockAveraging.basisQ, BlockAveraging.basisP, BlockAveraging.critQ,
+      BlockAveraging.critP, Weak.fieldVec, fieldLeft, pumpMatrix, Matrix.mul_apply,
       Fin.sum_univ_three, r0, r0', r1, r1', r2, r2', l0, l0', l1, l1', l2, l2', coupRho] <;>
     field_simp
 
@@ -926,7 +942,7 @@ Mathieu-type sign of `−d'` (`BlockCoreClosedForm.sameRow_blockMixed`). -/
   have hω2 : 0 < 2 * f.ν := by linarith
   have hT : 0 < 2 * Real.pi / (2 * f.ν) := by positivity
   have hA0 : modalQ f.leftVec f.fieldLeft * f.critMatrix * modalP f.rightVec Weak.fieldVec =
-      fromBlocks (TwoToOne.base 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
+      fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   have hρ : spectralRadius ℂ ((expS (!![f.fieldPole] : Matrix (Fin 1) (Fin 1) ℝ)
       (2 * Real.pi / (2 * f.ν))).map (algebraMap ℝ ℂ)) < 1 := by
@@ -972,7 +988,7 @@ Mathieu-type sign of `−d'` (`BlockCoreClosedForm.sameRow_blockMixed`). -/
   have hpump : Element.pump (fromBlocks !![0, 0; ((f.ηh * f.ν : ℝ) : ℂ), 0] 0
       !![((f.coupRho * (f.ηh * f.ν) : ℝ) : ℂ), 0] 0 : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ
         ).toBlocks₁₁ TwoToOne.left TwoToOne.right = ((f.ηh * f.ν : ℝ) : ℂ) * I / 2 := by
-    rw [TwoToOne.pump_base]; simp; try ring
+    rw [TwoToOne.pump_left_right]; simp; try ring
   rw [hsr, hsi, hpump, Weak.norm_sq_mul_I_quarter, sub_neg_eq_add, zero_add, zero_sub, neg_neg, hb,
     sub_self, mul_zero, neg_zero, zero_add] at h
   have hab : 0 < (f.ηh * f.ν) ^ 2 := by
@@ -990,7 +1006,7 @@ Mathieu-type sign of `−d'` (`BlockCoreClosedForm.sameRow_blockMixed`). -/
       linarith
     filter_upwards [h.1 (mul_pos hT hm)] with ε hε
     rw [show (fun t => (f.machine ε t).stateMatrix) =
-        physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε from
+        physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
       funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
     exact hε
   · have hm : -(f.dD * (f.ηh * f.ν) ^ 2 / (32 * f.ν)) < 0 := by
@@ -998,7 +1014,7 @@ Mathieu-type sign of `−d'` (`BlockCoreClosedForm.sameRow_blockMixed`). -/
       linarith
     filter_upwards [h.2 (mul_neg_of_pos_of_neg hT hm)] with ε hε
     rw [show (fun t => (f.machine ε t).stateMatrix) =
-        physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε from
+        physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
       funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
     exact hε
 

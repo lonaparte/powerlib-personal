@@ -1,4 +1,4 @@
-import theorem.GridTiedConverter.GFL.DCLink.Cascade
+import theorem.GridTiedConverter.GFL.DCLink.Euler
 import theorem.Numerics.EulerPorts
 
 /-! # The explicit Euler discretization of the linearized current-loop/DC-link cascade
@@ -18,7 +18,7 @@ Model boundary.
   capacitor (state `(Δi_d, Δξ, ΔV_dc)`, input `Δi_d*`, output `ΔV_dc`), continuous time, read
   about the origin, with its requirements (`stable`: positive PI monic coefficients and a positive
   DC-node coefficient `I_dc0/(C V0)`; `unstable`) and translation (`Spectral.linearFamily`).
-* Implementation layer (I): `CascadeParams.LinearizedEuler`, a parameter set and a step `h > 0`;
+* Implementation layer (I): `CascadeParams.Euler`, a parameter set and a step `h > 0`;
   the system is the explicit Euler discretization `x⁺ = x + h (A x + B u)`, output `C x` (the
   input held over the step), step length `h`, discrete time, exact arithmetic, fixed step.
   Excluded: the nonlinear cascade (its autonomous Euler integration is
@@ -63,26 +63,16 @@ open LinearSystems
 
 namespace powerlib.GFL.DCLink
 
-namespace CascadeParams
-
-/-- The explicit Euler discretization of the linearized cascade of a parameter set with step
-`h > 0`. -/
-abbrev LinearizedEuler := Numerics.EulerStep CascadeParams
-
-end CascadeParams
-
-open CascadeParams (LinearizedEuler)
-
 /-- The Euler discretization family of the linearized cascade: every discretization read as the
 Euler discretization of its small-signal port system, with step length its step. -/
-def linearizedEulerFamily : Family LinearizedEuler Spectral.Requirement 3 1 :=
+def linearizedEulerFamily : Family CascadeParams.Euler Spectral.Requirement 3 1 :=
   Numerics.eulerPortFamily linearizedFamily (fun p => p.model.system) Numerics.EulerStep.design
     Numerics.EulerStep.h
 
 /-- The Euler realization of the linearized cascade: every discretization realizes its parameter
 set. -/
 def linearizedEuler :
-    Implementation CascadeParams Spectral.Requirement LinearizedEuler Spectral.Requirement
+    Implementation CascadeParams Spectral.Requirement CascadeParams.Euler Spectral.Requirement
       3 1 3 1 :=
   Numerics.eulerPorts linearizedFamily (fun p => p.model.system) Numerics.EulerStep.design
     Numerics.EulerStep.h
@@ -106,7 +96,7 @@ output `ΔV_dc` does not depend on the input, so one step from a unit DC-voltage
 large reverse input draws energy without bound. -/
 @[tmio TM, powerlib_domain] theorem linearizedEuler_not_mem_den_passive :
     connection% (∀ (p : CascadeParams) (h : ℝ) (hh : 0 < h),
-      (⟨p, h, hh⟩ : LinearizedEuler) ∉ linearizedEulerFamily.den .passive) := by
+      (⟨p, h, hh⟩ : CascadeParams.Euler) ∉ linearizedEulerFamily.den .passive) := by
   unfold powerlib.TMIO.Statement
   intro p h hh
   refine Numerics.eulerPortFamily_not_mem_den_passive (design := Numerics.EulerStep.design)

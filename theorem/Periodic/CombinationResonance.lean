@@ -42,7 +42,7 @@ Scope.
 * `ẋ = A(t) x` on `ℝ^X` (finite `X`; `X = Fin 2` for the locking statements) with a continuous
   real `T`-periodic `A`, `T > 0`; the rotated system lives on `ℝ^{X × Fin 2}` (`X × Fin 2 ≃ Fin 4`
   for `X = Fin 2`, relabelled by `finProdFinEquiv` where `LinearSystems.IsHurwitz` is stated); the
-  padded system on `(X × Fin 2) ⊕ Fin k`. `J = NormalForm.quarter`, `R(θ) = NormalForm.rot θ`.
+  padded system on `(X × Fin 2) ⊕ Fin k`. `J = Transform.J`, `R(θ) = Transform.rot θ`.
 * Transition and monodromy matrices of `theorem/Periodic/Transition.lean`; multipliers are the
   complex spectrum of the complexified monodromy; Hurwitz stability on a general finite index is
   `Linear.SpectrallyStable`; averages are written `∫₀ᵀ A = T • Ā`.
@@ -83,7 +83,8 @@ namespace powerlib.Periodic.Combination
 open Set Matrix Function Complex
 open scoped Matrix.Norms.Operator Kronecker
 open powerlib.Periodic
-open powerlib.ParametricResonance.NormalForm (quarter rot nfMatrix pumpRe pumpIm)
+open Transform (rot)
+open powerlib.ParametricResonance.NormalForm (nfMatrix pumpRe pumpIm)
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
@@ -95,19 +96,15 @@ def kronOne : Matrix X X ℝ →ₗ[ℝ] Matrix (X × Fin 2) (X × Fin 2) ℝ wh
   map_add' P P' := add_kronecker P P' 1
   map_smul' c P := smul_kronecker c P 1
 
-/-- `Q ↦ Q ⊗ J` with the quarter turn `J`. -/
+/-- `Q ↦ Q ⊗ J` with the Transform.J turn `J`. -/
 def kronQuarter : Matrix X X ℝ →ₗ[ℝ] Matrix (X × Fin 2) (X × Fin 2) ℝ where
-  toFun Q := Q ⊗ₖ quarter
-  map_add' Q Q' := add_kronecker Q Q' quarter
-  map_smul' c Q := smul_kronecker c Q quarter
+  toFun Q := Q ⊗ₖ Transform.J
+  map_add' Q Q' := add_kronecker Q Q' Transform.J
+  map_smul' c Q := smul_kronecker c Q Transform.J
 
 /-- The real form `P ⊗ I + Q ⊗ J` of the complex matrix `P + iQ` acting on `ℂ^X ≅ ℝ^{X × 2}`
 (`z = x₀ + i x₁ ↦ (x₀, x₁)`). -/
 def realify (P Q : Matrix X X ℝ) : Matrix (X × Fin 2) (X × Fin 2) ℝ := kronOne P + kronQuarter Q
-
-@[tmio T, powerlib_foundation] private theorem quarter_mul_quarter :
-    quarter * quarter = -(1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [quarter, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- Realified matrices multiply like complex matrices:
 `(P + iQ)(P' + iQ') = (PP' − QQ') + i(PQ' + QP')`. -/
@@ -123,7 +120,7 @@ def realify (P Q : Matrix X X ℝ) : Matrix (X × Fin 2) (X × Fin 2) ℝ := kro
       Matrix.mul_one]
   have h4 : ∀ A B : Matrix X X ℝ, kronQuarter A * kronQuarter B = -kronOne (A * B) := fun A B => by
     simp only [kronOne, kronQuarter, LinearMap.coe_mk, AddHom.coe_mk, ← mul_kronecker_mul,
-      quarter_mul_quarter]
+      Transform.J_mul_J]
     ext ⟨i, k⟩ ⟨j, l⟩
     simp
   simp only [realify, add_mul, mul_add, h1, h2, h3, h4, map_sub, map_add]
@@ -152,7 +149,7 @@ omit [DecidableEq X] in
           (Q.map (algebraMap ℝ ℂ) *ᵥ fun j => w (j, 0)) i := by
   simp only [realify, kronOne, kronQuarter, LinearMap.coe_mk, AddHom.coe_mk, mulVec, dotProduct,
     Fintype.sum_prod_type, Fin.sum_univ_two, Matrix.map_apply, Matrix.add_apply, kroneckerMap_apply,
-    quarter, Matrix.one_apply]
+    Transform.J, Matrix.one_apply]
   constructor
   · simp only [Fin.isValue, ↓reduceIte, mul_one]
     simp [← sub_eq_add_neg, Finset.sum_sub_distrib]
@@ -245,14 +242,15 @@ omit [Fintype X] [DecidableEq X] in
 /-- The Kronecker product with a rotation is a real form: `P ⊗ R(θ) = realify (cos θ P) (sin θ P)`. -/
 @[tmio T, powerlib_foundation] theorem kronecker_rot (P : Matrix X X ℝ) (θ : ℝ) :
     P ⊗ₖ rot θ = realify (Real.cos θ • P) (Real.sin θ • P) := by
-  simp only [rot, realify, kronOne, kronQuarter, LinearMap.coe_mk, AddHom.coe_mk, kronecker_add,
+  simp only [Transform.rot_eq_cos_add_sin_J, realify, kronOne, kronQuarter, LinearMap.coe_mk,
+      AddHom.coe_mk, kronecker_add,
     kronecker_smul, smul_kronecker]
 
 omit [DecidableEq X] in
 /-- `tr (P ⊗ I + Q ⊗ J) = 2 tr P`. -/
 @[tmio T, powerlib_foundation] theorem trace_realify (P Q : Matrix X X ℝ) :
     (realify P Q).trace = 2 * P.trace := by
-  have hJ : quarter.trace = 0 := by simp [quarter, Matrix.trace_fin_two]
+  have hJ : Transform.J.trace = 0 := by simp [Transform.J, Matrix.trace_fin_two]
   simp only [realify, kronOne, kronQuarter, LinearMap.coe_mk, AddHom.coe_mk, trace_add,
     trace_kronecker, hJ, mul_zero, add_zero, trace_one, Fintype.card_fin]
   push_cast

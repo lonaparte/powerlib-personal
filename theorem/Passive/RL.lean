@@ -4,6 +4,7 @@ import theorem.Linear.Realization
 import theorem.Port.Linear
 import theorem.generated.Conversion
 import theorem.Passive.Series
+import theorem.SpecialFunctions.Elementary
 
 /-! # The RL branch
 
@@ -26,7 +27,8 @@ its generated conversion `theorem/generated/Conversion.lean`; the linear family 
 theory (`theorem/Linear/Realization.lean`).
 
 Results.
-* Representations: `Positive`, `reciprocal` (`reciprocal_involutive`, `scale_cancel`),
+* Representations: `reciprocal` on `SpecialFunctions.Positive` (`reciprocal_involutive`,
+  `scale_cancel`),
   `Impedance`, `StateSpace`, `toImpedance` and `toStateSpace` (the generated conversion),
   `state_roundtrip`, `impedance_roundtrip`, `modelEquiv`, `toStateSpace_decay`,
   `toStateSpace_inputGain`.
@@ -58,9 +60,7 @@ noncomputable section
 namespace powerlib.Passive.RL
 
 open Matrix LinearSystems TMIO
-
-/-- Positive reals. -/
-abbrev Positive := {x : ℝ // 0 < x}
+open powerlib.SpecialFunctions (Positive)
 
 /-- The reciprocal of a positive real. -/
 def reciprocal (x : Positive) : Positive := ⟨x.val⁻¹, inv_pos.mpr x.property⟩

@@ -20,9 +20,10 @@ order further and decides `Δ = 0` at level L1.
   `J_ε(t, y(t)) = A + ε A₁ + ε² A₂ + ε³ (D_x y₃ + B₃) + ε⁴ R₄,ε(t)`, `R₄,ε` continuous and bounded
   uniformly in small `ε`: the third-order response `y₃` enters through the curvature `D_x`.
 * Block expansions (`orbit_monodromy_frame3`, `orbit_blocks_third`): in real modal coordinates
-  `Q A P = diag(base(0, ω/2), A_s)` the monodromy along the orbit is `Q Φ P = diag(−I, E) Φ_z(T)`,
+  `Q A P = diag(complexSymm(0, ω/2), A_s)` the monodromy along the orbit is `Q Φ P = diag(−I, E)
+  Φ_z(T)`,
   `E = e^{TA_s}`, with `Φ_z` the transition matrix of `ż = (εF + ε²G + ε³H + ε⁴W_ε) z`,
-  `F = FzcB 0 0 ω T A_s (Q A₁ᶜ P) (Q A₀' P)` and `G`, `H` the frame conjugates of `Q A₂ P`,
+  `F = Fzc 0 0 ω T A_s (Q A₁ᶜ P) (Q A₀' P)` and `G`, `H` the frame conjugates of `Q A₂ P`,
   `Q A₃ P` (`A₃ = D_x y₃ + B₃`); its blocks are
   `P = −(I + εT F̄₁₁ + ε² N₁₁ + ε³ (N₃')₁₁) + O(ε⁴)`, `Q = −εT F̄₁₂ − ε² N₁₂ + O(ε³)`,
   `R = εT E F̄₂₁ + ε² E N₂₁ + O(ε³)`, `S = E + εT E F̄₂₂ + O(ε²)` with `N = N₂(F) + ∫₀ᵀ G`,
@@ -81,14 +82,15 @@ namespace powerlib.ParametricResonance.ForcedOrbitThird
 
 open Matrix Complex Set Filter Topology
 open scoped Matrix.Norms.Operator
-open ForcedOrbit (green green_bound periodic_eq_green exists_bound_of_periodic_vec)
-open BlockAveraging (expS modX physJR physLeft physRight FzcB)
+open ForcedOrbit (green green_bound periodic_eq_green)
+open BlockAveraging (expS physJ physLeft physRight Fzc)
+open TwoToOne (modReal)
 open BlockBoundary (effSecond)
 open RemainderSecond (critIntegral frameConj)
 open RemainderThird (secondData thirdData physThird expansionConst)
 open ForcedOrbitSecond (orbitMixed)
 open Boundary (mixedDet)
-open TwoToOne (base)
+open Transform (complexSymm)
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
@@ -139,8 +141,8 @@ exists (unique in the ball of radius `cε`) and every such periodic solution sat
   obtain ⟨CL, hCL0, hCL⟩ := green_bound A Minv hT.le
   have hy₁c : Continuous y₁ := continuous_iff_continuousAt.2 fun t => (h₁d t).continuousAt
   have hy₂c : Continuous y₂ := continuous_iff_continuousAt.2 fun t => (h₂d t).continuousAt
-  obtain ⟨B0, hB0⟩ := exists_bound_of_periodic_vec hy₁c h₁p hT
-  obtain ⟨E0, hE0⟩ := exists_bound_of_periodic_vec hy₂c h₂yp hT
+  obtain ⟨B0, hB0⟩ := Periodic.exists_bound_of_periodic hy₁c h₁p hT
+  obtain ⟨E0, hE0⟩ := Periodic.exists_bound_of_periodic hy₂c h₂yp hT
   set B1 := max B0 0 with hB1
   set B2 := max E0 0 with hB2
   have hB1b : ∀ t, ‖y₁ t‖ ≤ B1 := fun t => (hB0 t).trans (le_max_left _ _)
@@ -298,9 +300,9 @@ uniformly bounded. -/
   have hy₁c : Continuous y₁ := continuous_iff_continuousAt.2 fun t => (h₁d t).continuousAt
   have hy₂c : Continuous y₂ := continuous_iff_continuousAt.2 fun t => (h₂d t).continuousAt
   have hy₃c : Continuous y₃ := continuous_iff_continuousAt.2 fun t => (h₃d t).continuousAt
-  obtain ⟨B0, hB0⟩ := exists_bound_of_periodic_vec hy₁c h₁p hT
-  obtain ⟨E0, hE0⟩ := exists_bound_of_periodic_vec hy₂c h₂yp hT
-  obtain ⟨G0, hG0⟩ := exists_bound_of_periodic_vec hy₃c h₃yp hT
+  obtain ⟨B0, hB0⟩ := Periodic.exists_bound_of_periodic hy₁c h₁p hT
+  obtain ⟨E0, hE0⟩ := Periodic.exists_bound_of_periodic hy₂c h₂yp hT
+  obtain ⟨G0, hG0⟩ := Periodic.exists_bound_of_periodic hy₃c h₃yp hT
   set B1 := max B0 0 with hB1
   set B2 := max E0 0 with hB2
   set B3 := max G0 0 with hB3
@@ -421,11 +423,12 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 set_option maxHeartbeats 2000000 in
 /-- **The monodromy along the forced orbit in its frame.** Under the hypotheses of
-`orbit_variational_third`, with real modal coordinates of `A` (`Q A P = diag(base(0, ω/2), A_s)`,
+`orbit_variational_third`, with real modal coordinates of `A` (`Q A P = diag(complexSymm(0, ω/2),
+A_s)`,
 `T = 2π/ω`) and the first-order part `A₁(t) = A₀' + Re{A₁ᶜ e^{jωt}}`: for all small `ε > 0` the
 monodromy of the variational equation along the (unique small) forced orbit is, in modal
 coordinates, the frame monodromy `Q Φ P = diag(−I, e^{TA_s}) Φ_z(T)` of
-`ż = (εF + ε²G + ε³H + ε⁴W_ε) z` with `F = FzcB 0 0 ω T A_s (Q A₁ᶜ P) (Q A₀' P)`,
+`ż = (εF + ε²G + ε³H + ε⁴W_ε) z` with `F = Fzc 0 0 ω T A_s (Q A₁ᶜ P) (Q A₀' P)`,
 `G = Ψ⁻¹(Q A₂ P)Ψ`, `H = Ψ⁻¹(Q (D_x y₃ + B₃) P)Ψ` (`RemainderSecond.frameConj`) and `W_ε`
 continuous and bounded by `M_W` uniformly in `ε`. -/
 @[tmio T, powerlib_foundation] theorem orbit_monodromy_frame3 {A Minv : Matrix X X ℝ} {T : ℝ}
@@ -463,10 +466,10 @@ continuous and bounded by `M_W` uniformly in `ε`. -/
     {ω : ℝ} (hω : 0 < ω) (hTω : T = 2 * Real.pi / ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) (As : Matrix Y Y ℝ)
-    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
-    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (hlink : ∀ t, A₁ t = A0' + modX A1 ω t)
+    (hA0 : Q * A * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
+    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (hlink : ∀ t, A₁ t = A0' + modReal A1 ω t)
     {F G H : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
-    (hFd : F = FzcB 0 0 ω T As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+    (hFd : F = Fzc 0 0 ω T As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
       (Q * A0' * P))
     (hGd : G = frameConj ω T As (fun t => Q * A₂ t * P))
     (hHd : H = frameConj ω T As (fun t => Q * (Dx (y₃ t) + B₃ t) * P)) :
@@ -503,10 +506,10 @@ continuous and bounded by `M_W` uniformly in `ε`. -/
       (fun t _ => (hR₄b' ε h0 h1 t).trans (le_max_left _ _)) t,
     fun ε h0 h1 => ⟨(hmain ε h0 h1).1, fun y hy1 hy2 hy3 => ?_⟩⟩
   have hJeq : (fun t => Jf ε t (y t)) =
-      physJR A A0' A1 (fun ε t => A₂ t + ε • (Dx (y₃ t) + B₃ t) + ε ^ 2 • R₄ ε t) ω ε := by
+      physJ A A0' A1 (fun ε t => A₂ t + ε • (Dx (y₃ t) + B₃ t) + ε ^ 2 • R₄ ε t) ω ε := by
     rw [(hmain ε h0 h1).2 y hy1 hy2 hy3]
     funext t
-    simp only [physJR, BlockAveraging.physJ, hlink, smul_add, smul_smul]
+    simp only [physJ, BlockAveraging.physJ, hlink, smul_add, smul_smul]
     module
   rw [hJeq]
   exact RemainderThird.physical_monodromy_frame3 hω hPQ hQP As hA0 A0' A1 hA₂ hA₃c R₄ ε
@@ -556,10 +559,10 @@ These are the expansions of `BlockDecoupling.block_boundary_third`. -/
     {ω : ℝ} (hω : 0 < ω) (hTω : T = 2 * Real.pi / ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) (As : Matrix Y Y ℝ)
-    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
-    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (hlink : ∀ t, A₁ t = A0' + modX A1 ω t)
+    (hA0 : Q * A * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
+    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (hlink : ∀ t, A₁ t = A0' + modReal A1 ω t)
     {F G H : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
-    (hFd : F = FzcB 0 0 ω T As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+    (hFd : F = Fzc 0 0 ω T As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
       (Q * A0' * P))
     (hGd : G = frameConj ω T As (fun t => Q * A₂ t * P))
     (hHd : H = frameConj ω T As (fun t => Q * (Dx (y₃ t) + B₃ t) * P))
@@ -595,7 +598,7 @@ These are the expansions of `BlockDecoupling.block_boundary_third`. -/
   have hy₃c : Continuous y₃ := continuous_iff_continuousAt.2 fun t => (h₃d t).continuousAt
   have hA₃c : Continuous (fun t => Dx (y₃ t) + B₃ t) :=
     ((LinearMap.continuous_of_finiteDimensional Dx).comp hy₃c).add hB₃
-  have hFc : Continuous F := by rw [hFd]; exact BlockAveraging.continuous_FzcB 0 0 ω T As _ _
+  have hFc : Continuous F := by rw [hFd]; exact BlockAveraging.continuous_Fzc 0 0 ω T As _ _
   have hGc : Continuous G := by
     rw [hGd]; exact RemainderSecond.continuous_frameConj ω T As
       ((continuous_const.matrix_mul hA₂).matrix_mul continuous_const)
@@ -624,7 +627,7 @@ set_option maxHeartbeats 2000000 in
 /-- **The forced orbit on the degenerate first-order boundary `Δ = 0`, level L1.** Under the
 hypotheses of `orbit_variational_third` (forced system, orbit data `h₂`, `y₂`, `h₃`, `y₃`,
 Jacobian data `D_x`, `A₁`, `A₂`, `B₃`), with real modal coordinates of `A`
-(`Q A P = diag(base(0, ω/2), A_s)`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`), the first-order part
+(`Q A P = diag(complexSymm(0, ω/2), A_s)`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`), the first-order part
 `A₁(t) = A₀' + Re{A₁ᶜ e^{jωt}}` on the first-order boundary `|λ₁| = |g/2|`, `Re λ₁ < 0`, and the
 second-order quantity of `ForcedOrbitSecond.orbit_boundary_floquet` void,
 `Δ = orbitMixed P Q A_s ω A₀' A₁ᶜ A₂ = 0`: for all small `ε > 0` the forced orbit exists (unique in
@@ -666,8 +669,8 @@ the ball of radius `cε`), and with `Δ₃ = physThird P Q A_s ω A₀' A₁ᶜ 
     {ω : ℝ} (hω : 0 < ω) (hTω : T = 2 * Real.pi / ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) (As : Matrix Y Y ℝ)
-    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
-    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (hlink : ∀ t, A₁ t = A0' + modX A1 ω t)
+    (hA0 : Q * A * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
+    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (hlink : ∀ t, A₁ t = A0' + modReal A1 ω t)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
     (hbd : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 =
@@ -697,20 +700,20 @@ the ball of radius `cε`), and with `Δ₃ = physThird P Q A_s ω A₀' A₁ᶜ 
   have hJeq : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) →
       (∀ t, ‖y t‖ ≤ c * ε) → (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) →
       (fun t => Jf ε t (y t)) =
-        physJR A A0' A1 (fun ε t => A₂ t + ε • (Dx (y₃ t) + B₃ t) + ε ^ 2 • R₄ ε t) ω ε := by
+        physJ A A0' A1 (fun ε t => A₂ t + ε • (Dx (y₃ t) + B₃ t) + ε ^ 2 • R₄ ε t) ω ε := by
     intro ε h0 h1 y hy1 hy2 hy3
     rw [(hmain ε h0 h1).2 y hy1 hy2 hy3]
     funext t
-    simp only [physJR, BlockAveraging.physJ, hlink, smul_add, smul_smul]
+    simp only [physJ, BlockAveraging.physJ, hlink, smul_add, smul_smul]
     module
   refine ⟨c, hc, ?_, fun hK3 => ?_, fun hK3 => ?_⟩
-  · filter_upwards [BlockAveraging.eventually_lt_nhdsGT hε1] with ε ⟨h0, h1⟩
+  · filter_upwards [Ioo_mem_nhdsGT hε1] with ε ⟨h0, h1⟩
     exact (hmain ε h0 h1.le).1
-  · filter_upwards [hphys.1 hK3, BlockAveraging.eventually_lt_nhdsGT hε1] with ε hε ⟨h0, h1⟩
+  · filter_upwards [hphys.1 hK3, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
     intro y hy1 hy2 hy3 μ v hv hμ
     rw [hJeq ε h0 h1.le y hy1 hy2 hy3, hTω] at hμ
     exact hε μ v hv hμ
-  · filter_upwards [hphys.2 hK3, BlockAveraging.eventually_lt_nhdsGT hε1] with ε hε ⟨h0, h1⟩
+  · filter_upwards [hphys.2 hK3, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
     intro y hy1 hy2 hy3
     rw [hJeq ε h0 h1.le y hy1 hy2 hy3, hTω]
     exact hε

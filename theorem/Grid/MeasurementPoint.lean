@@ -36,7 +36,8 @@ Results.
   second derivatives in `Ψ`.
 * Measurement-point rule (18), exact (`measuredPower_curvature`): for `X > 0` and
   `cos(Ψ + φ_R) ≠ 0`, `P_M''(Ψ) = −tan(Ψ + φ_R) P_M'(Ψ)` with `φ_R = arctan((R_u − R_d)/X)`.
-  Port measurement (`R_u = 0`): `φ_R = −arctan(R_d/X)` (`portAngle`).
+  Port measurement (`R_u = 0`): `φ_R = −arctan(R_d/X)` (Table 7, dVOC and matching rows;
+  `Real.arctan_neg`).
 * `tone_solves` — the tone `u = U e^{jωt}` drives the dynamic link with the current
   `U e^{jωt}/(R + jX(1 + ω/ω_b))`: at the sidebands `ω = ±ω_p` the link reactance is
   `X(1 ± μ_p)`, `μ_p = ω_p/ω_b`.
@@ -54,11 +55,12 @@ Corrections.
   `φ_R = arctan((R_up − R_down)/X)`; there is no remainder. The approximation enters only through
   `arctan x ≈ x`.
 
-Not formalized.
+Not formalized here.
 * The reduced, full-order sideband ratio (22): it combines the network sideband with the Floquet
-  coefficient of a specific control loop and is an approximation (the source reports 1–15%
-  deviations); only its exact network ingredients are stated here. The PCC form (21) is derived
-  exactly inside the first-order network model of the droop core in
+  coefficient of a specific control loop; only its exact network ingredients are stated here.
+  The exact full-order ratio of the droop core with a dynamic link, and its difference from (22),
+  are in `theorem/GridTiedConverter/GFM/DroopNetwork.lean`; the PCC form (21) is derived exactly
+  inside the first-order network model of the droop core in
   `theorem/GridTiedConverter/GFM/DroopSideband.lean`.
 -/
 
@@ -195,12 +197,6 @@ def measuredPower (E V Ψ ω : ℝ) (Zu Zd : Passive.SeriesRLC) : ℝ :=
     rw [Real.cos_add, hsφ]; field_simp
   rw [hsin, hcos', Real.tan_eq_sin_div_cos]
   field_simp
-
-/-- Port measurement (`R_u = 0`): the rule's angle is `φ_R = −arctan(R_d/X)` (Table 7, dVOC and
-matching rows). -/
-@[tmio T, powerlib_foundation] theorem portAngle (Rd X : ℝ) :
-    Real.arctan ((0 - Rd) / X) = -Real.arctan (Rd / X) := by
-  rw [zero_sub, neg_div, Real.arctan_neg]
 
 /-! ## First-order network dynamics -/
 

@@ -227,6 +227,7 @@ import theorem.GridTiedConverter.GFM.DVOCPump
 import theorem.GridTiedConverter.GFM.PSCPump
 import theorem.GridTiedConverter.GFM.PSCActiveDamping
 import theorem.GridTiedConverter.GFM.PSCFull
+import theorem.GridTiedConverter.GFM.SeriesLink
 import theorem.GridTiedConverter.GFM.DroopNetwork
 import theorem.GridTiedConverter.GFM.MatchingNetwork
 import theorem.GridTiedConverter.GFM.MatchingResistance
@@ -236,7 +237,6 @@ import theorem.GridTiedConverter.GFM.VoltageModulation
 import theorem.GridTiedConverter.GFM.VoltageModulationQV
 import theorem.GridTiedConverter.GFM.VoltageModulationNetwork
 import theorem.GridTiedConverter.GFM.VoltageModulationFloquet
-import theorem.GridTiedConverter.GFM.VoltageModulationOrbit
 import theorem.GridTiedConverter.GFM.DVOCVoltage
 import theorem.GridTiedConverter.GFM.PSCVoltage
 import theorem.GridTiedConverter.GFM.PSCOrbit
@@ -245,7 +245,6 @@ import theorem.GridTiedConverter.GFM.VoltageModulationSmooth
 import theorem.GridTiedConverter.GFM.VoltageModulationPhasor
 import theorem.GridTiedConverter.GFM.VoltageModulationPort
 import theorem.GridTiedConverter.GFM.VoltageModulationPortVariants
-import theorem.GridTiedConverter.GFM.VoltageModulationPortVariantsVIPQV
 import theorem.GridTiedConverter.GFM.DroopVoltageOrbit
 import theorem.GridTiedConverter.GFM.MatchingVoltageOrbit
 import theorem.GridTiedConverter.GFM.GFMOrbitStability
@@ -376,8 +375,7 @@ import theorem.ParametricResonance.ResonantNormalForm
 import theorem.ParametricResonance.PeriodicAveraging
 import theorem.ParametricResonance.TwoToOneAveraging
 import theorem.ParametricResonance.BlockAveraging
-import theorem.ParametricResonance.BlockAveragingDetuned
-import theorem.ParametricResonance.BlockAveragingRemainder
+import theorem.ParametricResonance.BlockAveragingPhysical
 import theorem.ParametricResonance.ForcedOrbit
 import theorem.ParametricResonance.ForcedOrbitFloquet
 import theorem.ParametricResonance.SmoothForcedOrbit
@@ -387,7 +385,6 @@ import theorem.ParametricResonance.StableHurwitz
 import theorem.ParametricResonance.HurwitzForcedOrbit
 import theorem.ParametricResonance.SmoothForcedOrbitVec
 import theorem.ParametricResonance.PortDisturbance
-import theorem.ParametricResonance.PortDisturbanceVIPQV
 import theorem.ParametricResonance.SmoothOrbitStability
 import theorem.ParametricResonance.FieldTransfer
 import theorem.ParametricResonance.TongueQuadratic

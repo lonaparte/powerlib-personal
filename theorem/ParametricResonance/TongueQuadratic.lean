@@ -920,14 +920,11 @@ minimizing amplitude `(Q − 2c_ωΔ)/(2S)` is positive below `Δ*₊`. -/
 /-- Leading-order threshold `y₀ = (δ̂₁⁰)² = 4α₀²/g2`. -/
 def y0 (α₀ g2 : ℝ) : ℝ := 4 * α₀ ^ 2 / g2
 
-/-- `Λ_α = 4α₀c_α/g2`. -/
-def lamAlpha (α₀ cα g2 : ℝ) : ℝ := 4 * α₀ * cα / g2
-
-/-- `Λ = 4α₀c_ω/g2`. -/
-def lamOmega (α₀ cω g2 : ℝ) : ℝ := 4 * α₀ * cω / g2
+/-- `Λ_c = 4α₀c/g2`: `Λ_α` at `c = c_α` and `Λ` at `c = c_ω`. -/
+def lamCoeff (α₀ c g2 : ℝ) : ℝ := 4 * α₀ * c / g2
 
 /-- `R² = Λ_α² + Λ²`. -/
-def rSq (α₀ cα cω g2 : ℝ) : ℝ := lamAlpha α₀ cα g2 ^ 2 + lamOmega α₀ cω g2 ^ 2
+def rSq (α₀ cα cω g2 : ℝ) : ℝ := lamCoeff α₀ cα g2 ^ 2 + lamCoeff α₀ cω g2 ^ 2
 
 /-- Derivative of the tongue quadratic, `q'(y) = 2(c_α² + c_ω²) y − Q`. -/
 @[tmio M, powerlib_foundation] theorem hasDerivAt_tongue (y : ℝ) :
@@ -942,13 +939,13 @@ def rSq (α₀ cα cω g2 : ℝ) : ℝ := lamAlpha α₀ cα g2 ^ 2 + lamOmega �
 /-- `q(t y₀) = α₀² (R² t² − (1 + 2Λ_α) t + 1)`. -/
 @[tmio M, powerlib_foundation] private theorem tongue_mul_y0 (hg : g2 ≠ 0) (t : ℝ) :
     tongue α₀ cα cω g2 (t * y0 α₀ g2) =
-      α₀ ^ 2 * (rSq α₀ cα cω g2 * t ^ 2 - (1 + 2 * lamAlpha α₀ cα g2) * t + 1) := by
-  simp only [tongue, pumpQ, y0, rSq, lamAlpha, lamOmega]
+      α₀ ^ 2 * (rSq α₀ cα cω g2 * t ^ 2 - (1 + 2 * lamCoeff α₀ cα g2) * t + 1) := by
+  simp only [tongue, pumpQ, y0, rSq, lamCoeff]
   field_simp
 
 /-- `q(y₀)/α₀² = R² − 2Λ_α` (`t = 1` of `q(t y₀)`). -/
 @[tmio M, powerlib_foundation] theorem tongue_y0 (hα : α₀ ≠ 0) (hg : g2 ≠ 0) :
-    tongue α₀ cα cω g2 (y0 α₀ g2) / α₀ ^ 2 = rSq α₀ cα cω g2 - 2 * lamAlpha α₀ cα g2 := by
+    tongue α₀ cα cω g2 (y0 α₀ g2) / α₀ ^ 2 = rSq α₀ cα cω g2 - 2 * lamCoeff α₀ cα g2 := by
   rw [← one_mul (y0 α₀ g2), tongue_mul_y0 hg]
   field_simp
   ring
@@ -956,37 +953,37 @@ def rSq (α₀ cα cω g2 : ℝ) : ℝ := lamAlpha α₀ cα g2 ^ 2 + lamOmega �
 /-- `4 q'(y₀)/g2 = 2R² − 1 − 2Λ_α`. -/
 @[tmio M, powerlib_foundation] theorem tongue_deriv_y0 (hg : g2 ≠ 0) :
     4 / g2 * (2 * (cα ^ 2 + cω ^ 2) * y0 α₀ g2 - pumpQ α₀ cα g2) =
-      2 * rSq α₀ cα cω g2 - 1 - 2 * lamAlpha α₀ cα g2 := by
-  simp only [pumpQ, y0, rSq, lamAlpha, lamOmega]
+      2 * rSq α₀ cα cω g2 - 1 - 2 * lamCoeff α₀ cα g2 := by
+  simp only [pumpQ, y0, rSq, lamCoeff]
   field_simp
   ring
 
 /-- `Λ* = 2(R − Λ_α)`. -/
 @[tmio M, powerlib_foundation] theorem lamStar_eq (hα : 0 < α₀) (hg : 0 < g2) :
-    lamStar α₀ cα cω g2 = 2 * (√(rSq α₀ cα cω g2) - lamAlpha α₀ cα g2) := by
+    lamStar α₀ cα cω g2 = 2 * (√(rSq α₀ cα cω g2) - lamCoeff α₀ cα g2) := by
   have hR : √(rSq α₀ cα cω g2) = 4 * α₀ / g2 * √(cα ^ 2 + cω ^ 2) := by
     rw [show rSq α₀ cα cω g2 = (4 * α₀ / g2) ^ 2 * (cα ^ 2 + cω ^ 2) by
-      simp only [rSq, lamAlpha, lamOmega]; ring,
+      simp only [rSq, lamCoeff]; ring,
       Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
-  rw [hR, lamStar, lamAlpha]
+  rw [hR, lamStar, lamCoeff]
   field_simp
   ring
 
 /-- `Λ* < 1` iff `(Λ_α, Λ)` lies inside the parabola `Λ² < 1/4 + Λ_α`. -/
 @[tmio M, powerlib_foundation] theorem lamStar_lt_one_iff_parabola (hα : 0 < α₀) (hg : 0 < g2) :
-    lamStar α₀ cα cω g2 < 1 ↔ lamOmega α₀ cω g2 ^ 2 < 1 / 4 + lamAlpha α₀ cα g2 := by
+    lamStar α₀ cα cω g2 < 1 ↔ lamCoeff α₀ cω g2 ^ 2 < 1 / 4 + lamCoeff α₀ cα g2 := by
   rw [lamStar_eq hα hg]
   have hR0 := Real.sqrt_nonneg (rSq α₀ cα cω g2)
-  have hR2 : √(rSq α₀ cα cω g2) ^ 2 = lamAlpha α₀ cα g2 ^ 2 + lamOmega α₀ cω g2 ^ 2 :=
+  have hR2 : √(rSq α₀ cα cω g2) ^ 2 = lamCoeff α₀ cα g2 ^ 2 + lamCoeff α₀ cω g2 ^ 2 :=
     Real.sq_sqrt (by simp only [rSq]; positivity)
   constructor
   · intro h
-    have h1 : √(rSq α₀ cα cω g2) < 1 / 2 + lamAlpha α₀ cα g2 := by linarith
+    have h1 : √(rSq α₀ cα cω g2) < 1 / 2 + lamCoeff α₀ cα g2 := by linarith
     nlinarith
   · intro h
-    have hpos : 0 < 1 / 2 + lamAlpha α₀ cα g2 := by nlinarith [sq_nonneg (lamOmega α₀ cω g2)]
-    have : √(rSq α₀ cα cω g2) < 1 / 2 + lamAlpha α₀ cα g2 := by
-      rw [show rSq α₀ cα cω g2 = lamAlpha α₀ cα g2 ^ 2 + lamOmega α₀ cω g2 ^ 2 from rfl,
+    have hpos : 0 < 1 / 2 + lamCoeff α₀ cα g2 := by nlinarith [sq_nonneg (lamCoeff α₀ cω g2)]
+    have : √(rSq α₀ cα cω g2) < 1 / 2 + lamCoeff α₀ cα g2 := by
+      rw [show rSq α₀ cα cω g2 = lamCoeff α₀ cα g2 ^ 2 + lamCoeff α₀ cω g2 ^ 2 from rfl,
         Real.sqrt_lt' hpos]
       nlinarith
     linarith
@@ -996,25 +993,25 @@ def rSq (α₀ cα cω g2 : ℝ) : ℝ := lamAlpha α₀ cα g2 ^ 2 + lamOmega �
 @[tmio M, powerlib_foundation] theorem yMinus_lt_y0_iff (hα : 0 < α₀) (hg : 0 < g2)
     (hS : 0 < cα ^ 2 + cω ^ 2) (hd : 0 < tongueDisc α₀ cα cω g2) :
     yMinus α₀ cα cω g2 < y0 α₀ g2 ↔
-      rSq α₀ cα cω g2 < 2 * lamAlpha α₀ cα g2 ∨
-        1 + 2 * lamAlpha α₀ cα g2 < 2 * rSq α₀ cα cω g2 := by
+      rSq α₀ cα cω g2 < 2 * lamCoeff α₀ cα g2 ∨
+        1 + 2 * lamCoeff α₀ cα g2 < 2 * rSq α₀ cα cω g2 := by
   have hsd : 0 < √(tongueDisc α₀ cα cω g2) := Real.sqrt_pos.mpr hd
   have hv1 : yMinus α₀ cα cω g2 < pumpQ α₀ cα g2 / (2 * (cα ^ 2 + cω ^ 2)) := by
     simp only [yMinus]; apply div_lt_div_of_pos_right _ (by positivity); linarith
   have hv2 : pumpQ α₀ cα g2 / (2 * (cα ^ 2 + cω ^ 2)) < yPlus α₀ cα cω g2 := by
     simp only [yPlus]; apply div_lt_div_of_pos_right _ (by positivity); linarith
-  have hq : tongue α₀ cα cω g2 (y0 α₀ g2) < 0 ↔ rSq α₀ cα cω g2 < 2 * lamAlpha α₀ cα g2 := by
+  have hq : tongue α₀ cα cω g2 (y0 α₀ g2) < 0 ↔ rSq α₀ cα cω g2 < 2 * lamCoeff α₀ cα g2 := by
     have h := tongue_y0 (cα := cα) (cω := cω) hα.ne' hg.ne'
     have hα2 : 0 < α₀ ^ 2 := by positivity
     have he : tongue α₀ cα cω g2 (y0 α₀ g2) =
-        α₀ ^ 2 * (rSq α₀ cα cω g2 - 2 * lamAlpha α₀ cα g2) := by
+        α₀ ^ 2 * (rSq α₀ cα cω g2 - 2 * lamCoeff α₀ cα g2) := by
       rw [← h]; field_simp
     rw [he]
     constructor
     · intro h1; by_contra hc; push Not at hc; nlinarith
     · intro h1; nlinarith
   have hq' : 0 < 2 * (cα ^ 2 + cω ^ 2) * y0 α₀ g2 - pumpQ α₀ cα g2 ↔
-      1 + 2 * lamAlpha α₀ cα g2 < 2 * rSq α₀ cα cω g2 := by
+      1 + 2 * lamCoeff α₀ cα g2 < 2 * rSq α₀ cα cω g2 := by
     have h := tongue_deriv_y0 (α₀ := α₀) (cα := cα) (cω := cω) hg.ne'
     have h4 : 0 < 4 / g2 := by positivity
     constructor
@@ -1045,9 +1042,9 @@ corrected threshold exceeds the leading one, `e(0) < 0`, without exception. -/
     (hcα : cα < 0) (hstar : lamStar α₀ cα cω g2 < 1) {y : ℝ}
     (hy : tongue α₀ cα cω g2 y = 0) : y0 α₀ g2 < y := by
   have hpar := (lamStar_lt_one_iff_parabola hα hg).mp hstar
-  have hLa : lamAlpha α₀ cα g2 < 0 := by
-    simp only [lamAlpha]; apply div_neg_of_neg_of_pos _ hg; nlinarith
-  have hLa' : -(1 / 4) < lamAlpha α₀ cα g2 := by nlinarith [sq_nonneg (lamOmega α₀ cω g2)]
+  have hLa : lamCoeff α₀ cα g2 < 0 := by
+    simp only [lamCoeff]; apply div_neg_of_neg_of_pos _ hg; nlinarith
+  have hLa' : -(1 / 4) < lamCoeff α₀ cα g2 := by nlinarith [sq_nonneg (lamCoeff α₀ cω g2)]
   -- `q(y₀) > 0` and `q'(y₀) < 0`
   have hq0 : 0 < tongue α₀ cα cω g2 (y0 α₀ g2) := by
     have := tongue_y0 (cα := cα) (cω := cω) hα.ne' hg.ne'
@@ -1080,7 +1077,7 @@ corrected threshold exceeds the leading one, `e(0) < 0`, without exception. -/
 /-- `t = y/y₀` is a root ratio iff `R² t² − (1 + 2Λ_α) t + 1 = 0`. -/
 @[tmio M, powerlib_foundation] theorem ratio_equation (hα : α₀ ≠ 0) (hg : g2 ≠ 0) (t : ℝ) :
     tongue α₀ cα cω g2 (t * y0 α₀ g2) = 0 ↔
-      rSq α₀ cα cω g2 * t ^ 2 - (1 + 2 * lamAlpha α₀ cα g2) * t + 1 = 0 := by
+      rSq α₀ cα cω g2 * t ^ 2 - (1 + 2 * lamCoeff α₀ cα g2) * t + 1 = 0 := by
   rw [tongue_mul_y0 hg]
   constructor
   · intro h; exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero 2 hα)

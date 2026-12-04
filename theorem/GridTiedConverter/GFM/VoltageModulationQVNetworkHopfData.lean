@@ -8,11 +8,6 @@ open Complex Matrix Filter Topology
 
 variable (c : DynQV) (R X ωb : ℝ)
 
-def npδ (x : Fin 6 → ℝ) : ℝ := x 3 * (-Real.sin (x 0) * x 4 + Real.cos (x 0) * x 5)
-def npE (x : Fin 6 → ℝ) : ℝ := Real.cos (x 0) * x 4 + Real.sin (x 0) * x 5
-def nqδ (x : Fin 6 → ℝ) : ℝ := x 3 * (Real.cos (x 0) * x 4 + Real.sin (x 0) * x 5)
-def nqE (x : Fin 6 → ℝ) : ℝ := Real.sin (x 0) * x 4 - Real.cos (x 0) * x 5
-
 @[powerlib_foundation] theorem npδ_eq_neg_mul_nqE (x : Fin 6 → ℝ) :
     npδ x = -x 3 * nqE x := by
   simp only [npδ, nqE]

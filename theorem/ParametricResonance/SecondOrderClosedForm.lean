@@ -19,7 +19,7 @@ coefficients couple to the mean and different harmonics do not interact. For `2 
 
 (`mixedDet_secondTerm_trigPoly`). For the complete two-state 2:1 system `TwoToOne.full`
 (`TwoToOne.stdForm`: harmonics `ω` and `2ω`) the fundamental coefficients commute (both lie in
-the span of `I` and the quarter turn `J`), and the second-harmonic pair is fixed by the
+the span of `I` and the Transform.J turn `J`), and the second-harmonic pair is fixed by the
 anti-resonant pump `g' = ū A₁ r` (`antiPump`), the coefficient of the term rotating at `−2ω`
 relative to the resonant one: `N₂ = (T²/2)M² + (T/ω)[M, M₂] + (T/(2ω))[M, M₄] − (T|g'|²/(8ω)) J`
 (`secondTerm_stdForm`) and
@@ -549,20 +549,20 @@ end TwoState
 section Full
 
 open TwoToOne (stdForm full left right refl1 refl2)
-open _root_.powerlib.ParametricResonance.NormalForm (quarter)
+
 
 /-- The cosine coefficients of the rotating-frame matrix `TwoToOne.stdForm` at the harmonics
 `ω` (`k = 1`) and `2ω` (`k = 2`, every other `k`), read off `TwoToOne.stdForm_eq`. -/
 def stdCos (A : Matrix (Fin 2) (Fin 2) ℂ) (k : ℕ) : Matrix (Fin 2) (Fin 2) ℝ :=
   if k = 1 then (((A 0 0).re + (A 1 1).re) / 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
-      (((A 1 0).re - (A 0 1).re) / 2) • quarter
+      (((A 1 0).re - (A 0 1).re) / 2) • Transform.J
   else (((A 0 0).re - (A 1 1).re + (A 0 1).im + (A 1 0).im) / 4) • refl1 +
       (((A 0 1).re + (A 1 0).re - (A 0 0).im + (A 1 1).im) / 4) • refl2
 
 /-- The sine coefficients of `TwoToOne.stdForm` at `ω` (`k = 1`) and `2ω` (every other `k`). -/
 def stdSin (A : Matrix (Fin 2) (Fin 2) ℂ) (k : ℕ) : Matrix (Fin 2) (Fin 2) ℝ :=
   if k = 1 then (-(((A 0 0).im + (A 1 1).im) / 2)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) -
-      (((A 1 0).im - (A 0 1).im) / 2) • quarter
+      (((A 1 0).im - (A 0 1).im) / 2) • Transform.J
   else (((A 0 1).re + (A 1 0).re - (A 0 0).im + (A 1 1).im) / 4) • refl1 -
       (((A 0 1).im + (A 1 0).im + (A 0 0).re - (A 1 1).re) / 4) • refl2
 
@@ -572,7 +572,7 @@ conjugate of the coefficient `u Ā₁ r̄` of the term `½ e^{−jωt} z̄` in `
 relative to the resonant term `½ g e^{jωt} z̄`. -/
 def antiPump (A : Matrix (Fin 2) (Fin 2) ℂ) : ℂ := Element.pump A (star left) (star right)
 
-/-- `g' = (a₀₀ − a₁₁ − j(a₀₁ + a₁₀))/2` (compare `TwoToOne.pump_base`). -/
+/-- `g' = (a₀₀ − a₁₁ − j(a₀₁ + a₁₀))/2` (compare `TwoToOne.pump_left_right`). -/
 @[tmio T, powerlib_foundation] theorem antiPump_eq (A : Matrix (Fin 2) (Fin 2) ℂ) :
     antiPump A = (A 0 0 - A 1 1 - I * (A 0 1 + A 1 0)) / 2 := by
   simp [antiPump, Element.pump, left, right, mulVec, dotProduct, Fin.sum_univ_two, map_ofNat]
@@ -595,18 +595,19 @@ def antiPump (A : Matrix (Fin 2) (Fin 2) ℂ) : ℂ := Element.pump A (star left
     stdSin A 1 * stdCos A 1 - stdCos A 1 * stdSin A 1 = 0 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [stdCos, stdSin, quarter, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+    simp [stdCos, stdSin, Transform.J, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 @[tmio T, powerlib_foundation] private theorem comm_two (A : Matrix (Fin 2) (Fin 2) ℂ) :
-    stdSin A 2 * stdCos A 2 - stdCos A 2 * stdSin A 2 = (-(‖antiPump A‖ ^ 2 / 2)) • quarter := by
+    stdSin A 2 * stdCos A 2 - stdCos A 2 * stdSin A 2 = (-(‖antiPump A‖ ^ 2 / 2)) • Transform.J :=
+        by
   rw [Complex.sq_norm, Complex.normSq_apply, antiPump_eq]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [stdCos, stdSin, refl1, refl2, quarter] <;> ring
+    simp [stdCos, stdSin, refl1, refl2, Transform.J] <;> ring
 
 /-- **The second Picard term of the two-state 2:1 system in closed form.** With
 `M₀ = slowFlowMatrix s d (g/2)`, the sine coefficients `M₂ = stdSin A 1` (at `ω`) and
-`M₄ = stdSin A 2` (at `2ω`), `T = 2π/ω` and `J` the quarter turn:
+`M₄ = stdSin A 2` (at `2ω`), `T = 2π/ω` and `J` the Transform.J turn:
 `N₂ = (T²/2) M₀² + (T/ω)[M₀, M₂] + (T/(2ω))[M₀, M₄] − (T|g'|²/(8ω)) J`. The fundamental
 coefficients commute with each other (both are combinations of `I` and `J`); the second-harmonic
 pair contributes `½[M₄, M₃] = −(|g'|²/4) J`. -/
@@ -619,13 +620,13 @@ pair contributes `½[M₄, M₃] = −(|g'|²/4) J`. -/
           stdSin A 1 * slowFlowMatrix s d (Element.pump A left right / 2)) +
         (2 * Real.pi / ω / (2 * ω)) • (slowFlowMatrix s d (Element.pump A left right / 2) *
           stdSin A 2 - stdSin A 2 * slowFlowMatrix s d (Element.pump A left right / 2)) -
-        (2 * Real.pi / ω * ‖antiPump A‖ ^ 2 / (8 * ω)) • quarter := by
+        (2 * Real.pi / ω * ‖antiPump A‖ ^ 2 / (8 * ω)) • Transform.J := by
   rw [stdForm_eq_trigPoly, secondTerm_trigPoly hω (by simp), Finset.sum_pair (by norm_num),
     comm_one, comm_two]
   simp only [Nat.cast_one, one_mul, Nat.cast_ofNat, smul_zero, add_zero]
   have hω0 : ω ≠ 0 := hω.ne'
-  have e : (2 * Real.pi / ω / (2 * ω)) • ((1 / 2 : ℝ) • (-(‖antiPump A‖ ^ 2 / 2)) • quarter) =
-      -((2 * Real.pi / ω * ‖antiPump A‖ ^ 2 / (8 * ω)) • quarter) := by
+  have e : (2 * Real.pi / ω / (2 * ω)) • ((1 / 2 : ℝ) • (-(‖antiPump A‖ ^ 2 / 2)) • Transform.J) =
+      -((2 * Real.pi / ω * ‖antiPump A‖ ^ 2 / (8 * ω)) • Transform.J) := by
     rw [smul_smul, smul_smul, ← neg_smul]
     congr 1
     field_simp
@@ -647,8 +648,9 @@ rotating-frame matrix do not. -/
   rw [stdForm_eq_trigPoly, mixedDet_secondTerm_trigPoly hω (by simp),
     Finset.sum_pair (by norm_num), comm_one, comm_two, mixedDet_smul_right',
     trace_slowFlowMatrix, det_slowFlowMatrix]
-  have hJ : mixedDet (slowFlowMatrix s d (Element.pump A left right / 2)) quarter = -(2 * d) := by
-    simp [mixedDet, slowFlowMatrix, quarter, Matrix.trace_fin_two]
+  have hJ : mixedDet (slowFlowMatrix s d (Element.pump A left right / 2)) Transform.J = -(2 * d) :=
+      by
+    simp [mixedDet, slowFlowMatrix, Transform.J, Matrix.trace_fin_two]
     ring
   have h0 : mixedDet (slowFlowMatrix s d (Element.pump A left right / 2)) 0 = 0 := by
     simp [mixedDet]

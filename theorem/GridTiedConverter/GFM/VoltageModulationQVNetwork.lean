@@ -1,4 +1,6 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQVHopf
+import theorem.GridTiedConverter.GFM.NetworkLag
+import theorem.ParametricResonance.ForcedResponse
 
 /-! # Dynamic Q–V loop behind a dynamic line: forced orbit and Floquet multipliers
 
@@ -23,16 +25,17 @@ Model boundary.
   partials is in `VoltageModulationQVNetworkHopf`, the limit of the multipliers is not stated.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
-统一元素级比较：A₀、A₁ 与 Γ") §2, §5 (network dynamics and sidebands); the dynamic Q–V loop with a dynamic line
-and the voltage excitation are new.
+统一元素级比较：A₀、A₁ 与 Γ") §2, §5 (network dynamics and sidebands); the dynamic Q–V loop with a dynamic
+line and the voltage excitation are new.
 
 Results.
-* `nfield`, `contDiff_nfield`, `njac`, `matX_nfield` — the field and its Jacobian at every state.
-* `nid`, `niq`, `network_static`, `nxeq`, `nfield_eq_zero` — the operating point with the
-  quasi-static current and powers.
+* `nfield`, `contDiff_nfield`, `npδ`, `npE`, `nqδ`, `nqE`, `njac`, `matX_nfield` — the field,
+  the power sensitivities at fixed current and the Jacobian at every state.
+* `nid`, `niq` (the components of `NetworkLag.current0`), `nid_niq`, `network_static`, `nxeq`,
+  `nfield_eq_zero` — the operating point with the quasi-static current and powers.
 * `Bnet`, `fderivW_nfield`, `ndx`, `smDx_nfield`, `smM1_nfield`, `nA1`, `smA1_nfield` — the
-  voltage input, the second derivatives and `A₁(z)`.
-* `nz`, `nz_eq` — the forced response at `2jΩ`.
+  voltage input, the second derivatives and `A₁(z)` (`ndx` extended complex-linearly).
+* `nz`, `zorb_nfield` — the forced response at `2jΩ` (`ParametricResonance.forcedAmplitude`).
 * `orbit_net_stable`, `orbit_net_unstable`, `orbit_net_exp_stable` — end-to-end.
 
 Corrections.
@@ -85,15 +88,22 @@ def nfield (Pset Eset Qset : ℝ) (q : (Fin 6 → ℝ) × ℝ) : Fin 6 → ℝ :
   · exact contDiff_const.mul ((((hx 3).mul hs).sub (contDiff_const.mul (hx 5))).sub
       (contDiff_const.mul (hx 4)))
 
-/-- The Jacobian of the field at `(x, V)`. -/
+/-- `∂P/∂δ` at fixed line current, `E(−sin δ i_d + cos δ i_q)`. -/
+def npδ (x : Fin 6 → ℝ) : ℝ := x 3 * (-Real.sin (x 0) * x 4 + Real.cos (x 0) * x 5)
+/-- `∂P/∂E` at fixed line current. -/
+def npE (x : Fin 6 → ℝ) : ℝ := Real.cos (x 0) * x 4 + Real.sin (x 0) * x 5
+/-- `∂Q/∂δ` at fixed line current. -/
+def nqδ (x : Fin 6 → ℝ) : ℝ := x 3 * (Real.cos (x 0) * x 4 + Real.sin (x 0) * x 5)
+/-- `∂Q/∂E` at fixed line current. -/
+def nqE (x : Fin 6 → ℝ) : ℝ := Real.sin (x 0) * x 4 - Real.cos (x 0) * x 5
+
+/-- The Jacobian of the field at `(x, V)`, through the sensitivities at fixed current. -/
 def njac (q : (Fin 6 → ℝ) × ℝ) : Matrix (Fin 6) (Fin 6) ℝ :=
   !![0, c.ω0, 0, 0, 0, 0;
     0, -c.D / (2 * c.H), -1 / (2 * c.H), 0, 0, 0;
-    c.ωc * (q.1 3 * (-Real.sin (q.1 0) * q.1 4 + Real.cos (q.1 0) * q.1 5)), 0, -c.ωc,
-      c.ωc * (Real.cos (q.1 0) * q.1 4 + Real.sin (q.1 0) * q.1 5),
+    c.ωc * npδ q.1, 0, -c.ωc, c.ωc * npE q.1,
       c.ωc * (q.1 3 * Real.cos (q.1 0)), c.ωc * (q.1 3 * Real.sin (q.1 0));
-    -(c.kq * (q.1 3 * (Real.cos (q.1 0) * q.1 4 + Real.sin (q.1 0) * q.1 5))) / c.τ, 0, 0,
-      (-1 - c.kq * (Real.sin (q.1 0) * q.1 4 - Real.cos (q.1 0) * q.1 5)) / c.τ,
+    -(c.kq * nqδ q.1) / c.τ, 0, 0, (-1 - c.kq * nqE q.1) / c.τ,
       -(c.kq * (q.1 3 * Real.sin (q.1 0))) / c.τ, c.kq * (q.1 3 * Real.cos (q.1 0)) / c.τ;
     ωb / X * -(q.1 3 * Real.sin (q.1 0)), 0, 0, ωb / X * Real.cos (q.1 0), ωb / X * -R,
       ωb / X * X;
@@ -114,38 +124,47 @@ def njac (q : (Fin 6 → ℝ) × ℝ) : Matrix (Fin 6) (Fin 6) ℝ :=
   fin_cases i
   · refine ((hl 1).const_mul c.ω0).congr_deriv ?_
     show _ = (c.njac R X ωb q *ᵥ y) 0
-    simp [njac, mulVec, dotProduct, Fin.sum_univ_six]
+    simp [njac, npδ, npE, nqδ, nqE, mulVec, dotProduct, Fin.sum_univ_six]
   · refine ((((hasDerivAt_const (0 : ℝ) Pset).sub (hl 2)).sub
       ((hl 1).const_mul c.D)).div_const (2 * c.H)).congr_deriv ?_
     show _ = (c.njac R X ωb q *ᵥ y) 1
-    simp [njac, mulVec, dotProduct, Fin.sum_univ_six]; ring
+    simp [njac, npδ, npE, nqδ, nqE, mulVec, dotProduct, Fin.sum_univ_six]; ring
   · refine ((((hl 3).mul ((hc.mul (hl 4)).add (hs.mul (hl 5)))).sub (hl 2)).const_mul
       c.ωc).congr_deriv ?_
     show _ = (c.njac R X ωb q *ᵥ y) 2
-    simp [njac, mulVec, dotProduct, Fin.sum_univ_six]; ring
+    simp [njac, npδ, npE, nqδ, nqE, mulVec, dotProduct, Fin.sum_univ_six]; ring
   · refine ((((hasDerivAt_const (0 : ℝ) Eset).sub (hl 3)).sub
       ((((hl 3).mul ((hs.mul (hl 4)).sub (hc.mul (hl 5)))).sub_const Qset).const_mul
         c.kq)).div_const c.τ).congr_deriv ?_
     show _ = (c.njac R X ωb q *ᵥ y) 3
-    simp [njac, mulVec, dotProduct, Fin.sum_univ_six]; ring
+    simp [njac, npδ, npE, nqδ, nqE, mulVec, dotProduct, Fin.sum_univ_six]; ring
   · refine ((((((hl 3).mul hc).sub_const q.2).sub ((hl 4).const_mul R)).add
       ((hl 5).const_mul X)).const_mul (ωb / X)).congr_deriv ?_
     show _ = (c.njac R X ωb q *ᵥ y) 4
-    simp [njac, mulVec, dotProduct, Fin.sum_univ_six]; ring
+    simp [njac, npδ, npE, nqδ, nqE, mulVec, dotProduct, Fin.sum_univ_six]; ring
   · refine (((((hl 3).mul hs).sub ((hl 5).const_mul R)).sub
       ((hl 4).const_mul X)).const_mul (ωb / X)).congr_deriv ?_
     show _ = (c.njac R X ωb q *ᵥ y) 5
-    simp [njac, mulVec, dotProduct, Fin.sum_univ_six]; ring
+    simp [njac, npδ, npE, nqδ, nqE, mulVec, dotProduct, Fin.sum_univ_six]; ring
 
 /-! ### The operating point -/
 
-/-- The line current at the operating point, `i = (E e^{jδ} − V)/(R + jX)`: real part. -/
-def nid (δ0 E0 V0 : ℝ) : ℝ :=
-  ((E0 * Real.cos δ0 - V0) * R + E0 * Real.sin δ0 * X) / (R ^ 2 + X ^ 2)
+/-- The line current at the operating point, the quasi-static current
+`i = (E e^{jδ} − V)/(R + jX)` of `NetworkLag.current0`: real part. -/
+def nid (δ0 E0 V0 : ℝ) : ℝ := (NetworkLag.current0 E0 V0 R X δ0).re
 
 /-- Imaginary part. -/
-def niq (δ0 E0 V0 : ℝ) : ℝ :=
-  (E0 * Real.sin δ0 * R - (E0 * Real.cos δ0 - V0) * X) / (R ^ 2 + X ^ 2)
+def niq (δ0 E0 V0 : ℝ) : ℝ := (NetworkLag.current0 E0 V0 R X δ0).im
+
+omit c ωb in
+/-- The quasi-static current in real form. -/
+@[tmio M, powerlib_domain] theorem nid_niq (δ0 E0 V0 : ℝ) :
+    nid R X δ0 E0 V0 = ((E0 * Real.cos δ0 - V0) * R + E0 * Real.sin δ0 * X) / (R ^ 2 + X ^ 2) ∧
+      niq R X δ0 E0 V0 =
+        (E0 * Real.sin δ0 * R - (E0 * Real.cos δ0 - V0) * X) / (R ^ 2 + X ^ 2) := by
+  simp [nid, niq, NetworkLag.current0, NetworkLag.imp, Complex.div_re, Complex.div_im,
+    Complex.normSq_apply, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+  constructor <;> ring
 
 omit c ωb in
 /-- At the operating point the power at the EMF is the quasi-static power through `R + jX`:
@@ -156,11 +175,14 @@ the dynamic line reproduces `lossyP`, `lossyQ`. -/
       E0 * (Real.sin δ0 * nid R X δ0 E0 V0 - Real.cos δ0 * niq R X δ0 E0 V0) =
         lossyQ R X ((δ0, E0), V0) := by
   have h := Real.sin_sq_add_cos_sq δ0
+  obtain ⟨hd, hq⟩ := nid_niq R X δ0 E0 V0
+  obtain ⟨eP, eQ⟩ := lossy_comb R X
+  rw [hd, hq, eP, eQ]
   constructor
-  · simp only [nid, niq, lossyP, linkP, linkQ]
+  · simp only [linkP, linkQ]
     field_simp
     linear_combination (E0 ^ 2 * R) * h
-  · simp only [nid, niq, lossyQ, linkP, linkQ]
+  · simp only [linkP, linkQ]
     field_simp
     linear_combination (E0 ^ 2 * X) * h
 
@@ -169,7 +191,8 @@ def nxeq (δ0 E0 V0 : ℝ) : Fin 6 → ℝ :=
   ![δ0, 0, lossyP R X ((δ0, E0), V0), E0, nid R X δ0 E0 V0, niq R X δ0 E0 V0]
 
 @[tmio M, powerlib_domain] theorem nfield_eq_zero (hZ : R ^ 2 + X ^ 2 ≠ 0) (δ0 E0 V0 : ℝ) :
-    c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0, V0) = 0 := by
+    c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))
+        (nxeq R X δ0 E0 V0, V0) = 0 := by
   obtain ⟨h1, h2⟩ := network_static R X hZ δ0 E0 V0
   funext i
   fin_cases i
@@ -177,29 +200,41 @@ def nxeq (δ0 E0 V0 : ℝ) : Fin 6 → ℝ :=
   · simp [nfield, nxeq]
   · simp [nfield, nxeq, h1]
   · simp [nfield, nxeq, h2]
-  · simp only [nfield, nxeq, nid, niq]; simp; right; field_simp; ring
-  · simp only [nfield, nxeq, nid, niq]; simp; right; field_simp; ring
+  · simp only [nfield, nxeq, (nid_niq R X δ0 E0 V0).1, (nid_niq R X δ0 E0 V0).2]; simp; right
+    field_simp; ring
+  · simp only [nfield, nxeq, (nid_niq R X δ0 E0 V0).1, (nid_niq R X δ0 E0 V0).2]; simp; right
+    field_simp; ring
 
 /-- The voltage input `∂_V F = (0, 0, 0, 0, −ω_b/X, 0)`. -/
 def Bnet : Fin 6 → ℂ := ![0, 0, 0, 0, -((ωb / X : ℝ) : ℂ), 0]
 
 @[tmio M, powerlib_domain] theorem fderivW_nfield (δ0 E0 V0 : ℝ) :
-    ofv (fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) (0, 1)) = Bnet X ωb := by
-  have e : fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) (0, 1) = ![0, 0, 0, 0, -(ωb / X), 0] := by
+    ofv (fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+        (nxeq R X δ0 E0 V0, V0) (0, 1)) = Bnet X ωb := by
+  have e : fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+      (nxeq R X δ0 E0 V0, V0) (0, 1) = ![0, 0, 0, 0, -(ωb / X), 0] := by
     refine ParametricResonance.ForcedOrbit.fderivW_of_line
       ((c.contDiff_nfield R X ωb (n := 1) _ _ _).differentiable (by norm_num) _)
       (hasDerivAt_pi.2 fun i => ?_)
     fin_cases i
-    · refine (hasDerivAt_const (0 : ℝ) ((c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) 0)).congr_of_eventuallyEq
+    · refine (hasDerivAt_const (0 : ℝ)
+        ((c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+            (nxeq R X δ0 E0 V0, V0) 0)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun s => ?_)
       simp [nfield]
-    · refine (hasDerivAt_const (0 : ℝ) ((c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) 1)).congr_of_eventuallyEq
+    · refine (hasDerivAt_const (0 : ℝ)
+        ((c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+            (nxeq R X δ0 E0 V0, V0) 1)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun s => ?_)
       simp [nfield]
-    · refine (hasDerivAt_const (0 : ℝ) ((c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) 2)).congr_of_eventuallyEq
+    · refine (hasDerivAt_const (0 : ℝ)
+        ((c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+            (nxeq R X δ0 E0 V0, V0) 2)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun s => ?_)
       simp [nfield]
-    · refine (hasDerivAt_const (0 : ℝ) ((c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) 3)).congr_of_eventuallyEq
+    · refine (hasDerivAt_const (0 : ℝ)
+        ((c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+            (nxeq R X δ0 E0 V0, V0) 3)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun s => ?_)
       simp [nfield]
     · have h := (((hasDerivAt_id' (0 : ℝ)).const_add V0).const_sub
@@ -207,7 +242,9 @@ def Bnet : Fin 6 → ℂ := ![0, 0, 0, 0, -((ωb / X : ℝ) : ℂ), 0]
       refine (h.congr_deriv (show ωb / X * -1 = -(ωb / X) by ring)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun s => ?_)
       simp [nfield, nxeq, -mul_eq_mul_left_iff]; ring
-    · refine (hasDerivAt_const (0 : ℝ) ((c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) 5)).congr_of_eventuallyEq
+    · refine (hasDerivAt_const (0 : ℝ)
+        ((c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+            (nxeq R X δ0 E0 V0, V0) 5)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun s => ?_)
       simp [nfield]
   rw [e]
@@ -238,7 +275,8 @@ def ndx (x y : Fin 6 → ℝ) : Matrix (Fin 6) (Fin 6) ℝ :=
       ωb / X * (Real.cos (x 0) * y 0), 0, 0]
 
 @[tmio M, powerlib_domain] theorem smDx_nfield (δ0 E0 V0 : ℝ) (y : Fin 6 → ℝ) :
-    smDx (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) y = c.ndx X ωb (nxeq R X δ0 E0 V0) y := by
+    smDx (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+        (nxeq R X δ0 E0 V0, V0) y = c.ndx X ωb (nxeq R X δ0 E0 V0) y := by
   set x := nxeq R X δ0 E0 V0
   have hl : ∀ i, HasDerivAt (fun t : ℝ => (x + t • y) i) (y i) 0 := fun i => by
     simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (y i)).const_add (x i)
@@ -246,8 +284,12 @@ def ndx (x y : Fin 6 → ℝ) : Matrix (Fin 6) (Fin 6) ℝ :=
     simpa using (hl 0).cos
   have hs : HasDerivAt (fun t : ℝ => Real.sin ((x + t • y) 0)) (Real.cos (x 0) * y 0) 0 := by
     simpa using (hl 0).sin
-  have hF2 : ContDiffAt ℝ 2 (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (x, V0) := (c.contDiff_nfield R X ωb _ _ _).contDiffAt
-  have hJ : ∀ᶠ t in 𝓝 (0 : ℝ), matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (x + t • y, V0) = c.njac R X ωb (x + t • y, V0) :=
+  have hF2 : ContDiffAt ℝ 2
+      (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (x, V0) :=
+          (c.contDiff_nfield R X ωb _ _ _).contDiffAt
+  have hJ : ∀ᶠ t in 𝓝 (0 : ℝ), matX
+      (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (x + t • y, V0) =
+          c.njac R X ωb (x + t • y, V0) :=
     Filter.Eventually.of_forall fun t => c.matX_nfield R X ωb _ _ _ _
   refine ParametricResonance.ForcedOrbit.smDx_of_line hF2 y hJ fun i j => ?_
   have ev : ∀ {f g : ℝ → ℝ}, (∀ t, f t = g t) → f =ᶠ[𝓝 (0 : ℝ)] g :=
@@ -265,48 +307,67 @@ def ndx (x y : Fin 6 → ℝ) : Matrix (Fin 6) (Fin 6) ℝ :=
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact ((((hl 3).mul ((hs.neg.mul (hl 4)).add (hc.mul (hl 5)))).const_mul c.ωc).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
+  · exact ((((hl 3).mul ((hs.neg.mul (hl 4)).add (hc.mul (hl 5)))).const_mul c.ωc).congr_deriv
+      (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
   · exact hasDerivAt_const (0 : ℝ) (-c.ωc : ℝ)
-  · exact ((((hc.mul (hl 4)).add (hs.mul (hl 5))).const_mul c.ωc).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
-  · exact ((((hl 3).mul hc).const_mul c.ωc).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
-  · exact ((((hl 3).mul hs).const_mul c.ωc).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
-  · exact ((((((hl 3).mul ((hc.mul (hl 4)).add (hs.mul (hl 5)))).const_mul c.kq).neg).div_const c.τ).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
+  · exact ((((hc.mul (hl 4)).add (hs.mul (hl 5))).const_mul c.ωc).congr_deriv
+      (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
+  · exact ((((hl 3).mul hc).const_mul c.ωc).congr_deriv
+      (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
+  · exact ((((hl 3).mul hs).const_mul c.ωc).congr_deriv
+      (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
+  · exact ((((((hl 3).mul ((hc.mul (hl 4)).add (hs.mul (hl 5)))).const_mul c.kq).neg).div_const
+      c.τ).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff,
+          -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact ((((hasDerivAt_const (0 : ℝ) (-1 : ℝ)).sub (((hs.mul (hl 4)).sub (hc.mul (hl 5))).const_mul c.kq)).div_const c.τ).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
-  · exact ((((((hl 3).mul hs).const_mul c.kq).neg).div_const c.τ).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
-  · exact (((((hl 3).mul hc).const_mul c.kq).div_const c.τ).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
-  · exact (((((hl 3).mul hs).neg).const_mul (ωb / X)).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
+  · exact ((((hasDerivAt_const (0 : ℝ) (-1 : ℝ)).sub
+      (((hs.mul (hl 4)).sub (hc.mul (hl 5))).const_mul c.kq)).div_const c.τ).congr_deriv
+          (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
+  · exact ((((((hl 3).mul hs).const_mul c.kq).neg).div_const c.τ).congr_deriv
+      (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
+  · exact (((((hl 3).mul hc).const_mul c.kq).div_const c.τ).congr_deriv
+      (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
+  · exact (((((hl 3).mul hs).neg).const_mul (ωb / X)).congr_deriv
+      (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact ((hc.const_mul (ωb / X)).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff])).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
+  · exact ((hc.const_mul (ωb / X)).congr_deriv
+      (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff])).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
   · exact hasDerivAt_const (0 : ℝ) (ωb / X * -R : ℝ)
   · exact hasDerivAt_const (0 : ℝ) (ωb / X * X : ℝ)
-  · exact ((((hl 3).mul hc).const_mul (ωb / X)).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
+  · exact ((((hl 3).mul hc).const_mul (ωb / X)).congr_deriv
+      (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]; ring)).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
   · exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
-  · exact ((hs.const_mul (ωb / X)).congr_deriv (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff])).congr_of_eventuallyEq
-      (ev fun t => by simp [njac])
+  · exact ((hs.const_mul (ωb / X)).congr_deriv
+      (by simp [ndx, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff])).congr_of_eventuallyEq
+      (ev fun t => by simp [njac, npδ, npE, nqδ, nqE])
   · exact hasDerivAt_const (0 : ℝ) (ωb / X * -X : ℝ)
   · exact hasDerivAt_const (0 : ℝ) (ωb / X * -R : ℝ)
 
 @[tmio M, powerlib_domain] theorem smM1_nfield (δ0 E0 V0 : ℝ) :
-    smM1 (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) = 0 := by
-  have hF2 : ContDiffAt ℝ 2 (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) :=
+    smM1 (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+        (nxeq R X δ0 E0 V0, V0) = 0 := by
+  have hF2 : ContDiffAt ℝ 2
+      (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+          (nxeq R X δ0 E0 V0, V0) :=
     (c.contDiff_nfield R X ωb _ _ _).contDiffAt
-  have hJ : ∀ᶠ t in 𝓝 (0 : ℝ), matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0 + t) =
+  have hJ : ∀ᶠ t in 𝓝 (0 : ℝ), matX
+      (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+          (nxeq R X δ0 E0 V0, V0 + t) =
       c.njac R X ωb (nxeq R X δ0 E0 V0, V0 + t) :=
     Filter.Eventually.of_forall fun t => c.matX_nfield R X ωb _ _ _ _
   refine ParametricResonance.ForcedOrbit.smM1_of_line hF2 hJ fun i j => ?_
@@ -316,74 +377,42 @@ def ndx (x y : Fin 6 → ℝ) : Matrix (Fin 6) (Fin 6) ℝ :=
   exact hasDerivAt_const _ _
 
 /-- The modulation `A₁ = D_x(∂ₓF)[z]` of the network field along a complex direction `z` (the
-grid voltage does not enter the Jacobian). -/
+grid voltage does not enter the Jacobian): `ndx` extended complex-linearly,
+`ndx(Re z) + j ndx(Im z)`. -/
 def nA1 (x : Fin 6 → ℝ) (z : Fin 6 → ℂ) : Matrix (Fin 6) (Fin 6) ℂ :=
-  !![0, 0, 0, 0, 0, 0;
-    0, 0, 0, 0, 0, 0;
-    c.ωc * (z 3 * (-Real.sin (x 0) * x 4 + Real.cos (x 0) * x 5) +
-      x 3 * (-Real.cos (x 0) * z 0 * x 4 - Real.sin (x 0) * z 4 - Real.sin (x 0) * z 0 * x 5 +
-        Real.cos (x 0) * z 5)), 0, 0,
-      c.ωc * (-Real.sin (x 0) * z 0 * x 4 + Real.cos (x 0) * z 4 + Real.cos (x 0) * z 0 * x 5 +
-        Real.sin (x 0) * z 5),
-      c.ωc * (z 3 * Real.cos (x 0) - x 3 * Real.sin (x 0) * z 0),
-      c.ωc * (z 3 * Real.sin (x 0) + x 3 * Real.cos (x 0) * z 0);
-    -(c.kq * (z 3 * (Real.cos (x 0) * x 4 + Real.sin (x 0) * x 5) +
-      x 3 * (-Real.sin (x 0) * z 0 * x 4 + Real.cos (x 0) * z 4 + Real.cos (x 0) * z 0 * x 5 +
-        Real.sin (x 0) * z 5))) / c.τ, 0, 0,
-      -(c.kq * (Real.cos (x 0) * z 0 * x 4 + Real.sin (x 0) * z 4 + Real.sin (x 0) * z 0 * x 5 -
-        Real.cos (x 0) * z 5)) / c.τ,
-      -(c.kq * (z 3 * Real.sin (x 0) + x 3 * Real.cos (x 0) * z 0)) / c.τ,
-      c.kq * (z 3 * Real.cos (x 0) - x 3 * Real.sin (x 0) * z 0) / c.τ;
-    ((ωb / X : ℝ) : ℂ) * -(z 3 * Real.sin (x 0) + x 3 * Real.cos (x 0) * z 0), 0, 0,
-      ((ωb / X : ℝ) : ℂ) * (-Real.sin (x 0) * z 0), 0, 0;
-    ((ωb / X : ℝ) : ℂ) * (z 3 * Real.cos (x 0) - x 3 * Real.sin (x 0) * z 0), 0, 0,
-      ((ωb / X : ℝ) : ℂ) * (Real.cos (x 0) * z 0), 0, 0]
+  fun i j => ⟨c.ndx X ωb x (fun k => (z k).re) i j, c.ndx X ωb x (fun k => (z k).im) i j⟩
 
 @[tmio M, powerlib_domain] theorem smA1_nfield (δ0 E0 V0 Vh : ℝ) (z : Fin 6 → ℂ) :
-    smA1 (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) Vh z = c.nA1 X ωb (nxeq R X δ0 E0 V0) z := by
-  have hdx := c.smDx_nfield R X ωb δ0 E0 V0
-  have hm := c.smM1_nfield R X ωb δ0 E0 V0
+    smA1 (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+        (nxeq R X δ0 E0 V0, V0) Vh z =
+      c.nA1 X ωb (nxeq R X δ0 E0 V0) z := by
   ext i j
-  simp only [ParametricResonance.ForcedOrbit.smA1, ParametricResonance.ForcedOrbit.DxC, hdx, hm,
-    Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply, Matrix.zero_apply, map_zero,
-    smul_zero, add_zero]
-  generalize nxeq R X δ0 E0 V0 = x
-  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-    simp [ndx, nA1, Complex.sin_ofReal_re, Complex.cos_ofReal_re, Complex.sin_ofReal_im,
-      Complex.cos_ofReal_im, -mul_eq_mul_left_iff, -mul_eq_mul_right_iff]
+  simp [smA1, ParametricResonance.ForcedOrbit.DxC, nA1, c.smDx_nfield R X ωb δ0 E0 V0,
+    c.smM1_nfield R X ωb δ0 E0 V0]
 
-/-- The forced response of the network core at `2jΩ`: `z = (2jΩ − A₀)⁻¹ V̂ B_V`. -/
+/-- The forced response of the network core at `2jΩ`: `z = (2jΩ − A₀)⁻¹ V̂ B_V`
+(`ParametricResonance.forcedAmplitude`). -/
 def nz (δ0 E0 V0 Ω Vh : ℝ) : Fin 6 → ℂ :=
-  ((((2 * Ω : ℝ) : ℂ) * I) • (1 : Matrix (Fin 6) (Fin 6) ℂ) - (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ))⁻¹ *ᵥ
-    ((Vh : ℂ) • Bnet X ωb)
+  ParametricResonance.forcedAmplitude (c.njac R X ωb (nxeq R X δ0 E0 V0, V0))
+    ((Vh : ℂ) • Bnet X ωb) (2 * Ω)
 
-/-- When `2jΩ` is not an eigenvalue (in particular when every eigenvalue other than `±jΩ` has
-negative real part), `nz` solves `(2jΩ − A₀) z = V̂ B_V`. -/
-@[tmio M, powerlib_domain] theorem nz_eq {δ0 E0 V0 Ω : ℝ} (hΩ : Ω ≠ 0)
-    (hstab : ∀ (μ : ℂ) (v : Fin 6 → ℂ), v ≠ 0 → (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+/-- When every eigenvalue other than `±jΩ` has negative real part, `nz` is the first-order
+orbit: it solves `(2jΩ − ∂ₓF) z = V̂ ∂_V F` (`forcedAmplitude_eq`, `det_two_ne_zero`). -/
+@[tmio M, powerlib_domain] theorem zorb_nfield {δ0 E0 V0 Ω : ℝ} (hΩ : Ω ≠ 0)
+    (hstab : ∀ (μ : ℂ) (v : Fin 6 → ℂ), v ≠ 0 →
+      (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
       μ ≠ (Ω : ℂ) * I → μ ≠ -((Ω : ℂ) * I) → μ.re < 0) (Vh : ℝ) :
     (((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
-        (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ c.nz R X ωb δ0 E0 V0 Ω Vh = (Vh : ℂ) • Bnet X ωb := by
-  set M := (((2 * Ω : ℝ) : ℂ) * I) • (1 : Matrix (Fin 6) (Fin 6) ℂ) - (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ)
-    with hM
-  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
-  have hdet : M.det ≠ 0 := by
-    intro h
-    obtain ⟨v, hv, hMv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h
-    have hAv : (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v = (((2 * Ω : ℝ) : ℂ) * I) • v := by
-      rw [hM, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero] at hMv
-      exact hMv.symm
-    have h1 : (((2 * Ω : ℝ) : ℂ) * I) ≠ (Ω : ℂ) * I := by
-      intro h0; have := congrArg Complex.im h0; simp at this; exact hΩ (by linarith)
-    have h2 : (((2 * Ω : ℝ) : ℂ) * I) ≠ -((Ω : ℂ) * I) := by
-      intro h0; have := congrArg Complex.im h0; simp at this; exact hΩ (by linarith)
-    have := hstab _ v hv hAv h1 h2
-    simp at this
-  have hu : IsUnit M.det := isUnit_iff_ne_zero.2 hdet
-  have hz : M *ᵥ c.nz R X ωb δ0 E0 V0 Ω Vh = (Vh : ℂ) • Bnet X ωb := by
-    simp only [nz]
-    rw [← hM, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hu, Matrix.one_mulVec]
-  rw [← hz, hM, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
+        (matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0
+        (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
+          c.nz R X ωb δ0 E0 V0 Ω Vh =
+      (Vh : ℂ) • fun i => ((fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0
+        (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) (0, 1) i : ℝ) : ℂ) := by
+  have hb : (fun i => ((fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0
+        (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) (0, 1) i : ℝ) : ℂ)) =
+      Bnet X ωb := c.fderivW_nfield R X ωb δ0 E0 V0
+  rw [hb, c.matX_nfield, nz, ParametricResonance.forcedAmplitude_eq _
+    (ForcedOrbit.det_two_ne_zero hΩ hstab), add_sub_cancel_left]
 
 /-- The synchronizing core with a dynamic Q–V loop behind a dynamic `R + jX` line, grid-voltage
 modulation, end-to-end, stability. The operating point is the quasi-static one
@@ -394,135 +423,127 @@ response at `2jΩ`. Then `Re λ₁ < 0` and `|g_V/2| < |λ₁|` (`g_V = u A₁(z
 @[tmio M, powerlib_domain] theorem orbit_net_stable
     (hZ : R ^ 2 + X ^ 2 ≠ 0) {δ0 E0 V0 Ω : ℝ} (hΩ : 0 < Ω) {r u : Fin 6 → ℂ}
     (hr : (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hsimple : ∀ v : Fin 6 → ℂ, (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v = ((Ω : ℂ) * I) • v →
+    (hu : u ᵥ* (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u)
+        (hur : u ⬝ᵥ r = 1)
+    (hsimple : ∀ v : Fin 6 → ℂ, (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v =
+        ((Ω : ℂ) * I) • v →
       v = (u ⬝ᵥ v) • r)
-    (hstab : ∀ (μ : ℂ) (v : Fin 6 → ℂ), v ≠ 0 → (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+    (hstab : ∀ (μ : ℂ) (v : Fin 6 → ℂ), v ≠ 0 → (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map
+        (algebraMap ℝ ℂ) *ᵥ v = μ • v →
       μ ≠ (Ω : ℂ) * I → μ ≠ -((Ω : ℂ) * I) → μ.re < 0)
     (Vh : ℝ)
     (A0' : Matrix (Fin 6) (Fin 6) ℝ)
-    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0) (hg : ‖u ⬝ᵥ (c.nA1 X ωb (nxeq R X δ0 E0 V0) (c.nz R X ωb δ0 E0 V0 Ω Vh) *ᵥ star r) / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
+    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
+        (hg : ‖u ⬝ᵥ (c.nA1 X ωb (nxeq R X δ0 E0 V0) (c.nz R X ωb δ0 E0 V0 Ω Vh) *ᵥ star r) / 2‖ ^ 2
+            < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 6 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + y t,
+        ∀ t, HasDerivAt y (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0
+            (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 6 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + y t,
+        (∀ t, HasDerivAt y (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0
+            (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
         ∀ (μ : ℂ) (v : Fin 6 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => smJ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) Vh (2 * Ω) A0' ε t
+          (Periodic.monodromy (fun t => smJ
+              (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+                  (nxeq R X δ0 E0 V0, V0) Vh (2 * Ω) A0' ε t
             (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  have hm : matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)) :=
+  have hm : matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+      (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)) :=
     c.matX_nfield R X ωb _ _ _ _
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
-  have hz' : (((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
-      (matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
-        c.nz R X ωb δ0 E0 V0 Ω Vh =
-      (Vh : ℂ) • fun i => ((fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) (0, 1) i : ℝ) : ℂ) := by
-    have hb : (fun i => ((fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) (0, 1) i : ℝ) : ℂ)) =
-        Bnet X ωb := c.fderivW_nfield R X ωb δ0 E0 V0
-    rw [hm, hb]; exact c.nz_eq R X ωb hΩ.ne' hstab Vh
   have hA1 := c.smA1_nfield R X ωb δ0 E0 V0 Vh (c.nz R X ωb δ0 E0 V0 Ω Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
-    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz' A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, hA1]; exact hg
+    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+      hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    (c.zorb_nfield R X ωb hΩ.ne' hstab Vh) A0' hs ?_
+  rw [hA1]; exact hg
 
 /-- The dynamic-network core, end-to-end, parametric instability. -/
 @[tmio M, powerlib_domain] theorem orbit_net_unstable
     (hZ : R ^ 2 + X ^ 2 ≠ 0) {δ0 E0 V0 Ω : ℝ} (hΩ : 0 < Ω) {r u : Fin 6 → ℂ}
     (hr : (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hsimple : ∀ v : Fin 6 → ℂ, (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v = ((Ω : ℂ) * I) • v →
+    (hu : u ᵥ* (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u)
+        (hur : u ⬝ᵥ r = 1)
+    (hsimple : ∀ v : Fin 6 → ℂ, (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v =
+        ((Ω : ℂ) * I) • v →
       v = (u ⬝ᵥ v) • r)
-    (hstab : ∀ (μ : ℂ) (v : Fin 6 → ℂ), v ≠ 0 → (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+    (hstab : ∀ (μ : ℂ) (v : Fin 6 → ℂ), v ≠ 0 → (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map
+        (algebraMap ℝ ℂ) *ᵥ v = μ • v →
       μ ≠ (Ω : ℂ) * I → μ ≠ -((Ω : ℂ) * I) → μ.re < 0)
     (Vh : ℝ)
     (A0' : Matrix (Fin 6) (Fin 6) ℝ)
-    (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 < ‖u ⬝ᵥ (c.nA1 X ωb (nxeq R X δ0 E0 V0) (c.nz R X ωb δ0 E0 V0 Ω Vh) *ᵥ star r) / 2‖ ^ 2) :
+    (hg : ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 < ‖u ⬝ᵥ
+        (c.nA1 X ωb (nxeq R X δ0 E0 V0) (c.nz R X ωb δ0 E0 V0 Ω Vh) *ᵥ star r) / 2‖ ^ 2) :
     ∃ k, 0 ≤ k ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 6 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + y t,
+        ∀ t, HasDerivAt y (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0
+            (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 6 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
         (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + y t,
+        (∀ t, HasDerivAt y (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0
+            (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + y t,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) Vh (2 * Ω) A0' ε t
+        Periodic.FloquetUnstable (fun t => smJ
+            (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+                (nxeq R X δ0 E0 V0, V0) Vh (2 * Ω) A0' ε t
           (y t)) (2 * Real.pi / (2 * Ω)) := by
-  have hm : matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)) :=
+  have hm : matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+      (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)) :=
     c.matX_nfield R X ωb _ _ _ _
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
-  have hz' : (((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
-      (matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
-        c.nz R X ωb δ0 E0 V0 Ω Vh =
-      (Vh : ℂ) • fun i => ((fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) (0, 1) i : ℝ) : ℂ) := by
-    have hb : (fun i => ((fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) (0, 1) i : ℝ) : ℂ)) =
-        Bnet X ωb := c.fderivW_nfield R X ωb δ0 E0 V0
-    rw [hm, hb]; exact c.nz_eq R X ωb hΩ.ne' hstab Vh
   have hA1 := c.smA1_nfield R X ωb δ0 E0 V0 Vh (c.nz R X ωb δ0 E0 V0 Ω Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
-    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz' A0' ?_
-  rw [hL, hR, hA1]; exact hg
+    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+      hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    (c.zorb_nfield R X ωb hΩ.ne' hstab Vh) A0' ?_
+  rw [hA1]; exact hg
 
 /-- The dynamic-network core: the forced orbit exists and is locally exponentially stable for the
 nonlinear driven system. -/
 @[tmio M, powerlib_domain] theorem orbit_net_exp_stable
     (hZ : R ^ 2 + X ^ 2 ≠ 0) {δ0 E0 V0 Ω : ℝ} (hΩ : 0 < Ω) {r u : Fin 6 → ℂ}
     (hr : (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hsimple : ∀ v : Fin 6 → ℂ, (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v = ((Ω : ℂ) * I) • v →
+    (hu : u ᵥ* (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u)
+        (hur : u ⬝ᵥ r = 1)
+    (hsimple : ∀ v : Fin 6 → ℂ, (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v =
+        ((Ω : ℂ) * I) • v →
       v = (u ⬝ᵥ v) • r)
-    (hstab : ∀ (μ : ℂ) (v : Fin 6 → ℂ), v ≠ 0 → (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+    (hstab : ∀ (μ : ℂ) (v : Fin 6 → ℂ), v ≠ 0 → (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map
+        (algebraMap ℝ ℂ) *ᵥ v = μ • v →
       μ ≠ (Ω : ℂ) * I → μ ≠ -((Ω : ℂ) * I) → μ.re < 0)
     (Vh : ℝ)
     (A0' : Matrix (Fin 6) (Fin 6) ℝ)
-    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0) (hg : ‖u ⬝ᵥ (c.nA1 X ωb (nxeq R X δ0 E0 V0) (c.nz R X ωb δ0 E0 V0 Ω Vh) *ᵥ star r) / 2‖ ^ 2 < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
+    (hs : (u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0)
+        (hg : ‖u ⬝ᵥ (c.nA1 X ωb (nxeq R X δ0 E0 V0) (c.nz R X ωb δ0 E0 V0 Ω Vh) *ᵥ star r) / 2‖ ^ 2
+            < ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2) :
     ∃ k, 0 ≤ k ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 6 → ℝ,
       (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-      (∀ t, HasDerivAt y (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + y t,
+      (∀ t, HasDerivAt y (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))
+          (nxeq R X δ0 E0 V0 + y t,
         V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
       ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 6 → ℝ),
-        IsIntegralCurveOn x (fun t v => c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + v,
+        IsIntegralCurveOn x (fun t v => c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0
+            (lossyQ R X ((δ0, E0), V0)) (nxeq R X δ0 E0 V0 + v,
           V0 + ε * (Vh * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Set.Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  have hm : matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)) :=
+  have hm : matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0)))
+      (nxeq R X δ0 E0 V0, V0) = (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)) :=
     c.matX_nfield R X ωb _ _ _ _
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hL, hR, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
-    rw [hm, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
-  have hz' : (((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
-      (matX (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
-        c.nz R X ωb δ0 E0 V0 Ω Vh =
-      (Vh : ℂ) • fun i => ((fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) (0, 1) i : ℝ) : ℂ) := by
-    have hb : (fun i => ((fderiv ℝ (c.nfield R X ωb (lossyP R X ((δ0, E0), V0)) E0 (lossyQ R X ((δ0, E0), V0))) (nxeq R X δ0 E0 V0, V0) (0, 1) i : ℝ) : ℂ)) =
-        Bnet X ωb := c.fderivW_nfield R X ωb δ0 E0 V0
-    rw [hm, hb]; exact c.nz_eq R X ωb hΩ.ne' hstab Vh
   have hA1 := c.smA1_nfield R X ωb δ0 E0 V0 Vh (c.nz R X ωb δ0 E0 V0 Ω Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
-    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0)
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz' A0' ?_ ?_
-  · rw [hL, hR]; exact hs
-  · rw [hL, hR, hA1]; exact hg
+    (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΩ
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+      hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
+    (c.zorb_nfield R X ωb hΩ.ne' hstab Vh) A0' hs ?_
+  rw [hA1]; exact hg
 
 end DynQV
 end VoltageModulation

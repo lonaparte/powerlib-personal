@@ -7,7 +7,7 @@ first-order boundary (`|a₁| = |b₁|`, `Re a₁ < 0`, `secondM = 0`) by the si
 `thirdK = |a₂|² − |b₂|² + 2 Re(ā₁a₃ − b̄₁b₃)`, through the coefficients `a_k`, `b_k` of the
 harmonic recursion (`BlockThirdOrderClosedForm.HData`); `ThreeStateThirdOrder` evaluates them for
 three cores that carry the pump in one equation. This file evaluates them for the general
-three-state core `BlockAveraging.fullB s d ω [l] A B ε`: one real stable mode `l`, an arbitrary
+three-state core `BlockAveraging.fullN s d ω [l] A B 0 ε`: one real stable mode `l`, an arbitrary
 complex modulation `A` on all four blocks (pump `A₁₁`, modulated couplings `A₁₂`, `A₂₁`, stable
 modulation `A₂₂`), an arbitrary real constant part `B`, damping `s` and detuning `d` of the pair.
 
@@ -94,6 +94,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.ThreeStateThirdOrderGeneral
 
 open Matrix Complex Filter Topology
+open Transform (complexSymm)
 open scoped Matrix.Norms.Operator
 open BlockThirdOrderClosedForm
 open ThreeStateThirdOrder (mulVec3 res_one)
@@ -577,7 +578,7 @@ def modalP (A : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ) :
     simp [modU, modV, modalP, Matrix.mul_apply, Fin.sum_univ_two] <;> ring_nf <;>
     simp [Complex.I_sq] <;> ring_nf
 
-/-- **The harmonic data of the general three-state core.** For `fullB s d ω [l] A B ε`
+/-- **The harmonic data of the general three-state core.** For `fullN s d ω [l] A B 0 ε`
 (`BlockThirdOrderClosedForm.fullB_sd`), the data `coreData ω [l] A (B + diag(slowFlowMatrix s d 0,
 0))` are `ν = ω/2`, `A_s = [l]`, `C = modalC s d B`, `P = modalP A`, `M = modalP Ā`. -/
 @[tmio T, powerlib_foundation] theorem coreData_modal (s d ω l : ℝ)
@@ -701,7 +702,7 @@ off the first-order boundary. -/
   simp [BlockCoreClosedForm.critMixed, BlockCoreClosedForm.projC, BlockCoreClosedForm.antiShift,
     BlockCoreClosedForm.upPlus, BlockCoreClosedForm.upMinus, BlockCoreClosedForm.lowMinus,
     BlockCoreClosedForm.lowThree, BlockCoreClosedForm.fundSkew, ThreeStateCore.lamInv,
-    NormalForm.quarter, Element.pump, SecondOrder.antiPump, left, right, shiftRe, shiftIm,
+    Transform.J, Element.pump, SecondOrder.antiPump, left, right, shiftRe, shiftIm,
     modalC, modalP, Matrix.mul_apply, Fin.sum_univ_two, dotProduct, Matrix.mulVec,
     Matrix.toBlocks₁₁, Matrix.toBlocks₁₂, Matrix.toBlocks₂₁, Complex.sq_norm,
     Complex.normSq_apply, map_ofNat, Complex.div_ofNat_re, Complex.div_ofNat_im, Matrix.vecMul,
@@ -719,7 +720,7 @@ of `BlockThirdOrderClosedForm.core_third_order_sd`. -/
   rw [core_secondM hω, blockMixed_closed_form hω]
 
 /-- **The general three-state core on its degenerate first-order boundary, decided at third
-order in closed form.** For `BlockAveraging.fullB s d ω [l] A B ε` — the critical pair
+order in closed form.** For `BlockAveraging.fullN s d ω [l] A B 0 ε` — the critical pair
 `−εs ± j(ω/2 − εd)`, one real stable mode `l < 0`, an arbitrary complex modulation
 `ε Re{A e^{jωt}}` (pump `A₁₁`, modulated couplings `A₁₂`, `A₂₁`, `A₂₂`) and an arbitrary real
 constant part `εB` — on the first-order boundary `(s − shiftRe B)² + (d − shiftIm B)² = |g/2|²`,
@@ -737,18 +738,20 @@ Floquet multiplier inside the unit circle, negative gives Floquet instability, f
     (hm : BlockCoreClosedForm.blockMixed s d ω !![l] A B = 0) :
     (0 < closedThirdK (ω / 2) l (modalC s d B) (modalP A) (modalP (A.map star)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Fin 1 → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.fullB s d ω !![l] A B ε) (2 * Real.pi / ω) 0).map
+        (Periodic.monodromy (BlockAveraging.fullN s d ω !![l] A B 0 ε) (2 * Real.pi / ω) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (closedThirdK (ω / 2) l (modalC s d B) (modalP A) (modalP (A.map star)) < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (BlockAveraging.fullB s d ω !![l] A B ε) (2 * Real.pi / ω)) := by
+          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω !![l] A B 0 ε) (2 * Real.pi / ω)) :=
+              by
   obtain ⟨ha, hb'⟩ := core_hyps (ω := ω) (l := l) A B hs hb
   have h := core_third_order_sd hω !![l] A B (rho_l hω hl) ha hb'
     (by have := blockMixed_eq_secondM hω s d l A B; linarith)
   rwa [core_thirdK hω] at h
 
 /-- **The third-order verdict for a physical system with one real stable mode, in closed form.**
-Let `Q A₀c P = diag(base(0, ω/2), [l])` (`P Q = Q P = 1`, `l < 0`), `A = Q A₁ P`, `B = Q A₀' P`
+Let `Q A₀c P = diag(complexSymm(0, ω/2), [l])` (`P Q = Q P = 1`, `l < 0`), `A = Q A₁ P`, `B = Q A₀'
+P`
 (the modal modulation and constant part), on the first-order boundary
 `shiftRe B² + shiftIm B² = |g/2|²`, `shiftRe B < 0` (`g = u A₁₁ r̄`) with
 `blockMixed 0 0 ω [l] A B = 0`. Then
@@ -758,7 +761,7 @@ all small `ε > 0` (`BlockThirdOrderClosedForm.physical_third_order`). -/
 @[tmio T, powerlib_foundation] theorem physical_three_state_third_order {X : Type*} [Fintype X]
     [DecidableEq X] {ω l : ℝ} (hω : 0 < ω) (hl : l < 0) {P : Matrix X (Fin 2 ⊕ Fin 1) ℝ}
     {Q : Matrix (Fin 2 ⊕ Fin 1) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix X X ℝ}
-    (hA0 : Q * A0c * P = fromBlocks (TwoToOne.base 0 (ω / 2)) 0 0 !![l]) (A0' : Matrix X X ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 !![l]) (A0' : Matrix X X ℝ)
     (A1 : Matrix X X ℂ) {A : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ}
     {B : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℝ}
     (hA : Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ) = A) (hB : Q * A0' * P = B)
@@ -767,11 +770,11 @@ all small `ε > 0` (`BlockThirdOrderClosedForm.physical_third_order`). -/
     (hm : BlockCoreClosedForm.blockMixed 0 0 ω !![l] A B = 0) :
     (0 < closedThirdK (ω / 2) l (modalC 0 0 B) (modalP A) (modalP (A.map star)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω) 0).map
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (closedThirdK (ω / 2) l (modalC 0 0 B) (modalP A) (modalP (A.map star)) < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 ω ε) (2 * Real.pi / ω)) := by
+          Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) := by
   have h0 : B + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = B := by
     ext (i | i) (j | j) <;> (try fin_cases i) <;> (try fin_cases j) <;> simp [slowFlowMatrix]
   obtain ⟨ha, hb'⟩ := core_hyps (s := 0) (d := 0) (ω := ω) (l := l) A B (by linarith)
@@ -811,14 +814,14 @@ coupled by a constant column `β` and row `γ` to one real stable mode `a` (`Thr
   simp [BlockCoreClosedForm.critMixed, BlockCoreClosedForm.projC, BlockCoreClosedForm.antiShift,
     BlockCoreClosedForm.upPlus, BlockCoreClosedForm.upMinus, BlockCoreClosedForm.lowMinus,
     BlockCoreClosedForm.lowThree, BlockCoreClosedForm.fundSkew, ThreeStateCore.lamInv,
-    ThreeStateCore.coreA, ThreeStateCore.coreB, NormalForm.quarter, Element.pump,
+    ThreeStateCore.coreA, ThreeStateCore.coreB, Transform.J, Element.pump,
     SecondOrder.antiPump, left, right, shiftRe, shiftIm, Matrix.mul_apply, Fin.sum_univ_two,
     dotProduct, Matrix.mulVec, Complex.sq_norm, Complex.normSq_apply, map_ofNat,
     Complex.div_ofNat_re, Complex.div_ofNat_im, Matrix.vecMul, Matrix.map_apply, Matrix.of_apply]
   ring
 
 /-- **The degenerate boundary `coreMixed = 0` of `ThreeStateCore.three_state_boundary`, decided
-at third order in closed form.** For the core `fullB s d ω [a] (coreA A₁₁ c) (coreB β γ b) ε`
+at third order in closed form.** For the core `fullN s d ω [a] (coreA A₁₁ c) (coreB β γ b) 0 ε`
 (the critical pair pumped by `ε Re{A₁₁ e^{jωt}}`, one real stable mode `a < 0` with modulation
 `c` and shift `b`, constant coupling `ε(β, γ)`) on the first-order boundary
 `s² + d² = |g/2|²`, `s > 0`, with `coreMixed s d ω a A₁₁ β γ = 0`: the sign of `closedThirdK` of
@@ -832,14 +835,14 @@ its modal data decides, positive Schur stable and negative Floquet unstable, for
     (0 < closedThirdK (ω / 2) a (modalC s d (ThreeStateCore.coreB β γ b))
         (modalP (ThreeStateCore.coreA A₁₁ c)) (modalP ((ThreeStateCore.coreA A₁₁ c).map star)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Fin 1 → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.fullB s d ω !![a] (ThreeStateCore.coreA A₁₁ c)
-          (ThreeStateCore.coreB β γ b) ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v =
+        (Periodic.monodromy (BlockAveraging.fullN s d ω !![a] (ThreeStateCore.coreA A₁₁ c)
+            (ThreeStateCore.coreB β γ b) 0 ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v =
             μ • v → ‖μ‖ < 1) ∧
       (closedThirdK (ω / 2) a (modalC s d (ThreeStateCore.coreB β γ b))
           (modalP (ThreeStateCore.coreA A₁₁ c)) (modalP ((ThreeStateCore.coreA A₁₁ c).map star)) <
           0 →
-        ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (BlockAveraging.fullB s d ω !![a]
-          (ThreeStateCore.coreA A₁₁ c) (ThreeStateCore.coreB β γ b) ε) (2 * Real.pi / ω)) := by
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (BlockAveraging.fullN s d ω !![a]
+            (ThreeStateCore.coreA A₁₁ c) (ThreeStateCore.coreB β γ b) 0 ε) (2 * Real.pi / ω)) := by
   have hre : shiftRe (ThreeStateCore.coreB β γ b) = 0 := by
     simp [BlockAveraging.shiftRe, ThreeStateCore.coreB]
   have him : shiftIm (ThreeStateCore.coreB β γ b) = 0 := by

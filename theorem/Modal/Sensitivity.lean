@@ -1,6 +1,7 @@
 import theorem.Modal.Spectral
 import theorem.NormalForm.Hypersurfaces
 import Mathlib.Analysis.Calculus.ImplicitContDiff
+import Mathlib.Analysis.Calculus.ImplicitFunction.Bivariate
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 
 /-! # Sensitivity of a simple eigenpair: eigenvalue and eigenvector derivatives
@@ -77,6 +78,12 @@ Scalar root branches:
   parameter (inverse function theorem), and every differentiable branch through it has
   `dλ/dK = −c / P'(λ)` (used for the VSM cubic of
   `theorem/GridTiedConverter/GFM/ContrastAlgebra.lean`).
+* `exists_root_branch_affine` — the same for a root of the affine family `P + p Q`
+  (`dλ/dp = −Q(λ₀)/P'(λ₀)`, the matching damping budget of
+  `theorem/GridTiedConverter/GFM/Matching/MatchingPump.lean`).
+* `exists_root_branch₂` — a simple root of `f(R, s)` with continuous partial derivatives
+  continues to a differentiable branch `λ(R)` (Mathlib's `implicitFunctionOfBivariate`; used for
+  the network-resistance branch of `theorem/GridTiedConverter/GFM/MatchingResistance.lean`).
 -/
 
 noncomputable section
@@ -557,6 +564,72 @@ section RootBranch
     convert this using 1
     · rfl
     · rw [div_eq_inv_mul]
+
+/-- A simple root `λ₀` of `P` with `Q(λ₀) ≠ 0` continues to a differentiable root branch of the
+affine family `P + p Q`, with `dλ/dp = −Q(λ₀)/P'(λ₀)` (`exists_root_branch` for `P/Q`). -/
+@[tmio T, powerlib_foundation] theorem exists_root_branch_affine {P Q : ℂ → ℂ} {P' Q' lam0 : ℂ}
+    (hP : HasStrictDerivAt P P' lam0) (hQ : HasStrictDerivAt Q Q' lam0) (hP0 : P lam0 = 0)
+    (hQ0 : Q lam0 ≠ 0) (hP' : P' ≠ 0) :
+    ∃ lam : ℝ → ℂ, lam 0 = lam0 ∧ (∀ᶠ p in 𝓝 (0 : ℝ), P (lam p) + p * Q (lam p) = 0) ∧
+      HasDerivAt lam (-Q lam0 / P') 0 := by
+  have hf : HasStrictDerivAt (fun z => P z / Q z) (P' / Q lam0) lam0 := by
+    have := hP.div hQ hQ0
+    convert this using 1
+    rw [hP0]; field_simp; ring
+  have hf' : P' / Q lam0 ≠ 0 := div_ne_zero hP' hQ0
+  obtain ⟨lam, h0, hev, hd⟩ := exists_root_branch (c := 1) (K0 := 0) hf hf' (by simp [hP0])
+  refine ⟨lam, h0, ?_, ?_⟩
+  · have hc : ContinuousAt (fun p => Q (lam p)) 0 := by
+      have := hQ.hasDerivAt.continuousAt
+      rw [← h0] at this
+      exact this.comp hd.continuousAt
+    have hne : ∀ᶠ p in 𝓝 (0 : ℝ), Q (lam p) ≠ 0 :=
+      hc.eventually_ne (by rw [h0]; exact hQ0)
+    filter_upwards [hev, hne] with p hp hq
+    have : P (lam p) / Q (lam p) + (p : ℂ) = 0 := by simpa using hp
+    field_simp at this
+    linear_combination this
+  · convert hd using 1
+    field_simp
+
+/-- Root branches of a function `f(R, s)` of a real parameter and a complex frequency (implicit
+function theorem, Mathlib's `implicitFunctionOfBivariate`): continuous partial derivatives near
+`(R₀, s₀)` and a simple root (`∂_s f ≠ 0`) give a differentiable root branch `λ(R)` through
+`λ(R₀) = s₀`. The bivariate form of `exists_root_branch`. -/
+@[tmio T, powerlib_foundation] theorem exists_root_branch₂ {f fR fs : ℝ → ℂ → ℂ} {R0 : ℝ}
+    {s0 : ℂ} (hR : ∀ᶠ v in 𝓝 (R0, s0), HasDerivAt (fun R => f R v.2) (fR v.1 v.2) v.1)
+    (hs : ∀ᶠ v in 𝓝 (R0, s0), HasDerivAt (fun s => f v.1 s) (fs v.1 v.2) v.2)
+    (cR : ContinuousAt (fun v : ℝ × ℂ => fR v.1 v.2) (R0, s0))
+    (cs : ContinuousAt (fun v : ℝ × ℂ => fs v.1 v.2) (R0, s0))
+    (hne : fs R0 s0 ≠ 0) (h0 : f R0 s0 = 0) :
+    ∃ lam : ℝ → ℂ, lam R0 = s0 ∧ (∀ᶠ R in 𝓝 R0, f R (lam R) = 0) ∧
+      DifferentiableAt ℝ lam R0 := by
+  let L1 : ℝ →L[ℝ] ℂ := ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (1 : ℂ)
+  let f₁ : ℝ → ℂ → ℝ →L[ℝ] ℂ := fun R s => fR R s • L1
+  let f₂ : ℝ → ℂ → ℂ →L[ℝ] ℂ := fun R s => fs R s • ContinuousLinearMap.id ℝ ℂ
+  have df₁ : ∀ᶠ v in 𝓝 (R0, s0), HasFDerivAt (f · v.2) (f₁ v.1 v.2) v.1 := by
+    filter_upwards [hR] with v hv
+    convert hv.hasFDerivAt using 1
+    ext
+    simp [f₁, L1]
+  have df₂ : ∀ᶠ v in 𝓝 (R0, s0), HasFDerivAt (f v.1 ·) (f₂ v.1 v.2) v.2 := by
+    filter_upwards [hs] with v hv
+    convert hv.hasFDerivAt.restrictScalars ℝ using 1
+    ext z
+    simp [f₂, mul_comm]
+  have cf₁ : ContinuousAt ↿f₁ (R0, s0) := cR.smul continuousAt_const
+  have cf₂ : ContinuousAt ↿f₂ (R0, s0) := cs.smul continuousAt_const
+  have hinv : (f₂ (R0, s0).1 (R0, s0).2).IsInvertible := by
+    refine ⟨ContinuousLinearEquiv.equivOfInverse (f₂ R0 s0)
+      ((fs R0 s0)⁻¹ • ContinuousLinearMap.id ℝ ℂ) (fun z => ?_) (fun z => ?_), rfl⟩
+    · simp [f₂, ← mul_assoc, inv_mul_cancel₀ hne]
+    · simp [f₂, ← mul_assoc, mul_inv_cancel₀ hne]
+  refine ⟨implicitFunctionOfBivariate df₁ df₂ cf₁ cf₂ hinv, ?_, ?_, ?_⟩
+  · exact ((eventually_apply_eq_iff_implicitFunctionOfBivariate df₁ df₂ cf₁ cf₂
+      hinv).self_of_nhds).mp rfl
+  · filter_upwards [eventually_apply_implicitFunctionOfBivariate df₁ df₂ cf₁ cf₂ hinv] with R hR
+    rw [hR]; exact h0
+  · exact (hasStrictFDerivAt_implicitFunctionOfBivariate df₁ df₂ cf₁ cf₂ hinv).differentiableAt
 
 end RootBranch
 

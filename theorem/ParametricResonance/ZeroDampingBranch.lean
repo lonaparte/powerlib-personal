@@ -352,7 +352,7 @@ section Conservative
   rw [Matrix.det_fin_two]
   have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
     rw [abs_mul, sq]
-    exact mul_le_mul (Averaging.entry_le_norm Z i j) (Averaging.entry_le_norm Z k l)
+    exact mul_le_mul (LTI.abs_entry_le_norm Z i j) (LTI.abs_entry_le_norm Z k l)
       (abs_nonneg _) (norm_nonneg _)
   calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
     _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
@@ -363,7 +363,7 @@ section Conservative
     simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
   have h : ∀ i j k l, |M i j * Z k l| ≤ ‖M‖ * ‖Z‖ := fun i j k l => by
     rw [abs_mul]
-    exact mul_le_mul (Averaging.entry_le_norm M i j) (Averaging.entry_le_norm Z k l)
+    exact mul_le_mul (LTI.abs_entry_le_norm M i j) (LTI.abs_entry_le_norm Z k l)
       (abs_nonneg _) (norm_nonneg _)
   rw [e]
   have a1 := abs_le.mp (h 0 0 1 1)

@@ -7,8 +7,7 @@ import theorem.PhasePlane.Planar
 The power-synchronization loop with a power low-pass and no active damping (`r_a = 0`) under a
 grid-angle modulation: its modal damping is exactly `σ_m = ω_f/2`, so `σ_m/Ω_m = ω_f/(2Ω_m)` cannot
 approach zero; its first-order Floquet data (single modulated element, forced response, weights
-of Table 4) and the closed form of the pump coefficient. The quasi-static equilibrium with a
-high-pass active resistance is the same as without it.
+of Table 4) and the closed form of the pump coefficient.
 
 Model boundary.
 * State `x = (δ, p_f) : Dynamics.State 2` (converter angle relative to the grid frame, filtered
@@ -16,8 +15,6 @@ Model boundary.
   `δ̇ = k (p* − p_f)`, `ṗ_f = ω_f (P(δ − θ) − p_f)` (`field`), with an arbitrary static power map
   `P(Ψ)` (quasi-static network), `K = P'(Ψ₀)`, `P₂ = P''(Ψ₀)`. No active damping branch, AVR,
   inner loops, current limiting, PLL, delay or PWM.
-* Active-damping equilibrium: phasors, the converter voltage `u = E e^{jδ} − r_a (i − ℓ)` behind
-  `R + jX` to the grid `V`, with the high-pass state `ℓ` at its steady state `ℓ = i`.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §3 (PSC core), §4.2 (`r_a = 0`: `σ_m/Ω_m = ω_f/(2Ω_m) = O(1)`),
@@ -25,19 +22,22 @@ Table 4 (PSC, `r_a = 0`: `w_{δp_f} = w_{p_fδ} = jΩ₀²/(2Ω_m)`, `w_{p_fp_f}
 Table 6 (PSC: `S_m` with `K(j2Ω_m) = K_r`), Table 9, §9 item 8 (`ζ₀` definitions).
 
 Results.
-* `hasFDerivAt_field`, `hasDerivAt_field_input`, `charPoly` (`s² + ω_f s + k ω_f K`).
+* `field` is the droop + LPF loop `DroopVSM.droopField` (`droopVSM`: `K_R = 1/k`, `τ_p = 1/ω_f`,
+  `ω_s = 0`, power map `P(· − θ)`); `hasFDerivAt_field` (its Jacobian,
+  `DroopVSM.hasFDerivAt_droopField`), `hasDerivAt_field_input`, `charPoly`
+  (`s² + ω_f s + k ω_f K`).
 * `root_re` — every non-real characteristic root has real part `−ω_f/2`: `σ_m = ω_f/2` exactly.
 * `jacAt_const`, `modulation_eq` — only `(p_f, δ)` is modulated (Lemma 1):
   `A₁ = ω_f P₂ (z_δ − 1) e_{p_f} e_δᵀ`.
-* `forced_eq` — the forced response `z⁽¹⁾ = (kω_fK, −ω_fK s)/D(s)`; `sensitivity_eq` — `S = 1 − z_δ = s(s + ω_f)/D(s)`;
-  `sensitivity_mode` — at `s = 2jΩ_m` with the roots `−ω_f/2 ± jΩ_m`,
-  `S = (4 − 4jζ)/(3 − 4jζ − ζ²)`, `ζ = ω_f/(2Ω_m)`.
+* `forced_eq` — the forced response `z⁽¹⁾ = (kω_fK, −ω_fK s)/D(s)`; `sensitivity_eq` —
+  `S = 1 − z_δ = s(s + ω_f)/D(s)`; `sensitivity_mode` — at `s = 2jΩ_m` with the roots
+  `−ω_f/2 ± jΩ_m`, `S = (4 − 4jζ)/(3 − 4jζ − ζ²)`, `ζ = ω_f/(2Ω_m)`.
 * `right_eig`, `left_eig`, `left_right`; `weight_01`, `weight_10`, `weight_11`
   (`−kω_fK/D'(λ)`, `−kω_fK/D'(λ)`, `−ω_fλ/D'(λ)`), and at `λ = −ω_f/2 + jΩ_m` (`D' = 2jΩ_m`)
   the Table 4 values (`weight_mode`).
 * `pump_eq` — `g = ρ · w`, `ρ = (P₂/K)(z_δ − 1)`, `w = w_{p_f δ}`.
-* `equilibrium_activeDamping` — with `ℓ = i` the active-damping current equals the current
-  without active resistance: the high-pass `r_a` does not move the operating point.
+* The quasi-static equilibrium with the high-pass active resistance (`ℓ = i`) is that without
+  it: `PSCFull.Model.cur_ell0`.
 
 Corrections.
 * Table 6 gives `S_m = (4 − j4ζ₀)/(4 − K(j2Ω_m)/K_r − j4ζ₀)`, i.e. `(4 − 4jζ₀)/(3 − 4jζ₀)` without
@@ -46,7 +46,7 @@ Corrections.
 
 Family and connection conclusions.
 None: static evidence on the PSC core (Jacobian, damping, forced response, eigentriple, pump
-coefficient, equilibrium).
+coefficient).
 -/
 
 noncomputable section
@@ -65,9 +65,12 @@ namespace PSCCore
 
 variable (d : PSCCore)
 
-/-- The PSC field with grid angle `θ`. -/
-def field (θ : ℝ) (x : State 2) : State 2 :=
-  PhasePlane.mk (d.k * (d.Pref - x 1)) (d.ωf * (d.P (x 0 - θ) - x 1))
+/-- The PSC loop at grid angle `θ` is the droop + LPF loop of `DroopVSM` with `K_R = 1/k`,
+`τ_p = 1/ω_f`, `ω_s = 0` and the power map `P(· − θ)`. -/
+def droopVSM (θ : ℝ) : DroopVSM := ⟨d.k⁻¹, d.ωf⁻¹, d.Pref, 0, fun Ψ => d.P (Ψ - θ)⟩
+
+/-- The PSC field with grid angle `θ`: `δ̇ = k (p* − p_f)`, `ṗ_f = ω_f (P(δ − θ) − p_f)`. -/
+def field (θ : ℝ) : State 2 → State 2 := (d.droopVSM θ).droopField
 
 /-- The Jacobian with synchronizing coefficient `K`. -/
 def jacobian (K : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![0, -d.k; d.ωf * K, -d.ωf]
@@ -75,38 +78,31 @@ def jacobian (K : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![0, -d.k; d.ωf * K, -d
 /-- The input vector `B = ∂f/∂θ`. -/
 def inputVec (K : ℝ) : Fin 2 → ℝ := ![0, -(d.ωf * K)]
 
+/-- `A₀ = jacobian K`: the droop + LPF Jacobian (`DroopVSM.hasFDerivAt_droopField`) with
+`K_R = 1/k`, `τ_p = 1/ω_f`. -/
 @[tmio M, powerlib_domain] theorem hasFDerivAt_field {θ K : ℝ} {x : State 2}
     (hP : HasDerivAt d.P K (x 0 - θ)) :
     HasFDerivAt (d.field θ) (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (d.jacobian K)) x := by
-  rw [← hasFDerivWithinAt_univ, hasFDerivWithinAt_euclidean]
-  intro i
-  rw [hasFDerivWithinAt_univ]
-  have h0 := (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (0 : Fin 2) : State 2 →L[ℝ] ℝ).hasFDerivAt (x := x)
-  have h1 := (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (1 : Fin 2) : State 2 →L[ℝ] ℝ).hasFDerivAt (x := x)
-  fin_cases i
-  · have h := ((hasFDerivAt_const d.Pref x).sub h1).const_mul d.k
-    convert h using 1
-    · funext y; simp [field, PhasePlane.mk]
-    · apply ContinuousLinearMap.ext; intro v
-      simp [jacobian, PhasePlane.toEuclideanCLM_apply_zero]
-  · have hs := hP.comp_hasFDerivAt x (h0.sub_const θ)
-    have h := (hs.sub h1).const_mul d.ωf
-    convert h using 1
-    · funext y; simp [field, PhasePlane.mk]
-    · apply ContinuousLinearMap.ext; intro v
-      simp [jacobian, PhasePlane.toEuclideanCLM_apply_one]
-      ring
+  have hP' : HasDerivAt (fun Ψ => d.P (Ψ - θ)) K (x 0) := by
+    simpa [Function.comp_def] using hP.comp (x 0) ((hasDerivAt_id (x 0)).sub_const θ)
+  have hJ : (d.droopVSM θ).droopJacobian K = d.jacobian K := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [DroopVSM.droopJacobian, droopVSM, jacobian]
+    ring
+  rw [← hJ]
+  exact (d.droopVSM θ).hasFDerivAt_droopField hP'
 
 @[tmio M, powerlib_domain] theorem hasDerivAt_field_input {θ K : ℝ} {x : State 2}
     (hP : HasDerivAt d.P K (x 0 - θ)) (i : Fin 2) :
     HasDerivAt (fun θ => d.field θ x i) (d.inputVec K i) θ := by
   fin_cases i
-  · simpa [field, inputVec, PhasePlane.mk] using hasDerivAt_const θ (d.k * (d.Pref - x 1))
+  · simpa [field, droopVSM, DroopVSM.droopField, inputVec, PhasePlane.mk] using
+      hasDerivAt_const θ (0 - (x 1 - d.Pref) / d.k⁻¹)
   · have h1 : HasDerivAt (fun θ : ℝ => x 0 - θ) (-1) θ := by
       simpa using (hasDerivAt_id θ).const_sub (x 0)
     have h := ((hP.comp θ h1).sub_const (x 1)).const_mul d.ωf
     convert h using 1
-    · funext θ; simp [field, PhasePlane.mk]
+    · funext θ; simp [field, droopVSM, DroopVSM.droopField, PhasePlane.mk]; ring
     · simp [inputVec]
 
 /-- `D(s) = s² + ω_f s + k ω_f K`. -/
@@ -206,11 +202,13 @@ def forced (K : ℝ) (s : ℂ) : Fin 2 → ℂ :=
   have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
   have hD' := hD
   simp only [charPolyEval, hK] at hD' ⊢
-  have hden : (3 : ℂ) - 4 * I * ((d.ωf / (2 * Ω) : ℝ) : ℂ) - ((d.ωf / (2 * Ω) : ℝ) : ℂ) ^ 2 ≠ 0 := by
+  have hden : (3 : ℂ) - 4 * I * ((d.ωf / (2 * Ω) : ℝ) : ℂ) -
+      ((d.ωf / (2 * Ω) : ℝ) : ℂ) ^ 2 ≠ 0 := by
     intro h
     apply hD'
     have e : (2 * (Ω : ℂ) * I) ^ 2 + (d.ωf : ℂ) * (2 * Ω * I) + ((Ω ^ 2 + d.ωf ^ 2 / 4 : ℝ) : ℂ) =
-        -(Ω : ℂ) ^ 2 * (3 - 4 * I * ((d.ωf / (2 * Ω) : ℝ) : ℂ) - ((d.ωf / (2 * Ω) : ℝ) : ℂ) ^ 2) := by
+        -(Ω : ℂ) ^ 2 * (3 - 4 * I * ((d.ωf / (2 * Ω) : ℝ) : ℂ) -
+            ((d.ωf / (2 * Ω) : ℝ) : ℂ) ^ 2) := by
       push_cast; field_simp; linear_combination (64 * (Ω : ℂ) ^ 2) * I_sq
     rw [e, h, mul_zero]
   rw [div_eq_div_iff hD' hden]
@@ -315,19 +313,6 @@ def left (K : ℝ) (lam : ℂ) : Fin 2 → ℂ :=
   simp [ParametricResonance.Element.pump, modMatrix, left, right, mulVec, dotProduct,
     Fin.sum_univ_two]
   field_simp
-
-/-! ## Equilibrium with a high-pass active resistance -/
-
-/-- With the high-pass state at its steady state `ℓ = i`, the active-damping current
-`(E e^{jδ} + r_a ℓ − V)/(R + r_a + jX)` is the current `(E e^{jδ} − V)/(R + jX)` without active
-resistance: `r_a` does not change the operating point. -/
-@[tmio M, powerlib_domain] theorem equilibrium_activeDamping {E V δ R X ra : ℝ} {i : ℂ}
-    (hZ : (R : ℂ) + X * I ≠ 0) (hZa : (R : ℂ) + ra + X * I ≠ 0)
-    (hi : i = ((E : ℂ) * exp (δ * I) + ra * i - V) / ((R : ℂ) + ra + X * I)) :
-    i = ((E : ℂ) * exp (δ * I) - V) / ((R : ℂ) + X * I) := by
-  rw [eq_div_iff hZa] at hi
-  rw [eq_div_iff hZ]
-  linear_combination hi
 
 end PSCCore
 

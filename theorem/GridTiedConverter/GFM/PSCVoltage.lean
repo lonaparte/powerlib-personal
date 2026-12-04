@@ -14,7 +14,8 @@ Model boundary.
 * As `PSCFull.Model`: converter frame, quasi-static network, PCC power, high-pass active resistance
   `(ℓ, ℓ̄)`, coordinates `(δ, p_f, ℓ, ℓ̄)` with complexified functions. The grid voltage `V` is
   varied through `withV`; all partial derivatives in `V` are taken at fixed states `(δ, ℓ, ℓ̄)`.
-* The pump is evaluated with the conventions of `PSCFull` (`pumpc`, eigenvectors `left`, `right`).
+* The pump is evaluated with the conventions of `PSCFull` (`Element.pumpBar` with the conjugate
+  mode vector `right(λ̄)`, eigenvectors `left`, `right`).
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §3 (PSC core), §5.5 and (24) (angle pump); the voltage excitation
@@ -134,10 +135,11 @@ direct modulation `v G_V`), `g_V = u_{p_f} ω_f v G_V(s₁, s₂, λ)` with
 `G_V = z_{δV} G + P_δℓ c_V + P_δℓ̄ c̃_V + P_ℓℓ̄(c̃_V c₂ + c_V c̃₂) + P_δV + P_ℓV c₂ + P_ℓ̄V c̃₂
 + P_ℓ α_d a_V/(λ + α_d(1 − b)) + P_ℓ̄ α_d ā_V/(λ + α_d(1 − b̄))`. -/
 @[tmio T, powerlib_foundation] theorem pumpV_eq (s1 s2 lam v : ℂ) :
-    pumpc (q.A1 (v • q.forcedV w s1) + v • q.GV w) (q.left lam) (q.right s2) =
+    ParametricResonance.Element.pumpBar (q.A1 (v • q.forcedV w s1) + v • q.GV w) (q.left lam)
+        (q.right s2) =
       (-q.k / q.Dd lam) * q.ωf * v * q.GVb w s1 s2 lam := by
-  simp only [pumpc, A1, GV, forcedV, left, right, GVb, G, c, ct, cV, ctV, mulVec, dotProduct,
-    Fin.sum_univ_four]
+  simp only [ParametricResonance.Element.pumpBar, A1, GV, forcedV, left, right, GVb, G, c, ct, cV,
+    ctV, mulVec, dotProduct, Fin.sum_univ_four]
   simp
   ring
 
@@ -156,18 +158,11 @@ the angle pump (`normalizedPump_eq`) with `|z_δ| |G|` replaced by `|v| |G_V|`. 
 @[tmio T, powerlib_foundation] theorem normalizedPumpV_eq (lam ω v : ℂ) (hΩ : 0 < lam.im)
     (hDd : q.Dd lam ≠ 0) (hkω : q.k * q.ωf ≠ 0) :
     ParametricResonance.Element.normalizedPump
-        (pumpc (q.A1 (v • q.forcedV w ω) + v • q.GV w) (q.left lam) (q.right (conj lam)))
-        lam.im =
+        (ParametricResonance.Element.pumpBar (q.A1 (v • q.forcedV w ω) + v • q.GV w) (q.left lam)
+          (q.right (conj lam))) lam.im =
       ‖2 * I * (lam.im : ℂ) / q.Dd lam‖ * ‖v‖ * ‖q.GVb w ω (conj lam) lam‖ /
         ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ := by
-  have hΩc : (lam.im : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
-  rw [ParametricResonance.Element.normalizedPump, pumpV_eq, upf_eq lam hΩc hDd]
-  have hK : ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ ≠ 0 := by
-    rw [norm_ne_zero_iff]; exact div_ne_zero (pow_ne_zero _ hΩc) hkω
-  have h2 : ‖(2 : ℂ)‖ = 2 := by norm_num
-  simp only [norm_mul, norm_div, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos hΩ, h2] at hK ⊢
-  field_simp
+  rw [pumpV_eq]; exact q.normalizedPump_upf lam _ _ hΩ hDd hkω
 
 end Coeffs
 
@@ -349,11 +344,11 @@ angle and for the voltage. -/
   have hZ : p.Z = (p.X : ℂ) * I := by simp [Z, hRf, hRg, hra]
   have hZc : p.Zc = -((p.X : ℂ) * I) := by simp [Zc, hRf, hRg, hra]
   have he : eφ δ0 = (Real.cos δ0 : ℂ) - Real.sin δ0 * I := by
-    simp only [eφ]; rw [PSCActiveDamping.exp_neg_mul_I]
+    simp only [eφ]; rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
   have het : eφt δ0 = (Real.cos δ0 : ℂ) + Real.sin δ0 * I := by
     simp only [eφt]; rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
   have hφ : p.φ δ0 = p.V * ((Real.cos δ0 : ℂ) - Real.sin δ0 * I) := by
-    simp only [φ]; rw [PSCActiveDamping.exp_neg_mul_I]
+    simp only [φ]; rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
   have hφt : p.φt δ0 = p.V * ((Real.cos δ0 : ℂ) + Real.sin δ0 * I) := by
     simp only [φt]; rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
   have hXc : (p.X : ℂ) ≠ 0 := by exact_mod_cast hX
@@ -377,8 +372,9 @@ angle and for the voltage. -/
 `D(s) = s(s + ω_f) + k ω_f V E cos δ₀/X`. -/
 @[tmio M, powerlib_domain] theorem pumpV_lossless (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0)
     (hra : p.ra = 0) (hX : p.X ≠ 0) (s1 s2 lam v : ℂ) :
-    pumpc ((p.coeffs δ0).A1 (v • (p.coeffs δ0).forcedV (p.vin δ0) s1) +
-        v • (p.coeffs δ0).GV (p.vin δ0)) ((p.coeffs δ0).left lam) ((p.coeffs δ0).right s2) =
+    ParametricResonance.Element.pumpBar
+        ((p.coeffs δ0).A1 (v • (p.coeffs δ0).forcedV (p.vin δ0) s1) +
+          v • (p.coeffs δ0).GV (p.vin δ0)) ((p.coeffs δ0).left lam) ((p.coeffs δ0).right s2) =
       (-p.k / (p.coeffs δ0).Dd lam) * p.ωf * v * (p.E / p.X) *
         (Real.cos δ0 + p.k * p.ωf * p.V * p.E * Real.sin δ0 ^ 2 / p.X /
           (s1 * (s1 + p.ωf) + p.k * p.ωf * (p.V * p.E * Real.cos δ0 / p.X))) := by
@@ -386,7 +382,8 @@ angle and for the voltage. -/
   obtain ⟨hPV, hPδV⟩ := p.vin_lossless δ0 hRf hRg hra hX
   obtain ⟨hPδδ, hPδ⟩ := p.curvature_lossless δ0 hRf hRg hX
   obtain ⟨h1, h2, -, -, -, -, -⟩ := p.plain_of_ra δ0 hra
-  have hD : (p.coeffs δ0).D s1 = s1 * (s1 + p.ωf) + p.k * p.ωf * (p.V * p.E * Real.cos δ0 / p.X) := by
+  have hD : (p.coeffs δ0).D s1 = s1 * (s1 + p.ωf) + p.k * p.ωf *
+      (p.V * p.E * Real.cos δ0 / p.X) := by
     simp only [Coeffs.D, Coeffs.K, h1, h2, zero_mul, add_zero, hPδ, hra]
     simp
     rfl
@@ -402,7 +399,7 @@ angle and for the voltage. -/
 still does: `g_V = u_{p_f} ω_f v E/X ≠ 0`. -/
 @[tmio M, powerlib_domain] theorem pumpV_noload (hRf : p.Rf = 0) (hRg : p.Rg = 0)
     (hra : p.ra = 0) (hX : p.X ≠ 0) (s1 s2 lam v : ℂ) :
-    pumpc ((p.coeffs 0).A1 (v • (p.coeffs 0).forcedV (p.vin 0) s1) +
+    ParametricResonance.Element.pumpBar ((p.coeffs 0).A1 (v • (p.coeffs 0).forcedV (p.vin 0) s1) +
         v • (p.coeffs 0).GV (p.vin 0)) ((p.coeffs 0).left lam) ((p.coeffs 0).right s2) =
       (-p.k / (p.coeffs 0).Dd lam) * p.ωf * v * (p.E / p.X) := by
   have h := p.pumpV_lossless 0 hRf hRg hra hX s1 s2 lam v

@@ -3,7 +3,8 @@ import theorem.ParametricResonance.BlockThirdOrderClosedForm
 /-! # Three-state cores at third order: the decisive quantity in closed form
 
 `BlockThirdOrderClosedForm.core_third_order` decides a block core
-`BlockAveraging.fullB 0 0 ω A_s A₁ B ε` on its first-order boundary where the second-order quantity
+`BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` on its first-order boundary where the second-order
+quantity
 vanishes by the sign of `thirdK = |a₂|² − |b₂|² + 2 Re(a₁ā₃ − b₁b̄₃)`, the coefficients of the
 harmonic recursion (`BlockThirdOrderClosedForm.HData`). For one real stable mode
 (`Y = Fin 1`, `A_s = [l]`, `ω = 2ν`) every coefficient is an explicit rational function of the
@@ -1525,7 +1526,7 @@ variable {a d y b g s ρ c x b0 b1 e l ν : ℝ}
 mode `l < 0`, `ν > 0`) on the first-order boundary `a² = 4y² + 16d²`, `y < 0`, where the
 second-order quantity vanishes, `a²d(l² + ν²) = 16bgν(2dl + νy)`: `2dl + νy ≠ 0` and
 `thirdK = (4d² + y²)(8(4d² + 3y²)(dl + νy/2)² + ν²(4d² + y²)²)/(256ν²(2dl + νy)²) > 0`, so every
-Floquet multiplier of `fullB 0 0 (2ν) [l] (wkA a) (wkB d y b g) ε` lies inside the unit circle
+Floquet multiplier of `fullN 0 0 (2ν) [l] (wkA a) (wkB d y b g) 0 ε` lies inside the unit circle
 for all small `ε > 0`. -/
 @[tmio T, powerlib_foundation] theorem wk_third_order (hν : 0 < ν) (hl : l < 0) (hy : y < 0)
     (h1 : a ^ 2 = 4 * y ^ 2 + 16 * d ^ 2)
@@ -1535,7 +1536,7 @@ for all small `ε > 0`. -/
         (4 * d ^ 2 + y ^ 2) * (8 * (4 * d ^ 2 + 3 * y ^ 2) * (d * l + ν * y / 2) ^ 2 +
           ν ^ 2 * (4 * d ^ 2 + y ^ 2) ^ 2) / (256 * ν ^ 2 * (2 * d * l + ν * y) ^ 2) ∧
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Fin 1 → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.fullB 0 0 (2 * ν) !![l] (wkA a) (wkB d y b g) ε)
+        (Periodic.monodromy (BlockAveraging.fullN 0 0 (2 * ν) !![l] (wkA a) (wkB d y b g) 0 ε)
           (2 * Real.pi / (2 * ν)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   have hν0 : ν ≠ 0 := hν.ne'
   have hl1 : 0 < l ^ 2 + ν ^ 2 := by nlinarith [sq_nonneg l, mul_pos hν hν]
@@ -1600,11 +1601,12 @@ circle and `7s(l² + 9ν²) < 24bρν²` Floquet instability, for all small `ε 
           (16 * ν ^ 2 * (l ^ 2 + 9 * ν ^ 2)) ∧
       (24 * b * ρ * ν ^ 2 < 7 * s * (l ^ 2 + 9 * ν ^ 2) →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Fin 1 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (BlockAveraging.fullB 0 0 (2 * ν) !![l] (srA a ρ) (srB s b ρ) ε)
+          (Periodic.monodromy (BlockAveraging.fullN 0 0 (2 * ν) !![l] (srA a ρ) (srB s b ρ) 0 ε)
             (2 * Real.pi / (2 * ν)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (7 * s * (l ^ 2 + 9 * ν ^ 2) < 24 * b * ρ * ν ^ 2 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (BlockAveraging.fullB 0 0 (2 * ν) !![l] (srA a ρ) (srB s b ρ) ε)
+          Periodic.FloquetUnstable (BlockAveraging.fullN 0 0 (2 * ν) !![l] (srA a ρ) (srB s b ρ) 0
+              ε)
             (2 * Real.pi / (2 * ν))) := by
   have hν0 : ν ≠ 0 := hν.ne'
   have hl1 : 0 < l ^ 2 + ν ^ 2 := by nlinarith [sq_nonneg l, mul_pos hν hν]
@@ -1690,12 +1692,12 @@ and `cvK < 0` Floquet instability, for all small `ε > 0`. -/
     thirdK (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)) = cvK a c x y b0 b1 g e l ν ∧
       (0 < cvK a c x y b0 b1 g e l ν →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Fin 1 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (BlockAveraging.fullB 0 0 (2 * ν) !![l] (cvA a c)
-            (cvB x y b0 b1 g e) ε) (2 * Real.pi / (2 * ν)) 0).map (algebraMap ℝ ℂ) *ᵥ v =
+          (Periodic.monodromy (BlockAveraging.fullN 0 0 (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)
+              0 ε) (2 * Real.pi / (2 * ν)) 0).map (algebraMap ℝ ℂ) *ᵥ v =
               μ • v → ‖μ‖ < 1) ∧
       (cvK a c x y b0 b1 g e l ν < 0 →
-        ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (BlockAveraging.fullB 0 0 (2 * ν) !![l]
-          (cvA a c) (cvB x y b0 b1 g e) ε) (2 * Real.pi / (2 * ν))) := by
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (BlockAveraging.fullN 0 0 (2 * ν) !![l] (cvA
+            a c) (cvB x y b0 b1 g e) 0 ε) (2 * Real.pi / (2 * ν))) := by
   have hK := cv_thirdK (a := a) (c := c) (x := x) (y := y) (b0 := b0) (b1 := b1) (g := g) (e := e)
     (l := l) hν
   have ha1 := cv_a1 (a := a) (c := c) (x := x) (y := y) (b0 := b0) (b1 := b1) (g := g) (e := e)

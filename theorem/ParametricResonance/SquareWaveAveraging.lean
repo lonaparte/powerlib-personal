@@ -123,9 +123,10 @@ namespace powerlib.ParametricResonance.SquareWave
 
 open Matrix Complex Set Filter Topology MeasureTheory
 open powerlib.Periodic (oscMatrix)
-open powerlib.ParametricResonance.NormalForm (rot quarter)
+open Transform (rot)
 open powerlib.ParametricResonance.TwoToOne (refl1 refl2)
-open powerlib.SpecialFunctions.PeriodicWaves (squareWave cosCoeff sinCoeff coeff amp)
+open powerlib.SpecialFunctions.PeriodicWaves (squareWave sinCoeff coeff amp)
+open powerlib.SpecialFunctions.PeriodicWaves renaming cosCoeff → cosCoeffT
 open scoped Matrix.Norms.Operator
 
 /-! ## The rotating frame -/
@@ -163,9 +164,9 @@ def frameField (c ω : ℝ) (k : ℝ → ℝ) (t : ℝ) : Matrix (Fin 2) (Fin 2)
 /-- In the scaled coordinates the oscillator is the rotation at `ω/2` plus the residual:
 `D⁻¹ A = ((ω/2) J + N) D⁻¹`, `A = oscMatrix c k`. -/
 @[tmio T, powerlib_foundation] theorem scaleInv_mul_osc {ω : ℝ} (hω : ω ≠ 0) (c k : ℝ) :
-    scaleInv ω * oscMatrix c k = ((ω / 2) • quarter + residual c k ω) * scaleInv ω := by
+    scaleInv ω * oscMatrix c k = ((ω / 2) • Transform.J + residual c k ω) * scaleInv ω := by
   ext i j; fin_cases i <;> fin_cases j <;>
-    simp [scaleInv, oscMatrix, quarter, residual, Matrix.mul_apply, Fin.sum_univ_two]
+    simp [scaleInv, oscMatrix, Transform.J, residual, Matrix.mul_apply, Fin.sum_univ_two]
   all_goals (try field_simp)
   all_goals ring
 
@@ -177,7 +178,8 @@ private def entry (i j : Fin 2) : Matrix (Fin 2) (Fin 2) ℝ →L[ℝ] ℝ :=
       map_smul' := fun _ _ => rfl }
 
 @[tmio T, powerlib_foundation] private theorem hasDerivAt_rot_neg (ω t : ℝ) :
-    HasDerivAt (fun t => rot (-(ω * t / 2))) ((-(ω / 2)) • (rot (-(ω * t / 2)) * quarter)) t := by
+    HasDerivAt (fun t => rot (-(ω * t / 2))) ((-(ω / 2)) • (rot (-(ω * t / 2)) * Transform.J)) t :=
+        by
   have h := NormalForm.hasDerivAt_rot (-ω) t
   have e : (fun t => rot (-ω * t / 2)) = fun t => rot (-(ω * t / 2)) := by
     funext s; congr 1; ring
@@ -186,7 +188,7 @@ private def entry (i j : Fin 2) : Matrix (Fin 2) (Fin 2) ℝ →L[ℝ] ℝ :=
 
 @[tmio T, powerlib_foundation] private theorem hasDerivAt_frameInv (ω t : ℝ) :
     HasDerivAt (fun t => frameInv ω t)
-      ((-(ω / 2)) • (rot (-(ω * t / 2)) * quarter) * scaleInv ω) t :=
+      ((-(ω / 2)) • (rot (-(ω * t / 2)) * Transform.J) * scaleInv ω) t :=
   (hasDerivAt_rot_neg ω t).mul_const (scaleInv ω)
 
 /-- **The rotating frame is exact (matrix solutions).** If `Ẏ = A(t) Y` (within any set `s`,
@@ -199,9 +201,10 @@ rotating-frame field. -/
       (frameField c ω k t * (frameInv ω t * Y t)) s t := by
   have h := (hasDerivAt_frameInv ω t).hasDerivWithinAt (s := s) |>.mul hY
   refine h.congr_deriv ?_
-  have hr := TwoToOne.rot_mul_rot_neg (ω * t / 2)
+  have hr : rot (ω * t / 2) * rot (-(ω * t / 2)) = 1 := by
+    rw [← Transform.rot_add, add_neg_cancel, Transform.rot_zero]
   have e1 : frameInv ω t * (oscMatrix c (k t) * Y t) =
-      rot (-(ω * t / 2)) * (((ω / 2) • quarter + residual c (k t) ω) * scaleInv ω) * Y t := by
+      rot (-(ω * t / 2)) * (((ω / 2) • Transform.J + residual c (k t) ω) * scaleInv ω) * Y t := by
     rw [frameInv, ← scaleInv_mul_osc hω]; simp only [Matrix.mul_assoc]
   rw [e1, frameField, frameInv]
   simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
@@ -217,13 +220,13 @@ rotating-frame field. -/
       (frameField c ω k t *ᵥ (frameInv ω t *ᵥ y t)) s t := by
   have hM := (hasDerivAt_frameInv ω t).hasDerivWithinAt (s := s)
   have h : HasDerivWithinAt (fun t => frameInv ω t *ᵥ y t)
-      (((-(ω / 2)) • (rot (-(ω * t / 2)) * quarter) * scaleInv ω) *ᵥ y t +
+      (((-(ω / 2)) • (rot (-(ω * t / 2)) * Transform.J) * scaleInv ω) *ᵥ y t +
         frameInv ω t *ᵥ (oscMatrix c (k t) *ᵥ y t)) s t := by
     rw [hasDerivWithinAt_pi]
     intro i
     have hj : ∀ j ∈ (Finset.univ : Finset (Fin 2)), HasDerivWithinAt
         (fun t => frameInv ω t i j * y t j)
-        (((-(ω / 2)) • (rot (-(ω * t / 2)) * quarter) * scaleInv ω) i j * y t j +
+        (((-(ω / 2)) • (rot (-(ω * t / 2)) * Transform.J) * scaleInv ω) i j * y t j +
           frameInv ω t i j * (oscMatrix c (k t) *ᵥ y t) j) s t := fun j _ =>
       ((entry i j).hasFDerivAt.comp_hasDerivWithinAt t hM).mul
         (hasDerivWithinAt_pi.1 hy j)
@@ -233,9 +236,11 @@ rotating-frame field. -/
     · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Pi.add_apply]
       ring
   refine h.congr_deriv ?_
-  have hr := TwoToOne.rot_mul_rot_neg (ω * t / 2)
+  have hr : rot (ω * t / 2) * rot (-(ω * t / 2)) = 1 := by
+    rw [← Transform.rot_add, add_neg_cancel, Transform.rot_zero]
   have e1 : frameInv ω t *ᵥ (oscMatrix c (k t) *ᵥ y t) =
-      (rot (-(ω * t / 2)) * (((ω / 2) • quarter + residual c (k t) ω) * scaleInv ω)) *ᵥ y t := by
+      (rot (-(ω * t / 2)) * (((ω / 2) • Transform.J + residual c (k t) ω) * scaleInv ω)) *ᵥ y t :=
+          by
     rw [Matrix.mulVec_mulVec, frameInv, Matrix.mul_assoc, scaleInv_mul_osc hω]
   rw [e1, frameField, frameInv, Matrix.mulVec_mulVec, ← Matrix.add_mulVec]
   congr 1
@@ -249,7 +254,7 @@ rotating-frame field. -/
 `G = −c I + (n/2) J + (c cos ωt + (n/2) sin ωt) E₁ + ((n/2) cos ωt − c sin ωt) E₂`. -/
 @[tmio T, powerlib_foundation] theorem frameField_eq (c ω : ℝ) (k : ℝ → ℝ) (t : ℝ) :
     frameField c ω k t = (-c) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
-      ((4 * k t - ω ^ 2) / (2 * ω) / 2) • quarter +
+      ((4 * k t - ω ^ 2) / (2 * ω) / 2) • Transform.J +
       (c * Real.cos (ω * t) + (4 * k t - ω ^ 2) / (2 * ω) / 2 * Real.sin (ω * t)) • refl1 +
       ((4 * k t - ω ^ 2) / (2 * ω) / 2 * Real.cos (ω * t) - c * Real.sin (ω * t)) • refl2 := by
   rw [frameField, TwoToOne.rot_conj]
@@ -270,7 +275,7 @@ def averagedMatrix (c ω₀ ω T : ℝ) (p : ℝ → ℝ) : Matrix (Fin 2) (Fin 
 
 @[tmio T, powerlib_foundation] private theorem integral_sin_period {ω T : ℝ} (hω : 0 < ω)
     (hT : T = 2 * Real.pi / ω) : ∫ t in (0 : ℝ)..T, Real.sin (ω * t) = 0 := by
-  have h := TwoToOne.integral_sin_mul_period hω 1 one_ne_zero
+  have h := TwoToOne.integral_sin_mul_period hω 1
   simp only [Nat.cast_one, one_mul] at h
   rw [hT]; exact h
 
@@ -287,9 +292,9 @@ def averagedMatrix (c ω₀ ω T : ℝ) (p : ℝ → ℝ) : Matrix (Fin 2) (Fin 
 
 @[tmio T, powerlib_foundation] private theorem integral_mul_cos {ω T : ℝ} (hω : 0 < ω)
     (hT : T = 2 * Real.pi / ω) (p : ℝ → ℝ) :
-    ∫ t in (0 : ℝ)..T, p t * Real.cos (ω * t) = T / 2 * cosCoeff T p 1 := by
+    ∫ t in (0 : ℝ)..T, p t * Real.cos (ω * t) = T / 2 * cosCoeffT T p 1 := by
   have hT0 : T ≠ 0 := by rw [hT]; positivity
-  simp only [cosCoeff, arg_eq hω hT]
+  simp only [cosCoeffT, arg_eq hω hT]
   field_simp
 
 /-- **The L2 model of an arbitrary waveform is the 2:1 slow flow.** For an interval-integrable
@@ -301,7 +306,7 @@ sine coefficients of the fundamental of `p`. -/
     (hT : T = 2 * Real.pi / ω) {p : ℝ → ℝ} (hp : IntervalIntegrable p volume 0 T) :
     averagedMatrix c ω₀ ω T p = slowFlowMatrix c
       ((ω ^ 2 / 4 - ω₀ ^ 2 * (1 + T⁻¹ * ∫ t in (0 : ℝ)..T, p t)) / ω)
-      ⟨ω₀ ^ 2 * sinCoeff T p 1 / (2 * ω), ω₀ ^ 2 * cosCoeff T p 1 / (2 * ω)⟩ := by
+      ⟨ω₀ ^ 2 * sinCoeff T p 1 / (2 * ω), ω₀ ^ 2 * cosCoeffT T p 1 / (2 * ω)⟩ := by
   have hT0 : 0 < T := by rw [hT]; positivity
   have hs := integral_sin_period hω hT
   have hc := integral_cos_period hω hT
@@ -338,7 +343,7 @@ sine coefficients of the fundamental of `p`. -/
     rw [this, intervalIntegral.integral_add ((isn ω).const_mul _) (hpS.const_mul _),
       intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, hs, hps]
     ring
-  have eC : ∫ t in (0 : ℝ)..T, n t * Real.cos (ω * t) = ω₀ ^ 2 / ω * (T / 2 * cosCoeff T p 1) := by
+  have eC : ∫ t in (0 : ℝ)..T, n t * Real.cos (ω * t) = ω₀ ^ 2 / ω * (T / 2 * cosCoeffT T p 1) := by
     have : (fun t => n t * Real.cos (ω * t)) = fun t =>
         (4 * ω₀ ^ 2 - ω ^ 2) / (4 * ω) * Real.cos (ω * t) + ω₀ ^ 2 / ω * (p t * Real.cos (ω * t)) :=
       funext fun t => by rw [hn']; ring
@@ -347,7 +352,7 @@ sine coefficients of the fundamental of `p`. -/
     ring
   -- the matrix integral
   have hfun : (fun t => frameField c ω (fun t => ω₀ ^ 2 * (1 + p t)) t) = fun t =>
-      (-c) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + n t • quarter +
+      (-c) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + n t • Transform.J +
       (c * Real.cos (ω * t) + n t * Real.sin (ω * t)) • refl1 +
       (n t * Real.cos (ω * t) - c * Real.sin (ω * t)) • refl2 := funext fun t => frameField_eq _ _ _ t
   have i1 : IntervalIntegrable (fun t => c * Real.cos (ω * t) + n t * Real.sin (ω * t)) volume 0 T :=
@@ -355,7 +360,7 @@ sine coefficients of the fundamental of `p`. -/
   have i2 : IntervalIntegrable (fun t => n t * Real.cos (ω * t) - c * Real.sin (ω * t)) volume 0 T :=
     inC.sub ((isn ω).const_mul c)
   have hI : ∫ t in (0 : ℝ)..T, frameField c ω (fun t => ω₀ ^ 2 * (1 + p t)) t =
-      (T • ((-c) • (1 : Matrix (Fin 2) (Fin 2) ℝ))) + (∫ t in (0 : ℝ)..T, n t) • quarter +
+      (T • ((-c) • (1 : Matrix (Fin 2) (Fin 2) ℝ))) + (∫ t in (0 : ℝ)..T, n t) • Transform.J +
       (∫ t in (0 : ℝ)..T, (c * Real.cos (ω * t) + n t * Real.sin (ω * t))) • refl1 +
       (∫ t in (0 : ℝ)..T, (n t * Real.cos (ω * t) - c * Real.sin (ω * t))) • refl2 := by
     rw [hfun, intervalIntegral.integral_add ?h1 ?h2, intervalIntegral.integral_add ?h3 ?h4,
@@ -374,7 +379,7 @@ sine coefficients of the fundamental of `p`. -/
     intervalIntegral.integral_const_mul, hc, hs, eN, eS, eC]
   have hT1 : T ≠ 0 := hT0.ne'
   ext i j; fin_cases i <;> fin_cases j <;>
-    simp [slowFlowMatrix, quarter, refl1, refl2] <;> field_simp <;> ring
+    simp [slowFlowMatrix, Transform.J, refl1, refl2] <;> field_simp <;> ring
 
 /-- **Only the fundamental enters.** The pump coefficient of the averaged model has modulus
 `ω₀² m₁/(2ω)`, `m₁ = √(a₁² + b₁²)` the harmonic amplitude of the fundamental of `p`
@@ -382,12 +387,12 @@ sine coefficients of the fundamental of `p`. -/
 order. -/
 @[tmio T, powerlib_foundation] theorem norm_pump_eq_amp (ω₀ : ℝ) {ω T : ℝ} (hω : 0 < ω)
     (hT : 0 < T) {p : ℝ → ℝ} (hp : IntervalIntegrable p volume 0 T) :
-    ‖(⟨ω₀ ^ 2 * sinCoeff T p 1 / (2 * ω), ω₀ ^ 2 * cosCoeff T p 1 / (2 * ω)⟩ : ℂ)‖ =
+    ‖(⟨ω₀ ^ 2 * sinCoeff T p 1 / (2 * ω), ω₀ ^ 2 * cosCoeffT T p 1 / (2 * ω)⟩ : ℂ)‖ =
       ω₀ ^ 2 * amp hT p 1 / (2 * ω) := by
   rw [SpecialFunctions.PeriodicWaves.amp_eq_sqrt hT hp, Complex.norm_def, Complex.normSq_mk]
   have h1 : (ω₀ ^ 2 * sinCoeff T p 1 / (2 * ω)) * (ω₀ ^ 2 * sinCoeff T p 1 / (2 * ω)) +
-      (ω₀ ^ 2 * cosCoeff T p 1 / (2 * ω)) * (ω₀ ^ 2 * cosCoeff T p 1 / (2 * ω)) =
-      (ω₀ ^ 2 / (2 * ω)) ^ 2 * (cosCoeff T p 1 ^ 2 + sinCoeff T p 1 ^ 2) := by ring
+      (ω₀ ^ 2 * cosCoeffT T p 1 / (2 * ω)) * (ω₀ ^ 2 * cosCoeffT T p 1 / (2 * ω)) =
+      (ω₀ ^ 2 / (2 * ω)) ^ 2 * (cosCoeffT T p 1 ^ 2 + sinCoeff T p 1 ^ 2) := by ring
   rw [h1, Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
   ring
 
@@ -431,7 +436,7 @@ order. -/
 /-- **The fundamental of the square wave** (wave-1 coefficients
 `SpecialFunctions.PeriodicWaves.coeff_squareWave`): `a₁ = 0`, `b₁ = 4ε/π`. -/
 @[tmio T, powerlib_foundation] theorem fourier_squareWave {T : ℝ} (hT : 0 < T) (ε : ℝ) :
-    cosCoeff T (squareWave ε T) 1 = 0 ∧ sinCoeff T (squareWave ε T) 1 = 4 * ε / Real.pi := by
+    cosCoeffT T (squareWave ε T) 1 = 0 ∧ sinCoeff T (squareWave ε T) 1 = 4 * ε / Real.pi := by
   have h := SpecialFunctions.PeriodicWaves.coeff_squareWave hT ε (n := 1) one_ne_zero
   rw [SpecialFunctions.PeriodicWaves.coeff_eq_cos_sin hT (intervalIntegrable_squareWave ε T 0 T)
     1] at h
@@ -1255,13 +1260,13 @@ open Meissner (meissnerMonodromy)
     frameInv ω t * frame ω t = 1 := by
   rw [frameInv, frame, Matrix.mul_assoc, ← Matrix.mul_assoc (scaleInv ω), scaleInv_mul_scale hω,
     Matrix.one_mul]
-  have := TwoToOne.rot_mul_rot_neg (-(ω * t / 2))
-  rwa [neg_neg] at this
+  rw [← Transform.rot_add, neg_add_cancel, Transform.rot_zero]
 
 @[tmio T, powerlib_foundation] theorem frame_mul_frameInv {ω : ℝ} (hω : ω ≠ 0) (t : ℝ) :
     frame ω t * frameInv ω t = 1 := by
   rw [frameInv, frame, Matrix.mul_assoc, ← Matrix.mul_assoc (rot (ω * t / 2)),
-    TwoToOne.rot_mul_rot_neg, Matrix.one_mul, scale_mul_scaleInv hω]
+    ← Transform.rot_add, add_neg_cancel, Transform.rot_zero, Matrix.one_mul,
+    scale_mul_scaleInv hω]
 
 @[tmio T, powerlib_foundation] private theorem continuous_rot_mul (a : ℝ) :
     Continuous fun t => rot (a * t / 2) := by
@@ -1273,8 +1278,8 @@ open Meissner (meissnerMonodromy)
   exact (h1.mul continuous_const).mul (continuous_rot_mul ω)
 
 @[tmio T, powerlib_foundation] private theorem norm_rot_le (θ : ℝ) :
-    ‖rot θ‖ ≤ ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖quarter‖ := by
-  unfold rot
+    ‖rot θ‖ ≤ ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖Transform.J‖ := by
+  rw [Transform.rot_eq_cos_add_sin_J]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · rw [norm_smul, Real.norm_eq_abs]
     exact mul_le_of_le_one_left (norm_nonneg _) (Real.abs_cos_le_one θ)
@@ -1283,8 +1288,8 @@ open Meissner (meissnerMonodromy)
 
 @[tmio T, powerlib_foundation] theorem norm_frameField_const_le (c ω k t : ℝ) :
     ‖frameField c ω (fun _ => k) t‖ ≤
-      (‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖quarter‖) * ‖residual c k ω‖ *
-        (‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖quarter‖) := by
+      (‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖Transform.J‖) * ‖residual c k ω‖ *
+        (‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖Transform.J‖) := by
   unfold frameField
   refine (norm_mul_le _ _).trans (mul_le_mul ((norm_mul_le _ _).trans
     (mul_le_mul_of_nonneg_right (norm_rot_le _) (norm_nonneg _))) (norm_rot_le _)
@@ -1328,10 +1333,10 @@ rotating-frame fields of the two stiffness levels `ω₀²(1 ± ε)`. -/
       -(scale ω * (Periodic.transition (frameField c ω (fun _ => ω₀ ^ 2 * (1 - ε))) T (T / 2) *
         Periodic.transition (frameField c ω (fun _ => ω₀ ^ 2 * (1 + ε))) (T / 2) 0)) := by
   have hT0 : 0 < T := by rw [hT]; positivity
-  have hf0 : frame ω 0 = scale ω := by simp [frame, rot]
+  have hf0 : frame ω 0 = scale ω := by simp [frame]
   have hfT : frame ω T = -scale ω := by
     have : ω * T / 2 = Real.pi := by rw [hT]; field_simp
-    simp [frame, rot, this]
+    simp [frame, this]
   have e1 := exp_mul_frame (c := c) hω.ne' (ω₀ ^ 2 * (1 + ε)) (a := 0) (t := T / 2)
     (by positivity)
   have e2 := exp_mul_frame (c := c) hω.ne' (ω₀ ^ 2 * (1 - ε)) (a := T / 2) (t := T)
@@ -1389,12 +1394,12 @@ gives the eigenvalue `−ρ` of `M`. -/
 @[tmio T, powerlib_foundation] theorem integral_frameField_const (c ω k a b : ℝ) :
     ∫ t in a..b, frameField c ω (fun _ => k) t =
       (b - a) • ((-c) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
-        ((4 * k - ω ^ 2) / (2 * ω) / 2) • quarter) +
+        ((4 * k - ω ^ 2) / (2 * ω) / 2) • Transform.J) +
       (∫ t in a..b, Real.cos (ω * t)) • (c • refl1 + ((4 * k - ω ^ 2) / (2 * ω) / 2) • refl2) +
       (∫ t in a..b, Real.sin (ω * t)) • (((4 * k - ω ^ 2) / (2 * ω) / 2) • refl1 - c • refl2) := by
   set n := (4 * k - ω ^ 2) / (2 * ω) / 2
   have hfun : (fun t => frameField c ω (fun _ => k) t) = fun t =>
-      (-c) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + n • quarter +
+      (-c) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + n • Transform.J +
       (c * Real.cos (ω * t) + n * Real.sin (ω * t)) • refl1 +
       (n * Real.cos (ω * t) - c * Real.sin (ω * t)) • refl2 :=
     funext fun t => frameField_eq _ _ _ t
@@ -1453,7 +1458,7 @@ gives the eigenvalue `−ρ` of `M`. -/
   rw [integral_frameField_const, integral_frameField_const, c1, s1, c2, s2]
   have hT' : T * ω = 2 * Real.pi := by rw [hT]; field_simp
   ext i j; fin_cases i <;> fin_cases j <;>
-    simp [slowFlowMatrix, quarter, refl1, refl2] <;> field_simp <;> rw [hT] <;> field_simp <;>
+    simp [slowFlowMatrix, Transform.J, refl1, refl2] <;> field_simp <;> rw [hT] <;> field_simp <;>
     ring
 
 /-- The L2 matrix of the square wave is the half-period average of the two frozen rotating-frame
@@ -1511,7 +1516,7 @@ fields: `T · averagedMatrix = ∫₀^{T/2} G₊ + ∫_{T/2}^T G₋`, `G±` the 
 @[tmio T, powerlib_foundation] private theorem scaled_bound (ω s k₁ k₂ : ℝ) :
     ∃ M, (∀ t, ‖frameField s ω (fun _ => k₁) t‖ ≤ M) ∧
       ∀ t, ‖frameField s ω (fun _ => k₂) t‖ ≤ M := by
-  set R := ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖quarter‖
+  set R := ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖Transform.J‖
   refine ⟨R * max ‖residual s k₁ ω‖ ‖residual s k₂ ω‖ * R, fun t => ?_, fun t => ?_⟩
   · refine (norm_frameField_const_le s ω k₁ t).trans ?_
     gcongr; exact le_max_left _ _

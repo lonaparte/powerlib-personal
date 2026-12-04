@@ -77,7 +77,7 @@ open Set Matrix Function Filter Topology Complex
 open scoped Matrix.Norms.Operator Kronecker
 open powerlib.Periodic
 open powerlib.SpecialFunctions.PeriodicWaves (coeff kernelExp coeff_eq_integral)
-open powerlib.ParametricResonance.NormalForm (quarter rot)
+open Transform (rot)
 
 /-! ## Long-window means of Floquet signals -/
 
@@ -357,7 +357,8 @@ def rotatedMode (A : ℝ → Matrix X X ℝ) (ω : ℝ) (w : X → ℝ) (t : ℝ
   simp only [rotatedMode]
   rw [transition_realify hA hP hT ω ht, sub_zero]
   constructor <;>
-  · simp [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, liftRe, rot, quarter, Fin.sum_univ_two,
+  · simp [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, liftRe, Transform.rot_eq_cos_add_sin_J,
+      Transform.J, Fin.sum_univ_two,
       mul_comm, mul_left_comm, mul_assoc]
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ => by ring

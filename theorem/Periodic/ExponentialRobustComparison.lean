@@ -135,7 +135,7 @@ bound for `K`. -/
     [DecidableEq X] {A : Matrix X X ℝ} {K α : ℝ}
     (hexp : ∀ τ, 0 ≤ τ → ‖NormedSpace.exp (τ • A)‖ ≤ K * Real.exp (-(α * τ))) {τ : ℝ}
     (hτ : 0 ≤ τ) (i j : X) : |(NormedSpace.exp (τ • A)) i j| ≤ K * Real.exp (-(α * τ)) :=
-  (ParametricResonance.Averaging.entry_le_norm _ i j).trans (hexp τ hτ)
+  (LTI.abs_entry_le_norm _ i j).trans (hexp τ hτ)
 
 /-! ## Elementary bounds -/
 

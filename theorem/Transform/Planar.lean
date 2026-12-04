@@ -27,8 +27,9 @@ Results.
 * Complex-symmetric matrices `complexSymm a b = [[a, −b], [b, a]]` over any commutative ring:
   the matrix of multiplication by `a + jb` (`toComplex_complexSymm_mulVec`); closed under sum,
   difference and product (`complexSymm_add`, `complexSymm_sub`, `complexSymm_mul`, `a + jb`
-  arithmetic), scalars `s • 1 = complexSymm s 0`, ring maps (`complexSymm_map`), trace `2a`
-  (`trace_complexSymm`), determinant `a² + b²` (`det_complexSymm`) and, over a field, inverse
+  arithmetic; commutative, `complexSymm_mul_comm`), scalars `s • 1 = complexSymm s 0`, ring maps
+  (`complexSymm_map`), trace `2a` (`trace_complexSymm`), determinant `a² + b²`
+  (`det_complexSymm`) and, over a field, inverse
   `complexSymm (a/(a² + b²)) (−b/(a² + b²))` (`complexSymm_inv`). The rotation `rot θ` is
   `complexSymm (cos θ) (sin θ)` (`rot_eq_complexSymm`, `theorem/Transform/Park.lean`); dq
   impedances, transfer functions, the line matrices of the GFL models and the linear part of the
@@ -121,6 +122,11 @@ variable {R : Type*} [CommRing R]
     complexSymm a b * complexSymm c d = complexSymm (a * c - b * d) (a * d + b * c) := by
   simp only [complexSymm, mul_fin_two]
   ext i j; fin_cases i <;> fin_cases j <;> simp <;> ring
+
+/-- Complex-symmetric matrices commute (complex multiplication is commutative). -/
+@[tmio T, powerlib_foundation] theorem complexSymm_mul_comm (a b c d : R) :
+    complexSymm a b * complexSymm c d = complexSymm c d * complexSymm a b := by
+  rw [complexSymm_mul, complexSymm_mul]; ring_nf
 
 @[tmio T, powerlib_foundation] theorem complexSymm_add (a b c d : R) :
     complexSymm a b + complexSymm c d = complexSymm (a + c) (b + d) := by

@@ -20,8 +20,10 @@ Conventions fixed by this module:
   `x^{dq} = x^{αβ} · e^{-jθ}`. `park_mul_rot`, `rot_mul_park`: the two are mutually inverse;
   `frameRotation_power_invariant`: `rot δ` preserves the port power `v·i` (machine frame vs
   common DQ frame, `theory/T-power-system-ph.md` §1.2), an instance of `orthogonal_dotProduct`.
-* `J = [[0, -1], [1, 0]]` generates the rotation (`d/dθ rot θ = J · rot θ`, `rot_mul_J`); in
-  complex form it is multiplication by `j` (`toComplex_J_mulVec`).
+* `J = [[0, -1], [1, 0]]` generates the rotation (`d/dθ rot θ = J · rot θ`, `rot_mul_J`,
+  `rot θ = cos θ I + sin θ J`, `rot_eq_cos_add_sin_J`; `rot_pi`, `continuous_rot`); in complex
+  form it is
+  multiplication by `j` (`toComplex_J_mulVec`).
 * Scalar components: `parkD θ x_d x_q`, `parkQ θ x_d x_q` are the two rows of `park θ` applied to
   `(x_d, x_q)` (system → controller frame, `conventions.md` §D4) and `iparkD`, `iparkQ` those of
   `rot θ` (controller → system); `parkD_ipark` … `iparkQ_park` (inverse pairs), `park_dot` (dot
@@ -106,6 +108,9 @@ def park (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
 @[tmio M, simp, powerlib_domain] theorem rot_zero : rot 0 = 1 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [rot]
 
+@[tmio M, simp, powerlib_domain] theorem rot_pi : rot Real.pi = -1 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [rot]
+
 @[tmio M, simp, powerlib_domain] theorem park_zero : park 0 = 1 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [park]
 
@@ -138,6 +143,15 @@ def park (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
 @[tmio M, powerlib_domain] theorem rot_mul_J (θ : ℝ) : rot θ * J = J * rot θ := by
   simp only [rot, J, mul_fin_two]
   ext i j; fin_cases i <;> fin_cases j <;> simp
+
+/-- `rot θ = cos θ I + sin θ J`. -/
+@[tmio M, powerlib_domain] theorem rot_eq_cos_add_sin_J (θ : ℝ) :
+    rot θ = Real.cos θ • (1 : Matrix (Fin 2) (Fin 2) ℝ) + Real.sin θ • J := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [rot, J]
+
+@[tmio M, powerlib_domain] theorem continuous_rot : Continuous rot := by
+  simp only [funext rot_eq_cos_add_sin_J]
+  fun_prop
 
 /-! ## Complex form versus matrix form (`T-park-transformation.md` §1.2) -/
 

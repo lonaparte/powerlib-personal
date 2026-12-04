@@ -7,24 +7,29 @@ import theorem.Linear.EigenMap
 The 2:1 criterion of the source rests on first-order averaging of the variational equation
 `ẋ = (A₀ + ε Re{A₁ e^{jωt}}) x`. `TwoToOneAveraging` proves it for two states. Here the state has
 a critical pair and an arbitrary stable remainder (the 3- to 6-state cores of droop, VSG, PSC,
-dVOC and matching): when the slow flow of the pair is exponentially stable, every Floquet
-multiplier of the complete system is inside the unit circle for all small `ε > 0`; when the slow
-flow has a positive real exponent (the parametric resonance tongue), the complete system has a
-real multiplier below `−1`. Every non-resonant term and every coupling through the stable block is
-kept.
+dVOC and matching), a constant `O(ε)` perturbation (damping and detuning of a physical family)
+and an `O(ε²)` time-periodic remainder (the second-order terms along a forced orbit): when the
+slow flow of the pair is exponentially stable, every Floquet multiplier of the complete system is
+inside the unit circle for all small `ε > 0`; when the slow flow has a positive real exponent
+(the parametric resonance tongue), the complete system has a real multiplier below `−1`. Every
+non-resonant term and every coupling through the stable block is kept.
 
 Scope.
 * States `Fin 2 ⊕ Y`: the critical pair `−εs ± j(ω/2 − εd)` in real modal form on `Fin 2`
-  (`TwoToOne.base`), decoupled in `A₀` from a stable block `A_s` on `Y`; an arbitrary complex
-  modulation `A₁` coupling all states (`modN`, `fullN`). A constant real similarity brings every
-  `A₀` with a simple non-real pair to this block form; it changes neither the Floquet multipliers
-  nor the pump coefficient (`Element.pump_similar`).
+  (`Transform.complexSymm (−εs) (ω/2 − εd)`), decoupled in `A₀` from a stable block `A_s` on
+  `Y`; an arbitrary complex modulation `A₁`, a constant real `B` and a remainder `R_ε(t)` coupling
+  all states (`fullN`: `A₀ + ε(Re{A₁ e^{jωt}} + B) + ε² R_ε(t)`, `TwoToOne.modReal`); `R_ε`
+  continuous for each `ε ∈ (0, ε₁]` and `‖R_ε(t)‖ ≤ C_R` there (`B = 0`, `R_ε = 0` are the
+  unperturbed cases). A constant real similarity brings every `A₀` with a simple non-real pair to
+  this block form; it changes neither the Floquet multipliers nor the pump coefficient
+  (`Element.pump_similar`, `BlockAveragingPhysical`).
 * The stable block enters through the spectral radius `ρ(e^{TA_s}) < 1`, `T = 2π/ω` (`expS`):
   every eigenvalue of the one-period map of the stable modes lies inside the unit circle. The
   condition does not depend on the basis of the stable subspace; no norm of `e^{TA_s}` is
   assumed (`StableBlockNorm` shows a norm condition can fail in every real basis).
 * The pump coefficient is `g = u A₁₁ r̄` (`Element.pump`, `TwoToOne.left`, `TwoToOne.right`) of
-  the critical block of `A₁` only.
+  the critical block of `A₁` only; only the rotation-commuting part `a I + b J` of `B₁₁` survives
+  the average (`a + jb` = `shiftRe`, `shiftIm` of `B`, the first-order eigenvalue shift).
 * The scaling `σ = εs`, `ω/2 − Ω = εd` is the distinguished limit of `TwoToOneAveraging`; the
   statements hold for all sufficiently small `ε > 0`.
 
@@ -34,36 +39,45 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 Yakubovich–Starzhinskii).
 
 Results.
-* Frame: `Ψ(t) = diag(R(ωt/2), e^{tA_s})` (`Psi`, `hasDerivAt_psi`, `psi_mul_inv`) turns the
-  system into the standard form `ż = ε F_z(t) z` (`Fz`, `psi_frame`); on `[0, T]` the transition
-  matrix is `Ψ(t)` times that of the standard form frozen outside `[0, T]` (`Fzc`,
-  `transition_fullN`).
-* Average: the critical block of `(1/T)∫₀ᵀ F_z` is the slow-flow matrix
-  `M_slow(s, d, g/2)` (`Fz_toBlocks₁₁`, `average_toBlocks₁₁`).
-* `monodromy_blocks` — the monodromy is `[[P, Q], [R, S]]` with
-  `P = −(I + εT M_slow) + O(ε²)`, `Q, R = O(ε)`, `S = e^{TA_s} + O(ε)`
-  (`Averaging.monodromy_expansion`, `norm_toBlocks_le`).
 * Spectral condition through odd powers: `exists_odd_pow_norm_lt_one` (Gelfand: `ρ(E) < 1` gives
   an odd `n` with `‖Eⁿ‖ < 1`), `block_pow_id11`, `block_pow_estimate` (the `n`-th power of the
   block monodromy has critical block `(−1)ⁿ(I + εnT M_slow) + O(ε²)` and stable block
-  `Sⁿ = Eⁿ + O(ε)`), `odd_block_identity`, `Linear.mulVec_pow_of_eigen`;
+  `Sⁿ = Eⁿ + O(ε)`), `odd_block_identity`, `Linear.mulVec_pow_of_eigen`, `Matrix.map_pow`;
   `block_stable_spec`, `block_unstable_spec` — the conclusions of `block_stable` and
   `block_unstable` under `ρ(E) < 1`; `spectralRadius_lt_one_of_norm` — the earlier norm
   condition is a special case.
 * `block_stable` — eigenvalues of such block matrices with `M_slow` Hurwitz lie inside the unit
-  circle (`stable_part_le`, `pseudo_eig`, `det_norm_le`, `quad_lower`,
-  `norm_eps_mul_sub_one_lt`).
+  circle (`stable_part_le`, `pseudo_eig`, `det_norm_le`, `quad_lower`, `entry_smul_one_add_le`,
+  `norm_eps_mul_sub_one_lt`, `Averaging.det_smul_one_add`, `LTI.norm_map_algebraMap`).
 * `block_unstable` — with `det M_slow < 0` there is a real eigenvalue below `−1` (Schur
-  complement `schur_estimate`, `inv_norm_le`, `det_add_sub_le`, intermediate values
-  `exists_zero_of_mul_neg`, `det_sub_same_sign`).
-* `averagingN_stable`, `averagingN_unstable` — `s > 0`, `|g/2|² < s² + d²` give all Floquet
-  multipliers inside the unit circle; `s² + d² < |g/2|²` gives Floquet instability; in the
-  unscaled variables `ε|g_m| ≶ 2√(σ_m² + Δ_m²)`.
+  complement `schur_estimate`, `opNorm_le_of_mulVec`, `inv_norm_le`, `Averaging.det_add_sub_le`,
+  intermediate values `exists_zero_of_mul_neg`, `continuous_det_sub`, `det_sub_same_sign`).
+* `commPart`, `rot_conj`, `integral_rot_conj` — `R(−θ) B R(θ) = C + cos 2θ N + sin 2θ NJ`; over one
+  period only the commuting part `C = a I + b J` survives; `shiftRe`, `shiftIm` (`shiftRe_zero`,
+  `shiftIm_zero`).
+* Frame: `Ψ(t) = diag(R(ωt/2), e^{tA_s})` (`Psi`, `PsiInv`, `expS_mul_neg`, `psi_mul_inv`,
+  `hasDerivAt_expS`, `expS_comm`, `blkDiag`, `hasDerivAt_psi`) turns the system into the standard
+  form `ż = ε(F_z(t) + εG_z(t)) z` (`Fz`, `Gz`, `psi_frame`); on `[0, T]` the transition matrix is
+  `Ψ(t)` times that of the standard form frozen outside `[0, T]` (`clampT`, `Fzc`, `Gzc`, the
+  continuity and bounds `continuous_psi`, `continuous_expS`, `continuous_psiInv`,
+  `continuous_Fz`, `continuous_Fzc`, `continuous_Gzc`, `continuous_fullN`, `exists_bound_Fzc`,
+  `exists_bound_psi`, `bound_Gzc`, `Gzc_zero`; `transition_fullN`, by `Periodic.transition_frame`).
+* Average: the critical block of `(1/T)∫₀ᵀ F_z` is the slow-flow matrix
+  `M_slow(s − a, d − b, g/2)` (`blk11`, `Fz_toBlocks₁₁`, `average_toBlocks₁₁`, `norm_average_le`).
+* `monodromy_blocks_of_frame` — for any continuous bounded standard form `ε(F + εG_ε)` whose frame
+  maps the monodromy to `diag(−I, E)` times its own, the monodromy is `[[P, Q], [R, S]]` with
+  `P = −(I + εT F̄₁₁) + O(ε²)`, `Q, R = O(ε)`, `S = E + O(ε)` (`Averaging.monodromy_expansion_pert`,
+  `norm_submatrix_le`, `norm_toBlocks_le`); `monodromy_blocks` — the instance for `fullN`,
+  `E = e^{TA_s}`.
+* `averagingN_stable`, `averagingN_unstable` — `s − a > 0`, `|g/2|² < (s − a)² + (d − b)²` give
+  all Floquet multipliers inside the unit circle; `(s − a)² + (d − b)² < |g/2|²` gives Floquet
+  instability, for every `O(ε²)` remainder; in the unscaled variables
+  `ε|g_m| ≶ 2√(σ_m² + Δ_m²)`.
 
 Corrections.
 None: the first-order 2:1 criterion of §2.2 holds for the complete `n`-state systems whose
 stable block has all one-period eigenvalues inside the unit circle, not only for the two-state
-reduction.
+reduction, and an `O(ε²)` remainder does not change it.
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
@@ -73,8 +87,8 @@ noncomputable section
 namespace powerlib.ParametricResonance.BlockAveraging
 open Complex Matrix Filter Topology Set
 open scoped Matrix.Norms.Operator
-open _root_.powerlib.ParametricResonance.NormalForm (rot quarter)
-open TwoToOne (base modReal stdForm left right)
+open Transform (rot J complexSymm)
+open TwoToOne (modReal stdForm left right)
 
 /-! ### A lower bound for a quadratic with roots in the right half plane -/
 
@@ -114,16 +128,7 @@ bounded below on a half plane `Re ν ≤ c`. -/
   rw [pow_two]
   exact mul_le_mul h1 h2 (by positivity) (norm_nonneg _)
 
-/-! ### Norms of complexified blocks and a `2 × 2` determinant bound -/
-
-@[tmio T, powerlib_foundation] theorem norm_map_real {m n : Type*} [Fintype m] [Fintype n]
-    (M : Matrix m n ℝ) : ‖M.map (algebraMap ℝ ℂ)‖ = ‖M‖ := by
-  simp only [linfty_opNorm_def, Matrix.map_apply]
-  congr 2
-  funext i
-  congr 1
-  funext j
-  simp
+/-! ### A `2 × 2` determinant bound -/
 
 @[tmio T, powerlib_foundation] theorem det_norm_le (M : Matrix (Fin 2) (Fin 2) ℂ) (v : Fin 2 → ℂ)
     {B : ℝ} (hB : ∀ i j, ‖M i j‖ ≤ B) : ‖M.det‖ * ‖v‖ ≤ 2 * B * ‖M *ᵥ v‖ := by
@@ -157,31 +162,9 @@ bounded below on a half plane `Re ν ≤ c`. -/
           gcongr <;> exact hB _ _
       _ = 2 * B * ‖w‖ := by ring
 
-@[tmio T, powerlib_foundation] theorem entry_le_opNorm {m n : Type*} [Fintype m] [Fintype n]
-    [DecidableEq n] {𝕜 : Type*} [NormedField 𝕜] (M : Matrix m n 𝕜) (i : m) (j : n) :
-    ‖M i j‖ ≤ ‖M‖ := by
-  have h := linfty_opNorm_mulVec M (Pi.single j 1)
-  have h1 : ‖(Pi.single j (1 : 𝕜) : n → 𝕜)‖ ≤ 1 := by
-    refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun k => ?_
-    by_cases hk : k = j
-    · subst hk; simp
-    · simp [hk]
-  have h2 : ‖M i j‖ ≤ ‖M *ᵥ Pi.single j 1‖ := by
-    have := norm_le_pi_norm (M *ᵥ Pi.single j (1 : 𝕜)) i
-    simpa [mulVec_single] using this
-  calc ‖M i j‖ ≤ ‖M‖ * ‖(Pi.single j (1 : 𝕜) : n → 𝕜)‖ := h2.trans h
-    _ ≤ ‖M‖ * 1 := by gcongr
-    _ = ‖M‖ := mul_one _
-
 /-! ### Block matrices near `diag(−(I + εT M), S)`: stability -/
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
-
-@[tmio T, powerlib_foundation] theorem eventually_lt_nhdsGT {ε0 : ℝ} (h : 0 < ε0) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε ∧ ε < ε0 := by
-  have h1 : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε := self_mem_nhdsWithin
-  have h2 : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε < ε0 := nhdsWithin_le_nhds (Iio_mem_nhds h)
-  exact h1.and h2
 
 /-- The stable components of an eigenvector with `|μ| ≥ 1` are controlled by the coupling. -/
 @[tmio T, powerlib_foundation] theorem stable_part_le {R : Matrix Y (Fin 2) ℂ} {S : Matrix Y Y ℂ}
@@ -211,16 +194,6 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
   rw [not_lt] at h'
   nlinarith [h', norm_nonneg ((ε : ℂ) * ν - 1)]
 
-/-- The determinant of `ν I + T M` for a `2 × 2` matrix. -/
-@[tmio T, powerlib_foundation] theorem det_smul_one_add (ν : ℂ) (T : ℝ) (Ms : Matrix (Fin 2) (Fin 2) ℝ) :
-    (ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) + (T : ℂ) • Ms.map (algebraMap ℝ ℂ)).det =
-      ν ^ 2 + ((T * Ms.trace : ℝ) : ℂ) * ν + ((T ^ 2 * Ms.det : ℝ) : ℂ) := by
-  simp only [det_fin_two, trace_fin_two, Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply,
-    Matrix.one_apply_eq, smul_eq_mul, Matrix.one_apply_ne (show (0 : Fin 2) ≠ 1 by decide),
-    Matrix.one_apply_ne (show (1 : Fin 2) ≠ 0 by decide), Complex.coe_algebraMap]
-  push_cast
-  ring
-
 @[tmio T, powerlib_foundation] theorem entry_smul_one_add_le (ν : ℂ) {T : ℝ} (hT : 0 ≤ T)
     (Ms : Matrix (Fin 2) (Fin 2) ℝ) (i j : Fin 2) :
     ‖(ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) + (T : ℂ) • Ms.map (algebraMap ℝ ℂ)) i j‖ ≤
@@ -233,11 +206,12 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
     nlinarith [norm_nonneg ν, norm_nonneg ((1 : Matrix (Fin 2) (Fin 2) ℂ) i j)]
   · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hT]
     simp only [Complex.coe_algebraMap, Complex.norm_real, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (by simpa using entry_le_opNorm Ms i j) hT
+    exact mul_le_mul_of_nonneg_left (by simpa using LTI.entry_le_opNorm Ms i j) hT
 
 /-- From an `O(ε²)` approximate eigenvector of `−(I + εT M)` to the pseudo-eigenvalue
 `ν = (1 + μ)/ε` of `−T M`. -/
-@[tmio T, powerlib_foundation] theorem pseudo_eig {μ : ℂ} {vc : Fin 2 → ℂ} {Ms : Matrix (Fin 2) (Fin 2) ℝ}
+@[tmio T, powerlib_foundation] theorem pseudo_eig {μ : ℂ} {vc : Fin 2 → ℂ}
+    {Ms : Matrix (Fin 2) (Fin 2) ℝ}
     {ε T K : ℝ} (hε : 0 < ε)
     (h : ‖(1 + μ) • vc + ((ε * T : ℝ) : ℂ) • (Ms.map (algebraMap ℝ ℂ) *ᵥ vc)‖ ≤ K * ε ^ 2 * ‖vc‖) :
     ‖((1 + μ) / ε) • vc + (T : ℂ) • (Ms.map (algebraMap ℝ ℂ) *ᵥ vc)‖ ≤ K * ε * ‖vc‖ := by
@@ -281,7 +255,7 @@ unit circle for all small `ε > 0`. -/
     have : 0 < 1 - q := by linarith
     rw [hε0]
     refine lt_min one_pos (lt_min (by positivity) (lt_min (by positivity) (by positivity)))
-  filter_upwards [eventually_lt_nhdsGT hε0pos] with ε ⟨hε, hεlt⟩
+  filter_upwards [Ioo_mem_nhdsGT hε0pos] with ε ⟨hε, hεlt⟩
   rw [hε0] at hεlt
   have hε1 : ε ≤ 1 := (hεlt.trans_le (min_le_left _ _)).le
   have hεq : ε ≤ (1 - q) / (2 * (C + 1)) :=
@@ -308,7 +282,7 @@ unit circle for all small `ε > 0`. -/
     funext fun y => by have := congrFun heq (Sum.inr y); simpa [hvc, hvs] using this
   have hvsb : ‖vs‖ ≤ 2 * C / (1 - q) * ε * ‖vc‖ := by
     have h := stable_part_le (a := C * ε) (b := q + C * ε) e2 hμ
-      (by rw [norm_map_real]; exact hR) (by rw [norm_map_real]; exact hS)
+      (by rw [LTI.norm_map_algebraMap]; exact hR) (by rw [LTI.norm_map_algebraMap]; exact hS)
     have h2 : (1 - q) / 2 * ‖vs‖ ≤ C * ε * ‖vc‖ := by nlinarith [norm_nonneg vs]
     rw [show 2 * C / (1 - q) * ε * ‖vc‖ = (C * ε * ‖vc‖) / ((1 - q) / 2) by field_simp,
       le_div_iff₀ (by positivity)]
@@ -340,10 +314,10 @@ unit circle for all small `ε > 0`. -/
     refine (norm_add_le _ _).trans ?_
     have h1 : ‖(P + 1 + (ε * T) • Ms).map (algebraMap ℝ ℂ) *ᵥ vc‖ ≤ C * ε ^ 2 * ‖vc‖ := by
       refine (linfty_opNorm_mulVec _ _).trans ?_
-      rw [norm_map_real]; exact mul_le_mul_of_nonneg_right hP (norm_nonneg _)
+      rw [LTI.norm_map_algebraMap]; exact mul_le_mul_of_nonneg_right hP (norm_nonneg _)
     have h2 : ‖Q.map (algebraMap ℝ ℂ) *ᵥ vs‖ ≤ C * ε * (2 * C / (1 - q) * ε * ‖vc‖) := by
       refine (linfty_opNorm_mulVec _ _).trans ?_
-      rw [norm_map_real]
+      rw [LTI.norm_map_algebraMap]
       exact mul_le_mul hQ hvsb (norm_nonneg _) (by positivity)
     have : C * ε * (2 * C / (1 - q) * ε * ‖vc‖) = 2 * C ^ 2 / (1 - q) * ε ^ 2 * ‖vc‖ := by ring
     rw [this] at h2
@@ -358,7 +332,7 @@ unit circle for all small `ε > 0`. -/
     rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg hT.le, mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ hT.le
     refine (linfty_opNorm_mulVec _ _).trans ?_
-    rw [hMsc, norm_map_real, hm]
+    rw [hMsc, LTI.norm_map_algebraMap, hm]
   have hνL : ‖ν‖ ≤ L := by
     have h : ‖ν‖ * ‖vc‖ ≤ L * ‖vc‖ := by
       rw [← norm_smul]
@@ -384,7 +358,12 @@ unit circle for all small `ε > 0`. -/
           2 * (L + T * m) * (K2 * ε * ‖vc‖) := by gcongr
         _ = 2 * (L + T * m) * K2 * ε * ‖vc‖ := by ring
     exact le_of_mul_le_mul_right h' hvcpos
-  rw [hMsc, det_smul_one_add] at hdetM
+  have hdetν : (ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) + (T : ℂ) • Msc).det =
+      ν ^ 2 + ((T * Ms.trace : ℝ) : ℂ) * ν + ((T ^ 2 * Ms.det : ℝ) : ℂ) := by
+    rw [Averaging.det_smul_one_add, hMsc]
+    simp [trace_fin_two, det_fin_two]
+    ring
+  rw [hdetν] at hdetM
   have hνre : c < ν.re := by
     by_contra h
     rw [not_lt] at h
@@ -439,33 +418,6 @@ unit circle for all small `ε > 0`. -/
   rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hdet, Matrix.one_mulVec] at h
   rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ hδ]
   linarith
-
-/-- `|det(A + X) − det A| ≤ 4ax + 2x²` for `2 × 2` matrices with entries bounded by `a`, `x`. -/
-@[tmio T, powerlib_foundation] theorem det_add_sub_le (A X : Matrix (Fin 2) (Fin 2) ℝ) {a x : ℝ}
-    (hA : ∀ i j, |A i j| ≤ a) (hX : ∀ i j, |X i j| ≤ x) :
-    |(A + X).det - A.det| ≤ 4 * a * x + 2 * x ^ 2 := by
-  have hp : ∀ i j k l, |A i j * X k l| ≤ a * x := fun i j k l => by
-    rw [abs_mul]; exact mul_le_mul (hA i j) (hX k l) (abs_nonneg _) ((abs_nonneg _).trans (hA i j))
-  have hp' : ∀ i j k l, |X i j * X k l| ≤ x * x := fun i j k l => by
-    rw [abs_mul]; exact mul_le_mul (hX i j) (hX k l) (abs_nonneg _) ((abs_nonneg _).trans (hX i j))
-  have e : (A + X).det - A.det = A 0 0 * X 1 1 + X 0 0 * A 1 1 + X 0 0 * X 1 1 -
-      A 0 1 * X 1 0 - X 0 1 * A 1 0 - X 0 1 * X 1 0 := by
-    rw [det_fin_two, det_fin_two]; simp only [Matrix.add_apply]; ring
-  rw [e]
-  have h1 := hp 0 0 1 1
-  have h2 : |X 0 0 * A 1 1| ≤ a * x := by rw [mul_comm]; exact hp 1 1 0 0
-  have h3 := hp' 0 0 1 1
-  have h4 := hp 0 1 1 0
-  have h5 : |X 0 1 * A 1 0| ≤ a * x := by rw [mul_comm]; exact hp 1 0 0 1
-  have h6 := hp' 0 1 1 0
-  obtain ⟨l1, u1⟩ := abs_le.mp h1
-  obtain ⟨l2, u2⟩ := abs_le.mp h2
-  obtain ⟨l3, u3⟩ := abs_le.mp h3
-  obtain ⟨l4, u4⟩ := abs_le.mp h4
-  obtain ⟨l5, u5⟩ := abs_le.mp h5
-  obtain ⟨l6, u6⟩ := abs_le.mp h6
-  rw [abs_le]
-  constructor <;> nlinarith
 
 @[tmio T, powerlib_foundation] theorem exists_zero_of_mul_neg {f : ℝ → ℝ} {x y : ℝ} (hxy : x ≤ y)
     (hf : ContinuousOn f (Icc x y)) (h : f x * f y < 0) : ∃ z ∈ Icc x y, f z = 0 := by
@@ -543,9 +495,9 @@ unit circle for all small `ε > 0`. -/
         Matrix.one_apply_ne (show (1 : Fin 2) ≠ 0 by decide)]
       ring
     rw [← hdetA]
-    refine det_add_sub_le _ _ hα fun i j => ?_
+    refine Averaging.det_add_sub_le _ _ hα fun i j => ?_
     calc |(ε⁻¹ • W) i j| ≤ ‖ε⁻¹ • W‖ := by
-          have := entry_le_opNorm (ε⁻¹ • W) i j
+          have := LTI.entry_le_opNorm (ε⁻¹ • W) i j
           rwa [Real.norm_eq_abs] at this
       _ = ε⁻¹ * ‖W‖ := by rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hε]
       _ ≤ ε⁻¹ * ((C + C ^ 2 / δ) * ε ^ 2) := by gcongr
@@ -559,7 +511,8 @@ set_option maxHeartbeats 1000000 in
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ)
       (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
       ‖P + 1 + (ε * T) • Ms‖ ≤ C * ε ^ 2 → ‖Q‖ ≤ C * ε → ‖R‖ ≤ C * ε → ‖S‖ ≤ q + C * ε →
-      ∃ μ : ℝ, μ < -1 ∧ (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - fromBlocks P Q R S).det = 0 := by
+      ∃ μ : ℝ, μ < -1 ∧ (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - fromBlocks P Q R
+          S).det = 0 := by
   obtain ⟨m, hm⟩ : ∃ m, m = ‖Ms‖ := ⟨_, rfl⟩
   have hm0 : 0 ≤ m := hm ▸ norm_nonneg _
   obtain ⟨τ, hτ⟩ : ∃ τ, τ = |Ms.trace| := ⟨_, rfl⟩
@@ -595,7 +548,8 @@ set_option maxHeartbeats 1000000 in
   obtain ⟨η, hη⟩ : ∃ η, η = min (-(T ^ 2 * Ms.det) / 2) 1 / 2 := ⟨_, rfl⟩
   have hηpos : 0 < η := by rw [hη]; exact half_pos (lt_min (by linarith) one_pos)
   have hη1 : a1 ^ 2 - a1 * T * Ms.trace + T ^ 2 * Ms.det ≤ -(2 * η) := by
-    have : 2 * η ≤ -(T ^ 2 * Ms.det) / 2 := by rw [hη]; linarith [min_le_left (-(T ^ 2 * Ms.det) / 2) 1]
+    have : 2 * η ≤ -(T ^ 2 * Ms.det) / 2 := by
+      rw [hη]; linarith [min_le_left (-(T ^ 2 * Ms.det) / 2) 1]
     linarith
   have hη2 : 2 * η ≤ a2 ^ 2 - a2 * T * Ms.trace + T ^ 2 * Ms.det := by
     have : 2 * η ≤ 1 := by rw [hη]; linarith [min_le_right (-(T ^ 2 * Ms.det) / 2) 1]
@@ -613,7 +567,7 @@ set_option maxHeartbeats 1000000 in
     have : 0 < 1 - q := by linarith
     rw [hε0]
     exact lt_min one_pos (lt_min (by positivity) (by positivity))
-  filter_upwards [eventually_lt_nhdsGT hε0pos] with ε ⟨hε, hεlt⟩
+  filter_upwards [Ioo_mem_nhdsGT hε0pos] with ε ⟨hε, hεlt⟩
   rw [hε0] at hεlt
   have hε1 : ε ≤ 1 := (hεlt.trans_le (min_le_left _ _)).le
   have hεq : ε ≤ (1 - q) / (2 * (C + 1)) :=
@@ -648,7 +602,7 @@ set_option maxHeartbeats 1000000 in
     simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
     refine (abs_sub _ _).trans ?_
     rw [abs_mul, abs_mul, abs_of_pos hT, abs_of_nonneg ha0]
-    have h1 : |Ms i j| ≤ m := by rw [hm]; simpa using entry_le_opNorm Ms i j
+    have h1 : |Ms i j| ≤ m := by rw [hm]; simpa using LTI.entry_le_opNorm Ms i j
     have h2 : |(1 : Matrix (Fin 2) (Fin 2) ℝ) i j| ≤ 1 := by
       rw [Matrix.one_apply]; split_ifs <;> simp
     have h3 := mul_le_mul_of_nonneg_left h1 hT.le
@@ -803,11 +757,13 @@ omit [Fintype Y] [DecidableEq Y] in
         (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul h11 hPn (norm_nonneg _) (by positivity))
       have e2 : ‖(-1 : ℝ) ^ k • (Yk * Δ)‖ ≤ (a + k * t) * (C * ε ^ 2) := by
         rw [norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
-        exact (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul hYn hP (norm_nonneg _) (by positivity))
+        exact (Matrix.linfty_opNorm_mul _ _).trans
+            (mul_le_mul hYn hP (norm_nonneg _) (by positivity))
       have e3 : ‖(-1 : ℝ) ^ k • ((k : ℝ) • (X * X))‖ ≤ k * (ε * t) ^ 2 := by
         rw [norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_smul,
           Real.norm_of_nonneg (Nat.cast_nonneg k)]
-        refine mul_le_mul_of_nonneg_left ((Matrix.linfty_opNorm_mul _ _).trans ?_) (Nat.cast_nonneg k)
+        refine mul_le_mul_of_nonneg_left ((Matrix.linfty_opNorm_mul _ _).trans ?_)
+            (Nat.cast_nonneg k)
         rw [sq]; exact mul_le_mul hXn hXn (norm_nonneg _) (mul_nonneg hε.le ht0)
       have e4 : ‖B * R‖ ≤ c * ε * (C * ε) :=
         (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul h12 hR (norm_nonneg _) (by positivity))
@@ -890,11 +846,6 @@ omit [Fintype Y] [DecidableEq Y] in
     _ ≤ q ^ j * ‖E‖ := mul_le_mul_of_nonneg_right (h1.trans h2) he0
     _ < 1 := by nlinarith [pow_nonneg hq0 j]
 
-@[tmio T, powerlib_foundation] private theorem map_pow_real {Z : Type*} [Fintype Z] [DecidableEq Z]
-    (M : Matrix Z Z ℝ) (n : ℕ) : (M ^ n).map (algebraMap ℝ ℂ) = M.map (algebraMap ℝ ℂ) ^ n := by
-  have h := (RingHom.mapMatrix (algebraMap ℝ ℂ) : Matrix Z Z ℝ →+* Matrix Z Z ℂ).map_pow M n
-  simpa [RingHom.mapMatrix_apply] using h
-
 omit [DecidableEq Y] in
 @[tmio T, powerlib_foundation] theorem odd_block_identity (P : Matrix (Fin 2) (Fin 2) ℝ)
     (Ms : Matrix (Fin 2) (Fin 2) ℝ) (m : ℕ) (ε T : ℝ) :
@@ -909,7 +860,7 @@ omit [DecidableEq Y] in
     [DecidableEq Z] [Nonempty Z] (E : Matrix Z Z ℝ) (h : ‖E‖ < 1) :
     spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1 := by
   refine (spectralRadius_le_nnnorm _).trans_lt ?_
-  have e : ‖E.map (algebraMap ℝ ℂ)‖₊ = ‖E‖₊ := NNReal.eq (norm_map_real E)
+  have e : ‖E.map (algebraMap ℝ ℂ)‖₊ = ‖E‖₊ := NNReal.eq (LTI.norm_map_algebraMap E)
   rw [e]
   have h' : ‖E‖₊ < 1 := by rw [← NNReal.coe_lt_coe]; simpa using h
   exact_mod_cast h'
@@ -929,7 +880,7 @@ power. -/
   obtain ⟨c, hc, hpow⟩ := block_pow_estimate T Ms E hC (2 * m + 1)
   have hTn : 0 < ((2 * m + 1 : ℕ) : ℝ) * T := by positivity
   have h := block_stable (Y := Y) hTn htr hdet hc hm
-  filter_upwards [h, eventually_lt_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
+  filter_upwards [h, Ioo_mem_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
   intro P Q R S hP hQ hR hS μ v hv heq
   obtain ⟨h11, h12, h21, h22⟩ := hpow ε hε0 hε1.le P Q R S hP hQ hR hS
   set Mk := fromBlocks P Q R S ^ (2 * m + 1) with hMk
@@ -940,7 +891,7 @@ power. -/
     rw [this]; exact (norm_add_le _ _).trans (by linarith)
   have heq' : (fromBlocks Mk.toBlocks₁₁ Mk.toBlocks₁₂ Mk.toBlocks₂₁ Mk.toBlocks₂₂).map
       (algebraMap ℝ ℂ) *ᵥ v = μ ^ (2 * m + 1) • v := by
-    rw [fromBlocks_toBlocks, hMk, map_pow_real]
+    rw [fromBlocks_toBlocks, hMk, Matrix.map_pow]
     exact Linear.mulVec_pow_of_eigen heq _
   have := hε _ _ _ _ hP' h12 h21 hS' _ v hv heq'
   rw [norm_pow] at this
@@ -959,7 +910,7 @@ strictly outside the unit circle. -/
   obtain ⟨c, hc, hpow⟩ := block_pow_estimate T Ms E hC (2 * m + 1)
   have hTn : 0 < ((2 * m + 1 : ℕ) : ℝ) * T := by positivity
   have h := block_unstable (Y := Y) hTn hdet hc hm
-  filter_upwards [h, eventually_lt_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
+  filter_upwards [h, Ioo_mem_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
   intro P Q R S hP hQ hR hS
   obtain ⟨h11, h12, h21, h22⟩ := hpow ε hε0 hε1.le P Q R S hP hQ hR hS
   set Mk := fromBlocks P Q R S ^ (2 * m + 1) with hMk
@@ -979,7 +930,7 @@ strictly outside the unit circle. -/
       split_ifs <;> simp
     rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hdetν, map_zero]
     exact not_isUnit_zero
-  rw [hMk, map_pow_real, spectrum.map_pow_of_pos _ (by omega)] at hmem
+  rw [hMk, Matrix.map_pow, spectrum.map_pow_of_pos _ (by omega)] at hmem
   obtain ⟨ρ, hρmem, hρν⟩ := hmem
   refine ⟨ρ, hρmem, ?_⟩
   have hn : ‖ρ‖ ^ (2 * m + 1) = |ν| := by
@@ -988,15 +939,74 @@ strictly outside the unit circle. -/
   exact (one_lt_pow_iff_of_nonneg (norm_nonneg _) (by omega)).1 h1
 
 
-/-- The real modulation `Re{A₁ e^{jωt}}` of an `n`-state system. -/
-def modN (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (ω t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
-  fun i j => (A i j).re * Real.cos (ω * t) - (A i j).im * Real.sin (ω * t)
+/-! ### A constant matrix in the rotating frame -/
+
+/-- The rotation-commuting part `a I + b J` of a real `2 × 2` matrix,
+`a = tr B/2`, `b = (B₁₀ − B₀₁)/2`, written as `M_slow(−a, −b, 0)`. -/
+def commPart (B : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  slowFlowMatrix (-((B 0 0 + B 1 1) / 2)) (-((B 1 0 - B 0 1) / 2)) 0
+
+/-- `R(−θ) B R(θ) = C + cos 2θ N + sin 2θ N J` with `C` the commuting part and `N = B − C`. -/
+@[tmio T, powerlib_foundation] theorem rot_conj (B : Matrix (Fin 2) (Fin 2) ℝ) (θ : ℝ) :
+    rot (-θ) * B * rot θ = commPart B + Real.cos (2 * θ) • (B - commPart B) +
+      Real.sin (2 * θ) • ((B - commPart B) * J) := by
+  have hsc := Real.cos_sq_add_sin_sq θ
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [rot, J, commPart, slowFlowMatrix, Matrix.mul_apply, Fin.sum_univ_two, vecMul,
+      dotProduct, Real.cos_two_mul, Real.sin_two_mul] <;>
+    first
+      | linear_combination (B 1 1) * hsc
+      | linear_combination (-B 1 0) * hsc
+      | linear_combination (-B 0 1) * hsc
+      | linear_combination (B 0 0) * hsc
+
+/-- `∫₀ᵀ R(−ωt/2) B R(ωt/2) dt = T C(B)`, `T = 2π/ω`: only the commuting part survives. -/
+@[tmio T, powerlib_foundation] theorem integral_rot_conj {ω : ℝ} (hω : 0 < ω)
+    (B : Matrix (Fin 2) (Fin 2) ℝ) :
+    ∫ t in (0 : ℝ)..(2 * Real.pi / ω), rot (-(ω * t / 2)) * B * rot (ω * t / 2) =
+      (2 * Real.pi / ω) • commPart B := by
+  have hc1 := TwoToOne.integral_cos_mul_period hω 1 one_ne_zero
+  have hs1 := TwoToOne.integral_sin_mul_period hω 1
+  simp only [Nat.cast_one, one_mul] at hc1 hs1
+  have hfun : (fun t => rot (-(ω * t / 2)) * B * rot (ω * t / 2)) = fun t =>
+      commPart B + Real.cos (ω * t) • (B - commPart B) +
+        Real.sin (ω * t) • ((B - commPart B) * J) := by
+    funext t; rw [rot_conj, show 2 * (ω * t / 2) = ω * t by ring]
+  rw [hfun, intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
+      (by apply Continuous.intervalIntegrable; fun_prop),
+    intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
+      (by apply Continuous.intervalIntegrable; fun_prop),
+    intervalIntegral.integral_const, intervalIntegral.integral_smul_const,
+    intervalIntegral.integral_smul_const, hc1, hs1]
+  simp
+
+/-! ### The `n`-state model: a critical pair, a stable block and the perturbations -/
+
+/-- The real part `a = tr B₁₁/2` of the first-order eigenvalue shift `u B r = a + jb`. -/
+def shiftRe (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) : ℝ := (B.toBlocks₁₁ 0 0 + B.toBlocks₁₁ 1 1) / 2
+
+/-- The imaginary part `b = (B₁₀ − B₀₁)/2` of the first-order eigenvalue shift. -/
+def shiftIm (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) : ℝ := (B.toBlocks₁₁ 1 0 - B.toBlocks₁₁ 0 1) / 2
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation, simp] theorem shiftRe_zero :
+    shiftRe (0 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) = 0 := by
+  simp [shiftRe, Matrix.toBlocks₁₁]
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation, simp] theorem shiftIm_zero :
+    shiftIm (0 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) = 0 := by
+  simp [shiftIm, Matrix.toBlocks₁₁]
 
 /-- The full variational state matrix: the critical pair `−εs ± j(ω/2 − εd)` in real modal form,
-a stable block `A_s`, and the modulation `ε Re{A₁ e^{jωt}}` coupling everything. -/
-def fullN (s d ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (ε t : ℝ) :
-    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
-  fromBlocks (base (ε * s) (ω / 2 - ε * d)) 0 0 As + ε • modN A ω t
+a stable block `A_s`, the modulation `ε Re{A₁ e^{jωt}}` and a constant perturbation `ε B`
+coupling everything, and an `O(ε²)` time-periodic remainder `ε² R_ε(t)`. -/
+def fullN (s d ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (ε t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
+  fromBlocks (complexSymm (-(ε * s)) (ω / 2 - ε * d)) 0 0 As + ε • (modReal A ω t + B) +
+    ε ^ 2 • Rm ε t
 
 /-- `e^{tA_s}`. -/
 def expS (As : Matrix Y Y ℝ) (t : ℝ) : Matrix Y Y ℝ := NormedSpace.exp (t • As)
@@ -1009,16 +1019,14 @@ def PsiInv (ω : ℝ) (As : Matrix Y Y ℝ) (t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fi
 
 @[tmio T, powerlib_foundation] theorem expS_mul_neg (As : Matrix Y Y ℝ) (t : ℝ) :
     expS As t * expS As (-t) = 1 ∧ expS As (-t) * expS As t = 1 := by
-  have hc : Commute (t • As) ((-t) • As) := (Commute.refl As).smul_left t |>.smul_right (-t)
-  constructor
-  · rw [expS, expS, ← Matrix.exp_add_of_commute _ _ hc, ← add_smul, add_neg_cancel, zero_smul,
-      NormedSpace.exp_zero]
-  · rw [expS, expS, ← Matrix.exp_add_of_commute _ _ hc.symm, ← add_smul, neg_add_cancel,
-      zero_smul, NormedSpace.exp_zero]
+  have h : ∀ a b, expS As a * expS As b = expS As (a + b) := fun a b =>
+    (Averaging.exp_add_smul As a b).symm
+  constructor <;> rw [h] <;> simp [expS]
 
 @[tmio T, powerlib_foundation] theorem psi_mul_inv (ω : ℝ) (As : Matrix Y Y ℝ) (t : ℝ) :
     Psi ω As t * PsiInv ω As t = 1 := by
-  rw [Psi, PsiInv, fromBlocks_multiply, TwoToOne.rot_mul_rot_neg, (expS_mul_neg As t).1]
+  rw [Psi, PsiInv, fromBlocks_multiply, ← Transform.rot_add, add_neg_cancel, Transform.rot_zero,
+    (expS_mul_neg As t).1]
   simp
 
 @[tmio T, powerlib_foundation] theorem hasDerivAt_expS (As : Matrix Y Y ℝ) (t : ℝ) :
@@ -1042,7 +1050,7 @@ omit [DecidableEq Y] in
 
 @[tmio T, powerlib_foundation] theorem hasDerivAt_psi (ω : ℝ) (As : Matrix Y Y ℝ) (t : ℝ) :
     HasDerivAt (Psi ω As)
-      (fromBlocks ((ω / 2) • (rot (ω * t / 2) * quarter)) 0 0 (expS As t * As)) t := by
+      (fromBlocks ((ω / 2) • (rot (ω * t / 2) * J)) 0 0 (expS As t * As)) t := by
   have h := blkDiag.hasFDerivAt.comp_hasDerivAt t
     ((NormalForm.hasDerivAt_rot ω t).prodMk (hasDerivAt_expS As t))
   convert h using 1
@@ -1050,53 +1058,59 @@ omit [DecidableEq Y] in
   · funext r; simp [Psi, blkDiag_apply]
   · rfl
 
-/-- The standard form in the frame `Ψ`: `ż = ε F_z(t) z`. -/
-def Fz (s d ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (t : ℝ) :
-    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
-  fromBlocks (slowFlowMatrix s d 0) 0 0 0 + PsiInv ω As t * modN A ω t * Psi ω As t
+/-- The standard form in the frame `Ψ`: `ż = ε (F_z(t) + ε G_z(t)) z` with `F_z` the
+modulation and the constant perturbation, `G_z` the remainder. -/
+def Fz (s d ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
+  fromBlocks (slowFlowMatrix s d 0) 0 0 0 + PsiInv ω As t * (modReal A ω t + B) * Psi ω As t
 
-/-- `Ψ' + Ψ (ε F_z) = A_ε Ψ`. -/
+/-- The remainder in the frame `Ψ`. -/
+def Gz (ω : ℝ) (As : Matrix Y Y ℝ) (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε t : ℝ) :
+    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
+  PsiInv ω As t * Rm ε t * Psi ω As t
+
+/-- `Ψ' + Ψ ε(F_z + ε G_z) = A_ε Ψ`. -/
 @[tmio T, powerlib_foundation] theorem psi_frame (s d ω : ℝ) (As : Matrix Y Y ℝ)
-    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (ε t : ℝ) :
-    fromBlocks ((ω / 2) • (rot (ω * t / 2) * quarter)) 0 0 (expS As t * As) +
-        Psi ω As t * (ε • Fz s d ω As A t) = fullN s d ω As A ε t * Psi ω As t := by
-  have hb : base (ε * s) (ω / 2 - ε * d) = (ω / 2) • quarter + ε • slowFlowMatrix s d 0 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [base, quarter, slowFlowMatrix] <;> ring
-  have hPP : Psi ω As t * (PsiInv ω As t * modN A ω t * Psi ω As t) = modN A ω t * Psi ω As t := by
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε t : ℝ) :
+    fromBlocks ((ω / 2) • (rot (ω * t / 2) * J)) 0 0 (expS As t * As) +
+        Psi ω As t * (ε • (Fz s d ω As A B t + ε • Gz ω As Rm ε t)) =
+      fullN s d ω As A B Rm ε t * Psi ω As t := by
+  have hPP : ∀ N, Psi ω As t * (PsiInv ω As t * N * Psi ω As t) = N * Psi ω As t := fun N => by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, psi_mul_inv, Matrix.one_mul]
-  rw [Fz, Matrix.mul_smul, Matrix.mul_add, hPP, fullN, Matrix.add_mul, Matrix.smul_mul]
-  have hblk : Psi ω As t * fromBlocks (slowFlowMatrix s d 0) 0 0 0 =
-      fromBlocks (rot (ω * t / 2) * slowFlowMatrix s d 0) 0 0 0 := by
-    rw [Psi, fromBlocks_multiply]; simp
-  have hblk2 : fromBlocks (base (ε * s) (ω / 2 - ε * d)) 0 0 As * Psi ω As t =
-      fromBlocks (base (ε * s) (ω / 2 - ε * d) * rot (ω * t / 2)) 0 0 (As * expS As t) := by
-    rw [Psi, fromBlocks_multiply]; simp
-  rw [hblk, hblk2, smul_add, ← add_assoc, TwoToOne.base_comm_rot, hb, ← expS_comm, fromBlocks_smul, fromBlocks_add]
-  simp only [smul_zero, add_zero, Matrix.mul_add, Matrix.mul_smul]
+  have hblk : fromBlocks ((ω / 2) • (rot (ω * t / 2) * J)) 0 0 (expS As t * As) +
+      ε • (Psi ω As t * fromBlocks (slowFlowMatrix s d 0) 0 0 0) =
+      fromBlocks (complexSymm (-(ε * s)) (ω / 2 - ε * d)) 0 0 As * Psi ω As t := by
+    rw [Psi, fromBlocks_multiply, fromBlocks_multiply, Transform.rot_eq_complexSymm,
+      Transform.complexSymm_mul_comm (-(ε * s)), ← Transform.rot_eq_complexSymm,
+      TwoToOne.complexSymm_eq_slowFlow, ← expS_comm]
+    simp [fromBlocks_smul, fromBlocks_add, Matrix.mul_add]
+  rw [Fz, Gz, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_add, Matrix.mul_smul, hPP, hPP,
+    smul_add, smul_add, smul_smul, ← add_assoc, ← add_assoc, hblk, fullN]
+  simp only [Matrix.add_mul, Matrix.smul_mul, sq]
 
 /-- Clamping to `[0, T]`. -/
 def clampT (T t : ℝ) : ℝ := max 0 (min t T)
 
-@[tmio T, powerlib_foundation] theorem clampT_of_mem {T t : ℝ} (ht : t ∈ Icc 0 T) : clampT T t = t := by
+@[tmio T, powerlib_foundation] theorem clampT_of_mem {T t : ℝ} (ht : t ∈ Icc 0 T) :
+    clampT T t = t := by
   rw [clampT, min_eq_left ht.2, max_eq_right ht.1]
 
-@[tmio T, powerlib_foundation] theorem clampT_mem {T : ℝ} (hT : 0 ≤ T) (t : ℝ) : clampT T t ∈ Icc 0 T :=
+@[tmio T, powerlib_foundation] theorem clampT_mem {T : ℝ} (hT : 0 ≤ T) (t : ℝ) : clampT
+    T t ∈ Icc 0 T :=
   ⟨le_max_left _ _, max_le hT (min_le_right _ _)⟩
 
 @[tmio T, powerlib_foundation] theorem continuous_clampT (T : ℝ) : Continuous (clampT T) :=
   continuous_const.max (continuous_id.min continuous_const)
 
-/-- The standard form frozen outside `[0, T]` (only `[0, T]` enters the monodromy). -/
-def Fzc (s d ω T : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (t : ℝ) :
-    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
-  Fz s d ω As A (clampT T t)
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] theorem continuous_modN (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (ω : ℝ) :
-    Continuous (modN A ω) := by
-  refine continuous_pi fun i => continuous_pi fun j => ?_
-  simp only [modN]
-  fun_prop
+/-- The standard form and the remainder frozen outside `[0, T]` (only `[0, T]` enters the
+monodromy). -/
+def Fzc (s d ω T : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
+  Fz s d ω As A B (clampT T t)
+def Gzc (ω T : ℝ) (As : Matrix Y Y ℝ) (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (ε t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ :=
+  Gz ω As Rm ε (clampT T t)
 
 @[tmio T, powerlib_foundation] theorem continuous_psi (ω : ℝ) (As : Matrix Y Y ℝ) :
     Continuous (Psi ω As) :=
@@ -1106,65 +1120,86 @@ omit [Fintype Y] [DecidableEq Y] in
   continuous_iff_continuousAt.2 fun t => (hasDerivAt_expS As t).continuousAt
 
 @[tmio T, powerlib_foundation] theorem continuous_psiInv (ω : ℝ) (As : Matrix Y Y ℝ) :
-    Continuous (PsiInv ω As) := by
-  have h1 : Continuous fun t : ℝ => rot (-(ω * t / 2)) := by unfold rot; fun_prop
-  have h2 : Continuous fun t : ℝ => expS As (-t) := (continuous_expS As).comp continuous_neg
-  exact Continuous.matrix_fromBlocks h1 continuous_const continuous_const h2
+    Continuous (PsiInv ω As) :=
+  Continuous.matrix_fromBlocks (Transform.continuous_rot.comp (by fun_prop)) continuous_const
+    continuous_const ((continuous_expS As).comp continuous_neg)
 
 @[tmio T, powerlib_foundation] theorem continuous_Fz (s d ω : ℝ) (As : Matrix Y Y ℝ)
-    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Continuous (Fz s d ω As A) :=
-  continuous_const.add (((continuous_psiInv ω As).mul (continuous_modN A ω)).mul
-    (continuous_psi ω As))
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    Continuous (Fz s d ω As A B) :=
+  continuous_const.add (((continuous_psiInv ω As).mul
+    ((TwoToOne.continuous_modReal A ω).add continuous_const)).mul (continuous_psi ω As))
 
 @[tmio T, powerlib_foundation] theorem continuous_Fzc (s d ω T : ℝ) (As : Matrix Y Y ℝ)
-    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Continuous (Fzc s d ω T As A) :=
-  (continuous_Fz s d ω As A).comp (continuous_clampT T)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    Continuous (Fzc s d ω T As A B) :=
+  (continuous_Fz s d ω As A B).comp (continuous_clampT T)
 
-@[tmio T, powerlib_foundation] theorem exists_bound_Fzc (s d ω : ℝ) {T : ℝ} (hT : 0 ≤ T)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    ∃ M, 0 ≤ M ∧ ∀ t, ‖Fzc s d ω T As A t‖ ≤ M := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
-    (continuous_Fz s d ω As A).continuousOn
-  refine ⟨max M 0, le_max_right _ _, fun t => ?_⟩
-  exact (hM _ (clampT_mem hT t)).trans (le_max_left _ _)
+@[tmio T, powerlib_foundation] theorem continuous_Gzc (ω T : ℝ) (As : Matrix Y Y ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) (hRc : Continuous (Rm ε)) :
+    Continuous (Gzc ω T As Rm ε) :=
+  (((continuous_psiInv ω As).mul hRc).mul (continuous_psi ω As)).comp (continuous_clampT T)
 
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] theorem continuous_fullN (s d ω : ℝ) (As : Matrix Y Y ℝ)
-    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (ε : ℝ) : Continuous (fullN s d ω As A ε) :=
-  continuous_const.add ((continuous_modN A ω).const_smul ε)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) (hRc : Continuous (Rm ε)) :
+    Continuous (fullN s d ω As A B Rm ε) :=
+  (continuous_const.add (((TwoToOne.continuous_modReal A ω).add continuous_const).const_smul ε)).add
+    (hRc.const_smul (ε ^ 2))
+
+@[tmio T, powerlib_foundation] theorem exists_bound_Fzc (s d ω : ℝ) {T : ℝ} (hT : 0 ≤ T)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) : ∃ M, 0 ≤ M ∧ ∀ t, ‖Fzc s d ω T As A B t‖ ≤ M := by
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
+    (continuous_Fz s d ω As A B).continuousOn
+  exact ⟨max M 0, le_max_right _ _, fun t => (hM _ (clampT_mem hT t)).trans (le_max_left _ _)⟩
+
+/-- On `[0, T]` the frame and its inverse are bounded. -/
+@[tmio T, powerlib_foundation] theorem exists_bound_psi (ω : ℝ) (As : Matrix Y Y ℝ) (T : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ t ∈ Icc 0 T, ‖Psi ω As t‖ ≤ C ∧ ‖PsiInv ω As t‖ ≤ C := by
+  obtain ⟨C1, h1⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
+    (continuous_psi ω As).continuousOn
+  obtain ⟨C2, h2⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
+    (continuous_psiInv ω As).continuousOn
+  refine ⟨max (max C1 C2) 0, le_max_right _ _, fun t ht => ⟨?_, ?_⟩⟩
+  · exact (h1 t ht).trans ((le_max_left _ _).trans (le_max_left _ _))
+  · exact (h2 t ht).trans ((le_max_right _ _).trans (le_max_left _ _))
+
+/-- Without a remainder the frame remainder vanishes: `G_z = 0` for `R_ε = 0`. -/
+@[tmio T, powerlib_foundation, simp] theorem Gzc_zero (ω T : ℝ) (As : Matrix Y Y ℝ) (ε t : ℝ) :
+    Gzc ω T As 0 ε t = 0 := by
+  simp [Gzc, Gz]
+
+@[tmio T, powerlib_foundation] theorem bound_Gzc (ω : ℝ) (As : Matrix Y Y ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {T CP CR ε : ℝ} (hT : 0 ≤ T)
+    (hCP : ∀ t ∈ Icc 0 T, ‖Psi ω As t‖ ≤ CP ∧ ‖PsiInv ω As t‖ ≤ CP)
+    (hR : ∀ t, ‖Rm ε t‖ ≤ CR) (t : ℝ) :
+    ‖Gzc ω T As Rm ε t‖ ≤ CP * CR * CP := by
+  obtain ⟨h1, h2⟩ := hCP _ (clampT_mem hT t)
+  have hCP0 : 0 ≤ CP := (norm_nonneg _).trans h1
+  have hR0 : 0 ≤ CR := (norm_nonneg _).trans (hR 0)
+  rw [Gzc, Gz]
+  calc ‖PsiInv ω As (clampT T t) * Rm ε (clampT T t) * Psi ω As (clampT T t)‖
+      ≤ ‖PsiInv ω As (clampT T t)‖ * ‖Rm ε (clampT T t)‖ * ‖Psi ω As (clampT T t)‖ := by
+        refine (norm_mul_le _ _).trans ?_
+        exact mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)
+    _ ≤ CP * CR * CP := by gcongr; exact hR _
 
 /-- On `[0, T]` the transition matrix of the full system is `Ψ(t)` times that of the frozen
-standard form. -/
+standard form (`Periodic.transition_frame`). -/
 @[tmio T, powerlib_foundation] theorem transition_fullN (s d ω : ℝ) {T : ℝ} (hT : 0 ≤ T)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (ε : ℝ) :
-    Periodic.transition (fullN s d ω As A ε) T 0 =
-      Psi ω As T * Periodic.transition (fun t => ε • Fzc s d ω T As A t) T 0 := by
-  have hF : Continuous (fun t => ε • Fzc s d ω T As A t) :=
-    (continuous_Fzc s d ω T As A).const_smul ε
-  have hA := continuous_fullN s d ω As A ε
-  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
-    hA.continuousOn
-  set Z := fun t => Periodic.transition (fun t => ε • Fzc s d ω T As A t) t 0 with hZ
-  have hYs : IsIntegralCurveOn (fun t => Psi ω As t * Z t) (Periodic.matField (fullN s d ω As A ε))
-      (uIcc 0 T) := by
-    intro r hr
-    rw [uIcc_of_le hT] at hr
-    have h := (hasDerivAt_psi ω As r).mul (Dynamics.stm_hasDerivAt hF r 0)
-    have key : fromBlocks ((ω / 2) • (rot (ω * r / 2) * quarter)) 0 0 (expS As r * As) * Z r +
-        Psi ω As r * ((ε • Fzc s d ω T As A r) * Z r) =
-        Periodic.matField (fullN s d ω As A ε) r (Psi ω As r * Z r) := by
-      rw [Periodic.matField, Fzc, clampT_of_mem hr, ← Matrix.mul_assoc, ← Matrix.add_mul,
-        psi_frame, Matrix.mul_assoc]
-    rw [key] at h
-    exact h.hasDerivWithinAt
-  have hu := LinearSystems.stateTransitionMatrix_mul_unique hA (M := B)
-    (fun r hr => by rw [uIcc_of_le hT] at hr; exact hB r hr) _
-    (hYs.isIntegralSolution (hA.continuousOn.mul hYs.continuousOn)) hYs.continuousOn T
-    right_mem_uIcc
-  have h0 : Psi ω As 0 * Z 0 = 1 := by
-    simp [hZ, Psi, expS, rot, LinearSystems.stateTransitionMatrix_self]
-  rw [h0, Matrix.mul_one] at hu
-  exact hu.symm
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (ε : ℝ) (hRc : Continuous (Rm ε)) :
+    Periodic.transition (fullN s d ω As A B Rm ε) T 0 = Psi ω As T *
+      Periodic.transition (fun t => ε • (Fzc s d ω T As A B t + ε • Gzc ω T As Rm ε t)) T 0 :=
+  Periodic.transition_frame (F := fun t => ε • (Fzc s d ω T As A B t + ε • Gzc ω T As Rm ε t))
+    (continuous_fullN s d ω As A B Rm ε hRc)
+    (((continuous_Fzc s d ω T As A B).add
+      ((continuous_Gzc ω T As Rm ε hRc).const_smul ε)).const_smul ε) hT
+    (fun r _ => hasDerivAt_psi ω As r)
+    (fun r hr => by rw [Fzc, Gzc, clampT_of_mem hr, psi_frame]) (by simp [Psi, expS])
 
 /-! ### Block estimates of the monodromy -/
 
@@ -1193,41 +1228,52 @@ def blk11 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ →L[ℝ] Matrix (Fin 2) (Fin
       map_smul' := fun _ _ => rfl }
 
 @[tmio T, powerlib_foundation] theorem Fz_toBlocks₁₁ (s d ω : ℝ) (As : Matrix Y Y ℝ)
-    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (t : ℝ) :
-    (Fz s d ω As A t).toBlocks₁₁ = stdForm s d ω A.toBlocks₁₁ t := by
-  have hm : modN A ω t = fromBlocks (modReal A.toBlocks₁₁ ω t) (modN A ω t).toBlocks₁₂
-      (modN A ω t).toBlocks₂₁ (modN A ω t).toBlocks₂₂ := by
-    rw [← fromBlocks_toBlocks (modN A ω t)]
-    congr 1
-  rw [Fz, PsiInv, Psi, hm, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_add, toBlocks_fromBlocks₁₁,
-    stdForm]
-  simp
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) :
+    (Fz s d ω As A B t).toBlocks₁₁ =
+      stdForm s d ω A.toBlocks₁₁ t + rot (-(ω * t / 2)) * B.toBlocks₁₁ * rot (ω * t / 2) := by
+  have h11 : (modReal A ω t + B).toBlocks₁₁ = modReal A.toBlocks₁₁ ω t + B.toBlocks₁₁ := rfl
+  rw [Fz, PsiInv, Psi, ← fromBlocks_toBlocks (modReal A ω t + B), fromBlocks_multiply,
+    fromBlocks_multiply, fromBlocks_add, toBlocks_fromBlocks₁₁, h11, stdForm]
+  simp [Matrix.mul_add, Matrix.add_mul, add_assoc]
 
-/-- The average of the frozen standard form over one period has the slow-flow matrix as its
-critical block: `F̄₁₁ = M_slow(s, d, g/2)`, `g = u A₁₁ r̄`. -/
+/-- The average of the frozen standard form: its critical block is the slow-flow matrix with the
+damping and detuning shifted by the first-order eigenvalue shift `a + jb` of `B`,
+`F̄₁₁ = M_slow(s − a, d − b, g/2)`, `g = u A₁₁ r̄`. -/
 @[tmio T, powerlib_foundation] theorem average_toBlocks₁₁ (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
     ((2 * Real.pi / ω)⁻¹ • ∫ t in (0 : ℝ)..(2 * Real.pi / ω),
-        Fzc s d ω (2 * Real.pi / ω) As A t).toBlocks₁₁ =
-      slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2) := by
+        Fzc s d ω (2 * Real.pi / ω) As A B t).toBlocks₁₁ =
+      slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
+        (Element.pump A.toBlocks₁₁ left right / 2) := by
   set T := 2 * Real.pi / ω with hT
   have hT0 : 0 < T := by positivity
-  have hint : (∫ t in (0 : ℝ)..T, Fzc s d ω T As A t).toBlocks₁₁ =
-      ∫ t in (0 : ℝ)..T, stdForm s d ω A.toBlocks₁₁ t := by
+  have hint : (∫ t in (0 : ℝ)..T, Fzc s d ω T As A B t).toBlocks₁₁ =
+      ∫ t in (0 : ℝ)..T, (stdForm s d ω A.toBlocks₁₁ t +
+        rot (-(ω * t / 2)) * B.toBlocks₁₁ * rot (ω * t / 2)) := by
     have h := blk11.intervalIntegral_comp_comm
-      ((continuous_Fzc s d ω T As A).intervalIntegrable (μ := MeasureTheory.volume) 0 T)
-    have h' : (∫ t in (0 : ℝ)..T, blk11 (Fzc s d ω T As A t)) =
-        ∫ t in (0 : ℝ)..T, stdForm s d ω A.toBlocks₁₁ t := by
+      ((continuous_Fzc s d ω T As A B).intervalIntegrable (μ := MeasureTheory.volume) 0 T)
+    have h' : (∫ t in (0 : ℝ)..T, blk11 (Fzc s d ω T As A B t)) =
+        ∫ t in (0 : ℝ)..T, (stdForm s d ω A.toBlocks₁₁ t +
+          rot (-(ω * t / 2)) * B.toBlocks₁₁ * rot (ω * t / 2)) := by
       refine intervalIntegral.integral_congr fun t ht => ?_
       rw [uIcc_of_le hT0.le] at ht
-      show (Fzc s d ω T As A t).toBlocks₁₁ = _
+      show (Fzc s d ω T As A B t).toBlocks₁₁ = _
       rw [Fzc, clampT_of_mem ht, Fz_toBlocks₁₁]
     rw [← h']
     exact h.symm
   have hsmul : ∀ (c : ℝ) (M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ),
       (c • M).toBlocks₁₁ = c • M.toBlocks₁₁ := fun _ _ => rfl
-  rw [hsmul, hint, hT, TwoToOne.integral_stdForm s d hω, smul_smul, inv_mul_cancel₀ hT0.ne',
-    one_smul]
+  have hc1 : Continuous (fun t => stdForm s d ω A.toBlocks₁₁ t) :=
+    TwoToOne.continuous_stdForm s d ω _
+  have hc2 : Continuous (fun t : ℝ => rot (-(ω * t / 2)) * B.toBlocks₁₁ * rot (ω * t / 2)) :=
+    ((Transform.continuous_rot.comp (by fun_prop)).mul continuous_const).mul
+      (Transform.continuous_rot.comp (by fun_prop))
+  rw [hsmul, hint, intervalIntegral.integral_add (hc1.intervalIntegrable _ _)
+    (hc2.intervalIntegrable _ _), hT, TwoToOne.integral_stdForm s d hω, integral_rot_conj hω,
+    ← smul_add, smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix, commPart, shiftRe, shiftIm] <;> ring
 
 @[tmio T, powerlib_foundation] theorem norm_average_le {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
     {M T : ℝ} (hT : 0 < T) (hF : ∀ t, ‖F t‖ ≤ M) :
@@ -1239,54 +1285,53 @@ critical block: `F̄₁₁ = M_slow(s, d, g/2)`, `g = u A₁₁ r̄`. -/
   calc T⁻¹ * ‖∫ t in (0 : ℝ)..T, F t‖ ≤ T⁻¹ * (M * T) := by gcongr
     _ = M := by field_simp
 
-/-- The monodromy of the full system in blocks: `P = −(I + εT M_slow) + O(ε²)`, `Q, R = O(ε)`,
-`S = e^{TA_s} + O(ε)`, `T = 2π/ω`. -/
-@[tmio T, powerlib_foundation] theorem monodromy_blocks (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    ∃ C, 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ 1 → ∃ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ)
-      (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
-      Periodic.monodromy (fullN s d ω As A ε) (2 * Real.pi / ω) 0 = fromBlocks P Q R S ∧
-      ‖P + 1 + (ε * (2 * Real.pi / ω)) •
-          slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2)‖ ≤ C * ε ^ 2 ∧
-      ‖Q‖ ≤ C * ε ∧ ‖R‖ ≤ C * ε ∧ ‖S - expS As (2 * Real.pi / ω)‖ ≤ C * ε := by
-  set T := 2 * Real.pi / ω with hTdef
-  have hT : 0 < T := by positivity
-  obtain ⟨M, hM0, hM⟩ := exists_bound_Fzc s d ω hT.le As A
-  set Fbar := T⁻¹ • ∫ t in (0 : ℝ)..T, Fzc s d ω T As A t with hFbar
-  have havg : ∫ t in (0 : ℝ)..T, Fzc s d ω T As A t = T • Fbar := by
+/-- Block estimates of the monodromy from a frame change: if on `[0, T]` the monodromy of `A_ε` is
+`diag(−I, E)` times that of a standard form `ε(F + εG_ε)` (`F` continuous with `‖F‖ ≤ M`, `G_ε`
+continuous with `‖G_ε‖ ≤ M_G` for `0 < ε ≤ ε₁`) and the average of `F` has critical block
+`M_s`, then `Φ_{A_ε}(T) = [[P, Q], [R, S]]` with `P = −(I + εT M_s) + O(ε²)`, `Q, R = O(ε)`,
+`S = E + O(ε)` (`Averaging.monodromy_expansion_pert`). -/
+@[tmio T, powerlib_foundation] theorem monodromy_blocks_of_frame
+    {A : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {G : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {T M MG ε1 : ℝ} (hT : 0 < T)
+    (hF : Continuous F) (hM0 : 0 ≤ M) (hM : ∀ t, ‖F t‖ ≤ M) (hMG0 : 0 ≤ MG)
+    (hG : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (G ε) ∧ ∀ t, ‖G ε t‖ ≤ MG)
+    {Ms : Matrix (Fin 2) (Fin 2) ℝ} (h11 : (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₁ = Ms)
+    (E : Matrix Y Y ℝ)
+    (hframe : ∀ ε, 0 < ε → ε ≤ ε1 → Periodic.monodromy (A ε) T 0 =
+      fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • (F t + ε • G ε t)) T 0) :
+    ∃ C, 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ 1 → ε ≤ ε1 → ∃ (P : Matrix (Fin 2) (Fin 2) ℝ)
+      (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
+      Periodic.monodromy (A ε) T 0 = fromBlocks P Q R S ∧ ‖P + 1 + (ε * T) • Ms‖ ≤ C * ε ^ 2 ∧
+      ‖Q‖ ≤ C * ε ∧ ‖R‖ ≤ C * ε ∧ ‖S - E‖ ≤ C * ε := by
+  set Fbar := T⁻¹ • ∫ t in (0 : ℝ)..T, F t with hFbar
+  have havg : ∫ t in (0 : ℝ)..T, F t = T • Fbar := by
     rw [hFbar, smul_smul, mul_inv_cancel₀ hT.ne', one_smul]
   have hFb : ‖Fbar‖ ≤ M := norm_average_le hT hM
-  have hF11 : Fbar.toBlocks₁₁ = slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2) :=
-    average_toBlocks₁₁ s d hω As A
-  set K := M * T * (M * T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ * Real.exp (M * T)))
-    with hK
+  set K := (M + MG) * T * ((M + MG) * T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ *
+    Real.exp ((M + MG) * T))) + T * MG with hK
   have hK0 : 0 ≤ K := by rw [hK]; positivity
   set C0 := T * M + K with hC0
   have hC00 : 0 ≤ C0 := by positivity
-  set e := ‖expS As T‖ with he
+  set e := ‖E‖ with he
   have he0 : 0 ≤ e := norm_nonneg _
   have hCC : C0 ≤ C0 * (1 + e) := le_mul_of_one_le_right hC00 (by linarith)
   have hCe : e * C0 ≤ C0 * (1 + e) := by
     rw [mul_comm e C0]; exact mul_le_mul_of_nonneg_left (by linarith) hC00
-  refine ⟨C0 * (1 + e), by positivity, fun ε hε hε1 => ?_⟩
-  have hexp := Averaging.monodromy_expansion (continuous_Fzc s d ω T As A) hM hM0 hT.le havg
-    hε.le hε1
-  set Φz := Periodic.monodromy (fun t => ε • Fzc s d ω T As A t) T 0 with hΦz
+  refine ⟨C0 * (1 + e), by positivity, fun ε hε hε1 hεε1 => ?_⟩
+  obtain ⟨hGc, hGb⟩ := hG ε hε hεε1
+  have hexp := Averaging.monodromy_expansion_pert hF hGc hM hGb hM0 hMG0 hT.le havg hε.le hε1
+  set Φz := Periodic.monodromy (fun t => ε • (F t + ε • G ε t)) T 0 with hΦz
   set R2 := Φz - 1 - (ε * T) • Fbar with hR2
-  rw [mul_comm] at hexp
-  have hR2n : ‖R2‖ ≤ K * ε ^ 2 := hexp
+  have hR2n : ‖R2‖ ≤ K * ε ^ 2 := by
+    rw [hR2, hΦz]
+    refine hexp.trans (le_of_eq ?_)
+    rw [hK]; ring
   have hΦzR : Φz = 1 + (ε * T) • Fbar + R2 := by rw [hR2]; abel
-  have hpsiT : Psi ω As T = fromBlocks (-1) 0 0 (expS As T) := by
-    have h : ω * T / 2 = Real.pi := by rw [hTdef]; field_simp
-    rw [Psi, h]
-    congr 1
-    simp [rot]
-  have hmono : Periodic.monodromy (fullN s d ω As A ε) T 0 = fromBlocks (-Φz.toBlocks₁₁)
-      (-Φz.toBlocks₁₂) (expS As T * Φz.toBlocks₂₁) (expS As T * Φz.toBlocks₂₂) := by
-    rw [Periodic.monodromy, zero_add, transition_fullN s d ω hT.le As A ε, hpsiT]
-    have : Periodic.transition (fun t => ε • Fzc s d ω T As A t) T 0 = Φz := by
-      rw [hΦz, Periodic.monodromy, zero_add]
-    rw [this, ← fromBlocks_toBlocks Φz, fromBlocks_multiply]
+  have hmono : Periodic.monodromy (A ε) T 0 = fromBlocks (-Φz.toBlocks₁₁)
+      (-Φz.toBlocks₁₂) (E * Φz.toBlocks₂₁) (E * Φz.toBlocks₂₂) := by
+    rw [hframe ε hε hεε1, ← hΦz]
+    conv_lhs => rw [← fromBlocks_toBlocks Φz]
+    rw [fromBlocks_multiply]
     simp
   obtain ⟨b11, b12, b21, b22⟩ := norm_toBlocks_le R2
   obtain ⟨f11, f12, f21, f22⟩ := norm_toBlocks_le Fbar
@@ -1297,9 +1342,8 @@ critical block: `F̄₁₁ = M_slow(s, d, g/2)`, `g = u A₁₁ r̄`. -/
     rw [hΦzR]; ext i j; simp [Matrix.toBlocks₂₁]
   have h22 : Φz.toBlocks₂₂ = 1 + ((ε * T) • Fbar.toBlocks₂₂ + R2.toBlocks₂₂) := by
     rw [hΦzR]; ext i j; simp [Matrix.toBlocks₂₂, Matrix.one_apply, add_assoc]
-  have h11 : -Φz.toBlocks₁₁ + 1 + (ε * T) • slowFlowMatrix s d
-      (Element.pump A.toBlocks₁₁ left right / 2) = -R2.toBlocks₁₁ := by
-    rw [hΦzR, ← hF11]
+  have h11' : -Φz.toBlocks₁₁ + 1 + (ε * T) • Ms = -R2.toBlocks₁₁ := by
+    rw [hΦzR, ← h11]
     ext i j; simp [Matrix.toBlocks₁₁, Matrix.one_apply]; ring
   have hblk : ∀ (Fb Rb : ℝ), Fb ≤ M → Rb ≤ K * ε ^ 2 → ε * T * Fb + Rb ≤ (T * M + K) * ε := by
     intro Fb Rb hFb' hRb
@@ -1308,8 +1352,29 @@ critical block: `F̄₁₁ = M_slow(s, d, g/2)`, `g = u A₁₁ r̄`. -/
       exact mul_le_mul_of_nonneg_left hFb' this
     have h2 : K * ε ^ 2 ≤ K * ε := mul_le_mul_of_nonneg_left hε2 hK0
     nlinarith
+  have hoff : ∀ (Fb : Matrix Y (Fin 2) ℝ) (Rb : Matrix Y (Fin 2) ℝ), ‖Fb‖ ≤ M →
+      ‖Rb‖ ≤ K * ε ^ 2 → ‖E * ((ε * T) • Fb + Rb)‖ ≤ C0 * (1 + e) * ε := by
+    intro Fb Rb hFb' hRb
+    refine (linfty_opNorm_mul _ _).trans ?_
+    have h : ‖(ε * T) • Fb + Rb‖ ≤ (T * M + K) * ε := by
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+      exact hblk _ _ hFb' hRb
+    calc ‖E‖ * ‖(ε * T) • Fb + Rb‖ ≤ e * (C0 * ε) := mul_le_mul_of_nonneg_left h he0
+      _ = e * C0 * ε := by ring
+      _ ≤ C0 * (1 + e) * ε := mul_le_mul_of_nonneg_right hCe hε.le
+  have hdiag : ‖E * ((ε * T) • Fbar.toBlocks₂₂ + R2.toBlocks₂₂)‖ ≤ C0 * (1 + e) * ε := by
+    refine (linfty_opNorm_mul _ _).trans ?_
+    have h : ‖(ε * T) • Fbar.toBlocks₂₂ + R2.toBlocks₂₂‖ ≤ (T * M + K) * ε := by
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+      exact hblk _ _ (f22.trans hFb) (b22.trans hR2n)
+    calc ‖E‖ * ‖(ε * T) • Fbar.toBlocks₂₂ + R2.toBlocks₂₂‖ ≤ e * (C0 * ε) :=
+          mul_le_mul_of_nonneg_left h he0
+      _ = e * C0 * ε := by ring
+      _ ≤ C0 * (1 + e) * ε := mul_le_mul_of_nonneg_right hCe hε.le
   refine ⟨_, _, _, _, hmono, ?_, ?_, ?_, ?_⟩
-  · rw [h11, norm_neg]
+  · rw [h11', norm_neg]
     refine b11.trans (hR2n.trans ?_)
     have h1 : K * ε ^ 2 ≤ C0 * ε ^ 2 :=
       mul_le_mul_of_nonneg_right (by rw [hC0]; exact le_add_of_nonneg_left (mul_nonneg hT.le hM0))
@@ -1320,66 +1385,88 @@ critical block: `F̄₁₁ = M_slow(s, d, g/2)`, `g = u A₁₁ r̄`. -/
     rw [norm_smul, Real.norm_of_nonneg (by positivity)]
     exact (hblk _ _ (f12.trans hFb) (b12.trans hR2n)).trans
       (mul_le_mul_of_nonneg_right hCC hε.le)
-  · rw [h21]
-    refine (linfty_opNorm_mul _ _).trans ?_
-    have h : ‖(ε * T) • Fbar.toBlocks₂₁ + R2.toBlocks₂₁‖ ≤ (T * M + K) * ε := by
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-      exact hblk _ _ (f21.trans hFb) (b21.trans hR2n)
-    calc ‖expS As T‖ * ‖(ε * T) • Fbar.toBlocks₂₁ + R2.toBlocks₂₁‖ ≤ e * (C0 * ε) :=
-          mul_le_mul_of_nonneg_left h he0
-      _ = e * C0 * ε := by ring
-      _ ≤ C0 * (1 + e) * ε := mul_le_mul_of_nonneg_right hCe hε.le
-  · rw [h22, Matrix.mul_add, Matrix.mul_one, add_sub_cancel_left]
-    refine (linfty_opNorm_mul _ _).trans ?_
-    have h : ‖(ε * T) • Fbar.toBlocks₂₂ + R2.toBlocks₂₂‖ ≤ (T * M + K) * ε := by
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-      exact hblk _ _ (f22.trans hFb) (b22.trans hR2n)
-    calc ‖expS As T‖ * ‖(ε * T) • Fbar.toBlocks₂₂ + R2.toBlocks₂₂‖ ≤ e * (C0 * ε) :=
-          mul_le_mul_of_nonneg_left h he0
-      _ = e * C0 * ε := by ring
-      _ ≤ C0 * (1 + e) * ε := mul_le_mul_of_nonneg_right hCe hε.le
+  · rw [h21]; exact hoff _ _ (f21.trans hFb) (b21.trans hR2n)
+  · rw [h22, Matrix.mul_add, Matrix.mul_one, add_sub_cancel_left]; exact hdiag
+
+/-- The monodromy of the full system in blocks: `P = −(I + εT M_slow) + O(ε²)`, `Q, R = O(ε)`,
+`S = e^{TA_s} + O(ε)`, `T = 2π/ω`, `M_slow = M_slow(s − a, d − b, g/2)`, for a remainder `R_ε`
+continuous and bounded by `C_R` for `0 < ε ≤ ε₁`. -/
+@[tmio T, powerlib_foundation] theorem monodromy_blocks (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    {ε1 CR : ℝ} (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) :
+    ∃ C, 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ 1 → ε ≤ ε1 → ∃ (P : Matrix (Fin 2) (Fin 2) ℝ)
+      (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
+      Periodic.monodromy (fullN s d ω As A B Rm ε) (2 * Real.pi / ω) 0 = fromBlocks P Q R S ∧
+      ‖P + 1 + (ε * (2 * Real.pi / ω)) • slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
+          (Element.pump A.toBlocks₁₁ left right / 2)‖ ≤ C * ε ^ 2 ∧
+      ‖Q‖ ≤ C * ε ∧ ‖R‖ ≤ C * ε ∧ ‖S - expS As (2 * Real.pi / ω)‖ ≤ C * ε := by
+  set T := 2 * Real.pi / ω with hTdef
+  have hT : 0 < T := by positivity
+  obtain ⟨M, hM0, hM⟩ := exists_bound_Fzc s d ω hT.le As A B
+  obtain ⟨CP, hCP0, hCP⟩ := exists_bound_psi ω As T
+  have hpsiT : Psi ω As T = fromBlocks (-1) 0 0 (expS As T) := by
+    have h : ω * T / 2 = Real.pi := by rw [hTdef]; field_simp
+    rw [Psi, h, Transform.rot_pi]
+  refine monodromy_blocks_of_frame (G := Gzc ω T As Rm) hT (continuous_Fzc s d ω T As A B) hM0 hM
+    (MG := CP * max CR 0 * CP) (by positivity)
+    (fun ε hε hεε1 => ⟨continuous_Gzc ω T As Rm ε (hRc ε hε hεε1), fun t =>
+      bound_Gzc ω As Rm hT.le hCP (fun t => (hRb ε hε hεε1 t).trans (le_max_left _ _)) t⟩)
+    (average_toBlocks₁₁ s d hω As A B) (expS As T) fun ε hε hεε1 => ?_
+  simp only [Periodic.monodromy, zero_add]
+  rw [transition_fullN s d ω hT.le As A B Rm ε (hRc ε hε hεε1), hpsiT]
 
 /-! ### First-order averaging for `n` states -/
 
 /-- First-order averaging with a stable remainder, stability: if the slow flow of the critical
-pair is exponentially stable (`s > 0`, `|g/2|² < s² + d²`, `g = u A₁₁ r̄`) and the one-period
-map of the stable block has spectral radius `ρ(e^{TA_s}) < 1`, every Floquet multiplier of the
-complete `n`-state system lies inside the unit circle for all small `ε > 0`. -/
+pair is exponentially stable (`s − a > 0`, `|g/2|² < (s − a)² + (d − b)²`, `g = u A₁₁ r̄`,
+`a + jb` the first-order eigenvalue shift of `B`) and the one-period map of the stable block has
+spectral radius `ρ(e^{TA_s}) < 1`, every Floquet multiplier of the complete `n`-state system lies
+inside the unit circle for all small `ε > 0`, whatever the `O(ε²)` remainder. -/
 @[tmio T, powerlib_foundation] theorem averagingN_stable {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hs : 0 < s)
-    (hg : ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2 < s ^ 2 + d ^ 2)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε1 CR : ℝ} (hε1 : 0 < ε1)
+    (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) (hs : 0 < s - shiftRe B)
+    (hg : ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2 <
+      (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2)
     (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-      (Periodic.monodromy (fullN s d ω As A ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v =
-        μ • v → ‖μ‖ < 1 := by
-  obtain ⟨C, hC, hblk⟩ := monodromy_blocks s d hω As A
+      (Periodic.monodromy (fullN s d ω As A B Rm ε) (2 * Real.pi / ω) 0).map
+        (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
+  obtain ⟨C, hC, hblk⟩ := monodromy_blocks s d hω As A B Rm hRc hRb
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  have h := block_stable_spec (Y := Y) hT
-    (Ms := slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2))
+  have h := block_stable_spec (Y := Y) hT (Ms := slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
+    (Element.pump A.toBlocks₁₁ left right / 2))
     (by rw [trace_slowFlowMatrix]; linarith) (by rw [det_slowFlowMatrix]; linarith) hρ hC
-  filter_upwards [h, eventually_lt_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
-  obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ := hblk ε hε0 hε1.le
+  filter_upwards [h, Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hε1] with ε hε ⟨hε0, hεo⟩ ⟨_, hεe⟩
+  obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ := hblk ε hε0 hεo.le hεe.le
   rw [heq]
   exact hε P Q R S hP hQ hR hS
 
 /-- First-order averaging with a stable remainder, parametric instability: if the slow flow of the
-critical pair has a positive real exponent (`s² + d² < |g/2|²`) and the stable block contracts
-over one period, the complete `n`-state system has a real Floquet multiplier below `−1` for all
-small `ε > 0`. -/
+critical pair has a positive real exponent (`(s − a)² + (d − b)² < |g/2|²`) and the stable block
+contracts over one period, the complete `n`-state system has a real Floquet multiplier below
+`−1` for all small `ε > 0`, whatever the `O(ε²)` remainder. -/
 @[tmio T, powerlib_foundation] theorem averagingN_unstable {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hg : s ^ 2 + d ^ 2 < ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε1 CR : ℝ} (hε1 : 0 < ε1)
+    (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR)
+    (hg : (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 <
+      ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
     (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (fullN s d ω As A ε) (2 * Real.pi / ω) := by
-  obtain ⟨C, hC, hblk⟩ := monodromy_blocks s d hω As A
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      Periodic.FloquetUnstable (fullN s d ω As A B Rm ε) (2 * Real.pi / ω) := by
+  obtain ⟨C, hC, hblk⟩ := monodromy_blocks s d hω As A B Rm hRc hRb
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  have h := block_unstable_spec (Y := Y) hT
-    (Ms := slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2))
-    (by rw [det_slowFlowMatrix]; linarith) hρ hC
-  filter_upwards [h, eventually_lt_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
-  obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ := hblk ε hε0 hε1.le
+  have h := block_unstable_spec (Y := Y) hT (Ms := slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
+    (Element.pump A.toBlocks₁₁ left right / 2)) (by rw [det_slowFlowMatrix]; linarith) hρ hC
+  filter_upwards [h, Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hε1] with ε hε ⟨hε0, hεo⟩ ⟨_, hεe⟩
+  obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ := hblk ε hε0 hεo.le hεe.le
   obtain ⟨ρ, hρm, hρ1⟩ := hε P Q R S hP hQ hR hS
   exact ⟨ρ, by rw [heq]; exact hρm, hρ1⟩
 

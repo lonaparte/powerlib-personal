@@ -1,6 +1,7 @@
 import theorem.ParametricResonance.ElementDecomposition
 import theorem.ParametricResonance.ThirdOrderCore
 import theorem.Dynamics.Coordinates
+import theorem.Dynamics.Calculus
 
 /-! # dVOC with a DC bus: Jacobian, modulation and the 2:1 pump coefficient at the Hopf point
 
@@ -54,7 +55,7 @@ None: static evidence on the dVOC core (Jacobian, modulation, eigentriple, pump 
 
 noncomputable section
 namespace powerlib.GFM
-open powerlib.Dynamics (State mk3 state3_ext toEuclideanCLM_apply3)
+open powerlib.Dynamics (State mk3 state3_ext toEuclideanCLM_apply3 hasFDerivAt_div)
 open Complex ComplexConjugate Matrix
 
 /-- Parameters of the dVOC core with a DC link and an arbitrary port-power map. -/
@@ -67,20 +68,6 @@ structure DVOCCore where
   p : ℝ → ℝ
 
 namespace DVOCCore
-
-/-- Quotient rule for a scalar quotient of two differentiable scalar maps. -/
-@[tmio T, powerlib_foundation] private theorem hasFDerivAt_div' {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {c e : E → ℝ} {c' e' : E →L[ℝ] ℝ} {x : E}
-    (hc : HasFDerivAt c c' x) (he : HasFDerivAt e e' x) (hx : e x ≠ 0) :
-    HasFDerivAt (fun y => c y / e y) ((e x)⁻¹ • c' - (c x / e x ^ 2) • e') x := by
-  have hi := (hasFDerivAt_inv hx).comp x he
-  have h := hc.mul hi
-  convert h using 1
-  · funext y; simp [div_eq_mul_inv]
-  · ext v
-    simp
-    field_simp
-    ring
 
 variable (d : DVOCCore)
 
@@ -115,7 +102,7 @@ def inputVec (K v : ℝ) : Fin 3 → ℝ := ![d.η * K, K / (d.C * v), 0]
     · apply ContinuousLinearMap.ext; intro v
       simp [jacobian, toEuclideanCLM_apply3]
       ring
-  · have h := HasFDerivAt.const_mul ((hasFDerivAt_const d.P0 x).sub (hasFDerivAt_div' hs h1 hv))
+  · have h := HasFDerivAt.const_mul ((hasFDerivAt_const d.P0 x).sub (hasFDerivAt_div hs h1 hv))
       d.C⁻¹
     convert h using 1
     · funext y; simp [field, div_eq_inv_mul]
@@ -179,8 +166,8 @@ def modMatrix (K P2 : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3) ℂ :=
   have hdp := hP2.comp_hasFDerivAt (x, θ) hL
   have hp := hP.comp_hasFDerivAt (x, θ) hL
   have h00 := hdp.const_mul (-d.η)
-  have h10 := (hasFDerivAt_div' hdp (hV.const_mul d.C) (by simpa [hx1] using hC)).neg
-  have h11 := hasFDerivAt_div' hp ((hV.pow 2).const_mul d.C) (by simp [hx1, hC])
+  have h10 := (hasFDerivAt_div hdp (hV.const_mul d.C) (by simpa [hx1] using hC)).neg
+  have h11 := hasFDerivAt_div hp ((hV.pow 2).const_mul d.C) (by simp [hx1, hC])
   have e00 : HasFDerivAt (fun q : State 3 × ℝ => d.jacAt q 0 0) _ (x, θ) :=
     h00.congr_of_eventuallyEq (Filter.Eventually.of_forall fun q => by simp [jacAt, jacobian])
   have e10 : HasFDerivAt (fun q : State 3 × ℝ => d.jacAt q 1 0) _ (x, θ) :=
@@ -262,7 +249,8 @@ def hopfMod (νδ νP νK τ : ℝ) (z : Fin 3 → ℂ) : Matrix (Fin 3) (Fin 3)
     (νK : ℂ) * (z 0 - 1) - (2 * νP : ℝ) * z 1, 0; 0, 0, 0]
 
 /-- The physical Jacobian, input and modulation at the equilibrium are the normalized ones. -/
-@[tmio M, powerlib_domain] theorem jacobian_equilibrium {K τ νδ νP νK : ℝ} (hδ : d.η * K = νδ) (hP : d.P0 / d.C = νP) (hK : K / d.C = νK) (hνK : νK ≠ 0)
+@[tmio M, powerlib_domain] theorem jacobian_equilibrium {K τ νδ νP νK : ℝ} (hδ : d.η * K = νδ)
+    (hP : d.P0 / d.C = νP) (hK : K / d.C = νK) (hνK : νK ≠ 0)
     (hkp : d.η * d.kp = (1 + νδ * νP) / νK) (hki : d.η * d.ki = (νδ - νP) / νK)
     (z : Fin 3 → ℂ) :
     d.jacobian d.P0 K 1 = hopfMatrix νδ νP νK ∧
@@ -372,7 +360,8 @@ def forced (νδ νP νK : ℝ) : Fin 3 → ℂ :=
 /-- Table 6, dVOC row: `S = 1 − z_δ = −z_Ψ = (4/3)(2j − ν_P)/(2j + ν_i)`, which is the pole–zero
 factor of `theorem/ParametricResonance/ThirdOrderCore.lean`. -/
 @[tmio M, powerlib_domain] theorem sensitivity_eq (νδ νP νK : ℝ) :
-    1 - forced νδ νP νK 0 = ParametricResonance.ThirdOrder.poleZeroFactor (νδ - νP) 1 νP (2 * I) := by
+    1 - forced νδ νP νK 0 = ParametricResonance.ThirdOrder.poleZeroFactor (νδ - νP) 1
+        νP (2 * I) := by
   have hp := ParametricResonance.ThirdOrder.poleZeroFactor_hopf (d2 := νδ - νP) (a := νP)
     (one_ne_zero (α := ℝ))
   simp only [Complex.ofReal_one, mul_one] at hp
@@ -486,7 +475,8 @@ eigenvectors (`Element.norm_pump_rescale`). -/
         (ParametricResonance.Element.pump (hopfMod νδ νP νK τ (forced νδ νP νK))
           (c⁻¹ • left νδ νP νK) (c • right νP νK)) 1 =
       4 / 3 * (‖numN νδ νP νK τ‖ / ‖denD νδ νP‖) := by
-  rw [ParametricResonance.Element.normalizedPump, ParametricResonance.Element.norm_pump_rescale _ _ _ hc,
+  rw [ParametricResonance.Element.normalizedPump,
+      ParametricResonance.Element.norm_pump_rescale _ _ _ hc,
     pump_eq hνK, norm_mul, norm_neg, norm_div, norm_div]
   norm_num
   ring

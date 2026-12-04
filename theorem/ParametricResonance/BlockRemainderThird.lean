@@ -31,11 +31,11 @@ physical coordinates.
   with these blocks): positive, every multiplier inside the unit circle; negative, a multiplier
   outside, for all small `ε > 0`. For `G = H = 0` the quantity is that of
   `BlockThirdOrder.frameThird` (`N₁₁(F, 0) = 0`).
-* Cores (`averagingR3_boundary_third`): `BlockAveraging.fullR s d ω A_s A₁ B R` with
+* Cores (`averagingR3_boundary_third`): `BlockAveraging.fullN s d ω A_s A₁ B R` with
   `R ε t = R₂(t) + ε R₃(t) + ε² R₄,ε(t)`; the standard form is `ε F_z + ε² Ψ⁻¹R₂Ψ + ε³ Ψ⁻¹R₃Ψ +
   ε⁴ Ψ⁻¹R₄Ψ` (`RemainderSecond.frameConj`). Physical coordinates (`physicalR3_boundary_third`,
   `physThird`): the variational matrix `A₀c + ε(A₀' + Re{A₁ e^{jωt}}) + ε²R₂ + ε³R₃ + ε⁴R₄,ε`
-  (`BlockAveraging.physJR`) with real modal coordinates.
+  (`BlockAveraging.physJ`) with real modal coordinates.
 
 Scope.
 * Generic expansions: matrices on a finite index type with the operator `L∞` norm; continuous
@@ -61,7 +61,7 @@ not derived)"); the small-parameter (Picard–Dyson) expansion of the monodromy
 (Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic Coefficients*);
 `ThirdOrder.norm_transition_sub_third_le`, `RemainderSecond.norm_secondTerm_add_sub_le`,
 `BlockThirdOrder.frame_blocks_three`, `BlockDecoupling.block_boundary_third`,
-`BlockAveraging.transition_fullR`, `RemainderSecond.averagingR2_boundary`,
+`BlockAveraging.transition_fullN`, `RemainderSecond.averagingR2_boundary`,
 `RemainderSecond.physicalR2_boundary`.
 
 Results.
@@ -693,14 +693,14 @@ multiplier inside the unit circle and `< 0` gives a multiplier outside, for all 
   rw [heq] at h
   have hmin : 0 < min ε₁ 1 := lt_min hε₁ one_pos
   refine ⟨fun hK => ?_, fun hK => ?_⟩
-  · filter_upwards [h.1 hK, BlockAveraging.eventually_lt_nhdsGT hmin] with ε hε ⟨hε0, hε1⟩
+  · filter_upwards [h.1 hK, Ioo_mem_nhdsGT hmin] with ε hε ⟨hε0, hε1⟩
     have hεa : ε ≤ ε₁ := hε1.le.trans (min_le_left _ _)
     have hεb : ε ≤ 1 := hε1.le.trans (min_le_right _ _)
     obtain ⟨hP, hQ, hR, hS⟩ := frame_blocks_third hT hF hG hH (hW ε hε0 hεa) hMF hMG hMH
       (hMW ε hε0 hεa) hMF0 hMG0 hMH0 hMW0 E hε0 hεb
     rw [hmono ε hε0 hεa]
     exact hε _ _ _ _ hP hQ hR hS
-  · filter_upwards [h.2 hK, BlockAveraging.eventually_lt_nhdsGT hmin] with ε hε ⟨hε0, hε1⟩
+  · filter_upwards [h.2 hK, Ioo_mem_nhdsGT hmin] with ε hε ⟨hε0, hε1⟩
     have hεa : ε ≤ ε₁ := hε1.le.trans (min_le_left _ _)
     have hεb : ε ≤ 1 := hε1.le.trans (min_le_right _ _)
     obtain ⟨hP, hQ, hR, hS⟩ := frame_blocks_third hT hF hG hH (hW ε hε0 hεa) hMF hMG hMH
@@ -717,8 +717,8 @@ section Core
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 open TwoToOne (left right)
-open _root_.powerlib.ParametricResonance.NormalForm (rot)
-open BlockAveraging (fullB fullR FzcB FzcR GzcR GzR expS Psi PsiInv shiftRe shiftIm clampT)
+open Transform (rot)
+open BlockAveraging (fullN Fzc Gzc Gz expS Psi PsiInv shiftRe shiftIm clampT)
 open BlockBoundary (effSecond)
 open RemainderSecond (critIntegral frameConj)
 
@@ -726,30 +726,30 @@ set_option maxHeartbeats 1000000 in
 /-- **The monodromy of a core with an expanded remainder in its frame**: for
 `R ε t = R₂(t) + ε R₃(t) + ε² R₄,ε(t)` (continuous), `Φ = diag(−I, e^{TA_s}) Φ_z(T)` with `Φ_z` the
 transition matrix of `ż = (ε F_z + ε² Ψ⁻¹R₂Ψ + ε³ Ψ⁻¹R₃Ψ + ε⁴ Ψ⁻¹R₄,εΨ) z`
-(`F_z = BlockAveraging.FzcB`, the frame conjugates `RemainderSecond.frameConj`, `T = 2π/ω`). -/
+(`F_z = BlockAveraging.Fzc`, the frame conjugates `RemainderSecond.frameConj`, `T = 2π/ω`). -/
 @[tmio T, powerlib_foundation] theorem monodromy_fullR_frame3 (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {R₂ R₃ : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
     (hR₂ : Continuous R₂) (hR₃ : Continuous R₃) (R₄ : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (ε : ℝ) (hR₄ : Continuous (R₄ ε)) :
-    Periodic.monodromy (fullR s d ω As A B (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ε)
+    Periodic.monodromy (fullN s d ω As A B (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ε)
         (2 * Real.pi / ω) 0 =
       fromBlocks
-        (-(Periodic.monodromy (fun t => ε • FzcB s d ω (2 * Real.pi / ω) As A B t +
+        (-(Periodic.monodromy (fun t => ε • Fzc s d ω (2 * Real.pi / ω) As A B t +
           ε ^ 2 • frameConj ω (2 * Real.pi / ω) As R₂ t +
           ε ^ 3 • frameConj ω (2 * Real.pi / ω) As R₃ t +
           ε ^ 4 • frameConj ω (2 * Real.pi / ω) As (R₄ ε) t) (2 * Real.pi / ω) 0).toBlocks₁₁)
-        (-(Periodic.monodromy (fun t => ε • FzcB s d ω (2 * Real.pi / ω) As A B t +
+        (-(Periodic.monodromy (fun t => ε • Fzc s d ω (2 * Real.pi / ω) As A B t +
           ε ^ 2 • frameConj ω (2 * Real.pi / ω) As R₂ t +
           ε ^ 3 • frameConj ω (2 * Real.pi / ω) As R₃ t +
           ε ^ 4 • frameConj ω (2 * Real.pi / ω) As (R₄ ε) t) (2 * Real.pi / ω) 0).toBlocks₁₂)
         (expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t =>
-          ε • FzcB s d ω (2 * Real.pi / ω) As A B t +
+          ε • Fzc s d ω (2 * Real.pi / ω) As A B t +
           ε ^ 2 • frameConj ω (2 * Real.pi / ω) As R₂ t +
           ε ^ 3 • frameConj ω (2 * Real.pi / ω) As R₃ t +
           ε ^ 4 • frameConj ω (2 * Real.pi / ω) As (R₄ ε) t) (2 * Real.pi / ω) 0).toBlocks₂₁)
         (expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t =>
-          ε • FzcB s d ω (2 * Real.pi / ω) As A B t +
+          ε • Fzc s d ω (2 * Real.pi / ω) As A B t +
           ε ^ 2 • frameConj ω (2 * Real.pi / ω) As R₂ t +
           ε ^ 3 • frameConj ω (2 * Real.pi / ω) As R₃ t +
           ε ^ 4 • frameConj ω (2 * Real.pi / ω) As (R₄ ε) t) (2 * Real.pi / ω) 0).toBlocks₂₂) := by
@@ -759,19 +759,20 @@ transition matrix of `ż = (ε F_z + ε² Ψ⁻¹R₂Ψ + ε³ Ψ⁻¹R₃Ψ + �
     have h : ω * T / 2 = Real.pi := by rw [hTdef]; field_simp
     rw [Psi, h]
     congr 1
-    simp [rot]
+    simp [Transform.rot_eq_cos_add_sin_J]
   have hRc : Continuous ((fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ε) :=
     (hR₂.add (hR₃.const_smul ε)).add (hR₄.const_smul (ε ^ 2))
-  have hfz : (fun t => ε • FzcR s d ω T As A B (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ε t) =
-      fun t => ε • FzcB s d ω T As A B t + ε ^ 2 • frameConj ω T As R₂ t +
+  have hfz : (fun t => ε • (Fzc s d ω T As A B t + ε • Gzc ω T As (fun ε t => R₂ t + ε • R₃ t + ε ^
+      2 • R₄ ε t) ε t)) =
+      fun t => ε • Fzc s d ω T As A B t + ε ^ 2 • frameConj ω T As R₂ t +
         ε ^ 3 • frameConj ω T As R₃ t + ε ^ 4 • frameConj ω T As (R₄ ε) t := by
     funext t
-    simp only [FzcR, GzcR, GzR, frameConj, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
+    simp only [Gzc, Gz, frameConj, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
       Matrix.smul_mul, smul_add, smul_smul]
     module
-  rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullR s d ω hT.le As A B _ ε hRc,
+  rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B _ ε hRc,
     hfz, hpsiT]
-  set Φ := Periodic.transition (fun t => ε • FzcB s d ω T As A B t +
+  set Φ := Periodic.transition (fun t => ε • Fzc s d ω T As A B t +
     ε ^ 2 • frameConj ω T As R₂ t + ε ^ 3 • frameConj ω T As R₃ t +
     ε ^ 4 • frameConj ω T As (R₄ ε) t) T 0 with hΦ
   rw [Periodic.monodromy, zero_add, ← hΦ, ← fromBlocks_toBlocks Φ, fromBlocks_multiply]
@@ -779,14 +780,14 @@ transition matrix of `ż = (ε F_z + ε² Ψ⁻¹R₂Ψ + ε³ Ψ⁻¹R₃Ψ + �
 
 set_option maxHeartbeats 2000000 in
 /-- **The `n`-state core with an expanded remainder, on its first-order boundary at third
-order.** For `BlockAveraging.fullR s d ω A_s A₁ B R` with the remainder
+order.** For `BlockAveraging.fullN s d ω A_s A₁ B R` with the remainder
 `ε²(R₂(t) + ε R₃(t) + ε² R₄,ε(t))` (`R₂`, `R₃` continuous, `R₄,ε` continuous and bounded uniformly
 for `0 < ε ≤ ε₁`) on the first-order boundary `(s − a)² + (d − b)² = |g/2|²`, `s − a > 0`,
 `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, where the second-order quantity of
 `RemainderSecond.averagingR2_boundary` vanishes,
 `mixedDet(M, N_eff + ∫₀ᵀ R(−ωt/2) (R₂)₁₁ R(ωt/2) dt) = 0`
 (`M = slowFlowMatrix (s − a) (d − b) (g/2)`, `N_eff = effSecond F_z T e^{TA_s}`,
-`F_z = BlockAveraging.FzcB`): the sign of `frameThirdR F_z (Ψ⁻¹R₂Ψ) (Ψ⁻¹R₃Ψ) T e^{TA_s}`
+`F_z = BlockAveraging.Fzc`): the sign of `frameThirdR F_z (Ψ⁻¹R₂Ψ) (Ψ⁻¹R₃Ψ) T e^{TA_s}`
 (`RemainderSecond.frameConj`) decides — positive, every Floquet multiplier inside the unit
 circle; negative, Floquet instability, for all small `ε > 0`. -/
 @[tmio T, powerlib_foundation] theorem averagingR3_boundary_third {s d ω : ℝ} (hω : 0 < ω)
@@ -802,22 +803,22 @@ circle; negative, Floquet instability, for all small `ε > 0`. -/
     (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     (hmix : mixedDet (slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
           (Element.pump A.toBlocks₁₁ left right / 2))
-        (effSecond (FzcB s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
+        (effSecond (Fzc s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
           (expS As (2 * Real.pi / ω)) + critIntegral ω (2 * Real.pi / ω) R₂) = 0) :
-    (0 < frameThirdR (FzcB s d ω (2 * Real.pi / ω) As A B) (frameConj ω (2 * Real.pi / ω) As R₂)
+    (0 < frameThirdR (Fzc s d ω (2 * Real.pi / ω) As A B) (frameConj ω (2 * Real.pi / ω) As R₂)
         (frameConj ω (2 * Real.pi / ω) As R₃) (2 * Real.pi / ω) (expS As (2 * Real.pi / ω)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (fullR s d ω As A B (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ε)
+        (Periodic.monodromy (fullN s d ω As A B (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ε)
           (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-      (frameThirdR (FzcB s d ω (2 * Real.pi / ω) As A B) (frameConj ω (2 * Real.pi / ω) As R₂)
+      (frameThirdR (Fzc s d ω (2 * Real.pi / ω) As A B) (frameConj ω (2 * Real.pi / ω) As R₂)
           (frameConj ω (2 * Real.pi / ω) As R₃) (2 * Real.pi / ω) (expS As (2 * Real.pi / ω)) <
           0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
-          (fullR s d ω As A B (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ε)
+          (fullN s d ω As A B (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ε)
           (2 * Real.pi / ω)) := by
   set T := 2 * Real.pi / ω with hTdef
   have hT : 0 < T := by positivity
-  obtain ⟨MF, hMF0, hMF⟩ := BlockAveraging.exists_bound_FzcB s d ω hT.le As A B
+  obtain ⟨MF, hMF0, hMF⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
   obtain ⟨CP, hCP0, hCP⟩ := BlockAveraging.exists_bound_psi ω As T
   obtain ⟨C2, hC2⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
     hR₂.continuousOn
@@ -838,7 +839,7 @@ circle; negative, Floquet instability, for all small `ε > 0`. -/
   have hW : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ t, ‖frameConj ω T As (R₄ ε) t‖ ≤ MW := fun ε h0 h1 t =>
     RemainderSecond.norm_frameConj_le ω As hT.le hCP0 hCP
       (fun t _ => (hR₄b ε h0 h1 t).trans (le_max_left _ _)) t
-  have hF11 := BlockAveraging.average_toBlocks₁₁_B s d hω As A B
+  have hF11 := BlockAveraging.average_toBlocks₁₁ s d hω As A B
   have hdet : (slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
       (Element.pump A.toBlocks₁₁ left right / 2)).det = 0 := by
     rw [det_slowFlowMatrix, ← hb]; ring
@@ -848,7 +849,7 @@ circle; negative, Floquet instability, for all small `ε > 0`. -/
   have hG11 := RemainderSecond.integral_frameConj_toBlocks₁₁ ω hT.le As hR₂
   rw [← hF11] at hdet htr hmix
   rw [← hG11] at hmix
-  exact frame_boundary_thirdR hT hε₁ (BlockAveraging.continuous_FzcB s d ω T As A B)
+  exact frame_boundary_thirdR hT hε₁ (BlockAveraging.continuous_Fzc s d ω T As A B)
     (RemainderSecond.continuous_frameConj ω T As hR₂)
     (RemainderSecond.continuous_frameConj ω T As hR₃)
     (fun ε h0 h1 => RemainderSecond.continuous_frameConj ω T As (hR₄c ε h0 h1))
@@ -863,18 +864,19 @@ section Physical
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
-open TwoToOne (base left right)
-open BlockAveraging (fullR FzcB expS physJR physLeft physRight shiftRe shiftIm)
+open TwoToOne (left right)
+open Transform (complexSymm)
+open BlockAveraging (fullN Fzc expS physJ physLeft physRight shiftRe shiftIm)
 open BlockBoundary (effSecond)
 open RemainderSecond (critIntegral frameConj)
 
 /-- **The third-order decisive quantity of a physical variational matrix**
 `A₀c + ε(A₀' + Re{A₁ e^{jωt}}) + ε²R₂(t) + ε³R₃(t) + O(ε⁴)` with real modal coordinates `P`, `Q`:
-`frameThirdR` of the modal standard form `FzcB 0 0 ω T A_s (Q A₁ P) (Q A₀' P)` with the frame
+`frameThirdR` of the modal standard form `Fzc 0 0 ω T A_s (Q A₁ P) (Q A₀' P)` with the frame
 conjugates of `Q R₂ P` and `Q R₃ P` and `E = e^{TA_s}`, `T = 2π/ω`. -/
 def physThird (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)
     (ω : ℝ) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (R₂ R₃ : ℝ → Matrix X X ℝ) : ℝ :=
-  frameThirdR (FzcB 0 0 ω (2 * Real.pi / ω) As
+  frameThirdR (Fzc 0 0 ω (2 * Real.pi / ω) As
       (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P))
     (frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₂ t * P))
     (frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₃ t * P)) (2 * Real.pi / ω)
@@ -882,39 +884,40 @@ def physThird (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) 
 
 /-- **Physical coordinates in the frame.** For the variational matrix
 `A₀c + ε(A₀' + Re{A₁ e^{jωt}}) + ε²(R₂(t) + ε R₃(t) + ε² R₄,ε(t))` with real modal coordinates
-`Q A₀c P = diag(base(0, ω/2), A_s)`, the monodromy in modal coordinates is the frame monodromy
+`Q A₀c P = diag(complexSymm(0, ω/2), A_s)`, the monodromy in modal coordinates is the frame
+monodromy
 `Q Φ P = diag(−I, e^{TA_s}) Φ_z(T)` of `ż = (εF + ε²G + ε³H + ε⁴W_ε) z` with
-`F = FzcB 0 0 ω T A_s (Q A₁ P) (Q A₀' P)`, `G`, `H`, `W_ε` the frame conjugates of `Q R₂ P`,
+`F = Fzc 0 0 ω T A_s (Q A₁ P) (Q A₀' P)`, `G`, `H`, `W_ε` the frame conjugates of `Q R₂ P`,
 `Q R₃ P`, `Q R₄,ε P` (`T = 2π/ω`). -/
 @[tmio T, powerlib_foundation] theorem physical_monodromy_frame3 {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
-    (hA0 : Q * A0c * P = fromBlocks (base 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
     (A1 : Matrix X X ℂ) {R₂ R₃ : ℝ → Matrix X X ℝ} (hR₂ : Continuous R₂) (hR₃ : Continuous R₃)
     (R₄ : ℝ → ℝ → Matrix X X ℝ) (ε : ℝ) (hR₄ : Continuous (R₄ ε)) :
-    Q * Periodic.monodromy (physJR A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ω ε)
+    Q * Periodic.monodromy (physJ A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ω ε)
         (2 * Real.pi / ω) 0 * P =
       fromBlocks
-        (-(Periodic.monodromy (fun t => ε • FzcB 0 0 ω (2 * Real.pi / ω) As
+        (-(Periodic.monodromy (fun t => ε • Fzc 0 0 ω (2 * Real.pi / ω) As
             (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) t +
           ε ^ 2 • frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₂ t * P) t +
           ε ^ 3 • frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₃ t * P) t +
           ε ^ 4 • frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₄ ε t * P) t)
           (2 * Real.pi / ω) 0).toBlocks₁₁)
-        (-(Periodic.monodromy (fun t => ε • FzcB 0 0 ω (2 * Real.pi / ω) As
+        (-(Periodic.monodromy (fun t => ε • Fzc 0 0 ω (2 * Real.pi / ω) As
             (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) t +
           ε ^ 2 • frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₂ t * P) t +
           ε ^ 3 • frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₃ t * P) t +
           ε ^ 4 • frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₄ ε t * P) t)
           (2 * Real.pi / ω) 0).toBlocks₁₂)
-        (expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t => ε • FzcB 0 0 ω
+        (expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t => ε • Fzc 0 0 ω
             (2 * Real.pi / ω) As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
             (Q * A0' * P) t +
           ε ^ 2 • frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₂ t * P) t +
           ε ^ 3 • frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₃ t * P) t +
           ε ^ 4 • frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₄ ε t * P) t)
           (2 * Real.pi / ω) 0).toBlocks₂₁)
-        (expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t => ε • FzcB 0 0 ω
+        (expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t => ε • Fzc 0 0 ω
             (2 * Real.pi / ω) As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
             (Q * A0' * P) t +
           ε ^ 2 • frameConj ω (2 * Real.pi / ω) As (fun t => Q * R₂ t * P) t +
@@ -933,25 +936,25 @@ def physThird (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) 
         ε ^ 2 • (fun ε t => Q * R₄ ε t * P) ε t := by
     funext ε t
     simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
-  have hfun : physJR A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ω ε =
-      fun t => P * fullR 0 0 ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+  have hfun : physJ A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ω ε =
+      fun t => P * fullN 0 0 ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
         (Q * A0' * P) (fun ε t => (fun t => Q * R₂ t * P) t + ε • (fun t => Q * R₃ t * P) t +
           ε ^ 2 • (fun ε t => Q * R₄ ε t * P) ε t) ε t * Q :=
-    funext fun t => by rw [BlockAveraging.physJR_eq hPQ hA0 A0' A1 _ ε t, ← hrem]
+    funext fun t => by rw [BlockAveraging.physJ_eq hPQ hA0 A0' A1 _ ε t, ← hrem]
   have hRc : Continuous ((fun ε t => (fun t => Q * R₂ t * P) t +
       ε • (fun t => Q * R₃ t * P) t + ε ^ 2 • (fun ε t => Q * R₄ ε t * P) ε t) ε) :=
     (hR₂'.add (hR₃'.const_smul ε)).add (hR₄'.const_smul (ε ^ 2))
   have hQPM : ∀ M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ, Q * (P * M * Q) * P = M := fun M => by
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hQP, Matrix.one_mul, Matrix.mul_assoc, hQP,
       Matrix.mul_one]
-  have hmono : Periodic.monodromy (physJR A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t +
-      ε ^ 2 • R₄ ε t) ω ε) (2 * Real.pi / ω) 0 = P * Periodic.monodromy (fullR 0 0 ω As
+  have hmono : Periodic.monodromy (physJ A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t +
+      ε ^ 2 • R₄ ε t) ω ε) (2 * Real.pi / ω) 0 = P * Periodic.monodromy (fullN 0 0 ω As
         (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)
         (fun ε t => (fun t => Q * R₂ t * P) t + ε • (fun t => Q * R₃ t * P) t +
           ε ^ 2 • (fun ε t => Q * R₄ ε t * P) ε t) ε) (2 * Real.pi / ω) 0 * Q := by
     simp only [Periodic.monodromy, zero_add]
     rw [hfun]
-    exact BlockAveraging.transition_conj (BlockAveraging.continuous_fullR _ _ _ _ _ _ _ _ hRc)
+    exact BlockAveraging.transition_conj (BlockAveraging.continuous_fullN _ _ _ _ _ _ _ _ hRc)
       hPQ hQP hT
   rw [hmono, hQPM]
   exact monodromy_fullR_frame3 0 0 hω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
@@ -959,9 +962,10 @@ def physThird (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) 
 
 set_option maxHeartbeats 2000000 in
 /-- **Physical coordinates: the first-order boundary at third order.** For the variational matrix
-`A₀c + ε(A₀' + Re{A₁ e^{jωt}}) + ε²(R₂(t) + ε R₃(t) + ε² R₄,ε(t))` (`BlockAveraging.physJR`;
+`A₀c + ε(A₀' + Re{A₁ e^{jωt}}) + ε²(R₂(t) + ε R₃(t) + ε² R₄,ε(t))` (`BlockAveraging.physJ`;
 `R₂`, `R₃` continuous, `R₄,ε` continuous and bounded uniformly in small `ε`) with real modal
-coordinates `Q A₀c P = diag(base(0, ω/2), A_s)`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, on the first-order
+coordinates `Q A₀c P = diag(complexSymm(0, ω/2), A_s)`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, on the
+first-order
 boundary `|λ₁| = |g/2|`, `Re λ₁ < 0` (`λ₁ = u A₀' r`, `g = u A₁ r̄`), where the second-order
 quantity of `RemainderSecond.physicalR2_boundary` vanishes,
 `mixedDet(M, N_eff + ∫₀ᵀ R(−ωt/2) (Q R₂ P)₁₁ R(ωt/2) dt) = 0`: the sign of
@@ -970,7 +974,7 @@ circle; negative, Floquet instability, for all small `ε > 0`. -/
 @[tmio T, powerlib_foundation] theorem physicalR3_boundary_third {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
-    (hA0 : Q * A0c * P = fromBlocks (base 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
     (A1 : Matrix X X ℂ) {R₂ R₃ : ℝ → Matrix X X ℝ} {R₄ : ℝ → ℝ → Matrix X X ℝ} {ε₁ CR : ℝ}
     (hε₁ : 0 < ε₁) (hR₂ : Continuous R₂) (hR₃ : Continuous R₃)
     (hR₄c : ∀ ε, 0 < ε → ε ≤ ε₁ → Continuous (R₄ ε))
@@ -982,17 +986,17 @@ circle; negative, Floquet instability, for all small `ε > 0`. -/
     (hmix : mixedDet (slowFlowMatrix (-(physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re)
           (-(physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).im)
           (physLeft Q ⬝ᵥ (A1 *ᵥ star (physRight P)) / 2))
-        (effSecond (FzcB 0 0 ω (2 * Real.pi / ω) As
+        (effSecond (Fzc 0 0 ω (2 * Real.pi / ω) As
             (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P))
           (2 * Real.pi / ω) (expS As (2 * Real.pi / ω)) +
           critIntegral ω (2 * Real.pi / ω) (fun t => Q * R₂ t * P)) = 0) :
     (0 < physThird P Q As ω A0' A1 R₂ R₃ →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
-        (Periodic.monodromy (physJR A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ω ε)
+        (Periodic.monodromy (physJ A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ω ε)
           (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (physThird P Q As ω A0' A1 R₂ R₃ < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
-          (physJR A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ω ε)
+          (physJ A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ω ε)
           (2 * Real.pi / ω)) := by
   set B := Q * A0' * P with hBd
   set Am := Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ) with hAm
@@ -1031,30 +1035,30 @@ circle; negative, Floquet instability, for all small `ε > 0`. -/
   have hcore := averagingR3_boundary_third (s := 0) (d := 0) hω As Am B hε₁ hR₂' hR₃' hR₄c'
     hR₄b' hs' hb' hρ hmix
   have hT : 0 ≤ 2 * Real.pi / ω := by positivity
-  have hfun : ∀ ε, physJR A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ω ε =
-      fun t => P * fullR 0 0 ω As Am B (fun ε t => (fun t => Q * R₂ t * P) t +
+  have hfun : ∀ ε, physJ A0c A0' A1 (fun ε t => R₂ t + ε • R₃ t + ε ^ 2 • R₄ ε t) ω ε =
+      fun t => P * fullN 0 0 ω As Am B (fun ε t => (fun t => Q * R₂ t * P) t +
         ε • (fun t => Q * R₃ t * P) t + ε ^ 2 • (fun ε t => Q * R₄ ε t * P) ε t) ε t * Q :=
-    fun ε => funext fun t => by rw [BlockAveraging.physJR_eq hPQ hA0 A0' A1 _ ε t, ← hrem]
+    fun ε => funext fun t => by rw [BlockAveraging.physJ_eq hPQ hA0 A0' A1 _ ε t, ← hrem]
   refine ⟨fun hK => ?_, fun hK => ?_⟩
-  · filter_upwards [hcore.1 hK, BlockAveraging.eventually_lt_nhdsGT hε₁] with ε hε ⟨hε0, hεe⟩
+  · filter_upwards [hcore.1 hK, Ioo_mem_nhdsGT hε₁] with ε hε ⟨hε0, hεe⟩
     intro μ v hv hμ
     have hRc : Continuous ((fun ε t => (fun t => Q * R₂ t * P) t +
         ε • (fun t => Q * R₃ t * P) t + ε ^ 2 • (fun ε t => Q * R₄ ε t * P) ε t) ε) :=
       (hR₂'.add (hR₃'.const_smul ε)).add ((hR₄c' ε hε0 hεe.le).const_smul (ε ^ 2))
     rw [hfun, Periodic.monodromy, zero_add, BlockAveraging.transition_conj
-      (BlockAveraging.continuous_fullR _ _ _ _ _ _ _ _ hRc) hPQ hQP hT] at hμ
+      (BlockAveraging.continuous_fullN _ _ _ _ _ _ _ _ hRc) hPQ hQP hT] at hμ
     obtain ⟨hw, hw'⟩ := BlockAveraging.eig_conj hPQ hQP hv hμ
     exact hε μ _ hw (by rw [Periodic.monodromy, zero_add]; exact hw')
-  · filter_upwards [hcore.2 hK, BlockAveraging.eventually_lt_nhdsGT hε₁] with ε hε ⟨hε0, hεe⟩
+  · filter_upwards [hcore.2 hK, Ioo_mem_nhdsGT hε₁] with ε hε ⟨hε0, hεe⟩
     obtain ⟨ρ, hρ, hn1⟩ := hε
     refine ⟨ρ, ?_, hn1⟩
     have hRc : Continuous ((fun ε t => (fun t => Q * R₂ t * P) t +
         ε • (fun t => Q * R₃ t * P) t + ε ^ 2 • (fun ε t => Q * R₄ ε t * P) ε t) ε) :=
       (hR₂'.add (hR₃'.const_smul ε)).add ((hR₄c' ε hε0 hεe.le).const_smul (ε ^ 2))
     rw [hfun, Periodic.monodromy, zero_add, BlockAveraging.transition_conj
-      (BlockAveraging.continuous_fullR _ _ _ _ _ _ _ _ hRc) hPQ hQP hT]
+      (BlockAveraging.continuous_fullN _ _ _ _ _ _ _ _ hRc) hPQ hQP hT]
     rw [Periodic.monodromy, zero_add] at hρ
-    exact BlockAveraging.spectrum_conj hQP hρ
+    rw [BlockAveraging.spectrum_conj hPQ hQP]; exact hρ
 
 end Physical
 

@@ -1,33 +1,31 @@
 import theorem.GridTiedConverter.GFL.Parametric.AngleModulation
-import theorem.Criteria.Hurwitz2
-import theorem.ParametricResonance.SmoothOrbitStability
 
-/-! # GFL converter under a 2:1 grid-angle variation: explicit Hopf conditions and Floquet multipliers
+/-! # GFL converter under a 2:1 grid-angle variation: explicit Hopf conditions and modal data
 
 `GFL.Parametric.AngleModulation` gives the forced response, `A₁(ω_p)` and the modal contributions of
 the grid-following converter. Here the selected DVC mode is placed at a Hopf point of `A₀`,
 `λ = ±jΩ`, with the decay and detuning of the source entering at order `ε` through `εA₀'`. This is
-the distinguished limit in which the source's first-order averaging (pp. 26–27) is exact. Under
-the drive `θ_g = θ_{g0} + ε cos 2Ωt`, the end-to-end theorems give the Floquet multipliers of the
-actual forced orbit:
+the distinguished limit in which the source's first-order averaging (pp. 26–27) is exact. The
+spectral data below give the modal coordinates of the end-to-end theorems
+(`GFL.Parametric.PortModulation`; the angle drive `θ_g = θ_{g0} + ε cos 2Ωt` is the grid source
+`(v̂, θ̂) = (0, 1)`, whose field is `afield`, `GridModulation.gfield_src_angle`):
 * `|g_m/2| < |λ₁|` (`λ₁ = l A₀' r`) gives stability;
 * `|λ₁| < |g_m/2|` gives parametric instability.
 
 All eigen-data are explicit:
 * the right eigenvector `r(s) = (1, s/(k_p s + k_i), sA₃₁/L_dc(s), A₃₁/L_dc(s))`;
 * the left eigenvector `l(s)`, normalized by `s L_dc(s)/D'(s)`;
-* every eigenvalue is a root of `D_GFL`;
-* under the Hopf conditions, `D_GFL(s) = (s² + Ω²)(s² + a₃ s + a₂ − Ω²)`.
+* every eigenvalue is a root of `D_GFL` (`Criteria.det_characteristicMatrix_eq_zero_of_eigenpair`);
+* under the Hopf conditions, `D_GFL(s) = (s² + Ω²)(s² + a₃ s + a₂ − Ω²)`
+  (`Criteria.quartic_hopf_re_neg`, `ForcedOrbit.quartic_hopf_facts`).
 
 Model boundary.
 * The field `afield` of `GFL.Parametric.AngleModulation` at the operating point
-  (`V₀ sin δ₀ = X_g i_{d0}`), in the absolute PLL angle. `shift_solution` carries the orbit back
-  to `δ = θ_PLL − θ_g`; `matX_afield` identifies the variational matrices.
+  (`V₀ sin δ₀ = X_g i_{d0}`), in the absolute PLL angle.
 * Explicit conditions:
   * the Hopf conditions `a₁ = a₃Ω²` and `a₀ = (a₂ − Ω²)Ω²`;
   * `a₃ > 0` and `a₂ > Ω²`;
   * `L_dc(jΩ) ≠ 0` (automatic with coupling, `Ldc_ne_of_Dg`), `k_{i,PLL} ≠ 0` and `C ≠ 0`.
-* The damping and detuning of order `ε` are a constant real `A₀'` (`SmoothForcedOrbit`).
 
 Source: slides "Hidden Instability of Grid-Following Converters Under Small Grid Angle
 Variations" (KTH, 2026-11-27), pp. 19–27, 30.
@@ -35,10 +33,11 @@ Variations" (KTH, 2026-11-27), pp. 19–27, 30.
 Results.
 * `gright`, `glv`, `Dgd`, `gleft`, `hasDerivAt_Dg`, `gright_res`, `gright_eig`, `glv_res`,
   `gleft_eig`, `glv_gright`, `gleft_gright` — the eigenvectors and `l r = 1`.
-* `geig_Dg`, `geig_span`, `Dg_factor`, `ghopf_facts`, `geig_stable`, `Ldc_ne_of_Dg`, `gspectral` —
-  the spectrum at the Hopf point.
-* `orbit_gfl_hopf_stable`, `orbit_gfl_hopf_unstable`, `orbit_gfl_hopf_exp_stable` — end-to-end,
-  with the pump `g_m = l A₁(z⁽¹⁾(2jΩ)) r̄` of the source in closed form (`gA1`, `zc`).
+* `geig_span`, `geig_stable`, `Ldc_ne_of_Dg` — the spectrum at the Hopf point: `jΩ` is
+  geometrically simple and the other modes are stable.
+* `hopf_modal` — the modal coordinates of `±jΩ` with a contracting stable block
+  (`ForcedOrbit.stable_modal_of_hurwitz`) and `D_GFL(2jΩ) ≠ 0`: the modal premise of the
+  end-to-end theorems.
 
 Corrections.
 None.
@@ -51,7 +50,6 @@ noncomputable section
 namespace powerlib.GFL.Parametric.AngleModulation
 open Complex Matrix Filter Topology
 open powerlib.ParametricResonance
-open powerlib.ParametricResonance.ForcedOrbit (matX smJ)
 
 namespace Params
 variable (p : Params)
@@ -85,7 +83,8 @@ def gleft (s : ℂ) : Fin 4 → ℂ := (s * p.Ldc s / p.Dgd s) • p.glv s
   simp [Dgd]
   ring
 
-/-- Off the characteristic polynomial, `A₀ r − s r = −D(s)/((k_p s + k_i)L_dc(s)) (k_p, 1, 0, 0)`. -/
+/-- Off the characteristic polynomial, `A₀ r − s r = −D(s)/((k_p s + k_i)L_dc(s)) (k_p, 1, 0, 0)`.
+-/
 @[tmio M, powerlib_domain] theorem gright_res {s : ℂ} (hC : p.C ≠ 0)
     (hk : (p.kp : ℂ) * s + p.ki ≠ 0) (hL : p.Ldc s ≠ 0) :
     p.A0.map (algebraMap ℝ ℂ) *ᵥ p.gright s =
@@ -139,13 +138,6 @@ def gleft (s : ℂ) : Fin 4 → ℂ := (s * p.Ldc s / p.Dgd s) • p.glv s
 
 /-! ### Spectrum -/
 
-/-- Every eigenvalue of `A₀` is a root of `D_GFL`. -/
-@[tmio M, powerlib_domain] theorem geig_Dg {μ : ℂ} {v : Fin 4 → ℂ} (hv : v ≠ 0)
-    (he : p.A0.map (algebraMap ℝ ℂ) *ᵥ v = μ • v) : p.Dg μ = 0 := by
-  rw [← p.det_sub_A0]
-  refine Matrix.exists_mulVec_eq_zero_iff.1 ⟨v, hv, ?_⟩
-  rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, he, sub_self]
-
 /-- Where `k_p s + k_i ≠ 0`, `L_dc(s) ≠ 0`, the eigenspace of `s` is spanned by `r(s)`. -/
 @[tmio M, powerlib_domain] theorem geig_span {s : ℂ} (hC : p.C ≠ 0)
     (hk : (p.kp : ℂ) * s + p.ki ≠ 0) (hL : p.Ldc s ≠ 0) {v : Fin 4 → ℂ}
@@ -178,67 +170,18 @@ def gleft (s : ℂ) : Fin 4 → ℂ := (s * p.Ldc s / p.Dgd s) • p.glv s
     ring
   · simp [gright, h3]
 
-/-- Under the two Hopf conditions `a₁ = a₃Ω²`, `a₀ = (a₂ − Ω²)Ω²` the characteristic polynomial is
-`(s² + Ω²)(s² + a₃ s + a₂ − Ω²)`. -/
-@[tmio M, powerlib_domain] theorem Dg_factor {Ω : ℝ} (hA : p.da1 = p.da3 * Ω ^ 2)
-    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (s : ℂ) :
-    p.Dg s = (s ^ 2 + Ω ^ 2) * (s ^ 2 + p.da3 * s + (p.da2 - Ω ^ 2)) := by
-  rw [p.Dg_eq]
-  have hA' : (p.da1 : ℂ) = p.da3 * Ω ^ 2 := by exact_mod_cast hA
-  have hB' : (p.da0 : ℂ) = (p.da2 - Ω ^ 2) * Ω ^ 2 := by exact_mod_cast hB
-  linear_combination s * hA' + hB'
-
-/-- The Hopf facts: `D(jΩ) = 0`, `D'(jΩ) = 2jΩ(a₂ − 2Ω² + j a₃Ω) ≠ 0`, `D(2jΩ) ≠ 0`. -/
-@[tmio M, powerlib_domain] theorem ghopf_facts {Ω : ℝ} (hΩ : Ω ≠ 0) (hA : p.da1 = p.da3 * Ω ^ 2)
-    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) :
-    p.Dg (Ω * I) = 0 ∧ p.Dgd (Ω * I) ≠ 0 ∧ p.Dg (((2 * Ω : ℝ) : ℂ) * I) ≠ 0 := by
-  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
-  refine ⟨?_, ?_, ?_⟩
-  · rw [p.Dg_factor hA hB]
-    have : (Ω * I) ^ 2 + (Ω : ℂ) ^ 2 = 0 := by linear_combination (Ω : ℂ) ^ 2 * Complex.I_sq
-    rw [this, zero_mul]
-  · intro h
-    have hA' : (p.da1 : ℂ) = p.da3 * Ω ^ 2 := by exact_mod_cast hA
-    have hre : (p.Dgd (Ω * I)).re = -2 * p.da3 * Ω ^ 2 := by
-      simp only [Dgd]
-      rw [hA']
-      simp [pow_succ, Complex.mul_im, Complex.mul_re]
-      ring
-    rw [h, Complex.zero_re] at hre
-    have : 0 < 2 * p.da3 * Ω ^ 2 := by positivity
-    linarith
-  · rw [p.Dg_factor hA hB]
-    refine mul_ne_zero ?_ ?_
-    · have : (((2 * Ω : ℝ) : ℂ) * I) ^ 2 + (Ω : ℂ) ^ 2 = -3 * (Ω : ℂ) ^ 2 := by
-        push_cast; linear_combination 4 * (Ω : ℂ) ^ 2 * Complex.I_sq
-      rw [this]
-      exact mul_ne_zero (by norm_num) (pow_ne_zero 2 hΩc)
-    · intro h
-      have him : ((((2 * Ω : ℝ) : ℂ) * I) ^ 2 + p.da3 * (((2 * Ω : ℝ) : ℂ) * I) +
-          (p.da2 - Ω ^ 2)).im = 2 * Ω * p.da3 := by
-        simp [pow_two, Complex.mul_im, Complex.mul_re]
-        ring
-      rw [h, Complex.zero_im] at him
-      rcases mul_eq_zero.1 him.symm with h1 | h1
-      · exact hΩ (by linarith)
-      · linarith
-
 /-- Under the Hopf conditions and `a₃ > 0`, `a₂ > Ω²`, every eigenvalue of `A₀` other than `±jΩ`
-has negative real part. -/
-@[tmio M, powerlib_domain] theorem geig_stable {Ω : ℝ} (hA : p.da1 = p.da3 * Ω ^ 2)
-    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) (hq : 0 < p.da2 - Ω ^ 2)
-    (μ : ℂ) (v : Fin 4 → ℂ) (hv : v ≠ 0) (he : p.A0.map (algebraMap ℝ ℂ) *ᵥ v = μ • v)
-    (h1 : μ ≠ Ω * I) (h2 : μ ≠ -(Ω * I)) : μ.re < 0 := by
-  have hP := p.geig_Dg hv he
-  rw [p.Dg_factor hA hB] at hP
-  rcases mul_eq_zero.1 hP with h | h
-  · exfalso
-    have h' : (μ - Ω * I) * (μ + Ω * I) = 0 := by
-      linear_combination h - (Ω : ℂ) ^ 2 * Complex.I_sq
-    rcases mul_eq_zero.1 h' with h'' | h''
-    · exact h1 (sub_eq_zero.1 h'')
-    · exact h2 (eq_neg_of_add_eq_zero_left h'')
-  · exact (Criteria.quadratic_roots_re_neg_iff _ _).2 ⟨h3, hq⟩ μ (by push_cast; exact h)
+has negative real part: it is a root of `D_GFL` (`Criteria.quartic_hopf_re_neg`). -/
+@[tmio M, powerlib_domain] theorem geig_stable (hsd : p.V0 * Real.sin p.δ0 = p.Xg * p.id0)
+    {Ω : ℝ} (hA : p.da1 = p.da3 * Ω ^ 2) (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3)
+    (hq : 0 < p.da2 - Ω ^ 2) (μ : ℂ) (v : Fin 4 → ℂ) (hv : v ≠ 0)
+    (he : p.A0.map (algebraMap ℝ ℂ) *ᵥ v = μ • v) (h1 : μ ≠ Ω * I) (h2 : μ ≠ -(Ω * I)) :
+    μ.re < 0 := by
+  have hP : p.Dg μ = 0 := by
+    rw [← p.det_characteristicMatrix_A0 hsd]
+    exact Criteria.det_characteristicMatrix_eq_zero_of_eigenpair _ hv he
+  rw [p.Dg_eq] at hP
+  exact Criteria.quartic_hopf_re_neg hA hB h3 hq hP h1 h2
 
 /-- `L_dc(jΩ) ≠ 0` follows from `D(jΩ) = 0` when the PLL–DVC coupling is present. -/
 @[tmio M, powerlib_domain] theorem Ldc_ne_of_Dg {Ω : ℝ} (hG : p.Gam ≠ 0)
@@ -255,158 +198,39 @@ has negative real part. -/
     exact hkiv this
 
 
-/-- The spectral data of `A₀` at a Hopf point, from explicit conditions: `r(jΩ)`, `l(jΩ)` are the
-eigenvectors of `jΩ` with `l r = 1`, the eigenspace is spanned by `r(jΩ)`, and every other
-eigenvalue has negative real part. -/
-@[tmio M, powerlib_domain] theorem gspectral {Ω : ℝ} (hC : p.C ≠ 0) (hΩ : Ω ≠ 0)
-    (hki : p.ki ≠ 0) (hL : p.Ldc (Ω * I) ≠ 0) (hA : p.da1 = p.da3 * Ω ^ 2)
-    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) (hq : 0 < p.da2 - Ω ^ 2) :
-    p.A0.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I) = ((Ω : ℂ) * I) • p.gright (Ω * I) ∧
-      p.gleft (Ω * I) ᵥ* p.A0.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • p.gleft (Ω * I) ∧
-      p.gleft (Ω * I) ⬝ᵥ p.gright (Ω * I) = 1 ∧
-      (∀ v : Fin 4 → ℂ, p.A0.map (algebraMap ℝ ℂ) *ᵥ v = ((Ω : ℂ) * I) • v →
-        v = (p.gleft (Ω * I) ⬝ᵥ v) • p.gright (Ω * I)) ∧
-      ∀ (μ : ℂ) (v : Fin 4 → ℂ), v ≠ 0 → p.A0.map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
-        μ ≠ (Ω : ℂ) * I → μ ≠ -((Ω : ℂ) * I) → μ.re < 0 := by
-  have hs : (Ω : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast hΩ) I_ne_zero
+/-- The modal data of `A₀` at a Hopf point, from explicit conditions: `r(jΩ)`, `l(jΩ)` are the
+eigenvectors of `jΩ` with `l r = 1`, the eigenspace is spanned by `r(jΩ)` and every other
+eigenvalue has negative real part, so `ForcedOrbit.stable_modal_of_hurwitz` gives modal
+coordinates with a contracting stable block over the pump period; and `D_GFL(2jΩ) ≠ 0`
+(`ForcedOrbit.quartic_hopf_facts`). -/
+@[tmio M, powerlib_domain] theorem hopf_modal (hsd : p.V0 * Real.sin p.δ0 = p.Xg * p.id0)
+    {Ω : ℝ} (hΩ : 0 < Ω) (hC : p.C ≠ 0) (hki : p.ki ≠ 0) (hL : p.Ldc (Ω * I) ≠ 0)
+    (hA : p.da1 = p.da3 * Ω ^ 2) (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3)
+    (hq : 0 < p.da2 - Ω ^ 2) :
+    (∃ (P : Matrix (Fin 4) (Fin 2 ⊕ Fin 2) ℝ) (Q : Matrix (Fin 2 ⊕ Fin 2) (Fin 4) ℝ)
+      (As : Matrix (Fin 2) (Fin 2) ℝ), P * Q = 1 ∧ Q * P = 1 ∧
+      Q * p.A0 * P = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
+      BlockAveraging.physLeft Q = p.gleft (Ω * I) ∧
+      BlockAveraging.physRight P = p.gright (Ω * I) ∧
+      spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / (2 * Ω))).map
+        (algebraMap ℝ ℂ)) < 1) ∧
+      p.Dg (((2 * Ω : ℝ) : ℂ) * I) ≠ 0 := by
+  have hs : (Ω : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast hΩ.ne') I_ne_zero
   have hk : (p.kp : ℂ) * (Ω * I) + p.ki ≠ 0 := by
     intro h
     have := congrArg Complex.re h
     simp at this
     exact hki this
-  obtain ⟨hD, hd, -⟩ := p.ghopf_facts hΩ hA hB h3
+  obtain ⟨hD, hd, hD2⟩ :=
+    ForcedOrbit.quartic_hopf_facts p.Dg_eq (fun _ => rfl) hΩ.ne' h3.ne' hA hB
   have hur := p.gleft_gright hC hs hk hL hD hd
-  refine ⟨p.gright_eig hC hk hL hD, p.gleft_eig hC hs hL hD, hur, fun v hv => ?_,
-    fun μ v hv he h1 h2 => p.geig_stable hA hB h3 hq μ v hv he h1 h2⟩
+  refine ⟨ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne'
+    (p.gright_eig hC hk hL hD) (p.gleft_eig hC hs hL hD) hur (fun v hv => ?_)
+    (fun μ v hv he h1 h2 => p.geig_stable hsd hA hB h3 hq μ v hv he h1 h2) (by positivity),
+    by push_cast; exact hD2⟩
   obtain ⟨a, ha⟩ : ∃ a : ℂ, v = a • p.gright (Ω * I) := ⟨_, p.geig_span hC hk hL hv⟩
   subst ha
   rw [dotProduct_smul, hur, smul_eq_mul, mul_one]
-
-/-- The GFL converter under the grid-angle variation `θ_g = θ_{g0} + ε cos 2Ωt`, end-to-end,
-stability. At a Hopf point of `A₀` (`a₁ = a₃Ω²`, `a₀ = (a₂ − Ω²)Ω²`, `a₃ > 0`, `a₂ > Ω²`,
-`L_dc(jΩ) ≠ 0`, `k_{i,PLL} ≠ 0`) with the damping and detuning `εA₀'`, `Re λ₁ < 0` and
-`|g_m/2| < |λ₁|` (`λ₁ = l A₀' r`, `g_m = l A₁(z⁽¹⁾(2jΩ)) r̄`) give, for all small `ε > 0`, the
-forced orbit with all Floquet multipliers inside the unit circle. -/
-@[tmio M, powerlib_domain] theorem orbit_gfl_hopf_stable
-    (hsd : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) {Ω : ℝ} (hΩ : 0 < Ω) (hC : p.C ≠ 0)
-    (hki : p.ki ≠ 0) (hL : p.Ldc (Ω * I) ≠ 0) (hA : p.da1 = p.da3 * Ω ^ 2)
-    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) (hq : 0 < p.da2 - Ω ^ 2)
-    (A0' : Matrix (Fin 4) (Fin 4) ℝ)
-    (hs : (p.gleft (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I))).re < 0)
-    (hg : ‖p.gleft (Ω * I) ⬝ᵥ (p.gA1 (p.zc (((2 * Ω : ℝ) : ℂ) * I)) *ᵥ
-        star (p.gright (Ω * I))) / 2‖ ^ 2 <
-      ‖p.gleft (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I))‖ ^ 2) :
-    ∃ k, 0 ≤ k ∧
-      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
-        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (p.afield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
-          ε * (1 * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
-        (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (p.afield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
-          ε * (1 * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
-        ∀ (μ : ℂ) (v : Fin 4 → ℂ), v ≠ 0 →
-          (Periodic.monodromy (fun t => smJ p.afield (p.xs, 0) 1 (2 * Ω) A0' ε t (y t))
-            (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
-  obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
-  have hq0 : (p.xs, (0 : ℝ)).1 2 ≠ 0 := by simp [xs]
-  have hF0 : p.afield (p.xs, 0) = 0 := by
-    have := p.field_xs hsd
-    rw [p.field_eq_afield _ 0] at this
-    simpa using this
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hLm, hRm, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX p.afield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
-    rw [p.matX_afield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
-  have hz := p.hz_afield hsd (ω := 2 * Ω) hD2
-  have hA1 := p.smA1_afield hsd (p.zc (((2 * Ω : ℝ) : ℂ) * I))
-  refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable (p.contDiffAt_afield hq0) hF0
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_ ?_
-  · rw [hLm, hRm]; exact hs
-  · rw [hLm, hRm, hA1]; exact hg
-
-/-- The GFL converter under the grid-angle variation, end-to-end, parametric instability:
-`|λ₁| < |g_m/2|`. -/
-@[tmio M, powerlib_domain] theorem orbit_gfl_hopf_unstable
-    (hsd : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) {Ω : ℝ} (hΩ : 0 < Ω) (hC : p.C ≠ 0)
-    (hki : p.ki ≠ 0) (hL : p.Ldc (Ω * I) ≠ 0) (hA : p.da1 = p.da3 * Ω ^ 2)
-    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) (hq : 0 < p.da2 - Ω ^ 2)
-    (A0' : Matrix (Fin 4) (Fin 4) ℝ)
-    (hg : ‖p.gleft (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I))‖ ^ 2 <
-      ‖p.gleft (Ω * I) ⬝ᵥ (p.gA1 (p.zc (((2 * Ω : ℝ) : ℂ) * I)) *ᵥ
-        star (p.gright (Ω * I))) / 2‖ ^ 2) :
-    ∃ k, 0 ≤ k ∧
-      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
-        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (p.afield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
-          ε * (1 * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
-        (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (p.afield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
-          ε * (1 * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJ p.afield (p.xs, 0) 1 (2 * Ω) A0' ε t (y t))
-          (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
-  obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
-  have hq0 : (p.xs, (0 : ℝ)).1 2 ≠ 0 := by simp [xs]
-  have hF0 : p.afield (p.xs, 0) = 0 := by
-    have := p.field_xs hsd
-    rw [p.field_eq_afield _ 0] at this
-    simpa using this
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hLm, hRm, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX p.afield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
-    rw [p.matX_afield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
-  have hz := p.hz_afield hsd (ω := 2 * Ω) hD2
-  have hA1 := p.smA1_afield hsd (p.zc (((2 * Ω : ℝ) : ℂ) * I))
-  refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable (p.contDiffAt_afield hq0)
-    hF0 (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_
-  rw [hLm, hRm, hA1]; exact hg
-
-/-- The GFL converter under the grid-angle variation, end-to-end: the forced orbit exists and is
-locally exponentially stable for the nonlinear driven system. -/
-@[tmio M, powerlib_domain] theorem orbit_gfl_hopf_exp_stable
-    (hsd : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) {Ω : ℝ} (hΩ : 0 < Ω) (hC : p.C ≠ 0)
-    (hki : p.ki ≠ 0) (hL : p.Ldc (Ω * I) ≠ 0) (hA : p.da1 = p.da3 * Ω ^ 2)
-    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) (hq : 0 < p.da2 - Ω ^ 2)
-    (A0' : Matrix (Fin 4) (Fin 4) ℝ)
-    (hs : (p.gleft (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I))).re < 0)
-    (hg : ‖p.gleft (Ω * I) ⬝ᵥ (p.gA1 (p.zc (((2 * Ω : ℝ) : ℂ) * I)) *ᵥ
-        star (p.gright (Ω * I))) / 2‖ ^ 2 <
-      ‖p.gleft (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I))‖ ^ 2) :
-    ∃ k, 0 ≤ k ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
-      (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-      (∀ t, HasDerivAt y (p.afield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
-        ε * (1 * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ y t)) t) ∧
-      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 4 → ℝ),
-        IsIntegralCurveOn x (fun t v => p.afield ((p.xs, 0).1 + v, (p.xs, 0).2 +
-          ε * (1 * Real.cos (2 * Ω * t))) + ε • (A0' *ᵥ v)) (Set.Ici s) →
-        ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
-          ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  obtain ⟨hr, hu, hur, hsimple, hstab⟩ := p.gspectral hC hΩ.ne' hki hL hA hB h3 hq
-  obtain ⟨-, -, hD2⟩ := p.ghopf_facts hΩ.ne' hA hB h3
-  have hq0 : (p.xs, (0 : ℝ)).1 2 ≠ 0 := by simp [xs]
-  have hF0 : p.afield (p.xs, 0) = 0 := by
-    have := p.field_xs hsd
-    rw [p.field_eq_afield _ 0] at this
-    simpa using this
-  obtain ⟨Pm, Qm, As, hPQ, hQP, hA0, hLm, hRm, hsrs⟩ :=
-    ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne' hr hu hur
-      hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity)
-  have hA0' : Qm * matX p.afield (p.xs, 0) * Pm =
-      Matrix.fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * Ω / 2)) 0 0 As := by
-    rw [p.matX_afield_xs hsd, hA0, mul_div_cancel_left₀ Ω two_ne_zero]
-  have hz := p.hz_afield hsd (ω := 2 * Ω) hD2
-  have hA1 := p.smA1_afield hsd (p.zc (((2 * Ω : ℝ) : ℂ) * I))
-  refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable (p.contDiffAt_afield hq0) hF0
-    (by positivity : (0 : ℝ) < 2 * Ω) hPQ hQP As hA0' hsrs hz A0' ?_ ?_
-  · rw [hLm, hRm]; exact hs
-  · rw [hLm, hRm, hA1]; exact hg
 
 end Params
 end powerlib.GFL.Parametric.AngleModulation

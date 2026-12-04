@@ -351,8 +351,9 @@ end SecondOrder
 
 section TwoToOne
 
-open ParametricResonance.TwoToOne (full base modReal integral_cos_mul_period
+open ParametricResonance.TwoToOne (full modReal integral_cos_mul_period
   integral_sin_mul_period continuous_full periodic_full)
+open Transform (complexSymm)
 
 /-- The mean trace of the complete two-state system `ẋ = (A₀ + ε Re{A₁ e^{jωt}}) x` with
 `σ = εs` (`TwoToOne.full`) over one pump period: `∫₀ᵀ tr = −2εs T` (the modulation has zero
@@ -365,11 +366,12 @@ mean trace). -/
       ε * (((A 0 0).re + (A 1 1).re) * Real.cos ((1 : ℕ) * (ω * t)) -
         ((A 0 0).im + (A 1 1).im) * Real.sin ((1 : ℕ) * (ω * t))) := by
     intro t
-    simp [full, base, modReal, Matrix.trace_fin_two]
+    simp [full, complexSymm, modReal, ParametricResonance.NormalForm.pumpRe,
+      Matrix.trace_fin_two]
     ring
   simp only [htr]
   have hc := integral_cos_mul_period hω 1 one_ne_zero
-  have hs := integral_sin_mul_period hω 1 one_ne_zero
+  have hs := integral_sin_mul_period hω 1
   rw [intervalIntegral.integral_add intervalIntegrable_const (by
       apply Continuous.intervalIntegrable; fun_prop),
     intervalIntegral.integral_const_mul, intervalIntegral.integral_sub (by

@@ -860,16 +860,16 @@ circle. This covers every critical type a rotation produces: `+1`, `−1` and co
 /-- `J ≡ (ω/2) J₂` over `T = 2π/ω`: the monodromy is `−I` (the multiplier `−1`, double),
 through `ParametricResonance.NormalForm.monodromy_nf` with `σ = 0`, `Ω = ω/2`, `c = 0`. -/
 @[tmio T, powerlib_foundation] theorem monodromy_half_rotation {ω : ℝ} (hω : 0 < ω) :
-    monodromy (fun _ => (ω / 2) • ParametricResonance.NormalForm.quarter) (2 * Real.pi / ω) 0 =
+    monodromy (fun _ => (ω / 2) • Transform.J) (2 * Real.pi / ω) 0 =
       -1 := by
   have h := ParametricResonance.NormalForm.monodromy_nf 0 (ω / 2) hω 0
   have e1 : ParametricResonance.NormalForm.nfMatrix 0 (ω / 2) ω 0 =
-      fun _ => (ω / 2) • ParametricResonance.NormalForm.quarter := by
+      fun _ => (ω / 2) • Transform.J := by
     funext t
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [ParametricResonance.NormalForm.nfMatrix, ParametricResonance.NormalForm.pumpRe,
-        ParametricResonance.NormalForm.pumpIm, ParametricResonance.NormalForm.quarter]
+        ParametricResonance.NormalForm.pumpIm, Transform.J]
   have e2 : ParametricResonance.slowFlowMatrix 0 (ω / 2 - ω / 2) 0 = 0 := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [ParametricResonance.slowFlowMatrix]
@@ -879,21 +879,21 @@ through `ParametricResonance.NormalForm.monodromy_nf` with `σ = 0`, `Ω = ω/2`
 /-- The half-turn generator `(ω/2) J₂` is skew-symmetric and, for `ω ≠ 0`, not Hurwitz: it has
 the eigenvalue `jω/2` with eigenvector `(1, −j)`. -/
 @[tmio T, powerlib_foundation] theorem half_rotation_skew (ω : ℝ) :
-    ((ω / 2) • ParametricResonance.NormalForm.quarter)ᵀ =
-        -((ω / 2) • ParametricResonance.NormalForm.quarter) ∧
-      ¬ LinearSystems.IsHurwitz ((ω / 2) • ParametricResonance.NormalForm.quarter) := by
+    ((ω / 2) • Transform.J)ᵀ =
+        -((ω / 2) • Transform.J) ∧
+      ¬ LinearSystems.IsHurwitz ((ω / 2) • Transform.J) := by
   refine ⟨?_, fun hH => ?_⟩
   · ext i j
-    fin_cases i <;> fin_cases j <;> simp [ParametricResonance.NormalForm.quarter]
+    fin_cases i <;> fin_cases j <;> simp [Transform.J]
   · have hv : (![1, -Complex.I] : Fin 2 → ℂ) ≠ 0 := by
       intro h0
       have := congrFun h0 0
       simp at this
-    have h : ((ω / 2) • ParametricResonance.NormalForm.quarter).map (algebraMap ℝ ℂ) *ᵥ
+    have h : ((ω / 2) • Transform.J).map (algebraMap ℝ ℂ) *ᵥ
         ![1, -Complex.I] = (((ω / 2 : ℝ) : ℂ) * Complex.I) • ![1, -Complex.I] := by
       funext i
       fin_cases i <;>
-        simp [ParametricResonance.NormalForm.quarter, Matrix.mulVec, dotProduct,
+        simp [Transform.J, Matrix.mulVec, dotProduct,
           Fin.sum_univ_two]
       linear_combination (ω : ℂ) / 2 * Complex.I_sq
     have := hH _ _ hv h
@@ -945,23 +945,23 @@ The first is globally
 asymptotically, not exponentially, stable; the second is unstable. -/
 @[tmio T, powerlib_foundation] theorem critical_minus_undecided {ω κ : ℝ} (hω : 0 < ω)
     (hκ : 0 < κ) :
-    monodromy (fun _ => (ω / 2) • ParametricResonance.NormalForm.quarter) (2 * Real.pi / ω) 0 =
+    monodromy (fun _ => (ω / 2) • Transform.J) (2 * Real.pi / ω) 0 =
         -1 ∧
-      ¬ LTI.SchurStable (monodromy (fun _ => (ω / 2) • ParametricResonance.NormalForm.quarter)
+      ¬ LTI.SchurStable (monodromy (fun _ => (ω / 2) • Transform.J)
         (2 * Real.pi / ω) 0) ∧
-      ¬ FloquetUnstable (fun _ => (ω / 2) • ParametricResonance.NormalForm.quarter)
+      ¬ FloquetUnstable (fun _ => (ω / 2) • Transform.J)
         (2 * Real.pi / ω) ∧
-      ContDiff ℝ ⊤ (rotCubicField ((ω / 2) • ParametricResonance.NormalForm.quarter) (-κ)) ∧
-      ContDiff ℝ ⊤ (rotCubicField ((ω / 2) • ParametricResonance.NormalForm.quarter) κ) ∧
-      HasFDerivAt (rotCubicField ((ω / 2) • ParametricResonance.NormalForm.quarter) (-κ))
-        (Linear.op ((ω / 2) • ParametricResonance.NormalForm.quarter)) 0 ∧
-      HasFDerivAt (rotCubicField ((ω / 2) • ParametricResonance.NormalForm.quarter) κ)
-        (Linear.op ((ω / 2) • ParametricResonance.NormalForm.quarter)) 0 ∧
+      ContDiff ℝ ⊤ (rotCubicField ((ω / 2) • Transform.J) (-κ)) ∧
+      ContDiff ℝ ⊤ (rotCubicField ((ω / 2) • Transform.J) κ) ∧
+      HasFDerivAt (rotCubicField ((ω / 2) • Transform.J) (-κ))
+        (Linear.op ((ω / 2) • Transform.J)) 0 ∧
+      HasFDerivAt (rotCubicField ((ω / 2) • Transform.J) κ)
+        (Linear.op ((ω / 2) • Transform.J)) 0 ∧
       Flow.GloballyAsymptoticallyStable
-        (rotCubicField ((ω / 2) • ParametricResonance.NormalForm.quarter) (-κ)) 0 ∧
+        (rotCubicField ((ω / 2) • Transform.J) (-κ)) 0 ∧
       ¬ LocallyExponentiallyStable
-        (rotCubicField ((ω / 2) • ParametricResonance.NormalForm.quarter) (-κ)) 0 ∧
-      Unstable (rotCubicField ((ω / 2) • ParametricResonance.NormalForm.quarter) κ) 0 := by
+        (rotCubicField ((ω / 2) • Transform.J) (-κ)) 0 ∧
+      Unstable (rotCubicField ((ω / 2) • Transform.J) κ) 0 := by
   have hM := monodromy_half_rotation hω
   have hcrit := critical_smul_one (n := 2) (c := -1) (by simp) two_pos
   rw [neg_one_smul] at hcrit

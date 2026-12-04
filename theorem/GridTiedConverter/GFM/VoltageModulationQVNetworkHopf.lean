@@ -52,7 +52,8 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 a dynamic line and the voltage excitation are new.
 
 Results.
-* `npδ`, `npE`, `nqδ`, `nqE`, `nρ`, `nΔ`, `nT`, `nΛ`, `nN`, `ncharP`, `ncharPd`: the sextic.
+* `nρ`, `nΔ`, `nT`, `nΛ`, `nN`, `ncharP`, `ncharPd`: the sextic (through the sensitivities at
+  fixed current `npδ` … `nqE` of `VoltageModulationQVNetwork`).
 * `nr3`, `nw`, `ny`, `nright`, `nright_eig`: the right eigenvector.
 * `nu3`, `nψ`, `nφ`, `nlv`, `nleft`, `nlv_eig`, `nleft_eig`, `nlv_nright`, `nleft_nright`: the
   left eigenvector and the normalization `u r = 1`.
@@ -61,8 +62,9 @@ Results.
 * The coefficients and the factorization:
   * `nl2`, `nl1`, `nl0`, `nn2`, `nn1`, `nn0`, `na6`, …, `na0`, `nq2`, `nq1`, `nq0`;
   * `ncharP_eq`, `ncharPd_eq`, `hasDerivAt_ncharP`;
-  * `ncharP_factor`, `ncharPd_hopf`.
-* `nquartic_re_neg`, `neig_stable`, `nhopf_facts`, `nspectral`: Routh–Hurwitz, the other modes
+  * `ncharP_factor`, `ncharPd_factor`.
+* `neig_stable`, `nhopf_facts`, `nspectral`: Routh–Hurwitz (`Criteria.quartic_hurwitz`), the
+  other modes
   and the full spectral data.
 * `orbit_net_hopf_stable`, `orbit_net_hopf_unstable`, `orbit_net_hopf_exp_stable`, `nΔ_ne`:
   end-to-end with explicit conditions.
@@ -131,7 +133,7 @@ def nred (x : Fin 6 → ℝ) (v : Fin 6 → ℂ) : Fin 4 → ℂ :=
   have e3 := e 3
   have e4 := e 4
   have e5 := e 5
-  simp [njac, mulVec, dotProduct, Fin.sum_univ_six] at e0 e1 e2 e3 e4 e5
+  simp [njac, npδ, npE, nqδ, nqE, mulVec, dotProduct, Fin.sum_univ_six] at e0 e1 e2 e3 e4 e5
   have h1 : v 2 = -(2 * c.H * μ + c.D) * v 1 := by
     field_simp at e1
     linear_combination -e1
@@ -349,44 +351,19 @@ def nq0 (x : Fin 6 → ℝ) (Ω : ℝ) : ℝ := c.na2 R X ωb x - Ω ^ 2 * c.nq2
   push_cast at hA' hB' ⊢
   linear_combination s * hA' + hB'
 
-/-- The derivative at `jΩ` under the Hopf conditions: `2jΩ` times the quotient. -/
-@[tmio M, powerlib_domain] theorem ncharPd_hopf (x : Fin 6 → ℝ) {Ω : ℝ}
-    (hA : c.na1 R X ωb x = Ω ^ 2 * c.nq1 R X ωb x Ω) :
-    c.ncharPd R X ωb x (Ω * I) = 2 * (Ω * I) * (c.na6 X * (Ω * I) ^ 4 +
-      c.na5 R X ωb x * (Ω * I) ^ 3 + c.nq2 R X ωb x Ω * (Ω * I) ^ 2 +
-      c.nq1 R X ωb x Ω * (Ω * I) + c.nq0 R X ωb x Ω) := by
+/-- Its derivative under the first Hopf condition:
+`P' = 2s R + (s² + Ω²) R'` for the quotient quartic `R`. -/
+@[tmio M, powerlib_domain] theorem ncharPd_factor (x : Fin 6 → ℝ) {Ω : ℝ}
+    (hA : c.na1 R X ωb x = Ω ^ 2 * c.nq1 R X ωb x Ω) (s : ℂ) :
+    c.ncharPd R X ωb x s = 2 * s * (c.na6 X * s ^ 4 + c.na5 R X ωb x * s ^ 3 +
+      c.nq2 R X ωb x Ω * s ^ 2 + c.nq1 R X ωb x Ω * s + c.nq0 R X ωb x Ω) +
+      (s ^ 2 + Ω ^ 2) * (4 * c.na6 X * s ^ 3 + 3 * c.na5 R X ωb x * s ^ 2 +
+        2 * c.nq2 R X ωb x Ω * s + c.nq1 R X ωb x Ω) := by
   have hA' := congrArg (fun t : ℝ => (t : ℂ)) hA
   rw [c.ncharPd_eq]
   simp only [nq2, nq1, nq0] at hA' ⊢
   push_cast at hA' ⊢
-  linear_combination hA' + ((Ω : ℂ) ^ 2 * (4 * c.na6 X * (Ω * I) ^ 3 +
-    3 * c.na5 R X ωb x * (Ω * I) ^ 2 + 2 * (c.na4 R X ωb x - Ω ^ 2 * c.na6 X) * (Ω * I) +
-    (c.na3 R X ωb x - Ω ^ 2 * c.na5 R X ωb x))) * Complex.I_sq
-
-/-- Routh–Hurwitz for the quotient quartic. -/
-@[tmio M, powerlib_domain] theorem nquartic_re_neg (x : Fin 6 → ℝ) {Ω : ℝ} (h6 : 0 < c.na6 X)
-    (h5 : 0 < c.na5 R X ωb x) (h1 : 0 < c.nq1 R X ωb x Ω) (h0 : 0 < c.nq0 R X ωb x Ω)
-    (hg : c.na6 X * c.nq1 R X ωb x Ω ^ 2 + c.na5 R X ωb x ^ 2 * c.nq0 R X ωb x Ω <
-      c.na5 R X ωb x * c.nq2 R X ωb x Ω * c.nq1 R X ωb x Ω) {μ : ℂ}
-    (hμ : (c.na6 X : ℂ) * μ ^ 4 + c.na5 R X ωb x * μ ^ 3 + c.nq2 R X ωb x Ω * μ ^ 2 +
-      c.nq1 R X ωb x Ω * μ + c.nq0 R X ωb x Ω = 0) : μ.re < 0 := by
-  have ha : (c.na6 X : ℂ) ≠ 0 := by exact_mod_cast h6.ne'
-  refine Criteria.quartic_roots_re_neg_of (a2 := c.nq2 R X ωb x Ω / c.na6 X) (div_pos h5 h6)
-    (div_pos h1 h6) (div_pos h0 h6) ?_ μ ?_
-  · have key : c.na5 R X ωb x / c.na6 X * (c.nq2 R X ωb x Ω / c.na6 X) *
-        (c.nq1 R X ωb x Ω / c.na6 X) - ((c.nq1 R X ωb x Ω / c.na6 X) ^ 2 +
-        (c.na5 R X ωb x / c.na6 X) ^ 2 * (c.nq0 R X ωb x Ω / c.na6 X)) =
-        (c.na5 R X ωb x * c.nq2 R X ωb x Ω * c.nq1 R X ωb x Ω -
-          (c.na6 X * c.nq1 R X ωb x Ω ^ 2 + c.na5 R X ωb x ^ 2 * c.nq0 R X ωb x Ω)) /
-          c.na6 X ^ 3 := by
-      field_simp
-    have : 0 < (c.na5 R X ωb x * c.nq2 R X ωb x Ω * c.nq1 R X ωb x Ω -
-        (c.na6 X * c.nq1 R X ωb x Ω ^ 2 + c.na5 R X ωb x ^ 2 * c.nq0 R X ωb x Ω)) /
-        c.na6 X ^ 3 := div_pos (by linarith) (pow_pos h6 3)
-    linarith
-  · push_cast
-    field_simp
-    linear_combination hμ
+  linear_combination hA'
 
 /-- Under the Hopf and Routh–Hurwitz conditions every eigenvalue of the six-state Jacobian other
 than `±jΩ` lies in the open left half plane. -/
@@ -405,14 +382,8 @@ than `±jΩ` lies in the open left half plane. -/
   have hX : X ≠ 0 := fun h => hne (by simp [h])
   have hP := c.neig_charP R X ωb x V hX hω0 hH hτ hv he
   rw [c.ncharP_factor R X ωb x hA hB] at hP
-  rcases mul_eq_zero.1 hP with h | h
-  · exfalso
-    have h' : (μ - Ω * I) * (μ + Ω * I) = 0 := by
-      linear_combination h - (Ω : ℂ) ^ 2 * Complex.I_sq
-    rcases mul_eq_zero.1 h' with h'' | h''
-    · exact hμ1 (sub_eq_zero.1 h'')
-    · exact hμ2 (eq_neg_of_add_eq_zero_left h'')
-  · exact c.nquartic_re_neg R X ωb x h6 h5 h1 h0 hg h
+  exact Criteria.quartic_hurwitz _ _ _ _ _ h6 h5 h1 h0 hg μ ((mul_eq_zero.1 hP).resolve_left
+    (ParametricResonance.ForcedOrbit.sq_add_sq_ne_zero hμ1 hμ2))
 
 /-- The Hopf facts: `jΩ` is a simple root of the characteristic polynomial. -/
 @[tmio M, powerlib_domain] theorem nhopf_facts (x : Fin 6 → ℝ) {Ω : ℝ} (hΩ : Ω ≠ 0)
@@ -422,16 +393,14 @@ than `±jΩ` lies in the open left half plane. -/
     (hg : c.na6 X * c.nq1 R X ωb x Ω ^ 2 + c.na5 R X ωb x ^ 2 * c.nq0 R X ωb x Ω <
       c.na5 R X ωb x * c.nq2 R X ωb x Ω * c.nq1 R X ωb x Ω) :
     c.ncharP R X ωb x (Ω * I) = 0 ∧ c.ncharPd R X ωb x (Ω * I) ≠ 0 := by
-  constructor
-  · rw [c.ncharP_factor R X ωb x hA hB]
-    have : (Ω * I) ^ 2 + (Ω : ℂ) ^ 2 = 0 := by linear_combination (Ω : ℂ) ^ 2 * Complex.I_sq
-    rw [this, zero_mul]
-  · rw [c.ncharPd_hopf R X ωb x hA]
-    have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
-    refine mul_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero)) ?_
-    intro hq
-    have := c.nquartic_re_neg R X ωb x h6 h5 h1 h0 hg hq
-    simp at this
+  obtain ⟨hP, hd, -⟩ := ForcedOrbit.hopf_of_factor (c.ncharP_factor R X ωb x hA hB)
+    (c.ncharPd_factor R X ωb x hA)
+  have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
+  refine ⟨hP, ?_⟩
+  rw [hd]
+  refine mul_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero)) fun hq => ?_
+  have := Criteria.quartic_hurwitz _ _ _ _ _ h6 h5 h1 h0 hg _ hq
+  simp at this
 
 /-! ### Spectral data and end-to-end statements -/
 
@@ -638,28 +607,26 @@ def nzc (x : Fin 6 → ℝ) (s : ℂ) (Vh : ℝ) : Fin 6 → ℂ :=
   have htr := Complex.cos_sq_add_sin_sq ((x 0 : ℝ) : ℂ)
   funext i
   fin_cases i
-  · simp [njac, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
-  · simp [njac, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
-  · simp [njac, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
+  · simp [njac, npδ, npE, nqδ, nqE, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
+  · simp [njac, npδ, npE, nqδ, nqE, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
+  · simp [njac, npδ, npE, nqδ, nqE, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
     linear_combination (norm := skip) (c.ωc * x 3 * c.nσw R X ωb x s Vh) * htr
-    simp only [npE]
-    push_cast
     ring
-  · simp [njac, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
+  · simp [njac, npδ, npE, nqδ, nqE, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
     linear_combination (norm := skip) (-(c.kq * x 3 * c.nσy R X ωb x s Vh / c.τ)) * htr
     simp only [nσw, nσy, nσ3]
     field_simp
     simp only [nΛ, nΔ, nT, nρ, nqE]
     push_cast
     ring
-  · simp [njac, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
+  · simp [njac, npδ, npE, nqδ, nqE, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
     linear_combination (norm := skip) (ωb / X * Vh) * htr
     simp only [nσw, nσy, nσ3]
     field_simp
     simp only [nΛ, nΔ, nT, nρ, nqE]
     push_cast
     ring
-  · simp [njac, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
+  · simp [njac, npδ, npE, nqδ, nqE, nσv, Bnet, mulVec, dotProduct, Fin.sum_univ_six]
     simp only [nσw, nσy, nσ3]
     field_simp
     simp only [nΛ, nΔ, nT, nρ, nqE]
@@ -704,46 +671,23 @@ pump `g_V = u A₁(z) r̄` is explicit. -/
   have hτ : c.τ ≠ 0 := fun h => hne (by simp [h])
   have hX : X ≠ 0 := fun h => hne (by simp [h])
   have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
+  obtain ⟨-, -, h3⟩ := ForcedOrbit.hopf_of_factor (c.ncharP_factor R X ωb _ hA hB)
+    (c.ncharPd_factor R X ωb _ hA)
   have hP : c.ncharP R X ωb (nxeq R X δ0 E0 V0) (((2 * Ω : ℝ) : ℂ) * I) ≠ 0 := by
-    rw [c.ncharP_factor R X ωb _ hA hB]
-    refine mul_ne_zero ?_ ?_
-    · have e : (((2 * Ω : ℝ) : ℂ) * I) ^ 2 + (Ω : ℂ) ^ 2 = -3 * (Ω : ℂ) ^ 2 := by
-        push_cast
-        linear_combination 4 * (Ω : ℂ) ^ 2 * Complex.I_sq
-      rw [e]
-      exact mul_ne_zero (by norm_num) (pow_ne_zero 2 hΩc)
-    · intro hq
-      have := c.nquartic_re_neg R X ωb _ h6 h5 h1 h0 hg hq
-      simp at this
+    push_cast
+    rw [h3]
+    refine mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 2 hΩc)) fun hq => ?_
+    have := Criteria.quartic_hurwitz _ _ _ _ _ h6 h5 h1 h0 hg _ hq
+    simp at this
   have hstab := c.neig_stable R X ωb (nxeq R X δ0 E0 V0) V0 hω0 hA hB h6 h5 h1 h0 hg
-  have hz1 := c.nz_eq R X ωb hΩ hstab Vh
-  have hz2 := c.nzc_eq R X ωb (nxeq R X δ0 E0 V0) V0 hX hω0 hH hτ hΔ2 hΛ2 hP Vh
-  by_contra hne'
-  have he : (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
-      (c.nz R X ωb δ0 E0 V0 Ω Vh - c.nzc R X ωb (nxeq R X δ0 E0 V0) (((2 * Ω : ℝ) : ℂ) * I) Vh) =
-      (((2 * Ω : ℝ) : ℂ) * I) • (c.nz R X ωb δ0 E0 V0 Ω Vh -
-        c.nzc R X ωb (nxeq R X δ0 E0 V0) (((2 * Ω : ℝ) : ℂ) * I) Vh) := by
-    have h0' : ((((2 * Ω : ℝ) : ℂ) * I) • c.nz R X ωb δ0 E0 V0 Ω Vh -
-        (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
-          c.nz R X ωb δ0 E0 V0 Ω Vh) -
-        ((((2 * Ω : ℝ) : ℂ) * I) • c.nzc R X ωb (nxeq R X δ0 E0 V0) (((2 * Ω : ℝ) : ℂ) * I) Vh -
-          (c.njac R X ωb (nxeq R X δ0 E0 V0, V0)).map (algebraMap ℝ ℂ) *ᵥ
-            c.nzc R X ωb (nxeq R X δ0 E0 V0) (((2 * Ω : ℝ) : ℂ) * I) Vh) = 0 := by
-      rw [hz1, hz2, sub_self]
-    rw [Matrix.mulVec_sub, smul_sub, ← sub_eq_zero, ← neg_eq_zero, ← h0']
-    abel
-  have h1' : (((2 * Ω : ℝ) : ℂ) * I) ≠ (Ω : ℂ) * I := by
-    intro h0'
-    have := congrArg Complex.im h0'
-    simp at this
-    exact hΩ (by linarith)
-  have h2' : (((2 * Ω : ℝ) : ℂ) * I) ≠ -((Ω : ℂ) * I) := by
-    intro h0'
-    have := congrArg Complex.im h0'
-    simp at this
-    exact hΩ (by linarith)
-  have := hstab _ _ (sub_ne_zero.2 hne') he h1' h2'
-  simp at this
+  have hz : Linear.characteristicMatrix (c.njac R X ωb (nxeq R X δ0 E0 V0, V0))
+      (((2 * Ω : ℝ) : ℂ) * I) *ᵥ c.nzc R X ωb (nxeq R X δ0 E0 V0) (((2 * Ω : ℝ) : ℂ) * I) Vh =
+      (Vh : ℂ) • Bnet X ωb := by
+    rw [Linear.characteristicMatrix, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
+    exact c.nzc_eq R X ωb (nxeq R X δ0 E0 V0) V0 hX hω0 hH hτ hΔ2 hΛ2 hP Vh
+  rw [nz, ParametricResonance.forcedAmplitude, ← hz, Matrix.mulVec_mulVec,
+    Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.2 (ForcedOrbit.det_two_ne_zero hΩ hstab)),
+    Matrix.one_mulVec]
 
 /-! ### Dynamic partials and the quasi-static limit `ω_b → ∞` -/
 
@@ -763,7 +707,7 @@ def nME (x : Fin 6 → ℝ) (s : ℂ) : ℂ := nqE x + x 3 * nB R X ωb s
 /-- The characteristic function of the network core in the form of `DynQV.charF`, with the
 dynamic partials. -/
 def nchar (x : Fin 6 → ℝ) (s : ℂ) : ℂ :=
-  s * (s + c.a) * (s + c.ωc) + c.ω0 * c.ωc * (nKδ R X ωb x s - c.kq * nKE R X ωb x s *
+  s * (s + c.core3.a) * (s + c.ωc) + c.ω0 * c.ωc * (nKδ R X ωb x s - c.kq * nKE R X ωb x s *
     nMδ R X ωb x s / (c.τ * s + 1 + c.kq * nME R X ωb x s)) / (2 * c.H)
 
 @[tmio M, powerlib_domain] theorem nlag_eq (x : Fin 6 → ℝ) {s : ℂ} (hΔ : nΔ R X ωb s ≠ 0) :
@@ -779,7 +723,7 @@ characteristic function with the dynamic partials. -/
     2 * c.H * c.nΛ R X ωb x s * c.nchar R X ωb x s = c.ncharP R X ωb x s := by
   have hHc : (c.H : ℂ) ≠ 0 := by exact_mod_cast hH
   rw [nchar, c.nlag_eq R X ωb x hΔ]
-  simp only [nKδ, nKE, nMδ, nG, nB, a]
+  simp only [nKδ, nKE, nMδ, nG, nB, Core.a, core3]
   field_simp
   simp only [ncharP, nN, nΛ, nΔ]
   ring
@@ -796,22 +740,22 @@ at fixed current plus the line terms `E²X/Z²`, `ER/Z²`, `−E²R/Z²`, `EX/Z�
   have h := Real.sin_sq_add_cos_sq δ0
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [h1]
-    simp only [npδ, nxeq, nid, niq, Matrix.cons_val]
+    simp only [npδ, nxeq, (nid_niq R X δ0 E0 V0).1, (nid_niq R X δ0 E0 V0).2, Matrix.cons_val]
     linear_combination (norm := skip) (E0 ^ 2 * X / (R ^ 2 + X ^ 2)) * h
     field_simp
     ring
   · rw [h2]
-    simp only [npE, nxeq, nid, niq, Matrix.cons_val]
+    simp only [npE, nxeq, (nid_niq R X δ0 E0 V0).1, (nid_niq R X δ0 E0 V0).2, Matrix.cons_val]
     linear_combination (norm := skip) (-(E0 * R / (R ^ 2 + X ^ 2))) * h
     field_simp
     ring
   · rw [h4]
-    simp only [nqδ, nxeq, nid, niq, Matrix.cons_val]
+    simp only [nqδ, nxeq, (nid_niq R X δ0 E0 V0).1, (nid_niq R X δ0 E0 V0).2, Matrix.cons_val]
     linear_combination (norm := skip) (-(E0 ^ 2 * R / (R ^ 2 + X ^ 2))) * h
     field_simp
     ring
   · rw [h5]
-    simp only [nqE, nxeq, nid, niq, Matrix.cons_val]
+    simp only [nqE, nxeq, (nid_niq R X δ0 E0 V0).1, (nid_niq R X δ0 E0 V0).2, Matrix.cons_val]
     linear_combination (norm := skip) (-(E0 * X / (R ^ 2 + X ^ 2))) * h
     field_simp
     ring
@@ -845,17 +789,12 @@ at fixed current plus the line terms `E²X/Z²`, `ER/Z²`, `−E²R/Z²`, `EX/Z�
     push_cast
     field_simp
 
-/-- `ω_b⁻¹ → 0`. -/
-@[tmio T, powerlib_foundation] private theorem tendsto_inv_ofReal :
-    Tendsto (fun ωb : ℝ => ((ωb : ℂ))⁻¹) atTop (𝓝 0) := by
-  have h := (Complex.continuous_ofReal.tendsto 0).comp
-    (tendsto_inv_atTop_zero : Tendsto (fun r : ℝ => r⁻¹) atTop (𝓝 0))
-  simpa [Function.comp_def] using h
-
 /-- `R + sX/ω_b → R`. -/
 @[tmio M, powerlib_domain] private theorem tendsto_line (s : ℂ) :
     Tendsto (fun ωb : ℝ => (R : ℂ) + s * X * (ωb : ℂ)⁻¹) atTop (𝓝 (R : ℂ)) := by
-  simpa using (tendsto_inv_ofReal.const_mul (s * X)).const_add (R : ℂ)
+  have h : Tendsto (fun ωb : ℝ => ((ωb : ℂ))⁻¹) atTop (𝓝 0) := by
+    simpa using SpecialFunctions.tendsto_const_mul_inv_ofReal 1
+  simpa using (h.const_mul (s * X)).const_add (R : ℂ)
 
 /-- `Δ(s)/ω_b² → R² + X²`. -/
 @[tmio M, powerlib_domain] theorem nΔ_tendsto (s : ℂ) :
@@ -923,18 +862,18 @@ quasi-static core `lossyCore`, for every `s` with `τ s + b ≠ 0`. -/
   have hlag := (hME.const_mul (c.kq : ℂ)).const_add (c.τ * s + 1)
   have el : (c.τ : ℂ) * s + 1 + c.kq * (dE (lossyQ R X) ((δ0, E0), V0) : ℝ) =
       (lossyCore c.ω0 c.H c.D c.ωc c.τ c.kq R X δ0 E0 V0).lag s := by
-    simp only [lag, b, lossyCore]
+    simp only [lag, b, lossyCore, portCore]
     push_cast
     ring
   rw [el] at hlag
-  have h := (tendsto_const_nhds (x := s * (s + c.a) * (s + c.ωc))).add
+  have h := (tendsto_const_nhds (x := s * (s + c.core3.a) * (s + c.ωc))).add
     (((tendsto_const_nhds (x := (c.ω0 : ℂ) * c.ωc)).mul
       (hK.sub (((hKE.const_mul (c.kq : ℂ)).mul hM).div hlag hl))).div_const (2 * (c.H : ℂ)))
   have e : (lossyCore c.ω0 c.H c.D c.ωc c.τ c.kq R X δ0 E0 V0).charF s =
-      s * (s + c.a) * (s + c.ωc) + c.ω0 * c.ωc * ((dδ (lossyP R X) ((δ0, E0), V0) : ℂ) -
+      s * (s + c.core3.a) * (s + c.ωc) + c.ω0 * c.ωc * ((dδ (lossyP R X) ((δ0, E0), V0) : ℂ) -
         c.kq * (dE (lossyP R X) ((δ0, E0), V0) : ℂ) * (dδ (lossyQ R X) ((δ0, E0), V0) : ℂ) /
           (lossyCore c.ω0 c.H c.D c.ωc c.τ c.kq R X δ0 E0 V0).lag s) / (2 * c.H) := by
-    simp only [charF, Keff, lossyCore, a]
+    simp only [charF, Keff, lossyCore, portCore, Core.a, core3]
   rw [e]
   refine h.congr fun ωb => ?_
   simp only [nchar, Pi.div_apply]
@@ -949,7 +888,7 @@ quasi-static core `lossyCore`, for every `s` with `τ s + b ≠ 0`. -/
   have hlag := (hME.const_mul (c.kq : ℂ)).const_add (c.τ * s + 1)
   have el : (c.τ : ℂ) * s + 1 + c.kq * (dE (lossyQ R X) ((δ0, E0), V0) : ℝ) =
       (lossyCore c.ω0 c.H c.D c.ωc c.τ c.kq R X δ0 E0 V0).lag s := by
-    simp only [lag, b, lossyCore]
+    simp only [lag, b, lossyCore, portCore]
     push_cast
     ring
   rw [el] at hlag
@@ -957,7 +896,7 @@ quasi-static core `lossyCore`, for every `s` with `τ s + b ≠ 0`. -/
   have e : (lossyCore c.ω0 c.H c.D c.ωc c.τ c.kq R X δ0 E0 V0).right s 3 =
       -(c.kq * (dδ (lossyQ R X) ((δ0, E0), V0) : ℂ)) /
         (lossyCore c.ω0 c.H c.D c.ωc c.τ c.kq R X δ0 E0 V0).lag s := by
-    simp [right, lossyCore]
+    simp [right, lossyCore, portCore]
   rw [e]
   refine h.congr' ?_
   filter_upwards [(nΔ_tendsto R X s).eventually_ne hZc, eventually_ne_atTop 0]
@@ -991,7 +930,8 @@ two roots escape (the line poles) and four converge to the quasi-static spectrum
   have e : F R = 2 * c.H * (R ^ 2 + X ^ 2) *
       (lossyCore c.ω0 c.H c.D c.ωc c.τ c.kq R X δ0 E0 V0).charP4 s := by
     have e3 : x 3 = E0 := rfl
-    simp only [hF, charP4, lag, b, lossyCore, a, h1, h2, h3, h4, e3, nT]
+    simp only [hF, charP4, lag, b, d1, lossyCore, portCore, Core.charP, Core.d0, Core.a, core3, h1,
+      h2, h3, h4, e3, nT]
     push_cast
     field_simp
     ring

@@ -3,10 +3,10 @@ import theorem.ParametricResonance.BlockThirdOrderClosedForm
 
 /-! # Block cores at third order: the Picard and the harmonic quantities are one
 
-Two criteria decide a block core `BlockAveraging.fullB s d ω A_s A₁ B ε` (`T = 2π/ω`,
+Two criteria decide a block core `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`T = 2π/ω`,
 `ρ(e^{TA_s}) < 1`) on the degenerate part of its first-order boundary: the Picard criterion
 `BlockThirdOrder.averagingB_boundary_third`, by the sign of `frameThird F T E` (Picard integrals of
-the standard form `F = BlockAveraging.FzcB s d ω T A_s A₁ B`, `E = e^{TA_s}`), and the harmonic
+the standard form `F = BlockAveraging.Fzc s d ω T A_s A₁ B`, `E = e^{TA_s}`), and the harmonic
 criterion `BlockThirdOrderClosedForm.core_third_order_sd`, by the sign of `thirdK D`
 (`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`, the harmonic recursion with the
 coefficients `a_k`, `b_k` and `G_k = realify2 (a_k, b_k)`). One order lower, the first-order
@@ -53,7 +53,7 @@ question of this library; `CriticalExpansion.critical_coefficients_unique`,
 `BlockThirdOrderClosedForm.subX_monodromy`, `BlockThirdOrderClosedForm.basis_conj`,
 `BlockThirdOrderClosedForm.basis_estimates`, `BlockThirdOrderClosedForm.fullB_sd`,
 `BlockCoreClosedForm.mixedDet_effSecond`, `ThreeStateCore.mixedDet_effSecond_core`,
-`BlockAveraging.average_toBlocks₁₁_B`.
+`BlockAveraging.average_toBlocks₁₁`.
 
 Results.
 * `subG₁`, `subG₂`, `subG₃`, `subbundle_blocks` — the core in the basis of its subbundle.
@@ -117,7 +117,7 @@ omit [DecidableEq Y] in
 
 set_option maxHeartbeats 4000000 in
 /-- **A core in the basis of its approximate critical subbundle.** For
-`BlockAveraging.fullB 0 0 ω A_s A₁ B ε` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`) with the
+`BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`) with the
 coefficients `G_k = realify2 (a_k, b_k)` of the harmonic recursion of `coreData ω A_s A₁ B`, there
 are `C`, `Q₂`, `S₁` such that for all small `ε > 0` the monodromy `Φ` is similar,
 `W⁻¹ Φ W = [[P, Q], [R, S]]` (`W = BlockThirdOrderClosedForm.basisW` of the subbundle
@@ -132,7 +132,7 @@ are `C`, `Q₂`, `S₁` such that for all small `ε > 0` the monodromy `Φ` is s
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ (Wm Wi : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
         (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ)
         (S : Matrix Y Y ℝ), Wi * Wm = 1 ∧ Wm * Wi = 1 ∧
-        Wi * Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) (2 * Real.pi / ω) 0 * Wm =
+        Wi * Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω) 0 * Wm =
           fromBlocks P Q R S ∧
         ‖P + 1 + (ε * (2 * Real.pi / ω)) • subG₁ (coreData ω As A B) +
             ε ^ 2 • taylorN (2 * Real.pi / ω) (subG₁ (coreData ω As A B))
@@ -148,7 +148,7 @@ are `C`, `Q₂`, `S₁` such that for all small `ε > 0` the monodromy `Φ` is s
   set M := realify2 D.a1 D.b1 with hMdef
   set G₂ := realify2 D.a2 D.b2 with hG₂
   set G₃ := realify2 D.a3 D.b3 with hG₃
-  set F := BlockAveraging.FzcB 0 0 ω T As A B with hF
+  set F := BlockAveraging.Fzc 0 0 ω T As A B with hF
   set Fbar := T⁻¹ • ∫ t in (0 : ℝ)..T, F t with hFbar
   set Q₂ := -(T • Fbar.toBlocks₁₂) with hQ₂
   set S₁ := T • (E * Fbar.toBlocks₂₂) with hS₁
@@ -157,8 +157,8 @@ are `C`, `Q₂`, `S₁` such that for all small `ε > 0` the monodromy `Φ` is s
   obtain ⟨C₂, hC₂, hsub⟩ := BlockThirdOrderClosedForm.subX_monodromy As A B hω hρ
   obtain ⟨cX, hcX, hX0⟩ := BlockThirdOrderClosedForm.subX_zero As A B (ω := ω)
   obtain ⟨cy, hcy, hYe⟩ := BlockThirdOrderClosedForm.ypoly_expansion M G₂ G₃ hT.le
-  obtain ⟨MF, hM0, hMF⟩ := BlockAveraging.exists_bound_FzcB 0 0 ω hT.le As A B
-  have hFc : Continuous F := BlockAveraging.continuous_FzcB 0 0 ω T As A B
+  obtain ⟨MF, hM0, hMF⟩ := BlockAveraging.exists_bound_Fzc 0 0 ω hT.le As A B
+  have hFc : Continuous F := BlockAveraging.continuous_Fzc 0 0 ω T As A B
   obtain ⟨cQ, hcQ, hf2⟩ := BlockBoundary.frame_blocks_two (E := E) hT hFc hM0 hMF
   have hf3 := BlockThirdOrder.frame_blocks_three (E := E) hT hFc hM0 hMF
   set cS := (1 + ‖E‖) * (‖Boundary.secondTerm F T‖ + ‖ThirdOrder.thirdTerm F T‖ + MF * T *
@@ -169,14 +169,14 @@ are `C`, `Q₂`, `S₁` such that for all small `ε > 0` the monodromy `Φ` is s
     (cS + 2 * cX * (‖Q₂‖ + cQ)) with hCdef
   have hC : 0 ≤ C := by positivity
   refine ⟨C, Q₂, S₁, hC, ?_⟩
-  filter_upwards [BlockAveraging.eventually_lt_nhdsGT (show (0 : ℝ) < min 1 (1 / (2 * (cX + 1)))
+  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < min 1 (1 / (2 * (cX + 1)))
     by positivity)] with ε ⟨hε, hlt⟩
   have hε1 : ε ≤ 1 := hlt.le.trans (min_le_left _ _)
   have hεX : cX * ε ≤ 1 / 2 := by
     have h2 := hlt.le.trans (min_le_right _ _)
     rw [le_div_iff₀ (by positivity)] at h2
     nlinarith
-  set Φ := Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A B ε) T 0 with hΦ
+  set Φ := Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 with hΦ
   set X₀ := BlockThirdOrderClosedForm.subX ω As A B ε 0 with hX₀
   set Xc := X₀.toRows₁ with hXc
   set Xy := X₀.toRows₂ with hXy
@@ -245,8 +245,8 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 set_option maxHeartbeats 4000000 in
 /-- **The frame (Picard) and the subbundle (harmonic) quantities of a core agree.** For
-`BlockAveraging.fullB s d ω A_s A₁ B ε` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`), with the
-standard form `F = BlockAveraging.FzcB s d ω T A_s A₁ B`, `E = e^{TA_s}`, its mean `F̄` and the
+`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`), with the
+standard form `F = BlockAveraging.Fzc s d ω T A_s A₁ B`, `E = e^{TA_s}`, its mean `F̄` and the
 coefficients `G_k = realify2 (a_k, b_k)` of the harmonic recursion of
 `D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`: `tr F̄₁₁ = tr G₁`,
 `det F̄₁₁ = det G₁`, `tr N_eff = tr taylorN T G₁ G₂`,
@@ -262,31 +262,31 @@ applies. -/
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
     ((2 * Real.pi / ω)⁻¹ • ∫ t in (0 : ℝ)..(2 * Real.pi / ω),
-        BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B t).toBlocks₁₁.trace =
+        BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B t).toBlocks₁₁.trace =
       (subG₁ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))).trace ∧
     ((2 * Real.pi / ω)⁻¹ • ∫ t in (0 : ℝ)..(2 * Real.pi / ω),
-        BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B t).toBlocks₁₁.det =
+        BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B t).toBlocks₁₁.det =
       (subG₁ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))).det ∧
-    (BlockBoundary.effSecond (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+    (BlockBoundary.effSecond (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
         (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω))).trace =
       (taylorN (2 * Real.pi / ω)
         (subG₁ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))
         (subG₂ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))).trace ∧
     mixedDet ((2 * Real.pi / ω)⁻¹ • ∫ t in (0 : ℝ)..(2 * Real.pi / ω),
-        BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B t).toBlocks₁₁
-      (BlockBoundary.effSecond (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+        BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B t).toBlocks₁₁
+      (BlockBoundary.effSecond (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
         (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω))) =
       mixedDet (subG₁ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))
         (taylorN (2 * Real.pi / ω)
           (subG₁ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))
           (subG₂ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))) ∧
-    (BlockThirdOrder.effThirdFrame (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+    (BlockThirdOrder.effThirdFrame (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
         (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω))).trace =
       (taylorN3 (2 * Real.pi / ω)
         (subG₁ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))
         (subG₂ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))
         (subG₃ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))).trace ∧
-    BlockThirdOrder.frameThird (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+    BlockThirdOrder.frameThird (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
         (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) =
       (taylorN (2 * Real.pi / ω)
         (subG₁ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))
@@ -298,14 +298,14 @@ applies. -/
             (subG₂ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))
             (subG₃ (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)))) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, hM0, hMF⟩ := BlockAveraging.exists_bound_FzcB s d ω hT.le As A B
+  obtain ⟨MF, hM0, hMF⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
   have hf3 := BlockThirdOrder.frame_blocks_three (E := BlockAveraging.expS As (2 * Real.pi / ω))
-    hT (BlockAveraging.continuous_FzcB s d ω (2 * Real.pi / ω) As A B) hM0 hMF
+    hT (BlockAveraging.continuous_Fzc s d ω (2 * Real.pi / ω) As A B) hM0 hMF
   obtain ⟨Cs, Q₂, S₁, hCs, hsub⟩ :=
     subbundle_blocks hω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) hρ
   set T := 2 * Real.pi / ω with hTdef
   set E := BlockAveraging.expS As T with hE
-  set F := BlockAveraging.FzcB s d ω T As A B with hF
+  set F := BlockAveraging.Fzc s d ω T As A B with hF
   set D := coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) with hD
   set Cf := (1 + ‖E‖) * (‖Boundary.secondTerm F T‖ + ‖ThirdOrder.thirdTerm F T‖ + MF * T *
     (MF * T * (MF * T * (MF * T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ *
@@ -327,16 +327,16 @@ applies. -/
     rw [Matrix.mul_zero, add_zero] at h3 h4 h6
     rw [e1] at h5 h6
     exact ⟨h1, h2, h3, h4, h5, h6⟩
-  · filter_upwards [hsub, BlockAveraging.eventually_lt_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
+  · filter_upwards [hsub, Ioo_mem_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
     obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, hconj, b1, b2, b3, b4⟩ := hε
     obtain ⟨f1, f2, f3, f4⟩ := hf3 ε h0 h1.le
     set Φz := Periodic.monodromy (fun t => ε • F t) T 0 with hΦz
-    have hΦblk : Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε) T 0 =
+    have hΦblk : Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) T 0 =
         fromBlocks (-Φz.toBlocks₁₁) (-Φz.toBlocks₁₂) (E * Φz.toBlocks₂₁) (E * Φz.toBlocks₂₂) :=
       BlockThirdOrder.monodromy_fullB_frame s d hω As A B ε
-    have hsd : Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε) T 0 =
-        Periodic.monodromy (BlockAveraging.fullB 0 0 ω As A
-          (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) ε) T 0 := by
+    have hsd : Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) T 0 =
+        Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0
+            0 0) 0 ε) T 0 := by
       rw [BlockThirdOrderClosedForm.fullB_sd]
     have hw : ∀ k : ℕ, ∀ x : ℝ, x ≤ Cf * ε ^ k → x ≤ (Cf + Cs) * ε ^ k := fun k x hx =>
       hx.trans (mul_le_mul_of_nonneg_right (by linarith) (by positivity))
@@ -374,8 +374,8 @@ applies. -/
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
     mixedDet ((2 * Real.pi / ω)⁻¹ • ∫ t in (0 : ℝ)..(2 * Real.pi / ω),
-        BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B t).toBlocks₁₁
-      (BlockBoundary.effSecond (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+        BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B t).toBlocks₁₁
+      (BlockBoundary.effSecond (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
         (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω))) =
       2 * (2 * Real.pi / ω) *
           secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) +
@@ -392,7 +392,7 @@ applies. -/
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
-    BlockThirdOrder.frameThird (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+    BlockThirdOrder.frameThird (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
         (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) =
       (2 * Real.pi / ω) ^ 2 *
           thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) +
@@ -422,7 +422,7 @@ differ by the factor `T² > 0`. -/
     (hb : ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ =
       ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖)
     (hm : secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0) :
-    BlockThirdOrder.frameThird (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+    BlockThirdOrder.frameThird (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
         (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) =
       (2 * Real.pi / ω) ^ 2 *
         thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) := by
@@ -445,13 +445,13 @@ first-order damping are the same in both descriptions. -/
         (s - BlockAveraging.shiftRe B) ^ 2 + (d - BlockAveraging.shiftIm B) ^ 2 -
           ‖Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2‖ ^ 2 := by
   obtain ⟨h1, h2, -⟩ := frame_subbundle_eq hω As A B hρ
-  rw [BlockAveraging.average_toBlocks₁₁_B s d hω As A B, trace_slowFlowMatrix, subG₁,
+  rw [BlockAveraging.average_toBlocks₁₁ s d hω As A B, trace_slowFlowMatrix, subG₁,
     BlockThirdOrderClosedForm.trace_realify2] at h1
-  rw [BlockAveraging.average_toBlocks₁₁_B s d hω As A B, det_slowFlowMatrix, subG₁,
+  rw [BlockAveraging.average_toBlocks₁₁ s d hω As A B, det_slowFlowMatrix, subG₁,
     BlockThirdOrderClosedForm.det_realify2] at h2
   exact ⟨by linarith, h2.symm⟩
 
-/-- **`blockMixed = 2 secondM`.** For every core `BlockAveraging.fullB s d ω A_s A₁ B ε` with
+/-- **`blockMixed = 2 secondM`.** For every core `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` with
 `ρ(e^{TA_s}) < 1`: `BlockCoreClosedForm.blockMixed s d ω A_s A₁ B = 2 secondM D`,
 `D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`, with no boundary hypothesis
 (`BlockCoreClosedForm.mixedDet_effSecond`, `frame_mixed_closed_form`, `first_order_data`). -/
@@ -463,7 +463,7 @@ first-order damping are the same in both descriptions. -/
       2 * secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
   have hm := BlockCoreClosedForm.mixedDet_effSecond s d hω As A B hρ
-  rw [← BlockAveraging.average_toBlocks₁₁_B s d hω As A B, frame_mixed_closed_form hω As A B hρ]
+  rw [← BlockAveraging.average_toBlocks₁₁ s d hω As A B, frame_mixed_closed_form hω As A B hρ]
     at hm
   obtain ⟨ha, hδ⟩ := first_order_data (s := s) (d := d) hω As A B hρ
   rw [ha, hδ] at hm
@@ -473,7 +473,7 @@ first-order damping are the same in both descriptions. -/
   exact sub_eq_zero.mp ((mul_eq_zero.mp h0).resolve_left hT.ne')
 
 /-- **`coreMixed = 2 secondM`.** For the three-state core of `ThreeStateCore.three_state_boundary`
-(`BlockAveraging.fullB s d ω [a] (coreA A₁₁ c) (coreB β γ b) ε`, `a < 0`):
+(`BlockAveraging.fullN s d ω [a] (coreA A₁₁ c) (coreB β γ b) 0 ε`, `a < 0`):
 `ThreeStateCore.coreMixed s d ω a A₁₁ β γ = 2 secondM D`,
 `D = coreData ω [a] (coreA A₁₁ c) (coreB β γ b + diag(slowFlowMatrix s d 0, 0))`, with no
 boundary hypothesis (`ThreeStateCore.mixedDet_effSecond_core`, `frame_mixed_closed_form`). -/
@@ -496,7 +496,7 @@ boundary hypothesis (`ThreeStateCore.mixedDet_effSecond_core`, `frame_mixed_clos
   have him : BlockAveraging.shiftIm (ThreeStateCore.coreB β γ b) = 0 := by
     simp [BlockAveraging.shiftIm, ThreeStateCore.coreB]
   have hm := ThreeStateCore.mixedDet_effSecond_core s d hω a A₁₁ c β γ b
-  have hF := BlockAveraging.average_toBlocks₁₁_B s d hω !![a] (ThreeStateCore.coreA A₁₁ c)
+  have hF := BlockAveraging.average_toBlocks₁₁ s d hω !![a] (ThreeStateCore.coreA A₁₁ c)
     (ThreeStateCore.coreB β γ b)
   rw [hre, him, sub_zero, sub_zero, hA] at hF
   rw [← hF, frame_mixed_closed_form hω !![a] (ThreeStateCore.coreA A₁₁ c)
@@ -526,7 +526,7 @@ the hypotheses of `BlockThirdOrder.averagingB_boundary_third` (`s' = s − shift
           ‖Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2‖ ^ 2 ∧
         mixedDet (slowFlowMatrix (s - BlockAveraging.shiftRe B) (d - BlockAveraging.shiftIm B)
             (Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2))
-          (BlockBoundary.effSecond (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+          (BlockBoundary.effSecond (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
             (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω))) = 0) ↔
       ((coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0 ∧
         ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ =
@@ -536,14 +536,14 @@ the hypotheses of `BlockThirdOrder.averagingB_boundary_third` (`s' = s − shift
       ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ =
         ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖ →
       secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0 →
-      BlockThirdOrder.frameThird (BlockAveraging.FzcB s d ω (2 * Real.pi / ω) As A B)
+      BlockThirdOrder.frameThird (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
           (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) =
         (2 * Real.pi / ω) ^ 2 *
           thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
   obtain ⟨ha, hδ⟩ := first_order_data (s := s) (d := d) hω As A B hρ
   have hm := frame_mixed_closed_form (s := s) (d := d) hω As A B hρ
-  rw [BlockAveraging.average_toBlocks₁₁_B s d hω As A B] at hm
+  rw [BlockAveraging.average_toBlocks₁₁ s d hω As A B] at hm
   set D := coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) with hD
   have hn : ‖D.a1‖ = ‖D.b1‖ ↔ ‖D.a1‖ ^ 2 - ‖D.b1‖ ^ 2 = 0 := by
     rw [sub_eq_zero]
@@ -562,7 +562,7 @@ the hypotheses of `BlockThirdOrder.averagingB_boundary_third` (`s' = s − shift
 
 set_option maxHeartbeats 2000000 in
 /-- **The critical Floquet multiplier of a core at third order.** For
-`BlockAveraging.fullB s d ω A_s A₁ B ε` with `ρ(e^{TA_s}) < 1` on the boundary of
+`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` with `ρ(e^{TA_s}) < 1` on the boundary of
 `BlockThirdOrderClosedForm.core_third_order_sd` (`Re a₁ < 0`, `|a₁| = |b₁|`, `secondM = 0`,
 `D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`) there is `K` such that for all
 small `ε > 0` the monodromy has a real eigenvalue
@@ -579,7 +579,7 @@ factor `−T/(2 Re a₁) > 0`, the `ε³` coefficient of the critical multiplier
     (hm : secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
       (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) -
-        Periodic.monodromy (BlockAveraging.fullB s d ω As A B ε) (2 * Real.pi / ω) 0).det = 0 ∧
+        Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).det = 0 ∧
       |μ - (-1 - 2 * Real.pi / ω *
           thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) /
           (2 * (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re) * ε ^ 3)| ≤
@@ -588,12 +588,12 @@ factor `−T/(2 Re a₁) > 0`, the `ε³` coefficient of the critical multiplier
   obtain ⟨h1, h2, -, h4, -, -⟩ := frame_subbundle_eq (s := s) (d := d) hω As A B hρ
   have hK3 := frameThird_eq_thirdK hω As A B hρ hb hm
   have hmix := frame_mixed_closed_form (s := s) (d := d) hω As A B hρ
-  obtain ⟨MF, hM0, hMF⟩ := BlockAveraging.exists_bound_FzcB s d ω hT.le As A B
+  obtain ⟨MF, hM0, hMF⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
   have hblk := BlockThirdOrder.frame_blocks_three (E := BlockAveraging.expS As (2 * Real.pi / ω))
-    hT (BlockAveraging.continuous_FzcB s d ω (2 * Real.pi / ω) As A B) hM0 hMF
+    hT (BlockAveraging.continuous_Fzc s d ω (2 * Real.pi / ω) As A B) hM0 hMF
   set T := 2 * Real.pi / ω with hTdef
   set E := BlockAveraging.expS As T with hE
-  set F := BlockAveraging.FzcB s d ω T As A B with hF
+  set F := BlockAveraging.Fzc s d ω T As A B with hF
   set D := coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) with hD
   set Fbar := T⁻¹ • ∫ t in (0 : ℝ)..T, F t with hFbar
   have hδ : ‖D.a1‖ ^ 2 - ‖D.b1‖ ^ 2 = 0 := by rw [hb, sub_self]
@@ -610,7 +610,7 @@ factor `−T/(2 Re a₁) > 0`, the `ε³` coefficient of the critical multiplier
     (R₂ := E * (Boundary.secondTerm F T).toBlocks₂₁) (S₁ := T • (E * Fbar.toBlocks₂₂)) hρ h2 htr
     hmix hCf0
   refine ⟨K, hK, ?_⟩
-  filter_upwards [hev, BlockAveraging.eventually_lt_nhdsGT one_pos] with ε hε ⟨h0, h1'⟩
+  filter_upwards [hev, Ioo_mem_nhdsGT one_pos] with ε hε ⟨h0, h1'⟩
   obtain ⟨f1, f2, f3, f4⟩ := hblk ε h0 h1'.le
   obtain ⟨μ, hμ, hμb⟩ := hε _ _ _ _ f1 f2 f3 f4
   refine ⟨μ, ?_, ?_⟩

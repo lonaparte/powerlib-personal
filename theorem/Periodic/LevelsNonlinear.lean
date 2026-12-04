@@ -101,9 +101,9 @@ noncomputable section
 namespace powerlib.Periodic.Levels
 open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
-open ParametricResonance.ForcedOrbit (smJ smA1 matX matX_mulVec smooth_orbit_floquet_unstable
-  smooth_estimates exists_lipschitz_ball quad_remainder norm_prod_zero taylor_sub)
-open ParametricResonance.TwoToOne (base)
+open ParametricResonance.ForcedOrbit (smJ smJV smA1 matX matX_mulVec smooth_estimates smooth_link
+  smN_rhs orbit_floquet_unstable exists_lipschitz_ball quad_remainder norm_prod_zero)
+open Transform (complexSymm)
 open ParametricResonance.BlockAveraging (expS physLeft physRight)
 
 section Forced
@@ -121,7 +121,7 @@ coordinates `x = state − x₀`). The complement of `smooth_orbit_exp_stable`. 
     [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ}
     {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
@@ -136,8 +136,22 @@ coordinates `x = state − x₀`). The complement of `smooth_orbit_exp_stable`. 
       ∀ s, ∃ η, 0 < η ∧ ∀ δ, 0 < δ → ∃ (x : ℝ → X → ℝ) (t : ℝ), s ≤ t ∧
         IsIntegralCurveOn x (fun t v => F (q0.1 + v, q0.2 + ε * (Vh * Real.cos (ω * t))) +
           ε • (A0' *ᵥ v)) (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖ := by
-  obtain ⟨c, hc, hex, hfl⟩ := smooth_orbit_floquet_unstable hF hF0 hω hPQ hQP As hA0 hsr hz A0'
-    hg
+  obtain ⟨c, hc, hex, hfl⟩ : ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
+        (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+          ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+            ε • (A0' *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+        (∀ t, ‖y t‖ ≤ c * ε) →
+          (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+            ε • (A0' *ᵥ y t)) t) →
+        Periodic.FloquetUnstable (fun t => smJ F q0 Vh ω A0' ε t (y t)) (2 * Real.pi / ω) := by
+    obtain ⟨K, ρ, ε0, KJ, KD, hK, hρ, hε0, hKJ, hKD, hNc, hN0, hNL, hDx, hJc, hJ⟩ :=
+      smooth_estimates hF hF0 Vh ω A0'
+    obtain ⟨hb, hbp, hNp, hDu, hpp, hpd, hlink⟩ := smooth_link F q0 hω.ne' hz A0'
+    have h := orbit_floquet_unstable hb hbp hK hρ hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp
+      hpd hω rfl hPQ hQP As hA0 hsr A0' _ hlink hg
+    simp only [smN_rhs] at h
+    exact h
   obtain ⟨-, ρ, ε0, -, -, -, hρ, hε0, -, -, -, -, -, -, hJc, -⟩ := smooth_estimates hF hF0 Vh ω A0'
   obtain ⟨R, KL, hR, hKL, hd, hl⟩ :=
     exists_lipschitz_ball (hF.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3))
@@ -172,7 +186,7 @@ coordinates `x = state − x₀`). The complement of `smooth_orbit_exp_stable`. 
   have hJp : Function.Periodic (fun t => smJ F q0 Vh ω A0' ε t (y t)) (2 * Real.pi / ω) := by
     intro t
     have e : ω * (t + 2 * Real.pi / ω) = ω * t + 2 * Real.pi := by field_simp
-    simp only [smJ, hper t, e, Real.cos_add_two_pi]
+    simp only [smJ, smJV, smul_eq_mul, hper t, e, Real.cos_add_two_pi]
   have hpt : ∀ t (v : X → ℝ), ‖v - y t‖ ≤ R / 3 →
       ‖((q0.1 + v, q0.2 + ε * (Vh * Real.cos (ω * t))) : (X → ℝ) × ℝ) - q0‖ ≤ 2 * R / 3 := by
     intro t v hv
@@ -225,7 +239,8 @@ coordinates `x = state − x₀`). The complement of `smooth_orbit_exp_stable`. 
         a + (e, 0) := by
       rw [had]; ext <;> simp [add_assoc]
     have e2 : smJ F q0 Vh ω A0' ε t (y t) *ᵥ e = fderiv ℝ F a (e, 0) + ε • (A0' *ᵥ e) := by
-      rw [smJ, Matrix.add_mulVec, Matrix.smul_mulVec, matX_mulVec]
+      simp only [smJ, smJV, smul_eq_mul]
+      rw [Matrix.add_mulVec, Matrix.smul_mulVec, matX_mulVec]
     rw [e1, e2, Matrix.mulVec_add, smul_add]
     convert hq using 2
     abel
@@ -246,8 +261,11 @@ coordinates `x = state − x₀`). The complement of `smooth_orbit_exp_stable`. 
       rw [mem_closedBall, dist_eq_norm]; have := hpt t v2 hv2; linarith
     have hdiff : q1 - q2 = (v1 - v2, 0) := by
       rw [hq1d, hq2d]; ext <;> simp
-    have hts := taylor_sub (G := F) (q0 := q0) (r := R) (L := KL) hKL hd
-      (fun q hq => hl q hq q0 (mem_closedBall_self hR.le)) le_rfl hq1 hq2
+    have hts : ‖F q1 - F q2 - fderiv ℝ F q0 (q1 - q2)‖ ≤ KL * R * ‖q1 - q2‖ :=
+      (convex_closedBall q0 R).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+        (fun q hq => (hd q hq).hasFDerivWithinAt)
+        (fun q hq => (hl q hq q0 (mem_closedBall_self hR.le)).trans
+          (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hq) hKL)) hq2 hq1
     rw [hdiff, norm_prod_zero] at hts
     have hlin : ‖fderiv ℝ F q0 (v1 - v2, 0)‖ ≤ ‖fderiv ℝ F q0‖ * ‖v1 - v2‖ := by
       refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
@@ -323,7 +341,7 @@ driven system. -/
     [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ}
     {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     {z₁ : X → ℂ}
     (hz₁ : ((ω : ℂ) * I) • z₁ - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z₁ =
@@ -341,10 +359,12 @@ driven system. -/
           ε • (A0' *ᵥ v)) (Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable hF hF0 hω hPQ hQP As hA0 hsr
-    (forced_response_drive hz₁ Vh) A0' hs ?_
-  rw [pump_drive, pump_sq_lt_iff]
-  exact hdrive
+  have e : 2 * (ω / 2) = ω := by ring
+  have h := ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable hF hF0 (half_pos hω)
+    ⟨P, Q, As, hPQ, hQP, hA0, rfl, rfl, by rwa [e]⟩ (by rw [e]; exact forced_response_drive hz₁ Vh)
+    A0' hs (by rw [pump_drive, pump_sq_lt_iff]; exact hdrive)
+  rw [e] at h
+  exact h
 
 /-- **Above the parametric threshold the forced operating point is unstable** (levels L1 and L0),
 although the small-signal verdict at `q₀` does not depend on the drive: if `2 |λ₁| < |V̂| |g₁|`,
@@ -354,7 +374,7 @@ from every initial time. -/
     [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ}
     {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     {z₁ : X → ℂ}
     (hz₁ : ((ω : ℂ) * I) • z₁ - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z₁ =
@@ -391,7 +411,7 @@ exponentially stable for all small `ε > 0`, whatever the drive amplitude `V̂`.
     [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ}
     {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
     {z₁ : X → ℂ}
     (hz₁ : ((ω : ℂ) * I) • z₁ - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z₁ =

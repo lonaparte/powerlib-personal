@@ -3,7 +3,7 @@ import theorem.ParametricResonance.ThreeStateCore
 /-! # Block cores on the first-order boundary: the effective matrix for every stable block
 
 `BlockBoundary.averagingB_boundary` decides the first-order boundary of the `n`-state 2:1 core
-`BlockAveraging.fullB s d ω A_s A B ε` by the sign of `mixedDet(M, N_eff)`,
+`BlockAveraging.fullN s d ω A_s A B 0 ε` by the sign of `mixedDet(M, N_eff)`,
 `N_eff = BlockBoundary.effSecond F_z T E`; `ThreeStateCore.effSecond_core` evaluates `N_eff` for
 one stable real mode, constant coupling and no modulated coupling. This file evaluates it for
 every core: any finite stable block `A_s` (only `ρ(e^{TA_s}) < 1`, `T = 2π/ω`), the modulation
@@ -43,10 +43,11 @@ every core: any finite stable block `A_s` (only `ρ(e^{TA_s}) < 1`, `T = 2π/ω`
 
 Scope.
 * Generic: real block matrices on `Fin 2 ⊕ Y` (`Y` finite) with the operator `L∞` norm, the
-  rotation `R(θ)` and quarter turn `J` of `NormalForm`, `T = 2π/ω`, `ω > 0`; the stable block
+  rotation `R(θ)` and Transform.J turn `J` of `NormalForm`, `T = 2π/ω`, `ω > 0`; the stable block
   enters only through `ρ(e^{TA_s}) < 1` (no norm condition, no diagonalizability); statements for
   all sufficiently small `ε > 0`.
-* Cores: `BlockAveraging.fullB s d ω A_s A B ε` with arbitrary complex `A` and real `B` on all four
+* Cores: `BlockAveraging.fullN s d ω A_s A B 0 ε` with arbitrary complex `A` and real `B` on all
+four
   blocks; `A₂₂`, `B₂₂` drop out at this order; `sylv_fin_one` reduces `sylv` for one real mode to
   `ThreeStateCore.lamInv`, the case of `ThreeStateCore.effSecond_core`.
 * Not covered here: `blockMixed = 0` — decided at third order by the sign of `thirdK` in
@@ -66,7 +67,7 @@ block and modulated coupling, left open in `theorem/ParametricResonance/ThreeSta
 `ThreeStateCore.secondTerm_toBlocks₁₁`, `SecondOrder.mixedDet_secondTerm_trigPoly`,
 `BlockAveraging.rot_conj` (`theorem/ParametricResonance/BlockBoundary.lean`,
 `theorem/ParametricResonance/SecondOrderClosedForm.lean`,
-`theorem/ParametricResonance/BlockAveragingDetuned.lean`); adiabatic elimination of stable modes
+`theorem/ParametricResonance/BlockAveraging.lean`); adiabatic elimination of stable modes
 and the second-order reduction of a critical eigenvalue (Kato, *Perturbation Theory for Linear
 Operators*, the reduction process; Yakubovich–Starzhinskii, *Linear Differential Equations with
 Periodic Coefficients*).
@@ -109,9 +110,10 @@ namespace powerlib.ParametricResonance.BlockCoreClosedForm
 open Matrix Complex Set Filter Topology
 open scoped Matrix.Norms.Operator Interval
 open Boundary (mixedDet secondTerm)
-open _root_.powerlib.ParametricResonance.NormalForm (rot quarter)
+open Transform (rot)
 open TwoToOne (left right stdForm refl1 refl2)
-open BlockAveraging (fullB FzB FzcB Fz expS Psi PsiInv modN clampT shiftRe shiftIm)
+open BlockAveraging (fullN Fz Fzc expS Psi PsiInv clampT shiftRe shiftIm)
+open TwoToOne (modReal)
 open BlockBoundary (effSecond)
 open ThreeStateCore (projJ blk12 blk21 mulLeftL mulRightL)
 
@@ -119,33 +121,16 @@ open ThreeStateCore (projJ blk12 blk21 mulLeftL mulRightL)
 
 section Rot
 
-@[tmio T, powerlib_foundation] private theorem quarter_mul_self :
-    quarter * quarter = -(1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [quarter, Matrix.mul_apply, Fin.sum_univ_two]
-
-@[tmio T, powerlib_foundation] private theorem rot_comm_quarter (θ : ℝ) :
-    rot θ * quarter = quarter * rot θ := by
-  simp only [rot, Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-    Matrix.mul_one]
-
-@[tmio T, powerlib_foundation] private theorem rot_add' (a b : ℝ) :
-    rot (a + b) = rot a * rot b := by
-  simp only [rot, Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-    Matrix.mul_one, quarter_mul_self, Real.cos_add, Real.sin_add, smul_neg, sub_smul, add_smul]
-  module
-
-@[tmio T, powerlib_foundation] private theorem rot_zero' : rot 0 = 1 := by simp [rot]
-
 @[tmio T, powerlib_foundation] private theorem rot_eq_of (θ : ℝ) :
     rot θ = !![Real.cos θ, -Real.sin θ; Real.sin θ, Real.cos θ] := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [rot, quarter]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Transform.rot_eq_cos_add_sin_J, Transform.J]
 
 @[tmio T, powerlib_foundation] private theorem projJ_eq_of (M : Matrix (Fin 2) (Fin 2) ℝ) :
     projJ M = !![(M 0 0 + M 1 1) / 2, -((M 1 0 - M 0 1) / 2); (M 1 0 - M 0 1) / 2,
       (M 0 0 + M 1 1) / 2] := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [projJ, quarter]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [projJ, Transform.J]
 
-/-- The part of a real `2 × 2` matrix anticommuting with the quarter turn `J`:
+/-- The part of a real `2 × 2` matrix anticommuting with the Transform.J turn `J`:
 `N(M) = ((M₀₀ − M₁₁)/2) E₁ + ((M₀₁ + M₁₀)/2) E₂`, so that `M = P(M) + N(M)`. -/
 def antiJ (M : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   ((M 0 0 - M 1 1) / 2) • refl1 + ((M 0 1 + M 1 0) / 2) • refl2
@@ -157,7 +142,8 @@ of the two angles, the anticommuting part with their difference. -/
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.add_apply] <;>
-    simp [rot, quarter, projJ, antiJ, refl1, refl2, Real.cos_add, Real.sin_add, Real.cos_sub,
+    simp [Transform.rot_eq_cos_add_sin_J, Transform.J, projJ, antiJ, refl1, refl2, Real.cos_add,
+        Real.sin_add, Real.cos_sub,
       Real.sin_sub] <;> ring
 
 /-- `∫₀ᵀ R(mωr) dr` is `T I` for `m = 0` and `0` for every other integer `m` (`T = 2π/ω`). -/
@@ -166,9 +152,9 @@ of the two angles, the anticommuting part with their difference. -/
       if m = 0 then (2 * Real.pi / ω) • (1 : Matrix (Fin 2) (Fin 2) ℝ) else 0 := by
   have hc : Continuous fun r : ℝ => Real.cos (m * (ω * r)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) :=
     (by fun_prop : Continuous fun r : ℝ => Real.cos (m * (ω * r))).smul continuous_const
-  have hs : Continuous fun r : ℝ => Real.sin (m * (ω * r)) • quarter :=
+  have hs : Continuous fun r : ℝ => Real.sin (m * (ω * r)) • Transform.J :=
     (by fun_prop : Continuous fun r : ℝ => Real.sin (m * (ω * r))).smul continuous_const
-  simp only [rot]
+  simp only [Transform.rot_eq_cos_add_sin_J]
   rw [intervalIntegral.integral_add (hc.intervalIntegrable _ _) (hs.intervalIntegrable _ _),
     intervalIntegral.integral_smul_const, intervalIntegral.integral_smul_const,
     SecondOrder.integral_cos_int_mul hω, SecondOrder.integral_sin_int_mul hω, zero_smul, add_zero]
@@ -217,12 +203,12 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 `Γ r̄ = (A_s + jμ)⁻¹ Z r̄` (`sylv_mulVec_right`, `sylv_mulVec_star_right`): the real form of the
 resolvent of the stable block at `±jμ`. -/
 def sylv (As : Matrix Y Y ℝ) (μ : ℝ) (Z : Matrix Y (Fin 2) ℝ) : Matrix Y (Fin 2) ℝ :=
-  (As * As + μ ^ 2 • (1 : Matrix Y Y ℝ))⁻¹ * (As * Z + μ • (Z * quarter))
+  (As * As + μ ^ 2 • (1 : Matrix Y Y ℝ))⁻¹ * (As * Z + μ • (Z * Transform.J))
 
 /-- `Γ = sylv A_s μ Z` solves `A_s Γ − μ Γ J = Z` when `A_s² + μ²` is invertible. -/
 @[tmio T, powerlib_foundation] theorem sylv_spec {As : Matrix Y Y ℝ} {μ : ℝ}
     (h : IsUnit (As * As + μ ^ 2 • (1 : Matrix Y Y ℝ)).det) (Z : Matrix Y (Fin 2) ℝ) :
-    As * sylv As μ Z - μ • (sylv As μ Z * quarter) = Z := by
+    As * sylv As μ Z - μ • (sylv As μ Z * Transform.J) = Z := by
   set S := As * As + μ ^ 2 • (1 : Matrix Y Y ℝ) with hS
   have hAS : As * S = S * As := by
     rw [hS, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
@@ -233,15 +219,16 @@ def sylv (As : Matrix Y Y ℝ) (μ : ℝ) (Z : Matrix Y (Fin 2) ℝ) : Matrix Y 
       _ = S⁻¹ * (As * S) * S⁻¹ := by rw [hAS]
       _ = S⁻¹ * As := by
           rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ h, Matrix.mul_one]
-  have hW : As * (As * Z + μ • (Z * quarter)) - μ • ((As * Z + μ • (Z * quarter)) * quarter) =
+  have hW : As * (As * Z + μ • (Z * Transform.J)) - μ • ((As * Z + μ • (Z * Transform.J)) *
+      Transform.J) =
       S * Z := by
     rw [hS]
     simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.one_mul,
-      Matrix.mul_assoc, quarter_mul_self, Matrix.mul_neg, Matrix.mul_one]
+      Matrix.mul_assoc, Transform.J_mul_J, Matrix.mul_neg, Matrix.mul_one]
     module
-  have e1 : As * sylv As μ Z = S⁻¹ * (As * (As * Z + μ • (Z * quarter))) := by
+  have e1 : As * sylv As μ Z = S⁻¹ * (As * (As * Z + μ • (Z * Transform.J))) := by
     rw [sylv, ← hS, ← Matrix.mul_assoc, hc, Matrix.mul_assoc]
-  have e2 : sylv As μ Z * quarter = S⁻¹ * ((As * Z + μ • (Z * quarter)) * quarter) := by
+  have e2 : sylv As μ Z * Transform.J = S⁻¹ * ((As * Z + μ • (Z * Transform.J)) * Transform.J) := by
     rw [sylv, ← hS, Matrix.mul_assoc]
   rw [e1, e2, ← Matrix.mul_smul S⁻¹, ← Matrix.mul_sub, hW, ← Matrix.mul_assoc,
     Matrix.nonsing_inv_mul _ h, Matrix.one_mul]
@@ -249,23 +236,23 @@ def sylv (As : Matrix Y Y ℝ) (μ : ℝ) (Z : Matrix Y (Fin 2) ℝ) : Matrix Y 
 omit [DecidableEq Y] in
 /-- The rotating solution `Γ(u) = G R(μu)` has `Γ' = μ Γ J`. -/
 @[tmio T, powerlib_foundation] theorem hasDerivAt_mul_rot (G : Matrix Y (Fin 2) ℝ) (μ u : ℝ) :
-    HasDerivAt (fun u => G * rot (μ * u)) (μ • (G * rot (μ * u) * quarter)) u := by
+    HasDerivAt (fun u => G * rot (μ * u)) (μ • (G * rot (μ * u) * Transform.J)) u := by
   have h := NormalForm.hasDerivAt_rot (2 * μ) u
   have e : (fun t => rot (2 * μ * t / 2)) = fun t => rot (μ * t) := by
     funext t; congr 1; ring
   rw [e, show 2 * μ * u / 2 = μ * u by ring, show 2 * μ / 2 = μ by ring] at h
   have h2 := (mulLeftL G).hasFDerivAt.comp_hasDerivAt u h
   refine h2.congr_deriv ?_
-  show G * (μ • (rot (μ * u) * quarter)) = _
+  show G * (μ • (rot (μ * u) * Transform.J)) = _
   rw [Matrix.mul_smul, Matrix.mul_assoc]
 
 omit [DecidableEq Y] in
 /-- If `A_s G − μ G J = Z`, the rotating solution `Γ(u) = G R(μu)` solves
 `A_s Γ − Γ' = Z R(μu)`. -/
 @[tmio T, powerlib_foundation] theorem mul_rot_spec {As : Matrix Y Y ℝ} {μ : ℝ}
-    {G Z : Matrix Y (Fin 2) ℝ} (hG : As * G - μ • (G * quarter) = Z) (u : ℝ) :
-    As * (G * rot (μ * u)) - μ • (G * rot (μ * u) * quarter) = Z * rot (μ * u) := by
-  rw [← hG, Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_assoc G quarter, ← rot_comm_quarter,
+    {G Z : Matrix Y (Fin 2) ℝ} (hG : As * G - μ • (G * Transform.J) = Z) (u : ℝ) :
+    As * (G * rot (μ * u)) - μ • (G * rot (μ * u) * Transform.J) = Z * rot (μ * u) := by
+  rw [← hG, Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_assoc G Transform.J, ← Transform.rot_mul_J,
     Matrix.mul_assoc, Matrix.mul_assoc]
 
 /-- For one real stable mode `a` the rotating Sylvester solution is `sylv [a] μ Z = Z (aI − μJ)⁻¹`
@@ -313,32 +300,32 @@ def mulBil : Matrix Y Y ℝ →L[ℝ] Matrix Y (Fin 2) ℝ →L[ℝ] Matrix Y (F
 
 @[tmio T, powerlib_foundation] private theorem FzB_eq (s d ω : ℝ) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) :
-    FzB s d ω As A B t = fromBlocks (slowFlowMatrix s d 0) 0 0 0 +
+    Fz s d ω As A B t = fromBlocks (slowFlowMatrix s d 0) 0 0 0 +
       fromBlocks (rot (-(ω * t / 2))) 0 0 (expS As (-t)) *
-        fromBlocks (modN A ω t + B).toBlocks₁₁ (modN A ω t + B).toBlocks₁₂
-          (modN A ω t + B).toBlocks₂₁ (modN A ω t + B).toBlocks₂₂ *
+        fromBlocks (modReal A ω t + B).toBlocks₁₁ (modReal A ω t + B).toBlocks₁₂
+          (modReal A ω t + B).toBlocks₂₁ (modReal A ω t + B).toBlocks₂₂ *
         fromBlocks (rot (ω * t / 2)) 0 0 (expS As t) := by
-  rw [fromBlocks_toBlocks, FzB, Fz, add_assoc, ← Matrix.add_mul, ← Matrix.mul_add, PsiInv, Psi]
+  rw [fromBlocks_toBlocks, Fz, PsiInv, Psi]
 
 /-- The coupling block into the critical pair: `F₁₂(t) = R(−ωt/2) (A(t) + B)₁₂ e^{tA_s}`. -/
 @[tmio T, powerlib_foundation] theorem FzB_toBlocks₁₂ (s d ω : ℝ) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) :
-    (FzB s d ω As A B t).toBlocks₁₂ =
-      rot (-(ω * t / 2)) * (modN A ω t + B).toBlocks₁₂ * expS As t := by
+    (Fz s d ω As A B t).toBlocks₁₂ =
+      rot (-(ω * t / 2)) * (modReal A ω t + B).toBlocks₁₂ * expS As t := by
   rw [FzB_eq, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_add]
   simp
 
 /-- The coupling block out of the critical pair: `F₂₁(t) = e^{−tA_s} (A(t) + B)₂₁ R(ωt/2)`. -/
 @[tmio T, powerlib_foundation] theorem FzB_toBlocks₂₁ (s d ω : ℝ) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) :
-    (FzB s d ω As A B t).toBlocks₂₁ =
-      expS As (-t) * (modN A ω t + B).toBlocks₂₁ * rot (ω * t / 2) := by
+    (Fz s d ω As A B t).toBlocks₂₁ =
+      expS As (-t) * (modReal A ω t + B).toBlocks₂₁ * rot (ω * t / 2) := by
   rw [FzB_eq, fromBlocks_multiply, fromBlocks_multiply, fromBlocks_add]
   simp
 
 set_option maxHeartbeats 2000000 in
 /-- **The effective matrix of a block core, reduced to the critical block.** For the block
-standard form of `BlockAveraging.fullB s d ω A_s A B` (any finite `Y`, any stable block `A_s`, any
+standard form of `BlockAveraging.fullN s d ω A_s A B 0` (any finite `Y`, any stable block `A_s`, any
 modulation `A` and constant perturbation `B`, coupling blocks included), let `Γ` be a
 differentiable solution of `A_s Γ(u) − Γ'(u) = W(u)`, `W(u) = (A(u) + B)₂₁ R(ωu/2)`, with
 `Γ(T) = −Γ(0)`, and let `1 + e^{TA_s}` be invertible. Then
@@ -350,17 +337,17 @@ the Schur-complement correction `−T² F̄₁₂ (I + E)⁻¹ E F̄₂₁ = −
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {Γ Γ' : ℝ → Matrix Y (Fin 2) ℝ}
     (hΓ : ∀ u, HasDerivAt Γ (Γ' u) u)
-    (heq : ∀ u, As * Γ u - Γ' u = (modN A ω u + B).toBlocks₂₁ * rot (ω * u / 2))
+    (heq : ∀ u, As * Γ u - Γ' u = (modReal A ω u + B).toBlocks₂₁ * rot (ω * u / 2))
     (hper : Γ T = -Γ 0) (hE : IsUnit (1 + expS As T).det) :
-    effSecond (FzcB s d ω T As A B) T (expS As T) =
+    effSecond (Fzc s d ω T As A B) T (expS As T) =
       secondTerm (fun t => stdForm s d ω A.toBlocks₁₁ t +
           rot (-(ω * t / 2)) * B.toBlocks₁₁ * rot (ω * t / 2)) T -
-        ∫ r in (0 : ℝ)..T, rot (-(ω * r / 2)) * (modN A ω r + B).toBlocks₁₂ * Γ r := by
-  set G := FzB s d ω As A B with hG
-  set F := FzcB s d ω T As A B with hF
-  have hGc : Continuous G := BlockAveraging.continuous_FzB s d ω _ _ _
+        ∫ r in (0 : ℝ)..T, rot (-(ω * r / 2)) * (modReal A ω r + B).toBlocks₁₂ * Γ r := by
+  set G := Fz s d ω As A B with hG
+  set F := Fzc s d ω T As A B with hF
+  have hGc : Continuous G := BlockAveraging.continuous_Fz s d ω _ _ _
   have hFG : ∀ t ∈ Icc (0 : ℝ) T, F t = G t := fun t ht => by
-    rw [hF, BlockAveraging.FzcB, BlockAveraging.clampT_of_mem ht]
+    rw [hF, BlockAveraging.Fzc, BlockAveraging.clampT_of_mem ht]
   have hint : ∀ r ∈ Icc (0 : ℝ) T, ∫ u in (0 : ℝ)..r, F u = ∫ u in (0 : ℝ)..r, G u := by
     intro r hr
     refine intervalIntegral.integral_congr fun u hu => hFG u ?_
@@ -402,27 +389,27 @@ the Schur-complement correction `−T² F̄₁₂ (I + E)⁻¹ E F̄₂₁ = −
       (hGc.intervalIntegrable (μ := MeasureTheory.volume) 0 T)).symm
   -- the excursion through the stable block
   have hexc : ∀ r, (G r).toBlocks₁₂ * ∫ u in (0 : ℝ)..r, (G u).toBlocks₂₁ =
-      (G r).toBlocks₁₂ * Γ 0 - rot (-(ω * r / 2)) * (modN A ω r + B).toBlocks₁₂ * Γ r := by
+      (G r).toBlocks₁₂ * Γ 0 - rot (-(ω * r / 2)) * (modReal A ω r + B).toBlocks₁₂ * Γ r := by
     intro r
     rw [hprim, Matrix.mul_sub]
     congr 1
     rw [hG, FzB_toBlocks₁₂, ← Matrix.mul_assoc, Matrix.mul_assoc _ (expS As r),
       (BlockAveraging.expS_mul_neg As r).1, Matrix.mul_one]
-  have hcR : Continuous fun r => rot (-(ω * r / 2)) * (modN A ω r + B).toBlocks₁₂ * Γ r := by
+  have hcR : Continuous fun r => rot (-(ω * r / 2)) * (modReal A ω r + B).toBlocks₁₂ * Γ r := by
     have h1 : Continuous fun r : ℝ => rot (-(ω * r / 2)) := by unfold rot; fun_prop
-    have h2 : Continuous fun r => (modN A ω r + B).toBlocks₁₂ :=
-      blk12.continuous.comp ((BlockAveraging.continuous_modN A ω).add continuous_const)
+    have h2 : Continuous fun r => (modReal A ω r + B).toBlocks₁₂ :=
+      blk12.continuous.comp ((TwoToOne.continuous_modReal A ω).add continuous_const)
     exact (h1.matrix_mul h2).matrix_mul hΓc
   have hIexc : ∫ r in (0 : ℝ)..T, (G r).toBlocks₁₂ * ∫ u in (0 : ℝ)..r, (G u).toBlocks₂₁ =
       (∫ r in (0 : ℝ)..T, (G r).toBlocks₁₂) * Γ 0 -
-        ∫ r in (0 : ℝ)..T, rot (-(ω * r / 2)) * (modN A ω r + B).toBlocks₁₂ * Γ r := by
+        ∫ r in (0 : ℝ)..T, rot (-(ω * r / 2)) * (modReal A ω r + B).toBlocks₁₂ * Γ r := by
     simp_rw [hexc]
     rw [intervalIntegral.integral_sub ((h12c.matrix_mul continuous_const).intervalIntegrable 0 T)
       (hcR.intervalIntegrable 0 T), integral_mul_right₂ h12c]
   have hsec11 := ThreeStateCore.secondTerm_toBlocks₁₁ hGc T
   have hG11 : (fun t => (G t).toBlocks₁₁) = fun t => stdForm s d ω A.toBlocks₁₁ t +
       rot (-(ω * t / 2)) * B.toBlocks₁₁ * rot (ω * t / 2) :=
-    funext fun t => BlockAveraging.FzB_toBlocks₁₁ s d ω As A B t
+    funext fun t => BlockAveraging.Fz_toBlocks₁₁ s d ω As A B t
   rw [hG11] at hsec11
   rw [effSecond, hsecFG, hmeanFG, hsec11, hIexc]
   have hs12 : (T • (T⁻¹ • ∫ t in (0 : ℝ)..T, G t).toBlocks₁₂) =
@@ -461,7 +448,7 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 /-- A homogeneous solution `A_s X = μ X J` with `R(μT) = −I` is reversed by one period:
 `(1 + e^{TA_s}) X = 0`. -/
 @[tmio T, powerlib_foundation] private theorem one_add_expS_mul_eq_zero {As : Matrix Y Y ℝ}
-    {μ T : ℝ} {X : Matrix Y (Fin 2) ℝ} (hX : As * X - μ • (X * quarter) = 0)
+    {μ T : ℝ} {X : Matrix Y (Fin 2) ℝ} (hX : As * X - μ • (X * Transform.J) = 0)
     (hπ : rot (μ * T) = -1) : (1 + expS As T) * X = 0 := by
   set f : ℝ → Matrix Y (Fin 2) ℝ := fun u => expS As (-u) * (X * rot (μ * u)) with hf
   have hd : ∀ u, HasDerivAt f 0 u := fun u => by
@@ -469,7 +456,7 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
     rw [← neg_sub, mul_rot_spec hX u, Matrix.zero_mul, neg_zero, Matrix.mul_zero]
   have hc := is_const_of_deriv_eq_zero (fun u => (hd u).differentiableAt)
     (fun u => (hd u).deriv) T 0
-  have h0 : f 0 = X := by simp [hf, BlockAveraging.expS, rot_zero']
+  have h0 : f 0 = X := by simp [hf, BlockAveraging.expS, Transform.rot_zero]
   rw [h0] at hc
   have hT : f T = -(expS As (-T) * X) := by
     rw [hf]; simp only; rw [hπ, Matrix.mul_neg, Matrix.mul_one, Matrix.mul_neg]
@@ -492,21 +479,21 @@ eigenvalue of `A_s` (else `e^{TA_s}` would have the eigenvalue `−1`). -/
   have hμ : μ ≠ 0 := by
     rintro rfl
     have h := congrFun (congrFun hπ 0) 0
-    simp [rot] at h
+    simp [Transform.rot_eq_cos_add_sin_J] at h
     norm_num at h
   have hAAv : As *ᵥ (As *ᵥ v) = -(μ ^ 2 • v) := by
     rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec] at hSv
     exact eq_neg_of_add_eq_zero_left hSv
   set X : Matrix Y (Fin 2) ℝ := Matrix.of fun i j => ![v i, (As *ᵥ v) i / μ] j with hXd
-  have hX : As * X - μ • (X * quarter) = 0 := by
+  have hX : As * X - μ • (X * Transform.J) = 0 := by
     ext i j
     fin_cases j
-    · simp [hXd, Matrix.mul_apply, Fin.sum_univ_two, quarter, Matrix.mulVec, dotProduct]
+    · simp [hXd, Matrix.mul_apply, Fin.sum_univ_two, Transform.J, Matrix.mulVec, dotProduct]
       field_simp
       ring
     · have hi := congrFun hAAv i
       simp only [Matrix.mulVec, dotProduct, Pi.neg_apply, Pi.smul_apply, smul_eq_mul] at hi
-      simp [hXd, Matrix.mul_apply, Fin.sum_univ_two, quarter, Matrix.mulVec, dotProduct,
+      simp [hXd, Matrix.mul_apply, Fin.sum_univ_two, Transform.J, Matrix.mulVec, dotProduct,
         ← Finset.sum_div, mul_div_assoc']
       rw [hi]
       field_simp
@@ -531,19 +518,19 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 /-- The coefficient `X₊ = (Re A₁₂ + J Im A₁₂)/2` of `R(ωt/2)` in `R(−ωt/2) Re{A₁₂ e^{jωt}}`. -/
 def upPlus (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Matrix (Fin 2) Y ℝ :=
-  (1 / 2 : ℝ) • (A.toBlocks₁₂.map Complex.re + quarter * A.toBlocks₁₂.map Complex.im)
+  (1 / 2 : ℝ) • (A.toBlocks₁₂.map Complex.re + Transform.J * A.toBlocks₁₂.map Complex.im)
 
 /-- The coefficient `X₋ = (Re A₁₂ − J Im A₁₂)/2` of `R(−3ωt/2)` in `R(−ωt/2) Re{A₁₂ e^{jωt}}`. -/
 def upMinus (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Matrix (Fin 2) Y ℝ :=
-  (1 / 2 : ℝ) • (A.toBlocks₁₂.map Complex.re - quarter * A.toBlocks₁₂.map Complex.im)
+  (1 / 2 : ℝ) • (A.toBlocks₁₂.map Complex.re - Transform.J * A.toBlocks₁₂.map Complex.im)
 
 /-- The coefficient `Z₋ = (Re A₂₁ − Im A₂₁ J)/2` of `R(−ωt/2)` in `Re{A₂₁ e^{jωt}} R(ωt/2)`. -/
 def lowMinus (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Matrix Y (Fin 2) ℝ :=
-  (1 / 2 : ℝ) • (A.toBlocks₂₁.map Complex.re - A.toBlocks₂₁.map Complex.im * quarter)
+  (1 / 2 : ℝ) • (A.toBlocks₂₁.map Complex.re - A.toBlocks₂₁.map Complex.im * Transform.J)
 
 /-- The coefficient `Z₃ = (Re A₂₁ + Im A₂₁ J)/2` of `R(3ωt/2)` in `Re{A₂₁ e^{jωt}} R(ωt/2)`. -/
 def lowThree (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Matrix Y (Fin 2) ℝ :=
-  (1 / 2 : ℝ) • (A.toBlocks₂₁.map Complex.re + A.toBlocks₂₁.map Complex.im * quarter)
+  (1 / 2 : ℝ) • (A.toBlocks₂₁.map Complex.re + A.toBlocks₂₁.map Complex.im * Transform.J)
 
 @[tmio T, powerlib_foundation] private theorem cos_two_smul_rot_neg (φ : ℝ) :
     Real.cos (2 * φ) • rot (-φ) = (1 / 2 : ℝ) • (rot φ + rot (-(3 * φ))) := by
@@ -551,7 +538,8 @@ def lowThree (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Matrix Y (Fin 2) ℝ
   have h3 : 3 * φ = 2 * φ + φ := by ring
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [rot, quarter, h3, Real.cos_add, Real.sin_add, Real.cos_two_mul, Real.sin_two_mul] <;>
+    simp [Transform.rot_eq_cos_add_sin_J, Transform.J, h3, Real.cos_add, Real.sin_add,
+        Real.cos_two_mul, Real.sin_two_mul] <;>
     first
       | ring1
       | linear_combination (Real.cos φ / 2) * hsc
@@ -561,13 +549,14 @@ def lowThree (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Matrix Y (Fin 2) ℝ
       | linear_combination (Real.cos φ) * hsc
 
 @[tmio T, powerlib_foundation] private theorem sin_two_smul_rot_neg (φ : ℝ) :
-    Real.sin (2 * φ) • rot (-φ) = (1 / 2 : ℝ) • (quarter * (rot (-(3 * φ)) - rot φ)) := by
+    Real.sin (2 * φ) • rot (-φ) = (1 / 2 : ℝ) • (Transform.J * (rot (-(3 * φ)) - rot φ)) := by
   have hsc := Real.cos_sq_add_sin_sq φ
   have h3 : 3 * φ = 2 * φ + φ := by ring
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp only [Matrix.smul_apply, Matrix.mul_apply, Fin.sum_univ_two, Matrix.sub_apply] <;>
-    simp [rot, quarter, h3, Real.cos_add, Real.sin_add, Real.cos_two_mul, Real.sin_two_mul] <;>
+    simp [Transform.rot_eq_cos_add_sin_J, Transform.J, h3, Real.cos_add, Real.sin_add,
+        Real.cos_two_mul, Real.sin_two_mul] <;>
     first
       | ring1
       | linear_combination (Real.cos φ / 2) * hsc
@@ -583,7 +572,8 @@ def lowThree (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Matrix Y (Fin 2) ℝ
   have h3 : 3 * φ = 2 * φ + φ := by ring
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [rot, quarter, h3, Real.cos_add, Real.sin_add, Real.cos_two_mul, Real.sin_two_mul] <;>
+    simp [Transform.rot_eq_cos_add_sin_J, Transform.J, h3, Real.cos_add, Real.sin_add,
+        Real.cos_two_mul, Real.sin_two_mul] <;>
     first
       | ring1
       | linear_combination (Real.cos φ / 2) * hsc
@@ -593,13 +583,14 @@ def lowThree (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Matrix Y (Fin 2) ℝ
       | linear_combination (Real.cos φ) * hsc
 
 @[tmio T, powerlib_foundation] private theorem sin_two_smul_rot (φ : ℝ) :
-    Real.sin (2 * φ) • rot φ = (1 / 2 : ℝ) • (quarter * (rot (-φ) - rot (3 * φ))) := by
+    Real.sin (2 * φ) • rot φ = (1 / 2 : ℝ) • (Transform.J * (rot (-φ) - rot (3 * φ))) := by
   have hsc := Real.cos_sq_add_sin_sq φ
   have h3 : 3 * φ = 2 * φ + φ := by ring
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp only [Matrix.smul_apply, Matrix.mul_apply, Fin.sum_univ_two, Matrix.sub_apply] <;>
-    simp [rot, quarter, h3, Real.cos_add, Real.sin_add, Real.cos_two_mul, Real.sin_two_mul] <;>
+    simp [Transform.rot_eq_cos_add_sin_J, Transform.J, h3, Real.cos_add, Real.sin_add,
+        Real.cos_two_mul, Real.sin_two_mul] <;>
     first
       | ring1
       | linear_combination (Real.cos φ / 2) * hsc
@@ -611,15 +602,15 @@ def lowThree (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : Matrix Y (Fin 2) ℝ
 
 omit [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem quarter_mul_rot_mul (ψ : ℝ) {Z : Type*} [Fintype Z]
-    (M : Matrix (Fin 2) Z ℝ) : quarter * (rot ψ * M) = rot ψ * (quarter * M) := by
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, rot_comm_quarter]
+    (M : Matrix (Fin 2) Z ℝ) : Transform.J * (rot ψ * M) = rot ψ * (Transform.J * M) := by
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Transform.rot_mul_J]
 
 omit [DecidableEq Y] in
 /-- **The coupling into the critical pair in the rotating frame**: three harmonics,
 `R(−ωt/2) (A(t) + B)₁₂ = R(−ωt/2) B₁₂ + R(ωt/2) X₊ + R(−3ωt/2) X₋` (`upPlus`, `upMinus`). -/
 @[tmio T, powerlib_foundation] theorem rot_mul_coupling₁₂ (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ω t : ℝ) :
-    rot (-(ω * t / 2)) * (modN A ω t + B).toBlocks₁₂ =
+    rot (-(ω * t / 2)) * (modReal A ω t + B).toBlocks₁₂ =
       rot (-(ω / 2) * t) * B.toBlocks₁₂ + rot (ω / 2 * t) * upPlus A +
         rot (-(3 * ω / 2) * t) * upMinus A := by
   set φ := ω * t / 2 with hφ
@@ -627,9 +618,9 @@ omit [DecidableEq Y] in
   have e1 : -(ω / 2) * t = -φ := by rw [hφ]; ring
   have e2 : ω / 2 * t = φ := by rw [hφ]; ring
   have e3 : -(3 * ω / 2) * t = -(3 * φ) := by rw [hφ]; ring
-  have hm : (modN A ω t + B).toBlocks₁₂ = Real.cos (2 * φ) • A.toBlocks₁₂.map Complex.re -
+  have hm : (modReal A ω t + B).toBlocks₁₂ = Real.cos (2 * φ) • A.toBlocks₁₂.map Complex.re -
       Real.sin (2 * φ) • A.toBlocks₁₂.map Complex.im + B.toBlocks₁₂ := by
-    rw [← h2]; ext i j; simp [modN, Matrix.toBlocks₁₂]; ring
+    rw [← h2]; ext i j; simp [modReal, NormalForm.pumpRe, Matrix.toBlocks₁₂]; ring
   rw [e1, e2, e3, hm, Matrix.mul_add, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_smul,
     ← Matrix.smul_mul, ← Matrix.smul_mul, cos_two_smul_rot_neg, sin_two_smul_rot_neg, upPlus,
     upMinus]
@@ -642,7 +633,7 @@ omit [Fintype Y] [DecidableEq Y] in
 `(A(t) + B)₂₁ R(ωt/2) = B₂₁ R(ωt/2) + Z₋ R(−ωt/2) + Z₃ R(3ωt/2)` (`lowMinus`, `lowThree`). -/
 @[tmio T, powerlib_foundation] theorem coupling₂₁_mul_rot (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ω t : ℝ) :
-    (modN A ω t + B).toBlocks₂₁ * rot (ω * t / 2) =
+    (modReal A ω t + B).toBlocks₂₁ * rot (ω * t / 2) =
       B.toBlocks₂₁ * rot (ω / 2 * t) + lowMinus A * rot (-(ω / 2) * t) +
         lowThree A * rot (3 * ω / 2 * t) := by
   set φ := ω * t / 2 with hφ
@@ -650,9 +641,9 @@ omit [Fintype Y] [DecidableEq Y] in
   have e1 : -(ω / 2) * t = -φ := by rw [hφ]; ring
   have e2 : ω / 2 * t = φ := by rw [hφ]; ring
   have e3 : 3 * ω / 2 * t = 3 * φ := by rw [hφ]; ring
-  have hm : (modN A ω t + B).toBlocks₂₁ = Real.cos (2 * φ) • A.toBlocks₂₁.map Complex.re -
+  have hm : (modReal A ω t + B).toBlocks₂₁ = Real.cos (2 * φ) • A.toBlocks₂₁.map Complex.re -
       Real.sin (2 * φ) • A.toBlocks₂₁.map Complex.im + B.toBlocks₂₁ := by
-    rw [← h2]; ext i j; simp [modN, Matrix.toBlocks₂₁]; ring
+    rw [← h2]; ext i j; simp [modReal, NormalForm.pumpRe, Matrix.toBlocks₂₁]; ring
   rw [e1, e2, e3, hm, Matrix.add_mul, Matrix.sub_mul, Matrix.smul_mul, Matrix.smul_mul,
     ← Matrix.mul_smul, ← Matrix.mul_smul, cos_two_smul_rot, sin_two_smul_rot, lowMinus, lowThree]
   simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_add,
@@ -725,13 +716,13 @@ def couplingN (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
   have h2 : -(ω / 2) * (2 * Real.pi / ω) = -Real.pi := by field_simp
   have h3 : 3 * ω / 2 * (2 * Real.pi / ω) = Real.pi + 2 * Real.pi := by field_simp; ring
   refine ⟨?_, ?_, ?_⟩
-  · rw [h1]; simp [rot]
-  · rw [h2]; simp [rot]
-  · rw [h3]; simp [rot, Real.cos_add_two_pi, Real.sin_add_two_pi]
+  · rw [h1]; simp [Transform.rot_eq_cos_add_sin_J]
+  · rw [h2]; simp [Transform.rot_eq_cos_add_sin_J]
+  · rw [h3]; simp [Transform.rot_eq_cos_add_sin_J, Real.cos_add_two_pi, Real.sin_add_two_pi]
 
 set_option maxHeartbeats 2000000 in
 /-- **The effective second-order matrix of a block core in closed form.** For the core
-`BlockAveraging.fullB s d ω A_s A B` with any finite stable block (`ρ(e^{TA_s}) < 1`,
+`BlockAveraging.fullN s d ω A_s A B 0` with any finite stable block (`ρ(e^{TA_s}) < 1`,
 `T = 2π/ω`), any modulation `A` (coupling blocks `A₁₂`, `A₂₁` included) and any constant `B`:
 `N_eff = N₂(F₁₁) − T (P(βΓ_a + X₊Γ_b + X₋Γ_c) + N(βΓ_b + X₊Γ_a))`, where `F₁₁` is the critical
 block of the standard form, `P`, `N` the parts commuting and anticommuting with `J`, and
@@ -743,7 +734,7 @@ coupling acts through the resolvent at `jω/2`; the modulated couplings meet eac
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
-    effSecond (FzcB s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
+    effSecond (Fzc s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
         (expS As (2 * Real.pi / ω)) =
       secondTerm (fun t => stdForm s d ω A.toBlocks₁₁ t +
           rot (-(ω * t / 2)) * B.toBlocks₁₁ * rot (ω * t / 2)) (2 * Real.pi / ω) -
@@ -763,22 +754,22 @@ coupling acts through the resolvent at `jω/2`; the modulated couplings meet eac
   rw [← hGc] at sc
   set Γ : ℝ → Matrix Y (Fin 2) ℝ := fun u => Ga * rot (ω / 2 * u) + Gb * rot (-(ω / 2) * u) +
     Gc * rot (3 * ω / 2 * u) with hΓd
-  set Γ' : ℝ → Matrix Y (Fin 2) ℝ := fun u => (ω / 2) • (Ga * rot (ω / 2 * u) * quarter) +
-    (-(ω / 2)) • (Gb * rot (-(ω / 2) * u) * quarter) +
-      (3 * ω / 2) • (Gc * rot (3 * ω / 2 * u) * quarter) with hΓ'd
+  set Γ' : ℝ → Matrix Y (Fin 2) ℝ := fun u => (ω / 2) • (Ga * rot (ω / 2 * u) * Transform.J) +
+    (-(ω / 2)) • (Gb * rot (-(ω / 2) * u) * Transform.J) +
+      (3 * ω / 2) • (Gc * rot (3 * ω / 2 * u) * Transform.J) with hΓ'd
   have hΓ : ∀ u, HasDerivAt Γ (Γ' u) u := fun u =>
     ((hasDerivAt_mul_rot Ga _ u).add (hasDerivAt_mul_rot Gb _ u)).add (hasDerivAt_mul_rot Gc _ u)
-  have heq : ∀ u, As * Γ u - Γ' u = (modN A ω u + B).toBlocks₂₁ * rot (ω * u / 2) := by
+  have heq : ∀ u, As * Γ u - Γ' u = (modReal A ω u + B).toBlocks₂₁ * rot (ω * u / 2) := by
     intro u
     rw [coupling₂₁_mul_rot, ← mul_rot_spec sa u, ← mul_rot_spec sb u, ← mul_rot_spec sc u]
     simp only [hΓd, hΓ'd, Matrix.mul_add]
     abel
   have hper : Γ T = -Γ 0 := by
-    simp only [hΓd, mul_zero, rot_zero', hπ1, hπ2, hπ3, Matrix.mul_one, Matrix.mul_neg]
+    simp only [hΓd, mul_zero, Transform.rot_zero, hπ1, hπ2, hπ3, Matrix.mul_one, Matrix.mul_neg]
     abel
   rw [effSecond_eq_sub hT As A B hΓ heq hper (isUnit_one_add_of_spectralRadius hρ)]
   congr 1
-  have hint : ∀ r, rot (-(ω * r / 2)) * (modN A ω r + B).toBlocks₁₂ * Γ r =
+  have hint : ∀ r, rot (-(ω * r / 2)) * (modReal A ω r + B).toBlocks₁₂ * Γ r =
       (∑ i : Fin 3, rot (![-(ω / 2), ω / 2, -(3 * ω / 2)] i * r) *
           ![B.toBlocks₁₂, upPlus A, upMinus A] i) *
         (∑ j : Fin 3, ![Ga, Gb, Gc] j * rot (![ω / 2, -(ω / 2), 3 * ω / 2] j * r)) := by
@@ -828,7 +819,7 @@ def critMixed (d ω : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) (B : Matrix (Fin 2) 
       trigPoly (slowFlowMatrix (s - (B 0 0 + B 1 1) / 2) (d - (B 1 0 - B 0 1) / 2)
           (Element.pump A left right / 2))
         (fun k => stdCos A k + if k = 1 then B - BlockAveraging.commPart B else 0)
-        (fun k => stdSin A k + if k = 1 then (B - BlockAveraging.commPart B) * quarter else 0)
+        (fun k => stdSin A k + if k = 1 then (B - BlockAveraging.commPart B) * Transform.J else 0)
         {1, 2} ω := by
   funext t
   rw [SecondOrder.stdForm_eq_trigPoly, BlockAveraging.rot_conj, SecondOrder.trigPoly,
@@ -846,23 +837,23 @@ def critMixed (d ω : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) (B : Matrix (Fin 2) 
 @[tmio T, powerlib_foundation] private theorem mixed_one (s d : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ)
     (B : Matrix (Fin 2) (Fin 2) ℝ) :
     mixedDet (slowFlowMatrix s d (Element.pump A left right / 2))
-        ((stdSin A 1 + (B - BlockAveraging.commPart B) * quarter) *
+        ((stdSin A 1 + (B - BlockAveraging.commPart B) * Transform.J) *
             (stdCos A 1 + (B - BlockAveraging.commPart B)) -
           (stdCos A 1 + (B - BlockAveraging.commPart B)) *
-            (stdSin A 1 + (B - BlockAveraging.commPart B) * quarter)) =
+            (stdSin A 1 + (B - BlockAveraging.commPart B) * Transform.J)) =
       4 * ((fundSkew A * (Element.pump A left right / 2) * star (antiShift B)).re +
         d * ‖antiShift B‖ ^ 2) := by
-  rw [Complex.sq_norm, Complex.normSq_apply, TwoToOne.pump_base]
+  rw [Complex.sq_norm, Complex.normSq_apply, TwoToOne.pump_left_right]
   simp only [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.sub_apply,
     Matrix.add_apply]
-  simp [stdCos, stdSin, BlockAveraging.commPart, slowFlowMatrix, quarter, fundSkew, antiShift,
+  simp [stdCos, stdSin, BlockAveraging.commPart, slowFlowMatrix, Transform.J, fundSkew, antiShift,
     Complex.mul_re, Complex.mul_im]
   ring
 
 @[tmio T, powerlib_foundation] private theorem mixed_two (s d : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
     mixedDet (slowFlowMatrix s d (Element.pump A left right / 2))
         (stdSin A 2 * stdCos A 2 - stdCos A 2 * stdSin A 2) = d * ‖antiPump A‖ ^ 2 := by
-  rw [Complex.sq_norm, Complex.normSq_apply, SecondOrder.antiPump_eq, TwoToOne.pump_base]
+  rw [Complex.sq_norm, Complex.normSq_apply, SecondOrder.antiPump_eq, TwoToOne.pump_left_right]
   simp only [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.sub_apply]
   simp [stdCos, stdSin, slowFlowMatrix, refl1, refl2]
   ring
@@ -923,7 +914,7 @@ set_option maxHeartbeats 1000000 in
     (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
     mixedDet (slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
         (Element.pump A.toBlocks₁₁ left right / 2))
-      (effSecond (FzcB s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
+      (effSecond (Fzc s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
         (expS As (2 * Real.pi / ω))) =
       -((s - shiftRe B) * (2 * Real.pi / ω) ^ 2 * ((s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 -
           ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)) +
@@ -942,7 +933,7 @@ set_option maxHeartbeats 1000000 in
       -(2 * ((((s - shiftRe B : ℝ) : ℂ) - ((d - shiftIm B : ℝ) : ℂ) * I) * projC X).re) := by
     intro X
     simp only [hM, mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]
-    simp [projJ, projC, slowFlowMatrix, quarter]
+    simp [projJ, projC, slowFlowMatrix, Transform.J]
     ring
   have hN : ∀ X : Matrix (Fin 2) (Fin 2) ℝ, mixedDet M (antiJ X) =
       -(2 * ((Element.pump A.toBlocks₁₁ left right / 2) * star (antiShift X)).re) := by
@@ -957,7 +948,7 @@ set_option maxHeartbeats 1000000 in
   ring
 
 /-- **A block core on its first-order boundary, decided in closed form.** For
-`BlockAveraging.fullB s d ω A_s A B ε` — the critical pair `−εs ± j(ω/2 − εd)`, any finite stable
+`BlockAveraging.fullN s d ω A_s A B 0 ε` — the critical pair `−εs ± j(ω/2 − εd)`, any finite stable
 block `A_s` (`ρ(e^{TA_s}) < 1`, `T = 2π/ω`), the modulation `ε Re{A e^{jωt}}` on every block and
 the constant `εB` on every block — on the first-order boundary `s'² + d'² = |g/2|²`, `s' > 0`
 (`s' = s − shiftRe B`, `d' = d − shiftIm B`, `g = u A₁₁ r̄`): for all small `ε > 0`,
@@ -971,11 +962,11 @@ Floquet instability. -/
     (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
     (0 < blockMixed s d ω As A B →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (fullB s d ω As A B ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ
+        (Periodic.monodromy (fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ
           v = μ • v → ‖μ‖ < 1) ∧
       (blockMixed s d ω As A B < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (fullB s d ω As A B ε) (2 * Real.pi / ω)) := by
+          Periodic.FloquetUnstable (fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
   have h := BlockBoundary.averagingB_boundary hω As A B hs hb hρ
   rw [mixedDet_effSecond s d hω As A B hρ, ← hb, sub_self, mul_zero, neg_zero, zero_add] at h
@@ -1050,7 +1041,7 @@ omit [DecidableEq Y] in
     funext i
     have h0 := congrFun (congrFun hs i) 0
     have h1 := congrFun (congrFun hs i) 1
-    simp [Matrix.mul_apply, Fin.sum_univ_two, quarter] at h0 h1
+    simp [Matrix.mul_apply, Fin.sum_univ_two, Transform.J] at h0 h1
     apply Complex.ext <;> simp [Matrix.mul_apply] <;> linarith
   rw [← key, stableRes, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hu, Matrix.one_mulVec]
 
@@ -1072,7 +1063,7 @@ omit [DecidableEq Y] in
     funext i
     have h0 := congrFun (congrFun hs i) 0
     have h1 := congrFun (congrFun hs i) 1
-    simp [Matrix.mul_apply, Fin.sum_univ_two, quarter] at h0 h1
+    simp [Matrix.mul_apply, Fin.sum_univ_two, Transform.J] at h0 h1
     apply Complex.ext <;> simp [Matrix.mul_apply] <;> linarith
   have hz : -((μ : ℂ) * I) = ((-1 * μ : ℝ) : ℂ) * I := by push_cast; ring
   rw [← key, stableRes, hz, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hu, Matrix.one_mulVec]
@@ -1100,7 +1091,7 @@ omit [Fintype Y] [DecidableEq Y] in
   funext k
   simp only [upPlus, Matrix.vecMul, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul,
     Matrix.map_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.mul_apply]
-  apply Complex.ext <;> simp [left, quarter, Matrix.toBlocks₁₂] <;> ring
+  apply Complex.ext <;> simp [left, Transform.J, Matrix.toBlocks₁₂] <;> ring
 
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem left_upMinus (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
@@ -1109,7 +1100,7 @@ omit [Fintype Y] [DecidableEq Y] in
   funext k
   simp only [upMinus, Matrix.vecMul, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul,
     Matrix.map_apply, Matrix.smul_apply, Matrix.sub_apply, Matrix.mul_apply]
-  apply Complex.ext <;> simp [left, quarter, Matrix.toBlocks₁₂] <;> ring
+  apply Complex.ext <;> simp [left, Transform.J, Matrix.toBlocks₁₂] <;> ring
 
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem lowMinus_right
@@ -1119,7 +1110,7 @@ omit [Fintype Y] [DecidableEq Y] in
   funext k
   simp only [lowMinus, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul,
     Matrix.map_apply, Matrix.smul_apply, Matrix.sub_apply, Matrix.mul_apply]
-  apply Complex.ext <;> simp [right, quarter, Matrix.toBlocks₂₁] <;> ring
+  apply Complex.ext <;> simp [right, Transform.J, Matrix.toBlocks₂₁] <;> ring
 
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem lowMinus_star_right
@@ -1129,7 +1120,7 @@ omit [Fintype Y] [DecidableEq Y] in
   funext k
   simp only [lowMinus, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul,
     Matrix.map_apply, Matrix.smul_apply, Matrix.sub_apply, Matrix.mul_apply]
-  apply Complex.ext <;> simp [right, quarter, Matrix.toBlocks₂₁] <;> ring
+  apply Complex.ext <;> simp [right, Transform.J, Matrix.toBlocks₂₁] <;> ring
 
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem lowThree_right
@@ -1138,7 +1129,7 @@ omit [Fintype Y] [DecidableEq Y] in
   funext k
   simp only [lowThree, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul,
     Matrix.map_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.mul_apply]
-  apply Complex.ext <;> simp [right, quarter, Matrix.toBlocks₂₁]
+  apply Complex.ext <;> simp [right, Transform.J, Matrix.toBlocks₂₁]
   ring
 
 /-- **The commuting coupling through the resolvents of the stable block.** With `u = (1, j)/2`,
@@ -1263,7 +1254,7 @@ modulated coupling terms through the resolvent `(l − jν)⁻¹` add up to a mu
     rw [couplingN, hup, hlm, h2, sylv_fin_one hD']
     simp
   have hpump : Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right = (a : ℂ) * I / 2 := by
-    rw [TwoToOne.pump_base]; simp [hA]; ring
+    rw [TwoToOne.pump_left_right]; simp [hA]; ring
   have hanti : ‖SecondOrder.antiPump A.toBlocks₁₁‖ ^ 2 = a ^ 2 / 4 := by
     have h : SecondOrder.antiPump A.toBlocks₁₁ = -((a : ℂ) * I / 2) := by
       rw [SecondOrder.antiPump_eq]; simp [hA]; ring
@@ -1278,13 +1269,13 @@ modulated coupling terms through the resolvent `(l − jν)⁻¹` add up to a mu
         -(b * ρ * (d * l + s * ν) / (l ^ 2 + ν ^ 2))⟩ := by
     apply Complex.ext <;> simp only [projC] <;>
       simp only [Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_one] <;>
-      simp [hB, ThreeStateCore.lamInv, quarter] <;>
+      simp [hB, ThreeStateCore.lamInv, Transform.J] <;>
       field_simp <;> ring
   have hac : antiShift (B.toBlocks₁₂ * (!![ρ * a / 2, 0] * ThreeStateCore.lamInv l (-ν))) =
       ⟨-(b * ρ * a * ν / (4 * (l ^ 2 + ν ^ 2))), b * ρ * a * l / (4 * (l ^ 2 + ν ^ 2))⟩ := by
     apply Complex.ext <;> simp only [antiShift] <;>
       simp only [Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_one] <;>
-      simp [hB, ThreeStateCore.lamInv, quarter] <;>
+      simp [hB, ThreeStateCore.lamInv, Transform.J] <;>
       field_simp <;> ring
   rw [blockMixed, hP, hN, critMixed, hpc, sr_re_mul_mk, hac, hpump, sr_re_quarter_star, hanti,
     hκ, hn,

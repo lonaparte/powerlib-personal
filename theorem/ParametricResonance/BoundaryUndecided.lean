@@ -95,7 +95,7 @@ Results.
   of `mixedDet(M, N₂) − 2sθT`), `full_boundary_decided` (`θ = 0`), `full_boundary_completions`
   (`2sκT > |mixedDet(M, N₂)|`: `full − ε²κ I` Schur stable, `full + ε²κ I` Floquet unstable).
 * Forced operating point: `forced_threshold_boundary_iff` (the boundary of the threshold of
-  `Periodic.Levels`), `two_state_first_order` (for `TwoToOne.full`: `A₀' = base s (−d)`,
+  `Periodic.Levels`), `two_state_first_order` (for `TwoToOne.full`: `A₀' = complexSymm (−s) (−d)`,
   `λ₁ = −s − jd`, and the slow-flow boundary is `|g| = 2|λ₁|`).
 
 Corrections.
@@ -109,6 +109,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.Boundary
 
 open Matrix Complex Set Filter Topology
+open Transform (complexSymm)
 open scoped Matrix.Norms.Operator Interval
 open _root_.powerlib.ParametricResonance.NormalForm (nfMatrix)
 
@@ -411,8 +412,8 @@ def mixedDet (M N : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := M.trace * N.trace - (M 
 @[tmio T, powerlib_foundation] private theorem abs_trace_fin_two_le (Z : Matrix (Fin 2) (Fin 2) ℝ) :
     |Z.trace| ≤ 2 * ‖Z‖ := by
   rw [Matrix.trace_fin_two]
-  have h0 := Averaging.entry_le_norm Z 0 0
-  have h1 := Averaging.entry_le_norm Z 1 1
+  have h0 := (LTI.abs_entry_le_norm Z 0 0)
+  have h1 := (LTI.abs_entry_le_norm Z 1 1)
   calc |Z 0 0 + Z 1 1| ≤ |Z 0 0| + |Z 1 1| := abs_add_le _ _
     _ ≤ 2 * ‖Z‖ := by linarith
 
@@ -421,7 +422,7 @@ def mixedDet (M N : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := M.trace * N.trace - (M 
   rw [Matrix.det_fin_two]
   have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
     rw [abs_mul, sq]
-    exact mul_le_mul (Averaging.entry_le_norm Z i j) (Averaging.entry_le_norm Z k l)
+    exact mul_le_mul (LTI.abs_entry_le_norm Z i j) (LTI.abs_entry_le_norm Z k l)
       (abs_nonneg _) (norm_nonneg _)
   calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
     _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
@@ -432,7 +433,7 @@ def mixedDet (M N : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := M.trace * N.trace - (M 
     simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
   have h : ∀ i j k l, |M i j * Z k l| ≤ ‖M‖ * ‖Z‖ := fun i j k l => by
     rw [abs_mul]
-    exact mul_le_mul (Averaging.entry_le_norm M i j) (Averaging.entry_le_norm Z k l)
+    exact mul_le_mul (LTI.abs_entry_le_norm M i j) (LTI.abs_entry_le_norm Z k l)
       (abs_nonneg _) (norm_nonneg _)
   rw [e]
   have a1 := abs_le.mp (h 0 0 1 1)
@@ -754,7 +755,7 @@ first-order datum fixes; only the sign statement is proved here, the expansion a
   rw [hmix] at hst hun
   refine ⟨fun h => ?_, fun h => ?_⟩
   · filter_upwards [hst h] with ε hε
-    rw [hmono, NormalForm.schurStable_neg_iff]
+    rw [hmono, LTI.schurStable_neg_iff]
     exact hε
   · filter_upwards [hun h] with ε ⟨μ, hμ, h1⟩
     refine ⟨-μ, ?_, by rw [norm_neg]; exact h1⟩
@@ -830,23 +831,24 @@ slow-flow boundary `|V̂ g₁/2|² = |λ₁|²`. -/
     · exact absurd (h2.mp h') (by rw [h]; exact lt_irrefl _)
 
 /-- **The two-state model as a forced operating point.** `TwoToOne.full` is
-`A₀ + ε (A₀' + Re{A e^{jωt}})` with `A₀ = base 0 (ω/2)` (the pair `±jω/2`) and
-`A₀' = base s (−d)`; the first-order eigenvalue shift of the pair is `λ₁ = u A₀' r = −s − jd`, and
+`A₀ + ε (A₀' + Re{A e^{jωt}})` with `A₀ = complexSymm 0 (ω/2)` (the pair `±jω/2`) and
+`A₀' = complexSymm (−s) (−d)`; the first-order eigenvalue shift of the pair is `λ₁ = u A₀' r = −s −
+jd`, and
 the slow-flow boundary `s² + d² = |g/2|²` is the threshold boundary `|g| = 2|λ₁|` of
 `forced_threshold_boundary_iff` (with `V̂ g₁ = g`). -/
 @[tmio T, powerlib_foundation] theorem two_state_first_order (s d ω : ℝ)
     (A : Matrix (Fin 2) (Fin 2) ℂ) (ε t : ℝ) :
     TwoToOne.full s d ω A ε t =
-        TwoToOne.base 0 (ω / 2) + ε • (TwoToOne.base s (-d) + TwoToOne.modReal A ω t) ∧
-      TwoToOne.left ⬝ᵥ (Linear.complexify (TwoToOne.base s (-d)) *ᵥ TwoToOne.right) =
+        complexSymm 0 (ω / 2) + ε • (complexSymm (-s) (-d) + TwoToOne.modReal A ω t) ∧
+      TwoToOne.left ⬝ᵥ (Linear.complexify (complexSymm (-s) (-d)) *ᵥ TwoToOne.right) =
         -(s : ℂ) - (d : ℂ) * I ∧
       (s ^ 2 + d ^ 2 = ‖Element.pump A TwoToOne.left TwoToOne.right / 2‖ ^ 2 ↔
         ‖Element.pump A TwoToOne.left TwoToOne.right‖ = 2 * ‖-(s : ℂ) - (d : ℂ) * I‖) := by
   refine ⟨?_, ?_, ?_⟩
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [TwoToOne.full, TwoToOne.base, TwoToOne.modReal] <;> ring
-  · rw [TwoToOne.base_right s (-d), dotProduct_smul, TwoToOne.base_normalized]
+      simp [TwoToOne.full, complexSymm, TwoToOne.modReal] <;> ring
+  · rw [TwoToOne.complexSymm_right (-s) (-d), dotProduct_smul, TwoToOne.left_dotProduct_right]
     push_cast
     ring
   · have hl : ‖-(s : ℂ) - (d : ℂ) * I‖ ^ 2 = s ^ 2 + d ^ 2 := by

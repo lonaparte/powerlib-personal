@@ -35,8 +35,10 @@ Results.
   smallness conditions; `orbit_expansion` — `‖y − ε y_p‖ ≤ C_L(Kε² + K(r + ε)r)`.
 * `forced_orbit` — for all `ε ∈ (0, ε₁]`: existence in the ball of radius `cε`, uniqueness there,
   and `‖y − ε y_p‖ ≤ C ε²`.
-* Helpers: `entryCLM`, `mulVecCLM`, `hasDerivAt_mulVec`, `expS_add`, `expS_zero`, `minv_comm`,
-  `continuous_expS_neg_mulVec`, `integrable_kernel`, `exists_bound_of_periodic_vec`.
+* Helpers: `entryCLM`, `mulVecCLM`, `hasDerivAt_mulVec`, `minv_comm`,
+  `continuous_expS_neg_mulVec`, `integrable_kernel`. The exponential law is
+  `Averaging.exp_add_smul`, the bound of a periodic forcing `Periodic.exists_bound_of_periodic`,
+  and the homogeneous solution `e^{tA} w(0)` comes from Mathlib's `ODE_solution_unique_univ`.
 
 Corrections.
 None.
@@ -86,15 +88,6 @@ omit [DecidableEq X] in
   · funext s; simp [Matrix.mulVec, dotProduct]
   · simp [Matrix.mulVec, dotProduct, Finset.sum_add_distrib]
 
-@[tmio T, powerlib_foundation] theorem expS_add (A : Matrix X X ℝ) (a b : ℝ) :
-    expS A a * expS A b = expS A (a + b) := by
-  have hc : Commute (a • A) (b • A) := (Commute.refl A).smul_left a |>.smul_right b
-  rw [BlockAveraging.expS, BlockAveraging.expS, BlockAveraging.expS,
-    ← Matrix.exp_add_of_commute _ _ hc, add_smul]
-
-@[tmio T, powerlib_foundation] theorem expS_zero (A : Matrix X X ℝ) : expS A 0 = 1 := by
-  simp [BlockAveraging.expS]
-
 /-! ### The periodic Green operator of `ẏ = A y + h` -/
 
 /-- `G h (t) = (I − e^{TA})⁻¹ e^{tA} ∫_{t−T}^{t} e^{−sA} h(s) ds`: the `T`-periodic solution of
@@ -115,7 +108,8 @@ def green (A Minv : Matrix X X ℝ) (T : ℝ) (h : ℝ → X → ℝ) (t : ℝ) 
       ((continuous_expS_neg_mulVec A hh).intervalIntegrable _ _)]
   congr 2
   funext s
-  rw [mulVecCLM_apply, Matrix.mulVec_mulVec, expS_add, sub_eq_add_neg]
+  rw [mulVecCLM_apply, Matrix.mulVec_mulVec, sub_eq_add_neg, show expS A t * expS A (-s) =
+    expS A (t + -s) from (Averaging.exp_add_smul A t (-s)).symm]
 
 /-- `Minv` commutes with `A` when it inverts `I − e^{TA}`. -/
 @[tmio T, powerlib_foundation] theorem minv_comm {A Minv : Matrix X X ℝ} {T : ℝ}
@@ -157,7 +151,8 @@ def green (A Minv : Matrix X X ℝ) (T : ℝ) (h : ℝ → X → ℝ) (t : ℝ) 
     have hp := hper (t - T)
     rw [sub_add_cancel] at hp
     rw [hgd]; simp only
-    rw [Matrix.mulVec_mulVec, expS_add, ← hp]
+    rw [Matrix.mulVec_mulVec, show expS A t * expS A (-(t - T)) = expS A (t + -(t - T)) from
+      (Averaging.exp_add_smul A _ _).symm, ← hp]
     congr 2; ring
   rw [zero_mulVec, zero_add, Matrix.mulVec_sub, e1, e2, expS_comm, Matrix.mulVec_add,
     ← Matrix.mulVec_mulVec]
@@ -236,21 +231,12 @@ def green (A Minv : Matrix X X ℝ) (T : ℝ) (h : ℝ → X → ℝ) (t : ℝ) 
 @[tmio T, powerlib_foundation] theorem periodic_homogeneous_zero {A Minv : Matrix X X ℝ} {T : ℝ}
     (hL : Minv * (1 - expS A T) = 1) {w : ℝ → X → ℝ}
     (hw : ∀ t, HasDerivAt w (A *ᵥ w t) t) (hwp : w T = w 0) (t : ℝ) : w t = 0 := by
-  have hφ : ∀ t, HasDerivAt (fun t => expS A (-t) *ᵥ w t) 0 t := by
-    intro t
-    have hE := (hasDerivAt_expS A (-t)).scomp t (hasDerivAt_neg t)
-    have h := hasDerivAt_mulVec hE (hw t)
-    refine h.congr_deriv ?_
-    rw [Matrix.mulVec_mulVec]
-    simp [Function.comp, Matrix.neg_mulVec]
-  have hconst : ∀ t, expS A (-t) *ᵥ w t = w 0 := by
-    intro t
-    have := is_const_of_deriv_eq_zero (f := fun t => expS A (-t) *ᵥ w t)
-      (fun t => (hφ t).differentiableAt) (fun t => (hφ t).deriv) t 0
-    rw [this]; simp [expS_zero]
-  have hsol : ∀ t, w t = expS A t *ᵥ w 0 := by
-    intro t
-    rw [← hconst t, Matrix.mulVec_mulVec, (expS_mul_neg A t).1, Matrix.one_mulVec]
+  have hsol : ∀ t, w t = expS A t *ᵥ w 0 := congrFun <| ODE_solution_unique_univ
+    (v := Periodic.vecField fun _ => A) (s := fun _ => univ) (t₀ := 0)
+    (fun t => (Periodic.vecField_lipschitz (M := ‖A‖) (fun _ => le_rfl) t).lipschitzOnWith)
+    (fun t => ⟨hw t, trivial⟩) (fun t => ⟨by
+      simpa [expS, Periodic.vecField] using Averaging.hasDerivAt_exp_mulVec A 0 (w 0) t, trivial⟩)
+    (by simp [expS])
   have h0 : w 0 = 0 := by
     have e : (1 - expS A T) *ᵥ w 0 = 0 := by
       rw [Matrix.sub_mulVec, Matrix.one_mulVec, ← hsol T, hwp, sub_self]
@@ -263,7 +249,8 @@ def green (A Minv : Matrix X X ℝ) (T : ℝ) (h : ℝ → X → ℝ) (t : ℝ) 
     (hh : Continuous h) (hper : ∀ s, h (s + T) = h s) {y : ℝ → X → ℝ}
     (hy : ∀ t, HasDerivAt y (A *ᵥ y t + h t) t) (hyp : ∀ t, y (t + T) = y t) (t : ℝ) :
     y t = green A Minv T h t := by
-  have hw : ∀ t, HasDerivAt (fun t => y t - green A Minv T h t) (A *ᵥ (y t - green A Minv T h t)) t := by
+  have hw : ∀ t, HasDerivAt (fun t => y t - green A Minv T h t)
+      (A *ᵥ (y t - green A Minv T h t)) t := by
     intro t
     have := (hy t).sub (green_hasDerivAt hL hR hh hper t)
     refine this.congr_deriv ?_
@@ -447,16 +434,6 @@ where `y_p` is the periodic solution of `ẏ_p = A y_p + b`. -/
   refine (norm_N_le hρ hN0 hNL s ((hyb s).trans hrρ)).trans ?_
   have := hyb s; have := norm_nonneg (y s); gcongr
 
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] theorem exists_bound_of_periodic_vec {b : ℝ → X → ℝ} {T : ℝ}
-    (hb : Continuous b) (hbp : ∀ t, b (t + T) = b t) (hT : 0 < T) : ∃ B, ∀ t, ‖b t‖ ≤ B := by
-  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
-    hb.continuousOn
-  refine ⟨B, fun t => ?_⟩
-  obtain ⟨y, hy, hty⟩ := (show Function.Periodic b T from hbp).exists_mem_Ico₀ hT t
-  rw [hty]
-  exact hB y (Ico_subset_Icc_self hy)
-
 /-- The forced periodic orbit for small `ε`: existence in the ball of radius `cε`, uniqueness
 there, and the first-order expansion `‖y − ε y_p‖ ≤ C ε²`. -/
 @[tmio T, powerlib_foundation] theorem forced_orbit {A Minv : Matrix X X ℝ} {T : ℝ} (hT : 0 < T)
@@ -481,7 +458,7 @@ there, and the first-order expansion `‖y − ε y_p‖ ≤ C ε²`. -/
         ∀ yp : ℝ → X → ℝ, (∀ t, yp (t + T) = yp t) → (∀ t, HasDerivAt yp (A *ᵥ yp t + b t) t) →
         ∀ t, ‖y t - ε • yp t‖ ≤ C * ε ^ 2 := by
   obtain ⟨CL, hCL0, hCL⟩ := green_bound A Minv hT.le
-  obtain ⟨Bb0, hBb0⟩ := exists_bound_of_periodic_vec hb hbp hT
+  obtain ⟨Bb0, hBb0⟩ := Periodic.exists_bound_of_periodic hb hbp hT
   set Bb := max Bb0 0
   have hBb : ∀ t, ‖b t‖ ≤ Bb := fun t => (hBb0 t).trans (le_max_left _ _)
   have hBb0' : 0 ≤ Bb := le_max_right _ _
@@ -496,8 +473,10 @@ there, and the first-order expansion `‖y − ε y_p‖ ≤ C ε²`. -/
   have hε1p : 0 < ε1 := lt_min hε0 (lt_min hρc (lt_min (by positivity) (by positivity)))
   have hε1a : ε1 ≤ ε0 := min_le_left _ _
   have hε1b : ε1 ≤ ρ / (c + 1) := (min_le_right _ _).trans (min_le_left _ _)
-  have hε1c : ε1 ≤ 1 / (a + 1) := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hε1d : ε1 ≤ 1 / (κ + 1) := (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hε1c : ε1 ≤ 1 / (a + 1) := (min_le_right _ _).trans
+      ((min_le_right _ _).trans (min_le_left _ _))
+  have hε1d : ε1 ≤ 1 / (κ + 1) := (min_le_right _ _).trans
+      ((min_le_right _ _).trans (min_le_right _ _))
   have hcρ : ∀ ε, 0 ≤ ε → ε ≤ ε1 → c * ε ≤ ρ := by
     intro ε hε h
     have h1 : (c + 1) * ε ≤ ρ := by
@@ -526,7 +505,8 @@ there, and the first-order expansion `‖y − ε y_p‖ ≤ C ε²`. -/
   have hq : CL * K * (2 * (c * ε) + ε) < 1 := by
     have : CL * K * (2 * (c * ε) + ε) = a * ε := by rw [ha]; ring
     rw [this]; exact hεa
-  obtain ⟨hex, huniq⟩ := orbit_contraction (N := N ε) hL hR hb hbp (hNc ε hε.le hε0') (hNp ε) hCL hCL0 hK
+  obtain ⟨hex, huniq⟩ := orbit_contraction (N := N ε) hL hR hb hbp (hNc ε hε.le hε0')
+      (hNp ε) hCL hCL0 hK
     hε.le hr0 hrρ hBb (hN0 ε hε.le hε0') (hNL ε hε.le hε0') hmap hq
   refine ⟨?_, huniq, ?_⟩
   · obtain ⟨y, -, hyp, hyb, hyd⟩ := hex

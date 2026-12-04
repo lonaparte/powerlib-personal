@@ -1,6 +1,6 @@
 import theorem.PowerSystem.Synchronous.OscillationPhasor
 import theorem.ParametricResonance.Wirtinger
-import theorem.ParametricResonance.BlockAveragingDetuned
+import theorem.ParametricResonance.BlockAveragingPhysical
 
 /-! # Parametric oscillations of TR-110's swing model: energy, phase angle and boundary
 
@@ -379,7 +379,8 @@ def natFreq (p : Params) : ℝ := Real.sqrt (p.ω₀ * p.Ks / (2 * p.H))
 
 section FirstOrder
 
-open powerlib.ParametricResonance.BlockAveraging (physJ physLeft physRight modX expS)
+open powerlib.ParametricResonance.BlockAveraging (physJ physLeft physRight expS)
+open powerlib.ParametricResonance.TwoToOne (modReal)
 
 /-- The first-order family at `ε` (pump frequency `2ν₀`): the report's parameters with inertia
 `H`, frequency `ω₀`, `K_D = 0`, damping torque coefficient `K_d = 4εHν₀ξ̂` and mean synchronizing
@@ -414,12 +415,13 @@ variable {H ω₀ ν₀ ξh dh ηh : ℝ}
 /-- The family's state matrix of (3-10) is `A₀c + ε (A₀' + Re{A₁ e^{j2ν₀t}})`. -/
 @[tmio M, powerlib_domain] theorem fam_stateMatrix (hH : H ≠ 0) (hω₀ : ω₀ ≠ 0) (ε t : ℝ) :
     (frozen (famParams H ω₀ ν₀ ξh dh ε) (famKs H ω₀ ν₀ dh ηh ε) t).stateMatrix =
-      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) (2 * ν₀) ε t := by
+      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) 0 (2 * ν₀) ε t := by
   rw [Params.stateMatrix_eq]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [physJ, modX, critMatrix, shiftMatrix, pumpMatrix, frozen, famParams, famKs, Params.M,
-      Params.D, -Complex.ofReal_mul, -Complex.ofReal_pow] <;>
+    simp [physJ, modReal, ParametricResonance.NormalForm.pumpRe, critMatrix, shiftMatrix,
+      pumpMatrix, frozen, famParams, famKs, Params.M, Params.D, -Complex.ofReal_mul,
+      -Complex.ofReal_pow] <;>
     field_simp <;> ring
 
 @[tmio M, powerlib_domain] private theorem modalP_mul_modalQ (hν : ν₀ ≠ 0) :
@@ -439,10 +441,10 @@ variable {H ω₀ ν₀ ξh dh ηh : ℝ}
 
 @[tmio M, powerlib_domain] private theorem modalQ_crit_modalP (hν : ν₀ ≠ 0) :
     modalQ ν₀ * critMatrix ν₀ * modalP ν₀ =
-      fromBlocks (ParametricResonance.TwoToOne.base 0 (2 * ν₀ / 2)) 0 0 0 := by
+      fromBlocks (Transform.complexSymm 0 (2 * ν₀ / 2)) 0 0 0 := by
   ext (i | i) (j | j)
   · fin_cases i <;> fin_cases j <;>
-      simp [modalP, modalQ, critMatrix, ParametricResonance.TwoToOne.base, Matrix.mul_apply,
+      simp [modalP, modalQ, critMatrix, Transform.complexSymm, Matrix.mul_apply,
         Fin.sum_univ_two]
     field_simp
   · exact j.elim0
@@ -490,6 +492,7 @@ variable {H ω₀ ν₀ ξh dh ηh : ℝ}
   rw [spectrum.SpectralRadius.of_subsingleton]
   exact zero_lt_one
 
+open scoped Matrix.Norms.Operator in
 /-- First-order boundary, stability: for `ξ̂ > 0` and `η̂² < 16(ξ̂² + d̂²)` every Floquet multiplier
 of the family's swing model (state `(Δδ, Δδ̇)`, period `2π/(2ν₀)`) lies inside the unit circle for
 all small `ε > 0` (`BlockAveraging.physical_stable`). -/
@@ -513,13 +516,15 @@ all small `ε > 0` (`BlockAveraging.physical_stable`). -/
     nlinarith [sq_pos_of_pos hν]
   have h := ParametricResonance.BlockAveraging.physical_stable (by positivity : (0 : ℝ) < 2 * ν₀)
     (modalP_mul_modalQ hν.ne') (modalQ_mul_modalP hν.ne') 0 (modalQ_crit_modalP hν.ne')
-    (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) hs hg' (spectralRadius_fin_zero _)
+    (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
+    (fun _ _ _ _ => by simp) hs hg' (spectralRadius_fin_zero _)
   filter_upwards [h] with ε hε
   rw [show (fun t => (frozen (famParams H ω₀ ν₀ ξh dh ε) (famKs H ω₀ ν₀ dh ηh ε) t).stateMatrix) =
-      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) (2 * ν₀) ε from
+      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) 0 (2 * ν₀) ε from
     funext fun t => fam_stateMatrix hH hω₀ ε t]
   exact hε
 
+open scoped Matrix.Norms.Operator in
 /-- First-order boundary, parametric instability: for `16(ξ̂² + d̂²) < η̂²` the family's swing
 model has a Floquet multiplier outside the unit circle for all small `ε > 0`
 (`BlockAveraging.physical_unstable`). -/
@@ -536,11 +541,11 @@ model has a Floquet multiplier outside the unit circle for all small `ε > 0`
     nlinarith [sq_pos_of_pos hν]
   have h := ParametricResonance.BlockAveraging.physical_unstable
     (by positivity : (0 : ℝ) < 2 * ν₀) (modalP_mul_modalQ hν.ne') (modalQ_mul_modalP hν.ne') 0
-    (modalQ_crit_modalP hν.ne') (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) hg'
-    (spectralRadius_fin_zero _)
+    (modalQ_crit_modalP hν.ne') (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) 0 (CR := 0) one_pos
+    (fun _ _ _ => continuous_const) (fun _ _ _ _ => by simp) hg' (spectralRadius_fin_zero _)
   filter_upwards [h] with ε hε
   rw [show (fun t => (frozen (famParams H ω₀ ν₀ ξh dh ε) (famKs H ω₀ ν₀ dh ηh ε) t).stateMatrix) =
-      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) (2 * ν₀) ε from
+      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) 0 (2 * ν₀) ε from
     funext fun t => fam_stateMatrix hH hω₀ ε t]
   exact hε
 

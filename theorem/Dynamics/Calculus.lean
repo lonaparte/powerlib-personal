@@ -43,8 +43,8 @@ Results.
   (`sin x − x = O(x³)`), `sin_sub_taylor_isBigO` (`sin x − (x − x³/6) = O(x⁴)`),
   `one_sub_cos_sub_isBigO` (`1 − cos x − x²/2 = O(x⁴)`), from Mathlib's
   `Real.sin_bound`, `Real.cos_bound`, `Real.one_sub_sq_div_two_le_cos`.
-* `hasDerivAt_mulVec`: a matrix (rectangular, any finite index types) maps a differentiable
-  curve to a differentiable curve, `(M x)' = M x'`.
+* `hasDerivAt_mulVec`: a matrix (rectangular, any finite index types, real or complex entries)
+  maps a differentiable curve to a differentiable curve, `(M x)' = M x'`.
 * `hasDerivAt_toLp`: a coordinate curve read in Euclidean space, `(toLp x)' = toLp x'`.
 * `hasDerivAt_matrix_mulVec`: the product rule `(M x)' = M x' + M' x` for a matrix curve
   (entrywise derivative) acting on a vector curve.
@@ -52,6 +52,8 @@ Results.
   `e^{tc} w 0` (integrating-factor uniqueness, read by the matrix, complex and real scalar forms).
 * `eq_of_lie_eq_zero_along`: a differentiable `I` with `∇I · f = 0` along one solution on a convex
   time set is constant there.
+* `hasFDerivAt_div`: the Fréchet quotient rule `(c/e)' = c'/e − (c/e²) e'` for real `c`, `e` on a
+  normed space; `hasDerivAt_quad`: `c₀ + c₁ t + c₂ t²` has derivative `c₁` at `0`.
 * `firstIntegral_const`: a differentiable `I` with `∇I · f ≡ 0` is constant along every solution
   segment of `f` (LeanForControl's `antitoneOn_V_comp_traj` applied to `±I`).
 -/
@@ -550,12 +552,38 @@ end Asymptotic
 
 open Matrix in
 /-- A matrix maps a differentiable curve to a differentiable curve: `(M x)' = M x'` (rectangular
-`M`, any finite index types). -/
-@[tmio T, powerlib_foundation] theorem hasDerivAt_mulVec {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (M : Matrix ι κ ℝ) {x : ℝ → κ → ℝ} {x' : κ → ℝ} {t : ℝ} (hx : HasDerivAt x x' t) :
-    HasDerivAt (fun s => M *ᵥ x s) (M *ᵥ x') t := by
-  have h := (LinearMap.toContinuousLinearMap (Matrix.mulVecLin M)).hasFDerivAt.comp_hasDerivAt t hx
-  simpa [Function.comp_def] using h
+`M`, any finite index types, entries in any normed `ℝ`-algebra such as `ℝ` or `ℂ`). -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_mulVec {ι κ 𝕜 : Type*} [Fintype ι] [Fintype κ]
+    [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜] (M : Matrix ι κ 𝕜) {x : ℝ → κ → 𝕜} {x' : κ → 𝕜} {t : ℝ}
+    (hx : HasDerivAt x x' t) : HasDerivAt (fun s => M *ᵥ x s) (M *ᵥ x') t := by
+  refine hasDerivAt_pi.2 fun i => ?_
+  simp only [Matrix.mulVec, dotProduct]
+  exact HasDerivAt.fun_sum fun k _ => (hasDerivAt_pi.1 hx k).const_mul _
+
+/-! ## Fréchet quotient rule -/
+
+/-- Quotient rule for the Fréchet derivative of a real quotient `c/e` on a normed space (Mathlib
+states it for `HasDerivAt` only): `(c/e)' = c'/e − (c/e²) e'`. -/
+@[tmio T, powerlib_foundation] theorem hasFDerivAt_div {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {c e : E → ℝ} {c' e' : E →L[ℝ] ℝ} {x : E} (hc : HasFDerivAt c c' x)
+    (he : HasFDerivAt e e' x) (hx : e x ≠ 0) :
+    HasFDerivAt (fun y => c y / e y) ((e x)⁻¹ • c' - (c x / e x ^ 2) • e') x := by
+  have h := hc.mul ((hasFDerivAt_inv hx).comp x he)
+  convert h using 1
+  · funext y; simp [div_eq_mul_inv]
+  · ext v
+    simp
+    field_simp
+    ring
+
+/-- The derivative at `0` of a quadratic `c₀ + c₁ t + c₂ t²` is `c₁`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_quad (c0 c1 c2 : ℝ) :
+    HasDerivAt (fun t : ℝ => c0 + c1 * t + c2 * t ^ 2) c1 0 := by
+  have h := (((hasDerivAt_id (0 : ℝ)).const_mul c1).const_add c0).add
+    (((hasDerivAt_id (0 : ℝ)).pow 2).const_mul c2)
+  convert h using 1
+  · funext t; simp
+  · simp
 
 open Matrix in
 /-- **Product rule for a matrix curve acting on a vector curve** (entrywise matrix derivative):

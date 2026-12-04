@@ -277,7 +277,7 @@ with constants `K`, `ε₀` depending only on `α, β` and the error constants `
   rw [Matrix.det_fin_two]
   have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
     rw [abs_mul, sq]
-    exact mul_le_mul (Averaging.entry_le_norm Z i j) (Averaging.entry_le_norm Z k l)
+    exact mul_le_mul (LTI.abs_entry_le_norm Z i j) (LTI.abs_entry_le_norm Z k l)
       (abs_nonneg _) (norm_nonneg _)
   calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
     _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
@@ -285,8 +285,8 @@ with constants `K`, `ε₀` depending only on `α, β` and the error constants `
 @[tmio T, powerlib_foundation] private theorem abs_trace_le₃ (Z : Matrix (Fin 2) (Fin 2) ℝ) :
     |Z.trace| ≤ 2 * ‖Z‖ := by
   rw [Matrix.trace_fin_two]
-  have h0 := Averaging.entry_le_norm Z 0 0
-  have h1 := Averaging.entry_le_norm Z 1 1
+  have h0 := (LTI.abs_entry_le_norm Z 0 0)
+  have h1 := (LTI.abs_entry_le_norm Z 1 1)
   calc |Z 0 0 + Z 1 1| ≤ |Z 0 0| + |Z 1 1| := abs_add_le _ _
     _ ≤ 2 * ‖Z‖ := by linarith
 
@@ -296,7 +296,7 @@ with constants `K`, `ε₀` depending only on `α, β` and the error constants `
     simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
   have h : ∀ i j k l, |M i j * Z k l| ≤ ‖M‖ * ‖Z‖ := fun i j k l => by
     rw [abs_mul]
-    exact mul_le_mul (Averaging.entry_le_norm M i j) (Averaging.entry_le_norm Z k l)
+    exact mul_le_mul (LTI.abs_entry_le_norm M i j) (LTI.abs_entry_le_norm Z k l)
       (abs_nonneg _) (norm_nonneg _)
   rw [e]
   have a1 := abs_le.mp (h 0 0 1 1)
@@ -352,7 +352,7 @@ statement is `Boundary.critical_jury`). -/
   have hG0 : 0 ≤ G := by positivity
   refine ⟨max K₀ ((2 * G ^ 2 + K₀) / T), le_max_of_le_left hK₀, ?_⟩
   have hδ : 0 < min ε₀ (min 1 (1 / (2 * G + 1))) := lt_min hε₀ (lt_min one_pos (by positivity))
-  filter_upwards [BlockAveraging.eventually_lt_nhdsGT hδ] with ε ⟨h0, hε⟩
+  filter_upwards [Ioo_mem_nhdsGT hδ] with ε ⟨h0, hε⟩
   have hεε₀ : ε < ε₀ := hε.trans_le (min_le_left _ _)
   have hε1 : ε ≤ 1 := (hε.trans_le ((min_le_right _ _).trans (min_le_left _ _))).le
   have hεG : ε * (2 * G + 1) < 1 := by

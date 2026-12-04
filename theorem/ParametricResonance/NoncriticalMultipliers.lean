@@ -28,7 +28,7 @@ matrix `W (M₁)₂₂ V` (`semisimple_multipliers_of_near`), a defective one mo
 Levels:
 * block: `block_multiplier_count`, `block_simple_multiplier`, `block_semisimple_multipliers`;
 * frame `diag(−I, E) Φ_z(T)`: `frame_multiplier_count`, `frame_simple_multiplier`;
-* cores `BlockAveraging.fullN`, `fullB`: `averagingN_multiplier_count`,
+* cores `BlockAveraging.fullN`, `fullN`: `averagingN_multiplier_count`,
   `averagingB_multiplier_count`;
 * the forced-orbit levels of `ForcedOrbitClusterMultiplicity`: `frame_second_multiplier_count`,
   `averagingR2_multiplier_count`, `physicalR2_multiplier_count`, `orbit_multiplier_count`,
@@ -53,7 +53,7 @@ multipliers away from `−1` (pseudospectral localization only …)"); the argum
 `SpectralCount.rootsIn_charpoly_ball_eq`; first-order perturbation of a simple / semisimple
 eigenvalue `Semisimple.simple_eigenvalue_first_order`, `Semisimple.semisimple_first_order_count`;
 `Averaging.norm_transition_sub_one_le`, `Averaging.norm_transition_sub_integral_le`,
-`BlockAveraging.transition_fullN`, `transition_fullB`, `transition_fullR`, `transition_conj`,
+`BlockAveraging.transition_fullN`, `transition_conj`,
 `ForcedOrbitCluster.charpoly_conj_eq`, `ForcedOrbitSecond.orbit_variational_second`,
 `ForcedOrbit.smooth_estimates`.
 
@@ -150,7 +150,7 @@ circle, `SpectralCount.exists_resolvent_bound`). -/
   refine LinearAlgebra.SpectralCount.rootsIn_charpoly_ball_eq hρ hK ?_
   have e1 : Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) = (Φ - M₀).map (algebraMap ℝ ℂ) := by
     ext i j; simp
-  rw [e1, BlockAveraging.norm_map_real]
+  rw [e1, LTI.norm_map_algebraMap]
   rw [lt_div_iff₀ (by positivity)] at hεlt
   have hc : c * ε ≤ |c| * ε := mul_le_mul_of_nonneg_right (le_abs_self c) hε0.le
   calc K * ‖Φ - M₀‖ ≤ K * (|c| * ε) := mul_le_mul_of_nonneg_left (hΦ.trans hc) hK0
@@ -221,7 +221,7 @@ eigenvalue `e` of `diag(−I₂, E)`, eigenvectors `(0, r)`, `(0, l)`). -/
     have e1 : Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) -
         (ε : ℂ) • M₁.map (algebraMap ℝ ℂ) = (Φ - M₀ - ε • M₁).map (algebraMap ℝ ℂ) := by
       ext i j; simp
-    rw [e1, BlockAveraging.norm_map_real]
+    rw [e1, LTI.norm_map_algebraMap]
     exact hΦ
   obtain ⟨hcount, hloc⟩ := hε _ hΦ'
   have hcoef : l' ⬝ᵥ (M₁.map (algebraMap ℝ ℂ) *ᵥ r') =
@@ -277,7 +277,7 @@ lie on the circle `|ζ − ν| = ρ'`. For all small `ε > 0` every real block m
     have e1 : Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) -
         (ε : ℂ) • M₁.map (algebraMap ℝ ℂ) = (Φ - M₀ - ε • M₁).map (algebraMap ℝ ℂ) := by
       ext i j; simp
-    rw [e1, BlockAveraging.norm_map_real]
+    rw [e1, LTI.norm_map_algebraMap]
     exact hΦ
   rw [hε _ hΦ', hcomp]
 
@@ -589,8 +589,8 @@ exactly one multiplier lies in `B(e, ρ)`, within `Kε²` of `e + ε l E (∫₀
     _ = c * ε ^ 2 := by rw [hc]; ring
 
 open TwoToOne (left right)
-open _root_.powerlib.ParametricResonance.NormalForm (rot)
-open BlockAveraging (fullN Fzc FzcB fullB expS Psi)
+open Transform (rot)
+open BlockAveraging (fullN Fzc expS Psi)
 
 @[tmio T, powerlib_foundation] private theorem psi_period {ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) :
@@ -598,49 +598,46 @@ open BlockAveraging (fullN Fzc FzcB fullB expS Psi)
   have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
   rw [BlockAveraging.Psi, h]
   congr 1
-  simp [rot]
+  simp [Transform.rot_eq_cos_add_sin_J]
 
 open Classical in
-/-- **Every multiplier of the `n`-state 2:1 core is counted.** For `BlockAveraging.fullN s d ω
-A_s A₁ ε` (`ω > 0`, `T = 2π/ω`; no boundary or stability condition) and every disc `B(a, ρ)`
-whose boundary avoids `−1` and `σ(e^{TA_s})`: for all small `ε > 0` the Floquet multipliers in
-`B(a, ρ)` are the eigenvalues of `e^{TA_s}` there plus two if `−1 ∈ B(a, ρ)`, with
-multiplicity. -/
-@[tmio T, powerlib_foundation] theorem averagingN_multiplier_count {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) {a : ℂ} {ρ : ℝ} (hρ : 0 < ρ)
-    (hE : ∀ z ∈ sphere a ρ, z ∉ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)))
-    (h1 : (-1 : ℂ) ∉ sphere a ρ) :
-    ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
-      rootsIn ((Periodic.monodromy (fullN s d ω As A ε) (2 * Real.pi / ω) 0).map
-        (algebraMap ℝ ℂ)).charpoly (ball a ρ) =
-      rootsIn ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly (ball a ρ) +
-        if (-1 : ℂ) ∈ ball a ρ then 2 else 0 := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A
-  exact frame_multiplier_count (X := fullN s d ω As A) hT.le
-    (BlockAveraging.continuous_Fzc s d ω _ As A) hM0 hM (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A ε,
-        psi_period hω, ← frame_form, Periodic.monodromy, zero_add]) hρ hE h1
-
-open Classical in
-/-- **Every multiplier of the `n`-state core with a first-order shift is counted.** The same for
-`BlockAveraging.fullB s d ω A_s A₁ B ε`. -/
+/-- **Every multiplier of the `n`-state core with a first-order shift is counted.** For
+`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`; no boundary or stability
+condition) and every disc `B(a, ρ)` whose boundary avoids `−1` and `σ(e^{TA_s})`: for all small
+`ε > 0` the Floquet multipliers in `B(a, ρ)` are the eigenvalues of `e^{TA_s}` there plus two if
+`−1 ∈ B(a, ρ)`, with multiplicity. -/
 @[tmio T, powerlib_foundation] theorem averagingB_multiplier_count {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {a : ℂ} {ρ : ℝ} (hρ : 0 < ρ)
     (hE : ∀ z ∈ sphere a ρ, z ∉ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)))
     (h1 : (-1 : ℂ) ∉ sphere a ρ) :
     ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
-      rootsIn ((Periodic.monodromy (fullB s d ω As A B ε) (2 * Real.pi / ω) 0).map
+      rootsIn ((Periodic.monodromy (fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map
         (algebraMap ℝ ℂ)).charpoly (ball a ρ) =
       rootsIn ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly (ball a ρ) +
         if (-1 : ℂ) ∈ ball a ρ then 2 else 0 := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_FzcB s d ω hT.le As A B
-  exact frame_multiplier_count (X := fullB s d ω As A B) hT.le
-    (BlockAveraging.continuous_FzcB s d ω _ As A B) hM0 hM (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullB s d ω hT.le As A B ε,
-        psi_period hω, ← frame_form, Periodic.monodromy, zero_add]) hρ hE h1
+  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
+  exact frame_multiplier_count (X := fullN s d ω As A B 0) hT.le
+    (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM (fun ε _ _ => by
+      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
+          continuous_const]
+      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
+      rw [psi_period hω, ← frame_form, Periodic.monodromy, zero_add]) hρ hE h1
+
+open Classical in
+/-- **Every multiplier of the `n`-state 2:1 core is counted**: `averagingB_multiplier_count` for
+`BlockAveraging.fullN s d ω A_s A₁ 0 0 ε` (no first-order shift). -/
+@[tmio T, powerlib_foundation] theorem averagingN_multiplier_count {s d ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) {a : ℂ} {ρ : ℝ} (hρ : 0 < ρ)
+    (hE : ∀ z ∈ sphere a ρ, z ∉ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)))
+    (h1 : (-1 : ℂ) ∉ sphere a ρ) :
+    ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
+      rootsIn ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
+        (algebraMap ℝ ℂ)).charpoly (ball a ρ) =
+      rootsIn ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly (ball a ρ) +
+        if (-1 : ℂ) ∈ ball a ρ then 2 else 0 :=
+  averagingB_multiplier_count hω As A 0 hρ hE h1
 
 end Frame
 
@@ -709,14 +706,14 @@ multipliers in `B(a, ρ)` are those of `E` plus two if `−1 ∈ B(a, ρ)`. -/
     _ = c * ε := by rw [hc]; ring
 
 open TwoToOne (left right)
-open _root_.powerlib.ParametricResonance.NormalForm (rot)
-open BlockAveraging (fullB fullR FzcB FzcR GzcR GzR expS Psi PsiInv shiftRe shiftIm clampT)
+open Transform (rot)
+open BlockAveraging (fullN Fzc Gzc Gz expS Psi PsiInv shiftRe shiftIm clampT)
 open RemainderSecond (frameConj)
 
 set_option maxHeartbeats 2000000 in
 open Classical in
 /-- **Every multiplier is counted: the `n`-state core with an expanded remainder.** For
-`BlockAveraging.fullR s d ω A_s A B R`, `R ε t = R₂(t) + ε R₃,ε(t)` (`R₂` continuous, `R₃,ε`
+`BlockAveraging.fullN s d ω A_s A B R`, `R ε t = R₂(t) + ε R₃,ε(t)` (`R₂` continuous, `R₃,ε`
 continuous and bounded for `0 < ε ≤ ε₁`; no boundary or stability condition), `T = 2π/ω`, and
 every disc whose boundary avoids `−1` and `σ(e^{TA_s})`: for all small `ε > 0` the multipliers
 in the disc are the eigenvalues of `e^{TA_s}` there plus two if it contains `−1`. -/
@@ -729,13 +726,13 @@ in the disc are the eigenvalues of `e^{TA_s}` there plus two if it contains `−
     (hE : ∀ z ∈ sphere a ρ, z ∉ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)))
     (h1 : (-1 : ℂ) ∉ sphere a ρ) :
     ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
-      rootsIn ((Periodic.monodromy (fullR s d ω As A B (fun ε t => R₂ t + ε • R₃ ε t) ε)
+      rootsIn ((Periodic.monodromy (fullN s d ω As A B (fun ε t => R₂ t + ε • R₃ ε t) ε)
         (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)).charpoly (ball a ρ) =
       rootsIn ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly (ball a ρ) +
         if (-1 : ℂ) ∈ ball a ρ then 2 else 0 := by
   set T := 2 * Real.pi / ω with hTdef
   have hT : 0 < T := by positivity
-  obtain ⟨MF, hMF0, hMF⟩ := BlockAveraging.exists_bound_FzcB s d ω hT.le As A B
+  obtain ⟨MF, hMF0, hMF⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
   obtain ⟨CP, hCP0, hCP⟩ := BlockAveraging.exists_bound_psi ω As T
   obtain ⟨C2, hC2⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
     hR₂.continuousOn
@@ -753,35 +750,36 @@ in the disc are the eigenvalues of `e^{TA_s}` there plus two if it contains `−
     have h : ω * T / 2 = Real.pi := by rw [hTdef]; field_simp
     rw [BlockAveraging.Psi, h]
     congr 1
-    simp [rot]
+    simp [Transform.rot_eq_cos_add_sin_J]
   have hmono : ∀ ε, 0 < ε → ε ≤ ε₁ →
-      Periodic.monodromy (fullR s d ω As A B (fun ε t => R₂ t + ε • R₃ ε t) ε) T 0 =
+      Periodic.monodromy (fullN s d ω As A B (fun ε t => R₂ t + ε • R₃ ε t) ε) T 0 =
       fromBlocks
-        (-(Periodic.monodromy (fun t => ε • FzcB s d ω T As A B t + ε ^ 2 • frameConj ω T As R₂ t +
+        (-(Periodic.monodromy (fun t => ε • Fzc s d ω T As A B t + ε ^ 2 • frameConj ω T As R₂ t +
           ε ^ 3 • frameConj ω T As (R₃ ε) t) T 0).toBlocks₁₁)
-        (-(Periodic.monodromy (fun t => ε • FzcB s d ω T As A B t + ε ^ 2 • frameConj ω T As R₂ t +
+        (-(Periodic.monodromy (fun t => ε • Fzc s d ω T As A B t + ε ^ 2 • frameConj ω T As R₂ t +
           ε ^ 3 • frameConj ω T As (R₃ ε) t) T 0).toBlocks₁₂)
-        (expS As T * (Periodic.monodromy (fun t => ε • FzcB s d ω T As A B t +
+        (expS As T * (Periodic.monodromy (fun t => ε • Fzc s d ω T As A B t +
           ε ^ 2 • frameConj ω T As R₂ t + ε ^ 3 • frameConj ω T As (R₃ ε) t) T 0).toBlocks₂₁)
-        (expS As T * (Periodic.monodromy (fun t => ε • FzcB s d ω T As A B t +
+        (expS As T * (Periodic.monodromy (fun t => ε • Fzc s d ω T As A B t +
           ε ^ 2 • frameConj ω T As R₂ t + ε ^ 3 • frameConj ω T As (R₃ ε) t) T 0).toBlocks₂₂) := by
     intro ε h0 h1
     have hRc : Continuous ((fun ε t => R₂ t + ε • R₃ ε t) ε) :=
       hR₂.add ((hR₃c ε h0 h1).const_smul ε)
-    have hfz : (fun t => ε • FzcR s d ω T As A B (fun ε t => R₂ t + ε • R₃ ε t) ε t) =
-        fun t => ε • FzcB s d ω T As A B t + ε ^ 2 • frameConj ω T As R₂ t +
+    have hfz : (fun t => ε • (Fzc s d ω T As A B t + ε • Gzc ω T As (fun ε t => R₂ t + ε • R₃ ε t) ε
+        t)) =
+        fun t => ε • Fzc s d ω T As A B t + ε ^ 2 • frameConj ω T As R₂ t +
           ε ^ 3 • frameConj ω T As (R₃ ε) t := by
       funext t
-      simp only [BlockAveraging.FzcR, GzcR, GzR, frameConj, Matrix.mul_add, Matrix.add_mul,
+      simp only [Gzc, Gz, frameConj, Matrix.mul_add, Matrix.add_mul,
         Matrix.mul_smul, Matrix.smul_mul, smul_add, smul_smul]
       module
-    rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullR s d ω hT.le As A B _ ε hRc,
+    rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B _ ε hRc,
       hfz, hpsiT]
-    set Φ := Periodic.transition (fun t => ε • FzcB s d ω T As A B t +
+    set Φ := Periodic.transition (fun t => ε • Fzc s d ω T As A B t +
       ε ^ 2 • frameConj ω T As R₂ t + ε ^ 3 • frameConj ω T As (R₃ ε) t) T 0 with hΦ
     rw [Periodic.monodromy, zero_add, ← hΦ, ← fromBlocks_toBlocks Φ, fromBlocks_multiply]
     simp
-  exact frame_second_multiplier_count hT.le hε₁ (BlockAveraging.continuous_FzcB s d ω T As A B)
+  exact frame_second_multiplier_count hT.le hε₁ (BlockAveraging.continuous_Fzc s d ω T As A B)
     (RemainderSecond.continuous_frameConj ω T As hR₂)
     (fun ε h0 h1 => RemainderSecond.continuous_frameConj ω T As (hR₃c ε h0 h1))
     hMF0 hMG0 hMH0 hMF hG hH hmono hρ hE h1
@@ -792,14 +790,16 @@ section Physical
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-open TwoToOne (base left right)
-open BlockAveraging (fullR expS physJR physLeft physRight modX)
+open TwoToOne (left right)
+open Transform (complexSymm)
+open BlockAveraging (fullN expS physJ physLeft physRight)
+open TwoToOne (modReal)
 
 set_option maxHeartbeats 2000000 in
 open Classical in
 /-- **Every multiplier is counted: physical coordinates.** For the variational matrix
-`BlockAveraging.physJR A₀ᶜ A₀' A₁ (R₂ + εR₃) ω ε` in physical coordinates
-(`Q A₀ᶜ P = diag(base(0, ω/2), A_s)`, `P Q = I = Q P`; no boundary or stability condition),
+`BlockAveraging.physJ A₀ᶜ A₀' A₁ (R₂ + εR₃) ω ε` in physical coordinates
+(`Q A₀ᶜ P = diag(complexSymm(0, ω/2), A_s)`, `P Q = I = Q P`; no boundary or stability condition),
 `T = 2π/ω`: for every disc whose boundary avoids `−1` and `σ(e^{TA_s})`, for all small `ε > 0`
 the multipliers in the disc are the eigenvalues of `e^{TA_s}` there plus two if it contains
 `−1` (the monodromy is `P Φ Q` with `Φ` that of `averagingR2_multiplier_count`, and conjugate
@@ -807,14 +807,14 @@ matrices have the same characteristic polynomial, `ForcedOrbitCluster.charpoly_c
 @[tmio T, powerlib_foundation] theorem physicalR2_multiplier_count {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
-    (hA0 : Q * A0c * P = fromBlocks (base 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
     (A1 : Matrix X X ℂ) {R₂ : ℝ → Matrix X X ℝ} {R₃ : ℝ → ℝ → Matrix X X ℝ} {ε₁ CR : ℝ}
     (hε₁ : 0 < ε₁) (hR₂ : Continuous R₂) (hR₃c : ∀ ε, 0 < ε → ε ≤ ε₁ → Continuous (R₃ ε))
     (hR₃b : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ t, ‖R₃ ε t‖ ≤ CR) {a : ℂ} {ρ : ℝ} (hρ : 0 < ρ)
     (hE : ∀ z ∈ sphere a ρ, z ∉ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)))
     (h1 : (-1 : ℂ) ∉ sphere a ρ) :
     ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
-      rootsIn ((Periodic.monodromy (physJR A0c A0' A1 (fun ε t => R₂ t + ε • R₃ ε t) ω ε)
+      rootsIn ((Periodic.monodromy (physJ A0c A0' A1 (fun ε t => R₂ t + ε • R₃ ε t) ω ε)
         (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)).charpoly (ball a ρ) =
       rootsIn ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly (ball a ρ) +
         if (-1 : ℂ) ∈ ball a ρ then 2 else 0 := by
@@ -830,20 +830,20 @@ matrices have the same characteristic polynomial, `ForcedOrbitCluster.charpoly_c
   have h := averagingR2_multiplier_count (s := 0) (d := 0) hω As Am B hε₁ hR₂' hR₃c' hR₃b' hρ
     hE h1
   have hT : 0 ≤ 2 * Real.pi / ω := by positivity
-  have hfun : ∀ ε, physJR A0c A0' A1 (fun ε t => R₂ t + ε • R₃ ε t) ω ε = fun t =>
-      P * fullR 0 0 ω As Am B (fun ε t => (fun t => Q * R₂ t * P) t +
+  have hfun : ∀ ε, physJ A0c A0' A1 (fun ε t => R₂ t + ε • R₃ ε t) ω ε = fun t =>
+      P * fullN 0 0 ω As Am B (fun ε t => (fun t => Q * R₂ t * P) t +
         ε • (fun ε t => Q * R₃ ε t * P) ε t) ε t * Q := fun ε =>
-    funext fun t => by rw [BlockAveraging.physJR_eq hPQ hA0 A0' A1 _ ε t, ← hrem]
-  filter_upwards [h, BlockAveraging.eventually_lt_nhdsGT hε₁] with ε hε ⟨hε0, hεe⟩
+    funext fun t => by rw [BlockAveraging.physJ_eq hPQ hA0 A0' A1 _ ε t, ← hrem]
+  filter_upwards [h, Ioo_mem_nhdsGT hε₁] with ε hε ⟨hε0, hεe⟩
   have hRc : Continuous ((fun ε t => (fun t => Q * R₂ t * P) t +
       ε • (fun ε t => Q * R₃ ε t * P) ε t) ε) := hR₂'.add ((hR₃c' ε hε0 hεe.le).const_smul ε)
   have hchar : ((Periodic.monodromy
-      (physJR A0c A0' A1 (fun ε t => R₂ t + ε • R₃ ε t) ω ε) (2 * Real.pi / ω) 0).map
-        (algebraMap ℝ ℂ)).charpoly = ((Periodic.monodromy (fullR 0 0 ω As Am B
+      (physJ A0c A0' A1 (fun ε t => R₂ t + ε • R₃ ε t) ω ε) (2 * Real.pi / ω) 0).map
+        (algebraMap ℝ ℂ)).charpoly = ((Periodic.monodromy (fullN 0 0 ω As Am B
           (fun ε t => (fun t => Q * R₂ t * P) t + ε • (fun ε t => Q * R₃ ε t * P) ε t) ε)
             (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)).charpoly := by
     rw [hfun, Periodic.monodromy, zero_add, BlockAveraging.transition_conj
-      (BlockAveraging.continuous_fullR _ _ _ _ _ _ _ _ hRc) hPQ hQP hT,
+      (BlockAveraging.continuous_fullN _ _ _ _ _ _ _ _ hRc) hPQ hQP hT,
       ForcedOrbitCluster.charpoly_conj_eq hPQ hQP, Periodic.monodromy, zero_add]
   rw [hchar]
   exact hε
@@ -888,8 +888,8 @@ eigenvalues of `e^{TA_s}` there plus two multipliers if `−1 ∈ B(a, ρ)`, wit
     {ω : ℝ} (hω : 0 < ω) (hTω : T = 2 * Real.pi / ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) (As : Matrix Y Y ℝ)
-    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
-    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (hlink : ∀ t, A₁ t = A0' + modX A1 ω t) :
+    (hA0 : Q * A * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
+    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (hlink : ∀ t, A₁ t = A0' + modReal A1 ω t) :
     ∃ c, 0 ≤ c ∧
       (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
         ∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) ∧
@@ -912,17 +912,17 @@ eigenvalues of `e^{TA_s}` there plus two multipliers if `−1 ∈ B(a, ρ)`, wit
   have hJeq : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) →
       (∀ t, ‖y t‖ ≤ c * ε) → (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) →
       (fun t => Jf ε t (y t)) =
-        physJR A A0' A1 (fun ε t => (Dx (y₂ t) + B₂ t) + ε • R₃ ε t) ω ε := by
+        physJ A A0' A1 (fun ε t => (Dx (y₂ t) + B₂ t) + ε • R₃ ε t) ω ε := by
     intro ε h0 h1 y hy1 hy2 hy3
     rw [(hmain ε h0 h1).2 y hy1 hy2 hy3]
     funext t
-    simp only [physJR, BlockAveraging.physJ, hlink, smul_add, smul_smul]
+    simp only [physJ, BlockAveraging.physJ, hlink, smul_add, smul_smul]
     module
   refine ⟨c, hc, ?_, fun a ρ hρ hE h1 => ?_⟩
-  · filter_upwards [BlockAveraging.eventually_lt_nhdsGT hε1] with ε ⟨h0, h1⟩
+  · filter_upwards [Ioo_mem_nhdsGT hε1] with ε ⟨h0, h1⟩
     exact (hmain ε h0 h1.le).1
   · have hph := physicalR2_multiplier_count hω hPQ hQP As hA0 A0' A1 hε1 hR₂c hR₃c hR₃b hρ hE h1
-    filter_upwards [hph, BlockAveraging.eventually_lt_nhdsGT hε1] with ε hε ⟨h0, h1⟩
+    filter_upwards [hph, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
     intro y hy1 hy2 hy3
     rw [hJeq ε h0 h1.le y hy1 hy2 hy3, hTω]
     exact hε
@@ -934,10 +934,11 @@ section SmoothOrbit
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
 open Metric
-open TwoToOne (base)
-open BlockAveraging (expS modX physJR physLeft physRight)
+open Transform (complexSymm)
+open BlockAveraging (expS physJ physLeft physRight)
+open TwoToOne (modReal)
 open ForcedOrbit (jacX matX smDx smB smN smJ smDu smA1 harm smooth_estimates smooth_link
-  exists_minv_of_modal smN_rhs exists_bound_of_periodic_vec)
+  exists_minv_of_modal smN_rhs)
 open ForcedOrbitSecond (orbitMixed smK smH2 smB2 smooth_h2_bound smooth_B2_bound smooth_jac_lip
   continuous_smH2 continuous_smB2 smH2_periodic)
 
@@ -945,7 +946,7 @@ omit [DecidableEq X] in
 /-- The first-order displacement `k(t) = (Re{z e^{jωt}}, V̂ cos ωt)` is bounded. -/
 @[tmio T, powerlib_foundation] private theorem exists_bound_smK₃ (z : X → ℂ) (Vh : ℝ) {ω : ℝ}
     (hω : 0 < ω) : ∃ B, 0 ≤ B ∧ ∀ t, ‖smK z Vh ω t‖ ≤ B := by
-  obtain ⟨Bh, hBh⟩ := exists_bound_of_periodic_vec (ForcedOrbit.continuous_harm z ω)
+  obtain ⟨Bh, hBh⟩ := Periodic.exists_bound_of_periodic (ForcedOrbit.continuous_harm z ω)
     (ForcedOrbit.harm_periodic z hω.ne') (by positivity : (0 : ℝ) < 2 * Real.pi / ω)
   refine ⟨max (max Bh |Vh|) 0, le_max_right _ _, fun t => ?_⟩
   rw [smK, Prod.norm_def, Real.norm_eq_abs]
@@ -969,7 +970,7 @@ eigenvalues of `e^{TA_s}` there plus two multipliers if `−1 ∈ B(a, ρ)`, wit
     {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 4 F q0)
     (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
     (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
       (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))

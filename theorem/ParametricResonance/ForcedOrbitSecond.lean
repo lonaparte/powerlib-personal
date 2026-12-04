@@ -7,7 +7,7 @@ import theorem.ParametricResonance.ForcedOrbitFloquet
 `‖y − ε y₁‖ ≤ C ε²`, and `ForcedOrbit.orbit_variational` its variational matrix
 `A + ε(D_x y₁ + D_u) + ε² R_ε(t)` with `R_ε` only bounded; with that, the first-order criterion
 decides every point off the boundary `|g/2| = |λ₁|`, and nothing on it
-(`BlockAveraging.averagingR_stable`, `RemainderSecond.averagingR_bounded_undecided`). This file
+(`BlockAveraging.averagingN_stable`, `RemainderSecond.averagingR_bounded_undecided`). This file
 carries the orbit and its variational matrix one order further and decides the boundary.
 
 * Second-order orbit: if the nonlinearity along the first-order orbit has a second-order
@@ -25,7 +25,7 @@ carries the orbit and its variational matrix one order further and decides the b
   `A₂ = D_x(∂ₓF)(q₀)[y₂] + ½ D²(∂ₓF)(q₀)[k, k]`: the second-order forced response acting through
   the curvature, plus the third derivatives of the field on the first-order response and the
   input.
-* The boundary: in modal coordinates this is `BlockAveraging.physJR` with the expanded remainder
+* The boundary: in modal coordinates this is `BlockAveraging.physJ` with the expanded remainder
   `A₂ + ε R₃`, so `RemainderSecond.physicalR2_boundary` decides it by the sign of
   `orbitMixed P Q A_s ω A₀' A₁ᶜ A₂ = mixedDet(M, N_eff + ∫₀ᵀ R(−ωt/2)(Q A₂ P)₁₁ R(ωt/2) dt)`
   (`orbit_boundary_floquet`, level L1): the first-order data `M`, the effective second-order matrix
@@ -73,12 +73,13 @@ namespace powerlib.ParametricResonance.ForcedOrbitSecond
 
 open Matrix Complex Set Filter Topology
 open scoped Matrix.Norms.Operator
-open ForcedOrbit (green green_bound periodic_eq_green forced_orbit exists_bound_of_periodic_vec)
-open BlockAveraging (expS modX physJR physLeft physRight FzcB)
+open ForcedOrbit (green green_bound periodic_eq_green forced_orbit)
+open BlockAveraging (expS physJ physLeft physRight Fzc)
+open TwoToOne (modReal)
 open BlockBoundary (effSecond)
 open RemainderSecond (critIntegral)
 open Boundary (mixedDet)
-open TwoToOne (base)
+open Transform (complexSymm)
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
@@ -122,7 +123,7 @@ forced orbit exists (unique in the ball of radius `cε`) and every such periodic
     hNc hNp hN0 hNL
   obtain ⟨CL, hCL0, hCL⟩ := green_bound A Minv hT.le
   have hy₁c : Continuous y₁ := continuous_iff_continuousAt.2 fun t => (h₁d t).continuousAt
-  obtain ⟨B0, hB0⟩ := exists_bound_of_periodic_vec hy₁c h₁p hT
+  obtain ⟨B0, hB0⟩ := Periodic.exists_bound_of_periodic hy₁c h₁p hT
   set B1 := max B0 0 with hB1
   have hB1b : ∀ t, ‖y₁ t‖ ≤ B1 := fun t => (hB0 t).trans (le_max_left _ _)
   have hB10 : 0 ≤ B1 := le_max_right _ _
@@ -251,8 +252,8 @@ variational matrix along the (unique small) forced orbit is
     hK hρ hε0 hNc hNp hN0 hNL h₁p h₁d h₂c h₂p hN₂ h₂yp h₂d
   have hy₁c : Continuous y₁ := continuous_iff_continuousAt.2 fun t => (h₁d t).continuousAt
   have hy₂c : Continuous y₂ := continuous_iff_continuousAt.2 fun t => (h₂d t).continuousAt
-  obtain ⟨B0, hB0⟩ := exists_bound_of_periodic_vec hy₁c h₁p hT
-  obtain ⟨E0, hE0⟩ := exists_bound_of_periodic_vec hy₂c h₂yp hT
+  obtain ⟨B0, hB0⟩ := Periodic.exists_bound_of_periodic hy₁c h₁p hT
+  obtain ⟨E0, hE0⟩ := Periodic.exists_bound_of_periodic hy₂c h₂yp hT
   set B1 := max B0 0 with hB1
   set B2 := max E0 0 with hB2
   have hB1b : ∀ t, ‖y₁ t‖ ≤ B1 := fun t => (hB0 t).trans (le_max_left _ _)
@@ -359,14 +360,14 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 /-- **The second-order decisive quantity of a physical variational matrix** on the first-order
 boundary: `mixedDet(M, N_eff + ∫₀ᵀ R(−ωt/2) (Q R₂ P)₁₁ R(ωt/2) dt)` with
 `M = slowFlowMatrix (−Re λ₁) (−Im λ₁) (g/2)` (`λ₁ = u A₀' r`, `g = u A₁ r̄`), `N_eff` the effective
-second-order matrix of the modal standard form `FzcB 0 0 ω T A_s (Q A₁ P) (Q A₀' P)` with
+second-order matrix of the modal standard form `Fzc 0 0 ω T A_s (Q A₁ P) (Q A₀' P)` with
 `E = e^{TA_s}`, and `R₂` the `O(ε²)` part of the variational matrix, `T = 2π/ω`. -/
 def orbitMixed (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)
     (ω : ℝ) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (R₂ : ℝ → Matrix X X ℝ) : ℝ :=
   mixedDet (slowFlowMatrix (-(physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re)
       (-(physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).im)
       (physLeft Q ⬝ᵥ (A1 *ᵥ star (physRight P)) / 2))
-    (effSecond (FzcB 0 0 ω (2 * Real.pi / ω) As
+    (effSecond (Fzc 0 0 ω (2 * Real.pi / ω) As
         (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P))
       (2 * Real.pi / ω) (expS As (2 * Real.pi / ω)) +
       critIntegral ω (2 * Real.pi / ω) (fun t => Q * R₂ t * P))
@@ -374,7 +375,7 @@ def orbitMixed (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ)
 set_option maxHeartbeats 2000000 in
 /-- **The forced orbit on the first-order boundary, level L1.** Under the hypotheses of
 `orbit_variational_second` (forced system, second-order orbit data `h₂`, `y₂`, Jacobian data
-`D_x`, `A₁`, `B₂`), with real modal coordinates of `A` (`Q A P = diag(base(0, ω/2), A_s)`,
+`D_x`, `A₁`, `B₂`), with real modal coordinates of `A` (`Q A P = diag(complexSymm(0, ω/2), A_s)`,
 `ρ(e^{TA_s}) < 1`, `T = 2π/ω`) and the first-order part `A₁(t) = A₀' + Re{A₁ᶜ e^{jωt}}` on the
 first-order boundary `|λ₁| = |g/2|`, `Re λ₁ < 0` (`λ₁ = u A₀' r`, `g = u A₁ᶜ r̄`): for all small
 `ε > 0` the forced orbit exists (unique in the ball of radius `cε`), and with
@@ -408,9 +409,9 @@ variational equation inside the unit circle and `Δ < 0` makes it Floquet unstab
     {ω : ℝ} (hω : 0 < ω) (hTω : T = 2 * Real.pi / ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) (As : Matrix Y Y ℝ)
-    (hA0 : Q * A * P = fromBlocks (base 0 (ω / 2)) 0 0 As)
+    (hA0 : Q * A * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
     (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
-    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (hlink : ∀ t, A₁ t = A0' + modX A1 ω t)
+    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (hlink : ∀ t, A₁ t = A0' + modReal A1 ω t)
     (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
     (hbd : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 =
       ‖physLeft Q ⬝ᵥ (A1 *ᵥ star (physRight P)) / 2‖ ^ 2) :
@@ -437,20 +438,20 @@ variational equation inside the unit circle and `Δ < 0` makes it Floquet unstab
   have hJeq : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) →
       (∀ t, ‖y t‖ ≤ c * ε) → (∀ t, HasDerivAt y (A *ᵥ y t + (ε • b t + N ε t (y t))) t) →
       (fun t => Jf ε t (y t)) =
-        physJR A A0' A1 (fun ε t => (Dx (y₂ t) + B₂ t) + ε • R₃ ε t) ω ε := by
+        physJ A A0' A1 (fun ε t => (Dx (y₂ t) + B₂ t) + ε • R₃ ε t) ω ε := by
     intro ε h0 h1 y hy1 hy2 hy3
     rw [(hmain ε h0 h1).2 y hy1 hy2 hy3]
     funext t
-    simp only [physJR, BlockAveraging.physJ, hlink, smul_add, smul_smul]
+    simp only [physJ, BlockAveraging.physJ, hlink, smul_add, smul_smul]
     module
   refine ⟨c, hc, ?_, fun hmix => ?_, fun hmix => ?_⟩
-  · filter_upwards [BlockAveraging.eventually_lt_nhdsGT hε1] with ε ⟨h0, h1⟩
+  · filter_upwards [Ioo_mem_nhdsGT hε1] with ε ⟨h0, h1⟩
     exact (hmain ε h0 h1.le).1
-  · filter_upwards [hphys.1 hmix, BlockAveraging.eventually_lt_nhdsGT hε1] with ε hε ⟨h0, h1⟩
+  · filter_upwards [hphys.1 hmix, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
     intro y hy1 hy2 hy3 μ v hv hμ
     rw [hJeq ε h0 h1.le y hy1 hy2 hy3, hTω] at hμ
     exact hε μ v hv hμ
-  · filter_upwards [hphys.2 hmix, BlockAveraging.eventually_lt_nhdsGT hε1] with ε hε ⟨h0, h1⟩
+  · filter_upwards [hphys.2 hmix, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
     intro y hy1 hy2 hy3
     rw [hJeq ε h0 h1.le y hy1 hy2 hy3, hTω]
     exact hε

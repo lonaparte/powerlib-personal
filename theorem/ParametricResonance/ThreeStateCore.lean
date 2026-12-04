@@ -30,10 +30,10 @@ adiabatic elimination of the stable mode. With the closed form of the two-state 
 an explicit inequality in the entries of the core (`three_state_boundary`).
 
 Scope.
-* Generic: real `2 × 2` matrices, the rotation `R(θ)` and quarter turn `J` of
+* Generic: real `2 × 2` matrices, the rotation `R(θ)` and Transform.J turn `J` of
   `NormalForm`; integrals over one pump period `T = 2π/ω`, `ω > 0`; the block identity for the
   second Picard term on `Fin 2 ⊕ Y`.
-* Core: `BlockAveraging.fullB s d ω [a] (coreA A₁₁ c) (coreB β γ b) ε` — pump only on the critical
+* Core: `BlockAveraging.fullN s d ω [a] (coreA A₁₁ c) (coreB β γ b) 0 ε` — pump only on the critical
   block (`A₁₂ = A₂₁ = 0`), constant coupling `β`, `γ`, no first-order shift of the pair
   (`B₁₁ = 0`, so `shiftRe = shiftIm = 0`); `a < 0` for `ρ(E) < 1`; the boundary
   `s² + d² = |g/2|²`, `s > 0`; statements for all small `ε > 0`.
@@ -82,9 +82,10 @@ namespace powerlib.ParametricResonance.ThreeStateCore
 open Matrix Complex Set Filter Topology
 open scoped Matrix.Norms.Operator Interval
 open Boundary (mixedDet secondTerm)
-open _root_.powerlib.ParametricResonance.NormalForm (rot quarter)
+open Transform (rot)
 open TwoToOne (left right stdForm)
-open BlockAveraging (fullB FzB FzcB Fz expS Psi PsiInv modN clampT)
+open BlockAveraging (fullN Fz Fzc expS Psi PsiInv clampT)
+open TwoToOne (modReal)
 open BlockBoundary (effSecond)
 
 /-! ## Rotating-frame integrals with one real exponent -/
@@ -93,24 +94,24 @@ section Integrals
 
 /-- `(aI − νJ)⁻¹ = (aI + νJ)/(a² + ν²)`, the resolvent of the stable exponent `a` seen from the
 rotating frame of frequency `ν`. -/
-def lamInv (a ν : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := (a ^ 2 + ν ^ 2)⁻¹ • (a • 1 + ν • quarter)
+def lamInv (a ν : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := (a ^ 2 + ν ^ 2)⁻¹ • (a • 1 + ν • Transform.J)
 
-/-- The part of a `2 × 2` matrix commuting with the quarter turn:
+/-- The part of a `2 × 2` matrix commuting with the Transform.J turn:
 `P(M) = ((M₀₀ + M₁₁)/2) I + ((M₁₀ − M₀₁)/2) J`. -/
 def projJ (M : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  ((M 0 0 + M 1 1) / 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + ((M 1 0 - M 0 1) / 2) • quarter
+  ((M 0 0 + M 1 1) / 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + ((M 1 0 - M 0 1) / 2) • Transform.J
 
 @[tmio T, powerlib_foundation] theorem lam_mul_lamInv {a ν : ℝ} (h : a ^ 2 + ν ^ 2 ≠ 0) :
-    (a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - ν • quarter) * lamInv a ν = 1 := by
+    (a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - ν • Transform.J) * lamInv a ν = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [lamInv, quarter, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] <;>
+    simp [lamInv, Transform.J, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply] <;>
     field_simp <;> ring
 
 @[tmio T, powerlib_foundation] theorem lamInv_comm_quarter (a ν : ℝ) :
-    lamInv a ν * quarter = quarter * lamInv a ν := by
+    lamInv a ν * Transform.J = Transform.J * lamInv a ν := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [lamInv, quarter, Matrix.mul_apply, Fin.sum_univ_two]
+  fin_cases i <;> fin_cases j <;> simp [lamInv, Transform.J, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- `∫₀ᵀ e^{ta} R(−ωt/2) dt = −(1 + e^{Ta}) (aI − (ω/2)J)⁻¹`, `T = 2π/ω`. -/
 @[tmio T, powerlib_foundation] theorem integral_exp_rot_neg {ω : ℝ} (hω : 0 < ω) (a : ℝ) :
@@ -119,7 +120,7 @@ def projJ (M : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   set L := lamInv a (ω / 2) with hL
   have hne : a ^ 2 + (ω / 2) ^ 2 ≠ 0 := by positivity
   have hrot : ∀ t : ℝ, HasDerivAt (fun t => rot (-(ω * t / 2)))
-      ((-(ω / 2)) • (rot (-(ω * t / 2)) * quarter)) t := fun t => by
+      ((-(ω / 2)) • (rot (-(ω * t / 2)) * Transform.J)) t := fun t => by
     have h := NormalForm.hasDerivAt_rot (-ω) t
     have e : (fun t => rot (-ω * t / 2)) = fun t => rot (-(ω * t / 2)) := by
       funext s; congr 1; ring
@@ -136,10 +137,11 @@ def projJ (M : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
     have h : HasDerivAt (fun t => Real.exp (t * a) • (rot (-(ω * t / 2)) * L)) _ t :=
       he.smul ((hrot t).mul_const L)
     refine h.congr_deriv ?_
-    have hlam : (a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - (ω / 2) • quarter) * L = 1 := by
+    have hlam : (a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - (ω / 2) • Transform.J) * L = 1 := by
       rw [hL]; exact lam_mul_lamInv hne
     rw [show Real.exp (t * a) • rot (-(ω * t / 2)) = Real.exp (t * a) • (rot (-(ω * t / 2)) *
-      ((a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - (ω / 2) • quarter) * L)) from by rw [hlam, Matrix.mul_one] ]
+      ((a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - (ω / 2) • Transform.J) * L)) from by rw [hlam,
+          Matrix.mul_one] ]
     simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
       ← Matrix.mul_assoc, smul_sub, smul_smul]
     module
@@ -147,9 +149,9 @@ def projJ (M : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
     unfold rot; fun_prop
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hder (hcont.intervalIntegrable _ _)]
   have hpi : -(ω * (2 * Real.pi / ω) / 2) = -Real.pi := by field_simp
-  have hr : rot (-Real.pi) = -1 := by simp [rot]
+  have hr : rot (-Real.pi) = -1 := by simp [Transform.rot_eq_cos_add_sin_J]
   simp only [hpi, hr, mul_zero, zero_div, neg_zero, Real.exp_zero, one_smul, zero_mul]
-  have h0 : rot 0 = 1 := by simp [rot]
+  have h0 : rot 0 = 1 := by simp [Transform.rot_eq_cos_add_sin_J]
   rw [h0, Matrix.one_mul, Matrix.neg_mul, Matrix.one_mul, smul_neg, neg_smul, add_smul, one_smul]
   abel
 
@@ -167,17 +169,18 @@ def projJ (M : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
     have h : HasDerivAt (fun u => -(Real.exp (-(u * a)) • (rot (ω * u / 2) * L))) _ u :=
       (he.smul ((NormalForm.hasDerivAt_rot ω u).mul_const L)).neg
     refine h.congr_deriv ?_
-    have hlam : (a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - (ω / 2) • quarter) * L = 1 := by
+    have hlam : (a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - (ω / 2) • Transform.J) * L = 1 := by
       rw [hL]; exact lam_mul_lamInv hne
     rw [show Real.exp (-(u * a)) • rot (ω * u / 2) = Real.exp (-(u * a)) • (rot (ω * u / 2) *
-      ((a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - (ω / 2) • quarter) * L)) from by rw [hlam, Matrix.mul_one] ]
+      ((a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - (ω / 2) • Transform.J) * L)) from by rw [hlam,
+          Matrix.mul_one] ]
     simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
       ← Matrix.mul_assoc, smul_sub, smul_smul]
     module
   have hcont : Continuous fun u => Real.exp (-(u * a)) • rot (ω * u / 2) := by
     unfold rot; fun_prop
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hder (hcont.intervalIntegrable _ _)]
-  have h0 : rot (ω * 0 / 2) = 1 := by simp [rot]
+  have h0 : rot (ω * 0 / 2) = 1 := by simp [Transform.rot_eq_cos_add_sin_J]
   simp only [h0, zero_mul, neg_zero, Real.exp_zero, one_smul, Matrix.one_mul, Matrix.sub_mul,
     Matrix.smul_mul]
   abel
@@ -308,26 +311,25 @@ def coreB (β : Matrix (Fin 2) (Fin 1) ℝ) (γ : Matrix (Fin 1) (Fin 2) ℝ) (b
 
 @[tmio T, powerlib_foundation] theorem modN_coreA (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ) (c : ℂ)
     (ω t : ℝ) :
-    modN (coreA A₁₁ c) ω t = fromBlocks (TwoToOne.modReal A₁₁ ω t) 0 0
+    modReal (coreA A₁₁ c) ω t = fromBlocks (TwoToOne.modReal A₁₁ ω t) 0 0
       !![c.re * Real.cos (ω * t) - c.im * Real.sin (ω * t)] := by
-  ext (i | i) (j | j) <;> simp [modN, coreA, TwoToOne.modReal]
+  ext (i | i) (j | j) <;> simp [modReal, coreA, NormalForm.pumpRe]
 
 @[tmio T, powerlib_foundation] private theorem FzB_core_blocks (s d ω a : ℝ)
     (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ) (c : ℂ) (β : Matrix (Fin 2) (Fin 1) ℝ)
     (γ : Matrix (Fin 1) (Fin 2) ℝ) (b t : ℝ) :
-    (FzB s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₁₁ = stdForm s d ω A₁₁ t ∧
-      (FzB s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₁₂ =
+    (Fz s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₁₁ = stdForm s d ω A₁₁ t ∧
+      (Fz s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₁₂ =
         Real.exp (t * a) • (rot (-(ω * t / 2)) * β) ∧
-      (FzB s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₂₁ =
+      (Fz s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₂₁ =
         Real.exp (-t * a) • (γ * rot (ω * t / 2)) := by
   have h1 : ∀ x : ℝ, rot (-(ω * t / 2)) * β * !![x] = x • (rot (-(ω * t / 2)) * β) := fun x => by
     ext i j; fin_cases j; simp [Matrix.mul_apply, mul_comm]
   have h2 : ∀ x : ℝ, !![x] * γ * rot (ω * t / 2) = x • (γ * rot (ω * t / 2)) := fun x => by
     rw [Matrix.mul_assoc]
     ext i j; fin_cases i; simp [Matrix.mul_apply]
-  rw [FzB, Fz, PsiInv, Psi, modN_coreA, coreB, fromBlocks_multiply, fromBlocks_multiply,
-    fromBlocks_multiply, fromBlocks_multiply, fromBlocks_add, fromBlocks_add, expS_fin_one,
-    expS_fin_one, stdForm]
+  rw [Fz, PsiInv, Psi, modN_coreA, coreB, fromBlocks_add, fromBlocks_multiply,
+    fromBlocks_multiply, fromBlocks_add, expS_fin_one, expS_fin_one, stdForm]
   simp only [toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₁₂, toBlocks_fromBlocks₂₁, Matrix.mul_zero,
     Matrix.zero_mul, add_zero, zero_add]
   exact ⟨trivial, h1 _, h2 _⟩
@@ -335,20 +337,20 @@ def coreB (β : Matrix (Fin 2) (Fin 1) ℝ) (γ : Matrix (Fin 1) (Fin 2) ℝ) (b
 /-- The critical block of the standard form of the core is the two-state standard form. -/
 @[tmio T, powerlib_foundation] theorem FzB_core₁₁ (s d ω a : ℝ) (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ)
     (c : ℂ) (β : Matrix (Fin 2) (Fin 1) ℝ) (γ : Matrix (Fin 1) (Fin 2) ℝ) (b t : ℝ) :
-    (FzB s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₁₁ = stdForm s d ω A₁₁ t :=
+    (Fz s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₁₁ = stdForm s d ω A₁₁ t :=
   (FzB_core_blocks s d ω a A₁₁ c β γ b t).1
 
 /-- The coupling block from the stable mode: `F₁₂(t) = e^{ta} R(−ωt/2) β`. -/
 @[tmio T, powerlib_foundation] theorem FzB_core₁₂ (s d ω a : ℝ) (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ)
     (c : ℂ) (β : Matrix (Fin 2) (Fin 1) ℝ) (γ : Matrix (Fin 1) (Fin 2) ℝ) (b t : ℝ) :
-    (FzB s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₁₂ =
+    (Fz s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₁₂ =
       Real.exp (t * a) • (rot (-(ω * t / 2)) * β) :=
   (FzB_core_blocks s d ω a A₁₁ c β γ b t).2.1
 
 /-- The coupling block into the stable mode: `F₂₁(t) = e^{−ta} γ R(ωt/2)`. -/
 @[tmio T, powerlib_foundation] theorem FzB_core₂₁ (s d ω a : ℝ) (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ)
     (c : ℂ) (β : Matrix (Fin 2) (Fin 1) ℝ) (γ : Matrix (Fin 1) (Fin 2) ℝ) (b t : ℝ) :
-    (FzB s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₂₁ =
+    (Fz s d ω !![a] (coreA A₁₁ c) (coreB β γ b) t).toBlocks₂₁ =
       Real.exp (-t * a) • (γ * rot (ω * t / 2)) :=
   (FzB_core_blocks s d ω a A₁₁ c β γ b t).2.2
 
@@ -380,7 +382,7 @@ def mulLeftL {m n p : Type*} [Fintype m] [Fintype n] [Fintype p] (B : Matrix m n
 
 set_option maxHeartbeats 4000000 in
 /-- **The effective second-order matrix of the three-state core in closed form.** For the core
-`fullB s d ω [a] (coreA A₁₁ c) (coreB β γ b)` (critical pair with pump `A₁₁`, one stable real mode
+`fullN s d ω [a] (coreA A₁₁ c) (coreB β γ b) 0` (critical pair with pump `A₁₁`, one stable real mode
 `a`, constant coupling `β`, `γ`), `T = 2π/ω`, `E = e^{Ta}`:
 `N_eff = N₂(stdForm s d ω A₁₁) − T P(βγ) (aI − (ω/2)J)⁻¹`.
 The excursion through the stable mode in the second Picard term,
@@ -390,7 +392,7 @@ stable mode enters only through the rotating resolvent `L`, not through `e^{Ta}`
 @[tmio T, powerlib_foundation] theorem effSecond_core (s d : ℝ) {ω : ℝ} (hω : 0 < ω) (a : ℝ)
     (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ) (c : ℂ) (β : Matrix (Fin 2) (Fin 1) ℝ)
     (γ : Matrix (Fin 1) (Fin 2) ℝ) (b : ℝ) :
-    effSecond (FzcB s d ω (2 * Real.pi / ω) !![a] (coreA A₁₁ c) (coreB β γ b)) (2 * Real.pi / ω)
+    effSecond (Fzc s d ω (2 * Real.pi / ω) !![a] (coreA A₁₁ c) (coreB β γ b)) (2 * Real.pi / ω)
         (expS !![a] (2 * Real.pi / ω)) =
       secondTerm (stdForm s d ω A₁₁) (2 * Real.pi / ω) -
         (2 * Real.pi / ω) • (projJ (β * γ) * lamInv a (ω / 2)) := by
@@ -400,11 +402,11 @@ stable mode enters only through the rotating resolvent `L`, not through `e^{Ta}`
   set L := lamInv a (ω / 2) with hL
   set e := Real.exp (T * a) with he
   have he0 : 0 < e := Real.exp_pos _
-  set G := FzB s d ω !![a] (coreA A₁₁ c) (coreB β γ b) with hG
-  set F := FzcB s d ω T !![a] (coreA A₁₁ c) (coreB β γ b) with hF
-  have hGc : Continuous G := BlockAveraging.continuous_FzB s d ω _ _ _
+  set G := Fz s d ω !![a] (coreA A₁₁ c) (coreB β γ b) with hG
+  set F := Fzc s d ω T !![a] (coreA A₁₁ c) (coreB β γ b) with hF
+  have hGc : Continuous G := BlockAveraging.continuous_Fz s d ω _ _ _
   have hFG : ∀ t ∈ Icc (0 : ℝ) T, F t = G t := fun t ht => by
-    rw [hF, FzcB, BlockAveraging.clampT_of_mem ht]
+    rw [hF, Fzc, BlockAveraging.clampT_of_mem ht]
   have hint : ∀ r ∈ Icc (0 : ℝ) T, ∫ u in (0 : ℝ)..r, F u = ∫ u in (0 : ℝ)..r, G u := by
     intro r hr
     refine intervalIntegral.integral_congr fun u hu => hFG u ?_
@@ -430,7 +432,7 @@ stable mode enters only through the rotating resolvent `L`, not through `e^{Ta}`
     unfold rot; fun_prop
   have hrotpi : rot (ω * T / 2) = -1 := by
     have h : ω * T / 2 = Real.pi := by rw [hTdef]; field_simp
-    rw [h]; simp [rot]
+    rw [h]; simp [Transform.rot_eq_cos_add_sin_J]
   -- the integrals of the coupling blocks
   have hI12 : (∫ t in (0 : ℝ)..T, G t).toBlocks₁₂ = (-(1 + e) • L) * β := by
     have h := (blk12 (Y := Fin 1)).intervalIntegral_comp_comm (hGc.intervalIntegrable (μ := MeasureTheory.volume) 0 T)
@@ -527,7 +529,7 @@ def coreMixed (s d ω a : ℝ) (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ) (β : Matr
     (a : ℝ) (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ) (c : ℂ) (β : Matrix (Fin 2) (Fin 1) ℝ)
     (γ : Matrix (Fin 1) (Fin 2) ℝ) (b : ℝ) :
     mixedDet (slowFlowMatrix s d (Element.pump A₁₁ left right / 2))
-        (effSecond (FzcB s d ω (2 * Real.pi / ω) !![a] (coreA A₁₁ c) (coreB β γ b)) (2 * Real.pi / ω)
+        (effSecond (Fzc s d ω (2 * Real.pi / ω) !![a] (coreA A₁₁ c) (coreB β γ b)) (2 * Real.pi / ω)
           (expS !![a] (2 * Real.pi / ω))) =
       -(s * (2 * Real.pi / ω) ^ 2 * (s ^ 2 + d ^ 2 - ‖Element.pump A₁₁ left right / 2‖ ^ 2)) +
         2 * Real.pi / ω * coreMixed s d ω a A₁₁ β γ := by
@@ -546,17 +548,18 @@ def coreMixed (s d ω a : ℝ) (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ) (β : Matr
     set q := (β 1 0 * γ 0 0 - β 0 0 * γ 0 1) / 2 with hq
     have hprod : projJ (β * γ) * lamInv a (ω / 2) = (a ^ 2 + (ω / 2) ^ 2)⁻¹ •
         ((p * a - q * (ω / 2)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
-          (p * (ω / 2) + q * a) • quarter) := by
+          (p * (ω / 2) + q * a) • Transform.J) := by
       ext i j
       fin_cases i <;> fin_cases j <;>
-        simp [projJ, lamInv, quarter, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply, hp, hq] <;>
+        simp [projJ, lamInv, Transform.J, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply, hp,
+            hq] <;>
         ring
     have hadd : ∀ X Z : Matrix (Fin 2) (Fin 2) ℝ, mixedDet M (X + Z) = mixedDet M X + mixedDet M Z :=
       fun X Z => by simp only [mixedDet, Matrix.trace_add, Matrix.mul_add]; ring
     have h1 : mixedDet M 1 = -2 * s := by
       rw [Boundary.mixedDet_one_right, hM, trace_slowFlowMatrix]
-    have hJ : mixedDet M quarter = -(2 * d) := by
-      rw [hM]; simp [mixedDet, slowFlowMatrix, quarter, Matrix.trace_fin_two]; ring
+    have hJ : mixedDet M Transform.J = -(2 * d) := by
+      rw [hM]; simp [mixedDet, slowFlowMatrix, Transform.J, Matrix.trace_fin_two]; ring
     rw [hprod, hsm, hadd, hsm, hsm, h1, hJ]
     field_simp
     ring
@@ -564,7 +567,7 @@ def coreMixed (s d ω a : ℝ) (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ) (β : Matr
   ring
 
 /-- **The three-state core on its first-order boundary, decided in closed form.** For the core
-`BlockAveraging.fullB s d ω [a] (coreA A₁₁ c) (coreB β γ b) ε` — the critical pair
+`BlockAveraging.fullN s d ω [a] (coreA A₁₁ c) (coreB β γ b) 0 ε` — the critical pair
 `−εs ± j(ω/2 − εd)` pumped by `ε Re{A₁₁ e^{jωt}}`, one stable real mode `a < 0`, and the constant
 coupling `ε(β, γ)` between them — on the first-order boundary `s² + d² = |g/2|²`, `s > 0`
 (`g = u A₁₁ r̄`): for all small `ε > 0`, `coreMixed > 0` puts every Floquet multiplier inside the
@@ -579,11 +582,11 @@ modulation `c` and shift `b` drop out. -/
     (hb : s ^ 2 + d ^ 2 = ‖Element.pump A₁₁ left right / 2‖ ^ 2) :
     (0 < coreMixed s d ω a A₁₁ β γ →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Fin 1 → ℂ), v ≠ 0 →
-        (Periodic.monodromy (fullB s d ω !![a] (coreA A₁₁ c) (coreB β γ b) ε) (2 * Real.pi / ω)
+        (Periodic.monodromy (fullN s d ω !![a] (coreA A₁₁ c) (coreB β γ b) 0 ε) (2 * Real.pi / ω)
           0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (coreMixed s d ω a A₁₁ β γ < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
-          (fullB s d ω !![a] (coreA A₁₁ c) (coreB β γ b) ε) (2 * Real.pi / ω)) := by
+          (fullN s d ω !![a] (coreA A₁₁ c) (coreB β γ b) 0 ε) (2 * Real.pi / ω)) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
   have hsr : spectralRadius ℂ ((expS (!![a] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / ω)).map
       (algebraMap ℝ ℂ)) < 1 := by

@@ -598,7 +598,7 @@ diagonal block of a matrix similar to the monodromy. -/
   have hKc0 : 0 ≤ Kc := by positivity
   have hKs0 : 0 ≤ Ks := by positivity
   refine ⟨x + Ks + Kc, by positivity, ?_⟩
-  filter_upwards [BlockAveraging.eventually_lt_nhdsGT (lt_min hε₀ one_pos)] with ε ⟨hε, hεlt⟩
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hε₀ one_pos)] with ε ⟨hε, hεlt⟩
   intro P Q R S hP hQ hR hS
   have hεe : ε ≤ ε₀ := (hεlt.trans_le (min_le_left _ _)).le
   have hε1 : ε ≤ 1 := (hεlt.trans_le (min_le_right _ _)).le
@@ -707,7 +707,7 @@ decoupled critical block is
   have hKc0 : 0 ≤ Kc := by positivity
   have hKs0 : 0 ≤ Ks := by positivity
   refine ⟨x + Ks + Kc, by positivity, ?_⟩
-  filter_upwards [BlockAveraging.eventually_lt_nhdsGT (lt_min hε₀ one_pos)] with ε ⟨hε, hεlt⟩
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hε₀ one_pos)] with ε ⟨hε, hεlt⟩
   intro P Q R S hP hQ hR hS
   have hεe : ε ≤ ε₀ := (hεlt.trans_le (min_le_left _ _)).le
   have hε1 : ε ≤ 1 := (hεlt.trans_le (min_le_right _ _)).le
@@ -917,7 +917,7 @@ spectrum inside the circle, `lower_block_inside`; `spectrum_decoupled`.) -/
       Matrix Y Y ℝ, (∀ ε, 0 < ε → ε ≤ 1 → B ε (F ε)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ X, D ε (F ε) X := by
     intro F hF
-    filter_upwards [hdec, BlockAveraging.eventually_lt_nhdsGT one_pos] with ε h ⟨h0, h1⟩
+    filter_upwards [hdec, Ioo_mem_nhdsGT one_pos] with ε h ⟨h0, h1⟩
     obtain ⟨b1, b2, b3, b4⟩ := hF ε h0 h1.le
     obtain ⟨X, hX, -, hS', hc⟩ := h _ _ _ _ b1 b2 b3 b4
     exact ⟨X, hX, hS', hc⟩
@@ -941,7 +941,7 @@ spectrum inside the circle, `lower_block_inside`; `spectrum_decoupled`.) -/
             ε ^ 3 • N3 = 0 by abel, norm_zero]; positivity
     · exact ⟨h.choose, h.choose_spec, by dsimp only; rw [dite_eq_left h]⟩
   have hsmall : ∀ᶠ ε in 𝓝[>] (0 : ℝ), K * ε ≤ η := by
-    filter_upwards [BlockAveraging.eventually_lt_nhdsGT (show 0 < η / (K + 1) by positivity)]
+    filter_upwards [Ioo_mem_nhdsGT (show 0 < η / (K + 1) by positivity)]
       with ε ⟨h0, h1⟩
     rw [lt_div_iff₀ (by positivity)] at h1
     nlinarith

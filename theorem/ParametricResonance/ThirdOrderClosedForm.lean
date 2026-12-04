@@ -34,7 +34,7 @@ scalar part `(a₀₀ + a₁₁)/2` of the modulation does not enter. For `g' = 
 * The data. The monodromy of `TwoToOne.full s d ω A ε` depends on `A` only through
   `(g, g', b)`, for every `ε` (`monodromy_full_data`: the scalar part `Re{a e^{jωt}} I` commutes
   and integrates to zero over a period, `transition_add_scalar`). On the undetuned line the
-  half-period shift of the undamped system is a quarter-turn conjugation
+  half-period shift of the undamped system is a Transform.J-turn conjugation
   (`stdForm_half_shift`), so `tr Φ₀(ε)` is even (`undetuned_trace_even`) and
   `e^{εsT} det(I + Φ_ε) = e^{−εsT} det(I + Φ_{−ε})` exactly (`undetuned_det_even`).
 * `Q = 0`. For `g' = 0` it means `b = 0`, the exactly marginal monodromy of
@@ -356,7 +356,7 @@ section TwoState
 
 open TwoToOne (full stdForm left right refl1 refl2)
 open SecondOrder (antiPump stdSin stdCos)
-open _root_.powerlib.ParametricResonance.NormalForm (quarter)
+
 
 variable {ω : ℝ}
 
@@ -443,7 +443,7 @@ of the oscillating part of its primitive:
       -((antiPump A).re / 2), -(-(antiPump A).im / 2)] := by
   rw [SecondOrder.antiPump_eq]
   refine ⟨?_, ?_, ?_, ?_⟩ <;> ext i j <;> fin_cases i <;> fin_cases j <;>
-    simp [stdCos, stdSin, refl1, refl2, quarter, rotCoeff] <;> ring
+    simp [stdCos, stdSin, refl1, refl2, Transform.J, rotCoeff] <;> ring
 
 /-- The quartic form deciding the undetuned 2:1 boundary at third order:
 `128 s²|b|² − 16 Re(b̄² g g') − 8 s²|g'|² + |g'|⁴` (pump `g`, anti-resonant pump `g'`, rotational
@@ -477,7 +477,7 @@ def boundaryQuartic (s : ℝ) (g g' b : ℂ) : ℝ :=
   rw [Complex.sq_norm, Complex.normSq_apply] at hb
   rw [boundaryQuartic, show ‖g'‖ ^ 4 = (‖g'‖ ^ 2) ^ 2 by ring, Complex.sq_norm,
     Complex.normSq_apply, Complex.sq_norm, Complex.normSq_apply, sq ((starRingEnd ℂ) b)]
-  simp [Matrix.det_fin_two, mixedDet, Matrix.trace_fin_two, slowFlowMatrix, quarter,
+  simp [Matrix.det_fin_two, mixedDet, Matrix.trace_fin_two, slowFlowMatrix, Transform.J,
     Complex.mul_re, Complex.mul_im] at hb ⊢
   linear_combination (-2 * Real.pi ^ 2 * ((g'.re / 2) ^ 2 + (g'.im / 2) ^ 2 +
     2 * (((A 0 0).re + (A 1 1).re) / 2) ^ 2 - 2 * Real.pi ^ 2 * s ^ 2 +
@@ -494,7 +494,7 @@ def boundaryModulation (g g' b : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
     Element.pump (boundaryModulation g g' b) left right = g ∧
       antiPump (boundaryModulation g g' b) = g' ∧ rotCoeff (boundaryModulation g g' b) = b := by
   refine ⟨?_, ?_, ?_⟩
-  · rw [TwoToOne.pump_base]; simp [boundaryModulation]; ring_nf; simp [I_sq]; ring
+  · rw [TwoToOne.pump_left_right]; simp [boundaryModulation]; ring_nf; simp [I_sq]; ring
   · rw [SecondOrder.antiPump_eq]; simp [boundaryModulation]; ring_nf; simp [I_sq]; ring
   · simp [rotCoeff, boundaryModulation]
 
@@ -509,9 +509,9 @@ def boundaryModulation (g g' b : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   obtain ⟨hp, -, -⟩ := boundaryModulation_data (Element.pump A left right) (antiPump A)
     (rotCoeff A)
   rw [TwoToOne.stdForm_eq, TwoToOne.stdForm_eq s d ω (boundaryModulation _ _ _), hp]
-  simp only [boundaryModulation, TwoToOne.pump_base, SecondOrder.antiPump_eq, rotCoeff]
+  simp only [boundaryModulation, TwoToOne.pump_left_right, SecondOrder.antiPump_eq, rotCoeff]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [quarter, refl1, refl2] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [Transform.J, refl1, refl2] <;> ring
 
 /-- **The Floquet data of the two-state system are `(s, d, g, g', b)`.** For every modulation
 `A` and every `ε`, the monodromy of `TwoToOne.full s d ω A ε` over `T = 2π/ω` equals that of the
@@ -589,13 +589,13 @@ system. -/
     at h ⊢
   exact h.symm
 
-/-- **The half-period shift of the undamped, undetuned rotating-frame matrix is a quarter-turn
+/-- **The half-period shift of the undamped, undetuned rotating-frame matrix is a Transform.J-turn
 conjugation:** `F₀(t + T/2) = J F₀(t) J` for `F₀ = TwoToOne.stdForm 0 0 ω A`; the commuting
 (`I`, `J`) part, carried by the fundamental only, changes sign and the reflection (`E₁`, `E₂`)
 part — mean and second harmonic — is kept. -/
 @[tmio T, powerlib_foundation] theorem stdForm_half_shift (hω : 0 < ω)
     (A : Matrix (Fin 2) (Fin 2) ℂ) (t : ℝ) :
-    stdForm 0 0 ω A (t + 2 * Real.pi / ω / 2) = quarter * stdForm 0 0 ω A t * quarter := by
+    stdForm 0 0 ω A (t + 2 * Real.pi / ω / 2) = Transform.J * stdForm 0 0 ω A t * Transform.J := by
   have h1 : ω * (t + 2 * Real.pi / ω / 2) = ω * t + Real.pi := by field_simp
   have h2 : 2 * (ω * (t + 2 * Real.pi / ω / 2)) = 2 * (ω * t) + 2 * Real.pi := by
     rw [h1]; ring
@@ -604,11 +604,11 @@ part — mean and second harmonic — is kept. -/
   ext i j
   simp only [Matrix.mul_apply, Fin.sum_univ_two]
   rw [TwoToOne.stdForm_eq]
-  fin_cases i <;> fin_cases j <;> simp [quarter, refl1, refl2, slowFlowMatrix] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [Transform.J, refl1, refl2, slowFlowMatrix] <;> ring
 
 /-- **The trace of the undamped, undetuned monodromy is even in `ε`.** For
 `Φ₀(ε) = Φ(T, 0)` of `ẏ = ε TwoToOne.stdForm 0 0 ω A y`: `tr Φ₀(−ε) = tr Φ₀(ε)`. The system for
-`−ε`, shifted by `T/2`, is the quarter-turn conjugate of the system for `ε`
+`−ε`, shifted by `T/2`, is the Transform.J-turn conjugate of the system for `ε`
 (`stdForm_half_shift`), and a time shift does not change the trace of the monodromy. -/
 @[tmio T, powerlib_foundation] theorem undetuned_trace_even (hω : 0 < ω)
     (A : Matrix (Fin 2) (Fin 2) ℂ) (ε : ℝ) :
@@ -624,18 +624,18 @@ part — mean and second harmonic — is kept. -/
   have hper : ∀ c : ℝ, Function.Periodic (fun t => c • stdForm 0 0 ω A t) T := fun c t => by
     show c • stdForm 0 0 ω A (t + T) = c • stdForm 0 0 ω A t
     rw [TwoToOne.periodic_stdForm 0 0 hω.ne' A t]
-  have hJJ : quarter * -quarter = (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [quarter, Matrix.mul_apply, Fin.sum_univ_two]
-  have hJJ' : -quarter * quarter = (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [quarter, Matrix.mul_apply, Fin.sum_univ_two]
+  have hJJ : Transform.J * -Transform.J = (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Transform.J, Matrix.mul_apply, Fin.sum_univ_two]
+  have hJJ' : -Transform.J * Transform.J = (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Transform.J, Matrix.mul_apply, Fin.sum_univ_two]
   -- the shifted `−ε` system is the conjugate of the `ε` system
   have hfun : (fun t => (-ε) • stdForm 0 0 ω A (t + T / 2)) =
-      fun t => quarter * (ε • stdForm 0 0 ω A t) * -quarter := by
+      fun t => Transform.J * (ε • stdForm 0 0 ω A t) * -Transform.J := by
     funext t
     rw [stdForm_half_shift hω A t]
     simp only [Matrix.mul_neg, Matrix.mul_smul, Matrix.smul_mul, neg_smul]
   have e1 : Periodic.monodromy (fun t => (-ε) • stdForm 0 0 ω A (t + T / 2)) T 0 =
-      quarter * Periodic.monodromy (fun t => ε • stdForm 0 0 ω A t) T 0 * -quarter := by
+      Transform.J * Periodic.monodromy (fun t => ε • stdForm 0 0 ω A t) T 0 * -Transform.J := by
     rw [hfun, Periodic.monodromy, Periodic.monodromy, zero_add]
     exact transition_conj₂ (hc ε) (hb ε) hJJ hJJ' hT.le
   have e2 := Periodic.monodromy_shift (A := fun t => (-ε) • stdForm 0 0 ω A t) (hc (-ε))

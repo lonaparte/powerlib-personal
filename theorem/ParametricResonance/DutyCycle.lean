@@ -99,7 +99,8 @@ namespace powerlib.ParametricResonance.DutyCycle
 open Set Matrix Function Filter Topology MeasureTheory
 open powerlib.Periodic (oscMatrix)
 open powerlib.ParametricResonance.Meissner (shear rot shear_neg_mul_shear)
-open powerlib.SpecialFunctions.PeriodicWaves (squareWave cosCoeff sinCoeff amp)
+open powerlib.SpecialFunctions.PeriodicWaves (squareWave sinCoeff amp)
+open powerlib.SpecialFunctions.PeriodicWaves renaming cosCoeff → cosCoeffT
 open scoped Matrix.Norms.Operator
 
 /-! ## The model -/
@@ -425,7 +426,7 @@ the zero-mean normalization `δε = (1 − δ)ε'`). -/
 `b₁ = (ε + ε')(1 − cos(2πδ))/π`; for `δ = 1/2`, `ε' = ε` the square-wave values `0`, `4ε/π`. -/
 @[tmio T, powerlib_foundation] theorem fourier_dutyWave (hT : 0 < T) (hδ0 : 0 ≤ δ)
     (hδ1 : δ ≤ 1) :
-    cosCoeff T (dutyWave ε ε' δ T) 1 = (ε + ε') * Real.sin (2 * Real.pi * δ) / Real.pi ∧
+    cosCoeffT T (dutyWave ε ε' δ T) 1 = (ε + ε') * Real.sin (2 * Real.pi * δ) / Real.pi ∧
       sinCoeff T (dutyWave ε ε' δ T) 1 =
         (ε + ε') * (1 - Real.cos (2 * Real.pi * δ)) / Real.pi := by
   have hπ := Real.pi_pos
@@ -1133,7 +1134,7 @@ end TwoPiece
 section Transfer
 
 open SquareWave (frameField frame scale scaleInv)
-open powerlib.ParametricResonance.NormalForm (quarter)
+
 open powerlib.ParametricResonance.TwoToOne (refl1 refl2)
 
 @[tmio T, powerlib_foundation] private theorem integral_trig_duty {ω T δ : ℝ} (hω : 0 < ω)
@@ -1170,7 +1171,7 @@ open powerlib.ParametricResonance.TwoToOne (refl1 refl2)
   have hπ := Real.pi_pos
   subst hT
   ext i j; fin_cases i <;> fin_cases j <;>
-    simp [slowFlowMatrix, quarter, refl1, refl2] <;> field_simp <;> ring
+    simp [slowFlowMatrix, Transform.J, refl1, refl2] <;> field_simp <;> ring
 
 /-- **The duty-`δ` monodromy in the rotating frame.** For `ω > 0`, `T = 2π/ω`, `δ ∈ [0, 1]`:
 `M D = −D Φ₂(T, δT) Φ₁(δT, 0)`, `D = scale ω`, `Φ_i` the transition matrices of the rotating-frame
@@ -1181,10 +1182,10 @@ fields of the two levels (`SquareWave.exp_mul_frame`). -/
       -(scale ω * (Periodic.transition (frameField c ω (fun _ => k₂)) T (δ * T) *
         Periodic.transition (frameField c ω (fun _ => k₁)) (δ * T) 0)) := by
   have hT0 : 0 < T := by rw [hT]; positivity
-  have hf0 : frame ω 0 = scale ω := by simp [frame, NormalForm.rot]
+  have hf0 : frame ω 0 = scale ω := by simp [frame]
   have hfT : frame ω T = -scale ω := by
     have : ω * T / 2 = Real.pi := by rw [hT]; field_simp
-    simp [frame, NormalForm.rot, this]
+    simp [frame, this]
   have e1 := SquareWave.exp_mul_frame (c := c) hω.ne' k₁ (a := 0) (t := δ * T) (by positivity)
   have e2 := SquareWave.exp_mul_frame (c := c) hω.ne' k₂ (a := δ * T) (t := T) (by nlinarith)
   rw [sub_zero] at e1
@@ -1207,7 +1208,7 @@ fields of the two levels (`SquareWave.exp_mul_frame`). -/
 @[tmio T, powerlib_foundation] private theorem bound_pieces (ω s k₁ k₂ : ℝ) :
     ∃ M, (∀ t, ‖frameField s ω (fun _ => k₁) t‖ ≤ M) ∧
       ∀ t, ‖frameField s ω (fun _ => k₂) t‖ ≤ M := by
-  set R := ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖quarter‖
+  set R := ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖Transform.J‖
   refine ⟨R * max ‖SquareWave.residual s k₁ ω‖ ‖SquareWave.residual s k₂ ω‖ * R,
     fun t => ?_, fun t => ?_⟩
   · refine (SquareWave.norm_frameField_const_le s ω k₁ t).trans ?_

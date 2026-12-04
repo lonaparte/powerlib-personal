@@ -14,7 +14,8 @@ Scope.
   `Linear.complexify A`), a right eigenvector `r` (`A₀ r = λ r`) and a left eigenvector written as
   a row `u` (`u A₀ = λ u`, `u ⬝ᵥ r = 1`). The source writes the left eigenvector as `l_mᴴ`; here
   `u = l_mᴴ`, so the source's `l*_{m,i}` is `u i`.
-* A complex modulation matrix `A₁`; the pump coefficient is `g = u A₁ r̄` (`pump`), the element
+* A complex modulation matrix `A₁`; the pump coefficient is `g = u A₁ r̄` (`pump`; `pumpBar` with
+  the conjugate mode vector `r̄` given, for complex conjugate coordinates), the element
   weight `w_ik = u_i (A₀)_ik r_k` (`weight`), the element contribution
   `Γ_ik = u_i (A₁)_ik r̄_k` (`contribution`) and the relative modulation
   `ρ_ik = (A₁)_ik/(A₀)_ik` (`ratio`).
@@ -47,7 +48,8 @@ Results.
   (eigenvector phase, pump time origin), its modulus `|g|` is not.
 * Lemma 1: `modulation_eq_zero_of_const`, `contribution_modulation_eq_zero_of_const` — an entry
   of the Jacobian that does not depend on state and input has `(A₁)_ik = 0`, hence `Γ_ik = 0`.
-* Lemma 2: `dotProduct_star_eq_zero` — for a real `A₀` and a non-real eigenvalue
+* Lemma 2: `dotProduct_eq_zero_of_eig` — left and right eigenvectors of distinct eigenvalues are
+  orthogonal; `dotProduct_star_eq_zero` — for a real `A₀` and a non-real eigenvalue
   (`Im λ ≠ 0`), `u ⬝ᵥ r̄ = 0`; hence `pump_smul_eq_zero`: `A₁ = c A₀` gives `g = 0`.
   `exists_pump_smul_ne_zero` shows the premise `Im λ ≠ 0` cannot be dropped (a real eigenvalue
   with `A₁ = A₀` has `g = λ ≠ 0`); the source's proof uses it implicitly.
@@ -88,6 +90,12 @@ def weight (A : Matrix (Fin n) (Fin n) ℂ) (u r : Fin n → ℂ) (i k : Fin n) 
 /-- First-order 2:1 pump coefficient `g = u A₁ r̄`. -/
 def pump (A₁ : Matrix (Fin n) (Fin n) ℂ) (u r : Fin n → ℂ) : ℂ :=
   u ⬝ᵥ (A₁ *ᵥ star r)
+
+/-- The pump coefficient with the conjugate mode vector `r̄` given directly, `g = u A₁ r̄`: in
+complex conjugate coordinates (`(ℓ, ℓ̄)`, `(i, ī)`) the conjugate of a vector of the real state
+space is not `star`. `pump A₁ u r = pumpBar A₁ u (star r)` by definition. -/
+def pumpBar (A₁ : Matrix (Fin n) (Fin n) ℂ) (u rbar : Fin n → ℂ) : ℂ :=
+  u ⬝ᵥ (A₁ *ᵥ rbar)
 
 /-- Element contribution `Γ_ik = u_i (A₁)_ik r̄_k`. -/
 def contribution (A₁ : Matrix (Fin n) (Fin n) ℂ) (u r : Fin n → ℂ) (i k : Fin n) : ℂ :=
@@ -228,22 +236,30 @@ def modulation {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ## Lemma 2: proportional modulation -/
 
+/-- Left and right eigenvectors of distinct eigenvalues are orthogonal: `u A = μ u`, `A r = ν r`,
+`μ ≠ ν` give `u ⬝ᵥ r = 0` (any finite index type). -/
+@[tmio T, powerlib_foundation] theorem dotProduct_eq_zero_of_eig {ι : Type*} [Fintype ι]
+    {A : Matrix ι ι ℂ} {u r : ι → ℂ} {μ ν : ℂ} (hu : u ᵥ* A = μ • u) (hr : A *ᵥ r = ν • r)
+    (h : μ ≠ ν) : u ⬝ᵥ r = 0 := by
+  have h1 : u ⬝ᵥ (A *ᵥ r) = ν * (u ⬝ᵥ r) := by rw [hr, dotProduct_smul, smul_eq_mul]
+  have h2 : u ⬝ᵥ (A *ᵥ r) = μ * (u ⬝ᵥ r) := by
+    rw [dotProduct_mulVec, hu, smul_dotProduct, smul_eq_mul]
+  have h3 : (μ - ν) * (u ⬝ᵥ r) = 0 := by linear_combination h1 - h2
+  exact (mul_eq_zero.mp h3).resolve_left (sub_ne_zero.mpr h)
+
 /-- For a real state matrix and a non-real eigenvalue, the left eigenvector of `λ` annihilates the
-right eigenvector of `λ̄`: `u ⬝ᵥ r̄ = 0`. -/
-@[tmio T, powerlib_foundation] theorem dotProduct_star_eq_zero {A : Matrix (Fin n) (Fin n) ℝ}
-    {lam : ℂ} {u r : Fin n → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
+right eigenvector of `λ̄`: `u ⬝ᵥ r̄ = 0` (any finite index type). -/
+@[tmio T, powerlib_foundation] theorem dotProduct_star_eq_zero {ι : Type*} [Fintype ι]
+    {A : Matrix ι ι ℝ} {lam : ℂ} {u r : ι → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
     (hu : vecMul u (Linear.complexify A) = lam • u) (hlam : lam.im ≠ 0) :
     u ⬝ᵥ star r = 0 := by
-  have h1 : u ⬝ᵥ (Linear.complexify A *ᵥ star r) = conj lam * (u ⬝ᵥ star r) := by
-    rw [Modal.complexify_mulVec_star, hr, star_smul, dotProduct_smul, smul_eq_mul]
+  have hs : Linear.complexify A *ᵥ star r = conj lam • star r := by
+    rw [Modal.complexify_mulVec_star, hr, star_smul]
     rfl
-  have h2 : u ⬝ᵥ (Linear.complexify A *ᵥ star r) = lam * (u ⬝ᵥ star r) := by
-    rw [dotProduct_mulVec, hu, smul_dotProduct, smul_eq_mul]
-  have h3 : (lam - conj lam) * (u ⬝ᵥ star r) = 0 := by linear_combination h1 - h2
-  have h4 : lam - conj lam ≠ 0 := by
-    rw [Complex.sub_conj]
-    exact mul_ne_zero (by exact_mod_cast mul_ne_zero two_ne_zero hlam) I_ne_zero
-  exact (mul_eq_zero.mp h3).resolve_left h4
+  refine dotProduct_eq_zero_of_eig hu hs fun h => hlam ?_
+  have := congrArg Complex.im h
+  rw [Complex.conj_im] at this
+  linarith
 
 /-- Lemma 2: `A₁ = c A₀` (real `A₀`, non-real eigenvalue) gives `g = 0`. -/
 @[tmio T, powerlib_foundation] theorem pump_smul_eq_zero {A : Matrix (Fin n) (Fin n) ℝ}
@@ -323,7 +339,8 @@ slow flow holds iff `ε < ε_crit = 4 (σ/Ω)/ĝ`. -/
 /-- State matrix of `ẍ + 2σẋ + Ω² x = 0` in the state `(x, ẋ)`. -/
 def mathieuA₀ (σ Ω : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; -Ω ^ 2, -(2 * σ)]
 
-/-- Modulation matrix of the stiffness pump `Ω² h cos(ω_p t) x`: `J(t) = A₀ + ε Re{A₁ e^{jω_p t}}`. -/
+/-- Modulation matrix of the stiffness pump `Ω² h cos(ω_p t) x`: `J(t) = A₀ + ε Re{A₁ e^{jω_p t}}`.
+-/
 def mathieuA₁ (Ω h : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![0, 0; -((Ω ^ 2 * h : ℝ) : ℂ), 0]
 
 /-- The mode `λ = −σ + jΩ_m`. -/
@@ -337,7 +354,8 @@ def mathieuRight (σ Ωm : ℝ) : Fin 2 → ℂ := ![1, mathieuEig σ Ωm]
 def mathieuLeft (σ Ωm : ℝ) : Fin 2 → ℂ :=
   ![-I * (mathieuEig σ Ωm + 2 * (σ : ℂ)) / (2 * (Ωm : ℂ)), -I / (2 * (Ωm : ℂ))]
 
-@[tmio T, powerlib_foundation] private theorem mathieu_char {σ Ω Ωm : ℝ} (hm : Ωm ^ 2 = Ω ^ 2 - σ ^ 2) :
+@[tmio T, powerlib_foundation] private theorem mathieu_char {σ Ω Ωm : ℝ}
+    (hm : Ωm ^ 2 = Ω ^ 2 - σ ^ 2) :
     mathieuEig σ Ωm ^ 2 = -((Ω : ℂ) ^ 2) - 2 * (σ : ℂ) * mathieuEig σ Ωm := by
   have hm' : (Ωm : ℂ) ^ 2 = (Ω : ℂ) ^ 2 - (σ : ℂ) ^ 2 := by exact_mod_cast hm
   unfold mathieuEig

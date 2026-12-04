@@ -217,7 +217,7 @@ section Algebra
   rw [Matrix.det_fin_two]
   have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
     rw [abs_mul, sq]
-    exact mul_le_mul (Averaging.entry_le_norm Z i j) (Averaging.entry_le_norm Z k l)
+    exact mul_le_mul (LTI.abs_entry_le_norm Z i j) (LTI.abs_entry_le_norm Z k l)
       (abs_nonneg _) (norm_nonneg _)
   calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
     _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
@@ -225,8 +225,8 @@ section Algebra
 @[tmio T, powerlib_foundation] private theorem abs_trace_le₂ (Z : Matrix (Fin 2) (Fin 2) ℝ) :
     |Z.trace| ≤ 2 * ‖Z‖ := by
   rw [Matrix.trace_fin_two]
-  have h0 := Averaging.entry_le_norm Z 0 0
-  have h1 := Averaging.entry_le_norm Z 1 1
+  have h0 := (LTI.abs_entry_le_norm Z 0 0)
+  have h1 := (LTI.abs_entry_le_norm Z 1 1)
   calc |Z 0 0 + Z 1 1| ≤ |Z 0 0| + |Z 1 1| := abs_add_le _ _
     _ ≤ 2 * ‖Z‖ := by linarith
 
@@ -236,7 +236,7 @@ section Algebra
     simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
   have h : ∀ i j k l, |M i j * Z k l| ≤ ‖M‖ * ‖Z‖ := fun i j k l => by
     rw [abs_mul]
-    exact mul_le_mul (Averaging.entry_le_norm M i j) (Averaging.entry_le_norm Z k l)
+    exact mul_le_mul (LTI.abs_entry_le_norm M i j) (LTI.abs_entry_le_norm Z k l)
       (abs_nonneg _) (norm_nonneg _)
   rw [e]
   have a1 := abs_le.mp (h 0 0 1 1)
@@ -604,50 +604,43 @@ end Reduction
 
 section Exact
 
-open _root_.powerlib.ParametricResonance.NormalForm (quarter rot)
-
-@[tmio T, powerlib_foundation] private theorem quarter_mul_quarter₂ :
-    quarter * quarter = -(1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [quarter, Matrix.mul_apply, Fin.sum_univ_two]
-
-@[tmio T, powerlib_foundation] private theorem quarter_mul_rot (θ : ℝ) :
-    quarter * rot θ = rot θ * quarter := by
-  simp only [rot, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
-    Matrix.mul_one, Matrix.one_mul]
+open Transform (rot)
 
 /-- **A rotation-commuting standard form is solved exactly.** If `A(t) = α(t) I + β(t) J`
 (continuous, bounded) with primitives `p' = α`, `q' = β`, `p(0) = q(0) = 0`, then
 `Φ(t, 0) = e^{p(t)} R(q(t))` for `t ≥ 0`. -/
 @[tmio T, powerlib_foundation] theorem transition_rotation_commuting
     {A : ℝ → Matrix (Fin 2) (Fin 2) ℝ} {B : ℝ} (hA : Continuous A) (hB : ∀ r, ‖A r‖ ≤ B)
-    {α β p q : ℝ → ℝ} (hAeq : ∀ r, A r = α r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β r • quarter)
+    {α β p q : ℝ → ℝ} (hAeq : ∀ r, A r = α r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β r • Transform.J)
     (hp : ∀ r, HasDerivAt p (α r) r) (hq : ∀ r, HasDerivAt q (β r) r) (hp0 : p 0 = 0)
     (hq0 : q 0 = 0) {t : ℝ} (ht : 0 ≤ t) :
     Periodic.transition A t 0 = Real.exp (p t) • rot (q t) := by
   have hY : IsIntegralCurveOn (fun r => Real.exp (p r) • rot (q r)) (Periodic.matField A)
       (Ici 0) := by
     intro r _
-    have hrot : HasDerivAt (fun r => rot (q r)) (β r • (rot (q r) * quarter)) r := by
+    have hrot : HasDerivAt (fun r => rot (q r)) (β r • (rot (q r) * Transform.J)) r := by
       have h := ((Real.hasDerivAt_cos (q r)).comp r (hq r)).smul_const
         (1 : Matrix (Fin 2) (Fin 2) ℝ) |>.add
-        (((Real.hasDerivAt_sin (q r)).comp r (hq r)).smul_const quarter)
+        (((Real.hasDerivAt_sin (q r)).comp r (hq r)).smul_const Transform.J)
+      rw [show (fun r => rot (q r)) = fun r => Real.cos (q r) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
+          Real.sin (q r) • Transform.J from funext fun r => Transform.rot_eq_cos_add_sin_J _]
       refine h.congr_deriv ?_
-      simp only [rot, Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul, quarter_mul_quarter₂,
-        smul_neg, smul_add, smul_smul]
+      simp only [Transform.rot_eq_cos_add_sin_J, Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul,
+        Transform.J_mul_J, smul_neg, smul_add, smul_smul]
       module
     have hexp : HasDerivAt (fun r => Real.exp (p r)) (Real.exp (p r) * α r) r :=
       (Real.hasDerivAt_exp (p r)).comp r (hp r)
     have h := hexp.smul hrot
-    have key : Real.exp (p r) • (β r • (rot (q r) * quarter)) +
+    have key : Real.exp (p r) • (β r • (rot (q r) * Transform.J)) +
         (Real.exp (p r) * α r) • rot (q r) = Periodic.matField A r (Real.exp (p r) • rot (q r)) := by
       simp only [Periodic.matField, hAeq r, Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul,
-        Matrix.one_mul, quarter_mul_rot, smul_smul]
+        Matrix.one_mul, (Transform.rot_mul_J _).symm, smul_smul]
       module
     rw [key] at h
     exact h.hasDerivWithinAt
   have h := Periodic.transition_unique hA hB hY t ht
   simp only [hp0, hq0, Real.exp_zero, one_smul] at h
-  have hr0 : rot 0 = 1 := by simp [rot]
+  have hr0 : rot 0 = 1 := by simp [Transform.rot_eq_cos_add_sin_J]
   rw [hr0, Matrix.mul_one] at h
   exact h.symm
 
@@ -689,10 +682,10 @@ section Structure
 
 open TwoToOne (full stdForm left right refl1 refl2)
 open SecondOrder (antiPump)
-open _root_.powerlib.ParametricResonance.NormalForm (quarter rot)
+open Transform (rot)
 
 /-- The rotational fundamental coefficient `b = (a₁₀ − a₀₁)/2` of a modulation matrix `A₁`: the
-coefficient of the quarter turn `J` in `A₁` (`A₁ = a I + b J + …`); in the rotating frame the
+coefficient of the Transform.J turn `J` in `A₁` (`A₁ = a I + b J + …`); in the rotating frame the
 fundamental harmonic of the standard form contributes `Re{b e^{jωt}} J`. -/
 def rotCoeff (A : Matrix (Fin 2) (Fin 2) ℂ) : ℂ := (A 1 0 - A 0 1) / 2
 
@@ -705,7 +698,7 @@ def rotCoeff (A : Matrix (Fin 2) (Fin 2) ℂ) : ℂ := (A 1 0 - A 0 1) / 2
     stdForm s d ω A t = slowFlowMatrix s d (Element.pump A left right / 2) +
       (((A 0 0).re + (A 1 1).re) / 2 * Real.cos (ω * t) -
           ((A 0 0).im + (A 1 1).im) / 2 * Real.sin (ω * t)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
-      ((rotCoeff A).re * Real.cos (ω * t) - (rotCoeff A).im * Real.sin (ω * t)) • quarter := by
+      ((rotCoeff A).re * Real.cos (ω * t) - (rotCoeff A).im * Real.sin (ω * t)) • Transform.J := by
   rw [SecondOrder.antiPump_eq] at h
   have hre := congrArg Complex.re h
   have him := congrArg Complex.im h
@@ -715,7 +708,7 @@ def rotCoeff (A : Matrix (Fin 2) (Fin 2) ℂ) : ℂ := (A 1 0 - A 0 1) / 2
   have c3 : ((A 0 1).im + (A 1 0).im + (A 0 0).re - (A 1 1).re) / 4 = 0 := by linarith
   rw [TwoToOne.stdForm_eq, c1, c2, c3]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [rotCoeff, quarter] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [rotCoeff, Transform.J] <;> ring
 
 /-- With `g = g' = 0` and `s = d = 0` the rotating-frame matrix is `Re{a e^{jωt}} I +
 Re{b e^{jωt}} J`. -/
@@ -725,7 +718,7 @@ Re{b e^{jωt}} J`. -/
     stdForm 0 0 ω A t =
       (((A 0 0).re + (A 1 1).re) / 2 * Real.cos (ω * t) -
           ((A 0 0).im + (A 1 1).im) / 2 * Real.sin (ω * t)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
-      ((rotCoeff A).re * Real.cos (ω * t) - (rotCoeff A).im * Real.sin (ω * t)) • quarter := by
+      ((rotCoeff A).re * Real.cos (ω * t) - (rotCoeff A).im * Real.sin (ω * t)) • Transform.J := by
   rw [stdForm_of_antiPump_eq_zero 0 0 ω h, hg, zero_div]
   have h0 : slowFlowMatrix 0 0 0 = 0 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
@@ -756,7 +749,7 @@ section Undamped
 
 open TwoToOne (full stdForm left right)
 open SecondOrder (antiPump)
-open _root_.powerlib.ParametricResonance.NormalForm (quarter rot)
+open Transform (rot)
 
 /-- **`tr Φ + 2 = det Y` for the undamped system.** For `TwoToOne.full 0 d ω A ε` (`s = 0`) the
 monodromy is `Φ = −Φ_y = −(I + Y)` with `det Φ = 1` (Liouville), so
@@ -838,7 +831,7 @@ boundary `d² = |g/2|²` with `d |g'|² = 0` (where the second-order test of
 @[tmio T, powerlib_foundation] theorem zero_detuning_coefficient {ω : ℝ} (hω : 0 < ω)
     {A : Matrix (Fin 2) (Fin 2) ℂ} (hg : Element.pump A left right = 0) :
     secondTerm (stdForm 0 0 ω A) (2 * Real.pi / ω) =
-        -((2 * Real.pi / ω * ‖antiPump A‖ ^ 2 / (8 * ω)) • quarter) ∧
+        -((2 * Real.pi / ω * ‖antiPump A‖ ^ 2 / (8 * ω)) • Transform.J) ∧
       (secondTerm (stdForm 0 0 ω A) (2 * Real.pi / ω)).det + 2 * Real.pi / ω *
           mixedDet (slowFlowMatrix 0 0 (Element.pump A left right / 2))
             (thirdTerm (stdForm 0 0 ω A) (2 * Real.pi / ω)) =
@@ -846,12 +839,12 @@ boundary `d² = |g/2|²` with `d |g'|² = 0` (where the second-order test of
   have h0 : slowFlowMatrix 0 0 0 = 0 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
   have hN : secondTerm (stdForm 0 0 ω A) (2 * Real.pi / ω) =
-      -((2 * Real.pi / ω * ‖antiPump A‖ ^ 2 / (8 * ω)) • quarter) := by
+      -((2 * Real.pi / ω * ‖antiPump A‖ ^ 2 / (8 * ω)) • Transform.J) := by
     rw [SecondOrder.secondTerm_stdForm 0 0 hω A, hg, zero_div, h0]
     simp
   refine ⟨hN, ?_⟩
   rw [hN, hg, zero_div, h0]
-  simp [mixedDet, Matrix.det_fin_two, quarter]
+  simp [mixedDet, Matrix.det_fin_two, Transform.J]
   ring
 
 /-- **Zero damping, zero detuning, `g' ≠ 0`: marginally stable.** For `TwoToOne.full 0 0 ω A ε` on
@@ -910,7 +903,7 @@ its transition matrix is `e^{εp(t)} R(εq(t))` with `p(T) = q(T) = 0`
     (by simp) (by simp) hT.le
   rw [trigPrim_period hω, trigPrim_period hω, mul_zero, Real.exp_zero, one_smul] at h
   rw [TwoToOne.monodromy_full 0 0 hω A ε, Periodic.monodromy, zero_add, h]
-  simp [rot]
+  simp [Transform.rot_eq_cos_add_sin_J]
 
 end Undamped
 
@@ -920,22 +913,22 @@ section AntiFree
 
 open TwoToOne (full stdForm left right)
 open SecondOrder (antiPump stdSin stdCos)
-open _root_.powerlib.ParametricResonance.NormalForm (quarter rot)
+open Transform (rot)
 
 @[tmio T, powerlib_foundation] private theorem mixedDet_commuting_sandwich (s d p q α β : ℝ)
     (γ : ℂ) :
     mixedDet (slowFlowMatrix s d γ)
-        ((p • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q • quarter) *
-          (slowFlowMatrix s d γ + α • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β • quarter) *
-          (p • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q • quarter)) =
+        ((p • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q • Transform.J) *
+          (slowFlowMatrix s d γ + α • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β • Transform.J) *
+          (p • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q • Transform.J)) =
       2 * (s ^ 2 + d ^ 2 - ‖γ‖ ^ 2) * (p ^ 2 - q ^ 2) - 4 * ‖γ‖ ^ 2 * q ^ 2 -
         2 * s * ((p ^ 2 - q ^ 2) * α - 2 * p * q * β) -
         2 * d * ((p ^ 2 - q ^ 2) * β + 2 * p * q * α) := by
-  have e1 : p • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q • quarter = !![p, -q; q, p] := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [quarter]
-  have e2 : slowFlowMatrix s d γ + α • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β • quarter =
+  have e1 : p • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q • Transform.J = !![p, -q; q, p] := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Transform.J]
+  have e2 : slowFlowMatrix s d γ + α • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β • Transform.J =
       !![-s + γ.re + α, d + γ.im - β; -d + γ.im + β, -s - γ.re + α] := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix, quarter]; ring
+    ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix, Transform.J]; ring
   rw [e1, e2, Complex.sq_norm, Complex.normSq_apply]
   simp [mixedDet, slowFlowMatrix, Matrix.trace_fin_two]
   ring
@@ -1043,7 +1036,7 @@ rotating-frame matrix vanishes (`stdForm_of_antiPump_eq_zero`), the primitive's 
   set q : ℝ → ℝ := fun r => (c₁ * Real.sin (ω * r) - e₁ * (1 - Real.cos (ω * r))) / ω with hq
   set α : ℝ → ℝ := fun r => c₀ * Real.cos (ω * r) - e₀ * Real.sin (ω * r) with hα
   set β : ℝ → ℝ := fun r => c₁ * Real.cos (ω * r) - e₁ * Real.sin (ω * r) with hβ
-  have hFeq : ∀ r, F r = M + α r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β r • quarter :=
+  have hFeq : ∀ r, F r = M + α r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β r • Transform.J :=
     fun r => stdForm_of_antiPump_eq_zero s d ω h r
   have hFc : Continuous F := TwoToOne.continuous_stdForm s d ω A
   have hδ : s ^ 2 + d ^ 2 - ‖γ‖ ^ 2 = 0 := by rw [hb]; ring
@@ -1051,13 +1044,13 @@ rotating-frame matrix vanishes (`stdForm_of_antiPump_eq_zero`), the primitive's 
   have havg : ∫ r in (0 : ℝ)..T, F r = T • M := TwoToOne.integral_stdForm s d hω A
   -- the primitive: `∫₀ʳ F = r M + p(r) I + q(r) J`
   have hprim : ∀ r, (∫ u in (0 : ℝ)..r, F u) - r • M =
-      p r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q r • quarter := by
+      p r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q r • Transform.J := by
     intro r
     have hd : ∀ u ∈ uIcc (0 : ℝ) r, HasDerivAt (fun u => u • M + p u • (1 : Matrix (Fin 2)
-        (Fin 2) ℝ) + q u • quarter) (F u) u := fun u _ => by
+        (Fin 2) ℝ) + q u • Transform.J) (F u) u := fun u _ => by
       have h1 := (((hasDerivAt_id u).smul_const M).add
         ((hasDerivAt_trigPrim hω.ne' c₀ e₀ u).smul_const (1 : Matrix (Fin 2) (Fin 2) ℝ))).add
-        ((hasDerivAt_trigPrim hω.ne' c₁ e₁ u).smul_const quarter)
+        ((hasDerivAt_trigPrim hω.ne' c₁ e₁ u).smul_const Transform.J)
       refine h1.congr_deriv ?_
       rw [hFeq u, one_smul]
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hFc.intervalIntegrable 0 r)]
@@ -1066,8 +1059,9 @@ rotating-frame matrix vanishes (`stdForm_of_antiPump_eq_zero`), the primitive's 
   -- `mixedDet(M, N₃) = 4|γ|² ∫ q²`
   have hpd : ∀ r, HasDerivAt p (α r) r := hasDerivAt_trigPrim hω.ne' c₀ e₀
   have hqd : ∀ r, HasDerivAt q (β r) r := hasDerivAt_trigPrim hω.ne' c₁ e₁
-  have hcont : Continuous fun r => (p r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q r • quarter) * F r *
-      (p r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q r • quarter) := by
+  have hcont : Continuous fun r => (p r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q r • Transform.J) * F r
+      *
+      (p r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q r • Transform.J) := by
     have hpc : Continuous p := by simp only [hp]; fun_prop
     have hqc : Continuous q := by simp only [hq]; fun_prop
     exact (((hpc.smul continuous_const).add (hqc.smul continuous_const)).mul hFc).mul
@@ -1075,8 +1069,8 @@ rotating-frame matrix vanishes (`stdForm_of_antiPump_eq_zero`), the primitive's 
   have h3 := mixedDet_thirdTerm_boundary hFc havg hdet
   simp_rw [hprim] at h3
   rw [mixedDet_integral M hcont] at h3
-  have hpt : ∀ r, mixedDet M ((p r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q r • quarter) * F r *
-      (p r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q r • quarter)) =
+  have hpt : ∀ r, mixedDet M ((p r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q r • Transform.J) * F r *
+      (p r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + q r • Transform.J)) =
       -4 * ‖γ‖ ^ 2 * q r ^ 2 -
         2 * s * ((p r ^ 2 - q r ^ 2) * α r - 2 * p r * q r * β r) -
         2 * d * ((p r ^ 2 - q r ^ 2) * β r + 2 * p r * q r * α r) := fun r => by
@@ -1118,12 +1112,12 @@ rotating-frame matrix vanishes (`stdForm_of_antiPump_eq_zero`), the primitive's 
     simp only [stdSin, OfNat.ofNat_ne_one, ↓reduceIte, c2, c3, zero_smul, sub_zero]
   have hN₂ : secondTerm F T = (T ^ 2 / 2) • (M * M) + (T / ω) • (M * stdSin A 1 - stdSin A 1 * M) +
       (T / (2 * ω)) • (M * stdSin A 2 - stdSin A 2 * M) -
-      (T * ‖antiPump A‖ ^ 2 / (8 * ω)) • quarter := SecondOrder.secondTerm_stdForm s d hω A
+      (T * ‖antiPump A‖ ^ 2 / (8 * ω)) • Transform.J := SecondOrder.secondTerm_stdForm s d hω A
   rw [hS2, h, norm_zero] at hN₂
   simp only [Matrix.zero_mul, sub_zero, smul_zero, add_zero, ne_eq,
     OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, zero_div, zero_smul] at hN₂
   have hS1 : stdSin A 1 = !![-e₀, e₁; -e₁, -e₀] := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [stdSin, quarter, rotCoeff, hc₀, he₁]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [stdSin, Transform.J, rotCoeff, hc₀, he₁]
   have hMm : M = !![-s + γ.re, d + γ.im; -d + γ.im, -s - γ.re] := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [hM, slowFlowMatrix]
   have hdetN : (secondTerm F T).det = (T ^ 2 / 2) ^ 2 * (s ^ 2 + d ^ 2 - ‖γ‖ ^ 2) ^ 2 -
@@ -1222,7 +1216,7 @@ is void), with `F = TwoToOne.stdForm s d ω A`, `M = slowFlowMatrix s d (g/2)`, 
   obtain ⟨hst, hun⟩ := critical_jury_three hT hC hexp hdet htr hmix
   refine ⟨fun h => ?_, fun h => ?_⟩
   · filter_upwards [hst h] with ε hε
-    rw [TwoToOne.monodromy_full s d hω A ε, NormalForm.schurStable_neg_iff]
+    rw [TwoToOne.monodromy_full s d hω A ε, LTI.schurStable_neg_iff]
     exact hε
   · filter_upwards [hun h] with ε ⟨μ, hμ, h1⟩
     refine ⟨-μ, ?_, by rw [norm_neg]; exact h1⟩
@@ -1442,7 +1436,7 @@ def antiFreeModulation (g b : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
     Element.pump (antiFreeModulation g b) left right = g ∧
       antiPump (antiFreeModulation g b) = 0 ∧ rotCoeff (antiFreeModulation g b) = b := by
   refine ⟨?_, ?_, ?_⟩
-  · rw [TwoToOne.pump_base]; simp [antiFreeModulation]; ring_nf; simp [I_sq]; ring
+  · rw [TwoToOne.pump_left_right]; simp [antiFreeModulation]; ring_nf; simp [I_sq]; ring
   · rw [SecondOrder.antiPump_eq]; simp [antiFreeModulation]; ring_nf; simp [I_sq]
   · simp [rotCoeff, antiFreeModulation]
 

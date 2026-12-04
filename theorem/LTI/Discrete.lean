@@ -20,9 +20,13 @@ Scope.
   it quantifies real constants, so it is written out in each statement that uses it rather
   than defined (single-semantics rule).
 * `SchurStable Φ` is stated through complex eigenpairs of the complexification, exactly like
-  `LinearSystems.IsHurwitz`.  `schurStable_iff_spectralRadius_lt_one` connects it with the
+  `LinearSystems.IsHurwitz`; it is invariant under negation (`schurStable_neg_iff`).
+  `schurStable_iff_spectralRadius_lt_one` connects it with the
   Banach-algebra spectral radius, through `mem_spectrum_iff_exists_eigvec` (the spectrum of a
-  complex matrix over any finite index type is its set of eigenvalues).
+  complex matrix over any finite index type is its set of eigenvalues) and
+  `spectralRadius_lt_one_iff_eig` (spectral radius below one iff every eigenvalue is in the open
+  unit disk, any finite index type); `isUnit_one_sub_of_spectralRadius_lt_one` (then `I − E` is
+  invertible).
 * These are general mathematics: foundation results.
 
 Source: work-sync theory/T-numerical-integration.md §2.7 (discrete recursion
@@ -45,7 +49,8 @@ Results (all trajectory-level, for every initial state).
   (`theorem/Averaging/SwitchedStability.lean`) and the linearization of maps
   (`theorem/Map/Linearization.lean`).
 * Matrix powers on any finite index type (`L∞` operator norm): `norm_map_algebraMap`
-  (complexification preserves the norm), `exists_pow_norm_lt_one`
+  (complexification preserves the norm, rectangular matrices), `entry_le_opNorm`,
+  `abs_entry_le_norm` (entries are bounded by the norm), `exists_pow_norm_lt_one`
   (spectral radius `< 1` of the complexification gives a contractive power, through the
   LeanForControl Gelfand-formula lemma) and `exists_pow_norm_le_exp` (a contractive power gives
   `‖P ^ n‖ ≤ C e^{-γ n}`); used by the Floquet criterion `theorem/Periodic/Floquet.lean`.
@@ -95,6 +100,16 @@ def response (Φ : Matrix (Fin n) (Fin n) ℝ) (initial : State n) (k : ℕ) : S
 def SchurStable (Φ : Matrix (Fin n) (Fin n) ℝ) : Prop :=
   ∀ (μ : ℂ) (v : Fin n → ℂ), v ≠ 0 → Φ.map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1
 
+/-- Schur stability is invariant under negation: the eigenvalues of `−Φ` are those of `Φ`
+negated. -/
+@[tmio T, powerlib_foundation] theorem schurStable_neg_iff (Φ : Matrix (Fin n) (Fin n) ℝ) :
+    SchurStable (-Φ) ↔ SchurStable Φ := by
+  have key : ∀ Q : Matrix (Fin n) (Fin n) ℝ, SchurStable Q → SchurStable (-Q) := by
+    intro Q hQ μ v hv h
+    rw [Matrix.map_neg _ (map_neg _), Matrix.neg_mulVec, neg_eq_iff_eq_neg, ← neg_smul] at h
+    simpa using hQ (-μ) v hv h
+  exact ⟨fun h => by simpa using key _ h, key Φ⟩
+
 section Spectral
 
 open scoped Matrix.Norms.Frobenius
@@ -112,35 +127,48 @@ open scoped Matrix.Norms.Frobenius
     exact Module.End.hasEigenvalue_of_hasEigenvector
       ⟨Module.End.mem_eigenspace_iff.mpr (by simpa [Matrix.toLin'_apply] using hMv), hv⟩
 
+/-- A complex square matrix (any finite index type) has spectral radius below one exactly when
+every eigenvalue lies in the open unit disk. -/
+@[tmio T, powerlib_foundation] theorem spectralRadius_lt_one_iff_eig {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (M : Matrix ι ι ℂ) :
+    spectralRadius ℂ M < 1 ↔ ∀ (μ : ℂ) (v : ι → ℂ), v ≠ 0 → M *ᵥ v = μ • v → ‖μ‖ < 1 := by
+  constructor
+  · intro h μ v hv hMv
+    by_contra hμ
+    have hle : spectralRadius ℂ M < ‖μ‖₊ := h.trans_le (by exact_mod_cast not_lt.1 hμ)
+    exact (mem_spectrum_iff_exists_eigvec.2 ⟨v, hv, hMv⟩)
+      (spectrum.mem_resolventSet_of_spectralRadius_lt hle)
+  · intro h
+    rcases isEmpty_or_nonempty ι with hι | hι
+    · rw [Subsingleton.elim M 0, spectrum.spectralRadius_zero]
+      exact zero_lt_one
+    · have h1 : ((1 : NNReal) : ENNReal) = 1 := rfl
+      rw [← h1]
+      refine spectrum.spectralRadius_lt_of_forall_lt _ fun z hz => ?_
+      obtain ⟨v, hv, hMv⟩ := mem_spectrum_iff_exists_eigvec.1 hz
+      exact_mod_cast h z v hv hMv
+
 /-- Schur stability is exactly spectral radius below one (spectral radius of the
 complexification in the Banach algebra of complex matrices). -/
 @[tmio T, powerlib_foundation] theorem schurStable_iff_spectralRadius_lt_one
     (Φ : Matrix (Fin n) (Fin n) ℝ) :
-    SchurStable Φ ↔ spectralRadius ℂ (Φ.map (algebraMap ℝ ℂ)) < 1 := by
-  constructor
-  · intro h
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · rw [Subsingleton.elim (Φ.map (algebraMap ℝ ℂ)) 0, spectrum.spectralRadius_zero]
-      exact zero_lt_one
-    · have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
-      have h1 : ((1 : NNReal) : ENNReal) = 1 := rfl
-      rw [← h1]
-      apply spectrum.spectralRadius_lt_of_forall_lt
-      intro z hz
-      rw [mem_spectrum_iff_exists_eigvec] at hz
-      obtain ⟨v, hv, hMv⟩ := hz
-      have := h z v hv hMv
-      exact_mod_cast this
-  · intro h μ v hv hMv
-    have hz : μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)) := by
-      rw [mem_spectrum_iff_exists_eigvec]
-      exact ⟨v, hv, hMv⟩
-    have hle : (‖μ‖₊ : ENNReal) ≤ spectralRadius ℂ (Φ.map (algebraMap ℝ ℂ)) := by
-      rw [spectralRadius_eq_of_unital]
-      exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ))) =>
-        (‖k‖₊ : ENNReal)) μ hz
-    have hlt : (‖μ‖₊ : ENNReal) < 1 := hle.trans_lt h
-    exact_mod_cast hlt
+    SchurStable Φ ↔ spectralRadius ℂ (Φ.map (algebraMap ℝ ℂ)) < 1 :=
+  (spectralRadius_lt_one_iff_eig _).symm
+
+/-- A real matrix whose complexification has spectral radius below one has `I − E` invertible:
+`1` is in the resolvent set. -/
+@[tmio T, powerlib_foundation] theorem isUnit_one_sub_of_spectralRadius_lt_one {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {E : Matrix ι ι ℝ}
+    (h : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1) : IsUnit (1 - E) := by
+  have h1 := spectrum.mem_resolventSet_of_spectralRadius_lt (k := (1 : ℂ))
+    (by rwa [nnnorm_one, ENNReal.coe_one])
+  rw [spectrum.mem_resolventSet_iff, Algebra.algebraMap_eq_smul_one, one_smul,
+    Matrix.isUnit_iff_isUnit_det] at h1
+  have hmap : (1 : Matrix ι ι ℂ) - E.map (algebraMap ℝ ℂ) = (1 - E).map (algebraMap ℝ ℂ) := by
+    ext i j; simp [Matrix.one_apply]; split_ifs <;> simp
+  rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, isUnit_iff_ne_zero, map_ne_zero] at h1
+  rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+  exact h1
 
 end Spectral
 
@@ -243,10 +271,32 @@ open scoped Matrix.Norms.Operator
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-@[tmio T, powerlib_foundation] theorem norm_map_algebraMap (P : Matrix X X ℝ) :
-    ‖P.map (algebraMap ℝ ℂ)‖ = ‖P‖ := by
+@[tmio T, powerlib_foundation] theorem norm_map_algebraMap {m n : Type*} [Fintype m] [Fintype n]
+    (P : Matrix m n ℝ) : ‖P.map (algebraMap ℝ ℂ)‖ = ‖P‖ := by
   rw [Matrix.linfty_opNorm_def, Matrix.linfty_opNorm_def]
   simp [Complex.nnnorm_real]
+
+/-- An entry is bounded by the operator `L∞` norm (rectangular, any normed field). -/
+@[tmio T, powerlib_foundation] theorem entry_le_opNorm {m n 𝕜 : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] [NormedField 𝕜] (M : Matrix m n 𝕜) (i : m) (j : n) : ‖M i j‖ ≤ ‖M‖ := by
+  have h := linfty_opNorm_mulVec M (Pi.single j 1)
+  have h1 : ‖(Pi.single j (1 : 𝕜) : n → 𝕜)‖ ≤ 1 := by
+    refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun k => ?_
+    by_cases hk : k = j
+    · subst hk; simp
+    · simp [hk]
+  have h2 : ‖M i j‖ ≤ ‖M *ᵥ Pi.single j 1‖ := by
+    have := norm_le_pi_norm (M *ᵥ Pi.single j (1 : 𝕜)) i
+    simpa [mulVec_single] using this
+  calc ‖M i j‖ ≤ ‖M‖ * ‖(Pi.single j (1 : 𝕜) : n → 𝕜)‖ := h2.trans h
+    _ ≤ ‖M‖ * 1 := by gcongr
+    _ = ‖M‖ := mul_one _
+
+/-- A real entry is bounded by the operator `L∞` norm: `|M i j| ≤ ‖M‖` (`entry_le_opNorm`). -/
+@[tmio T, powerlib_foundation] theorem abs_entry_le_norm {m n : Type*} [Fintype m] [Fintype n]
+    (M : Matrix m n ℝ) (i : m) (j : n) : |M i j| ≤ ‖M‖ := by
+  classical
+  exact (Real.norm_eq_abs _).symm.le.trans (entry_le_opNorm M i j)
 
 /-- Spectral radius `< 1` gives a contractive power (wraps LeanForControl
 `exists_pow_norm_lt_one_of_spectralRadius_lt_one` on the complexification). -/
@@ -259,10 +309,7 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
   · obtain ⟨m, hm, hlt⟩ := exists_pow_norm_lt_one_of_spectralRadius_lt_one
       (P.map (algebraMap ℝ ℂ)) hρ
     refine ⟨m, hm, ?_⟩
-    have hmap : (P ^ m).map (algebraMap ℝ ℂ) = (P.map (algebraMap ℝ ℂ)) ^ m := by
-      have h := map_pow ((algebraMap ℝ ℂ).mapMatrix (m := X)) P m
-      simpa [RingHom.mapMatrix_apply] using h
-    rw [← norm_map_algebraMap, hmap]
+    rw [← norm_map_algebraMap, Matrix.map_pow]
     exact hlt
 
 /-- A contractive power gives geometric decay of all powers (`norm_pow_le_of_block` with

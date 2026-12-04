@@ -1,4 +1,5 @@
-import theorem.GridTiedConverter.GFM.PSCActiveDamping
+import theorem.GridTiedConverter.GFM.PSCPump
+import theorem.Criteria.ComplexQuadratic
 
 /-! # PSC with active damping, the source's check model: exact closure of (13), Table 6 and (24)
 
@@ -37,13 +38,14 @@ rotation `−j z_δ`), §5.5 (Park rotation, `Φ(x, α) = H(jx) − H(−jx) −
 Results (generic core, `Coeffs`).
 * `right_eig`, `left_eig`, `left_right` (`u_{p_f} = −k/D'(λ)`), `forced_eq`
   (`z_δ = −s(s + ω_f)/D(s)`), `charPoly` (`det(sI − J) = D(s)(s + α_d(1 − b))(s + α_d(1 − b̄))`).
-* `pump_eq` — `g = u_{p_f} ω_f z_δ G(jω, λ̄, λ)` with the bracket `G` (`G`); `G_eq` — exact
-  decomposition `G = P_δδ + H_q(λ) − H_q(s₁) − H_q(s₂) + R`, the remainder `R` vanishing when
-  `P_δℓ = jP_ℓ`, `P_δℓ̄ = −jP_ℓ̄`, `P_ℓℓ̄ = 0` (`G_kernel`); `tuning` — `jω + λ̄ = λ` at `ω = 2 Im λ`.
+* `pump_eq` — `g = u_{p_f} ω_f z_δ G(jω, λ̄, λ)` with the bracket `G` (`G`; the pump is
+  `Element.pumpBar` with the conjugate mode vector `r(λ̄)`); `G_eq` — exact decomposition
+  `G = P_δδ + H_q(λ) − H_q(s₁) − H_q(s₂) + R`, the remainder `R` vanishing when
+  `P_δℓ = jP_ℓ`, `P_δℓ̄ = −jP_ℓ̄`, `P_ℓℓ̄ = 0` (`G_kernel`).
 * `upf_eq`, `weight_pfδ`, `weight_branch` — Table 4: `w_{p_f δ} = (jΩ/2) c_D K_hf/K_r`,
   `w_{p_f ℓ} + w_{p_f ℓ̄} = (jΩ/2) c_D K_ℓ(λ)/K_r` with `c_D = 2jΩ/D'(λ)`, `K_r = Ω²/(k ω_f)`.
 * `sensitivity_eq` — Table 6: `S_m = (4 − 4jζ₀)/(4 − 4jζ₀ − K(2jΩ)/K_r)` exactly.
-* `normalizedPump_eq` — `ĝ = 2|g|/Ω = |c_D| |z_δ| |G|/|K_r|` exactly.
+* `normalizedPump_upf`, `normalizedPump_eq` — `ĝ = 2|g|/Ω = |c_D| |z_δ| |G|/|K_r|` exactly.
 
 Results (the model, `Model`).
 * `pw_eq` (the grid reactance does not enter `p`), `cur_ell0` (the operating point does not depend
@@ -55,14 +57,16 @@ Results (the model, `Model`).
 * `Hq_alpha` — `H_q(α_d S) = ΔK H(S)` with the source's `H` (`Hrep`, `Hrep_eq`) and
   `ΔK = V² sin²α/X`; `Kl_alpha` — `K_ℓ(α_d S) = ΔK cos²α (2S + 1)/(S² + 2cos²αS + cos²α)`;
   `Kl_zero` — `K_ℓ(0) = ΔK`; `neg_im_K` — `−Im K(jΩ) = ΔK F_i(Ω/α_d, α)`: all exact for every load
-  angle (`R = 0`).
-* `curvature_identity`, `curvature_polar` — `P_δδ + jP_δ = −V e^{jδ₀} E'/Z`, hence
-  `P_δ = K_hf = (V|E'|/|Z|) cos(δ' + α)`, `P_δδ = −(V|E'|/|Z|) sin(δ' + α)`,
-  `E' = E + r_a i₀ = |E'| e^{jβ}`, `δ' = δ₀ + β` (Table 8: `ρ = −tan(δ' + α)`); `curvature_lossless`,
-  `emf_lossless` — the closed forms in `δ₀` for `R = 0`.
+  angle (`R = 0`). `branchLag` is the source's `F_i`, `branchLag_eq` its denominator
+  `(cos²α − x²)² + 4x²cos⁴α > 0`.
+* `curvature_identity`, `curvature_of_parts`, `curvature_polar` — `P_δδ + jP_δ = −V e^{jδ₀} E'/Z`,
+  hence `P_δ = K_hf = (V|E'|/|Z|) cos(δ' + α)`, `P_δδ = −(V|E'|/|Z|) sin(δ' + α)`,
+  `E' = E + r_a i₀ = |E'| e^{jβ}`, `δ' = δ₀ + β` (Table 8: `ρ = −tan(δ' + α)`);
+  `curvature_lossless`, `emf_lossless` — the closed forms in `δ₀` for `R = 0`.
 * `G_lossless` — (24) exactly: `G = −V E sin δ₀/X − V² r_a/(r_a² + X²) +
   ΔK [H(λ/α_d) − H(jω/α_d) − H(λ̄/α_d)]`.
-* `damping_eq` — (13) exactly: `σ/Ω = ω_f/(2Ω) + (k ω_f/Ω²) Im K(λ)/2`.
+* `damping_eq` — (13) exactly: `σ/Ω = ω_f/(2Ω) + (k ω_f/Ω²) Im K(λ)/2`
+  (`Criteria.quadratic_root_damping` with the constant term `k ω_f K(λ)`).
 * `reportDt_eq`, `curvature_vs_reportDt`, `curvature_gt_reportDt` — the source's
   `D_t = (sin(δ₀ + 2α) + sin δ₀)/(2cos δ₀)` against the exact curvature term.
 
@@ -92,10 +96,6 @@ open Complex ComplexConjugate Matrix
 
 /-! ## Generic linear algebra of the four-state core -/
 
-/-- The pump coefficient in the coordinates `(δ, p_f, ℓ, ℓ̄)`: `g = u ⬝ (A₁ r̄)`, the conjugate
-mode vector given as `rbar`. -/
-def pumpc (A : Matrix (Fin 4) (Fin 4) ℂ) (u rbar : Fin 4 → ℂ) : ℂ := u ⬝ᵥ (A *ᵥ rbar)
-
 /-- Conjugation of a vector of the real state space in the coordinates `(δ, p_f, ℓ, ℓ̄)`. -/
 def swapConj (v : Fin 4 → ℂ) : Fin 4 → ℂ := ![conj (v 0), conj (v 1), conj (v 3), conj (v 2)]
 
@@ -111,19 +111,21 @@ def realifyInv : Matrix (Fin 4) (Fin 4) ℂ :=
     simp [realify, realifyInv, Matrix.mul_apply, Fin.sum_univ_four]
   all_goals (ring_nf; try simp [I_sq])
 
-@[tmio T, powerlib_foundation] theorem realify_star (v : Fin 4 → ℂ) : realify *ᵥ star v = swapConj (realify *ᵥ v) := by
+@[tmio T, powerlib_foundation] theorem realify_star (v : Fin 4 → ℂ) : realify *ᵥ star v = swapConj
+    (realify *ᵥ v) := by
   funext i
   fin_cases i <;> simp [realify, swapConj, mulVec, dotProduct, Fin.sum_univ_four]
 
 /-- The pump coefficient of the source, `g = l_mᴴ A₁ r_m*` in the real coordinates
 `(δ, p_f, ℓ_d, ℓ_q)`, equals the pump in the coordinates `(δ, p_f, ℓ, ℓ̄)` with the conjugate mode
 vector `swapConj`. -/
-@[tmio T, powerlib_foundation] theorem pump_realify (A : Matrix (Fin 4) (Fin 4) ℂ) (u r : Fin 4 → ℂ) :
-    ParametricResonance.Element.pump A u r =
-      pumpc (realify * A * realifyInv) (vecMul u realifyInv) (swapConj (realify *ᵥ r)) := by
-  rw [pumpc, ← realify_star, Matrix.mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc,
-    realifyInv_mul, Matrix.mul_one, ← Matrix.mulVec_mulVec, ← Matrix.dotProduct_mulVec,
-    Matrix.mulVec_mulVec, realifyInv_mul, Matrix.one_mulVec]
+@[tmio T, powerlib_foundation] theorem pump_realify (A : Matrix (Fin 4) (Fin 4) ℂ)
+    (u r : Fin 4 → ℂ) :
+    ParametricResonance.Element.pump A u r = ParametricResonance.Element.pumpBar
+      (realify * A * realifyInv) (vecMul u realifyInv) (swapConj (realify *ᵥ r)) := by
+  rw [ParametricResonance.Element.pumpBar, ← realify_star, Matrix.mulVec_mulVec, Matrix.mul_assoc,
+    Matrix.mul_assoc, realifyInv_mul, Matrix.mul_one, ← Matrix.mulVec_mulVec,
+    ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, realifyInv_mul, Matrix.one_mulVec]
   rfl
 
 
@@ -218,7 +220,8 @@ variable {q}
     q.ct s * (s + q.αd * (1 - q.bb)) = q.αd * q.ab := by
   simp only [ct]; field_simp
 
-@[tmio T, powerlib_foundation] theorem right_eig {lam : ℂ} (hk : q.k ≠ 0) (h1 : lam + q.αd * (1 - q.b) ≠ 0)
+@[tmio T, powerlib_foundation] theorem right_eig {lam : ℂ} (hk : q.k ≠ 0)
+    (h1 : lam + q.αd * (1 - q.b) ≠ 0)
     (h2 : lam + q.αd * (1 - q.bb) ≠ 0) (hD : q.D lam = 0) :
     q.J *ᵥ q.right lam = lam • q.right lam := by
   have e1 := c_mul h1
@@ -233,7 +236,8 @@ variable {q}
   · linear_combination -e1
   · linear_combination -e2
 
-@[tmio T, powerlib_foundation] theorem left_eig {lam : ℂ} (hk : q.k ≠ 0) (h1 : lam + q.αd * (1 - q.b) ≠ 0)
+@[tmio T, powerlib_foundation] theorem left_eig {lam : ℂ} (hk : q.k ≠ 0)
+    (h1 : lam + q.αd * (1 - q.b) ≠ 0)
     (h2 : lam + q.αd * (1 - q.bb) ≠ 0) (hD : q.D lam = 0) :
     vecMul (q.left lam) q.J = lam • q.left lam := by
   have hD' : lam * (lam + q.ωf) + q.k * q.ωf * (q.Pδ + q.Pℓ * (q.αd * q.a /
@@ -256,7 +260,8 @@ variable {q}
   · field_simp
     rw [← hd2]; ring
 
-@[tmio T, powerlib_foundation] theorem left_right {lam : ℂ} (hk : q.k ≠ 0) (h1 : lam + q.αd * (1 - q.b) ≠ 0)
+@[tmio T, powerlib_foundation] theorem left_right {lam : ℂ} (hk : q.k ≠ 0)
+    (h1 : lam + q.αd * (1 - q.b) ≠ 0)
     (h2 : lam + q.αd * (1 - q.bb) ≠ 0) (hDd : q.Dd lam ≠ 0) :
     q.left lam ⬝ᵥ q.right lam = 1 := by
   have hdef : q.Dd lam = 2 * lam + q.ωf - q.k * q.ωf * (q.Pℓ * q.c lam /
@@ -299,9 +304,10 @@ variable {q}
 /-- `g = u_{p_f} ω_f z_δ G(s₁, s₂, λ)` with the forced response at `s₁ = jω` and the conjugate
 mode vector `r(s₂)`, `s₂ = λ̄`. -/
 @[tmio T, powerlib_foundation] theorem pump_eq (s1 s2 lam : ℂ) :
-    pumpc (q.A1 (q.forced s1)) (q.left lam) (q.right s2) =
+    ParametricResonance.Element.pumpBar (q.A1 (q.forced s1)) (q.left lam) (q.right s2) =
       (-q.k / q.Dd lam) * q.ωf * q.forcedδ s1 * q.G s1 s2 lam := by
-  simp only [pumpc, A1, forced, left, right, G, c, ct, mulVec, dotProduct, Fin.sum_univ_four]
+  simp only [ParametricResonance.Element.pumpBar, A1, forced, left, right, G, c, ct, mulVec,
+    dotProduct, Fin.sum_univ_four]
   simp
   ring
 
@@ -317,17 +323,12 @@ mode vector `r(s₂)`, `s₂ = λ̄`. -/
 
 /-- Kernel form: when the power row is a pure Park rotation (`P_δℓ = jP_ℓ`, `P_δℓ̄ = −jP_ℓ̄`,
 `P_ℓℓ̄ = 0`), `G = P_δδ + H_q(λ) − H_q(s₁) − H_q(s₂)`. -/
-@[tmio T, powerlib_foundation] theorem G_kernel (hl : q.Pδℓ = I * q.Pℓ) (hm : q.Pδm = -I * q.Pm) (hlm : q.Pℓm = 0)
+@[tmio T, powerlib_foundation] theorem G_kernel (hl : q.Pδℓ = I * q.Pℓ) (hm : q.Pδm = -I * q.Pm)
+    (hlm : q.Pℓm = 0)
     (s1 s2 lam : ℂ) :
     q.G s1 s2 lam = q.Pδδ + (q.Hq lam - q.Hq s1 - q.Hq s2) := by
   rw [G_eq, hl, hm, hlm]
   ring
-
-/-- At exact 2:1 tuning, `jω + λ̄ = λ` with `ω = 2 Im λ`. -/
-@[tmio T, powerlib_foundation] theorem tuning (lam : ℂ) : ((2 * lam.im : ℝ) : ℂ) * I + conj lam = lam := by
-  apply Complex.ext
-  · simp
-  · simp; ring
 
 /-- The stiffness weight and the branch weights through `c_D = 2jΩ/D'(λ)` and
 `K_r = Ω²/(k ω_f)`: `u_{p_f} ω_f = (jΩ/2) c_D/K_r`. -/
@@ -356,7 +357,8 @@ mode vector `r(s₂)`, `s₂ = λ̄`. -/
 
 /-- Table 6: `S_m = −z_δ(2jΩ) = (4 − 4jζ₀)/(4 − 4jζ₀ − K(2jΩ)/K_r)` with `ζ₀ = ω_f/(2Ω)` and
 `K_r = Ω²/(k ω_f)`, exactly. -/
-@[tmio T, powerlib_foundation] theorem sensitivity_eq {Ω : ℂ} (hΩ : Ω ≠ 0) (hD : q.D (2 * Ω * I) ≠ 0) :
+@[tmio T, powerlib_foundation] theorem sensitivity_eq {Ω : ℂ} (hΩ : Ω ≠ 0)
+    (hD : q.D (2 * Ω * I) ≠ 0) :
     -q.forcedδ (2 * Ω * I) =
       (4 - 4 * I * (q.ωf / (2 * Ω))) /
         (4 - 4 * I * (q.ωf / (2 * Ω)) - q.K (2 * Ω * I) / (Ω ^ 2 / (q.k * q.ωf))) := by
@@ -373,16 +375,14 @@ mode vector `r(s₂)`, `s₂ = λ̄`. -/
   rw [I_sq]
   ring
 
-/-- The exact normalized pump `ĝ = 2|g|/Ω`: `ĝ = |c_D| |z_δ| |G|/|K_r|` with
-`c_D = 2jΩ/D'(λ)`, `K_r = Ω²/(k ω_f)`, `Ω = Im λ`. -/
-@[tmio T, powerlib_foundation] theorem normalizedPump_eq (lam : ℂ) (ω : ℂ) (hΩ : 0 < lam.im) (hDd : q.Dd lam ≠ 0)
-    (hkω : q.k * q.ωf ≠ 0) :
-    ParametricResonance.Element.normalizedPump
-        (pumpc (q.A1 (q.forced ω)) (q.left lam) (q.right (conj lam))) lam.im =
-      ‖2 * I * (lam.im : ℂ) / q.Dd lam‖ * ‖q.forcedδ ω‖ * ‖q.G ω (conj lam) lam‖ /
-        ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ := by
+/-- The normalized pump of `(−k/D_d(λ)) ω_f x y`:
+`ĝ = |2jΩ/D_d(λ)| |x| |y|/|Ω²/(k ω_f)|`, `Ω = Im λ`. -/
+@[tmio T, powerlib_foundation] theorem normalizedPump_upf (lam x y : ℂ) (hΩ : 0 < lam.im)
+    (hDd : q.Dd lam ≠ 0) (hkω : q.k * q.ωf ≠ 0) :
+    ParametricResonance.Element.normalizedPump ((-q.k / q.Dd lam) * q.ωf * x * y) lam.im =
+      ‖2 * I * (lam.im : ℂ) / q.Dd lam‖ * ‖x‖ * ‖y‖ / ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ := by
   have hΩc : (lam.im : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
-  rw [ParametricResonance.Element.normalizedPump, pump_eq, upf_eq lam hΩc hDd]
+  rw [ParametricResonance.Element.normalizedPump, upf_eq lam hΩc hDd]
   have hK : ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ ≠ 0 := by
     rw [norm_ne_zero_iff]; exact div_ne_zero (pow_ne_zero _ hΩc) hkω
   have h2 : ‖(2 : ℂ)‖ = 2 := by norm_num
@@ -390,9 +390,22 @@ mode vector `r(s₂)`, `s₂ = λ̄`. -/
     abs_of_pos hΩ, h2] at hK ⊢
   field_simp
 
+/-- The exact normalized pump `ĝ = 2|g|/Ω`: `ĝ = |c_D| |z_δ| |G|/|K_r|` with
+`c_D = 2jΩ/D'(λ)`, `K_r = Ω²/(k ω_f)`, `Ω = Im λ`. -/
+@[tmio T, powerlib_foundation] theorem normalizedPump_eq (lam : ℂ) (ω : ℂ) (hΩ : 0 < lam.im)
+    (hDd : q.Dd lam ≠ 0)
+    (hkω : q.k * q.ωf ≠ 0) :
+    ParametricResonance.Element.normalizedPump
+        (ParametricResonance.Element.pumpBar (q.A1 (q.forced ω)) (q.left lam)
+          (q.right (conj lam))) lam.im =
+      ‖2 * I * (lam.im : ℂ) / q.Dd lam‖ * ‖q.forcedδ ω‖ * ‖q.G ω (conj lam) lam‖ /
+        ‖(lam.im : ℂ) ^ 2 / (q.k * q.ωf)‖ := by
+  rw [pump_eq]; exact q.normalizedPump_upf lam _ _ hΩ hDd hkω
+
 /-- The characteristic polynomial of the four-state core:
 `det(sI − J) = D(s)(s + α_d(1 − b))(s + α_d(1 − b̄))`. -/
-@[tmio T, powerlib_foundation] theorem charPoly {s : ℂ} (h1 : s + q.αd * (1 - q.b) ≠ 0) (h2 : s + q.αd * (1 - q.bb) ≠ 0) :
+@[tmio T, powerlib_foundation] theorem charPoly {s : ℂ} (h1 : s + q.αd * (1 - q.b) ≠ 0)
+    (h2 : s + q.αd * (1 - q.bb) ≠ 0) :
     (s • (1 : Matrix (Fin 4) (Fin 4) ℂ) - q.J).det =
       q.D s * (s + q.αd * (1 - q.b)) * (s + q.αd * (1 - q.bb)) := by
   rw [Matrix.det_succ_row_zero]
@@ -454,14 +467,18 @@ def field (θd Pref : ℝ) (x : Fin 4 → ℂ) : Fin 4 → ℂ :=
   simp only [φ, φt, map_mul, conj_ofReal, ← Complex.exp_conj, map_neg, conj_I]
   congr 2; ring
 
-@[tmio M, powerlib_domain] theorem conj_Z : conj p.Z = p.Zc := by simp [Z, Zc, map_add, map_mul, conj_ofReal, conj_I]; ring
+@[tmio M, powerlib_domain] theorem conj_Z : conj p.Z = p.Zc :=
+    by simp [Z, Zc, map_add, map_mul, conj_ofReal, conj_I]; ring
 
-@[tmio M, powerlib_domain] theorem conj_Zg : conj p.Zg = p.Zgc := by simp [Zg, Zgc, map_add, map_mul, conj_ofReal, conj_I]; ring
+@[tmio M, powerlib_domain] theorem conj_Zg : conj p.Zg = p.Zgc :=
+    by simp [Zg, Zgc, map_add, map_mul, conj_ofReal, conj_I]; ring
 
-@[tmio M, powerlib_domain] theorem conj_Z0 : conj p.Z0 = p.Z0c := by simp [Z0, Z0c, map_add, map_mul, conj_ofReal, conj_I]; ring
+@[tmio M, powerlib_domain] theorem conj_Z0 : conj p.Z0 = p.Z0c :=
+    by simp [Z0, Z0c, map_add, map_mul, conj_ofReal, conj_I]; ring
 
 /-- On the real slice (`δ` real, `ℓ̄ = conj ℓ`) the conjugate current is the conjugate of `i`. -/
-@[tmio M, powerlib_domain] theorem curt_real (δ : ℝ) (ℓ : ℂ) : p.curt δ (conj ℓ) = conj (p.cur δ ℓ) := by
+@[tmio M, powerlib_domain] theorem curt_real (δ : ℝ) (ℓ : ℂ) : p.curt δ (conj ℓ) = conj
+    (p.cur δ ℓ) := by
   simp only [curt, cur, map_div₀, map_sub, map_add, map_mul, conj_ofReal, conj_φ, conj_Z]
 
 /-- On the real slice the power is the source's PCC power `Re(u ī)`. -/
@@ -686,7 +703,8 @@ def m0 (δ0 : ℂ) : ℂ := (p.E - p.φt δ0) / p.Z0c
 
 @[tmio M, powerlib_domain] theorem Z_eq : p.Z = p.Z0 + p.ra := by simp only [Z, Z0]; push_cast; ring
 
-@[tmio M, powerlib_domain] theorem Zc_eq : p.Zc = p.Z0c + p.ra := by simp only [Zc, Z0c]; push_cast; ring
+@[tmio M, powerlib_domain] theorem Zc_eq : p.Zc = p.Z0c + p.ra := by
+  simp only [Zc, Z0c]; push_cast; ring
 
 /-- At the equilibrium `ℓ₀ = i(δ₀, ℓ₀)`: the high-pass branch does not move the operating point. -/
 @[tmio M, powerlib_domain] theorem cur_ell0 (δ0 : ℂ) (hZ : p.Z ≠ 0) (hZ0 : p.Z0 ≠ 0) :
@@ -793,7 +811,8 @@ in-phase branch transfer does not depend on the load either. -/
 /-- Lossless network (`R_f = R_g = 0`), `s = α_d S`: the branch transfers are the real rational
 functions `K_ℓ = V² r_a² X (2S + 1)/(N(NS² + 2X²S + X²))` and
 `H_q = V² r_a ((r_a² − X²)S − X²)/(N(NS² + 2X²S + X²))`, `N = r_a² + X²`. -/
-@[tmio M, powerlib_domain] theorem branch_lossless (δ0 S : ℂ) (hRf : p.Rf = 0) (hRg : p.Rg = 0) (hX : p.X ≠ 0)
+@[tmio M, powerlib_domain] theorem branch_lossless (δ0 S : ℂ) (hRf : p.Rf = 0)
+    (hRg : p.Rg = 0) (hX : p.X ≠ 0)
     (hαd : p.αd ≠ 0)
     (hden : ((p.ra ^ 2 + p.X ^ 2 : ℝ) : ℂ) * S ^ 2 + 2 * (p.X : ℂ) ^ 2 * S + (p.X : ℂ) ^ 2 ≠ 0) :
     (p.coeffs δ0).Kl (p.αd * S) = (p.V : ℂ) ^ 2 * p.ra ^ 2 * p.X * (2 * S + 1) /
@@ -807,10 +826,8 @@ functions `K_ℓ = V² r_a² X (2S + 1)/(N(NS² + 2X²S + X²))` and
   have hZ0 : p.Z0 = (p.X : ℂ) * I := by simp [Z0, hRf, hRg]
   have hZ0c : p.Z0c = -((p.X : ℂ) * I) := by simp [Z0c, hRf, hRg]
   have hXc : (p.X : ℂ) ≠ 0 := by exact_mod_cast hX
-  have hZne : p.Z ≠ 0 := by
-    intro h; have := congrArg Complex.im h; simp [Z] at this; exact hX this
-  have hZcne : p.Zc ≠ 0 := by
-    intro h; have := congrArg Complex.im h; simp [Zc] at this; exact hX this
+  have hZne : p.Z ≠ 0 := SpecialFunctions.add_mul_I_ne_zero hX
+  have hZcne : p.Zc ≠ 0 := SpecialFunctions.sub_mul_I_ne_zero hX
   have hprod : (p.Z * (p.αd * S) + p.αd * p.Z0) * (p.Zc * (p.αd * S) + p.αd * p.Z0c) =
       (p.αd : ℂ) ^ 2 * (((p.ra ^ 2 + p.X ^ 2 : ℝ) : ℂ) * S ^ 2 + 2 * (p.X : ℂ) ^ 2 * S +
         (p.X : ℂ) ^ 2) := by
@@ -858,15 +875,6 @@ functions `K_ℓ = V² r_a² X (2S + 1)/(N(NS² + 2X²S + X²))` and
 
 /-! ### The curvature of the fast power curve -/
 
-@[tmio T, powerlib_foundation] theorem re_im_eq {a b c d : ℝ} (h : (a : ℂ) + I * (b : ℂ) = (c : ℂ) + I * (d : ℂ)) :
-    a = c ∧ b = d := by
-  have h1 := congrArg Complex.re h
-  have h2 := congrArg Complex.im h
-  simp only [Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re,
-    Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul, mul_zero, zero_add,
-    add_zero, sub_self] at h1 h2
-  exact ⟨h1, h2⟩
-
 /-- With `R_g = 0`: `P_δδ + j P_δ = −V e^{jδ} E'/Z`, `E' = E + r_a ℓ` (the EMF behind the fast
 impedance). -/
 @[tmio M, powerlib_domain] theorem curvature_identity (hRg : p.Rg = 0) (δ ℓ m : ℂ) :
@@ -884,20 +892,24 @@ impedance). -/
 @[tmio M, powerlib_domain] theorem conj_curtδ (δ : ℝ) : conj (p.curtδ δ) = p.curδ δ := by
   rw [← p.conj_curδ, Complex.conj_conj]
 
-@[tmio M, powerlib_domain] theorem conj_φt (δ : ℝ) : conj (p.φt δ) = p.φ δ := by rw [← p.conj_φ, Complex.conj_conj]
+@[tmio M, powerlib_domain] theorem conj_φt (δ : ℝ) : conj (p.φt δ) = p.φ δ :=
+    by rw [← p.conj_φ, Complex.conj_conj]
 
-@[tmio M, powerlib_domain] theorem conj_curt (δ : ℝ) (ℓ : ℂ) : conj (p.curt δ (conj ℓ)) = p.cur δ ℓ := by
+@[tmio M, powerlib_domain] theorem conj_curt (δ : ℝ) (ℓ : ℂ) : conj (p.curt δ (conj ℓ)) =
+    p.cur δ ℓ := by
   rw [p.curt_real, Complex.conj_conj]
 
 /-- `P_δ` is real on the real slice. -/
-@[tmio M, powerlib_domain] theorem conj_pwδ (δ : ℝ) (ℓ : ℂ) : conj (p.pwδ δ ℓ (conj ℓ)) = p.pwδ δ ℓ (conj ℓ) := by
+@[tmio M, powerlib_domain] theorem conj_pwδ (δ : ℝ) (ℓ : ℂ) : conj (p.pwδ δ ℓ (conj ℓ)) = p.pwδ δ
+    ℓ (conj ℓ) := by
   have h1 : conj (p.cur δ ℓ) = p.curt δ (conj ℓ) := (p.curt_real δ ℓ).symm
   simp only [pwδ, map_add, map_mul, map_div₀, map_neg, conj_I, conj_ofReal, conj_φ, conj_φt,
     conj_curδ, conj_curtδ, conj_curt, h1, map_ofNat]
   ring
 
 /-- `P_δδ` is real on the real slice. -/
-@[tmio M, powerlib_domain] theorem conj_pwδδ (δ : ℝ) (ℓ : ℂ) : conj (p.pwδδ δ ℓ (conj ℓ)) = p.pwδδ δ ℓ (conj ℓ) := by
+@[tmio M, powerlib_domain] theorem conj_pwδδ (δ : ℝ) (ℓ : ℂ) : conj (p.pwδδ δ ℓ (conj ℓ)) = p.pwδδ δ
+    ℓ (conj ℓ) := by
   have h1 : conj (p.cur δ ℓ) = p.curt δ (conj ℓ) := (p.curt_real δ ℓ).symm
   simp only [pwδδ, map_add, map_sub, map_mul, map_div₀, map_neg, conj_I, conj_ofReal, conj_φ,
     conj_φt, conj_curδ, conj_curtδ, conj_curt, h1, map_ofNat]
@@ -905,6 +917,28 @@ impedance). -/
 
 @[tmio M, powerlib_domain] theorem m0_real (δ : ℝ) : p.m0 δ = conj (p.ell0 δ) := by
   simp only [m0, ell0, map_div₀, map_sub, conj_ofReal, conj_φ, conj_Z0]
+
+/-- With `R_g = 0`, the parts of `−V e^{jδ₀} E'/Z = a + j b` are the curvature and the fast
+synchronizing coefficient: `P_δδ = a`, `P_δ = b` (`curvature_identity`; both are real). -/
+@[tmio M, powerlib_domain] theorem curvature_of_parts (hRg : p.Rg = 0) (δ0 : ℝ) {a b : ℝ}
+    (h : -(p.φt δ0 * (p.E + p.ra * p.ell0 δ0) / p.Z) = (a : ℂ) + I * (b : ℂ)) :
+    (p.coeffs δ0).Pδδ = (a : ℂ) ∧ (p.coeffs δ0).Pδ = (b : ℂ) := by
+  have hid := p.curvature_identity hRg δ0 (p.ell0 δ0) (p.m0 δ0)
+  have hr1 := p.conj_pwδ δ0 (p.ell0 δ0)
+  have hr2 := p.conj_pwδδ δ0 (p.ell0 δ0)
+  rw [← p.m0_real] at hr1 hr2
+  simp only [coeffs]
+  rw [h] at hid
+  set A := p.pwδ δ0 (p.ell0 δ0) (p.m0 δ0)
+  set B := p.pwδδ δ0 (p.ell0 δ0) (p.m0 δ0)
+  have hAre : A = (A.re : ℂ) := (Complex.conj_eq_iff_re.mp hr1).symm
+  have hBre : B = (B.re : ℂ) := (Complex.conj_eq_iff_re.mp hr2).symm
+  rw [hAre, hBre] at hid ⊢
+  obtain ⟨h1, h2⟩ := Complex.ext_iff.mp hid
+  simp only [Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re,
+    Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul, mul_zero, zero_add,
+    add_zero, sub_self] at h1 h2
+  exact ⟨by rw [h1], by rw [h2]⟩
 
 /-- Polar form (`R_g = 0`, any `R_f` and load): with `E' = E + r_a ℓ₀ = |E'| e^{jβ}` and
 `Z = |Z| (sin α + j cos α)` (`α = arctan((R + r_a)/X)`), the fast synchronizing coefficient and
@@ -915,16 +949,12 @@ the curvature are `P_δ = (V|E'|/|Z|) cos(δ' + α)`, `P_δδ = −(V|E'|/|Z|) s
     (hZp : p.Z = z * (Real.sin α + Real.cos α * I)) :
     (p.coeffs δ0).Pδ = ((p.V * e / z * Real.cos (δ0 + β + α) : ℝ) : ℂ) ∧
       (p.coeffs δ0).Pδδ = ((-(p.V * e / z * Real.sin (δ0 + β + α)) : ℝ) : ℂ) := by
-  have hid := p.curvature_identity hRg δ0 (p.ell0 δ0) (p.m0 δ0)
-  have hr1 := p.conj_pwδ δ0 (p.ell0 δ0)
-  have hr2 := p.conj_pwδδ δ0 (p.ell0 δ0)
-  rw [← p.m0_real] at hr1 hr2
-  simp only [coeffs]
-  rw [hE, hZp] at hid
   have hu : (Real.sin α : ℂ) + Real.cos α * I ≠ 0 := by
     intro h
-    obtain ⟨h1, h2⟩ := re_im_eq (a := Real.sin α) (b := Real.cos α) (c := 0) (d := 0)
-      (by rw [mul_comm I (Real.cos α : ℂ), h]; simp)
+    obtain ⟨h1, h2⟩ := Complex.ext_iff.mp h
+    simp only [Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re,
+      Complex.mul_im, Complex.I_re, Complex.I_im, Complex.zero_re, Complex.zero_im,
+      mul_one, mul_zero, zero_add, add_zero, sub_self] at h1 h2
     have := Real.sin_sq_add_cos_sq α; rw [h1, h2] at this; norm_num at this
   have hinv : 1 / ((Real.sin α : ℂ) + Real.cos α * I) = (Real.sin α : ℂ) - Real.cos α * I := by
     rw [div_eq_iff hu]
@@ -944,18 +974,8 @@ the curvature are `P_δ = (V|E'|/|Z|) cos(δ' + α)`, `P_δδ = −(V|E'|/|Z|) s
     rw [Real.sin_add (δ0 + β) α, Real.cos_add (δ0 + β) α]
     push_cast
     ring_nf; rw [I_sq]; ring
-  rw [hR] at hid
-  set A := p.pwδ δ0 (p.ell0 δ0) (p.m0 δ0)
-  set B := p.pwδδ δ0 (p.ell0 δ0) (p.m0 δ0)
-  have hAre : A = (A.re : ℂ) := by
-    apply Complex.ext; · simp
-    · have := congrArg Complex.im hr1; simp at this; simp; linarith
-  have hBre : B = (B.re : ℂ) := by
-    apply Complex.ext; · simp
-    · have := congrArg Complex.im hr2; simp at this; simp; linarith
-  rw [hAre, hBre] at hid ⊢
-  obtain ⟨h1, h2⟩ := re_im_eq hid
-  exact ⟨by rw [h2], by rw [h1]⟩
+  obtain ⟨h1, h2⟩ := p.curvature_of_parts hRg δ0 (by rw [hE, hZp]; exact hR)
+  exact ⟨h2, h1⟩
 
 end Model
 
@@ -968,7 +988,8 @@ def Hrep (α : ℝ) (S : ℂ) : ℂ :=
     (exp (2 * α * I) / (S + Real.cos α * exp (α * I)) +
       exp (-(2 * α * I)) / (S + Real.cos α * exp (-(α * I))))
 
-@[tmio T, powerlib_foundation] theorem Hrep_alg {c sn : ℝ} (hsc : c ^ 2 + sn ^ 2 = 1) (hsn : sn ≠ 0) {S : ℂ}
+@[tmio T, powerlib_foundation] theorem Hrep_alg {c sn : ℝ} (hsc : c ^ 2 + sn ^ 2 = 1)
+    (hsn : sn ≠ 0) {S : ℂ}
     (h1 : S + c * ((c : ℂ) + sn * I) ≠ 0) (h2 : S + c * ((c : ℂ) - sn * I) ≠ 0) :
     -((c / sn : ℝ) / 2 : ℂ) * (((c : ℂ) + sn * I) ^ 2 / (S + c * ((c : ℂ) + sn * I)) +
         ((c : ℂ) - sn * I) ^ 2 / (S + c * ((c : ℂ) - sn * I))) =
@@ -1008,6 +1029,26 @@ def Hrep (α : ℝ) (S : ℂ) : ℂ :=
   rw [Hrep, e1, e2, e3, e4]
   exact Hrep_alg (Real.cos_sq_add_sin_sq α) hsn h1 h2
 
+/-- The active-damping lag function of (13),
+`F_i(x, α) = 2x³cos²α/((x² + cos²α)² − x² sin²2α)`. -/
+def branchLag (x α : ℝ) : ℝ :=
+  2 * x ^ 3 * Real.cos α ^ 2 / ((x ^ 2 + Real.cos α ^ 2) ^ 2 - x ^ 2 * Real.sin (2 * α) ^ 2)
+
+/-- The denominator of `F_i`: `(x² + cos²α)² − x² sin²2α = (cos²α − x²)² + 4x²cos⁴α`, positive
+for `cos α ≠ 0`. -/
+@[tmio M, powerlib_domain] theorem branchLag_eq (x α : ℝ) (hc : Real.cos α ≠ 0) :
+    branchLag x α = 2 * x ^ 3 * Real.cos α ^ 2 /
+        ((Real.cos α ^ 2 - x ^ 2) ^ 2 + 4 * x ^ 2 * Real.cos α ^ 4) ∧
+      0 < (Real.cos α ^ 2 - x ^ 2) ^ 2 + 4 * x ^ 2 * Real.cos α ^ 4 := by
+  refine ⟨?_, ?_⟩
+  · rw [branchLag, Real.sin_two_mul]
+    congr 1
+    linear_combination (-4 * x ^ 2 * Real.cos α ^ 2) * Real.sin_sq_add_cos_sq α
+  · rcases eq_or_ne x 0 with hx | hx
+    · subst hx; simp; positivity
+    · have : 0 < 4 * x ^ 2 * Real.cos α ^ 4 := by positivity
+      nlinarith [sq_nonneg (Real.cos α ^ 2 - x ^ 2)]
+
 /-! ## Lossless network: the closed forms of the source, exactly -/
 
 namespace Model
@@ -1016,7 +1057,8 @@ variable (p : Model)
 
 /-- `K_ℓ(α_d S) = ΔK cos²α (2S + 1)/(S² + 2cos²α S + cos²α)` with `ΔK = V² sin²α/X`, for every
 load angle (`R_f = R_g = 0`, `r_a = ρ sin α`, `X = ρ cos α`). -/
-@[tmio M, powerlib_domain] theorem Kl_alpha (δ0 S : ℂ) (hRf : p.Rf = 0) (hRg : p.Rg = 0) {ρ α : ℝ} (hρ : 0 < ρ)
+@[tmio M, powerlib_domain] theorem Kl_alpha (δ0 S : ℂ) (hRf : p.Rf = 0) (hRg : p.Rg = 0)
+    {ρ α : ℝ} (hρ : 0 < ρ)
     (hc : Real.cos α ≠ 0) (hra : p.ra = ρ * Real.sin α) (hX : p.X = ρ * Real.cos α)
     (hαd : p.αd ≠ 0)
     (hden : S ^ 2 + 2 * (Real.cos α : ℂ) ^ 2 * S + (Real.cos α : ℂ) ^ 2 ≠ 0) :
@@ -1037,7 +1079,8 @@ load angle (`R_f = R_g = 0`, `r_a = ρ sin α`, `X = ρ cos α`). -/
       (ρ : ℂ) ^ 2 * (S ^ 2 + 2 * (c : ℂ) ^ 2 * S + (c : ℂ) ^ 2) := by
     rw [hN, hXX]; push_cast; ring
   have hρc : (ρ : ℂ) ≠ 0 := by exact_mod_cast hρ.ne'
-  have hd2 : ((p.ra ^ 2 + p.X ^ 2 : ℝ) : ℂ) * S ^ 2 + 2 * (p.X : ℂ) ^ 2 * S + (p.X : ℂ) ^ 2 ≠ 0 := by
+  have hd2 : ((p.ra ^ 2 + p.X ^ 2 : ℝ) : ℂ) * S ^ 2 + 2 * (p.X : ℂ) ^ 2 * S +
+      (p.X : ℂ) ^ 2 ≠ 0 := by
     rw [hden']; exact mul_ne_zero (pow_ne_zero _ hρc) hden
   have hX0' : p.X ≠ 0 := hX0
   rw [(p.branch_lossless δ0 S hRf hRg hX0' hαd hd2).1, hden', hN, hra, hXX]
@@ -1046,7 +1089,8 @@ load angle (`R_f = R_g = 0`, `r_a = ρ sin α`, `X = ρ cos α`). -/
   field_simp
 
 /-- `H_q(α_d S) = ΔK H(S)`: the source's kernel function is exact, for every load angle. -/
-@[tmio M, powerlib_domain] theorem Hq_alpha (δ0 S : ℂ) (hRf : p.Rf = 0) (hRg : p.Rg = 0) {ρ α : ℝ} (hρ : 0 < ρ)
+@[tmio M, powerlib_domain] theorem Hq_alpha (δ0 S : ℂ) (hRf : p.Rf = 0) (hRg : p.Rg = 0)
+    {ρ α : ℝ} (hρ : 0 < ρ)
     (hc : Real.cos α ≠ 0) (hsn : Real.sin α ≠ 0) (hra : p.ra = ρ * Real.sin α)
     (hX : p.X = ρ * Real.cos α) (hαd : p.αd ≠ 0)
     (h1 : S + Real.cos α * exp (α * I) ≠ 0) (h2 : S + Real.cos α * exp (-(α * I)) ≠ 0) :
@@ -1077,7 +1121,8 @@ load angle (`R_f = R_g = 0`, `r_a = ρ sin α`, `X = ρ cos α`). -/
       (ρ : ℂ) ^ 2 * (S ^ 2 + 2 * (c : ℂ) ^ 2 * S + (c : ℂ) ^ 2) := by
     rw [hN, hXX]; push_cast; ring
   have hρc : (ρ : ℂ) ≠ 0 := by exact_mod_cast hρ.ne'
-  have hd2 : ((p.ra ^ 2 + p.X ^ 2 : ℝ) : ℂ) * S ^ 2 + 2 * (p.X : ℂ) ^ 2 * S + (p.X : ℂ) ^ 2 ≠ 0 := by
+  have hd2 : ((p.ra ^ 2 + p.X ^ 2 : ℝ) : ℂ) * S ^ 2 + 2 * (p.X : ℂ) ^ 2 * S +
+      (p.X : ℂ) ^ 2 ≠ 0 := by
     rw [hden']; exact mul_ne_zero (pow_ne_zero _ hρc) hden
   have hX0' : p.X ≠ 0 := hX0
   rw [(p.branch_lossless δ0 S hRf hRg hX0' hαd hd2).2, hden', hN, hra, hXX]
@@ -1088,29 +1133,24 @@ load angle (`R_f = R_g = 0`, `r_a = ρ sin α`, `X = ρ cos α`). -/
   linear_combination (0 : ℂ) * hsc'
 
 /-- `K(s) = P_δ + K_ℓ(s)`. -/
-@[tmio M, powerlib_domain] theorem K_eq_Pδ_add_Kl (δ0 s : ℂ) : (p.coeffs δ0).K s = (p.coeffs δ0).Pδ + (p.coeffs δ0).Kl s := by
+@[tmio M, powerlib_domain] theorem K_eq_Pδ_add_Kl (δ0 s : ℂ) : (p.coeffs δ0).K s = (p.coeffs δ0).Pδ
+    + (p.coeffs δ0).Kl s := by
   simp only [Coeffs.K, Coeffs.Kl]; ring
 
 @[tmio M, powerlib_domain] theorem Pδ_im (δ0 : ℝ) : ((p.coeffs δ0).Pδ).im = 0 := by
   have h := p.conj_pwδ δ0 (p.ell0 δ0)
   rw [← p.m0_real] at h
-  have := congrArg Complex.im h
-  simp only [Complex.conj_im] at this
-  simp only [coeffs]; linarith
+  exact Complex.conj_eq_iff_im.mp h
 
 /-- (13), active-damping term, exactly: `−Im K(jΩ) = ΔK F_i(Ω/α_d, α)` with `ΔK = V² sin²α/X`,
 for every load angle (`R_f = R_g = 0`). -/
-@[tmio M, powerlib_domain] theorem neg_im_K (δ0 : ℝ) (x : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0) {ρ α : ℝ} (hρ : 0 < ρ)
+@[tmio M, powerlib_domain] theorem neg_im_K (δ0 : ℝ) (x : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0)
+    {ρ α : ℝ} (hρ : 0 < ρ)
     (hc : Real.cos α ≠ 0) (hra : p.ra = ρ * Real.sin α) (hX : p.X = ρ * Real.cos α)
     (hαd : p.αd ≠ 0) :
     -((p.coeffs δ0).K (((x * p.αd : ℝ) : ℂ) * I)).im =
-      p.V ^ 2 * Real.sin α ^ 2 / p.X * PSCActiveDamping.branchLag x α := by
-  have hsc := Real.sin_sq_add_cos_sq α
-  have hpos : 0 < (Real.cos α ^ 2 - x ^ 2) ^ 2 + 4 * x ^ 2 * Real.cos α ^ 4 := by
-    rcases eq_or_ne x 0 with hx | hx
-    · subst hx; simp; positivity
-    · have : 0 < 4 * x ^ 2 * Real.cos α ^ 4 := by positivity
-      nlinarith [sq_nonneg (Real.cos α ^ 2 - x ^ 2)]
+      p.V ^ 2 * Real.sin α ^ 2 / p.X * branchLag x α := by
+  obtain ⟨hF, hpos⟩ := branchLag_eq x α hc
   have hden : ((x : ℂ) * I) ^ 2 + 2 * (Real.cos α : ℂ) ^ 2 * ((x : ℂ) * I) +
       (Real.cos α : ℂ) ^ 2 ≠ 0 := by
     intro h
@@ -1122,15 +1162,10 @@ for every load angle (`R_f = R_g = 0`). -/
     nlinarith
   rw [p.K_eq_Pδ_add_Kl, Complex.add_im, p.Pδ_im,
     show (((x * p.αd : ℝ) : ℂ) * I) = (p.αd : ℂ) * ((x : ℂ) * I) by push_cast; ring,
-    p.Kl_alpha (δ0 : ℂ) _ hRf hRg hρ hc hra hX hαd hden, PSCActiveDamping.branchLag,
-    Real.sin_two_mul]
+    p.Kl_alpha (δ0 : ℂ) _ hRf hRg hρ hc hra hX hαd hden, hF]
   have hX0 : p.X ≠ 0 := by rw [hX]; exact mul_ne_zero hρ.ne' hc
   generalize Real.sin α = sn at *
   generalize Real.cos α = c at *
-  have hdd : (x ^ 2 + c ^ 2) ^ 2 - x ^ 2 * (2 * sn * c) ^ 2 =
-      (c ^ 2 - x ^ 2) ^ 2 + 4 * x ^ 2 * c ^ 4 := by
-    linear_combination (-4 * x ^ 2 * c ^ 2) * hsc
-  rw [hdd]
   have hfrac : (c : ℂ) ^ 2 * (2 * ((x : ℂ) * I) + 1) /
       (((x : ℂ) * I) ^ 2 + 2 * (c : ℂ) ^ 2 * ((x : ℂ) * I) + (c : ℂ) ^ 2) =
       ((c ^ 2 : ℝ) : ℂ) * ((1 : ℝ) + ((2 * x : ℝ) : ℂ) * I) /
@@ -1145,7 +1180,8 @@ for every load angle (`R_f = R_g = 0`). -/
   ring
 
 /-- `K_ℓ(0) = ΔK = V² sin²α/X` exactly, for every load angle (source: `ΔK ≈ V₀² sin²α/X`). -/
-@[tmio M, powerlib_domain] theorem Kl_zero (δ0 : ℂ) (hRf : p.Rf = 0) (hRg : p.Rg = 0) {ρ α : ℝ} (hρ : 0 < ρ)
+@[tmio M, powerlib_domain] theorem Kl_zero (δ0 : ℂ) (hRf : p.Rf = 0) (hRg : p.Rg = 0)
+    {ρ α : ℝ} (hρ : 0 < ρ)
     (hc : Real.cos α ≠ 0) (hra : p.ra = ρ * Real.sin α) (hX : p.X = ρ * Real.cos α)
     (hαd : p.αd ≠ 0) :
     (p.coeffs δ0).Kl 0 = ((p.V ^ 2 * Real.sin α ^ 2 / p.X : ℝ) : ℂ) := by
@@ -1161,25 +1197,20 @@ for every load angle (`R_f = R_g = 0`). -/
 
 /-- Lossless network: `P_δδ = −V E sin δ₀/X − V² r_a/(r_a² + X²)` and
 `P_δ = K_hf = V E cos δ₀/X − V² r_a²/(X(r_a² + X²))`, every load angle. -/
-@[tmio M, powerlib_domain] theorem curvature_lossless (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0) (hX : p.X ≠ 0) :
+@[tmio M, powerlib_domain] theorem curvature_lossless (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0)
+    (hX : p.X ≠ 0) :
     (p.coeffs δ0).Pδδ = ((-(p.V * p.E * Real.sin δ0 / p.X) - p.V ^ 2 * p.ra /
         (p.ra ^ 2 + p.X ^ 2) : ℝ) : ℂ) ∧
       (p.coeffs δ0).Pδ = ((p.V * p.E * Real.cos δ0 / p.X - p.V ^ 2 * p.ra ^ 2 /
         (p.X * (p.ra ^ 2 + p.X ^ 2)) : ℝ) : ℂ) := by
-  have hid := p.curvature_identity hRg δ0 (p.ell0 δ0) (p.m0 δ0)
-  have hr1 := p.conj_pwδ δ0 (p.ell0 δ0)
-  have hr2 := p.conj_pwδδ δ0 (p.ell0 δ0)
-  rw [← p.m0_real] at hr1 hr2
-  simp only [coeffs]
   have hZ : p.Z = (p.ra : ℂ) + p.X * I := by simp [Z, hRf, hRg]
   have hZ0 : p.Z0 = (p.X : ℂ) * I := by simp [Z0, hRf, hRg]
   have hφ : p.φ δ0 = p.V * ((Real.cos δ0 : ℂ) - Real.sin δ0 * I) := by
-    simp only [φ]; rw [PSCActiveDamping.exp_neg_mul_I]
+    simp only [φ]; rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
   have hφt : p.φt δ0 = p.V * ((Real.cos δ0 : ℂ) + Real.sin δ0 * I) := by
     simp only [φt]; rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
   have hXc : (p.X : ℂ) ≠ 0 := by exact_mod_cast hX
-  have hZne : (p.ra : ℂ) + p.X * I ≠ 0 := by
-    intro h; have := congrArg Complex.im h; simp at this; exact hX this
+  have hZne : (p.ra : ℂ) + p.X * I ≠ 0 := SpecialFunctions.add_mul_I_ne_zero hX
   have hN : (0 : ℝ) < p.ra ^ 2 + p.X ^ 2 := by positivity
   have hXN : ((p.X * (p.ra ^ 2 + p.X ^ 2) : ℝ) : ℂ) ≠ 0 := by
     have : p.X * (p.ra ^ 2 + p.X ^ 2) ≠ 0 := mul_ne_zero hX hN.ne'
@@ -1213,18 +1244,7 @@ for every load angle (`R_f = R_g = 0`). -/
     generalize Real.sin δ0 = sn
     push_cast at hXN hNc ⊢
     field_simp
-  rw [hRHS] at hid
-  set A := p.pwδ δ0 (p.ell0 δ0) (p.m0 δ0)
-  set B := p.pwδδ δ0 (p.ell0 δ0) (p.m0 δ0)
-  have hAre : A = (A.re : ℂ) := by
-    apply Complex.ext; · simp
-    · have := congrArg Complex.im hr1; simp at this; simp; linarith
-  have hBre : B = (B.re : ℂ) := by
-    apply Complex.ext; · simp
-    · have := congrArg Complex.im hr2; simp at this; simp; linarith
-  rw [hAre, hBre] at hid ⊢
-  obtain ⟨h1, h2⟩ := re_im_eq hid
-  exact ⟨by rw [h1], by rw [h2]⟩
+  exact p.curvature_of_parts hRg δ0 hRHS
 
 /-- The source's `D_t` normalization: `(sin(δ₀ + 2α) + sin δ₀)/(2 cos δ₀) · K_dc
 = (EV/X) cos α sin(δ₀ + α)` with `K_dc = E V cos δ₀/X`. -/
@@ -1243,7 +1263,8 @@ for every load angle (`R_f = R_g = 0`). -/
 `−P_δδ` exceeds `D_t K_dc = (V²/X) cos α sin(δ₀ + α)` by `(V²/X) sin α (sin α sin δ₀ +
 cos α (1 − cos δ₀))`, which is positive at load (`0 < sin δ₀`). The source's `D_t` is the exact
 term with `E' = E + r_a i₀` replaced by `E` (`curvature_polar`). -/
-@[tmio M, powerlib_domain] theorem curvature_vs_reportDt (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0) (hE : p.E = p.V)
+@[tmio M, powerlib_domain] theorem curvature_vs_reportDt (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0)
+    (hE : p.E = p.V)
     {ρ α : ℝ} (hρ : 0 < ρ) (hc : Real.cos α ≠ 0) (hra : p.ra = ρ * Real.sin α)
     (hX : p.X = ρ * Real.cos α) :
     -((p.coeffs δ0).Pδδ).re - p.E * p.V / p.X * Real.cos α * Real.sin (δ0 + α) =
@@ -1262,7 +1283,8 @@ term with `E' = E + r_a i₀` replaced by `E` (`curvature_polar`). -/
   field_simp
   linear_combination (-(p.V ^ 2 * Real.sin δ0)) * hsc
 
-@[tmio M, powerlib_domain] theorem curvature_gt_reportDt (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0) (hE : p.E = p.V)
+@[tmio M, powerlib_domain] theorem curvature_gt_reportDt (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0)
+    (hE : p.E = p.V)
     (hV : p.V ≠ 0) {ρ α : ℝ} (hρ : 0 < ρ) (hc : 0 < Real.cos α) (hs : 0 < Real.sin α)
     (hra : p.ra = ρ * Real.sin α) (hX : p.X = ρ * Real.cos α) (hδ : 0 < Real.sin δ0) :
     p.E * p.V / p.X * Real.cos α * Real.sin (δ0 + α) < -((p.coeffs δ0).Pδδ).re := by
@@ -1281,12 +1303,15 @@ term with `E' = E + r_a i₀` replaced by `E` (`curvature_polar`). -/
     (hD : (p.coeffs δ0).D ((-σ : ℝ) + (Ω : ℂ) * I) = 0) :
     σ / Ω = p.ωf / (2 * Ω) +
       p.k * p.ωf / Ω ^ 2 * ((p.coeffs δ0).K ((-σ : ℝ) + (Ω : ℂ) * I)).im / 2 := by
-  apply PSCActiveDamping.relDamping_eq hΩ
   have hk : (p.coeffs δ0).k = p.k := rfl
   have hω : (p.coeffs δ0).ωf = p.ωf := rfl
   simp only [Coeffs.D, hk, hω] at hD
-  push_cast at hD ⊢
-  linear_combination hD
+  obtain ⟨h, -⟩ := Criteria.quadratic_root_damping (a := p.ωf) (σ := σ) (Ω := Ω)
+    (c := ((p.k * p.ωf : ℝ) : ℂ) * (p.coeffs δ0).K ((-σ : ℝ) + (Ω : ℂ) * I)) hΩ
+    (by push_cast at hD ⊢; linear_combination hD)
+  conv_lhs => rw [h]
+  rw [Complex.im_ofReal_mul]
+  field_simp
 
 /-- On the real slice the conjugate mode vector in the coordinates `(δ, p_f, ℓ, ℓ̄)` is
 `r(λ̄)`: `swapConj (r(λ)) = r(λ̄)`. -/
@@ -1309,12 +1334,15 @@ source at `(s₁, s₂) = (jω, λ̄)`: `G = P_δδ + H_q(s₁ + s₂) − H_q(s
     (p.coeffs δ0).G (((2 * lam.im : ℝ) : ℂ) * I) (conj lam) lam =
       (p.coeffs δ0).Pδδ + ((p.coeffs δ0).Hq (((2 * lam.im : ℝ) : ℂ) * I + conj lam) -
         (p.coeffs δ0).Hq (((2 * lam.im : ℝ) : ℂ) * I) - (p.coeffs δ0).Hq (conj lam)) := by
-  rw [p.G_kernel_of_Rg δ0 hRg, Coeffs.tuning]
+  have ht : ((2 * lam.im : ℝ) : ℂ) * I + conj lam = lam := by
+    rw [← Complex.sub_conj, sub_add_cancel]
+  rw [p.G_kernel_of_Rg δ0 hRg, ht]
 
 /-- (24), exactly (lossless network, 2:1 tuning, every load angle): the bracket of the pump is
 `G = P_δδ + ΔK [H(λ/α_d) − H(jω/α_d) − H(λ̄/α_d)]` with the source's `H`, `ΔK = V² sin²α/X` and
 `P_δδ = −V E sin δ₀/X − V² r_a/(r_a² + X²)`. -/
-@[tmio M, powerlib_domain] theorem G_lossless (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0) {ρ α : ℝ} (hρ : 0 < ρ)
+@[tmio M, powerlib_domain] theorem G_lossless (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0)
+    {ρ α : ℝ} (hρ : 0 < ρ)
     (hc : Real.cos α ≠ 0) (hsn : Real.sin α ≠ 0) (hra : p.ra = ρ * Real.sin α)
     (hX : p.X = ρ * Real.cos α) (hαd : p.αd ≠ 0) (lam : ℂ)
     (hS : ∀ S ∈ ({lam / p.αd, ((2 * lam.im : ℝ) : ℂ) * I / p.αd, conj lam / p.αd} : Set ℂ),
@@ -1339,13 +1367,14 @@ source at `(s₁, s₂) = (jω, λ̄)`: `G = P_δδ + H_q(s₁ + s₂) − H_q(s
 
 /-- The EMF behind the fast impedance (lossless network):
 `E' = E + r_a i₀ = E + (r_a/X)(V sin δ₀ − j(E − V cos δ₀))`. -/
-@[tmio M, powerlib_domain] theorem emf_lossless (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0) (hX : p.X ≠ 0) :
+@[tmio M, powerlib_domain] theorem emf_lossless (δ0 : ℝ) (hRf : p.Rf = 0) (hRg : p.Rg = 0)
+    (hX : p.X ≠ 0) :
     (p.E : ℂ) + p.ra * p.ell0 δ0 = ((p.E + p.ra / p.X * p.V * Real.sin δ0 : ℝ) : ℂ) -
       I * ((p.ra / p.X * (p.E - p.V * Real.cos δ0) : ℝ) : ℂ) := by
   have hZ0 : p.Z0 = (p.X : ℂ) * I := by simp [Z0, hRf, hRg]
   have hXc : (p.X : ℂ) ≠ 0 := by exact_mod_cast hX
   simp only [ell0, hZ0, φ]
-  rw [PSCActiveDamping.exp_neg_mul_I]
+  rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
   generalize Real.cos δ0 = c
   generalize Real.sin δ0 = sn
   push_cast

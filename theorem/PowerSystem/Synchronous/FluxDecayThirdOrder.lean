@@ -76,6 +76,7 @@ noncomputable section
 namespace powerlib.Synchronous.FluxDecayThirdOrder
 
 open Complex Matrix Filter Topology
+open Transform (complexSymm)
 open scoped Matrix.Norms.Operator
 open powerlib.ParametricResonance
 open powerlib.ParametricResonance.BlockAveraging (physJ modalP modalQ)
@@ -174,14 +175,14 @@ multiplier of the family lies inside the unit circle for all small `ε > 0`. -/
     ring
   · obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν0 hω
     have hA0 : modalQ f.leftVec Weak.fieldVec * f.critMatrix * modalP f.rightVec Weak.fieldVec =
-        fromBlocks (TwoToOne.base 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
+        fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
       rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
     have ht := (physical_transfer (by linarith : (0 : ℝ) < 2 * f.ν) hPQ hQP !![f.fieldPole] hA0
       f.shiftMatrix f.pumpMatrix).1
     rw [f.modalA_eq hν0 hω, f.modalB_eq hν0 hω, weak_modalA, weak_modalB] at ht
     filter_upwards [ht hst] with ε hε
     rw [show (fun t => (f.machine ε t).stateMatrix) =
-        physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε from
+        physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
       funext fun t => f.machine_stateMatrix hH0 hω ε t]
     exact hε
 
@@ -264,13 +265,13 @@ instability, for all small `ε > 0`. The field enters through the third-harmonic
     rw [f.modalA_eq hν0 hω]; rfl
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν0 hω hτ
   have hA0 : modalQ f.leftVec f.fieldLeft * f.critMatrix * modalP f.rightVec Weak.fieldVec =
-      fromBlocks (TwoToOne.base 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
+      fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   obtain ⟨t1, t2⟩ := physical_transfer (by linarith : (0 : ℝ) < 2 * f.ν) hPQ hQP !![f.fieldPole]
     hA0 f.shiftMatrix f.pumpMatrix
   rw [hmA, hmB] at t1 t2
   have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
-      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε := fun ε =>
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε := fun ε =>
     funext fun t => f.machine_stateMatrix hH0 hω ε t
   refine ⟨hKe', fun hp => ?_, fun hn => ?_⟩
   · have hp' : 24 * f.coupB * f.coupRho * f.ν ^ 2 < 7 * f.sD * (f.fieldPole ^ 2 + 9 * f.ν ^ 2) := by
@@ -427,13 +428,13 @@ inside the unit circle and `48κν²τ³ > 7s'(1 + 9ν²τ²)` gives Floquet ins
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν0 hω hH0 hτ
   have hA0 : modalQ f.leftVec FluxDecayParametric.Weak.fieldVec * f.critMatrix *
       modalP f.rightVec f.fieldRight =
-      fromBlocks (TwoToOne.base 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
+      fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   obtain ⟨t1, t2⟩ := physical_transfer (by linarith : (0 : ℝ) < 2 * f.ν) hPQ hQP !![f.fieldPole]
     hA0 f.shiftMatrix f.pumpMatrix
   rw [hmA, hmB] at t1 t2
   have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
-      physJ f.critMatrix f.shiftMatrix f.pumpMatrix (2 * f.ν) ε := fun ε =>
+      physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε := fun ε =>
     funext fun t => f.machine_stateMatrix hH0 hω ε t
   have h9 : 0 < 16 * f.ν ^ 2 * (1 + 9 * f.ν ^ 2 * f.tau ^ 2) := by positivity
   refine ⟨hK.trans hKv, fun hp => ?_, fun hn => ?_⟩

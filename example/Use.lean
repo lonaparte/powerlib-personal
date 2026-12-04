@@ -126,7 +126,7 @@ open powerlib LinearSystems
 #check powerlib.Nonlinear.Polynomial2.not_exact_exponential
 #check powerlib.Nonlinear.Polynomial2.cascade_certificate_boundary
 @[powerlib_domain] theorem cubic_global (n : ℕ) :
-    connection% ((⟨1, one_pos⟩ : Nonlinear.Cubic.Gain) ∈
+    connection% ((⟨1, one_pos⟩ : SpecialFunctions.Positive) ∈
     (Nonlinear.Cubic.family (n := n)).den (.flow .globallyExponentiallyStable)) := by
   unfold powerlib.TMIO.Statement
   exact Nonlinear.Cubic.mem_den_globallyExponentiallyStable ⟨1, one_pos⟩

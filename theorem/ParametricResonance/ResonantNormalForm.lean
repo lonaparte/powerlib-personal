@@ -2,6 +2,7 @@ import theorem.ParametricResonance.ElementDecomposition
 import theorem.LTI.Sampling
 import theorem.Criteria.Hurwitz2
 import theorem.Periodic.Floquet
+import theorem.Transform.Park
 
 /-! # The 2:1 resonant normal form: the slow flow as an exact Floquet description
 
@@ -31,20 +32,23 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 
 Results.
 * `modal_projection` — `u ⬝ᵥ (A₀ x) = λ z` and
-  `u ⬝ᵥ (Re{A₁ e} x) = (g/2) e z̄ + (h₁/2) e z + (h₂/2) ē z + (h₃/2) ē z̄ + (u ⬝ᵥ (e A₁ + ē Ā₁) w)/2`
-  with `g = pump A₁ u r`, `h₁ = u A₁ r`, `h₂ = u Ā₁ r`, `h₃ = u Ā₁ r̄`: the only term that is
+  `u ⬝ᵥ (Re{A₁ e} x) = (g/2) e z̄ + (h₁/2) e z + (h₂/2) ē z + (h₃/2) ē z̄ + (u ⬝ᵥ (e A₁ + ē Ā₁)
+  w)/2` with `g = pump A₁ u r`, `h₁ = u A₁ r`, `h₂ = u Ā₁ r`, `h₃ = u Ā₁ r̄`: the only term that is
   stationary in the frame `z = e^{jω t/2} A` is `(g/2) e z̄`.
 * `nfMatrix_mulVec` — `nfMatrix` is the real form of `z ↦ (−σ + jΩ) z + c e^{jωt} z̄`.
 * `nfMatrix_mul_rot` — `A(t) R(ωt/2) = R(ωt/2)((ω/2)J + M)` with `M` the slow-flow matrix
-  `slowFlowMatrix σ (ω/2 − Ω) c` and `R` the rotation; hence `transition_nf`:
-  `Φ(t, 0) = R(ωt/2) exp(t M)`, and `monodromy_nf`: `Φ(T, 0) = −exp(T M)`.
+  `slowFlowMatrix σ (ω/2 − Ω) c`, `R = Transform.rot` and `J = Transform.J`
+  (`hasDerivAt_rot`: `(R(ωt/2))' = (ω/2) R(ωt/2) J`); hence `transition_nf`:
+  `Φ(t, 0) = R(ωt/2) exp(t M)` (the frame change `Periodic.transition_frame`), and
+  `monodromy_nf`: `Φ(T, 0) = −exp(T M)`.
 * `schurStable_monodromy_nf_iff` — every Floquet multiplier lies strictly inside the unit circle
   iff `σ > 0` and `|c|² < σ² + (ω/2 − Ω)²` (the slow flow is Hurwitz).
 * `floquetUnstable_nf_of_lt`, `floquetUnstable_nf_of_neg` — `σ² + Δ² < |c|²` (any `σ`), or
   `σ < 0`, gives a Floquet multiplier strictly outside the unit circle.
 * `nf_threshold` — with `c = ε g/2`, `σ > 0`, `ε ≥ 0`: Schur stability of the monodromy iff
   `ε |g| < 2√(σ² + Δ²)`, and `ε |g| > 2√(σ² + Δ²)` gives Floquet instability: the 2:1 criterion
-  of the source is exact for the normal form.
+  of the source is exact for the normal form (the threshold arithmetic `norm_half_sq_lt_iff`,
+  `lt_norm_half_sq_iff`).
 -/
 
 noncomputable section
@@ -52,6 +56,7 @@ namespace powerlib.ParametricResonance.NormalForm
 
 open Matrix Complex Set ComplexConjugate
 open scoped Matrix.Norms.Operator
+open Transform (rot J)
 
 /-! ## Modal projection -/
 
@@ -88,13 +93,6 @@ def pumpIm (c : ℂ) (ω t : ℝ) : ℝ := c.re * Real.sin (ω * t) + c.im * Rea
 def nfMatrix (σ Ω ω : ℝ) (c : ℂ) (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![-σ + pumpRe c ω t, -Ω + pumpIm c ω t; Ω + pumpIm c ω t, -σ - pumpRe c ω t]
 
-/-- The quarter-turn `J`. -/
-def quarter : Matrix (Fin 2) (Fin 2) ℝ := !![0, -1; 1, 0]
-
-/-- The rotation `R(θ) = cos θ I + sin θ J`. -/
-def rot (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := Real.cos θ • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
-  Real.sin θ • quarter
-
 @[tmio T, powerlib_foundation] theorem nfMatrix_mulVec (σ Ω ω : ℝ) (c z : ℂ) (t : ℝ) :
     nfMatrix σ Ω ω c t *ᵥ ![z.re, z.im] =
       ![((-(σ : ℂ) + Ω * I) * z + c * exp ((ω * t : ℝ) * I) * conj z).re,
@@ -106,13 +104,13 @@ def rot (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := Real.cos θ • (1 : Matrix (
 
 @[tmio T, powerlib_foundation] theorem nfMatrix_mul_rot (σ Ω ω : ℝ) (c : ℂ) (t : ℝ) :
     nfMatrix σ Ω ω c t * rot (ω * t / 2) =
-      rot (ω * t / 2) * ((ω / 2) • quarter + slowFlowMatrix σ (ω / 2 - Ω) c) := by
+      rot (ω * t / 2) * ((ω / 2) • J + slowFlowMatrix σ (ω / 2 - Ω) c) := by
   set θ := ω * t / 2 with hθ
   have hωt : ω * t = 2 * θ := by rw [hθ]; ring
   have hsc := Real.sin_sq_add_cos_sq θ
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [nfMatrix, pumpRe, pumpIm, rot, quarter, slowFlowMatrix, Matrix.mul_apply,
+    simp [nfMatrix, pumpRe, pumpIm, rot, J, slowFlowMatrix, Matrix.mul_apply,
       Fin.sum_univ_two, hωt, Real.cos_two_mul, Real.sin_two_mul]
   · linear_combination (2 * c.re * Real.cos θ) * hsc
   · linear_combination (2 * c.im * Real.cos θ) * hsc
@@ -134,70 +132,38 @@ def rot (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := Real.cos θ • (1 : Matrix (
   simp only [nfMatrix, pumpRe, pumpIm, h, Real.cos_add_two_pi, Real.sin_add_two_pi]
 
 @[tmio T, powerlib_foundation] theorem hasDerivAt_rot (ω t : ℝ) :
-    HasDerivAt (fun t => rot (ω * t / 2)) ((ω / 2) • (rot (ω * t / 2) * quarter)) t := by
+    HasDerivAt (fun t => rot (ω * t / 2)) ((ω / 2) • (rot (ω * t / 2) * J)) t := by
   have hθ : HasDerivAt (fun t : ℝ => ω * t / 2) (ω / 2) t := by
     simpa using ((hasDerivAt_id t).const_mul ω).div_const 2
   have h := ((Real.hasDerivAt_cos (ω * t / 2)).comp t hθ).smul_const
     (1 : Matrix (Fin 2) (Fin 2) ℝ) |>.add
-    (((Real.hasDerivAt_sin (ω * t / 2)).comp t hθ).smul_const quarter)
-  have hJ : quarter * quarter = -1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [quarter, Matrix.mul_apply, Fin.sum_univ_two]
+    (((Real.hasDerivAt_sin (ω * t / 2)).comp t hθ).smul_const J)
+  rw [show (fun t => rot (ω * t / 2)) = fun t => Real.cos (ω * t / 2) •
+      (1 : Matrix (Fin 2) (Fin 2) ℝ) + Real.sin (ω * t / 2) • J from
+    funext fun t => Transform.rot_eq_cos_add_sin_J _]
   refine h.congr_deriv ?_
-  simp only [rot, Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul, hJ, smul_neg, smul_add,
-    smul_smul]
+  simp only [Transform.rot_eq_cos_add_sin_J, Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul,
+    Transform.J_mul_J, smul_neg, smul_add, smul_smul]
   module
 
 /-- The transition matrix of the normal form: `Φ(t, 0) = R(ωt/2) exp(t M)`. -/
-@[tmio T, powerlib_foundation] theorem transition_nf (σ Ω : ℝ) {ω : ℝ} (hω : 0 < ω) (c : ℂ)
-    {t : ℝ} (ht : 0 ≤ t) :
+@[tmio T, powerlib_foundation] theorem transition_nf (σ Ω ω : ℝ) (c : ℂ) {t : ℝ} (ht : 0 ≤ t) :
     Periodic.transition (nfMatrix σ Ω ω c) t 0 =
       rot (ω * t / 2) * NormedSpace.exp (t • slowFlowMatrix σ (ω / 2 - Ω) c) := by
-  set M := slowFlowMatrix σ (ω / 2 - Ω) c
-  obtain ⟨B, hB⟩ := Periodic.exists_bound_of_periodic (continuous_nfMatrix σ Ω ω c)
-    (periodic_nfMatrix σ Ω hω.ne' c) (by positivity)
-  have hY : IsIntegralCurveOn (fun t => rot (ω * t / 2) * NormedSpace.exp (t • M))
-      (Periodic.matField (nfMatrix σ Ω ω c)) (Ici 0) := by
-    intro s _
-    have h : HasDerivAt (fun t => rot (ω * t / 2) * NormedSpace.exp (t • M))
-        ((ω / 2) • (rot (ω * s / 2) * quarter) * NormedSpace.exp (s • M) +
-          rot (ω * s / 2) * (M * NormedSpace.exp (s • M))) s :=
-      (hasDerivAt_rot ω s).mul (hasDerivAt_exp_smul_const' (𝕂 := ℝ) M s)
-    have key : (ω / 2) • (rot (ω * s / 2) * quarter) * NormedSpace.exp (s • M) +
-        rot (ω * s / 2) * (M * NormedSpace.exp (s • M)) =
-        nfMatrix σ Ω ω c s * (rot (ω * s / 2) * NormedSpace.exp (s • M)) := by
-      calc (ω / 2) • (rot (ω * s / 2) * quarter) * NormedSpace.exp (s • M) +
-            rot (ω * s / 2) * (M * NormedSpace.exp (s • M))
-          = (rot (ω * s / 2) * ((ω / 2) • quarter + M)) * NormedSpace.exp (s • M) := by
-            simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
-              Matrix.mul_assoc]
-        _ = (nfMatrix σ Ω ω c s * rot (ω * s / 2)) * NormedSpace.exp (s • M) := by
-            rw [nfMatrix_mul_rot]
-        _ = _ := Matrix.mul_assoc _ _ _
-    rw [key] at h
-    exact h.hasDerivWithinAt
-  have h := Periodic.transition_unique (continuous_nfMatrix σ Ω ω c) hB hY t ht
-  simpa [rot] using h.symm
+  rw [Periodic.transition_frame (F := fun _ => slowFlowMatrix σ (ω / 2 - Ω) c)
+    (continuous_nfMatrix σ Ω ω c) continuous_const ht (fun r _ => hasDerivAt_rot ω r)
+    (fun r _ => by rw [nfMatrix_mul_rot, Matrix.mul_add, Matrix.mul_smul]) (by simp),
+    Periodic.transition_const _ ht, sub_zero]
 
 /-- The monodromy matrix of the normal form is `−exp(T M)`, `T = 2π/ω`. -/
 @[tmio T, powerlib_foundation] theorem monodromy_nf (σ Ω : ℝ) {ω : ℝ} (hω : 0 < ω) (c : ℂ) :
     Periodic.monodromy (nfMatrix σ Ω ω c) (2 * Real.pi / ω) 0 =
       -NormedSpace.exp ((2 * Real.pi / ω) • slowFlowMatrix σ (ω / 2 - Ω) c) := by
-  rw [Periodic.monodromy, zero_add, transition_nf σ Ω hω c (by positivity)]
+  rw [Periodic.monodromy, zero_add, transition_nf σ Ω ω c (by positivity)]
   have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
-  rw [h]
-  simp [rot]
+  rw [h, Transform.rot_pi, neg_one_mul]
 
 /-! ## Floquet stability of the normal form -/
-
-@[tmio T, powerlib_foundation] theorem schurStable_neg_iff (P : Matrix (Fin 2) (Fin 2) ℝ) :
-    LTI.SchurStable (-P) ↔ LTI.SchurStable P := by
-  have key : ∀ Q : Matrix (Fin 2) (Fin 2) ℝ, LTI.SchurStable Q → LTI.SchurStable (-Q) := by
-    intro Q hQ μ v hv h
-    have h' : Q.map (algebraMap ℝ ℂ) *ᵥ v = (-μ) • v := by
-      rw [Matrix.map_neg _ (fun a => map_neg (algebraMap ℝ ℂ) a), Matrix.neg_mulVec] at h
-      rw [neg_smul, ← h, neg_neg]
-    simpa using hQ (-μ) v hv h'
-  exact ⟨fun h => by simpa using key _ h, key P⟩
 
 /-- Every Floquet multiplier of the normal form is strictly inside the unit circle iff `σ > 0` and
 `|c|² < σ² + (ω/2 − Ω)²`. -/
@@ -205,7 +171,7 @@ def rot (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := Real.cos θ • (1 : Matrix (
     (hω : 0 < ω) (c : ℂ) :
     LTI.SchurStable (Periodic.monodromy (nfMatrix σ Ω ω c) (2 * Real.pi / ω) 0) ↔
       0 < σ ∧ ‖c‖ ^ 2 < σ ^ 2 + (ω / 2 - Ω) ^ 2 := by
-  rw [monodromy_nf σ Ω hω c, schurStable_neg_iff,
+  rw [monodromy_nf σ Ω hω c, LTI.schurStable_neg_iff,
     ← LTI.isHurwitz_iff_schurStable_exp _ (by positivity), Criteria.isHurwitz_fin_two_iff,
     trace_slowFlowMatrix, det_slowFlowMatrix]
   constructor
@@ -214,15 +180,12 @@ def rot (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := Real.cos θ • (1 : Matrix (
 
 /-- A slow-flow eigenvalue `μ` with `Re μ > 0` gives the Floquet multiplier `−e^{μT}` outside the
 unit circle. -/
-@[tmio T, powerlib_foundation] private theorem floquetUnstable_nf_of_root (σ Ω : ℝ) {ω : ℝ} (hω : 0 < ω) (c : ℂ) {μ : ℂ}
+@[tmio T, powerlib_foundation] private theorem floquetUnstable_nf_of_root (σ Ω : ℝ) {ω : ℝ}
+    (hω : 0 < ω) (c : ℂ) {μ : ℂ}
     (hμ : (Linear.characteristicMatrix (slowFlowMatrix σ (ω / 2 - Ω) c) μ).det = 0)
     (hre : 0 < μ.re) :
     Periodic.FloquetUnstable (nfMatrix σ Ω ω c) (2 * Real.pi / ω) := by
-  obtain ⟨v, hv, hMv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hμ
-  have heig : (slowFlowMatrix σ (ω / 2 - Ω) c).map (algebraMap ℝ ℂ) *ᵥ v = μ • v := by
-    simp only [Linear.characteristicMatrix, Matrix.sub_mulVec, Matrix.smul_mulVec,
-      Matrix.one_mulVec, sub_eq_zero] at hMv
-    exact hMv.symm
+  obtain ⟨v, hv, heig⟩ := (Linear.det_characteristicMatrix_eq_zero_iff_exists_eigenpair _ μ).1 hμ
   have hT : (0 : ℝ) ≤ 2 * Real.pi / ω := by positivity
   have hexp := Periodic.monodromy_const_mulVec_eigen _ hT 0 heig
   rw [Periodic.monodromy_const _ hT] at hexp
@@ -278,20 +241,9 @@ gives a multiplier outside. -/
         (2 * Real.pi / ω) 0) ↔ ε * ‖g‖ < 2 * √(σ ^ 2 + (ω / 2 - Ω) ^ 2)) ∧
       (2 * √(σ ^ 2 + (ω / 2 - Ω) ^ 2) < ε * ‖g‖ →
         Periodic.FloquetUnstable (nfMatrix σ Ω ω ((ε : ℂ) * g / 2)) (2 * Real.pi / ω)) := by
-  have hn : ‖(ε : ℂ) * g / 2‖ = ε * ‖g‖ / 2 := by
-    rw [norm_div, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε]; simp
-  have hpos : 0 ≤ ε * ‖g‖ / 2 := by positivity
-  have hS : 0 ≤ σ ^ 2 + (ω / 2 - Ω) ^ 2 := by positivity
-  have key : ‖(ε : ℂ) * g / 2‖ ^ 2 < σ ^ 2 + (ω / 2 - Ω) ^ 2 ↔
-      ε * ‖g‖ < 2 * √(σ ^ 2 + (ω / 2 - Ω) ^ 2) := by
-    rw [hn, ← Real.sqrt_lt_sqrt_iff (sq_nonneg _), Real.sqrt_sq hpos]
-    constructor <;> intro h <;> linarith
-  have key' : σ ^ 2 + (ω / 2 - Ω) ^ 2 < ‖(ε : ℂ) * g / 2‖ ^ 2 ↔
-      2 * √(σ ^ 2 + (ω / 2 - Ω) ^ 2) < ε * ‖g‖ := by
-    rw [hn, ← Real.sqrt_lt_sqrt_iff hS, Real.sqrt_sq hpos]
-    constructor <;> intro h <;> linarith
-  refine ⟨?_, fun h => floquetUnstable_nf_of_lt σ Ω hω _ (key'.mpr h)⟩
-  rw [schurStable_monodromy_nf_iff σ Ω hω, key]
+  refine ⟨?_, fun h => floquetUnstable_nf_of_lt σ Ω hω _
+    ((lt_norm_half_sq_iff hε (by positivity) g).mpr h)⟩
+  rw [schurStable_monodromy_nf_iff σ Ω hω, norm_half_sq_lt_iff hε]
   exact ⟨fun h => h.2, fun h => ⟨hσ, h⟩⟩
 
 end powerlib.ParametricResonance.NormalForm
