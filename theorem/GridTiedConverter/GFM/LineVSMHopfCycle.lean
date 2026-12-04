@@ -1,4 +1,5 @@
 import theorem.GridTiedConverter.GFM.HopfLyapunovSymbolic
+import theorem.GridTiedConverter.GFM.HopfLyapunovCurrentRotated
 import theorem.GridTiedConverter.GFM.HopfBautinLine
 import theorem.Dynamics.HopfCycleAmplitude
 
@@ -270,11 +271,7 @@ for the pair (`rotC θ (angleZeroQ a d κ σ w ω)`, `rotC θ (angleZeroP a d κ
 
 @[tmio M, powerlib_domain] private theorem model_coeff3_pos' {m : Model}
     (hp : Meets m .physical) : 0 < m.g.coeff3 := by
-  obtain ⟨hN, hM, hD⟩ := hp
-  have hR : 0 ≤ m.g.R := hN.R
-  have hL : 0 < m.g.L := hN.L
-  rw [(m.coeff_atoms hL.ne').1]
-  positivity
+  exact model_coeff3_pos hp
 
 /-- The frequency relation `a₃ ω² = a₁` in the atoms. -/
 @[tmio M, powerlib_domain] private theorem freq_atoms {m : Model} {ω : ℝ}

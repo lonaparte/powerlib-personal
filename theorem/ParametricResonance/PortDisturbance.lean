@@ -97,7 +97,11 @@ omit [DecidableEq X] in
     hG.comp q (differentiableAt_fst.prodMk (hΦ.comp q differentiableAt_snd))
   refine matXV_of_line hF fun y => ?_
   have hl := hG.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
-    (hasDerivAt_lineV (q.1, Φ q.2) ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ))) (by simp)
+    (by
+      show HasDerivAt (fun s : ℝ => (q.1, Φ q.2) + s •
+        ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ))) (y, 0) 0
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
+        ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ))).const_add (q.1, Φ q.2)) (by simp)
   rw [← matXV_mulVec] at hl
   refine hl.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s => ?_)
   simp only [Function.comp_def, reparam]
@@ -115,7 +119,10 @@ omit [DecidableEq X] in
   refine fderivW_of_lineV hF a ?_
   have hc : HasDerivAt (fun s : ℝ => ((q.1, Φ (q.2 + s • a)) : (X → ℝ) × (U → ℝ))) (0, Φ' a) 0 := by
     refine (hasDerivAt_const (0 : ℝ) q.1).prodMk ?_
-    exact hΦ.comp_hasDerivAt_of_eq (0 : ℝ) (hasDerivAt_lineV q.2 a) (by simp)
+    exact hΦ.comp_hasDerivAt_of_eq (0 : ℝ)
+      (by
+        show HasDerivAt (fun s : ℝ => q.2 + s • a) a 0
+        simpa using ((hasDerivAt_id (0 : ℝ)).smul_const a).const_add q.2) (by simp)
   have h := hG.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hc (by simp)
   exact h
 
@@ -182,7 +189,10 @@ omit [DecidableEq X] in
     have hc : HasDerivAt (fun s : ℝ => ((q0.1, Φ (q0.2 + s • a)) : (X → ℝ) × (U → ℝ)))
         (0, Φ' a) 0 := by
       refine (hasDerivAt_const (0 : ℝ) q0.1).prodMk ?_
-      exact hΦ'.comp_hasDerivAt_of_eq (0 : ℝ) (hasDerivAt_lineV q0.2 a) (by simp)
+      exact hΦ'.comp_hasDerivAt_of_eq (0 : ℝ)
+        (by
+          show HasDerivAt (fun s : ℝ => q0.2 + s • a) a 0
+          simpa using ((hasDerivAt_id (0 : ℝ)).smul_const a).const_add q0.2) (by simp)
     have hl := hJ.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hc (by simp)
     have h2 := (ContinuousLinearMap.apply ℝ (X → ℝ) (Pi.single j 1)).hasFDerivAt.comp_hasDerivAt
       (0 : ℝ) hl

@@ -1,5 +1,6 @@
-import theorem.GridTiedConverter.GFM.HopfLineLPF
+import theorem.GridTiedConverter.GFM.HopfLineLPFModelDerivatives
 import theorem.GridTiedConverter.GFM.HopfLineLPFAnglePattern
+import theorem.GridTiedConverter.GFM.HopfLineLPFSliceModelData
 
 /-! # The first Lyapunov coefficient of the VSM with a power filter at every operating angle
 
@@ -926,18 +927,6 @@ def angleRead (a b θ : ℝ) (v : Fin 5 → ℂ) : Fin 5 → ℂ :=
       cmat ((agT a b θ ha hb).symm : State 5 →L[ℝ] State 5) = 1 := by
   rw [← cmat_comp, (agT a b θ ha hb).coe_comp_coe_symm, cmat_id]
 
-@[tmio M, powerlib_domain] private theorem ag_model_hess (m : Model) :
-    hess m.field 0 = hess m.g.field m.point := by
-  funext k i j
-  show iteratedFDeriv ℝ 2 (fun z => m.g.field (z + m.point)) 0 _ _ = _
-  simp only [iteratedFDeriv_comp_add_right, zero_add, hess]
-
-@[tmio M, powerlib_domain] private theorem ag_model_third (m : Model) :
-    third m.field 0 = third m.g.field m.point := by
-  funext k i j l
-  show iteratedFDeriv ℝ 3 (fun z => m.g.field (z + m.point)) 0 _ _ = _
-  simp only [iteratedFDeriv_comp_add_right, zero_add, third]
-
 @[tmio T, powerlib_foundation] private theorem ag_trig {x y δ : ℂ}
     (h : x = y * (Complex.cos δ ^ 2 + Complex.sin δ ^ 2)) : x = y := by
   rw [h, Complex.cos_sq_add_sin_sq, mul_one]
@@ -1005,7 +994,7 @@ second and the third derivative of a physical balanced model are the patterns wi
       (cmat (T.symm : State 5 →L[ℝ] State 5) *ᵥ v)
     rw [hinv, hinv, map_zero] at h
     rw [h, hS, hS, show bilinC m.field 0 = bilinC m.g.field m.point by
-      unfold bilinC; rw [ag_model_hess], bilinC_field_eq, hT, p0, p3, p4, hP]
+      unfold bilinC; rw [Internal.sl_model_hess], bilinC_field_eq, hT, p0, p3, p4, hP]
     ext k
     fin_cases k <;> simp only [AnglePattern.bilin, angleRead, Fin.isValue, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four,
@@ -1020,7 +1009,7 @@ second and the third derivative of a physical balanced model are the patterns wi
       (cmat (T.symm : State 5 →L[ℝ] State 5) *ᵥ v) (cmat (T.symm : State 5 →L[ℝ] State 5) *ᵥ z)
     rw [hinv, hinv, hinv, map_zero] at h
     rw [h, hS, hS, hS, show trilinC m.field 0 = trilinC m.g.field m.point by
-      unfold trilinC; rw [ag_model_third], trilinC_field_eq, hT, p0, p3, p4, hQ]
+      unfold trilinC; rw [Internal.sl_model_third], trilinC_field_eq, hT, p0, p3, p4, hQ]
     ext k
     fin_cases k <;> simp only [AnglePattern.trilin, angleRead, Fin.isValue, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four,
@@ -1104,9 +1093,7 @@ model. -/
 
 @[tmio M, powerlib_domain] private theorem ag_equilibrium {m : Model} (hp : Meets m .physical)
     (hb : Meets m .balanced) : m.field 0 = 0 := by
-  have h' := (m.field_point_eq_zero_iff hp.2.1.ne' hp.2.2.2.ne' hp.1.L.ne'
-    hp.1.absSq_pos.ne').mpr hb
-  simpa [Model.field] using h'
+  exact Internal.sl_equilibrium hp hb
 
 /-- The determinants of the Jacobian and of `2iω − J` are units in the rotated frame. -/
 @[tmio M, powerlib_domain] private theorem ag_isUnit {m : Model} (hp : Meets m .physical)

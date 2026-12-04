@@ -1,5 +1,6 @@
 import theorem.GridTiedConverter.GFM.HopfLyapunovCurrent
 import theorem.GridTiedConverter.GFM.Line.VSMLPF
+import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineScale
 
 /-! # The `ε = 1/ω_b` law of the Hopf points of the VSM on a dynamic R–L line
 
@@ -156,12 +157,11 @@ section
 variable (m : Model) {ε : ℝ} (D : ℝ)
 
 @[tmio M, powerlib_domain] private theorem sc_X (hε : ε ≠ 0) : (m.atScale ε D).g.X = m.g.X := by
-  simp only [Model.atScale, Network.X]
-  field_simp
+  exact FastLine.atScale_X m D hε
 
 @[tmio M, powerlib_domain] private theorem sc_absSq (hε : ε ≠ 0) :
     (m.atScale ε D).g.absSq = m.g.absSq := by
-  rw [Network.absSq, sc_X m D hε]; rfl
+  exact FastLine.atScale_absSq m D hε
 
 @[tmio M, powerlib_domain] private theorem sc_Q (hε : ε ≠ 0) (hZ : m.g.absSq ≠ 0) :
     (m.atScale ε D).Q = m.Q := by
@@ -171,8 +171,7 @@ variable (m : Model) {ε : ℝ} (D : ℝ)
   rfl
 
 @[tmio M, powerlib_domain] private theorem sc_K (hε : ε ≠ 0) : (m.atScale ε D).K = m.K := by
-  simp only [Model.K, Network.syncCoeff, Network.A, Network.α, sc_absSq m D hε, sc_X m D hε]
-  rfl
+  exact FastLine.atScale_K m D hε
 
 @[tmio M, powerlib_domain] private theorem sc_qssPower (hε : ε ≠ 0) (hZ : m.g.absSq ≠ 0) :
     (m.atScale ε D).g.qssPower (m.atScale ε D).δ = m.g.qssPower m.δ := by

@@ -1,4 +1,5 @@
 import theorem.GridTiedConverter.GFM.HopfLinePSC
+import theorem.GridTiedConverter.GFM.HopfLinePSCCore
 import theorem.Dynamics.CenterReductionBautin
 import theorem.Dynamics.CenterManifoldChart
 
@@ -110,9 +111,7 @@ section Degenerate
 @[tmio M, powerlib_domain] private theorem bautin_coeff2_pos {m : Model}
     (h1 : 0 < m.g.coeff1 m.Q) (h0 : 0 < m.g.coeff0 m.Q)
     (hH : m.g.coeff2 m.Q * m.g.coeff1 m.Q = m.g.coeff0 m.Q) : 0 < m.g.coeff2 m.Q := by
-  by_contra h
-  push Not at h
-  nlinarith
+  exact coeff2_pos_of_boundary h1 h0 hH
 
 /-- The reduction data at a boundary point with a critical pair: the dichotomy of `critP q p`
 (`ε = 0`), the commuting projection and the nonlinear part `F − DF(0)`. -/

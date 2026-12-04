@@ -35,7 +35,7 @@ Results.
 * `smooth_estimates_vec`, `smooth_link_vec` — the estimates and the harmonic data.
 * `smooth_orbit_floquet_stable_vec`, `smooth_orbit_floquet_unstable_vec`,
   `smooth_orbit_exp_stable_vec` — end-to-end.
-* `hasDerivAt_lineV`, `matXV_of_line`, `fderivW_of_lineV`, `hasDerivAt_matXV_line`,
+* `matXV_of_line`, `fderivW_of_lineV`, `hasDerivAt_matXV_line`,
   `smDxV_of_line`, `smMwV_of_line` — derivatives from directional derivatives.
 * `fderiv_shift_eq_zero`, `fderivW_shift`, `jacXV_shift`, `smMwV_shift`, `fderivWC_shift`,
   `forced_shift`, `smA1V_shift` — shift-invariant fields: the angle channel acts on the relative
@@ -571,11 +571,6 @@ exponentially stable for the nonlinear driven system. -/
 
 /-! ### Derivatives from directional derivatives -/
 
-omit [Fintype X] [DecidableEq X] [Fintype U] in
-@[tmio T, powerlib_foundation] theorem hasDerivAt_lineV {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (q v : E) : HasDerivAt (fun s : ℝ => q + s • v) v 0 := by
-  simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add q
-
 /-- The partial Jacobian from directional derivatives along `x + s y`. -/
 @[tmio T, powerlib_foundation] theorem matXV_of_line {F : (X → ℝ) × (U → ℝ) → X → ℝ}
     {q : (X → ℝ) × (U → ℝ)} (hF : DifferentiableAt ℝ F q) {M : Matrix X X ℝ}
@@ -583,7 +578,11 @@ omit [Fintype X] [DecidableEq X] [Fintype U] in
   have hv : ∀ y, matXV F q *ᵥ y = M *ᵥ y := fun y => by
     rw [matXV_mulVec]
     have hl := hF.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
-      (hasDerivAt_lineV q ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ))) (by simp)
+      (by
+        show HasDerivAt (fun s : ℝ => q + s •
+          ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ))) (y, 0) 0
+        simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
+          ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ))).const_add q) (by simp)
     have e : ∀ s : ℝ, q + s • ((y, (0 : U → ℝ)) : (X → ℝ) × (U → ℝ)) = (q.1 + s • y, q.2) :=
       fun s => by ext <;> simp
     simp only [Function.comp_def, e] at hl
@@ -598,7 +597,11 @@ omit [DecidableEq X] in
     {q : (X → ℝ) × (U → ℝ)} (hF : DifferentiableAt ℝ F q) (a : U → ℝ) {b : X → ℝ}
     (h : HasDerivAt (fun s : ℝ => F (q.1, q.2 + s • a)) b 0) : fderiv ℝ F q (0, a) = b := by
   have hl := hF.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
-    (hasDerivAt_lineV q (((0 : X → ℝ), a) : (X → ℝ) × (U → ℝ))) (by simp)
+    (by
+      show HasDerivAt (fun s : ℝ => q + s •
+        (((0 : X → ℝ), a) : (X → ℝ) × (U → ℝ))) (0, a) 0
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
+        (((0 : X → ℝ), a) : (X → ℝ) × (U → ℝ))).const_add q) (by simp)
   have e : ∀ s : ℝ, q + s • (((0 : X → ℝ), a) : (X → ℝ) × (U → ℝ)) = (q.1, q.2 + s • a) :=
     fun s => by ext <;> simp
   simp only [Function.comp_def, e] at hl
@@ -614,7 +617,10 @@ derivative `D(∂ₓF)(q₀) v`. -/
   have hJ : DifferentiableAt ℝ (jacXV F) q0 :=
     ((hF.fderiv_right (m := 1) (by norm_num)).clm_comp contDiffAt_const).differentiableAt
       (by norm_num)
-  have hl := hJ.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) (hasDerivAt_lineV q0 v) (by simp)
+  have hl := hJ.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
+    (by
+      show HasDerivAt (fun s : ℝ => q0 + s • v) v 0
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add q0) (by simp)
   have h2 := (ContinuousLinearMap.apply ℝ (X → ℝ) (Pi.single j 1)).hasFDerivAt.comp_hasDerivAt
     (0 : ℝ) hl
   have h3 := hasDerivAt_pi.1 h2 i
@@ -663,7 +669,10 @@ omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] theorem fderiv_shift_eq_zero {F : (X → ℝ) × (U → ℝ) → X → ℝ}
     {e : X → ℝ} {u : U → ℝ} (hinv : ∀ (q : (X → ℝ) × (U → ℝ)) (s : ℝ), F (q + s • (e, u)) = F q)
     {q : (X → ℝ) × (U → ℝ)} (hF : DifferentiableAt ℝ F q) : fderiv ℝ F q (e, u) = 0 := by
-  have hl := hF.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) (hasDerivAt_lineV q (e, u)) (by simp)
+  have hl := hF.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
+    (by
+      show HasDerivAt (fun s : ℝ => q + s • (e, u)) (e, u) 0
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (e, u)).const_add q) (by simp)
   have hc : HasDerivAt (fun s : ℝ => F (q + s • (e, u))) 0 0 := by
     have h : (fun s : ℝ => F (q + s • (e, u))) = fun _ => F q := funext fun s => hinv q s
     rw [h]; exact hasDerivAt_const _ _
@@ -699,7 +708,10 @@ omit [DecidableEq X] in
   have hJ : DifferentiableAt ℝ (jacXV F) q0 :=
     ((hF.fderiv_right (m := 1) (by norm_num)).clm_comp contDiffAt_const).differentiableAt
       (by norm_num)
-  have hl := hJ.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) (hasDerivAt_lineV q0 (e, u)) (by simp)
+  have hl := hJ.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
+    (by
+      show HasDerivAt (fun s : ℝ => q0 + s • (e, u)) (e, u) 0
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (e, u)).const_add q0) (by simp)
   have hc : HasDerivAt (fun s : ℝ => jacXV F (q0 + s • (e, u))) 0 0 := by
     have h : (fun s : ℝ => jacXV F (q0 + s • (e, u))) = fun _ => jacXV F q0 :=
       funext fun s => jacXV_shift hinv q0 s

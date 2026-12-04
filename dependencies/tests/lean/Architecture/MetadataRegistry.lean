@@ -1,0 +1,4 @@
+import dependencies.tests.lean.Architecture.MetadataRegistryChunk0
+import dependencies.tests.lean.Architecture.MetadataRegistryChunk1
+import dependencies.tests.lean.Architecture.MetadataRegistryChunk2
+import dependencies.tests.lean.Architecture.MetadataRegistryChunk3

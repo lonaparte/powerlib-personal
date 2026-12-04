@@ -1,4 +1,5 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceAlgebra
+import theorem.GridTiedConverter.GFM.HopfLineLPFModelDerivatives
 
 noncomputable section
 namespace powerlib.GFM.Line
@@ -64,18 +65,6 @@ def sliceScale (a b : ℝ) (v : Fin 5 → ℂ) : Fin 5 → ℂ := ![v 0, v 1, a 
     cmat (slScale a b ha hb : State 5 →L[ℝ] State 5) *
       cmat ((slScale a b ha hb).symm : State 5 →L[ℝ] State 5) = 1 := by
   rw [← cmat_comp, (slScale a b ha hb).coe_comp_coe_symm, cmat_id]
-
-@[tmio M, powerlib_domain] theorem Internal.sl_model_hess (m : Model) :
-    hess m.field 0 = hess m.g.field m.point := by
-  funext k i j
-  show iteratedFDeriv ℝ 2 (fun z => m.g.field (z + m.point)) 0 _ _ = _
-  simp only [iteratedFDeriv_comp_add_right, zero_add, hess]
-
-@[tmio M, powerlib_domain] theorem Internal.sl_model_third (m : Model) :
-    third m.field 0 = third m.g.field m.point := by
-  funext k i j l
-  show iteratedFDeriv ℝ 3 (fun z => m.g.field (z + m.point)) 0 _ _ = _
-  simp only [iteratedFDeriv_comp_add_right, zero_add, third]
 
 @[tmio M, powerlib_domain] theorem Internal.sl_is_zero {m : Model} (hs : m.OnSlice) :
     m.g.is m.δ = 0 := by

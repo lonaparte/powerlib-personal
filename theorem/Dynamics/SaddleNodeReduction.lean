@@ -1,5 +1,6 @@
 import theorem.Dynamics.CenterReductionBT
 import theorem.NormalForm.Scalar
+import theorem.Periodic.FlipReduction
 
 /-! # Instability at a saddle-node point: reduction at a simple zero eigenvalue (foundation)
 
@@ -146,10 +147,8 @@ def snP (q p : State n) : State n →L[ℝ] State n := (snι q).comp (snπ p)
   simp [snπ]
 
 @[tmio T, powerlib_foundation] private theorem state1_eq (y : State 1) :
-    y = y 0 • EuclideanSpace.single (0 : Fin 1) (1 : ℝ) := by
-  ext i
-  fin_cases i
-  simp
+    y = y 0 • EuclideanSpace.single (0 : Fin 1) (1 : ℝ) :=
+  Periodic.FlipReduction.eq_smul_single y
 
 variable {A : State n →L[ℝ] State n} {q p : State n}
 

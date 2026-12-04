@@ -1,0 +1,4 @@
+import dependencies.tests.lean.Library.StructureRestatementsChunk0
+import dependencies.tests.lean.Library.StructureRestatementsChunk1
+import dependencies.tests.lean.Library.StructureRestatementsChunk2
+import dependencies.tests.lean.Library.StructureRestatementsChunk3
