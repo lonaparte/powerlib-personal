@@ -35,10 +35,12 @@ Scope.
   `theorem/Periodic/AndronovWittBoundaryRate.lean` (which assume a global Lipschitz bound) are not
   applied: the rates are proved directly, for every solution on `[0, ∞)` (Mathlib
   `IsIntegralCurveOn`) with `‖x(0) − γ(0)‖ < 1/12`, in the sup norm of `ℝ⁴ = Fin 4 → ℝ`. The
-  multipliers stated above are not computed here (they follow from the explicit linearization
-  along `γ`, `R(t) diag(e^{−2t}, 1)` on the plane and `e^{t [[−a, c], [0, −a]]}`); the theorems
-  are about the rates. Existence of the solutions on `[0, ∞)` is not proved (the explicit
-  solutions of `not_rate_cycleField` exist).
+  multipliers stated above are computed in `theorem/Periodic/BoundaryRateCyclesMultipliers.lean`
+  (`BoundaryRateCyclesMultipliers.monodromy_cycleField`,
+  `BoundaryRateCyclesMultipliers.semisimple_cycleMonodromy_iff`), from the linearization along `γ`,
+  `R(t) diag(e^{−2t}, 1)` on the plane and `e^{t [[−a, c], [0, −a]]}`; the theorems here are about
+  the rates. Every point starts an explicit solution on `[0, ∞)`
+  (`BoundaryRateCyclesMultipliers.exists_solution_cycleField`).
 * `0 < a ≤ 2` (the radial rate of the planar cycle is `2`); the phase `θ` is not bounded here.
 * Generic mathematics; no model family.
 

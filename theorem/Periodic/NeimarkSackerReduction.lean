@@ -38,15 +38,20 @@ Scope.
   `‖P(p + e) − p − M e − ∑_{2 ≤ j ≤ 3} Pⱼ(e, …, e)‖ ≤ K ‖e‖⁴` (`Pⱼ` homogeneous `j`-linear, not
   assumed symmetric) is a **hypothesis**. The spectral hypothesis is the splitting `(V, W)` with
   a power of `L` of norm below one (every multiplier off the critical pair strictly inside the
-  unit circle); no resonance `μᵏ = 1` (`k ≤ 4`).
+  unit circle); no resonance `μᵏ = 1` (`k ≤ 4`); the strong resonances `k = 3, 4` are
+  `theorem/Periodic/StrongResonanceReduction.lean`.
 * The coefficients `g` enter as the third-order Taylor polynomial of an explicit planar
   polynomial in `P₂`, `P₃`, `V`, `W`, `H` (in the complex coordinate `Map.cplx`). The solution `H`
   of the homological equation exists (`exists_bilin_homological`: `H ↦ H(A·, A·) − L H` is
   injective since `A` is an isometry and the powers of `L` tend to `0`, hence onto; no
   non-resonance is needed for it), and `exists_neimarkSacker` states the verdict with `H`
   constructed. Kuznetsov's formula with the resolvents `(I − M)⁻¹`, `(μ² I − M)⁻¹` on the
-  complexification is not stated.
-* `Re(μ̄ c₁) = 0` is not decided (`Map.ns_coeff_zero_undecided`).
+  complexification is `theorem/Periodic/NeimarkSackerResolvent.lean`
+  (`NeimarkSackerResolvent.kz_nsCoeff`, `NeimarkSackerResolvent.neimarkSacker_resolvent`).
+* `Re(μ̄ c₁) = 0` is not decided by `c₁` (`Map.ns_coeff_zero_undecided` for `c₁ = 0`,
+  `Map.ns_lyapunov_zero_undecided` for `c₁ ≠ 0`); the next orders decide
+  by the first nonvanishing radial coefficient of the normal form
+  (`theorem/Map/NeimarkSackerHigher.lean`, `theorem/Periodic/NeimarkSackerHigherReduction.lean`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (Neimark–Sacker

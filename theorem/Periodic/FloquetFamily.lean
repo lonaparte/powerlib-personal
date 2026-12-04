@@ -54,7 +54,9 @@ Family and connection conclusions.
   `floquet_chain_le_semantics` (every translation is sound), `floquet_exact` (the attractive
   sentences and sampled contraction are translated exactly), `floquet_exact_passive`,
   `floquet_exact_envelope`. Lyapunov stability and instability are translated soundly only:
-  multipliers on the unit circle are not decided by the two requirements.
+  multipliers on the unit circle are not decided by the two requirements; the semantics itself is
+  decided by the multipliers (`Periodic.floquet_den_lyapunovStable`,
+  `Periodic.floquet_den_unstable` in `theorem/Periodic/FloquetLyapunov.lean`).
 -/
 
 noncomputable section

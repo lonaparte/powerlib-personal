@@ -30,9 +30,9 @@ Scope.
   class `C²`, or differentiable with Lipschitz derivative, near `p`); it forces `F p = p` and the
   derivative `D` at `p`. Only `0 < ρ < 1` is treated. A remainder that is only `o(‖ξ − p‖)` (`F`
   of class `C¹`) is in general not enough for the rate `ρ` itself (for `F(x) = ρ x (1 +
-  1/log(1/|x|))` near `0` the iterates grow like `ρᵏ k^{1/log(1/ρ)}`; this example is not
-  formalized) and is not treated; the rates `q > ρ` then still follow
-  (`AndronovWittRate.exists_contraction_of_spectrum`).
+  1/log(1/|x|))` near `0` the iterates grow like `ρᵏ k^{1/log(1/ρ)}`; this `C¹` map attains
+  every rate `q > ρ` but not `ρ`: `theorem/Map/ExactRateCounterexample.lean`) and is not
+  treated; the rates `q > ρ` then still follow (`AndronovWittRate.exists_contraction_of_spectrum`).
 * The constants are explicit: the radius `δ` and the gain `2M`.
 * Generic mathematics; no model family.
 

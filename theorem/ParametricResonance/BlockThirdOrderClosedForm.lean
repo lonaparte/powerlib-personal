@@ -47,16 +47,21 @@ Scope.
   `b₁ = ū (Ā₁₁/2) r = ḡ/2` (`g` the pump); the second-order quantity `secondM` is the value of
   `Re(a₁ā₂ − b₁b̄₂)`; `BlockCoreClosedForm.blockMixed = 2 secondM` and
   `ThreeStateCore.coreMixed = 2 secondM` for every core
-  (`ThirdOrderIdentification.blockMixed_eq_secondM`, `coreMixed_eq_secondM`); for one real stable
-  mode every coefficient is in closed form in
-  `theorem/ParametricResonance/ThreeStateThirdOrderGeneral.lean`.
+  (`ThirdOrderIdentification.blockMixed_eq_secondM`, `coreMixed_eq_secondM`); every coefficient
+  is in closed form, through the matrix resolvents `(jmν − A_s)⁻¹` for every stable block and as
+  sums over the modes for a diagonalizable one, in
+  `theorem/ParametricResonance/ModalThirdOrder.lean` (one real stable mode:
+  `theorem/ParametricResonance/ThreeStateThirdOrderGeneral.lean`; two stable modes:
+  `theorem/ParametricResonance/FourStateThirdOrder.lean`).
 * `thirdK` and the Picard quantity `BlockThirdOrder.frameThird` agree: `frameThird = T² thirdK` on
   the boundary, and the hypotheses of the two criteria are equivalent
   (`ThirdOrderIdentification.frameThird_eq_thirdK`, `third_order_criteria_agree`,
   `theorem/ParametricResonance/ThirdOrderIdentification.lean`).
 * Fourth and higher orders are decided in Picard form by `BlockAllOrders.core_all_orders`
-  (`theorem/ParametricResonance/BlockAllOrders.lean`). Not covered: the harmonic closed form
-  beyond third order (`a₄`, `b₄`).
+  (`theorem/ParametricResonance/BlockAllOrders.lean`) and in harmonic form at every order by
+  `AllOrdersIdentification.core_all_orders_harmonic` (the recursion at every order,
+  `theorem/ParametricResonance/BlockAllOrdersHarmonic.lean`; the fourth order explicitly,
+  `theorem/ParametricResonance/BlockFourthOrderClosedForm.lean`).
 * Generic mathematics; no model family.
 
 Source: the wave-9 question of this library (the next order on `blockMixed = 0`); the reduction of

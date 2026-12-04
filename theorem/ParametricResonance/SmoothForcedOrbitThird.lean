@@ -39,7 +39,11 @@ Model boundary.
   solutions of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂`, `ẏ₃ = ∂ₓF(q₀) y₃ + h₃` (`ForcedOrbitSecond.smH2`, `smH3`).
 * The first-order boundary `|λ₁| = |g/2|`, `Re λ₁ < 0` (`λ₁ = u A₀' r`, `g = u A₁ r̄`,
   `A₁ = ForcedOrbit.smA1`) with `Δ = 0`. Conclusions for all sufficiently small `ε > 0`; `Δ₃ = 0`
-  is not decided (fourth order).
+  is not decided here (for analytic fields the next nonvanishing coefficient decides:
+  `SmoothAllOrders.smooth_orbit_all_orders`, `SmoothAllOrders.analytic_kappa_low`; for two states
+  `Δ₃` can be negative or zero, `theorem/ParametricResonance/TwoStateCounterexample.lean`, and the
+  nonlinear verdicts for that family are
+  `theorem/ParametricResonance/TwoStateCounterexampleOrbit.lean`).
 * Solutions of the stability statements are integral curves on `[s, ∞)`, those of the instability
   statements on segments `[s, t]`.
 

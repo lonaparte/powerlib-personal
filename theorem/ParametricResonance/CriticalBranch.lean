@@ -45,7 +45,9 @@ structurally for families analytic in `ε` (a monodromy `Φ_ε(T)` is an entire 
   `BlockDecoupling.decoupled_block_second`, `G = (I + E)⁻¹`), `F₂ = BlockDecoupling.effThird`
   (the `N_eff3` of `decoupled_block_third`, with `T M = A`), `F₃ = effFourth`;
   `κ₁ = mixedDet(A, F₁)/tr A`, `κ₂ = K_eff/tr A` if `κ₁ = 0` (`K_eff = det F₁ + mixedDet(A, F₂)`),
-  and the first new order `κ₃ = (mixedDet(F₁, F₂) + mixedDet(A, F₃))/tr A` if `κ₁ = κ₂ = 0`.
+  and the first new order `κ₃ = (mixedDet(F₁, F₂) + mixedDet(A, F₃))/tr A` if `κ₁ = κ₂ = 0`
+  (for the block cores every `κₖ` in harmonic closed form,
+  `AllOrdersIdentification.frameKappa_harmonic`, `frameKappa_eq_harmonic`).
 
 Scope.
 * Generic: real block matrices on `Fin 2 ⊕ Y` (`Y` finite) whose entries are analytic functions
@@ -988,7 +990,8 @@ all small `ε > 0` (`κₖ = δₖ/τ₀`, `τ₀ = tr F₀ < 0`). -/
 coefficient of the critical exponent vanishes, then (analyticity) `κ = 0` near `0`: for all small
 `ε > 0` the multiplier `−1` is exact — `Φ(ε) v = −v` for a real `v ≠ 0` (for a monodromy, a
 solution with `x((n + 1)T) = −x(nT)`, bounded and not decaying) — and every multiplier has modulus
-`≤ 1`: neither Schur stable nor Floquet unstable. -/
+`≤ 1`: neither Schur stable nor Floquet unstable (`FlatBranch.branch_flat_simple`: `−1` is
+simple and the others lie strictly inside the unit circle, so the system is Lyapunov stable). -/
 @[tmio T, powerlib_foundation] theorem branch_flat
     {Φ : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {E : Matrix Y Y ℝ}
     (hΦ : ∀ i j, AnalyticAt ℝ (fun ε => Φ ε i j) 0) (h0 : Φ 0 = fromBlocks (-1) 0 0 E)

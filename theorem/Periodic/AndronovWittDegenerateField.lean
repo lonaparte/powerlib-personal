@@ -13,7 +13,8 @@ expansion holds for the Poincaré map of `PoincareSection.exists_poincareMap`, w
 field (`PoincareMapJet.exists_poincareMap_jet`, `Π₁ = Mm` by `PoincareMapJet.poincareJet_one`;
 `exists_jet_poincareMap` below). This module states the verdicts of `AndronovWittDegenerate`
 with that hypothesis discharged, as `theorem/Periodic/AndronovWittCriticalField.lean` does for
-the nondegenerate flip and fold.
+the nondegenerate flip and fold; the degenerate flip with `Π₂, …, Π₅` in closed form is
+`theorem/Periodic/DegenerateFlipClosedForm.lean`.
 
 Scope.
 * `ẋ = f(x)` on `ℝ^{Fin n}` with the sup norm, `f` globally `K`-Lipschitz and of class `C^{q+1}`

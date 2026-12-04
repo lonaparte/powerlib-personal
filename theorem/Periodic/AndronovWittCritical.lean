@@ -49,7 +49,8 @@ Scope.
   (`‖Π(p + e) − p − Mm e − P₂(e, e) − P₃(e, e, e)‖ ≤ C ‖e‖⁴` near `0`). For `f` of class `C⁴` it is
   derived from the field, through the expansions of the flow and of the return time, in
   `theorem/Periodic/PoincareMapJet.lean` (to every order: `exists_poincareMap_jet`; closed forms
-  of `P₂`, `P₃` in `theorem/Periodic/PoincareMapJetClosedForm.lean`), and the verdicts from the
+  of `P₂`, `P₃` in `theorem/Periodic/PoincareMapJetClosedForm.lean`, of every order on the
+  diagonal in `theorem/Periodic/PoincareMapJetRecursion.lean`), and the verdicts from the
   field are `theorem/Periodic/AndronovWittCriticalField.lean`. The degenerate cases `a² + b = 0`,
   `a = b = 0` (at every order) and a pair of complex critical multipliers are decided in
   `theorem/Periodic/AndronovWittDegenerate.lean` (from the field:

@@ -47,11 +47,13 @@ Scope.
 * Not covered here: the multiplicity inside each cluster (exactly one simple multiplier in each,
   at every level: `theorem/ParametricResonance/ForcedOrbitClusterMultiplicity.lean`); the
   localization away from `−1` is pseudospectral here; the count, with multiplicity, is
-  `theorem/ParametricResonance/NoncriticalMultipliers.lean`. `Δ = 0` (next order: the third-order
-  block expansions and the decision by `Δ₃` are
+  `theorem/ParametricResonance/NoncriticalMultipliers.lean`, the first-order location and the
+  rates `theorem/ParametricResonance/ForcedOrbitMultiplierRates.lean`. `Δ = 0` (next order: the
+  third-order block expansions and the decision by `Δ₃` are
   `theorem/ParametricResonance/ForcedOrbitThirdOrder.lean` and, for a `C⁵` field,
-  `theorem/ParametricResonance/SmoothForcedOrbitThird.lean`; the location of the multipliers at
-  third order is not derived). The nonlinear (level L0) consequences beyond the verdict of
+  `theorem/ParametricResonance/SmoothForcedOrbitThird.lean`; the location of the critical
+  multiplier at third order is `theorem/ParametricResonance/ForcedOrbitThirdMultiplier.lean`).
+  The nonlinear (level L0) consequences beyond the verdict of
   `ForcedOrbitSecond.smooth_orbit_boundary` (e.g. the rate of attraction) are not stated.
 * Generic mathematics; no model family.
 

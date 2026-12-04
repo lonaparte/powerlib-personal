@@ -57,17 +57,22 @@ Scope.
   differentiable and globally `K`-Lipschitz with `Df` globally `L₂`-Lipschitz (the setting of
   `theorem/Periodic/AndronovWittQuantitative.lean`, which gives the quadratic remainder of `F`);
   necessity needs `f` of class `C¹` and globally Lipschitz. For a field that is only `C¹` the
-  remainder of `F` is only `o(‖ξ − p‖)`, for which the map statement fails in general
-  (`theorem/Map/ExactRate.lean`, Scope); sufficiency at the boundary is then not treated (for
-  `λ < −log ρ/T` it is `AndronovWittRate.andronov_witt_rate`). Fields without a global
-  Lipschitz bound (cut off as in `theorem/Periodic/LocalField.lean`) are not treated.
+  remainder of `F` is only `o(‖ξ − p‖)`, and sufficiency at the boundary is false in general, as
+  for maps (`theorem/Map/ExactRateCounterexample.lean`): `BoundaryRateC1.c1FieldLip_boundaryRate`
+  is a `C¹`, globally Lipschitz field with simple multipliers that attracts at every rate below `a`
+  but not at `a` (for `λ < −log ρ/T` it is `AndronovWittRate.andronov_witt_rate`). Fields without a
+  global Lipschitz bound are treated in `theorem/Periodic/AndronovWittBoundaryRateLocal.lean`
+  (`AndronovWittBoundaryRateLocal.andronov_witt_boundaryRate_local`, `f` of class `C²`).
 * The rate is measured from `x_*(0)`: solutions with `‖x(0) − x_*(0)‖ < δ`; the phase is a
   Lipschitz function `Θ(x(0))`, `Θ(x_*(0)) = 0` (in the criterion: a phase `θ` of each solution
   with `|θ| ≤ C ‖x(0) − x_*(0)‖`). The uniform version from every point `x_*(σ)` of the orbit and
-  the orbital-distance form from the whole orbit (as in `AndronovWittRate.asymptoticPhase_rate`,
-  `AndronovWittRate.infDist_orbit_rate`) are not repeated. The constants of sufficiency are
-  explicit in the proof (radius `min(r/(2M + 1), q(1 − q)/(4c₂M² + 1))`, `r = T/(2(W + 1))`,
-  `c₂` = `AndronovWittQuantitative.curvature`) but not stated.
+  the orbital-distance form from the whole orbit are
+  `AndronovWittBoundaryRateLocal.asymptoticPhase_boundaryRate`,
+  `AndronovWittBoundaryRateLocal.infDist_orbit_boundaryRate` (criterion
+  `AndronovWittBoundaryRateLocal.boundaryRate_iff_uniform`); the constants of sufficiency (radius
+  `min(r/(2M + 1), q(1 − q)/(4c₂M² + 1))`, `r = T/(2(W + 1))`, `c₂` =
+  `AndronovWittQuantitative.curvature`) are stated in
+  `AndronovWittBoundaryRateLocal.asymptoticPhase_boundaryRate_explicit`.
 * Generic mathematics; no model family.
 
 Source: A. A. Andronov and A. A. Witt, "Zur Stabilität nach Liapounoff", Phys. Z. Sowjetunion 4

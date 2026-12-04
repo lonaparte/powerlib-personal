@@ -51,9 +51,15 @@ Scope.
   `ω > 0`, `T = 2π/ω`, and all sufficiently small `ε > 0`.
 * `A₂₂`, `B₂₂` (`P_yy`, `M_yy`, `C_yy`) do not enter `secondM` but enter `thirdK`, through
   `C_yy − C_pp` and products of two stable resolvents.
-* Not covered: larger stable blocks in closed form (the resolvents become matrices
-  `(jmν − A_s)⁻¹`, `BlockThirdOrderClosedForm.HData.res`); fourth and higher orders; the
-  identification of `thirdK` with `BlockThirdOrder.frameThird`.
+* Larger stable blocks: every coefficient through the matrix resolvents `(jmν − A_s)⁻¹` for every
+  stable block, and as sums over the modes for a diagonalizable one, in
+  `theorem/ParametricResonance/ModalThirdOrder.lean` (`ModalThirdOrder.coeffs_resolvent_form`,
+  `ModalThirdOrder.coeffs_modal`); two stable modes in
+  `theorem/ParametricResonance/FourStateThirdOrder.lean`. The identification of `thirdK` with
+  `BlockThirdOrder.frameThird`: `ThirdOrderIdentification.frameThird_eq_thirdK`. The fourth order
+  in closed form: `theorem/ParametricResonance/ThreeStateFourthOrder.lean`; every order is decided
+  by `AllOrdersIdentification.core_all_orders_harmonic`. Not covered: fifth and higher orders as
+  explicit polynomials in the model parameters.
 * Generic mathematics; no model family.
 
 Source: the wave-10 question of this library (the third order of the general three-state core,
@@ -80,9 +86,10 @@ Results.
 Corrections.
 * `BlockThirdOrderClosedForm.core_third_order_sd` is said to decide the degenerate boundary
   `blockMixed = 0` of `BlockCoreClosedForm.block_boundary`; that needs `blockMixed = 0` to be
-  equivalent to `secondM = 0`, which is proved here for one real stable mode
-  (`blockMixed = 2 secondM` identically, on and off the first-order boundary), not for larger
-  stable blocks.
+  equivalent to `secondM = 0`, which is proved here in closed form for one real stable mode
+  (`blockMixed = 2 secondM` identically, on and off the first-order boundary) and for every
+  stable block by `ThirdOrderIdentification.blockMixed_eq_secondM` (in closed form:
+  `ModalThirdOrder.resolvent_blockMixed`, `ModalThirdOrder.modal_blockMixed`).
 * `b₂` contains no entry of the harmonic `e^{jωt}` (`P`), and `a₂` contains `P` only through
   `M_pq P_qp`, `P_py M_yp`, `M_py P_yp`.
 

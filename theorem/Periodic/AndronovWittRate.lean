@@ -37,8 +37,9 @@ Scope.
   of class `C¹` and globally `K`-Lipschitz, `x_*` a global nonconstant `T`-periodic solution
   (`T > 0`, `f(x_*(0)) ≠ 0`; `T` need not be the minimal period), solutions on `[0, ∞)`
   (Mathlib `IsIntegralCurveOn`), orbital distance `Metric.infDist` to the range of `x_*`. The
-  localization to fields without a global Lipschitz bound (`AndronovWitt.andronov_witt_local`)
-  is not repeated here.
+  localization to fields without a global Lipschitz bound is
+  `AndronovWittBoundaryRateLocal.andronov_witt_rate_local` (every rate `λ < −log ρ/T`, `f` of class
+  `C¹`).
 * The rate hypothesis is on the spectrum of `DΠ(p)` (`asymptoticPhase_rate_of_section`,
   `asymptoticPhase_rate`, `infDist_orbit_rate`), or equivalently on the multipliers
   (`andronov_witt_rate`: `1` simple, every other multiplier of modulus `< e^{−λT}`); `λ > 0`.
@@ -51,7 +52,9 @@ Scope.
   of modulus `ρ` are semisimple (`AndronovWittBoundaryRate.boundaryRate_iff_spectrum`,
   `AndronovWittBoundaryRate.andronov_witt_boundaryRate`); explicit cycles that lose it at a
   Jordan block and keep it at a semisimple pair are `theorem/Periodic/BoundaryRateCycles.lean`.
-  The converse uses only the solutions from the ball about `x_*(0)`, sampled at the times `kT`.
+  For `f` only of class `C¹` the rate can fail at simple multipliers:
+  `theorem/Periodic/BoundaryRateC1.lean`. The converse uses only the solutions from the ball
+  about `x_*(0)`, sampled at the times `kT`.
   The hypothesis and the conclusion on the eigenvalues are the spectral-radius inequalities
   `ρ(DΠ(p)) < e^{−λT}` resp. `ρ(DΠ(p)) ≤ e^{−λT}` (`spectralRadius_lt_ofReal_iff`,
   `spectralRadius_le_ofReal_iff`).

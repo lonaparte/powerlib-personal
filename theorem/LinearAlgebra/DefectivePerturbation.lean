@@ -20,9 +20,12 @@ Scope.
 * Generic: complex square matrices on a finite index type with the operator `L∞` norm; the
   Jordan block on `Fin q`; perturbations of arbitrary direction (upper bound) and the corner
   perturbation (sharpness).
-* Not covered: the resolvent bound for a general matrix with an eigenvalue of index `q` (it holds
-  in a Jordan basis, with `C_r` depending on its conditioning; here it is a hypothesis, verified
-  for the Jordan block itself).
+* The resolvent bound for a general matrix with an eigenvalue of index `q` is a hypothesis here,
+  verified for the Jordan block itself; it is proved for every matrix (from the minimal
+  polynomial, no Jordan basis; the index is the kernel-stabilization exponent,
+  `Resolvent.index_le_iff`), with the unconditional rate and its attainment, in
+  `theorem/LinearAlgebra/ResolventGrowth.lean` (`Resolvent.resolvent_growth`,
+  `Resolvent.eigenvalues_of_index`, `Resolvent.exists_perturbation_of_index`).
 * Generic mathematics; no model family.
 
 Source: Kato, *Perturbation Theory for Linear Operators*, Ch. II §1 (Puiseux expansions of the

@@ -53,9 +53,11 @@ four
 * Not covered here: `blockMixed = 0` — decided at third order by the sign of `thirdK` in
   `BlockThirdOrderClosedForm.core_third_order_sd`, whose hypothesis `secondM = 0` is
   `blockMixed = 0` (`ThirdOrderIdentification.blockMixed_eq_secondM`)
-  (`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`; one real stable mode in closed
-  form: `ThreeStateThirdOrderGeneral.three_state_third_order`; the same-row core at `d = 0`:
-  `ThreeStateThirdOrder.sr_third_order`), and at every further order by
+  (`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`; in closed form for every stable
+  block: `ModalThirdOrder.resolvent_third_order`, `ModalThirdOrder.modal_third_order`; one real
+  stable mode: `ThreeStateThirdOrderGeneral.three_state_third_order`; two stable modes:
+  `FourStateThirdOrder.two_real_third_order`, `FourStateThirdOrder.pair_third_order`; the
+  same-row core at `d = 0`: `ThreeStateThirdOrder.sr_third_order`), and at every further order by
   `BlockAllOrders.core_all_orders`; remainders `ε² R_ε(t)` of a physical orbit
   (`theorem/ParametricResonance/BlockRemainderSecond.lean`).
 * Generic mathematics; no model family. The flux-decay machine instance is

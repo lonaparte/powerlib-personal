@@ -48,10 +48,12 @@ Scope.
 * Cores and physical coordinates: `ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`, the first-order
   boundary `(s − a)² + (d − b)² = |g/2|²`, `s − a > 0` (physical: `|λ₁| = |g/2|`, `Re λ₁ < 0`);
   `R₂`, `R₃` continuous, `R₄,ε` continuous and bounded uniformly in small `ε`.
-* Not covered: a closed form of `frameThirdR` free of `e^{TA_s}` (for `G = H = 0` and the cores
-  of `BlockAveraging` the harmonic criterion of
-  `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` decides the same multipliers);
-  points where `frameThirdR` vanishes as well (fourth order).
+* Not covered: a closed form of `frameThirdR` free of `e^{TA_s}` with a stable block (for
+  `G = H = 0` and the cores of `BlockAveraging` the harmonic criterion of
+  `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` decides the same multipliers; for
+  two states the averaged form is `theorem/ParametricResonance/TwoStateThirdOrder.lean`); points
+  where `frameThirdR` vanishes as well are decided at every order for power series in `ε` in
+  `theorem/ParametricResonance/ForcedOrbitAllOrders.lean`.
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ForcedOrbitCriticalMultipliers.lean`

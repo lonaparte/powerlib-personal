@@ -40,7 +40,8 @@ homogeneous `j`-linear `Πⱼ` (a `FormalMultilinearSeries`).
   (`orbit_stable_of_neimarkSacker`), positive — orbitally unstable
   (`orbit_unstable_of_neimarkSacker`). The multipliers alone decide nothing and `c₁ = 0` leaves
   it open (`Map.ns_multipliers_do_not_decide`, `Map.ns_coeff_zero_undecided`, for the planar map
-  that the Poincaré map reduces to).
+  that the Poincaré map reduces to). The strong resonances `1:3`, `1:4`:
+  `theorem/Periodic/StrongResonanceReduction.lean`.
 
 Scope.
 * As in `theorem/Periodic/AndronovWittCritical.lean`: `ẋ = f(x)` on `ℝ^{Fin n}` with the sup
@@ -63,8 +64,12 @@ Scope.
   deflated matrix `Lm = Mm − V A W` Schur stable; the solution `H` of the homological equation
   exists (`NeimarkSackerReduction.exists_bilin_homological`), and `orbit_of_neimarkSacker`
   states the verdict with it constructed.
-* A vanishing coefficient at the order of the expansion is not decided (the next order is
-  needed, and no finite order decides in general: `Map.flat_jet_undecided`).
+* A vanishing coefficient at the order of the expansion is not decided here: the next order
+  decides (for `±1` at every order from the field, `orbit_of_firstCoeff_field`,
+  `orbit_of_flipJet_field`; for the complex pair at every order, with the candidate constructed,
+  `NeimarkSackerJetCandidate.orbit_of_neimarkSacker_higher_field_constructed`), and only a flat
+  jet leaves it open (`Map.flat_jet_undecided`, `Map.flat_fold_undecided`,
+  `Map.NeimarkSackerHigher.flat_ns_undecided`).
 * Generic mathematics; no model family.
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poincaré map of a

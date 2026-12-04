@@ -24,7 +24,10 @@ of the section series along `(P(T), τ_1, …, τ_{j−1}, 0, …)`: a recursion
 `P_j(T)`, `v` and the derivatives at `p` of the Lie derivatives. At order one
 `τ₁(e) = −(v ⬝ M e)/(v ⬝ v)` and `Π₁ = sectionMatrix M v` (`returnTimeJet_one`,
 `poincareJet_one`); the orders two and three in closed form are
-`theorem/Periodic/PoincareMapJetClosedForm.lean`. This is the Taylor hypothesis of the critical
+`theorem/Periodic/PoincareMapJetClosedForm.lean`, every order on the diagonal (`W_j` a sum over
+the compositions of `j`, `τ_j` a scalar recursion) `theorem/Periodic/PoincareMapJetRecursion.lean`,
+the orders four and five written out `theorem/Periodic/PoincareMapJetFourth.lean` and
+`theorem/Periodic/PoincareMapJetFifth.lean`. This is the Taylor hypothesis of the critical
 cases of `theorem/Periodic/AndronovWittCritical.lean`, derived from the field
 (`exists_poincareMap_jet`; `theorem/Periodic/AndronovWittCriticalField.lean`).
 

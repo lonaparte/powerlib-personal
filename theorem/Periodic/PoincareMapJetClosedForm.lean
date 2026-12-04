@@ -27,7 +27,9 @@ Scope.
   analysis): those of order two hold for every field (Mathlib `fderiv`), those of order three need
   `f` of class `C²` (the derivative of `F₂ = Df f`).
 * `Π₂`, `τ₂` on every pair (the flip coefficient reads `Π₂(vm, k) + Π₂(k, vm)`), `Π₃`, `τ₃` on the
-  diagonal (what the reductions read).
+  diagonal (what the reductions read); every order on the diagonal is
+  `theorem/Periodic/PoincareMapJetRecursion.lean`, the orders four and five written out
+  `theorem/Periodic/PoincareMapJetFourth.lean`, `theorem/Periodic/PoincareMapJetFifth.lean`.
 * Generic mathematics; no model family.
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §5.4 (the Taylor

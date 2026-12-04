@@ -33,9 +33,11 @@ Model boundary.
   `K₃T'_{d0} > 0`; Floquet statements for `(machine ε t).stateMatrix`, period `2π/(2ν)`, for all
   sufficiently small `ε > 0`.
 * The degenerate boundaries `fieldMixed = 0` (`Weak`) and `d' = 0` (`Driven`, `Converse`) on the
-  first-order boundary with positive first-order damping. Not covered: points where the
-  third-order quantity vanishes as well (`7s'(1 + 9ν²τ²) = 48κν²τ³`); the location of the
-  multipliers themselves.
+  first-order boundary with positive first-order damping. Not covered here: points where the
+  third-order quantity vanishes as well (`7s'(1 + 9ν²τ²) = 48κν²τ³`), decided by the first
+  nonvanishing higher coefficient in `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean`
+  (`driven_doublyDegenerate_mem_den_iff`, `converse_doublyDegenerate_mem_den_iff`); the location
+  of the multipliers themselves.
 * The machine is a data model (as `ParametricSwing`'s `Params`); its third-order verdicts are
   read as sentences of the pumped family `Synchronous.FluxDecayPumped.family` in
   `theorem/PowerSystem/Synchronous/FluxDecayPumped.lean` (`weak_mem_den_iff`,

@@ -22,8 +22,8 @@ accounts for every multiplier. A simple eigenvalue `e ≠ −1` of `E` (`E r = e
 lies near `e`, at `e + ε l (M₁)₂₂ r + O(ε²)` (`simple_multiplier_of_near`,
 `Semisimple.simple_eigenvalue_first_order`); at the block level `(M₁)₂₂ = S₁`, at the frame level
 `(M₁)₂₂ = E (∫₀ᵀ F)₂₂`. A semisimple eigenvalue of `E` gives its multipliers by the compressed
-matrix `W (M₁)₂₂ V` (`semisimple_multipliers_of_near`), a defective one moves by
-`O(ε^{1/q})` (`theorem/LinearAlgebra/DefectivePerturbation.lean`).
+matrix `W (M₁)₂₂ V` (`semisimple_multipliers_of_near`), a defective one of index `q` moves by
+`O(ε^{1/q})` (`theorem/ParametricResonance/DefectiveMultipliers.lean`).
 
 Levels:
 * block: `block_multiplier_count`, `block_simple_multiplier`, `block_semisimple_multipliers`;
@@ -40,12 +40,13 @@ Scope.
   (`SpectralCount.rootsIn`); for the counts no condition on `E` beyond the disc (its boundary
   avoids `−1` and `σ(E)`; `ρ(E) < 1` is used only where the forced orbit is constructed), and
   no boundary condition on the critical block; statements for all sufficiently small `ε > 0`.
-* Rates are instantiated at the block and frame levels (the cores are frames with
-  `F = BlockAveraging.Fzc …`); at the forced-orbit levels the same `simple_multiplier_of_near`
-  needs the first-order monodromy term of each level, not derived here. For a defective
-  eigenvalue of `E` the rate `O(ε^{1/q})` is the generic
-  `Defective.eigenvalues_of_resolvent_growth` (resolvent growth of order `q` as hypothesis); it is
-  not instantiated for block monodromies.
+* Rates are instantiated here at the block and frame levels (the cores are frames with
+  `F = BlockAveraging.Fzc …`). The second-order frame (`εF + ε²G + ε³H_ε`) has the same simple and
+  semisimple rates, and every block, frame and core level the defective rate `O(ε^{1/q})` (`q` the
+  index of `e` in `E`), in `theorem/ParametricResonance/DefectiveMultipliers.lean`; the
+  first-order monodromy term of the forced-orbit levels, `S₁ = ∫₀ᵀ e^{(T−s)A} A₁(s) e^{sA} ds`,
+  its modal reading and the simple, semisimple and index-`q` rates there (with the index of `e` in
+  `E` in modal coordinates) are in `theorem/ParametricResonance/ForcedOrbitMultiplierRates.lean`.
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ClusterMultiplicity.lean` (Scope: "the
