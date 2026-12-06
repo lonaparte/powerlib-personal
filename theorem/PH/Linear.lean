@@ -13,7 +13,9 @@ Model boundary.
 * Constant matrices: `J` skew-symmetric, `R` symmetric positive semidefinite, `g` arbitrary,
   `Q` symmetric (not necessarily definite unless stated). Hamiltonian `H(x) = ½ xᵀ Q x`,
   gradient `Q x`.
-* Field `ẋ = (J − R) Q x + g u`, output `y = gᵀ Q x`; state matrix `A = (J − R) Q`.
+* Field `ẋ = (J − R) Q x + g u`, output `y = gᵀ Q x`; state matrix `A = (J − R) Q`
+  (`linearStateMatrix`, defined for any finite index type, e.g. the block index `n ⊕ n` of the
+  network-oscillator embedding `theorem/ParametricResonance/NetworkOscillator.lean`).
   Lyapunov identity `Aᵀ Q + Q A = −2 Q R Q ⪯ 0`.
 * Excluded: state-dependent matrices (see `NonlinearModel`), linearization of a nonlinear
   pH system (the Hessian bridge of T-ph §1.10), transfer functions and positive realness,
@@ -87,8 +89,8 @@ def linear (J R : Matrix (Fin n) (Fin n) ℝ) (g : Matrix (Fin n) (Fin m) ℝ)
   dissipation_posSemidef _ := hR
   hasGradient := hasGradientAt_quadraticEnergy hQ
 
-/-- The state matrix `A = (J − R) Q`. -/
-def linearStateMatrix (J R Q : Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
+/-- The state matrix `A = (J − R) Q` (any finite index type). -/
+def linearStateMatrix {ι : Type*} [Fintype ι] (J R Q : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   (J - R) * Q
 
 section Linear

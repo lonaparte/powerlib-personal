@@ -19,9 +19,10 @@ Source: work-sync `theory/T-ph.md` §1.10 ((1.15), (1.16), "正实 … 导纳正
 
 Results.
 * Spectrum (T-ph §1.10): every complex eigenvalue of `A_ph = (J − R) Q` has `Re λ ≤ 0`
-  (`phSpectral_re_nonpos`, from the Lyapunov identity `Aᵀ Q + Q A = −2 Q R Q`,
-  `linearStateMatrix_lyapunov` of `theorem/PH/Linear.lean`, read at an eigenvector by
-  `Criteria.re_nonpos_of_lyapunov`), hence `sI − A` is invertible for `Re s > 0`
+  (`phSpectral_re_nonpos`, for any finite index type, from the dissipation inequality
+  `wᵀ Q A w = −(Q w)ᵀ R (Q w) ≤ 0`, the quadratic form of the Lyapunov identity
+  `Aᵀ Q + Q A = −2 Q R Q` (`linearStateMatrix_lyapunov` of `theorem/PH/Linear.lean`), read at an
+  eigenvector by `Criteria.re_nonpos_of_lyapunov`), hence `sI − A` is invertible for `Re s > 0`
   (`phSpectral_det_ne_zero`, `Criteria.det_characteristicMatrix_ne_zero_of_re_lt`).
 * Positive realness: `IsPositiveReal m` means: no pole and `Re uᴴ (G(s) + G(s)ᴴ) u ≥ 0` for
   every `s` with `Re s > 0` and every complex `u`. For the linear pH system the key identity is
@@ -127,16 +128,25 @@ section Spectrum
 
 variable {J R Q : Matrix (Fin n) (Fin n) ℝ}
 
-/-- T-ph §1.10: every complex eigenvalue of `(J − R) Q` (`J` skew, `R ⪰ 0`, `Q ≻ 0`) has
-nonpositive real part. -/
-@[tmio T, powerlib_foundation] theorem phSpectral_re_nonpos (hJ : Jᵀ = -J) (hR : R.PosSemidef)
-    (hQ : Q.PosDef) {μ : ℂ} {v : Fin n → ℂ} (hv : v ≠ 0)
+/-- T-ph §1.10: every complex eigenvalue of `(J − R) Q` (`J` skew, `R ⪰ 0`, `Q ≻ 0`; any finite
+index type) has nonpositive real part. -/
+@[tmio T, powerlib_foundation] theorem phSpectral_re_nonpos {ι : Type*} [Fintype ι]
+    {J R Q : Matrix ι ι ℝ} (hJ : Jᵀ = -J) (hR : R.PosSemidef)
+    (hQ : Q.PosDef) {μ : ℂ} {v : ι → ℂ} (hv : v ≠ 0)
     (heig : Linear.complexify (linearStateMatrix J R Q) *ᵥ v = μ • v) : μ.re ≤ 0 := by
-  have hQt : Qᵀ = Q := symmetric_of_posDef hQ
+  have hQt : Qᵀ = Q := by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using hQ.isHermitian.eq
   refine Criteria.re_nonpos_of_lyapunov hQt (fun w hw => by
     simpa only [star_trivial] using hQ.dotProduct_mulVec_pos hw) (fun w => ?_) hv heig
-  have h := (linearStateMatrix_lyapunov_negSemidef hJ hR hQt).dotProduct_mulVec_nonneg w
-  rw [star_trivial, neg_mulVec, dotProduct_neg, Linear.quadratic_sym hQt] at h
+  have hJz : (Q *ᵥ w) ⬝ᵥ (J *ᵥ (Q *ᵥ w)) = 0 := by
+    have h : (Q *ᵥ w) ⬝ᵥ (J *ᵥ (Q *ᵥ w)) = -((Q *ᵥ w) ⬝ᵥ (J *ᵥ (Q *ᵥ w))) := by
+      conv_lhs => rw [dotProduct_mulVec, ← mulVec_transpose, hJ, neg_mulVec, neg_dotProduct,
+        dotProduct_comm]
+    linarith
+  have hRz := hR.dotProduct_mulVec_nonneg (Q *ᵥ w)
+  rw [star_trivial] at hRz
+  rw [linearStateMatrix, ← mulVec_mulVec, dotProduct_mulVec w Q, ← mulVec_transpose, hQt,
+    sub_mulVec, dotProduct_sub, hJz]
   linarith
 
 /-- No pole of the linear pH system in the open right half-plane. -/

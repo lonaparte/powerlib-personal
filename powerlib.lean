@@ -348,6 +348,8 @@ import theorem.ParametricResonance.FieldTransfer
 import theorem.ParametricResonance.TongueQuadratic
 import theorem.ParametricResonance.Combination
 import theorem.ParametricResonance.CombinationTongue
+import theorem.ParametricResonance.KreinSelection
+import theorem.ParametricResonance.NetworkOscillator
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
