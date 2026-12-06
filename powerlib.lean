@@ -350,6 +350,9 @@ import theorem.ParametricResonance.Combination
 import theorem.ParametricResonance.CombinationTongue
 import theorem.ParametricResonance.KreinSelection
 import theorem.ParametricResonance.NetworkOscillator
+import theorem.ParametricResonance.ModeCluster
+import theorem.ParametricResonance.IdenticalNetwork
+import theorem.ParametricResonance.NetworkConclusions
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
