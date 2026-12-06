@@ -18,12 +18,20 @@ Model boundary.
 * Real algebra inside an averaged model, no model family. Exponential stability of the
   second-order slow flow is `Flow.GloballyExponentiallyStable` of its linear field (through
   `slowFlow_holds_iff`).
+* Tongue tip (five-types document, conclusion 4): the growth-rate model
+  `ε|g|/2 + ε² Re s₂ − σ = 0` is the most dangerous detuning `Δ = −c_ω ε²` of this flow with
+  `α₀ = σ`, `c_α = Re s₂`, `y = ε²`, pump `ε g/2` (`|𝒢| = |g|`): the same object. The derivation of
+  `s₂` from a second-order averaging of a converter model is not formalized (`frame.py` computes
+  it numerically; the source's `χ = 0.272`, `ε = 4.02°` against Floquet `4.06°` for the dVOC D
+  mode, and the `χ` column of `tab:principal`, are numerical evidence).
 
 Source: work-sync projects/vsc-parametric-oscillation/references/gfl-gfm-contrast/
 gfl-gfm-parametric-contrast.md §6 (corrected criterion), §7 (two exponents), §8 (tongue-centre
 quadratic, all corollaries, detuned boundary, including the low-gain `c_α > 0` branch and the
 continuity of `Δ_sup` at `c_α = 0`), §9 (two-circle criterion). The note's §8 is
 recorded as hand-checked; every identity is re-proved here.
+The tongue tip: "五类 GFM + GFL 系统的参数振荡" (GFM_five_types_general_form, 2026-12-05) §1.3
+(`χ = ε₁² Re s₂/σ`), §2 conclusion 4 (`ε = ε₁(√(1 + 4χ) − 1)/(2χ)`), §5 step 2.
 
 Results.
 * §6–§7: `det` of the second-order slow flow is `a² + (Δ + c_ω y)² − g2 y/4`; at the tongue
@@ -57,6 +65,29 @@ Results.
   `R² < 2Λ_α ∨ 2R² > 1 + 2Λ_α` (`yMinus_lt_y0_iff`); `c_α < 0` and `Λ* < 1` force every root
   above `y₀`, i.e. `e(0) < 0` (`y0_lt_root_of_calpha_neg`); `t = y₋/y₀` solves
   `R² t² − (1 + 2Λ_α) t + 1 = 0`.
+* Tongue tip and the second-order correction (five-types conclusion 4): `tipRatio`
+  (`x = 2/(1 + √(1 + 4χ))`), `tipRatio_pos`, `tipRatio_zero`, `tipRatio_eq` (the source's
+  `(√(1 + 4χ) − 1)/(2χ)` for `χ ≠ 0`), `tipRatio_spec` (`x + χx² = 1`), `add_mul_sq_lt_one`,
+  `add_mul_sq_lt_one_iff`, `eq_tipRatio` (unique positive root for `χ ≥ 0`), `second_root`
+  (a second positive root for `−1/4 < χ < 0`), `add_mul_sq_lt_one_of_neg` (no root for
+  `χ < −1/4`), `tipRatio_lt_one_iff` (`x < 1 ↔ χ > 0`), `tipRatio_sub_one`,
+  `abs_tipRatio_sub_one_le` (`|x − 1| ≤ 4|χ|`), `tendsto_tipRatio` (`x → 1` as `χ → 0`),
+  `growth_eq` (`ε|𝒢|/2 + ε² c − σ = σ(x + χx² − 1)`, `x = ε/ε₁`, `ε₁ = 2σ/|𝒢|`),
+  `secondOrder_tip_iff` (stable for every detuning iff `ε|𝒢|/2 + ε² c − σ < 0`),
+  `secondOrder_tip` (stable for every detuning below `ε₁ · tipRatio χ`, not at it, and for
+  `c ≥ 0` exactly below it).
+
+Corrections.
+* Five-types conclusion 4 and §5 step 2: "the positive root `x = (√(1 + 4χ) − 1)/(2χ)`" is the
+  unique positive root only for `χ ≥ 0` (`eq_tipRatio`). For `−1/4 < χ < 0` (the source's table
+  has `χ = −0.001`, `−0.002`) there are two positive roots and the formula gives the smaller one,
+  the first crossing, which is the threshold (`second_root`, `secondOrder_tip`); at `χ = −1/4`
+  the root is double; for `χ < −1/4` the truncated model has no threshold at all
+  (`add_mul_sq_lt_one_of_neg`). "`x < 1` iff `χ > 0`" and "`x → 1` as `χ → 0`" hold as stated.
+* The other identities of this module hold as stated in the source.
+
+Family and connection conclusions.
+* No model family and no connection: real algebra inside the averaged second-order slow flow.
 -/
 
 noncomputable section
@@ -1204,5 +1235,217 @@ corrected threshold exceeds the leading one, `e(0) < 0`, without exception. -/
     0 < √y / √ym - 1 ↔ ym < y := by
   rw [sub_pos, one_lt_div (Real.sqrt_pos.mpr hym)]
   exact Real.sqrt_lt_sqrt_iff hym.le
+
+/-! ## The tongue tip of the second-order slow flow (five-types document, conclusion 4) -/
+
+/-- The tip ratio `x = ε/ε₁ = 2/(1 + √(1 + 4χ))` of the second-order correction: the root of
+`x + χ x² = 1` that the five-types document writes `(√(1 + 4χ) − 1)/(2χ)` (`tipRatio_eq`), with
+the value `1` at `χ = 0` (`tipRatio_zero`). -/
+def tipRatio (χ : ℝ) : ℝ := 2 / (1 + √(1 + 4 * χ))
+
+@[tmio T, powerlib_foundation] private theorem one_add_sqrt_pos (χ : ℝ) :
+    0 < 1 + √(1 + 4 * χ) := by
+  positivity
+
+/-- `x > 0`. -/
+@[tmio T, powerlib_foundation] theorem tipRatio_pos (χ : ℝ) : 0 < tipRatio χ :=
+  div_pos two_pos (one_add_sqrt_pos χ)
+
+/-- `x = 1` at `χ = 0`. -/
+@[tmio T, powerlib_foundation] theorem tipRatio_zero : tipRatio 0 = 1 := by
+  norm_num [tipRatio]
+
+/-- The source's closed form: `x = (√(1 + 4χ) − 1)/(2χ)` for `χ ≠ 0`, `1 + 4χ ≥ 0`. -/
+@[tmio T, powerlib_foundation] theorem tipRatio_eq {χ : ℝ} (hχ : χ ≠ 0) (h : 0 ≤ 1 + 4 * χ) :
+    tipRatio χ = (√(1 + 4 * χ) - 1) / (2 * χ) := by
+  have hs := Real.sq_sqrt h
+  have hp := one_add_sqrt_pos χ
+  rw [tipRatio, div_eq_div_iff hp.ne' (mul_ne_zero two_ne_zero hχ)]
+  linear_combination (-1 : ℝ) * hs
+
+/-- `x + χ x² = 1` at `x = tipRatio χ` (`1 + 4χ ≥ 0`). -/
+@[tmio T, powerlib_foundation] theorem tipRatio_spec {χ : ℝ} (h : 0 ≤ 1 + 4 * χ) :
+    tipRatio χ + χ * tipRatio χ ^ 2 = 1 := by
+  have hs := Real.sq_sqrt h
+  have hp := one_add_sqrt_pos χ
+  rw [tipRatio]
+  generalize √(1 + 4 * χ) = s at hs hp ⊢
+  field_simp
+  linear_combination (-1 : ℝ) * hs
+
+/-- `1 + 2χx = √(1 + 4χ)` at `x = tipRatio χ`. -/
+@[tmio T, powerlib_foundation] private theorem one_add_two_mul_tipRatio {χ : ℝ}
+    (h : 0 ≤ 1 + 4 * χ) : 1 + 2 * χ * tipRatio χ = √(1 + 4 * χ) := by
+  have hs := Real.sq_sqrt h
+  have hp := one_add_sqrt_pos χ
+  rw [tipRatio]
+  generalize √(1 + 4 * χ) = s at hs hp ⊢
+  field_simp
+  linear_combination (-1 : ℝ) * hs
+
+/-- Below the tip the relation is strict: `0 ≤ x < tipRatio χ ⇒ x + χ x² < 1` (`1 + 4χ ≥ 0`). -/
+@[tmio T, powerlib_foundation] theorem add_mul_sq_lt_one {χ x : ℝ} (h : 0 ≤ 1 + 4 * χ)
+    (hx0 : 0 ≤ x) (hx : x < tipRatio χ) : x + χ * x ^ 2 < 1 := by
+  have hspec := tipRatio_spec h
+  have h2 := one_add_two_mul_tipRatio h
+  have hs := Real.sqrt_nonneg (1 + 4 * χ)
+  have hpos : 0 < χ * (x + tipRatio χ) + 1 := by
+    rcases le_or_gt 0 χ with hχ | hχ
+    · have := tipRatio_pos χ
+      positivity
+    · nlinarith
+  nlinarith
+
+/-- For `χ ≥ 0` the tip is the threshold: for `x ≥ 0`, `x + χ x² < 1 ↔ x < tipRatio χ`. -/
+@[tmio T, powerlib_foundation] theorem add_mul_sq_lt_one_iff {χ x : ℝ} (hχ : 0 ≤ χ)
+    (hx0 : 0 ≤ x) : x + χ * x ^ 2 < 1 ↔ x < tipRatio χ := by
+  have h : 0 ≤ 1 + 4 * χ := by linarith
+  refine ⟨fun hlt => ?_, add_mul_sq_lt_one h hx0⟩
+  by_contra hge
+  rw [not_lt] at hge
+  have hspec := tipRatio_spec h
+  have := tipRatio_pos χ
+  nlinarith [mul_nonneg (sub_nonneg.mpr hge)
+    (by positivity : (0 : ℝ) ≤ χ * (x + tipRatio χ) + 1)]
+
+/-- For `χ ≥ 0` the positive root of `x + χ x² = 1` is unique. -/
+@[tmio T, powerlib_foundation] theorem eq_tipRatio {χ x : ℝ} (hχ : 0 ≤ χ) (hx0 : 0 ≤ x)
+    (hx : x + χ * x ^ 2 = 1) : x = tipRatio χ := by
+  rcases lt_trichotomy x (tipRatio χ) with hlt | heq | hgt
+  · exact absurd hx ((add_mul_sq_lt_one_iff hχ hx0).mpr hlt).ne
+  · exact heq
+  · have hspec := tipRatio_spec (show 0 ≤ 1 + 4 * χ by linarith)
+    have := tipRatio_pos χ
+    nlinarith [mul_pos (sub_pos.mpr hgt) (by positivity : (0 : ℝ) < χ * (x + tipRatio χ) + 1)]
+
+/-- For `−1/4 < χ < 0` the root is not unique: `x₊ = 2/(1 − √(1 + 4χ))` is a second positive
+root, above `tipRatio χ`; `tipRatio χ` is the smaller one (the first crossing). -/
+@[tmio T, powerlib_foundation] theorem second_root {χ : ℝ} (h : 0 < 1 + 4 * χ) (hχ : χ < 0) :
+    tipRatio χ < 2 / (1 - √(1 + 4 * χ)) ∧
+      2 / (1 - √(1 + 4 * χ)) + χ * (2 / (1 - √(1 + 4 * χ))) ^ 2 = 1 := by
+  have hs := Real.sq_sqrt h.le
+  have hs0 := Real.sqrt_pos.mpr h
+  have hs1 : √(1 + 4 * χ) < 1 := by
+    rw [Real.sqrt_lt' one_pos]
+    linarith
+  have hd : 0 < 1 - √(1 + 4 * χ) := by linarith
+  refine ⟨?_, ?_⟩
+  · rw [tipRatio]
+    exact div_lt_div_of_pos_left two_pos hd (by linarith)
+  · generalize √(1 + 4 * χ) = s at hs hd ⊢
+    field_simp
+    linear_combination (-1 : ℝ) * hs
+
+/-- For `1 + 4χ < 0` there is no root: `x + χ x² < 1` for every `x`. -/
+@[tmio T, powerlib_foundation] theorem add_mul_sq_lt_one_of_neg {χ : ℝ} (h : 1 + 4 * χ < 0)
+    (x : ℝ) : x + χ * x ^ 2 < 1 := by
+  nlinarith [sq_nonneg (2 * χ * x + 1)]
+
+/-- `x < 1 ↔ χ > 0`. -/
+@[tmio T, powerlib_foundation] theorem tipRatio_lt_one_iff (χ : ℝ) : tipRatio χ < 1 ↔ 0 < χ := by
+  rw [tipRatio, div_lt_one (one_add_sqrt_pos χ)]
+  constructor
+  · intro h
+    have h1 : 1 < √(1 + 4 * χ) := by linarith
+    rw [Real.lt_sqrt zero_le_one] at h1
+    linarith
+  · intro h
+    have h1 : 1 < √(1 + 4 * χ) := by
+      rw [Real.lt_sqrt zero_le_one]
+      linarith
+    linarith
+
+/-- The first-order error: `x − 1 = −4χ/(1 + √(1 + 4χ))²` (`1 + 4χ ≥ 0`). -/
+@[tmio T, powerlib_foundation] theorem tipRatio_sub_one {χ : ℝ} (h : 0 ≤ 1 + 4 * χ) :
+    tipRatio χ - 1 = -(4 * χ) / (1 + √(1 + 4 * χ)) ^ 2 := by
+  have hs := Real.sq_sqrt h
+  have hp := one_add_sqrt_pos χ
+  rw [tipRatio]
+  generalize √(1 + 4 * χ) = s at hs hp ⊢
+  field_simp
+  linear_combination (-1 : ℝ) * hs
+
+/-- `|x − 1| ≤ 4|χ|`: a small `χ` makes the first-order threshold accurate. -/
+@[tmio T, powerlib_foundation] theorem abs_tipRatio_sub_one_le {χ : ℝ} (h : 0 ≤ 1 + 4 * χ) :
+    |tipRatio χ - 1| ≤ 4 * |χ| := by
+  have hp := one_add_sqrt_pos χ
+  have h1 : 1 ≤ (1 + √(1 + 4 * χ)) ^ 2 := by
+    have := Real.sqrt_nonneg (1 + 4 * χ)
+    nlinarith
+  rw [tipRatio_sub_one h, abs_div, abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4),
+    abs_of_pos (by positivity : (0 : ℝ) < (1 + √(1 + 4 * χ)) ^ 2)]
+  exact div_le_self (by positivity) h1
+
+/-- `x → 1` as `χ → 0`. -/
+@[tmio T, powerlib_foundation] theorem tendsto_tipRatio : Tendsto tipRatio (𝓝 0) (𝓝 1) := by
+  have hc : Continuous tipRatio :=
+    continuous_const.div (by fun_prop) fun χ => (one_add_sqrt_pos χ).ne'
+  simpa [tipRatio_zero] using hc.tendsto 0
+
+/-- The growth-rate model `ε|𝒢|/2 + ε² c − σ` in the variables `x = ε/ε₁`, `ε₁ = 2σ/|𝒢|`,
+`χ = ε₁² c/σ`: it is `σ (x + χ x² − 1)`. -/
+@[tmio T, powerlib_foundation] theorem growth_eq {σ G : ℝ} (hσ : σ ≠ 0) (hG : G ≠ 0) (ε c : ℝ) :
+    ε * G / 2 + c * ε ^ 2 - σ =
+      σ * (ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c / σ * (ε / (2 * σ / G)) ^ 2 - 1) := by
+  field_simp
+
+/-- The tongue tip of the second-order slow flow: with `α₀ = σ`, `c_α = c`, `y = ε²` and pump
+`ε𝒢/2`, the slow flow is exponentially stable for every detuning iff `ε|𝒢|/2 + ε² c − σ < 0`
+(the most dangerous detuning is `Δ = −c_ω ε²`). -/
+@[tmio TM, powerlib_foundation] theorem secondOrder_tip_iff {σ c cω ε : ℝ} (hε : 0 ≤ ε)
+    (G : ℂ) :
+    (∀ Δ, Flow.GloballyExponentiallyStable
+        (secondOrderSystem σ c cω Δ (ε ^ 2) ((ε : ℂ) * G / 2)) 0) ↔
+      ε * ‖G‖ / 2 + c * ε ^ 2 - σ < 0 := by
+  have hg : ‖(ε : ℂ) * G / 2‖ ^ 2 = ‖G‖ ^ 2 * ε ^ 2 / 4 := by
+    rw [norm_div, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε, Complex.norm_two]
+    ring
+  have hn : 0 ≤ ε * ‖G‖ / 2 := by positivity
+  simp only [secondOrder_exponentiallyStable_iff _ _ _ hg, damping]
+  constructor
+  · intro h
+    obtain ⟨h1, h2⟩ := h (-(cω * ε ^ 2))
+    rw [neg_add_cancel, zero_pow two_ne_zero, add_zero] at h2
+    nlinarith
+  · intro h Δ
+    refine ⟨by linarith, ?_⟩
+    nlinarith [sq_nonneg (Δ + cω * ε ^ 2)]
+
+/-- The corrected threshold of the five-types document as the tip of the second-order slow
+flow (`σ > 0`, `𝒢 ≠ 0`, `ε₁ = 2σ/|𝒢|`, `χ = ε₁² c/σ`, `1 + 4χ ≥ 0`): below `ε₁ · tipRatio χ`
+it is stable for every detuning, at `ε₁ · tipRatio χ` it is not; for `c ≥ 0` the equivalence
+`(∀ Δ, stable) ↔ ε < ε₁ · tipRatio χ` holds. -/
+@[tmio TM, powerlib_foundation] theorem secondOrder_tip {σ c cω : ℝ} (hσ : 0 < σ) {G : ℂ}
+    (hG : G ≠ 0) (h : 0 ≤ 1 + 4 * ((2 * σ / ‖G‖) ^ 2 * c / σ)) :
+    (∀ ε, 0 ≤ ε → ε < 2 * σ / ‖G‖ * tipRatio ((2 * σ / ‖G‖) ^ 2 * c / σ) →
+        ∀ Δ, Flow.GloballyExponentiallyStable
+          (secondOrderSystem σ c cω Δ (ε ^ 2) ((ε : ℂ) * G / 2)) 0) ∧
+      ¬ (∀ Δ, Flow.GloballyExponentiallyStable (secondOrderSystem σ c cω Δ
+          ((2 * σ / ‖G‖ * tipRatio ((2 * σ / ‖G‖) ^ 2 * c / σ)) ^ 2)
+          (((2 * σ / ‖G‖ * tipRatio ((2 * σ / ‖G‖) ^ 2 * c / σ) : ℝ) : ℂ) * G / 2)) 0) ∧
+      (0 ≤ c → ∀ ε, 0 ≤ ε → ((∀ Δ, Flow.GloballyExponentiallyStable
+          (secondOrderSystem σ c cω Δ (ε ^ 2) ((ε : ℂ) * G / 2)) 0) ↔
+        ε < 2 * σ / ‖G‖ * tipRatio ((2 * σ / ‖G‖) ^ 2 * c / σ))) := by
+  set χ := (2 * σ / ‖G‖) ^ 2 * c / σ
+  have hN : 0 < ‖G‖ := norm_pos_iff.mpr hG
+  have he1 : 0 < 2 * σ / ‖G‖ := by positivity
+  have hx : ∀ ε, ε / (2 * σ / ‖G‖) < tipRatio χ ↔ ε < 2 * σ / ‖G‖ * tipRatio χ := fun ε => by
+    rw [div_lt_iff₀ he1, mul_comm]
+  have hneg : ∀ ε, ε * ‖G‖ / 2 + c * ε ^ 2 - σ < 0 ↔
+      ε / (2 * σ / ‖G‖) + χ * (ε / (2 * σ / ‖G‖)) ^ 2 < 1 := fun ε => by
+    rw [growth_eq hσ.ne' hN.ne' ε c]
+    constructor
+    · intro h'; nlinarith
+    · intro h'; nlinarith
+  refine ⟨fun ε hε hlt => (secondOrder_tip_iff hε G).mpr ((hneg ε).mpr ?_), ?_, ?_⟩
+  · exact add_mul_sq_lt_one h (div_nonneg hε he1.le) ((hx ε).mpr hlt)
+  · have hε : 0 ≤ 2 * σ / ‖G‖ * tipRatio χ := by
+      have := tipRatio_pos χ
+      positivity
+    rw [secondOrder_tip_iff hε G, hneg, mul_div_cancel_left₀ _ he1.ne', tipRatio_spec h]
+    exact lt_irrefl 1
+  · intro hc ε hε
+    have hχ : 0 ≤ χ := by positivity
+    rw [secondOrder_tip_iff hε G, hneg, add_mul_sq_lt_one_iff hχ (div_nonneg hε he1.le), hx]
 
 end powerlib.ParametricResonance

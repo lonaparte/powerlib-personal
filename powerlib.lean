@@ -202,6 +202,7 @@ import theorem.GridTiedConverter.GFM.VSGRow
 import theorem.GridTiedConverter.GFM.StarNetwork
 import theorem.GridTiedConverter.GFM.FiveTypes
 import theorem.GridTiedConverter.GFM.FiveTypesLinks
+import theorem.GridTiedConverter.GFM.FiveTypesConclusions
 import theorem.GridTiedConverter.GFM.VoltageModulation
 import theorem.GridTiedConverter.GFM.VoltageModulationQV
 import theorem.GridTiedConverter.GFM.VoltageModulationNetwork
@@ -359,6 +360,8 @@ import theorem.ParametricResonance.IdenticalNetwork
 import theorem.ParametricResonance.NetworkConclusions
 import theorem.ParametricResonance.CombinationAveraging
 import theorem.ParametricResonance.AnglePump
+import theorem.ParametricResonance.PumpMetrics
+import theorem.ParametricResonance.DissipativeModulation
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
