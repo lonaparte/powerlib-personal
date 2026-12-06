@@ -10,10 +10,10 @@ rotation), and the canonical threshold law `ε_crit = 4 (σ_m/Ω_m)/ĝ_m` inside
 flow. No converter model is fixed here.
 
 Scope.
-* A complex square state matrix `A₀ : Matrix (Fin n) (Fin n) ℂ` (for a real Jacobian,
-  `Linear.complexify A`), a right eigenvector `r` (`A₀ r = λ r`) and a left eigenvector written as
-  a row `u` (`u A₀ = λ u`, `u ⬝ᵥ r = 1`). The source writes the left eigenvector as `l_mᴴ`; here
-  `u = l_mᴴ`, so the source's `l*_{m,i}` is `u i`.
+* A complex square state matrix `A₀ : Matrix ι ι ℂ` on any finite index type `ι` (for a real
+  Jacobian, `Linear.complexify A`), a right eigenvector `r` (`A₀ r = λ r`) and a left eigenvector
+  written as a row `u` (`u A₀ = λ u`, `u ⬝ᵥ r = 1`). The source writes the left eigenvector as
+  `l_mᴴ`; here `u = l_mᴴ`, so the source's `l*_{m,i}` is `u i`.
 * A complex modulation matrix `A₁`; the pump coefficient is `g = u A₁ r̄` (`pump`; `pumpBar` with
   the conjugate mode vector `r̄` given, for complex conjugate coordinates), the element
   weight `w_ik = u_i (A₀)_ik r_k` (`weight`), the element contribution
@@ -42,10 +42,16 @@ Results.
   (`Modal.eigenvalue_deriv_left_of_eventually`).
 * Coordinate independence: `pump_similar` — under a real invertible change of coordinates
   `x ↦ P x` (`A₁ ↦ P A₁ P⁻¹`, `r ↦ P r`, `u ↦ u P⁻¹`) the pump coefficient is unchanged, while
-  single contributions `Γ_ik` are not invariant in general (source §2.3). `pump_rescale`,
+  single contributions `Γ_ik` are not invariant in general (source §2.3). It is the real case of
+  `pumpBar_similar`: the form `u A₁ v` is unchanged by `(Q A₁ Q', u Q', Q v)` for any complex
+  left inverse `Q' Q = 1` (in complex coordinates the conjugate mode vector is transported as
+  `Q r̄`). `pumpBar_smul_smul`, `pump_smul_smul` — `u A₁ v` is bilinear and `u A₁ r̄`
+  sesquilinear in `(u, r)`; `pump_smul_matrix` — both are linear in `A₁`. `pump_rescale`,
   `norm_pump_rescale` — rescaling the eigenvectors `r ↦ c r`, `u ↦ c⁻¹ u` (the normalization
   `u ⬝ᵥ r = 1` is kept) multiplies `g` by the unimodular `c̄/c`: the phase of `g` is a convention
-  (eigenvector phase, pump time origin), its modulus `|g|` is not.
+  (eigenvector phase, pump time origin), its modulus `|g|` is not. The cross coefficients
+  `g_lm = pump A₁ u_l r_m` of two modes and their products `K±` are in
+  `theorem/ParametricResonance/Combination.lean`.
 * Lemma 1: `modulation_eq_zero_of_const`, `contribution_modulation_eq_zero_of_const` — an entry
   of the Jacobian that does not depend on state and input has `(A₁)_ik = 0`, hence `Γ_ik = 0`.
 * Lemma 2: `dotProduct_eq_zero_of_eig` — left and right eigenvectors of distinct eigenvalues are
@@ -79,60 +85,60 @@ namespace powerlib.ParametricResonance.Element
 
 open Matrix Complex Filter Topology ComplexConjugate
 
-variable {n : ℕ}
+variable {ι : Type*}
 
 /-! ## The element decomposition -/
 
 /-- Element weight `w_ik = u_i (A₀)_ik r_k` (`u` the left eigenvector as a row). -/
-def weight (A : Matrix (Fin n) (Fin n) ℂ) (u r : Fin n → ℂ) (i k : Fin n) : ℂ :=
+def weight (A : Matrix ι ι ℂ) (u r : ι → ℂ) (i k : ι) : ℂ :=
   u i * A i k * r k
 
 /-- First-order 2:1 pump coefficient `g = u A₁ r̄`. -/
-def pump (A₁ : Matrix (Fin n) (Fin n) ℂ) (u r : Fin n → ℂ) : ℂ :=
+def pump [Fintype ι] (A₁ : Matrix ι ι ℂ) (u r : ι → ℂ) : ℂ :=
   u ⬝ᵥ (A₁ *ᵥ star r)
 
 /-- The pump coefficient with the conjugate mode vector `r̄` given directly, `g = u A₁ r̄`: in
 complex conjugate coordinates (`(ℓ, ℓ̄)`, `(i, ī)`) the conjugate of a vector of the real state
 space is not `star`. `pump A₁ u r = pumpBar A₁ u (star r)` by definition. -/
-def pumpBar (A₁ : Matrix (Fin n) (Fin n) ℂ) (u rbar : Fin n → ℂ) : ℂ :=
+def pumpBar [Fintype ι] (A₁ : Matrix ι ι ℂ) (u rbar : ι → ℂ) : ℂ :=
   u ⬝ᵥ (A₁ *ᵥ rbar)
 
 /-- Element contribution `Γ_ik = u_i (A₁)_ik r̄_k`. -/
-def contribution (A₁ : Matrix (Fin n) (Fin n) ℂ) (u r : Fin n → ℂ) (i k : Fin n) : ℂ :=
+def contribution (A₁ : Matrix ι ι ℂ) (u r : ι → ℂ) (i k : ι) : ℂ :=
   u i * A₁ i k * star (r k)
 
 /-- Relative modulation `ρ_ik = (A₁)_ik / (A₀)_ik`. -/
-def ratio (A₀ A₁ : Matrix (Fin n) (Fin n) ℂ) (i k : Fin n) : ℂ :=
+def ratio (A₀ A₁ : Matrix ι ι ℂ) (i k : ι) : ℂ :=
   A₁ i k / A₀ i k
 
-@[tmio T, powerlib_foundation] theorem sum_weight (A : Matrix (Fin n) (Fin n) ℂ)
-    (u r : Fin n → ℂ) :
+@[tmio T, powerlib_foundation] theorem sum_weight [Fintype ι] (A : Matrix ι ι ℂ)
+    (u r : ι → ℂ) :
     ∑ i, ∑ k, weight A u r i k = u ⬝ᵥ (A *ᵥ r) := by
   simp only [weight, dotProduct, mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => by ring
 
 /-- The weights of a normalized eigentriple sum to the eigenvalue. -/
-@[tmio T, powerlib_foundation] theorem sum_weight_eq {A : Matrix (Fin n) (Fin n) ℂ}
-    {u r : Fin n → ℂ} {lam : ℂ} (hr : A *ᵥ r = lam • r) (hn : u ⬝ᵥ r = 1) :
+@[tmio T, powerlib_foundation] theorem sum_weight_eq [Fintype ι] {A : Matrix ι ι ℂ}
+    {u r : ι → ℂ} {lam : ℂ} (hr : A *ᵥ r = lam • r) (hn : u ⬝ᵥ r = 1) :
     ∑ i, ∑ k, weight A u r i k = lam := by
   rw [sum_weight, hr, dotProduct_smul, hn, smul_eq_mul, mul_one]
 
-@[tmio T, powerlib_foundation] theorem sum_contribution (A₁ : Matrix (Fin n) (Fin n) ℂ)
-    (u r : Fin n → ℂ) :
+@[tmio T, powerlib_foundation] theorem sum_contribution [Fintype ι] (A₁ : Matrix ι ι ℂ)
+    (u r : ι → ℂ) :
     ∑ i, ∑ k, contribution A₁ u r i k = pump A₁ u r := by
   simp only [contribution, pump, dotProduct, mulVec, Finset.mul_sum, Pi.star_apply]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => by ring
 
 /-- `Γ_ik = ρ_ik (r̄_k / r_k) w_ik` (source (5)). -/
-@[tmio T, powerlib_foundation] theorem contribution_eq (A₀ A₁ : Matrix (Fin n) (Fin n) ℂ)
-    (u r : Fin n → ℂ) {i k : Fin n} (hA : A₀ i k ≠ 0) (hr : r k ≠ 0) :
+@[tmio T, powerlib_foundation] theorem contribution_eq (A₀ A₁ : Matrix ι ι ℂ)
+    (u r : ι → ℂ) {i k : ι} (hA : A₀ i k ≠ 0) (hr : r k ≠ 0) :
     contribution A₁ u r i k = ratio A₀ A₁ i k * (star (r k) / r k) * weight A₀ u r i k := by
   simp only [contribution, ratio, weight]
   field_simp
 
 /-- `|Γ_ik| = |ρ_ik| |w_ik|`. -/
-@[tmio T, powerlib_foundation] theorem norm_contribution (A₀ A₁ : Matrix (Fin n) (Fin n) ℂ)
-    (u r : Fin n → ℂ) {i k : Fin n} (hA : A₀ i k ≠ 0) :
+@[tmio T, powerlib_foundation] theorem norm_contribution (A₀ A₁ : Matrix ι ι ℂ)
+    (u r : ι → ℂ) {i k : ι} (hA : A₀ i k ≠ 0) :
     ‖contribution A₁ u r i k‖ = ‖ratio A₀ A₁ i k‖ * ‖weight A₀ u r i k‖ := by
   have hA' : ‖A₀ i k‖ ≠ 0 := norm_ne_zero_iff.mpr hA
   simp only [contribution, ratio, weight, norm_mul, norm_div, norm_star]
@@ -141,16 +147,16 @@ def ratio (A₀ A₁ : Matrix (Fin n) (Fin n) ℂ) (i k : Fin n) : ℂ :=
 /-! ## The weight as a logarithmic eigenvalue sensitivity -/
 
 /-- The matrix `A` with its entry `(i, k)` scaled by `e^s`. -/
-def scaleEntry (A : Matrix (Fin n) (Fin n) ℂ) (i k : Fin n) (s : ℝ) : Matrix (Fin n) (Fin n) ℂ :=
+def scaleEntry [DecidableEq ι] (A : Matrix ι ι ℂ) (i k : ι) (s : ℝ) : Matrix ι ι ℂ :=
   fun a b => if a = i ∧ b = k then (Real.exp s : ℂ) * A a b else A a b
 
-@[tmio T, powerlib_foundation] theorem scaleEntry_zero (A : Matrix (Fin n) (Fin n) ℂ)
-    (i k : Fin n) : scaleEntry A i k 0 = A := by
+@[tmio T, powerlib_foundation] theorem scaleEntry_zero [DecidableEq ι] (A : Matrix ι ι ℂ)
+    (i k : ι) : scaleEntry A i k 0 = A := by
   funext a b
   simp [scaleEntry]
 
-@[tmio T, powerlib_foundation] theorem hasDerivAt_scaleEntry (A : Matrix (Fin n) (Fin n) ℂ)
-    (i k a b : Fin n) :
+@[tmio T, powerlib_foundation] theorem hasDerivAt_scaleEntry [DecidableEq ι]
+    (A : Matrix ι ι ℂ) (i k a b : ι) :
     HasDerivAt (fun s => scaleEntry A i k s a b) (if a = i ∧ b = k then A a b else 0) 0 := by
   by_cases h : a = i ∧ b = k
   · obtain ⟨rfl, rfl⟩ := h
@@ -162,10 +168,10 @@ def scaleEntry (A : Matrix (Fin n) (Fin n) ℂ) (i k : Fin n) (s : ℝ) : Matrix
 
 /-- `w_ik = ∂λ/∂ln (A₀)_ik`: along a differentiable eigen-branch `(λ(s), v(s))` of the family that
 scales the entry `(i, k)` by `e^s`, `λ'(0) (u ⬝ᵥ v(0)) = w_ik`. -/
-@[tmio T, powerlib_foundation] theorem weight_eq_logDeriv {A : Matrix (Fin n) (Fin n) ℂ}
-    {i k : Fin n} {v : ℝ → Fin n → ℂ} {v' : Fin n → ℂ} {lam : ℝ → ℂ} {lam' : ℂ}
+@[tmio T, powerlib_foundation] theorem weight_eq_logDeriv [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι ℂ} {i k : ι} {v : ℝ → ι → ℂ} {v' : ι → ℂ} {lam : ℝ → ℂ} {lam' : ℂ}
     (hv : ∀ j, HasDerivAt (fun s => v s j) (v' j) 0) (hlam : HasDerivAt lam lam' 0)
-    (heig : ∀ᶠ s in 𝓝 0, scaleEntry A i k s *ᵥ v s = lam s • v s) {u : Fin n → ℂ}
+    (heig : ∀ᶠ s in 𝓝 0, scaleEntry A i k s *ᵥ v s = lam s • v s) {u : ι → ℂ}
     (hu : vecMul u A = lam 0 • u) :
     lam' * (u ⬝ᵥ v 0) = weight A u (v 0) i k := by
   have h := Modal.eigenvalue_deriv_left_of_eventually
@@ -180,32 +186,57 @@ scales the entry `(i, k)` by `e^s`, `λ'(0) (u ⬝ᵥ v(0)) = w_ik`. -/
 
 /-! ## Coordinate independence of the pump coefficient -/
 
+/-- The bilinear form `pumpBar` does not depend on linear coordinates, real or complex: for any
+left inverse `Q' Q = 1`, `pumpBar` of `(Q A₁ Q', u Q', Q v)` equals `pumpBar` of `(A₁, u, v)`.
+In complex coordinates the conjugate mode vector `r̄` is transported as `Q r̄`, not as the
+conjugate of `Q r`. -/
+@[tmio T, powerlib_foundation] theorem pumpBar_similar [Fintype ι] [DecidableEq ι]
+    {Q Q' : Matrix ι ι ℂ} (hQ : Q' * Q = 1) (A₁ : Matrix ι ι ℂ) (u v : ι → ℂ) :
+    pumpBar (Q * A₁ * Q') (vecMul u Q') (Q *ᵥ v) = pumpBar A₁ u v := by
+  rw [pumpBar, pumpBar, ← dotProduct_mulVec, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
+    Matrix.mul_assoc, Matrix.mul_assoc, hQ, Matrix.mul_one, ← Matrix.mul_assoc, hQ,
+    Matrix.one_mul]
+
 /-- The pump coefficient does not depend on real linear coordinates: `g` of `(P A₁ P⁻¹, u P⁻¹, P r)`
-equals `g` of `(A₁, u, r)`. -/
-@[tmio T, powerlib_foundation] theorem pump_similar {P : Matrix (Fin n) (Fin n) ℝ} (hP : IsUnit P)
-    (A₁ : Matrix (Fin n) (Fin n) ℂ) (u r : Fin n → ℂ) :
+equals `g` of `(A₁, u, r)` (`pumpBar_similar`, a real `P` commutes with conjugation). -/
+@[tmio T, powerlib_foundation] theorem pump_similar [Fintype ι] [DecidableEq ι]
+    {P : Matrix ι ι ℝ} (hP : IsUnit P) (A₁ : Matrix ι ι ℂ) (u r : ι → ℂ) :
     pump (Linear.complexify P * A₁ * Linear.complexify P⁻¹) (vecMul u (Linear.complexify P⁻¹))
         (Linear.complexify P *ᵥ r) = pump A₁ u r := by
-  have hinv : Linear.complexify P⁻¹ * Linear.complexify P = 1 := by
-    rw [Linear.complexify, Linear.complexify, ← Matrix.map_mul,
-      Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det P).mp hP)]
-    simp
-  rw [pump, pump, ← Modal.complexify_mulVec_star, ← dotProduct_mulVec, Matrix.mulVec_mulVec,
-    Matrix.mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, hinv, Matrix.mul_one,
-    ← Matrix.mul_assoc, hinv, Matrix.one_mul]
+  have hinv : Linear.complexify P⁻¹ * Linear.complexify P = 1 :=
+    Linear.complexify_mul_eq_one (Matrix.nonsing_inv_mul P ((Matrix.isUnit_iff_isUnit_det P).mp hP))
+  rw [pump, pump, ← Modal.complexify_mulVec_star]
+  exact pumpBar_similar hinv A₁ u (star r)
+
+/-- `pumpBar` is bilinear: `pumpBar A₁ (a u) (b v) = a b · pumpBar A₁ u v`. -/
+@[tmio T, powerlib_foundation] theorem pumpBar_smul_smul [Fintype ι] (A₁ : Matrix ι ι ℂ)
+    (u v : ι → ℂ) (a b : ℂ) : pumpBar A₁ (a • u) (b • v) = a * b * pumpBar A₁ u v := by
+  rw [pumpBar, pumpBar, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
+    smul_eq_mul, mul_assoc]
+
+/-- `pump` is sesquilinear: `pump A₁ (a u) (b r) = a b̄ · pump A₁ u r`. -/
+@[tmio T, powerlib_foundation] theorem pump_smul_smul [Fintype ι] (A₁ : Matrix ι ι ℂ)
+    (u r : ι → ℂ) (a b : ℂ) :
+    pump A₁ (a • u) (b • r) = a * (starRingEnd ℂ) b * pump A₁ u r := by
+  rw [pump, star_smul]
+  exact pumpBar_smul_smul A₁ u (star r) a (star b)
+
+/-- `pump` and `pumpBar` are linear in the modulation matrix: `pump (e A₁) = e · pump A₁`. -/
+@[tmio T, powerlib_foundation] theorem pump_smul_matrix [Fintype ι] (A₁ : Matrix ι ι ℂ)
+    (u r : ι → ℂ) (e : ℂ) :
+    pump (e • A₁) u r = e * pump A₁ u r ∧ pumpBar (e • A₁) u r = e * pumpBar A₁ u r := by
+  refine ⟨?_, ?_⟩ <;> simp only [pump, pumpBar, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
 
 /-- Rescaling the eigenvectors (`r ↦ c r`, `u ↦ c⁻¹ u`) multiplies `g` by `c̄/c`. -/
-@[tmio T, powerlib_foundation] theorem pump_rescale (A₁ : Matrix (Fin n) (Fin n) ℂ)
-    (u r : Fin n → ℂ) (c : ℂ) :
+@[tmio T, powerlib_foundation] theorem pump_rescale [Fintype ι] (A₁ : Matrix ι ι ℂ)
+    (u r : ι → ℂ) (c : ℂ) :
     pump A₁ (c⁻¹ • u) (c • r) = (starRingEnd ℂ) c / c * pump A₁ u r := by
-  rw [pump, pump, star_smul, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
-    smul_eq_mul]
-  rw [show star c = (starRingEnd ℂ) c from rfl]
+  rw [pump_smul_smul]
   ring
 
 /-- The modulus of `g` does not depend on the eigenvector phase (`c ≠ 0`). -/
-@[tmio T, powerlib_foundation] theorem norm_pump_rescale (A₁ : Matrix (Fin n) (Fin n) ℂ)
-    (u r : Fin n → ℂ) {c : ℂ} (hc : c ≠ 0) :
+@[tmio T, powerlib_foundation] theorem norm_pump_rescale [Fintype ι] (A₁ : Matrix ι ι ℂ)
+    (u r : ι → ℂ) {c : ℂ} (hc : c ≠ 0) :
     ‖pump A₁ (c⁻¹ • u) (c • r)‖ = ‖pump A₁ u r‖ := by
   rw [pump_rescale, norm_mul, norm_div, Complex.norm_conj, div_self (norm_ne_zero_iff.mpr hc),
     one_mul]
@@ -216,12 +247,12 @@ equals `g` of `(A₁, u, r)`. -/
 map along the complex direction `d = d_r + j d_i` (source (3): `A₁ = Σ_l ∂A/∂x_l z_l + G û`, with
 `p = (x₀, u₀)` and `d = (z⁽¹⁾, û)`). -/
 def modulation {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (A : E → Matrix (Fin n) (Fin n) ℝ) (p dr di : E) : Matrix (Fin n) (Fin n) ℂ :=
+    (A : E → Matrix ι ι ℝ) (p dr di : E) : Matrix ι ι ℂ :=
   fun a b => (fderiv ℝ (fun q => A q a b) p dr : ℂ) + I * (fderiv ℝ (fun q => A q a b) p di : ℂ)
 
 /-- Lemma 1: an entry that does not depend on state and input is not modulated. -/
 @[tmio T, powerlib_foundation] theorem modulation_eq_zero_of_const {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {A : E → Matrix (Fin n) (Fin n) ℝ} {i k : Fin n}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {A : E → Matrix ι ι ℝ} {i k : ι}
     {c : ℝ} (hc : ∀ q, A q i k = c) (p dr di : E) :
     modulation A p dr di i k = 0 := by
   have : (fun q => A q i k) = fun _ => c := funext hc
@@ -229,8 +260,8 @@ def modulation {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Lemma 1: a constant element contributes nothing to the pump coefficient. -/
 @[tmio T, powerlib_foundation] theorem contribution_modulation_eq_zero_of_const {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {A : E → Matrix (Fin n) (Fin n) ℝ} {i k : Fin n}
-    {c : ℝ} (hc : ∀ q, A q i k = c) (p dr di : E) (u r : Fin n → ℂ) :
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {A : E → Matrix ι ι ℝ} {i k : ι}
+    {c : ℝ} (hc : ∀ q, A q i k = c) (p dr di : E) (u r : ι → ℂ) :
     contribution (modulation A p dr di) u r i k = 0 := by
   simp [contribution, modulation_eq_zero_of_const hc]
 
@@ -238,7 +269,7 @@ def modulation {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Left and right eigenvectors of distinct eigenvalues are orthogonal: `u A = μ u`, `A r = ν r`,
 `μ ≠ ν` give `u ⬝ᵥ r = 0` (any finite index type). -/
-@[tmio T, powerlib_foundation] theorem dotProduct_eq_zero_of_eig {ι : Type*} [Fintype ι]
+@[tmio T, powerlib_foundation] theorem dotProduct_eq_zero_of_eig [Fintype ι]
     {A : Matrix ι ι ℂ} {u r : ι → ℂ} {μ ν : ℂ} (hu : u ᵥ* A = μ • u) (hr : A *ᵥ r = ν • r)
     (h : μ ≠ ν) : u ⬝ᵥ r = 0 := by
   have h1 : u ⬝ᵥ (A *ᵥ r) = ν * (u ⬝ᵥ r) := by rw [hr, dotProduct_smul, smul_eq_mul]
@@ -249,7 +280,7 @@ def modulation {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- For a real state matrix and a non-real eigenvalue, the left eigenvector of `λ` annihilates the
 right eigenvector of `λ̄`: `u ⬝ᵥ r̄ = 0` (any finite index type). -/
-@[tmio T, powerlib_foundation] theorem dotProduct_star_eq_zero {ι : Type*} [Fintype ι]
+@[tmio T, powerlib_foundation] theorem dotProduct_star_eq_zero [Fintype ι]
     {A : Matrix ι ι ℝ} {lam : ℂ} {u r : ι → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
     (hu : vecMul u (Linear.complexify A) = lam • u) (hlam : lam.im ≠ 0) :
     u ⬝ᵥ star r = 0 := by
@@ -262,8 +293,8 @@ right eigenvector of `λ̄`: `u ⬝ᵥ r̄ = 0` (any finite index type). -/
   linarith
 
 /-- Lemma 2: `A₁ = c A₀` (real `A₀`, non-real eigenvalue) gives `g = 0`. -/
-@[tmio T, powerlib_foundation] theorem pump_smul_eq_zero {A : Matrix (Fin n) (Fin n) ℝ}
-    {lam : ℂ} {u r : Fin n → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
+@[tmio T, powerlib_foundation] theorem pump_smul_eq_zero [Fintype ι] {A : Matrix ι ι ℝ}
+    {lam : ℂ} {u r : ι → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
     (hu : vecMul u (Linear.complexify A) = lam • u) (hlam : lam.im ≠ 0) (c : ℂ) :
     pump (c • Linear.complexify A) u r = 0 := by
   rw [pump, smul_mulVec, dotProduct_smul, dotProduct_mulVec, hu, smul_dotProduct,
@@ -281,9 +312,9 @@ right eigenvector of `λ̄`: `u ⬝ᵥ r̄ = 0` (any finite index type). -/
 /-! ## Lemma 3: pure rotation -/
 
 /-- Lemma 3: `A₁ = z [J, A₀]` gives `g = z (λ̄ − λ) (u ⬝ᵥ J r̄)`. -/
-@[tmio T, powerlib_foundation] theorem pump_commutator {A : Matrix (Fin n) (Fin n) ℝ}
-    {lam : ℂ} {u r : Fin n → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
-    (hu : vecMul u (Linear.complexify A) = lam • u) (J : Matrix (Fin n) (Fin n) ℂ) (z : ℂ) :
+@[tmio T, powerlib_foundation] theorem pump_commutator [Fintype ι] {A : Matrix ι ι ℝ}
+    {lam : ℂ} {u r : ι → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
+    (hu : vecMul u (Linear.complexify A) = lam • u) (J : Matrix ι ι ℂ) (z : ℂ) :
     pump (z • (J * Linear.complexify A - Linear.complexify A * J)) u r =
       z * (conj lam - lam) * (u ⬝ᵥ (J *ᵥ star r)) := by
   have h1 : u ⬝ᵥ ((J * Linear.complexify A) *ᵥ star r) = conj lam * (u ⬝ᵥ (J *ᵥ star r)) := by
@@ -296,9 +327,9 @@ right eigenvector of `λ̄`: `u ⬝ᵥ r̄ = 0` (any finite index type). -/
   ring
 
 /-- Lemma 3 for `λ = −σ + jΩ`: `g = −2jΩ z (u ⬝ᵥ J r̄)` (source (6)). -/
-@[tmio T, powerlib_foundation] theorem pump_commutator_eq {A : Matrix (Fin n) (Fin n) ℝ}
-    {lam : ℂ} {u r : Fin n → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
-    (hu : vecMul u (Linear.complexify A) = lam • u) (J : Matrix (Fin n) (Fin n) ℂ) (z : ℂ) :
+@[tmio T, powerlib_foundation] theorem pump_commutator_eq [Fintype ι] {A : Matrix ι ι ℝ}
+    {lam : ℂ} {u r : ι → ℂ} (hr : Linear.complexify A *ᵥ r = lam • r)
+    (hu : vecMul u (Linear.complexify A) = lam • u) (J : Matrix ι ι ℂ) (z : ℂ) :
     pump (z • (J * Linear.complexify A - Linear.complexify A * J)) u r =
       -2 * I * (lam.im : ℂ) * z * (u ⬝ᵥ (J *ᵥ star r)) := by
   rw [pump_commutator hr hu, ← neg_sub, Complex.sub_conj]
