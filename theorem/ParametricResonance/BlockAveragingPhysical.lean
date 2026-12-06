@@ -30,9 +30,11 @@ trajectory, `g_m = l_mᴴ A₁ r_m*`, first-order averaging, `σ_m`, `Δ_m`), [8
 Results.
 * `modReal_conj`, `conjAlgEquiv`, `transition_conj`, `spectrum_conj`, `expS_conj` — a constant
   real similarity conjugates the modulation, the transition matrix (`Periodic.transition_frame`),
-  the Floquet multipliers (`AlgEquiv.spectrum_eq`) and the matrix exponential
-  (`NormedSpace.map_exp`); `pump_conj`, `shift_conj` — `g = u A₁ r̄` and
-  `λ₁ = u A₀' r = a + jb` in physical coordinates (`physLeft`, `physRight`).
+  the Floquet multipliers (`AlgEquiv.spectrum_eq`) and the matrix exponential (`exp_conj`:
+  `e^{P B Q} = P e^B Q` for rectangular `P Q = I`, `Q P = I` over any `RCLike` field, from
+  `NormedSpace.map_exp`; also used for complex modal coordinates in `CombinationAveraging`);
+  `pump_conj`, `shift_conj` — `g = u A₁ r̄` and `λ₁ = u A₀' r = a + jb` in physical coordinates
+  (`physLeft`, `physRight`).
 * `physJ`, `physJ_eq`, `modal_remainder`, `spectrum_monodromy_physJ`, `physical_stable`,
   `physical_unstable` — the criterion in physical coordinates, from
   `BlockAveraging.averagingN_stable`, `averagingN_unstable` with `s = d = 0`, `B = Q A₀' P`.
@@ -150,8 +152,20 @@ solves `Ẏ = P F Q Y` (`Periodic.transition_frame` with the zero standard form)
   rw [Matrix.map_mul, Matrix.map_mul]
   exact AlgEquiv.spectrum_eq (conjAlgEquiv hPQc hQPc) _
 
+/-- Conjugation by rectangular `P`, `Q` with `P Q = I`, `Q P = I` commutes with the matrix
+exponential over any `RCLike` field: `e^{P B Q} = P e^B Q` (`NormedSpace.map_exp` along
+`conjAlgEquiv`). -/
+@[tmio T, powerlib_foundation] theorem exp_conj {K V W : Type*} [RCLike K] [Fintype V]
+    [DecidableEq V] [Fintype W] [DecidableEq W] {P : Matrix V W K} {Q : Matrix W V K}
+    (hPQ : P * Q = 1) (hQP : Q * P = 1) (B : Matrix W W K) :
+    NormedSpace.exp (P * B * Q) = P * NormedSpace.exp B * Q := by
+  have hc : Continuous (conjAlgEquiv hPQ hQP) := by
+    show Continuous fun M => P * M * Q
+    exact (continuous_const.matrix_mul continuous_id).matrix_mul continuous_const
+  exact (NormedSpace.map_exp (conjAlgEquiv hPQ hQP) hc B).symm
+
 /-- A constant real similarity conjugates the matrix exponential: `Q A P = B` gives
-`e^{tA} = P e^{tB} Q` (`NormedSpace.map_exp` along `conjAlgEquiv`). -/
+`e^{tA} = P e^{tB} Q` (`exp_conj`). -/
 @[tmio T, powerlib_foundation] theorem expS_conj {P : Matrix X (Fin 2 ⊕ Y) ℝ}
     {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1) {A : Matrix X X ℝ}
     {B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hA : Q * A * P = B) (t : ℝ) :
@@ -159,13 +173,9 @@ solves `Ẏ = P F Q Y` (`Periodic.transition_frame` with the zero standard form)
   have hA' : A = P * B * Q := by
     rw [← hA, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hPQ, Matrix.one_mul, Matrix.mul_assoc,
       hPQ, Matrix.mul_one]
-  have hc : Continuous (conjAlgEquiv hPQ hQP) := by
-    show Continuous fun M => P * M * Q
-    exact (continuous_const.matrix_mul continuous_id).matrix_mul continuous_const
-  have h := NormedSpace.map_exp (conjAlgEquiv hPQ hQP) hc (t • B)
-  rw [map_smul] at h
-  rw [expS, expS, hA']
-  exact h.symm
+  rw [expS, expS, hA', show t • (P * B * Q) = P * (t • B) * Q by
+    rw [Matrix.mul_smul, Matrix.smul_mul]]
+  exact exp_conj hPQ hQP _
 
 /-- The physical left eigenvector `u = (ℓ, 0) Q` of the critical pair. -/
 def physLeft (Q : Matrix (Fin 2 ⊕ Y) X ℝ) : X → ℂ :=

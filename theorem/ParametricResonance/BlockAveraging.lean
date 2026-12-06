@@ -46,12 +46,19 @@ Results.
   `block_stable_spec`, `block_unstable_spec` — the conclusions of `block_stable` and
   `block_unstable` under `ρ(E) < 1`; `spectralRadius_lt_one_of_norm` — the earlier norm
   condition is a special case.
+* `cluster_stable` — the complex cluster estimate: for a Hurwitz `2 × 2` complex `S̄`, every
+  eigenvalue `μ` of a block matrix `[[P, Q], [R, S]]` with `P = c(I + εT S̄) + O(ε²)` (`|c| = 1`),
+  `Q, R = O(ε)` and a resolvent bound `‖w‖ ≤ K‖(μ − S)w‖` satisfies `|μ| < 1` for all small
+  `ε > 0` (the pseudo-eigenvalue `ν = (μ − c)/(cεT)` of `S̄`: `det_norm_le`, `quad_lower` for
+  complex coefficients, `norm_eps_mul_sub_one_lt`); it is shared with the combination resonances
+  (`CombinationAveraging`, `c = e^{jα₁T}`).
 * `block_stable` — eigenvalues of such block matrices with `M_slow` Hurwitz lie inside the unit
-  circle (`stable_part_le`, `pseudo_eig`, `det_norm_le`, `quad_lower`, `entry_smul_one_add_le`,
-  `norm_eps_mul_sub_one_lt`, `Averaging.det_smul_one_add`, `LTI.norm_map_algebraMap`).
+  circle: `cluster_stable` at `c = −1` with the resolvent bound `2/(1 − q)` of `‖S‖ ≤ q + O(ε)`
+  (`Criteria.quadratic_roots_re_neg_iff`, `LTI.norm_map_algebraMap`); `stable_part_le`.
 * `block_unstable` — with `det M_slow < 0` there is a real eigenvalue below `−1` (Schur
-  complement `schur_estimate`, `opNorm_le_of_mulVec`, `inv_norm_le`, `Averaging.det_add_sub_le`,
-  intermediate values `exists_zero_of_mul_neg`, `continuous_det_sub`, `det_sub_same_sign`).
+  complement `schur_estimate`, `opNorm_le_of_mulVec` (any normed field), `inv_norm_le`,
+  `Averaging.det_add_sub_le`, intermediate values `exists_zero_of_mul_neg`, `continuous_det_sub`,
+  `det_sub_same_sign`).
 * `commPart`, `rot_conj`, `integral_rot_conj` — `R(−θ) B R(θ) = C + cos 2θ N + sin 2θ NJ`; over one
   period only the commuting part `C = a I + b J` survives; `shiftRe`, `shiftIm`.
 * Frame: `Ψ(t) = diag(R(ωt/2), e^{tA_s})` (`Psi`, `PsiInv`, `expS_mul_neg`, `psi_mul_inv`,
@@ -66,7 +73,8 @@ Results.
 * `monodromy_blocks_of_frame` — for any continuous bounded standard form `ε(F + εG_ε)` whose frame
   maps the monodromy to `diag(−I, E)` times its own, the monodromy is `[[P, Q], [R, S]]` with
   `P = −(I + εT F̄₁₁) + O(ε²)`, `Q, R = O(ε)`, `S = E + O(ε)` (`Averaging.monodromy_expansion_pert`,
-  `norm_submatrix_le`, `norm_toBlocks_le`); `monodromy_blocks` — the instance for `fullN`,
+  `norm_submatrix_le`, `norm_toBlocks_le`, for matrices over any seminormed group);
+  `monodromy_blocks` — the instance for `fullN`,
   `E = e^{TA_s}`.
 * `averagingN_stable`, `averagingN_unstable` — `s − a > 0`, `|g/2|² < (s − a)² + (d − b)²` give
   all Floquet multipliers inside the unit circle; `(s − a)² + (d − b)² < |g/2|²` gives Floquet
@@ -91,38 +99,27 @@ open TwoToOne (modReal stdForm left right)
 
 /-! ### A lower bound for a quadratic with roots in the right half plane -/
 
-/-- If `a < 0 < b`, both roots of `ν² + aν + b` have positive real part, so `|ν² + aν + b|` is
-bounded below on a half plane `Re ν ≤ c`. -/
-@[tmio T, powerlib_foundation] theorem quad_lower {a b : ℝ} (ha : a < 0) (hb : 0 < b) :
+/-- If both roots of `ν² + aν + b` have positive real part, `|ν² + aν + b|` is bounded below on a
+half plane `Re ν ≤ c`. -/
+@[tmio T, powerlib_foundation] theorem quad_lower {a b : ℂ}
+    (h : ∀ z : ℂ, z ^ 2 + a * z + b = 0 → 0 < z.re) :
     ∃ c > 0, ∀ ν : ℂ, ν.re ≤ c → c ^ 2 ≤ ‖ν ^ 2 + a * ν + b‖ := by
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_eq_mul_self ((a : ℂ) ^ 2 - 4 * b)
-  have hre : (z * z).re = a ^ 2 - 4 * b := by rw [← hz]; simp [pow_two]
-  have him : (z * z).im = 0 := by rw [← hz]; simp [pow_two]
-  simp only [mul_re, mul_im] at hre him
-  have hzre : |z.re| < -a := by
-    have h2 : z.re * z.im = 0 := by linarith
-    rcases mul_eq_zero.mp h2 with h | h
-    · rw [h, abs_zero]; linarith
-    · rw [h] at hre
-      have : z.re ^ 2 < (-a) ^ 2 := by nlinarith
-      exact abs_lt_of_sq_lt_sq this (by linarith)
-  set r1 := (-a + z.re) / 2
-  set r2 := (-a - z.re) / 2
-  have hr1 : 0 < r1 := by simp only [r1]; linarith [neg_abs_le z.re]
-  have hr2 : 0 < r2 := by simp only [r2]; linarith [le_abs_self z.re]
+  obtain ⟨z, hz⟩ := IsAlgClosed.exists_eq_mul_self (a ^ 2 - 4 * b)
+  have hr1 := h ((-a + z) / 2) (by linear_combination (-1 / 4 : ℂ) * hz)
+  have hr2 := h ((-a - z) / 2) (by linear_combination (-1 / 4 : ℂ) * hz)
+  set r1 := ((-a + z) / 2).re
+  set r2 := ((-a - z) / 2).re
   refine ⟨min r1 r2 / 2, by positivity, fun ν hν => ?_⟩
   have hfac : ν ^ 2 + a * ν + b = (ν - (-a + z) / 2) * (ν - (-a - z) / 2) := by
     linear_combination (-1 / 4 : ℂ) * hz
   rw [hfac, norm_mul]
   have h1 : min r1 r2 / 2 ≤ ‖ν - (-a + z) / 2‖ := by
     refine le_trans ?_ (Complex.abs_re_le_norm _)
-    have : (ν - (-a + z) / 2).re = ν.re - r1 := by simp [r1]
-    rw [this, abs_sub_comm, abs_of_pos (by linarith [min_le_left r1 r2])]
+    rw [sub_re, abs_sub_comm, abs_of_pos (by linarith [min_le_left r1 r2])]
     linarith [min_le_left r1 r2]
   have h2 : min r1 r2 / 2 ≤ ‖ν - (-a - z) / 2‖ := by
     refine le_trans ?_ (Complex.abs_re_le_norm _)
-    have : (ν - (-a - z) / 2).re = ν.re - r2 := by simp [r2]
-    rw [this, abs_sub_comm, abs_of_pos (by linarith [min_le_right r1 r2])]
+    rw [sub_re, abs_sub_comm, abs_of_pos (by linarith [min_le_right r1 r2])]
     linarith [min_le_right r1 r2]
   rw [pow_two]
   exact mul_le_mul h1 h2 (by positivity) (norm_nonneg _)
@@ -193,99 +190,70 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
   rw [not_lt] at h'
   nlinarith [h', norm_nonneg ((ε : ℂ) * ν - 1)]
 
-@[tmio T, powerlib_foundation] theorem entry_smul_one_add_le (ν : ℂ) {T : ℝ} (hT : 0 ≤ T)
-    (Ms : Matrix (Fin 2) (Fin 2) ℝ) (i j : Fin 2) :
-    ‖(ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) + (T : ℂ) • Ms.map (algebraMap ℝ ℂ)) i j‖ ≤
-      ‖ν‖ + T * ‖Ms‖ := by
-  simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply, smul_eq_mul]
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-  · rw [norm_mul]
-    have : ‖(1 : Matrix (Fin 2) (Fin 2) ℂ) i j‖ ≤ 1 := by
-      rw [Matrix.one_apply]; split_ifs <;> simp
-    nlinarith [norm_nonneg ν, norm_nonneg ((1 : Matrix (Fin 2) (Fin 2) ℂ) i j)]
-  · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hT]
-    simp only [Complex.coe_algebraMap, Complex.norm_real, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (by simpa using LTI.entry_le_opNorm Ms i j) hT
-
-/-- From an `O(ε²)` approximate eigenvector of `−(I + εT M)` to the pseudo-eigenvalue
-`ν = (1 + μ)/ε` of `−T M`. -/
-@[tmio T, powerlib_foundation] theorem pseudo_eig {μ : ℂ} {vc : Fin 2 → ℂ}
-    {Ms : Matrix (Fin 2) (Fin 2) ℝ}
-    {ε T K : ℝ} (hε : 0 < ε)
-    (h : ‖(1 + μ) • vc + ((ε * T : ℝ) : ℂ) • (Ms.map (algebraMap ℝ ℂ) *ᵥ vc)‖ ≤ K * ε ^ 2 * ‖vc‖) :
-    ‖((1 + μ) / ε) • vc + (T : ℂ) • (Ms.map (algebraMap ℝ ℂ) *ᵥ vc)‖ ≤ K * ε * ‖vc‖ := by
-  have hεc : (ε : ℂ) ≠ 0 := by exact_mod_cast hε.ne'
-  have heq : ((1 + μ) / ε) • vc + (T : ℂ) • (Ms.map (algebraMap ℝ ℂ) *ᵥ vc) =
-      ((ε : ℂ)⁻¹) • ((1 + μ) • vc + ((ε * T : ℝ) : ℂ) • (Ms.map (algebraMap ℝ ℂ) *ᵥ vc)) := by
-    rw [smul_add, smul_smul, smul_smul]
-    congr 2
-    · field_simp
-    · push_cast; field_simp
-  rw [heq, norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hε.le,
-    inv_mul_le_iff₀ hε]
-  nlinarith [h]
-
-/-- A block matrix `[[P, Q], [R, S]]` with `P = −(I + εT M) + O(ε²)`, `Q, R = O(ε)`,
-`‖S‖ ≤ q + O(ε)`, `q < 1`, and `M` Hurwitz (`tr M < 0 < det M`) has every eigenvalue inside the
-unit circle for all small `ε > 0`. -/
-@[tmio T, powerlib_foundation] theorem block_stable {T : ℝ} (hT : 0 < T)
-    {Ms : Matrix (Fin 2) (Fin 2) ℝ} (htr : Ms.trace < 0) (hdet : 0 < Ms.det) {C q : ℝ}
-    (hC : 0 ≤ C) (hq : q < 1) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ)
-      (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
-      ‖P + 1 + (ε * T) • Ms‖ ≤ C * ε ^ 2 → ‖Q‖ ≤ C * ε → ‖R‖ ≤ C * ε → ‖S‖ ≤ q + C * ε →
-      ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (fromBlocks P Q R S).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  obtain ⟨c, hc, hquad⟩ := quad_lower (a := T * Ms.trace) (b := T ^ 2 * Ms.det)
-    (mul_neg_of_pos_of_neg hT htr) (by positivity)
-  obtain ⟨m, hm⟩ : ∃ m, m = ‖Ms‖ := ⟨_, rfl⟩
+/-- Cluster stability: a block matrix `[[P, Q], [R, S]]` (complex, `S` on any `Z`) with
+`P = c(I + εT M) + O(ε²)`, `|c| = 1`, `Q, R = O(ε)` and `M` Hurwitz (every root of
+`det(ν − M)` has `Re ν < 0`) has no eigenvalue `μ` with `|μ| ≥ 1` at which `‖w‖ ≤ K ‖(μ − S) w‖`,
+for all small `ε > 0`: the pseudo-eigenvalue `ν = (μ − c)/(cε)` of `T M` is bounded, a root of
+`det(ν − T M)` up to `O(ε)` (`det_norm_le`), hence `Re ν < −c₀` (`quad_lower`) and
+`|μ| = |1 + εν| < 1` (`norm_eps_mul_sub_one_lt`). With `c = −1` this is `block_stable`; with
+`c = e^{jΩT}` it is the combination cluster of `CombinationAveraging`. -/
+@[tmio T, powerlib_foundation] theorem cluster_stable {Z : Type*} [Fintype Z] [DecidableEq Z]
+    {T : ℝ} (hT : 0 < T) {Sl : Matrix (Fin 2) (Fin 2) ℂ}
+    (hSl : ∀ ν : ℂ, (ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) - Sl).det = 0 → ν.re < 0) {C K : ℝ}
+    (hC : 0 ≤ C) (hK : 0 ≤ K) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ c : ℂ, ‖c‖ = 1 → ∀ (P : Matrix (Fin 2) (Fin 2) ℂ)
+      (Q : Matrix (Fin 2) Z ℂ) (R : Matrix Z (Fin 2) ℂ) (S : Matrix Z Z ℂ),
+      ‖P - c • (1 + ((ε * T : ℝ) : ℂ) • Sl)‖ ≤ C * ε ^ 2 → ‖Q‖ ≤ C * ε → ‖R‖ ≤ C * ε →
+      ∀ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 → fromBlocks P Q R S *ᵥ v = μ • v →
+      (∀ w : Z → ℂ, ‖w‖ ≤ K * ‖(μ • (1 : Matrix Z Z ℂ) - S) *ᵥ w‖) → ‖μ‖ < 1 := by
+  obtain ⟨c0, hc0, hquad⟩ := quad_lower (a := (T : ℂ) * Sl.trace)
+    (b := (T : ℂ) ^ 2 * Sl.det) fun z hz => by
+      have hTc : (T : ℂ) ≠ 0 := by exact_mod_cast hT.ne'
+      have h := hSl (-z / T) (by
+        rw [det_fin_two]
+        rw [trace_fin_two, det_fin_two] at hz
+        simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
+        simp only [Fin.isValue, ↓reduceIte, mul_one, Fin.reduceEq, mul_zero, zero_sub]
+        field_simp
+        linear_combination hz)
+      rw [Complex.div_ofReal_re, neg_re, neg_div, neg_lt_zero] at h
+      exact (div_pos_iff_of_pos_right hT).mp h
+  obtain ⟨m, hm⟩ : ∃ m, m = ‖Sl‖ := ⟨_, rfl⟩
   have hm0 : 0 ≤ m := hm ▸ norm_nonneg _
-  obtain ⟨K2, hK2⟩ : ∃ K2, K2 = 2 * C ^ 2 / (1 - q) + C := ⟨_, rfl⟩
-  have hK20 : 0 ≤ K2 := by
-    have : 0 < 1 - q := by linarith
-    rw [hK2]; positivity
+  obtain ⟨K2, hK2⟩ : ∃ K2, K2 = C + K * C ^ 2 := ⟨_, rfl⟩
+  have hK20 : 0 ≤ K2 := by rw [hK2]; positivity
   obtain ⟨L, hL⟩ : ∃ L, L = T * m + K2 := ⟨_, rfl⟩
   have hL0 : 0 ≤ L := by rw [hL]; positivity
   obtain ⟨D, hD⟩ : ∃ D, D = 2 * (L + T * m) * K2 := ⟨_, rfl⟩
   have hD0 : 0 ≤ D := by rw [hD]; positivity
-  obtain ⟨ε0, hε0⟩ : ∃ ε0, ε0 = min 1 (min ((1 - q) / (2 * (C + 1)))
-      (min (c ^ 2 / (D + 1)) (c / (L ^ 2 + 1)))) := ⟨_, rfl⟩
+  obtain ⟨ε0, hε0⟩ : ∃ ε0, ε0 = min 1 (min (c0 ^ 2 / (D + 1)) (c0 / (L ^ 2 + 1))) :=
+    ⟨_, rfl⟩
   have hε0pos : 0 < ε0 := by
-    have : 0 < 1 - q := by linarith
-    rw [hε0]
-    refine lt_min one_pos (lt_min (by positivity) (lt_min (by positivity) (by positivity)))
+    rw [hε0]; exact lt_min one_pos (lt_min (by positivity) (by positivity))
   filter_upwards [Ioo_mem_nhdsGT hε0pos] with ε ⟨hε, hεlt⟩
   rw [hε0] at hεlt
   have hε1 : ε ≤ 1 := (hεlt.trans_le (min_le_left _ _)).le
-  have hεq : ε ≤ (1 - q) / (2 * (C + 1)) :=
+  have hεD : ε ≤ c0 ^ 2 / (D + 1) :=
     (hεlt.trans_le ((min_le_right _ _).trans (min_le_left _ _))).le
-  have hεD : ε ≤ c ^ 2 / (D + 1) :=
-    (hεlt.trans_le ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))).le
-  have hεL : ε ≤ c / (L ^ 2 + 1) :=
-    (hεlt.trans_le ((min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))).le
+  have hεL : ε ≤ c0 / (L ^ 2 + 1) :=
+    (hεlt.trans_le ((min_le_right _ _).trans (min_le_right _ _))).le
   clear hε0 hεlt
-  have hCε : C * ε ≤ (1 - q) / 2 := by
-    have h := mul_le_mul_of_nonneg_left hεq (by linarith : (0 : ℝ) ≤ C + 1)
-    rw [mul_div_assoc', show (C + 1) * (1 - q) / (2 * (C + 1)) = (1 - q) / 2 by field_simp] at h
-    nlinarith
-  intro P Q R S hP hQ hR hS μ v hv heq
-  by_contra hμ
-  rw [not_lt] at hμ
-  have hq' : 0 < 1 - q := by linarith
+  intro c hc P Q R S hP hQ hR μ v hv heq hres
   obtain ⟨vc, hvc⟩ : ∃ vc : Fin 2 → ℂ, vc = v ∘ Sum.inl := ⟨_, rfl⟩
-  obtain ⟨vs, hvs⟩ : ∃ vs : Y → ℂ, vs = v ∘ Sum.inr := ⟨_, rfl⟩
-  rw [fromBlocks_map, fromBlocks_mulVec] at heq
-  have e1 : P.map (algebraMap ℝ ℂ) *ᵥ vc + Q.map (algebraMap ℝ ℂ) *ᵥ vs = μ • vc :=
+  obtain ⟨vs, hvs⟩ : ∃ vs : Z → ℂ, vs = v ∘ Sum.inr := ⟨_, rfl⟩
+  rw [fromBlocks_mulVec] at heq
+  have e1 : P *ᵥ vc + Q *ᵥ vs = μ • vc :=
     funext fun i => by have := congrFun heq (Sum.inl i); simpa [hvc, hvs] using this
-  have e2 : R.map (algebraMap ℝ ℂ) *ᵥ vc + S.map (algebraMap ℝ ℂ) *ᵥ vs = μ • vs :=
+  have e2 : R *ᵥ vc + S *ᵥ vs = μ • vs :=
     funext fun y => by have := congrFun heq (Sum.inr y); simpa [hvc, hvs] using this
-  have hvsb : ‖vs‖ ≤ 2 * C / (1 - q) * ε * ‖vc‖ := by
-    have h := stable_part_le (a := C * ε) (b := q + C * ε) e2 hμ
-      (by rw [LTI.norm_map_algebraMap]; exact hR) (by rw [LTI.norm_map_algebraMap]; exact hS)
-    have h2 : (1 - q) / 2 * ‖vs‖ ≤ C * ε * ‖vc‖ := by nlinarith [norm_nonneg vs]
-    rw [show 2 * C / (1 - q) * ε * ‖vc‖ = (C * ε * ‖vc‖) / ((1 - q) / 2) by field_simp,
-      le_div_iff₀ (by positivity)]
-    linarith
+  have hvsb : ‖vs‖ ≤ K * C * ε * ‖vc‖ := by
+    have h1 : (μ • (1 : Matrix Z Z ℂ) - S) *ᵥ vs = R *ᵥ vc := by
+      rw [sub_mulVec, smul_mulVec, one_mulVec, ← e2]; abel
+    refine (hres vs).trans ?_
+    rw [h1, mul_assoc, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ((linfty_opNorm_mulVec _ _).trans ?_) hK
+    rw [← mul_assoc]
+    exact mul_le_mul_of_nonneg_right hR (norm_nonneg _)
   have hvc0 : vc ≠ 0 := by
     intro h
     apply hv
@@ -296,100 +264,161 @@ unit circle for all small `ε > 0`. -/
     | inl i => simpa [hvc] using congrFun h i
     | inr y => simpa [hvs] using congrFun hvs0 y
   have hvcpos : 0 < ‖vc‖ := norm_pos_iff.mpr hvc0
-  have hkey : ‖(1 + μ) • vc + ((ε * T : ℝ) : ℂ) • (Ms.map (algebraMap ℝ ℂ) *ᵥ vc)‖ ≤
-      K2 * ε ^ 2 * ‖vc‖ := by
-    have hE : (P + 1 + (ε * T) • Ms).map (algebraMap ℝ ℂ) =
-        P.map (algebraMap ℝ ℂ) + 1 + ((ε * T : ℝ) : ℂ) • Ms.map (algebraMap ℝ ℂ) := by
-      ext i j
-      simp only [Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply]
-      split_ifs <;> simp
-    have key : (1 + μ) • vc + ((ε * T : ℝ) : ℂ) • (Ms.map (algebraMap ℝ ℂ) *ᵥ vc) =
-        (P + 1 + (ε * T) • Ms).map (algebraMap ℝ ℂ) *ᵥ vc + Q.map (algebraMap ℝ ℂ) *ᵥ vs := by
-      rw [hE, Matrix.add_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec]
-      have hP' : P.map (algebraMap ℝ ℂ) *ᵥ vc = μ • vc - Q.map (algebraMap ℝ ℂ) *ᵥ vs := by
-        rw [← e1]; abel
-      rw [hP', add_smul, one_smul]; abel
+  have hkey : ‖(μ - c) • vc - (c * ((ε * T : ℝ) : ℂ)) • (Sl *ᵥ vc)‖ ≤ K2 * ε ^ 2 * ‖vc‖ := by
+    have key : (μ - c) • vc - (c * ((ε * T : ℝ) : ℂ)) • (Sl *ᵥ vc) =
+        (P - c • (1 + ((ε * T : ℝ) : ℂ) • Sl)) *ᵥ vc + Q *ᵥ vs := by
+      rw [sub_mulVec, smul_mulVec, add_mulVec, one_mulVec, smul_mulVec, sub_smul, ← e1]
+      module
     rw [key]
     refine (norm_add_le _ _).trans ?_
-    have h1 : ‖(P + 1 + (ε * T) • Ms).map (algebraMap ℝ ℂ) *ᵥ vc‖ ≤ C * ε ^ 2 * ‖vc‖ := by
-      refine (linfty_opNorm_mulVec _ _).trans ?_
-      rw [LTI.norm_map_algebraMap]; exact mul_le_mul_of_nonneg_right hP (norm_nonneg _)
-    have h2 : ‖Q.map (algebraMap ℝ ℂ) *ᵥ vs‖ ≤ C * ε * (2 * C / (1 - q) * ε * ‖vc‖) := by
-      refine (linfty_opNorm_mulVec _ _).trans ?_
-      rw [LTI.norm_map_algebraMap]
-      exact mul_le_mul hQ hvsb (norm_nonneg _) (by positivity)
-    have : C * ε * (2 * C / (1 - q) * ε * ‖vc‖) = 2 * C ^ 2 / (1 - q) * ε ^ 2 * ‖vc‖ := by ring
-    rw [this] at h2
+    have h1 : ‖(P - c • (1 + ((ε * T : ℝ) : ℂ) • Sl)) *ᵥ vc‖ ≤ C * ε ^ 2 * ‖vc‖ :=
+      (linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right hP (norm_nonneg _))
+    have h2 : ‖Q *ᵥ vs‖ ≤ C * ε * (K * C * ε * ‖vc‖) :=
+      (linfty_opNorm_mulVec _ _).trans (mul_le_mul hQ hvsb (norm_nonneg _) (by positivity))
     rw [hK2]
     nlinarith [h1, h2]
-  have hνv := pseudo_eig hε hkey
-  obtain ⟨ν, hν⟩ : ∃ ν : ℂ, ν = (1 + μ) / ε := ⟨_, rfl⟩
-  rw [← hν] at hνv
-  obtain ⟨Msc, hMsc⟩ : ∃ Msc, Msc = Ms.map (algebraMap ℝ ℂ) := ⟨_, rfl⟩
-  rw [← hMsc] at hνv
-  have hMv : ‖(T : ℂ) • (Msc *ᵥ vc)‖ ≤ T * m * ‖vc‖ := by
+  obtain ⟨ν, hν⟩ : ∃ ν : ℂ, ν = (μ - c) / (c * ε) := ⟨_, rfl⟩
+  have hc0' : c ≠ 0 := by rw [← norm_ne_zero_iff, hc]; exact one_ne_zero
+  have hεc : (ε : ℂ) ≠ 0 := by exact_mod_cast hε.ne'
+  have hνv : ‖ν • vc - (T : ℂ) • (Sl *ᵥ vc)‖ ≤ K2 * ε * ‖vc‖ := by
+    have heq' : ν • vc - (T : ℂ) • (Sl *ᵥ vc) = (c * ε)⁻¹ •
+        ((μ - c) • vc - (c * ((ε * T : ℝ) : ℂ)) • (Sl *ᵥ vc)) := by
+      rw [smul_sub, smul_smul, smul_smul, hν]
+      congr 2
+      · field_simp
+      · push_cast; field_simp
+    rw [heq', norm_smul, norm_inv, norm_mul, hc, one_mul, Complex.norm_real,
+      Real.norm_of_nonneg hε.le, inv_mul_le_iff₀ hε]
+    nlinarith [hkey]
+  have hMv : ‖(T : ℂ) • (Sl *ᵥ vc)‖ ≤ T * m * ‖vc‖ := by
     rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg hT.le, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ hT.le
-    refine (linfty_opNorm_mulVec _ _).trans ?_
-    rw [hMsc, LTI.norm_map_algebraMap, hm]
+    exact mul_le_mul_of_nonneg_left ((linfty_opNorm_mulVec _ _).trans (by rw [hm])) hT.le
   have hνL : ‖ν‖ ≤ L := by
     have h : ‖ν‖ * ‖vc‖ ≤ L * ‖vc‖ := by
       rw [← norm_smul]
-      calc ‖ν • vc‖ = ‖(ν • vc + (T : ℂ) • (Msc *ᵥ vc)) - (T : ℂ) • (Msc *ᵥ vc)‖ := by
-            rw [add_sub_cancel_right]
-        _ ≤ ‖ν • vc + (T : ℂ) • (Msc *ᵥ vc)‖ + ‖(T : ℂ) • (Msc *ᵥ vc)‖ := norm_sub_le _ _
+      calc ‖ν • vc‖ = ‖(ν • vc - (T : ℂ) • (Sl *ᵥ vc)) + (T : ℂ) • (Sl *ᵥ vc)‖ := by
+            rw [sub_add_cancel]
+        _ ≤ ‖ν • vc - (T : ℂ) • (Sl *ᵥ vc)‖ + ‖(T : ℂ) • (Sl *ᵥ vc)‖ := norm_add_le _ _
         _ ≤ K2 * ε * ‖vc‖ + T * m * ‖vc‖ := add_le_add hνv hMv
         _ ≤ K2 * 1 * ‖vc‖ + T * m * ‖vc‖ := by gcongr
         _ = L * ‖vc‖ := by rw [hL]; ring
     exact le_of_mul_le_mul_right h hvcpos
-  have hdetM : ‖(ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) + (T : ℂ) • Msc).det‖ ≤ D * ε := by
-    have h := det_norm_le (ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) + (T : ℂ) • Msc) vc
+  have hdetM : ‖(ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) - (T : ℂ) • Sl).det‖ ≤ D * ε := by
+    have h := det_norm_le (ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) - (T : ℂ) • Sl) vc
       (B := L + T * m) (fun i j => by
-        rw [hMsc]
-        refine (entry_smul_one_add_le ν hT.le Ms i j).trans ?_
-        rw [← hm]; linarith)
-    rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec] at h
-    have h' : ‖(ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) + (T : ℂ) • Msc).det‖ * ‖vc‖ ≤
+        rw [Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply, smul_eq_mul, smul_eq_mul]
+        refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
+        · rw [norm_mul]
+          have : ‖(1 : Matrix (Fin 2) (Fin 2) ℂ) i j‖ ≤ 1 := by
+            rw [one_apply]; split_ifs <;> simp
+          nlinarith [norm_nonneg ν, norm_nonneg ((1 : Matrix (Fin 2) (Fin 2) ℂ) i j)]
+        · rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hT.le, hm]
+          exact mul_le_mul_of_nonneg_left (LTI.entry_le_opNorm Sl i j) hT.le)
+    rw [sub_mulVec, smul_mulVec, one_mulVec, smul_mulVec] at h
+    have h' : ‖(ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) - (T : ℂ) • Sl).det‖ * ‖vc‖ ≤
         D * ε * ‖vc‖ := by
       refine h.trans ?_
       rw [hD]
-      calc 2 * (L + T * m) * ‖ν • vc + (T : ℂ) • (Msc *ᵥ vc)‖ ≤
+      calc 2 * (L + T * m) * ‖ν • vc - (T : ℂ) • (Sl *ᵥ vc)‖ ≤
           2 * (L + T * m) * (K2 * ε * ‖vc‖) := by gcongr
         _ = 2 * (L + T * m) * K2 * ε * ‖vc‖ := by ring
     exact le_of_mul_le_mul_right h' hvcpos
-  have hdetν : (ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) + (T : ℂ) • Msc).det =
-      ν ^ 2 + ((T * Ms.trace : ℝ) : ℂ) * ν + ((T ^ 2 * Ms.det : ℝ) : ℂ) := by
-    rw [Averaging.det_smul_one_add, hMsc]
-    simp [trace_fin_two, det_fin_two]
+  have hdetν : (ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) - (T : ℂ) • Sl).det =
+      (-ν) ^ 2 + (T : ℂ) * Sl.trace * (-ν) + (T : ℂ) ^ 2 * Sl.det := by
+    rw [det_fin_two, trace_fin_two, det_fin_two]
+    simp [one_apply]
     ring
   rw [hdetν] at hdetM
-  have hνre : c < ν.re := by
+  have hνre : c0 < (-ν).re := by
     by_contra h
     rw [not_lt] at h
-    have h1 := hquad ν h
-    have h2 : D * ε < c ^ 2 := by
-      calc D * ε ≤ D * (c ^ 2 / (D + 1)) := by gcongr
-        _ < c ^ 2 := by
+    have h1 := hquad (-ν) h
+    have h2 : D * ε < c0 ^ 2 := by
+      calc D * ε ≤ D * (c0 ^ 2 / (D + 1)) := by gcongr
+        _ < c0 ^ 2 := by
           rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-          have hc2 : 0 < c ^ 2 := by positivity
+          have hc2 : 0 < c0 ^ 2 := by positivity
           linarith [hc2]
     linarith
-  have hεL2 : ε * L ^ 2 ≤ c := by
-    calc ε * L ^ 2 ≤ c / (L ^ 2 + 1) * L ^ 2 := by gcongr
-      _ ≤ c := by
+  have hεL2 : ε * L ^ 2 ≤ c0 := by
+    calc ε * L ^ 2 ≤ c0 / (L ^ 2 + 1) * L ^ 2 := by gcongr
+      _ ≤ c0 := by
         rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-        linarith [hc]
-  have hμeq : μ = (ε : ℂ) * ν - 1 := by
-    have hεc : (ε : ℂ) ≠ 0 := by exact_mod_cast hε.ne'
+        linarith [hc0]
+  have hμeq : μ = c * -((ε : ℂ) * -ν - 1) := by
     rw [hν]; field_simp; ring
-  have := norm_eps_mul_sub_one_lt hε hc hνre hνL hεL2
-  rw [← hμeq] at this
-  linarith
+  have := norm_eps_mul_sub_one_lt hε hc0 hνre (by rwa [norm_neg]) hεL2
+  rw [hμeq, norm_mul, hc, one_mul, norm_neg]
+  exact this
+
+
+/-- A block matrix `[[P, Q], [R, S]]` with `P = −(I + εT M) + O(ε²)`, `Q, R = O(ε)`,
+`‖S‖ ≤ q + O(ε)`, `q < 1`, and `M` Hurwitz (`tr M < 0 < det M`) has every eigenvalue inside the
+unit circle for all small `ε > 0` (`cluster_stable` with `c = −1`,
+`Criteria.quadratic_roots_re_neg_iff`; `|μ| ≥ 1` gives `‖(μ − S) w‖ ≥ (1 − q)/2 ‖w‖`). -/
+@[tmio T, powerlib_foundation] theorem block_stable {T : ℝ} (hT : 0 < T)
+    {Ms : Matrix (Fin 2) (Fin 2) ℝ} (htr : Ms.trace < 0) (hdet : 0 < Ms.det) {C q : ℝ}
+    (hC : 0 ≤ C) (hq : q < 1) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ)
+      (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
+      ‖P + 1 + (ε * T) • Ms‖ ≤ C * ε ^ 2 → ‖Q‖ ≤ C * ε → ‖R‖ ≤ C * ε → ‖S‖ ≤ q + C * ε →
+      ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+        (fromBlocks P Q R S).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
+  have hq' : 0 < 1 - q := by linarith
+  have hSl : ∀ ν : ℂ, (ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) - Ms.map (algebraMap ℝ ℂ)).det = 0 →
+      ν.re < 0 := fun ν hν =>
+    (Criteria.quadratic_roots_re_neg_iff (-Ms.trace) Ms.det).2 ⟨by linarith, hdet⟩ ν (by
+      rw [det_fin_two] at hν
+      rw [trace_fin_two, det_fin_two Ms]
+      simp at hν ⊢
+      linear_combination hν)
+  have h := cluster_stable (Z := Y) hT hSl hC (K := 2 / (1 - q)) (by positivity)
+  filter_upwards [h, Ioo_mem_nhdsGT (show 0 < (1 - q) / (2 * (C + 1)) by positivity)] with ε hε
+    ⟨hε0, hεq⟩
+  intro P Q R S hP hQ hR hS μ v hv heq
+  by_contra hμ
+  rw [not_lt] at hμ
+  have hCε : C * ε ≤ (1 - q) / 2 := by
+    have h := mul_le_mul_of_nonneg_left hεq.le (by linarith : (0 : ℝ) ≤ C + 1)
+    rw [mul_div_assoc', show (C + 1) * (1 - q) / (2 * (C + 1)) = (1 - q) / 2 by field_simp] at h
+    nlinarith
+  rw [fromBlocks_map] at heq
+  refine absurd (hε (-1) (by simp) _ _ _ _ ?_ ?_ ?_ μ v hv heq fun w => ?_) (not_lt.2 hμ)
+  · have hE : P.map (algebraMap ℝ ℂ) - (-1 : ℂ) • (1 + ((ε * T : ℝ) : ℂ) •
+        Ms.map (algebraMap ℝ ℂ)) = (P + 1 + (ε * T) • Ms).map (algebraMap ℝ ℂ) := by
+      ext i j
+      simp only [Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
+        Matrix.sub_apply]
+      split_ifs <;> simp [smul_eq_mul]
+      ring
+    rw [hE, LTI.norm_map_algebraMap]
+    exact hP
+  · rw [LTI.norm_map_algebraMap]; exact hQ
+  · rw [LTI.norm_map_algebraMap]; exact hR
+  · have hSn : ‖S.map (algebraMap ℝ ℂ)‖ ≤ q + C * ε := by
+      rw [LTI.norm_map_algebraMap]; exact hS
+    have h1 : ‖μ‖ * ‖w‖ ≤ ‖(μ • (1 : Matrix Y Y ℂ) - S.map (algebraMap ℝ ℂ)) *ᵥ w‖ +
+        (q + C * ε) * ‖w‖ := by
+      rw [← norm_smul]
+      calc ‖μ • w‖ = ‖(μ • (1 : Matrix Y Y ℂ) - S.map (algebraMap ℝ ℂ)) *ᵥ w +
+            S.map (algebraMap ℝ ℂ) *ᵥ w‖ := by
+            rw [sub_mulVec, smul_mulVec, one_mulVec, sub_add_cancel]
+        _ ≤ ‖(μ • (1 : Matrix Y Y ℂ) - S.map (algebraMap ℝ ℂ)) *ᵥ w‖ +
+            ‖S.map (algebraMap ℝ ℂ) *ᵥ w‖ := norm_add_le _ _
+        _ ≤ _ := by
+            gcongr
+            exact (linfty_opNorm_mulVec _ _).trans
+              (mul_le_mul_of_nonneg_right hSn (norm_nonneg _))
+    have h2 := mul_le_mul_of_nonneg_right hμ (norm_nonneg w)
+    have h3 := mul_le_mul_of_nonneg_right hCε (norm_nonneg w)
+    rw [div_mul_eq_mul_div, le_div_iff₀ hq']
+    linarith
 
 /-! ### Block matrices: a real multiplier beyond `−1` -/
 
-@[tmio T, powerlib_foundation] theorem opNorm_le_of_mulVec {m n : Type*} [Fintype m] [Fintype n]
-    {A : Matrix m n ℝ} {K : ℝ} (hK : 0 ≤ K) (h : ∀ v, ‖A *ᵥ v‖ ≤ K * ‖v‖) : ‖A‖ ≤ K := by
+@[tmio T, powerlib_foundation] theorem opNorm_le_of_mulVec {m n 𝕜 : Type*} [Fintype m]
+    [Fintype n] [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {A : Matrix m n 𝕜} {K : ℝ}
+    (hK : 0 ≤ K) (h : ∀ v, ‖A *ᵥ v‖ ≤ K * ‖v‖) : ‖A‖ ≤ K := by
   rw [linfty_opNorm_eq_opNorm]
   exact ContinuousLinearMap.opNorm_le_bound _ hK h
 
@@ -493,11 +522,10 @@ unit circle for all small `ε > 0`. -/
         Matrix.one_apply_eq, smul_eq_mul, Matrix.one_apply_ne (show (0 : Fin 2) ≠ 1 by decide),
         Matrix.one_apply_ne (show (1 : Fin 2) ≠ 0 by decide)]
       ring
-    rw [← hdetA]
-    refine Averaging.det_add_sub_le _ _ hα fun i j => ?_
-    calc |(ε⁻¹ • W) i j| ≤ ‖ε⁻¹ • W‖ := by
-          have := LTI.entry_le_opNorm (ε⁻¹ • W) i j
-          rwa [Real.norm_eq_abs] at this
+    rw [← hdetA, ← Real.norm_eq_abs]
+    refine Averaging.det_add_sub_le _ _ (fun i j => by rw [Real.norm_eq_abs]; exact hα i j)
+      fun i j => ?_
+    calc ‖(ε⁻¹ • W) i j‖ ≤ ‖ε⁻¹ • W‖ := LTI.entry_le_opNorm (ε⁻¹ • W) i j
       _ = ε⁻¹ * ‖W‖ := by rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hε]
       _ ≤ ε⁻¹ * ((C + C ^ 2 / δ) * ε ^ 2) := by gcongr
       _ = (C + C ^ 2 / δ) * ε := by field_simp
@@ -1187,8 +1215,9 @@ standard form (`Periodic.transition_frame`). -/
 
 /-! ### Block estimates of the monodromy -/
 
-@[tmio T, powerlib_foundation] theorem norm_submatrix_le {m n m' n' : Type*} [Fintype m] [Fintype n]
-    [Fintype m'] [Fintype n'] (M : Matrix m n ℝ) (f : m' → m) (g : n' ↪ n) :
+@[tmio T, powerlib_foundation] theorem norm_submatrix_le {m n m' n' 𝕜 : Type*} [Fintype m]
+    [Fintype n] [Fintype m'] [Fintype n'] [SeminormedAddCommGroup 𝕜] (M : Matrix m n 𝕜)
+    (f : m' → m) (g : n' ↪ n) :
     ‖M.submatrix f g‖ ≤ ‖M‖ := by
   simp only [linfty_opNorm_def]
   refine NNReal.coe_le_coe.2 (Finset.sup_le fun i _ => ?_)
@@ -1197,7 +1226,8 @@ standard form (`Periodic.transition_frame`). -/
   calc ∑ j, ‖M (f i) (g j)‖₊ = ∑ k ∈ Finset.univ.map g, ‖M (f i) k‖₊ := by rw [Finset.sum_map]
     _ ≤ ∑ k, ‖M (f i) k‖₊ := Finset.sum_le_sum_of_subset (Finset.subset_univ _)
 
-@[tmio T, powerlib_foundation] theorem norm_toBlocks_le (M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+@[tmio T, powerlib_foundation] theorem norm_toBlocks_le {m n 𝕜 : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup 𝕜] (M : Matrix (m ⊕ n) (m ⊕ n) 𝕜) :
     ‖M.toBlocks₁₁‖ ≤ ‖M‖ ∧ ‖M.toBlocks₁₂‖ ≤ ‖M‖ ∧ ‖M.toBlocks₂₁‖ ≤ ‖M‖ ∧ ‖M.toBlocks₂₂‖ ≤ ‖M‖ :=
   ⟨norm_submatrix_le M Sum.inl ⟨Sum.inl, Sum.inl_injective⟩,
     norm_submatrix_le M Sum.inl ⟨Sum.inr, Sum.inr_injective⟩,

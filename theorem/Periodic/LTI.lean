@@ -18,6 +18,7 @@ Results.
 * `transition_const` — `Φ(t, s) = exp ((t - s) • A)` for `t ≥ s` (uniqueness of the matrix
   solution, Mathlib `hasDerivAt_exp_smul_const'`).
 * `monodromy_const` — `monodromy (fun _ => A) T s = exp (T • A)`.
+* `map_exp_smul` — the complexification of `e^{tA}` is `e^{t A_ℂ}`.
 * `exp_mulVec_of_eigen`, `monodromy_const_mulVec_eigen` — an eigenpair `(μ, v)` of the
   complexified `A` gives the Floquet multiplier `e^{μ T}` with the same eigenvector.
 * `norm_exp_mul_eq`, `log_norm_exp_div` — `|e^{μ T}| = e^{Re μ · T}`, so the Floquet rate
@@ -76,23 +77,26 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
   rw [hs.tsum_smul_const, Complex.exp_eq_exp_ℂ, congrFun (NormedSpace.exp_eq_tsum ℂ) μ]
   simp [smul_eq_mul]
 
+/-- The complexification of `e^{tA}` is `e^{t A_ℂ}` (`NormedSpace.map_exp` along the entrywise
+inclusion `ℝ → ℂ`). -/
+@[tmio T, powerlib_foundation] theorem map_exp_smul (A : Matrix X X ℝ) (t : ℝ) :
+    (NormedSpace.exp (t • A)).map (algebraMap ℝ ℂ) =
+      NormedSpace.exp ((t : ℂ) • A.map (algebraMap ℝ ℂ)) := by
+  have hcont : Continuous fun N : Matrix X X ℝ => N.map (algebraMap ℝ ℂ) :=
+    continuous_id.matrix_map (continuous_algebraMap ℝ ℂ)
+  have h := NormedSpace.map_exp ((algebraMap ℝ ℂ).mapMatrix (m := X)) hcont (t • A)
+  rw [RingHom.mapMatrix_apply] at h
+  refine h.trans ?_
+  congr 1
+  ext i j
+  simp [Matrix.map_apply]
+
 /-- LTI Floquet multiplier: an eigenpair `(μ, v)` of the complexified constant matrix gives
 `M v = e^{μ T} v` for the monodromy matrix `M = exp (T • A)`. -/
 @[tmio T, powerlib_foundation] theorem monodromy_const_mulVec_eigen (A : Matrix X X ℝ) {T : ℝ}
     (hT : 0 ≤ T) (s : ℝ) {μ : ℂ} {v : X → ℂ} (hv : A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v) :
     (monodromy (fun _ => A) T s).map (algebraMap ℝ ℂ) *ᵥ v = Complex.exp (μ * T) • v := by
-  rw [monodromy_const A hT]
-  have hcont : Continuous fun N : Matrix X X ℝ => N.map (algebraMap ℝ ℂ) :=
-    continuous_id.matrix_map (continuous_algebraMap ℝ ℂ)
-  have h := NormedSpace.map_exp ((algebraMap ℝ ℂ).mapMatrix (m := X)) hcont (T • A)
-  have hmap : (NormedSpace.exp (T • A)).map (algebraMap ℝ ℂ) =
-      NormedSpace.exp ((T : ℂ) • A.map (algebraMap ℝ ℂ)) := by
-    rw [RingHom.mapMatrix_apply] at h
-    refine h.trans ?_
-    congr 1
-    ext i j
-    simp [Matrix.map_apply]
-  rw [hmap]
+  rw [monodromy_const A hT, map_exp_smul]
   apply exp_mulVec_of_eigen
   rw [Matrix.smul_mulVec, hv, smul_smul, mul_comm]
 

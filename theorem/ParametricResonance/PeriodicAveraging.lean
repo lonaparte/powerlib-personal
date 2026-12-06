@@ -32,7 +32,7 @@ Results.
   (`det P < 1`, `det(I − P) > 0`, `det(I + P) > 0` ⇒ every eigenvalue inside the unit circle),
   `exists_eig_gt_of_det` and `exists_eig_gt_of_det_one_sub` (`det P > 1` or `det(I − P) < 0` ⇒
   an eigenvalue of modulus `> 1`).
-* `det_add_sub_le` — `|det(A + X) − det A| ≤ 4ax + 2x²` for `2 × 2` matrices with entries
+* `det_add_sub_le` — `‖det(A + X) − det A‖ ≤ 4ax + 2x²` for `2 × 2` matrices with entries
   bounded by `a`, `x`; `trace_det_bounds`, `monodromy_trace_det` — trace and determinant of
   `Φ_ε(T) − I` to first order.
 * `averaging_schurStable`, `averaging_floquetUnstable` — for `X = Fin 2`, continuous `F` with
@@ -312,32 +312,33 @@ bounds of `F` and `G` (`G = 0` is the standard form `ẏ = εF y`). -/
     exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
   nlinarith [h.trans b1, b2]
 
-/-- `|det(A + X) − det A| ≤ 4ax + 2x²` for `2 × 2` matrices with entries bounded by `a`, `x`. -/
-@[tmio T, powerlib_foundation] theorem det_add_sub_le (A X : Matrix (Fin 2) (Fin 2) ℝ) {a x : ℝ}
-    (hA : ∀ i j, |A i j| ≤ a) (hX : ∀ i j, |X i j| ≤ x) :
-    |(A + X).det - A.det| ≤ 4 * a * x + 2 * x ^ 2 := by
-  have hp : ∀ i j k l, |A i j * X k l| ≤ a * x := fun i j k l => by
-    rw [abs_mul]; exact mul_le_mul (hA i j) (hX k l) (abs_nonneg _) ((abs_nonneg _).trans (hA i j))
-  have hp' : ∀ i j k l, |X i j * X k l| ≤ x * x := fun i j k l => by
-    rw [abs_mul]; exact mul_le_mul (hX i j) (hX k l) (abs_nonneg _) ((abs_nonneg _).trans (hX i j))
+/-- `‖det(A + X) − det A‖ ≤ 4ax + 2x²` for `2 × 2` matrices with entries bounded by `a`, `x`. -/
+@[tmio T, powerlib_foundation] theorem det_add_sub_le {𝕜 : Type*} [NormedField 𝕜]
+    (A X : Matrix (Fin 2) (Fin 2) 𝕜) {a x : ℝ} (hA : ∀ i j, ‖A i j‖ ≤ a)
+    (hX : ∀ i j, ‖X i j‖ ≤ x) :
+    ‖(A + X).det - A.det‖ ≤ 4 * a * x + 2 * x ^ 2 := by
+  have hp : ∀ i j k l, ‖A i j * X k l‖ ≤ a * x := fun i j k l => by
+    rw [norm_mul]
+    exact mul_le_mul (hA i j) (hX k l) (norm_nonneg _) ((norm_nonneg _).trans (hA i j))
+  have hp' : ∀ i j k l, ‖X i j * X k l‖ ≤ x * x := fun i j k l => by
+    rw [norm_mul]
+    exact mul_le_mul (hX i j) (hX k l) (norm_nonneg _) ((norm_nonneg _).trans (hX i j))
   have e : (A + X).det - A.det = A 0 0 * X 1 1 + X 0 0 * A 1 1 + X 0 0 * X 1 1 -
       A 0 1 * X 1 0 - X 0 1 * A 1 0 - X 0 1 * X 1 0 := by
     rw [det_fin_two, det_fin_two]; simp only [Matrix.add_apply]; ring
   rw [e]
-  have h1 := hp 0 0 1 1
-  have h2 : |X 0 0 * A 1 1| ≤ a * x := by rw [mul_comm]; exact hp 1 1 0 0
-  have h3 := hp' 0 0 1 1
-  have h4 := hp 0 1 1 0
-  have h5 : |X 0 1 * A 1 0| ≤ a * x := by rw [mul_comm]; exact hp 1 0 0 1
-  have h6 := hp' 0 1 1 0
-  obtain ⟨l1, u1⟩ := abs_le.mp h1
-  obtain ⟨l2, u2⟩ := abs_le.mp h2
-  obtain ⟨l3, u3⟩ := abs_le.mp h3
-  obtain ⟨l4, u4⟩ := abs_le.mp h4
-  obtain ⟨l5, u5⟩ := abs_le.mp h5
-  obtain ⟨l6, u6⟩ := abs_le.mp h6
-  rw [abs_le]
-  constructor <;> nlinarith
+  have tri : ∀ b₁ b₂ b₃ b₄ b₅ b₆ : 𝕜, ‖b₁ + b₂ + b₃ - b₄ - b₅ - b₆‖ ≤
+      ‖b₁‖ + ‖b₂‖ + ‖b₃‖ + ‖b₄‖ + ‖b₅‖ + ‖b₆‖ := fun b₁ b₂ b₃ b₄ b₅ b₆ => by
+    have := norm_sub_le (b₁ + b₂ + b₃ - b₄ - b₅) b₆
+    have := norm_sub_le (b₁ + b₂ + b₃ - b₄) b₅
+    have := norm_sub_le (b₁ + b₂ + b₃) b₄
+    have := norm_add_le (b₁ + b₂) b₃
+    have := norm_add_le b₁ b₂
+    linarith
+  have h2 : ‖X 0 0 * A 1 1‖ ≤ a * x := by rw [mul_comm]; exact hp 1 1 0 0
+  have h5 : ‖X 0 1 * A 1 0‖ ≤ a * x := by rw [mul_comm]; exact hp 1 0 0 1
+  refine (tri _ _ _ _ _ _).trans ?_
+  nlinarith [hp 0 0 1 1, h2, hp' 0 0 1 1, hp 0 1 1 0, h5, hp' 0 1 1 0]
 
 /-- Bounds of trace and determinant of `Q = εT F̄ + R` with `‖R‖ ≤ K ε²`. -/
 @[tmio T, powerlib_foundation] theorem trace_det_bounds {Fbar R : Matrix (Fin 2) (Fin 2) ℝ}
@@ -358,8 +359,9 @@ bounds of `F` and `G` (`G = 0` is the standard form `ẏ = εF y`). -/
   · have hA : ∀ i j, |((ε * T) • Fbar) i j| ≤ ε * T * ‖Fbar‖ := fun i j => by
       have h := LTI.entry_le_opNorm ((ε * T) • Fbar) i j
       rwa [Real.norm_eq_abs, norm_smul, Real.norm_of_nonneg (mul_nonneg hε hT)] at h
-    have h := det_add_sub_le _ _ hA hr
-    rw [Matrix.det_smul, Fintype.card_fin] at h
+    have h := det_add_sub_le _ _ (fun i j => by rw [Real.norm_eq_abs]; exact hA i j)
+      (fun i j => by rw [Real.norm_eq_abs]; exact hr i j)
+    rw [Matrix.det_smul, Fintype.card_fin, Real.norm_eq_abs] at h
     have hε4 : ε ^ 4 ≤ ε ^ 3 := pow_le_pow_of_le_one hε hε1 (by norm_num)
     calc |((ε * T) • Fbar + R).det - T ^ 2 * Fbar.det * ε ^ 2|
         = |((ε * T) • Fbar + R).det - (ε * T) ^ 2 * Fbar.det| := by congr 1; ring

@@ -44,7 +44,7 @@ Model boundary.
   (only the network-factor bound `ring_network_factor_le` is proved); heterogeneous devices (no
   factorization, the general `g_lm` applies).
 
-Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05) §7
+Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05) §8
 Proposition `prop:kron` ((G14) `eq:kron`), the ring paragraph with paper (39)–(40) and the two
 lists "只依赖网络因子" / "还依赖设备因子", Appendix B (table `tab:checks`), table `tab:concl` row
 "舌宽随调制边数增大、随网络规模减小". It restates Chikmagalur & Bamieh, arXiv:2406.11117v1, §IV

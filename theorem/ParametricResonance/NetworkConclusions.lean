@@ -19,7 +19,7 @@ Model boundary.
   `CombinationTongue.lean` with `A₁ = A₁^{(k)}` and detuning `Δ = kω_p − Ω_l − Ω_m`; the averaging
   that isolates one harmonic, and its Floquet-level justification for general continuous periodic
   modulations, are stage N5.
-* §8 (paper Appendix C): exact statements about the slow flow `M` of `CombinationTongue.lean`
+* §9 (paper Appendix C): exact statements about the slow flow `M` of `CombinationTongue.lean`
   (`slowMatrix`, any `σ_l`, `σ_m`, `Δ`, `ε`, complex `c₁`, `c₂`) and its rotating frame
   (`Combination.sum_frame_iff`); the modal amplitudes `a_l`, `ā_m` multiply `r_l`, `r̄_m`, so the
   leading-order state `a_l r_l + ā_m r̄_m + c.c.` lies in `span{r_l, r̄_m}` and its conjugate.
@@ -29,7 +29,7 @@ Model boundary.
 
 Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05) §1.1 (G2)
 `eq:Gk` and §1.2 the sentence "一般周期 `f = f₀ + Σ 2Re{f_k e^{jkωt}}` 时 `A₁^{(k)} = 2f_k J P̂`，
-`f₀` 并入 `L`"; §8 (the unstable mode, paper Appendix C); §9 table `tab:concl`. It restates
+`f₀` 并入 `L`"; §9 (the unstable mode, paper Appendix C); §10 table `tab:concl`. It restates
 Chikmagalur & Bamieh, arXiv:2406.11117v1, eqs. (4)–(5) (general periodic `f`), Appendix C and
 Fig. 10 (the unstable mode), §V (conclusions).
 
@@ -39,7 +39,7 @@ Results.
   `L`); `harmonic_tongue` — with `A₁^{(k)}`, the undamped sum-type slow flow along `Δ = a ε` is
   unstable iff `|a| < 2|f_k| a_lm`, `a_lm = |v_lᵀ P̄ v_m|/(2√(Ω_lΩ_m))`
   (`Combination.sumK_smul_matrix`: `K^{(k)} = |2f_k|² K⁺`).
-* §8: `unstable_mode` — if `M (α, β) = μ (α, β)`, then `a_l(t) = α e^{(μ + j(Ω_l + Δ/2))t}`,
+* §9: `unstable_mode` — if `M (α, β) = μ (α, β)`, then `a_l(t) = α e^{(μ + j(Ω_l + Δ/2))t}`,
   `ā_m(t) = β e^{(μ − j(Ω_m + Δ/2))t}` solve the resonant modal pair of the sum resonance at
   `ω_p = Ω_l + Ω_m + Δ` exactly (the slow-flow solution `e^{μt}(α, β)` mapped through the frame),
   and `a_l(t) = e^{Re μ t} α e^{jν₁t}`, `ā_m(t) = e^{Re μ t} β e^{−jν₂t}` with
@@ -68,7 +68,7 @@ Results.
   - "不稳定模态在两个临界特征向量张成的空间内": `unstable_mode` (no extra condition).
 
 Corrections.
-* §8 omits `Im μ`: the leading term is `Re{α r_l e^{jν₁t} + β r̄_m e^{−jν₂t}} e^{Re μ t}` with
+* §9 omits `Im μ`: the leading term is `Re{α r_l e^{jν₁t} + β r̄_m e^{−jν₂t}} e^{Re μ t}` with
   `ν₁ = Ω_l + Δ/2 + Im μ`, `ν₂ = Ω_m + Δ/2 − Im μ` (`unstable_mode`); the source's
   `Ω_l + Δ/2`, `Ω_m + Δ/2` are exact when `Im μ = 0`, in particular for the undamped flow with
   real `K` (`unstable_im_eq_zero`), but with damping `σ_l ≠ σ_m` or complex `K` both frequencies
@@ -141,7 +141,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
     ← Complex.ofReal_mul, Combination.undamped_unstable_iff_real, hsq, abs_mul, mul_comm |a|,
     mul_lt_mul_iff_right₀ (abs_pos.mpr hε)]
 
-/-- §8 (paper Appendix C): an eigenvector `(α, β)` of the slow flow `M` for `μ`, mapped through the
+/-- §9 (paper Appendix C): an eigenvector `(α, β)` of the slow flow `M` for `μ`, mapped through the
 rotating frame of the sum resonance at `ω_p = Ω_l + Ω_m + Δ`, gives the exact solution
 `a_l = α e^{(μ + j(Ω_l + Δ/2))t}`, `ā_m = β e^{(μ − j(Ω_m + Δ/2))t}` of the resonant modal pair;
 its frequency content is `e^{Re μ t} e^{jν₁t}`, `e^{Re μ t} e^{−jν₂t}` with `ν₁ = Ω_l + Δ/2 + Im μ`,

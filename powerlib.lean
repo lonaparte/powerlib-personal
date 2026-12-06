@@ -353,6 +353,7 @@ import theorem.ParametricResonance.NetworkOscillator
 import theorem.ParametricResonance.ModeCluster
 import theorem.ParametricResonance.IdenticalNetwork
 import theorem.ParametricResonance.NetworkConclusions
+import theorem.ParametricResonance.CombinationAveraging
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability
