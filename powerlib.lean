@@ -1003,6 +1003,7 @@ import theorem.ParametricResonance.Precursor
 import theorem.ParametricResonance.EnergyAttribution
 import theorem.ParametricResonance.HalfLineTest
 import theorem.ParametricResonance.ModeMeter
+import theorem.ParametricResonance.MixedSignature
 import theorem.Periodic.PoincareMapJetRecursion
 import theorem.Periodic.PoincareMapJetFourth
 import theorem.Periodic.PoincareMapJetFifth
@@ -1021,3 +1022,4 @@ import theorem.Periodic.HarmonicTransfer
 import theorem.PowerSystem.Synchronous.FluxDecayPumpedCases
 import theorem.PowerSystem.Synchronous.OneAxisFieldPumped
 import theorem.PowerSystem.Synchronous.FluxDecayDoublyDegenerate
+import theorem.PowerSystem.Synchronous.SubharmonicSignature
