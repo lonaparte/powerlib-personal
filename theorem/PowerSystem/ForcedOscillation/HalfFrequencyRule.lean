@@ -25,9 +25,11 @@ Model boundary.
 * Observables: the Fourier coefficients `SpecialFunctions.PeriodicWaves.coeff` of the angle over
   a window `[s, s + 2T]` (`t ↦ Δδ(s + t)` on `[0, 2T]`; index `m` at frequency `mΩ/2`, even `m`
   the integer multiples `kΩ`, odd `m` the half-integer frequencies `(k + ½)Ω`), the candidate pump
-  period `T`, the periodicity of `ΔP_m` at `T`, and `D ≠ 0` (`ξ > 0` for the square wave).
+  period `T` (an estimated or varying pump frequency: `PumpFrequency.locking_test`), the
+  periodicity of `ΔP_m` at `T`, and `D ≠ 0` (`ξ > 0` for the square wave; sharp:
+  `PumpFrequency.halfFrequency_const_iff`).
   Measured records are not formalized (Rules §2a); the statements hold for every signal of the
-  model class.
+  model class. Sampled, finite and misaligned records: `SampledHalfFrequencyRule`.
 * Excluded as in `Classification`: AVR, PSS, network dynamics, nonlinearity, Prony estimation.
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.1, §3.3–§3.5 (natural

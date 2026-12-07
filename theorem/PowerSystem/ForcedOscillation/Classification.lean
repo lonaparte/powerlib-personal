@@ -61,6 +61,10 @@ Corrections and sharpenings.
   centre the fundamental
   `4|ε|/π` of the modulation must exceed `4ξ√(ν₁ν₂)/ω_n` (`squareWave_centre_fundamental`), the
   first-order value `4ξ` up to a factor tending to `1`.
+* The rules P and P½ hold for every LTI plant `ẋ = Ax + Bu`, `y = Cx + Du`, with `D ≠ 0`
+  replaced by `det(iνI − A) ≠ 0` at the line (rule P) and by no eigenvalue of `A` on
+  `ρ + i(ℤ + ½)Ω` (rule P½): `FrequencyExclusion.det_eq_zero_of_line`,
+  `FrequencyExclusion.det_eq_zero_of_halfInteger`.
 
 Results.
 * `Mechanism`, `Mechanism.Ks`, `Mechanism.Pm` — the three mechanisms as data.
@@ -72,7 +76,8 @@ Results.
   harmonic, antiperiodicity on the even ones, Parseval).
 * Rules: `classify_parametric` (rule P: `D ≠ 0`, sustained, a harmonic `m ≠ 0` absent from
   `ΔP_m` ⇒ parametric with a nonconstant pump), `classify_halfFrequency` (rule P½: `D ≠ 0`,
-  `ΔP_m` `T`-periodic, a nonzero `T`-antiperiodic oscillation ⇒ parametric),
+  `ΔP_m` `T`-periodic, a nonzero `T`-antiperiodic oscillation ⇒ parametric; `D ≠ 0` is sharp,
+  `PumpFrequency.halfFrequency_const_iff`),
   `classify_forced` (rule F: `D ≠ 0`, constant `K_s`, sustained ⇒ forced, `∫ ΔP_m Δδ̇ = D ∫ Δδ̇²`,
   every harmonic present in `ΔP_m`), `classify_natural` (rule N: constant `K_s`, a harmonic absent
   from `ΔP_m` ⇒ `K_d + K_D = 0` and `2HΩ_m² = ω₀K_s`).

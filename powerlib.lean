@@ -935,6 +935,7 @@ import theorem.Stochastic.ExitTimeDynkin
 import theorem.Stochastic.Cyclostationary
 import theorem.Stochastic.PeriodicCovariance
 import theorem.Stochastic.PeriodicSDE
+import theorem.Stochastic.LineDetection
 import theorem.GridTiedConverter.GFM.HopfBautinPSCAngle
 import theorem.GridTiedConverter.GFM.HopfBautinPSCStable
 import theorem.GridTiedConverter.GFM.LineVSMLPFZeroHopf
@@ -997,6 +998,7 @@ import theorem.ParametricResonance.RobustHalfFrequency
 import theorem.ParametricResonance.SampledSignature
 import theorem.ParametricResonance.Precursor
 import theorem.ParametricResonance.EnergyAttribution
+import theorem.ParametricResonance.HalfLineTest
 import theorem.Periodic.PoincareMapJetRecursion
 import theorem.Periodic.PoincareMapJetFourth
 import theorem.Periodic.PoincareMapJetFifth

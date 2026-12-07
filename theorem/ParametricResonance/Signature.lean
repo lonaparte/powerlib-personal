@@ -20,7 +20,8 @@ mode are those of one period multiplied by the geometric sum `Σ_j (μ e^{−2π
   the integer multiples `kΩ` vanish — a pure subharmonic `(k + ½)Ω`; a multiplier
   `μ = e^{2πip/N}` confines the mode to `(k + p/N)Ω` (combination resonance for `N ≥ 3`); a
   general multiplier `μ = e^{λT}` gives `z(t) = e^{λt} p(t)` with `p` `T`-periodic, so the
-  frequencies are `Im λ + Ωℤ`;
+  frequencies of `z` are `Im λ + Ωℤ` and those of the real signal `Re z` are `±Im λ + Ωℤ`
+  (`FrequencyLocking.line_of_re`);
 * growth: the peak-to-peak value of a real Floquet mode over successive pump periods is
   multiplied by exactly `|μ|`, so the TR-110 start-up slope is `ln |μ| > 0` and the start-up
   classifier answers "natural" — it cannot separate parametric from natural oscillations;
@@ -51,7 +52,9 @@ Corrections and sharpenings.
 * TR-110 §3.2 separates natural (`S > 0`) from forced (`S < 0`) start-ups. A parametric
   start-up has `S = ln |μ| > 0` exactly (`slope_floquet`) and is classified natural
   (`classify_floquet`), with the same verdict as a natural start-up of the same growth rate
-  (`classify_floquet_eq_natural`): the method needs a third class.
+  (`classify_floquet_eq_natural`): the method needs a third class. It is supplied by
+  `Ringdown.classifyStrobe` (sign of the stroboscopic ratio, `Ringdown.corrects_classify_floquet`;
+  soundness `Ringdown.eventually_classifyStrobe_floquet`).
 * "Positive intrinsic damping + sustained oscillation ⇒ forced" (§3.1) fails for parametric
   oscillations: `frozen_damping_boundary` (a sustained subharmonic oscillation with Hurwitz
   frozen matrices and no input) and `frozen_damping_paradox` (growth under the same
@@ -421,7 +424,8 @@ end Modes
 /-- **Floquet factorization of a mode.** For `μ ≠ 0` and `λ = log μ / T`, a signal with
 `z(t + T) = μ z(t)` on `[0, ∞)` is `z(t) = e^{λt} p(t)` with `p(t) = e^{−λt} z(t)`
 `T`-periodic on `[0, ∞)`; `Re λ = ln |μ|/T` is the growth rate and `Im λ = arg μ/T` the frequency
-offset, so the content of `z` lies at `Im λ + Ωℤ`. -/
+offset, so the content of `z` lies at `Im λ + Ωℤ` and that of `Re z` at `±Im λ + Ωℤ`
+(`FrequencyLocking.line_of_re`). -/
 @[tmio T, powerlib_foundation] theorem floquet_factor {z : ℝ → ℂ} {μ : ℂ} {T : ℝ} (hμ : μ ≠ 0)
     (hT : 0 < T) (hz : ∀ t, 0 ≤ t → z (t + T) = μ * z t) :
     (∀ t, 0 ≤ t → cexp (-(Complex.log μ / T * (t + T : ℝ))) * z (t + T) =
