@@ -15,8 +15,9 @@ test.
 * Locking. In the principal tongue `tr M < −(1 + det M)` of a two-state system the unstable
   multiplier is real and negative, `r < −1`; the growing mode with its envelope removed is
   `T`-antiperiodic, so its frequencies are exactly `(k + ½)Ω` — for every pump period in the
-  tongue, with no detuning. When `det M ≤ 1` every solution converges to this locked mode after
-  the envelope is removed, and its window content off the locked frequencies decays.
+  tongue, with no detuning. When `det M ≤ 1`, every solution with the envelope removed converges
+  to a multiple of this locked mode (zero only on the eigenline of the other multiplier), and its
+  window content off the locked frequencies decays.
 * Natural modes do not lock. A mode of a constant-coefficient system has one line `Im κ` that is
   the same for every window period `T`. An LTI plant `ẋ = A x + B u` driven by a `T`-periodic
   input produces a half-integer line `(k + ½)Ω` only when `j(k + ½)Ω` is an eigenvalue of `A`, so
