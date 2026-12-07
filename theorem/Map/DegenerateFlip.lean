@@ -56,8 +56,11 @@ Results.
 * `localAsymptoticStable_of_norm_le_sub`: slow contraction `‖F y − x‖ ≤ ‖y − x‖ − ω(‖y − x‖)`
   with a continuous modulus `ω`, positive on `(0, ∞)`, gives local asymptotic stability (the
   power modulus `c tᵐ` is `Map.localAsymptoticStable_of_norm_le_sub_pow`).
+* `jet_unstable`: a first coefficient `c y^k` of `F y = y + c y^k + O(y^{k+1})` with a growing
+  side (`c s^{k+1} > 0` for a sign `|s| = 1`) gives instability (also the multiplier `+1` of
+  `theorem/Map/DegenerateFold.lean`).
 * Odd-power normal forms: `oddPow_localAsymptoticStable` (`F y = y − κ y^{2k+1} + O(y^{2k+2})`,
-  `κ > 0`), `oddPow_unstable` (`κ < 0`); for the second iterate:
+  `κ > 0`), `oddPow_unstable` (`κ < 0`, `jet_unstable` at `s = 1`); for the second iterate:
   `localAsymptoticStable_of_iterate_two`, `unstable_of_iterate_two`.
 * Composition: `iterate_two_sub_le` (`F = P + O(yᵐ)` with `P` Lipschitz near `0` gives
   `F∘F = P∘P + O(yᵐ)`), `abs_quintic_sub_le` (the quintic is Lipschitz on `[−1, 1]`),
@@ -70,6 +73,10 @@ Results.
   `abs_sum_pow_sub_le` (the Lipschitz bound of a polynomial with no linear term), `odd_of_jet`
   (for finite expansions).
 * **Flat jets**: `expNegInvGlue_lt_one` (Cauchy's flat function `expNegInvGlue` stays below `1`),
+  `expNegInvGlue_le_pow` (`e^{−1/s} ≤ N! sᴺ`), `one_add_mul_expNegInvGlue_nonneg`; the flat laws
+  on `ℝⁿ` `localAsymptoticStable_of_norm_eq_flat` (`‖F y‖ = (1 − e^{−1/‖y‖²}) ‖y‖`) and
+  `unstable_of_norm_eq_flat` (`‖F y‖ = (1 + e^{−1/‖y‖²}) ‖y‖`), shared with the flat folds of
+  `theorem/Map/FlatFold.lean` and the flat complex pairs of `theorem/Map/NeimarkSackerHigher.lean`;
   `flatFlip`, `flatFlip_apply`, `contDiff_flatFlip`, `flatFlip_jet` (the jet of
   `−y` to every order), `flatFlip_zero_lyapunovStable`, `flatFlip_zero_not_localAsymptoticStable`,
   `flatFlip_neg_localAsymptoticStable`, `flatFlip_pos_unstable`, and `flat_jet_undecided`.
@@ -201,52 +208,79 @@ local notation "ℝ¹" => EuclideanSpace ℝ (Fin 1)
   rw [this] at h
   linarith
 
-/-- **Odd order, unstable side.** `F(y) = y − κ y^{2k+1} + O(y^{2k+2})` (`k ≥ 1`) with `κ < 0`:
-the fixed point `0` is unstable, since `|F y| ≥ |y| + (|κ|/2) |y|^{2k+1}` near `0`. -/
+/-- **A first coefficient with a growing side gives instability.** If
+`F(y) = y + c y^k + O(y^{k+1})` near `0` and `c s^{k+1} > 0` for a sign `|s| = 1`,
+the fixed point `0` is unstable: `V(y) = s y 0` satisfies `V(F y) ≥ V + (c s^{k+1}/2) V^k`
+where `V > 0` is small (`Map.unstable_of_add_pow_le`). -/
+@[tmio T, powerlib_foundation] theorem jet_unstable {F : ℝ¹ → ℝ¹} {c K ρ s : ℝ} {k : ℕ}
+    (hρ : 0 < ρ) (hs : |s| = 1) (hcs : 0 < c * s ^ (k + 1))
+    (hF : ∀ y : ℝ¹, ‖y‖ ≤ ρ → |F y 0 - (y 0 + c * y 0 ^ k)| ≤ K * |y 0| ^ (k + 1)) :
+    Unstable F 0 := by
+  set a := c * s ^ (k + 1) with ha
+  have hs2 : s * s = 1 := by
+    have := sq_abs s; rw [hs, one_pow] at this; nlinarith
+  set r := min ρ (a / (2 * (|K| + 1))) with hrdef
+  have hr : 0 < r := lt_min hρ (by positivity)
+  refine unstable_of_add_pow_le (V := fun y : ℝ¹ => s * y 0) (B := r) (c := a / 2) (m := k) hr
+    (by positivity) (fun y hy => ?_) (fun y hy hV => ?_) fun δ hδ => ?_
+  · rw [sub_zero, NormalForm.norm_state1] at hy
+    calc s * y 0 ≤ |s * y 0| := le_abs_self _
+      _ = |y 0| := by rw [abs_mul, hs, one_mul]
+      _ ≤ r := hy.le
+  · rw [sub_zero, NormalForm.norm_state1] at hy
+    simp only at hV ⊢
+    set u := y 0 with hu
+    set V := s * u with hVdef
+    have hXV : |u| = V := by
+      have h1 : |V| = |u| := by rw [hVdef, abs_mul, hs, one_mul]
+      rw [← h1, abs_of_pos hV]
+    have huV : u = s * V := by rw [hVdef, ← mul_assoc, hs2, one_mul]
+    have hXK : V ≤ a / (2 * (|K| + 1)) := by rw [← hXV]; exact hy.le.trans (min_le_right _ _)
+    have hXρ : |u| ≤ ρ := hy.le.trans (min_le_left _ _)
+    have h := hF y (by rw [NormalForm.norm_state1]; exact hXρ)
+    rw [← hu, hXV] at h
+    have hlow : s * (u + c * u ^ k) - K * V ^ (k + 1) ≤ s * F y 0 := by
+      have h1 : |s * F y 0 - s * (u + c * u ^ k)| ≤ K * V ^ (k + 1) := by
+        rw [← mul_sub, abs_mul, hs, one_mul]; exact h
+      linarith [(abs_le.mp h1).1]
+    have hsk : s * (u + c * u ^ k) = V + a * V ^ k := by
+      rw [huV, mul_pow, ha, hVdef, ← huV]
+      ring
+    have hKV : K * V ^ (k + 1) ≤ a / 2 * V ^ k := by
+      have hKX : |K| * V ≤ a / 2 := by
+        have := mul_le_mul_of_nonneg_left hXK (abs_nonneg K)
+        have h' : |K| * (a / (2 * (|K| + 1))) ≤ a / 2 := by
+          rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by norm_num)]
+          nlinarith [abs_nonneg K]
+        linarith
+      have h3 : 0 ≤ V ^ k := pow_nonneg hV.le _
+      calc K * V ^ (k + 1) ≤ |K| * V ^ (k + 1) :=
+            mul_le_mul_of_nonneg_right (le_abs_self K) (by positivity)
+        _ = (|K| * V) * V ^ k := by ring
+        _ ≤ a / 2 * V ^ k := mul_le_mul_of_nonneg_right hKX h3
+    rw [hsk] at hlow
+    linarith
+  · refine ⟨EuclideanSpace.single 0 (s * (δ / 2)), ?_, ?_⟩
+    · rw [sub_zero, NormalForm.norm_state1]
+      simp only [PiLp.single_apply, ite_true]
+      rw [abs_mul, hs, one_mul, abs_of_pos (half_pos hδ)]
+      linarith
+    · simp only [PiLp.single_apply, ite_true]
+      rw [← mul_assoc, hs2, one_mul]
+      exact half_pos hδ
+
+/-- **Odd order, unstable side.** `F(y) = y − κ y^{2k+1} + O(y^{2k+2})` with `κ < 0`: the fixed
+point `0` is unstable (`jet_unstable` with `c = −κ`, the side `s = 1`). -/
 @[tmio T, powerlib_foundation] theorem oddPow_unstable {F : ℝ¹ → ℝ¹} {κ K ρ : ℝ} {k : ℕ}
     (hρ : 0 < ρ) (hκ : κ < 0)
     (hF : ∀ y : ℝ¹, ‖y‖ ≤ ρ →
       |F y 0 - (y 0 - κ * y 0 ^ (2 * k + 1))| ≤ K * |y 0| ^ (2 * k + 2)) :
-    Unstable F 0 := by
-  set β := -κ with hβdef
-  have hβ : 0 < β := by linarith
-  set r := min ρ (β / (2 * (|K| + 1))) with hrdef
-  have hr : 0 < r := lt_min hρ (by positivity)
-  refine unstable_of_norm_add_pow_le one_pos (c := β / 2) (m := 2 * k + 1) hr (by positivity)
-    fun y hy => ?_
-  rw [sub_zero] at hy ⊢
-  rw [sub_zero, NormalForm.norm_state1, NormalForm.norm_state1]
-  rw [NormalForm.norm_state1] at hy
-  set u := y 0 with hu
-  set X := |u| with hX
-  have hX0 : 0 ≤ X := abs_nonneg u
-  have hXK : X ≤ β / (2 * (|K| + 1)) := hy.le.trans (min_le_right _ _)
-  have hXρ : X ≤ ρ := hy.le.trans (min_le_left _ _)
-  have h := hF y (by rw [NormalForm.norm_state1]; exact hXρ)
-  rw [← hu] at h
-  have hu2 : u ^ (2 * k) = X ^ (2 * k) := (pow_abs_two_mul u).symm
-  have hfac : |u - κ * u ^ (2 * k + 1)| = X + β * X ^ (2 * k + 1) := by
-    have e : u - κ * u ^ (2 * k + 1) = u * (1 + β * u ^ (2 * k)) := by rw [hβdef]; ring
-    have hpos : 0 ≤ 1 + β * u ^ (2 * k) := by rw [hu2]; positivity
-    rw [e, abs_mul, abs_of_nonneg hpos, hu2]
-    ring
-  have hK4 : K * X ^ (2 * k + 2) ≤ β / 2 * X ^ (2 * k + 1) := by
-    have hKX : |K| * X ≤ β / 2 := by
-      have := mul_le_mul_of_nonneg_left hXK (abs_nonneg K)
-      have h' : |K| * (β / (2 * (|K| + 1))) ≤ β / 2 := by
-        rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by norm_num)]
-        nlinarith [abs_nonneg K]
-      linarith
-    have h3 : 0 ≤ X ^ (2 * k + 1) := pow_nonneg hX0 _
-    calc K * X ^ (2 * k + 2) ≤ |K| * X ^ (2 * k + 2) :=
-          mul_le_mul_of_nonneg_right (le_abs_self K) (by positivity)
-      _ = (|K| * X) * X ^ (2 * k + 1) := by ring
-      _ ≤ β / 2 * X ^ (2 * k + 1) := mul_le_mul_of_nonneg_right hKX h3
-  have htri := abs_sub_abs_le_abs_sub (u - κ * u ^ (2 * k + 1)) (F y 0)
-  rw [hfac, abs_sub_comm] at htri
-  have : |u| ^ (2 * k + 2) = X ^ (2 * k + 2) := rfl
-  rw [this] at h
-  linarith
+    Unstable F 0 :=
+  jet_unstable (c := -κ) (s := 1) (k := 2 * k + 1) hρ (by norm_num)
+    (by rw [one_pow, mul_one]; linarith) fun y hy => by
+      rw [show 2 * k + 1 + 1 = 2 * k + 2 by ring,
+        show y 0 + -κ * y 0 ^ (2 * k + 1) = y 0 - κ * y 0 ^ (2 * k + 1) by ring]
+      exact hF y hy
 
 /-- **Odd order of the second iterate, stable side.** If `F∘F(y) = y − κ y^{2k+1} +
 O(y^{2k+2})` with `k ≥ 1`, `κ > 0`, and one step of `F` is bounded linearly near `0`, the fixed
@@ -830,14 +864,93 @@ def flatFlip (σ : ℝ) (y : ℝ¹) : ℝ¹ := (-(1 + σ * expNegInvGlue (‖y�
   · push Not at hs
     exact Real.exp_lt_one_iff.mpr (by have := inv_pos.mpr hs; linarith)
 
+/-- `e^{−1/s} ≤ N! sᴺ` for `s ≥ 0`: Cauchy's flat function is `O(sᴺ)` for every `N`. -/
+@[tmio T, powerlib_foundation] theorem expNegInvGlue_le_pow (N : ℕ) {s : ℝ} (hs : 0 ≤ s) :
+    expNegInvGlue s ≤ N.factorial * s ^ N := by
+  rcases hs.lt_or_eq with hpos | h0
+  · have hψe : expNegInvGlue s = Real.exp (-s⁻¹) := by
+      simp only [expNegInvGlue, not_le.mpr hpos, ite_false]
+    have hexp := Real.pow_div_factorial_le_exp _ (inv_pos.mpr hpos).le N
+    have hfac : (0 : ℝ) < N.factorial := by exact_mod_cast Nat.factorial_pos N
+    rw [hψe, Real.exp_neg]
+    have hinv : (Real.exp s⁻¹)⁻¹ ≤ (s⁻¹ ^ N / N.factorial)⁻¹ :=
+      inv_anti₀ (by positivity) hexp
+    refine hinv.trans (le_of_eq ?_)
+    rw [inv_div, inv_pow, div_inv_eq_mul]
+  · rw [← h0, expNegInvGlue.zero]
+    positivity
+
+/-- The flat factor `1 + σ e^{−1/s}` is nonnegative for `|σ| ≤ 1`. -/
+@[tmio T, powerlib_foundation] theorem one_add_mul_expNegInvGlue_nonneg {σ : ℝ} (hσ : |σ| ≤ 1)
+    (s : ℝ) : 0 ≤ 1 + σ * expNegInvGlue s := by
+  have h0 := expNegInvGlue.nonneg s
+  have h1 := expNegInvGlue_lt_one s
+  have : -1 ≤ σ := (abs_le.mp hσ).1
+  nlinarith
+
 @[tmio T, powerlib_foundation] private theorem norm_flatFlip {σ : ℝ} (hσ : |σ| ≤ 1) (y : ℝ¹) :
     ‖flatFlip σ y‖ = (1 + σ * expNegInvGlue (‖y‖ ^ 2)) * ‖y‖ := by
-  have h0 := expNegInvGlue.nonneg (‖y‖ ^ 2)
-  have h1 := expNegInvGlue_lt_one (‖y‖ ^ 2)
-  have hpos : 0 ≤ 1 + σ * expNegInvGlue (‖y‖ ^ 2) := by
-    have : -1 ≤ σ := (abs_le.mp hσ).1
-    nlinarith
-  rw [flatFlip, norm_smul, Real.norm_eq_abs, abs_neg, abs_of_nonneg hpos]
+  rw [flatFlip, norm_smul, Real.norm_eq_abs, abs_neg,
+    abs_of_nonneg (one_add_mul_expNegInvGlue_nonneg hσ _)]
+
+section FlatNorm
+
+variable {n : ℕ}
+
+local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
+
+/-- **A flat contraction is locally asymptotically stable.** If
+`‖F y‖ = (1 − e^{−1/‖y‖²}) ‖y‖`, each step shortens the norm by the flat modulus
+`ω(t) = t e^{−1/t²}` (`localAsymptoticStable_of_norm_le_sub`). -/
+@[tmio T, powerlib_foundation] theorem localAsymptoticStable_of_norm_eq_flat {F : ℝⁿ → ℝⁿ}
+    (hF : ∀ y, ‖F y‖ = (1 - expNegInvGlue (‖y‖ ^ 2)) * ‖y‖) : LocalAsymptoticStable F 0 := by
+  have hc : Continuous expNegInvGlue := (expNegInvGlue.contDiff (n := 0)).continuous
+  refine localAsymptoticStable_of_norm_le_sub (r := 1)
+    (ω := fun t => t * expNegInvGlue (t ^ 2)) one_pos
+    (continuous_id.mul (hc.comp (continuous_pow 2)))
+    (fun t ht => mul_nonneg ht (expNegInvGlue.nonneg _))
+    (fun t ht => mul_pos ht (expNegInvGlue.pos_of_pos (by positivity))) fun y _ => ?_
+  rw [sub_zero, sub_zero, hF]
+  apply le_of_eq
+  ring
+
+/-- **A flat expansion is unstable.** If `‖F y‖ = (1 + e^{−1/‖y‖²}) ‖y‖` (`n ≥ 1`), from `y₀ ≠ 0`
+the norm grows at least by the factor `1 + e^{−1/‖y₀‖²}` per step. -/
+@[tmio T, powerlib_foundation] theorem unstable_of_norm_eq_flat (hn : 0 < n) {F : ℝⁿ → ℝⁿ}
+    (hF : ∀ y, ‖F y‖ = (1 + expNegInvGlue (‖y‖ ^ 2)) * ‖y‖) : Unstable F 0 := by
+  intro hLS
+  obtain ⟨δ, hδ, hb⟩ := hLS 1 one_pos
+  set s₀ := min δ 1 / 2 with hs₀
+  have hs₀0 : 0 < s₀ := by positivity
+  have hs₀δ : s₀ < δ := by
+    have := min_le_left δ 1; rw [hs₀]; linarith
+  set y₀ : ℝⁿ := EuclideanSpace.single ⟨0, hn⟩ s₀ with hy₀
+  have hy₀n : ‖y₀‖ = s₀ := by simp [hy₀, hs₀0.le]
+  set ψ₀ := expNegInvGlue (s₀ ^ 2) with hψ₀
+  have hψ₀0 : 0 < ψ₀ := expNegInvGlue.pos_of_pos (by positivity)
+  have hgrow : ∀ k : ℕ, (1 + ψ₀) ^ k * s₀ ≤ ‖F^[k] y₀‖ := by
+    intro k
+    induction k with
+    | zero => simp [hy₀n]
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', hF]
+      set z := F^[k] y₀
+      have hz : s₀ ≤ ‖z‖ := le_trans (le_mul_of_one_le_left hs₀0.le
+        (one_le_pow₀ (by linarith))) ih
+      have hψ : ψ₀ ≤ expNegInvGlue (‖z‖ ^ 2) :=
+        expNegInvGlue.monotone (pow_le_pow_left₀ hs₀0.le hz 2)
+      calc (1 + ψ₀) ^ (k + 1) * s₀ = (1 + ψ₀) * ((1 + ψ₀) ^ k * s₀) := by ring
+        _ ≤ (1 + ψ₀) * ‖z‖ := by gcongr
+        _ ≤ (1 + expNegInvGlue (‖z‖ ^ 2)) * ‖z‖ :=
+            mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (1 / s₀) (by linarith : (1 : ℝ) < 1 + ψ₀)
+  have h1 := hb y₀ (by rw [sub_zero, hy₀n]; exact hs₀δ) k
+  rw [sub_zero] at h1
+  have h2 := hgrow k
+  rw [div_lt_iff₀ hs₀0] at hk
+  linarith
+
+end FlatNorm
 
 /-- The flat perturbations are smooth: `C^n` for every `n ≤ ∞`. -/
 @[tmio T, powerlib_foundation] theorem contDiff_flatFlip (σ : ℝ) (n : ℕ∞) :
@@ -859,22 +972,10 @@ nonlinear coefficients `0`. -/
   set ψ := expNegInvGlue (‖y‖ ^ 2) with hψ
   have hψ0 : 0 ≤ ψ := expNegInvGlue.nonneg _
   have hψb : ψ ≤ N.factorial * |u| ^ (2 * N) := by
-    rcases hu0.lt_or_eq with hpos | h0
-    · have hs : 0 < ‖y‖ ^ 2 := by rw [hyu]; positivity
-      have hψe : ψ = Real.exp (-(‖y‖ ^ 2)⁻¹) := by
-        simp only [hψ, expNegInvGlue, not_le.mpr hs, ite_false]
-      have hexp := Real.pow_div_factorial_le_exp _ (inv_pos.mpr hs).le N
-      have hfac : (0 : ℝ) < N.factorial := by exact_mod_cast Nat.factorial_pos N
-      rw [hψe, Real.exp_neg]
-      have hsN : (0 : ℝ) < ((‖y‖ ^ 2)⁻¹) ^ N := by positivity
-      have hinv : (Real.exp (‖y‖ ^ 2)⁻¹)⁻¹ ≤ ((‖y‖ ^ 2)⁻¹ ^ N / N.factorial)⁻¹ :=
-        inv_anti₀ (by positivity) hexp
-      refine hinv.trans (le_of_eq ?_)
-      rw [inv_div, inv_pow, div_inv_eq_mul, hyu, ← pow_mul]
-    · have : ‖y‖ = 0 := by rw [hyu, ← h0]
-      rw [hψ, this]
-      simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, expNegInvGlue.zero]
-      positivity
+    have := expNegInvGlue_le_pow N (sq_nonneg ‖y‖)
+    rw [hyu, ← pow_mul] at this
+    rw [hψ, hyu]
+    exact this
   have e : -(1 + σ * ψ) * u - -u = -(σ * ψ * u) := by ring
   rw [e, abs_neg, abs_mul, abs_mul, abs_of_nonneg hψ0]
   have hpow : |u| ^ (2 * N) * |u| ≤ |u| ^ N := by
@@ -916,53 +1017,15 @@ nonlinear coefficients `0`. -/
   exact (half_pos hc).ne' (tendsto_nhds_unique tendsto_const_nhds hlim)
 
 /-- `r₋₁(y) = −(1 − e^{−1/‖y‖²}) y` is locally asymptotically stable at `0`: each step shortens
-the norm by the flat modulus `ω(t) = t e^{−1/t²}`. -/
+the norm by the flat modulus `ω(t) = t e^{−1/t²}` (`localAsymptoticStable_of_norm_eq_flat`). -/
 @[tmio T, powerlib_foundation] theorem flatFlip_neg_localAsymptoticStable :
-    LocalAsymptoticStable (flatFlip (-1)) 0 := by
-  have hc : Continuous expNegInvGlue := (expNegInvGlue.contDiff (n := 0)).continuous
-  refine localAsymptoticStable_of_norm_le_sub (n := 1) (r := 1)
-    (ω := fun t => t * expNegInvGlue (t ^ 2)) one_pos
-    (continuous_id.mul (hc.comp (continuous_pow 2)))
-    (fun t ht => mul_nonneg ht (expNegInvGlue.nonneg _))
-    (fun t ht => mul_pos ht (expNegInvGlue.pos_of_pos (by positivity))) fun y _ => ?_
-  rw [sub_zero, sub_zero, norm_flatFlip (by norm_num)]
-  apply le_of_eq
-  ring
+    LocalAsymptoticStable (flatFlip (-1)) 0 :=
+  localAsymptoticStable_of_norm_eq_flat fun y => by rw [norm_flatFlip (by norm_num)]; ring
 
 /-- `r₁(y) = −(1 + e^{−1/‖y‖²}) y` is unstable at `0`: from `y₀ ≠ 0` the norm grows at least by
-the factor `1 + e^{−1/‖y₀‖²}` per step. -/
-@[tmio T, powerlib_foundation] theorem flatFlip_pos_unstable : Unstable (flatFlip 1) 0 := by
-  intro hLS
-  obtain ⟨δ, hδ, hb⟩ := hLS 1 one_pos
-  set s₀ := min δ 1 / 2 with hs₀
-  have hs₀0 : 0 < s₀ := by positivity
-  have hs₀δ : s₀ < δ := by
-    have := min_le_left δ 1; rw [hs₀]; linarith
-  set y₀ : ℝ¹ := NormalForm.embed s₀ with hy₀
-  have hy₀n : ‖y₀‖ = s₀ := by rw [hy₀, NormalForm.norm_embed, abs_of_pos hs₀0]
-  set ψ₀ := expNegInvGlue (s₀ ^ 2) with hψ₀
-  have hψ₀0 : 0 < ψ₀ := expNegInvGlue.pos_of_pos (by positivity)
-  have hgrow : ∀ k : ℕ, (1 + ψ₀) ^ k * s₀ ≤ ‖(flatFlip 1)^[k] y₀‖ := by
-    intro k
-    induction k with
-    | zero => simp [hy₀n]
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', norm_flatFlip (by norm_num)]
-      set z := (flatFlip 1)^[k] y₀
-      have hz : s₀ ≤ ‖z‖ := le_trans (le_mul_of_one_le_left hs₀0.le
-        (one_le_pow₀ (by linarith))) ih
-      have hψ : ψ₀ ≤ expNegInvGlue (‖z‖ ^ 2) :=
-        expNegInvGlue.monotone (pow_le_pow_left₀ hs₀0.le hz 2)
-      calc (1 + ψ₀) ^ (k + 1) * s₀ = (1 + ψ₀) * ((1 + ψ₀) ^ k * s₀) := by ring
-        _ ≤ (1 + ψ₀) * ‖z‖ := by gcongr
-        _ ≤ (1 + 1 * expNegInvGlue (‖z‖ ^ 2)) * ‖z‖ := by
-            gcongr; linarith
-  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (1 / s₀) (by linarith : (1 : ℝ) < 1 + ψ₀)
-  have h1 := hb y₀ (by rw [sub_zero, hy₀n]; exact hs₀δ) k
-  rw [sub_zero] at h1
-  have h2 := hgrow k
-  rw [div_lt_iff₀ hs₀0] at hk
-  linarith
+the factor `1 + e^{−1/‖y₀‖²}` per step (`unstable_of_norm_eq_flat`). -/
+@[tmio T, powerlib_foundation] theorem flatFlip_pos_unstable : Unstable (flatFlip 1) 0 :=
+  unstable_of_norm_eq_flat one_pos fun y => by rw [norm_flatFlip (by norm_num)]; ring
 
 /-- **No finite jet decides.** The smooth maps `r_σ(y) = −(1 + σ e^{−1/‖y‖²}) y` have the jet of
 `−y` to every order, `|r_σ(y) + y| ≤ |σ| N! |y|^N` (so `r_σ(y) = −y + O(|y|^N)` for every `N`,

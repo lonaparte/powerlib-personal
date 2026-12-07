@@ -30,8 +30,8 @@ Scope.
   `SmoothAllOrders.jacobian_series_unique`).
 * Only the order `ε⁴` of `μ_c(ε) μ_c(−ε) = 1` is extracted (`2κ₃ + κ₁² = 0`); the higher orders
   (`2κ₅ + 2κ₁κ₃ − κ₂² = 0`, …) follow from the same identity and are not stated. `κ₄` is not in
-  closed form (numerically `κ₄ ≈ −1.254` at the degenerate point of
-  `TwoStateCounterexample.two_state_degenerate`, a research note).
+  closed form (numerically `κ₄ ≈ −1.254` at the degenerate point
+  `TwoStateConicAllOrders.two_state_degenerate_all_orders`, a research note).
 
 Source: the open item of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "the
 vanishing of `κ₃` is structural"); reversible systems (Arnold, *Geometrical

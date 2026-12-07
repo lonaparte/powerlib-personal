@@ -28,7 +28,9 @@ it equals `1` at `ζ_r = 0` and tends to `1` as `ζ_r → 0` (the report's "`ζ_
 
 Results.
 * `resonanceDen`, `resonanceResp` — `D(ν) = (1 − ν²) + j2ζν` and `H(ν) = (a + jνb)/D(ν)`;
-  `normSq_resonanceDen`, `resonanceDen_eq_zero_iff` (`D = 0 ↔ ν² = 1 ∧ ζ = 0`),
+  `resonanceDen_scale` (`(ω_n² − ω²) + j2ζω_nω = ω_n² D(ω/ω_n)`, `ω_n ≠ 0`: every unnormalized
+  second-order denominator is a scaled `D`), `normSq_resonanceDen`, `resonanceDen_eq_zero_iff`
+  (`D = 0 ↔ ν² = 1 ∧ ζ = 0`),
   `sq_norm_resonanceResp` (eq. (2-22): `|H|² = (a² + (νb)²)/((1 − ν²)² + (2ζν)²)`),
   `sq_norm_resonanceResp_eq` (`|H(ν)|² = b² f(ν²)`, `c = a/b`).
 * `peakSq` — `u* = √(1 + 2(1 − 2ζ²)c² + c⁴) − c²` (eq. (2-24)); `ampSq_le_peak` (for `ζ ≠ 0`,
@@ -68,6 +70,17 @@ def peakSq (c ζ : ℝ) : ℝ := Real.sqrt (1 + 2 * (1 - 2 * ζ ^ 2) * c ^ 2 + c
 
 /-! ## Amplitude of the normalized response -/
 
+/-- The unnormalized second-order denominator is a scaled `D`:
+`(ω_n² − ω²) + j 2ζω_n ω = ω_n² D(ω/ω_n)` for `ω_n ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem resonanceDen_scale (ζ ωn ω : ℝ) (hωn : ωn ≠ 0) :
+    ((ωn ^ 2 - ω ^ 2 : ℝ) : ℂ) + ((2 * ζ * ωn * ω : ℝ) : ℂ) * I =
+      ((ωn ^ 2 : ℝ) : ℂ) * resonanceDen ζ (ω / ωn) := by
+  have hωc : (ωn : ℂ) ≠ 0 := by exact_mod_cast hωn
+  rw [resonanceDen]
+  push_cast
+  field_simp
+
+/-- `|D(ν)|² = (1 − ν²)² + (2ζν)²`. -/
 @[tmio T, powerlib_foundation] theorem normSq_resonanceDen (ζ ν : ℝ) :
     normSq (resonanceDen ζ ν) = (1 - ν ^ 2) ^ 2 + (2 * ζ * ν) ^ 2 := by
   rw [resonanceDen, Complex.normSq_add_mul_I]

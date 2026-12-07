@@ -31,7 +31,8 @@ Results.
   sublevel set `{V ≤ c}` has to be compact, so `V` may be a polynomial that is indefinite far from
   the equilibrium.
 * Polynomials in three real variables. `poly3 l a b c = Σ κ a^i b^j c^k` over a list
-  `l` of terms `(κ, i, j, k)`, its directional derivative `dpoly3`, the derivative of
+  `l` of terms `(κ, i, j, k)` (additive over concatenation, `poly3_append`), its directional
+  derivative `dpoly3`, the derivative of
   `z ↦ poly3 l (ℓa z) (ℓb z) (ℓc z)` for continuous linear functionals `ℓa, ℓb, ℓc`
   (`fderiv_poly3_apply`, `contDiff_poly3`), linearity of the derivative in the
   direction (`dpoly3_add_smul`) and the bounds of homogeneous polynomials:
@@ -101,6 +102,13 @@ def dpoly3 : List (ℝ × ℕ × ℕ × ℕ) → ℝ → ℝ → ℝ → ℝ →
 @[tmio T, simp, powerlib_foundation] theorem poly3_cons (t : ℝ × ℕ × ℕ × ℕ) (l : List (ℝ × ℕ × ℕ × ℕ))
     (a b c : ℝ) :
     poly3 (t :: l) a b c = t.1 * (a ^ t.2.1 * b ^ t.2.2.1 * c ^ t.2.2.2) + poly3 l a b c := rfl
+
+/-- `poly3` of a concatenation is the sum of the two polynomials. -/
+@[tmio T, powerlib_foundation] theorem poly3_append (l₁ l₂ : List (ℝ × ℕ × ℕ × ℕ)) (a b c : ℝ) :
+    poly3 (l₁ ++ l₂) a b c = poly3 l₁ a b c + poly3 l₂ a b c := by
+  induction l₁ with
+  | nil => simp
+  | cons t l ih => simp only [List.cons_append, poly3_cons, ih]; ring
 
 @[tmio T, simp, powerlib_foundation] theorem dpoly3_nil (a b c da db dc : ℝ) :
     dpoly3 [] a b c da db dc = 0 := rfl

@@ -21,9 +21,11 @@ Results.
   `rk4Step_testEquation` — derivations: forward Euler `R(z) = 1 + z`, backward Euler
   `R(z) = (1 - z)⁻¹`, trapezoidal rule `R(z) = (1 + z/2)/(1 - z/2)`, RK4
   `R(z) = 1 + z + z²/2 + z³/6 + z⁴/24`.
-* `stabTrap_norm_le_one_iff`, `trapezoidal_aStable`, `trapezoidal_not_lStable`,
-  `trapezoidal_ringing` — trapezoidal rule: `‖R(z)‖ ≤ 1 ↔ Re z ≤ 0` (exact stability region;
-  A-stable), `R → -1` at infinity (not L-stable), and the real-axis ringing statement: for
+* `stabTrap_norm_le_one_iff`, `stabTrap_norm_lt_one_iff`, `stabTrap_norm_eq_one_iff`,
+  `trapezoidal_aStable`, `trapezoidal_not_lStable`, `trapezoidal_ringing` — trapezoidal rule:
+  `‖R(z)‖ ≤ 1 ↔ Re z ≤ 0` (exact stability region; A-stable), `‖R(z)‖ < 1 ↔ Re z < 0` and
+  `‖R(z)‖ = 1 ↔ Re z = 0` (the imaginary axis goes to the unit circle, the bilinear transform),
+  `R → -1` at infinity (not L-stable), and the real-axis ringing statement: for
   `hλ < -2` every nonzero trajectory alternates sign, with per-step multiplier tending to `-1`
   as `hλ → -∞`.
 * `backwardEuler_aStable`, `backwardEuler_lStable`, `backwardEuler_real_multiplier_mem` —
@@ -133,6 +135,18 @@ end Derivation
     intro h0; apply hz; linear_combination -2 * h0
   rw [stabTrap, norm_one_add_div_one_sub_lt_one_iff hd, Complex.div_ofNat_re]
   constructor <;> intro h <;> linarith
+
+/-- The boundary of the trapezoidal stability region is the imaginary axis: `‖R(z)‖ = 1 ↔ Re z = 0`
+(for the bilinear transform `z = sT`: the imaginary `s`-axis goes to the unit circle). -/
+@[tmio T, powerlib_foundation] theorem stabTrap_norm_eq_one_iff {z : ℂ} (hz : z ≠ 2) :
+    ‖stabTrap z‖ = 1 ↔ z.re = 0 := by
+  constructor
+  · intro h
+    exact le_antisymm ((stabTrap_norm_le_one_iff hz).mp h.le)
+      (not_lt.mp fun hlt => ((stabTrap_norm_lt_one_iff hz).mpr hlt).ne h)
+  · intro h
+    exact le_antisymm ((stabTrap_norm_le_one_iff hz).mpr h.le)
+      (not_lt.mp fun hlt => ((stabTrap_norm_lt_one_iff hz).mp hlt).ne h)
 
 /-- The trapezoidal rule is A-stable. -/
 @[tmio T, powerlib_foundation] theorem trapezoidal_aStable : AStable stabTrap := by

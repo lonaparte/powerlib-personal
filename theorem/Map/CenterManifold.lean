@@ -56,7 +56,7 @@ Results.
 * Along a graph: `norm_graph_sub` (`‖(x, h x) − (x', h x')‖ = ‖x − x'‖` for `Lip h ≤ 1`),
   `norm_graph`,
   `reducedMap_sub_le`, `le_norm_reducedMap_sub` (`(a − ε)‖x − x'‖ ≤ ‖r x − r x'‖`),
-  `reducedMap_surjective`, `reducedMap_bijective`, `reducedMap_zero`, `norm_reducedMap_le`.
+  `reducedMap_surjective`, `reducedMap_bijective`, `reducedMap_zero`.
 * The transform: `graphTransform_reducedMap` (`(Γ h)(r x) = B h(x) + g(x, h(x))`),
   `graphTransform_zero`, `lipschitzWith_graphTransform`, `norm_graphTransform_sub_le` (the
   weighted contraction by `κ`), `contraction_lt_one` (`0 ≤ κ < 1` from `b + 3ε < a`),
@@ -166,19 +166,6 @@ omit [NormedSpace ℝ Y] in
   show A 0 + f (0, h 0) = 0
   rw [map_zero, hh0, zero_add]
   exact hf0
-
-omit [NormedSpace ℝ Y] in
-/-- The reduced map is bounded linearly: `‖r x‖ ≤ (‖A‖ + ε) ‖x‖`. -/
-@[tmio T, powerlib_foundation] theorem norm_reducedMap_le (hf : LipschitzWith ε f) (hf0 : f 0 = 0)
-    {h : X → Y} (hh : LipschitzWith 1 h) (hh0 : h 0 = 0) (x : X) :
-    ‖reducedMap A f h x‖ ≤ (‖A‖ + ε) * ‖x‖ := by
-  have h1 := reducedMap_sub_le (A := A) hf hh x 0
-  rw [reducedMap_zero hf0 hh0] at h1
-  simp only [sub_zero] at h1
-  calc ‖reducedMap A f h x‖ = ‖(reducedMap A f h x - A x) + A x‖ := by rw [sub_add_cancel]
-    _ ≤ ‖reducedMap A f h x - A x‖ + ‖A x‖ := norm_add_le _ _
-    _ ≤ ε * ‖x‖ + ‖A‖ * ‖x‖ := add_le_add h1 (A.le_opNorm x)
-    _ = (‖A‖ + ε) * ‖x‖ := by ring
 
 variable [CompleteSpace X]
 

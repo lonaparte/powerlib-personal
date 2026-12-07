@@ -3,6 +3,7 @@ import theorem.Attributes
 import theorem.Stochastic.SpectralDensity
 import theorem.Stochastic.LyapunovCovariance
 import theorem.LTI.Oscillator2
+import theorem.LTI.ComplexSymmExp
 
 /-! # The damped rotating oscillator under periodic forcing and white noise
 
@@ -18,12 +19,11 @@ Scope.
   and `y`, so the noise covariance is `σ² I`). Continuous time. Generic mathematics of a normal
   form; no power-system model is selected.
 * The deterministic part is an ODE statement about `z : ℝ → ℂ`.
-* The noise part is treated at covariance level (Mathlib has no Itô integral): the stationary
-  covariance is the solution of the covariance Lyapunov equation `A Σ + Σ Aᵀ + σ² I = 0`
-  (`Lyapunov.SolvesCovLyapunov`), the lag covariance is the deterministic moment object
-  `e^{τA} Σ`, and `cov_linearStep` is the one-step covariance identity behind it (an exact step
-  `X(t+τ) = e^{τA} X(t) + Z` with `Z` independent of `X(t)`). That these are the moments of the
-  Itô solution is not proved here.
+* The noise part is treated at covariance level: the stationary covariance is the solution of
+  the covariance Lyapunov equation `A Σ + Σ Aᵀ + σ² I = 0` (`Lyapunov.SolvesCovLyapunov`), and
+  the lag covariance is the deterministic moment object `e^{τA} Σ`. That these are the limits of
+  the moments of the pathwise solution driven by a Brownian motion is
+  `OUSDE.tendsto_covariance_rotOU` (`theorem/Stochastic/OUSDE.lean`).
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.6.1–§3.6.2,
 eqs. (3-30)–(3-35) and Table 3-1 (forced-oscillation row).
@@ -46,11 +46,11 @@ Results.
   `λ` of a forced oscillation (the report's (3-34) omits the phase of `Q`, irrelevant for the
   spectral density). With `σ₁ = 0` the classifier gives `V_PS = 1` for every `λ`
   (`Periodogram.vps_forced`), so in particular for this one.
-* Noise part: `rotMat` (the report's `M`), `rotMat_stationaryCov` — the covariance Lyapunov
-  equation has the unique solution `Σ = σ²/(2γ) I`; `exp_rotMat` —
-  `e^{τM} = e^{−γτ}(cos(ω₀τ) I + sin(ω₀τ) J)`; `lagCov_rotMat` — `(e^{τM}Σ)₀₀ = rotOUAutocov`, i.e.
-  `Cov(x(t+τ), x(t)) = σ²/(2γ) e^{−γτ} cos(ω₀τ)`; `cov_linearStep` — the one-step covariance
-  identity `Cov(aX + bY + Z, X) = a Var X + b Cov(Y, X)` for `Z ⟂ X`.
+* Noise part: `rotMat` (the report's `M`, `Transform.complexSymm (−γ) ω₀`),
+  `rotMat_stationaryCov` — the covariance Lyapunov equation has the unique solution
+  `Σ = σ²/(2γ) I`; `exp_rotMat` — `e^{τM} = e^{−γτ}(cos(ω₀τ) I + sin(ω₀τ) J)`
+  (`LTI.exp_smul_complexSymm`); `lagCov_rotMat` — `(e^{τM}Σ)₀₀ = rotOUAutocov`, i.e.
+  `Cov(x(t+τ), x(t)) = σ²/(2γ) e^{−γτ} cos(ω₀τ)`.
 * **Correction of (3-33)–(3-35)**: `rotOUAutocov` (the `x`-autocovariance
   `σ²/(2γ) e^{−γ|τ|} cos(ω₀τ)`); `rotOUAutocov_zero` — the one-time variance is the scalar OU
   variance `σ²/(2γ)` (so (3-33) holds for one-time marginals); `rotOUAutocov_eq_ouAutocov_iff` —
@@ -115,7 +115,8 @@ def forcedResp (γ ω₀ Ω F : ℝ) (t : ℝ) : ℂ :=
     have := (hz s).sub (forcedResp_hasDerivAt hγ ω₀ Ω F s)
     convert this using 1
     simp only [w]; ring
-  have hea : ∀ s : ℝ, HasDerivAt (fun s : ℝ => Complex.exp (-a * s)) (Complex.exp (-a * s) * -a) s :=
+  have hea : ∀ s : ℝ,
+      HasDerivAt (fun s : ℝ => Complex.exp (-a * s)) (Complex.exp (-a * s) * -a) s :=
     fun s => by simpa using ((hasDerivAt_id s).ofReal_comp.const_mul (-a)).cexp
   set g : ℝ → ℂ := fun s => Complex.exp (-a * s) * w s
   have hg : ∀ s, HasDerivAt g 0 s := by
@@ -155,7 +156,8 @@ def forcedResp (γ ω₀ Ω F : ℝ) (t : ℝ) : ℂ :=
   exact h2.congr fun t => (e t).symm
 
 @[tmio T, powerlib_foundation] theorem forcedPhasor_eq (γ ω₀ Ω F : ℝ) :
-    forcedPhasor γ ω₀ Ω F = ⟨F * γ / (γ ^ 2 + (Ω - ω₀) ^ 2), -(F * (Ω - ω₀)) / (γ ^ 2 + (Ω - ω₀) ^ 2)⟩ := by
+    forcedPhasor γ ω₀ Ω F =
+      ⟨F * γ / (γ ^ 2 + (Ω - ω₀) ^ 2), -(F * (Ω - ω₀)) / (γ ^ 2 + (Ω - ω₀) ^ 2)⟩ := by
   have hden : ((γ : ℂ) + (Ω - ω₀) * Complex.I) = ⟨γ, Ω - ω₀⟩ := by
     apply Complex.ext
     · simp only [Complex.add_re, Complex.mul_re, Complex.sub_re, Complex.sub_im,
@@ -231,7 +233,8 @@ the steady-state response for every `t` iff `Ω = ω₀`. -/
 def forcedQ (γ ω₀ Ω F t : ℝ) : ℝ := ((1 + Ω / γ * Complex.I) * forcedResp γ ω₀ Ω F t).re
 
 /-- **The deterministic part of (3-34)/(3-35)**: `ẋ_c = −γ (x_c − Q)` with `Q = forcedQ`. -/
-@[tmio T, powerlib_foundation] theorem re_forcedResp_hasDerivAt {γ : ℝ} (hγ : γ ≠ 0) (ω₀ Ω F t : ℝ) :
+@[tmio T, powerlib_foundation]
+theorem re_forcedResp_hasDerivAt {γ : ℝ} (hγ : γ ≠ 0) (ω₀ Ω F t : ℝ) :
     HasDerivAt (fun t => (forcedResp γ ω₀ Ω F t).re)
       (-γ * ((forcedResp γ ω₀ Ω F t).re - forcedQ γ ω₀ Ω F t)) t := by
   have h := ((hasDerivAt_cexp_mul_I Ω t).const_mul (forcedPhasor γ ω₀ Ω F))
@@ -287,8 +290,9 @@ def lamForced (γ ω₀ Ω F : ℝ) : ℝ := F / γ * √((γ ^ 2 + Ω ^ 2) / (�
 
 /-! ## Noise part: stationary covariance and lag covariance -/
 
-/-- The drift matrix `M = [[−γ, −ω₀], [ω₀, −γ]]` of (3-31). -/
-def rotMat (γ ω₀ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![-γ, -ω₀; ω₀, -γ]
+/-- The drift matrix `M = [[−γ, −ω₀], [ω₀, −γ]]` of (3-31): the complex-symmetric matrix of
+multiplication by `−γ + iω₀` (`Transform.complexSymm`). -/
+abbrev rotMat (γ ω₀ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := Transform.complexSymm (-γ) ω₀
 
 /-- **Stationary covariance.** For `γ ≠ 0` the covariance Lyapunov equation
 `M Σ + Σ Mᵀ + σ² I = 0` has the unique solution `Σ = σ²/(2γ) I`. -/
@@ -298,53 +302,25 @@ def rotMat (γ ω₀ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![-γ, -ω₀; ω�
   have hsol : Lyapunov.SolvesCovLyapunov (rotMat γ ω₀) ((σ ^ 2 / (2 * γ)) • 1) ((σ ^ 2) • 1) := by
     unfold Lyapunov.SolvesCovLyapunov
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [rotMat] <;> field_simp <;> ring
+    fin_cases i <;> fin_cases j <;> simp [rotMat, Transform.complexSymm] <;> field_simp <;> ring
   constructor
   · intro h
     refine Lyapunov.solvesCovLyapunov_unique_fin_two ?_ ?_ h hsol
-    · simp [rotMat, Matrix.trace_fin_two]; exact hγ
+    · simp [rotMat, Transform.complexSymm, Matrix.trace_fin_two]; exact hγ
     · have hdet : (rotMat γ ω₀).det = γ ^ 2 + ω₀ ^ 2 := by
-        simp [rotMat, Matrix.det_fin_two]; ring
+        simp [rotMat, Transform.complexSymm, Matrix.det_fin_two]; ring
       have hγ2 : 0 < γ ^ 2 := by positivity
       rw [hdet]; positivity
   · rintro rfl; exact hsol
 
 /-- **Matrix exponential of the rotating drift**: `e^{τM} = e^{−γτ}(cos(ω₀τ) I + sin(ω₀τ) J)`,
-`J = [[0, −1], [1, 0]]`. -/
+`J = [[0, −1], [1, 0]]` (the instance `a = −γ`, `b = ω₀` of `LTI.exp_smul_complexSymm`). -/
 @[tmio T, powerlib_foundation] theorem exp_rotMat (γ ω₀ τ : ℝ) :
     NormedSpace.exp (τ • rotMat γ ω₀) =
       (Real.exp (-γ * τ) * Real.cos (ω₀ * τ)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
         (Real.exp (-γ * τ) * Real.sin (ω₀ * τ)) • !![0, -1; 1, 0] := by
-  set J : Matrix (Fin 2) (Fin 2) ℝ := !![0, -1; 1, 0] with hJ
-  set f1 : ℝ → ℝ := fun s => Real.exp (-γ * s) * Real.cos (ω₀ * s) with hf1
-  set f2 : ℝ → ℝ := fun s => Real.exp (-γ * s) * Real.sin (ω₀ * s) with hf2
-  have he : ∀ s, HasDerivAt (fun s => Real.exp (-γ * s)) (Real.exp (-γ * s) * (-γ)) s := by
-    intro s; simpa using ((hasDerivAt_id s).const_mul (-γ)).exp
-  have hd1 : ∀ s, HasDerivAt f1 (-γ * f1 s - ω₀ * f2 s) s := by
-    intro s
-    have hc : HasDerivAt (fun s => Real.cos (ω₀ * s)) (-Real.sin (ω₀ * s) * ω₀) s := by
-      simpa [mul_comm] using ((hasDerivAt_id s).const_mul ω₀).cos
-    convert (he s).mul hc using 1
-    simp only [hf1, hf2]; ring
-  have hd2 : ∀ s, HasDerivAt f2 (-γ * f2 s + ω₀ * f1 s) s := by
-    intro s
-    have hs : HasDerivAt (fun s => Real.sin (ω₀ * s)) (Real.cos (ω₀ * s) * ω₀) s := by
-      simpa [mul_comm] using ((hasDerivAt_id s).const_mul ω₀).sin
-    convert (he s).mul hs using 1
-    simp only [hf1, hf2]; ring
-  have hA : rotMat γ ω₀ = (-γ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + ω₀ • J := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [rotMat, hJ]
-  have hJ2 : J * J = -1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [hJ, Matrix.mul_apply, Fin.sum_univ_two]
-  have key := LTI.exp_smul_eq_of_hasDerivAt (A := rotMat γ ω₀)
-    (E := fun s => f1 s • (1 : Matrix (Fin 2) (Fin 2) ℝ) + f2 s • J)
-    (by simp [hf1, hf2]) (fun s => by
-      have h := ((hd1 s).smul_const (1 : Matrix (Fin 2) (Fin 2) ℝ)).add ((hd2 s).smul_const J)
-      convert! h using 1
-      rw [hA]
-      simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, one_mul, mul_one, hJ2]
-      module) τ
-  rw [← key]
+  rw [rotMat, LTI.exp_smul_complexSymm]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Transform.complexSymm]
 
 /-- **Lag covariance of the `x`-component**: `(e^{τM} Σ)₀₀ = σ²/(2γ) e^{−γτ} cos(ω₀τ)` for
 `τ ≥ 0`, `Σ = σ²/(2γ) I`. -/
@@ -354,22 +330,6 @@ def rotMat (γ ω₀ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![-γ, -ω₀; ω�
   rw [exp_rotMat, Matrix.mul_smul, Matrix.mul_one]
   simp [OU.ouAutocov, OU.ouStatVar, abs_of_nonneg hτ]
   ring
-
-/-- One-step covariance identity: `Cov(aX + bY + Z, X) = a Var X + b Cov(Y, X)` when `Z` is
-independent of `X` (all square-integrable). With `Var X = σ²/(2γ)`, `Cov(Y, X) = 0` and
-`(a, b)` the first row of `e^{τM}` it gives `lagCov_rotMat`. -/
-@[tmio T, powerlib_foundation] theorem cov_linearStep {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [IsProbabilityMeasure P] {X Y Z : Ω → ℝ} (hX : MemLp X 2 P) (hY : MemLp Y 2 P)
-    (hZ : MemLp Z 2 P) (hind : IndepFun Z X P) (a b : ℝ) :
-    cov[fun ω => a * X ω + b * Y ω + Z ω, X; P] = a * Var[X; P] + b * cov[Y, X; P] := by
-  have hXa : MemLp (fun ω => a * X ω) 2 P := hX.const_mul a
-  have hYb : MemLp (fun ω => b * Y ω) 2 P := hY.const_mul b
-  have hXY : MemLp (fun ω => a * X ω + b * Y ω) 2 P := hXa.add hYb
-  have e : (fun ω => a * X ω + b * Y ω + Z ω) = (fun ω => a * X ω + b * Y ω) + Z := rfl
-  rw [e, covariance_add_left hXY hZ hX, hind.covariance_eq_zero hZ hX, add_zero]
-  have e2 : (fun ω => a * X ω + b * Y ω) = (fun ω => a * X ω) + fun ω => b * Y ω := rfl
-  rw [e2, covariance_add_left hXa hYb hX, covariance_const_mul_left,
-    covariance_const_mul_left, covariance_self hX.aemeasurable]
 
 /-- Autocovariance of the `x`-component of the stationary rotating OU process,
 `σ²/(2γ) e^{−γ|τ|} cos(ω₀τ)`. -/

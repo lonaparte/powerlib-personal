@@ -42,8 +42,9 @@ Results.
   the time-scale sufficient condition with `μ*` an explicit formula.
 * The reduced Jacobian without droop: `SwingLevel.shape K D M ω_q q`, `SwingLevel.lyap`
   (back substitution, `SwingLevel.y0 … y5`), `SwingLevel.lyap_lyapunov`;
-  `Params.reducedJacobian_eq_shape`, `Params.swingLyap`, `Params.swingLyap_lyapunov`,
-  `Params.isHurwitz_reducedJacobian_of_noDroop`.
+  `Params.reducedJacobian_eq_shape`, `Params.swingLyap`, `Params.swingLyap_lyapunov` (the
+  Hurwitz property it is paired with, `Params.isHurwitz_reducedJacobian_of_noDroop`, is proved in
+  `theorem/GridTiedConverter/GFM/FullModel/TimeScale.lean`).
 
 Family and connection conclusions.
 * `mem_den_LES_of_lt_epsStar_of_noDroop` (connection, `FullModel.family`): without droop, with
@@ -293,7 +294,8 @@ def muStarClosed : ℝ :=
 @[tmio M, powerlib_domain] theorem muStar_eq_closed (hLf : 0 < p.Lf) (hKpc : 0 < p.Kpc + p.Rf)
     (hKic : 0 < p.Kic) :
     p.muStar (realify p.voltageLyap) (realify p.currentLyap) = p.muStarClosed := by
-  obtain ⟨h11, hH, hR⟩ := p.fastMatrix_blocks hKic.ne'
+  obtain ⟨hH, hR⟩ := p.fastMatrix_blocks hKic.ne'
+  have h11 := p.fastMatrix_toBlocks₁₁
   obtain ⟨r11, r12, r21, r22⟩ := SingularPerturbation.toBlocks_reindex_realify loopSplit
     (p.fastMatrix 0)
   have hA := p.spectrallyStable_currentMatrix_iff.mpr ⟨div_pos hKpc hLf, div_pos hKic hLf⟩

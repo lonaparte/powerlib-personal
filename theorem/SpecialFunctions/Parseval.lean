@@ -5,7 +5,7 @@ import Mathlib.Analysis.Fourier.AddCircle
 
 For a period `T > 0` and `ω = 2π/T`, the harmonic coefficients `aₙ = harmonicCos v T n`,
 `bₙ = harmonicSin v T n` of a real signal `v` on `[0, T]`
-(`theorem/SpecialFunctions/Harmonics.lean`) are the real form of Mathlib's complex Fourier
+(`theorem/SpecialFunctions/Fundamental.lean`) are the real form of Mathlib's complex Fourier
 coefficients on `[0, T]`, `cₘ = fourierCoeffOn _ v m = (1/T) ∫₀ᵀ e^{−jmωt} v(t) dt`
 (`Mathlib/Analysis/Fourier/AddCircle.lean`): `cₙ = (aₙ − j bₙ)/2` and `c₋ₙ = (aₙ + j bₙ)/2` for
 `n ≥ 0`. Mathlib's Parseval identity `Σ_{m ∈ ℤ} |cₘ|² = (1/T) ∫₀ᵀ |v|²` then reads

@@ -43,9 +43,9 @@ Results.
   (`Criteria.det_characteristicMatrix_ne_zero_of_isHurwitz`) and sinusoidal inputs at `ω₀`
   (`SpecialFunctions.PeriodicWaves.cosineWave`, any amplitudes and phases), `c_m(y) = 0` for
   `|m| ≠ 1` and every output channel has harmonic content index `h = 0`.
-* `periodic_free_eq_zero`, `not_isHurwitz_of_periodic` — a Hurwitz matrix admits no nonzero
-  periodic solution of `ẋ = A x` (`LTI.linear_decay_of_isHurwitz`): a sustained natural
-  oscillation of an LTI system requires a non-Hurwitz `A`.
+* `periodic_free_eq_zero` — a Hurwitz matrix admits no nonzero periodic solution of `ẋ = A x`
+  (`LTI.linear_decay_of_isHurwitz`): a sustained natural oscillation of an LTI system requires a
+  non-Hurwitz `A`.
 -/
 
 noncomputable section
@@ -278,11 +278,5 @@ content index `h = 0` (`SpecialFunctions.PeriodicWaves.harmonicContent`). -/
   rw [hxk j t, h0] at hbt
   simp only [WithLp.toLp_zero, norm_zero, mul_zero] at hbt
   simpa using congrArg WithLp.ofLp (norm_le_zero_iff.mp hbt)
-
-/-- A sustained (nonzero periodic) natural oscillation `ẋ = A x` forces `A` to be non-Hurwitz. -/
-@[tmio T, powerlib_foundation] theorem not_isHurwitz_of_periodic {A : Matrix (Fin n) (Fin n) ℝ}
-    (hT : 0 < T) {x : ℝ → Fin n → ℝ} (hx : ∀ t, HasDerivAt x (A *ᵥ x t) t)
-    (hper : Function.Periodic x T) (hne : x ≠ 0) : ¬ LinearSystems.IsHurwitz A :=
-  fun hA => hne (periodic_free_eq_zero hA hT hx hper)
 
 end powerlib.LTI.HarmonicTransfer

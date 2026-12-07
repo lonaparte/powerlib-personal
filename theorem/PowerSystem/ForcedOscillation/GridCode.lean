@@ -62,13 +62,14 @@ Results.
 * Clause c: `clauseC2_iff` (at most `⌊(1 − q) 24 days⌋` hours above `c₂`), `clauseC2_week_iff`
   (one week at 95 %: at most `8` hours), `offshoreDefault_c1` (`1 %` of a day is
   `864 s = 00:14:24`).
-* Decay rates: `clauseB2_decay_iff` (b(ii) as the minimum damping ratio
-  `ζ ≥ log (A₀/a)/(ω_n b₂)`), `clauseB3_decay_iff` (`ζ ≥ log (A₀/(b₃ P_max))/(ω_n t₃)`),
-  `clauseB3_of_clauseB2_decay` (with `b₂ = 2 t₃`, b(ii) implies b(iii) for exponential decay
-  when `A₀ a ≤ (b₃ P_max)²`), `offshore_b_product` (default offshore column: `b₂ = 2 t₃` and
-  `b₁ · a(i) = b₃²`, so the bound holds for every oscillation within b(i) at a production
-  `≤ P_max`; least strict column: `b₁ · a(i) > b₃²`), `clauseB2_of_decay`, `clauseB3_of_decay`
-  (record forms).
+* Decay rates: `clauseB2_of_decay`, `clauseB3_of_decay` (b(ii), b(iii) on a record whose peaks
+  decay like `A₀ e^{−σ (t − t₀)}`). The thresholds on the rate are the envelope laws
+  `Signal.forall_exceed_le_iff` (b(ii): `σ ≥ log (A₀/a)/b₂`; `σ = ζ ω_n` gives the minimum
+  damping ratio), `Signal.mul_exp_le_iff` (b(iii): `σ ≥ log (A₀/(b₃ P_max))/t₃`) and
+  `Signal.mul_exp_le_of_rate` (with `b₂ = 2 t₃` and `A₀ a ≤ (b₃ P_max)²` the b(ii) rate implies
+  the b(iii) bound); `offshore_b_product` (default offshore column: `b₂ = 2 t₃` and
+  `b₁ · a(i) = b₃²`, so that bound holds for every oscillation within b(i) at a production
+  `≤ P_max`; least strict column: `b₁ · a(i) > b₃²`).
 * Set-point steps (§5.1, §5.6): `clauseB1_of_step` (a step through a stable band-pass filter gives
   b(i) exceedances shorter than `log (M/(b₁ P_max))/r`; a minimum duration of that length removes
   them).
@@ -141,7 +142,8 @@ def onshore (a₁ A : ℝ) : ContinuousLimit := ⟨0, a₁, A⟩
     (Pact : ℝ) : (offshore a₁ a₂).value Pmax Pact = max (a₁ * Pact) (a₂ * Pmax) :=
   max_eq_left (h.trans (le_max_right _ _))
 
-@[tmio M, powerlib_domain] theorem onshore_value {a₁ A Pmax Pact : ℝ} (h : 0 ≤ a₁ * Pmax) : (onshore a₁ A).value Pmax Pact = max (a₁ * Pmax) A := by
+@[tmio M, powerlib_domain] theorem onshore_value {a₁ A Pmax Pact : ℝ} (h : 0 ≤ a₁ * Pmax) :
+    (onshore a₁ A).value Pmax Pact = max (a₁ * Pmax) A := by
   simp only [value, onshore, zero_mul, max_eq_right h]
 
 /-- `c'` is at least as permissive as `c`, coefficient by coefficient. -/
@@ -154,7 +156,7 @@ def Le (c c' : ContinuousLimit) : Prop :=
     (mul_le_mul_of_nonneg_right h.2.1 hP)) h.2.2
 
 /-- The limit of an aggregate never exceeds the sum of the site limits (subadditivity of the
-maximum); for the purely proportional form it is additive. -/
+maximum, for a nonnegative absolute floor). -/
 @[tmio M, powerlib_domain] theorem value_add_le (c : ContinuousLimit) (hA : 0 ≤ c.absolute)
     (P₁ P₂ Q₁ Q₂ : ℝ) :
     c.value (P₁ + P₂) (Q₁ + Q₂) ≤ c.value P₁ Q₁ + c.value P₂ Q₂ := by
@@ -432,12 +434,12 @@ def splitRecord (P A' : ℝ) (hP : 0 ≤ P) (days c B : ℕ) : Record where
     (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hij) (by norm_num)) (by positivity)
 
 open Classical in
-/-- c(ii) is not monotone in the continuous limit: for every clause set with `0 < q ≤ 1`, `c₂ ≥ 1` and `dC (3 c₂ + 2) < 3600 s`, every assessment
-period of `days ≥ 1` days and every relaxed continuous limit `a'` (larger at the record's
-operating point), there is a record that passes c(ii) under the strict limit and fails it under
-the relaxed one. In each of `24 days − ⌈q · 24 days⌉ + 1` hours, one long exceedance (one count)
-splits into `c₂ + 1` exceedances longer than `dC` when the peaks between them fall below the
-relaxed limit. -/
+/-- c(ii) is not monotone in the continuous limit: for every clause set with `0 < q ≤ 1`, `c₂ ≥ 1`
+and `dC (3 c₂ + 2) < 3600 s`, every assessment period of `days ≥ 1` days and every relaxed
+continuous limit `a'` (larger at the record's operating point), there is a record that passes c(ii)
+under the strict limit and fails it under the relaxed one. In each of `24 days − ⌈q · 24 days⌉ + 1`
+hours, one long exceedance (one count) splits into `c₂ + 1` exceedances longer than `dC` when the
+peaks between them fall below the relaxed limit. -/
 @[tmio IO, powerlib_domain] theorem clauseC2_not_monotone (hq0 : 0 < C.q) (hq : C.q ≤ 1)
     (hc : 1 ≤ C.c₂) (hdC : C.dC * (3 * C.c₂ + 2) < 3600) {days : ℕ} (hdays : 1 ≤ days) {P : ℝ}
     (hP : 0 ≤ P) {a' : ContinuousLimit} (ha : C.a.Le a') (hlt : C.a.value P 0 < a'.value P 0) :
@@ -786,38 +788,6 @@ def Record.ofSamples (Pmax : ℝ) (days N : ℕ) (h : ℝ) (y P : ℕ → ℝ) (
 
 /-! ## Decay-rate form of b(ii) and b(iii) -/
 
-/-- b(ii) for a decaying mode: the envelope `A₀ e^{−ζ ω_n t}` (`0 < a < A₀`, `ω_n > 0`, `ζ > 0`)
-stays above the continuous limit `a` for `log (A₀ / a) / (ζ ω_n)`
-(`Signal.lt_mul_exp_neg_iff`), so b(ii) holds exactly when the damping ratio is at least
-`log (A₀ / a) / (ω_n b₂)`. -/
-@[tmio M, powerlib_domain] theorem clauseB2_decay_iff {A₀ a ζ ωn : ℝ} (ha : 0 < a) (hA : a < A₀)
-    (hζ : 0 < ζ) (hωn : 0 < ωn) (hb : 0 < C.b₂) :
-    (∀ t, 0 ≤ t → a < A₀ * Real.exp (-(ζ * ωn * t)) → t ≤ C.b₂) ↔
-      Real.log (A₀ / a) / (ωn * C.b₂) ≤ ζ := by
-  rw [forall_exceed_le_iff ha hA (mul_pos hζ hωn) hb, div_le_iff₀ hb,
-    div_le_iff₀ (mul_pos hωn hb)]
-  constructor <;> intro h <;> linarith
-
-/-- b(iii) for a decaying mode: `A₀ e^{−ζ ω_n t₃} ≤ b₃ P_max` exactly when
-`ζ ≥ log (A₀ / (b₃ P_max)) / (ω_n t₃)`. -/
-@[tmio M, powerlib_domain] theorem clauseB3_decay_iff {A₀ ζ ωn P : ℝ} (hb : 0 < C.b₃ * P)
-    (hA : 0 < A₀) (hζ : 0 < ζ) (hωn : 0 < ωn) (ht : 0 < C.t₃) :
-    A₀ * Real.exp (-(ζ * ωn * C.t₃)) ≤ C.b₃ * P ↔
-      Real.log (A₀ / (C.b₃ * P)) / (ωn * C.t₃) ≤ ζ := by
-  rw [mul_exp_le_iff hb hA (mul_pos hζ hωn) ht, div_le_iff₀ ht, div_le_iff₀ (mul_pos hωn ht)]
-  constructor <;> intro h <;> linarith
-
-/-- With `b₂ = 2 t₃` (every column of Appendix A), b(ii) implies b(iii) for an exponentially
-decaying oscillation of initial amplitude `A₀` under the continuous limit `a` whenever
-`A₀ a ≤ (b₃ P_max)²` (`Signal.mul_exp_le_of_rate`). -/
-@[tmio M, powerlib_domain] theorem clauseB3_of_clauseB2_decay {A₀ a σ P : ℝ} (ha : 0 < a)
-    (hA : a < A₀) (hσ : 0 < σ) (hb : 0 < C.b₃ * P) (ht : 0 < C.t₃) (h₂₃ : C.b₂ = 2 * C.t₃)
-    (hprod : A₀ * a ≤ (C.b₃ * P) ^ 2)
-    (h2 : ∀ t, 0 ≤ t → a < A₀ * Real.exp (-(σ * t)) → t ≤ C.b₂) :
-    A₀ * Real.exp (-(σ * C.t₃)) ≤ C.b₃ * P :=
-  mul_exp_le_of_rate ha hA hσ hb ht h₂₃ hprod
-    ((forall_exceed_le_iff ha hA hσ (by rw [h₂₃]; positivity)).mp h2)
-
 /-- Record form of b(ii): if the exceedances of the continuous limit occur after the onset `t₀` of
 an oscillation whose peaks are bounded by `A₀ e^{−σ (t − t₀)}`, and the limit is at least `ℓ > 0`,
 every exceedance lasts less than `log (A₀ / ℓ) / σ`; b(ii) holds when this is at most `b₂`. -/
@@ -918,15 +888,15 @@ the temporary-exceedance allowance of b(ii) is void. -/
 
 /-! ## Aggregation of sites (§4.1, Site12) -/
 
-/-- A purely capacity-relative continuous limit (`α P_max`) is never violated by an aggregate of
-compliant sites (`Signal.abs_sum_le_mul_sum`). -/
+/-- A purely capacity-relative continuous limit (`α P_max`, the onshore form with floor `0`) is
+never violated by an aggregate of compliant sites (`Signal.abs_sum_le_mul_sum`). -/
 @[tmio IO, powerlib_domain] theorem aggregate_capacity {ι : Type*} (s : Finset ι)
     {y Pmax Pact : ι → ℝ} {α : ℝ}
-    (h : ∀ i ∈ s, |y i| ≤ (ContinuousLimit.mk 0 α 0).value (Pmax i) (Pact i))
+    (h : ∀ i ∈ s, |y i| ≤ (ContinuousLimit.onshore α 0).value (Pmax i) (Pact i))
     (hα : ∀ i ∈ s, 0 ≤ α * Pmax i) :
-    |∑ i ∈ s, y i| ≤ (ContinuousLimit.mk 0 α 0).value (∑ i ∈ s, Pmax i) (∑ i ∈ s, Pact i) := by
-  have hv : ∀ P Q : ℝ, 0 ≤ α * P → (ContinuousLimit.mk 0 α 0).value P Q = α * P := fun P Q hP => by
-    simp [ContinuousLimit.value, hP]
+    |∑ i ∈ s, y i| ≤ (ContinuousLimit.onshore α 0).value (∑ i ∈ s, Pmax i) (∑ i ∈ s, Pact i) := by
+  have hv : ∀ P Q : ℝ, 0 ≤ α * P → (ContinuousLimit.onshore α 0).value P Q = α * P :=
+    fun P Q hP => by rw [ContinuousLimit.onshore_value hP, max_eq_left hP]
   have hsum : 0 ≤ α * ∑ i ∈ s, Pmax i := by rw [mul_sum]; exact sum_nonneg hα
   rw [hv _ _ hsum]
   exact abs_sum_le_mul_sum s fun i hi => (h i hi).trans_eq (hv _ _ (hα i hi))
@@ -960,11 +930,12 @@ with `a₁ P < A`, each oscillating at the floor `A`, aggregate to `2A`, above t
   constructor <;> linarith
 
 /-- Cancellation (Site12): two sites of capacity `P` oscillating in antiphase, each above the
-capacity-relative limit `α P`, aggregate to `0`, within the aggregate limit. -/
+capacity-relative limit `α P` (the onshore form with floor `0`), aggregate to `0`, within the
+aggregate limit. -/
 @[tmio IO, powerlib_domain] theorem aggregate_cancel {v α P Q : ℝ}
-    (hv : (ContinuousLimit.mk 0 α 0).value P Q < |v|) :
-    (ContinuousLimit.mk 0 α 0).value P Q < |-v| ∧
-      |v + -v| ≤ (ContinuousLimit.mk 0 α 0).value (P + P) (Q + Q) := by
+    (hv : (ContinuousLimit.onshore α 0).value P Q < |v|) :
+    (ContinuousLimit.onshore α 0).value P Q < |-v| ∧
+      |v + -v| ≤ (ContinuousLimit.onshore α 0).value (P + P) (Q + Q) := by
   refine ⟨by rwa [abs_neg], ?_⟩
   rw [add_neg_cancel, abs_zero]
   exact (le_max_right _ _)

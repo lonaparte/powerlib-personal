@@ -1,6 +1,8 @@
 import theorem.Attributes
 import dependencies.Mathlib
 import theorem.Passive.Series
+import theorem.Grid.PowerFlow
+import theorem.SpecialFunctions.Elementary
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
@@ -31,7 +33,9 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 Appendix B (first-order network current, port power, PCC power).
 
 Results.
-* `measuredPower_eq` — `P_M(Ψ) = [E V (X sin Ψ + (R_u − R_d) cos Ψ) + R_d E² − R_u V²]/(R² + X²)`.
+* `measuredPower_eq` — `P_M(Ψ) = [E V (X sin Ψ + (R_u − R_d) cos Ψ) + R_d E² − R_u V²]/(R² + X²)`;
+  `measuredPower_zero_upstream` — at the source terminal (`Z_u = 0`) it is the line power
+  `Grid.lineP` of `theorem/Grid/PowerFlow.lean`.
 * `hasDerivAt_measuredPower`, `deriv_measuredPower`, `deriv_deriv_measuredPower` — the first and
   second derivatives in `Ψ`.
 * Measurement-point rule (18), exact (`measuredPower_curvature`): for `X > 0` and
@@ -45,7 +49,8 @@ Results.
   `u''/ω_b²` (second order in `d/dt ÷ ω_b`).
 * `portPower_firstOrder_unit`, `portPower_firstOrder` — the port power of `i₀ + i₁` is exactly
   `(E V sin(δ − θ_g)/X)(1 − θ̇_g/ω_b)`: the `δ̇` term vanishes at the port (20).
-* `normSq_quasiStatic` — `|i₀|² = (E² + V² − 2EV cos(δ − θ_g))/X²`.
+* `normSq_quasiStatic` — `|i₀|² = (E² + V² − 2EV cos(δ − θ_g))/X²` (the law of cosines
+  `SpecialFunctions.normSq_affine_exp`, also used for `|E e^{jΨ} − V|²` in `measuredPower_eq`).
 * `pointPower_eq` — for a lossless upstream reactance `x_up` with the dynamic element law, the
   power past it is `p_M = p_conv − (x_up/(2ω_b)) d|i|²/dt` (20).
 
@@ -114,8 +119,8 @@ def measuredPower (E V Ψ ω : ℝ) (Zu Zd : Passive.SeriesRLC) : ℝ :=
   have hnum_im : num.im = E * Real.sin Ψ := by
     simp [hnum, Complex.exp_ofReal_mul_I_im]
   have hnorm : Complex.normSq num = E ^ 2 + V ^ 2 - 2 * E * V * Real.cos Ψ := by
-    rw [Complex.normSq_apply, hnum_re, hnum_im]
-    linear_combination (E ^ 2) * Real.sin_sq_add_cos_sq Ψ
+    rw [hnum, sub_eq_add_neg, ← Complex.ofReal_neg, SpecialFunctions.normSq_affine_exp]
+    ring
   have hsplit : (((V : ℂ) + ((Rd : ℂ) + (Xd : ℂ) * I) * (num / Z)) * conj (num / Z)).re =
       V * (num / Z).re + Rd * Complex.normSq (num / Z) := by
     have : ((V : ℂ) + ((Rd : ℂ) + (Xd : ℂ) * I) * (num / Z)) * conj (num / Z) =
@@ -129,6 +134,19 @@ def measuredPower (E V Ψ ω : ℝ) (Zu Zd : Passive.SeriesRLC) : ℝ :=
     Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, mul_zero, sub_zero,
     add_zero, zero_add, mul_one]
   field_simp
+  ring
+
+/-- Measured at the source terminal (no upstream element, `Z_u = 0`), the measured power is the
+sending-end line power `Grid.lineP` of `E e^{jΨ}` through `Z_d` into `V`. -/
+@[tmio M, powerlib_domain] theorem measuredPower_zero_upstream (E V Ψ ω : ℝ)
+    (Zd : Passive.SeriesRLC) (hZ : Zd.absSq ω ≠ 0) :
+    measuredPower E V Ψ ω ⟨0, 0, 0⟩ Zd = lineP V Zd ω Ψ E := by
+  have hs : (⟨0, 0, 0⟩ : Passive.SeriesRLC).series Zd = Zd := by
+    ext <;> simp [Passive.SeriesRLC.series]
+  have hX : (⟨0, 0, 0⟩ : Passive.SeriesRLC).reactance ω = 0 := by
+    simp [Passive.SeriesRLC.reactance]
+  rw [measuredPower_eq E V Ψ ω _ Zd (by rwa [hs]), hs, hX, lineP]
+  dsimp only
   ring
 
 /-- First derivative of the measured power in the angle. -/
@@ -296,18 +314,20 @@ residual `u''/ω_b²`. -/
   ring
 
 /-- `|i₀|² = (E² + V² − 2EV cos(δ − θ))/X²` for the quasi-static current. -/
-@[tmio M, powerlib_domain] theorem normSq_quasiStatic {X : ℝ} (hX : X ≠ 0) (E V δ θ : ℝ) :
+@[tmio M, powerlib_domain] theorem normSq_quasiStatic {X : ℝ} (E V δ θ : ℝ) :
     Complex.normSq (((E : ℂ) * exp (δ * I) - V * exp (θ * I)) / ((X : ℂ) * I)) =
       (E ^ 2 + V ^ 2 - 2 * E * V * Real.cos (δ - θ)) / X ^ 2 := by
-  have hδ := Real.sin_sq_add_cos_sq δ
-  have hθ := Real.sin_sq_add_cos_sq θ
-  rw [Complex.normSq_div, Real.cos_sub]
-  simp only [Complex.normSq_apply, Complex.mul_re, Complex.mul_im, Complex.sub_re,
-    Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im, Complex.exp_ofReal_mul_I_re,
-    Complex.exp_ofReal_mul_I_im, Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero,
-    add_zero, zero_add, mul_one]
-  field_simp
-  linear_combination (E ^ 2) * hδ + (V ^ 2) * hθ
+  have hθ : exp (θ * I) ≠ 0 := Complex.exp_ne_zero _
+  have hsplit : (E : ℂ) * exp (δ * I) - V * exp (θ * I) =
+      exp (θ * I) * ((E : ℂ) * exp (((δ - θ : ℝ) : ℂ) * I) + ((-V : ℝ) : ℂ)) := by
+    rw [Complex.ofReal_sub, sub_mul, Complex.exp_sub]
+    field_simp
+    push_cast
+    ring
+  rw [Complex.normSq_div, hsplit, Complex.normSq_mul, SpecialFunctions.normSq_affine_exp,
+    Complex.normSq_eq_norm_sq (exp _), Complex.norm_exp_ofReal_mul_I, Complex.normSq_mul,
+    Complex.normSq_ofReal, Complex.normSq_I]
+  ring
 
 /-- Power past a lossless upstream reactance `x` with the dynamic element law
 `v = (x/ω_b) i' + jx i`: `Re{(e − v) i*} = Re{e i*} − (x/(2ω_b)) d|i|²/dt` (20). -/

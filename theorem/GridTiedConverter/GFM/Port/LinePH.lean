@@ -19,7 +19,8 @@ Model boundary.
   (`U' = P(δ) − P_ref`, `P(δ) = c₀ + A sin(δ − α)`, `VSM.reducedField_eq_swing`), the
   quasi-steady current `i_s(δ) = (E e^{jδ} − V)/(R + jX)` (`Network.is`) and a weight `c > 0`
   on the magnetic energy of the deviation `ĩ = i − i_s(δ)`; `c = 1` is the unweighted candidate.
-  Its angle rate along the swing is `i_s'(δ) = j E e^{jδ}/Z` (`isRateD`, `isRateQ`).
+  Its angle rate along the swing is `i_s'(δ) = j E e^{jδ}/Z` (`Network.isRateD`,
+  `Network.isRateQ` of `theorem/GridTiedConverter/GFM/Line/Model.lean`).
 * Port of the pH model: one input `u`, an additive set-point deviation `P_ref ↦ P_ref + u`
   (input matrix `(0, 1/M, 0, 0)ᵀ`), output `y = ω` (incoming-positive power `u y`, as in
   `theorem/PH/Nonlinear.lean`). The grid voltage is not a port (the energy depends on `V`).
@@ -39,15 +40,15 @@ the matching-control analogue `theorem/GridTiedConverter/GFM/Matching/StiffGrid.
 Results.
 * `H_c` (`phEnergy`) has the gradient `phGrad` (`hasGradientAt_phEnergy`),
   `∂H_c/∂δ = P(δ) − P_ref − c L ĩ·i_s'(δ)`, `∂H_c/∂ω = M ω`, `∂H_c/∂i = c L ĩ`.
-* With the coupling vector `w_c(δ) = E e^{jδ} + c L i_s'(δ)` (`couplingD`, `couplingQ`) and
-  `k = w_c/(2 M c L)` (`phKD`, `phKQ`), `J₂ = [[0, −1], [1, 0]]`:
-  `J_c = [[0, 1/M, 0, 0], [−1/M, 0, −kᵀ], [0, k, −X/(c L²) J₂]]` (`phJ`, skew: `phJ_skew`),
-  `R_c = diag(0, [[D/M², kᵀ], [k, R/(c L²) I]])` (`phR`), and `(J_c − R_c) ∇H_c = f`
-  (`phField_eq`).
+* With the coupling vector `w_c(δ) = E e^{jδ} + c L i_s'(δ)` of the line (`Network.couplingD`,
+  `Network.couplingQ`, defined for every `Line.Network`), `k = w_c/(2 M c L)` (`phKD`, `phKQ`)
+  and `J₂ = [[0, −1], [1, 0]]`: `J_c = [[0, 1/M, 0, 0], [−1/M, 0, −kᵀ], [0, k, −X/(c L²) J₂]]`
+  (`phJ`, skew: `phJ_skew`), `R_c = diag(0, [[D/M², kᵀ], [k, R/(c L²) I]])` (`phR`), and
+  `(J_c − R_c) ∇H_c = f` (`phField_eq`).
 * `R_c(δ) ⪰ 0 ⇔ |w_c(δ)|² ≤ 4 D c R` (`phR_posSemidef_iff`, `R > 0`); `|w_c|²` does not depend on
-  the angle, `|w_c|² = E² (R² + (X + c L)²)/|Z|²` (`normSq_coupling`), so `R_c ⪰ 0` at every state
-  iff `E² (R² + (X + c L)²) ≤ 4 D c R |Z|²` (`forall_phR_posSemidef_iff`; at `c = 1` the study's
-  `4 D R ≥ |w|²`).
+  the angle, `|w_c|² = E² (R² + (X + c L)²)/|Z|²` (`Network.normSq_coupling`), so `R_c ⪰ 0` at
+  every state iff `E² (R² + (X + c L)²) ≤ 4 D c R |Z|²` (`forall_phR_posSemidef_iff`; at
+  `c = 1` the study's `4 D R ≥ |w|²`).
 * Some weight works iff `2 D R ≥ E² L (X + |Z|)/|Z|²`, i.e. `E² L (X + |Z|) ≤ 2 D R |Z|²`
   (`exists_phR_posSemidef_iff`), and then `c = |Z|/L` works: it is the best weight
   (`forall_phR_posSemidef_optimal_iff`).
@@ -69,23 +70,37 @@ namespace powerlib.GFM.Line
 open Matrix
 open powerlib.Dynamics (State coord hasFDerivAt_coord)
 
+namespace Network
+
+variable (N : Network)
+
+/-! ## The coupling vector of the line -/
+
+/-- The coupling vector `w_c(δ) = E e^{jδ} + c L i_s'(δ)`, d-component (`i_s'` in components:
+`Network.isRateD`, `Network.isRateQ`). -/
+def couplingD (c δ : ℝ) : ℝ := N.E * Real.cos δ + c * N.L * N.isRateD δ
+
+/-- The coupling vector `w_c(δ)`, q-component. -/
+def couplingQ (c δ : ℝ) : ℝ := N.E * Real.sin δ + c * N.L * N.isRateQ δ
+
+/-- The coupling has the angle-independent size `|w_c|² = E² (R² + (X + c L)²)/|Z|²`. -/
+@[tmio M, powerlib_domain] theorem normSq_coupling (hZ : N.absSq ≠ 0) (c δ : ℝ) :
+    N.couplingD c δ ^ 2 + N.couplingQ c δ ^ 2 =
+      N.E ^ 2 * (N.R ^ 2 + (N.X + c * N.L) ^ 2) / N.absSq := by
+  have hZ' : N.R ^ 2 + N.X ^ 2 ≠ 0 := hZ
+  simp only [couplingD, couplingQ, isRateD, isRateQ]
+  unfold absSq
+  field_simp
+  linear_combination (N.E ^ 2 * ((N.R ^ 2 + N.X ^ 2 + c * N.L * N.X) ^ 2 +
+    (c * N.L * N.R) ^ 2)) * Real.sin_sq_add_cos_sq δ
+
+end Network
+
 namespace VSM
 
 variable (g : VSM)
 
 /-! ## The weighted energy and its gradient -/
-
-/-- d-component of the angle rate of the quasi-steady current, `i_s'(δ) = j E e^{jδ}/Z`. -/
-def isRateD (δ : ℝ) : ℝ := g.E * (g.X * Real.cos δ - g.R * Real.sin δ) / g.absSq
-
-/-- q-component of the angle rate `i_s'(δ)`. -/
-def isRateQ (δ : ℝ) : ℝ := g.E * (g.X * Real.sin δ + g.R * Real.cos δ) / g.absSq
-
-/-- The coupling vector `w_c(δ) = E e^{jδ} + c L i_s'(δ)`, d-component. -/
-def couplingD (c δ : ℝ) : ℝ := g.E * Real.cos δ + c * g.L * g.isRateD δ
-
-/-- The coupling vector `w_c(δ)`, q-component. -/
-def couplingQ (c δ : ℝ) : ℝ := g.E * Real.sin δ + c * g.L * g.isRateQ δ
 
 /-- The weighted energy `H_c = U(δ) + ½ M ω² + (c L/2) |i − i_s(δ)|²`. -/
 def phEnergy (c : ℝ) (x : State 4) : ℝ :=
@@ -97,24 +112,6 @@ def phGrad (c : ℝ) (x : State 4) : State 4 :=
   WithLp.toLp 2 ![g.swingParams.Pe (x 0) - g.Pref - c * g.L *
       ((x 2 - (g.is (x 0)).re) * g.isRateD (x 0) + (x 3 - (g.is (x 0)).im) * g.isRateQ (x 0)),
     g.M * x 1, c * g.L * (x 2 - (g.is (x 0)).re), c * g.L * (x 3 - (g.is (x 0)).im)]
-
-/-- The angle derivative of the d-component of `i_s`. -/
-@[tmio M, powerlib_domain] private theorem hasDerivAt_is_re (δ : ℝ) :
-    HasDerivAt (fun δ => (g.is δ).re) (g.isRateD δ) δ := by
-  have h := ((((Real.hasDerivAt_cos δ).const_mul g.E).sub_const g.V).const_mul g.R).add
-    ((Real.hasDerivAt_sin δ).const_mul g.E |>.const_mul g.X) |>.div_const g.absSq
-  convert h using 1
-  · funext y; rw [Network.is_re]; rfl
-  · simp only [isRateD]; ring
-
-/-- The angle derivative of the q-component of `i_s`. -/
-@[tmio M, powerlib_domain] private theorem hasDerivAt_is_im (δ : ℝ) :
-    HasDerivAt (fun δ => (g.is δ).im) (g.isRateQ δ) δ := by
-  have h := (((Real.hasDerivAt_sin δ).const_mul g.E).const_mul g.R).sub
-    ((((Real.hasDerivAt_cos δ).const_mul g.E).sub_const g.V).const_mul g.X) |>.div_const g.absSq
-  convert h using 1
-  · funext y; rw [Network.is_im]; rfl
-  · simp only [isRateQ]; ring
 
 @[tmio M, powerlib_domain] theorem hasGradientAt_phEnergy (c : ℝ) (x : State 4) :
     HasGradientAt (g.phEnergy c) (g.phGrad c x) x := by
@@ -180,7 +177,7 @@ def phR (c : ℝ) (x : State 4) : Matrix (Fin 4) (Fin 4) ℝ :=
   fin_cases i
   · simp [phJ, phR, phGrad, field, mulVec, dotProduct, Fin.sum_univ_four]
     field_simp
-  · simp only [phJ, phR, phGrad, field, phKD, phKQ, couplingD, couplingQ, hP,
+  · simp only [phJ, phR, phGrad, field, phKD, phKQ, Network.couplingD, Network.couplingQ, hP,
       Network.power_eq]
     simp [mulVec, dotProduct, Fin.sum_univ_four]
     field_simp
@@ -247,17 +244,6 @@ def phR (c : ℝ) (x : State 4) : Matrix (Fin 4) (Fin 4) ℝ :=
       positivity
     rw [← hq] at hsq
     exact (mul_nonneg_iff_of_pos_left hs).mp ((mul_nonneg_iff_of_pos_left hC).mp hsq)
-
-/-- The coupling has the angle-independent size `|w_c|² = E² (R² + (X + c L)²)/|Z|²`. -/
-@[tmio M, powerlib_domain] theorem normSq_coupling (hZ : g.absSq ≠ 0) (c δ : ℝ) :
-    g.couplingD c δ ^ 2 + g.couplingQ c δ ^ 2 =
-      g.E ^ 2 * (g.R ^ 2 + (g.X + c * g.L) ^ 2) / g.absSq := by
-  have hZ' : g.R ^ 2 + g.X ^ 2 ≠ 0 := hZ
-  simp only [couplingD, couplingQ, isRateD, isRateQ]
-  unfold Network.absSq
-  field_simp
-  linear_combination (g.E ^ 2 * ((g.R ^ 2 + g.X ^ 2 + c * g.L * g.X) ^ 2 +
-    (c * g.L * g.R) ^ 2)) * Real.sin_sq_add_cos_sq δ
 
 /-- `R_c ⪰ 0` at every state `⇔ E² (R² + (X + c L)²) ≤ 4 D c R |Z|²` (the weight `c` explicit;
 `c = 1` is the unweighted candidate). -/
@@ -345,7 +331,7 @@ needs `E² (R² + (X + L)²) ≤ 4 D R |Z|²` (`forall_phR_posSemidef_iff`), whi
   have hrq : g.rateQ (x 0) (x 2) (x 3) =
       (-g.R * (x 3 - (g.is (x 0)).im) - g.X * (x 2 - (g.is (x 0)).re)) / g.L := by
     rw [Network.rateQ]; congr 1; linear_combination -hq
-  simp only [phGrad, field, hP, Network.power_eq, couplingD, couplingQ, hrd, hrq]
+  simp only [phGrad, field, hP, Network.power_eq, Network.couplingD, Network.couplingQ, hrd, hrq]
   simp [dotProduct, Fin.sum_univ_four]
   field_simp
   ring

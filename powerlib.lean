@@ -767,7 +767,7 @@ import theorem.Dynamics.Degenerate.PlanarFocus
 import theorem.Numerics.SchurStable
 import theorem.Stochastic.DetailedBalance
 import theorem.SingularPerturbation.QuasiSteadyGraph
-import theorem.GridTiedConverter.GFM.DCLink.InvariantPlane
+import theorem.Dynamics.Degenerate.InvariantPlane
 import theorem.Dynamics.CascadeNode
 import theorem.NormalForm.BiRidge
 import theorem.Dynamics.HopfLocal

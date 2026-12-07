@@ -78,8 +78,8 @@ Ch. IV; Nayfeh–Mook, *Nonlinear Oscillations*, §5); `Semisimple.simple_eigenv
 
 Results.
 * `firstTerm`, `monodromy_first_order` — `‖Φ_ε(T) − e^{TA} − εS₁‖ ≤ Kε²`.
-* `simple_of_expansion`, `semisimple_of_expansion`, `defective_of_near` — the rates near a real
-  `M₀` (complexified).
+* `defective_of_near` — the index rate near a real `M₀` (complexified); the simple and
+  semisimple rates are `Noncritical.simple_of_expansion`, `Noncritical.semisimple_of_expansion`.
 * `periodic_simple_multiplier`, `periodic_semisimple_multipliers`,
   `periodic_defective_multipliers` — for `A + εA₁ + ε²R_ε`.
 * `orbit_monodromy_first_order`, `orbit_simple_multiplier`, `orbit_semisimple_multipliers`,
@@ -108,6 +108,7 @@ open Matrix Complex Set Filter Topology Polynomial Metric
 open Transform (complexSymm)
 open scoped Matrix.Norms.Operator Interval
 open LinearAlgebra.SpectralCount (rootsIn)
+open Noncritical (simple_of_expansion semisimple_of_expansion)
 open BlockAveraging (expS clampT clampT_of_mem clampT_mem continuous_clampT continuous_expS
   hasDerivAt_expS expS_comm expS_mul_neg)
 
@@ -315,58 +316,6 @@ end Expansion
 /-! ## The rates near a real matrix -/
 
 section Rates
-
-@[tmio T, powerlib_foundation] private theorem norm_map_sub (Φ M₀ S₁ : Matrix X X ℝ) (ε : ℝ) :
-    ‖Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) - (ε : ℂ) • S₁.map (algebraMap ℝ ℂ)‖ =
-      ‖Φ - M₀ - ε • S₁‖ := by
-  have e1 : Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) -
-      (ε : ℂ) • S₁.map (algebraMap ℝ ℂ) = (Φ - M₀ - ε • S₁).map (algebraMap ℝ ℂ) := by
-    ext i j; simp
-  rw [e1, LTI.norm_map_algebraMap]
-
-/-- **A simple eigenvalue to first order, real matrices.** Let `e` be a simple eigenvalue of the
-complexified `M₀` (`M₀ r = e r`, `l M₀ = e l`, `l r = 1`). There are `ρ > 0` and `K` such that for
-all small `ε > 0` every real `Φ` with `‖Φ − M₀ − εS₁‖ ≤ Cε²` has exactly one eigenvalue `μ` in
-`B(e, ρ)`, with `|μ − (e + ε l S₁ r)| ≤ Kε²` (`Semisimple.simple_eigenvalue_first_order`). -/
-@[tmio T, powerlib_foundation] theorem simple_of_expansion {M₀ S₁ : Matrix X X ℝ} {e : ℂ}
-    {r l : X → ℂ} (hr : M₀.map (algebraMap ℝ ℂ) *ᵥ r = e • r)
-    (hl : l ᵥ* M₀.map (algebraMap ℝ ℂ) = e • l) (hlr : l ⬝ᵥ r = 1)
-    (hsimple : (M₀.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = 1) {C : ℝ}
-    (hC : 0 ≤ C) :
-    ∃ ρ K : ℝ, 0 < ρ ∧ ∀ᶠ (ε : ℝ) in 𝓝[>] 0, ∀ Φ : Matrix X X ℝ,
-      ‖Φ - M₀ - ε • S₁‖ ≤ C * ε ^ 2 →
-      rootsIn (Φ.map (algebraMap ℝ ℂ)).charpoly (ball e ρ) = 1 ∧
-        ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), μ ∈ ball e ρ →
-          ‖μ - (e + (ε : ℂ) * (l ⬝ᵥ (S₁.map (algebraMap ℝ ℂ) *ᵥ r)))‖ ≤ K * ε ^ 2 := by
-  obtain ⟨ρ, hρ, h⟩ := LinearAlgebra.Semisimple.simple_eigenvalue_first_order hr hl hlr hsimple
-    (S₁.map (algebraMap ℝ ℂ)) hC
-  refine ⟨ρ, (∑ i, ‖l i‖) * (‖r‖ * C + ‖LinearAlgebra.Semisimple.reducedResolvent
-    (M₀.map (algebraMap ℝ ℂ)) e (replicateCol Unit r) (replicateRow Unit l)‖ *
-      ((∑ i, ‖l i‖) + 1) * (‖r‖ + 1) * (‖S₁.map (algebraMap ℝ ℂ)‖ + C) ^ 2), hρ, ?_⟩
-  filter_upwards [h] with ε hε
-  intro Φ hΦ
-  exact hε _ (by rw [norm_map_sub]; exact hΦ)
-
-/-- **A semisimple eigenvalue to first order, real matrices.** Let `e` be a semisimple eigenvalue
-of the complexified `M₀` of multiplicity `m` (`M₀ V = eV`, `W M₀ = eW`, `W V = I`) and let no
-eigenvalue of `W S₁ V` lie on `|ζ − ν| = ρ'`. For all small `ε > 0` every real `Φ` with
-`‖Φ − M₀ − εS₁‖ ≤ Cε²` has in `B(e + εν, ερ')` as many eigenvalues as `W S₁ V` in `B(ν, ρ')`
-(`Semisimple.semisimple_first_order_count`). -/
-@[tmio T, powerlib_foundation] theorem semisimple_of_expansion {m : Type*} [Fintype m]
-    [DecidableEq m] {M₀ S₁ : Matrix X X ℝ} {e : ℂ} {V : Matrix X m ℂ} {W : Matrix m X ℂ}
-    (hEV : M₀.map (algebraMap ℝ ℂ) * V = e • V) (hWE : W * M₀.map (algebraMap ℝ ℂ) = e • W)
-    (hWV : W * V = 1)
-    (hmult : (M₀.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = Fintype.card m) {C : ℝ}
-    (hC : 0 ≤ C) {ν : ℂ} {ρ' : ℝ} (hρ' : 0 < ρ')
-    (hν : ∀ z ∈ sphere ν ρ', z ∉ spectrum ℂ (W * S₁.map (algebraMap ℝ ℂ) * V)) :
-    ∀ᶠ (ε : ℝ) in 𝓝[>] 0, ∀ Φ : Matrix X X ℝ, ‖Φ - M₀ - ε • S₁‖ ≤ C * ε ^ 2 →
-      rootsIn (Φ.map (algebraMap ℝ ℂ)).charpoly (ball (e + ε * ν) (ε * ρ')) =
-        rootsIn (W * S₁.map (algebraMap ℝ ℂ) * V).charpoly (ball ν ρ') := by
-  have h := LinearAlgebra.Semisimple.semisimple_first_order_count hEV hWE hWV hmult
-    (S₁.map (algebraMap ℝ ℂ)) hC hρ' hν
-  filter_upwards [h] with ε hε
-  intro Φ hΦ
-  exact hε _ (by rw [norm_map_sub]; exact hΦ)
 
 /-- **An eigenvalue of index `q`, real matrices.** Let `e` be an eigenvalue of the complexified
 `M₀` of index `q` (minimal polynomial) and algebraic multiplicity `m_a`. For every `c` there are

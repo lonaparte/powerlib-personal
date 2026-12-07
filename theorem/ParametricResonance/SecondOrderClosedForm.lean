@@ -56,10 +56,10 @@ Coefficients*, the small-parameter method); the open second-order quantity of
 trigonometric decomposition `TwoToOne.stdForm_eq` (`theorem/ParametricResonance/TwoToOneAveraging.lean`).
 
 Results.
-* Period integrals: `integral_cos_int_mul`, `integral_sin_int_mul` (integer frequencies),
-  `integral_cos_mul_cos_period`, `integral_sin_mul_sin_period`, `integral_cos_mul_sin_period`
-  (orthogonality), `integral_mul_cos_period`, `integral_mul_sin_period` (`∫₀ᵀ t cos(kωt) = 0`,
-  `∫₀ᵀ t sin(kωt) = −T/(kω)`).
+* Period integrals (the integer-frequency ones are `TwoToOne.integral_cos_int_mul`,
+  `TwoToOne.integral_sin_int_mul`): `integral_cos_mul_cos_period`, `integral_sin_mul_sin_period`,
+  `integral_cos_mul_sin_period` (orthogonality), `integral_mul_cos_period`,
+  `integral_mul_sin_period` (`∫₀ᵀ t cos(kωt) = 0`, `∫₀ᵀ t sin(kωt) = −T/(kω)`).
 * `trigPoly`, `trigPrim`, `continuous_trigPoly`, `integral_trigPoly` (`∫₀ʳ F = trigPrim`);
   `secondTerm_trigPoly` — `N₂` in closed form for every trigonometric polynomial.
 * `mixedDet_sq_comm`, `mixedDet_secondTerm_trigPoly` — the `2 × 2` decisive quantity in terms of
@@ -84,55 +84,13 @@ namespace powerlib.ParametricResonance.SecondOrder
 open Matrix Complex Set Filter Topology
 open scoped Matrix.Norms.Operator Interval
 open Boundary (secondTerm mixedDet)
+open TwoToOne (integral_cos_int_mul integral_sin_int_mul)
 
 /-! ## Trigonometric integrals over one pump period -/
 
 section Trig
 
 variable {ω : ℝ}
-
-/-- `∫₀ᵀ cos(mωt) dt` is `T` for `m = 0` and `0` for every other integer `m` (`T = 2π/ω`). -/
-@[tmio T, powerlib_foundation] theorem integral_cos_int_mul (hω : 0 < ω) (m : ℤ) :
-    ∫ t in (0 : ℝ)..(2 * Real.pi / ω), Real.cos (m * (ω * t)) =
-      if m = 0 then 2 * Real.pi / ω else 0 := by
-  split_ifs with hm
-  · simp [hm]
-  · have hmω : (m : ℝ) * ω ≠ 0 := mul_ne_zero (by exact_mod_cast hm) hω.ne'
-    have hderiv : ∀ x ∈ uIcc (0 : ℝ) (2 * Real.pi / ω),
-        HasDerivAt (fun t => Real.sin (m * (ω * t)) / (m * ω)) (Real.cos (m * (ω * x))) x := by
-      intro x _
-      have h1 : HasDerivAt (fun t => (m : ℝ) * (ω * t)) (m * ω) x := by
-        simpa using ((hasDerivAt_id x).const_mul ω).const_mul (m : ℝ)
-      have h2 := h1.sin.div_const ((m : ℝ) * ω)
-      convert h2 using 1
-      field_simp
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-      (by apply Continuous.intervalIntegrable; fun_prop)]
-    have : (m : ℝ) * (ω * (2 * Real.pi / ω)) = ((2 * m : ℤ) : ℝ) * Real.pi := by
-      push_cast; field_simp
-    rw [this, Real.sin_int_mul_pi]
-    simp
-
-/-- `∫₀ᵀ sin(mωt) dt = 0` for every integer `m` (`T = 2π/ω`). -/
-@[tmio T, powerlib_foundation] theorem integral_sin_int_mul (hω : 0 < ω) (m : ℤ) :
-    ∫ t in (0 : ℝ)..(2 * Real.pi / ω), Real.sin (m * (ω * t)) = 0 := by
-  by_cases hm : m = 0
-  · simp [hm]
-  · have hmω : (m : ℝ) * ω ≠ 0 := mul_ne_zero (by exact_mod_cast hm) hω.ne'
-    have hderiv : ∀ x ∈ uIcc (0 : ℝ) (2 * Real.pi / ω),
-        HasDerivAt (fun t => -Real.cos (m * (ω * t)) / (m * ω)) (Real.sin (m * (ω * x))) x := by
-      intro x _
-      have h1 : HasDerivAt (fun t => (m : ℝ) * (ω * t)) (m * ω) x := by
-        simpa using ((hasDerivAt_id x).const_mul ω).const_mul (m : ℝ)
-      have h2 := h1.cos.neg.div_const ((m : ℝ) * ω)
-      convert h2 using 1
-      field_simp
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
-      (by apply Continuous.intervalIntegrable; fun_prop)]
-    have : (m : ℝ) * (ω * (2 * Real.pi / ω)) = (m : ℝ) * (2 * Real.pi) := by
-      field_simp
-    rw [this, Real.cos_int_mul_two_pi]
-    simp
 
 /-- `∫₀ᵀ cos(jωt) cos(kωt) dt` is `T/2` for `j = k` and `0` otherwise (`j ≠ 0`, `T = 2π/ω`). -/
 @[tmio T, powerlib_foundation] theorem integral_cos_mul_cos_period (hω : 0 < ω) {j : ℕ}

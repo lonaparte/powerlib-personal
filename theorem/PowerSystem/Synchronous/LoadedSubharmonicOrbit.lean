@@ -86,7 +86,8 @@ Results.
   `norm_quadField_sub_le`, `norm_quadField_le` — bounds of the transformation on discs.
 * `remLip`, `abs_loadedRemainder_sub_le` — the loaded remainder is Lipschitz of third order.
 * `loaded_field_lipschitz`, `exists_loaded_solution`, `loaded_unique_Icc` — the loaded swing field
-  is globally Lipschitz; existence and uniqueness of its solutions.
+  is globally Lipschitz; existence and uniqueness of its solutions (instances of
+  `DuffingMathieu.exists_second_order_solution`, `DuffingMathieu.second_order_unique_Icc`).
 * `remW`, `inputW`, `scaledField`, `hasDerivAt_scaledAmp` — the loaded swing as an equation for
   the scaled amplitude.
 * `vdpField_sub_coeff`, `cubicCorr_eq_sq_mul`, `norm_secondField_coeff_sub_le`,
@@ -101,9 +102,11 @@ Results.
   equation, the clamped transformation, and the swing solutions they carry.
 * `limitSecond`, `loadedAmp`, `loadedJac`, `fieldAverage_limitSecond`, `limitDerivR`, `limit_hyp`,
   `limitCutR`, `transRemL` — the limit field in the hypotheses of the periodic-orbit theorem.
-* `loaded_swing_of_orbit`, `loaded_subharmonic_orbit` — **the sustained loaded subharmonic
-  oscillation**: for `0 < ε ≤ ε₀` a `2π/ν`-periodic solution of the loaded swing model with
-  `|δ(t) − δ₀ − √ε Re(w* e^{jνt})| ≤ C ε`.
+* `loaded_swing_of_orbit` — the swing solution carried by a periodic clamped solution: for
+  `0 < ε ≤ ε₀` a `2π/ν`-periodic solution of the loaded swing model with
+  `|δ(t) − δ₀ − √ε Re(w* e^{jνt})| ≤ C ε` (stated for the loaded swing model, with its
+  uniqueness, as `loaded_orbit_unique` in
+  `theorem/PowerSystem/Synchronous/LoadedSubharmonicOrbitUnique.lean`).
 * `loaded_orbit_stable` — a Hurwitz averaged Jacobian: the loaded orbit attracts every solution
   starting within `√ε ρ_s` in the phase-plane norm `|Δδ − jΔδ̇/ν|`, at the rate `βε`.
 * `loaded_orbit_unstable` — an averaged root `Re μ > 0`: the loaded orbit is unstable.
@@ -534,24 +537,19 @@ def remLip (p : Params) (δ₀ ε m : ℝ) : ℝ :=
   · calc _ ≤ c * max |q.1 - q'.1| |q.2 - q'.2| := hacc
       _ ≤ (1 + c) * max |q.1 - q'.1| |q.2 - q'.2| := by nlinarith [abs_nonneg (q.2 - q'.2)]
 
-/-- **Global solutions of the loaded swing model** from every angle and speed at a time `τ`. -/
+/-- **Global solutions of the loaded swing model** from every angle and speed at a time `τ`
+(`DuffingMathieu.exists_second_order_solution` with `loaded_field_lipschitz`). -/
 @[tmio M, powerlib_domain] theorem exists_loaded_solution (hp : p.Pos) (δ₀ ε Ω τ a a' : ℝ) :
     ∃ δ δ' : ℝ → ℝ, δ τ = a ∧ δ' τ = a' ∧ (∀ t, HasDerivAt δ (δ' t) t) ∧
       ∀ t, HasDerivAt δ' ((loadedSwing p δ₀ ε Ω t).accel (δ t) (δ' t)) t := by
-  have hc : Continuous (Function.uncurry fun (s : ℝ) (q : ℝ × ℝ) =>
-      (q.2, (loadedSwing p δ₀ ε Ω (s + τ)).accel q.1 q.2)) := by
-    simp only [SwingParams.accel, SwingParams.Pe, loadedSwing, modKs]
-    fun_prop
-  obtain ⟨q, hq0, hq⟩ := DuffingMathieu.exists_global_solution hc
-    (fun s => loaded_field_lipschitz hp δ₀ ε Ω (s + τ)) (a, a')
-  refine ⟨fun t => (q (t - τ)).1, fun t => (q (t - τ)).2, by simp [hq0], by simp [hq0],
-    fun t => ?_, fun t => ?_⟩
-  · have h := (hasFDerivAt_fst.comp_hasDerivAt (t - τ) (hq (t - τ))).comp_sub_const t τ
-    simpa using h
-  · have h := (hasFDerivAt_snd.comp_hasDerivAt (t - τ) (hq (t - τ))).comp_sub_const t τ
-    simpa [sub_add_cancel] using h
+  refine DuffingMathieu.exists_second_order_solution
+    (a := fun t x y => (loadedSwing p δ₀ ε Ω t).accel x y) ?_ (loaded_field_lipschitz hp δ₀ ε Ω)
+    τ a a'
+  simp only [SwingParams.accel, SwingParams.Pe, loadedSwing, modKs]
+  fun_prop
 
-/-- **Uniqueness for the loaded swing model on an interval.** -/
+/-- **Uniqueness for the loaded swing model on an interval**
+(`DuffingMathieu.second_order_unique_Icc` with `loaded_field_lipschitz`). -/
 @[tmio M, powerlib_domain] theorem loaded_unique_Icc (hp : p.Pos) {δ₀ ε Ω τ T₁ : ℝ}
     {δ₁ δ₁' δ₂ δ₂' : ℝ → ℝ} (h1 : ∀ t ∈ Icc τ T₁, HasDerivAt δ₁ (δ₁' t) t)
     (h1' : ∀ t ∈ Icc τ T₁,
@@ -559,23 +557,9 @@ def remLip (p : Params) (δ₀ ε m : ℝ) : ℝ :=
     (h2 : ∀ t ∈ Icc τ T₁, HasDerivAt δ₂ (δ₂' t) t)
     (h2' : ∀ t ∈ Icc τ T₁,
       HasDerivAt δ₂' ((loadedSwing p δ₀ ε Ω t).accel (δ₂ t) (δ₂' t)) t)
-    (h0 : δ₁ τ = δ₂ τ) (h0' : δ₁' τ = δ₂' τ) : ∀ t ∈ Icc τ T₁, δ₁ t = δ₂ t ∧ δ₁' t = δ₂' t := by
-  set v : ℝ → ℝ × ℝ → ℝ × ℝ := fun t q => (q.2, (loadedSwing p δ₀ ε Ω t).accel q.1 q.2) with hv
-  have hder : ∀ (a a' : ℝ → ℝ), (∀ t ∈ Icc τ T₁, HasDerivAt a (a' t) t) →
-      (∀ t ∈ Icc τ T₁, HasDerivAt a' ((loadedSwing p δ₀ ε Ω t).accel (a t) (a' t)) t) →
-      ∀ t ∈ Icc τ T₁, HasDerivAt (fun t => (a t, a' t)) (v t (a t, a' t)) t :=
-    fun a a' ha ha' t ht => (ha t ht).prodMk (ha' t ht)
-  intro t ht
-  have hEq := ODE_solution_unique_of_mem_Icc_right (v := v) (s := fun _ => univ) (a := τ) (b := T₁)
-    (f := fun t => (δ₁ t, δ₁' t)) (g := fun t => (δ₂ t, δ₂' t))
-    (fun s _ => (loaded_field_lipschitz hp δ₀ ε Ω s).lipschitzOnWith)
-    (fun s hs => (hder δ₁ δ₁' h1 h1' s hs).continuousAt.continuousWithinAt)
-    (fun s hs => (hder δ₁ δ₁' h1 h1' s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
-    (fun _ _ => mem_univ _)
-    (fun s hs => (hder δ₂ δ₂' h2 h2' s hs).continuousAt.continuousWithinAt)
-    (fun s hs => (hder δ₂ δ₂' h2 h2' s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
-    (fun _ _ => mem_univ _) (by simp [h0, h0']) ht
-  exact ⟨congrArg Prod.fst hEq, congrArg Prod.snd hEq⟩
+    (h0 : δ₁ τ = δ₂ τ) (h0' : δ₁' τ = δ₂' τ) : ∀ t ∈ Icc τ T₁, δ₁ t = δ₂ t ∧ δ₁' t = δ₂' t :=
+  DuffingMathieu.second_order_unique_Icc (a := fun t x y => (loadedSwing p δ₀ ε Ω t).accel x y)
+    (loaded_field_lipschitz hp δ₀ ε Ω) h1 h1' h2 h2' h0 h0'
 
 /-! ## The loaded swing as an equation for the scaled amplitude -/
 
@@ -1232,6 +1216,8 @@ def Wmap (α₂ ν ε ρc : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
     Continuous (Function.uncurry (clampField p δ₀ b d ν ε ρc)) := by
   have hc : Continuous fun q : ℝ × ℂ => clampC ρc q.2 :=
     (DuffingMathieu.continuous_clampC ρc).comp continuous_snd
+  have hcs : Continuous (SpecialFunctions.clampSym ρc) :=
+    (SpecialFunctions.lipschitzWith_clampSym ρc).continuous
   have hp : Continuous fun t : ℝ => phase ν t := by unfold phase; fun_prop
   have hpi : Continuous fun t : ℝ => (phase ν t)⁻¹ :=
     hp.inv₀ fun t => QuadraticCubic.phase_ne_zero ν t
@@ -1271,22 +1257,14 @@ def Wmap (α₂ ν ε ρc : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
   (scaledField_bounds hp hν hc hε hε1 hd (by positivity : (0 : ℝ) ≤ 2 * ρc)
     (DuffingMathieu.norm_clampC_le hρc w) (DuffingMathieu.norm_clampC_le hρc w) t).1
 
-/-- **Global solutions of the clamped amplitude equation** from every time and amplitude. -/
+/-- **Global solutions of the clamped amplitude equation** from every time and amplitude
+(`DuffingMathieu.exists_global_solution_from`). -/
 @[tmio M, powerlib_domain] theorem exists_clamped_solution (hp : p.Pos) {δ₀ b d ν ε ρc : ℝ}
     (hν : 0 < ν) (hc : 0 < Real.cos δ₀) (hε : 0 < ε) (hε1 : ε ≤ 1)
     (hd : loadedFreqSq p δ₀ = ν ^ 2 - ε * d) (hρc : 0 ≤ ρc) (τ : ℝ) (w₀ : ℂ) :
-    ∃ w : ℝ → ℂ, w τ = w₀ ∧ ∀ t, HasDerivAt w (clampField p δ₀ b d ν ε ρc t (w t)) t := by
-  have hcont :
-      Continuous (Function.uncurry fun s (y : ℂ) => clampField p δ₀ b d ν ε ρc (s + τ) y) :=
-    ((continuous_clampField (p := p) δ₀ b d ν ε ρc).comp
-      ((continuous_fst.add (continuous_const (y := τ))).prodMk continuous_snd)).congr
-        (fun q => rfl)
-  obtain ⟨y, hy0, hy⟩ := DuffingMathieu.exists_global_solution hcont
-    (fun s => clampField_lipschitz hp hν hc hε hε1 hd hρc (s + τ)) w₀
-  refine ⟨fun t => y (t - τ), by simp [hy0], fun t => ?_⟩
-  have h := (hy (t - τ)).comp_sub_const t τ
-  rw [sub_add_cancel] at h
-  exact h
+    ∃ w : ℝ → ℂ, w τ = w₀ ∧ ∀ t, HasDerivAt w (clampField p δ₀ b d ν ε ρc t (w t)) t :=
+  DuffingMathieu.exists_global_solution_from (continuous_clampField (p := p) δ₀ b d ν ε ρc)
+    (fun t => clampField_lipschitz hp hν hc hε hε1 hd hρc t) τ w₀
 
 /-- The clamped scaled field is `2π/ν`-periodic in time. -/
 @[tmio M, powerlib_domain] theorem clampField_periodic {δ₀ b d ν ε ρc : ℝ} (hν : 0 < ν)
@@ -2015,32 +1993,6 @@ when `‖w − w*‖ ≤ √ε C`. -/
       _ = C * (√ε * √ε) := by ring
       _ = C * ε := by rw [hss]
 
-/-- **The loaded half-frequency oscillation is a periodic solution of the loaded swing model.**
-Let `w*` be a nondegenerate locked state of the averaged limit amplitude equation of the loaded
-swing, `loadedAmp b d ν δ₀ w* = 0` (damping `b/2`, detuning `d/(2ν)`, pump `jν/4`, frequency shift
-`β⁰ = −(ν/48)(3 + 5 tan²δ₀)`) with `det (loadedJac b d ν δ₀ w*) ≠ 0`, at a stable loaded point
-`cos δ₀ > 0`. There are `ε₀ > 0` and `C ≥ 0` (depending on `b, d, ν, δ₀, w*` only) such that for
-every depth `0 < ε ≤ ε₀` and every machine in the weakly nonlinear scaling `D/M = εb`,
-`ω_L² = ν² − εd`, the loaded swing model with `K_s(t) = K_s(1 + ε cos 2νt)` has a solution
-`(δ, δ̇)` that is periodic with period `2π/ν` and satisfies
-`|δ(t) − δ₀ − √ε Re(w* e^{jνt})| ≤ C ε` for ALL `t` — a relative error `O(√ε)`, the quadratic
-stiffness `α₂` included through the second-order transformation
-(`Averaging.exists_periodic_point_perturbed` with a remainder of order `ε^{3/2}`). -/
-@[tmio M, powerlib_domain] theorem loaded_subharmonic_orbit {b d ν δ₀ : ℝ} (hν : 0 < ν)
-    (hc : 0 < Real.cos δ₀) {wstar : ℂ} (hw0 : loadedAmp b d ν δ₀ wstar = 0)
-    (hdet : (loadedJac b d ν δ₀ wstar).det ≠ 0) :
-    ∃ ε₀ C : ℝ, 0 < ε₀ ∧ 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ p : Params, p.Pos →
-      p.D / p.M = ε * b → loadedFreqSq p δ₀ = ν ^ 2 - ε * d →
-      ∃ δ δ' : ℝ → ℝ, (∀ t, HasDerivAt δ (δ' t) t) ∧
-        (∀ t, HasDerivAt δ' ((loadedSwing p δ₀ ε (2 * ν) t).accel (δ t) (δ' t)) t) ∧
-        (∀ t, δ (t + 2 * Real.pi / ν) = δ t ∧ δ' (t + 2 * Real.pi / ν) = δ' t) ∧
-        ∀ t, |δ t - δ₀ - √ε * (wstar * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re| ≤ C * ε := by
-  obtain ⟨ε₀, C, hε₀, hC, horb⟩ := loaded_orbit_core hν hc hw0 hdet
-  refine ⟨ε₀, C, hε₀, hC, fun ε hε hεε₀ p hp hb hd => ?_⟩
-  obtain ⟨w, hw, hwper, hw32, hwC⟩ := horb ε hε hεε₀ p hp hb hd
-  obtain ⟨h1, h2, h3, h4⟩ := loaded_swing_of_orbit hp hν hε hb hd hw hwper hw32 hwC
-  exact ⟨_, _, h1, h2, h3, h4⟩
-
 /-! ## Stability of the loaded subharmonic orbit -/
 
 /-- The phase-plane deviation from the swing solution carried by a clamped solution `w` is `√ε`
@@ -2333,6 +2285,8 @@ transformed amplitude, `loaded_unique_Icc`). -/
 @[tmio T, powerlib_foundation] theorem continuous_Wmap_comp {α₂ ν ε ρc : ℝ} {x : ℝ → ℂ}
     (hx : Continuous x) : Continuous fun s => Wmap α₂ ν ε ρc (x s) s := by
   have hc : Continuous fun s => clampC ρc (x s) := (DuffingMathieu.continuous_clampC ρc).comp hx
+  have hcs : Continuous (SpecialFunctions.clampSym ρc) :=
+    (SpecialFunctions.lipschitzWith_clampSym ρc).continuous
   have hp : Continuous fun t : ℝ => phase ν t := by unfold phase; fun_prop
   have hpi : Continuous fun t : ℝ => (phase ν t)⁻¹ :=
     hp.inv₀ fun t => QuadraticCubic.phase_ne_zero ν t
@@ -2344,9 +2298,10 @@ set_option maxHeartbeats 1000000 in
 unstable in the loaded swing model.** If the Jacobian `loadedJac b d ν δ₀ w*` of a nondegenerate
 locked state has a characteristic root `μ` with `Re μ > 0` (e.g. a saddle, negative determinant),
 there are `ε₀, ρ_s > 0` and `C ≥ 0` such that for every `0 < ε ≤ ε₀` and every machine of the
-scaling the `2π/ν`-periodic solution `(δ_ε, δ̇_ε)` of `loaded_subharmonic_orbit` is unstable: for
-every `η > 0` some solution of the loaded swing model starts within `√ε η` of it in the
-phase-plane norm `|Δδ − jΔδ̇/ν|` and later reaches the distance `√ε ρ_s`
+scaling the loaded swing model has a `2π/ν`-periodic solution `(δ_ε, δ̇_ε)` with
+`|δ_ε − δ₀ − √ε Re(w* e^{jνt})| ≤ Cε`, and it is unstable: for every `η > 0` some solution of
+the loaded swing model starts within `√ε η` of it in the phase-plane norm `|Δδ − jΔδ̇/ν|` and
+later reaches the distance `√ε ρ_s`
 (`Averaging.unstable_perturbed` with the Chetaev form of the averaged Jacobian). -/
 @[tmio M, powerlib_domain] theorem loaded_orbit_unstable {b d ν δ₀ : ℝ} (hν : 0 < ν)
     (hc : 0 < Real.cos δ₀) {wstar : ℂ} (hw0 : loadedAmp b d ν δ₀ wstar = 0)

@@ -37,7 +37,7 @@ Results.
 * `rfield`, `rfield_lift` — `rfield(x, V) = R⁻¹ f_V(R x)`; `contDiff_rfield` — the field is smooth.
 * `Jgen`, `Jgen_eq`, `line_pw`, `field_line`, `matX_rfield` —
   `∂ₓ rfield(x, V) = R⁻¹ J_V(R x) R` at every state.
-* `Jgen_line`, `withV_consts`, `Jgen_lineV`, `field_lineV` — `A₁`, `G_V`, `B_V` as derivatives of
+* `Jgen_line`, `Jgen_lineV`, `field_lineV` — `A₁`, `G_V`, `B_V` as derivatives of
   the general Jacobian and of the field.
 * `Peq`, `xeq`, `realify_xeq`, `rfield_eq_zero`, `Jreal`, `matX_rfield_eq`,
   `matX_eq_Jreal`, `smDx_rfield`, `smM1_rfield`, `fderivW_rfield` — the equilibrium and the data
@@ -277,11 +277,6 @@ equilibrium state. -/
   · convert (HasDerivAt.comp_ofReal (z := 0) (p.line_curtδ0 δ0 (w 0))).const_mul (p.αd : ℂ)
       using 1; ring
 
-@[tmio M, powerlib_domain] theorem withV_consts (V' : ℝ) :
-    (p.withV V').k = p.k ∧ (p.withV V').ωf = p.ωf ∧ (p.withV V').αd = p.αd ∧
-      (p.withV V').ra = p.ra ∧ (p.withV V').Z = p.Z ∧ (p.withV V').Zc = p.Zc :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-
 /-- The direct voltage modulation `G_V = ∂J/∂V` is the derivative of the Jacobian in the grid
 voltage at the equilibrium state. -/
 @[tmio M, powerlib_domain] theorem Jgen_lineV (δ0 pf : ℂ) (i j : Fin 4) :
@@ -290,12 +285,12 @@ voltage at the equilibrium state. -/
   have sh : ∀ {f : ℝ → ℂ} {f' : ℂ}, HasDerivAt f f' p.V →
       HasDerivAt (fun t : ℝ => f (p.V + t)) f' 0 := fun h =>
     HasDerivAt.comp_const_add p.V 0 (by simpa using h)
-  have hk : ∀ V', (p.withV V').k = p.k := fun V' => (p.withV_consts V').1
-  have hω : ∀ V', (p.withV V').ωf = p.ωf := fun V' => (p.withV_consts V').2.1
-  have hα : ∀ V', (p.withV V').αd = p.αd := fun V' => (p.withV_consts V').2.2.1
-  have hra : ∀ V', (p.withV V').ra = p.ra := fun V' => (p.withV_consts V').2.2.2.1
-  have hZ : ∀ V', (p.withV V').Z = p.Z := fun V' => (p.withV_consts V').2.2.2.2.1
-  have hZc : ∀ V', (p.withV V').Zc = p.Zc := fun V' => (p.withV_consts V').2.2.2.2.2
+  have hk : ∀ V', (p.withV V').k = p.k := fun _ => rfl
+  have hω : ∀ V', (p.withV V').ωf = p.ωf := fun _ => rfl
+  have hα : ∀ V', (p.withV V').αd = p.αd := fun _ => rfl
+  have hra : ∀ V', (p.withV V').ra = p.ra := fun _ => rfl
+  have hZ : ∀ V', (p.withV V').Z = p.Z := fun _ => rfl
+  have hZc : ∀ V', (p.withV V').Zc = p.Zc := fun _ => rfl
   fin_cases i <;> fin_cases j <;> simp [Jgen, Coeffs.GV, vin, coeffs, hk, hω, hα, hra, hZ, hZc]
   all_goals (try exact hasDerivAt_const _ _)
   · exact (sh (p.hasDerivAt_pwδ_V δ0 (p.ell0 δ0) (p.m0 δ0))).const_mul _

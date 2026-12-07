@@ -10,11 +10,13 @@ open Internal
 
 /-! ## The rotated frame -/
 
-/-- The rotation of the current components by `θ`. -/
-private def rotMat (θ : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+/-- **The rotation of the current components by `θ`**, `[[1, 0, 0], [0, cos θ, −sin θ],
+[0, sin θ, cos θ]]`. -/
+def rotMat (θ : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   !![1, 0, 0; 0, Real.cos θ, -Real.sin θ; 0, Real.sin θ, Real.cos θ]
 
-@[tmio M, powerlib_domain] private theorem rotMat_inv (θ : ℝ) (x : State 3) :
+/-- The rotation by `−θ` is inverted by the rotation by `θ`. Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem rotMat_inv (θ : ℝ) (x : State 3) :
     Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (rotMat θ)
       (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (rotMat (-θ)) x) = x := by
   ext i

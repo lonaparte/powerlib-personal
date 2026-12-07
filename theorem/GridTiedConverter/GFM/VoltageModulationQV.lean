@@ -47,8 +47,10 @@ Results.
   `ghat_voltage` — `ĝ_V² = v̂²((3κ₁ + κ₂)² + 36β²κ₁²)/((9 + 36β²)(1 + β²))`;
   `pump_angle_hopf` — `g_θ = w (−P_δδ/P_δ) θ̂ S(2jΩ)`, `S(2jΩ) = (4 + 6jβ)/(3 + 6jβ)`
   (`ThirdOrder.loopSensitivity_hopf`).
+* `normSq_kappa_form` — the squared modulus of the Hopf-point voltage pump in `κ₁, κ₂, β`.
 * `qv_dEdV`, `qv_partials`, `qv_noload_kappa`, `ghat_kappa_noload` — Q–V droop at no load:
-  `dE/dV = k_q E/(X + k_q(2E − V₀))`, `κ₁ = 1 + k_q V₀/(X + k_q(2E − V₀))`, `κ₂ = 0`,
+  `dE/dV = k_q E/(X + k_q(2E − V₀))`; the partial derivatives of `P = E(δ, V) V sin δ/X` are the
+  entries of `qvCore`; `κ₁ = 1 + k_q V₀/(X + k_q(2E − V₀))`, `κ₂ = 0`, so
   `ĝ_V² = v̂² κ₁²/(1 + β²)`: the droop raises the EMF with the grid voltage and strengthens the
   voltage pump.
 
@@ -318,6 +320,9 @@ loop `s³ + d₂s² + (aω_c)s + d₀` (`ThirdOrder.loopSensitivity`): `z_δ = �
   push_cast
   ring
 
+/-- The squared modulus of the Hopf-point voltage pump in its `κ` form:
+`|(jΩ/2) x (k₁(3 + 6jβ) + k₂)/((3 + 6jβ)(1 + jβ))|² =
+(Ω²/4) x² ((3k₁ + k₂)² + 36β²k₁²)/((9 + 36β²)(1 + β²))` for real `Ω, x, k₁, k₂, β`. -/
 @[tmio T, powerlib_foundation] theorem normSq_kappa_form (Ω x k1 k2 β : ℝ) :
     Complex.normSq (Ω * I / 2 * x * ((k1 : ℂ) * (3 + 6 * (β : ℂ) * I) + (k2 : ℂ)) /
       ((3 + 6 * (β : ℂ) * I) * (1 + β * I))) =
@@ -375,12 +380,20 @@ load (`δ₀ = 0`): implicit differentiation of the droop law along `V` gives
 def qvCore (ω0 H D ωc X V0 E EV Pδδ : ℝ) : Core :=
   ⟨ω0, H, D, ωc, E * V0 / X, 0, Pδδ, (E + V0 * EV) / X⟩
 
-@[tmio M, powerlib_domain] theorem qv_partials {E2 : ℝ → ℝ → ℝ} {X V0 Eδ EV : ℝ}
+/-- The partial derivatives of the Q–V power map `P(δ, V) = E(δ, V) V sin δ/X` at no load
+`(0, V₀)` are the entries of `qvCore` with `E = E(0, V₀)`, `dE/dV = EV` (for any core constants
+`ω₀, H, D, ω_c, P_δδ`): `∂_δ P = P_δ = E V₀/X`, `∂_V P = P_V = 0`, and `P_δV = (E + V₀ dE/dV)/X`
+is the `V`-derivative of `∂_δ P(0, V) = E(0, V) V/X` (third conjunct). -/
+@[tmio M, powerlib_domain] theorem qv_partials (ω0 H D ωc Pδδ : ℝ) {E2 : ℝ → ℝ → ℝ}
+    {X V0 Eδ EV : ℝ}
     (hδ : ∀ V, HasDerivAt (fun δ => E2 δ V) (Eδ) 0) (hV : HasDerivAt (E2 0) EV V0) :
-    HasDerivAt (fun δ => E2 δ V0 * V0 * Real.sin δ / X) (E2 0 V0 * V0 / X) 0 ∧
-      HasDerivAt (fun V => E2 0 V * V * Real.sin 0 / X) 0 V0 ∧
+    HasDerivAt (fun δ => E2 δ V0 * V0 * Real.sin δ / X)
+        (qvCore ω0 H D ωc X V0 (E2 0 V0) EV Pδδ).Pδ 0 ∧
+      HasDerivAt (fun V => E2 0 V * V * Real.sin 0 / X)
+        (qvCore ω0 H D ωc X V0 (E2 0 V0) EV Pδδ).PV V0 ∧
       (∀ V, HasDerivAt (fun δ => E2 δ V * V * Real.sin δ / X) (E2 0 V * V / X) 0) ∧
-      HasDerivAt (fun V => E2 0 V * V / X) ((E2 0 V0 + V0 * EV) / X) V0 := by
+      HasDerivAt (fun V => E2 0 V * V / X) (qvCore ω0 H D ωc X V0 (E2 0 V0) EV Pδδ).PδV V0 := by
+  simp only [qvCore]
   have hs : ∀ V, HasDerivAt (fun δ => E2 δ V * V * Real.sin δ / X) (E2 0 V * V / X) 0 := by
     intro V
     have h := (((hδ V).mul_const V).mul (Real.hasDerivAt_sin 0)).div_const X
@@ -407,11 +420,17 @@ with the grid voltage and strengthens the direct stiffness modulation, `ĝ_V² =
     field_simp
   · simp [κ2, qvCore]
 
-@[tmio M, powerlib_domain] theorem ghat_kappa_noload (κ1 β x : ℝ) :
-    x ^ 2 * ((3 * κ1 + 0) ^ 2 + 36 * β ^ 2 * κ1 ^ 2) / ((9 + 36 * β ^ 2) * (1 + β ^ 2)) =
-      x ^ 2 * κ1 ^ 2 / (1 + β ^ 2) := by
-  have : (0 : ℝ) < 9 + 36 * β ^ 2 := by positivity
-  have : (0 : ℝ) < 1 + β ^ 2 := by positivity
+/-- With `κ₂ = 0` (the Q–V droop at no load, `qv_noload_kappa`) the normalized voltage pump
+strength of `ghat_voltage` reduces to `ĝ_V² = v̂² κ₁²/(1 + β²)`, `v̂ = V̂/V₀`, `β = Ω/d₂`. -/
+@[tmio M, powerlib_domain] theorem ghat_kappa_noload (V0 Ω V : ℝ) (hPδ : c.Pδ ≠ 0)
+    (hV0 : V0 ≠ 0) (hH : c.H ≠ 0) (hΩ : Ω ≠ 0) (hd2 : c.d2 ≠ 0)
+    (hH1 : c.a * c.ωc = (Ω : ℂ) ^ 2) (hH2 : c.d0 = (c.a + c.ωc) * (Ω : ℂ) ^ 2)
+    (hκ2 : c.κ2 V0 = 0) :
+    (2 * ‖Element.pump (c.A1 (c.forcedVδ (2 * Ω * I) V) V) (c.left (Ω * I))
+        (c.right (Ω * I))‖ / Ω) ^ 2 = (V / V0) ^ 2 * c.κ1 V0 ^ 2 / (1 + (Ω / c.d2) ^ 2) := by
+  rw [c.ghat_voltage V0 Ω V hPδ hV0 hH hΩ hd2 hH1 hH2, hκ2]
+  have : (0 : ℝ) < 9 + 36 * (Ω / c.d2) ^ 2 := by positivity
+  have : (0 : ℝ) < 1 + (Ω / c.d2) ^ 2 := by positivity
   field_simp
   ring
 

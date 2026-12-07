@@ -207,7 +207,8 @@ multipliers are located by `BlockCritical.block_boundary_multipliers`,
   rw [hmono ε hε0 (hε1.le.trans (min_le_left _ _))]
   refine ⟨?_, ?_, ?_⟩
   · obtain ⟨μc, μo, h1, h2, hne, hb1, hb2⟩ := hε _ _ _ _ hP hQ hR hS
-    exact ⟨μc, μo, BlockCritical.mem_spectrum_of_det h1, BlockCritical.mem_spectrum_of_det h2, hne,
+    exact ⟨μc, μo, BlockAveraging.mem_spectrum_of_det h1,
+      BlockAveraging.mem_spectrum_of_det h2, hne,
       hb1.trans (mul_le_mul_of_nonneg_right hK1 (by positivity)),
       hb2.trans (mul_le_mul_of_nonneg_right hK1 (by positivity))⟩
   · intro μ hμ hμr

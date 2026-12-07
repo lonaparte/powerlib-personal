@@ -894,10 +894,10 @@ open Transform (rot)
     have h := SecondOrder.integral_cos_mul_sin_period hω 1 1
     simpa using h
   have i4 : ∫ r in (0 : ℝ)..T, Real.sin (ω * r) = 0 := by
-    have h := SecondOrder.integral_sin_int_mul hω 1
+    have h := TwoToOne.integral_sin_int_mul hω 1
     simpa using h
   have i5 : ∫ r in (0 : ℝ)..T, Real.cos (ω * r) = 0 := by
-    have h := SecondOrder.integral_cos_int_mul hω 1
+    have h := TwoToOne.integral_cos_int_mul hω 1
     simpa using h
   have e : (fun r => (c * Real.sin (ω * r) - e * (1 - Real.cos (ω * r))) ^ 2) = fun r =>
       c ^ 2 * (Real.sin (ω * r) * Real.sin (ω * r)) + e ^ 2 * (Real.cos (ω * r) * Real.cos (ω * r)) +

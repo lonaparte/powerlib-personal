@@ -38,7 +38,7 @@ Scope.
   compared (the quoted theorems state existence in their ball, not uniqueness in a larger one);
   `two_state_family_stable` and `two_state_family_unstable` carry location and verdict for one
   radius.
-* The conic `Δ₃(b, d) = 0` (e.g. `TwoStateCounterexample.two_state_degenerate`) is decided at
+* The conic `Δ₃(b, d) = 0` (e.g. `b = −5563/4752`, `d = −5563/6336`) is decided at
   every order in `theorem/ParametricResonance/TwoStateConicAllOrders.lean`
   (`TwoStateConicAllOrders.two_state_conic_all_orders`; `κ₃ = 0`,
   `TwoStateReversible.two_state_conic_kappa_four`).
@@ -58,7 +58,8 @@ analytic hypotheses of the smooth third-order theorems not discharged for this p
 Results.
 * `u0`, `u1`, `crd`, `cexLin`, `cexQuad`, `cexCub`, `cexField`, `cexField_apply`,
   `cexField_oscillator` — the field.
-* `lift2`, `cexZ`, `cexOrb2`, `cexOrb3`, `cexDelta3`, `cex_smooth_data` — its smooth data.
+* `lift2`, `cexZ`, `cexOrb2`, `cexOrb3`, `cex_smooth_data` — its smooth data (the decisive
+  quantity `TwoStateCounterexample.cexDelta3`).
 * `two_state_family_L0`, `two_state_family_multiplier`, `two_state_family_stable`,
   `two_state_family_unstable` — the family at L0.
 * `two_state_counterexample_unstable`, `two_state_duffing_stable` — the two instances.
@@ -66,7 +67,7 @@ Results.
 Corrections.
 * `theorem/ParametricResonance/TwoStateCounterexample.lean` reads the cubic coefficient as
   `b = −β` for `ẍ + x + x² + βx³ − δxẋ² = …`; with `z = (x, −ẋ)` and
-  `C(z, z, z) = (0, b z₀³ − d z₀ z₁²)` it is `b = β` (as in its own `two_state_counterexample`,
+  `C(z, z, z) = (0, b z₀³ − d z₀ z₁²)` it is `b = β` (as in its own example
   `ẍ + x + x² − 2x³ + (3/2)xẋ²` for `b = −2`), by `cexField_oscillator` and numerically.
 
 Family and connection conclusions.
@@ -339,12 +340,6 @@ and `D_x(∂ₓF)(q₀)[y₂] + B₂ = cexR2`, `D_x(∂ₓF)(q₀)[y₃] + B₃ 
       smB3 (cexField b d) (0, 0) 3 2 cexZ cexOrb2 t) = cexR3 b d :=
   ⟨cex_F0 b d, cex_matX b d, by rw [cexField, fderivW_polyField], harm_cexZ, cex_A1 b d,
     cexOrb2_periodic, cex_h2 b d, cexOrb3_periodic b d, cex_h3 b d, cex_R2 b d, cex_R3 b d⟩
-
-/-- The decisive third-order quantity of the family,
-`Δ₃(b, d) = π²(5563 − 1728b + 8640d + 6480b² − 17280bd + 11520d²)/11520`. -/
-def cexDelta3 (b d : ℝ) : ℝ :=
-  Real.pi ^ 2 * (5563 - 1728 * b + 8640 * d + 6480 * b ^ 2 - 17280 * b * d + 11520 * d ^ 2) /
-    11520
 
 @[tmio T, powerlib_foundation] private theorem cex_Delta (b d : ℝ) :
     orbitMixed (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0'

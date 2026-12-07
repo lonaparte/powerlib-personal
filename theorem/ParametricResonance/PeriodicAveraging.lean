@@ -202,7 +202,8 @@ circle. -/
         _ = 1 := one_mul 1
     linarith
 
-/-- `det(I − P) < 0` gives a real eigenvalue `> 1`. -/
+/-- `det(I − P) < 0` gives an eigenvalue of modulus `> 1` (the proof exhibits a real eigenvalue
+`> 1`). -/
 @[tmio T, powerlib_foundation] theorem exists_eig_gt_of_det_one_sub
     {P : Matrix (Fin 2) (Fin 2) ℝ} (h : (1 - P).det < 0) :
     ∃ μ ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)), 1 < ‖μ‖ := by

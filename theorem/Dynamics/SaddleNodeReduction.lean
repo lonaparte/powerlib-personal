@@ -32,16 +32,18 @@ instability transfer is `Dynamics.CenterManifold.unstable_of_unstable_chartField
 (`theorem/Dynamics/CenterReduction.lean`).
 
 Results.
-* **`Dynamics.CenterManifold.unstable_of_quadratic_isLittleO`**: a scalar field on `State 1`,
-  Lipschitz near `0`, with `g(y) = a y₀² + o(‖y‖²)` and `a ≠ 0` is unstable at `0` (Chetaev with
-  `W(y) = a y₀`).
+* **`Dynamics.CenterManifold.unstable_of_pow_isLittleO`**: a scalar field on `State 1`, Lipschitz
+  near `0`, with `g(y) = a y₀^k + o(‖y‖^k)` and a side `σ = ±1` with `σ^{k+1} a > 0` is unstable
+  at `0` (Chetaev with `W(y) = σ y₀`); `unstable_of_quadratic_isLittleO` (`k = 2`, `a ≠ 0`).
 * The chart of the centre line (namespace `NormalForm.BogdanovTakens`, next to `IsNullPair`):
   `snι`, `snπ`, `snP`, `snι_apply`, `snπ_apply`, `IsNullPair.snπ_snι`, `IsNullPair.isChart`,
   `IsNullPair.snP_apply`, `IsNullPair.isCommutingProjection`, `IsNullPair.map_comp_snP`
   (`AP = 0`), `IsNullPair.snP_q`.
 * The dichotomy: `IsNullPair.stablePart_hurwitz` (the stable part `A(1 − P) − P` is Hurwitz),
-  **`IsNullPair.exists_dichotomy`** (`‖e^{tA}P‖ ≤ K e^{ε|t|}`, `‖e^{tA}(1 − P)‖ ≤ K e^{−βt}`,
-  `0 < ε < β`).
+  **`IsNullPair.exists_dichotomy`** (`‖e^{tA}P‖ ≤ K`, `‖e^{tA}(1 − P)‖ ≤ K e^{−βt}`, `β > 0`:
+  the dichotomy with `ε = 0`, since `e^{tA}P = P`), both instances of the commuting-projection
+  laws `IsCommutingProjection.stablePart_hurwitz`, `IsCommutingProjection.exists_dichotomy`
+  (`theorem/Dynamics/HopfDichotomy.lean`).
 * **`Dynamics.CenterManifold.unstable_of_foldCoeff_ne_zero_of_charpoly`**: `F` of class `C²`,
   `F(0) = 0`, a normalised null pair `(q, p)` of `DF(0)`, `det(sI − DF(0)) = s r(s)` with `r`
   Hurwitz and `foldCoeff F 0 q p ≠ 0` ⇒ `Unstable F 0`.
@@ -55,63 +57,68 @@ open powerlib.NormalForm.LyapunovCoefficient powerlib.Dynamics.LyapunovPerron
 
 /-! ## The one-dimensional law -/
 
+/-- **The first coefficient of a scalar field decides instability.** A field `G` on `State 1`,
+Lipschitz on a neighbourhood of `0`, with `G(y) = a y₀^k e₀ + o(‖y‖^k)` is unstable at `0` if a
+side `σ = ±1` has `σ^{k+1} a > 0`: `W(y) = σ y₀` is positive on that side and
+`Ẇ = σ^{k+1} a |y₀|^k + o(|y₀|^k) > 0` there (Chetaev). For even `k` every `a ≠ 0` has such a
+side (`σ = sign a`), for odd `k` exactly `a > 0` (`σ = 1`). -/
+@[tmio T, powerlib_foundation] theorem unstable_of_pow_isLittleO {G : State 1 → State 1}
+    {U : Set (State 1)} {K : NNReal} (hU : U ∈ 𝓝 0) (hG : LipschitzOnWith K G U) {a σ : ℝ}
+    {k : ℕ} (hσ : |σ| = 1) (ha : 0 < σ ^ (k + 1) * a)
+    (hexp : (fun y => G y - (a * y 0 ^ k) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) =o[𝓝 0]
+      fun y => ‖y‖ ^ k) :
+    Unstable G 0 := by
+  have hσσ : σ * σ = 1 := by rw [← abs_mul_abs_self, hσ, one_mul]
+  have hc : 0 < σ ^ (k + 1) * a / 2 := half_pos ha
+  obtain ⟨r, hr, hb⟩ := Metric.eventually_nhds_iff.mp (hexp.def hc)
+  have hW : ContDiff ℝ 1 (fun y : State 1 => σ * y 0) := by fun_prop
+  refine unstable_of_chetaev_lipschitzOn (W := fun y : State 1 => σ * y 0) (r := r / 2) hU hG
+    hW (half_pos hr) (fun ε hε => ?_) (fun y hy hWy => ?_)
+  · refine ⟨(σ * (ε / 2)) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ), ?_, ?_⟩
+    · rw [sub_zero, norm_smul]
+      simp only [PiLp.norm_single, norm_one, mul_one, Real.norm_eq_abs]
+      rw [abs_mul, hσ, one_mul, abs_of_pos (by positivity)]
+      linarith
+    · show 0 < σ * ((σ * (ε / 2)) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) 0
+      simp only [PiLp.smul_apply, smul_eq_mul, PiLp.single_apply, ite_true, mul_one]
+      rw [← mul_assoc, hσσ, one_mul]
+      positivity
+  · change 0 < σ * y 0 at hWy
+    have hd : HasFDerivAt (fun y : State 1 => σ * y 0) (σ • coord (n := 1) 0) y :=
+      (hasFDerivAt_coord 0 y).const_mul σ
+    rw [hd.fderiv]
+    simp only [_root_.smul_apply, coord_apply, smul_eq_mul]
+    have hyr : dist y 0 < r := by rw [dist_eq_norm]; linarith
+    have hby := hb hyr
+    have e2 : (G y - (a * y 0 ^ k) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) 0 =
+        G y 0 - a * y 0 ^ k := by simp
+    have hay : |y 0| = σ * y 0 := by
+      rw [← abs_of_pos hWy, abs_mul, hσ, one_mul]
+    rw [norm_pow, norm_norm, NormalForm.norm_state1 y, NormalForm.norm_state1, e2, hay] at hby
+    have hy0 : y 0 = σ * (σ * y 0) := by rw [← mul_assoc, hσσ, one_mul]
+    have e3 : σ * (a * y 0 ^ k) = σ ^ (k + 1) * a * (σ * y 0) ^ k := by
+      conv_lhs => rw [hy0]
+      ring
+    have h1 : -|G y 0 - a * y 0 ^ k| ≤ σ * (G y 0 - a * y 0 ^ k) := by
+      have h := neg_abs_le (σ * (G y 0 - a * y 0 ^ k))
+      rwa [abs_mul, hσ, one_mul] at h
+    have hsk : 0 < (σ * y 0) ^ k := pow_pos hWy k
+    have e4 : σ * G y 0 = σ * (a * y 0 ^ k) + σ * (G y 0 - a * y 0 ^ k) := by ring
+    rw [e4, e3]
+    nlinarith
+
 /-- **A quadratic scalar field is unstable.** A field `G` on `State 1`, Lipschitz on a
-neighbourhood of `0`, with `G(y) = a y₀² e₀ + o(‖y‖²)` and `a ≠ 0` is unstable at `0`: `W(y) = a y₀`
-is positive on one side of `0` and `Ẇ = a² y₀² + o(y₀²) > 0` there (Chetaev). -/
+neighbourhood of `0`, with `G(y) = a y₀² e₀ + o(‖y‖²)` and `a ≠ 0` is unstable at `0`
+(`unstable_of_pow_isLittleO` with `σ = sign a`: `W(y) = σ y₀`). -/
 @[tmio T, powerlib_foundation] theorem unstable_of_quadratic_isLittleO {G : State 1 → State 1}
     {U : Set (State 1)} {K : NNReal} (hU : U ∈ 𝓝 0) (hG : LipschitzOnWith K G U) {a : ℝ}
     (ha : a ≠ 0)
     (hexp : (fun y => G y - (a * y 0 ^ 2) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) =o[𝓝 0]
       fun y => ‖y‖ ^ 2) :
     Unstable G 0 := by
-  have hapos : 0 < |a| := abs_pos.mpr ha
-  have hc : 0 < |a| / 2 := by positivity
-  obtain ⟨r, hr, hb⟩ := Metric.eventually_nhds_iff.mp (hexp.def hc)
-  have hW : ContDiff ℝ 1 (fun y : State 1 => a * y 0) := by fun_prop
-  refine unstable_of_chetaev_lipschitzOn (W := fun y : State 1 => a * y 0) (r := r / 2) hU hG
-    hW (half_pos hr) (fun ε hε => ?_) (fun y hy hWy => ?_)
-  · set t := ε / (2 * (|a| + 1)) with ht
-    have ht0 : 0 < t := by positivity
-    have hn : ‖EuclideanSpace.single (0 : Fin 1) (1 : ℝ)‖ = 1 := by simp
-    have e0 : ((a * t) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) 0 = a * t := by simp
-    refine ⟨(a * t) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ), ?_, ?_⟩
-    · rw [sub_zero, norm_smul, hn, mul_one, Real.norm_eq_abs, abs_mul, abs_of_pos ht0]
-      have h1 : |a| * t ≤ (|a| + 1) * t := by nlinarith
-      have h2 : (|a| + 1) * t = ε / 2 := by rw [ht]; field_simp
-      linarith
-    · show 0 < a * ((a * t) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) 0
-      rw [e0]
-      have : 0 < a * a := mul_self_pos.mpr ha
-      nlinarith
-  · have hd : HasFDerivAt (fun y : State 1 => a * y 0) (a • coord (n := 1) 0) y :=
-      (hasFDerivAt_coord 0 y).const_mul a
-    rw [hd.fderiv]
-    simp only [_root_.smul_apply, coord_apply, smul_eq_mul]
-    have hy0 : y 0 ≠ 0 := by
-      rintro h0
-      rw [h0, mul_zero] at hWy
-      exact lt_irrefl 0 hWy
-    have hyr : dist y 0 < r := by
-      rw [dist_eq_norm]; linarith
-    have hby := hb hyr
-    have e2 : (G y - (a * y 0 ^ 2) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) 0 =
-        G y 0 - a * y 0 ^ 2 := by simp
-    rw [norm_pow, norm_norm, NormalForm.norm_state1 y, sq_abs, NormalForm.norm_state1, e2]
-      at hby
-    set dd := G y 0 - a * y 0 ^ 2 with hdd
-    have h1 : -(|a| * |dd|) ≤ a * dd := by
-      have := neg_abs_le (a * dd)
-      rw [abs_mul] at this
-      exact this
-    have h2 : |a| * |dd| ≤ |a| * (|a| / 2 * y 0 ^ 2) :=
-      mul_le_mul_of_nonneg_left hby (abs_nonneg a)
-    have h3 : |a| * |a| = a * a := abs_mul_abs_self a
-    have h4 : 0 < a * a * y 0 ^ 2 := by
-      have := mul_self_pos.mpr ha
-      positivity
-    have e3 : a * G y 0 = a * a * y 0 ^ 2 + a * dd := by rw [hdd]; ring
-    rw [e3]
-    nlinarith
+  rcases ha.lt_or_gt with ha' | ha'
+  · exact unstable_of_pow_isLittleO hU hG (σ := -1) (by norm_num) (by norm_num; linarith) hexp
+  · exact unstable_of_pow_isLittleO hU hG (σ := 1) (by norm_num) (by norm_num; linarith) hexp
 
 end powerlib.Dynamics.CenterManifold
 
@@ -193,122 +200,56 @@ variable {n : ℕ} {A : State n →L[ℝ] State n} {q p : State n}
 
 /-- **The stable part is Hurwitz.** If `χ_A = X r` with `r` Hurwitz, the complexified matrix of
 `B = A(1 − P) − P` has the eigenvalues `−1` (on `range P`) and the roots of `r` (on
-`range (1 − P)`). -/
+`range (1 − P)`) (`IsCommutingProjection.stablePart_hurwitz`; no null vector lies in `ker P`). -/
 @[tmio T, powerlib_foundation] theorem IsNullPair.stablePart_hurwitz (hc : IsNullPair A q p)
     {r : ℂ[X]} (hchar : (cmat A).charpoly = X * r) (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0)
     (μ : ℂ) (v : Fin n → ℂ) (hv : v ≠ 0)
     (he : cmat (A * (1 - snP q p) - snP q p) *ᵥ v = μ • v) : μ.re < 0 := by
-  have hP := hc.isCommutingProjection
-  set Pc := cmat (snP q p) with hPc
-  set Ac := cmat A with hAc
-  have hPP : Pc * Pc = Pc := by
-    rw [hPc, ← cmat_comp]; congr 1; ext1 x; exact hP.idem x
-  have hAP : Pc * Ac = Ac * Pc := by
-    rw [hPc, hAc, ← cmat_comp, ← cmat_comp]; congr 1; ext1 x; exact (hP.comm x).symm
-  have hB : cmat (A * (1 - snP q p) - snP q p) = Ac * (1 - Pc) - Pc := by
-    rw [cmat_sub, show A * (1 - snP q p) = A.comp (1 - snP q p) from rfl,
-      cmat_comp, cmat_sub, show (1 : State n →L[ℝ] State n) = ContinuousLinearMap.id ℝ _ from rfl,
-      cmat_id]
-  rw [hB] at he
-  set w := (1 - Pc) *ᵥ v with hwdef
-  have hw : Ac *ᵥ w = μ • w := by
-    have h := congrArg ((1 - Pc) *ᵥ ·) he
-    simp only [Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h
-    have hm : (1 - Pc) * (Ac * (1 - Pc) - Pc) = Ac * (1 - Pc) := by
-      simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one,
-        ← Matrix.mul_assoc, hAP, hPP]
-      rw [Matrix.mul_assoc Ac Pc Pc, hPP]
-      abel
-    rw [hm, ← Matrix.mulVec_mulVec] at h
-    exact h
-  have hu : (μ + 1) • (Pc *ᵥ v) = 0 := by
-    have h := congrArg (Pc *ᵥ ·) he
-    simp only [Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h
-    have hm : Pc * (Ac * (1 - Pc) - Pc) = -Pc := by
-      simp only [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hAP, hPP]
-      rw [Matrix.mul_assoc Ac Pc Pc, hPP]
-      abel
-    rw [hm, Matrix.neg_mulVec] at h
-    rw [add_smul, one_smul, ← h, neg_add_cancel]
-  have hPw : Pc *ᵥ w = 0 := by
-    rw [hwdef, Matrix.mulVec_mulVec, Matrix.mul_sub, Matrix.mul_one, hPP, sub_self,
-      Matrix.zero_mulVec]
-  by_cases hw0 : w = 0
-  · have hvP : Pc *ᵥ v = v := by
-      have h : v - Pc *ᵥ v = 0 := by
-        rw [← hw0, hwdef, Matrix.sub_mulVec, Matrix.one_mulVec]
-      exact (sub_eq_zero.mp h).symm
-    rw [hvP] at hu
-    have h1 : μ + 1 = 0 := (smul_eq_zero.mp hu).resolve_right hv
-    have h2 : μ = -1 := by linear_combination h1
-    rw [h2]; norm_num
-  · have hdet : (cmat A).charpoly.eval μ = 0 := by
-      rw [Matrix.eval_charpoly]
-      refine Matrix.exists_mulVec_eq_zero_iff.mp ⟨w, hw0, ?_⟩
-      rw [Matrix.sub_mulVec, ← hAc, hw]
-      ext i
-      simp [Matrix.scalar_apply]
-    rw [hchar, eval_mul] at hdet
-    rcases mul_eq_zero.mp hdet with h2 | h2
-    · exfalso
-      have hμ : μ = 0 := by simpa using h2
-      rw [hμ] at hw
-      have hr0 : r.eval 0 ≠ 0 := fun h0 => by linarith [hr 0 h0, show (0 : ℂ).re = 0 from rfl]
-      have hq0 : toC q ≠ 0 := by
-        intro h0
-        have hq : q = 0 := by
-          ext k
-          have := congrFun h0 k
-          simpa [toC] using this
-        have h1 := hc.inner_p_q
-        rw [hq, inner_zero_right] at h1
-        exact zero_ne_one h1
-      have hAq : Ac *ᵥ toC q = (0 : ℂ) • toC q := by
-        rw [hAc, cmat_mulVec_toC, hc.map_q, zero_smul]
+  refine hc.isCommutingProjection.stablePart_hurwitz (fun μ w hw0 hPw hw => ?_) μ v hv he
+  have hdet := eval_charpoly_eq_zero_of_mulVec_eq_smul hw0 hw
+  rw [hchar, eval_mul] at hdet
+  rcases mul_eq_zero.mp hdet with h2 | h2
+  · exfalso
+    have hμ : μ = 0 := by simpa using h2
+    rw [hμ] at hw
+    have hr0 : r.eval 0 ≠ 0 := fun h0 => by linarith [hr 0 h0, show (0 : ℂ).re = 0 from rfl]
+    have hq0 : toC q ≠ 0 := by
+      intro h0
+      have hq : q = 0 := by
         ext k
-        simp [toC]
-      have hchar' : (cmat A).charpoly = (X - C (0 : ℂ)) * r := by
-        rw [hchar, map_zero, sub_zero]
-      obtain ⟨c, hcw⟩ := eq_smul_of_charpoly hchar' hr0 hAq hq0 hw
-      have hPq : Pc *ᵥ toC q = toC q := by rw [hPc, cmat_mulVec_toC, hc.snP_q]
-      apply hw0
-      rw [← hPw, hcw, Matrix.mulVec_smul, hPq]
-    · exact hr μ h2
+        have := congrFun h0 k
+        simpa [toC] using this
+      have h1 := hc.inner_p_q
+      rw [hq, inner_zero_right] at h1
+      exact zero_ne_one h1
+    have hAq : cmat A *ᵥ toC q = (0 : ℂ) • toC q := by
+      rw [cmat_mulVec_toC, hc.map_q, zero_smul]
+      ext k
+      simp [toC]
+    have hchar' : (cmat A).charpoly = (X - C (0 : ℂ)) * r := by
+      rw [hchar, map_zero, sub_zero]
+    obtain ⟨c, hcw⟩ := eq_smul_of_charpoly hchar' hr0 hAq hq0 hw
+    have hPq : cmat (snP q p) *ᵥ toC q = toC q := by rw [cmat_mulVec_toC, hc.snP_q]
+    apply hw0
+    rw [← hPw, hcw, Matrix.mulVec_smul, hPq]
+  · exact hr μ h2
 
 /-- **The centre–stable dichotomy of a simple zero eigenvalue.** If `(q, p)` is a normalised null
 pair of `A` and `χ_A = X r` with `r` Hurwitz, the projection `P = ιπ` has the dichotomy of the
-centre-manifold theorem: `‖e^{tA}P‖ ≤ K e^{ε|t|}` for all `t` and
-`‖e^{tA}(1 − P)‖ ≤ K e^{−βt}` for `t ≥ 0`, `0 < ε < β` (on the centre line `e^{tA}P = P`). -/
+centre-manifold theorem with `ε = 0`: on the centre line `e^{tA}P = P` (`AP = 0`), so
+`‖e^{tA}P‖ ≤ K` for all `t`, and `‖e^{tA}(1 − P)‖ ≤ K e^{−βt}` for `t ≥ 0`, `β > 0`; every gap
+condition `kε < β` of the centre-manifold laws holds. -/
 @[tmio T, powerlib_foundation] theorem IsNullPair.exists_dichotomy (hc : IsNullPair A q p)
     {r : ℂ[X]} (hchar : (cmat A).charpoly = X * r) (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) :
-    ∃ K ε β : ℝ, 0 < ε ∧ ε < β ∧
-      (∀ t, ‖expFlow A t * snP q p‖ ≤ K * Real.exp (ε * |t|)) ∧
+    ∃ K β : ℝ, 0 < β ∧ (∀ t, ‖expFlow A t * snP q p‖ ≤ K * Real.exp (0 * |t|)) ∧
       ∀ t, 0 ≤ t → ‖expFlow A t * (1 - snP q p)‖ ≤ K * Real.exp (-(β * t)) := by
-  have hP := hc.isCommutingProjection
-  set P := snP q p with hPdef
-  have hPP : P * P = P := by ext1 x; exact hP.idem x
-  have hAP : P * A = A * P := by ext1 x; exact (hP.comm x).symm
-  have hAP0 : A * P = 0 := hc.map_comp_snP
-  set B := A * (1 - P) - P with hB
-  obtain ⟨K₂, a, ha, hK₂⟩ := norm_expFlow_le_of_hurwitz (B := B)
-    (hc.stablePart_hurwitz hchar hr)
-  have hε : 0 < a / 2 := by positivity
-  set K₁ := ‖P‖ + ‖A * P‖ / (a / 2)
-  have hcomm : Commute A B := by
-    simp only [Commute, SemiconjBy, hB, mul_sub, sub_mul, mul_one, mul_assoc, hAP]
-  have hBS : B * (1 - P) = A * (1 - P) := by
-    simp only [hB, mul_sub, sub_mul, mul_one, mul_assoc, hPP, sub_self]
-    abel
-  refine ⟨max K₁ (K₂ * ‖1 - P‖), a / 2, a, hε, by linarith, fun t => ?_, fun t ht => ?_⟩
-  · calc ‖expFlow A t * P‖ ≤ K₁ * Real.exp (a / 2 * |t|) :=
-          norm_expFlow_mul_le_of_nilpotent (by rw [hAP0, mul_zero]) hε t
-      _ ≤ max K₁ (K₂ * ‖1 - P‖) * Real.exp (a / 2 * |t|) := by
-        gcongr; exact le_max_left _ _
-  · rw [expFlow_mul_eq_of_mul_eq hcomm hBS t]
-    calc ‖expFlow B t * (1 - P)‖ ≤ ‖expFlow B t‖ * ‖1 - P‖ := norm_mul_le _ _
-      _ ≤ K₂ * Real.exp (-(a * t)) * ‖1 - P‖ := by gcongr; exact hK₂ t ht
-      _ ≤ max K₁ (K₂ * ‖1 - P‖) * Real.exp (-(a * t)) := by
-        rw [mul_right_comm]; gcongr; exact le_max_right _ _
+  obtain ⟨β, hβ, hd⟩ :=
+    hc.isCommutingProjection.exists_dichotomy (hc.stablePart_hurwitz hchar hr)
+  have hAP : A * snP q p = 0 := hc.map_comp_snP
+  obtain ⟨K, hcen, hst⟩ := hd 0 ‖snP q p‖ fun t => by
+    rw [expFlow_mul_eq_of_nilpotent (by rw [hAP, mul_zero]) t, hAP, smul_zero, add_zero,
+      zero_mul, Real.exp_zero, mul_one]
+  exact ⟨K, β, hβ, hcen, hst⟩
 
 end Dichotomy
 
@@ -339,7 +280,7 @@ origin is unstable: the centre manifold (`exists_centerManifold`, dichotomy
   set f : State n → State n := fun x => F x - A x with hfdef
   have hFf : fullField A f = F := by funext x; simp [fullField, hfdef]
   have hP := hnp.isCommutingProjection
-  obtain ⟨K, ε, β, hε, hεβ, hcen, hst⟩ := hnp.exists_dichotomy hchar hr
+  obtain ⟨K, β, hβ, hcen, hst⟩ := hnp.exists_dichotomy hchar hr
   have hf1 : ContDiff ℝ 1 f := (hF.of_le (by norm_num)).sub A.contDiff
   have hf0 : f 0 = 0 := by simp [hfdef, hF0]
   have hDf : fderiv ℝ f 0 = 0 := by
@@ -348,7 +289,7 @@ origin is unstable: the centre manifold (`exists_centerManifold`, dichotomy
     rw [← hAdef, sub_self] at h
     exact h.fderiv
   obtain ⟨ρ, hρ, h, L, hgr, hL, htan, hinv⟩ :=
-    exists_centerManifold hP hε.le hεβ hcen hst hf1 hf0 hDf
+    exists_centerManifold hP le_rfl hβ hcen hst hf1 hf0 hDf
   have hc := hnp.isChart
   set Q : State n →L[ℝ] State n →L[ℝ] State n := (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ F) 0 with hQ
   have hfQ : (fun x => f x - Q x x) =o[𝓝 0] fun x => ‖x‖ ^ 2 :=

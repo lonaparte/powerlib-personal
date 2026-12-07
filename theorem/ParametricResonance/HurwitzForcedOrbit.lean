@@ -1,20 +1,20 @@
 import theorem.ParametricResonance.StableHurwitz
 
-/-! # Forced orbit of a stable field, the Jacobian along it, and the averaged 2:1 pair
+/-! # Forced orbit of a stable field and the Jacobian along it
 
 `SmoothForcedOrbit` treats a field whose Jacobian has a critical pair `±jω/2`. When the Jacobian is
 Hurwitz instead, the same construction gives the forced orbit for every drive frequency. This file
 also turns the definition of the modulation `A₁` into a theorem about the actual orbit,
-`J(t) = A₀ + ε Re{A₁ e^{jωt}} + O(ε²)`. Finally it gives the eigenvalues and the instability index
-of the averaged 2:1 matrix of a mode pair.
+`J(t) = A₀ + ε Re{A₁ e^{jωt}} + O(ε²)`. The eigenvalues and the instability threshold of the
+averaged 2:1 pair of a mode are those of the slow flow `A ↦ −(α₀ + jΔ)A + gA*`
+(`theorem/ParametricResonance/SlowFlow.lean`: `slowFlow_root_iff`, `slowFlow_threshold_iff`).
 
 Model boundary.
 * `F : ℝ^X × ℝ → ℝ^X`, `ContDiffAt ℝ 3 F q₀`, `F q₀ = 0`, drive `w₀ + ε V̂ cos ωt`.
 * The orbit theorem asks `∂ₓF(q₀)` Hurwitz (`LinearSystems.IsHurwitz`: every complex eigenvalue
   has negative real part), any `ω > 0`.
-* The averaged pair is the matrix `[[−σ + jΔ, εg/2], [εg*/2, −σ − jΔ]]` of the source's first-order
-  averaging; statements are inside that matrix. The Floquet statements for the actual system are
-  `smooth_orbit_floquet_stable` and `smooth_orbit_floquet_unstable`.
+* The Floquet statements for the actual system are `smooth_orbit_floquet_stable` and
+  `smooth_orbit_floquet_unstable`.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2.1–§2.2. Also the slides
 "Hidden Instability of Grid-Following Converters Under Small Grid Angle Variations" (KTH,
@@ -29,18 +29,12 @@ Results.
   `y = ε Re{z e^{jωt}} + O(ε²)` (the remainder bound `jacRem_bound`).
 * `field_orbit_expansion`: the relative dynamics about such a `y`,
   `‖F(y + ξ) − F(y) − [A₀ + ε Re{A₁ e^{jωt}}]ξ‖ ≤ Kε²‖ξ‖ + L‖ξ‖²`.
-* `slow_det`, `slow_re_max`: the characteristic polynomial `(μ + σ)² + Δ² − ε²|g|²/4`. Its largest
-  real part is `−σ + √(ε²|g|²/4 − Δ²)`, attained by a root.
-* `slow_growth_iff`, `slow_crit_tuned`: `Re μ₊ > 0 ⟺ ε𝒜 > 1` with `𝒜 = |g|/(2√(σ² + Δ²))`
-  (the threshold arithmetic `lt_norm_half_sq_iff`); at exact tuning `ε_crit = 2σ/|g|`.
-* `slow_index_eq`: with `σ = −ε Re λ₁`, `Δ = ε Im λ₁` the index `ε𝒜 = |g|/(2|λ₁|)` does not depend
-  on `ε`.
 
 Corrections.
 None.
 
 Family and connection conclusions.
-None: static evidence on periodically forced ODEs and on the averaged 2:1 matrix.
+None: static evidence on periodically forced ODEs.
 -/
 
 noncomputable section
@@ -189,92 +183,5 @@ forced orbit): `F(y + ξ) − F(y) = [A₀ + ε Re{A₁ e^{jωt}}] ξ + O(ε²�
     _ ≤ L * ‖ξ‖ ^ 2 + K * ε ^ 2 * ‖ξ‖ :=
         add_le_add ht ((Matrix.linfty_opNorm_mulVec _ _).trans (by gcongr))
     _ = K * ε ^ 2 * ‖ξ‖ + L * ‖ξ‖ ^ 2 := by ring
-
-/-! ### The averaged 2:1 pair -/
-
-/-- The characteristic polynomial of the averaged 2:1 matrix
-`M = [[−σ + jΔ, εg/2], [εg*/2, −σ − jΔ]]` of the pair `(c, c*)`. -/
-@[tmio T, powerlib_foundation] theorem slow_det (σ Δ ε : ℝ) (g μ : ℂ) :
-    (!![-(σ : ℂ) + Δ * I, ε * g / 2; ε * (starRingEnd ℂ) g / 2, -(σ : ℂ) - Δ * I] -
-      μ • (1 : Matrix (Fin 2) (Fin 2) ℂ)).det =
-      (μ + σ) ^ 2 + Δ ^ 2 - (ε : ℂ) ^ 2 * (‖g‖ : ℂ) ^ 2 / 4 := by
-  rw [Matrix.det_fin_two]
-  simp
-  have h : g * (starRingEnd ℂ) g = (‖g‖ : ℂ) ^ 2 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    norm_cast
-  linear_combination (-(ε : ℂ) ^ 2 / 4) * h - (Δ : ℂ) ^ 2 * Complex.I_sq
-
-/-- The roots of the averaged pair: the largest real part is `−σ + √(ε²|g|²/4 − Δ²)` (the
-square root of a negative number read as `0`), attained by `μ₊`. -/
-@[tmio T, powerlib_foundation] theorem slow_re_max (σ Δ ε : ℝ) (g : ℂ) :
-    (∀ μ : ℂ, (μ + σ) ^ 2 + Δ ^ 2 - (ε : ℂ) ^ 2 * (‖g‖ : ℂ) ^ 2 / 4 = 0 →
-      μ.re ≤ -σ + Real.sqrt (ε ^ 2 * ‖g‖ ^ 2 / 4 - Δ ^ 2)) ∧
-    ∃ μ : ℂ, (μ + σ) ^ 2 + Δ ^ 2 - (ε : ℂ) ^ 2 * (‖g‖ : ℂ) ^ 2 / 4 = 0 ∧
-      μ.re = -σ + Real.sqrt (ε ^ 2 * ‖g‖ ^ 2 / 4 - Δ ^ 2) := by
-  set R := ε ^ 2 * ‖g‖ ^ 2 / 4 - Δ ^ 2 with hR
-  have hRc : (R : ℂ) = (ε : ℂ) ^ 2 * (‖g‖ : ℂ) ^ 2 / 4 - (Δ : ℂ) ^ 2 := by
-    rw [hR]; push_cast; ring
-  constructor
-  · intro μ hμ
-    have h : (μ + σ) ^ 2 = (R : ℂ) := by linear_combination hμ - hRc
-    set w := μ + σ
-    have hre : w.re ^ 2 - w.im ^ 2 = R := by
-      have := congrArg Complex.re h; simp [pow_two] at this; linarith
-    have him : w.re * w.im = 0 := by
-      have := congrArg Complex.im h; simp [pow_two] at this; linarith
-    have hw : μ.re = -σ + w.re := by simp [w]
-    rw [hw]
-    rcases mul_eq_zero.1 him with h0 | h0
-    · rw [h0]; linarith [Real.sqrt_nonneg R]
-    · rw [h0] at hre
-      have : w.re ^ 2 = R := by linarith
-      have hs : Real.sqrt R = |w.re| := by rw [← this, Real.sqrt_sq_eq_abs]
-      linarith [le_abs_self w.re]
-  · by_cases h0 : 0 ≤ R
-    · refine ⟨-σ + Real.sqrt R, ?_, by simp⟩
-      have hsq : (Real.sqrt R : ℂ) ^ 2 = R := by
-        rw [← Complex.ofReal_pow, Real.sq_sqrt h0]
-      linear_combination hsq + hRc
-    · refine ⟨-σ + Real.sqrt (-R) * I, ?_, ?_⟩
-      · have hsq : (Real.sqrt (-R) : ℂ) ^ 2 = -R := by
-          rw [← Complex.ofReal_pow, Real.sq_sqrt (by linarith)]; push_cast; ring
-        linear_combination (Real.sqrt (-R) : ℂ) ^ 2 * Complex.I_sq - hsq + hRc
-      · simp [Real.sqrt_eq_zero'.2 (le_of_lt (not_le.1 h0))]
-
-/-- The instability index: `Re μ₊ > 0 ⟺ ε 𝒜 > 1`, `𝒜 = |g|/(2√(σ² + Δ²))`, for `σ > 0`,
-`ε ≥ 0`; the threshold is `ε_crit = 1/𝒜`, `2σ/|g|` at exact tuning. -/
-@[tmio T, powerlib_foundation] theorem slow_growth_iff {σ Δ ε : ℝ} (g : ℂ) (hσ : 0 < σ)
-    (hε : 0 ≤ ε) :
-    0 < -σ + Real.sqrt (ε ^ 2 * ‖g‖ ^ 2 / 4 - Δ ^ 2) ↔
-      1 < ε * (‖g‖ / (2 * Real.sqrt (σ ^ 2 + Δ ^ 2))) := by
-  have hs : 0 < Real.sqrt (σ ^ 2 + Δ ^ 2) := Real.sqrt_pos.2 (by positivity)
-  have hn : ‖(ε : ℂ) * g / 2‖ ^ 2 = ε ^ 2 * ‖g‖ ^ 2 / 4 := by
-    rw [norm_div, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε, Complex.norm_two]; ring
-  have e1 : (0 < -σ + Real.sqrt (ε ^ 2 * ‖g‖ ^ 2 / 4 - Δ ^ 2)) ↔
-      σ < Real.sqrt (ε ^ 2 * ‖g‖ ^ 2 / 4 - Δ ^ 2) := by
-    constructor <;> intro h <;> linarith
-  rw [e1, Real.lt_sqrt hσ.le, mul_div_assoc', one_lt_div (by positivity),
-    ← lt_norm_half_sq_iff hε (by positivity) g, hn]
-  constructor <;> intro h <;> linarith
-
-/-- With the decay `σ = −ε Re λ₁` and the detuning `Δ = ε Im λ₁` of order `ε` the index does not
-depend on `ε > 0`: `ε𝒜 = |g|/(2|λ₁|)`. -/
-@[tmio T, powerlib_foundation] theorem slow_index_eq {g l1 : ℂ} {ε : ℝ} (hε : 0 < ε) :
-    ε * (‖g‖ / (2 * Real.sqrt ((-(ε * l1.re)) ^ 2 + (ε * l1.im) ^ 2))) = ‖g‖ / (2 * ‖l1‖) := by
-  have hs : Real.sqrt ((-(ε * l1.re)) ^ 2 + (ε * l1.im) ^ 2) = ε * ‖l1‖ := by
-    rw [show (-(ε * l1.re)) ^ 2 + (ε * l1.im) ^ 2 = ε ^ 2 * (l1.re * l1.re + l1.im * l1.im) by
-      ring, Real.sqrt_mul (sq_nonneg ε), Real.sqrt_sq hε.le, Complex.norm_def,
-      Complex.normSq_apply]
-  rw [hs]
-  by_cases h : ‖l1‖ = 0
-  · simp [h]
-  · field_simp
-
-/-- At exact tuning the threshold is `ε_crit = 2σ/|g|`. -/
-@[tmio T, powerlib_foundation] theorem slow_crit_tuned {σ : ℝ} (g : ℂ) (hσ : 0 < σ) :
-    1 / (‖g‖ / (2 * Real.sqrt (σ ^ 2 + 0 ^ 2))) = 2 * σ / ‖g‖ := by
-  rw [show σ ^ 2 + (0 : ℝ) ^ 2 = σ ^ 2 by ring, Real.sqrt_sq hσ.le]
-  field_simp
 
 end powerlib.ParametricResonance.ForcedOrbit

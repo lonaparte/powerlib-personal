@@ -70,7 +70,8 @@ Results.
 * The complex expansion: `coordPoly`, `ev_coordPoly`, `ordGE_coordPoly`, `ordGE_prod`,
   `multilinPoly`, `multilin_diag_eq_sum`, `cplx_smul`, `cplx_sum`, `ev_multilinPoly`,
   `ordGE_multilinPoly`, **`exists_cplx_expansion`**.
-* The Taylor polynomial: `jetMap`, `jetMap_zero`, `analyticAt_jetMap`, `hasFDerivAt_jetMap`.
+* The Taylor polynomial (`NeimarkSackerHigherReduction.jetMap`): `jetMap_zero`, `analyticAt_jetMap`,
+  `hasFDerivAt_jetMap`.
 * **The verdicts**: `exists_neimarkSacker_higher`, `orbit_of_neimarkSacker_higher_constructed`,
   `orbit_of_neimarkSacker_higher_field_constructed`.
 
@@ -87,6 +88,8 @@ noncomputable section
 open Filter Topology Asymptotics ComplexConjugate
 
 namespace powerlib.Periodic.NeimarkSackerJetCandidate
+
+open NeimarkSackerHigherReduction (jetMap jetPoly)
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
@@ -699,10 +702,6 @@ end ComplexJet
 section JetMap
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The Taylor polynomial `T(e) = M e + ∑_{2 ≤ j ≤ N} Pⱼ(e, …, e)` of order `N`. -/
-def jetMap (M : E →L[ℝ] E) (Pj : FormalMultilinearSeries ℝ E E) (N : ℕ) (e : E) : E :=
-  M e + ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)
 
 variable (M : E →L[ℝ] E) (Pj : FormalMultilinearSeries ℝ E E) (N : ℕ)
 

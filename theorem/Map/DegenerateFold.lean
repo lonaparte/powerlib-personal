@@ -33,11 +33,10 @@ points of maps) and Ch. 9 (degenerate folds of maps, the normal forms `η ↦ η
 open item of `theorem/Periodic/FoldReduction.lean` (Scope: "`a = b = 0` is not decided").
 
 Results.
-* `jet_unstable`: a first coefficient `c x^k` with a growing side (`c s^{k+1} > 0` for a sign
-  `|s| = 1`) gives instability.
 * **`firstCoeff_decides`**: `F(y) = y + c y^k + O(y^{k+1})`, `k ≥ 2`, `c ≠ 0`: `k` even ⇒ unstable;
   `k` odd, `c > 0` ⇒ unstable; `k` odd, `c < 0` ⇒ locally asymptotically, not exponentially,
-  stable.
+  stable. The unstable cases read `Map.jet_unstable` (`theorem/Map/DegenerateFlip.lean`: a first
+  coefficient with a growing side) on the side `s = ±1`.
 
 Corrections.
 None: an extension (the degenerate fold `a = b = 0`, which `theorem/Periodic/FoldReduction.lean`
@@ -54,67 +53,6 @@ namespace powerlib.Map
 open Filter Topology
 
 local notation "ℝ¹" => EuclideanSpace ℝ (Fin 1)
-
-/-- **A first coefficient with a growing side gives instability.** If
-`F(y) = y + c y^k + O(y^{k+1})` near `0` and `c s^{k+1} > 0` for a sign `|s| = 1`,
-the fixed point `0` is unstable: `V(y) = s y 0` satisfies `V(F y) ≥ V + (c s^{k+1}/2) V^k`
-where `V > 0` is small (`Map.unstable_of_add_pow_le`). -/
-@[tmio T, powerlib_foundation] theorem jet_unstable {F : ℝ¹ → ℝ¹} {c K ρ s : ℝ} {k : ℕ}
-    (hρ : 0 < ρ) (hs : |s| = 1) (hcs : 0 < c * s ^ (k + 1))
-    (hF : ∀ y : ℝ¹, ‖y‖ ≤ ρ → |F y 0 - (y 0 + c * y 0 ^ k)| ≤ K * |y 0| ^ (k + 1)) :
-    Unstable F 0 := by
-  set a := c * s ^ (k + 1) with ha
-  have hs2 : s * s = 1 := by
-    have := sq_abs s; rw [hs, one_pow] at this; nlinarith
-  set r := min ρ (a / (2 * (|K| + 1))) with hrdef
-  have hr : 0 < r := lt_min hρ (by positivity)
-  refine unstable_of_add_pow_le (V := fun y : ℝ¹ => s * y 0) (B := r) (c := a / 2) (m := k) hr
-    (by positivity) (fun y hy => ?_) (fun y hy hV => ?_) fun δ hδ => ?_
-  · rw [sub_zero, NormalForm.norm_state1] at hy
-    calc s * y 0 ≤ |s * y 0| := le_abs_self _
-      _ = |y 0| := by rw [abs_mul, hs, one_mul]
-      _ ≤ r := hy.le
-  · rw [sub_zero, NormalForm.norm_state1] at hy
-    simp only at hV ⊢
-    set u := y 0 with hu
-    set V := s * u with hVdef
-    have hXV : |u| = V := by
-      have h1 : |V| = |u| := by rw [hVdef, abs_mul, hs, one_mul]
-      rw [← h1, abs_of_pos hV]
-    have huV : u = s * V := by rw [hVdef, ← mul_assoc, hs2, one_mul]
-    have hXK : V ≤ a / (2 * (|K| + 1)) := by rw [← hXV]; exact hy.le.trans (min_le_right _ _)
-    have hXρ : |u| ≤ ρ := hy.le.trans (min_le_left _ _)
-    have h := hF y (by rw [NormalForm.norm_state1]; exact hXρ)
-    rw [← hu, hXV] at h
-    have hlow : s * (u + c * u ^ k) - K * V ^ (k + 1) ≤ s * F y 0 := by
-      have h1 : |s * F y 0 - s * (u + c * u ^ k)| ≤ K * V ^ (k + 1) := by
-        rw [← mul_sub, abs_mul, hs, one_mul]; exact h
-      linarith [(abs_le.mp h1).1]
-    have hsk : s * (u + c * u ^ k) = V + a * V ^ k := by
-      rw [huV, mul_pow, ha, hVdef, ← huV]
-      ring
-    have hKV : K * V ^ (k + 1) ≤ a / 2 * V ^ k := by
-      have hKX : |K| * V ≤ a / 2 := by
-        have := mul_le_mul_of_nonneg_left hXK (abs_nonneg K)
-        have h' : |K| * (a / (2 * (|K| + 1))) ≤ a / 2 := by
-          rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by norm_num)]
-          nlinarith [abs_nonneg K]
-        linarith
-      have h3 : 0 ≤ V ^ k := pow_nonneg hV.le _
-      calc K * V ^ (k + 1) ≤ |K| * V ^ (k + 1) :=
-            mul_le_mul_of_nonneg_right (le_abs_self K) (by positivity)
-        _ = (|K| * V) * V ^ k := by ring
-        _ ≤ a / 2 * V ^ k := mul_le_mul_of_nonneg_right hKX h3
-    rw [hsk] at hlow
-    linarith
-  · refine ⟨EuclideanSpace.single 0 (s * (δ / 2)), ?_, ?_⟩
-    · rw [sub_zero, NormalForm.norm_state1]
-      simp only [PiLp.single_apply, ite_true]
-      rw [abs_mul, hs, one_mul, abs_of_pos (half_pos hδ)]
-      linarith
-    · simp only [PiLp.single_apply, ite_true]
-      rw [← mul_assoc, hs2, one_mul]
-      exact half_pos hδ
 
 /-- **The first nonvanishing coefficient at a multiplier `+1` decides.** Let
 `F(y) = y + c y^k + O(y^{k+1})` near `0` (`|F y 0 − (y 0 + c (y 0)^k)| ≤ K |y 0|^{k+1}` on

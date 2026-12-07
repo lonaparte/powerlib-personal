@@ -1499,15 +1499,12 @@ end cv
 
 /-! ## The verdicts at third order -/
 
+/-- `ρ(e^{Tl}) < 1` for a real stable mode `l < 0`, `T = 2π/(2ν)`
+(`BlockAveraging.spectralRadius_expS_fin_one_lt_one`). -/
 @[tmio T, powerlib_foundation] theorem rho_one {l ν : ℝ} (hν : 0 < ν) (hl : l < 0) :
     spectralRadius ℂ ((BlockAveraging.expS (!![l] : Matrix (Fin 1) (Fin 1) ℝ)
-      (2 * Real.pi / (2 * ν))).map (algebraMap ℝ ℂ)) < 1 := by
-  have hT : 0 < 2 * Real.pi / (2 * ν) := by positivity
-  have hq :
-      ‖BlockAveraging.expS (!![l] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * ν))‖ < 1 := by
-    rw [BlockAveraging.norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg hT hl
-  exact BlockAveraging.spectralRadius_lt_one_of_norm _ hq
+      (2 * Real.pi / (2 * ν))).map (algebraMap ℝ ℂ)) < 1 :=
+  BlockAveraging.spectralRadius_expS_fin_one_lt_one hl (by positivity)
 
 @[tmio T, powerlib_foundation] private theorem norm_eq_of_sq {z w : ℂ}
     (h : z.re ^ 2 + z.im ^ 2 = w.re ^ 2 + w.im ^ 2) : ‖z‖ = ‖w‖ := by

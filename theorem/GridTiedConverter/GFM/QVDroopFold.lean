@@ -36,7 +36,7 @@ Results.
   ω_q a u₀w₀ − ω_q m c (u₀w₂ + u₂w₀) + ω_q m (k − 1 + m a) u₂w₂)` (`bForm`) and
   `trilinC_field`: `C(u, w, z) = (0, (a/M) u₀w₀z₀ − (mc/M) σ, −ω_q c u₀w₀z₀ − ω_q m a σ)`,
   `σ = u₀w₀z₂ + u₀w₂z₀ + u₂w₀z₀` (`cForm`).
-* `jacobianC_field`, `Model.jacobianC_field`, `Model.contDiff_field`, `Model.analyticAt_field`;
+* `Model.jacobianC_field`, `Model.contDiff_field`, `Model.analyticAt_field`;
   `Model.fderiv_fderiv_apply_eq_bForm`, `Model.iteratedFDeriv_three_apply_eq_cForm` (the second
   and third derivatives of the model field at the origin, at any real arguments).
 * The fold: at `C = k a − b c = 0` the pair `q = (k, 0, c)`,
@@ -246,11 +246,6 @@ model. -/
   rw [trilinC_apply]
   simp only [q.third_field x₀ hE, cTab, coord_basisVec, Fin.sum_univ_three]
   fin_cases r <;> simp [cForm] <;> ring
-
-/-- The complexified Jacobian at a state. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem jacobianC_field (x₀ : State 3) :
-    jacobianC q.field x₀ = (q.jacobian (x₀ 0) (q.emf (x₀ 2))).map (fun x => (x : ℂ)) := by
-  rw [jacobianC, q.fderiv_field, cmat_toEuclideanCLM]
 
 /-! ## The translated field of a model -/
 

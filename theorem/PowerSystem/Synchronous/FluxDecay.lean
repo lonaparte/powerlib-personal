@@ -61,8 +61,8 @@ Results.
   conditions (`Model.plant_A`: its plant is the data model's state matrix); the frozen machines of
   the parametric families `FluxDecayParametric.Weak`, `FluxDecayParametric.Driven`,
   `FluxDecayConverse.Converse` at `(ε, t)` are models (`weakModel`, `drivenModel`,
-  `converseModel`), at `ε = 0` with the critical state matrix `A₀c` (`weakModel_zero_plant`,
-  `drivenModel_zero_plant`, `converseModel_zero_plant`); so are their unpumped machines at `ε`
+  `converseModel`), the weak-coupling family at `ε = 0` with the critical state matrix `A₀c`
+  (`weakModel_zero_plant`); so are their unpumped machines at `ε`
   (`weakUnpumped`, `drivenUnpumped`, `converseUnpumped`), whose Routh quantity is
   `ε (c₁ + ε c₂)` with `c₁` a positive multiple of the first-order damping of the averaged swing
   pair: `D̂` for `Weak`, `s'` (`Driven.sD`, `Converse.sD`) for the other two
@@ -380,26 +380,6 @@ def converseModel (f : Converse) (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.
 @[tmio M, powerlib_domain] theorem weakModel_zero_plant (f : Weak) (hH : 0 < f.H) (hω : 0 < f.ω₀)
     (hK : 0 < f.K₃) (hT : 0 < f.Td0) (t : ℝ) :
     (weakModel f hH hω hK hT 0 t).plant.A = f.critMatrix := by
-  rw [Model.plant_A]
-  change (f.machine 0 t).stateMatrix = _
-  rw [f.machine_stateMatrix hH.ne' hω.ne']
-  simp [ParametricResonance.BlockAveraging.physJ]
-
-/-- At `ε = 0` the driven-field member is the critical machine `A₀c`
-(`FluxDecayParametric.Driven.machine_stateMatrix`). -/
-@[tmio M, powerlib_domain] theorem drivenModel_zero_plant (f : Driven) (hH : 0 < f.H)
-    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (t : ℝ) :
-    (drivenModel f hH hω hK hT 0 t).plant.A = f.critMatrix := by
-  rw [Model.plant_A]
-  change (f.machine 0 t).stateMatrix = _
-  rw [f.machine_stateMatrix hH.ne' hω.ne']
-  simp [ParametricResonance.BlockAveraging.physJ]
-
-/-- At `ε = 0` the converse member is the critical machine `A₀c`
-(`FluxDecayConverse.Converse.machine_stateMatrix`). -/
-@[tmio M, powerlib_domain] theorem converseModel_zero_plant (f : Converse) (hH : 0 < f.H)
-    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (t : ℝ) :
-    (converseModel f hH hω hK hT 0 t).plant.A = f.critMatrix := by
   rw [Model.plant_A]
   change (f.machine 0 t).stateMatrix = _
   rw [f.machine_stateMatrix hH.ne' hω.ne']

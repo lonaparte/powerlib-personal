@@ -9,11 +9,11 @@ For the second-order model `m δ̈ + D δ̇ + K(t) δ = 0` with `|K(t) − K̄| 
 `(δ, δ̇)`, `Periodic.Robust.secondOrder_schurStable` certifies stability for every period and
 waveform from any exponential bound `‖e^{τA₀}‖ ≤ K_c e^{−ατ}` (sup norm, `L∞` operator norm) of
 `A₀ = oscMatrix c k`, `c = D/(2m)`, `k = K̄/m`, through the robust condition `K_c εk < α`.
-`Periodic.Robust.secondOrder_robust_le_universal` showed that this condition implies the
-universal condition `ε/√(1 − ε) < D/√(mK̄)` of
-`theorem/ParametricResonance/UniversalThreshold.lean` when `m + 2D ≤ 4K̄`, using only `K_c ≥ 1`
-and `α ≤ c`; for `m + 2D > 4K̄` those two facts are not enough. This module decides the open
-case: **every** exponential bound satisfies
+The two general facts `K_c ≥ 1` and `α ≤ c` give only the depth bound `2εK̄ < D`
+(`Periodic.Robust.secondOrder_robust_le_universal`), which implies the universal condition
+`ε/√(1 − ε) < D/√(mK̄)` of `theorem/ParametricResonance/UniversalThreshold.lean` when
+`m + 2D ≤ 4K̄` but not for `m + 2D > 4K̄`. This module decides every case: **every** exponential
+bound satisfies
 
   `α ≤ K_c · k · thresholdCurve ξ = K_c · 2c (√(c² + k) − c)`,  `ξ = c/√k = D/(2√(mK̄))`,
 
@@ -39,29 +39,31 @@ Only the single entry `(e^{τA₀})₀₁` and the rate bound `α ≤ c` enter, 
 every exponential bound, whatever its constant `K_c(α)` (which has no closed form in the sup norm).
 
 Scope.
-* `A₀ = Periodic.oscMatrix c k` with `k > 0` (state `(δ, δ̇)`, `oscMatrix c k = [[0, 1], [−k, −2c]]`)
-  and an arbitrary exponential bound `‖e^{τA₀}‖ ≤ K_c e^{−ατ}` for `τ ≥ 0` with rate `α > 0`;
-  vectors carry the sup norm and matrices the `L∞` operator norm (`Matrix.Norms.Operator`), as in
-  `theorem/Periodic/RobustThreshold.lean`.
+* `A₀ = Periodic.oscMatrix c k` with `k > 0` (state `(δ, δ̇)`,
+  `oscMatrix c k = [[0, 1], [−k, −2c]]`) and an arbitrary exponential bound
+  `‖e^{τA₀}‖ ≤ K_c e^{−ατ}` for `τ ≥ 0` with rate `α > 0`; vectors carry the sup norm and matrices
+  the `L∞` operator norm (`Matrix.Norms.Operator`), as in `theorem/Periodic/RobustThreshold.lean`.
 * The second-order statements use `c = D/(2m)`, `k = K̄/m`, `m > 0`, `K̄ > 0`, depth `ε ≥ 0`; they
   compare the two sufficient conditions (no claim about the exact stability boundary).
 * Generic mathematics; no model family.
 
-Source: the robust threshold `Periodic.Robust.secondOrder_schurStable` and its comparison
+Source: the robust threshold `Periodic.Robust.secondOrder_schurStable` and its depth bound
 `Periodic.Robust.secondOrder_robust_le_universal` (`theorem/Periodic/RobustThreshold.lean`), the
-threshold curve `RobustVsUniversal.thresholdCurve` and `RobustVsUniversal.energy_threshold_le_universal`
-(`theorem/ParametricResonance/RobustVsUniversal.lean`); the closed forms
-`Meissner.exp_oscMatrix`, `Kapitza.exp_oscMatrix_hyp`, `LTI.exp_smul_eq_of_hasDerivAt`; transient
-growth of `e^{τA}` as a lower bound for the constant of an exponential bound (Coppel, *Stability
-and Asymptotic Behavior of Differential Equations*, 1965; Khalil, *Nonlinear Systems*, 3rd ed.,
-§9.1). Closes the item left open by `Periodic.Robust.secondOrder_robust_le_universal`.
+threshold curve `RobustVsUniversal.thresholdCurve` and
+`RobustVsUniversal.energy_threshold_le_universal`
+(`theorem/ParametricResonance/RobustVsUniversal.lean`); the closed forms `Meissner.exp_oscMatrix`,
+`Kapitza.exp_oscMatrix_hyp`, `LTI.exp_smul_eq_of_hasDerivAt`; transient growth of `e^{τA}` as a
+lower bound for the constant of an exponential bound (Coppel, *Stability and Asymptotic Behavior of
+Differential Equations*, 1965; Khalil, *Nonlinear Systems*, 3rd ed., §9.1). Closes the region
+`m + 2D > 4K̄`, which `K_c ≥ 1` and `α ≤ c` alone leave open.
 
 Results.
 * `exp_oscMatrix_crit` — critical damping: `e^{hA} = e^{−ch}(I + h(A + cI))` for
   `A = oscMatrix c c²`.
 * `impulse_oscMatrix` — the impulse response `(e^{τ oscMatrix c k})₀₁` in the three regimes.
 * `impulse_le_of_exp_bound` — `|(e^{τA})ᵢⱼ| ≤ K e^{−ατ}` for an exponential bound.
-* `rate_le_threshold` — every exponential bound of `oscMatrix c k` has `α ≤ K_c · 2c(√(c² + k) − c)`.
+* `rate_le_threshold` — every exponential bound of `oscMatrix c k` has
+  `α ≤ K_c · 2c(√(c² + k) − c)`.
 * `secondOrder_rate_le_universal` — the same as `α ≤ K_c (K̄/m) thresholdCurve (D/(2√(mK̄)))`.
 * `secondOrder_robust_imp_universal` — for all `m, K̄ > 0`, `D`: the robust condition
   `K_c εK̄/m < α` implies `ε < 1` and the universal condition `ε/√(1 − ε) < D/√(mK̄)`.
@@ -581,8 +583,9 @@ For `m δ̈ + D δ̇ + K(t) δ = 0` with `m > 0`, `K̄ > 0`, `ε ≥ 0` and any 
 `‖e^{τA₀}‖ ≤ K_c e^{−ατ}` of `A₀ = oscMatrix (D/(2m)) (K̄/m)`: the robust condition
 `K_c εK̄/m < α` of `Periodic.Robust.secondOrder_schurStable` implies `ε < 1` and the universal
 condition `ε/√(1 − ε) < D/√(mK̄)` of
-`ParametricResonance.UniversalThreshold.schurStable_of_threshold` — without the restriction
-`m + 2D ≤ 4K̄` of `Periodic.Robust.secondOrder_robust_le_universal`. The exponential-bound robust
+`ParametricResonance.UniversalThreshold.schurStable_of_threshold` — in every region, not only for
+`m + 2D ≤ 4K̄`, where the depth bound `2εK̄ < D` of
+`Periodic.Robust.secondOrder_robust_le_universal` suffices. The exponential-bound robust
 threshold never certifies a depth that the universal threshold does not
 (`secondOrder_rate_le_universal`). -/
 @[tmio T, powerlib_foundation] theorem secondOrder_robust_imp_universal {m D Kbar Kc α ε : ℝ}

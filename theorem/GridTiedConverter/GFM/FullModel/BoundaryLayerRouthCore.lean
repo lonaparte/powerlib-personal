@@ -67,8 +67,10 @@ Results.
   q ((P − r_v)² (r + r_v) q − G))` with `L = P|z_t|² + e w (r x_v − r_v w) + κ (r + r_v)`
   (`z_t = r + r_v + j(w + x_v)`) and `G` (42 terms);
   `Params.spectrallyStable_voltageMatrix_iff_normalized`.
-* The decision at fixed gains through the Routh table of `χ χ̄`: `Params.charpoly_fastBlock`,
-  `Params.spectrallyStable_fastBlock_iff_routhColumn_of_det`.
+* At fixed rational gains the fast block is decided by the Routh table of `χ χ̄`, `χ` the
+  characteristic polynomial of `fastMatrix 0`: the generic `Criteria.charpoly_realify` and
+  `Criteria.spectrallyStable_realify_iff_routhColumn_of_det_rat` read at `fastBlock_eq_realify`
+  (no model-specific wrapper).
 * Checks, read from the symbolic decision: `blWitness_fastDelta` (`Δ₂ = 21/10`, `Δ₄ = −2257/1000`
   at the witness of `BoundaryLayer.lean`, in agreement with its eigenvalue `1 + 3j`).
 * **The exact stability threshold of the witness family** `blWitness.currentScaled μ`
@@ -93,26 +95,6 @@ open powerlib.SingularPerturbation (realify)
 namespace Params
 
 variable (p : Params)
-
-/-- The characteristic polynomial of the fast block is `χ χ̄`, `χ` that of the complex fast
-matrix (`Criteria.charpoly_realify`). -/
-@[tmio M, powerlib_domain] theorem charpoly_fastBlock (δ : ℝ) :
-    (p.fastBlock δ).charpoly.map (algebraMap ℝ ℂ) =
-      (p.fastMatrix δ).charpoly * (p.fastMatrix δ).charpoly.map (starRingEnd ℂ) := by
-  rw [fastBlock_eq_realify]
-  exact Criteria.charpoly_realify _
-
-/-- The decision through a rational coefficient list of `det(s − M) · conj det(s̄ − M)`,
-`M = fastMatrix 0`. -/
-@[tmio M, powerlib_domain] theorem spectrallyStable_fastBlock_iff_routhColumn_of_det (δ : ℝ)
-    {a : ℚ} (ha : 0 < a) (l : List ℚ)
-    (h : ∀ s : ℂ, aeval s (Criteria.ofList ((a :: l).map (Rat.castHom ℝ))) =
-      (Matrix.scalar (Fin 5) s - p.fastMatrix 0).det *
-        conj (Matrix.scalar (Fin 5) (conj s) - p.fastMatrix 0).det) :
-    Linear.SpectrallyStable (p.fastBlock δ) ↔
-      ∀ c ∈ Criteria.routhColumn l.length (a :: l), 0 < c := by
-  rw [p.spectrallyStable_fastBlock_iff, fastBlock_eq_realify]
-  exact Criteria.spectrallyStable_realify_iff_routhColumn_of_det_rat _ ha l h
 
 /-! ### The characteristic polynomial for symbolic parameters -/
 

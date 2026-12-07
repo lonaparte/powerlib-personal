@@ -66,19 +66,18 @@ Theory* (1981), Ch. 2 (Theorem 3, the approximation theorem); the open item of
 through the multilinear Taylor coefficients of `P` "is not derived here").
 
 Results.
-* Multilinear maps along a curve: `isBigO_multilin`, `isBigO_multilin_sub`,
-  `isBigO_map_add_sub_linearDeriv` (`f(x + β) − f(x) − f'(x) β = O(β²)`), `multilin_diag_smul`,
-  `linearDeriv_diag_smul`, `trilin_diag_add` (`f(a + b) = f(a) + f'(a) b + f'(b) a + f(b)` for
-  three slots), `isBigO_diag`.
+* Multilinear maps along a curve (with `isBigO_multilin`, `isBigO_multilin_sub`, `isBigO_diag`
+  of `theorem/Periodic/FlipReduction.lean`): `isBigO_map_add_sub_linearDeriv`
+  (`f(x + β) − f(x) − f'(x) β = O(β²)`), `multilin_diag_smul`, `linearDeriv_diag_smul`,
+  `trilin_diag_add` (`f(a + b) = f(a) + f'(a) b + f'(b) a + f(b)` for three slots).
 * The candidate and its coefficients: `graphJet` (`η`), `curveCoeff₃`, `curveCoeff₄`,
   `curveCoeff₅` (`n₃`, `n₄`, `n₅`); `isBigO_pow_of_le`;
   `isBigO_taylor_five` (the remainder along a curve), `isBigO_sub_of_taylor_five` (`N(α) − N(β) =
   O(g⁶)` for `α − β = O(g⁵)`), **`curve_expansion`** (`N(t v + η(t)) = Σⱼ tʲ nⱼ + O(t⁶)`),
   `powers_expansion` (the powers of `s(t)`).
 * The reduction: `exists_reduced_map_near_candidate` (the centre manifold within `O(x^q)` of a
-  candidate of defect `O(t^q)`, without a regularity hypothesis on `N`), `scalar_expansion`
-  (`w(P(p + t v + η(t)) − p) = −t + Σⱼ cⱼ tʲ + O(t⁶)`), **`defect_expansion_five`** (the
-  homological equations give the defect `O(t⁵)`), `exists_homological` (they are solvable).
+  candidate of defect `O(t^q)`, without a regularity hypothesis on `N`), **`defect_expansion_five`**
+  (the homological equations give the defect `O(t⁵)`), `exists_homological` (they are solvable).
 * **The theorems**: `exists_reduced_map_five` (the restricted map
   `−x + c₂x² + c₃x³ + c₄x⁴ + c₅x⁵ + O(x⁶)` with the closed-form coefficients),
   `localAsymptoticStable_of_degenerateFlip_taylor` (`c₂² + c₃ = 0`, `c₅ + 3c₂c₄ − 2c₂⁴ > 0`:
@@ -108,38 +107,6 @@ section Multilinear
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
-
-/-- A continuous multilinear map of a bounded argument: `f(α) = O(gᶜᵃʳᵈ)` when `α = O(g)`. -/
-@[tmio T, powerlib_foundation] theorem isBigO_multilin {ι Z : Type*} [Fintype ι] {l : Filter Z}
-    (f : ContinuousMultilinearMap ℝ (fun _ : ι => E) F) {α : Z → ι → E} {g : Z → ℝ}
-    (hα : α =O[l] g) : (fun z => f (α z)) =O[l] fun z => g z ^ Fintype.card ι := by
-  have h1 : (fun z => f (α z)) =O[l] fun z => ‖α z‖ ^ Fintype.card ι :=
-    IsBigO.of_bound ‖f‖ (Eventually.of_forall fun z => by
-      rw [norm_pow, norm_norm]
-      exact f.le_opNorm_mul_pow_card_of_le le_rfl)
-  exact h1.trans (hα.norm_left.pow _)
-
-/-- The difference of a continuous multilinear map at two arguments:
-`f(α) − f(β) = O(g^{card − 1} g')` when `α, β = O(g)` and `α − β = O(g')`. -/
-@[tmio T, powerlib_foundation] theorem isBigO_multilin_sub {ι Z : Type*} [Fintype ι]
-    {l : Filter Z} (f : ContinuousMultilinearMap ℝ (fun _ : ι => E) F) {α β : Z → ι → E}
-    {g g' : Z → ℝ} (hα : α =O[l] g) (hβ : β =O[l] g) (hαβ : (fun z => α z - β z) =O[l] g') :
-    (fun z => f (α z) - f (β z)) =O[l] fun z => g z ^ (Fintype.card ι - 1) * g' z := by
-  have h1 : (fun z => f (α z) - f (β z)) =O[l]
-      fun z => (‖α z‖ + ‖β z‖) ^ (Fintype.card ι - 1) * ‖α z - β z‖ :=
-    IsBigO.of_bound (‖f‖ * Fintype.card ι) (Eventually.of_forall fun z => by
-      have := f.norm_image_sub_le (α z) (β z)
-      have hm : max ‖α z‖ ‖β z‖ ^ (Fintype.card ι - 1) ≤
-          (‖α z‖ + ‖β z‖) ^ (Fintype.card ι - 1) :=
-        pow_le_pow_left₀ (le_max_of_le_left (norm_nonneg _))
-          (max_le (le_add_of_nonneg_right (norm_nonneg _))
-            (le_add_of_nonneg_left (norm_nonneg _))) _
-      rw [Real.norm_of_nonneg (by positivity)]
-      calc _ ≤ _ := this
-        _ ≤ ‖f‖ * Fintype.card ι * (‖α z‖ + ‖β z‖) ^ (Fintype.card ι - 1) * ‖α z - β z‖ := by
-          gcongr
-        _ = _ := by ring)
-  exact h1.trans (IsBigO.mul (IsBigO.pow (hα.norm_left.add hβ.norm_left) _) hαβ.norm_left)
 
 /-- **The first-order expansion of a multilinear map with a quadratic remainder:**
 `f(x + β) − f(x) − f'(x) β = O(g²)` when `β = O(g)` and `‖β‖ ≤ 1` eventually, where
@@ -238,13 +205,6 @@ in one slot and `a` in the other two). -/
   rw [u, u, h3, h3 a, h3 b, s0, s1, s1, s2, s2, s2, s2]
   abel
 
-omit [NormedSpace ℝ E] in
-/-- The constant tuple of a bounded function is bounded: `(α, …, α) = O(g)` when `α = O(g)`. -/
-@[tmio T, powerlib_foundation] theorem isBigO_diag {ι Z : Type*} [Fintype ι] {l : Filter Z}
-    {α : Z → E} {g : Z → ℝ} (hα : α =O[l] g) : (fun z => fun _ : ι => α z) =O[l] g :=
-  (IsBigO.of_bound 1 (Eventually.of_forall fun z => by
-    rw [one_mul]; exact pi_norm_const_le (α z))).trans hα
-
 end Multilinear
 
 /-! ## The polynomial candidate and the expansion of the map along it -/
@@ -323,8 +283,8 @@ def curveCoeff₅ (P₂ : E →L[ℝ] E →L[ℝ] E) (P₃ : ContinuousMultiline
   have hαβ' : (fun z => (fun _ : Fin 3 => α z) - fun _ => β z) =O[l] fun z => g z ^ 5 :=
     (isBigO_diag hαβ).congr_left fun z => by funext i; simp
   have h2 : (fun z => P₂ (α z) (α z) - P₂ (β z) (β z)) =O[l] fun z => g z ^ 6 := by
-    have := (isBigO_bilin P₂ hαβ hα).add
-      ((isBigO_bilin P₂ hβ hαβ).congr_right fun z => mul_comm _ _)
+    have := (Asymptotics.isBigO_bilin P₂ hαβ hα).add
+      ((Asymptotics.isBigO_bilin P₂ hβ hαβ).congr_right fun z => mul_comm _ _)
     refine (this.congr_left fun z => ?_).congr_right fun z => ?_
     · simp only [map_sub, sub_apply]; abel
     · ring
@@ -487,7 +447,7 @@ O(‖e‖⁶)`, then along `e(t) = t v + t² k₂ + t³ k₃ + t⁴ k₄`
       (t ^ 2 • P₂ v v + t ^ 3 • (P₂ v k₂ + P₂ k₂ v) + t ^ 4 • ((P₂ v k₃ + P₂ k₃ v) + P₂ k₂ k₂) +
         t ^ 5 • ((P₂ v k₄ + P₂ k₄ v) + (P₂ k₂ k₃ + P₂ k₃ k₂)))) =O[𝓝 0] fun t => t ^ 6 := by
     have hsum := (hsc 6 (P₂ k₂ k₄ + P₂ k₄ k₂)).add
-      (((isBigO_refl (fun t : ℝ => t ^ 4) _).smul (isBigO_bilin P₂ hd hd)).trans
+      (((isBigO_refl (fun t : ℝ => t ^ 4) _).smul (Asymptotics.isBigO_bilin P₂ hd hd)).trans
         (IsBigO.of_bound 1 (Eventually.of_forall fun t => by
           simp only [smul_eq_mul, one_mul, norm_mul, norm_pow]; ring_nf; exact le_rfl)))
     refine hsum.congr_left fun t => ?_
@@ -769,38 +729,6 @@ derivative `0` at `0` is assumed (compare `exists_reduced_map_of_candidate`, whi
   simp [hAdef, centreCoord_apply_zero]
 
 /-! ## The expansion along the polynomial candidate, from the Taylor coefficients -/
-
-/-- **The scalar map along the candidate.** If `P(p + e) = p + M e + P₂(e, e) + P₃(e³) + P₄(e⁴) +
-P₅(e⁵) + O(‖e‖⁶)`, `w ∘ M = −w`, `w v = 1` and `w k₂ = w k₃ = w k₄ = 0`, then along
-`t ↦ p + t v + t² k₂ + t³ k₃ + t⁴ k₄`
-`w(P(p + t v + η(t)) − p) = −t + c₂ t² + c₃ t³ + c₄ t⁴ + c₅ t⁵ + O(t⁶)` with `c₂ = w P₂(v, v)`
-and `cⱼ = w nⱼ` for the coefficients `nⱼ` of `curve_expansion`. -/
-@[tmio T, powerlib_foundation] theorem scalar_expansion {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
-    (hw : ∀ e, w (M e) = -w e) (hwv : w v = 1) {P₂ : ℝⁿ →L[ℝ] ℝⁿ →L[ℝ] ℝⁿ}
-    {P₃ : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => EuclideanSpace ℝ (Fin n))
-      (EuclideanSpace ℝ (Fin n))}
-    {P₄ : ContinuousMultilinearMap ℝ (fun _ : Fin 4 => EuclideanSpace ℝ (Fin n))
-      (EuclideanSpace ℝ (Fin n))}
-    {P₅ : ContinuousMultilinearMap ℝ (fun _ : Fin 5 => EuclideanSpace ℝ (Fin n))
-      (EuclideanSpace ℝ (Fin n))} {K ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
-    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖P (p + e) - p - M e - P₂ e e - P₃ (fun _ => e) -
-      P₄ (fun _ => e) - P₅ (fun _ => e)‖ ≤ K * ‖e‖ ^ 6)
-    {k₂ k₃ k₄ : ℝⁿ} (hwk₂ : w k₂ = 0) (hwk₃ : w k₃ = 0) (hwk₄ : w k₄ = 0) :
-    (fun t : ℝ => w (P (p + (t • v + graphJet k₂ k₃ k₄ t)) - p) -
-      (-t + w (P₂ v v) * t ^ 2 + w (curveCoeff₃ P₂ P₃ v k₂) * t ^ 3 +
-        w (curveCoeff₄ P₂ P₃ P₄ v k₂ k₃) * t ^ 4 +
-        w (curveCoeff₅ P₂ P₃ P₄ P₅ v k₂ k₃ k₄) * t ^ 5)) =O[𝓝 0] fun t => t ^ 6 := by
-  have hC := curve_expansion (N := nonlin P p M) hρ₀ hTay v k₂ k₃ k₄
-  refine ((w.isBigO_comp _ _).trans hC).congr_left fun t => ?_
-  have hwe : w (t • v + graphJet k₂ k₃ k₄ t) = t := by
-    simp [graphJet, map_add, map_smul, hwv, hwk₂, hwk₃, hwk₄]
-  have hPe : P (p + (t • v + graphJet k₂ k₃ k₄ t)) - p =
-      M (t • v + graphJet k₂ k₃ k₄ t) + nonlin P p M (t • v + graphJet k₂ k₃ k₄ t) := by
-    simp only [nonlin]; abel
-  show w (nonlin P p M (t • v + graphJet k₂ k₃ k₄ t) - _) = _
-  rw [hPe, map_add, hw, hwe]
-  simp only [map_sub, map_add, map_smul, smul_eq_mul]
-  ring
 
 /-- **The invariance defect of the polynomial candidate.** Under the fifth-order expansion of
 `P` at `p` (`M v = −v`, `w ∘ M = −w`, `w v = 1`), let `k₂, k₃, k₄` solve the homological

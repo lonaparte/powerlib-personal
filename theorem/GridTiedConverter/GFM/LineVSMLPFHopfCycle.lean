@@ -95,7 +95,8 @@ namespace powerlib.GFM.Line
 namespace VSMLPF
 open Polynomial Complex
 open powerlib.Dynamics (State)
-open powerlib.Dynamics.HopfCycle (augField xpart mpart xin)
+open powerlib.Dynamics (xpart mpart xin)
+open powerlib.Dynamics.HopfCycle (augField hasDerivAt_fderiv_of_eq_add_smul)
 open powerlib.NormalForm.LyapunovCoefficient
 open powerlib.Dynamics.CenterManifold (critπ critι critι_apply critπ_apply0 critπ_apply1 reV_apply
   imV_apply)
@@ -171,11 +172,8 @@ def dampJac (M : ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=
 /-- **Transversality data**: `μ ↦ D_z F(0, μ)` is affine with slope `toEuclideanCLM (∂J/∂D)`. -/
 @[tmio M, powerlib_domain] theorem Model.hasDerivAt_fderiv_dampFamily (m : Model) :
     HasDerivAt (fun μ => fderiv ℝ (fun z => m.dampFamily z μ) 0)
-      (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (dampJac m.g.M)) 0 := by
-  simp only [Model.fderiv_dampFamily]
-  simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
-    (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (dampJac m.g.M))).const_add
-    (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) m.jac)
+      (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (dampJac m.g.M)) 0 :=
+  hasDerivAt_fderiv_of_eq_add_smul m.fderiv_dampFamily
 
 /-! ## The transversality coefficient -/
 
@@ -391,11 +389,8 @@ evidence on the model. -/
 `toEuclideanCLM (inertJac D)`. -/
 @[tmio M, powerlib_domain] theorem Model.hasDerivAt_fderiv_inertFamily (m : Model) :
     HasDerivAt (fun μ => fderiv ℝ (fun z => m.inertFamily z μ) 0)
-      (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (inertJac m.g.D)) 0 := by
-  simp only [Model.fderiv_inertFamily]
-  simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
-    (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (inertJac m.g.D))).const_add
-    (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) m.jac)
+      (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (inertJac m.g.D)) 0 :=
+  hasDerivAt_fderiv_of_eq_add_smul m.fderiv_inertFamily
 
 /-- **The transversality coefficient along the inverse inertia, for every pair**:
 `τ_M = 2 Re(conj p₁ (−D q₁ − q₂))`. -/

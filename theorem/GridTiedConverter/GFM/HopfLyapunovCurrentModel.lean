@@ -79,7 +79,7 @@ Results.
   have the same monic quartic `(s² + 2)(s² + 9s/4 + 5/2)` on the boundary
   (`angleWitness_coeffs`) and opposite criticality (connection conclusions below).
 * The slice `δ* = 0` (`t = 0`, `𝔅_δ = 4a₁²(a₃a₂ − a₁)𝔅_Q`) as an instance:
-  `angleZero_isCriticalPair`, `angleZero_firstLyapunov`
+  `angleZero_firstLyapunov`
   (`ℓ₁ = −4 a² d σ ω 𝔅_Q / ((2σ + d)⁴ |r(iω)|² |r(2iω)|²)`), `angleZero_sign_firstLyapunov`
   (`sign ℓ₁ = −sign 𝔅_Q(D/M, R/L, ω₀, Q/M)`).
 

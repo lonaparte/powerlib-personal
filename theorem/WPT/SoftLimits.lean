@@ -113,12 +113,11 @@ the bridges with the secondary flux, and the two flux ellipses without the bridg
 /-- With `Q ≥ Q_min`, the primary flux limit leaves the currents the ellipse
 `L₁²|I₁|² + M²|I₂|² ≤ K₁`. -/
 @[tmio M, powerlib_domain] private theorem budget₁_of_flux {V₁ V₂ I₁ I₂ : ℂ}
-    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0) (hω : 0 < ω) (hL₁ : 0 < w.primary.L)
+    (hX₁ : w.primary.reactance ω = 0) (hω : 0 < ω) (hL₁ : 0 < w.primary.L)
     (h : Driven w ω V₁ V₂ I₁ I₂) (hψ : normSq (w.flux₁ I₁ I₂) ≤ Ψ₁ ^ 2)
     (hQ : Qmin ≤ (V₁ * conj I₁).im) :
     w.primary.L ^ 2 * ‖I₁‖ ^ 2 + |w.M| ^ 2 * ‖I₂‖ ^ 2 ≤ JointLimits.fluxBudget w ω Ψ₁ Qmin := by
-  have hflux := normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h
+  have hflux := normSq_flux₁_eq hX₁ hω.ne' h
   simp only [Complex.normSq_eq_norm_sq] at hflux hψ
   have hQflux : 2 * (w.primary.L / ω) * Qmin ≤ 2 * (w.primary.L / ω) * (V₁ * conj I₁).im :=
     mul_le_mul_of_nonneg_left hQ (by positivity)
@@ -128,13 +127,13 @@ the bridges with the secondary flux, and the two flux ellipses without the bridg
 /-- With `Q ≥ Q_min`, the secondary flux limit leaves the currents the ellipse
 `M²|I₁|² + L₂²|I₂|² ≤ K₂` (the secondary port sees the same reactive power). -/
 @[tmio M, powerlib_domain] private theorem budget₂_of_flux {V₁ V₂ I₁ I₂ : ℂ}
-    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0) (hω : 0 < ω) (hL₂ : 0 < w.secondary.L)
+    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0) (hω : 0 < ω)
+    (hL₂ : 0 < w.secondary.L)
     (h : Driven w ω V₁ V₂ I₁ I₂) (hψ : normSq (w.flux₂ I₁ I₂) ≤ Ψ₂ ^ 2)
     (hQ : Qmin ≤ (V₁ * conj I₁).im) :
     |w.M| ^ 2 * ‖I₁‖ ^ 2 + w.secondary.L ^ 2 * ‖I₂‖ ^ 2 ≤ fluxBudget₂ w ω Ψ₂ Qmin := by
-  have hflux := normSq_flux₂_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h
-  rw [reactive₂_eq hX₁ hX₂ hR₁ hR₂ h, ← reactive₁_eq hX₁ hX₂ hR₁ hR₂ h] at hflux
+  have hflux := normSq_flux₂_eq hX₂ hω.ne' h
+  rw [reactive₂_eq hX₂ h, ← reactive₁_eq hX₁ h] at hflux
   simp only [Complex.normSq_eq_norm_sq] at hflux hψ
   have hQflux : 2 * (w.secondary.L / ω) * Qmin ≤ 2 * (w.secondary.L / ω) * (V₁ * conj I₁).im :=
     mul_le_mul_of_nonneg_left hQ (by positivity)
@@ -143,26 +142,24 @@ the bridges with the secondary flux, and the two flux ellipses without the bridg
 
 /-- At `Q = Q_min`, currents in the primary flux ellipse meet the primary flux limit. -/
 @[tmio M, powerlib_domain] private theorem flux₁_le_of_budget {V₁ V₂ I₁ I₂ : ℂ}
-    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0) (hω : ω ≠ 0)
+    (hX₁ : w.primary.reactance ω = 0) (hω : ω ≠ 0)
     (h : Driven w ω V₁ V₂ I₁ I₂) (hQ : (V₁ * conj I₁).im = Qmin)
     (hE : w.primary.L ^ 2 * ‖I₁‖ ^ 2 + |w.M| ^ 2 * ‖I₂‖ ^ 2 ≤
       JointLimits.fluxBudget w ω Ψ₁ Qmin) :
     normSq (w.flux₁ I₁ I₂) ≤ Ψ₁ ^ 2 := by
-  rw [normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω h, hQ, Complex.normSq_eq_norm_sq,
+  rw [normSq_flux₁_eq hX₁ hω h, hQ, Complex.normSq_eq_norm_sq,
     Complex.normSq_eq_norm_sq]
   rw [sq_abs, JointLimits.fluxBudget] at hE
   linarith
 
 /-- At `Q = Q_min`, currents in the secondary flux ellipse meet the secondary flux limit. -/
 @[tmio M, powerlib_domain] private theorem flux₂_le_of_budget {V₁ V₂ I₁ I₂ : ℂ}
-    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0) (hω : ω ≠ 0)
+    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0) (hω : ω ≠ 0)
     (h : Driven w ω V₁ V₂ I₁ I₂) (hQ : (V₁ * conj I₁).im = Qmin)
     (hE : |w.M| ^ 2 * ‖I₁‖ ^ 2 + w.secondary.L ^ 2 * ‖I₂‖ ^ 2 ≤ fluxBudget₂ w ω Ψ₂ Qmin) :
     normSq (w.flux₂ I₁ I₂) ≤ Ψ₂ ^ 2 := by
-  rw [normSq_flux₂_eq hX₁ hX₂ hR₁ hR₂ hω h, reactive₂_eq hX₁ hX₂ hR₁ hR₂ h,
-    ← reactive₁_eq hX₁ hX₂ hR₁ hR₂ h, hQ, Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq]
+  rw [normSq_flux₂_eq hX₂ hω h, reactive₂_eq hX₂ h,
+    ← reactive₁_eq hX₁ h, hQ, Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq]
   rw [sq_abs, fluxBudget₂] at hE
   linarith
 
@@ -218,7 +215,7 @@ and `0 ≤ Q_min ≤ |ωM| S` are driven by admissible bridge phasors at `Q = Q_
   obtain ⟨ha, hb⟩ := (reachable_iff w ω I₁ I₂ hX₁ hX₂ hR₁ hR₂ hm).mp ⟨V₁, V₂, h₁, h₂, h⟩
   exact power_sq_le_of_mul_le hX₁ hX₂ hR₁ hR₂ h hQ0 hQ
     (SpecialFunctions.mul_le_productMax (abs_pos.mpr hM) hL₂ (norm_nonneg I₁) ha (norm_nonneg I₂)
-      hb (budget₂_of_flux hX₁ hX₂ hR₁ hR₂ hω hL₂ h hψ hQ))
+      hb (budget₂_of_flux hX₁ hX₂ hω hL₂ h hψ hQ))
 
 /-- The exact largest power under the bridges, the secondary flux limit and the reactive margin:
 with a nonnegative flux budget and `Q_min ≤ |ωM| productLimit₂`, it is
@@ -242,7 +239,7 @@ with a nonnegative flux budget and `Q_min ≤ |ωM| productLimit₂`, it is
       exists_realization_margin (S := productLimit₂ w ω ρ₁ ρ₂ Ψ₂ Qmin) hX₁ hX₂ hR₁ hR₂ hm ha hb
         haA hbB hab hQ0 hQS
     refine ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, ?_, hQ.ge, hP.symm⟩
-    exact flux₂_le_of_budget hX₁ hX₂ hR₁ hR₂ hω.ne' h hQ (by rw [hI₁, hI₂]; exact hE)
+    exact flux₂_le_of_budget hX₁ hX₂ hω.ne' h hQ (by rw [hI₁, hI₂]; exact hE)
   · rintro P ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, hψ, hQ, rfl⟩
     have hb := power_sq_le₂ hX₁ hX₂ hR₁ hR₂ hω hL₂ hM h h₁ h₂ hψ hQ0 hQ
     exact (le_abs_self _).trans (Real.abs_le_sqrt (by linarith))
@@ -263,8 +260,8 @@ with a nonnegative flux budget and `Q_min ≤ |ωM| productLimit₂`, it is
   obtain ⟨ha, hb⟩ := (reachable_iff w ω I₁ I₂ hX₁ hX₂ hR₁ hR₂ hm).mp ⟨V₁, V₂, h₁, h₂, h⟩
   exact power_sq_le_of_mul_le hX₁ hX₂ hR₁ hR₂ h hQ0 hQ
     (SpecialFunctions.mul_le_boxEllipseMax hL₁ hMa hMa hL₂ (norm_nonneg I₁) ha (norm_nonneg I₂) hb
-      (budget₁_of_flux hX₁ hX₂ hR₁ hR₂ hω hL₁ h hψ₁ hQ)
-      (budget₂_of_flux hX₁ hX₂ hR₁ hR₂ hω hL₂ h hψ₂ hQ))
+      (budget₁_of_flux hX₁ hω hL₁ h hψ₁ hQ)
+      (budget₂_of_flux hX₁ hX₂ hω hL₂ h hψ₂ hQ))
 
 /-- The soft limit is attained: with nonnegative flux budgets and `Q_min ≤ |ωM| softLimit`,
 admissible bridge phasors run at `Q = Q_min` within both flux limits and transfer
@@ -290,8 +287,8 @@ admissible bridge phasors run at `Q = Q_min` within both flux limits and transfe
     exists_realization_margin (S := softLimit w ω ρ₁ ρ₂ Ψ₁ Ψ₂ Qmin) hX₁ hX₂ hR₁ hR₂ hm ha hb
       haA hbB hab hQ0 hQS
   refine ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, ?_, ?_, hQ, hP⟩
-  · exact flux₁_le_of_budget hX₁ hX₂ hR₁ hR₂ hω.ne' h hQ (by rw [hI₁, hI₂]; exact hE₁)
-  · exact flux₂_le_of_budget hX₁ hX₂ hR₁ hR₂ hω.ne' h hQ (by rw [hI₁, hI₂]; exact hE₂)
+  · exact flux₁_le_of_budget hX₁ hω.ne' h hQ (by rw [hI₁, hI₂]; exact hE₁)
+  · exact flux₂_le_of_budget hX₁ hX₂ hω.ne' h hQ (by rw [hI₁, hI₂]; exact hE₂)
 
 /-- The exact largest power under the bridges, both flux limits and the reactive margin:
 `√((ωM)² softLimit² − Q_min²)`. -/

@@ -310,14 +310,12 @@ def Model.Balanced (m : Model) : Prop :=
 
 /-- Stability condition: `V* ≠ 0`, balance and the quartic Routh conditions. -/
 def Model.Stable (m : Model) : Prop :=
-  m.p.Vref ≠ 0 ∧ m.Balanced ∧ 0 < m.a3 ∧ 0 < m.a1 ∧ 0 < m.a0 ∧
-    m.a1 ^ 2 + m.a3 ^ 2 * m.a0 < m.a3 * m.a2 * m.a1
+  m.p.Vref ≠ 0 ∧ m.Balanced ∧ Criteria.QuarticRouth m.a3 m.a2 m.a1 m.a0
 
 /-- Instability condition: `V* ≠ 0`, balance and a strict violation of the quartic Routh
 conditions. -/
 def Model.Unstable (m : Model) : Prop :=
-  m.p.Vref ≠ 0 ∧ m.Balanced ∧ (m.a3 < 0 ∨ m.a2 < 0 ∨ m.a1 < 0 ∨ m.a0 < 0 ∨
-    m.a3 * m.a2 * m.a1 < m.a1 ^ 2 + m.a3 ^ 2 * m.a0)
+  m.p.Vref ≠ 0 ∧ m.Balanced ∧ Criteria.QuarticRouthViolation m.a3 m.a2 m.a1 m.a0
 
 /-- The VSM–DC family with the DC-voltage PI loop. -/
 def family : Family Model Spectral.Requirement 4 0 :=

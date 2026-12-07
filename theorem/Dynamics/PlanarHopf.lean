@@ -61,7 +61,7 @@ namespace powerlib.Dynamics.PlanarHopf
 open Set Filter Topology Asymptotics
 open powerlib.Dynamics.Degenerate.PlanarFocus
 open powerlib.Dynamics.Degenerate (poly3 dpoly3 poly3_cons poly3_nil dpoly3_cons dpoly3_nil
-  contDiff_poly3 hasFDerivAt_poly3 isBigO_poly3_weight)
+  contDiff_poly3 hasFDerivAt_poly3 isBigO_poly3_weight poly3_append)
 
 /-! ## The polynomial identity of the unfolding -/
 
@@ -574,7 +574,7 @@ degree at least two in `u` and weight at least five. -/
         poly3 w (p.2 0) (p.2 1) p.1 * poly3 l₀ (p.2 0) (p.2 1) p.1 +
           poly3 w (p.2 0) (p.2 1) p.1 * poly3 (l₂ ++ l₃) (p.2 0) (p.2 1) p.1 := by
     intro w l₀ l₂ l₃ p
-    rw [List.append_assoc, Jet5.poly3_append]; ring
+    rw [List.append_assoc, poly3_append]; ring
   have hB := ((prod (l₁ := J.V3x ω ++ J.V4x ω) (l₂ := mx a b) (m₁ := 2) (k₁ := 0) (m₂ := 1)
     (k₂ := 1) (by simp [Jet.V3x, Jet.V4x]) (by simp [mx]) o31).add
     (prod (l₁ := J.V3y ω ++ J.V4y ω) (l₂ := my c d) (m₁ := 2) (k₁ := 0) (m₂ := 1) (k₂ := 1)
@@ -639,7 +639,7 @@ degree at least two in `u` and weight at least five. -/
         p.1 * poly3 (wl ω (m00 M) (m01 M) (m10 M) (m11 M)) (p.2 0) (p.2 1) 0 := by
     intro p
     simp only [hopfV, lyap, frameY_rotL hω, frameX_apply, zero_apply, Jet.V,
-      List.append_assoc, Jet5.poly3_append, poly3_cons, poly3_nil]
+      List.append_assoc, poly3_append, poly3_cons, poly3_nil]
     rw [PhasePlane.norm_sq_eq]
     ring
   have h1 := isBigO_poly3_mixed (c := fun _ => (0 : ℝ)) hs tendsto_const_nhds hx hy

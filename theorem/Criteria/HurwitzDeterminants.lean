@@ -32,7 +32,7 @@ Results.
   `c_{k+1} = Δ_{k+1}/Δ_k`.
 * **Criterion** (`hurwitz_iff_hurwitzDet`): for `a_n > 0`, every complex root has negative real
   part iff `Δ_k > 0` for `1 ≤ k ≤ n`. Matrices: `spectrallyStable_iff_hurwitzDet` (any finite
-  index) and `isHurwitz_iff_hurwitzDet` (`Fin n`).
+  index; for `Fin n` read `IsHurwitz` through `Linear.spectrallyStable_iff_isHurwitz`).
 
 Family and connection conclusions.
 * None: static algebra.
@@ -281,20 +281,10 @@ stable iff the Hurwitz determinants of its characteristic polynomial are positiv
     [DecidableEq ι] (A : Matrix ι ι ℝ) :
     Linear.SpectrallyStable A ↔
       ∀ k, 1 ≤ k → k ≤ Fintype.card ι → 0 < hurwitzDet A.charpoly k := by
-  have h : ∀ s, (Linear.characteristicMatrix A s).det = aeval s A.charpoly := fun s => by
-    rw [Linear.det_characteristicMatrix_eq_eval, Linear.complexify, Matrix.charpoly_map,
-      eval_map_algebraMap]
   unfold Linear.SpectrallyStable
-  simp only [h]
+  simp only [det_characteristicMatrix_eq_aeval]
   rw [hurwitz_iff_hurwitzDet (by rw [A.charpoly_monic.leadingCoeff]; exact one_pos),
     Matrix.charpoly_natDegree_eq_dim]
-
-/-- **Hurwitz's criterion for matrices, any dimension**: `IsHurwitz A` iff the Hurwitz
-determinants `Δ₁, …, Δ_n` of `A.charpoly` are positive. -/
-@[tmio T, powerlib_foundation] theorem isHurwitz_iff_hurwitzDet {n : ℕ}
-    (A : Matrix (Fin n) (Fin n) ℝ) :
-    LinearSystems.IsHurwitz A ↔ ∀ k, 1 ≤ k → k ≤ n → 0 < hurwitzDet A.charpoly k := by
-  rw [← Linear.spectrallyStable_iff_isHurwitz, spectrallyStable_iff_hurwitzDet, Fintype.card_fin]
 
 end Criterion
 

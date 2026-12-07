@@ -1,4 +1,5 @@
 import theorem.Dynamics.LipschitzFlow
+import theorem.Dynamics.Instability
 import theorem.PhasePlane.Planar
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -16,7 +17,8 @@ Scope.
 * Autonomous continuous-time ODE `u̇ = f(u)` on `State 2 = EuclideanSpace ℝ (Fin 2)`; no input,
   delay or time variation. Forward solutions are those of a globally Lipschitz field
   (`Dynamics.forwardSolution`, `theorem/Dynamics/LipschitzFlow.lean`); a field Lipschitz only on
-  a disc is first extended (`exists_lipschitzWith_eqOn`). Periodic orbits are written out in the
+  a disc is first extended (`Dynamics.exists_lipschitzWith_eqOn`,
+  `theorem/Dynamics/Instability.lean`). Periodic orbits are written out in the
   statements, as in `theorem/NormalForm/Hopf.lean`: a curve `γ : ℝ → State 2` with
   `∀ t, HasDerivAt γ (f (γ t)) t`, `γ (t + T) = γ t`, `T > 0`, and `∃ t, γ t ≠ γ 0`.
 * The hypotheses are bounds on the field and on a differentiable `V` on an annulus
@@ -409,20 +411,6 @@ time `T > 0` and `f x ≠ 0`, the `T`-periodic extension `γ` of `t ↦ φ_t x` 
 
 end Flow
 
-/-- A field Lipschitz on a set of the plane agrees there with a globally Lipschitz field. -/
-@[tmio T, powerlib_foundation] theorem exists_lipschitzWith_eqOn {f : State 2 → State 2}
-    {K : ℝ≥0} {s : Set (State 2)} (hf : LipschitzOnWith K f s) :
-    ∃ K' : ℝ≥0, ∃ g : State 2 → State 2, LipschitzWith K' g ∧ EqOn f g s := by
-  have h1 : LipschitzOnWith (1 * K) (fun x => WithLp.ofLp (f x)) s :=
-    (PiLp.lipschitzWith_ofLp 2 _).comp_lipschitzOnWith hf
-  obtain ⟨g, hg, hfg⟩ := h1.extend_pi
-  refine ⟨_, fun x => WithLp.toLp 2 (g x), (PiLp.lipschitzWith_toLp 2 _).comp hg, ?_⟩
-  intro x hx
-  have := hfg hx
-  simp only at this
-  show f x = WithLp.toLp 2 (g x)
-  rw [← this]
-
 /-- The band factor `Λ = e^{4πβ/c}`: over one turn `2π/c` of an angle speed at least `c`, a radial
 rate `|ṙ/r| ≤ β` changes the norm by a factor at most `Λ`. -/
 def bandFactor (β c : ℝ) : ℝ := Real.exp (4 * Real.pi * β / c)
@@ -721,7 +709,7 @@ band. -/
     ∃ γ : ℝ → State 2, ∃ T, 0 < T ∧ T ≤ 2 * Real.pi / c ∧ (∀ t, HasDerivAt γ (f (γ t)) t) ∧
       (∀ t, γ (t + T) = γ t) ∧ (∃ t, γ t ≠ γ 0) ∧ (∃ s ∈ Ioo s₁ s₂, γ 0 = mk s 0) ∧
       ∀ t, s₁ / bandFactor β c ≤ ‖γ t‖ ∧ ‖γ t‖ ≤ s₂ * bandFactor β c := by
-  obtain ⟨K', g, hg, hfg⟩ := exists_lipschitzWith_eqOn hf
+  obtain ⟨g, K', hg, hfg⟩ := Dynamics.exists_lipschitzWith_eqOn hf
   have hΛ1 : 1 ≤ bandFactor β c := Real.one_le_exp (by positivity)
   have hΛ0 : 0 < bandFactor β c := by linarith
   have heq : ∀ u, ‖u‖ ≤ s₂ * bandFactor β c → f u = g u := fun u hu =>

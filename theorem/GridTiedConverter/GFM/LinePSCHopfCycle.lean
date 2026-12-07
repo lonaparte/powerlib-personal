@@ -97,7 +97,8 @@ namespace powerlib.GFM.Line
 namespace PSC
 open Polynomial Complex
 open powerlib.Dynamics (State mk3 state3_ext)
-open powerlib.Dynamics.HopfCycle (augField xpart mpart xin)
+open powerlib.Dynamics (xpart mpart xin)
+open powerlib.Dynamics.HopfCycle (augField hasDerivAt_fderiv_of_eq_add_smul)
 open powerlib.NormalForm.LyapunovCoefficient
 
 /-- The parameters with the gain shifted by `μ`: `K_p ↦ K_p + μ` (network and set-point
@@ -177,11 +178,8 @@ def Model.gainJac (m : Model) : Matrix (Fin 3) (Fin 3) ℝ :=
 /-- **Transversality data**: `μ ↦ D_z F(0, μ)` is affine with slope `toEuclideanCLM (∂J/∂K_p)`. -/
 @[tmio M, powerlib_domain] theorem Model.hasDerivAt_fderiv_gainFamily (m : Model) :
     HasDerivAt (fun μ => fderiv ℝ (fun z => m.gainFamily z μ) 0)
-      (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) m.gainJac) 0 := by
-  simp only [Model.fderiv_gainFamily]
-  simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
-    (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) m.gainJac)).const_add
-    (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) m.jac)
+      (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) m.gainJac) 0 :=
+  hasDerivAt_fderiv_of_eq_add_smul m.fderiv_gainFamily
 
 open powerlib.Dynamics.CenterManifold (critπ critι critι_apply critπ_apply0 critπ_apply1 reV_apply
   imV_apply)

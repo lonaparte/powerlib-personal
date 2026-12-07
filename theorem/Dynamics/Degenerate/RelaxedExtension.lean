@@ -27,10 +27,13 @@ and 4.5 (exponential stability); the reduction is elementary (the complement sol
 Results.
 * `lyapunovStable_relaxed_iff`, `locallyExponentiallyStable_relaxed_iff`,
   `localAsymptoticStable_relaxed_iff`: `ι u` is Lyapunov stable, locally exponentially stable,
-  or locally asymptotically stable for `g` iff `u` is for `h`.
+  or locally asymptotically stable for `g` iff `u` is for `h` (the general drive–node cascade
+  laws, of which the Lyapunov and asymptotic cases are instances, are in
+  `theorem/Dynamics/CascadeNode.lean`).
 * `incl23` (`(a, b) ↦ (a, b, 0)`) and `proj32` (`(a, b, c) ↦ (a, b)`), with `incl23_apply`,
   `proj32_apply_zero`, `proj32_apply_one`, and the hypotheses of the three laws for them:
-  `proj32_incl23`, `norm_incl23`, `norm_proj32_le`, `norm_sub_incl23_proj32_le`.
+  `proj32_incl23`, `norm_incl23`, `norm_proj32_le`, `norm_sub_incl23_proj32_le` (`Dynamics.xin`,
+  `xpart` of `theorem/Dynamics/Coordinates.lean` in dimension `2`, and instances of its laws).
 -/
 
 noncomputable section
@@ -210,47 +213,35 @@ projection, a solution of `h`, converges to `u`, since the complement tends to z
 
 /-! ## The plane of the first two coordinates of `ℝ³` -/
 
-/-- The inclusion `(a, b) ↦ (a, b, 0)` of the plane `y₂ = 0` of `ℝ³`. -/
-def incl23 : State 2 →L[ℝ] State 3 :=
-  (coord 0).smulRight (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) +
-    (coord 1).smulRight (EuclideanSpace.single (1 : Fin 3) (1 : ℝ))
+/-- The inclusion `(a, b) ↦ (a, b, 0)` of the plane `y₂ = 0` of `ℝ³`: `xin` of `ℝ²`. -/
+abbrev incl23 : State 2 →L[ℝ] State 3 := xin
 
-/-- The projection `(a, b, c) ↦ (a, b)` onto the plane `y₂ = 0` of `ℝ³`. -/
-def proj32 : State 3 →L[ℝ] State 2 :=
-  (coord 0).smulRight (EuclideanSpace.single (0 : Fin 2) (1 : ℝ)) +
-    (coord 1).smulRight (EuclideanSpace.single (1 : Fin 2) (1 : ℝ))
+/-- The projection `(a, b, c) ↦ (a, b)` onto the plane `y₂ = 0` of `ℝ³`: `xpart` of `ℝ³`. -/
+abbrev proj32 : State 3 →L[ℝ] State 2 := xpart
 
 @[tmio T, simp, powerlib_foundation] theorem incl23_apply (u : State 2) :
     incl23 u = mk3 (u 0) (u 1) 0 := by
-  apply state3_ext <;> simp [incl23]
+  apply state3_ext <;> simp [xin_apply]
 
 @[tmio T, simp, powerlib_foundation] theorem proj32_apply_zero (y : State 3) :
-    proj32 y 0 = y 0 := by
-  simp [proj32]
+    proj32 y 0 = y 0 :=
+  xpart_apply y 0
 
 @[tmio T, simp, powerlib_foundation] theorem proj32_apply_one (y : State 3) :
-    proj32 y 1 = y 1 := by
-  simp [proj32]
+    proj32 y 1 = y 1 :=
+  xpart_apply y 1
 
-@[tmio T, powerlib_foundation] theorem proj32_incl23 (u : State 2) : proj32 (incl23 u) = u := by
-  ext i
-  fin_cases i <;> simp
+@[tmio T, powerlib_foundation] theorem proj32_incl23 (u : State 2) : proj32 (incl23 u) = u :=
+  xpart_xin u
 
-@[tmio T, powerlib_foundation] theorem norm_incl23 (u : State 2) : ‖incl23 u‖ = ‖u‖ := by
-  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_three, Fin.sum_univ_two]
-  simp
+@[tmio T, powerlib_foundation] theorem norm_incl23 (u : State 2) : ‖incl23 u‖ = ‖u‖ :=
+  norm_xin u
 
-@[tmio T, powerlib_foundation] theorem norm_proj32_le (y : State 3) : ‖proj32 y‖ ≤ ‖y‖ := by
-  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_three, Fin.sum_univ_two]
-  apply Real.sqrt_le_sqrt
-  simp only [proj32_apply_zero, proj32_apply_one]
-  nlinarith [sq_nonneg ‖y 2‖]
+@[tmio T, powerlib_foundation] theorem norm_proj32_le (y : State 3) : ‖proj32 y‖ ≤ ‖y‖ :=
+  norm_xpart_le y
 
 @[tmio T, powerlib_foundation] theorem norm_sub_incl23_proj32_le (y : State 3) :
-    ‖y - incl23 (proj32 y)‖ ≤ ‖y‖ := by
-  have e : y - incl23 (proj32 y) = y 2 • EuclideanSpace.single (2 : Fin 3) (1 : ℝ) := by
-    apply state3_ext <;> simp
-  rw [e, norm_smul, PiLp.norm_single, norm_one, mul_one, Real.norm_eq_abs]
-  exact abs_apply_le_norm y 2
+    ‖y - incl23 (proj32 y)‖ ≤ ‖y‖ :=
+  norm_sub_xin_xpart_le y
 
 end powerlib.Dynamics.Degenerate

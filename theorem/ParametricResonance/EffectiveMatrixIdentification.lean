@@ -43,7 +43,7 @@ identifies invariants only. This file identifies the matrices themselves.
   `det N_eff` and `mixedDet(M, N_eff3)` separately are not (`effective_matrices_differ`); so the
   coefficients of the characteristic polynomial of the critical block (its trace to `ε³`, its
   determinant to `ε⁴`) and the critical multiplier
-  (`ThirdOrderIdentification.core_critical_multiplier_third`) are basis-free, the effective
+  (`AllOrdersIdentification.core_critical_multiplier_harmonic`) are basis-free, the effective
   matrices are not.
 
 Scope.
@@ -63,7 +63,7 @@ Source: the open item of `theorem/ParametricResonance/ThirdOrderIdentification.l
 effective matrices of the two forms are not claimed equal"; numerically `F̄₁₁ = G₁`, wave 10 of
 this library); the change of the critical block under a near-identity change of basis (Kato,
 *Perturbation Theory for Linear Operators*, Ch. II, the reduction process);
-`BlockThirdOrder.frame_blocks_three`, `BlockThirdOrder.monodromy_fullB_frame`,
+`BlockThirdOrder.frame_blocks_three`, `BlockAveraging.monodromy_fullB_frame`,
 `BlockThirdOrderClosedForm.subX_monodromy`, `BlockThirdOrderClosedForm.ypoly_expansion`,
 `BlockThirdOrderClosedForm.subG_eq`, `BlockThirdOrderClosedForm.fullB_sd`,
 `BlockThirdOrderClosedForm.HData.c1_eq_zero`, `CriticalExpansion.coeffs_eq_zero`,
@@ -737,7 +737,7 @@ of the subbundle). -/
     have hΦ : Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B' 0 ε) T 0 =
         fromBlocks (-Φz.toBlocks₁₁) (-Φz.toBlocks₁₂) (E * Φz.toBlocks₂₁) (E * Φz.toBlocks₂₂) := by
       rw [hB', ← BlockThirdOrderClosedForm.fullB_sd]
-      exact BlockThirdOrder.monodromy_fullB_frame s d hω As A B ε
+      exact BlockAveraging.monodromy_fullB_frame s d hω As A B ε
     set L := BlockThirdOrderClosedForm.ypoly (BlockThirdOrderClosedForm.subG ω As A B' ε) T
       with hL
     have hG : BlockThirdOrderClosedForm.subG ω As A B' ε =
@@ -944,12 +944,7 @@ and
   set T := 2 * Real.pi / ω with hTdef
   set B : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℝ := fromBlocks !![1, -1; 1, -1] 0 0 0 with hB
   set D := coreData ω !![-1] 0 (B + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0) with hD
-  have hρ : spectralRadius ℂ ((BlockAveraging.expS (!![-1] : Matrix (Fin 1) (Fin 1) ℝ)
-      T).map (algebraMap ℝ ℂ)) < 1 := by
-    have hq : ‖BlockAveraging.expS (!![-1] : Matrix (Fin 1) (Fin 1) ℝ) T‖ < 1 := by
-      rw [BlockAveraging.norm_expS_one, Real.exp_lt_one_iff]
-      linarith
-    exact BlockAveraging.spectralRadius_lt_one_of_norm _ hq
+  have hρ := BlockAveraging.spectralRadius_expS_fin_one_lt_one (by norm_num : (-1 : ℝ) < 0) hT
   have hAp : D.Ap = 0 := by simp [hD, coreData]
   have hAm : D.Am = 0 := by simp [hD, coreData]
   have hC00 : D.C (Sum.inl 0) (Sum.inl 0) = I := by

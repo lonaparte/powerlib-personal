@@ -43,7 +43,7 @@ Scope.
   `[0, T]` the field has the cubic Taylor expansion with continuous coefficients and quartic
   remainder (for a field of class `C⁴` in `x`: the `_of_contDiff` theorems, with
   `Q₂ = D_x²G/2`, `Q₃ = D_x³G/6`).
-* The spectral hypothesis is the projector form of `FoldReduction.multipliers_of_deflateAt` at
+* The spectral hypothesis is the projector form of `FlipReduction.multipliers_of_deflateAt` at
   `μ = 1` for the monodromy matrix `M = monodromy (jacobianAlong G x_*) T 0`: `+1` simple, every
   other multiplier strictly inside the unit circle. `G` may be autonomous in the statements of the
   three verdicts; `autonomous_trivial_multiplier` shows that they are then vacuous for a

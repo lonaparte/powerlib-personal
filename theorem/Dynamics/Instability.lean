@@ -31,9 +31,10 @@ Results.
 * Classical forms for `C¹` fields: `unstable_of_chetaev` (a `C¹` field is Lipschitz near the
   point, `ContDiffAt.exists_lipschitzOnWith`); `unstable_of_lie_nonpos_of_lie_pos` (its variant
   on the sublevel set of a dissipated energy below the level of the point: fold points of
-  dissipative mechanical systems); `not_localAsymptoticStable_of_lie_nonpos` (a function that does not increase along the
-  field near the point and takes values below its value at the point arbitrarily close to it rules
-  out local asymptotic stability: conserved energies, fold points with a monotone coordinate);
+  dissipative mechanical systems); `not_localAsymptoticStable_of_lie_nonpos` (a function that
+  does not increase along the field near the point and takes values below its value at the point
+  arbitrarily close to it rules out local asymptotic stability: conserved energies, fold points
+  with a monotone coordinate);
   `not_localAsymptoticStable_of_equilibria` (accumulating equilibria rule it out) and
   `not_localAsymptoticStable_of_line` (a half-line of equilibria through the point). The compact
   exit step is `false_of_lie_pos_on_compact` (`theorem/Dynamics/Lyapunov.lean`).
@@ -181,10 +182,10 @@ field: a solution through such a state keeps the function below its value at the
     (hseed : ∀ ε > 0, ∃ x, ‖x - x_eq‖ < ε ∧ V x < V x_eq) :
     ¬ LocalAsymptoticStable f x_eq := by
   rintro ⟨hLS, c, hc, hconv⟩
-  obtain ⟨δ₁, hδ₁, hex⟩ := exists_forward_of_lyapunovStable hf hLS
+  obtain ⟨δ₁, hδ₁, hex⟩ := exists_forward_of_lyapunovStable hf hLS one_pos
   obtain ⟨δ₂, hδ₂, hb⟩ := hLS ρ hρ
   obtain ⟨x, hx, hVx⟩ := hseed (min c (min δ₁ δ₂)) (lt_min hc (lt_min hδ₁ hδ₂))
-  obtain ⟨φ, hφ0, hφ, -⟩ := hex x (hx.trans_le ((min_le_right _ _).trans (min_le_left _ _)))
+  obtain ⟨φ, hφ0, hφ, -⟩ := hex 0 x (hx.trans_le ((min_le_right _ _).trans (min_le_left _ _)))
   have hlim : Tendsto φ atTop (𝓝 x_eq) :=
     hconv 0 φ hφ (by rw [hφ0]; exact hx.trans_le (min_le_left _ _))
   have hmono : ∀ t, 0 ≤ t → V (φ t) ≤ V x := by
@@ -257,10 +258,10 @@ and `W` grows at a uniform rate on the compact part of that sublevel near `x*`. 
   have hWd : Differentiable ℝ W := hW.differentiable one_ne_zero
   have hLc : Continuous fun x => fderiv ℝ W x (f x) :=
     (hW.continuous_fderiv one_ne_zero).clm_apply hf.continuous
-  obtain ⟨δ₁, hδ₁, hex⟩ := exists_forward_of_lyapunovStable hf hLS
+  obtain ⟨δ₁, hδ₁, hex⟩ := exists_forward_of_lyapunovStable hf hLS one_pos
   obtain ⟨δ₂, hδ₂, hb⟩ := hLS r hr
   obtain ⟨x₀, hx₀, hE₀⟩ := hseed (min δ₁ δ₂) (lt_min hδ₁ hδ₂)
-  obtain ⟨φ, hφ0, hφ, -⟩ := hex x₀ (hx₀.trans_le (min_le_left _ _))
+  obtain ⟨φ, hφ0, hφ, -⟩ := hex 0 x₀ (hx₀.trans_le (min_le_left _ _))
   have hin : ∀ t, 0 ≤ t → ‖φ t - x_eq‖ < r := fun t ht =>
     hb 0 t φ (hφ.mono Icc_subset_Ici_self) (by rw [hφ0]; exact hx₀.trans_le (min_le_right _ _))
       t ⟨ht, le_rfl⟩
@@ -418,8 +419,8 @@ local notation "ℝⁿ" => State n
 
 /-- States arbitrarily close to a point of a nontrivial Euclidean space with an eventual
 punctured-neighbourhood property. -/
-@[tmio T, powerlib_foundation] private theorem exists_near_of_eventually (hn : 0 < n) {x_eq : ℝⁿ} {P : ℝⁿ → Prop}
-    (h : ∀ᶠ x in 𝓝[≠] x_eq, P x) (ε : ℝ) (hε : 0 < ε) :
+@[tmio T, powerlib_foundation] private theorem exists_near_of_eventually (hn : 0 < n)
+    {x_eq : ℝⁿ} {P : ℝⁿ → Prop} (h : ∀ᶠ x in 𝓝[≠] x_eq, P x) (ε : ℝ) (hε : 0 < ε) :
     ∃ x, ‖x - x_eq‖ < ε ∧ x ≠ x_eq ∧ P x := by
   obtain ⟨r, hr, hP⟩ := exists_radius_of_eventually h
   set e : ℝⁿ := EuclideanSpace.single (⟨0, hn⟩ : Fin n) 1 with he

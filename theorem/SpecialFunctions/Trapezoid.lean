@@ -20,7 +20,7 @@ over the short transition the current is nearly constant, so the node voltage sl
 between the rails in a time `t_slew`, the transition angle `τ = ω t_slew`. The trapezoid is the
 leg (or full-bridge) voltage with that idealized slew.
 
-Its harmonics (`harmonicCos`, `harmonicSin` of `theorem/SpecialFunctions/Harmonics.lean`) are
+Its harmonics (`harmonicCos`, `harmonicSin` of `theorem/SpecialFunctions/Fundamental.lean`) are
 `aₙ = 4V/(nπ) · (−1)^((n−1)/2) · sin(nτ/2)/(nτ/2)` for odd `n`, `aₙ = 0` for even `n`, `bₙ = 0`:
 the square-wave harmonic times `sinc(nτ/2)`. The fundamental amplitude is
 `(4|V|/π) · sin(τ/2)/(τ/2)`, strictly below the square-wave value `4|V|/π`: the slew costs the
@@ -63,8 +63,8 @@ Results.
   `4|V|/(nπ) · |sin(nτ/2)|/(nτ/2)` for odd `n`), `trapezoidWave_harmonic_le` (amplitude at most
   `4|V|/(nπ)` for `n ≠ 0`), `trapezoidWave_harmonic_le_sq` (amplitude at most `8|V|/(πτn²)` for
   `n ≠ 0`).
-* Fundamental, for `T > 0` and `0 < τ ≤ π`: `trapezoidWave_cosCoeff`
-  (`cosCoeff = (4V/π) · sin(τ/2)/(τ/2)`), `trapezoidWave_fundamental` (amplitude
+* Fundamental, for `T > 0` and `0 < τ ≤ π` (the case `n = 1` with `harmonicCos_one`,
+  `harmonicSin_one`): `trapezoidWave_fundamental` (amplitude
   `(4|V|/π) · sin(τ/2)/(τ/2)`), `trapezoidWave_fundamental_lt` (amplitude `< 4|V|/π` for
   `V ≠ 0`).
 -/
@@ -388,13 +388,6 @@ at most `8|V|/(πτn²)`. -/
       _ = 8 * |V| / (π * τ * n ^ 2) := by
           field_simp
           ring
-
-/-- The fundamental of the trapezoid: `cosCoeff = (4V/π) · sin(τ/2)/(τ/2)`. -/
-@[tmio T, powerlib_foundation] theorem trapezoidWave_cosCoeff {T τ : ℝ} (hT : 0 < T) (hτ : 0 < τ)
-    (hτπ : τ ≤ π) (V : ℝ) :
-    cosCoeff (trapezoidWave V T τ) T = 4 * V / π * (sin (τ / 2) / (τ / 2)) := by
-  rw [← harmonicCos_one, trapezoidWave_harmonicCos_odd hT hτ hτπ V odd_one]
-  simp
 
 /-- The fundamental amplitude of the trapezoid is `(4|V|/π) · sin(τ/2)/(τ/2)`: the slew scales
 the square-wave fundamental by `sinc(τ/2)`. -/

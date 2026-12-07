@@ -48,9 +48,10 @@ Source: work-sync `theory/T-field-oriented-control.md` §1.5 (decoupled PI curre
 `theorem/Stack/Implementation.lean` (realization soundness, completeness, exactness). Read only.
 
 Results.
-* Modulation (static): `circle_synthesizable_iff` — every vector of modulus `ρ ≥ 0` is produced
-  by leg voltages in `[0, V_dc]` iff `ρ ≤ V_max`; `abs_applied_le`, `applied_synthesizable` —
-  every voltage the platform applies, at every frame angle, is produced by the inverter.
+* Modulation (static): `abs_applied_le`, `applied_synthesizable` — every voltage the platform
+  applies, at every frame angle, is produced by the inverter
+  (`Drives.Modulation.clampSym_synthesizable`); `V_max` is the largest synthesizable circle
+  (`Drives.Modulation.circle_synthesizable_iff` at `V_dc`).
 * Saturation (static): the symmetric clamp of `theorem/SpecialFunctions/Clamp.lean`
   (`clampSym_of_abs_le`, `abs_clampSym_le`, `clampSym_eventually_eq`: constant near every command
   beyond the limit, `clampSym_ne_of_lt_abs`); `limitedField_eq_of_abs_le` (the platform field
@@ -212,23 +213,12 @@ the implementation. -/
   rwa [abs_of_nonneg hm] at h
 
 /-- Every voltage the platform applies, as the space vector `sat(u) e^{jθ}` at any frame angle
-`θ`, is produced by leg voltages in `[0, V_dc]` (`Drives.Modulation.svpwm_linearRange`). -/
+`θ`, is produced by leg voltages in `[0, V_dc]` (`Drives.Modulation.clampSym_synthesizable`). -/
 @[tmio M, powerlib_domain] theorem applied_synthesizable (hV : 0 ≤ y.Vdc) (x : ℝ²) (θ : ℝ) :
     ∃ xa xb xc : ℝ, xa ∈ Icc 0 y.Vdc ∧ xb ∈ Icc 0 y.Vdc ∧ xc ∈ Icc 0 y.Vdc ∧
       Transform.SpaceVector.clarke xa xb xc =
-        (y.applied x : ℂ) * Complex.exp (θ * Complex.I) := by
-  apply Drives.Modulation.svpwm_linearRange
-  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
-  exact y.abs_applied_le hV x
-
-/-- `V_max` is the largest synthesizable circle: every vector of modulus `ρ ≥ 0` is produced by leg
-voltages in `[0, V_dc]` iff `ρ ≤ V_max` (`Drives.Modulation.maxCircle_radius_le`,
-`Drives.Modulation.svpwm_linearRange`). -/
-@[tmio M, powerlib_domain] theorem circle_synthesizable_iff {ρ : ℝ} (hρ : 0 ≤ ρ) :
-    (∀ u : ℂ, ‖u‖ = ρ → ∃ xa xb xc : ℝ, xa ∈ Icc 0 y.Vdc ∧ xb ∈ Icc 0 y.Vdc ∧
-      xc ∈ Icc 0 y.Vdc ∧ Transform.SpaceVector.clarke xa xb xc = u) ↔ ρ ≤ y.Vmax :=
-  ⟨Drives.Modulation.maxCircle_radius_le _ ρ hρ,
-    fun h u hu => Drives.Modulation.svpwm_linearRange _ u (hu ▸ h)⟩
+        (y.applied x : ℂ) * Complex.exp (θ * Complex.I) :=
+  Drives.Modulation.clampSym_synthesizable hV (y.design.control y.iref x) θ
 
 /-! ### Implementation evidence (private) -/
 

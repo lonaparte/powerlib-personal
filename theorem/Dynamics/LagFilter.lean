@@ -22,11 +22,14 @@ Source: the variation-of-constants formula for `ż = ω(h − z)` (any ODE text,
 *Linear Systems Theory*, Ch. 5); the tracking certificate is an exact polynomial identity (checked
 with sympy in the audit scratch notes); used by
 `theorem/GridTiedConverter/GFM/Noise/EscapeExponent.lean` for the fast-filter limit and the
-first-order deficit of the escape exponent.
+first-order deficit of the escape exponent, and by `theorem/Stochastic/LagLimit.lean` and
+`theorem/Stochastic/OUSDE.lean` for the lag (3-29) of TR-110.
 
 Results.
 * `lagFilter ω z₀ h t = e^{−ωt}(z₀ + ω ∫₀ᵗ e^{ωs} h(s) ds)`: `hasDerivAt_lagFilter`
-  (`ż = ω(h − z)` for continuous `h`), `lagFilter_zero`, `abs_lagFilter_sub_le`
+  (`ż = ω(h − z)` for continuous `h`), `lagFilter_zero`, `lagFilter_eq_integral`
+  (`z(t) = e^{−ωt} z₀ + ω ∫₀ᵗ e^{−ω(t−s)} h(s) ds`), `eq_lagFilter_of_hasDerivAt` (uniqueness:
+  every differentiable solution with `z(0) = z₀` is `lagFilter`), `abs_lagFilter_sub_le`
   (`|z(t) − h(t)| ≤ |z₀ − h(0)| + 2G/ω` on `[0, T]` when `h` is `G`-Lipschitz there, `ω > 0`).
 * `integral_sq_add_le`: `½∫₀ᵀ (f + w/σ)² ≤ ½∫₀ᵀ f² + T (U E/|σ| + E²/σ²)` for `|f| ≤ U`,
   `|w| ≤ E`.
@@ -82,6 +85,37 @@ def lagFilter (ω z₀ : ℝ) (h : ℝ → ℝ) (t : ℝ) : ℝ :=
 @[tmio T, powerlib_foundation] theorem lagFilter_zero (ω z₀ : ℝ) (h : ℝ → ℝ) :
     lagFilter ω z₀ h 0 = z₀ := by
   simp [lagFilter]
+
+/-- The convolution form of the lag filter:
+`z(t) = e^{−ωt} z₀ + ω ∫₀ᵗ e^{−ω(t−s)} h(s) ds`. -/
+@[tmio T, powerlib_foundation] theorem lagFilter_eq_integral (ω z₀ : ℝ) (h : ℝ → ℝ) (t : ℝ) :
+    lagFilter ω z₀ h t =
+      Real.exp (-ω * t) * z₀ + ω * ∫ s in (0 : ℝ)..t, Real.exp (-ω * (t - s)) * h s := by
+  have e : ∀ s, Real.exp (-ω * (t - s)) * h s =
+      Real.exp (-(ω * t)) * (Real.exp (ω * s) * h s) := by
+    intro s; rw [← mul_assoc, ← Real.exp_add]; ring_nf
+  simp_rw [lagFilter, e, intervalIntegral.integral_const_mul, neg_mul]
+  ring
+
+/-- **Uniqueness**: every differentiable solution of `ż = ω(h − z)` with `z(0) = z₀` is
+`lagFilter ω z₀ h` (`h` continuous). -/
+@[tmio T, powerlib_foundation] theorem eq_lagFilter_of_hasDerivAt {ω z₀ : ℝ} {h : ℝ → ℝ}
+    (hh : Continuous h) {x : ℝ → ℝ} (hx : ∀ t, HasDerivAt x (ω * (h t - x t)) t)
+    (h0 : x 0 = z₀) : x = lagFilter ω z₀ h := by
+  set g : ℝ → ℝ := fun t => Real.exp (ω * t) * (x t - lagFilter ω z₀ h t)
+  have hg : ∀ t, HasDerivAt g 0 t := by
+    intro t
+    have he : HasDerivAt (fun u => Real.exp (ω * u)) (Real.exp (ω * t) * ω) t := by
+      simpa using ((hasDerivAt_id t).const_mul ω).exp
+    have := he.mul ((hx t).sub (hasDerivAt_lagFilter (ω := ω) (z₀ := z₀) hh t))
+    convert this using 1; simp only [Pi.sub_apply]; ring
+  have hconst : ∀ t, g t = g 0 := fun t =>
+    is_const_of_deriv_eq_zero (fun s => (hg s).differentiableAt) (fun s => (hg s).deriv) t 0
+  funext t
+  have h1 := hconst t
+  simp only [g, mul_zero, Real.exp_zero, h0, lagFilter_zero, sub_self] at h1
+  have := (mul_eq_zero.mp h1).resolve_left (Real.exp_pos _).ne'
+  linarith
 
 /-- **Lag of the filter**: if `h` is `G`-Lipschitz on `[0, T]` (`ω > 0`), then on `[0, T]`
 `|z(t) − h(t)| ≤ |z₀ − h(0)| + 2G/ω`. -/

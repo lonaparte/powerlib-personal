@@ -47,7 +47,7 @@ dependence of the phase on `p` is not proved").
 
 Results.
 * `holderExponent` (`θ`), `holderExponent_pos_le_one` (`0 < θ ≤ 1`), `tendsto_holderExponent`
-  (`θ(ε) → log(a/b)/log(α/b)` as `ε → 0`), `tendsto_holderExponent_self` (`→ 1` for `a = α`).
+  (`θ(ε) → log(a/b)/log(α/b)` as `ε → 0`; `→ 1` for an isometric centre part `a = α`).
 * `norm_splitMap_sub_le` (`F` is `(α + ε)`-Lipschitz), `norm_iterate_splitMap_sub_le`,
   `norm_phaseApprox_sub_phaseApprox_le` (`(a − ε)ᴺ ‖φ_N(p) − φ_N(p')‖ ≤ (α + ε)ᴺ ‖p − p'‖`).
 * **The theorem** `norm_asymptoticPhase_sub_le_rpow`:
@@ -108,12 +108,6 @@ neighbourhood is Hölder of every order below one. -/
       simpa using (tendsto_const_nhds (x := α)).add (tendsto_id (x := 𝓝 (0 : ℝ)))
     exact hn.div hd hb.ne'
   exact (h1.log (div_pos ha hb).ne').div (h2.log (div_pos hα hb).ne') hlog
-
-/-- For an isometric centre part (`a = α`) the Hölder exponent tends to `1` as `ε → 0`. -/
-@[tmio T, powerlib_foundation] theorem tendsto_holderExponent_self {a b : ℝ} (hb : 0 < b)
-    (hba : b < a) : Tendsto (fun ε => holderExponent a b a ε) (𝓝 0) (𝓝 1) := by
-  have h := tendsto_holderExponent hb hba le_rfl
-  rwa [div_self (Real.log_pos (by rw [one_lt_div hb]; linarith)).ne'] at h
 
 section Regularity
 

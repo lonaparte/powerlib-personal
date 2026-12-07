@@ -1,4 +1,5 @@
 import theorem.WPT.Compensation
+import theorem.SpecialFunctions.ComplexRectangular
 
 /-! # Primary-side identification of the coupling and the load of the series–series link
 
@@ -35,8 +36,10 @@ Model boundary.
 
 Source: the reflected impedance `(ωM)²/(Z₂(jω) + Z_L)` of `theorem/Passive/Coupled.lean`
 (`Passive.Coupled.inputImpedance_jω`) and the resonant input impedance of the series–series link
-of `theorem/WPT/Compensation.lean` (`ssLink_inputImpedance`); the identification algebra is
-derived here from these.
+of `theorem/WPT/Compensation.lean` (`ssLink_inputImpedance`); the real and imaginary parts of
+`a/(x + y j)` (`SpecialFunctions.re_ofReal_div_ofReal_add_ofReal_mul_I`,
+`SpecialFunctions.im_ofReal_div_ofReal_add_ofReal_mul_I`); the identification algebra is derived
+here from these.
 
 Results.
 * The model: `Candidate` (`M`, `load`), `Candidate.coils`, `Candidate.inputImpedance`,
@@ -107,21 +110,13 @@ def reflected (c : Candidate) (ω : ℝ) : ℂ :=
 @[tmio M, powerlib_domain] theorem reflected_re (c : Candidate) (ω : ℝ) :
     (c.reflected w ω₀ ω).re = (ω * c.M) ^ 2 * c.resistance w /
       (c.resistance w ^ 2 + (tunedCoils w ω₀).secondary.reactance ω ^ 2) := by
-  rw [reflected_eq]
-  simp only [Complex.div_re, Complex.normSq_apply, Complex.add_re, Complex.add_im,
-    Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-    Complex.I_im]
-  ring
+  rw [reflected_eq, SpecialFunctions.re_ofReal_div_ofReal_add_ofReal_mul_I]
 
 /-- `Im Z_r(ω) = −(ωM)² X₂/(R² + X₂²)`. -/
 @[tmio M, powerlib_domain] theorem reflected_im (c : Candidate) (ω : ℝ) :
     (c.reflected w ω₀ ω).im = -((ω * c.M) ^ 2 * (tunedCoils w ω₀).secondary.reactance ω /
       (c.resistance w ^ 2 + (tunedCoils w ω₀).secondary.reactance ω ^ 2)) := by
-  rw [reflected_eq]
-  simp only [Complex.div_im, Complex.normSq_apply, Complex.add_re, Complex.add_im,
-    Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-    Complex.I_im]
-  ring
+  rw [reflected_eq, SpecialFunctions.im_ofReal_div_ofReal_add_ofReal_mul_I]
 
 /-! ## The resonant frequency: non-identifiability -/
 

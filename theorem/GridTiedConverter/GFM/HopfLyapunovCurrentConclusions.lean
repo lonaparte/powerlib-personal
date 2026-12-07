@@ -57,27 +57,6 @@ boundary with `a₁, a₀ > 0` and `𝔅_δ(D/M, R/L, ω₀, Q/M, t) < 0` is uns
   rw [Model.angleShift_eq hp (angleZero_balanced (angleZero_absSq hp))]
   simp [angleZero]
 
-/-- **The critical pair of a boundary point of the slice**: at a frequency `ω > 0` with
-`ω² = a₁/a₃`, the pair (`angleZeroQ`, `angleZeroP`) is a critical pair of a physical boundary
-model of the slice (the instance `δ* = 0` of `Line.VSM.Model.isCriticalPair_crit`). Static
-evidence on the model. -/
-@[tmio M, powerlib_domain] theorem angleZero_isCriticalPair {E V R L w M D ω : ℝ}
-    (hp : Meets (angleZero E V R L w M D) .physical)
-    (hH : (angleZero E V R L w M D).g.coeff3 * (angleZero E V R L w M D).g.coeff2
-          (angleZero E V R L w M D).Q * (angleZero E V R L w M D).g.coeff1
-          (angleZero E V R L w M D).Q =
-        (angleZero E V R L w M D).g.coeff1 (angleZero E V R L w M D).Q ^ 2 +
-          (angleZero E V R L w M D).g.coeff3 ^ 2 * (angleZero E V R L w M D).g.coeff0
-            (angleZero E V R L w M D).Q) (hω : 0 < ω)
-    (hω2 : ω ^ 2 = (angleZero E V R L w M D).g.coeff1 (angleZero E V R L w M D).Q /
-      (angleZero E V R L w M D).g.coeff3) :
-    IsCriticalPair (angleZero E V R L w M D).field 0 ω
-      (angleZeroQ (E / M) (D / M) ((angleZero E V R L w M D).Q / M) (R / L) w ω)
-      (angleZeroP (E / M) (D / M) ((angleZero E V R L w M D).Q / M) (R / L) w ω) := by
-  have h := Model.isCriticalPair_crit hp (angleZero_balanced (angleZero_absSq hp)) hH hω hω2
-  rwa [Model.critQ, Model.critP, show (angleZero E V R L w M D).δ = 0 from rfl, rotC_zero,
-    rotC_zero] at h
-
 /-- **The first Lyapunov coefficient of the slice in closed form**: for every physical boundary
 model with `a₀ > 0` and its frequency `ω` (`ω² = a₁/a₃`),
 `ℓ₁ = −4 a² d σ ω 𝔅_Q(d, σ, ω₀, κ) / ((2σ + d)⁴ |r(iω)|² |r(2iω)|²)` at the critical pair

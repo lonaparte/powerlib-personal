@@ -28,7 +28,7 @@ Results.
   negative `Δ₂`, `Δ₃`, `Δ₄`).
 * **Criterion** (`quintic_hurwitz_iff`): every complex root has negative real part iff
   `Δ₁, …, Δ₅ > 0`. Sufficient direction: `quintic_roots_re_neg_of`; necessary direction:
-  `quintic_routh_of_roots_re_neg`.
+  `(quintic_hurwitz_iff ..).mp`.
 * Routh step (`quintic_eq_routhStep`): for `a₄ ≠ 0`,
   `p(s) = (s + a₄) u(s) + a₄ v(s)` with `u = s⁴ + (a₂/a₄) s² + a₀/a₄` and
   `v = (Δ₂/a₄²) s³ + ((a₄ a₁ − a₀)/a₄²) s`, the even and odd parts of the Routh-reduced quartic
@@ -303,14 +303,6 @@ coefficients. -/
   subst h4 h3 h2 h1 h0
   simp only [quinticHurwitzDet3, quinticHurwitzDet2]
   constructor <;> ring
-
-/-- **Routh–Hurwitz (necessary), degree five.** If every complex root has negative real part,
-the Hurwitz determinants are positive. -/
-@[tmio T, powerlib_foundation] theorem quintic_routh_of_roots_re_neg {a4 a3 a2 a1 a0 : ℝ}
-    (H : ∀ s : ℂ, s ^ 5 + (a4 : ℂ) * s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 +
-      (a1 : ℂ) * s + (a0 : ℂ) = 0 → s.re < 0) :
-    QuinticRouth a4 a3 a2 a1 a0 :=
-  (quintic_hurwitz_iff a4 a3 a2 a1 a0).mp H
 
 /-! ### Instability -/
 

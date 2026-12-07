@@ -55,7 +55,7 @@ Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equa
 (resonances `1:3`, `1:4`; `B₁ = g₀₂` in the normalization `g'₀₂ = 2 g₀₂` of
 `theorem/Map/NeimarkSacker.lean`); the open item of `theorem/Map/NeimarkSacker.lean` (Scope:
 "`k = 3` keeps the term `z̄²`, `k = 4` keeps `z̄³` … all four are excluded here");
-`Map.unstable_of_add_pow_le`, `Map.localAsymptoticStable_of_sq_lyapunov`; the near-identity
+`Map.unstable_of_add_pow_le`, `Map.localAsymptoticStable_of_lyapunov_pow`; the near-identity
 change `Map.nfChange` with its bounds `Map.isBigO_nfChange_sub_self`, `Map.isBigO_nfChange_sub`.
 
 Results.
@@ -422,121 +422,6 @@ def r14Coeff (μ : ℂ) (g : ℕ → ℕ → ℂ) : ℂ :=
   g 0 3 - conj μ * (g 1 1 / (μ * conj μ - μ)) * g 0 2 -
     2 * conj μ * (g 0 2 / (conj μ ^ 2 - μ)) * conj (g 2 0)
 
-/-- **The key identity with a resonant `ū³`.** Under the homological equations, with the equation
-of `ū³` replaced by `h₀₃ (μ̄³ − μ) = R₀₃ − d`, `Φ(J(u)) − (μ Φ + c Φ² Φ̄ + d Φ̄³)` consists of terms
-of order at least four. -/
-@[tmio T, powerlib_foundation] private theorem srnf_identity {μ c d : ℂ} {g h : ℕ → ℕ → ℂ}
-    (E20 : h 2 0 * (μ ^ 2 - μ) = g 2 0) (E11 : h 1 1 * (μ * conj μ - μ) = g 1 1)
-    (E02 : h 0 2 * (conj μ ^ 2 - μ) = g 0 2)
-    (E30 : h 3 0 * (μ ^ 3 - μ) = g 3 0 - 2 * μ * h 2 0 * g 2 0 - μ * h 1 1 * conj (g 0 2))
-    (E12 : h 1 2 * (μ * conj μ ^ 2 - μ) = g 1 2 - 2 * μ * h 2 0 * g 0 2 -
-      μ * h 1 1 * conj (g 2 0) - conj μ * h 1 1 * g 1 1 - 2 * conj μ * h 0 2 * conj (g 1 1))
-    (E03 : h 0 3 * (conj μ ^ 3 - μ) = g 0 3 - conj μ * h 1 1 * g 0 2 -
-      2 * conj μ * h 0 2 * conj (g 2 0) - d)
-    (Ec : g 2 1 - 2 * μ * h 2 0 * g 1 1 - μ * h 1 1 * conj (g 1 1) - conj μ * h 1 1 * g 2 0 -
-      2 * conj μ * h 0 2 * conj (g 0 2) = c) (u : ℂ) :
-    nfChange h (nsJet μ g u) - (μ * nfChange h u + c * nfChange h u ^ 2 * conj (nfChange h u) +
-        d * conj (nfChange h u) ^ 3) =
-      -nfPol h (μ * u) (g 3 0 * u ^ 3 + g 2 1 * u ^ 2 * conj u + g 1 2 * u * conj u ^ 2 +
-          g 0 3 * conj u ^ 3) -
-        nfQuad h (nsJet μ g u - μ * u) -
-        (nfCubic h (nsJet μ g u) - nfCubic h (μ * u)) -
-        c * (nfChange h u ^ 2 * conj (nfChange h u) - u ^ 2 * conj u) -
-        d * (conj (nfChange h u) ^ 3 - conj u ^ 3) := by
-  simp only [nfChange, nfQuad, nfCubic, nfPol, nsJet, map_add, map_sub, map_mul, map_pow,
-    Complex.conj_conj]
-  linear_combination (-u ^ 2) * E20 + (-(u * conj u)) * E11 + (-conj u ^ 2) * E02 +
-    (-u ^ 3) * E30 + (-(u * conj u ^ 2)) * E12 + (-conj u ^ 3) * E03 + (u ^ 2 * conj u) * Ec
-
-/-- **The residual of the resonant normal form is of order four** (under the equations of
-`srnf_identity`). -/
-@[tmio T, powerlib_foundation] private theorem srnf_residual {μ c d : ℂ} {g h : ℕ → ℕ → ℂ}
-    (E20 : h 2 0 * (μ ^ 2 - μ) = g 2 0) (E11 : h 1 1 * (μ * conj μ - μ) = g 1 1)
-    (E02 : h 0 2 * (conj μ ^ 2 - μ) = g 0 2)
-    (E30 : h 3 0 * (μ ^ 3 - μ) = g 3 0 - 2 * μ * h 2 0 * g 2 0 - μ * h 1 1 * conj (g 0 2))
-    (E12 : h 1 2 * (μ * conj μ ^ 2 - μ) = g 1 2 - 2 * μ * h 2 0 * g 0 2 -
-      μ * h 1 1 * conj (g 2 0) - conj μ * h 1 1 * g 1 1 - 2 * conj μ * h 0 2 * conj (g 1 1))
-    (E03 : h 0 3 * (conj μ ^ 3 - μ) = g 0 3 - conj μ * h 1 1 * g 0 2 -
-      2 * conj μ * h 0 2 * conj (g 2 0) - d)
-    (Ec : g 2 1 - 2 * μ * h 2 0 * g 1 1 - μ * h 1 1 * conj (g 1 1) - conj μ * h 1 1 * g 2 0 -
-      2 * conj μ * h 0 2 * conj (g 0 2) = c) :
-    (fun u : ℂ => nfChange h (nsJet μ g u) - (μ * nfChange h u +
-      c * nfChange h u ^ 2 * conj (nfChange h u) + d * conj (nfChange h u) ^ 3)) =O[𝓝 0]
-      fun u => ‖u‖ ^ 4 := by
-  set N : ℂ → ℝ := fun u => ‖u‖ with hN
-  have hN0 : Tendsto N (𝓝 0) (𝓝 0) := by simpa [hN] using (continuous_norm (E := ℂ)).tendsto 0
-  have hN1 : N =O[𝓝 0] fun _ => (1 : ℝ) := hN0.isBigO_one ℝ
-  have hu : (fun u : ℂ => u) =O[𝓝 0] N := (isBigO_refl (fun u : ℂ => u) _).norm_right
-  have hpow : ∀ i j : ℕ, i ≤ j → (fun u => N u ^ j) =O[𝓝 0] fun u => N u ^ i :=
-    fun i j hij => sr_pow_le hN1 hij
-  have hp1 : ∀ j : ℕ, 1 ≤ j → (fun u => N u ^ j) =O[𝓝 0] N := fun j hj =>
-    (hpow 1 j hj).congr_right fun x => pow_one _
-  have hg₃ : (fun u : ℂ => g 3 0 * u ^ 3 + g 2 1 * u ^ 2 * conj u + g 1 2 * u * conj u ^ 2 +
-      g 0 3 * conj u ^ 3) =O[𝓝 0] fun u => N u ^ 3 := by
-    refine ((((isBigO_monomial_conj hu 3 0 (g 3 0)).add
-      (isBigO_monomial_conj hu 2 1 (g 2 1))).add (isBigO_monomial_conj hu 1 2 (g 1 2))).add
-      (isBigO_monomial_conj hu 0 3 (g 0 3))).congr_left fun u => ?_
-    ring
-  have hδ : (fun u : ℂ => nsJet μ g u - μ * u) =O[𝓝 0] fun u => N u ^ 2 := sr_jet μ g hu hN1
-  have hJ : (fun u : ℂ => nsJet μ g u) =O[𝓝 0] N :=
-    ((hδ.trans (hp1 2 (by norm_num))).add (hu.const_mul_left μ)).congr_left
-      fun u => sub_add_cancel _ _
-  have hμu : (fun u : ℂ => μ * u) =O[𝓝 0] N := hu.const_mul_left μ
-  have hψ : (fun u : ℂ => nfQuad h u + nfCubic h u) =O[𝓝 0] fun u => N u ^ 2 := by
-    have h4 := (isBigO_monomial_conj hu 3 0 (h 3 0)).trans (hpow 2 3 (by norm_num))
-    have h5 := (isBigO_monomial_conj hu 1 2 (h 1 2)).trans (hpow 2 3 (by norm_num))
-    have h6 := (isBigO_monomial_conj hu 0 3 (h 0 3)).trans (hpow 2 3 (by norm_num))
-    refine (((((isBigO_monomial_conj hu 2 0 (h 2 0)).add (isBigO_monomial_conj hu 1 1 (h 1 1))).add
-      (isBigO_monomial_conj hu 0 2 (h 0 2))).add h4).add h5).add h6 |>.congr_left fun u => ?_
-    simp only [nfQuad, nfCubic]; ring
-  have hΦu : (fun u : ℂ => nfChange h u - u) =O[𝓝 0] fun u => N u ^ 2 :=
-    hψ.neg_left.congr_left fun u => by simp only [nfChange]; ring
-  have hΦ : (fun u : ℂ => nfChange h u) =O[𝓝 0] N :=
-    ((hΦu.trans (hp1 2 (by norm_num))).add hu).congr_left fun u => sub_add_cancel _ _
-  have t1 : (fun u : ℂ => nfPol h (μ * u) (g 3 0 * u ^ 3 + g 2 1 * u ^ 2 * conj u +
-      g 1 2 * u * conj u ^ 2 + g 0 3 * conj u ^ 3)) =O[𝓝 0] fun u => N u ^ 4 := by
-    have a1 := ((hμu.mul hg₃).const_mul_left (2 * h 2 0))
-    have a2 := ((hμu.mul (isBigO_conj hg₃)).add ((isBigO_conj hμu).mul hg₃)).const_mul_left (h 1 1)
-    have a3 := (((isBigO_conj hμu).mul (isBigO_conj hg₃)).const_mul_left (2 * h 0 2))
-    refine (((a1.add a2).add a3).congr_left fun u => ?_).congr_right fun u => ?_
-    · simp only [nfPol]; ring
-    · ring
-  have t2 : (fun u : ℂ => nfQuad h (nsJet μ g u - μ * u)) =O[𝓝 0] fun u => N u ^ 4 := by
-    have a1 := (hδ.mul hδ).const_mul_left (h 2 0)
-    have a2 := (hδ.mul (isBigO_conj hδ)).const_mul_left (h 1 1)
-    have a3 := ((isBigO_conj hδ).mul (isBigO_conj hδ)).const_mul_left (h 0 2)
-    refine (((a1.add a2).add a3).congr_left fun u => ?_).congr_right fun u => ?_
-    · simp only [nfQuad]; ring
-    · ring
-  have t3 : (fun u : ℂ => nfCubic h (nsJet μ g u) - nfCubic h (μ * u)) =O[𝓝 0]
-      fun u => N u ^ 4 := by
-    have hJb := isBigO_conj hJ
-    have hμb := isBigO_conj hμu
-    have hδb : (fun u : ℂ => conj (nsJet μ g u) - conj (μ * u)) =O[𝓝 0] fun u => N u ^ 2 :=
-      (isBigO_conj hδ).congr_left fun u => by rw [map_sub]
-    have a1 := (isBigO_mul_mul_sub_mul_mul hJ hJ hμu hμu hδ hδ hδ).const_mul_left (h 3 0)
-    have a2 := (isBigO_mul_mul_sub_mul_mul hJb hJb hμu hμb hδ hδb hδb).const_mul_left (h 1 2)
-    have a3 := (isBigO_mul_mul_sub_mul_mul hJb hJb hμb hμb hδb hδb hδb).const_mul_left (h 0 3)
-    refine (((a1.add a2).add a3).congr_left fun u => ?_).congr_right fun u => ?_
-    · simp only [nfCubic]; ring
-    · ring
-  have hΦub : (fun u : ℂ => conj (nfChange h u) - conj u) =O[𝓝 0] fun u => N u ^ 2 :=
-    (isBigO_conj hΦu).congr_left fun u => by rw [map_sub]
-  have t4 : (fun u : ℂ => nfChange h u ^ 2 * conj (nfChange h u) - u ^ 2 * conj u) =O[𝓝 0]
-      fun u => N u ^ 4 := by
-    refine ((isBigO_mul_mul_sub_mul_mul hΦ (isBigO_conj hΦ) hu hu hΦu hΦu hΦub).congr_left
-      fun u => ?_).congr_right fun u => ?_
-    · ring
-    · ring
-  have t5 : (fun u : ℂ => conj (nfChange h u) ^ 3 - conj u ^ 3) =O[𝓝 0] fun u => N u ^ 4 := by
-    refine ((isBigO_mul_mul_sub_mul_mul (isBigO_conj hΦ) (isBigO_conj hΦ) (isBigO_conj hu)
-      (isBigO_conj hu) hΦub hΦub hΦub).congr_left fun u => ?_).congr_right fun u => ?_
-    · ring
-    · ring
-  refine (((((t1.neg_left.sub t2).sub t3).sub (t4.const_mul_left c)).sub
-    (t5.const_mul_left d)).congr_left fun u => ?_)
-  rw [srnf_identity E20 E11 E02 E30 E12 E03 Ec u]
-
 variable {Z : Type*} {l : Filter Z}
 
 /-- **The principal part of the quartic Lyapunov function.** With `ρ = w w̄`,
@@ -879,8 +764,8 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
           _ ≤ ‖U y‖ ^ 6 := this
       have := (abs_le.mp h3).2
       nlinarith [mul_le_mul_of_nonneg_left hU6 (by linarith : (0 : ℝ) ≤ -κ)]
-    refine localAsymptoticStable_of_sq_lyapunov (V := fun x => Real.sqrt (V₄ x)) (r := r)
-      (a := Real.sqrt ((1 - ‖γ‖) / 16)) (b := σ) (c := κ' / 2) (L := C₃) hr
+    refine localAsymptoticStable_of_lyapunov_pow (V := fun x => Real.sqrt (V₄ x)) (r := r)
+      (a := Real.sqrt ((1 - ‖γ‖) / 16)) (b := σ) (c := κ' / 2) (L := C₃) (p := 2) two_ne_zero hr
       (Real.sqrt_pos.mpr (by linarith)) (by positivity) (fun y hy => ?_) (fun y hy => ?_)
       (fun y hy => (hpt y hy).2.2) (fun y hy => ?_)
     · obtain ⟨⟨h1, -⟩, -, -⟩ := hpt y hy
@@ -1246,7 +1131,7 @@ private def srCoeffs (μ : ℂ) (g : ℕ → ℕ → ℂ) : ℕ → ℕ → ℂ
 set_option maxHeartbeats 1000000 in
 /-- **The homological equations at the strong resonances.** For `μ μ̄ = 1`, `μ² ≠ 1` and
 `g₀₂ = 0` if `μ³ = 1`, there are coefficients `h` and a residual `d` of `ū³` solving the
-equations of `srnf_identity` with `c = nsCoeff μ g`; `d = r14Coeff μ g` if `μ⁴ = 1` and `d = 0`
+equations of `Map.nf_identity` with `c = nsCoeff μ g`; `d = r14Coeff μ g` if `μ⁴ = 1` and `d = 0`
 otherwise. -/
 @[tmio T, powerlib_foundation] private theorem exists_srnf (μ : ℂ) (g : ℕ → ℕ → ℂ)
     (hμ : μ * conj μ = 1) (h2 : μ ^ 2 ≠ 1) (h3 : μ ^ 3 = 1 → g 0 2 = 0) :
@@ -1325,7 +1210,7 @@ otherwise. -/
 
 set_option maxHeartbeats 2000000 in
 /-- **A planar map in the resonant normal form decides by `c` and `d`.** Under the expansion
-`‖cplx (F x) − nsJet μ g (cplx x)‖ ≤ K ‖x‖⁴` and the equations of `srnf_identity` (with `d = 0` or
+`‖cplx (F x) − nsJet μ g (cplx x)‖ ≤ K ‖x‖⁴` and the equations of `Map.nf_identity` (with `d = 0` or
 `μ⁴ = 1`), the verdicts of `cubic_core` hold for `F`. -/
 @[tmio T, powerlib_foundation] private theorem resonant_planar {F : ℝ² → ℝ²} {μ c d : ℂ}
     (hμ : ‖μ‖ = 1) {g h : ℕ → ℕ → ℂ} {K ρ : ℝ} (hρ : 0 < ρ)
@@ -1346,7 +1231,7 @@ set_option maxHeartbeats 2000000 in
       (0 < (conj μ * c).re → ‖c‖ ≤ ‖d‖ → Unstable F 0) := by
   have hμc : μ * conj μ = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
-  have key := srnf_residual E20 E11 E02 E30 E12 E03 Ec
+  have key := nf_residual E20 E11 E02 E30 E12 E03 Ec
   set N : ℝ² → ℝ := fun x => ‖x‖ with hN
   have hN0 : Tendsto N (𝓝 0) (𝓝 0) := by simpa [hN] using (continuous_norm (E := ℝ²)).tendsto 0
   have hN1 : N =O[𝓝 0] fun _ => (1 : ℝ) := hN0.isBigO_one ℝ

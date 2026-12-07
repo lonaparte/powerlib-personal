@@ -2,13 +2,15 @@ import dependencies.Mathlib
 import theorem.Attributes
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import theorem.Dynamics.LagFilter
 
 /-! # The fast first-order lag tracks its input
 
-The first-order lag `ẋ = −β (x − N)` with a continuous input `N`: its variation-of-constants
-solution, uniqueness, and the limit `x_β(t) → N(t)` as `β → ∞` for every `t > 0` (the kernel
-`β e^{−βs}` is an approximate identity), together with the frequency-domain statement
-`β/(β + s) → 1`.
+The first-order lag `ẋ = −β (x − N)` with a continuous input `N`, solved by
+`Dynamics.lagFilter β x₀ N` (`theorem/Dynamics/LagFilter.lean`: variation-of-constants solution,
+`Dynamics.hasDerivAt_lagFilter`, uniqueness `Dynamics.eq_lagFilter_of_hasDerivAt`): the limit
+`x_β(t) → N(t)` as `β → ∞` for every `t > 0` (the kernel `β e^{−βs}` is an approximate
+identity), together with the frequency-domain statement `β/(β + s) → 1`.
 
 Scope.
 * Scalar, real, continuous time; `N : ℝ → ℝ` continuous, no Lipschitz or differentiability
@@ -26,13 +28,12 @@ Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.6.1, e
 the Laplace argument following it (`x̂(s) = β/(β+s) N̂(s) + x(0)/(β+s)`).
 
 Results.
-* `lagSol` — `x(t) = e^{−βt} x₀ + β ∫₀ᵗ e^{−β(t−s)} N(s) ds`; `lagSol_zero`, `lagSol_eq`
-  (`= e^{−βt}(x₀ + β∫₀ᵗ e^{βs} N(s) ds)`), `lagSol_hasDerivAt` (it solves (3-29)),
-  `lagSol_unique` (every solution with `x(0) = x₀` is `lagSol`).
+* The solution `x(t) = e^{−βt} x₀ + β ∫₀ᵗ e^{−β(t−s)} N(s) ds` of (3-29) is
+  `Dynamics.lagFilter β x₀ N` (`Dynamics.lagFilter_eq_integral`).
 * `lagIntegral_subst` — the substitution `u = β(t − s)`:
   `β∫₀ᵗ e^{−β(t−s)} N(s) ds = ∫₀^{βt} e^{−u} N(t − u/β) du`.
-* `tendsto_lagSol` — **(3-29) with `β → ∞`**: for every `t > 0`, `x₀` and continuous `N`,
-  `lagSol β x₀ N t → N(t)` as `β → ∞`.
+* `tendsto_lagFilter` — **(3-29) with `β → ∞`**: for every `t > 0`, `x₀` and continuous `N`,
+  `Dynamics.lagFilter β x₀ N t → N(t)` as `β → ∞`.
 * `tendsto_lagTransfer`, `tendsto_lagInitial` — for every complex `s`, `β/(β + s) → 1` and
   `1/(β + s) → 0` as `β → ∞`.
 -/
@@ -42,54 +43,6 @@ namespace powerlib.Stochastic.LagLimit
 
 open Real MeasureTheory Set Filter
 open scoped Topology
-
-/-- Variation-of-constants solution of `ẋ = −β(x − N)`, `x(0) = x₀`. -/
-def lagSol (β x₀ : ℝ) (N : ℝ → ℝ) (t : ℝ) : ℝ :=
-  exp (-β * t) * x₀ + β * ∫ s in (0 : ℝ)..t, exp (-β * (t - s)) * N s
-
-@[tmio T, powerlib_foundation] theorem lagSol_zero (β x₀ : ℝ) (N : ℝ → ℝ) : lagSol β x₀ N 0 = x₀ := by
-  simp [lagSol]
-
-@[tmio T, powerlib_foundation] theorem lagSol_eq (β x₀ : ℝ) (N : ℝ → ℝ) (t : ℝ) :
-    lagSol β x₀ N t = exp (-β * t) * (x₀ + β * ∫ s in (0 : ℝ)..t, exp (β * s) * N s) := by
-  have e : ∀ s, exp (-β * (t - s)) * N s = exp (-β * t) * (exp (β * s) * N s) := by
-    intro s; rw [← mul_assoc, ← exp_add]; ring_nf
-  simp_rw [lagSol, e, intervalIntegral.integral_const_mul]
-  ring
-
-/-- `lagSol` solves `ẋ = −β (x − N)`. -/
-@[tmio T, powerlib_foundation] theorem lagSol_hasDerivAt (β x₀ : ℝ) {N : ℝ → ℝ} (hN : Continuous N)
-    (t : ℝ) : HasDerivAt (lagSol β x₀ N) (-β * (lagSol β x₀ N t - N t)) t := by
-  have hI : HasDerivAt (fun u => ∫ s in (0 : ℝ)..u, exp (β * s) * N s) (exp (β * t) * N t) t :=
-    ((by fun_prop : Continuous fun s => exp (β * s) * N s).integral_hasStrictDerivAt 0 t).hasDerivAt
-  have he : HasDerivAt (fun u => exp (-β * u)) (exp (-β * t) * (-β)) t := by
-    simpa using ((hasDerivAt_id t).const_mul (-β)).exp
-  have h := he.mul ((hI.const_mul β).const_add x₀)
-  rw [show lagSol β x₀ N = fun u => exp (-β * u) * (x₀ + β * ∫ s in (0 : ℝ)..u, exp (β * s) * N s)
-    from funext (lagSol_eq β x₀ N)]
-  convert h using 1
-  have hee : exp (-β * t) * exp (β * t) = 1 := by rw [← exp_add]; simp
-  linear_combination (-(β * N t)) * hee
-
-/-- **Uniqueness**: every differentiable solution of `ẋ = −β(x − N)` with `x(0) = x₀` is
-`lagSol β x₀ N`. -/
-@[tmio T, powerlib_foundation] theorem lagSol_unique {β x₀ : ℝ} {N : ℝ → ℝ} (hN : Continuous N)
-    {x : ℝ → ℝ} (hx : ∀ t, HasDerivAt x (-β * (x t - N t)) t) (h0 : x 0 = x₀) :
-    x = lagSol β x₀ N := by
-  set g : ℝ → ℝ := fun t => exp (β * t) * (x t - lagSol β x₀ N t)
-  have hg : ∀ t, HasDerivAt g 0 t := by
-    intro t
-    have he : HasDerivAt (fun u => exp (β * u)) (exp (β * t) * β) t := by
-      simpa using ((hasDerivAt_id t).const_mul β).exp
-    have := he.mul ((hx t).sub (lagSol_hasDerivAt β x₀ hN t))
-    convert this using 1; simp only [Pi.sub_apply]; ring
-  have hconst : ∀ t, g t = g 0 := fun t =>
-    is_const_of_deriv_eq_zero (fun s => (hg s).differentiableAt) (fun s => (hg s).deriv) t 0
-  funext t
-  have h1 := hconst t
-  simp only [g, mul_zero, exp_zero, h0, lagSol_zero, sub_self] at h1
-  have := (mul_eq_zero.mp h1).resolve_left (exp_pos _).ne'
-  linarith
 
 /-- The substitution `u = β (t − s)`:
 `β ∫₀ᵗ e^{−β(t−s)} N(s) ds = ∫_{(0, βt]} e^{−u} N(t − u/β) du` for `β > 0`. -/
@@ -112,9 +65,10 @@ def lagSol (β x₀ : ℝ) (N : ℝ → ℝ) (t : ℝ) : ℝ :=
   rw [h2, smul_eq_mul]
 
 /-- **Approximate identity: the fast lag tracks its input.** For `t > 0` and continuous `N`,
-`lagSol β x₀ N t → N(t)` as `β → ∞`. -/
-@[tmio T, powerlib_foundation] theorem tendsto_lagSol {t : ℝ} (ht : 0 < t) (x₀ : ℝ) {N : ℝ → ℝ}
-    (hN : Continuous N) : Tendsto (fun β => lagSol β x₀ N t) atTop (𝓝 (N t)) := by
+the solution `Dynamics.lagFilter β x₀ N t` of `ẋ = −β(x − N)` tends to `N(t)` as `β → ∞`. -/
+@[tmio T, powerlib_foundation] theorem tendsto_lagFilter {t : ℝ} (ht : 0 < t) (x₀ : ℝ)
+    {N : ℝ → ℝ} (hN : Continuous N) :
+    Tendsto (fun β => Dynamics.lagFilter β x₀ N t) atTop (𝓝 (N t)) := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := t)).exists_bound_of_continuousOn
     hN.continuousOn
   set Fβ : ℝ → ℝ → ℝ := fun β u => (Ioc 0 (β * t)).indicator (fun u => exp (-u) * N (t - u / β)) u
@@ -167,7 +121,8 @@ def lagSol (β x₀ : ℝ) (N : ℝ → ℝ) (t : ℝ) : ℝ :=
         have : u ∉ Ioc 0 (β * t) := fun h => hu h.1
         simp only [Fβ, indicator_of_notMem this]
   have hf : ∫ u, f u = N t := by
-    rw [integral_indicator measurableSet_Ioi, integral_mul_const, integral_exp_neg_Ioi_zero, one_mul]
+    rw [integral_indicator measurableSet_Ioi, integral_mul_const, integral_exp_neg_Ioi_zero,
+      one_mul]
   rw [hf] at hlim
   have hexp : Tendsto (fun β => exp (-β * t) * x₀) atTop (𝓝 0) := by
     have : Tendsto (fun β : ℝ => -β * t) atTop atBot :=
@@ -177,7 +132,7 @@ def lagSol (β x₀ : ℝ) (N : ℝ → ℝ) (t : ℝ) : ℝ :=
   rw [zero_add] at hsum
   refine hsum.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with β hβ
-  rw [lagSol, lagIntegral_subst hβ, hint β hβ]
+  rw [Dynamics.lagFilter_eq_integral, lagIntegral_subst hβ, hint β hβ]
 
 /-- Frequency domain: `β/(β + s) → 1` as `β → ∞`, for every complex `s`. -/
 @[tmio T, powerlib_foundation] theorem tendsto_lagTransfer (s : ℂ) :

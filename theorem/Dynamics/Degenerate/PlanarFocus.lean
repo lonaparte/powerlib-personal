@@ -47,11 +47,20 @@ Results.
   `jet L Q C ω` (the jet of `u ↦ Q(u, u) + C(u, u, u)` in the rotation coordinates of `L`) and
   `l1 L Q C ω`; `frameX_cubic`, `frameY_cubic` (the expansion in rotation coordinates).
 * The Lyapunov polynomial `Jet.V = x² + y² + V₃ + V₄` (`V₃`, `V₄` solve the homological equations
-  of the cubic and quartic orders, with the normalisation `d₀₄ = 0`): `Jet.lie_identity` (along
-  the cubic truncation `V̇ = ω l₁ (x² + y²)²` plus products of degree at least five), `lyap`
-  (`V` in the coordinates of `L`), `lyap_sub_isBigO`, `lie_sub_isLittleO`
+  of the cubic and quartic orders, with the normalisation `d₀₄ = 0`): the homological equations
+  `Jet.deg3` (`L V₃ + 2(x F₂ + y G₂) = 0`) and `Jet.deg4` (the residual of order four is
+  `ω l₁ (x² + y²)²`), together `Jet.lie_identity` (along the cubic truncation
+  `V̇ = ω l₁ (x² + y²)²` plus products of degree at least five), `isBigO_poly3_frame` (a
+  polynomial in the rotation coordinates whose terms have weight at least `k` is `O(‖u‖^k)`),
+  `lyap` (`V` in the coordinates of `L`), `lyap_sub_isBigO`, `lie_sub_isLittleO`
   (`V̇ − ω l₁ (x² + y²)² = o(‖u‖⁴)` along `g`).
-* Laws: `localAsymptoticStable_of_l1_neg` (`l₁ < 0`), `unstable_of_l1_pos` (`l₁ > 0`).
+* The generic weak-focus laws: `localAsymptoticStable_of_lie_sub_isLittleO`,
+  `unstable_of_lie_sub_isLittleO` (a `C¹` function `V = x² + y² + O(‖u‖³)` in the rotation
+  coordinates with `V̇ = c (x² + y²)^m + o(‖u‖^{2m})` along `g`: `c < 0` gives local asymptotic
+  stability, `c > 0` instability for `g` Lipschitz near `0`); the orders three (here) and five
+  (`theorem/Dynamics/Degenerate/PlanarFocus2.lean`) are their instances.
+* Laws: `localAsymptoticStable_of_l1_neg` (`l₁ < 0`), `unstable_of_l1_pos` (`l₁ > 0`), the
+  instances `m = 2`, `c = ω l₁`.
 * Agreement with Kuznetsov's projection formula `NormalForm.Hopf.lyap1`: `lyap1_rot` (in rotation
   coordinates, with `q = p = ((1 + i)/2, (1 − i)/2)` = `critVec` and the Jacobian `ω J` =
   `rotC ω`, `lyap1 = Jet.l1`), `firstLyapunov_rot` (the same for a field given by its
@@ -192,6 +201,25 @@ def Vy : List (ℝ × ℕ × ℕ × ℕ) := [(2, 0, 1, 0)] ++ J.V3y ω ++ J.V4y 
   simp [V, V3, V4, Vx, Vy, V3x, V3y, V4x, V4y]
   ring
 
+/-- The cubic homological equation: `L V₃ + 2(x F₂ + y G₂) = 0`. -/
+@[tmio T, powerlib_foundation] theorem deg3 (hω : ω ≠ 0) (x y : ℝ) :
+    2 * x * poly3 J.F2 x y 0 + 2 * y * poly3 J.G2 x y 0 +
+      poly3 (J.V3x ω) x y 0 * (-ω * y) + poly3 (J.V3y ω) x y 0 * (ω * x) = 0 := by
+  simp [Jet.F2, Jet.G2, Jet.V3x, Jet.V3y, Jet.c30, Jet.c21, Jet.c12, Jet.c03]
+  field_simp
+  ring
+
+/-- The quartic homological equation: the residual of order four is `ω l₁ (x² + y²)²`. -/
+@[tmio T, powerlib_foundation] theorem deg4 (hω : ω ≠ 0) (x y : ℝ) :
+    2 * x * poly3 J.F3 x y 0 + 2 * y * poly3 J.G3 x y 0 +
+      poly3 (J.V3x ω) x y 0 * poly3 J.F2 x y 0 + poly3 (J.V3y ω) x y 0 * poly3 J.G2 x y 0 +
+      poly3 (J.V4x ω) x y 0 * (-ω * y) + poly3 (J.V4y ω) x y 0 * (ω * x) =
+      ω * J.l1 ω * (x ^ 2 + y ^ 2) ^ 2 := by
+  simp [Jet.F2, Jet.G2, Jet.F3, Jet.G3, Jet.V3x, Jet.V3y, Jet.V4x, Jet.V4y, Jet.c30, Jet.c21,
+    Jet.c12, Jet.c03, Jet.d40, Jet.d31, Jet.d22, Jet.d13, Jet.l1]
+  field_simp
+  ring
+
 /-- **The homological identity.** Along the cubic truncation `ẋ = −ωy + F₂ + F₃`,
 `ẏ = ωx + G₂ + G₃` the derivative of `V` is `ω l₁ (x² + y²)²` plus four products of degree at
 least five. -/
@@ -202,9 +230,8 @@ least five. -/
         poly3 (J.V4x ω) x y 0 * poly3 (J.F2 ++ J.F3) x y 0 +
         poly3 (J.V4y ω) x y 0 * poly3 (J.G2 ++ J.G3) x y 0 := by
   rw [dpoly3_V]
-  simp [Vx, Vy, V3x, V3y, V4x, V4y, F2, F3, G2, G3, l1, c30, c21, c12, c03, d40, d31, d22, d13]
-  field_simp
-  ring
+  simp only [Vx, Vy, poly3_append, poly3_cons, poly3_nil, pow_one, pow_zero, mul_one]
+  linear_combination J.deg3 ω hω x y + J.deg4 ω hω x y
 
 end Jet
 
@@ -432,7 +459,9 @@ jet. -/
     pow_le_pow_left₀ (norm_nonneg u) hn 2
   nlinarith [sq_nonneg (|x| * ‖frameVec1 L ω‖ - |y| * ‖frameVec0 L‖), sq_abs x, sq_abs y]
 
-@[tmio T, powerlib_foundation] private theorem poly_isBigO (L : State 2 →L[ℝ] State 2) (ω : ℝ)
+/-- **A weighted polynomial in the rotation coordinates is `O(‖u‖^k)`** when every term
+`(κ, i, j, m)` has weight `i + j + 2m ≥ k` (`isBigO_poly3_weight` with `x, y = O(‖u‖)`). -/
+@[tmio T, powerlib_foundation] theorem isBigO_poly3_frame (L : State 2 →L[ℝ] State 2) (ω : ℝ)
     (l : List (ℝ × ℕ × ℕ × ℕ)) {k : ℕ} (hl : ∀ t ∈ l, k ≤ t.2.1 + t.2.2.1 + 2 * t.2.2.2) :
     (fun u : State 2 => poly3 l (frameX u) (frameY L ω u) 0) =O[𝓝 0] fun u => ‖u‖ ^ k :=
   isBigO_poly3_weight (c := fun _ => 0) tendsto_norm_zero
@@ -455,7 +484,7 @@ jet. -/
 /-- `V − (x² + y²) = O(‖u‖³)`. -/
 @[tmio T, powerlib_foundation] theorem lyap_sub_isBigO :
     (fun u => lyap L Q C ω u - (frameX u ^ 2 + frameY L ω u ^ 2)) =O[𝓝 0] fun u => ‖u‖ ^ 3 := by
-  refine (poly_isBigO L ω ((jet L Q C ω).V3 ω ++ (jet L Q C ω).V4 ω) (k := 3)
+  refine (isBigO_poly3_frame L ω ((jet L Q C ω).V3 ω ++ (jet L Q C ω).V4 ω) (k := 3)
     (by simp [Jet.V3, Jet.V4])).congr_left fun u => ?_
   simp only [lyap, Jet.V, zero_apply, List.cons_append, List.nil_append, poly3_cons]
   ring
@@ -500,7 +529,7 @@ jet. -/
       (∀ t ∈ l₂, j ≤ t.2.1 + t.2.2.1 + 2 * t.2.2.2) → i + j = 5 →
       (fun u : State 2 => poly3 l₁ (frameX u) (frameY L ω u) 0 *
         poly3 l₂ (frameX u) (frameY L ω u) 0) =O[𝓝 0] fun u => ‖u‖ ^ 5 :=
-    fun h₁ h₂ hij => ((poly_isBigO L ω _ h₁).mul (poly_isBigO L ω _ h₂)).congr_right
+    fun h₁ h₂ hij => ((isBigO_poly3_frame L ω _ h₁).mul (isBigO_poly3_frame L ω _ h₂)).congr_right
       fun u => by rw [← pow_add, hij]
   have hR := (((p5 (l₁ := J.V3x ω) (l₂ := J.F3) (i := 2) (j := 3) (by simp [Jet.V3x])
     (by simp [Jet.F3]) rfl).add (p5 (l₁ := J.V3y ω) (l₂ := J.G3) (i := 2) (j := 3)
@@ -514,24 +543,25 @@ jet. -/
     (frameX.isBigO_comp r _).trans_isLittleO hexp
   have hry : (fun u => frameY L ω (r u)) =o[𝓝 0] fun u => ‖u‖ ^ 3 :=
     ((frameY L ω).isBigO_comp r _).trans_isLittleO hexp
-  have hT := (((poly_isBigO L ω (J.Vx ω) (k := 1)
+  have hT := (((isBigO_poly3_frame L ω (J.Vx ω) (k := 1)
     (by simp [Jet.Vx, Jet.V3x, Jet.V4x])).mul_isLittleO hrx).add
-    ((poly_isBigO L ω (J.Vy ω) (k := 1)
+    ((isBigO_poly3_frame L ω (J.Vy ω) (k := 1)
       (by simp [Jet.Vy, Jet.V3y, Jet.V4y])).mul_isLittleO hry)).congr_right
     fun u => by rw [← pow_add]
   exact ((hR.trans_isLittleO (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero
     (by norm_num : 4 < 5))).add hT).congr_left fun u => (key u).symm
 
-/-- Positivity of `x² + y²` and of `V` near the centre, and the Lie-derivative asymptotics
-relative to `(x² + y²)²`. -/
-@[tmio T, powerlib_foundation] private theorem focus_core (hω : ω ≠ 0)
-    (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {g : State 2 → State 2}
-    (hexp : (fun u => g u - (L u + Q u u + C ![u, u, u])) =o[𝓝 0] fun u => ‖u‖ ^ 3) :
+/-- Positivity of `x² + y²` and of a Lyapunov candidate `V = x² + y² + O(‖u‖³)` near the centre,
+and the Lie-derivative asymptotics `V̇ − c (x² + y²)^m = o((x² + y²)^m)`. -/
+@[tmio T, powerlib_foundation] private theorem weakFocus_core (hω : ω ≠ 0)
+    (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {V : State 2 → ℝ} {g : State 2 → State 2} {m : ℕ}
+    {c : ℝ} (hV : (fun u => V u - (frameX u ^ 2 + frameY L ω u ^ 2)) =O[𝓝 0] fun u => ‖u‖ ^ 3)
+    (hlie : (fun u => fderiv ℝ V u (g u) - c * (frameX u ^ 2 + frameY L ω u ^ 2) ^ m) =o[𝓝 0]
+      fun u => ‖u‖ ^ (2 * m)) :
     (∀ᶠ u in 𝓝[≠] (0 : State 2), 0 < frameX u ^ 2 + frameY L ω u ^ 2) ∧
-    (∀ᶠ u in 𝓝[≠] (0 : State 2), 0 < lyap L Q C ω u) ∧
-    (fun u => fderiv ℝ (lyap L Q C ω) u (g u) -
-        ω * l1 L Q C ω * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 2) =o[𝓝 0]
-      fun u => (frameX u ^ 2 + frameY L ω u ^ 2) ^ 2 := by
+    (∀ᶠ u in 𝓝[≠] (0 : State 2), 0 < V u) ∧
+    (fun u => fderiv ℝ V u (g u) - c * (frameX u ^ 2 + frameY L ω u ^ 2) ^ m) =o[𝓝 0]
+      fun u => (frameX u ^ 2 + frameY L ω u ^ 2) ^ m := by
   set M := ‖frameVec0 L‖ ^ 2 + ‖frameVec1 L ω‖ ^ 2 with hM
   have hM0 : 0 ≤ M := by positivity
   have hN : ∀ᶠ u in 𝓝[≠] (0 : State 2), 0 < frameX u ^ 2 + frameY L ω u ^ 2 := by
@@ -545,59 +575,58 @@ relative to `(x² + y²)²`. -/
     rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity),
       abs_of_nonneg (by positivity)]
     exact norm_sq_le hω hL u
-  have hs4 : (fun u : State 2 => ‖u‖ ^ 4) =O[𝓝 0]
-      fun u => (frameX u ^ 2 + frameY L ω u ^ 2) ^ 2 := by
-    refine IsBigO.of_bound (M ^ 2) (Eventually.of_forall fun u => ?_)
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity),
-      abs_of_nonneg (by positivity)]
-    calc ‖u‖ ^ 4 = (‖u‖ ^ 2) ^ 2 := by ring
-      _ ≤ (M * (frameX u ^ 2 + frameY L ω u ^ 2)) ^ 2 :=
-          pow_le_pow_left₀ (by positivity) (norm_sq_le hω hL u) 2
-      _ = _ := by ring
-  refine ⟨hN, ?_, (lie_sub_isLittleO hω hL hexp).trans_isBigO hs4⟩
+  have hsm : (fun u : State 2 => ‖u‖ ^ (2 * m)) =O[𝓝 0]
+      fun u => (frameX u ^ 2 + frameY L ω u ^ 2) ^ m :=
+    (hs2.pow m).congr_left fun u => by rw [pow_mul]
+  refine ⟨hN, ?_, hlie.trans_isBigO hsm⟩
   exact Dynamics.eventually_pos_of_isLittleO hN
-    ((lyap_sub_isBigO.trans_isLittleO ((Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero
+    ((hV.trans_isLittleO ((Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero
       (by norm_num : 2 < 3)).trans_isBigO hs2)).mono nhdsWithin_le_nhds)
 
-/-- **Supercritical planar weak focus.** A planar field `g`, continuous near `0`, with
-`g(u) = L u + Q(u, u) + C(u, u, u) + o(‖u‖³)`, `L² = −ω²`, `ω > 0`, and `l₁ < 0` is locally
-asymptotically stable at `0`: `lyap` is a strict Lyapunov function near `0`. -/
-@[tmio T, powerlib_foundation] theorem localAsymptoticStable_of_l1_neg (hω : 0 < ω)
-    (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {g : State 2 → State 2} {U : Set (State 2)}
-    (hU : U ∈ 𝓝 0) (hg : ContinuousOn g U)
-    (hexp : (fun u => g u - (L u + Q u u + C ![u, u, u])) =o[𝓝 0] fun u => ‖u‖ ^ 3)
-    (hl : l1 L Q C ω < 0) : LocalAsymptoticStable g 0 := by
-  obtain ⟨hN, hpos, hlie⟩ := focus_core hω.ne' hL hexp
-  have hc : 0 < -(ω * l1 L Q C ω) := by nlinarith
-  have hneg : ∀ᶠ u in 𝓝[≠] (0 : State 2), fderiv ℝ (lyap L Q C ω) u (g u) < 0 :=
+/-- **A planar weak focus with a strict Lyapunov function.** Let `L² = −ω²` (`ω ≠ 0`) and let
+`V` be `C¹` with `V(0) = 0` and `V = x² + y² + O(‖u‖³)` in the rotation coordinates of `L`. A
+planar field `g`, continuous near `0`, along which `V̇ = c (x² + y²)^m + o(‖u‖^{2m})` with
+`c < 0` is locally asymptotically stable at `0`. -/
+@[tmio T, powerlib_foundation] theorem localAsymptoticStable_of_lie_sub_isLittleO (hω : ω ≠ 0)
+    (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {V : State 2 → ℝ} (hV1 : ContDiff ℝ 1 V) (hV0 : V 0 = 0)
+    (hV : (fun u => V u - (frameX u ^ 2 + frameY L ω u ^ 2)) =O[𝓝 0] fun u => ‖u‖ ^ 3)
+    {g : State 2 → State 2} {U : Set (State 2)} (hU : U ∈ 𝓝 0) (hg : ContinuousOn g U)
+    {m : ℕ} {c : ℝ}
+    (hlie : (fun u => fderiv ℝ V u (g u) - c * (frameX u ^ 2 + frameY L ω u ^ 2) ^ m) =o[𝓝 0]
+      fun u => ‖u‖ ^ (2 * m)) (hc : c < 0) : LocalAsymptoticStable g 0 := by
+  obtain ⟨hN, hpos, hlie⟩ := weakFocus_core hω hL hV hlie
+  have hneg : ∀ᶠ u in 𝓝[≠] (0 : State 2), fderiv ℝ V u (g u) < 0 :=
     Dynamics.eventually_neg_of_isLittleO
-      (q := fun u => -(ω * l1 L Q C ω) * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 2)
-      (hN.mono fun u hu => by positivity)
-      (((hlie.const_mul_right hc.ne').mono nhdsWithin_le_nhds).congr_left fun u => by ring)
+      (q := fun u => -c * (frameX u ^ 2 + frameY L ω u ^ 2) ^ m)
+      (hN.mono fun u hu => mul_pos (neg_pos.mpr hc) (pow_pos hu m))
+      (((hlie.const_mul_right (neg_ne_zero.mpr hc.ne)).mono nhdsWithin_le_nhds).congr_left
+        fun u => by ring)
   obtain ⟨r, hr, hball⟩ := Dynamics.exists_radius_of_eventually (hpos.and hneg)
   obtain ⟨σ, hσ, hσU⟩ := Metric.mem_nhds_iff.mp hU
-  exact Dynamics.localAsymptoticStable_of_lie_neg two_pos (lt_min hr hσ) contDiff_lyap
-    (hg.mono fun u hu => hσU (Metric.ball_subset_ball (min_le_right _ _) hu)) lyap_zero
+  exact Dynamics.localAsymptoticStable_of_lie_neg two_pos (lt_min hr hσ) hV1
+    (hg.mono fun u hu => hσU (Metric.ball_subset_ball (min_le_right _ _) hu)) hV0
     (fun u hu hne => (hball u (hu.trans_le (min_le_left _ _)) hne).1)
     (fun u hu hne => (hball u (hu.trans_le (min_le_left _ _)) hne).2)
 
-/-- **Subcritical planar weak focus.** A planar field `g`, Lipschitz near `0`, with
-`g(u) = L u + Q(u, u) + C(u, u, u) + o(‖u‖³)`, `L² = −ω²`, `ω > 0`, and `l₁ > 0` is unstable at
-`0`: Chetaev with `lyap` (`unstable_of_chetaev_lipschitzOn`). -/
-@[tmio T, powerlib_foundation] theorem unstable_of_l1_pos (hω : 0 < ω)
-    (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {g : State 2 → State 2} {U : Set (State 2)}
-    {K : NNReal} (hU : U ∈ 𝓝 0) (hg : LipschitzOnWith K g U)
-    (hexp : (fun u => g u - (L u + Q u u + C ![u, u, u])) =o[𝓝 0] fun u => ‖u‖ ^ 3)
-    (hl : 0 < l1 L Q C ω) : Unstable g 0 := by
-  obtain ⟨hN, hpos, hlie⟩ := focus_core hω.ne' hL hexp
-  have hc : 0 < ω * l1 L Q C ω := mul_pos hω hl
-  have hgrow : ∀ᶠ u in 𝓝[≠] (0 : State 2), 0 < fderiv ℝ (lyap L Q C ω) u (g u) :=
+/-- **A planar weak focus with a Chetaev function.** Let `L² = −ω²` (`ω ≠ 0`) and let `V` be `C¹`
+with `V(0) = 0` and `V = x² + y² + O(‖u‖³)` in the rotation coordinates of `L`. A planar field
+`g`, Lipschitz near `0`, along which `V̇ = c (x² + y²)^m + o(‖u‖^{2m})` with `c > 0` is unstable
+at `0` (`Dynamics.unstable_of_chetaev_lipschitzOn`). -/
+@[tmio T, powerlib_foundation] theorem unstable_of_lie_sub_isLittleO (hω : ω ≠ 0)
+    (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {V : State 2 → ℝ} (hV1 : ContDiff ℝ 1 V) (hV0 : V 0 = 0)
+    (hV : (fun u => V u - (frameX u ^ 2 + frameY L ω u ^ 2)) =O[𝓝 0] fun u => ‖u‖ ^ 3)
+    {g : State 2 → State 2} {U : Set (State 2)} {K : NNReal} (hU : U ∈ 𝓝 0)
+    (hg : LipschitzOnWith K g U) {m : ℕ} {c : ℝ}
+    (hlie : (fun u => fderiv ℝ V u (g u) - c * (frameX u ^ 2 + frameY L ω u ^ 2) ^ m) =o[𝓝 0]
+      fun u => ‖u‖ ^ (2 * m)) (hc : 0 < c) : Unstable g 0 := by
+  obtain ⟨hN, hpos, hlie⟩ := weakFocus_core hω hL hV hlie
+  have hgrow : ∀ᶠ u in 𝓝[≠] (0 : State 2), 0 < fderiv ℝ V u (g u) :=
     Dynamics.eventually_pos_of_isLittleO
-      (q := fun u => ω * l1 L Q C ω * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 2)
-      (hN.mono fun u hu => by positivity)
+      (q := fun u => c * (frameX u ^ 2 + frameY L ω u ^ 2) ^ m)
+      (hN.mono fun u hu => mul_pos hc (pow_pos hu m))
       ((hlie.const_mul_right hc.ne').mono nhdsWithin_le_nhds)
   obtain ⟨r, hr, hball⟩ := Dynamics.exists_radius_of_eventually (hpos.and hgrow)
-  refine Dynamics.unstable_of_chetaev_lipschitzOn (W := lyap L Q C ω) hU hg contDiff_lyap
+  refine Dynamics.unstable_of_chetaev_lipschitzOn (W := V) hU hg hV1
     (half_pos hr) (fun ε hε => ?_) fun u hu hWu => ?_
   · set t := min ε r / 2 with ht
     have htpos : 0 < t := by positivity
@@ -608,8 +637,31 @@ asymptotically stable at `0`: `lyap` is a strict Lyapunov function near `0`. -/
     refine ⟨t • e0, ?_, (hball _ ?_ hne).1⟩
     · rw [hnorm]; linarith [min_le_left ε r]
     · rw [hnorm]; linarith [min_le_right ε r]
-  · have hne : u ≠ 0 := fun h => by rw [h, lyap_zero] at hWu; exact lt_irrefl 0 hWu
+  · have hne : u ≠ 0 := fun h => by rw [h, hV0] at hWu; exact lt_irrefl 0 hWu
     exact (hball u (by linarith) hne).2
+
+/-- **Supercritical planar weak focus.** A planar field `g`, continuous near `0`, with
+`g(u) = L u + Q(u, u) + C(u, u, u) + o(‖u‖³)`, `L² = −ω²`, `ω > 0`, and `l₁ < 0` is locally
+asymptotically stable at `0`: `lyap` is a strict Lyapunov function near `0`
+(`localAsymptoticStable_of_lie_sub_isLittleO` with `V̇ = ω l₁ (x² + y²)² + o(‖u‖⁴)`). -/
+@[tmio T, powerlib_foundation] theorem localAsymptoticStable_of_l1_neg (hω : 0 < ω)
+    (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {g : State 2 → State 2} {U : Set (State 2)}
+    (hU : U ∈ 𝓝 0) (hg : ContinuousOn g U)
+    (hexp : (fun u => g u - (L u + Q u u + C ![u, u, u])) =o[𝓝 0] fun u => ‖u‖ ^ 3)
+    (hl : l1 L Q C ω < 0) : LocalAsymptoticStable g 0 :=
+  localAsymptoticStable_of_lie_sub_isLittleO hω.ne' hL contDiff_lyap lyap_zero lyap_sub_isBigO
+    hU hg (m := 2) (lie_sub_isLittleO hω.ne' hL hexp) (mul_neg_of_pos_of_neg hω hl)
+
+/-- **Subcritical planar weak focus.** A planar field `g`, Lipschitz near `0`, with
+`g(u) = L u + Q(u, u) + C(u, u, u) + o(‖u‖³)`, `L² = −ω²`, `ω > 0`, and `l₁ > 0` is unstable at
+`0`: Chetaev with `lyap` (`unstable_of_lie_sub_isLittleO`). -/
+@[tmio T, powerlib_foundation] theorem unstable_of_l1_pos (hω : 0 < ω)
+    (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {g : State 2 → State 2} {U : Set (State 2)}
+    {K : NNReal} (hU : U ∈ 𝓝 0) (hg : LipschitzOnWith K g U)
+    (hexp : (fun u => g u - (L u + Q u u + C ![u, u, u])) =o[𝓝 0] fun u => ‖u‖ ^ 3)
+    (hl : 0 < l1 L Q C ω) : Unstable g 0 :=
+  unstable_of_lie_sub_isLittleO hω.ne' hL contDiff_lyap lyap_zero lyap_sub_isBigO hU hg
+    (m := 2) (lie_sub_isLittleO hω.ne' hL hexp) (mul_pos hω hl)
 
 end Focus
 

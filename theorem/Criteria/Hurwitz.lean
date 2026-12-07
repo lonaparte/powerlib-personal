@@ -32,9 +32,9 @@ Results.
   factorization step: a complex root `z` of `p` splits off `X - z` (real `z`) or
   `X² - 2 Re z X + |z|²` (non-real `z`) with a monic real cofactor.
 * Matrices (any dimension): `det (s • 1 - A) = aeval s A.charpoly`
-  (`det_characteristicMatrix_eq_aeval`); the interface `IsHurwitz A ↔ ∀ s, q s = 0 → s.re < 0`
-  for every `q` with the zeros of the characteristic determinant
-  (`isHurwitz_iff_of_det_characteristicMatrix`; for a polynomial equal to `A.charpoly`,
+  (`det_characteristicMatrix_eq_aeval`, any finite index); the interface
+  `IsHurwitz A ↔ ∀ s, q s = 0 → s.re < 0` for every `q` with the zeros of the characteristic
+  determinant (`isHurwitz_iff_of_det_characteristicMatrix`; for a polynomial equal to `A.charpoly`,
   `isHurwitz_iff_of_charpoly`); Stodola for a Hurwitz matrix (`charpoly_coeff_pos_of_isHurwitz`).
 * Witnesses (any dimension): `0 < tr A` gives a characteristic root with positive real part
   (`exists_root_re_pos_of_trace_pos`, eigenpair form
@@ -276,9 +276,10 @@ section Matrix
 variable {n : ℕ}
 
 /-- The characteristic determinant is the complex evaluation of the real characteristic
-polynomial (`Linear.det_characteristicMatrix_eq_eval`). -/
-@[tmio T, powerlib_foundation] theorem det_characteristicMatrix_eq_aeval (A : Matrix (Fin n) (Fin n) ℝ)
-    (s : ℂ) : (Linear.characteristicMatrix A s).det = aeval s A.charpoly := by
+polynomial (`Linear.det_characteristicMatrix_eq_eval`), for any finite index. -/
+@[tmio T, powerlib_foundation] theorem det_characteristicMatrix_eq_aeval {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (A : Matrix ι ι ℝ) (s : ℂ) :
+    (Linear.characteristicMatrix A s).det = aeval s A.charpoly := by
   rw [Linear.det_characteristicMatrix_eq_eval, Linear.complexify, charpoly_map,
     eval_map_algebraMap]
 

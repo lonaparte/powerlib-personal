@@ -15,8 +15,8 @@ the next order: the critical block of the monodromy is
 determinant is `1 + ε² T tr G₂ + O(ε³) = 1 + 2ε² T Re a₂ + O(ε³)`: the second-order damping
 `Re a₂` decides.
 
-* Two by two estimates (`det_one_add`, `LTI.abs_det_sub_le`, `trace_taylorN_add`):
-  with `tr G₁ = 0`, `tr(taylorN T G₁ G₂) + T² det G₁ = T tr G₂`.
+* Two by two estimates (`Averaging.det_smul_one_add`, `LTI.abs_det_sub_le`,
+  `trace_taylorN_add`): with `tr G₁ = 0`, `tr(taylorN T G₁ G₂) + T² det G₁ = T tr G₂`.
 * The block monodromy (`block_centre`): with `tr G₁ = 0`, the critical block
   `P = −(I + εTG₁ + ε²N) + O(ε³)`, `Q = O(ε²)`, `R = O(ε³)`, `S = E + O(ε)`, `ρ(E) < 1`:
   `tr G₂ > 0` gives a multiplier outside the unit circle, and `tr G₂ < 0` with `det G₁ > 0` puts
@@ -53,7 +53,7 @@ first-order damping); `ThirdOrderIdentification.subbundle_blocks`,
 Starzhinskii, *Linear Differential Equations with Periodic Coefficients*).
 
 Results.
-* `det_one_add`, `trace_taylorN_add` — two by two estimates.
+* `trace_taylorN_add` — a two by two estimate.
 * `add_fromBlocks_slowFlow_zero` — the zero slow-flow block is the zero block.
 * `block_centre` — the block monodromy at zero first-order trace.
 * `core_zero_damping`, `physical_zero_damping` — cores and physical coordinates.
@@ -77,13 +77,6 @@ open BlockThirdOrderClosedForm (coreData taylorN realify2)
 open ThirdOrderIdentification (subG₁ subG₂)
 
 /-! ## Two by two estimates -/
-
-/-- `det(I + Z) = 1 + tr Z + det Z` for a real `2 × 2` matrix. -/
-@[tmio T, powerlib_foundation] theorem det_one_add (Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    (1 + Z).det = 1 + Z.trace + Z.det := by
-  rw [Matrix.det_fin_two, Matrix.det_fin_two, Matrix.trace_fin_two]
-  simp
-  ring
 
 /-- With `tr G₁ = 0`: `tr(taylorN T G₁ G₂) + T² det G₁ = T tr G₂` (`G₁² = −det G₁ · I`). -/
 @[tmio T, powerlib_foundation] theorem trace_taylorN_add (T : ℝ)
@@ -184,7 +177,9 @@ matrix with the stated expansions has a Riccati decoupling `X` with
       _ ≤ a₁ * ε + K * ε := by linarith
       _ = (a₁ + K) * ε := by ring
   have hdetC : (P - Q * X).det = 1 + Z.trace + Z.det := by
-    rw [hneg, Matrix.det_neg, Fintype.card_fin, det_one_add]; norm_num
+    rw [hneg, Matrix.det_neg, Fintype.card_fin, ← one_smul ℝ (1 : Matrix (Fin 2) (Fin 2) ℝ),
+      Averaging.det_smul_one_add]
+    norm_num
   have htrC : (P - Q * X).trace = -2 - Z.trace := by
     rw [hneg, Matrix.trace_neg, Matrix.trace_add, Matrix.trace_one, Fintype.card_fin]; ring
   have htrZ : Z.trace = ε ^ 2 * N.trace - W.trace := by

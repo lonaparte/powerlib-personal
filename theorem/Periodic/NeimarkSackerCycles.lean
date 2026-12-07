@@ -23,7 +23,8 @@ the radial law `ṡ₂ = 2 c s₂^{p+1} (1 − s₂)` (`s = |z|²`). The cycle i
   orbitally stable and not attracting (`orbit_not_attracts_nsField_zero`).
 * **`p = 2`, the quintic term `c |z₂|⁴ z₂`** (no cubic term, the first Lyapunov coefficient is
   `0`): the same theorems give opposite verdicts for `c = −1` and `c = 1`
-  (`ns_cycles_undecided`).
+  (`ns_cycles_undecided`, which collects the solution, the explicit monodromy and the verdicts for
+  every `p`).
 * The factor `1 − |z₂|²` keeps the solutions global: with `ż₂ = ω J z₂ + c |z₂|² z₂`, `c > 0`,
   every solution with `z₂(0) ≠ 0` blows up in finite time, so no solution on `[0, ∞)` leaves the
   cycle, and the orbital instability of the library (which quantifies over solutions on `[0, ∞)`)
@@ -780,14 +781,21 @@ complex pair `e^{±2πiω}` on `z₂`: it is `R(2πω)` there. -/
   fin_cases i <;> fin_cases j <;> simp [fundMat, mul_comm ω]
   ring_nf
 
-/-- **The multipliers decide nothing, and the vanishing first Lyapunov coefficient neither.**
-All the fields `nsField ω c p` (`p ≥ 1`) have the same monodromy along the cycle; for the cubic
-transverse term (`p = 1`) `c = −1` gives an orbitally stable attracting cycle, `c = 1` an unstable
-one, `c = 0` a stable cycle that does not attract; for the quintic term (`p = 2`, no cubic term)
-`c = −1` and `c = 1` give opposite verdicts. -/
+/-- **The multipliers decide nothing.** For every `ω`: `nsCycle` is a `2π`-periodic solution of
+every field `nsField ω c p`; for `p ≥ 1` its monodromy is
+`diag(e^{−4π}, 1) ⊕ R(2πω)` whatever `c` and `p` (the multipliers `1`, `e^{−4π}` and `e^{±2πiω}`);
+and for every `p` the transverse coefficient `c = −1` gives an orbitally stable attracting cycle,
+`c = 1` an orbitally unstable one, `c = 0` a stable cycle that does not attract. With `p = 2` (the
+quintic transverse term, no cubic term) this realizes the vanishing first Lyapunov coefficient
+with both verdicts; the Lyapunov coefficients of the return map (`2π c` at `p = 1`, `0` at
+`p ≥ 2`) are not part of the statement (Scope). -/
 @[tmio T, powerlib_foundation] theorem ns_cycles_undecided (ω : ℝ) :
+    Periodic nsCycle (2 * Real.pi) ∧
+    (∀ (c : ℝ) (p : ℕ) (t : ℝ), HasDerivAt nsCycle (nsField ω c p (nsCycle t)) t) ∧
     (∀ (c : ℝ) (p : ℕ), 1 ≤ p → monodromy (variationalMatrix (nsField ω c p) nsCycle)
-      (2 * Real.pi) 0 = fundMat ω (2 * Real.pi)) ∧
+      (2 * Real.pi) 0 = !![Real.exp (-(4 * Real.pi)), 0, 0, 0; 0, 1, 0, 0;
+        0, 0, Real.cos (2 * Real.pi * ω), -Real.sin (2 * Real.pi * ω);
+        0, 0, Real.sin (2 * Real.pi * ω), Real.cos (2 * Real.pi * ω)]) ∧
     (∀ p : ℕ, (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin 4 → ℝ,
         IsIntegralCurveOn x (fun _ => nsField ω (-1) p) (Ici 0) →
         Metric.infDist (x 0) (range nsCycle) < δ → ∀ t, 0 ≤ t →
@@ -805,7 +813,8 @@ one, `c = 0` a stable cycle that does not attract; for the quintic term (`p = 2`
       ¬ ∃ c₀ > 0, ∀ x : ℝ → Fin 4 → ℝ, IsIntegralCurveOn x (fun _ => nsField ω 0 p) (Ici 0) →
         Metric.infDist (x 0) (range nsCycle) < c₀ →
           Tendsto (fun t => Metric.infDist (x t) (range nsCycle)) atTop (𝓝 0)) :=
-  ⟨fun _ _ hp => monodromy_nsField hp,
+  ⟨nsCycle_periodic, fun c p t => hasDerivAt_nsCycle ω c p t,
+    fun _ _ hp => (monodromy_nsField hp).trans (fundMat_two_pi ω),
     fun _ => ⟨orbit_stable_nsField (by norm_num), orbit_attracts_nsField (by norm_num)⟩,
     fun _ => orbit_unstable_nsField one_pos,
     fun _ => ⟨orbit_stable_nsField le_rfl, orbit_not_attracts_nsField_zero⟩⟩

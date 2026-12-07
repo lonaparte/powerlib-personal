@@ -51,11 +51,12 @@ Results.
   and damping ratio of the Jacobian (`transferFn_eq_standard`, `naturalFrequency_jacobian`;
   `SwingParams.dampingRatio_jacobian`); design `M = K/ω_b²`, `D = 2ζ₀K/ω_b` gives `ω_n = ω_b`,
   `ζ = ζ₀` (`tuning`). Unlike `H_pll` the GFM transfer has no zero: a pure second-order low-pass.
-* Three-state transfer (both channels):
-  `H₃(s) = ω_c K/((s + ω_c)(M s² + D s) + ω_c K)` (`transfer_filterAnglePlant`,
-  `transfer_filterFrequencyPlant`), `H₃(0) = 1` (`filterTransferFn_zero`); at the loading angle it
-  is `VSMLPF.Texact` (`transfer_filterAnglePlant_loading`), which `VSMLPF.lean` defines by its
-  formula: this derives it from the model.
+* Three-state transfer (both channels): the model's linearization has the transfer
+  `H₃(s) = VSMLPF.angleTransfer δ s = ω_c K/((s + ω_c)(M s² + D s) + ω_c K)`
+  (`transfer_filterAnglePlant`, `transfer_filterFrequencyPlant`; `H₃(0) = 1` is
+  `VSMLPF.angleTransfer_zero`); at the loading angle it is `VSMLPF.Texact`
+  (`transfer_filterAnglePlant_loading`), which `VSMLPF.lean` defines by its formula: this derives
+  it from the model.
 
 Family and connection conclusions.
 No family: the results are linearizations and transfer functions of the formal model (static
@@ -365,13 +366,6 @@ def filterFrequencyPlant (g : VSMLPF) (δ : ℝ) : Linear.Plant 3 1 :=
   rw [show (filterFrequencyPlant g δ).B = !![-1; 0; 0] from rfl, toLp_col3]
   exact hasDerivAt_filterFrequencyField_input g 0 (mk3 δ 0 g.P0)
 
-/-- The three-state synchronization transfer `H₃(s) = ω_c K/((s + ω_c)(M s² + D s) + ω_c K)`,
-`K = K₀ cos δ`. -/
-def filterTransferFn (g : VSMLPF) (δ : ℝ) (s : ℂ) : ℂ :=
-  (g.ωc : ℂ) * ((g.K0 * Real.cos δ : ℝ) : ℂ) /
-    ((s + (g.ωc : ℂ)) * ((g.M : ℂ) * s ^ 2 + (g.D : ℂ) * s) +
-      (g.ωc : ℂ) * ((g.K0 * Real.cos δ : ℝ) : ℂ))
-
 @[tmio M, powerlib_domain] private lemma filter_det (g : VSMLPF) {δ : ℝ} (hM : g.M ≠ 0)
     (s : ℂ) :
     (Linear.characteristicMatrix (g.jacobian δ) s).det =
@@ -385,38 +379,28 @@ def filterTransferFn (g : VSMLPF) (δ : ℝ) (s : ℂ) : ℂ :=
 /-- Grid angle to converter angle, three states: `Δθ/Δθ_g = H₃(s)` (`M ≠ 0`). -/
 @[tmio M, powerlib_domain] theorem transfer_filterAnglePlant (g : VSMLPF) {δ : ℝ}
     (hM : g.M ≠ 0) (s : ℂ) :
-    Linear.transfer (filterAnglePlant g δ) s = !![filterTransferFn g δ s] := by
+    Linear.transfer (filterAnglePlant g δ) s = !![g.angleTransfer δ s] := by
   have hM' : (g.M : ℂ) ≠ 0 := by exact_mod_cast hM
   rw [filterAnglePlant, Linear.transfer_eq_adjugate]
   simp only
   rw [filter_det g hM]
   ext i j; fin_cases i; fin_cases j
-  simp [filterTransferFn, Linear.complexify, Linear.characteristicMatrix,
+  simp [VSMLPF.angleTransfer, Linear.complexify, Linear.characteristicMatrix,
     VSMLPF.jacobian, Matrix.adjugate_fin_three, Matrix.mul_apply, Fin.sum_univ_three]
   field_simp
 
 /-- Grid frequency to converter frequency, three states: `Δω/Δω_g = H₃(s)`. -/
 @[tmio M, powerlib_domain] theorem transfer_filterFrequencyPlant (g : VSMLPF) {δ : ℝ}
     (hM : g.M ≠ 0) (s : ℂ) :
-    Linear.transfer (filterFrequencyPlant g δ) s = !![filterTransferFn g δ s] := by
+    Linear.transfer (filterFrequencyPlant g δ) s = !![g.angleTransfer δ s] := by
   have hM' : (g.M : ℂ) ≠ 0 := by exact_mod_cast hM
   rw [filterFrequencyPlant, Linear.transfer_eq_adjugate]
   simp only
   rw [filter_det g hM]
   ext i j; fin_cases i; fin_cases j
-  simp [filterTransferFn, Linear.complexify, Linear.characteristicMatrix,
+  simp [VSMLPF.angleTransfer, Linear.complexify, Linear.characteristicMatrix,
     VSMLPF.jacobian, Matrix.adjugate_fin_three, Matrix.mul_apply, Fin.sum_univ_three]
   field_simp
-
-/-- Unit DC gain `H₃(0) = 1` (`ω_c K ≠ 0`). -/
-@[tmio M, powerlib_domain] theorem filterTransferFn_zero (g : VSMLPF) {δ : ℝ}
-    (h : g.ωc * (g.K0 * Real.cos δ) ≠ 0) : filterTransferFn g δ 0 = 1 := by
-  have h' : (g.ωc : ℂ) * ((g.K0 * Real.cos δ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast h
-  unfold filterTransferFn
-  rw [show ((0 : ℂ) + (g.ωc : ℂ)) * ((g.M : ℂ) * 0 ^ 2 + (g.D : ℂ) * 0) +
-      (g.ωc : ℂ) * ((g.K0 * Real.cos δ : ℝ) : ℂ) = (g.ωc : ℂ) * ((g.K0 * Real.cos δ : ℝ) : ℂ) by
-    ring]
-  exact div_self h'
 
 /-- At the loading angle the derived three-state transfer is `VSMLPF.Texact`. -/
 @[tmio M, powerlib_domain] theorem transfer_filterAnglePlant_loading (g : VSMLPF) (hM : g.M ≠ 0)

@@ -52,18 +52,20 @@ and its strict-exit inequality `(M ω_c + D) ω² − 4A|ω|x − A ω_c x² ≥
 C. Conley, *Isolated Invariant Sets and the Morse Index* (1978), Ch. II.
 
 Results.
-* `Params3.setPointQP_le_balanced_rest`, `Params.setPointQP_le_balanced`: for `P_ref = c₀` and
-  every `ω_c > 0`, `V₃ ≤ 2D (U(δ_u) − U(δ_s))/σ_P² − D M J/(σ_P² ω_c)`,
+* `Params3.setPointQP_le_balanced_rest`: for `P_ref = c₀` and every `ω_c > 0`,
+  `V₃ ≤ 2D (U(δ_u) − U(δ_s))/σ_P² − D M J/(σ_P² ω_c)`,
   `J = Params3.balancedGain = 3 D w₀⁴/(64 A)`,
   `w₀ = Params3.balancedSpeed = min(A/(8D), π ω_c/12, √(π A/(48 M)))`.
-* `Params.setPointQP_lt_swingQP_balanced`: `V₃ < V₂ = Params.swingQP` for every `ω_c > 0`.
-* `Params3.setPointQP_le_fastFilter_rest`, `Params.setPointQP_le_fastFilter`: for
+* `Params.setPointQP_lt_swingQP_balanced`: `V₃ < V₂ = Params.swingQP` for every `ω_c > 0` (the
+  bound above at the set-point coordinates, `Params.setPointQP_lt_swingQP_of_le`).
+* `Params3.setPointQP_le_fastFilter_rest`: for
   `c₀ ≤ P_ref < c₀ + A` and `(M ω_c + D) ω_c ≥ 12 A`,
   `V₃ ≤ 2D (U(δ_u) − U(δ_s))/σ_P² − D M J/(σ_P² ω_c)`,
   `J = Params3.fastFilterGain = 9 D w₀⁴/(128 ΔU)`, `w₀ = Params3.fastFilterSpeed =
   min(f₀/(4D), L f₀ ω_c/(6 Z₀), √(L f₀/(24 M)))` (`f₀ = Params.escBandGap`,
   `L = π/2 − arcsin s`, `Z₀ = P_ref − c₀ + A + f₀`); `Params3.fastFilterGain_pos`.
-* `Params.setPointQP_lt_swingQP_fastFilter`: `V₃ < V₂` there, at every such set point.
+* `Params.setPointQP_lt_swingQP_fastFilter`: `V₃ < V₂` there, at every such set point
+  (`Params.setPointQP_lt_swingQP_of_le`).
 * `Params3.withPref` (the model with the set point moved to `P`),
   `Params3.exists_setPointQP_lt_swingQP_withPref`: for `P_ref = c₀` and every `ω_c > 0` there is
   `ε > 0` (not explicit) with `V₃ < V₂` for every moved set point `P ∈ [c₀, c₀ + ε)`.
@@ -4048,19 +4050,25 @@ namespace Params
 
 variable (p : Params)
 
-/-- **The power filter lowers the escape exponent at every bandwidth, quantitatively, for the
-balanced set point** (`P_ref = c₀`, `D > 0`, `σ_P ≠ 0`, every `ω_c > 0`): from the stable
-equilibrium `(δ_s, 0, P(δ_s))` to the saddle `(δ_u, 0, P(δ_u))`
-(`δ_s = α`, `δ_u = π + α`), `V₃ ≤ 2D (U(δ_u) − U(δ_s))/σ_P² − D M J/(σ_P² ω_c)` with the
-explicit `J = Params3.balancedGain > 0` (`Params3.setPointQP_le_balanced_rest`). -/
-@[tmio M, powerlib_domain] theorem setPointQP_le_balanced {σP : ℝ} (hσ : σP ≠ 0)
+/-- **`V₃ < V₂` for every bandwidth, balanced set point** (`P_ref = c₀`, `D > 0`, `σ_P ≠ 0`,
+every `ω_c > 0`): the three-state escape exponent from the stable equilibrium
+`(δ_s, 0, P(δ_s))` to the saddle `(δ_u, 0, P(δ_u))` (`δ_s = α`, `δ_u = π + α`, set-point noise)
+is at most `2D (U(δ_u) − U(δ_s))/σ_P² − D M J/(σ_P² ω_c)` with the explicit
+`J = Params3.balancedGain > 0` (`Params3.setPointQP_le_balanced_rest`), hence strictly below the
+two-state one `V₂ = Params.swingQP` (`setPointQP_lt_swingQP_of_le`). -/
+@[tmio M, powerlib_domain] theorem setPointQP_lt_swingQP_balanced {σP : ℝ} (hσ : σP ≠ 0)
     (hD : 0 < p.D) (hP : p.Pref = p.c0) {δs δu : ℝ}
     (hδs : δs = Real.arcsin ((p.Pref - p.c0) / p.A) + p.α)
     (hδu : δu = π - Real.arcsin ((p.Pref - p.c0) / p.A) + p.α) (ωc : ℝ) (hω : 0 < ωc) :
     (⟨p, ωc, hω⟩ : Params3).setPointQP σP ![δs, 0, p.c0 + p.A * Real.sin (δs - p.α)]
-        ![δu, 0, p.c0 + p.A * Real.sin (δu - p.α)] ≤
-      ENNReal.ofReal (2 * p.D * (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2 -
-        p.D * p.M * (⟨p, ωc, hω⟩ : Params3).balancedGain / (σP ^ 2 * ωc)) := by
+        ![δu, 0, p.c0 + p.A * Real.sin (δu - p.α)] < p.swingQP σP ![δs, 0] ![δu, 0] := by
+  have hA := p.A_pos; have hM := p.M_pos
+  have hg : 0 < p.D * p.M * (⟨p, ωc, hω⟩ : Params3).balancedGain / (σP ^ 2 * ωc) := by
+    have := (⟨p, ωc, hω⟩ : Params3).balancedGain_pos hD
+    have : 0 < σP ^ 2 := by positivity
+    positivity
+  refine p.setPointQP_lt_swingQP_of_le hσ hD hP.ge (by rw [hP]; linarith) hδs hδu ωc hω
+    (sub_lt_self _ hg) ?_
   have hs0 : Real.arcsin ((p.Pref - p.c0) / p.A) = 0 := by
     rw [hP, sub_self, zero_div, Real.arcsin_zero]
   have hs : δs = p.α := by rw [hδs, hs0, zero_add]
@@ -4074,53 +4082,25 @@ explicit `J = Params3.balancedGain > 0` (`Params3.setPointQP_le_balanced_rest`).
   rw [e1, e2, hpot, hs, hu]
   exact (⟨p, ωc, hω⟩ : Params3).setPointQP_le_balanced_rest hσ hD hP
 
-/-- **`V₃ < V₂` for every bandwidth, balanced set point** (`P_ref = c₀`, `D > 0`, `σ_P ≠ 0`,
-every `ω_c > 0`): the three-state escape exponent (stable equilibrium to saddle, set-point noise)
-is strictly below the two-state one `V₂ = Params.swingQP` (`setPointQP_le_balanced`,
-`swingQP_saddle_eq`). -/
-@[tmio M, powerlib_domain] theorem setPointQP_lt_swingQP_balanced {σP : ℝ} (hσ : σP ≠ 0)
-    (hD : 0 < p.D) (hP : p.Pref = p.c0) {δs δu : ℝ}
-    (hδs : δs = Real.arcsin ((p.Pref - p.c0) / p.A) + p.α)
-    (hδu : δu = π - Real.arcsin ((p.Pref - p.c0) / p.A) + p.α) (ωc : ℝ) (hω : 0 < ωc) :
-    (⟨p, ωc, hω⟩ : Params3).setPointQP σP ![δs, 0, p.c0 + p.A * Real.sin (δs - p.α)]
-        ![δu, 0, p.c0 + p.A * Real.sin (δu - p.α)] < p.swingQP σP ![δs, 0] ![δu, 0] := by
-  have hA := p.A_pos; have hM := p.M_pos
-  have h := p.setPointQP_le_balanced hσ hD hP hδs hδu ωc hω
-  have hV : p.swingQP σP ![δs, 0] ![δu, 0] =
-      ENNReal.ofReal (2 * p.D * (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2) := by
-    have := p.swingQP_saddle_eq hσ hD hP.ge (by rw [hP]; linarith)
-    rw [hδs, hδu]
-    simpa only [add_sub_cancel_right] using this
-  rw [hV]
-  have hg : 0 < (⟨p, ωc, hω⟩ : Params3).balancedGain :=
-    (⟨p, ωc, hω⟩ : Params3).balancedGain_pos hD
-  have hs0 : Real.arcsin ((p.Pref - p.c0) / p.A) = 0 := by
-    rw [hP, sub_self, zero_div, Real.arcsin_zero]
-  have hpot : p.potential (δu - p.α) - p.potential (δs - p.α) = 2 * p.A := by
-    rw [hδs, hδu, hs0, sub_zero, zero_add, show π + p.α - p.α = π by ring, sub_self]
-    simp [Params.potential, Params.toSM, hP]; ring
-  have hσ2 : 0 < σP ^ 2 := by positivity
-  refine h.trans_lt (ENNReal.ofReal_lt_ofReal_iff'.mpr ⟨?_, ?_⟩)
-  · have : 0 < p.D * p.M * (⟨p, ωc, hω⟩ : Params3).balancedGain / (σP ^ 2 * ωc) := by
-      positivity
-    linarith
-  · rw [hpot]; positivity
-
-/-- **A fast filter lowers the escape exponent at every set point, quantitatively**
-(`D > 0`, `σ_P ≠ 0`, `c₀ ≤ P_ref < c₀ + A`, `(M ω_c + D) ω_c ≥ 12 A`): from the stable
-equilibrium `(δ_s, 0, P(δ_s))` to the saddle `(δ_u, 0, P(δ_u))`,
-`V₃ ≤ 2D (U(δ_u) − U(δ_s))/σ_P² − D M J/(σ_P² ω_c)` with the explicit
-`J = Params3.fastFilterGain > 0` (`Params3.setPointQP_le_fastFilter_rest`). -/
-@[tmio M, powerlib_domain] theorem setPointQP_le_fastFilter {σP : ℝ} (hσ : σP ≠ 0)
+/-- **`V₃ < V₂` at every set point for a fast filter** (`D > 0`, `σ_P ≠ 0`,
+`c₀ ≤ P_ref < c₀ + A`, `(M ω_c + D) ω_c ≥ 12 A`): the three-state escape exponent from the stable
+equilibrium `(δ_s, 0, P(δ_s))` to the saddle `(δ_u, 0, P(δ_u))` (set-point noise) is at most
+`2D (U(δ_u) − U(δ_s))/σ_P² − D M J/(σ_P² ω_c)` with the explicit
+`J = Params3.fastFilterGain > 0` (`Params3.setPointQP_le_fastFilter_rest`), hence strictly below
+the two-state one `V₂ = Params.swingQP` (`setPointQP_lt_swingQP_of_le`). -/
+@[tmio M, powerlib_domain] theorem setPointQP_lt_swingQP_fastFilter {σP : ℝ} (hσ : σP ≠ 0)
     (hD : 0 < p.D) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {δs δu : ℝ}
     (hδs : δs = Real.arcsin ((p.Pref - p.c0) / p.A) + p.α)
     (hδu : δu = π - Real.arcsin ((p.Pref - p.c0) / p.A) + p.α) (ωc : ℝ) (hω : 0 < ωc)
     (hΛ : 12 * p.A ≤ (p.M * ωc + p.D) * ωc) :
     (⟨p, ωc, hω⟩ : Params3).setPointQP σP ![δs, 0, p.c0 + p.A * Real.sin (δs - p.α)]
-        ![δu, 0, p.c0 + p.A * Real.sin (δu - p.α)] ≤
-      ENNReal.ofReal (2 * p.D * (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2 -
-        p.D * p.M * (⟨p, ωc, hω⟩ : Params3).fastFilterGain / (σP ^ 2 * ωc)) := by
-  have hA := p.A_pos
+        ![δu, 0, p.c0 + p.A * Real.sin (δu - p.α)] < p.swingQP σP ![δs, 0] ![δu, 0] := by
+  have hA := p.A_pos; have hM := p.M_pos
+  have hg : 0 < p.D * p.M * (⟨p, ωc, hω⟩ : Params3).fastFilterGain / (σP ^ 2 * ωc) := by
+    have := (⟨p, ωc, hω⟩ : Params3).fastFilterGain_pos hD h0 h1
+    have : 0 < σP ^ 2 := by positivity
+    positivity
+  refine p.setPointQP_lt_swingQP_of_le hσ hD h0 h1 hδs hδu ωc hω (sub_lt_self _ hg) ?_
   have hs1 : (p.Pref - p.c0) / p.A < 1 := by rw [div_lt_one hA]; linarith
   have hsin : p.A * Real.sin (Real.arcsin ((p.Pref - p.c0) / p.A)) = p.Pref - p.c0 := by
     rw [Real.sin_arcsin (by rw [le_div_iff₀ hA]; linarith) hs1.le]; field_simp
@@ -4132,37 +4112,6 @@ equilibrium `(δ_s, 0, P(δ_s))` to the saddle `(δ_u, 0, P(δ_u))`,
     rw [hδs, hδu]; simp only [add_sub_cancel_right, escBarrier]
   rw [e1, e2, hpot, hδs, hδu]
   exact (⟨p, ωc, hω⟩ : Params3).setPointQP_le_fastFilter_rest hσ hD h0 h1 hΛ
-
-/-- **`V₃ < V₂` at every set point for a fast filter** (`D > 0`, `σ_P ≠ 0`,
-`c₀ ≤ P_ref < c₀ + A`, `(M ω_c + D) ω_c ≥ 12 A`): the three-state escape exponent (stable
-equilibrium to saddle, set-point noise) is strictly below the two-state one `V₂ = Params.swingQP`
-(`setPointQP_le_fastFilter`, `swingQP_saddle_eq`). -/
-@[tmio M, powerlib_domain] theorem setPointQP_lt_swingQP_fastFilter {σP : ℝ} (hσ : σP ≠ 0)
-    (hD : 0 < p.D) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {δs δu : ℝ}
-    (hδs : δs = Real.arcsin ((p.Pref - p.c0) / p.A) + p.α)
-    (hδu : δu = π - Real.arcsin ((p.Pref - p.c0) / p.A) + p.α) (ωc : ℝ) (hω : 0 < ωc)
-    (hΛ : 12 * p.A ≤ (p.M * ωc + p.D) * ωc) :
-    (⟨p, ωc, hω⟩ : Params3).setPointQP σP ![δs, 0, p.c0 + p.A * Real.sin (δs - p.α)]
-        ![δu, 0, p.c0 + p.A * Real.sin (δu - p.α)] < p.swingQP σP ![δs, 0] ![δu, 0] := by
-  have hM := p.M_pos
-  have h := p.setPointQP_le_fastFilter hσ hD h0 h1 hδs hδu ωc hω hΛ
-  have hV : p.swingQP σP ![δs, 0] ![δu, 0] =
-      ENNReal.ofReal (2 * p.D * (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2) := by
-    have := p.swingQP_saddle_eq hσ hD h0 h1
-    rw [hδs, hδu]
-    simpa only [add_sub_cancel_right] using this
-  rw [hV]
-  have hg : 0 < (⟨p, ωc, hω⟩ : Params3).fastFilterGain :=
-    (⟨p, ωc, hω⟩ : Params3).fastFilterGain_pos hD h0 h1
-  have hpot : p.potential (δu - p.α) - p.potential (δs - p.α) = p.escBarrier := by
-    rw [hδs, hδu]; simp only [add_sub_cancel_right, escBarrier]
-  have hΔ := p.escBarrier_pos h0 h1
-  have hσ2 : 0 < σP ^ 2 := by positivity
-  refine h.trans_lt (ENNReal.ofReal_lt_ofReal_iff'.mpr ⟨?_, ?_⟩)
-  · have : 0 < p.D * p.M * (⟨p, ωc, hω⟩ : Params3).fastFilterGain / (σP ^ 2 * ωc) := by
-      positivity
-    linarith
-  · rw [hpot]; positivity
 
 end Params
 

@@ -47,7 +47,8 @@ Results.
   `w_{p_m δ} = −m_p ω₁ ω_m K/D'(λ)` (`DroopCore.weight_eq`) are those of the core with the shortcut
   coefficient `K_d`.
 * `forced_eq` — the forced response `z_δ = m_p ω₁ ω_m (K + jω(P₀/ω_b − K_d))/D(jω)`
-  (`DroopCore.forced` with the rate coefficient `K_d − P₀/ω_b`); `contribution_eq_zero`.
+  (`DroopCore.forced` with the rate coefficient `K_d − P₀/ω_b`); `modMatrix` has only the entries
+  `(p_m, δ)` and `(p_m, p_f)`, so only `Γ_{p_m δ}` and `Γ_{p_m p_f}` can be nonzero (Lemma 1).
 * `pump_eq` — exactly `g = ρ_eff · w_{p_m δ}` with
   `ρ_eff = (P₂/K)(z_δ − 1) − jω/ω_b − (κ_d/K)(jω + λ̄)(z_δ − 1)` (`effRatio`), i.e.
   `ρ_eff = S[−P₂/K + (κ_d/K)(jω + λ̄)] − jω/ω_b`, `S = 1 − z_δ` (`effRatio_eq`).
@@ -267,13 +268,6 @@ with the rate coefficient `b = K_d − P₀/ω_b`, i.e.
   ring
 
 /-! ## The pump coefficient and the effective ratio -/
-
-/-- Lemma 1: only `Γ_{p_m δ}` and `Γ_{p_m p_f}` can be nonzero. -/
-@[tmio M, powerlib_domain] theorem contribution_eq_zero (P2 K κ ω : ℝ) (z u r : Fin 3 → ℂ)
-    {i k : Fin 3} (h : ¬ ((i = 1 ∧ k = 0) ∨ (i = 1 ∧ k = 2))) :
-    ParametricResonance.Element.contribution (d.modMatrix P2 K κ ω z) u r i k = 0 := by
-  fin_cases i <;> fin_cases k <;> simp at h ⊢ <;>
-    simp [ParametricResonance.Element.contribution, modMatrix]
 
 /-- The effective ratio `ρ_eff = (P₂/K)(z_δ − 1) − jω/ω_b − (κ_d/K)(jω + λ̄)(z_δ − 1)`. -/
 def effRatio (P2 K κ ω : ℝ) (lam zδ : ℂ) : ℂ :=

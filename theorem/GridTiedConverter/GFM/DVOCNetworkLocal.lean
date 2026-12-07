@@ -46,7 +46,8 @@ Family and connection conclusions.
 * `chain_le_semantics` (soundness: linearization and its instability form),
   `mem_den_locallyExponentiallyStable_iff` and `exact_locallyExponentiallyStable` (exact, by
   converse linearization), `mem_den_locallyExponentiallyStable_of_dissipative`,
-  `mem_den_locallyExponentiallyStable_of_condition` (Colombino et al. Condition 1 with consistent
+  `mem_den_locallyExponentiallyStable_of_condition` (Colombino et al. Condition 1,
+  `DVOC.Condition1` with the connectivity bound `DVOC.ConnectivityBound`, with consistent
   set-points), `twoUnequal_mem_den_locallyExponentiallyStable` (two units with `v* = (1, 2)`: local
   exponential stability where Condition 1 fails for every gain).
 * The local exponential stability of the reduced field is the transversal (orbital) exponential
@@ -802,10 +803,8 @@ symmetric weights, angles within `[0, π/2]` of a reference unit and (29) with `
     (hpf : x.net.PowerFlow x.θ) (r : Fin (n + 1))
     (hθ : ∀ k, 0 ≤ x.θ k - x.θ r ∧ x.θ k - x.θ r ≤ Real.pi / 2) {vmin vmax lam : ℝ}
     (hb : (∀ k, vmin ≤ x.net.vstar k ∧ x.net.vstar k ≤ vmax) ∧ 0 < vmin ∧ 0 ≤ lam)
-    (hlam : ∀ y : Fin (n + 1) → ℝ, lam * ∑ k, (y k - (∑ j, y j) / Fintype.card (Fin (n + 1))) ^ 2 ≤
-      (∑ j, ∑ k, x.net.w j k * (y j - y k) ^ 2) / 2) (hη : 0 < x.net.η) (hα : 0 < x.net.α)
-    (hcond : ∀ k, ∑ j, x.net.w j k * (1 - x.net.vstar j / x.net.vstar k *
-      Real.cos (x.θ j - x.θ k)) + x.net.α / x.net.η < vmin ^ 2 / vmax ^ 2 * lam / 2) :
+    (hlam : x.net.ConnectivityBound lam) (hη : 0 < x.net.η) (hα : 0 < x.net.α)
+    (hcond : x.net.Condition1 x.θ vmin vmax lam) :
     connection% (x ∈ family.den (.flow .locallyExponentiallyStable)) := by
   obtain ⟨μ, hμ, hd⟩ := dissipative_of_condition hv hw r hθ (fun k => (hb.1 k).1)
     (fun k => (hb.1 k).2) hb.2.1 hb.2.2 hlam hη hcond

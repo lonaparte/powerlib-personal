@@ -30,7 +30,6 @@ Results.
   `productMax p q K A B`.
 * `isGreatest_productMax`: for `p, q > 0`, `K, A, B ≥ 0`, `productMax p q K A B` is the greatest
   element of the image of the feasible set under `(a, b) ↦ a · b`.
-* `productMax_nonneg`: for `p, q > 0`, `K, A, B ≥ 0`, `0 ≤ productMax p q K A B`.
 -/
 
 noncomputable section
@@ -140,10 +139,5 @@ def productMax (p q K A B : ℝ) : ℝ :=
   refine ⟨⟨x, hx, hxeq⟩, ?_⟩
   rintro _ ⟨y, ⟨hy1, hy2, hy3, hy4, hy5⟩, rfl⟩
   exact mul_le_productMax hp hq hy1 hy2 hy3 hy4 hy5
-
-/-- The largest product is nonnegative. -/
-@[tmio T, powerlib_foundation] theorem productMax_nonneg {p q K A B : ℝ} (hp : 0 < p)
-    (hq : 0 < q) (hK : 0 ≤ K) (hA : 0 ≤ A) (hB : 0 ≤ B) : 0 ≤ productMax p q K A B := by
-  simpa using mul_le_productMax hp hq le_rfl hA le_rfl hB (by simpa using hK)
 
 end powerlib.SpecialFunctions

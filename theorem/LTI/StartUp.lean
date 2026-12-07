@@ -33,16 +33,19 @@ Corrections and sharpenings.
   (`natural_increment`), the form `A(e^{σT} − 1)e^{(i−1)σT}` of the report.
 
 Results.
-* `peakToPeak`, `peakToPeak_shift`, `peakToPeak_period` — if `x(t + T) = q x(t)`, `q ≥ 0`, the
-  peak-to-peak value over a window shifted by `T` is `q` times the original; over the `i`-th
-  period it is `qⁱ X₀`.
+* `peakToPeak`, `peakToPeak_shift_of_ge`, `peakToPeak_shift`, `peakToPeak_period` — if
+  `x(t + T) = q x(t)` for `t ≥ t₀`, the peak-to-peak value over a window `[a, b]`, `a ≥ t₀`,
+  shifted by `T` is `|q|` times the original (a natural start-up and a Floquet mode,
+  `ParametricResonance.Signature.peakToPeak_floquet_period`, are instances); for `q ≥ 0` on all of
+  `ℝ`, over the `i`-th period it is `qⁱ X₀`.
 * `natural_eq_dampedResp`, `natural_eq_amplitude_phase`, `natural_shift` — every natural
   solution is the damped response `LTI.dampedResp` (uniqueness of solutions of the 2×2 companion
   system, `LTI.hasDerivAt_osc2`), i.e. `A e^{σt} sin(ω_d t + φ)` (3-2), and satisfies the exact
   period law `x(t + T) = e^{σT} x(t)`, `T = 2π/ω_d` (`LTI.dampedResp_add_half_period` twice).
-* `natural_peakToPeak_succ`, `natural_peakToPeak`, `natural_peakToPeak_pos`, `natural_increment`,
-  `natural_increment_pos`, `natural_log_increment` — Step 1: `X_{i+1} = e^{σT} X_i` exactly, so
-  `X_i = e^{iσT} X₀`; `X₀ > 0` for a nonzero solution;
+* `natural_peakToPeak`, `natural_peakToPeak_pos`, `natural_increment`, `natural_increment_pos`,
+  `natural_log_increment` — Step 1: `X_{i+1} = e^{σT} X_i` exactly (`peakToPeak_shift` with
+  `natural_shift`), so `X_i = e^{iσT} X₀ = E(iT)` (the natural envelope (3-3) with `A = X₀`,
+  `B = 0`); `X₀ > 0` for a nonzero solution;
   `Y_i = X₀(e^{σT} − 1)e^{(i−1)σT}`, and for `σ > 0`: `Y_i > 0`,
   `ln Y_i = ln(X₀(e^{σT} − 1)) + (i − 1)σT`.
 * `exists_steadyState`, `forced_startUp`, `forced_startUp_of_sin`, `forced_startUp_error` — a
@@ -52,7 +55,7 @@ Results.
 * `envelope`, `envelope_increment`, `envelope_increment_pos`, `log_envelope_increment` — for
   `E(t) = A e^{σt} + B`: `E(iT) − E((i−1)T) = A(e^{σT} − 1)e^{(i−1)σT}`; positive, with logarithm
   affine in `i` of slope `σT`, both for the natural envelope (3-3) (`A > 0`, `B = 0`, `σ > 0`) and
-  the forced envelope (3-5) (`A = −A₃ < 0`, `B = A₃`, `σ < 0`); `natural_peakToPeak_eq_envelope`.
+  the forced envelope (3-5) (`A = −A₃ < 0`, `B = A₃`, `σ < 0`).
 * `olsSlope`, `olsSlope_affine`, `sum_sq_sub_expect_pos` — the least-squares slope
   `Σ(uᵢ − ū)(zᵢ − z̄)/Σ(uᵢ − ū)²` (means `Finset.expect`) of data `zᵢ = z₀ + S uᵢ` is `S`; the
   abscissae `1, …, N` (`N ≥ 2`) have positive spread.
@@ -75,24 +78,38 @@ open scoped Pointwise
 /-- Peak-to-peak value of `x` over `[a, b]`: `sup x − inf x`. -/
 def peakToPeak (x : ℝ → ℝ) (a b : ℝ) : ℝ := sSup (x '' Icc a b) - sInf (x '' Icc a b)
 
-/-- A shift law `x(t + T) = q x(t)`, `q ≥ 0`, scales the peak-to-peak value of a shifted window
-by `q`. -/
-@[tmio T, powerlib_foundation] theorem peakToPeak_shift {x : ℝ → ℝ} {T q : ℝ} (hq : 0 ≤ q)
-    (hx : ∀ t, x (t + T) = q * x t) (a b : ℝ) :
-    peakToPeak x (a + T) (b + T) = q * peakToPeak x a b := by
+/-- **Peak-to-peak values under a shift law.** If `x(t + T) = q x(t)` for all `t ≥ t₀` (`q` of
+either sign), the peak-to-peak value over a window `[a, b]` with `a ≥ t₀`, shifted by `T`, is
+`|q|` times the original. -/
+@[tmio T, powerlib_foundation] theorem peakToPeak_shift_of_ge {x : ℝ → ℝ} {T q t₀ : ℝ}
+    (hx : ∀ t, t₀ ≤ t → x (t + T) = q * x t) {a b : ℝ} (ha : t₀ ≤ a) :
+    peakToPeak x (a + T) (b + T) = |q| * peakToPeak x a b := by
   have himg : x '' Icc (a + T) (b + T) = q • (x '' Icc a b) := by
     ext y
     rw [Set.mem_smul_set]
     constructor
     · rintro ⟨t, ht, rfl⟩
       refine ⟨x (t - T), ⟨t - T, ⟨by linarith [ht.1], by linarith [ht.2]⟩, rfl⟩, ?_⟩
-      have := hx (t - T)
+      have := hx (t - T) (by linarith [ht.1])
       rw [sub_add_cancel] at this
       rw [this, smul_eq_mul]
     · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
-      exact ⟨t + T, ⟨by linarith [ht.1], by linarith [ht.2]⟩, by rw [hx t, smul_eq_mul]⟩
-  rw [peakToPeak, peakToPeak, himg, Real.sSup_smul_of_nonneg hq, Real.sInf_smul_of_nonneg hq,
-    smul_eq_mul, smul_eq_mul, mul_sub]
+      exact ⟨t + T, ⟨by linarith [ht.1], by linarith [ht.2]⟩, by
+        rw [hx t (ha.trans ht.1), smul_eq_mul]⟩
+  rw [peakToPeak, peakToPeak, himg]
+  rcases le_or_gt 0 q with hq | hq
+  · rw [Real.sSup_smul_of_nonneg hq, Real.sInf_smul_of_nonneg hq, smul_eq_mul, smul_eq_mul,
+      abs_of_nonneg hq, mul_sub]
+  · rw [Real.sSup_smul_of_nonpos hq.le, Real.sInf_smul_of_nonpos hq.le, smul_eq_mul, smul_eq_mul,
+      abs_of_neg hq]
+    ring
+
+/-- A shift law `x(t + T) = q x(t)` on all of `ℝ`, `q ≥ 0`, scales the peak-to-peak value of every
+shifted window by `q` (`peakToPeak_shift_of_ge`). -/
+@[tmio T, powerlib_foundation] theorem peakToPeak_shift {x : ℝ → ℝ} {T q : ℝ} (hq : 0 ≤ q)
+    (hx : ∀ t, x (t + T) = q * x t) (a b : ℝ) :
+    peakToPeak x (a + T) (b + T) = q * peakToPeak x a b := by
+  rw [peakToPeak_shift_of_ge (t₀ := a) (fun t _ => hx t) le_rfl, abs_of_nonneg hq]
 
 /-- Over the `i`-th period `[iT, (i+1)T]` the peak-to-peak value is `qⁱ X₀`. -/
 @[tmio T, powerlib_foundation] theorem peakToPeak_period {x : ℝ → ℝ} {T q : ℝ} (hq : 0 ≤ q)
@@ -209,21 +226,6 @@ solution. -/
       Real.exp (i * (σ * (2 * Real.pi / ωd))) * peakToPeak x 0 (2 * Real.pi / ωd) := by
   rw [peakToPeak_period (Real.exp_pos _).le (natural_shift hm hσ hωd hωd0 hx hv heq) i,
     ← Real.exp_nat_mul]
-
-/-- Successive periods of a natural start-up: `X_{i+1} = e^{σT} X_i` exactly, `T = 2π/ω_d`. -/
-@[tmio T, powerlib_foundation] theorem natural_peakToPeak_succ (hm : m ≠ 0)
-    (hσ : σ = -(c / (2 * m))) (hωd : ωd ^ 2 = k / m - σ ^ 2) (hωd0 : ωd ≠ 0)
-    {x v a : ℝ → ℝ} (hx : ∀ t, HasDerivAt x (v t) t) (hv : ∀ t, HasDerivAt v (a t) t)
-    (heq : ∀ t, m * a t + c * v t + k * x t = 0) (i : ℕ) :
-    peakToPeak x ((i + 1) * (2 * Real.pi / ωd)) ((i + 2) * (2 * Real.pi / ωd)) =
-      Real.exp (σ * (2 * Real.pi / ωd)) *
-        peakToPeak x (i * (2 * Real.pi / ωd)) ((i + 1) * (2 * Real.pi / ωd)) := by
-  have h := peakToPeak_shift (Real.exp_pos _).le (natural_shift hm hσ hωd hωd0 hx hv heq)
-    (i * (2 * Real.pi / ωd)) ((i + 1) * (2 * Real.pi / ωd))
-  rw [show (i : ℝ) * (2 * Real.pi / ωd) + 2 * Real.pi / ωd = (i + 1) * (2 * Real.pi / ωd) by ring,
-    show ((i : ℝ) + 1) * (2 * Real.pi / ωd) + 2 * Real.pi / ωd = (i + 2) * (2 * Real.pi / ωd) by
-      ring] at h
-  exact h
 
 /-- The first-period peak-to-peak value of a nonzero natural solution is positive. -/
 @[tmio T, powerlib_foundation] theorem natural_peakToPeak_pos (hm : m ≠ 0)
@@ -475,18 +477,6 @@ envelope (`A < 0`, `σ < 0`), whatever `B`. -/
   rw [envelope_increment] at hpos
   simp only [Nat.cast_one, sub_self, zero_mul, Real.exp_zero, mul_one] at hpos
   rw [envelope_increment, Real.log_mul hpos.ne' (Real.exp_pos _).ne', Real.log_exp]
-
-/-- The peak-to-peak values of a natural start-up follow the natural envelope (3-3):
-`X_i = E(iT)` with `A = X₀`, `B = 0`. -/
-@[tmio T, powerlib_foundation] theorem natural_peakToPeak_eq_envelope {m c k σ ωd : ℝ}
-    (hm : m ≠ 0) (hσ : σ = -(c / (2 * m))) (hωd : ωd ^ 2 = k / m - σ ^ 2) (hωd0 : ωd ≠ 0)
-    {x v a : ℝ → ℝ} (hx : ∀ t, HasDerivAt x (v t) t) (hv : ∀ t, HasDerivAt v (a t) t)
-    (heq : ∀ t, m * a t + c * v t + k * x t = 0) (i : ℕ) :
-    peakToPeak x (i * (2 * Real.pi / ωd)) ((i + 1) * (2 * Real.pi / ωd)) =
-      envelope (peakToPeak x 0 (2 * Real.pi / ωd)) 0 σ (i * (2 * Real.pi / ωd)) := by
-  rw [natural_peakToPeak hm hσ hωd hωd0 hx hv heq, envelope, add_zero,
-    show σ * (i * (2 * Real.pi / ωd)) = i * (σ * (2 * Real.pi / ωd)) by ring]
-  ring
 
 /-! ## Least-squares slope -/
 

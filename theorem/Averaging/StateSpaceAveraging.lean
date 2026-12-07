@@ -1,4 +1,5 @@
 import theorem.Periodic.Transition
+import theorem.LinearAlgebra.PowerDifference
 import Mathlib.Analysis.ODE.Gronwall
 
 /-! # Middlebrook–Ćuk state-space averaging: the switched model stays `O(T_sw)` close
@@ -39,7 +40,8 @@ Results.
   `‖e^{sX}‖ ≤ e^{‖X‖s}`, `‖e^{sX} − 1‖ ≤ ‖X‖ s e^{‖X‖s}` (Grönwall / mean value).
 * `periodMap_sub_exp_le` — one period of the switched system versus the averaged one,
   `‖e^{(1−d)TA₂} e^{dTA₁} − e^{TĀ}‖ ≤ c T²` for `0 ≤ T ≤ 1` (first-order agreement).
-* `norm_pow_sub_pow_le` — `‖M^k − P^k‖ ≤ k B^k ‖M − P‖` when `‖M‖, ‖P‖ ≤ B`, `B ≥ 1`.
+* `norm_pow_sub_pow_le` — `‖M^k − P^k‖ ≤ k B^k ‖M − P‖` when `‖M‖, ‖P‖ ≤ B`, `B ≥ 1` (from
+  `LinearAlgebra.norm_pow_sub_pow_le`).
 * `switched_sample` — every switched trajectory satisfies
   `x(kT) = (e^{(1−d)TA₂} e^{dTA₁})^k x(0)` (uniqueness of linear ODE solutions on each
   subinterval).
@@ -109,35 +111,14 @@ def periodMap (d T : ℝ) (A₁ A₂ : 𝔸) : 𝔸 :=
   NormedSpace.exp (((1 - d) * T) • A₂) * NormedSpace.exp ((d * T) • A₁)
 
 omit [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸] in
-/-- Telescoping: `‖M^k − P^k‖ ≤ k B^k ‖M − P‖` if `‖M‖, ‖P‖ ≤ B` and `1 ≤ B`. -/
+/-- Telescoping: `‖M^k − P^k‖ ≤ k B^k ‖M − P‖` if `‖M‖, ‖P‖ ≤ B` and `1 ≤ B` (the generic
+`LinearAlgebra.norm_pow_sub_pow_le` with `B^{k−1} ≤ B^k`). -/
 @[tmio T, powerlib_foundation] theorem norm_pow_sub_pow_le {M P : 𝔸} {B : ℝ} (hB : 1 ≤ B)
     (hM : ‖M‖ ≤ B) (hP : ‖P‖ ≤ B) (k : ℕ) :
-    ‖M ^ k - P ^ k‖ ≤ k * B ^ k * ‖M - P‖ := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hdecomp : M ^ (k + 1) - P ^ (k + 1) = M * (M ^ k - P ^ k) + (M - P) * P ^ k := by
-      rw [pow_succ', pow_succ']; noncomm_ring
-    have hPk : ‖P ^ k‖ ≤ B ^ k := (norm_pow_le P k).trans (pow_le_pow_left₀ (norm_nonneg _) hP k)
-    have hB0 : 0 ≤ B := by linarith
-    have hBk : B ^ k ≤ B ^ (k + 1) := pow_le_pow_right₀ hB (Nat.le_succ k)
-    rw [hdecomp]
-    calc ‖M * (M ^ k - P ^ k) + (M - P) * P ^ k‖
-        ≤ ‖M‖ * ‖M ^ k - P ^ k‖ + ‖M - P‖ * ‖P ^ k‖ :=
-          (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_le _ _))
-      _ ≤ B * (k * B ^ k * ‖M - P‖) + ‖M - P‖ * B ^ k := by
-          apply add_le_add
-          · exact mul_le_mul hM ih (norm_nonneg _) hB0
-          · exact mul_le_mul_of_nonneg_left hPk (norm_nonneg _)
-      _ ≤ ((k + 1 : ℕ) : ℝ) * B ^ (k + 1) * ‖M - P‖ := by
-          push_cast
-          have := norm_nonneg (M - P)
-          rw [pow_succ]
-          have h2 : ‖M - P‖ * B ^ k ≤ ‖M - P‖ * (B ^ k * B) :=
-            mul_le_mul_of_nonneg_left (by rw [← pow_succ]; exact hBk) this
-          have e : ((k : ℝ) + 1) * (B ^ k * B) * ‖M - P‖ =
-              B * (k * B ^ k * ‖M - P‖) + ‖M - P‖ * (B ^ k * B) := by ring
-          rw [e]; linarith
+    ‖M ^ k - P ^ k‖ ≤ k * B ^ k * ‖M - P‖ :=
+  (LinearAlgebra.norm_pow_sub_pow_le hM hP k).trans <| mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hB (Nat.sub_le k 1)) k.cast_nonneg)
+    (norm_nonneg _)
 
 /-- One period: `‖e^{(1−d)TA₂} e^{dTA₁} − e^{TĀ}‖ ≤ c T²` for `0 ≤ T ≤ 1`. -/
 @[tmio T, powerlib_foundation] theorem periodMap_sub_exp_le {d : ℝ} (hd0 : 0 ≤ d) (hd1 : d ≤ 1)

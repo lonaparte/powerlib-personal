@@ -7,7 +7,7 @@ For the damped oscillator `ẍ + 2cẋ + k(t)x = 0` whose stiffness is `k₁` on
 the exact centre of the principal tongue is the period with `θ₁ + θ₂ = π`,
 `θ₁ = ν₁δT`, `θ₂ = ν₂(1 − δ)T`, `ν_i² = k_i − c²`, i.e. the pump frequency
 `ω = 2π/T = 2(δν₁ + (1 − δ)ν₂)`. The averaged (L2) model of the same wave
-(`DutyCycle.averagedMatrix_dutyWave`) is the 2:1 slow flow with damping `c`, pump
+(`SquareWave.averagedMatrix_dutyWave`) is the 2:1 slow flow with damping `c`, pump
 `|g| = (k₁ − k₂)|sin πδ|/(πω)` and detuning `Δ = (ω²/4 − (δk₁ + (1 − δ)k₂))/ω`. At the exact
 centre this detuning is, identically,
 `ωΔ = −(c² + δ(1 − δ)(ν₁ − ν₂)²)`,
@@ -21,18 +21,18 @@ stiffness `ω₀²`, `c = ξω₀`) this gives the explicit L2 band at the centr
 * L2 unstable if `2πξ + π(ξ² + δ(1 − δ)(ε + ε')²) < (ε + ε')|sin πδ|`;
 * L2 Hurwitz if `(ε + ε')|sin πδ| < 2πξ(1 − ξ² − δ(1 − δ)(ε + ε')²)`;
 both sides are `2πξ(1 + O(ξ + ε))`: the L2 threshold on the jump at the exact centre is
-`(ε + ε')|sin πδ| = 2πξ(1 + O(ξ + ε))`, the value `DutyCycle.averaged_centre_threshold` has at
-`ω = 2ω₀`. Combined with the exact cone `DutyCycle.centre_threshold_ratio` this is the duty-`δ`
-analogue of `SquareWave.centre_levels_agree`: for every `η > 0` and all small `ξ`, `ε`, the
+`(ε + ε')|sin πδ| = 2πξ(1 + O(ξ + ε))`, the value `SquareWave.duty_averaged_centre_threshold` has
+at `ω = 2ω₀`. Combined with the exact cone `SquareWave.duty_centre_threshold_ratio` this is the
+duty-`δ` analogue of `SquareWave.centre_levels_agree`: for every `η > 0` and all small `ξ`, `ε`, the
 exact (L1) and averaged (L2) verdicts at the exact centre agree outside the cone
 `|(ε + ε') sin πδ − 2πξ| ≤ ηξ`. As a function of the damping, the exact centre threshold
 `ε_c(ξ; δ)` (infimum of the unstable depths along the centre-following family, zero mean, unit
-`ω₀`) satisfies `ε_c(ξ; δ)/ξ → 2π(1 − δ)/sin(πδ)` as `ξ → 0⁺` (`π` at `δ = 1/2`, the value of
-`CentreThreshold.tendsto_centreThreshold_div`).
+`ω₀`) satisfies `ε_c(ξ; δ)/ξ → 2π(1 − δ)/sin(πδ)` as `ξ → 0⁺` (`π` at `δ = 1/2`,
+`DutyCycleThresholdExplicit.tendsto_centreThreshold_div`).
 
 Scope.
 * The scalar oscillator in the state `(x, ẋ)` with the duty-`δ` square-wave stiffness of
-  `DutyCycle.dutyWave` (`k₁ = ω₀²(1 + ε)` on `[nT, nT + δT)`, `k₂ = ω₀²(1 − ε')` on the rest),
+  `SquareWave.dutyWave` (`k₁ = ω₀²(1 + ε)` on `[nT, nT + δT)`, `k₂ = ω₀²(1 − ε')` on the rest),
   constant damping `c = ξω₀`, continuous time; L1 is `DutyCycle.dutyMonodromy` (a multiplier of
   modulus `> 1`, or `LTI.SchurStable`), L2 is `SquareWave.averagedMatrix` at the pump frequency
   `ω = 2π/T` of the same period (an exponent with positive real part, or
@@ -43,17 +43,15 @@ Scope.
   a fixed `δ ∈ (0, 1)` and small `ξ`, `ε` (existential bound `ρ`).
 * `dutyCentreThreshold δ ξ` is a real-valued function (an infimum over depths, unit `ω₀`,
   centre-following period `T = π/(δν₁ + (1 − δ)ν₂)`); its band and limit are proved for small
-  `ξ` from the cone alone. Unlike `CentreThreshold.centre_unstable_iff_threshold` for `δ = 1/2`,
-  no monotonicity in the depth (instability exactly above `ε_c`) is claimed here; it is proved in
-  `theorem/ParametricResonance/DutyCycleThreshold.lean` (`duty_unstable_iff_threshold`).
+  `ξ` from the cone alone. No monotonicity in the depth (instability exactly above `ε_c`) is
+  claimed here; it is proved in `theorem/ParametricResonance/DutyCycleThresholdExplicit.lean`
+  (`duty_unstable_iff_threshold_explicit`).
 * Generic mathematics; no model family.
 
 Source: the duty-cycle model, its exact centre criterion and cone
-`DutyCycle.centre_threshold_ratio` and its averaged threshold `DutyCycle.averaged_threshold`
-(`theorem/ParametricResonance/DutyCycle.lean`); the symmetric-wave pattern
-`SquareWave.centre_levels_agree` (`theorem/ParametricResonance/SquareWaveAveraging.lean`) and the
-threshold function `CentreThreshold.tendsto_centreThreshold_div`
-(`theorem/ParametricResonance/CentreThreshold.lean`);
+`SquareWave.duty_centre_threshold_ratio` and its averaged threshold
+`SquareWave.duty_averaged_threshold` and the symmetric-wave pattern `SquareWave.centre_levels_agree`
+(`theorem/ParametricResonance/SquareWaveAveraging.lean`);
 first-order averaging of the damped Hill equation (Nayfeh–Mook, *Nonlinear Oscillations*,
 parametrically excited systems; Richards, *Analysis of Periodically Time-Varying Systems*, 1983).
 
@@ -74,15 +72,15 @@ Results.
 noncomputable section
 namespace powerlib.ParametricResonance.DutyCycleLevels
 
-open powerlib.ParametricResonance.DutyCycle (dutyWave dutyMonodromy)
-open powerlib.ParametricResonance.SquareWave (averagedMatrix)
+open powerlib.ParametricResonance.DutyCycle (dutyMonodromy)
+open powerlib.ParametricResonance.SquareWave (averagedMatrix dutyWave)
 
 /-! ## The averaged detuning at the exact centre -/
 
 /-- **The L2 detuning at the exact duty-`δ` centre.** If `ν_i² = k_i − c²`, `ν_i > 0` and the pump
 period is at the exact centre `ν₁δT + ν₂(1 − δ)T = π` (pump frequency `2π/T = 2(δν₁ + (1 − δ)ν₂)`),
 then `(2π/T)²/4 − (δk₁ + (1 − δ)k₂) = −(c² + δ(1 − δ)(ν₁ − ν₂)²)`: the averaged detuning `Δ` of
-`DutyCycle.averagedMatrix_dutyWave` satisfies `ωΔ = −(c² + δ(1 − δ)(ν₁ − ν₂)²)` there, for every
+`SquareWave.averagedMatrix_dutyWave` satisfies `ωΔ = −(c² + δ(1 − δ)(ν₁ − ν₂)²)` there, for every
 duty ratio and every pair of levels; and `(ν₁ − ν₂)²(ν₁² + ν₂²) ≤ (k₁ − k₂)²`, so the detuning
 is of second order in the damping and in the jump. -/
 @[tmio T, powerlib_foundation] theorem centre_detuning {c k₁ k₂ ν₁ ν₂ δ T : ℝ}
@@ -146,8 +144,8 @@ The L2 threshold on the jump at the exact centre is `(ε + ε')|sin πδ| = 2π�
   set ω := 2 * Real.pi / T with hωdef
   have hω : 0 < ω := by positivity
   have hTω : T = 2 * Real.pi / ω := by rw [hωdef]; field_simp
-  obtain ⟨hU, hS⟩ := DutyCycle.averaged_threshold (c := ξ * ω₀) (ω₀ := ω₀) (ε := ε) (ε' := ε')
-    hω hTω hδ0 hδ1
+  obtain ⟨hU, hS⟩ := SquareWave.duty_averaged_threshold (c := ξ * ω₀) (ω₀ := ω₀) (ε := ε)
+    (ε' := ε') hω hTω hδ0 hδ1
   set J := ε + ε' with hJ
   have hJ0 : 0 ≤ J := by positivity
   rw [abs_of_nonneg hJ0] at hU hS
@@ -258,7 +256,7 @@ of `η`. -/
   have hs : 0 < Real.sin (Real.pi * δ) :=
     Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith)
   set s := Real.sin (Real.pi * δ) with hsdef
-  obtain ⟨ρ₁, hρ₁, hL1⟩ := DutyCycle.centre_threshold_ratio hδ0 hδ1 hη
+  obtain ⟨ρ₁, hρ₁, hL1⟩ := SquareWave.duty_centre_threshold_ratio hδ0 hδ1 hη
   -- the common small bound `λ` on `ξ`, `ε`, `ε'` and the jump `ε + ε'`
   set lam := min ρ₁ (min (1 / 4) (min (η / (3 * Real.pi))
     (2 * η * s / (Real.pi * (2 * Real.pi + η))))) with hlam
@@ -367,8 +365,9 @@ def dutyCentreThreshold (δ ξ : ℝ) : ℝ :=
 /-- **The band of the duty-`δ` centre threshold.** Fix `δ ∈ (0, 1)`. For every `η > 0` there is
 `ξ₁ > 0` such that for `0 < ξ < ξ₁`:
 `(2π − η) ξ (1 − δ)/sin(πδ) ≤ ε_c(ξ; δ) ≤ (2π + η) ξ (1 − δ)/sin(πδ)`, i.e. the exact threshold
-on the jump `ε + ε' = ε/(1 − δ)` is `2πξ/sin(πδ) (1 + o(1))` (`DutyCycle.centre_threshold_ratio`:
-the instability set contains every depth above the upper value and none below the lower value). -/
+on the jump `ε + ε' = ε/(1 − δ)` is `2πξ/sin(πδ) (1 + o(1))`
+(`SquareWave.duty_centre_threshold_ratio`: the instability set contains every depth above the
+upper value and none below the lower value). -/
 @[tmio T, powerlib_foundation] theorem dutyCentreThreshold_band {δ η : ℝ} (hδ0 : 0 < δ)
     (hδ1 : δ < 1) (hη : 0 < η) :
     ∃ ξ₁ > 0, ∀ ξ, 0 < ξ → ξ < ξ₁ →
@@ -382,7 +381,7 @@ the instability set contains every depth above the upper value and none below th
   set r := δ / (1 - δ) with hr
   have hr0 : 0 < r := by positivity
   have hr1 : 1 + r = 1 / (1 - δ) := by rw [hr]; field_simp; ring
-  obtain ⟨ρ, hρ, hL1⟩ := DutyCycle.centre_threshold_ratio hδ0 hδ1 (half_pos hη)
+  obtain ⟨ρ, hρ, hL1⟩ := SquareWave.duty_centre_threshold_ratio hδ0 hδ1 (half_pos hη)
   set C := (2 * Real.pi + η) * (1 - δ) / s with hC
   have hC0 : 0 < C := by positivity
   set ρ' := min ρ (1 / 2) with hρ'
@@ -466,8 +465,8 @@ the instability set contains every depth above the upper value and none below th
 /-- **`ε_c(ξ; δ)/ξ → 2π(1 − δ)/sin(πδ)` as `ξ → 0⁺`.** For fixed `δ ∈ (0, 1)` the exact duty-`δ`
 centre threshold on the depth `ε` (zero mean, `ε' = δε/(1 − δ)`) is asymptotically
 `2πξ(1 − δ)/sin(πδ)`, i.e. `(ε + ε') sin(πδ) = 2πξ`: the averaged (L2) value of
-`DutyCycle.averaged_centre_threshold` is the exact leading term. For `δ = 1/2` the limit is `π`, the
-value of `CentreThreshold.tendsto_centreThreshold_div`. -/
+`SquareWave.duty_averaged_centre_threshold` is the exact leading term. For `δ = 1/2` the limit
+is `π` (`DutyCycleThresholdExplicit.tendsto_centreThreshold_div`). -/
 @[tmio T, powerlib_foundation] theorem tendsto_dutyCentreThreshold_div {δ : ℝ} (hδ0 : 0 < δ)
     (hδ1 : δ < 1) :
     Tendsto (fun ξ => dutyCentreThreshold δ ξ / ξ) (𝓝[>] 0)

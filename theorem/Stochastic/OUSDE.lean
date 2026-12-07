@@ -14,9 +14,9 @@ exact finite-time covariance and stationary autocovariance; and the decoupled ve
 
 Scope.
 * Scalar lag: real `β, x₀, σ`, continuous deterministic input `N`, continuous noise path `w`;
-  pathwise solution `lagSDESol β x₀ σ N w t = lagSol β x₀ N t + σ ∫₀ᵗ e^{−β(t−s)} dw(s)`
-  (`LagLimit.lagSol`, pathwise Wiener integral). Moments for a noise process with
-  `E[W(u)W(v)] = min(u, v)` (`u, v ≥ 0`) and mean zero (e.g. `Wiener.integral_mul_brownian` for
+  pathwise solution `lagSDESol β x₀ σ N w t = lagFilter β x₀ N t + σ ∫₀ᵗ e^{−β(t−s)} dw(s)`
+  (`Dynamics.lagFilter`, the noiseless lag; pathwise Wiener integral). Moments for a noise process
+  with `E[W(u)W(v)] = min(u, v)` (`u, v ≥ 0`) and mean zero (e.g. `Wiener.integral_mul_brownian` for
   Mathlib's pre-Brownian motion), deterministic `x₀` and `N`.
 * Rotating OU: state `(x, y) ∈ ℝ²` (`x` = index `0`), drift `M = RotatingOU.rotMat γ ω₀`,
   forcing `F (cos Ωt, sin Ωt)` (`rotForcing`), noise `σ I` with two independent Brownian-type
@@ -47,10 +47,10 @@ Corrections and sharpenings.
 
 Results.
 * `lagSDESol`; `wienerIntegral_kernel` — `∫₀ᵗ e^{−β(t−s)} dw = ŵ(t) − β ∫₀ᵗ e^{−β(t−s)} ŵ(s) ds`,
-  `ŵ = w − w(0)`; `lagSDESol_eq` — closed form `x = lagSol β x₀ (N − σŵ) + σŵ`.
+  `ŵ = w − w(0)`; `lagSDESol_eq` — closed form `x = lagFilter β x₀ (N − σŵ) + σŵ`.
 * `lagSDESol_integral_eq` (existence), `eq_lagSDESol` (uniqueness among continuous solutions of
   `x(t) = x₀ + ∫₀ᵗ −β(x − N) + σ(w(t) − w(0))`), `tendsto_lagSDESol` (pathwise `β → ∞`).
-* `integral_lagSDESol` (`E x(t) = lagSol β x₀ N t`), `covariance_lagSDESol`
+* `integral_lagSDESol` (`E x(t) = lagFilter β x₀ N t`), `covariance_lagSDESol`
   (`Cov(x(t), x(s)) = e^{−β(t−s)} σ²(1 − e^{−2βs})/(2β)`, `0 ≤ s ≤ t`),
   `tendsto_covariance_lagSDESol` (stationary autocovariance `OU.ouAutocov β σ τ`),
   `tendsto_moments_lagSDESol` (mean-square limit `β → ∞`).
@@ -77,7 +77,7 @@ open scoped Topology
 /-- Pathwise solution of `ẋ = −β(x − N(t)) + σ ẇ`, `x(0) = x₀`:
 `x(t) = e^{−βt}x₀ + β∫₀ᵗ e^{−β(t−s)} N(s) ds + σ ∫₀ᵗ e^{−β(t−s)} dw(s)`. -/
 def lagSDESol (β x₀ σ : ℝ) (N w : ℝ → ℝ) (t : ℝ) : ℝ :=
-  lagSol β x₀ N t + σ * wienerIntegral (fun s => exp (-β * (t - s))) w t
+  Dynamics.lagFilter β x₀ N t + σ * wienerIntegral (fun s => exp (-β * (t - s))) w t
 
 @[tmio T, powerlib_foundation] private theorem hasDerivAt_kernel (β t s : ℝ) :
     HasDerivAt (fun s => exp (-β * (t - s))) (β * exp (-β * (t - s))) s := by
@@ -110,19 +110,21 @@ def lagSDESol (β x₀ σ : ℝ) (N w : ℝ → ℝ) (t : ℝ) : ℝ :=
   ring
 
 /-- **Closed form**: the noisy lag is the noiseless lag of the noise-corrected input,
-`x = lagSol β x₀ (N − σŵ) + σŵ`. -/
+`x = lagFilter β x₀ (N − σŵ) + σŵ`. -/
 @[tmio T, powerlib_foundation] theorem lagSDESol_eq (β x₀ σ : ℝ) {N : ℝ → ℝ} (hNc : Continuous N)
     {w : ℝ → ℝ} (hw : Continuous w) (t : ℝ) :
-    lagSDESol β x₀ σ N w t = lagSol β x₀ (fun s => N s - σ * (w s - w 0)) t + σ * (w t - w 0) := by
+    lagSDESol β x₀ σ N w t =
+      Dynamics.lagFilter β x₀ (fun s => N s - σ * (w s - w 0)) t + σ * (w t - w 0) := by
   have hN : ∀ N' : ℝ → ℝ, Continuous N' →
       IntervalIntegrable (fun s => exp (-β * (t - s)) * N' s) volume 0 t := fun N' hN' =>
     ((by fun_prop : Continuous fun s => exp (-β * (t - s))).mul hN').intervalIntegrable 0 t
-  unfold lagSDESol lagSol
+  simp only [lagSDESol, Dynamics.lagFilter_eq_integral]
   rw [wienerIntegral_kernel β hw t]
   have e : ∀ s, exp (-β * (t - s)) * (N s - σ * (w s - w 0)) =
       exp (-β * (t - s)) * N s - σ * (exp (-β * (t - s)) * (w s - w 0)) := fun s => by ring
   simp_rw [e]
-  rw [intervalIntegral.integral_sub (hN N hNc) ((hN (fun s => w s - w 0) (hw.sub continuous_const)).const_mul σ),
+  rw [intervalIntegral.integral_sub (hN N hNc)
+      ((hN (fun s => w s - w 0) (hw.sub continuous_const)).const_mul σ),
     intervalIntegral.integral_const_mul]
   ring
 
@@ -138,17 +140,19 @@ def lagSDESol (β x₀ σ : ℝ) (N w : ℝ → ℝ) (t : ℝ) : ℝ :=
       x₀ + (∫ s in (0 : ℝ)..t, -β * (lagSDESol β x₀ σ N w s - N s)) + σ * (w t - w 0) := by
   set M := fun s => N s - σ * (w s - w 0)
   have hM : Continuous M := continuous_corrected hN hw
-  have hy := lagSol_hasDerivAt β x₀ hM
-  have hyc : Continuous (lagSol β x₀ M) :=
+  have hy : ∀ s, HasDerivAt (Dynamics.lagFilter β x₀ M)
+      (-β * (Dynamics.lagFilter β x₀ M s - M s)) s := fun s =>
+    (Dynamics.hasDerivAt_lagFilter hM s).congr_deriv (by ring)
+  have hyc : Continuous (Dynamics.lagFilter β x₀ M) :=
     continuous_iff_continuousAt.2 fun s => (hy s).continuousAt
   have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hy s)
     ((continuous_const.mul (hyc.sub hM)).intervalIntegrable 0 t)
   have hint : ∫ s in (0 : ℝ)..t, -β * (lagSDESol β x₀ σ N w s - N s) =
-      ∫ s in (0 : ℝ)..t, -β * (lagSol β x₀ M s - M s) := by
+      ∫ s in (0 : ℝ)..t, -β * (Dynamics.lagFilter β x₀ M s - M s) := by
     refine intervalIntegral.integral_congr fun s _ => ?_
     simp only [lagSDESol_eq β x₀ σ hN hw s, M]
     ring
-  rw [hint, hFTC, lagSol_zero, lagSDESol_eq β x₀ σ hN hw t]
+  rw [hint, hFTC, Dynamics.lagFilter_zero, lagSDESol_eq β x₀ σ hN hw t]
   ring
 
 /-- **Uniqueness**: every continuous solution of the integral equation is the pathwise
@@ -171,7 +175,7 @@ solution. -/
     simp only [y, M]
     ring
   have hy0 : y 0 = x₀ := by rw [hyint]; simp
-  have hyl := lagSol_unique hM hy hy0
+  have hyl := Dynamics.eq_lagFilter_of_hasDerivAt hM (fun t => (hy t).congr_deriv (by ring)) hy0
   funext t
   rw [lagSDESol_eq β x₀ σ hN hw t, ← hyl]
   simp only [y]
@@ -182,7 +186,7 @@ continuous noise path, every `t > 0` and every `σ`, `x_β(t) → N(t)` as `β �
 @[tmio T, powerlib_foundation] theorem tendsto_lagSDESol {t : ℝ} (ht : 0 < t) (x₀ σ : ℝ)
     {N w : ℝ → ℝ} (hN : Continuous N) (hw : Continuous w) :
     Tendsto (fun β => lagSDESol β x₀ σ N w t) atTop (𝓝 (N t)) := by
-  have h := (tendsto_lagSol ht x₀ (continuous_corrected (σ := σ) hN hw)).add_const
+  have h := (tendsto_lagFilter ht x₀ (continuous_corrected (σ := σ) hN hw)).add_const
     (σ * (w t - w 0))
   simp only [sub_add_cancel] at h
   exact h.congr fun β => (lagSDESol_eq β x₀ σ hN hw t).symm
@@ -224,13 +228,14 @@ omit [IsProbabilityMeasure P] in
   intro k l u v hu hv
   simp [hBM u v hu hv]
 
-/-- **Mean of the noisy lag** (centred noise): `E x(t) = lagSol β x₀ N t`. -/
+/-- **Mean of the noisy lag** (centred noise): `E x(t) = lagFilter β x₀ N t`, the noiseless
+lag. -/
 @[tmio T, powerlib_foundation] theorem integral_lagSDESol (β x₀ σ : ℝ) (N : ℝ → ℝ)
     (hc : ∀ ω, Continuous fun u => W u ω) (hm : ∀ u, Measurable (W u))
     (hL2 : ∀ u, MemLp (W u) 2 P)
     (hBM : ∀ u v, 0 ≤ u → 0 ≤ v → ∫ ω, W u ω * W v ω ∂P = min u v)
     (hmean : ∀ u, 0 ≤ u → ∫ ω, W u ω ∂P = 0) {t : ℝ} (ht : 0 ≤ t) :
-    ∫ ω, lagSDESol β x₀ σ N (fun u => W u ω) t ∂P = lagSol β x₀ N t := by
+    ∫ ω, lagSDESol β x₀ σ N (fun u => W u ω) t ∂P = Dynamics.lagFilter β x₀ N t := by
   have hbd := sqMoment_le (W := fun _ : Unit => W) (unitCov hBM) () t
   have hI := memLp_wienerIntegral hc hm hL2 ht hbd _ (contDiff_kernel β t)
   simp only [lagSDESol]
@@ -288,7 +293,7 @@ omit [IsProbabilityMeasure P] in
     (hmean : ∀ u, 0 ≤ u → ∫ ω, W u ω ∂P = 0) :
     Tendsto (fun β => ∫ ω, lagSDESol β x₀ σ N (fun u => W u ω) t ∂P) atTop (𝓝 (N t)) ∧
     Tendsto (fun β => Var[fun ω => lagSDESol β x₀ σ N (fun u => W u ω) t; P]) atTop (𝓝 0) := by
-  refine ⟨(tendsto_lagSol ht x₀ hN).congr fun β =>
+  refine ⟨(tendsto_lagFilter ht x₀ hN).congr fun β =>
     (integral_lagSDESol β x₀ σ N hc hm hL2 hBM hmean ht.le).symm, ?_⟩
   have hvar : ∀ β, 0 < β → Var[fun ω => lagSDESol β x₀ σ N (fun u => W u ω) t; P] =
       OU.ouVar β σ t := by
@@ -358,7 +363,8 @@ def rotForcing (F Ω : ℝ) (t : ℝ) : ℝ² := WithLp.toLp 2 ![F * Real.cos (�
     gramian (rotMat γ ω₀) ((σ ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ)) s =
       OU.ouVar γ σ s • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
   have e : ∀ u : ℝ, exp (u • rotMat γ ω₀) * ((σ ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ)) *
-      exp (u • (rotMat γ ω₀)ᵀ) = (σ ^ 2 * Real.exp (-2 * γ * u)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+      exp (u • (rotMat γ ω₀)ᵀ) =
+        (σ ^ 2 * Real.exp (-2 * γ * u)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
     intro u
     rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, exp_rotMat_mul_transpose, smul_smul]
   have hd : ∀ u ∈ uIcc (0 : ℝ) s, HasDerivAt (fun u => -(Real.exp (-2 * γ * u)) / (2 * γ))
@@ -431,7 +437,8 @@ with the Hurwitz drift `M` and the Lyapunov solution `Σ∞ = σ²/(2γ) I`
       fun ω => sdeSol (rotMat γ ω₀) (rotForcing F Ωf) (σ • 1) x₀ (fun k u => W k u ω) s 0; P])
       atTop (𝓝 (rotOUAutocov γ ω₀ σ τ)) := by
   have hA : LinearSystems.IsHurwitz (rotMat γ ω₀) :=
-    (Criteria.isHurwitz_fin_two_of_iff (-γ) (-ω₀) ω₀ (-γ)).2 ⟨by linarith, by nlinarith [sq_nonneg ω₀, mul_pos hγ hγ]⟩
+    (Criteria.isHurwitz_fin_two_of_iff (-γ) (-ω₀) ω₀ (-γ)).2
+      ⟨by linarith, by nlinarith [sq_nonneg ω₀, mul_pos hγ hγ]⟩
   have hP : Lyapunov.SolvesCovLyapunov (rotMat γ ω₀) ((σ ^ 2 / (2 * γ)) • 1)
       ((σ • (1 : Matrix (Fin 2) (Fin 2) ℝ)) * 1 * (σ • (1 : Matrix (Fin 2) (Fin 2) ℝ))ᵀ) := by
     rw [noiseCov_smul_one]
@@ -459,11 +466,12 @@ lags `lagSDESol (α_i) (u₀_i) σ 0 w_i` as components. -/
   have hcomp : ∀ i, Continuous fun t => lagSDESol (α i) (u₀ i) σ (fun _ => 0) (w i) t := by
     intro i
     have h : (fun t => lagSDESol (α i) (u₀ i) σ (fun _ => 0) (w i) t) = fun t =>
-        lagSol (α i) (u₀ i) (fun s => 0 - σ * (w i s - w i 0)) t + σ * (w i t - w i 0) :=
+        Dynamics.lagFilter (α i) (u₀ i) (fun s => 0 - σ * (w i s - w i 0)) t +
+          σ * (w i t - w i 0) :=
       funext (lagSDESol_eq (α i) (u₀ i) σ continuous_const (hw i))
     rw [h]
-    exact (continuous_iff_continuousAt.2 fun t => (lagSol_hasDerivAt (α i) (u₀ i)
-      (continuous_corrected continuous_const (hw i)) t).continuousAt).add
+    exact (continuous_iff_continuousAt.2 fun t => (Dynamics.hasDerivAt_lagFilter
+      (ω := α i) (z₀ := u₀ i) (continuous_corrected continuous_const (hw i)) t).continuousAt).add
       (continuous_const.mul ((hw i).sub continuous_const))
   have hx : Continuous x := by
     refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i => hcomp i)

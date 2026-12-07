@@ -47,11 +47,18 @@ Results.
 * Linear algebra: `NormalForm.LyapunovCoefficient.cmat_sub`, `X_sq_add_C_sq_eq_mul`
   (`X² + ω² = (X − iω)(X + iω)`), `eq_smul_of_charpoly` (a simple
   root of the characteristic polynomial has a one-dimensional eigenspace),
-  `isUnit_det_of_charpoly` (`A`, `2iω − A` invertible).
+  `isUnit_det_of_charpoly` (`A`, `2iω − A` invertible), `eval_charpoly_eq_zero_of_mulVec_eq_smul`
+  (an eigenvalue is a root of the characteristic polynomial).
+* Commuting projections (shared by every reduction at a non-hyperbolic equilibrium):
+  `IsCommutingProjection.stablePart_hurwitz` (if every eigenvector of `A` in `ker P` has its
+  eigenvalue in the open left half plane, `A(1 − P) − P` is Hurwitz),
+  `IsCommutingProjection.exists_dichotomy` (a Hurwitz stable part completes every centre bound
+  `‖e^{tA}P‖ ≤ K₁ e^{ε|t|}` to the dichotomy, with a stable rate `β > 0` fixed in advance).
 * The critical chart: `IsCritical.q_ne_zero`, `IsCritical.cmat_critP_mulVec` (`P q = q`),
   `IsCritical.rotation_critP` (`(A² + ω²) P = 0`), `IsCritical.eq_smul` (every eigenvector of
   `iω` is a multiple of `q`), `IsCritical.stablePart_hurwitz`,
-  **`IsCritical.exists_dichotomy`** (the dichotomy of the centre-manifold theorem with `ε = 0`).
+  **`IsCritical.exists_dichotomy`** (the dichotomy of the centre-manifold theorem with `ε = 0`),
+  instances of the commuting-projection laws.
 * The coefficient is well defined: `exists_isCritical_of_charpoly` (a critical pair exists),
   `sign_firstLyapunov_eq_of_charpoly` (its sign does not depend on the critical pair).
 * Analytic fields: `taylor3_isBigO` (`F(x) − T₃F(x) = O(‖x‖⁴)`),
@@ -222,6 +229,107 @@ variable {n : ℕ}
     exact mul_ne_zero (neg_ne_zero.mpr (mul_ne_zero (by norm_num) (pow_ne_zero 2 hω'))) hr2
       h.symm
 
+/-- **An eigenvalue is a root of the characteristic polynomial**: `M v = μ v` with `v ≠ 0` gives
+`χ_M(μ) = 0`. -/
+@[tmio T, powerlib_foundation] theorem eval_charpoly_eq_zero_of_mulVec_eq_smul
+    {M : Matrix (Fin n) (Fin n) ℂ} {μ : ℂ} {v : Fin n → ℂ} (hv : v ≠ 0) (he : M *ᵥ v = μ • v) :
+    M.charpoly.eval μ = 0 := by
+  rw [Matrix.eval_charpoly]
+  refine Matrix.exists_mulVec_eq_zero_iff.mp ⟨v, hv, ?_⟩
+  rw [Matrix.sub_mulVec, he]
+  ext i
+  simp [Matrix.scalar_apply]
+
+/-! ## The dichotomy of a commuting projection -/
+
+section Projection
+
+variable {A P : State n →L[ℝ] State n}
+
+/-- **The stable part of a commuting projection is Hurwitz.** Let `P` be a projection commuting
+with `A`. If every eigenvector `w ≠ 0` of the complexified `A` with `P w = 0` has its eigenvalue
+in the open left half plane, so has every eigenvalue of the complexified `B = A(1 − P) − P`: on
+`range P` it is `−1`, on `range (1 − P)` an eigenvalue of `A` with eigenvector in `ker P`. -/
+@[tmio T, powerlib_foundation] theorem IsCommutingProjection.stablePart_hurwitz
+    (hP : IsCommutingProjection A P)
+    (hker : ∀ (μ : ℂ) (w : Fin n → ℂ), w ≠ 0 → cmat P *ᵥ w = 0 → cmat A *ᵥ w = μ • w →
+      μ.re < 0)
+    (μ : ℂ) (v : Fin n → ℂ) (hv : v ≠ 0) (he : cmat (A * (1 - P) - P) *ᵥ v = μ • v) :
+    μ.re < 0 := by
+  set Pc := cmat P with hPc
+  set Ac := cmat A with hAc
+  have hPP : Pc * Pc = Pc := by
+    rw [hPc, ← cmat_comp]; congr 1; ext1 x; exact hP.idem x
+  have hAP : Pc * Ac = Ac * Pc := by
+    rw [hPc, hAc, ← cmat_comp, ← cmat_comp]; congr 1; ext1 x; exact (hP.comm x).symm
+  have hB : cmat (A * (1 - P) - P) = Ac * (1 - Pc) - Pc := by
+    rw [cmat_sub, show A * (1 - P) = A.comp (1 - P) from rfl, cmat_comp, cmat_sub,
+      show (1 : State n →L[ℝ] State n) = ContinuousLinearMap.id ℝ _ from rfl, cmat_id]
+  rw [hB] at he
+  set w := (1 - Pc) *ᵥ v with hwdef
+  have hw : Ac *ᵥ w = μ • w := by
+    have h := congrArg ((1 - Pc) *ᵥ ·) he
+    simp only [Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h
+    have hm : (1 - Pc) * (Ac * (1 - Pc) - Pc) = Ac * (1 - Pc) := by
+      simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one,
+        ← Matrix.mul_assoc, hAP, hPP]
+      rw [Matrix.mul_assoc Ac Pc Pc, hPP]
+      abel
+    rw [hm, ← Matrix.mulVec_mulVec] at h
+    exact h
+  have hu : (μ + 1) • (Pc *ᵥ v) = 0 := by
+    have h := congrArg (Pc *ᵥ ·) he
+    simp only [Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h
+    have hm : Pc * (Ac * (1 - Pc) - Pc) = -Pc := by
+      simp only [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hAP, hPP]
+      rw [Matrix.mul_assoc Ac Pc Pc, hPP]
+      abel
+    rw [hm, Matrix.neg_mulVec] at h
+    rw [add_smul, one_smul, ← h, neg_add_cancel]
+  have hPw : Pc *ᵥ w = 0 := by
+    rw [hwdef, Matrix.mulVec_mulVec, Matrix.mul_sub, Matrix.mul_one, hPP, sub_self,
+      Matrix.zero_mulVec]
+  by_cases hw0 : w = 0
+  · have hvP : Pc *ᵥ v = v := by
+      have h : v - Pc *ᵥ v = 0 := by
+        rw [← hw0, hwdef, Matrix.sub_mulVec, Matrix.one_mulVec]
+      exact (sub_eq_zero.mp h).symm
+    rw [hvP] at hu
+    have h1 : μ + 1 = 0 := (smul_eq_zero.mp hu).resolve_right hv
+    have h2 : μ = -1 := by linear_combination h1
+    rw [h2]; norm_num
+  · exact hker μ w hw0 hPw hw
+
+/-- **The dichotomy of a commuting projection with a Hurwitz stable part.** If `P` commutes with
+`A` and the complexified `B = A(1 − P) − P` is Hurwitz, there is a rate `β > 0` such that every
+centre bound `‖e^{tA}P‖ ≤ K₁ e^{ε|t|}` completes to the dichotomy of the centre-manifold theorem:
+`‖e^{tA}P‖ ≤ K e^{ε|t|}` for all `t` and `‖e^{tA}(1 − P)‖ ≤ K e^{−βt}` for `t ≥ 0` (on
+`range (1 − P)` the flows of `A` and `B` agree). -/
+@[tmio T, powerlib_foundation] theorem IsCommutingProjection.exists_dichotomy
+    (hP : IsCommutingProjection A P)
+    (hB : ∀ (μ : ℂ) (v : Fin n → ℂ), v ≠ 0 → cmat (A * (1 - P) - P) *ᵥ v = μ • v → μ.re < 0) :
+    ∃ β : ℝ, 0 < β ∧ ∀ ε K₁ : ℝ, (∀ t, ‖expFlow A t * P‖ ≤ K₁ * Real.exp (ε * |t|)) →
+      ∃ K : ℝ, (∀ t, ‖expFlow A t * P‖ ≤ K * Real.exp (ε * |t|)) ∧
+        ∀ t, 0 ≤ t → ‖expFlow A t * (1 - P)‖ ≤ K * Real.exp (-(β * t)) := by
+  have hPP : P * P = P := by ext1 x; exact hP.idem x
+  have hAP : P * A = A * P := by ext1 x; exact (hP.comm x).symm
+  set B := A * (1 - P) - P with hBdef
+  obtain ⟨K₂, a, ha, hK₂⟩ := norm_expFlow_le_of_hurwitz (B := B) hB
+  have hcomm : Commute A B := by
+    simp only [Commute, SemiconjBy, hBdef, mul_sub, sub_mul, mul_one, mul_assoc, hAP]
+  have hBS : B * (1 - P) = A * (1 - P) := by
+    simp only [hBdef, mul_sub, sub_mul, mul_one, mul_assoc, hPP, sub_self]
+    abel
+  refine ⟨a, ha, fun ε K₁ hcen => ⟨max K₁ (K₂ * ‖1 - P‖), fun t => ?_, fun t ht => ?_⟩⟩
+  · exact (hcen t).trans (by gcongr; exact le_max_left _ _)
+  · rw [expFlow_mul_eq_of_mul_eq hcomm hBS t]
+    calc ‖expFlow B t * (1 - P)‖ ≤ ‖expFlow B t‖ * ‖1 - P‖ := norm_mul_le _ _
+      _ ≤ K₂ * Real.exp (-(a * t)) * ‖1 - P‖ := by gcongr; exact hK₂ t ht
+      _ ≤ max K₁ (K₂ * ‖1 - P‖) * Real.exp (-(a * t)) := by
+        rw [mul_right_comm]; gcongr; exact le_max_right _ _
+
+end Projection
+
 /-! ## The critical chart -/
 
 variable {A : State n →L[ℝ] State n} {ω : ℝ} {q p : Fin n → ℂ}
@@ -271,115 +379,53 @@ every eigenvector of `iω` is a multiple of `q`. -/
 
 /-- **The stable part is Hurwitz.** If `χ_A = (X² + ω²) r` with `r` Hurwitz, the complexified
 matrix of `B = A(1 − P) − P` (`P` the projection of the critical chart) has the eigenvalues `−1`
-(on `range P`) and the roots of `r` (on `range (1 − P)`): all in the open left half plane. -/
+(on `range P`) and the roots of `r` (on `range (1 − P)`): all in the open left half plane
+(`IsCommutingProjection.stablePart_hurwitz`; no eigenvector of `±iω` lies in `ker P`). -/
 @[tmio T, powerlib_foundation] theorem IsCritical.stablePart_hurwitz (hc : IsCritical A ω q p)
     {r : ℂ[X]} (hchar : (cmat A).charpoly = (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) (μ : ℂ) (v : Fin n → ℂ) (hv : v ≠ 0)
     (he : cmat (A * (1 - critP q p) - critP q p) *ᵥ v = μ • v) : μ.re < 0 := by
-  have hP := hc.isCommutingProjection
-  set Pc := cmat (critP q p) with hPc
-  set Ac := cmat A with hAc
-  have hPP : Pc * Pc = Pc := by
-    rw [hPc, ← cmat_comp]; congr 1; ext1 x; exact hP.idem x
-  have hAP : Pc * Ac = Ac * Pc := by
-    rw [hPc, hAc, ← cmat_comp, ← cmat_comp]; congr 1; ext1 x; exact (hP.comm x).symm
-  have hB : cmat (A * (1 - critP q p) - critP q p) = Ac * (1 - Pc) - Pc := by
-    rw [cmat_sub, show A * (1 - critP q p) = A.comp (1 - critP q p) from rfl, cmat_comp,
-      cmat_sub, show (1 : State n →L[ℝ] State n) = ContinuousLinearMap.id ℝ _ from rfl, cmat_id]
-  rw [hB] at he
-  set w := (1 - Pc) *ᵥ v with hwdef
-  have hw : Ac *ᵥ w = μ • w := by
-    have h := congrArg ((1 - Pc) *ᵥ ·) he
-    simp only [Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h
-    have hm : (1 - Pc) * (Ac * (1 - Pc) - Pc) = Ac * (1 - Pc) := by
-      simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one,
-        ← Matrix.mul_assoc, hAP, hPP]
-      rw [Matrix.mul_assoc Ac Pc Pc, hPP]
-      abel
-    rw [hm, ← Matrix.mulVec_mulVec] at h
-    exact h
-  have hu : (μ + 1) • (Pc *ᵥ v) = 0 := by
-    have h := congrArg (Pc *ᵥ ·) he
-    simp only [Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h
-    have hm : Pc * (Ac * (1 - Pc) - Pc) = -Pc := by
-      simp only [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hAP, hPP]
-      rw [Matrix.mul_assoc Ac Pc Pc, hPP]
-      abel
-    rw [hm, Matrix.neg_mulVec] at h
-    rw [add_smul, one_smul, ← h, neg_add_cancel]
-  have hPw : Pc *ᵥ w = 0 := by
-    rw [hwdef, Matrix.mulVec_mulVec, Matrix.mul_sub, Matrix.mul_one, hPP, sub_self,
-      Matrix.zero_mulVec]
-  by_cases hw0 : w = 0
-  · have hvP : Pc *ᵥ v = v := by
-      have h : v - Pc *ᵥ v = 0 := by
-        rw [← hw0, hwdef, Matrix.sub_mulVec, Matrix.one_mulVec]
-      exact (sub_eq_zero.mp h).symm
-    rw [hvP] at hu
-    have h1 : μ + 1 = 0 := (smul_eq_zero.mp hu).resolve_right hv
-    have h2 : μ = -1 := by linear_combination h1
-    rw [h2]; norm_num
-  · have hdet : (cmat A).charpoly.eval μ = 0 := by
-      rw [Matrix.eval_charpoly]
-      refine Matrix.exists_mulVec_eq_zero_iff.mp ⟨w, hw0, ?_⟩
-      rw [Matrix.sub_mulVec, ← hAc, hw]
-      ext i
-      simp [Matrix.scalar_apply]
-    rw [hchar, eval_mul] at hdet
-    rcases mul_eq_zero.mp hdet with h2 | h2
-    · exfalso
-      rw [X_sq_add_C_sq_eq_mul, eval_mul, eval_sub, eval_add, eval_X, eval_C] at h2
-      have hwq : ∀ u : Fin n → ℂ, u ≠ 0 → Pc *ᵥ u = 0 → Ac *ᵥ u = ((ω : ℂ) * I) • u →
-          False := by
-        intro u hu0 hPu hAu
-        obtain ⟨c, rfl⟩ := hc.eq_smul hchar hr hAu
-        rw [Matrix.mulVec_smul, hc.cmat_critP_mulVec] at hPu
-        exact hu0 hPu
-      rcases mul_eq_zero.mp h2 with h | h
-      · have hμ : μ = (ω : ℂ) * I := by linear_combination h
-        rw [hμ] at hw
-        exact hwq w hw0 hPw hw
-      · have hμ : μ = -((ω : ℂ) * I) := by linear_combination h
-        refine hwq (star w) (by simpa using hw0) ?_ ?_
-        · rw [← star_cmat_mulVec, hPw, star_zero]
-        · rw [← star_cmat_mulVec, hw, hμ, star_smul]
-          congr 1
-          simp
-    · exact hr μ h2
+  refine hc.isCommutingProjection.stablePart_hurwitz (fun μ w hw0 hPw hw => ?_) μ v hv he
+  have hdet := eval_charpoly_eq_zero_of_mulVec_eq_smul hw0 hw
+  rw [hchar, eval_mul] at hdet
+  rcases mul_eq_zero.mp hdet with h2 | h2
+  · exfalso
+    rw [X_sq_add_C_sq_eq_mul, eval_mul, eval_sub, eval_add, eval_X, eval_C] at h2
+    have hwq : ∀ u : Fin n → ℂ, u ≠ 0 → cmat (critP q p) *ᵥ u = 0 →
+        cmat A *ᵥ u = ((ω : ℂ) * I) • u → False := by
+      intro u hu0 hPu hAu
+      obtain ⟨c, rfl⟩ := hc.eq_smul hchar hr hAu
+      rw [Matrix.mulVec_smul, hc.cmat_critP_mulVec] at hPu
+      exact hu0 hPu
+    rcases mul_eq_zero.mp h2 with h | h
+    · have hμ : μ = (ω : ℂ) * I := by linear_combination h
+      rw [hμ] at hw
+      exact hwq w hw0 hPw hw
+    · have hμ : μ = -((ω : ℂ) * I) := by linear_combination h
+      refine hwq (star w) (by simpa using hw0) ?_ ?_
+      · rw [← star_cmat_mulVec, hPw, star_zero]
+      · rw [← star_cmat_mulVec, hw, hμ, star_smul]
+        congr 1
+        simp
+  · exact hr μ h2
 
 /-- **The centre–stable dichotomy of a Hopf point.** If `(q, p)` is a critical pair of `A` and
 `χ_A = (X² + ω²) r` with `r` Hurwitz, the projection `P = ιπ` of the critical chart has the
 dichotomy of the centre-manifold theorem with `ε = 0`: `‖e^{tA} P‖ ≤ K` for all `t` and
-`‖e^{tA}(1 − P)‖ ≤ K e^{−βt}` for `t ≥ 0`, `β > 0`. -/
+`‖e^{tA}(1 − P)‖ ≤ K e^{−βt}` for `t ≥ 0`, `β > 0` (`IsCommutingProjection.exists_dichotomy`
+with the rotation bound on the critical plane). -/
 @[tmio T, powerlib_foundation] theorem IsCritical.exists_dichotomy (hc : IsCritical A ω q p)
     {r : ℂ[X]} (hchar : (cmat A).charpoly = (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) :
     ∃ K β : ℝ, 0 < β ∧ (∀ t, ‖expFlow A t * critP q p‖ ≤ K * Real.exp (0 * |t|)) ∧
       ∀ t, 0 ≤ t → ‖expFlow A t * (1 - critP q p)‖ ≤ K * Real.exp (-(β * t)) := by
-  have hP := hc.isCommutingProjection
-  set P := critP q p with hPdef
-  have hPP : P * P = P := by ext1 x; exact hP.idem x
-  have hAP : P * A = A * P := by ext1 x; exact (hP.comm x).symm
-  set B := A * (1 - P) - P with hB
-  obtain ⟨K₂, a, ha, hK₂⟩ := norm_expFlow_le_of_hurwitz (B := B) (hc.stablePart_hurwitz hchar hr)
-  have hcen := norm_expFlow_mul_le_of_rotation (A := A) (P := P) (c := 0) hc.freq_pos.ne'
-    hc.rotation_critP
-  set K₁ := ‖P‖ + ‖(A + (0 : ℝ) • 1) * P‖ / |ω|
-  have hcomm : Commute A B := by
-    simp only [Commute, SemiconjBy, hB, mul_sub, sub_mul, mul_one, mul_assoc, hAP]
-  have hBS : B * (1 - P) = A * (1 - P) := by
-    simp only [hB, mul_sub, sub_mul, mul_one, mul_assoc, hPP, sub_self]
-    abel
-  refine ⟨max K₁ (K₂ * ‖1 - P‖), a, ha, fun t => ?_, fun t ht => ?_⟩
-  · calc ‖expFlow A t * P‖ ≤ K₁ * Real.exp (-(0 * t)) := hcen t
-      _ ≤ max K₁ (K₂ * ‖1 - P‖) * Real.exp (0 * |t|) := by
-        simp only [zero_mul, neg_zero, Real.exp_zero, mul_one]
-        exact le_max_left _ _
-  · rw [expFlow_mul_eq_of_mul_eq hcomm hBS t]
-    calc ‖expFlow B t * (1 - P)‖ ≤ ‖expFlow B t‖ * ‖1 - P‖ := norm_mul_le _ _
-      _ ≤ K₂ * Real.exp (-(a * t)) * ‖1 - P‖ := by gcongr; exact hK₂ t ht
-      _ ≤ max K₁ (K₂ * ‖1 - P‖) * Real.exp (-(a * t)) := by
-        rw [mul_right_comm]; gcongr; exact le_max_right _ _
+  obtain ⟨β, hβ, hd⟩ :=
+    hc.isCommutingProjection.exists_dichotomy (hc.stablePart_hurwitz hchar hr)
+  obtain ⟨K, hcen, hst⟩ := hd 0 (‖critP q p‖ + ‖(A + (0 : ℝ) • 1) * critP q p‖ / |ω|)
+    fun t => by
+      simpa only [zero_mul, neg_zero] using norm_expFlow_mul_le_of_rotation (A := A)
+        (P := critP q p) (c := 0) hc.freq_pos.ne' hc.rotation_critP t
+  exact ⟨K, β, hβ, hcen, hst⟩
 
 @[tmio T, powerlib_foundation] private theorem vecMul_aeval_of_eigen
     {M : Matrix (Fin n) (Fin n) ℂ} {μ : ℂ} {u : Fin n → ℂ} (h : u ᵥ* M = μ • u) (f : ℂ[X]) :

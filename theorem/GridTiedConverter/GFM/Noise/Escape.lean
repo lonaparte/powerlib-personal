@@ -1,6 +1,7 @@
 import dependencies.Mathlib
 import theorem.Attributes
 import theorem.Stochastic.KleinKramers
+import theorem.Stochastic.DetailedBalance
 import theorem.GridTiedConverter.GFM.Noise.Embedding
 import theorem.GridTiedConverter.GFL.Noise.Escape
 
@@ -53,7 +54,7 @@ Results.
   `κ_b = −A cos(δ − α)`) the linearization `(J − R)∇²H` is `kkJacobian M D κ_b`, with unstable
   eigenvalue `λ₊` and `λ₊/ω_b = √(1 + ζ_b²) − ζ_b`, `ω_b = √(κ_b/M)`,
   `ζ_b = GFL.Noise.zetaA M D κ_b` (momentum damping: Langer's textbook factor, `≤ 1`).
-* `langer_factor_eq_inv`, `langer_factor_mul_gfl`: it is the reciprocal of `√(1 + ζ_b²) + ζ_b`
+* `langer_factor_mul_gfl`: it is the reciprocal of `√(1 + ζ_b²) + ζ_b`
   (`GFL.Noise.Escape.langer_factor_mul_textbook`), hence of the GFL factor
   `λ_b/ω_b` (`GFL.Noise.Escape.langer_factor`) at a GFL saddle with the same damping ratio.
 -/
@@ -93,12 +94,13 @@ def momentumDiffusion (σ : Fin 4 → ℝ) (θ : ℝ) : ℝ :=
     HasDerivAt p.potentialDeriv (p.toSM.b * Real.cos θ) θ := by
   exact ((Real.hasDerivAt_sin θ).const_mul p.toSM.b).sub_const p.toSM.Pm
 
-/-- The Klein–Kramers drift `(p/M, −V'(θ) − D p/M)` is the classical-machine field at `(θ, p)`. -/
-@[tmio M, powerlib_domain] theorem kkDrift_eq_field (θ q : ℝ) :
-    ![q / p.M, -p.potentialDeriv θ - p.D * (q / p.M)] =
-      WithLp.ofLp ((Synchronous.classicalSM p.toSM).field (WithLp.toLp 2 ![θ, q]) 0) := by
+/-- The Klein–Kramers drift `(p/M, −V'(θ) − D p/M)` (`Stochastic.DetailedBalance.kkDrift` with
+`V' = potentialDeriv`) is the classical-machine field at `x = (θ, p)`. -/
+@[tmio M, powerlib_domain] theorem kkDrift_eq_field (x : Fin 2 → ℝ) :
+    Stochastic.DetailedBalance.kkDrift p.M p.D p.potentialDeriv x =
+      WithLp.ofLp ((Synchronous.classicalSM p.toSM).field (WithLp.toLp 2 x) 0) := by
   rw [Synchronous.classicalSM_field]
-  ext i; fin_cases i <;> simp [potentialDeriv, toSM]
+  ext i; fin_cases i <;> simp [potentialDeriv, toSM, Stochastic.DetailedBalance.kkDrift]
 
 /-- The Gibbs function is `e^{−H/T}` with the machine Hamiltonian `H(θ, p)`. -/
 @[tmio M, powerlib_domain] theorem gibbs_eq_hamiltonian (T θ q : ℝ) :
@@ -244,17 +246,6 @@ the set-point equals the load offset `c₀ = E²R/|Z|²`. -/
         GFL.Noise.zetaA p.M p.D (-(p.A * Real.cos (x 0 - p.α))) := by
   have hκ : 0 < -(p.A * Real.cos (x 0 - p.α)) := by nlinarith [p.A_pos]
   exact Stochastic.KleinKramers.kkLambda_div p.M_pos hκ
-
-/-- The GFM factor is the reciprocal of `√(1 + ζ_b²) + ζ_b`
-(`GFL.Noise.Escape.langer_factor_mul_textbook`). -/
-@[tmio M, powerlib_domain] theorem langer_factor_eq_inv {x : State 2}
-    (hc : Real.cos (x 0 - p.α) < 0) :
-    kkLambda p.M p.D (-(p.A * Real.cos (x 0 - p.α))) /
-        √(-(p.A * Real.cos (x 0 - p.α)) / p.M) =
-      (√(1 + GFL.Noise.zetaA p.M p.D (-(p.A * Real.cos (x 0 - p.α))) ^ 2) +
-        GFL.Noise.zetaA p.M p.D (-(p.A * Real.cos (x 0 - p.α))))⁻¹ := by
-  rw [p.langer_factor hc]
-  exact eq_inv_of_mul_eq_one_right (GFL.Noise.Escape.langer_factor_mul_textbook _)
 
 /-- **Reciprocal of the GFL factor**: at a GFL saddle (`K_i, c > 0`) with the same damping ratio
 `PLL.zeta c K_p K_i = ζ_b`, the GFM factor times the GFL factor `λ_b/ω_b`

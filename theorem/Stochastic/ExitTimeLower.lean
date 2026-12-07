@@ -793,7 +793,7 @@ Then `liminf_{ε→0⁺} ε log E τ_ε ≥ v_t − v_b`. The proof bounds the e
     (η := min (1 / (8 * (m : ℝ) ^ 2)) ((T : ℝ) / (16 * (m : ℝ) ^ 2))) (by linarith)
     (lt_min (by positivity) (by positivity))
   filter_upwards [hF12, hF3, hF4, self_mem_nhdsWithin] with ε ⟨h1, h2⟩ h3 h4 (hε : 0 < ε)
-  exact le_mul_log_of_exp_le hε (exp_le_lintegral_exitTime_of_bands hB hBc hK.isClosed hT hb N
+  exact (le_mul_log_iff_exp_le hε).2 (exp_le_lintegral_exitTime_of_bands hB hBc hK.isClosed hT hb N
     hε hκ hκδ hκβ hβ0 hΔ hm hh (fun i => (hPcc i).isClosed) hcov hPcV hx₀ hx₀V h1 h2 h3 h4)
 
 /-- **The exit time is exponentially large in probability**: under the two rate inequalities of

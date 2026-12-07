@@ -30,9 +30,9 @@ all multipliers, with explicit constants, for all sufficiently small `ε > 0`:
   (`block_noncritical_multipliers`: `‖μy − Ey‖ ≤ Kε‖y‖` for some `y ≠ 0`).
 
 For frame monodromies `diag(−I, E) Φ_z(T)` (`frame_boundary_multipliers`) and the cores
-`BlockAveraging.fullN` (`averagingN_multipliers`) and `BlockAveraging.fullN`
-(`averagingB_multipliers`) of `BlockBoundary.averagingN_boundary` / `averagingB_boundary` this
-gives `μ_c = −1 + (mixedDet(M, N_eff)/(2s)) ε² + O(ε³)`, `μ_o = −1 + 2sTε + O(ε²)` (`s` the
+`BlockAveraging.fullN … B 0 ε` of `BlockBoundary.averagingB_boundary` (`averagingB_multipliers`;
+`B = 0` is the core without first-order shift) this gives
+`μ_c = −1 + (mixedDet(M, N_eff)/(2s)) ε² + O(ε³)`, `μ_o = −1 + 2sTε + O(ε²)` (`s` the
 first-order damping), the remaining multipliers near the spectrum of `e^{TA_s}` in the
 pseudospectral sense. For two states this is `CriticalExponent.full_critical_exponent`.
 
@@ -41,12 +41,11 @@ Scope.
   stated expansions with constants `C` uniform in `ε`, `T > 0`, `ρ(E) < 1` for the complexified
   `E`; eigenvalues of the complexified block matrix (eigenvector form) and real roots of
   `det(μI − Φ)`; statements for all sufficiently small `ε > 0`, constants existential.
-* Cores: `BlockAveraging.fullN s d ω A_s A₁ ε` and `BlockAveraging.fullN … B 0 ε`, `ω > 0`,
-  `T = 2π/ω`, on the first-order boundary with positive first-order damping, as in
-  `BlockBoundary.averagingN_boundary`, `averagingB_boundary`.
+* Cores: `BlockAveraging.fullN s d ω A_s A₁ B 0 ε`, `ω > 0`, `T = 2π/ω`, on the first-order
+  boundary with positive first-order damping, as in `BlockBoundary.averagingB_boundary`.
 * Not covered here: the multiplicity inside each cluster (exactly one eigenvalue, simple, in
   each cluster: `theorem/ParametricResonance/ClusterMultiplicity.lean`, `block_cluster_simple`,
-  `frame_cluster_simple`, `averagingN_cluster_simple`, `averagingB_cluster_simple`, through the
+  `frame_cluster_simple`, `averagingB_cluster_simple`, through the
   exact decoupling of `theorem/ParametricResonance/BlockDecoupling.lean`); the localization of
   the remaining multipliers is pseudospectral, not
   `dist(μ, σ(E)) = O(ε)`, which is false for a non-diagonalizable `E` (the eigenvalues of
@@ -69,12 +68,12 @@ matrices (Trefethen–Embree, *Spectra and Pseudospectra*, §2); `BlockBoundary.
 `BlockAveraging.exists_zero_of_mul_neg`.
 
 Results.
-* Stable block: `stable_block_resolvent_inner`, `det_sub_same_sign`, `stable_block_lower_inner`.
+* Stable block: `stable_block_resolvent_inner`, `stable_block_lower_inner` (constant sign:
+  `BlockAveraging.det_sub_same_sign`).
 * Near `−1`: `block_critical_multiplier`, `schur_estimate_one`, `block_second_multiplier`,
   `block_boundary_multipliers`, `quadratic_localization`, `block_critical_localization`.
 * Away from `−1`: `block_noncritical_multipliers`.
-* Frames and cores: `mem_spectrum_of_det` (a real root of `det(νI − Φ)` is a multiplier),
-  `frame_boundary_multipliers`, `averagingN_multipliers`, `averagingB_multipliers`.
+* Frames and cores: `frame_boundary_multipliers`, `averagingB_multipliers`.
 
 Corrections.
 * The remaining multipliers are within `O(ε)` of the spectrum of `E` only in the pseudospectral
@@ -172,16 +171,6 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
       Matrix.nonsing_inv_mul _ hU]
   rw [hinv, norm_smul, norm_inv, Real.norm_of_nonneg hc0.le]
   exact mul_le_mul_of_nonneg_left hB (by positivity)
-
-/-- `det(μ I − S) ≠ 0` on an interval of `μ` gives a constant sign there. -/
-@[tmio T, powerlib_foundation] theorem det_sub_same_sign {S : Matrix Y Y ℝ} {x y : ℝ} (hxy : x ≤ y)
-    (hne : ∀ z ∈ Icc x y, (z • (1 : Matrix Y Y ℝ) - S).det ≠ 0) :
-    0 < (x • (1 : Matrix Y Y ℝ) - S).det * (y • (1 : Matrix Y Y ℝ) - S).det := by
-  rcases lt_or_gt_of_ne (mul_ne_zero (hne x ⟨le_rfl, hxy⟩) (hne y ⟨hxy, le_rfl⟩)) with h | h
-  · obtain ⟨z, hz, hz0⟩ := BlockAveraging.exists_zero_of_mul_neg hxy
-      (BlockAveraging.continuous_det_sub S).continuousOn h
-    exact absurd hz0 (hne z hz)
-  · exact h
 
 end Resolvent
 
@@ -336,7 +325,7 @@ block matrix has a real eigenvalue `μ_c = −1 − (mixedDet(M, N_eff)/tr M) ε
   have hne : ∀ z ∈ Icc (-1 - ε ^ 2 * (bs + κ * ε)) (-1 - ε ^ 2 * (bs - κ * ε)),
       (z • (1 : Matrix Y Y ℝ) - S).det ≠ 0 := fun z hz =>
     (hres' z (hzc z (hz.2.trans (hneg_b _ hbm)))).1.ne_zero
-  have hs := det_sub_same_sign hle hne
+  have hs := BlockAveraging.det_sub_same_sign hle hne
   set f := fun μ : ℝ => (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - fromBlocks P Q R S).det
     with hf
   have hneg : f (-1 - ε ^ 2 * (bs + κ * ε)) * f (-1 - ε ^ 2 * (bs - κ * ε)) < 0 := by
@@ -598,7 +587,7 @@ matrix has a real eigenvalue `μ_o = −1 − εT tr M + O(ε²)`,
   have hne : ∀ z ∈ Icc (-1 - ε * (a + lam * ε)) (-1 - ε * (a - lam * ε)),
       (z • (1 : Matrix Y Y ℝ) - S).det ≠ 0 := fun z hz =>
     (hres' z (hzc z (hz.2.trans hup))).1.ne_zero
-  have hs := det_sub_same_sign hle hne
+  have hs := BlockAveraging.det_sub_same_sign hle hne
   set f := fun μ : ℝ => (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - fromBlocks P Q R S).det
     with hf
   have hneg : f (-1 - ε * (a + lam * ε)) * f (-1 - ε * (a - lam * ε)) < 0 := by
@@ -1379,19 +1368,6 @@ open Transform (rot)
 open BlockAveraging (fullN Fzc expS Psi shiftRe shiftIm)
 open BlockBoundary (effSecond)
 
-/-- A real root `ν` of `det(νI − Φ)` is an eigenvalue of the complexified matrix. -/
-@[tmio T, powerlib_foundation] theorem mem_spectrum_of_det {W : Type*} [Fintype W]
-    [DecidableEq W] {Φ : Matrix W W ℝ} {ν : ℝ} (h : (ν • (1 : Matrix W W ℝ) - Φ).det = 0) :
-    (ν : ℂ) ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)) := by
-  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det]
-  have hmap : (ν : ℂ) • (1 : Matrix W W ℂ) - Φ.map (algebraMap ℝ ℂ) =
-      (ν • (1 : Matrix W W ℝ) - Φ).map (algebraMap ℝ ℂ) := by
-    ext i j
-    simp [Matrix.one_apply]
-    split_ifs <;> simp
-  rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h, map_zero]
-  exact not_isUnit_zero
-
 /-- **The multipliers of a frame monodromy on the boundary.** If, for `0 < ε ≤ 1`, the monodromy
 of a system is `diag(−I, E) Φ_z(T)` with `Φ_z` the transition matrix of `ż = εF(t)z` (`F`
 continuous, bounded, `T > 0`), `ρ(E) < 1`, and the critical block `M = F̄₁₁` of the mean lies on
@@ -1451,7 +1427,8 @@ there are `r > 0` and `K` such that for all small `ε > 0`:
   rw [hmono ε hε0 hε1.le]
   refine ⟨?_, ?_, ?_⟩
   · obtain ⟨μc, μo, h1, h2, hne, hb1, hb2⟩ := hε _ _ _ _ hP hQ hR hS
-    exact ⟨μc, μo, mem_spectrum_of_det h1, mem_spectrum_of_det h2, hne,
+    exact ⟨μc, μo, BlockAveraging.mem_spectrum_of_det h1,
+      BlockAveraging.mem_spectrum_of_det h2, hne,
       hb1.trans (mul_le_mul_of_nonneg_right hK1 (by positivity)),
       hb2.trans (mul_le_mul_of_nonneg_right hK1 (by positivity))⟩
   · intro μ hμ hμr
@@ -1465,72 +1442,18 @@ there are `r > 0` and `K` such that for all small `ε > 0`:
     exact ⟨y, hy, hyb.trans (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right hK3 hε0.le) (norm_nonneg _))⟩
 
-/-- **The Floquet multipliers of the `n`-state 2:1 core on its boundary.** For
-`BlockAveraging.fullN s d ω A_s A₁ ε` on the first-order boundary `s² + d² = |g/2|²`, `s > 0`,
-`ρ(e^{TA_s}) < 1`, with `M = slowFlowMatrix s d (g/2)`, `E = e^{TA_s}` and
+/-- **The Floquet multipliers of the `n`-state core on its boundary.** For
+`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (a constant `O(ε)` part `B` with first-order eigenvalue
+shift `a + jb`, `BlockAveraging.shiftRe`, `shiftIm`; `B = 0` is the core without shift) on its
+first-order boundary `(s − a)² + (d − b)² = |g/2|²`, `s − a > 0`, `ρ(e^{TA_s}) < 1`, with
+`M = slowFlowMatrix (s − a) (d − b) (g/2)`, `E = e^{TA_s}` and
 `N_eff = BlockBoundary.effSecond (Fzc …) T E` (the quantity deciding
-`BlockBoundary.averagingN_boundary`), there are `r > 0` and `K` such that for all small `ε > 0`:
-two distinct real Floquet multipliers `μ_c = −1 + (mixedDet(M, N_eff)/(2s)) ε² + O(ε³)` and
-`μ_o = −1 + 2sTε + O(ε²)`; every multiplier with `|μ + 1| ≤ r` within `Kε³` of the first or `Kε²`
-of the second prediction; every other multiplier a `Kε`-pseudo-eigenvalue of `E`. The critical
-Floquet exponent is `ln|μ_c|/T = −(mixedDet(M, N_eff)/(2sT)) ε² + O(ε³)`; for two states this is
-`CriticalExponent.full_critical_exponent`. -/
-@[tmio T, powerlib_foundation] theorem averagingN_multipliers {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hs : 0 < s)
-    (hb : s ^ 2 + d ^ 2 = ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
-    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
-    ∃ r K : ℝ, 0 < r ∧ 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      (∃ μc μo : ℝ,
-        (μc : ℂ) ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ)) ∧
-        (μo : ℂ) ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ)) ∧ μc ≠ μo ∧
-        |μc - (-1 + mixedDet (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2))
-            (effSecond (Fzc s d ω (2 * Real.pi / ω) As A 0) (2 * Real.pi / ω)
-              (expS As (2 * Real.pi / ω))) / (2 * s) * ε ^ 2)| ≤ K * ε ^ 3 ∧
-        |μo - (-1 + 2 * s * (2 * Real.pi / ω) * ε)| ≤ K * ε ^ 2) ∧
-      (∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ)), ‖μ + 1‖ ≤ r →
-        ‖μ - ((-1 + mixedDet (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2))
-            (effSecond (Fzc s d ω (2 * Real.pi / ω) As A 0) (2 * Real.pi / ω)
-              (expS As (2 * Real.pi / ω))) / (2 * s) * ε ^ 2 : ℝ) : ℂ)‖ ≤ K * ε ^ 3 ∨
-        ‖μ - ((-1 + 2 * s * (2 * Real.pi / ω) * ε : ℝ) : ℂ)‖ ≤ K * ε ^ 2) ∧
-      (∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ)), r ≤ ‖μ + 1‖ →
-        ∃ y : Y → ℂ, y ≠ 0 ∧
-          ‖μ • y - (expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) *ᵥ y‖ ≤ K * ε * ‖y‖) := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A 0
-  have hF11 := BlockAveraging.average_toBlocks₁₁ s d hω As A 0
-  simp only [BlockAveraging.shiftRe_zero, BlockAveraging.shiftIm_zero, sub_zero] at hF11
-  have hdet : (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2)).det = 0 := by
-    rw [det_slowFlowMatrix, ← hb]; ring
-  have htr : (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2)).trace < 0 := by
-    rw [trace_slowFlowMatrix]; linarith
-  rw [← hF11] at hdet htr
-  obtain ⟨r, K, hr, hK, h⟩ := frame_boundary_multipliers (X := fullN s d ω As A 0 0) hT
-    (BlockAveraging.continuous_Fzc s d ω _ As A 0) hM0 hM hρ (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A 0 0 ε
-          continuous_const]
-      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
-          Periodic.monodromy, zero_add]) hdet htr
-  refine ⟨r, K, hr, hK, ?_⟩
-  rw [hF11, trace_slowFlowMatrix] at h
-  have e1 : ∀ m ε : ℝ, -1 - m / (-2 * s) * ε ^ 2 = -1 + m / (2 * s) * ε ^ 2 := fun m ε => by
-    field_simp; ring
-  have e2 : ∀ ε : ℝ, -1 - 2 * Real.pi / ω * (-2 * s) * ε = -1 + 2 * s * (2 * Real.pi / ω) * ε :=
-    fun ε => by ring
-  simp only [e1, e2] at h
-  exact h
-
-/-- **The Floquet multipliers of the `n`-state core with a first-order shift.** The same for
-`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` on its boundary `(s − a)² + (d − b)² = |g/2|²`,
-`s − a > 0` (`a + jb` the first-order eigenvalue shift of `B`), with
-`M = slowFlowMatrix (s − a) (d − b) (g/2)` and the standard form `BlockAveraging.Fzc` (the
-quantity deciding `BlockBoundary.averagingB_boundary`):
-`μ_c = −1 + (mixedDet(M, N_eff)/(2(s − a))) ε² + O(ε³)`, `μ_o = −1 + 2(s − a)Tε + O(ε²)`, no
-other multiplier near `−1`, the rest `Kε`-pseudo-eigenvalues of `e^{TA_s}`. -/
+`BlockBoundary.averagingB_boundary`), there are `r > 0` and `K` such that for all small `ε > 0`:
+two distinct real Floquet multipliers `μ_c = −1 + (mixedDet(M, N_eff)/(2(s − a))) ε² + O(ε³)` and
+`μ_o = −1 + 2(s − a)Tε + O(ε²)`; every multiplier with `|μ + 1| ≤ r` within `Kε³` of the first or
+`Kε²` of the second prediction; every other multiplier a `Kε`-pseudo-eigenvalue of `E`. The
+critical Floquet exponent is `ln|μ_c|/T = −(mixedDet(M, N_eff)/(2(s − a)T)) ε² + O(ε³)`; for two
+states this is `CriticalExponent.full_critical_exponent`. -/
 @[tmio T, powerlib_foundation] theorem averagingB_multipliers {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (hs : 0 < s - shiftRe B)
@@ -1571,12 +1494,8 @@ other multiplier near `−1`, the rest `Kε`-pseudo-eigenvalues of `e^{TA_s}`. -
     rw [trace_slowFlowMatrix]; linarith
   rw [← hF11] at hdet htr
   obtain ⟨r, K, hr, hK, h⟩ := frame_boundary_multipliers (X := fullN s d ω As A B 0) hT
-    (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM hρ (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
-          continuous_const]
-      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
-          Periodic.monodromy, zero_add]) hdet htr
+    (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM hρ
+    (fun ε _ _ => BlockAveraging.monodromy_fullB_frame s d hω As A B ε) hdet htr
   refine ⟨r, K, hr, hK, ?_⟩
   rw [hF11, trace_slowFlowMatrix] at h
   have hs0 : s - shiftRe B ≠ 0 := hs.ne'

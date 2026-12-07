@@ -10,9 +10,10 @@ second pump: with the exact forced response `x_f = Re(X e^{2jνt})`,
 complex pump `Re(κ e^{2jνt})`, `κ = k₁ + 2α₂X` (`pumpEff`), up to forcing terms of higher order
 (`hasDerivAt_shift`). The two pumps add as complex numbers. In the weakly nonlinear scaling
 (`F = εf₀`) a time shift aligns `κ` with the cosine pump (`accelC_shift`, `phase_align`) and the
-rigorous second-order averaging theorem `QuadraticCubic.second_order_averaging` applies: the
+rigorous second-order averaging theorem `QuadraticCubic.second_order_from` applies: the
 second-order 2:1 amplitude equation keeps `β_eff = 3α₃/(8ν) − 5α₂²/(12ν³)` and has the effective
-pump coefficient `c_eff = jκ/(4ν)` (`forced_second_order`). The half-frequency threshold
+pump coefficient `c_eff = jκ/(4ν)` (`ComplexPump.forced_second_order_from`,
+`theorem/ParametricResonance/ComplexPumpAveraging.lean`). The half-frequency threshold
 `|c_eff| = σ` therefore moves: the forcing raises it iff `α₂f₀(k₁(k₀ − 4ν²) + α₂f₀) < 0` and lowers
 it iff `> 0` (`pumpEff_lt_iff`, `lt_pumpEff_iff`, `threshold_raised`, `threshold_lowered`).
 
@@ -25,10 +26,10 @@ Scope.
   (`hasDerivAt_shift`), the time shift and the rotation equivariance of the cubic amplitude field,
   of the near-identity generator and of the van der Pol amplitude (`ampField_rotate`,
   `nearId_rotate`, `vdp_shift`), the closed forms of `|κ|²` and of `κ` to leading order.
-* The averaging step is `QuadraticCubic.second_order_averaging` (damping, detuning `ν² − k₀`,
-  pump `k₁` and forcing `F` of order `ε`, amplitude of order `√ε`, `0 < ε ≤ 1`, averaged solutions
-  in a disc, time scale `1/ε`, starting at an aligning time `t₀`; from any initial time:
-  `ComplexPump.forced_second_order_from`); the forced terms are `O(ε²)`
+* The averaging step is `QuadraticCubic.second_order_from`, applied in
+  `ComplexPump.forced_second_order_from` (damping, detuning `ν² − k₀`, pump `k₁` and forcing `F`
+  of order `ε`, amplitude of order `√ε`, `0 < ε ≤ 1`, averaged solutions in a disc, time scale
+  `1/ε`, any initial time); this file supplies its exact steps; the forced terms are `O(ε²)`
   (`abs_shiftRem_le`). Thresholds are statements about the averaged equation (level L2), via
   `Saturation.zero_stable_iff`.
 * Generic mathematics, no model family.
@@ -37,7 +38,8 @@ Source: the forced response of a damped linear oscillator and its interaction wi
 pump through a quadratic nonlinearity (Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 4 (quadratic
 nonlinearity, non-resonant hard excitation shifting the effective parameters) and Ch. 5
 (parametric excitation, combined parametric and external excitation)); the second-order
-2:1 amplitude equation `QuadraticCubic.second_order_averaging`, `QuadraticCubic.fieldAverage_secondField`;
+2:1 amplitude equation `QuadraticCubic.second_order_from`,
+`QuadraticCubic.fieldAverage_secondField`;
 the cubic amplitude field `Saturation.ampField` and its zero state `Saturation.zero_stable_iff`.
 
 Sharpenings.
@@ -63,14 +65,11 @@ Results.
 * `ampField_rotate`, `nearId_rotate`, `vdp_shift` — rotation equivariance.
 * `remForced`, `abs_resp_le`, `abs_shiftRem_le`, `abs_le_scaled` — the forced terms are `O(ε²)`;
   `|x| ≤ √ε |w|`.
-* `forced_second_order` — **rigorous second-order averaging with the forced response**: on
-  `[t₀, t₀ + L/ε]`, `|x − εRe(X e^{2jνt}) − √ε Re(W̄ e^{jνt})| ≤ √ε (B + √ε (5|α₂|/(6ν²))(2(R + 1))²)`,
-  `W̄` the solution of the second-order averaged equation with pump coefficient `jκ/(4ν)`.
 * `normSq_pumpEff_phasor`, `pumpEff_lt_iff_phasor` — `|k₁ + 2α₂X|² = k₁² + 4α₂(k₁ Re X + α₂|X|²)`
   for any phasor: the phase condition for lowering or raising the pump.
 * `normSq_pumpEff`, `normSq_pumpEff_eq_sq`, `pumpEff_lt_iff`, `lt_pumpEff_iff`, `pumpEff_leading` —
-  the size of the effective pump for the forced response, when the forcing lowers or raises it,
-  its leading order.
+  the size of the effective pump for the forced response, when the forcing lowers or raises it
+  (the phasor condition at `X = X̂`), its leading order.
 * `forced_zero_stable_iff`, `threshold_raised`, `threshold_lowered` — the averaged half-frequency
   threshold `|κ|² = 16ν²(σ² + Δ²)` and its shift by the forcing.
 -/
@@ -359,152 +358,6 @@ def remForced (k₁ α₂ α₃ R ξ : ℝ) : ℝ :=
       conv_lhs => rw [hz]
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le]
 
-/-- **Rigorous second-order averaging of the pumped oscillator with an additive forcing at the
-pump frequency.** For
-`ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + α₃x³ = εf₀ cos 2νt + u(t)` (`ν > 0`, `0 < ε ≤ 1`),
-let `X` solve the phasor equation `(ν² − εd − 4ν² + 2jνεb)X = f₀` (`forcedDen`; the forced
-response is `εRe(X e^{2jνt})`, non-resonant), `κ = k₁ + 2α₂X` the effective complex pump, and
-`t₀` an aligning time, `κ e^{2jνt₀} = |κ|` (`phase_align`). With the shifted state
-`y = x − εRe(X e^{2jνt})`, its scaled van der Pol amplitude `w = z_y/√ε` and transformed amplitude
-`W = w − √ε u(w, t)` (`QuadraticCubic.nearId`), let `W̄` solve the second-order averaged equation
-with the complex pump coefficient `c_eff = jκ/(4ν)`,
-`W̄̇ = ε ampField (b/2) (d/(2ν)) (jκ/(4ν)) 0 β_eff W̄`, `β_eff = 3α₃/(8ν) − 5α₂²/(12ν³)`, on
-`[t₀, t₀ + L/ε]` in the disc `|W̄| ≤ R`, from `W̄(t₀) = W(t₀)`. Assume `|w(t₀)| < 2(R + 1)`, the
-input bound `|u| ≤ ε²M_u` while `|w| ≤ 2(R + 1)`, the branch condition and
-`B = errSecond b d |κ| α₂ α₃ ν R L ε (M_u + remForced …) < 1`. Then on `[t₀, t₀ + L/ε]`
-`|x(t) − εRe(X e^{2jνt}) − √ε Re(W̄(t) e^{jνt})| ≤ √ε (B + √ε (5|α₂|/(6ν²)) (2(R + 1))²)`.
-The forced response and the parametric modulation enter the averaged equation only through the
-complex sum `κ = k₁ + 2α₂X`; the cubic coefficient is unchanged. Proof: the exact shift
-(`hasDerivAt_shift`), the time shift by `t₀` (`accelC_shift`), and
-`QuadraticCubic.second_order_averaging` with the real pump `|κ|`, rotated back
-(`ampField_rotate`, `nearId_rotate`, `vdp_shift`). -/
-@[tmio T, powerlib_foundation] theorem forced_second_order (hν : 0 < ν)
-    {b d f₀ R L ε Mu t₀ : ℝ} {X : ℂ} (hR : 0 ≤ R) (hL : 0 ≤ L) (hε : 0 < ε)
-    (hε1 : ε ≤ 1) (hMu : 0 ≤ Mu) (hX : forcedDen (ε * b) (ν ^ 2 - ε * d) ν * X = f₀)
-    (ht₀ : pumpEff k₁ α₂ X * phase ν t₀ ^ 2 = (‖pumpEff k₁ α₂ X‖ : ℂ))
-    {x x' u : ℝ → ℝ} (hx : ∀ t, HasDerivAt x (x' t) t)
-    (hx' : ∀ t, HasDerivAt x' (accel (ε * b) (ν ^ 2 - ε * d) (ε * k₁) α₃ ν t (x t) (x' t) -
-      α₂ * x t ^ 2 + ε * f₀ * Real.cos (2 * ν * t) + u t) t)
-    (hu : ∀ t ∈ Icc t₀ (t₀ + L / ε), ‖((√ε : ℝ) : ℂ)⁻¹ *
-        vdp ν t (x t - ε * resp ν X t) (x' t - ε * respVel ν X t)‖ ≤ 2 * (R + 1) →
-      |u t| ≤ ε ^ 2 * Mu)
-    {Wbar : ℝ → ℂ}
-    (hWbar : ∀ t ∈ Icc t₀ (t₀ + L / ε), HasDerivWithinAt Wbar
-      (ε • ampField (b / 2) (d / (2 * ν)) (I * (pumpEff k₁ α₂ X / (4 * ν))) 0
-        (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) (Wbar t)) (Icc t₀ (t₀ + L / ε)) t)
-    (hbound : ∀ t ∈ Icc t₀ (t₀ + L / ε), ‖Wbar t‖ ≤ R)
-    (h0 : ((√ε : ℝ) : ℂ)⁻¹ * vdp ν t₀ (x t₀ - ε * resp ν X t₀) (x' t₀ - ε * respVel ν X t₀) -
-      (√ε : ℂ) * nearId α₂ ν (((√ε : ℝ) : ℂ)⁻¹ *
-        vdp ν t₀ (x t₀ - ε * resp ν X t₀) (x' t₀ - ε * respVel ν X t₀)) t₀ = Wbar t₀)
-    (hw0 : ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν t₀ (x t₀ - ε * resp ν X t₀) (x' t₀ - ε * respVel ν X t₀)‖ <
-      2 * (R + 1))
-    (hbranch : 4 * (R + 1) * (√ε * (5 * |α₂| / (6 * ν ^ 2))) < 1)
-    (hsmall : errSecond b d ‖pumpEff k₁ α₂ X‖ α₂ α₃ ν R L ε
-      (Mu + remForced k₁ α₂ α₃ R ‖X‖) < 1) :
-    ∀ t ∈ Icc t₀ (t₀ + L / ε), |x t - ε * resp ν X t - √ε * (Wbar t * phase ν t).re| ≤
-      √ε * (errSecond b d ‖pumpEff k₁ α₂ X‖ α₂ α₃ ν R L ε (Mu + remForced k₁ α₂ α₃ R ‖X‖) +
-        √ε * (5 * |α₂| / (6 * ν ^ 2)) * (2 * (R + 1)) ^ 2) := by
-  set κ := pumpEff k₁ α₂ X with hκ
-  set y : ℝ → ℝ := fun t => x t - ε * resp ν X t with hy
-  set y' : ℝ → ℝ := fun t => x' t - ε * respVel ν X t with hy'
-  have hs0 : 0 < √ε := Real.sqrt_pos.mpr hε
-  have hrespε : ∀ t, resp ν ((ε : ℂ) * X) t = ε * resp ν X t := fun t => by
-    simp only [resp, mul_assoc, Complex.re_ofReal_mul]
-  have hvelε : ∀ t, respVel ν ((ε : ℂ) * X) t = ε * respVel ν X t := fun t => by
-    simp only [respVel]; rw [← Complex.re_ofReal_mul]; congr 1; ring
-  have hκε : pumpEff (ε * k₁) α₂ ((ε : ℂ) * X) = (ε : ℂ) * κ := by
-    simp only [hκ, pumpEff]; push_cast; ring
-  have hXε : forcedDen (ε * b) (ν ^ 2 - ε * d) ν * ((ε : ℂ) * X) = ((ε * f₀ : ℝ) : ℂ) := by
-    rw [mul_left_comm, hX]; push_cast; ring
-  -- the shifted state
-  have hyd : ∀ t, HasDerivAt y (y' t) t := fun t =>
-    (hx t).sub ((hasDerivAt_resp ν X t).const_mul ε)
-  have hyd' : ∀ t, HasDerivAt y' (accelC (ε * b) (ν ^ 2 - ε * d) ((ε : ℂ) * κ) α₃ ν t (y t) (y' t) -
-      α₂ * y t ^ 2 + (shiftRem (ε * k₁) α₂ α₃ ν ((ε : ℂ) * X) t (y t) + u t)) t := by
-    intro t
-    have h := hasDerivAt_shift (k₁ := ε * k₁) (α₂ := α₂) (α₃ := α₃) hXε (x := x) (x' := x')
-      (u := u) hx' t
-    simp only [hrespε, hvelε, hκε] at h
-    exact h
-  -- the time shift aligning the pump
-  have hnκ : ‖(ε : ℂ) * κ‖ = ε * ‖κ‖ := by
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hε.le]
-  have ht₀ε : ((ε : ℂ) * κ) * phase ν t₀ ^ 2 = (‖(ε : ℂ) * κ‖ : ℂ) := by
-    rw [mul_assoc, ht₀, hnκ]; push_cast; ring
-  set xs : ℝ → ℝ := fun s => y (s + t₀) with hxs_def
-  set xs' : ℝ → ℝ := fun s => y' (s + t₀) with hxs'_def
-  set us : ℝ → ℝ := fun s =>
-    shiftRem (ε * k₁) α₂ α₃ ν ((ε : ℂ) * X) (s + t₀) (y (s + t₀)) + u (s + t₀) with hus_def
-  set Ws : ℝ → ℂ := fun s => phase ν t₀ * Wbar (s + t₀) with hWs_def
-  have hxs : ∀ s, HasDerivAt xs (xs' s) s := fun s => (hyd (s + t₀)).comp_add_const s t₀
-  have hxs' : ∀ s, HasDerivAt xs' (accel (ε * b) (ν ^ 2 - ε * d) (ε * ‖κ‖) α₃ ν s (xs s) (xs' s) -
-      α₂ * xs s ^ 2 + us s) s := by
-    intro s
-    have h := (hyd' (s + t₀)).comp_add_const s t₀
-    rw [accelC_shift ht₀ε, hnκ] at h
-    exact h
-  have hnorm : ∀ s, ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν s (xs s) (xs' s)‖ =
-      ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν (s + t₀) (y (s + t₀)) (y' (s + t₀))‖ := by
-    intro s
-    rw [vdp_shift ν s t₀, norm_mul, norm_mul, norm_mul, norm_phase, one_mul]
-  have hmaps : MapsTo (fun s => s + t₀) (Icc 0 (L / ε)) (Icc t₀ (t₀ + L / ε)) :=
-    fun s hs => ⟨by linarith [hs.1], by linarith [hs.2]⟩
-  have hrem0 : 0 ≤ remForced k₁ α₂ α₃ R ‖X‖ := by unfold remForced; positivity
-  have hmain := QuadraticCubic.second_order_averaging (b := b) (d := d) (k₁ := ‖κ‖) (α₂ := α₂)
-    (α₃ := α₃) (Mu := Mu + remForced k₁ α₂ α₃ R ‖X‖) (Wbar := Ws) hν hR hL hε hε1
-    (by linarith) hxs hxs'
-    (fun s hs hw => by
-      rw [hnorm] at hw
-      have hu' := hu (s + t₀) (hmaps hs) hw
-      have hyb : |y (s + t₀)| ≤ √ε * (2 * (R + 1)) :=
-        (abs_le_scaled hε ν (s + t₀) _ (y' (s + t₀))).trans
-          (mul_le_mul_of_nonneg_left hw hs0.le)
-      have hr := abs_shiftRem_le (k₁ := k₁) (α₂ := α₂) (α₃ := α₃) (ν := ν) hε hε1 hR X (s + t₀)
-        hyb
-      calc |us s| ≤ |shiftRem (ε * k₁) α₂ α₃ ν ((ε : ℂ) * X) (s + t₀) (y (s + t₀))| +
-            |u (s + t₀)| := abs_add_le _ _
-        _ ≤ ε ^ 2 * remForced k₁ α₂ α₃ R ‖X‖ + ε ^ 2 * Mu := add_le_add hr hu'
-        _ = ε ^ 2 * (Mu + remForced k₁ α₂ α₃ R ‖X‖) := by ring)
-    (fun s hs => by
-      have hsh : HasDerivWithinAt (fun s => s + t₀) 1 (Icc 0 (L / ε)) s :=
-        ((hasDerivAt_id s).add_const t₀).hasDerivWithinAt
-      have h := ((hWbar (s + t₀) (hmaps hs)).scomp s hsh hmaps).const_mul (phase ν t₀)
-      have hrot : phase ν t₀ * ampField (b / 2) (d / (2 * ν)) (I * (κ / (4 * ν))) 0
-          (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) (Wbar (s + t₀)) =
-          ampField (b / 2) (d / (2 * ν)) (I * ((‖κ‖ / (4 * ν) : ℝ) : ℂ)) 0
-            (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) (Ws s) := by
-        have h0' := QuadraticCubic.phase_ne_zero ν t₀
-        have e1 : Wbar (s + t₀) = (phase ν t₀)⁻¹ * Ws s := by
-          simp only [hWs_def]; field_simp
-        rw [e1, ampField_rotate]
-        congr 1
-        rw [show I * (κ / (4 * ν)) * phase ν t₀ ^ 2 = I * (κ * phase ν t₀ ^ 2) / (4 * ν) by ring,
-          ht₀]
-        push_cast; ring
-      convert h using 1
-      · rfl
-      rw [one_smul, Complex.real_smul, Complex.real_smul, ← hrot]
-      ring)
-    (fun s hs => by
-      simp only [hWs_def, norm_mul, norm_phase, one_mul]
-      exact hbound (s + t₀) (hmaps hs))
-    (by
-      have e1 : vdp ν 0 (xs 0) (xs' 0) = phase ν t₀ * vdp ν t₀ (y t₀) (y' t₀) := by
-        rw [vdp_shift ν 0 t₀]; simp only [hxs_def, hxs'_def, zero_add]
-      rw [e1, mul_left_comm, nearId_rotate, zero_add]
-      simp only [hWs_def, zero_add]
-      rw [← h0]
-      ring)
-    (by rw [hnorm, zero_add]; exact hw0) hbranch hsmall
-  intro t ht
-  have hs : t - t₀ ∈ Icc 0 (L / ε) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have h := hmain (t - t₀) hs
-  simp only [hxs_def, hWs_def, sub_add_cancel] at h
-  rw [show phase ν t₀ * Wbar t * phase ν (t - t₀) = Wbar t * phase ν t by
-    rw [mul_comm (phase ν t₀), mul_assoc, ← phase_add, add_sub_cancel]] at h
-  exact h
-
-
 /-! ## The effective pump and the half-frequency threshold -/
 
 @[tmio T, powerlib_foundation] private theorem normSq_forcedDen_ne_zero
@@ -534,13 +387,13 @@ according to its phase: with `X = |X|e^{jφ}`, the change is `4α₂|X|(k₁ cos
     sq_abs, normSq_pumpEff_phasor]
   constructor <;> constructor <;> intro h <;> linarith
 
-/-- **The size of the effective pump.** For the forced response `X̂ = f₀/(k₀ − 4ν² + 2jνb)`:
-`|k₁ + 2α₂X̂|² = k₁² + 4α₂f₀(k₁(k₀ − 4ν²) + α₂f₀)/((k₀ − 4ν²)² + 4ν²b²)`. -/
-@[tmio T, powerlib_foundation] theorem normSq_pumpEff (h : forcedDen b k₀ ν ≠ 0)
+/-- The phase condition of `pumpEff_lt_iff_phasor` for the forced response
+`X̂ = f₀/(k₀ − 4ν² + 2jνb)`:
+`α₂(k₁ Re X̂ + α₂|X̂|²) = α₂f₀(k₁(k₀ − 4ν²) + α₂f₀)/((k₀ − 4ν²)² + 4ν²b²)`. -/
+@[tmio T, powerlib_foundation] private theorem phasorCond_forcedAmp (h : forcedDen b k₀ ν ≠ 0)
     (k₁ α₂ f₀ : ℝ) :
-    ‖pumpEff k₁ α₂ (forcedAmp b k₀ ν f₀)‖ ^ 2 = k₁ ^ 2 +
-      4 * α₂ * f₀ * (k₁ * (k₀ - 4 * ν ^ 2) + α₂ * f₀) /
-        ((k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2) := by
+    α₂ * (k₁ * (forcedAmp b k₀ ν f₀).re + α₂ * ‖forcedAmp b k₀ ν f₀‖ ^ 2) =
+      α₂ * f₀ * (k₁ * (k₀ - 4 * ν ^ 2) + α₂ * f₀) / ((k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2) := by
   have hN := normSq_forcedDen_ne_zero h
   have hns : Complex.normSq (forcedDen b k₀ ν) = (k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2 := by
     rw [forcedDen, Complex.normSq_add_mul_I]
@@ -552,9 +405,18 @@ according to its phase: with `X = |X|e^{jφ}`, the change is `4α₂|X|(k₁ cos
     ring
   have hXn : ‖forcedAmp b k₀ ν f₀‖ ^ 2 = f₀ ^ 2 / ((k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2) := by
     rw [Complex.sq_norm, forcedAmp, Complex.normSq_div, hns, Complex.normSq_ofReal]; ring
-  rw [normSq_pumpEff_phasor, hXre, hXn]
-  set N := (k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2 with hNdef
+  rw [hXre, hXn]
   field_simp
+
+/-- **The size of the effective pump.** For the forced response `X̂ = f₀/(k₀ − 4ν² + 2jνb)`:
+`|k₁ + 2α₂X̂|² = k₁² + 4α₂f₀(k₁(k₀ − 4ν²) + α₂f₀)/((k₀ − 4ν²)² + 4ν²b²)`. -/
+@[tmio T, powerlib_foundation] theorem normSq_pumpEff (h : forcedDen b k₀ ν ≠ 0)
+    (k₁ α₂ f₀ : ℝ) :
+    ‖pumpEff k₁ α₂ (forcedAmp b k₀ ν f₀)‖ ^ 2 = k₁ ^ 2 +
+      4 * α₂ * f₀ * (k₁ * (k₀ - 4 * ν ^ 2) + α₂ * f₀) /
+        ((k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2) := by
+  rw [normSq_pumpEff_phasor, mul_assoc (4 : ℝ) α₂, phasorCond_forcedAmp h]
+  ring
 
 /-- **The effective pump as a sum of squares:**
 `|k₁ + 2α₂X̂|² = ((2α₂f₀ + k₁(k₀ − 4ν²))² + k₁²(2νb)²)/((k₀ − 4ν²)² + (2νb)²)`. The forced response
@@ -570,48 +432,27 @@ iff `2α₂f₀ = −k₁(k₀ − 4ν²)`. -/
   ring
 
 /-- **The forced response lowers the effective pump** iff `α₂f₀(k₁(k₀ − 4ν²) + α₂f₀) < 0`:
-`|k₁ + 2α₂X̂| < |k₁|` exactly then. -/
+`|k₁ + 2α₂X̂| < |k₁|` exactly then (`pumpEff_lt_iff_phasor` for `X = X̂`). -/
 @[tmio T, powerlib_foundation] theorem pumpEff_lt_iff (h : forcedDen b k₀ ν ≠ 0)
     (k₁ α₂ f₀ : ℝ) :
     ‖pumpEff k₁ α₂ (forcedAmp b k₀ ν f₀)‖ < |k₁| ↔
       α₂ * f₀ * (k₁ * (k₀ - 4 * ν ^ 2) + α₂ * f₀) < 0 := by
   have hN : 0 < (k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2 :=
     lt_of_le_of_ne (by positivity) (normSq_forcedDen_ne_zero h).symm
-  rw [← sq_lt_sq₀ (norm_nonneg _) (abs_nonneg _), sq_abs, normSq_pumpEff h]
-  constructor
-  · intro h1
-    have : 4 * α₂ * f₀ * (k₁ * (k₀ - 4 * ν ^ 2) + α₂ * f₀) /
-        ((k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2) < 0 := by linarith
-    rw [div_neg_iff] at this
-    rcases this with ⟨_, h2⟩ | ⟨h2, _⟩
-    · linarith
-    · linarith
-  · intro h1
-    have : 4 * α₂ * f₀ * (k₁ * (k₀ - 4 * ν ^ 2) + α₂ * f₀) /
-        ((k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2) < 0 := div_neg_of_neg_of_pos (by linarith) hN
-    linarith
+  rw [(pumpEff_lt_iff_phasor k₁ α₂ _).1, phasorCond_forcedAmp h, div_lt_iff₀ hN, zero_mul]
 
-/-- **The forced response raises the effective pump** iff `α₂f₀(k₁(k₀ − 4ν²) + α₂f₀) > 0`. -/
+/-- **The forced response raises the effective pump** iff `α₂f₀(k₁(k₀ − 4ν²) + α₂f₀) > 0`
+(`pumpEff_lt_iff_phasor` for `X = X̂`). -/
 @[tmio T, powerlib_foundation] theorem lt_pumpEff_iff (h : forcedDen b k₀ ν ≠ 0)
     (k₁ α₂ f₀ : ℝ) :
     |k₁| < ‖pumpEff k₁ α₂ (forcedAmp b k₀ ν f₀)‖ ↔
       0 < α₂ * f₀ * (k₁ * (k₀ - 4 * ν ^ 2) + α₂ * f₀) := by
   have hN : 0 < (k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2 :=
     lt_of_le_of_ne (by positivity) (normSq_forcedDen_ne_zero h).symm
-  rw [← sq_lt_sq₀ (abs_nonneg _) (norm_nonneg _), sq_abs, normSq_pumpEff h]
-  constructor
-  · intro h1
-    have : 0 < 4 * α₂ * f₀ * (k₁ * (k₀ - 4 * ν ^ 2) + α₂ * f₀) /
-        ((k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2) := by linarith
-    have h2 := (div_pos_iff_of_pos_right hN).mp this
-    linarith
-  · intro h1
-    have : 0 < 4 * α₂ * f₀ * (k₁ * (k₀ - 4 * ν ^ 2) + α₂ * f₀) /
-        ((k₀ - 4 * ν ^ 2) ^ 2 + (2 * ν * b) ^ 2) := div_pos (by linarith) hN
-    linarith
+  rw [(pumpEff_lt_iff_phasor k₁ α₂ _).2, phasorCond_forcedAmp h, div_pos_iff_of_pos_right hN]
 
 /-- **At leading order the forced response adds in phase or in antiphase.** In the scaling of
-`forced_second_order`, `X̂_ε = f₀/(−3ν² − εd + 2jνεb)`, exactly
+`ComplexPump.forced_second_order_from`, `X̂_ε = f₀/(−3ν² − εd + 2jνεb)`, exactly
 `k₁ + 2α₂X̂_ε = (k₁ − 2α₂f₀/(3ν²)) + ε · 2α₂f₀(2jνb − d)/(3ν²(−3ν² − εd + 2jνεb))`: the
 effective pump is real up to `O(ε)`, `κ₀ = k₁ − 2α₂f₀/(3ν²)` (the response at `2ν ≈ 2ω` is
 `−1/3` of the quasi-static one, `f₀/ν²`). -/

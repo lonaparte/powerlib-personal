@@ -52,7 +52,8 @@ namespace powerlib.GFM
 namespace VSMLPF
 open Polynomial Complex
 open powerlib.Dynamics (State mk3 state3_ext)
-open powerlib.Dynamics.HopfCycle (augField xpart mpart xin emu xpart_apply)
+open powerlib.Dynamics (xpart mpart xin emu xpart_apply)
+open powerlib.Dynamics.HopfCycle (augField hasDerivAt_fderiv_of_eq_add_smul)
 open powerlib.NormalForm.LyapunovCoefficient
 
 /-- The parameters with the damping shifted by `μ`: `D ↦ D + μ`. -/
@@ -90,9 +91,9 @@ def dampJac (M : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := !![0, 0, 0; 0, -(1 / M), 0
     have hm : ContDiff ℝ k fun w : State (3 + 1) => mpart w := mpart.contDiff
     fin_cases i
     · simpa [field] using hx 1
-    · simp only [Fin.mk_one, Fin.isValue, field_apply_one, dampShift]
+    · simp only [Fin.mk_one, Fin.isValue, VSMLPF.field_apply_one, dampShift]
       exact (((contDiff_const.sub (hx 2)).sub ((contDiff_const.add hm).mul (hx 1))).div_const _)
-    · simp only [Fin.reduceFinMk, Fin.isValue, field_apply_two, dampShift]
+    · simp only [Fin.reduceFinMk, Fin.isValue, VSMLPF.field_apply_two, dampShift]
       exact contDiff_const.mul ((contDiff_const.mul (Real.contDiff_sin.comp (hx 0))).sub (hx 2))
   exact xin.contDiff.comp h
 
@@ -113,11 +114,8 @@ def dampJac (M : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := !![0, 0, 0; 0, -(1 / M), 0
 /-- **Transversality data**: `μ ↦ D_z F(0, μ)` is affine with slope `toEuclideanCLM (∂J/∂D)`. -/
 @[tmio M, powerlib_domain] theorem Model.hasDerivAt_fderiv_dampFamily (m : Model) :
     HasDerivAt (fun μ => fderiv ℝ (fun z => m.dampFamily z μ) 0)
-      (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (dampJac m.g.M)) 0 := by
-  simp only [Model.fderiv_dampFamily]
-  simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
-    (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (dampJac m.g.M))).const_add
-    (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (m.g.jacobian m.δ))
+      (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (dampJac m.g.M)) 0 :=
+  hasDerivAt_fderiv_of_eq_add_smul m.fderiv_dampFamily
 
 /-- On the Hopf boundary the characteristic polynomial is `(s² + ω₀²)(s + D/M + ω_c)`,
 `ω₀ = √(D ω_c/M)`. -/

@@ -69,7 +69,8 @@ on the model. -/
   have hcs : (Real.cos m.δ : ℂ) ^ 2 + (Real.sin m.δ : ℂ) ^ 2 = 1 := by
     exact_mod_cast Real.cos_sq_add_sin_sq m.δ
   rw [m.bilinC_field, pairing_apply, Fin.sum_univ_three]
-  simp only [rotC, toC, Model.foldQ, Network.c0, Matrix.cons_val_zero, Matrix.cons_val_one,
+  simp only [rotC, toC, Model.foldQ, Network.isRateD, Network.isRateQ, Network.c0,
+      Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, map_add, map_sub, map_mul,
     Complex.conj_ofReal]
   simp only [Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_add, Complex.ofReal_div,

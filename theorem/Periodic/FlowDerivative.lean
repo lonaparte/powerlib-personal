@@ -60,8 +60,8 @@ Results.
   family of a continuous field and its strict derivative.
 * `periodMap`, `periodMap_fixed`, `hasStrictFDerivAt_periodMap` — for a solution `x_*` the period
   map has the strict derivative `monodromy (jacobianAlong G x_*) T 0` at `x_*(0)`, and fixes
-  `x_*(0)` when `x_*` is `T`-periodic; `hasStrictFDerivAt_periodMap_autonomous` — the same with
-  `monodromy (variationalMatrix f x_*) T 0` for an autonomous field.
+  `x_*(0)` when `x_*` is `T`-periodic (for an autonomous field `G t = f`,
+  `jacobianAlong (fun _ => f) x_* = variationalMatrix f x_*` by `jacobianAlong_const`).
 
 Corrections.
 None: an extension (the derivative of the period map, a hypothesis of
@@ -422,17 +422,6 @@ the monodromy matrix of the variational equation along `x_*`. -/
         ← flow_eq hGc hK rfl (fun q _ => (hxs q).hasDerivWithinAt) r hr]
   rw [monodromy, zero_add]
   exact h
-
-/-- **Autonomous fields.** For `ẋ = f(x)` with `f` of class `C¹` and globally Lipschitz, the
-period map has at `x_*(0)` the strict derivative `monodromy (variationalMatrix f x_*) T 0`. -/
-@[tmio T, powerlib_foundation] theorem hasStrictFDerivAt_periodMap_autonomous
-    {f : (X → ℝ) → X → ℝ} (hf : ContDiff ℝ 1 f) (hfK : LipschitzWith K f) {xs : ℝ → X → ℝ}
-    (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 ≤ T) :
-    HasStrictFDerivAt
-      (periodMap (G := fun _ => f) (hfK.continuous.comp continuous_snd) (fun _ => hfK) T)
-      (Matrix.toLin' (monodromy (variationalMatrix f xs) T 0)).toContinuousLinearMap (xs 0) :=
-  hasStrictFDerivAt_periodMap (G := fun _ => f) _ (fun _ => hf.differentiable one_ne_zero)
-    ((hf.continuous_fderiv one_ne_zero).comp continuous_snd) (fun _ => hfK) hxs hT
 
 end Flow
 

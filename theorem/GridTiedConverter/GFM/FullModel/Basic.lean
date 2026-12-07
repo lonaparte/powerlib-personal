@@ -69,8 +69,9 @@ Results.
   `P = (E²R_g − R_v V² + EV((R_v − R_g) cos δ + X_t sin δ))/|Z_t|²`,
   `Q = (E²X_g − X_v V² + EV((X_v − X_g) cos δ − R_t sin δ))/|Z_t|²` (`Z_t = Z_g + Z_v`): the
   filter drops out. `Pq_eq_sinusoid` (`Z_v = 0`): `P = E²R_g/|Z_g|² + (EV/|Z_g|) sin(δ − α_g)`,
-  `α_g = π/2 − arg Z_g` (`Synchronous.electricalPower_eq`); `hasDerivAt_Pq`, `hasDerivAt_Qq`:
-  the angle slopes `∂P/∂δ = powerSlope`, `∂Q/∂δ = reactiveSlope`.
+  `α_g = π/2 − arg Z_g` (`Synchronous.electricalPower_eq`); `hasDerivAt_Pq`: the angle slope
+  `∂P/∂δ = powerSlope`; `reactiveSlope` is `∂Q/∂δ` (both partial derivatives of `Q`:
+  `Params.hasFDerivAt_Qq_comp` of `theorem/GridTiedConverter/GFM/FullModel/Saddle.lean`).
   Other metering points: `re_vcQ_mul_conj_iQ`, `im_vcQ_mul_conj_iQ` (converter current: the same
   `P`, `Q − ω₀C_f |v_c|²`), `virtualPower_eq` (virtual EMF: the line power through
   `Z_t = Z_g + Z_v`).
@@ -488,19 +489,6 @@ def reactiveSlope (δ E : ℝ) : ℝ :=
       (E ^ 2 * p.Rg - p.Rv * p.V ^ 2) |>.div_const (p.Rt ^ 2 + p.Xt ^ 2)
   convert h using 1
   rw [powerSlope]; ring
-
-@[tmio M, powerlib_domain] theorem hasDerivAt_Qq (hZt : p.Zt ≠ 0) (δ E : ℝ) :
-    HasDerivAt (fun d => p.Qq d E) (p.reactiveSlope δ E) δ := by
-  have hf : (fun d => p.Qq d E) = fun d => (E ^ 2 * (p.ω0 * p.Lg) - p.Xv * p.V ^ 2 +
-      E * p.V * ((p.Xv - p.ω0 * p.Lg) * Real.cos d - p.Rt * Real.sin d)) /
-        (p.Rt ^ 2 + p.Xt ^ 2) :=
-    funext fun d => p.Qq_eq hZt d E
-  rw [hf]
-  have h := ((((Real.hasDerivAt_cos δ).const_mul (p.Xv - p.ω0 * p.Lg)).sub
-    ((Real.hasDerivAt_sin δ).const_mul p.Rt)).const_mul (E * p.V)).const_add
-      (E ^ 2 * (p.ω0 * p.Lg) - p.Xv * p.V ^ 2) |>.div_const (p.Rt ^ 2 + p.Xt ^ 2)
-  convert h using 1
-  rw [reactiveSlope]; ring
 
 /-- Exact tracking of the PI voltage loop: on the quasi-steady set the capacitor voltage in the
 controller frame is the virtual-impedance reference, `v_c^c = E − Z_v i_g^c`, for every gain. -/

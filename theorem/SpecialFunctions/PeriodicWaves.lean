@@ -1,5 +1,6 @@
 import dependencies.Mathlib
 import theorem.Attributes
+import theorem.SpecialFunctions.Parseval
 import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
@@ -35,8 +36,12 @@ Corrections and sharpenings.
 
 Results.
 * `coeff_eq_integral`, `coeff_eq_cos_sin`, `amp_eq_sqrt` — the coefficient as an interval
-  integral with the kernel `e^{κ_n t}`, `κ_n = −2πin/T` (`kernelExp`); `c_n = (a_n − j b_n)/2`,
+  integral with the kernel `e^{κ_n t}`, `κ_n = −2πin/T` (`kernelExp`); `c_n = (a_n − j b_n)/2`
+  (`fourierCoeffOn_natCast` of `theorem/SpecialFunctions/Parseval.lean`),
   `m_n = √(a_n² + b_n²)`.
+* `cosCoeff_eq_harmonicCos`, `sinCoeff_eq_harmonicSin` — the cosine and sine coefficients are
+  the harmonic coefficients `harmonicCos f T n`, `harmonicSin f T n` of
+  `theorem/SpecialFunctions/Fundamental.lean`.
 * `coeff_squareWave`, `amp_squareWave_of_odd`, `amp_squareWave_of_even` —
   `c_n = −jV(1 − (−1)ⁿ)/(nπ)`, `m_n = 4|V|/(nπ)` for odd `n`, `0` for even `n`.
 * `coeff_triangleWave`, `amp_triangleWave_of_odd`, `amp_triangleWave_of_even` —
@@ -505,35 +510,30 @@ def cosCoeff (T : ℝ) (f : ℝ → ℝ) (n : ℕ) : ℝ :=
 def sinCoeff (T : ℝ) (f : ℝ → ℝ) (n : ℕ) : ℝ :=
   2 / T * ∫ t in (0 : ℝ)..T, f t * Real.sin (2 * Real.pi * n * t / T)
 
-/-- For an integrable real signal, `c_n = (a_n − j b_n)/2`. -/
+/-- The cosine coefficient is the harmonic coefficient `harmonicCos f T n` of
+`theorem/SpecialFunctions/Fundamental.lean` (the same integral, arguments in another order). -/
+@[tmio T, powerlib_foundation] theorem cosCoeff_eq_harmonicCos (T : ℝ) (f : ℝ → ℝ) (n : ℕ) :
+    cosCoeff T f n = harmonicCos f T n := by
+  rw [cosCoeff, harmonicCos]
+  congr 2
+  funext t
+  rw [show 2 * Real.pi * n * t / T = n * (2 * Real.pi / T) * t by ring]
+
+/-- The sine coefficient is the harmonic coefficient `harmonicSin f T n` of
+`theorem/SpecialFunctions/Fundamental.lean` (the same integral, arguments in another order). -/
+@[tmio T, powerlib_foundation] theorem sinCoeff_eq_harmonicSin (T : ℝ) (f : ℝ → ℝ) (n : ℕ) :
+    sinCoeff T f n = harmonicSin f T n := by
+  rw [sinCoeff, harmonicSin]
+  congr 2
+  funext t
+  rw [show 2 * Real.pi * n * t / T = n * (2 * Real.pi / T) * t by ring]
+
+/-- For an integrable real signal, `c_n = (a_n − j b_n)/2` (`fourierCoeffOn_natCast` of
+`theorem/SpecialFunctions/Parseval.lean`). -/
 @[tmio T, powerlib_foundation] theorem coeff_eq_cos_sin (hT : 0 < T) {f : ℝ → ℝ}
     (hf : IntervalIntegrable f volume 0 T) (n : ℕ) :
     coeff hT f n = ((cosCoeff T f n : ℂ) - (sinCoeff T f n : ℂ) * I) / 2 := by
-  have hT0 : (T : ℂ) ≠ 0 := by exact_mod_cast hT.ne'
-  have hc : IntervalIntegrable (fun t => f t * Real.cos (2 * Real.pi * n * t / T)) volume 0 T :=
-    hf.mul_continuousOn (by fun_prop : Continuous fun t => Real.cos (2 * Real.pi * n * t / T)).continuousOn
-  have hs : IntervalIntegrable (fun t => f t * Real.sin (2 * Real.pi * n * t / T)) volume 0 T :=
-    hf.mul_continuousOn (by fun_prop : Continuous fun t => Real.sin (2 * Real.pi * n * t / T)).continuousOn
-  have hc' : IntervalIntegrable (fun t => ((f t * Real.cos (2 * Real.pi * n * t / T) : ℝ) : ℂ))
-      volume 0 T := ⟨hc.1.ofReal, hc.2.ofReal⟩
-  have hs₀ : IntervalIntegrable (fun t => ((f t * Real.sin (2 * Real.pi * n * t / T) : ℝ) : ℂ))
-      volume 0 T := ⟨hs.1.ofReal, hs.2.ofReal⟩
-  have hs' : IntervalIntegrable (fun t => ((f t * Real.sin (2 * Real.pi * n * t / T) : ℝ) : ℂ) * I)
-      volume 0 T := hs₀.mul_const I
-  have hpt : ∀ x : ℝ, cexp (kernelExp T n * x) * (f x : ℂ) =
-      ((f x * Real.cos (2 * Real.pi * n * x / T) : ℝ) : ℂ) -
-        ((f x * Real.sin (2 * Real.pi * n * x / T) : ℝ) : ℂ) * I := by
-    intro x
-    rw [show kernelExp T n * x = ((-(2 * Real.pi * n * x / T) : ℝ) : ℂ) * I by
-        simp only [kernelExp]; push_cast; ring,
-      Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg, Real.sin_neg]
-    push_cast
-    ring
-  rw [coeff_eq_integral, intervalIntegral.integral_congr (fun x _ => hpt x),
-    intervalIntegral.integral_sub hc' hs', intervalIntegral.integral_mul_const,
-    intervalIntegral.integral_ofReal, intervalIntegral.integral_ofReal, cosCoeff, sinCoeff]
-  push_cast
-  field_simp
+  rw [coeff, fourierCoeffOn_natCast hT hf n, cosCoeff_eq_harmonicCos, sinCoeff_eq_harmonicSin]
 
 /-- The harmonic amplitude is `m_n = √(a_n² + b_n²)`. -/
 @[tmio T, powerlib_foundation] theorem amp_eq_sqrt (hT : 0 < T) {f : ℝ → ℝ}

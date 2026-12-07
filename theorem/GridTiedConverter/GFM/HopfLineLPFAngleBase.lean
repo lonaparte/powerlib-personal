@@ -7,6 +7,8 @@ namespace powerlib.GFM.Line
 namespace VSMLPF
 open Complex
 
+/-- `2σ ĉ(jO)`, real part: the cubic cofactor `ĉ` at `jO` in the reduced atoms (the reactive
+power and the gain eliminated by the two Hopf relations). -/
 def AngleKey.cubRe {R : Type*} [CommRing R] (c d σ w O : R) : R :=
   2 * σ * ((d + c) * (σ ^ 2 + w ^ 2) + 2 * σ * d * c) -
     ((d * c - O ^ 2) * (σ ^ 2 + w ^ 2 - O ^ 2) - 2 * σ * (d + c) * O ^ 2) -

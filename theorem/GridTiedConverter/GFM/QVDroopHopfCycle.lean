@@ -68,7 +68,9 @@ noncomputable section
 namespace powerlib.GFM.QVDroop
 open Complex Matrix Polynomial
 open powerlib.Dynamics (State mk3 mk3_zero mk3_one mk3_two state3_ext toEuclideanCLM_apply3)
-open powerlib.Dynamics.HopfCycle (augField xpart mpart xin)
+open powerlib.Dynamics (xpart mpart xin)
+open powerlib.Dynamics.HopfCycle (augField contDiff_augField_of_eq_add_smul
+  hasDerivAt_fderiv_of_eq_add_smul)
 open powerlib.NormalForm.LyapunovCoefficient
 open powerlib.Dynamics.CenterManifold (critπ critι critι_apply critπ_apply0 critπ_apply1 reV_apply
   imV_apply)
@@ -122,17 +124,10 @@ def Model.dampFamily (m : Model) (z : State 3) (μ : ℝ) : State 3 :=
   rw [Model.dampFamily, zero_add, dampShift_field, heq, hB, smul_zero, add_zero]
 
 @[tmio M, powerlib_domain] private theorem Model.contDiff_augField_dampFamily (m : Model)
-    {k : WithTop ℕ∞} : ContDiff ℝ k (augField m.dampFamily) := by
-  have e : augField m.dampFamily = fun w => xin (m.q.field (xpart w + m.point) +
-      mpart w • Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (VSMLPF.dampJac m.q.M)
-        (xpart w + m.point)) := by
-    funext w
-    simp only [augField, Model.dampFamily, dampShift_field]
-  rw [e]
-  have hx : ContDiff ℝ k fun w : State (3 + 1) => xpart w + m.point :=
-    xpart.contDiff.add contDiff_const
-  exact xin.contDiff.comp ((m.q.contDiff_field.comp hx).add (mpart.contDiff.smul
-    ((Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (VSMLPF.dampJac m.q.M)).contDiff.comp hx)))
+    {k : WithTop ℕ∞} : ContDiff ℝ k (augField m.dampFamily) :=
+  contDiff_augField_of_eq_add_smul (fun z μ => dampShift_field m.q μ (z + m.point))
+    m.q.contDiff_field
+    (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (VSMLPF.dampJac m.q.M)).contDiff
 
 @[tmio M, powerlib_domain] theorem Model.fderiv_dampFamily (m : Model) (μ : ℝ) :
     fderiv ℝ (fun z => m.dampFamily z μ) 0 =
@@ -146,11 +141,8 @@ def Model.dampFamily (m : Model) (z : State 3) (μ : ℝ) : State 3 :=
 /-- **Transversality data**: `μ ↦ D_z F(0, μ)` is affine with slope `toEuclideanCLM (∂J/∂D)`. -/
 @[tmio M, powerlib_domain] theorem Model.hasDerivAt_fderiv_dampFamily (m : Model) :
     HasDerivAt (fun μ => fderiv ℝ (fun z => m.dampFamily z μ) 0)
-      (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (VSMLPF.dampJac m.q.M)) 0 := by
-  simp only [Model.fderiv_dampFamily]
-  simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
-    (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (VSMLPF.dampJac m.q.M))).const_add
-    (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) m.jacobian)
+      (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (VSMLPF.dampJac m.q.M)) 0 :=
+  hasDerivAt_fderiv_of_eq_add_smul m.fderiv_dampFamily
 
 /-! ## The transversality coefficient on the Hopf surface -/
 

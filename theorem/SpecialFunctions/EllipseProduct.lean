@@ -52,7 +52,6 @@ Results.
   attains `ellipseMax`.
 * `isGreatest_ellipseMax`: for `p_k, q_k > 0`, `K_k ≥ 0`, `ellipseMax` is the greatest element of
   the image of `ellipseFeasible` under `(a, b) ↦ a · b`.
-* `ellipseMax_nonneg`: for `p_k, q_k > 0`, `K_k ≥ 0`, `0 ≤ ellipseMax`.
 * `boxEllipseFeasible p₁ q₁ K₁ p₂ q₂ K₂ A B`: the box `[0, A] × [0, B]` cut by both ellipses.
 * `boxEllipseMax p₁ q₁ K₁ p₂ q₂ K₂ A B`: the smallest of `productMax p₁ q₁ K₁ A B`,
   `productMax p₂ q₂ K₂ A B` and `ellipseMax p₁ q₁ K₁ p₂ q₂ K₂` (definition).
@@ -248,13 +247,6 @@ certificate is the combination with the multipliers `ν₁`, `ν₂` (the positi
   refine ⟨⟨x, hx, hxeq⟩, ?_⟩
   rintro _ ⟨y, ⟨-, -, hy₁, hy₂⟩, rfl⟩
   exact mul_le_ellipseMax hp₁ hq₁ hp₂ hq₂ hy₁ hy₂
-
-/-- The largest product under two ellipses is nonnegative. -/
-@[tmio T, powerlib_foundation] theorem ellipseMax_nonneg {p₁ q₁ K₁ p₂ q₂ K₂ : ℝ}
-    (hp₁ : 0 < p₁) (hq₁ : 0 < q₁) (hp₂ : 0 < p₂) (hq₂ : 0 < q₂) (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂) :
-    0 ≤ ellipseMax p₁ q₁ K₁ p₂ q₂ K₂ := by
-  simpa using mul_le_ellipseMax (a := 0) (b := 0) hp₁ hq₁ hp₂ hq₂ (by simpa using hK₁)
-    (by simpa using hK₂)
 
 /-! ## The box cut by two ellipses -/
 

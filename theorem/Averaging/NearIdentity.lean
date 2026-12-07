@@ -16,8 +16,7 @@ under the integral sign), of norm at most `2ℓT`; `I + ε D_y u` is invertible 
 generator is jointly differentiable along curves (continuous partial derivatives, Mathlib
 `hasStrictFDerivAt_uncurry_coprod`), and in the new coordinates the equation reads
 `(I + ε D_y u) ẏ = ε f̄(y) + ε (f(y + εu, t) − f(y, t))`, so that
-`‖ẏ − ε f̄(y)‖ ≤ ε² R_ε` with the explicit `R_ε = 2ℓMT + 2ℓT(M + 2εℓMT)/(1 − 2εℓT)`. The
-zero-mean generator `u − ⟨u⟩` (`zeroMeanGen`) differs from `u` by a function of `y` alone.
+`‖ẏ − ε f̄(y)‖ ≤ ε² R_ε` with the explicit `R_ε = 2ℓMT + 2ℓT(M + 2εℓMT)/(1 − 2εℓT)`.
 
 Scope.
 * `ẋ = ε f(x, t)` on a real Banach space `E`, `f` with the hypotheses of
@@ -42,8 +41,6 @@ theory/T-averaging-method.md §1.2; Mathlib `hasFDerivAt_integral_of_dominated_o
 Results.
 * `strobGen`, `strobGen_eq`, `hasDerivAt_strobGen_time`, `strobGen_periodic`, `strobGen_sample` —
   the generator, its `t`-derivative `f − f̄`, periodicity, `u(y, kT) = 0`.
-* `zeroMeanGen`, `zeroMeanGen_periodic`, `hasDerivAt_zeroMeanGen_time`, `fieldAverage_zeroMeanGen`
-  — the zero-mean generator.
 * `norm_strobGen_le`, `norm_strobGen_sub_le` — `‖u‖ ≤ 2MT`, `u` is `2ℓT`-Lipschitz.
 * `strobGenD`, `hasFDerivAt_strobGen`, `strobGenD_periodic`, `norm_strobGenD_le` — the derivative
   in the state and `‖D_y u‖ ≤ 2ℓT`.
@@ -107,35 +104,6 @@ of `x = y + ε u(y, t)` and `y` coincide. -/
   | zero => simp [strobGen]
   | succ k ih =>
     rw [show ((k + 1 : ℕ) : ℝ) * T = k * T + T by push_cast; ring, strobGen_periodic hf, ih]
-
-/-- The zero-mean generator `u(y, t) − ⟨u(y, ·)⟩`. -/
-def zeroMeanGen (f : E → ℝ → E) (T : ℝ) (y : E) (t : ℝ) : E :=
-  strobGen f T y t - fieldAverage (strobGen f T) T y
-
-@[tmio T, powerlib_foundation] theorem zeroMeanGen_periodic
-    (hf : 0 < T ∧ 0 ≤ ℓ ∧ Continuous (Function.uncurry f) ∧ (∀ x t, f x (t + T) = f x t) ∧
-      (∀ x y t, ‖f x t - f y t‖ ≤ ℓ * ‖x - y‖) ∧ ∀ x t, ‖f x t‖ ≤ M) (y : E) (t : ℝ) :
-    zeroMeanGen f T y (t + T) = zeroMeanGen f T y t := by
-  rw [zeroMeanGen, zeroMeanGen, strobGen_periodic hf]
-
-@[tmio T, powerlib_foundation] theorem hasDerivAt_zeroMeanGen_time
-    (hf : 0 < T ∧ 0 ≤ ℓ ∧ Continuous (Function.uncurry f) ∧ (∀ x t, f x (t + T) = f x t) ∧
-      (∀ x y t, ‖f x t - f y t‖ ≤ ℓ * ‖x - y‖) ∧ ∀ x t, ‖f x t‖ ≤ M) (y : E) (t : ℝ) :
-    HasDerivAt (zeroMeanGen f T y) (f y t - fieldAverage f T y) t := by
-  have h := (hasDerivAt_strobGen_time hf y t).sub_const (fieldAverage (strobGen f T) T y)
-  exact h
-
-/-- The zero-mean generator has period average zero. -/
-@[tmio T, powerlib_foundation] theorem fieldAverage_zeroMeanGen
-    (hf : 0 < T ∧ 0 ≤ ℓ ∧ Continuous (Function.uncurry f) ∧ (∀ x t, f x (t + T) = f x t) ∧
-      (∀ x y t, ‖f x t - f y t‖ ≤ ℓ * ‖x - y‖) ∧ ∀ x t, ‖f x t‖ ≤ M) (y : E) :
-    fieldAverage (zeroMeanGen f T) T y = 0 := by
-  have hc : Continuous (strobGen f T y) := continuous_iff_continuousAt.mpr fun t =>
-    (hasDerivAt_strobGen_time hf y t).continuousAt
-  simp only [fieldAverage, zeroMeanGen]
-  rw [intervalIntegral.integral_sub (hc.intervalIntegrable _ _) intervalIntegrable_const,
-    intervalIntegral.integral_const, sub_zero, smul_sub, smul_smul, inv_mul_cancel₀ hf.1.ne',
-    one_smul, sub_self]
 
 /-- **The generator is bounded**: `‖u(y, t)‖ ≤ 2MT` for all `t`. -/
 @[tmio T, powerlib_foundation] theorem norm_strobGen_le

@@ -6,6 +6,7 @@ import theorem.GridTiedConverter.GFM.QVDroop
 import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.Norm.Transitivity
 import theorem.SpecialFunctions.ComplexCoercion
+import theorem.SingularPerturbation.Realification
 
 /-! # The 13-state grid-forming converter: fast block, Schur identity and the saddle branch
 
@@ -39,9 +40,11 @@ Results.
 * `fastRows_add`: the ten fast rows are affine in the fast states, with the complex `5 × 5`
   coefficient matrix `fastMatrix δ` (rows and columns `i, v_c, i_g, ξ, ζ`) that depends on the
   angle only; `hasDerivAt_fast`: the fast–fast partial derivatives of the field are the real
-  `10 × 10` block `fastBlock δ`, the realification of `fastMatrix δ` (`fastBlock_apply`).
+  `10 × 10` block `fastBlock δ`, the real form `SingularPerturbation.realify` of `fastMatrix δ`
+  (`fastBlock_apply`).
 * `det_fastMatrix`: `det fastMatrix δ = −K_ic K_iv Z_t/(L_f C_f L_g)`, `Z_t = Z_g + Z_v`;
-  `det_fastBlock`: `det fastBlock δ = K_ic² K_iv² |Z_t|²/(L_f C_f L_g)²` (`Matrix.det_det`), so
+  `det_fastBlock`: `det fastBlock δ = K_ic² K_iv² |Z_t|²/(L_f C_f L_g)²`
+  (`SingularPerturbation.det_realify`), so
   `det_fastBlock_pos`: it is positive under the nondegeneracy hypotheses, for every gain — no
   LC–line resonance condition enters.
 * `det_jacobian_qssState`: at every quasi-steady point, with or without droop, the Jacobian of the
@@ -147,12 +150,11 @@ changes them by `fastMatrix δ` applied to its phasors. -/
       voltageIntRow, uBridge, uCtrl, iRef, vRef, emf, phasor, h10, h12, Zf_eq] <;>
     (try rw [he']) <;> field_simp <;> ring
 
-/-- The real `10 × 10` fast block: the realification of `fastMatrix δ`, each complex entry
-`z = a + jb` read as `[[a, −b], [b, a]]` (`Algebra.leftMulMatrix Complex.basisOneI`), indexed by
-(phasor, component). -/
+/-- The real `10 × 10` fast block: the real form `SingularPerturbation.realify` of
+`fastMatrix δ`, each complex entry `z = a + jb` read as `[[a, −b], [b, a]]`, indexed by (phasor,
+component). -/
 def fastBlock (δ : ℝ) : Matrix (Fin 5 × Fin 2) (Fin 5 × Fin 2) ℝ :=
-  Matrix.comp (Fin 5) (Fin 5) (Fin 2) (Fin 2) ℝ
-    ((p.fastMatrix δ).map (Algebra.leftMulMatrix Complex.basisOneI))
+  SingularPerturbation.realify (p.fastMatrix δ)
 
 /-- The complex determinant of the fast rows, `det fastMatrix δ = −K_ic K_iv Z_t/(L_f C_f L_g)`,
 independent of the angle and of `K_pv, K_pc, k_ff, k_dv`. -/
@@ -171,20 +173,13 @@ independent of the angle and of `K_pv, K_pc, k_ff, k_dv`. -/
 
 /-- The determinant of the real fast block, `K_ic² K_iv² |Z_g + Z_v|²/(L_f C_f L_g)²`: the
 determinant of a complex matrix read over `ℝ` is the squared modulus of its complex determinant
-(`Matrix.det_det`, Silvester). -/
+(`SingularPerturbation.det_realify`). -/
 @[tmio M, powerlib_domain] theorem det_fastBlock (hLf : p.Lf ≠ 0) (hCf : p.Cf ≠ 0)
     (hLg : p.Lg ≠ 0) (δ : ℝ) :
     (p.fastBlock δ).det =
       p.Kic ^ 2 * p.Kiv ^ 2 * Complex.normSq p.Zt / (p.Lf * p.Cf * p.Lg) ^ 2 := by
-  have h : ((Algebra.leftMulMatrix Complex.basisOneI) (p.fastMatrix δ).det).det =
-      (Matrix.comp (Fin 5) (Fin 5) (Fin 2) (Fin 2) ℝ
-        ((p.fastMatrix δ).map (Algebra.leftMulMatrix Complex.basisOneI))).det :=
-    Matrix.det_det (p.fastMatrix δ) (Algebra.leftMulMatrix Complex.basisOneI).toRingHom
-  rw [fastBlock, ← h, Algebra.leftMulMatrix_complex, Matrix.det_fin_two_of,
-    p.det_fastMatrix hLf hCf hLg]
-  have hn : ∀ z : ℂ, z.re * z.re - -z.im * z.im = Complex.normSq z := fun z => by
-    rw [Complex.normSq_apply]; ring
-  rw [hn, Complex.normSq_neg, Complex.normSq_div, Complex.normSq_mul, Complex.normSq_mul,
+  rw [fastBlock, SingularPerturbation.det_realify, p.det_fastMatrix hLf hCf hLg,
+    Complex.normSq_neg, Complex.normSq_div, Complex.normSq_mul, Complex.normSq_mul,
     Complex.normSq_mul, Complex.normSq_mul]
   simp only [Complex.normSq_ofReal]
   ring
@@ -203,8 +198,7 @@ K_iv ≠ 0` and `Z_g + Z_v ≠ 0`, for every value of the other gains and of the
 entry `(a, b)` of `fastMatrix δ` times the unit `axisUnit c`. -/
 @[tmio M, powerlib_domain] theorem fastBlock_apply (δ : ℝ) (a b : Fin 5) (c' c : Fin 2) :
     p.fastBlock δ (a, c') (b, c) = component c' (p.fastMatrix δ a b * axisUnit c) := by
-  simp only [fastBlock, Matrix.comp_apply, Matrix.map_apply, Algebra.leftMulMatrix_complex]
-  fin_cases c' <;> fin_cases c <;> simp [component, axisUnit]
+  fin_cases c' <;> fin_cases c <;> simp [fastBlock, component, axisUnit]
 
 end Params
 

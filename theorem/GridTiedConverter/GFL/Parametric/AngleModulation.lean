@@ -68,8 +68,9 @@ Results.
   — the response component table as `ω_p → 0` and `ω_p → ∞` (p. 29;
   `SpecialFunctions.isBigO_of_tendsto_mul`).
 * The generic statements used for pp. 20–21 and 26–27 are `Element.sum_weight`,
-  `Element.contribution_eq`, `ForcedOrbit.slow_det`, `ForcedOrbit.slow_re_max`,
-  `ForcedOrbit.slow_growth_iff` and `ForcedOrbit.slow_crit_tuned`. The Floquet statements at a
+  `Element.contribution_eq` and, for the roots and the threshold of the averaged 2:1 pair,
+  `ParametricResonance.slowFlow_root_iff` and `ParametricResonance.slowFlow_threshold_iff`
+  (`theorem/ParametricResonance/SlowFlow.lean`). The Floquet statements at a
   2:1 resonance are in `GFL.Parametric.AngleModulationHopf` and `GFL.Parametric.PortModulation`.
 
 Corrections.

@@ -37,8 +37,9 @@ Results.
   `A_ε(t) R(ωt/2) = R(ωt/2)((ω/2) J + ε F(t))`.
 * `transition_full`, `monodromy_full` — `Φ_x(t, 0) = R(ωt/2) Φ_y(t, 0)`, so `Φ_x(T) = −Φ_y(T)`
   (the frame change `Periodic.transition_frame`).
-* `integral_cos_mul_period`, `integral_sin_mul_period` — `∫₀ᵀ cos kωt = ∫₀ᵀ sin kωt = 0`, from
-  `integral_cos_nat_mul`, `integral_sin_nat_mul`.
+* `integral_cos_int_mul`, `integral_sin_int_mul` — `∫₀ᵀ cos mωt` is `T` for `m = 0` and `0`
+  otherwise, `∫₀ᵀ sin mωt = 0`, for integer `m`; `integral_cos_mul_period`,
+  `integral_sin_mul_period` — the natural frequencies `k ≠ 0`.
 * `averaging_stable` — `s > 0` and `|g/2|² < s² + d²` give Schur-stable monodromy (all Floquet
   multipliers inside the unit circle) for all small `ε > 0`.
 * `averaging_unstable` — `s < 0` or `s² + d² < |g/2|²` give Floquet instability for all small
@@ -175,13 +176,16 @@ def stdForm (s d ω : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) (t : ℝ) : Matrix (
   funext i j
   simp only [modReal, NormalForm.pumpRe, h, Real.cos_add_two_pi, Real.sin_add_two_pi]
 
+/-- `R(θ + π) = −R(θ)` (`Transform.rot_add`, `Transform.rot_pi`). -/
 @[tmio T, powerlib_foundation] theorem rot_add_pi (θ : ℝ) : rot (θ + Real.pi) = -rot θ := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [rot, Real.cos_add_pi, Real.sin_add_pi]
+  rw [Transform.rot_add, Transform.rot_pi, mul_neg_one]
 
+/-- `R(−(θ + π)) = −R(−θ)` (`rot_add_pi` at `−(θ + π)`). -/
 @[tmio T, powerlib_foundation] theorem rot_neg_add_pi (θ : ℝ) : rot (-(θ + Real.pi)) =
     -rot (-θ) := by
-  rw [show -(θ + Real.pi) = -θ - Real.pi by ring]
-  ext i j; fin_cases i <;> fin_cases j <;> simp [rot, Real.cos_sub_pi, Real.sin_sub_pi]
+  have h := rot_add_pi (-(θ + Real.pi))
+  rw [show -(θ + Real.pi) + Real.pi = -θ by ring] at h
+  rw [h, neg_neg]
 
 @[tmio T, powerlib_foundation] theorem periodic_stdForm (s d : ℝ) {ω : ℝ} (hω : ω ≠ 0)
     (A : Matrix (Fin 2) (Fin 2) ℂ) : Function.Periodic (stdForm s d ω A) (2 * Real.pi / ω) := by
@@ -254,16 +258,59 @@ def stdForm (s d ω : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) (t : ℝ) : Matrix (
       ((A 0 1).im + (A 1 0).im) / 2 * hs +
       (((A 0 1).re + (A 1 0).re) / 2 - ((A 0 0).im - (A 1 1).im) / 2) / 2 * hsc
 
+/-- `∫₀ᵀ cos(mωt) dt` is `T` for `m = 0` and `0` for every other integer `m` (`T = 2π/ω`). -/
+@[tmio T, powerlib_foundation] theorem integral_cos_int_mul {ω : ℝ} (hω : 0 < ω) (m : ℤ) :
+    ∫ t in (0 : ℝ)..(2 * Real.pi / ω), Real.cos (m * (ω * t)) =
+      if m = 0 then 2 * Real.pi / ω else 0 := by
+  split_ifs with hm
+  · simp [hm]
+  · have hmω : (m : ℝ) * ω ≠ 0 := mul_ne_zero (by exact_mod_cast hm) hω.ne'
+    have hderiv : ∀ x ∈ uIcc (0 : ℝ) (2 * Real.pi / ω),
+        HasDerivAt (fun t => Real.sin (m * (ω * t)) / (m * ω)) (Real.cos (m * (ω * x))) x := by
+      intro x _
+      have h1 : HasDerivAt (fun t => (m : ℝ) * (ω * t)) (m * ω) x := by
+        simpa using ((hasDerivAt_id x).const_mul ω).const_mul (m : ℝ)
+      have h2 := h1.sin.div_const ((m : ℝ) * ω)
+      convert h2 using 1
+      field_simp
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
+      (by apply Continuous.intervalIntegrable; fun_prop)]
+    have : (m : ℝ) * (ω * (2 * Real.pi / ω)) = ((2 * m : ℤ) : ℝ) * Real.pi := by
+      push_cast; field_simp
+    rw [this, Real.sin_int_mul_pi]
+    simp
+
+/-- `∫₀ᵀ sin(mωt) dt = 0` for every integer `m` (`T = 2π/ω`). -/
+@[tmio T, powerlib_foundation] theorem integral_sin_int_mul {ω : ℝ} (hω : 0 < ω) (m : ℤ) :
+    ∫ t in (0 : ℝ)..(2 * Real.pi / ω), Real.sin (m * (ω * t)) = 0 := by
+  by_cases hm : m = 0
+  · simp [hm]
+  · have hmω : (m : ℝ) * ω ≠ 0 := mul_ne_zero (by exact_mod_cast hm) hω.ne'
+    have hderiv : ∀ x ∈ uIcc (0 : ℝ) (2 * Real.pi / ω),
+        HasDerivAt (fun t => -Real.cos (m * (ω * t)) / (m * ω)) (Real.sin (m * (ω * x))) x := by
+      intro x _
+      have h1 : HasDerivAt (fun t => (m : ℝ) * (ω * t)) (m * ω) x := by
+        simpa using ((hasDerivAt_id x).const_mul ω).const_mul (m : ℝ)
+      have h2 := h1.cos.neg.div_const ((m : ℝ) * ω)
+      convert h2 using 1
+      field_simp
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
+      (by apply Continuous.intervalIntegrable; fun_prop)]
+    have : (m : ℝ) * (ω * (2 * Real.pi / ω)) = (m : ℝ) * (2 * Real.pi) := by
+      field_simp
+    rw [this, Real.cos_int_mul_two_pi]
+    simp
+
+/-- `∫₀ᵀ cos(kωt) dt = 0` for a natural `k ≠ 0` (`integral_cos_int_mul`). -/
 @[tmio T, powerlib_foundation] theorem integral_cos_mul_period {ω : ℝ} (hω : 0 < ω) (k : ℕ)
     (hk : k ≠ 0) :
     ∫ t in (0 : ℝ)..(2 * Real.pi / ω), Real.cos (k * (ω * t)) = 0 := by
-  rw [intervalIntegral.integral_comp_mul_left (fun x => Real.cos (k * x)) hω.ne', mul_zero,
-    mul_div_cancel₀ _ hω.ne', integral_cos_nat_mul hk, smul_zero]
+  simpa [hk] using integral_cos_int_mul hω (k : ℤ)
 
+/-- `∫₀ᵀ sin(kωt) dt = 0` for a natural `k` (`integral_sin_int_mul`). -/
 @[tmio T, powerlib_foundation] theorem integral_sin_mul_period {ω : ℝ} (hω : 0 < ω) (k : ℕ) :
     ∫ t in (0 : ℝ)..(2 * Real.pi / ω), Real.sin (k * (ω * t)) = 0 := by
-  rw [intervalIntegral.integral_comp_mul_left (fun x => Real.sin (k * x)) hω.ne', mul_zero,
-    mul_div_cancel₀ _ hω.ne', integral_sin_nat_mul, smul_zero]
+  simpa using integral_sin_int_mul hω (k : ℤ)
 
 /-- `∫₀ᵀ F = T · slowFlowMatrix s d (g/2)`. -/
 @[tmio T, powerlib_foundation] theorem integral_stdForm (s d : ℝ) {ω : ℝ} (hω : 0 < ω)

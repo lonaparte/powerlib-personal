@@ -26,8 +26,8 @@ Ch. 4 §1–3 (quasi-potential of the action functional; degenerate noise).
 
 Results.
 * `sin_add_sub_sin_eq` (mean value form), `exists_cos_sub_ne_zero`, `sq_add_sub_le_three`,
-  `exists_bump`, `intervalIntegral_pi_apply`, `columnsCLM_filter`, `filter_components`,
-  `leftInverse_filter`.
+  `exists_bump`, `intervalIntegral_pi_apply`, `columnsCLM_filter`, `filter_components` (the
+  noise map of `(0, σ, 0)`; its left inverse is `LDP.exists_leftInverse_columnsCLM_single`).
 * `controlQuasiPotential_le_of_cos_eq_zero` (degenerate angle),
   `controlQuasiPotential_le_of_cos_ne_zero` (**bump correction of the lag endpoint**),
   `controlQuasiPotential_le_controlAction_filter`, `controlQuasiPotential_le_fwRate_filter`,
@@ -943,16 +943,6 @@ controlled quasi-potential from `x_A` to the endpoint of `x = solMap w` is at mo
     obtain ⟨t₁, ht₁, hc₁⟩ := hdeg
     exact controlQuasiPotential_le_of_cos_ne_zero hb hb0 hb2 hσ xA hu hu2 hT hΦc hint ht₁ hc₁
 
-/-- The noise row is recovered from the column `(0, σ, 0)`: `L x = x₁/σ`. -/
-@[tmio T, powerlib_foundation] theorem leftInverse_filter {σ : ℝ} (hσ : σ ≠ 0) :
-    ∃ L : (Fin 3 → ℝ) →L[ℝ] Fin 1 → ℝ,
-      ∀ v, L (columnsCLM (fun _ : Fin 1 => ![(0 : ℝ), σ, 0]) v) = v := by
-  refine ⟨ContinuousLinearMap.pi fun _ => σ⁻¹ • ContinuousLinearMap.proj 1, fun v => ?_⟩
-  ext j
-  fin_cases j
-  simp [columnsCLM_filter]
-  field_simp
-
 /-- **The controlled quasi-potential is below the rate** (three states):
 `V(x_A, φ(T)) ≤ J_T(φ)` for every path `φ` on `[0, T]`. -/
 @[tmio T, powerlib_foundation] theorem controlQuasiPotential_le_fwRate_filter {K : ℝ≥0}
@@ -981,7 +971,8 @@ controlled quasi-potential from `x_A` to the endpoint of `x = solMap w` is at mo
       controlQuasiPotential b (fun _ (_ : Fin 1) => ![0, σ, 0]) xA x := by
   refine le_antisymm ?_ (le_iInf fun T => le_iInf fun φ => le_iInf fun hφ => by
     subst hφ; exact controlQuasiPotential_le_fwRate_filter hb hb0 hb2 hσ xA φ)
-  obtain ⟨L, hL⟩ := leftInverse_filter hσ
+  obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := ![(0 : ℝ), σ, 0]) (i := 1)
+    (by simpa using hσ)
   unfold controlQuasiPotential
   refine le_iInf fun T' => le_iInf fun φ => le_iInf fun u => le_iInf fun hadm => ?_
   obtain ⟨hT, h0, hTx, hc, hφ, hu⟩ := hadm

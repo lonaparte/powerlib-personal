@@ -409,7 +409,7 @@ def filterRocofPlant (g : VSMLPF) (δ : ℝ) : Linear.Plant 3 1 :=
 @[tmio M, powerlib_domain] theorem transfer_filterRocofPlant (g : VSMLPF) {δ : ℝ}
     (hM : g.M ≠ 0) {s : ℂ}
     (hs : (Linear.characteristicMatrix (g.jacobian δ) s).det ≠ 0) :
-    Linear.transfer (filterRocofPlant g δ) s = !![s * filterTransferFn g δ s] := by
+    Linear.transfer (filterRocofPlant g δ) s = !![s * g.angleTransfer δ s] := by
   rw [filterRocofPlant, LTI.transfer_derivModel rfl hs, transfer_filterFrequencyPlant g hM]
   ext i j; fin_cases i; fin_cases j; simp
 

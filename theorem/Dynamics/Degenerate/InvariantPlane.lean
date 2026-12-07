@@ -5,7 +5,9 @@ import theorem.Dynamics.Degenerate.PlaneCollapse
 The case of `theorem/Dynamics/Degenerate/PlaneCollapse.lean` where the field is tangent to the
 plane it collapses onto: solution segments off the plane are driven into it, and the plane carries
 a flow of its own. Written for the open-loop VSM–DC model with a source current that does not
-cross the singular plane (`theorem/GridTiedConverter/GFM/DCLink/OpenLoop.lean`).
+cross the singular plane (`theorem/GridTiedConverter/GFM/DCLink/OpenLoop.lean`, read also by
+`theorem/GridTiedConverter/GFM/DCLink/VSMDCPlane.lean`); it sits beside the collapse and
+repulsion laws of `theorem/Dynamics/Degenerate/PlaneCollapse.lean`, which it extends.
 
 Scope.
 * Generic foundation, independent of any model: it imports no engineering module and defines no

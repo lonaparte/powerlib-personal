@@ -20,12 +20,14 @@ Model boundary.
   Measurement at the PCC (the `x_up` terms) is not covered here (`DroopSideband` treats it in the
   first-order network model).
 * Coordinates `(δ, p_m, p_f, i, ī)` with the complexified functions, which agree with the model
-  on the real slice (`SeriesLink.pw_real`, `SeriesLink.nett_real`); the Jacobian entries are the
-  partial derivatives (`SeriesLink.hasDerivAt_pw_δ`, `hasDerivAt_pw_i`, `hasDerivAt_pw_m`,
-  `hasDerivAt_net_δ`, `hasDerivAt_net_i`, `hasDerivAt_net_θg`), the Jacobian does not depend on
-  `θ_g` (the grid angle enters the current equation additively), and `A₁` is the directional
-  derivative of the Jacobian along the forced response (`SeriesLink.line_pwδ`, `line_pwi`,
-  `line_pwm`, and `line_netδ` with `z_v = 0`). The passage to the real coordinates
+  on the real slice (`SeriesLink.pw_real`, `SeriesLink.nett_real`). `Coeffs.J` of `Model.coeffs`
+  is the derivative of `Model.field` at the equilibrium currents (`Model.field_line`; the grid
+  angle enters the current equation additively, `SeriesLink.hasDerivAt_net_θg`, so the Jacobian
+  does not depend on `θ_g`). The entries of `Coeffs.A1` are those of the directional derivatives
+  of the Jacobian entries along the forced response (`SeriesLink.line_pwδ`, `line_pwi`,
+  `line_pwm`, and `line_netδ` with `z_v = 0`); this part is entrywise, not one theorem about
+  `Model.field` (the four-state PSC has it, `PSCFull.Model.Jgen_line` in `PSCOrbit`). The passage
+  to the real coordinates
   `(δ, p_m, p_f, i_d, i_q)` is the realification of `PSCFull.pump_realify` (stated there for four
   states and not restated here);
   the pump in the coordinates `(δ, p_m, p_f, i, ī)` is `Element.pumpBar` with the conjugate mode
@@ -45,6 +47,7 @@ Results (generic core, `Coeffs`).
 * `pump_eq`, `pump_kernel` — `g = u_{p_m} ω_m [z_δ (P_δδ + H_q(λ) − H_q(s₁) − H_q(s₂)) − H_θ(s₁)]`.
 
 Results (the model, `Model`).
+* `field_line` — `Coeffs.J` of `coeffs δ₀` is the Jacobian of `field` at the equilibrium currents.
 * `pump_kernel` — the kernel form holds for every link impedance (`Coeffs.pump_kernel` with the
   Park rotations of the port power, `SeriesLink.line_pwδ`).
 * `Hq_eq` — `H_q` is minus the amplitude transfer of the link (`SeriesLink.tin`); for a lossless
@@ -311,6 +314,56 @@ def coeffs (δ0 : ℂ) : Coeffs where
   Pδδ := p.pwδδ δ0 (p.i0 δ0) (p.m0 δ0)
   Pδi := -I * p.pwi δ0
   Pδm := I * p.pwm δ0
+
+/-- **The Jacobian is the derivative of the field.** At a state with the angle `δ₀` and the
+equilibrium currents `i₀(δ₀)`, `ī₀(δ₀)` (grid angle `0`, any `p_m`, `p_f`), the derivative of
+`field` along every complex direction `w` is `J w` for `J = (coeffs δ₀).J`: the entries of
+`coeffs` are the partial derivatives of the link (`SeriesLink.hasDerivAt_φ`,
+`SeriesLink.hasDerivAt_φt`). Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem field_line (Pref : ℝ) (δ0 y1 y2 : ℂ) (w : Fin 5 → ℂ) :
+    HasDerivAt (fun t : ℂ => p.field 0 Pref (![δ0, y1, y2, p.i0 δ0, p.m0 δ0] + t • w))
+      ((p.coeffs δ0).J *ᵥ w) 0 := by
+  have hl : ∀ a z : ℂ, HasDerivAt (fun t : ℂ => a + t * z) z 0 := fun a z => by
+    simpa using ((hasDerivAt_id (0 : ℂ)).mul_const z).const_add a
+  have hφ : HasDerivAt (fun t : ℂ => p.φ (δ0 + t * w 0)) (I * p.φ δ0 * w 0) 0 := by
+    have h := (p.hasDerivAt_φ (δ0 + 0 * w 0)).comp (0 : ℂ) (hl δ0 (w 0))
+    simp only [zero_mul, add_zero] at h
+    exact h
+  have hφt : HasDerivAt (fun t : ℂ => p.φt (δ0 + t * w 0)) (-I * p.φt δ0 * w 0) 0 := by
+    have h := (p.hasDerivAt_φt (δ0 + 0 * w 0)).comp (0 : ℂ) (hl δ0 (w 0))
+    simp only [zero_mul, add_zero] at h
+    exact h
+  have hx : ∀ t : ℂ, ![δ0, y1, y2, p.i0 δ0, p.m0 δ0] + t • w =
+      ![δ0 + t * w 0, y1 + t * w 1, y2 + t * w 2, p.i0 δ0 + t * w 3, p.m0 δ0 + t * w 4] := by
+    intro t; funext i; fin_cases i <;> simp
+  simp only [hx]
+  refine hasDerivAt_pi.2 fun i => ?_
+  fin_cases i
+  · have h := ((hl y2 (w 2)).const_sub (Pref : ℂ)).const_mul (p.mp : ℂ)
+    convert h using 1
+    · funext t; simp [field]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_five]
+  · have h := (((((hφ.mul (hl (p.m0 δ0) (w 4))).add (hφt.mul (hl (p.i0 δ0) (w 3)))).div_const 2).sub
+      (hl y1 (w 1))).const_mul (p.ωm : ℂ))
+    convert h using 1
+    · funext t; simp [field, SeriesLink.pw]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_five, SeriesLink.pwδ,
+        SeriesLink.pwi, SeriesLink.pwm]
+      ring
+  · have h := ((hl y1 (w 1)).sub (hl y2 (w 2))).const_mul (p.ω1 : ℂ)
+    convert h using 1
+    · funext t; simp [field]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_five]; ring
+  · have h := (((hφ.mul_const (1 : ℂ)).sub_const (p.V * exp (0 * I))).sub
+      ((hl (p.i0 δ0) (w 3)).const_mul p.Z)).const_mul (p.an : ℂ)
+    convert h using 1
+    · funext t; simp [field, SeriesLink.net]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_five]; ring
+  · have h := (((hφt.mul_const (1 : ℂ)).sub_const (p.V * exp (-(0 * I)))).sub
+      ((hl (p.m0 δ0) (w 4)).const_mul p.Zc)).const_mul (p.an : ℂ)
+    convert h using 1
+    · funext t; simp [field, SeriesLink.nett]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_five]; ring
 
 /-- The pump coefficient of the droop core with a dynamic network has the kernel form for every
 network impedance (port measurement). -/

@@ -63,11 +63,12 @@ Results.
   (2-19); `forcedAmplitude_pair` — for real input `P` and a simple conjugate pair `r, r'`, the
   two modal terms of state `k` form `pairTerm (v_{kr}(ψ_rᵀP)) λ_r ω`.
 * `normalize_pair`, `pairTerm_eq_resonanceResp` — normalized form (2-20)/(2-21) with
-  `ν = ω/ω_n` (`LTI.resonanceResp` of `theorem/LTI/SecondOrderResonance.lean`);
+  `ν = ω/ω_n` (`LTI.resonanceResp` of `theorem/LTI/SecondOrderResonance.lean`, the denominator
+  by `LTI.resonanceDen_scale`);
   `sq_norm_pairTerm` — amplitude (2-22); `resonanceResp_phase`, `resonanceResp_phase_arctan`,
-  `im_mul_exp` — phase (2-23) and `Im(H p e^{jωt}) = |H| p sin(ωt − φ)`; `re_div_mul_normSq`,
-  `im_div_mul_normSq` — `Re(z/w)|w|² = Re z Re w + Im z Im w`, `Im(z/w)|w|² = Im z Re w −
-  Re z Im w`.
+  `im_mul_exp` — phase (2-23) and `Im(H p e^{jωt}) = |H| p sin(ωt + arg H)`, that is
+  `|H| p sin(ωt − φ)`; `re_div_mul_normSq`, `im_div_mul_normSq` —
+  `Re(z/w)|w|² = Re z Re w + Im z Im w`, `Im(z/w)|w|² = Im z Re w − Re z Im w`.
 * `pairTerm_at_naturalFreq` (2-25), `pairTerm_exp` (2-26), `norm_pairTerm_exp_sub_le`,
   `resonance_error`, `im_polar_mul_exp` and `resonance_time_error` ((2-27) with explicit error),
   `tendsto_norm_pairTerm_resonant` (the resonant amplitude tends to `∞` as `ζ → 0⁺`).
@@ -243,12 +244,7 @@ with `ν = ω/ω_n`. -/
       ((ωn ^ 2 : ℝ) : ℂ) * (((a / ωn ^ 2 : ℝ) : ℂ) + ((ω / ωn * (b / ωn) : ℝ) : ℂ) * I) := by
     push_cast
     field_simp
-  have hD : ((ωn ^ 2 - ω ^ 2 : ℝ) : ℂ) + ((2 * ζ * ωn * ω : ℝ) : ℂ) * I =
-      ((ωn ^ 2 : ℝ) : ℂ) * LTI.resonanceDen ζ (ω / ωn) := by
-    rw [LTI.resonanceDen]
-    push_cast
-    field_simp
-  rw [hN, hD, mul_div_mul_left _ _ hc, LTI.resonanceResp]
+  rw [hN, LTI.resonanceDen_scale ζ ωn ω hωn, mul_div_mul_left _ _ hc, LTI.resonanceResp]
 
 /-- The pair term in the normalized form (2-20)/(2-21):
 `pair = H(ν)` with `a' = A_r/ω_n²`, `b' = B_r/ω_n`, `ν = ω/ω_n`. -/
@@ -362,16 +358,13 @@ of state `k` of `(jωI − A)⁻¹ P` form the pair term with residue `R = v_{kr
     have := (abs_lt.mp harg).1; linarith
   rw [← hc, ← hs, mul_div_mul_left _ _ hX.ne', ← Real.tan_eq_sin_div_cos, Real.arctan_tan h1 h2]
 
-/-- `Im(H p e^{jθ}) = |H| p sin(θ − φ)`, `φ = −arg H`: the time-domain form (2-21)–(2-23)
-`x_{i,r}(t) = B_{i,r} sin(ωt − φ_{i,r})`. -/
+/-- `Im(H p e^{jθ}) = |H| p sin(θ + arg H)`, that is `|H| p sin(θ − φ)` with the phase lag
+`φ = −arg H`: the time-domain form (2-21)–(2-23) `x_{i,r}(t) = B_{i,r} sin(ωt − φ_{i,r})`
+(`SpecialFunctions.im_mul_exp_mul_I`). -/
 @[tmio T, powerlib_foundation] theorem im_mul_exp (H : ℂ) (p θ : ℝ) :
-    (H * p * Complex.exp (θ * I)).im = ‖H‖ * p * Real.sin (θ - -Complex.arg H) := by
-  have hc := Complex.norm_mul_cos_arg H
-  have hs := Complex.norm_mul_sin_arg H
-  rw [sub_neg_eq_add, Real.sin_add, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-  simp only [Complex.mul_im, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.add_re,
-    Complex.add_im, Complex.I_re, Complex.I_im]
-  linear_combination (-(p * Real.sin θ)) * hc + (-(p * Real.cos θ)) * hs
+    (H * p * Complex.exp (θ * I)).im = ‖H‖ * p * Real.sin (θ + Complex.arg H) := by
+  rw [mul_right_comm, Complex.im_mul_ofReal, SpecialFunctions.im_mul_exp_mul_I]
+  ring
 
 /-! ## Resonance (2-25)–(2-27) -/
 
@@ -530,7 +523,6 @@ whereas the main term has amplitude `‖R‖/(ζω_n)`. -/
   set c := dampingRatio lam * naturalFreq lam with hcdef
   have hc : 0 < c := mul_pos hζ hn
   have hmain := im_mul_exp R c⁻¹ (naturalFreq lam * t)
-  rw [sub_neg_eq_add] at hmain
   obtain ⟨herr, hbound⟩ := resonance_error R hre him
   set P := pairTerm R lam (naturalFreq lam)
   set E := Complex.exp (((naturalFreq lam * t : ℝ) : ℂ) * I)

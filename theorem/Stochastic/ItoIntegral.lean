@@ -28,7 +28,7 @@ Prop. 3.2.6 for continuous adapted integrands); B. Øksendal, *Stochastic Differ
 work-sync theory/T-sde-systems.md §1.3.2 (left-point Riemann sums), §1.3.3 (the isometry).
 
 Results.
-* `toReal_eLpNorm_two_sq`, `dist_toLp_sq` — `L²` distances as second moments.
+* `dist_toLp_sq` — `L²` distances as second moments (from `LDP.norm_sq_toLp`).
 * `sum_range_mul_eq`, `grid_refine`, `riemann_refine` (a level-`k` dyadic sum read on level `l`),
   `tendsto_riemann_sum` (Riemann sums of a continuous function).
 * **`exists_itoIntegral`** — existence of the `L²` limit, `E I = 0`, `E I² = ∫₀ᵀ E H_s² ds`.
@@ -47,19 +47,11 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 
 /-! ## Distances in `L²` -/
 
-/-- `‖f‖₂² = E f²`. -/
-@[tmio T, powerlib_foundation] theorem toReal_eLpNorm_two_sq {f : Ω → ℝ} (hf : MemLp f 2 P) :
-    (eLpNorm f 2 P).toReal ^ 2 = ∫ ω, f ω ^ 2 ∂P := by
-  rw [hf.eLpNorm_eq_integral_rpow_norm (by norm_num) (by norm_num)]
-  have h0 : 0 ≤ ∫ ω, ‖f ω‖ ^ (2 : ℝ≥0∞).toReal ∂P := integral_nonneg fun ω => by positivity
-  rw [ENNReal.toReal_ofReal (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul h0]
-  norm_num
-
-/-- `dist(f, g)² = E (f − g)²` in `L²`. -/
+/-- `dist(f, g)² = E (f − g)²` in `L²` (`LDP.norm_sq_toLp`). -/
 @[tmio T, powerlib_foundation] theorem dist_toLp_sq {f g : Ω → ℝ} (hf : MemLp f 2 P)
     (hg : MemLp g 2 P) : dist (hf.toLp f) (hg.toLp g) ^ 2 = ∫ ω, (f ω - g ω) ^ 2 ∂P := by
-  rw [Lp.dist_def, eLpNorm_congr_ae ((hf.coeFn_toLp).sub (hg.coeFn_toLp))]
-  exact toReal_eLpNorm_two_sq (hf.sub hg)
+  rw [dist_eq_norm, ← MemLp.toLp_sub, LDP.norm_sq_toLp]
+  rfl
 
 /-! ## Refinement of dyadic Riemann sums -/
 
@@ -321,11 +313,10 @@ to a limit `I = ∫₀ᵀ H dB`; it is centred and satisfies the **Itô isometry
   · -- the isometry
     have hnorm : Tendsto (fun k => ‖u k‖ ^ 2) atTop (𝓝 (‖Ilim‖ ^ 2)) :=
       (continuous_norm.tendsto _ |>.comp hlim).pow 2
-    have hnk : ∀ k, ‖u k‖ ^ 2 = ∫ ω, S k ω ^ 2 ∂P := fun k => by
-      rw [hu, Lp.norm_def, eLpNorm_congr_ae (hSmem k).coeFn_toLp]
-      exact toReal_eLpNorm_two_sq (hSmem k)
+    have hnk : ∀ k, ‖u k‖ ^ 2 = ∫ ω, S k ω ^ 2 ∂P := fun k => LDP.norm_sq_toLp (hSmem k)
     have hnI : ‖Ilim‖ ^ 2 = ∫ ω, Ilim ω ^ 2 ∂P := by
-      rw [Lp.norm_def]; exact toReal_eLpNorm_two_sq hImem
+      conv_lhs => rw [← Lp.toLp_coeFn Ilim hImem]
+      exact LDP.norm_sq_toLp hImem
     rw [← hnI]
     refine tendsto_nhds_unique hnorm ?_
     -- `E S_k² = ∑ E H(tᵢ)² Δ → ∫₀ᵀ E H_s² ds`

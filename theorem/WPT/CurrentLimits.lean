@@ -60,8 +60,9 @@ Results.
   current pairs are exactly the bidisk), `power_le`, `exists_power_eq` (the transferred power
   `Re(V₁ Ī₁) ≤ ρ₁ρ₂/|ωM|`, attained).
 * Stress: `norm_capacitorVoltage` (`‖V_C‖ = S‖I‖/|ω|`), `capacitorRating_iff`
-  (`‖V_C‖ ≤ V_C,max ↔ ‖I‖ ≤ |ω| V_C,max/S`), `reachable_rated_iff` (lossless resonant link with
-  capacitor ratings: the bidisk with the smaller radii).
+  (`‖V_C‖ ≤ V_C,max ↔ ‖I‖ ≤ |ω| V_C,max/S`: a capacitor voltage rating is the current rating
+  `J = |ω| V_C,max/S`, so with capacitor ratings the reachable currents of the lossless resonant
+  link are the bidisk with the smaller radii of `Ratings.reachable_current_rated_iff`).
 -/
 
 noncomputable section
@@ -200,54 +201,6 @@ def determinant : ℝ := w.primary.R * w.secondary.R + (ω * w.M) ^ 2
         Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hR₂, mul_one]
     _ ≤ w.secondary.R * ρ₁ + |ω * w.M| * ρ₂ := by gcongr
 
-/-- The supremum of the primary current is attained: with `ωM ≠ 0` the bridge phasors
-`V₁ = ρ₁`, `V₂ = j ρ₂ sgn(ωM)` give `‖I₁‖ = (R₂ρ₁ + |ωM|ρ₂)/Δ`. -/
-@[tmio M, powerlib_domain] theorem exists_current₁_eq {ρ₁ ρ₂ : ℝ}
-    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₂ : 0 ≤ w.secondary.R) (hΔ : 0 < determinant w ω) (hm : ω * w.M ≠ 0)
-    (hρ₁ : 0 ≤ ρ₁) (hρ₂ : 0 ≤ ρ₂) :
-    ∃ V₁ V₂ I₁ I₂ : ℂ, ‖V₁‖ ≤ ρ₁ ∧ ‖V₂‖ ≤ ρ₂ ∧ Driven w ω V₁ V₂ I₁ I₂ ∧
-      ‖I₁‖ = (w.secondary.R * ρ₁ + |ω * w.M| * ρ₂) / determinant w ω := by
-  set m := ω * w.M with hmdef
-  have hma : 0 < |m| := abs_pos.mpr hm
-  refine ⟨ρ₁, I * ((ρ₂ * (m / |m|) : ℝ) : ℂ), _, _, ?_, ?_,
-    driven_currents w ω _ _ hX₁ hX₂ hΔ.ne', ?_⟩
-  · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hρ₁]
-  · rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul,
-      abs_of_nonneg hρ₂, abs_div, abs_abs, div_self hma.ne', mul_one]
-  · have hsq : m * (m / |m|) = |m| := by
-      rw [← mul_div_assoc, ← sq, ← sq_abs, sq, mul_div_assoc, div_self hma.ne', mul_one]
-    have hr : m * (ρ₂ * (m / |m|)) = ρ₂ * |m| := by
-      calc m * (ρ₂ * (m / |m|)) = ρ₂ * (m * (m / |m|)) := by ring
-        _ = ρ₂ * |m| := by rw [hsq]
-    have e2 : ((m : ℝ) : ℂ) * I * (I * ((ρ₂ * (m / |m|) : ℝ) : ℂ)) = -((ρ₂ * |m| : ℝ) : ℂ) := by
-      calc ((m : ℝ) : ℂ) * I * (I * ((ρ₂ * (m / |m|) : ℝ) : ℂ))
-          = ((m * (ρ₂ * (m / |m|)) : ℝ) : ℂ) * (I * I) := by push_cast; ring
-        _ = -((ρ₂ * |m| : ℝ) : ℂ) := by rw [hr, I_mul_I]; ring
-    have e : (w.secondary.R : ℂ) * (ρ₁ : ℂ) - ((m : ℝ) : ℂ) * I *
-        (I * ((ρ₂ * (m / |m|) : ℝ) : ℂ)) = ((w.secondary.R * ρ₁ + |m| * ρ₂ : ℝ) : ℂ) := by
-      rw [e2]
-      push_cast
-      ring
-    rw [e, norm_div, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_pos hΔ, abs_of_nonneg (by positivity)]
-
-/-- The secondary current of the resonant link never exceeds `(|ωM|ρ₁ + R₁ρ₂)/Δ`. -/
-@[tmio M, powerlib_domain] theorem norm_current₂_le {V₁ V₂ I₁ I₂ : ℂ} {ρ₁ ρ₂ : ℝ}
-    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₁ : 0 ≤ w.primary.R) (hΔ : 0 < determinant w ω) (h : Driven w ω V₁ V₂ I₁ I₂)
-    (h₁ : ‖V₁‖ ≤ ρ₁) (h₂ : ‖V₂‖ ≤ ρ₂) :
-    ‖I₂‖ ≤ (|ω * w.M| * ρ₁ + w.primary.R * ρ₂) / determinant w ω := by
-  rw [(currents_eq w ω hX₁ hX₂ hΔ.ne' h).2, norm_div, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos hΔ]
-  apply div_le_div_of_nonneg_right _ hΔ.le
-  calc ‖(w.primary.R : ℂ) * V₂ - ((ω * w.M : ℝ) : ℂ) * I * V₁‖
-      ≤ ‖(w.primary.R : ℂ) * V₂‖ + ‖((ω * w.M : ℝ) : ℂ) * I * V₁‖ := norm_sub_le _ _
-    _ = w.primary.R * ‖V₂‖ + |ω * w.M| * ‖V₁‖ := by
-      rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Complex.norm_I,
-        Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hR₁, mul_one]
-    _ ≤ |ω * w.M| * ρ₁ + w.primary.R * ρ₂ := by nlinarith [abs_nonneg (ω * w.M), norm_nonneg V₁]
-
 /-- `m · (ρ (m/|m|)) = ρ |m|`, and the bridge phasor `j ρ sgn(m)` turns `−j m` into `ρ|m|`. -/
 @[tmio T, powerlib_foundation] private theorem gyrate_sign {m ρ : ℝ} (hm : m ≠ 0) :
     ((m : ℝ) : ℂ) * I * (I * ((ρ * (m / |m|) : ℝ) : ℂ)) = -((ρ * |m| : ℝ) : ℂ) := by
@@ -272,6 +225,42 @@ def determinant : ℝ := w.primary.R * w.secondary.R + (ω * w.M) ^ 2
   have hma : 0 < |m| := abs_pos.mpr hm
   rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul,
     abs_of_nonneg hρ, abs_div, abs_abs, div_self hma.ne', mul_one]
+
+/-- The supremum of the primary current is attained: with `ωM ≠ 0` the bridge phasors
+`V₁ = ρ₁`, `V₂ = j ρ₂ sgn(ωM)` give `‖I₁‖ = (R₂ρ₁ + |ωM|ρ₂)/Δ`. -/
+@[tmio M, powerlib_domain] theorem exists_current₁_eq {ρ₁ ρ₂ : ℝ}
+    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
+    (hR₂ : 0 ≤ w.secondary.R) (hΔ : 0 < determinant w ω) (hm : ω * w.M ≠ 0)
+    (hρ₁ : 0 ≤ ρ₁) (hρ₂ : 0 ≤ ρ₂) :
+    ∃ V₁ V₂ I₁ I₂ : ℂ, ‖V₁‖ ≤ ρ₁ ∧ ‖V₂‖ ≤ ρ₂ ∧ Driven w ω V₁ V₂ I₁ I₂ ∧
+      ‖I₁‖ = (w.secondary.R * ρ₁ + |ω * w.M| * ρ₂) / determinant w ω := by
+  refine ⟨ρ₁, I * ((ρ₂ * ((ω * w.M) / |ω * w.M|) : ℝ) : ℂ), _, _, ?_,
+    (norm_signPhasor hm hρ₂).le, driven_currents w ω _ _ hX₁ hX₂ hΔ.ne', ?_⟩
+  · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hρ₁]
+  · have e : (w.secondary.R : ℂ) * (ρ₁ : ℂ) - ((ω * w.M : ℝ) : ℂ) * I *
+        (I * ((ρ₂ * ((ω * w.M) / |ω * w.M|) : ℝ) : ℂ)) =
+        ((w.secondary.R * ρ₁ + |ω * w.M| * ρ₂ : ℝ) : ℂ) := by
+      rw [gyrate_sign hm]
+      push_cast
+      ring
+    rw [e, norm_div, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
+      abs_of_pos hΔ, abs_of_nonneg (by positivity)]
+
+/-- The secondary current of the resonant link never exceeds `(|ωM|ρ₁ + R₁ρ₂)/Δ`. -/
+@[tmio M, powerlib_domain] theorem norm_current₂_le {V₁ V₂ I₁ I₂ : ℂ} {ρ₁ ρ₂ : ℝ}
+    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
+    (hR₁ : 0 ≤ w.primary.R) (hΔ : 0 < determinant w ω) (h : Driven w ω V₁ V₂ I₁ I₂)
+    (h₁ : ‖V₁‖ ≤ ρ₁) (h₂ : ‖V₂‖ ≤ ρ₂) :
+    ‖I₂‖ ≤ (|ω * w.M| * ρ₁ + w.primary.R * ρ₂) / determinant w ω := by
+  rw [(currents_eq w ω hX₁ hX₂ hΔ.ne' h).2, norm_div, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_pos hΔ]
+  apply div_le_div_of_nonneg_right _ hΔ.le
+  calc ‖(w.primary.R : ℂ) * V₂ - ((ω * w.M : ℝ) : ℂ) * I * V₁‖
+      ≤ ‖(w.primary.R : ℂ) * V₂‖ + ‖((ω * w.M : ℝ) : ℂ) * I * V₁‖ := norm_sub_le _ _
+    _ = w.primary.R * ‖V₂‖ + |ω * w.M| * ‖V₁‖ := by
+      rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Complex.norm_I,
+        Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hR₁, mul_one]
+    _ ≤ |ω * w.M| * ρ₁ + w.primary.R * ρ₂ := by nlinarith [abs_nonneg (ω * w.M), norm_nonneg V₁]
 
 /-- The supremum of the secondary current is attained: with `ωM ≠ 0` the bridge phasors
 `V₁ = j ρ₁ sgn(ωM)`, `V₂ = ρ₂` give `‖I₂‖ = (|ωM|ρ₁ + R₁ρ₂)/Δ`. -/
@@ -409,26 +398,5 @@ def capacitorVoltage (b : Passive.SeriesRLC) (ω : ℝ) (I' : ℂ) : ℂ := b.S 
   have hωa : 0 < |ω| := abs_pos.mpr hω
   rw [norm_capacitorVoltage hS.le, div_le_iff₀ hωa, le_div_iff₀ hS]
   constructor <;> intro h <;> linarith
-
-/-- With capacitor ratings the reachable currents of the lossless resonant link are exactly the
-bidisk with the smaller radii: `‖I₁‖ ≤ min(ρ₂/|ωM|, |ω| V_C1/S₁)`,
-`‖I₂‖ ≤ min(ρ₁/|ωM|, |ω| V_C2/S₂)`. -/
-@[tmio M, powerlib_domain] theorem reachable_rated_iff {ρ₁ ρ₂ Vc₁ Vc₂ : ℝ} (I₁ I₂ : ℂ)
-    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0) (hm : ω * w.M ≠ 0)
-    (hS₁ : 0 < w.primary.S) (hS₂ : 0 < w.secondary.S) :
-    (∃ V₁ V₂ : ℂ, ‖V₁‖ ≤ ρ₁ ∧ ‖V₂‖ ≤ ρ₂ ∧ Driven w ω V₁ V₂ I₁ I₂ ∧
-        ‖capacitorVoltage w.primary ω I₁‖ ≤ Vc₁ ∧ ‖capacitorVoltage w.secondary ω I₂‖ ≤ Vc₂) ↔
-      ‖I₁‖ ≤ min (ρ₂ / |ω * w.M|) (|ω| * Vc₁ / w.primary.S) ∧
-        ‖I₂‖ ≤ min (ρ₁ / |ω * w.M|) (|ω| * Vc₂ / w.secondary.S) := by
-  have hω : ω ≠ 0 := left_ne_zero_of_mul hm
-  rw [le_min_iff, le_min_iff, ← capacitorRating_iff hS₁ hω, ← capacitorRating_iff hS₂ hω]
-  constructor
-  · rintro ⟨V₁, V₂, h₁, h₂, h, hc₁, hc₂⟩
-    obtain ⟨r₁, r₂⟩ := (reachable_iff w ω I₁ I₂ hX₁ hX₂ hR₁ hR₂ hm).mp ⟨V₁, V₂, h₁, h₂, h⟩
-    exact ⟨⟨r₁, hc₁⟩, ⟨r₂, hc₂⟩⟩
-  · rintro ⟨⟨r₁, hc₁⟩, ⟨r₂, hc₂⟩⟩
-    obtain ⟨V₁, V₂, h₁, h₂, h⟩ := (reachable_iff w ω I₁ I₂ hX₁ hX₂ hR₁ hR₂ hm).mpr ⟨r₁, r₂⟩
-    exact ⟨V₁, V₂, h₁, h₂, h, hc₁, hc₂⟩
 
 end powerlib.WPT.CurrentLimits

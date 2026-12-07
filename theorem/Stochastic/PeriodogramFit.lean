@@ -120,7 +120,8 @@ vanishes, they agree on `(0, ω_c)`. -/
 value `M θ ω` is continuous in `θ` within `K` at every point of `K`, for almost every frequency
 of the band. Continuity of the loss is not needed and fails for the report's model at `σ₁ = 0`
 (`tendsto_psdQ_atPeak`). -/
-@[tmio T, powerlib_foundation] theorem lowerSemicontinuousOn_fitLoss {Θ : Type*} [TopologicalSpace Θ]
+@[tmio T, powerlib_foundation] theorem lowerSemicontinuousOn_fitLoss {Θ : Type*}
+    [TopologicalSpace Θ]
     [FirstCountableTopology Θ] {K : Set Θ} {Phat : ℝ → ℝ} {M : Θ → ℝ → ℝ} {ωc : ℝ}
     (hP : AEMeasurable Phat (volume.restrict (Icc 0 ωc)))
     (hmeas : ∀ θ, AEMeasurable (M θ) (volume.restrict (Icc 0 ωc)))
@@ -168,7 +169,8 @@ def modelPSD (p : Params) (ω : ℝ) : ℝ := psdX p.β p.σ₂ (psdQ p.l p.α p
 /-- The parameter tuple `(β, λ, α, σ₁, σ₂) ∈ ℝ⁵` as a parameter set. -/
 def ofTuple (θ : ℝ × ℝ × ℝ × ℝ × ℝ) : Params := ⟨θ.1, θ.2.1, θ.2.2.1, θ.2.2.2.1, θ.2.2.2.2⟩
 
-@[tmio T, powerlib_foundation] theorem measurable_modelPSD (p : Params) : Measurable (modelPSD p) := by
+@[tmio T, powerlib_foundation] theorem measurable_modelPSD (p : Params) :
+    Measurable (modelPSD p) := by
   unfold modelPSD psdX psdQ F
   fun_prop
 
@@ -192,9 +194,10 @@ def ofTuple (θ : ℝ × ℝ × ℝ × ℝ × ℝ) : Params := ⟨θ.1, θ.2.1, 
 with `λ ≠ 0`, `β ≠ 0`, the model value at `ω` is continuous in the parameters unless `σ₁ = 0`
 and `ω = ±α` (where the line of the forced model appears in the limit). -/
 @[tmio T, powerlib_foundation] theorem continuousAt_modelPSD {θ₀ : ℝ × ℝ × ℝ × ℝ × ℝ} {ω : ℝ}
-    (hl : θ₀.2.1 ≠ 0) (hβ : θ₀.1 ≠ 0)
-    (hω : θ₀.2.2.2.1 ≠ 0 ∨ (ω ≠ θ₀.2.2.1 ∧ ω ≠ -θ₀.2.2.1)) :
+    (hl : (ofTuple θ₀).l ≠ 0) (hβ : (ofTuple θ₀).β ≠ 0)
+    (hω : (ofTuple θ₀).σ₁ ≠ 0 ∨ (ω ≠ (ofTuple θ₀).α ∧ ω ≠ -(ofTuple θ₀).α)) :
     ContinuousAt (fun θ => modelPSD (ofTuple θ) ω) θ₀ := by
+  simp only [ofTuple] at hl hβ hω
   have hl2 : θ₀.2.1 ^ 2 ≠ 0 := pow_ne_zero 2 hl
   have hs : ContinuousAt (fun θ : ℝ × ℝ × ℝ × ℝ × ℝ => θ.2.2.2.1 ^ 2 / θ.2.1 ^ 2) θ₀ :=
     ContinuousAt.div (by fun_prop) (by fun_prop) hl2
@@ -211,7 +214,8 @@ and `ω = ±α` (where the line of the forced model appears in the limit). -/
   have hF2 : ContinuousAt (fun θ : ℝ × ℝ × ℝ × ℝ × ℝ =>
       F (θ.2.2.2.1 ^ 2 / θ.2.1 ^ 2 + 4 * θ.2.1 ^ 2) θ.2.2.1 ω) θ₀ := by
     refine (continuousAt_F ?_).comp (f := fun θ : ℝ × ℝ × ℝ × ℝ × ℝ =>
-      (θ.2.2.2.1 ^ 2 / θ.2.1 ^ 2 + 4 * θ.2.1 ^ 2, θ.2.2.1)) ((hs.add (by fun_prop)).prodMk (by fun_prop))
+      (θ.2.2.2.1 ^ 2 / θ.2.1 ^ 2 + 4 * θ.2.1 ^ 2, θ.2.2.1))
+      ((hs.add (by fun_prop)).prodMk (by fun_prop))
     have : 0 < θ₀.2.2.2.1 ^ 2 / θ₀.2.1 ^ 2 + 4 * θ₀.2.1 ^ 2 := by positivity
     positivity
   have hQ : ContinuousAt (fun θ : ℝ × ℝ × ℝ × ℝ × ℝ => psdQ θ.2.1 θ.2.2.1 θ.2.2.2.1 ω) θ₀ := by
@@ -232,13 +236,14 @@ and `ω = ±α` (where the line of the forced model appears in the limit). -/
 without the DC constraint, and boxes containing `σ₁ = 0`, where the loss is only lower
 semicontinuous. -/
 @[tmio T, powerlib_foundation] theorem exists_isMinOn_modelFit {K : Set (ℝ × ℝ × ℝ × ℝ × ℝ)}
-    (hK : IsCompact K) (hne : K.Nonempty) (hKp : ∀ θ ∈ K, θ.2.1 ≠ 0 ∧ θ.1 ≠ 0)
+    (hK : IsCompact K) (hne : K.Nonempty) (hKp : ∀ θ ∈ K, (ofTuple θ).l ≠ 0 ∧ (ofTuple θ).β ≠ 0)
     {Phat : ℝ → ℝ} (hP : Measurable Phat) (ωc : ℝ) :
     ∃ θ ∈ K, IsMinOn (fun θ => fitLoss Phat (modelPSD (ofTuple θ)) ωc) K θ := by
   refine exists_isMinOn_fitLoss hK hne hP.aemeasurable
     (fun θ => (measurable_modelPSD _).aemeasurable) fun θ hθ => ?_
   refine ae_restrict_of_ae ?_
-  filter_upwards [Measure.ae_ne volume θ.2.2.1, Measure.ae_ne volume (-θ.2.2.1)] with ω h1 h2
+  filter_upwards [Measure.ae_ne volume (ofTuple θ).α, Measure.ae_ne volume (-(ofTuple θ).α)]
+    with ω h1 h2
   exact (continuousAt_modelPSD (hKp θ hθ).1 (hKp θ hθ).2 (Or.inr ⟨h1, h2⟩)).continuousWithinAt
 
 /-- **At `σ₁ = 0` the model is discontinuous in the parameters.** For `λ ≠ 0` the model `S_Q`
@@ -410,7 +415,8 @@ positive. -/
     0 < fitLoss Phat M ωc := by
   rcases h with ⟨ω, hω, hne⟩
   refine pos_iff_ne_zero.mpr fun h0 => hne ?_
-  exact eqOn_of_fitLoss_eq_zero hP.aemeasurable hM.aemeasurable hP.continuousOn hM.continuousOn h0 hω
+  exact eqOn_of_fitLoss_eq_zero hP.aemeasurable hM.aemeasurable hP.continuousOn hM.continuousOn h0
+    hω
 
 /-! ## Correctness of the decision on exact spectra -/
 
@@ -421,9 +427,11 @@ limit-cycle box `K_LC ⊆ {σ₂ = 0}`, let the forced box satisfy `K_FO ⊆ {σ
 limit-cycle loss is `0`, the forced loss is positive, and the report's rule answers
 `limitCycle`. -/
 @[tmio T, powerlib_foundation] theorem diagnose_exact_limitCycle {KLC KFO : Set (ℝ × ℝ × ℝ × ℝ × ℝ)}
-    (hLC : ∀ θ ∈ KLC, θ.2.2.2.2 = 0) (hFO : ∀ θ ∈ KFO, θ.2.2.2.1 = 0 ∧ θ.1 ≠ 0)
-    {θ₀ θLC θFO : ℝ × ℝ × ℝ × ℝ × ℝ} (h₀ : θ₀ ∈ KLC) (hl : θ₀.2.1 ≠ 0) (hσ : θ₀.2.2.2.1 ≠ 0)
-    (hβ : θ₀.1 ≠ 0) (hθLC : θLC ∈ KLC) {ωc : ℝ} (hωc : 0 < ωc)
+    (hLC : ∀ θ ∈ KLC, (ofTuple θ).σ₂ = 0)
+    (hFO : ∀ θ ∈ KFO, (ofTuple θ).σ₁ = 0 ∧ (ofTuple θ).β ≠ 0)
+    {θ₀ θLC θFO : ℝ × ℝ × ℝ × ℝ × ℝ} (h₀ : θ₀ ∈ KLC) (hl : (ofTuple θ₀).l ≠ 0)
+    (hσ : (ofTuple θ₀).σ₁ ≠ 0) (hβ : (ofTuple θ₀).β ≠ 0) (hθLC : θLC ∈ KLC) {ωc : ℝ}
+    (hωc : 0 < ωc)
     (hminLC : IsMinOn (fun θ => fitLoss (modelPSD (ofTuple θ₀)) (modelPSD (ofTuple θ)) ωc) KLC θLC)
     (hθFO : θFO ∈ KFO) :
     fitLoss (modelPSD (ofTuple θ₀)) (modelPSD (ofTuple θLC)) ωc = 0 ∧
@@ -446,10 +454,12 @@ spectrum of a forced parameter tuple `θ₀` (`σ₁ = 0`, `σ₂ ≠ 0`, `β �
 the forced loss is `0`, the limit-cycle loss is positive and finite, and the rule answers
 `forced`. -/
 @[tmio T, powerlib_foundation] theorem diagnose_exact_forced {KLC KFO : Set (ℝ × ℝ × ℝ × ℝ × ℝ)}
-    (hLC : ∀ θ ∈ KLC, θ.2.2.2.2 = 0 ∧ θ.1 ≠ 0) (hFO : ∀ θ ∈ KFO, θ.2.2.2.1 = 0 ∧ θ.1 ≠ 0)
-    {θ₀ θLC θFO : ℝ × ℝ × ℝ × ℝ × ℝ} (h₀ : θ₀ ∈ KFO) (hσ₂ : θ₀.2.2.2.2 ≠ 0) (hθLC : θLC ∈ KLC)
+    (hLC : ∀ θ ∈ KLC, (ofTuple θ).σ₂ = 0 ∧ (ofTuple θ).β ≠ 0)
+    (hFO : ∀ θ ∈ KFO, (ofTuple θ).σ₁ = 0 ∧ (ofTuple θ).β ≠ 0)
+    {θ₀ θLC θFO : ℝ × ℝ × ℝ × ℝ × ℝ} (h₀ : θ₀ ∈ KFO) (hσ₂ : (ofTuple θ₀).σ₂ ≠ 0) (hθLC : θLC ∈ KLC)
     (hθFO : θFO ∈ KFO) {ωc : ℝ} (hωc : 0 < ωc)
-    (hminFO : IsMinOn (fun θ => fitLoss (modelPSD (ofTuple θ₀)) (modelPSD (ofTuple θ)) ωc) KFO θFO) :
+    (hminFO :
+      IsMinOn (fun θ => fitLoss (modelPSD (ofTuple θ₀)) (modelPSD (ofTuple θ)) ωc) KFO θFO) :
     fitLoss (modelPSD (ofTuple θ₀)) (modelPSD (ofTuple θFO)) ωc = 0 ∧
       0 < fitLoss (modelPSD (ofTuple θ₀)) (modelPSD (ofTuple θLC)) ωc ∧
       diagnose (fitLoss (modelPSD (ofTuple θ₀)) (modelPSD (ofTuple θLC)) ωc).toReal
@@ -474,12 +484,11 @@ the forced loss is `0`, the limit-cycle loss is positive and finite, and the rul
   have heq := eqOn_of_fitLoss_eq_zero (measurable_modelPSD _).aemeasurable
     (measurable_modelPSD _).aemeasurable (continuous_modelPSD hβ₀).continuousOn
     (continuous_modelPSD hβF).continuousOn h0
-  have hσF : θFO.2.2.2.2 ≠ 0 := by
+  have hσF : (ofTuple θFO).σ₂ ≠ 0 := by
     obtain ⟨-, hs⟩ := modelPSD_eq_of_eqOn hβ₀ hβF hωc heq
     intro h
     apply hσ₂
-    have : θ₀.2.2.2.2 ^ 2 = 0 := by
-      have := hs; simp only [ofTuple] at this; rw [this, h]; ring
+    have : (ofTuple θ₀).σ₂ ^ 2 = 0 := by rw [hs, h]; ring
     exact pow_eq_zero_iff two_ne_zero |>.mp this
   exact Periodogram.diagnose_forced hlt (hFO θFO hθFO).1 hσF hβF
 

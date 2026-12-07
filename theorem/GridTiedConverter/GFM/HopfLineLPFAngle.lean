@@ -51,9 +51,10 @@ Results.
   `ω_c D/M = ω²`): `ℓ₁ = −(ω₀² − ω²)³ 𝔅_L / (4 ω_c⁴ ω₀² ω a₀ |ĉ(iω)|² |ĉ(2iω)|²)`,
   `𝔅_L = Line.VSMLPF.lossBautin ω_c (Q/M) (P_ref/M) ω₀ ω`;
   **`Line.VSMLPF.Model.sign_firstLyapunov_crit_lossless`**: `sign ℓ₁ = −sign((ω₀² − ω²) 𝔅_L)`.
-* On the zero-current slice (`δ* = 0`, `V = E`) the closed form restricts to that of
-  `theorem/GridTiedConverter/GFM/HopfLineLPFSlice.lean` (a different elimination: there `ω_c` is
-  eliminated, here `Q/M`).
+* On the zero-current slice (`δ* = 0`, `V = E`)
+  `theorem/GridTiedConverter/GFM/HopfLineLPFSlice.lean` proves a separate closed form by a
+  different elimination (there `ω_c` is eliminated, here `Q/M`); no theorem relates the two
+  expressions.
 
 Family and connection conclusions.
 No new family: connection conclusions on `Line.VSMLPF.family`.

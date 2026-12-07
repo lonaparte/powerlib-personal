@@ -36,7 +36,7 @@ Scope.
   with `N_eff = N + Q₁(I + E)⁻¹R₁` needs resolvent bounds inside the unit circle (those of
   `BlockBoundary.stable_block_resolvent` hold for `|μ| ≥ 1` only); it is
   `theorem/ParametricResonance/BlockCriticalExponent.lean` (`block_boundary_multipliers`,
-  `block_critical_localization`, `averagingN_multipliers`, `averagingB_multipliers`).
+  `block_critical_localization`, `averagingB_multipliers`).
 * Generic mathematics; no model family.
 
 Source: the wave-6 question of this library (the critical exponent left as a reading in

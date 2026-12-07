@@ -36,8 +36,7 @@ with SymPy (exact rational arithmetic; untrusted) and are proved here.
 
 Results.
 * Regularity: `Dynamics.det_toEuclideanCLM` (the determinant of the linear map of a matrix),
-  `Dynamics.bijective_of_det_ne_zero`, `Dynamics.bijective_fderiv_of_hasFDerivAt` (a derivative
-  given by a matrix with `det ≠ 0` is bijective).
+  `Dynamics.bijective_of_det_ne_zero` (a linear map with `det ≠ 0` is bijective).
 * Rescaling: `NormalForm.BogdanovTakens.field_rescale` (the normal form at
   `y = (ε²(u − γ)/a, ε³v/a)` is `diag(ε³/a, ε⁴/a)` times the rescaled field, `a ≠ 0`) and
   `NormalForm.BogdanovTakens.hasDerivAt_rescale` (a trajectory `w(τ)` of the rescaled field gives
@@ -77,15 +76,6 @@ open Matrix
     (T : State n →L[ℝ] State n) (h : LinearMap.det (T : State n →ₗ[ℝ] State n) ≠ 0) :
     Function.Bijective T :=
   (Module.End.isUnit_iff _).mp ((LinearMap.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr h))
-
-/-- **Regularity from the Jacobian matrix.** A map of `ℝⁿ` whose derivative at `x` is the matrix
-`A` with `det A ≠ 0` is regular at `x`: its derivative there is bijective. -/
-@[tmio T, powerlib_foundation] theorem bijective_fderiv_of_hasFDerivAt {n : ℕ}
-    {f : State n → State n} {x : State n} {A : Matrix (Fin n) (Fin n) ℝ}
-    (hf : HasFDerivAt f (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A) x) (hA : A.det ≠ 0) :
-    Function.Bijective (fderiv ℝ f x) := by
-  rw [hf.fderiv]
-  exact bijective_of_det_ne_zero _ (by rwa [det_toEuclideanCLM])
 
 end powerlib.Dynamics
 

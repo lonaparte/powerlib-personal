@@ -23,6 +23,8 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 `Ω_m τ_net = (μ/X)[x_up tan δ₀ + 2r_f + (2E/V) r_g/cos δ₀]`), Appendix B (the first-order current).
 
 Results.
+* `imp`, `imp_ne_zero`, `conj_imp` — the series impedance `Z = R + jX`, nonzero for `X ≠ 0`, and
+  its conjugate `R − jX`.
 * `hasDerivAt_current0`, `firstOrder_step` — `i₀' = jE e^{jδ} δ̇/Z` and `Z i₁ + (X/ω_b) i₀' = 0`:
   `i₀ + i₁` solves the link equation up to `(X/ω_b) i₁'`.
 * `portPower_current1` — the first-order current contributes exactly `−K_d δ̇` to the port power,
@@ -62,6 +64,11 @@ def portPower (E δ : ℝ) (i : ℂ) : ℝ := ((E : ℂ) * exp ((δ : ℂ) * I) 
 
 @[tmio M, powerlib_domain] theorem imp_ne_zero {R X : ℝ} (hX : X ≠ 0) : imp R X ≠ 0 :=
   SpecialFunctions.add_mul_I_ne_zero hX
+
+/-- The conjugate impedance `Z̄ = R − jX`. -/
+@[tmio M, powerlib_domain] theorem conj_imp (R X : ℝ) : conj (imp R X) = (R : ℂ) - (X : ℂ) * I := by
+  simp [imp, map_add, map_mul, conj_ofReal, conj_I]
+  ring
 
 /-- `i₀` along a differentiable angle: `i₀' = jE e^{jδ} δ̇/Z`. -/
 @[tmio M, powerlib_domain] theorem hasDerivAt_current0 (E V R X : ℝ) {δ : ℝ → ℝ} {δd t : ℝ}

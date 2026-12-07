@@ -44,15 +44,17 @@ Results.
   kernel `(x² + y²)³`, normalised by a vanishing `y⁶` coefficient): the residuals `R₅`, `R₆`
   (`Jet5.r50` … `Jet5.r06`), the corrections (`Jet5.e50` … `Jet5.e05`, `Jet5.f60` … `Jet5.f15`),
   the obstruction `Jet5.k6` and **the second Lyapunov coefficient** `Jet5.l2 = 2 k₆/ω`.
-  The homological equations order by order: `Jet5.deg3`, `Jet5.deg4` (the obstruction
-  `ω l₁ (x² + y²)²`), `Jet5.deg5_residual`, `Jet5.deg5_solve`, `Jet5.deg6_residual`,
-  `Jet5.deg6_solve`; together `Jet5.lie_identity` (along the quintic truncation
-  `V̇ = ω l₁ (x² + y²)² + k₆ (x² + y²)³` plus ten products of degree at least seven).
+  The homological equations order by order: `Jet.deg3`, `Jet.deg4` (the obstruction
+  `ω l₁ (x² + y²)²`, `theorem/Dynamics/Degenerate/PlanarFocus.lean`), `Jet5.deg5_residual`,
+  `Jet5.deg5_solve`, `Jet5.deg6_residual`, `Jet5.deg6_solve`; together `Jet5.lie_identity`
+  (along the quintic truncation `V̇ = ω l₁ (x² + y²)² + k₆ (x² + y²)³` plus ten products of
+  degree at least seven).
 * `lyap5` (`W` in the coordinates of `L`), `lyap5_sub_isBigO`, `lie5_sub_isLittleO`
   (`V̇ − ω l₁ r⁴ − k₆ r⁶ = o(‖u‖⁶)` along `g`, `r² = x² + y²`).
 * Laws: `localAsymptoticStable_of_l2_neg` (`l₁ = 0`, `l₂ < 0`), `unstable_of_l2_pos` (`l₁ = 0`,
-  `l₂ > 0`; Chetaev for fields Lipschitz near the point,
-  `Dynamics.unstable_of_chetaev_lipschitzOn`).
+  `l₂ > 0`; Chetaev for fields Lipschitz near the point), the instances `m = 3`, `c = k₆` of the
+  generic weak-focus laws `localAsymptoticStable_of_lie_sub_isLittleO`,
+  `unstable_of_lie_sub_isLittleO` (`theorem/Dynamics/Degenerate/PlanarFocus.lean`).
 * Agreement with Kuznetsov's formula: `Jet5.g20` … `Jet5.g32` (the complex Taylor coefficients
   `g_{kl}` in the coordinate `z = ⟨critVec, (x, y)⟩`, `PlanarFocus.critVec`), `Jet5.l2Kuz`
   (Kuznetsov's formula for `l₂(0)`), `Jet5.l2_sub_l2Kuz_one` (at `ω = 1` the two differ by an
@@ -285,25 +287,6 @@ def Wy : List (ℝ × ℕ × ℕ × ℕ) := [(2, 0, 1, 0)] ++ J.V3y ω ++ J.V4y 
   simp [W, Jet.V3, Jet.V4, V5, V6, Wx, Wy, Jet.V3x, Jet.V3y, Jet.V4x, Jet.V4y, V5x, V5y, V6x, V6y]
   ring
 
-/-- The cubic homological equation: `L V₃ + 2(x F₂ + y G₂) = 0`. -/
-@[tmio T, powerlib_foundation] theorem deg3 (hω : ω ≠ 0) (x y : ℝ) :
-    2 * x * poly3 J.F2 x y 0 + 2 * y * poly3 J.G2 x y 0 +
-      poly3 (J.V3x ω) x y 0 * (-ω * y) + poly3 (J.V3y ω) x y 0 * (ω * x) = 0 := by
-  simp [Jet.F2, Jet.G2, Jet.V3x, Jet.V3y, Jet.c30, Jet.c21, Jet.c12, Jet.c03]
-  field_simp
-  ring
-
-/-- The quartic homological equation: the residual of order four is `ω l₁ (x² + y²)²`. -/
-@[tmio T, powerlib_foundation] theorem deg4 (hω : ω ≠ 0) (x y : ℝ) :
-    2 * x * poly3 J.F3 x y 0 + 2 * y * poly3 J.G3 x y 0 +
-      poly3 (J.V3x ω) x y 0 * poly3 J.F2 x y 0 + poly3 (J.V3y ω) x y 0 * poly3 J.G2 x y 0 +
-      poly3 (J.V4x ω) x y 0 * (-ω * y) + poly3 (J.V4y ω) x y 0 * (ω * x) =
-      ω * J.l1 ω * (x ^ 2 + y ^ 2) ^ 2 := by
-  simp [Jet.F2, Jet.G2, Jet.F3, Jet.G3, Jet.V3x, Jet.V3y, Jet.V4x, Jet.V4y, Jet.c30, Jet.c21,
-    Jet.c12, Jet.c03, Jet.d40, Jet.d31, Jet.d22, Jet.d13, Jet.l1]
-  field_simp
-  ring
-
 /-- The quintic residual: the terms of order five of `V̇` from `V₂, V₃, V₄` are `R₅`. -/
 @[tmio T, powerlib_foundation] theorem deg5_residual (x y : ℝ) :
     2 * x * poly3 J.F4 x y 0 + 2 * y * poly3 J.G4 x y 0 +
@@ -341,13 +324,6 @@ of `L` in degree six). -/
   simp only [V6x, V6y, R6, f60, f51, f42, f33, f24, f15, k6, poly3_cons, poly3_nil]
   field_simp
   ring
-
-/-- `poly3` of a concatenation. -/
-@[tmio T, powerlib_foundation] theorem poly3_append (l₁ l₂ : List (ℝ × ℕ × ℕ × ℕ)) (a b c : ℝ) :
-    poly3 (l₁ ++ l₂) a b c = poly3 l₁ a b c + poly3 l₂ a b c := by
-  induction l₁ with
-  | nil => simp
-  | cons t l ih => simp only [List.cons_append, poly3_cons, ih]; ring
 
 /-- **The homological identity of order six.** Along the quintic truncation `ẋ = −ωy + F`,
 `ẏ = ωx + G` the derivative of `W` is `ω l₁ (x² + y²)² + K₆ (x² + y²)³` plus ten products of
@@ -398,9 +374,7 @@ def lyap5 (L : State 2 →L[ℝ] State 2) (ω : ℝ) (J : Jet5) (u : State 2) : 
 /-- `W − (x² + y²) = O(‖u‖³)`. -/
 @[tmio T, powerlib_foundation] theorem lyap5_sub_isBigO :
     (fun u => lyap5 L ω J u - (frameX u ^ 2 + frameY L ω u ^ 2)) =O[𝓝 0] fun u => ‖u‖ ^ 3 := by
-  refine (isBigO_poly3_weight (c := fun _ => 0) tendsto_norm_zero
-    (frameX.isBigO_id _).norm_right ((frameY L ω).isBigO_id _).norm_right (isBigO_zero _ _)
-    (J.V3 ω ++ J.V4 ω ++ J.V5 ω ++ J.V6 ω) (k := 3)
+  refine (isBigO_poly3_frame L ω (J.V3 ω ++ J.V4 ω ++ J.V5 ω ++ J.V6 ω) (k := 3)
     (by simp [Jet.V3, Jet.V4, Jet5.V5, Jet5.V6])).congr_left fun u => ?_
   simp only [lyap5, Jet5.W, zero_apply, List.cons_append, List.nil_append, poly3_cons,
     List.append_assoc]
@@ -417,18 +391,13 @@ coordinates have the quintic expansion of `J` (`ẋ = −ωy + F + o(‖u‖⁵)
     (fun u => fderiv ℝ (lyap5 L ω J) u (g u) -
         ω * J.l1 ω * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 2 -
         J.k6 ω * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 3) =o[𝓝 0] fun u => ‖u‖ ^ 6 := by
-  have pO : ∀ (l : List (ℝ × ℕ × ℕ × ℕ)) {k : ℕ},
-      (∀ t ∈ l, k ≤ t.2.1 + t.2.2.1 + 2 * t.2.2.2) →
-      (fun u : State 2 => poly3 l (frameX u) (frameY L ω u) 0) =O[𝓝 0] fun u => ‖u‖ ^ k :=
-    fun l k hl => isBigO_poly3_weight (c := fun _ => 0) tendsto_norm_zero
-      (frameX.isBigO_id _).norm_right ((frameY L ω).isBigO_id _).norm_right (isBigO_zero _ _)
-      l hl
   have p7 : ∀ {l₁ l₂ : List (ℝ × ℕ × ℕ × ℕ)} {i j : ℕ},
       (∀ t ∈ l₁, i ≤ t.2.1 + t.2.2.1 + 2 * t.2.2.2) →
       (∀ t ∈ l₂, j ≤ t.2.1 + t.2.2.1 + 2 * t.2.2.2) → i + j = 7 →
       (fun u : State 2 => poly3 l₁ (frameX u) (frameY L ω u) 0 *
         poly3 l₂ (frameX u) (frameY L ω u) 0) =O[𝓝 0] fun u => ‖u‖ ^ 7 :=
-    fun h₁ h₂ hij => ((pO _ h₁).mul (pO _ h₂)).congr_right fun u => by rw [← pow_add, hij]
+    fun h₁ h₂ hij => ((isBigO_poly3_frame L ω _ h₁).mul (isBigO_poly3_frame L ω _ h₂)).congr_right
+      fun u => by rw [← pow_add, hij]
   have key : ∀ u, fderiv ℝ (lyap5 L ω J) u (g u) -
       ω * J.l1 ω * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 2 -
       J.k6 ω * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 3 =
@@ -468,60 +437,31 @@ coordinates have the quintic expansion of `J` (`ẋ = −ωy + F + o(‖u‖⁵)
       (by simp [Jet5.F, Jet.F2, Jet.F3, Jet5.F4, Jet5.F5]) rfl)).add
     (p7 (l₁ := J.V6y ω) (l₂ := J.G) (i := 5) (j := 2) (by simp [Jet5.V6y])
       (by simp [Jet5.G, Jet.G2, Jet.G3, Jet5.G4, Jet5.G5]) rfl)
-  have hT := (((pO (J.Wx ω) (k := 1)
+  have hT := (((isBigO_poly3_frame L ω (J.Wx ω) (k := 1)
     (by simp [Jet5.Wx, Jet.V3x, Jet.V4x, Jet5.V5x, Jet5.V6x])).mul_isLittleO hx).add
-    ((pO (J.Wy ω) (k := 1)
+    ((isBigO_poly3_frame L ω (J.Wy ω) (k := 1)
       (by simp [Jet5.Wy, Jet.V3y, Jet.V4y, Jet5.V5y, Jet5.V6y])).mul_isLittleO hy)).congr_right
     fun u => by rw [← pow_add]
   exact ((hR.trans_isLittleO (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero
     (by norm_num : 6 < 7))).add hT).congr_left fun u => (key u).symm
 
-/-- Positivity of `x² + y²` and of `W` near the centre, and, at `l₁ = 0`, the Lie-derivative
-asymptotics `V̇ − K₆ (x² + y²)³ = o((x² + y²)³)`. -/
-@[tmio T, powerlib_foundation] private theorem focus5_core (hω : ω ≠ 0)
-    (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {g : State 2 → State 2}
+/-- At `l₁ = 0` the Lie derivative of `lyap5` is `k₆ (x² + y²)³ + o(‖u‖⁶)`. -/
+@[tmio T, powerlib_foundation] private theorem lie5_sub_isLittleO_of_l1 (hω : ω ≠ 0)
+    {g : State 2 → State 2}
     (hx : (fun u => frameX (g u) - (-ω * frameY L ω u +
       poly3 J.F (frameX u) (frameY L ω u) 0)) =o[𝓝 0] fun u => ‖u‖ ^ 5)
     (hy : (fun u => frameY L ω (g u) - (ω * frameX u +
       poly3 J.G (frameX u) (frameY L ω u) 0)) =o[𝓝 0] fun u => ‖u‖ ^ 5)
     (hl1 : J.l1 ω = 0) :
-    (∀ᶠ u in 𝓝[≠] (0 : State 2), 0 < frameX u ^ 2 + frameY L ω u ^ 2) ∧
-    (∀ᶠ u in 𝓝[≠] (0 : State 2), 0 < lyap5 L ω J u) ∧
     (fun u => fderiv ℝ (lyap5 L ω J) u (g u) -
-        J.k6 ω * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 3) =o[𝓝 0]
-      fun u => (frameX u ^ 2 + frameY L ω u ^ 2) ^ 3 := by
-  set M := ‖frameVec0 L‖ ^ 2 + ‖frameVec1 L ω‖ ^ 2 with hM
-  have hM0 : 0 ≤ M := by positivity
-  have hN : ∀ᶠ u in 𝓝[≠] (0 : State 2), 0 < frameX u ^ 2 + frameY L ω u ^ 2 := by
-    refine eventually_nhdsWithin_of_forall fun u hu => ?_
-    refine lt_of_le_of_ne (by positivity) fun h => hu ?_
-    have := norm_sq_le hω hL u
-    rw [← h, mul_zero] at this
-    exact norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp (le_antisymm this (sq_nonneg _)))
-  have hs2 : (fun u : State 2 => ‖u‖ ^ 2) =O[𝓝 0] fun u => frameX u ^ 2 + frameY L ω u ^ 2 := by
-    refine IsBigO.of_bound M (Eventually.of_forall fun u => ?_)
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity),
-      abs_of_nonneg (by positivity)]
-    exact norm_sq_le hω hL u
-  have hs6 : (fun u : State 2 => ‖u‖ ^ 6) =O[𝓝 0]
-      fun u => (frameX u ^ 2 + frameY L ω u ^ 2) ^ 3 := by
-    refine IsBigO.of_bound (M ^ 3) (Eventually.of_forall fun u => ?_)
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity),
-      abs_of_nonneg (by positivity)]
-    calc ‖u‖ ^ 6 = (‖u‖ ^ 2) ^ 3 := by ring
-      _ ≤ (M * (frameX u ^ 2 + frameY L ω u ^ 2)) ^ 3 :=
-          pow_le_pow_left₀ (by positivity) (norm_sq_le hω hL u) 3
-      _ = _ := by ring
-  refine ⟨hN, ?_, ((lie5_sub_isLittleO hω hx hy).trans_isBigO hs6).congr_left fun u => ?_⟩
-  · exact Dynamics.eventually_pos_of_isLittleO hN
-      ((lyap5_sub_isBigO.trans_isLittleO ((Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero
-        (by norm_num : 2 < 3)).trans_isBigO hs2)).mono nhdsWithin_le_nhds)
-  · rw [hl1]; ring
+        J.k6 ω * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 3) =o[𝓝 0] fun u => ‖u‖ ^ (2 * 3) :=
+  (lie5_sub_isLittleO hω hx hy).congr_left fun u => by rw [hl1]; ring
 
 /-- **Supercritical weak focus of order five.** A planar field `g`, continuous near `0`, whose
 rotation coordinates (`L² = −ω²`, `ω > 0`) have the quintic expansion of a jet `J`
 (`ẋ = −ωy + F + o(‖u‖⁵)`, `ẏ = ωx + G + o(‖u‖⁵)`) with `l₁ = 0` and `l₂ < 0` is locally
-asymptotically stable at `0`: `lyap5` is a strict Lyapunov function near `0`. -/
+asymptotically stable at `0`: `lyap5` is a strict Lyapunov function near `0`
+(`localAsymptoticStable_of_lie_sub_isLittleO` with `V̇ = k₆ (x² + y²)³ + o(‖u‖⁶)`). -/
 @[tmio T, powerlib_foundation] theorem localAsymptoticStable_of_l2_neg (hω : 0 < ω)
     (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {g : State 2 → State 2} {U : Set (State 2)}
     (hU : U ∈ 𝓝 0) (hg : ContinuousOn g U)
@@ -530,29 +470,18 @@ asymptotically stable at `0`: `lyap5` is a strict Lyapunov function near `0`. -/
     (hy : (fun u => frameY L ω (g u) - (ω * frameX u +
       poly3 J.G (frameX u) (frameY L ω u) 0)) =o[𝓝 0] fun u => ‖u‖ ^ 5)
     (hl1 : J.l1 ω = 0) (hl2 : J.l2 ω < 0) : LocalAsymptoticStable g 0 := by
-  obtain ⟨hN, hpos, hlie⟩ := focus5_core hω.ne' hL hx hy hl1
   have hk : J.k6 ω < 0 := by
     have h := hl2
     rw [Jet5.l2, div_neg_iff] at h
     rcases h with ⟨-, h⟩ | ⟨h, -⟩
     · exact absurd h (not_lt.mpr hω.le)
     · linarith
-  have hneg : ∀ᶠ u in 𝓝[≠] (0 : State 2), fderiv ℝ (lyap5 L ω J) u (g u) < 0 :=
-    Dynamics.eventually_neg_of_isLittleO
-      (q := fun u => -J.k6 ω * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 3)
-      (hN.mono fun u hu => mul_pos (neg_pos.mpr hk) (pow_pos hu 3))
-      (((hlie.const_mul_right (neg_ne_zero.mpr hk.ne)).mono nhdsWithin_le_nhds).congr_left
-        fun u => by ring)
-  obtain ⟨r, hr, hball⟩ := Dynamics.exists_radius_of_eventually (hpos.and hneg)
-  obtain ⟨σ, hσ, hσU⟩ := Metric.mem_nhds_iff.mp hU
-  exact Dynamics.localAsymptoticStable_of_lie_neg two_pos (lt_min hr hσ) contDiff_lyap5
-    (hg.mono fun u hu => hσU (Metric.ball_subset_ball (min_le_right _ _) hu)) lyap5_zero
-    (fun u hu hne => (hball u (hu.trans_le (min_le_left _ _)) hne).1)
-    (fun u hu hne => (hball u (hu.trans_le (min_le_left _ _)) hne).2)
+  exact localAsymptoticStable_of_lie_sub_isLittleO hω.ne' hL contDiff_lyap5 lyap5_zero
+    lyap5_sub_isBigO hU hg (lie5_sub_isLittleO_of_l1 hω.ne' hx hy hl1) hk
 
 /-- **Subcritical weak focus of order five.** A planar field `g`, Lipschitz near `0`, whose
 rotation coordinates have the quintic expansion of a jet `J` with `l₁ = 0` and `l₂ > 0` is
-unstable at `0`: Chetaev with `lyap5` (`Dynamics.unstable_of_chetaev_lipschitzOn`). -/
+unstable at `0`: Chetaev with `lyap5` (`unstable_of_lie_sub_isLittleO`). -/
 @[tmio T, powerlib_foundation] theorem unstable_of_l2_pos (hω : 0 < ω)
     (hL : ∀ u, L (L u) = -(ω ^ 2) • u) {g : State 2 → State 2} {U : Set (State 2)}
     {K : NNReal} (hU : U ∈ 𝓝 0) (hg : LipschitzOnWith K g U)
@@ -561,32 +490,14 @@ unstable at `0`: Chetaev with `lyap5` (`Dynamics.unstable_of_chetaev_lipschitzOn
     (hy : (fun u => frameY L ω (g u) - (ω * frameX u +
       poly3 J.G (frameX u) (frameY L ω u) 0)) =o[𝓝 0] fun u => ‖u‖ ^ 5)
     (hl1 : J.l1 ω = 0) (hl2 : 0 < J.l2 ω) : Unstable g 0 := by
-  obtain ⟨hN, hpos, hlie⟩ := focus5_core hω.ne' hL hx hy hl1
   have hk : 0 < J.k6 ω := by
     have h := hl2
     rw [Jet5.l2, div_pos_iff] at h
     rcases h with ⟨h, -⟩ | ⟨-, h⟩
     · linarith
     · exact absurd h (not_lt.mpr hω.le)
-  have hgrow : ∀ᶠ u in 𝓝[≠] (0 : State 2), 0 < fderiv ℝ (lyap5 L ω J) u (g u) :=
-    Dynamics.eventually_pos_of_isLittleO
-      (q := fun u => J.k6 ω * (frameX u ^ 2 + frameY L ω u ^ 2) ^ 3)
-      (hN.mono fun u hu => mul_pos hk (pow_pos hu 3))
-      ((hlie.const_mul_right hk.ne').mono nhdsWithin_le_nhds)
-  obtain ⟨r, hr, hball⟩ := Dynamics.exists_radius_of_eventually (hpos.and hgrow)
-  refine Dynamics.unstable_of_chetaev_lipschitzOn (W := lyap5 L ω J) hU hg contDiff_lyap5
-    (half_pos hr) (fun ε hε => ?_) fun u hu hWu => ?_
-  · set t := min ε r / 2 with ht
-    have htpos : 0 < t := by positivity
-    have hnorm : ‖t • e0 - 0‖ = t := by
-      rw [sub_zero, norm_smul, e0, PiLp.norm_single, norm_one, mul_one,
-        Real.norm_eq_abs, abs_of_pos htpos]
-    have hne : t • e0 ≠ 0 := fun h => by rw [h, sub_zero, norm_zero] at hnorm; linarith
-    refine ⟨t • e0, ?_, (hball _ ?_ hne).1⟩
-    · rw [hnorm]; linarith [min_le_left ε r]
-    · rw [hnorm]; linarith [min_le_right ε r]
-  · have hne : u ≠ 0 := fun h => by rw [h, lyap5_zero] at hWu; exact lt_irrefl 0 hWu
-    exact (hball u (by linarith) hne).2
+  exact unstable_of_lie_sub_isLittleO hω.ne' hL contDiff_lyap5 lyap5_zero lyap5_sub_isBigO hU hg
+    (lie5_sub_isLittleO_of_l1 hω.ne' hx hy hl1) hk
 
 end Focus5
 

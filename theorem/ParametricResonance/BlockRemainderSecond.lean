@@ -52,8 +52,8 @@ reduction process); `Boundary.norm_transition_sub_second_le`,
 Results.
 * `norm_primitive_le`, `norm_secondTerm_add_sub_le`, `monodromy_expansion_second` — `Φ(T)` of
   `ż = (εF + ε²G + ε³H)z` to second order with an explicit `O(ε³)` constant.
-* `frame_blocks_of_expansion`, `mem_spectrum_of_det_eq_zero`, `frame_boundary_second` — the
-  boundary decision for frame monodromies by `mixedDet(F̄₁₁, effSecond F T E + (∫₀ᵀ G)₁₁)`.
+* `frame_blocks_of_expansion`, `frame_boundary_second` — the boundary decision for frame
+  monodromies by `mixedDet(F̄₁₁, effSecond F T E + (∫₀ᵀ G)₁₁)`.
 * `critIntegral`, `psi_conj_toBlocks₁₁`, `frameConj`, `continuous_frameConj`, `norm_frameConj_le`,
   `integral_frameConj_toBlocks₁₁`, `critIntegral_smul_one` — the critical block of the frame
   integral of the remainder.
@@ -371,23 +371,6 @@ set_option maxHeartbeats 1000000 in
       _ = e * (T * MF + ‖N‖ + K) * ε := by ring
       _ ≤ C * ε := mul_le_mul_of_nonneg_right hCb hε.le
 
-/-- A real root `ν < −1` of `det(ν I − Φ)` is a multiplier outside the unit circle. -/
-@[tmio T, powerlib_foundation] theorem mem_spectrum_of_det_eq_zero
-    {Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {ν : ℝ} (hν : ν < -1)
-    (hdet : (ν • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - Φ).det = 0) :
-    ∃ ρ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 < ‖ρ‖ := by
-  refine ⟨ν, ?_, ?_⟩
-  · rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det]
-    have hmap : (ν : ℂ) • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) - Φ.map (algebraMap ℝ ℂ) =
-        (ν • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - Φ).map (algebraMap ℝ ℂ) := by
-      ext i j
-      simp [Matrix.one_apply]
-      split_ifs <;> simp
-    rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hdet, map_zero]
-    exact not_isUnit_zero
-  · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_neg (by linarith)]
-    linarith
-
 set_option maxHeartbeats 1000000 in
 /-- **The boundary decision for a frame monodromy with second-order data.** Let the monodromy of
 a system be, for `0 < ε ≤ ε₁`, `diag(−I, E) Φ_z(T)` with `Φ_z` the transition matrix of
@@ -470,7 +453,9 @@ does not contribute. -/
     obtain ⟨hP, hQ, hR, hS⟩ := hblk ε hε0 hε1.le
     obtain ⟨ν, hν, hdetν⟩ := hε _ _ _ _ hP hQ hR hS
     rw [hmono ε hε0 (hε1.le.trans (min_le_left _ _))]
-    exact mem_spectrum_of_det_eq_zero hν hdetν
+    refine ⟨ν, BlockAveraging.mem_spectrum_of_det hdetν, ?_⟩
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_neg (by linarith)]
+    linarith
 
 end Frame
 

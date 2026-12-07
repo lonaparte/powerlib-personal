@@ -41,12 +41,13 @@ Results.
 * Phase and group delay: `phase`
   (`φ(ω) = −Σ_k arg(jω − p_k)`), `groupDelay` (`τ(ω) = Σ_k (−Re p_k)/|jω − p_k|²`),
   `allPole_jω_eq` (`H(jω) = |H(jω)| e^{jφ(ω)}`: `φ` is a phase of `H(jω)`), `hasDerivAt_phase`
-  (`φ' = −τ`), `groupDelay_pos`, `phase_strictAnti` (left-half-plane poles); for the prototype
-  `bwTF_jω_eq`, `bw_hasDerivAt_phase`, `bw_groupDelay_pos`, `bw_phase_strictAnti`.
+  (`φ' = −τ`), `groupDelay_pos`, `phase_strictAnti` (left-half-plane poles; the prototype
+  `bwTF n ω_c` is the instance `p = bwPole n ω_c`, `bwPole_re_neg`).
 * Bilinear transform: `tustin`, `tustin_stabTrap`, `stabTrap_tustin`, `tustin_eq_iff` (the two
   maps are inverse), `norm_lt_one_of_tustin_re_neg`, `norm_lt_one_of_prod_tustin` (a stable
-  all-pole filter discretizes to poles inside the unit circle), `norm_stabTrap_eq_one_iff` (the
-  imaginary axis goes to the unit circle), `tustin_exp` (`e^{jθ} ↦ j(2/T) tan(θ/2)`),
+  all-pole filter discretizes to poles inside the unit circle; the imaginary axis goes to the
+  unit circle: `Numerics.stabTrap_norm_eq_one_iff` at `z = sT`), `tustin_exp`
+  (`e^{jθ} ↦ j(2/T) tan(θ/2)`),
   `exp_ne_neg_one` (`e^{jθ} ≠ −1` for `cos(θ/2) ≠ 0`), `stabTrap_jω`
   (`jω ↦ e^{j 2 arctan(ωT/2)}`), `two_mul_arctan_half_lt` (warping compresses:
   `2 arctan(x/2) < x` for `x > 0`).
@@ -244,30 +245,9 @@ def groupDelay (p : ℕ → ℂ) (n : ℕ) (ω : ℝ) : ℝ :=
     rw [(hasDerivAt_phase hp ω).deriv, neg_lt_zero]
     exact groupDelay_pos hn hp ω
 
-/-- The prototype on the imaginary axis: `H(jω) = |H(jω)| e^{jφ(ω)}`. -/
-@[tmio T, powerlib_foundation] theorem bwTF_jω_eq (n : ℕ) {ωc : ℝ} (hωc : 0 ≤ ωc) (ω : ℝ) :
-    bwTF n ωc (ω * I) = ‖bwTF n ωc (ω * I)‖ * cexp (phase (bwPole n ωc) n ω * I) := by
-  have h := allPole_jω_eq (pow_nonneg hωc n) (bwPole n ωc) n ω
-  push_cast at h
-  exact h
-
-@[tmio T, powerlib_foundation] theorem bw_hasDerivAt_phase (n : ℕ) {ωc : ℝ} (hωc : 0 < ωc)
-    (ω : ℝ) : HasDerivAt (phase (bwPole n ωc) n) (-groupDelay (bwPole n ωc) n ω) ω :=
-  hasDerivAt_phase (fun _ hk => bwPole_re_neg hωc hk) ω
-
-/-- The group delay of the Butterworth prototype is positive at every frequency. -/
-@[tmio T, powerlib_foundation] theorem bw_groupDelay_pos {n : ℕ} (hn : 0 < n) {ωc : ℝ}
-    (hωc : 0 < ωc) (ω : ℝ) : 0 < groupDelay (bwPole n ωc) n ω :=
-  groupDelay_pos hn (fun _ hk => bwPole_re_neg hωc hk) ω
-
-/-- The phase of the Butterworth prototype decreases strictly. -/
-@[tmio T, powerlib_foundation] theorem bw_phase_strictAnti {n : ℕ} (hn : 0 < n) {ωc : ℝ}
-    (hωc : 0 < ωc) : StrictAnti (phase (bwPole n ωc) n) :=
-  phase_strictAnti hn (fun _ hk => bwPole_re_neg hωc hk)
-
 /-! ## The bilinear transform -/
 
-open Numerics (stabTrap stabTrap_norm_lt_one_iff stabTrap_norm_le_one_iff)
+open Numerics (stabTrap stabTrap_norm_lt_one_iff)
 
 /-- The bilinear (Tustin) substitution `s = (2/T)(z − 1)/(z + 1)`. -/
 def tustin (T : ℝ) (z : ℂ) : ℂ := 2 / T * ((z - 1) / (z + 1))
@@ -318,28 +298,6 @@ unit circle. -/
   refine norm_lt_one_of_tustin_re_neg hT hz ?_
   rw [sub_eq_zero.mp hk0]
   exact hp k (mem_range.mp hk)
-
-/-- The imaginary axis is mapped onto the unit circle: `|z(s)| = 1 ↔ Re s = 0`. -/
-@[tmio T, powerlib_foundation] theorem norm_stabTrap_eq_one_iff {T : ℝ} (hT : 0 < T) {s : ℂ}
-    (hs : (T : ℂ) * s ≠ 2) : ‖stabTrap (T * s)‖ = 1 ↔ s.re = 0 := by
-  have hre : ((T : ℂ) * s).re = T * s.re := re_ofReal_mul T s
-  constructor
-  · intro h
-    have h1 := (stabTrap_norm_le_one_iff hs).mp h.le
-    have h2 : ¬ ((T : ℂ) * s).re < 0 := fun hlt => by
-      have := (stabTrap_norm_lt_one_iff hs).mpr hlt
-      rw [h] at this
-      exact lt_irrefl _ this
-    rw [hre] at h1 h2
-    push Not at h2
-    exact (mul_eq_zero.mp (le_antisymm h1 h2)).resolve_left hT.ne'
-  · intro h
-    refine le_antisymm ((stabTrap_norm_le_one_iff hs).mpr (by rw [hre, h, mul_zero])) ?_
-    by_contra hlt
-    push Not at hlt
-    have := (stabTrap_norm_lt_one_iff hs).mp hlt
-    rw [hre, h, mul_zero] at this
-    exact lt_irrefl _ this
 
 /-- Half-angle factorizations: with `u = cos(θ/2) + j sin(θ/2) = e^{jθ/2}`,
 `e^{jθ} = u²`, `e^{jθ} − 1 = 2j sin(θ/2) u` and `e^{jθ} + 1 = 2 cos(θ/2) u`. -/

@@ -194,7 +194,7 @@ from every point of a compact `Kc`, then for every `γ > 0`, eventually in `ε �
     exact_mod_cast (by linarith : -v < -(v - γ))
   filter_upwards [eventually_lt_of_limsup_lt hlt, self_mem_nhdsWithin] with ε hε (hε0 : 0 < ε)
     y hy
-  refine le_trans ?_ (le_exp_of_mul_log_le hε0 hε.le)
+  refine le_trans ?_ ((mul_log_le_iff_le_exp hε0).1 hε.le)
   refine le_trans ?_ (le_iSup₂ (f := fun y _ => (P.map fun ω => √ε • X ω) (solMap b N y ⁻¹' A))
     y hy)
   refine (le_of_eq (measure_congr ?_)).trans

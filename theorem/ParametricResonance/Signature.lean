@@ -74,8 +74,9 @@ Results.
   `μ = e^{2πip/N}` has its window integrals confined to `m ≡ p (mod N)`.
 * `floquet_factor` — `μ ≠ 0`, `λ = log μ/T`: `p(t) = e^{−λt} z(t)` is `T`-periodic on `[0, ∞)`,
   `Re λ = ln |μ|/T`, `Im λ = arg μ/T`.
-* `peakToPeak_floquet`, `peakToPeak_floquet_period`, `peakToPeak_floquet_pos`,
-  `peakToPeak_floquet_eq_envelope` — `X_{i+1} = |μ| X_i`, `X_i = |μ|ⁱ X₀`, `X₀ > 0`, and the
+* `peakToPeak_floquet_period`, `peakToPeak_floquet_pos`,
+  `peakToPeak_floquet_eq_envelope` — `X_i = |μ|ⁱ X₀` (`X_{i+1} = |μ| X_i`,
+  `LTI.StartUp.peakToPeak_shift_of_ge`), `X₀ > 0`, and the
   natural envelope (3-3) with `σ = ln |μ|/T`.
 * `slope_floquet` (via `LTI.StartUp.olsSlope_congr`), `classify_floquet`,
   `classify_floquet_eq_natural` — the TR-110 slope of a parametric start-up is `ln |μ|`; the
@@ -444,41 +445,17 @@ section Growth
 
 variable {x : ℝ → ℝ} {T q : ℝ}
 
-/-- A real Floquet signal `x(t + T) = q x(t)` (`t ≥ 0`) has peak-to-peak values multiplied by
-`|q|` from one window to the window shifted by `T` (`LTI.StartUp.peakToPeak_shift` for `q ≥ 0`
-on the whole line; here `q` of either sign, on `[0, ∞)`). -/
-@[tmio T, powerlib_foundation] theorem peakToPeak_floquet
-    (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t) {a b : ℝ} (ha : 0 ≤ a) :
-    peakToPeak x (a + T) (b + T) = |q| * peakToPeak x a b := by
-  open scoped Pointwise in
-  have himg : x '' Icc (a + T) (b + T) = q • (x '' Icc a b) := by
-    ext y
-    rw [Set.mem_smul_set]
-    constructor
-    · rintro ⟨t, ht, rfl⟩
-      refine ⟨x (t - T), ⟨t - T, ⟨by linarith [ht.1], by linarith [ht.2]⟩, rfl⟩, ?_⟩
-      have := hx (t - T) (by linarith [ht.1])
-      rw [sub_add_cancel] at this
-      rw [this, smul_eq_mul]
-    · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
-      exact ⟨t + T, ⟨by linarith [ht.1], by linarith [ht.2]⟩, by
-        rw [hx t (ha.trans ht.1), smul_eq_mul]⟩
-  rw [peakToPeak, peakToPeak, himg]
-  rcases le_or_gt 0 q with hq | hq
-  · rw [Real.sSup_smul_of_nonneg hq, Real.sInf_smul_of_nonneg hq, smul_eq_mul, smul_eq_mul,
-      abs_of_nonneg hq, mul_sub]
-  · rw [Real.sSup_smul_of_nonpos hq.le, Real.sInf_smul_of_nonpos hq.le, smul_eq_mul, smul_eq_mul,
-      abs_of_neg hq]
-    ring
-
-/-- Over the `i`-th pump period the peak-to-peak value is `|q|ⁱ X₀`. -/
+/-- Over the `i`-th pump period the peak-to-peak value of a real Floquet signal
+`x(t + T) = q x(t)` (`t ≥ 0`, `q` of either sign) is `|q|ⁱ X₀`
+(`LTI.StartUp.peakToPeak_shift_of_ge`). -/
 @[tmio T, powerlib_foundation] theorem peakToPeak_floquet_period (hT : 0 ≤ T)
     (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t) (i : ℕ) :
     peakToPeak x (i * T) ((i + 1) * T) = |q| ^ i * peakToPeak x 0 T := by
   induction i with
   | zero => simp
   | succ n ih =>
-    have h := peakToPeak_floquet hx (a := n * T) (b := (n + 1) * T) (by positivity)
+    have h := LTI.StartUp.peakToPeak_shift_of_ge hx (a := n * T) (b := (n + 1) * T)
+      (by positivity)
     rw [show (n : ℝ) * T + T = ((n + 1 : ℕ) : ℝ) * T by push_cast; ring,
       show ((n : ℝ) + 1) * T + T = (((n + 1 : ℕ) : ℝ) + 1) * T by push_cast; ring] at h
     rw [h, ih, pow_succ]

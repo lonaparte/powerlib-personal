@@ -68,7 +68,7 @@ variable {w : Passive.Coupled} {ω ρ₁ ρ₂ Ψ₁ Qmin : ℝ}
     (V₁ * conj I₁).re ^ 2 + Qmin ^ 2 ≤ (ω * w.M) ^ 2 * productLimit w ω ρ₁ ρ₂ Ψ₁ Qmin ^ 2 := by
   have hm : ω * w.M ≠ 0 := mul_ne_zero hω.ne' hM
   obtain ⟨ha, hb⟩ := (reachable_iff w ω I₁ I₂ hX₁ hX₂ hR₁ hR₂ hm).mp ⟨V₁, V₂, h₁, h₂, h⟩
-  have hflux := normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h
+  have hflux := normSq_flux₁_eq hX₁ hω.ne' h
   have key := power_sq_add_reactive_sq hX₁ hX₂ hR₁ hR₂ h
   simp only [Complex.normSq_eq_norm_sq] at hflux key hψ
   have hQflux : 2 * (w.primary.L / ω) * Qmin ≤ 2 * (w.primary.L / ω) * (V₁ * conj I₁).im :=
@@ -117,7 +117,7 @@ bridge phasors run at `Q = Q_min` within the flux limit and transfer `√((ωM)�
   obtain ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, hI₁, hI₂, hP, hQ⟩ :=
     exists_realization hX₁ hX₂ hR₁ hR₂ hm ha hb haA hbB hPQ
   refine ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, ?_, hQ, hP⟩
-  rw [normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h, hQ, Complex.normSq_eq_norm_sq,
+  rw [normSq_flux₁_eq hX₁ hω.ne' h, hQ, Complex.normSq_eq_norm_sq,
     Complex.normSq_eq_norm_sq, hI₁, hI₂]
   rw [sq_abs, fluxBudget] at hE
   linarith
@@ -163,7 +163,7 @@ optimum, `L₁²(ρ₂/|ωM|)² + M²(ρ₁/|ωM|)² ≤ Ψ₁²`, the exact lar
       exists_realization hX₁ hX₂ hR₁ hR₂ hm (div_nonneg hρ₂ hma.le) (div_nonneg hρ₁ hma.le)
         le_rfl le_rfl hPQ
     refine ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, ?_, hP.symm⟩
-    rw [normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h, hQ, Complex.normSq_eq_norm_sq,
+    rw [normSq_flux₁_eq hX₁ hω.ne' h, hQ, Complex.normSq_eq_norm_sq,
       Complex.normSq_eq_norm_sq, hI₁, hI₂, mul_zero, add_zero]
     exact hslack
   · rintro P ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, -, rfl⟩

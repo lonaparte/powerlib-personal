@@ -49,12 +49,11 @@ Results.
 * `forced_balance`, `forced_supply_pos` — forced mechanism: with constant stiffness
   `∫₀ᵀ u δ̇ = D ∫₀ᵀ δ̇²`, positive for `D > 0` and a nonconstant solution: the energy enters through
   the input.
-* `parametric_balance`, `parametric_pump_pos` — parametric mechanism: with `u = 0`
-  `½ ∫₀ᵀ K̇ δ² = D ∫₀ᵀ δ̇²`, positive for `D > 0` and a nonconstant solution: the pump work of the
-  varying stiffness equals the dissipation.
-* `damping_eq_supply_div`, `sustained_supply_pos` — for every nonconstant periodic solution
-  `D = (∫ u δ̇ + ½ ∫ K̇ δ²) / ∫ δ̇²`, so a sustained oscillation with `D > 0` needs a positive total
-  supply from the input or the parameter.
+* `parametric_balance` — parametric mechanism: with `u = 0` `½ ∫₀ᵀ K̇ δ² = D ∫₀ᵀ δ̇²`: the pump
+  work of the varying stiffness equals the dissipation.
+* `sustained_supply_pos` — a sustained (nonconstant periodic) oscillation with `D > 0` needs a
+  positive total supply `∫ u δ̇ + ½ ∫ K̇ δ² > 0` from the input or the parameter (for `u = 0`: a
+  positive pump work).
 * `hasDerivAt_dotProduct_mulVec`, `hasDerivAt_phEnergy`, `ph_energy_balance` — the matrix form:
   `Ḣ = ½ xᵀ Q̇ x + yᵀ u − (Qx)ᵀ R (Qx)` and, over a period of a periodic solution with periodic
   `Q`, `∮ ½ xᵀ Q̇ x + ∮ yᵀ u = ∮ (Qx)ᵀ R (Qx)` (pump work plus port supply equals dissipation).
@@ -275,29 +274,6 @@ energy, `½ ∫₀ᵀ K̇ δ² = D ∫₀ᵀ δ̇²`. -/
   have h := energy_balance (u := fun _ => 0) hδ hδ' hK hK' continuous_const heq hδT hKT
   simp only [zero_mul, intervalIntegral.integral_zero, zero_add] at h
   exact h.symm
-
-/-- Parametric mechanism: for `D > 0` and a nonconstant periodic solution the pump work is
-positive, `∫₀ᵀ K̇ δ² > 0`. -/
-@[tmio T, powerlib_foundation] theorem parametric_pump_pos (hδ : ∀ t, HasDerivAt δ (δ' t) t)
-    (hδ' : ∀ t, HasDerivAt δ' (δ'' t) t) (hK : ∀ t, HasDerivAt K (K' t) t)
-    (hK' : Continuous K') (heq : ∀ t, m * δ'' t + D * δ' t + K t * δ t = 0) (hT : 0 < T)
-    (hδT : Periodic δ T) (hKT : Periodic K T) (hnc : ∃ t, δ t ≠ δ 0) (hD : 0 < D) :
-    0 < ∫ t in (0 : ℝ)..T, K' t * δ t ^ 2 := by
-  have h := parametric_balance hδ hδ' hK hK' heq hδT hKT
-  have := mul_pos hD (integral_sq_deriv_pos hδ (continuous_of_hasDerivAt hδ') hT hδT hnc)
-  linarith
-
-/-- For every nonconstant periodic solution the damping is the total supply per unit of
-`∫ δ̇²`: `D = (∫₀ᵀ u δ̇ + ½ ∫₀ᵀ K̇ δ²) / ∫₀ᵀ δ̇²`. -/
-@[tmio T, powerlib_foundation] theorem damping_eq_supply_div (hδ : ∀ t, HasDerivAt δ (δ' t) t)
-    (hδ' : ∀ t, HasDerivAt δ' (δ'' t) t) (hK : ∀ t, HasDerivAt K (K' t) t)
-    (hK' : Continuous K') (hu : Continuous u)
-    (heq : ∀ t, m * δ'' t + D * δ' t + K t * δ t = u t) (hT : 0 < T) (hδT : Periodic δ T)
-    (hKT : Periodic K T) (hnc : ∃ t, δ t ≠ δ 0) :
-    D = ((∫ t in (0 : ℝ)..T, u t * δ' t) + (∫ t in (0 : ℝ)..T, K' t * δ t ^ 2) / 2) /
-      ∫ t in (0 : ℝ)..T, δ' t ^ 2 := by
-  have hpos := integral_sq_deriv_pos hδ (continuous_of_hasDerivAt hδ') hT hδT hnc
-  rw [← energy_balance hδ hδ' hK hK' hu heq hδT hKT, mul_div_cancel_right₀ _ hpos.ne']
 
 /-- A sustained (nonconstant periodic) oscillation with positive damping needs a positive total
 energy supply from the input or the stiffness variation: `∫₀ᵀ u δ̇ + ½ ∫₀ᵀ K̇ δ² > 0`. -/

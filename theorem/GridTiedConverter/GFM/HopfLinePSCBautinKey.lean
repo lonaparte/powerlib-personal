@@ -1,4 +1,5 @@
 import theorem.GridTiedConverter.GFM.HopfLinePSCBautinResponseY3
+import theorem.NormalForm.ProjectionCombination
 
 noncomputable section
 namespace powerlib.GFM.Line
@@ -8,16 +9,11 @@ open Complex Matrix Polynomial
 open powerlib.Dynamics (State coord)
 open powerlib.NormalForm.LyapunovCoefficient
 
-/-- The combination `Z` of the projection formula. -/
-def pcZ (cr ci dr di y1r y1i y2r y2i y3r y3i e : ℝ) : ℝ :=
-  (e * (dr * y1r - di * y1i) - 2 * (dr * y2r - di * y2i) + e * y3r) * (cr * dr - ci * di) +
-    (e * (dr * y1i + di * y1r) - 2 * (dr * y2i + di * y2r) + e * y3i) * (cr * di + ci * dr)
-
 /-- The key identity of the closed form (polynomial certificate modulo the boundary
 relations). -/
 @[tmio M, powerlib_domain] theorem pc_key {g b κ ν σ w ω : ℝ}
     (h1 : ω ^ 2 = σ ^ 2 + w ^ 2 - 2 * σ * κ) (h2 : g * b * w = 2 * σ * (ω ^ 2 + κ ^ 2)) :
-    pcZ (-2 * b * w * ω ^ (2:ℕ)) (-2 * b * κ * w * ω + 4 * b * σ * w * ω) (3 * κ * ω ^ (2:ℕ) -
+    projZ (-2 * b * w * ω ^ (2:ℕ)) (-2 * b * κ * w * ω + 4 * b * σ * w * ω) (3 * κ * ω ^ (2:ℕ) -
       6 * σ * ω ^ (2:ℕ)) (-6 * ω ^ (3:ℕ)) (24 * b * κ ^ (4:ℕ) * σ ^ (3:ℕ) * w -
       80 * b * κ ^ (3:ℕ) * σ ^ (4:ℕ) * w + 104 * b * κ ^ (2:ℕ) * σ ^ (5:ℕ) * w +
       40 * b * κ ^ (2:ℕ) * σ ^ (3:ℕ) * w ^ (3:ℕ) - 64 * b * κ * σ ^ (6:ℕ) * w -
@@ -111,7 +107,7 @@ relations). -/
       288 * b * σ ^ (7:ℕ) * w ^ (3:ℕ) * ω - 96 * b * σ ^ (5:ℕ) * w ^ (5:ℕ) * ω) (κ * (σ ^ 2 + w ^ 2)
       - g * b * w) =
       288 * σ ^ 3 * b ^ 2 * ω ^ 6 * (κ ^ 2 + ω ^ 2) * bautinForm κ σ w (w * ν - σ * κ) := by
-  unfold pcZ bautinForm bautinG bautinH
+  unfold projZ bautinForm bautinG bautinH
   linear_combination (-3456 * g * b ^ (3:ℕ) * κ ^ (6:ℕ) * σ ^ (4:ℕ) * w * ω ^ (4:ℕ) +
       19872 * g * b ^ (3:ℕ) * κ ^ (5:ℕ) * σ ^ (5:ℕ) * w * ω ^ (4:ℕ) -
       44352 * g * b ^ (3:ℕ) * κ ^ (4:ℕ) * σ ^ (6:ℕ) * w * ω ^ (4:ℕ) +

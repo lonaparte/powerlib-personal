@@ -1,6 +1,7 @@
 import dependencies.Mathlib
 import theorem.Attributes
 import theorem.GridTiedConverter.GFM.Noise.FreidlinWentzellExit
+import theorem.Stochastic.ExitTimeLyapunov
 
 /-! # Exit of the noisy two-state GFM from its potential well: the boundary-level exponent
 
@@ -58,7 +59,8 @@ Results.
   `Params.swingEnergy_freeSwing_le` (the energy decreases along it);
   `Params.eq_rest_of_swingEnergy_freeSwing_eq` (**a state of the well keeping its energy over
   `[0, 1]` is `x_s`**), `Params.exists_swingEnergy_freeSwing_drop` (**uniform energy loss away
-  from `x_s`**); `Params.potential_le_swingEnergy`, `Params.potential_sub_two_pi`.
+  from `x_s`**, the instance of `LDP.exists_drop_of_lt`); `Params.potential_le_swingEnergy`,
+  `Params.potential_sub_two_pi`.
 * `Params.exists_horizon_iSup_fwRate_energyWell_le`: for every `γ > 0` there is a horizon `T`
   with `sup_{x ∈ well} inf {J_x^T(φ) : φ leaves the well on [0, T]} ≤ 2D(ΔU − η)/σ_P² + γ`.
 * `Params.limsup_log_exitTime_energyWell_le` (**`limsup ε log E τ_ε ≤ 2D(ΔU − η)/σ_P²`** for the
@@ -406,38 +408,18 @@ over `[0, 1]`. -/
   have hCc : IsCompact C :=
     (p.isCompact_energyWell η).inter_right (isClosed_le continuous_const
       (continuous_id.dist continuous_const))
-  have hcont : Continuous fun y => pathExt (p.freeSwing σP y 1) 1 := by
-    have h := (continuous_solMap_uncurry hK (columnsCLM fun _ : Fin 1 => swingColumn σP)
-      (T := 1)).comp (continuous_id.prodMk (continuous_const (y := (0 : C(Icc (0 : ℝ)
-        ((1 : ℝ≥0) : ℝ), Fin 1 → ℝ)))))
-    exact (continuous_eval_const _).comp h
-  set d : (Fin 2 → ℝ) → ℝ :=
-    fun y => p.swingEnergy y - p.swingEnergy (pathExt (p.freeSwing σP y 1) 1)
-    with hd
-  have hdc : Continuous d := p.continuous_swingEnergy.sub (p.continuous_swingEnergy.comp hcont)
-  rcases C.eq_empty_or_nonempty with hCe | hCne
-  · refine ⟨1, one_pos, fun y hy hry => ?_⟩
-    have : y ∈ C := ⟨hy, hry⟩
-    rw [hCe] at this
-    exact absurd this (notMem_empty y)
-  obtain ⟨y₀, hy₀, hmin⟩ := hCc.exists_isMinOn hCne hdc.continuousOn
-  have hd0 : 0 < d y₀ := by
-    have hle : 0 ≤ d y₀ := by
-      have := p.swingEnergy_freeSwing_le (σP := σP) y₀ 1 (t := 1) (by simp)
-      simp only [hd]; linarith
-    refine lt_of_le_of_ne hle fun h => ?_
-    have heq : p.swingEnergy (pathExt (p.freeSwing σP y₀ 1) 1) = p.swingEnergy y₀ := by
-      simp only [hd] at h; linarith
-    have hrest := p.eq_rest_of_swingEnergy_freeSwing_eq hD h0 h1 hη hy₀.1 heq
-    have := hy₀.2
+  have hlt : ∀ y ∈ C, p.swingEnergy (pathExt (p.freeSwing σP y 1) 1) < p.swingEnergy y := by
+    intro y hy
+    refine lt_of_le_of_ne (p.swingEnergy_freeSwing_le (σP := σP) y 1 (t := 1) (by simp))
+      fun heq => ?_
+    have hrest := p.eq_rest_of_swingEnergy_freeSwing_eq hD h0 h1 hη hy.1 heq
+    have := hy.2
     simp only [mem_ofPred_eq] at this
     rw [hrest, dist_self] at this
     linarith
-  refine ⟨d y₀, hd0, fun y hy hry => ?_⟩
-  have h := hmin (show y ∈ C from ⟨hy, hry⟩)
-  change d y₀ ≤ d y at h
-  simp only [hd] at h ⊢
-  linarith
+  obtain ⟨c, hc, hdrop⟩ := exists_drop_of_lt hK (columnsCLM fun _ : Fin 1 => swingColumn σP) hCc
+    p.continuous_swingEnergy hlt
+  exact ⟨c, hc, fun y hy hry => hdrop y ⟨hy, hry⟩⟩
 
 /-- **Every state of the well enters any neighbourhood of `x_s`** along the noiseless flow, at an
 integer time (`D > 0`, `c₀ ≤ P_ref < c₀ + A`, `η > 0`). -/

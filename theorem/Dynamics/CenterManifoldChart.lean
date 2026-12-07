@@ -6,18 +6,21 @@ import theorem.Dynamics.Degenerate.WeakFocus
 
 The tools for checking a polynomial approximate centre manifold `φ = H ∘ π` of a field with
 trigonometric nonlinearities: the invariance defect and its order read in the chart `ι`, `π` of
-the centre subspace, the partial derivatives of a planar polynomial, and the sixth-order Taylor
-remainders of `cos` and `sin` at `0`.
+the centre subspace, the partial derivatives of a planar polynomial, the sixth-order Taylor
+remainders of `cos` and `sin` at `0`, and the weight-five truncations of `cos` and `sin` of a sum
+of pieces of weights one to four.
 
 Scope.
 * Generic: normed spaces `E`, `F` (the applications take `E = State n`, `F = State 2`), a chart
   `ι : F → E`, `π : E → F` of `range P` (`IsChart`), a candidate `φ(x) = H(π x)` with `H`
   differentiable at the chart point; planar polynomials as lists of monomials (`poly3`,
-  `dpoly3` of `theorem/Dynamics/Degenerate/WeakFocus.lean`); real `sin` and `cos`. No model.
+  `dpoly3` of `theorem/Dynamics/Degenerate/WeakFocus.lean`); real `sin` and `cos`; pieces as
+  real functions on any type with a filter and a size `s → 0`. No model.
 
 Source: Carr, *Applications of Centre Manifold Theory* (1981), §2.5 (the invariance defect of a
 candidate graph); Mathlib's `Complex.exp_bound` (the remainder of the exponential series, read at
-`x i` for the real and imaginary parts).
+`x i` for the real and imaginary parts); `Dynamics.isBigO_mul_pow`, `Dynamics.isBigO_comp_pow`
+(`theorem/Dynamics/Calculus.lean`) for the products of pieces.
 
 Results.
 * `IsChart.isOrder_of_isBigO`: `G ∘ ι = O(‖y‖^k)` at `0` gives `G = O(‖u‖^k)` on `range P`.
@@ -25,9 +28,22 @@ Results.
   `DH(y) (chart field of φ at y) − normalField(ι y)`.
 * `Degenerate.dxTerm`, `Degenerate.dyTerm` (the monomials of the two partial derivatives) and
   `Degenerate.dpoly3_eq_partials` (`dpoly3` in the plane as `∂ₓp · dx + ∂ᵧp · dy`).
+* The terms `y ↦ poly3 L y₀ y₁ 0 • w` of a polynomial graph `H` over a chart:
+  `Degenerate.hasFDerivAt_poly3_smul` (their derivative is `dpoly3 L y₀ y₁ 0 v₀ v₁ 0 • w`) and
+  `Degenerate.contDiff_poly3_smul_comp` (composed with chart coordinates `π` they are `C¹`).
 * `abs_cos_sub_taylor_le`, `abs_sin_sub_taylor_le` (`|x| ≤ 1`: the remainders of
   `1 − x²/2 + x⁴/24` and `x − x³/6 + x⁵/120` are at most `(7/4320)|x|⁶`),
   `cos_sub_taylor_isBigO`, `sin_sub_taylor5_isBigO` (both remainders are `O(x⁶)` at `0`).
+* The weight-five truncations of the trigonometric nonlinearities on a polynomial graph:
+  `IsWeightPieces` (pieces `p₁, …, p₄` of weights one to four along a filter, measured by a
+  vanishing size `s`; `IsWeightPieces.sum`, `.tail2`, `.tail3`), the truncations `cosLow`,
+  `sinLow`, `cosMulLow`, `sinMulLow`, `sqLow` (the parts of weight at most five of `C₄(u) − 1`,
+  `S₅(u) − u`, `(C₄(u) − 1) x`, `S₅(u) x`, `x²` in the pieces of `u` and `x`), and
+  `cos_sub_cosLow_isBigO`, `sin_sub_sinLow_isBigO`, `cos_mul_sub_cosMulLow_isBigO`,
+  `sin_mul_sub_sinMulLow_isBigO`, `sq_sub_sqLow_isBigO` (`cos u − 1`, `sin u − u`,
+  `(cos u − 1) x`, `sin u · x`, `x²` minus their truncations are `O(s⁶)`). Every Bautin point of
+  `theorem/GridTiedConverter/GFM/` (`HopfBautinPoint.lean` … `QVDroopVirtualBautin.lean`) reads
+  its chart field through them.
 -/
 
 noncomputable section
@@ -100,6 +116,231 @@ open Complex in
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_pow, mul_comm]
   exact abs_sin_sub_taylor_le hx.le
 
+/-! ## Weight-five truncations of `cos` and `sin` of a sum of pieces -/
+
+section Pieces
+
+variable {α : Type*} {l : Filter α} {s : α → ℝ} {p₁ p₂ p₃ p₄ q₁ q₂ q₃ q₄ : α → ℝ}
+
+/-- **Pieces of weights one to four** along `l`, measured by `s`: `p₁ = O(s)`, `p₂ = O(s²)`,
+`p₃ = O(s³)`, `p₄ = O(s⁴)` (the homogeneous parts of degrees one to four of a polynomial graph
+over a chart, `s = ‖y‖`). -/
+structure IsWeightPieces (l : Filter α) (s : α → ℝ) (p₁ p₂ p₃ p₄ : α → ℝ) : Prop where
+  /-- The piece of weight one. -/
+  o1 : p₁ =O[l] fun x => s x ^ 1
+  /-- The piece of weight two. -/
+  o2 : p₂ =O[l] fun x => s x ^ 2
+  /-- The piece of weight three. -/
+  o3 : p₃ =O[l] fun x => s x ^ 3
+  /-- The piece of weight four. -/
+  o4 : p₄ =O[l] fun x => s x ^ 4
+
+/-- The tail `p₃ + p₄` of weight-pieces is `O(s³)`. -/
+@[tmio T, powerlib_foundation] theorem IsWeightPieces.tail3 (h : IsWeightPieces l s p₁ p₂ p₃ p₄)
+    (hs : Tendsto s l (𝓝 0)) : (fun x => p₃ x + p₄ x) =O[l] fun x => s x ^ 3 :=
+  h.o3.add (h.o4.trans (isBigO_pow_of_tendsto hs (by norm_num)))
+
+/-- The tail `p₂ + p₃ + p₄` of weight-pieces is `O(s²)`. -/
+@[tmio T, powerlib_foundation] theorem IsWeightPieces.tail2 (h : IsWeightPieces l s p₁ p₂ p₃ p₄)
+    (hs : Tendsto s l (𝓝 0)) : (fun x => p₂ x + p₃ x + p₄ x) =O[l] fun x => s x ^ 2 :=
+  (h.o2.add (h.o3.trans (isBigO_pow_of_tendsto hs (by norm_num)))).add
+    (h.o4.trans (isBigO_pow_of_tendsto hs (by norm_num)))
+
+/-- The sum `p₁ + p₂ + p₃ + p₄` of weight-pieces is `O(s)`. -/
+@[tmio T, powerlib_foundation] theorem IsWeightPieces.sum (h : IsWeightPieces l s p₁ p₂ p₃ p₄)
+    (hs : Tendsto s l (𝓝 0)) : (fun x => p₁ x + p₂ x + p₃ x + p₄ x) =O[l] fun x => s x ^ 1 :=
+  ((h.o1.add (h.o2.trans (isBigO_pow_of_tendsto hs (by norm_num)))).add
+    (h.o3.trans (isBigO_pow_of_tendsto hs (by norm_num)))).add
+    (h.o4.trans (isBigO_pow_of_tendsto hs (by norm_num)))
+
+/-- The weight-five part of `C₄(u) − 1` (`C₄(u) = 1 − u²/2 + u⁴/24`) in the pieces
+`u = l₀ + a₂ + a₃ + a₄` (`aₖ` of weight `k`, `l₀` of weight one). -/
+def cosLow (l0 a2 a3 a4 : ℝ) : ℝ :=
+  -(l0 ^ 2 + 2 * l0 * a2 + 2 * l0 * a3 + 2 * l0 * a4 + a2 ^ 2 + 2 * a2 * a3) / 2 +
+    (l0 ^ 4 + 4 * l0 ^ 3 * a2) / 24
+
+/-- The weight-five part of `S₅(u) − u` (`S₅(u) = u − u³/6 + u⁵/120`) in the pieces
+`u = l₀ + a₂ + a₃ + a₄`. -/
+def sinLow (l0 a2 a3 : ℝ) : ℝ :=
+  -(l0 ^ 3 + 3 * l0 ^ 2 * a2 + 3 * l0 ^ 2 * a3 + 3 * l0 * a2 ^ 2) / 6 + l0 ^ 5 / 120
+
+/-- The weight-five part of `(C₄(u) − 1) x` in the pieces `u = l₀ + a₂ + a₃ + a₄`,
+`x = l + c₂ + c₃ + c₄`. -/
+def cosMulLow (l0 a2 a3 l c2 c3 : ℝ) : ℝ :=
+  -((l0 ^ 2 + 2 * l0 * a2 + 2 * l0 * a3 + a2 ^ 2) * l + (l0 ^ 2 + 2 * l0 * a2) * c2 +
+    l0 ^ 2 * c3) / 2 + l0 ^ 4 * l / 24
+
+/-- The weight-five part of `S₅(u) x` in the pieces `u = l₀ + a₂ + a₃ + a₄`,
+`x = l + c₂ + c₃ + c₄`. -/
+def sinMulLow (l0 a2 a3 a4 l c2 c3 c4 : ℝ) : ℝ :=
+  (l0 * l + l0 * c2 + a2 * l + l0 * c3 + a2 * c2 + a3 * l + l0 * c4 + a2 * c3 + a3 * c2 +
+    a4 * l) - ((l0 ^ 3 + 3 * l0 ^ 2 * a2) * l + l0 ^ 3 * c2) / 6
+
+/-- The weight-five part of `x²` in the pieces `x = l + c₂ + c₃ + c₄`. -/
+def sqLow (l c2 c3 c4 : ℝ) : ℝ :=
+  l ^ 2 + 2 * l * c2 + 2 * l * c3 + 2 * l * c4 + c2 ^ 2 + 2 * c2 * c3
+
+/-- **`cos` of a sum of pieces minus its weight-five part**: for pieces `u = p₁ + … + p₄` of
+weights one to four along `l` (`s → 0`), `cos u − 1 − cosLow(p₁, p₂, p₃, p₄) = O(s⁶)` (the
+sixth-order Taylor remainder of `cos` and the products of pieces of weight at least six). -/
+@[tmio T, powerlib_foundation] theorem cos_sub_cosLow_isBigO (hs : Tendsto s l (𝓝 0))
+    (hu : IsWeightPieces l s p₁ p₂ p₃ p₄) :
+    (fun x => Real.cos (p₁ x + p₂ x + p₃ x + p₄ x) - 1 - cosLow (p₁ x) (p₂ x) (p₃ x) (p₄ x))
+      =O[l] fun x => s x ^ 6 := by
+  have h1 := (hu.sum hs).congr_right fun _ => pow_one _
+  have hc := isBigO_comp_pow cos_sub_taylor_isBigO (h1.trans_tendsto hs) h1
+  have hp : (fun x => 1 - (p₁ x + p₂ x + p₃ x + p₄ x) ^ 2 / 2 + (p₁ x + p₂ x + p₃ x + p₄ x) ^ 4 / 24
+      - 1 - cosLow (p₁ x) (p₂ x) (p₃ x) (p₄ x)) =O[l] fun x => s x ^ 6 := by
+    refine (((((((isBigO_mul_pow (k := 6) hs hu.o2 hu.o4 (by norm_num)).const_mul_left (-1)).add
+      ((isBigO_mul_pow (k := 6) hs (hu.tail3 hs) (hu.tail3 hs) (by norm_num)).const_mul_left (-1 /
+      2))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 3) hs (isBigO_mul_pow (k := 2) hs
+      hu.o1 hu.o1 (by norm_num)) hu.o1 (by norm_num)) (hu.tail3 hs) (by norm_num)).const_mul_left (1
+      / 6))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 4) hs (isBigO_mul_pow (k := 2)
+      hs hu.o1 hu.o1 (by norm_num)) (hu.tail2 hs) (by norm_num)) (hu.tail2 hs) (by
+      norm_num)).const_mul_left (1 / 4))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 5)
+      hs (isBigO_mul_pow (k := 3) hs hu.o1 (hu.tail2 hs) (by norm_num)) (hu.tail2 hs) (by norm_num))
+      (hu.tail2 hs) (by norm_num)).const_mul_left (1 / 6))).add ((isBigO_mul_pow (k := 6) hs
+      (isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 4) hs (hu.tail2 hs) (hu.tail2 hs) (by
+      norm_num)) (hu.tail2 hs) (by norm_num)) (hu.tail2 hs) (by norm_num)).const_mul_left (1 /
+      24))).congr_left fun x => ?_
+    simp only [cosLow]
+    ring
+  exact (hc.add hp).congr_left fun x => by ring
+
+/-- **`sin` of a sum of pieces minus its weight-five part**: for pieces `u = p₁ + … + p₄` of
+weights one to four along `l` (`s → 0`), `sin u − u − sinLow(p₁, p₂, p₃) = O(s⁶)`. -/
+@[tmio T, powerlib_foundation] theorem sin_sub_sinLow_isBigO (hs : Tendsto s l (𝓝 0))
+    (hu : IsWeightPieces l s p₁ p₂ p₃ p₄) :
+    (fun x => Real.sin (p₁ x + p₂ x + p₃ x + p₄ x) - (p₁ x + p₂ x + p₃ x + p₄ x) -
+      sinLow (p₁ x) (p₂ x) (p₃ x)) =O[l] fun x => s x ^ 6 := by
+  have h1 := (hu.sum hs).congr_right fun _ => pow_one _
+  have hn := isBigO_comp_pow sin_sub_taylor5_isBigO (h1.trans_tendsto hs) h1
+  have hp : (fun x => (p₁ x + p₂ x + p₃ x + p₄ x) - (p₁ x + p₂ x + p₃ x + p₄ x) ^ 3 / 6 +
+      (p₁ x + p₂ x + p₃ x + p₄ x) ^ 5 / 120 - (p₁ x + p₂ x + p₃ x + p₄ x) -
+      sinLow (p₁ x) (p₂ x) (p₃ x)) =O[l] fun x => s x ^ 6 := by
+    refine (((((((((((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 2) hs hu.o1 hu.o1 (by
+      norm_num)) hu.o4 (by norm_num)).const_mul_left (-1 / 2)).add ((isBigO_mul_pow (k := 6) hs
+      (isBigO_mul_pow (k := 3) hs hu.o1 hu.o2 (by norm_num)) hu.o3 (by norm_num)).const_mul_left
+      (-1))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 3) hs hu.o1 hu.o2 (by norm_num))
+      hu.o4 (by norm_num)).const_mul_left (-1))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow
+      (k := 4) hs hu.o1 (hu.tail3 hs) (by norm_num)) (hu.tail3 hs) (by norm_num)).const_mul_left (-1
+      / 2))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 4) hs (hu.tail2 hs) (hu.tail2
+      hs) (by norm_num)) (hu.tail2 hs) (by norm_num)).const_mul_left (-1 / 6))).add ((isBigO_mul_pow
+      (k := 6) hs (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow (k := 4) hs (isBigO_mul_pow (k := 3)
+      hs (hu.tail2 hs) (hu.sum hs) (by norm_num)) (hu.sum hs) (by norm_num)) (hu.sum hs) (by
+      norm_num)) (hu.sum hs) (by norm_num)).const_mul_left (1 / 120))).add ((isBigO_mul_pow (k := 6)
+      hs (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow (k := 4) hs (isBigO_mul_pow (k := 3) hs
+      (hu.tail2 hs) (hu.sum hs) (by norm_num)) (hu.sum hs) (by norm_num)) (hu.sum hs) (by norm_num))
+      hu.o1 (by norm_num)).const_mul_left (1 / 120))).add ((isBigO_mul_pow (k := 6) hs
+      (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow (k := 4) hs (isBigO_mul_pow (k := 3) hs (hu.tail2
+      hs) (hu.sum hs) (by norm_num)) (hu.sum hs) (by norm_num)) hu.o1 (by norm_num)) hu.o1 (by
+      norm_num)).const_mul_left (1 / 120))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow
+      (k := 5) hs (isBigO_mul_pow (k := 4) hs (isBigO_mul_pow (k := 3) hs (hu.tail2 hs) (hu.sum hs)
+      (by norm_num)) hu.o1 (by norm_num)) hu.o1 (by norm_num)) hu.o1 (by norm_num)).const_mul_left
+      (1 / 120))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow
+      (k := 4) hs (isBigO_mul_pow (k := 3) hs (hu.tail2 hs) hu.o1 (by norm_num)) hu.o1 (by
+      norm_num)) hu.o1 (by norm_num)) hu.o1 (by norm_num)).const_mul_left (1 / 120))).congr_left fun
+      x => ?_
+    simp only [sinLow]
+    ring
+  exact (hn.add hp).congr_left fun x => by ring
+
+/-- **`(cos u − 1) x` minus its weight-five part**: for pieces `u = p₁ + … + p₄` and
+`x = q₁ + … + q₄` of weights one to four along `l` (`s → 0`),
+`(cos u − 1) x − cosMulLow(p₁, p₂, p₃, q₁, q₂, q₃) = O(s⁶)`. -/
+@[tmio T, powerlib_foundation] theorem cos_mul_sub_cosMulLow_isBigO (hs : Tendsto s l (𝓝 0))
+    (hu : IsWeightPieces l s p₁ p₂ p₃ p₄) (hx : IsWeightPieces l s q₁ q₂ q₃ q₄) :
+    (fun x => (Real.cos (p₁ x + p₂ x + p₃ x + p₄ x) - 1) * (q₁ x + q₂ x + q₃ x + q₄ x) -
+      cosMulLow (p₁ x) (p₂ x) (p₃ x) (q₁ x) (q₂ x) (q₃ x)) =O[l] fun x => s x ^ 6 := by
+  have h1 := (hu.sum hs).congr_right fun _ => pow_one _
+  have hc := isBigO_mul_pow (k := 6) hs (isBigO_comp_pow cos_sub_taylor_isBigO
+    (h1.trans_tendsto hs) h1) (hx.sum hs) (by norm_num)
+  have hp : (fun x => (1 - (p₁ x + p₂ x + p₃ x + p₄ x) ^ 2 / 2 +
+      (p₁ x + p₂ x + p₃ x + p₄ x) ^ 4 / 24 - 1) * (q₁ x + q₂ x + q₃ x + q₄ x) -
+      cosMulLow (p₁ x) (p₂ x) (p₃ x) (q₁ x) (q₂ x) (q₃ x)) =O[l] fun x => s x ^ 6 := by
+    refine ((((((((((((((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 5) hs hu.o1 hu.o4 (by
+      norm_num)) (hx.sum hs) (by norm_num)).const_mul_left (-1)).add ((isBigO_mul_pow (k := 6) hs
+      (isBigO_mul_pow (k := 5) hs hu.o2 hu.o3 (by norm_num)) (hx.sum hs) (by
+      norm_num)).const_mul_left (-1))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 6) hs
+      hu.o2 hu.o4 (by norm_num)) (hx.sum hs) (by norm_num)).const_mul_left (-1))).add
+      ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 6) hs (hu.tail3 hs) (hu.tail3 hs) (by
+      norm_num)) (hx.sum hs) (by norm_num)).const_mul_left (-1 / 2))).add ((isBigO_mul_pow (k := 6)
+      hs (isBigO_mul_pow (k := 2) hs hu.o1 hu.o1 (by norm_num)) hx.o4 (by norm_num)).const_mul_left
+      (-1 / 2))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 3) hs hu.o1 hu.o2 (by
+      norm_num)) (hx.tail3 hs) (by norm_num)).const_mul_left (-1))).add ((isBigO_mul_pow (k := 6) hs
+      (isBigO_mul_pow (k := 4) hs hu.o1 hu.o3 (by norm_num)) (hx.tail2 hs) (by
+      norm_num)).const_mul_left (-1))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 4) hs
+      hu.o2 hu.o2 (by norm_num)) (hx.tail2 hs) (by norm_num)).const_mul_left (-1 / 2))).add
+      ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow (k := 4) hs
+      (isBigO_mul_pow (k := 3) hs (hu.tail2 hs) (hu.sum hs) (by norm_num)) (hu.sum hs) (by
+      norm_num)) (hu.sum hs) (by norm_num)) (hx.sum hs) (by norm_num)).const_mul_left (1 / 24))).add
+      ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow (k := 4) hs
+      (isBigO_mul_pow (k := 3) hs (hu.tail2 hs) (hu.sum hs) (by norm_num)) (hu.sum hs) (by
+      norm_num)) hu.o1 (by norm_num)) (hx.sum hs) (by norm_num)).const_mul_left (1 / 24))).add
+      ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow (k := 4) hs
+      (isBigO_mul_pow (k := 3) hs (hu.tail2 hs) (hu.sum hs) (by norm_num)) hu.o1 (by norm_num))
+      hu.o1 (by norm_num)) (hx.sum hs) (by norm_num)).const_mul_left (1 / 24))).add ((isBigO_mul_pow
+      (k := 6) hs (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow (k := 4) hs (isBigO_mul_pow (k := 3)
+      hs (hu.tail2 hs) hu.o1 (by norm_num)) hu.o1 (by norm_num)) hu.o1 (by norm_num)) (hx.sum hs)
+      (by norm_num)).const_mul_left (1 / 24))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow
+      (k := 4) hs (isBigO_mul_pow (k := 3) hs (isBigO_mul_pow (k := 2) hs hu.o1 hu.o1 (by norm_num))
+      hu.o1 (by norm_num)) hu.o1 (by norm_num)) (hx.tail2 hs) (by norm_num)).const_mul_left (1 /
+      24))).congr_left fun x => ?_
+    simp only [cosMulLow]
+    ring
+  exact (hc.add hp).congr_left fun x => by ring
+
+/-- **`sin u · x` minus its weight-five part**: for pieces `u = p₁ + … + p₄` and
+`x = q₁ + … + q₄` of weights one to four along `l` (`s → 0`),
+`sin u · x − sinMulLow(p₁, …, p₄, q₁, …, q₄) = O(s⁶)`. -/
+@[tmio T, powerlib_foundation] theorem sin_mul_sub_sinMulLow_isBigO (hs : Tendsto s l (𝓝 0))
+    (hu : IsWeightPieces l s p₁ p₂ p₃ p₄) (hx : IsWeightPieces l s q₁ q₂ q₃ q₄) :
+    (fun x => Real.sin (p₁ x + p₂ x + p₃ x + p₄ x) * (q₁ x + q₂ x + q₃ x + q₄ x) -
+      sinMulLow (p₁ x) (p₂ x) (p₃ x) (p₄ x) (q₁ x) (q₂ x) (q₃ x) (q₄ x)) =O[l]
+      fun x => s x ^ 6 := by
+  have h1 := (hu.sum hs).congr_right fun _ => pow_one _
+  have hn := isBigO_mul_pow (k := 6) hs (isBigO_comp_pow sin_sub_taylor5_isBigO
+    (h1.trans_tendsto hs) h1) (hx.sum hs) (by norm_num)
+  have hp : (fun x => ((p₁ x + p₂ x + p₃ x + p₄ x) - (p₁ x + p₂ x + p₃ x + p₄ x) ^ 3 / 6 +
+      (p₁ x + p₂ x + p₃ x + p₄ x) ^ 5 / 120) * (q₁ x + q₂ x + q₃ x + q₄ x) -
+      sinMulLow (p₁ x) (p₂ x) (p₃ x) (p₄ x) (q₁ x) (q₂ x) (q₃ x) (q₄ x)) =O[l]
+      fun x => s x ^ 6 := by
+    refine ((((((((((isBigO_mul_pow (k := 6) hs hu.o2 hx.o4 (by norm_num)).const_mul_left (1)).add
+      ((isBigO_mul_pow (k := 6) hs hu.o3 (hx.tail3 hs) (by norm_num)).const_mul_left (1))).add
+      ((isBigO_mul_pow (k := 6) hs hu.o4 (hx.tail2 hs) (by norm_num)).const_mul_left (1))).add
+      ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow (k := 2) hs hu.o1
+      hu.o1 (by norm_num)) (hu.tail3 hs) (by norm_num)) (hx.sum hs) (by norm_num)).const_mul_left
+      (-1 / 2))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow
+      (k := 3) hs hu.o1 (hu.tail2 hs) (by norm_num)) (hu.tail2 hs) (by norm_num)) (hx.sum hs) (by
+      norm_num)).const_mul_left (-1 / 2))).add ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 6)
+      hs (isBigO_mul_pow (k := 4) hs (hu.tail2 hs) (hu.tail2 hs) (by norm_num)) (hu.tail2 hs) (by
+      norm_num)) (hx.sum hs) (by norm_num)).const_mul_left (-1 / 6))).add ((isBigO_mul_pow (k := 6)
+      hs (isBigO_mul_pow (k := 3) hs (isBigO_mul_pow (k := 2) hs hu.o1 hu.o1 (by norm_num)) hu.o1
+      (by norm_num)) (hx.tail3 hs) (by norm_num)).const_mul_left (-1 / 6))).add ((isBigO_mul_pow
+      (k := 6) hs (isBigO_mul_pow (k := 4) hs (isBigO_mul_pow (k := 2) hs hu.o1 hu.o1 (by norm_num))
+      hu.o2 (by norm_num)) (hx.tail2 hs) (by norm_num)).const_mul_left (-1 / 2))).add
+      ((isBigO_mul_pow (k := 6) hs (isBigO_mul_pow (k := 5) hs (isBigO_mul_pow (k := 4) hs
+      (isBigO_mul_pow (k := 3) hs (isBigO_mul_pow (k := 2) hs (hu.sum hs) (hu.sum hs) (by norm_num))
+      (hu.sum hs) (by norm_num)) (hu.sum hs) (by norm_num)) (hu.sum hs) (by norm_num)) (hx.sum hs)
+      (by norm_num)).const_mul_left (1 / 120))).congr_left fun x => ?_
+    simp only [sinMulLow]
+    ring
+  exact (hn.add hp).congr_left fun x => by ring
+
+/-- **The square of a sum of pieces minus its weight-five part**: for pieces `x = q₁ + … + q₄`
+of weights one to four along `l` (`s → 0`), `x² − sqLow(q₁, …, q₄) = O(s⁶)`. -/
+@[tmio T, powerlib_foundation] theorem sq_sub_sqLow_isBigO (hs : Tendsto s l (𝓝 0))
+    (hx : IsWeightPieces l s q₁ q₂ q₃ q₄) :
+    (fun x => (q₁ x + q₂ x + q₃ x + q₄ x) * (q₁ x + q₂ x + q₃ x + q₄ x) -
+      sqLow (q₁ x) (q₂ x) (q₃ x) (q₄ x)) =O[l] fun x => s x ^ 6 := by
+  refine (((isBigO_mul_pow (k := 6) hs hx.o2 hx.o4 (by norm_num)).const_mul_left (2)).add
+    ((isBigO_mul_pow (k := 6) hs (hx.tail3 hs) (hx.tail3 hs) (by norm_num)).const_mul_left
+    (1))).congr_left fun x => ?_
+  simp only [sqLow]
+  ring
+
+end Pieces
+
 /-! ## Partial derivatives of planar polynomials -/
 
 namespace Degenerate
@@ -119,6 +360,38 @@ def dyTerm (t : ℝ × ℕ × ℕ × ℕ) : ℝ × ℕ × ℕ × ℕ := (t.1 * t
   | cons t l ih =>
     simp only [dpoly3_cons, List.map_cons, poly3_cons, ih, dxTerm, dyTerm]
     ring
+
+section Graph
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- **A planar polynomial along a fixed vector**: `y ↦ poly3 L y₀ y₁ 0 • w` has at every `y` the
+derivative `v ↦ dpoly3 L y₀ y₁ 0 v₀ v₁ 0 • w` (a term of a polynomial graph over a chart). -/
+@[tmio T, powerlib_foundation] theorem hasFDerivAt_poly3_smul (L : List (ℝ × ℕ × ℕ × ℕ)) (w : E)
+    (y : State 2) :
+    ∃ D : State 2 →L[ℝ] E, HasFDerivAt (fun z : State 2 => poly3 L (z 0) (z 1) 0 • w) D y ∧
+      ∀ v, D v = dpoly3 L (y 0) (y 1) 0 (v 0) (v 1) 0 • w := by
+  obtain ⟨D, h, hv⟩ := hasFDerivAt_poly3 L (Dynamics.coord 0) (Dynamics.coord 1) 0 y
+  refine ⟨D.smulRight w, ?_, fun v => by simp [hv]⟩
+  have e : (fun z : State 2 => poly3 L (z 0) (z 1) 0 • w) = fun z => poly3 L
+      (Dynamics.coord 0 z) (Dynamics.coord 1 z) ((0 : State 2 →L[ℝ] ℝ) z) • w := by
+    funext z; simp
+  rw [e]
+  exact h.smul_const w
+
+/-- **A planar polynomial of chart coordinates along a fixed vector is `C¹`**:
+`x ↦ poly3 L (π x)₀ (π x)₁ 0 • w` for a continuous linear `π`. -/
+@[tmio T, powerlib_foundation] theorem contDiff_poly3_smul_comp (L : List (ℝ × ℕ × ℕ × ℕ))
+    (π : F →L[ℝ] State 2) (w : E) : ContDiff ℝ 1 (fun x => poly3 L (π x 0) (π x 1) 0 • w) := by
+  have h := contDiff_poly3 L ((Dynamics.coord 0).comp π) ((Dynamics.coord 1).comp π) 0 (k := 1)
+  have e : (fun x => poly3 L (π x 0) (π x 1) 0 • w) = fun x => poly3 L
+      ((Dynamics.coord 0).comp π x) ((Dynamics.coord 1).comp π x) ((0 : F →L[ℝ] ℝ) x) • w := by
+    funext x; simp
+  rw [e]
+  exact h.smul contDiff_const
+
+end Graph
 
 end Degenerate
 

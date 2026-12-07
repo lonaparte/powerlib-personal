@@ -772,11 +772,7 @@ three-state model never satisfies (`Params3.not_genDetailedBalance_momentumFlip`
       (fun x => gibbs p.potential p.M T (x 0) (x 1)) := by
   have hA : (fun x : Fin 2 → ℝ =>
       WithLp.ofLp ((Synchronous.classicalSM p.toSM).field (WithLp.toLp 2 x) 0)) =
-        kkDrift p.M p.D p.potentialDeriv := by
-    funext x
-    have hx : x = ![x 0, x 1] := by funext i; fin_cases i <;> rfl
-    rw [hx, ← p.kkDrift_eq_field]
-    rfl
+        kkDrift p.M p.D p.potentialDeriv := funext fun x => (p.kkDrift_eq_field x).symm
   have hB : (fun x : Fin 2 → ℝ => p.diffusion 0 σ (x 0 + p.α) * (p.diffusion 0 σ (x 0 + p.α))ᵀ) =
       kkDiffusion p.D T := by
     funext x
@@ -804,11 +800,7 @@ diffusion `σ_P² + k² σ_q²`, and `ρ = ρ(0, 0) e^{V(0)/T} e^{−H/T}` with
           gibbs p.potential p.M ((σ 0 ^ 2 + p.k ^ 2 * σ 3 ^ 2) / (2 * p.D)) θ q := by
   have hA : (fun x : Fin 2 → ℝ =>
       WithLp.ofLp ((Synchronous.classicalSM p.toSM).field (WithLp.toLp 2 x) 0)) =
-        kkDrift p.M p.D p.potentialDeriv := by
-    funext x
-    have hx : x = ![x 0, x 1] := by funext i; fin_cases i <;> rfl
-    rw [hx, ← p.kkDrift_eq_field]
-    rfl
+        kkDrift p.M p.D p.potentialDeriv := funext fun x => (p.kkDrift_eq_field x).symm
   have hB : (fun x : Fin 2 → ℝ => p.diffusion 0 σ (x 0 + p.α) * (p.diffusion 0 σ (x 0 + p.α))ᵀ) =
       fun x => !![σ 1 ^ 2, 0; 0, p.momentumDiffusion σ (x 0)] := by
     funext x

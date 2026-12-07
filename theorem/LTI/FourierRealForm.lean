@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.Wirtinger
+import theorem.SpecialFunctions.AmplitudePhase
 
 /-! # The real one-sided form of the Fourier series of a periodic signal (TR-110 (2-13))
 
@@ -34,8 +35,9 @@ Corrections and sharpenings.
 
 Results.
 * `term`, `harmonic` — the two-sided term `A_m e^{jmω₀t}` and the one-sided harmonic
-  `2|A_m| cos(mω₀t + ∠A_m)`.
-* `add_conj_mul_exp` — `A e^{jθ} + conj A e^{−jθ} = 2|A| cos(θ + ∠A)` for every complex `A`.
+  `2|A_m| cos(mω₀t + ∠A_m)` (peak amplitude `SpecialFunctions.PeriodicWaves.amp`).
+* `add_conj_mul_exp` — `A e^{jθ} + conj A e^{−jθ} = 2|A| cos(θ + ∠A)` for every complex `A`
+  (twice the polar real part `SpecialFunctions.re_mul_exp_mul_I`).
 * `coeff_zero_eq`, `coeff_zero_im`, `coeff_zero_eq_zero_iff`, `harmonic_zero` — `A₀ = (1/T)∫₀ᵀ f`
   is real, `A₀ = 0 ↔ ∫₀ᵀ f = 0`, and `2|A₀| cos ∠A₀ = 2A₀`.
 * `term_add_term_neg` — termwise: `A_m e^{jmω₀t} + A_{−m} e^{−jmω₀t} = 2|A_m| cos(mω₀t + ∠A_m)`.
@@ -57,9 +59,10 @@ variable {T : ℝ}
 def term (hT : 0 < T) (f : ℝ → ℝ) (m : ℤ) (t : ℝ) : ℂ :=
   coeff hT f m * Complex.exp (((m * (2 * Real.pi / T) * t : ℝ) : ℂ) * I)
 
-/-- The one-sided harmonic `2|A_m| cos(mω₀t + ∠A_m)`. -/
+/-- The one-sided harmonic `2|A_m| cos(mω₀t + ∠A_m)`, with the peak amplitude
+`2|A_m| = PeriodicWaves.amp`. -/
 def harmonic (hT : 0 < T) (f : ℝ → ℝ) (m : ℕ) (t : ℝ) : ℝ :=
-  2 * ‖coeff hT f m‖ * Real.cos (m * (2 * Real.pi / T) * t + Complex.arg (coeff hT f m))
+  amp hT f m * Real.cos (m * (2 * Real.pi / T) * t + Complex.arg (coeff hT f m))
 
 /-- `A e^{jθ} + conj A e^{−jθ} = 2|A| cos(θ + ∠A)`. -/
 @[tmio T, powerlib_foundation] theorem add_conj_mul_exp (A : ℂ) (θ : ℝ) :
@@ -71,15 +74,7 @@ def harmonic (hT : 0 < T) (f : ℝ → ℝ) (m : ℕ) (t : ℝ) : ℝ :=
     congr 2
     push_cast
     ring
-  rw [hconj, Complex.add_conj]
-  congr 1
-  have hc := Complex.norm_mul_cos_arg A
-  have hs := Complex.norm_mul_sin_arg A
-  rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-  simp only [Complex.mul_re, Complex.add_re, Complex.add_im, Complex.ofReal_re,
-    Complex.ofReal_im, Complex.mul_im, Complex.I_re, Complex.I_im]
-  rw [Real.cos_add]
-  linear_combination (-(2 * Real.cos θ)) * hc + (2 * Real.sin θ) * hs
+  rw [hconj, Complex.add_conj, SpecialFunctions.re_mul_exp_mul_I, mul_assoc]
 
 /-- The mean coefficient is the real mean value: `A₀ = (1/T) ∫₀ᵀ f`. -/
 @[tmio T, powerlib_foundation] theorem coeff_zero_eq (hT : 0 < T) (f : ℝ → ℝ) :
@@ -104,13 +99,13 @@ def harmonic (hT : 0 < T) (f : ℝ → ℝ) (m : ℕ) (t : ℝ) : ℝ :=
 /-- The harmonic of order `0` is `2A₀`. -/
 @[tmio T, powerlib_foundation] theorem harmonic_zero (hT : 0 < T) (f : ℝ → ℝ) (t : ℝ) :
     harmonic hT f 0 t = 2 * (coeff hT f 0).re := by
-  simp only [harmonic, Nat.cast_zero, zero_mul, zero_add]
+  simp only [harmonic, amp, Nat.cast_zero, zero_mul, zero_add]
   rw [mul_assoc, Complex.norm_mul_cos_arg]
 
 /-- Termwise: `A_m e^{jmω₀t} + A_{−m} e^{−jmω₀t} = 2|A_m| cos(mω₀t + ∠A_m)` for a real signal. -/
 @[tmio T, powerlib_foundation] theorem term_add_term_neg (hT : 0 < T) (f : ℝ → ℝ) (m : ℕ)
     (t : ℝ) : term hT f m t + term hT f (-(m : ℤ)) t = (harmonic hT f m t : ℂ) := by
-  rw [term, term, ParametricResonance.Wirtinger.coeff_neg, harmonic,
+  rw [term, term, ParametricResonance.Wirtinger.coeff_neg, harmonic, amp,
     ← add_conj_mul_exp (coeff hT f m) (m * (2 * Real.pi / T) * t)]
   congr 3
   push_cast
@@ -165,7 +160,7 @@ def harmonic (hT : 0 < T) (f : ℝ → ℝ) (m : ℕ) (t : ℝ) : ℝ :=
   have hinj : Function.Injective (fun n : ℕ => ((n + 1 : ℕ) : ℤ)) := fun a b h => by
     simpa using h
   refine Summable.of_norm_bounded ((hs.comp_injective hinj).mul_left 2) fun n => ?_
-  rw [harmonic, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2),
+  rw [harmonic, amp, Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2),
     abs_norm]
   have := Real.abs_cos_le_one (((n + 1 : ℕ) : ℝ) * (2 * Real.pi / T) * t +
     Complex.arg (coeff hT f ((n + 1 : ℕ) : ℤ)))

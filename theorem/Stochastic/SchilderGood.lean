@@ -26,8 +26,8 @@ Results.
 * `stepDeriv` (derivative of the `n`-step interpolation), `integral_stepDeriv`
   (`∫₀ᵗ u_n = π_n x(t)`), `integral_sq_stepDeriv` (`∫₀ᵀ u_n² = Σ_k y_k²`),
   `integral_indicator_mul`, `integral_stepDeriv_mul` (`∫ u_m u_{m'} = ∫ u_m²`, `m ≤ m'`),
-  `integral_sq_sub_stepDeriv` (`∫ (u_{m'} − u_m)² = ∫ u_{m'}² − ∫ u_m²`), `norm_sq_toLp`,
-  `integral_stepDeriv_node`.
+  `integral_sq_sub_stepDeriv` (`∫ (u_{m'} − u_m)² = ∫ u_{m'}² − ∫ u_m²`), `norm_sq_toLp`
+  (`‖f‖² = ∫ f²` in `L²` of any measure space), `integral_stepDeriv_node`.
 * `schilderRate_le_of_energy` (**closure lemma**: bounded dyadic energies and `x(0) = 0` give
   `I(x) ≤ a`), `pathExt_zero_of_schilderRate_ne_top`, `energy_le_of_schilderRate`,
   `schilderRate_preimage_Iic` (`{I ≤ b} = {x(0) = 0} ∩ ⋂_m {E_m ≤ b}`),
@@ -250,9 +250,9 @@ def stepDeriv (T : ℝ≥0) (n : ℕ) (x : C(Icc (0 : ℝ) T, Fin 1 → ℝ)) (s
     integral_stepDeriv_mul hT x hx0 hmm]
   ring
 
-/-- `‖f‖² = ∫ f²` in `L²`. -/
-@[tmio T, powerlib_foundation] theorem norm_sq_toLp {μ : Measure ℝ} {f : ℝ → ℝ}
-    (hf : MemLp f 2 μ) : ‖hf.toLp f‖ ^ 2 = ∫ s, f s ^ 2 ∂μ := by
+/-- `‖f‖² = ∫ f²` in `L²` (any measure space). -/
+@[tmio T, powerlib_foundation] theorem norm_sq_toLp {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} (hf : MemLp f 2 μ) : ‖hf.toLp f‖ ^ 2 = ∫ s, f s ^ 2 ∂μ := by
   rw [← real_inner_self_eq_norm_sq, L2.inner_def]
   refine integral_congr_ae ?_
   filter_upwards [hf.coeFn_toLp] with s hs

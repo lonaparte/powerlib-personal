@@ -38,7 +38,10 @@ Results.
   (`ι_ℂ critVec = q`), `pairing_critVec_cmapR_critπ` (the planar pairing with `critVec` reads
   `⟨p, ·⟩`), `cmat_rotL`, `IsCritical.cmat_cmapR_critι`, `cmapR_critπ_cmat`, `inv_cmapR`,
   `inv_shift2_cmapR` (the resolvents restricted to the centre plane).
-* The reduced data: `triQH`, `redQ`, `redC` (real), `cbiOf`, `ctriOf`, `sym6`, `redB`, `redT`
+* The reduced data: `triQH`; the quadratic and cubic parts in arbitrary chart coordinates
+  `chartQ`, `chartC`, `chartQ_apply`, `chartC_apply` (`π Q(ι·, ι·)`,
+  `π [Q(ι·, H(ι·, ι·)) + Q(H(ι·, ι·), ι·) + C(ι·, ι·, ι·)]`); `redQ`, `redC` (their reading in the
+  critical chart, real), `cbiOf`, `ctriOf`, `sym6`, `redB`, `redT`
   (complexified), `redB_jet`, `redT_jet` (their jet in the rotation coordinates of `rotL ω`),
   `redB_eq` (`B₂ = π B(ι·, ι·)`).
 * Homological equation and resolvents: `homological_polarized`, `homological_vectors`,
@@ -445,10 +448,6 @@ theorem cmapR_critι_star (q : Fin n → ℂ) : cmapR (critι q) (star critVec) 
   fin_cases k <;> fin_cases j <;> simp [cmat_apply, rotL_apply0, rotL_apply1, rotC, basisVec]
 
 @[tmio T, powerlib_foundation]
-theorem cmapR_rotL (ω : ℝ) (y : Fin 2 → ℂ) : cmapR (rotL ω) y = rotC ω *ᵥ y := by
-  rw [cmapR_eq_cmat, cmat_rotL]
-
-@[tmio T, powerlib_foundation]
 theorem IsCritical.cmat_cmapR_critι (hc : IsCritical A ω q p) (y : Fin 2 → ℂ) :
     cmat A *ᵥ cmapR (critι q) y = cmapR (critι q) (rotC ω *ᵥ y) := by
   have h : (cmapR A).comp (cmapR (critι q)) = (cmapR (critι q)).comp (cmapR (rotL ω)) := by
@@ -496,35 +495,61 @@ def triQH (Q H : State n →L[ℝ] State n →L[ℝ] State n) :
 theorem triQH_apply (Q H : State n →L[ℝ] State n →L[ℝ] State n) (u w z : State n) :
     triQH Q H ![u, w, z] = Q u (H w z) + Q (H u w) z := rfl
 
-/-- The reduced quadratic part `Q₂(y, y') = π Q(ι y, ι y')`. -/
-def redQ (q p : Fin n → ℂ) (Q : State n →L[ℝ] State n →L[ℝ] State n) :
+/-- The quadratic part in chart coordinates `ι : ℝᵐ → ℝᴺ`, `π : ℝᴺ → ℝᵐ`:
+`(y, y') ↦ π Q(ι y, ι y')`. -/
+def chartQ {N m : ℕ} (π : State N →L[ℝ] State m) (Q : State N →L[ℝ] State N →L[ℝ] State N)
+    (ι : State m →L[ℝ] State N) : State m →L[ℝ] State m →L[ℝ] State m :=
+  (ContinuousLinearMap.compL ℝ (State m) (State N) (State m) π).comp (Q.bilinearComp ι ι)
+
+/-- The cubic part in chart coordinates:
+`(y, y', y'') ↦ π [Q(ι y, H(ι y', ι y'')) + Q(H(ι y, ι y'), ι y'') + C(ι y, ι y', ι y'')]`. -/
+def chartC {N m : ℕ} (π : State N →L[ℝ] State m) (Q H : State N →L[ℝ] State N →L[ℝ] State N)
+    (C : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State N) (State N))
+    (ι : State m →L[ℝ] State N) : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State m) (State m) :=
+  π.compContinuousMultilinearMap ((triQH Q H + C).compContinuousLinearMap fun _ => ι)
+
+/-- `chartQ π Q ι y y' = π Q(ι y, ι y')`. -/
+@[tmio T, powerlib_foundation] theorem chartQ_apply {N m : ℕ} (π : State N →L[ℝ] State m)
+    (Q : State N →L[ℝ] State N →L[ℝ] State N) (ι : State m →L[ℝ] State N) (y y' : State m) :
+    chartQ π Q ι y y' = π (Q (ι y) (ι y')) := by
+  simp [chartQ]
+
+/-- `chartC π Q H C ι (u, w, z) = π [Q(ι u, H(ι w, ι z)) + Q(H(ι u, ι w), ι z) +
+C(ι u, ι w, ι z)]`. -/
+@[tmio T, powerlib_foundation] theorem chartC_apply {N m : ℕ} (π : State N →L[ℝ] State m)
+    (Q H : State N →L[ℝ] State N →L[ℝ] State N)
+    (C : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State N) (State N))
+    (ι : State m →L[ℝ] State N) (u w z : State m) :
+    chartC π Q H C ι ![u, w, z] =
+      π (Q (ι u) (H (ι w) (ι z)) + Q (H (ι u) (ι w)) (ι z) + C ![ι u, ι w, ι z]) := by
+  have e : (fun i => ι ((![u, w, z] : Fin 3 → State m) i)) = ![ι u, ι w, ι z] := by
+    funext i; fin_cases i <;> rfl
+  simp only [chartC, ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
+    ContinuousMultilinearMap.compContinuousLinearMap_apply, e, _root_.add_apply, triQH_apply]
+
+/-- The reduced quadratic part `Q₂(y, y') = π Q(ι y, ι y')` of the critical chart. -/
+abbrev redQ (q p : Fin n → ℂ) (Q : State n →L[ℝ] State n →L[ℝ] State n) :
     State 2 →L[ℝ] State 2 →L[ℝ] State 2 :=
-  (ContinuousLinearMap.compL ℝ (State 2) (State n) (State 2) (critπ p)).comp
-    (Q.bilinearComp (critι q) (critι q))
+  chartQ (critπ p) Q (critι q)
 
 @[tmio T, powerlib_foundation]
 theorem redQ_apply (q p : Fin n → ℂ) (Q : State n →L[ℝ] State n →L[ℝ] State n)
-    (y y' : State 2) : redQ q p Q y y' = critπ p (Q (critι q y) (critι q y')) := by
-  simp [redQ]
+    (y y' : State 2) : redQ q p Q y y' = critπ p (Q (critι q y) (critι q y')) :=
+  chartQ_apply _ _ _ y y'
 
 /-- The reduced cubic part `C₂(y, y', y'') = π [Q(ιy, H(ιy', ιy'')) + Q(H(ιy, ιy'), ιy'') +
-C(ιy, ιy', ιy'')]`. -/
-def redC (q p : Fin n → ℂ) (Q H : State n →L[ℝ] State n →L[ℝ] State n)
+C(ιy, ιy', ιy'')]` of the critical chart. -/
+abbrev redC (q p : Fin n → ℂ) (Q H : State n →L[ℝ] State n →L[ℝ] State n)
     (C : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State n) (State n)) :
     ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State 2) (State 2) :=
-  (critπ p).compContinuousMultilinearMap
-    ((triQH Q H + C).compContinuousLinearMap fun _ => critι q)
+  chartC (critπ p) Q H C (critι q)
 
 @[tmio T, powerlib_foundation]
 theorem redC_apply (q p : Fin n → ℂ) (Q H : State n →L[ℝ] State n →L[ℝ] State n)
     (C : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State n) (State n)) (u w z : State 2) :
     redC q p Q H C ![u, w, z] = critπ p (Q (critι q u) (H (critι q w) (critι q z)) +
-      Q (H (critι q u) (critι q w)) (critι q z) + C ![critι q u, critι q w, critι q z]) := by
-  have e : (fun i => critι q (![u, w, z] i)) = ![critι q u, critι q w, critι q z] := by
-    funext i; fin_cases i <;> rfl
-  simp only [redC, ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
-    ContinuousMultilinearMap.compContinuousLinearMap_apply, e,
-    _root_.add_apply, triQH_apply]
+      Q (H (critι q u) (critι q w)) (critι q z) + C ![critι q u, critι q w, critι q z]) :=
+  chartC_apply _ _ _ _ _ u w z
 
 @[tmio T, powerlib_foundation]
 theorem frameVec0_rotL {ω : ℝ} (hω : ω ≠ 0) : frameVec0 (rotL ω) = e0 := by
@@ -946,7 +971,7 @@ variable {n : ℕ} {F : State n → State n} {Q H : State n →L[ℝ] State n �
   have e : ∀ a b c : State 2, (fun i => critι q (![a, b, c] i)) =
       ![critι q a, critι q b, critι q c] := by
     intro a b c; funext i; fin_cases i <;> rfl
-  simp only [sym6, redC, ContinuousLinearMap.compContinuousMultilinearMap_coe,
+  simp only [sym6, redC, chartC, ContinuousLinearMap.compContinuousMultilinearMap_coe,
     Function.comp_apply, ContinuousMultilinearMap.compContinuousLinearMap_apply, map_add, e]
 
 @[tmio T, powerlib_foundation] theorem pairing_redT (q p : Fin n → ℂ) (u w z : Fin 2 → ℂ) :

@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.SaturatedAmplitude
 import theorem.Averaging.KBM
+import theorem.SpecialFunctions.Clamp
 
 /-! # The Duffing–Mathieu oscillator: first-order averaging to the cubic amplitude equation
 
@@ -84,13 +85,21 @@ Results.
 * `abs_sin_sub_cubic_le` — `|sin x − (x − x³/6)| ≤ |x|⁵/120`: a sine restoring force is a softening
   Duffing force `γ = −k/6` up to a fifth-order remainder.
 * `clampC`, `clampC_of_norm_le`, `norm_clampC_le`, `norm_clampC_sub_le`, `continuous_clampC` — the
-  coordinate clamp (identity on the disc of radius `ρ`, `1`-Lipschitz, bounded by `2ρ`).
+  coordinate clamp `SpecialFunctions.clampSym` in each coordinate (identity on the disc of radius
+  `ρ`, `1`-Lipschitz by `SpecialFunctions.abs_clampSym_sub_le`, bounded by `2ρ`).
+* `kbm_hyp_of_clampC` — a continuous periodic field vanishing at `0` and Lipschitz on the disc of
+  radius `2ρ`, read through `clampC ρ`, satisfies the hypotheses of `Averaging.kbm_first_order`
+  (`cutField_hyp` and `QuadraticCubic.cutSecond_hyp` are its instances).
 * `norm_vdpField_sub_le`, `vdpField_zero`, `continuous_vdpField`, `vdpField_periodic` — the field
   is `lipConst`-Lipschitz on discs, vanishes at `0`, is continuous and `2π/ν`-periodic.
 * `cutField`, `cutField_hyp`, `lipConst`, `kbmConst` — the clamped field satisfies the hypotheses
   of `Averaging.kbm_first_order`; its error constant.
-* `exists_global_solution` — a continuous field, Lipschitz in the state uniformly in time, has a
-  solution on all of `ℝ` from every initial state.
+* `exists_global_solution`, `exists_global_solution_from` — a continuous field, Lipschitz in the
+  state uniformly in time, has a solution on all of `ℝ` from every initial state at every time.
+* `exists_second_order_solution`, `second_order_unique_Icc`, `second_order_unique_univ` — a
+  second-order equation `δ̈ = a(t, δ, δ̇)` with a globally Lipschitz state field: global solutions
+  from every angle and rate, uniqueness on intervals and on `ℝ` (the swing models of
+  `theorem/PowerSystem/Synchronous/` are instances).
 * `averaging_valid` — **rigorous first-order averaging on a bounded set**: every solution of the
   standard form `ż = ε vdpField … z t` stays within `kbmConst · ε` of the averaged solution on
   `[0, L/ε]` while the latter stays in `|z̄| ≤ R` (`kbmConst · ε ≤ 1`).
@@ -563,36 +572,28 @@ saddle iff `γ(3γa² − 4(ν² − ω₀²)) < 0`: for a hardening spring (`γ
 
 section Validity
 
-/-- The coordinate clamp of `ℂ` onto the square `|Re z|, |Im z| ≤ ρ`. -/
-def clampC (ρ : ℝ) (z : ℂ) : ℂ := ⟨max (-ρ) (min ρ z.re), max (-ρ) (min ρ z.im)⟩
+/-- The coordinate clamp of `ℂ` onto the square `|Re z|, |Im z| ≤ ρ`: the symmetric clamp
+`SpecialFunctions.clampSym ρ` in each coordinate. -/
+def clampC (ρ : ℝ) (z : ℂ) : ℂ :=
+  ⟨SpecialFunctions.clampSym ρ z.re, SpecialFunctions.clampSym ρ z.im⟩
 
 @[tmio T, powerlib_foundation] theorem clampC_of_norm_le {ρ : ℝ} {z : ℂ} (hz : ‖z‖ ≤ ρ) :
-    clampC ρ z = z := by
-  have h1 := abs_le.mp ((Complex.abs_re_le_norm z).trans hz)
-  have h2 := abs_le.mp ((Complex.abs_im_le_norm z).trans hz)
-  apply Complex.ext <;> simp [clampC, h1.1, h1.2, h2.1, h2.2]
+    clampC ρ z = z :=
+  Complex.ext (SpecialFunctions.clampSym_of_abs_le ((Complex.abs_re_le_norm z).trans hz))
+    (SpecialFunctions.clampSym_of_abs_le ((Complex.abs_im_le_norm z).trans hz))
 
 @[tmio T, powerlib_foundation] theorem norm_clampC_le {ρ : ℝ} (hρ : 0 ≤ ρ) (z : ℂ) :
     ‖clampC ρ z‖ ≤ 2 * ρ := by
-  have hc : ∀ x : ℝ, |max (-ρ) (min ρ x)| ≤ ρ := fun x =>
-    abs_le.mpr ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
+  have hc : ∀ x : ℝ, |SpecialFunctions.clampSym ρ x| ≤ ρ := fun x =>
+    (SpecialFunctions.abs_clampSym_le ρ x).trans (abs_of_nonneg hρ).le
   calc ‖clampC ρ z‖ ≤ |(clampC ρ z).re| + |(clampC ρ z).im| := Complex.norm_le_abs_re_add_abs_im _
     _ ≤ ρ + ρ := add_le_add (hc z.re) (hc z.im)
     _ = 2 * ρ := by ring
 
-@[tmio T, powerlib_foundation] private theorem abs_clip_sub_le (ρ x y : ℝ) :
-    |max (-ρ) (min ρ x) - max (-ρ) (min ρ y)| ≤ |x - y| := by
-  have h1 : |max (min ρ x) (-ρ) - max (min ρ y) (-ρ)| ≤ |min ρ x - min ρ y| :=
-    abs_max_sub_max_le_abs _ _ _
-  have h2 : |min ρ x - min ρ y| ≤ max |ρ - ρ| |x - y| := abs_min_sub_min_le_max _ _ _ _
-  rw [sub_self, abs_zero, max_eq_right (abs_nonneg _)] at h2
-  rw [max_comm (-ρ) (min ρ x), max_comm (-ρ) (min ρ y)]
-  exact h1.trans h2
-
 @[tmio T, powerlib_foundation] theorem norm_clampC_sub_le (ρ : ℝ) (z w : ℂ) :
     ‖clampC ρ z - clampC ρ w‖ ≤ ‖z - w‖ := by
-  have hre := abs_clip_sub_le ρ z.re w.re
-  have him := abs_clip_sub_le ρ z.im w.im
+  have hre := SpecialFunctions.abs_clampSym_sub_le ρ z.re w.re
+  have him := SpecialFunctions.abs_clampSym_sub_le ρ z.im w.im
   have h : ‖clampC ρ z - clampC ρ w‖ ^ 2 ≤ ‖z - w‖ ^ 2 := by
     rw [Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
     simp only [Complex.sub_re, Complex.sub_im, clampC]
@@ -601,12 +602,35 @@ def clampC (ρ : ℝ) (z : ℂ) : ℂ := ⟨max (-ρ) (min ρ z.re), max (-ρ) (
     nlinarith
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h
 
-@[tmio T, powerlib_foundation] theorem continuous_clampC (ρ : ℝ) : Continuous (clampC ρ) := by
+@[tmio T, fun_prop, powerlib_foundation] theorem continuous_clampC (ρ : ℝ) :
+    Continuous (clampC ρ) := by
   have h : clampC ρ = fun z : ℂ => Complex.equivRealProdCLM.symm
-      (max (-ρ) (min ρ z.re), max (-ρ) (min ρ z.im)) := by
+      (SpecialFunctions.clampSym ρ z.re, SpecialFunctions.clampSym ρ z.im) := by
     funext z; apply Complex.ext <;> simp [clampC]
   rw [h]
-  exact Complex.equivRealProdCLM.symm.continuous.comp (by fun_prop)
+  have hc := (SpecialFunctions.lipschitzWith_clampSym ρ).continuous
+  exact Complex.equivRealProdCLM.symm.continuous.comp
+    ((hc.comp Complex.continuous_re).prodMk (hc.comp Complex.continuous_im))
+
+/-- **A clamped field satisfies the hypotheses of KBM** (`Averaging.kbm_first_order`). A field
+`F(z, t)` on `ℂ`, jointly continuous, `T`-periodic in time, vanishing at `z = 0` and
+`ℓ`-Lipschitz on the disc of radius `2ρ`, read through the clamp `clampC ρ` (whose values lie in
+that disc), is globally `ℓ`-Lipschitz and bounded by `2ρℓ`. -/
+@[tmio T, powerlib_foundation] theorem kbm_hyp_of_clampC {F : ℂ → ℝ → ℂ} {T ℓ ρ : ℝ} (hT : 0 < T)
+    (hℓ : 0 ≤ ℓ) (hρ : 0 ≤ ρ) (hc : Continuous fun q : ℂ × ℝ => F q.1 q.2)
+    (hper : ∀ z t, F z (t + T) = F z t) (h0 : ∀ t, F 0 t = 0)
+    (hlip : ∀ z w t, ‖z‖ ≤ 2 * ρ → ‖w‖ ≤ 2 * ρ → ‖F z t - F w t‖ ≤ ℓ * ‖z - w‖) :
+    0 < T ∧ 0 ≤ ℓ ∧ Continuous (Function.uncurry fun w t => F (clampC ρ w) t) ∧
+      (∀ x t, F (clampC ρ x) (t + T) = F (clampC ρ x) t) ∧
+      (∀ x y t, ‖F (clampC ρ x) t - F (clampC ρ y) t‖ ≤ ℓ * ‖x - y‖) ∧
+      ∀ x t, ‖F (clampC ρ x) t‖ ≤ ℓ * (2 * ρ) := by
+  refine ⟨hT, hℓ, hc.comp (((continuous_clampC ρ).comp continuous_fst).prodMk continuous_snd),
+    fun x t => hper _ t, fun x y t => ?_, fun x t => ?_⟩
+  · exact (hlip _ _ t (norm_clampC_le hρ x) (norm_clampC_le hρ y)).trans
+      (mul_le_mul_of_nonneg_left (norm_clampC_sub_le ρ x y) hℓ)
+  · have h := hlip (clampC ρ x) 0 t (norm_clampC_le hρ x) (by rw [norm_zero]; positivity)
+    rw [h0, sub_zero, sub_zero] at h
+    exact h.trans (mul_le_mul_of_nonneg_left (norm_clampC_le hρ x) hℓ)
 
 /-! ### Bounds on the van der Pol field -/
 
@@ -757,6 +781,79 @@ def clampC (ρ : ℝ) (z : ℂ) : ℂ := ⟨max (-ρ) (min ρ z.re), max (-ρ) (
     rw [show x t = α t by simp [hx, ht.le]]
     exact h.congr_of_eventuallyEq heq
 
+/-- **Global solutions from any initial time** (`exists_global_solution` for the time-shifted
+field). -/
+@[tmio T, powerlib_foundation] theorem exists_global_solution_from {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E → E} {K : NNReal}
+    (hc : Continuous (Function.uncurry f)) (hl : ∀ t, LipschitzWith K (f t)) (τ : ℝ) (x₀ : E) :
+    ∃ x : ℝ → E, x τ = x₀ ∧ ∀ t, HasDerivAt x (f t (x t)) t := by
+  have hc' : Continuous (Function.uncurry fun s y => f (s + τ) y) :=
+    hc.comp ((continuous_fst.add continuous_const).prodMk continuous_snd)
+  obtain ⟨y, hy0, hy⟩ := exists_global_solution hc' (fun s => hl (s + τ)) x₀
+  refine ⟨fun t => y (t - τ), by simp [hy0], fun t => ?_⟩
+  have h := (hy (t - τ)).comp_sub_const t τ
+  simpa [sub_add_cancel] using h
+
+/-- **Second-order equations: global solutions.** For `δ̈ = a(t, δ, δ̇)` with `a` jointly
+continuous and the state field `(δ, δ̇) ↦ (δ̇, a(t, δ, δ̇))` `K`-Lipschitz for every `t` (sup norm
+on `ℝ × ℝ`), there is a global solution from every angle and rate at every time `τ`
+(`exists_global_solution_from`). -/
+@[tmio T, powerlib_foundation] theorem exists_second_order_solution {a : ℝ → ℝ → ℝ → ℝ}
+    {K : NNReal} (hc : Continuous fun r : ℝ × (ℝ × ℝ) => a r.1 r.2.1 r.2.2)
+    (hl : ∀ t, LipschitzWith K fun q : ℝ × ℝ => (q.2, a t q.1 q.2)) (τ x₀ v₀ : ℝ) :
+    ∃ δ δ' : ℝ → ℝ, δ τ = x₀ ∧ δ' τ = v₀ ∧ (∀ t, HasDerivAt δ (δ' t) t) ∧
+      ∀ t, HasDerivAt δ' (a t (δ t) (δ' t)) t := by
+  have hc' : Continuous (Function.uncurry fun (t : ℝ) (q : ℝ × ℝ) => (q.2, a t q.1 q.2)) :=
+    (continuous_snd.comp continuous_snd).prodMk hc
+  obtain ⟨q, hq0, hq⟩ := exists_global_solution_from hc' hl τ (x₀, v₀)
+  refine ⟨fun t => (q t).1, fun t => (q t).2, by simp [hq0], by simp [hq0], fun t => ?_,
+    fun t => ?_⟩
+  · exact hasFDerivAt_fst.comp_hasDerivAt t (hq t)
+  · exact hasFDerivAt_snd.comp_hasDerivAt t (hq t)
+
+/-- **Second-order equations: uniqueness on an interval.** For `δ̈ = a(t, δ, δ̇)` with a
+`K`-Lipschitz state field, two solutions on `[τ, T₁]` with the same angle and rate at `τ` agree on
+`[τ, T₁]` (Mathlib's `ODE_solution_unique_of_mem_Icc_right`). -/
+@[tmio T, powerlib_foundation] theorem second_order_unique_Icc {a : ℝ → ℝ → ℝ → ℝ} {K : NNReal}
+    (hl : ∀ t, LipschitzWith K fun q : ℝ × ℝ => (q.2, a t q.1 q.2)) {τ T₁ : ℝ}
+    {δ₁ δ₁' δ₂ δ₂' : ℝ → ℝ} (h1 : ∀ t ∈ Icc τ T₁, HasDerivAt δ₁ (δ₁' t) t)
+    (h1' : ∀ t ∈ Icc τ T₁, HasDerivAt δ₁' (a t (δ₁ t) (δ₁' t)) t)
+    (h2 : ∀ t ∈ Icc τ T₁, HasDerivAt δ₂ (δ₂' t) t)
+    (h2' : ∀ t ∈ Icc τ T₁, HasDerivAt δ₂' (a t (δ₂ t) (δ₂' t)) t)
+    (h0 : δ₁ τ = δ₂ τ) (h0' : δ₁' τ = δ₂' τ) : ∀ t ∈ Icc τ T₁, δ₁ t = δ₂ t ∧ δ₁' t = δ₂' t := by
+  have hder : ∀ (x x' : ℝ → ℝ), (∀ t ∈ Icc τ T₁, HasDerivAt x (x' t) t) →
+      (∀ t ∈ Icc τ T₁, HasDerivAt x' (a t (x t) (x' t)) t) →
+      ∀ t ∈ Icc τ T₁, HasDerivAt (fun t => (x t, x' t)) (x' t, a t (x t) (x' t)) t :=
+    fun x x' hx hx' t ht => (hx t ht).prodMk (hx' t ht)
+  intro t ht
+  have hEq := ODE_solution_unique_of_mem_Icc_right
+    (v := fun t (q : ℝ × ℝ) => (q.2, a t q.1 q.2)) (s := fun _ => univ) (a := τ) (b := T₁)
+    (f := fun t => (δ₁ t, δ₁' t)) (g := fun t => (δ₂ t, δ₂' t))
+    (fun s _ => (hl s).lipschitzOnWith)
+    (fun s hs => (hder δ₁ δ₁' h1 h1' s hs).continuousAt.continuousWithinAt)
+    (fun s hs => (hder δ₁ δ₁' h1 h1' s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
+    (fun _ _ => mem_univ _)
+    (fun s hs => (hder δ₂ δ₂' h2 h2' s hs).continuousAt.continuousWithinAt)
+    (fun s hs => (hder δ₂ δ₂' h2 h2' s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
+    (fun _ _ => mem_univ _) (by simp [h0, h0']) ht
+  exact ⟨congrArg Prod.fst hEq, congrArg Prod.snd hEq⟩
+
+/-- **Second-order equations: global uniqueness.** For `δ̈ = a(t, δ, δ̇)` with a `K`-Lipschitz
+state field, two global solutions with the same angle and rate at one time `t₀` coincide
+(Mathlib's `ODE_solution_unique_univ`). -/
+@[tmio T, powerlib_foundation] theorem second_order_unique_univ {a : ℝ → ℝ → ℝ → ℝ} {K : NNReal}
+    (hl : ∀ t, LipschitzWith K fun q : ℝ × ℝ => (q.2, a t q.1 q.2)) {δ₁ δ₁' δ₂ δ₂' : ℝ → ℝ}
+    (h1 : ∀ t, HasDerivAt δ₁ (δ₁' t) t) (h1' : ∀ t, HasDerivAt δ₁' (a t (δ₁ t) (δ₁' t)) t)
+    (h2 : ∀ t, HasDerivAt δ₂ (δ₂' t) t) (h2' : ∀ t, HasDerivAt δ₂' (a t (δ₂ t) (δ₂' t)) t)
+    {t₀ : ℝ} (h0 : δ₁ t₀ = δ₂ t₀) (h0' : δ₁' t₀ = δ₂' t₀) : δ₁ = δ₂ ∧ δ₁' = δ₂' := by
+  have h := ODE_solution_unique_univ (v := fun t (q : ℝ × ℝ) => (q.2, a t q.1 q.2))
+    (s := fun _ => univ) (f := fun t => (δ₁ t, δ₁' t)) (g := fun t => (δ₂ t, δ₂' t)) (t₀ := t₀)
+    (fun t => (hl t).lipschitzOnWith)
+    (fun t => ⟨(h1 t).prodMk (h1' t), mem_univ _⟩) (fun t => ⟨(h2 t).prodMk (h2' t), mem_univ _⟩)
+    (by simp [h0, h0'])
+  exact ⟨funext fun t => congrArg Prod.fst (congrFun h t),
+    funext fun t => congrArg Prod.snd (congrFun h t)⟩
+
 /-! ### The cut-off field and the KBM hypotheses -/
 
 /-- The Lipschitz constant `(|ν² − k₀| + |k₁| + ν|b| + 3|γ|r²)/ν` of the van der Pol field on the
@@ -799,41 +896,18 @@ def cutField (b k₀ k₁ γ ν ρ : ℝ) (w : ℂ) (t : ℝ) : ℂ := vdpField 
   simp only [vdpField, accel, pos, vel, he, he', hc]
 
 /-- **The cut-off field satisfies the hypotheses of KBM** (`Averaging.kbm_first_order`): period
-`T = 2π/ν`, Lipschitz constant `ℓ = lipConst … (2ρ)`, bound `M = 2ρℓ`. -/
+`T = 2π/ν`, Lipschitz constant `ℓ = lipConst … (2ρ)`, bound `M = 2ρℓ` (`kbm_hyp_of_clampC`). -/
 @[tmio M, powerlib_foundation] theorem cutField_hyp (hν : 0 < ν) {ρ : ℝ} (hρ : 0 ≤ ρ) :
     0 < 2 * Real.pi / ν ∧ 0 ≤ lipConst b k₀ k₁ γ ν (2 * ρ) ∧
       Continuous (Function.uncurry (cutField b k₀ k₁ γ ν ρ)) ∧
       (∀ x t, cutField b k₀ k₁ γ ν ρ x (t + 2 * Real.pi / ν) = cutField b k₀ k₁ γ ν ρ x t) ∧
       (∀ x y t, ‖cutField b k₀ k₁ γ ν ρ x t - cutField b k₀ k₁ γ ν ρ y t‖ ≤
         lipConst b k₀ k₁ γ ν (2 * ρ) * ‖x - y‖) ∧
-      ∀ x t, ‖cutField b k₀ k₁ γ ν ρ x t‖ ≤ lipConst b k₀ k₁ γ ν (2 * ρ) * (2 * ρ) := by
-  have hlip : ∀ x y t, ‖cutField b k₀ k₁ γ ν ρ x t - cutField b k₀ k₁ γ ν ρ y t‖ ≤
-      lipConst b k₀ k₁ γ ν (2 * ρ) * ‖clampC ρ x - clampC ρ y‖ := by
-    intro x y t
-    simp only [cutField, lipConst]
-    exact norm_vdpField_sub_le hν (norm_clampC_le hρ x) (norm_clampC_le hρ y) t
-  have hℓ : 0 ≤ lipConst b k₀ k₁ γ ν (2 * ρ) := by
-    unfold lipConst; have := hν.le; positivity
-  have hcont : Continuous (Function.uncurry (cutField b k₀ k₁ γ ν ρ)) := by
-    have e : Function.uncurry (cutField b k₀ k₁ γ ν ρ) =
-        (fun q : ℂ × ℝ => vdpField b k₀ k₁ γ ν q.1 q.2) ∘ fun q : ℂ × ℝ => (clampC ρ q.1, q.2) := by
-      funext q; simp only [Function.uncurry, cutField, Function.comp_apply]
-    rw [e]
-    exact continuous_vdpField.comp
-      (((continuous_clampC ρ).comp continuous_fst).prodMk continuous_snd)
-  have hper : ∀ x t, cutField b k₀ k₁ γ ν ρ x (t + 2 * Real.pi / ν) = cutField b k₀ k₁ γ ν ρ x t := by
-    intro x t
-    simp only [cutField]
-    exact vdpField_periodic hν _ t
-  have hbd : ∀ x t, ‖cutField b k₀ k₁ γ ν ρ x t‖ ≤ lipConst b k₀ k₁ γ ν (2 * ρ) * (2 * ρ) := by
-    intro x t
-    have h := norm_vdpField_sub_le (b := b) (k₀ := k₀) (k₁ := k₁) (γ := γ) hν
-      (norm_clampC_le hρ x) (by rw [norm_zero]; positivity) t
-    rw [vdpField_zero, sub_zero, sub_zero] at h
-    simp only [cutField]
-    exact h.trans (mul_le_mul_of_nonneg_left (norm_clampC_le hρ x) hℓ)
-  exact ⟨by positivity, hℓ, hcont, hper,
-    fun x y t => (hlip x y t).trans (mul_le_mul_of_nonneg_left (norm_clampC_sub_le ρ x y) hℓ), hbd⟩
+      ∀ x t, ‖cutField b k₀ k₁ γ ν ρ x t‖ ≤ lipConst b k₀ k₁ γ ν (2 * ρ) * (2 * ρ) :=
+  kbm_hyp_of_clampC (F := vdpField b k₀ k₁ γ ν) (by positivity)
+    (by unfold lipConst; have := hν.le; positivity) hρ continuous_vdpField (vdpField_periodic hν)
+    (vdpField_zero ν)
+    fun _ _ t hz hw => norm_vdpField_sub_le hν hz hw t
 
 @[tmio T, powerlib_foundation] private theorem lipschitzWith_smul {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {g : E → E} {ε ℓ : ℝ} (hε : 0 ≤ ε) (hℓ : 0 ≤ ℓ)

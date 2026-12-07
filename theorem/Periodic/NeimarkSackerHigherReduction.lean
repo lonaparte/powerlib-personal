@@ -49,7 +49,9 @@ expansion is not decided").
 
 Results.
 * `neimarkSacker_higher_of_candidate` — the map on `ℝⁿ`.
-* `jetPoly`, `orbit_of_neimarkSacker_higher` — the periodic orbit from its Poincaré map.
+* `jetMap` (the Taylor polynomial `M e + ∑_{2 ≤ j ≤ N} Pⱼ(e, …, e)` of a map on a normed space),
+  `jetPoly` (`jetMap` of a matrix), `jetPoly_apply`, `orbit_of_neimarkSacker_higher` — the
+  periodic orbit from its Poincaré map.
 * `orbit_of_neimarkSacker_higher_field` — from a field of class `C^{N+1}`.
 
 Corrections.
@@ -71,6 +73,18 @@ variable {n : ℕ}
 
 local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
+/-! ## The Taylor polynomial of a map -/
+
+section JetMap
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The Taylor polynomial `T(e) = M e + ∑_{2 ≤ j ≤ N} Pⱼ(e, …, e)` of order `N`. -/
+def jetMap (M : E →L[ℝ] E) (Pj : FormalMultilinearSeries ℝ E E) (N : ℕ) (e : E) : E :=
+  M e + ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)
+
+end JetMap
 
 /-! ## A fixed point of a map on `ℝⁿ` -/
 
@@ -140,10 +154,17 @@ open scoped Matrix.Norms.Operator
 
 variable {f : (Fin n → ℝ) → Fin n → ℝ} {K : NNReal}
 
-/-- The Taylor polynomial `T(e) = Mm e + ∑_{2 ≤ j ≤ N} Πⱼ(e, …, e)` of order `N`. -/
-def jetPoly (Mm : Matrix (Fin n) (Fin n) ℝ) (Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ))
-    (N : ℕ) (e : Fin n → ℝ) : Fin n → ℝ :=
-  Mm *ᵥ e + ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)
+/-- The Taylor polynomial `T(e) = Mm e + ∑_{2 ≤ j ≤ N} Πⱼ(e, …, e)` of order `N` of a map on
+`Fin n → ℝ` with derivative matrix `Mm`: `jetMap` of `Mm` read as a linear map. -/
+abbrev jetPoly (Mm : Matrix (Fin n) (Fin n) ℝ)
+    (Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)) (N : ℕ) : (Fin n → ℝ) → Fin n → ℝ :=
+  jetMap (Matrix.toLin' Mm).toContinuousLinearMap Pj N
+
+/-- `jetPoly Mm Π N e = Mm e + ∑_{2 ≤ j ≤ N} Πⱼ(e, …, e)`. -/
+@[tmio T, powerlib_foundation] theorem jetPoly_apply (Mm : Matrix (Fin n) (Fin n) ℝ)
+    (Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)) (N : ℕ) (e : Fin n → ℝ) :
+    jetPoly Mm Pj N e = Mm *ᵥ e + ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e) :=
+  rfl
 
 /-- **A complex pair of critical multipliers of a periodic orbit at every order.** Let `x_*`,
 `τ` and the Poincaré map `Π` be as in `AndronovWittDegenerate.orbit_of_neimarkSacker` (`Π` on
@@ -248,16 +269,16 @@ orbit: for `2j + 1 ≤ N` with `ρ₁ = … = ρ_{j−1} = 0`, `ρ_j < 0` ⇒ or
         ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (N + 1) := fun e he => hTay e he
     have := FoldReduction.isBigO_taylor_order hρ₀ hT' tendsto_norm_zero hγ
     refine this.congr_left fun x => ?_
-    simp only [hRm, jetPoly]
+    simp only [hRm, jetPoly_apply]
     abel
   -- `φ` is Lipschitz near `0`
   obtain ⟨Kφ, sφ, hsφ, hLip⟩ := hφ.exists_lipschitzOnWith
   have hJ0 : Tendsto (fun x : ℝ² => W (jetPoly Mm Pj N (V x + φ x))) (𝓝 0) (𝓝 0) := by
     have hc : Continuous fun e : Fin n → ℝ => W (jetPoly Mm Pj N e) := by
-      unfold jetPoly
+      simp only [jetPoly_apply]
       fun_prop
     have h0 : W (jetPoly Mm Pj N 0) = 0 := by
-      rw [jetPoly, Matrix.mulVec_zero, zero_add, Finset.sum_eq_zero, map_zero]
+      rw [jetPoly_apply, Matrix.mulVec_zero, zero_add, Finset.sum_eq_zero, map_zero]
       intro j hj
       have hj2 : 0 < j := by have := (Finset.mem_Icc.mp hj).1; omega
       exact (Pj j).map_coord_zero (⟨0, hj2⟩ : Fin j) rfl

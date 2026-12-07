@@ -47,8 +47,10 @@ Results.
   exponentially, stable (a supercritical Hopf point;
   `theorem/GridTiedConverter/GFM/VSMLPFHopf.lean`). At a fold (`K = 0`, `K₀ ≠ 0`) it is unstable
   (`theorem/GridTiedConverter/GFM/VSMLPFFold.lean`).
-* Static results on this model in other modules: the characteristic polynomial
-  (`VSMLPF.charpoly_jacobian`) and no Bogdanov–Takens point with damping
+* The characteristic polynomial (`charpoly_jacobian`, and `characteristic_polynomial` for
+  `M det(sI − J)`), and the `u → δ` transfer function at any angle (`angleTransfer`, unit DC gain
+  `angleTransfer_zero`; at the loading angle `Texact`).
+* Static results on this model in other modules: no Bogdanov–Takens point with damping
   (`VSMLPF.two_le_rootMultiplicity_zero_iff`, `VSMLPF.rootMultiplicity_zero_le_one`), in
   `theorem/GridTiedConverter/GFM/Bifurcation.lean`; the fold `|P₀| = K₀` with the eigenvalues
   `0, −D/M, −ω_c` (`VSMLPF.fold_characteristic_polynomial`, `VSMLPF.fold_jacobian`), in
@@ -242,17 +244,33 @@ def jacobian (δ : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
     Criteria.principalMinorSum (g.jacobian δ) = g.D * g.ωc / g.M := by
   simp [Criteria.principalMinorSum, jacobian]; ring
 
-/-- `M · det(sI − J) = M s³ + (D + M ω_c) s² + D ω_c s + ω_c K₀ cos δ`. -/
+open Polynomial in
+/-- `χ(s) = s³ + (D/M + ω_c) s² + (D ω_c/M) s + ω_c K₀ cos δ / M`, from the 3×3 law
+`Criteria.det_characteristicMatrix_fin_three`.
+Static evidence on the model, not a connection conclusion. -/
+@[tmio M, powerlib_domain] theorem charpoly_jacobian (δ : ℝ) :
+    (g.jacobian δ).charpoly = X ^ 3 + C (g.D / g.M + g.ωc) * X ^ 2 + C (g.D * g.ωc / g.M) * X +
+      C (g.ωc * (g.K0 * Real.cos δ) / g.M) := by
+  apply Polynomial.map_injective (algebraMap ℝ ℂ) (algebraMap ℝ ℂ).injective
+  apply Polynomial.funext
+  intro s
+  rw [← Matrix.charpoly_map, ← Linear.det_characteristicMatrix_eq_eval,
+    Criteria.det_characteristicMatrix_fin_three, trace_jacobian, principalMinorSum_jacobian,
+    det_jacobian]
+  simp
+  ring
+
+/-- `M · det(sI − J) = M s³ + (D + M ω_c) s² + D ω_c s + ω_c K₀ cos δ`: `charpoly_jacobian`
+evaluated at `s` and cleared of `M`. -/
 @[tmio M, powerlib_domain] theorem characteristic_polynomial (hM : g.M ≠ 0) (δ : ℝ) (s : ℂ) :
     (g.M : ℂ) * (Linear.characteristicMatrix (g.jacobian δ) s).det =
       (g.M : ℂ) * s ^ 3 + ((g.D + g.M * g.ωc : ℝ) : ℂ) * s ^ 2 + ((g.D * g.ωc : ℝ) : ℂ) * s +
         ((g.ωc * (g.K0 * Real.cos δ) : ℝ) : ℂ) := by
-  rw [Criteria.det_characteristicMatrix_fin_three', trace_jacobian, det_jacobian,
-    principalMinorSum_jacobian]
   have hM' : (g.M : ℂ) ≠ 0 := by exact_mod_cast hM
-  push_cast
+  rw [Linear.det_characteristicMatrix_eq_eval, Linear.complexify, Matrix.charpoly_map,
+    g.charpoly_jacobian δ]
+  simp
   field_simp
-  ring
 
 /-! ## Equilibria -/
 
@@ -404,11 +422,26 @@ imaginary root `j ω_H`, `ω_H² = K/M − D²/M²`. -/
   rw [Criteria.cubic_eval_mul_I, hre, him] at hc
   simpa [hM'] using hc
 
-/-- Exact `u → δ` transfer function of the three-state model,
-`T(s) = ω_c K / ((s + ω_c)(M s² + D s) + ω_c K)`. -/
-def Texact (s : ℂ) : ℂ :=
-  (g.ωc : ℂ) * (g.K : ℂ) / ((s + (g.ωc : ℂ)) * ((g.M : ℂ) * s ^ 2 + (g.D : ℂ) * s) +
-    (g.ωc : ℂ) * (g.K : ℂ))
+/-- The `u → δ` transfer function of the three-state model linearized at the angle `δ`,
+`H₃(s) = ω_c K/((s + ω_c)(M s² + D s) + ω_c K)`, `K = K₀ cos δ` (derived from the model in
+`GFM.Tracking.transfer_filterAnglePlant`). -/
+def angleTransfer (δ : ℝ) (s : ℂ) : ℂ :=
+  (g.ωc : ℂ) * ((g.K0 * Real.cos δ : ℝ) : ℂ) /
+    ((s + (g.ωc : ℂ)) * ((g.M : ℂ) * s ^ 2 + (g.D : ℂ) * s) +
+      (g.ωc : ℂ) * ((g.K0 * Real.cos δ : ℝ) : ℂ))
+
+/-- Unit DC gain `H₃(0) = 1` (`ω_c K₀ cos δ ≠ 0`). -/
+@[tmio M, powerlib_domain] theorem angleTransfer_zero {δ : ℝ} (h : g.ωc * (g.K0 * Real.cos δ) ≠ 0) :
+    g.angleTransfer δ 0 = 1 := by
+  have h' : (g.ωc : ℂ) * ((g.K0 * Real.cos δ : ℝ) : ℂ) ≠ 0 := by exact_mod_cast h
+  rw [angleTransfer, show ((0 : ℂ) + (g.ωc : ℂ)) * ((g.M : ℂ) * 0 ^ 2 + (g.D : ℂ) * 0) +
+      (g.ωc : ℂ) * ((g.K0 * Real.cos δ : ℝ) : ℂ) = (g.ωc : ℂ) * ((g.K0 * Real.cos δ : ℝ) : ℂ) by
+    ring]
+  exact div_self h'
+
+/-- Exact `u → δ` transfer function of the three-state model at the loading angle,
+`T(s) = H₃(s)` at `δ₀`: `T(s) = ω_c K / ((s + ω_c)(M s² + D s) + ω_c K)`, `K = K₀ cos δ₀`. -/
+def Texact (s : ℂ) : ℂ := g.angleTransfer g.δ0 s
 
 /-- Second-order swing reduction `T_red(s) = K / (M s² + D s + K)`. -/
 def Tred (s : ℂ) : ℂ := (g.K : ℂ) / ((g.M : ℂ) * s ^ 2 + (g.D : ℂ) * s + (g.K : ℂ))
@@ -445,7 +478,8 @@ def Tred (s : ℂ) : ℂ := (g.K : ℂ) / ((g.M : ℂ) * s ^ 2 + (g.D : ℂ) * s
       field_simp <;> ring
   have hne : (g.ωc : ℂ) * (g.K : ℂ) ≠ 0 :=
     mul_ne_zero (by exact_mod_cast hω.ne') (by exact_mod_cast hK.ne')
-  rw [Texact, hden, div_mul_cancel_left₀ hne, one_div]
+  rw [Texact, angleTransfer, show g.K0 * Real.cos g.δ0 = g.K from rfl, hden,
+    div_mul_cancel_left₀ hne, one_div]
 
 /-- `T_red(2jω₀) = 1 / (−3 + 4 j ζ)`, `ζ = D / (2√(MK))`. -/
 @[tmio M, powerlib_domain] theorem Tred_two_j_omega0 (hM : 0 < g.M) (hK : 0 < g.K) :

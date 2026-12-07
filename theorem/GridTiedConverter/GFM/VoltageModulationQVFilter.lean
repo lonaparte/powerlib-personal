@@ -91,22 +91,32 @@ def Kf (s : ℂ) : ℂ := c.Pδ - c.kq * ωq * c.PE * c.Qδ / c.lagf ωq s
 /-- The effective voltage sensitivity `P_V − k_q ω_q P_E Q_V/L(s)`. -/
 def PVf (s : ℂ) : ℂ := c.PV - c.kq * ωq * c.PE * c.QV / c.lagf ωq s
 
+/-- The characteristic function `s(s + a)(s + ω_c) + ω₀ω_c K_f(s)/(2H)` of the filtered loop; its
+zeros away from `L(s) = 0` are the eigenvalues. -/
 def charFf (s : ℂ) : ℂ :=
   s * (s + c.core3.a) * (s + c.ωc) + c.ω0 * c.ωc * c.Kf ωq s / (2 * c.H)
 
+/-- The derivative of `charFf` in `s`. -/
 def charFfd (s : ℂ) : ℂ := c.core3.charD s + ωq * c.d1 * c.lagfd ωq s / c.lagf ωq s ^ 2
 
+/-- The right eigenvector `(1, s/ω₀, −(2Hs + D)s/ω₀, r_E, r_Q)` at a root `s` of `charFf`,
+`r_E = −k_q ω_q Q_δ/L(s)`, `r_Q = ω_q Q_δ(τs + 1)/L(s)`. -/
 def rightf (s : ℂ) : Fin 5 → ℂ :=
   ![1, s / c.ω0, -(2 * c.H * s + c.D) * s / c.ω0, -(c.kq * ωq * c.Qδ) / c.lagf ωq s,
     ωq * c.Qδ * (c.τ * s + 1) / c.lagf ωq s]
 
+/-- The left eigenvector at a root `s` of `charFf`, normalized to `u ⬝ r = 1` by the factor
+`−ω₀/(2H F_f'(s))`. -/
 def leftf (s : ℂ) : Fin 5 → ℂ :=
   let k := -(c.ω0 : ℂ) / (2 * c.H * c.charFfd ωq s)
   ![k * (-(2 * c.H * (s + c.ωc) * (s + c.core3.a)) / c.ω0), k * (-(2 * c.H * (s + c.ωc))), k,
     k * (c.τ * c.ωc * c.PE * (s + ωq) / c.lagf ωq s), k * (-(c.kq * c.ωc * c.PE) / c.lagf ωq s)]
 
+/-- The forced angle `z_δ = −(ω₀ω_c P_V,f(s) V/2H)/F_f(s)` of the filtered loop. -/
 def forcedfδ (s V : ℂ) : ℂ := -(c.ω0 * c.ωc * c.PVf ωq s * V / (2 * c.H)) / c.charFf ωq s
 
+/-- The forced response of the filtered loop to the voltage amplitude `V` at `s`, with
+`z_E = −k_q ω_q(Q_δ z_δ + Q_V V)/L(s)`, `z_Q = ω_q(τs + 1)(Q_δ z_δ + Q_V V)/L(s)`. -/
 def forcedf (s V : ℂ) : Fin 5 → ℂ :=
   ![c.forcedfδ ωq s V, s * c.forcedfδ ωq s V / c.ω0,
     -(2 * c.H * s + c.D) * s * c.forcedfδ ωq s V / c.ω0,

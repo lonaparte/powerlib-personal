@@ -72,8 +72,10 @@ Results.
   `‖x(t) − x_*(t) − Φ(t, s) e − P₂(t)(e, e) − P₃(t)(e, e, e)‖ ≤ C₄ ‖e‖⁴`.
 * `periodMap_taylor` — the same for the period map at a `T`-periodic solution:
   `‖P(p + e) − p − M e − P₂(e, e) − P₃(e, e, e)‖ ≤ C₄ ‖e‖⁴` for `‖e‖ ≤ min 1 (ρ e^{−KT})`.
-* `norm_taylor_three_le`, `taylor2`, `taylor3`, `taylor_along_of_contDiff` — for a field of
-  class `C⁴` with `‖D_x⁴G‖ ≤ B₄` on the tube the Taylor hypothesis holds with
+* `norm_taylor_le` — Taylor's theorem to every order `N` with the remainder
+  `B/(N + 1)! ‖u‖^{N+1}` (used at every order by `theorem/Periodic/PeriodMapJet.lean`).
+* `norm_taylor_three_le` (its case `N = 3`), `taylor2`, `taylor3`, `taylor_along_of_contDiff` —
+  for a field of class `C⁴` with `‖D_x⁴G‖ ≤ B₄` on the tube the Taylor hypothesis holds with
   `Q₂ = D_x²G/2`, `Q₃ = D_x³G/6` and `c₄ = B₄/24` (Taylor's theorem with integral remainder).
 
 Corrections.
@@ -683,55 +685,72 @@ the state, `x_*` a global solution with `x_*(T) = x_*(0)`, and let `G` have alon
 
 section ContDiff
 
+open scoped Nat in
+/-- **Taylor's theorem to order `N` with a remainder of order `N + 1`.** For `f` of class
+`C^{N+1}` on the closed ball of radius `ρ` about `x` with `‖D^{N+1}f‖ ≤ B` there,
+`‖f(x + u) − ∑_{k ≤ N} D^kf(x)(u, …, u)/k!‖ ≤ B/(N + 1)! ‖u‖^{N+1}` for `‖u‖ ≤ ρ` (Mathlib
+`map_add_eq_sum_add_integral_iteratedFDeriv`, the integral remainder
+`(1/N!) ∫₀¹ (1 − τ)^N D^{N+1}f(x + τ u)(u, …, u) dτ`). -/
+@[tmio T, powerlib_foundation] theorem norm_taylor_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {N : ℕ}
+    {f : E → F} {x : E} {ρ B : ℝ} (hf : ∀ y ∈ Metric.closedBall x ρ, ContDiffAt ℝ (N + 1) f y)
+    (hB : ∀ y ∈ Metric.closedBall x ρ, ‖iteratedFDeriv ℝ (N + 1) f y‖ ≤ B) {u : E}
+    (hu : ‖u‖ ≤ ρ) :
+    ‖f (x + u) - ∑ k ∈ Finset.range (N + 1), (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k f x (fun _ => u)‖ ≤
+      B / (N + 1)! * ‖u‖ ^ (N + 1) := by
+  have hmem : ∀ τ ∈ Icc (0 : ℝ) 1, x + τ • u ∈ Metric.closedBall x ρ := fun τ hτ => by
+    rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
+      Real.norm_of_nonneg hτ.1]
+    nlinarith [norm_nonneg u, hτ.2]
+  have hT := map_add_eq_sum_add_integral_iteratedFDeriv (n := N) (x := x) (y := u) (f := f)
+    (fun τ hτ => hf _ (hmem τ hτ))
+  rw [hT, add_sub_cancel_left]
+  have hbound : ∀ τ ∈ Ioc (0 : ℝ) 1,
+      ‖(1 - τ) ^ N • iteratedFDeriv ℝ (N + 1) f (x + τ • u) (fun _ => u)‖ ≤
+        (1 - τ) ^ N * (B * ‖u‖ ^ (N + 1)) := by
+    intro τ hτ
+    rw [norm_smul, Real.norm_of_nonneg (pow_nonneg (by linarith [hτ.2]) N)]
+    refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (by linarith [hτ.2]) N)
+    refine ((iteratedFDeriv ℝ (N + 1) f (x + τ • u)).le_opNorm _).trans ?_
+    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    gcongr
+    exact hB _ (hmem τ ⟨hτ.1.le, hτ.2⟩)
+  have hint := intervalIntegral.norm_integral_le_of_norm_le (μ := MeasureTheory.volume)
+    zero_le_one (MeasureTheory.ae_of_all _ hbound)
+    ((by fun_prop : Continuous fun τ : ℝ => (1 - τ) ^ N * (B * ‖u‖ ^ (N + 1))).intervalIntegrable
+      0 1)
+  have hval : ∫ τ in (0 : ℝ)..1, (1 - τ) ^ N * (B * ‖u‖ ^ (N + 1)) =
+      B * ‖u‖ ^ (N + 1) / (N + 1) := by
+    rw [intervalIntegral.integral_mul_const,
+      intervalIntegral.integral_comp_sub_left (fun τ => τ ^ N)]
+    norm_num [integral_pow]
+    ring
+  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+  calc (N ! : ℝ)⁻¹ * ‖∫ τ in (0 : ℝ)..1,
+        (1 - τ) ^ N • iteratedFDeriv ℝ (N + 1) f (x + τ • u) (fun _ => u)‖
+      ≤ (N ! : ℝ)⁻¹ * (B * ‖u‖ ^ (N + 1) / (N + 1)) := by rw [← hval]; gcongr
+    _ = B / (N + 1)! * ‖u‖ ^ (N + 1) := by
+        rw [Nat.factorial_succ]; push_cast; field_simp
+
 /-- **Taylor's theorem to third order with a quartic remainder.** For `f` of class `C⁴` on the
 closed ball of radius `ρ` about `x` with `‖D⁴f‖ ≤ B₄` there,
 `‖f(x + u) − f(x) − Df(x) u − ½ D²f(x)(u, u) − ⅙ D³f(x)(u, u, u)‖ ≤ (B₄/24) ‖u‖⁴` for `‖u‖ ≤ ρ`
-(Mathlib `map_add_eq_sum_add_integral_iteratedFDeriv`, the integral remainder
-`(1/3!) ∫₀¹ (1 − τ)³ D⁴f(x + τ u)(u, u, u, u) dτ`). -/
+(`norm_taylor_le` at `N = 3`). -/
 @[tmio T, powerlib_foundation] theorem norm_taylor_three_le {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {f : E → F} {x : E} {ρ B₄ : ℝ} (hf : ∀ y ∈ Metric.closedBall x ρ, ContDiffAt ℝ 4 f y)
     (hB : ∀ y ∈ Metric.closedBall x ρ, ‖iteratedFDeriv ℝ 4 f y‖ ≤ B₄) {u : E} (hu : ‖u‖ ≤ ρ) :
     ‖f (x + u) - f x - fderiv ℝ f x u - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ f) x u u -
       (1 / 6 : ℝ) • iteratedFDeriv ℝ 3 f x (fun _ => u)‖ ≤ B₄ / 24 * ‖u‖ ^ 4 := by
-  have hmem : ∀ τ ∈ Icc (0 : ℝ) 1, x + τ • u ∈ Metric.closedBall x ρ := fun τ hτ => by
-    rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
-      Real.norm_of_nonneg hτ.1]
-    nlinarith [norm_nonneg u, hτ.2]
-  have hT := map_add_eq_sum_add_integral_iteratedFDeriv (n := 3) (x := x) (y := u) (f := f)
-    (fun τ hτ => by convert hf _ (hmem τ hτ); norm_num)
+  have h := norm_taylor_le (N := 3) (fun y hy => by convert hf y hy; norm_num) hB hu
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.factorial,
-    iteratedFDeriv_zero_apply, iteratedFDeriv_one_apply, iteratedFDeriv_two_apply] at hT
-  have hid : f (x + u) - f x - fderiv ℝ f x u - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ f) x u u -
-      (1 / 6 : ℝ) • iteratedFDeriv ℝ 3 f x (fun _ => u) =
-      (1 / 6 : ℝ) • ∫ τ in (0 : ℝ)..1,
-        (1 - τ) ^ 3 • iteratedFDeriv ℝ 4 f (x + τ • u) (fun _ => u) := by
-    rw [hT]
-    norm_num
-    abel
-  rw [hid]
-  have hbound : ∀ τ ∈ Ioc (0 : ℝ) 1,
-      ‖(1 - τ) ^ 3 • iteratedFDeriv ℝ 4 f (x + τ • u) (fun _ => u)‖ ≤
-        (1 - τ) ^ 3 * (B₄ * ‖u‖ ^ 4) := by
-    intro τ hτ
-    rw [norm_smul, Real.norm_of_nonneg (pow_nonneg (by linarith [hτ.2]) 3)]
-    refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (by linarith [hτ.2]) 3)
-    refine ((iteratedFDeriv ℝ 4 f (x + τ • u)).le_opNorm _).trans ?_
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    gcongr
-    exact hB _ (hmem τ ⟨hτ.1.le, hτ.2⟩)
-  have hint := intervalIntegral.norm_integral_le_of_norm_le (μ := MeasureTheory.volume)
-    zero_le_one (MeasureTheory.ae_of_all _ hbound)
-    ((by fun_prop : Continuous fun τ : ℝ => (1 - τ) ^ 3 * (B₄ * ‖u‖ ^ 4)).intervalIntegrable 0 1)
-  have hval : ∫ τ in (0 : ℝ)..1, (1 - τ) ^ 3 * (B₄ * ‖u‖ ^ 4) = B₄ * ‖u‖ ^ 4 / 4 := by
-    rw [intervalIntegral.integral_mul_const,
-      intervalIntegral.integral_comp_sub_left (fun τ => τ ^ 3)]
-    norm_num [integral_pow]
-    ring
-  rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
-  calc 1 / 6 * ‖∫ τ in (0 : ℝ)..1, (1 - τ) ^ 3 • iteratedFDeriv ℝ 4 f (x + τ • u) (fun _ => u)‖
-      ≤ 1 / 6 * (B₄ * ‖u‖ ^ 4 / 4) := by rw [← hval]; gcongr
-    _ = B₄ / 24 * ‖u‖ ^ 4 := by ring
+    iteratedFDeriv_zero_apply, iteratedFDeriv_one_apply, iteratedFDeriv_two_apply] at h
+  norm_num at h
+  calc ‖f (x + u) - f x - fderiv ℝ f x u - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ f) x u u -
+        (1 / 6 : ℝ) • iteratedFDeriv ℝ 3 f x (fun _ => u)‖
+      = ‖f (x + u) - (f x + fderiv ℝ f x u + (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ f) x u u +
+          (1 / 6 : ℝ) • iteratedFDeriv ℝ 3 f x (fun _ => u))‖ := by congr 1; abel
+    _ ≤ B₄ / 24 * ‖u‖ ^ 4 := h
 
 /-- The quadratic Taylor coefficient `Q₂(r) = D_x²G(r, x_*(r))/2` along a curve. -/
 def taylor2 (G : ℝ → (X → ℝ) → X → ℝ) (xs : ℝ → X → ℝ) (r : ℝ) :

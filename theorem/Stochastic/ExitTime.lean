@@ -678,7 +678,7 @@ horizon `T > 0`, the exit time `τ_ε` of `S(x₀, √ε B)` from `K` satisfies
     refine limsup_le_of_le (by isBoundedDefault) ?_
     filter_upwards [hev, hsmall, self_mem_nhdsWithin] with ε hε hεs (hε0 : 0 < ε)
     rw [id, hq ε hε0] at hε
-    have hqe := exp_le_of_le_mul_log hε0 hε.le
+    have hqe := (le_mul_log_iff_exp_le hε0).1 hε.le
     have hE := lintegral_exitTime_le hB hBc hT hb N (√ε) hK.isClosed hx₀
     have hbound : ∫⁻ ω, exitTime b N x₀ K (√ε) B hBc ω ∂P ≤
         ENNReal.ofReal (Real.exp ((γ₀ + ε * Real.log (2 * T)) / ε)) := by
@@ -694,7 +694,7 @@ horizon `T > 0`, the exit time `τ_ε` of `S(x₀, √ε B)` from `K` satisfies
       rw [← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ← Real.exp_neg, e,
         ENNReal.ofReal_mul h2T.le, ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat,
         ENNReal.ofReal_coe_nnreal]
-    refine (mul_log_le_of_le_exp hε0 hbound).trans ?_
+    refine ((mul_log_le_iff_le_exp hε0).2 hbound).trans ?_
     exact_mod_cast (by linarith : γ₀ + ε * Real.log (2 * T) ≤ γ)
 
 end Bounds

@@ -83,20 +83,22 @@ Results.
   `limitDeriv`, `hasFDerivAt_limitCut`, `norm_limitDeriv_sub_le`, `continuous_limitDeriv`,
   `fieldAverage_limitCut`, `averaged_limitCut_at` — the hypotheses of Bogoliubov's theorem for the
   scaled swing model.
-* `scaled_orbit`, `uncut_of_real`, `swing_orbit_of_real` — the periodic solution of the scaled
-  model and the swing solution it carries.
-* `subharmonic_orbit` — **the sustained subharmonic oscillation**: for `0 < ε ≤ ε₀` a
-  `2π/ν`-periodic solution of the swing model with `|δ(t) − √ε Re(w* e^{jνt})| ≤ C ε √ε`.
+* `scaled_orbit_unique`, `uncut_of_real`, `swing_orbit_of_real` — the periodic solution of the
+  scaled model, unique near the locked state, and the swing solution it carries: for
+  `0 < ε ≤ ε₀` a `2π/ν`-periodic solution of the swing model with
+  `|δ(t) − √ε Re(w* e^{jνt})| ≤ C ε √ε` (stated for the swing model, with its uniqueness in the
+  tube, as `subharmonic_orbit_unique` in
+  `theorem/PowerSystem/Synchronous/SubharmonicOrbitUnique.lean`).
 * `swing_field_lipschitz`, `swing_unique_Icc`, `exists_swing_solution` — the swing field is
-  globally Lipschitz; uniqueness on intervals and global existence of swing solutions.
+  globally Lipschitz; uniqueness on intervals and global existence of swing solutions (instances
+  of `DuffingMathieu.second_order_unique_Icc`, `DuffingMathieu.exists_second_order_solution`).
 * `subharmonic_orbit_stable` — a Hurwitz averaged Jacobian at `w*`: the subharmonic orbit attracts
   every swing solution starting within `√ε δ₀` in the phase-plane norm `|Δδ − jΔδ̇/ν|`, at the
   rate `βε`, uniformly in the initial time.
 * `subharmonic_orbit_unstable`, `subharmonic_orbit_saddle` — a characteristic root `Re μ > 0` of
   the averaged Jacobian (e.g. `det < 0`, the saddle branch): the subharmonic orbit is unstable,
   swing solutions starting within `√ε η` (any `η > 0`) reach the distance `√ε δ₀`.
-  (Uniqueness of the orbit in its tube: `SubharmonicOrbit.subharmonic_orbit_unique`; all
-  small periodic solutions: `SubharmonicOrbit.subharmonic_classification`.)
+  (All small periodic solutions: `SubharmonicOrbit.subharmonic_classification`.)
 -/
 
 noncomputable section
@@ -769,15 +771,21 @@ vanishes and has the derivative `limitJac b d ν w*`. -/
     linarith [norm_sub_rev x (PhasePlane.complexIso wstar)]
 
 /-- **The scaled swing model has a periodic solution near every nondegenerate phase-locked
-state** (Bogoliubov's second theorem `Averaging.exists_periodic_orbit` in the real coordinates
-of the cut-off scaled model). -/
-@[tmio M, powerlib_domain] theorem scaled_orbit {b d ν : ℝ} (hν : 0 < ν) {wstar : ℂ}
+state, unique near the locked state** (Bogoliubov's second theorem
+`Averaging.exists_periodic_orbit` in the real coordinates of the cut-off scaled model): there are
+`ε₀, C, r₀` (depending on `b, d, ν, w*` only) such that for `0 < ε ≤ ε₀` the cut-off scaled model
+has a `2π/ν`-periodic solution within `Cε` of `w*`, and every solution `z` with
+`z(2π/ν) = z(0)` and `‖z(0) − w*‖ ≤ r₀` is it. -/
+@[tmio M, powerlib_domain] theorem scaled_orbit_unique {b d ν : ℝ} (hν : 0 < ν) {wstar : ℂ}
     (hw0 : limitAmp b d ν wstar = 0) (hdet : (limitJac b d ν wstar).det ≠ 0) :
-    ∃ ε₀ C : ℝ, 0 < ε₀ ∧ 0 ≤ C ∧ C * ε₀ ≤ 1 ∧ ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ ωn : ℝ,
-      ωn ^ 2 = ν ^ 2 - ε * d →
+    ∃ ε₀ C r₀ : ℝ, 0 < ε₀ ∧ 0 ≤ C ∧ C * ε₀ ≤ 1 ∧ 0 < r₀ ∧ r₀ ≤ 1 / 2 ∧
+      ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ ωn : ℝ, ωn ^ 2 = ν ^ 2 - ε * d →
       ∃ x : ℝ → ℝ², (∀ t, HasDerivAt x (ε • realField (limitCut b d ν (‖wstar‖ + 3)) (x t) t +
           ε ^ 2 • realField (rCut ωn ν d ε (‖wstar‖ + 3)) (x t) t) t) ∧
-        (∀ t, x (t + 2 * Real.pi / ν) = x t) ∧ ∀ t, ‖x t - PhasePlane.complexIso wstar‖ ≤ C * ε := by
+        (∀ t, x (t + 2 * Real.pi / ν) = x t) ∧ (∀ t, ‖x t - PhasePlane.complexIso wstar‖ ≤ C * ε) ∧
+        ∀ z : ℝ → ℝ², (∀ t, HasDerivAt z (ε • realField (limitCut b d ν (‖wstar‖ + 3)) (z t) t +
+          ε ^ 2 • realField (rCut ωn ν d ε (‖wstar‖ + 3)) (z t) t) t) →
+          z (2 * Real.pi / ν) = z 0 → ‖z 0 - PhasePlane.complexIso wstar‖ ≤ r₀ → z = x := by
   set ρc := ‖wstar‖ + 3 with hρc
   have hρc0 : 0 ≤ ρc := by positivity
   set T := 2 * Real.pi / ν with hT
@@ -809,7 +817,8 @@ of the cut-off scaled model). -/
     (min (T / (4 * ‖B‖ * LS + 1)) (min (r₀ * T / (2 * ‖B‖ * CS + 1)) (1 / (C + 1)))) with hε₀
   have hr₀0 : 0 < r₀ := lt_min (by norm_num) (by positivity)
   have hε₀0 : 0 < ε₀ := by positivity
-  refine ⟨ε₀, C, hε₀0, hC0, ?_, ?_⟩
+  have hr₀h : r₀ ≤ 1 / 2 := min_le_left _ _
+  refine ⟨ε₀, C, r₀, hε₀0, hC0, ?_, hr₀0, hr₀h, ?_⟩
   · have h1 : ε₀ ≤ 1 / (C + 1) := (min_le_right _ _).trans ((min_le_right _ _).trans
       (min_le_right _ _))
     calc C * ε₀ ≤ C * (1 / (C + 1)) := mul_le_mul_of_nonneg_left h1 hC0
@@ -864,9 +873,9 @@ of the cut-off scaled model). -/
   have hr₀ρ : 2 * r₀ ≤ 1 := by
     have := min_le_left (1 / 2 : ℝ) (1 / (4 * ‖B‖ * L₂ + 1))
     linarith
-  obtain ⟨x, hx, hper, hbd, -⟩ := Averaging.exists_periodic_orbit hf hr one_pos hL₂0 hD hDl
+  obtain ⟨x, hx, hper, hbd, huniq⟩ := Averaging.exists_periodic_orbit hf hr one_pos hL₂0 hD hDl
     (continuous_limitDeriv b d ν _) h0 hA hAB hBA hr₀0 hr₀ρ hr₀L hε hε1 hερ hεL hεC
-  exact ⟨x, hx, hper, fun t => (hbd t).trans (le_of_eq (by rw [hC]; ring))⟩
+  exact ⟨x, hx, hper, fun t => (hbd t).trans (le_of_eq (by rw [hC]; ring)), huniq⟩
 
 /-- A solution of the cut-off real system that stays in the disc `‖x‖ ≤ ρc` is, in complex
 coordinates, a solution of the scaled limit form of the swing model. -/
@@ -933,43 +942,7 @@ within `C ε ≤ 1` of `PhasePlane.complexIso w*`: `δ = pos ν (√ε w) t`, `�
     calc √ε * ‖PhasePlane.complexIso.symm (x t) - wstar‖ ≤ √ε * (C * ε) := mul_le_mul_of_nonneg_left h1 hs0
       _ = C * ε * √ε := by ring
 
-/-- **The saturated half-frequency oscillation is a periodic solution of the swing model.**
-Let `w*` be a nondegenerate phase-locked state of the averaged limit amplitude equation,
-`limitAmp b d ν w* = 0` (`σ = b/2`, `Δ = d/(2ν)`, `c = jν/4`, `β = −ν/16`) with
-`det (limitJac b d ν w*) ≠ 0`. There are `ε₀ > 0` and `C ≥ 0` (depending on `b, d, ν, w*` only)
-such that for every depth `0 < ε ≤ ε₀` and every machine `p` in the weakly nonlinear scaling
-`2ξω_n = εb`, `ω_n² = ν² − εd`, TR-110's swing model with `K_s(t) = K_s(1 + ε cos 2νt)` has a
-solution `(δ, δ̇)` that is periodic with period `2π/ν` (twice the pump period) and satisfies
-`|δ(t) − √ε Re(w* e^{jνt})| ≤ C ε √ε` for ALL `t` — a sustained subharmonic oscillation of the
-swing model itself, not of an averaged equation (`scaled_orbit`, `swing_orbit_of_real`). -/
-@[tmio M, powerlib_domain] theorem subharmonic_orbit {b d ν : ℝ} (hν : 0 < ν) {wstar : ℂ}
-    (hw0 : limitAmp b d ν wstar = 0) (hdet : (limitJac b d ν wstar).det ≠ 0) :
-    ∃ ε₀ C : ℝ, 0 < ε₀ ∧ 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ p : Params, p.Pos →
-      2 * p.dampingRatio * natFreq p = ε * b → natFreq p ^ 2 = ν ^ 2 - ε * d →
-      ∃ δ δ' : ℝ → ℝ, (∀ t, HasDerivAt δ (δ' t) t) ∧
-        (∀ t, HasDerivAt δ' ((frozen p (modKs p ε (2 * ν)) t).toSwing.accel (δ t) (δ' t)) t) ∧
-        (∀ t, δ (t + 2 * Real.pi / ν) = δ t ∧ δ' (t + 2 * Real.pi / ν) = δ' t) ∧
-        ∀ t, |δ t - √ε * (wstar * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re| ≤ C * ε * √ε := by
-  obtain ⟨ε₀, C, hε₀, hC, hCε₀, horb⟩ := scaled_orbit hν hw0 hdet
-  refine ⟨ε₀, C, hε₀, hC, fun ε hε hεε₀ p hp hb hd => ?_⟩
-  obtain ⟨x, hx, hper, hbd⟩ := horb ε hε hεε₀ (natFreq p) hd
-  have hCε : C * ε ≤ 1 := (mul_le_mul_of_nonneg_left hεε₀ hC).trans hCε₀
-  obtain ⟨h1, h2, h3, h4⟩ := swing_orbit_of_real hp hν hε hb hd hx hper hbd hCε
-  exact ⟨_, _, h1, h2, h3, h4⟩
-
 /-! ## Stability of the subharmonic orbit in the swing model -/
-
-/-- Solutions of a globally Lipschitz field exist from every initial time. -/
-@[tmio T, powerlib_foundation] private theorem exists_solution_from {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {v : ℝ → E → E} {K : NNReal}
-    (hc : Continuous (Function.uncurry v)) (hl : ∀ t, LipschitzWith K (v t)) (τ : ℝ) (x₀ : E) :
-    ∃ x : ℝ → E, x τ = x₀ ∧ ∀ t, HasDerivAt x (v t (x t)) t := by
-  have hc' : Continuous (Function.uncurry fun s y => v (s + τ) y) :=
-    hc.comp ((continuous_fst.add continuous_const).prodMk continuous_snd)
-  obtain ⟨y, hy0, hy⟩ := DuffingMathieu.exists_global_solution hc' (fun s => hl (s + τ)) x₀
-  refine ⟨fun t => y (t - τ), by simp [hy0], fun t => ?_⟩
-  have h := (hy (t - τ)).comp_sub_const t τ
-  simpa [sub_add_cancel] using h
 
 /-- The swing field `(δ, δ̇) ↦ (δ̇, accel)` is globally Lipschitz (sup norm on `ℝ × ℝ`). -/
 @[tmio M, powerlib_domain] theorem swing_field_lipschitz (hp : p.Pos) (ε Ω t : ℝ) :
@@ -1020,7 +993,8 @@ swing model itself, not of an averaged equation (`scaled_orbit`, `swing_orbit_of
       _ ≤ (1 + c) * max |q.1 - q'.1| |q.2 - q'.2| := by nlinarith [abs_nonneg (q.2 - q'.2)]
 
 /-- **Uniqueness for the swing model on an interval**: two solutions on `[τ, T₁]` with the same
-angle and speed at `τ` agree on `[τ, T₁]` (the field is globally Lipschitz). -/
+angle and speed at `τ` agree on `[τ, T₁]` (`DuffingMathieu.second_order_unique_Icc` with
+`swing_field_lipschitz`). -/
 @[tmio M, powerlib_domain] theorem swing_unique_Icc (hp : p.Pos) {ε Ω τ T₁ : ℝ}
     {δ₁ δ₁' δ₂ δ₂' : ℝ → ℝ} (h1 : ∀ t ∈ Icc τ T₁, HasDerivAt δ₁ (δ₁' t) t)
     (h1' : ∀ t ∈ Icc τ T₁,
@@ -1028,46 +1002,21 @@ angle and speed at `τ` agree on `[τ, T₁]` (the field is globally Lipschitz).
     (h2 : ∀ t ∈ Icc τ T₁, HasDerivAt δ₂ (δ₂' t) t)
     (h2' : ∀ t ∈ Icc τ T₁,
       HasDerivAt δ₂' ((frozen p (modKs p ε Ω) t).toSwing.accel (δ₂ t) (δ₂' t)) t)
-    (h0 : δ₁ τ = δ₂ τ) (h0' : δ₁' τ = δ₂' τ) : ∀ t ∈ Icc τ T₁, δ₁ t = δ₂ t ∧ δ₁' t = δ₂' t := by
-  set v : ℝ → ℝ × ℝ → ℝ × ℝ := fun t q =>
-    (q.2, (frozen p (modKs p ε Ω) t).toSwing.accel q.1 q.2) with hv
-  have hder : ∀ (a a' : ℝ → ℝ), (∀ t ∈ Icc τ T₁, HasDerivAt a (a' t) t) →
-      (∀ t ∈ Icc τ T₁,
-        HasDerivAt a' ((frozen p (modKs p ε Ω) t).toSwing.accel (a t) (a' t)) t) →
-      ∀ t ∈ Icc τ T₁, HasDerivAt (fun t => (a t, a' t)) (v t (a t, a' t)) t :=
-    fun a a' ha ha' t ht => (ha t ht).prodMk (ha' t ht)
-  intro t ht
-  have hEq := ODE_solution_unique_of_mem_Icc_right (v := v) (s := fun _ => univ) (a := τ) (b := T₁)
-    (f := fun t => (δ₁ t, δ₁' t)) (g := fun t => (δ₂ t, δ₂' t))
-    (fun s _ => (swing_field_lipschitz hp ε Ω s).lipschitzOnWith)
-    (fun s hs => (hder δ₁ δ₁' h1 h1' s hs).continuousAt.continuousWithinAt)
-    (fun s hs => (hder δ₁ δ₁' h1 h1' s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
-    (fun _ _ => mem_univ _)
-    (fun s hs => (hder δ₂ δ₂' h2 h2' s hs).continuousAt.continuousWithinAt)
-    (fun s hs => (hder δ₂ δ₂' h2 h2' s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
-    (fun _ _ => mem_univ _) (by simp [h0, h0']) ht
-  exact ⟨congrArg Prod.fst hEq, congrArg Prod.snd hEq⟩
+    (h0 : δ₁ τ = δ₂ τ) (h0' : δ₁' τ = δ₂' τ) : ∀ t ∈ Icc τ T₁, δ₁ t = δ₂ t ∧ δ₁' t = δ₂' t :=
+  DuffingMathieu.second_order_unique_Icc
+    (a := fun t x y => (frozen p (modKs p ε Ω) t).toSwing.accel x y) (swing_field_lipschitz hp ε Ω)
+    h1 h1' h2 h2' h0 h0'
 
-/-- **Global solutions of the swing model**: from every angle and speed at `t = 0`. -/
+/-- **Global solutions of the swing model**: from every angle and speed at `t = 0`
+(`DuffingMathieu.exists_second_order_solution` with `swing_field_lipschitz`). -/
 @[tmio M, powerlib_domain] theorem exists_swing_solution (hp : p.Pos) (ε Ω a a' : ℝ) :
     ∃ δ δ' : ℝ → ℝ, δ 0 = a ∧ δ' 0 = a' ∧ (∀ t, HasDerivAt δ (δ' t) t) ∧
       ∀ t, HasDerivAt δ' ((frozen p (modKs p ε Ω) t).toSwing.accel (δ t) (δ' t)) t := by
-  have hc : Continuous (Function.uncurry fun (t : ℝ) (q : ℝ × ℝ) =>
-      (q.2, (frozen p (modKs p ε Ω) t).toSwing.accel q.1 q.2)) := by
-    have e : (Function.uncurry fun (t : ℝ) (q : ℝ × ℝ) =>
-        (q.2, (frozen p (modKs p ε Ω) t).toSwing.accel q.1 q.2)) = fun r : ℝ × (ℝ × ℝ) =>
-        (r.2.2, -(2 * p.dampingRatio * natFreq p * r.2.2 +
-          natFreq p ^ 2 * (1 + ε * Real.cos (Ω * r.1)) * Real.sin r.2.1)) := by
-      funext r
-      simp only [Function.uncurry, ParametricSaturation.accel_eq hp]
-    rw [e]
-    fun_prop
-  obtain ⟨q, hq0, hq⟩ := DuffingMathieu.exists_global_solution hc
-    (fun t => swing_field_lipschitz hp ε Ω t) (a, a')
-  refine ⟨fun t => (q t).1, fun t => (q t).2, by simp [hq0], by simp [hq0], fun t => ?_,
-    fun t => ?_⟩
-  · exact (hasFDerivAt_fst.comp_hasDerivAt t (hq t))
-  · exact (hasFDerivAt_snd.comp_hasDerivAt t (hq t))
+  refine DuffingMathieu.exists_second_order_solution
+    (a := fun t x y => (frozen p (modKs p ε Ω) t).toSwing.accel x y) ?_
+    (swing_field_lipschitz hp ε Ω) 0 a a'
+  simp only [ParametricSaturation.accel_eq hp]
+  fun_prop
 
 /-- The transfer of an attraction estimate of the cut-off real system to the swing model. -/
 @[tmio M, powerlib_domain] private theorem transfer_stable (hp : p.Pos) {ν b d ε ρc K β δ₀ : ℝ}
@@ -1151,7 +1100,7 @@ angle and speed at `τ` agree on `[τ, T₁]` (the field is globally Lipschitz).
 model.** If the Jacobian `limitJac b d ν w*` of the averaged limit amplitude field at the locked
 state `w*` is Hurwitz, there are `ε₀, δ₀, K, β > 0` and `C ≥ 0` such that for every
 `0 < ε ≤ ε₀` and every machine in the scaling `2ξω_n = εb`, `ω_n² = ν² − εd`, the swing model has
-the `2π/ν`-periodic solution `(δ_ε, δ̇_ε)` of `subharmonic_orbit`, and every solution `(δ, δ̇)` of
+the `2π/ν`-periodic solution `(δ_ε, δ̇_ε)` of `scaled_orbit_unique`, and every solution `(δ, δ̇)` of
 the swing model whose phase-plane deviation `‖vdp ν τ (δ − δ_ε) (δ̇ − δ̇_ε)‖ =
 |(δ − δ_ε) − j(δ̇ − δ̇_ε)/ν|` at a time `τ` is at most `√ε δ₀` converges to it:
 `‖vdp ν t (δ − δ_ε) (δ̇ − δ̇_ε)‖ ≤ K e^{−βε(t − τ)} ‖vdp ν τ (δ − δ_ε) (δ̇ − δ̇_ε)‖` for all
@@ -1171,7 +1120,7 @@ the swing model whose phase-plane deviation `‖vdp ν τ (δ − δ_ε) (δ̇ �
           ∀ t, τ ≤ t → ‖vdp ν t (δ t - δε t) (δ' t - δε' t)‖ ≤
             K * Real.exp (-(β * ε * (t - τ))) * ‖vdp ν τ (δ τ - δε τ) (δ' τ - δε' τ)‖ := by
   have hdet : (limitJac b d ν wstar).det ≠ 0 := (Criteria.isUnit_det_of_isHurwitz hJ).ne_zero
-  obtain ⟨ε₁, C, hε₁, hC, hCε₁, horb⟩ := scaled_orbit hν hw0 hdet
+  obtain ⟨ε₁, C, r₀, hε₁, hC, hCε₁, -, -, horb⟩ := scaled_orbit_unique hν hw0 hdet
   set ρc := ‖wstar‖ + 3 with hρc
   have hρc0 : 0 ≤ ρc := by positivity
   set K := ν ^ 2 + |d| with hKdef
@@ -1212,7 +1161,7 @@ the swing model whose phase-plane deviation `‖vdp ν τ (δ − δ_ε) (δ̇ �
       rw [abs_mul, abs_of_pos hε]; exact mul_le_of_le_one_left (abs_nonneg _) hε1
     linarith [neg_abs_le (ε * d)]
   have hr := realField_hyp (rCut_hyp (d := d) hν hε hε1 hKω hρc0)
-  obtain ⟨x₂, hx₂, hper, hbd⟩ := horb ε hε hεε₁ (natFreq p) hd
+  obtain ⟨x₂, hx₂, hper, hbd, -⟩ := horb ε hε hεε₁ (natFreq p) hd
   have hCε : C * ε ≤ 1 := (mul_le_mul_of_nonneg_left hεε₁ hC).trans hCε₁
   obtain ⟨h1, h2, h3, h4⟩ := swing_orbit_of_real hp hν hε hb hd hx₂ hper hbd hCε
   refine ⟨_, _, h1, h2, h3, h4, fun δ δ' hδ hδ' τ hτ t ht => ?_⟩
@@ -1232,7 +1181,8 @@ the swing model whose phase-plane deviation `‖vdp ν τ (δ − δ_ε) (δ̇ �
   have hex : ∀ τ (y₀ : ℝ²), ∃ x : ℝ → ℝ², x τ = y₀ ∧
       ∀ t, HasDerivAt x (ε • realField (limitCut b d ν ρc) (x t) t +
         ε ^ 2 • realField (rCut (natFreq p) ν d ε ρc) (x t) t) t := fun τ y₀ =>
-    exists_solution_from (Averaging.full_field_continuous hf.2.2.1 hr.2.2.1 ε)
+    DuffingMathieu.exists_global_solution_from
+      (Averaging.full_field_continuous hf.2.2.1 hr.2.2.1 ε)
       (fun t => Averaging.field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hf.2.1 hr.2.1 hε.le t) τ y₀
   exact transfer_stable hp hν hε hb hd hK'.le hβ.le hin hex
     (fun x hx τ hτ => hstab' x x₂ hx hx₂ hz τ (hτ.trans (min_le_left _ _))) hδ hδ' hτ ht
@@ -1244,7 +1194,7 @@ the swing model.** If the Jacobian `limitJac b d ν w*` of a nondegenerate locke
 characteristic root `μ` with `Re μ > 0` (e.g. the saddle branch, negative determinant), there are
 `ε₀, δ₀ > 0` and `C ≥ 0` such that for every `0 < ε ≤ ε₀` and every machine in the scaling
 `2ξω_n = εb`, `ω_n² = ν² − εd`, the `2π/ν`-periodic swing solution `(δ_ε, δ̇_ε)` of
-`subharmonic_orbit` is unstable: for every `η > 0` some solution of the swing model starts within
+`scaled_orbit_unique` is unstable: for every `η > 0` some solution of the swing model starts within
 `√ε η` of it in the phase-plane norm `|Δδ − jΔδ̇/ν|` and later reaches the distance `√ε δ₀`
 (`Averaging.unstable_of_root` on the scaled model). -/
 @[tmio M, powerlib_domain] theorem subharmonic_orbit_unstable {b d ν : ℝ} (hν : 0 < ν)
@@ -1262,7 +1212,7 @@ characteristic root `μ` with `Re μ > 0` (e.g. the saddle branch, negative dete
           (∀ t, HasDerivAt δ' ((frozen p (modKs p ε (2 * ν)) t).toSwing.accel (δ t) (δ' t)) t) ∧
           ‖vdp ν 0 (δ 0 - δε 0) (δ' 0 - δε' 0)‖ ≤ √ε * η ∧
           ∃ t, 0 ≤ t ∧ √ε * δ₀ ≤ ‖vdp ν t (δ t - δε t) (δ' t - δε' t)‖ := by
-  obtain ⟨ε₁, C, hε₁, hC, hCε₁, horb⟩ := scaled_orbit hν hw0 hdet
+  obtain ⟨ε₁, C, r₀, hε₁, hC, hCε₁, -, -, horb⟩ := scaled_orbit_unique hν hw0 hdet
   set ρc := ‖wstar‖ + 3 with hρc
   have hρc0 : 0 ≤ ρc := by positivity
   set K := ν ^ 2 + |d| with hKdef
@@ -1303,7 +1253,7 @@ characteristic root `μ` with `Re μ > 0` (e.g. the saddle branch, negative dete
       rw [abs_mul, abs_of_pos hε]; exact mul_le_of_le_one_left (abs_nonneg _) hε1
     linarith [neg_abs_le (ε * d)]
   have hr := realField_hyp (rCut_hyp (d := d) hν hε hε1 hKω hρc0)
-  obtain ⟨x₂, hx₂, hper, hbd⟩ := horb ε hε hεε₁ (natFreq p) hd
+  obtain ⟨x₂, hx₂, hper, hbd, -⟩ := horb ε hε hεε₁ (natFreq p) hd
   have hCε : C * ε ≤ 1 := (mul_le_mul_of_nonneg_left hεε₁ hC).trans hCε₁
   obtain ⟨h1, h2, h3, h4⟩ := swing_orbit_of_real hp hν hε hb hd hx₂ hper hbd hCε
   refine ⟨_, _, h1, h2, h3, h4, fun η hη => ?_⟩

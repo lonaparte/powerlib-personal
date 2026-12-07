@@ -5,8 +5,9 @@ import theorem.ParametricResonance.BlockThirdOrderClosedForm
 
 Two criteria decide a block core `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`T = 2π/ω`,
 `ρ(e^{TA_s}) < 1`) on the degenerate part of its first-order boundary: the Picard criterion
-`BlockThirdOrder.averagingB_boundary_third`, by the sign of `frameThird F T E` (Picard integrals of
-the standard form `F = BlockAveraging.Fzc s d ω T A_s A₁ B`, `E = e^{TA_s}`), and the harmonic
+(`BlockAllOrders.core_all_orders` at order `k = 2`, `BlockAllOrders.frameKappa_low`), by the sign
+of `frameThird F T E` (Picard integrals of the standard form
+`F = BlockAveraging.Fzc s d ω T A_s A₁ B`, `E = e^{TA_s}`), and the harmonic
 criterion `BlockThirdOrderClosedForm.core_third_order_sd`, by the sign of `thirdK D`
 (`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`, the harmonic recursion with the
 coefficients `a_k`, `b_k` and `G_k = realify2 (a_k, b_k)`). One order lower, the first-order
@@ -26,20 +27,22 @@ identifies their decisive quantities, for every core and without boundary hypoth
   `δ = (s − shiftRe B)² + (d − shiftIm B)² − |g/2|²`; `frame_mixed_closed_form`,
   `mixedDet(F̄₁₁, N_eff) = 2T secondM + T² Re a₁ δ`; `frameThird_closed_form`,
   `frameThird = T² thirdK + T³(2 Re a₁ secondM + δ Re a₂) + T⁴ δ(2(Re a₁)²/3 − δ/12)`;
-* second order: `blockMixed_eq_secondM`, `blockMixed s d ω A_s A₁ B = 2 secondM D`;
-  `coreMixed_eq_secondM`, `coreMixed = 2 secondM` for the three-state core (`a < 0`);
+* second order: `blockMixed_eq_secondM`, `blockMixed s d ω A_s A₁ B = 2 secondM D` (for the
+  three-state core `ThreeStateCore.coreMixed = blockMixed`,
+  `ThreeStateThirdOrderGeneral.blockMixed_coreAB`);
 * third order: `frameThird_eq_thirdK`, `frameThird F T E = T² thirdK D` on `|a₁| = |b₁|`,
-  `secondM = 0`; `third_order_criteria_agree`, the hypotheses of the two third-order theorems are
-  equivalent and their decisive quantities differ by the factor `T² > 0`;
-  `core_critical_multiplier_third`, the critical multiplier is
-  `μ_c = −1 − (T thirdK/(2 Re a₁)) ε³ + O(ε⁴)` (`CriticalExpansion.critical_multiplier_third`).
+  `secondM = 0`; `third_order_criteria_agree`, the hypotheses of the two third-order criteria are
+  equivalent and their decisive quantities differ by the factor `T² > 0`. The critical multiplier
+  `μ_c = −1 − (T thirdK/(2 Re a₁)) ε³ + O(ε⁴)` is the case `k = 2` of
+  `AllOrdersIdentification.core_critical_multiplier_harmonic`
+  (`AllOrdersIdentification.harmK_low`: `harmK D 2 = thirdK D`).
 
 Scope.
 * Generic: the block cores of `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` on
   `Fin 2 ⊕ Y` (`Y` finite): the critical pair `±jω/2` in real modal form with damping `s` and
   detuning `d`, a stable block `A_s` with `ρ(e^{TA_s}) < 1`, the modulation `ε Re{A₁ e^{jωt}}` and
   the constant `εB` on all four blocks, `ω > 0`, `T = 2π/ω`; the identities are equalities of
-  real numbers for every such core; `subbundle_blocks` and the multiplier for all small `ε > 0`.
+  real numbers for every such core; `subbundle_blocks` for all small `ε > 0`.
 * The identification is of invariants (traces, determinants, `mixedDet` with the first-order
   matrix). The matrices themselves: `F̄₁₁ = G₁`, while `N_eff` and `taylorN T G₁ G₂` differ by
   `T[G₁, W₁]` (`W₁` the first-order coefficient of the subbundle basis) and are not equal in
@@ -53,22 +56,19 @@ Scope.
 
 Source: the open items of `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` (Scope:
 `T² thirdK = frameThird` expected, `secondM` not identified with `blockMixed`), the wave-10
-question of this library; `CriticalExpansion.critical_coefficients_unique`,
-`CriticalExpansion.critical_multiplier_third`
+question of this library; `CriticalExpansion.critical_coefficients_unique`
 (`theorem/ParametricResonance/CriticalMultiplierExpansion.lean`),
-`BlockThirdOrder.frame_blocks_three`, `BlockThirdOrder.monodromy_fullB_frame`,
+`BlockThirdOrder.frame_blocks_three`, `BlockAveraging.monodromy_fullB_frame`,
 `BlockThirdOrderClosedForm.subX_monodromy`, `BlockThirdOrderClosedForm.basis_conj`,
 `BlockThirdOrderClosedForm.basis_estimates`, `BlockThirdOrderClosedForm.fullB_sd`,
-`BlockCoreClosedForm.mixedDet_effSecond`, `ThreeStateCore.mixedDet_effSecond_core`,
-`BlockAveraging.average_toBlocks₁₁`.
+`BlockCoreClosedForm.mixedDet_effSecond`, `BlockAveraging.average_toBlocks₁₁`.
 
 Results.
 * `subG₁`, `subG₂`, `subG₃`, `subbundle_blocks` — the core in the basis of its subbundle.
 * `frame_subbundle_eq` — the identification.
 * `first_order_data`, `frame_mixed_closed_form`, `frameThird_closed_form` — closed forms.
-* `blockMixed_eq_secondM`, `coreMixed_eq_secondM` — second order.
-* `frameThird_eq_thirdK`, `third_order_criteria_agree`, `core_critical_multiplier_third` — third
-  order.
+* `blockMixed_eq_secondM` — second order.
+* `frameThird_eq_thirdK`, `third_order_criteria_agree` — third order.
 
 Corrections.
 * `T² thirdK = frameThird` holds with the constant `1`, but only where both third-order criteria
@@ -183,7 +183,7 @@ are `C`, `Q₂`, `S₁` such that for all small `ε > 0` the monodromy `Φ` is s
   have hinv1' : ‖Xc⁻¹ - 1‖ ≤ 2 * (cX * ε) :=
     hinv1.trans (mul_le_mul_of_nonneg_left hXc1 zero_le_two)
   have hXinv : Xc⁻¹ * Xc = 1 := Matrix.nonsing_inv_mul Xc hU
-  have hmono := BlockThirdOrder.monodromy_fullB_frame 0 0 hω As A B ε
+  have hmono := BlockAveraging.monodromy_fullB_frame 0 0 hω As A B ε
   set Φz := Periodic.monodromy (fun t => ε • F t) T 0 with hΦz
   have hΦblk : Φ = fromBlocks (-Φz.toBlocks₁₁) (-Φz.toBlocks₁₂) (E * Φz.toBlocks₂₁)
       (E * Φz.toBlocks₂₂) := hmono
@@ -322,7 +322,7 @@ applies. -/
     set Φz := Periodic.monodromy (fun t => ε • F t) T 0 with hΦz
     have hΦblk : Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) T 0 =
         fromBlocks (-Φz.toBlocks₁₁) (-Φz.toBlocks₁₂) (E * Φz.toBlocks₂₁) (E * Φz.toBlocks₂₂) :=
-      BlockThirdOrder.monodromy_fullB_frame s d hω As A B ε
+      BlockAveraging.monodromy_fullB_frame s d hω As A B ε
     have hsd : Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) T 0 =
         Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0
             0 0) 0 ε) T 0 := by
@@ -401,9 +401,9 @@ applies. -/
 
 /-- **`T² thirdK = frameThird` on the boundary.** For every core with `ρ(e^{TA_s}) < 1`, on
 `|a₁| = |b₁|` and `secondM = 0` (`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`):
-`BlockThirdOrder.frameThird F T E = T² thirdK D` — the decisive quantities of
-`BlockThirdOrder.averagingB_boundary_third` and `BlockThirdOrderClosedForm.core_third_order_sd`
-differ by the factor `T² > 0`. -/
+`BlockThirdOrder.frameThird F T E = T² thirdK D` — the decisive quantities of the Picard
+criterion (`BlockAllOrders.core_all_orders` at `k = 2`) and of
+`BlockThirdOrderClosedForm.core_third_order_sd` differ by the factor `T² > 0`. -/
 @[tmio T, powerlib_foundation] theorem frameThird_eq_thirdK {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
@@ -461,48 +461,9 @@ first-order damping are the same in both descriptions. -/
     linear_combination -hm
   exact sub_eq_zero.mp ((mul_eq_zero.mp h0).resolve_left hT.ne')
 
-/-- **`coreMixed = 2 secondM`.** For the three-state core of `ThreeStateCore.three_state_boundary`
-(`BlockAveraging.fullN s d ω [a] (coreA A₁₁ c) (coreB β γ b) 0 ε`, `a < 0`):
-`ThreeStateCore.coreMixed s d ω a A₁₁ β γ = 2 secondM D`,
-`D = coreData ω [a] (coreA A₁₁ c) (coreB β γ b + diag(slowFlowMatrix s d 0, 0))`, with no
-boundary hypothesis (`ThreeStateCore.mixedDet_effSecond_core`, `frame_mixed_closed_form`). -/
-@[tmio T, powerlib_foundation] theorem coreMixed_eq_secondM {s d ω a : ℝ} (hω : 0 < ω)
-    (ha : a < 0) (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ) (c : ℂ) (β : Matrix (Fin 2) (Fin 1) ℝ)
-    (γ : Matrix (Fin 1) (Fin 2) ℝ) (b : ℝ) :
-    ThreeStateCore.coreMixed s d ω a A₁₁ β γ =
-      2 * secondM (coreData ω !![a] (ThreeStateCore.coreA A₁₁ c)
-        (ThreeStateCore.coreB β γ b + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  have hρ : spectralRadius ℂ ((BlockAveraging.expS (!![a] : Matrix (Fin 1) (Fin 1) ℝ)
-      (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1 := by
-    have hq : ‖BlockAveraging.expS (!![a] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / ω)‖ < 1 := by
-      rw [BlockAveraging.norm_expS_one, Real.exp_lt_one_iff]
-      exact mul_neg_of_pos_of_neg hT ha
-    exact BlockAveraging.spectralRadius_lt_one_of_norm _ hq
-  have hA : (ThreeStateCore.coreA A₁₁ c).toBlocks₁₁ = A₁₁ := toBlocks_fromBlocks₁₁ _ _ _ _
-  have hre : BlockAveraging.shiftRe (ThreeStateCore.coreB β γ b) = 0 := by
-    simp [BlockAveraging.shiftRe, ThreeStateCore.coreB]
-  have him : BlockAveraging.shiftIm (ThreeStateCore.coreB β γ b) = 0 := by
-    simp [BlockAveraging.shiftIm, ThreeStateCore.coreB]
-  have hm := ThreeStateCore.mixedDet_effSecond_core s d hω a A₁₁ c β γ b
-  have hF := BlockAveraging.average_toBlocks₁₁ s d hω !![a] (ThreeStateCore.coreA A₁₁ c)
-    (ThreeStateCore.coreB β γ b)
-  rw [hre, him, sub_zero, sub_zero, hA] at hF
-  rw [← hF, frame_mixed_closed_form hω !![a] (ThreeStateCore.coreA A₁₁ c)
-    (ThreeStateCore.coreB β γ b) hρ] at hm
-  obtain ⟨ha1, hδ⟩ := first_order_data (s := s) (d := d) hω !![a] (ThreeStateCore.coreA A₁₁ c)
-    (ThreeStateCore.coreB β γ b) hρ
-  simp only [hre, him, sub_zero, hA] at ha1 hδ
-  rw [ha1, hδ] at hm
-  have h0 : 2 * Real.pi / ω * (ThreeStateCore.coreMixed s d ω a A₁₁ β γ -
-      2 * secondM (coreData ω !![a] (ThreeStateCore.coreA A₁₁ c)
-        (ThreeStateCore.coreB β γ b + fromBlocks (slowFlowMatrix s d 0) 0 0 0))) = 0 := by
-    linear_combination -hm
-  exact sub_eq_zero.mp ((mul_eq_zero.mp h0).resolve_left hT.ne')
-
 /-- **The two third-order criteria are one criterion.** For every core with `ρ(e^{TA_s}) < 1`,
-the hypotheses of `BlockThirdOrder.averagingB_boundary_third` (`s' = s − shiftRe B > 0`,
-`s'² + d'² = |g/2|²`, `mixedDet(M, N_eff) = 0`) hold exactly when those of
+the hypotheses of the Picard criterion (`BlockAllOrders.core_all_orders` at `k = 2`;
+`s' = s − shiftRe B > 0`, `s'² + d'² = |g/2|²`, `mixedDet(M, N_eff) = 0`) hold exactly when those of
 `BlockThirdOrderClosedForm.core_third_order_sd` do (`Re a₁ < 0`, `|a₁| = |b₁|`, `secondM = 0`,
 `D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`), and then
 `frameThird F T E = T² thirdK D`: the two verdicts never disagree. -/
@@ -548,68 +509,6 @@ the hypotheses of `BlockThirdOrder.averagingB_boundary_third` (`s' = s − shift
     rw [hδ] at this
     linarith
   · rw [hm, (hn.mp h2), h3]; ring
-
-set_option maxHeartbeats 2000000 in
-/-- **The critical Floquet multiplier of a core at third order.** For
-`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` with `ρ(e^{TA_s}) < 1` on the boundary of
-`BlockThirdOrderClosedForm.core_third_order_sd` (`Re a₁ < 0`, `|a₁| = |b₁|`, `secondM = 0`,
-`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`) there is `K` such that for all
-small `ε > 0` the monodromy has a real eigenvalue
-`μ_c = −1 − (T thirdK/(2 Re a₁)) ε³ + O(ε⁴)` (error `≤ Kε⁴`, `T = 2π/ω`): `thirdK` is, up to the
-factor `−T/(2 Re a₁) > 0`, the `ε³` coefficient of the critical multiplier
-(`CriticalExpansion.critical_multiplier_third` for the frame blocks, `frameThird_eq_thirdK`). -/
-@[tmio T, powerlib_foundation] theorem core_critical_multiplier_third {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
-    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
-    (ha : (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0)
-    (hb : ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ =
-      ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖)
-    (hm : secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
-      (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) -
-        Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).det = 0 ∧
-      |μ - (-1 - 2 * Real.pi / ω *
-          thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) /
-          (2 * (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re) * ε ^ 3)| ≤
-        K * ε ^ 4 := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨h1, h2, -, h4, -, -⟩ := frame_subbundle_eq (s := s) (d := d) hω As A B hρ
-  have hK3 := frameThird_eq_thirdK hω As A B hρ hb hm
-  have hmix := frame_mixed_closed_form (s := s) (d := d) hω As A B hρ
-  obtain ⟨MF, hM0, hMF⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
-  have hblk := BlockThirdOrder.frame_blocks_three (E := BlockAveraging.expS As (2 * Real.pi / ω))
-    hT (BlockAveraging.continuous_Fzc s d ω (2 * Real.pi / ω) As A B) hM0 hMF
-  set T := 2 * Real.pi / ω with hTdef
-  set E := BlockAveraging.expS As T with hE
-  set F := BlockAveraging.Fzc s d ω T As A B with hF
-  set D := coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) with hD
-  set Fbar := T⁻¹ • ∫ t in (0 : ℝ)..T, F t with hFbar
-  have hδ : ‖D.a1‖ ^ 2 - ‖D.b1‖ ^ 2 = 0 := by rw [hb, sub_self]
-  rw [subG₁, BlockThirdOrderClosedForm.det_realify2, hδ] at h2
-  rw [subG₁, BlockThirdOrderClosedForm.trace_realify2] at h1
-  rw [hm, hδ, mul_zero, mul_zero, add_zero] at hmix
-  have htr : Fbar.toBlocks₁₁.trace < 0 := by rw [h1]; linarith
-  set Cf := (1 + ‖E‖) * (‖Boundary.secondTerm F T‖ + ‖ThirdOrder.thirdTerm F T‖ + MF * T *
-    (MF * T * (MF * T * (MF * T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ *
-      Real.exp (MF * T)))))) with hCf
-  have hCf0 : 0 ≤ Cf := by positivity
-  obtain ⟨K, hK, hev⟩ := CriticalExpansion.critical_multiplier_third (T := T) hT
-    (N₃ := (ThirdOrder.thirdTerm F T).toBlocks₁₁) (Q₂ := -(Boundary.secondTerm F T).toBlocks₁₂)
-    (R₂ := E * (Boundary.secondTerm F T).toBlocks₂₁) (S₁ := T • (E * Fbar.toBlocks₂₂)) hρ h2 htr
-    hmix hCf0
-  refine ⟨K, hK, ?_⟩
-  filter_upwards [hev, Ioo_mem_nhdsGT one_pos] with ε hε ⟨h0, h1'⟩
-  obtain ⟨f1, f2, f3, f4⟩ := hblk ε h0 h1'.le
-  obtain ⟨μ, hμ, hμb⟩ := hε _ _ _ _ f1 f2 f3 f4
-  refine ⟨μ, ?_, ?_⟩
-  · rw [BlockThirdOrder.monodromy_fullB_frame s d hω As A B ε]; exact hμ
-  · change |μ - (-1 - BlockThirdOrder.frameThird F T E / (T * Fbar.toBlocks₁₁.trace) * ε ^ 3)| ≤
-      K * ε ^ 4 at hμb
-    rw [hK3, h1] at hμb
-    have e : T ^ 2 * thirdK D / (T * (2 * D.a1.re)) = T * thirdK D / (2 * D.a1.re) := by
-      field_simp
-    rwa [e] at hμb
 
 end Identities
 

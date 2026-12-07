@@ -6,13 +6,11 @@ import theorem.ParametricResonance.ComplexPumpAveraging
 The constant-power swing of `theorem/PowerSystem/Synchronous/LoadedSwingConstantPower.lean`
 (mechanical power `P_m = K_s sin δ₀`, power-angle curve `K_s(1 + ε cos 2νt) sin δ`) carries the
 forced response `εRe(X̂ e^{2jνt})` at the pump frequency, which acts through the quadratic
-stiffness as a second, complex pump `κ = ω_L² + 2α₂X̂` (`ConstantPower.pumpConst`).
-`ConstantPower.const_second_order` follows the swing by its second-order averaged amplitude on a
-window that starts at an aligning time `t₀` (`κ e^{2jνt₀} = |κ|`), because it is derived from
-`ForcedPump.forced_second_order`. With the forced theorem from an arbitrary initial time,
-`ComplexPump.forced_second_order_from`, the same estimate holds on every window
-`[t₁, t₁ + L/ε]`, in particular from the start of the modulation `t = 0`, with the same error
-bound (`const_second_order_from`).
+stiffness as a second, complex pump `κ = ω_L² + 2α₂X̂` (`ConstantPower.pumpConst`). With the
+forced second-order averaging theorem from an arbitrary initial time,
+`ComplexPump.forced_second_order_from`, the swing follows its second-order averaged amplitude on
+every window `[t₁, t₁ + L/ε]`, in particular from the start of the modulation `t = 0`, without an
+alignment of the pump phase (`const_second_order_from`).
 
 Model boundary.
 * One generator, TR-110's swing equation (3-8) with the classical power-angle curve
@@ -21,21 +19,21 @@ Model boundary.
   time; the modulation `K_s(t) = K_s(1 + ε cos 2νt)` with constant mechanical power
   (`ConstantPower.constSwing`). Excluded: AVR/PSS, network and multi-machine dynamics, a
   modulation of `K_d` or of `P_m`, the case `forcedDen = 0` (no forced response at `2ν`).
-* The weakly nonlinear scaling of `ConstantPower.const_second_order`: `D/M = εb`,
+* The weakly nonlinear scaling: `D/M = εb`,
   `ω_L² = ν² − εd`, `0 < ε ≤ 1`, amplitude of order `√ε`, averaged solutions given on the window in
   a disc, time scale `1/ε`, relative error `O(√ε)`, the remainder of the sine curve included; the
   window starts at an arbitrary time `t₁`.
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.3, eqs. (3-8)–(3-11)
 (swing model at an operating point, constant mechanical power); the constant-power swing
-`ConstantPower.accel_normal`, `ConstantPower.remConst`, `ConstantPower.const_second_order`, the
-loaded remainder `LoadedSwing.abs_remainder_le`; second-order averaging with the forced response
+`ConstantPower.accel_normal`, `ConstantPower.remConst`, the loaded remainder
+`LoadedSwing.abs_remainder_le`; second-order averaging with the forced response
 from any initial time `ComplexPump.forced_second_order_from`
 (`theorem/ParametricResonance/ComplexPumpAveraging.lean`).
 
 Sharpenings.
-* `ConstantPower.const_second_order` needs a window starting at an aligning time;
-  `const_second_order_from` holds on every window, in particular from `t = 0`.
+* No alignment of the pump phase with the initial time is needed: `const_second_order_from` holds
+  on every window, in particular from `t = 0`.
 
 Results.
 * `const_second_order_from` — on `[t₁, t₁ + L/ε]` for any `t₁`:

@@ -86,8 +86,10 @@ Results.
   detuning `d = 1/√(1 − 2εd̂) − 1` (`2ν₀ = 2ω_n(1 + d)`); `ξ/ε → ξ̂`, `η/ε → η̂`, `d/ε → d̂`.
 * `fam_stateMatrix`, `shift_fam`, `pump_fam` — the family's state matrix is
   `A₀c + ε(A₀' + Re{A₁ e^{j2ν₀t}})` with first-order eigenvalue shift `λ₁ = −ν₀ξ̂ − jν₀d̂` and pump
-  `g = jν₀η̂/2` in the real modal coordinates of `A₀c`; the modulation `A₁` is the stiffness pump
-  `ParametricResonance.Element.mathieuA₁ ν₀ η̂` of the damped Mathieu check.
+  `g = jν₀η̂/2` in the real modal coordinates of `A₀c`; the critical matrix `A₀c` (`critMatrix`)
+  is the undamped Mathieu matrix `ParametricResonance.Element.mathieuA₀ 0 ν₀` and the modulation
+  `A₁` is the stiffness pump `ParametricResonance.Element.mathieuA₁ ν₀ η̂` of the damped Mathieu
+  check.
 * `firstOrder_stable`, `firstOrder_unstable` — `BlockAveraging.physical_stable`/`_unstable`:
   `ξ̂ > 0`, `η̂² < 16(ξ̂² + d̂²)` gives Floquet stability, `16(ξ̂² + d̂²) < η̂²` Floquet
   instability of the swing model for all small `ε > 0`.
@@ -388,7 +390,7 @@ section FirstOrder
 
 open powerlib.ParametricResonance.BlockAveraging (physJ physLeft physRight expS)
 open powerlib.ParametricResonance.TwoToOne (modReal)
-open powerlib.ParametricResonance.Element (mathieuA₁)
+open powerlib.ParametricResonance.Element (mathieuA₀ mathieuA₁)
 
 /-- The first-order family at `ε` (pump frequency `2ν₀`): the report's parameters with inertia
 `H`, frequency `ω₀`, `K_D = 0`, damping torque coefficient `K_d = 4εHν₀ξ̂` and mean synchronizing
@@ -401,8 +403,8 @@ def famKs (H ω₀ ν₀ dh ηh ε t : ℝ) : ℝ :=
   2 * H / ω₀ * ν₀ ^ 2 * (1 - 2 * ε * dh + ε * ηh * Real.cos (2 * ν₀ * t))
 
 /-- The critical state matrix `A₀c = !![0, 1; −ν₀², 0]` (natural frequency at half the pump
-frequency, no damping). -/
-def critMatrix (ν₀ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; -ν₀ ^ 2, 0]
+frequency, no damping): the undamped Mathieu matrix `Element.mathieuA₀ 0 ν₀`. -/
+abbrev critMatrix (ν₀ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := mathieuA₀ 0 ν₀
 
 /-- The first-order change `A₀' = !![0, 0; 2ν₀²d̂, −2ν₀ξ̂]` (detuning and damping). -/
 def shiftMatrix (ν₀ ξh dh : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
@@ -423,8 +425,8 @@ variable {H ω₀ ν₀ ξh dh ηh : ℝ}
   rw [Params.stateMatrix_eq]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [physJ, modReal, ParametricResonance.NormalForm.pumpRe, critMatrix, shiftMatrix,
-      mathieuA₁, frozen, famParams, famKs, Params.M, Params.D, -Complex.ofReal_mul,
+    simp [physJ, modReal, ParametricResonance.NormalForm.pumpRe, critMatrix, mathieuA₀,
+      shiftMatrix, mathieuA₁, frozen, famParams, famKs, Params.M, Params.D, -Complex.ofReal_mul,
       -Complex.ofReal_pow] <;>
     field_simp <;> ring
 
@@ -448,7 +450,7 @@ variable {H ω₀ ν₀ ξh dh ηh : ℝ}
       fromBlocks (Transform.complexSymm 0 (2 * ν₀ / 2)) 0 0 0 := by
   ext (i | i) (j | j)
   · fin_cases i <;> fin_cases j <;>
-      simp [modalP, modalQ, critMatrix, Transform.complexSymm, Matrix.mul_apply,
+      simp [modalP, modalQ, critMatrix, mathieuA₀, Transform.complexSymm, Matrix.mul_apply,
         Fin.sum_univ_two]
     field_simp
   · exact j.elim0

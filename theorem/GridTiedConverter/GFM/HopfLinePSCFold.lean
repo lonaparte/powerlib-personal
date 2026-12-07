@@ -16,10 +16,9 @@ open powerlib.NormalForm.BogdanovTakens (IsNullPair foldCoeff isNullPair_toEucli
   IsBTChain coeffA)
 
 /-- The tangent `(1, i_s'(δ*))` of the quasi-steady set at the operating point,
-`i_s'(δ) = j E e^{jδ}/(R + jX)`: the right null vector at a fold. -/
-def Model.foldQ (m : Model) : Fin 3 → ℝ :=
-  ![1, m.g.E * (m.g.X * Real.cos m.δ - m.g.R * Real.sin m.δ) / m.g.absSq,
-    m.g.E * (m.g.X * Real.sin m.δ + m.g.R * Real.cos m.δ) / m.g.absSq]
+`i_s'(δ) = j E e^{jδ}/(R + jX)` (`Network.isRateD`, `Network.isRateQ`): the right null vector at
+a fold. -/
+def Model.foldQ (m : Model) : Fin 3 → ℝ := ![1, m.g.isRateD m.δ, m.g.isRateQ m.δ]
 
 /-- The left null vector at a fold, normalised against `Line.PSC.Model.foldQ` by
 `1 − K_p D_line` (`D_line = 2E²RXL/|Z|⁴`, `Line.Network.Dline`):
@@ -73,7 +72,8 @@ evidence on the model. -/
   have hA : m.g.absSq = m.g.R ^ 2 + (m.g.ω0 * m.g.L) ^ 2 := by rw [Network.absSq, hX]
   rw [m.jac_eq hL]
   ext i
-  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, Model.foldQ, hQ, hX] <;>
+  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, Model.foldQ,
+      Network.isRateD, Network.isRateQ, hQ, hX] <;>
     field_simp
   · linear_combination (-(m.g.Kp * m.g.E ^ 2 * m.g.ω0 * m.g.L)) * hcs
   · linear_combination (-(m.g.E * Real.sin m.δ)) * hA
@@ -116,7 +116,8 @@ normalised null pair of the Jacobian at the operating point (`J q = 0`, `pᵀ J 
   refine ⟨m.jac_mulVec_foldQ hL hZ hK, ?_, ?_⟩
   · rw [show m.foldP = (1 - m.g.Kp * m.g.Dline)⁻¹ • m.foldPu from rfl, Matrix.smul_vecMul,
       m.vecMul_foldPu_jac hL hZ hK, smul_zero]
-  · simp only [dotProduct, Fin.sum_univ_three, Model.foldP, Model.foldQ, Pi.smul_apply,
+  · simp only [dotProduct, Fin.sum_univ_three, Model.foldP, Model.foldQ, Network.isRateD,
+      Network.isRateQ, Pi.smul_apply,
       smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.tail_cons, Matrix.head_cons, hX]
     have hDl : m.g.Dline * m.g.absSq ^ 2 = 2 * m.g.E ^ 2 * m.g.R * (m.g.ω0 * m.g.L) * m.g.L := by
@@ -145,7 +146,8 @@ normalised null pair of the Jacobian at the operating point (`J q = 0`, `pᵀ J 
   rw [m.bilinC_field] at v0 v1 v2
   generalize fderiv ℝ (fderiv ℝ m.field) 0 (WithLp.toLp 2 m.foldQ) (WithLp.toLp 2 m.foldQ) = v
     at v0 v1 v2 ⊢
-  simp only [toC, Model.foldQ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+  simp only [toC, Model.foldQ, Network.isRateD, Network.isRateQ, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.head_cons, Matrix.tail_cons] at v0 v1 v2
   have e0 : v 0 = m.g.Kp * m.g.qssPower m.δ +
       m.g.Kp * m.g.E * Real.sin m.δ * (2 * (m.g.E * (m.g.X * Real.cos m.δ -
@@ -305,7 +307,7 @@ every angle; the first row is `K_p D_line = 1`). Static evidence on the model. -
   rw [m.jac_eq hL]
   ext i
   fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, Model.btChain,
-    Model.foldQ, hX] <;> field_simp
+    Model.foldQ, Network.isRateD, Network.isRateQ, hX] <;> field_simp
   · linear_combination (2 * m.g.Kp * m.g.E ^ 2 * m.g.L ^ 2 * m.g.R * m.g.ω0) * hcs -
       m.g.Kp * hDl + m.g.absSq ^ 2 * hD
   · linear_combination (m.g.E * m.g.R * Real.sin m.δ - m.g.E * m.g.L * m.g.ω0 * Real.cos m.δ) *

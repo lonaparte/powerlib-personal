@@ -25,7 +25,8 @@ Ch. 4 §3 remarks); the flatness of `q̇ = c p`, `ṗ = σ u` (the two endpoint 
 moments of `ṗ`).
 
 Results.
-* `columnsCLM_momentum`, `leftInverse_momentum` (the noise map of `(0, σ)` and its left inverse).
+* `columnsCLM_momentum` (the noise map of `(0, σ)`; its left inverse is
+  `LDP.exists_leftInverse_columnsCLM_single`).
 * `controlQuasiPotential_le_controlAction_planar` (**regularisation keeping both endpoints**):
   for `w = ∫ u`, `u` square integrable, `V(x_A, x(T)) ≤ ½ ∫₀ᵀ u²`, `x = solMap w`.
 * `controlQuasiPotential_le_fwRate_planar`: `V(x_A, φ(T)) ≤ J_T(φ)` for every path `φ`.
@@ -342,16 +343,6 @@ endpoint of `x = solMap w` is at most `½ ∫₀ᵀ u²`. -/
         rw [ENNReal.ofReal_add (by rw [hcau]; positivity) hη.le, hηdef,
           ENNReal.ofReal_coe_nnreal]
 
-/-- The noise row is recovered from the column `(0, σ)`: `L x = x₁/σ`. -/
-@[tmio T, powerlib_foundation] theorem leftInverse_momentum {σ : ℝ} (hσ : σ ≠ 0) :
-    ∃ L : (Fin 2 → ℝ) →L[ℝ] Fin 1 → ℝ,
-      ∀ v, L (columnsCLM (fun _ : Fin 1 => ![(0 : ℝ), σ]) v) = v := by
-  refine ⟨ContinuousLinearMap.pi fun _ => σ⁻¹ • ContinuousLinearMap.proj 1, fun v => ?_⟩
-  ext j
-  fin_cases j
-  simp [columnsCLM_momentum]
-  field_simp
-
 /-- **The controlled quasi-potential is below the rate** (planar mechanical system, noise in the
 momentum row): `V(x_A, φ(T)) ≤ J_T(φ)` for every path `φ` on `[0, T]`. -/
 @[tmio T, powerlib_foundation] theorem controlQuasiPotential_le_fwRate_planar {K : ℝ≥0}
@@ -380,7 +371,8 @@ endpoints. -/
       controlQuasiPotential b (fun _ (_ : Fin 1) => ![0, σ]) xA x := by
   refine le_antisymm ?_ (le_iInf fun T => le_iInf fun φ => le_iInf fun hφ => by
     subst hφ; exact controlQuasiPotential_le_fwRate_planar hb hb0 hσ xA φ)
-  obtain ⟨L, hL⟩ := leftInverse_momentum hσ
+  obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := ![(0 : ℝ), σ]) (i := 1)
+    (by simpa using hσ)
   unfold controlQuasiPotential
   refine le_iInf fun T' => le_iInf fun φ => le_iInf fun u => le_iInf fun hadm => ?_
   obtain ⟨hT, h0, hTx, hc, hφ, hu⟩ := hadm

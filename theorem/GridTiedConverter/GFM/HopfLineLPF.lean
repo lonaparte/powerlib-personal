@@ -51,8 +51,10 @@ Results.
 * `Line.VSMLPF.Model.exists_charpoly_factor_of_hopfAt` (the factorization
   `(s² + ω²)(s³ + a₄ s² + (a₃ − ω²) s + (a₂ − a₄ ω²))`),
   `Line.VSMLPF.Model.freq_eqs_of_isCriticalPair` (a critical pair puts `iω` on the quintic),
-  `Line.VSMLPF.Model.exists_isCriticalPair_of_hopfAt` (`ℓ₁` is defined at every Hopf point),
-  `Line.VSMLPF.Model.sign_firstLyapunov_eq_of_hopfAt` (its sign does not depend on the pair).
+  `Line.VSMLPF.Model.sign_firstLyapunov_eq_of_hopfAt` (the sign of `ℓ₁` does not depend on the
+  pair; a pair exists at every Hopf point of a balanced physical model,
+  `Line.VSMLPF.Model.isCriticalPair_crit` of
+  `theorem/GridTiedConverter/GFM/HopfLineLPFAngle.lean`).
 * Witnesses at zero load: `Line.VSMLPF.hopfWitnessSup` (`E = V = R = L = ω₀ = 1`, `M = 7/50`,
   `D = 21/50`, `ω_c = 7`; `Line.VSMLPF.hopfWitnessSup_isCriticalPair`,
   `Line.VSMLPF.hopfWitnessSup_firstLyapunov`: `ℓ₁ = −14341/14450`) and `Line.VSMLPF.hopfWitness`
@@ -256,19 +258,6 @@ def Model.HopfAt (m : Model) (ω : ℝ) : Prop :=
       linear_combination him
     exact (mul_eq_zero.mp h).resolve_left hω.ne'
   · linear_combination hre
-
-/-- **`ℓ₁` is defined at every Hopf point**: a balanced physical model with a Hopf point of its
-quintic at `ω` has a critical pair at `ω`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem Model.exists_isCriticalPair_of_hopfAt (m : Model)
-    (hp : Meets m .physical) (hb : Meets m .balanced) {ω : ℝ} (h : m.HopfAt ω) :
-    ∃ q p : Fin 5 → ℂ, IsCriticalPair m.field 0 ω q p := by
-  obtain ⟨r, hchar, hr⟩ := m.exists_charpoly_factor_of_hopfAt h
-  obtain ⟨q, p, hc⟩ := Dynamics.CenterManifold.exists_isCritical_of_charpoly h.1 hchar hr
-  have heq : m.field 0 = 0 := by
-    have h' := (m.field_point_eq_zero_iff hp.2.1.ne' hp.2.2.2.ne' hp.1.L.ne'
-      hp.1.absSq_pos.ne').mpr hb
-    simpa [Model.field] using h'
-  exact ⟨q, p, heq, h.1, hc.right, hc.left, hc.normalized⟩
 
 /-- **The sign of `ℓ₁` is a property of the model**: at a Hopf point of the quintic all critical
 pairs at `ω` give first Lyapunov coefficients of the same sign. Static evidence on the model. -/

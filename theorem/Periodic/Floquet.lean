@@ -13,7 +13,7 @@ Scope.
   complex spectrum is the set of Floquet multipliers.
 * Only the sufficient direction is proved (no converse, no instability statement);
   `FloquetUnstable A T` names the opposite situation (some Floquet multiplier strictly outside
-  the unit circle).
+  the unit circle), which excludes a Schur-stable monodromy.
 
 Source: work-sync theory/T-harmonic-linearization.md §1.6 (`|ρ_i| < 1` stability criterion);
 projects/basin-guard/notes/concepts/guard-object.md §3 (`max |μ_i| = 1` as the threshold).
@@ -24,6 +24,8 @@ Results.
   `‖Φ(t, s)‖ ≤ K e^{-β (t - s)}` for **all** `s ≤ t` (uniform in the initial time).
 * `trajectory_decay_of_spectralRadius_lt_one` — the same bound for every forward solution,
   `‖x(t)‖ ≤ K e^{-β (t - s)} ‖x(s)‖`.
+* `FloquetUnstable`, `not_schurStable_of_floquetUnstable` — a Floquet multiplier outside the unit
+  circle excludes a Schur-stable monodromy.
 
 The contractive power `‖M^m‖ < 1` is LeanForControl's
 `exists_pow_norm_lt_one_of_spectralRadius_lt_one` (Gelfand's formula), applied to the
@@ -146,5 +148,15 @@ exponentially, uniformly in the initial time. -/
 def FloquetUnstable {X : Type*} [Fintype X] [DecidableEq X] (A : ℝ → Matrix X X ℝ) (T : ℝ) :
     Prop :=
   ∃ ρ ∈ spectrum ℂ ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ)), 1 < ‖ρ‖
+
+/-- A Floquet multiplier outside the unit circle excludes Schur stability: it is an eigenvalue of
+the complexified monodromy matrix. -/
+@[tmio T, powerlib_foundation] theorem not_schurStable_of_floquetUnstable
+    {n : ℕ} {B : ℝ → Matrix (Fin n) (Fin n) ℝ} {τ : ℝ} (h : FloquetUnstable B τ) :
+    ¬ LTI.SchurStable (monodromy B τ 0) := by
+  intro hs
+  obtain ⟨ρ, hρ, h1⟩ := h
+  obtain ⟨v, hv, hMv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp hρ
+  exact absurd (hs ρ v hv hMv) (not_lt.mpr h1.le)
 
 end powerlib.Periodic

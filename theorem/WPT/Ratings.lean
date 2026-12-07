@@ -48,7 +48,9 @@ analysis of resonant converters) with the switch current ratings of the bridges;
 Results.
 * `ratedRadius₁` (`ρ₁⋆ = min(ρ₁, |ωM| J₂)`), `ratedRadius₂` (`ρ₂⋆ = min(ρ₂, |ωM| J₁)`).
 * `reachable_current_rated_iff` (with current ratings the reachable currents of the lossless
-  resonant link are exactly the bidisk `‖I₁‖ ≤ min(ρ₂/|ωM|, J₁)`, `‖I₂‖ ≤ min(ρ₁/|ωM|, J₂)`).
+  resonant link are exactly the bidisk `‖I₁‖ ≤ min(ρ₂/|ωM|, J₁)`, `‖I₂‖ ≤ min(ρ₁/|ωM|, J₂)`;
+  capacitor voltage ratings are the current ratings `J_k = |ω| V_Ck/S_k` of
+  `CurrentLimits.capacitorRating_iff`).
 * `ratings_iff_ratedRadius` (at an operating point of the lossless resonant link:
   `‖V₁‖ ≤ ρ₁ ∧ ‖V₂‖ ≤ ρ₂ ∧ ‖I₁‖ ≤ J₁ ∧ ‖I₂‖ ≤ J₂ ↔ ‖V₁‖ ≤ ρ₁⋆ ∧ ‖V₂‖ ≤ ρ₂⋆`), `exists_rated_iff`
   (for every further condition `C` on the operating point, the operating points admissible under

@@ -24,9 +24,9 @@ mean stiffness `(ν² − κ²)/2` is negative: the small-signal verdict is a fa
 stabilization, the mechanism of Kapitza's inverted pendulum). The effect lies outside first-order
 averaging: for fixed stiffness levels with negative mean, no fast switching is uniformly stable
 (`not_uniform_fast_decay`); classically (not formalized here) the stabilizing correction is of
-second order in the modulation and appears at a finite period. The opposite case does not exist for the damping: a negative damping `c < 0` is
-unstable at every level, for every stiffness modulation and every period, because
-`det M = e^{−2cT} > 1` (`negative_damping_unstable`).
+second order in the modulation and appears at a finite period. The opposite case does not exist
+for the damping: a negative damping `c < 0` is unstable at every level, for every stiffness
+modulation and every period, because `det M = e^{−2cT} > 1` (`negative_damping_unstable`).
 
 Scope.
 * The scalar equation in the state `(x, ẋ) ∈ ℝ²` with state matrices `B_i = oscMatrix c k_i`
@@ -40,7 +40,8 @@ Scope.
   `Averaging.switched_sample`). The Meissner equation of
   `theorem/ParametricResonance/Meissner.lean` is the case `k_{1,2} = ω₀²(1 ± ε)` with both halves
   oscillatory; here one half is hyperbolic and the mean stiffness may be negative, which the
-  Meissner parametrization (`ω₀² ≥ 0`) cannot express.
+  Meissner parametrization (`ω₀² ≥ 0`) cannot express. Both are the duty-`1/2` two-level
+  monodromy `DutyCycle.dutyMonodromy` of `theorem/ParametricResonance/Meissner.lean`.
 * Small-signal (level L3) verdicts are LeanForControl's `LinearSystems.IsHurwitz` of the averaged
   matrix `Averaging.avgMatrix (1/2) B₁ B₂` and of the frozen matrices; Floquet (level L1)
   verdicts are `LTI.SchurStable` of the monodromy matrix and multipliers outside the unit circle.
@@ -52,7 +53,8 @@ Source: P. L. Kapitza, "Dynamic stability of a pendulum with an oscillating poin
 with a vibrating suspension, piecewise-constant acceleration: the period map is the product of a
 hyperbolic and an elliptic rotation, stable iff `|tr| < 2`); the reduction `x = e^{−ct} y` and the
 rotation `R` of `theorem/ParametricResonance/Meissner.lean`; the two-state boundary of
-`theorem/Periodic/TwoStateBoundary.lean`; the switched-system and averaging results of
+`theorem/Periodic/TwoStateBoundary.lean` (`Periodic.reduced_boundary`); the switched-system and
+averaging results of
 `theorem/Averaging/StateSpaceAveraging.lean` and `theorem/Averaging/SwitchedStability.lean`.
 
 Results.
@@ -60,13 +62,14 @@ Results.
   `e^{tA} = e^{−at}(cosh(wt) I + (sinh(wt)/w) B)` (the hyperbolic counterpart of
   `LTI.exp_smul_of_sq_eq`); `hyp`, `exp_oscMatrix_hyp` — `e^{hA} = e^{−ch} S H(κ, κh) S⁻¹` for
   `A = oscMatrix c k`, `κ² = c² − k`.
-* `kapitzaMonodromy`, `kapitzaMonodromy_eq_exp` — `M = e^{(T/2)B₂} e^{(T/2)B₁}`, the period map
-  `Averaging.periodMap (1/2) T B₁ B₂`; `kapitzaMonodromy_eq`, `trace_hyp_mul_rot` —
-  `M = e^{−cT} S (H(κ, η) R(ν, θ)) S⁻¹` and `tr(H R) = kapitzaTrace ν κ T`;
+* `kapitzaMonodromy`, `kapitzaMonodromy_eq_exp` — `M = e^{(T/2)B₂} e^{(T/2)B₁}`, the duty-`1/2`
+  two-level monodromy `DutyCycle.dutyMonodromy c k₁ k₂ (1/2) T`; `kapitzaMonodromy_eq`,
+  `trace_hyp_mul_rot` — `M = e^{−cT} S (H(κ, η) R(ν, θ)) S⁻¹` and `tr(H R) = kapitzaTrace ν κ T`;
   `det_kapitzaMonodromy` — `det M = e^{−2cT}` for all stiffness levels;
   `trace_kapitzaMonodromy` — `tr M = e^{−cT} τ`.
 * `floquetUnstable_iff` — `c ≥ 0`: a multiplier outside the unit circle iff `2 cosh(cT) < |τ|`;
-  `schurStable_iff` — `c > 0`: Schur stability iff `|τ| < 2 cosh(cT)`;
+  `schurStable_iff` — `c > 0`: Schur stability iff `|τ| < 2 cosh(cT)` (instances of
+  `Periodic.reduced_boundary`);
   `undamped_norm_eq_one` — `c = 0`, `|τ| < 2`: every multiplier is non-real with `|μ| = 1`.
 * `kapitzaTrace_half_turn` — `T = π/ν`: `τ = (κ/ν − ν/κ) sinh(κπ/(2ν))`; `exists_window` — there is
   `r₀ ∈ (1, 2)` with `(r₀ − 1/r₀) sinh(r₀π/2) = 2` such that for `0 < ν ≤ κ`: `|τ| < 2` iff
@@ -178,12 +181,11 @@ section Monodromy
 variable {c k₁ k₂ T ν κ : ℝ}
 
 /-- The monodromy matrix of `ẍ + 2c ẋ + k(t) x = 0` with the two-level stiffness `k = k₁` on the
-first and `k = k₂` on the second half of every period `T`: the period map
-`Averaging.periodMap (1/2) T B₁ B₂` of the two-topology switched system with duty ratio `1/2`,
-`B_i = oscMatrix c k_i`. -/
+first and `k = k₂` on the second half of every period `T`: the two-level monodromy
+`DutyCycle.dutyMonodromy` at duty ratio `1/2`, the period map `Averaging.periodMap (1/2) T B₁ B₂`
+of the two-topology switched system, `B_i = oscMatrix c k_i`. -/
 def kapitzaMonodromy (c k₁ k₂ T : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  open scoped Matrix.Norms.Operator in
-  Averaging.periodMap (1 / 2) T (oscMatrix c k₁) (oscMatrix c k₂)
+  DutyCycle.dutyMonodromy c k₁ k₂ (1 / 2) T
 
 /-- The reduced trace `2 cos θ cosh η + (κ/ν − ν/κ) sin θ sinh η`, `θ = νT/2`, `η = κT/2`, of one
 oscillatory half period (frequency `ν`) followed by one hyperbolic half period (rate `κ`). -/
@@ -195,9 +197,8 @@ def kapitzaTrace (ν κ T : ℝ) : ℝ :=
 @[tmio T, powerlib_foundation] theorem kapitzaMonodromy_eq_exp (c k₁ k₂ T : ℝ) :
     kapitzaMonodromy c k₁ k₂ T = NormedSpace.exp ((T / 2) • oscMatrix c k₂) *
       NormedSpace.exp ((T / 2) • oscMatrix c k₁) := by
-  show NormedSpace.exp (((1 - 1 / 2 : ℝ) * T) • oscMatrix c k₂) *
-    NormedSpace.exp (((1 / 2 : ℝ) * T) • oscMatrix c k₁) = _
-  rw [show (1 - 1 / 2 : ℝ) * T = T / 2 by ring, show (1 / 2 : ℝ) * T = T / 2 by ring]
+  rw [kapitzaMonodromy, DutyCycle.dutyMonodromy_eq_exp,
+    show (1 - 1 / 2 : ℝ) * T = T / 2 by ring, show (1 / 2 : ℝ) * T = T / 2 by ring]
 
 /-- `M = e^{−cT} S (H(κ, η) R(ν, θ)) S⁻¹`, `θ = νT/2`, `η = κT/2`, for an oscillatory first half
 (`ν² = k₁ − c²`) and a hyperbolic second half (`κ² = c² − k₂`). -/
@@ -221,13 +222,10 @@ def kapitzaTrace (ν κ T : ℝ) : ℝ :=
   field_simp
   ring
 
-/-- `det M = e^{−2cT}` for every pair of stiffness levels (Liouville's formula for the two
-half-period exponentials, `Periodic.det_exp_smul`). -/
+/-- `det M = e^{−2cT}` for every pair of stiffness levels (`DutyCycle.det_dutyMonodromy`). -/
 @[tmio T, powerlib_foundation] theorem det_kapitzaMonodromy (c k₁ k₂ T : ℝ) :
-    (kapitzaMonodromy c k₁ k₂ T).det = Real.exp (-(2 * c) * T) := by
-  rw [kapitzaMonodromy_eq_exp, Matrix.det_mul, Periodic.det_exp_smul, Periodic.det_exp_smul,
-    Periodic.trace_oscMatrix, Periodic.trace_oscMatrix, ← Real.exp_add]
-  ring_nf
+    (kapitzaMonodromy c k₁ k₂ T).det = Real.exp (-(2 * c) * T) :=
+  DutyCycle.det_dutyMonodromy _ _ _ _ _
 
 /-- `tr M = e^{−cT} τ`, `τ = kapitzaTrace ν κ T`. -/
 @[tmio T, powerlib_foundation] theorem trace_kapitzaMonodromy (hν : ν ^ 2 = k₁ - c ^ 2)
@@ -237,38 +235,21 @@ half-period exponentials, `Periodic.det_exp_smul`). -/
     ← Matrix.mul_assoc, shear_neg_mul_shear, Matrix.one_mul, trace_hyp_mul_rot h₁ h₂]
 
 /-- **The exact boundary.** For `c ≥ 0` the two-level system is Floquet unstable (a multiplier
-outside the unit circle) iff `2 cosh(cT) < |τ|`. -/
+outside the unit circle) iff `2 cosh(cT) < |τ|` (`Periodic.reduced_boundary`). -/
 @[tmio T, powerlib_foundation] theorem floquetUnstable_iff (hν : ν ^ 2 = k₁ - c ^ 2)
     (hκ : κ ^ 2 = c ^ 2 - k₂) (h₁ : ν ≠ 0) (h₂ : κ ≠ 0) (hc : 0 ≤ c) (hT : 0 < T) :
     (∃ μ ∈ spectrum ℂ ((kapitzaMonodromy c k₁ k₂ T).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔
-      2 * Real.cosh (c * T) < |kapitzaTrace ν κ T| := by
-  have hdet := det_kapitzaMonodromy c k₁ k₂ T
-  have h0 : 0 < (kapitzaMonodromy c k₁ k₂ T).det := by rw [hdet]; positivity
-  have h1 : (kapitzaMonodromy c k₁ k₂ T).det ≤ 1 := by
-    rw [hdet, Real.exp_le_one_iff]; nlinarith
-  have e : 1 + Real.exp (-(2 * c) * T) = Real.exp (-(c * T)) * (2 * Real.cosh (c * T)) := by
-    rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero, mul_add, ← Real.exp_add, ← Real.exp_add,
-      show -(c * T) + c * T = 0 by ring, show -(c * T) + -(c * T) = -(2 * c) * T by ring,
-      Real.exp_zero]
-  rw [Periodic.exists_one_lt_norm_iff h0 h1, hdet, trace_kapitzaMonodromy hν hκ h₁ h₂,
-    abs_mul, abs_of_pos (Real.exp_pos _), e]
-  exact mul_lt_mul_iff_right₀ (Real.exp_pos _)
+      2 * Real.cosh (c * T) < |kapitzaTrace ν κ T| :=
+  (Periodic.reduced_boundary (det_kapitzaMonodromy c k₁ k₂ T)
+    (trace_kapitzaMonodromy hν hκ h₁ h₂)).1 (mul_nonneg hc hT.le)
 
 /-- For `c > 0`: every multiplier lies strictly inside the unit circle iff `|τ| < 2 cosh(cT)`. -/
 @[tmio T, powerlib_foundation] theorem schurStable_iff (hν : ν ^ 2 = k₁ - c ^ 2)
     (hκ : κ ^ 2 = c ^ 2 - k₂) (h₁ : ν ≠ 0) (h₂ : κ ≠ 0) (hc : 0 < c) (hT : 0 < T) :
     LTI.SchurStable (kapitzaMonodromy c k₁ k₂ T) ↔
-      |kapitzaTrace ν κ T| < 2 * Real.cosh (c * T) := by
-  have hdet := det_kapitzaMonodromy c k₁ k₂ T
-  have h1 : (kapitzaMonodromy c k₁ k₂ T).det < 1 := by
-    rw [hdet, Real.exp_lt_one_iff]; nlinarith
-  have e : 1 + Real.exp (-(2 * c) * T) = Real.exp (-(c * T)) * (2 * Real.cosh (c * T)) := by
-    rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero, mul_add, ← Real.exp_add, ← Real.exp_add,
-      show -(c * T) + c * T = 0 by ring, show -(c * T) + -(c * T) = -(2 * c) * T by ring,
-      Real.exp_zero]
-  rw [Periodic.schurStable_iff_abs_trace_lt h1, hdet, trace_kapitzaMonodromy hν hκ h₁ h₂,
-    abs_mul, abs_of_pos (Real.exp_pos _), e]
-  exact mul_lt_mul_iff_right₀ (Real.exp_pos _)
+      |kapitzaTrace ν κ T| < 2 * Real.cosh (c * T) :=
+  (Periodic.reduced_boundary (det_kapitzaMonodromy c k₁ k₂ T)
+    (trace_kapitzaMonodromy hν hκ h₁ h₂)).2.1 (mul_pos hc hT)
 
 /-- **Undamped neutral stability.** For `c = 0` (`ν² = k₁`, `κ² = −k₂`) and `|τ| < 2`, every
 multiplier is non-real and lies on the unit circle (`det M = 1`). -/

@@ -55,8 +55,8 @@ namespace powerlib.GFM.DCLink
 namespace VSMDC
 open Complex Polynomial Filter Matrix
 open powerlib.Dynamics (State)
-open powerlib.Dynamics.HopfCycle (augField xpart mpart xin emu xin_apply_castSucc
-  emu_apply_castSucc)
+open powerlib.Dynamics (xpart mpart xin emu xin_apply_castSucc emu_apply_castSucc)
+open powerlib.Dynamics.HopfCycle (augField hasDerivAt_fderiv_of_eq_add_smul)
 open powerlib.NormalForm.LyapunovCoefficient
 open powerlib.Dynamics.CenterManifold (critπ critι critι_apply critπ_apply0 critπ_apply1 reV_apply
   imV_apply)
@@ -100,11 +100,8 @@ def hopfDampJac : Matrix (Fin 4) (Fin 4) ℝ :=
 /-- **Transversality data**: `μ ↦ D_z F(0, μ)` is affine with slope `toEuclideanCLM (∂J/∂D)`. -/
 @[tmio M, powerlib_domain] theorem hasDerivAt_fderiv_hopfDampFamily :
     HasDerivAt (fun μ => fderiv ℝ (fun z => hopfDampFamily M D C A Is Kp Ki z μ) 0)
-      (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) (hopfDampJac M)) 0 := by
-  simp only [fderiv_hopfDampFamily]
-  simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
-    (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) (hopfDampJac M))).const_add
-    (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) (hopfJac M D C A Is Kp Ki))
+      (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) (hopfDampJac M)) 0 :=
+  hasDerivAt_fderiv_of_eq_add_smul (fderiv_hopfDampFamily M D C A Is Kp Ki)
 
 /-- The augmented field of the family is analytic on `V = 1 + z₂ > 0`. -/
 @[tmio M, powerlib_domain] private theorem contDiffAt_augField_hopfDampFamily

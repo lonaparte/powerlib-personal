@@ -47,7 +47,9 @@ Static (the model):
   `Dissipative`).
 * The profile component (`proj_field`, `norm_projRem_le`): `ż = (j(ω₀ + ηω) + α(1 − |z|)) z + g`
   with `|g| ≤ (1 + |z|) h(√V)`, `h(0) = 0`.
-* The stability condition: `angleGain_re`; `dissipative_of_bounds` (a sharp form of (29)): with
+* The stability condition: `angleGain_re`; `ConnectivityBound` (`λ` bounds the Laplacian form
+  from below on the mean-free part), `Condition1` ((29)); `dissipative_of_bounds` (a sharp form of
+  (29)): with
   symmetric weights, a connectivity bound `λ` and `Re K^θ_k ≤ ρ` the coupling is dissipative at the
   rate `λγ − ρ`, `γ = |∑ₖ s_k|²/(N‖s‖²)`; `normSq_sum_profile_ge` and `dissipative_of_condition`
   (Condition 1 — angles within `[0, π/2]`, (29) — gives a rate `μ` with `ημ > α`).
@@ -156,6 +158,21 @@ def syncError (θ : ι → ℝ) (v : ι → ℂ) : ℝ := ∑ k, ‖m.err θ v k
 def Dissipative (θ : ι → ℝ) (μ : ℝ) : Prop :=
   ∀ u : ι → ℂ, ∑ k, conj (m.profile θ k) * u k = 0 →
     ∑ k, (conj (u k) * (m.angleGain θ k * u k - m.lap u k)).re ≤ -μ * ∑ k, ‖u k‖ ^ 2
+
+/-- The connectivity bound `λ` of the weights: `λ Σ_k (x_k − x̄)² ≤ ½ Σ_{j,k} w_jk (x_j − x_k)²`
+for every real `x`, `x̄` the mean (for symmetric weights, `λ` below the algebraic connectivity of
+the graph Laplacian). -/
+def ConnectivityBound (lam : ℝ) : Prop :=
+  ∀ x : ι → ℝ, lam * ∑ k, (x k - (∑ j, x j) / Fintype.card ι) ^ 2 ≤
+    (∑ j, ∑ k, m.w j k * (x j - x k) ^ 2) / 2
+
+/-- Colombino et al. Condition 1, (29), at the angle set-points `θ`, the magnitude bounds
+`v_min ≤ v*_k ≤ v_max` and the connectivity bound `λ`: for every unit `k`,
+`Σ_j w_jk (1 − (v*_j/v*_k) cos(θ_j − θ_k)) + α/η < (v_min²/v_max²) λ/2` (the sum is
+`Re K^θ_k`, `angleGain_re`). -/
+def Condition1 (θ : ι → ℝ) (vmin vmax lam : ℝ) : Prop :=
+  ∀ k, ∑ j, m.w j k * (1 - m.vstar j / m.vstar k * Real.cos (θ j - θ k)) + m.α / m.η <
+    vmin ^ 2 / vmax ^ 2 * lam / 2
 
 variable {m}
 
@@ -677,9 +694,7 @@ algebraic connectivity (`λ ∑ₖ (x_k − x̄)² ≤ ½ ∑ⱼ ∑ₖ w_{jk}(x
 Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem dissipative_of_bounds [Nonempty ι] (hv : ∀ k, 0 < m.vstar k)
     (hw : ∀ j k, m.w j k = m.w k j) {θ : ι → ℝ} {lam ρ : ℝ} (hlam0 : 0 ≤ lam)
-    (hlam : ∀ x : ι → ℝ, lam * ∑ k, (x k - (∑ j, x j) / Fintype.card ι) ^ 2 ≤
-      (∑ j, ∑ k, m.w j k * (x j - x k) ^ 2) / 2)
-    (hρ : ∀ k, (m.angleGain θ k).re ≤ ρ) :
+    (hlam : m.ConnectivityBound lam) (hρ : ∀ k, (m.angleGain θ k).re ≤ ρ) :
     m.Dissipative θ (lam * ‖∑ k, m.profile θ k‖ ^ 2 / (Fintype.card ι * m.mass) - ρ) := by
   intro u hu
   have hmp := mass_pos hv
@@ -823,11 +838,8 @@ is dissipative at a rate `μ` with `ημ > α` (`dissipative_of_bounds` with
     (hv : ∀ k, 0 < m.vstar k) (hw : ∀ j k, m.w j k = m.w k j) {θ : ι → ℝ} (r : ι)
     (hθ : ∀ k, 0 ≤ θ k - θ r ∧ θ k - θ r ≤ Real.pi / 2) {vmin vmax lam : ℝ}
     (hmin : ∀ k, vmin ≤ m.vstar k) (hmax : ∀ k, m.vstar k ≤ vmax) (h0 : 0 < vmin)
-    (hlam0 : 0 ≤ lam)
-    (hlam : ∀ x : ι → ℝ, lam * ∑ k, (x k - (∑ j, x j) / Fintype.card ι) ^ 2 ≤
-      (∑ j, ∑ k, m.w j k * (x j - x k) ^ 2) / 2) (hη : 0 < m.η)
-    (hcond : ∀ k, ∑ j, m.w j k * (1 - m.vstar j / m.vstar k * Real.cos (θ j - θ k)) +
-      m.α / m.η < vmin ^ 2 / vmax ^ 2 * lam / 2) :
+    (hlam0 : 0 ≤ lam) (hlam : m.ConnectivityBound lam) (hη : 0 < m.η)
+    (hcond : m.Condition1 θ vmin vmax lam) :
     ∃ μ, m.α < m.η * μ ∧ m.Dissipative θ μ := by
   obtain ⟨k₀, -, hk₀⟩ := Finset.exists_max_image Finset.univ (fun k => (m.angleGain θ k).re)
     Finset.univ_nonempty
@@ -878,12 +890,8 @@ every magnitude bounds `v_min ≤ 1`, `v_max ≥ 2`: the unit with the larger se
     {η α : ℝ} (hη : 0 < η) (hα : 0 ≤ α) (θ : Fin 2 → ℝ) {vmin vmax lam : ℝ}
     (hmin : ∀ k, vmin ≤ (twoUnequal κ η α ω0 p q).vstar k)
     (hmax : ∀ k, (twoUnequal κ η α ω0 p q).vstar k ≤ vmax) (h0 : 0 < vmin)
-    (hlam : ∀ x : Fin 2 → ℝ, lam * ∑ k, (x k - (∑ j, x j) / Fintype.card (Fin 2)) ^ 2 ≤
-      (∑ j, ∑ k, (twoUnequal κ η α ω0 p q).w j k * (x j - x k) ^ 2) / 2) :
-    ¬ ∀ k, ∑ j, (twoUnequal κ η α ω0 p q).w j k *
-        (1 - (twoUnequal κ η α ω0 p q).vstar j / (twoUnequal κ η α ω0 p q).vstar k *
-          Real.cos (θ j - θ k)) + (twoUnequal κ η α ω0 p q).α / (twoUnequal κ η α ω0 p q).η <
-      vmin ^ 2 / vmax ^ 2 * lam / 2 := by
+    (hlam : (twoUnequal κ η α ω0 p q).ConnectivityBound lam) :
+    ¬ (twoUnequal κ η α ω0 p q).Condition1 θ vmin vmax lam := by
   intro h
   have h1 := h 1
   have hm0 := hmin 0
@@ -1185,11 +1193,8 @@ Implementation evidence: trajectory level. -/
     (hv : ∀ k, 0 < m.vstar k) (hw : ∀ j k, m.w j k = m.w k j) {θ : ι → ℝ}
     (hpf : m.PowerFlow θ) (r : ι) (hθ : ∀ k, 0 ≤ θ k - θ r ∧ θ k - θ r ≤ Real.pi / 2)
     {vmin vmax lam : ℝ} (hmin : ∀ k, vmin ≤ m.vstar k) (hmax : ∀ k, m.vstar k ≤ vmax)
-    (h0 : 0 < vmin) (hlam0 : 0 ≤ lam)
-    (hlam : ∀ x : ι → ℝ, lam * ∑ k, (x k - (∑ j, x j) / Fintype.card ι) ^ 2 ≤
-      (∑ j, ∑ k, m.w j k * (x j - x k) ^ 2) / 2) (hη : 0 < m.η) (hα : 0 < m.α)
-    (hcond : ∀ k, ∑ j, m.w j k * (1 - m.vstar j / m.vstar k * Real.cos (θ j - θ k)) +
-      m.α / m.η < vmin ^ 2 / vmax ^ 2 * lam / 2)
+    (h0 : 0 < vmin) (hlam0 : 0 ≤ lam) (hlam : m.ConnectivityBound lam) (hη : 0 < m.η)
+    (hα : 0 < m.α) (hcond : m.Condition1 θ vmin vmax lam)
     {X : ℝ → ι → ℂ} (hX : ∀ t, HasDerivAt X (m.field (X t)) t) :
     Tendsto X atTop (𝓝 0) ∨ (Tendsto (fun t => m.syncError θ (X t)) atTop (𝓝 0) ∧
       ∀ k, Tendsto (fun t => ‖X t k‖) atTop (𝓝 (m.vstar k))) := by

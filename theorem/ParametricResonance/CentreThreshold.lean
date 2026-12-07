@@ -16,10 +16,12 @@ derivative is at least `cos v − ε v' − √q y cosh x · x'` (`v = πε/y²`
 of `ν₁ν₂` and `ν₁ + ν₂` with `ε` only helps, and on `ξ, ε ≤ 1/4` the bound is positive. Hence the
 instability set in `ε` is an up-set, the threshold
 `ε_c(ξ) = inf {ε ∈ [0, 1 − ξ²) : unstable}` is the unique zero of the criterion in the small-depth
-range (intermediate value theorem), the centre is Floquet unstable iff `ε > ε_c(ξ)`, Schur stable
-iff `ε < ε_c(ξ)`, and has the multiplier `−1` at `ε = ε_c(ξ)`. The cone statement
-`SquareWave.centre_threshold_ratio` becomes the limit `ε_c(ξ)/ξ → π` as `ξ → 0⁺`, and the band of
-`SquareWave.centre_band` evaluated at the threshold bounds `ε_c(ξ)` at finite `ξ`.
+range (intermediate value theorem), and the band of `SquareWave.centre_band` evaluated at the
+threshold bounds `ε_c(ξ)` at finite `ξ`. That the centre is Floquet unstable iff `ε > ε_c(ξ)`,
+Schur stable iff `ε < ε_c(ξ)`, with the multiplier `−1` at `ε = ε_c(ξ)`, and the limit
+`ε_c(ξ)/ξ → π` as `ξ → 0⁺`, are the duty-`1/2` cases of the duty-cycle threshold
+(`DutyCycleThresholdExplicit.centre_unstable_iff_threshold_explicit`, with explicit constants, and
+`DutyCycleThresholdExplicit.tendsto_centreThreshold_div`).
 
 Scope.
 * The scalar oscillator in the state `(x, ẋ)` with the square-wave stiffness of
@@ -28,23 +30,20 @@ Scope.
   centre-following period `T = 2π/(ν₁ + ν₂)`. Floquet instability: a multiplier of modulus `> 1`;
   stability: `LTI.SchurStable`.
 * `centreProd`, `centreSum`, `centreGap`, `centreThreshold` are real-valued functions of
-  `(ξ, ε)` (normalized, independent of `ω₀`). The monotonicity, the threshold characterization and
-  the band hold for small parameters (existential bounds `δ`, `ε₁`, `ξ₁`; internally
-  `ξ, ε ≤ 1/4`; the explicit threshold constants `ε₁ = 1/(40π)`, `ξ₁ = 1/(125π²)` are
-  `DutyCycleThresholdExplicit.centre_unstable_iff_threshold_explicit`); no claim is made at large
+  `(ξ, ε)` (normalized, independent of `ω₀`). The monotonicity and the band hold for small
+  parameters (existential bounds `δ`, `ξ₁`; internally `ξ, ε ≤ 1/4`); no claim is made at large
   depth or damping.
 * Generic mathematics; no model family.
 
 Source: the exact centre criterion `Meissner.centre_threshold_iff` and its stable mirror
 `SquareWave.centre_schurStable_iff`; the cone `SquareWave.centre_threshold_ratio` and the band
-`SquareWave.centre_band` of `theorem/ParametricResonance/SquareWaveAveraging.lean`; the boundary
-multiplier `Meissner.neg_one_mem_spectrum_iff`; Mathlib's `strictMonoOn_of_deriv_pos` and
-`intermediate_value_Icc`.
+`SquareWave.centre_band` of `theorem/ParametricResonance/SquareWaveAveraging.lean`; Mathlib's
+`strictMonoOn_of_deriv_pos` and `intermediate_value_Icc`.
 
 Sharpenings.
-* "`ε_c ≈ πξ`" (Meissner; wave-4 cone form) is now a statement about a defined function:
-  `tendsto_centreThreshold_div` (`ε_c(ξ)/ξ → π`) with the explicit finite-`ξ` band
-  `centreThreshold_band`.
+* "`ε_c ≈ πξ`" (Meissner; wave-4 cone form) is now a statement about a defined function: the
+  explicit finite-`ξ` band `centreThreshold_band` (the limit `ε_c(ξ)/ξ → π` is
+  `DutyCycleThresholdExplicit.tendsto_centreThreshold_div`).
 
 Results.
 * `centreProd`, `centreSum`, `centreGap`, `centreThreshold` — the normalized centre quantities and
@@ -54,11 +53,14 @@ Results.
 * `centreGap_strictMonoOn` — for small `ξ`, `centreGap ξ` is strictly increasing on `[0, δ]`.
 * `centre_unstable_upset` — instability at the centre at depth `ε` persists at every larger depth
   `ε' ≤ δ` (centre-following family).
-* `centre_unstable_iff_threshold` — `0 < ε_c(ξ) < ε₁`; unstable iff `ε_c(ξ) < ε`, Schur stable iff
-  `ε < ε_c(ξ)`, multiplier `−1` at `ε = ε_c(ξ)`, for `0 ≤ ε ≤ ε₁` and `0 < ξ < ξ₁`.
-* `tendsto_centreThreshold_div` — `ε_c(ξ)/ξ → π` as `ξ → 0⁺`.
 * `centreThreshold_band` — `πξ√(1 − ε_c − ξ²) ≤ ε_c` and
   `ε_c cos(πε_c/(2(1 − ξ²))) ≤ πξ√(1 − ξ²) cosh(πξ/√(2(1 − ξ²)))`.
+
+Corrections.
+* `centre_unstable_iff_threshold` (existential `ε₁`, `ξ₁`) is removed: its explicit form is
+  `DutyCycleThresholdExplicit.centre_unstable_iff_threshold_explicit`.
+  `tendsto_centreThreshold_div` moved to `DutyCycleThresholdExplicit`, as the duty-`1/2` case of
+  `DutyCycleLevels.tendsto_dutyCentreThreshold_div`.
 -/
 
 noncomputable section
@@ -197,7 +199,8 @@ variable {ξ ε : ℝ}
   have hyarg : 0 < 2 * (p + q) := by linarith
   have hysq : y ^ 2 = 2 * (p + q) := by
     rw [hydef, centreSum, ← hp, ← hqdef, Real.sq_sqrt hyarg.le]
-  have hy0 : 0 < y := by rw [hydef, centreSum]; exact Real.sqrt_pos.mpr (by rw [← hp, ← hqdef]; linarith)
+  have hy0 : 0 < y := by
+    rw [hydef, centreSum]; exact Real.sqrt_pos.mpr (by rw [← hp, ← hqdef]; linarith)
   have hy2 : 18 / 5 ≤ y ^ 2 := by rw [hysq]; linarith
   have hy4 : y ^ 2 ≤ 4 := by rw [hysq]; linarith
   have hy1 : 9 / 5 ≤ y := by nlinarith
@@ -428,7 +431,8 @@ section Threshold
   have hneg := centreGap_zero_neg hξ (by linarith)
   -- the zero by the intermediate value theorem
   have hcont : ContinuousOn (centreGap ξ) (Icc 0 ε₁) := fun e he =>
-    (continuousAt_centreGap hξ.le hξq (by rw [abs_of_nonneg he.1]; linarith [he.2])).continuousWithinAt
+    (continuousAt_centreGap hξ.le hξq
+      (by rw [abs_of_nonneg he.1]; linarith [he.2])).continuousWithinAt
   obtain ⟨e₀, he₀, hz⟩ := intermediate_value_Icc hε₁0.le hcont ⟨hneg.le, hpos.le⟩
   have he₀0 : e₀ ≠ 0 := by rintro rfl; linarith
   have he₀1 : e₀ ≠ ε₁ := by rintro rfl; linarith
@@ -482,122 +486,6 @@ Floquet instability at `ε` implies Floquet instability at `ε'`. -/
   have hg := (centre_iff_gap hω hξ hε h1 h2 p1 p2).1.mp hu
   have hle := (hmono ξ hξ hξδ).monotoneOn ⟨hε, by linarith⟩ ⟨by linarith, hε'δ⟩ hεε'
   exact (centre_iff_gap hω hξ (by linarith) h1' h2' p1' p2').1.mpr (by linarith)
-
-/-- **`ε_c(ξ)` is the onset of instability at the tongue centre.** There are `ε₁, ξ₁ > 0` such
-that for every damping ratio `0 < ξ < ξ₁`: `0 < ε_c(ξ) < ε₁`, and for every `ω₀ > 0`, every depth
-`0 ≤ ε ≤ ε₁` and the pump at the exact centre `T = 2π/(ν₁ + ν₂)` (`c = ξω₀`):
-* Floquet instability iff `ε_c(ξ) < ε`;
-* Schur stability iff `ε < ε_c(ξ)`;
-* at `ε = ε_c(ξ)` the multiplier `−1` (the half-frequency boundary mode of
-  `Meissner.antiperiodic_of_boundary`). -/
-@[tmio T, powerlib_foundation] theorem centre_unstable_iff_threshold :
-    ∃ ε₁ > 0, ∃ ξ₁ > 0, ∀ ξ, 0 < ξ → ξ < ξ₁ →
-      0 < centreThreshold ξ ∧ centreThreshold ξ < ε₁ ∧
-      ∀ ω₀ ε ν₁ ν₂ : ℝ, 0 < ω₀ → 0 ≤ ε → ε ≤ ε₁ →
-        ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - (ξ * ω₀) ^ 2 → ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - (ξ * ω₀) ^ 2 →
-        0 < ν₁ → 0 < ν₂ →
-        ((∃ μ ∈ spectrum ℂ ((meissnerMonodromy (ξ * ω₀) ω₀ ε (2 * Real.pi / (ν₁ + ν₂))).map
-            (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔ centreThreshold ξ < ε) ∧
-        (LTI.SchurStable (meissnerMonodromy (ξ * ω₀) ω₀ ε (2 * Real.pi / (ν₁ + ν₂))) ↔
-          ε < centreThreshold ξ) ∧
-        (ε = centreThreshold ξ → (-1 : ℂ) ∈ spectrum ℂ
-          ((meissnerMonodromy (ξ * ω₀) ω₀ ε (2 * Real.pi / (ν₁ + ν₂))).map (algebraMap ℝ ℂ))) := by
-  obtain ⟨ε₁, hε₁, -, ξ₁, hξ₁, -, hA⟩ := threshold_aux
-  refine ⟨ε₁, hε₁, ξ₁, hξ₁, fun ξ hξ hξξ => ?_⟩
-  obtain ⟨⟨hc0, hc1⟩, hz, hiff⟩ := hA ξ hξ hξξ
-  refine ⟨hc0, hc1, fun ω₀ ε ν₁ ν₂ hω hε hεε h1 h2 p1 p2 => ?_⟩
-  obtain ⟨hU, hS⟩ := centre_iff_gap hω hξ.le hε h1 h2 p1 p2
-  obtain ⟨i1, i2⟩ := hiff ε ⟨hε, hεε⟩
-  refine ⟨hU.trans i1, (hS hξ).trans i2, fun he => ?_⟩
-  -- neither unstable nor stable: `|τ| = 2 cosh(cT)`, and `τ < 0` at the centre
-  set T := 2 * Real.pi / (ν₁ + ν₂)
-  have hT : 0 < T := by positivity
-  have hg : centreGap ξ ε = 0 := by rw [he]; exact hz
-  have hnu : ¬ 2 * Real.cosh (ξ * ω₀ * T) < |Meissner.reducedTrace ν₁ ν₂ T| := by
-    rw [← Meissner.floquetUnstable_iff h1 h2 p1.ne' p2.ne' (by positivity) hT, hU, hg]
-    exact lt_irrefl 0
-  have hns : ¬ |Meissner.reducedTrace ν₁ ν₂ T| < 2 * Real.cosh (ξ * ω₀ * T) := by
-    rw [← Meissner.schurStable_iff h1 h2 p1.ne' p2.ne' (by positivity) hT, hS hξ, hg]
-    exact lt_irrefl 0
-  have hneg : Meissner.reducedTrace ν₁ ν₂ T < 0 := by
-    rw [Meissner.reducedTrace_centre p1 p2 rfl]
-    have : 0 ≤ (ν₁ - ν₂) ^ 2 / (ν₁ * ν₂) * Real.sin (ν₁ * T / 2) ^ 2 := by
-      have := mul_pos p1 p2; positivity
-    linarith
-  rw [Meissner.neg_one_mem_spectrum_iff h1 h2 p1.ne' p2.ne']
-  rw [abs_of_neg hneg] at hnu hns
-  linarith
-
-/-- **`ε_c(ξ)/ξ → π`.** The tongue-centre threshold of the square-wave oscillator, as a function
-of the damping ratio, satisfies `ε_c(ξ)/ξ → π` as `ξ → 0⁺`: the first-order (L2) value
-`ε_c^{L2} = πξ` (`SquareWave.averaged_centre_threshold`) is the exact leading term
-(`SquareWave.centre_threshold_ratio`). -/
-@[tmio T, powerlib_foundation] theorem tendsto_centreThreshold_div :
-    Tendsto (fun ξ => centreThreshold ξ / ξ) (𝓝[>] 0) (𝓝 Real.pi) := by
-  have hπ := Real.pi_pos
-  obtain ⟨ε₁, hε₁, hε₁q, ξ₁, hξ₁, hξ₁q, hA⟩ := threshold_aux
-  rw [Metric.tendsto_nhdsWithin_nhds]
-  intro η hη
-  obtain ⟨δ', hδ', hR⟩ := SquareWave.centre_threshold_ratio (η := η / 2) (by positivity)
-  set ρ := min ξ₁ (min δ' ε₁ / (Real.pi + η + 1)) with hρ
-  have hρ0 : 0 < ρ := lt_min hξ₁ (by have := lt_min hδ' hε₁; positivity)
-  refine ⟨ρ, hρ0, fun ξ hξ hdist => ?_⟩
-  have hξ0 : 0 < ξ := hξ
-  rw [Real.dist_eq, sub_zero, abs_of_pos hξ0] at hdist
-  have hξξ : ξ < ξ₁ := hdist.trans_le (min_le_left _ _)
-  have hξm : (Real.pi + η + 1) * ξ < min δ' ε₁ := by
-    have := hdist.trans_le (min_le_right _ _)
-    rwa [lt_div_iff₀ (by positivity), mul_comm] at this
-  have hmδ := min_le_left δ' ε₁
-  have hmε := min_le_right δ' ε₁
-  obtain ⟨⟨hc0, hc1⟩, hz, hiff⟩ := hA ξ hξ0 hξξ
-  have hξq : ξ ≤ 1 / 4 := by linarith
-  have hηξ : 0 < η * ξ := by positivity
-  have hξδ' : ξ < δ' := by
-    have : 0 < (Real.pi + η) * ξ := by positivity
-    linarith
-  -- `ε` in `[0, min δ' ε₁)` with unit `ω₀`
-  have unit : ∀ ε, 0 ≤ ε → ε < min δ' ε₁ →
-      ((Real.pi + η / 2) * ξ < ε → 0 < centreGap ξ ε) ∧
-      (ε < (Real.pi - η / 2) * ξ → centreGap ξ ε < 0) := by
-    intro ε hε hεm
-    have hεq : ε + ξ ^ 2 < 1 := by nlinarith
-    obtain ⟨n1, n2, p1, p2⟩ := unit_nu (ξ := ξ) hε hεq
-    obtain ⟨hU, hS⟩ := centre_iff_gap (ω₀ := 1) one_pos hξ0.le hε n1 n2 p1 p2
-    obtain ⟨hU', hS'⟩ := hR 1 ξ ε _ _ _ one_pos hξ0 (by linarith) hε (by linarith) n1 n2 p1 p2 rfl
-    exact ⟨fun h => hU.mp (hU' h), fun h => (hS hξ0).mp (hS' h)⟩
-  rw [Real.dist_eq, abs_lt]
-  constructor
-  · -- `ε_c ≥ (π − η/2) ξ`
-    by_contra hlo
-    push Not at hlo
-    have hlt : centreThreshold ξ < (Real.pi - η / 2) * ξ := by
-      have := (div_le_iff₀ hξ0).mp (by linarith : centreThreshold ξ / ξ ≤ Real.pi - η)
-      linarith
-    set e := (centreThreshold ξ + (Real.pi - η / 2) * ξ) / 2
-    have he1 : centreThreshold ξ < e := by simp only [e]; linarith
-    have he2 : e < (Real.pi - η / 2) * ξ := by simp only [e]; linarith
-    have he3 : e < min δ' ε₁ := by nlinarith
-    have hgpos := (hiff e ⟨by linarith, by linarith⟩).1.mpr he1
-    have hgneg := (unit e (by linarith) he3).2 he2
-    linarith
-  · -- `ε_c ≤ (π + η/2) ξ`
-    by_contra hhi
-    push Not at hhi
-    have hgt : (Real.pi + η / 2) * ξ < centreThreshold ξ := by
-      have := (le_div_iff₀ hξ0).mp (by linarith : Real.pi + η ≤ centreThreshold ξ / ξ)
-      linarith
-    set e := ((Real.pi + η / 2) * ξ + min (centreThreshold ξ) (min δ' ε₁)) / 2
-    have hm : (Real.pi + η / 2) * ξ < min (centreThreshold ξ) (min δ' ε₁) :=
-      lt_min hgt (by nlinarith)
-    have he1 : (Real.pi + η / 2) * ξ < e := by simp only [e]; linarith
-    have he2 : e < centreThreshold ξ := by
-      have := min_le_left (centreThreshold ξ) (min δ' ε₁); simp only [e]; linarith
-    have he3 : e < min δ' ε₁ := by
-      have := min_le_right (centreThreshold ξ) (min δ' ε₁); simp only [e]; linarith
-    have hgneg := (hiff e ⟨by nlinarith, by linarith⟩).2.mpr he2
-    have hgpos := (unit e (by nlinarith) he3).1 he1
-    linarith
 
 /-- **The finite-`ξ` band of `ε_c(ξ)`.** For small damping ratios `0 < ξ < ξ₁` the centre
 threshold satisfies the two explicit bounds of `SquareWave.centre_band` evaluated at the threshold

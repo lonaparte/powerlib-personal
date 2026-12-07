@@ -29,7 +29,8 @@ Corrections and sharpenings.
 * (3-28) is a first-order (small-noise) statement: the exact content proved here is the uniform
   expansion `‖z_σ − z₀ − σζ‖ ≤ Cσ²` (`noisyHopf_expansion`) together with the constant
   co-rotating variational matrix `[[−2μ, 0], [2κR², 0]]` (`corotating_jac_cycle`), which is
-  `diag(−2γ, 0)` for (3-26) (`tr110_corotating_jac`). For a normal form with `κ ≠ 0` the radial
+  `diag(−2γ, 0)` for (3-26) (`μ = γ`, `κ = 0`; componentwise `HopfPhase.tan_jac_cycle`,
+  `HopfPhase.rad_jac_cycle`). For a normal form with `κ ≠ 0` the radial
   perturbation drives the phase (`2κR²`), so the phase is not a Brownian motion independent of the
   amplitude; independence of `p` and `φ` in (3-28) uses `κ = 0`.
 
@@ -40,13 +41,11 @@ Results.
   for every continuous noise path (no blow-up).
 * `noisyHopf_expansion` — the noise-free solution `x₀`, the variational solution `ζ`, and the
   uniform expansion `x_σ = x₀ + σζ + O(σ²)` on `[0, T]` for `|σ| ≤ σ₀`.
-* `jac`, `hasFDerivAt_field`, `fderiv_field` — the Jacobian matrix at every point (extending
-  `Hopf.fderiv_field_zero`).
-* `jac_cycle` — along the cycle, `f'(x₀(t)) = rot(Ωt) [[−2μ, 0], [2κR², 0]] rot(−Ωt) + Ω J`
-  (the frame rotation `rot = Transform.rot`); `corotating_jac_cycle` — the
-  co-rotating variational matrix is the constant `[[−2μ, 0], [2κR², 0]]`;
-  `tr110_corotating_jac` — for (3-26), `diag(−2γ, 0)` (radius `√γ`, frequency `ω_h` from
-  `Hopf.tr110_limitCycle`).
+* `jac_cycle` — along the cycle, the Jacobian `Hopf.jac` (`Hopf.fderiv_field`) is
+  `f'(x₀(t)) = rot(Ωt) [[−2μ, 0], [2κR², 0]] rot(−Ωt) + Ω J` (the frame rotation
+  `rot = Transform.rot`); `corotating_jac_cycle` — the co-rotating variational matrix is the
+  constant `[[−2μ, 0], [2κR², 0]]` (for (3-26), radius `√γ` and frequency `ω_h` from
+  `Hopf.tr110_limitCycle`: `diag(−2γ, 0)`).
 -/
 
 noncomputable section
@@ -189,53 +188,6 @@ the solution of the variational equation `ζ(t) = ∫₀ᵗ f'(x₀(s)) ζ(s) ds
 
 /-! ## The variational matrix along the limit cycle -/
 
-/-- The Jacobian matrix of the normal form at `x`. -/
-def jac (p : Params) (x : State 2) : Matrix (Fin 2) (Fin 2) ℝ :=
-  !![p.μ + p.l₁ * (3 * x 0 ^ 2 + x 1 ^ 2) - 2 * p.κ * x 0 * x 1,
-      -p.ω₀ + 2 * p.l₁ * x 0 * x 1 - p.κ * (x 0 ^ 2 + 3 * x 1 ^ 2);
-    p.ω₀ + p.κ * (3 * x 0 ^ 2 + x 1 ^ 2) + 2 * p.l₁ * x 0 * x 1,
-      p.μ + 2 * p.κ * x 0 * x 1 + p.l₁ * (x 0 ^ 2 + 3 * x 1 ^ 2)]
-
-@[tmio M, powerlib_foundation] theorem hasFDerivAt_field (p : Params) (x : State 2) :
-    HasFDerivAt (field p) (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (jac p x)) x := by
-  have h0 := Dynamics.hasFDerivAt_coord 0 x
-  have h1 := Dynamics.hasFDerivAt_coord 1 x
-  have hρ : HasFDerivAt (fun y : State 2 => y 0 ^ 2 + y 1 ^ 2) _ x := (h0.pow 2).add (h1.pow 2)
-  have hF0 : HasFDerivAt (fun y : State 2 =>
-      p.μ * y 0 - p.ω₀ * y 1 + (p.l₁ * y 0 - p.κ * y 1) * (y 0 ^ 2 + y 1 ^ 2)) _ x :=
-    ((h0.const_mul p.μ).sub (h1.const_mul p.ω₀)).add
-      (((h0.const_mul p.l₁).sub (h1.const_mul p.κ)).mul hρ)
-  have hF1 : HasFDerivAt (fun y : State 2 =>
-      p.ω₀ * y 0 + p.μ * y 1 + (p.κ * y 0 + p.l₁ * y 1) * (y 0 ^ 2 + y 1 ^ 2)) _ x :=
-    ((h0.const_mul p.ω₀).add (h1.const_mul p.μ)).add
-      (((h0.const_mul p.κ).add (h1.const_mul p.l₁)).mul hρ)
-  have e0 : (fun y => field p y 0) = fun y : State 2 =>
-      p.μ * y 0 - p.ω₀ * y 1 + (p.l₁ * y 0 - p.κ * y 1) * (y 0 ^ 2 + y 1 ^ 2) := funext fun _ => rfl
-  have e1 : (fun y => field p y 1) = fun y : State 2 =>
-      p.ω₀ * y 0 + p.μ * y 1 + (p.κ * y 0 + p.l₁ * y 1) * (y 0 ^ 2 + y 1 ^ 2) := funext fun _ => rfl
-  refine Dynamics.hasFDerivAt_toEuclideanCLM_of_components _
-    (fun i => fderiv ℝ (fun y => field p y i) x) (fun i => ?_) ?_
-  · fin_cases i
-    · show HasFDerivAt (fun y => field p y 0) _ x
-      rw [e0]; exact hF0.differentiableAt.hasFDerivAt
-    · show HasFDerivAt (fun y => field p y 1) _ x
-      rw [e1]; exact hF1.differentiableAt.hasFDerivAt
-  · intro i v
-    rw [Fin.sum_univ_two]
-    fin_cases i
-    · show fderiv ℝ (fun y => field p y 0) x v = _
-      rw [e0, hF0.fderiv]
-      simp [jac]
-      ring
-    · show fderiv ℝ (fun y => field p y 1) x v = _
-      rw [e1, hF1.fderiv]
-      simp [jac]
-      ring
-
-@[tmio M, powerlib_foundation] theorem fderiv_field (p : Params) (x : State 2) :
-    fderiv ℝ (field p) x = Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (jac p x) :=
-  (hasFDerivAt_field p x).fderiv
-
 /-- **The variational matrix along the cycle.** On the cycle `R(cos Ωt, sin Ωt)`,
 `R² = −μ/l₁`, `Ω = ω₀ + κR²`, the Jacobian is the frame rotation `Ω J` plus the rotated constant
 matrix `D = [[−2μ, 0], [2κR², 0]]` (radial relaxation `−2μ`, amplitude-to-phase coupling
@@ -269,19 +221,5 @@ matrix `D = [[−2μ, 0], [2κR², 0]]` (radial relaxation `−2μ`, amplitude-t
     rw [← Transform.park_eq_rot_neg, Transform.park_mul_rot]
   rw [jac_cycle p hl hR t, add_sub_cancel_right, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hr,
     Matrix.one_mul, Matrix.mul_assoc, hr, Matrix.mul_one]
-
-/-- **TR-110 (3-26)–(3-28), limit-cycle frame.** For `ż = (γ + iω_h)z − |z|²z`, `γ > 0`, along
-the cycle `√γ (cos ω_h t, sin ω_h t)` the co-rotating variational matrix is `diag(−2γ, 0)`: the
-radial perturbation relaxes at the rate `2γ` (the OU rate of `p` in (3-28)) and the phase is
-neutral (the Brownian phase `φ` of (3-28)). -/
-@[tmio M, powerlib_foundation] theorem tr110_corotating_jac {γ : ℝ} (hγ : 0 < γ) (ωh t : ℝ) :
-    Transform.rot (-(ωh * t)) * (jac (tr110Params γ ωh) (cycle (tr110Params γ ωh) t) -
-      ωh • !![0, -1; 1, 0]) * Transform.rot (ωh * t) = !![-2 * γ, 0; 0, 0] := by
-  obtain ⟨-, hfreq, -⟩ := tr110_limitCycle hγ ωh
-  have h := corotating_jac_cycle (tr110Params γ ωh) (by simp [tr110Params])
-    (by simp [tr110Params]; exact hγ.le) t
-  rw [hfreq] at h
-  rw [h]
-  simp [tr110Params]
 
 end powerlib.Stochastic.NoisyHopf

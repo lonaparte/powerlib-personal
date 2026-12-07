@@ -30,14 +30,12 @@ For the second-order model `m δ̈ + D δ̇ + K(t) δ = 0` with `|K − K̄| ≤
 size `‖B(t)‖ ≤ εK̄/m` in the state `(δ, δ̇)`, and the robust condition `K_c εK̄/m < α` forces
 `2εK̄ < D`. The two-state universal threshold `ε/√(1 − ε) < D/√(mK̄)` of
 `theorem/ParametricResonance/UniversalThreshold.lean` is the sharper certificate for stiffness
-modulation whenever `m + 2D ≤ 4K̄` (in the time unit `ω₀ = 1`: damping ratio `ξ ≤ 3/4`; at small
-`ξ` it allows `ε ≈ 2ξ`, the robust one at most `ε < ξ`); the robust threshold covers what the
-universal one does not — any perturbation matrix (damping and cross-coupling modulation), any
-dimension, and modulations that are not periodic. For the Lyapunov form of the robust threshold
-the comparison holds in every region, `m + 2D > 4K̄` included (it is the universal curve
-evaluated at `D/(m + K̄)` instead of `ξ = D/(2√(mK̄))`, equal exactly when `K̄ = m`), and the
-uniform-in-period instability under small perturbations is
-`theorem/Periodic/UniformRoughness.lean`; see
+modulation (at small `ξ` it allows `ε ≈ 2ξ`, the robust one at most `ε < ξ`); the robust threshold
+covers what the universal one does not — any perturbation matrix (damping and cross-coupling
+modulation), any dimension, and modulations that are not periodic. For the Lyapunov form of the
+robust threshold the comparison holds in every region (it is the universal curve evaluated at
+`D/(m + K̄)` instead of `ξ = D/(2√(mK̄))`, equal exactly when `K̄ = m`), and the uniform-in-period
+instability under small perturbations is `theorem/Periodic/UniformRoughness.lean`; see
 `theorem/ParametricResonance/RobustVsUniversal.lean`. For the exponential-bound form itself the
 comparison also holds in every region (`theorem/Periodic/ExponentialRobustComparison.lean`,
 `secondOrder_robust_imp_universal`).
@@ -73,8 +71,8 @@ Results.
 * `isHurwitz_iff_exists_exp_bound` — `A₀` Hurwitz iff such a bound with `α > 0` exists.
 * `norm_transition_le` — `‖B(t)‖ ≤ b`: `‖Φ_{A₀+B}(t, s)‖ ≤ K e^{(Kb − α)(t − s)}`.
 * `schurStable_of_transition_decay` — `‖Φ(t, 0)‖ ≤ C e^{−γt}`, `γ > 0`, for a periodic system
-  gives a Schur-stable monodromy (converse of the Floquet criterion);
-  `not_floquetUnstable_of_schurStable`.
+  gives a Schur-stable monodromy (converse of the Floquet criterion; a Schur-stable monodromy
+  excludes `FloquetUnstable`, `Periodic.not_schurStable_of_floquetUnstable`).
 * `schurStable_of_mul_lt` — `Kb < α`: Schur-stable monodromy and uniform decay for every period
   and waveform; `schurStable_of_lyapunov` — the Lyapunov form `β < q`, with
   `V(x(t)) ≤ e^{−((q − β)/p₂)(t − s)} V(x(s))`.
@@ -85,7 +83,8 @@ Results.
   form.
 * `norm_oscMatrix_sub_le`, `secondOrder_schurStable` — the robust threshold for
   `m δ̈ + D δ̇ + K(t) δ = 0`; `secondOrder_robust_le_universal` — the robust condition forces
-  `2εK̄ < D`, and for `m + 2D ≤ 4K̄` implies the universal condition `ε/√(1 − ε) < D/√(mK̄)`.
+  `2εK̄ < D` (that it implies the universal condition `ε/√(1 − ε) < D/√(mK̄)`, in every region, is
+  `ExponentialRobust.secondOrder_robust_imp_universal`).
 -/
 
 noncomputable section
@@ -320,14 +319,6 @@ matrix: `M^k = Φ(kT, 0)` is contractive for large `k` (`schurStable_of_pow_norm
   rw [← transition_add_nat_mul_period hA hM hT.le hP 0 k, zero_add]
   exact (hb _ (by positivity)).trans_lt hk1
 
-/-- `Schur stable` excludes `Floquet unstable`. -/
-@[tmio T, powerlib_foundation] theorem not_floquetUnstable_of_schurStable {n : ℕ}
-    {A : ℝ → Matrix (Fin n) (Fin n) ℝ} {T : ℝ} (h : LTI.SchurStable (monodromy A T 0)) :
-    ¬ FloquetUnstable A T := by
-  rintro ⟨μ, hμ, hμ1⟩
-  obtain ⟨v, hv, hMv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp hμ
-  exact absurd (h μ v hv hMv) (not_lt.mpr hμ1.le)
-
 /-! ## The robust threshold -/
 
 section Threshold
@@ -444,10 +435,10 @@ end Threshold
 
 /-! ## Small-signal instability persists, uniformly in the waveform -/
 
-/-- **Small-signal instability is robust.** If `A₀` has an eigenvalue with `Re λ > 0`, then for every
-`T > 0` there is `b₀ > 0` such that `ẋ = (A₀ + B(t)) x` is Floquet unstable for every continuous
-`B` with `‖B(t)‖ ≤ b₀`, whatever its waveform (the Grönwall estimate `norm_transition_sub_le`
-makes `‖M_B − e^{TA₀}‖ ≤ b₀ T ‖I‖ e^{(2‖A₀‖ + b₀)T}` uniform in `B`, and
+/-- **Small-signal instability is robust.** If `A₀` has an eigenvalue with `Re λ > 0`, then for
+every `T > 0` there is `b₀ > 0` such that `ẋ = (A₀ + B(t)) x` is Floquet unstable for every
+continuous `B` with `‖B(t)‖ ≤ b₀`, whatever its waveform (the Grönwall estimate
+`norm_transition_sub_le` makes `‖M_B − e^{TA₀}‖ ≤ b₀ T ‖I‖ e^{(2‖A₀‖ + b₀)T}` uniform in `B`, and
 `exists_norm_gt_of_norm_det_lt` turns `det(e^{λT} I − M_B) ≈ 0` into a multiplier outside the unit
 circle). This is the waveform-uniform form of `Periodic.exists_floquetUnstable_of_re_pos`. -/
 @[tmio T, powerlib_foundation] theorem exists_floquetUnstable_of_norm_le {A₀ : Matrix X X ℝ}
@@ -538,12 +529,12 @@ The two classes are disjoint (`re_le_of_exp_bound`), and in the plane (spectral 
   · intro K α b hexp B hB hBP hb hun
     by_contra hlt
     push Not at hlt
-    exact not_floquetUnstable_of_schurStable (schurStable_of_mul_lt hexp hlt hT hB hBP hb).1 hun
+    exact not_schurStable_of_floquetUnstable hun (schurStable_of_mul_lt hexp hlt hT hB hBP hb).1
   · intro P Q p₁ p₂ q β hPs hlyap hp₁ hp₂ hP₁ hP₂ hQ B hB hBP hβ hun
     by_contra hlt
     push Not at hlt
-    exact not_floquetUnstable_of_schurStable
-      (schurStable_of_lyapunov hPs hlyap hp₁ hp₂ hP₁ hP₂ hQ hlt hT hB hBP hβ).1 hun
+    exact not_schurStable_of_floquetUnstable hun
+      (schurStable_of_lyapunov hPs hlyap hp₁ hp₂ hP₁ hP₂ hQ hlt hT hB hBP hβ).1
 
 /-! ## Comparison with the two-state universal threshold -/
 
@@ -594,53 +585,29 @@ and waveform (`schurStable_of_mul_lt`). -/
       exact div_le_div_of_nonneg_right (hdev t) hm.le))).1
   simpa only [add_sub_cancel] using h
 
-/-- **Which threshold is sharper for the second-order model.** In the state `(δ, δ̇)`, every
+/-- **The robust condition certifies only depths `2εK̄ < D`.** In the state `(δ, δ̇)`, every
 exponential bound of `A₀ = oscMatrix (D/(2m)) (K̄/m)` has `K_c ≥ 1` and `α ≤ D/(2m)`
 (`one_le_of_exp_bound`, `card_mul_le_neg_trace`: `2α ≤ −tr A₀ = D/m`), so the robust condition
 `K_c εK̄/m < α` certifies only depths `2εK̄ < D` (`ε < ξ/ω₀` with `ξ = D/(2√(mK̄))`,
-`ω₀ = √(K̄/m)`). If moreover `m + 2D ≤ 4K̄` (in the time unit `ω₀ = 1`: `ξ ≤ 3/4`), every such
-depth also satisfies the universal two-state condition `ε/√(1 − ε) < D/√(mK̄)` of
-`ParametricResonance.UniversalThreshold.schurStable_of_threshold`: there the universal threshold
-is the sharper one (at small `ξ` it allows `ε ≈ 2ξ`, the robust one at most `ε < ξ`). The robust
-threshold instead covers every perturbation matrix (damping modulation included), every
-dimension and non-periodic modulations. -/
+`ω₀ = √(K̄/m)`). Every such depth also satisfies the universal two-state condition
+`ε/√(1 − ε) < D/√(mK̄)` of `ParametricResonance.UniversalThreshold.schurStable_of_threshold`, in
+every parameter region (`ExponentialRobust.secondOrder_robust_imp_universal`): the universal
+threshold is the sharper one (at small `ξ` it allows `ε ≈ 2ξ`, the robust one at most `ε < ξ`).
+The robust threshold instead covers every perturbation matrix (damping modulation included),
+every dimension and non-periodic modulations. -/
 @[tmio T, powerlib_foundation] theorem secondOrder_robust_le_universal (hm : 0 < m)
     (hKbar : 0 < Kbar) (hε : 0 ≤ ε)
     (hexp : ∀ τ, 0 ≤ τ →
       ‖NormedSpace.exp (τ • oscMatrix (D / (2 * m)) (Kbar / m))‖ ≤ Kc * Real.exp (-(α * τ)))
-    (hrob : Kc * (ε * Kbar / m) < α) :
-    2 * ε * Kbar < D ∧ (m + 2 * D ≤ 4 * Kbar → ε / √(1 - ε) < D / √(m * Kbar)) := by
+    (hrob : Kc * (ε * Kbar / m) < α) : 2 * ε * Kbar < D := by
   have hK1 := one_le_of_exp_bound hexp
   have htr := card_mul_le_neg_trace hexp
   rw [trace_oscMatrix, Fintype.card_fin] at htr
   have hb0 : 0 ≤ ε * Kbar / m := by positivity
   have h1 : ε * Kbar / m ≤ Kc * (ε * Kbar / m) := le_mul_of_one_le_left hb0 hK1
   have hlt : ε * Kbar / m < D / (2 * m) := by push_cast at htr; linarith
-  have hmain : 2 * ε * Kbar < D := by
-    rw [div_lt_div_iff₀ hm (by positivity)] at hlt
-    nlinarith
-  refine ⟨hmain, fun hmD => ?_⟩
-  have hD : 0 < D := by nlinarith
-  have h1ε : m < 4 * Kbar * (1 - ε) := by nlinarith
-  have hε1 : 0 < 1 - ε := by
-    by_contra h; push Not at h; nlinarith
-  have hs1 : 0 < √(1 - ε) := Real.sqrt_pos.mpr hε1
-  have hs2 : 0 < √(m * Kbar) := Real.sqrt_pos.mpr (by positivity)
-  rw [div_lt_div_iff₀ hs1 hs2]
-  have hsq : ε ^ 2 * (m * Kbar) < D ^ 2 * (1 - ε) := by
-    have hA : 0 < 4 * Kbar * (1 - ε) - m := by linarith
-    have hB : 0 ≤ D ^ 2 - 4 * ε ^ 2 * Kbar ^ 2 := by
-      have h2 : 0 ≤ 2 * ε * Kbar := by positivity
-      have := pow_le_pow_left₀ h2 hmain.le 2
-      nlinarith
-    have hC : 4 * Kbar * (ε ^ 2 * (m * Kbar)) < 4 * Kbar * (D ^ 2 * (1 - ε)) := by
-      nlinarith [mul_pos hA (pow_pos hD 2), mul_nonneg hm.le hB]
-    exact lt_of_mul_lt_mul_left hC (by positivity)
-  have hl : 0 ≤ ε * √(m * Kbar) := by positivity
-  have hr : 0 ≤ D * √(1 - ε) := by positivity
-  refine (pow_lt_pow_iff_left₀ hl hr two_ne_zero).mp ?_
-  rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt hε1.le]
-  exact hsq
+  rw [div_lt_div_iff₀ hm (by positivity)] at hlt
+  nlinarith
 
 end SecondOrder
 

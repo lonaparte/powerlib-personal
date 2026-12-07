@@ -37,6 +37,11 @@ Results.
   uniform remainder of the slices.
 * `HopfCycle.periodic_amplitude_local`: the same for an augmented field `C¹` only on an open set
   `U ∋ 0` (a small cycle of `F` is a cycle of the cut-off family of `exists_hopfCycle_local`).
+* Parameter-affine families (the glue of the model families unfolded along one parameter):
+  `HopfCycle.hasDerivAt_fderiv_of_eq_add_smul` (`D_z F(0, μ) = J + μ B` gives the
+  transversality datum `B`), `HopfCycle.contDiff_augField_of_eq_add_smul`
+  (`F(z, μ) = G(z + x₀) + μ H(z + x₀)` with `G`, `H` of class `C^k` has a `C^k` augmented
+  field).
 -/
 
 noncomputable section
@@ -281,5 +286,39 @@ satisfies the hypotheses of `periodic_amplitude`. -/
   refine hamp μ hμ.1 x T hT (fun t => ?_) hxT hnc fun t => (hxδ' t).1
   rw [hb1 (x t) μ (by linarith [(hxδ' t).2, hμ.2])]
   exact hx t
+
+/-! ## Parameter-affine families -/
+
+section Affine
+
+variable {n : ℕ}
+
+/-- **The parameter derivative of an affine Jacobian.** If `D_z F(0, μ) = J + μ B` for every `μ`,
+then `μ ↦ D_z F(0, μ)` has derivative `B` at `0`: the transversality datum of
+`exists_hopfCycle` for a family whose Jacobian is affine in the parameter. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_fderiv_of_eq_add_smul
+    {F : State n → ℝ → State n} {J B : State n →L[ℝ] State n}
+    (h : ∀ μ, fderiv ℝ (fun z => F z μ) 0 = J + μ • B) :
+    HasDerivAt (fun μ => fderiv ℝ (fun z => F z μ) 0) B 0 := by
+  simp only [h]
+  simpa using ((hasDerivAt_id (0 : ℝ)).smul_const B).const_add J
+
+/-- **A parameter-affine family has a smooth augmented field.** If
+`F(z, μ) = G(z + x₀) + μ H(z + x₀)` (a field translated to the point `x₀`, with a parameter
+entering linearly) and `G`, `H` are of class `C^k`, the augmented field `(z, μ) ↦ (F(z, μ), 0)`
+is of class `C^k`. -/
+@[tmio T, powerlib_foundation] theorem contDiff_augField_of_eq_add_smul
+    {F : State n → ℝ → State n} {G H : State n → State n} {x₀ : State n} {k : WithTop ℕ∞}
+    (hF : ∀ z μ, F z μ = G (z + x₀) + μ • H (z + x₀)) (hG : ContDiff ℝ k G)
+    (hH : ContDiff ℝ k H) : ContDiff ℝ k (augField F) := by
+  have hx : ContDiff ℝ k fun w : State (n + 1) => xpart w + x₀ :=
+    xpart.contDiff.add contDiff_const
+  have e : augField F = fun w => xin (G (xpart w + x₀) + mpart w • H (xpart w + x₀)) := by
+    funext w
+    simp only [augField, hF]
+  rw [e]
+  exact xin.contDiff.comp ((hG.comp hx).add (mpart.contDiff.smul (hH.comp hx)))
+
+end Affine
 
 end powerlib.Dynamics.HopfCycle

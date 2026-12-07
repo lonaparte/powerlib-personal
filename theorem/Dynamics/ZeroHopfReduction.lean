@@ -35,8 +35,9 @@ principle); Carr, *Applications of Centre Manifold Theory* (1981), §2.4. The ce
 reduced field at second order `Dynamics.CenterManifold.chartField_expansion2`
 (`theorem/Dynamics/CenterReductionBT.lean`), the transfer
 `Dynamics.CenterManifold.unstable_of_unstable_chartField` (`theorem/Dynamics/CenterReduction.lean`),
-the flow bounds `norm_expFlow_mul_le_of_nilpotent`, `norm_expFlow_mul_le_of_rotation`,
-`norm_expFlow_le_of_hurwitz` and the simplicity law `eq_smul_of_charpoly`
+the flow bounds `norm_expFlow_mul_le_of_nilpotent`, `norm_expFlow_mul_le_of_rotation`, the
+commuting-projection laws `IsCommutingProjection.stablePart_hurwitz`,
+`IsCommutingProjection.exists_dichotomy` and the simplicity law `eq_smul_of_charpoly`
 (`theorem/Dynamics/HopfDichotomy.lean`).
 
 Results.
@@ -47,7 +48,8 @@ Results.
   (`P = P₀ + P_c`).
 * The dichotomy: `zhP_q₀`, `cmat_zhP_mulVec_q`, `stablePart_hurwitz_zh`,
   **`exists_dichotomy_zh`** (`‖e^{tA}P‖ ≤ K e^{ε|t|}`, `‖e^{tA}(1 − P)‖ ≤ K e^{−βt}`,
-  `0 < ε < β`).
+  `0 < ε < β`), instances of `IsCommutingProjection.stablePart_hurwitz` and
+  `IsCommutingProjection.exists_dichotomy`.
 * The coefficients: `zhB`, `zhC` (real forms), `zhB_eq_pairing`, `zhC_eq_pairing` (Kuznetsov's
   complex forms `½ Re⟨p₀, B(q, q̄)⟩`, `Re⟨p, B(q₀, q)⟩` with `NormalForm.LyapunovCoefficient`'s
   `bilinC`, `pairing`); `zhQuad` (`G(u, v) = ½πB(ιu, ιv)`), `zhQuad_apply`,
@@ -227,56 +229,11 @@ matrix of `B = A(1 − P) − P` (`P` the projection of the centre space) has th
     (hchar : (cmat A).charpoly = X * (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) (μ : ℂ) (v : Fin n → ℂ) (hv : v ≠ 0)
     (he : cmat (A * (1 - zhP q₀ p₀ q p) - zhP q₀ p₀ q p) *ᵥ v = μ • v) : μ.re < 0 := by
-  have hP := isCommutingProjection_zh hn hc
+  refine (isCommutingProjection_zh hn hc).stablePart_hurwitz (fun μ w hw0 hPw hw => ?_) μ v hv
+    he
+  have hdet := eval_charpoly_eq_zero_of_mulVec_eq_smul hw0 hw
   set Pc := cmat (zhP q₀ p₀ q p) with hPc
   set Ac := cmat A with hAc
-  have hPP : Pc * Pc = Pc := by
-    rw [hPc, ← cmat_comp]; congr 1; ext1 x; exact hP.idem x
-  have hAP : Pc * Ac = Ac * Pc := by
-    rw [hPc, hAc, ← cmat_comp, ← cmat_comp]; congr 1; ext1 x; exact (hP.comm x).symm
-  have hB : cmat (A * (1 - zhP q₀ p₀ q p) - zhP q₀ p₀ q p) = Ac * (1 - Pc) - Pc := by
-    rw [cmat_sub, show A * (1 - zhP q₀ p₀ q p) = A.comp (1 - zhP q₀ p₀ q p) from rfl,
-      cmat_comp, cmat_sub, show (1 : State n →L[ℝ] State n) = ContinuousLinearMap.id ℝ _ from rfl,
-      cmat_id]
-  rw [hB] at he
-  set w := (1 - Pc) *ᵥ v with hwdef
-  have hw : Ac *ᵥ w = μ • w := by
-    have h := congrArg ((1 - Pc) *ᵥ ·) he
-    simp only [Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h
-    have hm : (1 - Pc) * (Ac * (1 - Pc) - Pc) = Ac * (1 - Pc) := by
-      simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one,
-        ← Matrix.mul_assoc, hAP, hPP]
-      rw [Matrix.mul_assoc Ac Pc Pc, hPP]
-      abel
-    rw [hm, ← Matrix.mulVec_mulVec] at h
-    exact h
-  have hu : (μ + 1) • (Pc *ᵥ v) = 0 := by
-    have h := congrArg (Pc *ᵥ ·) he
-    simp only [Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h
-    have hm : Pc * (Ac * (1 - Pc) - Pc) = -Pc := by
-      simp only [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hAP, hPP]
-      rw [Matrix.mul_assoc Ac Pc Pc, hPP]
-      abel
-    rw [hm, Matrix.neg_mulVec] at h
-    rw [add_smul, one_smul, ← h, neg_add_cancel]
-  have hPw : Pc *ᵥ w = 0 := by
-    rw [hwdef, Matrix.mulVec_mulVec, Matrix.mul_sub, Matrix.mul_one, hPP, sub_self,
-      Matrix.zero_mulVec]
-  by_cases hw0 : w = 0
-  · have hvP : Pc *ᵥ v = v := by
-      have h : v - Pc *ᵥ v = 0 := by
-        rw [← hw0, hwdef, Matrix.sub_mulVec, Matrix.one_mulVec]
-      exact (sub_eq_zero.mp h).symm
-    rw [hvP] at hu
-    have h1 : μ + 1 = 0 := (smul_eq_zero.mp hu).resolve_right hv
-    have h2 : μ = -1 := by linear_combination h1
-    rw [h2]; norm_num
-  have hdet : (cmat A).charpoly.eval μ = 0 := by
-    rw [Matrix.eval_charpoly]
-    refine Matrix.exists_mulVec_eq_zero_iff.mp ⟨w, hw0, ?_⟩
-    rw [Matrix.sub_mulVec, ← hAc, hw]
-    ext i
-    simp [Matrix.scalar_apply]
   have hω : (ω : ℂ) ≠ 0 := by exact_mod_cast hc.freq_pos.ne'
   have hr0 : ∀ s : ℂ, s.re = 0 → r.eval s ≠ 0 := fun s hs h => by linarith [hr s h]
   rw [hchar, eval_mul] at hdet
@@ -353,47 +310,22 @@ projection `P = ιπ` of the centre space has the dichotomy of the centre-manifo
     ∃ K ε β : ℝ, 0 < ε ∧ ε < β ∧
       (∀ t, ‖expFlow A t * zhP q₀ p₀ q p‖ ≤ K * Real.exp (ε * |t|)) ∧
       ∀ t, 0 ≤ t → ‖expFlow A t * (1 - zhP q₀ p₀ q p)‖ ≤ K * Real.exp (-(β * t)) := by
-  have hP := isCommutingProjection_zh hn hc
-  set P := zhP q₀ p₀ q p with hPdef
-  have hPP : P * P = P := by ext1 x; exact hP.idem x
-  have hAP : P * A = A * P := by ext1 x; exact (hP.comm x).symm
-  set B := A * (1 - P) - P with hB
-  obtain ⟨K₂, a, ha, hK₂⟩ := norm_expFlow_le_of_hurwitz (B := B)
-    (stablePart_hurwitz_zh hn hc hchar hr)
-  have hε : 0 < a / 2 := by positivity
-  set P₀ := snP q₀ p₀
-  set Pc := critP q p
-  set K₁ := ‖P₀‖ + ‖A * P₀‖ / (a / 2)
-  set K₃ := ‖Pc‖ + ‖(A + (0 : ℝ) • 1) * Pc‖ / |ω|
+  obtain ⟨β, hβ, hd⟩ :=
+    (isCommutingProjection_zh hn hc).exists_dichotomy (stablePart_hurwitz_zh hn hc hchar hr)
+  have hε : 0 < β / 2 := by positivity
+  set K₃ := ‖critP q p‖ + ‖(A + (0 : ℝ) • 1) * critP q p‖ / |ω|
   have hK₃ : 0 ≤ K₃ := by positivity
-  have hcomm : Commute A B := by
-    simp only [Commute, SemiconjBy, hB, mul_sub, sub_mul, mul_one, mul_assoc, hAP]
-  have hBS : B * (1 - P) = A * (1 - P) := by
-    simp only [hB, mul_sub, sub_mul, mul_one, mul_assoc, hPP, sub_self]
-    abel
-  refine ⟨max (K₁ + K₃) (K₂ * ‖1 - P‖), a / 2, a, hε, by linarith, fun t => ?_, fun t ht => ?_⟩
-  · have hsplit : expFlow A t * P = expFlow A t * P₀ + expFlow A t * Pc := by
-      rw [hPdef, zhP_eq_add, mul_add]
-    have h0 := NormalForm.BogdanovTakens.norm_expFlow_mul_le_of_nilpotent (A := A) (P := P₀)
+  obtain ⟨K, hcen, hst⟩ := hd (β / 2) (‖snP q₀ p₀‖ + ‖A * snP q₀ p₀‖ / (β / 2) + K₃) fun t => by
+    have h0 := NormalForm.BogdanovTakens.norm_expFlow_mul_le_of_nilpotent (A := A)
+      (P := snP q₀ p₀)
       (by rw [NormalForm.BogdanovTakens.IsNullPair.map_comp_snP hn, mul_zero]) hε t
-    have h1 := norm_expFlow_mul_le_of_rotation (A := A) (P := Pc) (c := 0) hc.freq_pos.ne'
-      hc.rotation_critP t
+    have h1 := norm_expFlow_mul_le_of_rotation (A := A) (P := critP q p) (c := 0)
+      hc.freq_pos.ne' hc.rotation_critP t
     rw [zero_mul, neg_zero, Real.exp_zero, mul_one] at h1
-    have he1 : 1 ≤ Real.exp (a / 2 * |t|) := Real.one_le_exp (by positivity)
-    rw [hsplit]
-    calc ‖expFlow A t * P₀ + expFlow A t * Pc‖
-        ≤ ‖expFlow A t * P₀‖ + ‖expFlow A t * Pc‖ := norm_add_le _ _
-      _ ≤ K₁ * Real.exp (a / 2 * |t|) + K₃ * Real.exp (a / 2 * |t|) := by
-        gcongr
-        exact h1.trans (le_mul_of_one_le_right hK₃ he1)
-      _ = (K₁ + K₃) * Real.exp (a / 2 * |t|) := by ring
-      _ ≤ max (K₁ + K₃) (K₂ * ‖1 - P‖) * Real.exp (a / 2 * |t|) := by
-        gcongr; exact le_max_left _ _
-  · rw [expFlow_mul_eq_of_mul_eq hcomm hBS t]
-    calc ‖expFlow B t * (1 - P)‖ ≤ ‖expFlow B t‖ * ‖1 - P‖ := norm_mul_le _ _
-      _ ≤ K₂ * Real.exp (-(a * t)) * ‖1 - P‖ := by gcongr; exact hK₂ t ht
-      _ ≤ max (K₁ + K₃) (K₂ * ‖1 - P‖) * Real.exp (-(a * t)) := by
-        rw [mul_right_comm]; gcongr; exact le_max_right _ _
+    have he1 : 1 ≤ Real.exp (β / 2 * |t|) := Real.one_le_exp (by positivity)
+    rw [zhP_eq_add, mul_add, add_mul]
+    exact (norm_add_le _ _).trans (add_le_add h0 (h1.trans (le_mul_of_one_le_right hK₃ he1)))
+  exact ⟨K, β / 2, β, hε, by linarith, hcen, hst⟩
 
 end Dichotomy
 
@@ -447,14 +379,13 @@ def zhC (F : State n → State n) (q₀ : State n) (q p : Fin n → ℂ) : ℝ :
 /-- The quadratic part of the reduced field in the chart, `G(u, v) = ½ π D²F(0)(ιu, ιv)`. -/
 def zhQuad (F : State n → State n) (q₀ : State n) (q : Fin n → ℂ) (p₀ : State n)
     (p : Fin n → ℂ) : State 3 →L[ℝ] State 3 →L[ℝ] State 3 :=
-  (1 / 2 : ℝ) • ((ContinuousLinearMap.compL ℝ (State 3) (State n) (State 3) (zhπ p₀ p)).comp
-    ((fderiv ℝ (fderiv ℝ F) 0).bilinearComp (zhι q₀ q) (zhι q₀ q)))
+  (1 / 2 : ℝ) • chartQ (zhπ p₀ p) (fderiv ℝ (fderiv ℝ F) 0) (zhι q₀ q)
 
 @[tmio T, powerlib_foundation] theorem zhQuad_apply (F : State n → State n) (q₀ p₀ : State n)
     (q p : Fin n → ℂ) (u v : State 3) :
     zhQuad F q₀ q p₀ p u v =
       (1 / 2 : ℝ) • zhπ p₀ p (fderiv ℝ (fderiv ℝ F) 0 (zhι q₀ q u) (zhι q₀ q v)) := by
-  simp [zhQuad]
+  simp [zhQuad, chartQ_apply]
 
 /-- The coefficient `a` of the chart quadratic part is Kuznetsov's fold coefficient. -/
 @[tmio T, powerlib_foundation] theorem zhCoeffA_zhQuad (F : State n → State n)

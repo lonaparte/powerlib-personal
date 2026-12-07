@@ -662,13 +662,15 @@ an asymptotic phase on the graph, at the rate `γ`. -/
 omit [CompleteSpace E] in
 /-- **A globally Lipschitz cutoff of a tangent graph map.** A graph map `h` with strict
 derivative `0` at `0` agrees, where `‖P x‖ ≤ r`, with a globally Lipschitz graph map `h'`:
-`h' = (1 − P) h₁ P` for a Lipschitz cutoff `h₁` of `h` (`exists_small_lipschitz_cutoff`). -/
+`h' = (1 − P) h₁ P` for a Lipschitz cutoff `h₁` of `h`
+(`Map.CenterManifold.exists_lipschitz_cutoff`). -/
 @[tmio T, powerlib_foundation] theorem exists_lipschitz_graphMap_cutoff
     (hP : IsCommutingProjection A P) {h : E → E} (hh : IsGraphMap P h)
     (hhs : HasStrictFDerivAt h (0 : E →L[ℝ] E) 0) :
     ∃ r > 0, ∃ h' : E → E, ∃ L : NNReal, IsGraphMap P h' ∧ LipschitzWith L h' ∧
       ∀ x, ‖P x‖ ≤ r → h' x = h x := by
-  obtain ⟨rh, hrh, h₁, hh₁, hh₁0, hh₁h, -⟩ := exists_small_lipschitz_cutoff hh.map_zero hhs one_pos
+  obtain ⟨rh, hrh, h₁, hh₁, hh₁0, hh₁h⟩ := powerlib.Map.CenterManifold.exists_lipschitz_cutoff hhs
+    hh.map_zero (Real.toNNReal_pos.mpr one_pos)
   set h' : E → E := fun x => (1 - P) (h₁ (P x)) with hh'def
   refine ⟨rh, hrh, h', _, ⟨fun x => by simp only [hh'def, hP.idem], fun x => hP.proj_compl _,
     by simp [hh'def, hh₁0]⟩, (1 - P).lipschitzWith.comp (hh₁.comp P.lipschitzWith),
@@ -683,8 +685,9 @@ there are a radius `r > 0`, a globally Lipschitz `g` equal to `f` on the ball of
 globally Lipschitz graph map `h'` equal to `h` where `‖P x‖ ≤ r`, and constants `C ≥ 0`, `γ > 0`
 such that every forward solution of `ẋ = A x + g(x)` from `t₀` has a forward solution of the same
 field starting on the graph of `h'` within `C e^{−γ(t − t₀)} ‖(1 − P)φ(t₀) − h'(P φ(t₀))‖`
-(`exists_phase_of_isIntegralCurveOn` with the cutoff of `f` from `exists_small_lipschitz_cutoff`
-and that of `h` from `exists_lipschitz_graphMap_cutoff`). -/
+(`exists_phase_of_isIntegralCurveOn` with the cutoff of `f` from
+`Map.CenterManifold.exists_lipschitz_cutoff` and that of `h` from
+`exists_lipschitz_graphMap_cutoff`). -/
 @[tmio T, powerlib_foundation] theorem exists_tangentGraph_phase
     (hP : IsCommutingProjection A P) (hε : 0 ≤ ε) (hεβ : ε < β)
     (hcen : ∀ t, ‖expFlow A t * P‖ ≤ K * Real.exp (ε * |t|))
@@ -719,7 +722,8 @@ and that of `h` from `exists_lipschitz_graphMap_cutoff`). -/
     linarith
   have hk1 : 0 < 1 - K * (Real.toNNReal δ : ℝ) * ((1 + K * L) / (γ - ε) + 1 / (β - γ)) :=
     sub_pos.2 hk
-  obtain ⟨rf, hrf, g, hg, -, hgf, -⟩ := exists_small_lipschitz_cutoff hf0 hf hδ
+  obtain ⟨rf, hrf, g, hg, -, hgf⟩ :=
+    powerlib.Map.CenterManifold.exists_lipschitz_cutoff hf hf0 (Real.toNNReal_pos.mpr hδ)
   refine ⟨min rf rh, lt_min hrf hrh, g, _, hg, fun y hy => hgf y (hy.trans (min_le_left _ _)),
     h', L, hh', hL', fun x hx => hh'h x (hx.trans (min_le_right _ _)),
     K / (1 - K * (Real.toNNReal δ : ℝ) * ((1 + K * L) / (γ - ε) + 1 / (β - γ))), γ,

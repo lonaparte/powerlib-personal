@@ -41,7 +41,8 @@ Corrections.
   statement is "the two drifts coincide ⇔ `c = 0`" (`μ_S + stratCorrection h dh = μ_S` iff
   `stratCorrection h dh = 0`, Mathlib `add_eq_left`); `∂ₓh·h = 0` is the condition for equal
   *drifts*, not for equal diffusions; `stratCorrection_const`: a state-independent diffusion
-  gives no correction.
+  gives no correction; `stratCorrection_comp_coord`: neither does a diffusion `G(x_i)` depending
+  on one coordinate whose columns with a nonzero `i`-th entry are constant.
 -/
 
 noncomputable section
@@ -73,7 +74,8 @@ expression: with `f = (J − R) ∇H + G u`, `J` skew and `y = Gᵀ ∇H`,
   rw [genL, dotProduct_comm, PH.dotProduct_phField hJ]
 
 /-- `∇²H ⪰ 0 ⇒ Δ_Itô ≥ 0` (T-sph (1.6)). -/
-@[tmio T, powerlib_foundation] theorem itoCorrection_nonneg {ι : Type*} [Fintype ι] (h : Matrix (Fin n) ι ℝ)
+@[tmio T, powerlib_foundation]
+theorem itoCorrection_nonneg {ι : Type*} [Fintype ι] (h : Matrix (Fin n) ι ℝ)
     {K : Matrix (Fin n) (Fin n) ℝ} (hK : K.PosSemidef) : 0 ≤ itoCorrection h K := by
   unfold itoCorrection
   have e : (h * hᵀ * K).trace = (hᵀ * K * h).trace := by
@@ -122,7 +124,8 @@ def mergedCov {qN qS : ℕ} (hN : Matrix (Fin n) (Fin qN) ℝ) (BS : Matrix (Fin
   rw [transpose_fromCols, fromCols_mul_fromRows, mergedCov, transpose_mul]
   simp only [Matrix.mul_assoc]
 
-@[tmio T, powerlib_foundation] theorem mergedCov_posSemidef {qN qS : ℕ} (hN : Matrix (Fin n) (Fin qN) ℝ)
+@[tmio T, powerlib_foundation]
+theorem mergedCov_posSemidef {qN qS : ℕ} (hN : Matrix (Fin n) (Fin qN) ℝ)
     (BS : Matrix (Fin n) (Fin qS) ℝ) (σS : Matrix (Fin qS) (Fin qS) ℝ) :
     (mergedCov hN BS σS).PosSemidef := by
   rw [← mergedCov_eq]
@@ -131,7 +134,8 @@ def mergedCov {qN qS : ℕ} (hN : Matrix (Fin n) (Fin qN) ℝ) (BS : Matrix (Fin
 
 /-- The Itô correction of the merged channel is the sum of the two channel corrections
 (this is why the merged form cannot separate them, T-sph §1.13). -/
-@[tmio T, powerlib_foundation] theorem itoCorrection_merged {qN qS : ℕ} (hN : Matrix (Fin n) (Fin qN) ℝ)
+@[tmio T, powerlib_foundation]
+theorem itoCorrection_merged {qN qS : ℕ} (hN : Matrix (Fin n) (Fin qN) ℝ)
     (BS : Matrix (Fin n) (Fin qS) ℝ) (σS : Matrix (Fin qS) (Fin qS) ℝ)
     (K : Matrix (Fin n) (Fin n) ℝ) :
     itoCorrection (fromCols hN (BS * σS)) K = itoCorrection hN K + itoCorrection (BS * σS) K := by
@@ -160,7 +164,8 @@ equation. -/
         abel
 
 /-- Equipartition: `½ tr(Q · T Q⁻¹) = (n/2) T`; for the two-state RLC this is `T`. -/
-@[tmio T, powerlib_foundation] theorem rlc_equipartition {Q : Matrix (Fin n) (Fin n) ℝ} (hQ : Q.PosDef)
+@[tmio T, powerlib_foundation]
+theorem rlc_equipartition {Q : Matrix (Fin n) (Fin n) ℝ} (hQ : Q.PosDef)
     (T : ℝ) : (1 / 2 : ℝ) * (Q * (T • Q⁻¹)).trace = (n / 2 : ℝ) * T := by
   have hdet : IsUnit Q.det := (isUnit_iff_ne_zero).mpr hQ.det_pos.ne'
   rw [mul_smul_comm, mul_nonsing_inv Q hdet, trace_smul, trace_one, Fintype.card_fin]
@@ -181,5 +186,31 @@ def stratCorrection (h : Matrix (Fin n) (Fin q) ℝ) (dh : Fin n → Fin q → F
 @[tmio T, powerlib_foundation] theorem stratCorrection_const (h : Matrix (Fin n) (Fin q) ℝ) :
     stratCorrection h (fun _ _ _ => 0) = 0 := by
   funext k; simp [stratCorrection]
+
+/-- **Diffusion depending on one coordinate**: if `h(x) = G(x_i)` with differentiable entries and
+`G_{ij}(t) ∂_t G_{kj}(t) = 0` for all `t, k, j` (each column with a nonzero `i`-th entry is
+constant), the Stratonovich correction vanishes (`∂h` by `fderiv`). -/
+@[tmio T, powerlib_foundation] theorem stratCorrection_comp_coord
+    (G : ℝ → Matrix (Fin n) (Fin q) ℝ) (i : Fin n) (hd : ∀ k j, Differentiable ℝ fun t => G t k j)
+    (h : ∀ t k j, G t i j * deriv (fun s => G s k j) t = 0) (x : EuclideanSpace ℝ (Fin n)) :
+    stratCorrection (G (x i)) (fun k j l => fderiv ℝ (fun y : EuclideanSpace ℝ (Fin n) =>
+      G (y i) k j) x (EuclideanSpace.single l 1)) = 0 := by
+  have hf : ∀ k j (v : EuclideanSpace ℝ (Fin n)),
+      fderiv ℝ (fun y : EuclideanSpace ℝ (Fin n) => G (y i) k j) x v =
+        deriv (fun t => G t k j) (x i) * v i := by
+    intro k j v
+    have h1 := ((hd k j (x i)).hasDerivAt).comp_hasFDerivAt x
+      ((PiLp.proj 2 (fun _ : Fin n => ℝ) i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).hasFDerivAt
+        (x := x))
+    have h' : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) => G (y i) k j)
+        (deriv (fun t => G t k j) (x i) •
+          (PiLp.proj 2 (fun _ : Fin n => ℝ) i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)) x := h1
+    rw [h'.fderiv]
+    simp [mul_comm]
+  funext k
+  simp only [stratCorrection, Pi.zero_apply, hf]
+  refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun j _ => ?_)
+  rw [Finset.sum_eq_single i (fun l _ hl => by simp [Ne.symm hl]) (by simp)]
+  simpa [mul_assoc] using h (x i) k j
 
 end powerlib.Stochastic.SPH

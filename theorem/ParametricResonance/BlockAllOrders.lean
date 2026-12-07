@@ -53,7 +53,7 @@ Systems Theory*, Ch. 5; LeanForControl `LinearSystems.stateTransitionMatrix`,
 dependence of the monodromy on a parameter (Yakubovich–Starzhinskii, *Linear Differential
 Equations with Periodic Coefficients*); `CriticalBranch.branch_verdict`,
 `CriticalBranch.branch_flat`, `CriticalBranch.effCoeff_one` … `effCoeff_three`,
-`BlockThirdOrder.monodromy_fullB_frame`, `BlockAveraging.average_toBlocks₁₁`.
+`BlockAveraging.monodromy_fullB_frame`, `BlockAveraging.average_toBlocks₁₁`.
 
 Results.
 * Picard series: `fourthTerm`, `peanoBakerTerm_smul`, `peanoBakerTerm_low`,
@@ -65,7 +65,7 @@ Results.
 
 Corrections.
 None: an extension (every order of `BlockBoundary.frame_boundary` /
-`BlockThirdOrder.frame_boundary_third` and `BlockThirdOrder.averagingB_boundary_third`).
+`BlockThirdOrder.frame_boundary_third`).
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
@@ -461,7 +461,8 @@ of `B`, `g` the pump), with `ρ(e^{TA_s}) < 1` (`T = 2π/ω`), let `κₖ` be th
 coefficient of the critical exponent, `κₖ = frameKappa F_z T e^{TA_s} k` for the standard form
 `F_z = BlockAveraging.Fzc`. For all small `ε > 0`: `κₖ < 0` puts every Floquet multiplier inside
 the unit circle, `κₖ > 0` gives Floquet instability. (`κ₁ = mixedDet(M, N_eff)/tr M`, `κ₂`,
-`κ₃`: `frameKappa_low`; `BlockThirdOrder.averagingB_boundary_third` is the order `k = 2`.) -/
+`κ₃`: `frameKappa_low`; the order `k = 2` is the third-order decision by
+`BlockThirdOrder.frameThird`.) -/
 @[tmio T, powerlib_foundation] theorem core_all_orders {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (hs : 0 < s - BlockAveraging.shiftRe B)
@@ -490,7 +491,7 @@ the unit circle, `κₖ > 0` gives Floquet instability. (`κ₁ = mixedDet(M, N_
     rw [trace_slowFlowMatrix]; linarith
   rw [← hF11] at hdet htr
   exact frame_all_orders hT hM hρ
-    (fun ε _ _ => BlockThirdOrder.monodromy_fullB_frame s d hω As A B ε) hdet htr hk
+    (fun ε _ _ => BlockAveraging.monodromy_fullB_frame s d hω As A B ε) hdet htr hk
 
 /-- **The flat core.** Under the hypotheses of `core_all_orders`, if every coefficient
 `frameKappa F_z T e^{TA_s} k` vanishes, then for all small `ε > 0` the core has a real Floquet
@@ -520,7 +521,7 @@ decaying), and no multiplier of modulus `> 1` — neither Schur stable nor Floqu
     rw [trace_slowFlowMatrix]; linarith
   rw [← hF11] at hdet htr
   have h := frame_flat hT hM hρ
-    (fun ε _ _ => BlockThirdOrder.monodromy_fullB_frame s d hω As A B ε) hdet htr hflat
+    (fun ε _ _ => BlockAveraging.monodromy_fullB_frame s d hω As A B ε) hdet htr hflat
   filter_upwards [h] with ε hε
   obtain ⟨⟨v, hv, hMv⟩, -, hle⟩ := hε
   refine ⟨⟨v, hv, fun n => ?_⟩, hle⟩

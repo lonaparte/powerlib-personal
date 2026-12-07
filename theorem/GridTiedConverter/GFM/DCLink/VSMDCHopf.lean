@@ -33,7 +33,8 @@ Results.
   Jacobian of `VSMDC.lean` on the slice), `hopfModel_jacobianC`.
 * `hopfSup := hopfModel 1 1 1 1 (−1) 1 1`: characteristic polynomial `(s² + 1)(s + 1)²`
   (`hopfSup_charpoly`; `a₃ = 2`, `a₂ = 2`, `a₁ = 2`, `a₀ = 1`, on the Hopf boundary
-  `a₃ a₂ a₁ = a₁² + a₃² a₀ = 8`; the other roots `hopfSup_r_roots`), critical pair
+  `a₃ a₂ a₁ = a₁² + a₃² a₀ = 8`; the other roots `hopfSup_r_roots`, by
+  `Criteria.quadratic_roots_re_neg_iff`), critical pair
   `q = (1 − i, 1 + i, i, 1)` (`hopfSup_isCriticalPair`), `ℓ₁ = −1/25` (`hopfSup_firstLyapunov`):
   supercritical.
 * `hopfSub := hopfModel 2 2 2 2 (−1/2) 2 (1/2)`: `(s² + 1)(s² + 5s/4 + 1/4)` (`hopfSub_charpoly`,
@@ -255,11 +256,6 @@ slice). Static evidence on the model. -/
   refine m.p.field_contDiffOn.comp (contDiff_id.add contDiff_const).contDiffOn fun z hz => ?_
   simpa [nonzeroDC, Model.point, m, hopfModel] using hz
 
-@[tmio M, powerlib_domain] theorem Model.hopfModel_isOpen :
-    IsOpen {z : State 4 | z 2 + 1 ≠ 0} :=
-  isOpen_ne_fun ((Dynamics.contDiff_coord (n := 4) (k := 1) 2).continuous.add continuous_const)
-    continuous_const
-
 /-- The translated field is analytic at the point (`sin` and `1/(1 + z₂)` near `z₂ = 0`). -/
 @[tmio M, powerlib_domain] theorem Model.hopfModel_analyticAt :
     AnalyticAt ℝ (hopfModel M D C A Is Kp Ki).field 0 := by
@@ -323,14 +319,13 @@ evidence on the model. -/
     Criteria.principalMinorSum3Fin4, Criteria.det_fin_four]
   ring
 
-/-- The other roots of `hopfSup`, `s = −1` (double), lie in the open left half-plane. -/
+/-- The other roots of `hopfSup`, `s = −1` (double), lie in the open left half-plane
+(`Criteria.quadratic_roots_re_neg_iff`). -/
 @[tmio M, powerlib_domain] theorem hopfSup_r_roots (s : ℂ)
     (h : (X ^ 2 + Polynomial.C 2 * X + Polynomial.C (1 : ℂ)).eval s = 0) : s.re < 0 := by
   simp only [eval_add, eval_pow, eval_X, eval_mul, eval_C] at h
-  have h' : (s + 1) ^ 2 = 0 := by linear_combination h
-  have hs : s = -1 := by linear_combination pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h'
-  rw [hs]
-  norm_num
+  exact (Criteria.quadratic_roots_re_neg_iff 2 1).mpr (by norm_num) s
+    (by push_cast; linear_combination h)
 
 /-- **The critical pair** of `hopfSup` at `ω = 1`. -/
 @[tmio M, powerlib_domain] theorem hopfSup_isCriticalPair :
@@ -441,17 +436,14 @@ Static evidence on the model. -/
     Criteria.principalMinorSum3Fin4, Criteria.det_fin_four]
   ring
 
-/-- The other roots of `hopfSub`, `s = −1, −1/4`, lie in the open left half-plane. -/
+/-- The other roots of `hopfSub`, `s = −1, −1/4`, lie in the open left half-plane
+(`Criteria.quadratic_roots_re_neg_iff`). -/
 @[tmio M, powerlib_domain] theorem hopfSub_r_roots (s : ℂ)
     (h : (X ^ 2 + Polynomial.C (5 / 4) * X + Polynomial.C (1 / 4 : ℂ)).eval s = 0) :
     s.re < 0 := by
   simp only [eval_add, eval_pow, eval_X, eval_mul, eval_C] at h
-  have h' : (s + 1) * (s + 1 / 4) = 0 := by linear_combination h
-  rcases mul_eq_zero.mp h' with hs | hs
-  · rw [show s = -1 by linear_combination hs]
-    norm_num
-  · rw [show s = -1 / 4 by linear_combination hs]
-    norm_num
+  exact (Criteria.quadratic_roots_re_neg_iff (5 / 4) (1 / 4)).mpr (by norm_num) s
+    (by push_cast; linear_combination h)
 
 /-- **The critical pair** of `hopfSub` at `ω = 1`. -/
 @[tmio M, powerlib_domain] theorem hopfSub_isCriticalPair :
@@ -547,7 +539,8 @@ violation (`a₁² + a₃² a₀ = a₃ a₂ a₁ = 125/64`). Static evidence on
   unfold TMIO.Statement
   rw [mem_den_flow_iff']
   exact Dynamics.CenterManifold.localAsymptoticStable_of_firstLyapunov_neg_of_charpoly_local
-    (Model.hopfModel_isOpen) (by simp) (Model.hopfModel_contDiffOn _ _ _ _ _ _ _)
+    (isOpen_ne_fun (by fun_prop) continuous_const) (by simp)
+    (Model.hopfModel_contDiffOn _ _ _ _ _ _ _)
     (Model.hopfModel_analyticAt _ _ _ _ _ _ _) hopfSup_isCriticalPair hopfSup_charpoly
     hopfSup_r_roots (by rw [hopfSup_firstLyapunov]; norm_num)
 
@@ -558,7 +551,8 @@ violation (`a₁² + a₃² a₀ = a₃ a₂ a₁ = 125/64`). Static evidence on
   unfold TMIO.Statement
   rw [mem_den_flow_iff']
   exact Dynamics.CenterManifold.unstable_of_firstLyapunov_pos_of_charpoly_local
-    (Model.hopfModel_isOpen) (by simp) (Model.hopfModel_contDiffOn _ _ _ _ _ _ _)
+    (isOpen_ne_fun (by fun_prop) continuous_const) (by simp)
+    (Model.hopfModel_contDiffOn _ _ _ _ _ _ _)
     (Model.hopfModel_analyticAt _ _ _ _ _ _ _) hopfSub_isCriticalPair hopfSub_charpoly
     hopfSub_r_roots (by rw [hopfSub_firstLyapunov]; norm_num)
 

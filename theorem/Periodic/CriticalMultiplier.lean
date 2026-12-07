@@ -3,6 +3,7 @@ import theorem.Dynamics.CriticalLinearization
 import theorem.Dynamics.Instability
 import theorem.NormalForm.Scalar
 import theorem.ParametricResonance.ResonantNormalForm
+import theorem.PH.Nonlinear
 
 /-! # Critical Floquet multipliers: the step from L1 to L0 at `max |μ| = 1`
 
@@ -734,14 +735,12 @@ def rotCubicField (S : Matrix (Fin n) (Fin n) ℝ) (κ : ℝ) (x : ℝⁿ) : ℝ
   rw [add_zero] at h
   exact h
 
-/-- A skew-symmetric matrix does no work: `⟪x, S x⟫ = 0` for `Sᵀ = −S`. -/
+/-- A skew-symmetric matrix does no work: `⟪x, S x⟫ = 0` for `Sᵀ = −S`
+(`PH.dotProduct_mulVec_self_eq_zero_of_skew` read through `Linear.op`). -/
 @[tmio T, powerlib_foundation] theorem inner_op_self_of_skew {S : Matrix (Fin n) (Fin n) ℝ}
     (hS : Sᵀ = -S) (x : ℝⁿ) : ⟪x, Linear.op S x⟫ = 0 := by
   rw [Linear.op, Matrix.inner_toEuclideanCLM]
-  have h : x.ofLp ⬝ᵥ S *ᵥ x.ofLp = -(x.ofLp ⬝ᵥ S *ᵥ x.ofLp) := by
-    conv_lhs => rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hS, Matrix.neg_mulVec,
-      neg_dotProduct, dotProduct_comm]
-  linarith
+  exact PH.dotProduct_mulVec_self_eq_zero_of_skew hS x.ofLp
 
 /-- Along `ẋ = S x + κ ‖x‖² x` with skew `S`, `d‖x‖²/dt = 2κ ‖x‖⁴`. -/
 @[tmio T, powerlib_foundation] theorem lie_norm_sq_rotCubicField {S : Matrix (Fin n) (Fin n) ℝ}

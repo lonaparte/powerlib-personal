@@ -80,7 +80,7 @@ Results.
   `[s, t]`.
 * `sum_flowJet_eq`, `periodMap_jet` — the expansion of the period map,
   `‖P(p + e) − p − M e − ∑_{2 ≤ j ≤ N} P_j(T)(e, …, e)‖ ≤ flowConst K T B c N ‖e‖^{N+1}`.
-* `norm_taylor_le`, `taylorSeries`, `taylor_along_of_contDiff_order`,
+* `taylorSeries`, `taylor_along_of_contDiff_order` (with `PeriodMapTaylor.norm_taylor_le`),
   `periodMap_jet_of_contDiff` — Taylor's theorem to order `N` and the expansion of the period
   map of a field of class `C^{N+1}`.
 
@@ -819,52 +819,6 @@ the coefficients `P_j = P_j(T)` of the variational hierarchy,
 /-! ## Fields of class `C^{N+1}` -/
 
 section ContDiff
-
-/-- **Taylor's theorem to order `N` with a remainder of order `N + 1`.** For `f` of class
-`C^{N+1}` on the closed ball of radius `ρ` about `x` with `‖D^{N+1}f‖ ≤ B` there,
-`‖f(x + u) − ∑_{k ≤ N} D^kf(x)(u, …, u)/k!‖ ≤ B/(N + 1)! ‖u‖^{N+1}` for `‖u‖ ≤ ρ` (Mathlib
-`map_add_eq_sum_add_integral_iteratedFDeriv`, the integral remainder
-`(1/N!) ∫₀¹ (1 − τ)^N D^{N+1}f(x + τ u)(u, …, u) dτ`). -/
-@[tmio T, powerlib_foundation] theorem norm_taylor_le {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {N : ℕ}
-    {f : E → F} {x : E} {ρ B : ℝ} (hf : ∀ y ∈ Metric.closedBall x ρ, ContDiffAt ℝ (N + 1) f y)
-    (hB : ∀ y ∈ Metric.closedBall x ρ, ‖iteratedFDeriv ℝ (N + 1) f y‖ ≤ B) {u : E}
-    (hu : ‖u‖ ≤ ρ) :
-    ‖f (x + u) - ∑ k ∈ Finset.range (N + 1), (k ! : ℝ)⁻¹ • iteratedFDeriv ℝ k f x (fun _ => u)‖ ≤
-      B / (N + 1)! * ‖u‖ ^ (N + 1) := by
-  have hmem : ∀ τ ∈ Icc (0 : ℝ) 1, x + τ • u ∈ Metric.closedBall x ρ := fun τ hτ => by
-    rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
-      Real.norm_of_nonneg hτ.1]
-    nlinarith [norm_nonneg u, hτ.2]
-  have hT := map_add_eq_sum_add_integral_iteratedFDeriv (n := N) (x := x) (y := u) (f := f)
-    (fun τ hτ => hf _ (hmem τ hτ))
-  rw [hT, add_sub_cancel_left]
-  have hbound : ∀ τ ∈ Ioc (0 : ℝ) 1,
-      ‖(1 - τ) ^ N • iteratedFDeriv ℝ (N + 1) f (x + τ • u) (fun _ => u)‖ ≤
-        (1 - τ) ^ N * (B * ‖u‖ ^ (N + 1)) := by
-    intro τ hτ
-    rw [norm_smul, Real.norm_of_nonneg (pow_nonneg (by linarith [hτ.2]) N)]
-    refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (by linarith [hτ.2]) N)
-    refine ((iteratedFDeriv ℝ (N + 1) f (x + τ • u)).le_opNorm _).trans ?_
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    gcongr
-    exact hB _ (hmem τ ⟨hτ.1.le, hτ.2⟩)
-  have hint := intervalIntegral.norm_integral_le_of_norm_le (μ := MeasureTheory.volume)
-    zero_le_one (MeasureTheory.ae_of_all _ hbound)
-    ((by fun_prop : Continuous fun τ : ℝ => (1 - τ) ^ N * (B * ‖u‖ ^ (N + 1))).intervalIntegrable
-      0 1)
-  have hval : ∫ τ in (0 : ℝ)..1, (1 - τ) ^ N * (B * ‖u‖ ^ (N + 1)) =
-      B * ‖u‖ ^ (N + 1) / (N + 1) := by
-    rw [intervalIntegral.integral_mul_const,
-      intervalIntegral.integral_comp_sub_left (fun τ => τ ^ N)]
-    norm_num [integral_pow]
-    ring
-  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-  calc (N ! : ℝ)⁻¹ * ‖∫ τ in (0 : ℝ)..1,
-        (1 - τ) ^ N • iteratedFDeriv ℝ (N + 1) f (x + τ • u) (fun _ => u)‖
-      ≤ (N ! : ℝ)⁻¹ * (B * ‖u‖ ^ (N + 1) / (N + 1)) := by rw [← hval]; gcongr
-    _ = B / (N + 1)! * ‖u‖ ^ (N + 1) := by
-        rw [Nat.factorial_succ]; push_cast; field_simp
 
 /-- The Taylor coefficients of a field along a curve, `Q_k(r) = D_x^kG(r, x_*(r))/k!`. -/
 def taylorSeries (G : ℝ → (X → ℝ) → X → ℝ) (xs : ℝ → X → ℝ) (r : ℝ) : 𝓢 :=

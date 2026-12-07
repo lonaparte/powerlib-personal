@@ -38,9 +38,6 @@ under a condition.
   (`swing_mem_den_of_steadySync_neg`), `K₁ = 0` (`mem_den_not_swing_of_flat`: with
   `K₂K₃K₄ < 0`, `D > 0` and `D² + 2Hω₀K₂K₃K₄ ≥ 0` the machine is attractive while its constant-flux
   machine has no synchronizing coefficient).
-* The parametric families of `theorem/PowerSystem/Synchronous/FluxDecayParametric.lean` and
-  `theorem/PowerSystem/Synchronous/FluxDecayConverse.lean` at `ε = 0` lie in the decoupled context
-  (`weakModel_zero_decoupled`, `drivenModel_zero_decoupled`, `converseModel_zero_decoupled`).
 
 Model boundary.
 * The flux-decay machines of `theorem/PowerSystem/Synchronous/FluxDecay.lean` (state
@@ -69,8 +66,6 @@ Results.
 * `swing_det_characteristicMatrix`, `det_characteristicMatrix_swing`,
   `det_characteristicMatrix_decoupled`, `isHurwitz_iff_swing` — static evidence: the factorization
   of the characteristic polynomial and the Hurwitz property on the decoupled context.
-* `weakModel_zero_decoupled`, `drivenModel_zero_decoupled`, `converseModel_zero_decoupled` — the
-  parametric families at `ε = 0` are decoupled.
 * `exists_Td0_mem_den_iff_constantFlux` — the slow-field threshold.
 
 Family and connection conclusions.
@@ -313,26 +308,6 @@ machine does (its synchronizing coefficient vanishes). -/
     have := ((m.p.isHurwitz_jacobian_iff hM0 m.δ).mp h).2
     rw [hK, hK₁] at this
     exact lt_irrefl 0 this
-
-/-! ## The parametric families at `ε = 0` -/
-
-/-- At `ε = 0` the weak-coupling machine is decoupled (`K₂ = K₄ = 0`). -/
-@[tmio M, powerlib_domain] theorem weakModel_zero_decoupled (f : Weak) (hH : 0 < f.H)
-    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (t : ℝ) :
-    (weakModel f hH hω hK hT 0 t).p.K₂ * (weakModel f hH hω hK hT 0 t).p.K₄ = 0 := by
-  simp [weakModel, Weak.machine, Weak.params]
-
-/-- At `ε = 0` the driven-field machine is decoupled (`K₂ = 0`). -/
-@[tmio M, powerlib_domain] theorem drivenModel_zero_decoupled (f : Driven) (hH : 0 < f.H)
-    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (t : ℝ) :
-    (drivenModel f hH hω hK hT 0 t).p.K₂ * (drivenModel f hH hω hK hT 0 t).p.K₄ = 0 := by
-  simp [drivenModel, Driven.machine, Driven.params]
-
-/-- At `ε = 0` the converse machine is decoupled (`K₄ = 0`). -/
-@[tmio M, powerlib_domain] theorem converseModel_zero_decoupled (f : Converse) (hH : 0 < f.H)
-    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (t : ℝ) :
-    (converseModel f hH hω hK hT 0 t).p.K₂ * (converseModel f hH hω hK hT 0 t).p.K₄ = 0 := by
-  simp [converseModel, Converse.machine, Converse.params]
 
 /-! ## A slow field -/
 

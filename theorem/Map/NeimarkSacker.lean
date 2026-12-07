@@ -14,7 +14,7 @@ normal form `w ↦ μ w + c₁ w² w̄ + O(|w|⁴)` with
 
 and `|w|²` changes per step by `2 ℓ₁ |w|⁴ + O(|w|⁵)`, `ℓ₁ = Re(μ̄ c₁)` (the first Lyapunov
 coefficient). So `ℓ₁ < 0` gives local asymptotic stability (a squared Lyapunov function with slow
-decrease, `localAsymptoticStable_of_sq_lyapunov`) and `ℓ₁ > 0` instability
+decrease, `localAsymptoticStable_of_lyapunov_pow` at `p = 2`) and `ℓ₁ > 0` instability
 (`neimarkSacker_planar`). In Kuznetsov's normalization `F(z) = μ z + Σ g'_{jk} zʲ z̄ᵏ/(j! k!)`
 (`g'₂₀ = 2g₂₀`, `g'₁₁ = g₁₁`, `g'₀₂ = 2g₀₂`, `g'₂₁ = 2g₂₁`) this `c₁` is his
 `g'₂₀ g'₁₁ (μ̄ − 3 + 2μ)/(2(μ² − μ)(μ̄ − 1)) + |g'₁₁|²/(1 − μ̄) + |g'₀₂|²/(2(μ² − μ̄)) + g'₂₁/2`.
@@ -63,9 +63,11 @@ Results.
 * The normal form: `nsJet` (the Taylor polynomial), `nsCoeff` (`c₁`); the near-identity change
   `nfChange = id − nfQuad − nfCubic` and the polarization `nfPol` of `nfQuad`, with
   `isBigO_nfChange_sub_self` (`Φ(u) − u = O(g²)`) and `isBigO_nfChange_sub` (`Φ` is Lipschitz
-  near `0`) (also used by `theorem/Map/StrongResonance.lean`).
-* `localAsymptoticStable_of_sq_lyapunov`: a squared Lyapunov function `V ≍ ‖y‖²` with
-  `V(F y) ≤ V(y) − c V(y)²` gives local asymptotic stability.
+  near `0`); `nf_identity`, `nf_residual` (the residual of the normal form
+  `w ↦ μ w + c₁ w² w̄ + d w̄³` is `O(|u|⁴)` under the homological equations, `d` the resonant `ū³`
+  coefficient, `0` here) (all also used by `theorem/Map/StrongResonance.lean`).
+* `localAsymptoticStable_of_lyapunov_pow`: a Lyapunov function `V ≍ ‖y‖²` with
+  `V(F y) ≤ V(y) − c V(y)^p` (`p ≥ 1`) gives local asymptotic stability.
 * **`neimarkSacker_planar`**: `Re(μ̄ c₁) < 0` ⇒ locally asymptotically stable; `> 0` ⇒ unstable.
 * Counterexamples: `rotCLM`, `rotCLM_apply`, `nsExample`, `norm_nsExample`,
   `hasFDerivAt_nsExample`, **`ns_multipliers_do_not_decide`**, **`ns_coeff_zero_undecided`**.
@@ -233,46 +235,48 @@ of `u² ū` is `nsCoeff μ g`. -/
     field_simp
     linear_combination (0 : ℂ) * hμ
 
-/-- **The key identity.** If `h` solves the homological equations, then
-`Φ(J(u)) − (μ Φ(u) + c₁ Φ(u)² conj Φ(u))`, `J = nsJet μ g`, consists of terms of order at least
-four only: `−nfPol(μ u, g₃(u)) − ψ₂(δ) − (ψ₃(μ u + δ) − ψ₃(μ u)) − c₁ (Φ² Φ̄ − u² ū)` with
-`δ = J(u) − μ u`. -/
-@[tmio T, powerlib_foundation] private theorem nf_identity {μ c : ℂ} {g h : ℕ → ℕ → ℂ}
+/-- **The key identity.** If `h` solves the homological equations, the equation of `ū³` with a
+residual `d` (`h₀₃ (μ̄³ − μ) = R₀₃ − d`; `d = 0` off the strong resonance `1:4`), then
+`Φ(J(u)) − (μ Φ(u) + c₁ Φ(u)² conj Φ(u) + d conj Φ(u)³)`, `J = nsJet μ g`, consists of terms of
+order at least four only: `−nfPol(μ u, g₃(u)) − ψ₂(δ) − (ψ₃(μ u + δ) − ψ₃(μ u)) −
+c₁ (Φ² Φ̄ − u² ū) − d (Φ̄³ − ū³)` with `δ = J(u) − μ u`. -/
+@[tmio T, powerlib_foundation] theorem nf_identity {μ c d : ℂ} {g h : ℕ → ℕ → ℂ}
     (E20 : h 2 0 * (μ ^ 2 - μ) = g 2 0) (E11 : h 1 1 * (μ * conj μ - μ) = g 1 1)
     (E02 : h 0 2 * (conj μ ^ 2 - μ) = g 0 2)
     (E30 : h 3 0 * (μ ^ 3 - μ) = g 3 0 - 2 * μ * h 2 0 * g 2 0 - μ * h 1 1 * conj (g 0 2))
     (E12 : h 1 2 * (μ * conj μ ^ 2 - μ) = g 1 2 - 2 * μ * h 2 0 * g 0 2 -
       μ * h 1 1 * conj (g 2 0) - conj μ * h 1 1 * g 1 1 - 2 * conj μ * h 0 2 * conj (g 1 1))
     (E03 : h 0 3 * (conj μ ^ 3 - μ) = g 0 3 - conj μ * h 1 1 * g 0 2 -
-      2 * conj μ * h 0 2 * conj (g 2 0))
+      2 * conj μ * h 0 2 * conj (g 2 0) - d)
     (Ec : g 2 1 - 2 * μ * h 2 0 * g 1 1 - μ * h 1 1 * conj (g 1 1) - conj μ * h 1 1 * g 2 0 -
       2 * conj μ * h 0 2 * conj (g 0 2) = c) (u : ℂ) :
-    nfChange h (nsJet μ g u) - (μ * nfChange h u + c * nfChange h u ^ 2 * conj (nfChange h u)) =
+    nfChange h (nsJet μ g u) - (μ * nfChange h u + c * nfChange h u ^ 2 * conj (nfChange h u) +
+        d * conj (nfChange h u) ^ 3) =
       -nfPol h (μ * u) (g 3 0 * u ^ 3 + g 2 1 * u ^ 2 * conj u + g 1 2 * u * conj u ^ 2 +
           g 0 3 * conj u ^ 3) -
         nfQuad h (nsJet μ g u - μ * u) -
         (nfCubic h (nsJet μ g u) - nfCubic h (μ * u)) -
-        c * (nfChange h u ^ 2 * conj (nfChange h u) - u ^ 2 * conj u) := by
+        c * (nfChange h u ^ 2 * conj (nfChange h u) - u ^ 2 * conj u) -
+        d * (conj (nfChange h u) ^ 3 - conj u ^ 3) := by
   simp only [nfChange, nfQuad, nfCubic, nfPol, nsJet, map_add, map_sub, map_mul, map_pow,
     Complex.conj_conj]
   linear_combination (-u ^ 2) * E20 + (-(u * conj u)) * E11 + (-conj u ^ 2) * E02 +
     (-u ^ 3) * E30 + (-(u * conj u ^ 2)) * E12 + (-conj u ^ 3) * E03 + (u ^ 2 * conj u) * Ec
 
-
-/-- **The residual of the normal form is of order four.** Under the homological equations,
-`Φ(J(u)) − (μ Φ(u) + c₁ Φ(u)² conj Φ(u)) = O(|u|⁴)` near `0`. -/
-@[tmio T, powerlib_foundation] private theorem nf_residual {μ c : ℂ} {g h : ℕ → ℕ → ℂ}
+/-- **The residual of the normal form is of order four.** Under the equations of `nf_identity`,
+`Φ(J(u)) − (μ Φ(u) + c₁ Φ(u)² conj Φ(u) + d conj Φ(u)³) = O(|u|⁴)` near `0`. -/
+@[tmio T, powerlib_foundation] theorem nf_residual {μ c d : ℂ} {g h : ℕ → ℕ → ℂ}
     (E20 : h 2 0 * (μ ^ 2 - μ) = g 2 0) (E11 : h 1 1 * (μ * conj μ - μ) = g 1 1)
     (E02 : h 0 2 * (conj μ ^ 2 - μ) = g 0 2)
     (E30 : h 3 0 * (μ ^ 3 - μ) = g 3 0 - 2 * μ * h 2 0 * g 2 0 - μ * h 1 1 * conj (g 0 2))
     (E12 : h 1 2 * (μ * conj μ ^ 2 - μ) = g 1 2 - 2 * μ * h 2 0 * g 0 2 -
       μ * h 1 1 * conj (g 2 0) - conj μ * h 1 1 * g 1 1 - 2 * conj μ * h 0 2 * conj (g 1 1))
     (E03 : h 0 3 * (conj μ ^ 3 - μ) = g 0 3 - conj μ * h 1 1 * g 0 2 -
-      2 * conj μ * h 0 2 * conj (g 2 0))
+      2 * conj μ * h 0 2 * conj (g 2 0) - d)
     (Ec : g 2 1 - 2 * μ * h 2 0 * g 1 1 - μ * h 1 1 * conj (g 1 1) - conj μ * h 1 1 * g 2 0 -
       2 * conj μ * h 0 2 * conj (g 0 2) = c) :
-    (fun u : ℂ => nfChange h (nsJet μ g u) -
-      (μ * nfChange h u + c * nfChange h u ^ 2 * conj (nfChange h u))) =O[𝓝 0]
+    (fun u : ℂ => nfChange h (nsJet μ g u) - (μ * nfChange h u +
+      c * nfChange h u ^ 2 * conj (nfChange h u) + d * conj (nfChange h u) ^ 3)) =O[𝓝 0]
       fun u => ‖u‖ ^ 4 := by
   set N : ℂ → ℝ := fun u => ‖u‖ with hN
   have hN0 : Tendsto N (𝓝 0) (𝓝 0) := by simpa [hN] using (continuous_norm (E := ℂ)).tendsto 0
@@ -350,22 +354,26 @@ four only: `−nfPol(μ u, g₃(u)) − ψ₂(δ) − (ψ₃(μ u + δ) − ψ�
     refine (((a1.add a2).add a3).congr_left fun u => ?_).congr_right fun u => ?_
     · simp only [nfCubic]; ring
     · ring
+  have hΦub : (fun u : ℂ => conj (nfChange h u) - conj u) =O[𝓝 0] fun u => N u ^ 2 :=
+    (isBigO_conj hΦu).congr_left fun u => by rw [map_sub]
   have t4 : (fun u : ℂ => nfChange h u ^ 2 * conj (nfChange h u) - u ^ 2 * conj u) =O[𝓝 0]
       fun u => N u ^ 4 := by
-    have hΦb := isBigO_conj hΦ
-    have hΦub : (fun u : ℂ => conj (nfChange h u) - conj u) =O[𝓝 0] fun u => N u ^ 2 :=
-      (isBigO_conj hΦu).congr_left fun u => by rw [map_sub]
-    refine ((isBigO_mul_mul_sub_mul_mul hΦ hΦb hu hu hΦu hΦu hΦub).congr_left
+    refine ((isBigO_mul_mul_sub_mul_mul hΦ (isBigO_conj hΦ) hu hu hΦu hΦu hΦub).congr_left
       fun u => ?_).congr_right fun u => ?_
     · ring
     · ring
-  refine ((((t1.neg_left.sub t2).sub t3).sub (t4.const_mul_left c)).congr_left
-    fun u => ?_)
+  have t5 : (fun u : ℂ => conj (nfChange h u) ^ 3 - conj u ^ 3) =O[𝓝 0] fun u => N u ^ 4 := by
+    refine ((isBigO_mul_mul_sub_mul_mul (isBigO_conj hΦ) (isBigO_conj hΦ) (isBigO_conj hu)
+      (isBigO_conj hu) hΦub hΦub hΦub).congr_left fun u => ?_).congr_right fun u => ?_
+    · ring
+    · ring
+  refine (((((t1.neg_left.sub t2).sub t3).sub (t4.const_mul_left c)).sub
+    (t5.const_mul_left d)).congr_left fun u => ?_)
   rw [nf_identity E20 E11 E02 E30 E12 E03 Ec u]
 
 end Normal
 
-/-! ## A squared Lyapunov function with slow decrease -/
+/-! ## A Lyapunov function with slow decrease -/
 
 section Lyapunov
 
@@ -373,15 +381,18 @@ variable {n : ℕ}
 
 local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
 
-/-- **Slow decrease of a squared Lyapunov function gives local asymptotic stability.** Let
-`a ‖y‖² ≤ V(y) ≤ b ‖y‖²`, `‖F y‖ ≤ L ‖y‖` and `V(F y) ≤ V(y) − c V(y)²` (`a, c > 0`) for
+/-- **Slow decrease of a Lyapunov function at any power gives local asymptotic stability.** Let
+`a ‖y‖² ≤ V(y) ≤ b ‖y‖²`, `‖F y‖ ≤ L ‖y‖` and `V(F y) ≤ V(y) − c V(y)^p` (`a, c > 0`, `p ≥ 1`) for
 `‖y‖ < r`. Then `0` is locally asymptotically stable for `F`: the orbit stays where `V` is small,
-and the decreasing values `V(Fᵏ y)` tend to a limit `ℓ` with `ℓ ≤ ℓ − c ℓ²`, so `ℓ = 0`. -/
-@[tmio T, powerlib_foundation] theorem localAsymptoticStable_of_sq_lyapunov {F : ℝⁿ → ℝⁿ}
-    {V : ℝⁿ → ℝ} {r a b c L : ℝ} (hr : 0 < r) (ha : 0 < a) (hc : 0 < c)
+and the decreasing values `V(Fᵏ y)` tend to a limit `ℓ` with `ℓ ≤ ℓ − c ℓ^p`, so `ℓ = 0`. The case
+`p = 2` (a squared Lyapunov function, `neimarkSacker_planar` and the strong resonances of
+`theorem/Map/StrongResonance.lean`) and the higher powers of
+`theorem/Map/NeimarkSackerHigher.lean` read the same law. -/
+@[tmio T, powerlib_foundation] theorem localAsymptoticStable_of_lyapunov_pow {F : ℝⁿ → ℝⁿ}
+    {V : ℝⁿ → ℝ} {r a b c L : ℝ} {p : ℕ} (hp : p ≠ 0) (hr : 0 < r) (ha : 0 < a) (hc : 0 < c)
     (hlow : ∀ y, ‖y‖ < r → a * ‖y‖ ^ 2 ≤ V y) (hup : ∀ y, ‖y‖ < r → V y ≤ b * ‖y‖ ^ 2)
     (hstep : ∀ y, ‖y‖ < r → ‖F y‖ ≤ L * ‖y‖)
-    (hdec : ∀ y, ‖y‖ < r → V (F y) ≤ V y - c * V y ^ 2) : LocalAsymptoticStable F 0 := by
+    (hdec : ∀ y, ‖y‖ < r → V (F y) ≤ V y - c * V y ^ p) : LocalAsymptoticStable F 0 := by
   -- orbits starting where `‖y‖ < δ(m)` stay in `‖·‖ < m`, for every `m ≤ r / (|L| + 1)`
   have hinv : ∀ m : ℝ, 0 < m → m ≤ r / (|L| + 1) → ∀ y : ℝⁿ,
       ‖y‖ < m * Real.sqrt (a / (a + |b|)) → ∀ k : ℕ,
@@ -416,7 +427,8 @@ and the decreasing values `V(Fᵏ y)` tend to a limit `ℓ` with `ℓ ≤ ℓ �
       have hkr : ‖F^[k] y‖ < r := hk.trans_le hmr'
       have hV1 : V (F (F^[k] y)) ≤ V (F^[k] y) := by
         have := hdec _ hkr
-        have : 0 ≤ c * V (F^[k] y) ^ 2 := by positivity
+        have : 0 ≤ c * V (F^[k] y) ^ p := mul_nonneg hc.le (pow_nonneg
+          ((by positivity : (0 : ℝ) ≤ a * ‖F^[k] y‖ ^ 2).trans (hlow _ hkr)) p)
         linarith
       have hFk : ‖F (F^[k] y)‖ < r := by
         have h1 := hstep _ hkr
@@ -446,11 +458,11 @@ and the decreasing values `V(Fᵏ y)` tend to a limit `ℓ` with `ℓ ≤ ℓ �
     set d : ℕ → ℝ := fun k => V (F^[k] y) with hd
     have hd0 : ∀ k, 0 ≤ d k := fun k => (by positivity : 0 ≤ a * ‖F^[k] y‖ ^ 2).trans
       (hlow _ (hkr k))
-    have hdec' : ∀ k, d (k + 1) ≤ d k - c * d k ^ 2 := fun k => by
+    have hdec' : ∀ k, d (k + 1) ≤ d k - c * d k ^ p := fun k => by
       simp only [hd, Function.iterate_succ_apply']
       exact hdec _ (hkr k)
     have hanti : Antitone d := antitone_nat_of_succ_le fun k => by
-      have := hdec' k; have : 0 ≤ c * d k ^ 2 := by positivity
+      have := hdec' k; have : 0 ≤ c * d k ^ p := mul_nonneg hc.le (pow_nonneg (hd0 k) p)
       linarith
     have hbdd : BddBelow (Set.range d) := ⟨0, by rintro _ ⟨k, rfl⟩; exact hd0 k⟩
     have hlim := tendsto_atTop_ciInf hanti hbdd
@@ -458,13 +470,15 @@ and the decreasing values `V(Fᵏ y)` tend to a limit `ℓ` with `ℓ ≤ ℓ �
     have hℓ0 : 0 ≤ ℓ := le_ciInf hd0
     have hlim1 : Tendsto (fun k => d (k + 1)) atTop (𝓝 ℓ) :=
       hlim.comp (tendsto_add_atTop_nat 1)
-    have hlim2 : Tendsto (fun k => d k - c * d k ^ 2) atTop (𝓝 (ℓ - c * ℓ ^ 2)) :=
-      hlim.sub ((hlim.pow 2).const_mul c)
-    have hle : ℓ ≤ ℓ - c * ℓ ^ 2 := le_of_tendsto_of_tendsto' hlim1 hlim2 hdec'
+    have hlim2 : Tendsto (fun k => d k - c * d k ^ p) atTop (𝓝 (ℓ - c * ℓ ^ p)) :=
+      hlim.sub ((hlim.pow p).const_mul c)
+    have hle : ℓ ≤ ℓ - c * ℓ ^ p := le_of_tendsto_of_tendsto' hlim1 hlim2 hdec'
     have hℓz : ℓ = 0 := by
-      have : c * ℓ ^ 2 ≤ 0 := by linarith
-      have : ℓ ^ 2 = 0 := by nlinarith [sq_nonneg ℓ]
-      exact pow_eq_zero_iff (two_ne_zero) |>.mp this
+      have h1 : c * ℓ ^ p ≤ 0 := by linarith
+      have h2 : 0 ≤ ℓ ^ p := pow_nonneg hℓ0 p
+      have : ℓ ^ p = 0 := le_antisymm (by
+        by_contra h; nlinarith [mul_pos hc (lt_of_not_ge h)]) h2
+      exact pow_eq_zero_iff hp |>.mp this
     rw [hℓz] at hlim
     -- `a ‖Fᵏ y‖² ≤ d k → 0`
     have hsq : Tendsto (fun k => ‖F^[k] y‖ ^ 2) atTop (𝓝 0) := by
@@ -610,7 +624,8 @@ quadratic and cubic terms (`exists_nf`), and `|w|²` decreases (increases) by
     (by norm_num)) (hres 3 (by norm_num) (by norm_num)) (hres 4 (by norm_num) (by norm_num))
   set c := nsCoeff μ g with hcdef
   set l₁ := (conj μ * c).re with hl₁
-  have key := nf_residual E20 E11 E02 E30 E12 E03 Ec
+  have key := nf_residual (d := 0) E20 E11 E02 E30 E12 (by rw [sub_zero]; exact E03) Ec
+  simp only [zero_mul, add_zero] at key
   -- the coordinate and the norm
   set N : ℝ² → ℝ := fun x => ‖x‖ with hN
   have hN0 : Tendsto N (𝓝 0) (𝓝 0) := by simpa [hN] using (continuous_norm (E := ℝ²)).tendsto 0
@@ -698,9 +713,9 @@ quadratic and cubic terms (`exists_nf`), and `|w|²` decreases (increases) by
         ‖cplx (F x)‖ ≤ C₃ * ‖N x‖ :=
       hcomp.and ((hRo.def (by linarith)).and hC₃)
     obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp hev
-    refine localAsymptoticStable_of_sq_lyapunov (V := fun x => ‖U x‖ ^ 2) (a := 1 / 4)
-      (b := 4) (c := -l₁) (L := C₃) hr (by norm_num) (by linarith) (fun y hy => ?_)
-      (fun y hy => ?_) (fun y hy => ?_) (fun y hy => ?_)
+    refine localAsymptoticStable_of_lyapunov_pow (V := fun x => ‖U x‖ ^ 2) (a := 1 / 4)
+      (b := 4) (c := -l₁) (L := C₃) (p := 2) two_ne_zero hr (by norm_num) (by linarith)
+      (fun y hy => ?_) (fun y hy => ?_) (fun y hy => ?_) (fun y hy => ?_)
     all_goals obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hball (by rwa [dist_zero_right])
     all_goals simp only [hN, Real.norm_eq_abs, abs_norm, abs_pow] at h1 h2 h3 h4
     · nlinarith [norm_nonneg y, norm_nonneg (U y)]

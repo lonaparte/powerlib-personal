@@ -106,7 +106,8 @@ namespace powerlib.GFM.Line
 namespace VSM
 open Polynomial Complex
 open powerlib.Dynamics (State)
-open powerlib.Dynamics.HopfCycle (augField xpart mpart xin)
+open powerlib.Dynamics (xpart mpart xin)
+open powerlib.Dynamics.HopfCycle (augField hasDerivAt_fderiv_of_eq_add_smul)
 open powerlib.NormalForm.LyapunovCoefficient
 open powerlib.Dynamics.CenterManifold (critπ critι critι_apply critπ_apply0 critπ_apply1 reV_apply
   imV_apply)
@@ -175,11 +176,8 @@ def dampJac (M : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
 /-- **Transversality data**: `μ ↦ D_z F(0, μ)` is affine with slope `toEuclideanCLM (∂J/∂D)`. -/
 @[tmio M, powerlib_domain] theorem Model.hasDerivAt_fderiv_dampFamily (m : Model) :
     HasDerivAt (fun μ => fderiv ℝ (fun z => m.dampFamily z μ) 0)
-      (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) (dampJac m.g.M)) 0 := by
-  simp only [Model.fderiv_dampFamily]
-  simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
-    (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) (dampJac m.g.M))).const_add
-    (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) m.jac)
+      (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) (dampJac m.g.M)) 0 :=
+  hasDerivAt_fderiv_of_eq_add_smul m.fderiv_dampFamily
 
 /-! ## The transversality coefficient -/
 
@@ -587,11 +585,8 @@ def inertForm (d σ w κ : ℝ) : ℝ := w ^ 2 - σ ^ 2 - σ * d + κ
 `toEuclideanCLM m.inertJac`. -/
 @[tmio M, powerlib_domain] theorem Model.hasDerivAt_fderiv_inertFamily (m : Model) :
     HasDerivAt (fun μ => fderiv ℝ (fun z => m.inertFamily z μ) 0)
-      (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) m.inertJac) 0 := by
-  simp only [Model.fderiv_inertFamily]
-  simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
-    (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) m.inertJac)).const_add
-    (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) m.jac)
+      (Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ) m.inertJac) 0 :=
+  hasDerivAt_fderiv_of_eq_add_smul m.fderiv_inertFamily
 
 /-- `τ` of a parameter derivative with a single nonzero row `r` (row `1`):
 `τ = 2 Re(p̄₁ Σ rⱼ qⱼ)`. -/

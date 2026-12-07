@@ -55,11 +55,11 @@ Scope.
   are named in the statements by equations `P₂ = bilin (flowJet A Q 0 T 2)`,
   `Pⱼ = flowJet A Q 0 T j` (`A = jacobianAlong G x_*`), so that the closed forms read as in the
   map theorems.
-* The spectral hypothesis is the projector form of `FlipReduction.multipliers_of_deflate` for
-  `M = monodromy (jacobianAlong G x_*) T 0`: `−1` simple, every other multiplier strictly inside
-  the unit circle (`M + vm wmᵀ` Schur stable). `k₂, k₃, k₄` are any solutions of the homological
-  equations; they exist and are unique, `k₃` in `ker wm` (`exists_homological_coord`), so
-  `c₄`, `c₅` are determined by the jet of the period map, `vm` and `wm`.
+* The spectral hypothesis is the projector form of `FlipReduction.multipliers_of_deflateAt`
+  (`μ = −1`) for `M = monodromy (jacobianAlong G x_*) T 0`: `−1` simple, every other multiplier
+  strictly inside the unit circle (`M + vm wmᵀ` Schur stable). `k₂, k₃, k₄` are any solutions of the
+  homological equations; they exist and are unique, `k₃` in `ker wm` (`exists_homological_coord`),
+  so `c₄`, `c₅` are determined by the jet of the period map, `vm` and `wm`.
 * The solution statements hold from every initial time `τ` with constants independent of `τ`
   (as in `theorem/Periodic/FlipOrbitUniform.lean`).
 * Fields that are only locally Lipschitz (the `_local` theorems): `G` is localized by the smooth

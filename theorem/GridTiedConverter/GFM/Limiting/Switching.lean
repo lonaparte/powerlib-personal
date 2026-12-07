@@ -19,7 +19,8 @@ Model boundary.
   `switchedPe` is in general discontinuous on the switching angles `demand δ = capacity`.
 * On the switching surface the switched field is extended by Filippov's convex hull: a solution
   lying on a switching line `δ = δ_s` has velocities in the segment `[f_sat(x), f_unsat(x)]` of
-  the two mode fields (`satField`, `unsatField`, absolute coordinates `(δ, ω)`).
+  the two mode fields (`satField`, `unsatField`, absolute coordinates `(δ, ω)`: the swing fields
+  of the mode models `toSaturated`, `toUnsaturated`).
 * Excluded: inner loops, PWM, delays, hysteresis or timed switching, virtual impedance, grid
   dynamics, resistive lines; uniqueness of Filippov solutions and the stability, in the plane, of
   the pseudo-equilibria on the switching surface.
@@ -249,13 +250,17 @@ saturated and never return to the normal mode. -/
 
 /-! ## The switching surface: Filippov solutions, no sliding motion -/
 
-/-- The unsaturated converter field `(δ, ω) ↦ (ω, (P_ref − P_max sin δ − D ω)/M)`. -/
+/-- The unsaturated converter field `(δ, ω) ↦ (ω, (P_ref − P_max sin δ − D ω)/M)`, in absolute
+coordinates: the swing field with the power law of `toUnsaturated`. -/
 def unsatField : State 2 → State 2 :=
-  Synchronous.GeneralSwing.field m.M m.D m.Pref fun δ _ => m.Pmax * Real.sin δ
+  Synchronous.GeneralSwing.field m.M m.D m.Pref m.toUnsaturated.Pe
 
-/-- The saturated converter field `(δ, ω) ↦ (ω, (P_ref − P_sat cos(δ − φ) − D ω)/M)`. -/
+/-- The saturated converter field `(δ, ω) ↦ (ω, (P_ref − P_sat cos(δ − φ) − D ω)/M)`, in absolute
+coordinates: the swing field with the power law of `toSaturated` (the field `Limiting.satField` of
+`theorem/GridTiedConverter/GFM/Limiting/Saturation.lean`, written there through the canonical swing
+parameters `Limiting.satParams`). -/
 def satField : State 2 → State 2 :=
-  Synchronous.GeneralSwing.field m.M m.D m.Pref fun δ _ => m.Psat * Real.cos (δ - m.φ)
+  Synchronous.GeneralSwing.field m.M m.D m.Pref m.toSaturated.Pe
 
 /-- **The switching surface is degenerate.** The switching set `demand δ = capacity` is a union of
 lines `δ = δ_s` with normal `e_δ`; both modes have the same normal component `ω` there.
@@ -264,7 +269,8 @@ Static evidence on the model, not a connection conclusion. -/
     inner ℝ (PhasePlane.mk 1 0) (m.satField x) = x 1 ∧
       inner ℝ (PhasePlane.mk 1 0) (m.unsatField x) = x 1 := by
   constructor <;>
-    simp [satField, unsatField, Synchronous.GeneralSwing.field, PhasePlane.mk, PiLp.inner_apply,
+    simp [satField, unsatField, toSaturated, toUnsaturated, Synchronous.GeneralSwing.field,
+      PhasePlane.mk, PiLp.inner_apply,
       Fin.sum_univ_two]
 
 /-- **The sliding region is the rest line.** On a line `δ = δ_s`, Filippov's segment
@@ -296,8 +302,10 @@ the zero velocity exactly when `P_ref` lies between the saturated and the unsatu
     intro a b
     ext i
     fin_cases i
-    · simp [satField, unsatField, Synchronous.GeneralSwing.field, PhasePlane.mk]
-    · simp [satField, unsatField, Synchronous.GeneralSwing.field, PhasePlane.mk]
+    · simp [satField, unsatField, toSaturated, toUnsaturated, Synchronous.GeneralSwing.field,
+        PhasePlane.mk]
+    · simp [satField, unsatField, toSaturated, toUnsaturated, Synchronous.GeneralSwing.field,
+        PhasePlane.mk]
       ring
   constructor
   · rintro ⟨a, b, ha, hb, hab, h⟩

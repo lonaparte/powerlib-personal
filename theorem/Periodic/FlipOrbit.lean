@@ -37,10 +37,10 @@ Scope.
   (`PeriodMapTaylor`); for a field of class `C⁴` in `x` with `D_x²G`, `D_x³G` continuous along
   `x_*` and `‖D_x⁴G‖` bounded on the tube it holds with `Q₂ = D_x²G/2`, `Q₃ = D_x³G/6` (the
   `_of_contDiff` theorems). The bounds of `Q₂`, `Q₃` on `[0, T]` come from their continuity.
-* The spectral hypothesis is the projector form of `FlipReduction.multipliers_of_deflate` for the
-  monodromy matrix `M = monodromy (jacobianAlong G x_*) T 0`: `M vm = −vm`, `wmᵀ M = −wmᵀ`,
-  `wm ⬝ vm = 1`, `M + vm wmᵀ` Schur stable (`−1` simple, every other multiplier strictly inside the
-  unit circle).
+* The spectral hypothesis is the projector form of `FlipReduction.multipliers_of_deflateAt`
+  (`μ = −1`) for the monodromy matrix `M = monodromy (jacobianAlong G x_*) T 0`: `M vm = −vm`,
+  `wmᵀ M = −wmᵀ`, `wm ⬝ vm = 1`, `M + vm wmᵀ` Schur stable (`−1` simple, every other multiplier
+  strictly inside the unit circle).
 * The solution statements concern the initial time `0` (solutions on `[0, ∞)`; uniformly in the
   initial time: `theorem/Periodic/FlipOrbitUniform.lean`); the degenerate flip `a² + b = 0` is not
   decided here (from the fifth-order jet of the field: `theorem/Periodic/DegenerateFlipOrbit.lean`).
@@ -222,7 +222,8 @@ def dotCLM (w : Fin n → ℝ) : (Fin n → ℝ) →L[ℝ] ℝ :=
 
 /-- **The flip reduction in the coordinates `Fin n → ℝ`, stable side.** A map `F` of
 `Fin n → ℝ` with fixed point `p`, strict derivative `Mm` there, the projector data of a simple
-multiplier `−1` with Schur stable deflation `Mm + vm wmᵀ` (`FlipReduction.multipliers_of_deflate`),
+multiplier `−1` with Schur stable deflation `Mm + vm wmᵀ`
+(`FlipReduction.multipliers_of_deflateAt`),
 the cubic expansion `‖F(p + e) − p − Mm e − P₂(e, e) − P₃(e, e, e)‖ ≤ C ‖e‖⁴` on `‖e‖ ≤ ρ₀` and a
 solution `k` of `k − Mm k = P₂(vm, vm) − (wm ⬝ P₂(vm, vm)) vm`: if the flip coefficient
 `a² + b`, `a = wm ⬝ P₂(vm, vm)`, `b = wm ⬝ P₃(vm, vm, vm) + wm ⬝ (P₂(vm, k) + P₂(k, vm))`, is

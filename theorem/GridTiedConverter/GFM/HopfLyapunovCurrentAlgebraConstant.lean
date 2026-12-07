@@ -12,7 +12,7 @@ open powerlib.NormalForm.LyapunovCoefficient
 @[tmio M, powerlib_domain] theorem zk_key0 {a b d κ σ w ω : ℝ}
     (h1 : d * (σ ^ 2 + w ^ 2 - ω ^ 2) = 2 * σ * (κ + ω ^ 2))
     (h2 : a * b * w = κ * (σ ^ 2 + w ^ 2) + ω ^ 2 * (σ ^ 2 + w ^ 2 - ω ^ 2 + 2 * σ * d - κ)) :
-    zkZ (2 * a * d * w * ω ^ (2:ℕ) + 4 * a * σ * w * ω ^ (2:ℕ)) (-4 * a * d * σ * w * ω - 2 * a *
+    projZ (2 * a * d * w * ω ^ (2:ℕ) + 4 * a * σ * w * ω ^ (2:ℕ)) (-4 * a * d * σ * w * ω - 2 * a *
       σ ^ (2:ℕ) * w * ω - 2 * a * w ^ (3:ℕ) * ω + 4 * a * w * ω ^ (3:ℕ) + 2 * a * w * ω * κ) (-6 * d
       * σ * ω ^ (2:ℕ) - 3 * σ ^ (2:ℕ) * ω ^ (2:ℕ) - 3 * w ^ (2:ℕ) * ω ^ (2:ℕ) + 15 * ω ^ (4:ℕ) + 3 *
       ω ^ (2:ℕ) * κ) (-6 * d * ω ^ (3:ℕ) - 12 * σ * ω ^ (3:ℕ)) (-4 * a ^ (3:ℕ) * d * σ * w ^ (3:ℕ) *
@@ -78,7 +78,7 @@ open powerlib.NormalForm.LyapunovCoefficient
       = 72 * a ^ 4 * d * σ * w ^ 2 * ω ^ 6 * (-4 * ω ^ 2 * (a * b * w - κ * (σ ^ 2 + w ^ 2)) *
       bautinFormQ d σ w κ + κ * σ * (κ * σ + 2 * (d + σ) * ω ^ 2) * bautinCorr d σ w κ) := by
   rw [h2]
-  unfold zkZ bautinFormQ bautinCorr
+  unfold projZ bautinFormQ bautinCorr
   linear_combination (norm := ring_nf) (-1152 * a ^ (4:ℕ) *
       d ^ (8:ℕ) * σ ^ (2:ℕ) * w ^ (4:ℕ) * ω ^ (10:ℕ) + 1152 * a ^ (4:ℕ) * d ^ (8:ℕ) * σ ^ (2:ℕ) *
       w ^ (2:ℕ) * ω ^ (12:ℕ) + 2880 * a ^ (4:ℕ) * d ^ (7:ℕ) * σ ^ (5:ℕ) * w ^ (2:ℕ) * ω ^ (10:ℕ) -

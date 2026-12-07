@@ -39,9 +39,10 @@ Source: the duality between inductive and capacitive power transfer (F. Lu, H. Z
 in `theorem/WPT/Link.lean`, read through that duality.
 
 Results.
-* The model: `Link` (`coupler`, `load`, `freq`), `Solves`, `inputPower` (`Re(J V̄₁)`, the input
-  power `WPT.Link.inputPower` of the dual inductive link),
-  `outputPower` (`G_L |V₂|²`), `efficiency`, `quality` (`Q = ωC/G`).
+* The model: `Link` (`coupler`, `load`, `freq`), `Solves`, `inputPower` (`Re(J V̄₁)`),
+  `outputPower` (`G_L |V₂|²`), `efficiency`, `quality` (`Q = ωC/G`): the input power, output
+  power, efficiency and quality factor of `WPT.Link` read on the dual inductive link (`toLink`,
+  `Passive.ParallelRLC.toSeries`).
 * Duality: `toLink` (the dual inductive link), `solves_iff_toLink` (the phasor equations of the
   link are those of `toLink`), `toLink_mutualReactance` (the mutual reactance of `toLink` is
   `−ωCm`), `solves_iff` (the phasor equations written out).
@@ -88,14 +89,17 @@ def toLink : WPT.Link := ⟨l.coupler.toCoupled, l.load, l.freq⟩
 link `toLink`, read with the source current `J` and the port voltage `V₁`. -/
 abbrev inputPower (J V₁ : ℂ) : ℝ := WPT.Link.inputPower J V₁
 
-/-- The load power `G_L |V₂|²`. -/
-def outputPower (V₂ : ℂ) : ℝ := l.load * Complex.normSq V₂
+/-- The load power `G_L |V₂|²`: the output power `WPT.Link.outputPower` of the dual inductive
+link `toLink`, read with the load conductance and the port voltage `V₂`. -/
+abbrev outputPower (V₂ : ℂ) : ℝ := l.toLink.outputPower V₂
 
-/-- The efficiency: the load power over the real input power. -/
-def efficiency (J V₁ V₂ : ℂ) : ℝ := l.outputPower V₂ / inputPower J V₁
+/-- The efficiency: the load power over the real input power, the efficiency
+`WPT.Link.efficiency` of the dual inductive link `toLink`. -/
+abbrev efficiency (J V₁ V₂ : ℂ) : ℝ := l.toLink.efficiency J V₁ V₂
 
-/-- The quality factor `Q = ωC/G` of a port at `ω`. -/
-def quality (ω : ℝ) (e : Passive.ParallelRLC) : ℝ := ω * e.C / e.G
+/-- The quality factor `Q = ωC/G` of a port at `ω`: the quality factor `WPT.Link.quality` of the
+dual series element `e.toSeries` (`ωL/R` with `L = C`, `R = G`). -/
+abbrev quality (ω : ℝ) (e : Passive.ParallelRLC) : ℝ := WPT.Link.quality ω e.toSeries
 
 /-! ## Duality -/
 

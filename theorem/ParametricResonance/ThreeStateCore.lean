@@ -18,7 +18,7 @@ In the rotating frame the coupling blocks are `F₁₂(t) = e^{ta} R(−ωt/2) �
   `−T² F̄₁₂ (1 + E)⁻¹ E F̄₂₁ = (1 + E) L βγ L`;
 * the excursion through the stable mode in the critical block of the second Picard term
   (`secondTerm_toBlocks₁₁`) is `∫₀ᵀ F₁₂ ∫₀ʳ F₂₁ = −(1 + E) L βγ L − T P(βγ) L`, with `P` the
-  rotating average (the part commuting with `J`, `integral_rot_conj`).
+  rotating average (the part commuting with `J`, `BlockAveraging.integral_rot_conj`).
 The `E`-dependent parts cancel: `N_eff = N₂(stdForm s d ω A₁₁) − T P(βγ) L` (`effSecond_core`).
 The one-period gain `e^{Ta}` of the stable mode drops out; the stable mode acts through the
 rotating resolvent `(a − jω/2)⁻¹` alone — the second-order eigenvalue shift of the critical pair by
@@ -44,7 +44,8 @@ Scope.
   `ThreeStateThirdOrderGeneral.three_state_core_third_order`
   (`theorem/ParametricResonance/ThreeStateThirdOrderGeneral.lean`), through
   `BlockThirdOrderClosedForm.core_third_order_sd`, whose hypothesis `secondM = 0` is
-  `coreMixed = 0` (`ThirdOrderIdentification.coreMixed_eq_secondM`).
+  `coreMixed = 0` (`ThreeStateThirdOrderGeneral.blockMixed_coreAB`,
+  `ThirdOrderIdentification.blockMixed_eq_secondM`).
 * Generic mathematics; no model family. No engineering instance is given here; the flux-decay
   (Heffron–Phillips) machine with a pumped synchronizing coefficient is
   `theorem/PowerSystem/Synchronous/FluxDecayParametric.lean`.
@@ -57,8 +58,9 @@ eigenvalue by a coupled stable mode (Kato, *Perturbation Theory for Linear Opera
 reduction process).
 
 Results.
-* `lamInv`, `projJ`, `lam_mul_lamInv`, `lamInv_comm_quarter`, `integral_exp_rot_neg`,
-  `integral_exp_neg_rot`, `integral_rot_conj` — the rotating-frame integrals.
+* `lamInv`, `lam_mul_lamInv`, `lamInv_comm_quarter`, `integral_exp_rot_neg`,
+  `integral_exp_neg_rot` — the rotating-frame integrals (the rotating average of a constant
+  matrix: `BlockAveraging.integral_rot_conj`, `BlockAveraging.projJ`).
 * `blk12`, `blk21`, `secondTerm_toBlocks₁₁` — the critical block of the second Picard term.
 * `coreA`, `coreB`, `expS_fin_one`, `modN_coreA`, `FzB_core₁₁`, `FzB_core₁₂`, `FzB_core₂₁` — the
   core and its standard form; `mulRightL`, `mulLeftL`,
@@ -86,7 +88,7 @@ open scoped Matrix.Norms.Operator Interval
 open Boundary (mixedDet secondTerm)
 open Transform (rot)
 open TwoToOne (left right stdForm)
-open BlockAveraging (fullN Fz Fzc expS Psi PsiInv clampT)
+open BlockAveraging (fullN Fz Fzc expS Psi PsiInv clampT projJ)
 open TwoToOne (modReal)
 open BlockBoundary (effSecond)
 
@@ -97,11 +99,6 @@ section Integrals
 /-- `(aI − νJ)⁻¹ = (aI + νJ)/(a² + ν²)`, the resolvent of the stable exponent `a` seen from the
 rotating frame of frequency `ν`. -/
 def lamInv (a ν : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := (a ^ 2 + ν ^ 2)⁻¹ • (a • 1 + ν • Transform.J)
-
-/-- The part of a `2 × 2` matrix commuting with the Transform.J turn:
-`P(M) = ((M₀₀ + M₁₁)/2) I + ((M₁₀ − M₀₁)/2) J`. -/
-def projJ (M : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  ((M 0 0 + M 1 1) / 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + ((M 1 0 - M 0 1) / 2) • Transform.J
 
 @[tmio T, powerlib_foundation] theorem lam_mul_lamInv {a ν : ℝ} (h : a ^ 2 + ν ^ 2 ≠ 0) :
     (a • (1 : Matrix (Fin 2) (Fin 2) ℝ) - ν • Transform.J) * lamInv a ν = 1 := by
@@ -186,40 +183,6 @@ def projJ (M : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   simp only [h0, zero_mul, neg_zero, Real.exp_zero, one_smul, Matrix.one_mul, Matrix.sub_mul,
     Matrix.smul_mul]
   abel
-
-/-- `∫₀ᵀ R(−ωr/2) M R(ωr/2) dr = T P(M)`, `T = 2π/ω`: the rotating average keeps the part of `M`
-commuting with `J`. -/
-@[tmio T, powerlib_foundation] theorem integral_rot_conj {ω : ℝ} (hω : 0 < ω)
-    (M : Matrix (Fin 2) (Fin 2) ℝ) :
-    ∫ r in (0 : ℝ)..(2 * Real.pi / ω), rot (-(ω * r / 2)) * M * rot (ω * r / 2) =
-      (2 * Real.pi / ω) • projJ M := by
-  have hc : ∫ r in (0 : ℝ)..(2 * Real.pi / ω), Real.cos (ω * r) = 0 := by
-    have h := SecondOrder.integral_cos_int_mul hω 1
-    simpa using h
-  have hs : ∫ r in (0 : ℝ)..(2 * Real.pi / ω), Real.sin (ω * r) = 0 := by
-    have h := SecondOrder.integral_sin_int_mul hω 1
-    simpa using h
-  set C1 : Matrix (Fin 2) (Fin 2) ℝ := ((M 0 0 - M 1 1) / 2) • TwoToOne.refl1 +
-    ((M 0 1 + M 1 0) / 2) • TwoToOne.refl2 with hC1
-  set C2 : Matrix (Fin 2) (Fin 2) ℝ := ((M 0 1 + M 1 0) / 2) • TwoToOne.refl1 -
-    ((M 0 0 - M 1 1) / 2) • TwoToOne.refl2 with hC2
-  have e : ∀ r : ℝ, rot (-(ω * r / 2)) * M * rot (ω * r / 2) = projJ M +
-      Real.cos (ω * r) • C1 + Real.sin (ω * r) • C2 := fun r => by
-    rw [TwoToOne.rot_conj M (ω * r), projJ, hC1, hC2]
-    module
-  simp_rw [e]
-  have hcos : Continuous fun r : ℝ => Real.cos (ω * r) • C1 :=
-    (by fun_prop : Continuous fun r : ℝ => Real.cos (ω * r)).smul continuous_const
-  have hsin : Continuous fun r : ℝ => Real.sin (ω * r) • C2 :=
-    (by fun_prop : Continuous fun r : ℝ => Real.sin (ω * r)).smul continuous_const
-  rw [intervalIntegral.integral_add (f := fun r => projJ M + Real.cos (ω * r) • C1)
-      (g := fun r => Real.sin (ω * r) • C2) ((continuous_const.add hcos).intervalIntegrable _ _)
-      (hsin.intervalIntegrable _ _),
-    intervalIntegral.integral_add (f := fun _ => projJ M) (g := fun r => Real.cos (ω * r) • C1)
-      (continuous_const.intervalIntegrable _ _)
-      (hcos.intervalIntegrable _ _), intervalIntegral.integral_const,
-    intervalIntegral.integral_smul_const, intervalIntegral.integral_smul_const, hc, hs, zero_smul,
-    zero_smul, add_zero, add_zero, sub_zero]
 
 end Integrals
 
@@ -478,7 +441,7 @@ stable mode enters only through the rotating resolvent `L`, not through `e^{Ta}`
     simp_rw [hexc]
     rw [intervalIntegral.integral_sub (hcE.intervalIntegrable 0 T) (hcR.intervalIntegrable 0 T),
       integral_mul_const_matrix hc1, hTdef, integral_exp_rot_neg hω,
-      integral_mul_const_matrix (by unfold rot; fun_prop) L, integral_rot_conj hω]
+      integral_mul_const_matrix (by unfold rot; fun_prop) L, BlockAveraging.integral_rot_conj hω]
   have hsec11 := secondTerm_toBlocks₁₁ hGc T
   simp_rw [hG11] at hsec11
   -- the stable block
@@ -592,12 +555,7 @@ modulation `c` and shift `b` drop out. -/
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
           (fullN s d ω !![a] (coreA A₁₁ c) (coreB β γ b) 0 ε) (2 * Real.pi / ω)) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  have hsr : spectralRadius ℂ ((expS (!![a] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / ω)).map
-      (algebraMap ℝ ℂ)) < 1 := by
-    have hq : ‖expS (!![a] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / ω)‖ < 1 := by
-      rw [BlockAveraging.norm_expS_one, Real.exp_lt_one_iff]
-      exact mul_neg_of_pos_of_neg hT ha
-    exact BlockAveraging.spectralRadius_lt_one_of_norm _ hq
+  have hsr := BlockAveraging.spectralRadius_expS_fin_one_lt_one ha hT
   have hA : (coreA A₁₁ c).toBlocks₁₁ = A₁₁ := toBlocks_fromBlocks₁₁ _ _ _ _
   have hre : BlockAveraging.shiftRe (coreB β γ b) = 0 := by
     simp [BlockAveraging.shiftRe, coreB]

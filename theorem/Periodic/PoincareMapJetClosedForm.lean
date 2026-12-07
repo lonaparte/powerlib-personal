@@ -37,9 +37,9 @@ coefficients of a Poincaré map); the open item of `theorem/Periodic/AndronovWit
 (Scope: the second and third derivatives of the implicit return time).
 
 Results.
-* `iteratedFDeriv_id_eq_zero`, `lieDeriv_one_eq`, `lieDeriv_two_eq`, `fderiv_lieDeriv_two`,
-  `sectionSeries_two_apply`, `sectionSeries_three_diag` — the section series at the orders two
-  and three.
+* `iteratedFDeriv_id_eq_zero`, `lieDeriv_two_eq`, `fderiv_lieDeriv_two`, `sectionSeries_two_apply`,
+  `sectionSeries_three_diag` — the section series at the orders two and three (with
+  `PoincareMapJet.lieDeriv_one`).
 * `comp12`, `comp21`, `univ_composition_two`, `univ_composition_three`.
 * `quadPart`, `cubicPart`, `pairSeries_one`, `comp_two`, **`returnTimeJet_two`**,
   **`poincareJet_two`**, `comp_three`, **`returnTimeJet_three`**, **`poincareJet_three`**.
@@ -75,15 +75,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   rw [h, iteratedFDeriv_succ_const]
   rfl
 
-@[tmio T, powerlib_foundation] theorem lieDeriv_one_eq (f : E → E) : lieDeriv f 1 = f :=
-  funext (lieDeriv_one f)
-
 /-- `F₂(y) = Df(y) f(y)`. -/
 @[tmio T, powerlib_foundation] theorem lieDeriv_two_eq (f : E → E) :
     lieDeriv f 2 = fun y => fderiv ℝ f y (f y) := by
   funext y
   show fderiv ℝ (lieDeriv f 1) y (f y) = _
-  rw [lieDeriv_one_eq]
+  rw [lieDeriv_one]
 
 /-- `DF₂(p) u = D²f(p)(u, f(p)) + Df(p) Df(p) u` for `f` of class `C²`. -/
 @[tmio T, powerlib_foundation] theorem fderiv_lieDeriv_two {f : E → E} (hf : ContDiff ℝ 2 f)
@@ -107,7 +104,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   dsimp only [Nat.reduceSub]
   simp only [_root_.add_apply, _root_.smul_apply, ContinuousMultilinearMap.domDomCongr_apply,
     pairTerm_apply]
-  rw [show lieDeriv f 0 = id from rfl, iteratedFDeriv_id_eq_zero le_rfl p, lieDeriv_one_eq]
+  rw [show lieDeriv f 0 = id from rfl, iteratedFDeriv_id_eq_zero le_rfl p, lieDeriv_one]
   simp only [_root_.zero_apply, smul_zero, zero_add, Finset.univ_eq_empty, Finset.prod_empty,
     iteratedFDeriv_one_apply, iteratedFDeriv_zero_apply, Fin.prod_univ_two, Finset.univ_unique,
     Finset.prod_singleton, finCongr_apply]
@@ -134,7 +131,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   rw [sectionSeries_diag]
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add]
   dsimp only [Nat.reduceSub]
-  rw [show lieDeriv f 0 = id from rfl, iteratedFDeriv_id_eq_zero (by norm_num) p, lieDeriv_one_eq]
+  rw [show lieDeriv f 0 = id from rfl, iteratedFDeriv_id_eq_zero (by norm_num) p, lieDeriv_one]
   have h3 : lieDeriv f 3 p = fderiv ℝ (lieDeriv f 2) p (f p) := rfl
   simp only [_root_.zero_apply, smul_zero, zero_add, iteratedFDeriv_two_apply,
     iteratedFDeriv_one_apply, iteratedFDeriv_zero_apply, h3, fderiv_lieDeriv_two hf]

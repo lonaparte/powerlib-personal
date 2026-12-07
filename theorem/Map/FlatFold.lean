@@ -21,9 +21,11 @@ Applied Bifurcation Theory* (3rd ed.), Ch. 9 (degenerate folds of maps); the res
 the expansion is not decided").
 
 Results.
-* `flatFold`, `flatFold_apply`, `norm_flatFold`, `contDiff_flatFold`, `flatFold_jet`.
-* **`flat_fold_undecided`**: the jet of the identity to every order, `σ = −1` locally
-  asymptotically stable, `σ = 1` unstable.
+* `flatFold`, `flatFold_apply`, `norm_flatFold`, `contDiff_flatFold`, `flatFold_jet` (with
+  `Map.expNegInvGlue_le_pow`).
+* **`flat_fold_undecided`**: the jet of the identity to every order, `σ = −1` locally asymptotically
+  stable, `σ = 1` unstable (the flat laws `Map.localAsymptoticStable_of_norm_eq_flat`,
+  `Map.unstable_of_norm_eq_flat` of `theorem/Map/DegenerateFlip.lean`).
 
 Corrections.
 None: a counterexample (the flat case of the multiplier `+1`).
@@ -46,12 +48,8 @@ def flatFold (σ : ℝ) (y : ℝ¹) : ℝ¹ := (1 + σ * expNegInvGlue (‖y‖ 
 
 @[tmio T, powerlib_foundation] theorem norm_flatFold {σ : ℝ} (hσ : |σ| ≤ 1) (y : ℝ¹) :
     ‖flatFold σ y‖ = (1 + σ * expNegInvGlue (‖y‖ ^ 2)) * ‖y‖ := by
-  have h0 := expNegInvGlue.nonneg (‖y‖ ^ 2)
-  have h1 := expNegInvGlue_lt_one (‖y‖ ^ 2)
-  have hpos : 0 ≤ 1 + σ * expNegInvGlue (‖y‖ ^ 2) := by
-    have : -1 ≤ σ := (abs_le.mp hσ).1
-    nlinarith
-  rw [flatFold, norm_smul, Real.norm_eq_abs, abs_of_nonneg hpos]
+  rw [flatFold, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (one_add_mul_expNegInvGlue_nonneg hσ _)]
 
 /-- The flat perturbations are smooth. -/
 @[tmio T, powerlib_foundation] theorem contDiff_flatFold (σ : ℝ) (n : ℕ∞) :
@@ -68,7 +66,7 @@ def flatFold (σ : ℝ) (y : ℝ¹) : ℝ¹ := (1 + σ * expNegInvGlue (‖y‖ 
   have hyu : ‖y‖ = |y 0| := NormalForm.norm_state1 y
   have hu1 : |y 0| ≤ 1 := by rw [← hyu]; exact hy
   have hψ0 : 0 ≤ expNegInvGlue (‖y‖ ^ 2) := expNegInvGlue.nonneg _
-  have hψb := NeimarkSackerHigher.expNegInvGlue_le_pow N (sq_nonneg ‖y‖)
+  have hψb := expNegInvGlue_le_pow N (sq_nonneg ‖y‖)
   rw [hyu, ← pow_mul] at hψb
   have e : (1 + σ * expNegInvGlue (‖y‖ ^ 2)) * y 0 - y 0 = σ * expNegInvGlue (‖y‖ ^ 2) * y 0 := by
     ring
@@ -84,52 +82,17 @@ def flatFold (σ : ℝ) (y : ℝ¹) : ℝ¹ := (1 + σ * expNegInvGlue (‖y‖ 
 /-- **A flat jet at the multiplier `+1` decides nothing.** The smooth maps
 `r_σ(y) = (1 + σ e^{−1/‖y‖²}) y` have the jet of the identity to every order (so the first
 nonvanishing coefficient of `Map.firstCoeff_decides` does not exist), and `r₋₁` is locally
-asymptotically stable while `r₁` is unstable. -/
+asymptotically stable while `r₁` is unstable (`Map.localAsymptoticStable_of_norm_eq_flat`,
+`Map.unstable_of_norm_eq_flat`). -/
 @[tmio T, powerlib_foundation] theorem flat_fold_undecided :
     (∀ (σ : ℝ) (n : ℕ∞), ContDiff ℝ n (flatFold σ)) ∧
     (∀ (σ : ℝ) (N : ℕ) (y : ℝ¹), ‖y‖ ≤ 1 →
       |flatFold σ y 0 - y 0| ≤ |σ| * N.factorial * |y 0| ^ N) ∧
     LocalAsymptoticStable (flatFold (-1)) 0 ∧ Unstable (flatFold 1) 0 := by
-  refine ⟨contDiff_flatFold, flatFold_jet, ?_, ?_⟩
-  · have hc : Continuous expNegInvGlue := (expNegInvGlue.contDiff (n := 0)).continuous
-    refine localAsymptoticStable_of_norm_le_sub (r := 1)
-      (ω := fun t => t * expNegInvGlue (t ^ 2)) one_pos
-      (continuous_id.mul (hc.comp (continuous_pow 2)))
-      (fun t ht => mul_nonneg ht (expNegInvGlue.nonneg _))
-      (fun t ht => mul_pos ht (expNegInvGlue.pos_of_pos (by positivity))) fun y _ => ?_
-    rw [sub_zero, sub_zero, norm_flatFold (by norm_num)]
-    apply le_of_eq
-    ring
-  · intro hLS
-    obtain ⟨δ, hδ, hb⟩ := hLS 1 one_pos
-    set s₀ := min δ 1 / 2 with hs₀
-    have hs₀0 : 0 < s₀ := by positivity
-    have hs₀δ : s₀ < δ := by
-      have := min_le_left δ 1; rw [hs₀]; linarith
-    set y₀ : ℝ¹ := NormalForm.embed s₀ with hy₀
-    have hy₀n : ‖y₀‖ = s₀ := by rw [hy₀, NormalForm.norm_embed, abs_of_pos hs₀0]
-    set ψ₀ := expNegInvGlue (s₀ ^ 2) with hψ₀
-    have hψ₀0 : 0 < ψ₀ := expNegInvGlue.pos_of_pos (by positivity)
-    have hgrow : ∀ k : ℕ, (1 + ψ₀) ^ k * s₀ ≤ ‖(flatFold 1)^[k] y₀‖ := by
-      intro k
-      induction k with
-      | zero => simp [hy₀n]
-      | succ k ih =>
-        rw [Function.iterate_succ_apply', norm_flatFold (by norm_num)]
-        set z := (flatFold 1)^[k] y₀
-        have hz : s₀ ≤ ‖z‖ := le_trans (le_mul_of_one_le_left hs₀0.le
-          (one_le_pow₀ (by linarith))) ih
-        have hψ : ψ₀ ≤ expNegInvGlue (‖z‖ ^ 2) :=
-          expNegInvGlue.monotone (pow_le_pow_left₀ hs₀0.le hz 2)
-        calc (1 + ψ₀) ^ (k + 1) * s₀ = (1 + ψ₀) * ((1 + ψ₀) ^ k * s₀) := by ring
-          _ ≤ (1 + ψ₀) * ‖z‖ := by gcongr
-          _ ≤ (1 + 1 * expNegInvGlue (‖z‖ ^ 2)) * ‖z‖ := by
-              gcongr; linarith
-    obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (1 / s₀) (by linarith : (1 : ℝ) < 1 + ψ₀)
-    have h1 := hb y₀ (by rw [sub_zero, hy₀n]; exact hs₀δ) k
-    rw [sub_zero] at h1
-    have h2 := hgrow k
-    rw [div_lt_iff₀ hs₀0] at hk
-    linarith
+  refine ⟨contDiff_flatFold, flatFold_jet,
+    localAsymptoticStable_of_norm_eq_flat fun y => ?_,
+    unstable_of_norm_eq_flat one_pos fun y => ?_⟩
+  · rw [norm_flatFold (by norm_num)]; ring
+  · rw [norm_flatFold (by norm_num)]; ring
 
 end powerlib.Map

@@ -10,8 +10,9 @@ instances with two stable modes (`Y = Fin 2`, four-state cores) and states the v
 
 * Two real modes (`realBlock l₁ l₂ = diag(l₁, l₂)`, `realBlock_diag`). The resolvents are
   `diag(ρ₁, ρ₂)`, `ρᵢ = rs ν lᵢ m = (jmν − lᵢ)⁻¹`, and every path is explicit: `path1_two`
-  (`ρ₁u₀w₀ + ρ₂u₁w₁`), `pathSq_two`, `path2_two` (the four terms `ρᵢ(m) uᵢ Kᵢₖ wₖ ρₖ(n)`; the
-  cross terms `K₀₁`, `K₁₀` couple the two modes at third order). So `secondM`, `thirdK` are
+  (`ρ₁u₀w₀ + ρ₂u₁w₁`), `pathSq_two`, `path2_two` (evaluation lemmas; the four terms
+  `ρᵢ(m) uᵢ Kᵢₖ wₖ ρₖ(n)`; the cross terms `K₀₁`, `K₁₀` couple the two modes at third order).
+  So `secondM`, `thirdK` are
   rational in `l₁`, `l₂`, `ν = ω/2`, `s`, `d` and the entries of `A`, `B` (`two_real_core`, with
   the modal entries `ModalThirdOrder.coreC`, `ModalThirdOrder.coreP`). Verdict
   `two_real_third_order`: on the first-order boundary with `blockMixed = 0` the sign of `thirdK`
@@ -137,8 +138,9 @@ def realBlock (l₁ l₂ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![l₁, 0; 0, l
 /-- **The second- and third-order quantities of a core with two real stable modes** `l₁`, `l₂`
 (`l₁, l₂ ≠ 0`): for `BlockAveraging.fullN s d ω diag(l₁, l₂) A B 0 ε`, `secondM` and `thirdK` are
 `resSecondM`, `resThirdK` of `ν = ω/2`, the resolvents `diag(rs ν l₁ m, rs ν l₂ m)` and the modal
-matrices `coreC s d B`, `coreP A`, `coreP Ā`: explicit in `l₁`, `l₂`, `ω`, `s`, `d` and the
-entries of `A`, `B` through `path1_two`, `pathSq_two`, `path2_two`. -/
+matrices `coreC s d B`, `coreP A`, `coreP Ā`. The right-hand sides are explicit in `l₁`, `l₂`,
+`ω`, `s`, `d` and the entries of `A`, `B`: their paths are rewritten into sums over the two modes
+by `path1_two`, `pathSq_two`, `path2_two` (evaluation lemmas, not used in this proof). -/
 @[tmio T, powerlib_foundation] theorem two_real_core (s d ω : ℝ) {l₁ l₂ : ℝ} (h₁ : l₁ ≠ 0)
     (h₂ : l₂ ≠ 0) (A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℂ)
     (B : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℝ) :
@@ -316,10 +318,13 @@ end Decoupled
 
 section Pair
 
-/-- The eigenvectors `(1, −j)`, `(1, j)` of the real-form pair `complexSymm (−σ) β` as columns. -/
+/-- The eigenvectors `(1, −j)`, `(1, j)` of the real-form pair `complexSymm (−σ) β` as columns
+(the same matrix as the pair block of `BlockThirdOrderClosedForm.modV`, there for the critical
+pair). -/
 def pairV : Matrix (Fin 2) (Fin 2) ℂ := !![1, 1; -I, I]
 
-/-- The inverse of `pairV`: the rows `(1, j)/2`, `(1, −j)/2`. -/
+/-- The inverse of `pairV`: the rows `(1, j)/2`, `(1, −j)/2` (the pair block of
+`BlockThirdOrderClosedForm.modU`). -/
 def pairW : Matrix (Fin 2) (Fin 2) ℂ := !![1 / 2, I / 2; 1 / 2, -(I / 2)]
 
 /-- The eigenvalues `−σ + jβ`, `−σ − jβ` of `Transform.complexSymm (−σ) β`. -/

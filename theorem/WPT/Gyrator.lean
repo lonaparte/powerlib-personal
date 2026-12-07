@@ -42,7 +42,9 @@ gyrator law of `theorem/WPT/CurrentLimits.lean`.
 Results.
 * `voltages_eq` (`V₁ = jωM I₂`, `V₂ = jωM I₁`), `power₁_eq` (`Re(V₁Ī₁) = ωM Im(I₁Ī₂)`),
   `power₂_eq` (`Re(V₂Ī₂) = −ωM Im(I₁Ī₂)`: what one bridge delivers the other absorbs),
-  `reactive₁_eq`, `reactive₂_eq` (both bridges see `Im(V_kĪ_k) = ωM Re(I₁Ī₂)`),
+  `reactive₁_eq`, `reactive₂_eq` (both bridges see `Im(V_kĪ_k) = ωM Re(I₁Ī₂)`; these need only
+  the resonance `X_k(ω) = 0` of the coil, any winding resistance, so they hold on the lossy
+  resonant link as well),
   `power_sq_add_reactive_sq` (`P² + Q² = (ωM)²|I₁|²|I₂|²`).
 * Realization: `exists_realization` (every `(a, b, P, Q)` with `0 ≤ a ≤ ρ₂/|ωM|`, `0 ≤ b ≤ ρ₁/|ωM|`
   and `P² + Q² = (ωM)² a² b²` is realized by admissible bridge phasors with `‖I₁‖ = a`, `‖I₂‖ = b`).
@@ -50,7 +52,8 @@ Results.
   `P² + Q_min² ≤ (ρ₁ρ₂/|ωM|)²`), `exists_power_reactive` (attained, with `Q = Q_min`, from
   `exists_realization`).
 * Flux: `normSq_flux₁_eq`, `normSq_flux₂_eq` (`|ψ₁|² = L₁²|I₁|² + M²|I₂|² + 2(L₁/ω)Q` and the
-  secondary counterpart: an inductive margin adds flux, a capacitive one removes it),
+  secondary counterpart, for a resonant coil of any winding resistance: an inductive margin adds
+  flux, a capacitive one removes it),
   `power_sq_le_of_flux₁` (`|ψ₁| ≤ Ψ₁`, `Q ≥ Q_min ≥ 0`, `ω, L₁ > 0`:
   `P² + Q_min² ≤ ((ωΨ₁² − 2L₁Q_min)/(2L₁))²`), `abs_power_eq_of_flux₁` (quadrature currents with
   `L₁|I₁| = |M||I₂|` and `|ψ₁| = Ψ₁` transfer exactly `|P| = ωΨ₁²/(2L₁)`), `exists_power_gt_of_flux₁`
@@ -97,24 +100,24 @@ variable {w : Passive.Coupled} {ω : ℝ} {V₁ V₂ I₁ I₂ : ℂ}
     Complex.I_re, Complex.I_im, Complex.conj_re, Complex.conj_im]
   ring
 
-/-- The primary bridge sees the reactive power `Im(V₁ Ī₁) = ωM Re(I₁ Ī₂)`. -/
+/-- A resonant primary (`X₁(ω) = 0`, any winding resistance) sees the reactive power
+`Im(V₁ Ī₁) = ωM Re(I₁ Ī₂)`: its own winding carries only real power. -/
 @[tmio M, powerlib_domain] theorem reactive₁_eq (hX₁ : w.primary.reactance ω = 0)
-    (hX₂ : w.secondary.reactance ω = 0) (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0)
     (h : Driven w ω V₁ V₂ I₁ I₂) :
     (V₁ * conj I₁).im = ω * w.M * (I₁ * conj I₂).re := by
-  rw [(voltages_eq hX₁ hX₂ hR₁ hR₂ h).1]
-  simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-    Complex.I_re, Complex.I_im, Complex.conj_re, Complex.conj_im]
+  rw [((driven_iff w ω V₁ V₂ I₁ I₂).mp h).1, hX₁]
+  simp only [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im, Complex.ofReal_re,
+    Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.conj_re, Complex.conj_im]
   ring
 
-/-- The secondary bridge sees the same reactive power `Im(V₂ Ī₂) = ωM Re(I₁ Ī₂)`. -/
-@[tmio M, powerlib_domain] theorem reactive₂_eq (hX₁ : w.primary.reactance ω = 0)
-    (hX₂ : w.secondary.reactance ω = 0) (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0)
+/-- A resonant secondary (`X₂(ω) = 0`, any winding resistance) sees the same reactive power
+`Im(V₂ Ī₂) = ωM Re(I₁ Ī₂)`. -/
+@[tmio M, powerlib_domain] theorem reactive₂_eq (hX₂ : w.secondary.reactance ω = 0)
     (h : Driven w ω V₁ V₂ I₁ I₂) :
     (V₂ * conj I₂).im = ω * w.M * (I₁ * conj I₂).re := by
-  rw [(voltages_eq hX₁ hX₂ hR₁ hR₂ h).2]
-  simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-    Complex.I_re, Complex.I_im, Complex.conj_re, Complex.conj_im]
+  rw [((driven_iff w ω V₁ V₂ I₁ I₂).mp h).2, hX₂]
+  simp only [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im, Complex.ofReal_re,
+    Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.conj_re, Complex.conj_im]
   ring
 
 /-- `P² + Q² = (ωM)² |I₁|² |I₂|²`. -/
@@ -123,7 +126,7 @@ variable {w : Passive.Coupled} {ω : ℝ} {V₁ V₂ I₁ I₂ : ℂ}
     (h : Driven w ω V₁ V₂ I₁ I₂) :
     (V₁ * conj I₁).re ^ 2 + (V₁ * conj I₁).im ^ 2 =
       (ω * w.M) ^ 2 * (normSq I₁ * normSq I₂) := by
-  rw [power₁_eq hX₁ hX₂ hR₁ hR₂ h, reactive₁_eq hX₁ hX₂ hR₁ hR₂ h]
+  rw [power₁_eq hX₁ hX₂ hR₁ hR₂ h, reactive₁_eq hX₁ h]
   simp only [Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
     Complex.normSq_apply]
   ring
@@ -207,7 +210,7 @@ its own inequality. -/
       Complex.I_re, Complex.I_im]
     field_simp
     ring
-  · rw [reactive₁_eq hX₁ hX₂ hR₁ hR₂ h, hz, ← hmdef]
+  · rw [reactive₁_eq hX₁ h, hz, ← hmdef]
     simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
       Complex.I_re, Complex.I_im]
     field_simp
@@ -238,22 +241,22 @@ bridge phasors run at the reactive power `Q_min` and transfer `√((ρ₁ρ₂/|
 
 /-! ## Flux -/
 
-/-- The primary flux in terms of the reactive power: `|ψ₁|² = L₁²|I₁|² + M²|I₂|² + 2(L₁/ω)Q`. -/
+/-- The primary flux in terms of the reactive power: `|ψ₁|² = L₁²|I₁|² + M²|I₂|² + 2(L₁/ω)Q`
+(a resonant primary, any winding resistance). -/
 @[tmio M, powerlib_domain] theorem normSq_flux₁_eq (hX₁ : w.primary.reactance ω = 0)
-    (hX₂ : w.secondary.reactance ω = 0) (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0)
     (hω : ω ≠ 0) (h : Driven w ω V₁ V₂ I₁ I₂) :
     normSq (w.flux₁ I₁ I₂) = w.primary.L ^ 2 * normSq I₁ + w.M ^ 2 * normSq I₂ +
       2 * (w.primary.L / ω) * (V₁ * conj I₁).im := by
-  rw [Passive.Coupled.normSq_flux₁, reactive₁_eq hX₁ hX₂ hR₁ hR₂ h]
+  rw [Passive.Coupled.normSq_flux₁, reactive₁_eq hX₁ h]
   field_simp
 
-/-- The secondary flux in terms of the reactive power: `|ψ₂|² = M²|I₁|² + L₂²|I₂|² + 2(L₂/ω)Q`. -/
-@[tmio M, powerlib_domain] theorem normSq_flux₂_eq (hX₁ : w.primary.reactance ω = 0)
-    (hX₂ : w.secondary.reactance ω = 0) (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0)
+/-- The secondary flux in terms of the reactive power: `|ψ₂|² = M²|I₁|² + L₂²|I₂|² + 2(L₂/ω)Q`
+(a resonant secondary, any winding resistance). -/
+@[tmio M, powerlib_domain] theorem normSq_flux₂_eq (hX₂ : w.secondary.reactance ω = 0)
     (hω : ω ≠ 0) (h : Driven w ω V₁ V₂ I₁ I₂) :
     normSq (w.flux₂ I₁ I₂) = w.M ^ 2 * normSq I₁ + w.secondary.L ^ 2 * normSq I₂ +
       2 * (w.secondary.L / ω) * (V₂ * conj I₂).im := by
-  rw [Passive.Coupled.normSq_flux₂, reactive₂_eq hX₁ hX₂ hR₁ hR₂ h]
+  rw [Passive.Coupled.normSq_flux₂, reactive₂_eq hX₂ h]
   field_simp
 
 /-- The flux limit caps the power: with `|ψ₁| ≤ Ψ₁`, a reactive margin `Q ≥ Q_min ≥ 0` and
@@ -266,7 +269,7 @@ bridge phasors run at the reactive power `Q_min` and transfer `√((ρ₁ρ₂/|
     (hQ0 : 0 ≤ Qmin) (hQ : Qmin ≤ (V₁ * conj I₁).im) :
     (V₁ * conj I₁).re ^ 2 + Qmin ^ 2 ≤ ((ω * Ψ₁ ^ 2 - 2 * w.primary.L * Qmin) /
       (2 * w.primary.L)) ^ 2 := by
-  have hflux := normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h
+  have hflux := normSq_flux₁_eq hX₁ hω.ne' h
   have key := power_sq_add_reactive_sq hX₁ hX₂ hR₁ hR₂ h
   simp only [Complex.normSq_eq_norm_sq] at hflux key hψ
   set a := ‖I₁‖
@@ -308,7 +311,7 @@ and `|ψ₁| = Ψ₁` transfer exactly `|P| = ωΨ₁²/(2L₁)`. -/
     (h : Driven w ω V₁ V₂ I₁ I₂) (hQ : (V₁ * conj I₁).im = 0)
     (hbal : w.primary.L * ‖I₁‖ = |w.M| * ‖I₂‖) (hψ : normSq (w.flux₁ I₁ I₂) = Ψ₁ ^ 2) :
     |(V₁ * conj I₁).re| = ω * Ψ₁ ^ 2 / (2 * w.primary.L) := by
-  have hflux := normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h
+  have hflux := normSq_flux₁_eq hX₁ hω.ne' h
   have key := power_sq_add_reactive_sq hX₁ hX₂ hR₁ hR₂ h
   simp only [Complex.normSq_eq_norm_sq] at hflux key hψ
   rw [hQ, mul_zero, add_zero] at hflux
@@ -369,7 +372,7 @@ flux. -/
       simp only [hc]
       field_simp
     rw [e, hsg, mul_one]
-  · rw [reactive₁_eq hX₁ hX₂ hR₁ hR₂ hD, hz]
+  · rw [reactive₁_eq hX₁ hD, hz]
     simp only [Complex.add_re, Complex.ofReal_re, Complex.re_ofReal_mul, Complex.I_re, mul_zero,
       add_zero]
     have : 0 < ω * w.M ^ 2 * b ^ 2 / w.primary.L := by positivity

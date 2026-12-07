@@ -1,5 +1,6 @@
 import theorem.Map.CenterReduction
 import theorem.Periodic.CriticalMultiplier
+import theorem.Asymptotics.BilinearBigO
 
 /-! # A periodic orbit with a simple multiplier `−1`: reduction to the flip normal form
 
@@ -37,11 +38,11 @@ Scope.
   `theorem/Periodic/FlowDerivative.lean` (`hasStrictFDerivAt_periodMap`) and
   `theorem/Periodic/PeriodMapTaylor.lean` (`periodMap_taylor`), composed for a periodic solution
   in `theorem/Periodic/FlipOrbit.lean`.
-* The spectral hypothesis is in projector form: `M v = −v`, `w ∘ M = −w`, `w v = 1`, and a power
-  of the deflated map `L = M + v wᵀ` of norm below one. `multipliers_of_deflate` shows what it
-  says about the multipliers: every complex multiplier other than `−1` lies strictly inside the
-  unit circle, every eigenvector of `−1` is a multiple of `v`, and there is no Jordan chain at `−1`
-  (`−1` is simple). The matrix form (`Linear.op` of the monodromy matrix with
+* The spectral hypothesis is in projector form: `M v = −v`, `w ∘ M = −w`, `w v = 1`, and a power of
+  the deflated map `L = M + v wᵀ` of norm below one. `multipliers_of_deflateAt` at `μ = −1` shows
+  what it says about the multipliers: every complex multiplier other than `−1` lies strictly inside
+  the unit circle, every eigenvector of `−1` is a multiple of `v`, and there is no Jordan chain at
+  `−1` (`−1` is simple). The matrix form (`Linear.op` of the monodromy matrix with
   `LTI.SchurStable (M + v wᵀ)`) is `localAsymptoticStable_of_flipCoeff_pos_matrix`,
   `unstable_of_flipCoeff_neg_matrix`.
 * The quadratic and cubic terms are a continuous bilinear map `P₂` (not assumed symmetric) and a
@@ -64,7 +65,8 @@ reduction)").
 Results.
 * The splitting: `specProj` (`Q`), `deflate` (`L = M + v wᵀ`), `specProj_apply`, `deflate_apply`,
   `w_specProj`, `specProj_idem`, `specProj_self`, `deflate_specProj` (`L Q = Q M = L`),
-  `w_deflate`, `multipliers_of_deflate`.
+  `w_deflate`, `multipliers_of_deflateAt` (matrix form, at every real multiplier `|μ| ≥ 1`; the
+  fold of `theorem/Periodic/FoldReduction.lean` reads it at `μ = 1`).
 * The adapted norm: `orbitEmb` (`T`), `orbitShift` (`B̂`), `orbitEmb_apply`, `orbitEmb_zero`,
   `norm_le_norm_orbitEmb`, `orbitShift_orbitEmb` (`B̂ T = T L`), `norm_orbitShift_le`
   (`‖B̂‖ ≤ θ`), `exists_rate` (`‖Lᵐ‖ < 1` gives `θ < 1` with `‖Lᵐ‖ ≤ θᵐ`).
@@ -72,8 +74,13 @@ Results.
   `coordInv` (`Ψ`), `coordInv_apply`, `coordInv_coordMap`, `coordMap_linear`,
   `coordMap_coordInv`; the map in coordinates: `nonlin`, `nonlin_spec`, `cutF`, `cutG`,
   `lipschitzWith_cut`, `coordMap_conj`.
-* Expansions: `isBigO_bilin`, `isBigO_cubic`, `isBigO_cubic_sub`, `isBigO_smul_const`,
-  `isBigO_norm_pow_of_le`, `isBigO_coord_pow`, `isBigO_taylor_comp`, `bilin_add_self`,
+* Multilinear maps along a curve: `isBigO_multilin` (`f(α) = O(g^{card})`), `isBigO_multilin_sub`
+  (`f(α) − f(β) = O(g^{card − 1} g')`), `isBigO_diag`.
+* Expansions (with the generic `Asymptotics.isBigO_bilin`,
+  `theorem/Asymptotics/BilinearBigO.lean`): `isBigO_cubic`, `isBigO_cubic_sub` (the diagonal
+  forms on `Fin 3`), `isBigO_smul_const`, `isBigO_norm_pow_of_le`
+  (`Dynamics.isBigO_pow_of_tendsto` for the norm), `isBigO_coord_pow`, `isBigO_taylor_comp`,
+  `bilin_add_self`,
   `reduced_expansion` (the reduced map to order four), `defect_expansion` (the invariance defect
   of `x ↦ x² k₂` is `O(x³)`).
 * Translation: `iterate_translate`, `lyapunovStable_translate`,
@@ -150,66 +157,74 @@ variable {M : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
   rw [deflate_apply, map_add, map_smul, hw, hwv, smul_eq_mul, mul_one, neg_add_cancel]
 
 open Matrix in
-/-- **What the spectral hypothesis says about the multipliers** (matrix form). For a real matrix
-`M` with `M v = −v`, `wᵀ M = −wᵀ`, `w ⬝ v = 1` and Schur stable deflated matrix `M + v wᵀ`:
-every complex multiplier of `M` other than `−1` lies strictly inside the unit circle, every complex
-eigenvector of `−1` is a multiple of `v`, and there is no Jordan chain at `−1`
-(`(M + I) z = v` has no solution): `−1` is a simple multiplier. -/
-@[tmio T, powerlib_foundation] theorem multipliers_of_deflate {Mm : Matrix (Fin n) (Fin n) ℝ}
-    {vm wm : Fin n → ℝ} (hv : Mm *ᵥ vm = -vm) (hw : wm ᵥ* Mm = -wm) (hwv : wm ⬝ᵥ vm = 1)
-    (hS : LTI.SchurStable (Mm + Matrix.vecMulVec vm wm)) :
-    (∀ (μ : ℂ) (z : Fin n → ℂ), z ≠ 0 → Mm.map (algebraMap ℝ ℂ) *ᵥ z = μ • z →
-      μ = -1 ∨ ‖μ‖ < 1) ∧
-    (∀ z : Fin n → ℂ, Mm.map (algebraMap ℝ ℂ) *ᵥ z = -z →
+/-- **What the spectral hypothesis says about the multipliers** (matrix form, a real multiplier
+`μ` with `|μ| ≥ 1`). For a real matrix `M` with `M v = μ v`, `wᵀ M = μ wᵀ`, `w ⬝ v = 1` and
+Schur stable deflated matrix `M − μ v wᵀ`: every complex multiplier of `M` other than `μ` lies
+strictly inside the unit circle, every complex eigenvector of `μ` is a multiple of `v`, and there
+is no Jordan chain at `μ` (`(M − μ I) z = v` has no solution): `μ` is a simple multiplier. For
+`μ = −1` it is the spectral hypothesis of the flip (`M v = −v`, `M + v wᵀ` Schur stable), at
+`μ = 1` that of the fold (`theorem/Periodic/FoldReduction.lean`). -/
+@[tmio T, powerlib_foundation] theorem multipliers_of_deflateAt {Mm : Matrix (Fin n) (Fin n) ℝ}
+    {vm wm : Fin n → ℝ} {μ : ℝ} (hμ : 1 ≤ |μ|) (hv : Mm *ᵥ vm = μ • vm) (hw : wm ᵥ* Mm = μ • wm)
+    (hwv : wm ⬝ᵥ vm = 1) (hS : LTI.SchurStable (Mm - μ • Matrix.vecMulVec vm wm)) :
+    (∀ (ν : ℂ) (z : Fin n → ℂ), z ≠ 0 → Mm.map (algebraMap ℝ ℂ) *ᵥ z = ν • z →
+      ν = μ ∨ ‖ν‖ < 1) ∧
+    (∀ z : Fin n → ℂ, Mm.map (algebraMap ℝ ℂ) *ᵥ z = (μ : ℂ) • z →
       z = ((algebraMap ℝ ℂ ∘ wm) ⬝ᵥ z) • (algebraMap ℝ ℂ ∘ vm)) ∧
-    ¬ ∃ z : Fin n → ℂ, (Mm.map (algebraMap ℝ ℂ) + 1) *ᵥ z = algebraMap ℝ ℂ ∘ vm := by
+    ¬ ∃ z : Fin n → ℂ, (Mm.map (algebraMap ℝ ℂ) - (μ : ℂ) • 1) *ᵥ z = algebraMap ℝ ℂ ∘ vm := by
   set f := algebraMap ℝ ℂ with hf
   set Mc := Mm.map f with hMc
   set vc := f ∘ vm with hvc
   set wc := f ∘ wm with hwc
-  have hvM : Mc *ᵥ vc = -vc := by
+  have hfμ : f μ = (μ : ℂ) := rfl
+  have hvM : Mc *ᵥ vc = (μ : ℂ) • vc := by
     funext i
     have := RingHom.map_mulVec f Mm vm i
     rw [hv] at this
-    rw [← this]; simp [hvc]
-  have hwM' : wc ᵥ* Mc = -wc := by
+    rw [← this]; simp [hvc, hfμ]
+  have hwM' : wc ᵥ* Mc = (μ : ℂ) • wc := by
     funext i
     have := RingHom.map_vecMul f Mm wm i
     rw [hw] at this
-    rw [← this]; simp [hwc]
+    rw [← this]; simp [hwc, hfμ]
   have hwv' : wc ⬝ᵥ vc = 1 := by
     have := RingHom.map_dotProduct f wm vm
     rw [hwv, map_one] at this
     exact this.symm
-  have hLc : (Mm + Matrix.vecMulVec vm wm).map f = Mc + Matrix.vecMulVec vc wc := by
-    ext i j; simp [Matrix.vecMulVec_apply, hMc, hvc, hwc]
-  have hwM : ∀ z, wc ⬝ᵥ (Mc *ᵥ z) = -(wc ⬝ᵥ z) := fun z => by
-    rw [Matrix.dotProduct_mulVec, hwM', neg_dotProduct]
-  have hL : ∀ z, (Mc + Matrix.vecMulVec vc wc) *ᵥ z = Mc *ᵥ z + (wc ⬝ᵥ z) • vc := fun z => by
-    rw [Matrix.add_mulVec, Matrix.vecMulVec_mulVec, op_smul_eq_smul]
-  refine ⟨fun μ z hz hMz => ?_, fun z hMz => ?_, ?_⟩
-  · have h1 : (μ + 1) * (wc ⬝ᵥ z) = 0 := by
+  have hLc : (Mm - μ • Matrix.vecMulVec vm wm).map f = Mc - (μ : ℂ) • Matrix.vecMulVec vc wc := by
+    ext i j; simp [Matrix.vecMulVec_apply, hMc, hvc, hwc, hfμ]
+  have hwM : ∀ z, wc ⬝ᵥ (Mc *ᵥ z) = (μ : ℂ) * (wc ⬝ᵥ z) := fun z => by
+    rw [Matrix.dotProduct_mulVec, hwM', smul_dotProduct, smul_eq_mul]
+  have hL : ∀ z, (Mc - (μ : ℂ) • Matrix.vecMulVec vc wc) *ᵥ z =
+      Mc *ᵥ z - ((μ : ℂ) * (wc ⬝ᵥ z)) • vc := fun z => by
+    rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.vecMulVec_mulVec, op_smul_eq_smul,
+      smul_smul]
+  have hnorm : ‖(μ : ℂ)‖ = |μ| := Complex.norm_real μ
+  refine ⟨fun ν z hz hMz => ?_, fun z hMz => ?_, ?_⟩
+  · have h1 : (ν - μ) * (wc ⬝ᵥ z) = 0 := by
       have := hwM z
       rw [hMz, dotProduct_smul, smul_eq_mul] at this
       linear_combination this
     rcases mul_eq_zero.mp h1 with h | h
     · left; linear_combination h
     · right
-      refine hS μ z hz ?_
-      rw [hLc, hL, h, zero_smul, add_zero, hMz]
+      refine hS ν z hz ?_
+      rw [hLc, hL, h, mul_zero, zero_smul, sub_zero, hMz]
   · set z' := z - (wc ⬝ᵥ z) • vc with hz'
     have hwz' : wc ⬝ᵥ z' = 0 := by
       rw [hz', dotProduct_sub, dotProduct_smul, hwv', smul_eq_mul, mul_one, sub_self]
-    have hMz' : Mc *ᵥ z' = -z' := by
-      rw [hz', Matrix.mulVec_sub, Matrix.mulVec_smul, hMz, hvM]; module
+    have hMz' : Mc *ᵥ z' = (μ : ℂ) • z' := by
+      rw [hz', Matrix.mulVec_sub, Matrix.mulVec_smul, hMz, hvM, smul_sub, smul_comm]
     by_contra hne
     have hz'0 : z' ≠ 0 := fun h0 => hne (by rw [← sub_eq_zero, ← hz', h0])
-    have := hS (-1) z' hz'0 (by rw [hLc, hL, hwz', zero_smul, add_zero, hMz', neg_one_smul])
-    simp at this
+    have := hS (μ : ℂ) z' hz'0 (by rw [hLc, hL, hwz', mul_zero, zero_smul, sub_zero, hMz'])
+    rw [hnorm] at this
+    linarith
   · rintro ⟨z, hz⟩
     have := congrArg (fun u => wc ⬝ᵥ u) hz
-    simp only [Matrix.add_mulVec, Matrix.one_mulVec, dotProduct_add, hwM, hwv'] at this
-    norm_num at this
+    simp only [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_sub,
+      dotProduct_smul, hwM, hwv', smul_eq_mul, sub_self] at this
+    exact zero_ne_one this
 
 /-! ## An adapted norm by the weighted orbit embedding -/
 
@@ -435,57 +450,75 @@ nonlinearities `cutF`, `cutG`. -/
     ContinuousLinearMap.id_apply]
   rfl
 
+/-! ## Multilinear maps along a curve -/
+
+section Multilinear
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- A continuous multilinear map of a bounded argument: `f(α) = O(gᶜᵃʳᵈ)` when `α = O(g)`. -/
+@[tmio T, powerlib_foundation] theorem isBigO_multilin {ι Z : Type*} [Fintype ι] {l : Filter Z}
+    (f : ContinuousMultilinearMap ℝ (fun _ : ι => E) F) {α : Z → ι → E} {g : Z → ℝ}
+    (hα : α =O[l] g) : (fun z => f (α z)) =O[l] fun z => g z ^ Fintype.card ι := by
+  have h1 : (fun z => f (α z)) =O[l] fun z => ‖α z‖ ^ Fintype.card ι :=
+    IsBigO.of_bound ‖f‖ (Eventually.of_forall fun z => by
+      rw [norm_pow, norm_norm]
+      exact f.le_opNorm_mul_pow_card_of_le le_rfl)
+  exact h1.trans (hα.norm_left.pow _)
+
+/-- The difference of a continuous multilinear map at two arguments:
+`f(α) − f(β) = O(g^{card − 1} g')` when `α, β = O(g)` and `α − β = O(g')`. -/
+@[tmio T, powerlib_foundation] theorem isBigO_multilin_sub {ι Z : Type*} [Fintype ι]
+    {l : Filter Z} (f : ContinuousMultilinearMap ℝ (fun _ : ι => E) F) {α β : Z → ι → E}
+    {g g' : Z → ℝ} (hα : α =O[l] g) (hβ : β =O[l] g) (hαβ : (fun z => α z - β z) =O[l] g') :
+    (fun z => f (α z) - f (β z)) =O[l] fun z => g z ^ (Fintype.card ι - 1) * g' z := by
+  have h1 : (fun z => f (α z) - f (β z)) =O[l]
+      fun z => (‖α z‖ + ‖β z‖) ^ (Fintype.card ι - 1) * ‖α z - β z‖ :=
+    IsBigO.of_bound (‖f‖ * Fintype.card ι) (Eventually.of_forall fun z => by
+      have := f.norm_image_sub_le (α z) (β z)
+      have hm : max ‖α z‖ ‖β z‖ ^ (Fintype.card ι - 1) ≤
+          (‖α z‖ + ‖β z‖) ^ (Fintype.card ι - 1) :=
+        pow_le_pow_left₀ (le_max_of_le_left (norm_nonneg _))
+          (max_le (le_add_of_nonneg_right (norm_nonneg _))
+            (le_add_of_nonneg_left (norm_nonneg _))) _
+      rw [Real.norm_of_nonneg (by positivity)]
+      calc _ ≤ _ := this
+        _ ≤ ‖f‖ * Fintype.card ι * (‖α z‖ + ‖β z‖) ^ (Fintype.card ι - 1) * ‖α z - β z‖ := by
+          gcongr
+        _ = _ := by ring)
+  exact h1.trans (IsBigO.mul (IsBigO.pow (hα.norm_left.add hβ.norm_left) _) hαβ.norm_left)
+
+omit [NormedSpace ℝ E] in
+/-- The constant tuple of a bounded function is bounded: `(α, …, α) = O(g)` when `α = O(g)`. -/
+@[tmio T, powerlib_foundation] theorem isBigO_diag {ι Z : Type*} [Fintype ι] {l : Filter Z}
+    {α : Z → E} {g : Z → ℝ} (hα : α =O[l] g) : (fun z => fun _ : ι => α z) =O[l] g :=
+  (IsBigO.of_bound 1 (Eventually.of_forall fun z => by
+    rw [one_mul]; exact pi_norm_const_le (α z))).trans hα
+
+end Multilinear
+
 /-! ## Expansions to the orders of the normal form -/
 
 section Asymptotics
 
-/-- A bilinear map of two functions is bounded by the product of their bounds. -/
-@[tmio T, powerlib_foundation] theorem isBigO_bilin {Z E F G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
-    [NormedSpace ℝ G] {l : Filter Z} (B : E →L[ℝ] F →L[ℝ] G) {α : Z → E} {β : Z → F}
-    {g₁ g₂ : Z → ℝ} (hα : α =O[l] g₁) (hβ : β =O[l] g₂) :
-    (fun z => B (α z) (β z)) =O[l] fun z => g₁ z * g₂ z := by
-  have h1 : (fun z => B (α z) (β z)) =O[l] fun z => ‖α z‖ * ‖β z‖ :=
-    IsBigO.of_bound ‖B‖ (Eventually.of_forall fun z => by
-      rw [Real.norm_of_nonneg (by positivity), ← mul_assoc]; exact B.le_opNorm₂ _ _)
-  exact h1.trans (hα.norm_left.mul hβ.norm_left)
-
 /-- A cubic form `e ↦ P₃ (e, e, e)` (a continuous trilinear map on the diagonal) of a function
-bounded by `g` is bounded by `g³`. -/
+bounded by `g` is bounded by `g³` (`isBigO_multilin` on the diagonal). -/
 @[tmio T, powerlib_foundation] theorem isBigO_cubic {Z E G : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G] {l : Filter Z}
     (P₃ : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) G) {α : Z → E} {g : Z → ℝ}
     (hα : α =O[l] g) : (fun z => P₃ (fun _ => α z)) =O[l] fun z => g z ^ 3 := by
-  have h1 : (fun z => P₃ (fun _ => α z)) =O[l] fun z => ‖α z‖ ^ 3 :=
-    IsBigO.of_bound ‖P₃‖ (Eventually.of_forall fun z => by
-      rw [norm_pow, norm_norm]
-      have := P₃.le_opNorm (fun _ => α z)
-      simpa [Finset.prod_const] using this)
-  exact h1.trans (hα.norm_left.pow 3)
+  simpa using isBigO_multilin P₃ (isBigO_diag (ι := Fin 3) hα)
 
 /-- The difference of a cubic form at two points: `P₃(a) − P₃(b) = O(g² g')` when `a, b = O(g)`
-and `a − b = O(g')`. -/
+and `a − b = O(g')` (`isBigO_multilin_sub` on the diagonal). -/
 @[tmio T, powerlib_foundation] theorem isBigO_cubic_sub {Z E G : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G] {l : Filter Z}
     (P₃ : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) G) {α β : Z → E} {g g' : Z → ℝ}
     (hα : α =O[l] g) (hβ : β =O[l] g) (hαβ : (fun z => α z - β z) =O[l] g') :
     (fun z => P₃ (fun _ => α z) - P₃ (fun _ => β z)) =O[l] fun z => g z ^ 2 * g' z := by
-  have h1 : (fun z => P₃ (fun _ => α z) - P₃ (fun _ => β z)) =O[l]
-      fun z => (‖α z‖ + ‖β z‖) ^ 2 * ‖α z - β z‖ :=
-    IsBigO.of_bound (‖P₃‖ * 3) (Eventually.of_forall fun z => by
-      have := P₃.norm_image_sub_le (fun _ => α z) (fun _ => β z)
-      simp only [Fintype.card_fin, pi_norm_const] at this
-      have hm : max ‖α z‖ ‖β z‖ ^ 2 ≤ (‖α z‖ + ‖β z‖) ^ 2 :=
-        pow_le_pow_left₀ (le_max_of_le_left (norm_nonneg _))
-          (max_le (le_add_of_nonneg_right (norm_nonneg _))
-            (le_add_of_nonneg_left (norm_nonneg _))) 2
-      have e : (fun _ : Fin 3 => α z) - (fun _ => β z) = fun _ => α z - β z := rfl
-      rw [e, pi_norm_const] at this
-      rw [Real.norm_of_nonneg (by positivity)]
-      calc _ ≤ ‖P₃‖ * 3 * max ‖α z‖ ‖β z‖ ^ (3 - 1) * ‖α z - β z‖ := by exact_mod_cast this
-        _ ≤ ‖P₃‖ * 3 * (‖α z‖ + ‖β z‖) ^ 2 * ‖α z - β z‖ := by gcongr
-        _ = ‖P₃‖ * 3 * ((‖α z‖ + ‖β z‖) ^ 2 * ‖α z - β z‖) := by ring)
-  exact h1.trans (IsBigO.mul (IsBigO.pow (hα.norm_left.add hβ.norm_left) 2) hαβ.norm_left)
+  simpa using isBigO_multilin_sub P₃ (isBigO_diag (ι := Fin 3) hα) (isBigO_diag hβ)
+    ((isBigO_diag (ι := Fin 3) hαβ).congr_left fun z => by funext i; simp)
 
 /-- A real function times a fixed vector. -/
 @[tmio T, powerlib_foundation] theorem isBigO_smul_const {Z E : Type*} [NormedAddCommGroup E]
@@ -496,12 +529,8 @@ and `a − b = O(g')`. -/
 
 /-- Near `0`, `‖x‖^j = O(‖x‖^i)` for `i ≤ j`. -/
 @[tmio T, powerlib_foundation] theorem isBigO_norm_pow_of_le {E : Type*} [NormedAddCommGroup E]
-    {i j : ℕ} (hij : i ≤ j) : (fun x : E => ‖x‖ ^ j) =O[𝓝 0] fun x => ‖x‖ ^ i := by
-  refine IsBigO.of_bound 1 ?_
-  filter_upwards [Metric.closedBall_mem_nhds (0 : E) one_pos] with x hx
-  rw [Metric.mem_closedBall, dist_zero_right] at hx
-  rw [one_mul, norm_pow, norm_pow, norm_norm]
-  exact pow_le_pow_of_le_one (norm_nonneg _) hx hij
+    {i j : ℕ} (hij : i ≤ j) : (fun x : E => ‖x‖ ^ j) =O[𝓝 0] fun x => ‖x‖ ^ i :=
+  Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero hij
 
 /-- The coordinate of `ℝ¹`: `(x 0)^k = O(‖x‖^k)`. -/
 @[tmio T, powerlib_foundation] theorem isBigO_coord_pow (k : ℕ) :
@@ -577,10 +606,10 @@ Taylor expansion `P₂ e e + P₃(e, e, e) + O(‖e‖⁴)`, then along `e(x) = 
     (w.isBigO_comp _ _).trans (isBigO_taylor_comp hρ₀ hTay he)
   have T2a : (fun x : ℝ¹ => w (P₂ (y x - x 0 ^ 2 • k₂) (x 0 • v + y x))) =O[𝓝 0]
       fun x => ‖x‖ ^ 4 :=
-    (w.isBigO_comp _ _).trans ((isBigO_bilin P₂ hy he).trans (hpow 3 1 4 rfl))
+    (w.isBigO_comp _ _).trans ((Asymptotics.isBigO_bilin P₂ hy he).trans (hpow 3 1 4 rfl))
   have T2b : (fun x : ℝ¹ => w (P₂ (x 0 • v + x 0 ^ 2 • k₂) (y x - x 0 ^ 2 • k₂))) =O[𝓝 0]
       fun x => ‖x‖ ^ 4 :=
-    (w.isBigO_comp _ _).trans ((isBigO_bilin P₂ he₂ hy).trans (hpow 1 3 4 rfl))
+    (w.isBigO_comp _ _).trans ((Asymptotics.isBigO_bilin P₂ he₂ hy).trans (hpow 1 3 4 rfl))
   have T2c : (fun x : ℝ¹ => x 0 ^ 4 * w (P₂ k₂ k₂)) =O[𝓝 0] fun x => ‖x‖ ^ 4 :=
     (IsBigO.of_bound |w (P₂ k₂ k₂)| (Eventually.of_forall fun x => by
       rw [norm_mul, Real.norm_eq_abs (w _), mul_comm])).trans (isBigO_coord_pow 4)
@@ -632,7 +661,7 @@ Taylor expansion `P₂ e e + P₃(e, e, e) + O(‖e‖⁴)`, then along `e(x) = 
     IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [← pow_add, hk, one_mul])
   have hR := isBigO_taylor_comp hρ₀ hTay he
   have hP₂e : (fun x : ℝ¹ => P₂ (x 0 • v + x 0 ^ 2 • k₂) (x 0 • v + x 0 ^ 2 • k₂)) =O[𝓝 0]
-      fun x => ‖x‖ ^ 2 := (isBigO_bilin P₂ he he).trans (hpow 1 1 2 rfl)
+      fun x => ‖x‖ ^ 2 := (Asymptotics.isBigO_bilin P₂ he he).trans (hpow 1 1 2 rfl)
   have hP₃e : (fun x : ℝ¹ => P₃ (fun _ => x 0 • v + x 0 ^ 2 • k₂)) =O[𝓝 0]
       fun x => ‖x‖ ^ 3 := (isBigO_cubic P₃ he).trans
         (IsBigO.of_bound 1 (Eventually.of_forall fun x => by
@@ -654,9 +683,9 @@ Taylor expansion `P₂ e e + P₃(e, e, e) + O(‖e‖⁴)`, then along `e(x) = 
     (Q.isBigO_comp _ _).trans (hR.trans (isBigO_norm_pow_of_le (by norm_num)))
   have S3 : (fun x : ℝ¹ => Q (P₂ (x 0 ^ 2 • k₂) (x 0 • v + x 0 ^ 2 • k₂))) =O[𝓝 0]
       fun x => ‖x‖ ^ 3 :=
-    (Q.isBigO_comp _ _).trans ((isBigO_bilin P₂ hk2 he).trans (hpow 2 1 3 rfl))
+    (Q.isBigO_comp _ _).trans ((Asymptotics.isBigO_bilin P₂ hk2 he).trans (hpow 2 1 3 rfl))
   have S4 : (fun x : ℝ¹ => Q (P₂ (x 0 • v) (x 0 ^ 2 • k₂))) =O[𝓝 0] fun x => ‖x‖ ^ 3 :=
-    (Q.isBigO_comp _ _).trans ((isBigO_bilin P₂ hav hk2).trans (hpow 1 2 3 rfl))
+    (Q.isBigO_comp _ _).trans ((Asymptotics.isBigO_bilin P₂ hav hk2).trans (hpow 1 2 3 rfl))
   have S5 : (fun x : ℝ¹ => Q (P₃ (fun _ => x 0 • v + x 0 ^ 2 • k₂))) =O[𝓝 0]
       fun x => ‖x‖ ^ 3 := (Q.isBigO_comp _ _).trans hP₃e
   refine ((((S1.sub S2).sub S3).sub S4).sub S5).congr_left fun x => ?_
@@ -965,7 +994,7 @@ flip coefficient `a² + b` is negative, the fixed point `p` of `P` is unstable. 
 /-- **Matrix form, stable side.** As `localAsymptoticStable_of_flipCoeff_pos`, with the
 deflated monodromy given by a Schur stable matrix `Lm` (`Linear.op Lm = M + v wᵀ`,
 `LTI.SchurStable Lm`; for a monodromy matrix `Mm`, `Lm = Mm + v wᵀ`, see
-`multipliers_of_deflate`). -/
+`multipliers_of_deflateAt` at `μ = −1`). -/
 @[tmio T, powerlib_foundation] theorem localAsymptoticStable_of_flipCoeff_pos_matrix
     {P : ℝⁿ → ℝⁿ} {p : ℝⁿ} (hP : HasStrictFDerivAt P M p) (hPp : P p = p) (hv : M v = -v)
     (hw : ∀ e, w (M e) = -w e) (hwv : w v = 1) {Lm : Matrix (Fin n) (Fin n) ℝ}

@@ -12,7 +12,8 @@ function of the Picard terms `N₁ … N₄` of the standard form
 `frameFourth` with the harmonic recursion of
 `theorem/ParametricResonance/BlockFourthOrderClosedForm.lean`
 (`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`, `G_k = realify2 (a_k, b_k)`) and
-decides the fourth-order boundary in closed form.
+proves the generic comparison that `theorem/ParametricResonance/AllOrdersIdentification.lean`
+uses at every order.
 
 * Generic (`coefficients_of_subspace`): for a block family `Φ(ε)` with entries analytic at `0`,
   `Φ(0) = diag(−I, E)`, `ρ(E) < 1`, effective matrix `F` (`CriticalBranch.effective_family`), and
@@ -31,20 +32,20 @@ decides the fourth-order boundary in closed form.
   T mixedDet(G₁, taylorN4 T G₁ G₂ G₃ G₄)`; in closed form (`frameFourth_closed_form`,
   `δ = |a₁|² − |b₁|²`) `frameFourth = T² fourthK + T³(thirdK Re a₁ + 2 secondM Re a₂ + δ Re a₃) +
   T⁴(4 secondM (Re a₁)²/3 − δ secondM/3 + 4δ Re a₁ Re a₂/3) + T⁵ δ Re a₁(4 (Re a₁)² − δ)/12`;
-  on `δ = secondM = thirdK = 0`, `frameFourth = T² fourthK` (`frameFourth_eq_fourthK`).
-* Fourth order: `frameKappa_fourth`, `κ₀ = κ₁ = κ₂ = 0` and `κ₃ = T fourthK/(2 Re a₁)` on the
-  fourth-order boundary; `core_fourth_order_sd`, `fourthK > 0` puts every Floquet multiplier inside
-  the unit circle and `fourthK < 0` gives Floquet instability, for all small `ε > 0`;
-  `core_critical_multiplier_fourth`, the critical multiplier is
-  `μ_c = −1 − (T fourthK/(2 Re a₁)) ε⁴ + O(ε⁵)`; in physical coordinates
-  `physical_fourth_order`.
+  on `δ = secondM = thirdK = 0` it is `T² fourthK`.
+* The fourth-order verdict is the case `k = 3` of the verdict at every order
+  (`AllOrdersIdentification.harmK_low`: `harmK D 3 = fourthK D`): `κ₃ = T fourthK/(2 Re a₁)`
+  (`AllOrdersIdentification.frameKappa_harmonic`), `fourthK > 0` Schur stable and `fourthK < 0`
+  Floquet unstable (`AllOrdersIdentification.core_all_orders_harmonic`), the critical multiplier
+  `μ_c = −1 − (T fourthK/(2 Re a₁)) ε⁴ + O(ε⁵)`
+  (`AllOrdersIdentification.core_critical_multiplier_harmonic`), in physical coordinates
+  `AllOrdersIdentification.physical_all_orders_harmonic`.
 
 Scope.
 * Generic: the block cores of `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` on
   `Fin 2 ⊕ Y` (`Y` finite) with damping `s` and detuning `d` of the pair, a stable block `A_s` with
   `ρ(e^{TA_s}) < 1`, the modulation `ε Re{A₁ e^{jωt}}` and the constant `εB`, `ω > 0`; the
-  identities are equalities of real numbers for every such core, the verdicts for all small
-  `ε > 0`.
+  identities are equalities of real numbers for every such core.
 * `coefficients_of_subspace` holds at every order `n`; with `n = 3` it gives the third-order
   identities of `theorem/ParametricResonance/ThirdOrderIdentification.lean` again, which are not
   restated. Only invariants (traces, `detCoeff`) are identified, not the effective matrices.
@@ -55,28 +56,22 @@ form of `frameFourth` free of `e^{TA_s}`) and `theorem/ParametricResonance/Criti
 (`κ₃ = frameFourth/(T tr F̄₁₁)`), the wave-11 question of this library; analytic perturbation of
 an eigenvalue group and invariant subspaces (Kato, *Perturbation Theory for Linear Operators*,
 Ch. II; Stewart–Sun, *Matrix Perturbation Theory*, Ch. V); `CriticalBranch.effective_family`,
-`CriticalBranch.critical_branch`, `CriticalBranch.detCoeff_low`, `BlockAllOrders.frame_family`,
+`CriticalBranch.detCoeff_low`, `BlockAllOrders.frame_family`,
 `BlockAllOrders.frame_effCoeff_low`, `BlockAllOrders.frame_detCoeff_low`,
-`BlockAllOrders.frameKappa_low`, `BlockAllOrders.core_all_orders`,
-`BlockFourthOrderClosedForm.subX4_monodromy`, `ThirdOrderIdentification.frame_subbundle_eq`,
-`ThirdOrderIdentification.first_order_data`, `ThirdOrderIdentification.frame_mixed_closed_form`,
-`ThirdOrderIdentification.frameThird_eq_thirdK`.
+`BlockFourthOrderClosedForm.subX4_monodromy`, `BlockAveraging.monodromy_fullB_frame`.
 
 Results.
 * `tc_eq_zero_of_abs_le`, `tc_trace_det`, `coefficients_of_subspace` — the generic comparison.
 * `mtc_hpoly` — the Taylor coefficients of the harmonic exponent.
-* `frame_eq_monodromy` — the core monodromy as a frame monodromy.
-* `subG₄`, `frame_fourth_eq`, `frameFourth_closed_form`, `frameFourth_eq_fourthK` — the
-  identification.
-* `frameKappa_fourth`, `core_fourth_order_sd`, `core_critical_multiplier_fourth`,
-  `physical_fourth_order` — the fourth order.
+* `subG₄`, `frame_fourth_eq`, `frameFourth_closed_form` — the identification.
 
 Corrections.
 * `frameFourth = T² fourthK` holds with the constant `1`, but only on the fourth-order boundary
   (`|a₁| = |b₁|`, `secondM = 0`, `thirdK = 0`); off it `frameFourth_closed_form` has terms in
   `T³`, `T⁴`, `T⁵`.
-* `κ₃ = frameFourth/(T tr F̄₁₁)` of `BlockAllOrders.frameKappa_low` is `T fourthK/(2 Re a₁)`:
-  the stable block enters only through the resolvents `(jmν − A_s)⁻¹`, not through `e^{TA_s}`.
+* `κ₃ = frameFourth/(T tr F̄₁₁)` of `BlockAllOrders.frameKappa_low` is `T fourthK/(2 Re a₁)`
+  (`AllOrdersIdentification.frameKappa_harmonic` at `k = 3`): the stable block enters only
+  through the resolvents `(jmν − A_s)⁻¹`, not through `e^{TA_s}`.
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
@@ -564,17 +559,6 @@ open BlockFourthOrderClosedForm (a4 b4 taylorN4 fourthK gpoly hpoly)
 /-- The fourth-order exponent coefficient `G₄ = realify2 (a₄, b₄)` of the harmonic recursion. -/
 def subG₄ (D : HData Y) : Matrix (Fin 2) (Fin 2) ℝ := realify2 (a4 D) (b4 D)
 
-/-- The monodromy of the core `fullN s d ω A_s A B 0 ε` is `diag(−I, e^{TA_s})` times that of
-its standard form `εF_z` (`T = 2π/ω`). -/
-@[tmio T, powerlib_foundation] theorem frame_eq_monodromy (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) :
-    fromBlocks (-1) 0 0 (BlockAveraging.expS As (2 * Real.pi / ω)) *
-        Periodic.monodromy (fun t => ε • BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B t)
-          (2 * Real.pi / ω) 0 =
-      Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0 := by
-  rw [BlockAveraging.fromBlocks_neg_one_mul, BlockThirdOrder.monodromy_fullB_frame s d hω As A B ε]
-
 set_option maxHeartbeats 1000000 in
 /-- **The fourth-order Picard quantity of a core is harmonic.** For
 `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`) with the standard
@@ -627,7 +611,8 @@ satisfies `Φ X₀ + X₀ (I + εH) = O(ε⁵)`, `I + εH = ypoly4 (G(ε)) T`
       BlockAllOrders.frameCoeff F T E := funext hmtc
   have hmono : ∀ ε, fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • F t) T 0 =
       Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B' 0 ε) T 0 := fun ε => by
-    rw [frame_eq_monodromy s d hω As A B ε, BlockThirdOrderClosedForm.fullB_sd]
+    rw [BlockAveraging.fromBlocks_neg_one_mul,
+      ← BlockAveraging.monodromy_fullB_frame s d hω As A B ε, BlockThirdOrderClosedForm.fullB_sd]
   obtain ⟨hHa, h0, h1, h2, h3⟩ := mtc_hpoly T (subG₁ D) (subG₂ D) (subG₃ D) (subG₄ D)
   obtain ⟨C₅, -, hsub⟩ := BlockFourthOrderClosedForm.subX4_monodromy As A B' hω hρ
   obtain ⟨cX, -, hX0⟩ := BlockFourthOrderClosedForm.subX4_zero As A B' (ω := ω)
@@ -701,242 +686,6 @@ T⁴(4 secondM (Re a₁)²/3 − δ secondM/3 + 4δ Re a₁ Re a₂/3) + T⁵ δ
           12 := by
   rw [(frame_fourth_eq hω As A B hρ).2]
   exact BlockFourthOrderClosedForm.taylor_fourth_harmonic _ _
-
-/-- **`T² fourthK = frameFourth` on the fourth-order boundary.** For every core with
-`ρ(e^{TA_s}) < 1`, on `|a₁| = |b₁|`, `secondM = 0` and `thirdK = 0`
-(`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`):
-`BlockAllOrders.frameFourth F T E = T² fourthK D`. -/
-@[tmio T, powerlib_foundation] theorem frameFourth_eq_fourthK {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
-    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
-    (hb : ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ =
-      ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖)
-    (hm : secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0)
-    (hk : thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0) :
-    BlockAllOrders.frameFourth (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
-        (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) =
-      (2 * Real.pi / ω) ^ 2 *
-        fourthK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) := by
-  rw [frameFourth_closed_form hω As A B hρ, hb, hm, hk]
-  ring
-
-/-- **The critical exponent of a core to third order on the fourth-order boundary.** For
-`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` with `ρ(e^{TA_s}) < 1`, on `Re a₁ ≠ 0`, `|a₁| = |b₁|`,
-`secondM = 0`, `thirdK = 0` (`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`), the
-Taylor coefficients `κₖ = BlockAllOrders.frameKappa F T E k` of the critical exponent are
-`κ₀ = κ₁ = κ₂ = 0` and `κ₃ = T fourthK D/(2 Re a₁)` (`BlockAllOrders.frameKappa_low`:
-`κ₃ = frameFourth/(T tr F̄₁₁)`, `frameFourth_eq_fourthK`). -/
-@[tmio T, powerlib_foundation] theorem frameKappa_fourth {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
-    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
-    (ha : (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re ≠ 0)
-    (hb : ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ =
-      ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖)
-    (hm : secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0)
-    (hk : thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0) :
-    (∀ j < 3, BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
-      (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) j = 0) ∧
-    BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
-        (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) 3 =
-      2 * Real.pi / ω * fourthK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) /
-        (2 * (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re) := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨h1, -⟩ := ThirdOrderIdentification.frame_subbundle_eq (s := s) (d := d) hω As A B hρ
-  rw [ThirdOrderIdentification.subG₁, BlockThirdOrderClosedForm.trace_realify2] at h1
-  have hmix := ThirdOrderIdentification.frame_mixed_closed_form (s := s) (d := d) hω As A B hρ
-  have h3 := ThirdOrderIdentification.frameThird_eq_thirdK hω As A B hρ hb hm
-  have h4 := frameFourth_eq_fourthK hω As A B hρ hb hm hk
-  set T := 2 * Real.pi / ω with hTdef
-  set D := coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) with hD
-  have hδ : ‖D.a1‖ ^ 2 - ‖D.b1‖ ^ 2 = 0 := by rw [hb, sub_self]
-  rw [hm, hδ, mul_zero, mul_zero, add_zero] at hmix
-  rw [hk, mul_zero] at h3
-  have htr : (T⁻¹ • ∫ t in (0 : ℝ)..T, BlockAveraging.Fzc s d ω T As A B t).toBlocks₁₁.trace ≠ 0 :=
-    by rw [h1]; exact mul_ne_zero two_ne_zero ha
-  obtain ⟨k1, k2, k3⟩ := BlockAllOrders.frameKappa_low (BlockAveraging.Fzc s d ω T As A B) hT.ne'
-    (BlockAveraging.expS As T) htr
-  refine ⟨fun j hj => ?_, ?_⟩
-  · interval_cases j
-    · simp [BlockAllOrders.frameKappa, kappaCoeff]
-    · rw [k1, hmix, zero_div]
-    · rw [k2 hmix, h3, zero_div]
-  · rw [k3 hmix h3, h4, h1]
-    field_simp
-
-/-- **A block core on its fourth-order boundary, decided at fourth order.** For
-`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`) with the
-coefficients `a_k`, `b_k` of the harmonic recursion of
-`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`: on the first-order boundary
-`|a₁| = |b₁|`, `Re a₁ < 0`, with `secondM D = 0` and `thirdK D = 0` (the second- and third-order
-quantities vanish), the sign of
-`fourthK = 2 Re(a₂ā₃ − b₂b̄₃) + 2 Re(a₁ā₄ − b₁b̄₄)` decides: `fourthK > 0` puts every Floquet
-multiplier inside the unit circle and `fourthK < 0` gives Floquet instability, for all small
-`ε > 0` (`BlockAllOrders.core_all_orders` at `k = 3`, `frameKappa_fourth`). -/
-@[tmio T, powerlib_foundation] theorem core_fourth_order_sd {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
-    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
-    (ha : (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0)
-    (hb : ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ =
-      ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖)
-    (hm : secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0)
-    (hk : thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0) :
-    (0 < fourthK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) →
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-      (fourthK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) < 0 →
-        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨ha', hδ⟩ := ThirdOrderIdentification.first_order_data (s := s) (d := d) hω As A B hρ
-  have hs : 0 < s - BlockAveraging.shiftRe B := by linarith
-  have hbd : (s - BlockAveraging.shiftRe B) ^ 2 + (d - BlockAveraging.shiftIm B) ^ 2 =
-      ‖Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2‖ ^ 2 := by
-    have : ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ ^ 2 -
-        ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖ ^ 2 = 0 := by
-      rw [hb, sub_self]
-    linarith
-  obtain ⟨hk0, hk3⟩ := frameKappa_fourth hω As A B hρ ha.ne hb hm hk
-  have hv := BlockAllOrders.core_all_orders hω As A B hs hbd hρ hk0
-  rw [hk3] at hv
-  refine ⟨fun hK => hv.1 ?_, fun hK => hv.2 ?_⟩
-  · exact div_neg_of_pos_of_neg (mul_pos hT hK) (by linarith)
-  · exact div_pos_of_neg_of_neg (mul_neg_of_pos_of_neg hT hK) (by linarith)
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem det_eq_zero_of_mem_spectrum [DecidableEq Y]
-    {M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {μ : ℝ}
-    (h : (μ : ℂ) ∈ spectrum ℂ (M.map (algebraMap ℝ ℂ))) :
-    (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - M).det = 0 := by
-  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map, Polynomial.IsRoot,
-    Polynomial.eval_map] at h
-  have h2 : Polynomial.eval₂ (algebraMap ℝ ℂ) (algebraMap ℝ ℂ μ) M.charpoly = 0 := by
-    simpa using h
-  rw [Polynomial.eval₂_at_apply] at h2
-  have h3 : M.charpoly.eval μ = 0 := (algebraMap ℝ ℂ).injective (by rw [h2, map_zero])
-  rwa [Matrix.eval_charpoly, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal] at h3
-
-set_option maxHeartbeats 1000000 in
-/-- **The critical Floquet multiplier of a core at fourth order.** For
-`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` with `ρ(e^{TA_s}) < 1` on the fourth-order boundary
-(`Re a₁ < 0`, `|a₁| = |b₁|`, `secondM = 0`, `thirdK = 0`,
-`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`) there is `K` such that for all
-small `ε > 0` the monodromy has a real eigenvalue
-`μ_c = −1 − (T fourthK/(2 Re a₁)) ε⁴ + O(ε⁵)` (error `≤ Kε⁵`, `T = 2π/ω`): `fourthK` is, up to
-the factor `−T/(2 Re a₁) > 0`, the `ε⁴` coefficient of the critical multiplier
-(`CriticalBranch.critical_branch` for the analytic frame family, `μ_c = −1 − εκ(ε)`,
-`κ(ε) = κ₃ε³ + O(ε⁴)`, `frameKappa_fourth`). -/
-@[tmio T, powerlib_foundation] theorem core_critical_multiplier_fourth {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
-    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
-    (ha : (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0)
-    (hb : ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1‖ =
-      ‖(coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).b1‖)
-    (hm : secondM (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0)
-    (hk : thirdK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) = 0) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
-      (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) -
-        Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).det = 0 ∧
-      |μ - (-1 - 2 * Real.pi / ω *
-          fourthK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) /
-          (2 * (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re) * ε ^ 4)| ≤
-        K * ε ^ 5 := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, -, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
-  obtain ⟨hk0, hk3⟩ := frameKappa_fourth hω As A B hρ ha.ne hb hm hk
-  obtain ⟨h1, h2, -⟩ := ThirdOrderIdentification.frame_subbundle_eq (s := s) (d := d) hω As A B hρ
-  set T := 2 * Real.pi / ω with hTdef
-  set E := BlockAveraging.expS As T with hE
-  set F := BlockAveraging.Fzc s d ω T As A B with hF
-  set D := coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) with hD
-  set κ₃ := T * fourthK D / (2 * D.a1.re) with hκ₃
-  rw [ThirdOrderIdentification.subG₁, BlockThirdOrderClosedForm.trace_realify2] at h1
-  rw [ThirdOrderIdentification.subG₁, BlockThirdOrderClosedForm.det_realify2, hb, sub_self] at h2
-  obtain ⟨hΨ, hmtc, hΨ0⟩ := BlockAllOrders.frame_family hM hT.le E
-  have hφ : mtc (fun ε => fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • F t) T 0) =
-      BlockAllOrders.frameCoeff F T E := funext hmtc
-  have hdet' : (effCoeff (mtc (fun ε => fromBlocks (-1) 0 0 E *
-      Periodic.monodromy (fun t => ε • F t) T 0)) 0).det = 0 := by
-    rw [hφ, BlockAllOrders.frame_effCoeff_zero F hT.ne' E, Matrix.det_smul, h2, mul_zero]
-  have htr' : (effCoeff (mtc (fun ε => fromBlocks (-1) 0 0 E *
-      Periodic.monodromy (fun t => ε • F t) T 0)) 0).trace < 0 := by
-    rw [hφ, BlockAllOrders.frame_effCoeff_zero F hT.ne' E, Matrix.trace_smul, smul_eq_mul, h1]
-    nlinarith
-  obtain ⟨κ, hκa, -, hκc, hmem, -⟩ := critical_branch hΨ hΨ0 hρ hdet' htr'
-  rw [hφ] at hκc
-  have hκk : ∀ j, tc κ j = BlockAllOrders.frameKappa F T E j := hκc
-  -- the Taylor bound `κ(ε) = κ₃ ε³ + O(ε⁴)`
-  have hp : HasFPowerSeriesAt κ (FormalMultilinearSeries.ofScalars ℝ (tc κ)) 0 :=
-    hκa.hasFPowerSeriesAt
-  obtain ⟨C, hC⟩ := (hp.isBigO_sub_partialSum_pow 4).bound
-  have hpart : ∀ y : ℝ, (FormalMultilinearSeries.ofScalars ℝ (tc κ)).partialSum 4 y =
-      κ₃ * y ^ 3 := by
-    intro y
-    simp only [FormalMultilinearSeries.partialSum, Finset.sum_range_succ, Finset.sum_range_zero,
-      FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, hκk, hk0 0 (by norm_num),
-      hk0 1 (by norm_num), hk0 2 (by norm_num), hk3]
-    ring
-  refine ⟨|C|, abs_nonneg C, ?_⟩
-  filter_upwards [nhdsWithin_le_nhds hC, nhdsWithin_le_nhds hmem, self_mem_nhdsWithin] with
-    ε hεC hεm hε0
-  have hε0' : (0 : ℝ) < ε := hε0
-  refine ⟨-1 - ε * κ ε, ?_, ?_⟩
-  · rw [← frame_eq_monodromy s d hω As A B ε]
-    exact det_eq_zero_of_mem_spectrum hεm
-  · rw [zero_add, hpart ε, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs, abs_pow,
-      abs_abs, abs_of_pos hε0'] at hεC
-    have e : -1 - ε * κ ε - (-1 - κ₃ * ε ^ 4) = -(ε * (κ ε - κ₃ * ε ^ 3)) := by ring
-    rw [e, abs_neg, abs_mul, abs_of_pos hε0']
-    calc ε * |κ ε - κ₃ * ε ^ 3| ≤ ε * (|C| * ε ^ 4) :=
-          mul_le_mul_of_nonneg_left (hεC.trans (mul_le_mul_of_nonneg_right (le_abs_self C)
-            (by positivity))) hε0'.le
-      _ = |C| * ε ^ 5 := by ring
-
-/-- **The fourth-order verdict in physical coordinates.** Let `Q A₀c P = diag(complexSymm(0, ω/2),
-A_s)`
-(`P Q = Q P = 1`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`) and let the modal data
-`D = coreData ω A_s (Q A₁ P) (Q A₀' P)` lie on the fourth-order boundary `|a₁| = |b₁|`,
-`Re a₁ < 0`, `secondM D = thirdK D = 0`. Then `fourthK D > 0` gives every Floquet multiplier of
-`A₀c + ε(A₀' + Re{A₁ e^{jωt}})` inside the unit circle and `fourthK D < 0` Floquet instability,
-for all small `ε > 0` (`core_fourth_order_sd`, `BlockThirdOrderClosedForm.physical_transfer`). -/
-@[tmio T, powerlib_foundation] theorem physical_fourth_order {X : Type*} [Fintype X]
-    [DecidableEq X] {ω : ℝ} (hω : 0 < ω) {P : Matrix X (Fin 2 ⊕ Y) ℝ}
-    {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix X X ℝ}
-    (As : Matrix Y Y ℝ) (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
-    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ)
-    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
-    (ha : (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
-      (Q * A0' * P)).a1.re < 0)
-    (hb : ‖(coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
-        (Q * A0' * P)).a1‖ =
-      ‖(coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)).b1‖)
-    (hm : secondM (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
-      (Q * A0' * P)) = 0)
-    (hk : thirdK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
-      (Q * A0' * P)) = 0) :
-    (0 < fourthK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
-        (Q * A0' * P)) →
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-    (fourthK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
-        (Q * A0' * P)) < 0 →
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) := by
-  have e : Q * A0' * P + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = Q * A0' * P := by
-    have h0 : slowFlowMatrix 0 0 0 = 0 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
-    rw [h0, fromBlocks_zero, add_zero]
-  have hsd := core_fourth_order_sd (s := 0) (d := 0) hω As
-    (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) hρ (by rwa [e])
-    (by rwa [e]) (by rwa [e]) (by rwa [e])
-  rw [e] at hsd
-  obtain ⟨t1, t2⟩ := BlockThirdOrderClosedForm.physical_transfer hω hPQ hQP As hA0 A0' A1
-  exact ⟨fun h => t1 (hsd.1 h), fun h => t2 (hsd.2 h)⟩
 
 end Core
 

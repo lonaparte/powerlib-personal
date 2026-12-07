@@ -41,7 +41,7 @@ Results.
   linearized drift `!![0, 1/M; κ, −D/M]` has the unstable eigenvalue
   `λ₊ = −D/(2M) + √(D²/(4M²) + κ/M)` with eigenvector `(1, M λ₊)`, and
   `λ₊/ω_b = √(1 + ζ²) − ζ` with `ω_b = √(κ/M)`, `ζ = D/(2√(M κ))` (Langer's momentum-damping
-  factor, `≤ 1` for `ζ ≥ 0`, `kkLambda_div_le_one`).
+  factor, `≤ 1` for `D ≥ 0`, `kkLambda_div_le_one`).
 * With momentum diffusion `2 D T` the system satisfies generalized detailed balance under the
   momentum flip with the Gibbs density: `Stochastic.DetailedBalance.kk_genDetailedBalance`
   (`theorem/Stochastic/DetailedBalance.lean`).
@@ -331,9 +331,13 @@ def kkLambda (M D κ : ℝ) : ℝ := -D / (2 * M) + √(D ^ 2 / (4 * M ^ 2) + κ
   rw [sub_mul, h1, h2, kkLambda]
   ring
 
-/-- For `ζ ≥ 0` the Langer factor is at most one: momentum damping slows the escape. -/
-@[tmio T, powerlib_foundation] theorem kkLambda_div_le_one {ζ : ℝ} (hζ : 0 ≤ ζ) :
-    √(1 + ζ ^ 2) - ζ ≤ 1 := by
+/-- For `D ≥ 0` the Langer factor `λ₊/ω_b = √(1 + ζ²) − ζ` (`kkLambda_div`) is at most one:
+momentum damping slows the escape. -/
+@[tmio T, powerlib_foundation] theorem kkLambda_div_le_one {M D κ : ℝ} (hM : 0 < M) (hκ : 0 < κ)
+    (hD : 0 ≤ D) : kkLambda M D κ / √(κ / M) ≤ 1 := by
+  rw [kkLambda_div hM hκ]
+  set ζ := D / (2 * √(M * κ))
+  have hζ : 0 ≤ ζ := by positivity
   have : √(1 + ζ ^ 2) ≤ 1 + ζ := by
     rw [Real.sqrt_le_iff]
     constructor <;> nlinarith

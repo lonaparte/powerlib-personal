@@ -14,6 +14,8 @@ then gives, at the Hopf point of the core, the forced orbit and the Floquet crit
 Model boundary.
 * States `(δ, Δω, P_f)`: `δ̇ = ω₀ Δω`, `2H Δω̇ = P* − P_f − D Δω`, `Ṗ_f = ω_c(P(δ, V) − P_f)`
   (`sfield`), `P` of class `C³`, `P* = P(δ₀, V₀)`, operating point `(δ₀, 0, P(δ₀, V₀))` (`sxeq`).
+  With `ω₀ = 1` and `P = K₀ sin δ` it is the VSM + power filter `VSMLPF.field`, `M = 2H`
+  (`Core.sfield_eq_vsmlpf` in `DroopVoltageOrbit`).
 * `c.Pδ`, `c.PV`, `c.Pδδ`, `c.PδV` are `∂_δP`, `∂_VP`, `∂²_δP`, `∂_V∂_δP` at `(δ₀, V₀)`; Hopf
   point `a ω_c = Ω²`, `d₀ = d₂Ω²`, `d₂ > 0`, `P_δ ≠ 0`; drive `V₀ + ε V̂ cos 2Ωt`; state
   perturbation `ε A₀'` with any real `A₀'`.

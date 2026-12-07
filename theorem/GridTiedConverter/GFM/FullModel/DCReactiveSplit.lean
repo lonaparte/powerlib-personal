@@ -31,7 +31,7 @@ Results.
   `DCParams.jacobian` is `−ω_q e_{Q_f}`; `DCParams.jacobianNoQf`: the Jacobian on the fifteen other
   coordinates; **`DCParams.det_characteristicMatrix_jacobian_of_nq`**: `det(s − J) = (s + ω_q)
   det(s − J₁₅)`; `DCParams.isHurwitz_jacobian_iff_of_nq`: `J` is Hurwitz iff `ω_q > 0` and `J₁₅`
-  is spectrally stable.
+  is spectrally stable (the extra real pole of `Linear.spectrallyStable_iff_of_extra_pole`).
 
 Family and connection conclusions.
 * `dcFamily_mem_den_locallyExponentiallyStable_iff_of_nq` (connection, family `dcFamily`): without
@@ -207,23 +207,15 @@ other indices (block triangular form). -/
   rw [det_eq_of_col _ 12 (fun i hi => by simp [Linear.characteristicMatrix, hi, hcol i]), h1, h2]
 
 /-- Without droop the Jacobian is Hurwitz iff `ω_q > 0` and the Jacobian on the fifteen other
-coordinates is spectrally stable. -/
+coordinates is spectrally stable: the filter pole `−ω_q` is an extra real pole
+(`Linear.spectrallyStable_iff_of_extra_pole`). -/
 @[tmio M, powerlib_domain] theorem isHurwitz_jacobian_iff_of_nq (hnq : q.nq = 0)
     (hCdc : q.Cdc ≠ 0) {x : State 16} (hx : x 13 ≠ 0) :
     LinearSystems.IsHurwitz (q.jacobian x) ↔
       0 < q.ωq ∧ Linear.SpectrallyStable (q.jacobianNoQf x) := by
   rw [← Linear.spectrallyStable_iff_isHurwitz]
-  simp only [Linear.SpectrallyStable, q.det_characteristicMatrix_jacobian_of_nq hnq hCdc hx]
-  constructor
-  · intro h
-    refine ⟨?_, fun s hs => h s (by rw [hs, mul_zero])⟩
-    have := h (-(q.ωq : ℂ)) (by rw [neg_add_cancel, zero_mul])
-    simpa using this
-  · rintro ⟨hω, h⟩ s hs
-    rcases mul_eq_zero.mp hs with hs | hs
-    · have : s = -(q.ωq : ℂ) := eq_neg_of_add_eq_zero_left hs
-      rw [this]; simpa using hω
-    · exact h s hs
+  exact (Linear.spectrallyStable_iff_of_extra_pole fun s => by
+    rw [q.det_characteristicMatrix_jacobian_of_nq hnq hCdc hx, mul_comm]).trans and_comm
 
 end DCParams
 

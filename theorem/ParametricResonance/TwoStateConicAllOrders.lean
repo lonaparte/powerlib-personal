@@ -7,7 +7,7 @@ import theorem.ParametricResonance.SmoothForcedOrbitAllOrders
 `ẍ + x + x² + b x³ − d x ẋ² = 3ε cos 2t − ε ẋ` (the polynomial field
 `TwoStateCounterexampleOrbit.cexField`, modal coordinates `z = (x, −ẋ)`, `ω = 2`, `T = π`,
 `σ = 1/2`) by the sign of `Δ₃(b, d) = π²(5563 − 1728b + 8640d + 6480b² − 17280bd + 11520d²)/11520`
-(`TwoStateCounterexampleOrbit.cexDelta3`) and leaves the conic `Δ₃(b, d) = 0` open. This file
+(`TwoStateCounterexample.cexDelta3`) and leaves the conic `Δ₃(b, d) = 0` open. This file
 decides the family at every order, through `SmoothAllOrders.smooth_orbit_all_orders`:
 
 * the field is analytic (`PolynomialField.contDiff_polyField`, `ContDiffAt.analyticAt`), and its
@@ -21,8 +21,8 @@ decides the family at every order, through `SmoothAllOrders.smooth_orbit_all_ord
   multiplier;
 * `two_state_conic_all_orders`: on the conic `Δ₃(b, d) = 0` the first three coefficients vanish
   and the first nonvanishing `κₖ` with `k ≥ 3` decides; `two_state_degenerate_all_orders`: the
-  point `b = −5563/4752`, `d = −5563/6336` of `TwoStateCounterexample.two_state_degenerate` lies
-  on the conic.
+  point `b = −5563/4752`, `d = −5563/6336` (`Δ = Δ₃ = 0`, `TwoStateCounterexample.cexDelta3`)
+  lies on the conic.
 
 Scope.
 * One explicit two-parameter family of normalized forced oscillators (two states, no stable
@@ -245,9 +245,10 @@ vanishes, `−1` is an exact Floquet multiplier of the orbit with no multiplier 
   · exact hk j h3 hj
 
 /-- **The degenerate point lies on the conic.** At `b = −5563/4752`, `d = −5563/6336`
-(`TwoStateCounterexample.two_state_degenerate`) `Δ₃ = 0`, so `two_state_conic_all_orders`
-applies: `κ₀ = κ₁ = κ₂ = 0` and the first nonvanishing `κₖ`, `k ≥ 3`, decides the forced orbit
-(numerically `κ₃ = 0`, `κ₄ ≈ −1.254`: stable, a research note). -/
+(`TwoStateCounterexample.two_state_family`, `TwoStateCounterexample.cexDelta3`) `Δ₃ = 0`, so
+`two_state_conic_all_orders` applies: `κ₀ = κ₁ = κ₂ = 0` and the first nonvanishing `κₖ`,
+`k ≥ 3`, decides the forced orbit (numerically `κ₃ = 0`, `κ₄ ≈ −1.254`: stable, a research
+note). -/
 @[tmio T, powerlib_foundation] theorem two_state_degenerate_all_orders :
     cexDelta3 (-5563 / 4752) (-5563 / 6336) = 0 ∧
     ∃ R : ℕ → ℝ → Matrix X₂ X₂ ℝ,

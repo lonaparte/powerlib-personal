@@ -189,7 +189,7 @@ open powerlib.NormalForm.LyapunovCoefficient
             144 * b * ν * σ ^ (7:ℕ) * w ^ (2:ℕ) * ω + 144 * b * ν * σ ^ (5:ℕ) * w ^ (4:ℕ) * ω +
             48 * b * ν * σ ^ (3:ℕ) * w ^ (6:ℕ) * ω - 192 * b * σ ^ (9:ℕ) * w * ω -
             288 * b * σ ^ (7:ℕ) * w ^ (3:ℕ) * ω - 96 * b * σ ^ (5:ℕ) * w ^ (5:ℕ) * ω : ℝ) : ℂ) * I
-          by push_cast; ring), hc, hΔ, pc_re]
+          by push_cast; ring), hc, hΔ, re_projCombination_eq]
   · rw [pc_key h1 h2, show (-2 * b * w * ω ^ (2:ℕ)) ^ 2 + (-2 * b * κ * w * ω +
         4 * b * σ * w * ω) ^ 2 =
         4 * b ^ 2 * w ^ 2 * ω ^ 2 * ((2 * σ - κ) ^ 2 + ω ^ 2) by ring,

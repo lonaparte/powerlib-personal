@@ -2,6 +2,7 @@ import theorem.Periodic.MeanTrace
 import theorem.ParametricResonance.ResonantNormalForm
 import theorem.Criteria.Hurwitz2
 import theorem.Periodic.RobustThreshold
+import theorem.SingularPerturbation.Realification
 
 /-! # Combination resonance: frequency locking fails from four states on
 
@@ -58,8 +59,9 @@ matrix (`ℂ^X ≅ ℝ^{X × 2}`, `P + iQ ↦ P ⊗ I + Q ⊗ J`); the two-state
 
 Results.
 * `kronOne`, `kronQuarter`, `realify` — the real form `P ⊗ I + Q ⊗ J` of `P + iQ`;
-  `realify_mul`, `realify_smul`, `realify_one_zero`, `realify_mulVec`, `kronecker_rot`,
-  `trace_realify` (`= 2 tr P`).
+  `realify_eq_realify` (it is `SingularPerturbation.realify (P + iQ)`), `realify_mul` (from
+  `SingularPerturbation.realify_mul`), `realify_smul`, `realify_one_zero`, `realify_mulVec`,
+  `kronecker_rot`, `trace_realify` (`= 2 tr P`).
 * `mem_spectrum_realify_iff` — `σ(P ⊗ I + Q ⊗ J) = σ(P + iQ) ∪ σ(P − iQ)`;
   `mem_spectrum_smul_iff`, `mem_spectrum_add_smul_one_iff`, `spectrallyStable_iff_forall_spectrum`.
 * `transition_realify`, `monodromy_realify` — `Φ₄(t, s) = Φ(t, s) ⊗ R(ω(t − s))`, `M₄ = M ⊗ R(ωT)`;
@@ -106,25 +108,30 @@ def kronQuarter : Matrix X X ℝ →ₗ[ℝ] Matrix (X × Fin 2) (X × Fin 2) �
 (`z = x₀ + i x₁ ↦ (x₀, x₁)`). -/
 def realify (P Q : Matrix X X ℝ) : Matrix (X × Fin 2) (X × Fin 2) ℝ := kronOne P + kronQuarter Q
 
+omit [Fintype X] [DecidableEq X] in
+/-- **The real form is the realification of `P + iQ`**: `P ⊗ I + Q ⊗ J` is
+`SingularPerturbation.realify` of the complex matrix `P + iQ` (entry `z` read as the block
+`[[Re z, −Im z], [Im z, Re z]]`). -/
+@[tmio T, powerlib_foundation] theorem realify_eq_realify (P Q : Matrix X X ℝ) :
+    realify P Q = SingularPerturbation.realify
+      (P.map (algebraMap ℝ ℂ) + Complex.I • Q.map (algebraMap ℝ ℂ)) := by
+  ext ⟨i, a⟩ ⟨j, b⟩
+  fin_cases a <;> fin_cases b <;>
+    simp [realify, kronOne, kronQuarter, Transform.J]
+
 /-- Realified matrices multiply like complex matrices:
-`(P + iQ)(P' + iQ') = (PP' − QQ') + i(PQ' + QP')`. -/
+`(P + iQ)(P' + iQ') = (PP' − QQ') + i(PQ' + QP')` (`SingularPerturbation.realify_mul` through
+`realify_eq_realify`). -/
 @[tmio T, powerlib_foundation] theorem realify_mul (P Q P' Q' : Matrix X X ℝ) :
     realify P Q * realify P' Q' = realify (P * P' - Q * Q') (P * Q' + Q * P') := by
-  have h1 : ∀ A B : Matrix X X ℝ, kronOne A * kronOne B = kronOne (A * B) := fun A B => by
-    simp only [kronOne, LinearMap.coe_mk, AddHom.coe_mk, ← mul_kronecker_mul, Matrix.mul_one]
-  have h2 : ∀ A B : Matrix X X ℝ, kronOne A * kronQuarter B = kronQuarter (A * B) := fun A B => by
-    simp only [kronOne, kronQuarter, LinearMap.coe_mk, AddHom.coe_mk, ← mul_kronecker_mul,
-      Matrix.one_mul]
-  have h3 : ∀ A B : Matrix X X ℝ, kronQuarter A * kronOne B = kronQuarter (A * B) := fun A B => by
-    simp only [kronOne, kronQuarter, LinearMap.coe_mk, AddHom.coe_mk, ← mul_kronecker_mul,
-      Matrix.mul_one]
-  have h4 : ∀ A B : Matrix X X ℝ, kronQuarter A * kronQuarter B = -kronOne (A * B) := fun A B => by
-    simp only [kronOne, kronQuarter, LinearMap.coe_mk, AddHom.coe_mk, ← mul_kronecker_mul,
-      Transform.J_mul_J]
-    ext ⟨i, k⟩ ⟨j, l⟩
-    simp
-  simp only [realify, add_mul, mul_add, h1, h2, h3, h4, map_sub, map_add]
-  abel
+  rw [realify_eq_realify, realify_eq_realify, realify_eq_realify,
+    ← SingularPerturbation.realify_mul]
+  congr 1
+  have hm : ∀ A B : Matrix X X ℝ, (A * B).map (algebraMap ℝ ℂ) =
+      A.map (algebraMap ℝ ℂ) * B.map (algebraMap ℝ ℂ) := fun A B => Matrix.map_mul
+  rw [Matrix.map_sub _ (map_sub _), Matrix.map_add _ (map_add _), hm, hm, hm, hm]
+  simp only [add_mul, mul_add, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Complex.I_mul_I]
+  module
 
 omit [Fintype X] [DecidableEq X] in
 /-- The real form is linear: `realify (a P) (a Q) = a realify P Q`. -/

@@ -124,9 +124,13 @@ def charF (s : ℂ) : ℂ :=
 /-- Its derivative. -/
 def charFd (s : ℂ) : ℂ := c.core3.charD s + c.τ * c.d1 / c.lag s ^ 2
 
+/-- The right eigenvector `r = (1, s/ω₀, −(2Hs + D)s/ω₀, −k_q Q_δ/(τs + b))` at a root `s` of
+`charF` (`right_eig`). -/
 def right (s : ℂ) : Fin 4 → ℂ :=
   ![1, s / c.ω0, -(2 * c.H * s + c.D) * s / c.ω0, -(c.kq * c.Qδ) / c.lag s]
 
+/-- The left eigenvector at a root `s` of `charF`, normalized to `u ⬝ r = 1` by the factor
+`−ω₀/(2H F'(s))` (`left_eig`, `left_right`). -/
 def left (s : ℂ) : Fin 4 → ℂ :=
   let k := -(c.ω0 : ℂ) / (2 * c.H * c.charFd s)
   ![k * (-(2 * c.H * (s + c.ωc) * (s + c.core3.a)) / c.ω0), k * (-(2 * c.H * (s + c.ωc))), k,
@@ -135,6 +139,8 @@ def left (s : ℂ) : Fin 4 → ℂ :=
 /-- The forced angle `z_δ = −(ω₀ω_c P_V,eff(s) V/2H)/F(s)`. -/
 def forcedδ (s V : ℂ) : ℂ := -(c.ω0 * c.ωc * c.PVeff s * V / (2 * c.H)) / c.charF s
 
+/-- The forced response `(z_δ, s z_δ/ω₀, −(2Hs + D)s z_δ/ω₀, z_E)` to the voltage amplitude `V`
+at `s`, `z_E = −k_q(Q_δ z_δ + Q_V V)/(τs + b)` (`forced_eq`). -/
 def forced (s V : ℂ) : Fin 4 → ℂ :=
   ![c.forcedδ s V, s * c.forcedδ s V / c.ω0, -(2 * c.H * s + c.D) * s * c.forcedδ s V / c.ω0,
     -(c.kq * (c.Qδ * c.forcedδ s V + c.QV * V)) / c.lag s]

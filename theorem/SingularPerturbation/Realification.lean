@@ -29,7 +29,9 @@ Results.
   `realify_one`, `realify_neg`: the real form is additive and multiplicative (rectangular
   matrices).
 * `realify_conjTranspose`, `realify_lyapunov` (a complex Lyapunov equation `P M + Mᴴ P = −1` is a
-  real one for the real forms), `absSum_realify` (`Σ |entries|` of the real form).
+  real one for the real forms), `absSum_realify` (`Σ |entries|` of the real form);
+  `det_realify` (`det(realify N) = |det N|²`, Silvester's `Matrix.det_det`);
+  `realify_scalar_ofReal_sub` (`realify (r − M) = r − realify M` for real `r`).
 * `realify_mulVec_eigen`: an eigenvector `w` of `M` gives the eigenvector `(w, −j w)` of the
   complexified real form with the same eigenvalue; `not_spectrallyStable_realify`: an eigenvalue of
   `M` with nonnegative real part makes the real form not spectrally stable.
@@ -283,6 +285,22 @@ part. -/
 
 end Spectrum
 
+/-! ## Determinant -/
+
+section Determinant
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- `det(realify N) = |det N|²` (Silvester, `Matrix.det_det`). -/
+@[tmio T, powerlib_foundation] theorem det_realify (N : Matrix n n ℂ) :
+    (realify N).det = Complex.normSq N.det := by
+  have h : ((Algebra.leftMulMatrix Complex.basisOneI) N.det).det = (realify N).det :=
+    Matrix.det_det N (Algebra.leftMulMatrix Complex.basisOneI).toRingHom
+  rw [← h, Algebra.leftMulMatrix_complex, Matrix.det_fin_two_of, Complex.normSq_apply]
+  ring
+
+end Determinant
+
 /-! ## Two time scales -/
 
 section TwoTimeScale
@@ -317,6 +335,16 @@ omit [Fintype n] [Fintype F] [DecidableEq F] [Fintype S] [DecidableEq S] in
   by_cases h : a = b
   · subst h; fin_cases c <;> fin_cases d <;> simp
   · fin_cases c <;> fin_cases d <;> simp [h]
+
+omit [Fintype F] [DecidableEq F] [Fintype S] [DecidableEq S] in
+/-- The real form of `r − M` for a real scalar `r`: `realify (r − M) = r − realify M`. -/
+@[tmio T, powerlib_foundation] theorem realify_scalar_ofReal_sub (r : ℝ) (M : Matrix n n ℂ) :
+    realify (Matrix.scalar n (r : ℂ) - M) = Matrix.scalar (n × Fin 2) r - realify M := by
+  rw [sub_eq_add_neg (Matrix.scalar n (r : ℂ)) M, realify_add, realify_neg, ← sub_eq_add_neg]
+  congr 1
+  rw [show Matrix.scalar n (r : ℂ) = Matrix.diagonal fun _ => (r : ℂ) from rfl,
+    realify_diagonal_ofReal]
+  rfl
 
 /-- `diag(ε⁻¹ on the fast phasors, 1 on the slow ones)`, as a complex matrix. -/
 def phasorScale (σ : n ≃ F ⊕ S) (ε : ℝ) : Matrix n n ℂ :=

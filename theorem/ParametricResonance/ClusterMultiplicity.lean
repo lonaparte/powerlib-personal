@@ -21,10 +21,10 @@ one multiplier, and it is simple. This is carried to
 
 * frame monodromies `diag(−I, E) Φ_z(T)` (`frame_cluster_simple`, the setting of
   `BlockCritical.frame_boundary_multipliers`);
-* the `n`-state cores `BlockAveraging.fullN` (`averagingN_cluster_simple`) and
-  `BlockAveraging.fullN` (`averagingB_cluster_simple`): `μ_c = −1 + (mixedDet(M, N_eff)/(2s)) ε² +
-  O(ε³)`, `μ_o = −1 + 2sTε + O(ε²)` (`s` the first-order damping), the settings of
-  `BlockCritical.averagingN_multipliers` / `averagingB_multipliers`;
+* the `n`-state cores `BlockAveraging.fullN … B 0 ε` (`averagingB_cluster_simple`; `B = 0`
+  without first-order shift): `μ_c = −1 + (mixedDet(M, N_eff)/(2s)) ε² + O(ε³)`,
+  `μ_o = −1 + 2sTε + O(ε²)` (`s` the first-order damping), the setting of
+  `BlockCritical.averagingB_multipliers`;
 * the forced-orbit levels of `theorem/ParametricResonance/ForcedOrbitCriticalMultipliers.lean`:
   `theorem/ParametricResonance/ForcedOrbitClusterMultiplicity.lean`.
 
@@ -37,14 +37,13 @@ Scope.
   hypotheses of `BlockCritical.block_boundary_multipliers` (constants `C` uniform in `ε`,
   `T > 0`, `ρ(E) < 1`); the characteristic polynomial of the complexified matrix and its
   `rootMultiplicity`; statements for all sufficiently small `ε > 0`, constants existential.
-* Cores: `BlockAveraging.fullN s d ω A_s A₁ ε`, `BlockAveraging.fullN … B 0 ε` on the first-order
-  boundary with positive first-order damping, as in `BlockCritical.averagingN_multipliers`,
-  `averagingB_multipliers`.
+* Cores: `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` on the first-order boundary with positive
+  first-order damping, as in `BlockCritical.averagingB_multipliers`.
 * The multipliers away from `−1`: counted for every disc whose boundary avoids `−1` and `σ(E)`,
   and located to first order for simple and semisimple eigenvalues of `E`, in
   `theorem/ParametricResonance/NoncriticalMultipliers.lean` (`Noncritical.block_multiplier_count`,
   `block_simple_multiplier`, `block_semisimple_multipliers`, `frame_multiplier_count`,
-  `averagingN_multiplier_count`, `averagingB_multiplier_count`).
+  `averagingB_multiplier_count`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/BlockCriticalExponent.lean` (Scope: "the
@@ -60,8 +59,7 @@ Results.
 * `decoupled_cluster` — the decoupled critical block carries the two multipliers near `−1`, the
   decoupled stable block none.
 * `block_cluster_simple` — the block level: exactly two simple multipliers in `|μ + 1| ≤ r`.
-* `frame_cluster_simple`, `averagingN_cluster_simple`, `averagingB_cluster_simple` — frames and
-  cores.
+* `frame_cluster_simple`, `averagingB_cluster_simple` — frames and cores.
 * `block_boundary_third_flip` — on the third-order boundary (`mixedDet(M, N_eff) = 0`,
   `K_eff < 0`, `BlockDecoupling.block_boundary_third`) the unstable multiplier is real and
   `< −1`.
@@ -212,13 +210,13 @@ characteristic roots are exactly `{μ_c, μ_o}`), and the block `S + X Q` has no
   -- the critical block carries both
   have hfac := BlockDecoupling.charpoly_decoupled_complex P Q R S hX
   have hrootc : ((P - Q * X).map (algebraMap ℝ ℂ)).charpoly.IsRoot (μc : ℂ) := by
-    have h := Matrix.mem_spectrum_iff_isRoot_charpoly.mp (BlockCritical.mem_spectrum_of_det hdc')
+    have h := Matrix.mem_spectrum_iff_isRoot_charpoly.mp (BlockAveraging.mem_spectrum_of_det hdc')
     rw [hfac, Polynomial.root_mul] at h
     rcases h with h | h
     · exact h
     · exact absurd (hlow _ (Matrix.mem_spectrum_iff_isRoot_charpoly.mpr h)) (not_lt.mpr hcdisk)
   have hrooto : ((P - Q * X).map (algebraMap ℝ ℂ)).charpoly.IsRoot (μo : ℂ) := by
-    have h := Matrix.mem_spectrum_iff_isRoot_charpoly.mp (BlockCritical.mem_spectrum_of_det hdo')
+    have h := Matrix.mem_spectrum_iff_isRoot_charpoly.mp (BlockAveraging.mem_spectrum_of_det hdo')
     rw [hfac, Polynomial.root_mul] at h
     rcases h with h | h
     · exact h
@@ -344,58 +342,14 @@ the complexified monodromy. -/
   rw [hmono ε hε0 hε1.le]
   exact hε _ _ _ _ hP hQ hR hS
 
-/-- **One simple multiplier in each cluster: the `n`-state 2:1 core.** For
-`BlockAveraging.fullN s d ω A_s A₁ ε` on the first-order boundary `s² + d² = |g/2|²`, `s > 0`,
-`ρ(e^{TA_s}) < 1`, `T = 2π/ω`, with `M = slowFlowMatrix s d (g/2)` and
-`N_eff = BlockBoundary.effSecond (Fzc …) T e^{TA_s}` (as in `BlockCritical.averagingN_multipliers`):
+/-- **One simple multiplier in each cluster: the `n`-state cores.** For
+`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (first-order eigenvalue shift `a + jb` of `B`; `B = 0`
+is the core without shift) on its first-order boundary `(s − a)² + (d − b)² = |g/2|²`,
+`s − a > 0`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, with `M = slowFlowMatrix (s − a) (d − b) (g/2)` and
+`N_eff = BlockBoundary.effSecond (Fzc …) T e^{TA_s}` (as in `BlockCritical.averagingB_multipliers`):
 for all small `ε > 0` exactly two Floquet multipliers lie in `|μ + 1| ≤ r`,
-`μ_c = −1 + (mixedDet(M, N_eff)/(2s)) ε² + O(ε³)` and `μ_o = −1 + 2sTε + O(ε²)`, real, distinct and
-simple. -/
-@[tmio T, powerlib_foundation] theorem averagingN_cluster_simple {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hs : 0 < s)
-    (hb : s ^ 2 + d ^ 2 = ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
-    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
-    ∃ r K : ℝ, 0 < r ∧ 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μc μo : ℝ, μc ≠ μo ∧
-      |μc - (-1 + mixedDet (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2))
-          (effSecond (Fzc s d ω (2 * Real.pi / ω) As A 0) (2 * Real.pi / ω)
-            (expS As (2 * Real.pi / ω))) / (2 * s) * ε ^ 2)| ≤ K * ε ^ 3 ∧
-      |μo - (-1 + 2 * s * (2 * Real.pi / ω) * ε)| ≤ K * ε ^ 2 ∧
-      ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-        (algebraMap ℝ ℂ)).charpoly.rootMultiplicity (μc : ℂ) = 1 ∧
-      ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-        (algebraMap ℝ ℂ)).charpoly.rootMultiplicity (μo : ℂ) = 1 ∧
-      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-        (algebraMap ℝ ℂ)), ‖μ + 1‖ ≤ r → μ = μc ∨ μ = μo := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A 0
-  have hF11 := BlockAveraging.average_toBlocks₁₁ s d hω As A 0
-  simp only [BlockAveraging.shiftRe_zero, BlockAveraging.shiftIm_zero, sub_zero] at hF11
-  have hdet : (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2)).det = 0 := by
-    rw [det_slowFlowMatrix, ← hb]; ring
-  have htr : (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2)).trace < 0 := by
-    rw [trace_slowFlowMatrix]; linarith
-  rw [← hF11] at hdet htr
-  obtain ⟨r, K, hr, hK, h⟩ := frame_cluster_simple (X := fullN s d ω As A 0 0) hT
-    (BlockAveraging.continuous_Fzc s d ω _ As A 0) hM0 hM hρ (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A 0 0 ε
-          continuous_const]
-      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
-          Periodic.monodromy, zero_add]) hdet htr
-  refine ⟨r, K, hr, hK, ?_⟩
-  rw [hF11, trace_slowFlowMatrix] at h
-  have e1 : ∀ m ε : ℝ, -1 - m / (-2 * s) * ε ^ 2 = -1 + m / (2 * s) * ε ^ 2 := fun m ε => by
-    field_simp; ring
-  have e2 : ∀ ε : ℝ, -1 - 2 * Real.pi / ω * (-2 * s) * ε = -1 + 2 * s * (2 * Real.pi / ω) * ε :=
-    fun ε => by ring
-  simp only [e1, e2] at h
-  exact h
-
-/-- **One simple multiplier in each cluster: the `n`-state core with a first-order shift.** The
-same for `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` on its boundary `(s − a)² + (d − b)² = |g/2|²`,
-`s − a > 0` (as in `BlockCritical.averagingB_multipliers`):
-`μ_c = −1 + (mixedDet(M, N_eff)/(2(s − a))) ε² + O(ε³)` and `μ_o = −1 + 2(s − a)Tε + O(ε²)` are the
-only Floquet multipliers in `|μ + 1| ≤ r`, real, distinct and simple. -/
+`μ_c = −1 + (mixedDet(M, N_eff)/(2(s − a))) ε² + O(ε³)` and `μ_o = −1 + 2(s − a)Tε + O(ε²)`, real,
+distinct and simple. -/
 @[tmio T, powerlib_foundation] theorem averagingB_cluster_simple {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (hs : 0 < s - shiftRe B)
@@ -425,12 +379,8 @@ only Floquet multipliers in `|μ + 1| ≤ r`, real, distinct and simple. -/
     rw [trace_slowFlowMatrix]; linarith
   rw [← hF11] at hdet htr
   obtain ⟨r, K, hr, hK, h⟩ := frame_cluster_simple (X := fullN s d ω As A B 0) hT
-    (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM hρ (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
-          continuous_const]
-      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
-          Periodic.monodromy, zero_add]) hdet htr
+    (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM hρ
+    (fun ε _ _ => BlockAveraging.monodromy_fullB_frame s d hω As A B ε) hdet htr
   refine ⟨r, K, hr, hK, ?_⟩
   rw [hF11, trace_slowFlowMatrix] at h
   have hs0 : s - shiftRe B ≠ 0 := hs.ne'

@@ -5,37 +5,53 @@ import theorem.Linear.EigenMap
 import theorem.Averaging.StateSpaceAveraging
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
-/-! # The Meissner equation: an exactly solvable parametric resonance boundary
+/-! # The Meissner equation and two-level oscillators: exactly solvable parametric boundaries
 
-The damped oscillator with a square-wave stiffness,
-`ẍ + 2c ẋ + k(t) x = 0`, `k(t) = ω₀²(1 + ε)` on the first half period and `ω₀²(1 − ε)` on the
-second (period `T = 2π/Ω`), has a closed-form monodromy matrix. With `x = e^{−ct} y` each half
-period is a harmonic oscillator `ÿ + ν_i² y = 0`, `ν_i² = ω₀²(1 ± ε) − c²`, so
-`M = e^{−cT} S (R₂ R₁) S⁻¹` with `S = [[1, 0], [−c, 1]]`, `det(R₂ R₁) = 1` and
-`tr(R₂ R₁) = 2 cos θ₁ cos θ₂ − (ν₁/ν₂ + ν₂/ν₁) sin θ₁ sin θ₂ = τ`, `θ_i = ν_i T/2`. The exact
-parametric boundary is `|τ| = 2 cosh(cT)`: Floquet instability iff `|τ| > 2 cosh(cT)`, the
-multiplier `−1` (antiperiodic, half-frequency response) iff `τ = −2 cosh(cT)`, the multiplier
-`+1` (periodic response) iff `τ = 2 cosh(cT)`. Without modulation the system is stable for every
-pump frequency when `c > 0`; at the centre of the principal tongue the threshold is an explicit
-closed form whose leading term is `ε_c = πζ`.
+The damped oscillator with a two-level stiffness, `ẍ + 2c ẋ + k(t) x = 0`, `k = k₁` on the first
+fraction `δ` of every period `T` and `k = k₂` on the rest, has a closed-form monodromy matrix. With
+`x = e^{−ct} y` each piece with `ν_i² = k_i − c² > 0` is a harmonic oscillator `ÿ + ν_i² y = 0`, so
+`M = e^{−cT} S (R(ν₂, θ₂) R(ν₁, θ₁)) S⁻¹`, `S = [[1, 0], [−c, 1]]`, `θ₁ = ν₁δT`,
+`θ₂ = ν₂(1 − δ)T`, with `det M = e^{−2cT}` and `tr M = e^{−cT} τ`,
+`τ = 2 cos θ₁ cos θ₂ − (ν₁/ν₂ + ν₂/ν₁) sin θ₁ sin θ₂` (`DutyCycle.dutyMonodromy`,
+`DutyCycle.dutyTrace`). The exact parametric boundary is `|τ| = 2 cosh(cT)`
+(`Periodic.reduced_boundary`): Floquet instability iff `|τ| > 2 cosh(cT)`, the multiplier `−1`
+(antiperiodic, half-frequency response) iff `τ = −2 cosh(cT)`, the multiplier `+1` (periodic
+response) iff `τ = 2 cosh(cT)`. At the centre of the principal tongue, `θ₁ + θ₂ = π`, the trace
+is `−2 − ((ν₁ − ν₂)²/(ν₁ν₂)) sin² θ₁`, and the threshold on the jump is explicit.
+
+The Meissner equation is the symmetric case: `k(t) = ω₀²(1 + ε)` on the first half period and
+`ω₀²(1 − ε)` on the second (period `T = 2π/Ω`), i.e. duty `1/2`; its monodromy
+`meissnerMonodromy` and reduced trace `reducedTrace` (`θ_i = ν_i T/2`) are the duty-`1/2`
+readings, and its boundary laws are instances of the two-level ones. For it the monodromy is
+shown to map every solution from period to period, the fundamental matrix is constructed, and the
+boundary modes are exhibited. Without modulation the system is stable for every pump frequency
+when `c > 0`; at the centre of the principal tongue the threshold is an explicit closed form whose
+leading term is `ε_c = πζ`.
 
 Scope.
 * The scalar equation in the state `(x, ẋ) ∈ ℝ²`: `ẏ = A(t) y`, `A(t) = oscMatrix c (k(t))`
-  (`Periodic.oscMatrix`), `k(t) = ω₀²(1 + squareWave ε T t)` (`stiffness`; the square wave of
+  (`Periodic.oscMatrix`), constant damping `c`, period `T`, continuous time.
+* Two levels (namespace `DutyCycle`): `dutyMonodromy c k₁ k₂ δ T =
+  Averaging.periodMap δ T (oscMatrix c k₁) (oscMatrix c k₂)`, the period map of the two-topology
+  switched system (`theorem/Averaging/StateSpaceAveraging.lean`); the closed forms take two
+  oscillatory levels `ν_i² = k_i − c²`, `ν_i ≠ 0`, any duty ratio `δ`. The duty-`δ` square wave
+  and its averaged model are `theorem/ParametricResonance/SquareWaveAveraging.lean`, its
+  solutions and thresholds `theorem/ParametricResonance/DutyCycle.lean` and its successors; a
+  hyperbolic level is `theorem/ParametricResonance/Kapitza.lean`.
+* Meissner: `k(t) = ω₀²(1 + squareWave ε T t)` (`stiffness`; the square wave of
   `theorem/SpecialFunctions/PeriodicWaves.lean`, `ε` on `[0, T/2)`, `−ε` on `[T/2, T)` modulo
-  `T`), constant damping `c ≥ 0`, period `T > 0`, continuous time. Both half periods are
-  oscillatory: `ν_i > 0` with `ν₁² = ω₀²(1 + ε) − c²`, `ν₂² = ω₀²(1 − ε) − c²` (hypotheses).
+  `T`), `c ≥ 0`, `T > 0`; both half periods oscillatory: `ν_i > 0` with
+  `ν₁² = ω₀²(1 + ε) − c²`, `ν₂² = ω₀²(1 − ε) − c²` (hypotheses).
 * The coefficient jumps, so solutions are continuous curves with right derivatives
   `HasDerivWithinAt y (A t *ᵥ y t) (Ici t) t` for every `t ≥ 0` (the state `(x, ẋ)` is
   continuous, `ẍ` jumps at the switching instants); these conditions are written out in the
-  statements. The monodromy matrix is the product of the two half-period exponentials
-  (`meissnerMonodromy`), and `solution_period` proves that it maps `y(nT)` to `y((n + 1)T)`
-  for every such solution. The Floquet multipliers are its complex spectrum.
+  statements. `solution_period` proves that the monodromy maps `y(nT)` to `y((n + 1)T)` for every
+  such solution. The Floquet multipliers are its complex spectrum.
 * Generic mathematics; no model family.
 
 Source: the Meissner equation (Meissner 1918; Richards, *Analysis of Periodically Time-Varying
 Systems*, 1983) as the exactly solvable square-wave case of the Hill equation; the
-reduction `x = e^{−ct} y` and the boundary `|tr M| = 1 + det M` of
+reduction `x = e^{−ct} y` and the reduced-trace boundary `Periodic.reduced_boundary` of
 `theorem/Periodic/TwoStateBoundary.lean`. The tongue-centre threshold `ε_c ≈ πζ` is consistent
 with the sinusoidal (Mathieu) threshold `h_c ≈ 4ζ` of the first-order 2:1 criterion
 (`ParametricResonance.Element.canonical_threshold_iff` with
@@ -54,11 +70,21 @@ Results.
 * `eq_exp_mulVec_of_rightDeriv` — a continuous curve on `[a, b]` with right derivative `B y` on
   `[a, b)` is `e^{(t − a)B} y(a)` (Mathlib `ODE_solution_unique_of_mem_Icc_right`,
   `Averaging.hasDerivAt_exp_mulVec`).
+* `shear`, `rot`, `shear_neg_mul_shear`, `exp_oscMatrix` — `e^{h A} = e^{−ch} S R(ν, νh) S⁻¹` for
+  `A = oscMatrix c k`, `ν² = k − c²` (`LTI.exp_smul_of_sq_eq`).
+* Namespace `DutyCycle`: `dutyMonodromy`, `dutyTrace`; `dutyMonodromy_eq_exp`, `dutyMonodromy_eq`,
+  `trace_rot_mul_rot`, `det_dutyMonodromy`, `trace_dutyMonodromy` —
+  `M = e^{(1−δ)TB₂} e^{δTB₁} = e^{−cT} S R(ν₂, θ₂) R(ν₁, θ₁) S⁻¹`, `det M = e^{−2cT}`,
+  `tr M = e^{−cT} τ`; `floquet_iff` — Floquet instability iff `2 cosh(cT) < |τ|` (`c ≥ 0`), Schur
+  stability iff `|τ| < 2 cosh(cT)` (`c > 0`); `pm_one_mem_spectrum_iff` — `−1` iff
+  `τ = −2 cosh(cT)`, `+1` iff `τ = 2 cosh(cT)`; `dutyTrace_centre`, `centre_floquet_iff`,
+  `centre_threshold_iff` — at `θ₁ + θ₂ = π`: `τ = −2 − ((ν₁ − ν₂)²/(ν₁ν₂)) sin² θ₁`, instability
+  iff `4ν₁ν₂ sinh²(cT/2) < (ν₁ − ν₂)² sin² θ₁`, i.e. (levels `ω₀²(1 + ε)`, `ω₀²(1 − ε')`) iff
+  `2√(ν₁ν₂)(ν₁ + ν₂) sinh(cT/2) < (ε + ε') ω₀² |sin θ₁|`, stability iff the reverse.
 * `stiffness_of_mem_first`, `stiffness_of_mem_second` — the stiffness on `[nT, nT + T/2)` and
   `[nT + T/2, (n + 1)T)`.
-* `meissnerMonodromy`, `meissnerMonodromy_eq_exp` — `M = e^{(T/2)B₂} e^{(T/2)B₁}`, the period
-  map `Averaging.periodMap (1/2) T B₁ B₂` of the two-topology switched system with duty ratio
-  `1/2` (`theorem/Averaging/StateSpaceAveraging.lean`), `B_{1,2} = oscMatrix c (ω₀²(1 ± ε))`.
+* `meissnerMonodromy`, `meissnerMonodromy_eq_exp` — `M = e^{(T/2)B₂} e^{(T/2)B₁}`, the duty-`1/2`
+  monodromy `DutyCycle.dutyMonodromy c (ω₀²(1 + ε)) (ω₀²(1 − ε)) (1/2) T`.
 * `solution_period`, `isIntegralCurveOn_first`, `isIntegralCurveOn_second`, `solution_nat_mul` —
   every solution satisfies `y((n + 1)T) = M y(nT)`; on each closed half period it is an integral
   curve of the frozen system, i.e. a switched trajectory, so `y(nT) = Mⁿ y(0)`
@@ -69,13 +95,9 @@ Results.
   (existence); `solution_eq_flow` — every solution is `Ψ(t) y(0)` (uniqueness);
   `solution_add_period` — `y(t + T) = Ψ(t) M y(0)`, so eigenvectors of `M` start Floquet
   modes.
-* `shear`, `rot`, `exp_oscMatrix` — `e^{h A} = e^{−ch} S R(ν, νh) S⁻¹` for `A = oscMatrix c k`,
-  `ν² = k − c²` (`LTI.exp_smul_of_sq_eq`).
-* `meissnerMonodromy_eq`, `det_rot_mul_rot`, `trace_rot_mul_rot` — `M = e^{−cT} S M_y S⁻¹`,
-  `M_y = R(ν₂, θ₂) R(ν₁, θ₁)`, `det M_y = 1`, `tr M_y = reducedTrace ν₁ ν₂ T`.
-* `det_meissnerMonodromy`, `trace_meissnerMonodromy` — `det M = e^{−2cT}` (Liouville,
-  `Periodic.det_exp_smul`), `tr M = e^{−cT} τ`.
-* `one_add_exp_eq` — `1 + e^{−2cT} = e^{−cT} · 2 cosh(cT)`.
+* `reducedTrace`, `dutyTrace_half` — `τ` at `θ_i = ν_i T/2`, the duty-`1/2` reduced trace;
+  `det_rot_mul_rot` — `det(R(ν₂, θ₂) R(ν₁, θ₁)) = 1`; `det_meissnerMonodromy`,
+  `trace_meissnerMonodromy` — `det M = e^{−2cT}`, `tr M = e^{−cT} τ`.
 * `floquetUnstable_iff` — Floquet instability iff `2 cosh(cT) < |τ|` (`c ≥ 0`);
   `undamped_floquetUnstable_iff` — for `c = 0` iff `2 < |τ|`.
 * `schurStable_iff` — for `c > 0`: every multiplier inside the unit circle iff
@@ -94,6 +116,14 @@ Results.
   `ε ω₀² |sin θ₁| > √(ν₁ν₂) (ν₁ + ν₂) sinh(πc/(ν₁ + ν₂))`; hence instability at the centre
   requires `ε ω₀² > π c √(ν₁ν₂)` (with `c = ζω₀`: `ε > πζ √(ν₁ν₂)/ω₀`), and every correction
   factor (`|sin θ₁|`, `√(ν₁ν₂)/ω₀`, `sinh x/x`) tends to `1` as `ε, ζ → 0`.
+
+Corrections.
+* The exact two-level section (`DutyCycle.dutyMonodromy`, `DutyCycle.dutyTrace` and their laws,
+  `DutyCycle.centre_threshold_iff`) moved here from `theorem/ParametricResonance/DutyCycle.lean`,
+  so that the Meissner monodromy and reduced trace are its duty-`1/2` readings and the Meissner
+  boundary laws one-line instances of it and of `Periodic.reduced_boundary`. The per-model copies
+  `meissnerMonodromy_eq`, `trace_rot_mul_rot` (the `DutyCycle` ones cover them) and
+  `one_add_exp_eq` (now `Periodic.one_add_exp_eq`) are removed.
 -/
 
 noncomputable section
@@ -136,6 +166,229 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 end RightDeriv
 
+/-! ## Closed form of the frozen flows -/
+
+/-- The shear `S = [[1, 0], [−c, 1]]`: `(x, ẋ) = e^{−ct} S (y, ẏ)` for `x = e^{−ct} y`. -/
+def shear (c : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; -c, 1]
+
+/-- The flow `[[cos θ, sin θ/ν], [−ν sin θ, cos θ]]` of `ÿ + ν² y = 0` over the phase `θ`. -/
+def rot (ν θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![Real.cos θ, Real.sin θ / ν; -(ν * Real.sin θ), Real.cos θ]
+
+/-- `S⁻¹ = shear (−c)`: `shear (−c) · shear c = 1`. -/
+@[tmio T, powerlib_foundation] theorem shear_neg_mul_shear (c : ℝ) : shear (-c) * shear c = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [shear, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- `e^{h A} = e^{−ch} S R(ν, νh) S⁻¹` for `A = [[0, 1], [−k, −2c]]` with `ν² = k − c²`,
+`ν ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem exp_oscMatrix {c k ν : ℝ} (hν : ν ^ 2 = k - c ^ 2)
+    (hν0 : ν ≠ 0) (h : ℝ) :
+    NormedSpace.exp (h • oscMatrix c k) =
+      Real.exp (-(c * h)) • (shear c * rot ν (ν * h) * shear (-c)) := by
+  have hsq : (oscMatrix c k + c • 1) * (oscMatrix c k + c • 1) =
+      -(ν ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [oscMatrix, Matrix.mul_apply, Fin.sum_univ_two, hν] <;> ring
+  rw [LTI.exp_smul_of_sq_eq hν0 hsq h]
+  have hk : k = ν ^ 2 + c ^ 2 := by linarith
+  subst hk
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [oscMatrix, shear, rot] <;> field_simp <;> ring
+
+end powerlib.ParametricResonance.Meissner
+
+/-! ## Two levels of any duty ratio: the exact boundary -/
+
+namespace powerlib.ParametricResonance.DutyCycle
+
+open Set Matrix Function
+open powerlib.Periodic (oscMatrix)
+open powerlib.ParametricResonance.Meissner (shear rot shear_neg_mul_shear)
+
+section Defs
+
+open scoped Matrix.Norms.Operator
+
+/-- The monodromy of `ẍ + 2cẋ + k(t)x = 0` with `k = k₁` on the first fraction `δ` of the period
+and `k = k₂` on the rest: the period map `Averaging.periodMap δ T B₁ B₂ = e^{(1−δ)TB₂} e^{δTB₁}`,
+`B_i = oscMatrix c k_i`. -/
+def dutyMonodromy (c k₁ k₂ δ T : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  Averaging.periodMap δ T (oscMatrix c k₁) (oscMatrix c k₂)
+
+/-- The reduced trace `2 cos θ₁ cos θ₂ − (ν₁/ν₂ + ν₂/ν₁) sin θ₁ sin θ₂` of two oscillatory
+pieces of phases `θ₁ = ν₁δT`, `θ₂ = ν₂(1 − δ)T`. -/
+def dutyTrace (ν₁ ν₂ θ₁ θ₂ : ℝ) : ℝ :=
+  2 * Real.cos θ₁ * Real.cos θ₂ - (ν₁ / ν₂ + ν₂ / ν₁) * Real.sin θ₁ * Real.sin θ₂
+
+end Defs
+
+section Exact
+
+variable {c k₁ k₂ δ T ν₁ ν₂ : ℝ}
+
+/-- `M = e^{(1−δ)TB₂} e^{δTB₁}`. -/
+@[tmio T, powerlib_foundation] theorem dutyMonodromy_eq_exp (c k₁ k₂ δ T : ℝ) :
+    dutyMonodromy c k₁ k₂ δ T = NormedSpace.exp (((1 - δ) * T) • oscMatrix c k₂) *
+      NormedSpace.exp ((δ * T) • oscMatrix c k₁) := rfl
+
+/-- `M = e^{−cT} S (R(ν₂, θ₂) R(ν₁, θ₁)) S⁻¹`, `θ₁ = ν₁δT`, `θ₂ = ν₂(1 − δ)T`, for two oscillatory
+levels `ν_i² = k_i − c² > 0` (`Meissner.exp_oscMatrix`). -/
+@[tmio T, powerlib_foundation] theorem dutyMonodromy_eq (hν₁ : ν₁ ^ 2 = k₁ - c ^ 2)
+    (hν₂ : ν₂ ^ 2 = k₂ - c ^ 2) (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0) :
+    dutyMonodromy c k₁ k₂ δ T = Real.exp (-(c * T)) •
+      (shear c * (rot ν₂ (ν₂ * ((1 - δ) * T)) * rot ν₁ (ν₁ * (δ * T))) * shear (-c)) := by
+  rw [dutyMonodromy_eq_exp, Meissner.exp_oscMatrix hν₂ h₂, Meissner.exp_oscMatrix hν₁ h₁,
+    smul_mul_smul_comm, ← Real.exp_add,
+    show -(c * ((1 - δ) * T)) + -(c * (δ * T)) = -(c * T) by ring]
+  congr 1
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc (shear (-c)) (shear c), shear_neg_mul_shear, Matrix.one_mul]
+
+/-- `tr(R(ν₂, θ₂) R(ν₁, θ₁)) = 2 cos θ₁ cos θ₂ − (ν₁/ν₂ + ν₂/ν₁) sin θ₁ sin θ₂` for arbitrary
+phases. -/
+@[tmio T, powerlib_foundation] theorem trace_rot_mul_rot (ν₁ ν₂ θ₁ θ₂ : ℝ) :
+    (rot ν₂ θ₂ * rot ν₁ θ₁).trace = dutyTrace ν₁ ν₂ θ₁ θ₂ := by
+  simp only [rot, dutyTrace, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
+    Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.empty_val', Matrix.cons_val_fin_one]
+  ring
+
+/-- `det M = e^{−2cT}` for every duty ratio and every pair of levels (Liouville,
+`Periodic.det_exp_smul`). -/
+@[tmio T, powerlib_foundation] theorem det_dutyMonodromy (c k₁ k₂ δ T : ℝ) :
+    (dutyMonodromy c k₁ k₂ δ T).det = Real.exp (-(2 * c) * T) := by
+  rw [dutyMonodromy_eq_exp, Matrix.det_mul, Periodic.det_exp_smul, Periodic.det_exp_smul,
+    Periodic.trace_oscMatrix, Periodic.trace_oscMatrix, ← Real.exp_add]
+  ring_nf
+
+/-- `tr M = e^{−cT} τ`, `τ = dutyTrace ν₁ ν₂ (ν₁δT) (ν₂(1 − δ)T)`. -/
+@[tmio T, powerlib_foundation] theorem trace_dutyMonodromy (hν₁ : ν₁ ^ 2 = k₁ - c ^ 2)
+    (hν₂ : ν₂ ^ 2 = k₂ - c ^ 2) (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0) :
+    (dutyMonodromy c k₁ k₂ δ T).trace =
+      Real.exp (-(c * T)) * dutyTrace ν₁ ν₂ (ν₁ * (δ * T)) (ν₂ * ((1 - δ) * T)) := by
+  rw [dutyMonodromy_eq hν₁ hν₂ h₁ h₂, Matrix.trace_smul, smul_eq_mul, Matrix.trace_mul_comm,
+    ← Matrix.mul_assoc, shear_neg_mul_shear, Matrix.one_mul, trace_rot_mul_rot]
+
+/-- **The exact boundary for every duty ratio.** For `c ≥ 0`, `T > 0` and two oscillatory levels,
+the duty-`δ` system is Floquet unstable iff `2 cosh(cT) < |τ|`,
+`τ = 2 cos θ₁ cos θ₂ − (ν₁/ν₂ + ν₂/ν₁) sin θ₁ sin θ₂`, `θ₁ = ν₁δT`, `θ₂ = ν₂(1 − δ)T`; for
+`c > 0` Schur stable iff `|τ| < 2 cosh(cT)` (`Periodic.reduced_boundary`). -/
+@[tmio T, powerlib_foundation] theorem floquet_iff (hν₁ : ν₁ ^ 2 = k₁ - c ^ 2)
+    (hν₂ : ν₂ ^ 2 = k₂ - c ^ 2) (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0) (hc : 0 ≤ c) (hT : 0 < T) :
+    ((∃ μ ∈ spectrum ℂ ((dutyMonodromy c k₁ k₂ δ T).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔
+      2 * Real.cosh (c * T) < |dutyTrace ν₁ ν₂ (ν₁ * (δ * T)) (ν₂ * ((1 - δ) * T))|) ∧
+    (0 < c → (LTI.SchurStable (dutyMonodromy c k₁ k₂ δ T) ↔
+      |dutyTrace ν₁ ν₂ (ν₁ * (δ * T)) (ν₂ * ((1 - δ) * T))| < 2 * Real.cosh (c * T))) := by
+  have h := Periodic.reduced_boundary (det_dutyMonodromy c k₁ k₂ δ T)
+    (trace_dutyMonodromy hν₁ hν₂ h₁ h₂)
+  exact ⟨h.1 (mul_nonneg hc hT.le), fun hc' => h.2.1 (mul_pos hc' hT)⟩
+
+/-- The multiplier `−1` (half-frequency boundary) iff `τ = −2 cosh(cT)`, `+1` (harmonic
+boundary) iff `τ = 2 cosh(cT)`. -/
+@[tmio T, powerlib_foundation] theorem pm_one_mem_spectrum_iff (hν₁ : ν₁ ^ 2 = k₁ - c ^ 2)
+    (hν₂ : ν₂ ^ 2 = k₂ - c ^ 2) (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0) :
+    ((-1 : ℂ) ∈ spectrum ℂ ((dutyMonodromy c k₁ k₂ δ T).map (algebraMap ℝ ℂ)) ↔
+      dutyTrace ν₁ ν₂ (ν₁ * (δ * T)) (ν₂ * ((1 - δ) * T)) = -(2 * Real.cosh (c * T))) ∧
+    ((1 : ℂ) ∈ spectrum ℂ ((dutyMonodromy c k₁ k₂ δ T).map (algebraMap ℝ ℂ)) ↔
+      dutyTrace ν₁ ν₂ (ν₁ * (δ * T)) (ν₂ * ((1 - δ) * T)) = 2 * Real.cosh (c * T)) :=
+  (Periodic.reduced_boundary (det_dutyMonodromy c k₁ k₂ δ T)
+    (trace_dutyMonodromy hν₁ hν₂ h₁ h₂)).2.2
+
+/-- **The centre of the principal tongue for every duty ratio.** If the two phases add up to a
+half turn, `θ₁ + θ₂ = π` (pump period `T = π/(ν₁δ + ν₂(1 − δ))`), then
+`τ = −2 − ((ν₁ − ν₂)²/(ν₁ν₂)) sin² θ₁`, the formula of `Meissner.reducedTrace_centre` with
+`θ₁ = ν₁δT` instead of `ν₁T/2`. -/
+@[tmio T, powerlib_foundation] theorem dutyTrace_centre {θ₁ θ₂ : ℝ} (h₁ : 0 < ν₁) (h₂ : 0 < ν₂)
+    (hθ : θ₁ + θ₂ = Real.pi) :
+    dutyTrace ν₁ ν₂ θ₁ θ₂ = -2 - (ν₁ - ν₂) ^ 2 / (ν₁ * ν₂) * Real.sin θ₁ ^ 2 := by
+  rw [dutyTrace, show θ₂ = Real.pi - θ₁ by linarith, Real.cos_pi_sub, Real.sin_pi_sub]
+  field_simp
+  nlinarith [Real.sin_sq_add_cos_sq θ₁]
+
+/-- **The centre criterion for every duty ratio.** At `ν₁δT + ν₂(1 − δ)T = π` with `c ≥ 0`:
+Floquet instability iff `4ν₁ν₂ sinh²(cT/2) < (ν₁ − ν₂)² sin² θ₁`, `θ₁ = ν₁δT`; for `c > 0`
+Schur stability iff the reverse strict inequality holds. -/
+@[tmio T, powerlib_foundation] theorem centre_floquet_iff (hν₁ : ν₁ ^ 2 = k₁ - c ^ 2)
+    (hν₂ : ν₂ ^ 2 = k₂ - c ^ 2) (h₁ : 0 < ν₁) (h₂ : 0 < ν₂) (hc : 0 ≤ c) (hT : 0 < T)
+    (hθ : ν₁ * (δ * T) + ν₂ * ((1 - δ) * T) = Real.pi) :
+    ((∃ μ ∈ spectrum ℂ ((dutyMonodromy c k₁ k₂ δ T).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔
+      4 * (ν₁ * ν₂) * Real.sinh (c * T / 2) ^ 2 <
+        (ν₁ - ν₂) ^ 2 * Real.sin (ν₁ * (δ * T)) ^ 2) ∧
+    (0 < c → (LTI.SchurStable (dutyMonodromy c k₁ k₂ δ T) ↔
+      (ν₁ - ν₂) ^ 2 * Real.sin (ν₁ * (δ * T)) ^ 2 <
+        4 * (ν₁ * ν₂) * Real.sinh (c * T / 2) ^ 2)) := by
+  obtain ⟨hU, hS⟩ := floquet_iff (δ := δ) hν₁ hν₂ h₁.ne' h₂.ne' hc hT
+  have hp : 0 < ν₁ * ν₂ := mul_pos h₁ h₂
+  set Q := (ν₁ - ν₂) ^ 2 * Real.sin (ν₁ * (δ * T)) ^ 2
+  set S := Real.sinh (c * T / 2) ^ 2
+  have habs : |dutyTrace ν₁ ν₂ (ν₁ * (δ * T)) (ν₂ * ((1 - δ) * T))| = 2 + Q / (ν₁ * ν₂) := by
+    rw [dutyTrace_centre h₁ h₂ hθ]
+    have hnn : 0 ≤ Q / (ν₁ * ν₂) := by positivity
+    rw [show -2 - (ν₁ - ν₂) ^ 2 / (ν₁ * ν₂) * Real.sin (ν₁ * (δ * T)) ^ 2 =
+        -(2 + Q / (ν₁ * ν₂)) by simp only [Q]; ring, abs_neg, abs_of_nonneg (by positivity)]
+  have hcosh : 2 * Real.cosh (c * T) = 2 + 4 * S := by
+    rw [show c * T = 2 * (c * T / 2) by ring, Real.cosh_two_mul, Real.cosh_sq]
+    simp only [S]; ring
+  rw [habs, hcosh] at hU hS
+  refine ⟨hU.trans ?_, fun hc' => (hS hc').trans ?_⟩
+  · rw [add_lt_add_iff_left, lt_div_iff₀ hp]; constructor <;> intro h <;> linarith
+  · rw [add_lt_add_iff_left, div_lt_iff₀ hp]; constructor <;> intro h <;> linarith
+
+end Exact
+
+section Centre
+
+variable {c ω₀ ε ε' δ T ν₁ ν₂ : ℝ}
+
+/-- **The centre threshold for every duty ratio, in the depth.** At `ν₁δT + ν₂(1 − δ)T = π`
+(levels `ω₀²(1 + ε)`, `ω₀²(1 − ε')`, `ε + ε' ≥ 0`, `c ≥ 0`): Floquet instability iff
+`2√(ν₁ν₂)(ν₁ + ν₂) sinh(cT/2) < (ε + ε') ω₀² |sin θ₁|`, `θ₁ = ν₁δT`, and for `c > 0` Schur
+stability iff the reverse strict inequality holds; at `δ = 1/2`, `ε' = ε` this is
+`Meissner.centre_threshold_iff` (`cT/2 = πc/(ν₁ + ν₂)`). -/
+@[tmio T, powerlib_foundation] theorem centre_threshold_iff
+    (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - c ^ 2) (hν₂ : ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε') - c ^ 2)
+    (h₁ : 0 < ν₁) (h₂ : 0 < ν₂) (hc : 0 ≤ c) (hT : 0 < T) (hεε : 0 ≤ ε + ε')
+    (hθ : ν₁ * (δ * T) + ν₂ * ((1 - δ) * T) = Real.pi) :
+    ((∃ μ ∈ spectrum ℂ ((dutyMonodromy c (ω₀ ^ 2 * (1 + ε)) (ω₀ ^ 2 * (1 - ε')) δ T).map
+        (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔
+      2 * √(ν₁ * ν₂) * (ν₁ + ν₂) * Real.sinh (c * T / 2) <
+        (ε + ε') * ω₀ ^ 2 * |Real.sin (ν₁ * (δ * T))|) ∧
+    (0 < c → (LTI.SchurStable (dutyMonodromy c (ω₀ ^ 2 * (1 + ε)) (ω₀ ^ 2 * (1 - ε')) δ T) ↔
+      (ε + ε') * ω₀ ^ 2 * |Real.sin (ν₁ * (δ * T))| <
+        2 * √(ν₁ * ν₂) * (ν₁ + ν₂) * Real.sinh (c * T / 2))) := by
+  obtain ⟨hU, hS⟩ := centre_floquet_iff hν₁ hν₂ h₁ h₂ hc hT hθ
+  have hs : 0 < ν₁ + ν₂ := by linarith
+  have hp : 0 < ν₁ * ν₂ := mul_pos h₁ h₂
+  have hdiff : ν₁ - ν₂ = (ε + ε') * ω₀ ^ 2 / (ν₁ + ν₂) := by
+    field_simp; nlinarith
+  have hsh : 0 ≤ Real.sinh (c * T / 2) := Real.sinh_nonneg_iff.mpr (by positivity)
+  have hsq : √(ν₁ * ν₂) ^ 2 = ν₁ * ν₂ := Real.sq_sqrt hp.le
+  set L := 2 * √(ν₁ * ν₂) * (ν₁ + ν₂) * Real.sinh (c * T / 2)
+  set R := (ε + ε') * ω₀ ^ 2 * |Real.sin (ν₁ * (δ * T))|
+  have hL : 0 ≤ L := by positivity
+  have hR : 0 ≤ R := by positivity
+  have e1 : 4 * (ν₁ * ν₂) * Real.sinh (c * T / 2) ^ 2 = L ^ 2 / (ν₁ + ν₂) ^ 2 := by
+    simp only [L]; rw [mul_pow, mul_pow, mul_pow, hsq]; field_simp; ring
+  have e2 : (ν₁ - ν₂) ^ 2 * Real.sin (ν₁ * (δ * T)) ^ 2 = R ^ 2 / (ν₁ + ν₂) ^ 2 := by
+    simp only [R]; rw [hdiff, mul_pow, mul_pow, sq_abs]; field_simp
+  rw [e1, e2, div_lt_div_iff_of_pos_right (by positivity)] at hU
+  refine ⟨hU.trans (pow_lt_pow_iff_left₀ hL hR two_ne_zero), fun hc' => ?_⟩
+  rw [(hS hc'), e1, e2, div_lt_div_iff_of_pos_right (by positivity)]
+  exact pow_lt_pow_iff_left₀ hR hL two_ne_zero
+
+end Centre
+
+end powerlib.ParametricResonance.DutyCycle
+
+namespace powerlib.ParametricResonance.Meissner
+
+open Set Matrix Function Filter Topology
+open powerlib.Periodic (oscMatrix)
+open powerlib.SpecialFunctions.PeriodicWaves (squareWave)
+
 /-! ## The square-wave stiffness and the monodromy matrix -/
 
 /-- The square-wave stiffness `k(t) = ω₀²(1 + ε)` on `[nT, nT + T/2)` and `ω₀²(1 − ε)` on
@@ -148,10 +401,10 @@ open scoped Matrix.Norms.Operator
 
 /-- The monodromy matrix of the Meissner equation: the flow over the first half period
 (stiffness `ω₀²(1 + ε)`) followed by the flow over the second (stiffness `ω₀²(1 − ε)`), i.e. the
-period map of the two-topology switched linear system with duty ratio `1/2`
-(`Averaging.periodMap`). -/
+two-level monodromy `DutyCycle.dutyMonodromy` at duty ratio `1/2`, the period map
+`Averaging.periodMap (1/2) T B₁ B₂` of the two-topology switched linear system. -/
 def meissnerMonodromy (c ω₀ ε T : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  Averaging.periodMap (1 / 2) T (oscMatrix c (ω₀ ^ 2 * (1 + ε))) (oscMatrix c (ω₀ ^ 2 * (1 - ε)))
+  DutyCycle.dutyMonodromy c (ω₀ ^ 2 * (1 + ε)) (ω₀ ^ 2 * (1 - ε)) (1 / 2) T
 
 end MonodromyDef
 
@@ -159,9 +412,8 @@ end MonodromyDef
 @[tmio T, powerlib_foundation] theorem meissnerMonodromy_eq_exp (c ω₀ ε T : ℝ) :
     meissnerMonodromy c ω₀ ε T = NormedSpace.exp ((T / 2) • oscMatrix c (ω₀ ^ 2 * (1 - ε))) *
       NormedSpace.exp ((T / 2) • oscMatrix c (ω₀ ^ 2 * (1 + ε))) := by
-  show NormedSpace.exp (((1 - 1 / 2 : ℝ) * T) • oscMatrix c (ω₀ ^ 2 * (1 - ε))) *
-    NormedSpace.exp (((1 / 2 : ℝ) * T) • oscMatrix c (ω₀ ^ 2 * (1 + ε))) = _
-  rw [show (1 - 1 / 2 : ℝ) * T = T / 2 by ring, show (1 / 2 : ℝ) * T = T / 2 by ring]
+  rw [meissnerMonodromy, DutyCycle.dutyMonodromy_eq_exp,
+    show (1 - 1 / 2 : ℝ) * T = T / 2 by ring, show (1 / 2 : ℝ) * T = T / 2 by ring]
 
 @[tmio T, powerlib_foundation] private theorem fract_eq_of_mem {T t : ℝ} (hT : 0 < T) (n : ℕ)
     (ht : t ∈ Ico (n * T) ((n + 1) * T)) : Int.fract (t / T) = t / T - n := by
@@ -347,6 +599,7 @@ def meissnerFlow (c ω₀ ε T t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       NormedSpace.exp_zero, one_mul, show (n + 1) * T - (n * T + T / 2) = T / 2 by ring,
       pow_succ', meissnerMonodromy_eq_exp, Matrix.mul_assoc]
 
+/-- `Ψ(0) = I`. -/
 @[tmio T, powerlib_foundation] theorem meissnerFlow_zero (hT : 0 < T) :
     meissnerFlow c ω₀ ε T 0 = 1 := by
   have h := meissnerFlow_of_mem_first (c := c) (ω₀ := ω₀) (ε := ε) hT 0 (t := 0)
@@ -485,14 +738,7 @@ end Exist
 
 end Flow
 
-/-! ## Closed form of the half-period maps -/
-
-/-- The shear `S = [[1, 0], [−c, 1]]`: `(x, ẋ) = e^{−ct} S (y, ẏ)` for `x = e^{−ct} y`. -/
-def shear (c : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; -c, 1]
-
-/-- The flow `[[cos θ, sin θ/ν], [−ν sin θ, cos θ]]` of `ÿ + ν² y = 0` over the phase `θ`. -/
-def rot (ν θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  !![Real.cos θ, Real.sin θ / ν; -(ν * Real.sin θ), Real.cos θ]
+/-! ## The reduced trace -/
 
 /-- The trace `2 cos θ₁ cos θ₂ − (ν₁/ν₂ + ν₂/ν₁) sin θ₁ sin θ₂` of the reduced monodromy,
 `θ_i = ν_i T/2`. -/
@@ -500,40 +746,13 @@ def reducedTrace (ν₁ ν₂ T : ℝ) : ℝ :=
   2 * Real.cos (ν₁ * T / 2) * Real.cos (ν₂ * T / 2) -
     (ν₁ / ν₂ + ν₂ / ν₁) * Real.sin (ν₁ * T / 2) * Real.sin (ν₂ * T / 2)
 
-@[tmio T, powerlib_foundation] theorem shear_neg_mul_shear (c : ℝ) : shear (-c) * shear c = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [shear, Matrix.mul_apply, Fin.sum_univ_two]
-
-/-- `e^{h A} = e^{−ch} S R(ν, νh) S⁻¹` for `A = [[0, 1], [−k, −2c]]` with `ν² = k − c²`,
-`ν ≠ 0`. -/
-@[tmio T, powerlib_foundation] theorem exp_oscMatrix {c k ν : ℝ} (hν : ν ^ 2 = k - c ^ 2)
-    (hν0 : ν ≠ 0) (h : ℝ) :
-    NormedSpace.exp (h • oscMatrix c k) =
-      Real.exp (-(c * h)) • (shear c * rot ν (ν * h) * shear (-c)) := by
-  have hsq : (oscMatrix c k + c • 1) * (oscMatrix c k + c • 1) =
-      -(ν ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [oscMatrix, Matrix.mul_apply, Fin.sum_univ_two, hν] <;> ring
-  rw [LTI.exp_smul_of_sq_eq hν0 hsq h]
-  have hk : k = ν ^ 2 + c ^ 2 := by linarith
-  subst hk
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [oscMatrix, shear, rot] <;> field_simp <;> ring
-
-/-- `M = e^{−cT} S (R(ν₂, θ₂) R(ν₁, θ₁)) S⁻¹`, `θ_i = ν_i T/2`. -/
-@[tmio T, powerlib_foundation] theorem meissnerMonodromy_eq {c ω₀ ε T ν₁ ν₂ : ℝ}
-    (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - c ^ 2) (hν₂ : ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - c ^ 2)
-    (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0) :
-    meissnerMonodromy c ω₀ ε T = Real.exp (-(c * T)) •
-      (shear c * (rot ν₂ (ν₂ * T / 2) * rot ν₁ (ν₁ * T / 2)) * shear (-c)) := by
-  rw [meissnerMonodromy_eq_exp, exp_oscMatrix hν₂ h₂, exp_oscMatrix hν₁ h₁, smul_mul_smul_comm,
-    ← Real.exp_add, show -(c * (T / 2)) + -(c * (T / 2)) = -(c * T) by ring,
-    show ν₂ * (T / 2) = ν₂ * T / 2 by ring, show ν₁ * (T / 2) = ν₁ * T / 2 by ring]
-  congr 1
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (shear (-c)) (shear c), shear_neg_mul_shear, Matrix.one_mul]
+/-- The reduced trace is the duty-`1/2` reading of `DutyCycle.dutyTrace`:
+`θ₁ = ν₁ (T/2)`, `θ₂ = ν₂ (1 − 1/2) T`. -/
+@[tmio T, powerlib_foundation] theorem dutyTrace_half (ν₁ ν₂ T : ℝ) :
+    DutyCycle.dutyTrace ν₁ ν₂ (ν₁ * (1 / 2 * T)) (ν₂ * ((1 - 1 / 2) * T)) =
+      reducedTrace ν₁ ν₂ T := by
+  rw [show ν₁ * (1 / 2 * T) = ν₁ * T / 2 by ring, show ν₂ * ((1 - 1 / 2) * T) = ν₂ * T / 2 by ring]
+  rfl
 
 /-- `det(R(ν₂, θ₂) R(ν₁, θ₁)) = 1`. -/
 @[tmio T, powerlib_foundation] theorem det_rot_mul_rot {ν₁ ν₂ : ℝ} (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0)
@@ -545,28 +764,18 @@ def reducedTrace (ν₁ ν₂ T : ℝ) : ℝ :=
     nlinarith [Real.sin_sq_add_cos_sq θ]
   rw [Matrix.det_mul, e h₂, e h₁, one_mul]
 
-/-- `tr(R(ν₂, θ₂) R(ν₁, θ₁)) = 2 cos θ₁ cos θ₂ − (ν₁/ν₂ + ν₂/ν₁) sin θ₁ sin θ₂`. -/
-@[tmio T, powerlib_foundation] theorem trace_rot_mul_rot (ν₁ ν₂ T : ℝ) :
-    (rot ν₂ (ν₂ * T / 2) * rot ν₁ (ν₁ * T / 2)).trace = reducedTrace ν₁ ν₂ T := by
-  simp only [rot, reducedTrace, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two,
-    Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.empty_val', Matrix.cons_val_fin_one]
-  ring
-
-/-- `det M = e^{−2cT}` (Liouville's formula for the two half-period exponentials). -/
+/-- `det M = e^{−2cT}` (`DutyCycle.det_dutyMonodromy`). -/
 @[tmio T, powerlib_foundation] theorem det_meissnerMonodromy (c ω₀ ε T : ℝ) :
-    (meissnerMonodromy c ω₀ ε T).det = Real.exp (-(2 * c) * T) := by
-  rw [meissnerMonodromy_eq_exp, Matrix.det_mul, Periodic.det_exp_smul, Periodic.det_exp_smul,
-    Periodic.trace_oscMatrix, Periodic.trace_oscMatrix, ← Real.exp_add]
-  ring_nf
+    (meissnerMonodromy c ω₀ ε T).det = Real.exp (-(2 * c) * T) :=
+  DutyCycle.det_dutyMonodromy _ _ _ _ _
 
-/-- `tr M = e^{−cT} τ`, `τ = reducedTrace ν₁ ν₂ T`. -/
+/-- `tr M = e^{−cT} τ`, `τ = reducedTrace ν₁ ν₂ T` (`DutyCycle.trace_dutyMonodromy`). -/
 @[tmio T, powerlib_foundation] theorem trace_meissnerMonodromy {c ω₀ ε T ν₁ ν₂ : ℝ}
     (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - c ^ 2) (hν₂ : ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - c ^ 2)
     (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0) :
     (meissnerMonodromy c ω₀ ε T).trace = Real.exp (-(c * T)) * reducedTrace ν₁ ν₂ T := by
-  rw [meissnerMonodromy_eq hν₁ hν₂ h₁ h₂, Matrix.trace_smul, smul_eq_mul, Matrix.trace_mul_comm,
-    ← Matrix.mul_assoc, shear_neg_mul_shear, Matrix.one_mul, trace_rot_mul_rot]
+  rw [← dutyTrace_half]
+  exact DutyCycle.trace_dutyMonodromy hν₁ hν₂ h₁ h₂
 
 /-! ## The exact parametric boundary -/
 
@@ -574,27 +783,15 @@ section Boundary
 
 variable {c ω₀ ε T ν₁ ν₂ : ℝ}
 
-/-- `1 + e^{−2cT} = e^{−cT} · 2 cosh(cT)`. -/
-@[tmio T, powerlib_foundation] theorem one_add_exp_eq (c T : ℝ) :
-    1 + Real.exp (-(2 * c) * T) = Real.exp (-(c * T)) * (2 * Real.cosh (c * T)) := by
-  rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero, mul_add, ← Real.exp_add, ← Real.exp_add,
-    show -(c * T) + c * T = 0 by ring, show -(c * T) + -(c * T) = -(2 * c) * T by ring,
-    Real.exp_zero]
-
 /-- **The exact boundary.** The Meissner system is Floquet unstable (some multiplier outside the
 unit circle) iff `2 cosh(cT) < |τ|`, `τ = 2 cos θ₁ cos θ₂ − (ν₁/ν₂ + ν₂/ν₁) sin θ₁ sin θ₂`. -/
 @[tmio T, powerlib_foundation] theorem floquetUnstable_iff
     (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - c ^ 2) (hν₂ : ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - c ^ 2)
     (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0) (hc : 0 ≤ c) (hT : 0 < T) :
     (∃ μ ∈ spectrum ℂ ((meissnerMonodromy c ω₀ ε T).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔
-      2 * Real.cosh (c * T) < |reducedTrace ν₁ ν₂ T| := by
-  have hdet := det_meissnerMonodromy c ω₀ ε T
-  have h0 : 0 < (meissnerMonodromy c ω₀ ε T).det := by rw [hdet]; positivity
-  have h1 : (meissnerMonodromy c ω₀ ε T).det ≤ 1 := by
-    rw [hdet, Real.exp_le_one_iff]; nlinarith
-  rw [Periodic.exists_one_lt_norm_iff h0 h1, hdet, trace_meissnerMonodromy hν₁ hν₂ h₁ h₂,
-    abs_mul, abs_of_pos (Real.exp_pos _), one_add_exp_eq]
-  exact mul_lt_mul_iff_right₀ (Real.exp_pos _)
+      2 * Real.cosh (c * T) < |reducedTrace ν₁ ν₂ T| :=
+  (Periodic.reduced_boundary (det_meissnerMonodromy c ω₀ ε T)
+    (trace_meissnerMonodromy hν₁ hν₂ h₁ h₂)).1 (mul_nonneg hc hT.le)
 
 /-- Undamped corollary (`c = 0`): instability iff `2 < |τ|`. -/
 @[tmio T, powerlib_foundation] theorem undamped_floquetUnstable_iff
@@ -611,35 +808,27 @@ unit circle) iff `2 cosh(cT) < |τ|`, `τ = 2 cos θ₁ cos θ₂ − (ν₁/ν�
     (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - c ^ 2) (hν₂ : ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - c ^ 2)
     (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0) (hc : 0 < c) (hT : 0 < T) :
     LTI.SchurStable (meissnerMonodromy c ω₀ ε T) ↔
-      |reducedTrace ν₁ ν₂ T| < 2 * Real.cosh (c * T) := by
-  have hdet := det_meissnerMonodromy c ω₀ ε T
-  have h1 : (meissnerMonodromy c ω₀ ε T).det < 1 := by
-    rw [hdet, Real.exp_lt_one_iff]; nlinarith
-  rw [Periodic.schurStable_iff_abs_trace_lt h1, hdet, trace_meissnerMonodromy hν₁ hν₂ h₁ h₂,
-    abs_mul, abs_of_pos (Real.exp_pos _), one_add_exp_eq]
-  exact mul_lt_mul_iff_right₀ (Real.exp_pos _)
+      |reducedTrace ν₁ ν₂ T| < 2 * Real.cosh (c * T) :=
+  (Periodic.reduced_boundary (det_meissnerMonodromy c ω₀ ε T)
+    (trace_meissnerMonodromy hν₁ hν₂ h₁ h₂)).2.1 (mul_pos hc hT)
 
 /-- `−1` is a multiplier (antiperiodic, half-frequency response) iff `τ = −2 cosh(cT)`. -/
 @[tmio T, powerlib_foundation] theorem neg_one_mem_spectrum_iff
     (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - c ^ 2) (hν₂ : ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - c ^ 2)
     (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0) :
     (-1 : ℂ) ∈ spectrum ℂ ((meissnerMonodromy c ω₀ ε T).map (algebraMap ℝ ℂ)) ↔
-      reducedTrace ν₁ ν₂ T = -(2 * Real.cosh (c * T)) := by
-  rw [Periodic.neg_one_mem_spectrum_iff, det_meissnerMonodromy,
-    trace_meissnerMonodromy hν₁ hν₂ h₁ h₂, one_add_exp_eq,
-    show -(Real.exp (-(c * T)) * (2 * Real.cosh (c * T))) =
-      Real.exp (-(c * T)) * -(2 * Real.cosh (c * T)) by ring]
-  exact mul_right_inj' (Real.exp_pos _).ne'
+      reducedTrace ν₁ ν₂ T = -(2 * Real.cosh (c * T)) :=
+  (Periodic.reduced_boundary (det_meissnerMonodromy c ω₀ ε T)
+    (trace_meissnerMonodromy hν₁ hν₂ h₁ h₂)).2.2.1
 
 /-- `+1` is a multiplier (periodic response) iff `τ = 2 cosh(cT)`. -/
 @[tmio T, powerlib_foundation] theorem one_mem_spectrum_iff
     (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - c ^ 2) (hν₂ : ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - c ^ 2)
     (h₁ : ν₁ ≠ 0) (h₂ : ν₂ ≠ 0) :
     (1 : ℂ) ∈ spectrum ℂ ((meissnerMonodromy c ω₀ ε T).map (algebraMap ℝ ℂ)) ↔
-      reducedTrace ν₁ ν₂ T = 2 * Real.cosh (c * T) := by
-  rw [Periodic.one_mem_spectrum_iff, det_meissnerMonodromy,
-    trace_meissnerMonodromy hν₁ hν₂ h₁ h₂, one_add_exp_eq]
-  exact mul_right_inj' (Real.exp_pos _).ne'
+      reducedTrace ν₁ ν₂ T = 2 * Real.cosh (c * T) :=
+  (Periodic.reduced_boundary (det_meissnerMonodromy c ω₀ ε T)
+    (trace_meissnerMonodromy hν₁ hν₂ h₁ h₂)).2.2.2
 
 /-- **The subharmonic mode on the boundary.** If `τ = −2 cosh(cT)` there is a real `w ≠ 0` with
 `M w = −w`; a solution through `w` exists, and every solution through `w` is `T`-antiperiodic,
@@ -659,7 +848,7 @@ frequency) although `c ≥ 0` damps every frozen stiffness. -/
           HasDerivWithinAt y (oscMatrix c (stiffness ω₀ ε T t) *ᵥ y t) (Ici t) t) →
         y 0 = w → ∀ t, 0 ≤ t → y (t + T) = -y t := by
   have htr : (meissnerMonodromy c ω₀ ε T).trace = -(1 + (meissnerMonodromy c ω₀ ε T).det) := by
-    rw [det_meissnerMonodromy, trace_meissnerMonodromy hν₁ hν₂ h₁ h₂, one_add_exp_eq, hb]
+    rw [det_meissnerMonodromy, trace_meissnerMonodromy hν₁ hν₂ h₁ h₂, Periodic.one_add_exp_eq, hb]
     ring
   have hdet : (1 + meissnerMonodromy c ω₀ ε T).det = 0 := by
     have e : (1 + meissnerMonodromy c ω₀ ε T).det =
@@ -691,7 +880,7 @@ with `M w = w`; a solution through `w` exists, and every solution through `w` is
           HasDerivWithinAt y (oscMatrix c (stiffness ω₀ ε T t) *ᵥ y t) (Ici t) t) →
         y 0 = w → ∀ t, 0 ≤ t → y (t + T) = y t := by
   have htr : (meissnerMonodromy c ω₀ ε T).trace = 1 + (meissnerMonodromy c ω₀ ε T).det := by
-    rw [det_meissnerMonodromy, trace_meissnerMonodromy hν₁ hν₂ h₁ h₂, one_add_exp_eq, hb]
+    rw [det_meissnerMonodromy, trace_meissnerMonodromy hν₁ hν₂ h₁ h₂, Periodic.one_add_exp_eq, hb]
   have hdet : (1 - meissnerMonodromy c ω₀ ε T).det = 0 := by
     have e : (1 - meissnerMonodromy c ω₀ ε T).det =
         1 - (meissnerMonodromy c ω₀ ε T).trace + (meissnerMonodromy c ω₀ ε T).det := by
@@ -735,84 +924,39 @@ section Centre
 variable {c ω₀ ε T ν₁ ν₂ : ℝ}
 
 /-- At the tongue centre `θ₁ + θ₂ = π` (`T = 2π/(ν₁ + ν₂)`):
-`τ = −2 − ((ν₁ − ν₂)²/(ν₁ν₂)) sin² θ₁`. -/
+`τ = −2 − ((ν₁ − ν₂)²/(ν₁ν₂)) sin² θ₁` (`DutyCycle.dutyTrace_centre`). -/
 @[tmio T, powerlib_foundation] theorem reducedTrace_centre (h₁ : 0 < ν₁) (h₂ : 0 < ν₂)
     (hT : T = 2 * Real.pi / (ν₁ + ν₂)) :
     reducedTrace ν₁ ν₂ T =
-      -2 - (ν₁ - ν₂) ^ 2 / (ν₁ * ν₂) * Real.sin (ν₁ * T / 2) ^ 2 := by
-  have hsum : ν₂ * T / 2 = Real.pi - ν₁ * T / 2 := by
-    rw [hT]; field_simp; ring
-  rw [reducedTrace, hsum, Real.cos_pi_sub, Real.sin_pi_sub]
-  field_simp
-  nlinarith [Real.sin_sq_add_cos_sq (ν₁ * T / 2)]
+      -2 - (ν₁ - ν₂) ^ 2 / (ν₁ * ν₂) * Real.sin (ν₁ * T / 2) ^ 2 :=
+  DutyCycle.dutyTrace_centre h₁ h₂ (by rw [hT]; field_simp)
 
-/-- At the tongue centre: instability iff `(ν₁ − ν₂)² sin² θ₁ > 4 ν₁ν₂ sinh²(cT/2)`. -/
+/-- At the tongue centre: instability iff `(ν₁ − ν₂)² sin² θ₁ > 4 ν₁ν₂ sinh²(cT/2)`
+(`DutyCycle.centre_floquet_iff` at duty `1/2`). -/
 @[tmio T, powerlib_foundation] theorem centre_floquetUnstable_iff
     (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - c ^ 2) (hν₂ : ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - c ^ 2)
     (h₁ : 0 < ν₁) (h₂ : 0 < ν₂) (hc : 0 ≤ c) (hT : T = 2 * Real.pi / (ν₁ + ν₂)) :
     (∃ μ ∈ spectrum ℂ ((meissnerMonodromy c ω₀ ε T).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔
       4 * (ν₁ * ν₂) * Real.sinh (c * T / 2) ^ 2 < (ν₁ - ν₂) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2 := by
-  have hT0 : 0 < T := by rw [hT]; positivity
-  rw [floquetUnstable_iff hν₁ hν₂ h₁.ne' h₂.ne' hc hT0, reducedTrace_centre h₁ h₂ hT]
-  have hp : 0 < ν₁ * ν₂ := mul_pos h₁ h₂
-  have hnn : 0 ≤ (ν₁ - ν₂) ^ 2 / (ν₁ * ν₂) * Real.sin (ν₁ * T / 2) ^ 2 := by positivity
-  rw [show -2 - (ν₁ - ν₂) ^ 2 / (ν₁ * ν₂) * Real.sin (ν₁ * T / 2) ^ 2 =
-      -(2 + (ν₁ - ν₂) ^ 2 / (ν₁ * ν₂) * Real.sin (ν₁ * T / 2) ^ 2) by ring, abs_neg,
-    abs_of_nonneg (by positivity)]
-  have hcosh : Real.cosh (c * T) = 1 + 2 * Real.sinh (c * T / 2) ^ 2 := by
-    rw [show c * T = 2 * (c * T / 2) by ring, Real.cosh_two_mul, Real.cosh_sq]
-    ring_nf
-  rw [hcosh, div_mul_eq_mul_div, ← sub_pos]
-  constructor
-  · intro h
-    have : 0 < (ν₁ - ν₂) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2 / (ν₁ * ν₂) -
-        4 * Real.sinh (c * T / 2) ^ 2 := by linarith
-    rw [← sub_pos]
-    have e : (ν₁ - ν₂) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2 - 4 * (ν₁ * ν₂) *
-        Real.sinh (c * T / 2) ^ 2 = (ν₁ * ν₂) * ((ν₁ - ν₂) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2 /
-          (ν₁ * ν₂) - 4 * Real.sinh (c * T / 2) ^ 2) := by field_simp
-    rw [e]
-    positivity
-  · intro h
-    have e : 2 + (ν₁ - ν₂) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2 / (ν₁ * ν₂) -
-        2 * (1 + 2 * Real.sinh (c * T / 2) ^ 2) = ((ν₁ - ν₂) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2 -
-          4 * (ν₁ * ν₂) * Real.sinh (c * T / 2) ^ 2) / (ν₁ * ν₂) := by field_simp; ring
-    rw [e]
-    exact div_pos (by linarith) hp
+  have h := (DutyCycle.centre_floquet_iff (δ := 1 / 2) (T := T) hν₁ hν₂ h₁ h₂ hc
+    (by rw [hT]; positivity) (by rw [hT]; field_simp; ring)).1
+  rwa [show ν₁ * (1 / 2 * T) = ν₁ * T / 2 by ring] at h
 
 /-- **The tongue-centre threshold in the modulation depth.** At `Ω = ν₁ + ν₂`
 (`T = 2π/(ν₁ + ν₂)`), instability iff
-`ε ω₀² |sin θ₁| > √(ν₁ν₂) (ν₁ + ν₂) sinh(πc/(ν₁ + ν₂))`. -/
+`ε ω₀² |sin θ₁| > √(ν₁ν₂) (ν₁ + ν₂) sinh(πc/(ν₁ + ν₂))` (`DutyCycle.centre_threshold_iff` at duty
+`1/2`, `ε' = ε`, `cT/2 = πc/(ν₁ + ν₂)`). -/
 @[tmio T, powerlib_foundation] theorem centre_threshold_iff
     (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - c ^ 2) (hν₂ : ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - c ^ 2)
     (h₁ : 0 < ν₁) (h₂ : 0 < ν₂) (hc : 0 ≤ c) (hε : 0 ≤ ε) (hT : T = 2 * Real.pi / (ν₁ + ν₂)) :
     (∃ μ ∈ spectrum ℂ ((meissnerMonodromy c ω₀ ε T).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔
       √(ν₁ * ν₂) * (ν₁ + ν₂) * Real.sinh (Real.pi * c / (ν₁ + ν₂)) <
         ε * ω₀ ^ 2 * |Real.sin (ν₁ * T / 2)| := by
-  rw [centre_floquetUnstable_iff hν₁ hν₂ h₁ h₂ hc hT]
-  have hs : 0 < ν₁ + ν₂ := by linarith
-  have hp : 0 < ν₁ * ν₂ := mul_pos h₁ h₂
-  have hdiff : ν₁ - ν₂ = 2 * ε * ω₀ ^ 2 / (ν₁ + ν₂) := by
-    field_simp
-    nlinarith
   have hcT : c * T / 2 = Real.pi * c / (ν₁ + ν₂) := by rw [hT]; field_simp
-  rw [hcT, hdiff]
-  have hsh : 0 ≤ Real.sinh (Real.pi * c / (ν₁ + ν₂)) :=
-    Real.sinh_nonneg_iff.mpr (by positivity)
-  have hsq : √(ν₁ * ν₂) ^ 2 = ν₁ * ν₂ := Real.sq_sqrt hp.le
-  -- compare the squares of two nonnegative quantities
-  set L := √(ν₁ * ν₂) * (ν₁ + ν₂) * Real.sinh (Real.pi * c / (ν₁ + ν₂))
-  set R := ε * ω₀ ^ 2 * |Real.sin (ν₁ * T / 2)|
-  have hL : 0 ≤ L := by positivity
-  have hR : 0 ≤ R := by positivity
-  have e1 : 4 * (ν₁ * ν₂) * Real.sinh (Real.pi * c / (ν₁ + ν₂)) ^ 2 =
-      4 * L ^ 2 / (ν₁ + ν₂) ^ 2 := by
-    simp only [L]; rw [mul_pow, mul_pow, hsq]; field_simp
-  have e2 : (2 * ε * ω₀ ^ 2 / (ν₁ + ν₂)) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2 =
-      4 * R ^ 2 / (ν₁ + ν₂) ^ 2 := by
-    simp only [R]; rw [mul_pow, mul_pow, sq_abs]; field_simp; ring
-  rw [e1, e2, div_lt_div_iff_of_pos_right (by positivity), mul_lt_mul_iff_right₀ four_pos]
-  exact pow_lt_pow_iff_left₀ hL hR two_ne_zero
+  refine (DutyCycle.centre_threshold_iff (δ := 1 / 2) (T := T) (ε' := ε) hν₁ hν₂ h₁ h₂ hc
+    (by rw [hT]; positivity) (by linarith) (by rw [hT]; field_simp; ring)).1.trans ?_
+  rw [hcT, show ν₁ * (1 / 2 * T) = ν₁ * T / 2 by ring]
+  constructor <;> intro h <;> linarith
 
 /-- **Leading term `ε_c = πζ`.** Instability at the tongue centre requires
 `ε ω₀² > π c √(ν₁ν₂)` (with `c = ζω₀`: `ε > πζ √(ν₁ν₂)/ω₀`), from `sinh x ≥ x` and

@@ -42,8 +42,8 @@ Source: study note `gfm/t4-timescale/REPORT.md` ("Exact linear structure", (c) m
 `theorem/GridTiedConverter/GFM/Line/LineReduction.agda`.
 
 Results.
-* `VSMLPF.det_characteristicMatrix`, `VSMLPF.characteristic_polynomial`: at every state
-  `M det(sI − J) = (M s³ + (D + M ω_c) s² + D ω_c s − ω_c Q_e)(s² + 2σ s + ρ) + ω_c E² X/L²`;
+* `VSMLPF.det_characteristicMatrix`: at every state
+  `det(sI − J) = (s³ + (D/M + ω_c) s² + (D ω_c/M) s − ω_c Q_e/M)(s² + 2σ s + ρ) + ω_c E² X/(L² M)`;
   expanded (`VSMLPF.det_characteristicMatrix_quintic`) the monic quintic with coefficients
   `a₄ = 2σ + D/M + ω_c`, `a₃ = ρ + 2σ (D/M + ω_c) + D ω_c/M`,
   `a₂ = (D/M + ω_c) ρ + 2σ D ω_c/M − ω_c Q/M` and `a₁`, `a₀` equal to `ω_c` times those of the
@@ -161,20 +161,6 @@ variable (g : VSMLPF)
     Network.σ]
   linear_combination ((g.ωc : ℂ) * (g.E : ℂ) ^ 2 * (g.X : ℂ) / ((g.L : ℂ) ^ 2 * (g.M : ℂ))) *
     Complex.sin_sq_add_cos_sq (δ : ℂ)
-
-/-- **Characteristic polynomial**: at every state
-`M det(sI − J) = (M s³ + (D + M ω_c) s² + D ω_c s − ω_c Q_e)(s² + 2σ s + ρ) + ω_c E² X/L²`. -/
-@[tmio M, powerlib_domain] theorem characteristic_polynomial (hM : g.M ≠ 0) (δ id iq : ℝ)
-    (s : ℂ) :
-    (g.M : ℂ) * (Linear.characteristicMatrix (g.jacobian δ id iq) s).det =
-      ((g.M : ℂ) * s ^ 3 + ((g.D + g.M * g.ωc : ℝ) : ℂ) * s ^ 2 + ((g.D * g.ωc : ℝ) : ℂ) * s -
-          ((g.ωc * g.reactive δ id iq : ℝ) : ℂ)) *
-        (s ^ 2 + ((2 * g.σ : ℝ) : ℂ) * s + (g.ρ : ℂ)) +
-          ((g.ωc * g.E ^ 2 * g.X / g.L ^ 2 : ℝ) : ℂ) := by
-  rw [det_characteristicMatrix]
-  have hM' : (g.M : ℂ) ≠ 0 := by exact_mod_cast hM
-  push_cast
-  field_simp
 
 end VSMLPF
 

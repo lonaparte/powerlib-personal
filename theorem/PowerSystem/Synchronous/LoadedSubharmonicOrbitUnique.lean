@@ -4,8 +4,9 @@ import theorem.PowerSystem.Synchronous.LoadedSubharmonicOrbit
 
 `theorem/PowerSystem/Synchronous/LoadedSubharmonicOrbit.lean` turns every nondegenerate locked
 state `w*` of the averaged second-order amplitude equation of the loaded swing into a
-`2π/ν`-periodic solution of the loaded swing model (`loaded_subharmonic_orbit`), but drops the
-uniqueness clause of `Averaging.exists_periodic_point_perturbed`. Here its construction is rerun,
+`2π/ν`-periodic solution of the loaded swing model (`LoadedSubharmonicOrbit.loaded_swing_of_orbit`
+on its private periodic-orbit core), but drops the uniqueness clause of
+`Averaging.exists_periodic_point_perturbed`. Here its construction is rerun,
 uniqueness clause included, for the scaled amplitude equation of the pumped oscillator with
 quadratic and cubic stiffness and an arbitrary small input,
 `ẇ = ε vdpField(w) + √ε quadField(w) + U(w, t)/√ε` (`inputField`): pump `k₁`, quadratic
@@ -57,7 +58,7 @@ transformations); the loaded construction `LoadedSubharmonicOrbit.transRem_bound
 certificate (`LinearSystems.exists_instability_quadratic_certificate_of_complex_eigenvalue_re_pos`).
 
 Sharpenings.
-* `loaded_subharmonic_orbit` gives existence only. Here the loaded orbit is the unique fixed point
+* `LoadedSubharmonicOrbit` gives existence only. Here the loaded orbit is the unique fixed point
   of the period map in a ball of radius `√ε r₀` around `√ε w*`: every solution starting there and
   returning after one period is the orbit — not only every periodic solution that stays in a tube
   for all time (the form of `SubharmonicOrbit.subharmonic_orbit_unique`).
@@ -303,6 +304,8 @@ oscillator** (the converse of `hasDerivAt_inputAmp`): at a time where `ẇ = inp
     Continuous (Function.uncurry (inputClamp b d k₁ α₂ α₃ ν ε ρc U)) := by
   have hcl := DuffingMathieu.continuous_clampC ρc
   have hc : Continuous fun q : ℝ × ℂ => clampC ρc q.2 := hcl.comp continuous_snd
+  have hcs : Continuous (SpecialFunctions.clampSym ρc) :=
+    (SpecialFunctions.lipschitzWith_clampSym ρc).continuous
   have hp : Continuous fun t : ℝ => phase ν t := by unfold phase; fun_prop
   have hpi : Continuous fun t : ℝ => (phase ν t)⁻¹ :=
     hp.inv₀ fun t => QuadraticCubic.phase_ne_zero ν t
@@ -348,24 +351,16 @@ oscillator** (the converse of `hasDerivAt_inputAmp`): at a time where `ẇ = inp
   norm_inputField_le hν hε hε1 (by positivity) hA2 hA3 hK0 hmu hU
     (DuffingMathieu.norm_clampC_le hρc w) t
 
-/-- **Global solutions of the clamped amplitude equation with an input.** -/
+/-- **Global solutions of the clamped amplitude equation with an input**
+(`DuffingMathieu.exists_global_solution_from`). -/
 @[tmio T, powerlib_foundation] theorem exists_inputClamp_solution (hν : 0 < ν)
     {ρc A2 A3 K0 lu : ℝ} {U : ℂ → ℝ → ℂ} (hε : 0 < ε) (hε1 : ε ≤ 1) (hρc : 0 ≤ ρc)
     (hA2 : |α₂| ≤ A2) (hA3 : |α₃| ≤ A3) (hK0 : |k₁| ≤ K0) (hlu : 0 ≤ lu)
     (hUl : ∀ w w' t, ‖w‖ ≤ 2 * ρc → ‖w'‖ ≤ 2 * ρc → ‖U w t - U w' t‖ ≤ ε ^ 2 * lu * ‖w - w'‖)
     (hUc : Continuous fun q : ℝ × ℂ => U q.2 q.1) (τ : ℝ) (w₀ : ℂ) :
-    ∃ w : ℝ → ℂ, w τ = w₀ ∧ ∀ t, HasDerivAt w (inputClamp b d k₁ α₂ α₃ ν ε ρc U t (w t)) t := by
-  have hcont :
-      Continuous (Function.uncurry fun s (y : ℂ) => inputClamp b d k₁ α₂ α₃ ν ε ρc U (s + τ) y) :=
-    ((continuous_inputClamp b d k₁ α₂ α₃ ν ε ρc hUc).comp
-      ((continuous_fst.add (continuous_const (y := τ))).prodMk continuous_snd)).congr
-        (fun q => rfl)
-  obtain ⟨y, hy0, hy⟩ := DuffingMathieu.exists_global_solution hcont
-    (fun s => inputClamp_lipschitz hν hε hε1 hρc hA2 hA3 hK0 hlu hUl (s + τ)) w₀
-  refine ⟨fun t => y (t - τ), by simp [hy0], fun t => ?_⟩
-  have h := (hy (t - τ)).comp_sub_const t τ
-  rw [sub_add_cancel] at h
-  exact h
+    ∃ w : ℝ → ℂ, w τ = w₀ ∧ ∀ t, HasDerivAt w (inputClamp b d k₁ α₂ α₃ ν ε ρc U t (w t)) t :=
+  DuffingMathieu.exists_global_solution_from (continuous_inputClamp b d k₁ α₂ α₃ ν ε ρc hUc)
+    (fun t => inputClamp_lipschitz hν hε hε1 hρc hA2 hA3 hK0 hlu hUl t) τ w₀
 
 /-- Clamped solutions with an input are unique. -/
 @[tmio T, powerlib_foundation] theorem inputClamp_unique (hν : 0 < ν) {ρc A2 A3 K0 lu : ℝ}
@@ -1472,22 +1467,16 @@ constant**, on the disc `‖w‖ ≤ r` (`remW_bounds`). -/
     cos_two_mul_add_period hν]
 
 /-- **Global uniqueness for the loaded swing model**: two solutions with the same angle and rate
-at one time `t₀` coincide for all time (`loaded_field_lipschitz`, Mathlib's
-`ODE_solution_unique_univ`). -/
+at one time `t₀` coincide for all time (`DuffingMathieu.second_order_unique_univ` with
+`loaded_field_lipschitz`). -/
 @[tmio M, powerlib_domain] theorem loaded_unique_univ (hp : p.Pos) {δ₀ ε Ω : ℝ}
     {δ₁ δ₁' δ₂ δ₂' : ℝ → ℝ} (h1 : ∀ t, HasDerivAt δ₁ (δ₁' t) t)
     (h1' : ∀ t, HasDerivAt δ₁' ((loadedSwing p δ₀ ε Ω t).accel (δ₁ t) (δ₁' t)) t)
     (h2 : ∀ t, HasDerivAt δ₂ (δ₂' t) t)
     (h2' : ∀ t, HasDerivAt δ₂' ((loadedSwing p δ₀ ε Ω t).accel (δ₂ t) (δ₂' t)) t) {t₀ : ℝ}
-    (h0 : δ₁ t₀ = δ₂ t₀) (h0' : δ₁' t₀ = δ₂' t₀) : δ₁ = δ₂ ∧ δ₁' = δ₂' := by
-  have h := ODE_solution_unique_univ
-    (v := fun t (q : ℝ × ℝ) => (q.2, (loadedSwing p δ₀ ε Ω t).accel q.1 q.2))
-    (s := fun _ => univ) (f := fun t => (δ₁ t, δ₁' t)) (g := fun t => (δ₂ t, δ₂' t)) (t₀ := t₀)
-    (fun t => (loaded_field_lipschitz hp δ₀ ε Ω t).lipschitzOnWith)
-    (fun t => ⟨(h1 t).prodMk (h1' t), mem_univ _⟩) (fun t => ⟨(h2 t).prodMk (h2' t), mem_univ _⟩)
-    (by simp [h0, h0'])
-  exact ⟨funext fun t => congrArg Prod.fst (congrFun h t),
-    funext fun t => congrArg Prod.snd (congrFun h t)⟩
+    (h0 : δ₁ t₀ = δ₂ t₀) (h0' : δ₁' t₀ = δ₂' t₀) : δ₁ = δ₂ ∧ δ₁' = δ₂' :=
+  DuffingMathieu.second_order_unique_univ (a := fun t x y => (loadedSwing p δ₀ ε Ω t).accel x y)
+    (loaded_field_lipschitz hp δ₀ ε Ω) h1 h1' h2 h2' h0 h0'
 
 /-- **The loaded subharmonic orbit is unique near its initial state.** Let `w*` be a
 nondegenerate locked state of the averaged limit amplitude equation of the loaded swing
@@ -1495,7 +1484,7 @@ nondegenerate locked state of the averaged limit amplitude equation of the loade
 `ε₀ > 0`, `C ≥ 0` and `r₀ > 0` (depending on `b, d, ν, δ₀, w*` only) such that for every
 `0 < ε ≤ ε₀` and every machine of the scaling `D/M = εb`, `ω_L² = ν² − εd` the loaded swing model
 with `K_s(t) = K_s(1 + ε cos 2νt)` has a `2π/ν`-periodic solution `(δ_ε, δ̇_ε)` with
-`|δ_ε(t) − δ₀ − √ε Re(w* e^{jνt})| ≤ C ε` (the orbit of `loaded_subharmonic_orbit`), whose
+`|δ_ε(t) − δ₀ − √ε Re(w* e^{jνt})| ≤ C ε` — the sustained loaded subharmonic oscillation — whose
 phase-plane point stays within `√ε r₀` of `√ε w* e^{jνt}`, and every solution `(δ, δ̇)` of the
 loaded swing model that starts within `√ε r₀` of `√ε w*` in the phase-plane norm,
 `‖vdp ν 0 (δ(0) − δ₀) δ̇(0) − √ε w*‖ ≤ √ε r₀`, and returns after one period,

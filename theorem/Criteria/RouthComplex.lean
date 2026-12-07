@@ -31,8 +31,9 @@ Results.
   `a₂ > 0`, `a₂ a₁ − a₀ > 0`, `a₀ (a₂ a₁ − a₀)² > 0`). The determinant (Bilharz) form for complex
   cubics, quartics and quintics is in `theorem/Criteria/Bilharz.lean`.
 * Complex matrices: `charpoly_realify` (`χ(realify M) = χ(M) χ(M)‾`, from Silvester's
-  `det realify N = |det N|²` at real points), `spectrallyStable_realify_iff_charpoly` (the real
-  form is spectrally stable iff every root of `χ(M)` has negative real part) and
+  `det realify N = |det N|²` at real points, `SingularPerturbation.det_realify` and
+  `SingularPerturbation.realify_scalar_ofReal_sub`), `spectrallyStable_realify_iff_charpoly` (the
+  real form is spectrally stable iff every root of `χ(M)` has negative real part) and
   `spectrallyStable_realify_iff_routhColumn_of_det` (decided by the Routh table of any real
   coefficient list whose polynomial is `det(s − M) · conj det(s̄ − M)`; rational form
   `spectrallyStable_realify_iff_routhColumn_of_det_rat`, a decidable table).
@@ -236,14 +237,6 @@ open SingularPerturbation
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- `det(realify N) = |det N|²` (Silvester, `Matrix.det_det`). -/
-@[tmio T, powerlib_foundation] theorem det_realify (N : Matrix n n ℂ) :
-    (realify N).det = Complex.normSq N.det := by
-  have h : ((Algebra.leftMulMatrix Complex.basisOneI) N.det).det = (realify N).det :=
-    Matrix.det_det N (Algebra.leftMulMatrix Complex.basisOneI).toRingHom
-  rw [← h, Algebra.leftMulMatrix_complex, Matrix.det_fin_two_of, Complex.normSq_apply]
-  ring
-
 /-- **The characteristic polynomial of the real form** is `χ(M) χ(M)‾`. -/
 @[tmio T, powerlib_foundation] theorem charpoly_realify (M : Matrix n n ℂ) :
     (realify M).charpoly.map (algebraMap ℝ ℂ) =
@@ -252,13 +245,6 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
   refine Set.Infinite.mono (s := Set.range (algebraMap ℝ ℂ)) ?_
     (Set.infinite_range_of_injective (algebraMap ℝ ℂ).injective)
   rintro _ ⟨r, rfl⟩
-  have hsc : Matrix.scalar (n × Fin 2) r - realify M =
-      realify (Matrix.scalar n (r : ℂ) - M) := by
-    rw [sub_eq_add_neg (Matrix.scalar n (r : ℂ)) M, realify_add, realify_neg, ← sub_eq_add_neg]
-    congr 1
-    rw [show Matrix.scalar n (r : ℂ) = Matrix.diagonal fun _ => (r : ℂ) from rfl,
-      realify_diagonal_ofReal]
-    rfl
   have hconj : (M.charpoly.map (starRingEnd ℂ)).eval (r : ℂ) =
       conj (M.charpoly.eval (r : ℂ)) := by
     rw [eval_map]
@@ -266,8 +252,8 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
     exact eval₂_at_apply _ _
   simp only [Set.mem_ofPred_eq, Complex.coe_algebraMap]
   rw [eval_mul, hconj, ← Complex.coe_algebraMap, eval_map_algebraMap, aeval_algebraMap_apply,
-    coe_aeval_eq_eval, Matrix.eval_charpoly, hsc, det_realify, Complex.coe_algebraMap,
-    Matrix.eval_charpoly, Complex.normSq_eq_conj_mul_self, mul_comm]
+    coe_aeval_eq_eval, Matrix.eval_charpoly, ← realify_scalar_ofReal_sub, det_realify,
+    Complex.coe_algebraMap, Matrix.eval_charpoly, Complex.normSq_eq_conj_mul_self, mul_comm]
 
 /-- The real form of `M` is spectrally stable iff every root of `χ(M)` has negative real part. -/
 @[tmio T, powerlib_foundation] theorem spectrallyStable_realify_iff_charpoly (M : Matrix n n ℂ) :

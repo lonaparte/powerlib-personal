@@ -4,9 +4,10 @@ import theorem.ParametricResonance.BlockCoreClosedForm
 /-! # Block cores at third order: the harmonic recursion and the verdict in closed form
 
 On the first-order boundary of a block core `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` where the
-second-order quantity vanishes, `BlockThirdOrder.averagingB_boundary_third` decides by a
-combination of Picard integrals and `E = e^{TA_s}`. This file decides the same case by quantities
-in closed form, through an approximate critical Floquet subbundle built from harmonics.
+second-order quantity vanishes, `BlockAllOrders.core_all_orders` (order `k = 2`, the quantity
+`BlockThirdOrder.frameThird`) decides by a combination of Picard integrals and `E = e^{TA_s}`.
+This file decides the same case by quantities in closed form, through an approximate critical
+Floquet subbundle built from harmonics.
 
 * Complex modal coordinates (`modV`, `modU`; `x_c = p r + q r̄`, `r = (1, −j)`): the core is
   `Λ + ε C(t)`, `Λ = diag(jν, −jν, A_s)`, `C(t) = C + e^{jωt} A₊ + e^{−jωt} A₋`, `ν = ω/2`
@@ -47,7 +48,8 @@ Scope.
   `b₁ = ū (Ā₁₁/2) r = ḡ/2` (`g` the pump); the second-order quantity `secondM` is the value of
   `Re(a₁ā₂ − b₁b̄₂)`; `BlockCoreClosedForm.blockMixed = 2 secondM` and
   `ThreeStateCore.coreMixed = 2 secondM` for every core
-  (`ThirdOrderIdentification.blockMixed_eq_secondM`, `coreMixed_eq_secondM`); every coefficient
+  (`ThirdOrderIdentification.blockMixed_eq_secondM`,
+  `ThreeStateThirdOrderGeneral.blockMixed_coreAB`); every coefficient
   is in closed form, through the matrix resolvents `(jmν − A_s)⁻¹` for every stable block and as
   sums over the modes for a diagonalizable one, in
   `theorem/ParametricResonance/ModalThirdOrder.lean` (one real stable mode:
@@ -69,7 +71,7 @@ a linear periodic system to an invariant (Floquet) subbundle by a near-identity 
 transformation, the method of normal forms for linear periodic systems (Yakubovich–Starzhinskii,
 *Linear Differential Equations with Periodic Coefficients*; Nayfeh–Mook, *Nonlinear
 Oscillations*, Ch. 5); `BlockDecoupling.block_boundary_third`,
-`BlockCoreClosedForm.isUnit_sylv_of_spectralRadius`, `BlockThirdOrder.monodromy_fullB_frame`,
+`BlockCoreClosedForm.isUnit_sylv_of_spectralRadius`, `BlockAveraging.monodromy_fullB_frame`,
 `BlockBoundary.frame_blocks_two`, `Dynamics.eq_variationOfConstants_of_hasDerivAt`
 (`theorem/ParametricResonance/BlockDecoupling.lean`,
 `theorem/ParametricResonance/BlockCoreClosedForm.lean`,
@@ -2126,7 +2128,7 @@ monodromy in the basis `[X(ε, 0) | ε e_y]` of the approximate critical subbund
       hinv1.trans (mul_le_mul_of_nonneg_left hXc1 zero_le_two)
     have hXinv : Xc⁻¹ * Xc = 1 := Matrix.nonsing_inv_mul Xc hU
     -- the blocks of the monodromy
-    have hmono := BlockThirdOrder.monodromy_fullB_frame 0 0 hω As A B ε
+    have hmono := BlockAveraging.monodromy_fullB_frame 0 0 hω As A B ε
     set Φz := Periodic.monodromy (fun t => ε • F t) T 0 with hΦz
     have hΦblk : Φ = fromBlocks (-Φz.toBlocks₁₁) (-Φz.toBlocks₁₂) (E * Φz.toBlocks₂₁)
         (E * Φz.toBlocks₂₂) := hmono
@@ -2218,7 +2220,8 @@ damping
 `Re a₁ < 0`, `secondM D = 0`, the sign of `thirdK D` decides, for all small `ε > 0`. In particular
 this decides the degenerate boundary `coreMixed = 0` of `ThreeStateCore.three_state_boundary` and
 `blockMixed = 0` of `BlockCoreClosedForm.block_boundary` (`coreMixed = blockMixed = 2 secondM`,
-`ThirdOrderIdentification.coreMixed_eq_secondM`, `blockMixed_eq_secondM`). -/
+`ThreeStateThirdOrderGeneral.blockMixed_coreAB`, `ThirdOrderIdentification.blockMixed_eq_secondM`).
+-/
 @[tmio T, powerlib_foundation] theorem core_third_order_sd {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)

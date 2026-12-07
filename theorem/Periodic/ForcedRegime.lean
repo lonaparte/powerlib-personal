@@ -1,5 +1,6 @@
 import theorem.Periodic.Floquet
 import theorem.Linear.EigenMap
+import theorem.LTI.Discrete
 
 /-! # The forced regime of a periodic linear system and its parametric boundary
 
@@ -44,7 +45,8 @@ Results.
 * `periodicResponse_periodic`, `periodic_eq_periodicResponse` — if `1` is not a Floquet
   multiplier (`det(I − M) ≠ 0`), the response is `T`-periodic and is the only `T`-periodic
   global solution.
-* `isUnit_det_one_sub_monodromy` — `ρ(M) < 1` excludes the multiplier `1`.
+* `isUnit_det_one_sub_monodromy` — `ρ(M) < 1` excludes the multiplier `1`
+  (`LTI.isUnit_one_sub_of_spectralRadius_lt_one`).
 * `forced_convergence`, `forced_regime` — for `ρ(M) < 1`: existence, the formula for `x_p(0)`,
   uniqueness among periodic solutions, and `‖x(t) − x_p(t)‖ ≤ K e^{−β(t − s)} ‖x(s) − x_p(s)‖`
   for every forward solution, `β > 0`.
@@ -174,34 +176,8 @@ equation is the Floquet–Green response. -/
 /-- A monodromy matrix with spectral radius below one does not have the multiplier `1`. -/
 @[tmio T, powerlib_foundation] theorem isUnit_det_one_sub_monodromy
     (hρ : spectralRadius ℂ ((monodromy A T 0).map (algebraMap ℝ ℂ)) < 1) :
-    IsUnit (1 - monodromy A T 0).det := by
-  rw [isUnit_iff_ne_zero]
-  intro hdet
-  obtain ⟨v, hv, hMv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
-  rw [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at hMv
-  set w : X → ℂ := fun i => (v i : ℂ) with hw
-  have hw0 : w ≠ 0 := by
-    intro h
-    apply hv
-    funext i
-    have := congrFun h i
-    simpa [hw] using this
-  have hMw : (monodromy A T 0).map (algebraMap ℝ ℂ) *ᵥ w = (1 : ℂ) • w := by
-    funext i
-    have h := congrFun hMv i
-    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, one_smul, hw] at h ⊢
-    rw [h]
-    push_cast
-    rfl
-  have hmem : (1 : ℂ) ∈ spectrum ℂ ((monodromy A T 0).map (algebraMap ℝ ℂ)) :=
-    LTI.mem_spectrum_iff_exists_eigvec.mpr ⟨w, hw0, hMw⟩
-  have hle : ((‖(1 : ℂ)‖₊ : NNReal) : ENNReal) ≤
-      spectralRadius ℂ ((monodromy A T 0).map (algebraMap ℝ ℂ)) := by
-    rw [spectralRadius_eq_of_unital]
-    exact le_iSup₂ (f := fun k (_ : k ∈ spectrum ℂ ((monodromy A T 0).map (algebraMap ℝ ℂ))) =>
-      (‖k‖₊ : ENNReal)) 1 hmem
-  simp only [nnnorm_one, ENNReal.coe_one] at hle
-  exact absurd (hle.trans_lt hρ) (lt_irrefl 1)
+    IsUnit (1 - monodromy A T 0).det :=
+  (Matrix.isUnit_iff_isUnit_det _).mp (LTI.isUnit_one_sub_of_spectralRadius_lt_one hρ)
 
 /-- In the forced regime every forward solution converges exponentially to the Floquet–Green
 response, uniformly in the initial time. -/

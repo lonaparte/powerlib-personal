@@ -61,8 +61,9 @@ geometric trials).
 Results.
 * `Params.limsup_iSup_setPoint_le`, `Params.le_liminf_iInf_setPoint` (**uniform
   Freidlin–Wentzell bounds over compact sets of initial points**).
-* `Params.potential_lt_potential`, `Params.potential_barrier_pos` (the potential rises from
-  `δ_s` up to the saddle angle).
+* The barrier `ΔU = Params.escBarrier > 0` (`Params.escBarrier_pos`, from
+  `Params.potential_lt_potential`: the potential rises from `δ_s` up to the saddle angle) is in
+  `theorem/GridTiedConverter/GFM/Noise/FilterQuasiPotential.lean`.
 * `Params.escapeLevel_ge`, `Params.escapeLevel_le`, `Params.tendsto_escapeLevel` (**the exit
   exponent through the energy level `H(x_u) − η` tends to `2DΔU/σ_P²`**).
 * `Params.limsup_log_exitTime_le`, `Params3.limsup_log_exitTime_le` (**upper bound for the mean
@@ -134,54 +135,6 @@ variable (p : Params)
     ((hG.preimage (continuous_solMap hK _ x₀)).measurableSet)]
   rfl
 
-/-- **The potential increases from the stable rest angle**: `U(arcsin s) < U(θ)` for
-`arcsin s < θ ≤ π − arcsin s`, `c₀ ≤ P_ref < c₀ + A` (`U' = A sin θ − (P_ref − c₀) > 0` between
-the two rest angles). -/
-@[tmio M, powerlib_domain] theorem potential_lt_potential (h0 : p.c0 ≤ p.Pref)
-    (h1 : p.Pref < p.c0 + p.A) {θ : ℝ} (hθ0 : Real.arcsin ((p.Pref - p.c0) / p.A) < θ)
-    (hθ1 : θ ≤ π - Real.arcsin ((p.Pref - p.c0) / p.A)) :
-    p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) < p.potential θ := by
-  have hA := p.A_pos
-  set s := (p.Pref - p.c0) / p.A with hs
-  have hs0 : 0 ≤ s := div_nonneg (by linarith) hA.le
-  have hs1 : s < 1 := by rw [hs, div_lt_one hA]; linarith
-  have ha0 : 0 ≤ Real.arcsin s := Real.arcsin_nonneg.mpr hs0
-  have ha1 : Real.arcsin s < π / 2 := Real.arcsin_lt_pi_div_two.mpr hs1
-  obtain ⟨ξ, hξ, hslope⟩ := exists_hasDerivAt_eq_slope p.potential p.potentialDeriv hθ0
-    (fun z _ => (p.hasDerivAt_potential z).continuousAt.continuousWithinAt)
-    (fun z _ => p.hasDerivAt_potential z)
-  have hsin : s < Real.sin ξ := by
-    have hss : Real.sin (Real.arcsin s) = s := Real.sin_arcsin (by linarith) hs1.le
-    have e := Real.sin_sub_sin ξ (Real.arcsin s)
-    have hp1 : 0 < Real.sin ((ξ - Real.arcsin s) / 2) :=
-      Real.sin_pos_of_pos_of_lt_pi (by linarith [hξ.1]) (by linarith [hξ.2, Real.pi_pos])
-    have hp2 : 0 < Real.cos ((ξ + Real.arcsin s) / 2) :=
-      Real.cos_pos_of_mem_Ioo ⟨by linarith [hξ.1, Real.pi_pos], by linarith [hξ.2]⟩
-    rw [hss] at e
-    nlinarith [mul_pos hp1 hp2]
-  have hd : 0 < p.potentialDeriv ξ := by
-    have hb : p.toSM.b = p.A := rfl
-    have hPm : p.toSM.Pm = p.Pref - p.c0 := rfl
-    unfold potentialDeriv
-    rw [hb, hPm]
-    have : p.Pref - p.c0 = p.A * s := by rw [hs]; field_simp
-    rw [this]
-    nlinarith
-  rw [hslope] at hd
-  have := (div_pos_iff_of_pos_right (by linarith)).mp hd
-  linarith
-
-/-- **The barrier is positive**: `U(π − arcsin s) − U(arcsin s) > 0` for `c₀ ≤ P_ref < c₀ + A`
-(`potential_lt_potential` at the saddle angle). -/
-@[tmio M, powerlib_domain] theorem potential_barrier_pos (h0 : p.c0 ≤ p.Pref)
-    (h1 : p.Pref < p.c0 + p.A) :
-    0 < p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) := by
-  have hA := p.A_pos
-  have hs1 : (p.Pref - p.c0) / p.A < 1 := by rw [div_lt_one hA]; linarith
-  have ha1 : Real.arcsin ((p.Pref - p.c0) / p.A) < π / 2 := Real.arcsin_lt_pi_div_two.mpr hs1
-  exact sub_pos.mpr (p.potential_lt_potential h0 h1 (by linarith) le_rfl)
-
 /-- The swing energy is continuous. -/
 @[tmio M, powerlib_domain] theorem continuous_swingEnergy : Continuous p.swingEnergy := by
   unfold swingEnergy potential
@@ -232,7 +185,7 @@ to the saddle crosses the level). -/
         p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) / σP ^ 2))) := by
   set ΔU := p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
     p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) with hΔU
-  have hΔU0 : 0 < ΔU := p.potential_barrier_pos h0 h1
+  have hΔU0 : 0 < ΔU := p.escBarrier_pos h0 h1
   have hlow : Tendsto (fun η : ℝ => ENNReal.ofReal (2 * p.D * (ΔU - η) / σP ^ 2)) (𝓝[>] 0)
       (𝓝 (ENNReal.ofReal (2 * p.D * ΔU / σP ^ 2))) := by
     refine ENNReal.tendsto_ofReal ?_

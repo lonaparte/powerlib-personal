@@ -64,7 +64,7 @@ Results.
   `ζ > ½` reversed), `ito_gridRef_pos_of_cos_pos` (positive on the node side).
 * `strat_eq_zero`: the Stratonovich drift correction of the merged noise (all channels, both
   damping references, state-dependent voltage rows) vanishes: the Itô and Stratonovich drifts
-  coincide.
+  coincide (`Stochastic.SPH.stratCorrection_comp_coord`).
 * `fdt_iff`: `h hᵀ = 2 T R` at every state iff `ε = 0`, `σ_d² = σ_q²` and
   `σ_P² + k² σ_q² = 2 D T`: the set-point channel (`GFL.Noise.classA_torque_fdt`) and the
   isotropic voltage channel (`T = k² σ_v²/(2D)`) are exactly fluctuation–dissipation, the
@@ -372,25 +372,10 @@ only, while the angle row of those columns is zero. -/
 @[tmio M, powerlib_domain] theorem strat_eq_zero (κ : ℝ) (σ : Fin 4 → ℝ) (x : State 2) :
     stratCorrection (p.diffusion κ σ (x 0))
       (fun k j l => fderiv ℝ (fun y : State 2 => p.diffusion κ σ (y 0) k j) x
-        (EuclideanSpace.single l 1)) = 0 := by
-  have hd : ∀ k j, Differentiable ℝ (fun t => p.diffusion κ σ t k j) := by
-    intro k j
-    fin_cases k <;> fin_cases j <;>
-      simp [diffusion_apply, noiseMatrix] <;> fun_prop
-  have hf : ∀ k j (v : State 2), fderiv ℝ (fun y : State 2 => p.diffusion κ σ (y 0) k j) x v =
-      deriv (fun t => p.diffusion κ σ t k j) (x 0) * v 0 := by
-    intro k j v
-    have h := ((hd k j (x 0)).hasDerivAt).comp_hasFDerivAt x
-      ((PiLp.proj 2 (fun _ : Fin 2 => ℝ) (0 : Fin 2) : State 2 →L[ℝ] ℝ).hasFDerivAt (x := x))
-    have h' : HasFDerivAt (fun y : State 2 => p.diffusion κ σ (y 0) k j)
-        (deriv (fun t => p.diffusion κ σ t k j) (x 0) •
-          (PiLp.proj 2 (fun _ : Fin 2 => ℝ) (0 : Fin 2) : State 2 →L[ℝ] ℝ)) x := h
-    rw [h'.fderiv]
-    simp [mul_comm]
-  funext k
-  simp only [stratCorrection, Pi.zero_apply, hf]
-  simp [Fin.sum_univ_four]
-  fin_cases k <;> simp [diffusion_apply, noiseMatrix]
+        (EuclideanSpace.single l 1)) = 0 :=
+  stratCorrection_comp_coord (fun t => p.diffusion κ σ t) 0
+    (fun k j => by fin_cases k <;> fin_cases j <;> simp [diffusion_apply, noiseMatrix] <;> fun_prop)
+    (fun t k j => by fin_cases k <;> fin_cases j <;> simp [diffusion_apply, noiseMatrix]) x
 
 /-! ## Fluctuation–dissipation -/
 

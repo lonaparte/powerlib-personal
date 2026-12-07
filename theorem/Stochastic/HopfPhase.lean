@@ -33,7 +33,7 @@ Results.
 * `radProj`, `tanProj`, `radNoise`, `tanNoise`; `radNoise_eq`, `tanNoise_eq` — closed forms in the
   increments of the noise.
 * `tan_jac_cycle`, `rad_jac_cycle` — the rows of `f'(x₀(t))` in the co-rotating frame (the
-  component form of `NoisyHopf.tr110_corotating_jac`).
+  component form of `NoisyHopf.corotating_jac_cycle` for (3-26): `diag(−2γ, 0)`).
 * `variational_frame` — **pathwise decomposition**: `tanProj ζ = tanNoise` and
   `radProj ζ = lagSDESol (2γ) 0 1 0 radNoise` on `[0, T]` (`OUSDE.lagSDESol`: the OU response of
   rate `2γ`).
@@ -342,13 +342,13 @@ radial component is the Ornstein–Uhlenbeck response of rate `2γ` to the rotat
   have hXc : Continuous X := by
     have hcorr : Continuous fun s => (0 : ℝ) - 1 * (radNoise ωh w s - radNoise ωh w 0) :=
       continuous_const.sub (continuous_const.mul (hRN.sub continuous_const))
-    have h : X = fun t => LagLimit.lagSol (2 * γ) 0
+    have h : X = fun t => Dynamics.lagFilter (2 * γ) 0
         (fun s => (0 : ℝ) - 1 * (radNoise ωh w s - radNoise ωh w 0)) t +
         1 * (radNoise ωh w t - radNoise ωh w 0) :=
       funext (lagSDESol_eq (2 * γ) 0 1 continuous_const hRN)
     rw [h]
     exact (continuous_iff_continuousAt.2 fun t =>
-      (LagLimit.lagSol_hasDerivAt (2 * γ) 0 hcorr t).continuousAt).add
+      (Dynamics.hasDerivAt_lagFilter (ω := 2 * γ) (z₀ := 0) hcorr t).continuousAt).add
       (continuous_const.mul (hRN.sub continuous_const))
   have hdiff : Continuous fun r => radProj ωh ζ r - X r := hrc.sub hXc
   have hD : ∀ t, HasDerivAt (fun t => ∫ r in (0 : ℝ)..t, (radProj ωh ζ r - X r))
@@ -372,7 +372,8 @@ radial component is the Ornstein–Uhlenbeck response of rate `2γ` to the rotat
 
 @[tmio T, powerlib_foundation] private theorem abs_rot_comb_le (a b : ℝ) (v : State 2) :
     |a * v 0 + b * v 1| ≤ √(a ^ 2 + b ^ 2) * ‖v‖ := by
-  rw [← Real.sqrt_sq (abs_nonneg _), ← Real.sqrt_sq (norm_nonneg v), ← Real.sqrt_mul (by positivity)]
+  rw [← Real.sqrt_sq (abs_nonneg _), ← Real.sqrt_sq (norm_nonneg v),
+    ← Real.sqrt_mul (by positivity)]
   refine Real.sqrt_le_sqrt ?_
   rw [sq_abs, norm_sq_eq]
   nlinarith [sq_nonneg (a * v 1 - b * v 0)]
@@ -656,7 +657,7 @@ Brownian motion, `Cov(q(t), q(s)) = min(t, s)`, and the two are uncorrelated. Wi
   · rw [hrad t htI, htan s hsI]
     have hk : ContDiff ℝ 1 fun r => Real.exp (-(2 * γ) * (t - r)) := by fun_prop
     have hI := memLp_wienerIntegral (hc' 0) (hm' 0) (hL2' 0) ht (sqMoment_le hQ' 0 t) _ hk
-    have hlag0 : LagLimit.lagSol (2 * γ) 0 (fun _ => 0) t = 0 := by simp [LagLimit.lagSol]
+    have hlag0 : Dynamics.lagFilter (2 * γ) 0 (fun _ => 0) t = 0 := by simp [Dynamics.lagFilter]
     simp only [lagSDESol, hlag0, zero_add, one_mul]
     rw [covariance_eq_sub hI (hL2' 1 s),
       integral_wienerIntegral (hc' 0) (hm' 0) (hL2' 0) ht (sqMoment_le hQ' 0 t) (hmean' 0) hk,

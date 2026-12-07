@@ -23,11 +23,14 @@ takes both signs and vanishes on a conic.
   `U₁`, `U₂`, `U₃` (trigonometric polynomials of degree `≤ 8`, `cexP1`, `cexP2`, `cexP3`) verify
   the averaging recursion of `TwoStateThird.avg_of_prim`, with `Λ₁ = [[−1/2, −1/2], [−1/2, −1/2]]`
   and `Λ₂`, `Λ₃` affine in `(b, d)` (`cexL2`, `cexL3`).
-* The verdicts: `two_state_family` (`λ₁ = −1/2`, `g = −j`: the boundary `|λ₁| = |g/2|`;
-  `Δ = π mixedDet(Λ₁, Λ₂) = 0`; `Δ₃ = π²(det Λ₂ + mixedDet(Λ₁, Λ₃))` in closed form, through
-  `TwoStateThird.two_state_boundary_avg`); `two_state_counterexample` (`b = −2`, `d = −3/2`:
-  `Δ₃ = −(3941/11520) π² < 0`); `two_state_degenerate` (`b = −5563/4752`, `d = −5563/6336`:
-  `Δ₃ = 0`); `two_state_duffing` (`d = 0`, every `b`: `Δ₃ > 0`).
+* The decisive quantities: `two_state_family` (`λ₁ = −1/2`, `g = −j`: the boundary
+  `|λ₁| = |g/2|`; `Δ = π mixedDet(Λ₁, Λ₂) = 0`; `Δ₃ = π²(det Λ₂ + mixedDet(Λ₁, Λ₃)) =
+  cexDelta3 b d` in closed form, through `TwoStateThird.two_state_boundary_avg`). The three
+  instances, with their Floquet verdicts, are
+  `TwoStateCounterexampleOrbit.two_state_counterexample_unstable` (`b = −2`, `d = −3/2`:
+  `Δ₃ = −(3941/11520) π² < 0`), `TwoStateConicAllOrders.two_state_degenerate_all_orders`
+  (`b = −5563/4752`, `d = −5563/6336`: `Δ₃ = 0`) and
+  `TwoStateCounterexampleOrbit.two_state_duffing_stable` (`d = 0`, every `b`: `Δ₃ > 0`).
 
 Scope.
 * One explicit two-parameter family of normalized forced oscillators (two states, no stable
@@ -60,14 +63,11 @@ two states; the forced Duffing oscillator has `Δ₃ > 0` on both branches of `�
 *Nonlinear Oscillations*, Ch. 5).
 
 Results.
-* `rot_eq` — the rotation in entries.
 * `cexY1`, `cexY2`, `cexY3`, `cexA1`, `cexA2`, `cexA3`, `cexF`, `cexG`, `cexH`, `cexP1`, `cexP2`,
   `cexP3`, `cexL1`, `cexL2`, `cexL3`, `cexA0'`, `cexA1c`, `cexR2`, `cexR3` — the data.
 * `cex_responses`, `cex_primitives`, `cex_averages` — the forced responses and the averaged
   matrices.
-* `two_state_family` — `Δ = 0` and `Δ₃` in closed form on the family.
-* `two_state_counterexample`, `two_state_degenerate`, `two_state_duffing` — `Δ₃ < 0`, `Δ₃ = 0`,
-  `Δ₃ > 0`.
+* `cexDelta3`, `two_state_family` — `Δ = 0` and `Δ₃` in closed form on the family.
 
 Corrections.
 * `Δ₃ > 0` is not a property of every two-state forced system on `Δ = 0`: it holds for the forced
@@ -124,11 +124,6 @@ open BlockAveraging (physLeft physRight)
   have h := hasDerivAt_mat2 h00 h01 h10 h11
   rw [← Matrix.eta_fin_two D] at h
   exact h.congr_of_eventuallyEq (Eventually.of_forall fun s => Matrix.eta_fin_two (P s))
-
-/-- The rotation in entries: `R(θ) = [[cos θ, −sin θ], [sin θ, cos θ]]`. -/
-@[tmio T, powerlib_foundation] theorem rot_eq (θ : ℝ) :
-    rot θ = !![Real.cos θ, -Real.sin θ; Real.sin θ, Real.cos θ] := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [rot, Transform.J]
 
 /-! ## The forced responses and the rotating-frame data -/
 
@@ -364,7 +359,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
   refine ((((((Real.hasDerivAt_cos t).pow 4).const_mul (1 : ℝ)).add (((Real.hasDerivAt_cos t).pow
       2).const_mul (-1 : ℝ))).add ((((Real.hasDerivAt_cos t).pow 1).mul ((Real.hasDerivAt_sin
       t).pow 1)).const_mul (1 / 2 : ℝ)))).congr_deriv ?_
-  (simp [cexF, cexA1, cexY1, cexL1, rot_eq, Matrix.mul_apply, Fin.sum_univ_two,
+  (simp [cexF, cexA1, cexY1, cexL1, rot, Matrix.mul_apply, Fin.sum_univ_two,
       -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination (((1 / 2 : ℝ)) * Real.sin_sq_add_cos_sq t)
@@ -377,7 +372,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
       : ℝ)).add (((Real.hasDerivAt_cos t).pow 2).const_mul (1 / 2 : ℝ))).add
       ((((Real.hasDerivAt_cos t).pow 1).mul ((Real.hasDerivAt_sin t).pow 1)).const_mul (3 / 2 :
       ℝ))).add (hasDerivAt_const t (-1 / 2 : ℝ)))).congr_deriv ?_
-  (simp [cexF, cexA1, cexY1, cexL1, rot_eq, Matrix.mul_apply, Fin.sum_univ_two,
+  (simp [cexF, cexA1, cexY1, cexL1, rot, Matrix.mul_apply, Fin.sum_univ_two,
       -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination (((-1 : ℝ) * Real.cos t ^ 2 + (1 / 2 : ℝ)) * Real.sin_sq_add_cos_sq t)
@@ -390,7 +385,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
       : ℝ)).add (((Real.hasDerivAt_cos t).pow 2).const_mul (1 / 2 : ℝ))).add
       ((((Real.hasDerivAt_cos t).pow 1).mul ((Real.hasDerivAt_sin t).pow 1)).const_mul (-1 / 2 :
       ℝ))).add (hasDerivAt_const t (-1 / 2 : ℝ)))).congr_deriv ?_
-  (simp [cexF, cexA1, cexY1, cexL1, rot_eq, Matrix.mul_apply, Fin.sum_univ_two,
+  (simp [cexF, cexA1, cexY1, cexL1, rot, Matrix.mul_apply, Fin.sum_univ_two,
       -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination (((3 : ℝ) * Real.cos t ^ 2 + (1 / 2 : ℝ)) * Real.sin_sq_add_cos_sq t)
@@ -402,7 +397,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
   refine ((((((Real.hasDerivAt_cos t).pow 4).const_mul (-1 : ℝ)).add (((Real.hasDerivAt_cos
       t).pow 2).const_mul (1 : ℝ))).add ((((Real.hasDerivAt_cos t).pow 1).mul
       ((Real.hasDerivAt_sin t).pow 1)).const_mul (-1 / 2 : ℝ)))).congr_deriv ?_
-  (simp [cexF, cexA1, cexY1, cexL1, rot_eq, Matrix.mul_apply, Fin.sum_univ_two,
+  (simp [cexF, cexA1, cexY1, cexL1, rot, Matrix.mul_apply, Fin.sum_univ_two,
       -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination (((1 / 2 : ℝ)) * Real.sin_sq_add_cos_sq t)
@@ -419,7 +414,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
       * b + (-4 : ℝ) * d + (-8 / 15 : ℝ)))).add ((((Real.hasDerivAt_cos t).pow 1).mul
       ((Real.hasDerivAt_sin t).pow 1)).const_mul (-1 / 6 : ℝ))).add (hasDerivAt_const t ((1 / 2 :
       ℝ) * b + (-2 / 3 : ℝ) * d + (-19 / 360 : ℝ))))).congr_deriv ?_
-  (simp [cexF, cexG, cexA1, cexA2, cexY1, cexY2, cexP1, cexL1, cexL2, rot_eq, Matrix.mul_apply,
+  (simp [cexF, cexG, cexA1, cexA2, cexY1, cexY2, cexP1, cexL1, cexL2, rot, Matrix.mul_apply,
       Fin.sum_univ_two, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination (((4 : ℝ) * (Real.cos t ^ 5 * Real.sin t ^ 1) + ((32 : ℝ) * d) *
@@ -441,7 +436,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
       ((((Real.hasDerivAt_cos t).pow 1).mul ((Real.hasDerivAt_sin t).pow 1)).const_mul ((9 / 4 :
       ℝ) * b + (1 : ℝ) * d + (-149 / 240 : ℝ)))).add (hasDerivAt_const t (-2 / 3 :
       ℝ)))).congr_deriv ?_
-  (simp [cexF, cexG, cexA1, cexA2, cexY1, cexY2, cexP1, cexL1, cexL2, rot_eq, Matrix.mul_apply,
+  (simp [cexF, cexG, cexA1, cexA2, cexY1, cexY2, cexP1, cexL1, cexL2, rot, Matrix.mul_apply,
       Fin.sum_univ_two, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination ((((2 : ℝ) * b + (16 / 3 : ℝ) * d + (19 / 45 : ℝ)) * Real.cos t ^ 4 + (1
@@ -467,7 +462,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
       ((((Real.hasDerivAt_cos t).pow 1).mul ((Real.hasDerivAt_sin t).pow 1)).const_mul ((3 / 4 :
       ℝ) * b + (-1 : ℝ) * d + (-5 / 16 : ℝ)))).add (hasDerivAt_const t (2 / 3 : ℝ)))).congr_deriv
       ?_
-  (simp [cexF, cexG, cexA1, cexA2, cexY1, cexY2, cexP1, cexL1, cexL2, rot_eq, Matrix.mul_apply,
+  (simp [cexF, cexG, cexA1, cexA2, cexY1, cexY2, cexP1, cexL1, cexL2, rot, Matrix.mul_apply,
       Fin.sum_univ_two, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination (((4 : ℝ) * Real.cos t ^ 6 + ((-10 : ℝ) * b + (16 / 3 : ℝ) * d + (-19 /
@@ -488,7 +483,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
       b + (-7 / 15 : ℝ)))).add ((((Real.hasDerivAt_cos t).pow 1).mul ((Real.hasDerivAt_sin t).pow
       1)).const_mul (-1 / 3 : ℝ))).add (hasDerivAt_const t ((-1 / 2 : ℝ) * b + (2 / 3 : ℝ) * d +
       (109 / 360 : ℝ))))).congr_deriv ?_
-  (simp [cexF, cexG, cexA1, cexA2, cexY1, cexY2, cexP1, cexL1, cexL2, rot_eq, Matrix.mul_apply,
+  (simp [cexF, cexG, cexA1, cexA2, cexY1, cexY2, cexP1, cexL1, cexL2, rot, Matrix.mul_apply,
       Fin.sum_univ_two, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination (((1 : ℝ) * Real.cos t ^ 4 + ((-16 : ℝ) * d) * (Real.cos t ^ 3 *
@@ -513,7 +508,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
       ((Real.hasDerivAt_sin t).pow 1)).const_mul ((-5 / 4 : ℝ) * b + (7 / 3 : ℝ) * d + (1277 /
       720 : ℝ)))).add (hasDerivAt_const t ((-14 / 15 : ℝ) * d)))).congr_deriv ?_
   (simp [cexF, cexG, cexH, cexA1, cexA2, cexA3, cexY1, cexY2, cexY3, cexP1, cexP2, cexL1, cexL2,
-      cexL3, rot_eq, Matrix.mul_apply, Fin.sum_univ_two, -Real.sin_sq_add_cos_sq,
+      cexL3, rot, Matrix.mul_apply, Fin.sum_univ_two, -Real.sin_sq_add_cos_sq,
       -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination ((((-20 : ℝ) * b + (-64 / 3 : ℝ) * d + (-20 / 9 : ℝ)) * (Real.cos t ^ 7
@@ -555,7 +550,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
       (hasDerivAt_const t ((-5 / 12 : ℝ) * b + (-10 / 9 : ℝ) * d + (127 / 3600 :
       ℝ))))).congr_deriv ?_
   (simp [cexF, cexG, cexH, cexA1, cexA2, cexA3, cexY1, cexY2, cexY3, cexP1, cexP2, cexL1, cexL2,
-      cexL3, rot_eq, Matrix.mul_apply, Fin.sum_univ_two, -Real.sin_sq_add_cos_sq,
+      cexL3, rot, Matrix.mul_apply, Fin.sum_univ_two, -Real.sin_sq_add_cos_sq,
       -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination ((((-16 : ℝ) * d) * (Real.cos t ^ 6 * Real.sin t ^ 2) + ((-51 / 35 : ℝ)
@@ -598,7 +593,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
       (hasDerivAt_const t ((-5 / 12 : ℝ) * b + (-10 / 9 : ℝ) * d + (127 / 3600 :
       ℝ))))).congr_deriv ?_
   (simp [cexF, cexG, cexH, cexA1, cexA2, cexA3, cexY1, cexY2, cexY3, cexP1, cexP2, cexL1, cexL2,
-      cexL3, rot_eq, Matrix.mul_apply, Fin.sum_univ_two, -Real.sin_sq_add_cos_sq,
+      cexL3, rot, Matrix.mul_apply, Fin.sum_univ_two, -Real.sin_sq_add_cos_sq,
       -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination ((((-20 : ℝ) * b + (-64 / 3 : ℝ) * d + (-20 / 9 : ℝ)) * Real.cos t ^ 8 +
@@ -634,7 +629,7 @@ def cexH (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := rot (-t) * cexA3 b d t * 
       ((Real.hasDerivAt_sin t).pow 1)).const_mul ((1 / 4 : ℝ) * b + (-1 / 3 : ℝ) * d + (-109 /
       720 : ℝ)))).add (hasDerivAt_const t ((-14 / 15 : ℝ) * d)))).congr_deriv ?_
   (simp [cexF, cexG, cexH, cexA1, cexA2, cexA3, cexY1, cexY2, cexY3, cexP1, cexP2, cexL1, cexL2,
-      cexL3, rot_eq, Matrix.mul_apply, Fin.sum_univ_two, -Real.sin_sq_add_cos_sq,
+      cexL3, rot, Matrix.mul_apply, Fin.sum_univ_two, -Real.sin_sq_add_cos_sq,
       -Real.cos_sq_add_sin_sq]) <;>
   first
     | linear_combination ((((-16 : ℝ) * d) * (Real.cos t ^ 7 * Real.sin t ^ 1) + ((-4 : ℝ) * b +
@@ -690,10 +685,7 @@ the averaging recursion of the rotating-frame data with the averaged matrices
 @[tmio T, powerlib_foundation] private theorem cex_continuous (b d : ℝ) :
     Continuous cexF ∧ Continuous (cexG b d) ∧ Continuous (cexH b d) ∧ Continuous cexP1 ∧
       Continuous (cexP2 b d) ∧ Continuous (cexA2 b d) ∧ Continuous (cexA3 b d) := by
-  have hr : Continuous (fun t : ℝ => rot t) := by
-    simp only [rot_eq]
-    exact continuous_mat2 Real.continuous_cos Real.continuous_sin.neg Real.continuous_sin
-      Real.continuous_cos
+  have hr : Continuous (fun t : ℝ => rot t) := Transform.continuous_rot
   have hr' : Continuous (fun t : ℝ => rot (-t)) := hr.comp continuous_neg
   have a0 : Continuous fun t => cexY1 t 0 := by
     simp only [cexY1, Matrix.cons_val_zero]; fun_prop
@@ -808,13 +800,22 @@ def cexR3 (b d t : ℝ) : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ := from
       RemainderSecond.psi_conj_toBlocks₁₁, h2, cexH]
     simp [cexR3]
 
+/-- The decisive third-order quantity of the family,
+`Δ₃(b, d) = π²(5563 − 1728b + 8640d + 6480b² − 17280bd + 11520d²)/11520` (`two_state_family`);
+it takes both signs (`b = −2`, `d = −3/2`: `−(3941/11520)π²`; `d = 0`: positive for every `b`)
+and vanishes on a conic (e.g. `b = −5563/4752`, `d = −5563/6336`). -/
+def cexDelta3 (b d : ℝ) : ℝ :=
+  Real.pi ^ 2 * (5563 - 1728 * b + 8640 * d + 6480 * b ^ 2 - 17280 * b * d + 11520 * d ^ 2) /
+    11520
+
 /-- **The family `ẍ + x + x² + β x³ − δ x ẋ² = 3ε cos 2t − ε ẋ` on the branch of zero
 detuning.** In the modal coordinates `z = (x, −ẋ)` the cubic is `C(z, z, z) = (0, b z₁³ − d z₁
     z₂²)`
 with `b = β`, `d = δ` (`ω = 2`, `T = π`, `σ = 1/2`, `V̂ = 3`: `|λ₁| = |g/2|`); with the forced
 responses of `cex_responses` and the variational data `A₁ = A₀' + 2Q(y₁, ·)`, `A₂ = cexR2 b d`,
 `A₃ = cexR3 b d`, for all `b`, `d`: `λ₁ = −1/2`, `g = −j`, `Δ = orbitMixed … = 0` and
-`Δ₃ = physThird … = π² (5563 − 1728b + 8640d + 6480b² − 17280bd + 11520d²)/11520`, an indefinite
+`Δ₃ = physThird … = cexDelta3 b d = π² (5563 − 1728b + 8640d + 6480b² − 17280bd + 11520d²)/11520`,
+an indefinite
 quadratic form in `(1, b, d)` (the closed form `π²σ⁴(5563a⁴ − 1728a²b + …)/(720a⁴)` at `a = 1`,
 `σ = 1/2`). -/
 @[tmio T, powerlib_foundation] theorem two_state_family (b d : ℝ) :
@@ -825,9 +826,7 @@ quadratic form in `(1, b, d)` (the closed form `π²σ⁴(5563a⁴ − 1728a²b 
     ForcedOrbitSecond.orbitMixed (1 : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) 1
       (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c (cexR2 b d) = 0 ∧
     RemainderThird.physThird (1 : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) 1
-      (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c (cexR2 b d) (cexR3 b d) =
-      Real.pi ^ 2 * (5563 - 1728 * b + 8640 * d + 6480 * b ^ 2 - 17280 * b * d + 11520 * d ^ 2) /
-        11520 := by
+      (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c (cexR2 b d) (cexR3 b d) = cexDelta3 b d := by
   obtain ⟨hlam, hg⟩ := cex_lambda
   obtain ⟨hFe, hGe, hHe⟩ := cex_blk b d
   obtain ⟨-, -, -, -, -, cA2, cA3⟩ := cex_continuous b d
@@ -883,54 +882,9 @@ quadratic form in `(1, b, d)` (the closed form `π²σ⁴(5563a⁴ − 1728a²b 
     simp [cexL1, cexL2, mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two] <;>
       ring
   · rw [RemainderThird.physThird, hT, b2 hmix, l1, l2, l3]
-    simp only [cexL1, cexL2, cexL3, Matrix.det_fin_two, mixedDet, Matrix.trace_fin_two,
+    simp only [cexDelta3, cexL1, cexL2, cexL3, Matrix.det_fin_two, mixedDet, Matrix.trace_fin_two,
       Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.head_cons, Matrix.empty_val', Matrix.cons_val_fin_one]
     ring
-
-
-/-- **A two-state forced orbit with `Δ = 0` and `Δ₃ < 0`.** For
-`ẍ + x + x² − 2x³ + (3/2) x ẋ² = 3ε cos 2t − ε ẋ` (`b = −2`, `d = −3/2` in `two_state_family`):
-`λ₁ = −1/2`, `g = −j` (the first-order boundary), `Δ = 0` and `Δ₃ = −(3941/11520) π² < 0`:
-`Δ₃ > 0` does not hold for every two-state forced system on `Δ = 0`. -/
-@[tmio T, powerlib_foundation] theorem two_state_counterexample :
-    ForcedOrbitSecond.orbitMixed (1 : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) 1
-      (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c (cexR2 (-2) (-3 / 2)) = 0 ∧
-    RemainderThird.physThird (1 : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) 1
-      (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c (cexR2 (-2) (-3 / 2)) (cexR3 (-2) (-3 / 2)) =
-      -(3941 / 11520) * Real.pi ^ 2 := by
-  obtain ⟨-, -, h1, h2⟩ := two_state_family (-2) (-3 / 2)
-  exact ⟨h1, by rw [h2]; ring⟩
-
-/-- **The degenerate point `Δ = Δ₃ = 0`.** For `b = −5563/4752`, `d = −5563/6336` (on the line
-`d = 3b/4`, where `Δ₃ ∝ 5563 + 4752b`): `Δ = 0` and `Δ₃ = 0`; the third-order theorems do not
-decide. -/
-@[tmio T, powerlib_foundation] theorem two_state_degenerate :
-    ForcedOrbitSecond.orbitMixed (1 : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) 1
-      (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c (cexR2 (-5563 / 4752) (-5563 / 6336)) = 0 ∧
-    RemainderThird.physThird (1 : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) 1
-      (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c (cexR2 (-5563 / 4752) (-5563 / 6336))
-      (cexR3 (-5563 / 4752) (-5563 / 6336)) = 0 := by
-  obtain ⟨-, -, h1, h2⟩ := two_state_family (-5563 / 4752) (-5563 / 6336)
-  exact ⟨h1, by rw [h2]; ring⟩
-
-/-- **The Duffing control.** Without the `x ẋ²` term (`d = 0`, any cubic stiffness `b`):
-`Δ = 0` and `Δ₃ = π²(6480b² − 1728b + 5563)/11520 > 0` (negative discriminant) — the forced
-Duffing oscillator on this branch has a stable forced orbit at third order. -/
-@[tmio T, powerlib_foundation] theorem two_state_duffing (b : ℝ) :
-    ForcedOrbitSecond.orbitMixed (1 : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) 1
-      (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c (cexR2 b 0) = 0 ∧
-    0 < RemainderThird.physThird (1 : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) 1
-      (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c (cexR2 b 0) (cexR3 b 0) := by
-  obtain ⟨-, -, h1, h2⟩ := two_state_family b 0
-  refine ⟨h1, ?_⟩
-  rw [h2]
-  have hp : 0 < 5563 - 1728 * b + 6480 * b ^ 2 := by nlinarith [sq_nonneg (b - 2 / 15)]
-  have hπ : 0 < Real.pi ^ 2 := by positivity
-  have e : 5563 - 1728 * b + 8640 * 0 + 6480 * b ^ 2 - 17280 * b * 0 + 11520 * (0 : ℝ) ^ 2 =
-      5563 - 1728 * b + 6480 * b ^ 2 := by ring
-  rw [e]
-  positivity
-
 
 end powerlib.ParametricResonance.TwoStateCounterexample

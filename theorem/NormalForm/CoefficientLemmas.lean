@@ -1,4 +1,5 @@
 import theorem.NormalForm.LyapunovCoefficient
+import theorem.Modal.RealForm
 
 /-! # Auxiliary laws for the fold and Lyapunov coefficients of explicit fields (foundation)
 
@@ -27,7 +28,8 @@ Results.
   second and third derivatives of `(c − a t)²`, `c cos t`, `c sin t`.
 * `transpose_mulVec_conj_div`: for a real matrix `A`, if `Aᵀ y = ν y` then
   `Aᵀ (ȳ/z) = ν̄ (ȳ/z)` (the conjugate of a left eigenvector, rescaled, is a left eigenvector for
-  the conjugate eigenvalue).
+  the conjugate eigenvalue; `Modal.mulVec_conj_of_eigvec`, `theorem/Modal/RealForm.lean`, for
+  `Aᵀ`).
 * `re_neg_of_eval_X_add_C`: the root of `s + λ` with `λ > 0` lies in the open left half plane.
 -/
 
@@ -100,20 +102,17 @@ of `f` at `x₀`. -/
   exact ⟨e2, e3⟩
 
 /-- **Conjugating a left eigenvector of a real matrix**: if `Aᵀ y = ν y` for a real `A`, then
-`Aᵀ (ȳ/z) = ν̄ (ȳ/z)` for every `z`. -/
+`Aᵀ (ȳ/z) = ν̄ (ȳ/z)` for every `z` (`Modal.mulVec_conj_of_eigvec` for the real matrix `Aᵀ`,
+rescaled). -/
 @[tmio T, powerlib_foundation] theorem transpose_mulVec_conj_div {A : Matrix (Fin n) (Fin n) ℝ}
     {y : Fin n → ℂ} {z ν : ℂ} (h : (Linear.complexify A)ᵀ *ᵥ y = ν • y) :
     (Linear.complexify A)ᵀ *ᵥ (fun j => starRingEnd ℂ (y j) / z) =
       starRingEnd ℂ ν • (fun j => starRingEnd ℂ (y j) / z) := by
-  ext j
-  have hj := congrArg (starRingEnd ℂ) (congrFun h j)
-  simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul, map_sum, map_mul,
-    Matrix.transpose_apply, Linear.complexify, Matrix.map_apply, Complex.coe_algebraMap,
-    Complex.conj_ofReal] at hj ⊢
-  rw [show (∑ i, (A i j : ℂ) * (starRingEnd ℂ (y i) / z)) =
-      (∑ i, (A i j : ℂ) * starRingEnd ℂ (y i)) / z by
-    rw [Finset.sum_div]; exact Finset.sum_congr rfl fun i _ => by ring, hj]
-  ring
+  have hT : (Linear.complexify A)ᵀ = Linear.complexify Aᵀ := Matrix.transpose_map.symm
+  rw [hT] at h ⊢
+  have e : (fun j => starRingEnd ℂ (y j) / z) = z⁻¹ • fun j => starRingEnd ℂ (y j) := by
+    funext j; simp [div_eq_inv_mul]
+  rw [e, Matrix.mulVec_smul, Modal.mulVec_conj_of_eigvec h, smul_comm]
 
 /-- **The root of a linear factor**: a root of `s + λ` with `λ > 0` has negative real part. -/
 @[tmio T, powerlib_foundation] theorem re_neg_of_eval_X_add_C {l : ℝ} (hl : 0 < l) (s : ℂ)

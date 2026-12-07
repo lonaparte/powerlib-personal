@@ -58,7 +58,8 @@ Results.
   `W` with `W(0) = 0`, positive arbitrarily close to `0`, satisfies
   `DW(v)(Lv + N(v, v)) ≥ γ ‖v‖^{m+2}` and `‖DW(v)‖ ≤ C ‖v‖^m` where it is positive near `0`,
   then `0` is unstable for `g` (Chetaev with `W ∘ Φ`; seeds through the local inverse of `Φ`).
-* The cut-off `minSq t = (min t 0)²`: `hasDerivAt_minSq`, `contDiff_minSq`.
+* The cut-off `minSq t = (min t 0)²`: `contDiff_minSq` (the reflection of
+  `Dynamics.contDiff_one_sq_max_zero`).
 * **`unstable_of_zhCoeff_mul_pos`** (`ab > 0`), **`unstable_of_zhCoeff_sub_pos`**
   (`a(a − c) > 0`), **`unstable_of_zhCoeff_zero`** (`a = 0`, `bc > 0`), and
   **`unstable_of_zeroHopfDecided`**: `ZeroHopfDecided (zhCoeffA G) (zhCoeffB G) (zhCoeffC G)`
@@ -336,42 +337,14 @@ section ZeroHopfChetaev
 /-- The cut-off `t ↦ (min t 0)²`: `t²` for `t ≤ 0`, zero for `t ≥ 0`. -/
 def minSq (t : ℝ) : ℝ := min t 0 ^ 2
 
-@[tmio T, powerlib_foundation] theorem hasDerivAt_minSq (t : ℝ) :
-    HasDerivAt minSq (2 * min t 0) t := by
-  rcases lt_trichotomy t 0 with ht | ht | ht
-  · have hev : minSq =ᶠ[𝓝 t] fun s => s ^ 2 := by
-      filter_upwards [Iio_mem_nhds ht] with s hs
-      simp [minSq, min_eq_left (Set.mem_Iio.mp hs).le]
-    rw [min_eq_left ht.le]
-    have h := hasDerivAt_pow 2 t
-    simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one] at h
-    exact h.congr_of_eventuallyEq hev
-  · subst ht
-    rw [min_self, mul_zero, hasDerivAt_iff_isLittleO_nhds_zero]
-    have hb : (fun h : ℝ => minSq (0 + h) - minSq 0 - h • (0 : ℝ)) =O[𝓝 0]
-        fun h : ℝ => h ^ 2 := by
-      refine IsBigO.of_bound 1 (Eventually.of_forall fun h => ?_)
-      have hm : min h 0 ^ 2 ≤ h ^ 2 := by
-        rcases le_total h 0 with hh | hh
-        · rw [min_eq_left hh]
-        · rw [min_eq_right hh, zero_pow two_ne_zero]; positivity
-      have e : minSq (0 + h) - minSq 0 - h • (0 : ℝ) = min h 0 ^ 2 := by
-        simp [minSq]
-      rw [e, one_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _),
-        abs_of_nonneg (sq_nonneg _)]
-      exact hm
-    exact hb.trans_isLittleO (isLittleO_pow_id (by norm_num))
-  · have hev : minSq =ᶠ[𝓝 t] fun _ => 0 := by
-      filter_upwards [Ioi_mem_nhds ht] with s hs
-      simp [minSq, min_eq_right (Set.mem_Ioi.mp hs).le]
-    rw [min_eq_right ht.le, mul_zero]
-    exact (hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq hev
-
+/-- `minSq` is `C¹`: `minSq t = (max (−t) 0)²` (`Dynamics.contDiff_one_sq_max_zero`). -/
 @[tmio T, powerlib_foundation] theorem contDiff_minSq : ContDiff ℝ 1 minSq := by
-  refine contDiff_one_iff_deriv.mpr ⟨fun t => (hasDerivAt_minSq t).differentiableAt, ?_⟩
-  have h : deriv minSq = fun t => 2 * min t 0 := funext fun t => (hasDerivAt_minSq t).deriv
+  have h : minSq = (fun s : ℝ => max s 0 ^ 2) ∘ fun t => -t := by
+    funext t
+    simp only [minSq, Function.comp_apply]
+    rw [show max (-t) 0 = -min t 0 by rw [← max_neg_neg, neg_zero], neg_sq]
   rw [h]
-  exact continuous_const.mul (continuous_id.min continuous_const)
+  exact contDiff_one_sq_max_zero.comp contDiff_neg
 
 @[tmio T, powerlib_foundation] private theorem minSq_of_nonpos {t : ℝ} (ht : t ≤ 0) :
     minSq t = t ^ 2 := by

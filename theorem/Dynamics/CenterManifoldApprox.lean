@@ -47,8 +47,9 @@ Results.
   form): a centre manifold as in `exists_centerManifold`, with
   `IsOrder P (invarianceDefect A P f φ) q → IsOrder P (fun u => h u − φ u) q` for every
   admissible candidate `φ`. Combined with
-  `isOrder_invarianceDefect_quadGraph` (`q = 3`) it supplies the hypothesis
-  `hcarr` of `HasQuadraticPart.apply_eq_of_homological`.
+  `isOrder_invarianceDefect_quadGraph` (`q = 3`) it gives the quadratic part `H₀` of the
+  manifold it constructs (for every tangent centre manifold:
+  `hasQuadraticPart_of_invariantGraph`, `theorem/Dynamics/CenterManifoldApproxAny.lean`).
 -/
 
 noncomputable section

@@ -39,8 +39,8 @@ Scope.
 * Not proved here: "`r` Lyapunov stable (not asymptotically) ⇒ `G` Lyapunov stable", which needs
   the asymptotic phase; the transfers proved here are those that decide the normal forms
   (asymptotic stability both ways, instability from `r` to `G`). The remaining directions are
-  `theorem/Map/AsymptoticPhase.lean` (`lyapunovStable_of_reduced`, `lyapunovStable_iff`,
-  `unstable_iff`).
+  `theorem/Map/AsymptoticPhase.lean` (`lyapunovStable_of_reduced`, `lyapunovStable_iff`, and
+  its negation for instability).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Carr, *Applications of Centre Manifold Theory* (1981), Ch. 2 (Theorem 2, the reduction

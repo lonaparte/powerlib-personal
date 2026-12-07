@@ -266,7 +266,8 @@ Static evidence on the model, not a connection conclusion. -/
     rw [hB, hJ]
     ext i
     fin_cases i <;>
-      simp [Model.jac, VSM.jacobian, Model.tangent, Model.chain, hy2, hy3, hc1, hc, hs, habs,
+      simp [Model.jac, VSM.jacobian, Model.tangent, Network.isRateD, Network.isRateQ, Model.chain,
+          hy2, hy3, hc1, hc, hs, habs,
         Network.c0]
     · linear_combination (norm := skip) (-(m.g.E ^ 2 * (m.g.L ^ 2 * m.g.X *
         (3 * m.g.R ^ 2 - m.g.X ^ 2) * (P * (m.g.R ^ 2 + m.g.X ^ 2) - m.g.E ^ 2 * m.g.R) +
@@ -286,7 +287,8 @@ Static evidence on the model, not a connection conclusion. -/
     rw [hB, hJ]
     ext i
     fin_cases i <;>
-      simp [Model.jac, VSM.jacobian, Model.tangent, Model.chain, hy2, hy3, hz2, hz3, hc1, hd, hc,
+      simp [Model.jac, VSM.jacobian, Model.tangent, Network.isRateD, Network.isRateQ, Model.chain,
+          hy2, hy3, hz2, hz3, hc1, hd, hc,
         hs, habs, Network.c0, Network.Dline]
     · linear_combination (norm := skip) (-(4 * m.g.E ^ 2 * m.g.L ^ 3 * m.g.R * m.g.X *
         (m.g.R ^ 2 - m.g.X ^ 2) * (m.g.E ^ 2 * m.g.R - P * (m.g.R ^ 2 + m.g.X ^ 2)) *
@@ -364,7 +366,8 @@ Static evidence on the model, not a connection conclusion. -/
       zero_dotProduct]
   have hnorm : ⟪(WithLp.toLp 2 p : State 4), WithLp.toLp 2 m.chain⟫ = 1 := by
     rw [EuclideanSpace.inner_toLp_toLp, star_trivial]
-    simp [p, dotProduct, Fin.sum_univ_four, Model.chain, Model.tangent, hc, hs, habs]
+    simp [p, dotProduct, Fin.sum_univ_four, Model.chain, Model.tangent, Network.isRateD,
+        Network.isRateQ, hc, hs, habs]
     linear_combination (norm := skip) (m.g.E ^ 2 * m.g.L ^ 2 * m.g.X *
       (3 * m.g.R ^ 2 - m.g.X ^ 2) / (n * (m.g.R ^ 2 + m.g.X ^ 2) ^ 4)) * hk +
       (-1 / (n * (m.g.R ^ 2 + m.g.X ^ 2) ^ 3)) * hnv

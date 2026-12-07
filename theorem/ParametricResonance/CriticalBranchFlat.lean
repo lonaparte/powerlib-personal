@@ -300,7 +300,7 @@ multiplier `−1`. -/
     rw [trace_slowFlowMatrix]; linarith
   rw [← hF11] at hdet htr
   have h := frame_flat_simple hT hM hρ
-    (fun ε _ _ => BlockThirdOrder.monodromy_fullB_frame 0 0 hω As Aq B ε) hdet htr hflat
+    (fun ε _ _ => BlockAveraging.monodromy_fullB_frame 0 0 hω As Aq B ε) hdet htr hflat
   filter_upwards [h] with ε hε
   obtain ⟨hm1, hdich, hss⟩ := hε
   have hmono : Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0 =

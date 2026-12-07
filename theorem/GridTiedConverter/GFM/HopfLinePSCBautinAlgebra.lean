@@ -25,25 +25,6 @@ open powerlib.NormalForm.LyapunovCoefficient
       Matrix.vecHead, Matrix.empty_val', Matrix.cons_val_fin_one]
   ring
 
-/-- The real part of the combination of the projection formula. -/
-@[tmio M, powerlib_domain] theorem pc_re (cr ci dr di y1r y1i y2r y2i y3r y3i e : ℝ)
-    (he : e ≠ 0) (hc : cr ^ 2 + ci ^ 2 ≠ 0) (hd : dr ^ 2 + di ^ 2 ≠ 0) :
-    (((cr : ℂ) + ci * I)⁻¹ * ((y1r : ℂ) + y1i * I) -
-        2 * ((e : ℂ)⁻¹ * (((cr : ℂ) + ci * I)⁻¹ * ((y2r : ℂ) + y2i * I))) +
-        ((dr : ℂ) + di * I)⁻¹ * (((cr : ℂ) + ci * I)⁻¹ * ((y3r : ℂ) + y3i * I))).re =
-      pcZ cr ci dr di y1r y1i y2r y2i y3r y3i e / (e * ((cr ^ 2 + ci ^ 2) * (dr ^ 2 + di ^ 2))) :=
-            by
-  unfold pcZ
-  simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.inv_re, Complex.inv_im,
-      Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-      Complex.I_im, Complex.normSq_apply, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul,
-      sub_zero, zero_add, add_zero, mul_one, neg_zero, zero_div]
-  have hc' : cr * cr + ci * ci ≠ 0 := by rw [← sq, ← sq]; exact hc
-  have hd' : dr * dr + di * di ≠ 0 := by rw [← sq, ← sq]; exact hd
-  have he' : e * e + 0 * 0 ≠ 0 := by simpa using mul_ne_zero he he
-  field_simp
-  ring
-
 @[tmio M, powerlib_domain] theorem pc_final {Z e b σ ω w κ a B : ℝ} (hb : b ≠ 0)
     (hω : ω ≠ 0) (hw : w ≠ 0) (ha : a ≠ 0) (hK1 : a ^ 2 + ω ^ 2 ≠ 0) (he : e = -(a * ω ^ 2))
     (key : Z = 288 * σ ^ 3 * b ^ 2 * ω ^ 6 * (κ ^ 2 + ω ^ 2) * B) :

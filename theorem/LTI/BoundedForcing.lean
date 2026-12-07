@@ -1,6 +1,7 @@
 import theorem.ParametricResonance.ForcedResponse
 import theorem.Modal.Spectral
 import theorem.Averaging.StateSpaceAveraging
+import theorem.Dynamics.LyapunovPerron
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.MeasureTheory.Integral.ExpDecay
@@ -39,10 +40,10 @@ of the sinusoidal responses of the harmonics; restriction to the steady state).
 
 Results.
 * `norm_exp_le_of_isHurwitz` — `‖e^{τA}‖ ≤ K e^{−rτ}` for `τ ≥ 0`. Operator exponential:
-  `exp_smul_add` (the semigroup law, read from the generic `Averaging.exp_add_smul`),
-  `exp_zero_smul`, `exp_smul_mul_neg` (`e^{sA}e^{−sA} = 1`), `exp_smul_apply_comm`
-  (`e^{sA}A = Ae^{sA}`), `hasDerivAt_exp_apply`, `continuous_exp_smul`;
-  `setIntegral_Iic_zero_comp_add` (translation of a half-line integral).
+  `exp_smul_add` (the semigroup law), `exp_zero_smul`, `exp_smul_mul_neg` (`e^{sA}e^{−sA} = 1`),
+  `exp_smul_apply_comm` (`e^{sA}A = Ae^{sA}`): the laws of the linear flow
+  `Dynamics.LyapunovPerron.expFlow` read on `ℝⁿ →L[ℝ] ℝⁿ`; `hasDerivAt_exp_apply`,
+  `continuous_exp_smul`; `setIntegral_Iic_zero_comp_add` (translation of a half-line integral).
 * `boundedResponse` — `x_p(t) = ∫₀^∞ e^{τA} f(t − τ) dτ`; `integrableOn_boundedResponse`
   (the integral converges absolutely), `boundedResponse_eq` (`x_p(t) = e^{tA} ∫_{−∞}^t e^{−sA}
   f(s) ds`), `hasDerivAt_boundedResponse` (it solves `ẋ = A x + f`), `norm_boundedResponse_le`
@@ -55,8 +56,8 @@ Results.
   `norm_forcedOrbit_le` — `‖Re(χ e^{jωt})‖ ≤ (K/r)√n ‖b‖` uniformly in `ω`.
 * `boundedResponse_tsum` — for `f = Σ_m Re(b_m e^{jω_m t})` with `Σ_m ‖b_m‖ < ∞` (in particular
   the Fourier series (2-13) of a periodic input with absolutely summable coefficients,
-  `ω_m = mω₀`), `x_p = Σ_m Re(χ_m e^{jω_m t})`, `χ_m = (jω_mI − A)⁻¹ b_m`;
-  `boundedResponse_sum` — the same for finitely many sinusoids (superposition).
+  `ω_m = mω₀`), `x_p = Σ_m Re(χ_m e^{jω_m t})`, `χ_m = (jω_mI − A)⁻¹ b_m` (finitely many
+  sinusoids are the case of a finite index type, `Summable.of_finite` and `tsum_fintype`).
 * `variation_of_constants`, `three_components` — eq. (2-14): every solution of
   `ẋ = A x + B_e e(t) + b_f f(t)` is `e^{tA}x(0) + ∫₀ᵗ e^{(t−s)A}B_e e(s) ds +
   ∫₀ᵗ e^{(t−s)A} b_f f(s) ds` (transient + ambient + forced); `modal_kernel` — the kernel is
@@ -75,28 +76,27 @@ local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
 
 /-! ## The operator exponential -/
 
-@[tmio T, powerlib_foundation] theorem exp_zero_smul (M : ℝⁿ →L[ℝ] ℝⁿ) : exp ((0 : ℝ) • M) = 1 := by
-  rw [show (0 : ℝ) • M = 0 from zero_smul ℝ M, exp_zero]
+/-- `e^{0·A} = 1` (`Dynamics.LyapunovPerron.expFlow_zero`). -/
+@[tmio T, powerlib_foundation] theorem exp_zero_smul (M : ℝⁿ →L[ℝ] ℝⁿ) : exp ((0 : ℝ) • M) = 1 :=
+  Dynamics.LyapunovPerron.expFlow_zero (A := M)
 
-/-- The semigroup law `e^{(s+u)A} = e^{sA} e^{uA}` on `ℝⁿ →L[ℝ] ℝⁿ`, read from the generic
-`Averaging.exp_add_smul` (stated here with the operator smul so that it can be rewritten). -/
+/-- The semigroup law `e^{(s+u)A} = e^{sA} e^{uA}` on `ℝⁿ →L[ℝ] ℝⁿ`, the law
+`Dynamics.LyapunovPerron.expFlow_add` of the linear flow (stated here with the operator smul so
+that it can be rewritten). -/
 @[tmio T, powerlib_foundation] theorem exp_smul_add (M : ℝⁿ →L[ℝ] ℝⁿ) (s u : ℝ) :
     exp ((s + u) • M) = exp (s • M) * exp (u • M) :=
-  Averaging.exp_add_smul M s u
+  Dynamics.LyapunovPerron.expFlow_add (A := M) s u
 
+/-- `e^{sA} e^{−sA} = 1` (`Dynamics.LyapunovPerron.expFlow_mul_neg`). -/
 @[tmio T, powerlib_foundation] theorem exp_smul_mul_neg (M : ℝⁿ →L[ℝ] ℝⁿ) (s : ℝ) :
-    exp (s • M) * exp ((-s) • M) = 1 := by
-  rw [← exp_smul_add, add_neg_cancel, exp_zero_smul]
+    exp (s • M) * exp ((-s) • M) = 1 :=
+  Dynamics.LyapunovPerron.expFlow_mul_neg (A := M) s
 
-/-- `e^{sA}` commutes with `A`. -/
+/-- `e^{sA}` commutes with `A` (`Dynamics.LyapunovPerron.expFlow_mul_comm`). -/
 @[tmio T, powerlib_foundation] theorem exp_smul_apply_comm (M : ℝⁿ →L[ℝ] ℝⁿ) (s : ℝ) (x : ℝⁿ) :
     exp (s • M) (M x) = M (exp (s • M) x) := by
-  have hc : Commute (s • M) M := by
-    refine ContinuousLinearMap.ext fun y => ?_
-    change (s • M) (M y) = M ((s • M) y)
-    simp only [FunLike.coe_smul, Pi.smul_apply, map_smul]
-  change (exp (s • M) * M) x = (M * exp (s • M)) x
-  rw [hc.exp_left.eq]
+  change (Dynamics.LyapunovPerron.expFlow M s * M) x = (M * Dynamics.LyapunovPerron.expFlow M s) x
+  rw [Dynamics.LyapunovPerron.expFlow_mul_comm]
 
 @[tmio T, powerlib_foundation] theorem hasDerivAt_exp_apply (A : Matrix (Fin n) (Fin n) ℝ) (x : ℝⁿ)
     (t : ℝ) :
@@ -400,15 +400,6 @@ series (2-13) of a periodic input, `ω_m = mω₀`): the steady state of
       ← ContinuousLinearMap.map_tsum _ (hso t)] at h
     exact h
   exact (eq_boundedResponse_of_bounded hA hfc hfB hderiv hyB).symm
-
-/-- Superposition for finitely many sinusoids. -/
-@[tmio T, powerlib_foundation] theorem boundedResponse_sum (hA : IsHurwitz A) {ι : Type*} [Fintype ι]
-    (b : ι → Fin n → ℂ) (ω : ι → ℝ) :
-    boundedResponse A (fun t => ∑ m, forcing (b m) (ω m) t) =
-      fun t => ∑ m, forcedOrbit A (b m) (ω m) t := by
-  have h := boundedResponse_tsum hA b ω (Summable.of_finite)
-  simp only [tsum_fintype] at h
-  exact h
 
 /-! ## The three components (2-14) and the modal kernel -/
 

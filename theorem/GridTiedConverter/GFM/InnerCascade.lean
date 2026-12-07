@@ -190,11 +190,11 @@ root. -/
 /-- The stability condition: the quartic Routh conditions of the monic characteristic
 polynomial. -/
 def Stable (c : InnerCascade) : Prop :=
-  0 < c.a3 ∧ 0 < c.a1 ∧ 0 < c.a0 ∧ c.a1 ^ 2 + c.a3 ^ 2 * c.a0 < c.a3 * c.a2 * c.a1
+  Criteria.QuarticRouth c.a3 c.a2 c.a1 c.a0
 
 /-- The instability condition: a strict violation of the quartic Routh conditions. -/
 def Unstable (c : InnerCascade) : Prop :=
-  c.a3 < 0 ∨ c.a2 < 0 ∨ c.a1 < 0 ∨ c.a0 < 0 ∨ c.a3 * c.a2 * c.a1 < c.a1 ^ 2 + c.a3 ^ 2 * c.a0
+  Criteria.QuarticRouthViolation c.a3 c.a2 c.a1 c.a0
 
 /-- Routh–Hurwitz for the cascade, for every parameter value: the state matrix is Hurwitz iff
 the quartic Routh conditions hold. -/
@@ -217,7 +217,8 @@ right half plane. Static evidence on the model. -/
   have hd : c.L ≠ 0 ∧ c.C ≠ 0 := by
     by_contra hn
     rw [not_and_or, not_not, not_not] at hn
-    rcases hn with hn | hn <;> simp [Unstable, a3, a2, a1, a0, hn] at h
+    rcases hn with hn | hn <;>
+      simp [Unstable, Criteria.QuarticRouthViolation, a3, a2, a1, a0, hn] at h
   obtain ⟨s, hs, hre⟩ := Criteria.exists_quartic_root_re_pos_of_violation h
   exact ⟨s, by rw [det_characteristicMatrix c hd.1 hd.2]; exact hs, hre⟩
 
@@ -268,7 +269,7 @@ C (R + K_pc)(C K_ic + K_pc K_pv)(K_ic K_pv + K_iv K_pc)`. -/
   unfold TMIO.Statement
   rw [(connection_proof% (mem_den_iff_stable c hP))]
   have hCL : 0 < c.C * c.L := mul_pos hC hL
-  unfold Stable a3 a2 a1 a0
+  unfold Stable Criteria.QuarticRouth a3 a2 a1 a0
   simp only [Set.mem_ofPred_eq]
   rw [div_pos_iff_of_pos_right hCL, div_pos_iff_of_pos_right hCL, div_pos_iff_of_pos_right hCL,
     mul_pos_iff_of_pos_left hC]

@@ -167,8 +167,7 @@ identity `G = (D + Mωk)(a + Dωk) − Mω C` excludes `D + M ω k = 0`). -/
   nlinarith [mul_pos (mul_pos hM hω) hC]
 
 /-- **Null vectors at the fold.** If `k a = b c`, then `(k, 0, c)` is a right and
-`(D ω k/M, ω k, b/M)` a left null vector of the droop-loop Jacobian; their product is
-`(D ω k² + b c)/M`. -/
+`(D ω k/M, ω k, b/M)` a left null vector of the droop-loop Jacobian. -/
 @[tmio T, powerlib_foundation] theorem droopJacobian_null {M D ω a b c k : ℝ}
     (h : k * a - b * c = 0) :
     droopJacobian M D ω a b c k *ᵥ ![k, 0, c] = 0 ∧

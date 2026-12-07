@@ -18,12 +18,12 @@ Model boundary.
   `SeriesLink.pw`, `SeriesLink.pw_real`: `Model` extends the shared link submodel `SeriesLink`
   with amplitude `A = m_a`); constant `m_a`, `V`, `X` (the grid-frequency dependence of the
   reactance considered in the single matching report is not in this model).
-* Coordinates `(θ, v_f, v, i_s, i, ī)` with complexified model functions; the Jacobian entries are
-  partial derivatives of the link (`SeriesLink.hasDerivAt_pw_δ`, `hasDerivAt_pw_i`,
-  `hasDerivAt_pw_m`, `hasDerivAt_net_δ`, `hasDerivAt_net_v`, `hasDerivAt_net_i`,
-  `hasDerivAt_net_θg`), and `A₁` is the directional derivative of the Jacobian along the forced
-  response (`SeriesLink.line_pwδ`, `line_pwi`, `line_pwm`, `line_netδ`, `line_netv`); equilibrium
-  `v₀ = v_f0 = 1`, `θ₀ = δ₀`, `θ_g = 0`.
+* Coordinates `(θ, v_f, v, i_s, i, ī)` with complexified model functions; equilibrium
+  `v₀ = v_f0 = 1`, `θ₀ = δ₀`, `θ_g = 0`. `Coeffs.J` of `Model.coeffs` is the derivative of
+  `Model.field` at the equilibrium (`Model.field_line`). The entries of `Coeffs.A1` are those of
+  the directional derivatives of the Jacobian entries along the forced response
+  (`SeriesLink.line_pwδ`, `line_pwi`, `line_pwm`, `line_netδ`, `line_netv`); this part is
+  entrywise, not one theorem about `Model.field`.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §3 (matching core), Table 4 and Table 5 (matching: the Park element
@@ -39,6 +39,9 @@ Results (generic core, `Coeffs`).
   + z_v(H_j(s₁) − H_j(λ)) + z_θ ρ_v(s₂)(H_j(s₂) − H_j(λ)) + H_d(s₁)]`, `z_v = ρ_v(s₁) z_θ`.
 * `pump_kernel_mul` — the same cleared of `D'(λ)`, regrouped as `−P_θθ z_θ + H_d(s₁)` plus the
   kernel.
+
+Results (the model, `Model`).
+* `field_line` — `Coeffs.J` of `coeffs δ₀` is the Jacobian of `field` at the equilibrium.
 
 Results (the model, `Model`, lossless link).
 * The transfers `K_v`, `H_j` are the amplitude transfers of the link (`SeriesLink.tin`,
@@ -333,6 +336,63 @@ def coeffs (δ0 : ℂ) : Coeffs where
   Pi := p.pwi δ0
   Pm := p.pwm δ0
   Pθθ := p.pwδδ δ0 (p.i0 δ0) (p.m0 δ0)
+
+/-- **The Jacobian is the derivative of the field.** At a state with the angle `δ₀`, the DC
+voltage `v = 1` and the equilibrium currents `i₀(δ₀)`, `ī₀(δ₀)` (grid angle `0`, any `v_f`, `i_s`),
+the derivative of `field` along every complex direction `w` is `J w` for `J = (coeffs δ₀).J`
+(the link derivatives `SeriesLink.hasDerivAt_φ`, `SeriesLink.hasDerivAt_φt`). Static evidence on
+the model. -/
+@[tmio M, powerlib_domain] theorem field_line (Ist : ℝ) (δ0 y1 y3 : ℂ) (w : Fin 6 → ℂ) :
+    HasDerivAt (fun t : ℂ => p.field 0 Ist (![δ0, y1, 1, y3, p.i0 δ0, p.m0 δ0] + t • w))
+      ((p.coeffs δ0).J *ᵥ w) 0 := by
+  have hl : ∀ a z : ℂ, HasDerivAt (fun t : ℂ => a + t * z) z 0 := fun a z => by
+    simpa using ((hasDerivAt_id (0 : ℂ)).mul_const z).const_add a
+  have hφ : HasDerivAt (fun t : ℂ => p.φ (δ0 + t * w 0)) (I * p.φ δ0 * w 0) 0 := by
+    have h := (p.hasDerivAt_φ (δ0 + 0 * w 0)).comp (0 : ℂ) (hl δ0 (w 0))
+    simp only [zero_mul, add_zero] at h
+    exact h
+  have hφt : HasDerivAt (fun t : ℂ => p.φt (δ0 + t * w 0)) (-I * p.φt δ0 * w 0) 0 := by
+    have h := (p.hasDerivAt_φt (δ0 + 0 * w 0)).comp (0 : ℂ) (hl δ0 (w 0))
+    simp only [zero_mul, add_zero] at h
+    exact h
+  have hx : ∀ t : ℂ, ![δ0, y1, 1, y3, p.i0 δ0, p.m0 δ0] + t • w =
+      ![δ0 + t * w 0, y1 + t * w 1, 1 + t * w 2, y3 + t * w 3, p.i0 δ0 + t * w 4,
+        p.m0 δ0 + t * w 5] := by
+    intro t; funext i; fin_cases i <;> simp
+  simp only [hx]
+  refine hasDerivAt_pi.2 fun i => ?_
+  fin_cases i
+  · have h := ((hl y1 (w 1)).sub_const 1).const_mul (p.ωb : ℂ)
+    convert h using 1
+    · funext t; simp [field]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_six]
+  · have h := ((hl 1 (w 2)).sub (hl y1 (w 1))).const_mul (p.ωf : ℂ)
+    convert h using 1
+    · funext t; simp [field]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_six]; ring
+  · have h := ((((hl y3 (w 3)).sub ((hl 1 (w 2)).const_mul (p.G : ℂ))).sub
+      ((((hφ.mul (hl (p.m0 δ0) (w 5))).add (hφt.mul (hl (p.i0 δ0) (w 4)))).div_const 2))).div_const
+      (p.C : ℂ))
+    convert h using 1
+    · funext t; simp [field, SeriesLink.pw]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_six, SeriesLink.pwδ,
+        SeriesLink.pwi, SeriesLink.pwm]
+      ring
+  · have h := ((((hl 1 (w 2)).sub_const 1).const_mul (p.kdc : ℂ)).const_sub (Ist : ℂ) |>.sub
+      (hl y3 (w 3))).div_const (p.τ : ℂ)
+    convert h using 1
+    · funext t; simp [field]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_six]; ring
+  · have h := (((hφ.mul (hl 1 (w 2))).sub_const (p.V * exp (0 * I))).sub
+      ((hl (p.i0 δ0) (w 4)).const_mul p.Z)).const_mul (p.an : ℂ)
+    convert h using 1
+    · funext t; simp [field, SeriesLink.net]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_six]; ring
+  · have h := (((hφt.mul (hl 1 (w 2))).sub_const (p.V * exp (-(0 * I)))).sub
+      ((hl (p.m0 δ0) (w 5)).const_mul p.Zc)).const_mul (p.an : ℂ)
+    convert h using 1
+    · funext t; simp [field, SeriesLink.nett]
+    · simp [Coeffs.J, coeffs, mulVec, dotProduct, Fin.sum_univ_six]; ring
 
 /-! ### Lossless link: closed forms -/
 

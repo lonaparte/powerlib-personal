@@ -46,7 +46,8 @@ Results.
   (`springSensitivity_strictAntiOn`).
 * The damping budget (14) as first-order derivatives at the spring-swing point (`C s² + k_s + W`,
   `W = ω_b K`, roots `±jΩ`, `Ω² = (k_s + W)/C`, `κ = k_s/W`), from a differentiable root branch of
-  `P + p Q` (`Modal.exists_root_branch_affine`): `damping_dcSource` — along `ε₁ = 1/τ` (with
+  `P + p Q` (`Modal.exists_root_branch_affine`), with the decay rate `σ = −Re λ` of the branch:
+  `damping_dcSource` — along `ε₁ = 1/τ` (with
   `k_dc = k_s τ`) the root branch has `dλ/dε₁ = −k_s/(2CΩ²)`, so `dσ/dε₁ = κ/(2(1 + κ))`;
   `damping_filter` — along `ε₂ = 1/ω_f`, `dλ/dε₂ = W/(2C)`, so `dσ/dε₂ = −Ω²/(2(1 + κ))`;
   `damping_conductance` — along `G`, `dλ/dG = −1/(2C)`, so `dσ/dG = 1/(2C)`. All three
@@ -296,15 +297,15 @@ def springForced (M ks K : ℝ) (s : ℂ) : ℂ := (K : ℂ) / (M * s ^ 2 + ks +
 
 /-! ## The damping budget (14) as first-order derivatives -/
 
-/-- (14), the DC-source term: along `ε₁ = 1/τ` the root branch of
-`s(Cs² + W + k_s) + ε₁(Cs² + W)` through `jΩ` has `dλ/dε₁ = −k_s/(2CΩ²)`, real, so
-`dσ/dε₁ = κ/(2(1 + κ))`. -/
+/-- (14), the DC-source term: along `ε₁ = 1/τ` the root branch `λ(ε₁)` of
+`s(Cs² + W + k_s) + ε₁(Cs² + W)` through `λ(0) = jΩ` has `dλ/dε₁ = −k_s/(2CΩ²)`, real, and its
+decay rate `σ = −Re λ` has `dσ/dε₁ = κ/(2(1 + κ))`, `κ = k_s/W`. -/
 @[tmio T, powerlib_foundation] theorem damping_dcSource {C W ks Ω : ℝ} (hC : 0 < C) (hks : 0 < ks)
     (hW : 0 < W) (hΩ : 0 < Ω) (hΩ2 : C * Ω ^ 2 = ks + W) :
     ∃ lam : ℝ → ℂ, lam 0 = Ω * I ∧
       (∀ᶠ ε₁ in 𝓝 (0 : ℝ), lam ε₁ * (C * lam ε₁ ^ 2 + W + ks) + ε₁ * (C * lam ε₁ ^ 2 + W) = 0) ∧
       HasDerivAt lam ((-(ks / (2 * C * Ω ^ 2)) : ℝ) : ℂ) 0 ∧
-      -(-(ks / (2 * C * Ω ^ 2))) = (ks / W) / (2 * (1 + ks / W)) := by
+      HasDerivAt (fun ε₁ => -(lam ε₁).re) ((ks / W) / (2 * (1 + ks / W))) 0 := by
   have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
   have hC' : (C : ℂ) ≠ 0 := by exact_mod_cast hC.ne'
   have hΩ2c : (C : ℂ) * Ω ^ 2 = ks + W := by exact_mod_cast hΩ2
@@ -328,23 +329,27 @@ def springForced (M ks K : ℝ) (s : ℂ) : ℂ := (K : ℂ) / (M * s ^ 2 + ks +
   obtain ⟨lam, h0, hev, hd⟩ := Modal.exists_root_branch_affine hP hQ hP0
     (by rw [hQ0]; exact neg_ne_zero.mpr hks')
     (by rw [hP'v]; exact mul_ne_zero (mul_ne_zero (by norm_num) hC') (pow_ne_zero 2 hΩc))
-  refine ⟨lam, h0, hev, ?_, ?_⟩
-  · convert hd using 1
+  have hl : HasDerivAt lam ((-(ks / (2 * C * Ω ^ 2)) : ℝ) : ℂ) 0 := by
+    convert hd using 1
     rw [hQ0, hP'v]; push_cast; ring
-  · have hsum : 0 < W + ks := by linarith
-    rw [neg_neg, show 2 * C * Ω ^ 2 = 2 * (ks + W) by linarith]
-    field_simp
-    ring
+  have hre : HasDerivAt (fun ε₁ => (lam ε₁).re) (-(ks / (2 * C * Ω ^ 2))) 0 :=
+    Complex.reCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hl
+  refine ⟨lam, h0, hev, hl, ?_⟩
+  convert hre.neg using 1
+  have hsum : 0 < W + ks := by linarith
+  rw [neg_neg, show 2 * C * Ω ^ 2 = 2 * (ks + W) by linarith]
+  field_simp
+  ring
 
-/-- (14), the measurement-filter term: along `ε₂ = 1/ω_f` the root branch of
-`(Cs² + k_s + W) + ε₂ s(Cs² + k_s)` through `jΩ` has `dλ/dε₂ = W/(2C)`, real, so
-`dσ/dε₂ = −Ω²/(2(1 + κ))`. -/
+/-- (14), the measurement-filter term: along `ε₂ = 1/ω_f` the root branch `λ(ε₂)` of
+`(Cs² + k_s + W) + ε₂ s(Cs² + k_s)` through `λ(0) = jΩ` has `dλ/dε₂ = W/(2C)`, real, and its
+decay rate `σ = −Re λ` has `dσ/dε₂ = −Ω²/(2(1 + κ))`, `κ = k_s/W`. -/
 @[tmio T, powerlib_foundation] theorem damping_filter {C W ks Ω : ℝ} (hC : 0 < C) (hW : 0 < W)
     (hΩ : 0 < Ω) (hΩ2 : C * Ω ^ 2 = ks + W) :
     ∃ lam : ℝ → ℂ, lam 0 = Ω * I ∧
       (∀ᶠ ε₂ in 𝓝 (0 : ℝ), (C * lam ε₂ ^ 2 + ks + W) + ε₂ * (lam ε₂ * (C * lam ε₂ ^ 2 + ks)) = 0) ∧
       HasDerivAt lam (((W / (2 * C)) : ℝ) : ℂ) 0 ∧
-      -(W / (2 * C)) = -(Ω ^ 2 / (2 * (1 + ks / W))) := by
+      HasDerivAt (fun ε₂ => -(lam ε₂).re) (-(Ω ^ 2 / (2 * (1 + ks / W)))) 0 := by
   have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
   have hC' : (C : ℂ) ≠ 0 := by exact_mod_cast hC.ne'
   have hΩ2c : (C : ℂ) * Ω ^ 2 = ks + W := by exact_mod_cast hΩ2
@@ -368,22 +373,28 @@ def springForced (M ks K : ℝ) (s : ℂ) : ℂ := (K : ℂ) / (M * s ^ 2 + ks +
   obtain ⟨lam, h0, hev, hd⟩ := Modal.exists_root_branch_affine hP hQ hP0
     (by rw [hQ0]; exact mul_ne_zero (neg_ne_zero.mpr hW') (mul_ne_zero hΩc I_ne_zero))
     (mul_ne_zero hC' (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero)))
-  refine ⟨lam, h0, hev, ?_, ?_⟩
-  · convert hd using 1
+  have hl : HasDerivAt lam (((W / (2 * C)) : ℝ) : ℂ) 0 := by
+    convert hd using 1
     rw [hQ0]; push_cast; field_simp
-  · have hΩ2' : Ω ^ 2 = (ks + W) / C := by field_simp; linarith
-    have hsum : 0 < W + ks := by nlinarith [mul_pos hC (sq_pos_of_pos hΩ)]
-    rw [hΩ2']
-    field_simp
-    ring
+  have hre : HasDerivAt (fun ε₂ => (lam ε₂).re) (W / (2 * C)) 0 :=
+    Complex.reCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hl
+  refine ⟨lam, h0, hev, hl, ?_⟩
+  convert hre.neg using 1
+  have hΩ2' : Ω ^ 2 = (ks + W) / C := by field_simp; linarith
+  have hsum : 0 < W + ks := by nlinarith [mul_pos hC (sq_pos_of_pos hΩ)]
+  rw [hΩ2']
+  field_simp
+  ring
 
-/-- (14), the DC-conductance term: along `G` the root branch of `(Cs² + k_s + W) + G s` through
-`jΩ` has `dλ/dG = −1/(2C)`, real, so `dσ/dG = 1/(2C)`. -/
+/-- (14), the DC-conductance term: along `G` the root branch `λ(G)` of `(Cs² + k_s + W) + G s`
+through `λ(0) = jΩ` has `dλ/dG = −1/(2C)`, real, and its decay rate `σ = −Re λ` has
+`dσ/dG = 1/(2C)`. -/
 @[tmio T, powerlib_foundation] theorem damping_conductance {C W ks Ω : ℝ} (hC : 0 < C)
     (hΩ : 0 < Ω) (hΩ2 : C * Ω ^ 2 = ks + W) :
     ∃ lam : ℝ → ℂ, lam 0 = Ω * I ∧
       (∀ᶠ G in 𝓝 (0 : ℝ), (C * lam G ^ 2 + ks + W) + G * lam G = 0) ∧
-      HasDerivAt lam (((-(1 / (2 * C))) : ℝ) : ℂ) 0 := by
+      HasDerivAt lam (((-(1 / (2 * C))) : ℝ) : ℂ) 0 ∧
+      HasDerivAt (fun G => -(lam G).re) (1 / (2 * C)) 0 := by
   have hΩc : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ.ne'
   have hC' : (C : ℂ) ≠ 0 := by exact_mod_cast hC.ne'
   have hΩ2c : (C : ℂ) * Ω ^ 2 = ks + W := by exact_mod_cast hΩ2
@@ -398,10 +409,15 @@ def springForced (M ks K : ℝ) (s : ℂ) : ℂ := (K : ℂ) / (M * s ^ 2 + ks +
     Modal.exists_root_branch_affine hP (hasStrictDerivAt_id (Ω * I : ℂ)) hP0
     (mul_ne_zero hΩc I_ne_zero)
     (mul_ne_zero hC' (mul_ne_zero two_ne_zero (mul_ne_zero hΩc I_ne_zero)))
-  refine ⟨lam, h0, hev, ?_⟩
-  convert hd using 1
-  simp only [id]
-  push_cast
-  field_simp
+  have hl : HasDerivAt lam (((-(1 / (2 * C))) : ℝ) : ℂ) 0 := by
+    convert hd using 1
+    simp only [id]
+    push_cast
+    field_simp
+  have hre : HasDerivAt (fun G => (lam G).re) (-(1 / (2 * C))) 0 :=
+    Complex.reCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hl
+  refine ⟨lam, h0, hev, hl, ?_⟩
+  convert hre.neg using 1
+  rw [neg_neg]
 
 end powerlib.GFM.Matching

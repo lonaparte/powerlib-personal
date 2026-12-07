@@ -30,10 +30,9 @@ quantity `c₅ + 3c₂c₄ − 2c₂⁴`, are computed from the variational equa
   tuples of basis vectors as responses of the same forced equation (`varSource_flowJet_four`,
   `varSource_flowJet_five`, through `JetVariation.bilin_flowJet_two` and
   `JetVariation.flowJet_three`), so no continuity is needed. For continuous coefficients the
-  variations solve `Ṗ₄(m) = A P₄(m) + fourthSource(m)`, `Ṗ₅(m) = A P₅(m) + fifthSource(m)` at every
-  argument (`fourthVariation_apply`, `hasDerivAt_fourthVariation`, `fifthVariation_apply`,
-  `hasDerivAt_fifthVariation`, through `PeriodMapJet.flowJet_spec` for the series `coeffSeries`
-  of the coefficients), and the period map has the expansion
+  variations therefore solve `Ṗ₄(m) = A P₄(m) + fourthSource(m)`, `Ṗ₅(m) = A P₅(m) +
+  fifthSource(m)` at every argument (`PeriodMapJet.flowJet_spec`, `PeriodMapJet.hasDerivAt_flowJet`
+  for the series `coeffSeries` of the coefficients), and the period map has the expansion
   `P(p + e) = p + M e + P₂(e, e) + P₃(e³) + P₄(e⁴) + P₅(e⁵) + O(‖e‖⁶)` in the variations
   (`periodMap_variations`).
 * Hence `c₄ = wm ⬝ P₄(vm⁴) + wm ⬝ P₃'(vm) k₂ + wm ⬝ (P₂(vm, k₃) + P₂(k₃, vm)) + wm ⬝ P₂(k₂, k₂)`
@@ -77,12 +76,9 @@ Results.
 * `fourthSource`, `fourthVariation`, `fifthSource`, `fifthVariation` — the closed forms.
 * `varSource_flowJet_four`, `flowJet_four`, `varSource_flowJet_five`, `flowJet_five` — the jet at
   orders four and five is the fourth and fifth variation.
-* `multilinTwo`, `multilinTwo_apply`, `bilin_multilinTwo`, `norm_multilinTwo_le`,
-  `continuous_multilinTwo`, `coeffSeries`, `coeffSeries_two`, `continuous_coeffSeries`,
-  `norm_coeffSeries_le`, `sum_coeffSeries` — the coefficients `Q₂`, …, `Q₅` as a formal
-  multilinear series.
-* `fourthVariation_apply`, `hasDerivAt_fourthVariation`, `fifthVariation_apply`,
-  `hasDerivAt_fifthVariation` — the fourth and fifth variational equations.
+* `multilinTwo`, `multilinTwo_apply`, `norm_multilinTwo_le`, `continuous_multilinTwo`,
+  `coeffSeries`, `continuous_coeffSeries`, `norm_coeffSeries_le`, `sum_coeffSeries` — the
+  coefficients `Q₂`, …, `Q₅` as a formal multilinear series.
 * `degenerateCoeff_jet_eq` — `c₄`, `c₅` and `c₅ + 3c₂c₄ − 2c₂⁴` in the variations.
 * `periodMap_variations`, `orbit_flip_of_variations` — the expansion of the period map to fifth
   order and the flip verdict, both orders, in the variations.
@@ -254,7 +250,8 @@ def fourthSource (A : ℝ → Matrix X X ℝ) (Q₂ : ℝ → (X → ℝ) →L[�
     Q₄ r (fun l => transition A r s *ᵥ m l)
 
 /-- The fourth variation `P₄(t)`: the four-linear map whose value at `m` is the value at `t` of the
-solution of `ẏ = A(r) y + fourthSource(m)(r)`, `y(s) = 0` (`fourthVariation_apply`), i.e.
+solution of `ẏ = A(r) y + fourthSource(m)(r)`, `y(s) = 0` (`flowJet_four` and
+`PeriodMapJet.flowJet_spec`, for continuous coefficients), i.e.
 `P₄(t)(m) = ∫ₛᵗ Φ(t, r) fourthSource(m)(r) dr`. It is defined by its values on quadruples of basis
 vectors. -/
 def fourthVariation (A : ℝ → Matrix X X ℝ) (Q₂ : ℝ → (X → ℝ) →L[ℝ] (X → ℝ) →L[ℝ] X → ℝ)
@@ -304,7 +301,8 @@ def fifthSource (A : ℝ → Matrix X X ℝ) (Q₂ : ℝ → (X → ℝ) →L[�
     Q₅ r (fun l => transition A r s *ᵥ m l)
 
 /-- The fifth variation `P₅(t)`: the five-linear map whose value at `m` is the value at `t` of the
-solution of `ẏ = A(r) y + fifthSource(m)(r)`, `y(s) = 0` (`fifthVariation_apply`). It is defined
+solution of `ẏ = A(r) y + fifthSource(m)(r)`, `y(s) = 0` (`flowJet_five` and
+`PeriodMapJet.flowJet_spec`, for continuous coefficients). It is defined
 by its values on quintuples of basis vectors. -/
 def fifthVariation (A : ℝ → Matrix X X ℝ) (Q₂ : ℝ → (X → ℝ) →L[ℝ] (X → ℝ) →L[ℝ] X → ℝ)
     (Q₃ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 3 => X → ℝ) (X → ℝ))
@@ -397,12 +395,6 @@ def multilinTwo (B : E →L[ℝ] E →L[ℝ] F) : ContinuousMultilinearMap ℝ (
     (m : Fin 2 → E) : multilinTwo B m = B (m 0) (m 1) :=
   rfl
 
-@[tmio T, powerlib_foundation] theorem bilin_multilinTwo (B : E →L[ℝ] E →L[ℝ] F) :
-    bilin (multilinTwo B) = B := by
-  refine ContinuousLinearMap.ext fun a => ContinuousLinearMap.ext fun b => ?_
-  rw [bilin_apply, multilinTwo_apply]
-  rfl
-
 @[tmio T, powerlib_foundation] theorem norm_multilinTwo_le (B : E →L[ℝ] E →L[ℝ] F) :
     ‖multilinTwo B‖ ≤ ‖B‖ := by
   rw [multilinTwo, LinearIsometryEquiv.norm_map]
@@ -435,10 +427,6 @@ variable {Q₂ : ℝ → E →L[ℝ] E →L[ℝ] E}
   {Q₄ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 4 => E) E}
   {Q₅ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 5 => E) E}
 
-@[tmio T, powerlib_foundation] theorem coeffSeries_two (r : ℝ) (a b : E) :
-    coeffSeries Q₂ Q₃ Q₄ Q₅ r 2 ![a, b] = Q₂ r a b :=
-  multilinTwo_apply (Q₂ r) ![a, b]
-
 @[tmio T, powerlib_foundation] theorem continuous_coeffSeries (hQ₂ : Continuous Q₂)
     (hQ₃ : Continuous Q₃) (hQ₄ : Continuous Q₄) (hQ₅ : Continuous Q₅) :
     ∀ k, 2 ≤ k → k ≤ 5 → Continuous fun r => coeffSeries Q₂ Q₃ Q₄ Q₅ r k := by
@@ -468,69 +456,6 @@ variable {Q₂ : ℝ → E →L[ℝ] E →L[ℝ] E}
   rfl
 
 end CoeffSeries
-
-/-! ## The fourth and fifth variations solve the forced variational equations -/
-
-/-- The fourth variation at every argument: `P₄(t)(m)` is the value at `t` of the solution of
-`ẏ = A(r) y + fourthSource(m)(r)`, `y(s) = 0`, for continuous coefficients (through
-`flowJet_four` and `PeriodMapJet.flowJet_spec` for the series `coeffSeries`). -/
-@[tmio T, powerlib_foundation] theorem fourthVariation_apply (hA : Continuous A)
-    (hQ₂ : Continuous Q₂) (hQ₃ : Continuous Q₃) (hQ₄ : Continuous Q₄) (s t : ℝ)
-    (m : Fin 4 → X → ℝ) :
-    fourthVariation A Q₂ Q₃ Q₄ s t m = resp A (fourthSource A Q₂ Q₃ Q₄ s m) s t := by
-  have hc := continuous_coeffSeries hQ₂ hQ₃ hQ₄ (continuous_const (y := (0 :
-    ContinuousMultilinearMap ℝ (fun _ : Fin 5 => X → ℝ) (X → ℝ))))
-  rw [← flowJet_four (Q := coeffSeries Q₂ Q₃ Q₄ fun _ => 0) (Q₃ := Q₃) (Q₄ := Q₄)
-    (fun _ _ _ => rfl) (fun _ => rfl) (fun _ => rfl),
-    (flowJet_spec hA hc 4 (by norm_num) (by norm_num)).2 (by norm_num) t m]
-  congr 1
-  funext σ
-  exact varSource_flowJet_four (fun _ _ _ => rfl) (fun _ => rfl) (fun _ => rfl) s σ m
-
-/-- The fourth variational equation: `d/dr P₄(r)(m) = A(r) P₄(r)(m) + fourthSource(m)(r)`. -/
-@[tmio T, powerlib_foundation] theorem hasDerivAt_fourthVariation (hA : Continuous A)
-    (hQ₂ : Continuous Q₂) (hQ₃ : Continuous Q₃) (hQ₄ : Continuous Q₄) (s : ℝ)
-    (m : Fin 4 → X → ℝ) (r : ℝ) :
-    HasDerivAt (fun r => fourthVariation A Q₂ Q₃ Q₄ s r m)
-      (A r *ᵥ fourthVariation A Q₂ Q₃ Q₄ s r m + fourthSource A Q₂ Q₃ Q₄ s m r) r := by
-  have hc := continuous_coeffSeries hQ₂ hQ₃ hQ₄ (continuous_const (y := (0 :
-    ContinuousMultilinearMap ℝ (fun _ : Fin 5 => X → ℝ) (X → ℝ))))
-  have e := fun r => flowJet_four (A := A) (Q := coeffSeries Q₂ Q₃ Q₄ fun _ => 0) (Q₃ := Q₃)
-    (Q₄ := Q₄) (fun _ _ _ => rfl) (fun _ => rfl) (fun _ => rfl) s r
-  have h := hasDerivAt_flowJet (s := s) hA hc (j := 4) (by norm_num) (by norm_num) m r
-  rw [varSource_flowJet_four (fun _ _ _ => rfl) (fun _ => rfl) (fun _ => rfl) s r m] at h
-  simp only [e] at h
-  exact h
-
-/-- The fifth variation at every argument: `P₅(t)(m)` is the value at `t` of the solution of
-`ẏ = A(r) y + fifthSource(m)(r)`, `y(s) = 0`, for continuous coefficients. -/
-@[tmio T, powerlib_foundation] theorem fifthVariation_apply (hA : Continuous A)
-    (hQ₂ : Continuous Q₂) (hQ₃ : Continuous Q₃) (hQ₄ : Continuous Q₄) (hQ₅ : Continuous Q₅)
-    (s t : ℝ) (m : Fin 5 → X → ℝ) :
-    fifthVariation A Q₂ Q₃ Q₄ Q₅ s t m = resp A (fifthSource A Q₂ Q₃ Q₄ Q₅ s m) s t := by
-  have hc := continuous_coeffSeries hQ₂ hQ₃ hQ₄ hQ₅
-  rw [← flowJet_five (Q := coeffSeries Q₂ Q₃ Q₄ Q₅) (Q₃ := Q₃) (Q₄ := Q₄) (Q₅ := Q₅)
-    (fun _ _ _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl),
-    (flowJet_spec hA hc 5 (by norm_num) (by norm_num)).2 (by norm_num) t m]
-  congr 1
-  funext σ
-  exact varSource_flowJet_five (fun _ _ _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-    s σ m
-
-/-- The fifth variational equation: `d/dr P₅(r)(m) = A(r) P₅(r)(m) + fifthSource(m)(r)`. -/
-@[tmio T, powerlib_foundation] theorem hasDerivAt_fifthVariation (hA : Continuous A)
-    (hQ₂ : Continuous Q₂) (hQ₃ : Continuous Q₃) (hQ₄ : Continuous Q₄) (hQ₅ : Continuous Q₅)
-    (s : ℝ) (m : Fin 5 → X → ℝ) (r : ℝ) :
-    HasDerivAt (fun r => fifthVariation A Q₂ Q₃ Q₄ Q₅ s r m)
-      (A r *ᵥ fifthVariation A Q₂ Q₃ Q₄ Q₅ s r m + fifthSource A Q₂ Q₃ Q₄ Q₅ s m r) r := by
-  have hc := continuous_coeffSeries hQ₂ hQ₃ hQ₄ hQ₅
-  have e := fun r => flowJet_five (A := A) (Q := coeffSeries Q₂ Q₃ Q₄ Q₅) (Q₃ := Q₃) (Q₄ := Q₄)
-    (Q₅ := Q₅) (fun _ _ _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) s r
-  have h := hasDerivAt_flowJet (s := s) hA hc (j := 5) (by norm_num) (by norm_num) m r
-  rw [varSource_flowJet_five (fun _ _ _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) s r
-    m] at h
-  simp only [e] at h
-  exact h
 
 /-! ## The coefficients of the degenerate flip from the variational equations -/
 

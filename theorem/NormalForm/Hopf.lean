@@ -33,9 +33,10 @@ projects/gfl-gfm-stability-tree/notes/concepts/frozen-and-basin.md (幅值坐标
 archive/notes/concepts/forced-orbit-and-bandwidth.md (`ℓ₁ ∝ ‖q‖²`).
 
 Results.
-* Linearization at the origin `!![μ, −ω₀; ω₀, μ]` (`fderiv_field_zero`, `linPart`), the
-  complex-symmetric matrix `Transform.complexSymm μ ω₀` of multiplication by `μ + iω₀` (trace
-  `2μ`, determinant `μ² + ω₀²`: `Transform.trace_complexSymm`, `Transform.det_complexSymm`,
+* The Jacobian at every point (`jac`, `hasFDerivAt_field`, `fderiv_field`). Linearization at the
+  origin `!![μ, −ω₀; ω₀, μ]` (`hasFDerivAt_field_zero`, `fderiv_field_zero`, `linPart`), the
+  complex-symmetric matrix `Transform.complexSymm μ ω₀` of multiplication by `μ + iω₀` (trace `2μ`,
+  determinant `μ² + ω₀²`: `Transform.trace_complexSymm`, `Transform.det_complexSymm`,
   `theorem/Transform/Planar.lean`): every eigenvalue has real part `μ`, and `μ + iω₀` is one
   (`eigenvalue_re`, `exists_eigenpair`); for the linear part (`c = 0`) every solution has
   `‖x(t)‖ = e^{μ(t−a)}‖x(a)‖` (`linear_norm_eq`), so the linear decay rate is exactly `|μ|` when
@@ -119,45 +120,70 @@ abbrev toComplex (x : State 2) : ℂ := complexIso.symm x
 /-- The linear part of the normal form, `[[μ, −ω₀], [ω₀, μ]]`: multiplication by `μ + iω₀`. -/
 abbrev linPart (p : Params) : Matrix (Fin 2) (Fin 2) ℝ := Transform.complexSymm p.μ p.ω₀
 
+/-- The Jacobian matrix of the normal form at `x`. -/
+def jac (p : Params) (x : State 2) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![p.μ + p.l₁ * (3 * x 0 ^ 2 + x 1 ^ 2) - 2 * p.κ * x 0 * x 1,
+      -p.ω₀ + 2 * p.l₁ * x 0 * x 1 - p.κ * (x 0 ^ 2 + 3 * x 1 ^ 2);
+    p.ω₀ + p.κ * (3 * x 0 ^ 2 + x 1 ^ 2) + 2 * p.l₁ * x 0 * x 1,
+      p.μ + 2 * p.κ * x 0 * x 1 + p.l₁ * (x 0 ^ 2 + 3 * x 1 ^ 2)]
+
+/-- The derivative of the normal-form field at every point `x` is its Jacobian `jac p x`. -/
+@[tmio M, powerlib_foundation] theorem hasFDerivAt_field (p : Params) (x : State 2) :
+    HasFDerivAt (field p) (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (jac p x)) x := by
+  have h0 := Dynamics.hasFDerivAt_coord 0 x
+  have h1 := Dynamics.hasFDerivAt_coord 1 x
+  have hρ : HasFDerivAt (fun y : State 2 => y 0 ^ 2 + y 1 ^ 2) _ x := (h0.pow 2).add (h1.pow 2)
+  have hF0 : HasFDerivAt (fun y : State 2 =>
+      p.μ * y 0 - p.ω₀ * y 1 + (p.l₁ * y 0 - p.κ * y 1) * (y 0 ^ 2 + y 1 ^ 2)) _ x :=
+    ((h0.const_mul p.μ).sub (h1.const_mul p.ω₀)).add
+      (((h0.const_mul p.l₁).sub (h1.const_mul p.κ)).mul hρ)
+  have hF1 : HasFDerivAt (fun y : State 2 =>
+      p.ω₀ * y 0 + p.μ * y 1 + (p.κ * y 0 + p.l₁ * y 1) * (y 0 ^ 2 + y 1 ^ 2)) _ x :=
+    ((h0.const_mul p.ω₀).add (h1.const_mul p.μ)).add
+      (((h0.const_mul p.κ).add (h1.const_mul p.l₁)).mul hρ)
+  have e0 : (fun y => field p y 0) = fun y : State 2 =>
+      p.μ * y 0 - p.ω₀ * y 1 + (p.l₁ * y 0 - p.κ * y 1) * (y 0 ^ 2 + y 1 ^ 2) := funext fun _ => rfl
+  have e1 : (fun y => field p y 1) = fun y : State 2 =>
+      p.ω₀ * y 0 + p.μ * y 1 + (p.κ * y 0 + p.l₁ * y 1) * (y 0 ^ 2 + y 1 ^ 2) := funext fun _ => rfl
+  refine Dynamics.hasFDerivAt_toEuclideanCLM_of_components _
+    (fun i => fderiv ℝ (fun y => field p y i) x) (fun i => ?_) ?_
+  · fin_cases i
+    · show HasFDerivAt (fun y => field p y 0) _ x
+      rw [e0]; exact hF0.differentiableAt.hasFDerivAt
+    · show HasFDerivAt (fun y => field p y 1) _ x
+      rw [e1]; exact hF1.differentiableAt.hasFDerivAt
+  · intro i v
+    rw [Fin.sum_univ_two]
+    fin_cases i
+    · show fderiv ℝ (fun y => field p y 0) x v = _
+      rw [e0, hF0.fderiv]
+      simp [jac]
+      ring
+    · show fderiv ℝ (fun y => field p y 1) x v = _
+      rw [e1, hF1.fderiv]
+      simp [jac]
+      ring
+
+/-- `fderiv` form of `hasFDerivAt_field`. -/
+@[tmio M, powerlib_foundation] theorem fderiv_field (p : Params) (x : State 2) :
+    fderiv ℝ (field p) x = Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (jac p x) :=
+  (hasFDerivAt_field p x).fderiv
+
+/-- The Jacobian at the origin is the linear part. -/
 @[tmio M, powerlib_foundation] theorem hasFDerivAt_field_zero (p : Params) :
     HasFDerivAt (field p) (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (linPart p)) 0 := by
-  refine Dynamics.hasFDerivAt_toEuclideanCLM_of_components _
-    ![p.μ • Dynamics.coord 0 - p.ω₀ • Dynamics.coord 1,
-      p.ω₀ • Dynamics.coord 0 + p.μ • Dynamics.coord 1] ?_ ?_
-  · have h0 := Dynamics.hasFDerivAt_coord 0 (0 : State 2)
-    have h1 := Dynamics.hasFDerivAt_coord 1 (0 : State 2)
-    have hρ : HasFDerivAt (fun x : State 2 => x 0 ^ 2 + x 1 ^ 2) _ 0 := (h0.pow 2).add (h1.pow 2)
-    intro i; fin_cases i
-    · show HasFDerivAt (fun y => field p y 0) (p.μ • Dynamics.coord 0 - p.ω₀ • Dynamics.coord 1) 0
-      have h : HasFDerivAt (fun x : State 2 =>
-          p.μ * x 0 - p.ω₀ * x 1 + (p.l₁ * x 0 - p.κ * x 1) * (x 0 ^ 2 + x 1 ^ 2)) _ 0 :=
-        ((h0.const_mul p.μ).sub (h1.const_mul p.ω₀)).add
-          (((h0.const_mul p.l₁).sub (h1.const_mul p.κ)).mul hρ)
-      have hf : (fun y => field p y 0) = fun x : State 2 =>
-          p.μ * x 0 - p.ω₀ * x 1 + (p.l₁ * x 0 - p.κ * x 1) * (x 0 ^ 2 + x 1 ^ 2) :=
-        funext fun _ => rfl
-      rw [hf]
-      convert h using 1
-      ext v; simp
-    · show HasFDerivAt (fun y => field p y 1) (p.ω₀ • Dynamics.coord 0 + p.μ • Dynamics.coord 1) 0
-      have h : HasFDerivAt (fun x : State 2 =>
-          p.ω₀ * x 0 + p.μ * x 1 + (p.κ * x 0 + p.l₁ * x 1) * (x 0 ^ 2 + x 1 ^ 2)) _ 0 :=
-        ((h0.const_mul p.ω₀).add (h1.const_mul p.μ)).add
-          (((h0.const_mul p.κ).add (h1.const_mul p.l₁)).mul hρ)
-      have hf : (fun y => field p y 1) = fun x : State 2 =>
-          p.ω₀ * x 0 + p.μ * x 1 + (p.κ * x 0 + p.l₁ * x 1) * (x 0 ^ 2 + x 1 ^ 2) :=
-        funext fun _ => rfl
-      rw [hf]
-      convert h using 1
-      ext v; simp
-  · intro i v; rw [Fin.sum_univ_two]; fin_cases i <;> simp [linPart, Transform.complexSymm]; ring
+  have h : jac p 0 = linPart p := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [jac, linPart, Transform.complexSymm]
+  rw [← h]
+  exact hasFDerivAt_field p 0
 
 @[tmio M, powerlib_foundation] theorem fderiv_field_zero (p : Params) :
     fderiv ℝ (field p) 0 = Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (linPart p) :=
   (hasFDerivAt_field_zero p).fderiv
 
 /-- Every eigenvalue of the linear part has real part `μ`. -/
-@[tmio M, powerlib_foundation] theorem eigenvalue_re (p : Params) {s : ℂ} {v : Fin 2 → ℂ} (hv : v ≠ 0)
+@[tmio M, powerlib_foundation]
+theorem eigenvalue_re (p : Params) {s : ℂ} {v : Fin 2 → ℂ} (hv : v ≠ 0)
     (heig : (linPart p).map (algebraMap ℝ ℂ) *ᵥ v = s • v) : s.re = p.μ := by
   have h := Criteria.det_characteristicMatrix_eq_zero_of_eigenpair (linPart p) hv heig
   rw [Criteria.det_characteristicMatrix_fin_two, Transform.trace_complexSymm,
@@ -285,7 +311,8 @@ def cycle (p : Params) (t : ℝ) : State 2 :=
 @[tmio M, simp, powerlib_foundation] theorem cycle_apply_one (p : Params) (t : ℝ) :
     cycle p t 1 = radius p * Real.sin (frequency p * t) := rfl
 
-@[tmio M, powerlib_foundation] theorem radius_nonneg (p : Params) : 0 ≤ radius p := Real.sqrt_nonneg _
+@[tmio M, powerlib_foundation]
+theorem radius_nonneg (p : Params) : 0 ≤ radius p := Real.sqrt_nonneg _
 
 @[tmio M, powerlib_foundation] theorem radius_sq (p : Params) (hR : 0 ≤ -p.μ / p.l₁) :
     radius p ^ 2 = -p.μ / p.l₁ :=
@@ -334,7 +361,8 @@ def cycle (p : Params) (t : ℝ) : State 2 :=
     linear_combination (radius p * Real.sin (frequency p * t)) * hμR -
       (radius p * Real.cos (frequency p * t)) * hfreq
 
-@[tmio M, powerlib_foundation] theorem norm_cycle (p : Params) (t : ℝ) : ‖cycle p t‖ = radius p := by
+@[tmio M, powerlib_foundation]
+theorem norm_cycle (p : Params) (t : ℝ) : ‖cycle p t‖ = radius p := by
   rw [cycle, norm_mk, mul_pow, mul_pow, ← mul_add, Real.cos_sq_add_sin_sq, mul_one,
     Real.sqrt_sq (radius_nonneg p)]
 
@@ -379,7 +407,8 @@ def cycle (p : Params) (t : ℝ) : State 2 :=
     linarith [h.1]
 
 /-- Distance from a nonzero state to the circle of radius `R ≥ 0` is at most `|‖x‖ − R|`. -/
-@[tmio T, powerlib_foundation] theorem infDist_sphere_le {x : State 2} (hx : x ≠ 0) {R : ℝ} (hR : 0 ≤ R) :
+@[tmio T, powerlib_foundation]
+theorem infDist_sphere_le {x : State 2} (hx : x ≠ 0) {R : ℝ} (hR : 0 ≤ R) :
     Metric.infDist x (Metric.sphere 0 R) ≤ |‖x‖ - R| := by
   have hn : 0 < ‖x‖ := norm_pos_iff.mpr hx
   have hmem : (R / ‖x‖) • x ∈ Metric.sphere (0 : State 2) R := by
@@ -408,7 +437,8 @@ def cycle (p : Params) (t : ℝ) : State 2 :=
 attracts orbitally: every forward-complete solution starting in `U` has distance to the cycle
 `→ 0`. Here `U` is the punctured plane, so it attracts every forward-complete solution that does
 not start at the origin. -/
-@[tmio TM, powerlib_foundation] theorem supercritical_isAttractingLimitCycle (p : Params) (hμ : 0 < p.μ)
+@[tmio TM, powerlib_foundation]
+theorem supercritical_isAttractingLimitCycle (p : Params) (hμ : 0 < p.μ)
     (hl : p.l₁ < 0) (hΩ : frequency p ≠ 0) :
     (0 < 2 * Real.pi / |frequency p| ∧ (∀ t, HasDerivAt (cycle p) (field p (cycle p t)) t) ∧
       (∀ t, cycle p (t + 2 * Real.pi / |frequency p|) = cycle p t) ∧
@@ -474,7 +504,8 @@ section Conventions
 open Complex Filter Topology
 
 /-- `w = κ z` turns `ż = λz + c z|z|²` into `ẇ = λw + (c/κ²) w|w|²`. -/
-@[tmio T, powerlib_foundation] theorem normalForm_rescale {lam c : ℂ} {κ : ℝ} (hκ : κ ≠ 0) {z : ℝ → ℂ}
+@[tmio T, powerlib_foundation]
+theorem normalForm_rescale {lam c : ℂ} {κ : ℝ} (hκ : κ ≠ 0) {z : ℝ → ℂ}
     (hz : ∀ t, HasDerivAt z (lam * z t + c * z t * (‖z t‖ ^ 2 : ℝ)) t) (t : ℝ) :
     HasDerivAt (fun t => (κ : ℂ) * z t)
       (lam * ((κ : ℂ) * z t) + c / (κ : ℂ) ^ 2 * ((κ : ℂ) * z t) *

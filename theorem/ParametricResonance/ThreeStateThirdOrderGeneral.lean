@@ -80,8 +80,8 @@ Results.
 * `closedA2`, `closedB2`, `closedA3`, `closedB3`, `closedSecondM`, `closedThirdK`,
   `coeffs_closed_form`, `secondM_closed_form`, `thirdK_closed_form` — the recursion in closed form.
 * `modalC`, `modalP`, `coreData_modal`, `modalC_star`, `modalP_star`, `core_secondM`,
-  `core_thirdK` — the general three-state core; `spectralRadius_expS_lt_one`, `modalP_pump`,
-  `coreData_boundary` — its first-order boundary data.
+  `core_thirdK` — the general three-state core; `modalP_pump`, `coreData_boundary` — its
+  first-order boundary data (the stable mode: `BlockAveraging.spectralRadius_expS_fin_one_lt_one`).
 * `blockMixed_closed_form`, `blockMixed_eq_secondM` — the second-order quantity of
   `BlockCoreClosedForm` for one real stable mode.
 * `three_state_third_order`, `physical_three_state_third_order` — the verdicts.
@@ -652,17 +652,6 @@ end Core
 
 section Verdict
 
-/-- A real stable mode `l < 0` has one-period spectral radius `e^{lT} < 1`. -/
-@[tmio T, powerlib_foundation] theorem spectralRadius_expS_lt_one {ω l : ℝ} (hω : 0 < ω)
-    (hl : l < 0) :
-    spectralRadius ℂ ((BlockAveraging.expS (!![l] : Matrix (Fin 1) (Fin 1) ℝ)
-      (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1 := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  have hq : ‖BlockAveraging.expS (!![l] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / ω)‖ < 1 := by
-    rw [BlockAveraging.norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg hT hl
-  exact BlockAveraging.spectralRadius_lt_one_of_norm _ hq
-
 /-- The first-order pump of the core: `b₁ = M_qp = conj(g/2)`, `g = u A₁₁ r̄`. -/
 @[tmio T, powerlib_foundation] theorem modalP_pump
     (A : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ) :
@@ -773,7 +762,8 @@ Floquet multiplier inside the unit circle, negative gives Floquet instability, f
           Periodic.FloquetUnstable (BlockAveraging.fullN s d ω !![l] A B 0 ε) (2 * Real.pi / ω)) :=
               by
   obtain ⟨ha, hb'⟩ := coreData_boundary (ω := ω) (l := l) A B hs hb
-  have h := core_third_order_sd hω !![l] A B (spectralRadius_expS_lt_one hω hl) ha hb'
+  have h := core_third_order_sd hω !![l] A B
+    (BlockAveraging.spectralRadius_expS_fin_one_lt_one hl (by positivity)) ha hb'
     (by have := blockMixed_eq_secondM hω s d l A B; linarith)
   rwa [core_thirdK hω] at h
 
@@ -811,8 +801,8 @@ all small `ε > 0` (`BlockThirdOrderClosedForm.physical_third_order`). -/
   have hK := core_thirdK hω 0 0 l A B
   rw [h0] at ha hb' hm' hK
   subst hA hB
-  have h := physical_third_order hω hPQ hQP !![l] hA0 A0' A1 (spectralRadius_expS_lt_one hω hl) ha
-    hb' (by linarith)
+  have h := physical_third_order hω hPQ hQP !![l] hA0 A0' A1
+    (BlockAveraging.spectralRadius_expS_fin_one_lt_one hl (by positivity)) ha hb' (by linarith)
   rwa [hK] at h
 
 end Verdict

@@ -17,9 +17,10 @@ monodromies and for the cores of `BlockAveraging`.
 * `frame_boundary_third`: on `det F̄₁₁ = 0 > tr F̄₁₁` and `mixedDet(F̄₁₁, effSecond F T E) = 0`
   the sign of `frameThird F T E = det N_eff + T mixedDet(F̄₁₁, N_eff3)`,
   `N_eff3 = effThirdFrame F T E` (`BlockDecoupling.effThird` of the frame blocks), decides.
-* `averagingB_boundary_third`: the same for the first-order-shifted cores
-  `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`monodromy_fullB_frame`: their monodromy is the frame
-  monodromy of the standard form `BlockAveraging.Fzc`).
+* The cores `BlockAveraging.fullN s d ω A_s A₁ B 0 ε`: their monodromy is the frame monodromy of
+  the standard form `BlockAveraging.Fzc` (`BlockAveraging.monodromy_fullB_frame`); their
+  third-order decision is the order `k = 2` of `BlockAllOrders.core_all_orders`
+  (`BlockAllOrders.frameKappa_low`: `κ₂ = frameThird/(T tr F̄₁₁)`).
 
 The quantity `frameThird` is a function of Picard integrals of the standard form and of
 `E = e^{TA_s}`; its evaluation in closed form, free of `e^{TA_s}`, is the separate criterion of
@@ -33,8 +34,6 @@ Scope.
 * Generic: real block matrices on `Fin 2 ⊕ Y` (`Y` finite) with the operator `L∞` norm, `F`
   continuous and bounded, `T > 0`, `ρ(E) < 1` for the complexified `E`; statements for all
   sufficiently small `ε > 0`.
-* Cores: `BlockAveraging.fullN s d ω A_s A₁ B 0 ε`, `ω > 0`, `T = 2π/ω`, on the first-order
-  boundary with positive first-order damping and `mixedDet(M, N_eff) = 0`.
 * Generic mathematics; no model family.
 
 Source: the wave-9 question of this library (the next order on the degenerate boundary left by
@@ -48,7 +47,6 @@ Results.
 * `frame_blocks_three` — the frame monodromy to third order with explicit constant.
 * `effThirdFrame`, `frameThird`, `frame_boundary_third` — the third-order decision of a frame
   monodromy.
-* `monodromy_fullB_frame`, `averagingB_boundary_third` — the cores of `BlockAveraging`.
 
 Corrections.
 None: an extension (the case `mixedDet(M, N_eff) = 0` of `BlockBoundary.averagingB_boundary`).
@@ -263,69 +261,6 @@ unit circle and `< 0` a multiplier outside, for all small `ε > 0`
     obtain ⟨hP, hQ, hR, hS⟩ := hblk ε hε0 hε1.le
     rw [hmono ε hε0 hε1.le]
     exact hε _ _ _ _ hP hQ hR hS
-
-/-- **The monodromy of a first-order-shifted core in its frame**:
-`Φ = diag(−I, e^{TA_s}) Φ_z(T)`, `Φ_z` the transition matrix of `ż = ε F_z(t) z` with the clamped
-standard form `BlockAveraging.Fzc` (`T = 2π/ω`). -/
-@[tmio T, powerlib_foundation] theorem monodromy_fullB_frame (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) :
-    Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0 =
-      fromBlocks (-(Periodic.monodromy (fun t => ε • BlockAveraging.Fzc s d ω (2 * Real.pi / ω)
-          As A B t) (2 * Real.pi / ω) 0).toBlocks₁₁)
-        (-(Periodic.monodromy (fun t => ε • BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B t)
-          (2 * Real.pi / ω) 0).toBlocks₁₂)
-        (BlockAveraging.expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t => ε •
-          BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B t) (2 * Real.pi / ω) 0).toBlocks₂₁)
-        (BlockAveraging.expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t => ε •
-          BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B t) (2 * Real.pi / ω)
-          0).toBlocks₂₂) := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
-      continuous_const]
-  simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-  rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
-      Periodic.monodromy, zero_add]
-
-/-- **The `n`-state core with a first-order shift, on its boundary at third order.** For
-`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` on the first-order boundary
-`(s − a)² + (d − b)² = |g/2|²`, `s − a > 0` (`a + jb` the first-order shift of `B`,
-`g = u (A₁)₁₁ r̄`) where the second-order quantity vanishes,
-`mixedDet(M, N_eff) = 0` (`M = slowFlowMatrix (s − a) (d − b) (g/2)`,
-`N_eff = BlockBoundary.effSecond` of the standard form `BlockAveraging.Fzc`), the sign of
-`K_eff = frameThird F_z T e^{TA_s}` decides: `K_eff > 0` puts every Floquet multiplier inside the
-unit circle, `K_eff < 0` gives Floquet instability, for all small `ε > 0`. -/
-@[tmio T, powerlib_foundation] theorem averagingB_boundary_third {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (hs : 0 < s - BlockAveraging.shiftRe B)
-    (hb : (s - BlockAveraging.shiftRe B) ^ 2 + (d - BlockAveraging.shiftIm B) ^ 2 =
-      ‖Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2‖ ^ 2)
-    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
-    (hmix : mixedDet (slowFlowMatrix (s - BlockAveraging.shiftRe B) (d - BlockAveraging.shiftIm B)
-        (Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2))
-      (BlockBoundary.effSecond (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
-        (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω))) = 0) :
-    (0 < frameThird (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
-        (BlockAveraging.expS As (2 * Real.pi / ω)) →
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-      (frameThird (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
-          (BlockAveraging.expS As (2 * Real.pi / ω)) < 0 →
-        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
-  have hF11 := BlockAveraging.average_toBlocks₁₁ s d hω As A B
-  have hdet : (slowFlowMatrix (s - BlockAveraging.shiftRe B) (d - BlockAveraging.shiftIm B)
-      (Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2)).det = 0 := by
-    rw [det_slowFlowMatrix, ← hb]; ring
-  have htr : (slowFlowMatrix (s - BlockAveraging.shiftRe B) (d - BlockAveraging.shiftIm B)
-      (Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2)).trace < 0 := by
-    rw [trace_slowFlowMatrix]; linarith
-  rw [← hF11] at hdet htr hmix
-  exact frame_boundary_third hT (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM hρ
-    (fun ε _ _ => monodromy_fullB_frame s d hω As A B ε) hdet htr hmix
 
 end Frame
 

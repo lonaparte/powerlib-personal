@@ -53,7 +53,8 @@ through the return time is not done here").
 
 Results.
 * Time: `hasDerivAt_sum_pow_smul`, `norm_sub_sum_taylor_le` (Taylor's theorem in time).
-* Lie derivatives: `lieDeriv`, `contDiff_lieDeriv`, `hasDerivAt_lieDeriv`, `lieDeriv_one`.
+* Lie derivatives: `lieDeriv`, `contDiff_lieDeriv`, `hasDerivAt_lieDeriv`, `lieDeriv_one`
+  (`F₁ = f`).
 * The section series: `pairTerm`, `pairTerm_apply`, `pairTerm_diag`, `sectionSeries`,
   `sectionSeries_diag`, `sectionSeries_partialSum`, `sectionSeries_zero`, `sectionSeries_one`.
 * The orbit: `returnTimeJet`, `poincareJet`, `exists_flow_time_taylor`, `exists_lieDeriv_taylor`,
@@ -187,9 +188,9 @@ def lieDeriv (f : E → E) : ℕ → E → E
     HasDerivAt (fun r => lieDeriv f m (x r)) (lieDeriv f (m + 1) (x t)) t :=
   hd.hasFDerivAt.comp_hasDerivAt t hx
 
-@[tmio T, powerlib_foundation] theorem lieDeriv_one (f : E → E) (y : E) :
-    lieDeriv f 1 y = f y := by
-  simp [lieDeriv]
+/-- The first Lie derivative is the field: `F₁ = f`. -/
+@[tmio T, powerlib_foundation] theorem lieDeriv_one (f : E → E) : lieDeriv f 1 = f :=
+  funext fun y => by simp [lieDeriv]
 
 end Lie
 
@@ -361,7 +362,7 @@ joint continuity of the flow, `PoincareSection.hasStrictFDerivAt_flow_prod`). -/
 
 /-- **The Lie derivatives expanded at a point.** For `f` of class `C^{N+1}` there are constants
 `C_m ≥ 0` with `‖F_m(p + u) − ∑_{k ≤ N − m} D^kF_m(p)(u, …, u)/k!‖ ≤ C_m ‖u‖^{N+1−m}` for
-`‖u‖ ≤ 1` and `m ≤ N` (`PeriodMapJet.norm_taylor_le`; `F_m` is of class `C^{N+2−m}`). -/
+`‖u‖ ≤ 1` and `m ≤ N` (`PeriodMapTaylor.norm_taylor_le`; `F_m` is of class `C^{N+2−m}`). -/
 @[tmio T, powerlib_foundation] theorem exists_lieDeriv_taylor (hf : ContDiff ℝ (N + 1) f)
     (p : Fin n → ℝ) :
     ∃ C : ℕ → ℝ, ∀ m, m ≤ N → 0 ≤ C m ∧ ∀ u : Fin n → ℝ, ‖u‖ ≤ 1 →
@@ -381,7 +382,7 @@ joint continuity of the flow, `PoincareSection.hasStrictFDerivAt_flow_prod`). -/
       (hcd.continuous_iteratedFDeriv hle).continuousOn
     have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB p (Metric.mem_closedBall_self zero_le_one))
     refine ⟨B / (N - m + 1)!, by positivity, fun u hu => ?_⟩
-    have h := PeriodMapJet.norm_taylor_le (N := N - m) (f := lieDeriv f m) (x := p) (ρ := 1)
+    have h := PeriodMapTaylor.norm_taylor_le (N := N - m) (f := lieDeriv f m) (x := p) (ρ := 1)
       (B := B) (fun y _ => (hcd.of_le hle).contDiffAt) hB hu
     rw [hk]
     exact h

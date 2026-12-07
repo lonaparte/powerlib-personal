@@ -38,9 +38,11 @@ Results.
   `norm_solMap_sub_le` (`‖x − x'‖ ≤ ‖N‖ e^{KT} ‖w − w'‖`), `lipschitzWith_solMap`,
   `continuous_solMap`; `exists_leftInverse_solMap`: with a continuous linear left inverse of `N`
   the noise is recovered continuously from the solution, `w = L(x − x₀ − ∫ b(x))`.
-* `IsLDP.map_solMap`, `IsLDP.map_solMap_of_isGoodRate`: an LDP of the noise laws gives an LDP of
-  the solution laws with the pushed rate (contraction principle).
-* Rate on admissible pairs: `exists_primitive_path`, `controlField_const`, `columnsCLM_apply`;
+* `IsLDP.map_solMap`: an LDP of the noise laws gives an LDP of the solution laws with the pushed
+  rate, when `N` has a continuous linear left inverse (contraction principle; for a good rate and
+  any `N` apply `IsLDP.map` to `continuous_solMap`).
+* Rate on admissible pairs: `exists_primitive_path`, `controlField_const`, `columnsCLM_apply`,
+  `exists_leftInverse_columnsCLM_single` (one column with a nonzero entry has a left inverse);
   `solMap_eq_of_admissible` (an admissible pair `(φ, u)` of `ControlledAction` from `x₀` with
   integrable control is the solution driven by `w = ∫ u`) and `admissible_of_solMap`
   (conversely, the solution driven by `∫ u`, `u` integrable and right-continuous, is an
@@ -50,7 +52,7 @@ Results.
   a.e.), `intervalIntegrable_of_admissible` (with such a left inverse every admissible control is
   integrable, so no extra hypothesis is needed).
 * Helpers: `continuous_pathExt`, `pathExt_of_mem`, `norm_pathExt_sub_le`,
-  `norm_sub_le_of_solution` (Grönwall for two solutions).
+  `norm_sub_le_of_solution` (Grönwall for two solutions, from two initial points).
 -/
 
 noncomputable section
@@ -132,21 +134,22 @@ for every continuous driving path. Through `y = x − N w`, it is the ODE `ẏ =
   rw [hcongr, hftc, hα0]
   abel
 
-/-- **Grönwall estimate** for two solutions: `‖x − x'‖ ≤ ‖N‖ ‖w − w'‖ e^{KT}`. -/
+/-- **Grönwall estimate** for two solutions, from initial points `x₀, x₀'` and driving paths
+`w, w'`: `‖x − x'‖ ≤ (‖x₀ − x₀'‖ + ‖N‖ ‖w − w'‖) e^{KT}`. -/
 @[tmio T, powerlib_foundation] theorem norm_sub_le_of_solution {K : ℝ≥0} {b : E → E}
-    (hb : LipschitzWith K b) (N : F →L[ℝ] E) (x₀ : E) {w w' : C(Icc (0 : ℝ) T, F)}
+    (hb : LipschitzWith K b) (N : F →L[ℝ] E) {x₀ x₀' : E} {w w' : C(Icc (0 : ℝ) T, F)}
     {x x' : C(Icc (0 : ℝ) T, E)}
     (hx : ∀ t : Icc (0 : ℝ) T, x t = x₀ + N (w t) + ∫ s in (0 : ℝ)..t, b (pathExt x s))
-    (hx' : ∀ t : Icc (0 : ℝ) T, x' t = x₀ + N (w' t) + ∫ s in (0 : ℝ)..t, b (pathExt x' s)) :
-    ‖x - x'‖ ≤ ‖N‖ * ‖w - w'‖ * Real.exp (K * T) := by
-  set C := ‖N‖ * ‖w - w'‖ with hC
+    (hx' : ∀ t : Icc (0 : ℝ) T, x' t = x₀' + N (w' t) + ∫ s in (0 : ℝ)..t, b (pathExt x' s)) :
+    ‖x - x'‖ ≤ (‖x₀ - x₀'‖ + ‖N‖ * ‖w - w'‖) * Real.exp (K * T) := by
+  set C := ‖x₀ - x₀'‖ + ‖N‖ * ‖w - w'‖ with hC
   set y : ℝ → ℝ := fun s => ‖pathExt x s - pathExt x' s‖ with hy
   have hyc : Continuous y := ((continuous_pathExt x).sub (continuous_pathExt x')).norm
   have hbx : Continuous fun s => b (pathExt x s) := hb.continuous.comp (continuous_pathExt x)
   have hbx' : Continuous fun s => b (pathExt x' s) := hb.continuous.comp (continuous_pathExt x')
   have hineq : ∀ t ∈ Icc (0 : ℝ) T, y t ≤ C + ∫ s in (0 : ℝ)..t, (K : ℝ) * y s := by
     intro t ht
-    have e : pathExt x t - pathExt x' t = N (w ⟨t, ht⟩ - w' ⟨t, ht⟩) +
+    have e : pathExt x t - pathExt x' t = ((x₀ - x₀') + N (w ⟨t, ht⟩ - w' ⟨t, ht⟩)) +
         ∫ s in (0 : ℝ)..t, (b (pathExt x s) - b (pathExt x' s)) := by
       rw [pathExt_of_mem x ht, pathExt_of_mem x' ht, hx, hx',
         intervalIntegral.integral_sub (hbx.intervalIntegrable _ _) (hbx'.intervalIntegrable _ _),
@@ -154,16 +157,20 @@ for every continuous driving path. Through `y = x − N w`, it is the ODE `ẏ =
       abel
     simp only [hy]
     rw [e]
-    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-    · refine (N.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+    have hn1 : ‖(x₀ - x₀') + N (w ⟨t, ht⟩ - w' ⟨t, ht⟩)‖ ≤ C := by
+      refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+      refine (N.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
       simpa using (w - w').norm_coe_le_norm ⟨t, ht⟩
-    · refine (intervalIntegral.norm_integral_le_integral_norm ht.1).trans ?_
+    have hn2 : ‖∫ s in (0 : ℝ)..t, (b (pathExt x s) - b (pathExt x' s))‖ ≤
+        ∫ s in (0 : ℝ)..t, (K : ℝ) * y s := by
+      refine (intervalIntegral.norm_integral_le_integral_norm ht.1).trans ?_
       refine intervalIntegral.integral_mono_on ht.1 ((hbx.sub hbx').norm.intervalIntegrable _ _)
         ((hyc.const_mul _).intervalIntegrable _ _) fun s _ => ?_
       have := hb.dist_le_mul (pathExt x s) (pathExt x' s)
       simpa [dist_eq_norm] using this
+    exact (norm_add_le _ _).trans (add_le_add hn1 hn2)
   have hg := gronwall_const (a := 0) (b := T) K.coe_nonneg hyc.continuousOn hineq
-  have hC0 : 0 ≤ C := mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  have hC0 : 0 ≤ C := by positivity
   refine (ContinuousMap.norm_le _ (by positivity)).mpr fun t => ?_
   have h1 := hg t t.2
   have h2 : y t = ‖(x - x') t‖ := by
@@ -187,8 +194,8 @@ for every continuous driving path. Through `y = x − N w`, it is the ODE `ẏ =
     {x : C(Icc (0 : ℝ) T, E)}
     (hx : ∀ t : Icc (0 : ℝ) T, x t = x₀ + N (w t) + ∫ s in (0 : ℝ)..t, b (pathExt x s)) :
     x = solMap b N x₀ w := by
-  have h := norm_sub_le_of_solution hb N x₀ hx (solMap_spec hb N x₀ w)
-  rw [sub_self, norm_zero, mul_zero, zero_mul] at h
+  have h := norm_sub_le_of_solution hb N hx (solMap_spec hb N x₀ w)
+  simp only [sub_self, norm_zero, mul_zero, add_zero, zero_mul] at h
   exact sub_eq_zero.mp (norm_le_zero_iff.mp h)
 
 /-- **Continuity of the solution map**: `w ↦ x` is Lipschitz with constant `‖N‖ e^{KT}`. -/
@@ -196,7 +203,8 @@ for every continuous driving path. Through `y = x − N w`, it is the ODE `ẏ =
     {b : E → E} (hb : LipschitzWith K b) (N : F →L[ℝ] E) (x₀ : E)
     (w w' : C(Icc (0 : ℝ) T, F)) :
     ‖solMap b N x₀ w - solMap b N x₀ w'‖ ≤ ‖N‖ * Real.exp (K * T) * ‖w - w'‖ := by
-  have := norm_sub_le_of_solution hb N x₀ (solMap_spec hb N x₀ w) (solMap_spec hb N x₀ w')
+  have := norm_sub_le_of_solution hb N (solMap_spec hb N x₀ w) (solMap_spec hb N x₀ w')
+  rw [sub_self, norm_zero, zero_add] at this
   linarith [mul_comm (‖N‖ * ‖w - w'‖) (Real.exp (K * T)),
     mul_right_comm ‖N‖ ‖w - w'‖ (Real.exp (K * T))]
 
@@ -286,16 +294,6 @@ good). -/
   obtain ⟨G, hGc, hG⟩ := exists_leftInverse_solMap (T := T) hb hL x₀
   exact h.map_of_leftInverse (continuous_solMap hb N x₀) hGc hG
 
-/-- The same for a good rate, without a left inverse of `N` (contraction principle). -/
-@[tmio T, powerlib_foundation] theorem IsLDP.map_solMap_of_isGoodRate [CompleteSpace E]
-    {ι : Type*} [MeasurableSpace C(Icc (0 : ℝ) T, F)] [BorelSpace C(Icc (0 : ℝ) T, F)]
-    [MeasurableSpace C(Icc (0 : ℝ) T, E)] [BorelSpace C(Icc (0 : ℝ) T, E)]
-    {l : Filter ι} {s : ι → ℝ} {μ : ι → Measure C(Icc (0 : ℝ) T, F)}
-    {I : C(Icc (0 : ℝ) T, F) → ℝ≥0∞} (h : IsLDP l s μ I) (hI : IsGoodRate I) {K : ℝ≥0}
-    {b : E → E} (hb : LipschitzWith K b) (N : F →L[ℝ] E) (x₀ : E) :
-    IsLDP l s (fun i => (μ i).map (solMap b N x₀)) (pushRate (solMap b N x₀) I) :=
-  h.map hI (continuous_solMap hb N x₀)
-
 /-! ## The Schilder rate and the rate on admissible pairs -/
 
 variable {m : ℕ}
@@ -321,6 +319,16 @@ def fwRate (b : E → E) (σ : Fin m → E) (x₀ : E) (T : ℝ≥0) :
 @[tmio T, powerlib_foundation] theorem columnsCLM_apply (σ : Fin m → E) (v : Fin m → ℝ) :
     columnsCLM σ v = ∑ j, v j • σ j := by
   simp [columnsCLM]
+
+/-- **One noise column is left invertible**: if the column `σ ∈ ℝⁿ` has an entry `σ_i ≠ 0`, the
+noise map `v ↦ v σ` has the continuous linear left inverse `x ↦ x_i/σ_i`. -/
+@[tmio T, powerlib_foundation] theorem exists_leftInverse_columnsCLM_single {n : ℕ}
+    {σ : Fin n → ℝ} {i : Fin n} (hσ : σ i ≠ 0) :
+    ∃ L : (Fin n → ℝ) →L[ℝ] Fin 1 → ℝ, ∀ v, L (columnsCLM (fun _ : Fin 1 => σ) v) = v := by
+  refine ⟨ContinuousLinearMap.pi fun _ => (σ i)⁻¹ • ContinuousLinearMap.proj i, fun v => ?_⟩
+  ext j
+  fin_cases j
+  simp [columnsCLM_apply, hσ]
 
 /-- The controlled field with constant columns is the drift plus the noise map. -/
 @[tmio T, powerlib_foundation] theorem controlField_const (b : E → E) (σ : Fin m → E) (x : E)

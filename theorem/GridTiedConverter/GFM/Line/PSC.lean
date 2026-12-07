@@ -25,9 +25,10 @@ Source: study note `gfm/t4-timescale/REPORT.md` ((c) mechanism 2) and its script
 (`theorem/Criteria/Routh3.lean`).
 
 Results.
-* `PSC.characteristic_polynomial`: at every state
-  `det(sI − J) = (s − K_p Q_e)(s² + 2σ s + ρ) + K_p E² X/L²`; at the operating point the constant
-  term is `K_p ρ K` (`Model.coeff0_eq`).
+* `PSC.det_characteristicMatrix`: at every state `det(sI − J) = s³ + a₂ s² + a₁ s + a₀` with the
+  coefficients `PSC.coeff2`, `PSC.coeff1`, `PSC.coeff0` at the reactive power `Q_e` there, i.e.
+  `(s − K_p Q_e)(s² + 2σ s + ρ) + K_p E² X/L²`; at the operating point the constant term is
+  `K_p ρ K` (`Model.coeff0_eq`).
 * `Network.KpCrit = 2σ/κ`, `Network.KpCrit_eq`: `K_p,crit = 2 R ω₀ (1 + (R/X)²)/E²`, i.e. the
   critical droop gain `m_p,crit = 2 R (1 + (R/X)²)/E²`.
 
@@ -62,8 +63,10 @@ Family and connection conclusions.
   `PSC.not_exactUnder_unstable`); at the fold `K = 0` (`a₀ = 0`, a zero eigenvalue) the null
   pair, the fold coefficient in closed form and the saddle-node law (`PSC.Model.foldCoeff_fold`,
   `PSC.mem_den_unstable_of_fold`, `PSC.mem_den_unstable_of_fold_of_ne`);
-  the complete Lyapunov and local asymptotic membership off the remaining degenerate set
-  (`PSC.mem_den_lyapunovStable_iff`, `PSC.mem_den_locallyAsymptoticallyStable_iff`). The Hopf
+  the complete Lyapunov and local asymptotic membership off the remaining undecided set
+  (`PSC.mem_den_lyapunovStable_iff_of_not_undecided`,
+  `PSC.mem_den_locallyAsymptoticallyStable_iff_of_not_undecided`,
+  `theorem/GridTiedConverter/GFM/LinePSCMembership.lean`). The Hopf
   cycles (private evidence) in `theorem/GridTiedConverter/GFM/LinePSCHopfCycle.lean`: along the
   gain (`PSC.Model.paramTrace_gainJac_crit`, zero at `K_p Q = −|Z|/L`) and along a direction of
   the `(K_p, V)` plane whose operating point moves with `V` (`PSC.Model.dirParams`,
@@ -134,16 +137,6 @@ def coeff0 (Q : ℝ) : ℝ := g.Kp * (g.E ^ 2 * g.X / g.L ^ 2 - Q * g.ρ)
         (g.coeff1 (g.reactive δ id iq) : ℂ) * s + (g.coeff0 (g.reactive δ id iq) : ℂ) := by
   rw [Criteria.det_characteristicMatrix_fin_three', trace_jacobian, minor_jacobian,
     det_jacobian, coeff2, coeff1, coeff0]
-  push_cast; ring
-
-/-- **Characteristic polynomial**: `det(sI − J) = (s − K_p Q_e)(s² + 2σ s + ρ) + K_p E² X/L²` at
-every state, `Q_e` the reactive power there. -/
-@[tmio M, powerlib_domain] theorem characteristic_polynomial (δ id iq : ℝ) (s : ℂ) :
-    (Linear.characteristicMatrix (g.jacobian δ id iq) s).det =
-      (s - ((g.Kp * g.reactive δ id iq : ℝ) : ℂ)) *
-        (s ^ 2 + ((2 * g.σ : ℝ) : ℂ) * s + (g.ρ : ℂ)) +
-          ((g.Kp * (g.E ^ 2 * g.X / g.L ^ 2) : ℝ) : ℂ) := by
-  rw [det_characteristicMatrix, coeff2, coeff1, coeff0]
   push_cast; ring
 
 /-! ## Models at the operating point -/

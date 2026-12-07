@@ -39,8 +39,9 @@ Functions and Nonlinear System Design*, McGraw-Hill 1968, ch. 2); Mathlib `integ
 `Real.cos_arcsin`, `Real.hasDerivAt_arcsin`, `intervalIntegral.integral_comp_mul_deriv`.
 
 Results.
-* The clamp: `continuous_clampSym`; `clampSym_neg` (odd for `δ ≥ 0`); `clampSym_mono`
-  (nondecreasing); `clampSym_sub_le_sub` (`clampSym r y − clampSym r x ≤ y − x` for `x ≤ y`).
+* The clamp (its continuity `continuous_clampSym` is in `theorem/SpecialFunctions/Clamp.lean`):
+  `clampSym_neg` (odd for `δ ≥ 0`); `clampSym_mono` (nondecreasing); `clampSym_sub_le_sub`
+  (`clampSym r y − clampSym r x ≤ y − x` for `x ≤ y`).
 * `saturationDF r = (2/π)(arcsin r + r√(1 − r²))`: the describing function `n`.
 * `saturationDF_of_one_le` (`n(r) = 1` for `r ≥ 1`), `saturationDF_zero`, `saturationDF_one`,
   `continuous_saturationDF`, `hasDerivAt_saturationDF` (derivative `(4/π)√(1 − r²)` on
@@ -62,11 +63,6 @@ namespace powerlib.SpecialFunctions
 open Real Set MeasureTheory
 
 /-! ## The clamp -/
-
-/-- The clamp is continuous. -/
-@[tmio T, powerlib_foundation] theorem continuous_clampSym (r : ℝ) : Continuous (clampSym r) := by
-  unfold clampSym
-  fun_prop
 
 /-- With a nonnegative limit the clamp is odd. -/
 @[tmio T, powerlib_foundation] theorem clampSym_neg {r : ℝ} (hr : 0 ≤ r) (x : ℝ) :

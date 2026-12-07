@@ -41,7 +41,8 @@ Model boundary.
   forced response is of order `ε`, the order of the approximation error `Cε`. The constants depend
   on `b, d, ν, δ₀, w*` only, and every machine of the scaling with `0 < ε ≤ ε₀` is covered.
 * Locked states are those of the limit averaged field `constAmp` (`constAmp_eq_secondAmp`), the
-  scaled limit of the second-order averaged equation of `ConstantPower.const_second_order` (pump
+  scaled limit of the second-order averaged equation of
+  `ConstantPowerAveraging.const_second_order_from` (pump
   coefficient `jκ/(4ν)`, cubic coefficient `β_L`): `κ → κ⁰`, `β_L → β⁰`. The `O(ε)` part of `κ`,
   including its damping-induced imaginary part, is carried by the remainder, as are the `O(ε)`
   changes of `α₂`, `α₃` (`LoadedSubharmonicOrbit.loaded_coeff_bounds`).
@@ -67,17 +68,17 @@ swing `ConstantPower.accel_eq`, `ConstantPower.accel_normal`, `ConstantPower.pum
 `LoadedSubharmonicOrbit.input_orbit_unstable`.
 
 Corrections and sharpenings.
-* `ConstantPower.const_second_order` follows the constant-power half-frequency oscillation on a
-  window of length `L/ε` only. Here a nondegenerate locked state is a periodic solution of the
-  constant-power swing for all `t`, with the uniform error `Cε` (relative error `O(√ε)`), unique
-  near its initial state, with its stability decided by the averaged Jacobian.
+* `ConstantPowerAveraging.const_second_order_from` follows the constant-power half-frequency
+  oscillation on a window of length `L/ε` only. Here a nondegenerate locked state is a periodic
+  solution of the constant-power swing for all `t`, with the uniform error `Cε` (relative error
+  `O(√ε)`), unique near its initial state, with its stability decided by the averaged Jacobian.
 * In the weakly nonlinear scaling the constant mechanical power changes the limit averaged
   equation only through the pump coefficient, `jν/4` (`LoadedSubharmonicOrbit.loadedAmp`)
   becoming `jν(3 − tan²δ₀)/12`; the cubic coefficient `β⁰` is unchanged, and at `tan²δ₀ = 3` the
   limit pump vanishes.
 * The effective pump is complex at finite `ε`, but its imaginary part is `O(ε)`: no time shift is
-  needed (unlike `ForcedPump.forced_second_order`); the sine part of the pump is a higher-order
-  input.
+  needed (unlike the reduction of a complex pump to a cosine pump in
+  `ComplexPump.complex_second_order`); the sine part of the pump is a higher-order input.
 
 Results.
 * `pumpLimit`, `constRem`, `constAmp`, `constJac`, `respBound`, `pumpDev`, `constMu`, `constLip`
@@ -88,7 +89,9 @@ Results.
 * `hasDerivAt_constAmp`, `const_swing_of_input`, `const_swing_of_clamped`, `const_swing_of_orbit`
   — the shifted swing as an amplitude equation with an input, in both directions.
 * `const_field_lipschitz`, `exists_const_solution`, `const_unique_Icc`, `const_unique_univ` —
-  global solutions and uniqueness for the constant-power swing.
+  global solutions and uniqueness for the constant-power swing (instances of the second-order
+  laws `DuffingMathieu.exists_second_order_solution`, `DuffingMathieu.second_order_unique_Icc`,
+  `DuffingMathieu.second_order_unique_univ`).
 * `pump_bounds`, `re_pumpConst_bounds`, `constInput_bounds`, `continuous_constInput`,
   `constInput_periodic` — the forced response, `|κ − κ⁰| ≤ εK_κ`, and the input of the shifted
   swing in the hypotheses of the generic theorems.
@@ -322,24 +325,19 @@ field by the state-independent forcing `ε f₀ cos Ωt` (`ConstantPower.accel_e
   rw [e q, e q', dist_add_right]
   exact (LoadedSubharmonicOrbit.loaded_field_lipschitz hp δ₀ ε Ω t).dist_le_mul q q'
 
-/-- **Global solutions of the constant-power swing** from every angle and speed at a time `τ`. -/
+/-- **Global solutions of the constant-power swing** from every angle and speed at a time `τ`
+(`DuffingMathieu.exists_second_order_solution` with `const_field_lipschitz`). -/
 @[tmio M, powerlib_domain] theorem exists_const_solution (hp : p.Pos) (δ₀ ε Ω τ a a' : ℝ) :
     ∃ δ δ' : ℝ → ℝ, δ τ = a ∧ δ' τ = a' ∧ (∀ t, HasDerivAt δ (δ' t) t) ∧
       ∀ t, HasDerivAt δ' ((constSwing p δ₀ ε Ω t).accel (δ t) (δ' t)) t := by
-  have hc : Continuous (Function.uncurry fun (s : ℝ) (q : ℝ × ℝ) =>
-      (q.2, (constSwing p δ₀ ε Ω (s + τ)).accel q.1 q.2)) := by
-    simp only [SwingParams.accel, SwingParams.Pe, constSwing, modKs]
-    fun_prop
-  obtain ⟨q, hq0, hq⟩ := DuffingMathieu.exists_global_solution hc
-    (fun s => const_field_lipschitz hp δ₀ ε Ω (s + τ)) (a, a')
-  refine ⟨fun t => (q (t - τ)).1, fun t => (q (t - τ)).2, by simp [hq0], by simp [hq0],
-    fun t => ?_, fun t => ?_⟩
-  · have h := (hasFDerivAt_fst.comp_hasDerivAt (t - τ) (hq (t - τ))).comp_sub_const t τ
-    simpa using h
-  · have h := (hasFDerivAt_snd.comp_hasDerivAt (t - τ) (hq (t - τ))).comp_sub_const t τ
-    simpa [sub_add_cancel] using h
+  refine DuffingMathieu.exists_second_order_solution
+    (a := fun t x y => (constSwing p δ₀ ε Ω t).accel x y) ?_ (const_field_lipschitz hp δ₀ ε Ω)
+    τ a a'
+  simp only [SwingParams.accel, SwingParams.Pe, constSwing, modKs]
+  fun_prop
 
-/-- **Uniqueness for the constant-power swing on an interval.** -/
+/-- **Uniqueness for the constant-power swing on an interval**
+(`DuffingMathieu.second_order_unique_Icc` with `const_field_lipschitz`). -/
 @[tmio M, powerlib_domain] theorem const_unique_Icc (hp : p.Pos) {δ₀ ε Ω τ T₁ : ℝ}
     {δ₁ δ₁' δ₂ δ₂' : ℝ → ℝ} (h1 : ∀ t ∈ Icc τ T₁, HasDerivAt δ₁ (δ₁' t) t)
     (h1' : ∀ t ∈ Icc τ T₁,
@@ -347,39 +345,19 @@ field by the state-independent forcing `ε f₀ cos Ωt` (`ConstantPower.accel_e
     (h2 : ∀ t ∈ Icc τ T₁, HasDerivAt δ₂ (δ₂' t) t)
     (h2' : ∀ t ∈ Icc τ T₁,
       HasDerivAt δ₂' ((constSwing p δ₀ ε Ω t).accel (δ₂ t) (δ₂' t)) t)
-    (h0 : δ₁ τ = δ₂ τ) (h0' : δ₁' τ = δ₂' τ) : ∀ t ∈ Icc τ T₁, δ₁ t = δ₂ t ∧ δ₁' t = δ₂' t := by
-  set v : ℝ → ℝ × ℝ → ℝ × ℝ := fun t q => (q.2, (constSwing p δ₀ ε Ω t).accel q.1 q.2) with hv
-  have hder : ∀ (a a' : ℝ → ℝ), (∀ t ∈ Icc τ T₁, HasDerivAt a (a' t) t) →
-      (∀ t ∈ Icc τ T₁, HasDerivAt a' ((constSwing p δ₀ ε Ω t).accel (a t) (a' t)) t) →
-      ∀ t ∈ Icc τ T₁, HasDerivAt (fun t => (a t, a' t)) (v t (a t, a' t)) t :=
-    fun a a' ha ha' t ht => (ha t ht).prodMk (ha' t ht)
-  intro t ht
-  have hEq := ODE_solution_unique_of_mem_Icc_right (v := v) (s := fun _ => univ) (a := τ) (b := T₁)
-    (f := fun t => (δ₁ t, δ₁' t)) (g := fun t => (δ₂ t, δ₂' t))
-    (fun s _ => (const_field_lipschitz hp δ₀ ε Ω s).lipschitzOnWith)
-    (fun s hs => (hder δ₁ δ₁' h1 h1' s hs).continuousAt.continuousWithinAt)
-    (fun s hs => (hder δ₁ δ₁' h1 h1' s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
-    (fun _ _ => mem_univ _)
-    (fun s hs => (hder δ₂ δ₂' h2 h2' s hs).continuousAt.continuousWithinAt)
-    (fun s hs => (hder δ₂ δ₂' h2 h2' s (Ico_subset_Icc_self hs)).hasDerivWithinAt)
-    (fun _ _ => mem_univ _) (by simp [h0, h0']) ht
-  exact ⟨congrArg Prod.fst hEq, congrArg Prod.snd hEq⟩
+    (h0 : δ₁ τ = δ₂ τ) (h0' : δ₁' τ = δ₂' τ) : ∀ t ∈ Icc τ T₁, δ₁ t = δ₂ t ∧ δ₁' t = δ₂' t :=
+  DuffingMathieu.second_order_unique_Icc (a := fun t x y => (constSwing p δ₀ ε Ω t).accel x y)
+    (const_field_lipschitz hp δ₀ ε Ω) h1 h1' h2 h2' h0 h0'
 
-/-- Global uniqueness for the constant-power swing. -/
+/-- Global uniqueness for the constant-power swing (`DuffingMathieu.second_order_unique_univ`). -/
 @[tmio M, powerlib_domain] theorem const_unique_univ (hp : p.Pos) {δ₀ ε Ω : ℝ}
     {δ₁ δ₁' δ₂ δ₂' : ℝ → ℝ} (h1 : ∀ t, HasDerivAt δ₁ (δ₁' t) t)
     (h1' : ∀ t, HasDerivAt δ₁' ((constSwing p δ₀ ε Ω t).accel (δ₁ t) (δ₁' t)) t)
     (h2 : ∀ t, HasDerivAt δ₂ (δ₂' t) t)
     (h2' : ∀ t, HasDerivAt δ₂' ((constSwing p δ₀ ε Ω t).accel (δ₂ t) (δ₂' t)) t) {t₀ : ℝ}
-    (h0 : δ₁ t₀ = δ₂ t₀) (h0' : δ₁' t₀ = δ₂' t₀) : δ₁ = δ₂ ∧ δ₁' = δ₂' := by
-  have h := ODE_solution_unique_univ
-    (v := fun t (q : ℝ × ℝ) => (q.2, (constSwing p δ₀ ε Ω t).accel q.1 q.2))
-    (s := fun _ => univ) (f := fun t => (δ₁ t, δ₁' t)) (g := fun t => (δ₂ t, δ₂' t)) (t₀ := t₀)
-    (fun t => (const_field_lipschitz hp δ₀ ε Ω t).lipschitzOnWith)
-    (fun t => ⟨(h1 t).prodMk (h1' t), mem_univ _⟩) (fun t => ⟨(h2 t).prodMk (h2' t), mem_univ _⟩)
-    (by simp [h0, h0'])
-  exact ⟨funext fun t => congrArg Prod.fst (congrFun h t),
-    funext fun t => congrArg Prod.snd (congrFun h t)⟩
+    (h0 : δ₁ t₀ = δ₂ t₀) (h0' : δ₁' t₀ = δ₂' t₀) : δ₁ = δ₂ ∧ δ₁' = δ₂' :=
+  DuffingMathieu.second_order_unique_univ (a := fun t x y => (constSwing p δ₀ ε Ω t).accel x y)
+    (const_field_lipschitz hp δ₀ ε Ω) h1 h1' h2 h2' h0 h0'
 
 /-! ## Uniform bounds for the machines of the scaling -/
 

@@ -15,7 +15,9 @@ Thevenin amplitudes `(v̂, θ̂)`:
 * `A₁ = A₁^{(θ)}(v̂ z_V + θ̂ z⁽¹⁾) + v̂ A₀^{(V)}` on the five modulated elements;
 * the pump `g = v̂ g_V + θ̂ g_θ`.
 
-The grid source itself is the chart `Φ = id` (`orbit_gfl_grid_stable`). For the VI chart of a
+The grid source itself is the chart `Φ = id`, `(v̂, θ̂)` its own amplitudes (the hypothesis
+`linCV (fderiv ℝ id 0) w = gridSrc v θ` holds for `w = gridSrc v θ`; used in
+`theorem/GridTiedConverter/GFL/Parametric/AngleModulationIndex.lean`). For the VI chart of a
 port `pt` with `Z_g = jX_g` and the Thevenin magnitude `pt.V0 = V₀` of the model,
 `obtain ⟨hΦ, hΦ0, hvθ⟩ := pt.chart hN hV ŵ` (`PortDisturbance.Port.chart`) gives the chart
 hypotheses of `orbit_gfl_chart_stable` with `(v̂, θ̂) = (pt.effV ŵ, pt.effθ ŵ)`; for the PQV chart
@@ -34,11 +36,11 @@ report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2.1.
 
 Results.
 * `orbit_gfl_chart_stable`, `orbit_gfl_chart_unstable`, `orbit_gfl_chart_exp_stable` —
-  end-to-end Floquet statements and exponential stability for every chart.
-* `orbit_gfl_grid_stable`, `orbit_gfl_grid_unstable`, `orbit_gfl_grid_exp_stable` — the general
-  grid source `V = V₀(1 + ε Re{v̂ e^{j2Ωt}})`, `θ_g = θ_{g0} + ε Re{θ̂ e^{j2Ωt}}` (`Φ = id`).
-  The angle source `θ_g = θ_{g0} + ε cos 2Ωt` of the source is `(v̂, θ̂) = (0, 1)`: its field is
-  `afield` (`gfield_src_angle`) and its pump is `g_m = l A₁(z⁽¹⁾(2jΩ)) r̄`.
+  end-to-end Floquet statements and exponential stability for every chart. With `Φ = id` they are
+  the statements for the general grid source `V = V₀(1 + ε Re{v̂ e^{j2Ωt}})`,
+  `θ_g = θ_{g0} + ε Re{θ̂ e^{j2Ωt}}`. The angle source `θ_g = θ_{g0} + ε cos 2Ωt` of the source is
+  `(v̂, θ̂) = (0, 1)`: its field is `afield` (`gfield_src_angle`) and its pump is
+  `g_m = l A₁(z⁽¹⁾(2jΩ)) r̄`.
 
 Corrections.
 None: an extension.
@@ -153,89 +155,6 @@ stable case the forced orbit is locally exponentially stable. -/
     (p.vfield_xs hsd) _ hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
     ((p.matX_vfield_xs hsd) ▸ hmod) (p.hz_vfield hsd hD2 v θ) A0'
     hs (by rw [p.DxC_vfield hsd, p.smM1_vfield hsd]; exact hg)
-
-/-! ### The grid source: the chart `Φ = id` -/
-
-/-- The GFL converter under the grid source `V = V₀(1 + ε Re{v̂ e^{j2Ωt}})`,
-`θ_g = θ_{g0} + ε Re{θ̂ e^{j2Ωt}}` (any complex `v̂, θ̂`), end-to-end, stability. At a Hopf point of
-`A₀`, with the damping and detuning `εA₀'`, `Re λ₁ < 0` and `|g/2| < |λ₁|`
-(`g = l [A₁^{(θ)}(v̂ z_V + θ̂ z⁽¹⁾) + v̂ A₀^{(V)}] r̄` at `2jΩ`) give, for all small `ε > 0`, the
-forced orbit with all Floquet multipliers inside the unit circle. -/
-@[tmio M, powerlib_domain] theorem orbit_gfl_grid_stable
-    (hsd : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) {Ω : ℝ} (hΩ : 0 < Ω) (hC : p.C ≠ 0)
-    (hki : p.ki ≠ 0) (hL : p.Ldc (Ω * I) ≠ 0) (hA : p.da1 = p.da3 * Ω ^ 2)
-    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) (hq : 0 < p.da2 - Ω ^ 2)
-    (v θ : ℂ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
-    (hs : (p.gleft (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I))).re < 0)
-    (hg : ‖p.gleft (Ω * I) ⬝ᵥ ((p.gA1 (v • p.zv (((2 * Ω : ℝ) : ℂ) * I) +
-        θ • p.zc (((2 * Ω : ℝ) : ℂ) * I)) + v • p.A0V.map (algebraMap ℝ ℂ)) *ᵥ
-        star (p.gright (Ω * I))) / 2‖ ^ 2 <
-      ‖p.gleft (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I))‖ ^ 2) :
-    ∃ k, 0 ≤ k ∧
-      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
-        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (p.gfield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
-          ε • harm (gridSrc v θ) (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
-        (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (p.gfield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
-          ε • harm (gridSrc v θ) (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
-        ∀ (μ : ℂ) (w : Fin 4 → ℂ), w ≠ 0 →
-          (Periodic.monodromy (fun t => smJV p.gfield (p.xs, 0) (harm (gridSrc v θ) (2 * Ω)) A0' ε t
-            (y t))
-            (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ w = μ • w → ‖μ‖ < 1 :=
-  p.orbit_gfl_chart_stable hsd hΩ hC hki hL hA hB h3 hq (Φ := id) contDiffAt_id rfl
-    (by rw [fderiv_id]; funext k; simp [linCV]) A0' hs hg
-
-/-- The GFL converter under the grid source `(v̂, θ̂)`, end-to-end, parametric instability:
-`|λ₁| < |g/2|`. -/
-@[tmio M, powerlib_domain] theorem orbit_gfl_grid_unstable
-    (hsd : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) {Ω : ℝ} (hΩ : 0 < Ω) (hC : p.C ≠ 0)
-    (hki : p.ki ≠ 0) (hL : p.Ldc (Ω * I) ≠ 0) (hA : p.da1 = p.da3 * Ω ^ 2)
-    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) (hq : 0 < p.da2 - Ω ^ 2)
-    (v θ : ℂ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
-    (hg : ‖p.gleft (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I))‖ ^ 2 <
-      ‖p.gleft (Ω * I) ⬝ᵥ ((p.gA1 (v • p.zv (((2 * Ω : ℝ) : ℂ) * I) +
-        θ • p.zc (((2 * Ω : ℝ) : ℂ) * I)) + v • p.A0V.map (algebraMap ℝ ℂ)) *ᵥ
-        star (p.gright (Ω * I))) / 2‖ ^ 2) :
-    ∃ k, 0 ≤ k ∧
-      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
-        (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-        ∀ t, HasDerivAt y (p.gfield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
-          ε • harm (gridSrc v θ) (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 4 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
-        (∀ t, ‖y t‖ ≤ k * ε) →
-        (∀ t, HasDerivAt y (p.gfield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
-          ε • harm (gridSrc v θ) (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) →
-        Periodic.FloquetUnstable
-          (fun t => smJV p.gfield (p.xs, 0) (harm (gridSrc v θ) (2 * Ω)) A0' ε t (y t))
-          (2 * Real.pi / (2 * Ω)) :=
-  p.orbit_gfl_chart_unstable hsd hΩ hC hki hL hA hB h3 hq (Φ := id) contDiffAt_id rfl
-    (by rw [fderiv_id]; funext k; simp [linCV]) A0' hg
-
-/-- The GFL converter under the grid source `(v̂, θ̂)`, end-to-end with orbital stability: in the
-stable case the forced orbit is locally exponentially stable for the nonlinear driven system. -/
-@[tmio M, powerlib_domain] theorem orbit_gfl_grid_exp_stable
-    (hsd : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) {Ω : ℝ} (hΩ : 0 < Ω) (hC : p.C ≠ 0)
-    (hki : p.ki ≠ 0) (hL : p.Ldc (Ω * I) ≠ 0) (hA : p.da1 = p.da3 * Ω ^ 2)
-    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) (hq : 0 < p.da2 - Ω ^ 2)
-    (v θ : ℂ) (A0' : Matrix (Fin 4) (Fin 4) ℝ)
-    (hs : (p.gleft (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I))).re < 0)
-    (hg : ‖p.gleft (Ω * I) ⬝ᵥ ((p.gA1 (v • p.zv (((2 * Ω : ℝ) : ℂ) * I) +
-        θ • p.zc (((2 * Ω : ℝ) : ℂ) * I)) + v • p.A0V.map (algebraMap ℝ ℂ)) *ᵥ
-        star (p.gright (Ω * I))) / 2‖ ^ 2 <
-      ‖p.gleft (Ω * I) ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ p.gright (Ω * I))‖ ^ 2) :
-    ∃ k, 0 ≤ k ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 4 → ℝ,
-      (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ k * ε) ∧
-      (∀ t, HasDerivAt y (p.gfield ((p.xs, 0).1 + y t, (p.xs, 0).2 +
-        ε • harm (gridSrc v θ) (2 * Ω) t) + ε • (A0' *ᵥ y t)) t) ∧
-      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 4 → ℝ),
-        IsIntegralCurveOn x (fun t w => p.gfield ((p.xs, 0).1 + w, (p.xs, 0).2 +
-          ε • harm (gridSrc v θ) (2 * Ω) t) + ε • (A0' *ᵥ w)) (Set.Ici s) →
-        ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
-          ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ :=
-  p.orbit_gfl_chart_exp_stable hsd hΩ hC hki hL hA hB h3 hq (Φ := id) contDiffAt_id rfl
-    (by rw [fderiv_id]; funext k; simp [linCV]) A0' hs hg
 
 end Params
 end powerlib.GFL.Parametric.AngleModulation

@@ -156,9 +156,9 @@ for every parameter value: `√envelopeLimit`. -/
           2 * w.secondary.L * ((V₁ * conj I₁).im / ω) := by
     intro V₁ V₂ I₁ I₂ h
     have key := Gyrator.power_sq_add_reactive_sq hX₁ hX₂ hR₁ hR₂ h
-    have hf₁ := Gyrator.normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h
-    have hf₂ := Gyrator.normSq_flux₂_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h
-    rw [Gyrator.reactive₂_eq hX₁ hX₂ hR₁ hR₂ h, ← Gyrator.reactive₁_eq hX₁ hX₂ hR₁ hR₂ h] at hf₂
+    have hf₁ := Gyrator.normSq_flux₁_eq hX₁ hω.ne' h
+    have hf₂ := Gyrator.normSq_flux₂_eq hX₂ hω.ne' h
+    rw [Gyrator.reactive₂_eq hX₂ h, ← Gyrator.reactive₁_eq hX₁ h] at hf₂
     have hQ : ω ^ 2 * ((V₁ * conj I₁).im / ω) ^ 2 = (V₁ * conj I₁).im ^ 2 := by field_simp
     refine ⟨by linear_combination key + hQ, ?_, ?_⟩
     · rw [hf₁]

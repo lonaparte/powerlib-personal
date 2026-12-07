@@ -20,8 +20,9 @@ the one-step bound `‖p₁ − φ(p)‖ ≤ ε ‖p₂ − h(p₁)‖/(a − b 
 
 With the asymptotic phase the reduction principle is complete for Lyapunov stability: in the
 setting of `theorem/Map/CenterReduction.lean` (a map `G` on `ℝⁿ` read through a linear embedding
-`Φ` as the cut-off map near `0`), `G` is Lyapunov stable exactly when the reduced map is, and
-unstable exactly when the reduced map is. The new direction, "`r` Lyapunov stable ⇒ `G`
+`Φ` as the cut-off map near `0`), `G` is Lyapunov stable exactly when the reduced map is, hence
+(negating, `Unstable` being `¬ LyapunovStable`) unstable exactly when the reduced map is. The new
+direction, "`r` Lyapunov stable ⇒ `G`
 Lyapunov stable", cannot use total stability (a Lyapunov stable map need not keep pseudo-orbits
 small); the phase replaces the pseudo-orbit by a true orbit of `r` started at `φ(Φ e)`, whose
 size is controlled by `‖Φ e‖`.
@@ -72,15 +73,15 @@ Results.
   `ε ‖p₂ − h p₁‖ μ^N/(a − b − 3ε)`), `norm_sub_asymptoticPhase_le` (`‖p₁ − φ(p)‖ ≤
   ε ‖p₂ − h p₁‖/(a − b − 3ε)`).
 * Properties: `asymptoticPhase_splitMap` (`φ(F p) = r(φ(p))`), `asymptoticPhase_iterate`,
-  `asymptoticPhase_graph` (`φ(x, h x) = x`), `asymptoticPhase_zero`, `norm_asymptoticPhase_le`,
-  `eq_asymptoticPhase` (uniqueness), `continuous_asymptoticPhase`.
+  `asymptoticPhase_graph` (`φ(x, h x) = x`, so `φ(0) = 0` when `h 0 = 0`),
+  `norm_asymptoticPhase_le`, `eq_asymptoticPhase` (uniqueness), `continuous_asymptoticPhase`.
 * **The theorem** `norm_iterate_sub_asymptoticPhase_le`:
   `‖Fᵏ p − Fᵏ(φ p, h(φ p))‖ ≤ (1 + ε/(a − b − 3ε)) (b + 2ε)ᵏ ‖p₂ − h(p₁)‖`, with its centre part
   `norm_iterate_fst_sub_asymptoticPhase_le`; the local form `exists_local_asymptoticPhase`.
 * **Reduction principle, completed**: `lyapunovStable_of_reduced` (`r` Lyapunov stable ⇒ `G`
-  Lyapunov stable), `lyapunovStable_iff` (`G` Lyapunov stable ⇔ `r` Lyapunov stable),
-  `unstable_iff` (`G` unstable ⇔ `r` unstable), with `lyapunovStable_reduced` and
-  `unstable_of_reduced` of `theorem/Map/CenterReduction.lean` as the other directions.
+  Lyapunov stable), `lyapunovStable_iff` (`G` Lyapunov stable ⇔ `r` Lyapunov stable; negated,
+  `G` unstable ⇔ `r` unstable), with `lyapunovStable_reduced` and `unstable_of_reduced` of
+  `theorem/Map/CenterReduction.lean` as the other directions.
 
 Corrections.
 None: an extension (the asymptotic phase, and the transfer of Lyapunov stability and instability
@@ -316,16 +317,6 @@ satisfy `r(φ_{N+1}(p)) = φ_N(F p)`. -/
   have := norm_sub_asymptoticPhase_le hAs hA hB hb hf hg hgap hh hinv (x, h x)
   simp only [sub_self, norm_zero, mul_zero, zero_div] at this
   exact (sub_eq_zero.mp (norm_le_zero_iff.mp this)).symm
-
-/-- The phase of the fixed point is `0`. -/
-@[tmio T, powerlib_foundation] theorem asymptoticPhase_zero (hAs : Function.Surjective A)
-    (hA : ∀ x, a * ‖x‖ ≤ ‖A x‖) (hB : ∀ y, ‖B y‖ ≤ b * ‖y‖) (hb : 0 ≤ b)
-    (hf : LipschitzWith ε f) (hg : LipschitzWith ε g) (hgap : b + 3 * ε < a)
-    (hh : LipschitzWith 1 h) (hh0 : h 0 = 0)
-    (hinv : ∀ x, h (A x + f (x, h x)) = B (h x) + g (x, h x)) :
-    asymptoticPhase A B f g h 0 = 0 := by
-  have := asymptoticPhase_graph hAs hA hB hb hf hg hgap hh hinv 0
-  rwa [hh0, Prod.mk_zero_zero] at this
 
 /-- The phase is bounded linearly: `‖φ(p)‖ ≤ (1 + 2ε/(a − b − 3ε)) ‖p‖` (`h(0) = 0`). -/
 @[tmio T, powerlib_foundation] theorem norm_asymptoticPhase_le (hAs : Function.Surjective A)
@@ -641,18 +632,6 @@ reduced map is. -/
     LyapunovStable G 0 ↔ LyapunovStable (reducedMap A f h) 0 :=
   ⟨lyapunovStable_reduced hh hh0 hinv hgraph hρ hG,
     lyapunovStable_of_reduced hAs hA hB hb hf hg hgap hθ hh hh0 hinv hΨΦ hρ hG⟩
-
-/-- **Reduction principle, instability, both directions.** Under the hypotheses of
-`lyapunovStable_iff`, `G` is unstable at `0` exactly when the reduced map is. -/
-@[tmio T, powerlib_foundation] theorem unstable_iff (hAs : Function.Surjective A)
-    (hA : ∀ x, a * ‖x‖ ≤ ‖A x‖) (hB : ∀ y, ‖B y‖ ≤ b * ‖y‖) (hb : 0 ≤ b)
-    (hf : LipschitzWith ε f) (hg : LipschitzWith ε g) (hgap : b + 3 * ε < a)
-    (hθ : b + 2 * ε < 1) (hh : LipschitzWith 1 h) (hh0 : h 0 = 0)
-    (hinv : ∀ x, h (A x + f (x, h x)) = B (h x) + g (x, h x)) (hΨΦ : ∀ e, Ψ (Φ e) = e)
-    (hgraph : ∀ x, Φ (Ψ (x, h x)) = (x, h x)) (hρ : 0 < ρ)
-    (hG : ∀ e, ‖e‖ < ρ → Φ (G e) = splitMap A B f g (Φ e)) :
-    Unstable G 0 ↔ Unstable (reducedMap A f h) 0 :=
-  not_congr (lyapunovStable_iff hAs hA hB hb hf hg hgap hθ hh hh0 hinv hΨΦ hgraph hρ hG)
 
 end Reduction
 

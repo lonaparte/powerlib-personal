@@ -31,17 +31,17 @@ Model boundary.
 * Exact statements: the normalized form (`accel_eq`, `accel_normal`), the closed forms of the
   effective pump and of its size, the comparison with `LoadedSwing`, the dependence on `δ₀`, and
   the Hurwitz criterion of the averaged zero state (level L2). The averaging step is rigorous in
-  the weakly nonlinear scaling (`const_second_order`: damping and detuning of the order of the
-  depth `0 < ε ≤ 1`, amplitude of order `√ε`, averaged solutions in a disc, time scale `1/ε`
-  starting at an aligning time, relative error `O(√ε)`, the remainder of the sine curve included;
-  from any initial time: `ConstantPowerAveraging.const_second_order_from`; the locked states as
-  genuine periodic solutions: `ConstantPowerOrbit.const_subharmonic_orbit`).
+  the weakly nonlinear scaling (`ConstantPowerAveraging.const_second_order_from`: damping and
+  detuning of the order of the depth `0 < ε ≤ 1`, amplitude of order `√ε`, averaged solutions in a
+  disc, time scale `1/ε` from any initial time, relative error `O(√ε)`, the remainder of the sine
+  curve `remConst` included; the locked states as genuine periodic solutions:
+  `ConstantPowerOrbit.const_subharmonic_orbit`).
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.3, eqs. (3-8)–(3-11)
 (swing model at an operating point, constant mechanical power); the loaded swing
 `LoadedSwing.accel_eq`, `LoadedSwing.abs_remainder_le`, `LoadedSwing.betaLoaded`; the forced
-response as a pump `ForcedPump.hasDerivAt_shift`, `ForcedPump.forced_second_order`,
-`ForcedPump.normSq_pumpEff_eq_sq`, `ForcedPump.pumpEff_lt_iff`, `ForcedPump.lt_pumpEff_iff`;
+response as a pump `ForcedPump.hasDerivAt_shift`, `ForcedPump.normSq_pumpEff_eq_sq`,
+`ForcedPump.pumpEff_lt_iff`, `ForcedPump.lt_pumpEff_iff`;
 combined parametric and external excitation with a quadratic nonlinearity (Nayfeh–Mook,
 *Nonlinear Oscillations*, Ch. 4–5).
 
@@ -70,9 +70,6 @@ Results.
 * `const_zero_hurwitz_iff`, `threshold_resonance`, `hurwitz_of_loaded` — the averaged zero state
   is Hurwitz iff `ε²|κ|² < 16ν²(σ² + Δ²)`; the two thresholds at the loaded resonance; where the
   pump is lowered, every depth that is stable for the loaded swing is stable here.
-* `const_second_order` — **the actual constant-power swing follows its second-order averaged
-  amplitude with the effective pump** on `[t₀, t₀ + L/ε]`:
-  `|δ − δ₀ − εRe(X̂ e^{2jνt}) − √ε Re(W̄ e^{jνt})| ≤ √ε (B + √ε (5|α₂|/(6ν²))(2(R + 1))²)`.
 -/
 
 noncomputable section
@@ -424,7 +421,7 @@ is Hurwitz too. -/
   linarith
 
 
-/-! ## The actual constant-power swing follows its second-order averaged amplitude -/
+/-! ## The remainder bound along the forced response -/
 
 /-- The bound `M_u` of the loaded remainder for the constant-power swing,
 `|remainder| ≤ ε² M_u` for `|δ − δ₀| ≤ √ε r'`, `r' = 2(R + 1) + ξ` (`ξ = |X̂|`: the deviation
@@ -433,90 +430,5 @@ def remConst (p : Params) (δ₀ R ξ : ℝ) : ℝ :=
   p.Ks / p.M * (2 * (|Real.sin δ₀| * ((2 * (R + 1) + ξ) ^ 4 / 24) +
       |Real.cos δ₀| * ((2 * (R + 1) + ξ) ^ 5 / 120)) +
     (|Real.sin δ₀| * ((2 * (R + 1) + ξ) ^ 2 / 2) + |Real.cos δ₀| * ((2 * (R + 1) + ξ) ^ 3 / 6)))
-
-/-- **The actual constant-power swing follows its second-order averaged amplitude on the time
-scale `1/ε`.** For the constant-power swing with pump `Ω = 2ν` (`ν > 0`, `0 < ε ≤ 1`) in the weakly
-nonlinear scaling `D/M = εb`, `ω_L² = ν² − εd`, with the forced response `εRe(X̂ e^{2jνt})`
-(`respConst`, non-resonant) and an aligning time `t₀`, `κ e^{2jνt₀} = |κ|`
-(`ForcedPump.phase_align`), let `W̄` solve the second-order averaged equation
-`W̄̇ = ε ampField (b/2) (d/(2ν)) (jκ/(4ν)) 0 β_L W̄` with the effective pump `κ = pumpConst`, on
-`[t₀, t₀ + L/ε]` in the disc `|W̄| ≤ R`, from the transformed scaled amplitude of
-`y = δ − δ₀ − εRe(X̂ e^{2jνt})` at `t₀`, with `|w(t₀)| < 2(R + 1)`, the branch condition and
-`B = QuadraticCubic.errSecond … < 1`. Then on `[t₀, t₀ + L/ε]`
-`|δ(t) − δ₀ − εRe(X̂ e^{2jνt}) − √ε Re(W̄(t) e^{jνt})| ≤ √ε (B + √ε (5|α₂|/(6ν²)) (2(R + 1))²)`,
-the sine nonlinearity's remainder included (`ForcedPump.forced_second_order`, `accel_normal`,
-`LoadedSwing.abs_remainder_le`). -/
-@[tmio M, powerlib_domain] theorem const_second_order (hp : p.Pos) {δ₀ ν b d R L ε t₀ : ℝ}
-    (hν : 0 < ν) (hR : 0 ≤ R) (hL : 0 ≤ L) (hε : 0 < ε) (hε1 : ε ≤ 1)
-    (hb : p.D / p.M = ε * b) (hd : loadedFreqSq p δ₀ = ν ^ 2 - ε * d)
-    (hden : forcedDen (p.D / p.M) (loadedFreqSq p δ₀) ν ≠ 0)
-    (ht₀ : pumpConst p δ₀ ν * QuadraticCubic.phase ν t₀ ^ 2 = (‖pumpConst p δ₀ ν‖ : ℂ))
-    {δ δ' : ℝ → ℝ} (hδ : ∀ t, HasDerivAt δ (δ' t) t)
-    (hδ' : ∀ t, HasDerivAt δ' ((constSwing p δ₀ ε (2 * ν) t).accel (δ t) (δ' t)) t)
-    {Wbar : ℝ → ℂ}
-    (hWbar : ∀ t ∈ Icc t₀ (t₀ + L / ε), HasDerivWithinAt Wbar
-      (ε • Saturation.ampField (b / 2) (d / (2 * ν)) (I * (pumpConst p δ₀ ν / (4 * ν))) 0
-        (betaLoaded p δ₀ ν) (Wbar t)) (Icc t₀ (t₀ + L / ε)) t)
-    (hbound : ∀ t ∈ Icc t₀ (t₀ + L / ε), ‖Wbar t‖ ≤ R)
-    (h0 : ((√ε : ℝ) : ℂ)⁻¹ * DuffingMathieu.vdp ν t₀ (δ t₀ - δ₀ - ε * resp ν (respConst p δ₀ ν) t₀)
-        (δ' t₀ - ε * respVel ν (respConst p δ₀ ν) t₀) - (√ε : ℂ) *
-      QuadraticCubic.nearId (alpha2 p δ₀) ν (((√ε : ℝ) : ℂ)⁻¹ *
-        DuffingMathieu.vdp ν t₀ (δ t₀ - δ₀ - ε * resp ν (respConst p δ₀ ν) t₀)
-          (δ' t₀ - ε * respVel ν (respConst p δ₀ ν) t₀)) t₀ = Wbar t₀)
-    (hw0 : ‖((√ε : ℝ) : ℂ)⁻¹ * DuffingMathieu.vdp ν t₀
-        (δ t₀ - δ₀ - ε * resp ν (respConst p δ₀ ν) t₀)
-        (δ' t₀ - ε * respVel ν (respConst p δ₀ ν) t₀)‖ < 2 * (R + 1))
-    (hbranch : 4 * (R + 1) * (√ε * (5 * |alpha2 p δ₀| / (6 * ν ^ 2))) < 1)
-    (hsmall : QuadraticCubic.errSecond b d ‖pumpConst p δ₀ ν‖ (alpha2 p δ₀) (alpha3 p δ₀) ν R L ε
-      (remConst p δ₀ R ‖respConst p δ₀ ν‖ +
-        remForced (loadedFreqSq p δ₀) (alpha2 p δ₀) (alpha3 p δ₀) R ‖respConst p δ₀ ν‖) < 1) :
-    ∀ t ∈ Icc t₀ (t₀ + L / ε),
-      |δ t - δ₀ - ε * resp ν (respConst p δ₀ ν) t - √ε * (Wbar t * QuadraticCubic.phase ν t).re| ≤
-        √ε * (QuadraticCubic.errSecond b d ‖pumpConst p δ₀ ν‖ (alpha2 p δ₀) (alpha3 p δ₀) ν R L ε
-          (remConst p δ₀ R ‖respConst p δ₀ ν‖ +
-            remForced (loadedFreqSq p δ₀) (alpha2 p δ₀) (alpha3 p δ₀) R ‖respConst p δ₀ ν‖) +
-          √ε * (5 * |alpha2 p δ₀| / (6 * ν ^ 2)) * (2 * (R + 1)) ^ 2) := by
-  have hM := hp.M_pos
-  have hK := hp.Ks
-  have hs0 : 0 < √ε := Real.sqrt_pos.mpr hε
-  have hs1 : √ε ≤ 1 := Real.sqrt_le_one.mpr hε1
-  have hmu : 0 ≤ remConst p δ₀ R ‖respConst p δ₀ ν‖ := by
-    unfold remConst; have := hR; positivity
-  have hX : forcedDen (ε * b) (ν ^ 2 - ε * d) ν * respConst p δ₀ ν = forcing p δ₀ := by
-    rw [← hb, ← hd, respConst]; exact ForcedPump.forcedDen_mul_forcedAmp hden _
-  have hx' : ∀ t, HasDerivAt δ' (DuffingMathieu.accel (ε * b) (ν ^ 2 - ε * d)
-      (ε * loadedFreqSq p δ₀) (alpha3 p δ₀) ν t (δ t - δ₀) (δ' t) - alpha2 p δ₀ * (δ t - δ₀) ^ 2 +
-        ε * forcing p δ₀ * Real.cos (2 * ν * t) + remainder p δ₀ ε (2 * ν) t (δ t - δ₀)) t := by
-    intro t
-    have h := hδ' t
-    rw [show δ t = δ₀ + (δ t - δ₀) by ring, accel_normal hp] at h
-    have e : DuffingMathieu.accel (p.D / p.M) (loadedFreqSq p δ₀) (ε * loadedFreqSq p δ₀)
-        (alpha3 p δ₀) ν = DuffingMathieu.accel (ε * b) (ν ^ 2 - ε * d) (ε * loadedFreqSq p δ₀)
-          (alpha3 p δ₀) ν := by
-      rw [hb, hd]
-    rw [e] at h
-    simpa using h
-  refine ForcedPump.forced_second_order (x := fun t => δ t - δ₀) (x' := δ')
-    (u := fun t => remainder p δ₀ ε (2 * ν) t (δ t - δ₀)) (k₁ := loadedFreqSq p δ₀)
-    (α₂ := alpha2 p δ₀) (α₃ := alpha3 p δ₀) (Mu := remConst p δ₀ R ‖respConst p δ₀ ν‖) hν hR hL hε
-    hε1 hmu hX ht₀ (fun t => (hδ t).sub_const δ₀) hx' (fun t _ hw => ?_) hWbar hbound h0 hw0
-    hbranch hsmall
-  -- the remainder is `O(ε²)` while the scaled amplitude of `y` stays in the disc `2(R + 1)`
-  set X := respConst p δ₀ ν
-  have hy := (ForcedPump.abs_le_scaled hε ν t (δ t - δ₀ - ε * resp ν X t)
-    (δ' t - ε * respVel ν X t)).trans (mul_le_mul_of_nonneg_left hw hs0.le)
-  have hf : |ε * resp ν X t| ≤ √ε * ‖X‖ := by
-    rw [abs_mul, abs_of_pos hε]
-    have hεs : ε ≤ √ε := by
-      calc ε = √ε * √ε := (Real.mul_self_sqrt hε.le).symm
-        _ ≤ √ε * 1 := by gcongr
-        _ = √ε := mul_one _
-    exact mul_le_mul hεs (ForcedPump.abs_resp_le ν X t) (abs_nonneg _) hs0.le
-  have hx : |δ t - δ₀| ≤ √ε * (2 * (R + 1) + ‖X‖) := by
-    have := abs_add_le (δ t - δ₀ - ε * resp ν X t) (ε * resp ν X t)
-    rw [sub_add_cancel] at this
-    linarith
-  have h := LoadedSwing.abs_remainder_le_scaled hp δ₀ (2 * ν) t hε hε1 (by positivity) hx
-  simpa [remConst] using h
 
 end powerlib.Synchronous.ConstantPower

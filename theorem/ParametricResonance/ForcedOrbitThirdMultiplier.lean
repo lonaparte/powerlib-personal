@@ -24,11 +24,11 @@ the unit circle was stated. This file locates the critical multiplier:
   equation of the actual nonlinear orbit: level L0 data, the estimates of
   `ForcedOrbitThird.smooth_orbit_boundary_third_floquet`).
 
-The sign convention is that of `ThirdOrderIdentification.core_critical_multiplier_third`
-(`μ_c = −1 − (T thirdK/(2 Re a₁)) ε³`): the coefficient of `Δ₃` is `−1/(T tr M) = 1/(2σT) > 0`,
-so `Δ₃ > 0` puts `μ_c` inside the unit circle (`μ_c > −1`) and `Δ₃ < 0` outside, the verdict of
-`orbit_boundary_third`; `|μ_c + 1|/ε³ → |Δ₃|/(2σT)` measures the distance at third order, and the
-critical Floquet exponent is `ln|μ_c|/T = −(Δ₃/(2σT²)) ε³ + O(ε⁴)`.
+The sign convention is that of `AllOrdersIdentification.core_critical_multiplier_harmonic` at
+`k = 2` (`μ_c = −1 − (T thirdK/(2 Re a₁)) ε³`): the coefficient of `Δ₃` is
+`−1/(T tr M) = 1/(2σT) > 0`, so `Δ₃ > 0` puts `μ_c` inside the unit circle (`μ_c > −1`) and
+`Δ₃ < 0` outside, the verdict of `orbit_boundary_third`; `|μ_c + 1|/ε³ → |Δ₃|/(2σT)` measures the
+distance at third order, and the critical Floquet exponent is `ln|μ_c|/T = −(Δ₃/(2σT²)) ε³ + O(ε⁴)`.
 
 Scope.
 * Generic: real block matrices on `Fin 2 ⊕ Y` (`Y` finite) with the operator `L∞` norm; the frame,
@@ -62,9 +62,10 @@ Results.
 
 Corrections.
 * The coefficient of `Δ₃` in `μ_c + 1` is positive: `μ_c = −1 + c Δ₃ ε³ + O(ε⁴)` with
-  `c = 1/(2σT) = −1/(T tr M) > 0` (as in `ThirdOrderIdentification.core_critical_multiplier_third`,
-  written there as `−1 − (T thirdK/(2 Re a₁)) ε³` with `Re a₁ < 0`); a form `−1 − c Δ₃ ε³` with
-  `c > 0` would put the multiplier of a stable orbit (`Δ₃ > 0`) outside the unit circle.
+  `c = 1/(2σT) = −1/(T tr M) > 0` (as in
+  `AllOrdersIdentification.core_critical_multiplier_harmonic` at `k = 2`, written there as
+  `−1 − (T thirdK/(2 Re a₁)) ε³` with `Re a₁ < 0`); a form `−1 − c Δ₃ ε³` with `c > 0` would put
+  the multiplier of a stable orbit (`Δ₃ > 0`) outside the unit circle.
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems and periodically forced ODEs (Floquet
@@ -149,7 +150,7 @@ the mean on the first-order boundary (`det F̄₁₁ = 0 > tr F̄₁₁`) and th
   obtain ⟨μ, hμ, hbd⟩ := hε _ _ _ _ hP hQ hR hS
   refine ⟨μ, ?_, ?_⟩
   · rw [hmono ε hε0 hεa]
-    exact BlockCritical.mem_spectrum_of_det hμ
+    exact BlockAveraging.mem_spectrum_of_det hμ
   · rw [heq] at hbd
     exact hbd
 

@@ -29,9 +29,10 @@ Results.
   `Params.hasDerivAt_slow`: the slow rows along any direction (`Params.slowJac`);
   `Params.fastRows_shift_eq`: the fast rows do not depend on `Δω`, nor on `Q_f` without droop;
   `Params.phasors_qssState`: the phasors of the quasi-steady state.
-* `Params.sum_fastBlock_mul`, `Params.smul_one_sub_fastBlock`: `fastBlock δ` and
-  `r • 1 − fastBlock δ` are the realifications of `fastMatrix δ` and `r • 1 − fastMatrix δ`;
-  `Params.det_smul_one_sub_fastBlock_nonneg`: `det (r • 1 − fastBlock δ) ≥ 0` (a squared modulus).
+* `Params.sum_fastBlock_mul`: `fastBlock δ` acting on a realified complex vector is `fastMatrix δ`
+  acting on it; `Params.det_smul_one_sub_fastBlock_nonneg`: `det (r • 1 − fastBlock δ) ≥ 0` (a
+  squared modulus: `r • 1 − fastBlock δ` is the real form of `r • 1 − fastMatrix δ`,
+  `SingularPerturbation.realify_scalar_ofReal_sub`, `SingularPerturbation.det_realify`).
 * `witness`: `L_f = C_f = 1/10`, `L_g = 1`, `R_f = R_g = 0`, `V = 1`, `E₀ = 2`, `K_pv = K_pc = 2`,
   `K_iv = K_ic = 1`, `k_ff = 0`, `k_dv = 1`, `M = D = 1/10`, `P_ref = 0`, `ω_q = 1`, `n_q = 0`,
   `Z_v = 0`; `witness_balance`: `P(0, E₀) = P_ref`, `Q(0, E₀) = 2`.
@@ -303,29 +304,14 @@ fast matrix acting on it. -/
   · simp [component, Complex.re_sum]
   · simp [component, Complex.im_sum]
 
-/-- `r • 1 − fastBlock δ` is the realification of `r • 1 − fastMatrix δ`. -/
-@[tmio M, powerlib_domain] theorem smul_one_sub_fastBlock (r δ : ℝ) :
-    r • (1 : Matrix (Fin 5 × Fin 2) (Fin 5 × Fin 2) ℝ) - p.fastBlock δ =
-      Matrix.comp (Fin 5) (Fin 5) (Fin 2) (Fin 2) ℝ
-        ((r • (1 : Matrix (Fin 5) (Fin 5) ℂ) - p.fastMatrix δ).map
-          (Algebra.leftMulMatrix Complex.basisOneI)) := by
-  ext ⟨a, c⟩ ⟨b, d⟩
-  rw [Matrix.sub_apply, fastBlock_apply]
-  simp only [Matrix.comp_apply, Matrix.map_apply, Algebra.leftMulMatrix_complex, Matrix.smul_apply,
-    Matrix.one_apply, Prod.mk.injEq]
-  by_cases hab : a = b <;> fin_cases c <;> fin_cases d <;>
-    simp [hab, component, axisUnit, Matrix.sub_apply, Matrix.smul_apply]
-
-/-- The determinant of `r • 1 − fastBlock δ` is a squared modulus, hence nonnegative. -/
+/-- The determinant of `r • 1 − fastBlock δ` is a squared modulus, hence nonnegative:
+`r − fastBlock δ` is the real form of `r − fastMatrix δ`
+(`SingularPerturbation.realify_scalar_ofReal_sub`, `SingularPerturbation.det_realify`). -/
 @[tmio M, powerlib_domain] theorem det_smul_one_sub_fastBlock_nonneg (r δ : ℝ) :
     0 ≤ (r • (1 : Matrix (Fin 5 × Fin 2) (Fin 5 × Fin 2) ℝ) - p.fastBlock δ).det := by
-  set N := r • (1 : Matrix (Fin 5) (Fin 5) ℂ) - p.fastMatrix δ
-  have h : ((Algebra.leftMulMatrix Complex.basisOneI) N.det).det =
-      (Matrix.comp (Fin 5) (Fin 5) (Fin 2) (Fin 2) ℝ
-        (N.map (Algebra.leftMulMatrix Complex.basisOneI))).det :=
-    Matrix.det_det N (Algebra.leftMulMatrix Complex.basisOneI).toRingHom
-  rw [p.smul_one_sub_fastBlock, ← h, Algebra.leftMulMatrix_complex, Matrix.det_fin_two_of]
-  nlinarith [sq_nonneg N.det.re, sq_nonneg N.det.im]
+  rw [Matrix.smul_one_eq_diagonal, ← Matrix.scalar_apply, fastBlock,
+    ← SingularPerturbation.realify_scalar_ofReal_sub, SingularPerturbation.det_realify]
+  exact Complex.normSq_nonneg _
 
 @[tmio M, powerlib_domain] theorem phasors_qssState (δ ω Qf : ℝ) :
     convCurrent (p.qssState δ ω Qf) = p.iQ δ (p.emf Qf) ∧

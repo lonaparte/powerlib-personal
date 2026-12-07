@@ -263,11 +263,8 @@ end Physical
   have hA0 : modalQ u u3 * A0c * modalP r r3 = fromBlocks (complexSymm 0 (2 * Ω / 2)) 0 0 !![l3] :=
       by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
-  have hq : ‖expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) (2 * Real.pi / (2 * Ω))‖ < 1 := by
-    rw [BlockAveraging.norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg (by positivity) hl3
   exact physical_unstable_damping hω hPQ hQP _ hA0 A0' A1 0 (CR := 0) one_pos
     (fun _ _ _ => continuous_const) (fun _ _ _ _ => by simp) (by rw [hL, hR]; exact hs)
-    (BlockAveraging.spectralRadius_lt_one_of_norm _ hq)
+    (BlockAveraging.spectralRadius_expS_fin_one_lt_one hl3 (by positivity))
 
 end powerlib.ParametricResonance.NegativeDamping

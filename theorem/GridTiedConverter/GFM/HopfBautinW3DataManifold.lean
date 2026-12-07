@@ -34,7 +34,7 @@ Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §8.3 (Bautin poi
 *Applications of Centre Manifold Theory* (1981), §2.5.
 
 Results.
-* `bases`, `zeval_bases_pos`, `bases_ne_zero`, `bval_s`; the atoms `CM1_ij`, `CM2_ij`, `CA_ij`
+* `bases`, `zeval_bases_pos`, `bases_ne_zero`; the atoms `CM1_ij`, `CM2_ij`, `CA_ij`
   (manifold), `KA`, `W10`, `W11`, `W20`, `W21`, `A10`, `A11` (line), `PV0_k`, `PV1_k`, `DETV`
   (chart), `TVk_ij` (truncations), `JA_ij`, `JB_ij` (jet), `LY_*`, `L1V`, `L2V` (Lyapunov
   polynomial); the coefficient expressions `S*_ij`, `T1_ij`, `T2_ij`, `T3_ij`, `jet`, `Hom2_ij`,
@@ -78,11 +78,6 @@ def bases : List (List ℤ) :=
 @[tmio M, powerlib_domain] theorem bases_ne_zero {s : ℝ} (hs : 0 < s) :
     ∀ b ∈ bases, zeval b s ≠ 0 :=
   fun b hb => (zeval_bases_pos hs b hb).ne'
-
-/-- The denominator `sᵏ`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem bval_s (s : ℝ) (k : ℕ) :
-    bval bases [0, 0, 0, k] s = s ^ k := by
-  simp [zeval, bval, bases]
 
 /-! ## The approximate centre manifold: coefficients of `h₁ = x₂`, `h₂ = x₃` -/
 

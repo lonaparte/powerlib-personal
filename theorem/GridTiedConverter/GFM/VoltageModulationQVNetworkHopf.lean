@@ -52,11 +52,15 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 a dynamic line and the voltage excitation are new.
 
 Results.
-* `nρ`, `nΔ`, `nT`, `nΛ`, `nN`, `ncharP`, `ncharPd`: the sextic (through the sensitivities at
-  fixed current `npδ` … `nqE` of `VoltageModulationQVNetwork`).
-* `nr3`, `nw`, `ny`, `nright`, `nright_eig`: the right eigenvector.
-* `nu3`, `nψ`, `nφ`, `nlv`, `nleft`, `nlv_eig`, `nleft_eig`, `nlv_nright`, `nleft_nright`: the
-  left eigenvector and the normalization `u r = 1`.
+* In the split modules: the definitions in `VoltageModulationQVNetworkHopfData`, the eigenvector
+  equations in `VoltageModulationQVNetworkHopfEigen`, the normalization in
+  `VoltageModulationQVNetworkHopfLineAlgebra`, `…Polynomial`, `…PolynomialIdentity` and
+  `…Normalization`:
+  * `nρ`, `nΔ`, `nT`, `nΛ`, `nN`, `ncharP`, `ncharPd`: the sextic (through the sensitivities at
+    fixed current `npδ` … `nqE` of `VoltageModulationQVNetwork`).
+  * `nr3`, `nw`, `ny`, `nright`, `nright_eig`: the right eigenvector.
+  * `nu3`, `nψ`, `nφ`, `nlv`, `nleft`, `nlv_eig`, `nleft_eig`, `nlv_nright`, `nleft_nright`: the
+    left eigenvector and the normalization `u r = 1`.
 * `nM`, `nred`, `nM_det`, `neig_reduce`, `neig_charP`, `neig_span`: the reduction to the pencil;
   every eigenvalue is a root of `P`, and the eigenspace is spanned by `nright`.
 * The coefficients and the factorization:

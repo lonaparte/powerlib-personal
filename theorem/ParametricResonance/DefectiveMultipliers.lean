@@ -22,8 +22,8 @@ Levels (the settings of `NoncriticalMultipliers`, no boundary or stability condi
 * block `[[P, Q], [R, S]]`, `P = −I + O(ε)`, `Q, R = O(ε)`, `S = E + O(ε)`:
   `block_defective_multipliers`;
 * frame `diag(−I, E) Φ_z(T)`, `ż = εF(t) z`: `frame_defective_multipliers`;
-* the `n`-state cores `BlockAveraging.fullN` (`E = e^{TA_s}`):
-  `averagingN_defective_multipliers`, `averagingB_defective_multipliers`;
+* the `n`-state cores `BlockAveraging.fullN … B 0 ε` (`E = e^{TA_s}`; `B = 0` without
+  first-order shift): `averagingB_defective_multipliers`;
 * frames with second-order data `ż = (εF + ε²G + ε³H_ε) z` (the frame behind the forced-orbit
   levels): `frame_second_defective_multipliers`.
 
@@ -53,8 +53,7 @@ Mathlib `Matrix.fromBlocks_diagonal_pow`; `Averaging.norm_transition_sub_one_le`
 Results.
 * `defective_multipliers_of_near` — count `m_a(e)` and `|μ − e|^q ≤ Kε` near `diag(−I₂, E)`.
 * `block_defective_multipliers`, `frame_defective_multipliers`,
-  `averagingN_defective_multipliers`, `averagingB_defective_multipliers`,
-  `frame_second_defective_multipliers`.
+  `averagingB_defective_multipliers`, `frame_second_defective_multipliers`.
 * `frame_second_simple_multiplier`, `frame_second_semisimple_multipliers`.
 
 Corrections.
@@ -267,9 +266,10 @@ open BlockAveraging (fullN expS Psi)
 open Transform (rot)
 
 /-- **Defective multipliers of the `n`-state 2:1 core.** For
-`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`, first-order shift `B`) and an
-eigenvalue `e ≠ −1` of `e^{TA_s}` of index `q`, algebraic multiplicity `m_a`: for all small `ε > 0`
-exactly `m_a` multipliers lie in `B(e, ρ₀)`, each with `|μ − e|^q ≤ Kε`. -/
+`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`, first-order shift `B`; `B = 0` is
+the core without shift) and an eigenvalue `e ≠ −1` of `e^{TA_s}` of index `q`, algebraic
+multiplicity `m_a`: for all small `ε > 0` exactly `m_a` multipliers lie in `B(e, ρ₀)`, each with
+`|μ − e|^q ≤ Kε`. -/
 @[tmio T, powerlib_foundation] theorem averagingB_defective_multipliers {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {e : ℂ}
@@ -285,27 +285,8 @@ exactly `m_a` multipliers lie in `B(e, ρ₀)`, each with `|μ − e|^q ≤ Kε`
   have hT : 0 < 2 * Real.pi / ω := by positivity
   obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
   exact frame_defective_multipliers (X := fullN s d ω As A B 0) hT.le
-    (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add,
-        BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε continuous_const]
-      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
-          Periodic.monodromy, zero_add]) he he1
-
-/-- **Defective multipliers of the `n`-state 2:1 core without shift.** `B = 0` in
-`averagingB_defective_multipliers`. -/
-@[tmio T, powerlib_foundation] theorem averagingN_defective_multipliers {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) {e : ℂ}
-    (he : e ∈ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ))) (he1 : e ≠ -1) :
-    ∃ ρ₀ K : ℝ, 0 < ρ₀ ∧ 0 ≤ K ∧ ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
-      rootsIn ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ)).charpoly (ball e ρ₀) =
-          ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
-        ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
-          ‖μ - e‖ ^ (minpoly ℂ ((expS As (2 * Real.pi / ω)).map
-            (algebraMap ℝ ℂ))).rootMultiplicity e ≤ K * ε :=
-  averagingB_defective_multipliers hω As A 0 he he1
+    (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM
+    (fun ε _ _ => BlockAveraging.monodromy_fullB_frame s d hω As A B ε) he he1
 
 /-- **Defective frame multipliers with second-order data.** The monodromy of `X ε` is
 `diag(−I, E) Φ_z(T)`, `Φ_z` the transition matrix of `ż = (εF + ε²G + ε³H_ε) z` (continuous,

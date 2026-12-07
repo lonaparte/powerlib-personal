@@ -26,8 +26,11 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 is new.
 
 Results.
+* `dfield_eq_droopCore` — at fixed `V`, `dfield` is `DroopCore.field` (`DroopTwoFilter`) with the
+  power map `δ ↦ P(δ, V)`; `Core.sfield_eq_vsmlpf` — with `ω₀ = 1` and `P = K₀ sin δ`, the
+  synchronizing-core field `Core.sfield` is `VSMLPF.field` with `M = 2H`.
 * `dfield`, `core` (correspondence (8): `ω₀ = 1`, `2H = 1/(m_p ω₁)`, `D = 1/m_p`, `ω_c = ω_m`),
-  `Li` (the inverse of `L = DroopCore.coordMatrix`), `coordMatrix_mul_Li`, `Li_mul_coordMatrix`,
+  `Li` (the inverse of `L = DroopCore.coordMatrix`), `coordMatrix_mul_Li`,
   `contDiff_dfield`, `djac`, `matX_dfield`, `dxeq`,
   `dfield_eq_zero`, `djac_eq` (`∂ₓF(x₀) = L⁻¹ A0r L`), `fderivW_dfield`, `smDx_dfield`,
   `smM1_dfield`, `smA1_dfield` (`A₁ = L⁻¹ A₁^core L`), `core_a`, `core_d0`, `core_d2`
@@ -85,10 +88,14 @@ omit ω1 ωm in
     simp [DroopCore.coordMatrix, Li, Matrix.mul_apply, Fin.sum_univ_three]
   field_simp
 
-omit ω1 ωm in
-@[tmio M, powerlib_domain] theorem Li_mul_coordMatrix (hmp : mp ≠ 0) :
-    Li mp * DroopCore.coordMatrix mp = 1 :=
-  (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl _)).1 (coordMatrix_mul_Li mp hmp)
+/-- At a fixed grid voltage `V`, `dfield` is the droop core `DroopCore.field` at grid angle `0`
+with the power map `δ ↦ P(δ, V)` (`theorem/GridTiedConverter/GFM/DroopTwoFilter.lean`). Static
+evidence on the model. -/
+@[tmio M, powerlib_domain] theorem dfield_eq_droopCore (P : ℝ × ℝ → ℝ) (Pset : ℝ)
+    (x : Fin 3 → ℝ) (V : ℝ) :
+    dfield mp ω1 ωm P Pset (x, V) =
+      ((⟨mp, ω1, ωm, Pset, fun δ => P (δ, V)⟩ : DroopCore).field 0 (WithLp.toLp 2 x)).ofLp := by
+  funext i; fin_cases i <;> simp [dfield, DroopCore.field]
 
 @[tmio M, powerlib_domain] theorem contDiff_dfield {P : ℝ × ℝ → ℝ} {n : WithTop ℕ∞}
     (hP : ContDiff ℝ n P) (Pset : ℝ) : ContDiff ℝ n (dfield mp ω1 ωm P Pset) := by
@@ -387,5 +394,19 @@ multipliers inside the unit circle. -/
       hr3 hu3 hur3 (by positivity)) hz A0' (by rw [hp]; exact hg)
 
 end Droop
+
+namespace Core
+
+/-- With `ω₀ = 1` and the lossless power map `P(δ, V) = K₀ sin δ`, the field `sfield` of
+`theorem/GridTiedConverter/GFM/VoltageModulationSmooth.lean` is the VSM + power-filter field
+`VSMLPF.field` with `M = 2H`, `P₀ = P*`, at every grid voltage `V`. Static evidence on the
+model. -/
+@[tmio M, powerlib_domain] theorem sfield_eq_vsmlpf (c : Core) (hω0 : c.ω0 = 1) (K0 Pset : ℝ)
+    (x : Fin 3 → ℝ) (V : ℝ) :
+    c.sfield (fun q => K0 * Real.sin q.1) Pset (x, V) =
+      ((⟨2 * c.H, c.D, c.ωc, Pset, K0⟩ : VSMLPF).field (WithLp.toLp 2 x)).ofLp := by
+  funext i; fin_cases i <;> simp [Core.sfield, VSMLPF.field, hω0]
+
+end Core
 end VoltageModulation
 end powerlib.GFM

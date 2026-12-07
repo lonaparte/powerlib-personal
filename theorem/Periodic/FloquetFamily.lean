@@ -39,8 +39,9 @@ its multipliers; `theorem/Periodic/LTI.lean`: `Periodic.monodromy_const`), the t
 
 Results.
 * `floquetTranslate`, `floquetFamily`, `floquetFamily_isAutonomousMap`.
-* `not_schurStable_of_floquetUnstable` — a multiplier outside the unit circle excludes Schur
-  stability; `floquetFamily_system_eq_sampled` — a constant state matrix is exact sampling.
+* `floquetFamily_system_eq_sampled` — a constant state matrix is exact sampling (that a
+  multiplier outside the unit circle excludes Schur stability is
+  `Periodic.not_schurStable_of_floquetUnstable`, `theorem/Periodic/Floquet.lean`).
 
 Family and connection conclusions.
 * `Periodic.floquetFamily A T : Family X Spectral.Requirement n 0`: every complete system read as
@@ -87,16 +88,6 @@ def floquetFamily (A : X → ℝ → Matrix (Fin n) (Fin n) ℝ) (T : X → ℝ)
     (A : X → ℝ → Matrix (Fin n) (Fin n) ℝ) (T : X → ℝ) :
     (floquetFamily A T).IsAutonomousMap T fun x => Linear.op (monodromy (A x) (T x) 0) :=
   fun _ => rfl
-
-/-- A Floquet multiplier outside the unit circle excludes Schur stability: it is an eigenvalue of
-the complexified monodromy matrix. -/
-@[tmio T, powerlib_foundation] theorem not_schurStable_of_floquetUnstable
-    {B : ℝ → Matrix (Fin n) (Fin n) ℝ} {τ : ℝ} (h : FloquetUnstable B τ) :
-    ¬ LTI.SchurStable (monodromy B τ 0) := by
-  intro hs
-  obtain ⟨ρ, hρ, h1⟩ := h
-  obtain ⟨v, hv, hMv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp hρ
-  exact absurd (hs ρ v hv hMv) (not_lt.mpr h1.le)
 
 /-- A member with the constant state matrix `B` and a positive period is the exact sampling of the
 continuous model `ẋ = Bx` with that period: its monodromy matrix is `e^{TB}`

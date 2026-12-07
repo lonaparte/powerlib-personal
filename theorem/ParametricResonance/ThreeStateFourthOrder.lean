@@ -1,10 +1,10 @@
 import theorem.ParametricResonance.ThreeStateThirdOrderGeneral
-import theorem.ParametricResonance.FourthOrderIdentification
+import theorem.ParametricResonance.AllOrdersIdentification
 
 /-! # The general three-state core at fourth order: the coefficients in closed form
 
-`FourthOrderIdentification.core_fourth_order_sd` decides a block core on its fourth-order
-boundary (`|a₁| = |b₁|`, `Re a₁ < 0`, `secondM = thirdK = 0`) by the sign of
+`AllOrdersIdentification.core_all_orders_harmonic` at order `k = 3` decides a block core on its
+fourth-order boundary (`|a₁| = |b₁|`, `Re a₁ < 0`, `secondM = thirdK = 0`) by the sign of
 `fourthK = 2 Re(a₂ā₃ − b₂b̄₃) + 2 Re(a₁ā₄ − b₁b̄₄)`, through the coefficients `a₄`, `b₄` of the
 harmonic recursion (`BlockFourthOrderClosedForm.a4`, `b4`). This file evaluates them for the
 general three-state core `BlockAveraging.fullN s d ω [l] A B 0 ε` of
@@ -30,9 +30,9 @@ Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Fin 1` with one real stable mode, `ν ≠ 0`; the
   verdict for `l < 0`, `ω > 0`, `T = 2π/ω`, and all sufficiently small `ε > 0`.
 * Not covered: larger stable blocks in closed form (the resolvents are matrices,
-  `BlockThirdOrderClosedForm.HData.res`; `FourthOrderIdentification.core_fourth_order_sd` decides
-  them through `a₄`, `b₄` as defined); fifth and higher orders in closed form for one stable
-  mode (the same-row core at fifth order: `ThreeStateFifthOrder.sr_harmK4`; every order is
+  `BlockThirdOrderClosedForm.HData.res`; `AllOrdersIdentification.core_all_orders_harmonic`
+  decides them through `a₄`, `b₄` as defined); fifth and higher orders in closed form for one
+  stable mode (the same-row core at fifth order: `ThreeStateFifthOrder.sr_harmK4`; every order is
   decided through `AllOrdersIdentification.harmK` and
   `AllOrdersIdentification.core_all_orders_harmonic`, with `a_k`, `b_k` given by the recursion
   `BlockAllOrdersHarmonic.cS`).
@@ -42,10 +42,10 @@ Source: the wave-11 question of this library (the fourth order of the general th
 the item "fourth and higher orders" of
 `theorem/ParametricResonance/ThreeStateThirdOrderGeneral.lean`); symbolic evaluation of the
 harmonic recursion (checked by computer algebra outside the library, proved here by `ring`);
-`FourthOrderIdentification.core_fourth_order_sd`,
+`AllOrdersIdentification.core_all_orders_harmonic`, `AllOrdersIdentification.harmK_low`,
 `ThreeStateThirdOrderGeneral.coeffs_closed_form`, `ThreeStateThirdOrderGeneral.coreData_modal`,
 `ThreeStateThirdOrderGeneral.core_thirdK`, `ThreeStateThirdOrderGeneral.blockMixed_eq_secondM`
-(`theorem/ParametricResonance/FourthOrderIdentification.lean`,
+(`theorem/ParametricResonance/AllOrdersIdentification.lean`,
 `theorem/ParametricResonance/ThreeStateThirdOrderGeneral.lean`).
 
 Results.
@@ -71,7 +71,7 @@ open ThreeStateThirdOrderGeneral (ip iq iy swapPQ rs star_rs closedA2 closedB2 c
   closedThirdK coeffs_closed_form modalC modalP coreData_modal modalC_star modalP_star core_thirdK
   blockMixed_eq_secondM solve_eq star_Am a1_eq b1_eq c1_neg_one c1_one c1_three cj_c1_neg_one
   cj_c1_one cj_c1_three a2_poly b2_poly c2_neg_three c2_neg_one c2_one c2_three a3_poly b3_poly
-  spectralRadius_expS_lt_one modalP_pump coreData_boundary)
+  modalP_pump coreData_boundary)
 open ThreeStateThirdOrder (mulVec3 res_one)
 open BlockFourthOrderClosedForm (a4 b4 fourthK)
 open BlockAveraging (shiftRe shiftIm)
@@ -1166,7 +1166,8 @@ part `εB`) on the first-order boundary `(s − shiftRe B)² + (d − shiftIm B)
 `ThreeStateThirdOrderGeneral.closedThirdK (ω/2) l (modalC s d B) (modalP A) (modalP Ā)` vanish:
 the sign of `closedFourthK (ω/2) l (modalC s d B) (modalP A) (modalP Ā)` decides — positive puts
 every Floquet multiplier inside the unit circle, negative gives Floquet instability, for all small
-`ε > 0` (`FourthOrderIdentification.core_fourth_order_sd`, `core_fourthK`). -/
+`ε > 0` (`AllOrdersIdentification.core_all_orders_harmonic` at `k = 3`,
+`AllOrdersIdentification.harmK_low`, `core_fourthK`). -/
 @[tmio T, powerlib_foundation] theorem three_state_fourth_order {s d ω l : ℝ} (hω : 0 < ω)
     (hl : l < 0) (A : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ)
     (B : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℝ) (hs : 0 < s - shiftRe B)
@@ -1183,11 +1184,19 @@ every Floquet multiplier inside the unit circle, negative gives Floquet instabil
           Periodic.FloquetUnstable (BlockAveraging.fullN s d ω !![l] A B 0 ε) (2 * Real.pi / ω)) :=
               by
   obtain ⟨ha, hb'⟩ := coreData_boundary (ω := ω) (l := l) A B hs hb
-  have h := FourthOrderIdentification.core_fourth_order_sd hω !![l] A B
-    (spectralRadius_expS_lt_one hω hl) ha hb'
-    (by have := blockMixed_eq_secondM hω s d l A B; linarith)
-    (by rw [core_thirdK hω]; exact hk)
-  rwa [core_fourthK hω] at h
+  obtain ⟨h0, h1, h2, h3⟩ := AllOrdersIdentification.harmK_low
+    (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))
+  have hK : ∀ i < 3, AllOrdersIdentification.harmK
+      (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) i = 0 := by
+    intro i hi
+    interval_cases i
+    · rw [h0, hb', sub_self]
+    · rw [h1]; have := blockMixed_eq_secondM hω s d l A B; linarith
+    · rw [h2, core_thirdK hω]; exact hk
+  have h := AllOrdersIdentification.core_all_orders_harmonic hω !![l] A B
+    (BlockAveraging.spectralRadius_expS_fin_one_lt_one hl (by positivity)) ha (by norm_num : 1 ≤ 3)
+    hK
+  rwa [h3, core_fourthK hω] at h
 
 end Verdict
 

@@ -1,6 +1,7 @@
 import theorem.GridTiedConverter.GFM.Port.DroopAdmittance
 import theorem.PH.PositiveRealFinTwo
 import theorem.GridTiedConverter.GFM.FullModel.Basic
+import theorem.LinearAlgebra.JointlyLinear
 
 /-! # Small-signal dq admittance of the grid-forming converter with its inner cascade
 
@@ -53,7 +54,8 @@ path), `theory/T-impedance-modeling.md` §1.6; the mirrored GFL realization
 `theorem/GridTiedConverter/GFL/Impedance/Admittance.lean`.
 
 Results.
-* `lin_eq_mulVec`: `model` (`A`, `B`) is exactly the linear map `lin` of the block equations.
+* `lin_eq_mulVec`: `model` (`A`, `B`) is exactly the linear map `lin` of the block equations
+  (an instance of the generic `LinearAlgebra.eq_map_mulVec_add_map_mulVec`).
 * Layers of the closed form (definitions): the inner cascade enters only through the
   complex-scalar Thevenin pair `N = α (I + Y_C Z_g) + β Z_g − G_del F_g`, `T = α Y_C + β`,
   `α = Z_f − G_del F_i`, `β = I − G_del F_v` (`innerN`, `innerT`; `Y_C` the capacitor's dq
@@ -282,52 +284,12 @@ variable {K : Type*} [Field K] [Algebra ℝ K]
   fin_cases i <;> simp [lin, ← uCmd_map, ← iRef_map, ← vRef_map, ← h0.1, ← h1.1, ← h0.2.1,
     ← h1.2.1, ← h0.2.2.2.1, ← h0.2.2.2.2, map_ofNat]
 
-/-- `x ↦ lin x 0` as a `K`-linear map. -/
-def linX : (Fin 15 → K) →ₗ[K] (Fin 15 → K) where
-  toFun x := p.lin x 0
-  map_add' x y := by
-    have := p.lin_add x y 0 0
-    rwa [add_zero] at this
-  map_smul' c x := by
-    have := p.lin_smul c x 0
-    rwa [smul_zero] at this
-
-/-- `u ↦ lin 0 u` as a `K`-linear map. -/
-def linU : (Fin 2 → K) →ₗ[K] (Fin 15 → K) where
-  toFun u := p.lin 0 u
-  map_add' u v := by
-    have := p.lin_add 0 0 u v
-    rwa [add_zero] at this
-  map_smul' c u := by
-    have := p.lin_smul c 0 u
-    rwa [smul_zero] at this
-
-/-- The realization is exactly the block equations: `lin x u = A x + B u`. -/
+/-- The realization is exactly the block equations: `lin x u = A x + B u`
+(`LinearAlgebra.eq_map_mulVec_add_map_mulVec`: `lin` is jointly linear and reads the real `lin`
+over `K`). -/
 @[tmio M, powerlib_domain] theorem lin_eq_mulVec (x : Fin 15 → K) (u : Fin 2 → K) :
-    p.lin x u = (p.A.map (algebraMap ℝ K)) *ᵥ x + (p.B.map (algebraMap ℝ K)) *ᵥ u := by
-  have h1 : p.lin x u = p.linX x + p.linU u := by
-    have := p.lin_add x 0 0 u
-    simpa [linX, linU] using this
-  rw [h1, LinearMap.pi_apply_eq_sum_univ p.linX x, LinearMap.pi_apply_eq_sum_univ p.linU u]
-  ext i
-  simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec,
-    dotProduct, Matrix.map_apply, A, B, Matrix.of_apply, lin_algebraMap, linX, linU,
-    LinearMap.coe_mk, AddHom.coe_mk]
-  congr 1
-  · refine Finset.sum_congr rfl fun j _ => ?_
-    rw [mul_comm]
-    congr 2
-    · funext k
-      simp [Pi.single_apply, eq_comm]
-    · funext k
-      simp
-  · refine Finset.sum_congr rfl fun j _ => ?_
-    rw [mul_comm]
-    congr 2
-    · funext k
-      simp
-    · funext k
-      simp [Pi.single_apply, eq_comm]
+    p.lin x u = (p.A.map (algebraMap ℝ K)) *ᵥ x + (p.B.map (algebraMap ℝ K)) *ᵥ u :=
+  LinearAlgebra.eq_map_mulVec_add_map_mulVec p.lin p.lin p.lin_add p.lin_smul p.lin_algebraMap x u
 
 end LinAlg
 

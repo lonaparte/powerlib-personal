@@ -46,7 +46,8 @@ Results.
   (`Φ(w) = w + H(w, w)`), `hasFDerivAt_quadMap`, **`quadMap_conj_isLittleO`**: if
   `G(w, w) + H(w, Lw) + H(Lw, w) = L H(w, w) + N(w, w)` (the homological equation), every field
   `g(w) = Lw + G(w, w) + o(‖w‖²)` satisfies `DΦ(w) g(w) − (LΦ(w) + N(Φ(w), Φ(w))) = o(‖w‖²)`.
-* The planar Bogdanov–Takens normal form: `planeMono`, `btJ` (`Jw = (w₁, 0)`), `btNF`
+* The planar Bogdanov–Takens normal form: `planeMono`, `btJ` (`Jw = (w₁, 0)`, the map of
+  `NormalForm.BogdanovTakens.jordanBlock`), `btNF`
   (`N(u, v) = (0, a u₀v₀ + b u₀v₁)`), `field_eq_btJ_add_btNF`, `btCoeffA`, `btCoeffB`
   (`a = G(e₁, e₁)₁`, `b = (G(e₁, e₂) + G(e₂, e₁))₁ + 2G(e₁, e₁)₀`), `btTransform` (Kuznetsov's
   `H`), `plane_bilin_diag`, `btTransform_homological`, **`btNormalForm_isLittleO`** (every planar
@@ -61,7 +62,8 @@ Results.
   `norm_expFlow_mul_le_of_nilpotent` (`‖e^{tA}P‖ ≤ (‖P‖ + ‖AP‖/ε) e^{ε|t|}` for every `ε > 0`).
 * The dichotomy: `IsBTChain.eq_zero_of_cmat`, `IsBTChain.stablePart_hurwitz`,
   **`IsBTChain.exists_dichotomy`** (`0 < ε < β`, the centre bound `K e^{ε|t|}`, the stable bound
-  `K e^{−βt}`).
+  `K e^{−βt}`), instances of `IsCommutingProjection.stablePart_hurwitz` and
+  `IsCommutingProjection.exists_dichotomy` (`theorem/Dynamics/HopfDichotomy.lean`).
 * **The reduction**: `btQuad` (`G(u, v) = ½πB(ιu, ιv)`), `btQuad_apply`, `btCoordChange`,
   `btCoeffA_btQuad`, `btCoeffB_btQuad` (the planar coefficients are Kuznetsov's projection
   formulas `coeffA F 0 q₀ p₁`, `coeffB F 0 q₀ q₁ p₀ p₁`), **`IsBTChain.btNormalForm_of_tangent`**
@@ -242,11 +244,15 @@ def planeMono (i j : Fin 2) (e : State 2) : State 2 →L[ℝ] State 2 →L[ℝ] 
     planeMono i j e u v = (u i * v j) • e := by
   simp [planeMono, mul_smul]
 
-/-- The nilpotent Jordan block on the plane, `J w = (w₁, 0)`. -/
-def btJ : State 2 →L[ℝ] State 2 := (EuclideanSpace.proj (1 : Fin 2)).smulRight (mk 1 0)
+/-- The nilpotent Jordan block on the plane, `J w = (w₁, 0)`: the matrix
+`NormalForm.BogdanovTakens.jordanBlock` as a map. -/
+def btJ : State 2 →L[ℝ] State 2 :=
+  Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) NormalForm.BogdanovTakens.jordanBlock
 
 @[tmio T, powerlib_foundation] theorem btJ_apply (w : State 2) : btJ w = mk (w 1) 0 := by
-  ext i; fin_cases i <;> simp [btJ]
+  ext i; fin_cases i <;>
+    simp [btJ, PhasePlane.toEuclideanCLM_apply_zero, PhasePlane.toEuclideanCLM_apply_one,
+      NormalForm.BogdanovTakens.jordanBlock]
 
 /-- The quadratic part `(u, v) ↦ (0, a u₀v₀ + b u₀v₁)` of the Bogdanov–Takens normal form. -/
 def btNF (a b : ℝ) : State 2 →L[ℝ] State 2 →L[ℝ] State 2 :=
@@ -543,105 +549,40 @@ of `q₀`, a complex vector with `A w = 0` and `P w = 0` vanishes. -/
 
 /-- **The stable part is Hurwitz.** If `χ_A = X² r` with `r` Hurwitz and every real null vector
 of `A` is a multiple of `q₀`, the complexified matrix of `B = A(1 − P) − P` has the eigenvalues
-`−1` (on `range P`) and the roots of `r` (on `range (1 − P)`). -/
+`−1` (on `range P`) and the roots of `r` (on `range (1 − P)`)
+(`IsCommutingProjection.stablePart_hurwitz` with `IsBTChain.eq_zero_of_cmat`). -/
 @[tmio T, powerlib_foundation] theorem IsBTChain.stablePart_hurwitz
     (hc : IsBTChain A q₀ q₁ p₀ p₁) (hker : ∀ v, A v = 0 → ∃ s : ℝ, v = s • q₀) {r : ℂ[X]}
     (hchar : (cmat A).charpoly = X ^ 2 * r) (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) (μ : ℂ)
     (v : Fin n → ℂ) (hv : v ≠ 0)
     (he : cmat (A * (1 - btP q₀ q₁ p₀ p₁) - btP q₀ q₁ p₀ p₁) *ᵥ v = μ • v) : μ.re < 0 := by
-  have hP := hc.isCommutingProjection
-  set Pc := cmat (btP q₀ q₁ p₀ p₁) with hPc
-  set Ac := cmat A with hAc
-  have hPP : Pc * Pc = Pc := by
-    rw [hPc, ← cmat_comp]; congr 1; ext1 x; exact hP.idem x
-  have hAP : Pc * Ac = Ac * Pc := by
-    rw [hPc, hAc, ← cmat_comp, ← cmat_comp]; congr 1; ext1 x; exact (hP.comm x).symm
-  have hB : cmat (A * (1 - btP q₀ q₁ p₀ p₁) - btP q₀ q₁ p₀ p₁) = Ac * (1 - Pc) - Pc := by
-    rw [cmat_sub, show A * (1 - btP q₀ q₁ p₀ p₁) = A.comp (1 - btP q₀ q₁ p₀ p₁) from rfl,
-      cmat_comp, cmat_sub, show (1 : State n →L[ℝ] State n) = ContinuousLinearMap.id ℝ _ from rfl,
-      cmat_id]
-  rw [hB] at he
-  set w := (1 - Pc) *ᵥ v with hwdef
-  have hw : Ac *ᵥ w = μ • w := by
-    have h := congrArg ((1 - Pc) *ᵥ ·) he
-    simp only [Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h
-    have hm : (1 - Pc) * (Ac * (1 - Pc) - Pc) = Ac * (1 - Pc) := by
-      simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one,
-        ← Matrix.mul_assoc, hAP, hPP]
-      rw [Matrix.mul_assoc Ac Pc Pc, hPP]
-      abel
-    rw [hm, ← Matrix.mulVec_mulVec] at h
-    exact h
-  have hu : (μ + 1) • (Pc *ᵥ v) = 0 := by
-    have h := congrArg (Pc *ᵥ ·) he
-    simp only [Matrix.mulVec_mulVec, Matrix.mulVec_smul] at h
-    have hm : Pc * (Ac * (1 - Pc) - Pc) = -Pc := by
-      simp only [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hAP, hPP]
-      rw [Matrix.mul_assoc Ac Pc Pc, hPP]
-      abel
-    rw [hm, Matrix.neg_mulVec] at h
-    rw [add_smul, one_smul, ← h, neg_add_cancel]
-  have hPw : Pc *ᵥ w = 0 := by
-    rw [hwdef, Matrix.mulVec_mulVec, Matrix.mul_sub, Matrix.mul_one, hPP, sub_self,
-      Matrix.zero_mulVec]
-  by_cases hw0 : w = 0
-  · have hvP : Pc *ᵥ v = v := by
-      have h : v - Pc *ᵥ v = 0 := by
-        rw [← hw0, hwdef, Matrix.sub_mulVec, Matrix.one_mulVec]
-      exact (sub_eq_zero.mp h).symm
-    rw [hvP] at hu
-    have h1 : μ + 1 = 0 := (smul_eq_zero.mp hu).resolve_right hv
-    have h2 : μ = -1 := by linear_combination h1
-    rw [h2]; norm_num
-  · have hdet : (cmat A).charpoly.eval μ = 0 := by
-      rw [Matrix.eval_charpoly]
-      refine Matrix.exists_mulVec_eq_zero_iff.mp ⟨w, hw0, ?_⟩
-      rw [Matrix.sub_mulVec, ← hAc, hw]
-      ext i
-      simp [Matrix.scalar_apply]
-    rw [hchar, eval_mul] at hdet
-    rcases mul_eq_zero.mp hdet with h2 | h2
-    · exfalso
-      have hμ : μ = 0 := by simpa using h2
-      rw [hμ, zero_smul] at hw
-      exact hw0 (hc.eq_zero_of_cmat hker hw hPw)
-    · exact hr μ h2
+  refine hc.isCommutingProjection.stablePart_hurwitz (fun μ w hw0 hPw hw => ?_) μ v hv he
+  have hdet := eval_charpoly_eq_zero_of_mulVec_eq_smul hw0 hw
+  rw [hchar, eval_mul] at hdet
+  rcases mul_eq_zero.mp hdet with h2 | h2
+  · exfalso
+    have hμ : μ = 0 := by simpa using h2
+    rw [hμ, zero_smul] at hw
+    exact hw0 (hc.eq_zero_of_cmat hker hw hPw)
+  · exact hr μ h2
 
 /-- **The centre–stable dichotomy of a Bogdanov–Takens point.** If `(q₀, q₁, p₀, p₁)` is a
 normalised chain of `A`, every real null vector of `A` is a multiple of `q₀` and `χ_A = X² r`
 with `r` Hurwitz, the projection `P = ιπ` of the chart has the dichotomy of the centre-manifold
 theorem: `‖e^{tA} P‖ ≤ K e^{ε|t|}` for all `t` and `‖e^{tA}(1 − P)‖ ≤ K e^{−βt}` for `t ≥ 0`, with
-`0 < ε < β` (the centre flow `P + tAP` grows linearly). -/
+`0 < ε < β` (the centre flow `P + tAP` grows linearly; `IsCommutingProjection.exists_dichotomy`
+with `ε = β/2`). -/
 @[tmio T, powerlib_foundation] theorem IsBTChain.exists_dichotomy (hc : IsBTChain A q₀ q₁ p₀ p₁)
     (hker : ∀ v, A v = 0 → ∃ s : ℝ, v = s • q₀) {r : ℂ[X]}
     (hchar : (cmat A).charpoly = X ^ 2 * r) (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) :
     ∃ K ε β : ℝ, 0 < ε ∧ ε < β ∧
       (∀ t, ‖expFlow A t * btP q₀ q₁ p₀ p₁‖ ≤ K * Real.exp (ε * |t|)) ∧
       ∀ t, 0 ≤ t → ‖expFlow A t * (1 - btP q₀ q₁ p₀ p₁)‖ ≤ K * Real.exp (-(β * t)) := by
-  have hP := hc.isCommutingProjection
-  set P := btP q₀ q₁ p₀ p₁ with hPdef
-  have hPP : P * P = P := by ext1 x; exact hP.idem x
-  have hAP : P * A = A * P := by ext1 x; exact (hP.comm x).symm
-  set B := A * (1 - P) - P with hB
-  obtain ⟨K₂, a, ha, hK₂⟩ := norm_expFlow_le_of_hurwitz (B := B)
-    (hc.stablePart_hurwitz hker hchar hr)
-  have hε : 0 < a / 2 := by positivity
-  set K₁ := ‖P‖ + ‖A * P‖ / (a / 2)
-  have hcomm : Commute A B := by
-    simp only [Commute, SemiconjBy, hB, mul_sub, sub_mul, mul_one, mul_assoc, hAP]
-  have hBS : B * (1 - P) = A * (1 - P) := by
-    simp only [hB, mul_sub, sub_mul, mul_one, mul_assoc, hPP, sub_self]
-    abel
-  refine ⟨max K₁ (K₂ * ‖1 - P‖), a / 2, a, hε, by linarith, fun t => ?_, fun t ht => ?_⟩
-  · calc ‖expFlow A t * P‖ ≤ K₁ * Real.exp (a / 2 * |t|) :=
-          norm_expFlow_mul_le_of_nilpotent hc.map_map_btP hε t
-      _ ≤ max K₁ (K₂ * ‖1 - P‖) * Real.exp (a / 2 * |t|) := by
-        gcongr; exact le_max_left _ _
-  · rw [expFlow_mul_eq_of_mul_eq hcomm hBS t]
-    calc ‖expFlow B t * (1 - P)‖ ≤ ‖expFlow B t‖ * ‖1 - P‖ := norm_mul_le _ _
-      _ ≤ K₂ * Real.exp (-(a * t)) * ‖1 - P‖ := by gcongr; exact hK₂ t ht
-      _ ≤ max K₁ (K₂ * ‖1 - P‖) * Real.exp (-(a * t)) := by
-        rw [mul_right_comm]; gcongr; exact le_max_right _ _
+  obtain ⟨β, hβ, hd⟩ :=
+    hc.isCommutingProjection.exists_dichotomy (hc.stablePart_hurwitz hker hchar hr)
+  have hε : 0 < β / 2 := by positivity
+  obtain ⟨K, hcen, hst⟩ := hd (β / 2) _ (norm_expFlow_mul_le_of_nilpotent hc.map_map_btP hε)
+  exact ⟨K, β / 2, β, hε, by linarith, hcen, hst⟩
 
 end Dichotomy
 
@@ -657,13 +598,12 @@ variable {n : ℕ} {q₀ q₁ p₀ p₁ : State n}
 /-- The quadratic part of the reduced field in the chart, `G(u, v) = ½ π D²F(0)(ιu, ιv)`. -/
 def btQuad (F : State n → State n) (q₀ q₁ p₀ p₁ : State n) :
     State 2 →L[ℝ] State 2 →L[ℝ] State 2 :=
-  (1 / 2 : ℝ) • ((ContinuousLinearMap.compL ℝ (State 2) (State n) (State 2) (btπ p₀ p₁)).comp
-    ((fderiv ℝ (fderiv ℝ F) 0).bilinearComp (btι q₀ q₁) (btι q₀ q₁)))
+  (1 / 2 : ℝ) • chartQ (btπ p₀ p₁) (fderiv ℝ (fderiv ℝ F) 0) (btι q₀ q₁)
 
 @[tmio T, powerlib_foundation] theorem btQuad_apply (F : State n → State n) (u v : State 2) :
     btQuad F q₀ q₁ p₀ p₁ u v =
       (1 / 2 : ℝ) • btπ p₀ p₁ (fderiv ℝ (fderiv ℝ F) 0 (btι q₀ q₁ u) (btι q₀ q₁ v)) := by
-  simp [btQuad]
+  simp [btQuad, chartQ_apply]
 
 /-- Kuznetsov's quadratic change of coordinates of the reduced field, `Φ(w) = w + H(w, w)`,
 `H = btTransform (btQuad F …)`. -/

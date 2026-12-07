@@ -32,10 +32,13 @@ Results.
   (`‖Φ'(s) − Φ'(s')‖ ≤ |K₀| |s − s'|`) and `norm_fderiv_unitFilter_sub_le`
   (`‖f'(u) − f'(w)‖ ≤ |K₀| |u − w|` for the unit-rate field): the second derivatives are bounded
   by `|K₀|` everywhere.
-* `Model.lyapP`: with `a = K/M`, `d = D/M`, `P₀ = [[d/(2a) + (1 + a)/(2d), 1/(2a)],
-  [1/(2a), (1 + a)/(2ad)]]`, `Model.lyapP_lyapunov` (`P₀ R + Rᵀ P₀ = −1` for the reduced Jacobian
-  `R = [[0, 1], [−a, −d]]`, `Model.reducedJ`), `Model.lyapLower` (determinant over trace, a lower
-  bound of the form, `Model.lyapLower_pos`).
+* `Model.reducedJ`, `Model.lyapP`, `Model.lyapLower`: the reduced Jacobian
+  `R = [[0, 1], [−a, −d]]` (`a = K/M`, `d = D/M`) is the mechanical Jacobian
+  `PhasePlane.Conservative.jacobian M D K`, and its closed-form Lyapunov matrix
+  `P₀ = [[d/(2a) + (1 + a)/(2d), 1/(2a)], [1/(2a), (1 + a)/(2ad)]]` (`P₀ R + Rᵀ P₀ = −1`) with the
+  lower bound determinant over trace are the generic `PhasePlane.Conservative.lyapP`,
+  `PhasePlane.Conservative.lyapP_lyapunov`, `PhasePlane.Conservative.lyapLower`,
+  `PhasePlane.Conservative.lyapLower_pos` at `(M, D, K)`.
 * The explicit constants: `Model.basinFilterRate` (the threshold `1/ε*` of
   `SingularPerturbation.basinEpsStarOf` at explicit norm bounds), `Model.basinRadius` (the radius
   `SingularPerturbation.basinRadius` at the Lipschitz constants `|K₀|`), `Model.basinOvershoot`,
@@ -207,62 +210,19 @@ derivative of the field is bounded by `|K₀|`). Static evidence on the model. -
 
 /-! ## The explicit Lyapunov matrix and constants -/
 
-/-- The reduced Jacobian `R = [[0, 1], [−K/M, −D/M]]` of the swing at the selected angle. -/
+/-- The reduced Jacobian `R = [[0, 1], [−K/M, −D/M]]` of the swing at the selected angle: the
+mechanical Jacobian `PhasePlane.Conservative.jacobian M D K`. -/
 def Model.reducedJ (m : Model) : Matrix (Fin 2) (Fin 2) ℝ :=
-  !![0, 1; -(m.K / m.g.M), -(m.g.D / m.g.M)]
+  PhasePlane.Conservative.jacobian m.g.M m.g.D m.K
 
-/-- The Lyapunov matrix of the reduced swing in closed form (`a = K/M`, `d = D/M`):
-`[[d/(2a) + (1 + a)/(2d), 1/(2a)], [1/(2a), (1 + a)/(2ad)]]`. -/
+/-- The closed-form Lyapunov matrix `P₀` of the reduced swing, `P₀ R + Rᵀ P₀ = −1`
+(`PhasePlane.Conservative.lyapP`, `PhasePlane.Conservative.lyapP_lyapunov`). -/
 def Model.lyapP (m : Model) : Matrix (Fin 2) (Fin 2) ℝ :=
-  !![m.g.D / m.g.M / (2 * (m.K / m.g.M)) + (1 + m.K / m.g.M) / (2 * (m.g.D / m.g.M)),
-    1 / (2 * (m.K / m.g.M));
-    1 / (2 * (m.K / m.g.M)),
-    (1 + m.K / m.g.M) / (2 * (m.K / m.g.M) * (m.g.D / m.g.M))]
+  PhasePlane.Conservative.lyapP m.g.M m.g.D m.K
 
-/-- `P₀ R + Rᵀ P₀ = −1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem Model.lyapP_lyapunov (m : Model) (hM : 0 < m.g.M)
-    (hD : 0 < m.g.D) (hK : 0 < m.K) :
-    m.lyapP * m.reducedJ + m.reducedJᵀ * m.lyapP = -1 := by
-  have ha : m.K / m.g.M ≠ 0 := (div_pos hK hM).ne'
-  have hd : m.g.D / m.g.M ≠ 0 := (div_pos hD hM).ne'
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Model.lyapP, Model.reducedJ, Matrix.mul_apply, Fin.sum_univ_two] <;>
-    field_simp <;> ring
-
-@[tmio M, powerlib_domain] theorem Model.lyapP_symm (m : Model) : m.lyapPᵀ = m.lyapP := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> rfl
-
-/-- The lower bound of the Lyapunov form: determinant over trace. -/
-def Model.lyapLower (m : Model) : ℝ :=
-  (m.lyapP 0 0 * m.lyapP 1 1 - m.lyapP 0 1 ^ 2) / (m.lyapP 0 0 + m.lyapP 1 1)
-
-@[tmio M, powerlib_domain] private theorem Model.lyapP_trace_pos (m : Model) (hM : 0 < m.g.M)
-    (hD : 0 < m.g.D) (hK : 0 < m.K) : 0 < m.lyapP 0 0 + m.lyapP 1 1 := by
-  have ha := div_pos hK hM
-  have hd := div_pos hD hM
-  simp only [Model.lyapP, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one]
-  positivity
-
-@[tmio M, powerlib_domain] private theorem Model.lyapP_det_pos (m : Model) (hM : 0 < m.g.M)
-    (hD : 0 < m.g.D) (hK : 0 < m.K) :
-    0 < m.lyapP 0 0 * m.lyapP 1 1 - m.lyapP 0 1 ^ 2 := by
-  have ha := div_pos hK hM
-  have hd := div_pos hD hM
-  simp only [Model.lyapP, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one]
-  set a := m.K / m.g.M
-  set d := m.g.D / m.g.M
-  have e : (d / (2 * a) + (1 + a) / (2 * d)) * ((1 + a) / (2 * a * d)) - (1 / (2 * a)) ^ 2 =
-      1 / (4 * a) + (1 + a) ^ 2 / (4 * a * d ^ 2) := by
-    field_simp; ring
-  rw [e]; positivity
-
-@[tmio M, powerlib_domain] theorem Model.lyapLower_pos (m : Model) (hM : 0 < m.g.M)
-    (hD : 0 < m.g.D) (hK : 0 < m.K) : 0 < m.lyapLower :=
-  div_pos (m.lyapP_det_pos hM hD hK) (m.lyapP_trace_pos hM hD hK)
+/-- The lower bound of the Lyapunov form, determinant over trace
+(`PhasePlane.Conservative.lyapLower`, positive by `PhasePlane.Conservative.lyapLower_pos`). -/
+def Model.lyapLower (m : Model) : ℝ := PhasePlane.Conservative.lyapLower m.g.M m.g.D m.K
 
 /-- The norm bound of the unit-rate Jacobian at the selected angle:
 `2 + |D/M| + |1/M| + |K₀ cos δ*|` (the sum of the absolute values of its entries). -/
@@ -297,7 +257,8 @@ def Model.basinRate (m : Model) : ℝ :=
 
 @[tmio M, powerlib_domain] theorem Model.basinRadius_pos (m : Model) (hM : 0 < m.g.M)
     (hD : 0 < m.g.D) (hK : 0 < m.K) : 0 < m.basinRadius :=
-  SingularPerturbation.basinRadius_pos (m.lyapLower_pos hM hD hK) (by norm_num)
+  SingularPerturbation.basinRadius_pos (PhasePlane.Conservative.lyapLower_pos hM hD hK)
+    (by norm_num)
     (SingularPerturbation.absSum_nonneg _) (by norm_num) (SingularPerturbation.absSum_nonneg _)
     (by positivity) (abs_nonneg _) (abs_nonneg _) one_pos one_pos
 
@@ -367,7 +328,8 @@ Implementation evidence: trajectory-level result outside the sentence language (
     · convert h1 using 1
       · funext y; simp [hfdef, graph, unitFilter]
       · apply ContinuousLinearMap.ext; intro v
-        simp [Model.reducedJ, Matrix.ofLp_toEuclideanCLM, Matrix.mulVec, dotProduct,
+        simp [Model.reducedJ, PhasePlane.Conservative.jacobian, Matrix.ofLp_toEuclideanCLM,
+          Matrix.mulVec, dotProduct,
           Fin.sum_univ_two]
     · have hs := (Real.hasDerivAt_sin (s₀ 0)).comp_hasFDerivAt s₀ h0
       have h := (((hasFDerivAt_const g.P0 s₀).sub (hs.const_mul g.K0)).sub
@@ -375,7 +337,8 @@ Implementation evidence: trajectory-level result outside the sentence language (
       convert h using 1
       · funext y; simp [hfdef, graph, unitFilter, div_eq_inv_mul]
       · apply ContinuousLinearMap.ext; intro v
-        simp [Model.reducedJ, Matrix.ofLp_toEuclideanCLM, Matrix.mulVec, dotProduct,
+        simp [Model.reducedJ, PhasePlane.Conservative.jacobian, Matrix.ofLp_toEuclideanCLM,
+          Matrix.mulVec, dotProduct,
           Fin.sum_univ_two, Model.K, hs₀0, ← hgdef]
         field_simp
         ring
@@ -386,11 +349,12 @@ Implementation evidence: trajectory-level result outside the sentence language (
     ext i j; fin_cases i; fin_cases j; simp [Matrix.mul_apply]; norm_num
   have hlb0 : ∀ x, m.lyapLower * ‖x‖ ^ 2 ≤ ⟪x, Matrix.toEuclideanCLM (𝕜 := ℝ) m.lyapP x⟫ := by
     intro x
-    have h := SingularPerturbation.lower_bound_fin_two (m.lyapP_trace_pos hM hD hK)
-      (m.lyapP_det_pos hM hD hK) x
+    have h := SingularPerturbation.lower_bound_fin_two
+      (PhasePlane.Conservative.lyapP_trace_pos hM hD hK)
+      (PhasePlane.Conservative.lyapP_det_pos hM hD hK) x
     have hP : m.lyapP = !![m.lyapP 0 0, m.lyapP 0 1; m.lyapP 0 1, m.lyapP 1 1] := by
       ext i j; fin_cases i <;> fin_cases j <;> rfl
-    rw [← hP] at h
+    rw [hP]
     exact h
   have hlb2 : ∀ y : EuclideanSpace ℝ (Fin 1), 1 / 2 * ‖y‖ ^ 2 ≤
       ⟪y, Matrix.toEuclideanCLM (𝕜 := ℝ) (!![1 / 2] : Matrix (Fin 1) (Fin 1) ℝ) y⟫ := by
@@ -412,8 +376,9 @@ Implementation evidence: trajectory-level result outside the sentence language (
       |g.K0| * ‖s - s₀‖ := fun s _ => by
     rw [g.fderiv_graph, g.fderiv_graph]; exact g.norm_graphDeriv_sub_le s s₀
   have hcore := SingularPerturbation.uniform_basin_of_lipschitz split hfc g.contDiff_graph heq
-    hslow hfast hA hR m.lyapP_symm hP2s (m.lyapP_lyapunov hM hD hK) hL2
-    (m.lyapLower_pos hM hD hK) (by norm_num) hlb0 hlb2
+    hslow hfast hA hR (PhasePlane.Conservative.lyapP_symm _ _ _) hP2s
+    (PhasePlane.Conservative.lyapP_lyapunov hM hD hK) hL2
+    (PhasePlane.Conservative.lyapLower_pos hM hD hK) (by norm_num) hlb0 hlb2
     (SingularPerturbation.norm_toEuclideanCLM_le_absSum _) hp2 hnf hnΦ
     (SingularPerturbation.norm_toEuclideanCLM_le_absSum _) (abs_nonneg _) (abs_nonneg _)
     one_pos one_pos hLf hLΦ

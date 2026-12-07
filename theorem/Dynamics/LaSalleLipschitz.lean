@@ -1,4 +1,5 @@
 import theorem.Dynamics.LaSalle.Passivity
+import theorem.Dynamics.BoundedConvergence
 
 /-! # LaSalle's invariance principle for globally Lipschitz fields
 
@@ -27,7 +28,8 @@ fields); work-sync `theory/T-lyapunov-function-method.md` §1.4.
 Results.
 * `lieDeriv_eq_zero_of_isPositivelyInvariant`: on a positively invariant set of a Lipschitz field
   where a `C¹` function `h` vanishes, its derivative along the field vanishes too (the step that
-  discharges a LaSalle condition one function at a time).
+  discharges a LaSalle condition one function at a time; `Dynamics.fderiv_apply_eq_zero_of_const`,
+  `theorem/Dynamics/BoundedConvergence.lean`, along the forward solution).
 * `lieDeriv_eq_zero_on_omegaLimitTraj_of_lipschitz`: `V̇ = 0` on the ω-limit set of a forward
   solution starting in a compact positively invariant set where `V̇ ≤ 0`.
 * `lasalle_invariance_principle_of_lipschitz`: LaSalle's principle for a Lipschitz field.
@@ -51,16 +53,10 @@ Lipschitz field where a `C¹` function `h` vanishes, the derivative of `h` along
     (hN : IsPositivelyInvariant N f) {h : ℝⁿ → ℝ} (hh : Differentiable ℝ h)
     (hzero : ∀ x ∈ N, h x = 0) {x : ℝⁿ} (hx : x ∈ N) : fderiv ℝ h x (f x) = 0 := by
   obtain ⟨ψ, hψ0, hψ⟩ := Flow.forwardComplete_of_lipschitzWith hf 0 x
-  have hψ1 : IsIntegralCurveOn ψ (fun _ x => f x) (Icc 0 1) := hψ.mono Icc_subset_Ici_self
-  have hstay : ∀ t ∈ Icc (0 : ℝ) 1, ψ t ∈ N := hN 0 1 ψ hψ1 (hψ0 ▸ hx)
-  have hmem0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-  have hchain : HasDerivWithinAt (h ∘ ψ) (fderiv ℝ h (ψ 0) (f (ψ 0))) (Icc 0 1) 0 :=
-    (hh (ψ 0)).hasFDerivAt.comp_hasDerivWithinAt 0 (hψ1 0 hmem0)
-  have hconst : HasDerivWithinAt (h ∘ ψ) 0 (Icc 0 1) 0 :=
-    (hasDerivWithinAt_const (0 : ℝ) _ (0 : ℝ)).congr (fun s hs => hzero _ (hstay s hs))
-      (hzero _ (hstay 0 hmem0))
+  have hc : ∀ t, 0 ≤ t → h (ψ t) = 0 := fun t ht =>
+    hzero _ (hN 0 t ψ (hψ.mono Icc_subset_Ici_self) (hψ0 ▸ hx) t ⟨ht, le_rfl⟩)
   rw [← hψ0]
-  exact (uniqueDiffOn_Icc zero_lt_one 0 hmem0).eq_deriv _ hchain hconst
+  exact fderiv_apply_eq_zero_of_const hψ hh hc le_rfl
 
 /-- A forward solution in a compact positively invariant set along which `V̇ ≤ 0`: `V ∘ φ`
 converges, and `V` is constant on the ω-limit set. -/

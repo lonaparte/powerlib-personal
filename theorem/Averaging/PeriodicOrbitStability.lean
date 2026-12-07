@@ -47,10 +47,18 @@ Eckhaus/Sanchez-Palencia theorem); the Lyapunov equation and Chetaev's indefinit
 Results.
 * `quadraticForm_add`, `quadraticForm_add_le`, `quadraticForm_euler` — `V(u + v)`,
   `V(u + p) ≤ (1 + θ)V(u) + (1 + 1/θ)V(p)` and `V(e + hJe) = V(e) + h V_{PJ + JᵀP}(e) + h²V(Je)`.
+* `lyapunov_step_le`, `lyapunov_perturbed_step_le` — a Lyapunov certificate `PJ + JᵀP = −Q` with
+  explicit constants (`p₁‖e‖² ≤ V(e) ≤ p₂‖e‖²`, `q₁‖e‖² ≤ eᵀQe`, `‖J‖ ≤ a`):
+  `V(e + hJe) ≤ (1 − (q₁/(2p₂))h)V(e)` for `2hp₂a² ≤ q₁`, and
+  `V(e + hJe + p) ≤ (1 − (q₁/(8p₂))h)V(e) + (12p₂²/q₁)σ²/h` for `‖p‖ ≤ hκ‖e‖ + σ`,
+  `96p₂³κ² ≤ q₁²p₁`, `hq₁ ≤ p₂`.
+* `chetaev_perturbed_step_ge` — a Chetaev certificate with explicit constants:
+  `W(e + hJe + p) ≥ (1 + 2αh)W(e)` for `‖p‖ ≤ hκ‖e‖`.
 * `exists_lyapunov_euler` — a Hurwitz `J`: `V(e + hJe + p) ≤ (1 − ch)V(e) + Dσ²/h` whenever
-  `‖p‖ ≤ hκ‖e‖ + σ`, `0 < h ≤ h₀`, `κ ≤ κ₀`.
+  `‖p‖ ≤ hκ‖e‖ + σ`, `0 < h ≤ h₀`, `κ ≤ κ₀` (`lyapunov_perturbed_step_le` with `Q = I`).
 * `exists_chetaev_euler` — a characteristic root `Re μ > 0`: an indefinite `W` with a positive
-  direction and `W(e + hJe + p) ≥ (1 + 2αh)W(e)` whenever `‖p‖ ≤ hκ‖e‖`.
+  direction and `W(e + hJe + p) ≥ (1 + 2αh)W(e)` whenever `‖p‖ ≤ hκ‖e‖`
+  (`chetaev_perturbed_step_ge` for LeanForControl's certificate).
 * `perturbed_contraction_arith`, `perturbed_expansion_arith`, `exponential_decay_arith` — the
   certificate arithmetic of one perturbed contraction step, one perturbed expansion step and the
   final exponential estimate (also used by `theorem/Averaging/PeriodicOrbitConstants.lean`).
@@ -140,44 +148,6 @@ open scoped RealInnerProductSpace
   have : quadraticForm P p / θ = 1 / θ * quadraticForm P p := by ring
   linarith
 
-/-- The linear Euler step decreases `V`: with `PJ + JᵀP = −I`, `V ≤ p₂ ‖·‖²` and
-`h p₂ ‖J‖² ≤ 1/2`, `V(e + hJe) ≤ (1 − h/(2p₂)) V(e)`. -/
-@[tmio T, powerlib_foundation] private theorem lyapunov_euler_decrease
-    {P J : Matrix (Fin n) (Fin n) ℝ} (hP : P.IsHermitian) (hLyap : P * J + Jᵀ * P = -1) {p₂ : ℝ}
-    (hp₂ : 0 < p₂) (hup : ∀ x : ℝⁿ, quadraticForm P x ≤ p₂ * ‖x‖ ^ 2) {h : ℝ} (hh : 0 ≤ h)
-    (hha : h * (p₂ * ‖op J‖ ^ 2) ≤ 2⁻¹) (e : ℝⁿ) :
-    quadraticForm P (e + h • (op J) e) ≤ (1 - h / (2 * p₂)) * quadraticForm P e := by
-  rw [quadraticForm_euler hP, hLyap]
-  have hneg : quadraticForm (-1 : Matrix (Fin n) (Fin n) ℝ) e = -‖e‖ ^ 2 := by
-    simp [quadraticForm]
-  rw [hneg]
-  have hJe : quadraticForm P ((op J) e) ≤ p₂ * (‖op J‖ ^ 2 * ‖e‖ ^ 2) := by
-    refine (hup _).trans ?_
-    gcongr
-    calc ‖(op J) e‖ ^ 2 ≤ (‖op J‖ * ‖e‖) ^ 2 := by
-          gcongr; exact (op J).le_opNorm e
-      _ = ‖op J‖ ^ 2 * ‖e‖ ^ 2 := by ring
-  have h1 : h ^ 2 * quadraticForm P ((op J) e) ≤ h * ‖e‖ ^ 2 / 2 := by
-    calc h ^ 2 * quadraticForm P ((op J) e) ≤ h ^ 2 * (p₂ * (‖op J‖ ^ 2 * ‖e‖ ^ 2)) :=
-          mul_le_mul_of_nonneg_left hJe (sq_nonneg _)
-      _ = h * ‖e‖ ^ 2 * (h * (p₂ * ‖op J‖ ^ 2)) := by ring
-      _ ≤ h * ‖e‖ ^ 2 * 2⁻¹ := mul_le_mul_of_nonneg_left hha (by positivity)
-      _ = h * ‖e‖ ^ 2 / 2 := by ring
-  have h2 : h / (2 * p₂) * quadraticForm P e ≤ h * ‖e‖ ^ 2 / 2 := by
-    have hee : quadraticForm P e / p₂ ≤ ‖e‖ ^ 2 := by
-      rw [div_le_iff₀ hp₂]; linarith [hup e]
-    calc h / (2 * p₂) * quadraticForm P e = h / 2 * (quadraticForm P e / p₂) := by
-          field_simp
-      _ ≤ h / 2 * ‖e‖ ^ 2 := mul_le_mul_of_nonneg_left hee (by positivity)
-      _ = h * ‖e‖ ^ 2 / 2 := by ring
-  have e3 : quadraticForm P e + h * -‖e‖ ^ 2 + h ^ 2 * quadraticForm P ((op J) e) =
-      quadraticForm P e - h * ‖e‖ ^ 2 + h ^ 2 * quadraticForm P ((op J) e) := by ring
-  rw [e3]
-  have e4 : (1 - h / (2 * p₂)) * quadraticForm P e =
-      quadraticForm P e - h / (2 * p₂) * quadraticForm P e := by ring
-  rw [e4]
-  linarith
-
 /-- The arithmetic of a perturbed contraction step. -/
 @[tmio T, powerlib_foundation] theorem perturbed_contraction_arith {Ve Vu Vp Vup nE c₁ h κ σ p₁
     p₂ : ℝ} (hc₁ : 0 < c₁) (hh : 0 < h) (hc₁h : c₁ * h ≤ 2⁻¹) (hp₁ : 0 < p₁) (hp₂ : 0 < p₂)
@@ -216,6 +186,82 @@ open scoped RealInnerProductSpace
   rw [this]
   linarith
 
+/-- **The linear Euler step contracts the Lyapunov function of a certificate.** If
+`PJ + JᵀP = −Q`, `V = eᵀPe ≤ p₂‖e‖²`, `q₁‖e‖² ≤ eᵀQe`, `‖J‖ ≤ a` and `2hp₂a² ≤ q₁`, `h ≥ 0`,
+then `V(e + hJe) ≤ (1 − (q₁/(2p₂))h) V(e)`. -/
+@[tmio T, powerlib_foundation] theorem lyapunov_step_le {P Q J : Matrix (Fin n) (Fin n) ℝ}
+    (hP : P.IsHermitian) (hLyap : P * J + Jᵀ * P = -Q) {p₂ q₁ a h : ℝ} (hp₂ : 0 < p₂)
+    (hq₁ : 0 ≤ q₁) (hup : ∀ x : ℝⁿ, quadraticForm P x ≤ p₂ * ‖x‖ ^ 2)
+    (hQ : ∀ x : ℝⁿ, q₁ * ‖x‖ ^ 2 ≤ quadraticForm Q x) (ha : ‖op J‖ ≤ a) (hh : 0 ≤ h)
+    (hha : 2 * h * p₂ * a ^ 2 ≤ q₁) (e : ℝⁿ) :
+    quadraticForm P (e + h • (op J) e) ≤ (1 - q₁ / (2 * p₂) * h) * quadraticForm P e := by
+  rw [quadraticForm_euler hP, hLyap]
+  have hneg : quadraticForm (-Q) e = -quadraticForm Q e := by
+    rw [show -Q = (-1 : ℝ) • Q by simp, quadraticForm_matrix_smul]; ring
+  rw [hneg]
+  have ha0 : 0 ≤ a := (norm_nonneg _).trans ha
+  have hJe : quadraticForm P ((op J) e) ≤ p₂ * (a ^ 2 * ‖e‖ ^ 2) := by
+    refine (hup _).trans ?_
+    gcongr
+    calc ‖(op J) e‖ ^ 2 ≤ (‖op J‖ * ‖e‖) ^ 2 := by gcongr; exact (op J).le_opNorm e
+      _ ≤ (a * ‖e‖) ^ 2 := by gcongr
+      _ = a ^ 2 * ‖e‖ ^ 2 := by ring
+  have h1 : h ^ 2 * quadraticForm P ((op J) e) ≤ h * (q₁ * ‖e‖ ^ 2) / 2 := by
+    calc h ^ 2 * quadraticForm P ((op J) e) ≤ h ^ 2 * (p₂ * (a ^ 2 * ‖e‖ ^ 2)) :=
+          mul_le_mul_of_nonneg_left hJe (sq_nonneg _)
+      _ = h * ‖e‖ ^ 2 * (2 * h * p₂ * a ^ 2) / 2 := by ring
+      _ ≤ h * ‖e‖ ^ 2 * q₁ / 2 := by gcongr
+      _ = h * (q₁ * ‖e‖ ^ 2) / 2 := by ring
+  have h2 : q₁ / (2 * p₂) * h * quadraticForm P e ≤ h * (q₁ * ‖e‖ ^ 2) / 2 := by
+    calc q₁ / (2 * p₂) * h * quadraticForm P e ≤ q₁ / (2 * p₂) * h * (p₂ * ‖e‖ ^ 2) :=
+          mul_le_mul_of_nonneg_left (hup e) (by positivity)
+      _ = h * (q₁ * ‖e‖ ^ 2) / 2 := by field_simp
+  have h3 : h * (q₁ * ‖e‖ ^ 2) ≤ h * quadraticForm Q e := mul_le_mul_of_nonneg_left (hQ e) hh
+  have e4 : (1 - q₁ / (2 * p₂) * h) * quadraticForm P e =
+      quadraticForm P e - q₁ / (2 * p₂) * h * quadraticForm P e := by ring
+  rw [e4]
+  linarith
+
+/-- **A Lyapunov certificate makes perturbed Euler steps contract, with explicit constants.**
+For `P ≻ 0`, `PJ + JᵀP = −Q`, `p₁‖e‖² ≤ eᵀPe ≤ p₂‖e‖²`, `q₁‖e‖² ≤ eᵀQe` (`q₁ > 0`), `‖J‖ ≤ a`,
+a step `0 < h` with `2hp₂a² ≤ q₁` and `hq₁ ≤ p₂`, and `96p₂³κ² ≤ q₁²p₁`: every perturbed Euler
+step with `‖p‖ ≤ hκ‖e‖ + σ` has
+`V(e + hJe + p) ≤ (1 − (q₁/(8p₂))h) V(e) + (12p₂²/q₁) σ²/h`. -/
+@[tmio T, powerlib_foundation] theorem lyapunov_perturbed_step_le
+    {P Q J : Matrix (Fin n) (Fin n) ℝ} (hPd : P.PosDef) (hLyap : P * J + Jᵀ * P = -Q)
+    {p₁ p₂ q₁ a h κ σ : ℝ} (hp₁ : 0 < p₁) (hp₂ : 0 < p₂) (hq₁ : 0 < q₁)
+    (hbd : ∀ x : ℝⁿ, p₁ * ‖x‖ ^ 2 ≤ quadraticForm P x ∧ quadraticForm P x ≤ p₂ * ‖x‖ ^ 2)
+    (hQ : ∀ x : ℝⁿ, q₁ * ‖x‖ ^ 2 ≤ quadraticForm Q x) (ha : ‖op J‖ ≤ a) (hh : 0 < h)
+    (hha : 2 * h * p₂ * a ^ 2 ≤ q₁) (hhq : h * q₁ ≤ p₂) (hκ : 96 * p₂ ^ 3 * κ ^ 2 ≤ q₁ ^ 2 * p₁)
+    (e p : ℝⁿ) (hp : ‖p‖ ≤ h * κ * ‖e‖ + σ) :
+    quadraticForm P (e + h • (op J) e + p) ≤
+      (1 - q₁ / (8 * p₂) * h) * quadraticForm P e + 12 * p₂ ^ 2 / q₁ * σ ^ 2 / h := by
+  set c₁ := q₁ / (2 * p₂) with hc₁
+  have hc₁0 : 0 < c₁ := by positivity
+  have hV0 : ∀ x : ℝⁿ, 0 ≤ quadraticForm P x := fun x =>
+    (mul_nonneg hp₁.le (sq_nonneg _)).trans (hbd x).1
+  have hVu := lyapunov_step_le hPd.1 hLyap hp₂ hq₁.le (fun x => (hbd x).2) hQ ha hh.le hha e
+  have hsplit := quadraticForm_add_le hPd (θ := c₁ * h / 2) (by positivity) (e + h • (op J) e) p
+  have hVp : quadraticForm P p ≤ 2 * p₂ * (h ^ 2 * κ ^ 2 * ‖e‖ ^ 2 + σ ^ 2) := by
+    refine (hbd p).2.trans ?_
+    have hp0 : 0 ≤ ‖p‖ := norm_nonneg _
+    have h1 : ‖p‖ ^ 2 ≤ (h * κ * ‖e‖ + σ) ^ 2 := pow_le_pow_left₀ hp0 hp 2
+    have h2 : (h * κ * ‖e‖ + σ) ^ 2 ≤ 2 * (h ^ 2 * κ ^ 2 * ‖e‖ ^ 2 + σ ^ 2) := by
+      nlinarith [sq_nonneg (h * κ * ‖e‖ - σ)]
+    nlinarith
+  have hc₁h : c₁ * h ≤ 2⁻¹ := by
+    rw [hc₁, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]; linarith
+  have hκ2 : κ ^ 2 ≤ c₁ ^ 2 * p₁ / (24 * p₂) := by
+    rw [hc₁, le_div_iff₀ (by positivity), div_pow]
+    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+    nlinarith
+  have h := perturbed_contraction_arith hc₁0 hh hc₁h hp₁ hp₂ (hV0 e) (hV0 p) (sq_nonneg _) (hbd e).1
+    hVu hsplit hVp hκ2
+  have e1 : c₁ / 4 = q₁ / (8 * p₂) := by rw [hc₁]; field_simp; ring
+  have e2 : 6 * p₂ / c₁ = 12 * p₂ ^ 2 / q₁ := by rw [hc₁]; field_simp; ring
+  rw [e1, e2] at h
+  exact h
+
 /-- **A Hurwitz matrix makes perturbed Euler steps contract a quadratic Lyapunov function.** For
 `J` Hurwitz there are a positive definite `P` (the Lyapunov matrix `PJ + JᵀP = −I`), constants
 `0 < p₁ ≤ V(e)/‖e‖² ≤ p₂`, a rate `c > 0`, a step bound `h₀ > 0` (`c h₀ ≤ 1`), a perturbation
@@ -238,44 +284,29 @@ bound `κ₀ > 0` and `D ≥ 0` such that every perturbed Euler step `e ↦ e + 
   have hup : ∀ x : ℝⁿ, quadraticForm P x ≤ p₂ * ‖x‖ ^ 2 := fun x =>
     (quadraticForm_le_opNorm_mul_norm_sq P x).trans
       (mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _))
-  have hV0 : ∀ x : ℝⁿ, 0 ≤ quadraticForm P x := fun x =>
-    (mul_nonneg hp₁.le (sq_nonneg _)).trans (hlow x)
-  set c₁ := 1 / (2 * p₂) with hc₁
-  have hc₁0 : 0 < c₁ := by positivity
+  have hQ : ∀ x : ℝⁿ, 1 * ‖x‖ ^ 2 ≤ quadraticForm (1 : Matrix (Fin n) (Fin n) ℝ) x := fun x => by
+    simp [quadraticForm]
   set h₀ := min (1 / (2 * (p₂ * ‖op J‖ ^ 2 + 1))) p₂ with hh₀
-  set κ₀ := min 1 (c₁ ^ 2 * p₁ / (24 * p₂)) with hκ₀
-  refine ⟨P, p₁, p₂, c₁ / 4, h₀, κ₀, 6 * p₂ / c₁, hp₁, hp₂, by positivity, by positivity, ?_,
-    by positivity, by positivity, fun e => ⟨hlow e, hup e⟩, ?_⟩
+  set κ₀ := min 1 (p₁ / (96 * p₂ ^ 3)) with hκ₀
+  refine ⟨P, p₁, p₂, 1 / (8 * p₂), h₀, κ₀, 12 * p₂ ^ 2, hp₁, hp₂, by positivity, by positivity,
+    ?_, by positivity, by positivity, fun e => ⟨hlow e, hup e⟩, ?_⟩
   · have : h₀ ≤ p₂ := min_le_right _ _
-    calc c₁ / 4 * h₀ ≤ c₁ / 4 * p₂ := by gcongr
-      _ ≤ 1 := by rw [hc₁]; field_simp; linarith
+    calc 1 / (8 * p₂) * h₀ ≤ 1 / (8 * p₂) * p₂ := by gcongr
+      _ ≤ 1 := by field_simp; linarith
   intro h hh hh₀' κ σ hκ hκ₀' hσ e p hp
-  have hc₁h : c₁ * h ≤ 2⁻¹ := by
-    have : h ≤ p₂ := hh₀'.trans (min_le_right _ _)
-    calc c₁ * h ≤ c₁ * p₂ := by gcongr
-      _ = 2⁻¹ := by rw [hc₁]; field_simp
-  have hha : h * (p₂ * ‖op J‖ ^ 2) ≤ 2⁻¹ := by
+  have hha : 2 * h * p₂ * ‖op J‖ ^ 2 ≤ 1 := by
     have h1 : h ≤ 1 / (2 * (p₂ * ‖op J‖ ^ 2 + 1)) := hh₀'.trans (min_le_left _ _)
-    calc h * (p₂ * ‖op J‖ ^ 2) ≤ 1 / (2 * (p₂ * ‖op J‖ ^ 2 + 1)) * (p₂ * ‖op J‖ ^ 2 + 1) :=
-          mul_le_mul h1 (by linarith) (by positivity) (by positivity)
-      _ = 2⁻¹ := by field_simp
-  have hVu := lyapunov_euler_decrease hPd.1 hEq hp₂ hup hh.le hha e
-  rw [show h / (2 * p₂) = c₁ * h by rw [hc₁]; field_simp] at hVu
-  have hsplit := quadraticForm_add_le hPd (θ := c₁ * h / 2) (by positivity)
-    (e + h • (op J) e) p
-  have hVp : quadraticForm P p ≤ 2 * p₂ * (h ^ 2 * κ ^ 2 * ‖e‖ ^ 2 + σ ^ 2) := by
-    refine (hup p).trans ?_
-    have hp0 : 0 ≤ ‖p‖ := norm_nonneg _
-    have h1 : ‖p‖ ^ 2 ≤ (h * κ * ‖e‖ + σ) ^ 2 := pow_le_pow_left₀ hp0 hp 2
-    have h2 : (h * κ * ‖e‖ + σ) ^ 2 ≤ 2 * (h ^ 2 * κ ^ 2 * ‖e‖ ^ 2 + σ ^ 2) := by
-      nlinarith [sq_nonneg (h * κ * ‖e‖ - σ)]
-    nlinarith
-  have hκ2 : κ ^ 2 ≤ c₁ ^ 2 * p₁ / (24 * p₂) := by
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith [mul_nonneg hh.le (mul_nonneg hp₂.le (sq_nonneg ‖op J‖))]
+  have hhq : h * 1 ≤ p₂ := by rw [mul_one]; exact hh₀'.trans (min_le_right _ _)
+  have hκ2 : 96 * p₂ ^ 3 * κ ^ 2 ≤ 1 ^ 2 * p₁ := by
     have h1 : κ ≤ 1 := hκ₀'.trans (min_le_left _ _)
-    have h2 : κ ≤ c₁ ^ 2 * p₁ / (24 * p₂) := hκ₀'.trans (min_le_right _ _)
+    have h2 : κ ≤ p₁ / (96 * p₂ ^ 3) := hκ₀'.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h2
     nlinarith
-  exact perturbed_contraction_arith hc₁0 hh hc₁h hp₁ hp₂ (hV0 e) (hV0 p) (sq_nonneg _) (hlow e)
-    hVu hsplit hVp hκ2
+  have hstep := lyapunov_perturbed_step_le hPd hEq hp₁ hp₂ one_pos (fun x => ⟨hlow x, hup x⟩)
+    hQ le_rfl hh hha hhq hκ2 e p hp
+  rwa [div_one] at hstep
 
 /-- The arithmetic of a perturbed expansion step. -/
 @[tmio T, powerlib_foundation] theorem perturbed_expansion_arith {We Wu Wup nE nU nP α h κ q₁ η a
@@ -295,6 +326,79 @@ bound `κ₀ > 0` and `D ≥ 0` such that every perturbed Euler step `e ↦ e + 
   have hD : 0 ≤ h * nE ^ 2 * (q₁ - h * (η * a ^ 2) - 4 * η * κ - η * h * κ ^ 2) :=
     mul_nonneg (by positivity) (by linarith)
   nlinarith
+
+/-- **A Chetaev certificate makes perturbed Euler steps expand, with explicit constants.** For a
+symmetric `H`, `α`, `q₁` with `q₁‖e‖² ≤ eᵀ(HJ + JᵀH − 2αH)e`, `‖J‖ ≤ a`, `‖H‖ ≤ η_H`, a step
+`0 < h` with `ha ≤ 1` and `4hη_H(a² + 1) ≤ q₁`, and `0 ≤ κ ≤ 1`, `16η_Hκ ≤ q₁`: every perturbed
+Euler step with `‖p‖ ≤ hκ‖e‖` has `W(e + hJe + p) ≥ (1 + 2αh) W(e)`, `W(e) = eᵀHe`. -/
+@[tmio T, powerlib_foundation] theorem chetaev_perturbed_step_ge
+    {H J : Matrix (Fin n) (Fin n) ℝ} (hH : H.IsHermitian) {α q₁ a ηH h κ : ℝ}
+    (hQ : ∀ x : ℝⁿ, q₁ * ‖x‖ ^ 2 ≤ quadraticForm (H * J + Jᵀ * H - (2 * α) • H) x)
+    (ha : ‖op J‖ ≤ a) (hηH : ‖op H‖ ≤ ηH) (hh : 0 < h) (hha : h * a ≤ 1)
+    (hhq : 4 * h * ηH * (a ^ 2 + 1) ≤ q₁) (hκ : 0 ≤ κ) (hκ1 : κ ≤ 1) (hκq : 16 * ηH * κ ≤ q₁)
+    (e p : ℝⁿ) (hp : ‖p‖ ≤ h * κ * ‖e‖) :
+    (1 + 2 * α * h) * quadraticForm H e ≤ quadraticForm H (e + h • (op J) e + p) := by
+  have hη : 0 ≤ ηH := (norm_nonneg _).trans hηH
+  have ha0 : 0 ≤ a := (norm_nonneg _).trans ha
+  have hq₁ : 0 ≤ q₁ := le_trans (by positivity) hκq
+  have c1 : h * (ηH * a ^ 2) ≤ q₁ / 4 := by nlinarith [mul_nonneg hh.le hη]
+  have c2 : 4 * ηH * κ ≤ q₁ / 4 := by linarith
+  have c3 : ηH * h * κ ^ 2 ≤ q₁ / 4 := by
+    have hk2 : κ ^ 2 ≤ 1 := by nlinarith
+    have : ηH * h * κ ^ 2 ≤ ηH * h * 1 := mul_le_mul_of_nonneg_left hk2 (by positivity)
+    nlinarith [mul_nonneg (mul_nonneg hh.le hη) (sq_nonneg a)]
+  have habsH : ∀ x : ℝⁿ, |quadraticForm H x| ≤ ηH * ‖x‖ ^ 2 := fun x =>
+    (abs_quadraticForm_le H x).trans (mul_le_mul_of_nonneg_right hηH (sq_nonneg _))
+  -- the linear Euler step
+  set u := e + h • (op J) e with hu
+  have hWu : quadraticForm H e + h * (q₁ * ‖e‖ ^ 2 + 2 * α * quadraticForm H e) -
+      h ^ 2 * (ηH * (a ^ 2 * ‖e‖ ^ 2)) ≤ quadraticForm H u := by
+    rw [hu, quadraticForm_euler hH]
+    have hsplitQ : quadraticForm (H * J + Jᵀ * H) e =
+        quadraticForm (H * J + Jᵀ * H - (2 * α) • H) e + 2 * α * quadraticForm H e := by
+      rw [← quadraticForm_matrix_smul, ← quadraticForm_matrix_add, sub_add_cancel]
+    rw [hsplitQ]
+    have hJe : -(ηH * (a ^ 2 * ‖e‖ ^ 2)) ≤ quadraticForm H ((op J) e) := by
+      have h1 := habsH ((op J) e)
+      have h2 : ‖(op J) e‖ ^ 2 ≤ a ^ 2 * ‖e‖ ^ 2 := by
+        calc ‖(op J) e‖ ^ 2 ≤ (‖op J‖ * ‖e‖) ^ 2 := by
+              gcongr; exact (op J).le_opNorm e
+          _ ≤ (a * ‖e‖) ^ 2 := by gcongr
+          _ = a ^ 2 * ‖e‖ ^ 2 := by ring
+      have h3 := neg_abs_le (quadraticForm H ((op J) e))
+      have h4 := mul_le_mul_of_nonneg_left h2 hη
+      linarith
+    have k1 := mul_le_mul_of_nonneg_left (hQ e) hh.le
+    have k2 := mul_le_mul_of_nonneg_left hJe (sq_nonneg h)
+    have e1 : quadraticForm H e + h * (quadraticForm (H * J + Jᵀ * H - (2 * α) • H) e +
+        2 * α * quadraticForm H e) + h ^ 2 * quadraticForm H ((op J) e) =
+        quadraticForm H e + h * (2 * α * quadraticForm H e) +
+          h * quadraticForm (H * J + Jᵀ * H - (2 * α) • H) e +
+          h ^ 2 * quadraticForm H ((op J) e) := by ring
+    have e2 : quadraticForm H e + h * (q₁ * ‖e‖ ^ 2 + 2 * α * quadraticForm H e) -
+        h ^ 2 * (ηH * (a ^ 2 * ‖e‖ ^ 2)) = quadraticForm H e + h * (2 * α * quadraticForm H e) +
+          h * (q₁ * ‖e‖ ^ 2) + h ^ 2 * -(ηH * (a ^ 2 * ‖e‖ ^ 2)) := by ring
+    rw [e1, e2]
+    linarith
+  -- the perturbation
+  have hWup : quadraticForm H u - 2 * (‖u‖ * (ηH * ‖p‖)) - ηH * ‖p‖ ^ 2 ≤
+      quadraticForm H (u + p) := by
+    rw [quadraticForm_add hH u p]
+    have h1 : |⟪u, (op H) p⟫| ≤ ‖u‖ * (ηH * ‖p‖) :=
+      (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left
+        (((op H).le_opNorm p).trans (mul_le_mul_of_nonneg_right hηH (norm_nonneg _)))
+        (norm_nonneg _))
+    have h2 := habsH p
+    have h3 := neg_abs_le ⟪u, (op H) p⟫
+    have h4 := neg_abs_le (quadraticForm H p)
+    linarith
+  have hU : ‖u‖ ≤ 2 * ‖e‖ := by
+    calc ‖u‖ ≤ ‖e‖ + ‖h • (op J) e‖ := norm_add_le _ _
+      _ = ‖e‖ + h * ‖(op J) e‖ := by rw [norm_smul, Real.norm_of_nonneg hh.le]
+      _ ≤ ‖e‖ + h * (a * ‖e‖) := by
+          gcongr; exact ((op J).le_opNorm e).trans (mul_le_mul_of_nonneg_right ha (norm_nonneg _))
+      _ ≤ 2 * ‖e‖ := by nlinarith [norm_nonneg e]
+  exact perturbed_expansion_arith hh hη hq₁ (norm_nonneg e) (norm_nonneg p) hWu hWup hU hp c1 c2 c3
 
 /-- **An eigenvalue with positive real part makes perturbed Euler steps expand an indefinite
 quadratic form** (discrete Chetaev certificate). If `J` has a characteristic root `μ` with
@@ -317,84 +421,25 @@ certificate `HJ + JᵀH − 2αH ≻ 0`). -/
   set a := ‖op J‖ with hadef
   have hη : 0 ≤ η := norm_nonneg _
   have ha : 0 ≤ a := norm_nonneg _
-  set h₀ := min (min (1 / (a + 1)) (q₁ / (4 * (η * a ^ 2 + 1)))) (min 1 (q₁ / (4 * (η + 1))))
-    with hh₀
+  set h₀ := min (1 / (a + 1)) (q₁ / (4 * (η * (a ^ 2 + 1)) + 1)) with hh₀
   set κ₀ := min 1 (q₁ / (16 * (η + 1))) with hκ₀
   refine ⟨H, w, α, h₀, κ₀, η, hα, by positivity, by positivity, hHw,
     fun x => quadraticForm_le_opNorm_mul_norm_sq H x, ?_⟩
   intro h hh hh₀' κ hκ hκ₀' e p hp
   have hha : h * a ≤ 1 := by
-    have h1 : h ≤ 1 / (a + 1) := hh₀'.trans ((min_le_left _ _).trans (min_le_left _ _))
+    have h1 : h ≤ 1 / (a + 1) := hh₀'.trans (min_le_left _ _)
     calc h * a ≤ 1 / (a + 1) * (a + 1) := mul_le_mul h1 (by linarith) ha (by positivity)
       _ = 1 := by field_simp
-  have hh1 : h ≤ 1 := hh₀'.trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hκ1 : κ ≤ 1 := hκ₀'.trans (min_le_left _ _)
-  have c1 : h * (η * a ^ 2) ≤ q₁ / 4 := by
-    have h1 : h ≤ q₁ / (4 * (η * a ^ 2 + 1)) :=
-      hh₀'.trans ((min_le_left _ _).trans (min_le_right _ _))
-    calc h * (η * a ^ 2) ≤ q₁ / (4 * (η * a ^ 2 + 1)) * (η * a ^ 2 + 1) :=
-          mul_le_mul h1 (by linarith) (by positivity) (by positivity)
-      _ = q₁ / 4 := by field_simp
-  have c2 : 4 * η * κ ≤ q₁ / 4 := by
+  have hhq : 4 * h * η * (a ^ 2 + 1) ≤ q₁ := by
+    have h1 : h ≤ q₁ / (4 * (η * (a ^ 2 + 1)) + 1) := hh₀'.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith
+  have hκq : 16 * η * κ ≤ q₁ := by
     have h1 : κ ≤ q₁ / (16 * (η + 1)) := hκ₀'.trans (min_le_right _ _)
-    calc 4 * η * κ ≤ 4 * (η + 1) * (q₁ / (16 * (η + 1))) :=
-          mul_le_mul (by linarith) h1 hκ (by positivity)
-      _ = q₁ / 4 := by field_simp; ring
-  have c3 : η * h * κ ^ 2 ≤ q₁ / 4 := by
-    have h1 : h ≤ q₁ / (4 * (η + 1)) := hh₀'.trans ((min_le_right _ _).trans (min_le_right _ _))
-    have hk2 : κ ^ 2 ≤ 1 := by nlinarith
-    calc η * h * κ ^ 2 ≤ (η + 1) * (q₁ / (4 * (η + 1))) * 1 := by
-          gcongr
-          · linarith
-      _ = q₁ / 4 := by field_simp
-  -- the linear Euler step
-  set u := e + h • (op J) e with hu
-  have hWu : quadraticForm H e + h * (q₁ * ‖e‖ ^ 2 + 2 * α * quadraticForm H e) -
-      h ^ 2 * (η * (a ^ 2 * ‖e‖ ^ 2)) ≤ quadraticForm H u := by
-    rw [hu, quadraticForm_euler hH]
-    have hsplitQ : quadraticForm (H * J + Jᵀ * H) e =
-        quadraticForm (H * J + Jᵀ * H - (2 * α) • H) e + 2 * α * quadraticForm H e := by
-      rw [← quadraticForm_matrix_smul, ← quadraticForm_matrix_add, sub_add_cancel]
-    rw [hsplitQ]
-    have hJe : -(η * (a ^ 2 * ‖e‖ ^ 2)) ≤ quadraticForm H ((op J) e) := by
-      have h1 := abs_quadraticForm_le H ((op J) e)
-      have h2 : ‖(op J) e‖ ^ 2 ≤ a ^ 2 * ‖e‖ ^ 2 := by
-        calc ‖(op J) e‖ ^ 2 ≤ (a * ‖e‖) ^ 2 := by
-              gcongr; exact (op J).le_opNorm e
-          _ = a ^ 2 * ‖e‖ ^ 2 := by ring
-      have h3 := neg_abs_le (quadraticForm H ((op J) e))
-      have h4 := mul_le_mul_of_nonneg_left h2 hη
-      linarith
-    have k1 := mul_le_mul_of_nonneg_left (hqlow e) hh.le
-    have k2 := mul_le_mul_of_nonneg_left hJe (sq_nonneg h)
-    have e1 : quadraticForm H e + h * (quadraticForm (H * J + Jᵀ * H - (2 * α) • H) e +
-        2 * α * quadraticForm H e) + h ^ 2 * quadraticForm H ((op J) e) =
-        quadraticForm H e + h * (2 * α * quadraticForm H e) +
-          h * quadraticForm (H * J + Jᵀ * H - (2 * α) • H) e +
-          h ^ 2 * quadraticForm H ((op J) e) := by ring
-    have e2 : quadraticForm H e + h * (q₁ * ‖e‖ ^ 2 + 2 * α * quadraticForm H e) -
-        h ^ 2 * (η * (a ^ 2 * ‖e‖ ^ 2)) = quadraticForm H e + h * (2 * α * quadraticForm H e) +
-          h * (q₁ * ‖e‖ ^ 2) + h ^ 2 * -(η * (a ^ 2 * ‖e‖ ^ 2)) := by ring
-    rw [e1, e2]
-    linarith
-  -- the perturbation
-  have hWup : quadraticForm H u - 2 * (‖u‖ * (η * ‖p‖)) - η * ‖p‖ ^ 2 ≤
-      quadraticForm H (u + p) := by
-    rw [quadraticForm_add hH u p]
-    have h1 : |⟪u, (op H) p⟫| ≤ ‖u‖ * (η * ‖p‖) :=
-      (abs_real_inner_le_norm _ _).trans
-        (mul_le_mul_of_nonneg_left ((op H).le_opNorm p) (norm_nonneg _))
-    have h2 := abs_quadraticForm_le H p
-    have h3 := neg_abs_le ⟪u, (op H) p⟫
-    have h4 := neg_abs_le (quadraticForm H p)
-    linarith
-  have hU : ‖u‖ ≤ 2 * ‖e‖ := by
-    calc ‖u‖ ≤ ‖e‖ + ‖h • (op J) e‖ := norm_add_le _ _
-      _ = ‖e‖ + h * ‖(op J) e‖ := by rw [norm_smul, Real.norm_of_nonneg hh.le]
-      _ ≤ ‖e‖ + h * (a * ‖e‖) := by gcongr; exact (op J).le_opNorm e
-      _ ≤ 2 * ‖e‖ := by nlinarith [norm_nonneg e]
-  exact perturbed_expansion_arith hh hη hq₁.le (norm_nonneg e) (norm_nonneg p) hWu hWup hU hp
-    c1 c2 c3
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith
+  exact chetaev_perturbed_step_ge hH hqlow le_rfl le_rfl hh hha hhq hκ
+    (hκ₀'.trans (min_le_left _ _)) hκq e p hp
 
 end Quadratic
 

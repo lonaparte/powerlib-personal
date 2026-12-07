@@ -1,5 +1,4 @@
 import theorem.GridTiedConverter.GFM.InnerCascade
-import theorem.GridTiedConverter.CurrentControl.VoltageLimit
 import theorem.Drives.Modulation
 import theorem.Dynamics.Shift
 import theorem.Dynamics.PiecewiseAffine
@@ -39,19 +38,17 @@ Model boundary.
 Source: work-sync `theory/T-gfm-control.md` §1.9 (the inner cascade), `theory/T-dc-voltage-gfm.md`
 (the DC-link voltage as the modulation limit of a grid-forming converter),
 `theory/T-field-oriented-control.md` §1.7 (`V_max = V_dc/√3`, saturation of the PI loops);
-powerlib `theorem/GridTiedConverter/CurrentControl/VoltageLimit.lean`
-(`CurrentControl.LimitedPI.circle_synthesizable_iff`), `theorem/Drives/Modulation.lean`
-(`Drives.Modulation.svpwm_linearRange`,
-`Drives.Modulation.maxCircle_radius_le`), `theorem/Dynamics/PiecewiseAffine.lean`
+powerlib `theorem/Drives/Modulation.lean` (`Drives.Modulation.clampSym_synthesizable`,
+`Drives.Modulation.circle_synthesizable_iff`), `theorem/Dynamics/PiecewiseAffine.lean`
 (`Dynamics.holds_congr_nhds`, `Dynamics.holds_iff_of_eventuallyEq_inputField`: a field decided
 near the point by one affine piece), `theorem/Dynamics/Locality.lean`; the mirrored GFL platform
 `theorem/GridTiedConverter/CurrentControl/VoltageLimit.lean`.
 
 Results.
 * Modulation (static): `abs_applied_le`, `applied_synthesizable` — every bridge voltage the
-  platform applies, at every frame angle, is produced by the inverter; `circle_synthesizable_iff`
-  — every vector of modulus `ρ ≥ 0` is produced iff `ρ ≤ V_max` (the statement of
-  `CurrentControl.LimitedPI.circle_synthesizable_iff` at the same DC link).
+  platform applies, at every frame angle, is produced by the inverter
+  (`Drives.Modulation.clampSym_synthesizable`); `V_max` is the largest synthesizable circle, a
+  property of the DC link alone (`Drives.Modulation.circle_synthesizable_iff` at `V_dc`).
 * Saturation (static): `limitedField_eq_of_abs_le` (the platform field is the design field
   wherever the bridge command is in range), `command_point` (the steady bridge voltage is `v*`).
 * Implementation evidence (private): with headroom `|v*| < V_max` the command at the operating
@@ -197,24 +194,13 @@ evidence on the implementation. -/
   rwa [abs_of_nonneg hm] at h
 
 /-- Every bridge voltage the platform applies, as the space vector `sat(e) e^{jθ}` at any frame
-angle `θ`, is produced by leg voltages in `[0, V_dc]` (`Drives.Modulation.svpwm_linearRange`). -/
+angle `θ`, is produced by leg voltages in `[0, V_dc]`
+(`Drives.Modulation.clampSym_synthesizable`). -/
 @[tmio M, powerlib_domain] theorem applied_synthesizable (hV : 0 ≤ y.Vdc) (x : ℝ⁴) (θ : ℝ) :
     ∃ xa xb xc : ℝ, xa ∈ Icc 0 y.Vdc ∧ xb ∈ Icc 0 y.Vdc ∧ xc ∈ Icc 0 y.Vdc ∧
       Transform.SpaceVector.clarke xa xb xc =
-        (y.applied x : ℂ) * Complex.exp (θ * Complex.I) := by
-  apply Drives.Modulation.svpwm_linearRange
-  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
-  exact y.abs_applied_le hV x
-
-/-- `V_max` is the largest synthesizable circle: every vector of modulus `ρ ≥ 0` is produced by leg
-voltages in `[0, V_dc]` iff `ρ ≤ V_max`. The limit depends on the DC link alone: this is the
-statement of the GFL current loop, `CurrentControl.LimitedPI.circle_synthesizable_iff`, read at
-the same DC-link voltage. -/
-@[tmio M, powerlib_domain] theorem circle_synthesizable_iff {ρ : ℝ} (hρ : 0 ≤ ρ) :
-    (∀ u : ℂ, ‖u‖ = ρ → ∃ xa xb xc : ℝ, xa ∈ Icc 0 y.Vdc ∧ xb ∈ Icc 0 y.Vdc ∧
-      xc ∈ Icc 0 y.Vdc ∧ Transform.SpaceVector.clarke xa xb xc = u) ↔ ρ ≤ y.Vmax :=
-  CurrentControl.LimitedPI.circle_synthesizable_iff ⟨CurrentControl.LimitedPI.nominal, 0, y.Vdc⟩
-    hρ
+        (y.applied x : ℂ) * Complex.exp (θ * Complex.I) :=
+  Drives.Modulation.clampSym_synthesizable hV (y.command x) θ
 
 /-! ### Implementation evidence (private) -/
 

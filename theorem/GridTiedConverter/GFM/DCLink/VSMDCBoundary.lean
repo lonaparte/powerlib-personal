@@ -94,11 +94,11 @@ namespace VSMDC
 
 /-- The quartic Routh conditions `a₃, a₁, a₀ > 0`, `a₁² + a₃² a₀ < a₃ a₂ a₁`. -/
 def Model.Routh (m : Model) : Prop :=
-  0 < m.a3 ∧ 0 < m.a1 ∧ 0 < m.a0 ∧ m.a1 ^ 2 + m.a3 ^ 2 * m.a0 < m.a3 * m.a2 * m.a1
+  Criteria.QuarticRouth m.a3 m.a2 m.a1 m.a0
 
 /-- A strict violation: a negative coefficient or `a₃ a₂ a₁ < a₁² + a₃² a₀`. -/
 def Model.RouthViolation (m : Model) : Prop :=
-  m.a3 < 0 ∨ m.a2 < 0 ∨ m.a1 < 0 ∨ m.a0 < 0 ∨ m.a3 * m.a2 * m.a1 < m.a1 ^ 2 + m.a3 ^ 2 * m.a0
+  Criteria.QuarticRouthViolation m.a3 m.a2 m.a1 m.a0
 
 @[tmio TM, powerlib_domain] private theorem mem_den_flow_iff {m : Model} {P : Flow.Property} :
     m ∈ family.den (.flow P) ↔ P.holds m.p.field m.point :=
@@ -177,7 +177,7 @@ the Routh conditions strictly, and each case is unstable. -/
     have hu := mem_den_unstable m ⟨hV, hb, hv⟩
     unfold TMIO.Statement at hu
     exact hu)
-  unfold Model.RouthViolation at hv
+  unfold Model.RouthViolation Criteria.QuarticRouthViolation at hv
   push Not at hv
   exact ⟨hb, hv⟩
 

@@ -10,7 +10,8 @@ quadratic terms have no resonant part at the half pump frequency `ν`: first-ord
 removes them and is then blind to them, although at amplitude `a` they shift the frequency by
 `O(α₂²a²/ν³)`, of the same order as the cubic shift `3α₃a²/(8ν)`. A near-identity change of the
 van der Pol amplitude, `V = z − u(z, t)` with the explicit generator `u(z, t)` (`nearId`, the
-zero-mean primitive of the quadratic field; not to be confused with the input `u(t)`), removes the quadratic terms exactly; the price is a cubic term
+zero-mean primitive of the quadratic field; not to be confused with the input `u(t)`), removes
+the quadratic terms exactly; the price is a cubic term
 `cubicCorr = −D_z u[quadField]`, whose period average is the resonant frequency shift
 `−5α₂²/(12ν³)`. The second-order 2:1 amplitude equation is therefore the cubic amplitude equation
 of `theorem/ParametricResonance/SaturatedAmplitude.lean` with the effective coefficient
@@ -31,14 +32,16 @@ Scope.
   (`norm_nearIdDeriv_le`), and `W − w` is of order `√ε` (`norm_nearId_le`); `secondField` is
   Lipschitz on discs (`norm_secondField_sub_le`), so `secondField(w) − secondField(W)` is of
   order `√ε` as well.
-* The averaging step is rigorous (`second_order_averaging`; on any window and for a complex pump:
-  `ComplexPump.second_order_from`, `ComplexPump.complex_second_order`):
+* The averaging step is rigorous (`second_order_from` on any window `[s₁, s₁ + L/ε]`,
+  `second_order_averaging` its case `s₁ = 0`; for a complex pump:
+  `ComplexPump.complex_second_order`):
   `Ẇ = ε secondField(W, t) + q(t)`
   with `|q| ≤ ε^{3/2} M_q` while `W` stays in the disc `R + 1` (the a-priori bound
   `|w| < 2(R + 1)` through the implicit relation `w = W + √ε u(w, t)` is a continuity argument
   under the branch condition `4(R + 1)√ε (5|α₂|/(6ν²)) < 1`), and the perturbed averaging theorem
   `Averaging.kbm_perturbed_local` for the cut-off field `cutSecond` gives `|W − W̄| = O(√ε)` on
-  `[0, L/ε]`; the oscillation is `√ε Re(W̄ e^{jνt}) + O(ε)`, a relative error `O(√ε)`. The input
+  the window (a time shift keeps the period average, `Averaging.fieldAverage_comp_add_right`);
+  the oscillation is `√ε Re(W̄ e^{jνt}) + O(ε)`, a relative error `O(√ε)`. The input
   `u` (a remainder of the model) is admitted with `|u| ≤ ε² M_u` while `|w| ≤ 2(R + 1)`. The
   estimate is not uniform in time, and only averaged solutions in the disc `|W̄| ≤ R` are covered.
 * Generic mathematics, no model family.
@@ -91,11 +94,14 @@ Results.
 * `norm_cubicCorr_sub_le`, `lipSecond`, `norm_secondField_sub_le`, `secondField_zero`,
   `continuous_secondField`, `secondField_periodic`, `cutSecond`, `cutSecond_hyp` — the second-order
   field is `lipSecond`-Lipschitz on discs (`lipConst … r + (5α₂²/(2ν³)) r²`), continuous,
-  `2π/ν`-periodic; its cut-off satisfies the hypotheses of `Averaging.kbm_first_order`.
-* `remSecond`, `errSecond`, `second_order_averaging` — **rigorous second-order averaging**: on
-  `[0, L/ε]`, `|x(t) − √ε Re(W̄(t) e^{jνt})| ≤ √ε (B + √ε (5|α₂|/(6ν²)) (2(R + 1))²)` with
+  `2π/ν`-periodic; its cut-off satisfies the hypotheses of `Averaging.kbm_first_order`
+  (`DuffingMathieu.kbm_hyp_of_clampC`).
+* `remSecond`, `errSecond`, `second_order_from` — **rigorous second-order averaging** on any
+  window `[s₁, s₁ + L/ε]`: `|W − W̄| ≤ B`, the a-priori bound `|w| < 2(R + 1)` and
+  `|x(t) − √ε Re(W̄(t) e^{jνt})| ≤ √ε (B + √ε (5|α₂|/(6ν²)) (2(R + 1))²)` with
   `B = errSecond … = ((2ℓMLT + 2MT) ε + L √ε M_q) e^{ℓL} = O(√ε)`, `W̄` the solution of the
-  second-order averaged equation with `β_eff`.
+  second-order averaged equation with `β_eff`; `second_order_averaging` — the oscillation
+  estimate on `[0, L/ε]`.
 -/
 
 noncomputable section
@@ -620,7 +626,7 @@ def cutSecond (b k₀ k₁ α₂ α₃ ν ρ : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
 
 /-- **The cut-off second-order field satisfies the hypotheses of KBM**
 (`Averaging.kbm_first_order`): period `2π/ν`, Lipschitz constant `ℓ = lipSecond … (2ρ)`, bound
-`2ρℓ`. -/
+`2ρℓ` (`DuffingMathieu.kbm_hyp_of_clampC`). -/
 @[tmio T, powerlib_foundation] theorem cutSecond_hyp (hν : 0 < ν) {ρ : ℝ} (hρ : 0 ≤ ρ) :
     0 < 2 * Real.pi / ν ∧ 0 ≤ lipSecond b k₀ k₁ α₂ α₃ ν (2 * ρ) ∧
       Continuous (Function.uncurry (cutSecond b k₀ k₁ α₂ α₃ ν ρ)) ∧
@@ -628,28 +634,11 @@ def cutSecond (b k₀ k₁ α₂ α₃ ν ρ : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
         cutSecond b k₀ k₁ α₂ α₃ ν ρ x t) ∧
       (∀ x y t, ‖cutSecond b k₀ k₁ α₂ α₃ ν ρ x t - cutSecond b k₀ k₁ α₂ α₃ ν ρ y t‖ ≤
         lipSecond b k₀ k₁ α₂ α₃ ν (2 * ρ) * ‖x - y‖) ∧
-      ∀ x t, ‖cutSecond b k₀ k₁ α₂ α₃ ν ρ x t‖ ≤ lipSecond b k₀ k₁ α₂ α₃ ν (2 * ρ) * (2 * ρ) := by
-  have hℓ : 0 ≤ lipSecond b k₀ k₁ α₂ α₃ ν (2 * ρ) := by
-    unfold lipSecond DuffingMathieu.lipConst; have := hν.le; positivity
-  have hlip : ∀ x y t, ‖cutSecond b k₀ k₁ α₂ α₃ ν ρ x t - cutSecond b k₀ k₁ α₂ α₃ ν ρ y t‖ ≤
-      lipSecond b k₀ k₁ α₂ α₃ ν (2 * ρ) * ‖x - y‖ := fun x y t =>
-    (norm_secondField_sub_le hν (DuffingMathieu.norm_clampC_le hρ x)
-      (DuffingMathieu.norm_clampC_le hρ y) t).trans
-      (mul_le_mul_of_nonneg_left (DuffingMathieu.norm_clampC_sub_le ρ x y) hℓ)
-  have hcont : Continuous (Function.uncurry (cutSecond b k₀ k₁ α₂ α₃ ν ρ)) := by
-    have e : Function.uncurry (cutSecond b k₀ k₁ α₂ α₃ ν ρ) =
-        (fun q : ℂ × ℝ => secondField b k₀ k₁ α₂ α₃ ν q.1 q.2) ∘
-          fun q : ℂ × ℝ => (DuffingMathieu.clampC ρ q.1, q.2) := by
-      funext q; simp only [Function.uncurry, cutSecond, Function.comp_apply]
-    rw [e]
-    exact continuous_secondField.comp
-      (((DuffingMathieu.continuous_clampC ρ).comp continuous_fst).prodMk continuous_snd)
-  refine ⟨by positivity, hℓ, hcont, fun x t => secondField_periodic hν _ t, hlip,
-    fun x t => ?_⟩
-  have h := norm_secondField_sub_le (b := b) (k₀ := k₀) (k₁ := k₁) (α₂ := α₂) (α₃ := α₃) hν
-    (DuffingMathieu.norm_clampC_le hρ x) (by rw [norm_zero]; positivity) t
-  rw [secondField_zero, sub_zero, sub_zero] at h
-  exact h.trans (mul_le_mul_of_nonneg_left (DuffingMathieu.norm_clampC_le hρ x) hℓ)
+      ∀ x t, ‖cutSecond b k₀ k₁ α₂ α₃ ν ρ x t‖ ≤ lipSecond b k₀ k₁ α₂ α₃ ν (2 * ρ) * (2 * ρ) :=
+  DuffingMathieu.kbm_hyp_of_clampC (F := secondField b k₀ k₁ α₂ α₃ ν) (by positivity)
+    (by unfold lipSecond DuffingMathieu.lipConst; have := hν.le; positivity) hρ
+    continuous_secondField (secondField_periodic hν) secondField_zero
+    fun _ _ t hz hw => norm_secondField_sub_le hν hz hw t
 
 /-! ## Rigorous second-order averaging -/
 
@@ -674,54 +663,64 @@ def errSecond (b d k₁ α₂ α₃ ν R L ε Mu : ℝ) : ℝ :=
     L * (√ε * remSecond b d k₁ α₂ α₃ ν R Mu)) *
   Real.exp (lipSecond b (ν ^ 2 - d) k₁ α₂ α₃ ν (2 * (R + 1)) * L)
 
-@[tmio T, powerlib_foundation] private theorem lt_of_forbidden {φ : ℝ → ℝ} {t a c : ℝ}
-    (hφ : ContinuousOn φ (Icc 0 t)) (ha : 0 < a) (hac : 4 * a * c < 1) (h0 : φ 0 < 2 * a)
-    (hle : ∀ s ∈ Icc 0 t, φ s ≤ a + c * φ s ^ 2) : ∀ s ∈ Icc 0 t, φ s < 2 * a := by
+@[tmio T, powerlib_foundation] private theorem lt_of_forbidden {φ : ℝ → ℝ} {s₁ t a c : ℝ}
+    (hφ : ContinuousOn φ (Icc s₁ t)) (ha : 0 < a) (hac : 4 * a * c < 1) (h0 : φ s₁ < 2 * a)
+    (hle : ∀ s ∈ Icc s₁ t, φ s ≤ a + c * φ s ^ 2) : ∀ s ∈ Icc s₁ t, φ s < 2 * a := by
   intro s hs
   by_contra hcon
   push Not at hcon
-  have hsub : Icc 0 s ⊆ Icc 0 t := Icc_subset_Icc le_rfl hs.2
+  have hsub : Icc s₁ s ⊆ Icc s₁ t := Icc_subset_Icc le_rfl hs.2
   obtain ⟨s', hs', hφs'⟩ := intermediate_value_Icc hs.1 (hφ.mono hsub) ⟨h0.le, hcon⟩
   have h := hle s' (hsub hs')
   rw [hφs'] at h
   nlinarith
 
 /-- **Rigorous second-order averaging of the pumped oscillator with quadratic and cubic
-stiffness.** For `ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + α₃x³ = u(t)` (`ν > 0`,
-`0 < ε ≤ 1`), with scaled amplitude `w = z/√ε` and transformed amplitude `W = w − √ε u(w, t)`
-(`nearId`), let `W̄` solve the second-order averaged equation
-`W̄̇ = ε ampField (b/2) (d/(2ν)) (jk₁/(4ν)) 0 β_eff W̄`, `β_eff = 3α₃/(8ν) − 5α₂²/(12ν³)`, on
-`[0, L/ε]` in the disc `|W̄| ≤ R`, from `W̄(0) = W(0)`. Assume `|w(0)| < 2(R + 1)`, the input bound
-`|u(t)| ≤ ε² M_u` while `|w(t)| ≤ 2(R + 1)`, the branch condition
-`4(R + 1)√ε (5|α₂|/(6ν²)) < 1` and `B = errSecond … < 1`. Then on `[0, L/ε]`
-`|x(t) − √ε Re(W̄(t) e^{jνt})| ≤ √ε (B + √ε (5|α₂|/(6ν²)) (2(R + 1))²)`: with
-`B = O(√ε)`, the second-order amplitude equation gives the oscillation of amplitude `O(√ε)` up to
-`O(ε)` on the time scale `1/ε` (`hasDerivAt_transformed_scaled`, `cutSecond_hyp`,
-`Averaging.kbm_perturbed_local` with an `O(ε^{3/2})` perturbation). -/
-@[tmio T, powerlib_foundation] theorem second_order_averaging (hν : 0 < ν)
-    {b d k₁ α₂ α₃ R L ε Mu : ℝ} (hR : 0 ≤ R) (hL : 0 ≤ L) (hε : 0 < ε) (hε1 : ε ≤ 1)
+stiffness, from an arbitrary initial time.** For
+`ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + α₃x³ = u(t)` (`ν > 0`, `0 < ε ≤ 1`), with scaled
+amplitude `w = z/√ε` and transformed amplitude `W = w − √ε u(w, t)` (`nearId`), on the window
+`[s₁, s₁ + L/ε]` starting at an arbitrary time `s₁` (any phase of the pump): let `W̄` solve the
+second-order averaged equation `W̄̇ = ε ampField (b/2) (d/(2ν)) (jk₁/(4ν)) 0 β_eff W̄`,
+`β_eff = 3α₃/(8ν) − 5α₂²/(12ν³)`, on the window in the disc `|W̄| ≤ R`, from `W̄(s₁) = W(s₁)`, and
+assume `|w(s₁)| < 2(R + 1)`, the input bound `|u| ≤ ε²M_u` while `|w| ≤ 2(R + 1)`, the branch
+condition `4(R + 1)√ε (5|α₂|/(6ν²)) < 1` and `B = errSecond … < 1`. Then on the window
+* `|W(t) − W̄(t)| ≤ B` (the transformed amplitude tracks the averaged one);
+* `|w(t)| < 2(R + 1)` (the a-priori bound: the scaled amplitude never leaves the disc);
+* `|x(t) − √ε Re(W̄(t) e^{jνt})| ≤ √ε (B + √ε (5|α₂|/(6ν²)) (2(R + 1))²)`: with `B = O(√ε)`, the
+  second-order amplitude equation gives the oscillation of amplitude `O(√ε)` up to `O(ε)` on the
+  time scale `1/ε`.
+Proof: `hasDerivAt_transformed_scaled` with an `O(ε^{3/2})` remainder; the averaged equation is
+autonomous and the time shift `s ↦ s + s₁` keeps the period average and the hypotheses on the
+cut-off field (`Averaging.fieldAverage_comp_add_right`, `Averaging.PeriodicField.comp_add_right`,
+`cutSecond_hyp`), so `Averaging.kbm_perturbed_local` applies to the shifted cut-off field. -/
+@[tmio T, powerlib_foundation] theorem second_order_from (hν : 0 < ν)
+    {b d k₁ α₂ α₃ R L ε Mu s₁ : ℝ} (hR : 0 ≤ R) (hL : 0 ≤ L) (hε : 0 < ε) (hε1 : ε ≤ 1)
     (hMu : 0 ≤ Mu) {x x' u : ℝ → ℝ} (hx : ∀ t, HasDerivAt x (x' t) t)
     (hx' : ∀ t, HasDerivAt x'
       (accel (ε * b) (ν ^ 2 - ε * d) (ε * k₁) α₃ ν t (x t) (x' t) - α₂ * x t ^ 2 + u t) t)
-    (hu : ∀ t ∈ Icc 0 (L / ε), ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν t (x t) (x' t)‖ ≤ 2 * (R + 1) →
+    (hu : ∀ t ∈ Icc s₁ (s₁ + L / ε), ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν t (x t) (x' t)‖ ≤ 2 * (R + 1) →
       |u t| ≤ ε ^ 2 * Mu)
     {Wbar : ℝ → ℂ}
-    (hWbar : ∀ t ∈ Icc 0 (L / ε), HasDerivWithinAt Wbar
+    (hWbar : ∀ t ∈ Icc s₁ (s₁ + L / ε), HasDerivWithinAt Wbar
       (ε • ampField (b / 2) (d / (2 * ν)) (I * ((k₁ / (4 * ν) : ℝ) : ℂ)) 0
-        (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) (Wbar t)) (Icc 0 (L / ε)) t)
-    (hbound : ∀ t ∈ Icc 0 (L / ε), ‖Wbar t‖ ≤ R)
-    (h0 : ((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 (x 0) (x' 0) -
-      (√ε : ℂ) * nearId α₂ ν (((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 (x 0) (x' 0)) 0 = Wbar 0)
-    (hw0 : ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 (x 0) (x' 0)‖ < 2 * (R + 1))
+        (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) (Wbar t)) (Icc s₁ (s₁ + L / ε)) t)
+    (hbound : ∀ t ∈ Icc s₁ (s₁ + L / ε), ‖Wbar t‖ ≤ R)
+    (h0 : ((√ε : ℝ) : ℂ)⁻¹ * vdp ν s₁ (x s₁) (x' s₁) -
+      (√ε : ℂ) * nearId α₂ ν (((√ε : ℝ) : ℂ)⁻¹ * vdp ν s₁ (x s₁) (x' s₁)) s₁ = Wbar s₁)
+    (hw0 : ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν s₁ (x s₁) (x' s₁)‖ < 2 * (R + 1))
     (hbranch : 4 * (R + 1) * (√ε * (5 * |α₂| / (6 * ν ^ 2))) < 1)
     (hsmall : errSecond b d k₁ α₂ α₃ ν R L ε Mu < 1) :
-    ∀ t ∈ Icc 0 (L / ε), |x t - √ε * (Wbar t * phase ν t).re| ≤
-      √ε * (errSecond b d k₁ α₂ α₃ ν R L ε Mu +
-        √ε * (5 * |α₂| / (6 * ν ^ 2)) * (2 * (R + 1)) ^ 2) := by
+    ∀ t ∈ Icc s₁ (s₁ + L / ε),
+      ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν t (x t) (x' t) -
+          (√ε : ℂ) * nearId α₂ ν (((√ε : ℝ) : ℂ)⁻¹ * vdp ν t (x t) (x' t)) t - Wbar t‖ ≤
+        errSecond b d k₁ α₂ α₃ ν R L ε Mu ∧
+      ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν t (x t) (x' t)‖ < 2 * (R + 1) ∧
+      |x t - √ε * (Wbar t * phase ν t).re| ≤
+        √ε * (errSecond b d k₁ α₂ α₃ ν R L ε Mu +
+          √ε * (5 * |α₂| / (6 * ν ^ 2)) * (2 * (R + 1)) ^ 2) := by
   have hs0 : 0 < √ε := Real.sqrt_pos.mpr hε
   have hs0' : ((√ε : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hs0.ne'
   have hsε : √ε * √ε = ε := Real.mul_self_sqrt hε.le
-  have hs1 : √ε ≤ 1 := Real.sqrt_le_one.mpr hε1
   have hR1 : 0 < R + 1 := by linarith
   set c₁ := 5 * |α₂| / (6 * ν ^ 2) with hc₁
   set c₂ := 5 * |α₂| / (3 * ν ^ 2) with hc₂
@@ -736,8 +735,8 @@ stiffness.** For `ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + 
       ε • secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν (W t) t with hqdef
   have hW : ∀ t, HasDerivAt W (ε • secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν (W t) t + q t) t := by
     intro t
-    have h := hasDerivAt_transformed_scaled (b := b) (k₁ := k₁) (α₂ := α₂) (α₃ := α₃) hν.ne' hε
-      hx hx' t
+    have h := hasDerivAt_transformed_scaled (b := b) (k₁ := k₁) (α₂ := α₂)
+      (α₃ := α₃) hν.ne' hε hx hx' t
     convert h using 1
     simp only [hqdef, hUdef]
     abel
@@ -754,7 +753,8 @@ stiffness.** For `ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + 
     simp only [hwdef, vdp]
     fun_prop
   -- while `W` stays in the disc of radius `R + 1`, `w` stays in that of radius `2(R + 1)`
-  have hbr : ∀ t, 0 ≤ t → (∀ s ∈ Icc 0 t, ‖W s‖ ≤ R + 1) → ∀ s ∈ Icc 0 t, ‖w s‖ < 2 * (R + 1) := by
+  have hbr : ∀ t, s₁ ≤ t → (∀ s ∈ Icc s₁ t, ‖W s‖ ≤ R + 1) →
+      ∀ s ∈ Icc s₁ t, ‖w s‖ < 2 * (R + 1) := by
     intro t _ hhist
     refine lt_of_forbidden (φ := fun s => ‖w s‖) (c := √ε * c₁) hwc.norm.continuousOn hR1
       hbranch hw0 fun s hs => ?_
@@ -794,8 +794,8 @@ stiffness.** For `ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + 
     have t1 : ‖ε • (secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν (w t) t -
         secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν (W t) t)‖ ≤ ε * √ε * (ℓ₂ * c₁ * r ^ 2) := by
       rw [norm_smul, Real.norm_of_nonneg hε.le]
-      have h := norm_secondField_sub_le (b := b) (k₀ := ν ^ 2 - d) (k₁ := k₁) (α₂ := α₂)
-        (α₃ := α₃) hν hw hW' t
+      have h := norm_secondField_sub_le (b := b) (k₀ := ν ^ 2 - d) (k₁ := k₁)
+        (α₂ := α₂) (α₃ := α₃) hν hw hW' t
       have h2 : ‖w t - W t‖ ≤ √ε * c₁ * r ^ 2 :=
         (hwW t).trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hw 2)
           (by positivity))
@@ -803,10 +803,11 @@ stiffness.** For `ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + 
             secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν (W t) t‖ ≤ ε * (ℓ₂ * (√ε * c₁ * r ^ 2)) := by
             gcongr; exact h.trans (mul_le_mul_of_nonneg_left h2 hℓ₂)
         _ = ε * √ε * (ℓ₂ * c₁ * r ^ 2) := by ring
-    have t2 : ‖(ε * √ε : ℝ) • nearIdDeriv α₂ ν (w t) t (vdpField b (ν ^ 2 - d) k₁ α₃ ν (w t) t)‖ ≤
-        ε * √ε * (c₂ * ℓ₁ * r ^ 2) := by
+    have t2 : ‖(ε * √ε : ℝ) • nearIdDeriv α₂ ν (w t) t
+        (vdpField b (ν ^ 2 - d) k₁ α₃ ν (w t) t)‖ ≤ ε * √ε * (c₂ * ℓ₁ * r ^ 2) := by
       rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-      have h := norm_nearIdDeriv_le (α₂ := α₂) hν (w t) (vdpField b (ν ^ 2 - d) k₁ α₃ ν (w t) t) t
+      have h := norm_nearIdDeriv_le (α₂ := α₂) hν (w t)
+        (vdpField b (ν ^ 2 - d) k₁ α₃ ν (w t) t) t
       calc ε * √ε * ‖nearIdDeriv α₂ ν (w t) t (vdpField b (ν ^ 2 - d) k₁ α₃ ν (w t) t)‖
           ≤ ε * √ε * (c₂ * (r * (ℓ₁ * r))) := by
             gcongr; exact h.trans (mul_le_mul_of_nonneg_left (mul_le_mul hw hF (norm_nonneg _)
@@ -842,42 +843,63 @@ stiffness.** For `ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + 
       _ ≤ _ := by
           simp only [remSecond]
           nlinarith [t1, t2, t3, t4]
-  -- KBM with the perturbation for the transformed amplitude
-  have hg := cutSecond_hyp (b := b) (k₀ := ν ^ 2 - d) (k₁ := k₁) (α₂ := α₂) (α₃ := α₃) hν
-    hR1.le
-  have hfg : ∀ y ∈ {y : ℂ | ‖y‖ ≤ R + 1}, ∀ t,
-      secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν y t =
-        cutSecond b (ν ^ 2 - d) k₁ α₂ α₃ ν (R + 1) y t := by
-    intro y hy t
+  -- KBM with the perturbation for the transformed amplitude on the shifted window
+  have hg := Averaging.PeriodicField.comp_add_right
+    (cutSecond_hyp (b := b) (k₀ := ν ^ 2 - d) (k₁ := k₁) (α₂ := α₂) (α₃ := α₃) hν hR1.le) s₁
+  have hfg : ∀ y ∈ {y : ℂ | ‖y‖ ≤ R + 1}, ∀ s,
+      secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν y (s + s₁) =
+        cutSecond b (ν ^ 2 - d) k₁ α₂ α₃ ν (R + 1) y (s + s₁) := by
+    intro y hy s
     simp only [cutSecond, DuffingMathieu.clampC_of_norm_le hy]
   have hrem : 0 ≤ remSecond b d k₁ α₂ α₃ ν R Mu := by
     simp only [remSecond, lipSecond, DuffingMathieu.lipConst]; have := hν.le; positivity
-  have hk := Averaging.kbm_perturbed_local hg hfg hε hL (mul_nonneg hs0.le hrem) (ρ := 1)
-    (x := W) (xbar := Wbar) (q := q) (fun t _ => (hW t).hasDerivWithinAt)
-    (fun t ht hhist => by
-      have hw := hbr t ht.1 hhist t ⟨ht.1, le_rfl⟩
-      exact hqb t hw.le ((hhist t ⟨ht.1, le_rfl⟩).trans (by linarith))
-        (hu t ht hw.le))
-    (fun t ht => by
-      rw [fieldAverage_secondField hν, show (ν ^ 2 - (ν ^ 2 - d)) / (2 * ν) = d / (2 * ν) by ring]
-      exact hWbar t ht)
-    (fun t ht y hy => by
+  have hmaps : MapsTo (fun s => s + s₁) (Icc 0 (L / ε)) (Icc s₁ (s₁ + L / ε)) :=
+    fun s hs => ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  have hk := Averaging.kbm_perturbed_local
+    (f := fun y s => secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν y (s + s₁))
+    (g := fun y s => cutSecond b (ν ^ 2 - d) k₁ α₂ α₃ ν (R + 1) y (s + s₁)) hg hfg hε hL
+    (mul_nonneg hs0.le hrem) (ρ := 1)
+    (x := fun s => W (s + s₁)) (xbar := fun s => Wbar (s + s₁)) (q := fun s => q (s + s₁))
+    (fun s _ => ((hW (s + s₁)).comp_add_const s s₁).hasDerivWithinAt)
+    (fun s hs hhist => by
+      have ht := hmaps hs
+      have hhist' : ∀ σ ∈ Icc s₁ (s + s₁), ‖W σ‖ ≤ R + 1 := fun σ hσ => by
+        have h := hhist (σ - s₁) ⟨by linarith [hσ.1], by linarith [hσ.2]⟩
+        simp only [Set.mem_ofPred_eq, sub_add_cancel] at h
+        exact h
+      have hw := hbr (s + s₁) ht.1 hhist' (s + s₁) ⟨ht.1, le_rfl⟩
+      exact hqb (s + s₁) hw.le ((hhist' _ ⟨ht.1, le_rfl⟩).trans (by linarith))
+        (hu _ ht hw.le))
+    (fun s hs => by
+      rw [Averaging.fieldAverage_comp_add_right (fun y t => secondField_periodic hν y t),
+        fieldAverage_secondField hν,
+        show (ν ^ 2 - (ν ^ 2 - d)) / (2 * ν) = d / (2 * ν) by ring]
+      have hsh : HasDerivWithinAt (fun s => s + s₁) 1 (Icc 0 (L / ε)) s :=
+        ((hasDerivAt_id s).add_const s₁).hasDerivWithinAt
+      have h := (hWbar (s + s₁) (hmaps hs)).scomp s hsh hmaps
+      rw [one_smul] at h
+      exact h)
+    (fun s hs y hy => by
       show ‖y‖ ≤ R + 1
-      have := norm_le_norm_add_norm_sub' y (Wbar t)
-      linarith [hbound t ht])
-    (by simp only [hWdef, hwdef]; exact h0) (by simpa [errSecond] using hsmall)
-  -- back to the oscillation
-  intro t ht
-  have hB : ∀ s ∈ Icc 0 (L / ε), ‖W s - Wbar s‖ ≤ errSecond b d k₁ α₂ α₃ ν R L ε Mu := by
-    intro s hs; simpa [errSecond] using hk s hs
-  have hhist : ∀ s ∈ Icc 0 t, ‖W s‖ ≤ R + 1 := by
+      have := norm_le_norm_add_norm_sub' y (Wbar (s + s₁))
+      linarith [hbound (s + s₁) (hmaps hs)])
+    (by simp only [zero_add, hWdef, hwdef]; exact h0) (by simpa [errSecond] using hsmall)
+  -- back to the window
+  have hB : ∀ s ∈ Icc s₁ (s₁ + L / ε), ‖W s - Wbar s‖ ≤ errSecond b d k₁ α₂ α₃ ν R L ε Mu := by
     intro s hs
-    have hs' : s ∈ Icc 0 (L / ε) := ⟨hs.1, hs.2.trans ht.2⟩
+    have h := hk (s - s₁) ⟨by linarith [hs.1], by linarith [hs.2]⟩
+    simp only [sub_add_cancel] at h
+    simpa [errSecond] using h
+  intro t ht
+  have hhist : ∀ s ∈ Icc s₁ t, ‖W s‖ ≤ R + 1 := by
+    intro s hs
+    have hs' : s ∈ Icc s₁ (s₁ + L / ε) := ⟨hs.1, hs.2.trans ht.2⟩
     have := norm_le_norm_add_norm_sub' (W s) (Wbar s)
     have := hB s hs'
     have := hbound s hs'
     linarith
   have hwt := hbr t ht.1 hhist t ⟨ht.1, le_rfl⟩
+  refine ⟨hB t ht, hwt, ?_⟩
   have hwWb : ‖w t - Wbar t‖ ≤ errSecond b d k₁ α₂ α₃ ν R L ε Mu + √ε * c₁ * (2 * (R + 1)) ^ 2 := by
     calc ‖w t - Wbar t‖ ≤ ‖W t - Wbar t‖ + ‖w t - W t‖ := by
           rw [show w t - Wbar t = (W t - Wbar t) + (w t - W t) by ring]; exact norm_add_le _ _
@@ -889,9 +911,35 @@ stiffness.** For `ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + 
   rw [hx_eq, hz, show √ε * (Wbar t * phase ν t).re = ((((√ε : ℝ) : ℂ) * Wbar t) * phase ν t).re by
     rw [mul_assoc, Complex.re_ofReal_mul], ← Complex.sub_re, ← sub_mul, ← mul_sub]
   refine (Complex.abs_re_le_norm _).trans ?_
-  rw [norm_mul, norm_mul, show ‖phase ν t‖ = 1 from Complex.norm_exp_ofReal_mul_I _, mul_one,
-    Complex.norm_real, Real.norm_of_nonneg hs0.le]
+  rw [norm_mul, norm_mul, norm_phase, mul_one, Complex.norm_real, Real.norm_of_nonneg hs0.le]
   exact mul_le_mul_of_nonneg_left hwWb hs0.le
+
+/-- **Rigorous second-order averaging of the pumped oscillator with quadratic and cubic
+stiffness**, on the window `[0, L/ε]`: the case `s₁ = 0` of `second_order_from`, the oscillation
+estimate `|x(t) − √ε Re(W̄(t) e^{jνt})| ≤ √ε (B + √ε (5|α₂|/(6ν²)) (2(R + 1))²)`. -/
+@[tmio T, powerlib_foundation] theorem second_order_averaging (hν : 0 < ν)
+    {b d k₁ α₂ α₃ R L ε Mu : ℝ} (hR : 0 ≤ R) (hL : 0 ≤ L) (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (hMu : 0 ≤ Mu) {x x' u : ℝ → ℝ} (hx : ∀ t, HasDerivAt x (x' t) t)
+    (hx' : ∀ t, HasDerivAt x'
+      (accel (ε * b) (ν ^ 2 - ε * d) (ε * k₁) α₃ ν t (x t) (x' t) - α₂ * x t ^ 2 + u t) t)
+    (hu : ∀ t ∈ Icc 0 (L / ε), ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν t (x t) (x' t)‖ ≤ 2 * (R + 1) →
+      |u t| ≤ ε ^ 2 * Mu)
+    {Wbar : ℝ → ℂ}
+    (hWbar : ∀ t ∈ Icc 0 (L / ε), HasDerivWithinAt Wbar
+      (ε • ampField (b / 2) (d / (2 * ν)) (I * ((k₁ / (4 * ν) : ℝ) : ℂ)) 0
+        (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) (Wbar t)) (Icc 0 (L / ε)) t)
+    (hbound : ∀ t ∈ Icc 0 (L / ε), ‖Wbar t‖ ≤ R)
+    (h0 : ((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 (x 0) (x' 0) -
+      (√ε : ℂ) * nearId α₂ ν (((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 (x 0) (x' 0)) 0 = Wbar 0)
+    (hw0 : ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 (x 0) (x' 0)‖ < 2 * (R + 1))
+    (hbranch : 4 * (R + 1) * (√ε * (5 * |α₂| / (6 * ν ^ 2))) < 1)
+    (hsmall : errSecond b d k₁ α₂ α₃ ν R L ε Mu < 1) :
+    ∀ t ∈ Icc 0 (L / ε), |x t - √ε * (Wbar t * phase ν t).re| ≤
+      √ε * (errSecond b d k₁ α₂ α₃ ν R L ε Mu +
+        √ε * (5 * |α₂| / (6 * ν ^ 2)) * (2 * (R + 1)) ^ 2) := by
+  rw [← zero_add (L / ε)] at hu hWbar hbound ⊢
+  exact fun t ht => (second_order_from hν hR hL hε hε1 hMu hx hx' hu hWbar hbound h0 hw0 hbranch
+    hsmall t ht).2.2
 
 /-- The rotating phase `e^{jνt}` is `(2π/ν)`-periodic in time. -/
 @[tmio T, powerlib_foundation] theorem phase_add_period {ν : ℝ} (hν : 0 < ν) (t : ℝ) :

@@ -44,9 +44,9 @@ Results.
   `∫ e^{−D|τ|} e^{−iωτ} = 2D/(D² + ω²)` (from `OU.ou_psd`) and
   `∫ e^{−D|τ|} cos(ατ) e^{−iωτ} = D/(D² + (ω−α)²) + D/(D² + (ω+α)²)` for `D > 0`.
 * `F` (eq. (3-39)), `phaseCov`, `integrable_phaseCov`, `F_eq_lorentzPair`,
-  `spectralDensity_phaseCov`, `spectralDensity_dampedCos_eq_F` — **normalization of (3-39)**:
-  `F(s, α, ω)` is exactly the spectral density of `phaseCov s α τ = ½ e^{−s|τ|/2} cos(ατ)`, and
-  the transform of `e^{−D|τ|} cos(ατ)` is `2 F(2D, α, ω)`. `F_pos`, `F_nonneg`, `F_zero_left`,
+  `spectralDensity_phaseCov` — **normalization of (3-39)**: `F(s, α, ω)` is exactly the spectral
+  density of `phaseCov s α τ = ½ e^{−s|τ|/2} cos(ατ)` (so the transform of `e^{−D|τ|} cos(ατ)`
+  is `2 F(2D, α, ω)`). `F_pos`, `F_nonneg`, `F_zero_left`,
   `F_zero_freq` (`F(s, α, 0) = 2s/(4α² + s²)`).
 * `integral_cos_gaussian`, `integral_cos_brownian_increment` — `E cos(κX + c) = e^{−κ²v/2} cos c`
   for `X ~ N(0, v)`; `E cos(κ(B_t − B_s) + c) = e^{−κ²|t−s|/2} cos c`.
@@ -214,7 +214,8 @@ def phaseCov (s α τ : ℝ) : ℝ := Real.exp (-(s / 2) * |τ|) * Real.cos (α 
 
 /-- `F(s, α, ω) = ½ [D/(D² + (ω−α)²) + D/(D² + (ω+α)²)]` with `D = s/2` (`s > 0`). -/
 @[tmio T, powerlib_foundation] theorem F_eq_lorentzPair {s : ℝ} (hs : 0 < s) (α ω : ℝ) :
-    F s α ω = ((s / 2) / ((s / 2) ^ 2 + (ω - α) ^ 2) + (s / 2) / ((s / 2) ^ 2 + (ω + α) ^ 2)) / 2 := by
+    F s α ω =
+      ((s / 2) / ((s / 2) ^ 2 + (ω - α) ^ 2) + (s / 2) / ((s / 2) ^ 2 + (ω + α) ^ 2)) / 2 := by
   unfold F
   have h1 : 4 * (α - ω) ^ 2 + s ^ 2 ≠ 0 := by positivity
   have h2 : 4 * (α + ω) ^ 2 + s ^ 2 ≠ 0 := by positivity
@@ -228,20 +229,11 @@ def phaseCov (s α τ : ℝ) : ℝ := Real.exp (-(s / 2) * |τ|) * Real.cos (α 
 @[tmio T, powerlib_foundation] theorem spectralDensity_phaseCov {s : ℝ} (hs : 0 < s) (α ω : ℝ) :
     spectralDensity (phaseCov s α) ω = (F s α ω : ℂ) := by
   have h := spectralDensity_dampedCos (by linarith : 0 < s / 2) α ω
-  have e : phaseCov s α = fun τ => (1 / 2 : ℝ) * (Real.exp (-(s / 2) * |τ|) * Real.cos (α * τ)) := by
+  have e : phaseCov s α =
+      fun τ => (1 / 2 : ℝ) * (Real.exp (-(s / 2) * |τ|) * Real.cos (α * τ)) := by
     funext τ; simp only [phaseCov]; ring
   rw [e, spectralDensity_const_mul, h, F_eq_lorentzPair hs]
   push_cast; ring
-
-/-- The same normalization stated for the damped cosine:
-`∫ e^{−D|τ|} cos(ατ) e^{−iωτ} dτ = 2 F(2D, α, ω)` for `D > 0`. -/
-@[tmio T, powerlib_foundation] theorem spectralDensity_dampedCos_eq_F {D : ℝ} (hD : 0 < D) (α ω : ℝ) :
-    spectralDensity (fun τ => Real.exp (-D * |τ|) * Real.cos (α * τ)) ω =
-      ((2 * F (2 * D) α ω : ℝ) : ℂ) := by
-  rw [spectralDensity_dampedCos hD, F_eq_lorentzPair (by linarith)]
-  congr 1
-  rw [show 2 * D / 2 = D by ring]
-  ring
 
 @[tmio T, powerlib_foundation] theorem F_pos {s : ℝ} (hs : 0 < s) (α ω : ℝ) : 0 < F s α ω := by
   unfold F; positivity
@@ -252,7 +244,8 @@ def phaseCov (s α τ : ℝ) : ℝ := Real.exp (-(s / 2) * |τ|) * Real.cos (α 
 @[tmio T, powerlib_foundation] theorem F_zero_left (α ω : ℝ) : F 0 α ω = 0 := by simp [F]
 
 /-- At zero frequency `F(s, α, 0) = 2s/(4α² + s²)`. -/
-@[tmio T, powerlib_foundation] theorem F_zero_freq (s α : ℝ) : F s α 0 = 2 * s / (4 * α ^ 2 + s ^ 2) := by
+@[tmio T, powerlib_foundation]
+theorem F_zero_freq (s α : ℝ) : F s α 0 = 2 * s / (4 * α ^ 2 + s ^ 2) := by
   unfold F
   rcases eq_or_ne (4 * α ^ 2 + s ^ 2) 0 with h | h
   · simp [h]
@@ -307,7 +300,8 @@ Gaussian, `charFun_gaussianReal`). -/
 
 /-- **Phase-diffusion autocovariance.** For a Brownian motion `B` and a uniform phase `U`
 independent of the Brownian path,
-`E[cos(αt + κB_t + U) cos(αs + κB_s + U)] = ½ e^{−κ²|t−s|/2} cos(α(t − s)) = phaseCov κ² α (t − s)`. -/
+`E[cos(αt + κB_t + U) cos(αs + κB_s + U)] = ½ e^{−κ²|t−s|/2} cos(α(t − s))
+= phaseCov κ² α (t − s)`. -/
 @[tmio T, powerlib_foundation] theorem integral_phaseDiffusion [IsProbabilityMeasure P]
     {B : ℝ≥0 → Ω → ℝ} {U : Ω → ℝ} (hB : IsPreBrownianReal B P)
     (hU : pdf.IsUniform U (Ico 0 (2 * Real.pi)) P)
@@ -321,7 +315,8 @@ independent of the Brownian path,
     have hφ : Measurable fun x : ℝ≥0 → ℝ => α * ((t : ℝ) + s) + κ * (x t + x s) := by fun_prop
     exact hind.comp hφ measurable_id
   have e : ∀ ω, Real.cos (α * t + κ * B t ω + U ω) * Real.cos (α * s + κ * B s ω + U ω) =
-      (Real.cos (κ * (B t ω - B s ω) + α * ((t : ℝ) - s)) + Real.cos (Y ω + (2 : ℤ) * U ω)) / 2 := by
+      (Real.cos (κ * (B t ω - B s ω) + α * ((t : ℝ) - s)) +
+        Real.cos (Y ω + (2 : ℤ) * U ω)) / 2 := by
     intro ω
     have key : ∀ a b : ℝ, Real.cos a * Real.cos b = (Real.cos (a - b) + Real.cos (a + b)) / 2 := by
       intro a b; rw [Real.cos_sub, Real.cos_add]; ring
@@ -415,7 +410,8 @@ def psdQ (l α σ₁ ω : ℝ) : ℝ :=
 
 /-- **(3-38), exactly.** For `λ ≠ 0`, `σ₁ ≠ 0`:
 `S_Q(ω) = λ² F(σ₁²/λ², α, ω) + (σ₁²/(4λ²)) F(σ₁²/λ² + 4λ², α, ω)`. -/
-@[tmio T, powerlib_foundation] theorem spectralDensity_qAutocov {l σ₁ : ℝ} (hl : l ≠ 0) (hσ : σ₁ ≠ 0)
+@[tmio T, powerlib_foundation]
+theorem spectralDensity_qAutocov {l σ₁ : ℝ} (hl : l ≠ 0) (hσ : σ₁ ≠ 0)
     (α ω : ℝ) :
     spectralDensity (qAutocov l α σ₁) ω = (psdQ l α σ₁ ω : ℂ) := by
   have hl2 : 0 < l ^ 2 := by positivity
@@ -437,10 +433,12 @@ def psdQ (l α σ₁ ω : ℝ) : ℝ :=
     spectralDensity_const_mul, spectralDensity_phaseCov hs, spectralDensity_phaseCov hs', psdQ]
   push_cast; ring
 
-@[tmio T, powerlib_foundation] theorem integrable_qAutocov {l σ₁ : ℝ} (hl : l ≠ 0) (hσ : σ₁ ≠ 0) (α : ℝ) :
+@[tmio T, powerlib_foundation]
+theorem integrable_qAutocov {l σ₁ : ℝ} (hl : l ≠ 0) (hσ : σ₁ ≠ 0) (α : ℝ) :
     Integrable (qAutocov l α σ₁) := by
   have hs : 0 < σ₁ ^ 2 / l ^ 2 := by positivity
-  have hbd : ∀ τ, ‖l ^ 2 + OU.ouAutocov (2 * l ^ 2) σ₁ τ‖ ≤ l ^ 2 + OU.ouStatVar (2 * l ^ 2) σ₁ := by
+  have hbd : ∀ τ,
+      ‖l ^ 2 + OU.ouAutocov (2 * l ^ 2) σ₁ τ‖ ≤ l ^ 2 + OU.ouStatVar (2 * l ^ 2) σ₁ := by
     intro τ
     have h0 : 0 ≤ OU.ouStatVar (2 * l ^ 2) σ₁ := OU.ouStatVar_nonneg (by positivity) σ₁
     have h1 : Real.exp (-(2 * l ^ 2) * |τ|) ≤ 1 :=
@@ -469,7 +467,8 @@ def lagKernel (β : ℝ) : ℝ → ℝ := (Ioi 0).indicator fun t => β * Real.e
   unfold spectralDensity lagKernel
   have e : ∀ t : ℝ, (((Ioi 0).indicator (fun t => β * Real.exp (-β * t)) t : ℝ) : ℂ) *
       Complex.exp (-(ω * t) * Complex.I) =
-      (Ioi 0).indicator (fun t : ℝ => (β : ℂ) * Complex.exp ((-(β : ℂ) - ω * Complex.I) * t)) t := by
+      (Ioi 0).indicator
+        (fun t : ℝ => (β : ℂ) * Complex.exp ((-(β : ℂ) - ω * Complex.I) * t)) t := by
     intro t
     by_cases ht : t ∈ Ioi (0 : ℝ)
     · rw [indicator_of_mem ht, indicator_of_mem ht]
@@ -519,11 +518,12 @@ def filteredCov (h R : ℝ → ℝ) (τ : ℝ) : ℝ := ∫ u, h u * ∫ s, h s 
 
 @[tmio T, powerlib_foundation] private theorem filteredCov_eq_convolution (h R : ℝ → ℝ) (τ : ℝ) :
     ((filteredCov h R τ : ℝ) : ℂ) =
-      (((fun t => (h t : ℂ)) ⋆[ContinuousLinearMap.mul ℂ ℂ] (fun t => (R t : ℂ))) ⋆[ContinuousLinearMap.mul ℂ ℂ]
-        (fun t => (h (-t) : ℂ))) τ := by
+      (((fun t => (h t : ℂ)) ⋆[ContinuousLinearMap.mul ℂ ℂ] (fun t => (R t : ℂ)))
+        ⋆[ContinuousLinearMap.mul ℂ ℂ] (fun t => (h (-t) : ℂ))) τ := by
   simp only [convolution_def, ContinuousLinearMap.mul_apply']
   rw [filteredCov, ← integral_complex_ofReal]
-  rw [← integral_add_right_eq_self (fun v => (∫ s, (h s : ℂ) * (R (v - s) : ℂ)) * (h (-(τ - v)) : ℂ)) τ]
+  rw [← integral_add_right_eq_self
+    (fun v => (∫ s, (h s : ℂ) * (R (v - s) : ℂ)) * (h (-(τ - v)) : ℂ)) τ]
   congr 1; ext u
   rw [Complex.ofReal_mul, ← integral_complex_ofReal, mul_comm]
   congr 1

@@ -12,9 +12,11 @@ the direct modulation still pumps, `g_V = −v/(2(ν_δ + j))`.
 
 Model boundary.
 * As `DVOCPump`: state `(δ, v_dc, x_I)`, DC source `I_in = P₀`, DC-voltage PI loop, amplitude loop
-  eliminated (`E = 1`), quasi-static port power; here `p(Ψ, V) = (V/V₀) p(Ψ)` (`fieldV`), i.e. a
+  eliminated (`E = 1`), quasi-static port power; here `p(Ψ, V) = (V/V₀) p(Ψ)`, i.e. a
   power proportional to the grid-voltage magnitude (`E = 1` behind a quasi-static link), grid
-  angle fixed.
+  angle fixed. The field is `DVOCCore.rfieldV` of `DVOCOrbit` (the `DVOCPump` field with the
+  scaled power); its Jacobian `jacV` and voltage input `inputV` are derived there
+  (`DVOCCore.matX_rfieldV`, `DVOCCore.fderivW_rfieldV`).
 * Normalized Hopf point as in `DVOCPump`: `ν_δ = ηK`, `ν_P = P₀/C`, `ν_K = K/C`, `Ω = 1`,
   `p'' = −τK`; relative amplitude `v = V̂/V₀`.
 
@@ -22,8 +24,8 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 统一元素级比较：A₀、A₁ 与 Γ") §3 (dVOC core), (25) (angle pump); the voltage excitation is new.
 
 Results.
-* `jacV`, `hasFDerivAt_fieldV` — the Jacobian of the voltage-scaled field;
-  `hasDerivAt_fieldV_input` — `B_V = −(ηP₀, P₀/C, 0)/V₀`.
+* `jacV` — the Jacobian of the voltage-scaled field (`DVOCCore.matX_rfieldV` in `DVOCOrbit`);
+  `inputV` — `B_V = −(ηP₀, P₀/C, 0)/V₀` (`DVOCCore.fderivW_rfieldV`).
 * `line_jacV`, `modMatrixV` — `A₁` along `(z⁽¹⁾, V̂)`: `(δ,δ) = −η(p'' z_δ + K V̂/V₀)`,
   `(v_dc,δ) = −(p'' z_δ + K V̂/V₀)/C + (K/C) z_v`,
   `(v_dc,v_dc) = (K/C) z_δ + (P₀/C) V̂/V₀ − (2P₀/C) z_v` (the derivatives of `jacV` along the line;
@@ -46,7 +48,6 @@ None: static evidence on the dVOC core (input, modulation, pump coefficient).
 noncomputable section
 namespace powerlib.GFM
 namespace DVOCCore
-open powerlib.Dynamics (State hasFDerivAt_div)
 open powerlib.SpecialFunctions (add_mul_I_ne_zero)
 open Complex Matrix
 
@@ -58,38 +59,6 @@ def jacV (V0 V P K v : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := d.jacobian (V / V0 *
 
 /-- The voltage input `∂f/∂V = −(η P₀, P₀/C, 0)/V₀` at the equilibrium. -/
 def inputV (V0 : ℝ) : Fin 3 → ℝ := ![-(d.η * d.P0 / V0), -(d.P0 / (d.C * V0)), 0]
-
-/-- The dVOC core field with the port power scaled by the grid-voltage magnitude,
-`p(Ψ, V) = (V/V₀) p(Ψ)` (grid angle `θ`, grid voltage `V`). -/
-def fieldV (θ V0 V : ℝ) (x : State 3) : State 3 :=
-  ({ d with p := fun Ψ => V / V0 * d.p Ψ } : DVOCCore).field θ x
-
-/-- `∂f/∂x = jacV`: the Jacobian of the voltage-scaled field. -/
-@[tmio M, powerlib_domain] theorem hasFDerivAt_fieldV {θ V0 V K : ℝ} {x : State 3}
-    (hP : HasDerivAt d.p K (x 0 - θ)) (hv : x 1 ≠ 0) :
-    HasFDerivAt (d.fieldV θ V0 V)
-      (Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) (d.jacV V0 V (d.p (x 0 - θ)) K (x 1))) x :=
-  ({ d with p := fun Ψ => V / V0 * d.p Ψ } : DVOCCore).hasFDerivAt_field
-    (hP.const_mul (V / V0)) hv
-
-/-- `∂f/∂V = B_V = inputV` at an equilibrium (`p(Ψ₀) = P₀`, `v_dc = 1`). -/
-@[tmio M, powerlib_domain] theorem hasDerivAt_fieldV_input (θ V0 V : ℝ) (x : State 3)
-    (hp : d.p (x 0 - θ) = d.P0) (hx : x 1 = 1) (i : Fin 3) :
-    HasDerivAt (fun V => d.fieldV θ V0 V x i) (d.inputV V0 i) V := by
-  fin_cases i
-  · have h := (((hasDerivAt_id' V).div_const V0).mul_const (d.p (x 0 - θ))).const_sub
-      (d.P0 + d.kp * (x 1 - 1) + d.ki * x 2) |>.const_mul d.η
-    convert h using 1
-    · funext V; simp [fieldV, field]
-    · show -(d.η * d.P0 / V0) = _
-      rw [hp]; ring
-  · have h := ((((hasDerivAt_id' V).div_const V0).mul_const (d.p (x 0 - θ))).div_const
-      (x 1)).const_sub d.P0 |>.div_const d.C
-    convert h using 1
-    · funext V; simp [fieldV, field]
-    · show -(d.P0 / (d.C * V0)) = _
-      rw [hp, hx]; ring
-  · simpa [fieldV, field, inputV] using hasDerivAt_const V (x 1 - 1)
 
 /-- Along `(Ψ, v, V) = (Ψ₀, 1, V₀) + t (z_Ψ, z_v, V̂)` (real direction, linear in it) the three
 modulable entries of the Jacobian move with the derivatives

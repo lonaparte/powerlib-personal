@@ -2,13 +2,12 @@ import theorem.ParametricResonance.DutyCycleThreshold
 
 /-! # The duty-cycle tongue-centre threshold with explicit constants
 
-`theorem/ParametricResonance/DutyCycleThreshold.lean` proves that the normalized duty-`δ` centre
-criterion `DutyCycleThreshold.dutyGap δ ξ ε` (zero-mean square-wave stiffness `ω₀²(1 + ε)` on the
-fraction `δ` of the period and `ω₀²(1 − ε')` on the rest, `δε = (1 − δ)ε'`, damping `c = ξω₀`,
-centre-following period) increases strictly with the depth for small parameters and that the
-centre threshold `ε_c(ξ; δ)` (`DutyCycleLevels.dutyCentreThreshold`) is the onset of instability;
-its Scope notes that the bounds `ρ`, `ε₁`, `ξ₁` are existential (continuity of the derivative at
-`(0, 0)`). Here they are closed forms in `δ`:
+The normalized duty-`δ` centre criterion `DutyCycleThreshold.dutyGap δ ξ ε`
+(`theorem/ParametricResonance/DutyCycleThreshold.lean`; zero-mean square-wave stiffness
+`ω₀²(1 + ε)` on the fraction `δ` of the period and `ω₀²(1 − ε')` on the rest, `δε = (1 − δ)ε'`,
+damping `c = ξω₀`, centre-following period) increases strictly with the depth for small
+parameters, and the centre threshold `ε_c(ξ; δ)` (`DutyCycleLevels.dutyCentreThreshold`) is the
+onset of instability, with the bounds in closed form in `δ`:
 `ρ(δ) = ε₁(δ) = sin(πδ)/(40π)`, `ξ₁(δ) = sin²(πδ)/(250π²(1 − δ))`,
 proved by explicit bounds on the explicit functions. With `r = δ/(1 − δ)`, `a = √(1 + ε − ξ²)`,
 `b = √(1 − rε − ξ²)`, `m = δa + (1 − δ)b`, `θ₁ = πδa/m`, the criterion is
@@ -36,10 +35,10 @@ Comparison with the symmetric wave. At `δ = 1/2` the constants are `ε₁ = 1/(
 from `DutyCycleThreshold.dutyGap_half`). `CentreThreshold` has the wider explicit monotonicity
 range `ξ, ε ≤ 1/4`, because for `δ = 1/2` the product `ν₁ν₂` and the sum `ν₁ + ν₂` decrease with
 the depth and their derivatives can be dropped; for `δ ≠ 1/2` they need not, and the general
-bound above pays for them with the factor `1/(40π)`. The threshold constants `ε₁`, `ξ₁` of
-`CentreThreshold.centre_unstable_iff_threshold` are existential (from the cone
-`SquareWave.centre_threshold_ratio`); at `δ = 1/2` the explicit ones here apply to it
-(`centre_unstable_iff_threshold_explicit`, for the Meissner monodromy itself).
+bound above pays for them with the factor `1/(40π)`. At `δ = 1/2` the explicit constants give
+the threshold of the symmetric wave for the Meissner monodromy itself
+(`centre_unstable_iff_threshold_explicit`) and its limit `ε_c(ξ)/ξ → π`
+(`tendsto_centreThreshold_div`, from `DutyCycleLevels.tendsto_dutyCentreThreshold_div`).
 
 Scope.
 * The scalar oscillator with the duty-`δ` square-wave stiffness of `DutyCycle.dutyMonodromy`,
@@ -54,12 +53,11 @@ Scope.
 * Generic mathematics; no model family.
 
 Source: the criterion `DutyCycleThreshold.dutyGap`, `DutyCycleThreshold.duty_centre_iff_gap`,
-`DutyCycleThreshold.dutyGap_half` and the existential theorems
-`DutyCycleThreshold.hasDerivAt_dutyGap_pos`, `DutyCycleThreshold.dutyGap_strictMonoOn`,
-`DutyCycleThreshold.duty_unstable_iff_threshold` with the open item of their Scope;
+`DutyCycleThreshold.dutyGap_half`, `DutyCycleThreshold.unit_iff_gap`;
 `DutyCycle.floquet_iff`, `DutyCycle.pm_one_mem_spectrum_iff`, `DutyCycle.dutyTrace_centre`
-(`theorem/ParametricResonance/DutyCycle.lean`); the threshold function
-`DutyCycleLevels.dutyCentreThreshold`; the symmetric-wave threshold
+(`theorem/ParametricResonance/Meissner.lean`); the threshold function
+`DutyCycleLevels.dutyCentreThreshold` and its limit
+`DutyCycleLevels.tendsto_dutyCentreThreshold_div`; the symmetric-wave threshold
 `CentreThreshold.centreThreshold` and its explicit derivative bound
 (`theorem/ParametricResonance/CentreThreshold.lean`); Mathlib `Real.abs_sin_sub_sin_le`,
 `Real.abs_exp_sub_one_le`, `Real.sin_le`, `Convex.mul_sub_le_image_sub_of_le_deriv`,
@@ -78,11 +76,16 @@ Results.
 * `dutyCentreThreshold_band_explicit` — `(81π/55)(1 − δ)ξ ≤ ε_c(ξ; δ) ≤ 100π(1 − δ)ξ/(9 sin(πδ))`.
 * `dutyCentreThreshold_half` — at `δ = 1/2`, `ε_c(ξ; 1/2) = CentreThreshold.centreThreshold ξ` for
   `0 < ξ < 1/(125π²)`.
-* `centre_unstable_iff_threshold_explicit` — `CentreThreshold.centre_unstable_iff_threshold` for
-  the Meissner oscillator with the explicit constants `ε₁ = 1/(40π)`, `ξ₁ = 1/(125π²)`.
+* `centre_unstable_iff_threshold_explicit` — the Meissner centre (`δ = 1/2`): for
+  `0 < ξ < 1/(125π²)`, `0 < ε_c(ξ) < 1/(40π)`, unstable iff `ε_c(ξ) < ε`, Schur stable iff
+  `ε < ε_c(ξ)`, multiplier `−1` at `ε = ε_c(ξ)` (`CentreThreshold.centreThreshold`).
+* `tendsto_centreThreshold_div` — `ε_c(ξ)/ξ → π` as `ξ → 0⁺` for the symmetric wave.
 
 Corrections.
-None: the existential constants of `DutyCycleThreshold` made explicit.
+* The existential forms of these statements (`DutyCycleThreshold.hasDerivAt_dutyGap_pos`,
+  `DutyCycleThreshold.dutyGap_strictMonoOn`, `DutyCycleThreshold.duty_unstable_iff_threshold`,
+  `CentreThreshold.centre_unstable_iff_threshold`) are removed; the explicit statements here
+  replace them. `tendsto_centreThreshold_div` moved here from `CentreThreshold`.
 -/
 
 noncomputable section
@@ -460,8 +463,7 @@ Fix `δ ∈ (0, 1)` and `ρ = sin(πδ)/(40π)`. For every damping ratio `|ξ| �
 
 /-- **The duty-`δ` criterion increases strictly with the depth, with explicit constants.** For
 `δ ∈ (0, 1)` and every damping ratio `|ξ| ≤ sin(πδ)/(40π)` the criterion `dutyGap δ ξ` is
-strictly increasing on `[−sin(πδ)/(40π), sin(πδ)/(40π)]`: the explicit form of
-`DutyCycleThreshold.dutyGap_strictMonoOn`. -/
+strictly increasing on `[−sin(πδ)/(40π), sin(πδ)/(40π)]`. -/
 @[tmio T, powerlib_foundation] theorem dutyGap_strictMonoOn_explicit (hδ0 : 0 < δ) (hδ1 : δ < 1)
     {ξ : ℝ} (hξ : |ξ| ≤ Real.sin (Real.pi * δ) / (40 * Real.pi)) :
     StrictMonoOn (dutyGap δ ξ) (Icc (-(Real.sin (Real.pi * δ) / (40 * Real.pi)))
@@ -650,8 +652,7 @@ the exact centre `ν₁δT + ν₂(1 − δ)T = π`:
 * Floquet instability iff `ε_c(ξ; δ) < ε`;
 * Schur stability iff `ε < ε_c(ξ; δ)`;
 * at `ε = ε_c(ξ; δ)` the multiplier `−1`.
-This is `DutyCycleThreshold.duty_unstable_iff_threshold` with the existential `ε₁`, `ξ₁` replaced
-by closed forms: the criterion increases with slope at least `sin(πδ)/(2(1 − δ))` on
+The criterion increases with slope at least `sin(πδ)/(2(1 − δ))` on
 `[0, ε₁]` (`dutyGap_sub_ge`), is negative at `ε = 0` and positive at `ε₁` because the damping term
 is at most `(50π/9)ξ < (39/40)(1 + r)ε₁ sin(πδ)` there. -/
 @[tmio T, powerlib_foundation] theorem duty_unstable_iff_threshold_explicit (hδ0 : 0 < δ)
@@ -754,8 +755,7 @@ CentreThreshold.centreThreshold ξ`: both are the unique zero in `[0, 1/(40π)]`
 criteria (`DutyCycleThreshold.dutyGap_half`: `dutyGap (1/2) ξ = 2 · CentreThreshold.centreGap ξ`).
 At `δ = 1/2` the explicit constants are `ε₁ = 1/(40π)`, `ξ₁ = 1/(125π²)`; the symmetric wave has the
 wider explicit monotonicity range `ξ, ε ≤ 1/4` of `CentreThreshold.centreGap_strictMonoOn` (its
-proof uses that `ν₁ν₂` and `ν₁ + ν₂` decrease with the depth, which fails for `δ ≠ 1/2`), while
-its threshold constants (`CentreThreshold.centre_unstable_iff_threshold`) are existential. -/
+proof uses that `ν₁ν₂` and `ν₁ + ν₂` decrease with the depth, which fails for `δ ≠ 1/2`). -/
 @[tmio T, powerlib_foundation] theorem dutyCentreThreshold_half {ξ : ℝ} (hξ : 0 < ξ)
     (hξ₁ : ξ < 1 / (125 * Real.pi ^ 2)) :
     dutyCentreThreshold (1 / 2) ξ = CentreThreshold.centreThreshold ξ := by
@@ -803,10 +803,8 @@ its threshold constants (`CentreThreshold.centre_unstable_iff_threshold`) are ex
 `0 < ε_c(ξ) < 1/(40π)` (`CentreThreshold.centreThreshold`), and for every `ω₀ > 0`, every depth
 `0 ≤ ε ≤ 1/(40π)` and the pump at the exact centre `T = 2π/(ν₁ + ν₂)` of the Meissner oscillator
 (`c = ξω₀`, `ν_{1,2}² = ω₀²(1 ± ε) − c²`): Floquet instability iff `ε_c(ξ) < ε`, Schur stability
-iff `ε < ε_c(ξ)`, and the multiplier `−1` at `ε = ε_c(ξ)`. This is
-`CentreThreshold.centre_unstable_iff_threshold` with its existential `ε₁`, `ξ₁` replaced by
-`1/(40π)`, `1/(125π²)`: the duty-`1/2` case of `duty_unstable_iff_threshold_explicit`
-(`DutyCycle.dutyMonodromy_half`, `dutyCentreThreshold_half`). -/
+iff `ε < ε_c(ξ)`, and the multiplier `−1` at `ε = ε_c(ξ)`: the duty-`1/2` case of
+`duty_unstable_iff_threshold_explicit` (`dutyCentreThreshold_half`). -/
 @[tmio T, powerlib_foundation] theorem centre_unstable_iff_threshold_explicit {ξ : ℝ}
     (hξ : 0 < ξ) (hξ₁ : ξ < 1 / (125 * Real.pi ^ 2)) :
     0 < CentreThreshold.centreThreshold ξ ∧
@@ -835,5 +833,19 @@ iff `ε < ε_c(ξ)`, and the multiplier `−1` at `ε = ε_c(ξ)`. This is
   have hs12 : 0 < ν₁ + ν₂ := by linarith
   exact hA ω₀ ε ε ν₁ ν₂ (2 * Real.pi / (ν₁ + ν₂)) hω hε hεε (by ring) h1 h2 p1 p2
     (by field_simp; ring)
+
+/-- **`ε_c(ξ)/ξ → π`.** The tongue-centre threshold of the square-wave (Meissner) oscillator,
+`CentreThreshold.centreThreshold`, satisfies `ε_c(ξ)/ξ → π` as `ξ → 0⁺`: the first-order (L2) value
+`ε_c^{L2} = πξ` (`SquareWave.averaged_centre_threshold`) is the exact leading term. The duty-`1/2`
+case of `DutyCycleLevels.tendsto_dutyCentreThreshold_div`, through `dutyCentreThreshold_half`. -/
+@[tmio T, powerlib_foundation] theorem tendsto_centreThreshold_div :
+    Tendsto (fun ξ => CentreThreshold.centreThreshold ξ / ξ) (𝓝[>] 0) (𝓝 Real.pi) := by
+  have h := DutyCycleLevels.tendsto_dutyCentreThreshold_div (δ := 1 / 2) (by norm_num)
+    (by norm_num)
+  rw [show Real.pi * (1 / 2) = Real.pi / 2 by ring, Real.sin_pi_div_two,
+    show 2 * Real.pi * (1 - 1 / 2) / 1 = Real.pi by ring] at h
+  refine h.congr' ?_
+  filter_upwards [Ioo_mem_nhdsGT (by positivity : (0 : ℝ) < 1 / (125 * Real.pi ^ 2))] with ξ hξ
+  rw [dutyCentreThreshold_half hξ.1 hξ.2]
 
 end powerlib.ParametricResonance.DutyCycleThresholdExplicit

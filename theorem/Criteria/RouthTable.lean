@@ -33,9 +33,10 @@ Results.
   homomorphisms) and `hurwitz_ofList_rat_iff`: for a rational list the criterion is the rational
   table, a decidable statement.
 * Matrices: `spectrallyStable_iff_routhColumn` (any finite index: spectral stability iff the
-  table of `A.charpoly` is positive), `isHurwitz_iff_routhColumn` (`Fin n`, `IsHurwitz`) and
-  `isHurwitz_iff_routhColumn_of_det` (through any coefficient list whose polynomial evaluates to
-  the characteristic determinant).
+  table of `A.charpoly` is positive; for `Fin n` read `IsHurwitz` through
+  `Linear.spectrallyStable_iff_isHurwitz`, and through any coefficient list whose polynomial
+  evaluates to the characteristic determinant compose `isHurwitz_iff_of_det_characteristicMatrix`
+  with `hurwitz_ofList_iff`).
 * Checks: `routhColumn_example_stable` (`s³ + 2 s² + 3 s + 1`, the table `[1, 2, 5/2, 1]`),
   `routhColumn_example_unstable` (`s³ + s² + s + 2`).
 
@@ -323,35 +324,16 @@ end Lists
 
 section Matrix
 
-variable {n : ℕ}
-
 /-- **Routh–Hurwitz for matrices, any finite index.** A real square matrix is spectrally stable
 iff the first column of the Routh table of its characteristic polynomial is positive. -/
 @[tmio T, powerlib_foundation] theorem spectrallyStable_iff_routhColumn {ι : Type*} [Fintype ι]
     [DecidableEq ι] (A : Matrix ι ι ℝ) :
     Linear.SpectrallyStable A ↔
       ∀ c ∈ routhColumn (Fintype.card ι) (coeffList A.charpoly), 0 < c := by
-  have h : ∀ s, (Linear.characteristicMatrix A s).det = aeval s A.charpoly := fun s => by
-    rw [Linear.det_characteristicMatrix_eq_eval, Linear.complexify, Matrix.charpoly_map,
-      eval_map_algebraMap]
   unfold Linear.SpectrallyStable
-  simp only [h]
+  simp only [det_characteristicMatrix_eq_aeval]
   rw [hurwitz_iff_routhColumn (by rw [A.charpoly_monic.leadingCoeff]; exact one_pos),
     Matrix.charpoly_natDegree_eq_dim]
-
-/-- **Routh–Hurwitz for matrices, any dimension.** A real square matrix is Hurwitz iff the first
-column of the Routh table of its characteristic polynomial is positive. -/
-@[tmio T, powerlib_foundation] theorem isHurwitz_iff_routhColumn (A : Matrix (Fin n) (Fin n) ℝ) :
-    LinearSystems.IsHurwitz A ↔ ∀ c ∈ routhColumn n (coeffList A.charpoly), 0 < c := by
-  rw [← Linear.spectrallyStable_iff_isHurwitz, spectrallyStable_iff_routhColumn, Fintype.card_fin]
-
-/-- The same through a coefficient list whose polynomial is the characteristic determinant. -/
-@[tmio T, powerlib_foundation] theorem isHurwitz_iff_routhColumn_of_det
-    (A : Matrix (Fin n) (Fin n) ℝ) {a : ℝ} (ha : 0 < a) (l : List ℝ)
-    (h : ∀ s : ℂ, (Linear.characteristicMatrix A s).det = aeval s (ofList (a :: l))) :
-    LinearSystems.IsHurwitz A ↔ ∀ c ∈ routhColumn l.length (a :: l), 0 < c := by
-  rw [isHurwitz_iff_of_det_characteristicMatrix A (q := fun s => aeval s (ofList (a :: l)))
-    (fun s => by rw [h]), hurwitz_ofList_iff ha]
 
 end Matrix
 

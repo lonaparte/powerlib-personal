@@ -513,8 +513,8 @@ jet `J` of the chart field of `φ` in the critical chart, with `l₁(J) = 0` and
   change LocalAsymptoticStable m.field 0
   obtain ⟨r, hchar, hr⟩ := m.exists_charpoly_factor_of_boundary h3 h1 h0 hH
     (m.sq_freq_of_isCriticalPair h3.ne' hcp)
-  exact localAsymptoticStable_of_l2_neg_of_charpoly m.contDiff_field hcp hchar hr hφ hφ0 hDφ
-    hφP hdef hx hy hl1 hl2
+  exact localAsymptoticStable_of_l2_neg_of_charpoly m.contDiff_field hcp hchar hr
+    (IsCriticalPair.isCritical hcp rfl).isChart (rotL_rotL ω) hφ hφ0 hDφ hφP hdef hx hy hl1 hl2
 
 /-- **A degenerate Hopf point with `l₂ > 0` is unstable** (hypotheses as
 `mem_den_locallyAsymptoticallyStable_of_secondLyapunov_neg`, `l₂(J) > 0`;
@@ -544,8 +544,8 @@ jet `J` of the chart field of `φ` in the critical chart, with `l₁(J) = 0` and
   change Unstable m.field 0
   obtain ⟨r, hchar, hr⟩ := m.exists_charpoly_factor_of_boundary h3 h1 h0 hH
     (m.sq_freq_of_isCriticalPair h3.ne' hcp)
-  exact unstable_of_l2_pos_of_charpoly m.contDiff_field hcp hchar hr hφ hφ0 hDφ hφP hdef hx hy
-    hl1 hl2
+  exact unstable_of_l2_pos_of_charpoly m.contDiff_field hcp hchar hr
+    (IsCriticalPair.isCritical hcp rfl).isChart (rotL_rotL ω) hφ hφ0 hDφ hφP hdef hx hy hl1 hl2
 
 end Degenerate
 

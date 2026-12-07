@@ -68,8 +68,8 @@ Results.
 * `outputPower_le_secondaryFluxLimit`, `isGreatest_secondaryFluxLimit` (under `‖ψ₂‖² ≤ Ψ₂²`
   the output is at most `ω²Ψ₂²/(4R₂)`, the exact maximum); `outputPower_le_primaryFluxLimit`,
   `isGreatest_primaryFluxLimit` (under `‖ψ₁‖² ≤ Ψ₁²` at most `(ωM)²Ψ₁²/(4L₁²R₂)`, exact).
-* Bridges and flux: `outputPower_le_min_secondaryFluxLimit`, `outputPower_le_min_primaryFluxLimit`
-  (`−Re(V₂ Ī₂) ≤ min(outputLimit, flux limit)`); `normSq_flux₁_at_optimum`,
+* Bridges and flux (under both, the output is at most `min(outputLimit, flux limit)` by `le_min`
+  of `LossyLimits.outputPower_le` and the flux bounds): `normSq_flux₁_at_optimum`,
   `normSq_flux₂_at_optimum` (the flux at the bridge optimum in closed form);
   `isGreatest_outputLimit_flux₁`, `isGreatest_outputLimit_flux₂` (`outputLimit` is the exact
   maximum under the bridges and the flux bound when the flux at the bridge optimum meets it);
@@ -225,33 +225,6 @@ bridge limits. It is attained at `ψ₁ = Ψ₁`, `I₂ = −j ωMΨ₁/(2L₁R�
 
 /-! ## Bridges and a flux bound together -/
 
-/-- Under the bridges and a secondary flux bound the resonant link (`R₁ > 0`, `R₂ > 0`) delivers
-at most the smaller limit: `−Re(V₂ Ī₂) ≤ min(outputLimit, ω²Ψ₂²/(4R₂))`. -/
-@[tmio M, powerlib_domain] theorem outputPower_le_min_secondaryFluxLimit {V₁ V₂ I₁ I₂ : ℂ}
-    {ρ₁ ρ₂ Ψ₂ : ℝ} (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₁ : 0 < w.primary.R) (hR₂ : 0 < w.secondary.R) (h : Driven w ω V₁ V₂ I₁ I₂)
-    (h₁ : ‖V₁‖ ≤ ρ₁) (h₂ : ‖V₂‖ ≤ ρ₂) (hψ : normSq (w.flux₂ I₁ I₂) ≤ Ψ₂ ^ 2) :
-    -(V₂ * conj I₂).re ≤ min (outputLimit w ω ρ₁ ρ₂) (secondaryFluxLimit w ω Ψ₂) := by
-  have hΔ : 0 < determinant w ω := by
-    unfold determinant
-    positivity
-  exact le_min (outputPower_le w ω hX₁ hX₂ hR₁ hΔ h h₁ h₂)
-    (outputPower_le_secondaryFluxLimit w ω hR₂ h hψ)
-
-/-- Under the bridges and a primary flux bound the resonant link (`R₁ > 0`, `R₂ > 0`, `L₁ ≠ 0`)
-delivers at most the smaller limit: `−Re(V₂ Ī₂) ≤ min(outputLimit, (ωM)²Ψ₁²/(4L₁²R₂))`. -/
-@[tmio M, powerlib_domain] theorem outputPower_le_min_primaryFluxLimit {V₁ V₂ I₁ I₂ : ℂ}
-    {ρ₁ ρ₂ Ψ₁ : ℝ} (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₁ : 0 < w.primary.R) (hR₂ : 0 < w.secondary.R) (hL₁ : w.primary.L ≠ 0)
-    (h : Driven w ω V₁ V₂ I₁ I₂) (h₁ : ‖V₁‖ ≤ ρ₁) (h₂ : ‖V₂‖ ≤ ρ₂)
-    (hψ : normSq (w.flux₁ I₁ I₂) ≤ Ψ₁ ^ 2) :
-    -(V₂ * conj I₂).re ≤ min (outputLimit w ω ρ₁ ρ₂) (primaryFluxLimit w ω Ψ₁) := by
-  have hΔ : 0 < determinant w ω := by
-    unfold determinant
-    positivity
-  exact le_min (outputPower_le w ω hX₁ hX₂ hR₁ hΔ h h₁ h₂)
-    (outputPower_le_primaryFluxLimit w ω hL₁ hR₂ h hψ)
-
 /-- The currents at the bridge optimum `V₁ = ρ₁`, `V₂ = j v⋆ sgn(ωM)`: `I₁ = (R₂ρ₁ + |ωM|v⋆)/Δ`
 is real and `I₂ = j (R₁v⋆ sgn(ωM) − ωMρ₁)/Δ` imaginary. -/
 @[tmio M, powerlib_domain] private theorem currents_at_optimum {I₁ I₂ : ℂ} {ρ₁ ρ₂ : ℝ}
@@ -267,20 +240,24 @@ is real and `I₂ = j (R₁v⋆ sgn(ωM) − ωMρ₁)/Δ` imaginary. -/
   constructor
   · rw [e1]
     apply Complex.ext
-    · simp only [Complex.div_ofReal_re, optimalPhasor, Complex.sub_re, Complex.mul_re,
-        Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    · simp only [Complex.div_ofReal_re, optimalPhasor, quadraturePhasor, Complex.sub_re,
+        Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+        Complex.I_im]
       congr 1
       linear_combination optimalVoltage w ω ρ₁ ρ₂ * hs
-    · simp only [Complex.div_ofReal_im, optimalPhasor, Complex.sub_im, Complex.mul_re,
-        Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    · simp only [Complex.div_ofReal_im, optimalPhasor, quadraturePhasor, Complex.sub_im,
+        Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+        Complex.I_im]
       ring
   · rw [e2]
     apply Complex.ext
-    · simp only [Complex.div_ofReal_re, optimalPhasor, Complex.sub_re, Complex.mul_re,
-        Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    · simp only [Complex.div_ofReal_re, optimalPhasor, quadraturePhasor, Complex.sub_re,
+        Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+        Complex.I_im]
       ring
-    · simp only [Complex.div_ofReal_im, optimalPhasor, Complex.sub_im, Complex.mul_re,
-        Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    · simp only [Complex.div_ofReal_im, optimalPhasor, quadraturePhasor, Complex.sub_im,
+        Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+        Complex.I_im]
       ring
 
 /-- `((R₁v sgn(ωM) − ωMρ₁)/Δ)² = ((|ωM|ρ₁ − R₁v)/Δ)²`. -/
@@ -349,8 +326,8 @@ is real and `I₂ = j (R₁v⋆ sgn(ωM) − ωMρ₁)/Δ` imaginary. -/
   have hd := driven_currents w ω (ρ₁ : ℂ) (optimalPhasor w ω ρ₁ ρ₂) hX₁ hX₂ hΔ.ne'
   refine ⟨?_, ?_, hd, ?_⟩
   · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hρ₁]
-  · rw [optimalPhasor, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
-      abs_mul, abs_div, abs_abs, div_self hma.ne', mul_one, abs_of_nonneg hv0]
+  · rw [optimalPhasor, quadraturePhasor, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
+      Real.norm_eq_abs, abs_mul, abs_div, abs_abs, div_self hma.ne', mul_one, abs_of_nonneg hv0]
     exact min_le_left _ _
   · rw [outputPower_optimum w ω hX₁ hX₂ hΔ.ne' hm hd, outputLimit_eq w ω hR₁]
 

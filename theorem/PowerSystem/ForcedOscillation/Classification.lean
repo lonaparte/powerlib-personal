@@ -56,8 +56,8 @@ Corrections and sharpenings.
   sinusoidal pump the energy bound `|ε| ≥ ξΩ/ω_n` (`2ξ` at `Ω = 2ω_n`,
   `ParametricSwing.halfFrequency_depth_ge`) holds for every depth and lies below the first-order
   boundary `4√(ξ² + d²)` (`ParametricSwing.firstOrder_stable`,
-  `ParametricSwing.firstOrder_unstable`; `energyBound_lt_firstOrder`); for a square-wave pump
-  the exact boundary is `|τ| = 2 cosh(ξω_n T)` (`squareWave_boundary`), and at the tongue
+  `ParametricSwing.firstOrder_unstable`; `2ξ < 4ξ ≤ 4√(ξ² + d²)` for `ξ > 0`); for a square-wave
+  pump the exact boundary is `|τ| = 2 cosh(ξω_n T)` (`squareWave_boundary`), and at the tongue
   centre the fundamental
   `4|ε|/π` of the modulation must exceed `4ξ√(ν₁ν₂)/ω_n` (`squareWave_centre_fundamental`), the
   first-order value `4ξ` up to a factor tending to `1`.
@@ -87,7 +87,7 @@ Results.
   (the square-wave swing model is the Meissner equation with `c = ξω_n`, `ω₀ = ω_n`);
   `squareWave_boundary` (period map, `det M = e^{−2ξω_n T}`, instability iff
   `2 cosh(ξω_n T) < |τ|`, `ν_{1,2}² = ω_n²(1 ± ε − ξ²)`); `squareWave_centre_fundamental`;
-  `energyBound_lt_firstOrder`; `squareWave_instance` (for `(40π² + 1)ξ² ≤ 1` and
+  `squareWave_instance` (for `(40π² + 1)ξ² ≤ 1` and
   `T = 2π/(3ν)`, `ν = ω_n√(2(1 − ξ²)/5)`: a depth `ε_b ∈ (0, 3(1 − ξ²)/5)` with Hurwitz frozen
   matrices, a nonzero sustained `T`-antiperiodic solution without `Ωℤ` content, and no
   constant-`K_s` explanation of its angle — rule P½ classifies it correctly).
@@ -708,14 +708,6 @@ threshold `4ξ` (`ParametricSwing.firstOrder_unstable` at zero detuning) up to t
   have hpi := Real.pi_pos
   rw [div_lt_div_iff₀ hn (by positivity)]
   nlinarith
-
-/-- The energy bound of a sustained half-frequency oscillation at `Ω = 2ω_n`, `|ε| ≥ 2ξ`
-(`ParametricSwing.halfFrequency_depth_ge_two`), lies strictly below the first-order boundary
-`4√(ξ² + d²)` (`ParametricSwing.firstOrder_unstable`), for every detuning `d`. -/
-@[tmio T, powerlib_foundation] theorem energyBound_lt_firstOrder {ξ : ℝ} (hξ : 0 < ξ) (d : ℝ) :
-    2 * ξ < 4 * √(ξ ^ 2 + d ^ 2) := by
-  have h : ξ ≤ √(ξ ^ 2 + d ^ 2) := Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg d])
-  linarith
 
 /-- **A sustained parametric oscillation that the rules classify correctly.** Let the swing
 model have positive damping with `(40π² + 1) ξ² ≤ 1` (`ξ ≲ 0.05`), and pump the synchronizing

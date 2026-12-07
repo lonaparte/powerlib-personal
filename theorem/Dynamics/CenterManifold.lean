@@ -1,5 +1,6 @@
 import theorem.Dynamics.LyapunovPerron
 import theorem.Dynamics.CenterManifoldDefs
+import theorem.Map.CenterManifold
 import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-! # The centre manifold theorem (foundation)
@@ -42,9 +43,9 @@ Results.
 * Local invariance (`mem_graph_of_isIntegralCurveOn`): where `f = g`, solution segments of the
   original field starting on the graph coincide with these solutions (uniqueness for the Lipschitz
   field, LeanForControl `eqOn_of_isIntegralCurveOn_Icc`).
-* The cutoff (`cutoff`, `cutoff_nonneg`, `cutoff_le_one`, `cutoff_eq_one`, `cutoff_eq_zero`,
-  `abs_cutoff_sub_le`, `exists_small_lipschitz_cutoff`): `g = χ f` with the piecewise linear
-  cutoff `χ` of radius `ρ` is `δ`-Lipschitz for `ρ` small. The smooth cutoffs of LeanForControl
+* The cutoff is `Map.CenterManifold.exists_lipschitz_cutoff` (`theorem/Map/CenterManifold.lean`):
+  `g = f ∘ (radial retraction onto a small ball)` is `δ`-Lipschitz, vanishes at `0` and equals
+  `f` on the ball. The smooth cutoffs of LeanForControl
   (`Stability/LyapunovIndirect/Chetaev.lean`) and `Flow.exists_lipschitz_cutoff` give a Lipschitz
   constant without a bound, which the contraction cannot use.
 * Tangency (`tangent_of_stableInit`): `h(u) = o(‖P u‖)` from `g(y) = o(‖y‖)`; a tangent graph
@@ -227,108 +228,6 @@ graph and stays in that ball stays on the graph. -/
   rw [heq ht]
   exact hxg _
 
-/-! ## The cutoff -/
-
-/-- The piecewise linear cutoff `χ(y) = min 1 (max 0 (2 − ‖y‖/ρ))`: `1` on the ball of radius
-`ρ`, `0` outside the ball of radius `2ρ`, `1/ρ`-Lipschitz. -/
-def cutoff (ρ : ℝ) (y : E) : ℝ := min 1 (max 0 (2 - ‖y‖ / ρ))
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-@[tmio T, powerlib_foundation] theorem cutoff_nonneg (ρ : ℝ) (y : E) : 0 ≤ cutoff ρ y :=
-  le_min zero_le_one (le_max_left _ _)
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-@[tmio T, powerlib_foundation] theorem cutoff_le_one (ρ : ℝ) (y : E) : cutoff ρ y ≤ 1 :=
-  min_le_left _ _
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-@[tmio T, powerlib_foundation] theorem cutoff_eq_one {ρ : ℝ} (hρ : 0 < ρ) {y : E}
-    (hy : ‖y‖ ≤ ρ) : cutoff ρ y = 1 := by
-  have : 1 ≤ 2 - ‖y‖ / ρ := by
-    have := (div_le_one hρ).2 hy; linarith
-  exact min_eq_left (this.trans (le_max_right _ _))
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-@[tmio T, powerlib_foundation] theorem cutoff_eq_zero {ρ : ℝ} (hρ : 0 < ρ) {y : E}
-    (hy : 2 * ρ ≤ ‖y‖) : cutoff ρ y = 0 := by
-  have : 2 - ‖y‖ / ρ ≤ 0 := by
-    have := (le_div_iff₀ hρ).2 hy; linarith
-  rw [cutoff, max_eq_left this, min_eq_right zero_le_one]
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-@[tmio T, powerlib_foundation] theorem abs_cutoff_sub_le {ρ : ℝ} (hρ : 0 < ρ) (x y : E) :
-    |cutoff ρ x - cutoff ρ y| ≤ ‖x - y‖ / ρ := by
-  unfold cutoff
-  refine (abs_min_sub_min_le_max (1 : ℝ) (max 0 (2 - ‖x‖ / ρ)) 1 (max 0 (2 - ‖y‖ / ρ))).trans
-    (max_le (by simp only [sub_self, abs_zero]; positivity) ?_)
-  rw [max_comm 0, max_comm 0]
-  refine (abs_max_sub_max_le_abs _ _ _).trans ?_
-  rw [show (2 - ‖x‖ / ρ) - (2 - ‖y‖ / ρ) = (‖y‖ - ‖x‖) / ρ by ring, abs_div, abs_of_pos hρ]
-  gcongr
-  rw [abs_sub_comm]
-  exact abs_norm_sub_norm_le x y
-
-omit [CompleteSpace E] in
-/-- **Globalization.** A nonlinearity with `f 0 = 0` that is strictly differentiable at `0` with
-derivative `0` agrees, on a ball, with a `δ`-Lipschitz map `g` with `g 0 = 0` and `‖g‖ ≤ ‖f‖`:
-`g = χ f` with the cutoff `χ` of a small radius. -/
-@[tmio T, powerlib_foundation] theorem exists_small_lipschitz_cutoff {f : E → E} (hf0 : f 0 = 0)
-    (hf : HasStrictFDerivAt f (0 : E →L[ℝ] E) 0) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ ρ > 0, ∃ g : E → E, LipschitzWith (Real.toNNReal δ) g ∧ g 0 = 0 ∧
-      (∀ y, ‖y‖ ≤ ρ → g y = f y) ∧ ∀ y, ‖g y‖ ≤ ‖f y‖ := by
-  have hlo := hf.isLittleO.def (show 0 < δ / 3 by positivity)
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.1 hlo
-  have hfL : ∀ x y : E, ‖x‖ < r → ‖y‖ < r → ‖f x - f y‖ ≤ δ / 3 * ‖x - y‖ := by
-    intro x y hx hy
-    have h := hball (y := (x, y)) (by
-      rw [Prod.dist_eq, max_lt_iff]; simpa [dist_eq_norm] using And.intro hx hy)
-    simpa using h
-  have hfn : ∀ x : E, ‖x‖ < r → ‖f x‖ ≤ δ / 3 * ‖x‖ := fun x hx => by
-    simpa [hf0] using hfL x 0 hx (by simpa using hr)
-  set ρ := r / 3 with hρdef
-  have hρ : 0 < ρ := by positivity
-  have h2ρ : 2 * ρ < r := by rw [hρdef]; linarith
-  refine ⟨ρ, hρ, fun y => cutoff ρ y • f y, LipschitzWith.of_dist_le_mul fun x y => ?_,
-    by simp [hf0], fun y hy => by simp [cutoff_eq_one hρ hy], fun y => ?_⟩
-  · rw [Real.coe_toNNReal _ hδ.le, dist_eq_norm, dist_eq_norm]
-    have hc := abs_cutoff_sub_le hρ x y
-    -- the bound when `x` lies in the ball of radius `2ρ` and `y` outside
-    have hout : ∀ x y : E, ‖x‖ < 2 * ρ → 2 * ρ ≤ ‖y‖ →
-        ‖cutoff ρ x • f x - cutoff ρ y • f y‖ ≤ δ * ‖x - y‖ := by
-      intro x y hx hy
-      rw [cutoff_eq_zero hρ hy, zero_smul, sub_zero, norm_smul, Real.norm_eq_abs,
-        abs_of_nonneg (cutoff_nonneg _ _)]
-      have hcx : cutoff ρ x ≤ ‖x - y‖ / ρ := by
-        have := abs_cutoff_sub_le hρ x y
-        rwa [cutoff_eq_zero hρ hy, sub_zero, abs_of_nonneg (cutoff_nonneg _ _)] at this
-      calc cutoff ρ x * ‖f x‖ ≤ ‖x - y‖ / ρ * (δ / 3 * (2 * ρ)) :=
-            mul_le_mul hcx ((hfn x (by linarith)).trans (by gcongr)) (norm_nonneg _)
-              (by positivity)
-        _ = 2 / 3 * δ * ‖x - y‖ := by field_simp
-        _ ≤ δ * ‖x - y‖ := by nlinarith [norm_nonneg (x - y)]
-    rcases lt_or_ge ‖x‖ (2 * ρ) with hx | hx <;> rcases lt_or_ge ‖y‖ (2 * ρ) with hy | hy
-    · calc ‖cutoff ρ x • f x - cutoff ρ y • f y‖
-          = ‖(cutoff ρ x - cutoff ρ y) • f x + cutoff ρ y • (f x - f y)‖ := by
-            congr 1; rw [sub_smul, smul_sub]; abel
-        _ ≤ |cutoff ρ x - cutoff ρ y| * ‖f x‖ + cutoff ρ y * ‖f x - f y‖ := by
-            refine (norm_add_le _ _).trans_eq ?_
-            rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-              abs_of_nonneg (cutoff_nonneg ρ y)]
-        _ ≤ ‖x - y‖ / ρ * (δ / 3 * (2 * ρ)) + 1 * (δ / 3 * ‖x - y‖) := by
-            gcongr
-            · exact (hfn x (by linarith)).trans (by gcongr)
-            · exact cutoff_le_one _ _
-            · exact hfL x y (by linarith) (by linarith)
-        _ = δ * ‖x - y‖ := by field_simp; ring
-    · exact hout x y hx hy
-    · rw [← norm_neg, neg_sub, ← norm_neg (x - y), neg_sub]
-      exact hout y x hy hx
-    · rw [cutoff_eq_zero hρ hx, cutoff_eq_zero hρ hy]
-      simp only [zero_smul, sub_self, norm_zero]
-      positivity
-  · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (cutoff_nonneg _ _)]
-    exact mul_le_of_le_one_left (norm_nonneg _) (cutoff_le_one _ _)
-
 /-! ## Tangency -/
 
 omit [CompleteSpace E] in
@@ -488,7 +387,8 @@ field that stays on the graph and grows at most like `K ‖P u‖ e^{η|t|}/(1 �
   have hK := nonneg_of_stable_bound hst
   have hk' : K * (Real.toNNReal δ : ℝ) * gapConst ε η β < 1 := by
     rwa [Real.coe_toNNReal _ hδ.le]
-  obtain ⟨ρ, hρ, g, hg, hg0, hgf, hgle⟩ := exists_small_lipschitz_cutoff hf0 hf hδ
+  obtain ⟨ρ, hρ, g, hg, hg0, hgf⟩ :=
+    powerlib.Map.CenterManifold.exists_lipschitz_cutoff hf hf0 (Real.toNNReal_pos.mpr hδ)
   obtain ⟨h, hh, ⟨L, hL⟩, hglob⟩ := exists_graph_of_lipschitz hP hε hεη hηβ hcen hst hg hg0 hk'
   have hk1 : 0 < 1 - K * δ * gapConst ε η β := sub_pos.2 hk
   refine ⟨ρ, hρ, g, hg, hg0, hgf, h, L, hh, hL, ?_, fun t₀ t₁ φ hφ h0 hφρ => ?_, fun u => ?_⟩
@@ -497,8 +397,9 @@ field that stays on the graph and grows at most like `K ‖P u‖ e^{η|t|}/(1 �
       intro θ hθ
       have := (hf.hasFDerivAt.isLittleO.def hθ)
       obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.1 this
-      refine ⟨r / 2, by positivity, fun y hy => (hgle y).trans ?_⟩
-      have := hball (y := y) (by rw [dist_zero_right]; linarith)
+      refine ⟨min (r / 2) ρ, lt_min (by positivity) hρ, fun y hy => ?_⟩
+      rw [hgf y (hy.trans (min_le_right _ _))]
+      have := hball (y := y) (by rw [dist_zero_right]; linarith [min_le_left (r / 2) ρ])
       simpa [hf0] using this
     have htan := fun θ (hθ : 0 < θ) => tangent_of_stableInit
       (C₁ := K / (1 - K * (Real.toNNReal δ : ℝ) * gapConst ε η β)) hη hηβ (by positivity) hst hg

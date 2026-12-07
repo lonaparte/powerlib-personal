@@ -24,7 +24,7 @@ balance, the invariant plane) and the GFL counterparts
 `Dynamics.Degenerate.locallyExponentiallyStable_of_collapse`, `unstable_of_repel`,
 `unstable_of_cone` (`theorem/Dynamics/Degenerate/PlaneCollapse.lean`) and
 `Dynamics.Degenerate.localAsymptoticStable_of_invariantPlane`
-(`theorem/GridTiedConverter/GFM/DCLink/InvariantPlane.lean`).
+(`theorem/Dynamics/Degenerate/InvariantPlane.lean`).
 
 Results.
 * The flow on the plane (static, every `V*`): `Params.field_two_of_V_eq_zero` (`V̇ = I_s/C`: the
@@ -32,11 +32,13 @@ Results.
   `Params.field_ne_zero_of_V_eq_zero` (no equilibrium on the plane when `V* ≠ 0`).
 * Static support: `Plant.abs_Pe_add_sub_le` (`|P_e(δ + θ) − P_e(δ) − k(δ) θ| ≤ |A| θ²`, the second
   order remainder of the power curve), `Params.exists_contDiff_eq_field_of_sign` (`C¹` fields
-  equal to the model on a half space `σ V ≥ s`), `Params.planeQ`
-  (`q = (I_s V + P_s − P_e(δ))/C`, `V V̇ = q` off the plane, `Params.field_two_eq_planeQ_div`),
-  `Params.planeG` (`G = −k(δ) ω/C`, `q̇ = G + (I_s/C) q/V`,
-  `Params.planeQ_lie`), `Params.planeField` (the field read on the plane with `V` relaxed at unit
-  rate, `Params.planeField_eq` for `I_s/C = 0`; its `ζ` row is `−V*`).
+  equal to the model on a half space `σ V ≥ s`), `Params.continuous_field_sub_single`: with
+  `Params.field_apply_zero`, `Params.field_apply_two` (`δ̇ = ω`, the DC-node law) these are the
+  obligations of the plant-level plane laws of `theorem/GridTiedConverter/GFM/DCLink/OpenLoop.lean`
+  (`Plant.planeQ`, `Plant.planeG`, `Plant.locallyExponentiallyStable_of_collapse`,
+  `Plant.unstable_of_repel`, `Plant.unstable_of_degenerate`); `Params.planeField` (the field read
+  on the plane with `V` relaxed at unit rate, `Params.planeField_eq` for `I_s/C = 0`; its `ζ` row
+  is `−V*`).
 
 Family and connection conclusions (selected points with `V* = 0`, `VSMDC.family`).
 * `VSMDC.mem_den_locallyExponentiallyStable_of_collapse`: `(P_s − P_e(δ*))/C < 0` and
@@ -219,46 +221,6 @@ denominator `V` is replaced by `σ Dynamics.regDen s (σ V)`. -/
     ext i
     fin_cases i <;> simp [field, Plant.nodeRate, hr]
 
-/-- `q = (I_s V + P_s − P_e(δ))/C`: off the singular plane `V V̇ = q`
-(`Params.field_two_eq_planeQ_div`). -/
-def planeQ (y : State 4) : ℝ := (p.Is * y 2 + p.Ps - p.Pe (y 0)) / p.C
-
-/-- `G = −k(δ) ω / C`: off the plane `dq/dt = G + (I_s/C) q / V` (`Params.planeQ_lie`). -/
-def planeG (y : State 4) : ℝ := -(p.k (y 0) * y 1) / p.C
-
-@[tmio M, powerlib_domain] theorem hasFDerivAt_planeQ (y : State 4) :
-    HasFDerivAt p.planeQ ((-p.k (y 0) / p.C) • coord 0 + (p.Is / p.C) • coord 2) y := by
-  have h := ((((Dynamics.hasFDerivAt_coord (2 : Fin 4) y).const_mul p.Is).add_const p.Ps).sub
-    (p.hasFDerivAt_Pe_comp 0 y)).mul_const p.C⁻¹
-  refine (h.congr_fderiv ?_).congr_of_eventuallyEq (Eventually.of_forall fun z => ?_)
-  · ext v
-    simp [div_eq_mul_inv]
-    ring
-  · simp [planeQ, div_eq_mul_inv]
-
-@[tmio M, powerlib_domain] theorem contDiff_planeQ : ContDiff ℝ 1 p.planeQ := by
-  unfold planeQ Plant.Pe
-  fun_prop
-
-@[tmio M, powerlib_domain] theorem contDiff_planeG : ContDiff ℝ 1 p.planeG := by
-  unfold planeG Plant.k
-  fun_prop
-
-/-- Off the singular plane the DC component of the field is `q / V`. -/
-@[tmio M, powerlib_domain] theorem field_two_eq_planeQ_div {y : State 4} (hy : y 2 ≠ 0) :
-    p.field y 2 = p.planeQ y / y 2 := by
-  rw [eq_div_iff hy, mul_comm, field_apply_two]
-  have h := p.two_mul_nodeRate (δ := y 0) hy
-  rw [planeQ]
-  linear_combination h / 2
-
-/-- `dq/dt = G + (I_s/C) q / V` off the singular plane. -/
-@[tmio M, powerlib_domain] theorem planeQ_lie {y : State 4} (hy : y 2 ≠ 0) :
-    fderiv ℝ p.planeQ y (p.field y) = p.planeG y + p.Is / p.C * (p.planeQ y / y 2) := by
-  rw [(p.hasFDerivAt_planeQ y).fderiv, ← p.field_two_eq_planeQ_div hy]
-  simp [planeG]
-  ring
-
 @[tmio M, powerlib_domain] theorem continuous_field_sub_single :
     Continuous fun y => p.field y - p.field y 2 • EuclideanSpace.single 2 (1 : ℝ) := by
   have e : (fun y => p.field y - p.field y 2 • EuclideanSpace.single 2 (1 : ℝ)) =
@@ -358,129 +320,40 @@ onto the plane (`2 V V̇ ≤ −a` off it) and its components off `V` are bounde
 /-- **Collapse onto the singular plane.** A selected point with `V* = 0` at which the DC node is
 driven into the plane from both sides (`(P_s − P_e(δ*))/C < 0`) and the source current crosses it
 (`I_s/C ≠ 0`) satisfies the segment-based local exponential estimate although it is not an
-equilibrium (generic `Dynamics.Degenerate.locallyExponentiallyStable_of_collapse`): solutions
+equilibrium (`Plant.locallyExponentiallyStable_of_collapse`): solutions
 cease, they do not converge. -/
 @[tmio TM, powerlib_domain] theorem mem_den_locallyExponentiallyStable_of_collapse (m : Model)
     (hV : m.p.Vref = 0) (hP : (m.p.Ps - m.p.Pe m.δ) / m.p.C < 0) (hI : m.p.Is / m.p.C ≠ 0) :
     connection% (m ∈ family.den (.flow .locallyExponentiallyStable)) := by
   unfold TMIO.Statement
   rw [mem_den_flow_iff]
-  obtain ⟨ρ, a, B, hρ, ha, hcol, hbound⟩ := exists_collapse m hV hP
-  exact Dynamics.Degenerate.locallyExponentiallyStable_of_collapse 2 (point_two m hV) hρ ha hcol
-    (fun y _ hy2 => by rw [m.p.field_two_of_V_eq_zero hy2]; exact hI) hbound
+  exact m.p.locallyExponentiallyStable_of_collapse m.p.field_apply_two
+    m.p.continuous_field_sub_single (point_two m hV) (by simpa [Model.point] using hP) hI
 
 /-- **Repulsion from the singular plane.** A selected point with `V* = 0` at which
-`(P_s − P_e(δ*))/C > 0` is unstable: `V²` grows near it (generic
-`Dynamics.Degenerate.unstable_of_repel`). -/
+`(P_s − P_e(δ*))/C > 0` is unstable: `V²` grows near it (`Plant.unstable_of_repel`). -/
 @[tmio TM, powerlib_domain] theorem mem_den_unstable_of_repel (m : Model) (hV : m.p.Vref = 0)
     (hP : 0 < (m.p.Ps - m.p.Pe m.δ) / m.p.C) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
   rw [mem_den_flow_iff]
-  set g : State 4 → ℝ := fun y => 2 * (m.p.Is * y 2 + m.p.Ps - m.p.Pe (y 0)) / m.p.C with hg
-  have hgc : Continuous g := by
-    simp only [hg, Plant.Pe]
-    fun_prop
-  have hgx : g m.point = 2 * ((m.p.Ps - m.p.Pe m.δ) / m.p.C) := by
-    simp only [hg, Model.point, Matrix.cons_val_zero, Matrix.cons_val_two,
-      Matrix.tail_cons, Matrix.head_cons, hV]
-    ring
-  set a := g m.point / 2 with ha
-  have ha0 : 0 < a := by rw [ha, hgx]; linarith
-  obtain ⟨ρ, hρ, hball⟩ := Metric.continuous_iff.mp hgc m.point a ha0
-  refine Dynamics.Degenerate.unstable_of_repel 2 (point_two m hV) hρ ha0 (fun y hy hy2 => ?_)
-    (fun s hs => ?_)
-  · rw [Params.field_apply_two, m.p.two_mul_nodeRate hy2]
-    have h1 := hball y (by rw [dist_eq_norm]; exact hy)
-    rw [Real.dist_eq] at h1
-    have h2 := (abs_lt.mp h1).1
-    show a ≤ g y
-    linarith
-  · obtain ⟨g, hg, hgf⟩ := m.p.exists_contDiff_eq_field_of_sign (Or.inl rfl) hs
-    exact ⟨g, hg, fun y _ hy2 => hgf y (by rw [one_mul]; exact hy2)⟩
+  exact m.p.unstable_of_repel m.p.field_apply_two
+    (fun _ hσ _ hs => m.p.exists_contDiff_eq_field_of_sign hσ hs) (point_two m hV)
+    (by simpa [Model.point] using hP)
 
 /-- **Degenerate balance, crossing source current: instability.** A selected point with `V* = 0`,
 `P_s = P_e(δ*)` and `H = I_s/C ≠ 0` is unstable: on the side `σ = sign H` the cone
 `{σ V > 0, q ≥ (|H|/2) σ V}` is entered through its boundary, where
 `dq/dt − (|H|/2) σ V̇ = G + H²/4 > 0` near the point (`G(x*) = 0`), and in it `σ V̇ ≥ |H|/2`
-(generic `Dynamics.Degenerate.unstable_of_cone`). -/
+(`Plant.unstable_of_degenerate`). -/
 @[tmio TM, powerlib_domain] theorem mem_den_unstable_of_degenerate (m : Model)
     (hV : m.p.Vref = 0) (hP : m.p.Ps = m.p.Pe m.δ) (hI : m.p.Is / m.p.C ≠ 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
   rw [mem_den_flow_iff]
-  set H := m.p.Is / m.p.C with hH
-  obtain ⟨σ, hσ, hσH⟩ : ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ σ * H = |H| := by
-    by_cases h : 0 ≤ H
-    · exact ⟨1, Or.inl rfl, by rw [one_mul, abs_of_nonneg h]⟩
-    · exact ⟨-1, Or.inr rfl, by rw [abs_of_neg (not_le.mp h)]; ring⟩
-  have hσ2 : σ * σ = 1 := by rcases hσ with h | h <;> rw [h] <;> norm_num
-  have hHa : 0 < |H| := abs_pos.mpr hI
-  set μ := |H| / 2 with hμ
-  have hμ0 : 0 < μ := by positivity
-  have hx0 : m.point 0 = m.δ := by simp [Model.point]
-  have hx1 : m.point 1 = 0 := by simp [Model.point]
-  have hx2 := point_two m hV
-  have hGx : m.p.planeG m.point = 0 := by simp [Params.planeG, hx1]
-  obtain ⟨ρ, hρ, hball⟩ := Metric.continuous_iff.mp m.p.contDiff_planeG.continuous m.point
-    (μ ^ 2) (by positivity)
-  set W : State 4 → ℝ := fun y => m.p.planeQ y - μ * σ * y 2 with hW
-  have hWc : ContDiff ℝ 1 W :=
-    m.p.contDiff_planeQ.sub (contDiff_const.mul (Dynamics.contDiff_coord 2))
-  have hWd : ∀ y : State 4, HasFDerivAt W ((-m.p.k (y 0) / m.p.C) • coord 0 +
-      (H - μ * σ) • coord 2) y := by
-    intro y
-    have h := (m.p.hasFDerivAt_planeQ y).sub
-      ((Dynamics.hasFDerivAt_coord (2 : Fin 4) y).const_mul (μ * σ))
-    refine h.congr_fderiv ?_
-    ext v
-    simp only [_root_.add_apply, _root_.smul_apply, _root_.sub_apply, Dynamics.coord_apply,
-      smul_eq_mul, hH]
-    ring
-  have hW0 : W m.point = 0 := by simp [hW, Params.planeQ, hx0, hx2, hP]
-  have hy2 : ∀ y : State 4, 0 < σ * y 2 → y 2 ≠ 0 := fun y hy h => by
-    rw [h, mul_zero] at hy
-    exact lt_irrefl _ hy
-  refine Dynamics.Degenerate.unstable_of_cone 2 hσ hρ hμ0 hWc hx2 hW0 ?_ ?_
-    (WithLp.toLp 2 ![-m.p.k m.δ / m.p.C, 0, σ, 0]) ?_ ?_ ?_
-  · intro y _ hy hWy
-    rw [m.p.field_two_eq_planeQ_div (hy2 y hy)]
-    have hq : μ * σ * y 2 ≤ m.p.planeQ y := by simp only [hW] at hWy; linarith
-    have hσy : σ * (m.p.planeQ y / y 2) * (σ * y 2) = m.p.planeQ y := by
-      field_simp [hy2 y hy]
-      linear_combination m.p.planeQ y * hσ2
-    have h1 : μ * (σ * y 2) ≤ σ * (m.p.planeQ y / y 2) * (σ * y 2) := by
-      rw [hσy]; linarith
-    exact le_of_mul_le_mul_right h1 hy
-  · intro y hyx hy hWy
-    rw [(hWd y).fderiv]
-    have hq : m.p.planeQ y = μ * σ * y 2 := by simp only [hW] at hWy; linarith
-    have hf2 : m.p.field y 2 = μ * σ := by
-      rw [m.p.field_two_eq_planeQ_div (hy2 y hy), hq]
-      field_simp [hy2 y hy]
-    have hrate := hball y (by rw [dist_eq_norm]; exact hyx)
-    rw [Real.dist_eq, hGx, sub_zero] at hrate
-    have hrate' := (abs_lt.mp hrate).1
-    have hlie : ((-m.p.k (y 0) / m.p.C) • coord 0 + (H - μ * σ) • coord 2 :
-        State 4 →L[ℝ] ℝ) (m.p.field y) = m.p.planeG y + μ ^ 2 := by
-      simp only [_root_.add_apply, _root_.smul_apply, Dynamics.coord_apply, smul_eq_mul, hf2]
-      rw [Params.field_apply_zero, Params.planeG]
-      have : H * σ = 2 * μ := by rw [mul_comm, hσH, hμ]; ring
-      linear_combination μ * this - μ ^ 2 * hσ2
-    rw [hlie]
-    linarith
-  · simp [hσ2]
-  · rw [(hWd m.point).fderiv]
-    simp only [_root_.add_apply, _root_.smul_apply, Dynamics.coord_apply, smul_eq_mul,
-      Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons,
-      Matrix.head_cons, hx0]
-    have : (H - μ * σ) * σ = |H| / 2 := by
-      rw [sub_mul, mul_assoc, hσ2, mul_comm, hσH, hμ]; ring
-    rw [this]
-    nlinarith [sq_nonneg (-m.p.k m.δ / m.p.C)]
-  · intro s hs
-    obtain ⟨g, hg, hgf⟩ := m.p.exists_contDiff_eq_field_of_sign hσ hs
-    exact ⟨g, hg, fun y _ hy => hgf y hy⟩
+  exact m.p.unstable_of_degenerate (by decide) m.p.field_apply_zero m.p.field_apply_two
+    (fun _ hσ _ hs => m.p.exists_contDiff_eq_field_of_sign hσ hs) (by simp [Model.point])
+    (point_two m hV) (by simpa [Model.point] using hP) hI
 
 /-- **An invariant singular plane freezes the integrator.** With `V* = 0` and a source current
 that does not cross the plane (`I_s/C = 0`, Lean's `x / 0 = 0` reading `V̇ = 0` there), local

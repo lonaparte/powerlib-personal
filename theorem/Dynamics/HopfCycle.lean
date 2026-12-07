@@ -37,8 +37,9 @@ Bifurcation Theory* (3rd ed.), §3.4 (Theorem 3.3) and §5.4; Guckenheimer–Hol
 *Nonlinear Oscillations, Dynamical Systems, and Bifurcations of Vector Fields* (1983), §3.4.
 
 Results.
-* The augmented state: `xpart`, `mpart`, `xin`, `emu` (`z = (x, 0) + μ (0, 1)`,
-  `xin_add_smul`, `ext_iff_parts`), `augField`, `augL`, `augP`, `augι`, `augπ`.
+* The augmented state (`Dynamics.xpart`, `mpart`, `xin`, `emu`, `xin_add_smul`, `ext_iff_parts`,
+  `norm_xin`, `norm_xpart_le`, `norm_emu` of `theorem/Dynamics/Coordinates.lean`): `projM`,
+  `augField`, `augL`, `augP`, `augι`, `augπ`, `norm_xin_add_smul_le`.
 * `expFlow_augL` (the flow of `(x, μ) ↦ (Ax, 0)` is `(x, μ) ↦ (e^{tA}x, μ)`),
   `exists_dichotomy_aug`, `isCommutingProjection_aug`, `isChart_aug`: the parameter axis joins
   the centre, the dichotomy of `A` carries over.
@@ -47,7 +48,8 @@ Results.
   (the mixed second derivative is `B`), `taylor_restrict` (on `(x, 0)` the quadratic and cubic
   Taylor terms are those of `F(·, 0)`), `eq_zero_of_isBigO_quad_cubic` (uniqueness of
   homogeneous parts), `jet_congr`, `l1_congr` (`l₁` depends only on the cubic polynomial).
-* `sliceField`, `sliceM`, `sliceQ`, `sliceC`, `unfoldRem_slice_eq`, `isLittleO_unfoldRem_slice`,
+* `sliceField`, `sliceM`, `sliceQ`, `sliceC` (`CenterManifold.chartQ`, `chartC` in the chart
+  `xin`, `xpart`), `unfoldRem_slice_eq`, `isLittleO_unfoldRem_slice`,
   `exists_lipschitzOnWith_slice`: a field on `(u, μ) ∈ ℝ³` with a cubic expansion gives the
   planar family of `theorem/Dynamics/PlanarHopf.lean`, uniformly in `μ`.
 * `xpart_emu_emu_eq_zero`, `isLittleO_unfoldRem_slice_full`: if moreover the slices are linearly
@@ -57,7 +59,8 @@ Results.
   (second-order Taylor bound from a Lipschitz derivative), `slice_sub_eq`, `slice_linear_bound`:
   for a graph map with strict derivative `0` at `0` containing the equilibria `(0, μ)`, the
   slices of the reduced field satisfy that linear approximation (`Φ` analytic at `0`).
-* `chartQ`, `chartC`, `sliceM_chartQ` (the `μu` term of the reduced field is
+* `sliceM_chartQ` (with `CenterManifold.chartQ`, `chartC`, the reduced data in chart coordinates,
+  `theorem/Dynamics/CenterReductionHopf.lean`: the `μu` term of the reduced field is
   `critπ p ∘ B ∘ critι q`), `l1_slice_eq` (its `l₁` is Kuznetsov's `l₁` of `F(·, 0)`).
 * `reducedSlice_bounded`, `exists_reducedSlice`: the parameter-dependent centre manifold (the
   `C¹` centre manifold of the augmented field containing its small bounded solutions,
@@ -83,75 +86,6 @@ open powerlib.Dynamics.CenterManifold (IsCommutingProjection IsChart taylor3_isB
 section Coordinates
 
 variable {n : ℕ}
-
-/-- The state part `x` of `z = (x, μ) ∈ ℝⁿ⁺¹`. -/
-def xpart : State (n + 1) →L[ℝ] State n :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun z => WithLp.toLp 2 (fun i => z (Fin.castSucc i))
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-
-/-- The parameter part `μ` of `z = (x, μ)`. -/
-def mpart : State (n + 1) →L[ℝ] ℝ := EuclideanSpace.proj (Fin.last n)
-
-/-- The embedding `x ↦ (x, 0)`. -/
-def xin : State n →L[ℝ] State (n + 1) :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun x => WithLp.toLp 2 (fun j => Fin.lastCases (0 : ℝ) (fun i => x i) j)
-      map_add' := fun x y => by
-        ext j; refine Fin.lastCases ?_ (fun i => ?_) j <;> simp
-      map_smul' := fun c x => by
-        ext j; refine Fin.lastCases ?_ (fun i => ?_) j <;> simp }
-
-/-- The parameter direction `(0, 1)`. -/
-def emu : State (n + 1) := EuclideanSpace.single (Fin.last n) 1
-
-@[tmio T, simp, powerlib_foundation] theorem xpart_apply (z : State (n + 1)) (i : Fin n) :
-    xpart z i = z (Fin.castSucc i) := rfl
-
-@[tmio T, powerlib_foundation] theorem mpart_apply (z : State (n + 1)) :
-    mpart z = z (Fin.last n) := rfl
-
-@[tmio T, simp, powerlib_foundation] theorem xin_apply_castSucc (x : State n) (i : Fin n) :
-    xin x (Fin.castSucc i) = x i := by
-  simp [xin]
-
-@[tmio T, simp, powerlib_foundation] theorem xin_apply_last (x : State n) :
-    xin x (Fin.last n) = 0 := by
-  simp [xin]
-
-@[tmio T, simp, powerlib_foundation] theorem emu_apply_castSucc (i : Fin n) :
-    (emu : State (n + 1)) (Fin.castSucc i) = 0 := by
-  simp [emu, Fin.castSucc_ne_last]
-
-@[tmio T, simp, powerlib_foundation] theorem emu_apply_last :
-    (emu : State (n + 1)) (Fin.last n) = 1 := by
-  simp [emu]
-
-@[tmio T, simp, powerlib_foundation] theorem xpart_xin (x : State n) : xpart (xin x) = x := by
-  ext i; simp
-
-@[tmio T, simp, powerlib_foundation] theorem mpart_xin (x : State n) : mpart (xin x) = 0 := by
-  simp [mpart_apply]
-
-@[tmio T, simp, powerlib_foundation] theorem xpart_emu : xpart (emu : State (n + 1)) = 0 := by
-  ext i; simp
-
-@[tmio T, simp, powerlib_foundation] theorem mpart_emu : mpart (emu : State (n + 1)) = 1 := by
-  simp [mpart_apply]
-
-/-- `z = (x, 0) + μ (0, 1)`. -/
-@[tmio T, powerlib_foundation] theorem xin_add_smul (z : State (n + 1)) :
-    xin (xpart z) + mpart z • emu = z := by
-  ext j
-  refine Fin.lastCases ?_ (fun i => ?_) j <;> simp [mpart_apply]
-
-@[tmio T, powerlib_foundation] theorem ext_iff_parts {z w : State (n + 1)} :
-    z = w ↔ xpart z = xpart w ∧ mpart z = mpart w := by
-  constructor
-  · rintro rfl; exact ⟨rfl, rfl⟩
-  · rintro ⟨h1, h2⟩
-    rw [← xin_add_smul z, ← xin_add_smul w, h1, h2]
 
 /-- The parameter projection `z ↦ μ (0, 1)`. -/
 def projM : State (n + 1) →L[ℝ] State (n + 1) := mpart.smulRight emu
@@ -237,19 +171,6 @@ end Flow
 section Norms
 
 variable {n : ℕ}
-
-@[tmio T, powerlib_foundation] theorem norm_xin (x : State n) : ‖xin x‖ = ‖x‖ := by
-  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_castSucc]
-  simp
-
-@[tmio T, powerlib_foundation] theorem norm_xpart_le (z : State (n + 1)) : ‖xpart z‖ ≤ ‖z‖ := by
-  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_castSucc]
-  apply Real.sqrt_le_sqrt
-  simp only [xpart_apply]
-  linarith [sq_nonneg ‖z (Fin.last n)‖]
-
-@[tmio T, powerlib_foundation] theorem norm_emu : ‖(emu : State (n + 1))‖ = 1 := by
-  simp [emu]
 
 @[tmio T, powerlib_foundation] theorem norm_xin_add_smul_le (x : State n) (μ : ℝ) :
     ‖xin x + μ • (emu : State (n + 1))‖ ≤ ‖x‖ + |μ| := by
@@ -535,7 +456,7 @@ end JetCongr
 section Slice
 
 open powerlib.Dynamics.CenterManifold (rotL isBigO_trilin trilin_add_zero trilin_add_one
-  trilin_add_two)
+  trilin_add_two chartQ chartC chartQ_apply chartC_apply)
 open powerlib.Dynamics.PlanarHopf (nhdsW unfoldRem tendsto_nhdsW isBigO_nhdsW_fst)
 
 /-- The planar family `g(μ, u) = x-part of G(u, μ)` of a field `G` on `(u, μ) ∈ ℝ³`. -/
@@ -549,29 +470,25 @@ variable (Q₃ : State (2 + 1) →L[ℝ] State (2 + 1) →L[ℝ] State (2 + 1))
 def sliceM : State 2 →L[ℝ] State 2 :=
   xpart.comp ((Q₃.flip emu).comp xin + (Q₃ emu).comp xin)
 
-/-- The quadratic part at `μ = 0`. -/
-def sliceQ : State 2 →L[ℝ] State 2 →L[ℝ] State 2 :=
-  (ContinuousLinearMap.compL ℝ (State 2) (State (2 + 1)) (State 2) xpart).comp
-    (Q₃.bilinearComp xin xin)
+/-- The quadratic part at `μ = 0`: `Q₃` in the chart `ι = xin`, `π = xpart`. -/
+def sliceQ : State 2 →L[ℝ] State 2 →L[ℝ] State 2 := chartQ xpart Q₃ xin
 
-/-- The cubic part at `μ = 0`. -/
+/-- The cubic part at `μ = 0`: `C₃` in the chart `ι = xin`, `π = xpart`. -/
 def sliceC : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State 2) (State 2) :=
-  xpart.compContinuousMultilinearMap (C₃.compContinuousLinearMap fun _ => xin)
+  chartC xpart 0 0 C₃ xin
 
 @[tmio T, powerlib_foundation] theorem sliceM_apply (u : State 2) :
     sliceM Q₃ u = xpart (Q₃ (xin u) emu + Q₃ emu (xin u)) := by
   simp [sliceM]
 
 @[tmio T, powerlib_foundation] theorem sliceQ_apply (u v : State 2) :
-    sliceQ Q₃ u v = xpart (Q₃ (xin u) (xin v)) := by
-  simp [sliceQ]
+    sliceQ Q₃ u v = xpart (Q₃ (xin u) (xin v)) :=
+  chartQ_apply _ _ _ u v
 
 @[tmio T, powerlib_foundation] theorem sliceC_apply (u : State 2) :
     sliceC C₃ ![u, u, u] = xpart (C₃ ![xin u, xin u, xin u]) := by
-  have e : (fun i => xin ((![u, u, u] : Fin 3 → State 2) i)) = ![xin u, xin u, xin u] := by
-    funext i; fin_cases i <;> rfl
-  simp only [sliceC, ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
-    ContinuousMultilinearMap.compContinuousLinearMap_apply, e]
+  rw [sliceC, chartC_apply]
+  simp
 
 variable {Q₃ C₃} {ω : ℝ} {G : State (2 + 1) → State (2 + 1)}
   {L₃ : State (2 + 1) →L[ℝ] State (2 + 1)}
@@ -1053,44 +970,6 @@ the quadratic and cubic Taylor terms of the augmented field are those of `F₀`,
   exact ⟨h1, h2⟩
 
 end Taylor
-
-/-! ## The reduced data of the augmented field -/
-
-section ChartData
-
-open powerlib.Dynamics.CenterManifold (triQH triQH_apply)
-
-variable {N m : ℕ}
-
-/-- The quadratic part in chart coordinates: `(y, y') ↦ π Q(ι y, ι y')`. -/
-def chartQ (π : State N →L[ℝ] State m) (Q : State N →L[ℝ] State N →L[ℝ] State N)
-    (ι : State m →L[ℝ] State N) : State m →L[ℝ] State m →L[ℝ] State m :=
-  (ContinuousLinearMap.compL ℝ (State m) (State N) (State m) π).comp (Q.bilinearComp ι ι)
-
-/-- The cubic part in chart coordinates:
-`π [Q(ι y, H(ι y', ι y'')) + Q(H(ι y, ι y'), ι y'') + C(ι y, ι y', ι y'')]`. -/
-def chartC (π : State N →L[ℝ] State m) (Q H : State N →L[ℝ] State N →L[ℝ] State N)
-    (C : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State N) (State N))
-    (ι : State m →L[ℝ] State N) : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State m) (State m) :=
-  π.compContinuousMultilinearMap ((triQH Q H + C).compContinuousLinearMap fun _ => ι)
-
-@[tmio T, powerlib_foundation] theorem chartQ_apply (π : State N →L[ℝ] State m)
-    (Q : State N →L[ℝ] State N →L[ℝ] State N) (ι : State m →L[ℝ] State N) (y y' : State m) :
-    chartQ π Q ι y y' = π (Q (ι y) (ι y')) := by
-  simp [chartQ]
-
-@[tmio T, powerlib_foundation] theorem chartC_apply (π : State N →L[ℝ] State m)
-    (Q H : State N →L[ℝ] State N →L[ℝ] State N)
-    (C : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State N) (State N))
-    (ι : State m →L[ℝ] State N) (y : State m) :
-    chartC π Q H C ι ![y, y, y] =
-      π (Q (ι y) (H (ι y) (ι y)) + Q (H (ι y) (ι y)) (ι y) + C ![ι y, ι y, ι y]) := by
-  have e : (fun i => ι ((![y, y, y] : Fin 3 → State m) i)) = ![ι y, ι y, ι y] := by
-    funext i; fin_cases i <;> rfl
-  simp only [chartC, ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
-    ContinuousMultilinearMap.compContinuousLinearMap_apply, e, _root_.add_apply, triQH_apply]
-
-end ChartData
 
 section Identification
 

@@ -1,4 +1,5 @@
 import theorem.Modal.Spectral
+import theorem.SpecialFunctions.AmplitudePhase
 
 /-! # Real form of the modal response of a real state matrix
 
@@ -40,7 +41,8 @@ Results.
   `residue_conj_pair` — the modal residues of real `(C, B)` satisfy `R^{(r')} = conj R^{(r)}`
   (the report's `A_r`, `B_r` of (2-19) are real); `modalWeight_conj_pair` — the same for the
   weight `p_{kr} = v_{kr} (ψ_rᵀ x₀)` of a real initial state.
-* `re_mul_exp` — `Re(p e^{λt}) = |p| e^{Re λ t} cos(Im λ t + arg p)`.
+* `re_mul_exp` — `Re(p e^{λt}) = |p| e^{Re λ t} cos(Im λ t + arg p)` (the polar form
+  `SpecialFunctions.re_mul_exp_mul_I`, scaled by `e^{Re λ t}`).
 * `free_response_real` — every global solution of `ẋ = A x` satisfies
   `x_k(t) = Σ_i |p_{ki}| e^{Re λ_i t} cos(Im λ_i t + arg p_{ki})`, `p_{ki} = v_{ki}(ψ_iᵀ x(0))`.
 * `free_response_pair` — for a simple conjugate pair `r ≠ r'`, the two terms of the modal free
@@ -192,17 +194,20 @@ end ModalBasis
 
 /-! ## Real form of the free response (2-11) -/
 
-/-- `Re(p e^{λt}) = |p| e^{Re λ t} cos(Im λ t + arg p)`. -/
+/-- `Re(p e^{λt}) = |p| e^{Re λ t} cos(Im λ t + arg p)`: the polar form
+`SpecialFunctions.re_mul_exp_mul_I` of the rotation `e^{j Im λ t}`, scaled by `e^{Re λ t}`. -/
 @[tmio T, powerlib_foundation] theorem re_mul_exp (p lam : ℂ) (t : ℝ) :
     (p * Complex.exp (lam * t)).re =
       ‖p‖ * Real.exp (lam.re * t) * Real.cos (lam.im * t + Complex.arg p) := by
-  have hpolar : p * Complex.exp (lam * t) =
-      (‖p‖ : ℂ) * Complex.exp (Complex.arg p * Complex.I + lam * t) := by
-    rw [Complex.exp_add, ← mul_assoc, Complex.norm_mul_exp_arg_mul_I]
-  rw [hpolar, Complex.re_ofReal_mul, Complex.exp_re]
-  simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
-    Complex.ofReal_im, Complex.I_re, Complex.I_im]
-  ring_nf
+  have h : p * Complex.exp (lam * t) = ((Real.exp (lam.re * t) : ℝ) : ℂ) *
+      (p * Complex.exp (((lam.im * t : ℝ) : ℂ) * Complex.I)) := by
+    rw [Complex.ofReal_exp, mul_left_comm, ← Complex.exp_add]
+    congr 2
+    conv_lhs => rw [← Complex.re_add_im lam]
+    push_cast
+    ring
+  rw [h, Complex.re_ofReal_mul, SpecialFunctions.re_mul_exp_mul_I]
+  ring
 
 /-- Exact real form of the modal free response, all modes included: every global solution of
 `ẋ = A x` satisfies `x_k(t) = Σ_i |p_{ki}| e^{Re λ_i t} cos(Im λ_i t + arg p_{ki})` with

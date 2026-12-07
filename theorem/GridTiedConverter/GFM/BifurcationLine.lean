@@ -99,10 +99,8 @@ end Network
 namespace VSM
 
 /-- The tangent `(1, 0, i_s'(δ*))` of the quasi-steady set at the operating point,
-`i_s'(δ) = j E e^{jδ}/(R + jX)`. -/
-def Model.tangent (m : Model) : Fin 4 → ℝ :=
-  ![1, 0, m.g.E * (m.g.X * Real.cos m.δ - m.g.R * Real.sin m.δ) / m.g.absSq,
-    m.g.E * (m.g.X * Real.sin m.δ + m.g.R * Real.cos m.δ) / m.g.absSq]
+`i_s'(δ) = j E e^{jδ}/(R + jX)` (`Network.isRateD`, `Network.isRateQ`). -/
+def Model.tangent (m : Model) : Fin 4 → ℝ := ![1, 0, m.g.isRateD m.δ, m.g.isRateQ m.δ]
 
 /-- The second vector of the Jordan chain, `(0, 1, w_d, w_q)` with the line rows solved for the
 tangent: `|Z|² w_d = −L (R t_d + X t_q)`, `|Z|² w_q = L (X t_d − R t_q)`. -/
@@ -173,16 +171,19 @@ Static evidence on the model, not a connection conclusion. -/
   have habs : m.g.absSq = m.g.R ^ 2 + m.g.X ^ 2 := rfl
   funext i
   fin_cases i
-  · simp [Model.jac, VSM.jacobian, Matrix.mulVec, dotProduct, Fin.sum_univ_four, Model.tangent]
   · simp [Model.jac, VSM.jacobian, Matrix.mulVec, dotProduct, Fin.sum_univ_four, Model.tangent,
-      hreac, hQ, Network.κ]
+      Network.isRateD, Network.isRateQ]
+  · simp [Model.jac, VSM.jacobian, Matrix.mulVec, dotProduct, Fin.sum_univ_four, Model.tangent,
+      Network.isRateD, Network.isRateQ, hreac, hQ, Network.κ]
     field_simp
     linear_combination (-(m.g.E ^ 2 * m.g.X)) * hc
-  · simp [Model.jac, VSM.jacobian, Matrix.mulVec, dotProduct, Fin.sum_univ_four, Model.tangent]
+  · simp [Model.jac, VSM.jacobian, Matrix.mulVec, dotProduct, Fin.sum_univ_four, Model.tangent,
+      Network.isRateD, Network.isRateQ]
     field_simp
     rw [habs]
     ring
-  · simp [Model.jac, VSM.jacobian, Matrix.mulVec, dotProduct, Fin.sum_univ_four, Model.tangent]
+  · simp [Model.jac, VSM.jacobian, Matrix.mulVec, dotProduct, Fin.sum_univ_four, Model.tangent,
+      Network.isRateD, Network.isRateQ]
     field_simp
     rw [habs]
     ring
@@ -225,7 +226,7 @@ Static evidence on the model, not a connection conclusion. -/
   funext i
   fin_cases i
   · simp [Model.jac, VSM.jacobian, Matrix.mulVec, dotProduct, Fin.sum_univ_four, Model.chain,
-      Model.tangent]
+      Model.tangent, Network.isRateD, Network.isRateQ]
   · have e := jac_mulVec_one m m.chain
     have hrow : m.g.E * Real.cos m.δ * m.chain 2 + m.g.E * Real.sin m.δ * m.chain 3 =
         -m.g.Dline := by
@@ -272,8 +273,8 @@ Static evidence on the model, not a connection conclusion. -/
   rw [jac_mulVec_three, div_eq_zero_iff, or_iff_left hL] at h3
   funext i
   fin_cases i
-  · simp [Model.tangent]
-  · simp [Model.tangent, h0]
+  · simp [Model.tangent, Network.isRateD, Network.isRateQ]
+  · simp [Model.tangent, Network.isRateD, Network.isRateQ, h0]
   · show v 2 = v 0 * (m.g.E * (m.g.X * Real.cos m.δ - m.g.R * Real.sin m.δ) / m.g.absSq)
     field_simp
     rw [habs]
@@ -301,7 +302,7 @@ Static evidence on the model, not a connection conclusion. -/
     fin_cases i <;> simp
   · intro h
     have := congrFun h 0
-    simp [Model.tangent] at this
+    simp [Model.tangent, Network.isRateD, Network.isRateQ] at this
 
 /-! ## The unfolding of the Bogdanov–Takens point -/
 

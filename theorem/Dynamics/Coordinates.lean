@@ -39,6 +39,15 @@ Results.
 * Norms and coordinates: `abs_apply_le_norm`, `abs_coord_sub_le`, `norm_le_sum_abs` (unrolled
   with `Fin.sum_univ_two`, `Fin.sum_univ_three`), `sqrt_sq_add_sq_le`, and the projection
   removing one coordinate (`norm_sub_smul_single_le`, `norm_le_norm_sub_smul_single_add`).
+* The augmented state `z = (x, μ) ∈ ℝⁿ⁺¹` (the first `n` coordinates and the last one): `xpart`,
+  `mpart`, `xin` (`x ↦ (x, 0)`), `emu` (`(0, 1)`), with `xpart_apply`, `mpart_apply`,
+  `xin_apply_castSucc`, `xin_apply_last`, `xin_apply`, `emu_apply_castSucc`, `emu_apply_last`,
+  `xpart_xin`, `mpart_xin`, `xpart_emu`, `mpart_emu`, `xin_add_smul` (`z = (x, 0) + μ (0, 1)`),
+  `ext_iff_parts`; `norm_xin` (`xin` is an isometry), `norm_xpart_le`, `norm_emu`; the
+  complement of the first `n` coordinates, `sub_xin_xpart` (`z − (x, 0) = μ (0, 1)`),
+  `norm_sub_xin_xpart` (`= |μ|`), `inner_sub_xin_xpart`, `norm_sub_xin_xpart_le`. The
+  parameter-augmented state of `theorem/Dynamics/HopfCycle.lean` and the coordinate splittings
+  `incl23`/`proj32`, `incl34`, `incl45`/`proj54` are these maps.
 * Curves in `State n`: `fderiv_apply_eq_of_hasDerivAt_line` (a directional derivative is the
   derivative along the line), `hasDerivWithinAt_euclidean_of_coord`,
   `HasDerivWithinAt.euclidean_coord`, `tendsto_euclidean_of_coord` (curves are differentiated,
@@ -269,6 +278,139 @@ coordinates. -/
     mul_nonneg (abs_nonneg a) (abs_nonneg b)]
 
 end Norms
+
+/-! ## The augmented state `(x, μ)` of `ℝⁿ⁺¹` -/
+
+section Augmented
+
+variable {n : ℕ}
+
+/-- The state part `x` of `z = (x, μ) ∈ ℝⁿ⁺¹`: the first `n` coordinates. -/
+def xpart : State (n + 1) →L[ℝ] State n :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun z => WithLp.toLp 2 (fun i => z (Fin.castSucc i))
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+
+/-- The last coordinate `μ` of `z = (x, μ)`. -/
+def mpart : State (n + 1) →L[ℝ] ℝ := EuclideanSpace.proj (Fin.last n)
+
+/-- The embedding `x ↦ (x, 0)`. -/
+def xin : State n →L[ℝ] State (n + 1) :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun x => WithLp.toLp 2 (fun j => Fin.lastCases (0 : ℝ) (fun i => x i) j)
+      map_add' := fun x y => by
+        ext j; refine Fin.lastCases ?_ (fun i => ?_) j <;> simp
+      map_smul' := fun c x => by
+        ext j; refine Fin.lastCases ?_ (fun i => ?_) j <;> simp }
+
+/-- The last direction `(0, 1)`. -/
+def emu : State (n + 1) := EuclideanSpace.single (Fin.last n) 1
+
+/-- The coordinates of `xpart z` are the first `n` coordinates of `z`. -/
+@[tmio T, simp, powerlib_foundation] theorem xpart_apply (z : State (n + 1)) (i : Fin n) :
+    xpart z i = z (Fin.castSucc i) := rfl
+
+/-- `mpart z` is the last coordinate of `z`. -/
+@[tmio T, powerlib_foundation] theorem mpart_apply (z : State (n + 1)) :
+    mpart z = z (Fin.last n) := rfl
+
+/-- The first `n` coordinates of `xin x` are those of `x`. -/
+@[tmio T, simp, powerlib_foundation] theorem xin_apply_castSucc (x : State n) (i : Fin n) :
+    xin x (Fin.castSucc i) = x i := by
+  simp [xin]
+
+/-- The last coordinate of `xin x` is `0`. -/
+@[tmio T, simp, powerlib_foundation] theorem xin_apply_last (x : State n) :
+    xin x (Fin.last n) = 0 := by
+  simp [xin]
+
+/-- `xin` at an arbitrary index: the first `n` coordinates are those of `x`, the last is `0`. -/
+@[tmio T, powerlib_foundation] theorem xin_apply (x : State n) (j : Fin (n + 1)) :
+    xin x j = if h : j.val < n then x ⟨j.val, h⟩ else 0 := by
+  refine Fin.lastCases ?_ (fun i => ?_) j <;> simp
+
+/-- The first `n` coordinates of `emu` vanish. -/
+@[tmio T, simp, powerlib_foundation] theorem emu_apply_castSucc (i : Fin n) :
+    (emu : State (n + 1)) (Fin.castSucc i) = 0 := by
+  simp [emu, Fin.castSucc_ne_last]
+
+/-- The last coordinate of `emu` is `1`. -/
+@[tmio T, simp, powerlib_foundation] theorem emu_apply_last :
+    (emu : State (n + 1)) (Fin.last n) = 1 := by
+  simp [emu]
+
+/-- `xpart ∘ xin = id`. -/
+@[tmio T, simp, powerlib_foundation] theorem xpart_xin (x : State n) : xpart (xin x) = x := by
+  ext i; simp
+
+/-- `mpart ∘ xin = 0`. -/
+@[tmio T, simp, powerlib_foundation] theorem mpart_xin (x : State n) : mpart (xin x) = 0 := by
+  simp [mpart_apply]
+
+/-- `xpart emu = 0`. -/
+@[tmio T, simp, powerlib_foundation] theorem xpart_emu : xpart (emu : State (n + 1)) = 0 := by
+  ext i; simp
+
+/-- `mpart emu = 1`. -/
+@[tmio T, simp, powerlib_foundation] theorem mpart_emu : mpart (emu : State (n + 1)) = 1 := by
+  simp [mpart_apply]
+
+/-- `z = (x, 0) + μ (0, 1)`. -/
+@[tmio T, powerlib_foundation] theorem xin_add_smul (z : State (n + 1)) :
+    xin (xpart z) + mpart z • emu = z := by
+  ext j
+  refine Fin.lastCases ?_ (fun i => ?_) j <;> simp [mpart_apply]
+
+/-- A state of `ℝⁿ⁺¹` is determined by its parts `xpart`, `mpart`. -/
+@[tmio T, powerlib_foundation] theorem ext_iff_parts {z w : State (n + 1)} :
+    z = w ↔ xpart z = xpart w ∧ mpart z = mpart w := by
+  constructor
+  · rintro rfl; exact ⟨rfl, rfl⟩
+  · rintro ⟨h1, h2⟩
+    rw [← xin_add_smul z, ← xin_add_smul w, h1, h2]
+
+/-- `xin` is an isometry. -/
+@[tmio T, powerlib_foundation] theorem norm_xin (x : State n) : ‖xin x‖ = ‖x‖ := by
+  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_castSucc]
+  simp
+
+/-- `xpart` does not increase norms. -/
+@[tmio T, powerlib_foundation] theorem norm_xpart_le (z : State (n + 1)) : ‖xpart z‖ ≤ ‖z‖ := by
+  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_castSucc]
+  apply Real.sqrt_le_sqrt
+  simp only [xpart_apply]
+  linarith [sq_nonneg ‖z (Fin.last n)‖]
+
+/-- `emu` is a unit vector. -/
+@[tmio T, powerlib_foundation] theorem norm_emu : ‖(emu : State (n + 1))‖ = 1 := by
+  simp [emu]
+
+/-- The complement of the first `n` coordinates is the last axis:
+`z − (xpart z, 0) = μ (0, 1)`. -/
+@[tmio T, powerlib_foundation] theorem sub_xin_xpart (z : State (n + 1)) :
+    z - xin (xpart z) = mpart z • emu :=
+  sub_eq_iff_eq_add'.mpr (xin_add_smul z).symm
+
+/-- The complement of the first `n` coordinates has norm `|μ|`. -/
+@[tmio T, powerlib_foundation] theorem norm_sub_xin_xpart (z : State (n + 1)) :
+    ‖z - xin (xpart z)‖ = |mpart z| := by
+  rw [sub_xin_xpart, norm_smul, norm_emu, mul_one, Real.norm_eq_abs]
+
+/-- The inner product of two complements of the first `n` coordinates is `μ μ'`. -/
+@[tmio T, powerlib_foundation] theorem inner_sub_xin_xpart (z w : State (n + 1)) :
+    inner ℝ (z - xin (xpart z)) (w - xin (xpart w)) = mpart z * mpart w := by
+  rw [sub_xin_xpart, sub_xin_xpart, real_inner_smul_left, real_inner_smul_right, emu,
+    EuclideanSpace.inner_single_left]
+  simp
+
+/-- The complement of the first `n` coordinates does not increase norms. -/
+@[tmio T, powerlib_foundation] theorem norm_sub_xin_xpart_le (z : State (n + 1)) :
+    ‖z - xin (xpart z)‖ ≤ ‖z‖ := by
+  rw [norm_sub_xin_xpart, mpart_apply]
+  exact abs_apply_le_norm z _
+
+end Augmented
 
 /-! ## Curves in `State n` -/
 

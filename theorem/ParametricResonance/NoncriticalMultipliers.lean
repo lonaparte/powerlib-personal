@@ -28,7 +28,7 @@ matrix `W (M₁)₂₂ V` (`semisimple_multipliers_of_near`), a defective one of
 Levels:
 * block: `block_multiplier_count`, `block_simple_multiplier`, `block_semisimple_multipliers`;
 * frame `diag(−I, E) Φ_z(T)`: `frame_multiplier_count`, `frame_simple_multiplier`;
-* cores `BlockAveraging.fullN`, `fullN`: `averagingN_multiplier_count`,
+* cores `BlockAveraging.fullN … B 0 ε` (`B = 0` without first-order shift):
   `averagingB_multiplier_count`;
 * the forced-orbit levels of `ForcedOrbitClusterMultiplicity`: `frame_second_multiplier_count`,
   `averagingR2_multiplier_count`, `physicalR2_multiplier_count`, `orbit_multiplier_count`,
@@ -59,13 +59,15 @@ eigenvalue `Semisimple.simple_eigenvalue_first_order`, `Semisimple.semisimple_fi
 `ForcedOrbit.smooth_estimates`.
 
 Results.
+* `simple_of_expansion`, `semisimple_of_expansion` — the simple and semisimple first-order rates
+  near any real matrix `M₀` (complexified; `Semisimple.simple_eigenvalue_first_order`,
+  `Semisimple.semisimple_first_order_count`).
 * `map_frame0`, `rootMultiplicity_frame0`, `block_sub_frame0` — the frame `diag(−I, E)`:
   complexification, root multiplicities away from `−1`, block difference.
 * `rootsIn_frame0`, `multiplier_count_of_near`, `simple_multiplier_of_near`,
   `semisimple_multipliers_of_near`, `norm_fromBlocks_le`.
 * `block_multiplier_count`, `block_simple_multiplier`, `block_semisimple_multipliers`.
-* `frame_multiplier_count`, `frame_simple_multiplier`, `averagingN_multiplier_count`,
-  `averagingB_multiplier_count`.
+* `frame_multiplier_count`, `frame_simple_multiplier`, `averagingB_multiplier_count`.
 * `frame_second_multiplier_count`, `averagingR2_multiplier_count`,
   `physicalR2_multiplier_count`, `orbit_multiplier_count`, `smooth_orbit_multiplier_count`.
 
@@ -84,6 +86,66 @@ open scoped Matrix.Norms.Operator
 open LinearAlgebra.SpectralCount (rootsIn)
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+/-! ## First-order rates near a real matrix -/
+
+section Rates
+
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+@[tmio T, powerlib_foundation] private theorem norm_map_sub (Φ M₀ S₁ : Matrix X X ℝ) (ε : ℝ) :
+    ‖Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) - (ε : ℂ) • S₁.map (algebraMap ℝ ℂ)‖ =
+      ‖Φ - M₀ - ε • S₁‖ := by
+  have e1 : Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) -
+      (ε : ℂ) • S₁.map (algebraMap ℝ ℂ) = (Φ - M₀ - ε • S₁).map (algebraMap ℝ ℂ) := by
+    ext i j; simp
+  rw [e1, LTI.norm_map_algebraMap]
+
+/-- **A simple eigenvalue to first order, real matrices.** Let `e` be a simple eigenvalue of the
+complexified `M₀` (`M₀ r = e r`, `l M₀ = e l`, `l r = 1`). There are `ρ > 0` and `K` such that for
+all small `ε > 0` every real `Φ` with `‖Φ − M₀ − εS₁‖ ≤ Cε²` has exactly one eigenvalue `μ` in
+`B(e, ρ)`, with `|μ − (e + ε l S₁ r)| ≤ Kε²` (`Semisimple.simple_eigenvalue_first_order`). -/
+@[tmio T, powerlib_foundation] theorem simple_of_expansion {M₀ S₁ : Matrix X X ℝ} {e : ℂ}
+    {r l : X → ℂ} (hr : M₀.map (algebraMap ℝ ℂ) *ᵥ r = e • r)
+    (hl : l ᵥ* M₀.map (algebraMap ℝ ℂ) = e • l) (hlr : l ⬝ᵥ r = 1)
+    (hsimple : (M₀.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = 1) {C : ℝ}
+    (hC : 0 ≤ C) :
+    ∃ ρ K : ℝ, 0 < ρ ∧ ∀ᶠ (ε : ℝ) in 𝓝[>] 0, ∀ Φ : Matrix X X ℝ,
+      ‖Φ - M₀ - ε • S₁‖ ≤ C * ε ^ 2 →
+      rootsIn (Φ.map (algebraMap ℝ ℂ)).charpoly (ball e ρ) = 1 ∧
+        ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), μ ∈ ball e ρ →
+          ‖μ - (e + (ε : ℂ) * (l ⬝ᵥ (S₁.map (algebraMap ℝ ℂ) *ᵥ r)))‖ ≤ K * ε ^ 2 := by
+  obtain ⟨ρ, hρ, h⟩ := LinearAlgebra.Semisimple.simple_eigenvalue_first_order hr hl hlr hsimple
+    (S₁.map (algebraMap ℝ ℂ)) hC
+  refine ⟨ρ, (∑ i, ‖l i‖) * (‖r‖ * C + ‖LinearAlgebra.Semisimple.reducedResolvent
+    (M₀.map (algebraMap ℝ ℂ)) e (replicateCol Unit r) (replicateRow Unit l)‖ *
+      ((∑ i, ‖l i‖) + 1) * (‖r‖ + 1) * (‖S₁.map (algebraMap ℝ ℂ)‖ + C) ^ 2), hρ, ?_⟩
+  filter_upwards [h] with ε hε
+  intro Φ hΦ
+  exact hε _ (by rw [norm_map_sub]; exact hΦ)
+
+/-- **A semisimple eigenvalue to first order, real matrices.** Let `e` be a semisimple eigenvalue
+of the complexified `M₀` of multiplicity `m` (`M₀ V = eV`, `W M₀ = eW`, `W V = I`) and let no
+eigenvalue of `W S₁ V` lie on `|ζ − ν| = ρ'`. For all small `ε > 0` every real `Φ` with
+`‖Φ − M₀ − εS₁‖ ≤ Cε²` has in `B(e + εν, ερ')` as many eigenvalues as `W S₁ V` in `B(ν, ρ')`
+(`Semisimple.semisimple_first_order_count`). -/
+@[tmio T, powerlib_foundation] theorem semisimple_of_expansion {m : Type*} [Fintype m]
+    [DecidableEq m] {M₀ S₁ : Matrix X X ℝ} {e : ℂ} {V : Matrix X m ℂ} {W : Matrix m X ℂ}
+    (hEV : M₀.map (algebraMap ℝ ℂ) * V = e • V) (hWE : W * M₀.map (algebraMap ℝ ℂ) = e • W)
+    (hWV : W * V = 1)
+    (hmult : (M₀.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = Fintype.card m) {C : ℝ}
+    (hC : 0 ≤ C) {ν : ℂ} {ρ' : ℝ} (hρ' : 0 < ρ')
+    (hν : ∀ z ∈ sphere ν ρ', z ∉ spectrum ℂ (W * S₁.map (algebraMap ℝ ℂ) * V)) :
+    ∀ᶠ (ε : ℝ) in 𝓝[>] 0, ∀ Φ : Matrix X X ℝ, ‖Φ - M₀ - ε • S₁‖ ≤ C * ε ^ 2 →
+      rootsIn (Φ.map (algebraMap ℝ ℂ)).charpoly (ball (e + ε * ν) (ε * ρ')) =
+        rootsIn (W * S₁.map (algebraMap ℝ ℂ) * V).charpoly (ball ν ρ') := by
+  have h := LinearAlgebra.Semisimple.semisimple_first_order_count hEV hWE hWV hmult
+    (S₁.map (algebraMap ℝ ℂ)) hC hρ' hν
+  filter_upwards [h] with ε hε
+  intro Φ hΦ
+  exact hε _ (by rw [norm_map_sub]; exact hΦ)
+
+end Rates
 
 /-! ## Perturbations of `diag(−I, E)` -/
 
@@ -179,8 +241,8 @@ those of `E`. -/
 `l E = e l`, `l r = 1` (complexified `E`), `e` a simple root of `charpoly E`, `e ≠ −1`. There are
 `ρ > 0` and `K` such that for all small `ε > 0` every real block matrix `Φ` with
 `‖Φ − diag(−I₂, E) − εM₁‖ ≤ Cε²` has exactly one eigenvalue `μ` in `B(e, ρ)`, and
-`|μ − (e + ε l (M₁)₂₂ r)| ≤ Kε²` (`Semisimple.simple_eigenvalue_first_order` for the simple
-eigenvalue `e` of `diag(−I₂, E)`, eigenvectors `(0, r)`, `(0, l)`). -/
+`|μ − (e + ε l (M₁)₂₂ r)| ≤ Kε²` (`simple_of_expansion` for the simple eigenvalue `e` of
+`diag(−I₂, E)`, eigenvectors `(0, r)`, `(0, l)`). -/
 @[tmio T, powerlib_foundation] theorem simple_multiplier_of_near {E : Matrix Y Y ℝ} {e : ℂ}
     {r l : Y → ℂ} (hr : E.map (algebraMap ℝ ℂ) *ᵥ r = e • r)
     (hl : l ᵥ* E.map (algebraMap ℝ ℂ) = e • l) (hlr : l ⬝ᵥ r = 1)
@@ -215,21 +277,11 @@ eigenvalue `e` of `diag(−I₂, E)`, eigenvectors `(0, r)`, `(0, l)`). -/
     rw [← hlr]; simp [hl', hr', dotProduct, Fintype.sum_sum_type]
   have hs0 : (M₀.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = 1 := by
     rw [hM₀, rootMultiplicity_frame0 E he, hsimple]
-  obtain ⟨ρ, hρ, h⟩ := LinearAlgebra.Semisimple.simple_eigenvalue_first_order hr0 hl0 hlr0 hs0
-    (M₁.map (algebraMap ℝ ℂ)) hC
-  refine ⟨ρ, (∑ i, ‖l' i‖) * (‖r'‖ * C + ‖LinearAlgebra.Semisimple.reducedResolvent
-    (M₀.map (algebraMap ℝ ℂ)) e (replicateCol Unit r') (replicateRow Unit l')‖ *
-      (∑ i, ‖l' i‖ + 1) * (‖r'‖ + 1) * (‖M₁.map (algebraMap ℝ ℂ)‖ + C) ^ 2), hρ, ?_⟩
+  obtain ⟨ρ, K, hρ, h⟩ := simple_of_expansion (S₁ := M₁) hr0 hl0 hlr0 hs0 hC
+  refine ⟨ρ, K, hρ, ?_⟩
   filter_upwards [h] with ε hε
   intro Φ hΦ
-  have hΦ' : ‖Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) -
-      (ε : ℂ) • M₁.map (algebraMap ℝ ℂ)‖ ≤ C * ε ^ 2 := by
-    have e1 : Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) -
-        (ε : ℂ) • M₁.map (algebraMap ℝ ℂ) = (Φ - M₀ - ε • M₁).map (algebraMap ℝ ℂ) := by
-      ext i j; simp
-    rw [e1, LTI.norm_map_algebraMap]
-    exact hΦ
-  obtain ⟨hcount, hloc⟩ := hε _ hΦ'
+  obtain ⟨hcount, hloc⟩ := hε Φ hΦ
   have hcoef : l' ⬝ᵥ (M₁.map (algebraMap ℝ ℂ) *ᵥ r') =
       l ⬝ᵥ (M₁.toBlocks₂₂.map (algebraMap ℝ ℂ) *ᵥ r) := by
     simp [hl', hr', dotProduct, Matrix.mulVec, Fintype.sum_sum_type, Matrix.toBlocks₂₂]
@@ -242,8 +294,7 @@ semisimple eigenvalue of the complexified `E` of multiplicity `m` (`E V = e V`, 
 `W V = I`, root multiplicity `m`), and let no eigenvalue of the compressed matrix `W (M₁)₂₂ V`
 lie on the circle `|ζ − ν| = ρ'`. For all small `ε > 0` every real block matrix `Φ` with
 `‖Φ − diag(−I₂, E) − εM₁‖ ≤ Cε²` has in `B(e + εν, ερ')` as many eigenvalues as `W (M₁)₂₂ V` in
-`B(ν, ρ')` (`Semisimple.semisimple_first_order_count` for `diag(−I₂, E)`, with `(0; V)`,
-`(0, W)`). -/
+`B(ν, ρ')` (`semisimple_of_expansion` for `diag(−I₂, E)`, with `(0; V)`, `(0, W)`). -/
 @[tmio T, powerlib_foundation] theorem semisimple_multipliers_of_near {m : Type*} [Fintype m]
     [DecidableEq m] {E : Matrix Y Y ℝ} {e : ℂ} {V : Matrix Y m ℂ} {W : Matrix m Y ℂ}
     (hEV : E.map (algebraMap ℝ ℂ) * V = e • V) (hWE : W * E.map (algebraMap ℝ ℂ) = e • W)
@@ -274,18 +325,10 @@ lie on the circle `|ζ − ν| = ρ'`. For all small `ε > 0` every real block m
       Matrix.fromCols_mul_fromBlocks, Matrix.fromCols_mul_fromRows]
     simp only [Matrix.zero_mul, zero_add, Matrix.mul_zero]
     rfl
-  have h := LinearAlgebra.Semisimple.semisimple_first_order_count hEV' hWE' hWV' hmult'
-    (M₁.map (algebraMap ℝ ℂ)) hC hρ' (by rw [hcomp]; exact hν)
-  filter_upwards [h] with ε hε
-  intro Φ hΦ
-  have hΦ' : ‖Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) -
-      (ε : ℂ) • M₁.map (algebraMap ℝ ℂ)‖ ≤ C * ε ^ 2 := by
-    have e1 : Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ) -
-        (ε : ℂ) • M₁.map (algebraMap ℝ ℂ) = (Φ - M₀ - ε • M₁).map (algebraMap ℝ ℂ) := by
-      ext i j; simp
-    rw [e1, LTI.norm_map_algebraMap]
-    exact hΦ
-  rw [hε _ hΦ', hcomp]
+  have h := semisimple_of_expansion (S₁ := M₁) hEV' hWE' hWV' hmult' hC hρ'
+    (by rw [hcomp]; exact hν)
+  rw [hcomp] at h
+  exact h
 
 @[tmio T, powerlib_foundation] private theorem row_le_nnnorm {p q : Type*} [Fintype p] [Fintype q]
     (X : Matrix p q ℝ) (i : p) : ∑ j, ‖X i j‖₊ ≤ ‖X‖₊ := by
@@ -593,8 +636,9 @@ open BlockAveraging (fullN Fzc expS Psi)
 
 open Classical in
 /-- **Every multiplier of the `n`-state core with a first-order shift is counted.** For
-`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`; no boundary or stability
-condition) and every disc `B(a, ρ)` whose boundary avoids `−1` and `σ(e^{TA_s})`: for all small
+`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`; `B = 0` is the core without
+shift; no boundary or stability condition) and every disc `B(a, ρ)` whose boundary avoids `−1`
+and `σ(e^{TA_s})`: for all small
 `ε > 0` the Floquet multipliers in `B(a, ρ)` are the eigenvalues of `e^{TA_s}` there plus two if
 `−1 ∈ B(a, ρ)`, with multiplicity. -/
 @[tmio T, powerlib_foundation] theorem averagingB_multiplier_count {s d ω : ℝ} (hω : 0 < ω)
@@ -610,26 +654,8 @@ condition) and every disc `B(a, ρ)` whose boundary avoids `−1` and `σ(e^{TA_
   have hT : 0 < 2 * Real.pi / ω := by positivity
   obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
   exact frame_multiplier_count (X := fullN s d ω As A B 0) hT.le
-    (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
-          continuous_const]
-      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
-          Periodic.monodromy, zero_add]) hρ hE h1
-
-open Classical in
-/-- **Every multiplier of the `n`-state 2:1 core is counted**: `averagingB_multiplier_count` for
-`BlockAveraging.fullN s d ω A_s A₁ 0 0 ε` (no first-order shift). -/
-@[tmio T, powerlib_foundation] theorem averagingN_multiplier_count {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) {a : ℂ} {ρ : ℝ} (hρ : 0 < ρ)
-    (hE : ∀ z ∈ sphere a ρ, z ∉ spectrum ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)))
-    (h1 : (-1 : ℂ) ∉ sphere a ρ) :
-    ∀ᶠ (ε : ℝ) in 𝓝[>] 0,
-      rootsIn ((Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-        (algebraMap ℝ ℂ)).charpoly (ball a ρ) =
-      rootsIn ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly (ball a ρ) +
-        if (-1 : ℂ) ∈ ball a ρ then 2 else 0 :=
-  averagingB_multiplier_count hω As A 0 hρ hE h1
+    (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM
+    (fun ε _ _ => BlockAveraging.monodromy_fullB_frame s d hω As A B ε) hρ hE h1
 
 end Frame
 

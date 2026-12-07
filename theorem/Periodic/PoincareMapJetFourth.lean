@@ -128,7 +128,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   rw [dite_eq_left (by norm_num), dite_eq_left (by norm_num), dite_eq_left (by norm_num),
     dite_eq_left (by norm_num)]
   dsimp only [Nat.reduceSub]
-  rw [show lieDeriv f 0 = id from rfl, iteratedFDeriv_id_eq_zero (by norm_num) p, lieDeriv_one_eq]
+  rw [show lieDeriv f 0 = id from rfl, iteratedFDeriv_id_eq_zero (by norm_num) p, lieDeriv_one]
   simp [iteratedFDeriv_two_apply, iteratedFDeriv_one_apply, Fin.prod_univ_succ]
   rw [show ((3 ! : ℕ) : ℝ) = 6 by norm_num [Nat.factorial]]
   module
@@ -145,7 +145,7 @@ for `y = (u, s)`. -/
   rw [sectionSeries_diag]
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add]
   dsimp only [Nat.reduceSub]
-  rw [show lieDeriv f 0 = id from rfl, iteratedFDeriv_id_eq_zero (by norm_num) p, lieDeriv_one_eq]
+  rw [show lieDeriv f 0 = id from rfl, iteratedFDeriv_id_eq_zero (by norm_num) p, lieDeriv_one]
   simp only [_root_.zero_apply, smul_zero, zero_add, iteratedFDeriv_two_apply,
     iteratedFDeriv_one_apply, iteratedFDeriv_zero_apply]
   rw [show ((3 ! : ℕ) : ℝ) = 6 by norm_num [Nat.factorial],

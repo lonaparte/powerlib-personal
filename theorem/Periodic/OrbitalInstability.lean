@@ -1,6 +1,7 @@
 import theorem.Periodic.OrbitalStability
 import theorem.Dynamics.ConverseLinearization
 import theorem.Map.Linearization
+import theorem.SpecialFunctions.Clamp
 
 /-! # Instability of a solution from a Floquet multiplier outside the unit circle
 
@@ -59,7 +60,9 @@ Results.
   and the Grönwall factor (with `Dynamics.gronwallBound_zero_eq_mul`).
 * `clampVec`, `clampField`, `clampVec_of_norm_le`, `norm_clampVec_le`, `norm_clampVec_sub_le`,
   `continuous_clampVec`, `clampField_eq`, `continuous_clampField`, `lipschitz_clampField` — the
-  field clamped to the tube is continuous and globally Lipschitz and equals `G` on the tube.
+  field clamped to the tube is continuous and globally Lipschitz and equals `G` on the tube; the
+  coordinate clamp is `SpecialFunctions.clampSym` and its laws are read from
+  `theorem/SpecialFunctions/Clamp.lean`.
 * `unstable_of_floquet` — a Floquet multiplier `|μ| > 1` of the linearization makes the periodic
   (or any) solution `x_*` unstable from every initial time.
 * `Map.unstable_of_eigenvalue` — the same certificate for maps: a map on `ℝⁿ` differentiable at a
@@ -348,41 +351,36 @@ section Clamp
 
 variable {X : Type*} [Fintype X]
 
-/-- Coordinatewise clamp to `[−ρ, ρ]`, the identity on the sup-norm ball of radius `ρ`. -/
-def clampVec (ρ : ℝ) (e : X → ℝ) : X → ℝ := fun i => max (-ρ) (min ρ (e i))
+/-- Coordinatewise clamp to `[−ρ, ρ]` (`SpecialFunctions.clampSym` in every coordinate), the
+identity on the sup-norm ball of radius `ρ`. -/
+def clampVec (ρ : ℝ) (e : X → ℝ) : X → ℝ := fun i => SpecialFunctions.clampSym ρ (e i)
 
+/-- The clamp is the identity on the sup-norm ball of radius `ρ`. -/
 @[tmio T, powerlib_foundation] theorem clampVec_of_norm_le {ρ : ℝ} {e : X → ℝ} (he : ‖e‖ ≤ ρ) :
-    clampVec ρ e = e := by
-  funext i
-  have hi : |e i| ≤ ρ := by
+    clampVec ρ e = e :=
+  funext fun i => SpecialFunctions.clampSym_of_abs_le <| by
     rw [← Real.norm_eq_abs]; exact (norm_le_pi_norm e i).trans he
-  rw [abs_le] at hi
-  simp only [clampVec, min_eq_right hi.2, max_eq_right hi.1]
 
+/-- The clamped vector lies in the sup-norm ball of radius `ρ ≥ 0`. -/
 @[tmio T, powerlib_foundation] theorem norm_clampVec_le {ρ : ℝ} (hρ : 0 ≤ ρ) (e : X → ℝ) :
-    ‖clampVec ρ e‖ ≤ ρ := by
-  refine (pi_norm_le_iff_of_nonneg hρ).2 fun i => ?_
-  rw [Real.norm_eq_abs, abs_le]
-  exact ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
+    ‖clampVec ρ e‖ ≤ ρ :=
+  (pi_norm_le_iff_of_nonneg hρ).2 fun i => by
+    rw [Real.norm_eq_abs]
+    exact (SpecialFunctions.abs_clampSym_le ρ (e i)).trans_eq (abs_of_nonneg hρ)
 
+/-- The clamp is `1`-Lipschitz in the sup norm. -/
 @[tmio T, powerlib_foundation] theorem norm_clampVec_sub_le (ρ : ℝ) (e e' : X → ℝ) :
-    ‖clampVec ρ e - clampVec ρ e'‖ ≤ ‖e - e'‖ := by
-  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_
-  rw [Real.norm_eq_abs]
-  simp only [Pi.sub_apply, clampVec]
-  have h1 := abs_max_sub_max_le_max (-ρ) (min ρ (e i)) (-ρ) (min ρ (e' i))
-  have h2 := abs_min_sub_min_le_max ρ (e i) ρ (e' i)
-  simp only [sub_self, abs_zero] at h1 h2
-  replace h1 := h1.trans (max_le (abs_nonneg _) le_rfl)
-  replace h2 := h2.trans (max_le (abs_nonneg _) le_rfl)
-  have h3 : |e i - e' i| ≤ ‖e - e'‖ := by
-    rw [← Real.norm_eq_abs]; exact norm_le_pi_norm (e - e') i
-  linarith
+    ‖clampVec ρ e - clampVec ρ e'‖ ≤ ‖e - e'‖ :=
+  (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => by
+    rw [Real.norm_eq_abs]
+    exact (SpecialFunctions.abs_clampSym_sub_le ρ (e i) (e' i)).trans
+      (by rw [← Real.norm_eq_abs]; exact norm_le_pi_norm (e - e') i)
 
 omit [Fintype X] in
+/-- The clamp is continuous. -/
 @[tmio T, powerlib_foundation] theorem continuous_clampVec (ρ : ℝ) :
     Continuous (clampVec (X := X) ρ) :=
-  continuous_pi fun i => continuous_const.max (continuous_const.min (continuous_apply i))
+  continuous_pi fun i => (SpecialFunctions.continuous_clampSym ρ).comp (continuous_apply i)
 
 /-- The field `G` read through the clamp around the solution `x_*`: equal to `G` on the tube
 `‖x − x_*(t)‖ ≤ ρ`, globally Lipschitz when `G` is Lipschitz on the tube. -/

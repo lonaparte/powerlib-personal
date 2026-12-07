@@ -70,7 +70,7 @@ Results.
   `kaiserShape_le_one`, `kaiserShape_strictAntiOn`, `kaiserShape_antitoneOn`,
   `kaiserShape_rect`, `kaiser_symm`, `kaiser_pos`, `kaiser_le_one`, `kaiser_center`,
   `kaiser_lt_of_lt_left`, `kaiser_lt_of_lt_right` (`β ≠ 0`), `kaiser_le_of_le_left`,
-  `kaiser_le_of_le_right` (any `β`), `kaiser_conj`; leakage: `kaiser_variation` (total
+  `kaiser_le_of_le_right` (any `β`); leakage: `kaiser_variation` (total
   variation `2 − 2w[0]` for length `2M + 1`), `norm_winTF_kaiser_le`
   (`|W(ν)| ≤ (2 − 1/I₀(β))/|sin(ν/2)|`, independent of `N`), `one_div_le_kaiser`,
   `norm_winTF_kaiser_zero` (main lobe `|W(0)| ≥ N/I₀(β)`), `norm_wcsd_kaiser_le` (the
@@ -773,10 +773,5 @@ transform satisfies `|W(ν)| ≤ (2 − 1/I₀(β)) / |sin(ν/2)|`, independentl
     norm_winTF_neg (fun k => Complex.conj_ofReal _)]
   gcongr
   exact norm_winTF_kaiser_le β hM hs
-
-/-- The Kaiser window is real, so `|W(−ν)| = |W(ν)|` applies (`norm_winTF_neg`). -/
-@[tmio T, powerlib_foundation] theorem kaiser_conj (β : ℝ) (N k : ℕ) :
-    (starRingEnd ℂ) ((kaiser β N k : ℝ) : ℂ) = ((kaiser β N k : ℝ) : ℂ) :=
-  Complex.conj_ofReal _
 
 end powerlib.Signal.Window

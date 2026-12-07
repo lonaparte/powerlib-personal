@@ -42,8 +42,8 @@ Results.
   `IsChart` / `chartField` (linear coordinates `ι : F → E`, `π : E → F` of `range P`,
   `π ι = 1`, `ι π = P`, and the reduced field read in them), `IsOrder`, `IsLittleOrder`
   (`O(‖u‖^q)`, `o(‖u‖^q)` on `range P`), `HasQuadraticPart` (`h(u) = H(u, u) + O(‖u‖³)`).
-* Algebra of the splitting: `IsCommutingProjection.proj_compl`, `compl_proj`,
-  `proj_apply_compl`; `IsGraphMap.lift_mem_graph`, `proj_lift`, `eq_lift_of_mem_graph`,
+* Algebra of the splitting: `IsCommutingProjection.proj_compl`, `compl_proj`;
+  `IsGraphMap.lift_mem_graph`, `proj_lift`, `eq_lift_of_mem_graph`,
   `norm_lift_le` (`‖u + h u‖ ≤ (1 + K)‖u‖` for a `K`-Lipschitz `h`), `reducedField_zero`;
   `fullField_lift`: on the graph the full field splits as `g(u) + normalField(u)`.
 * Coordinates: `IsChart.idem`, `IsChart.proj_ι`, `IsChart.π_proj`, `IsChart.ι_chartField`
@@ -154,11 +154,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 @[tmio T, powerlib_foundation] theorem IsCommutingProjection.compl_proj
     (hP : IsCommutingProjection A P) (x : E) : (1 - P) (P x) = 0 := by
   simp [hP.idem]
-
-/-- `PA(1 − P) = 0`. -/
-@[tmio T, powerlib_foundation] theorem IsCommutingProjection.proj_apply_compl
-    (hP : IsCommutingProjection A P) (x : E) : P (A ((1 - P) x)) = 0 := by
-  rw [← hP.comm, hP.proj_compl, map_zero]
 
 @[tmio T, powerlib_foundation] theorem IsGraphMap.proj_lift (hh : IsGraphMap P h)
     {u : E} (hu : P u = u) : P (u + h u) = u := by

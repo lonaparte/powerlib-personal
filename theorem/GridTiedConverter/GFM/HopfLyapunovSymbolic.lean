@@ -61,7 +61,7 @@ Results.
   (every critical pair of every physical boundary model: `sign ℓ₁ = −sign 𝔅(D/M, R/L, ω₀)`).
 * **The Bautin set `{𝔅 = 0}` exactly** (section docstring): `bautinForm_eq_coeffs`,
   `bautinPolyY` (the quartic in `ω₀²`), `bautinPolyY_countP_pos_le` (Descartes: at most two
-  positive roots when `bautinHigh < 0`), `bautinForm_homogeneous`, and the description in
+  positive roots when `bautinHigh < 0`), and the description in
   `ω₀ > 0` for fixed `d, σ > 0`: `bautinSet_eq_empty` (`bautinLow ≥ 0`, i.e. `d ≥ x₀σ`),
   `bautinSet_eq_singleton` (`bautinLow < 0 ≤ bautinHigh`: one point `ω_low ∈ (0, σ)`),
   `bautinSet_eq_pair` (`bautinHigh < 0`, i.e. `d < x₄σ`: two points `ω_low ∈ (0, σ)`,
@@ -471,7 +471,8 @@ boundary with `𝔅(D/M, R/L, ω₀) < 0` is unstable (the instance `V = E` of
 
 /-! ## The Bautin set `{𝔅 = 0}`
 
-`𝔅` is homogeneous of degree 11 in `(d, σ, ω₀)` (`bautinForm_homogeneous`) and even in `ω₀`: in
+`𝔅` is homogeneous of degree 11 in `(d, σ, ω₀)` and even in `ω₀` (`bautinForm_eq_coeffs`: the
+coefficient of `ω₀^(2k)` is homogeneous of degree `11 − 2k` in `(d, σ)`): in
 the ratios `x = d/σ` and `y = (ω₀/σ)² = (X/R)²` (`X = ω₀ L`) it is `σ¹¹ p(x, y)` with `p` quartic
 in `y` (`bautinForm_eq_coeffs`, `bautinPolyY`): the coefficient of `y⁴` is `9x³ + 5x² + 4x − 10`
 (`bautinHigh`, one positive root `x₄ ∈ (3/4, 4/5)`), those of `y²` and `y` are positive
@@ -794,14 +795,6 @@ the model. -/
   have : 0 ≤ 4 * d ^ 5 + 20 * d ^ 4 * σ + 87 * d ^ 3 * σ ^ 2 + 66 * d ^ 2 * σ ^ 3 := by
     positivity
   nlinarith [pow_pos hσ 5]
-
-/-- The Bautin form is homogeneous of degree 11: `𝔅(td, tσ, tω₀) = t¹¹ 𝔅(d, σ, ω₀)`, so its zero set
-is a cone over its trace at `σ = 1` (the ratios `x = d/σ`, `y = (ω₀/σ)²`). Static evidence on the
-model. -/
-@[tmio M, powerlib_domain] theorem bautinForm_homogeneous (t d σ w : ℝ) :
-    bautinForm (t * d) (t * σ) (t * w) = t ^ 11 * bautinForm d σ w := by
-  unfold bautinForm
-  ring
 
 /-- **No Bautin point when `bautinLow ≥ 0`** (`d ≥ x₀ σ`): the zero set in `ω₀ > 0` is empty.
 Static evidence on the model. -/

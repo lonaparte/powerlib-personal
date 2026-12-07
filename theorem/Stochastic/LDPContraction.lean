@@ -23,8 +23,8 @@ Results.
 * `IsLDP`, `IsGoodRate` (compact sublevel sets at every finite level), `pushRate`
   (`I_F(y) = inf {I(x) : F x = y}`); `isLDP_dirac` (the point-mass instance, from
   `dirac_satisfiesLDP`); `IsLDP.congr` (only the eventual family matters);
-  `mul_log_le_of_le_exp`, `le_mul_log_of_exp_le`, `le_exp_of_mul_log_le`, `exp_le_of_le_mul_log`
-  (`ε log p ≤ y ⇔ p ≤ e^{y/ε}` and `y ≤ ε log p ⇔ e^{y/ε} ≤ p` for `ε > 0`).
+  `mul_log_le_iff_le_exp`, `le_mul_log_iff_exp_le` (`ε log p ≤ y ⇔ p ≤ e^{y/ε}` and
+  `y ≤ ε log p ⇔ e^{y/ε} ≤ p` for `ε > 0`).
 * `pushRate_le`, `pushRate_eq_of_leftInverse` (with a left inverse `G`, `I_F(y) = I(G y)` on the
   range of `F` and `∞` off it).
 * `isGoodRate_pushRate`, `lowerSemicontinuous_pushRate`: a good lower semicontinuous rate is
@@ -113,67 +113,58 @@ def pushRate (F : X → Y) (I : X → ℝ≥0∞) (y : Y) : ℝ≥0∞ := ⨅ (x
 
 /-! ## Bounds on probabilities and bounds on `ε log P` -/
 
-/-- `p ≤ e^{y/ε}` gives `ε log p ≤ y` (`ε > 0`). -/
-@[tmio T, powerlib_foundation] theorem mul_log_le_of_le_exp {ε y : ℝ} (hε : 0 < ε)
-    {p : ℝ≥0∞} (h : p ≤ ENNReal.ofReal (Real.exp (y / ε))) :
-    (ε : EReal) * ENNReal.log p ≤ y := by
+/-- `ε log p ≤ y ⇔ p ≤ e^{y/ε}` (`ε > 0`). -/
+@[tmio T, powerlib_foundation] theorem mul_log_le_iff_le_exp {ε y : ℝ} (hε : 0 < ε)
+    {p : ℝ≥0∞} : (ε : EReal) * ENNReal.log p ≤ y ↔ p ≤ ENNReal.ofReal (Real.exp (y / ε)) := by
   have hε' : (0 : EReal) ≤ ε := by exact_mod_cast hε.le
-  calc (ε : EReal) * ENNReal.log p ≤ (ε : EReal) * ((y / ε : ℝ) : EReal) := by
-        refine mul_le_mul_of_nonneg_left ?_ hε'
-        refine (ENNReal.log_le_log h).trans_eq ?_
-        rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp]
-    _ = y := by
-        rw [← EReal.coe_mul]
-        congr 1
-        field_simp
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rcases eq_or_ne p 0 with rfl | h0
+    · exact zero_le
+    rcases eq_or_ne p ⊤ with rfl | htop
+    · rw [ENNReal.log_top, EReal.mul_top_of_pos (by exact_mod_cast hε)] at h
+      exact absurd h (by simp)
+    rw [ENNReal.log_pos_real h0 htop, ← EReal.coe_mul, EReal.coe_le_coe_iff] at h
+    rw [← ENNReal.ofReal_toReal htop]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [← Real.exp_log (ENNReal.toReal_pos h0 htop)]
+    refine Real.exp_le_exp.mpr ?_
+    rw [le_div_iff₀ hε]
+    linarith
+  · calc (ε : EReal) * ENNReal.log p ≤ (ε : EReal) * ((y / ε : ℝ) : EReal) := by
+          refine mul_le_mul_of_nonneg_left ?_ hε'
+          refine (ENNReal.log_le_log h).trans_eq ?_
+          rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp]
+      _ = y := by
+          rw [← EReal.coe_mul]
+          congr 1
+          field_simp
 
-/-- `e^{y/ε} ≤ p` gives `y ≤ ε log p` (`ε > 0`). -/
-@[tmio T, powerlib_foundation] theorem le_mul_log_of_exp_le {ε y : ℝ} (hε : 0 < ε)
-    {p : ℝ≥0∞} (h : ENNReal.ofReal (Real.exp (y / ε)) ≤ p) :
-    (y : EReal) ≤ (ε : EReal) * ENNReal.log p := by
+/-- `y ≤ ε log p ⇔ e^{y/ε} ≤ p` (`ε > 0`). -/
+@[tmio T, powerlib_foundation] theorem le_mul_log_iff_exp_le {ε y : ℝ} (hε : 0 < ε)
+    {p : ℝ≥0∞} :
+    (y : EReal) ≤ (ε : EReal) * ENNReal.log p ↔ ENNReal.ofReal (Real.exp (y / ε)) ≤ p := by
   have hε' : (0 : EReal) ≤ ε := by exact_mod_cast hε.le
-  calc (y : EReal) = (ε : EReal) * ((y / ε : ℝ) : EReal) := by
-        rw [← EReal.coe_mul]
-        congr 1
-        field_simp
-    _ ≤ (ε : EReal) * ENNReal.log p := by
-        refine mul_le_mul_of_nonneg_left ?_ hε'
-        refine le_trans (le_of_eq ?_) (ENNReal.log_le_log h)
-        rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp]
-
-/-- Converse: `ε log p ≤ y` gives `p ≤ e^{y/ε}` (`ε > 0`). -/
-@[tmio T, powerlib_foundation] theorem le_exp_of_mul_log_le {ε y : ℝ} (hε : 0 < ε)
-    {p : ℝ≥0∞} (h : (ε : EReal) * ENNReal.log p ≤ y) :
-    p ≤ ENNReal.ofReal (Real.exp (y / ε)) := by
-  rcases eq_or_ne p 0 with rfl | h0
-  · exact zero_le
-  rcases eq_or_ne p ⊤ with rfl | htop
-  · rw [ENNReal.log_top, EReal.mul_top_of_pos (by exact_mod_cast hε)] at h
-    exact absurd h (by simp)
-  rw [ENNReal.log_pos_real h0 htop, ← EReal.coe_mul, EReal.coe_le_coe_iff] at h
-  rw [← ENNReal.ofReal_toReal htop]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [← Real.exp_log (ENNReal.toReal_pos h0 htop)]
-  refine Real.exp_le_exp.mpr ?_
-  rw [le_div_iff₀ hε]
-  linarith
-
-/-- Converse: `y ≤ ε log p` gives `e^{y/ε} ≤ p` (`ε > 0`). -/
-@[tmio T, powerlib_foundation] theorem exp_le_of_le_mul_log {ε y : ℝ} (hε : 0 < ε)
-    {p : ℝ≥0∞} (h : (y : EReal) ≤ (ε : EReal) * ENNReal.log p) :
-    ENNReal.ofReal (Real.exp (y / ε)) ≤ p := by
-  rcases eq_or_ne p 0 with rfl | h0
-  · rw [ENNReal.log_zero, EReal.mul_bot_of_pos (by exact_mod_cast hε)] at h
-    exact absurd h (by simp)
-  rcases eq_or_ne p ⊤ with rfl | htop
-  · exact le_top
-  rw [ENNReal.log_pos_real h0 htop, ← EReal.coe_mul, EReal.coe_le_coe_iff] at h
-  rw [← ENNReal.ofReal_toReal htop]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [← Real.exp_log (ENNReal.toReal_pos h0 htop)]
-  refine Real.exp_le_exp.mpr ?_
-  rw [div_le_iff₀ hε]
-  linarith
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rcases eq_or_ne p 0 with rfl | h0
+    · rw [ENNReal.log_zero, EReal.mul_bot_of_pos (by exact_mod_cast hε)] at h
+      exact absurd h (by simp)
+    rcases eq_or_ne p ⊤ with rfl | htop
+    · exact le_top
+    rw [ENNReal.log_pos_real h0 htop, ← EReal.coe_mul, EReal.coe_le_coe_iff] at h
+    rw [← ENNReal.ofReal_toReal htop]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [← Real.exp_log (ENNReal.toReal_pos h0 htop)]
+    refine Real.exp_le_exp.mpr ?_
+    rw [div_le_iff₀ hε]
+    linarith
+  · calc (y : EReal) = (ε : EReal) * ((y / ε : ℝ) : EReal) := by
+          rw [← EReal.coe_mul]
+          congr 1
+          field_simp
+      _ ≤ (ε : EReal) * ENNReal.log p := by
+          refine mul_le_mul_of_nonneg_left ?_ hε'
+          refine le_trans (le_of_eq ?_) (ENNReal.log_le_log h)
+          rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp]
 
 /-! ## Transport of the bounds -/
 

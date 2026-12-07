@@ -1,4 +1,5 @@
 import theorem.WPT.Compensation
+import theorem.SpecialFunctions.ComplexRectangular
 
 /-! # Bifurcation of the zero-phase-angle frequencies of the series–series link
 
@@ -28,7 +29,8 @@ Model boundary.
 Source: the bifurcation of the zero-phase-angle frequencies of loosely coupled inductive power
 transfer (Wang, Covic and Stielau, *IEEE Trans. Ind. Electron.* 51 (2004) 148–157); frequency
 splitting and the critical coupling of two resonant coils (Hui, Zhong and Lee, *IEEE Trans. Power
-Electron.* 29 (2014) 4500–4511); the input impedance of `theorem/Passive/Coupled.lean`.
+Electron.* 29 (2014) 4500–4511); the input impedance of `theorem/Passive/Coupled.lean`; the
+imaginary part of `a/(x + y j)` of `theorem/SpecialFunctions/ComplexRectangular.lean`.
 
 Results.
 * `inputImpedance_im` (every coupled pair: `Im Z_in(jω) = X₁ − (ωM)² X₂/((R₂ + R_L)² + X₂²)`).
@@ -58,9 +60,9 @@ open Complex
     Passive.SeriesRLC.impedance_jω]
   rw [show ((w.secondary.R : ℂ) + (w.secondary.reactance ω : ℂ) * I + (RL : ℂ)) =
       (((w.secondary.R + RL : ℝ) : ℂ) + (w.secondary.reactance ω : ℂ) * I) by push_cast; ring]
+  rw [← Complex.ofReal_pow, Complex.add_im, SpecialFunctions.im_ofReal_div_ofReal_add_ofReal_mul_I]
   simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.I_re,
-    Complex.I_im, Complex.div_im, Complex.add_re, Complex.mul_re, Complex.normSq_apply,
-    ← Complex.ofReal_pow]
+    Complex.I_im]
   ring
 
 /-- The reactance numerator `N(ω) = ((R₂ + R_L)² ω² + P₂²) P₁ − ω⁴ M² P₂` of the pair tuned at

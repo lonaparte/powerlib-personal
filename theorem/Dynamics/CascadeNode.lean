@@ -53,9 +53,20 @@ Results.
 * **Invariant slice.** `lyapunovStable_of_invariantSlice`: if `g (ι u + c) = ι (h u)` (`ι` an
   isometry), Lyapunov stability of `ι u₀ + c` for `g` passes to `u₀` for `h` (solutions of `h`
   carried into the slice solve `g`).
+* Relation to `theorem/Dynamics/Degenerate/RelaxedExtension.lean`: its relaxed extension
+  `g(y) = ι h(π y) − (y − ι π y)` is the cascade with the node `Q g(y) = −Q y` (`c = 1`, `L = 0`
+  in `hnode`); the directions `⇐` of `Degenerate.lyapunovStable_relaxed_iff` and
+  `Degenerate.localAsymptoticStable_relaxed_iff` are instances of `lyapunovStable_cascade` and
+  `localAsymptoticStable_cascade`, and the direction `⇒` of the first is an instance of
+  `lyapunovStable_of_invariantSlice` (`c = 0`). They are kept there as self-contained `iff`
+  statements, proved directly from the explicit solution `e^{−t}` of the complement and together
+  with the exponential case `Degenerate.locallyExponentiallyStable_relaxed_iff`.
 * `incl34` (`incl34_apply`, `norm_incl34`); `incl45`, `proj54` with `proj54_incl45`,
   `norm_incl45`, `norm_proj54_le`, `norm_sub_incl45_proj54_le`, and the node of `ℝ⁵` read as its
   fifth coordinate: `sub_incl45_proj54`, `norm_sub_incl45_proj54`, `inner_sub_incl45_proj54`.
+  These are `Dynamics.xin`, `xpart` of `theorem/Dynamics/Coordinates.lean` in dimensions `3, 4`
+  and the instances of its laws `xin_apply`, `norm_xin`, `xpart_xin`, `norm_xpart_le`,
+  `sub_xin_xpart`, `norm_sub_xin_xpart`, `inner_sub_xin_xpart`, `norm_sub_xin_xpart_le`.
 -/
 
 noncomputable section
@@ -485,7 +496,7 @@ and every solution segment of the drive from `y₀` is its projection. -/
   set R := R₀ / 2 with hR
   have hR : 0 < R := by positivity
   have hRV : closedBall (π x) R ⊆ V := (closedBall_subset_ball (by linarith)).trans hRV₀
-  obtain ⟨δf, hδf, hfwd⟩ := exists_forward_of_lyapunovStable hg hsg
+  obtain ⟨δf, hδf, hfwd⟩ := exists_forward_of_lyapunovStable hg hsg one_pos
   set r := min (min R₁ R) σ / 2 with hr
   have hr0 : 0 < r := by positivity
   have hrR₁ : r < R₁ := by
@@ -503,7 +514,7 @@ and every solution segment of the drive from `y₀` is its projection. -/
   refine ⟨min (min δg δf) r, by positivity, fun t₀ y₀ hy₀ => ?_⟩
   set z₀ := x + ι (y₀ - π x) with hz₀
   have hz₀x : ‖z₀ - x‖ = ‖y₀ - π x‖ := by rw [hz₀, add_sub_cancel_left, hι]
-  obtain ⟨φ, hφ0, hφ, -⟩ := hfwd z₀ (by
+  obtain ⟨φ, hφ0, hφ, -⟩ := hfwd 0 z₀ (by
     rw [hz₀x]; exact hy₀.trans_le ((min_le_left _ _).trans (min_le_right _ _)))
   have hφs := isIntegralCurveOn_shift_zero hφ t₀
   have hstay : ∀ t, t₀ ≤ t → ‖φ (t - t₀) - x‖ < r := fun t ht =>
@@ -607,78 +618,56 @@ the solutions of `h` carried into the slice are solutions of `g`: Lyapunov stabi
 
 /-! ## The first three coordinates of `ℝ⁴` -/
 
-/-- The inclusion `(a, b, c) ↦ (a, b, c, 0)`. -/
-def incl34 : State 3 →L[ℝ] State 4 :=
-  (coord 0).smulRight (EuclideanSpace.single (0 : Fin 4) (1 : ℝ)) +
-    (coord 1).smulRight (EuclideanSpace.single (1 : Fin 4) (1 : ℝ)) +
-    (coord 2).smulRight (EuclideanSpace.single (2 : Fin 4) (1 : ℝ))
+/-- The inclusion `(a, b, c) ↦ (a, b, c, 0)`: `xin` of `ℝ³`. -/
+abbrev incl34 : State 3 →L[ℝ] State 4 := xin
 
 @[tmio T, simp, powerlib_foundation] theorem incl34_apply (u : State 3) (i : Fin 4) :
-    incl34 u i = if h : i.val < 3 then u ⟨i.val, h⟩ else 0 := by
-  fin_cases i <;> simp [incl34]
+    incl34 u i = if h : i.val < 3 then u ⟨i.val, h⟩ else 0 :=
+  xin_apply u i
 
-@[tmio T, powerlib_foundation] theorem norm_incl34 (u : State 3) : ‖incl34 u‖ = ‖u‖ := by
-  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_four, Fin.sum_univ_three]
-  simp
+@[tmio T, powerlib_foundation] theorem norm_incl34 (u : State 3) : ‖incl34 u‖ = ‖u‖ :=
+  norm_xin u
 
 /-! ## The first four coordinates of `ℝ⁵` -/
 
-/-- The inclusion `(a, b, c, d) ↦ (a, b, c, d, 0)`. -/
-def incl45 : State 4 →L[ℝ] State 5 :=
-  (coord 0).smulRight (EuclideanSpace.single (0 : Fin 5) (1 : ℝ)) +
-    (coord 1).smulRight (EuclideanSpace.single (1 : Fin 5) (1 : ℝ)) +
-    (coord 2).smulRight (EuclideanSpace.single (2 : Fin 5) (1 : ℝ)) +
-    (coord 3).smulRight (EuclideanSpace.single (3 : Fin 5) (1 : ℝ))
+/-- The inclusion `(a, b, c, d) ↦ (a, b, c, d, 0)`: `xin` of `ℝ⁴`. -/
+abbrev incl45 : State 4 →L[ℝ] State 5 := xin
 
-/-- The projection `(a, b, c, d, e) ↦ (a, b, c, d)`. -/
-def proj54 : State 5 →L[ℝ] State 4 :=
-  (coord 0).smulRight (EuclideanSpace.single (0 : Fin 4) (1 : ℝ)) +
-    (coord 1).smulRight (EuclideanSpace.single (1 : Fin 4) (1 : ℝ)) +
-    (coord 2).smulRight (EuclideanSpace.single (2 : Fin 4) (1 : ℝ)) +
-    (coord 3).smulRight (EuclideanSpace.single (3 : Fin 4) (1 : ℝ))
+/-- The projection `(a, b, c, d, e) ↦ (a, b, c, d)`: `xpart` of `ℝ⁵`. -/
+abbrev proj54 : State 5 →L[ℝ] State 4 := xpart
 
 @[tmio T, simp, powerlib_foundation] theorem incl45_apply (u : State 4) (i : Fin 5) :
-    incl45 u i = if h : i.val < 4 then u ⟨i.val, h⟩ else 0 := by
-  fin_cases i <;> simp [incl45]
+    incl45 u i = if h : i.val < 4 then u ⟨i.val, h⟩ else 0 :=
+  xin_apply u i
 
 @[tmio T, simp, powerlib_foundation] theorem proj54_apply (y : State 5) (i : Fin 4) :
-    proj54 y i = y (Fin.castSucc i) := by
-  fin_cases i <;> simp [proj54]
+    proj54 y i = y (Fin.castSucc i) :=
+  xpart_apply y i
 
-@[tmio T, powerlib_foundation] theorem proj54_incl45 (u : State 4) : proj54 (incl45 u) = u := by
-  ext i
-  fin_cases i <;> simp
+@[tmio T, powerlib_foundation] theorem proj54_incl45 (u : State 4) : proj54 (incl45 u) = u :=
+  xpart_xin u
 
-@[tmio T, powerlib_foundation] theorem norm_incl45 (u : State 4) : ‖incl45 u‖ = ‖u‖ := by
-  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_five, Fin.sum_univ_four]
-  simp
+@[tmio T, powerlib_foundation] theorem norm_incl45 (u : State 4) : ‖incl45 u‖ = ‖u‖ :=
+  norm_xin u
 
-@[tmio T, powerlib_foundation] theorem norm_proj54_le (y : State 5) : ‖proj54 y‖ ≤ ‖y‖ := by
-  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_five, Fin.sum_univ_four]
-  apply Real.sqrt_le_sqrt
-  simp only [show proj54 y 0 = y 0 by simp [proj54], show proj54 y 1 = y 1 by simp [proj54],
-    show proj54 y 2 = y 2 by simp [proj54], show proj54 y 3 = y 3 by simp [proj54]]
-  nlinarith [sq_nonneg ‖y 4‖]
+@[tmio T, powerlib_foundation] theorem norm_proj54_le (y : State 5) : ‖proj54 y‖ ≤ ‖y‖ :=
+  norm_xpart_le y
 
 /-- The complement of the first four coordinates is the fifth axis. -/
 @[tmio T, powerlib_foundation] theorem sub_incl45_proj54 (y : State 5) :
-    y - incl45 (proj54 y) = y 4 • EuclideanSpace.single (4 : Fin 5) (1 : ℝ) := by
-  ext i
-  fin_cases i <;> simp
+    y - incl45 (proj54 y) = y 4 • EuclideanSpace.single (4 : Fin 5) (1 : ℝ) :=
+  sub_xin_xpart y
 
 @[tmio T, powerlib_foundation] theorem norm_sub_incl45_proj54 (y : State 5) :
-    ‖y - incl45 (proj54 y)‖ = |y 4| := by
-  rw [sub_incl45_proj54, norm_smul, PiLp.norm_single, norm_one, mul_one, Real.norm_eq_abs]
+    ‖y - incl45 (proj54 y)‖ = |y 4| :=
+  norm_sub_xin_xpart y
 
 @[tmio T, powerlib_foundation] theorem inner_sub_incl45_proj54 (y z : State 5) :
-    inner ℝ (y - incl45 (proj54 y)) (z - incl45 (proj54 z)) = y 4 * z 4 := by
-  rw [sub_incl45_proj54, sub_incl45_proj54, real_inner_smul_left, real_inner_smul_right,
-    EuclideanSpace.inner_single_left]
-  simp
+    inner ℝ (y - incl45 (proj54 y)) (z - incl45 (proj54 z)) = y 4 * z 4 :=
+  inner_sub_xin_xpart y z
 
 @[tmio T, powerlib_foundation] theorem norm_sub_incl45_proj54_le (y : State 5) :
-    ‖y - incl45 (proj54 y)‖ ≤ ‖y‖ := by
-  rw [norm_sub_incl45_proj54]
-  exact abs_apply_le_norm y 4
+    ‖y - incl45 (proj54 y)‖ ≤ ‖y‖ :=
+  norm_sub_xin_xpart_le y
 
 end powerlib.Dynamics

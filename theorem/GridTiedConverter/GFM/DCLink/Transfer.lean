@@ -136,7 +136,8 @@ is a constant. Static evidence on the model. -/
   obtain ⟨P, hP⟩ : ∃ P : ℂ, P = (q.M : ℂ) * s ^ 2 + q.D * s + q.k δ := ⟨_, rfl⟩
   obtain ⟨e, he⟩ : ∃ e : ℂ, e = s - q.nodeSlope δ V := ⟨_, rfl⟩
   have hsw : (Linear.characteristicMatrix (q.swingJacobian δ) s).det = P / q.M := by
-    simp [Linear.characteristicMatrix, swingJacobian, Matrix.det_fin_two, hP]
+    simp [Linear.characteristicMatrix, swingJacobian, PhasePlane.Conservative.jacobian,
+      Matrix.det_fin_two, hP]
     field_simp
     ring
   have hfac' : (Linear.characteristicMatrix (q.openJacobian δ V) s).det = P / q.M * e := by
@@ -173,7 +174,8 @@ is a constant. Static evidence on the model. -/
   have hsw : (Linear.characteristicMatrix (q.swingJacobian δ) s).det =
       ((q.M : ℂ) * s ^ 2 + q.D * s + q.k δ) / q.M := by
     have hM' : (q.M : ℂ) ≠ 0 := by exact_mod_cast hM
-    simp [Linear.characteristicMatrix, swingJacobian, Matrix.det_fin_two]
+    simp [Linear.characteristicMatrix, swingJacobian, PhasePlane.Conservative.jacobian,
+      Matrix.det_fin_two]
     field_simp
     ring
   rw [hsw, show s + ((-q.nodeSlope δ V : ℝ) : ℂ) = s - q.nodeSlope δ V by push_cast; ring,
@@ -767,7 +769,8 @@ evidence on the two models. -/
   rw [Plant.det_characteristicMatrix_openJacobian] at hs
   have hsw : (Linear.characteristicMatrix (g.toPlant.swingJacobian δ) s).det =
       ((g.M : ℂ) * s ^ 2 + g.D * s + g.syncCoeff δ) / g.M := by
-    simp [Linear.characteristicMatrix, Plant.swingJacobian, Matrix.det_fin_two, toPlant,
+    simp [Linear.characteristicMatrix, Plant.swingJacobian,
+      PhasePlane.Conservative.jacobian, Matrix.det_fin_two, toPlant,
       Plant.k, Line.Network.syncCoeff]
     field_simp
     ring

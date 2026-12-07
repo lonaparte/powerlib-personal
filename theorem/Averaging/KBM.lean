@@ -25,6 +25,9 @@ first-order theorem `‖x(t) − x̄(t)‖ ≤ Cε` on `[0, L/ε]`), §1.8.
 Results.
 * `periodIntegral_eq` — `∫ₐ^{a+T} f(y, s) ds = T f̄(y)` for every `a` (periodicity);
   `norm_fieldAverage_le`, `fieldAverage_lipschitz`: `‖f̄‖ ≤ M`, `f̄` is `ℓ`-Lipschitz.
+* `fieldAverage_comp_add_right`, `PeriodicField.comp_add_right` — a time shift
+  `f(x, t) ↦ f(x, t + s₁)` keeps the period average and the hypotheses on the field (averaging
+  from an arbitrary initial time).
 * `norm_integral_osc_le` — the oscillating part `g(s) = f(x̄(s), s) − f̄(x̄(s))` has
   `‖∫₀ᵗ g‖ ≤ 2ℓMLT + 2MT` whenever `0 ≤ t` and `εt ≤ L` (period-by-period cancellation plus the
   slow drift `‖x̄(s) − x̄(r)‖ ≤ εM|s − r|`).
@@ -42,7 +45,7 @@ Not formalized.
   domain-restricted version (local Lipschitz, `x̄` staying in a set with margin) with an additive
   perturbation is `theorem/Averaging/KBMPerturbed.lean` (`kbm_perturbed_local`,
   `kbm_perturbed_sq`); a second-order averaging with quadratic stiffness is
-  `ParametricResonance.QuadraticCubic.second_order_averaging`. Periodic orbits near hyperbolic
+  `ParametricResonance.QuadraticCubic.second_order_from`. Periodic orbits near hyperbolic
   equilibria of the averaged field (Bogoliubov's second theorem), their stability and validity on
   `[0, ∞)` in the attraction case are `theorem/Averaging/PeriodicOrbits.lean` and
   `theorem/Averaging/PeriodicOrbitStability.lean` (fractional perturbations, explicit constants and
@@ -79,6 +82,37 @@ omit [CompleteSpace E] in
   have hP : Function.Periodic (f y) T := fun t => hf.2.2.2.1 y t
   rw [hP.intervalIntegral_add_eq a 0, zero_add, fieldAverage, smul_smul,
     mul_inv_cancel₀ hf.1.ne', one_smul]
+
+omit [CompleteSpace E] in
+/-- **The period average does not see a time shift.** For a field `T`-periodic in time,
+`⟨f(·, · + s₁)⟩ = ⟨f⟩`: `∫₀ᵀ f(x, s + s₁) ds = ∫_{s₁}^{s₁ + T} f(x, s) ds = ∫₀ᵀ f(x, s) ds`
+(Mathlib's `Function.Periodic.intervalIntegral_add_eq`). -/
+@[tmio T, powerlib_foundation] theorem fieldAverage_comp_add_right
+    (hper : ∀ x t, f x (t + T) = f x t) (s₁ : ℝ) (x : E) :
+    fieldAverage (fun y s => f y (s + s₁)) T x = fieldAverage f T x := by
+  simp only [fieldAverage]
+  congr 1
+  rw [intervalIntegral.integral_comp_add_right (fun s => f x s) s₁, zero_add, add_comm T s₁]
+  have h := (show Function.Periodic (f x) T from fun t => hper x t).intervalIntegral_add_eq s₁ 0
+  rw [zero_add] at h
+  exact h
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- **The hypotheses on the fast-periodic field are invariant under a time shift**: if `f`
+satisfies them (period `T`, Lipschitz constant `ℓ`, bound `M`), so does
+`(x, t) ↦ f(x, t + s₁)`, for every `s₁`. -/
+@[tmio T, powerlib_foundation] theorem PeriodicField.comp_add_right
+    (hf : 0 < T ∧ 0 ≤ ℓ ∧ Continuous (Function.uncurry f) ∧ (∀ x t, f x (t + T) = f x t) ∧
+      (∀ x y t, ‖f x t - f y t‖ ≤ ℓ * ‖x - y‖) ∧ ∀ x t, ‖f x t‖ ≤ M) (s₁ : ℝ) :
+    0 < T ∧ 0 ≤ ℓ ∧ Continuous (Function.uncurry fun x t => f x (t + s₁)) ∧
+      (∀ x t, f x (t + T + s₁) = f x (t + s₁)) ∧
+      (∀ x y t, ‖f x (t + s₁) - f y (t + s₁)‖ ≤ ℓ * ‖x - y‖) ∧ ∀ x t, ‖f x (t + s₁)‖ ≤ M := by
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hf
+  refine ⟨h1, h2, h3.comp (_root_.continuous_fst.prodMk
+    (_root_.continuous_snd.add continuous_const)),
+    fun x t => ?_, fun x y t => h5 x y _, fun x t => h6 x _⟩
+  rw [show t + T + s₁ = (t + s₁) + T by ring]
+  exact h4 x _
 
 omit [CompleteSpace E] in
 @[tmio T, powerlib_foundation] theorem norm_fieldAverage_le

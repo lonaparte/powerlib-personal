@@ -2,6 +2,7 @@ import dependencies.Mathlib
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import theorem.Transform.SpaceVector
+import theorem.SpecialFunctions.Clamp
 
 /-! # Two-level inverter modulation limits
 
@@ -25,8 +26,13 @@ Results.
   direction `e^{jπ/6}` (`apothemProjection`) is at most `V_dc/√3`.
 * `svpwm_linearRange`: conversely every vector with `|u| ≤ V_dc/√3` is produced by some leg
   voltages in `[0, V_dc]` (min–max zero-sequence injection). Together:
-  `V_max = V_dc/√3` is the largest circle (`maxCircle_radius_le`), the bound used for
-  `|u| ≤ V_dc/√3` in the FOC voltage ellipse and CCS-MPC.
+  `V_max = V_dc/√3` is the largest circle (`maxCircle_radius_le`; both directions
+  `circle_synthesizable_iff`), the bound used for `|u| ≤ V_dc/√3` in the FOC voltage ellipse and
+  CCS-MPC; a single-axis command clamped to `V_dc/√3` (`SpecialFunctions.clampSym`) is
+  synthesizable at every frame angle (`clampSym_synthesizable`, the modulation limit of the
+  current-loop and inner-cascade platforms
+  `theorem/GridTiedConverter/CurrentControl/VoltageLimit.lean`,
+  `theorem/GridTiedConverter/GFM/LimitedCascade.lean`).
 * SPWM (sinusoidal legs without zero-sequence injection): the legs stay in `[0, V_dc]` iff the
   phase peak is `≤ V_dc/2` (`spwm_legs_mem_iff`).
 * Six-step: the fundamental Fourier coefficient of a leg switching between `0` and `V_dc` with
@@ -160,6 +166,25 @@ produced by leg voltages in `[0, V_dc]`, then `ρ ≤ V_dc/√3`. -/
     simp only [apothemProjection, u]
     linear_combination (ρ / 4) * h3
   linarith
+
+/-- **The synthesizable circles.** Every vector of modulus `ρ ≥ 0` is the space vector of some
+leg voltages in `[0, V_dc]` iff `ρ ≤ V_dc/√3` (`maxCircle_radius_le`, `svpwm_linearRange`). -/
+@[tmio M, powerlib_domain] theorem circle_synthesizable_iff (V : ℝ) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    (∀ u : ℂ, ‖u‖ = ρ → ∃ xa xb xc : ℝ, xa ∈ Set.Icc 0 V ∧ xb ∈ Set.Icc 0 V ∧
+      xc ∈ Set.Icc 0 V ∧ clarke xa xb xc = u) ↔ ρ ≤ V / Real.sqrt 3 :=
+  ⟨maxCircle_radius_le V ρ hρ, fun h u hu => svpwm_linearRange V u (hu ▸ h)⟩
+
+/-- **A clamped single-axis voltage is synthesizable.** For `V_dc ≥ 0` and any command `e`, the
+space vector `sat(e) e^{jθ}` of `e` clamped to `V_dc/√3` (`SpecialFunctions.clampSym`), at any
+frame angle `θ`, is produced by leg voltages in `[0, V_dc]` (`svpwm_linearRange`). -/
+@[tmio M, powerlib_domain] theorem clampSym_synthesizable {V : ℝ} (hV : 0 ≤ V) (e θ : ℝ) :
+    ∃ xa xb xc : ℝ, xa ∈ Set.Icc 0 V ∧ xb ∈ Set.Icc 0 V ∧ xc ∈ Set.Icc 0 V ∧
+      clarke xa xb xc =
+        (SpecialFunctions.clampSym (V / Real.sqrt 3) e : ℂ) * Complex.exp (θ * Complex.I) := by
+  apply svpwm_linearRange
+  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
+  have h := SpecialFunctions.abs_clampSym_le (V / Real.sqrt 3) e
+  rwa [abs_of_nonneg (div_nonneg hV (Real.sqrt_nonneg 3))] at h
 
 /-- SPWM: sinusoidal legs `V/2 + M cos(θ − 2πk/3)` stay in `[0, V]` for every angle iff
 `M ≤ V/2` (for `0 ≤ M`); their space vector is `M e^{jθ}`. -/

@@ -42,8 +42,9 @@ Results.
   loop sensitivity of `theorem/ParametricResonance/ThirdOrderCore.lean`.
 * `right_eig`, `left_eig`, `left_right` — the eigentriple of a simple root `λ` of the
   characteristic polynomial (any `K_d`).
-* `weight_eq` — `w_{p_m δ} = −m_p ω₁ ω_m K/D'(λ)` (Table 4: `−d₀/D'(λ)`); `contribution_eq_zero` —
-  every other `Γ_ik` vanishes; `pump_eq` — `g = ρ · w` with `ρ = (P₂/K)(z_δ − 1) = −(P₂/K) S(jω)`.
+* `weight_eq` — `w_{p_m δ} = −m_p ω₁ ω_m K/D'(λ)` (Table 4: `−d₀/D'(λ)`); every other `Γ_ik`
+  vanishes, `modMatrix` having the single nonzero entry `(p_m, δ)` (Lemma 1); `pump_eq` —
+  `g = ρ · w` with `ρ = (P₂/K)(z_δ − 1) = −(P₂/K) S(jω)`.
 * Hopf point (`λ = jΩ`, `ω₁ω_m = Ω²`, `d₀ = (ω₁ + ω_m)Ω²`, `ω = 2Ω`): `weight_hopf`
   (`w = (Ω/2)(β + j)/(1 + β²)`, `β = Ω/(ω₁ + ω_m)`), `sensitivity_hopf` (`S = (4 + 6jβ)/(3 + 6jβ)`),
   `normalizedPump_hopf` (`ĝ = |P₂/K| |S|/√(1 + β²)`).
@@ -309,13 +310,6 @@ def left (K Kd0 : ℝ) (lam : ℂ) : Fin 3 → ℂ :=
       -((d.mp * d.ω1 * d.ωm * K : ℝ) : ℂ) / d.charPolyDeriv Kd0 lam := by
   simp [ParametricResonance.Element.weight, Linear.complexify, jacobian, left, right]
   ring
-
-/-- Lemma 1: every contribution except `Γ_{p_m δ}` vanishes. -/
-@[tmio M, powerlib_domain] theorem contribution_eq_zero (P2 : ℝ) (z u r : Fin 3 → ℂ) {i k : Fin 3}
-    (h : ¬ (i = 1 ∧ k = 0)) :
-    ParametricResonance.Element.contribution (d.modMatrix P2 z) u r i k = 0 := by
-  fin_cases i <;> fin_cases k <;> simp at h ⊢ <;>
-    simp [ParametricResonance.Element.contribution, modMatrix]
 
 /-- `g = ρ · w` with `ρ = (P₂/K)(z_δ − 1)` and `w = −d₀/D'(λ)` (`K ≠ 0`, `ω_m ≠ 0`). -/
 @[tmio M, powerlib_domain] theorem pump_eq {K P2 : ℝ} (hK : K ≠ 0) (hωm : d.ωm ≠ 0)

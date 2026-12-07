@@ -56,8 +56,8 @@ Results.
 * `Params3.strat_eq_zero`: the Stratonovich drift correction of the merged noise vanishes for every
   channel, both damping references and state-dependent voltage rows: the only state-dependent
   entries are the filter-row voltage entries, which depend on the angle only, while the angle row
-  of those columns is zero. The Itô and Stratonovich drifts coincide, as for two states
-  (`GFM.Noise.Params.strat_eq_zero`).
+  of those columns is zero (`Stochastic.SPH.stratCorrection_comp_coord`). The Itô and
+  Stratonovich drifts coincide, as for two states (`GFM.Noise.Params.strat_eq_zero`).
 -/
 
 noncomputable section
@@ -158,25 +158,10 @@ the angle row of those columns is zero. -/
 @[tmio M, powerlib_domain] theorem strat_eq_zero (κ : ℝ) (σ : Fin 4 → ℝ) (x : State 3) :
     stratCorrection (p.diffusion κ σ (x 0))
       (fun k j l => fderiv ℝ (fun y : State 3 => p.diffusion κ σ (y 0) k j) x
-        (EuclideanSpace.single l 1)) = 0 := by
-  have hd : ∀ k j, Differentiable ℝ (fun t => p.diffusion κ σ t k j) := by
-    intro k j
-    fin_cases k <;> fin_cases j <;>
-      simp [diffusion_apply, noiseMatrix] <;> fun_prop
-  have hf : ∀ k j (v : State 3), fderiv ℝ (fun y : State 3 => p.diffusion κ σ (y 0) k j) x v =
-      deriv (fun t => p.diffusion κ σ t k j) (x 0) * v 0 := by
-    intro k j v
-    have h := ((hd k j (x 0)).hasDerivAt).comp_hasFDerivAt x
-      ((PiLp.proj 2 (fun _ : Fin 3 => ℝ) (0 : Fin 3) : State 3 →L[ℝ] ℝ).hasFDerivAt (x := x))
-    have h' : HasFDerivAt (fun y : State 3 => p.diffusion κ σ (y 0) k j)
-        (deriv (fun t => p.diffusion κ σ t k j) (x 0) •
-          (PiLp.proj 2 (fun _ : Fin 3 => ℝ) (0 : Fin 3) : State 3 →L[ℝ] ℝ)) x := h
-    rw [h'.fderiv]
-    simp [mul_comm]
-  funext k
-  simp only [stratCorrection, Pi.zero_apply, hf]
-  simp [Fin.sum_univ_four]
-  fin_cases k <;> simp [diffusion_apply, noiseMatrix]
+        (EuclideanSpace.single l 1)) = 0 :=
+  stratCorrection_comp_coord (fun t => p.diffusion κ σ t) 0
+    (fun k j => by fin_cases k <;> fin_cases j <;> simp [diffusion_apply, noiseMatrix] <;> fun_prop)
+    (fun t k j => by fin_cases k <;> fin_cases j <;> simp [diffusion_apply, noiseMatrix]) x
 
 end Params3
 

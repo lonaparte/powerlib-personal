@@ -62,8 +62,9 @@ Results.
   `Line.PSC.wellParams = ⟨1, 1, P_ref, c₀, A, α⟩`), its derivative
   (`Line.PSC.hasFDerivAt_pscEnergy`) and the exact rate
   `Ḣ_c = −(K_p (y − c L b)(y + a) + c R |ĩ|²)`, `y = P(δ) − P_ref`, `a = P_e − P(δ)`,
-  `b = i_s'(δ)·ĩ` (`Line.PSC.pscEnergy_lie`); with `a + c L b = w_c(δ)·ĩ` (the coupling vector of
-  the VSM energy) and `4K_p(−Ḣ_c) = (2K_p y + K_p(a − c L b))² + K_p (4 c R |ĩ|² − K_p (w_c·ĩ)²)`:
+  `b = i_s'(δ)·ĩ` (`Line.PSC.pscEnergy_lie`); with `a + c L b = w_c(δ)·ĩ` (the coupling vector
+  `Line.Network.couplingD`, `Line.Network.couplingQ` of the line, as for the VSM energy) and
+  `4K_p(−Ḣ_c) = (2K_p y + K_p(a − c L b))² + K_p (4 c R |ĩ|² − K_p (w_c·ĩ)²)`:
   `Ḣ_c ≤ 0` under `K_p E² (R² + (X + c L)²) ≤ 4 c R |Z|²` (`Line.PSC.pscEnergy_lie_nonpos`), and
   under the strict condition `Ḣ_c = 0` only at equilibria
   (`Line.PSC.field_eq_zero_of_pscEnergy_lie_eq_zero`); isolated equilibria
@@ -422,10 +423,6 @@ namespace PSC
 
 variable (g : PSC)
 
-/-- The network of the PSC read as a VSM network (inertia and damping `1`): only its line data
-enter the coupling vector `w_c(δ) = E e^{jδ} + c L i_s'(δ)` (`VSM.couplingD`, `VSM.couplingQ`). -/
-def toVSM : VSM := ⟨g.toNetwork, 1, 1, g.Pref⟩
-
 /-- The reduced swing parameters of the well, `⟨1, 1, P_ref, c₀, A, α⟩`: the potential
 `U(δ) = ∫ (P(δ) − P_ref)` and the angles `δ_s`, `δ_u` of the PSC law (inertia and damping do not
 enter them). -/
@@ -436,26 +433,10 @@ def pscEnergy (c : ℝ) (x : State 3) : ℝ :=
   g.wellParams.potential 0 (x 0) +
     c * g.L / 2 * ((x 1 - (g.is (x 0)).re) ^ 2 + (x 2 - (g.is (x 0)).im) ^ 2)
 
-@[tmio M, powerlib_domain] private theorem hasDerivAt_is_re (δ : ℝ) :
-    HasDerivAt (fun δ => (g.is δ).re) (g.toVSM.isRateD δ) δ := by
-  have h := ((((Real.hasDerivAt_cos δ).const_mul g.E).sub_const g.V).const_mul g.R).add
-    ((Real.hasDerivAt_sin δ).const_mul g.E |>.const_mul g.X) |>.div_const g.absSq
-  convert h using 1
-  · funext y; rw [Network.is_re]; rfl
-  · simp only [VSM.isRateD, toVSM]; ring
-
-@[tmio M, powerlib_domain] private theorem hasDerivAt_is_im (δ : ℝ) :
-    HasDerivAt (fun δ => (g.is δ).im) (g.toVSM.isRateQ δ) δ := by
-  have h := (((Real.hasDerivAt_sin δ).const_mul g.E).const_mul g.R).sub
-    ((((Real.hasDerivAt_cos δ).const_mul g.E).sub_const g.V).const_mul g.X) |>.div_const g.absSq
-  convert h using 1
-  · funext y; rw [Network.is_im]; rfl
-  · simp only [VSM.isRateQ, toVSM]; ring
-
 /-- The derivative of the PSC energy. -/
 def pscDeriv (c : ℝ) (x : State 3) : State 3 →L[ℝ] ℝ :=
-  (g.wellParams.Pe (x 0) - g.Pref - c * g.L * ((x 1 - (g.is (x 0)).re) * g.toVSM.isRateD (x 0) +
-      (x 2 - (g.is (x 0)).im) * g.toVSM.isRateQ (x 0))) • coord 0 +
+  (g.wellParams.Pe (x 0) - g.Pref - c * g.L * ((x 1 - (g.is (x 0)).re) * g.isRateD (x 0) +
+      (x 2 - (g.is (x 0)).im) * g.isRateQ (x 0))) • coord 0 +
     (c * g.L * (x 1 - (g.is (x 0)).re)) • coord 1 + (c * g.L * (x 2 - (g.is (x 0)).im)) • coord 2
 
 @[tmio M, powerlib_domain] theorem hasFDerivAt_pscEnergy (c : ℝ) (x : State 3) :
@@ -485,8 +466,8 @@ def pscDeriv (c : ℝ) (x : State 3) : State 3 →L[ℝ] ℝ :=
     (x : State 3) :
     fderiv ℝ (g.pscEnergy c) x (g.field x) =
       -(g.Kp * (g.qssPower (x 0) - g.Pref - c * g.L *
-          ((x 1 - (g.is (x 0)).re) * g.toVSM.isRateD (x 0) +
-            (x 2 - (g.is (x 0)).im) * g.toVSM.isRateQ (x 0))) *
+          ((x 1 - (g.is (x 0)).re) * g.isRateD (x 0) +
+            (x 2 - (g.is (x 0)).im) * g.isRateQ (x 0))) *
         (g.qssPower (x 0) - g.Pref + g.E * (Real.cos (x 0) * (x 1 - (g.is (x 0)).re) +
           Real.sin (x 0) * (x 2 - (g.is (x 0)).im))) +
         c * g.R * ((x 1 - (g.is (x 0)).re) ^ 2 + (x 2 - (g.is (x 0)).im) ^ 2)) := by
@@ -509,15 +490,15 @@ def pscDeriv (c : ℝ) (x : State 3) : State 3 →L[ℝ] ℝ :=
       (2 * K * y + K * (a - c * L * b)) ^ 2 + K * (4 * c * R * q - K * (a + c * L * b) ^ 2) := by
   ring
 
-/-- The rate in the coupling form: `a + c L b = w_c(δ)·ĩ` (`VSM.couplingD`, `VSM.couplingQ` of the
-network). -/
+/-- The rate in the coupling form: `a + c L b = w_c(δ)·ĩ` (`Network.couplingD`,
+`Network.couplingQ`). -/
 @[tmio M, powerlib_domain] private theorem coupling_dot (c : ℝ) (x : State 3) :
     g.E * (Real.cos (x 0) * (x 1 - (g.is (x 0)).re) + Real.sin (x 0) * (x 2 - (g.is (x 0)).im)) +
-        c * g.L * ((x 1 - (g.is (x 0)).re) * g.toVSM.isRateD (x 0) +
-          (x 2 - (g.is (x 0)).im) * g.toVSM.isRateQ (x 0)) =
-      g.toVSM.couplingD c (x 0) * (x 1 - (g.is (x 0)).re) +
-        g.toVSM.couplingQ c (x 0) * (x 2 - (g.is (x 0)).im) := by
-  simp only [VSM.couplingD, VSM.couplingQ, toVSM]
+        c * g.L * ((x 1 - (g.is (x 0)).re) * g.isRateD (x 0) +
+          (x 2 - (g.is (x 0)).im) * g.isRateQ (x 0)) =
+      g.couplingD c (x 0) * (x 1 - (g.is (x 0)).re) +
+        g.couplingQ c (x 0) * (x 2 - (g.is (x 0)).im) := by
+  simp only [Network.couplingD, Network.couplingQ]
   ring
 
 /-- **The PSC energy does not increase** under `K_p E² (R² + (X + c L)²) ≤ 4 c R |Z|²`
@@ -527,14 +508,14 @@ network). -/
     (hdiss : g.Kp * (g.E ^ 2 * (g.R ^ 2 + (g.X + c * g.L) ^ 2)) ≤ 4 * c * g.R * g.absSq)
     (x : State 3) : fderiv ℝ (g.pscEnergy c) x (g.field x) ≤ 0 := by
   rw [g.pscEnergy_lie hL hZ]
-  have hW : g.toVSM.couplingD c (x 0) ^ 2 + g.toVSM.couplingQ c (x 0) ^ 2 =
+  have hW : g.couplingD c (x 0) ^ 2 + g.couplingQ c (x 0) ^ 2 =
       g.E ^ 2 * (g.R ^ 2 + (g.X + c * g.L) ^ 2) / g.absSq :=
-    g.toVSM.normSq_coupling hZ.ne' c (x 0)
+    g.normSq_coupling hZ.ne' c (x 0)
   have hcd := g.coupling_dot c x
   set u := x 1 - (g.is (x 0)).re
   set v := x 2 - (g.is (x 0)).im
   set a := g.E * (Real.cos (x 0) * u + Real.sin (x 0) * v)
-  set b := u * g.toVSM.isRateD (x 0) + v * g.toVSM.isRateQ (x 0)
+  set b := u * g.isRateD (x 0) + v * g.isRateQ (x 0)
   set y := g.qssPower (x 0) - g.Pref
   set q := u ^ 2 + v ^ 2
   set W := g.E ^ 2 * (g.R ^ 2 + (g.X + c * g.L) ^ 2) / g.absSq
@@ -562,14 +543,14 @@ network). -/
     (hdiss : g.Kp * (g.E ^ 2 * (g.R ^ 2 + (g.X + c * g.L) ^ 2)) < 4 * c * g.R * g.absSq)
     {x : State 3} (hx : fderiv ℝ (g.pscEnergy c) x (g.field x) = 0) : g.field x = 0 := by
   rw [g.pscEnergy_lie hL hZ, neg_eq_zero] at hx
-  have hW : g.toVSM.couplingD c (x 0) ^ 2 + g.toVSM.couplingQ c (x 0) ^ 2 =
+  have hW : g.couplingD c (x 0) ^ 2 + g.couplingQ c (x 0) ^ 2 =
       g.E ^ 2 * (g.R ^ 2 + (g.X + c * g.L) ^ 2) / g.absSq :=
-    g.toVSM.normSq_coupling hZ.ne' c (x 0)
+    g.normSq_coupling hZ.ne' c (x 0)
   have hcd := g.coupling_dot c x
   set u := x 1 - (g.is (x 0)).re
   set v := x 2 - (g.is (x 0)).im
   set a := g.E * (Real.cos (x 0) * u + Real.sin (x 0) * v)
-  set b := u * g.toVSM.isRateD (x 0) + v * g.toVSM.isRateQ (x 0)
+  set b := u * g.isRateD (x 0) + v * g.isRateQ (x 0)
   set y := g.qssPower (x 0) - g.Pref
   set q := u ^ 2 + v ^ 2
   set W := g.E ^ 2 * (g.R ^ 2 + (g.X + c * g.L) ^ 2) / g.absSq
@@ -801,22 +782,6 @@ def lyap (ε k : ℝ) (x : State 5) : ℝ :=
         (g.ωc * g.M * x 1 + g.Pref - x 2) ^ 2 / (2 * g.ωc) +
           k / 2 * ((x 3 - (g.is (x 0)).re) ^ 2 + (x 4 - (g.is (x 0)).im) ^ 2)
 
-@[tmio M, powerlib_domain] private theorem hasDerivAt_is_re (δ : ℝ) :
-    HasDerivAt (fun δ => (g.is δ).re) (g.isRateD δ) δ := by
-  have h := ((((Real.hasDerivAt_cos δ).const_mul g.E).sub_const g.V).const_mul g.R).add
-    ((Real.hasDerivAt_sin δ).const_mul g.E |>.const_mul g.X) |>.div_const g.absSq
-  convert h using 1
-  · funext y; rw [Network.is_re]; rfl
-  · simp only [VSM.isRateD]; ring
-
-@[tmio M, powerlib_domain] private theorem hasDerivAt_is_im (δ : ℝ) :
-    HasDerivAt (fun δ => (g.is δ).im) (g.isRateQ δ) δ := by
-  have h := (((Real.hasDerivAt_sin δ).const_mul g.E).const_mul g.R).sub
-    ((((Real.hasDerivAt_cos δ).const_mul g.E).sub_const g.V).const_mul g.X) |>.div_const g.absSq
-  convert h using 1
-  · funext y; rw [Network.is_im]; rfl
-  · simp only [VSM.isRateQ]; ring
-
 /-- The derivative of the Lyapunov function at `x`. -/
 def lyapDeriv (ε k : ℝ) (x : State 5) : State 5 →L[ℝ] ℝ :=
   ((g.M * g.ωc + g.D - ε * g.ωc) * (g.swingParams.Pe (x 0) - g.Pref) +
@@ -907,7 +872,7 @@ def lyapGammaSq (ε k : ℝ) : ℝ :=
     (ε * g.ωc * (g.E * Real.cos δ) - k * g.isRateD δ) ^ 2 +
         (ε * g.ωc * (g.E * Real.sin δ) - k * g.isRateQ δ) ^ 2 = g.lyapGammaSq ε k := by
   have hZ' : g.R ^ 2 + g.X ^ 2 ≠ 0 := hZ
-  simp only [lyapGammaSq, VSM.isRateD, VSM.isRateQ]
+  simp only [lyapGammaSq, Network.isRateD, Network.isRateQ]
   unfold Network.absSq at hZ ⊢
   field_simp
   linear_combination (g.E ^ 2 * ((ε * g.ωc * (g.R ^ 2 + g.X ^ 2) - k * g.X) ^ 2 +

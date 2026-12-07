@@ -25,7 +25,8 @@ O. Zeitouni, *Large Deviations Techniques and Applications*, 2nd ed. (1998), Cor
 uniform principle for diffusions on compacts).
 
 Results.
-* `norm_sub_le_of_solution₂` (Grönwall, two initial points), `lipschitzWith_solMap_uncurry`,
+* `lipschitzWith_solMap_uncurry` (from the two-point Grönwall estimate
+  `norm_sub_le_of_solution` of `theorem/Stochastic/AdditiveNoise.lean`),
   `continuous_solMap_uncurry`, `isClosed_exists_solMap_mem` (`{w : ∃ x₀ ∈ K, S(x₀, w) ∈ C}` is
   closed for `K` compact and `C` closed).
 * `IsLDP.limsup_iSup_solMap_le` (**uniform upper bound**), `IsLDP.le_liminf_iInf_solMap`
@@ -41,53 +42,6 @@ open scoped ENNReal NNReal
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {T : ℝ≥0}
 
-omit [CompleteSpace E] in
-/-- **Grönwall estimate, two initial points**:
-`‖x − x'‖ ≤ (‖x₀ − x₀'‖ + ‖N‖ ‖w − w'‖) e^{KT}`. -/
-@[tmio T, powerlib_foundation] theorem norm_sub_le_of_solution₂ {K : ℝ≥0} {b : E → E}
-    (hb : LipschitzWith K b) (N : F →L[ℝ] E) {x₀ x₀' : E} {w w' : C(Icc (0 : ℝ) T, F)}
-    {x x' : C(Icc (0 : ℝ) T, E)}
-    (hx : ∀ t : Icc (0 : ℝ) T, x t = x₀ + N (w t) + ∫ s in (0 : ℝ)..t, b (pathExt x s))
-    (hx' : ∀ t : Icc (0 : ℝ) T, x' t = x₀' + N (w' t) + ∫ s in (0 : ℝ)..t, b (pathExt x' s)) :
-    ‖x - x'‖ ≤ (‖x₀ - x₀'‖ + ‖N‖ * ‖w - w'‖) * Real.exp (K * T) := by
-  set C := ‖x₀ - x₀'‖ + ‖N‖ * ‖w - w'‖ with hC
-  set y : ℝ → ℝ := fun s => ‖pathExt x s - pathExt x' s‖ with hy
-  have hyc : Continuous y := ((continuous_pathExt x).sub (continuous_pathExt x')).norm
-  have hbx : Continuous fun s => b (pathExt x s) := hb.continuous.comp (continuous_pathExt x)
-  have hbx' : Continuous fun s => b (pathExt x' s) := hb.continuous.comp (continuous_pathExt x')
-  have hineq : ∀ t ∈ Icc (0 : ℝ) T, y t ≤ C + ∫ s in (0 : ℝ)..t, (K : ℝ) * y s := by
-    intro t ht
-    have e : pathExt x t - pathExt x' t = ((x₀ - x₀') + N (w ⟨t, ht⟩ - w' ⟨t, ht⟩)) +
-        ∫ s in (0 : ℝ)..t, (b (pathExt x s) - b (pathExt x' s)) := by
-      rw [pathExt_of_mem x ht, pathExt_of_mem x' ht, hx, hx',
-        intervalIntegral.integral_sub (hbx.intervalIntegrable _ _) (hbx'.intervalIntegrable _ _),
-        map_sub]
-      abel
-    simp only [hy]
-    rw [e]
-    have hn1 : ‖(x₀ - x₀') + N (w ⟨t, ht⟩ - w' ⟨t, ht⟩)‖ ≤ C := by
-      refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
-      refine (N.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-      simpa using (w - w').norm_coe_le_norm ⟨t, ht⟩
-    have hn2 : ‖∫ s in (0 : ℝ)..t, (b (pathExt x s) - b (pathExt x' s))‖ ≤
-        ∫ s in (0 : ℝ)..t, (K : ℝ) * y s := by
-      refine (intervalIntegral.norm_integral_le_integral_norm ht.1).trans ?_
-      refine intervalIntegral.integral_mono_on ht.1 ((hbx.sub hbx').norm.intervalIntegrable _ _)
-        ((hyc.const_mul _).intervalIntegrable _ _) fun s _ => ?_
-      have := hb.dist_le_mul (pathExt x s) (pathExt x' s)
-      simpa [dist_eq_norm] using this
-    exact (norm_add_le _ _).trans (add_le_add hn1 hn2)
-  have hg := gronwall_const (a := 0) (b := T) K.coe_nonneg hyc.continuousOn hineq
-  have hC0 : 0 ≤ C := by positivity
-  refine (ContinuousMap.norm_le _ (by positivity)).mpr fun t => ?_
-  have h1 := hg t t.2
-  have h2 : y t = ‖(x - x') t‖ := by
-    simp only [hy, pathExt_of_mem x t.2, pathExt_of_mem x' t.2, ContinuousMap.sub_apply]
-  have h3 : Real.exp (K * (t - 0)) ≤ Real.exp (K * T) :=
-    Real.exp_le_exp.mpr (by nlinarith [t.2.2, K.coe_nonneg])
-  rw [← h2]
-  exact h1.trans (mul_le_mul_of_nonneg_left h3 hC0)
-
 /-- The solution map is jointly Lipschitz in the initial point and the driving path. -/
 @[tmio T, powerlib_foundation] theorem lipschitzWith_solMap_uncurry {K : ℝ≥0} {b : E → E}
     (hb : LipschitzWith K b) (N : F →L[ℝ] E) :
@@ -96,7 +50,7 @@ omit [CompleteSpace E] in
   LipschitzWith.of_dist_le_mul fun p q => by
     rw [dist_eq_norm, dist_eq_norm, NNReal.coe_mul, NNReal.coe_add, NNReal.coe_one, coe_nnnorm,
       Real.coe_toNNReal _ (Real.exp_pos _).le]
-    have h := norm_sub_le_of_solution₂ hb N (solMap_spec hb N p.1 p.2) (solMap_spec hb N q.1 q.2)
+    have h := norm_sub_le_of_solution hb N (solMap_spec hb N p.1 p.2) (solMap_spec hb N q.1 q.2)
     have h1 : ‖p.1 - q.1‖ ≤ ‖p - q‖ := norm_fst_le (p - q)
     have h2 : ‖p.2 - q.2‖ ≤ ‖p - q‖ := norm_snd_le (p - q)
     have hN := norm_nonneg N

@@ -2,7 +2,7 @@ import theorem.GridTiedConverter.GFM.HopfLyapunovCurrent
 import theorem.GridTiedConverter.GFM.BTCoefficientLine
 import theorem.Dynamics.SaddleNodeReduction
 
-/-! # Complete local asymptotic membership of the VSM on a dynamic R–L line
+/-! # The fold of the VSM on a dynamic R–L line and its degenerate set
 
 Model boundary.
 * The four-state VSM `Line.VSM` of `theorem/GridTiedConverter/GFM/Line/Model.lean`, unchanged:
@@ -16,20 +16,15 @@ Model boundary.
   Bautin-type points of the Hopf boundary (`a₃ a₂ a₁ = a₁² + a₃² a₀`, `a₁, a₀ > 0`, `𝔅_δ = 0`,
   `Line.VSM.bautinFormAngle`); it is excluded, not decided. The Bogdanov–Takens fold points
   (`a₁ = 0`, i.e. `D = D_line`, with `a₂ ≠ 0`) are decided and are not in it.
-* Level: local asymptotic stability and instability (LeanForControl's `LocalAsymptoticStable`,
-  `Unstable`) of the operating point, through `Line.VSM.family`.
+* Level: instability (LeanForControl's `Unstable`) of the operating point, through
+  `Line.VSM.family`.
 
-Source: the closure of the quartic Routh region (the boundary of the stable coefficients of a
-monic quartic with `a₃ > 0` is `a₀ = 0` or the Hopf boundary `a₃ a₂ a₁ = a₁² + a₃² a₀`,
-`a₁, a₀ > 0`); the Hopf laws of `theorem/GridTiedConverter/GFM/HopfLyapunovCurrent.lean`; the
-saddle-node law `Dynamics.CenterManifold.unstable_of_foldCoeff_ne_zero_of_charpoly`
+Source: the saddle-node law `Dynamics.CenterManifold.unstable_of_foldCoeff_ne_zero_of_charpoly`
 (`theorem/Dynamics/SaddleNodeReduction.lean`; Kuznetsov, *Elements of Applied Bifurcation
 Theory* (3rd ed.), §3.2 and §5.4, the fold coefficient `a = ½⟨p, B(q, q)⟩`); the tangent and the
 second derivative of `theorem/GridTiedConverter/GFM/BifurcationLine.lean`
 (`Line.VSM.Model.tangent`) and `theorem/GridTiedConverter/GFM/BTCoefficientLine.lean`
-(`Line.VSM.fderiv_fderiv_field`); the pattern of the rate-coupled GFL PLL
-(`GFL.RatePLL.mem_den_locallyAsymptoticallyStable_iff`,
-`theorem/GridTiedConverter/GFL/RatePLLHopf.lean`); the Bogdanov–Takens law
+(`Line.VSM.fderiv_fderiv_field`); the Bogdanov–Takens law
 `Line.VSM.mem_den_unstable_of_bt` (`theorem/GridTiedConverter/GFM/BTCoefficientLine.lean`,
 `theorem/Dynamics/BTInstability.lean`). The left null vector and the fold coefficient
 were derived with exact computer algebra (SymPy, untrusted) and are proved here by
@@ -47,8 +42,10 @@ Results.
   coefficient is `a = (P(δ*) − c₀)/(2 (D − D_line))`, `c₀ = E² R/|Z|²`
   (`Line.VSM.Model.foldCoeff_fold`), with `P(δ*) − c₀ = ± A ≠ 0` at a fold, so `a ≠ 0` off
   `D = D_line`; `det(sI − J) = s (s³ + a₃ s² + a₂ s + a₁)` (`Line.VSM.Model.charpoly_fold`).
-* `Line.VSM.Model.Degenerate`: the degenerate balanced points still undecided (the zero–Hopf
-  fold points and the Bautin-type points).
+* `Line.VSM.Model.Degenerate`: the degenerate balanced points left by the fold and Hopf laws (the
+  zero–Hopf fold points and the Bautin-type points); off it the membership is complete
+  (`theorem/GridTiedConverter/GFM/LineVSMMembership.lean`, where the zero–Hopf points are decided
+  too).
 
 Family and connection conclusions.
 No new family: connection conclusions on `Line.VSM.family`.
@@ -61,16 +58,8 @@ No new family: connection conclusions on `Line.VSM.family`.
   points): a balanced physical model at `K = 0` with `a₃ a₂ ≠ a₁` is unstable (the saddle-node
   law off `D = D_line`; at it a strict Routh violation `a₂ < 0` or the Bogdanov–Takens cusp
   `Line.VSM.mem_den_unstable_of_bt`).
-* **`Line.VSM.mem_den_locallyAsymptoticallyStable_iff`**, **`Line.VSM.mem_den_lyapunovStable_iff`**
-  (complete membership off the degenerate set): a physical model is locally asymptotically
-  stable, equivalently Lyapunov stable, iff it is balanced and either meets the strict quartic
-  Routh conditions or lies on the Hopf boundary with `a₁, a₀ > 0` and
-  `𝔅_δ(D/M, R/L, ω₀, Q/M, t) > 0`. The excluded cases are unstable: not balanced (the operating
-  point is not an equilibrium), a strict Routh violation (`Line.VSM.mem_den_unstable`), the fold
-  off the zero–Hopf points (`Line.VSM.mem_den_unstable_of_fold_of_ne_zeroHopf`), the Hopf
-  boundary with `𝔅_δ < 0` (`Line.VSM.mem_den_unstable_of_bautinFormAngle_neg`). The zero–Hopf
-  points are decided in `theorem/GridTiedConverter/GFM/LineVSMZeroHopf.lean`; the membership with
-  only the Bautin-type points and the triple zero left is
+* The zero–Hopf points are decided in `theorem/GridTiedConverter/GFM/LineVSMZeroHopf.lean`; the
+  complete membership with only the Bautin-type points and the triple zero left is
   `theorem/GridTiedConverter/GFM/LineVSMMembership.lean`.
 -/
 
@@ -151,7 +140,8 @@ normalised null pair of the Jacobian at the operating point (`J q = 0`, `pᵀ J 
   rw [fold_fderiv, isNullPair_toEuclideanCLM_iff, m.jac_eq hL]
   refine ⟨?_, ?_, ?_⟩
   · ext i
-    fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, Model.tangent, hQ, hX] <;>
+    fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, Model.tangent,
+        Network.isRateD, Network.isRateQ, hQ, hX] <;>
       rw [hA] <;> field_simp
     · linear_combination -ha
     · ring
@@ -163,7 +153,8 @@ normalised null pair of the Jacobian at the operating point (`J q = 0`, `pᵀ J 
     · ring
     · ring
     · ring
-  · simp only [dotProduct, Fin.sum_univ_four, Model.foldP, Model.tangent, Pi.smul_apply,
+  · simp only [dotProduct, Fin.sum_univ_four, Model.foldP, Model.tangent, Network.isRateD,
+      Network.isRateQ, Pi.smul_apply,
       smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.cons_val_three, Matrix.tail_cons, Matrix.head_cons, hX]
     rw [hA]; field_simp
@@ -184,7 +175,8 @@ the coefficient of the saddle-node). Static evidence on the model. -/
   have hDD : m.g.D - m.g.Dline ≠ 0 := sub_ne_zero.mpr hD
   have hZ' := hZ.ne'
   rw [foldCoeff, Model.fderiv_fderiv_field_zero, fderiv_fderiv_field, hpt 0, hpt 2, hpt 3]
-  simp [PiLp.inner_apply, Fin.sum_univ_four, Model.tangent, Model.foldP, Network.c0]
+  simp [PiLp.inner_apply, Fin.sum_univ_four, Model.tangent, Network.isRateD, Network.isRateQ,
+      Model.foldP, Network.c0]
   field_simp
   rw [hP]
   linear_combination (-(m.g.E ^ 2 * m.g.R)) * hcs
@@ -311,143 +303,6 @@ def Model.Degenerate (m : Model) : Prop :=
     m.g.coeff1 m.Q ^ 2 + m.g.coeff3 ^ 2 * m.g.coeff0 m.Q ∧ 0 < m.g.coeff1 m.Q ∧
     0 < m.g.coeff0 m.Q ∧ bautinFormAngle (m.g.D / m.g.M) (m.g.R / m.g.L) m.g.ω0 (m.Q / m.g.M)
       m.angleShift = 0))
-
-/-- Off the degenerate set, a Lyapunov stable physical model is balanced and either meets the
-strict quartic Routh conditions or lies on the Hopf boundary with `𝔅_δ > 0`: every other case
-is unstable (not balanced, a strict Routh violation, the fold off the zero–Hopf points, the
-subcritical Hopf boundary). -/
-@[tmio TM, powerlib_domain] private theorem rhs_of_lyapunovStable (m : Model)
-    (hp : Meets m .physical) (hd : ¬ m.Degenerate)
-    (hl : m ∈ family.den (.flow .lyapunovStable)) :
-    Meets m .balanced ∧ (m.Routh ∨ (m.g.coeff3 * m.g.coeff2 m.Q * m.g.coeff1 m.Q =
-      m.g.coeff1 m.Q ^ 2 + m.g.coeff3 ^ 2 * m.g.coeff0 m.Q ∧ 0 < m.g.coeff1 m.Q ∧
-      0 < m.g.coeff0 m.Q ∧ 0 < bautinFormAngle (m.g.D / m.g.M) (m.g.R / m.g.L) m.g.ω0
-        (m.Q / m.g.M) m.angleShift)) := by
-  have hunst : m ∈ family.den (.flow .unstable) →
-      m ∉ family.den (.flow .lyapunovStable) := fun hu => by
-    have h := Spectral.not_mem_den_lyapunovStable_of_unstable hu
-    unfold powerlib.TMIO.Statement at h
-    exact h
-  obtain ⟨hN, hM, hD⟩ := hp
-  have hZ := hN.absSq_pos
-  have hρ : 0 < m.g.ρ := by
-    have : m.g.ρ = m.g.absSq / m.g.L ^ 2 := by
-      simp only [Network.ρ, Network.σ, Network.absSq]; field_simp [hN.L.ne']
-    rw [this]; exact div_pos hZ (pow_pos hN.L 2)
-  have h3 : 0 < m.g.coeff3 := by
-    have : 0 ≤ m.g.σ := div_nonneg hN.R hN.L.le
-    unfold coeff3; positivity
-  have hb : Meets m .balanced := by
-    by_contra hb
-    have hne : m.field 0 ≠ 0 := by
-      intro h0
-      apply hb
-      have h' : m.g.field m.point = 0 := by simpa [Model.field] using h0
-      exact (m.field_point_eq_zero_iff hM.ne' hN.L.ne' hZ.ne').mp h'
-    rw [(connection_proof% family_isAutonomous.mem_den_flow)] at hl
-    change LyapunovStable m.field 0 at hl
-    exact Dynamics.unstable_of_ne_zero m.contDiff_field hne hl
-  refine ⟨hb, ?_⟩
-  by_cases hv : m.RouthViolation
-  · exact absurd hl (hunst (mem_den_unstable m ⟨hN, hM, hD⟩ hb hv))
-  by_cases hr : m.Routh
-  · exact Or.inl hr
-  right
-  unfold Model.RouthViolation at hv
-  unfold Model.Routh at hr
-  push Not at hv hr
-  obtain ⟨-, -, v1, v0, v4⟩ := hv
-  have h0 : 0 < m.g.coeff0 m.Q := by
-    rcases v0.lt_or_eq with h | h
-    · exact h
-    · exfalso
-      rw [m.coeff0_eq hN.L.ne' hZ] at h
-      have h' : m.g.ρ * m.K = 0 := by
-        rcases div_eq_zero_iff.mp h.symm with h'' | h''
-        · exact h''
-        · exact absurd h'' hM.ne'
-      have hK : m.K = 0 := (mul_eq_zero.mp h').resolve_left hρ.ne'
-      by_cases hd1 : m.g.coeff3 * m.g.coeff2 m.Q = m.g.coeff1 m.Q
-      · exact hd ⟨hb, Or.inl ⟨hK, hd1⟩⟩
-      · exact hunst (mem_den_unstable_of_fold_of_ne_zeroHopf m ⟨hN, hM, hD⟩ hb hK hd1) hl
-  have h1 : 0 < m.g.coeff1 m.Q := by
-    rcases v1.lt_or_eq with h | h
-    · exact h
-    · rw [← h] at v4
-      have : 0 < m.g.coeff3 ^ 2 * m.g.coeff0 m.Q := by positivity
-      nlinarith
-  have hH : m.g.coeff3 * m.g.coeff2 m.Q * m.g.coeff1 m.Q =
-      m.g.coeff1 m.Q ^ 2 + m.g.coeff3 ^ 2 * m.g.coeff0 m.Q :=
-    le_antisymm (hr h3 h1 h0) v4
-  refine ⟨hH, h1, h0, ?_⟩
-  rcases lt_trichotomy (bautinFormAngle (m.g.D / m.g.M) (m.g.R / m.g.L) m.g.ω0 (m.Q / m.g.M)
-    m.angleShift) 0 with hB | hB | hB
-  · exact absurd hl (hunst
-      (mem_den_unstable_of_bautinFormAngle_neg m ⟨hN, hM, hD⟩ hb hH h1 h0 hB))
-  · exact absurd ⟨hb, Or.inr ⟨hH, h1, h0, hB⟩⟩ hd
-  · exact hB
-
-/-- The strict Routh conditions and the supercritical Hopf boundary give local asymptotic
-stability (the family translation and
-`Line.VSM.mem_den_locallyAsymptoticallyStable_of_bautinFormAngle_pos`). -/
-@[tmio TM, powerlib_domain] private theorem las_of_rhs (m : Model) (hp : Meets m .physical)
-    (h : Meets m .balanced ∧ (m.Routh ∨ (m.g.coeff3 * m.g.coeff2 m.Q * m.g.coeff1 m.Q =
-      m.g.coeff1 m.Q ^ 2 + m.g.coeff3 ^ 2 * m.g.coeff0 m.Q ∧ 0 < m.g.coeff1 m.Q ∧
-      0 < m.g.coeff0 m.Q ∧ 0 < bautinFormAngle (m.g.D / m.g.M) (m.g.R / m.g.L) m.g.ω0
-        (m.Q / m.g.M) m.angleShift))) :
-    m ∈ family.den (.flow .locallyAsymptoticallyStable) := by
-  have hs := chain_le_semantics
-  unfold powerlib.TMIO.Statement at hs
-  obtain ⟨hN, hM, hD⟩ := hp
-  revert h
-  rintro ⟨hb, hr | ⟨hH, h1, h0, hB⟩⟩
-  · refine (Family.chain_le_semantics_iff.mp hs _) ((TMIO.mem_realize _ _ _).mpr ?_)
-    intro q hq
-    simp only [family, translate, Spectral.localTable, Spectral.table, Set.mem_insert_iff,
-      Set.mem_singleton_iff] at hq
-    rcases hq with rfl | rfl | rfl
-    · exact hb
-    · exact ⟨hN, hM, hD⟩
-    · exact hr
-  · exact mem_den_locallyAsymptoticallyStable_of_bautinFormAngle_pos m ⟨hN, hM, hD⟩ hb hH h1
-      h0 hB
-
-/-- **Complete local asymptotic membership** (the counterpart of the rate-coupled GFL PLL's
-`GFL.RatePLL.mem_den_locallyAsymptoticallyStable_iff`): a physical model off the degenerate set
-(`Line.VSM.Model.Degenerate`: the zero–Hopf fold points and the Bautin-type points) is locally
-asymptotically stable iff it is balanced and either meets the strict quartic Routh conditions or
-lies on the Hopf boundary (`a₃ a₂ a₁ = a₁² + a₃² a₀`, `a₁, a₀ > 0`) with `𝔅_δ > 0`
-(supercritical). The Bogdanov–Takens fold points are unstable
-(`Line.VSM.mem_den_unstable_of_fold_of_ne_zeroHopf`). -/
-@[tmio TM, powerlib_domain] theorem mem_den_locallyAsymptoticallyStable_iff (m : Model)
-    (hp : Meets m .physical) (hd : ¬ m.Degenerate) :
-    connection% (m ∈ family.den (.flow .locallyAsymptoticallyStable) ↔
-      Meets m .balanced ∧ (m.Routh ∨ (m.g.coeff3 * m.g.coeff2 m.Q * m.g.coeff1 m.Q =
-        m.g.coeff1 m.Q ^ 2 + m.g.coeff3 ^ 2 * m.g.coeff0 m.Q ∧ 0 < m.g.coeff1 m.Q ∧
-        0 < m.g.coeff0 m.Q ∧ 0 < bautinFormAngle (m.g.D / m.g.M) (m.g.R / m.g.L) m.g.ω0
-          (m.Q / m.g.M) m.angleShift))) := by
-  unfold TMIO.Statement
-  refine ⟨fun hl => rhs_of_lyapunovStable m hp hd ?_, las_of_rhs m hp⟩
-  have h := Spectral.den_las_subset_lyapunovStable (F := family)
-  unfold powerlib.TMIO.Statement at h
-  exact h hl
-
-/-- **Complete Lyapunov membership**: off the degenerate set (`Line.VSM.Model.Degenerate`) a
-physical model is Lyapunov stable iff it is locally asymptotically stable, i.e. iff it is balanced
-and either meets the strict quartic Routh conditions or lies on the Hopf boundary with `𝔅_δ > 0`
-(`Line.VSM.mem_den_locallyAsymptoticallyStable_iff`). -/
-@[tmio TM, powerlib_domain] theorem mem_den_lyapunovStable_iff (m : Model)
-    (hp : Meets m .physical) (hd : ¬ m.Degenerate) :
-    connection% (m ∈ family.den (.flow .lyapunovStable) ↔
-      Meets m .balanced ∧ (m.Routh ∨ (m.g.coeff3 * m.g.coeff2 m.Q * m.g.coeff1 m.Q =
-        m.g.coeff1 m.Q ^ 2 + m.g.coeff3 ^ 2 * m.g.coeff0 m.Q ∧ 0 < m.g.coeff1 m.Q ∧
-        0 < m.g.coeff0 m.Q ∧ 0 < bautinFormAngle (m.g.D / m.g.M) (m.g.R / m.g.L) m.g.ω0
-          (m.Q / m.g.M) m.angleShift))) := by
-  unfold TMIO.Statement
-  refine ⟨rhs_of_lyapunovStable m hp hd, fun h => ?_⟩
-  have hs := Spectral.den_las_subset_lyapunovStable (F := family)
-  unfold powerlib.TMIO.Statement at hs
-  exact hs (las_of_rhs m hp h)
 
 end VSM
 end powerlib.GFM.Line

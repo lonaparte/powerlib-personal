@@ -39,9 +39,9 @@ Results.
 * `isEquilibrium_of_lyapunovStable_local`: a Lyapunov stable point of a field that is `C¹` on an
   open neighbourhood is an equilibrium (`isEquilibrium_of_lyapunovStable` for globally `C¹`
   fields is in `theorem/Dynamics/ConverseLinearization.lean`).
-* `exists_forward_of_lyapunovStable`: near a Lyapunov stable point of a `C¹` field every state has
-  a solution on the whole forward ray (smooth cutoff, LeanForControl's Picard–Lindelöf, first
-  sphere hit).
+* `exists_forward_of_lyapunovStable`: near a Lyapunov stable point of a `C¹` field every state has,
+  from every initial time, a solution on the whole forward ray staying in any prescribed ball
+  (smooth cutoff, LeanForControl's Picard–Lindelöf, first sphere hit).
 * `lyapunovStable_of_inner_nonpos`: a quadratic energy `‖T x‖²` (`T` injective linear) that does
   not increase gives Lyapunov stability, also with a singular Jacobian.
 * Composite energies: `hasDerivAt_sq_max_zero`, `contDiff_one_sq_max_zero` (`t ↦ (max t 0)²` is
@@ -203,30 +203,32 @@ local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
   rw [← hgf.eq_of_nhds]
   exact hgx
 
-/-- Near a Lyapunov stable point of a `C¹` field every state has a solution on the whole forward
-ray, which stays within distance `1/2` of the point. -/
+/-- Near a Lyapunov stable point of a `C¹` field every state has, from every initial time `t₀`, a
+solution on the whole forward ray `[t₀, ∞)`, which stays within distance `ε` of the point. -/
 @[tmio T, powerlib_foundation] theorem exists_forward_of_lyapunovStable {f : ℝⁿ → ℝⁿ} {x_eq : ℝⁿ}
-    (hf : ContDiff ℝ 1 f) (h : LyapunovStable f x_eq) :
-    ∃ δ > 0, ∀ y : ℝⁿ, ‖y - x_eq‖ < δ → ∃ φ : ℝ → ℝⁿ, φ 0 = y ∧
-      IsIntegralCurveOn φ (fun _ x => f x) (Ici 0) ∧ ∀ t, 0 ≤ t → ‖φ t - x_eq‖ < 1 / 2 := by
+    (hf : ContDiff ℝ 1 f) (h : LyapunovStable f x_eq) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ (t₀ : ℝ) (y : ℝⁿ), ‖y - x_eq‖ < δ → ∃ φ : ℝ → ℝⁿ, φ t₀ = y ∧
+      IsIntegralCurveOn φ (fun _ x => f x) (Ici t₀) ∧ ∀ t, t₀ ≤ t → ‖φ t - x_eq‖ < ε := by
   obtain ⟨g, K, hK, hg⟩ := exists_lipschitz_cutoff_near hf x_eq
-  obtain ⟨δ, hδ, hb⟩ := h (1 / 2) (by norm_num)
-  refine ⟨min δ (1 / 2), lt_min hδ (by norm_num), fun y hy => ?_⟩
-  obtain ⟨ψ, hψ0, hψ⟩ := Flow.forwardComplete_of_lipschitzWith hK 0 y
-  have h0 : ‖ψ 0 - x_eq‖ < 1 / 2 := by rw [hψ0]; exact hy.trans_le (min_le_right _ _)
-  have hstay : ∀ t, 0 ≤ t → ‖ψ t - x_eq‖ < 1 / 2 := by
+  have hr0 : 0 < min ε (1 / 2) := lt_min hε (by norm_num)
+  have hr1 := min_le_right ε (1 / 2)
+  obtain ⟨δ, hδ, hb⟩ := h (min ε (1 / 2)) hr0
+  refine ⟨min δ (min ε (1 / 2)), lt_min hδ hr0, fun t₀ y hy => ?_⟩
+  obtain ⟨ψ, hψ0, hψ⟩ := Flow.forwardComplete_of_lipschitzWith hK t₀ y
+  have h0 : ‖ψ t₀ - x_eq‖ < min ε (1 / 2) := by rw [hψ0]; exact hy.trans_le (min_le_right _ _)
+  have hstay : ∀ t, t₀ ≤ t → ‖ψ t - x_eq‖ < min ε (1 / 2) := by
     intro t ht
     by_contra hfar0
     have hfar := not_lt.mp hfar0
     obtain ⟨τ, hτ, hτeq, hτin⟩ := exists_first_sphere_hit
-      (hψ.continuousOn.mono (Icc_subset_Ici_self : Icc (0 : ℝ) t ⊆ Ici 0)) h0
+      (hψ.continuousOn.mono (Icc_subset_Ici_self : Icc t₀ t ⊆ Ici t₀)) h0
       ⟨ht, le_rfl⟩ hfar
-    have htraj : IsTrajectoryOn ψ f 0 τ := isTrajectoryOn_of_cutoff hg hψ fun s hs => by
+    have htraj : IsTrajectoryOn ψ f t₀ τ := isTrajectoryOn_of_cutoff hg hψ fun s hs => by
       rw [dist_eq_norm]; linarith [hτin s hs]
-    have hlt := hb 0 τ ψ htraj (by rw [hψ0]; exact hy.trans_le (min_le_left _ _)) τ
+    have hlt := hb t₀ τ ψ htraj (by rw [hψ0]; exact hy.trans_le (min_le_left _ _)) τ
       ⟨hτ.1, le_rfl⟩
     linarith
-  refine ⟨ψ, hψ0, fun t ht => ?_, hstay⟩
+  refine ⟨ψ, hψ0, fun t ht => ?_, fun t ht => (hstay t ht).trans_le (min_le_left _ _)⟩
   have hd := hψ t ht
   have hgt : g (ψ t) = f (ψ t) := hg _ (by rw [dist_eq_norm]; linarith [hstay t ht])
   simp only at hd ⊢

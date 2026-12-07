@@ -54,8 +54,9 @@ primary-side electrical quantities (Zhang, Yan, Zhu, Li and Mi, *eTransportation
 100002, a review); the coupled-loop (transformer) model of the eddy currents in a conducting
 object, as in eddy-current testing; the reflected impedance of `theorem/Passive/Coupled.lean`
 (`Passive.Coupled.inputImpedance_jω`), the link and its efficiency of `theorem/WPT/Link.lean`
-(`Link.inputPower_eq`, `Link.efficiency_eq`, `Link.inputImpedance_resonant`), and the
-identification candidates of `theorem/WPT/Identification.lean`.
+(`Link.inputPower_eq`, `Link.efficiency_eq`, `Link.inputImpedance_resonant`), the parts of
+`a/(x + y j)` of `theorem/SpecialFunctions/ComplexRectangular.lean`, and the identification
+candidates of `theorem/WPT/Identification.lean`.
 
 Results.
 * The model: `Circuit` (`link`, `object`, `Mf`), `Circuit.Zf` (`Z_f(jω)`), `Circuit.mf`
@@ -190,21 +191,15 @@ def apparentLoad : ℝ :=
 @[tmio M, powerlib_domain] theorem reflected_re :
     c.reflected.re = c.mf ^ 2 * c.object.R /
       (c.object.R ^ 2 + c.object.reactance c.link.freq ^ 2) := by
-  rw [reflected, Zf, Passive.SeriesRLC.impedance_jω, ← ofReal_pow]
-  simp only [Complex.div_re, Complex.normSq_apply, Complex.add_re, Complex.add_im,
-    Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-    Complex.I_im]
-  ring
+  rw [reflected, Zf, Passive.SeriesRLC.impedance_jω, ← ofReal_pow,
+    SpecialFunctions.re_ofReal_div_ofReal_add_ofReal_mul_I]
 
 /-- `Im(m_f²/Z_f) = −m_f² X_f/(R_f² + X_f²)`. -/
 @[tmio M, powerlib_domain] theorem reflected_im :
     c.reflected.im = -(c.mf ^ 2 * c.object.reactance c.link.freq /
       (c.object.R ^ 2 + c.object.reactance c.link.freq ^ 2)) := by
-  rw [reflected, Zf, Passive.SeriesRLC.impedance_jω, ← ofReal_pow]
-  simp only [Complex.div_im, Complex.normSq_apply, Complex.add_re, Complex.add_im,
-    Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-    Complex.I_im]
-  ring
+  rw [reflected, Zf, Passive.SeriesRLC.impedance_jω, ← ofReal_pow,
+    SpecialFunctions.im_ofReal_div_ofReal_add_ofReal_mul_I]
 
 /-! ## The power taken by the object -/
 

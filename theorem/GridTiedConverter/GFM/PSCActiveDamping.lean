@@ -49,7 +49,7 @@ Results.
   (exact `Im K` for every load angle), `neg_im_syncClosed_noLoad` — at no load
   `−Im K(j x α_d) = ΔK F_i(x, α)` exactly, with `ΔK = E V sin²α/X` (`F_i` is
   `PSCFull.branchLag`).
-* `im_syncClosed_load_alpha` — at `δ₀ = α`, `ΔK = 0` but
+* `im_syncClosed_load_alpha` — at `δ₀ = α`, `ΔK = K(0) − K_hf = 0` (`deltaK_eq`) but
   `Im K(j x α_d) = E V x sin²α (cos²α − x²)/(ρ((cos²α − x²)² + 4x²cos⁴α))`, nonzero for
   `sin α ≠ 0`, `x ≠ 0`, `x² ≠ cos²α`.
 * Damping budget: a root `λ = −σ + jΩ` of `λ² + ω_f λ + k ω_f K(λ) = 0` has
@@ -82,7 +82,7 @@ noncomputable section
 namespace powerlib.GFM
 namespace PSCActiveDamping
 open Complex ComplexConjugate Matrix
-open NetworkLag (imp imp_ne_zero)
+open NetworkLag (imp imp_ne_zero conj_imp)
 
 /-! ## The linearized active-damping branch -/
 
@@ -189,11 +189,6 @@ def syncClosed (E V R ra X αd δ0 : ℝ) (s : ℂ) : ℂ :=
     rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
   rw [currentTransfer_eq hX hs, angleCoeff, he]
   field_simp
-
-@[tmio M, powerlib_domain] theorem conj_imp (R ra X : ℝ) :
-    conj (imp (R + ra) X) = ((R + ra : ℝ) : ℂ) - (X : ℂ) * I := by
-  simp [imp, map_add, map_mul, conj_ofReal, conj_I]
-  ring
 
 /-- The denominator of `K(s)` is `(Z s + α_d(R + jX))(Z̄ s + α_d(R − jX))`. -/
 @[tmio M, powerlib_domain] theorem syncDen_eq (R ra X αd : ℝ) (s : ℂ) :
@@ -363,18 +358,21 @@ fast value `K_hf = E V cos α cos(α − δ₀)/X` (the leading-coefficient rati
   field_simp
   ring
 
-/-- At the load angle `δ₀ = α` the static/fast stiffness gap vanishes, `ΔK = 0`, while the lag
-does not: `Im K(j x α_d) = E V x sin²α (cos²α − x²)/(ρ((cos²α − x²)² + 4x²cos⁴α))`. Hence at load
-the lag is not `−ΔK F_i` with the exact `ΔK`. -/
+/-- At the load angle `δ₀ = α` the static/fast stiffness gap vanishes,
+`ΔK = K(0) − K_hf = E V cos α/X − E V (X cos α + r_a sin α)/(r_a² + X²) = 0` (`deltaK_eq`), while
+the lag does not: `Im K(j x α_d) = E V x sin²α (cos²α − x²)/(ρ((cos²α − x²)² + 4x²cos⁴α))`.
+Hence at load the lag is not `−ΔK F_i` with the exact `ΔK`. -/
 @[tmio M, powerlib_domain] theorem im_syncClosed_load_alpha {E V ρ α αd x : ℝ} (hρ : 0 < ρ)
     (hc : Real.cos α ≠ 0)
     (hαd : αd ≠ 0) :
-    Real.sin α * Real.sin (α - α) = 0 ∧
+    E * V * Real.cos α / (ρ * Real.cos α) -
+        E * V * ((ρ * Real.cos α) * Real.cos α + (ρ * Real.sin α) * Real.sin α) /
+          ((ρ * Real.sin α) ^ 2 + (ρ * Real.cos α) ^ 2) = 0 ∧
       (syncClosed E V 0 (ρ * Real.sin α) (ρ * Real.cos α) αd α
           (((x * αd : ℝ) : ℂ) * I)).im =
         E * V * x * Real.sin α ^ 2 * (Real.cos α ^ 2 - x ^ 2) /
           (ρ * ((Real.cos α ^ 2 - x ^ 2) ^ 2 + 4 * x ^ 2 * Real.cos α ^ 4)) := by
-  refine ⟨by simp, ?_⟩
+  refine ⟨by rw [deltaK_eq hρ hc, sub_self, Real.sin_zero, mul_zero, zero_div], ?_⟩
   rw [im_syncClosed hρ hc hαd, sub_self, Real.cos_zero]
   congr 1
   rw [show Real.sin α ^ 2 = 1 - Real.cos α ^ 2 by linarith [Real.sin_sq_add_cos_sq α]]

@@ -48,9 +48,12 @@ theorem); the two-state Gibbs density `theorem/GridTiedConverter/GFM/Noise/Escap
 Results.
 * Two-state: `Params.hj_swing` (the swing energy scaled by `2D/σ_P²` solves the Hamilton–Jacobi
   equation exactly), `Params.swingQP_ge` (`V₂(x_A, x) ≥ (2D/σ_P²)(H(x) − H(x_A))`),
-  `Params.swingQP_rest_ge` (between rest points: `V₂ ≥ 2D (U(δ_u) − U(δ_s))/σ_P²`,
+  `Params.swingQP_rest_ge` (between zero-speed points `(δ_s, 0)`, `(δ_u, 0)`:
+  `V₂ ≥ 2D (U(δ_u) − U(δ_s))/σ_P²`,
   `U(δ) = Params.potential (δ − α)`; at the stable equilibrium and the saddle, the two-state
-  value `2D ΔU/σ_P²`).
+  value `2D ΔU/σ_P²`); `Params.potential_lt_potential` (the potential rises from `δ_s` up to the
+  saddle angle), `Params.escBarrier` (`ΔU = U(π − arcsin s) − U(arcsin s)`),
+  `Params.escBarrier_pos`.
 * Three-state: `Params3.hj_filter` (the Hamilton–Jacobi Hamiltonian of
   `c (M ω²/2 + U(δ) + (P_f − P(δ))²/(2A))`, `c = 2(D − A/ω_c)/σ_P²`, is
   `−c [(A/ω_c) ω² + (1 + cos(δ − α)) ω (P_f − P(δ)) + (ω_c/A)(P_f − P(δ))²] ≤ 0`),
@@ -164,15 +167,67 @@ two-state field with the set-point disturbance `ΔP = σ_P v`, any damping refer
   rw [← mul_sub] at h
   exact h
 
-/-- **Two-state escape exponent, lower bound**: from the rest point `(δ_s, 0)` to the rest point
-`(δ_u, 0)` (in particular from the stable equilibrium to the saddle),
-`V₂ ≥ 2D (U(δ_u) − U(δ_s))/σ_P²`. -/
+/-- **Two-state escape exponent, lower bound**: from the zero-speed point `(δ_s, 0)` to the
+zero-speed point `(δ_u, 0)`, for arbitrary angles `δ_s, δ_u` (in particular from the stable
+equilibrium to the saddle), `V₂ ≥ 2D (U(δ_u) − U(δ_s))/σ_P²`. -/
 @[tmio M, powerlib_domain] theorem swingQP_rest_ge {σP : ℝ} (hσ : σP ≠ 0) (δs δu : ℝ) :
     ENNReal.ofReal (2 * p.D * (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2) ≤
       p.swingQP σP ![δs, 0] ![δu, 0] := by
   convert p.swingQP_ge hσ ![δs, 0] ![δu, 0] using 2
   simp [swingEnergy]
   ring
+
+/-- **The potential increases from the stable rest angle**: `U(arcsin s) < U(θ)` for
+`arcsin s < θ ≤ π − arcsin s`, `c₀ ≤ P_ref < c₀ + A` (`U' = A sin θ − (P_ref − c₀) > 0` between
+the two rest angles). -/
+@[tmio M, powerlib_domain] theorem potential_lt_potential (h0 : p.c0 ≤ p.Pref)
+    (h1 : p.Pref < p.c0 + p.A) {θ : ℝ} (hθ0 : Real.arcsin ((p.Pref - p.c0) / p.A) < θ)
+    (hθ1 : θ ≤ π - Real.arcsin ((p.Pref - p.c0) / p.A)) :
+    p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) < p.potential θ := by
+  have hA := p.A_pos
+  set s := (p.Pref - p.c0) / p.A with hs
+  have hs0 : 0 ≤ s := div_nonneg (by linarith) hA.le
+  have hs1 : s < 1 := by rw [hs, div_lt_one hA]; linarith
+  have ha0 : 0 ≤ Real.arcsin s := Real.arcsin_nonneg.mpr hs0
+  have ha1 : Real.arcsin s < π / 2 := Real.arcsin_lt_pi_div_two.mpr hs1
+  obtain ⟨ξ, hξ, hslope⟩ := exists_hasDerivAt_eq_slope p.potential p.potentialDeriv hθ0
+    (fun z _ => (p.hasDerivAt_potential z).continuousAt.continuousWithinAt)
+    (fun z _ => p.hasDerivAt_potential z)
+  have hsin : s < Real.sin ξ := by
+    have hss : Real.sin (Real.arcsin s) = s := Real.sin_arcsin (by linarith) hs1.le
+    have e := Real.sin_sub_sin ξ (Real.arcsin s)
+    have hp1 : 0 < Real.sin ((ξ - Real.arcsin s) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith [hξ.1]) (by linarith [hξ.2, Real.pi_pos])
+    have hp2 : 0 < Real.cos ((ξ + Real.arcsin s) / 2) :=
+      Real.cos_pos_of_mem_Ioo ⟨by linarith [hξ.1, Real.pi_pos], by linarith [hξ.2]⟩
+    rw [hss] at e
+    nlinarith [mul_pos hp1 hp2]
+  have hd : 0 < p.potentialDeriv ξ := by
+    have hb : p.toSM.b = p.A := rfl
+    have hPm : p.toSM.Pm = p.Pref - p.c0 := rfl
+    unfold potentialDeriv
+    rw [hb, hPm]
+    have : p.Pref - p.c0 = p.A * s := by rw [hs]; field_simp
+    rw [this]
+    nlinarith
+  rw [hslope] at hd
+  have := (div_pos_iff_of_pos_right (by linarith)).mp hd
+  linarith
+
+/-- The barrier `ΔU = U(π − arcsin s) − U(arcsin s)` of the well (`s = (P_ref − c₀)/A`,
+`U = Params.potential` of the shifted angle). -/
+def escBarrier : ℝ :=
+  p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
+    p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))
+
+/-- **The barrier is positive**: `ΔU = U(π − arcsin s) − U(arcsin s) > 0` for
+`c₀ ≤ P_ref < c₀ + A` (`potential_lt_potential` at the saddle angle). -/
+@[tmio M, powerlib_domain] theorem escBarrier_pos (h0 : p.c0 ≤ p.Pref)
+    (h1 : p.Pref < p.c0 + p.A) : 0 < p.escBarrier := by
+  have hA := p.A_pos
+  have hs1 : (p.Pref - p.c0) / p.A < 1 := by rw [div_lt_one hA]; linarith
+  have ha1 : Real.arcsin ((p.Pref - p.c0) / p.A) < π / 2 := Real.arcsin_lt_pi_div_two.mpr hs1
+  exact sub_pos.mpr (p.potential_lt_potential h0 h1 (by linarith) le_rfl)
 
 end Params
 
@@ -314,10 +369,11 @@ signs (`D > 0`): the filter-lag term of `filterEnergy` and the reduced factor `D
   rw [← mul_sub] at h
   exact h
 
-/-- **Three-state escape exponent, lower bound**: from the rest point `(δ_s, 0, P(δ_s))` to the
-rest point `(δ_u, 0, P(δ_u))` of the slow set (in particular from the stable equilibrium to the
-saddle), for `A ≤ D ω_c`, `V₃ ≥ 2(D − A/ω_c)(U(δ_u) − U(δ_s))/σ_P²`: the two-state value
-(`Params.swingQP_rest_ge`) with the damping `D` replaced by `D − A/ω_c`. -/
+/-- **Three-state escape exponent, lower bound**: from the zero-speed point `(δ_s, 0, P(δ_s))` of
+the slow set to the zero-speed point `(δ_u, 0, P(δ_u))`, for arbitrary angles `δ_s, δ_u` (in
+particular from the stable equilibrium to the saddle), for `A ≤ D ω_c`,
+`V₃ ≥ 2(D − A/ω_c)(U(δ_u) − U(δ_s))/σ_P²`: the two-state value (`Params.swingQP_rest_ge`) with the
+damping `D` replaced by `D − A/ω_c`. -/
 @[tmio M, powerlib_domain] theorem setPointQP_rest_ge {σP : ℝ} (hσ : σP ≠ 0)
     (hA : p.A ≤ p.D * p.ωc) (δs δu : ℝ) :
     ENNReal.ofReal (2 * (p.D - p.A / p.ωc) *
@@ -432,8 +488,8 @@ namespace Params
 variable (p : Params)
 
 /-- **Lower half of the limit `ω_c → ∞`**: for the three-state models
-`⟨p, ω_c⟩` (`ω_c > 0`) built on the two-state parameters `p` (`D > 0`), between the rest points
-`(δ_s, 0, P(δ_s))` and `(δ_u, 0, P(δ_u))`,
+`⟨p, ω_c⟩` (`ω_c > 0`) built on the two-state parameters `p` (`D > 0`), between the zero-speed
+points `(δ_s, 0, P(δ_s))` and `(δ_u, 0, P(δ_u))` (arbitrary angles `δ_s, δ_u`),
 `liminf_{ω_c → ∞} V₃ ≥ 2D (U(δ_u) − U(δ_s))/σ_P²`, the two-state value
 (`Params.swingQP_rest_ge`; from `Params3.setPointQP_rest_ge`). -/
 @[tmio M, powerlib_domain] theorem liminf_setPointQP_ge (hD : 0 < p.D) {σP : ℝ} (hσ : σP ≠ 0)

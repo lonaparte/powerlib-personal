@@ -23,7 +23,9 @@ Source: study note `gfm/t4-timescale/REPORT.md` (a) and its script `t4_01_slow_m
 Results.
 * `Network.isHurwitz_lineJacobian_iff`: the line block is Hurwitz iff `R > 0` (normal
   hyperbolicity of the slow manifold, uniformly in `ω₀`).
-* `Network.hasDerivAt_is`: `i_s'(δ) = j E e^{jδ}/Z`; `Network.line_residual_h1`: on
+* The slope `i_s'(δ) = j E e^{jδ}/Z` of the quasi-steady current, in components
+  `Network.isRateD`, `Network.isRateQ` (`Network.hasDerivAt_is_re`, `Network.hasDerivAt_is_im` of
+  `theorem/GridTiedConverter/GFM/Line/Model.lean`); `Network.line_residual_h1`: on
   `i = i_s(δ) + h₁(δ, ω)` the line equation `L i̇ = E e^{jδ} − V − Z i` along `δ̇ = ω` leaves the
   residual `L ω i_s'(δ)`, i.e. `Z h₁ = −L ω i_s'(δ)`: `h₁` solves the first-order invariance
   equation.
@@ -66,16 +68,6 @@ Uniformly in `ω₀` the slow manifold is normally hyperbolic exactly for a loss
 /-- First-order correction of the slow manifold, `h₁(δ, ω) = −j L E e^{jδ} ω/Z²`. -/
 def h1 (δ ω : ℝ) : ℂ :=
   -(Complex.I * N.L * N.E * Complex.exp (δ * Complex.I) * ω) / (N.Z * N.Z)
-
-/-- The slope of the quasi-steady current, `i_s'(δ) = j E e^{jδ}/Z`. -/
-@[tmio M, powerlib_domain] theorem hasDerivAt_is (δ : ℝ) :
-    HasDerivAt N.is (Complex.I * N.E * Complex.exp (δ * Complex.I) / N.Z) δ := by
-  have h1 : HasDerivAt (fun x : ℝ => (x : ℂ) * Complex.I) Complex.I δ := by
-    simpa using (hasDerivAt_id δ).ofReal_comp.mul_const Complex.I
-  have h3 := ((h1.cexp.const_mul (N.E : ℂ)).sub_const (N.V : ℂ)).div_const N.Z
-  convert h3 using 1
-  · funext x; simp only [is]
-  · ring
 
 /-- **First-order invariance**: on `i = i_s(δ) + h₁(δ, ω)` the line right-hand side
 `E e^{jδ} − V − Z i` equals `L ω i_s'(δ)`, the line's `L d/dt i_s(δ)` along `δ̇ = ω`. -/

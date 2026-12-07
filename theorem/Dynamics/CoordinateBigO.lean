@@ -20,8 +20,8 @@ Scope.
 Source: library infrastructure (no work-sync note); Mathlib's `Asymptotics` (`IsBigO.of_bound`,
 `IsBigO.trans`, `IsBigO.const_mul_left`) and `tendsto_norm_zero`; `Dynamics.abs_apply_le_norm`
 (`theorem/Dynamics/Coordinates.lean`), `Dynamics.isBigO_pow_of_tendsto`
-(`theorem/Dynamics/Calculus.lean`) and `Dynamics.Degenerate.isBigO_poly3_weight`
-(`theorem/Dynamics/Degenerate/WeakFocus.lean`).
+(`theorem/Dynamics/Calculus.lean`), `Dynamics.Degenerate.isBigO_poly3_weight` and
+`Dynamics.Degenerate.poly3_append` (`theorem/Dynamics/Degenerate/WeakFocus.lean`).
 
 Results.
 * `isBigO_apply_norm`: a coordinate `y ↦ y i` is `O(‖y‖)` (along any filter).
@@ -30,6 +30,9 @@ Results.
 * `isBigO_norm_pow_of_le`: at `0`, `f = O(‖y‖^a)` and `b ≤ a` give `f = O(‖y‖^b)`.
 * `Degenerate.isBigO_poly3_two`: at `0`, the polynomial `poly3 L y₀ y₁ 0` is `O(‖y‖^k)` when every
   term `(κ, i, j, m)` of `L` has weight `i + j + 2m ≥ k`.
+* `Degenerate.isBigO_sub_poly3_trunc`: an expansion `G = poly3 (L₂ ++ L₃ ++ L₄ ++ L₅) + O(‖y‖⁶)`
+  with `L₄`, `L₅` of weights four and five gives `G − poly3 (L₂ ++ L₃) = O(‖y‖⁴)` and
+  `G − poly3 (L₂ ++ L₃ ++ L₄) = O(‖y‖⁵)` (the tails of the quintic jet of a chart field).
 
 Family and connection conclusions.
 * None: foundation only.
@@ -71,6 +74,25 @@ third argument vanishes; `isBigO_poly3_weight`). -/
     (fun y : State 2 => poly3 L (y 0) (y 1) 0) =O[𝓝 0] fun y => ‖y‖ ^ k :=
   isBigO_poly3_weight tendsto_norm_zero (isBigO_apply_norm 0) (isBigO_apply_norm 1)
     (isBigO_zero _ _) L hL
+
+/-- **The lower truncations of an expansion to order five at `0`**: if
+`G = poly3 (L₂ ++ L₃ ++ L₄ ++ L₅) + O(‖y‖⁶)` in the planar coordinates and every term of `L₄`
+(of `L₅`) has weight at least four (five), then `G = poly3 (L₂ ++ L₃) + O(‖y‖⁴)` and
+`G = poly3 (L₂ ++ L₃ ++ L₄) + O(‖y‖⁵)` (the tails `L₄`, `L₅` are `O(‖y‖⁴)`, `O(‖y‖⁵)`,
+`isBigO_poly3_two`). -/
+@[tmio T, powerlib_foundation] theorem isBigO_sub_poly3_trunc {G : State 2 → ℝ}
+    {L₂ L₃ L₄ L₅ : List (ℝ × ℕ × ℕ × ℕ)} (h4 : ∀ t ∈ L₄, 4 ≤ t.2.1 + t.2.2.1 + 2 * t.2.2.2)
+    (h5 : ∀ t ∈ L₅, 5 ≤ t.2.1 + t.2.2.1 + 2 * t.2.2.2)
+    (h : (fun y => G y - poly3 (L₂ ++ L₃ ++ L₄ ++ L₅) (y 0) (y 1) 0) =O[𝓝 0]
+      fun y => ‖y‖ ^ 6) :
+    ((fun y => G y - poly3 (L₂ ++ L₃) (y 0) (y 1) 0) =O[𝓝 0] fun y => ‖y‖ ^ 4) ∧
+      ((fun y => G y - poly3 (L₂ ++ L₃ ++ L₄) (y 0) (y 1) 0) =O[𝓝 0] fun y => ‖y‖ ^ 5) := by
+  have hF4 := isBigO_poly3_two L₄ h4
+  have hF5 := isBigO_poly3_two L₅ h5
+  refine ⟨((isBigO_norm_pow_of_le h (by norm_num)).add
+    (hF4.add (isBigO_norm_pow_of_le hF5 (by norm_num)))).congr_left fun y => ?_,
+    ((isBigO_norm_pow_of_le h (by norm_num)).add hF5).congr_left fun y => ?_⟩ <;>
+  simp only [poly3_append] <;> ring
 
 end Degenerate
 

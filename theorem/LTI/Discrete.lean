@@ -25,8 +25,9 @@ Scope.
   Banach-algebra spectral radius, through `mem_spectrum_iff_exists_eigvec` (the spectrum of a
   complex matrix over any finite index type is its set of eigenvalues) and
   `spectralRadius_lt_one_iff_eig` (spectral radius below one iff every eigenvalue is in the open
-  unit disk, any finite index type); `isUnit_one_sub_of_spectralRadius_lt_one` (then `I − E` is
-  invertible).
+  unit disk, any finite index type); `isUnit_smul_one_sub_of_spectralRadius_lt` (spectral radius
+  below `|c|`: then `c I − E` is invertible; for instance `c = −1` gives `I + E`) and its case
+  `c = 1`, `isUnit_one_sub_of_spectralRadius_lt_one` (`I − E` is invertible).
 * These are general mathematics: foundation results.
 
 Source: work-sync theory/T-numerical-integration.md §2.7 (discrete recursion
@@ -156,20 +157,30 @@ complexification in the Banach algebra of complex matrices). -/
     SchurStable Φ ↔ spectralRadius ℂ (Φ.map (algebraMap ℝ ℂ)) < 1 :=
   (spectralRadius_lt_one_iff_eig _).symm
 
-/-- A real matrix whose complexification has spectral radius below one has `I − E` invertible:
-`1` is in the resolvent set. -/
-@[tmio T, powerlib_foundation] theorem isUnit_one_sub_of_spectralRadius_lt_one {ι : Type*}
-    [Fintype ι] [DecidableEq ι] {E : Matrix ι ι ℝ}
-    (h : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1) : IsUnit (1 - E) := by
-  have h1 := spectrum.mem_resolventSet_of_spectralRadius_lt (k := (1 : ℂ))
-    (by rwa [nnnorm_one, ENNReal.coe_one])
-  rw [spectrum.mem_resolventSet_iff, Algebra.algebraMap_eq_smul_one, one_smul,
+/-- A real matrix whose complexification has spectral radius below `|c|` has `c I − E` invertible:
+`c` is in the resolvent set. -/
+@[tmio T, powerlib_foundation] theorem isUnit_smul_one_sub_of_spectralRadius_lt {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {E : Matrix ι ι ℝ} {c : ℝ}
+    (h : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < ‖c‖₊) :
+    IsUnit (c • (1 : Matrix ι ι ℝ) - E) := by
+  have h1 := spectrum.mem_resolventSet_of_spectralRadius_lt (k := (c : ℂ))
+    (by rwa [Complex.nnnorm_real])
+  rw [spectrum.mem_resolventSet_iff, Algebra.algebraMap_eq_smul_one,
     Matrix.isUnit_iff_isUnit_det] at h1
-  have hmap : (1 : Matrix ι ι ℂ) - E.map (algebraMap ℝ ℂ) = (1 - E).map (algebraMap ℝ ℂ) := by
+  have hmap : (c : ℂ) • (1 : Matrix ι ι ℂ) - E.map (algebraMap ℝ ℂ) =
+      (c • (1 : Matrix ι ι ℝ) - E).map (algebraMap ℝ ℂ) := by
     ext i j; simp [Matrix.one_apply]; split_ifs <;> simp
   rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, isUnit_iff_ne_zero, map_ne_zero] at h1
   rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
   exact h1
+
+/-- A real matrix whose complexification has spectral radius below one has `I − E` invertible:
+`1` is in the resolvent set (`isUnit_smul_one_sub_of_spectralRadius_lt` at `c = 1`). -/
+@[tmio T, powerlib_foundation] theorem isUnit_one_sub_of_spectralRadius_lt_one {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {E : Matrix ι ι ℝ}
+    (h : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1) : IsUnit (1 - E) := by
+  simpa using isUnit_smul_one_sub_of_spectralRadius_lt (c := 1) (E := E)
+    (by rwa [nnnorm_one, ENNReal.coe_one])
 
 end Spectral
 

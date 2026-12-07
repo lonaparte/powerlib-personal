@@ -403,7 +403,7 @@ pre-Brownian motion, `P(‖√ε π_n X − √ε X‖ > δ) ≤ 2n e^{−δ² n
       ring
     rw [h1, Real.exp_add, Real.exp_log (by positivity)]
   rw [e] at hb
-  refine (mul_log_le_of_le_exp hε hb).trans ?_
+  refine ((mul_log_le_iff_le_exp hε).2 hb).trans ?_
   have h2 : (1 - M) < δ ^ 2 * n / (8 * T) := by
     rw [lt_div_iff₀ (by positivity)]
     rw [div_lt_iff₀ (by positivity)] at hn₀

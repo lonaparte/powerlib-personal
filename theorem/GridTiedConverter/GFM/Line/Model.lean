@@ -51,7 +51,9 @@ Results.
   state dimension (`Network.hasFDerivAt_power`, `Network.hasFDerivAt_rateD`,
   `Network.hasFDerivAt_rateQ`: `∂P_e/∂δ = −Q_e`).
 * Quasi-steady current `Network.is δ = (E e^{jδ} − V)/(R + jX)` (`Network.is_re`,
-  `Network.is_im`); the line is at rest iff `i = i_s(δ)` (`Network.rate_eq_zero_iff`).
+  `Network.is_im`) and its angle rate `i_s'(δ) = j E e^{jδ}/Z` in components (`Network.isRateD`,
+  `Network.isRateQ`; `Network.hasDerivAt_is_re`, `Network.hasDerivAt_is_im`); the line is at rest
+  iff `i = i_s(δ)` (`Network.rate_eq_zero_iff`).
 * Quasi-steady power and reactive power `Network.qssPower`, `Network.qssReactive`: the line power
   of `theorem/Grid/PowerFlow.lean` (`Network.qssPower_eq_lineP`, `Network.qssReactive_eq_lineQ`),
   the one-harmonic form `P(δ) = c₀ + A sin(δ − α)`, `c₀ = E² R/|Z|²`, `A = E V/|Z|`,
@@ -231,6 +233,31 @@ def is (δ : ℝ) : ℂ := (N.E * Complex.exp (δ * Complex.I) - N.V) / N.Z
   simp [is, Z, Complex.div_im, Complex.normSq_apply, Complex.exp_ofReal_mul_I_re,
     Complex.exp_ofReal_mul_I_im, absSq]
   ring
+
+/-- d-component of the angle rate of the quasi-steady current, `i_s'(δ) = j E e^{jδ}/Z`
+(`Network.hasDerivAt_is_re`). -/
+def isRateD (δ : ℝ) : ℝ := N.E * (N.X * Real.cos δ - N.R * Real.sin δ) / N.absSq
+
+/-- q-component of the angle rate `i_s'(δ) = j E e^{jδ}/Z` (`Network.hasDerivAt_is_im`). -/
+def isRateQ (δ : ℝ) : ℝ := N.E * (N.X * Real.sin δ + N.R * Real.cos δ) / N.absSq
+
+/-- The angle derivative of the d-component of `i_s`: `d/dδ Re i_s(δ) = Network.isRateD δ`. -/
+@[tmio M, powerlib_domain] theorem hasDerivAt_is_re (δ : ℝ) :
+    HasDerivAt (fun δ => (N.is δ).re) (N.isRateD δ) δ := by
+  have h := ((((Real.hasDerivAt_cos δ).const_mul N.E).sub_const N.V).const_mul N.R).add
+    ((Real.hasDerivAt_sin δ).const_mul N.E |>.const_mul N.X) |>.div_const N.absSq
+  convert h using 1
+  · funext y; rw [is_re]; rfl
+  · simp only [isRateD]; ring
+
+/-- The angle derivative of the q-component of `i_s`: `d/dδ Im i_s(δ) = Network.isRateQ δ`. -/
+@[tmio M, powerlib_domain] theorem hasDerivAt_is_im (δ : ℝ) :
+    HasDerivAt (fun δ => (N.is δ).im) (N.isRateQ δ) δ := by
+  have h := (((Real.hasDerivAt_sin δ).const_mul N.E).const_mul N.R).sub
+    ((((Real.hasDerivAt_cos δ).const_mul N.E).sub_const N.V).const_mul N.X) |>.div_const N.absSq
+  convert h using 1
+  · funext y; rw [is_im]; rfl
+  · simp only [isRateQ]; ring
 
 /-- The line is at rest exactly on the quasi-steady current: `i̇ = 0 ⇔ i = i_s(δ)`. -/
 @[tmio M, powerlib_domain] theorem rate_eq_zero_iff (hL : N.L ≠ 0) (hZ : N.absSq ≠ 0)

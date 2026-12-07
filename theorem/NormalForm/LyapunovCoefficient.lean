@@ -54,10 +54,15 @@ Results.
   `(2iω₀ − A) s = v` (`firstLyapunov_ridge`).
 * Computation from explicit derivatives (`hess_eq_of_hasFDerivAt`, `third_eq_of_hasFDerivAt`):
   the coefficients from a derivative `L₁` of `f` and the derivatives of its columns; additivity
-  (`hess_add`, `third_add`, `bilinC_add`, `trilinC_add`); products `φ(ℓ x) m(x) v` of a
-  nonlinearity and a linear functional (`prodRidge`, `hess_prodRidge`, `third_prodRidge`,
-  `bilinC_prodRidge`, `trilinC_prodRidge`), the bilinear terms of line models; products of the
-  complex extensions `funC` as coordinate sums (`funC_mul_funC`, `funC_mul_funC_mul_funC`).
+  (`hess_add`, `third_add`, `bilinC_add`, `trilinC_add`); products of the complex extensions
+  `funC` as coordinate sums (`funC_mul_funC`, `funC_mul_funC_mul_funC`); products
+  `φ(ℓ x) ψ(m x) v` of two ridge nonlinearities (`biRidge`, `contDiff_biRidge`, `hess_biRidge`,
+  `third_biRidge`; `bilinC_biRidge`: `B(u, w) = (φ''ψ ℓu ℓw + φ'ψ' (ℓu mw + mu ℓw) +
+  φψ'' mu mw) v`; `trilinC_biRidge`: the groups `φ'''ψ`, `φ''ψ'`, `φ'ψ''`, `φψ'''` with their
+  symmetrized monomials; all derivatives at `ℓ x₀`, `m x₀`, by the Leibniz rule); its case
+  `ψ = id`, a nonlinearity times a linear functional `φ(ℓ x) m(x) v` (`prodRidge`,
+  `contDiff_prodRidge`, `hess_prodRidge`, `third_prodRidge`, `bilinC_prodRidge`,
+  `trilinC_prodRidge`), the bilinear terms of line models.
 * Relation to the library's weak-focus laws (`theorem/Dynamics/Degenerate/WeakFocus.lean`).
   Planar sine–Liénard field (`sineLienardField`, the normal form of
   `Dynamics.Degenerate.localAsymptoticStable_of_sineLienard`): at the critical pair
@@ -1320,110 +1325,11 @@ and `L₃` of `y ↦ L₂ y e_j` at `x₀`. -/
   simp only [row]
   rw [h3.fderiv]
 
-/-! ## Products of a nonlinearity with a linear functional -/
+/-! ## Products of two ridge nonlinearities -/
 
-/-- The field `x ↦ φ(ℓ x) m(x) v`. -/
-def prodRidge (ℓ m : State n →L[ℝ] ℝ) (φ : ℝ → ℝ) (v : State n) (x : State n) : State n :=
-  (φ (ℓ x) * m x) • v
-
-
-section ProdRidge
-
-variable (ℓ m : State n →L[ℝ] ℝ) (v : State n) {φ φ1 φ2 φ3 : ℝ → ℝ}
-
-@[tmio T, powerlib_foundation] theorem contDiff_prodRidge (hφ : ContDiff ℝ 3 φ) :
-    ContDiff ℝ 3 (prodRidge ℓ m φ v) :=
-  ((hφ.comp ℓ.contDiff).mul m.contDiff).smul contDiff_const
-
-@[tmio T, powerlib_foundation] private theorem hasFDerivAt_prodRidge
-    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (y : State n) :
-    HasFDerivAt (prodRidge ℓ m φ v)
-      ((φ1 (ℓ y) * m y) • ℓ.smulRight v + φ (ℓ y) • m.smulRight v) y := by
-  have h := (((h1 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt).mul m.hasFDerivAt).smul_const v
-  refine h.congr_fderiv ?_
-  ext1 w
-  simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
-    smul_eq_mul, Function.comp_apply, smul_smul, ← add_smul]
-  congr 1
-  ring
-
-@[tmio T, powerlib_foundation] private theorem hasFDerivAt_prodRidge_col
-    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t) (w y : State n) :
-    HasFDerivAt (fun y => ((φ1 (ℓ y) * m y) • ℓ.smulRight v + φ (ℓ y) • m.smulRight v) w)
-      (((φ2 (ℓ y) * m y * ℓ w + φ1 (ℓ y) * m w) • ℓ + (φ1 (ℓ y) * ℓ w) • m).smulRight v) y := by
-  have ha := ((h2 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt).mul m.hasFDerivAt
-  have hb := (h1 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt
-  have h := ((ha.mul_const (ℓ w)).add (hb.mul_const (m w))).smul_const v
-  have e : (fun y => ((φ1 (ℓ y) * m y) • ℓ.smulRight v + φ (ℓ y) • m.smulRight v) w) =
-      fun y => (φ1 (ℓ y) * m y * ℓ w + φ (ℓ y) * m w) • v := by
-    funext z
-    simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
-      smul_smul, ← add_smul]
-  rw [e]
-  refine h.congr_fderiv ?_
-  ext1 u
-  simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
-    smul_eq_mul, Function.comp_apply, smul_smul]
-  congr 1
-  ring
-
-@[tmio T, powerlib_foundation] private theorem hasFDerivAt_prodRidge_col2
-    (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t) (h3 : ∀ t, HasDerivAt φ2 (φ3 t) t)
-    (w u y : State n) :
-    HasFDerivAt
-      (fun y => (((φ2 (ℓ y) * m y * ℓ w + φ1 (ℓ y) * m w) • ℓ +
-        (φ1 (ℓ y) * ℓ w) • m).smulRight v) u)
-      (((φ3 (ℓ y) * m y * ℓ w * ℓ u + φ2 (ℓ y) * (m w * ℓ u + ℓ w * m u)) • ℓ +
-        (φ2 (ℓ y) * ℓ w * ℓ u) • m).smulRight v) y := by
-  have ha := (((h3 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt).mul m.hasFDerivAt).mul_const
-    (ℓ w * ℓ u)
-  have hb := ((h2 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt).mul_const (m w * ℓ u + ℓ w * m u)
-  have h := (ha.add hb).smul_const v
-  have e : (fun y => (((φ2 (ℓ y) * m y * ℓ w + φ1 (ℓ y) * m w) • ℓ +
-        (φ1 (ℓ y) * ℓ w) • m).smulRight v) u) =
-      fun y => (φ2 (ℓ y) * m y * (ℓ w * ℓ u) + φ1 (ℓ y) * (m w * ℓ u + ℓ w * m u)) • v := by
-    funext z
-    simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
-      smul_eq_mul]
-    congr 1
-    ring
-  rw [e]
-  refine h.congr_fderiv ?_
-  ext1 z'
-  simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
-    smul_eq_mul, Function.comp_apply]
-  congr 1
-  ring
-
-/-- `B` of `φ(ℓ x) m(x) v`: `(φ''(ℓ x₀) ℓ(e_i) ℓ(e_j) m(x₀) + φ'(ℓ x₀)(ℓ(e_i) m(e_j) +
-ℓ(e_j) m(e_i))) v`. -/
-@[tmio T, powerlib_foundation] theorem hess_prodRidge (hφ : ContDiff ℝ 3 φ)
-    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t) (x₀ : State n)
-    (k i j : Fin n) :
-    hess (prodRidge ℓ m φ v) x₀ k i j =
-      (φ2 (ℓ x₀) * ℓ (basisVec i) * ℓ (basisVec j) * m x₀ +
-        φ1 (ℓ x₀) * (ℓ (basisVec i) * m (basisVec j) + ℓ (basisVec j) * m (basisVec i))) *
-        v k := by
-  rw [hess_eq_of_hasFDerivAt ((contDiff_prodRidge ℓ m v hφ).of_le (by norm_num))
-    (hasFDerivAt_prodRidge ℓ m v h1) (hasFDerivAt_prodRidge_col ℓ m v h1 h2 _ x₀)]
-  simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
-    smul_eq_mul, PiLp.smul_apply]
-  ring
-
-/-- `C` of `φ(ℓ x) m(x) v`. -/
-@[tmio T, powerlib_foundation] theorem third_prodRidge (hφ : ContDiff ℝ 3 φ)
-    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t)
-    (h3 : ∀ t, HasDerivAt φ2 (φ3 t) t) (x₀ : State n) (k i j l : Fin n) :
-    third (prodRidge ℓ m φ v) x₀ k i j l =
-      (φ3 (ℓ x₀) * ℓ (basisVec i) * ℓ (basisVec j) * ℓ (basisVec l) * m x₀ +
-        φ2 (ℓ x₀) * (ℓ (basisVec i) * ℓ (basisVec j) * m (basisVec l) +
-          ℓ (basisVec i) * ℓ (basisVec l) * m (basisVec j) +
-          ℓ (basisVec j) * ℓ (basisVec l) * m (basisVec i))) * v k := by
-  rw [third_eq_of_hasFDerivAt (contDiff_prodRidge ℓ m v hφ) (hasFDerivAt_prodRidge ℓ m v h1)
-    (hasFDerivAt_prodRidge_col ℓ m v h1 h2 _) (hasFDerivAt_prodRidge_col2 ℓ m v h2 h3 _ _ x₀)]
-  simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
-    smul_eq_mul, PiLp.smul_apply]
-  ring
+/-- The field `x ↦ φ(ℓ x) ψ(m x) v`. -/
+def biRidge (ℓ m : State n →L[ℝ] ℝ) (φ ψ : ℝ → ℝ) (v : State n) (x : State n) : State n :=
+  (φ (ℓ x) * ψ (m x)) • v
 
 /-- A product of two complex extensions `funC` as a double coordinate sum. -/
 @[tmio T, powerlib_foundation] theorem funC_mul_funC (a b : State n →L[ℝ] ℝ)
@@ -1446,24 +1352,240 @@ variable (ℓ m : State n →L[ℝ] ℝ) (v : State n) {φ φ1 φ2 φ3 : ℝ →
   refine Finset.sum_congr rfl fun l _ => ?_
   ring
 
+section BiRidge
+
+variable (ℓ m : State n →L[ℝ] ℝ) (v : State n) {φ φ1 φ2 φ3 ψ ψ1 ψ2 ψ3 : ℝ → ℝ}
+
+@[tmio T, powerlib_foundation] theorem contDiff_biRidge (hφ : ContDiff ℝ 3 φ)
+    (hψ : ContDiff ℝ 3 ψ) : ContDiff ℝ 3 (biRidge ℓ m φ ψ v) :=
+  ((hφ.comp ℓ.contDiff).mul (hψ.comp m.contDiff)).smul contDiff_const
+
+@[tmio T, powerlib_foundation] private theorem hasFDerivAt_biRidge
+    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (k1 : ∀ t, HasDerivAt ψ (ψ1 t) t) (y : State n) :
+    HasFDerivAt (biRidge ℓ m φ ψ v)
+      ((φ1 (ℓ y) * ψ (m y)) • ℓ.smulRight v + (φ (ℓ y) * ψ1 (m y)) • m.smulRight v) y := by
+  have h := (((h1 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt).mul
+    ((k1 (m y)).comp_hasFDerivAt y m.hasFDerivAt)).smul_const v
+  refine h.congr_fderiv ?_
+  ext1 w
+  simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
+    smul_eq_mul, Function.comp_apply, smul_smul, ← add_smul]
+  congr 1
+  ring
+
+@[tmio T, powerlib_foundation] private theorem hasFDerivAt_biRidge_col
+    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t)
+    (k1 : ∀ t, HasDerivAt ψ (ψ1 t) t) (k2 : ∀ t, HasDerivAt ψ1 (ψ2 t) t) (w y : State n) :
+    HasFDerivAt (fun y => ((φ1 (ℓ y) * ψ (m y)) • ℓ.smulRight v +
+        (φ (ℓ y) * ψ1 (m y)) • m.smulRight v) w)
+      (((φ2 (ℓ y) * ψ (m y) * ℓ w + φ1 (ℓ y) * ψ1 (m y) * m w) • ℓ +
+        (φ1 (ℓ y) * ψ1 (m y) * ℓ w + φ (ℓ y) * ψ2 (m y) * m w) • m).smulRight v) y := by
+  have hφ1 := (h1 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt
+  have hφ2 := (h2 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt
+  have hψ1 := (k1 (m y)).comp_hasFDerivAt y m.hasFDerivAt
+  have hψ2 := (k2 (m y)).comp_hasFDerivAt y m.hasFDerivAt
+  have h := (((hφ2.mul hψ1).mul_const (ℓ w)).add ((hφ1.mul hψ2).mul_const (m w))).smul_const v
+  have e : (fun y => ((φ1 (ℓ y) * ψ (m y)) • ℓ.smulRight v +
+        (φ (ℓ y) * ψ1 (m y)) • m.smulRight v) w) =
+      fun y => (φ1 (ℓ y) * ψ (m y) * ℓ w + φ (ℓ y) * ψ1 (m y) * m w) • v := by
+    funext z
+    simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
+      smul_smul, ← add_smul]
+  rw [e]
+  refine h.congr_fderiv ?_
+  ext1 u
+  simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
+    smul_eq_mul, Function.comp_apply, smul_smul]
+  congr 1
+  ring
+
+@[tmio T, powerlib_foundation] private theorem hasFDerivAt_biRidge_col2
+    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t)
+    (h3 : ∀ t, HasDerivAt φ2 (φ3 t) t) (k1 : ∀ t, HasDerivAt ψ (ψ1 t) t)
+    (k2 : ∀ t, HasDerivAt ψ1 (ψ2 t) t) (k3 : ∀ t, HasDerivAt ψ2 (ψ3 t) t) (w u y : State n) :
+    HasFDerivAt
+      (fun y => (((φ2 (ℓ y) * ψ (m y) * ℓ w + φ1 (ℓ y) * ψ1 (m y) * m w) • ℓ +
+        (φ1 (ℓ y) * ψ1 (m y) * ℓ w + φ (ℓ y) * ψ2 (m y) * m w) • m).smulRight v) u)
+      (((φ3 (ℓ y) * ψ (m y) * ℓ w * ℓ u + φ2 (ℓ y) * ψ1 (m y) * (m w * ℓ u + ℓ w * m u) +
+          φ1 (ℓ y) * ψ2 (m y) * m w * m u) • ℓ +
+        (φ2 (ℓ y) * ψ1 (m y) * ℓ w * ℓ u + φ1 (ℓ y) * ψ2 (m y) * (m w * ℓ u + ℓ w * m u) +
+          φ (ℓ y) * ψ3 (m y) * m w * m u) • m).smulRight v) y := by
+  have a0 := (h1 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt
+  have a1 := (h2 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt
+  have a2 := (h3 (ℓ y)).comp_hasFDerivAt y ℓ.hasFDerivAt
+  have b0 := (k1 (m y)).comp_hasFDerivAt y m.hasFDerivAt
+  have b1 := (k2 (m y)).comp_hasFDerivAt y m.hasFDerivAt
+  have b2 := (k3 (m y)).comp_hasFDerivAt y m.hasFDerivAt
+  have h := ((((a2.mul b0).mul_const (ℓ w * ℓ u)).add
+    ((a1.mul b1).mul_const (m w * ℓ u + ℓ w * m u))).add
+    ((a0.mul b2).mul_const (m w * m u))).smul_const v
+  have e : (fun y => (((φ2 (ℓ y) * ψ (m y) * ℓ w + φ1 (ℓ y) * ψ1 (m y) * m w) • ℓ +
+        (φ1 (ℓ y) * ψ1 (m y) * ℓ w + φ (ℓ y) * ψ2 (m y) * m w) • m).smulRight v) u) =
+      fun y => (φ2 (ℓ y) * ψ (m y) * (ℓ w * ℓ u) + φ1 (ℓ y) * ψ1 (m y) *
+        (m w * ℓ u + ℓ w * m u) + φ (ℓ y) * ψ2 (m y) * (m w * m u)) • v := by
+    funext z
+    simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
+      smul_eq_mul]
+    congr 1
+    ring
+  rw [e]
+  refine h.congr_fderiv ?_
+  ext1 z'
+  simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
+    smul_eq_mul, Function.comp_apply, smul_smul]
+  congr 1
+  ring
+
+/-- `B` of `φ(ℓ x) ψ(m x) v` in coordinates. -/
+@[tmio T, powerlib_foundation] theorem hess_biRidge (hφ : ContDiff ℝ 3 φ) (hψ : ContDiff ℝ 3 ψ)
+    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t)
+    (k1 : ∀ t, HasDerivAt ψ (ψ1 t) t) (k2 : ∀ t, HasDerivAt ψ1 (ψ2 t) t) (x₀ : State n)
+    (k i j : Fin n) :
+    hess (biRidge ℓ m φ ψ v) x₀ k i j =
+      ((φ2 (ℓ x₀) * ψ (m x₀) * ℓ (basisVec j) + φ1 (ℓ x₀) * ψ1 (m x₀) * m (basisVec j)) *
+          ℓ (basisVec i) +
+        (φ1 (ℓ x₀) * ψ1 (m x₀) * ℓ (basisVec j) + φ (ℓ x₀) * ψ2 (m x₀) * m (basisVec j)) *
+          m (basisVec i)) * v k := by
+  rw [hess_eq_of_hasFDerivAt ((contDiff_biRidge ℓ m v hφ hψ).of_le (by norm_num))
+    (hasFDerivAt_biRidge ℓ m v h1 k1) (hasFDerivAt_biRidge_col ℓ m v h1 h2 k1 k2 _ x₀)]
+  simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
+    smul_eq_mul, PiLp.smul_apply]
+
+/-- `C` of `φ(ℓ x) ψ(m x) v` in coordinates. -/
+@[tmio T, powerlib_foundation] theorem third_biRidge (hφ : ContDiff ℝ 3 φ) (hψ : ContDiff ℝ 3 ψ)
+    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t)
+    (h3 : ∀ t, HasDerivAt φ2 (φ3 t) t) (k1 : ∀ t, HasDerivAt ψ (ψ1 t) t)
+    (k2 : ∀ t, HasDerivAt ψ1 (ψ2 t) t) (k3 : ∀ t, HasDerivAt ψ2 (ψ3 t) t) (x₀ : State n)
+    (k i j l : Fin n) :
+    third (biRidge ℓ m φ ψ v) x₀ k i j l =
+      ((φ3 (ℓ x₀) * ψ (m x₀) * ℓ (basisVec l) * ℓ (basisVec j) +
+          φ2 (ℓ x₀) * ψ1 (m x₀) * (m (basisVec l) * ℓ (basisVec j) +
+            ℓ (basisVec l) * m (basisVec j)) +
+          φ1 (ℓ x₀) * ψ2 (m x₀) * m (basisVec l) * m (basisVec j)) * ℓ (basisVec i) +
+        (φ2 (ℓ x₀) * ψ1 (m x₀) * ℓ (basisVec l) * ℓ (basisVec j) +
+          φ1 (ℓ x₀) * ψ2 (m x₀) * (m (basisVec l) * ℓ (basisVec j) +
+            ℓ (basisVec l) * m (basisVec j)) +
+          φ (ℓ x₀) * ψ3 (m x₀) * m (basisVec l) * m (basisVec j)) * m (basisVec i)) * v k := by
+  rw [third_eq_of_hasFDerivAt (contDiff_biRidge ℓ m v hφ hψ) (hasFDerivAt_biRidge ℓ m v h1 k1)
+    (hasFDerivAt_biRidge_col ℓ m v h1 h2 k1 k2 _)
+    (hasFDerivAt_biRidge_col2 ℓ m v h1 h2 h3 k1 k2 k3 _ _ x₀)]
+  simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
+    smul_eq_mul, PiLp.smul_apply]
+
+/-- `B(u, w) = (φ''ψ ℓ(u) ℓ(w) + φ'ψ' (ℓ(u) m(w) + m(u) ℓ(w)) + φψ'' m(u) m(w)) v` for
+`φ(ℓ x) ψ(m x) v`, the derivatives at `ℓ x₀`, `m x₀`. -/
+@[tmio T, powerlib_foundation] theorem bilinC_biRidge (hφ : ContDiff ℝ 3 φ) (hψ : ContDiff ℝ 3 ψ)
+    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t)
+    (k1 : ∀ t, HasDerivAt ψ (ψ1 t) t) (k2 : ∀ t, HasDerivAt ψ1 (ψ2 t) t) (x₀ : State n)
+    (u w : Fin n → ℂ) :
+    bilinC (biRidge ℓ m φ ψ v) x₀ u w =
+      (((φ2 (ℓ x₀) * ψ (m x₀) : ℝ) : ℂ) * (funC ℓ u * funC ℓ w) +
+        ((φ1 (ℓ x₀) * ψ1 (m x₀) : ℝ) : ℂ) * (funC ℓ u * funC m w + funC m u * funC ℓ w) +
+        ((φ (ℓ x₀) * ψ2 (m x₀) : ℝ) : ℂ) * (funC m u * funC m w)) • toC v := by
+  ext k
+  rw [bilinC_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [funC_mul_funC]
+  simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, toC_apply]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [hess_biRidge ℓ m v hφ hψ h1 h2 k1 k2]
+  push_cast
+  ring
+
+/-- `C(u, w, z)` for `φ(ℓ x) ψ(m x) v`: the four groups of third derivatives
+`φ⁽³⁾ψ`, `φ⁽²⁾ψ⁽¹⁾`, `φ⁽¹⁾ψ⁽²⁾`, `φψ⁽³⁾` at `ℓ x₀`, `m x₀`, each with its symmetrized monomials
+in `ℓ` and `m`. -/
+@[tmio T, powerlib_foundation] theorem trilinC_biRidge (hφ : ContDiff ℝ 3 φ)
+    (hψ : ContDiff ℝ 3 ψ) (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t)
+    (h3 : ∀ t, HasDerivAt φ2 (φ3 t) t) (k1 : ∀ t, HasDerivAt ψ (ψ1 t) t)
+    (k2 : ∀ t, HasDerivAt ψ1 (ψ2 t) t) (k3 : ∀ t, HasDerivAt ψ2 (ψ3 t) t) (x₀ : State n)
+    (u w z : Fin n → ℂ) :
+    trilinC (biRidge ℓ m φ ψ v) x₀ u w z =
+      (((φ3 (ℓ x₀) * ψ (m x₀) : ℝ) : ℂ) * (funC ℓ u * funC ℓ w * funC ℓ z) +
+        ((φ2 (ℓ x₀) * ψ1 (m x₀) : ℝ) : ℂ) * (funC ℓ u * funC ℓ w * funC m z +
+          funC ℓ u * funC m w * funC ℓ z + funC m u * funC ℓ w * funC ℓ z) +
+        ((φ1 (ℓ x₀) * ψ2 (m x₀) : ℝ) : ℂ) * (funC ℓ u * funC m w * funC m z +
+          funC m u * funC ℓ w * funC m z + funC m u * funC m w * funC ℓ z) +
+        ((φ (ℓ x₀) * ψ3 (m x₀) : ℝ) : ℂ) * (funC m u * funC m w * funC m z)) • toC v := by
+  ext k
+  rw [trilinC_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [funC_mul_funC_mul_funC]
+  simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, toC_apply]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+    Finset.sum_congr rfl fun l _ => ?_
+  rw [third_biRidge ℓ m v hφ hψ h1 h2 h3 k1 k2 k3]
+  push_cast
+  ring
+
+end BiRidge
+
+/-! ## Products of a nonlinearity with a linear functional -/
+
+/-- The field `x ↦ φ(ℓ x) m(x) v`: `biRidge ℓ m φ id v` (by definition). -/
+def prodRidge (ℓ m : State n →L[ℝ] ℝ) (φ : ℝ → ℝ) (v : State n) (x : State n) : State n :=
+  (φ (ℓ x) * m x) • v
+
+section ProdRidge
+
+variable (ℓ m : State n →L[ℝ] ℝ) (v : State n) {φ φ1 φ2 φ3 : ℝ → ℝ}
+
+@[tmio T, powerlib_foundation] theorem contDiff_prodRidge (hφ : ContDiff ℝ 3 φ) :
+    ContDiff ℝ 3 (prodRidge ℓ m φ v) :=
+  contDiff_biRidge ℓ m v hφ contDiff_id
+
+@[tmio T, powerlib_foundation] private theorem id_derivs :
+    (∀ t : ℝ, HasDerivAt id ((fun _ => 1) t) t) ∧
+      (∀ t : ℝ, HasDerivAt (fun _ : ℝ => (1 : ℝ)) ((fun _ => 0) t) t) ∧
+      ∀ t : ℝ, HasDerivAt (fun _ : ℝ => (0 : ℝ)) ((fun _ => 0) t) t :=
+  ⟨hasDerivAt_id, fun t => hasDerivAt_const t 1, fun t => hasDerivAt_const t 0⟩
+
+/-- `B` of `φ(ℓ x) m(x) v`: `(φ''(ℓ x₀) ℓ(e_i) ℓ(e_j) m(x₀) + φ'(ℓ x₀)(ℓ(e_i) m(e_j) +
+ℓ(e_j) m(e_i))) v` (`hess_biRidge` with `ψ = id`). -/
+@[tmio T, powerlib_foundation] theorem hess_prodRidge (hφ : ContDiff ℝ 3 φ)
+    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t) (x₀ : State n)
+    (k i j : Fin n) :
+    hess (prodRidge ℓ m φ v) x₀ k i j =
+      (φ2 (ℓ x₀) * ℓ (basisVec i) * ℓ (basisVec j) * m x₀ +
+        φ1 (ℓ x₀) * (ℓ (basisVec i) * m (basisVec j) + ℓ (basisVec j) * m (basisVec i))) *
+        v k := by
+  obtain ⟨k1, k2, -⟩ := id_derivs
+  rw [show prodRidge ℓ m φ v = biRidge ℓ m φ id v from rfl,
+    hess_biRidge ℓ m v hφ contDiff_id h1 h2 k1 k2]
+  simp only [id]
+  ring
+
+/-- `C` of `φ(ℓ x) m(x) v` (`third_biRidge` with `ψ = id`). -/
+@[tmio T, powerlib_foundation] theorem third_prodRidge (hφ : ContDiff ℝ 3 φ)
+    (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t)
+    (h3 : ∀ t, HasDerivAt φ2 (φ3 t) t) (x₀ : State n) (k i j l : Fin n) :
+    third (prodRidge ℓ m φ v) x₀ k i j l =
+      (φ3 (ℓ x₀) * ℓ (basisVec i) * ℓ (basisVec j) * ℓ (basisVec l) * m x₀ +
+        φ2 (ℓ x₀) * (ℓ (basisVec i) * ℓ (basisVec j) * m (basisVec l) +
+          ℓ (basisVec i) * ℓ (basisVec l) * m (basisVec j) +
+          ℓ (basisVec j) * ℓ (basisVec l) * m (basisVec i))) * v k := by
+  obtain ⟨k1, k2, k3⟩ := id_derivs
+  rw [show prodRidge ℓ m φ v = biRidge ℓ m φ id v from rfl,
+    third_biRidge ℓ m v hφ contDiff_id h1 h2 h3 k1 k2 k3]
+  simp only [id]
+  ring
+
 /-- `B(u, w) = (φ''(ℓ x₀) m(x₀) ℓ(u) ℓ(w) + φ'(ℓ x₀)(ℓ(u) m(w) + m(u) ℓ(w))) v` for
-`φ(ℓ x) m(x) v`. -/
+`φ(ℓ x) m(x) v` (`bilinC_biRidge` with `ψ = id`). -/
 @[tmio T, powerlib_foundation] theorem bilinC_prodRidge (hφ : ContDiff ℝ 3 φ)
     (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t) (x₀ : State n)
     (u w : Fin n → ℂ) :
     bilinC (prodRidge ℓ m φ v) x₀ u w =
       ((φ2 (ℓ x₀) : ℂ) * (m x₀ : ℂ) * (funC ℓ u * funC ℓ w) +
         (φ1 (ℓ x₀) : ℂ) * (funC ℓ u * funC m w + funC m u * funC ℓ w)) • toC v := by
-  ext k
-  rw [bilinC_apply, Pi.smul_apply, smul_eq_mul, funC_mul_funC, funC_mul_funC, funC_mul_funC]
-  simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, toC_apply]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  rw [hess_prodRidge ℓ m v hφ h1 h2]
+  obtain ⟨k1, k2, -⟩ := id_derivs
+  rw [show prodRidge ℓ m φ v = biRidge ℓ m φ id v from rfl,
+    bilinC_biRidge ℓ m v hφ contDiff_id h1 h2 k1 k2]
+  congr 1
+  simp only [id]
   push_cast
   ring
 
 /-- `C(u, w, z) = (φ'''(ℓ x₀) m(x₀) ℓ(u) ℓ(w) ℓ(z) + φ''(ℓ x₀)(ℓ(u) ℓ(w) m(z) + ℓ(u) m(w) ℓ(z)
-+ m(u) ℓ(w) ℓ(z))) v` for `φ(ℓ x) m(x) v`. -/
++ m(u) ℓ(w) ℓ(z))) v` for `φ(ℓ x) m(x) v` (`trilinC_biRidge` with `ψ = id`). -/
 @[tmio T, powerlib_foundation] theorem trilinC_prodRidge (hφ : ContDiff ℝ 3 φ)
     (h1 : ∀ t, HasDerivAt φ (φ1 t) t) (h2 : ∀ t, HasDerivAt φ1 (φ2 t) t)
     (h3 : ∀ t, HasDerivAt φ2 (φ3 t) t) (x₀ : State n) (u w z : Fin n → ℂ) :
@@ -1471,13 +1593,11 @@ variable (ℓ m : State n →L[ℝ] ℝ) (v : State n) {φ φ1 φ2 φ3 : ℝ →
       ((φ3 (ℓ x₀) : ℂ) * (m x₀ : ℂ) * (funC ℓ u * funC ℓ w * funC ℓ z) +
         (φ2 (ℓ x₀) : ℂ) * (funC ℓ u * funC ℓ w * funC m z + funC ℓ u * funC m w * funC ℓ z +
           funC m u * funC ℓ w * funC ℓ z)) • toC v := by
-  ext k
-  rw [trilinC_apply, Pi.smul_apply, smul_eq_mul, funC_mul_funC_mul_funC, funC_mul_funC_mul_funC,
-    funC_mul_funC_mul_funC, funC_mul_funC_mul_funC]
-  simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, toC_apply]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-    Finset.sum_congr rfl fun l _ => ?_
-  rw [third_prodRidge ℓ m v hφ h1 h2 h3]
+  obtain ⟨k1, k2, k3⟩ := id_derivs
+  rw [show prodRidge ℓ m φ v = biRidge ℓ m φ id v from rfl,
+    trilinC_biRidge ℓ m v hφ contDiff_id h1 h2 h3 k1 k2 k3]
+  congr 1
+  simp only [id]
   push_cast
   ring
 

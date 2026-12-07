@@ -91,7 +91,9 @@ second Lyapunov coefficient in `theorem/GridTiedConverter/GFM/HopfBautinPSC.lean
   have h1p : 0 < (unitLine (6 / 5) 20).g.coeff1 (unitLine (6 / 5) 20).Q := by rw [h1]; norm_num
   have h0p : 0 < (unitLine (6 / 5) 20).g.coeff0 (unitLine (6 / 5) 20).Q := by rw [h0]; norm_num
   refine ⟨?_, fun ω q p hcp => ?_⟩
-  · have h := (unitLine (6 / 5) 20).exists_isCriticalPair_of_boundary hp hb h1p h0p hH
+  · have h : ∃ q p : Fin 3 → ℂ, IsCriticalPair (unitLine (6 / 5) 20).field 0
+        (Real.sqrt ((unitLine (6 / 5) 20).g.coeff1 (unitLine (6 / 5) 20).Q)) q p :=
+      ⟨_, _, Model.isCriticalPair_crit hp hb hH (Real.sqrt_pos.mpr h1p) (Real.sq_sqrt h1p.le)⟩
     rwa [h1, show (2 : ℝ) - 2 * (20 * ((1 - 6 / 5) / 2)) = 6 by norm_num] at h
   · have hs := Model.sign_firstLyapunov_crit hp hb hH h1p h0p hcp
     have hB : bautinForm ((unitLine (6 / 5) 20).g.Kp * (unitLine (6 / 5) 20).Q)

@@ -21,9 +21,11 @@ Results.
 * Monic real quartic `s ^ 4 + a3 * s ^ 3 + a2 * s ^ 2 + a1 * s + a0`. Every complex root has
   negative real part **iff** `0 < a3`, `0 < a1`, `0 < a0` and
   `a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1` (`quartic_hurwitz_iff`). These are the Routh-array
-  conditions; the remaining classical conditions `0 < a2` and `a1 < a3 * a2` follow from them
+  conditions, named `QuarticRouth` (strict violation `QuarticRouthViolation`, the hypothesis of
+  `exists_quartic_root_re_pos_of_violation`); the remaining classical conditions `0 < a2` and
+  `a1 < a3 * a2` follow from them
   (`quartic_routh_a2_pos`, `quartic_routh_a1_lt`). Sufficient direction:
-  `quartic_roots_re_neg_of`; necessary direction: `quartic_routh_of_roots_re_neg`. Any
+  `quartic_roots_re_neg_of`; necessary direction: `(quartic_hurwitz_iff ..).mp`. Any
   positive leading coefficient: `quartic_hurwitz`.
 * Hopf surface: `a₁ = a₃Ω²`, `a₀ = (a₂ − Ω²)Ω²`, `a₂ > Ω²` for some `Ω > 0` iff
   `0 < a₁ < a₃a₂` and `a₁² + a₃²a₀ = a₃a₂a₁` (`quartic_hopf_iff`), with `Ω = √(a₁/a₃)`
@@ -112,6 +114,17 @@ section Quartic
   by_contra h2
   push Not at h2
   nlinarith
+
+/-- The quartic Routh–Hurwitz conditions of `s⁴ + a₃ s³ + a₂ s² + a₁ s + a₀`: `a₃, a₁, a₀ > 0`
+and `a₁² + a₃² a₀ < a₃ a₂ a₁` (the right side of `quartic_hurwitz_iff`; the degree-four
+counterpart of `QuinticRouth`). -/
+abbrev QuarticRouth (a3 a2 a1 a0 : ℝ) : Prop :=
+  0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1
+
+/-- A strict violation of the quartic Routh–Hurwitz conditions: a negative coefficient or
+`a₃ a₂ a₁ < a₁² + a₃² a₀` (the hypothesis of `exists_quartic_root_re_pos_of_violation`). -/
+abbrev QuarticRouthViolation (a3 a2 a1 a0 : ℝ) : Prop :=
+  a3 < 0 ∨ a2 < 0 ∨ a1 < 0 ∨ a0 < 0 ∨ a3 * a2 * a1 < a1 ^ 2 + a3 ^ 2 * a0
 
 /-- **Routh–Hurwitz, degree four, both directions** (minimal Routh list): one Routh step
 (`Criteria.hurwitz_iff_routhStep`) to the cubic `a₃ s³ + (a₂ − a₁/a₃) s² + a₁ s + a₀`, decided by
@@ -256,14 +269,6 @@ nonpositive real part has nonnegative coefficients (the quadratic witnesses
     have := H r (quadratic_real_root_complex hroot)
     rw [Complex.ofReal_re] at this
     linarith
-
-/-- **Routh–Hurwitz (necessary), degree four.** If every complex root has negative real part,
-the Routh conditions hold. -/
-@[tmio T, powerlib_foundation] theorem quartic_routh_of_roots_re_neg {a3 a2 a1 a0 : ℝ}
-    (H : ∀ s : ℂ, s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0 →
-      s.re < 0) :
-    0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 :=
-  (quartic_hurwitz_iff a3 a2 a1 a0).mp H
 
 /-- The Hopf surface of a monic real quartic: for `a₃ > 0`, the conditions `a₁ = a₃Ω²`,
 `a₀ = (a₂ − Ω²)Ω²`, `a₂ > Ω²` hold for some `Ω > 0` exactly on the Routh boundary

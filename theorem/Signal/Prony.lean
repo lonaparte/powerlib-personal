@@ -47,9 +47,11 @@ Results.
   Vandermonde system `Σ_i c_i z_i^k = x[k]`, `k < p`.
 * `prony_identifiable` — two such sums of `p` terms agreeing on `2p` samples have the same Prony
   polynomial, hence the same modes; with the same modes their amplitudes coincide.
-* `oscillation_samples`, `oscillation_mode_norm`, `oscillation_mode_arg`, `oscillation_phasor`,
-  `oscillation_phasor_amplitude`, `oscillation_modes_distinct`, `prony_oscillation` — the samples
-  of (3-6) are `c z^k + c̄ z̄^k` with `z = e^{(a + jω)Δt}`, `c = e^{−a t₀} P_a e^{jφ_p}/(2j)`;
+* `oscSample`, `oscMode`, `oscAmp`, `oscillation_samples`, `oscillation_mode_norm`,
+  `oscillation_mode_arg`, `oscillation_phasor`, `oscillation_phasor_amplitude`,
+  `oscillation_modes_distinct`, `prony_oscillation` — the samples `oscSample` of (3-6) are
+  `c z^k + c̄ z̄^k` with the mode `z = oscMode = e^{(a + jω)Δt}` and the amplitude
+  `c = oscAmp = e^{−a t₀} P_a e^{jφ_p}/(2j)`;
   `|z| = e^{aΔt}` and `arg z = ωΔt` for `−π < ωΔt ≤ π`; the phasor (3-7) is
   `P_a e^{jφ_p} = 2j e^{a t₀} c` and `P_a = 2 e^{a t₀} |c|`; the two modes are distinct iff
   `sin(ωΔt) ≠ 0`; hence four samples determine the mode and the phasor exactly.
@@ -241,14 +243,23 @@ their amplitudes are the same. -/
 
 section Phasor
 
-/-- The samples of (3-6), `e^{a(kΔt − t₀)} P_a sin(ω kΔt + φ)`, are the two-mode sum
-`c z^k + c̄ z̄^k` with the mode `z = e^{(a + jω)Δt}` and the amplitude
-`c = e^{−a t₀} P_a e^{jφ}/(2j)`. -/
+/-- The samples of (3-6), `x[k] = e^{a(kΔt − t₀)} P_a sin(ω kΔt + φ)`. -/
+def oscSample (a ω Δt t₀ Pa φ : ℝ) (k : ℕ) : ℝ :=
+  Real.exp (a * (k * Δt - t₀)) * Pa * Real.sin (ω * (k * Δt) + φ)
+
+/-- The mode `z = e^{(a + jω)Δt}` of the sampled oscillation (3-6). -/
+def oscMode (a ω Δt : ℝ) : ℂ := cexp ((a + ω * I) * Δt)
+
+/-- The amplitude `c = e^{−a t₀} P_a e^{jφ}/(2j)` of the mode `oscMode` in the samples of (3-6). -/
+def oscAmp (a t₀ Pa φ : ℝ) : ℂ := cexp (-(a * t₀)) * Pa * cexp (φ * I) / (2 * I)
+
+/-- The samples of (3-6) are the two-mode sum `x[k] = c z^k + c̄ z̄^k` with the mode
+`z = oscMode a ω Δt` and the amplitude `c = oscAmp a t₀ P_a φ`. -/
 @[tmio T, powerlib_foundation] theorem oscillation_samples (a ω Δt t₀ Pa φ : ℝ) (k : ℕ) :
-    ((Real.exp (a * (k * Δt - t₀)) * Pa * Real.sin (ω * (k * Δt) + φ) : ℝ) : ℂ) =
-      (cexp (-(a * t₀)) * Pa * cexp (φ * I) / (2 * I)) * cexp ((a + ω * I) * Δt) ^ k +
-        (starRingEnd ℂ) (cexp (-(a * t₀)) * Pa * cexp (φ * I) / (2 * I)) *
-          (starRingEnd ℂ) (cexp ((a + ω * I) * Δt)) ^ k := by
+    (oscSample a ω Δt t₀ Pa φ k : ℂ) =
+      oscAmp a t₀ Pa φ * oscMode a ω Δt ^ k +
+        (starRingEnd ℂ) (oscAmp a t₀ Pa φ) * (starRingEnd ℂ) (oscMode a ω Δt) ^ k := by
+  unfold oscSample oscAmp oscMode
   set A : ℝ := Real.exp (a * (k * Δt - t₀)) * Pa
   set θ : ℝ := ω * (k * Δt) + φ
   have hA : (A : ℂ) = cexp (((a * (k * Δt - t₀)) : ℝ) : ℂ) * Pa := by
@@ -281,16 +292,16 @@ section Phasor
 
 /-- `|z| = e^{aΔt}`: the modulus of the mode gives the growth rate `a`. -/
 @[tmio T, powerlib_foundation] theorem oscillation_mode_norm (a ω Δt : ℝ) :
-    ‖cexp ((a + ω * I) * Δt)‖ = Real.exp (a * Δt) := by
-  rw [Complex.norm_exp]
+    ‖oscMode a ω Δt‖ = Real.exp (a * Δt) := by
+  rw [oscMode, Complex.norm_exp]
   congr 1
   simp
 
 /-- `arg z = ωΔt` for `−π < ωΔt ≤ π`: the argument of the mode gives the frequency `ω`. -/
 @[tmio T, powerlib_foundation] theorem oscillation_mode_arg (a ω Δt : ℝ)
     (h₁ : -Real.pi < ω * Δt) (h₂ : ω * Δt ≤ Real.pi) :
-    arg (cexp ((a + ω * I) * Δt)) = ω * Δt := by
-  rw [Complex.arg_exp]
+    arg (oscMode a ω Δt) = ω * Δt := by
+  rw [oscMode, Complex.arg_exp]
   have him : ((a + ω * I) * Δt : ℂ).im = ω * Δt := by simp
   rw [him, toIocMod_eq_self]
   exact ⟨h₁, by linarith⟩
@@ -298,8 +309,8 @@ section Phasor
 /-- The oscillation phasor (3-7) from the amplitude of the mode:
 `P_a e^{jφ} = 2j e^{a t₀} c`. -/
 @[tmio T, powerlib_foundation] theorem oscillation_phasor (a t₀ φ Pa : ℝ) :
-    (Pa : ℂ) * cexp (φ * I) =
-      2 * I * cexp (a * t₀) * (cexp (-(a * t₀)) * Pa * cexp (φ * I) / (2 * I)) := by
+    (Pa : ℂ) * cexp (φ * I) = 2 * I * cexp (a * t₀) * oscAmp a t₀ Pa φ := by
+  unfold oscAmp
   have hI : (2 * I : ℂ) ≠ 0 := mul_ne_zero two_ne_zero I_ne_zero
   have he : cexp (a * t₀) * cexp (-(a * t₀)) = 1 := by
     rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
@@ -308,9 +319,8 @@ section Phasor
 
 /-- The phasor magnitude: `P_a = 2 e^{a t₀} |c|` for `P_a ≥ 0`. -/
 @[tmio T, powerlib_foundation] theorem oscillation_phasor_amplitude (a t₀ φ : ℝ) {Pa : ℝ}
-    (hPa : 0 ≤ Pa) :
-    Pa = 2 * Real.exp (a * t₀) * ‖cexp (-(a * t₀)) * Pa * cexp (φ * I) / (2 * I)‖ := by
-  rw [norm_div, norm_mul, norm_mul, Complex.norm_exp, Complex.norm_real,
+    (hPa : 0 ≤ Pa) : Pa = 2 * Real.exp (a * t₀) * ‖oscAmp a t₀ Pa φ‖ := by
+  rw [oscAmp, norm_div, norm_mul, norm_mul, Complex.norm_exp, Complex.norm_real,
     Complex.norm_exp_ofReal_mul_I, norm_mul, Complex.norm_I, Complex.norm_ofNat,
     Real.norm_eq_abs, abs_of_nonneg hPa]
   have h : (-((a : ℂ) * t₀)).re = -(a * t₀) := by simp
@@ -321,37 +331,30 @@ section Phasor
 /-- The two modes `z`, `z̄` of a sampled oscillation are distinct exactly when
 `sin(ωΔt) ≠ 0`. -/
 @[tmio T, powerlib_foundation] theorem oscillation_modes_distinct (a ω Δt : ℝ) :
-    cexp ((a + ω * I) * Δt) ≠ (starRingEnd ℂ) (cexp ((a + ω * I) * Δt)) ↔
-      Real.sin (ω * Δt) ≠ 0 := by
-  rw [ne_comm, Ne, Complex.conj_eq_iff_im, Complex.exp_im]
+    oscMode a ω Δt ≠ (starRingEnd ℂ) (oscMode a ω Δt) ↔ Real.sin (ω * Δt) ≠ 0 := by
+  rw [oscMode, ne_comm, Ne, Complex.conj_eq_iff_im, Complex.exp_im]
   have h1 : ((a + ω * I) * Δt : ℂ).re = a * Δt := by simp
   have h2 : ((a + ω * I) * Δt : ℂ).im = ω * Δt := by simp
   rw [h1, h2, mul_eq_zero, not_or]
   exact ⟨fun h => h.2, fun h => ⟨(Real.exp_pos _).ne', h⟩⟩
 
 /-- **Prony's method on a sampled oscillation (3-6).** If `P_a ≠ 0` and `sin(ωΔt) ≠ 0`, every
-solution `q` of the `2 × 2` Hankel system built from the samples `x[0], …, x[3]` gives the
-polynomial `X² + q₁X + q₀` whose roots are exactly `z = e^{(a + jω)Δt}` and `z̄`, and every
-solution `c'` of the Vandermonde system for these modes returns the phasor (3-7):
-`P_a e^{jφ} = 2j e^{a t₀} c'₀`. -/
+solution `q` of the `2 × 2` Hankel system built from the samples `x[0], …, x[3]`
+(`x = oscSample`) gives the polynomial `X² + q₁X + q₀` whose roots are exactly the mode
+`z = oscMode a ω Δt = e^{(a + jω)Δt}` and `z̄`, and every solution `c'` of the Vandermonde system
+for these modes returns the phasor (3-7): `P_a e^{jφ} = 2j e^{a t₀} c'₀`. -/
 @[tmio T, powerlib_foundation] theorem prony_oscillation {a ω Δt t₀ Pa φ : ℝ} (hPa : Pa ≠ 0)
     (hs : Real.sin (ω * Δt) ≠ 0) {q c' : Fin 2 → ℂ}
-    (hq : ∀ k : Fin 2, ∑ j : Fin 2, q j *
-        ((Real.exp (a * (((k + j : ℕ) : ℝ) * Δt - t₀)) * Pa *
-          Real.sin (ω * (((k + j : ℕ) : ℝ) * Δt) + φ) : ℝ) : ℂ) =
-      -((Real.exp (a * (((k + 2 : ℕ) : ℝ) * Δt - t₀)) * Pa *
-          Real.sin (ω * (((k + 2 : ℕ) : ℝ) * Δt) + φ) : ℝ) : ℂ))
-    (hc' : ∀ k : Fin 2, ∑ i, c' i * (![cexp ((a + ω * I) * Δt),
-        (starRingEnd ℂ) (cexp ((a + ω * I) * Δt))] i) ^ (k : ℕ) =
-      ((Real.exp (a * (((k : ℕ) : ℝ) * Δt - t₀)) * Pa *
-          Real.sin (ω * (((k : ℕ) : ℝ) * Δt) + φ) : ℝ) : ℂ)) :
+    (hq : ∀ k : Fin 2, ∑ j : Fin 2, q j * (oscSample a ω Δt t₀ Pa φ (k + j) : ℂ) =
+      -(oscSample a ω Δt t₀ Pa φ (k + 2) : ℂ))
+    (hc' : ∀ k : Fin 2, ∑ i, c' i * (![oscMode a ω Δt, (starRingEnd ℂ) (oscMode a ω Δt)] i) ^
+      (k : ℕ) = (oscSample a ω Δt t₀ Pa φ k : ℂ)) :
     (∀ w, w ∈ (monicOfCoeffs q).roots ↔
-        w = cexp ((a + ω * I) * Δt) ∨ w = (starRingEnd ℂ) (cexp ((a + ω * I) * Δt))) ∧
+        w = oscMode a ω Δt ∨ w = (starRingEnd ℂ) (oscMode a ω Δt)) ∧
       (Pa : ℂ) * cexp (φ * I) = 2 * I * cexp (a * t₀) * c' 0 := by
-  set z : ℂ := cexp ((a + ω * I) * Δt)
-  set c : ℂ := cexp (-(a * t₀)) * Pa * cexp (φ * I) / (2 * I)
-  have hx : (fun k : ℕ => ((Real.exp (a * (k * Δt - t₀)) * Pa *
-      Real.sin (ω * (k * Δt) + φ) : ℝ) : ℂ)) = expSum ![c, (starRingEnd ℂ) c]
+  set z : ℂ := oscMode a ω Δt
+  set c : ℂ := oscAmp a t₀ Pa φ
+  have hx : (fun k : ℕ => (oscSample a ω Δt t₀ Pa φ k : ℂ)) = expSum ![c, (starRingEnd ℂ) c]
         ![z, (starRingEnd ℂ) z] := by
     funext k
     rw [oscillation_samples, expSum, Fin.sum_univ_two]
@@ -362,6 +365,7 @@ solution `c'` of the Vandermonde system for these modes returns the phasor (3-7)
     fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
   have hc0 : c ≠ 0 := by
     have : (Pa : ℂ) ≠ 0 := by exact_mod_cast hPa
+    simp only [c, oscAmp]
     exact div_ne_zero (mul_ne_zero (mul_ne_zero (Complex.exp_ne_zero _) this)
       (Complex.exp_ne_zero _)) (mul_ne_zero two_ne_zero I_ne_zero)
   have hc : ∀ i, (![c, (starRingEnd ℂ) c] : Fin 2 → ℂ) i ≠ 0 := by

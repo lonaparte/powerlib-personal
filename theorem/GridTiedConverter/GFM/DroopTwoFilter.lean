@@ -27,8 +27,9 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 `ω₁ ↔ D/2H`, `ω_m ↔ ω_c`, `m_p ↔ ω₀/D`), Table 2 (`D_droop`), Table 3 (droop row of `κ_H`).
 
 Results.
-* `DroopCore.coordMatrix`, `DroopCore.coordMatrix_isUnit` — the linear part
-  `L(y) = (y₀, −m_p y₂, y₁)` of the droop–VSG coordinates.
+* `DroopCore.coordMatrix` — the linear part `L(y) = (y₀, −m_p y₂, y₁)` of the droop–VSG
+  coordinates (its inverse for `m_p ≠ 0` is `VoltageModulation.Droop.Li`,
+  `VoltageModulation.Droop.coordMatrix_mul_Li`).
 * `field_coord` — with `T(δ, p_m, p_f) = (δ, m_p (P* − p_f), p_m)` (`coord`, the angle, the droop
   frequency and the measured power), `VSMLPF.field (T x) = L (field x)` for every state `x`, where
   `field` is the infinite-bus core (`core.field 0`) and the VSM parameters are
@@ -69,11 +70,6 @@ def field (d : DroopCore) (θ : ℝ) (x : State 3) : State 3 :=
 
 /-- The linear part of the droop–VSG coordinates `(δ, p_m, p_f) ↦ (δ, m_p (P* − p_f), p_m)`. -/
 def coordMatrix (mp : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := !![1, 0, 0; 0, 0, -mp; 0, 1, 0]
-
-@[tmio M, powerlib_domain] theorem coordMatrix_isUnit {mp : ℝ} (hmp : mp ≠ 0) :
-    IsUnit (coordMatrix mp) := by
-  rw [Matrix.isUnit_iff_isUnit_det]
-  simp [coordMatrix, Matrix.det_fin_three, hmp]
 
 end DroopCore
 

@@ -62,7 +62,7 @@ Source: the wave-7 question of this library (the coefficient `K` left symbolic i
 the small-parameter (Picard) expansion of the monodromy and the transition curves beyond first
 order (Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic Coefficients*;
 Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5); `ThirdOrder.mixedDet_thirdTerm_boundary`,
-`SecondOrder.secondTerm_stdForm`, `SecondOrder.integral_cos_int_mul`, `TwoToOne.stdForm_eq`,
+`SecondOrder.secondTerm_stdForm`, `TwoToOne.integral_cos_int_mul`, `TwoToOne.stdForm_eq`,
 `Periodic.transition_unique`, `Periodic.monodromy_shift`, `Periodic.transition_sub_smul_one`.
 
 Results.
@@ -137,7 +137,7 @@ def kron (m : ℤ) : ℝ := if m = 0 then 1 else 0
 
 @[tmio T, powerlib_foundation] private theorem integral_cos_kron (hω : 0 < ω) (m : ℤ) :
     ∫ t in (0 : ℝ)..(2 * Real.pi / ω), Real.cos (m * (ω * t)) = 2 * Real.pi / ω * kron m := by
-  rw [SecondOrder.integral_cos_int_mul hω, kron]
+  rw [TwoToOne.integral_cos_int_mul hω, kron]
   split_ifs <;> simp
 
 /-- `∫₀ᵀ cos(jωt) cos(kωt) cos(lωt) dt = (T/4)(δ(j+k+l) + δ(j+k−l) + δ(j−k+l) + δ(−j+k+l))`. -/
@@ -186,8 +186,8 @@ def kron (m : ℤ) : ℝ := if m = 0 then 1 else 0
       (by apply Continuous.intervalIntegrable; fun_prop),
     intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
       (by apply Continuous.intervalIntegrable; fun_prop),
-    SecondOrder.integral_sin_int_mul hω, SecondOrder.integral_sin_int_mul hω,
-    SecondOrder.integral_sin_int_mul hω, SecondOrder.integral_sin_int_mul hω]
+    TwoToOne.integral_sin_int_mul hω, TwoToOne.integral_sin_int_mul hω,
+    TwoToOne.integral_sin_int_mul hω, TwoToOne.integral_sin_int_mul hω]
   ring
 
 /-- A triple product of three sines has mean zero. -/
@@ -202,8 +202,8 @@ def kron (m : ℤ) : ℝ := if m = 0 then 1 else 0
       (by apply Continuous.intervalIntegrable; fun_prop),
     intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
       (by apply Continuous.intervalIntegrable; fun_prop),
-    SecondOrder.integral_sin_int_mul hω, SecondOrder.integral_sin_int_mul hω,
-    SecondOrder.integral_sin_int_mul hω, SecondOrder.integral_sin_int_mul hω]
+    TwoToOne.integral_sin_int_mul hω, TwoToOne.integral_sin_int_mul hω,
+    TwoToOne.integral_sin_int_mul hω, TwoToOne.integral_sin_int_mul hω]
   ring
 
 /-- The frequencies of the five harmonics `1, cos θ, sin θ, cos 2θ, sin 2θ`. -/

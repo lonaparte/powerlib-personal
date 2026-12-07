@@ -660,9 +660,9 @@ contracts, `exists_node_estimate`); `⇒`: balance and `b < 0` are necessary
 stable cascade is locally asymptotically stable
 (`Dynamics.localAsymptoticStable_drive_of_cascade`). This holds on the line-VSM Routh boundary
 as well: the cascade is decided wherever the line VSM is
-(`Line.VSM.mem_den_locallyAsymptoticallyStable_iff`,
-`theorem/GridTiedConverter/GFM/HopfLineMembership.lean`, decides every physical model off its
-fold `K = 0` and its Bautin-type points `𝔅_δ = 0`). -/
+(`Line.VSM.mem_den_locallyAsymptoticallyStable_iff_of_not_undecided`,
+`theorem/GridTiedConverter/GFM/LineVSMMembership.lean`, decides every physical model off its
+triple-zero points `K = 0`, `a₁ = a₂ = 0` and its Bautin-type points `𝔅_δ = 0`). -/
 @[tmio TM, powerlib_domain] theorem mem_den_locallyAsymptoticallyStable_iff_vsm (m : Model)
     (h : m.Regular) :
     connection% (m ∈ family.den (.flow .locallyAsymptoticallyStable) ↔

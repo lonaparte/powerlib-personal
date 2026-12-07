@@ -46,9 +46,10 @@ Results.
   of the constructed centre manifold, transferred by the reduction principle).
 * At a Hopf point of a `C¹` field (`det(sI − DF(0)) = (s² + ω²) r(s)`, `r` Hurwitz, a critical
   pair `(q, p)`): `localAsymptoticStable_of_l2_neg_of_charpoly`, `unstable_of_l2_pos_of_charpoly`
-  — the same laws in the critical chart `critι q`, `critπ p` (coordinates `y₀`, `y₁`,
-  `frameY_rotL`), the dichotomy (with `ε = 0`) from `IsCritical.exists_dichotomy`
-  (`theorem/Dynamics/HopfDichotomy.lean`).
+  — the same laws in any chart `ι`, `π` of `range critP q p` and the rotation coordinates of any
+  `L₂` with `L₂² = −ω²` (for instance the critical chart `critι q`, `critπ p` with `rotL ω`,
+  coordinates `y₀`, `y₁`, `frameY_rotL`), the dichotomy (with `ε = 0`) from
+  `IsCritical.exists_dichotomy` (`theorem/Dynamics/HopfDichotomy.lean`).
 -/
 
 noncomputable section
@@ -231,67 +232,73 @@ open Polynomial NormalForm.LyapunovCoefficient
       fullField (fderiv ℝ F 0) (fun x => F x - fderiv ℝ F 0 x) = F ∧
       ContDiff ℝ 1 (fun x => F x - fderiv ℝ F 0 x) ∧ (fun x => F x - fderiv ℝ F 0 x) 0 = 0 ∧
       fderiv ℝ (fun x => F x - fderiv ℝ F 0 x) 0 = 0 ∧
-      IsCommutingProjection (fderiv ℝ F 0) (critP q p) ∧
-      IsChart (critP q p) (critι q) (critπ p) := by
+      IsCommutingProjection (fderiv ℝ F 0) (critP q p) := by
   have hc : IsCritical (fderiv ℝ F 0) ω q p := IsCriticalPair.isCritical hcp rfl
   obtain ⟨K, β, hβ, hcen, hst⟩ := hc.exists_dichotomy hchar hr
   refine ⟨K, β, hβ, hcen, hst, by funext x; simp [fullField], hF.sub (fderiv ℝ F 0).contDiff,
-    by simp [hcp.equilibrium], ?_, hc.isCommutingProjection, hc.isChart⟩
+    by simp [hcp.equilibrium], ?_, hc.isCommutingProjection⟩
   have hd := ((hF.differentiable one_ne_zero 0).hasFDerivAt.sub
     (fderiv ℝ F 0).hasFDerivAt).fderiv
   rw [show (fun x => F x - fderiv ℝ F 0 x) = F - ⇑(fderiv ℝ F 0) from rfl, hd, sub_self]
 
 /-- **`l₂ < 0` at a Hopf point of a `C¹` field, in any dimension.** Let `(q, p)` be a critical
-pair of `F` at `0` with `det(sI − DF(0)) = (s² + ω²) r(s)`, `r` Hurwitz; let `φ` (`C¹` near `0`,
-`φ(0) = 0`, `Dφ(0) = 0`, values in `ker critP`) have invariance defect `O(‖u‖⁵)` for
-`A = DF(0)`, `f = F − A`, and let its chart field in the critical chart (`critι q`, `critπ p`;
-coordinates `y₀`, `y₁`, `frameY_rotL`) have the quintic expansion of a jet `J`. If `l₁(J) = 0` and
-`l₂(J) < 0`, `F` is locally asymptotically stable at `0`. -/
+pair of `F` at `0` with `det(sI − DF(0)) = (s² + ω²) r(s)`, `r` Hurwitz; let `ι`, `π` be any chart
+of the critical plane `range critP` and `L₂` a planar map with `L₂² = −ω²`; let `φ` (`C¹` near
+`0`, `φ(0) = 0`, `Dφ(0) = 0`, values in `ker critP`) have invariance defect `O(‖u‖⁵)` for
+`A = DF(0)`, `f = F − A`, and let its chart field in `ι`, `π` have the quintic expansion of a jet
+`J` in the rotation coordinates of `L₂`. If `l₁(J) = 0` and `l₂(J) < 0`, `F` is locally
+asymptotically stable at `0` (the critical chart `critι q`, `critπ p` with `L₂ = rotL ω` is
+one choice). -/
 @[tmio T, powerlib_foundation] theorem localAsymptoticStable_of_l2_neg_of_charpoly
     {F : State n → State n} (hF : ContDiff ℝ 1 F) {ω : ℝ} {q p : Fin n → ℂ}
     (hcp : IsCriticalPair F 0 ω q p) {r : ℂ[X]}
     (hchar : (jacobianC F 0).charpoly = (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
-    (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) {φ : State n → State n}
+    (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) {ι : State 2 →L[ℝ] State n}
+    {π : State n →L[ℝ] State 2} (hc : IsChart (critP q p) ι π) {L₂ : State 2 →L[ℝ] State 2}
+    (hrot : ∀ y, L₂ (L₂ y) = -(ω ^ 2) • y) {φ : State n → State n}
     (hφ : ContDiffAt ℝ 1 φ 0) (hφ0 : φ 0 = 0) (hDφ : fderiv ℝ φ 0 = 0)
     (hφP : ∀ x, critP q p (φ x) = 0)
     (hdef : IsOrder (critP q p)
       (invarianceDefect (fderiv ℝ F 0) (critP q p) (fun x => F x - fderiv ℝ F 0 x) φ) 5)
     {J : Jet5}
-    (hx : (fun u => frameX (chartField (fderiv ℝ F 0) (fun x => F x - fderiv ℝ F 0 x) φ
-        (critι q) (critπ p) u) - (-ω * frameY (rotL ω) ω u +
-      Degenerate.poly3 J.F (frameX u) (frameY (rotL ω) ω u) 0)) =o[𝓝 0] fun u => ‖u‖ ^ 5)
-    (hy : (fun u => frameY (rotL ω) ω (chartField (fderiv ℝ F 0) (fun x => F x - fderiv ℝ F 0 x)
-        φ (critι q) (critπ p) u) - (ω * frameX u +
-      Degenerate.poly3 J.G (frameX u) (frameY (rotL ω) ω u) 0)) =o[𝓝 0] fun u => ‖u‖ ^ 5)
+    (hx : (fun u => frameX (chartField (fderiv ℝ F 0) (fun x => F x - fderiv ℝ F 0 x) φ ι π u) -
+      (-ω * frameY L₂ ω u + Degenerate.poly3 J.F (frameX u) (frameY L₂ ω u) 0)) =o[𝓝 0]
+        fun u => ‖u‖ ^ 5)
+    (hy : (fun u => frameY L₂ ω (chartField (fderiv ℝ F 0) (fun x => F x - fderiv ℝ F 0 x) φ ι π
+        u) - (ω * frameX u + Degenerate.poly3 J.G (frameX u) (frameY L₂ ω u) 0)) =o[𝓝 0]
+        fun u => ‖u‖ ^ 5)
     (hl1 : J.l1 ω = 0) (hl2 : J.l2 ω < 0) : LocalAsymptoticStable F 0 := by
-  obtain ⟨K, β, hβ, hcen, hst, hFf, hf, hf0, hDf, hP, hc⟩ := exists_hopfData hF hcp hchar hr
+  obtain ⟨K, β, hβ, hcen, hst, hFf, hf, hf0, hDf, hP⟩ := exists_hopfData hF hcp hchar hr
   rw [← hFf]
   exact localAsymptoticStable_of_dichotomy_reduced_l2_neg hP le_rfl (by linarith) hcen hst hf
-    hf0 hDf hφ hφ0 hDφ hφP hdef hc hcp.freq_pos (rotL_rotL ω) hx hy hl1 hl2
+    hf0 hDf hφ hφ0 hDφ hφP hdef hc hcp.freq_pos hrot hx hy hl1 hl2
 
 /-- **`l₂ > 0` at a Hopf point of a `C¹` field, in any dimension** (hypotheses as
-`localAsymptoticStable_of_l2_neg_of_charpoly`, `l₂(J) > 0`): `F` is unstable at `0`. -/
+`localAsymptoticStable_of_l2_neg_of_charpoly`, any chart of the critical plane, `l₂(J) > 0`): `F`
+is unstable at `0`. -/
 @[tmio T, powerlib_foundation] theorem unstable_of_l2_pos_of_charpoly
     {F : State n → State n} (hF : ContDiff ℝ 1 F) {ω : ℝ} {q p : Fin n → ℂ}
     (hcp : IsCriticalPair F 0 ω q p) {r : ℂ[X]}
     (hchar : (jacobianC F 0).charpoly = (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
-    (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) {φ : State n → State n}
+    (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) {ι : State 2 →L[ℝ] State n}
+    {π : State n →L[ℝ] State 2} (hc : IsChart (critP q p) ι π) {L₂ : State 2 →L[ℝ] State 2}
+    (hrot : ∀ y, L₂ (L₂ y) = -(ω ^ 2) • y) {φ : State n → State n}
     (hφ : ContDiffAt ℝ 1 φ 0) (hφ0 : φ 0 = 0) (hDφ : fderiv ℝ φ 0 = 0)
     (hφP : ∀ x, critP q p (φ x) = 0)
     (hdef : IsOrder (critP q p)
       (invarianceDefect (fderiv ℝ F 0) (critP q p) (fun x => F x - fderiv ℝ F 0 x) φ) 5)
     {J : Jet5}
-    (hx : (fun u => frameX (chartField (fderiv ℝ F 0) (fun x => F x - fderiv ℝ F 0 x) φ
-        (critι q) (critπ p) u) - (-ω * frameY (rotL ω) ω u +
-      Degenerate.poly3 J.F (frameX u) (frameY (rotL ω) ω u) 0)) =o[𝓝 0] fun u => ‖u‖ ^ 5)
-    (hy : (fun u => frameY (rotL ω) ω (chartField (fderiv ℝ F 0) (fun x => F x - fderiv ℝ F 0 x)
-        φ (critι q) (critπ p) u) - (ω * frameX u +
-      Degenerate.poly3 J.G (frameX u) (frameY (rotL ω) ω u) 0)) =o[𝓝 0] fun u => ‖u‖ ^ 5)
+    (hx : (fun u => frameX (chartField (fderiv ℝ F 0) (fun x => F x - fderiv ℝ F 0 x) φ ι π u) -
+      (-ω * frameY L₂ ω u + Degenerate.poly3 J.F (frameX u) (frameY L₂ ω u) 0)) =o[𝓝 0]
+        fun u => ‖u‖ ^ 5)
+    (hy : (fun u => frameY L₂ ω (chartField (fderiv ℝ F 0) (fun x => F x - fderiv ℝ F 0 x) φ ι π
+        u) - (ω * frameX u + Degenerate.poly3 J.G (frameX u) (frameY L₂ ω u) 0)) =o[𝓝 0]
+        fun u => ‖u‖ ^ 5)
     (hl1 : J.l1 ω = 0) (hl2 : 0 < J.l2 ω) : Unstable F 0 := by
-  obtain ⟨K, β, hβ, hcen, hst, hFf, hf, hf0, hDf, hP, hc⟩ := exists_hopfData hF hcp hchar hr
+  obtain ⟨K, β, hβ, hcen, hst, hFf, hf, hf0, hDf, hP⟩ := exists_hopfData hF hcp hchar hr
   rw [← hFf]
   exact unstable_of_dichotomy_reduced_l2_pos hP le_rfl (by linarith) hcen hst hf hf0 hDf hφ hφ0
-    hDφ hφP hdef hc hcp.freq_pos (rotL_rotL ω) hx hy hl1 hl2
+    hDφ hφP hdef hc hcp.freq_pos hrot hx hy hl1 hl2
 
 end Charpoly
 

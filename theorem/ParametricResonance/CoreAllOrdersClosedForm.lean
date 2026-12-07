@@ -222,7 +222,7 @@ the Floquet multiplier `−1` and no multiplier outside the unit circle. -/
     rw [trace_slowFlowMatrix]; linarith
   rw [← hF11] at hdet htr
   have h := BlockAllOrders.frame_flat hT hM hρ
-    (fun ε _ _ => BlockThirdOrder.monodromy_fullB_frame 0 0 hω As Aq B ε) hdet htr hflat
+    (fun ε _ _ => BlockAveraging.monodromy_fullB_frame 0 0 hω As Aq B ε) hdet htr hflat
   filter_upwards [h] with ε hε
   obtain ⟨-, hm1, hle⟩ := hε
   have hfun : BlockAveraging.physJ A0c A0' A1 0 ω ε =

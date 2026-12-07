@@ -150,8 +150,8 @@ rate is approached by points `y` with `Iₙ(y) ≤ I(x)` for all large `n`, and
         · exact Or.inl (mem_cthickening_of_dist_le _ _ _ _ (subset_closure hω) (not_lt.mp hd))
       have hP1 : P (Zn n ε ⁻¹' C) ≤ ENNReal.ofReal (Real.exp (r₁ / ε)) := by
         rw [← Measure.map_apply (hZn n ε) hCm]
-        exact le_exp_of_mul_log_le hε h1.le
-      have hP2 := le_exp_of_mul_log_le hε h2
+        exact (mul_log_le_iff_le_exp hε).1 h1.le
+      have hP2 := (mul_log_le_iff_le_exp hε).1 h2
       have htot : P (Z ε ⁻¹' A) ≤ ENNReal.ofReal (Real.exp ((r₁ + ε * Real.log 2) / ε)) := by
         calc P (Z ε ⁻¹' A) ≤ P (Zn n ε ⁻¹' C) + P {ω | δ < dist (Zn n ε ω) (Z ε ω)} :=
               (measure_mono hsub).trans (measure_union_le _ _)
@@ -163,7 +163,7 @@ rate is approached by points `y` with `Iₙ(y) ≤ I(x)` for all large `n`, and
               rw [add_div, Real.exp_add, mul_div_cancel_left₀ _ hε.ne',
                 Real.exp_log two_pos]
               ring
-      refine (mul_log_le_of_le_exp hε htot).trans ?_
+      refine ((mul_log_le_iff_le_exp hε).2 htot).trans ?_
       exact_mod_cast (by linarith : r₁ + ε * Real.log 2 ≤ r)
   · -- lower bound
     have hmap : (fun ε : ℝ => ((id ε : ℝ) : EReal) * ENNReal.log (P.map (Z ε) G)) =
@@ -208,8 +208,8 @@ rate is approached by points `y` with `Iₙ(y) ≤ I(x)` for all large `n`, and
         hn₂ n (le_max_right _ _), hsmall] with ε (hε : 0 < ε) h1 h2 h3
       have hq : ENNReal.ofReal (Real.exp (r₁ / ε)) ≤ P (Zn n ε ⁻¹' ball x δ) := by
         rw [← Measure.map_apply (hZn n ε) isOpen_ball.measurableSet]
-        exact exp_le_of_le_mul_log hε h1.le
-      have hd := le_exp_of_mul_log_le hε h2
+        exact (le_mul_log_iff_exp_le hε).1 h1.le
+      have hd := (mul_log_le_iff_le_exp hε).1 h2
       have hsub : Zn n ε ⁻¹' ball x δ ⊆ Z ε ⁻¹' G ∪ {ω | δ < dist (Zn n ε ω) (Z ε ω)} := by
         intro ω hω
         by_cases hdω : δ < dist (Zn n ε ω) (Z ε ω)
@@ -244,7 +244,7 @@ rate is approached by points `y` with `Iₙ(y) ≤ I(x)` for all large `n`, and
         have : Real.exp ((r₁ - ε * Real.log 2) / ε) = e₁ / 2 := by
           rw [sub_div, Real.exp_sub, mul_div_cancel_left₀ _ hε.ne', Real.exp_log two_pos]
         linarith
-      refine le_trans ?_ (le_mul_log_of_exp_le hε hhalf)
+      refine le_trans ?_ ((le_mul_log_iff_exp_le hε).2 hhalf)
       exact_mod_cast (by linarith [min_le_left (r₁ - r) 1] : r ≤ r₁ - ε * Real.log 2)
 
 end powerlib.Stochastic.LDP

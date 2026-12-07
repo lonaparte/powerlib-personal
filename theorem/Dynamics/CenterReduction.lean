@@ -4,6 +4,7 @@ import theorem.Dynamics.Lyapunov
 import theorem.Dynamics.Degenerate.PlanarFocus
 import theorem.Dynamics.CenterManifoldApprox
 import theorem.Dynamics.CenterReductionHopf
+import theorem.Asymptotics.BilinearBigO
 
 /-! # Reduction to a centre manifold (foundation)
 
@@ -40,9 +41,9 @@ Kelley (1967); Vanderbauwhede, "Centre manifolds, normal forms and elementary bi
 Results.
 * Tools: `eqOn_of_lipschitzOnWith` (uniqueness of solution segments in a set where the field is
   Lipschitz), `exists_lipschitzOnWith_closedBall`, `exists_lipschitzOnWith_chartField` (the chart
-  field of a `C¹` nonlinearity and a Lipschitz graph is Lipschitz on a ball),
-  `exists_trajectory_of_lyapunovStable` (a Lyapunov stable equilibrium of a `C¹` field has
-  solution segments through every nearby state), `reducedField_eq_chartField`,
+  field of a `C¹` nonlinearity and a Lipschitz graph is Lipschitz on a ball; the nearby solutions
+  of a Lyapunov stable field are `Dynamics.exists_forward_of_lyapunovStable`,
+  `theorem/Dynamics/Lyapunov.lean`), `reducedField_eq_chartField`,
   `proj_fullField_of_mem_graph`, `IsChart.isTrajectoryOn_ι`.
 * (1) Lifting: `lift_isTrajectoryOn` — there is `r > 0` such that every solution segment of the
   reduced field in `range P` that stays in the ball of radius `r` lifts to the solution segment
@@ -55,9 +56,10 @@ Results.
   `isOrder_invarianceDefect_quadGraph` (a solution makes the quadratic graph `quadGraph P H₀`
   an approximate centre manifold: invariance defect `O(‖u‖³)` when `f = Q + O(‖x‖³)`, Carr's
   hypothesis with `q = 3`); `HasQuadraticPart.apply_eq` (the quadratic part of a graph is unique
-  on `range P`); `HasQuadraticPart.apply_eq_of_homological` (with Carr's approximation property
-  the quadratic part of a centre manifold is the solution of the homological equation: `H` is
-  determined by `A`, `P` and `Q = D²f(0)/2`). Solvability under the dichotomy:
+  on `range P`; with `hasQuadraticPart_of_invariantGraph`,
+  `theorem/Dynamics/CenterManifoldApproxAny.lean`, the quadratic part of every tangent centre
+  manifold is the solution of the homological equation, determined by `A`, `P` and
+  `Q = D²f(0)/2`). Solvability under the dichotomy:
   `homological_eq_zero` (the homological operator is injective on bilinear maps
   `range P × range P → range (1 − P)`), `IsHomological.apply_eq` (uniqueness of the quadratic
   form), `homologicalOp`, `rangeProj`, `bilinOnRange`, `existsUnique_homological` (finite
@@ -65,8 +67,9 @@ Results.
 * (4) Expansion of the reduced field: `reducedField_expansion`
   (`g(u) = PAu + P[Q(u, u) + Q(u, H(u, u)) + Q(H(u, u), u) + C(u, u, u)] + o(‖u‖³)`, i.e.
   `2Q(u, H(u, u))` for symmetric `Q`), `chartField_expansion` (the same in coordinates, the
-  hypothesis form of the planar laws); helpers `norm_pow_isLittleO`, `isBigO_bilin`,
-  `isBigO_trilin`, `trilin_add_zero`, `trilin_add_one`, `trilin_add_two`.
+  hypothesis form of the planar laws); helpers `norm_pow_isLittleO`, `isBigO_bilin` (the
+  generic `Asymptotics.isBigO_bilin` at the bounds `‖a‖`, `‖b‖`), `isBigO_trilin`,
+  `trilin_add_zero`, `trilin_add_one`, `trilin_add_two`.
   `unstable_of_reduced_l1_pos`: with a planar `range P`, `l₁ > 0` of the reduced linear,
   quadratic and cubic parts (`Dynamics.Degenerate.PlanarFocus.l1`) gives instability of the full
   field. The identity of this reduced `l₁` with Kuznetsov's projection formula
@@ -167,36 +170,6 @@ variable {n m : ℕ}
     _ ≤ ‖π‖ * (‖A‖ * ‖ι‖ * ‖y - y'‖ + Lf * ((1 + K) * ‖ι‖ * ‖y - y'‖)) := by
         gcongr; exact (norm_add_le _ _).trans (add_le_add hA hfd)
     _ = c * ‖y - y'‖ := by rw [hc]; ring
-
-/-- A Lyapunov stable equilibrium `0` of a `C¹` field has, through every state close enough to
-`0` and at every initial time, a solution segment on any interval that stays in the ball of
-radius `ε`. -/
-@[tmio T, powerlib_foundation] theorem exists_trajectory_of_lyapunovStable
-    {F : State n → State n} (hF : ContDiff ℝ 1 F) (hLS : LyapunovStable F 0) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ δ > 0, ∀ (t₀ t₁ : ℝ) (x₀ : State n), ‖x₀‖ < δ → ∃ φ : ℝ → State n, φ t₀ = x₀ ∧
-      IsTrajectoryOn φ F t₀ t₁ ∧ ∀ t ∈ Icc t₀ t₁, ‖φ t‖ < ε := by
-  obtain ⟨g, -, ⟨K, hK⟩, hgF⟩ := exists_contDiff_lipschitz_extension hF ε
-  obtain ⟨δ, hδ, hb⟩ := hLS (ε / 2) (by positivity)
-  refine ⟨min δ ε, lt_min hδ hε, fun t₀ t₁ x₀ hx₀ => ?_⟩
-  obtain ⟨φ, hφ0, hφ⟩ := Flow.forwardComplete_of_lipschitzWith hK t₀ x₀
-  have hφI : IsIntegralCurveOn φ (fun _ x => g x) (Icc t₀ t₁) := hφ.mono Icc_subset_Ici_self
-  have hseg : ∀ s, (∀ τ ∈ Icc t₀ s, ‖φ τ‖ < ε) → IsTrajectoryOn φ F t₀ s := by
-    intro s hin
-    exact isIntegralCurveOn_of_eq_on_curve (hφ.mono Icc_subset_Ici_self) fun τ hτ =>
-      hgF _ (hin τ hτ).le
-  have h0 : ‖φ t₀‖ < ε := by rw [hφ0]; exact hx₀.trans_le (min_le_right _ _)
-  have hstay : ∀ t ∈ Icc t₀ t₁, ‖φ t - 0‖ < ε := by
-    refine forall_norm_sub_lt_of_bootstrap hφI.continuousOn (by simpa using h0) ?_
-    intro s hs hin
-    have hin' : ∀ τ ∈ Icc t₀ s, ‖φ τ‖ < ε := fun τ hτ => by simpa using hin τ hτ
-    have hδ0 : ‖φ t₀ - 0‖ < δ := by
-      rw [hφ0, sub_zero]; exact hx₀.trans_le (min_le_left _ _)
-    have := hb t₀ s φ (hseg s hin') hδ0 s ⟨hs.1, le_rfl⟩
-    rw [sub_zero] at this ⊢
-    exact this.le
-  have hstay' : ∀ t ∈ Icc t₀ t₁, ‖φ t‖ < ε := fun t ht => by simpa using hstay t ht
-  exact ⟨φ, hφ0, hseg t₁ hstay', hstay'⟩
 
 end Tools
 
@@ -390,7 +363,7 @@ If `0` is unstable for the reduced field read in linear coordinates `ι, π` of 
     · have : ε₁ ≤ (‖π‖ + 1) * ε₁ := by nlinarith [norm_nonneg π]
       rw [e1] at this
       exact this.trans_lt (by linarith [min_le_left ρ (min r₁ ε)])
-  obtain ⟨δ₁, hδ₁, hex⟩ := exists_trajectory_of_lyapunovStable hF hLS hε₁0
+  obtain ⟨δ₁, hδ₁, hex⟩ := exists_forward_of_lyapunovStable hF hLS hε₁0
   refine ⟨min δ₁ r₁ / ((1 + K) * (‖ι‖ + 1)), by positivity, fun t₀ t₁ ψ hψ hψ0 => ?_⟩
   rw [sub_zero] at hψ0
   have hψ0r : ‖ψ t₀‖ < min δ₁ r₁ := by
@@ -411,7 +384,9 @@ If `0` is unstable for the reduced field read in linear coordinates `ι, π` of 
       _ ≤ δ₁ := min_le_left _ _
   intro t ht
   rw [sub_zero]
-  obtain ⟨φ, hφ0, hφ, hφb⟩ := hex t₀ t₁ x₀ hx₀b
+  obtain ⟨φ, hφ0, hφI, hφb'⟩ := hex t₀ x₀ (by rwa [sub_zero])
+  have hφ : IsTrajectoryOn φ (fullField A f) t₀ t₁ := hφI.mono Icc_subset_Ici_self
+  have hφb : ∀ τ ∈ Icc t₀ t₁, ‖φ τ‖ < ε₁ := fun τ hτ => by simpa using hφb' τ hτ.1
   have hgr := hinv t₀ t₁ φ hφ (by rw [hφ0]; exact hh.lift_mem_graph (hc.proj_ι _))
     fun τ hτ => (hφb τ hτ).trans hπε.2
   have hy : IsTrajectoryOn (fun τ => π (φ τ)) (chartField A f h ι π) t₀ t₁ := by
@@ -459,13 +434,12 @@ omit [NormedSpace ℝ E] in
   (isLittleO_pow_pow (𝕜 := ℝ) hk).comp_tendsto
     ((continuous_norm.tendsto' 0 0 norm_zero).mono_left nhdsWithin_le_nhds)
 
-/-- A bilinear map of two curves is `O(‖a‖ ‖b‖)`. -/
+/-- A bilinear map of two curves is `O(‖a‖ ‖b‖)` (`Asymptotics.isBigO_bilin` with the bounds
+`‖a‖`, `‖b‖`). -/
 @[tmio T, powerlib_foundation] theorem isBigO_bilin {α : Type*} {l : Filter α}
     (Q : E →L[ℝ] E →L[ℝ] E) (a b : α → E) :
     (fun u => Q (a u) (b u)) =O[l] fun u => ‖a u‖ * ‖b u‖ :=
-  IsBigO.of_bound ‖Q‖ (Eventually.of_forall fun u => by
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), ← mul_assoc]
-    exact Q.le_opNorm₂ _ _)
+  Asymptotics.isBigO_bilin Q (isBigO_refl a l).norm_right (isBigO_refl b l).norm_right
 
 /-- A trilinear map `C ![a, b, c]` of three curves is `O(‖a‖ ‖b‖ ‖c‖)`. -/
 @[tmio T, powerlib_foundation] theorem isBigO_trilin {α : Type*} {l : Filter α}
@@ -749,27 +723,6 @@ hypothesis of Carr's approximation theorem with `q = 3`. -/
     simpa using this.mono_left nhdsWithin_le_nhds
   have hle : ‖H u u - H' u u‖ ≤ 0 := ge_of_tendsto hlim hsmall
   exact sub_eq_zero.mp (norm_le_zero_iff.mp hle)
-
-/-- **The quadratic part is determined by `A`, `P` and `Q`** (combination with Carr's
-approximation theorem, `theorem/Dynamics/CenterManifoldApprox.lean`). Let `H₀` solve the
-homological equation and `f(x) = Q(x, x) + O(‖x‖³)`. If Carr's approximation property holds for
-the quadratic graph of `H₀` (its `O(‖u‖³)` invariance defect, `isOrder_invarianceDefect_quadGraph`,
-gives `h(u) − H₀(u, u) = O(‖u‖³)`), then every bilinear `H` with `h(u) = H(u, u) + O(‖u‖³)`
-agrees with `H₀` on the diagonal of `range P`. -/
-@[tmio T, powerlib_foundation] theorem HasQuadraticPart.apply_eq_of_homological
-    {A P : E →L[ℝ] E} {f h : E → E} {Q H H₀ : E →L[ℝ] E →L[ℝ] E}
-    (hP : IsCommutingProjection A P) (hhom : IsHomological A P Q H₀)
-    (hf2 : (fun x => f x - Q x x) =O[𝓝 0] fun x => ‖x‖ ^ 3)
-    (hcarr : IsOrder P (invarianceDefect A P f (quadGraph P H₀)) 3 →
-      IsOrder P (fun u => h u - quadGraph P H₀ u) 3)
-    (hH : HasQuadraticPart P h H) {u : E} (hu : u ∈ Set.range P) : H u u = H₀ u u := by
-  have h0 : HasQuadraticPart P h H₀ := by
-    have hc := hcarr (isOrder_invarianceDefect_quadGraph hP hhom hf2)
-    refine hc.congr' ?_ (Eventually.of_forall fun _ => rfl)
-    filter_upwards [self_mem_nhdsWithin] with v hv
-    obtain ⟨w, rfl⟩ := hv
-    simp [quadGraph, hP.idem]
-  exact hH.apply_eq h0 hu
 
 end Homological
 

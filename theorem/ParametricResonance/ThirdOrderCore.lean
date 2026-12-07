@@ -240,8 +240,9 @@ real part iff `(1 − κ_H) d₂ τ < κ_H`. -/
     linear_combination h
 
 /-- Boundary shift of the two-lag loop `s(s + a)(s + w) + d₀(1 − τ s)` (VSG under the
-droop–VSG map: `a = D/2H`, `w = ω_c`, (17)). `a_q`, `a_f` are boundary values without and with
-the lag: `(w + a_q) w a_q = d₀` and `(w + a_f)(w a_f − d₀τ) = d₀`. -/
+droop–VSG map: `a = D/2H`, `w = ω_c`; eq. (17) of the technical report cited in Source).
+`a_q`, `a_f` are boundary values without and with the lag: `(w + a_q) w a_q = d₀` and
+`(w + a_f)(w a_f − d₀τ) = d₀`. -/
 @[tmio T, powerlib_foundation] theorem boundary_shift {w d0 τ aq af : ℝ} (hw : 0 < w)
     (hτ : 0 ≤ τ) (haq : 0 < aq) (haf : 0 < af)
     (hq : (w + aq) * (w * aq) = d0) (hf : (w + af) * (w * af - d0 * τ) = d0) :

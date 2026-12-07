@@ -33,20 +33,19 @@ For the cores of `BlockAveraging` the frame `Ψ(T) = diag(−I, e^{TA_s})` gives
 `R₁ = T E F̄₂₁`, hence `N_eff = (N₂)₁₁ − T² F̄₁₂ (I + E)⁻¹ E F̄₂₁` (`effSecond`). The boundary of
 the `n`-state core is thereby decided by model data — the second Picard term of the critical
 block of the standard form, the coupling blocks of its mean and the one-period map
-`E = e^{TA_s}` of the stable modes — for `BlockAveraging.fullN` (`averagingN_boundary`) and for
-the first-order-shifted `BlockAveraging.fullN` of physical families
-(`averagingB_boundary`). For two states (`Y` empty) `N_eff = N₂` and the decision is
-`Boundary.full_boundary_decided`, in closed form `SecondOrder.full_boundary_closed_form`.
+`E = e^{TA_s}` of the stable modes — for the first-order-shifted `BlockAveraging.fullN` of
+physical families (`averagingB_boundary`; `B = 0` is the core without shift). For two states
+(`Y` empty) `N_eff = N₂` and the decision is `Boundary.full_boundary_decided`, in closed form
+`SecondOrder.full_boundary_closed_form`.
 
 Scope.
 * Generic: real block matrices on `Fin 2 ⊕ Y` (`Y` finite) with the operator `L∞` norm, the
   stated expansions with constants `C` (uniform in `ε`), `T > 0`, `ρ(E) < 1` for the complexified
   `E`; statements for all sufficiently small `ε > 0`. Complex eigenvectors of the complexified
   matrix (`LTI.SchurStable` form) for stability, a real eigenvalue for instability.
-* Cores: `BlockAveraging.fullN s d ω A_s A₁ ε` and `BlockAveraging.fullN … B 0 ε`, `ω > 0`,
-  `T = 2π/ω`, the critical pair on the first-order boundary with positive first-order damping
-  (`s > 0`, resp. `s − a > 0`). `effSecond` is stated through the clamped standard forms
-  `BlockAveraging.Fzc` (equal to `Fz` on `[0, T]`).
+* Cores: `BlockAveraging.fullN s d ω A_s A₁ B 0 ε`, `ω > 0`, `T = 2π/ω`, the critical pair on
+  the first-order boundary with positive first-order damping `s − a > 0`. `effSecond` is stated
+  through the clamped standard forms `BlockAveraging.Fzc` (equal to `Fz` on `[0, T]`).
 * Not covered: `BlockAveraging.fullN` with a remainder `ε² R_ε(t)` that is only
   bounded: its contribution `T R̄_ε` to the `O(ε²)` term is not determined by those hypotheses, so
   the boundary is not decided there; closed forms of `N_eff` for particular cores are not derived.
@@ -70,14 +69,14 @@ process; Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic
 Results.
 * Stable blocks: `norm_le_of_pow_norm_le` (`(1 − θ)‖y‖ ≤ ∑_{j<n} ‖S‖ʲ ‖μy − Sy‖` for
   `‖Sⁿ‖ ≤ θ`, `|μ| ≥ 1`), `norm_pow_succ_sub_le`, `stable_block_data`, `inv_bound_of_pow`,
-  `det_sub_same_sign_of_pow`, `stable_block_resolvent`.
+  `stable_block_resolvent` (constant sign of `det(μ I − S)` for `μ ≤ −1`:
+  `BlockAveraging.det_sub_same_sign`).
 * Schur complement: `neg_one_sub_inv`, `schur_estimate_two`, `critical_root_inside`;
   `norm_coupling_sub_le` (the coupling `Q y` of an eigenvector near `−1` to second order).
 * `block_boundary_unstable`, `block_boundary_stable` — the second-order decision of the boundary
   of a block monodromy by the sign of `mixedDet(M, N + Q₁(I + E)⁻¹R₁)`.
 * `effSecond`, `frame_blocks_two`, `frame_boundary` — frame monodromies `diag(−I, E) Φ_z(T)`.
-* `averagingN_boundary`, `averagingB_boundary` — the `n`-state cores of `BlockAveraging` on the
-  first-order boundary.
+* `averagingB_boundary` — the `n`-state cores of `BlockAveraging` on the first-order boundary.
 
 Corrections.
 None: an extension (the boundary left by `BlockAveraging.averagingN_stable` /
@@ -271,19 +270,6 @@ bound `σ` and a radius `η > 0` with `‖Sⁿ‖ ≤ θ` and `∑_{j<n} ‖S‖
     h.trans (mul_le_mul_of_nonneg_right hσ (norm_nonneg _))
   rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith)]
   linarith
-
-/-- Under the power condition `det(μ I − S)` has a constant sign on an interval of `μ ≤ −1`. -/
-@[tmio T, powerlib_foundation] theorem det_sub_same_sign_of_pow {S : Matrix Y Y ℝ} {n : ℕ}
-    {θ σ : ℝ} (hn : ‖S ^ n‖ ≤ θ) (hθ : θ < 1) (hσ : ∑ j ∈ Finset.range n, ‖S‖ ^ j ≤ σ)
-    {x y : ℝ} (hxy : x ≤ y) (hy : y ≤ -1) :
-    0 < (x • (1 : Matrix Y Y ℝ) - S).det * (y • (1 : Matrix Y Y ℝ) - S).det := by
-  have hne : ∀ z : ℝ, z ≤ -1 → (z • (1 : Matrix Y Y ℝ) - S).det ≠ 0 := fun z hz =>
-    (inv_bound_of_pow hn hθ hσ (by rw [abs_of_neg (by linarith)]; linarith)).1.ne_zero
-  rcases lt_or_gt_of_ne (mul_ne_zero (hne x (hxy.trans hy)) (hne y hy)) with h | h
-  · obtain ⟨z, hz, hz0⟩ := BlockAveraging.exists_zero_of_mul_neg hxy
-      (BlockAveraging.continuous_det_sub S).continuousOn h
-    exact absurd hz0 (hne z (hz.2.trans hy))
-  · exact h
 
 end Resolvent
 
@@ -495,7 +481,9 @@ of `det(μ I − S)` on intervals of `μ ≤ −1`. -/
   refine ⟨σ / (1 - θ), η, div_nonneg hσ (by linarith), hη, fun S hSE => ?_⟩
   obtain ⟨hn, hsum⟩ := hS S hSE
   exact ⟨fun μ hμ => inv_bound_of_pow hn hθ hsum hμ,
-    fun x y hxy hy => det_sub_same_sign_of_pow hn hθ hsum hxy hy⟩
+    fun x y hxy hy => BlockAveraging.det_sub_same_sign hxy fun z hz =>
+      (inv_bound_of_pow hn hθ hsum
+        (by rw [abs_of_neg (by linarith [hz.2])]; linarith [hz.2])).1.ne_zero⟩
 
 set_option maxHeartbeats 1000000 in
 /-- **Second-order decision on the boundary, instability.** Let `[[P, Q], [R, S]]` be real block
@@ -1318,70 +1306,24 @@ inside the unit circle and `< 0` a multiplier outside, for all small `ε > 0`. -
     obtain ⟨hP, hQ, hR, hS⟩ := hblk ε hε0 hε1.le
     obtain ⟨ν, hν, hdetν⟩ := hε _ _ _ _ hP hQ hR hS
     refine ⟨ν, ?_, ?_⟩
-    · rw [hmono ε hε0 hε1.le, spectrum.mem_iff, Algebra.algebraMap_eq_smul_one,
-        Matrix.isUnit_iff_isUnit_det]
-      set Φ := fromBlocks (-(Periodic.monodromy (fun t => ε • F t) T 0).toBlocks₁₁)
-        (-(Periodic.monodromy (fun t => ε • F t) T 0).toBlocks₁₂)
-        (E * (Periodic.monodromy (fun t => ε • F t) T 0).toBlocks₂₁)
-        (E * (Periodic.monodromy (fun t => ε • F t) T 0).toBlocks₂₂) with hΦ
-      have hmap : (ν : ℂ) • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) - Φ.map (algebraMap ℝ ℂ) =
-          (ν • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - Φ).map (algebraMap ℝ ℂ) := by
-        ext i j
-        simp [Matrix.one_apply]
-        split_ifs <;> simp
-      rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hdetν, map_zero]
-      exact not_isUnit_zero
+    · rw [hmono ε hε0 hε1.le]
+      exact BlockAveraging.mem_spectrum_of_det hdetν
     · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_neg (by linarith)]
       linarith
 
 /-- **The `n`-state 2:1 core on the first-order boundary, decided at second order.** For the
-complete core `BlockAveraging.fullN s d ω A_s A₁ ε` (critical pair `−εs ± j(ω/2 − εd)`, stable
-block `A_s` with `ρ(e^{TA_s}) < 1`, modulation `ε Re{A₁ e^{jωt}}` coupling all states) on the
-first-order boundary `s² + d² = |g/2|²`, `s > 0` (`g = u (A₁)₁₁ r̄`), with
-`M = slowFlowMatrix s d (g/2)` and `N_eff = effSecond F_z T E` (the second Picard term of the
-critical block of the block standard form `F_z = BlockAveraging.Fzc` plus the Schur-complement
-correction `−T² F̄₁₂ (I + E)⁻¹ E F̄₂₁` through the stable block, `E = e^{TA_s}`):
-`mixedDet(M, N_eff) > 0` gives all Floquet multipliers inside the unit circle and
+complete core `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (critical pair `−εs ± j(ω/2 − εd)`,
+stable block `A_s` with `ρ(e^{TA_s}) < 1`, modulation `ε Re{A₁ e^{jωt}}` coupling all states, a
+constant `O(ε)` perturbation `B` of the state matrix in modal coordinates — the physical damping
+and detuning of `A₀(ε) = A₀c + εA₀'`; `B = 0` is the core without shift), whose first-order slow
+flow is `M = slowFlowMatrix (s − a) (d − b) (g/2)` (`a + jb` the first-order eigenvalue shift of
+`B`, `BlockAveraging.shiftRe`, `shiftIm`; `g = u (A₁)₁₁ r̄`), on its boundary
+`(s − a)² + (d − b)² = |g/2|²`, `s − a > 0`, with `N_eff = effSecond F_z T E` (the second Picard
+term of the critical block of the block standard form `F_z = BlockAveraging.Fzc` plus the
+Schur-complement correction `−T² F̄₁₂ (I + E)⁻¹ E F̄₂₁` through the stable block,
+`E = e^{TA_s}`): `mixedDet(M, N_eff) > 0` gives all Floquet multipliers inside the unit circle and
 `mixedDet(M, N_eff) < 0` Floquet instability, for all small `ε > 0`. The verdict is a function of
-the model data `A₀ = diag(complexSymm, A_s)` and `A₁` alone. -/
-@[tmio T, powerlib_foundation] theorem averagingN_boundary {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hs : 0 < s)
-    (hb : s ^ 2 + d ^ 2 = ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
-    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
-    (0 < mixedDet (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2))
-        (effSecond (Fzc s d ω (2 * Real.pi / ω) As A 0) (2 * Real.pi / ω)
-          (expS As (2 * Real.pi / ω))) →
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-      (mixedDet (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2))
-          (effSecond (Fzc s d ω (2 * Real.pi / ω) As A 0) (2 * Real.pi / ω)
-            (expS As (2 * Real.pi / ω))) < 0 →
-        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (fullN s d ω As A 0 0 ε) (2 * Real.pi / ω)) := by
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨MF, hM0, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A 0
-  have hF11 := BlockAveraging.average_toBlocks₁₁ s d hω As A 0
-  simp only [BlockAveraging.shiftRe_zero, BlockAveraging.shiftIm_zero, sub_zero] at hF11
-  have hdet : (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2)).det = 0 := by
-    rw [det_slowFlowMatrix, ← hb]; ring
-  have htr : (slowFlowMatrix s d (Element.pump A.toBlocks₁₁ left right / 2)).trace < 0 := by
-    rw [trace_slowFlowMatrix]; linarith
-  rw [← hF11] at hdet htr ⊢
-  exact frame_boundary hT (BlockAveraging.continuous_Fzc s d ω _ As A 0) hM0 hM hρ
-    (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A 0 0 ε
-          continuous_const]
-      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
-          Periodic.monodromy, zero_add]) hdet htr
-
-/-- **The `n`-state core with a first-order shift, on its boundary.** The same decision for
-`BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (a constant `O(ε)` perturbation `B` of the
-state matrix in modal coordinates: the physical damping and detuning of `A₀(ε) = A₀c + εA₀'`),
-whose first-order slow flow is `slowFlowMatrix (s − a) (d − b) (g/2)` (`a + jb` the first-order
-eigenvalue shift of `B`, `BlockAveraging.shiftRe`, `shiftIm`), on its boundary
-`(s − a)² + (d − b)² = |g/2|²`, `s − a > 0`, with the standard form `BlockAveraging.Fzc`. -/
+the model data `A₀ = diag(complexSymm, A_s)`, `A₁` and `B` alone. -/
 @[tmio T, powerlib_foundation] theorem averagingB_boundary {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (hs : 0 < s - shiftRe B)
@@ -1412,12 +1354,7 @@ eigenvalue shift of `B`, `BlockAveraging.shiftRe`, `shiftIm`), on its boundary
     rw [trace_slowFlowMatrix]; linarith
   rw [← hF11] at hdet htr ⊢
   exact frame_boundary hT (BlockAveraging.continuous_Fzc s d ω _ As A B) hM0 hM hρ
-    (fun ε _ _ => by
-      rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
-          continuous_const]
-      simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
-          Periodic.monodromy, zero_add]) hdet htr
+    (fun ε _ _ => BlockAveraging.monodromy_fullB_frame s d hω As A B ε) hdet htr
 
 end Core
 

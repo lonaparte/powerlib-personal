@@ -32,19 +32,18 @@ with its quadratic part is `Dynamics.CenterManifold.exists_centerManifold_hasQua
 (`theorem/Dynamics/CenterReduction.lean`), with attraction and the stability transfer
 `Dynamics.CenterManifold.exists_centerManifold_stable`
 (`theorem/Dynamics/CenterReductionStability.lean`); the reduced field at third order is
-`Dynamics.CenterManifold.chartField_expansion`; the chart and the dichotomy of the centre line are
-those of `theorem/Dynamics/SaddleNodeReduction.lean`.
+`Dynamics.CenterManifold.chartField_expansion`; the chart and the dichotomy of the centre line
+(`IsNullPair.exists_dichotomy`, with `ε = 0`, so every gap condition `kε < β` of the
+centre-manifold laws holds) are those of `theorem/Dynamics/SaddleNodeReduction.lean`.
 
 Results.
 * `NormalForm.BogdanovTakens.cuspCoeff` (the cubic coefficient),
   `IsNullPair.foldCoeff_eq_zero_of_homological` (a solution of the homological equation forces
   `a = 0`), `cuspCoeff_add_smul` (`c(w + s q) = c(w) + s a`).
-* `IsNullPair.exists_dichotomy_zero`: the dichotomy of a simple zero eigenvalue with `ε = 0`
-  (`e^{tA}P = P`), so every gap condition `kε < β` of the centre-manifold laws holds.
-* The one-dimensional laws (namespace `Dynamics.CenterManifold`):
-  `unstable_of_cubic_isLittleO` (`G(y) = c y₀³ e₀ + o(‖y‖³)`, `c > 0`, `G` Lipschitz near `0`:
-  Chetaev with `W = y₀`), `localAsymptoticStable_of_cubic_isLittleO` (`c < 0`, `G` continuous near
-  `0`: Lyapunov with `V = y₀²`).
+* The one-dimensional law (namespace `Dynamics.CenterManifold`):
+  `localAsymptoticStable_of_cubic_isLittleO` (`G(y) = c y₀³ e₀ + o(‖y‖³)`, `c < 0`, `G`
+  continuous near `0`: Lyapunov with `V = y₀²`); the unstable case `c > 0` is
+  `unstable_of_pow_isLittleO` (`k = 3`, `σ = 1`, `theorem/Dynamics/SaddleNodeReduction.lean`).
 * **`Dynamics.CenterManifold.unstable_of_cuspCoeff_pos_of_charpoly`**: `F` `C¹`, analytic at `0`,
   `F(0) = 0`, a normalised null pair of `DF(0)`, `det(sI − DF(0)) = s r(s)` with `r` Hurwitz,
   `DF(0) w = −D²F(0)(q, q)` and `cuspCoeff F 0 q p w > 0` ⇒ `Unstable F 0`;
@@ -90,27 +89,6 @@ vanish: `⟨p, B(q, q)⟩ = −⟨p, A w⟩ = 0`. -/
 
 end Coefficient
 
-section Dichotomy
-
-variable {n : ℕ} {A : State n →L[ℝ] State n} {q p : State n}
-
-/-- **The dichotomy of a simple zero eigenvalue with `ε = 0`.** On the centre line `e^{tA}P = P`
-(`AP = 0`), so the centre bound holds with `ε = 0`: `‖e^{tA}P‖ ≤ K`,
-`‖e^{tA}(1 − P)‖ ≤ K e^{−βt}` (`t ≥ 0`), `β > 0`. -/
-@[tmio T, powerlib_foundation] theorem IsNullPair.exists_dichotomy_zero (hc : IsNullPair A q p)
-    {r : ℂ[X]} (hchar : (cmat A).charpoly = X * r) (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) :
-    ∃ K β : ℝ, 0 < β ∧ (∀ t, ‖expFlow A t * snP q p‖ ≤ K * Real.exp (0 * |t|)) ∧
-      ∀ t, 0 ≤ t → ‖expFlow A t * (1 - snP q p)‖ ≤ K * Real.exp (-(β * t)) := by
-  obtain ⟨K, ε, β, hε, hεβ, -, hst⟩ := hc.exists_dichotomy hchar hr
-  have hAP : A * snP q p = 0 := hc.map_comp_snP
-  refine ⟨max K ‖snP q p‖, β, hε.trans hεβ, fun t => ?_, fun t ht => ?_⟩
-  · rw [expFlow_mul_eq_of_nilpotent (by rw [hAP, mul_zero]) t, hAP, smul_zero, add_zero,
-      zero_mul, Real.exp_zero, mul_one]
-    exact le_max_right _ _
-  · exact (hst t ht).trans (by gcongr; exact le_max_left _ _)
-
-end Dichotomy
-
 end powerlib.NormalForm.BogdanovTakens
 
 namespace powerlib.Dynamics.CenterManifold
@@ -118,41 +96,7 @@ open Set Filter Topology Asymptotics Complex Polynomial Matrix
 open scoped RealInnerProductSpace
 open powerlib.NormalForm.LyapunovCoefficient powerlib.Dynamics.LyapunovPerron
 
-/-! ## The one-dimensional laws -/
-
-/-- **A cubic scalar field with positive coefficient is unstable.** A field `G` on `State 1`,
-Lipschitz near `0`, with `G(y) = c y₀³ e₀ + o(‖y‖³)` and `c > 0` is unstable at `0`: `W(y) = y₀`
-is positive for `y₀ > 0` and `Ẇ = c y₀³ + o(y₀³) > 0` there (Chetaev). -/
-@[tmio T, powerlib_foundation] theorem unstable_of_cubic_isLittleO {G : State 1 → State 1}
-    {U : Set (State 1)} {K : NNReal} (hU : U ∈ 𝓝 0) (hG : LipschitzOnWith K G U) {c : ℝ}
-    (hc : 0 < c)
-    (hexp : (fun y => G y - (c * y 0 ^ 3) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) =o[𝓝 0]
-      fun y => ‖y‖ ^ 3) :
-    Unstable G 0 := by
-  have hc2 : 0 < c / 2 := by positivity
-  obtain ⟨r, hr, hb⟩ := Metric.eventually_nhds_iff.mp (hexp.def hc2)
-  have hW : ContDiff ℝ 1 (fun y : State 1 => y 0) := by fun_prop
-  refine unstable_of_chetaev_lipschitzOn (W := fun y : State 1 => y 0) (r := r / 2) hU hG
-    hW (half_pos hr) (fun ε hε => ?_) (fun y hy hWy => ?_)
-  · refine ⟨(ε / 2) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ), ?_, ?_⟩
-    · rw [sub_zero, norm_smul]
-      simp only [PiLp.norm_single, norm_one, mul_one, Real.norm_eq_abs]
-      rw [abs_of_pos (by positivity)]
-      linarith
-    · simp only [PiLp.smul_apply, smul_eq_mul, PiLp.single_apply, ite_true, mul_one]
-      positivity
-  · change 0 < y 0 at hWy
-    have hd : HasFDerivAt (fun y : State 1 => y 0) (coord (n := 1) 0) y := hasFDerivAt_coord 0 y
-    rw [hd.fderiv, coord_apply]
-    have hyr : dist y 0 < r := by rw [dist_eq_norm]; linarith
-    have hby := hb hyr
-    have e2 : (G y - (c * y 0 ^ 3) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) 0 =
-        G y 0 - c * y 0 ^ 3 := by simp
-    rw [norm_pow, norm_norm, NormalForm.norm_state1 y, NormalForm.norm_state1, e2,
-      abs_of_pos hWy] at hby
-    have h1 := neg_abs_le (G y 0 - c * y 0 ^ 3)
-    have h3 : 0 < y 0 ^ 3 := pow_pos hWy 3
-    nlinarith
+/-! ## The one-dimensional law -/
 
 /-- **A cubic scalar field with negative coefficient is locally asymptotically stable.** A field
 `G` on `State 1`, continuous near `0`, with `G(y) = c y₀³ e₀ + o(‖y‖³)` and `c < 0` is locally
@@ -236,7 +180,7 @@ reduced field `π[Q(ιy, ιy) + 2Q(ιy, H₀(ιy, ιy)) + C(ιy, ιy, ιy)] = c 
   set B := fderiv ℝ (fderiv ℝ F) 0 with hBdef
   set f : State n → State n := fun x => F x - A x with hfdef
   have hFf : fullField A f = F := by funext x; simp [fullField, hfdef]
-  obtain ⟨K, β, hβ, hcen, hst⟩ := hnp.exists_dichotomy_zero hchar hr
+  obtain ⟨K, β, hβ, hcen, hst⟩ := hnp.exists_dichotomy hchar hr
   have hDf : fderiv ℝ f 0 = 0 := by
     have h := (hF.differentiable one_ne_zero 0).hasFDerivAt.sub A.hasFDerivAt
     rw [← hAdef, sub_self] at h
@@ -306,7 +250,7 @@ homological equation `A w = −D²F(0)(q, q)` (so the fold coefficient vanishes,
 `IsNullPair.foldCoeff_eq_zero_of_homological`) and Kuznetsov's cubic coefficient
 `c = (1/6)⟨p, D³F(0)(q, q, q) + 3 D²F(0)(q, w)⟩` (`NormalForm.BogdanovTakens.cuspCoeff`) is
 positive, the origin is unstable: the centre manifold (`exists_centerManifold_hasQuadraticPart`)
-carries `u̇ = c u³ + o(u³)` (`chartField_expansion`), unstable by `unstable_of_cubic_isLittleO`,
+carries `u̇ = c u³ + o(u³)` (`chartField_expansion`), unstable by `unstable_of_pow_isLittleO`,
 and instability transfers to the full field (`unstable_of_unstable_chartField`). -/
 @[tmio T, powerlib_foundation] theorem unstable_of_cuspCoeff_pos_of_charpoly
     {F : State n → State n} (hF : ContDiff ℝ 1 F) (ha : AnalyticAt ℝ F 0) (hF0 : F 0 = 0)
@@ -338,7 +282,8 @@ and instability transfers to the full field (`unstable_of_unstable_chartField`).
   obtain ⟨Lg, hLg⟩ := exists_lipschitzOnWith_chartField (A := fderiv ℝ F 0) (π := snπ p)
     hh.map_zero hL hLf hr₁R
   have hredU : Unstable (chartField (fderiv ℝ F 0) f h (snι q) (snπ p)) 0 :=
-    unstable_of_cubic_isLittleO (Metric.closedBall_mem_nhds 0 hr₁0) hLg hc hg
+    unstable_of_pow_isLittleO (Metric.closedBall_mem_nhds 0 hr₁0) hLg (σ := 1) (by norm_num)
+      (by norm_num; linarith) hg
   rw [← hFf]
   exact unstable_of_unstable_chartField hP hh hL hcI hf hρ hinv hredU
 

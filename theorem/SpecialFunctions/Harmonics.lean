@@ -5,11 +5,13 @@ import theorem.SpecialFunctions.Fundamental
 For a period `T > 0`, `ω = 2π/T` and `n : ℕ`, the `n`-th harmonic Fourier coefficients of a real
 signal `v` on `[0, T]` are `aₙ = (2/T) ∫₀ᵀ v(t) cos(nωt) dt` (`harmonicCos`) and
 `bₙ = (2/T) ∫₀ᵀ v(t) sin(nωt) dt` (`harmonicSin`); the amplitude of the `n`-th harmonic is
-`√(aₙ² + bₙ²)`. For `n = 1` they are the fundamental coefficients `cosCoeff`, `sinCoeff` of
-`theorem/SpecialFunctions/Fundamental.lean`. The `4/π` law holds for every harmonic: if `|v| ≤ V`
-on `[0, T]`, then `√(aₙ² + bₙ²) ≤ 4V/π` for every `n ≥ 1`.
+`√(aₙ² + bₙ²)`. The coefficients, the `4/π` law for every harmonic (`harmonic_le`: if `|v| ≤ V`
+on `[0, T]`, then `√(aₙ² + bₙ²) ≤ 4V/π` for every `n ≥ 1`) and the vanishing of the sine
+harmonics of a signal symmetric about the middle of the period are in
+`theorem/SpecialFunctions/Fundamental.lean`, with the fundamental (`n = 1`, `cosCoeff`,
+`sinCoeff`) as their first instance.
 
-Two bridge waveforms are computed exactly. The square wave `V · sgn(cos(ωt))` has the harmonics
+Here two bridge waveforms are computed exactly. The square wave `V · sgn(cos(ωt))` has the harmonics
 `aₙ = 4V/(nπ) · (−1)^((n−1)/2)` for odd `n`, `aₙ = 0` for even `n`, `bₙ = 0`: its `n`-th harmonic
 has amplitude `4|V|/(nπ)`, the fundamental divided by `n`. The quasi-square (three-level) wave of
 conduction angle `θ ∈ [0, π]` takes the value `V` where `cos(ωt) > cos(θ/2)` (that is,
@@ -23,56 +25,38 @@ amplitude is `(4|V|/π) sin(θ/2)`, and `θ = π` gives the harmonics of the squ
 (`sin(nπ/2) = (−1)^((n−1)/2)` for odd `n`).
 
 Scope.
-* Generic real analysis; no model family and no engineering object. In the bound, the signal
-  `v : ℝ → ℝ` is an arbitrary function, interval integrable on `[0, T]` and bounded there by `V`;
-  nothing else (continuity, periodicity, symmetry) is assumed. The harmonic index is a natural
-  number; the bound needs `n ≠ 0` (the coefficient `a₀` is twice the mean value).
+* Generic real analysis; no model family and no engineering object. The harmonic index is a
+  natural number (the coefficient `a₀` is twice the mean value).
 * The square and quasi-square waves are the ideal waveforms of the definitions: instantaneous
   transitions, levels `±V` and `0` exactly. Only the coefficients are computed; the convergence of
   the Fourier series and Parseval's identity are not part of this module.
 
 Source: the Fourier series of the square wave and of the quasi-square wave of a full bridge under
 phase-shift control (Mohan, Undeland, Robbins, *Power Electronics*, Wiley 2003, ch. 8, the
-single-phase full-bridge inverter with voltage cancellation); the `L∞`–`L¹` duality proof of
-`theorem/SpecialFunctions/Fundamental.lean`, with `∫₀ᵀ |cos(nωt − θ)| dt = 2T/π` for every
-integer `n ≥ 1` (the integrand runs through `n` periods of `|cos|`).
+single-phase full-bridge inverter with voltage cancellation); the coefficients and the symmetry
+law `harmonicSin_eq_zero_of_symm` of `theorem/SpecialFunctions/Fundamental.lean`.
 
 Results.
-* `harmonicCos v T n`, `harmonicSin v T n`: the `n`-th harmonic Fourier coefficients defined above;
-  `quasiSquareWave V T θ t`: the quasi-square wave defined above.
-* `harmonicCos_one`, `harmonicSin_one`: for `n = 1` they are `cosCoeff v T`, `sinCoeff v T`.
-* `integral_abs_cos_harmonic`: `∫₀ᵀ |cos(nωt − θ)| dt = 2T/π` for `T > 0`, `n ≠ 0` and every `θ`.
-* `harmonicCos_mul_cos_add_harmonicSin_mul_sin`: for `v` interval integrable on `[0, T]`,
-  `aₙ cos θ + bₙ sin θ = (2/T) ∫₀ᵀ v(t) cos(nωt − θ) dt`.
-* `harmonic_projection_le`: if moreover `T > 0`, `n ≠ 0` and `|v t| ≤ V` on `[0, T]`, then
-  `aₙ cos θ + bₙ sin θ ≤ 4V/π` for every `θ`.
-* `harmonic_le` (the `4/π` law for every harmonic): under the same hypotheses,
-  `√(aₙ² + bₙ²) ≤ 4V/π`.
-* `harmonicSin_eq_zero_of_symm`: a signal with `v(T − t) = v(t)` for all `t` has `bₙ = 0` for every
-  `n`; `cos_two_pi_div_mul_sub`: `cos(ω(T − t)) = cos(ωt)` for `ω = 2π/T`, the symmetry of the
-  even waveforms.
+* `quasiSquareWave V T θ t`: the quasi-square wave defined above. The coefficients `harmonicCos`,
+  `harmonicSin`, `harmonicCos_one`, `harmonicSin_one`, `integral_abs_cos_harmonic`,
+  `harmonicCos_mul_cos_add_harmonicSin_mul_sin`, `harmonic_projection_le`, `harmonic_le`,
+  `harmonicSin_eq_zero_of_symm` and `cos_two_pi_div_mul_sub` are in
+  `theorem/SpecialFunctions/Fundamental.lean`.
 * Square wave: `squareWave_harmonicCos_odd` (`aₙ = 4V/(nπ) · (−1)^((n−1)/2)` for odd `n`, `T > 0`),
   `squareWave_harmonicCos_even` (`aₙ = 0` for even `n`, including `n = 0`), `squareWave_harmonicSin`
   (`bₙ = 0`), `squareWave_harmonic` (amplitude `4|V|/(nπ)` for odd `n`).
 * Quasi-square wave, for `T > 0` and `0 ≤ θ ≤ π`: `quasiSquareWave_harmonicCos_odd`
-  (`aₙ = 4V/(nπ) · sin(nθ/2)` for odd `n`), `quasiSquareWave_harmonicCos_even` (`aₙ = 0` for even
+  (`aₙ = 4V/(nπ) · sin(nθ/2)` for odd `n`; at `n = 1` with `harmonicCos_one` the fundamental
+  coefficient `cosCoeff = (4V/π) sin(θ/2)`), `quasiSquareWave_harmonicCos_even` (`aₙ = 0` for even
   `n`), `quasiSquareWave_harmonicSin` (`bₙ = 0`, every `T`, `θ`), `quasiSquareWave_harmonic`
   (amplitude `4|V|/(nπ) · |sin(nθ/2)|` for odd `n`), `quasiSquareWave_harmonic_le` (amplitude at
-  most `4|V|/(nπ)` for every `n ≠ 0`), `quasiSquareWave_cosCoeff` (`cosCoeff = (4V/π) sin(θ/2)`),
-  `quasiSquareWave_fundamental` (fundamental amplitude `(4|V|/π) sin(θ/2)`).
+  most `4|V|/(nπ)` for every `n ≠ 0`), `quasiSquareWave_fundamental` (fundamental amplitude
+  `(4|V|/π) sin(θ/2)`).
 -/
 
 noncomputable section
 namespace powerlib.SpecialFunctions
 open Real Set MeasureTheory
-
-/-- `n`-th harmonic cosine coefficient over `[0, T]`: `(2/T) ∫₀ᵀ v(t) cos(n · 2πt/T) dt`. -/
-def harmonicCos (v : ℝ → ℝ) (T : ℝ) (n : ℕ) : ℝ :=
-  2 / T * ∫ t in (0 : ℝ)..T, v t * cos (n * (2 * π / T) * t)
-
-/-- `n`-th harmonic sine coefficient over `[0, T]`: `(2/T) ∫₀ᵀ v(t) sin(n · 2πt/T) dt`. -/
-def harmonicSin (v : ℝ → ℝ) (T : ℝ) (n : ℕ) : ℝ :=
-  2 / T * ∫ t in (0 : ℝ)..T, v t * sin (n * (2 * π / T) * t)
 
 /-- The quasi-square (three-level) wave of level `V` and conduction angle `θ`, centred on the
 maxima of `cos(2πt/T)`: `V` where `cos(2πt/T) > cos(θ/2)`, `−V` where `cos(2πt/T) < −cos(θ/2)`,
@@ -80,113 +64,6 @@ maxima of `cos(2πt/T)`: `V` where `cos(2πt/T) > cos(θ/2)`, `−V` where `cos(
 def quasiSquareWave (V T θ : ℝ) (t : ℝ) : ℝ :=
   V * if cos (θ / 2) < cos (2 * π / T * t) then 1
     else if cos (2 * π / T * t) < -cos (θ / 2) then -1 else 0
-
-@[tmio T, powerlib_foundation] theorem harmonicCos_one (v : ℝ → ℝ) (T : ℝ) :
-    harmonicCos v T 1 = cosCoeff v T := by
-  simp [harmonicCos, cosCoeff]
-
-@[tmio T, powerlib_foundation] theorem harmonicSin_one (v : ℝ → ℝ) (T : ℝ) :
-    harmonicSin v T 1 = sinCoeff v T := by
-  simp [harmonicSin, sinCoeff]
-
-/-- The mean of `|cos|` over `n` periods: `∫₀ᵀ |cos(n · 2πt/T − θ)| dt = 2T/π` for `n ≠ 0`. -/
-@[tmio T, powerlib_foundation] theorem integral_abs_cos_harmonic {T : ℝ} (hT : 0 < T) {n : ℕ}
-    (hn : n ≠ 0) (θ : ℝ) :
-    ∫ t in (0 : ℝ)..T, |cos (n * (2 * π / T) * t - θ)| = 2 * T / π := by
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-  have hT' : 0 < T / n := div_pos hT hn'
-  have hω : (n : ℝ) * (2 * π / T) = 2 * π / (T / n) := by field_simp
-  have hper : Function.Periodic (fun t => |cos (2 * π / (T / n) * t - θ)|) (T / n) := fun t => by
-    simp only
-    rw [show 2 * π / (T / n) * (t + T / n) - θ = 2 * π / (T / n) * t - θ + 2 * π by
-      field_simp; ring, cos_add_two_pi]
-  have h := hper.intervalIntegral_add_zsmul_eq (n : ℤ) 0
-    (fun _ _ => Continuous.intervalIntegrable (by fun_prop) _ _)
-  rw [zero_add, zero_add, zsmul_eq_mul, zsmul_eq_mul, Int.cast_natCast,
-    show (n : ℝ) * (T / n) = T by field_simp, integral_abs_cos_period hT'] at h
-  simp_rw [hω]
-  rw [h]
-  field_simp
-
-/-- The projection of `(aₙ, bₙ)` on the direction `θ` is the coefficient against `cos(nωt − θ)`. -/
-@[tmio T, powerlib_foundation] theorem harmonicCos_mul_cos_add_harmonicSin_mul_sin {v : ℝ → ℝ}
-    {T : ℝ} (hv : IntervalIntegrable v volume 0 T) (n : ℕ) (θ : ℝ) :
-    harmonicCos v T n * cos θ + harmonicSin v T n * sin θ =
-      2 / T * ∫ t in (0 : ℝ)..T, v t * cos (n * (2 * π / T) * t - θ) := by
-  have hc : IntervalIntegrable (fun t => v t * cos (n * (2 * π / T) * t)) volume 0 T :=
-    hv.mul_continuousOn (by fun_prop)
-  have hs : IntervalIntegrable (fun t => v t * sin (n * (2 * π / T) * t)) volume 0 T :=
-    hv.mul_continuousOn (by fun_prop)
-  have h : ∫ t in (0 : ℝ)..T, v t * cos (n * (2 * π / T) * t - θ) =
-      (∫ t in (0 : ℝ)..T, v t * cos (n * (2 * π / T) * t)) * cos θ +
-        (∫ t in (0 : ℝ)..T, v t * sin (n * (2 * π / T) * t)) * sin θ := by
-    rw [← intervalIntegral.integral_mul_const, ← intervalIntegral.integral_mul_const,
-      ← intervalIntegral.integral_add (hc.mul_const _) (hs.mul_const _)]
-    congr 1
-    ext t
-    rw [cos_sub]
-    ring
-  rw [h, harmonicCos, harmonicSin]
-  ring
-
-/-- Every projection of the `n`-th harmonic of a signal bounded by `V` is at most `4V/π`. -/
-@[tmio T, powerlib_foundation] theorem harmonic_projection_le {v : ℝ → ℝ} {T V : ℝ} (hT : 0 < T)
-    {n : ℕ} (hn : n ≠ 0) (hv : IntervalIntegrable v volume 0 T)
-    (hV : ∀ t ∈ Icc 0 T, |v t| ≤ V) (θ : ℝ) :
-    harmonicCos v T n * cos θ + harmonicSin v T n * sin θ ≤ 4 * V / π := by
-  rw [harmonicCos_mul_cos_add_harmonicSin_mul_sin hv n θ]
-  have hle : ∫ t in (0 : ℝ)..T, v t * cos (n * (2 * π / T) * t - θ) ≤
-      ∫ t in (0 : ℝ)..T, V * |cos (n * (2 * π / T) * t - θ)| := by
-    refine intervalIntegral.integral_mono_on hT.le (hv.mul_continuousOn (by fun_prop))
-      (Continuous.intervalIntegrable (by fun_prop) _ _) fun t ht => ?_
-    calc v t * cos (n * (2 * π / T) * t - θ) ≤ |v t * cos (n * (2 * π / T) * t - θ)| :=
-          le_abs_self _
-      _ = |v t| * |cos (n * (2 * π / T) * t - θ)| := abs_mul _ _
-      _ ≤ V * |cos (n * (2 * π / T) * t - θ)| :=
-          mul_le_mul_of_nonneg_right (hV t ht) (abs_nonneg _)
-  rw [intervalIntegral.integral_const_mul, integral_abs_cos_harmonic hT hn] at hle
-  calc 2 / T * ∫ t in (0 : ℝ)..T, v t * cos (n * (2 * π / T) * t - θ)
-      ≤ 2 / T * (V * (2 * T / π)) := mul_le_mul_of_nonneg_left hle (by positivity)
-    _ = 4 * V / π := by field_simp; ring
-
-/-- The `4/π` law for every harmonic: a signal bounded by `V` on a period has `n`-th harmonic
-amplitude at most `4V/π` (`n ≠ 0`). -/
-@[tmio T, powerlib_foundation] theorem harmonic_le {v : ℝ → ℝ} {T V : ℝ} (hT : 0 < T) {n : ℕ}
-    (hn : n ≠ 0) (hv : IntervalIntegrable v volume 0 T) (hV : ∀ t ∈ Icc 0 T, |v t| ≤ V) :
-    √(harmonicCos v T n ^ 2 + harmonicSin v T n ^ 2) ≤ 4 * V / π := by
-  -- the amplitude is the projection on the direction `arg (aₙ + j bₙ)`
-  set z : ℂ := ⟨harmonicCos v T n, harmonicSin v T n⟩
-  have ha : ‖z‖ * cos (Complex.arg z) = harmonicCos v T n := Complex.norm_mul_cos_arg z
-  have hb : ‖z‖ * sin (Complex.arg z) = harmonicSin v T n := Complex.norm_mul_sin_arg z
-  have hz : √(harmonicCos v T n ^ 2 + harmonicSin v T n ^ 2) = ‖z‖ :=
-    (Complex.norm_eq_sqrt_sq_add_sq z).symm
-  have hproj : ‖z‖ =
-      harmonicCos v T n * cos (Complex.arg z) + harmonicSin v T n * sin (Complex.arg z) := by
-    rw [← ha, ← hb]
-    linear_combination -‖z‖ * cos_sq_add_sin_sq (Complex.arg z)
-  rw [hz, hproj]
-  exact harmonic_projection_le hT hn hv hV _
-
-/-- A signal symmetric about the middle of the period, `v(T − t) = v(t)`, has no sine
-harmonics: `t ↦ T − t` reverses the sign of the integrand. -/
-@[tmio T, powerlib_foundation] theorem harmonicSin_eq_zero_of_symm {v : ℝ → ℝ} {T : ℝ}
-    (hv : ∀ t, v (T - t) = v t) (n : ℕ) : harmonicSin v T n = 0 := by
-  rcases eq_or_ne T 0 with hT | hT
-  · simp [harmonicSin, hT]
-  set g : ℝ → ℝ := fun t => v t * sin (n * (2 * π / T) * t) with hg
-  have hodd : ∀ t, g (T - t) = -g t := by
-    intro t
-    have e : (n : ℝ) * (2 * π / T) * (T - t) = n * (2 * π) - n * (2 * π / T) * t := by
-      field_simp
-    simp only [hg, hv, e, sin_nat_mul_two_pi_sub]
-    ring
-  have hI : ∫ t in (0 : ℝ)..T, g t = -∫ t in (0 : ℝ)..T, g t := by
-    calc ∫ t in (0 : ℝ)..T, g t = ∫ t in (T - T)..(T - 0), g t := by rw [sub_self, sub_zero]
-      _ = ∫ t in (0 : ℝ)..T, g (T - t) := (intervalIntegral.integral_comp_sub_left g T).symm
-      _ = ∫ t in (0 : ℝ)..T, -g t := by simp_rw [hodd]
-      _ = -∫ t in (0 : ℝ)..T, g t := intervalIntegral.integral_neg
-  have h0 : ∫ t in (0 : ℝ)..T, g t = 0 := by linarith
-  rw [harmonicSin, ← hg, h0, mul_zero]
 
 /-! ## Waveforms of the form `V g(ωt)` -/
 
@@ -267,13 +144,6 @@ with `g(2π − u) = g(u)`. -/
     ← intervalIntegral.integral_congr_Ioo_of_le h2 hC,
     intervalIntegral.integral_zero, intervalIntegral.integral_neg, integral_cos_nat_mul_reflect]
   ring
-
-/-- `cos(ω(T − t)) = cos(ωt)` for `ω = 2π/T` (for `T = 0` both sides are `cos 0`). -/
-@[tmio T, powerlib_foundation] theorem cos_two_pi_div_mul_sub (T t : ℝ) :
-    cos (2 * π / T * (T - t)) = cos (2 * π / T * t) := by
-  rcases eq_or_ne T 0 with hT | hT
-  · simp [hT]
-  · rw [show 2 * π / T * (T - t) = 2 * π - 2 * π / T * t by field_simp, cos_two_pi_sub]
 
 /-! ## The square wave -/
 
@@ -413,13 +283,6 @@ odd `n`. -/
     exact hpos
   · rw [quasiSquareWave_harmonic hT hθ₀ hθ V ho]
     exact mul_le_of_le_one_right hpos (abs_sin_le_one _)
-
-/-- The fundamental of the quasi-square wave: `cosCoeff = (4V/π) sin(θ/2)` for `0 ≤ θ ≤ π`. -/
-@[tmio T, powerlib_foundation] theorem quasiSquareWave_cosCoeff {T θ : ℝ} (hT : 0 < T)
-    (hθ₀ : 0 ≤ θ) (hθ : θ ≤ π) (V : ℝ) :
-    cosCoeff (quasiSquareWave V T θ) T = 4 * V / π * sin (θ / 2) := by
-  rw [← harmonicCos_one, quasiSquareWave_harmonicCos_odd hT hθ₀ hθ V odd_one]
-  simp
 
 /-- The fundamental amplitude of the quasi-square wave is `(4|V|/π) sin(θ/2)` for `0 ≤ θ ≤ π`:
 phase-shift control scales the square-wave fundamental by `sin(θ/2)`. -/

@@ -1,5 +1,28 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopfPolynomial
 
+/-! # Dynamic Q–V loop behind a dynamic line: the polynomial identity of `u ⬝ r`
+
+Part of the closed-form spectral data of the dynamic Q–V loop behind a dynamic line, split from
+`VoltageModulationQVNetworkHopf` (the header there gives the derivation and the end-to-end
+statements); the definitions are in `VoltageModulationQVNetworkHopfData`.
+
+Scope.
+* As `VoltageModulationQVNetworkHopfPolynomial`; `ω₀, τ ≠ 0`, `Δ(s) ≠ 0`, `Λ(s) ≠ 0`.
+
+Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2, §5; the dynamic Q–V loop
+with a dynamic line is new.
+
+Results.
+* `nlv_nright_polynomial` — `nlv ⬝ r = −P'/(ω₀Λ) + (Λ'/(ω₀Λ²)) P` (rotation removed) for every
+  `s`.
+
+Corrections.
+None: an extension.
+
+Family and connection conclusions.
+None: static evidence on the dynamic Q–V core with a dynamic line.
+-/
+
 noncomputable section
 namespace powerlib.GFM
 namespace VoltageModulation
@@ -8,6 +31,7 @@ open Complex Matrix Filter Topology
 
 variable (c : DynQV) (R X ωb : ℝ)
 
+/-- `nlvNrightScalar = −P'/(ω₀Λ) + (Λ'/(ω₀Λ²)) P` for every `s` with `Δ(s), Λ(s) ≠ 0`. -/
 @[powerlib_foundation] theorem nlv_nright_polynomial
     (x : Fin 6 → ℝ) {s : ℂ} (hω0 : c.ω0 ≠ 0) (hτ : c.τ ≠ 0)
     (hΔ : nΔ R X ωb s ≠ 0) (hΛ : c.nΛ R X ωb x s ≠ 0) :

@@ -57,7 +57,8 @@ Model boundary.
   `Passive.Coupled.flux₁`, `flux₂`; how a core-saturation, core-loss or field-exposure rating
   translates into `Ψ_k` is not modelled. The soft-switching margin is the fundamental reading of
   zero-voltage switching as inductive bridge ports, `Im(V₁ Ī₁) ≥ Q_min`; on the resonant link the
-  secondary port carries the same reactive power (`reactive₂_eq_reactive₁`), so the one margin
+  secondary port carries the same reactive power (`Gyrator.reactive₁_eq`, `Gyrator.reactive₂_eq`
+  of `theorem/WPT/Gyrator.lean`, which need only `X₁ = X₂ = 0`), so the one margin
   covers both bridges. The commutation interval, dead time, device capacitances, harmonic
   currents, device and capacitor ratings, bridge losses and the DC-link dynamics are not
   modelled. The output power is the fundamental real power `−Re(V₂ Ī₂)` absorbed by the
@@ -85,8 +86,7 @@ Results.
   Lagrangian as a Hermitian form of `(V₁, V₂)`), `dualBound` (the dual function
   `μ₁Ψ₁² + μ₂Ψ₂² − νQ_min + boxQuadMax a b ‖c‖ ρ₁ ρ₂`), `outputEnvelope` (its least value over
   `μ₁, μ₂, ν ≥ 0`), `fluxEnvelope` (the least value of `dualBound` over `μ₁, μ₂ ≥ 0` at `ν = 0`).
-* `reactive₁_eq` (`Im(V₁ Ī₁) = ωM Re(V₁ V̄₂)/Δ`), `reactive₂_eq_reactive₁`
-  (`Im(V₂ Ī₂) = Im(V₁ Ī₁)`), `normSq_flux₁_eq`, `normSq_flux₂_eq`
+* `reactive₁_eq` (`Im(V₁ Ī₁) = ωM Re(V₁ V̄₂)/Δ`), `normSq_flux₁_eq`, `normSq_flux₂_eq`
   (`‖ψ_k‖² = fluxForm_k(‖V₁‖², ‖V₂‖², V₁ V̄₂)`), `lagrangian_eq` (the Lagrangian equals
   `a‖V₁‖² + b‖V₂‖² + 2 Re(c V₁ V̄₂)` plus the constant terms), all on the resonant link.
 * `outputPower_le_dualBound` (weak duality: every admissible operating point has
@@ -181,19 +181,6 @@ variable {w ω} {V₁ V₂ I₁ I₂ : ℂ}
     (V₁ * conj I₁).im = ω * w.M * (V₁ * conj V₂).re / determinant w ω := by
   rw [(currents_eq w ω hX₁ hX₂ hΔ h).1, map_div₀, Complex.conj_ofReal, mul_div_assoc',
     Complex.div_ofReal_im]
-  congr 1
-  simp only [map_sub, map_mul, Complex.conj_ofReal, Complex.conj_I, Complex.mul_re,
-    Complex.mul_im, Complex.sub_re, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im,
-    Complex.I_re, Complex.I_im, Complex.neg_re, Complex.neg_im, Complex.conj_re, Complex.conj_im]
-  ring
-
-/-- Both bridge ports of the resonant link carry the same reactive power:
-`Im(V₂ Ī₂) = Im(V₁ Ī₁)`. -/
-@[tmio M, powerlib_domain] theorem reactive₂_eq_reactive₁ (hX₁ : w.primary.reactance ω = 0)
-    (hX₂ : w.secondary.reactance ω = 0) (hΔ : determinant w ω ≠ 0)
-    (h : Driven w ω V₁ V₂ I₁ I₂) : (V₂ * conj I₂).im = (V₁ * conj I₁).im := by
-  rw [reactive₁_eq hX₁ hX₂ hΔ h, (currents_eq w ω hX₁ hX₂ hΔ h).2, map_div₀,
-    Complex.conj_ofReal, mul_div_assoc', Complex.div_ofReal_im]
   congr 1
   simp only [map_sub, map_mul, Complex.conj_ofReal, Complex.conj_I, Complex.mul_re,
     Complex.mul_im, Complex.sub_re, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im,

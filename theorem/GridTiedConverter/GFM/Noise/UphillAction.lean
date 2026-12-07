@@ -35,9 +35,7 @@ Results.
   controlled field in coordinates).
 * `Params3.action_identity` (every control value): with `W = σ_P u`, `v = W − 2Dω` and
   `a = ω̇` the frequency row of the controlled field,
-  `½ W² = 2D dF(ẋ) + ½ v² + (2D/ω_c) a v − (2DM/ω_c) a²`;
-  `Params3.action_le_energy`: `½ W² ≤ 2D dF(ẋ) + ½ (1 + D/(M ω_c)) v²` (the gap is
-  `(2DM/ω_c)(a − v/(2M))²`).
+  `½ W² = 2D dF(ẋ) + ½ v² + (2D/ω_c) a v − (2DM/ω_c) a²`.
 * `Params3.uphill_rate`: along the uphill feedback `σ_P u = 2Dω` (`v = 0`),
   `dF(ẋ) = D ω² + (M/ω_c) a²`, `a = (P_ref − P_f + D ω)/M`.
 * `Params3.uphillEnergy_sub_eq` (energy balance `F(φ(T)) − F(φ(0)) = D∫ω² + (M/ω_c)∫a²`
@@ -118,25 +116,6 @@ field), `½ W² = 2D dF(x)(ẋ) + ½ v² + (2D/ω_c) a v − (2DM/ω_c) a²`. -/
   simp [uphillEnergyDeriv, Params.potentialDeriv, Params.toSM]
   field_simp
   ring
-
-/-- **Energy bound for every control value**: `½ W² ≤ 2D dF(x)(ẋ) + ½ (1 + D/(M ω_c)) v²`
-(`v = W − 2Dω`); the gap is `(2DM/ω_c)(a − v/(2M))²` (`Params3.action_identity`). -/
-@[tmio M, powerlib_domain] theorem action_le_energy (σP u : ℝ) (x : Fin 3 → ℝ) :
-    1 / 2 * (σP * u) ^ 2 ≤ 2 * p.D * p.uphillEnergyDeriv x
-        (controlField p.sdeDrift (fun _ (_ : Fin 1) => p.setPointColumn σP) x ![u]) +
-      1 / 2 * (1 + p.D / (p.M * p.ωc)) * (σP * u - 2 * p.D * x 1) ^ 2 := by
-  have hM := p.M_pos
-  have hω := p.ωc_pos
-  have hD := p.D_nonneg
-  rw [p.action_identity σP u x]
-  set a := (p.Pref - x 2 - p.D * x 1) / p.M + u * (σP / p.M)
-  set v := σP * u - 2 * p.D * x 1
-  have key : 1 / 2 * (1 + p.D / (p.M * p.ωc)) * v ^ 2 - (1 / 2 * v ^ 2 +
-      2 * p.D / p.ωc * a * v - 2 * p.D * p.M / p.ωc * a ^ 2) =
-      2 * p.D * p.M / p.ωc * (a - v / (2 * p.M)) ^ 2 := by
-    field_simp; ring
-  have : 0 ≤ 2 * p.D * p.M / p.ωc * (a - v / (2 * p.M)) ^ 2 := by positivity
-  linarith
 
 /-- The frequency row of the uphill field: `a = (P_ref − P_f + D ω)/M`. -/
 def uphillAcc (x : Fin 3 → ℝ) : ℝ := (p.Pref - x 2 + p.D * x 1) / p.M

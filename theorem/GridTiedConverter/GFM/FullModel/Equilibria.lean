@@ -34,8 +34,9 @@ factorization `f = (X − r₁)(X − r₂) Q` over two positive roots for the d
 
 Results.
 * `Params.lift`: a reduced swing state `(δ, Δω)` read as the full-order quasi-steady state
-  `qssState δ Δω Q(δ, E₀)` (reactive-power filter at the quasi-steady reactive power); injective
-  (`Params.lift_injective`).
+  `qssState δ Δω Q(δ, E₀)` (reactive-power filter at the quasi-steady reactive power), the
+  quasi-steady graph `Params.graph` at `(δ, Δω, Q(δ, E₀))`; injective (`Params.lift_injective`,
+  from `Params.graph_injective`).
 * `Params.equilibria_window`: the equilibria of the 13-state field with angle in a window are the
   lifts of the equilibria of the reduced swing machine `Params.swingParams` with angle in the same
   window (`Params.field_eq_zero_iff`, `Params.Pq_eq_swing`); `Params.ncard_equilibria_window`: they
@@ -83,15 +84,23 @@ namespace Params
 
 variable (p : Params)
 
-/-- A reduced swing state `(δ, Δω)` read as the full-order quasi-steady state
-`qssState δ Δω Q(δ, E₀)`, with the reactive-power filter at the quasi-steady reactive power. -/
-def lift (y : State 2) : State 13 := p.qssState (y 0) (y 1) (p.Qq (y 0) p.E0)
-
-@[tmio M, powerlib_domain] theorem lift_injective : Function.Injective p.lift := by
+/-- The quasi-steady graph `graph` of `theorem/GridTiedConverter/GFM/FullModel/Saddle.lean` is
+injective: the angle, frequency and filter coordinates are read back from coordinates `10`–`12`. -/
+@[tmio M, powerlib_domain] theorem graph_injective : Function.Injective p.graph := by
   intro y y' h
-  have h0 : y 0 = y' 0 := by simpa [lift] using congrArg (· 10) h
-  have h1 : y 1 = y' 1 := by simpa [lift] using congrArg (· 11) h
-  exact PhasePlane.ext_iff'.mpr ⟨h0, h1⟩
+  have h0 : y 0 = y' 0 := by simpa [graph] using congrArg (· 10) h
+  have h1 : y 1 = y' 1 := by simpa [graph] using congrArg (· 11) h
+  have h2 : y 2 = y' 2 := by simpa [graph] using congrArg (· 12) h
+  exact Dynamics.state3_ext h0 h1 h2
+
+/-- A reduced swing state `(δ, Δω)` read as the full-order quasi-steady state
+`qssState δ Δω Q(δ, E₀)`: the quasi-steady graph `graph` at `(δ, Δω, Q(δ, E₀))`, the
+reactive-power filter at the quasi-steady reactive power. -/
+def lift (y : State 2) : State 13 := p.graph (Dynamics.mk3 (y 0) (y 1) (p.Qq (y 0) p.E0))
+
+@[tmio M, powerlib_domain] theorem lift_injective : Function.Injective p.lift := fun y y' h => by
+  have h' := p.graph_injective h
+  exact PhasePlane.ext_iff'.mpr ⟨by simpa using congrArg (· 0) h', by simpa using congrArg (· 1) h'⟩
 
 @[tmio M, powerlib_domain] private theorem lift_mk (δ : ℝ) :
     p.lift (PhasePlane.mk δ 0) = p.qssState δ 0 (p.Qq δ p.E0) := rfl
@@ -118,9 +127,10 @@ virtual impedance). Static evidence on the model, not a connection conclusion. -
     · rw [lift_mk, ← hE Qf, hQ]
   · rintro ⟨y, ⟨hy, hw⟩, rfl⟩
     obtain ⟨h1, hP⟩ := (p.swingParams.field_eq_zero_iff hM y).mp hy
-    refine ⟨(hiff _).mpr ⟨y 0, p.Qq (y 0) p.E0, by rw [lift, h1], ?_, by rw [hE]⟩, ?_⟩
+    refine ⟨(hiff _).mpr ⟨y 0, p.Qq (y 0) p.E0, by simp [lift, graph, h1], ?_, by rw [hE]⟩,
+      ?_⟩
     · rw [hE, p.Pq_eq_swing hZv hZg, hP]; rfl
-    · simpa [lift] using hw
+    · simpa [lift, graph] using hw
 
 /-- Counting law: the equilibria of the 13-state field with angle in a window `[a, a + 2π)` are as
 many as those of the reduced swing machine `swingParams` (`lift` is injective).
@@ -206,13 +216,6 @@ for every gain. Static evidence on the model, not a connection conclusion. -/
       by simpa [graph, hE] using hT⟩
     · rw [p.Pq_eq_qvDroop hZv hZg, ← hE, hP]; rfl
     · rw [p.Qq_eq_qvDroop hZv hZg, ← hE, hQ]
-
-@[tmio M, powerlib_domain] theorem graph_injective : Function.Injective p.graph := by
-  intro y y' h
-  have h0 : y 0 = y' 0 := by simpa [graph] using congrArg (· 10) h
-  have h1 : y 1 = y' 1 := by simpa [graph] using congrArg (· 11) h
-  have h2 : y 2 = y' 2 := by simpa [graph] using congrArg (· 12) h
-  exact Dynamics.state3_ext h0 h1 h2
 
 /-- Counting law with droop (`Z_v = 0`): in every window `[a, a + 2π)` the equilibria of the
 13-state field whose droop EMF lies in a set `T ∌ 0` are as many as the roots of the droop quartic

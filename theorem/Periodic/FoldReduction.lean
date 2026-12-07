@@ -49,10 +49,10 @@ Scope.
   **hypothesis** here (strict derivative `M` at `p`, cubic Taylor expansion with remainder
   `K ‖e‖⁴` on `‖e‖ ≤ ρ₀`), derived from a `C⁴` field in `theorem/Periodic/FoldOrbit.lean`.
 * The spectral hypothesis is in projector form: `M v = v`, `w ∘ M = w`, `w v = 1`, and a power of
-  the deflated map `L = M − v wᵀ` of norm below one. `multipliers_of_deflateAt` (for every real
-  multiplier `|μ| ≥ 1`) shows what it says: every complex multiplier other than `μ` lies strictly
-  inside the unit circle, every eigenvector of `μ` is a multiple of `v`, and there is no Jordan
-  chain at `μ`. The matrix forms (`Linear.op Lm = M − v wᵀ`, `LTI.SchurStable Lm`) are the
+  the deflated map `L = M − v wᵀ` of norm below one. `FlipReduction.multipliers_of_deflateAt` (for
+  every real multiplier `|μ| ≥ 1`) shows what it says: every complex multiplier other than `μ` lies
+  strictly inside the unit circle, every eigenvector of `μ` is a multiple of `v`, and there is no
+  Jordan chain at `μ`. The matrix forms (`Linear.op Lm = M − v wᵀ`, `LTI.SchurStable Lm`) are the
   `_matrix` theorems.
 * `P₂` is a continuous bilinear map (not assumed symmetric) and `P₃` a continuous trilinear map
   on the diagonal (`ContinuousMultilinearMap` on `Fin 3`), as in `FlipReduction`. In
@@ -86,7 +86,8 @@ Results.
 * `defect_expansion_at` — the invariance defect of `x ↦ x² k₂` is `O(‖x‖³)` at `|μ| = 1`.
 * Linear algebra: `eq_zero_of_apply_eq_smul` (no eigenvector of a unimodular eigenvalue when
   `‖Lᵐ‖ < 1`), `exists_sub_apply_eq` (the homological equation `k − L k = y` is solvable),
-  `eq_smul_of_apply_eq` (`μ` geometrically simple), `multipliers_of_deflateAt`.
+  `eq_smul_of_apply_eq` (`μ` geometrically simple); the multipliers of the spectral hypothesis
+  are `FlipReduction.multipliers_of_deflateAt`.
 * **The reduction** `exists_reduced_map_at` (`|μ| = 1`): a scalar map
   `r(x) = μ x + a x² + b x³ + O(x⁴)` whose asymptotic stability gives that of `P`, which is
   Lyapunov stable exactly when `P` is, and which fixes the centre coordinate of every fixed point
@@ -537,75 +538,6 @@ lies on the centre manifold: its coordinate `w e` is a fixed point of `r`, and i
       show Ψ (Φ e) = 0
       rw [hz, map_zero]
 
-open Matrix in
-/-- **What the spectral hypothesis says about the multipliers** (matrix form, a real multiplier
-`μ` with `|μ| ≥ 1`). For a real matrix `M` with `M v = μ v`, `wᵀ M = μ wᵀ`, `w ⬝ v = 1` and
-Schur stable deflated matrix `M − μ v wᵀ`: every complex multiplier of `M` other than `μ` lies
-strictly inside the unit circle, every complex eigenvector of `μ` is a multiple of `v`, and there
-is no Jordan chain at `μ` (`(M − μ I) z = v` has no solution): `μ` is a simple multiplier. For
-`μ = −1` this is the content of `FlipReduction.multipliers_of_deflate`. -/
-@[tmio T, powerlib_foundation] theorem multipliers_of_deflateAt {Mm : Matrix (Fin n) (Fin n) ℝ}
-    {vm wm : Fin n → ℝ} (hμ : 1 ≤ |μ|) (hv : Mm *ᵥ vm = μ • vm) (hw : wm ᵥ* Mm = μ • wm)
-    (hwv : wm ⬝ᵥ vm = 1) (hS : LTI.SchurStable (Mm - μ • Matrix.vecMulVec vm wm)) :
-    (∀ (ν : ℂ) (z : Fin n → ℂ), z ≠ 0 → Mm.map (algebraMap ℝ ℂ) *ᵥ z = ν • z →
-      ν = μ ∨ ‖ν‖ < 1) ∧
-    (∀ z : Fin n → ℂ, Mm.map (algebraMap ℝ ℂ) *ᵥ z = (μ : ℂ) • z →
-      z = ((algebraMap ℝ ℂ ∘ wm) ⬝ᵥ z) • (algebraMap ℝ ℂ ∘ vm)) ∧
-    ¬ ∃ z : Fin n → ℂ, (Mm.map (algebraMap ℝ ℂ) - (μ : ℂ) • 1) *ᵥ z = algebraMap ℝ ℂ ∘ vm := by
-  set f := algebraMap ℝ ℂ with hf
-  set Mc := Mm.map f with hMc
-  set vc := f ∘ vm with hvc
-  set wc := f ∘ wm with hwc
-  have hfμ : f μ = (μ : ℂ) := rfl
-  have hvM : Mc *ᵥ vc = (μ : ℂ) • vc := by
-    funext i
-    have := RingHom.map_mulVec f Mm vm i
-    rw [hv] at this
-    rw [← this]; simp [hvc, hfμ]
-  have hwM' : wc ᵥ* Mc = (μ : ℂ) • wc := by
-    funext i
-    have := RingHom.map_vecMul f Mm wm i
-    rw [hw] at this
-    rw [← this]; simp [hwc, hfμ]
-  have hwv' : wc ⬝ᵥ vc = 1 := by
-    have := RingHom.map_dotProduct f wm vm
-    rw [hwv, map_one] at this
-    exact this.symm
-  have hLc : (Mm - μ • Matrix.vecMulVec vm wm).map f = Mc - (μ : ℂ) • Matrix.vecMulVec vc wc := by
-    ext i j; simp [Matrix.vecMulVec_apply, hMc, hvc, hwc, hfμ]
-  have hwM : ∀ z, wc ⬝ᵥ (Mc *ᵥ z) = (μ : ℂ) * (wc ⬝ᵥ z) := fun z => by
-    rw [Matrix.dotProduct_mulVec, hwM', smul_dotProduct, smul_eq_mul]
-  have hL : ∀ z, (Mc - (μ : ℂ) • Matrix.vecMulVec vc wc) *ᵥ z =
-      Mc *ᵥ z - ((μ : ℂ) * (wc ⬝ᵥ z)) • vc := fun z => by
-    rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.vecMulVec_mulVec, op_smul_eq_smul,
-      smul_smul]
-  have hnorm : ‖(μ : ℂ)‖ = |μ| := Complex.norm_real μ
-  refine ⟨fun ν z hz hMz => ?_, fun z hMz => ?_, ?_⟩
-  · have h1 : (ν - μ) * (wc ⬝ᵥ z) = 0 := by
-      have := hwM z
-      rw [hMz, dotProduct_smul, smul_eq_mul] at this
-      linear_combination this
-    rcases mul_eq_zero.mp h1 with h | h
-    · left; linear_combination h
-    · right
-      refine hS ν z hz ?_
-      rw [hLc, hL, h, mul_zero, zero_smul, sub_zero, hMz]
-  · set z' := z - (wc ⬝ᵥ z) • vc with hz'
-    have hwz' : wc ⬝ᵥ z' = 0 := by
-      rw [hz', dotProduct_sub, dotProduct_smul, hwv', smul_eq_mul, mul_one, sub_self]
-    have hMz' : Mc *ᵥ z' = (μ : ℂ) • z' := by
-      rw [hz', Matrix.mulVec_sub, Matrix.mulVec_smul, hMz, hvM, smul_sub, smul_comm]
-    by_contra hne
-    have hz'0 : z' ≠ 0 := fun h0 => hne (by rw [← sub_eq_zero, ← hz', h0])
-    have := hS (μ : ℂ) z' hz'0 (by rw [hLc, hL, hwz', mul_zero, zero_smul, sub_zero, hMz'])
-    rw [hnorm] at this
-    linarith
-  · rintro ⟨z, hz⟩
-    have := congrArg (fun u => wc ⬝ᵥ u) hz
-    simp only [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_sub,
-      dotProduct_smul, hwM, hwv', smul_eq_mul, sub_self] at this
-    exact zero_ne_one this
-
 /-! ## The multiplier `+1`: fold, transcritical and pitchfork types -/
 
 /-- **The cubic coefficient and the choice of `k₂`.** Solutions of `(I − M) k₂ = Q P₂(v, v)`
@@ -739,7 +671,7 @@ exponentially stable (the multiplier `+1`). -/
 
 /-- **Matrix form, fold type.** As `unstable_of_foldCoeff_ne_zero`, with the deflated monodromy
 given by a Schur stable matrix `Lm` (`Linear.op Lm = M − v wᵀ`, `LTI.SchurStable Lm`; for a
-monodromy matrix `Mm`, `Lm = Mm − v wᵀ`, see `multipliers_of_deflateAt`). -/
+monodromy matrix `Mm`, `Lm = Mm − v wᵀ`, see `FlipReduction.multipliers_of_deflateAt`). -/
 @[tmio T, powerlib_foundation] theorem unstable_of_foldCoeff_ne_zero_matrix {P : ℝⁿ → ℝⁿ}
     {p : ℝⁿ} (hP : HasStrictFDerivAt P M p) (hPp : P p = p) (hv : M v = v)
     (hw : ∀ e, w (M e) = w e) (hwv : w v = 1) {Lm : Matrix (Fin n) (Fin n) ℝ}

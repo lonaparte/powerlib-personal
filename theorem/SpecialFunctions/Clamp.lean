@@ -20,6 +20,11 @@ Results.
   `sq_le_sq.mpr`).
 * `clampSym_nonneg`, `clampSym_nonpos`: with `r ≥ 0` the sign is kept.
 * `clampSym_eventually_eq`: beyond the limit the clamp is constant near the value.
+* `abs_clampSym_sub_le`, `lipschitzWith_clampSym`, `continuous_clampSym`: the clamp is
+  `1`-Lipschitz, hence continuous (the coordinate clamp of `ℂ`,
+  `ParametricResonance.DuffingMathieu.clampC`, the cut-off oscillator of
+  `theorem/ParametricResonance/FirstOrderFailsExistence.lean`, the coordinatewise clamp
+  `Periodic.clampVec` and the describing function of saturation read it).
 * `clampSym_ne_of_lt_abs`: with `r ≥ 0`, a value beyond the limit is changed.
 -/
 
@@ -65,6 +70,27 @@ def clampSym (r x : ℝ) : ℝ := max (-r) (min x r)
       max_eq_left ((min_le_left _ _).trans hw.le)
     filter_upwards [eventually_lt_nhds h'] with x hx
     rw [e x hx, e x₀ h']
+
+/-- The clamp is `1`-Lipschitz: `|clampSym r x − clampSym r y| ≤ |x − y|`. -/
+@[tmio T, powerlib_foundation] theorem abs_clampSym_sub_le (r x y : ℝ) :
+    |clampSym r x - clampSym r y| ≤ |x - y| := by
+  have h1 := abs_max_sub_max_le_max (-r) (min x r) (-r) (min y r)
+  have h2 := abs_min_sub_min_le_max x r y r
+  rw [sub_self, abs_zero, max_eq_right (abs_nonneg (min x r - min y r))] at h1
+  rw [sub_self, abs_zero, max_eq_left (abs_nonneg (x - y))] at h2
+  exact h1.trans h2
+
+/-- The clamp is `1`-Lipschitz as a map (`abs_clampSym_sub_le`); in particular it is
+continuous. -/
+@[tmio T, powerlib_foundation] theorem lipschitzWith_clampSym (r : ℝ) :
+    LipschitzWith 1 (clampSym r) :=
+  LipschitzWith.of_dist_le_mul fun x y => by
+    rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq]
+    exact abs_clampSym_sub_le r x y
+
+/-- The clamp is continuous (`lipschitzWith_clampSym`). -/
+@[tmio T, powerlib_foundation] theorem continuous_clampSym (r : ℝ) : Continuous (clampSym r) :=
+  (lipschitzWith_clampSym r).continuous
 
 /-- With a nonnegative limit, a value beyond it is changed by the clamp. -/
 @[tmio T, powerlib_foundation] theorem clampSym_ne_of_lt_abs {r x : ℝ} (hr : 0 ≤ r)

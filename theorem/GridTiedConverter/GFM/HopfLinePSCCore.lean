@@ -133,12 +133,14 @@ No new family: connection conclusions on `Line.PSC.family`.
   physical model at `K = 0` with `K_p D_line = 1` and `a₂ > 0` is unstable;
   **`Line.PSC.mem_den_unstable_of_fold_of_coeff2_ne`** (the fold decided off the zero–Hopf
   points): at `K = 0` with `a₂ ≠ 0` it is unstable.
-* **`Line.PSC.mem_den_locallyAsymptoticallyStable_iff`** and
-  **`Line.PSC.mem_den_lyapunovStable_iff`** (complete membership off the degenerate set, the
-  counterpart of `GFL.RatePLL.mem_den_locallyAsymptoticallyStable_iff`): a physical model is
-  locally asymptotically stable, equivalently Lyapunov stable, iff it is balanced and either
-  meets the strict cubic Routh conditions or lies on the Hopf boundary with `𝔅_P > 0`; every
-  other non-degenerate physical model is unstable or not an equilibrium.
+* The complete membership (the counterpart of
+  `GFL.RatePLL.mem_den_locallyAsymptoticallyStable_iff`) is in
+  `theorem/GridTiedConverter/GFM/LinePSCMembership.lean`
+  (`Line.PSC.mem_den_locallyAsymptoticallyStable_iff_of_not_undecided`,
+  `Line.PSC.mem_den_lyapunovStable_iff_of_not_undecided`): off the triple zero and the
+  Bautin-type points a physical model is locally asymptotically stable, equivalently Lyapunov
+  stable, iff it is balanced and either meets the strict cubic Routh conditions or lies on the
+  Hopf boundary with `𝔅_P > 0`.
 -/
 
 noncomputable section

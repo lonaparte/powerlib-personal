@@ -34,7 +34,8 @@ the harmonic recursion at every order of
   `μ_c = −1 − (T harmK D k/(2 Re a₁)) ε^{k+1} + O(ε^{k+2})`
   (`core_critical_multiplier_harmonic`; in physical coordinates `physical_all_orders_harmonic`);
   if every `harmK D k` vanishes, `−1` is an exact multiplier (`core_flat_harmonic`). No
-  `e^{TA_s}` enters.
+  `e^{TA_s}` enters. The orders `k = 2`, `3` are the third- and fourth-order verdicts
+  (`harmK D 2 = thirdK`, `harmK D 3 = fourthK`), stated through these theorems only.
 
 Scope.
 * Generic: the block cores of `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` on
@@ -302,8 +303,8 @@ coefficients of the frame family (`BlockAllOrders.frameCoeff`) and those of the 
       BlockAllOrders.frameCoeff F T E := funext hmtc
   have hmono : ∀ ε, fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • F t) T 0 =
       Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B' 0 ε) T 0 := fun ε => by
-    rw [FourthOrderIdentification.frame_eq_monodromy s d hω As A B ε,
-      BlockThirdOrderClosedForm.fullB_sd]
+    rw [BlockAveraging.fromBlocks_neg_one_mul,
+      ← BlockAveraging.monodromy_fullB_frame s d hω As A B ε, BlockThirdOrderClosedForm.fullB_sd]
   have hHa : ∀ i j, AnalyticAt ℝ (fun ε => hS N T (gS D N ε) ε i j) 0 :=
     analytic_poly (analytic_gS D N) N _ _
   obtain ⟨C, -, hsub⟩ := subXS_monodromy As A B' hω hρ N
@@ -480,19 +481,6 @@ Floquet instability, for all small `ε > 0`: the first nonvanishing
   · exact div_neg_of_pos_of_neg (mul_pos hT hpos) (by linarith)
   · exact div_pos_of_neg_of_neg (mul_neg_of_pos_of_neg hT hneg) (by linarith)
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem det_eq_zero_of_mem_spectrum'' {n : Type*}
-    [Fintype n] [DecidableEq n] {M : Matrix n n ℝ} {μ : ℝ}
-    (h : (μ : ℂ) ∈ spectrum ℂ (M.map (algebraMap ℝ ℂ))) :
-    (μ • (1 : Matrix n n ℝ) - M).det = 0 := by
-  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map, Polynomial.IsRoot,
-    Polynomial.eval_map] at h
-  have h2 : Polynomial.eval₂ (algebraMap ℝ ℂ) (algebraMap ℝ ℂ μ) M.charpoly = 0 := by
-    simpa using h
-  rw [Polynomial.eval₂_at_apply] at h2
-  have h3 : M.charpoly.eval μ = 0 := (algebraMap ℝ ℂ).injective (by rw [h2, map_zero])
-  rwa [Matrix.eval_charpoly, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal] at h3
-
 set_option maxHeartbeats 1000000 in
 /-- **The critical Floquet multiplier of a core at every order.** Under the hypotheses of
 `core_all_orders_harmonic` there is `K` such that for all small `ε > 0` the monodromy has a real
@@ -553,8 +541,9 @@ eigenvalue `μ_c = −1 − (T harmK D k/(2 Re a₁)) ε^{k+1} + O(ε^{k+2})` (e
     ε hεC hεm hε0
   have hε0' : (0 : ℝ) < ε := hε0
   refine ⟨-1 - ε * κ ε, ?_, ?_⟩
-  · rw [← FourthOrderIdentification.frame_eq_monodromy s d hω As A B ε]
-    exact det_eq_zero_of_mem_spectrum'' hεm
+  · rw [BlockAveraging.monodromy_fullB_frame s d hω As A B ε,
+      ← BlockAveraging.fromBlocks_neg_one_mul]
+    exact BlockAveraging.det_eq_zero_of_mem_spectrum hεm
   · rw [zero_add, hpart ε, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs, abs_pow,
       abs_abs, abs_of_pos hε0'] at hεC
     have e : -1 - ε * κ ε - (-1 - κk * ε ^ (k + 1)) = -(ε * (κ ε - κk * ε ^ k)) := by ring
@@ -697,9 +686,9 @@ multiplier `μ_c = −1 − (T harmK D k/(2 Re a₁)) ε^{k+1} + O(ε^{k+2})`
       BlockAveraging.transition_conj (BlockAveraging.continuous_fullN _ _ _ _ _ _ 0 _
           continuous_const) hPQ hQP hT]
   rw [hm]
-  exact det_eq_zero_of_mem_spectrum''
-    ((Set.ext_iff.1 (BlockAveraging.spectrum_conj hPQ hQP _) _).2 (BlockCritical.mem_spectrum_of_det
-        hdet))
+  exact BlockAveraging.det_eq_zero_of_mem_spectrum
+    ((Set.ext_iff.1 (BlockAveraging.spectrum_conj hPQ hQP _) _).2
+      (BlockAveraging.mem_spectrum_of_det hdet))
 
 end Core
 

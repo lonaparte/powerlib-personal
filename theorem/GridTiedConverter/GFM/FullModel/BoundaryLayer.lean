@@ -51,8 +51,9 @@ Results.
   `Params.currentMatrix` (`(i, ξ)` at rest of the voltage level),
   `Params.currentGain` (the quasi-steady current loop `i = i*`, `ξ = R_f i*/K_ic`) and
   `Params.voltageMatrix` (the voltage level with an ideal current loop, the Schur complement):
-  `Params.fastMatrix_blocks`. Exactly: `Params.spectrallyStable_currentMatrix_iff`, the current
-  loop is stable iff `(K_pc + R_f)/L_f > 0` and `K_ic/L_f > 0`;
+  `Params.fastMatrix_toBlocks₁₁` (the current-loop block), `Params.fastMatrix_blocks` (the
+  quasi-steady gain and the Schur complement). Exactly: `Params.spectrallyStable_currentMatrix_iff`,
+  the current loop is stable iff `(K_pc + R_f)/L_f > 0` and `K_ic/L_f > 0`;
   `Params.spectrallyStable_voltageMatrix_iff` (`k_ff = 1`, `Z_v = 0`, any `k_dv`), the voltage
   level is stable iff `K_pv/C_f, K_iv/C_f, R_g/L_g > 0` (the decoupling gain only rotates the
   voltage PI loop: `Criteria.complexQuadratic_realConst_roots_re_neg_iff`);
@@ -98,7 +99,7 @@ Results.
   part of the current loop, resp. of the voltage level, makes the boundary layer of
   `currentScaled μ` unstable for every small `μ > 0`;
   `theorem/SingularPerturbation/Converse.lean`), with
-  `Params.fastMatrix_toBlocks₁₁`, `Params.isUnit_det_fastMatrix`; the eigenvalues from the gains
+  `Params.isUnit_det_fastMatrix`; the eigenvalues from the gains
   `Params.exists_currentMatrix_eigen_re_pos`, `Params.exists_voltageMatrix_eigen_re_pos` (through
   `Params.voltageMatrix_mulVec_line`, `Params.voltageMatrix_eigen_of_root`); and
   `Params.eventually_not_spectrallyStable_fastBlock_of_gains`: with `k_ff = 1`, `Z_v = 0`, a
@@ -266,19 +267,26 @@ def voltageMatrix : Matrix (Fin 3) (Fin 3) ℂ :=
     1 / p.Lg, -p.Zg / p.Lg, 0;
     -1, -p.Zv, 0]
 
-/-- The blocks of the fast matrix (angle `0`) along `loopSplit`: the current loop
-`currentMatrix`, and the quasi-steady gain `currentGain` solving `A H + B = 0` with
-`C H + D = voltageMatrix`. -/
+/-- The current-loop block of the fast matrix (angle `0`) along `loopSplit` is `currentMatrix`;
+it needs no nondegeneracy. -/
+@[tmio M, powerlib_domain] theorem fastMatrix_toBlocks₁₁ :
+    ((p.fastMatrix 0).reindex loopSplit loopSplit).toBlocks₁₁ = p.currentMatrix := by
+  have h0 : ej 0 = 1 := by simp [ej]
+  ext a b
+  fin_cases a <;> fin_cases b <;> simp [Matrix.toBlocks₁₁, loopSplit, fastMatrix, currentMatrix, h0]
+
+/-- The off-diagonal blocks of the fast matrix (angle `0`) along `loopSplit`: with the current
+loop `currentMatrix` as the first block (`fastMatrix_toBlocks₁₁`), the quasi-steady gain
+`currentGain` solves `A H + B = 0` and `C H + D = voltageMatrix`. -/
 @[tmio M, powerlib_domain] theorem fastMatrix_blocks (hKic : p.Kic ≠ 0) :
-    ((p.fastMatrix 0).reindex loopSplit loopSplit).toBlocks₁₁ = p.currentMatrix ∧
-      p.currentMatrix * p.currentGain +
+    p.currentMatrix * p.currentGain +
         ((p.fastMatrix 0).reindex loopSplit loopSplit).toBlocks₁₂ = 0 ∧
       ((p.fastMatrix 0).reindex loopSplit loopSplit).toBlocks₂₁ * p.currentGain +
         ((p.fastMatrix 0).reindex loopSplit loopSplit).toBlocks₂₂ = p.voltageMatrix := by
   have h0 : ej 0 = 1 := by simp [ej]
   have hK : (p.Kic : ℂ) ≠ 0 := by exact_mod_cast hKic
-  refine ⟨?_, ?_, ?_⟩ <;> ext a b <;> fin_cases a <;> fin_cases b <;>
-    simp [Matrix.toBlocks₁₁, Matrix.toBlocks₁₂, Matrix.toBlocks₂₁, Matrix.toBlocks₂₂, loopSplit,
+  refine ⟨?_, ?_⟩ <;> ext a b <;> fin_cases a <;> fin_cases b <;>
+    simp [Matrix.toBlocks₁₂, Matrix.toBlocks₂₁, Matrix.toBlocks₂₂, loopSplit,
       fastMatrix, currentMatrix, currentGain, voltageMatrix, Matrix.mul_apply, Fin.sum_univ_two,
       h0] <;>
     first | ring1 | (field_simp; ring1)
@@ -638,7 +646,8 @@ layer of `currentScaled μ` is spectrally stable at every angle. -/
     (hV : Linear.SpectrallyStable (realify p.voltageMatrix)) :
     ∃ μs > 0, ∀ μ, 0 < μ → μ < μs → ∀ δ,
       Linear.SpectrallyStable ((p.currentScaled μ).fastBlock δ) := by
-  obtain ⟨h11, hH, hR⟩ := p.fastMatrix_blocks hKic
+  obtain ⟨hH, hR⟩ := p.fastMatrix_blocks hKic
+  have h11 := p.fastMatrix_toBlocks₁₁
   obtain ⟨μs, hμs, h⟩ := SingularPerturbation.exists_epsStar_spectrallyStable_realify loopSplit
     (p.fastMatrix 0) (by rw [h11]; exact hH) hR (by rw [h11]; exact hA) hV
   exact ⟨μs, hμs, fun μ hμ hlt δ =>
@@ -662,7 +671,8 @@ spectrally stable at every angle for every `μ ∈ (0, muStar P₀ P₂)`. -/
     (hL2 : P2 * realify p.currentMatrix + (realify p.currentMatrix)ᵀ * P2 = -1) {μ : ℝ}
     (hμ : 0 < μ) (hlt : μ < p.muStar P0 P2) (δ : ℝ) :
     Linear.SpectrallyStable ((p.currentScaled μ).fastBlock δ) := by
-  obtain ⟨h11, hH, hR⟩ := p.fastMatrix_blocks hKic
+  obtain ⟨hH, hR⟩ := p.fastMatrix_blocks hKic
+  have h11 := p.fastMatrix_toBlocks₁₁
   rw [p.spectrallyStable_fastBlock_currentScaled_iff hμ.ne']
   exact SingularPerturbation.spectrallyStable_realify_of_lt_graphEpsStar loopSplit (p.fastMatrix 0)
     (by rw [h11]; exact hH) hR hP0 hP2 hL0 (by rw [h11]; exact hL2) hμ hlt
@@ -701,13 +711,6 @@ the voltage level hold by `spectrallyStable_voltageMatrix_of_kff_le_one`). -/
 
 /-! ### Necessity for a fast current loop -/
 
-/-- The current-loop block of the fast matrix needs no nondegeneracy. -/
-@[tmio M, powerlib_domain] theorem fastMatrix_toBlocks₁₁ :
-    ((p.fastMatrix 0).reindex loopSplit loopSplit).toBlocks₁₁ = p.currentMatrix := by
-  have h0 : ej 0 = 1 := by simp [ej]
-  ext a b
-  fin_cases a <;> fin_cases b <;> simp [Matrix.toBlocks₁₁, loopSplit, fastMatrix, currentMatrix, h0]
-
 /-- The fast matrix is invertible under the nondegeneracy hypotheses (`det_fastMatrix`). -/
 @[tmio M, powerlib_domain] theorem isUnit_det_fastMatrix (hLf : p.Lf ≠ 0) (hCf : p.Cf ≠ 0)
     (hLg : p.Lg ≠ 0) (hKic : p.Kic ≠ 0) (hKiv : p.Kiv ≠ 0) (hZt : p.Zt ≠ 0) (δ : ℝ) :
@@ -740,7 +743,7 @@ with an ideal current loop has an eigenvalue with positive real part, the bounda
     (hZt : p.Zt ≠ 0) {lam : ℂ} (hlam : 0 < lam.re) {w : Fin 3 → ℂ} (hw : w ≠ 0)
     (h : p.voltageMatrix *ᵥ w = lam • w) :
     ∀ᶠ μ in 𝓝[>] (0 : ℝ), ∀ δ, ¬ Linear.SpectrallyStable ((p.currentScaled μ).fastBlock δ) := by
-  obtain ⟨-, hH, hR⟩ := p.fastMatrix_blocks hKic
+  obtain ⟨hH, hR⟩ := p.fastMatrix_blocks hKic
   have hev := SingularPerturbation.eventually_not_spectrallyStable_realify_of_slow loopSplit
     (p.isUnit_det_fastMatrix hLf hCf hLg hKic hKiv hZt 0)
     (by rw [p.fastMatrix_toBlocks₁₁]; exact hH) hR hlam hw h

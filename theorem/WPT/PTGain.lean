@@ -49,7 +49,8 @@ fundamental-harmonic analysis of resonant converters (Steigerwald, *IEEE Trans. 
 (1988) 174–182); the describing function of a relay (Gelb and Vander Velde, *Multiple-Input
 Describing Functions and Nonlinear System Design*, McGraw-Hill, 1968); the `4/π` law of
 `theorem/SpecialFunctions/Fundamental.lean`; the balanced link of `theorem/WPT/PTSymmetry.lean`
-(`PT.normSq_eq`, `PT.exists_oscillation_iff`).
+(`PT.Oscillates` of `theorem/WPT/PTSymmetryModel.lean`, `PT.normSq_eq` of
+`theorem/WPT/PTSymmetryBalance.lean`, `PT.exists_oscillation_iff`).
 
 Results.
 * The bridge: `gain` (`g = ρ/‖I‖`), `bridgeVoltage` (`V = ρ I/‖I‖`), `gainCoils` (the coil pair

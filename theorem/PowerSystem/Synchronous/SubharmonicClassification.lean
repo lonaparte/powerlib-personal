@@ -56,9 +56,10 @@ Sharpenings.
   solution starting within `√ε r₀` of `√ε w*` at `t = 0`.
 
 Results.
-* `limitAmp_zeros`, `limitAmp_finite`, `limitAmp_ncard` — the zeros of the averaged limit field:
-  `0` and the pairs `±w*` on the amplitudes `−16(d/(2ν) ± s)/ν`; finitely many; `1 + 2N` in the
-  disc.
+* `limitAmp_finite` — the zero set of the averaged limit field is finite (its zeros, `0` and the
+  pairs `±w*` on the amplitudes `−16(d/(2ν) ± s)/ν`, `1 + 2N` of them in a disc, are
+  `Saturation.shift_zeros`, `Saturation.shift_zeros_ncard` at `σ = b/2`, `Δ = d/(2ν)`,
+  `c = jν/4`, `β = −ν/16`).
 * `limitJac_det_ne_zero` — off the first-order boundary and the fold every zero is
   nondegenerate.
 * `scaled_classification` — the cut-off scaled model in real coordinates: the periodic solutions
@@ -87,21 +88,16 @@ local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
 variable {p : Params}
 
-/-- Global uniqueness for the swing model. -/
+/-- Global uniqueness for the swing model (`DuffingMathieu.second_order_unique_univ`). -/
 @[tmio M, powerlib_domain] private theorem swing_unique_univ₅ (hp : p.Pos) {ε Ω : ℝ}
     {δ₁ δ₁' δ₂ δ₂' : ℝ → ℝ} (h1 : ∀ t, HasDerivAt δ₁ (δ₁' t) t)
     (h1' : ∀ t, HasDerivAt δ₁' ((frozen p (modKs p ε Ω) t).toSwing.accel (δ₁ t) (δ₁' t)) t)
     (h2 : ∀ t, HasDerivAt δ₂ (δ₂' t) t)
     (h2' : ∀ t, HasDerivAt δ₂' ((frozen p (modKs p ε Ω) t).toSwing.accel (δ₂ t) (δ₂' t)) t)
-    {t₀ : ℝ} (h0 : δ₁ t₀ = δ₂ t₀) (h0' : δ₁' t₀ = δ₂' t₀) : δ₁ = δ₂ ∧ δ₁' = δ₂' := by
-  have h := ODE_solution_unique_univ
-    (v := fun t (q : ℝ × ℝ) => (q.2, (frozen p (modKs p ε Ω) t).toSwing.accel q.1 q.2))
-    (s := fun _ => univ) (f := fun t => (δ₁ t, δ₁' t)) (g := fun t => (δ₂ t, δ₂' t)) (t₀ := t₀)
-    (fun t => (swing_field_lipschitz hp ε Ω t).lipschitzOnWith)
-    (fun t => ⟨(h1 t).prodMk (h1' t), mem_univ _⟩) (fun t => ⟨(h2 t).prodMk (h2' t), mem_univ _⟩)
-    (by simp [h0, h0'])
-  exact ⟨funext fun t => congrArg Prod.fst (congrFun h t),
-    funext fun t => congrArg Prod.snd (congrFun h t)⟩
+    {t₀ : ℝ} (h0 : δ₁ t₀ = δ₂ t₀) (h0' : δ₁' t₀ = δ₂' t₀) : δ₁ = δ₂ ∧ δ₁' = δ₂' :=
+  DuffingMathieu.second_order_unique_univ
+    (a := fun t x y => (frozen p (modKs p ε Ω) t).toSwing.accel x y) (swing_field_lipschitz hp ε Ω)
+    h1 h1' h2 h2' h0 h0'
 
 /-- The pumped swing model is `π/ν`-periodic in time. -/
 @[tmio M, powerlib_domain] private theorem accel_half₅ (hp : p.Pos) {ε ν : ℝ} (hν : 0 < ν)
@@ -124,50 +120,11 @@ variable {p : Params}
     ‖I * ((ν / 4 : ℝ) : ℂ)‖ = ν / 4 := by
   rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
 
-/-- **The zeros of the averaged limit field.** Every zero of `limitAmp b d ν` is the trivial state
-or a locked state with `|w*|² = −16(d/(2ν) + s)/ν` or `|w*|² = −16(d/(2ν) − s)/ν`,
-`s = √(ν²/16 − b²/4)` (`b² ≤ ν²/4`); each of these amplitudes that is positive carries exactly the
-pair `w*`, `−w*` (`Saturation.shift_zeros` with `σ = b/2`, `Δ = d/(2ν)`, `|c| = ν/4`,
-`β = −ν/16`). -/
-@[tmio M, powerlib_foundation] theorem limitAmp_zeros {b d ν : ℝ} (hν : 0 < ν) :
-    (∀ w : ℂ, limitAmp b d ν w = 0 → w = 0 ∨ ((b / 2) ^ 2 ≤ (ν / 4) ^ 2 ∧
-      (‖w‖ ^ 2 = -16 * (d / (2 * ν) + √((ν / 4) ^ 2 - (b / 2) ^ 2)) / ν ∨
-        ‖w‖ ^ 2 = -16 * (d / (2 * ν) - √((ν / 4) ^ 2 - (b / 2) ^ 2)) / ν))) ∧
-    ∀ A : ℝ, 0 < A → (b / 2) ^ 2 ≤ (ν / 4) ^ 2 →
-      (A = -16 * (d / (2 * ν) + √((ν / 4) ^ 2 - (b / 2) ^ 2)) / ν ∨
-        A = -16 * (d / (2 * ν) - √((ν / 4) ^ 2 - (b / 2) ^ 2)) / ν) →
-      ∃ w : ℂ, ‖w‖ ^ 2 = A ∧ w ≠ -w ∧
-        ∀ z : ℂ, (‖z‖ ^ 2 = A ∧ limitAmp b d ν z = 0) ↔ (z = w ∨ z = -w) := by
-  have hβ : -ν / 16 ≠ 0 := by have := hν.ne'; intro h; apply this; linarith
-  have hdiv : ∀ u : ℝ, u / (-ν / 16) = -16 * u / ν := fun u => by field_simp
-  obtain ⟨h1, h2⟩ := Saturation.shift_zeros (σ := b / 2) (Δ := d / (2 * ν)) (pump_ne_zero₅ hν) hβ
-  rw [norm_pump₅ hν] at h1 h2
-  simp only [hdiv] at h1 h2
-  exact ⟨h1, h2⟩
-
 /-- The zero set of the averaged limit field is finite. -/
 @[tmio M, powerlib_foundation] theorem limitAmp_finite {b d ν : ℝ} (hν : 0 < ν) :
     {w : ℂ | limitAmp b d ν w = 0}.Finite :=
   Saturation.shift_zeros_finite (pump_ne_zero₅ hν)
     (by have := hν.ne'; intro h; apply this; linarith)
-
-/-- **The number of zeros in the disc `|w| ≤ R`**: off the fold (`(b/2)² < (ν/4)²`), the trivial
-state and two locked states for each of the amplitudes `−16(d/(2ν) ± s)/ν` in `(0, R²]`
-(`Saturation.shift_zeros_ncard`). -/
-@[tmio M, powerlib_foundation] theorem limitAmp_ncard {b d ν : ℝ} (hν : 0 < ν)
-    (hb : (b / 2) ^ 2 < (ν / 4) ^ 2) {R : ℝ} (hR : 0 ≤ R) :
-    {w : ℂ | limitAmp b d ν w = 0 ∧ ‖w‖ ≤ R}.ncard =
-      1 + 2 * ((if 0 < -16 * (d / (2 * ν) + √((ν / 4) ^ 2 - (b / 2) ^ 2)) / ν ∧
-          -16 * (d / (2 * ν) + √((ν / 4) ^ 2 - (b / 2) ^ 2)) / ν ≤ R ^ 2 then 1 else 0) +
-        (if 0 < -16 * (d / (2 * ν) - √((ν / 4) ^ 2 - (b / 2) ^ 2)) / ν ∧
-          -16 * (d / (2 * ν) - √((ν / 4) ^ 2 - (b / 2) ^ 2)) / ν ≤ R ^ 2 then 1 else 0)) := by
-  have hβ : -ν / 16 ≠ 0 := by have := hν.ne'; intro h; apply this; linarith
-  have hdiv : ∀ u : ℝ, u / (-ν / 16) = -16 * u / ν := fun u => by field_simp
-  have h := Saturation.shift_zeros_ncard (σ := b / 2) (Δ := d / (2 * ν)) (pump_ne_zero₅ hν) hβ
-    (by rw [norm_pump₅ hν]; exact hb) hR
-  rw [norm_pump₅ hν] at h
-  simp only [hdiv] at h
-  exact h
 
 /-- **The nondegenerate parameter set.** Off the first-order boundary
 `(b/2)² + (d/(2ν))² ≠ (ν/4)²` and off the fold `(b/2)² ≠ (ν/4)²`, every zero of the averaged limit

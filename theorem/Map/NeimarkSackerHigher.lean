@@ -1,5 +1,6 @@
 import theorem.Map.NeimarkSacker
 import theorem.Map.DegenerateFlip
+import theorem.LinearAlgebra.PowerDifference
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 /-! # A pair of critical multipliers `e^{±iθ}` at every order: the first radial coefficient
@@ -28,7 +29,7 @@ and the first nonvanishing **radial coefficient** decides.
   `radialCoeff_two`). With `V = |U(z)|²`, `V(F x) = V + ρ_M V^{M+1} + o(V^{M+1})` when
   `ρ₁ = … = ρ_{M−1} = 0` and `2M + 1 ≤ N`, so `ρ_M < 0` ⇒ locally asymptotically stable,
   `ρ_M > 0` ⇒ unstable (`neimarkSacker_of_normalForm`, `neimarkSacker_higher`; a Lyapunov
-  function with decrease `c V^{M+1}`, `localAsymptoticStable_of_lyapunov_pow`).
+  function with decrease `c V^{M+1}`, `Map.localAsymptoticStable_of_lyapunov_pow`).
 * **The second Lyapunov coefficient** (`neimarkSacker_second`, `N ≥ 5`): when `ℓ₁ = 0` the sign of
   `ℓ₂ = Re(μ̄ c₂) + |c₁|²/2` decides. `Re(μ̄ c₂)` alone does not: `z ↦ μ z (1 + i|z|² − |z|⁴/4)`
   has `ℓ₁ = 0`, `Re(μ̄ c₂) = −1/4 < 0` and is unstable, `ρ₂ = 1/2`
@@ -66,8 +67,8 @@ Results.
   `ev_monomial`, `ev_cnj`, `ev_comp`, `comp_eq_sum`; the order: `OrdGE.mono`, `ordGE_zero`,
   `ordGE_zero_poly`, `OrdGE.add`, `OrdGE.neg`, `OrdGE.sub`, `OrdGE.smul`, `OrdGE.C_mul`,
   `OrdGE.mul`, `OrdGE.pow`, `ordGE_monomial`, `ordGE_X`, `ordGE_sum`, `OrdGE.cnj`, `OrdGE.comp`.
-* Estimates: `norm_ev_le`, `norm_pow_sub_pow_le`, `norm_monomial_sub_le`, `norm_ev_sub_le`,
-  `isBigO_ev`, `isBigO_ev_sub`, `tendsto_ev`, `isBigO_ev_sub_pow`.
+* Estimates (with `LinearAlgebra.norm_pow_sub_pow_le`): `norm_ev_le`, `norm_monomial_sub_le`,
+  `norm_ev_sub_le`, `isBigO_ev`, `isBigO_ev_sub`, `tendsto_ev`, `isBigO_ev_sub_pow`.
 * Components: `degree_of_mem_support_homogeneousComponent`, `ordGE_homogeneousComponent`,
   `OrdGE.sub_homogeneousComponent`, `ev_homogeneousComponent_smul`,
   `ev_homogeneousComponent_eq_zero`, `exists_ordGE_of_isBigO`.
@@ -77,11 +78,12 @@ Results.
 * Radial coefficients: `radPoly`, `radialCoeff`, `coeff_radPoly`, `natDegree_radPoly`,
   `eval_radPoly`, `norm_sq_nfRadial`, `radialCoeff_zero`, `radialCoeff_one`, `radialCoeff_two`,
   `isBigO_norm_sq_nfRadial`.
-* Verdicts: `localAsymptoticStable_of_lyapunov_pow`, `neimarkSacker_of_normalForm`,
+* Verdicts (through `Map.localAsymptoticStable_of_lyapunov_pow`): `neimarkSacker_of_normalForm`,
   **`neimarkSacker_higher`**, **`neimarkSacker_second`**.
 * Examples: `twistCoeff`, `twistExample`, **`ns_second_coeff_correction`**; `flatNS`,
-  `expNegInvGlue_le_pow`, `flatNS_jet`, `radialCoeff_rotation`,
-  `norm_flatNS`, **`flat_ns_undecided`**.
+  `flatNS_jet` (with `Map.expNegInvGlue_le_pow`), `radialCoeff_rotation`, `norm_flatNS`,
+  **`flat_ns_undecided`** (with the flat laws `Map.localAsymptoticStable_of_norm_eq_flat`,
+  `Map.unstable_of_norm_eq_flat`).
 
 Corrections.
 The brief's "`Re(μ̄ c₂)` deciding when `Re(μ̄ c₁) = 0`" holds only for `c₁ = 0`: with
@@ -294,28 +296,6 @@ def coeffNorm' (P : MvPolynomial (Fin 2) ℂ) : ℝ := ∑ s ∈ P.support, ‖P
   exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (norm_nonneg _) hz (hP s hs))
     (norm_nonneg _)
 
-/-- `‖xʲ − yʲ‖ ≤ j Mʲ⁻¹ ‖x − y‖` for `‖x‖, ‖y‖ ≤ M`. -/
-@[tmio T, powerlib_foundation] theorem norm_pow_sub_pow_le {x y : ℂ} {M : ℝ} (hx : ‖x‖ ≤ M)
-    (hy : ‖y‖ ≤ M) (j : ℕ) : ‖x ^ j - y ^ j‖ ≤ j * M ^ (j - 1) * ‖x - y‖ := by
-  have hM : 0 ≤ M := (norm_nonneg x).trans hx
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    have e : x ^ (j + 1) - y ^ (j + 1) = x * (x ^ j - y ^ j) + (x - y) * y ^ j := by ring
-    rw [e]
-    calc ‖x * (x ^ j - y ^ j) + (x - y) * y ^ j‖
-        ≤ ‖x‖ * ‖x ^ j - y ^ j‖ + ‖x - y‖ * ‖y‖ ^ j := by
-          refine (norm_add_le _ _).trans ?_
-          rw [norm_mul, norm_mul, norm_pow]
-      _ ≤ M * (j * M ^ (j - 1) * ‖x - y‖) + ‖x - y‖ * M ^ j := by
-          gcongr
-      _ = (j + 1 : ℕ) * M ^ (j + 1 - 1) * ‖x - y‖ := by
-          rcases j with _ | j
-          · simp
-          · rw [show j + 1 + 1 - 1 = j + 1 by omega, show j + 1 - 1 = j by omega]
-            push_cast
-            ring
-
 /-- `‖aʲ āᵏ − bʲ b̄ᵏ‖ ≤ (j + k) M^{j+k−1} ‖a − b‖` for `‖a‖, ‖b‖ ≤ M`. -/
 @[tmio T, powerlib_foundation] theorem norm_monomial_sub_le {a b : ℂ} {M : ℝ} (ha : ‖a‖ ≤ M)
     (hb : ‖b‖ ≤ M) (j k : ℕ) :
@@ -325,8 +305,8 @@ def coeffNorm' (P : MvPolynomial (Fin 2) ℂ) : ℝ := ∑ s ∈ P.support, ‖P
   have hb' : ‖conj b‖ ≤ M := by rwa [Complex.norm_conj]
   have e : a ^ j * conj a ^ k - b ^ j * conj b ^ k =
       (a ^ j - b ^ j) * conj a ^ k + b ^ j * (conj a ^ k - conj b ^ k) := by ring
-  have h1 := norm_pow_sub_pow_le ha hb j
-  have h2 := norm_pow_sub_pow_le ha' hb' k
+  have h1 := LinearAlgebra.norm_pow_sub_pow_le ha hb j
+  have h2 := LinearAlgebra.norm_pow_sub_pow_le ha' hb' k
   rw [← map_sub, Complex.norm_conj] at h2
   rw [e]
   calc ‖(a ^ j - b ^ j) * conj a ^ k + b ^ j * (conj a ^ k - conj b ^ k)‖
@@ -890,124 +870,6 @@ vanishes, the twist `|c₁|²` enters the second radial coefficient. -/
 
 end Radial
 
-/-! ## A Lyapunov function with a slow decrease of any order -/
-
-section Lyapunov
-
-variable {n : ℕ}
-
-local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
-
-/-- **Slow decrease of a Lyapunov function at any power gives local asymptotic stability.** Let
-`a ‖y‖² ≤ V(y) ≤ b ‖y‖²`, `‖F y‖ ≤ L ‖y‖` and `V(F y) ≤ V(y) − c V(y)^p` (`a, c > 0`, `p ≥ 1`) for
-`‖y‖ < r`. Then `0` is locally asymptotically stable for `F`: the orbit stays where `V` is small,
-and the decreasing values `V(Fᵏ y)` tend to a limit `ℓ` with `ℓ ≤ ℓ − c ℓ^p`, so `ℓ = 0` (the
-case `p = 2` is `Map.localAsymptoticStable_of_sq_lyapunov`). -/
-@[tmio T, powerlib_foundation] theorem localAsymptoticStable_of_lyapunov_pow {F : ℝⁿ → ℝⁿ}
-    {V : ℝⁿ → ℝ} {r a b c L : ℝ} {p : ℕ} (hp : p ≠ 0) (hr : 0 < r) (ha : 0 < a) (hc : 0 < c)
-    (hlow : ∀ y, ‖y‖ < r → a * ‖y‖ ^ 2 ≤ V y) (hup : ∀ y, ‖y‖ < r → V y ≤ b * ‖y‖ ^ 2)
-    (hstep : ∀ y, ‖y‖ < r → ‖F y‖ ≤ L * ‖y‖)
-    (hdec : ∀ y, ‖y‖ < r → V (F y) ≤ V y - c * V y ^ p) : LocalAsymptoticStable F 0 := by
-  -- orbits starting where `‖y‖ < δ(m)` stay in `‖·‖ < m`, for every `m ≤ r / (|L| + 1)`
-  have hinv : ∀ m : ℝ, 0 < m → m ≤ r / (|L| + 1) → ∀ y : ℝⁿ,
-      ‖y‖ < m * Real.sqrt (a / (a + |b|)) → ∀ k : ℕ,
-        ‖F^[k] y‖ < m ∧ V (F^[k] y) ≤ V y := by
-    intro m hm hmr y hy k
-    have hab : 0 < a + |b| := by positivity
-    have hs1 : Real.sqrt (a / (a + |b|)) ≤ 1 := by
-      rw [Real.sqrt_le_one]; exact (div_le_one hab).mpr (by linarith [abs_nonneg b])
-    have hmr' : m ≤ r := hmr.trans (div_le_self hr.le (by linarith [abs_nonneg L]))
-    have hy0 : ‖y‖ < m := hy.trans_le (by nlinarith [Real.sqrt_nonneg (a / (a + |b|))])
-    have hVy : V y < a * m ^ 2 := by
-      have h1 := hup y (hy0.trans_le hmr')
-      have h2 : b * ‖y‖ ^ 2 ≤ |b| * ‖y‖ ^ 2 :=
-        mul_le_mul_of_nonneg_right (le_abs_self b) (by positivity)
-      have hsq : ‖y‖ ^ 2 < m ^ 2 * (a / (a + |b|)) := by
-        have := pow_lt_pow_left₀ hy (norm_nonneg y) (two_ne_zero)
-        rwa [mul_pow, Real.sq_sqrt (by positivity)] at this
-      have h3 : |b| * ‖y‖ ^ 2 ≤ |b| * (m ^ 2 * (a / (a + |b|))) :=
-        mul_le_mul_of_nonneg_left hsq.le (abs_nonneg b)
-      have h4 : |b| * (m ^ 2 * (a / (a + |b|))) < a * m ^ 2 := by
-        rw [show |b| * (m ^ 2 * (a / (a + |b|))) = a * m ^ 2 * (|b| / (a + |b|)) by
-          field_simp]
-        have : |b| / (a + |b|) < 1 := (div_lt_one hab).mpr (by linarith)
-        have hpos : 0 < a * m ^ 2 := by positivity
-        nlinarith
-      linarith
-    induction k with
-    | zero => exact ⟨hy0, le_rfl⟩
-    | succ k ih =>
-      obtain ⟨hk, hVk⟩ := ih
-      rw [Function.iterate_succ_apply']
-      have hkr : ‖F^[k] y‖ < r := hk.trans_le hmr'
-      have hV1 : V (F (F^[k] y)) ≤ V (F^[k] y) := by
-        have := hdec _ hkr
-        have : 0 ≤ c * V (F^[k] y) ^ p := mul_nonneg hc.le (pow_nonneg
-          ((by positivity : (0 : ℝ) ≤ a * ‖F^[k] y‖ ^ 2).trans (hlow _ hkr)) p)
-        linarith
-      have hFk : ‖F (F^[k] y)‖ < r := by
-        have h1 := hstep _ hkr
-        have h2 : L * ‖F^[k] y‖ ≤ |L| * m :=
-          (mul_le_mul_of_nonneg_right (le_abs_self L) (norm_nonneg _)).trans
-            (mul_le_mul_of_nonneg_left hk.le (abs_nonneg L))
-        have h3 : |L| * m < r := by
-          rw [le_div_iff₀ (by positivity)] at hmr; nlinarith [abs_nonneg L]
-        linarith
-      refine ⟨?_, hV1.trans hVk⟩
-      have h1 := hlow _ hFk
-      have h2 : a * ‖F (F^[k] y)‖ ^ 2 < a * m ^ 2 := by linarith
-      have h3 : ‖F (F^[k] y)‖ ^ 2 < m ^ 2 := lt_of_mul_lt_mul_left h2 ha.le
-      exact lt_of_pow_lt_pow_left₀ 2 hm.le h3
-  set m₀ := r / (|L| + 1) with hm₀
-  have hm₀0 : 0 < m₀ := by positivity
-  have hsq0 : 0 < Real.sqrt (a / (a + |b|)) := Real.sqrt_pos.mpr (by positivity)
-  refine ⟨fun ε hε => ⟨min ε m₀ * Real.sqrt (a / (a + |b|)), by positivity, fun y hy k => ?_⟩,
-    m₀ * Real.sqrt (a / (a + |b|)), by positivity, fun y hy => ?_⟩
-  · rw [sub_zero] at hy ⊢
-    exact ((hinv (min ε m₀) (lt_min hε hm₀0) (min_le_right _ _) y hy k).1).trans_le
-      (min_le_left _ _)
-  · rw [sub_zero] at hy
-    have hb := hinv m₀ hm₀0 le_rfl y hy
-    have hkr : ∀ k, ‖F^[k] y‖ < r := fun k =>
-      (hb k).1.trans_le (div_le_self hr.le (by linarith [abs_nonneg L]))
-    set d : ℕ → ℝ := fun k => V (F^[k] y) with hd
-    have hd0 : ∀ k, 0 ≤ d k := fun k => (by positivity : 0 ≤ a * ‖F^[k] y‖ ^ 2).trans
-      (hlow _ (hkr k))
-    have hdec' : ∀ k, d (k + 1) ≤ d k - c * d k ^ p := fun k => by
-      simp only [hd, Function.iterate_succ_apply']
-      exact hdec _ (hkr k)
-    have hanti : Antitone d := antitone_nat_of_succ_le fun k => by
-      have := hdec' k; have : 0 ≤ c * d k ^ p := mul_nonneg hc.le (pow_nonneg (hd0 k) p)
-      linarith
-    have hbdd : BddBelow (Set.range d) := ⟨0, by rintro _ ⟨k, rfl⟩; exact hd0 k⟩
-    have hlim := tendsto_atTop_ciInf hanti hbdd
-    set ℓ := ⨅ k, d k with hℓ
-    have hℓ0 : 0 ≤ ℓ := le_ciInf hd0
-    have hlim1 : Tendsto (fun k => d (k + 1)) atTop (𝓝 ℓ) :=
-      hlim.comp (tendsto_add_atTop_nat 1)
-    have hlim2 : Tendsto (fun k => d k - c * d k ^ p) atTop (𝓝 (ℓ - c * ℓ ^ p)) :=
-      hlim.sub ((hlim.pow p).const_mul c)
-    have hle : ℓ ≤ ℓ - c * ℓ ^ p := le_of_tendsto_of_tendsto' hlim1 hlim2 hdec'
-    have hℓz : ℓ = 0 := by
-      have h1 : c * ℓ ^ p ≤ 0 := by linarith
-      have h2 : 0 ≤ ℓ ^ p := pow_nonneg hℓ0 p
-      have : ℓ ^ p = 0 := le_antisymm (by
-        by_contra h; nlinarith [mul_pos hc (lt_of_not_ge h)]) h2
-      exact pow_eq_zero_iff hp |>.mp this
-    rw [hℓz] at hlim
-    -- `a ‖Fᵏ y‖² ≤ d k → 0`
-    have hsq : Tendsto (fun k => ‖F^[k] y‖ ^ 2) atTop (𝓝 0) := by
-      refine squeeze_zero (fun k => by positivity) (fun k => ?_)
-        (by simpa using hlim.div_const a)
-      rw [le_div_iff₀ ha, mul_comm]
-      exact hlow _ (hkr k)
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    simp only [sub_zero]
-    have := hsq.sqrt
-    simpa [Real.sqrt_sq (norm_nonneg _)] using this
-
-
-end Lyapunov
 
 /-! ## The verdict at every order -/
 
@@ -1358,22 +1220,6 @@ def twistExample (μ : ℂ) (x : ℝ²) : ℝ² :=
 (`expNegInvGlue s = e^{−1/s}` for `s > 0`). -/
 def flatNS (μ : ℂ) (σ : ℝ) : ℝ² → ℝ² := Map.nsExample μ fun s => 1 + σ * expNegInvGlue (s ^ 2)
 
-/-- `e^{−1/s} ≤ N! sᴺ` for `s ≥ 0`. -/
-@[tmio T, powerlib_foundation] theorem expNegInvGlue_le_pow (N : ℕ) {s : ℝ} (hs : 0 ≤ s) :
-    expNegInvGlue s ≤ N.factorial * s ^ N := by
-  rcases hs.lt_or_eq with hpos | h0
-  · have hψe : expNegInvGlue s = Real.exp (-s⁻¹) := by
-      simp only [expNegInvGlue, not_le.mpr hpos, ite_false]
-    have hexp := Real.pow_div_factorial_le_exp _ (inv_pos.mpr hpos).le N
-    have hfac : (0 : ℝ) < N.factorial := by exact_mod_cast Nat.factorial_pos N
-    rw [hψe, Real.exp_neg]
-    have hinv : (Real.exp s⁻¹)⁻¹ ≤ (s⁻¹ ^ N / N.factorial)⁻¹ :=
-      inv_anti₀ (by positivity) hexp
-    refine hinv.trans (le_of_eq ?_)
-    rw [inv_div, inv_pow, div_inv_eq_mul]
-  · rw [← h0, expNegInvGlue.zero]
-    positivity
-
 /-- **The flat jet.** `cplx (F_σ x) = μ cplx x + O(‖x‖^{N+1})` for every `N`:
 `‖cplx (F_σ x) − μ cplx x‖ ≤ |σ| N! ‖x‖^{N+1}` on `‖x‖ ≤ 1`. -/
 @[tmio T, powerlib_foundation] theorem flatNS_jet {μ : ℂ} (hμ : ‖μ‖ = 1) (σ : ℝ) (N : ℕ)
@@ -1410,13 +1256,8 @@ def flatNS (μ : ℂ) (σ : ℝ) : ℝ² → ℝ² := Map.nsExample μ fun s => 
 @[tmio T, powerlib_foundation] theorem norm_flatNS {μ : ℂ} (hμ : ‖μ‖ = 1) {σ : ℝ}
     (hσ : |σ| ≤ 1) (y : ℝ²) :
     ‖flatNS μ σ y‖ = (1 + σ * expNegInvGlue (‖y‖ ^ 2)) * ‖y‖ := by
-  rw [flatNS, Map.norm_nsExample hμ, mul_comm]
-  have h0 := expNegInvGlue.nonneg (‖y‖ ^ 2)
-  have h1 := expNegInvGlue_lt_one (‖y‖ ^ 2)
-  have hpos : 0 ≤ 1 + σ * expNegInvGlue (‖y‖ ^ 2) := by
-    have : -1 ≤ σ := (abs_le.mp hσ).1
-    nlinarith
-  rw [abs_of_nonneg hpos]
+  rw [flatNS, Map.norm_nsExample hμ, mul_comm,
+    abs_of_nonneg (Map.one_add_mul_expNegInvGlue_nonneg hσ _)]
 
 /-- **A flat radial jet leaves the complex pair undecided.** The smooth maps
 `F_σ(z) = μ z (1 + σ e^{−1/|z|²})` (`|μ| = 1`) have the jet `μ z` to every order
@@ -1431,47 +1272,10 @@ completed by any finite order. -/
     (∀ N m : ℕ, 1 ≤ m → radialCoeff (fun k => if k = 0 then μ else 0) N m = 0) ∧
     Map.LocalAsymptoticStable (flatNS μ (-1)) 0 ∧ Map.Unstable (flatNS μ 1) 0 := by
   refine ⟨fun σ N x hx => flatNS_jet hμ σ N x hx, fun N m hm => radialCoeff_rotation μ N m hm,
-    ?_, ?_⟩
-  · have hc : Continuous expNegInvGlue := (expNegInvGlue.contDiff (n := 0)).continuous
-    refine Map.localAsymptoticStable_of_norm_le_sub (r := 1)
-      (ω := fun t => t * expNegInvGlue (t ^ 2)) one_pos
-      (continuous_id.mul (hc.comp (continuous_pow 2)))
-      (fun t ht => mul_nonneg ht (expNegInvGlue.nonneg _))
-      (fun t ht => mul_pos ht (expNegInvGlue.pos_of_pos (by positivity))) fun y _ => ?_
-    rw [sub_zero, sub_zero, norm_flatNS hμ (by norm_num)]
-    apply le_of_eq
-    ring
-  · intro hLS
-    obtain ⟨δ, hδ, hb⟩ := hLS 1 one_pos
-    set s₀ := min δ 1 / 2 with hs₀
-    have hs₀0 : 0 < s₀ := by positivity
-    have hs₀δ : s₀ < δ := by
-      have := min_le_left δ 1; rw [hs₀]; linarith
-    set y₀ : ℝ² := EuclideanSpace.single 0 s₀ with hy₀
-    have hy₀n : ‖y₀‖ = s₀ := by simp [hy₀, hs₀0.le]
-    set ψ₀ := expNegInvGlue (s₀ ^ 2) with hψ₀
-    have hψ₀0 : 0 < ψ₀ := expNegInvGlue.pos_of_pos (by positivity)
-    have hgrow : ∀ k : ℕ, (1 + ψ₀) ^ k * s₀ ≤ ‖(flatNS μ 1)^[k] y₀‖ := by
-      intro k
-      induction k with
-      | zero => simp [hy₀n]
-      | succ k ih =>
-        rw [Function.iterate_succ_apply', norm_flatNS hμ (by norm_num)]
-        set z := (flatNS μ 1)^[k] y₀
-        have hz : s₀ ≤ ‖z‖ := le_trans (le_mul_of_one_le_left hs₀0.le
-          (one_le_pow₀ (by linarith))) ih
-        have hψ : ψ₀ ≤ expNegInvGlue (‖z‖ ^ 2) :=
-          expNegInvGlue.monotone (pow_le_pow_left₀ hs₀0.le hz 2)
-        calc (1 + ψ₀) ^ (k + 1) * s₀ = (1 + ψ₀) * ((1 + ψ₀) ^ k * s₀) := by ring
-          _ ≤ (1 + ψ₀) * ‖z‖ := by gcongr
-          _ ≤ (1 + 1 * expNegInvGlue (‖z‖ ^ 2)) * ‖z‖ := by
-              gcongr; linarith
-    obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (1 / s₀) (by linarith : (1 : ℝ) < 1 + ψ₀)
-    have h1 := hb y₀ (by rw [sub_zero, hy₀n]; exact hs₀δ) k
-    rw [sub_zero] at h1
-    have h2 := hgrow k
-    rw [div_lt_iff₀ hs₀0] at hk
-    linarith
+    Map.localAsymptoticStable_of_norm_eq_flat fun y => ?_,
+    Map.unstable_of_norm_eq_flat two_pos fun y => ?_⟩
+  · rw [norm_flatNS hμ (by norm_num)]; ring
+  · rw [norm_flatNS hμ (by norm_num)]; ring
 
 end Verdict
 

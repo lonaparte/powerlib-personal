@@ -1,4 +1,5 @@
 import theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel
+import theorem.NormalForm.ProjectionCombination
 
 noncomputable section
 namespace powerlib.GFM.Line
@@ -879,40 +880,6 @@ def zkSC (A D K N S W O j : ℂ) : Fin 4 → ℂ :=
   simp only [Criteria.det_fin_four, zkJ, Fin.isValue, Matrix.of_apply, Matrix.cons_val',
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
       Matrix.tail_cons, Matrix.vecHead, Matrix.empty_val', Matrix.cons_val_fin_one]
-  ring
-
-/-- The combination `Z` of the projection formula. -/
-def zkZ (cr ci dr di y1r y1i y2r y2i y3r y3i b : ℝ) : ℝ :=
-  (b * (dr * y1r - di * y1i) - 2 * (dr * y2r - di * y2i) + b * y3r) * (cr * dr - ci * di) +
-    (b * (dr * y1i + di * y1r) - 2 * (dr * y2i + di * y2r) + b * y3i) * (cr * di + ci * dr)
-
-/-- The real part of the combination of the projection formula. -/
-@[tmio M, powerlib_domain] theorem zk_re (cr ci dr di y1r y1i y2r y2i y3r y3i b : ℝ)
-    (hb : b ≠ 0) (hc : cr ^ 2 + ci ^ 2 ≠ 0) (hd : dr ^ 2 + di ^ 2 ≠ 0) :
-    (((cr : ℂ) + ci * I)⁻¹ * ((y1r : ℂ) + y1i * I) -
-        2 * ((b : ℂ)⁻¹ * (((cr : ℂ) + ci * I)⁻¹ * ((y2r : ℂ) + y2i * I))) +
-        ((dr : ℂ) + di * I)⁻¹ * (((cr : ℂ) + ci * I)⁻¹ * ((y3r : ℂ) + y3i * I))).re =
-      zkZ cr ci dr di y1r y1i y2r y2i y3r y3i b /
-        (b * ((cr ^ 2 + ci ^ 2) * (dr ^ 2 + di ^ 2))) := by
-  unfold zkZ
-  simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.inv_re, Complex.inv_im,
-      Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-      Complex.I_im, Complex.normSq_apply, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul,
-      sub_zero, zero_add, add_zero, mul_one, neg_zero, zero_div]
-  have hc' : cr * cr + ci * ci ≠ 0 := by rw [← sq, ← sq]; exact hc
-  have hd' : dr * dr + di * di ≠ 0 := by rw [← sq, ← sq]; exact hd
-  have hb' : b * b + 0 * 0 ≠ 0 := by simpa using mul_ne_zero hb hb
-  field_simp
-  ring
-
-/-- `Z` is linear in the pairings: the split by the degree in `ν`. -/
-@[tmio M, powerlib_domain] theorem zkZ_split
-    (cr ci dr di y1r y1i u0 u1 u2 v0 v1 v2 x0 x1 x2 z0 z1 z2 ν b : ℝ) :
-    zkZ cr ci dr di y1r y1i (u0 + ν * u1 + ν ^ 2 * u2) (v0 + ν * v1 + ν ^ 2 * v2)
-        (x0 + ν * x1 + ν ^ 2 * x2) (z0 + ν * z1 + ν ^ 2 * z2) b =
-      zkZ cr ci dr di y1r y1i u0 v0 x0 z0 b + ν * zkZ cr ci dr di 0 0 u1 v1 x1 z1 b +
-        ν ^ 2 * zkZ cr ci dr di 0 0 u2 v2 x2 z2 b := by
-  unfold zkZ
   ring
 
 end VSM

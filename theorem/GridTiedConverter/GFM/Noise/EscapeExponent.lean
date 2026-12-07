@@ -56,20 +56,20 @@ Results.
   control `(P_f − P(δ))/σ_P` costs `O(1/ω_c)`, and an exact arrival at the saddle by an angle
   endBump `δ_u + l t²(1 − t)²` whose amplitude is fixed by the intermediate value theorem (possible
   once `ω_c² e^{−ω_c}` is small).
-* `Params.setPointQP_le_sub` (for every `ω_c ≥ Params.escThreshold`:
-  `V₃ ≤ 2D ΔU/σ_P² − escGain/(2σ_P² ω_c)`) and `Params.setPointQP_lt_swingQP` (`V₃ < V₂ =
-  Params.swingQP` there), with the explicit constants `escBarrier` (`ΔU`), `escBandAngle`,
-  `escBandGap` (`f₀ = A sin θ_a − (P_ref − c₀)`, `θ_a = (arcsin s + π/2)/2`), `escSpeed`,
-  `escGain`, `escThreshold`. Construction: the same three two-state pieces (`relax_uphill`
-  with an `ω_c`-dependent truncation) followed by the filter, whose lag `e = P_f − P(δ)` is used
-  rather than suppressed: `2σ_P² S₃ ≤ ∫w² − (2/ω_c)∫w ġ + O(1/ω_c²)`
-  (`Dynamics.lagFilter_tracking`, `w = σ_P u`, `g = P(δ(t))`); on the uphill piece `w = 2Dω`,
-  and the energy identity gives the gain `(2D/ω_c)(M ∫ ω̇² − G(ψ(0)))`;
-  `∫ ω̇² ≥ v⁴/(4 N_max)` uniformly in the truncation (`up_speed`: the angle crosses the band
-  `[θ_a, π − θ_a]` on which `P − P_ref ≥ f₀`, so the speed reaches `v = escSpeed`;
-  `Dynamics.sq_le_of_zero_end` at the rest end). A unit rest at the saddle and the exact arrival
-  (`setPointQP_saddle_fix` with `Λ = 1/ω_c²`) close the pair; the exponential smallness is
-  `e^ω ≥ ω⁵/120`.
+* `Params.setPointQP_lt_swingQP_of_le` (any upper bound of `V₃` strictly below `2D ΔU/σ_P²` gives
+  `V₃ < V₂ = Params.swingQP`); `Params.setPointQP_le_sub` (for every `ω_c ≥ Params.escThreshold`:
+  `V₃ ≤ 2D ΔU/σ_P² − escGain/(2σ_P² ω_c)`) and `Params.setPointQP_lt_swingQP` (`V₃ < V₂` there),
+  with the explicit constants `escBarrier` (`ΔU`), `escBandAngle`, `escBandGap`
+  (`f₀ = A sin θ_a − (P_ref − c₀)`, `θ_a = (arcsin s + π/2)/2`), `escSpeed`, `escGain`,
+  `escThreshold`. Construction: the same three two-state pieces (`relax_uphill` with an
+  `ω_c`-dependent truncation) followed by the filter, whose lag `e = P_f − P(δ)` is used rather than
+  suppressed: `2σ_P² S₃ ≤ ∫w² − (2/ω_c)∫w ġ + O(1/ω_c²)` (`Dynamics.lagFilter_tracking`,
+  `w = σ_P u`, `g = P(δ(t))`); on the uphill piece `w = 2Dω`, and the energy identity gives the gain
+  `(2D/ω_c)(M ∫ ω̇² − G(ψ(0)))`; `∫ ω̇² ≥ v⁴/(4 N_max)` uniformly in the truncation (`up_speed`: the
+  angle crosses the band `[θ_a, π − θ_a]` on which `P − P_ref ≥ f₀`, so the speed reaches
+  `v = escSpeed`; `Dynamics.sq_le_of_zero_end` at the rest end). A unit rest at the saddle and the
+  exact arrival (`setPointQP_saddle_fix` with `Λ = 1/ω_c²`) close the pair; the exponential
+  smallness is `e^ω ≥ ω⁵/120`.
 * `Params.setPointQP_lt_swingQP_slow` (`V₃ < V₂` for `ω_c τ₁ ≤ 1` and
   `8A²ω_c² t_max³ ≤ D ΔU`, `T = escSlowTime`, `τ₁ = escSlowDwell`, `t_max = escSlowSpan`):
   the filter nearly frozen, a five-piece pair — rest-to-rest transits of duration `T` from `δ_s`
@@ -90,8 +90,9 @@ Results.
   (`theorem/GridTiedConverter/GFM/Noise/UphillAction.lean`, action
   `(2D/σ_P²)(ΔF − (M/ω_c)∫ω̇²)`) found by shooting on the time-reversed field, using the
   reflection symmetry about the saddle (`P_ref = c₀`), resp. a wedge around the filter-rest set
-  `P_f = P(δ)` whose walls are strict exits for a fast filter. `Params.escBarrier_pos`,
-  `Params.escBandGap_pos` (the barrier and the band gap are positive).
+  `P_f = P(δ)` whose walls are strict exits for a fast filter. `Params.escBandGap_pos` (the band
+  gap is positive; the barrier `Params.escBarrier` and `Params.escBarrier_pos` are in
+  `theorem/GridTiedConverter/GFM/Noise/FilterQuasiPotential.lean`).
 * Not formalized: `V₃ < V₂` for `c₀ < P_ref < c₀ + A` and
   `min(1/τ₁, √(DΔU/(8A² t_max³))) < ω_c` with `(M ω_c + D) ω_c < 12 A`. The pairs of this module
   carry crude error terms there; the strict-exit estimate of the wedge of
@@ -2541,12 +2542,6 @@ three-state pair (`glue_track`, `uphill_facts` + `uphill_track`, `glue_track`,
 
 /-! ### Explicit constants of the first-order deficit -/
 
-/-- The barrier `ΔU = U(π − arcsin s) − U(arcsin s)` of the well (`s = (P_ref − c₀)/A`,
-`U = Params.potential` of the shifted angle). -/
-def escBarrier : ℝ :=
-  p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-    p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))
-
 /-- The band angle `θ_a = (arcsin s + π/2)/2`; on `[θ_a, π − θ_a]`, `P − P_ref ≥ escBandGap`. -/
 def escBandAngle : ℝ := (Real.arcsin ((p.Pref - p.c0) / p.A) + π / 2) / 2
 
@@ -2580,16 +2575,6 @@ def escThreshold : ℝ :=
   constructor
   · show Real.arcsin ((p.Pref - p.c0) / p.A) + p.α - p.α = _; ring
   · show π - Real.arcsin ((p.Pref - p.c0) / p.A) + p.α - p.α = _; ring
-
-/-- The barrier is positive: `ΔU = U(π − arcsin s) − U(arcsin s) > 0` for
-`c₀ ≤ P_ref < c₀ + A`. -/
-@[tmio M, powerlib_domain] theorem escBarrier_pos (h0 : p.c0 ≤ p.Pref)
-    (h1 : p.Pref < p.c0 + p.A) : 0 < p.escBarrier := by
-  have habs : |p.Pref - p.c0| < p.A := abs_lt.2 ⟨by linarith [p.A_pos], by linarith⟩
-  obtain ⟨-, -, hgap, -⟩ := p.rest_facts habs
-  obtain ⟨e1, e2⟩ := p.esc_angles
-  rw [e1, e2] at hgap
-  simp only [escBarrier]; linarith
 
 /-- The power gap on the band is positive: `f₀ = A sin θ_a − (P_ref − c₀) > 0` for
 `c₀ ≤ P_ref < c₀ + A` (`arcsin s < θ_a ≤ π/2`). -/
@@ -2752,10 +2737,38 @@ uniformly (`escSpeed`, from the gap `escBandGap` of `P − P_ref` on the angle b
   rw [hval, hs, hu, hes, heu]
   exact h
 
+/-- **`V₃ < V₂` from a bound below the two-state exponent** (`D > 0`, `c₀ ≤ P_ref < c₀ + A`,
+`σ_P ≠ 0`, any `ω_c > 0`): if the three-state escape exponent (stable equilibrium to saddle,
+set-point noise) is at most `S < 2D (U(δ_u − α) − U(δ_s − α))/σ_P²`, it is strictly below the
+two-state one `V₂ = Params.swingQP σ_P (δ_s, 0) (δ_u, 0)` (`swingQP_saddle_eq`). -/
+@[tmio M, powerlib_domain] theorem setPointQP_lt_swingQP_of_le {σP : ℝ} (hσ : σP ≠ 0)
+    (hD : 0 < p.D) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {δs δu : ℝ}
+    (hδs : δs = Real.arcsin ((p.Pref - p.c0) / p.A) + p.α)
+    (hδu : δu = π - Real.arcsin ((p.Pref - p.c0) / p.A) + p.α) (ωc : ℝ) (hω : 0 < ωc) {S : ℝ}
+    (hS : S < 2 * p.D * (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2)
+    (h : (⟨p, ωc, hω⟩ : Params3).setPointQP σP ![δs, 0, p.c0 + p.A * Real.sin (δs - p.α)]
+        ![δu, 0, p.c0 + p.A * Real.sin (δu - p.α)] ≤ ENNReal.ofReal S) :
+    (⟨p, ωc, hω⟩ : Params3).setPointQP σP ![δs, 0, p.c0 + p.A * Real.sin (δs - p.α)]
+        ![δu, 0, p.c0 + p.A * Real.sin (δu - p.α)] < p.swingQP σP ![δs, 0] ![δu, 0] := by
+  have hV : p.swingQP σP ![δs, 0] ![δu, 0] =
+      ENNReal.ofReal (2 * p.D * (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2) := by
+    have := p.swingQP_saddle_eq hσ hD h0 h1
+    rw [hδs, hδu]
+    simpa only [add_sub_cancel_right] using this
+  rw [hV]
+  refine h.trans_lt (ENNReal.ofReal_lt_ofReal_iff'.mpr ⟨hS, ?_⟩)
+  have hpot : p.potential (δu - p.α) - p.potential (δs - p.α) = p.escBarrier := by
+    rw [hδs, hδu]; simp only [add_sub_cancel_right, escBarrier]
+  rw [hpot]
+  have := p.escBarrier_pos h0 h1
+  have : 0 < σP ^ 2 := by positivity
+  positivity
+
 /-- **`V₃ < V₂` for every bandwidth above an explicit threshold** (`D > 0`,
 `c₀ ≤ P_ref < c₀ + A`, `σ_P ≠ 0`): for every `ω_c ≥ escThreshold` the three-state escape
 exponent (stable equilibrium to saddle, set-point noise) is strictly below the two-state one,
-`V₃ < V₂ = Params.swingQP σ_P (δ_s, 0) (δ_u, 0)` (`setPointQP_le_sub`, `swingQP_saddle_eq`). -/
+`V₃ < V₂ = Params.swingQP σ_P (δ_s, 0) (δ_u, 0)` (`setPointQP_le_sub`,
+`setPointQP_lt_swingQP_of_le`). -/
 @[tmio M, powerlib_domain] theorem setPointQP_lt_swingQP {σP : ℝ} (hσ : σP ≠ 0) (hD : 0 < p.D)
     (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {δs δu : ℝ}
     (hδs : δs = Real.arcsin ((p.Pref - p.c0) / p.A) + p.α)
@@ -2763,25 +2776,11 @@ exponent (stable equilibrium to saddle, set-point noise) is strictly below the t
     (hωT : p.escThreshold ≤ ωc) :
     (⟨p, ωc, hω⟩ : Params3).setPointQP σP ![δs, 0, p.c0 + p.A * Real.sin (δs - p.α)]
         ![δu, 0, p.c0 + p.A * Real.sin (δu - p.α)] < p.swingQP σP ![δs, 0] ![δu, 0] := by
-  have habs : |p.Pref - p.c0| < p.A := abs_lt.2 ⟨by linarith [p.A_pos], by linarith⟩
-  obtain ⟨-, -, hgap, -⟩ := p.rest_facts habs
-  have h := p.setPointQP_le_sub hσ hD h0 h1 hδs hδu ωc hω hωT
-  have hV : p.swingQP σP ![δs, 0] ![δu, 0] =
-      ENNReal.ofReal (2 * p.D * (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2) := by
-    have := p.swingQP_saddle_eq hσ hD h0 h1
-    rw [hδs, hδu]
-    simpa only [add_sub_cancel_right] using this
-  rw [hV]
-  have hg : 0 < p.escGain := p.escGain_pos hD h0 h1
-  refine h.trans_lt (ENNReal.ofReal_lt_ofReal_iff'.mpr ⟨?_, ?_⟩)
-  · have : 0 < p.escGain / (2 * σP ^ 2) / ωc := by positivity
-    linarith
-  · have hs : δs = p.swingModel.deltaS := hδs
-    have hu : δu = p.swingModel.deltaU := hδu
-    rw [hs, hu]
-    have : 0 < σP ^ 2 := by positivity
-    have := sub_pos.mpr hgap
+  have hg : 0 < p.escGain / (2 * σP ^ 2) / ωc := by
+    have := p.escGain_pos hD h0 h1
     positivity
+  exact p.setPointQP_lt_swingQP_of_le hσ hD h0 h1 hδs hδu ωc hω (sub_lt_self _ hg)
+    (p.setPointQP_le_sub hσ hD h0 h1 hδs hδu ωc hω hωT)
 
 
 /-! ## A slow filter: transits and dwells with an exact arrival -/
@@ -3522,16 +3521,14 @@ the value `Z_r` from which the last transit ends exactly at `P_f = P_ref`. -/
   have habs : |p.Pref - p.c0| < p.A := abs_lt.2 ⟨by linarith [p.A_pos], by linarith⟩
   obtain ⟨hes, heu, -, -⟩ := p.rest_facts habs
   obtain ⟨S, hS, hV⟩ := p.slow_core hσ hD h0 h1 hω hω1 hω2
-  have hV2 : p.swingQP σP ![δs, 0] ![δu, 0] =
-      ENNReal.ofReal (2 * p.D / σP ^ 2 * p.escBarrier) := by
-    have := p.swingQP_saddle_eq hσ hD h0 h1
-    rw [hδs, hδu, this]
-    congr 1; simp only [escBarrier]; ring
-  rw [hV2, hs, hu, hes, heu]
-  refine hV.trans_lt (ENNReal.ofReal_lt_ofReal_iff'.mpr ⟨hS, ?_⟩)
-  have := p.escBarrier_pos h0 h1
-  have : 0 < σP ^ 2 := by positivity
-  positivity
+  refine p.setPointQP_lt_swingQP_of_le hσ hD h0 h1 hδs hδu ωc hω (S := S) ?_ ?_
+  · have hpot : p.potential (δu - p.α) - p.potential (δs - p.α) = p.escBarrier := by
+      rw [hδs, hδu]; simp only [add_sub_cancel_right, escBarrier]
+    rw [hpot]
+    convert hS using 1
+    ring
+  · rw [hs, hu, hes, heu]
+    exact hV
 
 end Params
 

@@ -45,10 +45,11 @@ matrix, whose determinant is `D = L₁L₂ − M²`.
 
 Results.
 * Flux coordinates: `im_flux_mul_conj` (`Im(ψ₁ψ̄₂) = (L₁L₂ − M²) Im(i₁ī₂)`, any currents),
-  `current₁_eq_fluxes` (`i₁ = (L₂ψ₁ − Mψ₂)/D` for `D ≠ 0`), `current₂_eq_fluxes`
-  (`i₂ = (L₁ψ₂ − Mψ₁)/D`), `exists_currents_of_fluxes` (for `D ≠ 0` every pair of fluxes has
-  currents), `exists_driven_of_fluxes` (lossless resonant link, `D ≠ 0`: every pair of fluxes is
-  an operating point), `power_eq_im_flux` (`Re(V₁Ī₁) = (ωM/D) Im(ψ₁ψ̄₂)`).
+  `exists_currents_of_fluxes` (for `D ≠ 0` every pair of fluxes has the currents
+  `i₁ = (L₂ψ₁ − Mψ₂)/D`, `i₂ = (L₁ψ₂ − Mψ₁)/D`; the currents in terms of the fluxes are
+  `Passive.Coupled.current₁_eq`, `Passive.Coupled.current₂_eq`), `exists_driven_of_fluxes`
+  (lossless resonant link, `D ≠ 0`: every pair of fluxes is an operating point),
+  `power_eq_im_flux` (`Re(V₁Ī₁) = (ωM/D) Im(ψ₁ψ̄₂)`).
 * Bridges: `norm_voltage₁_le_iff` (`‖V₁‖ ≤ ρ₁ ↔ ‖I₂‖ ≤ ρ₁/|ωM|`), `norm_voltage₂_le_iff`
   (`‖V₂‖ ≤ ρ₂ ↔ ‖I₁‖ ≤ ρ₂/|ωM|`), for one operating point of the lossless resonant link.
 * Flux limits alone: `power_le_flux` (`normSq ψ_k ≤ Ψ_k²`, `Ψ_k ≥ 0`, `D > 0`:
@@ -79,28 +80,6 @@ variable {w : Passive.Coupled} {ω : ℝ} {V₁ V₂ I₁ I₂ : ℂ}
   simp only [Passive.Coupled.flux₁, Passive.Coupled.flux₂, Complex.mul_im, Complex.mul_re,
     Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re,
     Complex.conj_im]
-  ring
-
-/-- The primary current in flux coordinates: `i₁ = (L₂ψ₁ − Mψ₂)/(L₁L₂ − M²)`. -/
-@[tmio M, powerlib_domain] theorem current₁_eq_fluxes
-    (hD : w.primary.L * w.secondary.L - w.M ^ 2 ≠ 0) (i₁ i₂ : ℂ) :
-    i₁ = (w.secondary.L * w.flux₁ i₁ i₂ - w.M * w.flux₂ i₁ i₂) /
-      ((w.primary.L * w.secondary.L - w.M ^ 2 : ℝ) : ℂ) := by
-  have hD' : ((w.primary.L * w.secondary.L - w.M ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hD
-  rw [eq_div_iff hD']
-  simp only [Passive.Coupled.flux₁, Passive.Coupled.flux₂]
-  push_cast
-  ring
-
-/-- The secondary current in flux coordinates: `i₂ = (L₁ψ₂ − Mψ₁)/(L₁L₂ − M²)`. -/
-@[tmio M, powerlib_domain] theorem current₂_eq_fluxes
-    (hD : w.primary.L * w.secondary.L - w.M ^ 2 ≠ 0) (i₁ i₂ : ℂ) :
-    i₂ = (w.primary.L * w.flux₂ i₁ i₂ - w.M * w.flux₁ i₁ i₂) /
-      ((w.primary.L * w.secondary.L - w.M ^ 2 : ℝ) : ℂ) := by
-  have hD' : ((w.primary.L * w.secondary.L - w.M ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hD
-  rw [eq_div_iff hD']
-  simp only [Passive.Coupled.flux₁, Passive.Coupled.flux₂]
-  push_cast
   ring
 
 /-- For `L₁L₂ − M² ≠ 0` every pair of fluxes `(ψ₁, ψ₂)` is produced by some currents. -/

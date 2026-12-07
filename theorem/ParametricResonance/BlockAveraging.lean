@@ -45,16 +45,17 @@ Results.
   `Sⁿ = Eⁿ + O(ε)`), `odd_block_identity`, `Linear.mulVec_pow_of_eigen`, `Matrix.map_pow`;
   `block_stable_spec`, `block_unstable_spec` — the conclusions of `block_stable` and
   `block_unstable` under `ρ(E) < 1`; `spectralRadius_lt_one_of_norm` — the earlier norm
-  condition is a special case.
+  condition is a special case; `mem_spectrum_of_det`, `det_eq_zero_of_mem_spectrum` — the real
+  roots of `det(νI − Φ)` are the real eigenvalues of the complexified matrix.
 * `block_stable` — eigenvalues of such block matrices with `M_slow` Hurwitz lie inside the unit
   circle (`stable_part_le`, `pseudo_eig`, `det_norm_le`, `quad_lower`, `entry_smul_one_add_le`,
   `norm_eps_mul_sub_one_lt`, `Averaging.det_smul_one_add`, `LTI.norm_map_algebraMap`).
 * `block_unstable` — with `det M_slow < 0` there is a real eigenvalue below `−1` (Schur
   complement `schur_estimate`, `opNorm_le_of_mulVec`, `inv_norm_le`, `Averaging.det_add_sub_le`,
   intermediate values `exists_zero_of_mul_neg`, `continuous_det_sub`, `det_sub_same_sign`).
-* `commPart`, `rot_conj`, `integral_rot_conj` — `R(−θ) B R(θ) = C + cos 2θ N + sin 2θ NJ`; over one
-  period only the commuting part `C = a I + b J` survives; `shiftRe`, `shiftIm` (`shiftRe_zero`,
-  `shiftIm_zero`).
+* `projJ`, `rot_conj`, `integral_rot_conj` — `R(−θ) B R(θ) = C + cos 2θ N + sin 2θ NJ`; over one
+  period only the commuting part `C = projJ B = a I + b J` survives; `shiftRe`, `shiftIm`
+  (`shiftRe_zero`, `shiftIm_zero`).
 * Frame: `Ψ(t) = diag(R(ωt/2), e^{tA_s})` (`Psi`, `PsiInv`, `expS_mul_neg`, `psi_mul_inv`,
   `psi_period` (`Ψ(2π/ω) = diag(−I, e^{TA_s})`), `fromBlocks_neg_one_mul`,
   `hasDerivAt_expS`, `expS_comm`, `blkDiag`, `hasDerivAt_psi`) turns the system into the standard
@@ -69,7 +70,9 @@ Results.
   maps the monodromy to `diag(−I, E)` times its own, the monodromy is `[[P, Q], [R, S]]` with
   `P = −(I + εT F̄₁₁) + O(ε²)`, `Q, R = O(ε)`, `S = E + O(ε)` (`Averaging.monodromy_expansion_pert`,
   `norm_submatrix_le`, `norm_toBlocks_le`); `monodromy_blocks` — the instance for `fullN`,
-  `E = e^{TA_s}`.
+  `E = e^{TA_s}`; `monodromy_fullB_frame` — without remainder the monodromy of
+  `fullN s d ω A_s A₁ B 0 ε` is exactly `diag(−I, e^{TA_s})` times that of `ż = εF_z(t) z`, in
+  blocks.
 * `averagingN_stable`, `averagingN_unstable` — `s − a > 0`, `|g/2|² < (s − a)² + (d − b)²` give
   all Floquet multipliers inside the unit circle; `(s − a)² + (d − b)² < |g/2|²` gives Floquet
   instability, for every `O(ε²)` remainder; in the unscaled variables
@@ -435,15 +438,14 @@ unit circle for all small `ε > 0`. -/
     (M : Matrix n n ℝ) : Continuous fun μ : ℝ => (μ • (1 : Matrix n n ℝ) - M).det :=
   ((continuous_id.smul continuous_const).sub continuous_const).matrix_det
 
-/-- `det(μI − S)` has a constant sign on an interval of `μ ≤ −1` when `‖S‖ < 1`. -/
-@[tmio T, powerlib_foundation] theorem det_sub_same_sign {S : Matrix Y Y ℝ} {δ x y : ℝ} (hδ : 0 < δ)
-    (hS : ‖S‖ + δ ≤ 1) (hxy : x ≤ y) (hy : y ≤ -1) :
+/-- `det(μ I − S) ≠ 0` on an interval of `μ` gives a constant sign there (intermediate values,
+`exists_zero_of_mul_neg`). -/
+@[tmio T, powerlib_foundation] theorem det_sub_same_sign {S : Matrix Y Y ℝ} {x y : ℝ} (hxy : x ≤ y)
+    (hne : ∀ z ∈ Icc x y, (z • (1 : Matrix Y Y ℝ) - S).det ≠ 0) :
     0 < (x • (1 : Matrix Y Y ℝ) - S).det * (y • (1 : Matrix Y Y ℝ) - S).det := by
-  have hne : ∀ z : ℝ, z ≤ -1 → (z • (1 : Matrix Y Y ℝ) - S).det ≠ 0 := fun z hz =>
-    (inv_norm_le (S := S) (μ := z) hδ (by rw [abs_of_neg (by linarith)]; linarith)).1.ne_zero
-  rcases lt_or_gt_of_ne (mul_ne_zero (hne x (hxy.trans hy)) (hne y hy)) with h | h
+  rcases lt_or_gt_of_ne (mul_ne_zero (hne x ⟨le_rfl, hxy⟩) (hne y ⟨hxy, le_rfl⟩)) with h | h
   · obtain ⟨z, hz, hz0⟩ := exists_zero_of_mul_neg hxy (continuous_det_sub S).continuousOn h
-    exact absurd hz0 (hne z (hz.2.trans hy))
+    exact absurd hz0 (hne z hz)
   · exact h
 
 /-- The Schur complement of `μ I − [[P, Q], [R, S]]` at `μ = −1 − εa`: the determinant is
@@ -627,8 +629,10 @@ set_option maxHeartbeats 1000000 in
     have := (abs_le.mp (hd2b.trans herr.le)).1; linarith
   have hμ12 : -1 - ε * a2 ≤ -1 - ε * a1 := by
     have := mul_le_mul_of_nonneg_left ha12 hε.le; linarith only [this]
-  have hsign := det_sub_same_sign (S := S) hδpos hSδ hμ12
-    (by have := mul_pos hε ha1pos; linarith only [this])
+  have hy1 : -1 - ε * a1 ≤ -1 := by have := mul_pos hε ha1pos; linarith only [this]
+  have hsign := det_sub_same_sign (S := S) hμ12 fun z hz =>
+    (inv_norm_le (S := S) (μ := z) hδpos
+      (by rw [abs_of_neg (by linarith [hz.2])]; linarith [hz.2])).1.ne_zero
   set f := fun μ : ℝ => (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - fromBlocks P Q R S).det
     with hf
   have hneg : f (-1 - ε * a2) * f (-1 - ε * a1) < 0 := by
@@ -898,6 +902,31 @@ power. -/
   rw [norm_pow] at this
   exact (pow_lt_one_iff_of_nonneg (norm_nonneg _) (by omega)).1 this
 
+/-- A real root `ν` of `det(νI − Φ)` is an eigenvalue of the complexified matrix. -/
+@[tmio T, powerlib_foundation] theorem mem_spectrum_of_det {W : Type*} [Fintype W]
+    [DecidableEq W] {Φ : Matrix W W ℝ} {ν : ℝ} (h : (ν • (1 : Matrix W W ℝ) - Φ).det = 0) :
+    (ν : ℂ) ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)) := by
+  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det]
+  have hmap : (ν : ℂ) • (1 : Matrix W W ℂ) - Φ.map (algebraMap ℝ ℂ) =
+      (ν • (1 : Matrix W W ℝ) - Φ).map (algebraMap ℝ ℂ) := by
+    ext i j
+    simp [Matrix.one_apply]
+    split_ifs <;> simp
+  rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h, map_zero]
+  exact not_isUnit_zero
+
+/-- Conversely, a real eigenvalue `ν` of the complexified matrix is a root of `det(νI − Φ)`. -/
+@[tmio T, powerlib_foundation] theorem det_eq_zero_of_mem_spectrum {W : Type*} [Fintype W]
+    [DecidableEq W] {Φ : Matrix W W ℝ} {ν : ℝ} (h : (ν : ℂ) ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ))) :
+    (ν • (1 : Matrix W W ℝ) - Φ).det = 0 := by
+  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map, Polynomial.IsRoot,
+    Polynomial.eval_map] at h
+  have h2 : Polynomial.eval₂ (algebraMap ℝ ℂ) (algebraMap ℝ ℂ ν) Φ.charpoly = 0 := by
+    simpa using h
+  rw [Polynomial.eval₂_at_apply] at h2
+  have h3 : Φ.charpoly.eval ν = 0 := (algebraMap ℝ ℂ).injective (by rw [h2, map_zero])
+  rwa [Matrix.eval_charpoly, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal] at h3
+
 /-- `block_unstable` with the spectral condition on the stable block: some eigenvalue lies
 strictly outside the unit circle. -/
 @[tmio T, powerlib_foundation] theorem block_unstable_spec {T : ℝ} (hT : 0 < T)
@@ -922,15 +951,7 @@ strictly outside the unit circle. -/
     rw [this]; exact (norm_add_le _ _).trans (by linarith)
   obtain ⟨ν, hν, hdetν⟩ := hε _ _ _ _ hP' h12 h21 hS'
   rw [fromBlocks_toBlocks] at hdetν
-  have hmem : (ν : ℂ) ∈ spectrum ℂ (Mk.map (algebraMap ℝ ℂ)) := by
-    rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det]
-    have hmap : (ν : ℂ) • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) - Mk.map (algebraMap ℝ ℂ) =
-        (ν • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - Mk).map (algebraMap ℝ ℂ) := by
-      ext i j
-      simp [Matrix.one_apply]
-      split_ifs <;> simp
-    rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hdetν, map_zero]
-    exact not_isUnit_zero
+  have hmem : (ν : ℂ) ∈ spectrum ℂ (Mk.map (algebraMap ℝ ℂ)) := mem_spectrum_of_det hdetν
   rw [hMk, Matrix.map_pow, spectrum.map_pow_of_pos _ (by omega)] at hmem
   obtain ⟨ρ, hρmem, hρν⟩ := hmem
   refine ⟨ρ, hρmem, ?_⟩
@@ -942,19 +963,20 @@ strictly outside the unit circle. -/
 
 /-! ### A constant matrix in the rotating frame -/
 
-/-- The rotation-commuting part `a I + b J` of a real `2 × 2` matrix,
-`a = tr B/2`, `b = (B₁₀ − B₀₁)/2`, written as `M_slow(−a, −b, 0)`. -/
-def commPart (B : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  slowFlowMatrix (-((B 0 0 + B 1 1) / 2)) (-((B 1 0 - B 0 1) / 2)) 0
+/-- The part of a real `2 × 2` matrix commuting with the Transform.J turn:
+`P(M) = ((M₀₀ + M₁₁)/2) I + ((M₁₀ − M₀₁)/2) J`. -/
+def projJ (M : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  ((M 0 0 + M 1 1) / 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + ((M 1 0 - M 0 1) / 2) • Transform.J
 
-/-- `R(−θ) B R(θ) = C + cos 2θ N + sin 2θ N J` with `C` the commuting part and `N = B − C`. -/
+/-- `R(−θ) B R(θ) = C + cos 2θ N + sin 2θ N J` with `C = projJ B` the commuting part and
+`N = B − C`. -/
 @[tmio T, powerlib_foundation] theorem rot_conj (B : Matrix (Fin 2) (Fin 2) ℝ) (θ : ℝ) :
-    rot (-θ) * B * rot θ = commPart B + Real.cos (2 * θ) • (B - commPart B) +
-      Real.sin (2 * θ) • ((B - commPart B) * J) := by
+    rot (-θ) * B * rot θ = projJ B + Real.cos (2 * θ) • (B - projJ B) +
+      Real.sin (2 * θ) • ((B - projJ B) * J) := by
   have hsc := Real.cos_sq_add_sin_sq θ
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [rot, J, commPart, slowFlowMatrix, Matrix.mul_apply, Fin.sum_univ_two, vecMul,
+    simp [rot, J, projJ, Matrix.mul_apply, Fin.sum_univ_two, vecMul,
       dotProduct, Real.cos_two_mul, Real.sin_two_mul] <;>
     first
       | linear_combination (B 1 1) * hsc
@@ -962,17 +984,18 @@ def commPart (B : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       | linear_combination (-B 0 1) * hsc
       | linear_combination (B 0 0) * hsc
 
-/-- `∫₀ᵀ R(−ωt/2) B R(ωt/2) dt = T C(B)`, `T = 2π/ω`: only the commuting part survives. -/
+/-- `∫₀ᵀ R(−ωt/2) B R(ωt/2) dt = T P(B)`, `T = 2π/ω`: only the commuting part `projJ B`
+survives. -/
 @[tmio T, powerlib_foundation] theorem integral_rot_conj {ω : ℝ} (hω : 0 < ω)
     (B : Matrix (Fin 2) (Fin 2) ℝ) :
     ∫ t in (0 : ℝ)..(2 * Real.pi / ω), rot (-(ω * t / 2)) * B * rot (ω * t / 2) =
-      (2 * Real.pi / ω) • commPart B := by
+      (2 * Real.pi / ω) • projJ B := by
   have hc1 := TwoToOne.integral_cos_mul_period hω 1 one_ne_zero
   have hs1 := TwoToOne.integral_sin_mul_period hω 1
   simp only [Nat.cast_one, one_mul] at hc1 hs1
   have hfun : (fun t => rot (-(ω * t / 2)) * B * rot (ω * t / 2)) = fun t =>
-      commPart B + Real.cos (ω * t) • (B - commPart B) +
-        Real.sin (ω * t) • ((B - commPart B) * J) := by
+      projJ B + Real.cos (ω * t) • (B - projJ B) +
+        Real.sin (ω * t) • ((B - projJ B) * J) := by
     funext t; rw [rot_conj, show 2 * (ω * t / 2) = ω * t by ring]
   rw [hfun, intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
       (by apply Continuous.intervalIntegrable; fun_prop),
@@ -1289,7 +1312,8 @@ damping and detuning shifted by the first-order eigenvalue shift `a + jb` of `B`
     (hc2.intervalIntegrable _ _), hT, TwoToOne.integral_stdForm s d hω, integral_rot_conj hω,
     ← smul_add, smul_smul, inv_mul_cancel₀ (by positivity), one_smul]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix, commPart, shiftRe, shiftIm] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix, projJ, Transform.J, shiftRe, shiftIm] <;>
+    ring
 
 @[tmio T, powerlib_foundation] theorem norm_average_le {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
     {M T : ℝ} (hT : 0 < T) (hF : ∀ t, ‖F t‖ ≤ M) :
@@ -1430,6 +1454,29 @@ continuous and bounded by `C_R` for `0 < ε ≤ ε₁`. -/
     (average_toBlocks₁₁ s d hω As A B) (expS As T) fun ε hε hεε1 => ?_
   simp only [Periodic.monodromy, zero_add]
   rw [transition_fullN s d ω hT.le As A B Rm ε (hRc ε hε hεε1), hpsiT]
+
+/-- **The monodromy of a first-order-shifted core in its frame**:
+`Φ = diag(−I, e^{TA_s}) Φ_z(T)`, `Φ_z` the transition matrix of `ż = ε F_z(t) z` with the clamped
+standard form `Fzc` (`T = 2π/ω`). -/
+@[tmio T, powerlib_foundation] theorem monodromy_fullB_frame (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) :
+    Periodic.monodromy (fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0 =
+      fromBlocks (-(Periodic.monodromy (fun t => ε • Fzc s d ω (2 * Real.pi / ω)
+          As A B t) (2 * Real.pi / ω) 0).toBlocks₁₁)
+        (-(Periodic.monodromy (fun t => ε • Fzc s d ω (2 * Real.pi / ω) As A B t)
+          (2 * Real.pi / ω) 0).toBlocks₁₂)
+        (expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t => ε •
+          Fzc s d ω (2 * Real.pi / ω) As A B t) (2 * Real.pi / ω) 0).toBlocks₂₁)
+        (expS As (2 * Real.pi / ω) * (Periodic.monodromy (fun t => ε •
+          Fzc s d ω (2 * Real.pi / ω) As A B t) (2 * Real.pi / ω)
+          0).toBlocks₂₂) := by
+  have hT : 0 < 2 * Real.pi / ω := by positivity
+  rw [Periodic.monodromy, zero_add, transition_fullN s d ω hT.le As A B 0 ε
+      continuous_const]
+  simp only [Gzc_zero, smul_zero, add_zero]
+  rw [psi_period hω.ne' _, fromBlocks_neg_one_mul,
+      Periodic.monodromy, zero_add]
 
 /-! ### First-order averaging for `n` states -/
 

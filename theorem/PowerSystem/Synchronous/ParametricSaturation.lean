@@ -37,8 +37,8 @@ Model boundary.
   truncated amplitude equation (the averaged level L2 with a cubic nonlinearity); that each
   nondegenerate locked state is a genuine `2π/ν`-periodic solution of the swing model, stable or
   unstable as its averaged Jacobian, is
-  `theorem/PowerSystem/Synchronous/SubharmonicOrbit.lean` (`subharmonic_orbit`,
-  `subharmonic_orbit_stable`, `subharmonic_orbit_unstable`). The averaging
+  `theorem/PowerSystem/Synchronous/SubharmonicOrbit.lean` (`subharmonic_orbit_stable`,
+  `subharmonic_orbit_unstable`; existence and uniqueness: `subharmonic_orbit_unique`). The averaging
   step itself is rigorous for the truncated (Duffing–Mathieu) model on bounded sets and times
   `O(1/ε)` (`DuffingMathieu.averaging_valid`, `DuffingMathieu.oscillator_averaging`, with `ξ`,
   `d` and `ε` small of one order and amplitudes of the order of their square root,

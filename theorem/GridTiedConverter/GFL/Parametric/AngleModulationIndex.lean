@@ -20,9 +20,9 @@ Model boundary.
   solution); the index theorems assume the Hopf conditions of `AngleModulationHopf`.
 * The decay and detuning of the perturbed mode are of order `ε`: `σ_m = −ε Re λ₁` and
   `Δ_m = ε Im λ₁` with `λ₁ = l A₀' r`. This is the distinguished limit in which the source's
-  first-order averaging is exact; there `ε𝒜_m = |g_m|/(2|λ₁|)` for every `ε > 0`
-  (`ForcedOrbit.slow_index_eq`). A fixed decay `σ_m` (independent of `ε`) is outside this module:
-  for it the source's `𝒜_m` is a statement about the averaged model only.
+  first-order averaging is exact; there `ε𝒜_m = |g_m|/(2|λ₁|)` for every `ε > 0`. A fixed
+  decay `σ_m` (independent of `ε`) is outside this module: for it the source's `𝒜_m` is a
+  statement about the averaged model only.
 
 Source: slides "Hidden Instability of Grid-Following Converters Under Small Grid Angle
 Variations" (KTH, 2026-11-27), pp. 19, 24–27.
@@ -36,9 +36,10 @@ Results.
 * `orbit_gfl_index_stable`, `orbit_gfl_index_unstable` — p. 27 as Floquet theorems on the actual
   forced orbit of the grid source `(v̂, θ̂)`: `ε𝒜_m < 1` (with `Re λ₁ < 0`) gives all multipliers
   inside the unit circle and `ε𝒜_m > 1` gives parametric instability, for all small `ε > 0`
-  (`orbit_gfl_grid_stable`, `orbit_gfl_grid_unstable` through the threshold arithmetic
-  `norm_half_sq_lt_iff`, `lt_norm_half_sq_iff`). The rotating frame `q = c e^{jω_pt/2}` preserves
-  the modulus (`Complex.norm_exp_ofReal_mul_I`), hence the growth rates.
+  (`orbit_gfl_chart_stable`, `orbit_gfl_chart_unstable` at the chart `Φ = id`, through the
+  threshold arithmetic `norm_half_sq_lt_iff`, `lt_norm_half_sq_iff`). The rotating frame
+  `q = c e^{jω_pt/2}` preserves the modulus (`Complex.norm_exp_ofReal_mul_I`), hence the growth
+  rates.
 * `delta_ratio_lt_one_iff` — p. 24: the `(3, 1)` angle part of the pump is the smaller one iff
   `|w₃₁| < tan²δ₀ |w_ik|`.
 * `dvc_pll_gains_const` — p. 25: the DVC-to-PLL gains do not depend on the state, so the forced
@@ -177,7 +178,8 @@ for all small `ε > 0`, the forced orbit with all Floquet multipliers inside the
     have := (norm_half_sq_lt_iff zero_le_one (‖l‖ ^ 2) g).2 (by
       rw [one_mul, Real.sqrt_sq (norm_nonneg _)]; rwa [div_lt_one (by positivity)] at h)
     simpa using this
-  exact p.orbit_gfl_grid_stable hsd hΩ hC hki hL hA hB h3 hq v θ A0' hs (key _ _ hl1 hidx)
+  exact p.orbit_gfl_chart_stable hsd hΩ hC hki hL hA hB h3 hq (Φ := id) contDiffAt_id rfl
+    (by rw [fderiv_id]; funext k; simp [ForcedOrbit.linCV]) A0' hs (key _ _ hl1 hidx)
 
 /-- p. 27 as a Floquet theorem, for the grid source `(v̂, θ̂)`: `ε𝒜_m = |g_m|/(2|λ₁|) > 1` gives
 parametric instability of the forced orbit for all small `ε > 0`. -/
@@ -208,7 +210,8 @@ parametric instability of the forced orbit for all small `ε > 0`. -/
     have := (lt_norm_half_sq_iff zero_le_one (sq_nonneg ‖l‖) g).2 (by
       rw [one_mul, Real.sqrt_sq (norm_nonneg _)]; rwa [one_lt_div (by positivity)] at h)
     simpa using this
-  exact p.orbit_gfl_grid_unstable hsd hΩ hC hki hL hA hB h3 hq v θ A0' (key _ _ hl1 hidx)
+  exact p.orbit_gfl_chart_unstable hsd hΩ hC hki hL hA hB h3 hq (Φ := id) contDiffAt_id rfl
+    (by rw [fderiv_id]; funext k; simp [ForcedOrbit.linCV]) A0' (key _ _ hl1 hidx)
 
 /-- Without the PLL–DVC coupling (`Γ = 0`) the first-order angle response is the transfer of the
 frozen PLL block, `z₁⁽¹⁾ = −s²/L_PLL(s)` (`PLLBlock.transfer_pllBlock`): the relative-angle

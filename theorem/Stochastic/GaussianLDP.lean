@@ -238,7 +238,7 @@ instance (d : ℕ) (ε : ℝ) : IsProbabilityMeasure (gaussLaw d ε) := by
       rw [add_div, Real.exp_add, hC, mul_div_cancel_left₀ _ hε.ne', Real.exp_nat_mul,
         Real.exp_log (inv_pos.mpr (Real.sqrt_pos.mpr hδ0))]
     rw [hexp] at hbound
-    refine (mul_log_le_of_le_exp hε hbound).trans ?_
+    refine ((mul_log_le_iff_le_exp hε).2 hbound).trans ?_
     exact_mod_cast (by linarith : -(1 - δ) * a + ε * C ≤ r)
 
 /-- Lower bound at a point: `−|z|²/2 ≤ liminf ε log P_ε(G)` for `z` interior to `G`. -/
@@ -307,7 +307,7 @@ instance (d : ℕ) (ε : ℝ) : IsProbabilityMeasure (gaussLaw d ε) := by
       simp only [hh, hg]
       ring
     rw [hexp] at hprod
-    refine le_trans ?_ (le_mul_log_of_exp_le hε' hprod)
+    refine le_trans ?_ ((le_mul_log_iff_exp_le hε').2 hprod)
     exact_mod_cast (by linarith : r ≤ h ε + g ρ)
 
 /-- **Gaussian large deviations**: `√ε Z` (`Z` standard Gaussian in `ℝᵈ`) satisfies the

@@ -71,11 +71,13 @@ driven two-port `CurrentLimits.Driven` of `theorem/WPT/CurrentLimits.lean`, the 
 `theorem/Passive/Coupled.lean`.
 
 Results.
-* Resonant link: `quadraturePhasor` (the secondary bridge phasor `j v sgn(ωM)`), `inputPower_eq`
+* Resonant link (with the secondary bridge phasor `LossyLimits.quadraturePhasor`, `j v sgn(ωM)`,
+  of `theorem/WPT/LossyLimits.lean`): `inputPower_eq`
   (`Re(V₁ Ī₁) = (R₂‖V₁‖² + ωM Im(V₂ V̄₁))/Δ`), `efficiency_eq` (`−Re(V₂ Ī₂)/Re(V₁ Ī₁) =
   (ωM Im(V₂ V̄₁) − R₁‖V₂‖²)/(R₂‖V₁‖² + ωM Im(V₂ V̄₁))`), `norm_quadraturePhasor`
   (`‖j v sgn(ωM)‖ = |v|`), `mul_im_quadraturePhasor` (`ωM Im(j v sgn(ωM) ū) = |ωM| u v`).
-* Lossless primary: `current₂_of_losslessPrimary` (`I₂ = −j V₁/(ωM)`),
+* Lossless primary (the primary bridge alone sets `I₂ = −j V₁/(ωM)`, the law
+  `Link.secondaryCurrent_of_lossless_primary` of `theorem/WPT/Link.lean`):
   `outputPower_of_losslessPrimary` (`−Re(V₂ Ī₂) = Im(V₂ V̄₁)/(ωM)`),
   `outputPower_le_of_losslessPrimary` (`−Re(V₂ Ī₂) ≤ ρ₁ρ₂/|ωM|`),
   `outputPower_losslessPrimary_optimum` (`V₁ = ρ₁`, `V₂ = j ρ₂ sgn(ωM)` deliver `ρ₁ρ₂/|ωM|`),
@@ -113,10 +115,6 @@ open Complex ComplexConjugate CurrentLimits LossyLimits
 variable (w : Passive.Coupled) (ω : ℝ)
 
 /-! ## The tuned link: input power and quadrature phasors -/
-
-/-- The secondary bridge phasor of magnitude `v` in quadrature with a real primary phasor,
-ahead by `sgn(ωM)·90°`: `V₂ = j v sgn(ωM)`. -/
-def quadraturePhasor (v : ℝ) : ℂ := I * ((v * (ω * w.M / |ω * w.M|) : ℝ) : ℂ)
 
 /-- The input power of the resonant link, `Re(V₁ Ī₁) = (R₂‖V₁‖² + ωM Im(V₂ V̄₁))/Δ`. -/
 @[tmio M, powerlib_domain] theorem inputPower_eq {V₁ V₂ I₁ I₂ : ℂ}
@@ -170,22 +168,6 @@ def quadraturePhasor (v : ℝ) : ℂ := I * ((v * (ω * w.M / |ω * w.M|) : ℝ)
 @[tmio M, powerlib_domain] private theorem determinant_of_losslessPrimary
     (hR₁ : w.primary.R = 0) : determinant w ω = (ω * w.M) ^ 2 := by
   rw [determinant, hR₁, zero_mul, zero_add]
-
-/-- With a lossless primary the primary bridge alone sets the secondary current:
-`I₂ = −j V₁/(ωM)`, whatever the secondary loss and the secondary bridge. -/
-@[tmio M, powerlib_domain] theorem current₂_of_losslessPrimary {V₁ V₂ I₁ I₂ : ℂ}
-    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₁ : w.primary.R = 0) (hm : ω * w.M ≠ 0) (h : Driven w ω V₁ V₂ I₁ I₂) :
-    I₂ = -(I * V₁) / ((ω * w.M : ℝ) : ℂ) := by
-  have hΔ : determinant w ω ≠ 0 := by
-    rw [determinant_of_losslessPrimary w ω hR₁]
-    exact pow_ne_zero 2 hm
-  have hω : (ω : ℂ) ≠ 0 := by exact_mod_cast left_ne_zero_of_mul hm
-  have hM : (w.M : ℂ) ≠ 0 := by exact_mod_cast right_ne_zero_of_mul hm
-  rw [(currents_eq w ω hX₁ hX₂ hΔ h).2, determinant_of_losslessPrimary w ω hR₁, hR₁]
-  push_cast
-  field_simp
-  ring
 
 /-- With a lossless primary the output power is `−Re(V₂ Ī₂) = Im(V₂ V̄₁)/(ωM)`. -/
 @[tmio M, powerlib_domain] theorem outputPower_of_losslessPrimary {V₁ V₂ I₁ I₂ : ℂ}

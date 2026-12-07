@@ -13,11 +13,11 @@ radius `R`. These hypotheses are discharged here.
   explicit escape time `L < (R − |W(0)|)/M` (`norm_lt_of_speed`, `norm_lt_of_escape`), and such
   solutions exist (`exists_averaged_solution`: the clamped field is globally Lipschitz and its
   global solution never meets the clamp before the escape time).
-* The oscillator: the polynomial field read through a clip `[−ρ, ρ]` of the position
+* The oscillator: the polynomial field read through a clamp `[−ρ, ρ]` of the position
   (`cutOsc`) is globally Lipschitz (`lipschitzWith_cutOsc`), so it has a global solution
-  (`DuffingMathieu.exists_global_solution`); for `ρ = 2(R + 1)` the clip is inactive while the
+  (`DuffingMathieu.exists_global_solution`); for `ρ = 2(R + 1)` the clamp is inactive while the
   scaled amplitude is in the disc `2(R + 1)`, so this solution solves the true oscillator with an
-  input that equals `u` there, and the a-priori bound of `ComplexPump.second_order_from` keeps it
+  input that equals `u` there, and the a-priori bound of `QuadraticCubic.second_order_from` keeps it
   in that disc on `[0, L/ε]`. Every solution on `[0, L/ε]` from the same initial state is this
   one (uniqueness for the field clipped at a radius above both, Mathlib's
   `ODE_solution_unique_of_mem_Icc_right`).
@@ -38,9 +38,10 @@ Scope.
 Source: the failure of first-order averaging `FirstOrderFails.first_order_fails` and the bounds
 `FirstOrderFails.norm_ampField_le`, `FirstOrderFails.norm_ampField_sub_le`
 (`theorem/ParametricResonance/FirstOrderAveragingFails.lean`); the a-priori bound of
-second-order averaging `ComplexPump.second_order_from`
-(`theorem/ParametricResonance/ComplexPumpAveraging.lean`); the clamp and the global solutions
-`DuffingMathieu.clampC`, `DuffingMathieu.exists_global_solution`; Mathlib's
+second-order averaging `QuadraticCubic.second_order_from`
+(`theorem/ParametricResonance/QuadraticCubicNormalForm.lean`); the clamps and the global solutions
+`SpecialFunctions.clampSym`, `SpecialFunctions.abs_clampSym_sub_le`, `DuffingMathieu.clampC`,
+`DuffingMathieu.exists_global_solution`; Mathlib's
 `norm_image_sub_le_of_norm_deriv_le_segment'` and `ODE_solution_unique_of_mem_Icc_right`;
 existence on bounded sets by a cut-off (Hale, *Ordinary Differential Equations*, Ch. I;
 Sanders–Verhulst–Murdock, *Averaging Methods in Nonlinear Dynamical Systems*, Ch. 2).
@@ -49,10 +50,9 @@ Results.
 * `norm_lt_of_speed`, `norm_lt_of_escape` — first exit at bounded speed; an averaged solution
   stays in the disc `R` while `|W(0)| + εtM < R`.
 * `exists_averaged_solution` — the cubic amplitude equation has a solution up to the escape time.
-* `clip`, `clip_of_abs_le`, `abs_clip_le`, `abs_clip_sub_le`, `continuous_clip` — the clip onto
-  `[−ρ, ρ]`.
 * `cutOsc`, `cutOsc_of_abs_le`, `lipschitzWith_cutOsc`, `continuous_cutOsc` — the cut-off
-  oscillator, equal to the oscillator on `|x| ≤ ρ`, globally Lipschitz, continuous.
+  oscillator (the position clamped onto `[−ρ, ρ]` by `SpecialFunctions.clampSym`), equal to the
+  oscillator on `|x| ≤ ρ`, globally Lipschitz, continuous.
 * `first_order_fails_solution` — the oscillator has a solution on `[0, L/ε]` from `(x₀, v₀)`, and
   for every such solution `|x(t) − √ε Re(W₁(t) e^{jνt})| ≥ √ε (failConst − failErr)` at some
   `t ∈ [0, L/ε]`, for every pair of averaged solutions below the escape times.
@@ -164,32 +164,12 @@ before the escape time, `norm_lt_of_speed`). -/
 
 /-! ## The cut-off oscillator and its global solutions -/
 
-/-- The clip of a real number onto `[−ρ, ρ]`. -/
-def clip (ρ x : ℝ) : ℝ := max (-ρ) (min ρ x)
-
-@[tmio T, powerlib_foundation] theorem clip_of_abs_le {ρ x : ℝ} (h : |x| ≤ ρ) : clip ρ x = x := by
-  have h' := abs_le.mp h
-  rw [clip, min_eq_right h'.2, max_eq_right h'.1]
-
-@[tmio T, powerlib_foundation] theorem abs_clip_le {ρ : ℝ} (hρ : 0 ≤ ρ) (x : ℝ) :
-    |clip ρ x| ≤ ρ :=
-  abs_le.mpr ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
-
-@[tmio T, powerlib_foundation] theorem abs_clip_sub_le (ρ x y : ℝ) :
-    |clip ρ x - clip ρ y| ≤ |x - y| := by
-  have h1 := abs_max_sub_max_le_max (-ρ) (min ρ x) (-ρ) (min ρ y)
-  have h2 := abs_min_sub_min_le_max ρ x ρ y
-  rw [sub_self, abs_zero, max_eq_right (abs_nonneg (min ρ x - min ρ y))] at h1
-  rw [sub_self, abs_zero, max_eq_right (abs_nonneg (x - y))] at h2
-  exact h1.trans h2
-
-@[tmio T, powerlib_foundation] theorem continuous_clip (ρ : ℝ) : Continuous (clip ρ) :=
-  continuous_const.max (continuous_const.min continuous_id)
-
 /-- The oscillator `ẍ = accel b k₀ k₁ α₃ ν t x ẋ − α₂x² + u(t)` as a first-order field on the
-state `(x, ẋ) ∈ ℝ × ℝ`, with the nonlinear terms read through the clip onto `[−ρ, ρ]`. -/
+state `(x, ẋ) ∈ ℝ × ℝ`, with the nonlinear terms read through the clamp onto `[−ρ, ρ]`
+(`SpecialFunctions.clampSym`). -/
 def cutOsc (b k₀ k₁ α₂ α₃ ν ρ : ℝ) (u : ℝ → ℝ) (t : ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
-  (p.2, accel b k₀ k₁ 0 ν t p.1 p.2 - α₃ * clip ρ p.1 ^ 3 - α₂ * clip ρ p.1 ^ 2 + u t)
+  (p.2, accel b k₀ k₁ 0 ν t p.1 p.2 - α₃ * SpecialFunctions.clampSym ρ p.1 ^ 3 -
+    α₂ * SpecialFunctions.clampSym ρ p.1 ^ 2 + u t)
 
 variable {b k₀ k₁ α₂ α₃ ν ρ : ℝ} {u : ℝ → ℝ}
 
@@ -197,7 +177,7 @@ variable {b k₀ k₁ α₂ α₃ ν ρ : ℝ} {u : ℝ → ℝ}
 @[tmio T, powerlib_foundation] theorem cutOsc_of_abs_le {t : ℝ} {p : ℝ × ℝ} (h : |p.1| ≤ ρ) :
     cutOsc b k₀ k₁ α₂ α₃ ν ρ u t p =
       (p.2, accel b k₀ k₁ α₃ ν t p.1 p.2 - α₂ * p.1 ^ 2 + u t) := by
-  simp only [cutOsc, clip_of_abs_le h, accel]
+  simp only [cutOsc, SpecialFunctions.clampSym_of_abs_le h, accel]
   congr 1
   ring
 
@@ -214,11 +194,11 @@ variable {b k₀ k₁ α₂ α₃ ν ρ : ℝ} {u : ℝ → ℝ}
   have h1 : |p.1 - q.1| ≤ m := le_max_left _ _
   have h2 : |p.2 - q.2| ≤ m := le_max_right _ _
   have hm0 : 0 ≤ m := (abs_nonneg _).trans h1
-  set cp := clip ρ p.1
-  set cq := clip ρ q.1
-  have hcp : |cp| ≤ ρ := abs_clip_le hρ _
-  have hcq : |cq| ≤ ρ := abs_clip_le hρ _
-  have hcl : |cp - cq| ≤ m := (abs_clip_sub_le ρ _ _).trans h1
+  set cp := SpecialFunctions.clampSym ρ p.1
+  set cq := SpecialFunctions.clampSym ρ q.1
+  have hcp : |cp| ≤ ρ := (SpecialFunctions.abs_clampSym_le ρ _).trans (abs_of_nonneg hρ).le
+  have hcq : |cq| ≤ ρ := (SpecialFunctions.abs_clampSym_le ρ _).trans (abs_of_nonneg hρ).le
+  have hcl : |cp - cq| ≤ m := (SpecialFunctions.abs_clampSym_sub_le ρ _ _).trans h1
   have hcos := Real.abs_cos_le_one (2 * ν * t)
   have e : accel b k₀ k₁ 0 ν t p.1 p.2 - α₃ * cp ^ 3 - α₂ * cp ^ 2 + u t -
       (accel b k₀ k₁ 0 ν t q.1 q.2 - α₃ * cq ^ 3 - α₂ * cq ^ 2 + u t) =
@@ -276,7 +256,7 @@ variable {b k₀ k₁ α₂ α₃ ν ρ : ℝ} {u : ℝ → ℝ}
 /-- The cut-off field is jointly continuous for a continuous input. -/
 @[tmio T, powerlib_foundation] theorem continuous_cutOsc (hu : Continuous u) :
     Continuous (Function.uncurry (cutOsc b k₀ k₁ α₂ α₃ ν ρ u)) := by
-  have hc := continuous_clip ρ
+  have hc := (SpecialFunctions.lipschitzWith_clampSym ρ).continuous
   simp only [Function.uncurry_def, cutOsc, accel]
   fun_prop
 
@@ -301,7 +281,7 @@ transformed value `w₀ − √ε u(w₀, 0)` and `W₁` the first-order one (`�
 condition, `errSecond … < 1` and `L/ε ≥ π/(2ν)`. Then
 * the oscillator has a solution on `[0, L/ε]` from `(x₀, v₀)` (a global solution of the cut-off
   field `cutOsc` that never meets the cut-off: by the a-priori bound of
-  `ComplexPump.second_order_from` its scaled amplitude stays in the disc `2(R + 1)`);
+  `QuadraticCubic.second_order_from` its scaled amplitude stays in the disc `2(R + 1)`);
 * every solution on `[0, L/ε]` from `(x₀, v₀)` (it is that one, by uniqueness for the field
   clipped at a radius above both) has a time `t ∈ [0, L/ε]` with
   `|x(t) − √ε Re(W₁(t) e^{jνt})| ≥ √ε (failConst … |w₀| − failErr …)`.
@@ -390,7 +370,7 @@ all of `ℝ`) and on the averaged solutions (in the disc) discharged. -/
   have hw0 : ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 (xg 0) (vg 0)‖ < 2 * (R + 1) := by
     rw [h0₁']; have := hb₁ 0 ⟨le_rfl, hT0⟩; linarith
   -- the a-priori bound: the scaled amplitude stays in the disc `2(R + 1)` on the window
-  have hap := ComplexPump.second_order_from (s₁ := 0) hν hR hL hε hε1 hMu hxgd hvgd
+  have hap := QuadraticCubic.second_order_from (s₁ := 0) hν hR hL hε hε1 hMu hxgd hvgd
     (by rw [zero_add]; exact hu') (by rw [zero_add]; exact hW₂) (by rw [zero_add]; exact hb₂)
     h0₂' hw0 hbranch hsmall
   have hin : ∀ t ∈ Icc 0 (L / ε), |xg t| ≤ ρ := fun t ht =>

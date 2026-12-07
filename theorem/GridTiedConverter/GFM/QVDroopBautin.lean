@@ -37,8 +37,8 @@ Model boundary.
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §8.3 (Bautin points, the
 second Lyapunov coefficient); Carr, *Applications of Centre Manifold Theory* (1981), §2.4–2.5. The
 generic laws are `theorem/Dynamics/CenterReductionBautin.lean`
-(`unstable_of_dichotomy_reduced_l2_pos`, `localAsymptoticStable_of_dichotomy_reduced_l2_neg`),
-`theorem/Dynamics/HopfDichotomy.lean` (`IsCritical.exists_dichotomy`),
+(`unstable_of_l2_pos_of_charpoly`, `localAsymptoticStable_of_l2_neg_of_charpoly`, in any chart of
+the critical plane),
 `theorem/Dynamics/CenterManifoldChart.lean` and `theorem/Dynamics/PolySign.lean`
 (`zeval_pos_of_zmob_Ico`); the Hopf data and the first-coefficient laws are those of
 `QVDroopHopf` (`Model.hopf_data`, `mem_den_unstable_of_hopfNum_pos`,
@@ -64,11 +64,13 @@ Results.
   `Bautin.fnl_chartPt`, `Bautin.G_eq`; the linear parts `Bautin.lin0_isBigO`,
   `Bautin.lin2_isBigO` (`O(‖y‖)`, with the generic orders of
   `theorem/Dynamics/CoordinateBigO.lean`); the truncations `Bautin.low2_eq`, `Bautin.low3_eq`,
-  `Bautin.lowC_eq`, `Bautin.lowS_eq`, `Bautin.lowQ_eq`, the splits `Bautin.split2_isBigO`,
-  `Bautin.split3_isBigO`, `Bautin.splitC_isBigO`, `Bautin.splitS_isBigO`,
-  `Bautin.splitQ_isBigO`, the remainders `Bautin.f2_sub_low`, `Bautin.f3_sub_low`,
-  `Bautin.fC_sub_low`, `Bautin.fS_sub_low`, `Bautin.fQ_sub_low`, `Bautin.F1_sub_low`,
-  `Bautin.F2_sub_low`; `Bautin.cF`, `Bautin.cG`, `Bautin.cF_eq`, `Bautin.cG_eq`,
+  `Bautin.lowC_eq`, `Bautin.lowS_eq`, `Bautin.lowQ_eq` (in the generic truncations
+  `Dynamics.cosLow` … `Dynamics.sqLow`), the remainders `Bautin.f2_sub_low`, `Bautin.f3_sub_low`,
+  `Bautin.fC_sub_low`, `Bautin.fS_sub_low`, `Bautin.fQ_sub_low` (the generic truncation laws
+  `Dynamics.cos_sub_cosLow_isBigO` … `Dynamics.sq_sub_sqLow_isBigO` of
+  `theorem/Dynamics/CenterManifoldChart.lean` read on the pieces of the manifold),
+  `Bautin.F1_sub_low`, `Bautin.F2_sub_low`; `Bautin.cF`, `Bautin.cG`, `Bautin.cF_eq`,
+  `Bautin.cG_eq`,
   `Bautin.G0_sub_jet`, `Bautin.G1_sub_jet`, `Bautin.jet_tail_bounds`.
 * **The invariance defect is `O(‖u‖⁵)`** for every `μ > 0`: `Bautin.F1low4`,
   `Bautin.F1_sub_low4`, `Bautin.dcomp`, `Bautin.main_eq_high`, `Bautin.defect_eq`,
@@ -103,7 +105,7 @@ namespace powerlib.GFM.QVDroop
 
 open Complex Matrix Polynomial Filter Topology Asymptotics
 open powerlib.Dynamics (State mk3 mk3_zero mk3_one mk3_two state3_ext
-  isBigO_linear_two isBigO_norm_pow_of_le)
+  isBigO_linear_two isBigO_norm_pow_of_le cosLow sinLow cosMulLow sinMulLow sqLow IsWeightPieces)
 open powerlib.Dynamics.LyapunovPerron (expFlow)
 open powerlib.NormalForm.LyapunovCoefficient
 open powerlib.Dynamics.CenterManifold
@@ -120,8 +122,7 @@ section Degenerate
 manifold `φ` of its field (`C¹` near `0`, `φ(0) = 0`, `Dφ(0) = 0`, values in `ker critP`,
 invariance defect `O(‖u‖⁵)` for `A = DF(0)`, `f = F − A`) and the quintic jet `J` of the chart
 field of `φ` in the rotation coordinates of `L₂`, with `l₁(J) = 0` and `l₂(J) > 0`
-(`Dynamics.CenterManifold.unstable_of_dichotomy_reduced_l2_pos` with the dichotomy of
-`Dynamics.CenterManifold.IsCritical.exists_dichotomy` and the factorization of
+(`Dynamics.CenterManifold.unstable_of_l2_pos_of_charpoly` with the factorization of
 `Model.hopf_data`). -/
 @[tmio TM, powerlib_domain] theorem mem_den_unstable_of_secondLyapunov_pos (m : Model)
     (hpar : 0 < m.q.M ∧ 0 < m.q.D ∧ 0 < m.q.ωq ∧ m.q.emf m.Qf ≠ 0)
@@ -153,26 +154,12 @@ field of `φ` in the rotation coordinates of `L₂`, with `l₁(J) = 0` and `l�
   change Unstable m.field 0
   subst hw
   obtain ⟨-, -, hchar⟩ := m.hopf_data hM hD hω hE h
-  have hcr := IsCriticalPair.isCritical hcp rfl
-  obtain ⟨K, β, hβ, hcen, hst⟩ := hcr.exists_dichotomy hchar
-    (re_neg_of_eval_X_add_C (div_pos h.2.1 hM))
-  have hF : ContDiff ℝ 1 m.field := m.contDiff_field
-  have hf0 : (fun x => m.field x - fderiv ℝ m.field 0 x) 0 = 0 := by simp [hcp.equilibrium]
-  have hDf : fderiv ℝ (fun x => m.field x - fderiv ℝ m.field 0 x) 0 = 0 := by
-    have hd := ((hF.differentiable one_ne_zero 0).hasFDerivAt.sub
-      (fderiv ℝ m.field 0).hasFDerivAt).fderiv
-    rw [show (fun x => m.field x - fderiv ℝ m.field 0 x) = m.field - ⇑(fderiv ℝ m.field 0)
-      from rfl, hd, sub_self]
-  have hFf : fullField (fderiv ℝ m.field 0) (fun x => m.field x - fderiv ℝ m.field 0 x) =
-      m.field := by funext x; simp [fullField]
-  rw [← hFf]
-  exact unstable_of_dichotomy_reduced_l2_pos hcr.isCommutingProjection le_rfl (by linarith) hcen
-    hst (hF.sub (fderiv ℝ m.field 0).contDiff) hf0 hDf hφ hφ0 hDφ hφP hdef hc hcp.freq_pos hrot
-    hx hy hl1 hl2
+  exact unstable_of_l2_pos_of_charpoly m.contDiff_field hcp hchar
+    (re_neg_of_eval_X_add_C (div_pos h.2.1 hM)) hc hrot hφ hφ0 hDφ hφP hdef hx hy hl1 hl2
 
 /-- **A degenerate Hopf point with `l₂ < 0` is locally asymptotically stable** (hypotheses as
 `mem_den_unstable_of_secondLyapunov_pos`, `l₂(J) < 0`;
-`Dynamics.CenterManifold.localAsymptoticStable_of_dichotomy_reduced_l2_neg`). -/
+`Dynamics.CenterManifold.localAsymptoticStable_of_l2_neg_of_charpoly`). -/
 @[tmio TM, powerlib_domain] theorem mem_den_locallyAsymptoticallyStable_of_secondLyapunov_neg
     (m : Model) (hpar : 0 < m.q.M ∧ 0 < m.q.D ∧ 0 < m.q.ωq ∧ m.q.emf m.Qf ≠ 0)
     (h : m.IsHopf) {ω : ℝ} (hw : m.hopfFreq = ω) {q p : Fin 3 → ℂ}
@@ -203,22 +190,8 @@ field of `φ` in the rotation coordinates of `L₂`, with `l₁(J) = 0` and `l�
   change LocalAsymptoticStable m.field 0
   subst hw
   obtain ⟨-, -, hchar⟩ := m.hopf_data hM hD hω hE h
-  have hcr := IsCriticalPair.isCritical hcp rfl
-  obtain ⟨K, β, hβ, hcen, hst⟩ := hcr.exists_dichotomy hchar
-    (re_neg_of_eval_X_add_C (div_pos h.2.1 hM))
-  have hF : ContDiff ℝ 1 m.field := m.contDiff_field
-  have hf0 : (fun x => m.field x - fderiv ℝ m.field 0 x) 0 = 0 := by simp [hcp.equilibrium]
-  have hDf : fderiv ℝ (fun x => m.field x - fderiv ℝ m.field 0 x) 0 = 0 := by
-    have hd := ((hF.differentiable one_ne_zero 0).hasFDerivAt.sub
-      (fderiv ℝ m.field 0).hasFDerivAt).fderiv
-    rw [show (fun x => m.field x - fderiv ℝ m.field 0 x) = m.field - ⇑(fderiv ℝ m.field 0)
-      from rfl, hd, sub_self]
-  have hFf : fullField (fderiv ℝ m.field 0) (fun x => m.field x - fderiv ℝ m.field 0 x) =
-      m.field := by funext x; simp [fullField]
-  rw [← hFf]
-  exact localAsymptoticStable_of_dichotomy_reduced_l2_neg hcr.isCommutingProjection le_rfl
-    (by linarith) hcen hst (hF.sub (fderiv ℝ m.field 0).contDiff) hf0 hDf hφ hφ0 hDφ hφP hdef hc
-    hcp.freq_pos hrot hx hy hl1 hl2
+  exact localAsymptoticStable_of_l2_neg_of_charpoly m.contDiff_field hcp hchar
+    (re_neg_of_eval_X_add_C (div_pos h.2.1 hM)) hc hrot hφ hφ0 hDφ hφP hdef hx hy hl1 hl2
 
 end Degenerate
 
@@ -1332,25 +1305,12 @@ def manifold (μ : ℝ) (x : State 3) : State 3 := manifoldH μ (critπ pC x)
 /-- The derivative of `H`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem hasFDerivAt_manifoldH (μ : ℝ) (y : State 2) :
     ∃ L : State 2 →L[ℝ] State 3, HasFDerivAt (manifoldH μ) L y ∧ ∀ v, L v =
-      dpoly3 (hL μ) (y 0) (y 1) 0 (v 0) (v 1) 0 • wsv := by
-  obtain ⟨L1, h1, hv1⟩ := Dynamics.Degenerate.hasFDerivAt_poly3 (hL μ) (Dynamics.coord 0)
-    (Dynamics.coord 1) 0 y
-  have e : manifoldH μ = fun z => poly3 (hL μ) (Dynamics.coord 0 z) (Dynamics.coord 1 z)
-      ((0 : State 2 →L[ℝ] ℝ) z) • wsv := by
-    funext z; simp [manifoldH]
-  refine ⟨L1.smulRight wsv, ?_, fun v => ?_⟩
-  · rw [e]; exact h1.smul_const wsv
-  · simp [hv1]
+      dpoly3 (hL μ) (y 0) (y 1) 0 (v 0) (v 1) 0 • wsv :=
+  hasFDerivAt_poly3_smul (hL μ) wsv y
 
 /-- `φ` is `C¹`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem contDiffAt_manifold (μ : ℝ) : ContDiffAt ℝ 1 (manifold μ) 0 := by
-  have h1 := Dynamics.Degenerate.contDiff_poly3 (hL μ) ((Dynamics.coord 0).comp (critπ pC))
-    ((Dynamics.coord 1).comp (critπ pC)) 0 (k := 1)
-  have e : manifold μ = fun x => poly3 (hL μ) ((Dynamics.coord 0).comp (critπ pC) x)
-      ((Dynamics.coord 1).comp (critπ pC) x) ((0 : State 3 →L[ℝ] ℝ) x) • wsv := by
-    funext x; simp [manifold, manifoldH]
-  rw [e]
-  exact (h1.smul contDiff_const).contDiffAt
+@[tmio M, powerlib_domain] theorem contDiffAt_manifold (μ : ℝ) : ContDiffAt ℝ 1 (manifold μ) 0 :=
+  (contDiff_poly3_smul_comp (hL μ) (critπ pC) wsv).contDiffAt
 
 /-- `φ(0) = 0`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem manifold_zero (μ : ℝ) : manifold μ 0 = 0 := by
@@ -1482,35 +1442,13 @@ variable (μ : ℝ)
    (fun y : State 2 => pv (cL4 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 4 :=
  isBigO_poly3_two _ (by simp [cL4])
 
-@[tmio M, powerlib_domain] private theorem o_r :
-   (fun y : State 2 => pv (aL2 μ) y + pv (aL3 μ) y + pv (aL4 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 2 :=
- (((o_a2 μ).add (isBigO_norm_pow_of_le (o_a3 μ) (by norm_num))).add (isBigO_norm_pow_of_le (o_a4 μ)
-    (by norm_num)))
+@[tmio M, powerlib_domain] private theorem pieces_u :
+    IsWeightPieces (𝓝 0) (fun y : State 2 => ‖y‖) lin0 (pv (aL2 μ)) (pv (aL3 μ)) (pv (aL4 μ)) :=
+  ⟨lin0_isBigO, o_a2 μ, o_a3 μ, o_a4 μ⟩
 
-@[tmio M, powerlib_domain] private theorem o_r3 :
-   (fun y : State 2 => pv (aL3 μ) y + pv (aL4 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 3 :=
- ((o_a3 μ).add (isBigO_norm_pow_of_le (o_a4 μ) (by norm_num)))
-
-@[tmio M, powerlib_domain] private theorem o_C :
-   (fun y : State 2 => pv (cL2 μ) y + pv (cL3 μ) y + pv (cL4 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 2 :=
- (((o_c2 μ).add (isBigO_norm_pow_of_le (o_c3 μ) (by norm_num))).add (isBigO_norm_pow_of_le (o_c4 μ)
-    (by norm_num)))
-
-@[tmio M, powerlib_domain] private theorem o_C3 :
-   (fun y : State 2 => pv (cL3 μ) y + pv (cL4 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 3 :=
- ((o_c3 μ).add (isBigO_norm_pow_of_le (o_c4 μ) (by norm_num)))
-
-@[tmio M, powerlib_domain] private theorem o_u :
-   (fun y : State 2 => tv μ y) =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
- (((lin0_isBigO.add (isBigO_norm_pow_of_le (o_a2 μ) (by norm_num))).add (isBigO_norm_pow_of_le (o_a3
-    μ) (by norm_num))).add (isBigO_norm_pow_of_le (o_a4 μ)
-    (by norm_num)))
-
-@[tmio M, powerlib_domain] private theorem o_X :
-   (fun y : State 2 => x2v μ y) =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
- (((lin2_isBigO.add (isBigO_norm_pow_of_le (o_c2 μ) (by norm_num))).add (isBigO_norm_pow_of_le (o_c3
-    μ) (by norm_num))).add (isBigO_norm_pow_of_le (o_c4 μ)
-    (by norm_num)))
+@[tmio M, powerlib_domain] private theorem pieces_x :
+    IsWeightPieces (𝓝 0) (fun y : State 2 => ‖y‖) lin2 (pv (cL2 μ)) (pv (cL3 μ)) (pv (cL4 μ)) :=
+  ⟨lin2_isBigO, o_c2 μ, o_c3 μ, o_c4 μ⟩
 
 end Pieces
 
@@ -1531,276 +1469,82 @@ def lowSL (μ : ℝ) : List (ℝ × ℕ × ℕ × ℕ) := lowSL4 μ ++ lowSL5 μ
 /-- The weight-five truncation of `x₂²`. -/
 def lowQL (μ : ℝ) : List (ℝ × ℕ × ℕ × ℕ) := lowQL4 μ ++ lowQL5 μ
 
-/-- The weight-five part of `C₄(u) − 1`. -/
-def lowF2 (l0 a2 a3 a4 : ℝ) : ℝ :=
-  -(l0 ^ 2 + 2 * l0 * a2 + 2 * l0 * a3 + 2 * l0 * a4 + a2 ^ 2 + 2 * a2 * a3) / 2 +
-    (l0 ^ 4 + 4 * l0 ^ 3 * a2) / 24
-
-/-- The weight-five part of `S₅(u) − u`. -/
-def lowF3 (l0 a2 a3 : ℝ) : ℝ :=
-  -(l0 ^ 3 + 3 * l0 ^ 2 * a2 + 3 * l0 ^ 2 * a3 + 3 * l0 * a2 ^ 2) / 6 + l0 ^ 5 / 120
-
-/-- The weight-five part of `(C₄(u) − 1) x` in the pieces of `u` and `x`. -/
-def lowFC (l0 a2 a3 l2 c2 c3 : ℝ) : ℝ :=
-  -((l0 ^ 2 + 2 * l0 * a2 + 2 * l0 * a3 + a2 ^ 2) * l2 + (l0 ^ 2 + 2 * l0 * a2) * c2 +
-    l0 ^ 2 * c3) / 2 + l0 ^ 4 * l2 / 24
-
-/-- The weight-five part of `S₅(u) x` in the pieces of `u` and `x`. -/
-def lowFS (l0 a2 a3 a4 l2 c2 c3 c4 : ℝ) : ℝ :=
-  (l0 * l2 + l0 * c2 + a2 * l2 + l0 * c3 + a2 * c2 + a3 * l2 + l0 * c4 + a2 * c3 + a3 * c2 +
-    a4 * l2) - ((l0 ^ 3 + 3 * l0 ^ 2 * a2) * l2 + l0 ^ 3 * c2) / 6
-
-/-- The weight-five part of `x²` in the pieces of `x`. -/
-def lowFQ (l2 c2 c3 c4 : ℝ) : ℝ :=
-  l2 ^ 2 + 2 * l2 * c2 + 2 * l2 * c3 + 2 * l2 * c4 + c2 ^ 2 + 2 * c2 * c3
-
 /-- The weight-five truncation of `cos x₀ − 1` in the monomials of `y`. Static evidence on the
 model. -/
 @[tmio M, powerlib_domain] theorem low2_eq (μ : ℝ) (y : State 2) :
-    lowF2 (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) (pv (aL4 μ) y) = pv (low2L μ) y := by
-  simp only [lowF2, lin0, pv, aL2, aL3, aL4, low2L, low2L4, low2L5, poly3_cons, poly3_nil,
+    cosLow (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) (pv (aL4 μ) y) = pv (low2L μ) y := by
+  simp only [cosLow, lin0, pv, aL2, aL3, aL4, low2L, low2L4, low2L5, poly3_cons, poly3_nil,
     List.cons_append, List.nil_append]
   ring
 
 /-- The weight-five truncation of `sin x₀ − x₀` in the monomials of `y`. Static evidence on the
 model. -/
 @[tmio M, powerlib_domain] theorem low3_eq (μ : ℝ) (y : State 2) :
-    lowF3 (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) = pv (low3L μ) y := by
-  simp only [lowF3, lin0, pv, aL2, aL3, low3L, low3L4, low3L5, poly3_cons, poly3_nil,
+    sinLow (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) = pv (low3L μ) y := by
+  simp only [sinLow, lin0, pv, aL2, aL3, low3L, low3L4, low3L5, poly3_cons, poly3_nil,
     List.cons_append, List.nil_append]
   ring
 
 /-- The weight-five truncation of `(cos x₀ − 1) x₂` in the monomials of `y`. Static evidence on
 the model. -/
 @[tmio M, powerlib_domain] theorem lowC_eq (μ : ℝ) (y : State 2) :
-    lowFC (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) (lin2 y) (pv (cL2 μ) y) (pv (cL3 μ) y) =
+    cosMulLow (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) (lin2 y) (pv (cL2 μ) y) (pv (cL3 μ) y) =
       pv (lowCL μ) y := by
-  simp only [lowFC, lin0, lin2, pv, aL2, aL3, cL2, cL3, lowCL, lowCL4, lowCL5, poly3_cons,
+  simp only [cosMulLow, lin0, lin2, pv, aL2, aL3, cL2, cL3, lowCL, lowCL4, lowCL5, poly3_cons,
     poly3_nil, List.cons_append, List.nil_append]
   ring
 
 /-- The weight-five truncation of `sin x₀ · x₂` in the monomials of `y`. Static evidence on the
 model. -/
 @[tmio M, powerlib_domain] theorem lowS_eq (μ : ℝ) (y : State 2) :
-    lowFS (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) (pv (aL4 μ) y) (lin2 y) (pv (cL2 μ) y)
+    sinMulLow (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) (pv (aL4 μ) y) (lin2 y) (pv (cL2 μ) y)
       (pv (cL3 μ) y) (pv (cL4 μ) y) = pv (lowSL μ) y := by
-  simp only [lowFS, lin0, lin2, pv, aL2, aL3, aL4, cL2, cL3, cL4, lowSL, lowSL4, lowSL5,
+  simp only [sinMulLow, lin0, lin2, pv, aL2, aL3, aL4, cL2, cL3, cL4, lowSL, lowSL4, lowSL5,
     poly3_cons, poly3_nil, List.cons_append, List.nil_append]
   ring
 
 /-- The weight-five truncation of `x₂²` in the monomials of `y`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem lowQ_eq (μ : ℝ) (y : State 2) :
-    lowFQ (lin2 y) (pv (cL2 μ) y) (pv (cL3 μ) y) (pv (cL4 μ) y) = pv (lowQL μ) y := by
-  simp only [lowFQ, lin2, pv, cL2, cL3, cL4, lowQL, lowQL4, lowQL5, poly3_cons, poly3_nil,
+    sqLow (lin2 y) (pv (cL2 μ) y) (pv (cL3 μ) y) (pv (cL4 μ) y) = pv (lowQL μ) y := by
+  simp only [sqLow, lin2, pv, cL2, cL3, cL4, lowQL, lowQL4, lowQL5, poly3_cons, poly3_nil,
     List.cons_append, List.nil_append]
   ring
 
-/-- The Taylor polynomial of `cos x₀ − 1` minus its weight-five part is `O(‖y‖⁶)`. Static evidence
-on the model. -/
-@[tmio M, powerlib_domain] theorem split2_isBigO (μ : ℝ) :
-    (fun y : State 2 => 1 - tv μ y ^ 2 / 2 + tv μ y ^ 4 / 24 - 1 - lowF2 (lin0 y) (pv (aL2 μ) y)
-      (pv (aL3 μ) y) (pv (aL4 μ) y)) =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  refine (((((((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (o_a2 μ) (o_a4 μ)
-    (by norm_num)).const_mul_left (-1)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
-    (o_r3 μ) (o_r3 μ) (by norm_num)).const_mul_left (-1 / 2))).add ((Dynamics.isBigO_mul_pow (k :=
-    6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero
-    (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO (by norm_num))
-    lin0_isBigO (by norm_num)) (o_r3 μ) (by norm_num)).const_mul_left (1 / 6))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO
-    (by norm_num)) (o_r μ) (by norm_num)) (o_r μ) (by norm_num)).const_mul_left (1 / 4))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero lin0_isBigO (o_r μ)
-    (by norm_num)) (o_r μ) (by norm_num)) (o_r μ) (by norm_num)).const_mul_left (1 / 6))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (o_r μ) (o_r μ)
-    (by norm_num)) (o_r μ) (by norm_num)) (o_r μ) (by norm_num)).const_mul_left (1 /
-    24))).congr_left fun y => ?_
-  simp only [tv, lowF2]
-  ring
-
-/-- The Taylor polynomial of `sin x₀ − x₀` minus its weight-five part is `O(‖y‖⁶)`. Static
-evidence on the model. -/
-@[tmio M, powerlib_domain] theorem split3_isBigO (μ : ℝ) :
-    (fun y : State 2 => tv μ y - tv μ y ^ 3 / 6 + tv μ y ^ 5 / 120 - tv μ y -
-      lowF3 (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y)) =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  refine (((((((((((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k
-    := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO (by norm_num)) (o_a4 μ)
-    (by norm_num)).const_mul_left (-1 / 2)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
-    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero lin0_isBigO (o_a2 μ) (by norm_num)) (o_a3 μ)
-    (by norm_num)).const_mul_left (-1))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
-    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero lin0_isBigO (o_a2 μ) (by norm_num)) (o_a4 μ)
-    (by norm_num)).const_mul_left (-1))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
-    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero lin0_isBigO (o_r3 μ) (by norm_num)) (o_r3 μ)
-    (by norm_num)).const_mul_left (-1 / 2))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (o_r μ) (o_r μ)
-    (by norm_num)) (o_r μ) (by norm_num)).const_mul_left (-1 / 6))).add ((Dynamics.isBigO_mul_pow (k
-    := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero
-    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3)
-    tendsto_norm_zero (o_r μ) (o_u μ) (by norm_num)) (o_u μ) (by norm_num)) (o_u μ) (by norm_num))
-    (o_u μ) (by norm_num)).const_mul_left (1 / 120))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
-    (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero (o_r μ) (o_u μ)
-    (by norm_num)) (o_u μ) (by norm_num)) (o_u μ) (by norm_num)) lin0_isBigO
-    (by norm_num)).const_mul_left (1 / 120))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
-    (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero (o_r μ) (o_u μ)
-    (by norm_num)) (o_u μ) (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO
-    (by norm_num)).const_mul_left (1 / 120))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
-    (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero (o_r μ) (o_u μ)
-    (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO
-    (by norm_num)).const_mul_left (1 / 120))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
-    (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero (o_r μ)
-    lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO
-    (by norm_num)).const_mul_left (1 / 120))).congr_left fun y => ?_
-  simp only [tv, lowF3]
-  ring
-
-/-- The Taylor polynomial of `(cos x₀ − 1) x₂` minus its weight-five part is `O(‖y‖⁶)`. Static
-evidence on the model. -/
-@[tmio M, powerlib_domain] theorem splitC_isBigO (μ : ℝ) :
-    (fun y : State 2 => (1 - tv μ y ^ 2 / 2 + tv μ y ^ 4 / 24 - 1) * x2v μ y -
-      lowFC (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) (lin2 y) (pv (cL2 μ) y) (pv (cL3 μ) y))
-      =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  refine ((((((((((((((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow
-    (k := 5) tendsto_norm_zero lin0_isBigO (o_a4 μ) (by norm_num)) (o_X μ)
-    (by norm_num)).const_mul_left (-1)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
-    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (o_a2 μ) (o_a3 μ) (by norm_num)) (o_X μ)
-    (by norm_num)).const_mul_left (-1))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
-    (Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (o_a2 μ) (o_a4 μ) (by norm_num)) (o_X μ)
-    (by norm_num)).const_mul_left (-1))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
-    (Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (o_r3 μ) (o_r3 μ) (by norm_num)) (o_X μ)
-    (by norm_num)).const_mul_left (-1 / 2))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO
-    (by norm_num)) (o_c4 μ) (by norm_num)).const_mul_left (-1 / 2))).add ((Dynamics.isBigO_mul_pow
-    (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero lin0_isBigO (o_a2
-    μ) (by norm_num)) (o_C3 μ) (by norm_num)).const_mul_left (-1))).add ((Dynamics.isBigO_mul_pow (k
-    := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero lin0_isBigO (o_a3 μ)
-    (by norm_num)) (o_C μ) (by norm_num)).const_mul_left (-1))).add ((Dynamics.isBigO_mul_pow (k :=
-    6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (o_a2 μ) (o_a2 μ)
-    (by norm_num)) (o_C μ) (by norm_num)).const_mul_left (-1 / 2))).add ((Dynamics.isBigO_mul_pow (k
-    := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero
-    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3)
-    tendsto_norm_zero (o_r μ) (o_u μ) (by norm_num)) (o_u μ) (by norm_num)) (o_u μ) (by norm_num))
-    (o_X μ) (by norm_num)).const_mul_left (1 / 24))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
-    (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero (o_r μ) (o_u μ)
-    (by norm_num)) (o_u μ) (by norm_num)) lin0_isBigO (by norm_num)) (o_X μ)
-    (by norm_num)).const_mul_left (1 / 24))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
-    (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero (o_r μ) (o_u μ)
-    (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) (o_X μ)
-    (by norm_num)).const_mul_left (1 / 24))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
-    (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero (o_r μ)
-    lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) (o_X μ)
-    (by norm_num)).const_mul_left (1 / 24))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow
-    (k := 3) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO
-    lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) (o_C μ)
-    (by norm_num)).const_mul_left (1 / 24))).congr_left fun y => ?_
-  simp only [tv, x2v, lowFC]
-  ring
-
-/-- The Taylor polynomial of `sin x₀ · x₂` minus its weight-five part is `O(‖y‖⁶)`. Static
-evidence on the model. -/
-@[tmio M, powerlib_domain] theorem splitS_isBigO (μ : ℝ) :
-    (fun y : State 2 => (tv μ y - tv μ y ^ 3 / 6 + tv μ y ^ 5 / 120) * x2v μ y -
-      lowFS (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) (pv (aL4 μ) y) (lin2 y) (pv (cL2 μ) y)
-        (pv (cL3 μ) y) (pv (cL4 μ) y)) =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  refine ((((((((((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (o_a2 μ) (o_c4 μ)
-    (by norm_num)).const_mul_left (1)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
-    (o_a3 μ) (o_C3 μ) (by norm_num)).const_mul_left (1))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (o_a4 μ) (o_C μ) (by norm_num)).const_mul_left (1))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO
-    (by norm_num)) (o_r3 μ) (by norm_num)) (o_X μ) (by norm_num)).const_mul_left (-1 / 2))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero lin0_isBigO (o_r μ)
-    (by norm_num)) (o_r μ) (by norm_num)) (o_X μ) (by norm_num)).const_mul_left (-1 / 2))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (o_r μ) (o_r μ)
-    (by norm_num)) (o_r μ) (by norm_num)) (o_X μ) (by norm_num)).const_mul_left (-1 / 6))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO
-    (by norm_num)) lin0_isBigO (by norm_num)) (o_C3 μ) (by norm_num)).const_mul_left (-1 / 6))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO
-    (by norm_num)) (o_a2 μ) (by norm_num)) (o_C μ) (by norm_num)).const_mul_left (-1 / 2))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5)
-    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow
-    (k := 3) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero (o_u μ) (o_u μ)
-    (by norm_num)) (o_u μ) (by norm_num)) (o_u μ) (by norm_num)) (o_u μ) (by norm_num)) (o_X μ)
-    (by norm_num)).const_mul_left (1 / 120))).congr_left fun y => ?_
-  simp only [tv, x2v, lowFS]
-  ring
-
-/-- `x₂²` minus its weight-five part is `O(‖y‖⁶)`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem splitQ_isBigO (μ : ℝ) :
-    (fun y : State 2 => x2v μ y * x2v μ y - lowFQ (lin2 y) (pv (cL2 μ) y) (pv (cL3 μ) y)
-      (pv (cL4 μ) y)) =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  refine (((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (o_c2 μ) (o_c4 μ) (by
-    norm_num)).const_mul_left (2)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (o_C3 μ)
-    (o_C3 μ) (by norm_num)).const_mul_left (1))).congr_left fun y => ?_
-  simp only [x2v, lowFQ]
-  ring
-
-@[tmio M, powerlib_domain] private theorem tv_isBigO (μ : ℝ) :
-    (fun y => tv μ y) =O[𝓝 0] fun y => ‖y‖ :=
-  (o_u μ).congr_right fun _ => pow_one _
-
-@[tmio M, powerlib_domain] private theorem tv_tendsto (μ : ℝ) :
-    Tendsto (fun y => tv μ y) (𝓝 0) (𝓝 0) :=
-  (tv_isBigO μ).trans_tendsto tendsto_norm_zero
-
-/-- **`cos x₀ − 1` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`.** Static
-evidence on the model. -/
+/-- **`cos x₀ − 1` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`**
+(`Dynamics.cos_sub_cosLow_isBigO`). Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem f2_sub_low (μ : ℝ) :
-    (fun y => Real.cos (tv μ y) - 1 - pv (low2L μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  have hc := Dynamics.isBigO_comp_pow Dynamics.cos_sub_taylor_isBigO (tv_tendsto μ) (tv_isBigO μ)
-  refine (hc.add (split2_isBigO μ)).congr_left fun y => ?_
-  simp only [← low2_eq μ y]
-  ring
+    (fun y => Real.cos (tv μ y) - 1 - pv (low2L μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 6 :=
+  (Dynamics.cos_sub_cosLow_isBigO tendsto_norm_zero (pieces_u μ)).congr_left fun y => by
+    simp only [tv, low2_eq]
 
-/-- **`sin x₀ − x₀` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`.** Static
-evidence on the model. -/
+/-- **`sin x₀ − x₀` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`**
+(`Dynamics.sin_sub_sinLow_isBigO`). Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem f3_sub_low (μ : ℝ) :
-    (fun y => Real.sin (tv μ y) - tv μ y - pv (low3L μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  have hn := Dynamics.isBigO_comp_pow Dynamics.sin_sub_taylor5_isBigO (tv_tendsto μ)
-    (tv_isBigO μ)
-  refine (hn.add (split3_isBigO μ)).congr_left fun y => ?_
-  simp only [← low3_eq μ y]
-  ring
+    (fun y => Real.sin (tv μ y) - tv μ y - pv (low3L μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 6 :=
+  (Dynamics.sin_sub_sinLow_isBigO tendsto_norm_zero (pieces_u μ)).congr_left fun y => by
+    simp only [tv, low3_eq]
 
-/-- **`(cos x₀ − 1) x₂` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`.** Static
-evidence on the model. -/
+/-- **`(cos x₀ − 1) x₂` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`**
+(`Dynamics.cos_mul_sub_cosMulLow_isBigO`). Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem fC_sub_low (μ : ℝ) :
     (fun y => (Real.cos (tv μ y) - 1) * x2v μ y - pv (lowCL μ) y) =O[𝓝 0]
-      fun y => ‖y‖ ^ 6 := by
-  have hc := Dynamics.isBigO_comp_pow Dynamics.cos_sub_taylor_isBigO (tv_tendsto μ) (tv_isBigO μ)
-  have h1 := Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero hc (o_X μ) (by norm_num)
-  refine (h1.add (splitC_isBigO μ)).congr_left fun y => ?_
-  simp only [← lowC_eq μ y]
-  ring
+      fun y => ‖y‖ ^ 6 :=
+  (Dynamics.cos_mul_sub_cosMulLow_isBigO tendsto_norm_zero (pieces_u μ)
+    (pieces_x μ)).congr_left fun y => by simp only [tv, x2v, lowC_eq]
 
-/-- **`sin x₀ · x₂` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`.** Static
-evidence on the model. -/
+/-- **`sin x₀ · x₂` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`**
+(`Dynamics.sin_mul_sub_sinMulLow_isBigO`). Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem fS_sub_low (μ : ℝ) :
-    (fun y => Real.sin (tv μ y) * x2v μ y - pv (lowSL μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  have hn := Dynamics.isBigO_comp_pow Dynamics.sin_sub_taylor5_isBigO (tv_tendsto μ)
-    (tv_isBigO μ)
-  have h1 := Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero hn (o_X μ) (by norm_num)
-  refine (h1.add (splitS_isBigO μ)).congr_left fun y => ?_
-  simp only [← lowS_eq μ y]
-  ring
+    (fun y => Real.sin (tv μ y) * x2v μ y - pv (lowSL μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 6 :=
+  (Dynamics.sin_mul_sub_sinMulLow_isBigO tendsto_norm_zero (pieces_u μ)
+    (pieces_x μ)).congr_left fun y => by simp only [tv, x2v, lowS_eq]
 
-/-- **`x₂²` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`.** Static evidence on
-the model. -/
+/-- **`x₂²` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`**
+(`Dynamics.sq_sub_sqLow_isBigO`). Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem fQ_sub_low (μ : ℝ) :
     (fun y => x2v μ y * x2v μ y - pv (lowQL μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 6 :=
-  (splitQ_isBigO μ).congr_left fun y => by rw [lowQ_eq]
+  (Dynamics.sq_sub_sqLow_isBigO tendsto_norm_zero (pieces_x μ)).congr_left fun y => by
+    simp only [x2v, lowQ_eq]
 
 /-! ## The quintic jet of the chart field -/
 
@@ -1876,32 +1620,18 @@ model. -/
   rw [(G_eq hμ y).2, cG_eq]
   ring
 
-/-- The tails of the jet: `G − J₃ = O(‖y‖⁴)` and `G − J₄ = O(‖y‖⁵)` in both coordinates. Static
-evidence on the model. -/
+/-- The tails of the jet: `G − J₃ = O(‖y‖⁴)` and `G − J₄ = O(‖y‖⁵)` in both coordinates
+(`Degenerate.isBigO_sub_poly3_trunc`). Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jet_tail_bounds (hμ : 0 < μ) :
     ((fun y => G0 μ y - pv (cF2 μ ++ cF3 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 4) ∧
       ((fun y => G1 μ y - pv (cG2 μ ++ cG3 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 4) ∧
       ((fun y => G0 μ y - pv (cF2 μ ++ cF3 μ ++ cF4 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 5) ∧
-      ((fun y => G1 μ y - pv (cG2 μ ++ cG3 μ ++ cG4 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 5) := by
-  have hF4 : (fun y : State 2 => pv (cF4 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 4 :=
-    isBigO_poly3_two _ (by simp [cF4])
-  have hF5 : (fun y : State 2 => pv (cF5 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 5 :=
-    isBigO_poly3_two _ (by simp [cF5])
-  have hG4 : (fun y : State 2 => pv (cG4 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 4 :=
-    isBigO_poly3_two _ (by simp [cG4])
-  have hG5 : (fun y : State 2 => pv (cG5 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 5 :=
-    isBigO_poly3_two _ (by simp [cG5])
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · refine ((isBigO_norm_pow_of_le (G0_sub_jet hμ) (by norm_num)).add
-      (hF4.add (isBigO_norm_pow_of_le hF5 (by norm_num)))).congr_left fun y => ?_
-    simp only [cF, PlanarFocus.Jet5.poly3_append, pv]; ring
-  · refine ((isBigO_norm_pow_of_le (G1_sub_jet hμ) (by norm_num)).add
-      (hG4.add (isBigO_norm_pow_of_le hG5 (by norm_num)))).congr_left fun y => ?_
-    simp only [cG, PlanarFocus.Jet5.poly3_append, pv]; ring
-  · refine ((isBigO_norm_pow_of_le (G0_sub_jet hμ) (by norm_num)).add hF5).congr_left fun y => ?_
-    simp only [cF, PlanarFocus.Jet5.poly3_append, pv]; ring
-  · refine ((isBigO_norm_pow_of_le (G1_sub_jet hμ) (by norm_num)).add hG5).congr_left fun y => ?_
-    simp only [cG, PlanarFocus.Jet5.poly3_append, pv]; ring
+      ((fun y => G1 μ y - pv (cG2 μ ++ cG3 μ ++ cG4 μ) y) =O[𝓝 0] fun y => ‖y‖ ^ 5) :=
+  let ⟨h0, h0'⟩ := isBigO_sub_poly3_trunc (L₂ := cF2 μ) (L₃ := cF3 μ) (by simp [cF4])
+    (by simp [cF5]) (G0_sub_jet hμ)
+  let ⟨h1, h1'⟩ := isBigO_sub_poly3_trunc (L₂ := cG2 μ) (L₃ := cG3 μ) (by simp [cG4])
+    (by simp [cG5]) (G1_sub_jet hμ)
+  ⟨h0, h1, h0', h1'⟩
 
 /-! ## The invariance defect -/
 
@@ -1923,7 +1653,7 @@ def F1low4 (μ : ℝ) (y : State 2) : ℝ :=
       ((isBigO_poly3_two (lowSL5 μ) (by simp [lowSL5])).const_mul_left (μ / 2))).const_mul_left
       (-(122 / 85)))
   refine ((isBigO_norm_pow_of_le (F1_sub_low μ) (by norm_num)).add h5).congr_left fun y => ?_
-  simp only [F1low, F1low4, low2L, low3L, lowCL, lowSL, lowQL, pv, PlanarFocus.Jet5.poly3_append]
+  simp only [F1low, F1low4, low2L, low3L, lowCL, lowSL, lowQL, pv, poly3_append]
   ring
 
 /-- The `w`-component of the invariance defect over `y`. -/
@@ -2487,24 +2217,6 @@ def jet (μ : ℝ) : Jet5 where
   simp only [jet]
   ring
 
-/-- The Lyapunov chain of the jet: `r51` at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem jv_r51 (μ : ℝ) : (jet μ).r51 1 =
-    (-7914903943205455742676118472742868056570283 / 22973556210986090861480071118439661633425000 -
-    27808587732137631616045617966241602020116963 / 7351537987515549075673622757900691722696000 * μ -
-    211308976913409005241044342454605058834683 / 47814881219613327321454456961955718521600 * μ ^ 2 -
-    29348122927106881251727404145352095663581361 / 28700404303260703591429823246844300485405184 * μ
-    ^ 3 + 5938495445577920547826055366018057256171485 / 28700404303260703591429823246844300485405184
-    * μ ^ 4 - 2907629823837191313356568129247889198432825 /
-    4783400717210117265238303874474050080900864 * μ ^ 5 +
-    1212278878661606746614836181921213359255975 / 597925089651264658154787984309256260112608 * μ ^ 6
-    + 14838903920569952815815503159742422049624625 / 9566801434420234530476607748948100161801728 * μ
-    ^ 7 + 1327155019212618161988823133128818061271875 / 9566801434420234530476607748948100161801728
-    * μ ^ 8) := by
-  simp only [PlanarFocus.Jet5.r51]
-  rw [jv_c30, jv_c21, jv_c12, jv_d40, jv_d31, jv_d22, jv_e50, jv_e41, jv_e32]
-  simp only [jet]
-  ring
-
 /-- The Lyapunov chain of the jet: `r42` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r42 (μ : ℝ) : (jet μ).r42 1 =
     (-7213380707291560542961724552342543224486757 / 18378844968788872689184056894751729306740000 -
@@ -2522,26 +2234,6 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r42]
   rw [jv_c30, jv_c21, jv_c12, jv_c03, jv_d40, jv_d31, jv_d22, jv_d13, jv_e50, jv_e41, jv_e32,
     jv_e23]
-  simp only [jet]
-  ring
-
-/-- The Lyapunov chain of the jet: `r33` at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem jv_r33 (μ : ℝ) : (jet μ).r33 1 =
-    (-412357222045059534848347437547963655632043 / 765785207032869695382669037281322054447500 -
-    804519670292922429376267403449222998667089 / 204209388542098585435378409941685881186000 * μ +
-    9702425272650692373338939634176001778251833 / 1960410130004146420179632735440184459385600 * μ ^
-    2 + 70211418503723793496322138676357879885474619 / 4783400717210117265238303874474050080900864 *
-    μ ^ 3 + 82579034675403606752189629168645979914038319 /
-    4783400717210117265238303874474050080900864 * μ ^ 4 +
-    32203610851863277061805563431812702355418435 / 2391700358605058632619151937237025040450432 * μ ^
-    5 + 58064595450970989584087196477703778070854375 / 4783400717210117265238303874474050080900864 *
-    μ ^ 6 + 7759274606489219074142383932858034381848625 /
-    1594466905736705755079434624824683360300288 * μ ^ 7 +
-    5568280081769133087783548873980263186873125 / 4783400717210117265238303874474050080900864 * μ ^
-    8) := by
-  simp only [PlanarFocus.Jet5.r33]
-  rw [jv_c30, jv_c21, jv_c12, jv_c03, jv_d40, jv_d31, jv_d22, jv_d13, jv_e41, jv_e32, jv_e23,
-    jv_e14]
   simp only [jet]
   ring
 
@@ -2564,24 +2256,6 @@ def jet (μ : ℝ) : Jet5 where
   simp only [jet]
   ring
 
-/-- The Lyapunov chain of the jet: `r15` at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem jv_r15 (μ : ℝ) : (jet μ).r15 1 =
-    (1007253291260018043103435835506948188150469 / 22973556210986090861480071118439661633425000 -
-    582472099584161486217525122797261243331393 / 7351537987515549075673622757900691722696000 * μ +
-    128850987783659145320855879143846637842809 / 40841877708419717087075681988337176237200 * μ ^ 2 +
-    1024867587637799007117370845160821961636323779 / 143502021516303517957149116234221502427025920 *
-    μ ^ 3 + 262342899366843516856176746232647998262823445 /
-    28700404303260703591429823246844300485405184 * μ ^ 4 +
-    9321360198546124667894750729294492833494185 / 1594466905736705755079434624824683360300288 * μ ^
-    5 + 10587756401163533963001083666997485544413075 / 4783400717210117265238303874474050080900864 *
-    μ ^ 6 - 322954610362279024602161126693013946472875 / 735907802647710348498200596072930781677056
-    * μ ^ 7 + 3520930087656173273278867387860123101119375 /
-    9566801434420234530476607748948100161801728 * μ ^ 8) := by
-  simp only [PlanarFocus.Jet5.r15]
-  rw [jv_c21, jv_c12, jv_c03, jv_d22, jv_d13, jv_e23, jv_e14, jv_e05]
-  simp only [jet]
-  ring
-
 /-- The Lyapunov chain of the jet: `r06` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r06 (μ : ℝ) : (jet μ).r06 1 =
     (1176389231216393846257174992697078436246873 / 91894224843944363445920284473758646533700000 -
@@ -2599,112 +2273,6 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r06]
   rw [jv_c12, jv_c03, jv_d13, jv_e14, jv_e05]
   simp only [jet]
-  ring
-
-/-- The Lyapunov chain of the jet: `f60` at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem jv_f60 (μ : ℝ) : (jet μ).f60 1 =
-    (-4364336327540443574099298066818458234300153 / 45947112421972181722960142236879323266850000 -
-    7145402316165732805172659391854146206575993 / 7351537987515549075673622757900691722696000 * μ +
-    527198221442492432708385327856407131857499 / 2613880173338861893572843647253579279180800 * μ ^ 2
-    + 643766083519373834434521968193143227200178753 / 287004043032607035914298232468443004854051840
-    * μ ^ 3 + 172006166279544085886857229701534665087036629 /
-    57400808606521407182859646493688600970810368 * μ ^ 4 +
-    19086687207888153250711082496816097219156055 / 9566801434420234530476607748948100161801728 * μ ^
-    5 + 98636570311883765455926742722438162907776125 / 57400808606521407182859646493688600970810368
-    * μ ^ 6 + 3768701978369775857601617812367482654558125 /
-    6377867622946823020317738499298733441201152 * μ ^ 7 +
-    10416365188637924523051239394969204349264375 / 57400808606521407182859646493688600970810368 * μ
-    ^ 8) := by
-  simp only [PlanarFocus.Jet5.f60]
-  rw [jv_r51, jv_r33, jv_r15]
-  ring
-
-/-- The Lyapunov chain of the jet: `f51` at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem jv_f51 (μ : ℝ) : (jet μ).f51 1 =
-    (-1926633463545309627822732728335701103121461 / 91894224843944363445920284473758646533700000 -
-    8065550690069547472827343533980720903162801 / 4901025325010366050449081838600461148464000 * μ -
-    43323620784269248742089898145204471273713393 / 47049843120099514084311185650564427025254400 * μ
-    ^ 2 - 124289155545741914609978309601809924979525259 /
-    574008086065214071828596464936886009708103680 * μ ^ 3 +
-    6788100451371713210902601982539536932991327 / 7175101075815175897857455811711075121351296 * μ ^
-    4 + 16458916620485581724380043641325451895793215 / 19133602868840469060953215497896200323603456
-    * μ ^ 5 + 18355814370833722223822827243108344443967625 /
-    38267205737680938121906430995792400647206912 * μ ^ 6 +
-    11315088412427310902663336368956641626677875 / 38267205737680938121906430995792400647206912 * μ
-    ^ 7 - 252490182138384800950720616172148842221875 / 1471815605295420696996401192145861563354112 *
-    μ ^ 8) := by
-  simp only [PlanarFocus.Jet5.f51]
-  rw [jv_r60, jv_r42, jv_r24, jv_r06]
-  ring
-
-/-- The Lyapunov chain of the jet: `f42` at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem jv_f42 (μ : ℝ) : (jet μ).f42 1 =
-    (-323631564963492186226360982982031665395636 / 2871694526373261357685008889804957704178125 -
-    3012765232971353042998067676976655043867799 / 2940615195006219630269449103160276689078400 * μ +
-    22072120099881970324141104031985279011161497 / 7841640520016585680718530941760737837542400 * μ ^
-    2 + 259754858149206988695275365663273769989805383 / 35875505379075879489287279058555375606756480
-    * μ ^ 3 + 255040001696527168556372816869292969002469201 /
-    28700404303260703591429823246844300485405184 * μ ^ 4 +
-    30083845723750825532744907809848090427950495 / 4783400717210117265238303874474050080900864 * μ ^
-    5 + 26413369417766019170029787937232916386560175 / 6377867622946823020317738499298733441201152 *
-    μ ^ 6 + 4769853471189507475649764287891230460349625 /
-    4783400717210117265238303874474050080900864 * μ ^ 7 + 757434180785442196755201355153365523999375
-    / 1594466905736705755079434624824683360300288 * μ ^ 8) := by
-  simp only [PlanarFocus.Jet5.f42]
-  rw [jv_r33, jv_r15]
-  ring
-
-/-- The Lyapunov chain of the jet: `f33` at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem jv_f33 (μ : ℝ) : (jet μ).f33 1 =
-    (1543051831437164462768505804176274695400071 / 27568267453183309033776085342127593960110000 -
-    28266395246402447419250151029584386574913587 / 22054613962546647227020868273702075168088000 * μ
-    - 39120529062435815372304272248813508632205891 / 17643691170037317781616694618961660134470400 *
-    μ ^ 2 - 2025190748112588874475179756368433299183639683 /
-    861012129097821107742894697405329014562155520 * μ ^ 3 +
-    52829317296434278899177453998555834557191439 / 86101212909782110774289469740532901456215552 * μ
-    ^ 4 - 3080545302295639396955078169595468108845955 / 9566801434420234530476607748948100161801728
-    * μ ^ 5 - 3397737005527893643134987230646463859878075 /
-    14350202151630351795714911623422150242702592 * μ ^ 6 -
-    10407826050258817750112572703780155504131125 / 57400808606521407182859646493688600970810368 * μ
-    ^ 7 - 8319413289562238522115138111967002909726875 / 9566801434420234530476607748948100161801728
-    * μ ^ 8) := by
-  simp only [PlanarFocus.Jet5.f33]
-  rw [jv_r60, jv_r42, jv_r24, jv_r06]
-  ring
-
-/-- The Lyapunov chain of the jet: `f24` at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem jv_f24 (μ : ℝ) : (jet μ).f24 1 =
-    (1007253291260018043103435835506948188150469 / 45947112421972181722960142236879323266850000 -
-    582472099584161486217525122797261243331393 / 14703075975031098151347245515801383445392000 * μ +
-    128850987783659145320855879143846637842809 / 81683755416839434174151363976674352474400 * μ ^ 2 +
-    1024867587637799007117370845160821961636323779 / 287004043032607035914298232468443004854051840 *
-    μ ^ 3 + 262342899366843516856176746232647998262823445 /
-    57400808606521407182859646493688600970810368 * μ ^ 4 +
-    9321360198546124667894750729294492833494185 / 3188933811473411510158869249649366720600576 * μ ^
-    5 + 10587756401163533963001083666997485544413075 / 9566801434420234530476607748948100161801728 *
-    μ ^ 6 - 322954610362279024602161126693013946472875 / 1471815605295420696996401192145861563354112
-    * μ ^ 7 + 3520930087656173273278867387860123101119375 /
-    19133602868840469060953215497896200323603456 * μ ^ 8) := by
-  simp only [PlanarFocus.Jet5.f24]
-  rw [jv_r15]
-  ring
-
-/-- The Lyapunov chain of the jet: `f15` at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem jv_f15 (μ : ℝ) : (jet μ).f15 1 =
-    (4844128532669597162260475352120899653855463 / 91894224843944363445920284473758646533700000 -
-    2991912758892465810031696453957997220531277 / 4901025325010366050449081838600461148464000 * μ -
-    13721066785617831207083692959494484122144299 / 9409968624019902816862237130112885405050880 * μ ^
-    2 - 1078240403704771562309721032974491208652344903 /
-    574008086065214071828596464936886009708103680 * μ ^ 3 -
-    33341491988640315177041784471026716811027939 / 28700404303260703591429823246844300485405184 * μ
-    ^ 4 - 9913425389951802320403834544108565175066055 / 6377867622946823020317738499298733441201152
-    * μ ^ 5 - 28812415647979761721929198872628758929941425 /
-    38267205737680938121906430995792400647206912 * μ ^ 6 -
-    35317809912891868388792226051973414282824625 / 38267205737680938121906430995792400647206912 * μ
-    ^ 7 - 18115204539629851796185904796700554981734375 /
-    19133602868840469060953215497896200323603456 * μ ^ 8) := by
-  simp only [PlanarFocus.Jet5.f15]
-  rw [jv_r60, jv_r42, jv_r24, jv_r06]
   ring
 
 /-- The Lyapunov chain of the jet: `k6` at `ω = 1`. Static evidence on the model. -/
@@ -2757,7 +2325,9 @@ def l2Num : List ℤ := [-1323581349640959397459341812602214016,
     83714503120189484413290664838978737500, 18617894996496167227424205847683765625,
     18425177388923877152016607526179218750, -7671431964208889748258076704238281250]
 
-/-- `l₂(J) = l2Num(μ)/l2Den` along the path. Static evidence on the model. -/
+/-- `l₂(J)` along the path is the integer polynomial `l2Num` (evaluated at `μ` by `zeval`)
+over the positive integer denominator displayed in the statement. Static evidence on the
+model. -/
 @[tmio M, powerlib_domain] theorem jet_l2 (μ : ℝ) :
     (jet μ).l2 1 = zeval l2Num μ / 16580987925582192928015884655021440000 := by
   rw [jv_l2]

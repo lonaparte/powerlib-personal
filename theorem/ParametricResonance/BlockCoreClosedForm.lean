@@ -116,10 +116,10 @@ open scoped Matrix.Norms.Operator Interval
 open Boundary (mixedDet secondTerm)
 open Transform (rot)
 open TwoToOne (left right stdForm refl1 refl2)
-open BlockAveraging (fullN Fz Fzc expS Psi PsiInv clampT shiftRe shiftIm)
+open BlockAveraging (fullN Fz Fzc expS Psi PsiInv clampT shiftRe shiftIm projJ)
 open TwoToOne (modReal)
 open BlockBoundary (effSecond)
-open ThreeStateCore (projJ blk12 blk21 mulLeftL mulRightL)
+open ThreeStateCore (blk12 blk21 mulLeftL mulRightL)
 
 /-! ## Rotations in the rotating frame -/
 
@@ -157,7 +157,7 @@ of the two angles, the anticommuting part with their difference. -/
   simp only [Transform.rot_eq_cos_add_sin_J]
   rw [intervalIntegral.integral_add (hc.intervalIntegrable _ _) (hs.intervalIntegrable _ _),
     intervalIntegral.integral_smul_const, intervalIntegral.integral_smul_const,
-    SecondOrder.integral_cos_int_mul hω, SecondOrder.integral_sin_int_mul hω, zero_smul, add_zero]
+    TwoToOne.integral_cos_int_mul hω, TwoToOne.integral_sin_int_mul hω, zero_smul, add_zero]
   split_ifs <;> simp
 
 /-- **The rotating average of a product of two harmonics.** For frequencies `a`, `b` whose sum
@@ -427,14 +427,15 @@ section Stable
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
-/-- `ρ(E) < 1` makes `1 + E` invertible. -/
+/-- `ρ(E) < 1` makes `1 + E` invertible (`LTI.isUnit_smul_one_sub_of_spectralRadius_lt` at
+`c = −1`). -/
 @[tmio T, powerlib_foundation] theorem isUnit_one_add_of_spectralRadius {E : Matrix Y Y ℝ}
     (hρ : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1) : IsUnit (1 + E).det := by
-  obtain ⟨K, η, _, hη, h⟩ := BlockBoundary.stable_block_resolvent hρ
-  have h1 := ((h E (by rw [sub_self, norm_zero]; exact hη.le)).1 (-1) (by norm_num)).1
+  have h := LTI.isUnit_smul_one_sub_of_spectralRadius_lt (c := -1) (E := E)
+    (by rwa [nnnorm_neg, nnnorm_one, ENNReal.coe_one])
   have e : (-1 : ℝ) • (1 : Matrix Y Y ℝ) - E = -(1 + E) := by rw [neg_one_smul]; abel
-  rw [e, Matrix.det_neg] at h1
-  exact (IsUnit.mul_iff.mp h1).2
+  rw [e, Matrix.isUnit_iff_isUnit_det, Matrix.det_neg] at h
+  exact (IsUnit.mul_iff.mp h).2
 
 /-- A homogeneous solution `A_s X = μ X J` with `R(μT) = −I` is reversed by one period:
 `(1 + e^{TA_s}) X = 0`. -/
@@ -809,8 +810,8 @@ def critMixed (d ω : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) (B : Matrix (Fin 2) 
     (fun t => stdForm s d ω A t + rot (-(ω * t / 2)) * B * rot (ω * t / 2)) =
       trigPoly (slowFlowMatrix (s - (B 0 0 + B 1 1) / 2) (d - (B 1 0 - B 0 1) / 2)
           (Element.pump A left right / 2))
-        (fun k => stdCos A k + if k = 1 then B - BlockAveraging.commPart B else 0)
-        (fun k => stdSin A k + if k = 1 then (B - BlockAveraging.commPart B) * Transform.J else 0)
+        (fun k => stdCos A k + if k = 1 then B - projJ B else 0)
+        (fun k => stdSin A k + if k = 1 then (B - projJ B) * Transform.J else 0)
         {1, 2} ω := by
   funext t
   rw [SecondOrder.stdForm_eq_trigPoly, BlockAveraging.rot_conj, SecondOrder.trigPoly,
@@ -818,9 +819,9 @@ def critMixed (d ω : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) (B : Matrix (Fin 2) 
   have hθ : 2 * (ω * t / 2) = ((1 : ℕ) : ℝ) * (ω * t) := by push_cast; ring
   have hM : slowFlowMatrix (s - (B 0 0 + B 1 1) / 2) (d - (B 1 0 - B 0 1) / 2)
       (Element.pump A left right / 2) = slowFlowMatrix s d (Element.pump A left right / 2) +
-        BlockAveraging.commPart B := by
+        projJ B := by
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [slowFlowMatrix, BlockAveraging.commPart] <;> ring
+      simp [slowFlowMatrix, projJ, Transform.J] <;> ring
   rw [hθ, hM]
   simp only [↓reduceIte, OfNat.ofNat_ne_one, add_zero, smul_add]
   abel
@@ -828,16 +829,16 @@ def critMixed (d ω : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) (B : Matrix (Fin 2) 
 @[tmio T, powerlib_foundation] private theorem mixed_one (s d : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ)
     (B : Matrix (Fin 2) (Fin 2) ℝ) :
     mixedDet (slowFlowMatrix s d (Element.pump A left right / 2))
-        ((stdSin A 1 + (B - BlockAveraging.commPart B) * Transform.J) *
-            (stdCos A 1 + (B - BlockAveraging.commPart B)) -
-          (stdCos A 1 + (B - BlockAveraging.commPart B)) *
-            (stdSin A 1 + (B - BlockAveraging.commPart B) * Transform.J)) =
+        ((stdSin A 1 + (B - projJ B) * Transform.J) *
+            (stdCos A 1 + (B - projJ B)) -
+          (stdCos A 1 + (B - projJ B)) *
+            (stdSin A 1 + (B - projJ B) * Transform.J)) =
       4 * ((fundSkew A * (Element.pump A left right / 2) * star (antiShift B)).re +
         d * ‖antiShift B‖ ^ 2) := by
   rw [Complex.sq_norm, Complex.normSq_apply, TwoToOne.pump_left_right]
   simp only [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.sub_apply,
     Matrix.add_apply]
-  simp [stdCos, stdSin, BlockAveraging.commPart, slowFlowMatrix, Transform.J, fundSkew, antiShift,
+  simp [stdCos, stdSin, projJ, slowFlowMatrix, Transform.J, fundSkew, antiShift,
     Complex.mul_re, Complex.mul_im]
   ring
 

@@ -47,9 +47,6 @@ Results.
 * `isGreatest_im_mul_conj_of_triples`: for a finite set of index triples covering every set of
   at most three indices, with largest cross term `v t` under the three bounds of each triple `t`,
   the largest cross term under all the bounds is the smallest `v t`.
-* `isGreatest_im_mul_conj_inf'`: for at least three bounds, with largest cross term `v T` under
-  each three-element subfamily `T`, the largest cross term under all the bounds is the smallest
-  `v T`.
 * `isGreatest_im_mul_conj_pair`: under two bounds with `p₁q₂ − p₂q₁ ≠ 0`, the largest cross term
   is `r₁r₂/|p₁q₂ − p₂q₁|`.
 * `isGreatest_im_mul_conj_triple`: under three bounds with `p₁q₂ − p₂q₁ ≠ 0`,
@@ -237,28 +234,6 @@ bounds of each triple `t ∈ 𝒯`. -/
     refine ⟨{t.1, t.2.1, t.2.2}, fun z₁ z₂ hz => ?_⟩
     rw [he]
     exact (hv t ht).2 ⟨z₁, z₂, hz _ (by simp), hz _ (by simp), hz _ (by simp), rfl⟩
-
-/-- With at least three bounds, the largest cross term under all of them is the smallest of the
-largest cross terms `v T` under the three-element subfamilies `T`. -/
-@[tmio T, powerlib_foundation] theorem isGreatest_im_mul_conj_inf' {ι : Type*} [Fintype ι]
-    {p q r : ι → ℝ} (hr : ∀ i, 0 ≤ r i) (h3 : 3 ≤ Fintype.card ι) {v : Finset ι → ℝ}
-    (hv : ∀ T : Finset ι, T.card = 3 → IsGreatest {x : ℝ | ∃ z₁ z₂ : ℂ,
-      (∀ i ∈ T, ‖(p i : ℂ) * z₁ + (q i : ℂ) * z₂‖ ≤ r i) ∧ x = (z₁ * conj z₂).im} (v T)) :
-    IsGreatest {x : ℝ | ∃ z₁ z₂ : ℂ, (∀ i, ‖(p i : ℂ) * z₁ + (q i : ℂ) * z₂‖ ≤ r i) ∧
-      x = (z₁ * conj z₂).im}
-      ((Finset.univ.powersetCard 3).inf'
-        (Finset.powersetCard_nonempty.mpr (h3.trans_eq Finset.card_univ.symm)) v) := by
-  apply isGreatest_im_mul_conj_of_three hr
-  · intro T hT
-    obtain ⟨T', hTT', hT'⟩ := Finset.exists_superset_card_eq hT h3
-    obtain ⟨⟨z₁, z₂, hz, hx⟩, -⟩ := hv T' hT'
-    exact ⟨z₁, z₂, fun i hi => hz i (hTT' hi),
-      hx ▸ Finset.inf'_le v (Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hT'⟩)⟩
-  · obtain ⟨T, hT, he⟩ := Finset.exists_mem_eq_inf'
-      (Finset.powersetCard_nonempty.mpr (h3.trans_eq Finset.card_univ.symm)) v
-    refine ⟨T, fun z₁ z₂ hz => ?_⟩
-    rw [he]
-    exact (hv T (Finset.mem_powersetCard.mp hT).2).2 ⟨z₁, z₂, hz, rfl⟩
 
 /-! ## Closed forms of two and three bounds -/
 

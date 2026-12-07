@@ -37,7 +37,8 @@ Results.
   slope of the characteristic, the GFM friction does not depend on the operating point.
 * Jacobian of the lossy field (`VSMLPFLossy.hasFDerivAt_field`): the lossless Jacobian
   `VSMLPF.jacobian` of `⟨M, D, ω_c, P_ref − c₀, A⟩` at `δ − α`.
-* Characteristic polynomial (`VSMLPF.charpoly_jacobian`, from the 3×3 law
+* Characteristic polynomial (`VSMLPF.charpoly_jacobian` in
+  `theorem/GridTiedConverter/GFM/VSMLPF.lean`, from the 3×3 law
   `Criteria.det_characteristicMatrix_fin_three`):
   `χ(s) = s³ + (D/M + ω_c) s² + (D ω_c/M) s + ω_c K₀ cos δ / M`.
 * No Bogdanov–Takens point with damping (three states): the eigenvalue `0` has algebraic
@@ -136,20 +137,6 @@ namespace VSMLPF
 
 variable (g : VSMLPF)
 
-/-- `χ(s) = s³ + (D/M + ω_c) s² + (D ω_c/M) s + ω_c K₀ cos δ / M`.
-Static evidence on the model, not a connection conclusion. -/
-@[tmio M, powerlib_domain] theorem charpoly_jacobian (δ : ℝ) :
-    (g.jacobian δ).charpoly = X ^ 3 + C (g.D / g.M + g.ωc) * X ^ 2 + C (g.D * g.ωc / g.M) * X +
-      C (g.ωc * (g.K0 * Real.cos δ) / g.M) := by
-  apply Polynomial.map_injective (algebraMap ℝ ℂ) (algebraMap ℝ ℂ).injective
-  apply Polynomial.funext
-  intro s
-  rw [← Matrix.charpoly_map, ← Linear.det_characteristicMatrix_eq_eval,
-    Criteria.det_characteristicMatrix_fin_three, trace_jacobian, principalMinorSum_jacobian,
-    det_jacobian]
-  simp
-  ring
-
 /-- **The zero eigenvalue is double only without damping.** For `M, ω_c ≠ 0` the eigenvalue `0`
 of the Jacobian at `δ` has algebraic multiplicity at least two iff `D = 0` and `K₀ cos δ = 0`.
 Static evidence on the model, not a connection conclusion. -/
@@ -161,8 +148,10 @@ Static evidence on the model, not a connection conclusion. -/
   simp [coeff_C, coeff_mul_X_pow', hM, hω]
 
 /-- **No Bogdanov–Takens point with damping.** For `M, D, ω_c ≠ 0` the eigenvalue `0` of the
-Jacobian is at most simple at every angle; at the fold `K₀ cos δ = 0` it is simple, the other two
-eigenvalues being `−D/M` and `−ω_c`. Static evidence on the model, not a connection conclusion. -/
+Jacobian has algebraic multiplicity at most one at every angle `δ`. (The spectrum `0, −D/M, −ω_c`
+at a fold is `VSMLPF.fold_characteristic_polynomial` in
+`theorem/GridTiedConverter/GFM/Equilibria.lean`.) Static evidence on the model, not a connection
+conclusion. -/
 @[tmio M, powerlib_domain] theorem rootMultiplicity_zero_le_one (hM : g.M ≠ 0) (hD : g.D ≠ 0)
     (hω : g.ωc ≠ 0) (δ : ℝ) : (g.jacobian δ).charpoly.rootMultiplicity 0 ≤ 1 := by
   by_contra h

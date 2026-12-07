@@ -4,6 +4,7 @@ import theorem.Passive.Series
 import theorem.Transform.ComplexPower
 import theorem.LTI.Plant
 import theorem.GridTiedConverter.PLL.Linear
+import theorem.LinearAlgebra.JointlyLinear
 
 /-! # 10-state small-signal GFL port realization and its closed-form dq admittance
 
@@ -39,7 +40,8 @@ Source: work-sync `theory/T-gfl-impedance.md` §1.1–§1.5, §1.7;
 `theory/T-gfl-control.md` §1.5–§1.6; `theory/T-pll-dynamics.md` §1.11 (`G_pll`).
 
 Results.
-* `lin_eq_mulVec`: `model` (`A`, `B`) is exactly the linear map `lin` of these block equations.
+* `lin_eq_mulVec`: `model` (`A`, `B`) is exactly the linear map `lin` of these block equations
+  (an instance of the generic `LinearAlgebra.eq_map_mulVec_add_map_mulVec`).
 * `Ygfl_spec`: the closed form `Ygfl` solves `Z_oc Y + V_dc G_del (Φ Y + Θ) = I`.
 * `transfer_eq_Ygfl`: off the poles (`s ≠ 0`, `1 + a s ≠ 0`, PLL denominator, `det Z_oc`,
   `det [I − G_id G_del Φ]`, `det (sI − A)` nonzero) the transfer matrix of the realization is
@@ -169,51 +171,12 @@ variable {K : Type*} [Field K] [Algebra ℝ K]
       p.lin (fun j => algebraMap ℝ K (x j)) (fun j => algebraMap ℝ K (u j)) i := by
   fin_cases i <;> simp [lin, duty, iref, epq, ipll, vpll, map_ofNat]
 
-/-- `x ↦ lin x 0` as a `K`-linear map. -/
-def linX : (Fin 10 → K) →ₗ[K] (Fin 10 → K) where
-  toFun x := p.lin x 0
-  map_add' x y := by
-    have := p.lin_add x y 0 0
-    rwa [add_zero] at this
-  map_smul' c x := by
-    have := p.lin_smul c x 0
-    rwa [smul_zero] at this
-
-/-- `u ↦ lin 0 u` as a `K`-linear map. -/
-def linU : (Fin 2 → K) →ₗ[K] (Fin 10 → K) where
-  toFun u := p.lin 0 u
-  map_add' u v := by
-    have := p.lin_add 0 0 u v
-    rwa [add_zero] at this
-  map_smul' c u := by
-    have := p.lin_smul c 0 u
-    rwa [smul_zero] at this
-
+/-- The realization is exactly the block equations: `lin x u = A x + B u`
+(`LinearAlgebra.eq_map_mulVec_add_map_mulVec`: `lin` is jointly linear and reads the real `lin`
+over `K`). -/
 @[tmio M, powerlib_domain] theorem lin_eq_mulVec (x : Fin 10 → K) (u : Fin 2 → K) :
-    p.lin x u = (p.A.map (algebraMap ℝ K)) *ᵥ x + (p.B.map (algebraMap ℝ K)) *ᵥ u := by
-  have h1 : p.lin x u = p.linX x + p.linU u := by
-    have := p.lin_add x 0 0 u
-    simpa [linX, linU] using this
-  rw [h1, LinearMap.pi_apply_eq_sum_univ p.linX x, LinearMap.pi_apply_eq_sum_univ p.linU u]
-  ext i
-  simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec,
-    dotProduct, Matrix.map_apply, A, B, Matrix.of_apply, lin_algebraMap, linX, linU,
-    LinearMap.coe_mk, AddHom.coe_mk]
-  congr 1
-  · refine Finset.sum_congr rfl fun j _ => ?_
-    rw [mul_comm]
-    congr 2
-    · funext k
-      simp [Pi.single_apply, eq_comm]
-    · funext k
-      simp
-  · refine Finset.sum_congr rfl fun j _ => ?_
-    rw [mul_comm]
-    congr 2
-    · funext k
-      simp
-    · funext k
-      simp [Pi.single_apply, eq_comm]
+    p.lin x u = (p.A.map (algebraMap ℝ K)) *ᵥ x + (p.B.map (algebraMap ℝ K)) *ᵥ u :=
+  LinearAlgebra.eq_map_mulVec_add_map_mulVec p.lin p.lin p.lin_add p.lin_smul p.lin_algebraMap x u
 
 end LinAlg
 

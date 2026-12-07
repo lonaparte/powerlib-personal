@@ -572,7 +572,7 @@ stable, and `> 0` ⇒ unstable. -/
   have hG0 : Tendsto G (𝓝 0) (𝓝 0) := tendsto_norm_zero
   have hx : (fun x : ℝ² => x) =O[𝓝 0] G := (isBigO_refl _ _).norm_right
   have hVO : (fun x : ℝ² => V x) =O[𝓝 0] G := (V.isBigO_comp _ _).trans hx
-  have hφO2 : φ =O[𝓝 0] fun x => G x * G x := isBigO_bilin H hx hx
+  have hφO2 : φ =O[𝓝 0] fun x => G x * G x := Asymptotics.isBigO_bilin H hx hx
   have hpow : ∀ i j : ℕ, i ≤ j → (fun x => G x ^ j) =O[𝓝 0] fun x => G x ^ i :=
     fun i j hij => Dynamics.isBigO_pow_of_tendsto hG0 hij
   have hφO : φ =O[𝓝 0] G := (hφO2.congr_right fun x => (sq _).symm).trans
@@ -619,9 +619,9 @@ stable, and `> 0` ⇒ unstable. -/
     have hAx : (fun x : ℝ² => A x) =O[𝓝 0] G := (A.isBigO_comp _ _).trans hx
     have hAδ : (fun x : ℝ² => A x + W (N (V x + φ x))) =O[𝓝 0] G :=
       hAx.add (hδ.trans ((hpow 1 2 (by norm_num)).congr_right fun x => pow_one _))
-    have e1 := (isBigO_bilin H hδ hAδ).congr_right (fun x => by ring : ∀ x,
+    have e1 := (Asymptotics.isBigO_bilin H hδ hAδ).congr_right (fun x => by ring : ∀ x,
       G x ^ 2 * G x = G x ^ 3)
-    have e2 := (isBigO_bilin H hAx hδ).congr_right (fun x => by ring : ∀ x,
+    have e2 := (Asymptotics.isBigO_bilin H hAx hδ).congr_right (fun x => by ring : ∀ x,
       G x * G x ^ 2 = G x ^ 3)
     have e3 := (pairProj V W).isBigO_comp _ _ |>.trans hN3
     refine ((e3.sub (e1.add e2)).congr_left fun x => ?_)

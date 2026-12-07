@@ -43,9 +43,10 @@ currents `CurrentLimits.currents_eq` and `CurrentLimits.driven_currents` and the
 `theorem/Passive/Coupled.lean` and the two-port equations of `theorem/Grid/TwoPort.lean`.
 
 Results.
-* `optimalVoltage` (`v⋆ = min(ρ₂, |ωM|ρ₁/(2R₁))`), `optimalPhasor` (the secondary bridge phasor
-  `V₂ = j v⋆ sgn(ωM)`), `outputLimit` (`(|ωM|ρ₁ρ₂ − R₁ρ₂²)/Δ` if `2R₁ρ₂ ≤ |ωM|ρ₁`, else
-  `(ωM)²ρ₁²/(4R₁Δ)`).
+* `optimalVoltage` (`v⋆ = min(ρ₂, |ωM|ρ₁/(2R₁))`), `quadraturePhasor` (the secondary bridge
+  phasor `j v sgn(ωM)` in quadrature with a real primary phasor), `optimalPhasor` (the
+  quadrature phasor `V₂ = j v⋆ sgn(ωM)`), `outputLimit` (`(|ωM|ρ₁ρ₂ − R₁ρ₂²)/Δ` if
+  `2R₁ρ₂ ≤ |ωM|ρ₁`, else `(ωM)²ρ₁²/(4R₁Δ)`).
 * `outputPower_eq` (`−Re(V₂ Ī₂) = (ωM Im(V₂ V̄₁) − R₁‖V₂‖²)/Δ` on the resonant link),
   `outputPower_le` (every admissible operating point has `−Re(V₂ Ī₂) ≤ outputLimit`),
   `outputLimit_eq` (`outputLimit = (|ωM|ρ₁v⋆ − R₁v⋆²)/Δ`), `outputPower_optimum` (the bridge
@@ -69,9 +70,13 @@ variable (w : Passive.Coupled) (ω : ℝ)
 /-- The secondary bridge voltage of largest output power, `v⋆ = min(ρ₂, |ωM|ρ₁/(2R₁))`. -/
 def optimalVoltage (ρ₁ ρ₂ : ℝ) : ℝ := min ρ₂ (|ω * w.M| * ρ₁ / (2 * w.primary.R))
 
-/-- The secondary bridge phasor of largest output power, `V₂ = j v⋆ sgn(ωM)`. -/
-def optimalPhasor (ρ₁ ρ₂ : ℝ) : ℂ :=
-  I * ((optimalVoltage w ω ρ₁ ρ₂ * (ω * w.M / |ω * w.M|) : ℝ) : ℂ)
+/-- The secondary bridge phasor of magnitude `v` in quadrature with a real primary phasor,
+ahead by `sgn(ωM)·90°`: `V₂ = j v sgn(ωM)`. -/
+def quadraturePhasor (v : ℝ) : ℂ := I * ((v * (ω * w.M / |ω * w.M|) : ℝ) : ℂ)
+
+/-- The secondary bridge phasor of largest output power, `V₂ = j v⋆ sgn(ωM)`: the quadrature
+phasor of magnitude `v⋆`. -/
+def optimalPhasor (ρ₁ ρ₂ : ℝ) : ℂ := quadraturePhasor w ω (optimalVoltage w ω ρ₁ ρ₂)
 
 /-- The largest output power of the lossy resonant link: `(|ωM|ρ₁ρ₂ − R₁ρ₂²)/Δ` when the
 secondary bridge cannot exceed the vertex `|ωM|ρ₁/(2R₁)` (`2R₁ρ₂ ≤ |ωM|ρ₁`), else
@@ -159,12 +164,12 @@ def outputLimit (ρ₁ ρ₂ : ℝ) : ℝ :=
   have hs2 : (m / |m|) ^ 2 = 1 := by
     rw [div_pow, sq_abs, div_self (pow_ne_zero 2 hm)]
   have him : m * (optimalPhasor w ω ρ₁ ρ₂ * conj (ρ₁ : ℂ)).im = |m| * ρ₁ * v := by
-    simp only [optimalPhasor, Complex.conj_ofReal, Complex.mul_im, Complex.mul_re,
-      Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+    simp only [optimalPhasor, quadraturePhasor, Complex.conj_ofReal, Complex.mul_im,
+      Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
     linear_combination (v * ρ₁) * hs
   have hn : ‖optimalPhasor w ω ρ₁ ρ₂‖ ^ 2 = v ^ 2 := by
-    rw [optimalPhasor, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
-      sq_abs, mul_pow, hs2, mul_one]
+    rw [optimalPhasor, quadraturePhasor, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
+      Real.norm_eq_abs, sq_abs, mul_pow, hs2, mul_one]
   rw [him, hn]
 
 /-- The output-power limit is attained: with `ωM ≠ 0` the bridge phasors `V₁ = ρ₁`,
@@ -180,8 +185,8 @@ def outputLimit (ρ₁ ρ₂ : ℝ) : ℝ :=
   have hd := driven_currents w ω (ρ₁ : ℂ) (optimalPhasor w ω ρ₁ ρ₂) hX₁ hX₂ hΔ.ne'
   refine ⟨ρ₁, optimalPhasor w ω ρ₁ ρ₂, _, _, ?_, ?_, hd, ?_⟩
   · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hρ₁]
-  · rw [optimalPhasor, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
-      abs_mul, abs_div, abs_abs, div_self hma.ne', mul_one, abs_of_nonneg hv0]
+  · rw [optimalPhasor, quadraturePhasor, norm_mul, Complex.norm_I, one_mul, Complex.norm_real,
+      Real.norm_eq_abs, abs_mul, abs_div, abs_abs, div_self hma.ne', mul_one, abs_of_nonneg hv0]
     exact min_le_left _ _
   · rw [outputPower_optimum w ω hX₁ hX₂ hΔ.ne' hm hd, outputLimit_eq w ω hR₁]
 
@@ -214,7 +219,7 @@ real `(R₂ρ₁ + |ωM|v⋆)/Δ`, so `Re(V₁ Ī₁) = ρ₁(R₂ρ₁ + |ωM|v
   set v := optimalVoltage w ω ρ₁ ρ₂
   have hs : m * (m / |m|) = |m| := by
     rw [← mul_div_assoc, ← abs_mul_abs_self, mul_self_div_self]
-  simp only [optimalPhasor, map_sub, map_mul, Complex.conj_ofReal, Complex.conj_I,
+  simp only [optimalPhasor, quadraturePhasor, map_sub, map_mul, Complex.conj_ofReal, Complex.conj_I,
     Complex.mul_re, Complex.mul_im, Complex.sub_re, Complex.sub_im, Complex.ofReal_re,
     Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.neg_re, Complex.neg_im]
   linear_combination (ρ₁ * v) * hs

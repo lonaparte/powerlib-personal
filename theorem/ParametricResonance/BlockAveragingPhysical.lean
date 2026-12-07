@@ -20,7 +20,8 @@ Scope.
   constructs `P`, `Q` from the critical eigenvectors.
 * `modal_of_basis` builds `P`, `Q` from right/left eigenvectors of `jΩ` and a basis of an
   invariant complement; `stable_modal_three` does so for three states with a real pole `λ₃ < 0`,
-  where `‖e^{Tλ₃}‖ = e^{λ₃T} < 1` (`norm_expS_one`) gives `ρ < 1`.
+  where `‖e^{Tλ₃}‖ = e^{λ₃T} < 1` (`norm_expS_one`) gives `ρ < 1`
+  (`spectralRadius_expS_fin_one_lt_one`).
 * The forced orbit itself is constructed in `ForcedOrbit` (composition: `ForcedOrbitFloquet`).
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
@@ -44,8 +45,9 @@ Results.
 * `basisP`, `basisQ`, `modal_of_basis` — modal coordinates from `r`, `u` (`u r = 1`) and a basis
   `W` of an invariant complement with left inverse `W'` annihilating the pair (`A W = W A_s`,
   `W' W = I`, `u W = 0`, `W' r = 0`).
-* `norm_expS_one`, `modalP`, `modalQ`, `modal_three`, `stable_modal_three`, `three_stable`,
-  `three_unstable` — three-state cores from their eigen-data.
+* `norm_expS_one`, `spectralRadius_expS_fin_one_lt_one`, `modalP`, `modalQ`, `modal_three`,
+  `stable_modal_three`, `three_stable`, `three_unstable` — three-state cores from their
+  eigen-data.
 
 Corrections.
 None: the first-order 2:1 criterion of §2.2 holds for the complete system in physical coordinates,
@@ -510,6 +512,14 @@ def basisQ (u : X → ℂ) (W' : Matrix Y X ℝ) : Matrix (Fin 2 ⊕ Y) X ℝ :=
   rw [expS, hd, Matrix.exp_diagonal, Matrix.linfty_opNorm_diagonal, he, pi_norm_const,
     Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
 
+/-- A real stable pole contracts over every positive time: `λ₃ < 0`, `T > 0` give
+`ρ(e^{Tλ₃}) < 1` for the complexified one-by-one block (`norm_expS_one`). -/
+@[tmio T, powerlib_foundation] theorem spectralRadius_expS_fin_one_lt_one {l3 T : ℝ} (hl3 : l3 < 0)
+    (hT : 0 < T) :
+    spectralRadius ℂ ((expS (!![l3] : Matrix (Fin 1) (Fin 1) ℝ) T).map (algebraMap ℝ ℂ)) < 1 :=
+  spectralRadius_lt_one_of_norm _ (by
+    rw [norm_expS_one, Real.exp_lt_one_iff]; exact mul_neg_of_pos_of_neg hT hl3)
+
 /-- `P = [Re r, −Im r, r₃]` for three states (`basisP` with `W = r₃`). -/
 def modalP (r : Fin 3 → ℂ) (r3 : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 2 ⊕ Fin 1) ℝ :=
   basisP r (Matrix.of fun i _ => r3 i)
@@ -570,9 +580,7 @@ with a real pole `λ₃ < 0`, so `ρ(e^{Tλ₃}) < 1`. -/
       Q * A * P = fromBlocks (complexSymm 0 Ω) 0 0 As ∧ physLeft Q = u ∧ physRight P = r ∧
       spectralRadius ℂ ((expS As T).map (algebraMap ℝ ℂ)) < 1 := by
   obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := modal_three hΩ hr hu hur hr3 hu3 hur3
-  refine ⟨_, _, _, hPQ, hQP, hA0, hL, hR, spectralRadius_lt_one_of_norm _ ?_⟩
-  rw [norm_expS_one, Real.exp_lt_one_iff]
-  exact mul_neg_of_pos_of_neg hT hl3
+  exact ⟨_, _, _, hPQ, hQP, hA0, hL, hR, spectralRadius_expS_fin_one_lt_one hl3 hT⟩
 
 /-- Three-state cores, stability: a core with the pair `±jΩ` (eigenvectors `r`, `u`, `u r = 1`)
 and a real pole `λ₃ < 0` (eigenvectors `r₃`, `u₃`, `u₃ r₃ = 1`), driven at `ω = 2Ω`. With

@@ -198,7 +198,7 @@ variable {ρ₁ ρ₂ Ψ₁ Ψ₂ : ℝ}
     (V₁ * conj I₁).re ^ 2 ≤ limit₁ w ω ρ₁ ρ₂ Ψ₁ := by
   have hm : ω * w.M ≠ 0 := mul_ne_zero hω.ne' hM
   obtain ⟨ha, hb⟩ := (reachable_iff w ω I₁ I₂ hX₁ hX₂ hR₁ hR₂ hm).mp ⟨V₁, V₂, h₁, h₂, h⟩
-  have hflux := Gyrator.normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h
+  have hflux := Gyrator.normSq_flux₁_eq hX₁ hω.ne' h
   have key := Gyrator.power_sq_add_reactive_sq hX₁ hX₂ hR₁ hR₂ h
   simp only [Complex.normSq_eq_norm_sq] at hflux key hψ
   have hu : w.primary.L ^ 2 * ‖I₁‖ ^ 2 ≤ w.primary.L ^ 2 * (ρ₂ / |ω * w.M|) ^ 2 :=
@@ -220,10 +220,10 @@ variable {ρ₁ ρ₂ Ψ₁ Ψ₂ : ℝ}
     (V₁ * conj I₁).re ^ 2 ≤ limit₂ w ω ρ₁ ρ₂ Ψ₂ := by
   have hm : ω * w.M ≠ 0 := mul_ne_zero hω.ne' hM
   obtain ⟨ha, hb⟩ := (reachable_iff w ω I₁ I₂ hX₁ hX₂ hR₁ hR₂ hm).mp ⟨V₁, V₂, h₁, h₂, h⟩
-  have hflux := Gyrator.normSq_flux₂_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h
+  have hflux := Gyrator.normSq_flux₂_eq hX₂ hω.ne' h
   have key := Gyrator.power_sq_add_reactive_sq hX₁ hX₂ hR₁ hR₂ h
   have hQ : (V₂ * conj I₂).im = (V₁ * conj I₁).im := by
-    rw [Gyrator.reactive₂_eq hX₁ hX₂ hR₁ hR₂ h, Gyrator.reactive₁_eq hX₁ hX₂ hR₁ hR₂ h]
+    rw [Gyrator.reactive₂_eq hX₂ h, Gyrator.reactive₁_eq hX₁ h]
   rw [hQ] at hflux
   simp only [Complex.normSq_eq_norm_sq] at hflux key hψ
   have hu : w.M ^ 2 * ‖I₁‖ ^ 2 ≤ w.M ^ 2 * (ρ₂ / |ω * w.M|) ^ 2 :=
@@ -313,7 +313,7 @@ power: `√limit₁`. -/
     obtain ⟨-, -, -, -, hS⟩ := SpecialFunctions.reactiveArg_feasible
       (U := w.primary.L ^ 2 * (ρ₂ / |ω * w.M|) ^ 2) (V := w.M ^ 2 * (ρ₁ / |ω * w.M|) ^ 2)
       (by positivity) (by positivity) (sq_nonneg Ψ₁)
-    rw [Gyrator.normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h, Complex.normSq_eq_norm_sq,
+    rw [Gyrator.normSq_flux₁_eq hX₁ hω.ne' h, Complex.normSq_eq_norm_sq,
       Complex.normSq_eq_norm_sq, hu, hv, hr]
     exact hS
   · rintro P ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, hψ, rfl⟩
@@ -401,8 +401,8 @@ reactive power: `√limit₂`. -/
       (U := w.M ^ 2 * (ρ₂ / |ω * w.M|) ^ 2) (V := w.secondary.L ^ 2 * (ρ₁ / |ω * w.M|) ^ 2)
       (by positivity) (by positivity) (sq_nonneg Ψ₂)
     have hQ : (V₂ * conj I₂).im = (V₁ * conj I₁).im := by
-      rw [Gyrator.reactive₂_eq hX₁ hX₂ hR₁ hR₂ h, Gyrator.reactive₁_eq hX₁ hX₂ hR₁ hR₂ h]
-    rw [Gyrator.normSq_flux₂_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h, hQ, Complex.normSq_eq_norm_sq,
+      rw [Gyrator.reactive₂_eq hX₂ h, Gyrator.reactive₁_eq hX₁ h]
+    rw [Gyrator.normSq_flux₂_eq hX₂ hω.ne' h, hQ, Complex.normSq_eq_norm_sq,
       Complex.normSq_eq_norm_sq, hu, hv, hr]
     exact hS
   · rintro P ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, hψ, rfl⟩
@@ -446,12 +446,12 @@ under both bounds is `√limit₁`. -/
       obtain ⟨-, -, -, -, hS⟩ := SpecialFunctions.reactiveArg_feasible
         (U := w.primary.L ^ 2 * (ρ₂ / |ω * w.M|) ^ 2) (V := w.M ^ 2 * (ρ₁ / |ω * w.M|) ^ 2)
         (by positivity) (by positivity) (sq_nonneg Ψ₁)
-      rw [Gyrator.normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h, Complex.normSq_eq_norm_sq,
+      rw [Gyrator.normSq_flux₁_eq hX₁ hω.ne' h, Complex.normSq_eq_norm_sq,
         Complex.normSq_eq_norm_sq, hu, hv, hr]
       exact hS
     · have hQ : (V₂ * conj I₂).im = (V₁ * conj I₁).im := by
-        rw [Gyrator.reactive₂_eq hX₁ hX₂ hR₁ hR₂ h, Gyrator.reactive₁_eq hX₁ hX₂ hR₁ hR₂ h]
-      rw [Gyrator.normSq_flux₂_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h, hQ, Complex.normSq_eq_norm_sq,
+        rw [Gyrator.reactive₂_eq hX₂ h, Gyrator.reactive₁_eq hX₁ h]
+      rw [Gyrator.normSq_flux₂_eq hX₂ hω.ne' h, hQ, Complex.normSq_eq_norm_sq,
         Complex.normSq_eq_norm_sq]
       have e : w.M ^ 2 * ‖I₁‖ ^ 2 + w.secondary.L ^ 2 * ‖I₂‖ ^ 2 +
           2 * (w.secondary.L / ω) * (V₁ * conj I₁).im =
@@ -484,7 +484,7 @@ largest power under both bounds is `√limit₂`. -/
       attain₂ (Ψ₂ := Ψ₂) hX₁ hX₂ hR₁ hR₂ hω hL₂ hM hρ₁ hρ₂
     obtain ⟨-, hψ, -⟩ := (isGreatest_power₂ (Ψ₂ := Ψ₂) hX₁ hX₂ hR₁ hR₂ hω hL₂ hM hρ₁ hρ₂).1
     refine ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, ?_, ?_, hP.symm⟩
-    · rw [Gyrator.normSq_flux₁_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h, Complex.normSq_eq_norm_sq,
+    · rw [Gyrator.normSq_flux₁_eq hX₁ hω.ne' h, Complex.normSq_eq_norm_sq,
         Complex.normSq_eq_norm_sq]
       have e : w.primary.L ^ 2 * ‖I₁‖ ^ 2 + w.M ^ 2 * ‖I₂‖ ^ 2 +
           2 * (w.primary.L / ω) * (V₁ * conj I₁).im =
@@ -500,8 +500,8 @@ largest power under both bounds is `√limit₂`. -/
         (U := w.M ^ 2 * (ρ₂ / |ω * w.M|) ^ 2) (V := w.secondary.L ^ 2 * (ρ₁ / |ω * w.M|) ^ 2)
         (by positivity) (by positivity) (sq_nonneg Ψ₂)
       have hQ : (V₂ * conj I₂).im = (V₁ * conj I₁).im := by
-        rw [Gyrator.reactive₂_eq hX₁ hX₂ hR₁ hR₂ h, Gyrator.reactive₁_eq hX₁ hX₂ hR₁ hR₂ h]
-      rw [Gyrator.normSq_flux₂_eq hX₁ hX₂ hR₁ hR₂ hω.ne' h, hQ, Complex.normSq_eq_norm_sq,
+        rw [Gyrator.reactive₂_eq hX₂ h, Gyrator.reactive₁_eq hX₁ h]
+      rw [Gyrator.normSq_flux₂_eq hX₂ hω.ne' h, hQ, Complex.normSq_eq_norm_sq,
         Complex.normSq_eq_norm_sq, hu, hv, hr]
       exact hS
   · rintro P ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, -, hψ, rfl⟩

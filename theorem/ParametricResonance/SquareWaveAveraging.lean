@@ -37,7 +37,8 @@ Against the exact Meissner boundary (L1, `theorem/ParametricResonance/Meissner.l
   the switching instants, turns the switched period map into the monodromy of a continuous field
   with the same average, to which `Averaging.averaging_schurStable` and
   `Averaging.averaging_floquetUnstable` apply;
-* the universal region `|ε|/√(1 − |ε|) < 2ξ` of `theorem/ParametricResonance/UniversalThreshold.lean`
+* the universal region `|ε|/√(1 − |ε|) < 2ξ` of
+  `theorem/ParametricResonance/UniversalThreshold.lean`
   (proved there for continuous stiffness, compared here algebraically; for the square wave
   itself in `theorem/ParametricResonance/UniversalThresholdPiecewise.lean`,
   `square_wave_levels_agree_of_universal`) lies inside the L2 stable
@@ -75,39 +76,53 @@ Sharpenings.
   (`centre_threshold_ratio`) with an explicit finite-`ξ` band (`centre_band`), and the averaged
   and exact verdicts coincide outside a cone of half-width `ηξ` (`centre_levels_agree`).
 * `PeriodicAveraging` assumes a continuous modulation; for the square wave the first-order
-  verdicts are recovered by the time change (`twoPiece_averaging_schurStable`,
-  `twoPiece_averaging_floquetUnstable`).
+  verdicts are recovered by the time change (`twoPieceDuty_averaging` at duty `1/2`).
 
 Results.
 * `scale_mul_scaleInv`, `scaleInv_mul_scale`, `scaleInv_mul_osc`, `frameInv_mul_frame`,
   `frame_mul_frameInv` — the frame `P(t) = D R(ωt/2)`; `D⁻¹ A = ((ω/2)J + N) D⁻¹`.
 * `hasDerivWithinAt_frameInv_mul`, `hasDerivWithinAt_frameInv_mulVec` — the rotating frame is
   exact: `Ẏ = A Y` (or `ẏ = A y`) within any set gives `Ẇ = G W` for `W = P⁻¹ Y`.
-* `frameField_eq` — `G = −c I + (n/2) J + (c cos ωt + (n/2) sin ωt) E₁ + ((n/2) cos ωt − c sin ωt) E₂`.
+* `frameField_eq` — `G = −c I + (n/2) J + (c cos ωt + (n/2) sin ωt) E₁ +
+  ((n/2) cos ωt − c sin ωt) E₂`.
 * `averagedMatrix_eq` — every integrable waveform: `Ḡ = slowFlowMatrix c Δ g`,
   `Δ = (ω²/4 − ω₀²(1 + p̄))/ω`, `g = ω₀²(b₁ + j a₁)/(2ω)`; `norm_pump_eq_amp` — `|g| = ω₀² m₁/(2ω)`.
+* `dutyWave`, `dutyWave_half`, `dutyWave_of_mem` — the square wave of duty ratio `δ` (`ε` on the
+  first fraction `δ` of the period, `−ε'` on the rest); duty `1/2` is the symmetric square wave.
+* `intervalIntegrable_dutyWave`, `integral_dutyWave`, `fourier_dutyWave`, `amp_dutyWave` — mean
+  `δε − (1 − δ)ε'`, `a₁ = (ε + ε') sin(2πδ)/π`, `b₁ = (ε + ε')(1 − cos 2πδ)/π`,
+  `m₁ = (2/π)|sin(πδ)||ε + ε'|`; `averagedMatrix_dutyWave`, `duty_averaged_threshold`,
+  `duty_averaged_centre_threshold` — the L2 matrix is the 2:1 slow flow; unstable iff
+  `πω√(c² + Δ²) < ω₀²|ε + ε'||sin(πδ)|`; at `ω = 2ω₀`, zero mean: `2πξ ≷ |ε + ε'||sin(πδ)|`.
 * `intervalIntegrable_squareWave`, `integral_squareWave`, `fourier_squareWave` — the square wave is
   integrable with zero mean, `a₁ = 0`, `b₁ = 4ε/π`; `averagedMatrix_squareWave` — its L2 matrix
   `slowFlowMatrix c ((ω²/4 − ω₀²)/ω) (2ω₀²ε/(πω))`.
 * `averaged_threshold` — L2 unstable iff `πω √(c² + Δ²) < 2|ε|ω₀²` (`c ≥ 0`), Hurwitz iff
-  `2|ε|ω₀² < πω √(c² + Δ²)` (`c > 0`); `averaged_threshold_normalized` — the same as
-  `|ε| ≷ π (ω/(2ω₀)) √(ξ² + d²)`; `averaged_centre_threshold` — at `ω = 2ω₀`: `|ε| ≷ πξ`.
+  `2|ε|ω₀² < πω √(c² + Δ²)` (`c > 0`) (the case `δ = 1/2` of `duty_averaged_threshold`);
+  `averaged_threshold_normalized` — the same as `|ε| ≷ π (ω/(2ω₀)) √(ξ² + d²)`;
+  `averaged_centre_threshold` — at `ω = 2ω₀`: `|ε| ≷ πξ`.
 * `averaged_hurwitz_of_universal` — the universal region lies inside the L2 stable region for
   `4ω₀√(1 − |ε|) ≤ πω`.
 * `centre_schurStable_iff` — exact centre, stable side:
-  `ε ω₀² |sin θ₁| < √(ν₁ν₂)(ν₁ + ν₂) sinh(πc/(ν₁ + ν₂))`.
+  `ε ω₀² |sin θ₁| < √(ν₁ν₂)(ν₁ + ν₂) sinh(πc/(ν₁ + ν₂))` (the duty-`1/2` case of
+  `DutyCycle.centre_threshold_iff`).
 * `centre_factors`, `centre_band` — explicit bounds on the three correction factors and the
   explicit finite-`ξ` band of the exact centre threshold; `sinh_le_mul_cosh` (`sinh x ≤ x cosh x`,
   `x ≥ 0`).
-* `centre_threshold_ratio` — `ε > (π + η)ξ` unstable, `ε < (π − η)ξ` stable for small `ξ`, `ε`;
+* `duty_centre_threshold_ratio` — fixed duty `δ ∈ (0, 1)`, levels `ω₀²(1 + ε)`, `ω₀²(1 − ε')`: for
+  every `η > 0` and small `ξ, ε, ε'`, `(ε + ε') sin(πδ) > (2π + η)ξ` gives instability and
+  `< (2π − η)ξ` stability at the exact centre `ν₁δT + ν₂(1 − δ)T = π`.
+* `centre_threshold_ratio` — its case `δ = 1/2`: `ε > (π + η)ξ` unstable, `ε < (π − η)ξ` stable
+  for small `ξ`, `ε`;
   `centre_levels_agree` — the same cone for L1 and L2 at `Ω = ν₁ + ν₂`.
-* `reparam`, `reparamDeriv`, `twoPiece`, `hasDerivAt_reparam`, `continuous_reparam`,
-  `continuous_reparamDeriv`, `reparam_zero`, `reparam_half`, `reparam_period`,
-  `reparamDeriv_half`, `abs_reparamDeriv_le`, `continuous_twoPiece`, `norm_twoPiece_le`,
-  `integral_twoPiece`, `transition_twoPiece` — the time change: a continuous field with the same
-  average whose transition over `[0, T]` is `Φ_{G₂}(T, T/2) Φ_{G₁}(T/2, 0)`.
-* `twoPiece_averaging_schurStable`, `twoPiece_averaging_floquetUnstable` — first-order averaging
-  across a switching instant.
+* `warp`, `reparamOn`, `reparamOnDeriv`, `twoPieceDuty`, `hasDerivAt_reparamOn`,
+  `continuous_reparamOn`, `continuous_reparamOnDeriv`, `reparamOn_left`, `reparamOn_right`,
+  `reparamOnDeriv_left`, `reparamOnDeriv_right`, `abs_reparamOnDeriv_le`,
+  `continuous_twoPieceDuty`, `norm_twoPieceDuty_le`, `integral_twoPieceDuty`,
+  `transition_twoPieceDuty` — the time change of each piece `[0, δT]`, `[δT, T]` onto itself with
+  zero speed at its ends: a continuous field with the same average whose transition over `[0, T]`
+  is `Φ_{G₂}(T, δT) Φ_{G₁}(δT, 0)`; `twoPieceDuty_averaging` — first-order averaging across a
+  switching instant at `δT` (stability and instability), for every `δ ∈ (0, 1)`.
 * `continuous_frameField_const`, `norm_frameField_const_le`, `scaled_bound`, `exp_mul_frame`,
   `meissnerMonodromy_mul_scale` — `e^{(t − a)B} P(a) = P(t) Φ_G(t, a)`, hence
   `M D = −D Φ₋(T, T/2) Φ₊(T/2, 0)`; `schurStable_iff_of_mul_eq_neg` — `M D = −D P`: same
@@ -117,6 +132,21 @@ Results.
 * `averagedMatrix_scaled`, `meissner_averaging_stable`, `meissner_averaging_unstable` — in the
   distinguished scaling the L2 matrix is `μ · slowFlowMatrix s d e` and its verdicts hold for the
   exact Meissner monodromy for all small `μ > 0`.
+
+Corrections.
+* The half-period time change (`reparam`, `reparamDeriv`, `twoPiece` and their twelve lemmas,
+  `twoPiece_averaging_schurStable`, `twoPiece_averaging_floquetUnstable`) is replaced by the
+  duty-`δ` time change, moved here from `theorem/ParametricResonance/DutyCycle.lean` (formerly
+  `DutyCycle.warp`, `DutyCycle.reparamOn`, …, `DutyCycle.twoPieceDuty_averaging`); the square
+  wave uses it at `δ = 1/2`.
+* The cone of the duty-`δ` centre (formerly `DutyCycle.centre_threshold_ratio`) moved here as
+  `duty_centre_threshold_ratio`; `centre_threshold_ratio` is its case `δ = 1/2`.
+* The duty-`δ` wave and its averaged model (formerly `DutyCycle.dutyWave`,
+  `DutyCycle.dutyWave_half`, `DutyCycle.intervalIntegrable_dutyWave`, `DutyCycle.integral_dutyWave`,
+  `DutyCycle.fourier_dutyWave`, `DutyCycle.amp_dutyWave`, `DutyCycle.averagedMatrix_dutyWave`,
+  `DutyCycle.averaged_threshold`, `DutyCycle.averaged_centre_threshold`) moved here (the last two
+  as `duty_averaged_threshold`, `duty_averaged_centre_threshold`); `intervalIntegrable_squareWave`,
+  `integral_squareWave` and `averaged_threshold` are their duty-`1/2` cases.
 -/
 
 noncomputable section
@@ -154,10 +184,12 @@ def residual (c k ω : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
 def frameField (c ω : ℝ) (k : ℝ → ℝ) (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   rot (-(ω * t / 2)) * residual c (k t) ω * rot (ω * t / 2)
 
+/-- `D D⁻¹ = 1`. -/
 @[tmio T, powerlib_foundation] theorem scale_mul_scaleInv {ω : ℝ} (hω : ω ≠ 0) :
     scale ω * scaleInv ω = 1 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [scale, scaleInv]; field_simp
 
+/-- `D⁻¹ D = 1`. -/
 @[tmio T, powerlib_foundation] theorem scaleInv_mul_scale {ω : ℝ} (hω : ω ≠ 0) :
     scaleInv ω * scale ω = 1 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [scale, scaleInv, hω]
@@ -355,10 +387,13 @@ sine coefficients of the fundamental of `p`. -/
   have hfun : (fun t => frameField c ω (fun t => ω₀ ^ 2 * (1 + p t)) t) = fun t =>
       (-c) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + n t • Transform.J +
       (c * Real.cos (ω * t) + n t * Real.sin (ω * t)) • refl1 +
-      (n t * Real.cos (ω * t) - c * Real.sin (ω * t)) • refl2 := funext fun t => frameField_eq _ _ _ t
-  have i1 : IntervalIntegrable (fun t => c * Real.cos (ω * t) + n t * Real.sin (ω * t)) volume 0 T :=
+      (n t * Real.cos (ω * t) - c * Real.sin (ω * t)) • refl2 :=
+    funext fun t => frameField_eq _ _ _ t
+  have i1 : IntervalIntegrable (fun t => c * Real.cos (ω * t) + n t * Real.sin (ω * t))
+      volume 0 T :=
     ((ics ω).const_mul c).add inS
-  have i2 : IntervalIntegrable (fun t => n t * Real.cos (ω * t) - c * Real.sin (ω * t)) volume 0 T :=
+  have i2 : IntervalIntegrable (fun t => n t * Real.cos (ω * t) - c * Real.sin (ω * t))
+      volume 0 T :=
     inC.sub ((isn ω).const_mul c)
   have hI : ∫ t in (0 : ℝ)..T, frameField c ω (fun t => ω₀ ^ 2 * (1 + p t)) t =
       (T • ((-c) • (1 : Matrix (Fin 2) (Fin 2) ℝ))) + (∫ t in (0 : ℝ)..T, n t) • Transform.J +
@@ -397,42 +432,260 @@ order. -/
   rw [h1, Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
   ring
 
-/-! ## The square wave -/
+/-! ## The square wave of duty ratio `δ` -/
 
-@[tmio T, powerlib_foundation] theorem intervalIntegrable_squareWave (ε T a b : ℝ) :
-    IntervalIntegrable (squareWave ε T) volume a b := by
-  have hm : Measurable (squareWave ε T) := by
-    unfold squareWave
+section Duty
+
+/-- The duty-`δ` square wave: `ε` on the first fraction `δ` of every period `T`, `−ε'` on the
+rest (`[nT, nT + δT)` and `[nT + δT, (n + 1)T)`). -/
+def dutyWave (ε ε' δ T t : ℝ) : ℝ := if Int.fract (t / T) < δ then ε else -ε'
+
+/-- Duty `1/2` and `ε' = ε` is the square wave of the Meissner equation. -/
+@[tmio T, powerlib_foundation] theorem dutyWave_half (ε T t : ℝ) :
+    dutyWave ε ε (1 / 2) T t = squareWave ε T t := rfl
+
+/-- On one period `[0, T)` the duty-`δ` wave is `ε` before `δT` and `−ε'` after. -/
+@[tmio T, powerlib_foundation] theorem dutyWave_of_mem {ε ε' δ T : ℝ} (hT : 0 < T) {t : ℝ}
+    (ht : t ∈ Ico 0 T) : dutyWave ε ε' δ T t = if t < δ * T then ε else -ε' := by
+  have hf : Int.fract (t / T) = t / T := by
+    rw [Int.fract_eq_self]; exact ⟨div_nonneg ht.1 hT.le, (div_lt_one hT).mpr ht.2⟩
+  have hiff : t / T < δ ↔ t < δ * T := div_lt_iff₀ hT
+  simp only [dutyWave, hf]
+  by_cases h : t < δ * T
+  · simp [h, hiff.mpr h]
+  · simp [h, mt hiff.mp h]
+
+end Duty
+
+/-! ## The averaged (L2) model of the duty-`δ` wave -/
+
+section Averaged
+
+variable {ε ε' δ T : ℝ}
+
+/-- The duty-`δ` wave is interval integrable on every interval. -/
+@[tmio T, powerlib_foundation] theorem intervalIntegrable_dutyWave (ε ε' δ T a b : ℝ) :
+    IntervalIntegrable (dutyWave ε ε' δ T) volume a b := by
+  have hm : Measurable (dutyWave ε ε' δ T) := by
+    unfold dutyWave
     exact Measurable.ite (measurableSet_lt ((measurable_fract).comp
       (measurable_id.div_const T)) measurable_const) measurable_const measurable_const
-  have hb : ∀ t, ‖squareWave ε T t‖ ≤ |ε| := fun t => by
-    unfold squareWave; split_ifs <;> simp
-  refine ⟨IntegrableOn.of_bound measure_Ioc_lt_top hm.aestronglyMeasurable |ε|
+  have hb : ∀ t, ‖dutyWave ε ε' δ T t‖ ≤ |ε| + |ε'| := fun t => by
+    unfold dutyWave
+    split_ifs
+    · simp only [Real.norm_eq_abs]; linarith [abs_nonneg ε']
+    · simp only [Real.norm_eq_abs, abs_neg]; linarith [abs_nonneg ε]
+  exact ⟨IntegrableOn.of_bound measure_Ioc_lt_top hm.aestronglyMeasurable _
     (Filter.Eventually.of_forall hb), IntegrableOn.of_bound measure_Ioc_lt_top
-    hm.aestronglyMeasurable |ε| (Filter.Eventually.of_forall hb)⟩
+    hm.aestronglyMeasurable _ (Filter.Eventually.of_forall hb)⟩
 
-@[tmio T, powerlib_foundation] private theorem fract_div_of_mem {T t : ℝ} (hT : 0 < T)
-    (ht : t ∈ Ico 0 T) : Int.fract (t / T) = t / T := by
-  rw [Int.fract_eq_self]
-  exact ⟨div_nonneg ht.1 hT.le, (div_lt_one hT).mpr ht.2⟩
+@[tmio T, powerlib_foundation] private theorem integral_dutyWave_mul (hT : 0 < T) (hδ0 : 0 ≤ δ)
+    (hδ1 : δ ≤ 1) {g : ℝ → ℝ} (hg : Continuous g) :
+    ∫ t in (0 : ℝ)..T, dutyWave ε ε' δ T t * g t =
+      ε * (∫ t in (0 : ℝ)..δ * T, g t) - ε' * ∫ t in δ * T..T, g t := by
+  have hdT : δ * T ≤ T := by nlinarith
+  have hdT0 : 0 ≤ δ * T := by positivity
+  have hi : ∀ a b : ℝ, IntervalIntegrable (fun t => dutyWave ε ε' δ T t * g t) volume a b :=
+    fun a b => (intervalIntegrable_dutyWave ε ε' δ T a b).mul_continuousOn hg.continuousOn
+  rw [← intervalIntegral.integral_add_adjacent_intervals (b := δ * T) (hi _ _) (hi _ _),
+    intervalIntegral.integral_congr_Ioo_of_le (g := fun t => ε * g t) hdT0 (fun t ht => by
+      simp only
+      rw [dutyWave_of_mem hT ⟨ht.1.le, ht.2.trans_le hdT⟩]
+      simp [ht.2]),
+    intervalIntegral.integral_congr_Ioo_of_le (g := fun t => -ε' * g t) hdT (fun t ht => by
+      simp only
+      rw [dutyWave_of_mem hT ⟨hdT0.trans ht.1.le, ht.2⟩]
+      simp [not_lt.mpr ht.1.le]),
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+  ring
 
-/-- The square wave has zero mean over its period. -/
+/-- The mean of the duty-`δ` wave over a period: `(1/T) ∫₀ᵀ p = δε − (1 − δ)ε'` (zero exactly in
+the zero-mean normalization `δε = (1 − δ)ε'`). -/
+@[tmio T, powerlib_foundation] theorem integral_dutyWave (hT : 0 < T) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) :
+    ∫ t in (0 : ℝ)..T, dutyWave ε ε' δ T t = T * (δ * ε - (1 - δ) * ε') := by
+  have h := integral_dutyWave_mul (ε := ε) (ε' := ε') hT hδ0 hδ1 (g := fun _ => (1 : ℝ))
+    continuous_const
+  simp only [mul_one, intervalIntegral.integral_const, smul_eq_mul] at h
+  rw [h]
+  ring
+
+@[tmio T, powerlib_foundation] private theorem integral_trig (hT : 0 < T) (a b : ℝ) :
+    (∫ t in a..b, Real.cos (2 * Real.pi * ((1 : ℕ) : ℝ) * t / T)) =
+      T / (2 * Real.pi) * (Real.sin (2 * Real.pi * b / T) - Real.sin (2 * Real.pi * a / T)) ∧
+    (∫ t in a..b, Real.sin (2 * Real.pi * ((1 : ℕ) : ℝ) * t / T)) =
+      T / (2 * Real.pi) * (Real.cos (2 * Real.pi * a / T) - Real.cos (2 * Real.pi * b / T)) := by
+  have hk : (2 * Real.pi / T) ≠ 0 := by have := Real.pi_pos; positivity
+  have ec : (fun t => Real.cos (2 * Real.pi * ((1 : ℕ) : ℝ) * t / T)) =
+      fun t => Real.cos ((2 * Real.pi / T) * t) := by funext t; congr 1; push_cast; ring
+  have es : (fun t => Real.sin (2 * Real.pi * ((1 : ℕ) : ℝ) * t / T)) =
+      fun t => Real.sin ((2 * Real.pi / T) * t) := by funext t; congr 1; push_cast; ring
+  have ma : 2 * Real.pi / T * a = 2 * Real.pi * a / T := by ring
+  have mb : 2 * Real.pi / T * b = 2 * Real.pi * b / T := by ring
+  refine ⟨?_, ?_⟩
+  · rw [ec, intervalIntegral.integral_comp_mul_left (fun x => Real.cos x) hk, integral_cos, ma, mb,
+      smul_eq_mul, inv_div]
+  · rw [es, intervalIntegral.integral_comp_mul_left (fun x => Real.sin x) hk, integral_sin, ma, mb,
+      smul_eq_mul, inv_div]
+
+/-- **The fundamental of the duty-`δ` wave.** `a₁ = (ε + ε') sin(2πδ)/π`,
+`b₁ = (ε + ε')(1 − cos(2πδ))/π`; for `δ = 1/2`, `ε' = ε` the square-wave values `0`, `4ε/π`. -/
+@[tmio T, powerlib_foundation] theorem fourier_dutyWave (hT : 0 < T) (hδ0 : 0 ≤ δ)
+    (hδ1 : δ ≤ 1) :
+    cosCoeffT T (dutyWave ε ε' δ T) 1 = (ε + ε') * Real.sin (2 * Real.pi * δ) / Real.pi ∧
+      sinCoeff T (dutyWave ε ε' δ T) 1 =
+        (ε + ε') * (1 - Real.cos (2 * Real.pi * δ)) / Real.pi := by
+  have hπ := Real.pi_pos
+  have e0 : 2 * Real.pi * 0 / T = 0 := by simp
+  have eδ : 2 * Real.pi * (δ * T) / T = 2 * Real.pi * δ := by field_simp
+  have eT : 2 * Real.pi * T / T = 2 * Real.pi := by field_simp
+  refine ⟨?_, ?_⟩
+  · rw [SpecialFunctions.PeriodicWaves.cosCoeff, integral_dutyWave_mul hT hδ0 hδ1
+      (by fun_prop), (integral_trig hT _ _).1, (integral_trig hT _ _).1, e0, eδ, eT,
+      Real.sin_zero, Real.sin_two_pi]
+    field_simp
+    ring
+  · rw [SpecialFunctions.PeriodicWaves.sinCoeff, integral_dutyWave_mul hT hδ0 hδ1
+      (by fun_prop), (integral_trig hT _ _).2, (integral_trig hT _ _).2, e0, eδ, eT,
+      Real.cos_zero, Real.cos_two_pi]
+    field_simp
+    ring
+
+/-- **The amplitude of the fundamental.** `m₁ = (2/π) |sin(πδ)| |ε + ε'|`: the pump seen by the
+averaged model; `4|ε|/π` for the symmetric square wave, `→ 0` as `δ → 0` or `δ → 1`. -/
+@[tmio T, powerlib_foundation] theorem amp_dutyWave (hT : 0 < T) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) :
+    amp hT (dutyWave ε ε' δ T) 1 = 2 * |Real.sin (Real.pi * δ)| * |ε + ε'| / Real.pi := by
+  have hπ := Real.pi_pos
+  obtain ⟨ha, hb⟩ := fourier_dutyWave (ε := ε) (ε' := ε') hT hδ0 hδ1
+  rw [SpecialFunctions.PeriodicWaves.amp_eq_sqrt hT (intervalIntegrable_dutyWave _ _ _ _ _ _), ha,
+    hb]
+  have hs : Real.sin (2 * Real.pi * δ) = 2 * Real.sin (Real.pi * δ) * Real.cos (Real.pi * δ) := by
+    rw [show 2 * Real.pi * δ = 2 * (Real.pi * δ) by ring, Real.sin_two_mul]
+  have hc : Real.cos (2 * Real.pi * δ) = 1 - 2 * Real.sin (Real.pi * δ) ^ 2 := by
+    rw [show 2 * Real.pi * δ = 2 * (Real.pi * δ) by ring, Real.cos_two_mul, Real.cos_sq']
+    ring
+  have e : ((ε + ε') * Real.sin (2 * Real.pi * δ) / Real.pi) ^ 2 +
+      ((ε + ε') * (1 - Real.cos (2 * Real.pi * δ)) / Real.pi) ^ 2 =
+      (2 * |Real.sin (Real.pi * δ)| * |ε + ε'| / Real.pi) ^ 2 := by
+    have h2 : (2 * |Real.sin (Real.pi * δ)| * |ε + ε'| / Real.pi) ^ 2 =
+        4 * Real.sin (Real.pi * δ) ^ 2 * (ε + ε') ^ 2 / Real.pi ^ 2 := by
+      rw [div_pow, mul_pow, mul_pow, sq_abs, sq_abs]; ring
+    rw [h2, hs, hc]
+    field_simp
+    linear_combination (4 * Real.sin (Real.pi * δ) ^ 2 * (ε + ε') ^ 2) *
+      Real.sin_sq_add_cos_sq (Real.pi * δ)
+  rw [e, Real.sqrt_sq (by positivity)]
+
+variable {c ω₀ ω : ℝ}
+
+/-- **The L2 model of the duty-`δ` oscillator.** For `ẍ + 2cẋ + ω₀²(1 + p(t))x = 0`,
+`p = dutyWave ε ε' δ T`, `T = 2π/ω`: the averaged matrix is the 2:1 slow flow with damping `c`,
+detuning `Δ = (ω²/4 − ω₀²(1 + δε − (1 − δ)ε'))/ω` and pump
+`g = ω₀² (b₁ + j a₁)/(2ω)` from the fundamental of `fourier_dutyWave`
+(`averagedMatrix_eq`). -/
+@[tmio T, powerlib_foundation] theorem averagedMatrix_dutyWave (hω : 0 < ω)
+    (hT : T = 2 * Real.pi / ω) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) :
+    averagedMatrix c ω₀ ω T (dutyWave ε ε' δ T) = slowFlowMatrix c
+      ((ω ^ 2 / 4 - ω₀ ^ 2 * (1 + (δ * ε - (1 - δ) * ε'))) / ω)
+      ⟨ω₀ ^ 2 * ((ε + ε') * (1 - Real.cos (2 * Real.pi * δ)) / Real.pi) / (2 * ω),
+        ω₀ ^ 2 * ((ε + ε') * Real.sin (2 * Real.pi * δ) / Real.pi) / (2 * ω)⟩ := by
+  have hT0 : 0 < T := by rw [hT]; positivity
+  obtain ⟨ha, hb⟩ := fourier_dutyWave (ε := ε) (ε' := ε') hT0 hδ0 hδ1
+  rw [averagedMatrix_eq c ω₀ hω hT (intervalIntegrable_dutyWave _ _ _ _ _ _),
+    integral_dutyWave hT0 hδ0 hδ1, ha, hb, inv_mul_cancel_left₀ hT0.ne']
+
+/-- **The L2 threshold of the duty-`δ` wave.** With `c ≥ 0` the averaged model has an exponent
+with positive real part iff `πω √(c² + Δ²) < ω₀² |ε + ε'| |sin(πδ)|`, and with `c > 0` it is
+Hurwitz iff `ω₀² |ε + ε'| |sin(πδ)| < πω √(c² + Δ²)`, `Δ = (ω²/4 − ω₀²(1 + δε − (1 − δ)ε'))/ω`:
+only the fundamental `m₁ = (2/π)|sin(πδ)||ε + ε'|` enters, so the L2 threshold on the jump
+`ε + ε'` scales with `1/|sin(πδ)|`. -/
+@[tmio T, powerlib_foundation] theorem duty_averaged_threshold (hω : 0 < ω)
+    (hT : T = 2 * Real.pi / ω) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) :
+    (0 ≤ c → ((∃ μ : ℂ, (Linear.characteristicMatrix
+        (averagedMatrix c ω₀ ω T (dutyWave ε ε' δ T)) μ).det = 0 ∧ 0 < μ.re) ↔
+      Real.pi * ω * √(c ^ 2 + ((ω ^ 2 / 4 - ω₀ ^ 2 * (1 + (δ * ε - (1 - δ) * ε'))) / ω) ^ 2) <
+        ω₀ ^ 2 * |ε + ε'| * |Real.sin (Real.pi * δ)|)) ∧
+    (0 < c → (LinearSystems.IsHurwitz (averagedMatrix c ω₀ ω T (dutyWave ε ε' δ T)) ↔
+      ω₀ ^ 2 * |ε + ε'| * |Real.sin (Real.pi * δ)| <
+        Real.pi * ω *
+          √(c ^ 2 + ((ω ^ 2 / 4 - ω₀ ^ 2 * (1 + (δ * ε - (1 - δ) * ε'))) / ω) ^ 2))) := by
+  have hT0 : 0 < T := by rw [hT]; positivity
+  set Δ := (ω ^ 2 / 4 - ω₀ ^ 2 * (1 + (δ * ε - (1 - δ) * ε'))) / ω
+  set g : ℂ := ⟨ω₀ ^ 2 * ((ε + ε') * (1 - Real.cos (2 * Real.pi * δ)) / Real.pi) / (2 * ω),
+    ω₀ ^ 2 * ((ε + ε') * Real.sin (2 * Real.pi * δ) / Real.pi) / (2 * ω)⟩ with hgdef
+  have hg : ‖g‖ = ω₀ ^ 2 * |ε + ε'| * |Real.sin (Real.pi * δ)| / (Real.pi * ω) := by
+    obtain ⟨ha, hb⟩ := fourier_dutyWave (ε := ε) (ε' := ε') hT0 hδ0 hδ1
+    have h := norm_pump_eq_amp ω₀ hω hT0 (intervalIntegrable_dutyWave ε ε' δ T 0 T)
+    rw [ha, hb, amp_dutyWave hT0 hδ0 hδ1] at h
+    rw [hgdef, h]
+    field_simp
+  have hpω : 0 < Real.pi * ω := by positivity
+  have key : ∀ r : ℝ, 0 ≤ r → (r ^ 2 < ‖g‖ ^ 2 ↔
+      Real.pi * ω * r < ω₀ ^ 2 * |ε + ε'| * |Real.sin (Real.pi * δ)|) := by
+    intro r hr
+    rw [hg, pow_lt_pow_iff_left₀ hr (by positivity) two_ne_zero, lt_div_iff₀ hpω, mul_comm]
+  have key' : ∀ r : ℝ, 0 ≤ r → (‖g‖ ^ 2 < r ^ 2 ↔
+      ω₀ ^ 2 * |ε + ε'| * |Real.sin (Real.pi * δ)| < Real.pi * ω * r) := by
+    intro r hr
+    rw [hg, pow_lt_pow_iff_left₀ (by positivity) hr two_ne_zero, div_lt_iff₀ hpω, mul_comm r]
+  have hsq : √(c ^ 2 + Δ ^ 2) ^ 2 = c ^ 2 + Δ ^ 2 := Real.sq_sqrt (by positivity)
+  rw [averagedMatrix_dutyWave hω hT hδ0 hδ1, ← hgdef]
+  refine ⟨fun hc => ?_, fun hc => ?_⟩
+  · rw [Branches.slowFlow_unstable_iff, ← key _ (Real.sqrt_nonneg _), hsq]
+    constructor
+    · rintro (⟨h, -⟩ | ⟨⟨-, h⟩, -⟩)
+      · exact absurd hc (not_le.mpr h)
+      · exact h
+    · intro h; exact Or.inr ⟨⟨hc, h⟩, not_lt.mpr hc⟩
+  · rw [Criteria.isHurwitz_fin_two_iff, trace_slowFlowMatrix, det_slowFlowMatrix,
+      ← key' _ (Real.sqrt_nonneg _), hsq]
+    constructor
+    · rintro ⟨-, h⟩; linarith
+    · intro h; exact ⟨by linarith, by linarith⟩
+
+/-- **The L2 threshold at the 2:1 resonance, zero-mean normalization.** With `δε = (1 − δ)ε'`
+(the stiffness has mean `ω₀²`), `c = ξω₀` and the pump at `ω = 2ω₀` (`Δ = 0`): the averaged model
+is unstable iff `2πξ < |ε + ε'| |sin(πδ)|` (`ξ ≥ 0`) and Hurwitz iff `|ε + ε'| |sin(πδ)| < 2πξ`
+(`ξ > 0`). For `δ = 1/2`, `ε' = ε` this is `ε ≷ πξ` (`averaged_centre_threshold`). -/
+@[tmio T, powerlib_foundation] theorem duty_averaged_centre_threshold {ξ : ℝ} (hω₀ : 0 < ω₀)
+    (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) (hmean : δ * ε = (1 - δ) * ε') :
+    (0 ≤ ξ → ((∃ μ : ℂ, (Linear.characteristicMatrix (averagedMatrix (ξ * ω₀) ω₀ (2 * ω₀)
+        (2 * Real.pi / (2 * ω₀)) (dutyWave ε ε' δ (2 * Real.pi / (2 * ω₀)))) μ).det = 0 ∧
+          0 < μ.re) ↔ 2 * Real.pi * ξ < |ε + ε'| * |Real.sin (Real.pi * δ)|)) ∧
+    (0 < ξ → (LinearSystems.IsHurwitz (averagedMatrix (ξ * ω₀) ω₀ (2 * ω₀)
+        (2 * Real.pi / (2 * ω₀)) (dutyWave ε ε' δ (2 * Real.pi / (2 * ω₀)))) ↔
+      |ε + ε'| * |Real.sin (Real.pi * δ)| < 2 * Real.pi * ξ)) := by
+  obtain ⟨hU, hS⟩ := duty_averaged_threshold (c := ξ * ω₀) (ω₀ := ω₀) (ε := ε) (ε' := ε')
+    (by positivity : (0 : ℝ) < 2 * ω₀) rfl hδ0 hδ1
+  have hΔ : ((2 * ω₀) ^ 2 / 4 - ω₀ ^ 2 * (1 + (δ * ε - (1 - δ) * ε'))) / (2 * ω₀) = 0 := by
+    rw [hmean]; ring_nf
+  rw [hΔ] at hU hS
+  have e : ∀ ξ' : ℝ, 0 ≤ ξ' → Real.pi * (2 * ω₀) * √((ξ' * ω₀) ^ 2 + 0 ^ 2) =
+      (2 * Real.pi * ξ') * ω₀ ^ 2 := fun ξ' h => by
+    rw [show (ξ' * ω₀) ^ 2 + (0 : ℝ) ^ 2 = (ξ' * ω₀) ^ 2 by ring, Real.sqrt_sq (by positivity)]
+    ring
+  have e' : ω₀ ^ 2 * |ε + ε'| * |Real.sin (Real.pi * δ)| =
+      (|ε + ε'| * |Real.sin (Real.pi * δ)|) * ω₀ ^ 2 := by ring
+  have h2 : (0 : ℝ) < ω₀ ^ 2 := by positivity
+  refine ⟨fun hξ => ?_, fun hξ => ?_⟩
+  · rw [hU (by positivity), e ξ hξ, e', mul_lt_mul_iff_left₀ h2]
+  · rw [hS (by positivity), e ξ hξ.le, e', mul_lt_mul_iff_left₀ h2]
+
+end Averaged
+
+/-! ## The square wave -/
+
+/-- The square wave is interval integrable (`intervalIntegrable_dutyWave` at duty `1/2`). -/
+@[tmio T, powerlib_foundation] theorem intervalIntegrable_squareWave (ε T a b : ℝ) :
+    IntervalIntegrable (squareWave ε T) volume a b :=
+  intervalIntegrable_dutyWave ε ε (1 / 2) T a b
+
+/-- The square wave has zero mean over its period (`integral_dutyWave` at duty `1/2`). -/
 @[tmio T, powerlib_foundation] theorem integral_squareWave {T : ℝ} (hT : 0 < T) (ε : ℝ) :
     ∫ t in (0 : ℝ)..T, squareWave ε T t = 0 := by
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := T / 2)
-    (intervalIntegrable_squareWave ε T _ _) (intervalIntegrable_squareWave ε T _ _),
-    intervalIntegral.integral_congr_Ioo_of_le (a := 0) (b := T / 2) (g := fun _ => ε) (by positivity) (fun t ht => by
-      have h2 : t < T / 2 := ht.2
-      have hc : t / T < 1 / 2 := by rw [div_lt_iff₀ hT]; linarith
-      have hf := fract_div_of_mem (t := t) hT ⟨ht.1.le, by linarith⟩
-      simp only [squareWave, hf, hc, ↓reduceIte]),
-    intervalIntegral.integral_congr_Ioo_of_le (a := T / 2) (b := T) (g := fun _ => -ε) (by linarith) (fun t ht => by
-      have h1 : T / 2 < t := ht.1
-      have hc : ¬ t / T < 1 / 2 := by rw [not_lt, le_div_iff₀ hT]; linarith
-      have hf := fract_div_of_mem (t := t) hT ⟨by linarith, ht.2⟩
-      simp only [squareWave, hf, hc, ↓reduceIte])]
-  simp only [intervalIntegral.integral_const, smul_eq_mul]
-  ring
+  have h := integral_dutyWave (ε := ε) (ε' := ε) hT (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num)
+  rw [show T * (1 / 2 * ε - (1 - 1 / 2) * ε) = 0 by ring] at h
+  exact h
 
 /-- **The fundamental of the square wave** (wave-1 coefficients
 `SpecialFunctions.PeriodicWaves.coeff_squareWave`): `a₁ = 0`, `b₁ = 4ε/π`. -/
@@ -477,35 +730,15 @@ exponent with positive real part iff `π ω √(c² + Δ²) < 2 |ε| ω₀²`, `
       Real.pi * ω * √(c ^ 2 + ((ω ^ 2 / 4 - ω₀ ^ 2) / ω) ^ 2) < 2 * |ε| * ω₀ ^ 2)) ∧
     (0 < c → (LinearSystems.IsHurwitz (averagedMatrix c ω₀ ω T (squareWave ε T)) ↔
       2 * |ε| * ω₀ ^ 2 < Real.pi * ω * √(c ^ 2 + ((ω ^ 2 / 4 - ω₀ ^ 2) / ω) ^ 2))) := by
-  set Δ := (ω ^ 2 / 4 - ω₀ ^ 2) / ω
-  have hg : ‖(⟨2 * ω₀ ^ 2 * ε / (Real.pi * ω), 0⟩ : ℂ)‖ = 2 * |ε| * ω₀ ^ 2 / (Real.pi * ω) := by
-    rw [Complex.norm_def, Complex.normSq_mk, mul_zero, add_zero, Real.sqrt_mul_self_eq_abs,
-      abs_div, abs_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < Real.pi * ω),
-      abs_of_nonneg (sq_nonneg ω₀), abs_two]
+  have h := duty_averaged_threshold (c := c) (ω₀ := ω₀) (ε := ε) (ε' := ε) (δ := 1 / 2) hω hT
+    (by norm_num) (by norm_num)
+  have e1 : ω₀ ^ 2 * (1 + (1 / 2 * ε - (1 - 1 / 2) * ε)) = ω₀ ^ 2 := by ring
+  have e2 : ω₀ ^ 2 * |ε + ε| * |Real.sin (Real.pi * (1 / 2))| = 2 * |ε| * ω₀ ^ 2 := by
+    rw [show Real.pi * (1 / 2) = Real.pi / 2 by ring, Real.sin_pi_div_two, abs_one, ← two_mul,
+      abs_mul, abs_two]
     ring
-  have hpω : 0 < Real.pi * ω := by positivity
-  have key : ∀ r : ℝ, 0 ≤ r → (r ^ 2 < ‖(⟨2 * ω₀ ^ 2 * ε / (Real.pi * ω), 0⟩ : ℂ)‖ ^ 2 ↔
-      Real.pi * ω * r < 2 * |ε| * ω₀ ^ 2) := by
-    intro r hr
-    rw [hg, pow_lt_pow_iff_left₀ hr (by positivity) two_ne_zero, lt_div_iff₀ hpω, mul_comm]
-  have key' : ∀ r : ℝ, 0 ≤ r → (‖(⟨2 * ω₀ ^ 2 * ε / (Real.pi * ω), 0⟩ : ℂ)‖ ^ 2 < r ^ 2 ↔
-      2 * |ε| * ω₀ ^ 2 < Real.pi * ω * r) := by
-    intro r hr
-    rw [hg, pow_lt_pow_iff_left₀ (by positivity) hr two_ne_zero, div_lt_iff₀ hpω, mul_comm r]
-  have hsq : √(c ^ 2 + Δ ^ 2) ^ 2 = c ^ 2 + Δ ^ 2 := Real.sq_sqrt (by positivity)
-  rw [averagedMatrix_squareWave c ω₀ ε hω hT]
-  refine ⟨fun hc => ?_, fun hc => ?_⟩
-  · rw [Branches.slowFlow_unstable_iff, ← key _ (Real.sqrt_nonneg _), hsq]
-    constructor
-    · rintro (⟨h, -⟩ | ⟨⟨-, h⟩, -⟩)
-      · exact absurd hc (not_le.mpr h)
-      · exact h
-    · intro h; exact Or.inr ⟨⟨hc, h⟩, not_lt.mpr hc⟩
-  · rw [Criteria.isHurwitz_fin_two_iff, trace_slowFlowMatrix, det_slowFlowMatrix,
-      ← key' _ (Real.sqrt_nonneg _), hsq]
-    constructor
-    · rintro ⟨-, h⟩; linarith
-    · intro h; exact ⟨by linarith, by linarith⟩
+  rw [e1, e2] at h
+  exact h
 
 /-- **The L2 threshold in normalized form.** With `c = ξω₀`, `ω₀ > 0` and the normalized
 detuning `d = (ω²/4 − ω₀²)/(ωω₀)` (`= Δ/ω₀`): the averaged model is unstable iff
@@ -588,56 +821,19 @@ variable {c ω₀ ε T ν₁ ν₂ : ℝ}
 
 /-- **Stable side of the exact tongue centre.** At `Ω = ν₁ + ν₂` with `c > 0`, the Meissner
 monodromy is Schur stable iff `ε ω₀² |sin θ₁| < √(ν₁ν₂) (ν₁ + ν₂) sinh(πc/(ν₁ + ν₂))`, the
-mirror of `Meissner.centre_threshold_iff`. -/
+mirror of `Meissner.centre_threshold_iff` (`DutyCycle.centre_threshold_iff` at duty `1/2`,
+`ε' = ε`). -/
 @[tmio T, powerlib_foundation] theorem centre_schurStable_iff
     (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - c ^ 2) (hν₂ : ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - c ^ 2)
     (h₁ : 0 < ν₁) (h₂ : 0 < ν₂) (hc : 0 < c) (hε : 0 ≤ ε) (hT : T = 2 * Real.pi / (ν₁ + ν₂)) :
     LTI.SchurStable (meissnerMonodromy c ω₀ ε T) ↔
       ε * ω₀ ^ 2 * |Real.sin (ν₁ * T / 2)| <
         √(ν₁ * ν₂) * (ν₁ + ν₂) * Real.sinh (Real.pi * c / (ν₁ + ν₂)) := by
-  have hT0 : 0 < T := by rw [hT]; positivity
-  rw [Meissner.schurStable_iff hν₁ hν₂ h₁.ne' h₂.ne' hc hT0, Meissner.reducedTrace_centre h₁ h₂ hT]
-  have hs : 0 < ν₁ + ν₂ := by linarith
-  have hp : 0 < ν₁ * ν₂ := mul_pos h₁ h₂
-  rw [show -2 - (ν₁ - ν₂) ^ 2 / (ν₁ * ν₂) * Real.sin (ν₁ * T / 2) ^ 2 =
-      -(2 + (ν₁ - ν₂) ^ 2 / (ν₁ * ν₂) * Real.sin (ν₁ * T / 2) ^ 2) by ring, abs_neg,
-    abs_of_nonneg (by positivity)]
-  have hcosh : Real.cosh (c * T) = 1 + 2 * Real.sinh (c * T / 2) ^ 2 := by
-    rw [show c * T = 2 * (c * T / 2) by ring, Real.cosh_two_mul, Real.cosh_sq]
-    ring_nf
-  have hdiff : ν₁ - ν₂ = 2 * ε * ω₀ ^ 2 / (ν₁ + ν₂) := by
-    field_simp
-    nlinarith
   have hcT : c * T / 2 = Real.pi * c / (ν₁ + ν₂) := by rw [hT]; field_simp
-  rw [hcosh, hcT, hdiff]
-  have hsh : 0 ≤ Real.sinh (Real.pi * c / (ν₁ + ν₂)) :=
-    Real.sinh_nonneg_iff.mpr (by positivity)
-  have hsq : √(ν₁ * ν₂) ^ 2 = ν₁ * ν₂ := Real.sq_sqrt hp.le
-  set L := √(ν₁ * ν₂) * (ν₁ + ν₂) * Real.sinh (Real.pi * c / (ν₁ + ν₂))
-  set R := ε * ω₀ ^ 2 * |Real.sin (ν₁ * T / 2)|
-  have hL : 0 ≤ L := by positivity
-  have hR : 0 ≤ R := by positivity
-  have e1 : 4 * (ν₁ * ν₂) * Real.sinh (Real.pi * c / (ν₁ + ν₂)) ^ 2 =
-      4 * L ^ 2 / (ν₁ + ν₂) ^ 2 := by
-    simp only [L]; rw [mul_pow, mul_pow, hsq]; field_simp
-  have e2 : (2 * ε * ω₀ ^ 2 / (ν₁ + ν₂)) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2 =
-      4 * R ^ 2 / (ν₁ + ν₂) ^ 2 := by
-    simp only [R]; rw [mul_pow, mul_pow, sq_abs]; field_simp; ring
-  have key : 2 + (2 * ε * ω₀ ^ 2 / (ν₁ + ν₂)) ^ 2 / (ν₁ * ν₂) * Real.sin (ν₁ * T / 2) ^ 2 <
-      2 * (1 + 2 * Real.sinh (Real.pi * c / (ν₁ + ν₂)) ^ 2) ↔
-      (2 * ε * ω₀ ^ 2 / (ν₁ + ν₂)) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2 <
-        4 * (ν₁ * ν₂) * Real.sinh (Real.pi * c / (ν₁ + ν₂)) ^ 2 := by
-    rw [div_mul_eq_mul_div, ← sub_pos]
-    conv_rhs => rw [← sub_pos]
-    have e : 2 * (1 + 2 * Real.sinh (Real.pi * c / (ν₁ + ν₂)) ^ 2) -
-        (2 + (2 * ε * ω₀ ^ 2 / (ν₁ + ν₂)) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2 / (ν₁ * ν₂)) =
-        (4 * (ν₁ * ν₂) * Real.sinh (Real.pi * c / (ν₁ + ν₂)) ^ 2 -
-          (2 * ε * ω₀ ^ 2 / (ν₁ + ν₂)) ^ 2 * Real.sin (ν₁ * T / 2) ^ 2) / (ν₁ * ν₂) := by
-      field_simp; ring
-    rw [e]
-    exact div_pos_iff_of_pos_right hp
-  rw [key, e1, e2, div_lt_div_iff_of_pos_right (by positivity), mul_lt_mul_iff_right₀ four_pos]
-  exact pow_lt_pow_iff_left₀ hR hL two_ne_zero
+  refine ((DutyCycle.centre_threshold_iff (δ := 1 / 2) (T := T) (ε' := ε) hν₁ hν₂ h₁ h₂ hc.le
+    (by rw [hT]; positivity) (by linarith) (by rw [hT]; field_simp; ring)).2 hc).trans ?_
+  rw [hcT, show ν₁ * (1 / 2 * T) = ν₁ * T / 2 by ring]
+  constructor <;> intro h <;> linarith
 
 /-- `sinh x ≤ x cosh x` for `x ≥ 0`. -/
 @[tmio T, powerlib_foundation] theorem sinh_le_mul_cosh {x : ℝ} (hx : 0 ≤ x) :
@@ -783,11 +979,185 @@ through the three factors of `centre_factors`. -/
           have : 0 ≤ ε * ω₀ ^ 2 := by positivity
           nlinarith
 
+/-- **First-order agreement at the centre of the duty-`δ` tongue: the threshold
+`(ε + ε') sin(πδ) = 2πξ`.** Fix `δ ∈ (0, 1)`. For every `η > 0` there is `ρ > 0` such that for
+`ω₀ > 0`, damping `c = ξω₀` with `0 < ξ < ρ`, depths `0 ≤ ε, ε' < ρ`, both levels oscillatory and
+the pump at the centre `ν₁δT + ν₂(1 − δ)T = π`:
+* `(2π + η)ξ < (ε + ε') sin(πδ)` gives Floquet instability;
+* `(ε + ε') sin(πδ) < (2π − η)ξ` gives Schur stability.
+The exact threshold on the jump `ε + ε'` is `2πξ/sin(πδ) (1 + o(1))`, the L2 value of
+`DutyCycle.averaged_centre_threshold`; for `δ = 1/2`, `ε' = ε` it is `centre_threshold_ratio`. -/
+@[tmio T, powerlib_foundation] theorem duty_centre_threshold_ratio {δ η : ℝ} (hδ0 : 0 < δ)
+    (hδ1 : δ < 1) (hη : 0 < η) :
+    ∃ ρ > 0, ∀ ω₀ ξ ε ε' ν₁ ν₂ T : ℝ, 0 < ω₀ → 0 < ξ → ξ < ρ → 0 ≤ ε → ε < ρ → 0 ≤ ε' →
+      ε' < ρ → ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - (ξ * ω₀) ^ 2 →
+      ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε') - (ξ * ω₀) ^ 2 → 0 < ν₁ → 0 < ν₂ →
+      ν₁ * (δ * T) + ν₂ * ((1 - δ) * T) = Real.pi →
+      ((2 * Real.pi + η) * ξ < (ε + ε') * Real.sin (Real.pi * δ) →
+        ∃ μ ∈ spectrum ℂ ((DutyCycle.dutyMonodromy (ξ * ω₀) (ω₀ ^ 2 * (1 + ε))
+          (ω₀ ^ 2 * (1 - ε')) δ T).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) ∧
+      ((ε + ε') * Real.sin (Real.pi * δ) < (2 * Real.pi - η) * ξ →
+        LTI.SchurStable (DutyCycle.dutyMonodromy (ξ * ω₀) (ω₀ ^ 2 * (1 + ε))
+          (ω₀ ^ 2 * (1 - ε')) δ T)) := by
+  have hπ := Real.pi_pos
+  have hsinδ : 0 < Real.sin (Real.pi * δ) :=
+    Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith)
+  set κ := η / (4 * Real.pi + η) with hκ
+  have hκ0 : 0 < κ := by positivity
+  have hκ1 : κ < 1 := by rw [hκ, div_lt_one (by positivity)]; linarith
+  have hκη : κ * (4 * Real.pi + η) = η := by rw [hκ]; field_simp
+  -- the normalized factors as functions of `q = (ξ, ε, ε')`
+  obtain ⟨A, hA⟩ : ∃ A : ℝ × ℝ × ℝ → ℝ, A = fun q => √(1 + q.2.1 - q.1 ^ 2) := ⟨_, rfl⟩
+  obtain ⟨B, hB⟩ : ∃ B : ℝ × ℝ × ℝ → ℝ, B = fun q => √(1 - q.2.2 - q.1 ^ 2) := ⟨_, rfl⟩
+  obtain ⟨Mf, hMf⟩ : ∃ Mf : ℝ × ℝ × ℝ → ℝ, Mf = fun q => A q * δ + B q * (1 - δ) := ⟨_, rfl⟩
+  obtain ⟨F₁, hF₁⟩ : ∃ F₁ : ℝ × ℝ × ℝ → ℝ,
+      F₁ = fun q => |Real.sin (Real.pi * A q * δ / Mf q)| := ⟨_, rfl⟩
+  obtain ⟨F₂, hF₂⟩ : ∃ F₂ : ℝ × ℝ × ℝ → ℝ, F₂ = fun q =>
+      √(A q * B q) * (A q + B q) * Real.cosh (Real.pi * q.1 / (2 * Mf q)) / Mf q := ⟨_, rfl⟩
+  obtain ⟨F₃, hF₃⟩ : ∃ F₃ : ℝ × ℝ × ℝ → ℝ, F₃ = fun q => √(A q * B q) * (A q + B q) / Mf q :=
+    ⟨_, rfl⟩
+  have hA0 : A 0 = 1 := by rw [hA]; simp
+  have hB0 : B 0 = 1 := by rw [hB]; simp
+  have hM0 : Mf 0 = 1 := by rw [hMf]; simp only [hA0, hB0]; ring
+  have cA : Continuous A := by rw [hA]; fun_prop
+  have cB : Continuous B := by rw [hB]; fun_prop
+  have cM : Continuous Mf := by rw [hMf]; fun_prop
+  have hMne : Mf 0 ≠ 0 := by rw [hM0]; norm_num
+  have cF₁ : ContinuousAt F₁ 0 := by
+    have h : ContinuousAt (fun q => Real.pi * A q * δ / Mf q) 0 :=
+      (((continuous_const.mul cA).mul continuous_const).continuousAt).div cM.continuousAt hMne
+    rw [hF₁]
+    exact (Real.continuous_sin.continuousAt.comp h).abs
+  have cF₃ : ContinuousAt F₃ 0 := by
+    have h0 : Continuous fun q => √(A q * B q) * (A q + B q) :=
+      ((cA.mul cB).sqrt).mul (cA.add cB)
+    rw [hF₃]
+    exact h0.continuousAt.div cM.continuousAt hMne
+  have cF₂ : ContinuousAt F₂ 0 := by
+    have h1 : ContinuousAt (fun q : ℝ × ℝ × ℝ => Real.pi * q.1 / (2 * Mf q)) 0 :=
+      (continuous_const.mul continuous_fst).continuousAt.div
+        (continuous_const.mul cM).continuousAt (by rw [hM0]; norm_num)
+    have h2 : ContinuousAt (fun q : ℝ × ℝ × ℝ => Real.cosh (Real.pi * q.1 / (2 * Mf q))) 0 :=
+      Real.continuous_cosh.continuousAt.comp h1
+    have h0 : Continuous fun q => √(A q * B q) * (A q + B q) :=
+      ((cA.mul cB).sqrt).mul (cA.add cB)
+    rw [hF₂]
+    exact (h0.continuousAt.mul h2).div cM.continuousAt hMne
+  have v₁ : F₁ 0 = Real.sin (Real.pi * δ) := by
+    rw [hF₁]; simp only [hA0, hM0, mul_one, div_one]; exact abs_of_pos hsinδ
+  have v₂ : F₂ 0 = 2 := by rw [hF₂]; simp only [hA0, hB0, hM0]; norm_num
+  have v₃ : F₃ 0 = 2 := by rw [hF₃]; simp only [hA0, hB0, hM0]; norm_num
+  have ev : ∀ᶠ q in 𝓝 (0 : ℝ × ℝ × ℝ),
+      dist (F₁ q) (F₁ 0) < κ * Real.sin (Real.pi * δ) ∧ F₂ q < 2 * (1 + κ) ∧
+        2 * (1 - κ) < F₃ q := by
+    refine (Metric.tendsto_nhds.mp cF₁.tendsto _ (by positivity)).and
+      ((cF₂.tendsto.eventually_lt_const (by rw [v₂]; linarith)).and
+        (cF₃.tendsto.eventually_const_lt (by rw [v₃]; linarith)))
+  obtain ⟨ρ, hρ, hP⟩ := Metric.eventually_nhds_iff.mp ev
+  refine ⟨ρ, hρ, fun ω₀ ξ ε ε' ν₁ ν₂ T hω hξ hξρ hε hερ hε' hε'ρ hν₁ hν₂ h₁ h₂ hθ => ?_⟩
+  set q : ℝ × ℝ × ℝ := (ξ, ε, ε')
+  obtain ⟨b₁, b₂, b₃⟩ := hP (y := q) (by
+    simp only [q, Prod.dist_eq, Real.dist_eq, Prod.fst_zero, Prod.snd_zero, sub_zero]
+    exact max_lt (by rw [abs_of_pos hξ]; exact hξρ)
+      (max_lt (by rw [abs_of_nonneg hε]; exact hερ) (by rw [abs_of_nonneg hε']; exact hε'ρ)))
+  rw [v₁, Real.dist_eq] at b₁
+  -- the normalized frequencies
+  obtain ⟨a, hadef⟩ : ∃ a, a = A q := ⟨_, rfl⟩
+  obtain ⟨b, hbdef⟩ : ∃ b, b = B q := ⟨_, rfl⟩
+  obtain ⟨m, hmdef⟩ : ∃ m, m = Mf q := ⟨_, rfl⟩
+  have ha : ν₁ = ω₀ * a := by
+    rw [hadef, hA]
+    simp only [q]
+    rw [← Real.sqrt_sq h₁.le, hν₁, show ω₀ ^ 2 * (1 + ε) - (ξ * ω₀) ^ 2 =
+      ω₀ ^ 2 * (1 + ε - ξ ^ 2) by ring, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hω.le]
+  have hb : ν₂ = ω₀ * b := by
+    rw [hbdef, hB]
+    simp only [q]
+    rw [← Real.sqrt_sq h₂.le, hν₂, show ω₀ ^ 2 * (1 - ε') - (ξ * ω₀) ^ 2 =
+      ω₀ ^ 2 * (1 - ε' - ξ ^ 2) by ring, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hω.le]
+  have ha0 : 0 < a := by have := h₁; rw [ha] at this; exact pos_of_mul_pos_right this hω.le
+  have hb0 : 0 < b := by have := h₂; rw [hb] at this; exact pos_of_mul_pos_right this hω.le
+  have hm : m = a * δ + b * (1 - δ) := by rw [hmdef, hMf, hadef, hbdef]
+  have hF₁q : F₁ q = |Real.sin (Real.pi * a * δ / m)| := by rw [hF₁, hadef, hmdef]
+  have hF₂q : F₂ q = √(a * b) * (a + b) * Real.cosh (Real.pi * ξ / (2 * m)) / m := by
+    rw [hF₂, hadef, hbdef, hmdef]
+  have hF₃q : F₃ q = √(a * b) * (a + b) / m := by rw [hF₃, hadef, hbdef, hmdef]
+  have hm0 : 0 < m := by rw [hm]; nlinarith
+  have hTm : T = Real.pi / (ω₀ * m) := by
+    rw [eq_div_iff (by positivity), hm]
+    rw [ha, hb] at hθ; linarith
+  have hT : 0 < T := by rw [hTm]; positivity
+  -- the two sides of the exact criterion, divided by `ω₀²`
+  obtain ⟨x, hxdef⟩ : ∃ x, x = Real.pi * ξ / (2 * m) := ⟨_, rfl⟩
+  have hx0 : 0 ≤ x := by rw [hxdef]; positivity
+  have hcT : ξ * ω₀ * T / 2 = x := by rw [hTm, hxdef]; field_simp
+  have hθ₁ : ν₁ * (δ * T) = Real.pi * a * δ / m := by rw [hTm, ha]; field_simp
+  have hroot : √(ν₁ * ν₂) = ω₀ * √(a * b) := by
+    rw [ha, hb, show ω₀ * a * (ω₀ * b) = ω₀ ^ 2 * (a * b) by ring, Real.sqrt_mul (sq_nonneg _),
+      Real.sqrt_sq hω.le]
+  have hLe : 2 * √(ν₁ * ν₂) * (ν₁ + ν₂) * Real.sinh (ξ * ω₀ * T / 2) =
+      ω₀ ^ 2 * (2 * √(a * b) * (a + b) * Real.sinh x) := by
+    rw [hroot, hcT, ha, hb]; ring
+  have hRe : (ε + ε') * ω₀ ^ 2 * |Real.sin (ν₁ * (δ * T))| = ω₀ ^ 2 * ((ε + ε') * F₁ q) := by
+    rw [hθ₁, hF₁q]; ring
+  have hab : 0 ≤ √(a * b) * (a + b) := by positivity
+  have hup : 2 * √(a * b) * (a + b) * Real.sinh x ≤ Real.pi * ξ * F₂ q := by
+    have := mul_le_mul_of_nonneg_left (sinh_le_mul_cosh hx0) (by positivity :
+      (0 : ℝ) ≤ 2 * √(a * b) * (a + b))
+    calc 2 * √(a * b) * (a + b) * Real.sinh x ≤ 2 * √(a * b) * (a + b) * (x * Real.cosh x) := this
+      _ = Real.pi * ξ * F₂ q := by rw [hF₂q, hxdef]; field_simp
+  have hlo : Real.pi * ξ * F₃ q ≤ 2 * √(a * b) * (a + b) * Real.sinh x := by
+    have := mul_le_mul_of_nonneg_left (Real.self_le_sinh_iff.mpr hx0) (by positivity :
+      (0 : ℝ) ≤ 2 * √(a * b) * (a + b))
+    calc Real.pi * ξ * F₃ q = 2 * √(a * b) * (a + b) * x := by rw [hF₃q, hxdef]; field_simp
+      _ ≤ _ := this
+  have hω2 : 0 < ω₀ ^ 2 := by positivity
+  have hεε : 0 ≤ ε + ε' := by linarith
+  obtain ⟨hU, hS⟩ := DutyCycle.centre_threshold_iff (c := ξ * ω₀) hν₁ hν₂ h₁ h₂ (by positivity)
+    hT hεε hθ
+  refine ⟨fun h => hU.mpr ?_, fun h => (hS (by positivity)).mpr ?_⟩
+  · rw [hLe, hRe, mul_lt_mul_iff_right₀ hω2]
+    refine hup.trans_lt ?_
+    have hεpos : 0 < ε + ε' := by
+      by_contra hn; push Not at hn
+      have : (ε + ε') * Real.sin (Real.pi * δ) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hn hsinδ.le
+      have : 0 < (2 * Real.pi + η) * ξ := by positivity
+      linarith
+    have hF₁lo : Real.sin (Real.pi * δ) * (1 - κ) ≤ F₁ q := by
+      have := (abs_lt.mp b₁).1; linarith
+    calc Real.pi * ξ * F₂ q ≤ Real.pi * ξ * (2 * (1 + κ)) :=
+          mul_le_mul_of_nonneg_left b₂.le (by positivity)
+      _ ≤ (2 * Real.pi + η) * ξ * (1 - κ) := by
+          have e : (2 * Real.pi + η) * ξ * (1 - κ) - Real.pi * ξ * (2 * (1 + κ)) =
+              ξ * (η - κ * (4 * Real.pi + η)) := by ring
+          rw [hκη, sub_self, mul_zero] at e
+          linarith
+      _ < (ε + ε') * Real.sin (Real.pi * δ) * (1 - κ) :=
+          mul_lt_mul_of_pos_right h (by linarith)
+      _ = (ε + ε') * (Real.sin (Real.pi * δ) * (1 - κ)) := by ring
+      _ ≤ (ε + ε') * F₁ q := mul_le_mul_of_nonneg_left hF₁lo hεpos.le
+  · rw [hLe, hRe, mul_lt_mul_iff_right₀ hω2]
+    refine lt_of_lt_of_le ?_ hlo
+    have hF₁hi : F₁ q ≤ Real.sin (Real.pi * δ) * (1 + κ) := by
+      have := (abs_lt.mp b₁).2; linarith
+    calc (ε + ε') * F₁ q ≤ (ε + ε') * (Real.sin (Real.pi * δ) * (1 + κ)) :=
+          mul_le_mul_of_nonneg_left hF₁hi hεε
+      _ = (ε + ε') * Real.sin (Real.pi * δ) * (1 + κ) := by ring
+      _ ≤ (2 * Real.pi - η) * ξ * (1 + κ) := mul_le_mul_of_nonneg_right h.le (by linarith)
+      _ < Real.pi * ξ * (2 * (1 - κ)) := by
+          have e : Real.pi * ξ * (2 * (1 - κ)) - (2 * Real.pi - η) * ξ * (1 + κ) =
+              ξ * (η - κ * (4 * Real.pi + η)) + 2 * η * κ * ξ := by ring
+          rw [hκη, sub_self, mul_zero, zero_add] at e
+          have : 0 < 2 * η * κ * ξ := by positivity
+          linarith
+      _ < Real.pi * ξ * F₃ q := mul_lt_mul_of_pos_left b₃ (by positivity)
+
 /-- **First-order agreement at the exact centre: `ε_c/ξ → π`.** For every `η > 0` there is
 `δ > 0` such that for `0 < ξ < δ` and `0 ≤ ε < δ`, at the centre `Ω = ν₁ + ν₂` of the principal
 Meissner tongue with damping `c = ξω₀`: `ε > (π + η)ξ` gives Floquet instability and
 `ε < (π − η)ξ` gives Schur stability: the exact centre threshold is `πξ (1 + o(1))` in cone
-form, the first-order (L2) value at the 2:1 resonance (`averaged_centre_threshold`). -/
+form, the first-order (L2) value at the 2:1 resonance (`averaged_centre_threshold`). The case
+`δ = 1/2`, `ε' = ε` of `duty_centre_threshold_ratio` (with `2η`). -/
 @[tmio T, powerlib_foundation] theorem centre_threshold_ratio {η : ℝ} (hη : 0 < η) :
     ∃ δ > 0, ∀ ω₀ ξ ε ν₁ ν₂ T : ℝ, 0 < ω₀ → 0 < ξ → ξ < δ → 0 ≤ ε → ε < δ →
       ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - (ξ * ω₀) ^ 2 → ν₂ ^ 2 = ω₀ ^ 2 * (1 - ε) - (ξ * ω₀) ^ 2 →
@@ -796,74 +1166,15 @@ form, the first-order (L2) value at the 2:1 resonance (`averaged_centre_threshol
         ∃ μ ∈ spectrum ℂ ((meissnerMonodromy (ξ * ω₀) ω₀ ε T).map (algebraMap ℝ ℂ)),
           1 < ‖μ‖) ∧
       (ε < (Real.pi - η) * ξ → LTI.SchurStable (meissnerMonodromy (ξ * ω₀) ω₀ ε T)) := by
-  have hπ := Real.pi_pos
-  -- the limit inequality `π cosh(πd) < (π + η) cos(πd)` near `d = 0`
-  have hev : ∀ᶠ d in 𝓝 (0 : ℝ),
-      Real.pi * Real.cosh (Real.pi * d) < (Real.pi + η) * Real.cos (Real.pi * d) := by
-    have h1 : Tendsto (fun d => Real.pi * Real.cosh (Real.pi * d)) (𝓝 0) (𝓝 Real.pi) := by
-      have : Continuous fun d => Real.pi * Real.cosh (Real.pi * d) := by fun_prop
-      simpa using this.tendsto 0
-    have h2 : Tendsto (fun d => (Real.pi + η) * Real.cos (Real.pi * d)) (𝓝 0)
-        (𝓝 (Real.pi + η)) := by
-      have : Continuous fun d => (Real.pi + η) * Real.cos (Real.pi * d) := by fun_prop
-      simpa using this.tendsto 0
-    exact h1.eventually_lt h2 (by linarith)
-  obtain ⟨r, hr, hP⟩ := Metric.eventually_nhds_iff.mp hev
-  set δ := min (min (r / 2) (1 / 4)) (η / (2 * Real.pi)) with hδ
-  have hδ0 : 0 < δ := lt_min (lt_min (by positivity) (by norm_num)) (by positivity)
-  have hδr : δ < r := (min_le_left _ _).trans_lt ((min_le_left _ _).trans_lt (by linarith))
-  have hδh : δ ≤ 1 / 4 := (min_le_left _ _).trans (min_le_right _ _)
-  have hδη : δ ≤ η / (2 * Real.pi) := min_le_right _ _
-  have hPδ := hP (y := δ) (by rw [Real.dist_eq, sub_zero, abs_of_pos hδ0]; exact hδr)
-  refine ⟨δ, hδ0, fun ω₀ ξ ε ν₁ ν₂ T hω hξ hξδ hε hεδ hν₁ hν₂ h₁ h₂ hT => ?_⟩
-  obtain ⟨hS, hU⟩ := centre_band hω hξ hε hν₁ hν₂ h₁ h₂ hT
-  have hpos : 0 < 1 - ε - ξ ^ 2 := by
-    have : 0 < ω₀ ^ 2 * (1 - ε - ξ ^ 2) := by nlinarith
-    exact pos_of_mul_pos_right this (by positivity)
-  have hξ2 : ξ ^ 2 < δ := by nlinarith
-  refine ⟨fun h => hU ?_, fun h => hS ?_⟩
-  · -- instability side
-    have hξ1 : 1 / 2 ≤ 1 - ξ ^ 2 := by nlinarith
-    have hsq1 : √(1 - ξ ^ 2) ≤ 1 := Real.sqrt_le_one.mpr (by nlinarith)
-    have hr2 : 1 ≤ √(2 * (1 - ξ ^ 2)) := Real.one_le_sqrt.mpr (by linarith)
-    have hxm : Real.pi * ξ / √(2 * (1 - ξ ^ 2)) ≤ Real.pi * δ := by
-      rw [div_le_iff₀ (by linarith)]
-      have h1 := mul_le_mul_of_nonneg_left hr2 (by positivity : (0 : ℝ) ≤ Real.pi * δ)
-      have h2 : Real.pi * ξ ≤ Real.pi * δ := mul_le_mul_of_nonneg_left hξδ.le hπ.le
-      linarith
-    have hcosh : Real.cosh (Real.pi * ξ / √(2 * (1 - ξ ^ 2))) ≤ Real.cosh (Real.pi * δ) :=
-      Real.cosh_le_cosh.mpr (by
-        rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]; exact hxm)
-    have hum : Real.pi * ε / (2 * (1 - ξ ^ 2)) ≤ Real.pi * δ := by
-      rw [div_le_iff₀ (by linarith)]
-      have h1 : Real.pi * δ * 1 ≤ Real.pi * δ * (2 * (1 - ξ ^ 2)) :=
-        mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-      have h2 : Real.pi * ε ≤ Real.pi * δ := mul_le_mul_of_nonneg_left hεδ.le hπ.le
-      linarith
-    have hcos : Real.cos (Real.pi * δ) ≤ Real.cos (Real.pi * ε / (2 * (1 - ξ ^ 2))) :=
-      Real.cos_le_cos_of_nonneg_of_le_pi (by positivity) (by nlinarith) hum
-    have hcpos : 0 < Real.cos (Real.pi * δ) :=
-      Real.cos_pos_of_mem_Ioo ⟨by nlinarith, by nlinarith⟩
-    have hcoshpos : 0 ≤ Real.cosh (Real.pi * ξ / √(2 * (1 - ξ ^ 2))) := (Real.cosh_pos _).le
-    calc Real.pi * ξ * √(1 - ξ ^ 2) * Real.cosh (Real.pi * ξ / √(2 * (1 - ξ ^ 2)))
-        ≤ Real.pi * ξ * 1 * Real.cosh (Real.pi * δ) := by
-          gcongr
-      _ = ξ * (Real.pi * Real.cosh (Real.pi * δ)) := by ring
-      _ < ξ * ((Real.pi + η) * Real.cos (Real.pi * δ)) := mul_lt_mul_of_pos_left hPδ hξ
-      _ = ((Real.pi + η) * ξ) * Real.cos (Real.pi * δ) := by ring
-      _ ≤ ε * Real.cos (Real.pi * δ) := mul_le_mul_of_nonneg_right h.le hcpos.le
-      _ ≤ ε * Real.cos (Real.pi * ε / (2 * (1 - ξ ^ 2))) := mul_le_mul_of_nonneg_left hcos hε
-  · -- stability side
-    have hroot : 1 - ε - ξ ^ 2 ≤ √(1 - ε - ξ ^ 2) := by
-      rw [Real.le_sqrt hpos.le hpos.le]
-      nlinarith
-    have h2 : Real.pi * (2 * δ) ≤ η := by
-      rw [le_div_iff₀ (by positivity)] at hδη; linarith
-    calc ε < (Real.pi - η) * ξ := h
-      _ ≤ Real.pi * ξ * (1 - 2 * δ) := by nlinarith
-      _ ≤ Real.pi * ξ * (1 - ε - ξ ^ 2) := by
-          apply mul_le_mul_of_nonneg_left _ (by positivity); linarith
-      _ ≤ Real.pi * ξ * √(1 - ε - ξ ^ 2) := mul_le_mul_of_nonneg_left hroot (by positivity)
+  obtain ⟨ρ, hρ, h⟩ := duty_centre_threshold_ratio (δ := 1 / 2) (η := 2 * η) (by norm_num)
+    (by norm_num) (by positivity)
+  refine ⟨ρ, hρ, fun ω₀ ξ ε ν₁ ν₂ T hω hξ hξρ hε hερ h₁ h₂ p₁ p₂ hT => ?_⟩
+  have hs : Real.sin (Real.pi * (1 / 2)) = 1 := by
+    rw [show Real.pi * (1 / 2) = Real.pi / 2 by ring, Real.sin_pi_div_two]
+  obtain ⟨hU, hS⟩ := h ω₀ ξ ε ε ν₁ ν₂ T hω hξ hξρ hε hερ hε hερ h₁ h₂ p₁ p₂
+    (by rw [hT]; field_simp; ring)
+  rw [hs, mul_one] at hU hS
+  exact ⟨fun h' => hU (by linarith), fun h' => hS (by linarith)⟩
 
 @[tmio T, powerlib_foundation] private theorem prod_lower {ω₀ ξ ε ν₁ ν₂ : ℝ}
     (hp : 0 < ν₁ * ν₂) (hν₁ : ν₁ ^ 2 = ω₀ ^ 2 * (1 + ε) - (ξ * ω₀) ^ 2)
@@ -1010,160 +1321,213 @@ The verdicts can differ only in the cone `|ε − πξ| ≤ ηξ` around the com
 
 end Centre
 
-/-! ## Averaging across a switching instant -/
+/-! ## Averaging across a switching instant at `δT` -/
 
 section TwoPiece
 
-variable {T : ℝ}
+/-- The warp `φ(s) = s − sin(2πs)/(2π)` of `[0, 1]`: `φ(0) = 0`, `φ(1) = 1`, `φ' = 1 − cos(2πs)`
+vanishes at both ends. -/
+def warp (s : ℝ) : ℝ := s - Real.sin (2 * Real.pi * s) / (2 * Real.pi)
 
-/-- The time change `τ(t) = t − (T/(4π)) sin(4πt/T)`, whose derivative `1 − cos(4πt/T)` vanishes
-at `t = 0, T/2, T`. -/
-def reparam (T t : ℝ) : ℝ := t - T / (4 * Real.pi) * Real.sin (4 * Real.pi * t / T)
+/-- The time change of the piece `[a, a + L]`: `τ(t) = a + L φ((t − a)/L)`, with
+`τ(a) = a`, `τ(a + L) = a + L` and `τ'(a) = τ'(a + L) = 0`. -/
+def reparamOn (a L t : ℝ) : ℝ := a + L * warp ((t - a) / L)
 
-/-- `τ'(t) = 1 − cos(4πt/T)`. -/
-def reparamDeriv (T t : ℝ) : ℝ := 1 - Real.cos (4 * Real.pi * t / T)
+/-- `τ'(t) = 1 − cos(2π(t − a)/L)`. -/
+def reparamOnDeriv (a L t : ℝ) : ℝ := 1 - Real.cos (2 * Real.pi * ((t - a) / L))
 
-/-- The two-piece field run with the time change: `τ'(t) G₁(τ(t))` up to `T/2`, `τ'(t) G₂(τ(t))`
-after; continuous although `G₁(T/2) ≠ G₂(T/2)`, because `τ'(T/2) = 0`. -/
-def twoPiece (G₁ G₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ) (T t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
-  if t ≤ T / 2 then reparamDeriv T t • G₁ (reparam T t) else reparamDeriv T t • G₂ (reparam T t)
+/-- The two-piece field with the switching instant at `δT`, run with the time changes of the two
+pieces: `τ₁'(t) G₁(τ₁(t))` on `[0, δT]`, `τ₂'(t) G₂(τ₂(t))` after; continuous because both
+`τ'` vanish at `δT`. -/
+def twoPieceDuty (G₁ G₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ) (δ T t : ℝ) :
+    Matrix (Fin 2) (Fin 2) ℝ :=
+  if t ≤ δ * T then reparamOnDeriv 0 (δ * T) t • G₁ (reparamOn 0 (δ * T) t)
+  else reparamOnDeriv (δ * T) ((1 - δ) * T) t • G₂ (reparamOn (δ * T) ((1 - δ) * T) t)
 
-@[tmio T, powerlib_foundation] theorem hasDerivAt_reparam (hT : 0 < T) (t : ℝ) :
-    HasDerivAt (reparam T) (reparamDeriv T t) t := by
+section Reparam
+
+variable {a L : ℝ}
+
+/-- The time change `τ` of a piece has derivative `τ' = reparamOnDeriv`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_reparamOn (hL : 0 < L) (t : ℝ) :
+    HasDerivAt (reparamOn a L) (reparamOnDeriv a L t) t := by
   have hπ := Real.pi_pos
-  have h1 : HasDerivAt (fun t => 4 * Real.pi * t / T) (4 * Real.pi / T) t := by
-    simpa using ((hasDerivAt_id t).const_mul (4 * Real.pi)).div_const T
-  have h2 := ((Real.hasDerivAt_sin _).comp t h1).const_mul (T / (4 * Real.pi))
-  have h3 := (hasDerivAt_id t).sub h2
-  convert h3 using 1
-  · funext s; simp [reparam]
-  · simp only [reparamDeriv]; field_simp
+  have h1 : HasDerivAt (fun t => 2 * Real.pi * ((t - a) / L)) (2 * Real.pi / L) t := by
+    have := (((hasDerivAt_id t).sub_const a).div_const L).const_mul (2 * Real.pi)
+    convert this using 1
+    · funext s; simp
+    · ring
+  have h2 : HasDerivAt (fun t => (t - a) / L) (1 / L) t := by
+    simpa using ((hasDerivAt_id t).sub_const a).div_const L
+  have h3 := (h2.sub ((Real.hasDerivAt_sin _).comp t h1 |>.div_const (2 * Real.pi))).const_mul L
+  have h4 := h3.const_add a
+  convert h4 using 1
+  · funext s; simp [reparamOn, warp]
+  · simp only [reparamOnDeriv]; field_simp
 
-@[tmio T, powerlib_foundation] theorem continuous_reparam : Continuous (reparam T) := by
-  unfold reparam; fun_prop
+/-- The time change of a piece is continuous. -/
+@[tmio T, powerlib_foundation] theorem continuous_reparamOn : Continuous (reparamOn a L) := by
+  unfold reparamOn warp; fun_prop
 
-@[tmio T, powerlib_foundation] theorem continuous_reparamDeriv :
-    Continuous (reparamDeriv T) := by
-  unfold reparamDeriv; fun_prop
+/-- Its speed is continuous. -/
+@[tmio T, powerlib_foundation] theorem continuous_reparamOnDeriv :
+    Continuous (reparamOnDeriv a L) := by
+  unfold reparamOnDeriv; fun_prop
 
-@[tmio T, powerlib_foundation] theorem reparam_zero : reparam T 0 = 0 := by simp [reparam]
+/-- `τ(a) = a`. -/
+@[tmio T, powerlib_foundation] theorem reparamOn_left : reparamOn a L a = a := by
+  simp [reparamOn, warp]
 
-@[tmio T, powerlib_foundation] theorem reparam_half (hT : 0 < T) : reparam T (T / 2) = T / 2 := by
-  have : 4 * Real.pi * (T / 2) / T = 2 * Real.pi := by field_simp; ring
-  simp [reparam, this]
+/-- `τ(a + L) = a + L`. -/
+@[tmio T, powerlib_foundation] theorem reparamOn_right (hL : 0 < L) :
+    reparamOn a L (a + L) = a + L := by
+  rw [reparamOn, warp, add_sub_cancel_left, div_self hL.ne']
+  simp
 
-@[tmio T, powerlib_foundation] theorem reparam_period (hT : 0 < T) : reparam T T = T := by
-  have : 4 * Real.pi * T / T = ((4 : ℕ) : ℝ) * Real.pi := by field_simp; push_cast; ring
-  rw [reparam, this, Real.sin_nat_mul_pi]
-  ring
+/-- `τ'(a) = 0`. -/
+@[tmio T, powerlib_foundation] theorem reparamOnDeriv_left : reparamOnDeriv a L a = 0 := by
+  simp [reparamOnDeriv]
 
-@[tmio T, powerlib_foundation] theorem reparamDeriv_half (hT : 0 < T) :
-    reparamDeriv T (T / 2) = 0 := by
-  have : 4 * Real.pi * (T / 2) / T = 2 * Real.pi := by field_simp; ring
-  simp [reparamDeriv, this]
+/-- `τ'(a + L) = 0`. -/
+@[tmio T, powerlib_foundation] theorem reparamOnDeriv_right (hL : 0 < L) :
+    reparamOnDeriv a L (a + L) = 0 := by
+  rw [reparamOnDeriv, add_sub_cancel_left, div_self hL.ne']
+  simp
 
-@[tmio T, powerlib_foundation] theorem abs_reparamDeriv_le (t : ℝ) : |reparamDeriv T t| ≤ 2 := by
-  have := Real.neg_one_le_cos (4 * Real.pi * t / T)
-  have := Real.cos_le_one (4 * Real.pi * t / T)
-  unfold reparamDeriv
+/-- `|τ'| ≤ 2`. -/
+@[tmio T, powerlib_foundation] theorem abs_reparamOnDeriv_le (t : ℝ) :
+    |reparamOnDeriv a L t| ≤ 2 := by
+  have := Real.neg_one_le_cos (2 * Real.pi * ((t - a) / L))
+  have := Real.cos_le_one (2 * Real.pi * ((t - a) / L))
+  unfold reparamOnDeriv
   rw [abs_le]; constructor <;> linarith
 
-@[tmio T, powerlib_foundation] theorem continuous_twoPiece (hT : 0 < T)
-    {G₁ G₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ} (h₁ : Continuous G₁) (h₂ : Continuous G₂) :
-    Continuous (twoPiece G₁ G₂ T) := by
-  refine Continuous.if_le (continuous_reparamDeriv.smul (h₁.comp continuous_reparam))
-    (continuous_reparamDeriv.smul (h₂.comp continuous_reparam)) continuous_id continuous_const ?_
-  intro t ht
-  rw [show t = T / 2 from ht, reparamDeriv_half hT, zero_smul, zero_smul]
+end Reparam
 
-@[tmio T, powerlib_foundation] theorem norm_twoPiece_le {G₁ G₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
-    {M : ℝ} (h₁ : ∀ t, ‖G₁ t‖ ≤ M) (h₂ : ∀ t, ‖G₂ t‖ ≤ M) (t : ℝ) :
-    ‖twoPiece G₁ G₂ T t‖ ≤ 2 * M := by
-  have hM : 0 ≤ M := (norm_nonneg _).trans (h₁ 0)
-  unfold twoPiece
+variable {δ T : ℝ} {G₁ G₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
+
+@[tmio T, powerlib_foundation] private theorem pieces (hδ0 : 0 < δ) (hδ1 : δ < 1) (hT : 0 < T) :
+    0 < δ * T ∧ 0 < (1 - δ) * T ∧ δ * T + (1 - δ) * T = T ∧ (0 : ℝ) + δ * T = δ * T := by
+  refine ⟨by positivity, mul_pos (by linarith) hT, by ring, by ring⟩
+
+/-- The time-changed two-piece field is continuous: both speeds vanish at `δT`. -/
+@[tmio T, powerlib_foundation] theorem continuous_twoPieceDuty (hδ0 : 0 < δ) (hδ1 : δ < 1)
+    (hT : 0 < T) (h₁ : Continuous G₁) (h₂ : Continuous G₂) :
+    Continuous (twoPieceDuty G₁ G₂ δ T) := by
+  obtain ⟨hp, hq, _, h0⟩ := pieces hδ0 hδ1 hT
+  refine Continuous.if_le (continuous_reparamOnDeriv.smul (h₁.comp continuous_reparamOn))
+    (continuous_reparamOnDeriv.smul (h₂.comp continuous_reparamOn)) continuous_id continuous_const
+    ?_
+  intro t ht
+  have ht' : t = δ * T := ht
+  have e1 : reparamOnDeriv 0 (δ * T) t = 0 := by
+    rw [ht']; have := reparamOnDeriv_right (a := 0) hp; rwa [h0] at this
+  have e2 : reparamOnDeriv (δ * T) ((1 - δ) * T) t = 0 := by rw [ht']; exact reparamOnDeriv_left
+  rw [e1, e2, zero_smul, zero_smul]
+
+/-- The time-changed two-piece field is bounded by `2M`. -/
+@[tmio T, powerlib_foundation] theorem norm_twoPieceDuty_le {M : ℝ} (hM₁ : ∀ t, ‖G₁ t‖ ≤ M)
+    (hM₂ : ∀ t, ‖G₂ t‖ ≤ M) (t : ℝ) : ‖twoPieceDuty G₁ G₂ δ T t‖ ≤ 2 * M := by
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hM₁ 0)
+  unfold twoPieceDuty
   split_ifs
   · rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul (abs_reparamDeriv_le t) (h₁ _) (norm_nonneg _) (by norm_num)
+    exact mul_le_mul (abs_reparamOnDeriv_le t) (hM₁ _) (norm_nonneg _) (by norm_num)
   · rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul (abs_reparamDeriv_le t) (h₂ _) (norm_nonneg _) (by norm_num)
+    exact mul_le_mul (abs_reparamOnDeriv_le t) (hM₂ _) (norm_nonneg _) (by norm_num)
 
-/-- `∫₀ᵀ F = ∫₀^{T/2} G₁ + ∫_{T/2}^T G₂`: the time change keeps the averages of both pieces. -/
-@[tmio T, powerlib_foundation] theorem integral_twoPiece (hT : 0 < T)
-    {G₁ G₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ} (h₁ : Continuous G₁) (h₂ : Continuous G₂) :
-    ∫ t in (0 : ℝ)..T, twoPiece G₁ G₂ T t =
-      (∫ t in (0 : ℝ)..T / 2, G₁ t) + ∫ t in T / 2..T, G₂ t := by
-  have hc := continuous_twoPiece hT h₁ h₂
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := T / 2) (hc.intervalIntegrable _ _)
+/-- `∫₀ᵀ F = ∫₀^{δT} G₁ + ∫_{δT}^T G₂`: the time changes keep the averages of both pieces. -/
+@[tmio T, powerlib_foundation] theorem integral_twoPieceDuty (hδ0 : 0 < δ) (hδ1 : δ < 1)
+    (hT : 0 < T) (h₁ : Continuous G₁) (h₂ : Continuous G₂) :
+    ∫ t in (0 : ℝ)..T, twoPieceDuty G₁ G₂ δ T t =
+      (∫ t in (0 : ℝ)..δ * T, G₁ t) + ∫ t in δ * T..T, G₂ t := by
+  obtain ⟨hp, hq, hs, h0⟩ := pieces hδ0 hδ1 hT
+  have hc := continuous_twoPieceDuty hδ0 hδ1 hT h₁ h₂
+  rw [← intervalIntegral.integral_add_adjacent_intervals (b := δ * T) (hc.intervalIntegrable _ _)
     (hc.intervalIntegrable _ _)]
-  have e1 : ∫ t in (0 : ℝ)..T / 2, twoPiece G₁ G₂ T t =
-      ∫ t in (0 : ℝ)..T / 2, reparamDeriv T t • (G₁ ∘ reparam T) t := by
+  have e1 : ∫ t in (0 : ℝ)..δ * T, twoPieceDuty G₁ G₂ δ T t =
+      ∫ t in (0 : ℝ)..δ * T, reparamOnDeriv 0 (δ * T) t • (G₁ ∘ reparamOn 0 (δ * T)) t := by
     refine intervalIntegral.integral_congr fun t ht => ?_
-    rw [uIcc_of_le (by positivity)] at ht
-    simp only [twoPiece, ht.2, ↓reduceIte, Function.comp]
-  have e2 : ∫ t in T / 2..T, twoPiece G₁ G₂ T t =
-      ∫ t in T / 2..T, reparamDeriv T t • (G₂ ∘ reparam T) t := by
+    rw [uIcc_of_le hp.le] at ht
+    simp only [twoPieceDuty, ht.2, ↓reduceIte, Function.comp]
+  have e2 : ∫ t in δ * T..T, twoPieceDuty G₁ G₂ δ T t =
+      ∫ t in δ * T..T, reparamOnDeriv (δ * T) ((1 - δ) * T) t •
+        (G₂ ∘ reparamOn (δ * T) ((1 - δ) * T)) t := by
     refine intervalIntegral.integral_congr fun t ht => ?_
     rw [uIcc_of_le (by linarith)] at ht
     rcases ht.1.eq_or_lt with h | h
     · subst h
-      simp only [twoPiece, le_refl, ↓reduceIte, reparamDeriv_half hT, zero_smul]
-    · simp only [twoPiece, not_le.mpr h, ↓reduceIte, Function.comp]
-  rw [e1, e2, intervalIntegral.integral_deriv_smul_comp (fun t _ => hasDerivAt_reparam hT t)
-      continuous_reparamDeriv.continuousOn h₁,
-    intervalIntegral.integral_deriv_smul_comp (fun t _ => hasDerivAt_reparam hT t)
-      continuous_reparamDeriv.continuousOn h₂, reparam_zero, reparam_half hT, reparam_period hT]
+      have e : reparamOnDeriv 0 (δ * T) (δ * T) = 0 := by
+        have := reparamOnDeriv_right (a := 0) hp; rwa [h0] at this
+      simp only [twoPieceDuty, le_refl, ↓reduceIte, e, reparamOnDeriv_left, zero_smul]
+    · simp only [twoPieceDuty, not_le.mpr h, ↓reduceIte, Function.comp]
+  rw [e1, e2, intervalIntegral.integral_deriv_smul_comp (fun t _ => hasDerivAt_reparamOn hp t)
+      continuous_reparamOnDeriv.continuousOn h₁,
+    intervalIntegral.integral_deriv_smul_comp (fun t _ => hasDerivAt_reparamOn hq t)
+      continuous_reparamOnDeriv.continuousOn h₂, reparamOn_left, reparamOn_left]
+  have r1 : reparamOn 0 (δ * T) (δ * T) = δ * T := by
+    have := reparamOn_right (a := 0) hp; rwa [h0] at this
+  have r2 : reparamOn (δ * T) ((1 - δ) * T) T = T := by
+    have := reparamOn_right (a := δ * T) hq; rwa [hs] at this
+  rw [r1, r2]
 
-/-- **The time change realizes the switched transition.** For continuous bounded `G₁`, `G₂`,
-the transition matrix of the continuous field `F = twoPiece G₁ G₂ T` over `[0, T]` is the
-product `Φ_{G₂}(T, T/2) Φ_{G₁}(T/2, 0)`: running `ẏ = G₁ y` on `[0, T/2]` and `ẏ = G₂ y` on
-`[T/2, T]`. -/
-@[tmio T, powerlib_foundation] theorem transition_twoPiece (hT : 0 < T)
-    {G₁ G₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ} {M : ℝ} (h₁ : Continuous G₁) (h₂ : Continuous G₂)
-    (hM₁ : ∀ t, ‖G₁ t‖ ≤ M) (hM₂ : ∀ t, ‖G₂ t‖ ≤ M) :
-    Periodic.transition (twoPiece G₁ G₂ T) T 0 =
-      Periodic.transition G₂ T (T / 2) * Periodic.transition G₁ (T / 2) 0 := by
-  set a := T / 2 with ha
+/-- **The time changes realize the switched transition at `δT`.** For continuous bounded `G₁`,
+`G₂` and `δ ∈ (0, 1)`: the transition matrix of the continuous field `twoPieceDuty G₁ G₂ δ T`
+over `[0, T]` is `Φ_{G₂}(T, δT) Φ_{G₁}(δT, 0)`. -/
+@[tmio T, powerlib_foundation] theorem transition_twoPieceDuty (hδ0 : 0 < δ) (hδ1 : δ < 1)
+    (hT : 0 < T) {M : ℝ} (h₁ : Continuous G₁) (h₂ : Continuous G₂) (hM₁ : ∀ t, ‖G₁ t‖ ≤ M)
+    (hM₂ : ∀ t, ‖G₂ t‖ ≤ M) :
+    Periodic.transition (twoPieceDuty G₁ G₂ δ T) T 0 =
+      Periodic.transition G₂ T (δ * T) * Periodic.transition G₁ (δ * T) 0 := by
+  obtain ⟨hp, hq, hs, h0⟩ := pieces hδ0 hδ1 hT
+  set a := δ * T with ha
   set C := Periodic.transition G₁ a 0
-  set Y₁ : ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun t => Periodic.transition G₁ (reparam T t) 0
-  set Y₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun t =>
-    Periodic.transition G₂ (reparam T t) a * C
+  set Y₁ : ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun t => Periodic.transition G₁ (reparamOn 0 a t) 0
+  set Y₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ :=
+    fun t => Periodic.transition G₂ (reparamOn a ((1 - δ) * T) t) a * C
   set Y : ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun t => if t ≤ a then Y₁ t else Y₂ t
-  have d₁ : ∀ t, HasDerivAt Y₁ (reparamDeriv T t • (G₁ (reparam T t) * Y₁ t)) t := fun t =>
-    (Dynamics.stm_hasDerivAt h₁ (reparam T t) 0).scomp t (hasDerivAt_reparam hT t)
-  have d₂ : ∀ t, HasDerivAt Y₂ (reparamDeriv T t • (G₂ (reparam T t) * Y₂ t)) t := fun t => by
-    have h := ((Dynamics.stm_hasDerivAt h₂ (reparam T t) a).scomp t
-      (hasDerivAt_reparam hT t)).mul_const C
-    have e : (reparamDeriv T t • (G₂ (reparam T t) *
-        LinearSystems.stateTransitionMatrix G₂ (reparam T t) a)) * C =
-        reparamDeriv T t • (G₂ (reparam T t) * Y₂ t) := by
-      simp only [Y₂, smul_mul_assoc, Matrix.mul_assoc]
-    exact h.congr_deriv e
+  have r1 : reparamOn 0 a a = a := by have := reparamOn_right (a := 0) hp; rwa [h0] at this
+  have r2 : reparamOn a ((1 - δ) * T) a = a := reparamOn_left
+  have d1z : reparamOnDeriv 0 a a = 0 := by
+    have := reparamOnDeriv_right (a := 0) hp; rwa [h0] at this
+  have d2z : reparamOnDeriv a ((1 - δ) * T) a = 0 := reparamOnDeriv_left
+  have d₁ : ∀ t, HasDerivAt Y₁ (reparamOnDeriv 0 a t • (G₁ (reparamOn 0 a t) * Y₁ t)) t := fun t =>
+    (Dynamics.stm_hasDerivAt h₁ (reparamOn 0 a t) 0).scomp t (hasDerivAt_reparamOn hp t)
+  have d₂ : ∀ t, HasDerivAt Y₂
+      (reparamOnDeriv a ((1 - δ) * T) t • (G₂ (reparamOn a ((1 - δ) * T) t) * Y₂ t)) t :=
+    fun t => by
+      have h := ((Dynamics.stm_hasDerivAt h₂ (reparamOn a ((1 - δ) * T) t) a).scomp t
+        (hasDerivAt_reparamOn hq t)).mul_const C
+      have e : (reparamOnDeriv a ((1 - δ) * T) t • (G₂ (reparamOn a ((1 - δ) * T) t) *
+          LinearSystems.stateTransitionMatrix G₂ (reparamOn a ((1 - δ) * T) t) a)) * C =
+          reparamOnDeriv a ((1 - δ) * T) t • (G₂ (reparamOn a ((1 - δ) * T) t) * Y₂ t) := by
+        simp only [Y₂, smul_mul_assoc, Matrix.mul_assoc]
+      exact h.congr_deriv e
   have hjoin : Y₁ a = Y₂ a := by
-    simp only [Y₁, Y₂, C, ha, reparam_half hT, LinearSystems.stateTransitionMatrix_self,
-      Matrix.one_mul]
-  have hd : ∀ t, HasDerivAt Y (twoPiece G₁ G₂ T t * Y t) t := by
+    simp only [Y₁, Y₂, C, r1, r2, LinearSystems.stateTransitionMatrix_self, Matrix.one_mul]
+  have hd : ∀ t, HasDerivAt Y (twoPieceDuty G₁ G₂ δ T t * Y t) t := by
     intro t
     rcases lt_trichotomy t a with h | h | h
     · have hev : Y =ᶠ[𝓝 t] Y₁ := by
         filter_upwards [Iio_mem_nhds h] with u hu
         simp only [Y, (mem_Iio.mp hu).le, ↓reduceIte]
-      have e : twoPiece G₁ G₂ T t * Y t = reparamDeriv T t • (G₁ (reparam T t) * Y₁ t) := by
-        simp only [twoPiece, Y, ← ha, h.le, ↓reduceIte, smul_mul_assoc]
+      have e : twoPieceDuty G₁ G₂ δ T t * Y t =
+          reparamOnDeriv 0 a t • (G₁ (reparamOn 0 a t) * Y₁ t) := by
+        simp only [twoPieceDuty, Y, ← ha, h.le, ↓reduceIte, smul_mul_assoc]
       rw [e]
       exact (d₁ t).congr_of_eventuallyEq hev
     · subst h
-      have hz : twoPiece G₁ G₂ T a * Y a = 0 := by
-        simp only [twoPiece, ha, le_refl, ↓reduceIte, reparamDeriv_half hT, zero_smul,
-          Matrix.zero_mul]
+      have hz : twoPieceDuty G₁ G₂ δ T a * Y a = 0 := by
+        simp only [twoPieceDuty, ← ha, le_refl, ↓reduceIte, d1z, zero_smul, Matrix.zero_mul]
       rw [hz]
       have hl : HasDerivWithinAt Y 0 (Iic a) a := by
         have h := (d₁ a).hasDerivWithinAt (s := Iic a)
-        rw [ha, reparamDeriv_half hT, zero_smul, ← ha] at h
+        rw [d1z, zero_smul] at h
         exact h.congr (fun u hu => by simp only [Y, mem_Iic.mp hu, ↓reduceIte])
           (by simp only [Y, le_refl, ↓reduceIte])
       have hr : HasDerivWithinAt Y 0 (Ici a) a := by
         have h := (d₂ a).hasDerivWithinAt (s := Ici a)
-        rw [ha, reparamDeriv_half hT, zero_smul, ← ha] at h
+        rw [d2z, zero_smul] at h
         refine h.congr (fun u hu => ?_) (by simp only [Y, le_refl, ↓reduceIte, hjoin])
         rcases (mem_Ici.mp hu).eq_or_lt with h' | h'
         · subst h'; simp only [Y, le_refl, ↓reduceIte, hjoin]
@@ -1173,82 +1537,70 @@ product `Φ_{G₂}(T, T/2) Φ_{G₁}(T/2, 0)`: running `ẏ = G₁ y` on `[0, T/
     · have hev : Y =ᶠ[𝓝 t] Y₂ := by
         filter_upwards [Ioi_mem_nhds h] with u hu
         simp only [Y, not_le.mpr (mem_Ioi.mp hu), ↓reduceIte]
-      have e : twoPiece G₁ G₂ T t * Y t = reparamDeriv T t • (G₂ (reparam T t) * Y₂ t) := by
-        simp only [twoPiece, Y, ← ha, not_le.mpr h, ↓reduceIte, smul_mul_assoc]
+      have e : twoPieceDuty G₁ G₂ δ T t * Y t =
+          reparamOnDeriv a ((1 - δ) * T) t • (G₂ (reparamOn a ((1 - δ) * T) t) * Y₂ t) := by
+        simp only [twoPieceDuty, Y, ← ha, not_le.mpr h, ↓reduceIte, smul_mul_assoc]
       rw [e]
       exact (d₂ t).congr_of_eventuallyEq hev
-  have hF := continuous_twoPiece hT h₁ h₂
-  have hY : IsIntegralCurveOn Y (Periodic.matField (twoPiece G₁ G₂ T)) (Ici 0) :=
+  have hF := continuous_twoPieceDuty hδ0 hδ1 hT h₁ h₂
+  have hY : IsIntegralCurveOn Y (Periodic.matField (twoPieceDuty G₁ G₂ δ T)) (Ici 0) :=
     fun t _ => (hd t).hasDerivWithinAt
-  have h := Periodic.transition_unique hF (norm_twoPiece_le hM₁ hM₂) hY T hT.le
+  have h := Periodic.transition_unique hF (norm_twoPieceDuty_le hM₁ hM₂) hY T hT.le
   have hY0 : Y 0 = 1 := by
-    simp only [Y, Y₁, ha, (by positivity : (0 : ℝ) ≤ T / 2), ↓reduceIte, reparam_zero,
+    simp only [Y, Y₁, hp.le, ↓reduceIte, reparamOn_left,
       LinearSystems.stateTransitionMatrix_self]
   have hYT : Y T = Periodic.transition G₂ T a * C := by
-    simp only [Y, Y₂, ha, not_le.mpr (by linarith : T / 2 < T), ↓reduceIte, reparam_period hT]
+    have r3 : reparamOn a ((1 - δ) * T) T = T := by
+      have := reparamOn_right (a := a) hq; rwa [hs] at this
+    simp only [Y, Y₂, not_le.mpr (by linarith : a < T), ↓reduceIte, r3]
   rw [hY0, Matrix.mul_one, hYT] at h
   exact h.symm
 
-@[tmio T, powerlib_foundation] private theorem twoPiece_smul (μ : ℝ)
-    (G₁ G₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ) :
-    (fun t => μ • twoPiece G₁ G₂ T t) = twoPiece (fun t => μ • G₁ t) (fun t => μ • G₂ t) T := by
+@[tmio T, powerlib_foundation] private theorem twoPieceDuty_smul (μ : ℝ) :
+    (fun t => μ • twoPieceDuty G₁ G₂ δ T t) =
+      twoPieceDuty (fun t => μ • G₁ t) (fun t => μ • G₂ t) δ T := by
   funext t
-  simp only [twoPiece]
+  simp only [twoPieceDuty]
   split_ifs <;> rw [smul_comm]
 
-/-- **First-order averaging across a switching instant, stability.** Let `G₁`, `G₂` be
-continuous and bounded, `T > 0`, and `Ḡ = (1/T)(∫₀^{T/2} G₁ + ∫_{T/2}^T G₂)` with
-`tr Ḡ < 0 < det Ḡ` (Hurwitz). Then the period map `Φ_{εG₂}(T, T/2) Φ_{εG₁}(T/2, 0)` of the
-switched system `ẏ = εG₁ y` on `[0, T/2]`, `ẏ = εG₂ y` on `[T/2, T]` is Schur stable for all
-small `ε > 0`. The piecewise-continuous counterpart of `Averaging.averaging_schurStable`, which
-it applies to the continuous time-changed field `twoPiece`. -/
-@[tmio T, powerlib_foundation] theorem twoPiece_averaging_schurStable
-    {G₁ G₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ} {M : ℝ} (h₁ : Continuous G₁) (h₂ : Continuous G₂)
-    (hM₁ : ∀ t, ‖G₁ t‖ ≤ M) (hM₂ : ∀ t, ‖G₂ t‖ ≤ M) (hT : 0 < T)
-    {Gbar : Matrix (Fin 2) (Fin 2) ℝ}
-    (havg : (∫ t in (0 : ℝ)..T / 2, G₁ t) + ∫ t in T / 2..T, G₂ t = T • Gbar)
-    (htr : Gbar.trace < 0) (hdet : 0 < Gbar.det) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable
-      (Periodic.transition (fun t => ε • G₂ t) T (T / 2) *
-        Periodic.transition (fun t => ε • G₁ t) (T / 2) 0) := by
+/-- **First-order averaging across a switching instant at `δT`.** For continuous bounded `G₁`,
+`G₂`, `δ ∈ (0, 1)`, `T > 0` and `Ḡ = (1/T)(∫₀^{δT} G₁ + ∫_{δT}^T G₂)`: if `tr Ḡ < 0 < det Ḡ`
+the switched period map `Φ_{εG₂}(T, δT) Φ_{εG₁}(δT, 0)` is Schur stable for all small `ε > 0`; if
+`tr Ḡ > 0` or `det Ḡ < 0` it has a multiplier outside the unit circle for all small `ε > 0`
+(`Averaging.averaging_schurStable`, `Averaging.averaging_floquetUnstable` applied to the
+continuous field `twoPieceDuty`). -/
+@[tmio T, powerlib_foundation] theorem twoPieceDuty_averaging (hδ0 : 0 < δ) (hδ1 : δ < 1)
+    (hT : 0 < T) {M : ℝ} (h₁ : Continuous G₁) (h₂ : Continuous G₂) (hM₁ : ∀ t, ‖G₁ t‖ ≤ M)
+    (hM₂ : ∀ t, ‖G₂ t‖ ≤ M) {Gbar : Matrix (Fin 2) (Fin 2) ℝ}
+    (havg : (∫ t in (0 : ℝ)..δ * T, G₁ t) + ∫ t in δ * T..T, G₂ t = T • Gbar) :
+    (Gbar.trace < 0 → 0 < Gbar.det → ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable
+      (Periodic.transition (fun t => ε • G₂ t) T (δ * T) *
+        Periodic.transition (fun t => ε • G₁ t) (δ * T) 0)) ∧
+    (0 < Gbar.trace ∨ Gbar.det < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ ρ ∈ spectrum ℂ
+      ((Periodic.transition (fun t => ε • G₂ t) T (δ * T) *
+        Periodic.transition (fun t => ε • G₁ t) (δ * T) 0).map (algebraMap ℝ ℂ)), 1 < ‖ρ‖) := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM₁ 0)
-  have h := Averaging.averaging_schurStable (continuous_twoPiece hT h₁ h₂)
-    (norm_twoPiece_le hM₁ hM₂) (by positivity) hT
-    ((integral_twoPiece hT h₁ h₂).trans havg) htr hdet
-  filter_upwards [h] with ε hε
-  have hε' : ∀ t, ‖ε • G₁ t‖ ≤ |ε| * M := fun t => by
+  have hav := (integral_twoPieceDuty hδ0 hδ1 hT h₁ h₂).trans havg
+  have hε₁ : ∀ ε : ℝ, ∀ t, ‖ε • G₁ t‖ ≤ |ε| * M := fun ε t => by
     rw [norm_smul, Real.norm_eq_abs]; exact mul_le_mul_of_nonneg_left (hM₁ t) (abs_nonneg ε)
-  have hε'' : ∀ t, ‖ε • G₂ t‖ ≤ |ε| * M := fun t => by
+  have hε₂ : ∀ ε : ℝ, ∀ t, ‖ε • G₂ t‖ ≤ |ε| * M := fun ε t => by
     rw [norm_smul, Real.norm_eq_abs]; exact mul_le_mul_of_nonneg_left (hM₂ t) (abs_nonneg ε)
-  rw [Periodic.monodromy, zero_add, twoPiece_smul] at hε
-  have e := transition_twoPiece hT (h₁.const_smul ε) (h₂.const_smul ε) hε' hε''
-  exact e ▸ hε
-
-/-- **First-order averaging across a switching instant, instability.** With `G₁`, `G₂`, `Ḡ` as
-in `twoPiece_averaging_schurStable` and `tr Ḡ > 0` or `det Ḡ < 0`, the switched period map has a
-multiplier outside the unit circle for all small `ε > 0` (from
-`Averaging.averaging_floquetUnstable`). -/
-@[tmio T, powerlib_foundation] theorem twoPiece_averaging_floquetUnstable
-    {G₁ G₂ : ℝ → Matrix (Fin 2) (Fin 2) ℝ} {M : ℝ} (h₁ : Continuous G₁) (h₂ : Continuous G₂)
-    (hM₁ : ∀ t, ‖G₁ t‖ ≤ M) (hM₂ : ∀ t, ‖G₂ t‖ ≤ M) (hT : 0 < T)
-    {Gbar : Matrix (Fin 2) (Fin 2) ℝ}
-    (havg : (∫ t in (0 : ℝ)..T / 2, G₁ t) + ∫ t in T / 2..T, G₂ t = T • Gbar)
-    (h : 0 < Gbar.trace ∨ Gbar.det < 0) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ ρ ∈ spectrum ℂ ((Periodic.transition (fun t => ε • G₂ t) T (T / 2) *
-        Periodic.transition (fun t => ε • G₁ t) (T / 2) 0).map (algebraMap ℝ ℂ)), 1 < ‖ρ‖ := by
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM₁ 0)
-  have h' := Averaging.averaging_floquetUnstable (continuous_twoPiece hT h₁ h₂)
-    (norm_twoPiece_le hM₁ hM₂) (by positivity) hT
-    ((integral_twoPiece hT h₁ h₂).trans havg) h
-  filter_upwards [h'] with ε hε
-  have hε' : ∀ t, ‖ε • G₁ t‖ ≤ |ε| * M := fun t => by
-    rw [norm_smul, Real.norm_eq_abs]; exact mul_le_mul_of_nonneg_left (hM₁ t) (abs_nonneg ε)
-  have hε'' : ∀ t, ‖ε • G₂ t‖ ≤ |ε| * M := fun t => by
-    rw [norm_smul, Real.norm_eq_abs]; exact mul_le_mul_of_nonneg_left (hM₂ t) (abs_nonneg ε)
-  unfold Periodic.FloquetUnstable at hε
-  rw [Periodic.monodromy, zero_add, twoPiece_smul] at hε
-  have e := transition_twoPiece hT (h₁.const_smul ε) (h₂.const_smul ε) hε' hε''
-  exact e ▸ hε
+  refine ⟨fun htr hdet => ?_, fun h => ?_⟩
+  · have hb := Averaging.averaging_schurStable (continuous_twoPieceDuty hδ0 hδ1 hT h₁ h₂)
+      (norm_twoPieceDuty_le hM₁ hM₂) (by positivity) hT hav htr hdet
+    filter_upwards [hb] with ε hε'
+    rw [Periodic.monodromy, zero_add, twoPieceDuty_smul] at hε'
+    have e := transition_twoPieceDuty hδ0 hδ1 hT (h₁.const_smul ε) (h₂.const_smul ε)
+      (hε₁ ε) (hε₂ ε)
+    exact e ▸ hε'
+  · have hb := Averaging.averaging_floquetUnstable (continuous_twoPieceDuty hδ0 hδ1 hT h₁ h₂)
+      (norm_twoPieceDuty_le hM₁ hM₂) (by positivity) hT hav h
+    filter_upwards [hb] with ε hε'
+    unfold Periodic.FloquetUnstable at hε'
+    rw [Periodic.monodromy, zero_add, twoPieceDuty_smul] at hε'
+    have e := transition_twoPieceDuty hδ0 hδ1 hT (h₁.const_smul ε) (h₂.const_smul ε)
+      (hε₁ ε) (hε₂ ε)
+    exact e ▸ hε'
 
 end TwoPiece
 
@@ -1258,12 +1610,14 @@ section Meissner
 
 open Meissner (meissnerMonodromy)
 
+/-- `P(t)⁻¹ P(t) = 1`. -/
 @[tmio T, powerlib_foundation] theorem frameInv_mul_frame {ω : ℝ} (hω : ω ≠ 0) (t : ℝ) :
     frameInv ω t * frame ω t = 1 := by
   rw [frameInv, frame, Matrix.mul_assoc, ← Matrix.mul_assoc (scaleInv ω), scaleInv_mul_scale hω,
     Matrix.one_mul]
   rw [← Transform.rot_add, neg_add_cancel, Transform.rot_zero]
 
+/-- `P(t) P(t)⁻¹ = 1`. -/
 @[tmio T, powerlib_foundation] theorem frame_mul_frameInv {ω : ℝ} (hω : ω ≠ 0) (t : ℝ) :
     frame ω t * frameInv ω t = 1 := by
   rw [frameInv, frame, Matrix.mul_assoc, ← Matrix.mul_assoc (rot (ω * t / 2)),
@@ -1274,6 +1628,7 @@ open Meissner (meissnerMonodromy)
     Continuous fun t => rot (a * t / 2) := by
   unfold rot; fun_prop
 
+/-- The rotating-frame field of a constant stiffness is continuous. -/
 @[tmio T, powerlib_foundation] theorem continuous_frameField_const (c ω k : ℝ) :
     Continuous (frameField c ω (fun _ => k)) := by
   have h1 : Continuous fun t => rot (-(ω * t / 2)) := by unfold rot; fun_prop
@@ -1288,6 +1643,7 @@ open Meissner (meissnerMonodromy)
   · rw [norm_smul, Real.norm_eq_abs]
     exact mul_le_of_le_one_left (norm_nonneg _) (Real.abs_sin_le_one θ)
 
+/-- The rotating-frame field of a constant stiffness is bounded uniformly in `t`. -/
 @[tmio T, powerlib_foundation] theorem norm_frameField_const_le (c ω k t : ℝ) :
     ‖frameField c ω (fun _ => k) t‖ ≤
       (‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖Transform.J‖) * ‖residual c k ω‖ *
@@ -1539,11 +1895,13 @@ small `μ > 0` the exact Meissner monodromy is Schur stable. -/
     (ω ^ 2 / 4 - ω * d + -1 * (Real.pi * ω * e / 2))
   have hnorm : ‖(⟨e, 0⟩ : ℂ)‖ ^ 2 = e ^ 2 := by
     rw [Complex.sq_norm, Complex.normSq_mk]; ring
-  have hb := twoPiece_averaging_schurStable (continuous_frameField_const _ _ _)
-    (continuous_frameField_const _ _ _) hM₁ hM₂ (by positivity : (0 : ℝ) < 2 * Real.pi / ω)
-    (scaled_pieces hω) (by rw [trace_slowFlowMatrix]; linarith)
-    (by rw [det_slowFlowMatrix, hnorm]; linarith)
+  have hhalf : (1 / 2 : ℝ) * (2 * Real.pi / ω) = 2 * Real.pi / ω / 2 := by ring
+  have hb := (twoPieceDuty_averaging (δ := 1 / 2) (by norm_num) (by norm_num)
+    (by positivity : (0 : ℝ) < 2 * Real.pi / ω) (continuous_frameField_const _ _ _)
+    (continuous_frameField_const _ _ _) hM₁ hM₂ (by rw [hhalf]; exact scaled_pieces hω)).1
+    (by rw [trace_slowFlowMatrix]; linarith) (by rw [det_slowFlowMatrix, hnorm]; linarith)
   filter_upwards [hb] with μ hμ
+  rw [hhalf] at hμ
   intro ω₀ ε h₁ h₂
   have hM := meissnerMonodromy_mul_scale (μ * s) ω₀ ε hω rfl
   have hp := frameField_scaled (s := s) hω h₁ h₂ 1
@@ -1568,14 +1926,16 @@ multiplier outside the unit circle. -/
     (ω ^ 2 / 4 - ω * d + -1 * (Real.pi * ω * e / 2))
   have hnorm : ‖(⟨e, 0⟩ : ℂ)‖ ^ 2 = e ^ 2 := by
     rw [Complex.sq_norm, Complex.normSq_mk]; ring
-  have hb := twoPiece_averaging_floquetUnstable (continuous_frameField_const _ _ _)
-    (continuous_frameField_const _ _ _) hM₁ hM₂ (by positivity : (0 : ℝ) < 2 * Real.pi / ω)
-    (scaled_pieces hω) (by
+  have hhalf : (1 / 2 : ℝ) * (2 * Real.pi / ω) = 2 * Real.pi / ω / 2 := by ring
+  have hb := (twoPieceDuty_averaging (δ := 1 / 2) (by norm_num) (by norm_num)
+    (by positivity : (0 : ℝ) < 2 * Real.pi / ω) (continuous_frameField_const _ _ _)
+    (continuous_frameField_const _ _ _) hM₁ hM₂ (by rw [hhalf]; exact scaled_pieces hω)).2 (by
       rw [trace_slowFlowMatrix, det_slowFlowMatrix, hnorm]
       rcases h with h | h
       · left; linarith
       · right; linarith)
   filter_upwards [hb] with μ hμ
+  rw [hhalf] at hμ
   intro ω₀ ε h₁ h₂
   have hM := meissnerMonodromy_mul_scale (μ * s) ω₀ ε hω rfl
   have hp := frameField_scaled (s := s) hω h₁ h₂ 1

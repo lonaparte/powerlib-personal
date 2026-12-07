@@ -23,8 +23,9 @@ Scope.
 
 Source: Floquet theory of second-order periodic equations (Hill/Mathieu type; Yakubovich–
 Starzhinskii; Nayfeh–Mook, *Nonlinear Oscillations*, parametrically excited systems: the
-boundaries `tr M = ±(1 + det M)` of the instability tongues); the two-state Jury conditions `ParametricResonance.Averaging.schurStable_of_jury`,
-`ParametricResonance.Averaging.eig_root`, `ParametricResonance.Averaging.mem_spectrum_of_root` of
+boundaries `tr M = ±(1 + det M)` of the instability tongues); the two-state Jury conditions
+`ParametricResonance.Averaging.schurStable_of_jury`, `ParametricResonance.Averaging.eig_root`,
+`ParametricResonance.Averaging.mem_spectrum_of_root` of
 `theorem/ParametricResonance/PeriodicAveraging.lean`, and Liouville's formula
 `det_monodromy_of_trace` of `theorem/Periodic/Liouville.lean`.
 
@@ -42,6 +43,11 @@ Results.
   `tr = −(1 + det)`, `+1` iff `tr = 1 + det`.
 * `im_eq_zero_of_one_le_norm`, `eq_one_or_eq_neg_one_of_norm_eq_one` — for `det < 1` every
   multiplier on or outside the unit circle is real, and one on the circle is `±1`.
+* `one_add_exp_eq`, `reduced_boundary` — `1 + e^{−2cT} = e^{−cT} · 2 cosh(cT)`; for
+  `det P = e^{−2cT}` and `tr P = e^{−cT} τ` (the damped monodromy after `x = e^{−ct} y`, `τ` the
+  reduced trace): a multiplier outside the unit circle iff `2 cosh(cT) < |τ|` (`cT ≥ 0`), Schur
+  stability iff `|τ| < 2 cosh(cT)` (`cT > 0`), `−1` iff `τ = −2 cosh(cT)`, `+1` iff
+  `τ = 2 cosh(cT)`. The two-level (Meissner, duty-cycle, Kapitza) boundaries are its instances.
 * `oscMatrix`, `trace_oscMatrix`, `det_oscMatrix` — `[[0, 1], [−k, −2c]]`, trace `−2c`, determinant
   `k`.
 * `damped_floquetUnstable_iff` — `ẍ + 2cẋ + k(t)x = 0`, `c ≥ 0`: `det M = e^{−2cT}` and Floquet
@@ -49,6 +55,11 @@ Results.
 * `damped_boundary` — for `c > 0`: Schur stability iff `|tr M| < 1 + e^{−2cT}`; every multiplier
   with `|μ| ≥ 1` is real; `−1` is a multiplier iff `tr M = −(1 + e^{−2cT})`, `+1` iff
   `tr M = 1 + e^{−2cT}`.
+
+Corrections.
+* The reduced-trace form of the boundary was proved separately for the Meissner, duty-cycle and
+  Kapitza monodromies; it is now one law, `reduced_boundary`, with `one_add_exp_eq` (formerly
+  `Meissner.one_add_exp_eq`).
 -/
 
 noncomputable section
@@ -263,6 +274,42 @@ variable {P : Matrix (Fin 2) (Fin 2) ℝ}
   · left; rw [hμr, h]; simp
   · right; rw [hμr, h]; simp
 
+/-- `1 + e^{−2cT} = e^{−cT} · 2 cosh(cT)`. -/
+@[tmio T, powerlib_foundation] theorem one_add_exp_eq (c T : ℝ) :
+    1 + Real.exp (-(2 * c) * T) = Real.exp (-(c * T)) * (2 * Real.cosh (c * T)) := by
+  rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero, mul_add, ← Real.exp_add, ← Real.exp_add,
+    show -(c * T) + c * T = 0 by ring, show -(c * T) + -(c * T) = -(2 * c) * T by ring,
+    Real.exp_zero]
+
+/-- **The exact boundary in the reduced trace.** Let a real `2 × 2` matrix have
+`det P = e^{−2cT}` and `tr P = e^{−cT} τ` — the monodromy of a damped second-order system over a
+period `T` (Liouville), with `τ` the trace of the reduced monodromy of `x = e^{−ct} y`. For
+`cT ≥ 0` a multiplier lies strictly outside the unit circle iff `2 cosh(cT) < |τ|`; for `cT > 0`
+every multiplier lies strictly inside iff `|τ| < 2 cosh(cT)`; `−1` is a multiplier iff
+`τ = −2 cosh(cT)` and `+1` iff `τ = 2 cosh(cT)` (`1 + det P = e^{−cT} · 2 cosh(cT)`). -/
+@[tmio T, powerlib_foundation] theorem reduced_boundary {c T τ : ℝ}
+    (hdet : P.det = Real.exp (-(2 * c) * T)) (htr : P.trace = Real.exp (-(c * T)) * τ) :
+    (0 ≤ c * T → ((∃ μ ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔
+      2 * Real.cosh (c * T) < |τ|)) ∧
+    (0 < c * T → (LTI.SchurStable P ↔ |τ| < 2 * Real.cosh (c * T))) ∧
+    ((-1 : ℂ) ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)) ↔ τ = -(2 * Real.cosh (c * T))) ∧
+    ((1 : ℂ) ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)) ↔ τ = 2 * Real.cosh (c * T)) := by
+  have he := one_add_exp_eq c T
+  have hp := Real.exp_pos (-(c * T))
+  have hcT : -(2 * c) * T = -(2 * (c * T)) := by ring
+  refine ⟨fun h => ?_, fun h => ?_, ?_, ?_⟩
+  · have h0 : 0 < P.det := by rw [hdet]; positivity
+    have h1 : P.det ≤ 1 := by rw [hdet, hcT, Real.exp_le_one_iff]; linarith
+    rw [exists_one_lt_norm_iff h0 h1, hdet, htr, abs_mul, abs_of_pos hp, he]
+    exact mul_lt_mul_iff_right₀ hp
+  · have h1 : P.det < 1 := by rw [hdet, hcT, Real.exp_lt_one_iff]; linarith
+    rw [schurStable_iff_abs_trace_lt h1, hdet, htr, abs_mul, abs_of_pos hp, he]
+    exact mul_lt_mul_iff_right₀ hp
+  · rw [neg_one_mem_spectrum_iff, hdet, htr, he, ← mul_neg (Real.exp (-(c * T)))]
+    exact mul_right_inj' hp.ne'
+  · rw [one_mem_spectrum_iff, hdet, htr, he]
+    exact mul_right_inj' hp.ne'
+
 end TwoByTwo
 
 /-! ## Damped second-order periodic systems -/
@@ -270,10 +317,12 @@ end TwoByTwo
 /-- The state matrix `[[0, 1], [−k, −2c]]` of `ẍ + 2c ẋ + k x = 0` in the state `(x, ẋ)`. -/
 def oscMatrix (c k : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; -k, -(2 * c)]
 
+/-- `tr [[0, 1], [−k, −2c]] = −2c`. -/
 @[tmio T, powerlib_foundation] theorem trace_oscMatrix (c k : ℝ) :
     (oscMatrix c k).trace = -(2 * c) := by
   simp [oscMatrix, Matrix.trace_fin_two]
 
+/-- `det [[0, 1], [−k, −2c]] = k`. -/
 @[tmio T, powerlib_foundation] theorem det_oscMatrix (c k : ℝ) : (oscMatrix c k).det = k := by
   simp [oscMatrix, Matrix.det_fin_two]
 

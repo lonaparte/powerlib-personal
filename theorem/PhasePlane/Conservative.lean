@@ -44,6 +44,11 @@ Results.
   (`isHurwitz_jacobian_iff`), damping ratio `γ / (2 √(m k))` (`dampingRatio_jacobian`), real
   eigenvalues iff `4 m k ≤ γ²` (`eigenvalues_real_iff_jacobian`); the swing-equation and damping
   class Jacobians are instances.
+  A closed-form Lyapunov matrix for `m, γ, k > 0` (`a = k/m`, `d = γ/m`):
+  `P = [[d/(2a) + (1 + a)/(2d), 1/(2a)], [1/(2a), (1 + a)/(2ad)]]` with `P J + Jᵀ P = −1`
+  (`lyapP`, `lyapP_lyapunov`, `lyapP_symm`), positive trace and determinant
+  (`lyapP_trace_pos`, `lyapP_det_pos`) and the lower bound `det/tr` of its form (`lyapLower`,
+  `lyapLower_pos`).
   At an equilibrium `(x*, 0)` with `m > 0`: `γ > 0` and `V''(x*) > 0` give local exponential
   stability (`locallyExponentiallyStable_of_slope_pos`); `V''(x*) < 0` a saddle
   (`unstable_of_slope_neg`, every `γ`); `γ < 0` instability (`unstable_of_damping_neg`, every
@@ -157,6 +162,64 @@ discriminant of `m s² + γ s + k`). -/
     · linarith
     · linarith
   · intro h; left; exact ⟨by linarith, hm2.le⟩
+
+/-! ## A closed-form Lyapunov matrix of the Jacobian -/
+
+/-- The Lyapunov matrix of the mechanical Jacobian `jacobian m γ k` in closed form (`a = k/m`,
+`d = γ/m`): `[[d/(2a) + (1 + a)/(2d), 1/(2a)], [1/(2a), (1 + a)/(2ad)]]`. -/
+def lyapP (m γ k : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![γ / m / (2 * (k / m)) + (1 + k / m) / (2 * (γ / m)), 1 / (2 * (k / m));
+    1 / (2 * (k / m)), (1 + k / m) / (2 * (k / m) * (γ / m))]
+
+open Matrix in
+/-- `P J + Jᵀ P = −1` for the mechanical Jacobian `J = jacobian m γ k`, `m, γ, k > 0`. -/
+@[tmio T, powerlib_foundation] theorem lyapP_lyapunov {m γ k : ℝ} (hm : 0 < m) (hγ : 0 < γ)
+    (hk : 0 < k) : lyapP m γ k * jacobian m γ k + (jacobian m γ k)ᵀ * lyapP m γ k = -1 := by
+  have ha : k / m ≠ 0 := (div_pos hk hm).ne'
+  have hd : γ / m ≠ 0 := (div_pos hγ hm).ne'
+  have hm' : m ≠ 0 := hm.ne'
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [lyapP, jacobian, Matrix.mul_apply, Fin.sum_univ_two] <;>
+    field_simp <;> ring
+
+open Matrix in
+/-- `lyapP` is symmetric. -/
+@[tmio T, powerlib_foundation] theorem lyapP_symm (m γ k : ℝ) : (lyapP m γ k)ᵀ = lyapP m γ k := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> rfl
+
+/-- The lower bound of the quadratic form of `lyapP`: determinant over trace. -/
+def lyapLower (m γ k : ℝ) : ℝ :=
+  (lyapP m γ k 0 0 * lyapP m γ k 1 1 - lyapP m γ k 0 1 ^ 2) / (lyapP m γ k 0 0 + lyapP m γ k 1 1)
+
+/-- The trace of `lyapP` is positive for `m, γ, k > 0`. -/
+@[tmio T, powerlib_foundation] theorem lyapP_trace_pos {m γ k : ℝ} (hm : 0 < m) (hγ : 0 < γ)
+    (hk : 0 < k) : 0 < lyapP m γ k 0 0 + lyapP m γ k 1 1 := by
+  have ha := div_pos hk hm
+  have hd := div_pos hγ hm
+  simp only [lyapP, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one]
+  positivity
+
+/-- The determinant of `lyapP` is positive for `m, γ, k > 0`. -/
+@[tmio T, powerlib_foundation] theorem lyapP_det_pos {m γ k : ℝ} (hm : 0 < m) (hγ : 0 < γ)
+    (hk : 0 < k) : 0 < lyapP m γ k 0 0 * lyapP m γ k 1 1 - lyapP m γ k 0 1 ^ 2 := by
+  have ha := div_pos hk hm
+  have hd := div_pos hγ hm
+  simp only [lyapP, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one]
+  set a := k / m
+  set d := γ / m
+  have e : (d / (2 * a) + (1 + a) / (2 * d)) * ((1 + a) / (2 * a * d)) - (1 / (2 * a)) ^ 2 =
+      1 / (4 * a) + (1 + a) ^ 2 / (4 * a * d ^ 2) := by
+    field_simp; ring
+  rw [e]; positivity
+
+/-- `lyapLower` is positive for `m, γ, k > 0`. -/
+@[tmio T, powerlib_foundation] theorem lyapLower_pos {m γ k : ℝ} (hm : 0 < m) (hγ : 0 < γ)
+    (hk : 0 < k) : 0 < lyapLower m γ k :=
+  div_pos (lyapP_det_pos hm hγ hk) (lyapP_trace_pos hm hγ hk)
 
 /-- The Jacobian of the field at `y` is `jacobian m γ k` for `k = V''(y 0)`. -/
 @[tmio T, powerlib_foundation] theorem hasFDerivAt_field {m γ k : ℝ} {dV : ℝ → ℝ} {y : State 2}

@@ -192,7 +192,7 @@ Hamilton–Jacobi value on the boundary. -/
   refine ⟨γ, hγ0, ?_⟩
   filter_upwards [hev1, hev2, hev3, self_mem_nhdsWithin] with ε h1ε h2ε h3ε (hε : 0 < ε)
   have hEτ : ∫⁻ ω, exitTime p.swingDrift N xs K (√ε) B hBc ω ∂P ≤
-      ENNReal.ofReal (Real.exp ((Vs + gap / 4) / ε)) := le_exp_of_mul_log_le hε h1ε.le
+      ENNReal.ofReal (Real.exp ((Vs + gap / 4) / ε)) := (mul_log_le_iff_le_exp hε).1 h1ε.le
   -- the horizon `e^{β/ε}` and the survival event
   set H : ℝ≥0 := ⟨Real.exp (β / ε), (Real.exp_pos _).le⟩ with hH
   have hH0 : 0 < (H : ℝ) := Real.exp_pos _

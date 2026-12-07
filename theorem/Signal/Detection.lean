@@ -67,8 +67,8 @@ Results.
 * Quantiles: `quantileRank`, `countLe`, `nearestRank`, `nearestRank_le_iff_rank`,
   `nearestRank_le_iff` (`Q ≤ c ↔ #{h | n_h > c} ≤ H − ⌈q H⌉`), `nearestRank_spec` (it is the
   `⌈q H⌉`-th smallest count), `nearestRank_mono`, `nearestRank_zero`, `sub_quantileRank`
-  (`H − ⌈q H⌉ = ⌊(1 − q) H⌋`), `nearestRank_week_le_iff` (`H = 168`, `q = 0.95`: at most `8`
-  hours).
+  (`H − ⌈q H⌉ = ⌊(1 − q) H⌋`); the one-week instance (`H = 168`, `q = 0.95`: at most `8` hours)
+  is `ForcedOscillation.clauseC2_week_iff`.
 
 Correction (§3.3–§3.4, Tables 3–9). Monotonicity of the verdicts in the limits holds for
 durations, total time, late peaks and the presence of events, but not for event counts: a
@@ -506,7 +506,8 @@ less than `log (M / ℓ) / r`. -/
   refine duration_lt_of_window (u := t₀) fun k hk hxk => ⟨(hx k hk hxk).1, ?_⟩
   have h1 := (hx k hk hxk).2
   have h2 := lt_of_abs_le_mul_exp (y := a k) hℓ hr
-    (by rw [abs_of_pos (hℓ.trans h1)]; exact hM k hk hxk) (by rw [abs_of_pos (hℓ.trans h1)]; exact h1)
+    (by rw [abs_of_pos (hℓ.trans h1)]; exact hM k hk hxk)
+    (by rw [abs_of_pos (hℓ.trans h1)]; exact h1)
   linarith
 
 /-- The exceedance of the envelope `A₀ e^{−σ t}` above `a` (`0 < a < A₀`, `σ > 0`) lasts at most
@@ -786,7 +787,8 @@ one of the counts, fewer than `⌈q H⌉` counts lie below it and at least `⌈q
   omega
 
 /-- Hours without counts have quantile `0`. -/
-@[tmio T, powerlib_foundation] theorem nearestRank_zero (q : ℝ) : nearestRank q (fun _ : ι => 0) = 0 := by
+@[tmio T, powerlib_foundation] theorem nearestRank_zero (q : ℝ) :
+    nearestRank q (fun _ : ι => 0) = 0 := by
   classical
   refine Nat.sInf_eq_zero.mpr ?_
   by_cases h : quantileRank q (Fintype.card ι) ≤ countLe (fun _ : ι => 0) 0
@@ -835,19 +837,6 @@ limit. -/
       linarith
     omega
   omega
-
-open Classical in
-/-- Clause c(ii) over one week: the 95th percentile (nearest rank) of 168 hourly counts is `≤ c`
-exactly when at most `⌊0.05 · 168⌋ = 8` hours have more than `c` exceedances (the report's
-"168 · 0.05 ≈ 8" is exact as a floor). -/
-@[tmio T, powerlib_foundation] theorem nearestRank_week_le_iff (n : Fin 168 → ℕ) (c : ℕ) :
-    nearestRank (95 / 100) n ≤ c ↔ (univ.filter fun h => c < n h).card ≤ 8 := by
-  rw [nearestRank_le_iff (by norm_num), Fintype.card_fin,
-    sub_quantileRank (by norm_num) (by norm_num)]
-  have : ⌊(1 - 95 / 100 : ℝ) * (168 : ℕ)⌋₊ = 8 := by
-    rw [Nat.floor_eq_iff (by norm_num)]
-    norm_num
-  rw [this]
 
 end Quantile
 

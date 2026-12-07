@@ -52,8 +52,8 @@ noise models; scratch notes outside the repository).
 
 Results.
 * `Params.lipschitzWith_swingDrift`, `Params3.lipschitzWith_sdeDrift`: the drifts are globally
-  Lipschitz (so `solMap` is the unique, continuous solution map); `Params.leftInverse_swing`,
-  `Params3.leftInverse_setPoint`: the noise row is recovered linearly from the noise column.
+  Lipschitz (so `solMap` is the unique, continuous solution map); the noise row is recovered
+  linearly from the noise column (`LDP.exists_leftInverse_columnsCLM_single`).
 * `Params.solMap_setPoint_apply`, `Params3.solMap_setPoint_apply`: the solution of the noisy model
   in coordinates (`x(t) = x₀ + σ_P w(t) e + ∫₀ᵗ b(x)`), for every continuous `w`.
 * `Params.isLDP_setPoint`, `Params3.isLDP_setPoint` (**Freidlin–Wentzell**): the laws of the
@@ -135,16 +135,6 @@ variable (p : Params)
     have : 0 ≤ 1 / p.M * dist x y := by positivity
     nlinarith
 
-/-- The set-point row is recovered from the noise column `(0, σ_P)`: `L x = x₁/σ_P`. -/
-@[tmio M, powerlib_domain] theorem leftInverse_swing {σP : ℝ} (hσ : σP ≠ 0) :
-    ∃ L : (Fin 2 → ℝ) →L[ℝ] Fin 1 → ℝ,
-      ∀ v, L (columnsCLM (fun _ : Fin 1 => swingColumn σP) v) = v := by
-  refine ⟨ContinuousLinearMap.pi fun _ => σP⁻¹ • ContinuousLinearMap.proj 1, fun v => ?_⟩
-  ext j
-  fin_cases j
-  simp [columnsCLM_apply, swingColumn]
-  field_simp
-
 /-- **The noisy two-state model, solved path by path**: for every continuous noise path `w`,
 the solution is `x(t) = x₀ + (0, σ_P w(t)) + ∫₀ᵗ b(x)`. -/
 @[tmio M, powerlib_domain] theorem solMap_setPoint_apply (σP : ℝ) (x₀ : Fin 2 → ℝ) {T : ℝ≥0}
@@ -175,7 +165,8 @@ and a measurable path-space version `X` of it on `[0, T]`, the laws of the solut
         solMap p.swingDrift (columnsCLM fun _ : Fin 1 => swingColumn σP) x₀ (√ε • X ω))
       (fwRate p.swingDrift (fun _ : Fin 1 => swingColumn σP) x₀ T) := by
   obtain ⟨K, hK⟩ := p.lipschitzWith_swingDrift
-  obtain ⟨L, hL⟩ := leftInverse_swing hσ
+  obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := swingColumn σP) (i := 1)
+    (by simpa [swingColumn] using hσ)
   refine ((isLDP_schilder hB hT hX hXB).map_solMap hK hL x₀).congr
     (Eventually.of_forall fun ε => ?_)
   exact Measure.map_map (continuous_solMap hK _ x₀).measurable (by exact hX.const_smul (√ε))
@@ -192,7 +183,8 @@ quasi-potential `Params.swingQP` on `[0, T]` from `x₀`, `J(φ) = ½ ∫₀ᵀ 
     fwRate p.swingDrift (fun _ : Fin 1 => swingColumn σP) x₀ T x =
       ENNReal.ofReal (controlAction u T) := by
   obtain ⟨K, hK⟩ := p.lipschitzWith_swingDrift
-  obtain ⟨L, hL⟩ := leftInverse_swing hσ
+  obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := swingColumn σP) (i := 1)
+    (by simpa [swingColumn] using hσ)
   exact fwRate_eq_controlAction hK _ hL h0 hc hφ
     (intervalIntegrable_of_admissible hK _ hL hc hφ hu2) hu2 hx
 
@@ -231,8 +223,8 @@ absolutely continuous paths): `inf_T inf {J_T(φ) : φ(T) = x} ≥ (2D/σ_P²)(H
   rw [← mul_sub] at h
   exact h
 
-/-- **Between rest points** (two states): the quasi-potential of the rate from `(δ_s, 0)` to
-`(δ_u, 0)` is at least `2D (U(δ_u) − U(δ_s))/σ_P²`. -/
+/-- **Between zero-speed points** (two states, arbitrary angles `δ_s, δ_u`): the quasi-potential
+of the rate from `(δ_s, 0)` to `(δ_u, 0)` is at least `2D (U(δ_u) − U(δ_s))/σ_P²`. -/
 @[tmio M, powerlib_domain] theorem fwQP_rest_ge {σP : ℝ} (hσ : σP ≠ 0) (δs δu : ℝ) :
     ENNReal.ofReal (2 * p.D * (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2) ≤
       ⨅ (T : ℝ≥0) (φ : C(Icc (0 : ℝ) T, Fin 2 → ℝ))
@@ -258,7 +250,8 @@ Schilder rate on polygonal noise paths (`Stochastic.LDP.isLDP_polygon`). -/
       (pushRate (solMap p.swingDrift (columnsCLM fun _ : Fin 1 => swingColumn σP) x₀)
         fun w => if w ∈ range (polyPath T n) then schilderRate T w else ⊤) := by
   obtain ⟨K, hK⟩ := p.lipschitzWith_swingDrift
-  obtain ⟨L, hL⟩ := leftInverse_swing hσ
+  obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := swingColumn σP) (i := 1)
+    (by simpa [swingColumn] using hσ)
   exact (isLDP_polygon hB hT hn).map_solMap hK hL x₀
 
 end Params
@@ -319,19 +312,6 @@ variable (p : Params3)
         p.ωc * ((|p.A| + 1) * dist x y) := mul_le_mul_of_nonneg_left h3 hω.le
     nlinarith
 
-/-- The set-point row is recovered from the noise column `(0, σ_P/M, 0)`:
-`L x = M x₁/σ_P`. -/
-@[tmio M, powerlib_domain] theorem leftInverse_setPoint {σP : ℝ} (hσ : σP ≠ 0) :
-    ∃ L : (Fin 3 → ℝ) →L[ℝ] Fin 1 → ℝ,
-      ∀ v, L (columnsCLM (fun _ : Fin 1 => p.setPointColumn σP) v) = v := by
-  have hM := p.M_pos.ne'
-  refine ⟨ContinuousLinearMap.pi fun _ => (p.M / σP) • ContinuousLinearMap.proj 1,
-    fun v => ?_⟩
-  ext j
-  fin_cases j
-  simp [columnsCLM_apply, setPointColumn]
-  field_simp
-
 /-- **The noisy three-state model, solved path by path**: for every continuous noise path `w`,
 the solution is `x(t) = x₀ + (0, σ_P w(t)/M, 0) + ∫₀ᵗ b(x)`. -/
 @[tmio M, powerlib_domain] theorem solMap_setPoint_apply (σP : ℝ) (x₀ : Fin 3 → ℝ) {T : ℝ≥0}
@@ -359,7 +339,8 @@ the solution is `x(t) = x₀ + (0, σ_P w(t)/M, 0) + ∫₀ᵗ b(x)`. -/
         solMap p.sdeDrift (columnsCLM fun _ : Fin 1 => p.setPointColumn σP) x₀ (√ε • X ω))
       (fwRate p.sdeDrift (fun _ : Fin 1 => p.setPointColumn σP) x₀ T) := by
   obtain ⟨K, hK⟩ := p.lipschitzWith_sdeDrift
-  obtain ⟨L, hL⟩ := p.leftInverse_setPoint hσ
+  obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := p.setPointColumn σP) (i := 1)
+    (by simpa [setPointColumn] using div_ne_zero hσ p.M_pos.ne')
   refine ((isLDP_schilder hB hT hX hXB).map_solMap hK hL x₀).congr
     (Eventually.of_forall fun ε => ?_)
   exact Measure.map_map (continuous_solMap hK _ x₀).measurable (by exact hX.const_smul (√ε))
@@ -375,7 +356,8 @@ the solution is `x(t) = x₀ + (0, σ_P w(t)/M, 0) + ∫₀ᵗ b(x)`. -/
     fwRate p.sdeDrift (fun _ : Fin 1 => p.setPointColumn σP) x₀ T x =
       ENNReal.ofReal (controlAction u T) := by
   obtain ⟨K, hK⟩ := p.lipschitzWith_sdeDrift
-  obtain ⟨L, hL⟩ := p.leftInverse_setPoint hσ
+  obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := p.setPointColumn σP) (i := 1)
+    (by simpa [setPointColumn] using div_ne_zero hσ p.M_pos.ne')
   exact fwRate_eq_controlAction hK _ hL h0 hc hφ
     (intervalIntegrable_of_admissible hK _ hL hc hφ hu2) hu2 hx
 
@@ -418,8 +400,8 @@ the solution is `x(t) = x₀ + (0, σ_P w(t)/M, 0) + ∫₀ᵗ b(x)`. -/
   rw [← mul_sub] at h
   exact h
 
-/-- **Between rest points of the slow set** (three states, `A ≤ D ω_c`): at least
-`2(D − A/ω_c)(U(δ_u) − U(δ_s))/σ_P²`. -/
+/-- **Between zero-speed points `(δ, 0, P(δ))` of the slow set** (three states, `A ≤ D ω_c`,
+arbitrary angles): at least `2(D − A/ω_c)(U(δ_u) − U(δ_s))/σ_P²`. -/
 @[tmio M, powerlib_domain] theorem fwQP_rest_ge {σP : ℝ} (hσ : σP ≠ 0) (hA : p.A ≤ p.D * p.ωc)
     (δs δu : ℝ) :
     ENNReal.ofReal (2 * (p.D - p.A / p.ωc) *
@@ -444,7 +426,8 @@ the solution is `x(t) = x₀ + (0, σ_P w(t)/M, 0) + ∫₀ᵗ b(x)`. -/
       (pushRate (solMap p.sdeDrift (columnsCLM fun _ : Fin 1 => p.setPointColumn σP) x₀)
         fun w => if w ∈ range (polyPath T n) then schilderRate T w else ⊤) := by
   obtain ⟨K, hK⟩ := p.lipschitzWith_sdeDrift
-  obtain ⟨L, hL⟩ := p.leftInverse_setPoint hσ
+  obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := p.setPointColumn σP) (i := 1)
+    (by simpa [setPointColumn] using div_ne_zero hσ p.M_pos.ne')
   exact (isLDP_polygon hB hT hn).map_solMap hK hL x₀
 
 end Params3

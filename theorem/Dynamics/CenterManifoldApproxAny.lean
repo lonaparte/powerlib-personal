@@ -48,12 +48,12 @@ Results.
   satisfies the invariance equation near `0` wherever it is differentiable).
 * **The theorem**: `isOrder_sub_of_invariantGraph`.
 * Consequences: `hasQuadraticPart_of_invariantGraph` (`q = 3`, `3ε < β`: the quadratic part of
-  every tangent centre manifold is the homological solution `H₀`, the hypothesis `hcarr` of
-  `HasQuadraticPart.apply_eq_of_homological` for any such `h`), `isOrder_sub_of_invariantGraphs`
-  (two tangent centre manifolds, one of them `C¹`, agree to order `q` for every `q ≥ 1` with
-  `qε < β`). The end-to-end `ℓ₁` laws (`unstable_of_firstLyapunov_pos`,
-  `localAsymptoticStable_of_firstLyapunov_neg`) conclude about the full field only and need no
-  change.
+  every tangent centre manifold is the homological solution `H₀`; with
+  `HasQuadraticPart.apply_eq` every quadratic part of such an `h` agrees with `H₀` on `range P`),
+  `isOrder_sub_of_invariantGraphs` (two tangent centre manifolds, one of them `C¹`, agree to
+  order `q` for every `q ≥ 1` with `qε < β`). The end-to-end `ℓ₁` laws
+  (`unstable_of_firstLyapunov_pos`, `localAsymptoticStable_of_firstLyapunov_neg`) conclude about
+  the full field only and need no change.
 -/
 
 noncomputable section
@@ -518,7 +518,8 @@ in `ker P`, with invariance defect `O(‖u‖^q)` on `range P` satisfies `h(u) �
     rw [hδdef, show 1 / (2 * (D₁ + D₂ + 1)) * (D₁ + D₂) = (D₁ + D₂) / (2 * (D₁ + D₂ + 1)) by
       ring, div_lt_one (by positivity)]
     linarith
-  obtain ⟨rf, hrf, g, hg, hg0, hgf, -⟩ := exists_small_lipschitz_cutoff hf0 hf hδ
+  obtain ⟨rf, hrf, g, hg, hg0, hgf⟩ :=
+    powerlib.Map.CenterManifold.exists_lipschitz_cutoff hf hf0 (Real.toNNReal_pos.mpr hδ)
   have hδ' : ((Real.toNNReal δ : NNReal) : ℝ) = δ := Real.coe_toNNReal _ hδ.le
   set k₁ := K * (‖P‖ * (δ * (1 + L))) / (η - ε) with hk₁def
   have hk₁ : k₁ < 1 := by
@@ -720,7 +721,8 @@ invariant in the ball of radius `ρ`. There is `r > 0` such that at every `u ∈
       φ t₀ ∈ graph P h → (∀ t ∈ Icc t₀ t₁, ‖φ t‖ < ρ) → ∀ t ∈ Icc t₀ t₁, φ t ∈ graph P h) :
     ∃ r > 0, ∀ u, P u = u → ‖u‖ < r → DifferentiableAt ℝ h u →
       invarianceDefect A P f h u = 0 := by
-  obtain ⟨rf, hrf, g, hg, -, hgf, -⟩ := exists_small_lipschitz_cutoff hf0 hf one_pos
+  obtain ⟨rf, hrf, g, hg, -, hgf⟩ :=
+    powerlib.Map.CenterManifold.exists_lipschitz_cutoff hf hf0 (Real.toNNReal_pos.mpr one_pos)
   set R := min ρ rf with hRdef
   have hR : 0 < R := lt_min hρ hrf
   obtain ⟨r₁, hr₁, hr₁h⟩ := Metric.continuousAt_iff.1 hhc (R / 4) (by positivity)
