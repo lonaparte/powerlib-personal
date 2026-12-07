@@ -54,7 +54,10 @@ Corrections and sharpenings.
   (`classify_floquet`), with the same verdict as a natural start-up of the same growth rate
   (`classify_floquet_eq_natural`): the method needs a third class. It is supplied by
   `Ringdown.classifyStrobe` (sign of the stroboscopic ratio, `Ringdown.corrects_classify_floquet`;
-  soundness `Ringdown.eventually_classifyStrobe_floquet`).
+  soundness `Ringdown.eventually_classifyStrobe_floquet`). The complete record procedure
+  (verdicts natural, forced, principal parametric, combination, undecided) is
+  `RecordClassifier.classifyRecord`; on this start-up it answers principal parametric
+  (`RecordClassifier.corrects_tr110`).
 * "Positive intrinsic damping + sustained oscillation ⇒ forced" (§3.1) fails for parametric
   oscillations: `frozen_damping_boundary` (a sustained subharmonic oscillation with Hurwitz
   frozen matrices and no input) and `frozen_damping_paradox` (growth under the same

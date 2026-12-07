@@ -51,7 +51,10 @@ Corrections and sharpenings.
   damping with a sustained oscillation is not specific to forced oscillations
   (`squareWave_instance`). What separates the three mechanisms is the frequency relation:
   content at a frequency absent from `ΔP_m` (rule P), in particular at `(k + ½)Ω` with
-  `ΔP_m` at `Ωℤ` (rule P½).
+  `ΔP_m` at `Ωℤ` (rule P½). On sampled, finite and noisy records the rules are composed into
+  one procedure with a soundness theorem per verdict: `ParametricResonance.RecordClassifier` and
+  `ForcedOscillation.RecordClassifier` (`swing_principal_sound`; without damping the natural
+  mode at `(k + ½)Ω` is classified principal, `swing_undamped_principal`).
 * The boundaries of the half-frequency oscillation, each stated where it is exact: for a
   sinusoidal pump the energy bound `|ε| ≥ ξΩ/ω_n` (`2ξ` at `Ω = 2ω_n`,
   `ParametricSwing.halfFrequency_depth_ge`) holds for every depth and lies below the first-order

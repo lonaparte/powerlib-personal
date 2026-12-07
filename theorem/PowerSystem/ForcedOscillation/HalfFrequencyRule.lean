@@ -29,7 +29,9 @@ Model boundary.
   periodicity of `ΔP_m` at `T`, and `D ≠ 0` (`ξ > 0` for the square wave; sharp:
   `PumpFrequency.halfFrequency_const_iff`).
   Measured records are not formalized (Rules §2a); the statements hold for every signal of the
-  model class. Sampled, finite and misaligned records: `SampledHalfFrequencyRule`.
+  model class. Sampled, finite and misaligned records: `SampledHalfFrequencyRule`; the full
+  record procedure (stroboscopic, half-line, locking and pair tests, noise false alarm):
+  `ForcedOscillation.RecordClassifier`.
 * Excluded as in `Classification`: AVR, PSS, network dynamics, nonlinearity, Prony estimation.
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.1, §3.3–§3.5 (natural

@@ -49,9 +49,11 @@ Model boundary.
 * The noise statements concern the principal verdict: white Gaussian noise, periodic content of
   any shape, aligned rectangular window `M = 2LN`. The natural, forced and combination verdicts
   are stated for exact records.
-* Not stages: the cyclostationarity test (D4: exact second-order statistics, no record-level
-  estimator in the library; it does not separate principal from combination), the
-  harmonic-transfer and mode-meter estimates (D5, D6: margin estimation, not verdicts).
+* Not verdict stages: the cyclostationarity test (D4: exact second-order statistics, no
+  record-level estimator in the library; it does not separate principal from combination), the
+  harmonic-transfer and mode-meter estimates (D5, D6: margin estimation, not verdicts); the
+  margin warning built on them is the further stage `EarlyWarning.monitor`
+  (`theorem/ParametricResonance/EarlyWarning.lean`), which leaves the verdict unchanged.
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.2 (start-up slope
 method, verdicts natural/forced), §3.3 (ringdown analysis), §3.4–§3.5 (harmonic content of the
