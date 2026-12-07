@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.SubharmonicContent
 import theorem.Periodic.OrbitalInstability
+import theorem.Periodic.MeanTrace
 
 /-! # The nonlinear mixed case: half-integer content near a forced orbit
 
@@ -58,8 +59,9 @@ Results.
 * `halfEnergy_two_periodic` — period-doubled records: constant, positive content, a nonzero
   half-integer coefficient in every window; `halfEnergy_near_halfWave` — two-sided bound near a
   half-frequency wave plus a `T`-periodic part.
-* `exists_real_eigvec`, `exists_stein_in_interval`, `halfEnergy_growth_of_real_multiplier`,
-  `escape_of_real_multiplier` — unstable side along a real multiplier.
+* `exists_stein_in_interval`, `halfEnergy_growth_of_real_multiplier`,
+  `escape_of_real_multiplier` — unstable side along a real multiplier (real eigenvector from
+  `Periodic.exists_real_eigvec`).
 * `exp_halfEnergy_growth`, `mode_energy_split`, `intEnergy_lt_halfEnergy_iff`,
   `differenced_mode` — the multiplier sign: growth alone does not identify `μ < 0`; the ratio of
   half-integer to integer energy of the differenced record does.
@@ -541,23 +543,6 @@ section Instability
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-/-- A real eigenvalue of the complexification of a real matrix has a real eigenvector. -/
-@[tmio T, powerlib_foundation] theorem exists_real_eigvec (D : Matrix X X ℝ) {μ : ℝ}
-    (hμ : (μ : ℂ) ∈ spectrum ℂ (D.map (algebraMap ℝ ℂ))) :
-    ∃ v : X → ℝ, v ≠ 0 ∧ D *ᵥ v = μ • v := by
-  obtain ⟨z, hz, hDz⟩ := LTI.mem_spectrum_iff_exists_eigvec.1 hμ
-  have hre : D *ᵥ (fun i => (z i).re) = μ • fun i => (z i).re := by
-    rw [(powerlib.Periodic.mulVec_re_im D z).1, hDz]; funext i; simp
-  have him : D *ᵥ (fun i => (z i).im) = μ • fun i => (z i).im := by
-    rw [(powerlib.Periodic.mulVec_re_im D z).2, hDz]; funext i; simp
-  by_cases h : (fun i => (z i).re) = 0
-  · refine ⟨_, fun h' => hz ?_, him⟩
-    funext i
-    apply Complex.ext
-    · simpa using congrFun h i
-    · simpa using congrFun h' i
-  · exact ⟨_, h, hre⟩
-
 /-- **Stein certificate with the rate in a prescribed interval.** For a real matrix `D` and
 `0 ≤ b < c` there are `a ∈ (b, c)` and `H` with `Dᵀ H D − a² H = I`: `a` avoids the finitely many
 values `√(Re(ξν))` over pairs of eigenvalues, so the Stein operator is invertible
@@ -917,7 +902,7 @@ cancels) with a Stein certificate `Dᵀ H D − a² H = I`, `b < a < |μ|`. -/
   have hμD : (μ : ℂ) ∈ spectrum ℂ ((monodromy J T s).map (algebraMap ℝ ℂ)) := by
     rw [powerlib.Periodic.spectrum_monodromy hJc hM hT.le hJp s]; exact hμ
   set D := monodromy J T s with hD
-  obtain ⟨v, hv, hDv⟩ := exists_real_eigvec D hμD
+  obtain ⟨v, hv, hDv⟩ := Periodic.exists_real_eigvec hμD
   obtain ⟨a, H, Q, P, σ₀, hba, hQp, hP0, hσ₀, hσ₀1, hVle', hVstep', hVinit'⟩ :=
     chetaev_form D hv hDv hμ1 hb hbμ
   have ha0 : 0 < a := by linarith
