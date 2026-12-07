@@ -37,6 +37,8 @@ Results.
   every smaller tolerance rejects some true half-integer line.
 * `test_rejects` — a line farther than `2τ` from `(k + ½)Ω` fails; `test_margin_sharp` — at
   distance exactly `2τ` a line can pass.
+* `passes_off_lattice` — with `τ < Ω/4` a passing line is not on `Ωℤ`, so it is not a line of a
+  `T`-periodic input.
 * `fixed_line_separation` — a line that passes the test at two pump estimates without moving
   forces `(k + ½)|Ω₁ − Ω₂| ≤ 2(τ₁ + τ₂)`: a line that keeps passing while the pump moves farther
   follows the pump.
@@ -104,6 +106,28 @@ detuned from the half-integer frequency), read within `δ_ν`, fails the test at
   rw [abs_sub_comm] at h1
   rw [Passes] at h
   linarith
+
+/-- **A passing line is off the integer lattice.** If the test passes with a tolerance
+`τ < Ω/4` (`Ω > 0`), the true line `ν` is at distance at most `2τ` from `(k + ½)Ω`, hence not an
+integer multiple `nΩ`: it is not a line of any `T`-periodic input (whose lines lie on `Ωℤ`,
+`FrequencyLocking.periodic_line`). -/
+@[tmio T, powerlib_foundation] theorem passes_off_lattice {Ω Ωh ν νh δν δΩ : ℝ} (hΩ0 : 0 < Ω)
+    (hΩ : |Ωh - Ω| ≤ δΩ) (hν : |νh - ν| ≤ δν) (h : Passes k Ωh νh (tol k δν δΩ))
+    (hsmall : 4 * tol k δν δΩ < Ω) (n : ℤ) : ν ≠ n * Ω := by
+  intro hn
+  have h1 := offset_close (k := k) hΩ hν
+  have h2 := abs_sub_abs_le_abs_sub (ν - (k + 1 / 2) * Ω) (νh - (k + 1 / 2) * Ωh)
+  rw [abs_sub_comm] at h1
+  rw [Passes] at h
+  have h3 : |ν - (k + 1 / 2) * Ω| ≤ 2 * tol k δν δΩ := by linarith
+  rw [hn] at h3
+  rcases le_or_gt n (k : ℤ) with hle | hlt
+  · have hnk : (n : ℝ) ≤ k := by exact_mod_cast hle
+    rw [abs_of_nonpos (by nlinarith)] at h3
+    nlinarith
+  · have hnk : (k : ℝ) + 1 ≤ n := by exact_mod_cast hlt
+    rw [abs_of_nonneg (by nlinarith)] at h3
+    nlinarith
 
 /-- **The margin `2τ` is exact.** For every `Ω` and `δ_ν, δ_Ω ≥ 0` there is a line at distance
 exactly `2τ` from `(k + ½)Ω` and admissible estimates with which it passes the test. -/
