@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.EnergyBalance
+import theorem.Criteria.Lyapunov
 
 /-! # Source attribution of a parametric oscillation in a linear network
 
@@ -153,11 +154,6 @@ def dissipation (D : Matrix (Fin n) (Fin n) ℝ) (v : ℝ → Fin n → ℝ) (t�
 def supply (u v : ℝ → Fin n → ℝ) (t₀ t₁ : ℝ) : ℝ :=
   ∫ t in t₀..t₁, u t ⬝ᵥ v t
 
-@[tmio T, powerlib_foundation] private theorem dotProduct_mulVec_symm
-    {M : Matrix (Fin n) (Fin n) ℝ} (hM : Mᵀ = M) (w z : Fin n → ℝ) :
-    w ⬝ᵥ (M *ᵥ z) = z ⬝ᵥ (M *ᵥ w) := by
-  rw [dotProduct_mulVec, ← mulVec_transpose, hM, dotProduct_comm]
-
 @[tmio T, powerlib_foundation] private theorem hasDerivAt_dotProduct_left (β : Fin n → ℝ)
     {x : ℝ → Fin n → ℝ} {x' : Fin n → ℝ} {t : ℝ} (hx : HasDerivAt x x' t) :
     HasDerivAt (fun s => β ⬝ᵥ x s) (β ⬝ᵥ x') t := by
@@ -185,7 +181,8 @@ def supply (u v : ℝ → Fin n → ℝ) (t₀ t₁ : ℝ) : ℝ :=
   · funext s
     simp only [energy, Pi.add_apply]
   · simp only [zero_mulVec, dotProduct_zero, add_zero]
-    rw [dotProduct_mulVec_symm hM (a t) (v t), dotProduct_mulVec_symm hK₀ (x t) (v t), hMa]
+    rw [Criteria.dotProduct_mulVec_comm_of_symm hM (a t) (v t),
+      Criteria.dotProduct_mulVec_comm_of_symm hK₀ (x t) (v t), hMa]
     simp only [dotProduct_sub, sub_mulVec]
     rw [dotProduct_comm (v t) (u t)]
     ring
@@ -590,7 +587,7 @@ def nodeDEF (K : ℝ → Matrix (Fin n) (Fin n) ℝ) (x v : ℝ → Fin n → �
       (hx t) (hx t) (fun i j => hasDerivAt_const t (K₀ i j))).div_const 2
     convert h using 1
     simp only [zero_mulVec, dotProduct_zero, add_zero]
-    rw [dotProduct_mulVec_symm hK₀ (x t) (v t)]
+    rw [Criteria.dotProduct_mulVec_comm_of_symm hK₀ (x t) (v t)]
     ring
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t)
     ((hvc.dotProduct (continuous_const.matrix_mulVec hxc)).intervalIntegrable _ _)]

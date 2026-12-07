@@ -90,9 +90,6 @@ open powerlib.SpecialFunctions.PeriodicWaves (coeff kernelExp coeff_eq_integral 
 
 variable {p : Params}
 
-@[tmio M, powerlib_domain] private theorem M_pos (hp : p.Pos) : 0 < p.M := by
-  have := hp.H; have := hp.ω₀; rw [Params.M]; positivity
-
 /-! ## The exceptional set of rule P½ -/
 
 /-- **Identifiability of rule P½.** For the swing model with constant synchronizing coefficient,
@@ -107,7 +104,7 @@ set. -/
       (∀ t, p.M * δ'' t + p.D * δ' t + p.Ks * δ t = Pm t) ∧
       (∀ t, 0 ≤ t → δ (t + T) = -δ t) ∧ ∃ t, 0 ≤ t ∧ δ t ≠ 0) ↔
     p.Kd + p.KD = 0 ∧ ∃ k : ℕ, natFreq p = (2 * k + 1) * Real.pi / T := by
-  have hMpos := M_pos hp
+  have hMpos := hp.M_pos
   constructor
   · rintro ⟨Pm, δ, δ', δ'', hPm, hPmT, hδ, hδ', heq, hanti, t₀, ht₀, hne⟩
     set s := t₀ + T with hs
@@ -277,7 +274,7 @@ force a parametric mechanism (`Classification.classify_parametric`). -/
         ((if m = 2 then 1 else 0) + (if m = -2 then 1 else 0))) ∧
     ∀ m : ℤ, coeff (mul_pos two_pos hT) (cosinePower T P) m =
       P / 2 * ((if m = 2 then 1 else 0) + (if m = -2 then 1 else 0)) := by
-  have hMpos := M_pos hp
+  have hMpos := hp.M_pos
   set ω := (2 * k + 1) * Real.pi / T with hωdef
   set Ω := 2 * Real.pi / T with hΩdef
   have hD : p.D = 0 := by rw [Params.D, hKd, zero_div]
@@ -359,7 +356,7 @@ frequency `2πm/L`: a natural mode near `(k + ½)Ω` leaves no sustained line, l
     (hδ' : ∀ t, HasDerivAt δ' (δ'' t) t) (heq : ∀ t, p.M * δ'' t + p.D * δ' t + p.Ks * δ t = 0)
     {L : ℝ} (hL : 0 < L) (m : ℤ) :
     Tendsto (fun s => coeff hL (fun t => δ (s + t)) m) atTop (𝓝 0) := by
-  have hMpos := M_pos hp
+  have hMpos := hp.M_pos
   have hM := hMpos.ne'
   have hDpos : 0 < p.D := div_pos hξ hp.ω₀
   have hA : LinearSystems.IsHurwitz p.stateMatrix := by
