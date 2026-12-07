@@ -63,7 +63,7 @@ open Complex Matrix Polynomial
 open scoped RealInnerProductSpace
 open powerlib.Dynamics (State coord mk3 mk3_zero mk3_one mk3_two state3_ext)
 open powerlib.NormalForm.LyapunovCoefficient
-open powerlib.NormalForm.BogdanovTakens (IsBTChain coeffA)
+open powerlib.NormalForm.BogdanovTakens (IsBTChain coeffA foldCoeff)
 open powerlib.Criteria (droopJacobian)
 
 /-- The second Jordan vector `q₁ = (0, k, −c/(ω_q k))` at a double zero of the fold. -/
@@ -155,7 +155,7 @@ evidence on the model. -/
   have v1 := hB 1
   have v2 := hB 2
   have hA' : m.q.D + m.q.M * m.q.ωq * m.q.gain m.δ (m.q.emf m.Qf) ≠ 0 := hA
-  rw [coeffA, routhTrace]
+  rw [coeffA, foldCoeff, routhTrace]
   generalize fderiv ℝ (fderiv ℝ m.field) 0
     (foldQ (m.q.gain m.δ (m.q.emf m.Qf)) (m.q.Qδ m.δ (m.q.emf m.Qf)))
     (foldQ (m.q.gain m.δ (m.q.emf m.Qf)) (m.q.Qδ m.δ (m.q.emf m.Qf))) = v at v0 v1 v2 ⊢

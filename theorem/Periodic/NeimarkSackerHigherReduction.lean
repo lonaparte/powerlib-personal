@@ -145,67 +145,6 @@ def jetPoly (Mm : Matrix (Fin n) (Fin n) ℝ) (Pj : FormalMultilinearSeries ℝ 
     (N : ℕ) (e : Fin n → ℝ) : Fin n → ℝ :=
   Mm *ᵥ e + ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)
 
-/-- The expansion of a map of `Fin n → ℝ` read on `ℝⁿ` (the terms through
-`EuclideanSpace.equiv`). -/
-@[tmio T, powerlib_foundation] private theorem taylor_coords {F : (Fin n → ℝ) → Fin n → ℝ}
-    {p : Fin n → ℝ} {Mm : Matrix (Fin n) (Fin n) ℝ}
-    (hF : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap p) (hFp : F p = p)
-    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {q : ℕ} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
-    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖F (p + e) - p - Mm *ᵥ e -
-      ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (q + 1)) :
-    ∃ ρ C' : ℝ, 0 < ρ ∧
-      HasStrictFDerivAt (euclidMap F) (Linear.op Mm) ((EuclideanSpace.equiv (Fin n) ℝ).symm p) ∧
-      euclidMap F ((EuclideanSpace.equiv (Fin n) ℝ).symm p) =
-        (EuclideanSpace.equiv (Fin n) ℝ).symm p ∧
-      ∀ e, ‖e‖ ≤ ρ → ‖euclidMap F ((EuclideanSpace.equiv (Fin n) ℝ).symm p + e) -
-        (EuclideanSpace.equiv (Fin n) ℝ).symm p - Linear.op Mm e -
-        ∑ j ∈ Finset.Icc 2 q,
-          conjSeries (EuclideanSpace.equiv (Fin n) ℝ).symm Pj j (fun _ => e)‖ ≤
-            C' * ‖e‖ ^ (q + 1) := by
-  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
-  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
-  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
-  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
-  refine ⟨ρ₀ / (‖εL‖ + 1), ‖εS‖ * max C 0 * ‖εL‖ ^ (q + 1), by positivity, ?_, ?_, ?_⟩
-  · have h1 : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap (ε (ε.symm p)) := by
-      rwa [ContinuousLinearEquiv.apply_symm_apply]
-    have h := (ε.symm.hasStrictFDerivAt (x := F (ε (ε.symm p)))).comp (ε.symm p)
-      (h1.comp (ε.symm p) ε.hasStrictFDerivAt)
-    have hfun : euclidMap F = fun x => ε.symm (F (ε x)) := rfl
-    have hM' : Linear.op Mm = (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp
-        ((Matrix.toLin' Mm).toContinuousLinearMap.comp (ε : ℝⁿ →L[ℝ] (Fin n → ℝ))) := by
-      ext1 y; rfl
-    rw [hfun, hM']
-    exact h
-  · show ε.symm (F (ε (ε.symm p))) = ε.symm p
-    rw [ContinuousLinearEquiv.apply_symm_apply, hFp]
-  · intro e he
-    have hεe : ‖ε e‖ ≤ ρ₀ := by
-      have h1 : ‖ε e‖ ≤ ‖εL‖ * ‖e‖ := εL.le_opNorm e
-      have h2 : ‖εL‖ * ‖e‖ ≤ (‖εL‖ + 1) * ‖e‖ := by nlinarith [norm_nonneg e]
-      have h3 : (‖εL‖ + 1) * ‖e‖ ≤ ρ₀ := by
-        rw [le_div_iff₀ (by positivity)] at he; linarith
-      linarith
-    have hid : euclidMap F (ε.symm p + e) - ε.symm p - Linear.op Mm e -
-        ∑ j ∈ Finset.Icc 2 q, conjSeries ε.symm Pj j (fun _ => e) =
-        ε.symm (F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)) := by
-      have hE : euclidMap F (ε.symm p + e) = ε.symm (F (p + ε e)) := by
-        show ε.symm (F (ε (ε.symm p + e))) = _
-        rw [map_add, ContinuousLinearEquiv.apply_symm_apply]
-      rw [hE, hop]
-      simp only [conjSeries_apply, map_sub, map_sum, ContinuousLinearEquiv.symm_symm]
-    rw [hid]
-    have hT0 : ‖F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)‖ ≤
-        max C 0 * ‖ε e‖ ^ (q + 1) :=
-      (hTay _ hεe).trans (by gcongr; exact le_max_left _ _)
-    have hC : 0 ≤ max C 0 := le_max_right _ _
-    calc ‖ε.symm (F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e))‖
-        ≤ ‖εS‖ * ‖F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)‖ :=
-          εS.le_opNorm _
-      _ ≤ ‖εS‖ * (max C 0 * ‖ε e‖ ^ (q + 1)) := by gcongr
-      _ ≤ ‖εS‖ * (max C 0 * (‖εL‖ * ‖e‖) ^ (q + 1)) := by gcongr; exact εL.le_opNorm e
-      _ = ‖εS‖ * max C 0 * ‖εL‖ ^ (q + 1) * ‖e‖ ^ (q + 1) := by ring
-
 /-- **A complex pair of critical multipliers of a periodic orbit at every order.** Let `x_*`,
 `τ` and the Poincaré map `Π` be as in `AndronovWittDegenerate.orbit_of_neimarkSacker` (`Π` on
 the section, `f(p) ≠ 0`, `p = x_*(0)`), `DΠ(p) = Mm` with the centre plane split off by `V`, `W`
@@ -255,7 +194,8 @@ orbit: for `2j + 1 ≤ N` with `ρ₁ = … = ρ_{j−1} = 0`, `ρ_j < 0` ⇒ or
             ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   set PM := poincareMap hfK τ with hPM
   set p := xs 0 with hp
-  obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ := taylor_coords hPD hPp hρ₀ hTay
+  obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ :=
+    NeimarkSackerReduction.euclidMap_expansion hPD hPp hρ₀ hTay
   set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
   set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
   set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS

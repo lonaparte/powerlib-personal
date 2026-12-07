@@ -224,13 +224,6 @@ end ResolventForm
 
 section Recursion
 
-/-- The critical resolvent unit `(jν)⁻¹`. -/
-private def ci (ν : ℝ) : ℂ := (I * (ν : ℂ))⁻¹
-
-@[tmio T, powerlib_foundation] private theorem star_ci (ν : ℝ) : star (ci ν) = -ci ν := by
-  simp only [ci, star_inv₀, star_mul', Complex.star_def, Complex.conj_I, Complex.conj_ofReal]
-  rw [neg_mul, inv_neg]
-
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem elim_ext {x y x' y' : ℂ} {w w' : Y → ℂ}
     (h1 : x = x') (h2 : y = y') (h3 : w = w') :

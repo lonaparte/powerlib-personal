@@ -3,6 +3,7 @@ import theorem.Attributes
 import theorem.Stochastic.LyapunovCovariance
 import theorem.PowerSystem.Frequency.StochasticCOI
 import theorem.GridTiedConverter.GFM.VSMLPF
+import theorem.GridTiedConverter.GFM.VSMLPFAlgebra
 import theorem.GridTiedConverter.GFM.Noise.Embedding
 import theorem.GridTiedConverter.GFL.Noise.NoiseLyapunov
 
@@ -53,7 +54,8 @@ Results.
   `covV_dictionary` (the GFL voltage-channel solution `GFL.Noise.covV` is the GFM
   grid-frequency solution with grid-referenced damping): the noise channels exchange roles.
 * Three states (namespace `GFM.Noise.VSM3`): `cov3Pref_solves`, `cov3Freq_solves`,
-  `cov3Volt_solves` (closed forms with the common denominator `2 M (K_H − K)`, `KH`, `gap`),
+  `cov3Volt_solves` (closed forms with the common denominator `2 M (K_H − K)`, `gap`; the Routh
+  bound `K_H = D ω_c + D²/M` is `VSMLPF.fastBound`),
   `cov3_unique` (uniqueness in the Hurwitz region,
   `Stochastic.Lyapunov.solvesCovLyapunov_unique`, Hurwitz by the cubic Routh criterion
   `Criteria.isHurwitz_iff_of_coeffs_cubic`).
@@ -234,10 +236,8 @@ def portFreq (ε : ℝ) : Matrix (Fin 3) (Fin 1) ℝ := !![-ε; 0; 0]
 /-- Measured-power (grid-voltage) port through the filter `(0, 0, ω_c s)ᵀ`. -/
 def portVolt (s : ℝ) : Matrix (Fin 3) (Fin 1) ℝ := !![0; 0; g.ωc * s]
 
-/-- The Routh (Hopf) bound `K_H = D ω_c + D²/M`. -/
-def KH : ℝ := g.D * g.ωc + g.D ^ 2 / g.M
-
-/-- `M (K_H − K)` as a polynomial: `M D ω_c + D² − M K`. -/
+/-- `M (K_H − K)` as a polynomial, `K_H = D ω_c + D²/M` the Routh bound `VSMLPF.fastBound`:
+`M D ω_c + D² − M K`. -/
 def gap (K : ℝ) : ℝ := g.M * g.D * g.ωc + g.D ^ 2 - g.M * K
 
 /-- Set-point channel solution (common factor `s²/(2 M (K_H − K))`). -/
@@ -307,7 +307,7 @@ def cov3Volt (K s : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
 criterion on `M s³ + (D + M ω_c) s² + D ω_c s + ω_c K`), so every forcing has at most one
 solution. -/
 @[tmio M, powerlib_domain] theorem cov3_unique {δ : ℝ} (hM : 0 < g.M) (hD : 0 < g.D)
-    (hω : 0 < g.ωc) (hK : 0 < g.K0 * Real.cos δ) (hKH : g.K0 * Real.cos δ < KH g)
+    (hω : 0 < g.ωc) (hK : 0 < g.K0 * Real.cos δ) (hKH : g.K0 * Real.cos δ < g.fastBound)
     {P P' Q : Matrix (Fin 3) (Fin 3) ℝ} (hP : SolvesCovLyapunov (g.jacobian δ) P Q)
     (hP' : SolvesCovLyapunov (g.jacobian δ) P' Q) : P = P' := by
   refine Stochastic.Lyapunov.solvesCovLyapunov_unique ?_ hP hP'
@@ -316,8 +316,9 @@ solution. -/
     (by rw [VSMLPF.trace_jacobian]; field_simp; ring) (VSMLPF.principalMinorSum_jacobian _ _)
     (by rw [VSMLPF.det_jacobian])]
   refine ⟨by positivity, mul_pos hω hK, ?_⟩
-  have h1 : g.M * (g.K0 * Real.cos δ) < g.M * KH g := mul_lt_mul_of_pos_left hKH hM
-  have h2 : g.M * KH g = g.M * g.D * g.ωc + g.D ^ 2 := by unfold KH; field_simp
+  have h1 : g.M * (g.K0 * Real.cos δ) < g.M * g.fastBound := mul_lt_mul_of_pos_left hKH hM
+  have h2 : g.M * g.fastBound = g.M * g.D * g.ωc + g.D ^ 2 := by
+    unfold VSMLPF.fastBound; field_simp
   nlinarith [mul_pos hω hM]
 
 /-! ### Equipartition breaking (set-point channel) -/
@@ -325,11 +326,11 @@ solution. -/
 /-- `Var ω = (T/M) K_H/(K_H − K)` with `T = s²/(2D)` (two states: `T/M`). -/
 @[tmio M, powerlib_domain] theorem cov3Pref_omega (hM : g.M ≠ 0) (hD : g.D ≠ 0) {K : ℝ}
     (hgap : gap g K ≠ 0) (s : ℝ) :
-    cov3Pref g K s 1 1 = s ^ 2 / (2 * g.D) / g.M * (KH g / (KH g - K)) := by
-  have hKH : KH g - K ≠ 0 := by
-    intro h; apply hgap; unfold gap; unfold KH at h; field_simp at h; linarith
+    cov3Pref g K s 1 1 = s ^ 2 / (2 * g.D) / g.M * (g.fastBound / (g.fastBound - K)) := by
+  have hKH : g.fastBound - K ≠ 0 := by
+    intro h; apply hgap; unfold gap; unfold VSMLPF.fastBound at h; field_simp at h; linarith
   unfold gap at hgap
-  simp [cov3Pref, gap, KH] at hKH ⊢
+  simp [cov3Pref, gap, VSMLPF.fastBound] at hKH ⊢
   field_simp
   ring
 
@@ -337,11 +338,11 @@ solution. -/
 @[tmio M, powerlib_domain] theorem cov3Pref_delta (hM : g.M ≠ 0) (hD : g.D ≠ 0) (hω : g.ωc ≠ 0)
     {K : ℝ} (hK : K ≠ 0) (hgap : gap g K ≠ 0) (s : ℝ) :
     cov3Pref g K s 0 0 =
-      s ^ 2 / (2 * g.D) / K * ((KH g + g.D * K / (g.M * g.ωc)) / (KH g - K)) := by
-  have hKH : KH g - K ≠ 0 := by
-    intro h; apply hgap; unfold gap; unfold KH at h; field_simp at h; linarith
+      s ^ 2 / (2 * g.D) / K * ((g.fastBound + g.D * K / (g.M * g.ωc)) / (g.fastBound - K)) := by
+  have hKH : g.fastBound - K ≠ 0 := by
+    intro h; apply hgap; unfold gap; unfold VSMLPF.fastBound at h; field_simp at h; linarith
   unfold gap at hgap
-  simp [cov3Pref, gap, KH] at hKH ⊢
+  simp [cov3Pref, gap, VSMLPF.fastBound] at hKH ⊢
   field_simp
   ring
 
@@ -359,10 +360,10 @@ solution. -/
   rw [cov3Pref_omega g hM.ne' hD.ne' hgap]
   intro h
   have hT : s ^ 2 / (2 * g.D) / g.M ≠ 0 := by positivity
-  have h1 : KH g / (KH g - K) = 1 := by
+  have h1 : g.fastBound / (g.fastBound - K) = 1 := by
     have := mul_left_cancel₀ hT (h.trans (mul_one _).symm)
     exact this
-  have hKH : KH g - K ≠ 0 := by
+  have hKH : g.fastBound - K ≠ 0 := by
     intro h0; rw [h0, div_zero] at h1; exact zero_ne_one h1
   rw [div_eq_one_iff_eq hKH] at h1
   exact hK (by linarith)

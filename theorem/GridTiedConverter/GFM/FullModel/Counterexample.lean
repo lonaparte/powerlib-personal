@@ -91,13 +91,6 @@ open powerlib.Dynamics (State)
   convert h2 using 1
   simp [Pi.neg_apply]; ring
 
-@[tmio T, powerlib_foundation] private theorem hasDerivAt_component {f : ℝ → ℂ} {f' : ℂ}
-    (hf : HasDerivAt f f' 0) (c : Fin 2) :
-    HasDerivAt (fun t => component c (f t)) (component c f') 0 := by
-  fin_cases c
-  · exact Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hf
-  · exact Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hf
-
 @[tmio T, powerlib_foundation] private theorem add_smul_single_apply (x : State 13) (t : ℝ)
     (j i : Fin 13) :
     (x + t • EuclideanSpace.single j (1 : ℝ)) i = x i + t * (if i = j then 1 else 0) := by

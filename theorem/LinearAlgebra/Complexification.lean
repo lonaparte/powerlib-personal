@@ -9,8 +9,9 @@ built from them (Kuznetsov's formulas for the Neimark–Sacker coefficient), liv
 complexification `E_ℂ = E ⊕ i E` of the real space `E`. This module represents a vector of
 `E_ℂ` as the pair `u = (Re u, Im u)` (`Cx E`), with the complex scalar multiplication
 `(a + i b)(x + i y) = (a x − b y) + i (a y + b x)` (a `ℂ`-module, `Cx.instModule`), the real
-vectors `Cx.ofReal e = (e, 0)`, the conjugation `Cx.conj (x + i y) = x − i y`, and the complex
-extensions of real maps:
+vectors `Cx.ofReal e = (e, 0)`, the conjugation `star (x + i y) = x − i y` (Mathlib's `Star`,
+with the instances `StarAddMonoid` and `StarModule ℂ`, so that `star_star`, `star_add`, `star_sub`
+and `star_smul` apply), and the complex extensions of real maps:
 
 * a real linear map `M : E → F` acts by `M (x + i y) = M x + i M y` (`Cx.cxLin`);
 * a real functional `ℓ : E → ℂ` extends to `ℓ (x + i y) = ℓ x + i ℓ y` (`Cx.cxFun`, `ℂ`-linear;
@@ -21,7 +22,7 @@ extensions of real maps:
 
 The extensions agree with the real maps on real vectors (`cxLin_ofReal`, `cxFun_ofReal`,
 `cxBil_ofReal`, `cxTri_ofReal`) and the extensions of real-valued maps commute with the
-conjugation (`cxLin_conj`, `cxBil_conj`, `cxTri_conj`).
+conjugation (`cxLin_star`, `cxBil_star`, `cxTri_star`).
 
 Scope.
 * Real vector spaces (`AddCommGroup`, `Module ℝ`), linear maps of Mathlib (`→ₗ[ℝ]`); no norm or
@@ -39,11 +40,12 @@ Results.
   `zero_re`, `zero_im`, `add_re`, `add_im`, `neg_re`, `neg_im`, `sub_re`, `sub_im`, `smul_re`,
   `smul_im`.
 * Real vectors and conjugation: `ofReal`, `ofReal_re`, `ofReal_im`, `ofReal_add`, `ofReal_sub`,
-  `ofReal_smul`, `ofReal_injective`, `conj`, `conj_re`, `conj_im`, `conj_conj`, `conj_add`,
-  `conj_sub`, `conj_smul`, `conj_ofReal`, `add_conj`, `smul_add_conj`.
-* Extensions: `cxLin`, `cxLin_re`, `cxLin_im`, `cxLin_ofReal`, `cxLin_conj`; `cxFun`,
-  `cxFun_apply`, `cxFun_ofReal`; `cxBil`, `cxBil_re`, `cxBil_im`, `cxBil_ofReal`, `cxBil_conj`;
-  `cxTri`, `cxTri_apply`, `cxTri_ofReal`, `cxTri_conj`.
+  `ofReal_smul`, `ofReal_injective`; the instances `StarAddMonoid (Cx E)`, `StarModule ℂ (Cx E)`
+  (`star (x + i y) = x − i y`), `star_re`, `star_im`, `star_ofReal`, `add_star`,
+  `smul_add_star`.
+* Extensions: `cxLin`, `cxLin_re`, `cxLin_im`, `cxLin_ofReal`, `cxLin_star`; `cxFun`,
+  `cxFun_apply`, `cxFun_ofReal`; `cxBil`, `cxBil_re`, `cxBil_im`, `cxBil_ofReal`, `cxBil_star`;
+  `cxTri`, `cxTri_apply`, `cxTri_ofReal`, `cxTri_star`.
 
 Corrections.
 None: infrastructure.
@@ -113,21 +115,18 @@ def ofReal (e : E) : Cx E := ⟨e, 0⟩
     Function.Injective (ofReal : E → Cx E) := fun _ _ h => congrArg re h
 
 /-- The conjugation `x + i y ↦ x − i y`. -/
-def conj (u : Cx E) : Cx E := ⟨u.re, -u.im⟩
+instance : Star (Cx E) := ⟨fun u => ⟨u.re, -u.im⟩⟩
 
-@[simp, tmio T, powerlib_foundation] theorem conj_re (u : Cx E) : (conj u).re = u.re := rfl
-@[simp, tmio T, powerlib_foundation] theorem conj_im (u : Cx E) : (conj u).im = -u.im := rfl
+@[simp, tmio T, powerlib_foundation] theorem star_re (u : Cx E) : (star u).re = u.re := rfl
+@[simp, tmio T, powerlib_foundation] theorem star_im (u : Cx E) : (star u).im = -u.im := rfl
 
-@[simp, tmio T, powerlib_foundation] theorem conj_conj (u : Cx E) : conj (conj u) = u := by
-  ext <;> simp
+/-- The conjugation is an involutive additive map (Mathlib's `star_star`, `star_add`,
+`star_sub`). -/
+instance : StarAddMonoid (Cx E) where
+  star_involutive u := by ext <;> simp
+  star_add u v := by ext <;> simp [add_comm]
 
-@[tmio T, powerlib_foundation] theorem conj_add (u v : Cx E) :
-    conj (u + v) = conj u + conj v := by ext <;> simp [add_comm]
-
-@[tmio T, powerlib_foundation] theorem conj_sub (u v : Cx E) :
-    conj (u - v) = conj u - conj v := by ext <;> simp; abel
-
-@[simp, tmio T, powerlib_foundation] theorem conj_ofReal (e : E) : conj (ofReal e) = ofReal e := by
+@[simp, tmio T, powerlib_foundation] theorem star_ofReal (e : E) : star (ofReal e) = ofReal e := by
   ext <;> simp
 
 variable [Module ℝ E]
@@ -157,23 +156,23 @@ instance instModule : Module ℂ (Cx E) where
   ext <;> simp only [smul_re, smul_im, ofReal_re, ofReal_im, Complex.ofReal_re,
     Complex.ofReal_im, zero_smul, smul_zero, sub_zero, add_zero]
 
-/-- The conjugation is conjugate-linear: `conj (z u) = z̄ conj u`. -/
-@[tmio T, powerlib_foundation] theorem conj_smul (z : ℂ) (u : Cx E) :
-    conj (z • u) = starRingEnd ℂ z • conj u := by
-  ext
-  · simp [Complex.conj_re, Complex.conj_im]
-  · simp only [conj_im, smul_im, conj_re, Complex.conj_re, Complex.conj_im]
-    module
+/-- The conjugation is conjugate-linear: `star (z u) = z̄ star u` (Mathlib's `star_smul`). -/
+instance : StarModule ℂ (Cx E) where
+  star_smul z u := by
+    ext
+    · simp [Complex.conj_re, Complex.conj_im]
+    · simp only [star_im, smul_im, star_re, Complex.star_def, Complex.conj_re, Complex.conj_im]
+      module
 
 /-- `u + ū = 2 Re u` is real. -/
-@[tmio T, powerlib_foundation] theorem add_conj (u : Cx E) :
-    u + conj u = ofReal ((2 : ℝ) • u.re) := by
+@[tmio T, powerlib_foundation] theorem add_star (u : Cx E) :
+    u + star u = ofReal ((2 : ℝ) • u.re) := by
   ext <;> simp [two_smul]
 
 /-- `z u + z̄ ū = 2 Re(z u)`. -/
-@[tmio T, powerlib_foundation] theorem smul_add_conj (z : ℂ) (u : Cx E) :
-    z • u + starRingEnd ℂ z • conj u = ofReal ((2 : ℝ) • (z • u).re) := by
-  rw [← conj_smul, add_conj]
+@[tmio T, powerlib_foundation] theorem smul_add_star (z : ℂ) (u : Cx E) :
+    z • u + starRingEnd ℂ z • star u = ofReal ((2 : ℝ) • (z • u).re) := by
+  rw [← Complex.star_def, ← star_smul, add_star]
 
 end Space
 
@@ -198,8 +197,8 @@ def cxLin (M : E →ₗ[ℝ] F) : Cx E →ₗ[ℂ] Cx F where
 @[simp, tmio T, powerlib_foundation] theorem cxLin_ofReal (M : E →ₗ[ℝ] F) (e : E) :
     cxLin M (ofReal e) = ofReal (M e) := by ext <;> simp
 
-@[tmio T, powerlib_foundation] theorem cxLin_conj (M : E →ₗ[ℝ] F) (u : Cx E) :
-    cxLin M (conj u) = conj (cxLin M u) := by ext <;> simp
+@[tmio T, powerlib_foundation] theorem cxLin_star (M : E →ₗ[ℝ] F) (u : Cx E) :
+    cxLin M (star u) = star (cxLin M u) := by ext <;> simp
 
 /-- The complex extension `ℓ (x + i y) = ℓ x + i ℓ y` of a real functional with complex values
 (`ℂ`-linear). -/
@@ -237,8 +236,8 @@ def cxBil (B : E →ₗ[ℝ] F →ₗ[ℝ] G) : Cx E →ₗ[ℂ] Cx F →ₗ[ℂ
 @[simp, tmio T, powerlib_foundation] theorem cxBil_ofReal (B : E →ₗ[ℝ] F →ₗ[ℝ] G) (e : E)
     (e' : F) : cxBil B (ofReal e) (ofReal e') = ofReal (B e e') := by ext <;> simp
 
-@[tmio T, powerlib_foundation] theorem cxBil_conj (B : E →ₗ[ℝ] F →ₗ[ℝ] G) (u : Cx E) (v : Cx F) :
-    cxBil B (conj u) (conj v) = conj (cxBil B u v) := by ext <;> simp; abel
+@[tmio T, powerlib_foundation] theorem cxBil_star (B : E →ₗ[ℝ] F →ₗ[ℝ] G) (u : Cx E) (v : Cx F) :
+    cxBil B (star u) (star v) = star (cxBil B u v) := by ext <;> simp; abel
 
 /-- The complex extension of a real trilinear map: the bilinear extension of `(x, y) ↦ C(x, y, ·)`
 followed by the bilinear extension of the evaluation (`ℂ`-trilinear). -/
@@ -257,9 +256,9 @@ def cxTri (C : E →ₗ[ℝ] F →ₗ[ℝ] G →ₗ[ℝ] H) : Cx E →ₗ[ℂ] C
     cxTri C (ofReal e) (ofReal e') (ofReal e'') = ofReal (C e e' e'') := by
   rw [cxTri_apply, cxBil_ofReal, cxBil_ofReal, LinearMap.id_apply]
 
-@[tmio T, powerlib_foundation] theorem cxTri_conj (C : E →ₗ[ℝ] F →ₗ[ℝ] G →ₗ[ℝ] H) (u : Cx E)
-    (v : Cx F) (w : Cx G) : cxTri C (conj u) (conj v) (conj w) = conj (cxTri C u v w) := by
-  rw [cxTri_apply, cxBil_conj, cxBil_conj, cxTri_apply]
+@[tmio T, powerlib_foundation] theorem cxTri_star (C : E →ₗ[ℝ] F →ₗ[ℝ] G →ₗ[ℝ] H) (u : Cx E)
+    (v : Cx F) (w : Cx G) : cxTri C (star u) (star v) (star w) = star (cxTri C u v w) := by
+  rw [cxTri_apply, cxBil_star, cxBil_star, cxTri_apply]
 
 end Maps
 

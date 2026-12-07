@@ -459,7 +459,8 @@ section Invariants
 /-- **What a change of basis leaves of the effective matrices.** For `2 × 2` matrices, the
 change of `basis_change_coefficients` (`N' = N + T[M, W₁]`,
 `N₃' = N₃ + [N, W₁] + T[M, W₂] − T W₁[M, W₁]`) keeps `tr N`, `mixedDet(M, N)`, `tr N₃` and
-`det N + T mixedDet(M, N₃)`: the decisive quantities of `CriticalExpansion` are basis-free. -/
+`det N + T mixedDet(M, N₃)`: the decisive quantities of `CriticalMultiplierExpansion` are
+basis-free. -/
 @[tmio T, powerlib_foundation] theorem basis_invariants (T : ℝ)
     (M N N₃ W₁ W₂ : Matrix (Fin 2) (Fin 2) ℝ) :
     (N + T • (M * W₁ - W₁ * M)).trace = N.trace ∧
@@ -597,15 +598,6 @@ omit [Fintype Y] in
   · intro m _ hm; simp [BlockThirdOrderClosedForm.c0, hm]
   · intro h; exact absurd (by simp [hr] : (1 : ℤ) ∈ hr) h
 
-@[tmio T, powerlib_foundation] private theorem realify_modV_single' :
-    realify (modV *ᵥ (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ)) =
-      Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 := by
-  classical
-  ext (i | i) j
-  · fin_cases i <;> fin_cases j <;> simp [realify, modV, Matrix.mulVec,
-      dotProduct, Fin.sum_univ_two, Matrix.fromRows_apply_inl]
-  · fin_cases j <;> simp [realify, modV, Matrix.fromRows_apply_inr]
-
 @[tmio T, powerlib_foundation] private theorem realify_modV_smul (r : ℝ) (v : Fin 2 ⊕ Y → ℂ) :
     realify (modV *ᵥ ((r : ℂ) • v)) = r • realify (modV *ᵥ v) := by
   rw [Matrix.mulVec_smul]
@@ -623,7 +615,7 @@ omit [Fintype Y] in
   rw [BlockThirdOrderClosedForm.subX, HData.zeta, ev_c0_zero, Matrix.mulVec_add,
     Matrix.mulVec_add, Matrix.mulVec_add, BlockThirdOrderClosedForm.realify_add,
     BlockThirdOrderClosedForm.realify_add, BlockThirdOrderClosedForm.realify_add,
-    realify_modV_single',
+    BlockThirdOrderClosedForm.realify_modV_single,
     show ((ε : ℂ) ^ 2) = ((ε ^ 2 : ℝ) : ℂ) by push_cast; ring,
     show ((ε : ℂ) ^ 3) = ((ε ^ 3 : ℝ) : ℂ) by push_cast; ring,
     realify_modV_smul, realify_modV_smul, realify_modV_smul]

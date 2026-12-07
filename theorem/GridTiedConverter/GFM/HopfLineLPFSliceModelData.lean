@@ -222,6 +222,8 @@ operating point are the slice patterns with `d = D/M`, `c = ω_c`, `g = E²/(M L
   rw [c2, c4, c3] at eg
   refine ⟨by linear_combination e1, by linear_combination e2, e4, e0, eg⟩
 
+/-- At a balanced physical model the operating point is an equilibrium: the translated field
+vanishes at `0`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem Internal.sl_equilibrium {m : Model} (hp : Meets m .physical)
     (hb : Meets m .balanced) : m.field 0 = 0 := by
   have h' := (m.field_point_eq_zero_iff hp.2.1.ne' hp.2.2.2.ne' hp.1.L.ne'

@@ -60,8 +60,8 @@ order); `Boundary.monodromy_expansion_two`, `SecondOrder.secondTerm_stdForm`,
 `ZeroDamping.elliptic_monodromy`, `Periodic.transition_unique`.
 
 Results.
-* Expansion: `thirdTerm`, `continuous_secondTerm`, `norm_transition_sub_third_le`,
-  `monodromy_expansion_three`.
+* Expansion: `thirdTerm`, `thirdTerm_smul`, `continuous_secondTerm`,
+  `norm_transition_sub_third_le`, `monodromy_expansion_three`.
 * `2 × 2` algebra: `trace_neg_add_two`, `det_expansion_four`, `conservative_jury_three`,
   `critical_jury_three`, `mixedDet_mul_self`, `mixedDetL`, `mixedDet_thirdTerm_boundary`.
 * Exact solutions: `transition_rotation_commuting` (`α I + β J`), `transition_rank_one`
@@ -157,22 +157,13 @@ omit [DecidableEq X] in
   linarith [this]
 
 omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] private theorem secondTerm_smul (F : ℝ → Matrix X X ℝ)
-    (ε r : ℝ) : secondTerm (fun t => ε • F t) r = ε ^ 2 • secondTerm F r := by
-  unfold secondTerm
-  have : ∀ r : ℝ, (ε • F r) * ∫ u in (0 : ℝ)..r, ε • F u =
-      (ε ^ 2) • (F r * ∫ u in (0 : ℝ)..r, F u) := fun r => by
-    rw [intervalIntegral.integral_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sq]
-  simp_rw [this]
-  rw [intervalIntegral.integral_smul]
-
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] private theorem thirdTerm_smul (F : ℝ → Matrix X X ℝ)
+/-- The third Picard term is cubic in the field: `N₃(εF) = ε³ N₃(F)`. -/
+@[tmio T, powerlib_foundation] theorem thirdTerm_smul (F : ℝ → Matrix X X ℝ)
     (ε t : ℝ) : thirdTerm (fun t => ε • F t) t = ε ^ 3 • thirdTerm F t := by
   unfold thirdTerm
   have : ∀ r : ℝ, (ε • F r) * secondTerm (fun t => ε • F t) r =
       (ε ^ 3) • (F r * secondTerm F r) := fun r => by
-    rw [secondTerm_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    rw [Boundary.secondTerm_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
     ring_nf
   simp_rw [this]
   rw [intervalIntegral.integral_smul]
@@ -192,7 +183,8 @@ omit [DecidableEq X] in
   have hMε : ∀ t, ‖ε • F t‖ ≤ ε * M := fun t => by
     rw [norm_smul, Real.norm_of_nonneg hε]; exact mul_le_mul_of_nonneg_left (hM t) hε
   have h := norm_transition_sub_third_le hA hMε (mul_nonneg hε hM0) hT
-  rw [intervalIntegral.integral_smul, havg, smul_smul, secondTerm_smul, thirdTerm_smul] at h
+  rw [intervalIntegral.integral_smul, havg, smul_smul, Boundary.secondTerm_smul,
+    thirdTerm_smul] at h
   rw [Periodic.monodromy, zero_add]
   refine h.trans ?_
   have hexp : Real.exp (ε * M * T) ≤ Real.exp (M * T) :=
@@ -211,44 +203,6 @@ end Expansion
 /-! ## Two-state algebra at fourth order -/
 
 section Algebra
-
-@[tmio T, powerlib_foundation] private theorem abs_det_le₂ (Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |Z.det| ≤ 2 * ‖Z‖ ^ 2 := by
-  rw [Matrix.det_fin_two]
-  have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
-    rw [abs_mul, sq]
-    exact mul_le_mul (LTI.abs_entry_le_norm Z i j) (LTI.abs_entry_le_norm Z k l)
-      (abs_nonneg _) (norm_nonneg _)
-  calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
-    _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
-
-@[tmio T, powerlib_foundation] private theorem abs_trace_le₂ (Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |Z.trace| ≤ 2 * ‖Z‖ := by
-  rw [Matrix.trace_fin_two]
-  have h0 := (LTI.abs_entry_le_norm Z 0 0)
-  have h1 := (LTI.abs_entry_le_norm Z 1 1)
-  calc |Z 0 0 + Z 1 1| ≤ |Z 0 0| + |Z 1 1| := abs_add_le _ _
-    _ ≤ 2 * ‖Z‖ := by linarith
-
-@[tmio T, powerlib_foundation] private theorem abs_mixedDet_le₂ (M Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |mixedDet M Z| ≤ 4 * (‖M‖ * ‖Z‖) := by
-  have e : mixedDet M Z = M 0 0 * Z 1 1 + M 1 1 * Z 0 0 - M 0 1 * Z 1 0 - M 1 0 * Z 0 1 := by
-    simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
-  have h : ∀ i j k l, |M i j * Z k l| ≤ ‖M‖ * ‖Z‖ := fun i j k l => by
-    rw [abs_mul]
-    exact mul_le_mul (LTI.abs_entry_le_norm M i j) (LTI.abs_entry_le_norm Z k l)
-      (abs_nonneg _) (norm_nonneg _)
-  rw [e]
-  have a1 := abs_le.mp (h 0 0 1 1)
-  have a2 := abs_le.mp (h 1 1 0 0)
-  have a3 := abs_le.mp (h 0 1 1 0)
-  have a4 := abs_le.mp (h 1 0 0 1)
-  rw [abs_le]
-  constructor <;> linarith [a1.1, a1.2, a2.1, a2.2, a3.1, a3.2, a4.1, a4.2]
-
-@[tmio T, powerlib_foundation] private theorem mixedDet_one_left₂ (N : Matrix (Fin 2) (Fin 2) ℝ) :
-    mixedDet 1 N = N.trace := by
-  simp [mixedDet, Matrix.trace_fin_two]; ring
 
 /-- **The trace of a conservative monodromy near `−I`.** For a real `2 × 2` matrix
 `Φ = −(I + Y)` with `det Φ = 1`: `tr Φ + 2 = det Y` exactly. -/
@@ -283,19 +237,19 @@ explicit constant `2(‖N₃‖ + C)² + 4‖N₂‖(‖N₃‖ + C) + 4T‖M‖
       _ = (‖N₃‖ + C) * ε ^ 3 := by ring
   have hε65 : ε ^ 6 ≤ ε ^ 5 := pow_le_pow_of_le_one hε hε1 (by norm_num)
   have h1 : |W.det| ≤ 2 * (‖N₃‖ + C) ^ 2 * ε ^ 5 := by
-    calc |W.det| ≤ 2 * ‖W‖ ^ 2 := abs_det_le₂ W
+    calc |W.det| ≤ 2 * ‖W‖ ^ 2 := Boundary.abs_det_fin_two_le W
       _ ≤ 2 * ((‖N₃‖ + C) * ε ^ 3) ^ 2 := by gcongr
       _ = 2 * (‖N₃‖ + C) ^ 2 * ε ^ 6 := by ring
       _ ≤ 2 * (‖N₃‖ + C) ^ 2 * ε ^ 5 := by gcongr
   have h2 : |ε ^ 2 * mixedDet N₂ W| ≤ 4 * ‖N₂‖ * (‖N₃‖ + C) * ε ^ 5 := by
     rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ ε ^ 2)]
     calc ε ^ 2 * |mixedDet N₂ W| ≤ ε ^ 2 * (4 * (‖N₂‖ * ((‖N₃‖ + C) * ε ^ 3))) := by
-          gcongr; exact (abs_mixedDet_le₂ N₂ W).trans (by gcongr)
+          gcongr; exact (Boundary.abs_mixedDet_le N₂ W).trans (by gcongr)
       _ = 4 * ‖N₂‖ * (‖N₃‖ + C) * ε ^ 5 := by ring
   have h3 : |ε * T * mixedDet M R| ≤ 4 * T * ‖M‖ * C * ε ^ 5 := by
     rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ ε * T)]
     calc ε * T * |mixedDet M R| ≤ ε * T * (4 * (‖M‖ * (C * ε ^ 4))) := by
-          gcongr; exact (abs_mixedDet_le₂ M R).trans (by gcongr)
+          gcongr; exact (Boundary.abs_mixedDet_le M R).trans (by gcongr)
       _ = 4 * T * ‖M‖ * C * ε ^ 5 := by ring
   calc |W.det + ε ^ 2 * mixedDet N₂ W + ε * T * mixedDet M R|
       ≤ |W.det| + |ε ^ 2 * mixedDet N₂ W| + |ε * T * mixedDet M R| := abs_add_three _ _ _
@@ -342,9 +296,9 @@ is `O(ε)`, its trace `εT tr M + O(ε²)`, and, on `det M = 0 = mixedDet(M, N�
     have e : ε * T * M.trace + ε ^ 2 * N₂.trace + ε ^ 3 * N₃.trace + R.trace - T * M.trace * ε =
         ε ^ 2 * N₂.trace + ε ^ 3 * N₃.trace + R.trace := by ring
     rw [e]
-    have t2 := abs_trace_le₂ N₂
-    have t3 := abs_trace_le₂ N₃
-    have tR := abs_trace_le₂ R
+    have t2 := Boundary.abs_trace_fin_two_le N₂
+    have t3 := Boundary.abs_trace_fin_two_le N₃
+    have tR := Boundary.abs_trace_fin_two_le R
     calc |ε ^ 2 * N₂.trace + ε ^ 3 * N₃.trace + R.trace|
         ≤ |ε ^ 2 * N₂.trace| + |ε ^ 3 * N₃.trace| + |R.trace| := abs_add_three _ _ _
       _ = ε ^ 2 * |N₂.trace| + ε ^ 3 * |N₃.trace| + |R.trace| := by
@@ -384,7 +338,7 @@ is `O(ε)`, its trace `εT tr M + O(ε²)`, and, on `det M = 0 = mixedDet(M, N�
   have htr : ∀ ε, 0 < ε → ε ≤ 1 → 2 - (P ε).trace = (P ε - 1).det := by
     intro ε h0 h1
     have h := Boundary.det_add_fin_two 1 (P ε - 1)
-    rw [add_sub_cancel, Matrix.det_one, hdetP ε h0 h1, mixedDet_one_left₂] at h
+    rw [add_sub_cancel, Matrix.det_one, hdetP ε h0 h1, Boundary.mixedDet_one_left] at h
     have ht : (P ε - 1).trace = (P ε).trace - 2 := by
       rw [Matrix.trace_sub, Matrix.trace_one]; norm_num
     linarith
@@ -454,7 +408,7 @@ and `tr M < 0`) and `mixedDet(M, N₂) = 0`, so that `Boundary.critical_jury` is
       (by positivity) fun ε h0 h1 => by
         obtain ⟨hn, ht, -⟩ := hb ε h0 h1
         have hd : |(P ε - 1).det| ≤ 2 * L ^ 2 * ε ^ 2 := by
-          calc |(P ε - 1).det| ≤ 2 * ‖P ε - 1‖ ^ 2 := abs_det_le₂ _
+          calc |(P ε - 1).det| ≤ 2 * ‖P ε - 1‖ ^ 2 := Boundary.abs_det_fin_two_le _
             _ ≤ 2 * (L * ε) ^ 2 := by gcongr
             _ = 2 * L ^ 2 * ε ^ 2 := by ring
         have e : -(P ε - 1).trace - (P ε - 1).det - -(T * M.trace) * ε ^ 1 =
@@ -467,7 +421,7 @@ and `tr M < 0`) and `mixedDet(M, N₂) = 0`, so that `Boundary.critical_jury` is
           _ = (2 * (‖N₂‖ + ‖N₃‖ + C) + 2 * L ^ 2) * ε ^ (1 + 1) := by ring
     filter_upwards [h] with ε hε
     have hd := Boundary.det_add_fin_two 1 (P ε - 1)
-    rw [add_sub_cancel, Matrix.det_one, mixedDet_one_left₂] at hd
+    rw [add_sub_cancel, Matrix.det_one, Boundary.mixedDet_one_left] at hd
     linarith
   -- `det(I + P) > 0`: `det(2I + Y) = 4 + 2 tr Y + det Y`
   have e3 : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < (1 + P ε).det := by
@@ -476,9 +430,9 @@ and `tr M < 0`) and `mixedDet(M, N₂) = 0`, so that `Boundary.critical_jury` is
     obtain ⟨hn, -, -⟩ := hb ε h0 h1
     have e : (1 + P ε) = (2 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) + (P ε - 1) := by
       rw [two_smul]; abel
-    have ht : |(P ε - 1).trace| ≤ 2 * (L * ε) := (abs_trace_le₂ _).trans (by gcongr)
+    have ht : |(P ε - 1).trace| ≤ 2 * (L * ε) := (Boundary.abs_trace_fin_two_le _).trans (by gcongr)
     have hd : |(P ε - 1).det| ≤ 2 * L ^ 2 * ε := by
-      calc |(P ε - 1).det| ≤ 2 * ‖P ε - 1‖ ^ 2 := abs_det_le₂ _
+      calc |(P ε - 1).det| ≤ 2 * ‖P ε - 1‖ ^ 2 := Boundary.abs_det_fin_two_le _
         _ ≤ 2 * (L * ε) ^ 2 := by gcongr
         _ = 2 * L ^ 2 * ε * ε := by ring
         _ ≤ 2 * L ^ 2 * ε * 1 := by gcongr
@@ -513,17 +467,9 @@ end Algebra
 
 section Reduction
 
-@[tmio T, powerlib_foundation] private theorem mixedDet_add_right₂
-    (M N N' : Matrix (Fin 2) (Fin 2) ℝ) : mixedDet M (N + N') = mixedDet M N + mixedDet M N' := by
-  simp [mixedDet, Matrix.mul_add, Matrix.trace_add]; ring
-
 @[tmio T, powerlib_foundation] private theorem mixedDet_sub_right₂
     (M N N' : Matrix (Fin 2) (Fin 2) ℝ) : mixedDet M (N - N') = mixedDet M N - mixedDet M N' := by
   simp [mixedDet, Matrix.mul_sub, Matrix.trace_sub]; ring
-
-@[tmio T, powerlib_foundation] private theorem mixedDet_smul_right₂
-    (M N : Matrix (Fin 2) (Fin 2) ℝ) (c : ℝ) : mixedDet M (c • N) = c * mixedDet M N := by
-  simp [mixedDet, Matrix.trace_smul]; ring
 
 /-- `mixedDet(M, M X) = det M · tr X = mixedDet(M, X M)` for `2 × 2` matrices (Cayley–Hamilton):
 on `det M = 0` every product that starts or ends with `M` drops out of `mixedDet(M, ·)`. -/
@@ -537,8 +483,8 @@ on `det M = 0` every product that starts or ends with `M` drops out of `mixedDet
 def mixedDetL (M : Matrix (Fin 2) (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ →L[ℝ] ℝ :=
   LinearMap.toContinuousLinearMap
     { toFun := mixedDet M
-      map_add' := mixedDet_add_right₂ M
-      map_smul' := fun c N => by rw [mixedDet_smul_right₂, smul_eq_mul, RingHom.id_apply] }
+      map_add' := Boundary.mixedDet_add_right M
+      map_smul' := fun c N => by rw [Boundary.mixedDet_smul_right, smul_eq_mul, RingHom.id_apply] }
 
 @[tmio T, powerlib_foundation] private theorem mixedDet_integral (M : Matrix (Fin 2) (Fin 2) ℝ)
     {f : ℝ → Matrix (Fin 2) (Fin 2) ℝ} (hf : Continuous f) (T : ℝ) :
@@ -588,14 +534,15 @@ integral of the periodic part. -/
         Matrix.mul_assoc, smul_sub, smul_smul]
       rw [sq]
       abel
-    rw [e, mixedDet_add_right₂, mixedDet_add_right₂, (mixedDet_mul_self M _).1,
+    rw [e, Boundary.mixedDet_add_right, Boundary.mixedDet_add_right, (mixedDet_mul_self M _).1,
       (mixedDet_mul_self M _).2, hdet, zero_mul, zero_mul, add_zero, add_zero]
   have hc1 : Continuous fun r => P r * (F r * P r) := hPc.mul (hF.mul hPc)
   have hc2 : Continuous fun r => (P r - r • M) * F r * (P r - r • M) :=
     ((hPc.sub (continuous_id.smul continuous_const)).mul hF).mul
       (hPc.sub (continuous_id.smul continuous_const))
-  rw [h3, mixedDet_sub_right₂, Matrix.smul_mul, mixedDet_smul_right₂, (mixedDet_mul_self M _).1,
-    hdet, zero_mul, mul_zero, zero_sub, mixedDet_integral M hc1, mixedDet_integral M hc2]
+  rw [h3, mixedDet_sub_right₂, Matrix.smul_mul, Boundary.mixedDet_smul_right,
+    (mixedDet_mul_self M _).1, hdet, zero_mul, mul_zero, zero_sub, mixedDet_integral M hc1,
+    mixedDet_integral M hc2]
   simp_rw [hpt]
 
 end Reduction

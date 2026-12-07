@@ -127,7 +127,7 @@ def jetUpTo (A : ℝ → Matrix X X ℝ) (Q : ℝ → 𝓢) (s : ℝ) : ℕ → 
 
 /-- **The jet of the flow.** `flowJet A Q s r j` is the `j`-linear map `P_j(r)` with
 `x(r) = x_*(r) + ∑_j P_j(r)(e, …, e) + …` for `x(s) = x_*(s) + e`: `P_1(r) = Φ(r, s)` and
-`P_j(r)(m) = ∫ₛʳ Φ(r, σ) varSource(m)(σ) dσ` for `j ≥ 2` (`flowJet_apply`). -/
+`P_j(r)(m) = ∫ₛʳ Φ(r, σ) varSource(m)(σ) dσ` for `j ≥ 2` (`flowJet_one`, `flowJet_succ_succ`). -/
 def flowJet (A : ℝ → Matrix X X ℝ) (Q : ℝ → 𝓢) (s r : ℝ) : 𝓢 :=
   fun j => jetUpTo A Q s j r j
 

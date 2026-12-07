@@ -75,6 +75,7 @@ Results.
   `M_y = R(ν₂, θ₂) R(ν₁, θ₁)`, `det M_y = 1`, `tr M_y = reducedTrace ν₁ ν₂ T`.
 * `det_meissnerMonodromy`, `trace_meissnerMonodromy` — `det M = e^{−2cT}` (Liouville,
   `Periodic.det_exp_smul`), `tr M = e^{−cT} τ`.
+* `one_add_exp_eq` — `1 + e^{−2cT} = e^{−cT} · 2 cosh(cT)`.
 * `floquetUnstable_iff` — Floquet instability iff `2 cosh(cT) < |τ|` (`c ≥ 0`);
   `undamped_floquetUnstable_iff` — for `c = 0` iff `2 < |τ|`.
 * `schurStable_iff` — for `c > 0`: every multiplier inside the unit circle iff
@@ -573,7 +574,8 @@ section Boundary
 
 variable {c ω₀ ε T ν₁ ν₂ : ℝ}
 
-@[tmio T, powerlib_foundation] private theorem one_add_exp_eq (c T : ℝ) :
+/-- `1 + e^{−2cT} = e^{−cT} · 2 cosh(cT)`. -/
+@[tmio T, powerlib_foundation] theorem one_add_exp_eq (c T : ℝ) :
     1 + Real.exp (-(2 * c) * T) = Real.exp (-(c * T)) * (2 * Real.cosh (c * T)) := by
   rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero, mul_add, ← Real.exp_add, ← Real.exp_add,
     show -(c * T) + c * T = 0 by ring, show -(c * T) + -(c * T) = -(2 * c) * T by ring,

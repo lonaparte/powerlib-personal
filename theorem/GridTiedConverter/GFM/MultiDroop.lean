@@ -62,7 +62,8 @@ Family and connection conclusions.
   `mem_den_locallyAsymptoticallyStable_iff` (complete characterization: balance, a strict local
   minimum of the network potential in relative angles, and an isolated balanced profile — the
   swing network's `Network.Swing.mem_den_locallyAsymptoticallyStable_iff`). The local asymptotic
-  translation is therefore not exact from five units on (`Network.Swing` DegenerateRing).
+  translation is therefore not exact from five units on
+  (`theorem/PowerSystem/Network/Swing/DegenerateRing.lean`).
 * For the arbitrary network map a synchronous steady state is a relative equilibrium
   (an equilibrium of the closed loop in the frame rotating with `ω`), characterized by static
   conditions exactly as an equilibrium set is characterized; the sharing, frequency and

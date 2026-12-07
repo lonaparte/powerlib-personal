@@ -60,7 +60,7 @@ Results.
   averaged solutions is `D(0) + εt j(β₂ − β₁)|W₁(0)|²W₁(0)` up to `εt(ℓ₂(εtM₂ + |D(0)|) + ℓ₁εtM₁)`.
 * `norm_le_abs_re_add_abs_re` — `|A| ≤ |Re(A e^{jνt})| + |Re(A e^{jν(t + π/(2ν))})|`.
 * `failConst`, `failErr`, `failErrOne`, `failConst_pos`, `errSecond_le_sqrt`, `failErr_le` — the
-  constants of the lower bound; `errSecond = O(√ε)`.
+  constants of the lower bound; `errSecond = O(√ε)`; `norm_pump` — `|j k₁/(4ν)| = |k₁|/(4ν)`.
 * `first_order_fails` — **first-order averaging fails on `1/ε`**: some `t ∈ [0, L/ε]` has
   `|x(t) − √ε Re(W₁(t) e^{jνt})| ≥ √ε (failConst … − failErr …)`.
 * `first_order_fails_sqrt` — the same with `≥ (failConst/2)√ε` once `√ε failErrOne ≤ failConst/2`.
@@ -298,7 +298,8 @@ def failErr (b d k₁ α₂ α₃ ν R L ε Mu w : ℝ) : ℝ :=
       ampBound (b / 2) (d / (2 * ν)) (|k₁| / (4 * ν))
         (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) R) * (Real.pi / (2 * ν))
 
-@[tmio T, powerlib_foundation] private theorem norm_pump {ν : ℝ} (hν : 0 < ν) (k₁ : ℝ) :
+/-- The modulus of the pump coefficient `c = j k₁/(4ν)`: `|c| = |k₁|/(4ν)`. -/
+@[tmio T, powerlib_foundation] theorem norm_pump {ν : ℝ} (hν : 0 < ν) (k₁ : ℝ) :
     ‖I * ((k₁ / (4 * ν) : ℝ) : ℂ)‖ = |k₁| / (4 * ν) := by
   rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs, abs_div,
     abs_of_pos (by positivity : (0 : ℝ) < 4 * ν)]

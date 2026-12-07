@@ -51,6 +51,9 @@ Results.
   `‖p‖ ≤ hκ‖e‖ + σ`, `0 < h ≤ h₀`, `κ ≤ κ₀`.
 * `exists_chetaev_euler` — a characteristic root `Re μ > 0`: an indefinite `W` with a positive
   direction and `W(e + hJe + p) ≥ (1 + 2αh)W(e)` whenever `‖p‖ ≤ hκ‖e‖`.
+* `perturbed_contraction_arith`, `perturbed_expansion_arith`, `exponential_decay_arith` — the
+  certificate arithmetic of one perturbed contraction step, one perturbed expansion step and the
+  final exponential estimate (also used by `theorem/Averaging/PeriodicOrbitConstants.lean`).
 * `solution_sub_le_exp` — Grönwall over one period, factor `e^{(ℓ + ℓ_r)T}`.
 * `period_difference_step`, `averaged_period_step_le`, `averaged_difference_step` — one period of
   the difference of two solutions (or of a solution and an averaged solution) near `y*` is a
@@ -176,7 +179,7 @@ open scoped RealInnerProductSpace
   linarith
 
 /-- The arithmetic of a perturbed contraction step. -/
-@[tmio T, powerlib_foundation] private theorem perturbed_step_arith {Ve Vu Vp Vup nE c₁ h κ σ p₁
+@[tmio T, powerlib_foundation] theorem perturbed_contraction_arith {Ve Vu Vp Vup nE c₁ h κ σ p₁
     p₂ : ℝ} (hc₁ : 0 < c₁) (hh : 0 < h) (hc₁h : c₁ * h ≤ 2⁻¹) (hp₁ : 0 < p₁) (hp₂ : 0 < p₂)
     (hVe : 0 ≤ Ve) (hVp0 : 0 ≤ Vp) (hnE0 : 0 ≤ nE) (hnE : p₁ * nE ≤ Ve)
     (hVu : Vu ≤ (1 - c₁ * h) * Ve)
@@ -271,11 +274,11 @@ bound `κ₀ > 0` and `D ≥ 0` such that every perturbed Euler step `e ↦ e + 
     have h1 : κ ≤ 1 := hκ₀'.trans (min_le_left _ _)
     have h2 : κ ≤ c₁ ^ 2 * p₁ / (24 * p₂) := hκ₀'.trans (min_le_right _ _)
     nlinarith
-  exact perturbed_step_arith hc₁0 hh hc₁h hp₁ hp₂ (hV0 e) (hV0 p) (sq_nonneg _) (hlow e)
+  exact perturbed_contraction_arith hc₁0 hh hc₁h hp₁ hp₂ (hV0 e) (hV0 p) (sq_nonneg _) (hlow e)
     hVu hsplit hVp hκ2
 
 /-- The arithmetic of a perturbed expansion step. -/
-@[tmio T, powerlib_foundation] private theorem expansion_arith {We Wu Wup nE nU nP α h κ q₁ η a
+@[tmio T, powerlib_foundation] theorem perturbed_expansion_arith {We Wu Wup nE nU nP α h κ q₁ η a
     : ℝ} (hh : 0 < h) (hη : 0 ≤ η) (hq₁ : 0 ≤ q₁) (hnE : 0 ≤ nE) (hnP : 0 ≤ nP)
     (hWu : We + h * (q₁ * nE ^ 2 + 2 * α * We) - h ^ 2 * (η * (a ^ 2 * nE ^ 2)) ≤ Wu)
     (hWup : Wu - 2 * (nU * (η * nP)) - η * nP ^ 2 ≤ Wup) (hU : nU ≤ 2 * nE)
@@ -390,7 +393,7 @@ certificate `HJ + JᵀH − 2αH ≻ 0`). -/
       _ = ‖e‖ + h * ‖(op J) e‖ := by rw [norm_smul, Real.norm_of_nonneg hh.le]
       _ ≤ ‖e‖ + h * (a * ‖e‖) := by gcongr; exact (op J).le_opNorm e
       _ ≤ 2 * ‖e‖ := by nlinarith [norm_nonneg e]
-  exact expansion_arith hh hη hq₁.le (norm_nonneg e) (norm_nonneg p) hWu hWup hU hp
+  exact perturbed_expansion_arith hh hη hq₁.le (norm_nonneg e) (norm_nonneg p) hWu hWup hU hp
     c1 c2 c3
 
 end Quadratic
@@ -563,7 +566,7 @@ open MatrixAlgebra
 /-- The arithmetic of the final exponential estimate: from `a ≤ G b`,
 `p₁ b² ≤ (1 − ch)^k p₂ d²` and `kT ≤ t − τ < (k + 1)T`, `h = εT`, `ε ≤ 1`:
 `a ≤ √(G²(p₂/p₁)e^{cT}) e^{−(c/2)ε(t − τ)} d`. -/
-@[tmio T, powerlib_foundation] private theorem decay_arith {a b d G p₁ p₂ c ε T t τ : ℝ} {k : ℕ}
+@[tmio T, powerlib_foundation] theorem exponential_decay_arith {a b d G p₁ p₂ c ε T t τ : ℝ} {k : ℕ}
     (hp₁ : 0 < p₁) (hp₂ : 0 < p₂) (hc : 0 < c) (hε : 0 < ε) (hε1 : ε ≤ 1)
     (hT : 0 < T) (hch : c * (ε * T) ≤ 1) (hd : 0 ≤ d) (ha : 0 ≤ a) (hab : a ≤ G * b)
     (hb : p₁ * b ^ 2 ≤ (1 - c * (ε * T)) ^ k * (p₂ * d ^ 2))
@@ -755,7 +758,7 @@ ball `‖z(t) − y*‖ ≤ δ₀` (in particular the periodic solution of `exis
     rw [this]; exact (hbd _).2
   have hb : p₁ * ‖e k‖ ^ 2 ≤ (1 - c * (ε * T)) ^ k * (p₂ * ‖x τ - z τ‖ ^ 2) :=
     (hbd _).1.trans (hVk.trans (mul_le_mul_of_nonneg_left hV0 (pow_nonneg (by linarith) _)))
-  exact decay_arith hp₁ hp₂ hc hε hε1 hT hch (norm_nonneg _) (norm_nonneg _) hgr hb hkT'
+  exact exponential_decay_arith hp₁ hp₂ hc hε hε1 hT hch (norm_nonneg _) (norm_nonneg _) hgr hb hkT'
 
 /-- **Instability near an equilibrium of the averaged field with an unstable eigenvalue.** Let `f`
 be as in `exp_stable_of_hurwitz` and let `Df̄(y*) = J` have a characteristic root `μ` with

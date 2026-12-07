@@ -139,34 +139,6 @@ model. -/
 
 /-! ## The derivatives at any state -/
 
-@[tmio M, powerlib_domain] private theorem az_cos_chain (c : ℝ) :
-    (∀ t, HasDerivAt (fun t => c * Real.cos t) (-(c * Real.sin t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.sin t)) (-(c * Real.cos t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.cos t)) (c * Real.sin t) t) :=
-  ⟨fun t => ((Real.hasDerivAt_cos t).const_mul c).congr_deriv (by ring),
-    fun t => ((Real.hasDerivAt_sin t).const_mul c).neg,
-    fun t => ((Real.hasDerivAt_cos t).const_mul c).neg.congr_deriv (by ring)⟩
-
-@[tmio M, powerlib_domain] private theorem az_sin_chain (c : ℝ) :
-    (∀ t, HasDerivAt (fun t => c * Real.sin t) (c * Real.cos t) t) ∧
-    (∀ t, HasDerivAt (fun t => c * Real.cos t) (-(c * Real.sin t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.sin t)) (-(c * Real.cos t)) t) :=
-  ⟨fun t => (Real.hasDerivAt_sin t).const_mul c,
-    fun t => ((Real.hasDerivAt_cos t).const_mul c).congr_deriv (by ring),
-    fun t => ((Real.hasDerivAt_sin t).const_mul c).neg⟩
-
-@[tmio M, powerlib_domain] private theorem az_contDiff_pieces (g : VSM) :
-    ContDiff ℝ 3 (ridge g.affinePart g.constPart (coord (n := 4) 0)
-        (fun t => g.E / g.L * Real.cos t) (EuclideanSpace.single 2 1)) ∧
-    ContDiff ℝ 3 (ridge 0 0 (coord (n := 4) 0) (fun t => g.E / g.L * Real.sin t)
-        (EuclideanSpace.single 3 1)) ∧
-    ContDiff ℝ 3 (prodRidge (coord (n := 4) 0) (coord (n := 4) 2) Real.cos
-        ((-g.E / g.M) • EuclideanSpace.single 1 1)) ∧
-    ContDiff ℝ 3 (prodRidge (coord (n := 4) 0) (coord (n := 4) 3) Real.sin
-        ((-g.E / g.M) • EuclideanSpace.single 1 1)) :=
-  ⟨contDiff_ridge _ _ _ _ (by fun_prop), contDiff_ridge _ _ _ _ (by fun_prop),
-    contDiff_prodRidge _ _ _ Real.contDiff_cos, contDiff_prodRidge _ _ _ Real.contDiff_sin⟩
-
 /-- **The second derivative at any state** `x₀` (angle `δ = x₀ 0`):
 `B(u, w) = (0, (E/M)(sin δ (u₀w₂ + u₂w₀) − cos δ (u₀w₃ + u₃w₀)) + (P_e(x₀)/M) u₀w₀,
 −(E/L) cos δ u₀w₀, −(E/L) sin δ u₀w₀)`, `P_e` the exported power at `x₀` (generic laws
@@ -178,17 +150,15 @@ model. -/
           ((g.power (x₀ 0) (x₀ 2) (x₀ 3) / g.M : ℝ) : ℂ) * (u 0 * w 0),
         -((g.E / g.L * Real.cos (x₀ 0) : ℝ) : ℂ) * (u 0 * w 0),
         -((g.E / g.L * Real.sin (x₀ 0) : ℝ) : ℂ) * (u 0 * w 0)] := by
-  obtain ⟨c1, c2, c3, c4⟩ := az_contDiff_pieces g
+  obtain ⟨c1, c2, c3, c4⟩ := contDiff_field_pieces g
   have k2 : (2 : WithTop ℕ∞) ≤ 3 := by norm_num
   rw [field_eq_pieces, bilinC_add, bilinC_add, bilinC_add,
     bilinC_ridge _ _ _ _ (by fun_prop), bilinC_ridge _ _ _ _ (by fun_prop),
     bilinC_prodRidge _ _ _ Real.contDiff_cos Real.hasDerivAt_cos
       (fun t => (Real.hasDerivAt_sin t).neg),
     bilinC_prodRidge _ _ _ Real.contDiff_sin Real.hasDerivAt_sin Real.hasDerivAt_cos,
-    (iteratedDeriv_of_hasDerivAt (az_cos_chain _).1 (az_cos_chain _).2.1
-      (az_cos_chain _).2.2 _).2.1,
-    (iteratedDeriv_of_hasDerivAt (az_sin_chain _).1 (az_sin_chain _).2.1
-      (az_sin_chain _).2.2 _).2.1]
+    (iteratedDeriv_const_mul_cos _ _).1,
+    (iteratedDeriv_const_mul_sin _ _).1]
   · ext i
     fin_cases i <;> simp [toC, Network.power_eq] <;> ring
   all_goals first | exact c1.of_le k2 | exact c2.of_le k2 | exact c3.of_le k2 |
@@ -208,7 +178,7 @@ Static evidence on the model. -/
           ((g.reactive (x₀ 0) (x₀ 2) (x₀ 3) / g.M : ℝ) : ℂ) * (u 0 * w 0 * z 0),
         ((g.E / g.L * Real.sin (x₀ 0) : ℝ) : ℂ) * (u 0 * w 0 * z 0),
         -((g.E / g.L * Real.cos (x₀ 0) : ℝ) : ℂ) * (u 0 * w 0 * z 0)] := by
-  obtain ⟨c1, c2, c3, c4⟩ := az_contDiff_pieces g
+  obtain ⟨c1, c2, c3, c4⟩ := contDiff_field_pieces g
   rw [field_eq_pieces, trilinC_add, trilinC_add, trilinC_add,
     trilinC_ridge _ _ _ _ (by fun_prop), trilinC_ridge _ _ _ _ (by fun_prop),
     trilinC_prodRidge _ _ _ Real.contDiff_cos (Real.hasDerivAt_cos)
@@ -216,10 +186,8 @@ Static evidence on the model. -/
       (fun t => (Real.hasDerivAt_cos t).neg.congr_deriv (neg_neg _)),
     trilinC_prodRidge _ _ _ Real.contDiff_sin Real.hasDerivAt_sin Real.hasDerivAt_cos
       (fun t => (Real.hasDerivAt_sin t).neg),
-    (iteratedDeriv_of_hasDerivAt (az_cos_chain _).1 (az_cos_chain _).2.1
-      (az_cos_chain _).2.2 _).2.2,
-    (iteratedDeriv_of_hasDerivAt (az_sin_chain _).1 (az_sin_chain _).2.1
-      (az_sin_chain _).2.2 _).2.2]
+    (iteratedDeriv_const_mul_cos _ _).2,
+    (iteratedDeriv_const_mul_sin _ _).2]
   · ext i
     fin_cases i <;> simp [toC, Network.reactive_eq] <;> ring
   all_goals first | exact c1 | exact c2 | exact c3 | exact c4 | exact c1.add c2 |

@@ -78,16 +78,6 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 section Generic
 
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem frame0_map (E : Matrix Y Y ℝ) :
-    (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E).map (algebraMap ℝ ℂ) =
-      fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 (E.map (algebraMap ℝ ℂ)) := by
-  rw [Matrix.fromBlocks_map]
-  congr 1
-  ext i j
-  simp only [Matrix.map_apply, Matrix.neg_apply, Matrix.one_apply]
-  split_ifs <;> simp
-
 @[tmio T, powerlib_foundation] private theorem aeval_fromBlocks_diag {m n : Type*} [Fintype m]
     [Fintype n] [DecidableEq m] [DecidableEq n] (A : Matrix m m ℂ) (D : Matrix n n ℂ)
     (f : ℂ[X]) : aeval (fromBlocks A 0 0 D) f = fromBlocks (aeval A f) 0 0 (aeval D f) := by
@@ -97,20 +87,6 @@ omit [Fintype Y] [DecidableEq Y] in
     rw [aeval_monomial, aeval_monomial, aeval_monomial, ← Algebra.smul_def, ← Algebra.smul_def,
       ← Algebra.smul_def, fromBlocks_diagonal_pow, fromBlocks_smul]
     simp only [smul_zero]
-
-@[tmio T, powerlib_foundation] private theorem frame0_rootMultiplicity (E : Matrix Y Y ℝ)
-    {e : ℂ} (he : e ≠ -1) :
-    (((fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E).map
-      (algebraMap ℝ ℂ)).charpoly).rootMultiplicity e =
-        (E.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e := by
-  have hne : ¬ (-1 : Matrix (Fin 2) (Fin 2) ℂ).charpoly.IsRoot e := by
-    intro h
-    have h1 := LinearAlgebra.SpectralCount.norm_sub_le_of_isRoot_charpoly h (-1)
-    rw [neg_one_smul, sub_self, norm_zero] at h1
-    exact he (by rw [← sub_eq_zero, ← norm_le_zero_iff, sub_neg_eq_add]; simpa using h1)
-  rw [frame0_map, Matrix.charpoly_fromBlocks_zero₁₂, rootMultiplicity_mul
-    ((Matrix.charpoly_monic _).mul (Matrix.charpoly_monic _)).ne_zero,
-    rootMultiplicity_eq_zero hne, zero_add]
 
 /-- **Defective multipliers near `diag(−I₂, E)`.** Let `e ≠ −1` be an eigenvalue of the
 complexified `E` of index `q` (`minpoly`) and algebraic multiplicity `m_a`. For every `c` there are
@@ -138,7 +114,7 @@ with the annihilator `(X + 1) minpoly(E)` of `diag(−I₂, E)`). -/
   have hann : aeval (M₀.map (algebraMap ℝ ℂ)) ((X - C e) ^ q * ((X - C (-1)) * p)) = 0 := by
     have hf : (X - C e) ^ q * ((X - C (-1)) * p) = (X - C (-1)) * minpoly ℂ Ec := by
       rw [hp]; ring
-    rw [hM₀, frame0_map, hf, aeval_fromBlocks_diag, map_mul, map_mul, minpoly.aeval, mul_zero,
+    rw [hM₀, map_frame0, hf, aeval_fromBlocks_diag, map_mul, map_mul, minpoly.aeval, mul_zero,
       map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one, neg_one_smul, sub_self,
       zero_mul, fromBlocks_zero]
   have hp' : ((X - C (-1)) * p).eval e ≠ 0 := by
@@ -162,7 +138,7 @@ with the annihilator `(X + 1) minpoly(E)` of `diag(−I₂, E)`). -/
       _ < ρ₀ ^ q := hεlt
   obtain ⟨hcount, hbound⟩ := hmain _ ρ₀ hρ₀ le_rfl hsmall
   refine ⟨?_, fun μ hμ hμρ => ?_⟩
-  · rw [hcount, hM₀, frame0_rootMultiplicity E he1]
+  · rw [hcount, hM₀, rootMultiplicity_frame0 E he1]
   · calc ‖μ - e‖ ^ q ≤ Cr * ‖Φ.map (algebraMap ℝ ℂ) - M₀.map (algebraMap ℝ ℂ)‖ := hbound μ hμ hμρ
       _ ≤ Cr * (|c| * ε) := mul_le_mul_of_nonneg_left hnorm hCr
       _ = Cr * |c| * ε := by ring
@@ -172,13 +148,6 @@ end Generic
 /-! ## The block level -/
 
 section Block
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem block_sub_frame0' (P : Matrix (Fin 2) (Fin 2) ℝ)
-    (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ) (S E : Matrix Y Y ℝ) :
-    fromBlocks P Q R S - fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E =
-      fromBlocks (P + 1) Q R (S - E) := by
-  ext (i | i) (j | j) <;> simp [sub_eq_add_neg]
 
 /-- **Defective multipliers of a block monodromy.** For `Φ = [[P, Q], [R, S]]` with
 `P = −(I + εT M + ε² N) + O(ε³)`, `Q = εQ₁ + O(ε²)`, `R = εR₁ + O(ε²)`, `S = E + O(ε)` (constant
@@ -203,7 +172,7 @@ omit [Fintype Y] [DecidableEq Y] in
   filter_upwards [h, Ioo_mem_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
   intro P Q R S hP hQ hR hS
   refine hε _ ?_
-  rw [block_sub_frame0']
+  rw [block_sub_frame0]
   refine (norm_fromBlocks_le _ _ _ _).trans ?_
   have hε2 : ε ^ 2 ≤ ε := by nlinarith
   have hε3 : ε ^ 3 ≤ ε := by nlinarith
@@ -237,15 +206,6 @@ end Block
 
 section Frame
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem frame_form' (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁) (E * Φ.toBlocks₂₂) =
-      fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * Φ := by
-  conv_rhs => rw [← fromBlocks_toBlocks Φ]
-  rw [fromBlocks_multiply]
-  simp
-
 /-- The frame form is within `‖diag(−I, E)‖ ‖Φ_z − I‖` of `diag(−I, E)`, and
 `‖Φ_z(T) − I‖ ≤ L T ‖I‖ e^{LT}` for `ż = A(t) z`, `‖A‖ ≤ L`. -/
 @[tmio T, powerlib_foundation] private theorem frame_near (E : Matrix Y Y ℝ)
@@ -256,7 +216,8 @@ omit [DecidableEq Y] in
       fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ ≤
         ‖fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ *
           (L * T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ * Real.exp (L * T))) := by
-  rw [frame_form', show fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E *
+  rw [← BlockAveraging.fromBlocks_neg_one_mul,
+      show fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E *
     Periodic.monodromy A T 0 - fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E =
       fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * (Periodic.monodromy A T 0 - 1) by
     rw [Matrix.mul_sub, Matrix.mul_one]]
@@ -305,12 +266,6 @@ are `ρ₀ > 0`, `K ≥ 0` such that for all small `ε > 0` exactly `m_a` multip
 open BlockAveraging (fullN expS Psi)
 open Transform (rot)
 
-@[tmio T, powerlib_foundation] private theorem psi_period' {ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) :
-    Psi ω As (2 * Real.pi / ω) = fromBlocks (-1) 0 0 (expS As (2 * Real.pi / ω)) := by
-  have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
-  rw [BlockAveraging.Psi, h, Transform.rot_pi]
-
 /-- **Defective multipliers of the `n`-state 2:1 core.** For
 `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`, first-order shift `B`) and an
 eigenvalue `e ≠ −1` of `e^{TA_s}` of index `q`, algebraic multiplicity `m_a`: for all small `ε > 0`
@@ -334,7 +289,8 @@ exactly `m_a` multipliers lie in `B(e, ρ₀)`, each with `|μ − e|^q ≤ Kε`
       rw [Periodic.monodromy, zero_add,
         BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε continuous_const]
       simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [psi_period' hω, ← frame_form', Periodic.monodromy, zero_add]) he he1
+      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
+          Periodic.monodromy, zero_add]) he he1
 
 /-- **Defective multipliers of the `n`-state 2:1 core without shift.** `B = 0` in
 `averagingB_defective_multipliers`. -/
@@ -443,7 +399,7 @@ each with `|μ − e|^q ≤ Kε`. -/
     nlinarith [hMF t, hMG t, hMH ε hε0 hεe t, norm_nonneg (F t), norm_nonneg (G t),
       norm_nonneg (H ε t), mul_le_mul_of_nonneg_right hε2 hMG0,
       mul_le_mul_of_nonneg_right hε3' hMH0]
-  rw [hmono ε hε0 hεe, frame_form', ← hM₀]
+  rw [hmono ε hε0 hεe, ← BlockAveraging.fromBlocks_neg_one_mul, ← hM₀]
   set Φ := Periodic.monodromy (fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) T 0 with hΦ
   have hb := Averaging.norm_transition_sub_integral_le
     (A := fun t => ε • F t + ε ^ 2 • G t + ε ^ 3 • H ε t) (by fun_prop) hAb
@@ -527,7 +483,7 @@ second-order terms `ε²G + ε³H_ε` do not enter the first-order coefficient
   have hexp := frame_second_expansion hT hε₁ hF hG hH hMF0 hMG0 hMH0 hMF hMG hMH hmono
   have hM₁b : (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E *
       ∫ t in (0 : ℝ)..T, F t).toBlocks₂₂ = E * (∫ t in (0 : ℝ)..T, F t).toBlocks₂₂ := by
-    rw [← frame_form', Matrix.toBlocks_fromBlocks₂₂]
+    rw [BlockAveraging.fromBlocks_neg_one_mul, Matrix.toBlocks_fromBlocks₂₂]
   obtain ⟨ρ, K, hρ, h⟩ := simple_multiplier_of_near hr hl hlr hsimple he
     (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * ∫ t in (0 : ℝ)..T, F t)
     (C := ‖fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ *
@@ -571,7 +527,7 @@ many as the eigenvalues of `W E (∫₀ᵀ F)₂₂ V` in `B(ν, ρ')`. -/
   have hexp := frame_second_expansion hT hε₁ hF hG hH hMF0 hMG0 hMH0 hMF hMG hMH hmono
   have hM₁b : (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E *
       ∫ t in (0 : ℝ)..T, F t).toBlocks₂₂ = E * (∫ t in (0 : ℝ)..T, F t).toBlocks₂₂ := by
-    rw [← frame_form', Matrix.toBlocks_fromBlocks₂₂]
+    rw [BlockAveraging.fromBlocks_neg_one_mul, Matrix.toBlocks_fromBlocks₂₂]
   have h := semisimple_multipliers_of_near hEV hWE hWV hmult he
     (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * ∫ t in (0 : ℝ)..T, F t)
     (C := ‖fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ *

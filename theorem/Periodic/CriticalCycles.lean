@@ -57,11 +57,13 @@ systems in polar coordinates); the open item of `theorem/Periodic/AndronovWitt.l
 here").
 
 Results.
-* The fields and the orbit: `sqr`, `rotGen`, `planarField`, `unitCycle`, `planarField_apply_zero`,
-  `planarField_apply_one`, `sqr_unitCycle`, `unitCycle_periodic`, `hasDerivAt_unitCycle`,
-  `planarField_unitCycle_zero_ne`, `sqrD`, `sqrD_apply`, `hasFDerivAt_sqr`, `sqrD_planarField`.
+* The fields and the orbit (the rotation generator is `Transform.J`): `sqr`, `planarField`,
+  `unitCycle`, `planarField_apply_zero`, `planarField_apply_one`, `sqr_unitCycle`,
+  `unitCycle_periodic`, `hasDerivAt_unitCycle`, `planarField_unitCycle_zero_ne`, `sqrD`,
+  `sqrD_apply`, `hasFDerivAt_sqr`, `sqrD_planarField`.
 * The multipliers `{1, 1}`: `cubicField`, `hasFDerivAt_cubicField`,
-  `variationalMatrix_cubicField`, `rotMat`, `hasDerivAt_rotMat`, `monodromy_cubicField`.
+  `variationalMatrix_cubicField`, `hasDerivAt_rot` (the rotations `Transform.rot t` solve
+  `Ṙ = J R`), `monodromy_cubicField`.
 * Distance to the circle: `mem_range_unitCycle`, `norm_unitCycle_le`,
   `infDist_le_abs_sqr_sub_one`, `abs_sqr_sub_one_le`, `abs_sqr_sub_one_lt_of_infDist`.
 * Lyapunov functions and existence: `le_of_deriv_nonpos_of_lt`, `lyapunov_le`,
@@ -93,24 +95,21 @@ open scoped Matrix.Norms.Operator
 /-- The squared Euclidean norm `s(z) = z₀² + z₁²` of a point of the plane. -/
 def sqr (z : Fin 2 → ℝ) : ℝ := z 0 ^ 2 + z 1 ^ 2
 
-/-- The generator of the rotations of the plane, `J = [[0, −1], [1, 0]]`. -/
-def rotGen : Matrix (Fin 2) (Fin 2) ℝ := !![0, -1; 1, 0]
-
 /-- The planar field `ż = ω(s) J z + g(s) z`, `s = |z|²`: in polar coordinates
 `ṙ = g(r²) r`, `θ̇ = ω(r²)`. -/
 def planarField (ω g : ℝ → ℝ) (z : Fin 2 → ℝ) : Fin 2 → ℝ :=
-  ω (sqr z) • (rotGen *ᵥ z) + g (sqr z) • z
+  ω (sqr z) • (Transform.J *ᵥ z) + g (sqr z) • z
 
 /-- The unit circle traversed with unit speed, `t ↦ (cos t, sin t)`. -/
 def unitCycle (t : ℝ) : Fin 2 → ℝ := ![Real.cos t, Real.sin t]
 
 @[tmio T, powerlib_foundation] theorem planarField_apply_zero (ω g : ℝ → ℝ) (z : Fin 2 → ℝ) :
     planarField ω g z 0 = ω (sqr z) * -z 1 + g (sqr z) * z 0 := by
-  simp [planarField, rotGen, dotProduct, Fin.sum_univ_two]
+  simp [planarField, Transform.J, dotProduct, Fin.sum_univ_two]
 
 @[tmio T, powerlib_foundation] theorem planarField_apply_one (ω g : ℝ → ℝ) (z : Fin 2 → ℝ) :
     planarField ω g z 1 = ω (sqr z) * z 0 + g (sqr z) * z 1 := by
-  simp [planarField, rotGen, dotProduct, Fin.sum_univ_two]
+  simp [planarField, Transform.J, dotProduct, Fin.sum_univ_two]
 
 @[tmio T, powerlib_foundation] theorem sqr_unitCycle (t : ℝ) : sqr (unitCycle t) = 1 := by
   simp [sqr, unitCycle, Real.cos_sq_add_sin_sq]
@@ -172,8 +171,8 @@ def cubicField (c : ℝ) : (Fin 2 → ℝ) → Fin 2 → ℝ :=
 /-- **On the unit circle the cubic fields have the derivative `J`.** -/
 @[tmio T, powerlib_foundation] theorem hasFDerivAt_cubicField (c : ℝ) {z : Fin 2 → ℝ}
     (hz : sqr z = 1) :
-    HasFDerivAt (cubicField c) (Matrix.toLin' rotGen).toContinuousLinearMap z := by
-  set L := (Matrix.toLin' rotGen).toContinuousLinearMap with hL
+    HasFDerivAt (cubicField c) (Matrix.toLin' Transform.J).toContinuousLinearMap z := by
+  set L := (Matrix.toLin' Transform.J).toContinuousLinearMap with hL
   have hfun : cubicField c = fun y => L y + (c * (sqr y - 1) ^ 3) • y := by
     funext y
     simp [cubicField, planarField, hL]
@@ -186,39 +185,39 @@ def cubicField (c : ℝ) : (Fin 2 → ℝ) → Fin 2 → ℝ :=
 
 /-- The variational matrix of a cubic field along the unit circle is the constant `J`. -/
 @[tmio T, powerlib_foundation] theorem variationalMatrix_cubicField (c t : ℝ) :
-    variationalMatrix (cubicField c) unitCycle t = rotGen := by
+    variationalMatrix (cubicField c) unitCycle t = Transform.J := by
   rw [variationalMatrix, (hasFDerivAt_cubicField c (sqr_unitCycle t)).fderiv]
-  exact LinearMap.toMatrix'_toLin' rotGen
+  exact LinearMap.toMatrix'_toLin' Transform.J
 
-/-- The rotation matrices `R(t) = [[cos t, −sin t], [sin t, cos t]]`. -/
-def rotMat (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![Real.cos t, -Real.sin t; Real.sin t, Real.cos t]
-
-@[tmio T, powerlib_foundation] theorem hasDerivAt_rotMat (t : ℝ) :
-    HasDerivAt rotMat (rotGen * rotMat t) t := by
+/-- The rotation matrices `Transform.rot t` solve `Ṙ = J R`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_rot (t : ℝ) :
+    HasDerivAt Transform.rot (Transform.J * Transform.rot t) t := by
   refine hasDerivAt_pi.2 fun i => hasDerivAt_pi.2 fun j => ?_
   fin_cases i <;> fin_cases j
-  · simpa [rotMat, rotGen, Matrix.mul_apply, Fin.sum_univ_two] using Real.hasDerivAt_cos t
+  · simpa [Transform.rot, Transform.J, Matrix.mul_apply, Fin.sum_univ_two] using
+      Real.hasDerivAt_cos t
   · have h : HasDerivAt (fun x => -Real.sin x) (-Real.cos t) t := (Real.hasDerivAt_sin t).neg
-    simp [rotMat, rotGen, Matrix.mul_apply, Fin.sum_univ_two]
+    simp [Transform.rot, Transform.J, Matrix.mul_apply, Fin.sum_univ_two]
     exact h
-  · simpa [rotMat, rotGen, Matrix.mul_apply, Fin.sum_univ_two] using Real.hasDerivAt_sin t
-  · simpa [rotMat, rotGen, Matrix.mul_apply, Fin.sum_univ_two] using Real.hasDerivAt_cos t
+  · simpa [Transform.rot, Transform.J, Matrix.mul_apply, Fin.sum_univ_two] using
+      Real.hasDerivAt_sin t
+  · simpa [Transform.rot, Transform.J, Matrix.mul_apply, Fin.sum_univ_two] using
+      Real.hasDerivAt_cos t
 
 /-- **The multipliers `{1, 1}`.** The monodromy of the unit circle as a `2π`-periodic orbit of
 every cubic field `ż = J z + c (|z|² − 1)³ z` is the identity. -/
 @[tmio T, powerlib_foundation] theorem monodromy_cubicField (c : ℝ) :
     monodromy (variationalMatrix (cubicField c) unitCycle) (2 * Real.pi) 0 = 1 := by
-  have hA : variationalMatrix (cubicField c) unitCycle = fun _ => rotGen :=
+  have hA : variationalMatrix (cubicField c) unitCycle = fun _ => Transform.J :=
     funext fun t => variationalMatrix_cubicField c t
   rw [hA, monodromy, zero_add]
-  have hY : IsIntegralCurveOn rotMat (matField fun _ => rotGen) (Ici 0) :=
-    fun t _ => (hasDerivAt_rotMat t).hasDerivWithinAt
-  have h := transition_unique continuous_const (M := ‖rotGen‖) (fun _ => le_rfl) hY
+  have hY : IsIntegralCurveOn Transform.rot (matField fun _ => Transform.J) (Ici 0) :=
+    fun t _ => (hasDerivAt_rot t).hasDerivWithinAt
+  have h := transition_unique continuous_const (M := ‖Transform.J‖) (fun _ => le_rfl) hY
     (2 * Real.pi) (by positivity)
-  have h0 : rotMat 0 = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [rotMat]
-  have h2 : rotMat (2 * Real.pi) = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [rotMat]
+  have h0 : Transform.rot 0 = 1 := Transform.rot_zero
+  have h2 : Transform.rot (2 * Real.pi) = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Transform.rot]
   rw [h0, h2, mul_one] at h
   exact h.symm
 
@@ -412,9 +411,9 @@ solution of `F` on `[0, ∞)` (the solution of the globally Lipschitz localized 
 
 @[tmio T, powerlib_foundation] theorem contDiff_planarField {ω g : ℝ → ℝ} (hω : ContDiff ℝ 1 ω)
     (hg : ContDiff ℝ 1 g) : ContDiff ℝ 1 (planarField ω g) := by
-  have hrot : ContDiff ℝ 1 fun z : Fin 2 → ℝ => rotGen *ᵥ z := by
-    have : (fun z : Fin 2 → ℝ => rotGen *ᵥ z) =
-        ⇑(Matrix.toLin' rotGen).toContinuousLinearMap := by funext z; rfl
+  have hrot : ContDiff ℝ 1 fun z : Fin 2 → ℝ => Transform.J *ᵥ z := by
+    have : (fun z : Fin 2 → ℝ => Transform.J *ᵥ z) =
+        ⇑(Matrix.toLin' Transform.J).toContinuousLinearMap := by funext z; rfl
     rw [this]; exact ContinuousLinearMap.contDiff _
   exact ((hω.comp contDiff_sqr).smul hrot).add ((hg.comp contDiff_sqr).smul contDiff_id)
 

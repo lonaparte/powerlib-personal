@@ -269,16 +269,12 @@ for the pair (`rotC θ (angleZeroQ a d κ σ w ω)`, `rotC θ (angleZeroP a d κ
 
 /-! ## The transversality coefficient at every Hopf boundary point -/
 
-@[tmio M, powerlib_domain] private theorem model_coeff3_pos' {m : Model}
-    (hp : Meets m .physical) : 0 < m.g.coeff3 := by
-  exact model_coeff3_pos hp
-
 /-- The frequency relation `a₃ ω² = a₁` in the atoms. -/
 @[tmio M, powerlib_domain] private theorem freq_atoms {m : Model} {ω : ℝ}
     (hp : Meets m .physical) (hω2 : ω ^ 2 = m.g.coeff1 m.Q / m.g.coeff3) :
     (2 * (m.g.R / m.g.L) + m.g.D / m.g.M) * ω ^ 2 =
       m.g.D / m.g.M * ((m.g.R / m.g.L) ^ 2 + m.g.ω0 ^ 2) - 2 * (m.g.R / m.g.L) * (m.Q / m.g.M) := by
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   obtain ⟨e3, -, e1, -⟩ := m.coeff_atoms hp.1.L.ne'
   have h3' := h3.ne'
   rw [hω2, ← e1, ← e3]
@@ -314,7 +310,7 @@ model. -/
         (m.g.M * (m.g.coeff1 m.Q * m.g.coeff3 ^ 3 +
           (m.g.coeff2 m.Q * m.g.coeff3 - 2 * m.g.coeff1 m.Q) ^ 2))) := by
   have hf := freq_atoms hp hω2
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   rw [model_paramTrace hp hω]
   obtain ⟨hN, hM, hD⟩ := hp
   have hR : 0 ≤ m.g.R := hN.R
@@ -360,7 +356,7 @@ physical boundary model; `τ = 0` exactly on `𝔗 = 0`. Static evidence on the 
           (critι (m.critQ ω))))) =
       -SignType.sign (transForm (m.g.D / m.g.M) (m.g.R / m.g.L) m.g.ω0 (m.Q / m.g.M)) := by
   have hR := Model.R_pos_of_boundary hp hH
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   have hM := hp.2.1
   have hL := hp.1.L
   have hden : 0 < m.g.coeff1 m.Q * m.g.coeff3 ^ 3 +
@@ -717,7 +713,7 @@ the model. -/
         (m.g.coeff1 m.Q * m.g.coeff3 ^ 3 +
           (m.g.coeff2 m.Q * m.g.coeff3 - 2 * m.g.coeff1 m.Q) ^ 2) := by
   have hf := freq_atoms hp hω2
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   have h1 := (Model.freq_relations_of_boundary hp hH hω2).1
   rw [Model.paramTrace_inertJac hp hω]
   obtain ⟨hN, hM, hD⟩ := hp
@@ -768,7 +764,7 @@ and pair of a physical boundary model, `sign τ_M = sign 𝔍(D/M, R/L, ω₀, Q
           (critι (m.critQ ω))))) =
       SignType.sign (inertForm (m.g.D / m.g.M) (m.g.R / m.g.L) m.g.ω0 (m.Q / m.g.M)) := by
   have hR := Model.R_pos_of_boundary hp hH
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   have hM := hp.2.1
   have hD := hp.2.2
   have hL := hp.1.L
@@ -858,7 +854,7 @@ laws): the critical pair, the factorized characteristic polynomial, `τ ≠ 0`, 
           (m.critQ √(m.g.coeff1 m.Q / m.g.coeff3)) (m.critP √(m.g.coeff1 m.Q / m.g.coeff3))) =
         -SignType.sign (μ * s * bautinFormAngle (m.g.D / m.g.M) (m.g.R / m.g.L) m.g.ω0 (m.Q / m.g.M)
       m.angleShift) := by
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   set ω := √(m.g.coeff1 m.Q / m.g.coeff3) with hωdef
   have hω : 0 < ω := Real.sqrt_pos.mpr (div_pos h1 h3)
   have hω2 : ω ^ 2 = m.g.coeff1 m.Q / m.g.coeff3 := Real.sq_sqrt (div_pos h1 h3).le
@@ -917,7 +913,7 @@ with `μ s 𝔅_δ > 0` there is a nonconstant periodic orbit with
         ∀ t, c * |μ| / 8 ≤ ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ∧
           ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ≤ 8 * (c * |μ|) := by
   obtain ⟨r, hcp, hchar', hr, hτ0, hℓ0, hsgn⟩ := m.hopfData_of_family hp hb hH h1 h0 hB hFm hs0 hs
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   set ω := √(m.g.coeff1 m.Q / m.g.coeff3) with hωdef
   have hω : 0 < ω := Real.sqrt_pos.mpr (div_pos h1 h3)
   set τ := Dynamics.PlanarHopf.paramTrace ((critπ (m.critP ω)).comp
@@ -963,7 +959,7 @@ family. -/
         (∀ t, z (t + T) = z t) ∧ (∃ t, z t ≠ z 0) ∧
         ∀ t, c * |μ| / 8 ≤ ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ∧
           ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ≤ 8 * (c * |μ|) := by
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   have hs := Model.sign_paramTrace_crit hp hH (Real.sqrt_pos.mpr (div_pos h1 h3))
     (Real.sq_sqrt (div_pos h1 h3).le)
   rw [← Left.sign_neg] at hs
@@ -996,7 +992,7 @@ Private evidence. -/
         (∀ t, z (t + T) = z t) ∧ (∃ t, z t ≠ z 0) ∧
         ∀ t, c * |μ| / 8 ≤ ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ∧
           ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ≤ 8 * (c * |μ|) := by
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   exact m.exists_hopfCycle_of_family hp hb hH h1 h0 hB
     (fun _ => m.contDiff_augField_inertFamily) (m.inertFamily_origin hp hb)
     m.inertFamily_zero_param m.hasDerivAt_fderiv_inertFamily hJ
@@ -1073,7 +1069,7 @@ nonconstant periodic orbit of `F(·, μ)`, `|μ| < δ`, in the ball of radius `�
         ∀ t, (1 - η) * (c * |μ|) ≤ ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ∧
           ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ≤ (1 + η) * (c * |μ|) := by
   obtain ⟨r, hcp, hchar', hr, hτ0, hℓ0, hsgn⟩ := m.hopfData_of_family hp hb hH h1 h0 hB hFm hs0 hs
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   set ω := √(m.g.coeff1 m.Q / m.g.coeff3) with hωdef
   have hω : 0 < ω := Real.sqrt_pos.mpr (div_pos h1 h3)
   obtain ⟨δ, hδ, hamp⟩ := Dynamics.HopfCycle.periodic_amplitude (hF 1)
@@ -1110,7 +1106,7 @@ amplitude `(1 ± η) c|μ|`. Private evidence. -/
       m.angleShift < 0 ∧
         ∀ t, (1 - η) * (c * |μ|) ≤ ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ∧
           ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ≤ (1 + η) * (c * |μ|) := by
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   have hs := Model.sign_paramTrace_crit hp hH (Real.sqrt_pos.mpr (div_pos h1 h3))
     (Real.sq_sqrt (div_pos h1 h3).le)
   rw [← Left.sign_neg] at hs
@@ -1145,7 +1141,7 @@ amplitude `(1 ± η) c|μ|`. Private evidence. -/
       m.angleShift ∧
         ∀ t, (1 - η) * (c * |μ|) ≤ ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ∧
           ‖critπ (m.critP √(m.g.coeff1 m.Q / m.g.coeff3)) (z t)‖ ^ 2 ≤ (1 + η) * (c * |μ|) := by
-  have h3 := model_coeff3_pos' hp
+  have h3 := model_coeff3_pos hp
   exact m.periodic_amplitude_of_family hp hb hH h1 h0 hB
     (fun _ => m.contDiff_augField_inertFamily) (m.inertFamily_origin hp hb)
     m.inertFamily_zero_param m.hasDerivAt_fderiv_inertFamily hJ

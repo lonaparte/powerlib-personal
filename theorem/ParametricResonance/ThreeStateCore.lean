@@ -30,8 +30,8 @@ adiabatic elimination of the stable mode. With the closed form of the two-state 
 an explicit inequality in the entries of the core (`three_state_boundary`).
 
 Scope.
-* Generic: real `2 × 2` matrices, the rotation `R(θ)` and Transform.J turn `J` of
-  `NormalForm`; integrals over one pump period `T = 2π/ω`, `ω > 0`; the block identity for the
+* Generic: real `2 × 2` matrices, the rotation `R(θ)` (`Transform.rot`) and the quarter turn `J`
+  (`Transform.J`); integrals over one pump period `T = 2π/ω`, `ω > 0`; the block identity for the
   second Picard term on `Fin 2 ⊕ Y`.
 * Core: `BlockAveraging.fullN s d ω [a] (coreA A₁₁ c) (coreB β γ b) 0 ε` — pump only on the critical
   block (`A₁₂ = A₂₁ = 0`), constant coupling `β`, `γ`, no first-order shift of the pair
@@ -61,7 +61,9 @@ Results.
   `integral_exp_neg_rot`, `integral_rot_conj` — the rotating-frame integrals.
 * `blk12`, `blk21`, `secondTerm_toBlocks₁₁` — the critical block of the second Picard term.
 * `coreA`, `coreB`, `expS_fin_one`, `modN_coreA`, `FzB_core₁₁`, `FzB_core₁₂`, `FzB_core₂₁` — the
-  core and its standard form; `mulRightL`, `mulLeftL`.
+  core and its standard form; `mulRightL`, `mulLeftL`,
+  `integral_mul_const_matrix`, `integral_const_matrix_mul` (matrix factors out of interval
+  integrals).
 * `effSecond_core` — `N_eff = N₂(stdForm) − T P(βγ) (aI − (ω/2)J)⁻¹`.
 * `coreMixed`, `mixedDet_effSecond_core`, `three_state_boundary` — the boundary verdict by the sign
   of `coreMixed`.
@@ -370,12 +372,14 @@ def mulLeftL {m n p : Type*} [Fintype m] [Fintype n] [Fintype p] (B : Matrix m n
       map_add' := fun X Y => Matrix.mul_add B X Y
       map_smul' := fun c X => Matrix.mul_smul B c X }
 
-@[tmio T, powerlib_foundation] private theorem integral_mul_right' {m n p : Type*} [Fintype m]
+/-- `∫ₐᵇ f(t) B dt = (∫ₐᵇ f) B` for a continuous matrix function `f`. -/
+@[tmio T, powerlib_foundation] theorem integral_mul_const_matrix {m n p : Type*} [Fintype m]
     [Fintype n] [Fintype p] {f : ℝ → Matrix m n ℝ} (hf : Continuous f) (B : Matrix n p ℝ)
     (a b : ℝ) : ∫ t in a..b, f t * B = (∫ t in a..b, f t) * B :=
   (mulRightL B).intervalIntegral_comp_comm (hf.intervalIntegrable a b)
 
-@[tmio T, powerlib_foundation] private theorem integral_mul_left' {m n p : Type*} [Fintype m]
+/-- `∫ₐᵇ B f(t) dt = B ∫ₐᵇ f` for a continuous matrix function `f`. -/
+@[tmio T, powerlib_foundation] theorem integral_const_matrix_mul {m n p : Type*} [Fintype m]
     [Fintype n] [Fintype p] {f : ℝ → Matrix n p ℝ} (hf : Continuous f) (B : Matrix m n ℝ)
     (a b : ℝ) : ∫ t in a..b, B * f t = B * ∫ t in a..b, f t :=
   (mulLeftL B).intervalIntegral_comp_comm (hf.intervalIntegrable a b)
@@ -440,14 +444,14 @@ stable mode enters only through the rotating resolvent `L`, not through `e^{Ta}`
       Real.exp (t * a) • rot (-(ω * t / 2)) * β) (fun t _ => ?_)).trans ?_)
     · show (G t).toBlocks₁₂ = _
       exact hG12 t
-    rw [integral_mul_right' hc1, hTdef, integral_exp_rot_neg hω]
+    rw [integral_mul_const_matrix hc1, hTdef, integral_exp_rot_neg hω]
   have hI21 : (∫ t in (0 : ℝ)..T, G t).toBlocks₂₁ = γ * ((1 + e⁻¹) • L) := by
     have h := (blk21 (Y := Fin 1)).intervalIntegral_comp_comm (hGc.intervalIntegrable (μ := MeasureTheory.volume) 0 T)
     refine h.symm.trans ((intervalIntegral.integral_congr (g := fun t =>
       γ * (Real.exp (-(t * a)) • rot (ω * t / 2))) (fun t _ => ?_)).trans ?_)
     · show (G t).toBlocks₂₁ = _
       exact hG21 t
-    rw [integral_mul_left' hc2, integral_exp_neg_rot ω a T hne, hrotpi]
+    rw [integral_const_matrix_mul hc2, integral_exp_neg_rot ω a T hne, hrotpi]
     congr 1
     rw [smul_neg, sub_neg_eq_add, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, Matrix.one_mul,
       add_smul, one_smul, Real.exp_neg, ← he]
@@ -456,7 +460,7 @@ stable mode enters only through the rotating resolvent `L`, not through `e^{Ta}`
       γ * ((1 - Real.exp (-(r * a)) • rot (ω * r / 2)) * L) := fun r => by
     rw [intervalIntegral.integral_congr (g := fun u =>
       γ * (Real.exp (-(u * a)) • rot (ω * u / 2))) (fun u _ => hG21 u),
-      integral_mul_left' hc2, integral_exp_neg_rot ω a r hne]
+      integral_const_matrix_mul hc2, integral_exp_neg_rot ω a r hne]
   have hexc : ∀ r, (G r).toBlocks₁₂ * ∫ u in (0 : ℝ)..r, (G u).toBlocks₂₁ =
       Real.exp (r * a) • rot (-(ω * r / 2)) * (β * γ * L) -
         rot (-(ω * r / 2)) * (β * γ) * rot (ω * r / 2) * L := fun r => by
@@ -473,8 +477,8 @@ stable mode enters only through the rotating resolvent `L`, not through `e^{Ta}`
       (-(1 + e) • L) * (β * γ * L) - (T • projJ (β * γ)) * L := by
     simp_rw [hexc]
     rw [intervalIntegral.integral_sub (hcE.intervalIntegrable 0 T) (hcR.intervalIntegrable 0 T),
-      integral_mul_right' hc1, hTdef, integral_exp_rot_neg hω,
-      integral_mul_right' (by unfold rot; fun_prop) L, integral_rot_conj hω]
+      integral_mul_const_matrix hc1, hTdef, integral_exp_rot_neg hω,
+      integral_mul_const_matrix (by unfold rot; fun_prop) L, integral_rot_conj hω]
   have hsec11 := secondTerm_toBlocks₁₁ hGc T
   simp_rw [hG11] at hsec11
   -- the stable block

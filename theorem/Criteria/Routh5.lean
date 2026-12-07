@@ -314,21 +314,6 @@ the Hurwitz determinants are positive. -/
 
 /-! ### Instability -/
 
-/-- A monic real quadratic whose roots have nonpositive real part has nonnegative coefficients
-(the quadratic witnesses `exists_quadratic_root_re_pos_of_linear_neg`,
-`exists_quadratic_root_pos_of_const_neg`). -/
-@[tmio T, powerlib_foundation] private theorem quadratic_coeffs_nonneg {a1 a0 : ℝ}
-    (H : ∀ s : ℂ, s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0 → s.re ≤ 0) : 0 ≤ a1 ∧ 0 ≤ a0 := by
-  constructor
-  · by_contra h
-    obtain ⟨s, hs, hre⟩ := exists_quadratic_root_re_pos_of_linear_neg (a0 := a0) (not_le.mp h)
-    exact absurd (H s hs) (not_le.mpr hre)
-  · by_contra h
-    obtain ⟨r, hr, hroot⟩ := exists_quadratic_root_pos_of_const_neg (a1 := a1) (not_le.mp h)
-    have := H r (quadratic_real_root_complex hroot)
-    rw [Complex.ofReal_re] at this
-    linarith
-
 /-- Closed half plane: if every root of the monic real quintic has nonpositive real part, every
 coefficient and the Hurwitz determinants `Δ₂`, `Δ₃`, `Δ₄` are nonnegative. -/
 @[tmio T, powerlib_foundation] theorem quintic_coeffs_nonneg_of_roots_re_nonpos
@@ -342,9 +327,9 @@ coefficient and the Hurwitz determinants `Δ₂`, `Δ₃`, `Δ₄` are nonnegati
   have hr : 0 ≤ r := by
     have := H (-(r : ℂ)) (by rw [hmul]; ring)
     simpa using this
-  obtain ⟨hb, hc⟩ := quadratic_coeffs_nonneg (a1 := b) (a0 := c)
+  obtain ⟨hb, hc⟩ := quadratic_coeffs_nonneg_of_roots_re_nonpos (a1 := b) (a0 := c)
     fun z hz => H z (by rw [hmul, hz, zero_mul, mul_zero])
-  obtain ⟨hp, hq⟩ := quadratic_coeffs_nonneg (a1 := p) (a0 := q)
+  obtain ⟨hp, hq⟩ := quadratic_coeffs_nonneg_of_roots_re_nonpos (a1 := p) (a0 := q)
     fun z hz => H z (by rw [hmul, hz, mul_zero, mul_zero])
   obtain ⟨d2, d3⟩ := quinticHurwitzDet23_eq_factors h4 h3 h2 h1 h0
   have d4 := quinticHurwitzDet4_eq_factors h4 h3 h2 h1 h0

@@ -59,6 +59,8 @@ eigenvalue `Semisimple.simple_eigenvalue_first_order`, `Semisimple.semisimple_fi
 `ForcedOrbit.smooth_estimates`.
 
 Results.
+* `map_frame0`, `rootMultiplicity_frame0`, `block_sub_frame0` — the frame `diag(−I, E)`:
+  complexification, root multiplicities away from `−1`, block difference.
 * `rootsIn_frame0`, `multiplier_count_of_near`, `simple_multiplier_of_near`,
   `semisimple_multipliers_of_near`, `norm_fromBlocks_le`.
 * `block_multiplier_count`, `block_simple_multiplier`, `block_semisimple_multipliers`.
@@ -88,7 +90,8 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 section Generic
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem map_frame0 (E : Matrix Y Y ℝ) :
+/-- The complexification of `diag(−I, E)` is `diag(−I, E_ℂ)`. -/
+@[tmio T, powerlib_foundation] theorem map_frame0 (E : Matrix Y Y ℝ) :
     (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E).map (algebraMap ℝ ℂ) =
       fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 (E.map (algebraMap ℝ ℂ)) := by
   rw [Matrix.fromBlocks_map]
@@ -161,7 +164,9 @@ circle, `SpectralCount.exists_resolvent_bound`). -/
         · linarith [abs_nonneg c]
     _ < 1 := by nlinarith
 
-@[tmio T, powerlib_foundation] private theorem rootMultiplicity_frame0 (E : Matrix Y Y ℝ)
+/-- Away from `−1`, the root multiplicities of the characteristic polynomial of `diag(−I, E)` are
+those of `E`. -/
+@[tmio T, powerlib_foundation] theorem rootMultiplicity_frame0 (E : Matrix Y Y ℝ)
     {e : ℂ} (he : e ≠ -1) :
     (((fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E).map
       (algebraMap ℝ ℂ)).charpoly).rootMultiplicity e =
@@ -319,7 +324,8 @@ end Generic
 section Block
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem block_sub_frame0 (P : Matrix (Fin 2) (Fin 2) ℝ)
+/-- `[[P, Q], [R, S]] − diag(−I, E) = [[P + I, Q], [R, S − E]]`. -/
+@[tmio T, powerlib_foundation] theorem block_sub_frame0 (P : Matrix (Fin 2) (Fin 2) ℝ)
     (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ) (S E : Matrix Y Y ℝ) :
     fromBlocks P Q R S - fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E =
       fromBlocks (P + 1) Q R (S - E) := by
@@ -462,21 +468,13 @@ end Block
 
 section Frame
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem frame_form (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁) (E * Φ.toBlocks₂₂) =
-      fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * Φ := by
-  conv_rhs => rw [← fromBlocks_toBlocks Φ]
-  rw [fromBlocks_multiply]
-  simp
-
 @[tmio T, powerlib_foundation] private theorem frame_near_one (E : Matrix Y Y ℝ)
     {Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} :
     ‖fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁) (E * Φ.toBlocks₂₂) -
       fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ ≤
         ‖fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ * ‖Φ - 1‖ := by
-  rw [frame_form, show fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * Φ -
+  rw [← BlockAveraging.fromBlocks_neg_one_mul,
+      show fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * Φ -
     fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E =
       fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E * (Φ - 1) by
     rw [Matrix.mul_sub, Matrix.mul_one]]
@@ -559,7 +557,7 @@ exactly one multiplier lies in `B(e, ρ)`, within `Kε²` of `e + ε l E (∫₀
   set M₀ := fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E with hM₀
   set M₁ := M₀ * ∫ t in (0 : ℝ)..T, F t with hM₁
   have hM₁b : M₁.toBlocks₂₂ = E * (∫ t in (0 : ℝ)..T, F t).toBlocks₂₂ := by
-    rw [hM₁, hM₀, ← frame_form, Matrix.toBlocks_fromBlocks₂₂]
+    rw [hM₁, hM₀, BlockAveraging.fromBlocks_neg_one_mul, Matrix.toBlocks_fromBlocks₂₂]
   set c := ‖M₀‖ * (MF * T * (MF * T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ *
     Real.exp (MF * T)))) with hc
   have hc0 : 0 ≤ c := by positivity
@@ -568,7 +566,7 @@ exactly one multiplier lies in `B(e, ρ)`, within `Kε²` of `e + ε l E (∫₀
   filter_upwards [h, Ioo_mem_nhdsGT one_pos] with ε hε ⟨hε0, hε1⟩
   rw [← hM₁b]
   refine hε _ ?_
-  rw [hmono ε hε0 hε1.le, frame_form, ← hM₀]
+  rw [hmono ε hε0 hε1.le, ← BlockAveraging.fromBlocks_neg_one_mul, ← hM₀]
   set Φ := Periodic.monodromy (fun t => ε • F t) T 0 with hΦ
   have e1 : M₀ * Φ - M₀ - ε • M₁ = M₀ * (Φ - 1 - ∫ t in (0 : ℝ)..T, ε • F t) := by
     rw [intervalIntegral.integral_smul, hM₁, Matrix.mul_sub, Matrix.mul_sub, Matrix.mul_one,
@@ -593,14 +591,6 @@ open TwoToOne (left right)
 open Transform (rot)
 open BlockAveraging (fullN Fzc expS Psi)
 
-@[tmio T, powerlib_foundation] private theorem psi_period {ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) :
-    Psi ω As (2 * Real.pi / ω) = fromBlocks (-1) 0 0 (expS As (2 * Real.pi / ω)) := by
-  have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
-  rw [BlockAveraging.Psi, h]
-  congr 1
-  simp [Transform.rot_eq_cos_add_sin_J]
-
 open Classical in
 /-- **Every multiplier of the `n`-state core with a first-order shift is counted.** For
 `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`; no boundary or stability
@@ -624,7 +614,8 @@ condition) and every disc `B(a, ρ)` whose boundary avoids `−1` and `σ(e^{TA_
       rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
           continuous_const]
       simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [psi_period hω, ← frame_form, Periodic.monodromy, zero_add]) hρ hE h1
+      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
+          Periodic.monodromy, zero_add]) hρ hE h1
 
 open Classical in
 /-- **Every multiplier of the `n`-state 2:1 core is counted**: `averagingB_multiplier_count` for
@@ -943,19 +934,6 @@ open ForcedOrbit (jacX matX smDx smB smN smJ smDu smA1 harm smooth_estimates smo
 open ForcedOrbitSecond (orbitMixed smK smH2 smB2 smooth_h2_bound smooth_B2_bound smooth_jac_lip
   continuous_smH2 continuous_smB2 smH2_periodic)
 
-omit [DecidableEq X] in
-/-- The first-order displacement `k(t) = (Re{z e^{jωt}}, V̂ cos ωt)` is bounded. -/
-@[tmio T, powerlib_foundation] private theorem exists_bound_smK₃ (z : X → ℂ) (Vh : ℝ) {ω : ℝ}
-    (hω : 0 < ω) : ∃ B, 0 ≤ B ∧ ∀ t, ‖smK z Vh ω t‖ ≤ B := by
-  obtain ⟨Bh, hBh⟩ := Periodic.exists_bound_of_periodic (ForcedOrbit.continuous_harm z ω)
-    (ForcedOrbit.harm_periodic z hω.ne') (by positivity : (0 : ℝ) < 2 * Real.pi / ω)
-  refine ⟨max (max Bh |Vh|) 0, le_max_right _ _, fun t => ?_⟩
-  rw [smK, Prod.norm_def, Real.norm_eq_abs]
-  refine max_le ((hBh t).trans ((le_max_left _ _).trans (le_max_left _ _))) ?_
-  rw [abs_mul]
-  exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)).trans
-    ((le_max_right _ _).trans (le_max_left _ _))
-
 
 set_option maxHeartbeats 8000000 in
 open Classical in
@@ -1001,7 +979,7 @@ eigenvalues of `e^{TA_s}` there plus two multipliers if `−1 ∈ B(a, ρ)`, wit
   obtain ⟨r1, L1, hr1, hL1, hN2b⟩ := smooth_h2_bound hF3 hF0 Vh ω A0' z
   obtain ⟨r2, L2, hr2, hL2, hJ2b⟩ := smooth_B2_bound hF Vh ω A0' z
   obtain ⟨r3, L3, hr3, hL3, hJLb⟩ := smooth_jac_lip hF3 Vh ω A0'
-  obtain ⟨Bk, hBk0, hBk⟩ := exists_bound_smK₃ z Vh hω
+  obtain ⟨Bk, hBk0, hBk⟩ := ForcedOrbitSecond.exists_bound_smK z Vh hω
   set a := |Vh| with ha
   have ha0 : 0 ≤ a := abs_nonneg _
   set ρ' := min ρ (r3 / 3) with hρ'

@@ -111,44 +111,6 @@ then `V(e + hJe) ≤ (1 − (q₁/(2p₂))h) V(e)`. -/
   rw [e4]
   linarith
 
-/-- The arithmetic of a perturbed contraction step. -/
-@[tmio T, powerlib_foundation] private theorem contraction_arith {Ve Vu Vp Vup nE c₁ h κ σ p₁
-    p₂ : ℝ} (hc₁ : 0 < c₁) (hh : 0 < h) (hc₁h : c₁ * h ≤ 2⁻¹) (hp₁ : 0 < p₁) (hp₂ : 0 < p₂)
-    (hVe : 0 ≤ Ve) (hVp0 : 0 ≤ Vp) (hnE0 : 0 ≤ nE) (hnE : p₁ * nE ≤ Ve)
-    (hVu : Vu ≤ (1 - c₁ * h) * Ve)
-    (hup : Vup ≤ (1 + c₁ * h / 2) * Vu + (1 + 1 / (c₁ * h / 2)) * Vp)
-    (hVp : Vp ≤ 2 * p₂ * (h ^ 2 * κ ^ 2 * nE + σ ^ 2)) (hκ2 : κ ^ 2 ≤ c₁ ^ 2 * p₁ / (24 * p₂)) :
-    Vup ≤ (1 - c₁ / 4 * h) * Ve + 6 * p₂ / c₁ * σ ^ 2 / h := by
-  have hch : 0 < c₁ * h := mul_pos hc₁ hh
-  have hθinv : 1 + 1 / (c₁ * h / 2) ≤ 3 / (c₁ * h) := by
-    rw [div_div_eq_mul_div, one_mul, show 3 / (c₁ * h) = 1 / (c₁ * h) + 2 / (c₁ * h) by ring]
-    have : 1 ≤ 1 / (c₁ * h) := by rw [le_div_iff₀ hch]; linarith
-    linarith
-  have hB : (1 + c₁ * h / 2) * Vu ≤ (1 - c₁ * h / 2) * Ve := by
-    have h1 : (1 + c₁ * h / 2) * Vu ≤ (1 + c₁ * h / 2) * ((1 - c₁ * h) * Ve) :=
-      mul_le_mul_of_nonneg_left hVu (by positivity)
-    have h2 : (1 + c₁ * h / 2) * (1 - c₁ * h) ≤ 1 - c₁ * h / 2 := by nlinarith
-    calc (1 + c₁ * h / 2) * Vu ≤ (1 + c₁ * h / 2) * (1 - c₁ * h) * Ve := by linarith
-      _ ≤ (1 - c₁ * h / 2) * Ve := mul_le_mul_of_nonneg_right h2 hVe
-  have hC1 : (1 + 1 / (c₁ * h / 2)) * Vp ≤ 3 / (c₁ * h) * (2 * p₂ * (h ^ 2 * κ ^ 2 * nE + σ ^ 2)) :=
-    mul_le_mul hθinv hVp hVp0 (by positivity)
-  have hC2 : 3 / (c₁ * h) * (2 * p₂ * (h ^ 2 * κ ^ 2 * nE + σ ^ 2)) =
-      h * nE * (6 * p₂ * κ ^ 2 / c₁) + 6 * p₂ / c₁ * σ ^ 2 / h := by
-    field_simp; ring
-  have hk : 6 * p₂ * κ ^ 2 / c₁ ≤ c₁ * p₁ / 4 := by
-    rw [div_le_iff₀ hc₁]
-    calc 6 * p₂ * κ ^ 2 ≤ 6 * p₂ * (c₁ ^ 2 * p₁ / (24 * p₂)) :=
-          mul_le_mul_of_nonneg_left hκ2 (by positivity)
-      _ = c₁ * p₁ / 4 * c₁ := by field_simp; ring
-  have hC3 : h * nE * (6 * p₂ * κ ^ 2 / c₁) ≤ c₁ * h / 4 * Ve := by
-    calc h * nE * (6 * p₂ * κ ^ 2 / c₁) ≤ h * nE * (c₁ * p₁ / 4) :=
-          mul_le_mul_of_nonneg_left hk (by positivity)
-      _ = c₁ * h / 4 * (p₁ * nE) := by ring
-      _ ≤ c₁ * h / 4 * Ve := mul_le_mul_of_nonneg_left hnE (by positivity)
-  have : (1 - c₁ / 4 * h) * Ve = (1 - c₁ * h / 2) * Ve + c₁ * h / 4 * Ve := by ring
-  rw [this]
-  linarith
-
 /-- **A Lyapunov certificate makes perturbed Euler steps contract, with explicit constants.**
 For `P ≻ 0`, `PJ + JᵀP = −Q`, `p₁‖e‖² ≤ eᵀPe ≤ p₂‖e‖²`, `q₁‖e‖² ≤ eᵀQe` (`q₁ > 0`), `‖J‖ ≤ a`,
 a step `0 < h` with `2hp₂a² ≤ q₁` and `hq₁ ≤ p₂`, and `96p₂³κ² ≤ q₁²p₁`: every perturbed Euler
@@ -182,35 +144,12 @@ step with `‖p‖ ≤ hκ‖e‖ + σ` has
     rw [hc₁, le_div_iff₀ (by positivity), div_pow]
     rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
     nlinarith
-  have h := contraction_arith hc₁0 hh hc₁h hp₁ hp₂ (hV0 e) (hV0 p) (sq_nonneg _) (hbd e).1
+  have h := perturbed_contraction_arith hc₁0 hh hc₁h hp₁ hp₂ (hV0 e) (hV0 p) (sq_nonneg _) (hbd e).1
     hVu hsplit hVp hκ2
   have e1 : c₁ / 4 = q₁ / (8 * p₂) := by rw [hc₁]; field_simp; ring
   have e2 : 6 * p₂ / c₁ = 12 * p₂ ^ 2 / q₁ := by rw [hc₁]; field_simp; ring
   rw [e1, e2] at h
   exact h
-
-/-- The arithmetic of a perturbed expansion step. -/
-@[tmio T, powerlib_foundation] private theorem expansion_arith' {We Wu Wup nE nU nP α h κ q₁ η
-    a : ℝ} (hh : 0 < h) (hη : 0 ≤ η) (hq₁ : 0 ≤ q₁) (hnE : 0 ≤ nE) (hnP : 0 ≤ nP)
-    (hWu : We + h * (q₁ * nE ^ 2 + 2 * α * We) - h ^ 2 * (η * (a ^ 2 * nE ^ 2)) ≤ Wu)
-    (hWup : Wu - 2 * (nU * (η * nP)) - η * nP ^ 2 ≤ Wup) (hU : nU ≤ 2 * nE)
-    (hP : nP ≤ h * κ * nE) (h1 : h * (η * a ^ 2) ≤ q₁ / 4) (h2 : 4 * η * κ ≤ q₁ / 4)
-    (h3 : η * h * κ ^ 2 ≤ q₁ / 4) :
-    (1 + 2 * α * h) * We ≤ Wup := by
-  have hP2 : nP ^ 2 ≤ (h * κ * nE) ^ 2 := pow_le_pow_left₀ hnP hP 2
-  have hUP : nU * nP ≤ 2 * nE * (h * κ * nE) := by
-    have hnU : 0 ≤ nU ∨ nU < 0 := le_or_gt 0 nU
-    rcases hnU with hnU | hnU
-    · exact mul_le_mul hU hP hnP (by positivity)
-    · nlinarith [mul_nonneg hnP hnE]
-  have hA : 2 * (nU * (η * nP)) ≤ h * nE ^ 2 * (4 * η * κ) := by
-    nlinarith [mul_le_mul_of_nonneg_left hUP hη]
-  have hB : η * nP ^ 2 ≤ h * nE ^ 2 * (η * h * κ ^ 2) := by
-    nlinarith [mul_le_mul_of_nonneg_left hP2 hη]
-  have hC : h ^ 2 * (η * (a ^ 2 * nE ^ 2)) = h * nE ^ 2 * (h * (η * a ^ 2)) := by ring
-  have hD : 0 ≤ h * nE ^ 2 * (q₁ - h * (η * a ^ 2) - 4 * η * κ - η * h * κ ^ 2) :=
-    mul_nonneg (by positivity) (by linarith)
-  nlinarith
 
 /-- **A Chetaev certificate makes perturbed Euler steps expand, with explicit constants.** For a
 symmetric `H`, `α`, `q₁` with `q₁‖e‖² ≤ eᵀ(HJ + JᵀH − 2αH)e`, `‖J‖ ≤ a`, `‖H‖ ≤ η_H`, a step
@@ -283,7 +222,7 @@ Euler step with `‖p‖ ≤ hκ‖e‖` has `W(e + hJe + p) ≥ (1 + 2αh) W(e)
       _ ≤ ‖e‖ + h * (a * ‖e‖) := by
           gcongr; exact ((op J).le_opNorm e).trans (mul_le_mul_of_nonneg_right ha (norm_nonneg _))
       _ ≤ 2 * ‖e‖ := by nlinarith [norm_nonneg e]
-  exact expansion_arith' hh hη hq₁ (norm_nonneg e) (norm_nonneg p) hWu hWup hU hp c1 c2 c3
+  exact perturbed_expansion_arith hh hη hq₁ (norm_nonneg e) (norm_nonneg p) hWu hWup hU hp c1 c2 c3
 
 end Certificates
 
@@ -346,45 +285,6 @@ local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
 local notation "op" A:max => Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) A
 
 open MatrixAlgebra Matrix
-
-/-- The arithmetic of the final exponential estimate: from `a ≤ G b`,
-`p₁ b² ≤ (1 − ch)^k p₂ d²` and `t − τ − kT ≤ T`, `h = εT`, `ε ≤ 1`:
-`a ≤ √(G²(p₂/p₁)e^{cT}) e^{−(c/2)ε(t − τ)} d`. -/
-@[tmio T, powerlib_foundation] private theorem decay_arith' {a b d G p₁ p₂ c ε T t τ : ℝ}
-    {k : ℕ} (hp₁ : 0 < p₁) (hp₂ : 0 < p₂) (hc : 0 < c) (hε : 0 < ε) (hε1 : ε ≤ 1)
-    (hT : 0 < T) (hch : c * (ε * T) ≤ 1) (hd : 0 ≤ d) (ha : 0 ≤ a) (hab : a ≤ G * b)
-    (hb : p₁ * b ^ 2 ≤ (1 - c * (ε * T)) ^ k * (p₂ * d ^ 2))
-    (hkT' : t - τ - k * T ≤ T) :
-    a ≤ Real.sqrt (G ^ 2 * (p₂ / p₁) * Real.exp (c * T)) * Real.exp (-(c / 2 * ε * (t - τ))) *
-      d := by
-  have hch0 : 0 ≤ c * (ε * T) := by positivity
-  have hpowexp : (1 - c * (ε * T)) ^ k ≤ Real.exp (c * T) * Real.exp (-(c * ε * (t - τ))) := by
-    have h1 : (1 - c * (ε * T)) ^ k ≤ Real.exp (-(c * (ε * T))) ^ k :=
-      pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-(c * (ε * T)))]) k
-    rw [← Real.exp_nat_mul] at h1
-    rw [← Real.exp_add]
-    refine h1.trans (Real.exp_le_exp.mpr ?_)
-    have h2 : ε * (t - τ - k * T) ≤ ε * T := mul_le_mul_of_nonneg_left hkT' hε.le
-    have h3 : ε * T ≤ T := by nlinarith
-    nlinarith
-  have hb2 : b ^ 2 ≤ Real.exp (c * T) * Real.exp (-(c * ε * (t - τ))) * (p₂ * d ^ 2) / p₁ := by
-    rw [le_div_iff₀ hp₁]
-    have := mul_le_mul_of_nonneg_right hpowexp (by positivity : 0 ≤ p₂ * d ^ 2)
-    linarith
-  have hexp2 : Real.exp (-(c / 2 * ε * (t - τ))) ^ 2 = Real.exp (-(c * ε * (t - τ))) := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
-  have hK2 : Real.sqrt (G ^ 2 * (p₂ / p₁) * Real.exp (c * T)) ^ 2 =
-      G ^ 2 * (p₂ / p₁) * Real.exp (c * T) := Real.sq_sqrt (by positivity)
-  have hfin : a ^ 2 ≤ (Real.sqrt (G ^ 2 * (p₂ / p₁) * Real.exp (c * T)) *
-      Real.exp (-(c / 2 * ε * (t - τ))) * d) ^ 2 := by
-    have h1 : a ^ 2 ≤ G ^ 2 * b ^ 2 := by
-      calc a ^ 2 ≤ (G * b) ^ 2 := pow_le_pow_left₀ ha hab 2
-        _ = G ^ 2 * b ^ 2 := by ring
-    calc a ^ 2 ≤ G ^ 2 * b ^ 2 := h1
-      _ ≤ G ^ 2 * (Real.exp (c * T) * Real.exp (-(c * ε * (t - τ))) * (p₂ * d ^ 2) / p₁) :=
-          mul_le_mul_of_nonneg_left hb2 (sq_nonneg _)
-      _ = _ := by rw [mul_pow, mul_pow, hK2, hexp2]; field_simp
-  exact (pow_le_pow_iff_left₀ ha (by positivity) two_ne_zero).mp hfin
 
 /-- `p₁ ≤ p₂` for the bounds of a quadratic form on `ℝⁿ`, `n > 0`. -/
 @[tmio T, powerlib_foundation] private theorem le_of_quadratic_bounds [NeZero n]
@@ -552,7 +452,8 @@ and `‖x(τ) − z(τ)‖ ≤ δ₀`, then for all `t ≥ τ`
     rw [this]; exact (hbd _).2
   have hb : p₁ * ‖e k‖ ^ 2 ≤ (1 - c * (ε * T)) ^ k * (p₂ * ‖x τ - z τ‖ ^ 2) :=
     (hbd _).1.trans (hVk.trans (mul_le_mul_of_nonneg_left hV0 (pow_nonneg (by linarith) _)))
-  have hfin := decay_arith' hp₁ hp₂ hc hε hε1 hT hch (norm_nonneg _) (norm_nonneg _) hgr hb hkT'
+  have hfin := exponential_decay_arith hp₁ hp₂ hc hε hε1 hT hch (norm_nonneg _) (norm_nonneg _)
+    hgr hb hkT'
   rw [show c / 2 = q₁ / (16 * p₂) by rw [hcdef]; field_simp; ring] at hfin
   exact hfin
 

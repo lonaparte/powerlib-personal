@@ -65,8 +65,8 @@ second-order perturbation of a forced periodic orbit and the variational equatio
 
 Results.
 * `taylor_two` — `‖G(q₀ + h) − G(q₀) − G'(q₀)h − ½G''(q₀)hh‖ ≤ L‖h‖³`.
-* `smK`, `smH2`, `smB2`, `continuous_smK`, `smK_periodic`, `smK_smul`, `continuous_smH2`,
-  `continuous_smB2`, `smH2_periodic` — the second-order data of the field.
+* `smK`, `smH2`, `smB2`, `continuous_smK`, `smK_periodic`, `exists_bound_smK`, `smK_smul`,
+  `continuous_smH2`, `continuous_smB2`, `smH2_periodic` — the second-order data of the field.
 * `smooth_h2_bound`, `smooth_B2_bound`, `smooth_jac_lip` — the second-order estimates of the
   nonlinearity and of the Jacobian along the first-order orbit.
 * `second_response` — existence, uniqueness and Green-function form of `y₂`; `kapR`, `kapI`,
@@ -78,7 +78,7 @@ Results.
   `smooth_orbit_at_threshold` — the same at the drive threshold `|V̂||g₁| = 2|λ₁|`.
 
 Corrections.
-None: an extension (the boundary `|V̂||g₁| = 2|λ₁|` of `Periodic.Levels`).
+None: an extension (the boundary `|V̂||g₁| = 2|λ₁|` of `Periodic.LevelsNonlinear`).
 
 Family and connection conclusions.
 None: static evidence on smooth periodically forced ODEs (forced orbit, Floquet multipliers,
@@ -377,7 +377,8 @@ omit [DecidableEq X] in
   rw [smH2, smH2, smK_periodic z Vh hω, ForcedOrbit.harm_periodic z hω]
 
 omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] private theorem exists_bound_smK (z : X → ℂ) (Vh : ℝ) {ω : ℝ}
+/-- The first-order displacement `k(t) = (Re{z e^{jωt}}, V̂ cos ωt)` is bounded. -/
+@[tmio T, powerlib_foundation] theorem exists_bound_smK (z : X → ℂ) (Vh : ℝ) {ω : ℝ}
     (hω : 0 < ω) : ∃ B, 0 ≤ B ∧ ∀ t, ‖smK z Vh ω t‖ ≤ B := by
   obtain ⟨Bh, hBh⟩ := Periodic.exists_bound_of_periodic (ForcedOrbit.continuous_harm z ω)
     (ForcedOrbit.harm_periodic z hω.ne') (by positivity : (0 : ℝ) < 2 * Real.pi / ω)

@@ -65,11 +65,21 @@ Results.
   solution of `ż = vdpField z t − (j/ν) u(t) e^{−jνt}`.
 * `vdpField_eq` — the harmonic decomposition: the non-rotating part of `vdpField` is exactly
   `ampField (b/2) ((ν² − k₀)/(2ν)) (j k₁/(4ν)) 0 (3γ/(8ν))`, the rest rotates at `2ν`, `4ν`.
+* `integral_exp_harmonic` — a non-zero integer harmonic has zero period mean.
 * `fieldAverage_vdpField`, `averaged_physical` — the exact period average is that cubic
   amplitude field; for the physical form `σ = ζω₀`, `Δ = (ν² − ω₀²)/(2ν)`, `c = jεω₀²/(4ν)`,
   `η = 0`, `β = 3γ/(8ν)`.
+* `abs_pos_sub_le`, `abs_pos_le`, `abs_vel_sub_le`, `pos_ofReal_mul` — the coordinates are
+  `1`- and `ν`-Lipschitz in the amplitude, bounded by it, and real-homogeneous.
 * `vdpField_smul`, `vdpField_ofReal_mul`, `vdpField_scaled` — coefficients of order `ε` and an
   amplitude of order `√ε` give the first-order standard form.
+* `exp_shift_of_mul_eq_int_mul_pi` — a shift `a` with `νa = kπ` multiplies `e^{jνt}` by
+  `(−1)^k`; `pos_add_period`, `vel_add_period`, `cos_two_mul_add_period`, `vdp_period`,
+  `vdp_add_half_period` — the coordinates and the pump `cos 2νt` are `(2π/ν)`-periodic, the
+  amplitude changes sign over `π/ν`.
+* `vdp_pos_vel`, `vdp_sub` — `vdp` inverts `(pos, vel)` and is additive.
+* `hasDerivAt_pos_vel_of_vdp` — the converse of `hasDerivAt_vdp`: a solution of the forced
+  standard form gives back a solution `(pos, vel)` of the forced oscillator.
 * `saturated_states`, `saturated_stable_iff` — the saturated amplitudes and which one is stable.
 * `abs_sin_sub_cubic_le` — `|sin x − (x − x³/6)| ≤ |x|⁵/120`: a sine restoring force is a softening
   Duffing force `γ = −k/6` up to a fifth-order remainder.
@@ -263,8 +273,8 @@ variable {b k₀ k₁ γ ν : ℝ}
   simp only [I_sq]
   ring
 
-
-@[tmio T, powerlib_foundation] private theorem integral_exp_harmonic (hν : 0 < ν) (k : ℤ)
+/-- A non-zero integer harmonic `e^{jrs}`, `r = kν`, has zero mean over the period `2π/ν`. -/
+@[tmio T, powerlib_foundation] theorem integral_exp_harmonic (hν : 0 < ν) (k : ℤ)
     (hk : k ≠ 0) (r : ℝ) (hr : r = k * ν) :
     ∫ s in (0 : ℝ)..(2 * Real.pi / ν), Complex.exp (((r * s : ℝ) : ℂ) * I) = 0 := by
   have hc : (r : ℂ) * I ≠ 0 :=
@@ -423,6 +433,131 @@ saddle iff `γ(3γa² − 4(ν² − ω₀²)) < 0`: for a hardening spring (`γ
   refine ⟨h1.trans (mul_pos_iff_of_pos_left hp), fun h => h2 ?_⟩
   exact mul_neg_of_pos_of_neg hp h
 
+/-! ## The coordinates read backwards: inversion and periodicity -/
+
+/-- **A shift by a multiple of the half period.** If `νa = kπ`, then
+`e^{jν(t + a)} = (−1)^k e^{jνt}`. -/
+@[tmio T, powerlib_foundation] theorem exp_shift_of_mul_eq_int_mul_pi {ν : ℝ} (t a : ℝ)
+    (k : ℤ) (ha : ν * a = k * Real.pi) :
+    Complex.exp (((ν * (t + a) : ℝ) : ℂ) * I) =
+      (-1) ^ k * Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
+  rw [show ((ν * (t + a) : ℝ) : ℂ) * I = ((ν * t : ℝ) : ℂ) * I + k * (Real.pi * I) by
+    push_cast; rw [mul_add, ← ofReal_mul ν a, ha]; push_cast; ring, Complex.exp_add,
+    Complex.exp_int_mul, Complex.exp_pi_mul_I, mul_comm]
+
+/-- The position coordinate is `(2π/ν)`-periodic in time. -/
+@[tmio T, powerlib_foundation] theorem pos_add_period {ν : ℝ} (hν : 0 < ν) (w : ℂ) (t : ℝ) :
+    pos ν w (t + 2 * Real.pi / ν) = pos ν w t := by
+  simp only [pos, exp_shift_of_mul_eq_int_mul_pi (ν := ν) t (2 * Real.pi / ν) 2
+    (by field_simp; ring)]
+  norm_num
+
+/-- The velocity coordinate is `(2π/ν)`-periodic in time. -/
+@[tmio T, powerlib_foundation] theorem vel_add_period {ν : ℝ} (hν : 0 < ν) (w : ℂ) (t : ℝ) :
+    vel ν w (t + 2 * Real.pi / ν) = vel ν w t := by
+  simp only [vel, exp_shift_of_mul_eq_int_mul_pi (ν := ν) t (2 * Real.pi / ν) 2
+    (by field_simp; ring)]
+  norm_num
+
+/-- The pump `cos 2νt` is `(2π/ν)`-periodic in time. -/
+@[tmio T, powerlib_foundation] theorem cos_two_mul_add_period {ν : ℝ} (hν : 0 < ν) (t : ℝ) :
+    Real.cos (2 * ν * (t + 2 * Real.pi / ν)) = Real.cos (2 * ν * t) := by
+  rw [show 2 * ν * (t + 2 * Real.pi / ν) = 2 * ν * t + (2 : ℕ) * (2 * Real.pi) by
+    field_simp; push_cast; ring]
+  exact Real.cos_periodic.nat_mul 2 _
+
+/-- **The van der Pol amplitude inverts the coordinates**: `vdp ν t (pos ν z t) (vel ν z t) = z`.
+-/
+@[tmio M, powerlib_foundation] theorem vdp_pos_vel {ν : ℝ} (hν : ν ≠ 0) (z : ℂ) (t : ℝ) :
+    vdp ν t (pos ν z t) (vel ν z t) = z := by
+  have h1 : (((pos ν z t : ℝ) : ℂ) - (((vel ν z t) / ν : ℝ) : ℂ) * I) =
+      z * Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
+    apply Complex.ext
+    · simp [pos]
+    · simp [vel]; field_simp
+  rw [vdp, h1, ← mul_assoc, mul_comm _ z, mul_assoc, ← Complex.exp_add, neg_add_cancel,
+    Complex.exp_zero, mul_one]
+
+/-- The van der Pol amplitude is additive in the oscillator state. -/
+@[tmio M, powerlib_foundation] theorem vdp_sub (ν t x x' y y' : ℝ) :
+    vdp ν t (x - y) (x' - y') = vdp ν t x x' - vdp ν t y y' := by
+  simp only [vdp]; push_cast; ring
+
+/-- After one period `2π/ν` the van der Pol amplitude of a state is the one at `t = 0`. -/
+@[tmio M, powerlib_foundation] theorem vdp_period {ν : ℝ} (hν : 0 < ν) (x x' : ℝ) :
+    vdp ν (2 * Real.pi / ν) x x' = vdp ν 0 x x' := by
+  have hE : Complex.exp (-(((ν * (2 * Real.pi / ν) : ℝ) : ℂ) * I)) =
+      Complex.exp (-(((ν * 0 : ℝ) : ℂ) * I)) := by
+    rw [show ν * (2 * Real.pi / ν) = 2 * Real.pi by field_simp, mul_zero,
+      show -(((2 * Real.pi : ℝ) : ℂ) * I) = -(2 * Real.pi * I) by push_cast; ring,
+      Complex.exp_neg, Complex.exp_two_pi_mul_I, inv_one]
+    simp
+  simp only [vdp, hE]
+
+/-- Half a period turns the van der Pol amplitude into its opposite. -/
+@[tmio M, powerlib_foundation] theorem vdp_add_half_period {ν : ℝ} (hν : 0 < ν) (t x x' : ℝ) :
+    vdp ν (t + Real.pi / ν) x x' = -vdp ν t x x' := by
+  have h := exp_shift_of_mul_eq_int_mul_pi (ν := ν) t (Real.pi / ν) 1 (by field_simp; ring)
+  have h' : Complex.exp (-(((ν * (t + Real.pi / ν) : ℝ) : ℂ) * I)) =
+      -Complex.exp (-(((ν * t : ℝ) : ℂ) * I)) := by
+    rw [Complex.exp_neg, Complex.exp_neg, h]
+    simp
+  simp only [vdp, h']
+  ring
+
+/-- **From the van der Pol amplitude back to the oscillator.** If `z` solves the standard form
+`ż = vdpField b k₀ k₁ γ ν z t − (j/ν) u(t) e^{−jνt}` of `hasDerivAt_vdp`, then
+`x = pos ν z t`, `ẋ = vel ν z t` solve the forced oscillator: `ẋ = vel` and
+`(d/dt) vel = accel b k₀ k₁ γ ν t x ẋ + u(t)`. -/
+@[tmio M, powerlib_foundation] theorem hasDerivAt_pos_vel_of_vdp {b k₀ k₁ γ ν : ℝ}
+    (hν : ν ≠ 0) {z : ℝ → ℂ} {u : ℝ → ℝ} (t : ℝ)
+    (hz : HasDerivAt z (vdpField b k₀ k₁ γ ν (z t) t -
+      I / ν * (u t : ℂ) * Complex.exp (-(((ν * t : ℝ) : ℂ) * I))) t) :
+    HasDerivAt (fun t => pos ν (z t) t) (vel ν (z t) t) t ∧
+      HasDerivAt (fun t => vel ν (z t) t)
+        (accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t) t := by
+  have hν' : (ν : ℂ) ≠ 0 := by exact_mod_cast hν
+  have h1 : HasDerivAt (fun t : ℝ => ((ν * t : ℝ) : ℂ)) (ν : ℂ) t := by
+    have := ((hasDerivAt_id t).const_mul ν).ofReal_comp; simpa using this
+  have hE := (h1.mul_const I).cexp
+  set E := Complex.exp (((ν * t : ℝ) : ℂ) * I) with hEdef
+  have hEinv : Complex.exp (-(((ν * t : ℝ) : ℂ) * I)) * E = 1 := by
+    rw [hEdef, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+  have hZ := hz.mul hE
+  set Z' := (vdpField b k₀ k₁ γ ν (z t) t - I / ν * (u t : ℂ) *
+      Complex.exp (-(((ν * t : ℝ) : ℂ) * I))) * E + z t * (E * ((ν : ℂ) * I)) with hZ'
+  -- the derivative of `z e^{jνt}`
+  have hkey : Z' = ((vel ν (z t) t : ℝ) : ℂ) -
+      (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t) / ν : ℝ) : ℂ) * I := by
+    have hzE : z t * E = ((pos ν (z t) t : ℝ) : ℂ) - (((vel ν (z t) t) / ν : ℝ) : ℂ) * I := by
+      apply Complex.ext
+      · simp [pos, hEdef]
+      · simp [vel, hEdef]; field_simp
+    have e1 : (vdpField b k₀ k₁ γ ν (z t) t - I / ν * (u t : ℂ) *
+        Complex.exp (-(((ν * t : ℝ) : ℂ) * I))) * E =
+        -(I / ν) * (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) +
+          ν ^ 2 * pos ν (z t) t : ℝ) : ℂ) + (u t : ℂ)) := by
+      simp only [vdpField]
+      linear_combination (-(I / ν) * (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) +
+          ν ^ 2 * pos ν (z t) t : ℝ) : ℂ) + (u t : ℂ))) * hEinv
+    rw [hZ', e1, show z t * (E * ((ν : ℂ) * I)) = (z t * E) * ((ν : ℂ) * I) by ring, hzE]
+    push_cast
+    field_simp
+    ring_nf
+    simp only [I_sq]
+    ring
+  rw [hkey] at hZ
+  constructor
+  · have h := (Complex.reCLM.hasFDerivAt (x := z t * E)).comp_hasDerivAt t hZ
+    simpa [pos, Function.comp_def] using h
+  · have h := ((Complex.imCLM.hasFDerivAt (x := z t * E)).comp_hasDerivAt t hZ).const_mul (-ν)
+    have e : -ν * Complex.imCLM (((vel ν (z t) t : ℝ) : ℂ) -
+        (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t) / ν : ℝ) : ℂ) * I) =
+        accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t := by
+      simp; field_simp
+    rw [e] at h
+    simpa [vel, Function.comp_def] using h
+
 
 /-! ## Validity of the averaged equation on a bounded set (KBM with a cut-off) -/
 
@@ -482,7 +617,9 @@ def clampC (ρ : ℝ) (z : ℂ) : ℂ := ⟨max (-ρ) (min ρ z.re), max (-ρ) (
         γ * pos ν z t ^ 3 := by
   simp only [accel]; ring
 
-@[tmio T, powerlib_foundation] private theorem abs_pos_sub_le (ν : ℝ) (z w : ℂ) (t : ℝ) :
+/-- The position of the rotating-frame solution is `1`-Lipschitz in the complex amplitude:
+`|pos ν z t − pos ν w t| ≤ ‖z − w‖`. -/
+@[tmio T, powerlib_foundation] theorem abs_pos_sub_le (ν : ℝ) (z w : ℂ) (t : ℝ) :
     |pos ν z t - pos ν w t| ≤ ‖z - w‖ := by
   have : pos ν z t - pos ν w t = ((z - w) * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re := by
     simp only [pos, sub_mul, Complex.sub_re]
@@ -490,12 +627,20 @@ def clampC (ρ : ℝ) (z : ℂ) : ℂ := ⟨max (-ρ) (min ρ z.re), max (-ρ) (
   refine (Complex.abs_re_le_norm _).trans ?_
   rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
 
-@[tmio T, powerlib_foundation] private theorem abs_pos_le (ν : ℝ) (z : ℂ) (t : ℝ) :
+/-- The position is real-homogeneous in the amplitude: `pos ν (μ w) t = μ pos ν w t`. -/
+@[tmio T, powerlib_foundation] theorem pos_ofReal_mul (ν μ : ℝ) (w : ℂ) (t : ℝ) :
+    pos ν ((μ : ℂ) * w) t = μ * pos ν w t := by
+  simp only [pos, mul_assoc, Complex.re_ofReal_mul]
+
+/-- The position is bounded by the amplitude: `|pos ν z t| ≤ ‖z‖`. -/
+@[tmio T, powerlib_foundation] theorem abs_pos_le (ν : ℝ) (z : ℂ) (t : ℝ) :
     |pos ν z t| ≤ ‖z‖ := by
   have := abs_pos_sub_le ν z 0 t
   simpa [pos] using this
 
-@[tmio T, powerlib_foundation] private theorem abs_vel_sub_le {ν : ℝ} (hν : 0 ≤ ν) (z w : ℂ)
+/-- The velocity is `ν`-Lipschitz in the complex amplitude:
+`|vel ν z t − vel ν w t| ≤ ν ‖z − w‖` (`ν ≥ 0`). -/
+@[tmio T, powerlib_foundation] theorem abs_vel_sub_le {ν : ℝ} (hν : 0 ≤ ν) (z w : ℂ)
     (t : ℝ) : |vel ν z t - vel ν w t| ≤ ν * ‖z - w‖ := by
   have : vel ν z t - vel ν w t = -ν * ((z - w) * Complex.exp (((ν * t : ℝ) : ℂ) * I)).im := by
     simp only [vel, sub_mul, Complex.sub_im]; ring

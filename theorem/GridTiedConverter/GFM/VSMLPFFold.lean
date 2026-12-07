@@ -59,21 +59,6 @@ namespace VSMLPF
 
 /-! ## The translated field (implementation evidence) -/
 
-@[tmio M, powerlib_domain] private theorem field_zero (m : Model) (z : State 3) :
-    m.field z 0 = z 1 := by
-  simp only [Model.field, VSMLPF.field_apply_zero, PiLp.add_apply, Model.point, mk3_one]
-  ring
-
-@[tmio M, powerlib_domain] private theorem field_one (m : Model) (z : State 3) :
-    m.field z 1 = (-z 2 - m.g.D * z 1) / m.g.M := by
-  simp only [Model.field, VSMLPF.field_apply_one, PiLp.add_apply, Model.point, mk3_one, mk3_two]
-  ring
-
-@[tmio M, powerlib_domain] private theorem field_two (m : Model) (z : State 3) :
-    m.field z 2 = m.g.ωc * (m.g.K0 * Real.sin (z 0 + m.δ) - z 2 - m.g.P0) := by
-  simp only [Model.field, VSMLPF.field_apply_two, PiLp.add_apply, Model.point, mk3_zero, mk3_two]
-  ring
-
 /-- At a balanced angle with `K = 0`: `K₀ sin(x + δ*) = P₀ cos x`. -/
 @[tmio M, powerlib_domain] private theorem restoring_fold {m : Model}
     (hb : m.g.K0 * Real.sin m.δ = m.g.P0) (hK : m.K = 0) (x : ℝ) :
@@ -124,7 +109,8 @@ def foldU (m : Model) (z : State 3) : ℝ :=
             2 * ((m.g.D * (m.g.D + m.g.M * m.g.ωc) + 1) /
               (2 * m.g.ωc * m.g.D * (m.g.D + m.g.M * m.g.ωc))) * z 2) := by
   have hQ : 0 < m.g.D + m.g.M * m.g.ωc := by positivity
-  rw [fderiv_foldU, field_zero, field_one, field_two, restoring_fold hb hK]
+  rw [fderiv_foldU, Model.field_apply_zero, Model.field_apply_one, Model.field_apply_two,
+    restoring_fold hb hK]
   simp only [foldTerms, Dynamics.Degenerate.dpoly3_cons, Dynamics.Degenerate.dpoly3_nil]
   norm_num
   field_simp
@@ -236,9 +222,9 @@ def foldU (m : Model) (z : State 3) : ℝ :=
       apply mul_left_cancel₀ hDω
       linear_combination h0 - m.g.M * m.g.ωc * h1 + e2
     exact state3_ext e0 h1 e2
-  · have f0 := field_zero m z
-    have f1 := field_one m z
-    have f2 := field_two m z
+  · have f0 := m.field_apply_zero z
+    have f1 := m.field_apply_one z
+    have f2 := m.field_apply_two z
     rw [hK0, hP] at f2
     simp only [zero_mul, zero_sub, sub_zero] at f2
     simp only [PiLp.inner_apply, Fin.sum_univ_succ, Fin.sum_univ_zero, toEuclideanCLM_apply3,

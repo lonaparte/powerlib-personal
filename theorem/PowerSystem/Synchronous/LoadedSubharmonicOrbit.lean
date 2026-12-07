@@ -7,7 +7,7 @@ import theorem.Averaging.PeriodicOrbitConstants
 `theorem/PowerSystem/Synchronous/LoadedSwing.lean` derives the second-order averaged amplitude
 equation of TR-110's swing model at a loaded operating point `δ₀` (the quadratic stiffness
 `α₂ = −K_s sin δ₀/(2M)` is removed by the near-identity transformation
-`W = w − √ε u(w, t)` of `ParametricResonance.QuadraticCubic`, and leaves the frequency shift
+`W = w − √ε u(w, t)`, `QuadraticCubic.nearId`, and leaves the frequency shift
 `β_L`), and shows that the swing model follows it on the time scale `1/ε`
 (`LoadedSwing.loaded_second_order`). Here the averaged locked states become properties of the
 loaded swing model for all time: every nondegenerate locked state `w*` of the averaged limit
@@ -49,7 +49,8 @@ Model boundary.
   forced response at the pump frequency shifts the state; its orbit is
   `theorem/PowerSystem/Synchronous/ConstantPowerSubharmonicOrbit.lean`), AVR/PSS, network and
   multi-machine dynamics, a modulation of `K_d`. No uniqueness statement for the loaded orbit is
-  made here (`LoadedSubharmonicOrbitUnique.loaded_orbit_unique`).
+  made here (`LoadedSubharmonicOrbit.loaded_orbit_unique`,
+  `theorem/PowerSystem/Synchronous/LoadedSubharmonicOrbitUnique.lean`).
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.3, eqs. (3-8)–(3-11);
 Bogoliubov–Mitropolsky, *Asymptotic Methods in the Theory of Non-Linear Oscillations* (the second
@@ -59,6 +60,8 @@ transformations); Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 4–5 (quadratic 
 stiffness); the transformation `QuadraticCubic.nearId`, `QuadraticCubic.hasDerivAt_nearId`,
 `QuadraticCubic.nearIdDeriv_quadField`, `QuadraticCubic.fieldAverage_secondField`; the loaded
 model `LoadedSwing.accel_eq`; the van der Pol field `DuffingMathieu.hasDerivAt_vdp`,
+`DuffingMathieu.hasDerivAt_pos_vel_of_vdp`
+(`theorem/ParametricResonance/DuffingMathieu.lean`),
 `SubharmonicOrbit.hasFDerivAt_vdpField`; the averaged Jacobian `Saturation.hasFDerivAt_ampSystem`;
 the Lyapunov equation (LeanForControl `IsHurwitz.exists_posDef_unique_solution_continuous_lyapunov`)
 and Chetaev's certificate
@@ -94,8 +97,8 @@ Results.
 * `clampField`, `Wmap`, `continuous_clampField`, `clampField_lipschitz`, `norm_clampField_le`,
   `exists_clamped_solution`, `clampField_periodic`, `clamped_unique`, `norm_Wmap_sub_le`,
   `norm_Wmap_sub_sub_le`, `Wmap_bilipschitz`, `exists_Wmap_eq`, `Wmap_periodic`, `transField`,
-  `hasDerivAt_Wmap`, `swing_of_clamped` — the clamped amplitude equation, the clamped
-  transformation, and the swing solutions they carry.
+  `hasDerivAt_Wmap`, `swing_of_clamped`, `continuous_Wmap_comp` — the clamped amplitude
+  equation, the clamped transformation, and the swing solutions they carry.
 * `limitSecond`, `loadedAmp`, `loadedJac`, `fieldAverage_limitSecond`, `limitDerivR`, `limit_hyp`,
   `limitCutR`, `transRemL` — the limit field in the hypotheses of the periodic-orbit theorem.
 * `loaded_swing_of_orbit`, `loaded_subharmonic_orbit` — **the sustained loaded subharmonic
@@ -112,9 +115,11 @@ namespace powerlib.Synchronous.LoadedSubharmonicOrbit
 open Complex Set Filter Topology
 open powerlib.Synchronous.OscillationPhasor
 open powerlib.ParametricResonance
-open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField clampC)
+open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField clampC abs_pos_le
+  abs_pos_sub_le pos_ofReal_mul pos_add_period vel_add_period vdp_pos_vel vdp_sub
+  hasDerivAt_pos_vel_of_vdp)
 open powerlib.ParametricResonance.QuadraticCubic (phase quadField nearId nearIdDeriv cubicCorr
-  secondField)
+  secondField norm_phase norm_phase_inv phase_add_period nearIdDeriv_real_smul)
 open powerlib.ParametricResonance.Saturation (ampField ampSystem ampJacobian)
 open powerlib.Synchronous.ParametricSaturation (modKs)
 open powerlib.Synchronous.LoadedSwing (loadedSwing loadedFreqSq alpha2 alpha3 remainder)
@@ -289,26 +294,6 @@ def secondDeriv (b k₀ k₁ α₂ α₃ ν : ℝ) (z : ℂ) (t : ℝ) : ℂ →
 
 /-! ## Bounds of the near-identity transformation and of the inputs on discs -/
 
-@[tmio T, powerlib_foundation] private theorem abs_pos_sub_le₂ (ν : ℝ) (z w : ℂ) (t : ℝ) :
-    |pos ν z t - pos ν w t| ≤ ‖z - w‖ := by
-  have : pos ν z t - pos ν w t = ((z - w) * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re := by
-    simp only [pos, sub_mul, Complex.sub_re]
-  rw [this]
-  refine (Complex.abs_re_le_norm _).trans ?_
-  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
-
-@[tmio T, powerlib_foundation] private theorem abs_pos_le₂ (ν : ℝ) (z : ℂ) (t : ℝ) :
-    |pos ν z t| ≤ ‖z‖ := by
-  have := abs_pos_sub_le₂ ν z 0 t
-  simpa [pos] using this
-
-@[tmio T, powerlib_foundation] private theorem norm_phase₂ (ν t : ℝ) : ‖phase ν t‖ = 1 :=
-  Complex.norm_exp_ofReal_mul_I _
-
-@[tmio T, powerlib_foundation] private theorem norm_phase_inv₂ (ν t : ℝ) :
-    ‖(phase ν t)⁻¹‖ = 1 := by
-  rw [norm_inv, norm_phase₂, inv_one]
-
 /-- **The near-identity generator is Lipschitz on discs**: for `‖z‖, ‖y‖ ≤ r`,
 `‖u(z, t) − u(y, t)‖ ≤ (5|α₂|/(3ν²)) r ‖z − y‖`. -/
 @[tmio T, powerlib_foundation] theorem norm_nearId_sub_le {α₂ ν : ℝ} (hν : 0 < ν) {r : ℝ}
@@ -341,10 +326,10 @@ def secondDeriv (b k₀ k₁ α₂ α₃ ν : ℝ) (z : ℂ) (t : ℝ) : ℂ →
       ≤ |α₂| / (4 * ν ^ 2) * (2 * r * d + 2 * (2 * r * d) + 2 * r * d / 3) := by
         gcongr
         refine (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add ?_ ?_)) ?_)
-        · rw [norm_mul, norm_phase₂, mul_one]; exact s1
-        · rw [norm_mul, norm_mul, norm_phase_inv₂, mul_one]
+        · rw [norm_mul, norm_phase, mul_one]; exact s1
+        · rw [norm_mul, norm_mul, norm_phase_inv, mul_one]
           simp only [Complex.norm_ofNat]; gcongr
-        · rw [norm_div, norm_mul, norm_pow, norm_phase_inv₂, one_pow, mul_one]
+        · rw [norm_div, norm_mul, norm_pow, norm_phase_inv, one_pow, mul_one]
           simp only [Complex.norm_ofNat]; gcongr
     _ = 5 * |α₂| / (3 * ν ^ 2) * r * d := by field_simp; ring
 
@@ -371,15 +356,15 @@ def secondDeriv (b k₀ k₁ α₂ α₃ ν : ℝ) (z : ℂ) (t : ℝ) : ℂ →
       I / ν * ((α₂ * ((pos ν z t + pos ν y t) * (pos ν z t - pos ν y t)) : ℝ) : ℂ) *
         (phase ν t)⁻¹ := by
     simp only [quadField]; push_cast; ring
-  rw [e, norm_mul, norm_mul, norm_phase_inv₂, mul_one, norm_div, Complex.norm_I, Complex.norm_real,
+  rw [e, norm_mul, norm_mul, norm_phase_inv, mul_one, norm_div, Complex.norm_I, Complex.norm_real,
     Complex.norm_real, Real.norm_of_nonneg hν.le, Real.norm_eq_abs, abs_mul, abs_mul]
   have h1 : |pos ν z t + pos ν y t| ≤ 2 * r := by
     calc _ ≤ |pos ν z t| + |pos ν y t| := abs_add_le _ _
-      _ ≤ r + r := add_le_add ((abs_pos_le₂ ν z t).trans hz) ((abs_pos_le₂ ν y t).trans hy)
+      _ ≤ r + r := add_le_add ((abs_pos_le ν z t).trans hz) ((abs_pos_le ν y t).trans hy)
       _ = 2 * r := by ring
   calc 1 / ν * (|α₂| * (|pos ν z t + pos ν y t| * |pos ν z t - pos ν y t|))
       ≤ 1 / ν * (|α₂| * (2 * r * ‖z - y‖)) := by
-        have h2 := abs_pos_sub_le₂ ν z y t
+        have h2 := abs_pos_sub_le ν z y t
         have hr : 0 ≤ r := (norm_nonneg _).trans hz
         apply mul_le_mul_of_nonneg_left _ (by positivity)
         apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
@@ -388,10 +373,10 @@ def secondDeriv (b k₀ k₁ α₂ α₃ ν : ℝ) (z : ℂ) (t : ℝ) : ℂ →
 
 @[tmio T, powerlib_foundation] theorem norm_quadField_le {α₂ ν : ℝ} (hν : 0 < ν) (z : ℂ)
     (t : ℝ) : ‖quadField α₂ ν z t‖ ≤ |α₂| / ν * ‖z‖ ^ 2 := by
-  rw [quadField, norm_mul, norm_mul, norm_phase_inv₂, mul_one, norm_div, Complex.norm_I,
+  rw [quadField, norm_mul, norm_mul, norm_phase_inv, mul_one, norm_div, Complex.norm_I,
     Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hν.le, Real.norm_eq_abs, abs_mul,
     abs_pow]
-  have h := pow_le_pow_left₀ (abs_nonneg _) (abs_pos_le₂ ν z t) 2
+  have h := pow_le_pow_left₀ (abs_nonneg _) (abs_pos_le ν z t) 2
   calc 1 / ν * (|α₂| * |pos ν z t| ^ 2) ≤ 1 / ν * (|α₂| * ‖z‖ ^ 2) := by gcongr
     _ = |α₂| / ν * ‖z‖ ^ 2 := by ring
 
@@ -426,10 +411,6 @@ def secondDeriv (b k₀ k₁ α₂ α₃ ν : ℝ) (z : ℂ) (t : ℝ) : ℂ →
 
 variable {p : Params}
 
-@[tmio M, powerlib_domain] private theorem M_pos₂ (hp : p.Pos) : 0 < p.M := by
-  have := hp.H; have := hp.ω₀
-  rw [Params.M]; positivity
-
 /-- The Lipschitz constant of the loaded remainder on `|x| ≤ m`. -/
 def remLip (p : Params) (δ₀ ε m : ℝ) : ℝ :=
   p.Ks * (1 + |ε|) / p.M * (|Real.sin δ₀| * m ^ 3 / 6 + |Real.cos δ₀| * m ^ 4 / 6) +
@@ -441,7 +422,7 @@ def remLip (p : Params) (δ₀ ε m : ℝ) : ℝ :=
 @[tmio M, powerlib_domain] theorem abs_loadedRemainder_sub_le (hp : p.Pos) (δ₀ ε Ω t : ℝ)
     {x y m : ℝ} (hx : |x| ≤ m) (hy : |y| ≤ m) :
     |remainder p δ₀ ε Ω t x - remainder p δ₀ ε Ω t y| ≤ remLip p δ₀ ε m * |x - y| := by
-  have hM := M_pos₂ hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   have hm : 0 ≤ m := (abs_nonneg _).trans hx
   set g' : ℝ → ℝ := fun s => -(modKs p ε Ω t / p.M) * (Real.sin δ₀ * (s - Real.sin s) +
@@ -515,7 +496,7 @@ def remLip (p : Params) (δ₀ ε m : ℝ) : ℝ :=
 @[tmio M, powerlib_domain] theorem loaded_field_lipschitz (hp : p.Pos) (δ₀ ε Ω t : ℝ) :
     LipschitzWith (Real.toNNReal (1 + (p.Ks * (1 + |ε|) + |p.D|) / p.M))
       (fun q : ℝ × ℝ => (q.2, (loadedSwing p δ₀ ε Ω t).accel q.1 q.2)) := by
-  have hM := M_pos₂ hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   set c := (p.Ks * (1 + |ε|) + |p.D|) / p.M with hc
   have hc0 : 0 ≤ c := by positivity
@@ -613,10 +594,6 @@ def scaledField (p : Params) (δ₀ b d ν ε : ℝ) (w : ℂ) (t : ℝ) : ℂ :
   ε • vdpField b (ν ^ 2 - d) (loadedFreqSq p δ₀) (alpha3 p δ₀) ν w t +
     √ε • quadField (alpha2 p δ₀) ν w t + (√ε)⁻¹ • inputW p δ₀ ν ε w t
 
-@[tmio T, powerlib_foundation] private theorem pos_ofReal_mul₂ (ν s : ℝ) (w : ℂ) (t : ℝ) :
-    pos ν ((s : ℂ) * w) t = s * pos ν w t := by
-  simp only [pos, mul_assoc, Complex.re_ofReal_mul]
-
 @[tmio T, powerlib_foundation] private theorem vel_ofReal_mul₂ (ν s : ℝ) (w : ℂ) (t : ℝ) :
     vel ν ((s : ℂ) * w) t = s * vel ν w t := by
   simp only [vel, mul_assoc, Complex.im_ofReal_mul]; ring
@@ -637,7 +614,7 @@ def scaledField (p : Params) (δ₀ b d ν ε : ℝ) (w : ℂ) (t : ℝ) : ℂ :
   rw [← hd] at hv
   rw [hb, hd, ← hd, hv]
   have hinv : ((√ε : ℝ) : ℂ) * ((√ε : ℝ) : ℂ)⁻¹ = 1 := mul_inv_cancel₀ hs0'
-  simp only [scaledField, inputW, remW, quadField, pos_ofReal_mul₂, Complex.real_smul, phase]
+  simp only [scaledField, inputW, remW, quadField, pos_ofReal_mul, Complex.real_smul, phase]
   rw [← Complex.exp_neg]
   push_cast
   generalize ((remainder p δ₀ ε (2 * ν) t (√ε * pos ν w t) : ℝ) : ℂ) = R
@@ -1011,7 +988,7 @@ constant, then `‖transRem‖ ≤ ε√ε M_q` and `‖transRem(w) − transRem
       alpha2 p δ₀ = -(loadedFreqSq p δ₀ * Real.tan δ₀) / 2 ∧
       alpha3 p δ₀ = -loadedFreqSq p δ₀ / 6 ∧ 0 < loadedFreqSq p δ₀ ∧
       loadedFreqSq p δ₀ ≤ ν ^ 2 + |d| := by
-  have hM := M_pos₂ hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   have hω : 0 < loadedFreqSq p δ₀ := by rw [loadedFreqSq]; positivity
   have hle : loadedFreqSq p δ₀ ≤ ν ^ 2 + |d| := by
@@ -1040,7 +1017,7 @@ def remConstW (ν d δ₀ r : ℝ) : ℝ :=
     (hr : 0 ≤ r) {w w' : ℂ} (hw : ‖w‖ ≤ r) (hw' : ‖w'‖ ≤ r) (t : ℝ) :
     |remW p δ₀ ν ε w t - remW p δ₀ ν ε w' t| ≤ ε ^ 2 * remConstW ν d δ₀ r * ‖w - w'‖ ∧
       |remW p δ₀ ν ε w t| ≤ ε ^ 2 * (remConstW ν d δ₀ r * r) := by
-  have hM := M_pos₂ hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   obtain ⟨hKM, -, -, -, -⟩ := machine_bounds hp hc hε hε1 hd
   have hs0 : 0 < √ε := Real.sqrt_pos.mpr hε
@@ -1052,7 +1029,7 @@ def remConstW (ν d δ₀ r : ℝ) : ℝ :=
   have hm0 : 0 ≤ m := by positivity
   have hx : ∀ z : ℂ, ‖z‖ ≤ r → |√ε * pos ν z t| ≤ m := fun z hz => by
     rw [abs_mul, abs_of_pos hs0, hm]
-    exact mul_le_mul_of_nonneg_left ((abs_pos_le₂ ν z t).trans hz) hs0.le
+    exact mul_le_mul_of_nonneg_left ((abs_pos_le ν z t).trans hz) hs0.le
   -- the Lipschitz constant on `|x| ≤ m`
   have hL : remLip p δ₀ ε m ≤ ε * √ε * remConstW ν d δ₀ r := by
     have hS := abs_nonneg (Real.sin δ₀)
@@ -1106,7 +1083,7 @@ def remConstW (ν d δ₀ r : ℝ) : ℝ :=
   have hlip := abs_loadedRemainder_sub_le hp δ₀ ε (2 * ν) t (hx w hw) (hx w' hw')
   have hpos : |√ε * pos ν w t - √ε * pos ν w' t| ≤ √ε * ‖w - w'‖ := by
     rw [← mul_sub, abs_mul, abs_of_pos hs0]
-    exact mul_le_mul_of_nonneg_left (abs_pos_sub_le₂ ν w w' t) hs0.le
+    exact mul_le_mul_of_nonneg_left (abs_pos_sub_le ν w w' t) hs0.le
   have hRC : 0 ≤ remConstW ν d δ₀ r := by rw [remConstW, ← hkM]; positivity
   have hRL0 : 0 ≤ remLip p δ₀ ε m := by unfold remLip; positivity
   have he2 : ε ^ 2 = ε * √ε * √ε := by rw [mul_assoc, hss, sq]
@@ -1168,7 +1145,7 @@ def lipConstW (b d ν δ₀ r : ℝ) : ℝ :=
   have hRC : 0 ≤ remConstW ν d δ₀ r := by
     rw [remConstW]; have := hc.le; positivity
   have hinv : ∀ x : ℂ, ‖inputW p δ₀ ν ε x t‖ = |remW p δ₀ ν ε x t| / ν := fun x => by
-    rw [inputW, norm_neg, norm_mul, norm_mul, norm_phase_inv₂, mul_one, norm_div, Complex.norm_I,
+    rw [inputW, norm_neg, norm_mul, norm_mul, norm_phase_inv, mul_one, norm_div, Complex.norm_I,
       Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hν.le, Real.norm_eq_abs]
     ring
   have hinvs : ∀ X : ℝ, (√ε)⁻¹ * (ε ^ 2 * X) = ε * √ε * X := fun X => inv_sqrt_mul_sq hε X
@@ -1206,7 +1183,7 @@ def lipConstW (b d ν δ₀ r : ℝ) : ℝ :=
       have e : inputW p δ₀ ν ε z t - inputW p δ₀ ν ε z' t =
           -(I / ν * ((remW p δ₀ ν ε z t - remW p δ₀ ν ε z' t : ℝ) : ℂ) * (phase ν t)⁻¹) := by
         simp only [inputW]; push_cast; ring
-      rw [e, norm_neg, norm_mul, norm_mul, norm_phase_inv₂, mul_one, norm_div, Complex.norm_I,
+      rw [e, norm_neg, norm_mul, norm_mul, norm_phase_inv, mul_one, norm_div, Complex.norm_I,
         Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hν.le, Real.norm_eq_abs]
       calc 1 / ν * |remW p δ₀ ν ε z t - remW p δ₀ ν ε z' t| ≤
           1 / ν * (ε ^ 2 * remConstW ν d δ₀ r * ‖z - z'‖) := by gcongr
@@ -1311,25 +1288,6 @@ def Wmap (α₂ ν ε ρc : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
   rw [sub_add_cancel] at h
   exact h
 
-@[tmio T, powerlib_foundation] private theorem phase_period₂ {ν : ℝ} (hν : 0 < ν) (t : ℝ) :
-    phase ν (t + 2 * Real.pi / ν) = phase ν t := by
-  have hν' : (ν : ℂ) ≠ 0 := by exact_mod_cast hν.ne'
-  rw [phase, phase, show ((ν * (t + 2 * Real.pi / ν) : ℝ) : ℂ) * I =
-    ((ν * t : ℝ) : ℂ) * I + 2 * Real.pi * I by push_cast; field_simp, Complex.exp_add,
-    Complex.exp_two_pi_mul_I, mul_one]
-
-@[tmio T, powerlib_foundation] private theorem pos_period₂ {ν : ℝ} (hν : 0 < ν) (w : ℂ)
-    (t : ℝ) : pos ν w (t + 2 * Real.pi / ν) = pos ν w t := by
-  have := phase_period₂ hν t
-  simp only [phase] at this
-  simp only [pos, this]
-
-@[tmio T, powerlib_foundation] private theorem vel_period₂ {ν : ℝ} (hν : 0 < ν) (w : ℂ)
-    (t : ℝ) : vel ν w (t + 2 * Real.pi / ν) = vel ν w t := by
-  have := phase_period₂ hν t
-  simp only [phase] at this
-  simp only [vel, this]
-
 /-- The clamped scaled field is `2π/ν`-periodic in time. -/
 @[tmio M, powerlib_domain] theorem clampField_periodic {δ₀ b d ν ε ρc : ℝ} (hν : 0 < ν)
     (t : ℝ) (w : ℂ) :
@@ -1339,7 +1297,7 @@ def Wmap (α₂ ν ε ρc : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
       push_cast; field_simp]
     exact Real.cos_add_nat_mul_two_pi _ 2
   simp only [clampField, scaledField, inputW, remW, remainder, modKs, quadField,
-    DuffingMathieu.vdpField_periodic hν, pos_period₂ hν, phase_period₂ hν, hcos]
+    DuffingMathieu.vdpField_periodic hν, pos_add_period hν, phase_add_period hν, hcos]
 
 /-- The clamped near-identity transformation moves by at most `√ε (5|α₂|/(6ν²)) (2ρc)²`. -/
 @[tmio T, powerlib_foundation] theorem norm_Wmap_sub_le {α₂ ν ε ρc : ℝ} (hν : 0 < ν)
@@ -1409,7 +1367,7 @@ def Wmap (α₂ ν ε ρc : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
 /-- The clamped transformation is `2π/ν`-periodic in time. -/
 @[tmio T, powerlib_foundation] theorem Wmap_periodic {α₂ ν ε ρc : ℝ} (hν : 0 < ν) (w : ℂ)
     (t : ℝ) : Wmap α₂ ν ε ρc w (t + 2 * Real.pi / ν) = Wmap α₂ ν ε ρc w t := by
-  simp only [Wmap, nearId, phase_period₂ hν]
+  simp only [Wmap, nearId, phase_add_period hν]
 
 /-- The right-hand side of the transformed amplitude equation. -/
 def transField (p : Params) (δ₀ b d ν ε : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
@@ -1417,10 +1375,6 @@ def transField (p : Params) (δ₀ b d ν ε : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
     (ε * √ε) • nearIdDeriv (alpha2 p δ₀) ν w t
       (vdpField b (ν ^ 2 - d) (loadedFreqSq p δ₀) (alpha3 p δ₀) ν w t) +
     ((√ε)⁻¹ • inputW p δ₀ ν ε w t - nearIdDeriv (alpha2 p δ₀) ν w t (inputW p δ₀ ν ε w t))
-
-@[tmio T, powerlib_foundation] private theorem nearIdDeriv_real_smul (α₂ ν : ℝ) (z : ℂ) (t c : ℝ)
-    (h : ℂ) : nearIdDeriv α₂ ν z t (c • h) = c • nearIdDeriv α₂ ν z t h := by
-  simp only [nearIdDeriv, Complex.real_smul, map_mul, Complex.conj_ofReal]; ring
 
 /-- **The transformed amplitude equation along a clamped solution**: while `‖w(t)‖ < ρc`,
 `W(t) = Wmap(w(t), t)` has the derivative `transField(w(t), t)`
@@ -1454,55 +1408,6 @@ def transField (p : Params) (δ₀ b d ν ε : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
   rw [h1, h2, one_smul, show √ε * ε = ε * √ε by ring]
   abel
 
-@[tmio M, powerlib_foundation] private theorem oscillator_of_vdp₂ {b k₀ k₁ γ ν : ℝ} (hν : ν ≠ 0)
-    {z : ℝ → ℂ} {u : ℝ → ℝ} (t : ℝ)
-    (hz : HasDerivAt z (vdpField b k₀ k₁ γ ν (z t) t -
-      I / ν * (u t : ℂ) * Complex.exp (-(((ν * t : ℝ) : ℂ) * I))) t) :
-    HasDerivAt (fun t => pos ν (z t) t) (vel ν (z t) t) t ∧
-      HasDerivAt (fun t => vel ν (z t) t)
-        (accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t) t := by
-  have hν' : (ν : ℂ) ≠ 0 := by exact_mod_cast hν
-  have h1 : HasDerivAt (fun t : ℝ => ((ν * t : ℝ) : ℂ)) (ν : ℂ) t := by
-    have := ((hasDerivAt_id t).const_mul ν).ofReal_comp; simpa using this
-  have hE := (h1.mul_const I).cexp
-  set E := Complex.exp (((ν * t : ℝ) : ℂ) * I) with hEdef
-  have hEinv : Complex.exp (-(((ν * t : ℝ) : ℂ) * I)) * E = 1 := by
-    rw [hEdef, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
-  have hZ := hz.mul hE
-  set Z' := (vdpField b k₀ k₁ γ ν (z t) t - I / ν * (u t : ℂ) *
-      Complex.exp (-(((ν * t : ℝ) : ℂ) * I))) * E + z t * (E * ((ν : ℂ) * I)) with hZ'
-  -- the derivative of `z e^{jνt}`
-  have hkey : Z' = ((vel ν (z t) t : ℝ) : ℂ) -
-      (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t) / ν : ℝ) : ℂ) * I := by
-    have hzE : z t * E = ((pos ν (z t) t : ℝ) : ℂ) - (((vel ν (z t) t) / ν : ℝ) : ℂ) * I := by
-      apply Complex.ext
-      · simp [pos, hEdef]
-      · simp [vel, hEdef]; field_simp
-    have e1 : (vdpField b k₀ k₁ γ ν (z t) t - I / ν * (u t : ℂ) *
-        Complex.exp (-(((ν * t : ℝ) : ℂ) * I))) * E =
-        -(I / ν) * (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) +
-          ν ^ 2 * pos ν (z t) t : ℝ) : ℂ) + (u t : ℂ)) := by
-      simp only [vdpField]
-      linear_combination (-(I / ν) * (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) +
-          ν ^ 2 * pos ν (z t) t : ℝ) : ℂ) + (u t : ℂ))) * hEinv
-    rw [hZ', e1, show z t * (E * ((ν : ℂ) * I)) = (z t * E) * ((ν : ℂ) * I) by ring, hzE]
-    push_cast
-    field_simp
-    ring_nf
-    simp only [I_sq]
-    ring
-  rw [hkey] at hZ
-  constructor
-  · have h := (Complex.reCLM.hasFDerivAt (x := z t * E)).comp_hasDerivAt t hZ
-    simpa [pos, Function.comp_def] using h
-  · have h := ((Complex.imCLM.hasFDerivAt (x := z t * E)).comp_hasDerivAt t hZ).const_mul (-ν)
-    have e : -ν * Complex.imCLM (((vel ν (z t) t : ℝ) : ℂ) -
-        (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t) / ν : ℝ) : ℂ) * I) =
-        accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t := by
-      simp; field_simp
-    rw [e] at h
-    simpa [vel, Function.comp_def] using h
-
 
 /-- **A clamped solution inside the clamp carries a solution of the loaded swing model**: at a
 time with `‖w(t)‖ < ρc`, `δ = δ₀ + Re(√ε w e^{jνt})`, `δ̇ = vel ν (√ε w) t` satisfy the loaded
@@ -1520,7 +1425,7 @@ swing equations (the converse of `hasDerivAt_scaledAmp`). -/
   rw [clampField, hcl] at hw
   have hz := hw.const_mul ((√ε : ℝ) : ℂ)
   rw [scaledField_eq hε hb hd] at hz
-  have hosc := oscillator_of_vdp₂ hν.ne' (z := fun s => ((√ε : ℝ) : ℂ) * w s)
+  have hosc := hasDerivAt_pos_vel_of_vdp hν.ne' (z := fun s => ((√ε : ℝ) : ℂ) * w s)
     (u := fun s => -alpha2 p δ₀ * pos ν (((√ε : ℝ) : ℂ) * w s) s ^ 2 +
       remainder p δ₀ ε (2 * ν) s (pos ν (((√ε : ℝ) : ℂ) * w s) s)) t hz
   refine ⟨hosc.1.const_add δ₀, ?_⟩
@@ -1561,12 +1466,6 @@ abbrev loadedJac (b d ν δ₀ : ℝ) (w : ℂ) : Matrix (Fin 2) (Fin 2) ℝ :=
       -(ν / 48) * (3 + 5 * Real.tan δ₀ ^ 2) := by field_simp; ring
   rw [e1, e2, e3]
 
-@[tmio T, powerlib_foundation] private theorem norm_complexIso_symm₂ (x : ℝ²) :
-    ‖PhasePlane.complexIso.symm x‖ = ‖x‖ := by
-  have h := PhasePlane.complexIso.norm_map (PhasePlane.complexIso.symm x)
-  rw [LinearIsometryEquiv.apply_symm_apply] at h
-  exact h.symm
-
 /-- The derivative of the cut-off limit field in the real coordinates. -/
 def limitDerivR (b d ν δ₀ : ℝ) (x : ℝ²) (t : ℝ) : ℝ² →L[ℝ] ℝ² :=
   PhasePlane.complexIso.toContinuousLinearEquiv.toContinuousLinearMap.comp ((secondDeriv b (ν ^ 2 - d) (ν ^ 2) (-(ν ^ 2 * Real.tan δ₀) / 2)
@@ -1592,7 +1491,7 @@ time, period average and its derivative at a locked state. -/
   have hρc0 : 0 ≤ ρc := by linarith [norm_nonneg wstar]
   have hball : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖PhasePlane.complexIso.symm x‖ ≤ ‖wstar‖ + 1 := by
     intro x hx
-    rw [norm_complexIso_symm₂]
+    rw [PhasePlane.complexIso.symm.norm_map]
     have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
     rw [PhasePlane.complexIso.norm_map] at this
     linarith
@@ -1604,7 +1503,7 @@ time, period average and its derivative at a locked state. -/
     intro x hx
     rw [SubharmonicOrbit.fieldAverage_realField (fun w => Averaging.PeriodicField.continuous_snd
       (QuadraticCubic.cutSecond_hyp hν hρc0) w)]
-    have hw : ‖PhasePlane.complexIso.symm x‖ ≤ ρc := by rw [norm_complexIso_symm₂]; exact hx
+    have hw : ‖PhasePlane.complexIso.symm x‖ ≤ ρc := by rwa [LinearIsometryEquiv.norm_map]
     have e : Averaging.fieldAverage (QuadraticCubic.cutSecond b (ν ^ 2 - d) (ν ^ 2)
         (-(ν ^ 2 * Real.tan δ₀) / 2) (-(ν ^ 2) / 6) ν ρc) (2 * Real.pi / ν) (PhasePlane.complexIso.symm x) =
         Averaging.fieldAverage (limitSecond b d ν δ₀) (2 * Real.pi / ν) (PhasePlane.complexIso.symm x) := by
@@ -1626,7 +1525,7 @@ time, period average and its derivative at a locked state. -/
     refine (SubharmonicOrbit.norm_conj_complexIso_le _).trans ?_
     have h := norm_secondDeriv_sub_le (b := b) (k₀ := ν ^ 2 - d) (k₁ := ν ^ 2)
       (α₂ := -(ν ^ 2 * Real.tan δ₀) / 2) (α₃ := -(ν ^ 2) / 6) hν (hball x hx) (hball y hy) t
-    rw [← map_sub, norm_complexIso_symm₂] at h
+    rw [← map_sub, PhasePlane.complexIso.symm.norm_map] at h
     exact h
   · refine continuous_clm_apply.mpr fun h => ?_
     simp only [limitDerivR, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
@@ -1641,11 +1540,6 @@ time, period average and its derivative at a locked state. -/
     apply hav
     have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
     linarith [norm_sub_rev x (PhasePlane.complexIso wstar)]
-
-@[tmio T, powerlib_foundation] private theorem half_bound {x : ℝ} (hx : 0 ≤ x) :
-    1 / (2 * (x + 1)) * x ≤ 1 / 2 := by
-  rw [div_mul_eq_mul_div, one_mul, div_le_div_iff₀ (by positivity) (by norm_num)]
-  nlinarith
 
 /-- The cut-off limit second-order field in the real coordinates. -/
 abbrev limitCutR (b d ν δ₀ ρc : ℝ) : ℝ² → ℝ → ℝ² :=
@@ -1739,7 +1633,7 @@ transformed amplitude solves `Ẇ = ε limitCutR(W, t) + transRemL(w, t)` (real 
           mul_le_mul hsσ h1 (by positivity) hσ0.le
       _ ≤ 1 / (2 * (c₂ * (2 * ρc) + 1)) * (c₂ * (2 * ρc)) :=
           mul_le_mul_of_nonneg_right h2' (by positivity)
-      _ ≤ 1 / 2 := half_bound (by positivity)
+      _ ≤ 1 / 2 := Dynamics.one_div_two_mul_add_one_mul_le_half (by positivity)
   have hsm2 : ∀ w t, ‖Wmap (alpha2 p δ₀) ν ε ρc w t - w‖ ≤ 1 / 2 := by
     intro w t
     refine (norm_Wmap_sub_le hν hρc0 w t).trans ?_
@@ -1748,13 +1642,13 @@ transformed amplitude solves `Ẇ = ε limitCutR(W, t) + transRemL(w, t)` (real 
     calc √ε * (5 * |alpha2 p δ₀| / (6 * ν ^ 2) * (2 * ρc) ^ 2) ≤ σ * D₁ :=
           mul_le_mul hsσ h1 (by positivity) hσ0.le
       _ ≤ 1 / (2 * (D₁ + 1)) * D₁ := mul_le_mul_of_nonneg_right h2' hD₁0
-      _ ≤ 1 / 2 := half_bound hD₁0
+      _ ≤ 1 / 2 := Dynamics.one_div_two_mul_add_one_mul_le_half hD₁0
   have hsm3 : √ε * S * T ≤ 1 / 2 := by
     have h2' : σ ≤ 1 / (2 * (S * T + 1)) := (min_le_right _ _).trans (min_le_right _ _)
     calc √ε * S * T = √ε * (S * T) := by ring
       _ ≤ σ * (S * T) := mul_le_mul_of_nonneg_right hsσ (by positivity)
       _ ≤ 1 / (2 * (S * T + 1)) * (S * T) := mul_le_mul_of_nonneg_right h2' (by positivity)
-      _ ≤ 1 / 2 := half_bound (by positivity)
+      _ ≤ 1 / 2 := Dynamics.one_div_two_mul_add_one_mul_le_half (by positivity)
   -- the bounds of the transformed remainder
   have hTRε := hTR ε hε hε1 (loadedFreqSq p δ₀) (alpha2 p δ₀) (alpha3 p δ₀) (inputW p δ₀ ν ε)
     (by rw [hd, show ν ^ 2 - ε * d - ν ^ 2 = -(ε * d) by ring, abs_neg, abs_mul, abs_of_pos hε])
@@ -1776,7 +1670,7 @@ transformed amplitude solves `Ẇ = ε limitCutR(W, t) + transRemL(w, t)` (real 
     hα₂ hα₃ (by rw [abs_of_pos hω]; exact hωle)
     (fun w t hw => by
       have h := (remW_bounds hp hc hε hε1 hd hr0 hw hw t).2
-      rw [inputW, norm_neg, norm_mul, norm_mul, norm_phase_inv₂, mul_one, norm_div, Complex.norm_I,
+      rw [inputW, norm_neg, norm_mul, norm_mul, norm_phase_inv, mul_one, norm_div, Complex.norm_I,
         Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hν.le, Real.norm_eq_abs]
       calc 1 / ν * |remW p δ₀ ν ε w t| ≤ 1 / ν * (ε ^ 2 * (Λ * r)) := by gcongr
         _ = ε ^ 2 * (Λ * r / ν) := by ring)
@@ -1785,7 +1679,7 @@ transformed amplitude solves `Ẇ = ε limitCutR(W, t) + transRemL(w, t)` (real 
       have e : inputW p δ₀ ν ε w t - inputW p δ₀ ν ε w' t =
           -(I / ν * ((remW p δ₀ ν ε w t - remW p δ₀ ν ε w' t : ℝ) : ℂ) * (phase ν t)⁻¹) := by
         simp only [inputW]; push_cast; ring
-      rw [e, norm_neg, norm_mul, norm_mul, norm_phase_inv₂, mul_one, norm_div, Complex.norm_I,
+      rw [e, norm_neg, norm_mul, norm_mul, norm_phase_inv, mul_one, norm_div, Complex.norm_I,
         Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hν.le, Real.norm_eq_abs]
       calc 1 / ν * |remW p δ₀ ν ε w t - remW p δ₀ ν ε w' t| ≤
           1 / ν * (ε ^ 2 * Λ * ‖w - w'‖) := by gcongr
@@ -1852,21 +1746,6 @@ transformed amplitude solves `Ẇ = ε limitCutR(W, t) + transRemL(w, t)` (real 
   simp only [transRemL, transRem, transField]
   abel
 
-@[tmio T, powerlib_foundation] private theorem toEuclideanCLM_inv_apply₂
-    {J : Matrix (Fin 2) (Fin 2) ℝ} (hJ : J.det ≠ 0) (v : ℝ²) :
-    Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J
-        (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ v) = v ∧
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹
-        (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J v) = v := by
-  have hu : IsUnit J.det := isUnit_iff_ne_zero.mpr hJ
-  have h1 : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J *
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ = 1 := by
-    rw [← map_mul, Matrix.mul_nonsing_inv _ hu, map_one]
-  have h2 : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ *
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J = 1 := by
-    rw [← map_mul, Matrix.nonsing_inv_mul _ hu, map_one]
-  exact ⟨DFunLike.congr_fun h1 v, DFunLike.congr_fun h2 v⟩
-
 /-- Clamped solutions are unique. -/
 @[tmio M, powerlib_domain] theorem clamped_unique (hp : p.Pos) {δ₀ b d ν ε ρc : ℝ} (hν : 0 < ν)
     (hc : 0 < Real.cos δ₀) (hε : 0 < ε) (hε1 : ε ≤ 1) (hd : loadedFreqSq p δ₀ = ν ^ 2 - ε * d)
@@ -1905,8 +1784,8 @@ transformed amplitude solves `Ẇ = ε limitCutR(W, t) + transRemL(w, t)` (real 
   have hL₂0 : 0 ≤ L₂ := by positivity
   set J := loadedJac b d ν δ₀ wstar with hJ
   set B := Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ with hB
-  have hAB := fun v => (toEuclideanCLM_inv_apply₂ hdet v).1
-  have hBA := fun v => (toEuclideanCLM_inv_apply₂ hdet v).2
+  have hAB := fun v => (LinearAlgebra.toEuclideanCLM_inv_apply hdet v).1
+  have hBA := fun v => (LinearAlgebra.toEuclideanCLM_inv_apply hdet v).2
   set r₀ := min (1 / 2) (1 / (4 * ‖B‖ * L₂ + 1)) with hr₀
   have hr₀0 : 0 < r₀ := lt_min (by norm_num) (by positivity)
   have hr₀L : 4 * ‖B‖ * L₂ * r₀ ≤ 1 := by
@@ -1954,7 +1833,8 @@ transformed amplitude solves `Ẇ = ε limitCutR(W, t) + transRemL(w, t)` (real 
   have hstart : ∀ y : ℝ², ‖y - PhasePlane.complexIso wstar‖ ≤ 1 / 2 →
       ‖Wmap (alpha2 p δ₀) ν ε ρc (W y 0) 0 - wstar‖ ≤ 1 / 2 := by
     intro y hy
-    rw [hW0, hw₀, ← norm_complexIso_symm₂, map_sub, LinearIsometryEquiv.symm_apply_apply] at *
+    rw [hW0, hw₀, ← PhasePlane.complexIso.symm.norm_map, map_sub,
+      LinearIsometryEquiv.symm_apply_apply] at *
     exact hy
   have hper : ∀ y, ‖y - PhasePlane.complexIso wstar‖ ≤ 1 / 2 → ∀ t ∈ Icc (0 : ℝ) T,
       ‖W y t - wstar‖ ≤ 3 / 2 ∧ HasDerivAt (X y) (ε • limitCutR b d ν δ₀ ρc (X y t) t + Q y t) t :=
@@ -2072,9 +1952,9 @@ transformed amplitude solves `Ẇ = ε limitCutR(W, t) + transRemL(w, t)` (real 
       rw [hD₁]
       gcongr
     have hW2 : ‖Wmap (alpha2 p δ₀) ν ε ρc (w t') t' - PhasePlane.complexIso.symm yε‖ = ‖X yε t' - yε‖ := by
-      rw [← norm_complexIso_symm₂, map_sub, LinearIsometryEquiv.symm_apply_apply]
+      rw [← PhasePlane.complexIso.symm.norm_map, map_sub, LinearIsometryEquiv.symm_apply_apply]
     have hW3 : ‖PhasePlane.complexIso.symm yε - wstar‖ ≤ 2 * √ε * ‖B‖ * CS / T := by
-      rw [← norm_complexIso_symm₂ (yε - PhasePlane.complexIso wstar), map_sub,
+      rw [← PhasePlane.complexIso.symm.norm_map (yε - PhasePlane.complexIso wstar), map_sub,
         LinearIsometryEquiv.symm_apply_apply] at hyε'
       exact hyε'
     calc ‖w t' - wstar‖ = ‖(w t' - Wmap (alpha2 p δ₀) ν ε ρc (w t') t') +
@@ -2119,9 +1999,9 @@ when `‖w − w*‖ ≤ √ε C`. -/
   -- the swing solution
   have hsw := fun t => swing_of_clamped hp hν hε hb hd (hW t) (hwn t)
   refine ⟨fun t => (hsw t).1, fun t => (hsw t).2, fun t => ⟨?_, ?_⟩, fun t => ?_⟩
-  · rw [hwper]; exact congrArg (fun x => δ₀ + x) (pos_period₂ hν _ t)
-  · rw [hwper]; exact vel_period₂ hν _ t
-  · have e1 : pos ν (((√ε : ℝ) : ℂ) * w t) t = √ε * pos ν (w t) t := pos_ofReal_mul₂ ν √ε (w t) t
+  · rw [hwper]; exact congrArg (fun x => δ₀ + x) (pos_add_period hν _ t)
+  · rw [hwper]; exact vel_add_period hν _ t
+  · have e1 : pos ν (((√ε : ℝ) : ℂ) * w t) t = √ε * pos ν (w t) t := pos_ofReal_mul ν √ε (w t) t
     have e2 : (wstar * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re = pos ν wstar t := rfl
     have e3 : pos ν (w t - wstar) t = pos ν (w t) t - pos ν wstar t := by
       simp only [pos, sub_mul, Complex.sub_re]
@@ -2131,7 +2011,7 @@ when `‖w − w*‖ ≤ √ε C`. -/
       rw [e1, e2, e3]; ring
     rw [e, abs_mul, abs_of_pos hs0]
     calc √ε * |pos ν (w t - wstar) t| ≤ √ε * (√ε * C) :=
-          mul_le_mul_of_nonneg_left ((abs_pos_le₂ ν _ t).trans (hwin t).2) hs0.le
+          mul_le_mul_of_nonneg_left ((abs_pos_le ν _ t).trans (hwin t).2) hs0.le
       _ = C * (√ε * √ε) := by ring
       _ = C * ε := by rw [hss]
 
@@ -2163,20 +2043,6 @@ stiffness `α₂` included through the second-order transformation
 
 /-! ## Stability of the loaded subharmonic orbit -/
 
-@[tmio M, powerlib_foundation] private theorem vdp_pos_vel₂ {ν : ℝ} (hν : ν ≠ 0) (z : ℂ) (t : ℝ) :
-    vdp ν t (pos ν z t) (vel ν z t) = z := by
-  have h1 : (((pos ν z t : ℝ) : ℂ) - (((vel ν z t) / ν : ℝ) : ℂ) * I) =
-      z * Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
-    apply Complex.ext
-    · simp [pos]
-    · simp [vel]; field_simp
-  rw [vdp, h1, ← mul_assoc, mul_comm _ z, mul_assoc, ← Complex.exp_add, neg_add_cancel,
-    Complex.exp_zero, mul_one]
-
-@[tmio M, powerlib_foundation] private theorem vdp_sub₂ (ν t x x' y y' : ℝ) :
-    vdp ν t (x - y) (x' - y') = vdp ν t x x' - vdp ν t y y' := by
-  simp only [vdp]; push_cast; ring
-
 /-- The phase-plane deviation from the swing solution carried by a clamped solution `w` is `√ε`
 times the deviation of the scaled amplitudes. -/
 @[tmio M, powerlib_domain] private theorem vdp_dev {ν ε δ₀ : ℝ} (hν : ν ≠ 0) (hε : 0 < ε)
@@ -2185,7 +2051,7 @@ times the deviation of the scaled amplitudes. -/
       ((√ε : ℝ) : ℂ) * (((√ε : ℝ) : ℂ)⁻¹ * vdp ν t (δ - δ₀) δ' - w) := by
   have hs0 : ((√ε : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.mpr hε).ne'
   rw [show δ - (δ₀ + pos ν (((√ε : ℝ) : ℂ) * w) t) = (δ - δ₀) - pos ν (((√ε : ℝ) : ℂ) * w) t by
-    ring, vdp_sub₂, vdp_pos_vel₂ hν, mul_sub, ← mul_assoc, mul_inv_cancel₀ hs0, one_mul]
+    ring, vdp_sub, vdp_pos_vel hν, mul_sub, ← mul_assoc, mul_inv_cancel₀ hs0, one_mul]
 
 set_option maxHeartbeats 1000000 in
 /-- **The loaded subharmonic orbit of a Hurwitz locked state is exponentially stable in the
@@ -2336,7 +2202,7 @@ transformed amplitude, `loaded_unique_Icc`). -/
   have hsC : √ε * C ≤ 1 / 2 := by
     have h5 : √ε ≤ 1 / (2 * (C + 1)) := hsσ.trans ((min_le_right _ _).trans (min_le_right _ _))
     calc √ε * C ≤ 1 / (2 * (C + 1)) * C := mul_le_mul_of_nonneg_right h5 hC
-      _ ≤ 1 / 2 := half_bound hC
+      _ ≤ 1 / 2 := Dynamics.one_div_two_mul_add_one_mul_le_half hC
   have hsDC : √ε * (Dc + C) ≤ δa := by
     have h5 : √ε ≤ δa / (Dc + C + 1) := hsσ.trans ((min_le_right _ _).trans (min_le_left _ _))
     rw [le_div_iff₀ (by positivity)] at h5
@@ -2451,7 +2317,7 @@ transformed amplitude, `loaded_unique_Icc`). -/
   have hwt : wδ t = x t := by
     simp only [hwδ]
     rw [← huniq.1, ← huniq.2, show δ₀ + pos ν (((√ε : ℝ) : ℂ) * x t) t - δ₀ =
-      pos ν (((√ε : ℝ) : ℂ) * x t) t by ring, vdp_pos_vel₂ hν.ne']
+      pos ν (((√ε : ℝ) : ℂ) * x t) t by ring, vdp_pos_vel hν.ne']
     field_simp
   have hwτ : wδ τ = x τ := hxτ.symm
   rw [hdev t, hdev τ, hwt, hwτ]
@@ -2462,39 +2328,9 @@ transformed amplitude, `loaded_unique_Icc`). -/
 
 /-! ## Instability of the loaded subharmonic orbit -/
 
-/-- The first time a continuous function reaches a level. -/
-@[tmio T, powerlib_foundation] private theorem exists_first_hit₂ {g : ℝ → ℝ} (hg : Continuous g)
-    {a t c : ℝ} (hat : a ≤ t) (ha : g a < c) (ht : c ≤ g t) :
-    ∃ s ∈ Icc a t, c ≤ g s ∧ ∀ u ∈ Icc a s, g u ≤ c := by
-  set S := Icc a t ∩ g ⁻¹' Ici c with hS
-  have hSc : IsClosed S := isClosed_Icc.inter (isClosed_Ici.preimage hg)
-  have hSne : S.Nonempty := ⟨t, ⟨hat, le_rfl⟩, ht⟩
-  have hSbdd : BddBelow S := ⟨a, fun u hu => hu.1.1⟩
-  have hsS : sInf S ∈ S := hSc.csInf_mem hSne hSbdd
-  have hbefore : ∀ u ∈ Ico a (sInf S), g u < c := by
-    intro u hu
-    by_contra h
-    push Not at h
-    exact absurd (csInf_le hSbdd ⟨⟨hu.1, hu.2.le.trans hsS.1.2⟩, h⟩) (not_le.mpr hu.2)
-  have has : a < sInf S := by
-    rcases eq_or_lt_of_le hsS.1.1 with h | h
-    · exfalso
-      have : c ≤ g (sInf S) := hsS.2
-      rw [← h] at this
-      linarith
-    · exact h
-  have hle : g (sInf S) ≤ c := by
-    have hcl : sInf S ∈ closure (Ico a (sInf S)) := by
-      rw [closure_Ico has.ne]; exact ⟨has.le, le_rfl⟩
-    exact (hg.continuousWithinAt (s := Ico a (sInf S))).closure_le hcl continuousWithinAt_const
-      fun u hu => (hbefore u hu).le
-  refine ⟨sInf S, hsS.1, hsS.2, fun u hu => ?_⟩
-  rcases eq_or_lt_of_le hu.2 with h | h
-  · rw [h]; exact hle
-  · exact (hbefore u ⟨hu.1, h⟩).le
-
-/-- The transformed amplitude is continuous along a continuous curve. -/
-@[tmio T, powerlib_foundation] private theorem continuous_Wmap_comp {α₂ ν ε ρc : ℝ} {x : ℝ → ℂ}
+/-- The transformed amplitude `Wmap α₂ ν ε ρc (x s) s` is continuous along a continuous curve
+`x`. -/
+@[tmio T, powerlib_foundation] theorem continuous_Wmap_comp {α₂ ν ε ρc : ℝ} {x : ℝ → ℂ}
     (hx : Continuous x) : Continuous fun s => Wmap α₂ ν ε ρc (x s) s := by
   have hc : Continuous fun s => clampC ρc (x s) := (DuffingMathieu.continuous_clampC ρc).comp hx
   have hp : Continuous fun t : ℝ => phase ν t := by unfold phase; fun_prop
@@ -2692,7 +2528,7 @@ phase-plane norm `|Δδ − jΔδ̇/ν|` and later reaches the distance `√ε �
   have hg0 : ‖X y 0 - Z 0‖ < r₁ / 2 := by
     have : ‖X y 0 - Z 0‖ ≤ r₁ / 4 := by rw [hX0]; exact hy.trans (min_le_right _ _)
     linarith
-  obtain ⟨t₁, ht₁, hhit, hbefore⟩ := exists_first_hit₂ hg ht hg0 hesc
+  obtain ⟨t₁, ht₁, hhit, hbefore⟩ := Dynamics.exists_first_hit hg ht hg0 hesc
   -- before `t₁` the clamped solution stays inside the clamp
   have hin : ∀ s ∈ Icc 0 t₁, ‖x s‖ < ρc := by
     intro s hs
@@ -2727,7 +2563,7 @@ phase-plane norm `|Δδ − jΔδ̇/ν|` and later reaches the distance `√ε �
     rw [vdp_dev hν.ne' hε, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le]
     congr 2
     rw [← (huniq s hs).1, ← (huniq s hs).2, show δ₀ + pos ν (((√ε : ℝ) : ℂ) * x s) s - δ₀ =
-      pos ν (((√ε : ℝ) : ℂ) * x s) s by ring, vdp_pos_vel₂ hν.ne']
+      pos ν (((√ε : ℝ) : ℂ) * x s) s by ring, vdp_pos_vel hν.ne']
     field_simp
   refine ⟨δ, δ', hδ, hδ', ?_, t₁, ht₁.1, ?_⟩
   · rw [hdev 0 ⟨le_rfl, ht₁.1⟩]

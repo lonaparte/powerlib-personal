@@ -56,7 +56,7 @@ Source: the hierarchy small-signal / averaging / Floquet of periodically time-va
 Oscillations*, parametrically excited systems); Kapitza (1951) and Arnold, *Mathematical Methods
 of Classical Mechanics*, §25, for parametric stabilization; the library results composed here:
 `ParametricResonance.Signature.frozen_damping_paradox`, `ParametricResonance.Kapitza`,
-`ParametricResonance.Branches`, `Periodic.MeanTrace` (`theorem/Periodic/MeanTrace.lean`),
+`ParametricResonance.SlowFlowBranches`, `Periodic.MeanTrace` (`theorem/Periodic/MeanTrace.lean`),
 `Periodic.Persistence` (`theorem/Periodic/Persistence.lean`),
 `ParametricResonance.UniversalThreshold`, `Averaging.switched_decay_of_isHurwitz`,
 `Averaging.isHurwitz_of_switched_decay`, `ParametricResonance.Element.mathieu_pump`.

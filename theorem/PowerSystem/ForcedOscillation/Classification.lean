@@ -631,10 +631,6 @@ oscillator matrix with damping `D/(2M)` and stiffness `K_s(t)/M`. -/
   ext i j
   fin_cases i <;> fin_cases j <;> simp <;> ring
 
-@[tmio M, powerlib_domain] private theorem natFreq_pos (hp : p.Pos) : 0 < natFreq p := by
-  have := hp.H; have := hp.ω₀; have := hp.Ks
-  exact Real.sqrt_pos.mpr (by positivity)
-
 @[tmio M, powerlib_domain] theorem natFreq_sq (hp : p.Pos) : natFreq p ^ 2 = p.Ks / p.M := by
   have := hp.H; have := hp.ω₀; have := hp.Ks
   rw [natFreq, Real.sq_sqrt (by positivity), Params.M]

@@ -65,6 +65,7 @@ Ch. II; Stewart–Sun, *Matrix Perturbation Theory*, Ch. V); `CriticalBranch.eff
 Results.
 * `tc_eq_zero_of_abs_le`, `tc_trace_det`, `coefficients_of_subspace` — the generic comparison.
 * `mtc_hpoly` — the Taylor coefficients of the harmonic exponent.
+* `frame_eq_monodromy` — the core monodromy as a frame monodromy.
 * `subG₄`, `frame_fourth_eq`, `frameFourth_closed_form`, `frameFourth_eq_fourthK` — the
   identification.
 * `frameKappa_fourth`, `core_fourth_order_sd`, `core_critical_multiplier_fourth`,
@@ -173,14 +174,6 @@ omit [Fintype Y] [DecidableEq Y] in
     [Fintype n] {f : ℝ → Matrix m n ℝ} (hf : ∀ i j, AnalyticAt ℝ (fun ε => f ε i j) 0) :
     ∀ᶠ ε in 𝓝 (0 : ℝ), ‖f ε‖ < ‖f 0‖ + 1 :=
   (continuousAt_of_entries hf).norm.eventually (gt_mem_nhds (lt_add_one _))
-
-@[tmio T, powerlib_foundation] private theorem abs_trace_le_two (A : Matrix (Fin 2) (Fin 2) ℝ) :
-    |A.trace| ≤ 2 * ‖A‖ := by
-  rw [Matrix.trace_fin_two]
-  have h0 := LTI.abs_entry_le_norm A 0 0
-  have h1 := LTI.abs_entry_le_norm A 1 1
-  calc |A 0 0 + A 1 1| ≤ |A 0 0| + |A 1 1| := abs_add_le _ _
-    _ ≤ 2 * ‖A‖ := by linarith
 
 /-- **One step of the comparison** (no limits): a block matrix `[[P, Q], [R, S]]` with a Riccati
 graph (`S X_r − X_r P = R − X_r Q X_r`, critical block `P − Q X_r = −(I + εF)`) and a basis
@@ -385,7 +378,7 @@ equation, hence is `O(εⁿ⁺¹)`; then `F = X_c H X_c⁻¹ + O(εⁿ)`.) -/
     have htr : (Xc * H ε * Xc⁻¹).trace = (H ε).trace := by
       rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hU, Matrix.one_mul]
     rw [← htr, ← Matrix.trace_sub]
-    exact (abs_trace_le_two _).trans (by linarith)
+    exact (Boundary.abs_trace_fin_two_le _).trans (by linarith)
   have bdet : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
       |(Fe ε).det - (H ε).det| ≤ (2 * K₁ * (fb + 3 * hb)) * ε ^ n := by
     filter_upwards [main] with ε hm
@@ -571,27 +564,16 @@ open BlockFourthOrderClosedForm (a4 b4 taylorN4 fourthK gpoly hpoly)
 /-- The fourth-order exponent coefficient `G₄ = realify2 (a₄, b₄)` of the harmonic recursion. -/
 def subG₄ (D : HData Y) : Matrix (Fin 2) (Fin 2) ℝ := realify2 (a4 D) (b4 D)
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem diag_mul_blocks' (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-1) 0 0 E * Φ = fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁)
-      (E * Φ.toBlocks₂₂) := by
-  rw [← fromBlocks_toBlocks Φ, fromBlocks_multiply]
-  simp
-
-@[tmio T, powerlib_foundation] private theorem frame_eq_monodromy (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
+/-- The monodromy of the core `fullN s d ω A_s A B 0 ε` is `diag(−I, e^{TA_s})` times that of
+its standard form `εF_z` (`T = 2π/ω`). -/
+@[tmio T, powerlib_foundation] theorem frame_eq_monodromy (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) :
     fromBlocks (-1) 0 0 (BlockAveraging.expS As (2 * Real.pi / ω)) *
         Periodic.monodromy (fun t => ε • BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B t)
           (2 * Real.pi / ω) 0 =
       Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0 := by
-  rw [diag_mul_blocks', BlockThirdOrder.monodromy_fullB_frame s d hω As A B ε]
-
-@[tmio T, powerlib_foundation] private theorem mixedDet_smul_left' (c : ℝ)
-    (M N : Matrix (Fin 2) (Fin 2) ℝ) : mixedDet (c • M) N = c * mixedDet M N := by
-  simp only [Boundary.mixedDet, Matrix.trace_smul, Matrix.smul_mul, smul_eq_mul]
-  ring
+  rw [BlockAveraging.fromBlocks_neg_one_mul, BlockThirdOrder.monodromy_fullB_frame s d hω As A B ε]
 
 set_option maxHeartbeats 1000000 in
 /-- **The fourth-order Picard quantity of a core is harmonic.** For
@@ -676,7 +658,7 @@ satisfies `Φ X₀ + X₀ (I + εH) = O(ε⁵)`, `I + εH = ypoly4 (G(ε)) T`
   obtain ⟨-, -, -, k3⟩ := detCoeff_low (mtc fun ε => hpoly T
     (gpoly (subG₁ D) (subG₂ D) (subG₃ D) (subG₄ D) ε) ε)
   refine ⟨by rw [← e3]; exact htr, ?_⟩
-  rw [← d3, hdet, k3, h0, h1, h2, h3, mixedDet_smul_left']
+  rw [← d3, hdet, k3, h0, h1, h2, h3, Boundary.mixedDet_smul_left]
 
 /-- **The Picard fourth-order quantity in closed form, off the boundary.** For every core with
 `ρ(e^{TA_s}) < 1` (notation of `frame_fourth_eq`, `δ = |a₁|² − |b₁|²`):

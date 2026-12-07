@@ -24,11 +24,15 @@ namespace FastLine
 section
 variable (m : Model) {ε : ℝ} (D : ℝ)
 
+/-- The reactance of the scaled model is that of `m`: `X = ω₀ L` with `ω₀ = 1/ε`, `L = ε X`.
+Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem atScale_X (hε : ε ≠ 0) :
     (m.atScale ε D).g.X = m.g.X := by
   simp only [Model.atScale, Network.X]
   field_simp
 
+/-- The squared line impedance `|Z|² = R² + X²` of the scaled model is that of `m`. Static
+evidence on the model. -/
 @[tmio M, powerlib_domain] theorem atScale_absSq (hε : ε ≠ 0) :
     (m.atScale ε D).g.absSq = m.g.absSq := by
   rw [Network.absSq, atScale_X m D hε]; rfl
@@ -60,6 +64,8 @@ variable (m : Model) {ε : ℝ} (D : ℝ)
     (m.atScale ε D).g.c0 = m.g.c0 := by
   rw [Network.c0, atScale_absSq m D hε]; rfl
 
+/-- The synchronizing coefficient `K` of the scaled model is that of `m`. Static evidence on the
+model. -/
 @[tmio M, powerlib_domain] theorem atScale_K (hε : ε ≠ 0) :
     (m.atScale ε D).K = m.K := by
   rw [Model.K, Model.K, Network.syncCoeff, Network.syncCoeff, atScale_A m D hε,

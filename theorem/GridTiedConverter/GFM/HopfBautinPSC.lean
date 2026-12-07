@@ -2,6 +2,7 @@ import theorem.GridTiedConverter.GFM.HopfLinePSC
 import theorem.GridTiedConverter.GFM.HopfLinePSCCore
 import theorem.Dynamics.CenterReductionBautin
 import theorem.Dynamics.CenterManifoldChart
+import theorem.Dynamics.CoordinateBigO
 
 /-! # The Bautin point of power synchronization on a dynamic R–L line is unstable
 
@@ -60,7 +61,9 @@ Results.
   `Bautin.piR_manifoldH`, `Bautin.hasFDerivAt_manifoldH`, `Bautin.contDiffAt_manifold`,
   `Bautin.manifold_zero`, `Bautin.fderiv_manifold_zero`, `Bautin.critP_manifold`.
 * The chart field and its quintic jet: `Bautin.chartPt`, `Bautin.chartField_eq`,
-  `Bautin.chartPt_apply`, `Bautin.G0`, `Bautin.G1`, `Bautin.f0v`, `Bautin.G_eq`; the truncations
+  `Bautin.chartPt_apply`, `Bautin.G0`, `Bautin.G1`, `Bautin.f0v`, `Bautin.G_eq`; the linear parts
+  `Bautin.lin0_isBigO`, `Bautin.lin1_isBigO`, `Bautin.lin2_isBigO` (`O(‖y‖)`, with the generic
+  orders of `theorem/Dynamics/CoordinateBigO.lean`); the truncations
   `Bautin.low1_eq` … `Bautin.low3_eq`, `Bautin.split1_isBigO` … `Bautin.split3_isBigO`,
   `Bautin.f1_sub_low` … `Bautin.f3_sub_low`; `Bautin.cF`, `Bautin.cG`, `Bautin.cF_eq`,
   `Bautin.cG_eq`, `Bautin.G0_sub_jet`, `Bautin.G1_sub_jet`, `Bautin.jet_tail_bounds`.
@@ -99,7 +102,7 @@ namespace powerlib.GFM.Line
 namespace PSC
 
 open Complex Matrix Polynomial Filter Topology Asymptotics
-open powerlib.Dynamics (State)
+open powerlib.Dynamics (State isBigO_linear_two isBigO_norm_pow_of_le)
 open powerlib.Dynamics.LyapunovPerron (expFlow)
 open powerlib.NormalForm.LyapunovCoefficient
 open powerlib.Dynamics.CenterManifold
@@ -107,11 +110,6 @@ open powerlib.Dynamics.Degenerate
 open powerlib.Dynamics.Degenerate.PlanarFocus (frameX frameY Jet5)
 
 section Degenerate
-
-@[tmio M, powerlib_domain] private theorem bautin_coeff2_pos {m : Model}
-    (h1 : 0 < m.g.coeff1 m.Q) (h0 : 0 < m.g.coeff0 m.Q)
-    (hH : m.g.coeff2 m.Q * m.g.coeff1 m.Q = m.g.coeff0 m.Q) : 0 < m.g.coeff2 m.Q := by
-  exact coeff2_pos_of_boundary h1 h0 hH
 
 /-- The reduction data at a boundary point with a critical pair: the dichotomy of `critP q p`
 (`ε = 0`), the commuting projection and the nonlinear part `F − DF(0)`. -/
@@ -129,7 +127,7 @@ section Degenerate
       (fun x => m.field x - fderiv ℝ m.field 0 x) 0 = 0 ∧
       fderiv ℝ (fun x => m.field x - fderiv ℝ m.field 0 x) 0 = 0 := by
   obtain ⟨r, hchar, hr⟩ := m.exists_charpoly_factor_of_boundary
-    (bautin_coeff2_pos h1 h0 hH) hH (m.sq_freq_of_isCriticalPair hcp)
+    (coeff2_pos_of_boundary h1 h0 hH) hH (m.sq_freq_of_isCriticalPair hcp)
   have hc : IsCritical (fderiv ℝ m.field 0) ω q p := IsCriticalPair.isCritical hcp rfl
   obtain ⟨K, β, hβ, hcen, hst⟩ := hc.exists_dichotomy hchar hr
   have hF := m.contDiff_field
@@ -638,114 +636,99 @@ def f0v (y : State 2) : ℝ :=
 
 /-! ## Orders of the pieces -/
 
-@[tmio M, powerlib_domain] private theorem tendsto_norm0 :
-    Tendsto (fun y : State 2 => ‖y‖) (𝓝 0) (𝓝 0) := by
-  simpa using (continuous_norm (E := State 2)).tendsto 0
+/-- The linear part `lin0 = −4 y₀ + 2 y₁` of the angle is `O(‖y‖)`. Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem lin0_isBigO :
+    (fun y : State 2 => lin0 y) =O[𝓝 0] fun y => ‖y‖ ^ 1 := isBigO_linear_two (-4) 2
 
-@[tmio M, powerlib_domain] private theorem coord_isBigO (i : Fin 2) :
-    (fun y : State 2 => y i) =O[𝓝 0] fun y => ‖y‖ :=
-  IsBigO.of_bound 1 (Eventually.of_forall fun y => by
-    rw [Real.norm_eq_abs, norm_norm, one_mul]; exact Dynamics.abs_apply_le_norm y i)
-
-@[tmio M, powerlib_domain] private theorem pv_isBigO (L : List (ℝ × ℕ × ℕ × ℕ)) {k : ℕ}
-    (hL : ∀ t ∈ L, k ≤ t.2.1 + t.2.2.1 + 2 * t.2.2.2) :
-    (fun y => pv L y) =O[𝓝 0] fun y => ‖y‖ ^ k :=
-  Dynamics.Degenerate.isBigO_poly3_weight tendsto_norm0 (coord_isBigO 0) (coord_isBigO 1)
-    (isBigO_zero _ _) L hL
-
-@[tmio M, powerlib_domain] private theorem mono {f : State 2 → ℝ} {a b : ℕ}
-    (h : f =O[𝓝 0] fun y => ‖y‖ ^ a) (hb : b ≤ a) : f =O[𝓝 0] fun y => ‖y‖ ^ b :=
-  h.trans (Dynamics.isBigO_pow_of_tendsto tendsto_norm0 hb)
-
-@[tmio M, powerlib_domain] private theorem lin_isBigO (c₀ c₁ : ℝ) :
-    (fun y : State 2 => c₀ * y 0 + c₁ * y 1) =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
-  (((coord_isBigO 0).const_mul_left c₀).add ((coord_isBigO 1).const_mul_left c₁)).congr_right
-    fun _ => (pow_one _).symm
-
-@[tmio M, powerlib_domain] private theorem o_l0 :
-    (fun y : State 2 => lin0 y) =O[𝓝 0] fun y => ‖y‖ ^ 1 := lin_isBigO (-4) 2
-
-@[tmio M, powerlib_domain] private theorem o_l1 :
+/-- The linear part `lin1 = y₀` of `i_d` is `O(‖y‖)`. Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem lin1_isBigO :
     (fun y : State 2 => lin1 y) =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
-  (lin_isBigO 1 0).congr_left fun y => by simp only [lin1]; ring
+  (isBigO_linear_two 1 0).congr_left fun y => by simp only [lin1]; ring
 
-@[tmio M, powerlib_domain] private theorem o_l2 :
+/-- The linear part `lin2 = y₀ + y₁` of `i_q` is `O(‖y‖)`. Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem lin2_isBigO :
     (fun y : State 2 => lin2 y) =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
-  (lin_isBigO 1 1).congr_left fun y => by simp only [lin2]; ring
+  (isBigO_linear_two 1 1).congr_left fun y => by simp only [lin2]; ring
 
 @[tmio M, powerlib_domain] private theorem o_a2 :
    (fun y : State 2 => pv aL2 y) =O[𝓝 0] fun y => ‖y‖ ^ 2 :=
- pv_isBigO _ (by simp [aL2])
+ isBigO_poly3_two _ (by simp [aL2])
 
 @[tmio M, powerlib_domain] private theorem o_a3 :
    (fun y : State 2 => pv aL3 y) =O[𝓝 0] fun y => ‖y‖ ^ 3 :=
- pv_isBigO _ (by simp [aL3])
+ isBigO_poly3_two _ (by simp [aL3])
 
 @[tmio M, powerlib_domain] private theorem o_a4 :
    (fun y : State 2 => pv aL4 y) =O[𝓝 0] fun y => ‖y‖ ^ 4 :=
- pv_isBigO _ (by simp [aL4])
+ isBigO_poly3_two _ (by simp [aL4])
 
 @[tmio M, powerlib_domain] private theorem o_b2 :
    (fun y : State 2 => pv hL2 y) =O[𝓝 0] fun y => ‖y‖ ^ 2 :=
- pv_isBigO _ (by simp [hL2])
+ isBigO_poly3_two _ (by simp [hL2])
 
 @[tmio M, powerlib_domain] private theorem o_b3 :
    (fun y : State 2 => pv hL3 y) =O[𝓝 0] fun y => ‖y‖ ^ 3 :=
- pv_isBigO _ (by simp [hL3])
+ isBigO_poly3_two _ (by simp [hL3])
 
 @[tmio M, powerlib_domain] private theorem o_b4 :
    (fun y : State 2 => pv hL4 y) =O[𝓝 0] fun y => ‖y‖ ^ 4 :=
- pv_isBigO _ (by simp [hL4])
+ isBigO_poly3_two _ (by simp [hL4])
 
 @[tmio M, powerlib_domain] private theorem o_c2 :
    (fun y : State 2 => pv cL2 y) =O[𝓝 0] fun y => ‖y‖ ^ 2 :=
- pv_isBigO _ (by simp [cL2])
+ isBigO_poly3_two _ (by simp [cL2])
 
 @[tmio M, powerlib_domain] private theorem o_c3 :
    (fun y : State 2 => pv cL3 y) =O[𝓝 0] fun y => ‖y‖ ^ 3 :=
- pv_isBigO _ (by simp [cL3])
+ isBigO_poly3_two _ (by simp [cL3])
 
 @[tmio M, powerlib_domain] private theorem o_c4 :
    (fun y : State 2 => pv cL4 y) =O[𝓝 0] fun y => ‖y‖ ^ 4 :=
- pv_isBigO _ (by simp [cL4])
+ isBigO_poly3_two _ (by simp [cL4])
 
 @[tmio M, powerlib_domain] private theorem o_r :
    (fun y : State 2 => pv aL2 y + pv aL3 y + pv aL4 y) =O[𝓝 0] fun y => ‖y‖ ^ 2 :=
- ((o_a2.add (mono o_a3 (by norm_num))).add (mono o_a4 (by norm_num)))
+ ((o_a2.add (isBigO_norm_pow_of_le o_a3 (by norm_num))).add (isBigO_norm_pow_of_le o_a4
+    (by norm_num)))
 
 @[tmio M, powerlib_domain] private theorem o_r3 :
    (fun y : State 2 => pv aL3 y + pv aL4 y) =O[𝓝 0] fun y => ‖y‖ ^ 3 :=
- (o_a3.add (mono o_a4 (by norm_num)))
+ (o_a3.add (isBigO_norm_pow_of_le o_a4 (by norm_num)))
 
 @[tmio M, powerlib_domain] private theorem o_B :
    (fun y : State 2 => pv hL2 y + pv hL3 y + pv hL4 y) =O[𝓝 0] fun y => ‖y‖ ^ 2 :=
- ((o_b2.add (mono o_b3 (by norm_num))).add (mono o_b4 (by norm_num)))
+ ((o_b2.add (isBigO_norm_pow_of_le o_b3 (by norm_num))).add (isBigO_norm_pow_of_le o_b4
+    (by norm_num)))
 
 @[tmio M, powerlib_domain] private theorem o_B3 :
    (fun y : State 2 => pv hL3 y + pv hL4 y) =O[𝓝 0] fun y => ‖y‖ ^ 3 :=
- (o_b3.add (mono o_b4 (by norm_num)))
+ (o_b3.add (isBigO_norm_pow_of_le o_b4 (by norm_num)))
 
 @[tmio M, powerlib_domain] private theorem o_C :
    (fun y : State 2 => pv cL2 y + pv cL3 y + pv cL4 y) =O[𝓝 0] fun y => ‖y‖ ^ 2 :=
- ((o_c2.add (mono o_c3 (by norm_num))).add (mono o_c4 (by norm_num)))
+ ((o_c2.add (isBigO_norm_pow_of_le o_c3 (by norm_num))).add (isBigO_norm_pow_of_le o_c4
+    (by norm_num)))
 
 @[tmio M, powerlib_domain] private theorem o_C3 :
    (fun y : State 2 => pv cL3 y + pv cL4 y) =O[𝓝 0] fun y => ‖y‖ ^ 3 :=
- (o_c3.add (mono o_c4 (by norm_num)))
+ (o_c3.add (isBigO_norm_pow_of_le o_c4 (by norm_num)))
 
 @[tmio M, powerlib_domain] private theorem o_u :
    (fun y : State 2 => tv y) =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
- (((o_l0.add (mono o_a2 (by norm_num))).add (mono o_a3 (by norm_num))).add (mono o_a4 (by
+ (((lin0_isBigO.add (isBigO_norm_pow_of_le o_a2 (by norm_num))).add (isBigO_norm_pow_of_le o_a3
+    (by norm_num))).add (isBigO_norm_pow_of_le o_a4 (by
     norm_num)))
 
 @[tmio M, powerlib_domain] private theorem o_X1 :
    (fun y : State 2 => x1v y) =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
- (((o_l1.add (mono o_b2 (by norm_num))).add (mono o_b3 (by norm_num))).add (mono o_b4 (by
+ (((lin1_isBigO.add (isBigO_norm_pow_of_le o_b2 (by norm_num))).add (isBigO_norm_pow_of_le o_b3
+    (by norm_num))).add (isBigO_norm_pow_of_le o_b4 (by
     norm_num)))
 
 @[tmio M, powerlib_domain] private theorem o_X2 :
    (fun y : State 2 => x2v y) =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
- (((o_l2.add (mono o_c2 (by norm_num))).add (mono o_c3 (by norm_num))).add (mono o_c4 (by
+ (((lin2_isBigO.add (isBigO_norm_pow_of_le o_c2 (by norm_num))).add (isBigO_norm_pow_of_le o_c3
+    (by norm_num))).add (isBigO_norm_pow_of_le o_c4 (by
     norm_num)))
 
 /-! ## The nonlinearities minus their weight-five truncations -/
@@ -807,60 +790,65 @@ total weight at least six). Static evidence on the model. -/
       (tv y - tv y ^ 3 / 6 + tv y ^ 5 / 120) * x2v y) - lowF1 (lin0 y) (pv aL2 y) (pv aL3 y)
       (pv aL4 y) (lin1 y) (pv hL2 y) (pv hL3 y) (lin2 y) (pv cL2 y) (pv cL3 y) (pv cL4 y))
       =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  refine (((((((((((((((((((((((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0 o_l0 o_a4 (by norm_num)) o_X1 (by
-    norm_num)).const_mul_left 20).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0 o_a2 o_a3 (by norm_num)) o_X1 (by
-    norm_num)).const_mul_left 20)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 o_a2 o_a4 (by norm_num)) o_X1 (by
-    norm_num)).const_mul_left 20)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 o_r3 o_r3 (by norm_num)) o_X1 (by
-    norm_num)).const_mul_left 10)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm0 o_l0 o_l0 (by norm_num)) o_b4 (by
-    norm_num)).const_mul_left 10)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0 o_l0 o_a2 (by norm_num)) o_B3 (by
-    norm_num)).const_mul_left 20)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 o_l0 o_a3 (by norm_num)) o_B (by
-    norm_num)).const_mul_left 20)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 o_a2 o_a2 (by norm_num)) o_B (by
-    norm_num)).const_mul_left 10)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0 o_r o_u (by norm_num)) o_u (by norm_num)) o_u
-    (by norm_num)) o_X1 (by norm_num)).const_mul_left (-5 / 6))).add ((Dynamics.isBigO_mul_pow (k :=
-    6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0 (Dynamics.isBigO_mul_pow (k :=
-    4) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0 o_r o_u (by norm_num)) o_u (by
-    norm_num)) o_l0 (by norm_num)) o_X1 (by norm_num)).const_mul_left (-5 / 6))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0
-    o_r o_u (by norm_num)) o_l0 (by norm_num)) o_l0 (by norm_num)) o_X1 (by
-    norm_num)).const_mul_left (-5 / 6))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0 o_r o_l0 (by norm_num)) o_l0 (by norm_num)) o_l0
-    (by norm_num)) o_X1 (by norm_num)).const_mul_left (-5 / 6))).add ((Dynamics.isBigO_mul_pow (k :=
-    6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 (Dynamics.isBigO_mul_pow (k :=
-    3) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm0 o_l0 o_l0 (by norm_num)) o_l0
-    (by norm_num)) o_l0 (by norm_num)) o_B (by norm_num)).const_mul_left (-5 / 6))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 o_a2 o_c4 (by norm_num)).const_mul_left
-    (-20))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 o_a3 o_C3 (by
-    norm_num)).const_mul_left (-20))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 o_a4 o_C
-    (by norm_num)).const_mul_left (-20))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm0
-    o_l0 o_l0 (by norm_num)) o_r3 (by norm_num)) o_X2 (by norm_num)).const_mul_left 10)).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0 o_l0 o_r (by norm_num)) o_r (by norm_num)) o_X2
-    (by norm_num)).const_mul_left 10)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0
-    o_r o_r (by norm_num)) o_r (by norm_num)) o_X2 (by norm_num)).const_mul_left (10 / 3))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm0 o_l0 o_l0 (by norm_num)) o_l0 (by norm_num))
-    o_C3 (by norm_num)).const_mul_left (10 / 3))).add ((Dynamics.isBigO_mul_pow (k := 6)
-    tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 2)
-    tendsto_norm0 o_l0 o_l0 (by norm_num)) o_a2 (by norm_num)) o_C (by norm_num)).const_mul_left
-    10)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 5)
-    tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 3)
-    tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm0 o_u o_u (by norm_num)) o_u (by
-    norm_num)) o_u (by norm_num)) o_u (by norm_num)) o_X2 (by norm_num)).const_mul_left (-1 /
-    6))).congr_left fun y => ?_
+  refine (((((((((((((((((((((((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero lin0_isBigO o_a4 (by norm_num)) o_X1
+    (by norm_num)).const_mul_left 20).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero o_a2 o_a3 (by norm_num)) o_X1
+    (by norm_num)).const_mul_left 20)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero o_a2 o_a4 (by norm_num)) o_X1
+    (by norm_num)).const_mul_left 20)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero o_r3 o_r3 (by norm_num)) o_X1
+    (by norm_num)).const_mul_left 10)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO (by norm_num)) o_b4
+    (by norm_num)).const_mul_left 10)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero lin0_isBigO o_a2 (by norm_num)) o_B3
+    (by norm_num)).const_mul_left 20)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero lin0_isBigO o_a3 (by norm_num)) o_B
+    (by norm_num)).const_mul_left 20)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero o_a2 o_a2 (by norm_num)) o_B
+    (by norm_num)).const_mul_left 10)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero o_r o_u (by norm_num)) o_u
+    (by norm_num)) o_u (by norm_num)) o_X1 (by norm_num)).const_mul_left (-5 / 6))).add
+    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 3) tendsto_norm_zero o_r o_u (by norm_num)) o_u (by norm_num)) lin0_isBigO (by norm_num))
+    o_X1 (by norm_num)).const_mul_left (-5 / 6))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero o_r o_u
+    (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) o_X1
+    (by norm_num)).const_mul_left (-5 / 6))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero o_r lin0_isBigO
+    (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) o_X1
+    (by norm_num)).const_mul_left (-5 / 6))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 3) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO
+    lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) o_B
+    (by norm_num)).const_mul_left (-5 / 6))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero o_a2 o_c4 (by norm_num)).const_mul_left (-20))).add ((Dynamics.isBigO_mul_pow
+    (k := 6) tendsto_norm_zero o_a3 o_C3 (by norm_num)).const_mul_left (-20))).add
+    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero o_a4 o_C (by norm_num)).const_mul_left
+    (-20))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k :=
+    5) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO
+    (by norm_num)) o_r3 (by norm_num)) o_X2 (by norm_num)).const_mul_left 10)).add
+    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero lin0_isBigO o_r
+    (by norm_num)) o_r (by norm_num)) o_X2 (by norm_num)).const_mul_left 10)).add
+    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero o_r o_r (by norm_num)) o_r
+    (by norm_num)) o_X2 (by norm_num)).const_mul_left (10 / 3))).add ((Dynamics.isBigO_mul_pow (k :=
+    6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO (by norm_num))
+    lin0_isBigO (by norm_num)) o_C3 (by norm_num)).const_mul_left (10 / 3))).add
+    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO
+    (by norm_num)) o_a2 (by norm_num)) o_C (by norm_num)).const_mul_left 10)).add
+    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 3) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm_zero o_u o_u
+    (by norm_num)) o_u (by norm_num)) o_u (by norm_num)) o_u (by norm_num)) o_X2
+    (by norm_num)).const_mul_left (-1 / 6))).congr_left fun y => ?_
   simp only [tv, x1v, x2v, lowF1]
   ring
 
@@ -869,18 +857,20 @@ on the model. -/
 @[tmio M, powerlib_domain] theorem split2_isBigO :
     (fun y : State 2 => 1 - tv y ^ 2 / 2 + tv y ^ 4 / 24 - 1 - lowF2 (lin0 y) (pv aL2 y)
       (pv aL3 y) (pv aL4 y)) =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  refine (((((((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 o_a2 o_a4 (by
-    norm_num)).const_mul_left (-1)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 o_r3 o_r3
-    (by norm_num)).const_mul_left ((-1 / 2)))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm0
-    o_l0 o_l0 (by norm_num)) o_l0 (by norm_num)) o_r3 (by norm_num)).const_mul_left ((1 / 6)))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 2) tendsto_norm0 o_l0 o_l0 (by norm_num)) o_r (by norm_num)) o_r
-    (by norm_num)).const_mul_left ((1 / 4)))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0
-    o_l0 o_r (by norm_num)) o_r (by norm_num)) o_r (by norm_num)).const_mul_left ((1 / 6)))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 o_r o_r (by norm_num)) o_r (by norm_num)) o_r
+  refine (((((((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero o_a2 o_a4
+    (by norm_num)).const_mul_left (-1)).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero
+    o_r3 o_r3 (by norm_num)).const_mul_left ((-1 / 2)))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num))
+    o_r3 (by norm_num)).const_mul_left ((1 / 6)))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO (by norm_num)) o_r (by norm_num)) o_r
+    (by norm_num)).const_mul_left ((1 / 4)))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 3) tendsto_norm_zero lin0_isBigO o_r (by norm_num)) o_r (by norm_num)) o_r
+    (by norm_num)).const_mul_left ((1 / 6)))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 4) tendsto_norm_zero o_r o_r (by norm_num)) o_r (by norm_num)) o_r
     (by norm_num)).const_mul_left ((1 / 24)))).congr_left fun y => ?_
   simp only [tv, lowF2]
   ring
@@ -890,32 +880,36 @@ evidence on the model. -/
 @[tmio M, powerlib_domain] theorem split3_isBigO :
     (fun y : State 2 => tv y - tv y ^ 3 / 6 + tv y ^ 5 / 120 - tv y - lowF3 (lin0 y) (pv aL2 y)
       (pv aL3 y)) =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
-  refine (((((((((((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 2)
-    tendsto_norm0 o_l0 o_l0 (by norm_num)) o_a4 (by norm_num)).const_mul_left ((-1 / 2))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0
-    o_l0 o_a2 (by norm_num)) o_a3 (by norm_num)).const_mul_left (-1))).add ((Dynamics.isBigO_mul_pow
-    (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0 o_l0 o_a2 (by norm_num))
-    o_a4 (by norm_num)).const_mul_left (-1))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 o_l0 o_r3 (by norm_num)) o_r3 (by
-    norm_num)).const_mul_left ((-1 / 2)))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 o_r o_r (by norm_num)) o_r (by
-    norm_num)).const_mul_left ((-1 / 6)))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0 o_r o_u (by norm_num)) o_u (by norm_num)) o_u
-    (by norm_num)) o_u (by norm_num)).const_mul_left ((1 / 120)))).add ((Dynamics.isBigO_mul_pow (k
-    := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0 (Dynamics.isBigO_mul_pow (k
-    := 4) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0 o_r o_u (by norm_num)) o_u
-    (by norm_num)) o_u (by norm_num)) o_l0 (by norm_num)).const_mul_left ((1 / 120)))).add
-    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0
-    o_r o_u (by norm_num)) o_u (by norm_num)) o_l0 (by norm_num)) o_l0 (by norm_num)).const_mul_left
-    ((1 / 120)))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 (Dynamics.isBigO_mul_pow (k
-    := 5) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0 (Dynamics.isBigO_mul_pow (k
-    := 3) tendsto_norm0 o_r o_u (by norm_num)) o_l0 (by norm_num)) o_l0 (by norm_num)) o_l0 (by
-    norm_num)).const_mul_left ((1 / 120)))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm0 (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm0
-    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm0 o_r o_l0 (by norm_num)) o_l0 (by norm_num)) o_l0
-    (by norm_num)) o_l0 (by norm_num)).const_mul_left ((1 / 120)))).congr_left fun y => ?_
+  refine (((((((((((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k
+    := 2) tendsto_norm_zero lin0_isBigO lin0_isBigO (by norm_num)) o_a4
+    (by norm_num)).const_mul_left ((-1 / 2))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero lin0_isBigO o_a2
+    (by norm_num)) o_a3 (by norm_num)).const_mul_left (-1))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero lin0_isBigO o_a2
+    (by norm_num)) o_a4 (by norm_num)).const_mul_left (-1))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero lin0_isBigO o_r3
+    (by norm_num)) o_r3 (by norm_num)).const_mul_left ((-1 / 2)))).add ((Dynamics.isBigO_mul_pow (k
+    := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero o_r o_r
+    (by norm_num)) o_r (by norm_num)).const_mul_left ((-1 / 6)))).add ((Dynamics.isBigO_mul_pow (k
+    := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3)
+    tendsto_norm_zero o_r o_u (by norm_num)) o_u (by norm_num)) o_u (by norm_num)) o_u
+    (by norm_num)).const_mul_left ((1 / 120)))).add ((Dynamics.isBigO_mul_pow (k := 6)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero o_r o_u
+    (by norm_num)) o_u (by norm_num)) o_u (by norm_num)) lin0_isBigO (by norm_num)).const_mul_left
+    ((1 / 120)))).add ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 5) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero
+    (Dynamics.isBigO_mul_pow (k := 3) tendsto_norm_zero o_r o_u (by norm_num)) o_u (by norm_num))
+    lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)).const_mul_left ((1 / 120)))).add
+    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 3) tendsto_norm_zero o_r o_u (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO
+    (by norm_num)) lin0_isBigO (by norm_num)).const_mul_left ((1 / 120)))).add
+    ((Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 5)
+    tendsto_norm_zero (Dynamics.isBigO_mul_pow (k := 4) tendsto_norm_zero (Dynamics.isBigO_mul_pow
+    (k := 3) tendsto_norm_zero o_r lin0_isBigO (by norm_num)) lin0_isBigO (by norm_num)) lin0_isBigO
+    (by norm_num)) lin0_isBigO (by norm_num)).const_mul_left ((1 / 120)))).congr_left fun y => ?_
   simp only [tv, lowF3]
   ring
 
@@ -923,7 +917,7 @@ evidence on the model. -/
   o_u.congr_right fun _ => pow_one _
 
 @[tmio M, powerlib_domain] private theorem tv_tendsto : Tendsto (fun y => tv y) (𝓝 0) (𝓝 0) :=
-  tv_isBigO.trans_tendsto tendsto_norm0
+  tv_isBigO.trans_tendsto tendsto_norm_zero
 
 /-- **`f₀` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`** (sixth-order Taylor
 remainders of `cos`, `sin` and products of pieces of weight at least six). Static evidence on the
@@ -932,8 +926,8 @@ model. -/
     (fun y => f0v y - pv low1L y) =O[𝓝 0] fun y => ‖y‖ ^ 6 := by
   have hc := Dynamics.isBigO_comp_pow Dynamics.cos_sub_taylor_isBigO tv_tendsto tv_isBigO
   have hn := Dynamics.isBigO_comp_pow Dynamics.sin_sub_taylor5_isBigO tv_tendsto tv_isBigO
-  have h1 := Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 hc o_X1 (by norm_num)
-  have h2 := Dynamics.isBigO_mul_pow (k := 6) tendsto_norm0 hn o_X2 (by norm_num)
+  have h1 := Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero hc o_X1 (by norm_num)
+  have h2 := Dynamics.isBigO_mul_pow (k := 6) tendsto_norm_zero hn o_X2 (by norm_num)
   refine (((h1.add h2).const_mul_left (-20)).add split1_isBigO).congr_left fun y => ?_
   simp only [← low1_eq y, f0v]
   ring
@@ -1007,20 +1001,26 @@ evidence on the model. -/
       ((fun y => G1 y - pv (cG2 ++ cG3) y) =O[𝓝 0] fun y => ‖y‖ ^ 4) ∧
       ((fun y => G0 y - pv (cF2 ++ cF3 ++ cF4) y) =O[𝓝 0] fun y => ‖y‖ ^ 5) ∧
       ((fun y => G1 y - pv (cG2 ++ cG3 ++ cG4) y) =O[𝓝 0] fun y => ‖y‖ ^ 5) := by
-  have hF4 : (fun y : State 2 => pv cF4 y) =O[𝓝 0] fun y => ‖y‖ ^ 4 := pv_isBigO _ (by simp [cF4])
-  have hF5 : (fun y : State 2 => pv cF5 y) =O[𝓝 0] fun y => ‖y‖ ^ 5 := pv_isBigO _ (by simp [cF5])
-  have hG4 : (fun y : State 2 => pv cG4 y) =O[𝓝 0] fun y => ‖y‖ ^ 4 := pv_isBigO _ (by simp [cG4])
-  have hG5 : (fun y : State 2 => pv cG5 y) =O[𝓝 0] fun y => ‖y‖ ^ 5 := pv_isBigO _ (by simp [cG5])
+  have hF4 : (fun y : State 2 => pv cF4 y) =O[𝓝 0] fun y => ‖y‖ ^ 4 := isBigO_poly3_two _
+    (by simp [cF4])
+  have hF5 : (fun y : State 2 => pv cF5 y) =O[𝓝 0] fun y => ‖y‖ ^ 5 := isBigO_poly3_two _
+    (by simp [cF5])
+  have hG4 : (fun y : State 2 => pv cG4 y) =O[𝓝 0] fun y => ‖y‖ ^ 4 := isBigO_poly3_two _
+    (by simp [cG4])
+  have hG5 : (fun y : State 2 => pv cG5 y) =O[𝓝 0] fun y => ‖y‖ ^ 5 := isBigO_poly3_two _
+    (by simp [cG5])
   refine ⟨?_, ?_, ?_, ?_⟩
-  · refine ((mono G0_sub_jet (by norm_num)).add (hF4.add (mono hF5 (by norm_num)))).congr_left
+  · refine ((isBigO_norm_pow_of_le G0_sub_jet (by norm_num)).add (hF4.add (isBigO_norm_pow_of_le hF5
+      (by norm_num)))).congr_left
       fun y => ?_
     simp only [cF, PlanarFocus.Jet5.poly3_append, pv]; ring
-  · refine ((mono G1_sub_jet (by norm_num)).add (hG4.add (mono hG5 (by norm_num)))).congr_left
+  · refine ((isBigO_norm_pow_of_le G1_sub_jet (by norm_num)).add (hG4.add (isBigO_norm_pow_of_le hG5
+      (by norm_num)))).congr_left
       fun y => ?_
     simp only [cG, PlanarFocus.Jet5.poly3_append, pv]; ring
-  · refine ((mono G0_sub_jet (by norm_num)).add hF5).congr_left fun y => ?_
+  · refine ((isBigO_norm_pow_of_le G0_sub_jet (by norm_num)).add hF5).congr_left fun y => ?_
     simp only [cF, PlanarFocus.Jet5.poly3_append, pv]; ring
-  · refine ((mono G1_sub_jet (by norm_num)).add hG5).congr_left fun y => ?_
+  · refine ((isBigO_norm_pow_of_le G1_sub_jet (by norm_num)).add hG5).congr_left fun y => ?_
     simp only [cG, PlanarFocus.Jet5.poly3_append, pv]; ring
 
 /-! ## The invariance defect -/
@@ -1083,18 +1083,19 @@ def dcomp (y : State 2) : ℝ :=
   obtain ⟨hG0_3, hG1_3, hG0_4, -⟩ := jet_tail_bounds
   have hdx : (fun y : State 2 => poly3 (hL.map Dynamics.Degenerate.dxTerm) (y 0) (y 1) 0)
       =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
-    pv_isBigO _ (by simp [hL, hL2, hL3, hL4, Dynamics.Degenerate.dxTerm])
+    isBigO_poly3_two _ (by simp [hL, hL2, hL3, hL4, Dynamics.Degenerate.dxTerm])
   have hdy : (fun y : State 2 => poly3 (hL.map Dynamics.Degenerate.dyTerm) (y 0) (y 1) 0)
       =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
-    pv_isBigO _ (by simp [hL, hL2, hL3, hL4, Dynamics.Degenerate.dyTerm])
+    isBigO_poly3_two _ (by simp [hL, hL2, hL3, hL4, Dynamics.Degenerate.dyTerm])
   have hcos : (fun y : State 2 => Real.cos (tv y) - 1 - pv low2L4 y) =O[𝓝 0]
       fun y => ‖y‖ ^ 5 :=
-    ((mono f2_sub_low (by norm_num)).add (pv_isBigO low2L5 (by simp [low2L5]))).congr_left
+    ((isBigO_norm_pow_of_le f2_sub_low (by norm_num)).add (isBigO_poly3_two low2L5
+      (by simp [low2L5]))).congr_left
       fun y => by simp only [low2L, pv, PlanarFocus.Jet5.poly3_append]; ring
   have hhigh : (fun y : State 2 => pv highD y) =O[𝓝 0] fun y => ‖y‖ ^ 5 :=
-    pv_isBigO _ (by simp [highD])
-  refine (((hhigh.add ((Dynamics.isBigO_mul_pow tendsto_norm0 hdx hG0_3 (by norm_num)).add
-    (Dynamics.isBigO_mul_pow tendsto_norm0 hdy hG1_3 (by norm_num)))).sub hcos).add
+    isBigO_poly3_two _ (by simp [highD])
+  refine (((hhigh.add ((Dynamics.isBigO_mul_pow tendsto_norm_zero hdx hG0_3 (by norm_num)).add
+    (Dynamics.isBigO_mul_pow tendsto_norm_zero hdy hG1_3 (by norm_num)))).sub hcos).add
       hG0_4).congr_left fun y => ?_
   rw [e y]
 
@@ -1481,7 +1482,7 @@ the quintic jet `Bautin.jet`; `mem_den_unstable_of_secondLyapunov_pos`). -/
     (J := jet) ⟨?_, ?_⟩
     ⟨jet_l1_eq_zero, by rw [jet_l2_eq]; exact mul_pos (by norm_num) r_pos⟩
   · refine (G0_sub_jet.trans_isLittleO
-      (Dynamics.isLittleO_pow_of_tendsto tendsto_norm0 (by norm_num : 5 < 6))).congr_left
+      (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero (by norm_num : 5 < 6))).congr_left
       fun y => ?_
     rw [show (fun x => bpt.field x - fderiv ℝ bpt.field 0 x) = fnl from rfl, chartField_eq,
       frameY_rotR, jetF_frame, show -(r * (-r⁻¹ * y 1)) = y 1 by field_simp]
@@ -1489,7 +1490,7 @@ the quintic jet `Bautin.jet`; `mem_den_unstable_of_secondLyapunov_pos`). -/
     field_simp
     ring
   · refine ((G1_sub_jet.const_mul_left (-r⁻¹)).trans_isLittleO
-      (Dynamics.isLittleO_pow_of_tendsto tendsto_norm0 (by norm_num : 5 < 6))).congr_left
+      (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero (by norm_num : 5 < 6))).congr_left
       fun y => ?_
     have hG := jetG_frame (y 0) (-r⁻¹ * y 1)
     rw [show -(r * (-r⁻¹ * y 1)) = y 1 by field_simp] at hG

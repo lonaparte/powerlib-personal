@@ -98,20 +98,6 @@ section Spectrum
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
-/-- A real root of `det(ν I − Φ)` is a complex eigenvalue of `Φ`. -/
-@[tmio T, powerlib_foundation] private theorem mem_spectrum_of_det'
-    {Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {ν : ℝ}
-    (h : (ν • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - Φ).det = 0) :
-    (ν : ℂ) ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)) := by
-  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det]
-  have hmap : (ν : ℂ) • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) - Φ.map (algebraMap ℝ ℂ) =
-      (ν • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - Φ).map (algebraMap ℝ ℂ) := by
-    ext i j
-    simp [Matrix.one_apply]
-    split_ifs <;> simp
-  rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h, map_zero]
-  exact not_isUnit_zero
-
 end Spectrum
 
 /-! ## Frame monodromies with second-order data -/
@@ -221,7 +207,7 @@ multipliers are located by `BlockCritical.block_boundary_multipliers`,
   rw [hmono ε hε0 (hε1.le.trans (min_le_left _ _))]
   refine ⟨?_, ?_, ?_⟩
   · obtain ⟨μc, μo, h1, h2, hne, hb1, hb2⟩ := hε _ _ _ _ hP hQ hR hS
-    exact ⟨μc, μo, mem_spectrum_of_det' h1, mem_spectrum_of_det' h2, hne,
+    exact ⟨μc, μo, BlockCritical.mem_spectrum_of_det h1, BlockCritical.mem_spectrum_of_det h2, hne,
       hb1.trans (mul_le_mul_of_nonneg_right hK1 (by positivity)),
       hb2.trans (mul_le_mul_of_nonneg_right hK1 (by positivity))⟩
   · intro μ hμ hμr
@@ -616,19 +602,6 @@ open ForcedOrbit (jacX matX smDx smB smN smJ smDu smA1 harm smooth_estimates smo
 open ForcedOrbitSecond (orbitMixed smK smH2 smB2 smooth_h2_bound smooth_B2_bound smooth_jac_lip
   continuous_smH2 continuous_smB2 smH2_periodic)
 
-omit [DecidableEq X] in
-/-- The first-order displacement `k(t) = (Re{z e^{jωt}}, V̂ cos ωt)` is bounded. -/
-@[tmio T, powerlib_foundation] private theorem exists_bound_smK' (z : X → ℂ) (Vh : ℝ) {ω : ℝ}
-    (hω : 0 < ω) : ∃ B, 0 ≤ B ∧ ∀ t, ‖smK z Vh ω t‖ ≤ B := by
-  obtain ⟨Bh, hBh⟩ := Periodic.exists_bound_of_periodic (ForcedOrbit.continuous_harm z ω)
-    (ForcedOrbit.harm_periodic z hω.ne') (by positivity : (0 : ℝ) < 2 * Real.pi / ω)
-  refine ⟨max (max Bh |Vh|) 0, le_max_right _ _, fun t => ?_⟩
-  rw [smK, Prod.norm_def, Real.norm_eq_abs]
-  refine max_le ((hBh t).trans ((le_max_left _ _).trans (le_max_left _ _))) ?_
-  rw [abs_mul]
-  exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)).trans
-    ((le_max_right _ _).trans (le_max_left _ _))
-
 set_option maxHeartbeats 8000000 in
 /-- **The critical multipliers of the forced orbit of a `C⁴` field on the first-order boundary.**
 `F(x₀, w₀) = 0`, drive `w₀ + εV̂ cos ωt`, state perturbation `εA₀'`; real modal coordinates of
@@ -697,7 +670,7 @@ that for all small `ε > 0` the variational equation `ξ̇ = smJ(t, y(t)) ξ` al
   obtain ⟨r1, L1, hr1, hL1, hN2b⟩ := smooth_h2_bound hF3 hF0 Vh ω A0' z
   obtain ⟨r2, L2, hr2, hL2, hJ2b⟩ := smooth_B2_bound hF Vh ω A0' z
   obtain ⟨r3, L3, hr3, hL3, hJLb⟩ := smooth_jac_lip hF3 Vh ω A0'
-  obtain ⟨Bk, hBk0, hBk⟩ := exists_bound_smK' z Vh hω
+  obtain ⟨Bk, hBk0, hBk⟩ := ForcedOrbitSecond.exists_bound_smK z Vh hω
   set a := |Vh| with ha
   have ha0 : 0 ≤ a := abs_nonneg _
   set ρ' := min ρ (r3 / 3) with hρ'

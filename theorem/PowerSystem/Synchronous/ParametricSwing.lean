@@ -75,7 +75,8 @@ Results.
   `|P₁||W₁| |cos φ₁| ≤ |P₀||W₀|/2 + Σ_{k≥2} |P_k||W_k|` with `φ₁` the lag angle of the
   fundamental phasors; `halfFrequency_inPhase_le` — for a half-frequency oscillation the mean
   term vanishes.
-* `natFreq`, `dampingRatio_div_natFreq`, `halfFrequency_depth_ge`, `halfFrequency_depth_ge_two` —
+* `natFreq`, `natFreq_pos`, `dampingRatio_div_natFreq`, `halfFrequency_depth_ge`,
+  `halfFrequency_depth_ge_two` —
   a sustained half-frequency oscillation under `K_s(1 + ε cos Ωt)` needs `|ε| ≥ ξ Ω / ω_n`,
   `ω_n = √(ω₀K_s/(2H))`; at `Ω = 2ω_n`, `|ε| ≥ 2ξ`.
 * `famParams`, `famKs`, `famParams_dampingRatio`, `famParams_natFreq`, `famKs_eq`,
@@ -85,7 +86,8 @@ Results.
   detuning `d = 1/√(1 − 2εd̂) − 1` (`2ν₀ = 2ω_n(1 + d)`); `ξ/ε → ξ̂`, `η/ε → η̂`, `d/ε → d̂`.
 * `fam_stateMatrix`, `shift_fam`, `pump_fam` — the family's state matrix is
   `A₀c + ε(A₀' + Re{A₁ e^{j2ν₀t}})` with first-order eigenvalue shift `λ₁ = −ν₀ξ̂ − jν₀d̂` and pump
-  `g = jν₀η̂/2` in the real modal coordinates of `A₀c`.
+  `g = jν₀η̂/2` in the real modal coordinates of `A₀c`; the modulation `A₁` is the stiffness pump
+  `ParametricResonance.Element.mathieuA₁ ν₀ η̂` of the damped Mathieu check.
 * `firstOrder_stable`, `firstOrder_unstable` — `BlockAveraging.physical_stable`/`_unstable`:
   `ξ̂ > 0`, `η̂² < 16(ξ̂² + d̂²)` gives Floquet stability, `16(ξ̂² + d̂²) < η̂²` Floquet
   instability of the swing model for all small `ε > 0`.
@@ -330,6 +332,11 @@ the harmonic tail alone, `|P₁| |W₁| |cos φ₁| ≤ Σ_{k ≥ 2} |P_k| |W_k|
 /-- The undamped natural frequency `ω_n = √(ω₀ K_s / (2H))` of (3-10). -/
 def natFreq (p : Params) : ℝ := Real.sqrt (p.ω₀ * p.Ks / (2 * p.H))
 
+/-- The natural frequency of a machine with positive parameters is positive. -/
+@[tmio M, powerlib_domain] theorem natFreq_pos (hp : p.Pos) : 0 < natFreq p := by
+  have := hp.H; have := hp.ω₀; have := hp.Ks
+  exact Real.sqrt_pos.mpr (by positivity)
+
 /-- `ξ / ω_n = D / (2 K_s)` with `D = (K_d + K_D)/ω₀`. -/
 @[tmio M, powerlib_domain] theorem dampingRatio_div_natFreq (hp : p.Pos) :
     p.dampingRatio / natFreq p = p.D / (2 * p.Ks) := by
@@ -381,6 +388,7 @@ section FirstOrder
 
 open powerlib.ParametricResonance.BlockAveraging (physJ physLeft physRight expS)
 open powerlib.ParametricResonance.TwoToOne (modReal)
+open powerlib.ParametricResonance.Element (mathieuA₁)
 
 /-- The first-order family at `ε` (pump frequency `2ν₀`): the report's parameters with inertia
 `H`, frequency `ω₀`, `K_D = 0`, damping torque coefficient `K_d = 4εHν₀ξ̂` and mean synchronizing
@@ -400,10 +408,6 @@ def critMatrix (ν₀ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; -ν₀ ^ 2
 def shiftMatrix (ν₀ ξh dh : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![0, 0; 2 * ν₀ ^ 2 * dh, -(2 * ν₀ * ξh)]
 
-/-- The modulation `A₁ = !![0, 0; −ν₀²η̂, 0]`, `Re{A₁ e^{j2ν₀t}} = A₁ cos 2ν₀t`. -/
-def pumpMatrix (ν₀ ηh : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  !![0, 0; -((ν₀ ^ 2 * ηh : ℝ) : ℂ), 0]
-
 /-- Real modal coordinates of `A₀c`: `x = P y`, `P = diag(1, −ν₀)` (no stable remainder). -/
 def modalP (ν₀ : ℝ) : Matrix (Fin 2) (Fin 2 ⊕ Fin 0) ℝ := Matrix.fromCols !![1, 0; 0, -ν₀] 0
 
@@ -415,12 +419,12 @@ variable {H ω₀ ν₀ ξh dh ηh : ℝ}
 /-- The family's state matrix of (3-10) is `A₀c + ε (A₀' + Re{A₁ e^{j2ν₀t}})`. -/
 @[tmio M, powerlib_domain] theorem fam_stateMatrix (hH : H ≠ 0) (hω₀ : ω₀ ≠ 0) (ε t : ℝ) :
     (frozen (famParams H ω₀ ν₀ ξh dh ε) (famKs H ω₀ ν₀ dh ηh ε) t).stateMatrix =
-      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) 0 (2 * ν₀) ε t := by
+      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (mathieuA₁ ν₀ ηh) 0 (2 * ν₀) ε t := by
   rw [Params.stateMatrix_eq]
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [physJ, modReal, ParametricResonance.NormalForm.pumpRe, critMatrix, shiftMatrix,
-      pumpMatrix, frozen, famParams, famKs, Params.M, Params.D, -Complex.ofReal_mul,
+      mathieuA₁, frozen, famParams, famKs, Params.M, Params.D, -Complex.ofReal_mul,
       -Complex.ofReal_pow] <;>
     field_simp <;> ring
 
@@ -480,11 +484,11 @@ variable {H ω₀ ν₀ ξh dh ηh : ℝ}
 
 /-- The pump coefficient in the modal coordinates of `A₀c`: `g = u A₁ r̄ = jν₀η̂/2`. -/
 @[tmio M, powerlib_domain] theorem pump_fam (hν : ν₀ ≠ 0) :
-    physLeft (modalQ ν₀) ⬝ᵥ (pumpMatrix ν₀ ηh *ᵥ star (physRight (modalP ν₀))) =
+    physLeft (modalQ ν₀) ⬝ᵥ (mathieuA₁ ν₀ ηh *ᵥ star (physRight (modalP ν₀))) =
       ((ν₀ * ηh / 2 : ℝ) : ℂ) * I := by
   have hν' : (ν₀ : ℂ) ≠ 0 := by exact_mod_cast hν
   rw [physLeft_modalQ, physRight_modalP]
-  simp [pumpMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  simp [mathieuA₁, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
   field_simp
 
 @[tmio T, powerlib_foundation] private theorem spectralRadius_fin_zero
@@ -508,7 +512,7 @@ all small `ε > 0` (`BlockAveraging.physical_stable`). -/
     simp only [Complex.sub_re, Complex.neg_re, Complex.ofReal_re, Complex.mul_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero, mul_one, sub_zero]
     nlinarith
-  have hg' : ‖physLeft (modalQ ν₀) ⬝ᵥ (pumpMatrix ν₀ ηh *ᵥ star (physRight (modalP ν₀))) / 2‖ ^ 2 <
+  have hg' : ‖physLeft (modalQ ν₀) ⬝ᵥ (mathieuA₁ ν₀ ηh *ᵥ star (physRight (modalP ν₀))) / 2‖ ^ 2 <
       ‖physLeft (modalQ ν₀) ⬝ᵥ ((shiftMatrix ν₀ ξh dh).map (algebraMap ℝ ℂ) *ᵥ
         physRight (modalP ν₀))‖ ^ 2 := by
     rw [shift_fam hν.ne', pump_fam hν.ne', Complex.sq_norm, Complex.sq_norm]
@@ -516,11 +520,11 @@ all small `ε > 0` (`BlockAveraging.physical_stable`). -/
     nlinarith [sq_pos_of_pos hν]
   have h := ParametricResonance.BlockAveraging.physical_stable (by positivity : (0 : ℝ) < 2 * ν₀)
     (modalP_mul_modalQ hν.ne') (modalQ_mul_modalP hν.ne') 0 (modalQ_crit_modalP hν.ne')
-    (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
+    (shiftMatrix ν₀ ξh dh) (mathieuA₁ ν₀ ηh) 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
     (fun _ _ _ _ => by simp) hs hg' (spectralRadius_fin_zero _)
   filter_upwards [h] with ε hε
   rw [show (fun t => (frozen (famParams H ω₀ ν₀ ξh dh ε) (famKs H ω₀ ν₀ dh ηh ε) t).stateMatrix) =
-      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) 0 (2 * ν₀) ε from
+      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (mathieuA₁ ν₀ ηh) 0 (2 * ν₀) ε from
     funext fun t => fam_stateMatrix hH hω₀ ε t]
   exact hε
 
@@ -535,17 +539,17 @@ model has a Floquet multiplier outside the unit circle for all small `ε > 0`
       (2 * Real.pi / (2 * ν₀)) := by
   have hg' : ‖physLeft (modalQ ν₀) ⬝ᵥ ((shiftMatrix ν₀ ξh dh).map (algebraMap ℝ ℂ) *ᵥ
         physRight (modalP ν₀))‖ ^ 2 <
-      ‖physLeft (modalQ ν₀) ⬝ᵥ (pumpMatrix ν₀ ηh *ᵥ star (physRight (modalP ν₀))) / 2‖ ^ 2 := by
+      ‖physLeft (modalQ ν₀) ⬝ᵥ (mathieuA₁ ν₀ ηh *ᵥ star (physRight (modalP ν₀))) / 2‖ ^ 2 := by
     rw [shift_fam hν.ne', pump_fam hν.ne', Complex.sq_norm, Complex.sq_norm]
     simp [Complex.normSq_apply]
     nlinarith [sq_pos_of_pos hν]
   have h := ParametricResonance.BlockAveraging.physical_unstable
     (by positivity : (0 : ℝ) < 2 * ν₀) (modalP_mul_modalQ hν.ne') (modalQ_mul_modalP hν.ne') 0
-    (modalQ_crit_modalP hν.ne') (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) 0 (CR := 0) one_pos
+    (modalQ_crit_modalP hν.ne') (shiftMatrix ν₀ ξh dh) (mathieuA₁ ν₀ ηh) 0 (CR := 0) one_pos
     (fun _ _ _ => continuous_const) (fun _ _ _ _ => by simp) hg' (spectralRadius_fin_zero _)
   filter_upwards [h] with ε hε
   rw [show (fun t => (frozen (famParams H ω₀ ν₀ ξh dh ε) (famKs H ω₀ ν₀ dh ηh ε) t).stateMatrix) =
-      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (pumpMatrix ν₀ ηh) 0 (2 * ν₀) ε from
+      physJ (critMatrix ν₀) (shiftMatrix ν₀ ξh dh) (mathieuA₁ ν₀ ηh) 0 (2 * ν₀) ε from
     funext fun t => fam_stateMatrix hH hω₀ ε t]
   exact hε
 

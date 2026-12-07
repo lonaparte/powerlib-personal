@@ -70,8 +70,8 @@ Results.
   `monodromy_series_analytic` — the transition matrix of a power series in `ε`.
 * `seriesFrameCoeff`, `seriesKappa`, `series_frame_family`, `seriesKappa_low`,
   `frame_series_all_orders`, `frame_series_flat` — frame monodromies at every order.
-* `physSeries`, `physical_series_frame`, `physical_series_all_orders`, `physSeries_kappa_low`,
-  `orbit_all_orders` — physical coordinates and the forced orbit (level L1).
+* `physSeries`, `physSeries_regular`, `physical_series_frame`, `physical_series_all_orders`,
+  `physSeries_kappa_low`, `orbit_all_orders` — physical coordinates and the forced orbit (level L1).
 
 Corrections.
 None: an extension (every order of `ForcedOrbitSecond.orbit_boundary_floquet` and
@@ -447,14 +447,6 @@ def seriesKappa (F : ℕ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (T 
   kappaCoeff (fun k => (effCoeff (seriesFrameCoeff F T E) k).trace)
     (detCoeff (effCoeff (seriesFrameCoeff F T E))) k
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem diag_mul_blocks' (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-1) 0 0 E * Φ = fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁)
-      (E * Φ.toBlocks₂₂) := by
-  rw [← fromBlocks_toBlocks Φ, fromBlocks_multiply]
-  simp
-
 /-- **The frame family of a power series is analytic**, with Taylor coefficients
 `seriesFrameCoeff F T E` and value `diag(−I, E)` at `ε = 0`. -/
 @[tmio T, powerlib_foundation] theorem series_frame_family
@@ -549,7 +541,7 @@ and `tr F̄₀₁₁ ≠ 0` (`F̄₀ = (1/T)∫₀ᵀ F₀`): `κ₁ = mixedDet(
       (φ n).toBlocks₁₂ = -(seriesCoeff F n T).toBlocks₁₂ ∧
       (φ n).toBlocks₂₁ = E * (seriesCoeff F n T).toBlocks₂₁ ∧
       (φ n).toBlocks₂₂ = E * (seriesCoeff F n T).toBlocks₂₂ := fun n => by
-    rw [hφ, seriesFrameCoeff, diag_mul_blocks']; simp
+    rw [hφ, seriesFrameCoeff, BlockAveraging.fromBlocks_neg_one_mul]; simp
   have h00 : φ 0 = fromBlocks (-1) 0 0 E := by
     rw [hφ, seriesFrameCoeff, seriesCoeff_zero, Matrix.mul_one]
   have h0 : (φ 0).toBlocks₂₁ = 0 := by rw [h00]; simp
@@ -633,7 +625,7 @@ for the analytic family, `series_frame_family`). -/
   rw [hφ] at hv
   have hfr : ∀ ε, 0 < ε → ε ≤ ε₁ → Φ ε = fromBlocks (-1) 0 0 E *
       Periodic.monodromy (fun t => ∑' n, ε ^ (n + 1) • F n t) T 0 := fun ε h0 h1 => by
-    rw [hmono ε h0 h1, diag_mul_blocks']
+    rw [hmono ε h0 h1, BlockAveraging.fromBlocks_neg_one_mul]
   refine ⟨fun hneg => ?_, fun hpos => ?_⟩
   · filter_upwards [hv.1 hneg, Ioo_mem_nhdsGT hε₁] with ε hε ⟨h0, h1⟩
     rw [hfr ε h0 h1.le]
@@ -676,7 +668,7 @@ for the analytic family, `series_frame_family`). -/
     exact mul_neg_of_pos_of_neg hT htr
   have hv := branch_flat hΨ hΨ0 hρ hdet' htr' (by rw [hφ]; exact hflat)
   filter_upwards [hv, Ioo_mem_nhdsGT hε₁] with ε hε ⟨h0, h1⟩
-  rw [hmono ε h0 h1.le, ← diag_mul_blocks']
+  rw [hmono ε h0 h1.le, ← BlockAveraging.fromBlocks_neg_one_mul]
   exact hε
 
 end Frame
@@ -815,7 +807,8 @@ monodromy `Q Φ P = diag(−I, e^{TA_s}) Φ_z(T)` of `ż = (∑ₙ εⁿ⁺¹ F�
   rw [Periodic.monodromy, zero_add, ← hΦ, ← fromBlocks_toBlocks Φ, fromBlocks_multiply]
   simp
 
-@[tmio T, powerlib_foundation] private theorem physSeries_regular {ω : ℝ} (hω : 0 < ω)
+/-- The physical frame coefficients are continuous with a geometric bound. -/
+@[tmio T, powerlib_foundation] theorem physSeries_regular {ω : ℝ} (hω : 0 < ω)
     (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)
     (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) {R : ℕ → ℝ → Matrix X X ℝ}
     (hR : ∀ n, Continuous (R n)) {C r : ℝ} (hr : 0 ≤ r)

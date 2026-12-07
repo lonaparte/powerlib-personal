@@ -7,7 +7,7 @@ operating point, and in closed form at no load. At no load the EMF decouples fro
 the linearization (`P_E = Q_δ = 0`) and the voltage pump is the three-state pump with a complex
 factor: `g_V = (jΩ/2)(V̂/V₀) κ_dyn/(1 + jβ)`, `κ_dyn = 1 + k_q V₀/(X(b + 2jΩτ))`. Hence
 `|κ_dyn|² = 1 + (κ_st² − 1)/(1 + θ²)`, `θ = 2Ωτ/b`: the Q–V lag passes the quasi-static
-enhancement `κ_st² − 1` of the voltage pump (`VoltageModulationQV.qv_noload_kappa`) through a
+enhancement `κ_st² − 1` of the voltage pump (`VoltageModulation.Core.qv_noload_kappa`) through a
 first-order low-pass at the pump frequency `2Ω`, and `1 ≤ |κ_dyn|² ≤ κ_st²` when `κ_st² ≥ 1`.
 
 Model boundary.
@@ -388,7 +388,7 @@ of the voltage pump through a first-order low-pass at the pump frequency `2Ω`. 
   ring
 
 /-- The quasi-static limit `τ = 0`: `κ_dyn` is the static `κ₁ = 1 + k_q V₀/(X + k_q(2E₀ − V₀))` of
-the Q–V droop (`VoltageModulationQV.qv_noload_kappa`). -/
+the Q–V droop (`VoltageModulation.Core.qv_noload_kappa`). -/
 @[tmio M, powerlib_domain] theorem kdyn_link_static {ω0 H D ωc kq X E0 V0 : ℝ} (Ω : ℝ)
     (hX : X ≠ 0) (hE0 : E0 ≠ 0) (hV0 : V0 ≠ 0) :
     (linkCore ω0 H D ωc 0 kq X 0 E0 V0).kdyn V0 Ω = 1 + kq * V0 / (X + kq * (2 * E0 - V0)) := by

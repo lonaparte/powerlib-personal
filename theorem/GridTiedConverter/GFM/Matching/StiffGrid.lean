@@ -572,13 +572,6 @@ end Model
   field_simp
   ring
 
-@[tmio T, powerlib_foundation] private theorem sq_add_sq_eq_zero {x y : ℝ}
-    (h : x ^ 2 + y ^ 2 = 0) : x = 0 ∧ y = 0 := by
-  have hx : x ^ 2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y]
-  have hy : y ^ 2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y]
-  exact ⟨pow_eq_zero_iff (n := 2) (by norm_num) |>.mp hx,
-    pow_eq_zero_iff (n := 2) (by norm_num) |>.mp hy⟩
-
 @[tmio T, powerlib_foundation] private theorem eigen_re_im {A : Matrix (Fin 4) (Fin 4) ℝ}
     {lam : ℂ} {v : Fin 4 → ℂ}
     (h : Matrix.mulVec (A.map (algebraMap ℝ ℂ)) v = lam • v) (i : Fin 4) :
@@ -686,8 +679,8 @@ boundary `Re λ = 0` the dissipation forces `δu = 0`, `δĩ = 0`, and the DC ro
   have ei : (ci - m.p * ai) ^ 2 + (di - m.q * ai) ^ 2 = 0 := by
     have : m.Rs * ((ci - m.p * ai) ^ 2 + (di - m.q * ai) ^ 2) = 0 := by linarith
     exact (mul_eq_zero.mp this).resolve_left hR.ne'
-  obtain ⟨hcr, hdr⟩ := sq_add_sq_eq_zero er
-  obtain ⟨hci, hdi⟩ := sq_add_sq_eq_zero ei
+  obtain ⟨hcr, hdr⟩ := sq_add_sq_eq_zero.mp er
+  obtain ⟨hci, hdi⟩ := sq_add_sq_eq_zero.mp ei
   rw [sub_eq_zero] at hcr hdr hci hdi
   -- the DC row forces the angle component to vanish
   have hus : m.ustar ≠ 0 := by

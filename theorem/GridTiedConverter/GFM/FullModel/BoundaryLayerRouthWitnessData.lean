@@ -22,23 +22,23 @@ boundary layer of `blWitness` is not spectrally stable — in agreement with its
 /-! ### The exact threshold of the witness family -/
 
 /-- The polynomial `R(t)` of the threshold of the witness family `blWitness.currentScaled (1/t)`:
-its last Bilharz determinant is `128/31640625 · t⁵ R(t)` (`blFamily_fastDelta`). -/
+its last Bilharz determinant is `128/31640625 · t⁵ R(t)` (`blFamily_fastDelta4`). -/
 def blThresholdPoly (t : ℝ) : ℝ :=
   2190049276800 * t ^ 11 - 2843296542240 * t ^ 10 - 63737204464872 * t ^ 9
   - 147772050603518 * t ^ 8 + 681787966982599 * t ^ 7 + 2410869564820880 * t ^ 6
   + 679706604013275 * t ^ 5 - 8234805387546750 * t ^ 4 - 176272201942500 * t ^ 3
   + 3593275195500000 * t ^ 2 + 456167497500000 * t - 209952000000000
 
-/-- The factor of `Δ₄` of the witness family (`blFamily_fastDelta`). -/
+/-- The factor of `Δ₄` of the witness family (`blFamily_fastDelta1`). -/
 def blR4 (t : ℝ) : ℝ :=
   2420 * t ^ 4 + 1683 * t ^ 3 - 14560 * t ^ 2 - 1800 * t + 10000
 
-/-- The factor of `Δ₆` of the witness family (`blFamily_fastDelta`). -/
+/-- The factor of `Δ₆` of the witness family (`blFamily_fastDelta2`). -/
 def blR6 (t : ℝ) : ℝ :=
   12487200 * t ^ 7 - 8791200 * t ^ 6 - 245181462 * t ^ 5 - 208970839 * t ^ 4 + 1164646990 * t ^ 3
   + 324891300 * t ^ 2 - 3994140000 * t + 768900000
 
-/-- The factor of `Δ₈` of the witness family (`blFamily_fastDelta`). -/
+/-- The factor of `Δ₈` of the witness family (`blFamily_fastDelta3`). -/
 def blR8 (t : ℝ) : ℝ :=
   71367542400 * t ^ 10 - 81811324320 * t ^ 9 - 2008407531096 * t ^ 8 - 4011256434014 * t ^ 7
   + 18857285841937 * t ^ 6 + 59053299404225 * t ^ 5 - 3212809286850 * t ^ 4

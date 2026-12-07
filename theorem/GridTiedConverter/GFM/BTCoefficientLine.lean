@@ -34,7 +34,8 @@ Applied Bifurcation Theory* (3rd ed., 2004), §8.4 (Lemma 8.7) and §8.7.
 Results.
 * `Line.VSM.fderiv_fderiv_field`: the second derivative of the field at every state,
   `B(u, v) = (0, (P_e u₀v₀ + E sin δ (u₀v₂ + u₂v₀) − E cos δ (u₀v₃ + u₃v₀))/M,
-  −E cos δ u₀v₀/L, −E sin δ u₀v₀/L)`.
+  −E cos δ u₀v₀/L, −E sin δ u₀v₀/L)`; `Line.VSM.Model.fderiv_fderiv_field_zero`: that of the
+  translated model field at `0` is that of the field at the operating point.
 * `Line.VSM.Model.fold_coords`: at a fold `X cos δ* + R sin δ* = 0`, i.e. `cos δ* = −R k/|Z|²`,
   `sin δ* = X k/|Z|²` with `k² = |Z|²`.
 * The effective inertia `n = M + E² L² X (3R² − X²)/|Z|⁶` (`Line.VSM.btInertia`), the
@@ -430,7 +431,9 @@ open powerlib.NormalForm.LyapunovCoefficient (cmat cmat_toEuclideanCLM)
   show fderiv ℝ (fun z => m.g.field (z + m.point)) 0 = _
   rw [fderiv_comp_add_right, zero_add]
 
-@[tmio M, powerlib_domain] private theorem model_fderiv2 (m : Model) :
+/-- The second derivative of the translated field at `0` is that of the field at the operating
+point. Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem Model.fderiv_fderiv_field_zero (m : Model) :
     fderiv ℝ (fderiv ℝ m.field) 0 = fderiv ℝ (fderiv ℝ m.g.field) m.point := by
   have h : fderiv ℝ m.field = fun z => fderiv ℝ m.g.field (z + m.point) := by
     funext z
@@ -547,8 +550,8 @@ coefficient `a` does not vanish). Static evidence on the model. -/
     exact (Criteria.quadratic_roots_re_neg_iff _ _).mpr ⟨h3p, h2p⟩ s hs
   obtain ⟨ha, hb'⟩ := m.coeff_of_bt hM.ne' hL.ne' hZ hV hK hn.ne' hch'
   refine ⟨hF, hF0, hker, hchar, hr, ?_, ?_⟩
-  · rw [coeffA, model_fderiv2, ← ha, coeffA]
-  · rw [coeffB, model_fderiv2, ← hb', coeffB]
+  · rw [coeffA, foldCoeff, Model.fderiv_fderiv_field_zero, ← ha, coeffA, foldCoeff]
+  · rw [coeffB, Model.fderiv_fderiv_field_zero, ← hb', coeffB]
 
 /-- **The centre-manifold reduction at the Bogdanov–Takens point of the dynamic line.** For a
 balanced physical model at a fold `K = 0` with the line damping `D = D_line` and a positive

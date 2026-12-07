@@ -54,6 +54,7 @@ Starzhinskii, *Linear Differential Equations with Periodic Coefficients*).
 
 Results.
 * `det_one_add`, `trace_taylorN_add` — two by two estimates.
+* `add_fromBlocks_slowFlow_zero` — the zero slow-flow block is the zero block.
 * `block_centre` — the block monodromy at zero first-order trace.
 * `core_zero_damping`, `physical_zero_damping` — cores and physical coordinates.
 * `three_state_data`, `three_state_re_a2`, `three_state_first_order` — three-state cores in
@@ -83,15 +84,6 @@ open ThirdOrderIdentification (subG₁ subG₂)
   rw [Matrix.det_fin_two, Matrix.det_fin_two, Matrix.trace_fin_two]
   simp
   ring
-
-/-- The trace of a `2 × 2` matrix is bounded by twice its norm. -/
-@[tmio T, powerlib_foundation] private theorem abs_trace_le (A : Matrix (Fin 2) (Fin 2) ℝ) :
-    |A.trace| ≤ 2 * ‖A‖ := by
-  rw [Matrix.trace_fin_two]
-  have h0 := LTI.abs_entry_le_norm A 0 0
-  have h1 := LTI.abs_entry_le_norm A 1 1
-  calc |A 0 0 + A 1 1| ≤ |A 0 0| + |A 1 1| := abs_add_le _ _
-    _ ≤ 2 * ‖A‖ := by linarith
 
 /-- With `tr G₁ = 0`: `tr(taylorN T G₁ G₂) + T² det G₁ = T tr G₂` (`G₁² = −det G₁ · I`). -/
 @[tmio T, powerlib_foundation] theorem trace_taylorN_add (T : ℝ)
@@ -198,7 +190,7 @@ matrix with the stated expansions has a Riccati decoupling `X` with
   have htrZ : Z.trace = ε ^ 2 * N.trace - W.trace := by
     rw [hZ, Matrix.trace_sub, hZ₀, Matrix.trace_add, Matrix.trace_smul, Matrix.trace_smul, htr,
       smul_eq_mul, smul_eq_mul, mul_zero, zero_add]
-  have htrW := abs_trace_le W
+  have htrW := Boundary.abs_trace_fin_two_le W
   have hdZ := LTI.abs_det_sub_le Z Z₀
   have hZZ₀ : Z - Z₀ = -W := by rw [hZ]; abel
   rw [hZZ₀, norm_neg] at hdZ
@@ -520,7 +512,8 @@ end Physical
 
 /-! ## Three-state cores in closed form -/
 
-@[tmio T, powerlib_foundation] private theorem add_fromBlocks_slowFlow_zero' {Z : Type*}
+/-- Adding the zero slow-flow block changes nothing: `B + fromBlocks (S(0,0,0)) 0 0 0 = B`. -/
+@[tmio T, powerlib_foundation] theorem add_fromBlocks_slowFlow_zero {Z : Type*}
     (B : Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℝ) :
     B + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = B := by
   have h : slowFlowMatrix 0 0 0 = 0 := by
@@ -540,7 +533,7 @@ end Physical
         (ThreeStateThirdOrderGeneral.modalC 0 0 B) (ThreeStateThirdOrderGeneral.modalP A)
         (ThreeStateThirdOrderGeneral.modalP (A.map star)) := by
   have e := ThreeStateThirdOrderGeneral.coreData_modal 0 0 ω l A B
-  rw [add_fromBlocks_slowFlow_zero'] at e
+  rw [add_fromBlocks_slowFlow_zero] at e
   rw [e]
   obtain ⟨h1, h2, h3, -⟩ := ThreeStateThirdOrderGeneral.coeffs_closed_form
     (D := ⟨ω / 2, !![l], ThreeStateThirdOrderGeneral.modalC 0 0 B,

@@ -34,7 +34,8 @@ Results.
   and the real cubic root `exists_cubic_real_root`), and the third Hurwitz determinant of such
   a product is `b p ((b + p)(b q + c p) + (c − q)²)` (`quartic_hurwitzDet_eq`).
 * Instability: if every root has nonpositive real part, all coefficients and the third Hurwitz
-  determinant are nonnegative (`quartic_coeffs_nonneg_of_roots_re_nonpos`); hence a negative
+  determinant are nonnegative (`quartic_coeffs_nonneg_of_roots_re_nonpos`, from its degree-two
+  case `quadratic_coeffs_nonneg_of_roots_re_nonpos` on the two quadratic factors); hence a negative
   coefficient or a negative third Hurwitz determinant gives a root with positive real part
   (`exists_quartic_root_re_pos_of_violation`; for `a3 < 0` this is the Vieta statement that the
   roots sum to `-a3`); `a0 < 0` gives a positive real root by the generic
@@ -241,7 +242,10 @@ monic criterion `quartic_roots_re_neg_of` after division by `a₄`). -/
   subst h3 h2 h1 h0
   ring
 
-@[tmio T, powerlib_foundation] private theorem quadratic_coeffs_nonneg_of_roots_re_nonpos {a1 a0 : ℝ}
+/-- Closed half plane, degree two: a monic real quadratic whose complex roots all have
+nonpositive real part has nonnegative coefficients (the quadratic witnesses
+`exists_quadratic_root_re_pos_of_linear_neg`, `exists_quadratic_root_pos_of_const_neg`). -/
+@[tmio T, powerlib_foundation] theorem quadratic_coeffs_nonneg_of_roots_re_nonpos {a1 a0 : ℝ}
     (H : ∀ s : ℂ, s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0 → s.re ≤ 0) : 0 ≤ a1 ∧ 0 ≤ a0 := by
   constructor
   · by_contra h

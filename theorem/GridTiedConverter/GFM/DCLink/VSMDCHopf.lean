@@ -1,5 +1,6 @@
 import theorem.GridTiedConverter.GFM.DCLink.VSMDCBoundary
 import theorem.Dynamics.HopfLocal
+import theorem.NormalForm.CoefficientLemmas
 
 /-! # The VSM–DC model with its DC-voltage loop: Hopf points of the Routh boundary
 
@@ -148,14 +149,6 @@ def hopfSurrogate : State 4 → State 4 :=
   · simp [hopfSurrogate, hopfRidge1, hopfRidge2, hopfProd, ridge, biRidge,
       Dynamics.toEuclideanCLM_apply, Fin.sum_univ_four]
 
-@[tmio M, powerlib_domain] private theorem sin_chain (c : ℝ) :
-    (∀ t, HasDerivAt (fun t => c * Real.sin t) (c * Real.cos t) t) ∧
-    (∀ t, HasDerivAt (fun t => c * Real.cos t) (-(c * Real.sin t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.sin t)) (-(c * Real.cos t)) t) :=
-  ⟨fun t => (Real.hasDerivAt_sin t).const_mul c,
-    fun t => ((Real.hasDerivAt_cos t).const_mul c).congr_deriv (by ring),
-    fun t => ((Real.hasDerivAt_sin t).const_mul c).neg⟩
-
 @[tmio M, powerlib_domain] private theorem contDiff_surrogate_pieces :
     ContDiff ℝ 3 (hopfRidge1 M D C A Is Kp Ki) ∧ ContDiff ℝ 3 (hopfRidge2 C Is) ∧
       ContDiff ℝ 3 (hopfProd C A) :=
@@ -180,8 +173,7 @@ def hopfSurrogate : State 4 → State 4 :=
     bilinC_ridge _ _ _ _ (contDiff_const.mul (contDiff_recipSmooth.of_le (by simp))),
     bilinC_biRidge _ _ _ Real.contDiff_sin (contDiff_recipSmooth.of_le (by simp))
       Real.hasDerivAt_sin (fun t => Real.hasDerivAt_cos t) k1 k2,
-    (iteratedDeriv_of_hasDerivAt (sin_chain (-(A / M))).1 (sin_chain (-(A / M))).2.1
-      (sin_chain (-(A / M))).2.2 _).2.1,
+    (iteratedDeriv_const_mul_sin (-(A / M)) _).1,
     (iteratedDeriv_of_hasDerivAt (fun t => (k1 t).const_mul (-Is / C))
       (fun t => (k2 t).const_mul (-Is / C)) (fun t => (k3 t).const_mul (-Is / C)) _).2.1]
   ext i
@@ -207,8 +199,7 @@ def hopfSurrogate : State 4 → State 4 :=
     trilinC_biRidge _ _ _ Real.contDiff_sin (contDiff_recipSmooth.of_le (by simp))
       Real.hasDerivAt_sin (fun t => Real.hasDerivAt_cos t)
       (fun t => (Real.hasDerivAt_sin t).neg) k1 k2 k3,
-    (iteratedDeriv_of_hasDerivAt (sin_chain (-(A / M))).1 (sin_chain (-(A / M))).2.1
-      (sin_chain (-(A / M))).2.2 _).2.2,
+    (iteratedDeriv_const_mul_sin (-(A / M)) _).2,
     (iteratedDeriv_of_hasDerivAt (fun t => (k1 t).const_mul (-Is / C))
       (fun t => (k2 t).const_mul (-Is / C)) (fun t => (k3 t).const_mul (-Is / C)) _).2.2]
   ext i

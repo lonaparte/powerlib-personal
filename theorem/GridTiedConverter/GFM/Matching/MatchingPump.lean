@@ -21,7 +21,8 @@ Model boundary.
   the source, of relative order `μ_p`, are excluded), `K = i_x'(δ₀)`.
 * Spring-swing reading: the absolute angle `θ_c` with `M θ̈_c + (k_s + K) θ_c = K θ_g`
   (`M = C/ω_b`, `k_s = k_dc/(τ ω_b)`), the limit of the core for a fast measurement filter and a
-  DC source slow against the mode (`springSensitivity` and the limits below).
+  DC source slow against the mode (the limits `tendsto_dcSource`, `tendsto_filter` and
+  `springSensitivity_mode` below).
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §3 (matching core: `C λ² + k_dc λ/(1 + τλ) + ω_b K ω_f/(λ + ω_f) = 0`,

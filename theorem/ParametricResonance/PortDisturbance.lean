@@ -31,7 +31,7 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2.1 (input
 Results.
 * `reparam`, `contDiffAt_reparam`, `matX_reparam`, `fderivW_reparam`, `fderivWC_reparam`,
   `smDx_reparam`, `smMwV_reparam`, `smA1V_reparam` — reparametrized inputs: the source
-  transforms with the derivative of the chart (`SmoothForcedOrbitVec.linCV`).
+  transforms with the derivative of the chart (`linCV`, `SmoothForcedOrbitVec`).
 * `thLog`, `thCoord`, `thPolar`, `thPolarAbs`, `thLog_zero`, `thCoord_zero`, `thCoord_eq`,
   `contDiffAt_thLog`, `contDiffAt_thCoord`, `hasDerivAt_thLog_line`, `linCV_thCoord` — Thevenin
   coordinates of a chart (magnitude coordinate `a|e|/V₀ + b`, angle) and its amplitudes

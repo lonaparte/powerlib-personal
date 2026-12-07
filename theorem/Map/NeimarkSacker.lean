@@ -57,7 +57,13 @@ multipliers [is] not treated").
 Results.
 * Complex coordinate: `cplx`, `norm_cplx`, `cplx_add`, `cplx_sub`, `ofCplx`, `cplx_ofCplx`,
   `norm_ofCplx`.
-* The normal form: `nsJet` (the Taylor polynomial), `nsCoeff` (`c₁`).
+* Small complex functions: `isBigO_conj` (`ā = O(g)`), `isBigO_mul_sub_mul`,
+  `isBigO_mul_mul_sub_mul_mul` (products of factors `O(g)` differing by `O(g')`),
+  `isBigO_monomial_conj` (`C uᵃ ūᵇ = O(g^{a+b})`).
+* The normal form: `nsJet` (the Taylor polynomial), `nsCoeff` (`c₁`); the near-identity change
+  `nfChange = id − nfQuad − nfCubic` and the polarization `nfPol` of `nfQuad`, with
+  `isBigO_nfChange_sub_self` (`Φ(u) − u = O(g²)`) and `isBigO_nfChange_sub` (`Φ` is Lipschitz
+  near `0`) (also used by `theorem/Map/StrongResonance.lean`).
 * `localAsymptoticStable_of_sq_lyapunov`: a squared Lyapunov function `V ≍ ‖y‖²` with
   `V(F y) ≤ V(y) − c V(y)²` gives local asymptotic stability.
 * **`neimarkSacker_planar`**: `Re(μ̄ c₁) < 0` ⇒ locally asymptotically stable; `> 0` ⇒ unstable.
@@ -85,12 +91,12 @@ section Small
 variable {Z : Type*} {l : Filter Z}
 
 /-- The complex conjugate of a small function is as small. -/
-@[tmio T, powerlib_foundation] private theorem isBigO_conj {a : Z → ℂ} {g : Z → ℝ}
+@[tmio T, powerlib_foundation] theorem isBigO_conj {a : Z → ℂ} {g : Z → ℝ}
     (h : a =O[l] g) : (fun z => conj (a z)) =O[l] g :=
   (IsBigO.of_bound 1 (Eventually.of_forall fun z => by rw [Complex.norm_conj, one_mul])).trans h
 
 /-- `a₁a₂a₃ − b₁b₂b₃ = O(g' g²)` when the factors are `O(g)` and differ by `O(g')`. -/
-@[tmio T, powerlib_foundation] private theorem isBigO_mul3_sub
+@[tmio T, powerlib_foundation] theorem isBigO_mul_mul_sub_mul_mul
     {a₁ a₂ a₃ b₁ b₂ b₃ : Z → ℂ} {g g' : Z → ℝ}
     (ha₂ : a₂ =O[l] g) (ha₃ : a₃ =O[l] g) (hb₁ : b₁ =O[l] g) (hb₂ : b₂ =O[l] g)
     (h₁ : (fun z => a₁ z - b₁ z) =O[l] g') (h₂ : (fun z => a₂ z - b₂ z) =O[l] g')
@@ -105,7 +111,7 @@ variable {Z : Type*} {l : Filter Z}
   ring
 
 /-- `a₁a₂ − b₁b₂ = O(g' g)` when the factors are `O(g)` and differ by `O(g')`. -/
-@[tmio T, powerlib_foundation] private theorem isBigO_mul2_sub {a₁ a₂ b₁ b₂ : Z → ℂ}
+@[tmio T, powerlib_foundation] theorem isBigO_mul_sub_mul {a₁ a₂ b₁ b₂ : Z → ℂ}
     {g g' : Z → ℝ} (ha₂ : a₂ =O[l] g) (hb₁ : b₁ =O[l] g)
     (h₁ : (fun z => a₁ z - b₁ z) =O[l] g') (h₂ : (fun z => a₂ z - b₂ z) =O[l] g') :
     (fun z => a₁ z * a₂ z - b₁ z * b₂ z) =O[l] fun z => g' z * g z := by
@@ -135,18 +141,18 @@ def nsCoeff (μ : ℂ) (g : ℕ → ℕ → ℂ) : ℂ :=
     2 * conj μ * (g 0 2 * conj (g 0 2)) / (μ - conj μ ^ 2)
 
 /-- The quadratic part `ψ₂` of the near-identity change of coordinates. -/
-private def nfQuad (h : ℕ → ℕ → ℂ) (u : ℂ) : ℂ :=
+def nfQuad (h : ℕ → ℕ → ℂ) (u : ℂ) : ℂ :=
   h 2 0 * u ^ 2 + h 1 1 * u * conj u + h 0 2 * conj u ^ 2
 
 /-- The cubic part `ψ₃` of the near-identity change of coordinates (no resonant `u² ū`). -/
-private def nfCubic (h : ℕ → ℕ → ℂ) (u : ℂ) : ℂ :=
+def nfCubic (h : ℕ → ℕ → ℂ) (u : ℂ) : ℂ :=
   h 3 0 * u ^ 3 + h 1 2 * u * conj u ^ 2 + h 0 3 * conj u ^ 3
 
 /-- The near-identity change of coordinates `Φ(u) = u − ψ₂(u) − ψ₃(u)`. -/
-private def nfChange (h : ℕ → ℕ → ℂ) (u : ℂ) : ℂ := u - nfQuad h u - nfCubic h u
+def nfChange (h : ℕ → ℕ → ℂ) (u : ℂ) : ℂ := u - nfQuad h u - nfCubic h u
 
 /-- The polarization of `ψ₂`: `ψ₂(a + d) = ψ₂(a) + nfPol a d + ψ₂(d)`. -/
-private def nfPol (h : ℕ → ℕ → ℂ) (a d : ℂ) : ℂ :=
+def nfPol (h : ℕ → ℕ → ℂ) (a d : ℂ) : ℂ :=
   2 * h 2 0 * a * d + h 1 1 * (a * conj d + conj a * d) + 2 * h 0 2 * conj a * conj d
 
 /-- The coefficients of the near-identity change solving the homological equations. -/
@@ -338,9 +344,9 @@ four only: `−nfPol(μ u, g₃(u)) − ψ₂(δ) − (ψ₃(μ u + δ) − ψ�
     have hμb := isBigO_conj hμu
     have hδb : (fun u : ℂ => conj (nsJet μ g u) - conj (μ * u)) =O[𝓝 0] fun u => N u ^ 2 :=
       (isBigO_conj hδ).congr_left fun u => by rw [map_sub]
-    have a1 := (isBigO_mul3_sub hJ hJ hμu hμu hδ hδ hδ).const_mul_left (h 3 0)
-    have a2 := (isBigO_mul3_sub hJb hJb hμu hμb hδ hδb hδb).const_mul_left (h 1 2)
-    have a3 := (isBigO_mul3_sub hJb hJb hμb hμb hδb hδb hδb).const_mul_left (h 0 3)
+    have a1 := (isBigO_mul_mul_sub_mul_mul hJ hJ hμu hμu hδ hδ hδ).const_mul_left (h 3 0)
+    have a2 := (isBigO_mul_mul_sub_mul_mul hJb hJb hμu hμb hδ hδb hδb).const_mul_left (h 1 2)
+    have a3 := (isBigO_mul_mul_sub_mul_mul hJb hJb hμb hμb hδb hδb hδb).const_mul_left (h 0 3)
     refine (((a1.add a2).add a3).congr_left fun u => ?_).congr_right fun u => ?_
     · simp only [nfCubic]; ring
     · ring
@@ -349,8 +355,8 @@ four only: `−nfPol(μ u, g₃(u)) − ψ₂(δ) − (ψ₃(μ u + δ) − ψ�
     have hΦb := isBigO_conj hΦ
     have hΦub : (fun u : ℂ => conj (nfChange h u) - conj u) =O[𝓝 0] fun u => N u ^ 2 :=
       (isBigO_conj hΦu).congr_left fun u => by rw [map_sub]
-    refine ((isBigO_mul3_sub hΦ hΦb hu hu hΦu hΦu hΦub).congr_left fun u => ?_).congr_right
-      fun u => ?_
+    refine ((isBigO_mul_mul_sub_mul_mul hΦ hΦb hu hu hΦu hΦu hΦub).congr_left
+      fun u => ?_).congr_right fun u => ?_
     · ring
     · ring
   refine ((((t1.neg_left.sub t2).sub t3).sub (t4.const_mul_left c)).congr_left
@@ -518,7 +524,7 @@ def cplx (x : ℝ²) : ℂ := (x 0 : ℂ) + (x 1 : ℂ) * Complex.I
 variable {Z : Type*} {l : Filter Z}
 
 /-- A monomial `C uᵃ ūᵇ` of a function `u = O(g)` is `O(g^{a+b})`. -/
-@[tmio T, powerlib_foundation] private theorem isBigO_mono {u : Z → ℂ} {g : Z → ℝ}
+@[tmio T, powerlib_foundation] theorem isBigO_monomial_conj {u : Z → ℂ} {g : Z → ℝ}
     (hu : u =O[l] g) (a b : ℕ) (C : ℂ) :
     (fun z => C * u z ^ a * conj (u z) ^ b) =O[l] fun z => g z ^ (a + b) :=
   (((hu.pow a).const_mul_left C).mul ((isBigO_conj hu).pow b)).congr_right fun z => by ring
@@ -533,32 +539,34 @@ variable {Z : Type*} {l : Filter Z}
     · rw [← pow_succ, Nat.sub_add_cancel hj]
     · simp
   have e := (((((((hu.const_mul_left μ).add
-    ((isBigO_mono hu 2 0 (g' 2 0)).trans (hp 2 (by norm_num)))).add
-    ((isBigO_mono hu 1 1 (g' 1 1)).trans (hp 2 (by norm_num)))).add
-    ((isBigO_mono hu 0 2 (g' 0 2)).trans (hp 2 (by norm_num)))).add
-    ((isBigO_mono hu 3 0 (g' 3 0)).trans (hp 3 (by norm_num)))).add
-    ((isBigO_mono hu 2 1 (g' 2 1)).trans (hp 3 (by norm_num)))).add
-    ((isBigO_mono hu 1 2 (g' 1 2)).trans (hp 3 (by norm_num)))).add
-    ((isBigO_mono hu 0 3 (g' 0 3)).trans (hp 3 (by norm_num)))
+    ((isBigO_monomial_conj hu 2 0 (g' 2 0)).trans (hp 2 (by norm_num)))).add
+    ((isBigO_monomial_conj hu 1 1 (g' 1 1)).trans (hp 2 (by norm_num)))).add
+    ((isBigO_monomial_conj hu 0 2 (g' 0 2)).trans (hp 2 (by norm_num)))).add
+    ((isBigO_monomial_conj hu 3 0 (g' 3 0)).trans (hp 3 (by norm_num)))).add
+    ((isBigO_monomial_conj hu 2 1 (g' 2 1)).trans (hp 3 (by norm_num)))).add
+    ((isBigO_monomial_conj hu 1 2 (g' 1 2)).trans (hp 3 (by norm_num)))).add
+    ((isBigO_monomial_conj hu 0 3 (g' 0 3)).trans (hp 3 (by norm_num)))
   refine e.congr_left fun z => ?_
   simp only [nsJet]; ring
 
 /-- The change of coordinates of a function `u = O(g)`, `g = O(1)`: `Φ(u) − u = O(g²)`. -/
-@[tmio T, powerlib_foundation] private theorem isBigO_nfChange_sub_self (h : ℕ → ℕ → ℂ)
+@[tmio T, powerlib_foundation] theorem isBigO_nfChange_sub_self (h : ℕ → ℕ → ℂ)
     {u : Z → ℂ} {g : Z → ℝ} (hu : u =O[l] g) (hg : g =O[l] fun _ => (1 : ℝ)) :
     (fun z => nfChange h (u z) - u z) =O[l] fun z => g z ^ 2 := by
   have h3 : (fun z => g z ^ 3) =O[l] fun z => g z ^ 2 :=
     ((isBigO_refl (fun z => g z ^ 2) l).mul hg).congr' (Eventually.of_forall fun z => by ring)
       (Eventually.of_forall fun z => by ring)
-  have e := (((((isBigO_mono hu 2 0 (h 2 0)).add (isBigO_mono hu 1 1 (h 1 1))).add
-    (isBigO_mono hu 0 2 (h 0 2))).add ((isBigO_mono hu 3 0 (h 3 0)).trans h3)).add
-    ((isBigO_mono hu 1 2 (h 1 2)).trans h3)).add ((isBigO_mono hu 0 3 (h 0 3)).trans h3)
+  have e := (((((isBigO_monomial_conj hu 2 0 (h 2 0)).add
+    (isBigO_monomial_conj hu 1 1 (h 1 1))).add (isBigO_monomial_conj hu 0 2 (h 0 2))).add
+    ((isBigO_monomial_conj hu 3 0 (h 3 0)).trans h3)).add
+    ((isBigO_monomial_conj hu 1 2 (h 1 2)).trans h3)).add
+    ((isBigO_monomial_conj hu 0 3 (h 0 3)).trans h3)
   refine e.neg_left.congr_left fun z => ?_
   simp only [nfChange, nfQuad, nfCubic]; ring
 
 /-- The change of coordinates is Lipschitz near `0`: `Φ(a) − Φ(b) = O(g')` when
 `a, b = O(g)`, `g = O(1)` and `a − b = O(g')`. -/
-@[tmio T, powerlib_foundation] private theorem isBigO_nfChange_sub (h : ℕ → ℕ → ℂ)
+@[tmio T, powerlib_foundation] theorem isBigO_nfChange_sub (h : ℕ → ℕ → ℂ)
     {a b : Z → ℂ} {g g' : Z → ℝ} (ha : a =O[l] g) (hb : b =O[l] g)
     (hg : g =O[l] fun _ => (1 : ℝ)) (hab : (fun z => a z - b z) =O[l] g') :
     (fun z => nfChange h (a z) - nfChange h (b z)) =O[l] g' := by
@@ -570,12 +578,15 @@ variable {Z : Type*} {l : Filter Z}
     (((isBigO_refl g' l).mul hg).mul hg).congr_right fun z => by ring
   have ha' := isBigO_conj ha
   have hb' := isBigO_conj hb
-  have q1 := ((isBigO_mul2_sub ha hb hab hab).trans hg1).const_mul_left (h 2 0)
-  have q2 := ((isBigO_mul2_sub ha' hb hab hab').trans hg1).const_mul_left (h 1 1)
-  have q3 := ((isBigO_mul2_sub ha' hb' hab' hab').trans hg1).const_mul_left (h 0 2)
-  have c1 := ((isBigO_mul3_sub ha ha hb hb hab hab hab).trans hg2).const_mul_left (h 3 0)
-  have c2 := ((isBigO_mul3_sub ha' ha' hb hb' hab hab' hab').trans hg2).const_mul_left (h 1 2)
-  have c3 := ((isBigO_mul3_sub ha' ha' hb' hb' hab' hab' hab').trans hg2).const_mul_left (h 0 3)
+  have q1 := ((isBigO_mul_sub_mul ha hb hab hab).trans hg1).const_mul_left (h 2 0)
+  have q2 := ((isBigO_mul_sub_mul ha' hb hab hab').trans hg1).const_mul_left (h 1 1)
+  have q3 := ((isBigO_mul_sub_mul ha' hb' hab' hab').trans hg1).const_mul_left (h 0 2)
+  have c1 := ((isBigO_mul_mul_sub_mul_mul ha ha hb hb hab hab hab).trans hg2).const_mul_left
+    (h 3 0)
+  have c2 := ((isBigO_mul_mul_sub_mul_mul ha' ha' hb hb' hab hab' hab').trans hg2).const_mul_left
+    (h 1 2)
+  have c3 := ((isBigO_mul_mul_sub_mul_mul ha' ha' hb' hb' hab' hab' hab').trans
+    hg2).const_mul_left (h 0 3)
   refine (((((((hab.sub q1).sub q2).sub q3).sub c1).sub c2).sub c3).congr_left fun z => ?_)
   simp only [nfChange, nfQuad, nfCubic]; ring
 

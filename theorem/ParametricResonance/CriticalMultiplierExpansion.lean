@@ -75,7 +75,7 @@ namespace powerlib.ParametricResonance.CriticalExpansion
 
 open Matrix Complex Set Filter Topology Polynomial
 open scoped Matrix.Norms.Operator
-open Boundary (mixedDet)
+open Boundary (mixedDet abs_trace_fin_two_le abs_det_fin_two_le abs_mixedDet_le)
 
 /-! ## Monic factors and expansion coefficients -/
 
@@ -164,39 +164,6 @@ end Uniqueness
 
 section TwoByTwo
 
-@[tmio T, powerlib_foundation] private theorem abs_trace_le (R : Matrix (Fin 2) (Fin 2) ℝ) :
-    |R.trace| ≤ 2 * ‖R‖ := by
-  rw [Matrix.trace_fin_two]
-  have h0 := abs_le.mp (LTI.abs_entry_le_norm R 0 0)
-  have h1 := abs_le.mp (LTI.abs_entry_le_norm R 1 1)
-  rw [abs_le]; constructor <;> linarith
-
-@[tmio T, powerlib_foundation] private theorem abs_mul_entry_le (X R : Matrix (Fin 2) (Fin 2) ℝ)
-    (i j k l : Fin 2) : |X i j * R k l| ≤ ‖X‖ * ‖R‖ := by
-  rw [abs_mul]
-  exact mul_le_mul (LTI.abs_entry_le_norm X i j) (LTI.abs_entry_le_norm R k l) (abs_nonneg _)
-    (norm_nonneg _)
-
-@[tmio T, powerlib_foundation] private theorem abs_det_le (R : Matrix (Fin 2) (Fin 2) ℝ) :
-    |R.det| ≤ 2 * ‖R‖ ^ 2 := by
-  rw [Matrix.det_fin_two]
-  have h1 := abs_le.mp (abs_mul_entry_le R R 0 0 1 1)
-  have h2 := abs_le.mp (abs_mul_entry_le R R 0 1 1 0)
-  rw [abs_le]; constructor <;> nlinarith
-
-@[tmio T, powerlib_foundation] private theorem mixedDet_entries (X R : Matrix (Fin 2) (Fin 2) ℝ) :
-    mixedDet X R = X 0 0 * R 1 1 + X 1 1 * R 0 0 - X 0 1 * R 1 0 - X 1 0 * R 0 1 := by
-  simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
-
-@[tmio T, powerlib_foundation] private theorem abs_mixedDet_le (X R : Matrix (Fin 2) (Fin 2) ℝ) :
-    |mixedDet X R| ≤ 4 * (‖X‖ * ‖R‖) := by
-  rw [mixedDet_entries]
-  have h1 := abs_le.mp (abs_mul_entry_le X R 0 0 1 1)
-  have h2 := abs_le.mp (abs_mul_entry_le X R 1 1 0 0)
-  have h3 := abs_le.mp (abs_mul_entry_le X R 0 1 1 0)
-  have h4 := abs_le.mp (abs_mul_entry_le X R 1 0 0 1)
-  rw [abs_le]; constructor <;> linarith
-
 @[tmio T, powerlib_foundation] private theorem trace_poly (T ε : ℝ)
     (M N N₃ : Matrix (Fin 2) (Fin 2) ℝ) :
     ((ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃).trace =
@@ -275,8 +242,10 @@ determinant (to `ε⁴`) of `−P − I` carry agree: `tr M = tr M'`, `det M = d
       have e' := trace_poly T ε M' N' N₃'
       rw [← hX] at e
       rw [← hX'] at e'
-      have hr := abs_le.mp ((abs_trace_le R).trans (mul_le_mul_of_nonneg_left hP zero_le_two))
-      have hr' := abs_le.mp ((abs_trace_le R').trans (mul_le_mul_of_nonneg_left hP' zero_le_two))
+      have hr := abs_le.mp
+        ((abs_trace_fin_two_le R).trans (mul_le_mul_of_nonneg_left hP zero_le_two))
+      have hr' := abs_le.mp
+        ((abs_trace_fin_two_le R').trans (mul_le_mul_of_nonneg_left hP' zero_le_two))
       rw [abs_le]; constructor <;> nlinarith
     · set X := (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃ with hX
       set X' := (ε * T) • M' + ε ^ 2 • N' + ε ^ 3 • N₃' with hX'
@@ -304,7 +273,7 @@ determinant (to `ε⁴`) of `−P − I` carry agree: `tr M = tr M'`, `det M = d
         have := mul_le_mul hXn' hRn' (norm_nonneg _) (by positivity)
         nlinarith
       have hd : |R.det| ≤ 2 * K ^ 2 * ε ^ 5 := by
-        refine (abs_det_le R).trans ?_
+        refine (abs_det_fin_two_le R).trans ?_
         have h2 : ‖R‖ ^ 2 ≤ (K * ε ^ 4) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hRn 2
         have h3 : (K * ε ^ 4) ^ 2 ≤ K ^ 2 * ε ^ 5 := by
           rw [mul_pow, ← pow_mul]
@@ -312,7 +281,7 @@ determinant (to `ε⁴`) of `−P − I` carry agree: `tr M = tr M'`, `det M = d
             (sq_nonneg K)
         nlinarith
       have hd' : |R'.det| ≤ 2 * K ^ 2 * ε ^ 5 := by
-        refine (abs_det_le R').trans ?_
+        refine (abs_det_fin_two_le R').trans ?_
         have h2 : ‖R'‖ ^ 2 ≤ (K * ε ^ 4) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hRn' 2
         have h3 : (K * ε ^ 4) ^ 2 ≤ K ^ 2 * ε ^ 5 := by
           rw [mul_pow, ← pow_mul]
@@ -609,9 +578,10 @@ coefficient of the critical multiplier. (A sign change of `det(μI − (P − Q 
   have e42 : ε ^ 4 ≤ ε ^ 2 := pow_le_pow_of_le_one h0.le hε1 (by norm_num)
   have htrA : |(Pc - 1).trace - ε * T * M.trace| ≤ ct * ε ^ 2 := by
     rw [hA, Matrix.trace_add, trace_poly]
-    have t1 := abs_le.mp (abs_trace_le Neff)
-    have t2 := abs_le.mp (abs_trace_le N3)
-    have t3 := abs_le.mp ((abs_trace_le Rm).trans (mul_le_mul_of_nonneg_left hRmb zero_le_two))
+    have t1 := abs_le.mp (abs_trace_fin_two_le Neff)
+    have t2 := abs_le.mp (abs_trace_fin_two_le N3)
+    have t3 := abs_le.mp
+      ((abs_trace_fin_two_le Rm).trans (mul_le_mul_of_nonneg_left hRmb zero_le_two))
     have p1 : ε ^ 2 * Neff.trace ≤ ε ^ 2 * (2 * ‖Neff‖) :=
       mul_le_mul_of_nonneg_left t1.2 (by positivity)
     have p1' : ε ^ 2 * (-(2 * ‖Neff‖)) ≤ ε ^ 2 * Neff.trace :=

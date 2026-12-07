@@ -4,6 +4,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import theorem.GridTiedConverter.PLL.PIPLL
 import theorem.GridTiedConverter.PLL.Linear
 import theorem.Stochastic.FokkerPlanck
+import theorem.Stochastic.KleinKramers
 
 /-! # Escape analysis of the reduced 2D GFL–PLL model: algebraic and calculus facts
 
@@ -63,6 +64,7 @@ namespace powerlib.GFL.Noise.Escape
 open Real MeasureTheory Set Matrix
 open scoped ENNReal
 open powerlib.NormalForm.BogdanovTakens (proportionalMatrix)
+open powerlib.Stochastic.KleinKramers (dq dp)
 
 /-! ## Lyapunov pairing along trajectories (§0) -/
 
@@ -91,17 +93,12 @@ open powerlib.NormalForm.BogdanovTakens (proportionalMatrix)
 
 /-! ## Stationary Fokker–Planck equation, frequency channel (§2) -/
 
-/-- Partial derivative in `θ` of a function of `(θ, η)`. -/
-def dθ (F : ℝ → ℝ → ℝ) (θ η : ℝ) : ℝ := deriv (fun x => F x η) θ
-
-/-- Partial derivative in `η`. -/
-def dη (F : ℝ → ℝ → ℝ) (θ η : ℝ) : ℝ := deriv (fun y => F θ y) η
-
 /-- Stationary Fokker–Planck operator `L*ρ = −∂_θ(f₁ρ) − ∂_η(f₂ρ) + ½ ε² ∂²_θ ρ` of the 2D slow
-model with the frequency channel `(−ε, 0)ᵀ` (diffusion matrix `diag(ε², 0)`). -/
+model with the frequency channel `(−ε, 0)ᵀ` (diffusion matrix `diag(ε², 0)`); `∂_θ`, `∂_η` are the
+partial derivatives in the first and second argument, `Stochastic.KleinKramers.dq`, `dp`. -/
 def fpFreq (Kp Ki ε : ℝ) (h : ℝ → ℝ) (ρ : ℝ → ℝ → ℝ) (θ η : ℝ) : ℝ :=
-  -dθ (fun x y => (Kp * h x + Ki * y) * ρ x y) θ η - dη (fun x y => h x * ρ x y) θ η +
-    ε ^ 2 / 2 * dθ (dθ ρ) θ η
+  -dq (fun x y => (Kp * h x + Ki * y) * ρ x y) θ η - dp (fun x y => h x * ρ x y) θ η +
+    ε ^ 2 / 2 * dq (dq ρ) θ η
 
 /-- Gibbs function `e^{−𝓗/T}`, `𝓗 = 𝒱(θ) + ½ K_i η²`: in `θ`, the Gibbs weight
 `Stochastic.FP.gibbs` of the potential `𝒱 + ½ K_i η²` at intensity `T`. -/
@@ -130,16 +127,16 @@ damping and any `C¹` characteristic `h`. -/
     (hε : ε ^ 2 = 2 * Kp * T) (θ η : ℝ) :
     fpFreq Kp Ki ε h (gibbs2 V Ki T) θ η = 0 := by
   set ρ := gibbs2 V Ki T with hρ
-  have hdθρ : dθ ρ = fun x y => h x / T * ρ x y := by
+  have hdθρ : dq ρ = fun x y => h x / T * ρ x y := by
     funext x y; exact (gibbs2_hasDerivAt_θ hV Ki T y x).deriv
-  have e1 : dθ (fun x y => (Kp * h x + Ki * y) * ρ x y) θ η =
+  have e1 : dq (fun x y => (Kp * h x + Ki * y) * ρ x y) θ η =
       Kp * h' θ * ρ θ η + (Kp * h θ + Ki * η) * (h θ / T * ρ θ η) := by
     have := (((hh θ).const_mul Kp).add_const (Ki * η)).mul (gibbs2_hasDerivAt_θ hV Ki T η θ)
     exact this.deriv
-  have e2 : dη (fun x y => h x * ρ x y) θ η = h θ * (-(Ki * η) / T * ρ θ η) := by
+  have e2 : dp (fun x y => h x * ρ x y) θ η = h θ * (-(Ki * η) / T * ρ θ η) := by
     have := (gibbs2_hasDerivAt_η V Ki T θ η).const_mul (h θ)
     exact this.deriv
-  have e3 : dθ (dθ ρ) θ η = h' θ / T * ρ θ η + h θ / T * (h θ / T * ρ θ η) := by
+  have e3 : dq (dq ρ) θ η = h' θ / T * ρ θ η + h θ / T * (h θ / T * ρ θ η) := by
     rw [hdθρ]
     have := ((hh θ).div_const T).mul (gibbs2_hasDerivAt_θ hV Ki T η θ)
     exact this.deriv

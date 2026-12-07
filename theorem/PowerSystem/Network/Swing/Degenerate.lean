@@ -44,7 +44,8 @@ Results.
   `edgeIncrement_taylor`, `exists_potential_lt` (a direction with `A₂ < 0`, or `A₂ = 0` and
   `A₃ ≠ 0`, lowers the potential at arbitrarily small steps); `hessForm_add_const`,
   `cubicForm_add_const` (the forms see a direction only up to a common shift, with
-  `Basic.ground_relRate`: `ground (relRate u) = u − u₀`).
+  `ground_relRate` of `theorem/PowerSystem/Network/Swing/Basic.lean`:
+  `ground (relRate u) = u − u₀`).
 * Hurwitz test with signed weights: the converse direction `exists_hessForm_nonpos` of
   `jacobian_isHurwitz_of_hessForm` (`theorem/PowerSystem/Network/Swing/Basic.lean`, where `A₂` is
   `hessForm`): a non-Hurwitz Jacobian leaves a grounded direction with `A₂ ≤ 0`.

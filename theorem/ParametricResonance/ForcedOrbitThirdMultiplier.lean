@@ -88,20 +88,6 @@ section Frame
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
-/-- A real root of `det(ν I − Φ)` is a complex eigenvalue of `Φ`. -/
-@[tmio T, powerlib_foundation] private theorem mem_spectrum_of_det₃
-    {Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {ν : ℝ}
-    (h : (ν • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - Φ).det = 0) :
-    (ν : ℂ) ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)) := by
-  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det]
-  have hmap : (ν : ℂ) • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) - Φ.map (algebraMap ℝ ℂ) =
-      (ν • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - Φ).map (algebraMap ℝ ℂ) := by
-    ext i j
-    simp [Matrix.one_apply]
-    split_ifs <;> simp
-  rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h, map_zero]
-  exact not_isUnit_zero
-
 set_option maxHeartbeats 2000000 in
 /-- **The critical multiplier of a frame monodromy with second- and third-order data.** Let a
 family of matrices be, for `0 < ε ≤ ε₁`, the frame monodromy `Φ(ε) = diag(−I, E) Φ_z(T)` with
@@ -163,7 +149,7 @@ the mean on the first-order boundary (`det F̄₁₁ = 0 > tr F̄₁₁`) and th
   obtain ⟨μ, hμ, hbd⟩ := hε _ _ _ _ hP hQ hR hS
   refine ⟨μ, ?_, ?_⟩
   · rw [hmono ε hε0 hεa]
-    exact mem_spectrum_of_det₃ hμ
+    exact BlockCritical.mem_spectrum_of_det hμ
   · rw [heq] at hbd
     exact hbd
 
@@ -435,18 +421,6 @@ open ForcedOrbitSecond (taylor_two smK smH2 smB2 smooth_h2_bound smooth_jac_lip 
 open ForcedOrbitThird (smH3 smB3 smooth_h3_bound smooth_B3_bound continuous_smH3 smH3_periodic
   continuous_smB3)
 
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] private theorem exists_bound_smK₄ (z : X → ℂ) (Vh : ℝ) {ω : ℝ}
-    (hω : 0 < ω) : ∃ B, 0 ≤ B ∧ ∀ t, ‖smK z Vh ω t‖ ≤ B := by
-  obtain ⟨Bh, hBh⟩ := Periodic.exists_bound_of_periodic (ForcedOrbit.continuous_harm z ω)
-    (ForcedOrbit.harm_periodic z hω.ne') (by positivity : (0 : ℝ) < 2 * Real.pi / ω)
-  refine ⟨max (max Bh |Vh|) 0, le_max_right _ _, fun t => ?_⟩
-  rw [smK, Prod.norm_def, Real.norm_eq_abs]
-  refine max_le ((hBh t).trans ((le_max_left _ _).trans (le_max_left _ _))) ?_
-  rw [abs_mul]
-  exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)).trans
-    ((le_max_right _ _).trans (le_max_left _ _))
-
 
 set_option maxHeartbeats 8000000 in
 /-- **The critical multiplier of the forced orbit of a `C⁵` field on `Δ = 0`.** `F(x₀, w₀) = 0`,
@@ -503,7 +477,7 @@ variational equation `ξ̇ = smJ(t, y(t)) ξ` along it has a real Floquet multip
   obtain ⟨r3, L3, hr3, hL3, hJLb⟩ := smooth_jac_lip hF3 Vh ω A0'
   obtain ⟨r4, L4, hr4, hL4, hN3b⟩ := smooth_h3_bound hF4 hF0 Vh ω A0' z y₂
   obtain ⟨r5, L5, hr5, hL5, hJ3b⟩ := smooth_B3_bound hF Vh ω A0' z y₂
-  obtain ⟨Bk, hBk0, hBk⟩ := exists_bound_smK₄ z Vh hω
+  obtain ⟨Bk, hBk0, hBk⟩ := ForcedOrbitSecond.exists_bound_smK z Vh hω
   have hy₂c : Continuous y₂ := continuous_iff_continuousAt.2 fun t => (h₂d t).continuousAt
   obtain ⟨E0, hE0⟩ := Periodic.exists_bound_of_periodic hy₂c h₂yp hT
   set B2 := max E0 0 with hB2

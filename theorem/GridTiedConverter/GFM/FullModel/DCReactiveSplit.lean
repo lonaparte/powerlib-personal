@@ -51,12 +51,6 @@ namespace Params
 
 variable (p : Params)
 
-@[tmio M, powerlib_domain] private theorem shift_apply (x : State 13) (t : ℝ) (i : Fin 13) :
-    (x + t • EuclideanSpace.single (12 : Fin 13) (1 : ℝ)) i = x i + if i = 12 then t else 0 := by
-  by_cases h : i = 12
-  · subst h; simp
-  · simp [h]
-
 @[tmio M, powerlib_domain] private theorem phasors_add_twelve (x : State 13) (t : ℝ) :
     convCurrent (x + t • EuclideanSpace.single 12 1) = convCurrent x ∧
       capVoltage (x + t • EuclideanSpace.single 12 1) = capVoltage x ∧
@@ -66,7 +60,8 @@ variable (p : Params)
       (x + t • EuclideanSpace.single (12 : Fin 13) (1 : ℝ)) 10 = x 10 ∧
       (x + t • EuclideanSpace.single (12 : Fin 13) (1 : ℝ)) 11 = x 11 ∧
       (x + t • EuclideanSpace.single (12 : Fin 13) (1 : ℝ)) 12 = x 12 + t := by
-  simp only [convCurrent, capVoltage, lineCurrent, currentInt, voltageInt, phasor, shift_apply]
+  simp only [convCurrent, capVoltage, lineCurrent, currentInt, voltageInt, phasor,
+    PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply]
   norm_num
 
 /-- Without droop the bridge voltage does not depend on `Q_f`. -/
@@ -92,9 +87,9 @@ e_{Q_f}`. -/
   have hi : p.iRef (x + t • EuclideanSpace.single 12 1) = p.iRef x := by
     simp only [iRef, hv, h10, h1, h2, h4]
   have hPe : Pe (x + t • EuclideanSpace.single 12 1) = Pe x := by
-    simp only [Pe, shift_apply]; norm_num
+    simp only [Pe, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply]; norm_num
   have hQe : Qe (x + t • EuclideanSpace.single 12 1) = Qe x := by
-    simp only [Qe, shift_apply]; norm_num
+    simp only [Qe, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply]; norm_num
   ext i
   fin_cases i <;>
     simp [Params.field, convRow, capRow, lineRow, currentIntRow, voltageIntRow, hb, hi, hv, h0, h1,
@@ -133,7 +128,8 @@ variable (q : DCParams)
     obtain ⟨h0, -⟩ := Params.phasors_add_twelve (core x) t
     simp only [Pbr, hc, q.toParams.uBridge_add_twelve hnq, h0]
   have hPe : Pe (core (x + t • EuclideanSpace.single 12 1)) = Pe (core x) := by
-    rw [hc]; simp only [Pe, Params.shift_apply]; norm_num
+    rw [hc]
+    simp only [Pe, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply]; norm_num
   have h11 := coord_add_twelve x t 11 (by decide)
   have h13 := coord_add_twelve x t 13 (by decide)
   have h14 := coord_add_twelve x t 14 (by decide)

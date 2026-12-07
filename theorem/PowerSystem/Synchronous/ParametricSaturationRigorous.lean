@@ -87,11 +87,6 @@ def errConst (ωn ν b d R L ε : ℝ) : ℝ :=
 
 variable {p : Params}
 
-@[tmio T, powerlib_foundation] private theorem abs_pos_le (ν : ℝ) (z : ℂ) (t : ℝ) :
-    |DuffingMathieu.pos ν z t| ≤ ‖z‖ := by
-  refine (Complex.abs_re_le_norm _).trans ?_
-  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
-
 /-- **The scaled van der Pol form of the swing model, exactly.** Under `2ξω_n = εb` and
 `ω_n² = ν² − εd`, the amplitude `w = z/√ε` of a solution of the swing model with
 `K_s(t) = K_s(1 + ε cos 2νt)` (`z = e^{−jνt}(δ − jδ̇/ν)`) obeys
@@ -140,7 +135,7 @@ angle `δ = Re(√ε w e^{jνt})` (`ParametricSaturation.abs_remainder_le`). -/
   set δ := DuffingMathieu.pos ν ((s : ℂ) * w) t with hδdef
   have hR1 : 0 ≤ R + 1 := (norm_nonneg _).trans hw
   have hδ : |δ| ≤ s * (R + 1) := by
-    refine (abs_pos_le ν _ t).trans ?_
+    refine (DuffingMathieu.abs_pos_le ν _ t).trans ?_
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le]
     exact mul_le_mul_of_nonneg_left hw hs0.le
   have h5 : |δ| ^ 5 ≤ ε ^ 2 * s * (R + 1) ^ 5 := by

@@ -72,6 +72,9 @@ Results.
 * **The decisions**: `neimarkSacker_of_candidate`, `neimarkSacker_of_jet`.
 * **The candidate exists**: `pow_norm_small`, `exists_bilin_homological`; the decision with the
   candidate constructed, `exists_neimarkSacker`.
+* Maps of `Fin n → ℝ` (a Poincaré map in coordinates) read on `ℝⁿ`: `euclidMap_expansion` (fixed
+  point, strict derivative and expansion of `FlipOrbit.euclidMap F`), `pow_toLin_norm_small`
+  (the powers of a Schur stable matrix on `Fin n → ℝ` become arbitrarily small).
 
 Corrections.
 None: an extension (the complex pair of critical multipliers of a fixed point with a stable
@@ -763,5 +766,104 @@ stability and `> 0` instability. -/
     rw [hH, hRa, DegenerateFlipOrbit.bilin_diag]
   exact ⟨H, fun x => hW x x, hHd, fun g hσ =>
     neimarkSacker_of_jet hμ hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay (fun x => hW x x) hHd hσ⟩
+
+/-! ## Maps of `Fin n → ℝ` read on `ℝⁿ` -/
+
+section Coords
+
+open FlipOrbit FoldReduction
+open scoped Matrix Matrix.Norms.Operator
+
+/-- **The map data read on `ℝⁿ`.** For a map `F` of `Fin n → ℝ` with fixed point `p`, strict
+derivative `Mm` and an expansion of order `q`, the map `FlipOrbit.euclidMap F` on `ℝⁿ` has the
+fixed point, the strict derivative `Linear.op Mm` and the expansion with the terms
+`FoldReduction.conjSeries` read through `(EuclideanSpace.equiv (Fin n) ℝ).symm`. -/
+@[tmio T, powerlib_foundation] theorem euclidMap_expansion {F : (Fin n → ℝ) → Fin n → ℝ}
+    {p : Fin n → ℝ} {Mm : Matrix (Fin n) (Fin n) ℝ}
+    (hF : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap p) (hFp : F p = p)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {q : ℕ} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖F (p + e) - p - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (q + 1)) :
+    ∃ ρ C' : ℝ, 0 < ρ ∧
+      HasStrictFDerivAt (euclidMap F) (Linear.op Mm) ((EuclideanSpace.equiv (Fin n) ℝ).symm p) ∧
+      euclidMap F ((EuclideanSpace.equiv (Fin n) ℝ).symm p) =
+        (EuclideanSpace.equiv (Fin n) ℝ).symm p ∧
+      ∀ e, ‖e‖ ≤ ρ → ‖euclidMap F ((EuclideanSpace.equiv (Fin n) ℝ).symm p + e) -
+        (EuclideanSpace.equiv (Fin n) ℝ).symm p - Linear.op Mm e -
+        ∑ j ∈ Finset.Icc 2 q,
+          conjSeries (EuclideanSpace.equiv (Fin n) ℝ).symm Pj j (fun _ => e)‖ ≤
+            C' * ‖e‖ ^ (q + 1) := by
+  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
+  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
+  refine ⟨ρ₀ / (‖εL‖ + 1), ‖εS‖ * max C 0 * ‖εL‖ ^ (q + 1), by positivity, ?_, ?_, ?_⟩
+  · have h1 : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap (ε (ε.symm p)) := by
+      rwa [ContinuousLinearEquiv.apply_symm_apply]
+    have h := (ε.symm.hasStrictFDerivAt (x := F (ε (ε.symm p)))).comp (ε.symm p)
+      (h1.comp (ε.symm p) ε.hasStrictFDerivAt)
+    have hfun : euclidMap F = fun x => ε.symm (F (ε x)) := rfl
+    have hM' : Linear.op Mm = (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp
+        ((Matrix.toLin' Mm).toContinuousLinearMap.comp (ε : ℝⁿ →L[ℝ] (Fin n → ℝ))) := by
+      ext1 y; rfl
+    rw [hfun, hM']
+    exact h
+  · show ε.symm (F (ε (ε.symm p))) = ε.symm p
+    rw [ContinuousLinearEquiv.apply_symm_apply, hFp]
+  · intro e he
+    have hεe : ‖ε e‖ ≤ ρ₀ := by
+      have h1 : ‖ε e‖ ≤ ‖εL‖ * ‖e‖ := εL.le_opNorm e
+      have h2 : ‖εL‖ * ‖e‖ ≤ (‖εL‖ + 1) * ‖e‖ := by nlinarith [norm_nonneg e]
+      have h3 : (‖εL‖ + 1) * ‖e‖ ≤ ρ₀ := by
+        rw [le_div_iff₀ (by positivity)] at he; linarith
+      linarith
+    have hid : euclidMap F (ε.symm p + e) - ε.symm p - Linear.op Mm e -
+        ∑ j ∈ Finset.Icc 2 q, conjSeries ε.symm Pj j (fun _ => e) =
+        ε.symm (F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)) := by
+      have hE : euclidMap F (ε.symm p + e) = ε.symm (F (p + ε e)) := by
+        show ε.symm (F (ε (ε.symm p + e))) = _
+        rw [map_add, ContinuousLinearEquiv.apply_symm_apply]
+      rw [hE, hop]
+      simp only [conjSeries_apply, map_sub, map_sum, ContinuousLinearEquiv.symm_symm]
+    rw [hid]
+    have hT0 : ‖F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)‖ ≤
+        max C 0 * ‖ε e‖ ^ (q + 1) :=
+      (hTay _ hεe).trans (by gcongr; exact le_max_left _ _)
+    have hC : 0 ≤ max C 0 := le_max_right _ _
+    calc ‖ε.symm (F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e))‖
+        ≤ ‖εS‖ * ‖F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)‖ :=
+          εS.le_opNorm _
+      _ ≤ ‖εS‖ * (max C 0 * ‖ε e‖ ^ (q + 1)) := by gcongr
+      _ ≤ ‖εS‖ * (max C 0 * (‖εL‖ * ‖e‖) ^ (q + 1)) := by gcongr; exact εL.le_opNorm e
+      _ = ‖εS‖ * max C 0 * ‖εL‖ ^ (q + 1) * ‖e‖ ^ (q + 1) := by ring
+
+/-- The powers of a Schur stable matrix acting on `Fin n → ℝ` (sup norm) become arbitrarily
+small (the geometric bound `LTI.SchurStable.exists_pow_bound` of the operator norm). -/
+@[tmio T, powerlib_foundation] theorem pow_toLin_norm_small
+    {Lm : Matrix (Fin n) (Fin n) ℝ} (hS : LTI.SchurStable Lm) :
+    ∀ δ > 0, ∃ k : ℕ, ‖(Matrix.toLin' Lm).toContinuousLinearMap ^ k‖ < δ := by
+  obtain ⟨C, hC, ρ, hρ0, hρ1, hb⟩ := hS.exists_pow_bound
+  intro δ hδ
+  have hlim : Tendsto (fun k : ℕ => C * ρ ^ k) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hρ0.le hρ1).const_mul C
+  obtain ⟨k, hk⟩ := (hlim.eventually (gt_mem_nhds hδ)).exists
+  have hpow : ∀ (j : ℕ) (y : Fin n → ℝ),
+      ((Matrix.toLin' Lm).toContinuousLinearMap ^ j) y = Lm ^ j *ᵥ y := by
+    intro j
+    induction j with
+    | zero => intro y; simp
+    | succ j ih =>
+      intro y
+      rw [pow_succ]
+      change ((Matrix.toLin' Lm).toContinuousLinearMap ^ j)
+        ((Matrix.toLin' Lm).toContinuousLinearMap y) = _
+      rw [ih, pow_succ, ← Matrix.mulVec_mulVec]
+      simp
+  refine ⟨k, lt_of_le_of_lt (ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+    fun y => ?_) hk⟩
+  rw [hpow]
+  exact (Matrix.linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right (hb k) (norm_nonneg _))
+
+end Coords
 
 end powerlib.Periodic.NeimarkSackerReduction

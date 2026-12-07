@@ -178,14 +178,6 @@ on the pattern. -/
     have hre := Criteria.cubic_roots_re_neg_of k4 k0 kg _ hs
     simp at hre
 
-/-- A complex number with nonzero imaginary part is nonzero. -/
-@[tmio T, powerlib_foundation] private theorem ag_ne_of_im {a b : ℝ} (hb : b ≠ 0) :
-    (a : ℂ) + (b : ℂ) * I ≠ 0 := by
-  intro h
-  have := congrArg Complex.im h
-  simp at this
-  exact hb this
-
 /-- **The critical pair of the rotated pattern**. -/
 @[tmio M, powerlib_domain] private theorem ag_isCriticalPair {f : State 5 → State 5}
     {c d K g σ w ω : ℝ} (hω : 0 < ω)
@@ -250,7 +242,7 @@ on the pattern. -/
   have hL : ((σ : ℂ) ^ 2 + (w : ℂ) ^ 2 - (ω : ℂ) ^ 2) + 2 * (σ : ℂ) * (ω : ℂ) * I ≠ 0 := by
     rw [show ((σ : ℂ) ^ 2 + (w : ℂ) ^ 2 - (ω : ℂ) ^ 2) + 2 * (σ : ℂ) * (ω : ℂ) * I =
       ((σ ^ 2 + w ^ 2 - ω ^ 2 : ℝ) : ℂ) + ((2 * σ * ω : ℝ) : ℂ) * I by push_cast; ring]
-    exact ag_ne_of_im (by positivity)
+    exact SpecialFunctions.add_mul_I_ne_zero (by positivity)
   have h0 : (c : ℂ) * w * (-2 * ω * I) ≠ 0 := by
     have hc' : (c : ℂ) ≠ 0 := by exact_mod_cast hc.ne'
     have hw' : (w : ℂ) ≠ 0 := by exact_mod_cast hw.ne'
@@ -415,7 +407,7 @@ projection formula of the critical pair of the pattern equals the real part of
   have hL : ((σ : ℂ) ^ 2 + (w : ℂ) ^ 2 - (ω : ℂ) ^ 2) + 2 * (σ : ℂ) * (ω : ℂ) * I ≠ 0 := by
     rw [show ((σ : ℂ) ^ 2 + (w : ℂ) ^ 2 - (ω : ℂ) ^ 2) + 2 * (σ : ℂ) * (ω : ℂ) * I =
       ((σ ^ 2 + w ^ 2 - ω ^ 2 : ℝ) : ℂ) + ((2 * σ * ω : ℝ) : ℂ) * I by push_cast; ring]
-    exact ag_ne_of_im (by positivity)
+    exact SpecialFunctions.add_mul_I_ne_zero (by positivity)
   have hB1 := hcne _ _ hB1p
   have hB2 := hcne _ _ hB2p
   have hX0 : AnglePattern.shiftDet (c : ℂ) (d : ℂ) (K : ℂ) (g : ℂ) (σ : ℂ) (w : ℂ) (ω : ℂ) I ≠
@@ -1091,10 +1083,6 @@ model. -/
   rw [c4, c2, c0] at e2
   exact ⟨by linear_combination -e1, by linear_combination e2⟩
 
-@[tmio M, powerlib_domain] private theorem ag_equilibrium {m : Model} (hp : Meets m .physical)
-    (hb : Meets m .balanced) : m.field 0 = 0 := by
-  exact Internal.sl_equilibrium hp hb
-
 /-- The determinants of the Jacobian and of `2iω − J` are units in the rotated frame. -/
 @[tmio M, powerlib_domain] private theorem ag_isUnit {m : Model} (hp : Meets m .physical)
     {ω : ℝ} (hH : m.HopfAt ω) :
@@ -1218,7 +1206,7 @@ Static evidence on the model. -/
   have hw := hp.1.ω0
   have hc := hp.2.2.2
   set T := m.agFrame hp with hTdef
-  have hf : (fun z => T (m.field (T.symm z))) 0 = 0 := by simp [ag_equilibrium hp hb]
+  have hf : (fun z => T (m.field (T.symm z))) 0 = 0 := by simp [Internal.sl_equilibrium hp hb]
   have hc0 : angleVecP (m.g.ωc : ℂ) ((m.g.D / m.g.M : ℝ) : ℂ)
       ((m.g.E ^ 2 / (m.g.M * m.g.L) : ℝ) : ℂ) ((m.g.R / m.g.L : ℝ) : ℂ) (m.g.ω0 : ℂ) (-(ω : ℂ))
         I ⬝ᵥ angleVecQ ((m.g.D / m.g.M : ℝ) : ℂ) ((m.g.R / m.g.L : ℝ) : ℂ) (m.g.ω0 : ℂ) (ω : ℂ)

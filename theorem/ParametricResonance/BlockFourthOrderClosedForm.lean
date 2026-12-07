@@ -53,7 +53,7 @@ form of `frameFourth` free of `e^{TA_s}`, the harmonic recursion one step furthe
 wave-11 question of this library; the reduction of a linear periodic system to an invariant
 (Floquet) subbundle by a near-identity harmonic transformation (Yakubovich–Starzhinskii, *Linear
 Differential Equations with Periodic Coefficients*; Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
-`BlockThirdOrderClosedForm.HData`, `BlockThirdOrderClosedForm.solve_spec`,
+`BlockThirdOrderClosedForm.HData`, `BlockThirdOrderClosedForm.HData.solve_spec`,
 `BlockThirdOrderClosedForm.HData.hasDerivAt_ev_of_coeff`, `BlockThirdOrderClosedForm.HData.ev_lin`,
 `BlockThirdOrderClosedForm.norm_sub_transition_le`, `BlockThirdOrderClosedForm.fullB_modal`,
 `BlockThirdOrderClosedForm.resolvent_of_spectralRadius`
@@ -111,43 +111,18 @@ def rhs4 (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
 /-- The fourth-order harmonic coefficients. -/
 def c4 (m : ℤ) : Fin 2 ⊕ Y → ℂ := D.solve m (rhs4 D m)
 
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_zero' : cj (0 : Fin 2 ⊕ Y → ℂ) = 0 := by
-  funext i; simp [cj]
-
-omit [Fintype Y] in
-@[tmio T, powerlib_foundation] private theorem c0_ne' {m : ℤ} (h : m ≠ 1) :
-    (c0 m : Fin 2 ⊕ Y → ℂ) = 0 := by simp [c0, h]
-
-@[tmio T, powerlib_foundation] private theorem solve_one_p' (v : Fin 2 ⊕ Y → ℂ) :
-    D.solve 1 v (Sum.inl 0) = 0 := by simp [HData.solve]
-
-@[tmio T, powerlib_foundation] private theorem solve_neg_one_q' (v : Fin 2 ⊕ Y → ℂ) :
-    D.solve (-1) v (Sum.inl 1) = 0 := by simp [HData.solve]
-
-@[tmio T, powerlib_foundation] private theorem solve_zero' (m : ℤ) :
-    D.solve m (0 : Fin 2 ⊕ Y → ℂ) = 0 := by
-  funext i; rcases i with k | y
-  · fin_cases k <;> simp [HData.solve]
-  · have h : (fun _ : Y => (0 : ℂ)) = 0 := rfl
-    simp only [HData.solve, Sum.elim_inr, Pi.zero_apply, h, Matrix.mulVec_zero]
-
 @[tmio T, powerlib_foundation] private theorem rhs4_p : rhs4 D 1 (Sum.inl 0) = 0 := by
-  have h1 := solve_neg_one_q' D (D.rhs1 (-1))
-  have h2 := solve_neg_one_q' D (D.rhs2 (-1))
-  have h3 := solve_neg_one_q' D (D.rhs3 (-1))
-  simp [rhs4, a4, c0, cj_zero', cj, HData.c1, HData.c2, HData.c3, solve_one_p', h1, h2, h3]
+  have h1 := HData.solve_neg_one_q D (D.rhs1 (-1))
+  have h2 := HData.solve_neg_one_q D (D.rhs2 (-1))
+  have h3 := HData.solve_neg_one_q D (D.rhs3 (-1))
+  simp [rhs4, a4, c0, cj_zero, cj, HData.c1, HData.c2, HData.c3, HData.solve_one_p, h1, h2, h3]
 
 @[tmio T, powerlib_foundation] private theorem rhs4_q : rhs4 D (-1) (Sum.inl 1) = 0 := by
-  have h1 := solve_one_p' D (D.rhs1 1)
-  have h2 := solve_one_p' D (D.rhs2 1)
-  have h3 := solve_one_p' D (D.rhs3 1)
+  have h1 := HData.solve_one_p D (D.rhs1 1)
+  have h2 := HData.solve_one_p D (D.rhs2 1)
+  have h3 := HData.solve_one_p D (D.rhs3 1)
   have hc : cj (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ) (Sum.inl 1) = 1 := by simp [cj]
-  simp [rhs4, b4, c0, cj, HData.c1, HData.c2, HData.c3, solve_neg_one_q', h1, h2, h3]
-
-@[tmio T, powerlib_foundation] private theorem even_ne' {m : ℤ} (hm : ¬Odd m) (k : ℤ)
-    (hk : Odd k) : m ≠ k := by
-  rintro rfl; exact hm hk
+  simp [rhs4, b4, c0, cj, HData.c1, HData.c2, HData.c3, HData.solve_neg_one_q, h1, h2, h3]
 
 @[tmio T, powerlib_foundation] private theorem rhs4_even {m : ℤ} (hm : ¬Odd m) :
     rhs4 D m = 0 := by
@@ -156,19 +131,19 @@ omit [Fintype Y] in
     have := h.add_even (show Even (2 : ℤ) by decide); simpa using this)
   have hm3 : ¬Odd (m + 2) := fun h => hm (by
     have := h.sub_even (show Even (2 : ℤ) by decide); simpa using this)
-  have z3 : ∀ k : ℤ, ¬Odd k → D.c3 k = 0 := fun k hk => D.c3_eq_zero ⟨even_ne' hk _ (by decide),
-    even_ne' hk _ (by decide), even_ne' hk _ (by decide), even_ne' hk _ (by decide),
-    even_ne' hk _ (by decide), even_ne' hk _ (by decide), even_ne' hk _ (by decide)⟩
-  have z2 : ∀ k : ℤ, ¬Odd k → D.c2 k = 0 := fun k hk => D.c2_eq_zero ⟨even_ne' hk _ (by decide),
-    even_ne' hk _ (by decide), even_ne' hk _ (by decide), even_ne' hk _ (by decide),
-    even_ne' hk _ (by decide)⟩
-  have z1 : ∀ k : ℤ, ¬Odd k → D.c1 k = 0 := fun k hk => D.c1_eq_zero ⟨even_ne' hk _ (by decide),
-    even_ne' hk _ (by decide), even_ne' hk _ (by decide)⟩
+  have z3 : ∀ k : ℤ, ¬Odd k → D.c3 k = 0 := fun k hk => D.c3_eq_zero ⟨even_ne hk _ (by decide),
+    even_ne hk _ (by decide), even_ne hk _ (by decide), even_ne hk _ (by decide),
+    even_ne hk _ (by decide), even_ne hk _ (by decide), even_ne hk _ (by decide)⟩
+  have z2 : ∀ k : ℤ, ¬Odd k → D.c2 k = 0 := fun k hk => D.c2_eq_zero ⟨even_ne hk _ (by decide),
+    even_ne hk _ (by decide), even_ne hk _ (by decide), even_ne hk _ (by decide),
+    even_ne hk _ (by decide)⟩
+  have z1 : ∀ k : ℤ, ¬Odd k → D.c1 k = 0 := fun k hk => D.c1_eq_zero ⟨even_ne hk _ (by decide),
+    even_ne hk _ (by decide), even_ne hk _ (by decide)⟩
   have z0 : ∀ k : ℤ, ¬Odd k → (c0 k : Fin 2 ⊕ Y → ℂ) = 0 := fun k hk =>
-    c0_ne' (even_ne' hk _ (by decide))
+    c0_ne (even_ne hk _ (by decide))
   rw [rhs4, HData.lin, z3 m hm, z3 _ hm2, z3 _ hm3, z3 _ hm', z2 m hm, z2 _ hm', z1 m hm,
     z1 _ hm', z0 m hm, z0 _ hm']
-  simp [cj_zero']
+  simp [cj_zero]
 
 variable {D}
 
@@ -180,38 +155,16 @@ coefficients `a₄`, `b₄` remove the kernel components at `m = ±1`). -/
     (I * (m : ℂ) * (D.ν : ℂ)) • c4 D m - D.Λ *ᵥ c4 D m = rhs4 D m := by
   by_cases hm : Odd m
   · exact D.solve_spec hν (hres m hm) (fun h => h ▸ rhs4_p D) (fun h => h ▸ rhs4_q D)
-  · rw [c4, rhs4_even D hm, solve_zero', smul_zero, Matrix.mulVec_zero, sub_zero]
+  · rw [c4, rhs4_even D hm, HData.solve_zero, smul_zero, Matrix.mulVec_zero, sub_zero]
 
 /-- The fourth-order harmonic coefficients are odd harmonics. -/
 @[tmio T, powerlib_foundation] theorem c4_odd (m : ℤ) (h : c4 D m ≠ 0) : Odd m := by
   by_contra hm
-  exact h (by rw [c4, rhs4_even D hm, solve_zero'])
+  exact h (by rw [c4, rhs4_even D hm, HData.solve_zero])
 
 end Recursion
 
 /-! ## The approximate Floquet solution to fourth order -/
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_add' (v w : Fin 2 ⊕ Y → ℂ) :
-    cj (v + w) = cj v + cj w := by
-  funext i; simp [cj]
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_ofReal_pow_smul' (r : ℝ) (n : ℕ)
-    (v : Fin 2 ⊕ Y → ℂ) : cj ((r : ℂ) ^ n • v) = (r : ℂ) ^ n • cj v := by
-  funext i; simp [cj, ← Complex.ofReal_pow, Complex.conj_ofReal]
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_ofReal_smul' (r : ℝ) (v : Fin 2 ⊕ Y → ℂ) :
-    cj ((r : ℂ) • v) = (r : ℂ) • cj v := by
-  simpa using cj_ofReal_pow_smul' r 1 v
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem norm_cj_le' (v : Fin 2 ⊕ Y → ℂ) :
-    ‖cj v‖ ≤ ‖v‖ := by
-  refine (pi_norm_le_iff_of_nonneg (norm_nonneg v)).2 fun i => ?_
-  rw [cj, norm_star]
-  exact norm_le_pi_norm v _
 
 section Solution
 
@@ -289,8 +242,8 @@ variable (D)
         b4 D • cj (D.ev D.c1 t + (ε : ℂ) • D.ev D.c2 t + (ε : ℂ) ^ 2 • D.ev D.c3 t +
           (ε : ℂ) ^ 3 • D.ev (c4 D) t)) := by
   simp only [zeta4', zeta4, aE4, bE4, HData.zeta', HData.zeta, HData.aE, HData.bE,
-    Matrix.add_mulVec, Matrix.mulVec_add, Matrix.smul_mulVec, Matrix.mulVec_smul, cj_add',
-    cj_ofReal_smul', cj_ofReal_pow_smul']
+    Matrix.add_mulVec, Matrix.mulVec_add, Matrix.smul_mulVec, Matrix.mulVec_smul, cj_add,
+    cj_ofReal_smul, cj_ofReal_pow_smul]
   module
 
 end Solution
@@ -300,12 +253,6 @@ end Solution
 section Bounds
 
 variable (D : HData Y)
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem norm_ofReal_pow_smul_le {ε : ℝ} (hε : 0 ≤ ε)
-    (hε1 : ε ≤ 1) (n : ℕ) (v : Fin 2 ⊕ Y → ℂ) : ‖(ε : ℂ) ^ n • v‖ ≤ ‖v‖ := by
-  rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
-  exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hε hε1)
 
 omit [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem norm_ofReal_smul_le {ε : ℝ} (hε : 0 ≤ ε)
@@ -386,7 +333,7 @@ def resConst4 : ℝ :=
   have ta : ∀ (z : ℂ) (W : Fin 2 ⊕ Y → ℂ), ‖W‖ ≤ S → ‖z • W‖ ≤ ‖z‖ * S := fun z W h => by
     rw [norm_smul]; exact mul_le_mul_of_nonneg_left h (norm_nonneg _)
   have tb : ∀ (z : ℂ) (W : Fin 2 ⊕ Y → ℂ), ‖W‖ ≤ S → ‖z • cj W‖ ≤ ‖z‖ * S := fun z W h => by
-    rw [norm_smul]; exact mul_le_mul_of_nonneg_left ((norm_cj_le' W).trans h) (norm_nonneg _)
+    rw [norm_smul]; exact mul_le_mul_of_nonneg_left ((norm_cj_le W).trans h) (norm_nonneg _)
   have tM : ‖-(M *ᵥ Z4)‖ ≤ L * S := by
     rw [norm_neg]
     exact (linfty_opNorm_mulVec _ _).trans (mul_le_mul hM w1 (norm_nonneg _) hL0)
@@ -533,29 +480,14 @@ def abConst4 : ℝ :=
   rw [abConst4]
   nlinarith
 
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem continuous_eh' (m : ℤ) :
-    Continuous (D.eh m) := by
-  unfold HData.eh; fun_prop
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem continuous_ev' (c : ℤ → Fin 2 ⊕ Y → ℂ) :
-    Continuous (D.ev c) :=
-  continuous_finsetSum _ fun m _ => (continuous_eh' D m).smul continuous_const
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem continuous_modC' : Continuous D.modC :=
-  (continuous_const.add ((continuous_eh' D 2).smul continuous_const)).add
-    ((continuous_eh' D (-2)).smul continuous_const)
-
 @[tmio T, powerlib_foundation] theorem continuous_zeta4' (ε : ℝ) :
     Continuous (zeta4' D ε) := by
-  have h0 := continuous_ev' D c0
-  have h1 := continuous_ev' D D.c1
-  have h2 := continuous_ev' D D.c2
-  have h3 := continuous_ev' D D.c3
-  have h4 := continuous_ev' D (c4 D)
-  have hM := continuous_modC' D
+  have h0 := HData.continuous_ev D c0
+  have h1 := HData.continuous_ev D D.c1
+  have h2 := HData.continuous_ev D D.c2
+  have h3 := HData.continuous_ev D D.c3
+  have h4 := HData.continuous_ev D (c4 D)
+  have hM := HData.continuous_modC D
   have hcj : Continuous (cj : (Fin 2 ⊕ Y → ℂ) → (Fin 2 ⊕ Y → ℂ)) :=
     continuous_pi fun i => (continuous_apply _).star
   have hmv : ∀ {f : ℝ → Fin 2 ⊕ Y → ℂ}, Continuous f →
@@ -618,20 +550,6 @@ section Monodromy
 
 variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
   (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
-
-@[tmio T, powerlib_foundation] private theorem norm_fullB_le' {ε : ℝ} (hε : 0 ≤ ε)
-    (hε1 : ε ≤ 1) (t : ℝ) : ‖BlockAveraging.fullN 0 0 ω As A B 0 ε t‖ ≤
-      ‖(fromBlocks (complexSymm 0 (ω / 2)) 0 0 As : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ +
-        ‖A‖ + ‖B‖ := by
-  have e : BlockAveraging.fullN 0 0 ω As A B 0 ε t = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As +
-      ε • TwoToOne.modReal A ω t + ε • B := by
-    simp [BlockAveraging.fullN, add_assoc]
-  rw [e]
-  refine norm_add₃_le.trans ?_
-  rw [norm_smul, norm_smul, Real.norm_of_nonneg hε]
-  have h1 := mul_le_mul hε1 (norm_modN_le A ω t) (norm_nonneg _) zero_le_one
-  have h2 := mul_le_mul_of_nonneg_right hε1 (norm_nonneg B)
-  linarith
 
 /-- **The fourth-order subbundle is invariant over one period up to `O(ε⁵)`**: with
 `T = 2π/ω`, `Φ` the monodromy of `fullN 0 0 ω A_s A₁ B 0 ε`, `X₀ = X(ε, 0)` and `G = G(ε)`
@@ -757,7 +675,7 @@ variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y
     linarith
   have hvoc := norm_sub_transition_le (BlockAveraging.continuous_fullN 0 0 ω As A B 0 ε
       continuous_const)
-    (fun t => norm_fullB_le' As A B (ω := ω) hε.le hε1 t) hZ hZ'c hT.le hδ
+    (fun t => norm_fullB_le As A B (ω := ω) hε.le hε1 t) hZ hZ'c hT.le hδ
   have hZ0 : Z 0 = subX4 ω As A B ε 0 := by
     simp [hZdef, ypoly4, ypoly]
   have hZT : Z T = -(subX4 ω As A B ε 0 * ypoly4 G T) := by
@@ -783,14 +701,6 @@ section Basis
 variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
   (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
 
-@[tmio T, powerlib_foundation] private theorem realify_modV_single' :
-    realify (modV *ᵥ (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ)) =
-      Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 := by
-  ext (i | i) j
-  · fin_cases i <;> fin_cases j <;> simp [realify, modV, Matrix.mulVec,
-      dotProduct, Fin.sum_univ_two, Matrix.fromRows_apply_inl]
-  · fin_cases j <;> simp [realify, modV, Matrix.fromRows_apply_inr]
-
 /-- **The fourth-order subbundle at `t = 0`**: `X(ε, 0) = [I; 0] + O(ε)`. -/
 @[tmio T, powerlib_foundation] theorem subX4_zero :
     ∃ c, 0 ≤ c ∧ ∀ ε, 0 ≤ ε → ε ≤ 1 →
@@ -807,7 +717,7 @@ variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y
   have e : subX4 ω As A B ε 0 - Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 =
       realify (modV *ᵥ ((ε : ℂ) • D.ev D.c1 0 + (ε : ℂ) ^ 2 • D.ev D.c2 0 +
         (ε : ℂ) ^ 3 • D.ev D.c3 0 + (ε : ℂ) ^ 4 • D.ev (c4 D) 0)) := by
-    rw [subX4, ← realify_modV_single', ← realify_sub, ← Matrix.mulVec_sub, zeta4, HData.zeta, h0]
+    rw [subX4, ← realify_modV_single, ← realify_sub, ← Matrix.mulVec_sub, zeta4, HData.zeta, h0]
     congr 2
     abel
   rw [e]

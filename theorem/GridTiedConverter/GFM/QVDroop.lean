@@ -69,7 +69,8 @@ Results.
 * Linearization, derived by `fderiv` (`hasFDerivAt_field`): the Jacobian `jacobian δ E` at a point
   with angle `δ` and EMF `E` has the entries `P_δ, P_E, Q_δ, Q_E` (`Pδ`, `PE`, `Qδ`, `QE`), the
   pointwise partial derivatives of `P` and `Q` (`hasDerivAt_Pδ`, `hasDerivAt_PE`, `hasDerivAt_Qδ`,
-  `hasDerivAt_QE`), and `det J = −(ω_q/M) ((1 + n_q Q_E) P_δ − n_q P_E Q_δ)` (`det_jacobian`).
+  `hasDerivAt_QE`), and `det J = −(ω_q/M) ((1 + n_q Q_E) P_δ − n_q P_E Q_δ)` (`det_jacobian`);
+  at the operating point of a model it is `Model.jacobian` (`Model.fderiv_field_point`).
 * The physical droop branch: for `n_q X > 0` and `E₀ + n_q Q_ref > 0` the droop equation
   `E = E₀ − n_q (Q(δ, E) − Q_ref)` is the quadratic `a₂ E² + a₁(δ) E + a₀ = 0` (`droop_eq`) with
   exactly one positive root `E₊(δ)` (`Eplus`, `droop_Eplus`, `Eplus_pos`, `eq_Eplus`), every
@@ -924,14 +925,16 @@ def family : Family Model Spectral.Requirement 3 0 :=
   Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.q.field) (pt := Model.point)
     family_isAutonomous
 
-@[tmio M, powerlib_domain] private theorem fderiv_point (m : Model) :
+/-- The Jacobian of the field at the operating point is `Model.jacobian`. Static evidence on the
+model. -/
+@[tmio M, powerlib_domain] theorem Model.fderiv_field_point (m : Model) :
     fderiv ℝ m.q.field m.point = Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) m.jacobian := by
   rw [m.q.fderiv_field]
   simp [Model.point, Model.jacobian]
 
 @[tmio TM, powerlib_domain] private theorem unstable_of_saddle {m : Model} (h : m.Saddle) :
     Flow.Property.holds .unstable m.q.field m.point := by
-  refine Criteria.unstable_of_jacobian_det m.jacobian m.q.contDiff_field h.1 (fderiv_point m) ?_
+  refine Criteria.unstable_of_jacobian_det m.jacobian m.q.contDiff_field h.1 m.fderiv_field_point ?_
   rw [show ((-1 : ℝ) ^ 3) = -1 by norm_num, neg_one_mul, neg_lt_zero]
   exact h.2
 
@@ -944,7 +947,7 @@ positive real eigenvalue, hence instability. -/
   refine Spectral.local_chain_le_semantics (fun m hm => ?_) (fun m hm => ?_)
   · refine (Flow.Property.holds_shift_iff _).mpr ?_
     exact (Dynamics.locallyExponentiallyStable_iff_isHurwitz_jacobian _ m.q.contDiff_field
-      (fderiv_point m)).mpr hm
+      m.fderiv_field_point).mpr hm
   · exact (Flow.Property.holds_shift_iff _).mpr (unstable_of_saddle hm)
 
 /-- **The descending branch is unstable.** In the physical range (`M, ω_q, n_q, X > 0`,

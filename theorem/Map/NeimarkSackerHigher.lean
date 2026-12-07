@@ -80,7 +80,7 @@ Results.
 * Verdicts: `localAsymptoticStable_of_lyapunov_pow`, `neimarkSacker_of_normalForm`,
   **`neimarkSacker_higher`**, **`neimarkSacker_second`**.
 * Examples: `twistCoeff`, `twistExample`, **`ns_second_coeff_correction`**; `flatNS`,
-  `expNegInvGlue_le_pow`, `expNegInvGlue_lt_one'`, `flatNS_jet`, `radialCoeff_rotation`,
+  `expNegInvGlue_le_pow`, `flatNS_jet`, `radialCoeff_rotation`,
   `norm_flatNS`, **`flat_ns_undecided`**.
 
 Corrections.
@@ -1374,12 +1374,6 @@ def flatNS (μ : ℂ) (σ : ℝ) : ℝ² → ℝ² := Map.nsExample μ fun s => 
   · rw [← h0, expNegInvGlue.zero]
     positivity
 
-@[tmio T, powerlib_foundation] theorem expNegInvGlue_lt_one' (s : ℝ) : expNegInvGlue s < 1 := by
-  unfold expNegInvGlue
-  split_ifs with h
-  · exact one_pos
-  · exact Real.exp_lt_one_iff.mpr (neg_neg_of_pos (inv_pos.mpr (not_le.mp h)))
-
 /-- **The flat jet.** `cplx (F_σ x) = μ cplx x + O(‖x‖^{N+1})` for every `N`:
 `‖cplx (F_σ x) − μ cplx x‖ ≤ |σ| N! ‖x‖^{N+1}` on `‖x‖ ≤ 1`. -/
 @[tmio T, powerlib_foundation] theorem flatNS_jet {μ : ℂ} (hμ : ‖μ‖ = 1) (σ : ℝ) (N : ℕ)
@@ -1418,7 +1412,7 @@ def flatNS (μ : ℂ) (σ : ℝ) : ℝ² → ℝ² := Map.nsExample μ fun s => 
     ‖flatNS μ σ y‖ = (1 + σ * expNegInvGlue (‖y‖ ^ 2)) * ‖y‖ := by
   rw [flatNS, Map.norm_nsExample hμ, mul_comm]
   have h0 := expNegInvGlue.nonneg (‖y‖ ^ 2)
-  have h1 := expNegInvGlue_lt_one' (‖y‖ ^ 2)
+  have h1 := expNegInvGlue_lt_one (‖y‖ ^ 2)
   have hpos : 0 ≤ 1 + σ * expNegInvGlue (‖y‖ ^ 2) := by
     have : -1 ≤ σ := (abs_le.mp hσ).1
     nlinarith

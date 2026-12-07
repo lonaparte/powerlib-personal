@@ -15,8 +15,8 @@ Model boundary.
   `DecidableEq`). The signed incidence matrix `signedIncidence tail head : Matrix ν β ℝ`
   (`Network.signedIncidence`, `theorem/PowerSystem/Network/WeightedLaplacian.lean`) has entry `+1`
   at the tail of a branch (branch current leaves the node), `−1` at the head, `0` otherwise (a
-  self-loop gives a zero column). Mathlib's `incMatrix` is unsigned and is not used. Every model
-  below is stated for an **arbitrary** real matrix `𝓑 : Matrix ν β ℝ`, so weighted
+  self-loop gives a zero column). Mathlib's `SimpleGraph.incMatrix` is unsigned and is not used.
+  Every model below is stated for an **arbitrary** real matrix `𝓑 : Matrix ν β ℝ`, so weighted
   (ideal-transformer) incidence columns are included.
 * Branches: series `L_k > 0`, `r_k ≥ 0`; state is the branch flux `φ_k = L_k i_k`;
   `H = Σ φ_k² / (2 L_k)`. Lumped, linear, continuous time, single phase or one axis of a

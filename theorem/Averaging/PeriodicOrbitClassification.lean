@@ -56,6 +56,7 @@ Sharpenings.
 Results.
 * `periodic_fieldAverage_le`, `perturbed_periodic_fieldAverage_le` — a solution that returns
   after one period starts near the zero set: `T‖f̄(x(τ))‖ ≤ εC_S`, resp. `εT‖f̄(x(τ))‖ ≤ ηC_S`.
+* `exists_ge_all` — a finite family of reals has a nonnegative upper bound.
 * `zeros_finite_of_isCompact` — nondegenerate zeros on a compact set are finitely many.
 * `lower_bound_of_isCompact` — finitely many nondegenerate zeros on a compact set:
   `c · min(ρ_K, min_i ‖y − y_i*‖) ≤ ‖F(y)‖` for some `c, ρ_K > 0`.
@@ -133,7 +134,8 @@ end Average
 
 section LowerBound
 
-@[tmio T, powerlib_foundation] private theorem exists_ge_all {ι : Type*} [Finite ι]
+/-- A finite family of reals has a nonnegative upper bound. -/
+@[tmio T, powerlib_foundation] theorem exists_ge_all {ι : Type*} [Finite ι]
     (g : ι → ℝ) : ∃ C, 0 ≤ C ∧ ∀ i, g i ≤ C := by
   obtain ⟨C, hC⟩ := (Set.finite_range g).bddAbove
   exact ⟨max C 0, le_max_right _ _, fun i => (hC ⟨i, rfl⟩).trans (le_max_left _ _)⟩

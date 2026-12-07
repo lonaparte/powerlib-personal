@@ -173,54 +173,6 @@ private def conjS (S : Matrix X X ℝ) : Matrix X X ℝ →L[ℝ] Matrix X X ℝ
 
 end Reversal
 
-/-! ## The frame coefficients -/
-
-section Regular
-
-variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-
-open RemainderSecond (frameConj) in
-/-- The physical frame coefficients are continuous with a geometric bound (a copy of the private
-step of `SeriesAllOrders.physical_series_all_orders`). -/
-@[tmio T, powerlib_foundation] private theorem physSeries_regular₂ {ω : ℝ} (hω : 0 < ω)
-    (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)
-    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) {R : ℕ → ℝ → Matrix X X ℝ}
-    (hR : ∀ n, Continuous (R n)) {C r : ℝ} (hr : 0 ≤ r)
-    (hRb : ∀ n t, ‖R n t‖ ≤ C * r ^ n) :
-    (∀ n, Continuous (physSeries P Q As ω A0' A1 R n)) ∧ ∃ C', 0 ≤ C' ∧
-      ∀ n t, ‖physSeries P Q As ω A0' A1 R n t‖ ≤ C' * max r 1 ^ n := by
-  set T := 2 * Real.pi / ω with hTdef
-  have hT : 0 < T := by positivity
-  obtain ⟨MF, hMF0, hMF⟩ := BlockAveraging.exists_bound_Fzc 0 0 ω hT.le As
-    (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)
-  obtain ⟨CP, hCP0, hCP⟩ := BlockAveraging.exists_bound_psi ω As T
-  have hQRP : ∀ n, Continuous (fun t => Q * R n t * P) := fun n =>
-    (continuous_const.matrix_mul (hR n)).matrix_mul continuous_const
-  refine ⟨fun n => ?_, max MF (CP * (‖Q‖ * C * ‖P‖) * CP), by positivity, fun n t => ?_⟩
-  · rcases n with _ | n
-    · exact BlockAveraging.continuous_Fzc 0 0 ω T As _ _
-    · exact RemainderSecond.continuous_frameConj ω T As (hQRP n)
-  · have hr1 : 1 ≤ max r 1 := le_max_right _ _
-    rcases n with _ | n
-    · rw [pow_zero, mul_one]
-      exact (hMF t).trans (le_max_left _ _)
-    · have hb : ∀ s ∈ Set.Icc 0 T, ‖Q * R n s * P‖ ≤ ‖Q‖ * C * ‖P‖ * r ^ n := fun s _ =>
-        calc ‖Q * R n s * P‖ ≤ ‖Q‖ * ‖R n s‖ * ‖P‖ :=
-              (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right
-                (Matrix.linfty_opNorm_mul _ _) (norm_nonneg _))
-          _ ≤ ‖Q‖ * (C * r ^ n) * ‖P‖ := by gcongr; exact hRb n s
-          _ = ‖Q‖ * C * ‖P‖ * r ^ n := by ring
-      have h := RemainderSecond.norm_frameConj_le ω As hT.le hCP0 hCP hb t
-      have hrn : r ^ n ≤ max r 1 ^ (n + 1) :=
-        (pow_le_pow_left₀ hr (le_max_left r 1) n).trans
-          (pow_le_pow_right₀ hr1 (Nat.le_succ n))
-      calc ‖physSeries P Q As ω A0' A1 R (n + 1) t‖ ≤ CP * (‖Q‖ * C * ‖P‖ * r ^ n) * CP := h
-        _ = CP * (‖Q‖ * C * ‖P‖) * CP * r ^ n := by ring
-        _ ≤ max MF (CP * (‖Q‖ * C * ‖P‖) * CP) * max r 1 ^ (n + 1) :=
-            mul_le_mul (le_max_right _ _) hrn (by positivity) (by positivity)
-
-end Regular
-
 /-! ## The reflection of the two-state oscillator -/
 
 section Reflection
@@ -452,7 +404,7 @@ branches. -/
   set Fs := physSeries (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c R
     with hFs
   set E := expS (0 : Matrix Empty Empty ℝ) Real.pi with hE
-  obtain ⟨hFc, C', hC', hFb⟩ := physSeries_regular₂ hω (1 : Matrix X₂ X₂ ℝ) 1
+  obtain ⟨hFc, C', hC', hFb⟩ := SeriesAllOrders.physSeries_regular hω (1 : Matrix X₂ X₂ ℝ) 1
     (0 : Matrix Empty Empty ℝ) cexA0' cexA1c hRc hr hRb
   set Φ : ℝ → Matrix X₂ X₂ ℝ := fun ε => fromBlocks (-1) 0 0 E *
     Periodic.monodromy (fun t => ∑' n, ε ^ (n + 1) • Fs n t) Real.pi 0 with hΦ

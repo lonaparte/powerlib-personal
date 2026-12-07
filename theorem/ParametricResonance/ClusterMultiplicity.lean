@@ -109,19 +109,6 @@ section Block
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
-/-- A real root of `det(ν I − Φ)` is a complex eigenvalue of `Φ`. -/
-@[tmio T, powerlib_foundation] private theorem mem_spectrum_of_det_real {W : Type*} [Fintype W]
-    [DecidableEq W] {Φ : Matrix W W ℝ} {ν : ℝ} (h : (ν • (1 : Matrix W W ℝ) - Φ).det = 0) :
-    (ν : ℂ) ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)) := by
-  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det]
-  have hmap : (ν : ℂ) • (1 : Matrix W W ℂ) - Φ.map (algebraMap ℝ ℂ) =
-      (ν • (1 : Matrix W W ℝ) - Φ).map (algebraMap ℝ ℂ) := by
-    ext i j
-    simp [Matrix.one_apply]
-    split_ifs <;> simp
-  rw [hmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h, map_zero]
-  exact not_isUnit_zero
-
 set_option maxHeartbeats 1000000 in
 /-- **The decoupled critical block carries exactly the two multipliers near `−1`.** Under the
 hypotheses of `BlockCritical.block_boundary_multipliers` (`P = −(I + εT M + ε² N) + O(ε³)`,
@@ -225,13 +212,13 @@ characteristic roots are exactly `{μ_c, μ_o}`), and the block `S + X Q` has no
   -- the critical block carries both
   have hfac := BlockDecoupling.charpoly_decoupled_complex P Q R S hX
   have hrootc : ((P - Q * X).map (algebraMap ℝ ℂ)).charpoly.IsRoot (μc : ℂ) := by
-    have h := Matrix.mem_spectrum_iff_isRoot_charpoly.mp (mem_spectrum_of_det_real hdc')
+    have h := Matrix.mem_spectrum_iff_isRoot_charpoly.mp (BlockCritical.mem_spectrum_of_det hdc')
     rw [hfac, Polynomial.root_mul] at h
     rcases h with h | h
     · exact h
     · exact absurd (hlow _ (Matrix.mem_spectrum_iff_isRoot_charpoly.mpr h)) (not_lt.mpr hcdisk)
   have hrooto : ((P - Q * X).map (algebraMap ℝ ℂ)).charpoly.IsRoot (μo : ℂ) := by
-    have h := Matrix.mem_spectrum_iff_isRoot_charpoly.mp (mem_spectrum_of_det_real hdo')
+    have h := Matrix.mem_spectrum_iff_isRoot_charpoly.mp (BlockCritical.mem_spectrum_of_det hdo')
     rw [hfac, Polynomial.root_mul] at h
     rcases h with h | h
     · exact h
@@ -357,22 +344,6 @@ the complexified monodromy. -/
   rw [hmono ε hε0 hε1.le]
   exact hε _ _ _ _ hP hQ hR hS
 
-@[tmio T, powerlib_foundation] private theorem psi_period'' {ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) :
-    Psi ω As (2 * Real.pi / ω) = fromBlocks (-1) 0 0 (expS As (2 * Real.pi / ω)) := by
-  have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
-  rw [BlockAveraging.Psi, h]
-  congr 1
-  simp [Transform.rot_eq_cos_add_sin_J]
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem psi_mul_blocks'' (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-1) 0 0 E * Φ = fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁)
-      (E * Φ.toBlocks₂₂) := by
-  rw [← fromBlocks_toBlocks Φ, fromBlocks_multiply]
-  simp
-
 /-- **One simple multiplier in each cluster: the `n`-state 2:1 core.** For
 `BlockAveraging.fullN s d ω A_s A₁ ε` on the first-order boundary `s² + d² = |g/2|²`, `s > 0`,
 `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, with `M = slowFlowMatrix s d (g/2)` and
@@ -409,7 +380,8 @@ simple. -/
       rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A 0 0 ε
           continuous_const]
       simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [psi_period'' hω, psi_mul_blocks'', Periodic.monodromy, zero_add]) hdet htr
+      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
+          Periodic.monodromy, zero_add]) hdet htr
   refine ⟨r, K, hr, hK, ?_⟩
   rw [hF11, trace_slowFlowMatrix] at h
   have e1 : ∀ m ε : ℝ, -1 - m / (-2 * s) * ε ^ 2 = -1 + m / (2 * s) * ε ^ 2 := fun m ε => by
@@ -457,7 +429,8 @@ only Floquet multipliers in `|μ + 1| ≤ r`, real, distinct and simple. -/
       rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
           continuous_const]
       simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [psi_period'' hω, psi_mul_blocks'', Periodic.monodromy, zero_add]) hdet htr
+      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
+          Periodic.monodromy, zero_add]) hdet htr
   refine ⟨r, K, hr, hK, ?_⟩
   rw [hF11, trace_slowFlowMatrix] at h
   have hs0 : s - shiftRe B ≠ 0 := hs.ne'

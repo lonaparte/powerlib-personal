@@ -35,7 +35,7 @@ Results.
   the constant and coupling terms of the characteristic polynomial.
 * `charF_decoupled`, `d1_decoupled`, `charFd_decoupled`, `gV_kq_zero` — without coupling
   through the Q–V loop (`k_q P_E = 0`) the characteristic function is the three-state core's;
-  without the loop the pump is that of `VoltageModulationQV.pump_eq`.
+  without the loop the pump is that of `VoltageModulation.Core.pump_eq`.
 * `loop_static`, `Keff_static`, `PVeff_static` — at `τ = 0` the effective coefficients are the
   total derivatives along the quasi-static branch `E = E* − k_q(Q − Q*)`.
 
@@ -273,7 +273,7 @@ the power) the characteristic function is that of the three-state core. -/
   simp [charFd, c.d1_decoupled h]
 
 /-- Without the Q–V loop the voltage pump is the pump of the three-state core
-(`VoltageModulationQV.pump_eq`). -/
+(`VoltageModulation.Core.pump_eq`). -/
 @[tmio M, powerlib_domain] theorem gV_kq_zero (h : c.kq = 0) (Ω Vh : ℝ) :
     c.gV Ω Vh = Element.pump (c.core3.A1 (c.core3.forcedVδ (2 * Ω * I) Vh) Vh)
       (c.core3.left (Ω * I)) (c.core3.right (Ω * I)) := by

@@ -11,7 +11,7 @@ Scope.
 * Real cubics and complex rational functions only; no converter model is fixed here. The
   readings of droop, VSG and dVOC as such cubics are stated with the converter models in
   `theorem/GridTiedConverter/GFM/` (`DroopCore.charPoly` in `DroopPump`, `DroopTwoFilter` for VSG,
-  `DVOCPump.charPoly_hopf`), and the first-order network expansion behind the lag
+  `DVOCCore.charPoly_hopf` in `DVOCPump`), and the first-order network expansion behind the lag
   `p ≈ K_s δ − K_d δ̇` (`d₁ ↦ d₁ − d₀ τ`, source §4.4) in `NetworkLag.lean` and
   `DroopCore.charPoly` with the shortcut coefficient `K_d` (`DroopSideband`).
 * Root parametrization: `(s + p)((s + σ)² + Ω²) = s³ + d₂ s² + d₁ s + d₀` with

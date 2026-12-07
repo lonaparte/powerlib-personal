@@ -81,7 +81,8 @@ namespace powerlib.Synchronous.LoadedSubharmonicOrbit
 open Complex Set Filter Topology
 open powerlib.Synchronous.OscillationPhasor
 open powerlib.ParametricResonance
-open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField clampC)
+open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField clampC vdp_pos_vel
+  pos_add_period vel_add_period vdp_period vdp_add_half_period)
 open powerlib.ParametricResonance.QuadraticCubic (phase quadField nearId nearIdDeriv cubicCorr
   secondField)
 open powerlib.ParametricResonance.Saturation (ampField ampSystem ampJacobian)
@@ -93,37 +94,6 @@ local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
 /-! ## Elementary facts -/
 
-@[tmio T, powerlib_foundation] private theorem norm_complexIso_symm₆ (x : ℝ²) :
-    ‖PhasePlane.complexIso.symm x‖ = ‖x‖ := by
-  have h := PhasePlane.complexIso.norm_map (PhasePlane.complexIso.symm x)
-  rw [LinearIsometryEquiv.apply_symm_apply] at h
-  exact h.symm
-
-@[tmio T, powerlib_foundation] private theorem toEuclideanCLM_inv_apply₆
-    {J : Matrix (Fin 2) (Fin 2) ℝ} (hJ : J.det ≠ 0) (v : ℝ²) :
-    Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J
-        (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ v) = v ∧
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹
-        (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J v) = v := by
-  have hu : IsUnit J.det := isUnit_iff_ne_zero.mpr hJ
-  have h1 : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J *
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ = 1 := by
-    rw [← map_mul, Matrix.mul_nonsing_inv _ hu, map_one]
-  have h2 : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ *
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J = 1 := by
-    rw [← map_mul, Matrix.nonsing_inv_mul _ hu, map_one]
-  exact ⟨DFunLike.congr_fun h1 v, DFunLike.congr_fun h2 v⟩
-
-@[tmio T, powerlib_foundation] private theorem exists_ge_all₆ {ι : Type*} [Finite ι]
-    (g : ι → ℝ) : ∃ C, 0 ≤ C ∧ ∀ i, g i ≤ C := by
-  obtain ⟨C, hC⟩ := (Set.finite_range g).bddAbove
-  exact ⟨max C 0, le_max_right _ _, fun i => (hC ⟨i, rfl⟩).trans (le_max_left _ _)⟩
-
-@[tmio T, powerlib_foundation] private theorem half_bound₆ {x : ℝ} (hx : 0 ≤ x) :
-    1 / (2 * (x + 1)) * x ≤ 1 / 2 := by
-  rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
-  linarith
-
 /-- The period average of the cut-off limit field in real coordinates is the averaged limit field
 on the disc of the clamp. -/
 @[tmio T, powerlib_foundation] private theorem fieldAverage_cutSecond₆ {b d k₁ α₂ α₃ ν ρc : ℝ}
@@ -134,7 +104,7 @@ on the disc of the clamp. -/
         (3 * α₃ / (8 * ν) - 5 * α₂ ^ 2 / (12 * ν ^ 3)) x := by
   rw [SubharmonicOrbit.fieldAverage_realField (fun w => Averaging.PeriodicField.continuous_snd
     (QuadraticCubic.cutSecond_hyp hν hρc0) w)]
-  have hw : ‖PhasePlane.complexIso.symm x‖ ≤ ρc := by rw [norm_complexIso_symm₆]; exact hx
+  have hw : ‖PhasePlane.complexIso.symm x‖ ≤ ρc := by rwa [LinearIsometryEquiv.norm_map]
   have e : Averaging.fieldAverage (QuadraticCubic.cutSecond b (ν ^ 2 - d) k₁ α₂ α₃ ν ρc)
       (2 * Real.pi / ν) (PhasePlane.complexIso.symm x) =
       Averaging.fieldAverage (secondField b (ν ^ 2 - d) k₁ α₂ α₃ ν) (2 * Real.pi / ν)
@@ -214,14 +184,14 @@ one period (`input_orbit`, the transformed equation and
     have h1 : PhasePlane.complexIso (secondAmp b d k10 a20 a30 ν (PhasePlane.complexIso.symm y)) = 0 := by
       rw [← Saturation.complexIso_ampField, LinearIsometryEquiv.apply_symm_apply]; exact h0
     refine ⟨by rwa [LinearIsometryEquiv.map_eq_zero_iff] at h1, ?_⟩
-    rw [norm_complexIso_symm₆]; exact hy
+    rw [PhasePlane.complexIso.symm.norm_map]; exact hy
   have hFc : Continuous F := Averaging.fieldAverage_continuous hfh
   have hZf : Z.Finite := by
     have hfin := Averaging.zeros_finite_of_isCompact hKc hFc.continuousOn fun y hy h0 => by
       have hw := hzK y hy h0
       obtain ⟨-, hA⟩ := hsh _ hw
       rw [LinearIsometryEquiv.apply_symm_apply] at hA
-      exact ⟨_, _, hA, fun v => (toEuclideanCLM_inv_apply₆ (hdeg _ hw.1 hw.2) v).2⟩
+      exact ⟨_, _, hA, fun v => (LinearAlgebra.toEuclideanCLM_inv_apply (hdeg _ hw.1 hw.2) v).2⟩
     refine (hfin.image PhasePlane.complexIso.symm).subset fun w hw => ⟨PhasePlane.complexIso w, ⟨?_, (hsh w hw).1⟩, ?_⟩
     · rw [Metric.mem_closedBall, dist_zero_right, PhasePlane.complexIso.norm_map]; exact hw.2
     · exact LinearIsometryEquiv.symm_apply_apply _ _
@@ -233,7 +203,7 @@ one period (`input_orbit`, the transformed equation and
     (B := fun i => Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ)
       (secondJac b d k10 a20 a30 ν i.1)⁻¹)
     (fun i => (hsh i.1 i.2).1) (fun i => (hsh i.1 i.2).2)
-    (fun i v => (toEuclideanCLM_inv_apply₆ (hdeg i.1 i.2.1 i.2.2) v).2)
+    (fun i v => (LinearAlgebra.toEuclideanCLM_inv_apply (hdeg i.1 i.2.1 i.2.2) v).2)
     (fun y hy h0 => ⟨⟨PhasePlane.complexIso.symm y, hzK y hy h0⟩,
       (LinearIsometryEquiv.apply_symm_apply _ _).symm⟩)
   -- the orbit of each zero
@@ -242,7 +212,7 @@ one period (`input_orbit`, the transformed equation and
   choose εf Cf rf hεf hCf hrf horbf using hO
   obtain ⟨ε₁, hε₁0, hε₁⟩ := Averaging.exists_pos_lower _ hεf
   obtain ⟨r₁, hr₁0, hr₁⟩ := Averaging.exists_pos_lower _ hrf
-  obtain ⟨C, hC0, hC⟩ := exists_ge_all₆ Cf
+  obtain ⟨C, hC0, hC⟩ := Averaging.exists_ge_all Cf
   set r₀ := min r₁ (1 / 2) with hr₀
   have hr₀0 : 0 < r₀ := lt_min hr₁0 (by norm_num)
   -- the transformed remainder on the disc
@@ -279,12 +249,12 @@ one period (`input_orbit`, the transformed equation and
     calc √ε * S * T = √ε * (S * T) := by ring
       _ ≤ σ * (S * T) := mul_le_mul_of_nonneg_right hsσ (by positivity)
       _ ≤ 1 / (2 * (S * T + 1)) * (S * T) := mul_le_mul_of_nonneg_right h1 (by positivity)
-      _ ≤ 1 / 2 := half_bound₆ (by positivity)
+      _ ≤ 1 / 2 := Dynamics.one_div_two_mul_add_one_mul_le_half (by positivity)
   have hsD : √ε * D₁ ≤ 1 / 2 := by
     have h1 : σ ≤ 1 / (2 * (D₁ + 1)) := (min_le_left _ _).trans (min_le_right _ _)
     calc √ε * D₁ ≤ σ * D₁ := mul_le_mul_of_nonneg_right hsσ hD₁0
       _ ≤ 1 / (2 * (D₁ + 1)) * D₁ := mul_le_mul_of_nonneg_right h1 hD₁0
-      _ ≤ 1 / 2 := half_bound₆ hD₁0
+      _ ≤ 1 / 2 := Dynamics.one_div_two_mul_add_one_mul_le_half hD₁0
   have hsK : √ε * CS < c * ρK * T := by
     have h1 : σ ≤ c * ρK * T / (CS + 1) := (min_le_right _ _).trans (min_le_left _ _)
     have h2 : CS / (CS + 1) < 1 := by rw [div_lt_one (by positivity)]; linarith
@@ -471,72 +441,7 @@ one period (`input_orbit`, the transformed equation and
 
 /-! ## The loaded swing -/
 
-@[tmio M, powerlib_foundation] private theorem vdp_pos_vel₆ {ν : ℝ} (hν : ν ≠ 0) (z : ℂ) (t : ℝ) :
-    vdp ν t (pos ν z t) (vel ν z t) = z := by
-  have h1 : (((pos ν z t : ℝ) : ℂ) - (((vel ν z t) / ν : ℝ) : ℂ) * I) =
-      z * Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
-    apply Complex.ext
-    · simp [pos]
-    · simp [vel]; field_simp
-  rw [vdp, h1, ← mul_assoc, mul_comm _ z, mul_assoc, ← Complex.exp_add, neg_add_cancel,
-    Complex.exp_zero, mul_one]
-
-@[tmio T, powerlib_foundation] private theorem exp_shift₆ {ν : ℝ} (t a : ℝ) (k : ℤ)
-    (ha : ν * a = k * Real.pi) :
-    Complex.exp (((ν * (t + a) : ℝ) : ℂ) * I) =
-      (-1) ^ k * Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
-  rw [show ((ν * (t + a) : ℝ) : ℂ) * I = ((ν * t : ℝ) : ℂ) * I + k * (Real.pi * I) by
-    push_cast; rw [mul_add, ← ofReal_mul ν a, ha]; push_cast; ring, Complex.exp_add,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I, mul_comm]
-
-@[tmio T, powerlib_foundation] private theorem pos_period₆ {ν : ℝ} (hν : 0 < ν) (w : ℂ) (t : ℝ) :
-    pos ν w (t + 2 * Real.pi / ν) = pos ν w t := by
-  simp only [pos, exp_shift₆ (ν := ν) t (2 * Real.pi / ν) 2 (by field_simp; ring)]
-  norm_num
-
-@[tmio T, powerlib_foundation] private theorem vel_period₆ {ν : ℝ} (hν : 0 < ν) (w : ℂ) (t : ℝ) :
-    vel ν w (t + 2 * Real.pi / ν) = vel ν w t := by
-  simp only [vel, exp_shift₆ (ν := ν) t (2 * Real.pi / ν) 2 (by field_simp; ring)]
-  norm_num
-
-@[tmio M, powerlib_foundation] private theorem vdp_period₆ {ν : ℝ} (hν : 0 < ν) (x x' : ℝ) :
-    vdp ν (2 * Real.pi / ν) x x' = vdp ν 0 x x' := by
-  have h := exp_shift₆ (ν := ν) 0 (2 * Real.pi / ν) 2 (by field_simp; ring)
-  have h' : Complex.exp (-(((ν * (0 + 2 * Real.pi / ν) : ℝ) : ℂ) * I)) =
-      Complex.exp (-(((ν * 0 : ℝ) : ℂ) * I)) := by
-    rw [Complex.exp_neg, Complex.exp_neg, h]
-    norm_num
-  rw [zero_add] at h'
-  simp only [vdp, h']
-
-/-- Half a period turns the van der Pol amplitude into its opposite. -/
-@[tmio M, powerlib_foundation] private theorem vdp_half₆ {ν : ℝ} (hν : 0 < ν) (t x x' : ℝ) :
-    vdp ν (t + Real.pi / ν) x x' = -vdp ν t x x' := by
-  have h := exp_shift₆ (ν := ν) t (Real.pi / ν) 1 (by field_simp; ring)
-  have h' : Complex.exp (-(((ν * (t + Real.pi / ν) : ℝ) : ℂ) * I)) =
-      -Complex.exp (-(((ν * t : ℝ) : ℂ) * I)) := by
-    rw [Complex.exp_neg, Complex.exp_neg, h]
-    simp
-  simp only [vdp, h']
-  ring
-
 variable {p : Params}
-
-/-- Global uniqueness for the loaded swing model. -/
-@[tmio M, powerlib_domain] private theorem loaded_unique_univ₆ (hp : p.Pos) {δ₀ ε Ω : ℝ}
-    {δ₁ δ₁' δ₂ δ₂' : ℝ → ℝ} (h1 : ∀ t, HasDerivAt δ₁ (δ₁' t) t)
-    (h1' : ∀ t, HasDerivAt δ₁' ((loadedSwing p δ₀ ε Ω t).accel (δ₁ t) (δ₁' t)) t)
-    (h2 : ∀ t, HasDerivAt δ₂ (δ₂' t) t)
-    (h2' : ∀ t, HasDerivAt δ₂' ((loadedSwing p δ₀ ε Ω t).accel (δ₂ t) (δ₂' t)) t) {t₀ : ℝ}
-    (h0 : δ₁ t₀ = δ₂ t₀) (h0' : δ₁' t₀ = δ₂' t₀) : δ₁ = δ₂ ∧ δ₁' = δ₂' := by
-  have h := ODE_solution_unique_univ
-    (v := fun t (q : ℝ × ℝ) => (q.2, (loadedSwing p δ₀ ε Ω t).accel q.1 q.2))
-    (s := fun _ => univ) (f := fun t => (δ₁ t, δ₁' t)) (g := fun t => (δ₂ t, δ₂' t)) (t₀ := t₀)
-    (fun t => (loaded_field_lipschitz hp δ₀ ε Ω t).lipschitzOnWith)
-    (fun t => ⟨(h1 t).prodMk (h1' t), mem_univ _⟩) (fun t => ⟨(h2 t).prodMk (h2' t), mem_univ _⟩)
-    (by simp [h0, h0'])
-  exact ⟨funext fun t => congrArg Prod.fst (congrFun h t),
-    funext fun t => congrArg Prod.snd (congrFun h t)⟩
 
 /-- The pumped loaded swing model is `π/ν`-periodic in time. -/
 @[tmio M, powerlib_domain] private theorem loadedSwing_half₆ {δ₀ ε ν : ℝ} (hν : 0 < ν) (t : ℝ) :
@@ -748,9 +653,9 @@ each such zero `w*` a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` with
     refine ⟨z, hzc, ?_, hz0v⟩
     obtain ⟨e1, e2⟩ := hU' T ⟨hT0.le, le_rfl⟩
     have h5 : ((√ε : ℝ) : ℂ) * z T = vdp ν T (δ T - δ₀) (δ' T) := by
-      rw [← e1, ← e2, add_sub_cancel_left, vdp_pos_vel₆ hν.ne']
+      rw [← e1, ← e2, add_sub_cancel_left, vdp_pos_vel hν.ne']
     have h7 : vdp ν T (δ T - δ₀) (δ' T) = vdp ν 0 (δ 0 - δ₀) (δ' 0) := by
-      rw [hTδ, hTδ', hT, vdp_period₆ hν]
+      rw [hTδ, hTδ', hT, vdp_period hν]
     exact mul_left_cancel₀ hs0' (h5.trans (h7.trans hz0v.symm))
   -- a swing solution equal to an orbit at `t = 0` is that orbit
   have hglob : ∀ w, loadedAmp b d ν δ₀ w = 0 → ‖w‖ ≤ R + 1 → ∀ δ δ' : ℝ → ℝ,
@@ -758,7 +663,7 @@ each such zero `w*` a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` with
       (∀ t, HasDerivAt δ' ((loadedSwing p δ₀ ε (2 * ν) t).accel (δ t) (δ' t)) t) →
       ((√ε : ℝ) : ℂ) * x w 0 = vdp ν 0 (δ 0 - δ₀) (δ' 0) → δ = δw w ∧ δ' = δw' w := by
     intro w hw0 hwR δ δ' hδ hδ' h0
-    refine loaded_unique_univ₆ hp hδ hδ' (fun t => (hsw w hw0 hwR t).1)
+    refine loaded_unique_univ hp hδ hδ' (fun t => (hsw w hw0 hwR t).1)
       (fun t => (hsw w hw0 hwR t).2) (t₀ := 0) ?_ ?_
     · show δ 0 = δ₀ + pos ν (((√ε : ℝ) : ℂ) * x w 0) 0
       rw [h0, DuffingMathieu.pos_vdp]; ring
@@ -787,13 +692,13 @@ each such zero `w*` a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` with
       δw w (s + 2 * Real.pi / ν) = δw w s ∧ δw' w (s + 2 * Real.pi / ν) = δw' w s := by
     intro w hw0 hwR s
     have h1 : x w (s + 2 * Real.pi / ν) = x w s := (hx w ((hAe' w).symm.trans hw0) hwR).2.1 s
-    simp only [hδw, hδw', h1, pos_period₆ hν, vel_period₆ hν, and_self]
+    simp only [hδw, hδw', h1, pos_add_period hν, vel_add_period hν, and_self]
   refine ⟨δw, δw', fun w hw0 hwR => ⟨fun t => (hsw w hw0 hwR t).1, fun t => (hsw w hw0 hwR t).2,
     hper w hw0 hwR, fun t => ?_, fun t => ?_, hlocal w hw0 hwR⟩, fun t => ?_, ?_⟩
   · have hw0' := (hAe' w).symm.trans hw0
     show ‖vdp ν t (δ₀ + pos ν (((√ε : ℝ) : ℂ) * x w t) t - δ₀)
       (vel ν (((√ε : ℝ) : ℂ) * x w t) t) - ((√ε : ℝ) : ℂ) * w‖ ≤ C * ε
-    rw [add_sub_cancel_left, vdp_pos_vel₆ hν.ne', ← mul_sub, norm_mul, Complex.norm_real,
+    rw [add_sub_cancel_left, vdp_pos_vel hν.ne', ← mul_sub, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg hs0.le]
     calc √ε * ‖x w t - w‖ ≤ √ε * (√ε * C) :=
           mul_le_mul_of_nonneg_left ((hx w hw0' hwR).2.2.2 t) hs0.le
@@ -821,10 +726,10 @@ each such zero `w*` a `2π/ν`-periodic solution `(δ_{w*}, δ̇_{w*})` with
         √ε * r₀ := by
       have e : vdp ν 0 (δw w (0 + a) - δ₀) (δw' w (0 + a)) =
           -(((√ε : ℝ) : ℂ) * x w a) := by
-        rw [zero_add, ← neg_neg (vdp ν 0 _ _), ← vdp_half₆ hν, zero_add]
+        rw [zero_add, ← neg_neg (vdp ν 0 _ _), ← vdp_add_half_period hν, zero_add]
         show -vdp ν a (δ₀ + pos ν (((√ε : ℝ) : ℂ) * x w a) a - δ₀)
           (vel ν (((√ε : ℝ) : ℂ) * x w a) a) = _
-        rw [add_sub_cancel_left, vdp_pos_vel₆ hν.ne']
+        rw [add_sub_cancel_left, vdp_pos_vel hν.ne']
       rw [e, mul_neg, neg_sub_neg, norm_sub_rev, ← mul_sub, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg hs0.le]
       exact mul_le_mul_of_nonneg_left

@@ -56,6 +56,7 @@ Results.
   period only the commuting part `C = a I + b J` survives; `shiftRe`, `shiftIm` (`shiftRe_zero`,
   `shiftIm_zero`).
 * Frame: `Ψ(t) = diag(R(ωt/2), e^{tA_s})` (`Psi`, `PsiInv`, `expS_mul_neg`, `psi_mul_inv`,
+  `psi_period` (`Ψ(2π/ω) = diag(−I, e^{TA_s})`), `fromBlocks_neg_one_mul`,
   `hasDerivAt_expS`, `expS_comm`, `blkDiag`, `hasDerivAt_psi`) turns the system into the standard
   form `ż = ε(F_z(t) + εG_z(t)) z` (`Fz`, `Gz`, `psi_frame`); on `[0, T]` the transition matrix is
   `Ψ(t)` times that of the standard form frozen outside `[0, T]` (`clampT`, `Fzc`, `Gzc`, the
@@ -1029,6 +1030,21 @@ def PsiInv (ω : ℝ) (As : Matrix Y Y ℝ) (t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fi
     (expS_mul_neg As t).1]
   simp
 
+/-- Over one pump period `T = 2π/ω` the frame is `Ψ(T) = diag(−I, e^{TA_s})`. -/
+@[tmio T, powerlib_foundation] theorem psi_period {ω : ℝ} (hω : ω ≠ 0) (As : Matrix Y Y ℝ) :
+    Psi ω As (2 * Real.pi / ω) = fromBlocks (-1) 0 0 (expS As (2 * Real.pi / ω)) := by
+  have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
+  rw [Psi, h, Transform.rot_pi]
+
+omit [DecidableEq Y] in
+/-- Left multiplication by `diag(−I, E)` acts blockwise on `Φ = [[Φ₁₁, Φ₁₂], [Φ₂₁, Φ₂₂]]`. -/
+@[tmio T, powerlib_foundation] theorem fromBlocks_neg_one_mul (E : Matrix Y Y ℝ)
+    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    fromBlocks (-1) 0 0 E * Φ = fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁)
+      (E * Φ.toBlocks₂₂) := by
+  rw [← fromBlocks_toBlocks Φ, fromBlocks_multiply]
+  simp
+
 @[tmio T, powerlib_foundation] theorem hasDerivAt_expS (As : Matrix Y Y ℝ) (t : ℝ) :
     HasDerivAt (expS As) (expS As t * As) t :=
   hasDerivAt_exp_smul_const As t
@@ -1406,9 +1422,7 @@ continuous and bounded by `C_R` for `0 < ε ≤ ε₁`. -/
   have hT : 0 < T := by positivity
   obtain ⟨M, hM0, hM⟩ := exists_bound_Fzc s d ω hT.le As A B
   obtain ⟨CP, hCP0, hCP⟩ := exists_bound_psi ω As T
-  have hpsiT : Psi ω As T = fromBlocks (-1) 0 0 (expS As T) := by
-    have h : ω * T / 2 = Real.pi := by rw [hTdef]; field_simp
-    rw [Psi, h, Transform.rot_pi]
+  have hpsiT : Psi ω As T = fromBlocks (-1) 0 0 (expS As T) := psi_period hω.ne' As
   refine monodromy_blocks_of_frame (G := Gzc ω T As Rm) hT (continuous_Fzc s d ω T As A B) hM0 hM
     (MG := CP * max CR 0 * CP) (by positivity)
     (fun ε hε hεε1 => ⟨continuous_Gzc ω T As Rm ε (hRc ε hε hεε1), fun t =>

@@ -409,7 +409,7 @@ fold `K = 0` with `D = D_line`, `n₅ = btInertia > 0` and `a₂ < a₄ a₃` (t
     exact Criteria.cubic_roots_re_neg_of h4 h2 h42 s hs
   refine hch.unstable_of_coeffA_ne_zero hF hF0 hker hchar hr ?_
   obtain ⟨ha, -⟩ := m.coeff_of_bt hM.ne' hω.ne' hL hZ hV hK hD hn.ne' hch'
-  rw [coeffA, lf_fderiv2, ← coeffA, ha]
+  rw [coeffA, foldCoeff, lf_fderiv2, ← foldCoeff, ← coeffA, ha]
   exact div_ne_zero (lf_P_sub_c0_ne ⟨hN, hM, hD0, hω⟩ hK) (mul_ne_zero two_ne_zero hn.ne')
 
 /-- **The fold decided off the zero–Hopf points**: a balanced physical model at a fold `K = 0`

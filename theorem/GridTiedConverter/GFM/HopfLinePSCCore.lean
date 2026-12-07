@@ -2,6 +2,7 @@ import theorem.GridTiedConverter.GFM.Line.PSC
 import theorem.Dynamics.HopfDichotomy
 import theorem.Dynamics.SaddleNodeReduction
 import theorem.Dynamics.BTInstability
+import theorem.NormalForm.CoefficientLemmas
 
 /-! # Hopf and fold points of power synchronization on a dynamic R–L line
 
@@ -177,22 +178,6 @@ model. -/
       Fin.sum_univ_three, Network.power_eq, Network.rateD, Network.rateQ] <;>
     ring
 
-@[tmio M, powerlib_domain] private theorem pc_cos_chain (c : ℝ) :
-    (∀ t, HasDerivAt (fun t => c * Real.cos t) (-(c * Real.sin t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.sin t)) (-(c * Real.cos t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.cos t)) (c * Real.sin t) t) :=
-  ⟨fun t => ((Real.hasDerivAt_cos t).const_mul c).congr_deriv (by ring),
-    fun t => ((Real.hasDerivAt_sin t).const_mul c).neg,
-    fun t => ((Real.hasDerivAt_cos t).const_mul c).neg.congr_deriv (by ring)⟩
-
-@[tmio M, powerlib_domain] private theorem pc_sin_chain (c : ℝ) :
-    (∀ t, HasDerivAt (fun t => c * Real.sin t) (c * Real.cos t) t) ∧
-    (∀ t, HasDerivAt (fun t => c * Real.cos t) (-(c * Real.sin t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.sin t)) (-(c * Real.cos t)) t) :=
-  ⟨fun t => (Real.hasDerivAt_sin t).const_mul c,
-    fun t => ((Real.hasDerivAt_cos t).const_mul c).congr_deriv (by ring),
-    fun t => ((Real.hasDerivAt_sin t).const_mul c).neg⟩
-
 @[tmio M, powerlib_domain] private theorem pc_contDiff_pieces :
     ContDiff ℝ 3 (ridge g.affinePart g.constPart (coord (n := 3) 0)
         (fun t => g.E / g.L * Real.cos t) (EuclideanSpace.single 1 1)) ∧
@@ -223,10 +208,8 @@ model. -/
     bilinC_prodRidge _ _ _ Real.contDiff_cos Real.hasDerivAt_cos
       (fun t => (Real.hasDerivAt_sin t).neg),
     bilinC_prodRidge _ _ _ Real.contDiff_sin Real.hasDerivAt_sin Real.hasDerivAt_cos,
-    (iteratedDeriv_of_hasDerivAt (pc_cos_chain _).1 (pc_cos_chain _).2.1
-      (pc_cos_chain _).2.2 _).2.1,
-    (iteratedDeriv_of_hasDerivAt (pc_sin_chain _).1 (pc_sin_chain _).2.1
-      (pc_sin_chain _).2.2 _).2.1]
+    (iteratedDeriv_const_mul_cos _ _).1,
+    (iteratedDeriv_const_mul_sin _ _).1]
   · ext i
     fin_cases i <;> simp [toC, Network.power_eq] <;> ring
   all_goals first | exact c1.of_le k2 | exact c2.of_le k2 | exact c3.of_le k2 |
@@ -253,10 +236,8 @@ Static evidence on the model. -/
       (fun t => (Real.hasDerivAt_cos t).neg.congr_deriv (neg_neg _)),
     trilinC_prodRidge _ _ _ Real.contDiff_sin Real.hasDerivAt_sin Real.hasDerivAt_cos
       (fun t => (Real.hasDerivAt_sin t).neg),
-    (iteratedDeriv_of_hasDerivAt (pc_cos_chain _).1 (pc_cos_chain _).2.1
-      (pc_cos_chain _).2.2 _).2.2,
-    (iteratedDeriv_of_hasDerivAt (pc_sin_chain _).1 (pc_sin_chain _).2.1
-      (pc_sin_chain _).2.2 _).2.2]
+    (iteratedDeriv_const_mul_cos _ _).2,
+    (iteratedDeriv_const_mul_sin _ _).2]
   · ext i
     fin_cases i <;> simp [toC, Network.reactive_eq] <;> ring
   all_goals first | exact c1 | exact c2 | exact c3 | exact c4 | exact c1.add c2 |
@@ -442,6 +423,8 @@ the model. -/
   rw [hs']
   simp [h2]
 
+/-- On the Hopf boundary `a₂ a₁ = a₀` with `a₁, a₀ > 0`, also `a₂ > 0`. Static evidence on the
+model. -/
 @[tmio M, powerlib_domain] theorem coeff2_pos_of_boundary {m : Model}
     (h1 : 0 < m.g.coeff1 m.Q) (h0 : 0 < m.g.coeff0 m.Q)
     (hH : m.g.coeff2 m.Q * m.g.coeff1 m.Q = m.g.coeff0 m.Q) : 0 < m.g.coeff2 m.Q := by

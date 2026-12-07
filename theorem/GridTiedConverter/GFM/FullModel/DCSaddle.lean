@@ -90,12 +90,6 @@ def splitDC : Fin 16 ≃ (Fin 5 × Fin 2) ⊕ Fin 6 :=
     splitDC.symm (.inr k) = ⟨10 + k.val, by omega⟩ := by
   fin_cases k <;> rfl
 
-@[tmio T, powerlib_foundation] private theorem contDiff_ofReal' {k : WithTop ℕ∞} :
-    ContDiff ℝ k (fun x : ℝ => (x : ℂ)) :=
-  Complex.ofRealCLM.contDiff
-
-attribute [local fun_prop] contDiff_ofReal'
-
 namespace Params
 
 variable (p : Params)

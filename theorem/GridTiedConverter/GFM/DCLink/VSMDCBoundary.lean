@@ -64,7 +64,7 @@ Results.
   `flatOpen_mem_den_lyapunovStable`, not locally asymptotically stable,
   `flatOpen_not_mem_den_locallyAsymptoticallyStable`) and `flatIntegral` (`K_i = 1`; unstable,
   `flatIntegral_mem_den_unstable`). Both are balanced with `V* = 1` and meet neither
-  requirement (`flatOpen_not_meets`, `flatIntegral_not_meets`).
+  requirement (`flat_not_meets` with `K_i = 0`, `1`).
 
 Family and connection conclusions.
 Connection conclusions on `VSMDC.family`: the memberships above, and

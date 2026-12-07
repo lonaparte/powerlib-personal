@@ -347,32 +347,6 @@ end Elliptic
 
 section Conservative
 
-@[tmio T, powerlib_foundation] private theorem abs_det_le (Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |Z.det| ≤ 2 * ‖Z‖ ^ 2 := by
-  rw [Matrix.det_fin_two]
-  have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
-    rw [abs_mul, sq]
-    exact mul_le_mul (LTI.abs_entry_le_norm Z i j) (LTI.abs_entry_le_norm Z k l)
-      (abs_nonneg _) (norm_nonneg _)
-  calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
-    _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
-
-@[tmio T, powerlib_foundation] private theorem abs_mixedDet_le' (M Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |mixedDet M Z| ≤ 4 * (‖M‖ * ‖Z‖) := by
-  have e : mixedDet M Z = M 0 0 * Z 1 1 + M 1 1 * Z 0 0 - M 0 1 * Z 1 0 - M 1 0 * Z 0 1 := by
-    simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
-  have h : ∀ i j k l, |M i j * Z k l| ≤ ‖M‖ * ‖Z‖ := fun i j k l => by
-    rw [abs_mul]
-    exact mul_le_mul (LTI.abs_entry_le_norm M i j) (LTI.abs_entry_le_norm Z k l)
-      (abs_nonneg _) (norm_nonneg _)
-  rw [e]
-  have a1 := abs_le.mp (h 0 0 1 1)
-  have a2 := abs_le.mp (h 1 1 0 0)
-  have a3 := abs_le.mp (h 0 1 1 0)
-  have a4 := abs_le.mp (h 1 0 0 1)
-  rw [abs_le]
-  constructor <;> linarith [a1.1, a1.2, a2.1, a2.2, a3.1, a3.2, a4.1, a4.2]
-
 /-- **The trace of a family of determinant one, to third order.** If
 `P(ε) = I + εT M + ε² N + O(ε³)` (`‖·‖ ≤ C ε³` on `(0, 1]`) and `det P(ε) = 1`, then
 `tr P(ε) − 2 = −det(P(ε) − I) = −(ε² T² det M + ε³ T mixedDet(M, N)) + O(ε⁴)`, with the explicit
@@ -411,14 +385,14 @@ constant `2(‖N‖ + C)² + 4T‖M‖C`. -/
           gcongr; exact hRb.trans (mul_le_mul_of_nonneg_left hε3 hC)
       _ = (‖N‖ + C) * ε ^ 2 := by ring
   have hdZ : |Z.det| ≤ 2 * (‖N‖ + C) ^ 2 * ε ^ 4 := by
-    calc |Z.det| ≤ 2 * ‖Z‖ ^ 2 := abs_det_le Z
+    calc |Z.det| ≤ 2 * ‖Z‖ ^ 2 := Boundary.abs_det_fin_two_le Z
       _ ≤ 2 * ((‖N‖ + C) * ε ^ 2) ^ 2 := by gcongr
       _ = 2 * (‖N‖ + C) ^ 2 * ε ^ 4 := by ring
   have hmR : |ε * T * mixedDet M R| ≤ 4 * T * ‖M‖ * C * ε ^ 4 := by
     rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ ε * T)]
     calc ε * T * |mixedDet M R| ≤ ε * T * (4 * (‖M‖ * (C * ε ^ 3))) := by
           gcongr
-          exact (abs_mixedDet_le' M R).trans (by gcongr)
+          exact (Boundary.abs_mixedDet_le M R).trans (by gcongr)
       _ = 4 * T * ‖M‖ * C * ε ^ 4 := by ring
   have e : (P ε).trace - 2 + (T ^ 2 * M.det * ε ^ 2 + T * mixedDet M N * ε ^ 3) =
       -(Z.det + ε * T * mixedDet M R) := by

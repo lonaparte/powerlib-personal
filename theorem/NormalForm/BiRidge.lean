@@ -208,25 +208,6 @@ variable (ℓ m : State n →L[ℝ] ℝ) (v : State n) {φ φ1 φ2 φ3 ψ ψ1 ψ
   simp only [ContinuousLinearMap.smulRight_apply, _root_.add_apply, _root_.smul_apply,
     smul_eq_mul, PiLp.smul_apply]
 
-@[tmio T, powerlib_foundation] private theorem funC_mul2' (a b : State n →L[ℝ] ℝ)
-    (u w : Fin n → ℂ) :
-    funC a u * funC b w = ∑ i, ∑ j, (a (basisVec i) : ℂ) * (b (basisVec j) : ℂ) * u i * w j := by
-  simp only [funC, Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  ring
-
-@[tmio T, powerlib_foundation] private theorem funC_mul3' (a b c : State n →L[ℝ] ℝ)
-    (u w z : Fin n → ℂ) :
-    funC a u * funC b w * funC c z = ∑ i, ∑ j, ∑ l, (a (basisVec i) : ℂ) *
-      (b (basisVec j) : ℂ) * (c (basisVec l) : ℂ) * u i * w j * z l := by
-  rw [funC_mul2', Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  simp only [funC, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun l _ => ?_
-  ring
-
 /-- `B(u, w) = (φ''ψ ℓ(u) ℓ(w) + φ'ψ' (ℓ(u) m(w) + m(u) ℓ(w)) + φψ'' m(u) m(w)) v` for
 `φ(ℓ x) ψ(m x) v`, the derivatives at `ℓ x₀`, `m x₀`. -/
 @[tmio T, powerlib_foundation] theorem bilinC_biRidge (hφ : ContDiff ℝ 3 φ) (hψ : ContDiff ℝ 3 ψ)
@@ -239,7 +220,7 @@ variable (ℓ m : State n →L[ℝ] ℝ) (v : State n) {φ φ1 φ2 φ3 ψ ψ1 ψ
         ((φ (ℓ x₀) * ψ2 (m x₀) : ℝ) : ℂ) * (funC m u * funC m w)) • toC v := by
   ext k
   rw [bilinC_apply, Pi.smul_apply, smul_eq_mul]
-  simp only [funC_mul2']
+  simp only [funC_mul_funC]
   simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, toC_apply]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   rw [hess_biRidge ℓ m v hφ hψ h1 h2 k1 k2]
@@ -263,7 +244,7 @@ in `ℓ` and `m`. -/
         ((φ (ℓ x₀) * ψ3 (m x₀) : ℝ) : ℂ) * (funC m u * funC m w * funC m z)) • toC v := by
   ext k
   rw [trilinC_apply, Pi.smul_apply, smul_eq_mul]
-  simp only [funC_mul3']
+  simp only [funC_mul_funC_mul_funC]
   simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, toC_apply]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
     Finset.sum_congr rfl fun l _ => ?_

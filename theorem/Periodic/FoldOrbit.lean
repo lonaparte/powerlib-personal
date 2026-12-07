@@ -68,9 +68,8 @@ not reduced").
 Results.
 * `coords_at` — the projector data of a simple multiplier `μ` and the cubic expansion of a map of
   `Fin n → ℝ`, read on `ℝⁿ` (the hypotheses of `FoldReduction`).
-* `periodMap_data` — the strict derivative, the fixed point and the cubic expansion of the period
-  map of a periodic solution, from the field; `solution_lyapunovStable_of_map` — Lyapunov
-  stability of the period map gives that of the periodic solution.
+* `solution_lyapunovStable_of_map` — Lyapunov stability of the period map gives that of the
+  periodic solution (the data of the period map, from the field, is `FlipOrbit.periodMap_data`).
 * **The theorems**: `orbit_unstable_of_foldCoeff_ne_zero` (`a ≠ 0`: the period map and `x_*` are
   unstable), `orbit_stable_of_cubicCoeff_neg` (`a = 0`, `b < 0`: the period map is locally
   asymptotically, not exponentially, stable, and `x_*` is Lyapunov stable and attracting),
@@ -214,59 +213,6 @@ and the coefficients `a`, `b(k)` unchanged. -/
 section Orbit
 
 variable {G : ℝ → (Fin n → ℝ) → Fin n → ℝ} {K : NNReal}
-
-/-- **The data of the reduction, from the field.** For a `T`-periodic solution `x_*` of
-`ẋ = G(t, x)` (`G` continuous, differentiable in `x` with `D_xG` jointly continuous, `K`-Lipschitz
-in `x`) along which `G` has the cubic Taylor expansion with continuous coefficients
-`D_xG(r, x_*(r))`, `Q₂(r)`, `Q₃(r)` and quartic remainder: the period map has at `x_*(0)` the
-strict derivative `M = Φ(T, 0)` (`FlowDerivative.hasStrictFDerivAt_periodMap`), fixes `x_*(0)`,
-and has the cubic expansion with the second and third variations `P₂(T)`, `P₃(T)` and a quartic
-remainder (`PeriodMapTaylor.periodMap_taylor`, with the bounds of `Q₂`, `Q₃` on `[0, T]` from
-their continuity). -/
-@[tmio T, powerlib_foundation] theorem periodMap_data (hGc : Continuous (uncurry G))
-    (hGd : ∀ t x, DifferentiableAt ℝ (G t) x)
-    (hD : Continuous fun p : ℝ × (Fin n → ℝ) => fderiv ℝ (G p.1) p.2)
-    (hK : ∀ t, LipschitzWith K (G t)) {T : ℝ} (hT : 0 < T)
-    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (G t (xs t)) t) (hfix : xs T = xs 0)
-    {Q₂ : ℝ → (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) →L[ℝ] Fin n → ℝ}
-    {Q₃ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 3 => Fin n → ℝ) (Fin n → ℝ)}
-    (hQ₂ : Continuous Q₂) (hQ₃ : Continuous Q₃) {c₄ ρ : ℝ} (hρ : 0 < ρ)
-    (hTay : ∀ r ∈ Icc 0 T, ∀ u, ‖u‖ ≤ ρ → ‖G r (xs r + u) - G r (xs r) -
-      fderiv ℝ (G r) (xs r) u - Q₂ r u u - Q₃ r (fun _ => u)‖ ≤ c₄ * ‖u‖ ^ 4) :
-    HasStrictFDerivAt (periodMap hGc hK T)
-      (Matrix.toLin' (monodromy (jacobianAlong G xs) T 0)).toContinuousLinearMap (xs 0) ∧
-    periodMap hGc hK T (xs 0) = xs 0 ∧
-    ∃ C ρ₀ : ℝ, 0 ≤ C ∧ 0 < ρ₀ ∧ ∀ e, ‖e‖ ≤ ρ₀ →
-      ‖periodMap hGc hK T (xs 0 + e) - xs 0 - monodromy (jacobianAlong G xs) T 0 *ᵥ e -
-        secondVariation (jacobianAlong G xs) Q₂ 0 T e e -
-        thirdVariation (jacobianAlong G xs) Q₂ Q₃ 0 T (fun _ => e)‖ ≤ C * ‖e‖ ^ 4 := by
-  have hxc : Continuous xs := continuous_iff_continuousAt.2 fun t => (hxs t).continuousAt
-  have hA := continuous_jacobianAlong hD hxc
-  refine ⟨hasStrictFDerivAt_periodMap hGc hGd hD hK hxs hT.le,
-    periodMap_fixed hGc hK hxs hT.le hfix, ?_⟩
-  have hn₃ : Continuous fun r => ‖Q₃ r‖ := by fun_prop
-  obtain ⟨B₂, hB₂⟩ := exists_bound_bilin hQ₂ 0 T
-  obtain ⟨B₃, hB₃'⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
-    hn₃.continuousOn
-  have hB₃ : ∀ r ∈ Icc 0 T, ‖Q₃ r‖ ≤ B₃ := fun r hr => by simpa using hB₃' r hr
-  have h0T : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT.le⟩
-  have hB₂0 : 0 ≤ B₂ := (norm_nonneg (Q₂ 0)).trans (hB₂ 0 h0T)
-  have hB₃0 : 0 ≤ B₃ := (norm_nonneg (Q₃ 0)).trans (hB₃ 0 h0T)
-  have hAK : ∀ r ∈ Icc 0 T, ∀ v, ‖jacobianAlong G xs r *ᵥ v‖ ≤ K * ‖v‖ := fun r _ v => by
-    rw [jacobianAlong_mulVec]
-    exact ((fderiv ℝ (G r) (xs r)).le_opNorm v).trans
-      (mul_le_mul_of_nonneg_right (norm_fderiv_le_of_lipschitz ℝ (hK r)) (norm_nonneg v))
-  have hTay' : ∀ r ∈ Icc 0 T, ∀ u, ‖u‖ ≤ ρ → ‖G r (xs r + u) - G r (xs r) -
-      jacobianAlong G xs r *ᵥ u - Q₂ r u u - Q₃ r (fun _ => u)‖ ≤ max c₄ 0 * ‖u‖ ^ 4 :=
-    fun r hr u hu => by
-      rw [jacobianAlong_mulVec]
-      exact (hTay r hr u hu).trans (by gcongr; exact le_max_left _ _)
-  refine ⟨taylorConst K T B₂ B₃ (max c₄ 0), min 1 (ρ / Real.exp (K * T)), ?_, by positivity,
-    fun e he => periodMap_taylor hGc hK hA hQ₂ hQ₃ hT.le (le_max_right _ _) hAK hB₂ hB₃ hxs hfix
-      hTay' e he⟩
-  simp only [taylorConst]
-  have : 0 ≤ max c₄ 0 := le_max_right _ _
-  positivity
 
 /-- **The fold of a periodic solution: unstable.** Let `G` be `T`-periodic in `t`, continuous,
 differentiable in `x` with `D_xG` jointly continuous, `K`-Lipschitz in `x`, and let `x_*` be a

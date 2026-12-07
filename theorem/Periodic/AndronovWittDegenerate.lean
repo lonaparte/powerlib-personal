@@ -531,69 +531,6 @@ orbit is orbitally unstable. -/
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
-/-- **The map data read on `ℝⁿ`.** For a map `F` of `Fin n → ℝ` with fixed point `p`, strict
-derivative `Mm` and an expansion of order `q`, the map `euclidMap F` on `ℝⁿ` has the fixed point,
-the strict derivative `Linear.op Mm` and the expansion with the terms `conjSeries` read through
-`(EuclideanSpace.equiv (Fin n) ℝ).symm`. -/
-@[tmio T, powerlib_foundation] private theorem map_coords {F : (Fin n → ℝ) → Fin n → ℝ}
-    {p : Fin n → ℝ} {Mm : Matrix (Fin n) (Fin n) ℝ}
-    (hF : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap p) (hFp : F p = p)
-    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {q : ℕ} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
-    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖F (p + e) - p - Mm *ᵥ e -
-      ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (q + 1)) :
-    ∃ ρ C' : ℝ, 0 < ρ ∧
-      HasStrictFDerivAt (euclidMap F) (Linear.op Mm) ((EuclideanSpace.equiv (Fin n) ℝ).symm p) ∧
-      euclidMap F ((EuclideanSpace.equiv (Fin n) ℝ).symm p) =
-        (EuclideanSpace.equiv (Fin n) ℝ).symm p ∧
-      ∀ e, ‖e‖ ≤ ρ → ‖euclidMap F ((EuclideanSpace.equiv (Fin n) ℝ).symm p + e) -
-        (EuclideanSpace.equiv (Fin n) ℝ).symm p - Linear.op Mm e -
-        ∑ j ∈ Finset.Icc 2 q,
-          conjSeries (EuclideanSpace.equiv (Fin n) ℝ).symm Pj j (fun _ => e)‖ ≤
-            C' * ‖e‖ ^ (q + 1) := by
-  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
-  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
-  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
-  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
-  refine ⟨ρ₀ / (‖εL‖ + 1), ‖εS‖ * max C 0 * ‖εL‖ ^ (q + 1), by positivity, ?_, ?_, ?_⟩
-  · have h1 : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap (ε (ε.symm p)) := by
-      rwa [ContinuousLinearEquiv.apply_symm_apply]
-    have h := (ε.symm.hasStrictFDerivAt (x := F (ε (ε.symm p)))).comp (ε.symm p)
-      (h1.comp (ε.symm p) ε.hasStrictFDerivAt)
-    have hfun : euclidMap F = fun x => ε.symm (F (ε x)) := rfl
-    have hM' : Linear.op Mm = (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp
-        ((Matrix.toLin' Mm).toContinuousLinearMap.comp (ε : ℝⁿ →L[ℝ] (Fin n → ℝ))) := by
-      ext1 y; rfl
-    rw [hfun, hM']
-    exact h
-  · show ε.symm (F (ε (ε.symm p))) = ε.symm p
-    rw [ContinuousLinearEquiv.apply_symm_apply, hFp]
-  · intro e he
-    have hεe : ‖ε e‖ ≤ ρ₀ := by
-      have h1 : ‖ε e‖ ≤ ‖εL‖ * ‖e‖ := εL.le_opNorm e
-      have h2 : ‖εL‖ * ‖e‖ ≤ (‖εL‖ + 1) * ‖e‖ := by nlinarith [norm_nonneg e]
-      have h3 : (‖εL‖ + 1) * ‖e‖ ≤ ρ₀ := by
-        rw [le_div_iff₀ (by positivity)] at he; linarith
-      linarith
-    have hid : euclidMap F (ε.symm p + e) - ε.symm p - Linear.op Mm e -
-        ∑ j ∈ Finset.Icc 2 q, conjSeries ε.symm Pj j (fun _ => e) =
-        ε.symm (F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)) := by
-      have hE : euclidMap F (ε.symm p + e) = ε.symm (F (p + ε e)) := by
-        show ε.symm (F (ε (ε.symm p + e))) = _
-        rw [map_add, ContinuousLinearEquiv.apply_symm_apply]
-      rw [hE, hop]
-      simp only [conjSeries_apply, map_sub, map_sum, ContinuousLinearEquiv.symm_symm]
-    rw [hid]
-    have hT0 : ‖F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)‖ ≤
-        max C 0 * ‖ε e‖ ^ (q + 1) :=
-      (hTay _ hεe).trans (by gcongr; exact le_max_left _ _)
-    have hC : 0 ≤ max C 0 := le_max_right _ _
-    calc ‖ε.symm (F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e))‖
-        ≤ ‖εS‖ * ‖F (p + ε e) - p - Mm *ᵥ ε e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => ε e)‖ :=
-          εS.le_opNorm _
-      _ ≤ ‖εS‖ * (max C 0 * ‖ε e‖ ^ (q + 1)) := by gcongr
-      _ ≤ ‖εS‖ * (max C 0 * (‖εL‖ * ‖e‖) ^ (q + 1)) := by gcongr; exact εL.le_opNorm e
-      _ = ‖εS‖ * max C 0 * ‖εL‖ ^ (q + 1) * ‖e‖ ^ (q + 1) := by ring
-
 /-- **A complex pair of critical multipliers of a map of `Fin n → ℝ`, decided.** The hypotheses of
 `NeimarkSackerReduction.neimarkSacker_of_jet` in the coordinates `Fin n → ℝ`: a map `F` with fixed
 point `p`, strict derivative `Mm`, the splitting `V : ℝ² → (Fin n → ℝ)`, `W` with
@@ -624,7 +561,8 @@ local asymptotic stability of `euclidMap F` at `p`, `> 0` instability. -/
         ((EuclideanSpace.equiv (Fin n) ℝ).symm p)) ∧
       (0 < (conj μ * Map.nsCoeff μ g).re → Map.Unstable (euclidMap F)
         ((EuclideanSpace.equiv (Fin n) ℝ).symm p)) := by
-  obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ := map_coords hF hFp hρ₀ hTay
+  obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ :=
+    NeimarkSackerReduction.euclidMap_expansion hF hFp hρ₀ hTay
   set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
   set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
   set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
@@ -866,45 +804,6 @@ iterate of the scalar polynomial is `t − κ t^{2j+1} + O(t^{2j+2})` (`j ≥ 1`
   · exact orbit_unstable_of_flipJet hfK hxs hT hper hne hr hsT hsec hPp hPD hv hw hwv hS hρ₀
       hTay hwk hD hj hjq hκ hσ
 
-/-- The powers of a Schur stable matrix acting on `Fin n → ℝ` (sup norm) become arbitrarily
-small (the Euclidean bound `Map.exists_pow_norm_toEuclideanCLM_lt_one`, read through
-`EuclideanSpace.equiv`). -/
-@[tmio T, powerlib_foundation] private theorem pow_toLin_small {Lm : Matrix (Fin n) (Fin n) ℝ}
-    (hS : LTI.SchurStable Lm) :
-    ∀ δ > 0, ∃ k : ℕ, ‖(Matrix.toLin' Lm).toContinuousLinearMap ^ k‖ < δ := by
-  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
-  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
-  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
-  set X := (Matrix.toLin' Lm).toContinuousLinearMap with hX
-  have hpow : ∀ (k : ℕ) (y : Fin n → ℝ), (X ^ k) y = ε ((Linear.op Lm ^ k) (ε.symm y)) := by
-    intro k
-    induction k with
-    | zero => intro y; simp
-    | succ k ih =>
-      intro y
-      rw [pow_succ, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, ih, pow_succ,
-        ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
-      congr 2
-  obtain ⟨m, -, hLm⟩ := Map.exists_pow_norm_toEuclideanCLM_lt_one hS
-  intro δ hδ
-  set D := (‖εL‖ + 1) * (‖εS‖ + 1) with hD
-  obtain ⟨k, hk⟩ := NeimarkSackerReduction.pow_norm_small hLm (δ / (2 * D)) (by positivity)
-  refine ⟨k, lt_of_le_of_lt (ContinuousLinearMap.opNorm_le_bound _ (by positivity : (0 : ℝ) ≤
-    ‖εL‖ * ‖Linear.op Lm ^ k‖ * ‖εS‖) fun y => ?_) ?_⟩
-  · rw [hpow]
-    calc ‖ε ((Linear.op Lm ^ k) (ε.symm y))‖ ≤ ‖εL‖ * ‖(Linear.op Lm ^ k) (ε.symm y)‖ :=
-          εL.le_opNorm _
-      _ ≤ ‖εL‖ * (‖Linear.op Lm ^ k‖ * ‖ε.symm y‖) := by
-          gcongr; exact (Linear.op Lm ^ k).le_opNorm _
-      _ ≤ ‖εL‖ * (‖Linear.op Lm ^ k‖ * (‖εS‖ * ‖y‖)) := by gcongr; exact εS.le_opNorm y
-      _ = ‖εL‖ * ‖Linear.op Lm ^ k‖ * ‖εS‖ * ‖y‖ := by ring
-  · have h1 : ‖εL‖ * ‖Linear.op Lm ^ k‖ * ‖εS‖ ≤ D * ‖Linear.op Lm ^ k‖ := by
-      rw [hD]; nlinarith [norm_nonneg εL, norm_nonneg εS, norm_nonneg (Linear.op Lm ^ k)]
-    have hD0 : 0 < D := by positivity
-    have h2 : D * ‖Linear.op Lm ^ k‖ < D * (δ / (2 * D)) := mul_lt_mul_of_pos_left hk hD0
-    have h3 : D * (δ / (2 * D)) = δ / 2 := by field_simp
-    linarith
-
 /-- **A complex pair of critical multipliers, with the quadratic candidate constructed.** Under
 the hypotheses of `orbit_unstable_of_neimarkSacker` without `H`, `g`: there is a bilinear `H`
 (`W H(x, x) = 0`) solving `H(A x, A x) − Lm H(x, x) = Q Π₂(V x, V x)`
@@ -954,7 +853,8 @@ unstable. -/
   have hRa : ∀ x y, R x y = bilin (Pj 2) (V x) (V y) - V (W (bilin (Pj 2) (V x) (V y))) :=
     fun x y => by simp [hR, hQf]
   obtain ⟨H, hH⟩ := NeimarkSackerReduction.exists_bilin_homological
-    (L := (Matrix.toLin' Lm).toContinuousLinearMap) (pow_toLin_small hS) hAn hAs R
+    (L := (Matrix.toLin' Lm).toContinuousLinearMap) (NeimarkSackerReduction.pow_toLin_norm_small hS)
+    hAn hAs R
   have hWL : ∀ e, W (Lm *ᵥ e) = 0 := fun e => by rw [hL, map_sub, hWM, hWV, sub_self]
   have hW : ∀ x y, W (H x y) = 0 := by
     have hA' : ∀ x y, W (H (A x) (A y)) = 0 := fun x y => by

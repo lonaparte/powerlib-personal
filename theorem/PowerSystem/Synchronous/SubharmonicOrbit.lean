@@ -1,5 +1,8 @@
 import theorem.PowerSystem.Synchronous.ParametricSaturationRigorous
 import theorem.Averaging.PeriodicOrbitStability
+import theorem.ParametricResonance.QuadraticCubicNormalForm
+import theorem.Dynamics.Thresholds
+import theorem.LinearAlgebra.EuclideanInverse
 
 /-! # The saturated half-frequency swing oscillation is a periodic solution of the swing model
 
@@ -51,7 +54,10 @@ theorem of Bogoliubov, `Averaging.exists_periodic_orbit`, with the stability sta
 `ParametricSaturation.hasDerivAt_scaled` and the remainder bound
 `ParametricSaturation.remainder_le`; the exact period average
 `DuffingMathieu.fieldAverage_vdpField`; the cut-off `DuffingMathieu.cutField_hyp`; the averaged
-Jacobian `Saturation.hasFDerivAt_ampSystem`.
+Jacobian `Saturation.hasFDerivAt_ampSystem`; the van der Pol coordinates read backwards
+(`DuffingMathieu.hasDerivAt_pos_vel_of_vdp`, `DuffingMathieu.vdp_pos_vel`,
+`theorem/ParametricResonance/DuffingMathieu.lean`); the first hitting time
+`Dynamics.exists_first_hit`.
 
 Corrections and sharpenings.
 * `ParametricSaturation`, `ParametricSaturationRigorous` and `LoadedSwing` state the saturated
@@ -60,7 +66,6 @@ Corrections and sharpenings.
   `t ∈ ℝ`, with the uniform error `C ε √ε`.
 
 Results.
-* `oscillator_of_vdp` (private) — the van der Pol coordinates read backwards.
 * `detuneRem`, `qrem`, `rfull`, `limitField`, `vdpField_detune` — the decomposition
   `ε vdpField(ω_n) = ε limitField + ε² detuneRem`.
 * `hasDerivAt_scaled_limit`, `swing_of_scaled` — the scaled amplitude of a swing solution solves
@@ -90,7 +95,7 @@ Results.
 * `subharmonic_orbit_unstable`, `subharmonic_orbit_saddle` — a characteristic root `Re μ > 0` of
   the averaged Jacobian (e.g. `det < 0`, the saddle branch): the subharmonic orbit is unstable,
   swing solutions starting within `√ε η` (any `η > 0`) reach the distance `√ε δ₀`.
-  (Uniqueness of the orbit in its tube: `SubharmonicOrbitUnique.subharmonic_orbit_unique`; all
+  (Uniqueness of the orbit in its tube: `SubharmonicOrbit.subharmonic_orbit_unique`; all
   small periodic solutions: `SubharmonicOrbit.subharmonic_classification`.)
 -/
 
@@ -102,63 +107,10 @@ open powerlib.Synchronous.OscillationPhasor
 open powerlib.Synchronous.ParametricSwing (frozen natFreq)
 open powerlib.Synchronous.ParametricSaturation (modKs remainder)
 open powerlib.ParametricResonance
-open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField)
+open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField abs_pos_le
+  abs_pos_sub_le pos_ofReal_mul pos_add_period vel_add_period cos_two_mul_add_period vdp_pos_vel
+  vdp_sub hasDerivAt_pos_vel_of_vdp)
 open powerlib.ParametricResonance.Saturation (ampField ampSystem ampJacobian)
-
-/-! ## The van der Pol coordinates read backwards -/
-
-/-- **From the van der Pol amplitude back to the oscillator.** If `z` solves the standard form
-`ż = vdpField b k₀ k₁ γ ν z t − (j/ν) u(t) e^{−jνt}` of `DuffingMathieu.hasDerivAt_vdp`, then
-`x = pos ν z t`, `ẋ = vel ν z t` solve the forced oscillator: `ẋ = vel` and
-`(d/dt) vel = accel b k₀ k₁ γ ν t x ẋ + u(t)`. -/
-@[tmio M, powerlib_foundation] private theorem oscillator_of_vdp {b k₀ k₁ γ ν : ℝ} (hν : ν ≠ 0)
-    {z : ℝ → ℂ} {u : ℝ → ℝ} (t : ℝ)
-    (hz : HasDerivAt z (vdpField b k₀ k₁ γ ν (z t) t -
-      I / ν * (u t : ℂ) * Complex.exp (-(((ν * t : ℝ) : ℂ) * I))) t) :
-    HasDerivAt (fun t => pos ν (z t) t) (vel ν (z t) t) t ∧
-      HasDerivAt (fun t => vel ν (z t) t)
-        (accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t) t := by
-  have hν' : (ν : ℂ) ≠ 0 := by exact_mod_cast hν
-  have h1 : HasDerivAt (fun t : ℝ => ((ν * t : ℝ) : ℂ)) (ν : ℂ) t := by
-    have := ((hasDerivAt_id t).const_mul ν).ofReal_comp; simpa using this
-  have hE := (h1.mul_const I).cexp
-  set E := Complex.exp (((ν * t : ℝ) : ℂ) * I) with hEdef
-  have hEinv : Complex.exp (-(((ν * t : ℝ) : ℂ) * I)) * E = 1 := by
-    rw [hEdef, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
-  have hZ := hz.mul hE
-  set Z' := (vdpField b k₀ k₁ γ ν (z t) t - I / ν * (u t : ℂ) *
-      Complex.exp (-(((ν * t : ℝ) : ℂ) * I))) * E + z t * (E * ((ν : ℂ) * I)) with hZ'
-  -- the derivative of `z e^{jνt}`
-  have hkey : Z' = ((vel ν (z t) t : ℝ) : ℂ) -
-      (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t) / ν : ℝ) : ℂ) * I := by
-    have hzE : z t * E = ((pos ν (z t) t : ℝ) : ℂ) - (((vel ν (z t) t) / ν : ℝ) : ℂ) * I := by
-      apply Complex.ext
-      · simp [pos, hEdef]
-      · simp [vel, hEdef]; field_simp
-    have e1 : (vdpField b k₀ k₁ γ ν (z t) t - I / ν * (u t : ℂ) *
-        Complex.exp (-(((ν * t : ℝ) : ℂ) * I))) * E =
-        -(I / ν) * (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) +
-          ν ^ 2 * pos ν (z t) t : ℝ) : ℂ) + (u t : ℂ)) := by
-      simp only [vdpField]
-      linear_combination (-(I / ν) * (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) +
-          ν ^ 2 * pos ν (z t) t : ℝ) : ℂ) + (u t : ℂ))) * hEinv
-    rw [hZ', e1, show z t * (E * ((ν : ℂ) * I)) = (z t * E) * ((ν : ℂ) * I) by ring, hzE]
-    push_cast
-    field_simp
-    ring_nf
-    simp only [I_sq]
-    ring
-  rw [hkey] at hZ
-  constructor
-  · have h := (Complex.reCLM.hasFDerivAt (x := z t * E)).comp_hasDerivAt t hZ
-    simpa [pos, Function.comp_def] using h
-  · have h := ((Complex.imCLM.hasFDerivAt (x := z t * E)).comp_hasDerivAt t hZ).const_mul (-ν)
-    have e : -ν * Complex.imCLM (((vel ν (z t) t : ℝ) : ℂ) -
-        (((accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t) / ν : ℝ) : ℂ) * I) =
-        accel b k₀ k₁ γ ν t (pos ν (z t) t) (vel ν (z t) t) + u t := by
-      simp; field_simp
-    rw [e] at h
-    simpa [vel, Function.comp_def] using h
 
 /-! ## The scaled swing model as `ẇ = ε f(w, t) + ε² r(w, t)` with `f` independent of `ε` -/
 
@@ -168,7 +120,7 @@ def detuneRem (d ν : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
   I * ((d / ν : ℝ) : ℂ) * ((pos ν w t ^ 3 / 6 - Real.cos (2 * ν * t) * pos ν w t : ℝ) : ℂ) *
     Complex.exp (-(((ν * t : ℝ) : ℂ) * I))
 
-/-- The scaled `sin δ` truncation remainder of `ParametricSaturationRigorous.remainder_le` as a
+/-- The scaled `sin δ` truncation remainder of `ParametricSaturation.remainder_le` as a
 function of the scaled amplitude `w`: `(1/√ε)(j/ν) R(t, √ε pos ν w t) e^{−jνt}`. -/
 def qrem (ωn ν ε : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
   ((√ε : ℝ) : ℂ)⁻¹ * (I / (ν : ℂ) *
@@ -249,7 +201,7 @@ with `K_s(t) = K_s(1 + ε cos 2νt)` obeys `ẇ = ε limitField b d ν w t + ε�
     push_cast
     field_simp
     ring
-  have hosc := oscillator_of_vdp hν.ne' t hz
+  have hosc := hasDerivAt_pos_vel_of_vdp hν.ne' t hz
   refine ⟨hosc.1, ?_⟩
   have e := ParametricSaturation.accel_eq_duffing hp ε (2 * ν) t (pos ν (((√ε : ℝ) : ℂ) * w t) t)
     (vel ν (((√ε : ℝ) : ℂ) * w t) t)
@@ -322,27 +274,6 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
   push_cast
   ring
 
-@[tmio T, powerlib_foundation] private theorem abs_pos_sub_le' (ν : ℝ) (z w : ℂ) (t : ℝ) :
-    |pos ν z t - pos ν w t| ≤ ‖z - w‖ := by
-  have : pos ν z t - pos ν w t = ((z - w) * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re := by
-    simp only [pos, sub_mul, Complex.sub_re]
-  rw [this]
-  refine (Complex.abs_re_le_norm _).trans ?_
-  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
-
-@[tmio T, powerlib_foundation] private theorem abs_pos_le' (ν : ℝ) (z : ℂ) (t : ℝ) :
-    |pos ν z t| ≤ ‖z‖ := by
-  have := abs_pos_sub_le' ν z 0 t
-  simpa [pos] using this
-
-@[tmio T, powerlib_foundation] private theorem abs_vel_sub_le' {ν : ℝ} (hν : 0 ≤ ν) (z w : ℂ)
-    (t : ℝ) : |vel ν z t - vel ν w t| ≤ ν * ‖z - w‖ := by
-  have : vel ν z t - vel ν w t = -ν * ((z - w) * Complex.exp (((ν * t : ℝ) : ℂ) * I)).im := by
-    simp only [vel, sub_mul, Complex.sub_im]; ring
-  rw [this, abs_mul, abs_neg, abs_of_nonneg hν]
-  refine mul_le_mul_of_nonneg_left ((Complex.abs_im_le_norm _).trans ?_) hν
-  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
-
 @[tmio T, powerlib_foundation] private theorem norm_exp_neg_I (x : ℝ) :
     ‖Complex.exp (-(((x : ℝ) : ℂ) * I))‖ = 1 := by
   rw [show -((x : ℂ) * I) = ((-x : ℝ) : ℂ) * I by push_cast; ring, Complex.norm_exp_ofReal_mul_I]
@@ -364,10 +295,10 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
   rw [e, abs_mul, abs_mul, abs_mul, abs_neg, abs_mul]
   have h1 : |pos ν z t + pos ν w t| ≤ 2 * r := by
     calc |pos ν z t + pos ν w t| ≤ |pos ν z t| + |pos ν w t| := abs_add_le _ _
-      _ ≤ r + r := add_le_add ((abs_pos_le' ν z t).trans hz) ((abs_pos_le' ν w t).trans hw)
+      _ ≤ r + r := add_le_add ((abs_pos_le ν z t).trans hz) ((abs_pos_le ν w t).trans hw)
       _ = 2 * r := by ring
-  have h2 := abs_pos_sub_le' ν z w t
-  have h3 : |pos ν h t| ≤ ‖h‖ := abs_pos_le' ν h t
+  have h2 := abs_pos_sub_le ν z w t
+  have h3 : |pos ν h t| ≤ ‖h‖ := abs_pos_le ν h t
   rw [abs_of_pos (by norm_num : (0 : ℝ) < 3)]
   calc 1 / ν * 1 * (3 * |γ| * (|pos ν z t + pos ν w t| * |pos ν z t - pos ν w t|) * |pos ν h t|)
       ≤ 1 / ν * 1 * (3 * |γ| * (2 * r * ‖z - w‖) * ‖h‖) := by gcongr
@@ -484,10 +415,6 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
         gcongr
     _ = ((1 + ε) * (m ^ 4 / 24) + ε * (m ^ 2 / 2)) * |x - y| := by ring
 
-@[tmio T, powerlib_foundation] private theorem pos_ofReal_mul (ν s : ℝ) (w : ℂ) (t : ℝ) :
-    pos ν ((s : ℂ) * w) t = s * pos ν w t := by
-  simp only [pos, mul_assoc, Complex.re_ofReal_mul]
-
 /-- **The scaled truncation remainder is Lipschitz of second order** on the disc `‖w‖ ≤ r`:
 `‖qrem w − qrem w'‖ ≤ ε² (ω_n²/ν)((1 + ε) r⁴/24 + r²/2) ‖w − w'‖`. -/
 @[tmio M, powerlib_domain] theorem norm_qrem_sub_le {ωn ν ε r : ℝ} (hν : 0 < ν) (hε : 0 < ε)
@@ -501,13 +428,13 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
   set δ' := pos ν (((√ε : ℝ) : ℂ) * w') t with hδ'
   have hδm : |δ| ≤ √ε * r := by
     rw [hδ, pos_ofReal_mul, abs_mul, abs_of_pos hs0]
-    exact mul_le_mul_of_nonneg_left ((abs_pos_le' ν w t).trans hw) hs0.le
+    exact mul_le_mul_of_nonneg_left ((abs_pos_le ν w t).trans hw) hs0.le
   have hδm' : |δ'| ≤ √ε * r := by
     rw [hδ', pos_ofReal_mul, abs_mul, abs_of_pos hs0]
-    exact mul_le_mul_of_nonneg_left ((abs_pos_le' ν w' t).trans hw') hs0.le
+    exact mul_le_mul_of_nonneg_left ((abs_pos_le ν w' t).trans hw') hs0.le
   have hδδ : |δ - δ'| ≤ √ε * ‖w - w'‖ := by
     rw [hδ, hδ', pos_ofReal_mul, pos_ofReal_mul, ← mul_sub, abs_mul, abs_of_pos hs0]
-    exact mul_le_mul_of_nonneg_left (abs_pos_sub_le' ν w w' t) hs0.le
+    exact mul_le_mul_of_nonneg_left (abs_pos_sub_le ν w w' t) hs0.le
   have hR := abs_remainder_sub_le (ωn := ωn) (Ω := 2 * ν) (t := t) hε.le hδm hδm'
   have hn : ‖qrem ωn ν ε w t - qrem ωn ν ε w' t‖ =
       |remainder ωn ε (2 * ν) t δ - remainder ωn ε (2 * ν) t δ'| / (√ε * ν) := by
@@ -535,9 +462,9 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
   have hr : 0 ≤ r := (norm_nonneg _).trans hw
   set x := pos ν w t
   set y := pos ν w' t
-  have hx : |x| ≤ r := (abs_pos_le' ν w t).trans hw
-  have hy : |y| ≤ r := (abs_pos_le' ν w' t).trans hw'
-  have hxy : |x - y| ≤ ‖w - w'‖ := abs_pos_sub_le' ν w w' t
+  have hx : |x| ≤ r := (abs_pos_le ν w t).trans hw
+  have hy : |y| ≤ r := (abs_pos_le ν w' t).trans hw'
+  have hxy : |x - y| ≤ ‖w - w'‖ := abs_pos_sub_le ν w w' t
   have hc := Real.abs_cos_le_one (2 * ν * t)
   simp only [detuneRem]
   rw [← sub_mul, ← mul_sub, ← Complex.ofReal_sub, norm_mul, norm_mul, norm_mul, norm_exp_neg_I,
@@ -561,7 +488,7 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
 @[tmio M, powerlib_domain] theorem norm_detuneRem_le {d ν r : ℝ} (hν : 0 < ν) {w : ℂ}
     (hw : ‖w‖ ≤ r) (t : ℝ) : ‖detuneRem d ν w t‖ ≤ |d| / ν * (r ^ 3 / 6 + r) := by
   have hr : 0 ≤ r := (norm_nonneg _).trans hw
-  have hx : |pos ν w t| ≤ r := (abs_pos_le' ν w t).trans hw
+  have hx : |pos ν w t| ≤ r := (abs_pos_le ν w t).trans hw
   have hc := Real.abs_cos_le_one (2 * ν * t)
   simp only [detuneRem]
   rw [norm_mul, norm_mul, norm_mul, norm_exp_neg_I, Complex.norm_I, Complex.norm_real,
@@ -644,24 +571,10 @@ def rBound (ν d K r : ℝ) : ℝ := |d| / ν * (r ^ 3 / 6 + r) + K / ν * (r ^ 
   rw [h, show -(((ν * t + 2 * Real.pi : ℝ) : ℂ) * I) = -(((ν * t : ℝ) : ℂ) * I) -
     2 * Real.pi * I by push_cast; ring, Complex.exp_sub, Complex.exp_two_pi_mul_I, div_one]
 
-@[tmio T, powerlib_foundation] private theorem pos_period {ν : ℝ} (hν : 0 < ν) (w : ℂ) (t : ℝ) :
-    pos ν w (t + 2 * Real.pi / ν) = pos ν w t := by
-  have he : Complex.exp (((ν * (t + 2 * Real.pi / ν) : ℝ) : ℂ) * I) =
-      Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
-    have h : ν * (t + 2 * Real.pi / ν) = ν * t + 2 * Real.pi := by field_simp
-    rw [h, show ((ν * t + 2 * Real.pi : ℝ) : ℂ) * I = ((ν * t : ℝ) : ℂ) * I +
-      2 * Real.pi * I by push_cast; ring, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
-  simp only [pos, he]
-
-@[tmio T, powerlib_foundation] private theorem cos_period {ν : ℝ} (hν : 0 < ν) (t : ℝ) :
-    Real.cos (2 * ν * (t + 2 * Real.pi / ν)) = Real.cos (2 * ν * t) := by
-  rw [show 2 * ν * (t + 2 * Real.pi / ν) = 2 * ν * t + (2 : ℕ) * (2 * Real.pi) by
-    field_simp; push_cast; ring]
-  exact Real.cos_periodic.nat_mul 2 _
-
 @[tmio M, powerlib_domain] theorem rfull_periodic {ωn ν d ε : ℝ} (hν : 0 < ν) (w : ℂ) (t : ℝ) :
     rfull ωn ν d ε w (t + 2 * Real.pi / ν) = rfull ωn ν d ε w t := by
-  simp only [rfull, detuneRem, qrem, remainder, pos_period hν, cos_period hν, exp_period ν t hν]
+  simp only [rfull, detuneRem, qrem, remainder, pos_add_period hν, cos_two_mul_add_period hν,
+    exp_period ν t hν]
 
 @[tmio M, powerlib_domain] theorem continuous_rfull (ωn ν d ε : ℝ) :
     Continuous fun q : ℂ × ℝ => rfull ωn ν d ε q.1 q.2 := by
@@ -671,12 +584,6 @@ def rBound (ν d K r : ℝ) : ℝ := |d| / ν * (r ^ 3 / 6 + r) + K / ν * (r ^ 
 /-! ## The cut-off fields in the real coordinates `(Re w, Im w)` -/
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
-
-@[tmio T, powerlib_foundation] private theorem norm_complexIso_symm (x : ℝ²) :
-    ‖PhasePlane.complexIso.symm x‖ = ‖x‖ := by
-  have h := PhasePlane.complexIso.norm_map (PhasePlane.complexIso.symm x)
-  rw [LinearIsometryEquiv.apply_symm_apply] at h
-  exact h.symm
 
 /-- A field on `ℂ` read in the real coordinates `(Re w, Im w)`. -/
 def realField (g : ℂ → ℝ → ℂ) (x : ℝ²) (t : ℝ) : ℝ² := PhasePlane.complexIso (g (PhasePlane.complexIso.symm x) t)
@@ -698,7 +605,8 @@ def realField (g : ℂ → ℝ → ℂ) (x : ℝ²) (t : ℝ) : ℝ² := PhasePl
     exact (PhasePlane.complexIso.continuous.comp hg.2.2.1).comp
       ((PhasePlane.complexIso.symm.continuous.comp continuous_fst).prodMk continuous_snd)
   · simp only [realField]
-    rw [← map_sub, PhasePlane.complexIso.norm_map, ← norm_complexIso_symm (x - y), map_sub]
+    rw [← map_sub, PhasePlane.complexIso.norm_map, ← PhasePlane.complexIso.symm.norm_map (x - y),
+      map_sub]
     exact hg.2.2.2.2.1 _ _ _
   · simp only [realField]
     rw [PhasePlane.complexIso.norm_map]
@@ -727,7 +635,7 @@ def realField (g : ℂ → ℝ → ℂ) (x : ℝ²) (t : ℝ) : ℝ² := PhasePl
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun h => ?_
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
   change ‖PhasePlane.complexIso (D (PhasePlane.complexIso.symm h))‖ ≤ ‖D‖ * ‖h‖
-  rw [PhasePlane.complexIso.norm_map, ← norm_complexIso_symm h]
+  rw [PhasePlane.complexIso.norm_map, ← PhasePlane.complexIso.symm.norm_map h]
   exact D.le_opNorm _
 
 /-! ## The scaled swing model in the hypotheses of Bogoliubov's theorem -/
@@ -794,7 +702,7 @@ def limitDeriv (b d ν : ℝ) (x : ℝ²) (t : ℝ) : ℝ² →L[ℝ] ℝ² :=
     (hx : ‖x‖ < ρc) (t : ℝ) :
     HasFDerivAt (fun y => realField (limitCut b d ν ρc) y t) (limitDeriv b d ν x t) x := by
   apply hasFDerivAt_realField
-  have hw : ‖PhasePlane.complexIso.symm x‖ < ρc := by rw [norm_complexIso_symm]; exact hx
+  have hw : ‖PhasePlane.complexIso.symm x‖ < ρc := by rwa [LinearIsometryEquiv.norm_map]
   refine (hasFDerivAt_vdpField b (ν ^ 2 - d) (ν ^ 2) (-(ν ^ 2) / 6) ν (PhasePlane.complexIso.symm x)
     t).congr_of_eventuallyEq ?_
   filter_upwards [clampC_eventually hw] with z hz
@@ -811,9 +719,9 @@ def limitDeriv (b d ν : ℝ) (x : ℝ²) (t : ℝ) : ℝ² →L[ℝ] ℝ² :=
   rw [e]
   refine (norm_conj_complexIso_le _).trans ?_
   have h := norm_vdpDeriv_sub_le (b := b) (k₀ := ν ^ 2 - d) (k₁ := ν ^ 2) (γ := -(ν ^ 2) / 6) hν
-    (r := r) (z := PhasePlane.complexIso.symm x) (w := PhasePlane.complexIso.symm y) (by rw [norm_complexIso_symm]; exact hx)
-    (by rw [norm_complexIso_symm]; exact hy) t
-  rw [← map_sub, norm_complexIso_symm] at h
+    (r := r) (z := PhasePlane.complexIso.symm x) (w := PhasePlane.complexIso.symm y)
+    (by rwa [LinearIsometryEquiv.norm_map]) (by rwa [LinearIsometryEquiv.norm_map]) t
+  rw [← map_sub, PhasePlane.complexIso.symm.norm_map] at h
   refine h.trans (le_of_eq ?_)
   rw [abs_div, abs_neg, abs_of_nonneg (sq_nonneg ν)]
   field_simp; ring
@@ -833,7 +741,7 @@ real averaged limit field `ampSystem`. -/
   rw [fieldAverage_realField (fun w => Averaging.PeriodicField.continuous_snd
     (DuffingMathieu.cutField_hyp (b := b) (k₀ := ν ^ 2 - d) (k₁ := ν ^ 2)
       (γ := -(ν ^ 2) / 6) hν (ρ := ρc) ((norm_nonneg _).trans hx)) w)]
-  have hw : ‖PhasePlane.complexIso.symm x‖ ≤ ρc := by rw [norm_complexIso_symm]; exact hx
+  have hw : ‖PhasePlane.complexIso.symm x‖ ≤ ρc := by rwa [LinearIsometryEquiv.norm_map]
   have e : Averaging.fieldAverage (limitCut b d ν ρc) (2 * Real.pi / ν) (PhasePlane.complexIso.symm x) =
       Averaging.fieldAverage (limitField b d ν) (2 * Real.pi / ν) (PhasePlane.complexIso.symm x) := by
     simp only [Averaging.fieldAverage, limitCut, DuffingMathieu.cutField,
@@ -859,21 +767,6 @@ vanishes and has the derivative `limitJac b d ν w*`. -/
     apply fieldAverage_limitCut hν
     have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
     linarith [norm_sub_rev x (PhasePlane.complexIso wstar)]
-
-@[tmio T, powerlib_foundation] private theorem toEuclideanCLM_inv_apply
-    {J : Matrix (Fin 2) (Fin 2) ℝ} (hJ : J.det ≠ 0) (v : ℝ²) :
-    Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J
-        (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ v) = v ∧
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹
-        (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J v) = v := by
-  have hu : IsUnit J.det := isUnit_iff_ne_zero.mpr hJ
-  have h1 : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J *
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ = 1 := by
-    rw [← map_mul, Matrix.mul_nonsing_inv _ hu, map_one]
-  have h2 : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ *
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J = 1 := by
-    rw [← map_mul, Matrix.nonsing_inv_mul _ hu, map_one]
-  exact ⟨DFunLike.congr_fun h1 v, DFunLike.congr_fun h2 v⟩
 
 /-- **The scaled swing model has a periodic solution near every nondegenerate phase-locked
 state** (Bogoliubov's second theorem `Averaging.exists_periodic_orbit` in the real coordinates
@@ -932,8 +825,8 @@ of the cut-off scaled model). -/
     linarith
   have hr := realField_hyp (rCut_hyp (d := d) hν hε hε1 hKω hρc0)
   obtain ⟨h0, hA⟩ := averaged_limitCut_at (b := b) (d := d) (ρc := ρc) hν hw0 (by linarith)
-  have hAB := fun v => (toEuclideanCLM_inv_apply hdet v).1
-  have hBA := fun v => (toEuclideanCLM_inv_apply hdet v).2
+  have hAB := fun v => (LinearAlgebra.toEuclideanCLM_inv_apply hdet v).1
+  have hBA := fun v => (LinearAlgebra.toEuclideanCLM_inv_apply hdet v).2
   have hball : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖x‖ ≤ ‖wstar‖ + 1 := by
     intro x hx
     have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
@@ -984,7 +877,7 @@ coordinates, a solution of the scaled limit form of the swing model. -/
       (ε • limitField b d ν (PhasePlane.complexIso.symm (x t)) t +
         ε ^ 2 • rfull ωn ν d ε (PhasePlane.complexIso.symm (x t)) t) t := by
   have h := PhasePlane.complexIso.symm.toContinuousLinearEquiv.hasFDerivAt.comp_hasDerivAt t hx
-  have hw : ‖PhasePlane.complexIso.symm (x t)‖ ≤ ρc := by rw [norm_complexIso_symm]; exact hxb
+  have hw : ‖PhasePlane.complexIso.symm (x t)‖ ≤ ρc := by rwa [LinearIsometryEquiv.norm_map]
   have hsymm (z : ℂ) :
       PhasePlane.complexIso.symm.toContinuousLinearEquiv
           (PhasePlane.complexIso z) = z := by
@@ -994,15 +887,6 @@ coordinates, a solution of the scaled limit form of the swing model. -/
   · rw [ContinuousLinearEquiv.coe_coe, map_add, map_smul, map_smul]
     simp only [realField, hsymm, limitCut, rCut,
       DuffingMathieu.cutField, DuffingMathieu.clampC_of_norm_le hw]
-
-@[tmio T, powerlib_foundation] private theorem vel_period {ν : ℝ} (hν : 0 < ν) (w : ℂ) (t : ℝ) :
-    vel ν w (t + 2 * Real.pi / ν) = vel ν w t := by
-  have he : Complex.exp (((ν * (t + 2 * Real.pi / ν) : ℝ) : ℂ) * I) =
-      Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
-    have h : ν * (t + 2 * Real.pi / ν) = ν * t + 2 * Real.pi := by field_simp
-    rw [h, show ((ν * t + 2 * Real.pi : ℝ) : ℂ) * I = ((ν * t : ℝ) : ℂ) * I +
-      2 * Real.pi * I by push_cast; ring, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
-  simp only [vel, he]
 
 /-- The swing solution carried by a periodic solution `x` of the cut-off real system that stays
 within `C ε ≤ 1` of `PhasePlane.complexIso w*`: `δ = pos ν (√ε w) t`, `δ̇ = vel ν (√ε w) t`, `w = PhasePlane.complexIso⁻¹ x`. -/
@@ -1034,17 +918,17 @@ within `C ε ≤ 1` of `PhasePlane.complexIso w*`: `δ = pos ν (√ε w) t`, `�
   have hsw := fun t => swing_of_scaled hp hν hε hb hd (w := fun t => PhasePlane.complexIso.symm (x t)) t (hw t)
   refine ⟨fun t => (hsw t).1, fun t => (hsw t).2, fun t => ?_, fun t => ?_⟩
   · rw [hper t]
-    exact ⟨pos_period hν _ t, vel_period hν _ t⟩
+    exact ⟨pos_add_period hν _ t, vel_add_period hν _ t⟩
   · have hs0 : 0 ≤ √ε := Real.sqrt_nonneg _
     have e : √ε * (wstar * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re =
         pos ν (((√ε : ℝ) : ℂ) * wstar) t := by rw [pos_ofReal_mul]; rfl
     rw [e]
-    refine (abs_pos_sub_le' ν _ _ t).trans ?_
+    refine (abs_pos_sub_le ν _ _ t).trans ?_
     rw [← mul_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0]
     have h1 : ‖PhasePlane.complexIso.symm (x t) - wstar‖ ≤ C * ε := by
       have : PhasePlane.complexIso.symm (x t) - wstar = PhasePlane.complexIso.symm (x t - PhasePlane.complexIso wstar) := by
         simp only [map_sub, LinearIsometryEquiv.symm_apply_apply]
-      rw [this, norm_complexIso_symm]
+      rw [this, PhasePlane.complexIso.symm.norm_map]
       exact hbd t
     calc √ε * ‖PhasePlane.complexIso.symm (x t) - wstar‖ ≤ √ε * (C * ε) := mul_le_mul_of_nonneg_left h1 hs0
       _ = C * ε * √ε := by ring
@@ -1074,21 +958,6 @@ swing model itself, not of an averaged equation (`scaled_orbit`, `swing_orbit_of
   exact ⟨_, _, h1, h2, h3, h4⟩
 
 /-! ## Stability of the subharmonic orbit in the swing model -/
-
-@[tmio M, powerlib_foundation] private theorem vdp_pos_vel {ν : ℝ} (hν : ν ≠ 0) (z : ℂ) (t : ℝ) :
-    vdp ν t (pos ν z t) (vel ν z t) = z := by
-  have hν' : (ν : ℂ) ≠ 0 := by exact_mod_cast hν
-  have h1 : (((pos ν z t : ℝ) : ℂ) - (((vel ν z t) / ν : ℝ) : ℂ) * I) =
-      z * Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
-    apply Complex.ext
-    · simp [pos]
-    · simp [vel]; field_simp
-  rw [vdp, h1, ← mul_assoc, mul_comm _ z, mul_assoc, ← Complex.exp_add, neg_add_cancel,
-    Complex.exp_zero, mul_one]
-
-@[tmio M, powerlib_foundation] private theorem vdp_sub (ν t x x' y y' : ℝ) :
-    vdp ν t (x - y) (x' - y') = vdp ν t x x' - vdp ν t y y' := by
-  simp only [vdp]; push_cast; ring
 
 /-- Solutions of a globally Lipschitz field exist from every initial time. -/
 @[tmio T, powerlib_foundation] private theorem exists_solution_from {E : Type*}
@@ -1235,7 +1104,7 @@ angle and speed at `τ` agree on `[τ, T₁]` (the field is globally Lipschitz).
       ‖((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x s) - ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ s)‖ := by
     intro s
     rw [← mul_sub, ← map_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le,
-      norm_complexIso_symm, mul_comm]
+      PhasePlane.complexIso.symm.norm_map, mul_comm]
   have hdevτ : vdp ν τ (δ τ - pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ τ)) τ)
       (δ' τ - vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ τ)) τ) =
       ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x τ) - ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x₂ τ) := by
@@ -1370,37 +1239,6 @@ the swing model whose phase-plane deviation `‖vdp ν τ (δ − δ_ε) (δ̇ �
 
 /-! ## Instability of the subharmonic orbit in the swing model -/
 
-/-- The first time a continuous function reaches a level. -/
-@[tmio T, powerlib_foundation] private theorem exists_first_hit {g : ℝ → ℝ} (hg : Continuous g)
-    {a t c : ℝ} (hat : a ≤ t) (ha : g a < c) (ht : c ≤ g t) :
-    ∃ s ∈ Icc a t, c ≤ g s ∧ ∀ u ∈ Icc a s, g u ≤ c := by
-  set S := Icc a t ∩ g ⁻¹' Ici c with hS
-  have hSc : IsClosed S := isClosed_Icc.inter (isClosed_Ici.preimage hg)
-  have hSne : S.Nonempty := ⟨t, ⟨hat, le_rfl⟩, ht⟩
-  have hSbdd : BddBelow S := ⟨a, fun u hu => hu.1.1⟩
-  have hsS : sInf S ∈ S := hSc.csInf_mem hSne hSbdd
-  have hbefore : ∀ u ∈ Ico a (sInf S), g u < c := by
-    intro u hu
-    by_contra h
-    push Not at h
-    exact absurd (csInf_le hSbdd ⟨⟨hu.1, hu.2.le.trans hsS.1.2⟩, h⟩) (not_le.mpr hu.2)
-  have has : a < sInf S := by
-    rcases eq_or_lt_of_le hsS.1.1 with h | h
-    · exfalso
-      have : c ≤ g (sInf S) := hsS.2
-      rw [← h] at this
-      linarith
-    · exact h
-  have hle : g (sInf S) ≤ c := by
-    have hcl : sInf S ∈ closure (Ico a (sInf S)) := by
-      rw [closure_Ico has.ne]; exact ⟨has.le, le_rfl⟩
-    exact (hg.continuousWithinAt (s := Ico a (sInf S))).closure_le hcl continuousWithinAt_const
-      fun u hu => (hbefore u hu).le
-  refine ⟨sInf S, hsS.1, hsS.2, fun u hu => ?_⟩
-  rcases eq_or_lt_of_le hu.2 with h | h
-  · rw [h]; exact hle
-  · exact (hbefore u ⟨hu.1, h⟩).le
-
 /-- **The subharmonic orbit of a locked state with an unstable averaged Jacobian is unstable in
 the swing model.** If the Jacobian `limitJac b d ν w*` of a nondegenerate locked state has a
 characteristic root `μ` with `Re μ > 0` (e.g. the saddle branch, negative determinant), there are
@@ -1479,7 +1317,7 @@ characteristic root `μ` with `Re μ > 0` (e.g. the saddle branch, negative dete
   have hgc : Continuous fun u => ‖x u - x₂ u‖ :=
     ((continuous_iff_continuousAt.mpr fun t => (hx t).continuousAt).sub
       (continuous_iff_continuousAt.mpr fun t => (hx₂ t).continuousAt)).norm
-  obtain ⟨s, hs, hsδ, hsle⟩ := exists_first_hit hgc ht₀
+  obtain ⟨s, hs, hsδ, hsle⟩ := Dynamics.exists_first_hit hgc ht₀
     (show ‖x 0 - x₂ 0‖ < δ₀ by
       have : η' ≤ δ₀ / 2 := min_le_right _ _
       linarith)
@@ -1507,7 +1345,7 @@ characteristic root `μ` with `Re μ > 0` (e.g. the saddle branch, negative dete
     intro u hu
     rw [vdp_sub, ← (huniq u hu).1, ← (huniq u hu).2, vdp_pos_vel hν.ne', vdp_pos_vel hν.ne',
       ← mul_sub, ← map_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le,
-      norm_complexIso_symm]
+      PhasePlane.complexIso.symm.norm_map]
   refine ⟨δ, δ', hδ, hδ', ?_, s, hs.1, ?_⟩
   · rw [hdev 0 ⟨le_rfl, hs.1⟩]
     exact mul_le_mul_of_nonneg_left (hx0.trans (min_le_left _ _)) hs0.le

@@ -22,7 +22,7 @@ Model boundary.
   state-dependent element `(P_f, δ) = ω_c P_δ`), `Bv = ∂f/∂V` and `A1` (the only modulable
   element, `ω_c(P_δδ z_δ + P_δV V̂)`) are stated in these derivatives. The linearization of a
   concrete map is `VoltageModulation.Model.partials` (constant EMF) or `qv_partials` (Q–V droop);
-  the nonlinear field is `VoltageModulationSmooth.sfield`.
+  the nonlinear field is `VoltageModulation.Core.sfield`.
 * Quasi-static network; network sidebands are in `VoltageModulationNetwork`.
 * Q–V droop: `E = E₀ − k_q(Q − Q*)` with the port reactive power `Q = (E² − E V cos δ)/X`, solved
   implicitly for `E(V)`, at no load `δ₀ = 0`. The dynamic Q–V loop, with the EMF as a state, is

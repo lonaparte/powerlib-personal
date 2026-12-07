@@ -473,18 +473,6 @@ section Boundary
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] private theorem exists_bound_smK' (z : X → ℂ) (Vh : ℝ) {ω : ℝ}
-    (hω : 0 < ω) : ∃ B, 0 ≤ B ∧ ∀ t, ‖smK z Vh ω t‖ ≤ B := by
-  obtain ⟨Bh, hBh⟩ := Periodic.exists_bound_of_periodic (ForcedOrbit.continuous_harm z ω)
-    (ForcedOrbit.harm_periodic z hω.ne') (by positivity : (0 : ℝ) < 2 * Real.pi / ω)
-  refine ⟨max (max Bh |Vh|) 0, le_max_right _ _, fun t => ?_⟩
-  rw [smK, Prod.norm_def, Real.norm_eq_abs]
-  refine max_le ((hBh t).trans ((le_max_left _ _).trans (le_max_left _ _))) ?_
-  rw [abs_mul]
-  exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)).trans
-    ((le_max_right _ _).trans (le_max_left _ _))
-
 set_option maxHeartbeats 8000000 in
 /-- **The forced orbit of a `C⁵` field on `Δ = 0`, level L1.** `F(x₀, w₀) = 0`, drive
 `w₀ + ε V̂ cos ωt`, state perturbation `ε A₀'`; real modal coordinates of `∂ₓF(q₀)` with the pair
@@ -544,7 +532,7 @@ variational equation inside the unit circle and `Δ₃ < 0` makes it Floquet uns
   obtain ⟨r3, L3, hr3, hL3, hJLb⟩ := smooth_jac_lip hF3 Vh ω A0'
   obtain ⟨r4, L4, hr4, hL4, hN3b⟩ := smooth_h3_bound hF4 hF0 Vh ω A0' z y₂
   obtain ⟨r5, L5, hr5, hL5, hJ3b⟩ := smooth_B3_bound hF Vh ω A0' z y₂
-  obtain ⟨Bk, hBk0, hBk⟩ := exists_bound_smK' z Vh hω
+  obtain ⟨Bk, hBk0, hBk⟩ := ForcedOrbitSecond.exists_bound_smK z Vh hω
   have hy₂c : Continuous y₂ := continuous_iff_continuousAt.2 fun t => (h₂d t).continuousAt
   obtain ⟨E0, hE0⟩ := Periodic.exists_bound_of_periodic hy₂c h₂yp hT
   set B2 := max E0 0 with hB2

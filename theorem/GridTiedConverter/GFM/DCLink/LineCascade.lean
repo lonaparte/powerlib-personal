@@ -71,7 +71,7 @@ Family and connection conclusions.
 * Instability: `LineCascade.mem_den_unstable` (a strict line-VSM Routh violation or `b > 0`);
   `LineCascade.mem_den_unstable_of_export`: with a constant-current source (`P_s = 0`, `C, V* > 0`)
   an exporting balanced point (`P(δ*) > 0`) is unstable whatever the AC part (the DC pole
-  `b = P(δ*)/(C V*²) > 0`; GFL `Cascade.mem_den_unstable_of_inverter`).
+  `b = P(δ*)/(C V*²) > 0`; GFL counterpart `GFL.DCLink.mem_den_unstable_of_inverter`).
 * Necessity, boundaries included: `LineCascade.closedRouth_of_mem_den_lyapunovStable` (within
   regular parameters, Lyapunov stable ⇒ balanced, no strict line-VSM Routh violation, `b ≤ 0`);
   `LineCascade.not_mem_den_locallyAsymptoticallyStable_of_Is_eq_zero` (a constant-power source,
@@ -417,7 +417,7 @@ the explicit cubic inequality of `Line.VSM.mem_den_locallyExponentiallyStable_if
     exact ⟨hb, (routh_iff_vsm m hN hM hD hb.1).mpr hs, hneg⟩
 
 /-- **An exporting constant-current source is unstable** (the GFM analogue of the GFL inverter
-mode, `GFL.DCLink.Cascade.mem_den_unstable_of_inverter`). With `P_s = 0`, `C, V* > 0` and regular
+mode, `GFL.DCLink.mem_den_unstable_of_inverter`). With `P_s = 0`, `C, V* > 0` and regular
 parameters, a balanced point exporting power, `P(δ*) > 0`, has the DC-node pole
 `b = P(δ*)/(C V*²) > 0`: unstable, whatever the line-VSM gains. -/
 @[tmio TM, powerlib_domain] theorem mem_den_unstable_of_export (m : Model) (h : m.Regular)

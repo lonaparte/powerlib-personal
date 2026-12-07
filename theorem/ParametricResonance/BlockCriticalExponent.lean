@@ -73,8 +73,8 @@ Results.
 * Near `−1`: `block_critical_multiplier`, `schur_estimate_one`, `block_second_multiplier`,
   `block_boundary_multipliers`, `quadratic_localization`, `block_critical_localization`.
 * Away from `−1`: `block_noncritical_multipliers`.
-* Frames and cores: `frame_boundary_multipliers`, `averagingN_multipliers`,
-  `averagingB_multipliers`.
+* Frames and cores: `mem_spectrum_of_det` (a real root of `det(νI − Φ)` is a multiplier),
+  `frame_boundary_multipliers`, `averagingN_multipliers`, `averagingB_multipliers`.
 
 Corrections.
 * The remaining multipliers are within `O(ε)` of the spectrum of `E` only in the pseudospectral
@@ -190,32 +190,6 @@ end Resolvent
 section Critical
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
-
-@[tmio T, powerlib_foundation] private theorem abs_det_le₂ (Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |Z.det| ≤ 2 * ‖Z‖ ^ 2 := by
-  rw [Matrix.det_fin_two]
-  have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
-    rw [abs_mul, sq]
-    exact mul_le_mul (LTI.abs_entry_le_norm Z i j) (LTI.abs_entry_le_norm Z k l)
-      (abs_nonneg _) (norm_nonneg _)
-  calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
-    _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
-
-@[tmio T, powerlib_foundation] private theorem abs_mixedDet_le₂
-    (M Z : Matrix (Fin 2) (Fin 2) ℝ) : |mixedDet M Z| ≤ 4 * (‖M‖ * ‖Z‖) := by
-  have e : mixedDet M Z = M 0 0 * Z 1 1 + M 1 1 * Z 0 0 - M 0 1 * Z 1 0 - M 1 0 * Z 0 1 := by
-    simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
-  have h : ∀ i j k l, |M i j * Z k l| ≤ ‖M‖ * ‖Z‖ := fun i j k l => by
-    rw [abs_mul]
-    exact mul_le_mul (LTI.abs_entry_le_norm M i j) (LTI.abs_entry_le_norm Z k l)
-      (abs_nonneg _) (norm_nonneg _)
-  rw [e]
-  have a1 := abs_le.mp (h 0 0 1 1)
-  have a2 := abs_le.mp (h 1 1 0 0)
-  have a3 := abs_le.mp (h 0 1 1 0)
-  have a4 := abs_le.mp (h 1 0 0 1)
-  rw [abs_le]
-  constructor <;> linarith [a1.1, a1.2, a2.1, a2.2, a3.1, a3.2, a4.1, a4.2]
 
 set_option maxHeartbeats 1000000 in
 /-- **The critical multiplier of a block monodromy on the first-order boundary.** Let
@@ -488,14 +462,14 @@ inverse of `μ I − S` bounded by `K`:
       rw [norm_smul, Real.norm_of_nonneg hε.le, mul_comm]
       exact mul_le_mul_of_nonneg_right hXn hε.le
     have h1 : |(ε • X).det| ≤ 2 * KX ^ 2 * ε := by
-      calc |(ε • X).det| ≤ 2 * ‖ε • X‖ ^ 2 := abs_det_le₂ _
+      calc |(ε • X).det| ≤ 2 * ‖ε • X‖ ^ 2 := Boundary.abs_det_fin_two_le _
         _ ≤ 2 * (KX * ε) ^ 2 := by gcongr
         _ = 2 * KX ^ 2 * ε * ε := by ring
         _ ≤ 2 * KX ^ 2 * ε * 1 := by gcongr
         _ = 2 * KX ^ 2 * ε := by ring
     have h2 : |mixedDet Z₀ (ε • X)| ≤
         4 * (|T| * ‖M‖ + |β| * ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖) * KX * ε := by
-      calc |mixedDet Z₀ (ε • X)| ≤ 4 * (‖Z₀‖ * ‖ε • X‖) := abs_mixedDet_le₂ _ _
+      calc |mixedDet Z₀ (ε • X)| ≤ 4 * (‖Z₀‖ * ‖ε • X‖) := Boundary.abs_mixedDet_le _ _
         _ ≤ 4 * ((|T| * ‖M‖ + |β| * ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖) * (KX * ε)) := by
             gcongr
         _ = _ := by ring
@@ -1080,115 +1054,6 @@ constants). -/
   rw [e2, le_div_iff₀ hθ1]
   linarith
 
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem mapC_add' {a b : Type*} (A B : Matrix a b ℝ) :
-    (A + B).map (algebraMap ℝ ℂ) = A.map (algebraMap ℝ ℂ) + B.map (algebraMap ℝ ℂ) :=
-  Matrix.map_add _ (map_add _) A B
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem mapC_sub' {a b : Type*} (A B : Matrix a b ℝ) :
-    (A - B).map (algebraMap ℝ ℂ) = A.map (algebraMap ℝ ℂ) - B.map (algebraMap ℝ ℂ) :=
-  Linear.complexify_sub A B
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem mapC_neg' {a b : Type*} (A : Matrix a b ℝ) :
-    (-A).map (algebraMap ℝ ℂ) = -A.map (algebraMap ℝ ℂ) :=
-  Linear.complexify_neg A
-
-omit [Fintype Y] in
-@[tmio T, powerlib_foundation] private theorem mapC_one' :
-    (1 : Matrix Y Y ℝ).map (algebraMap ℝ ℂ) = 1 :=
-  Matrix.map_one _ (map_zero _) (map_one _)
-
-/-- The coupling to second order for an eigenvector `(x, y)` with `|1 + μ| ≤ L₁ε` (copy of the
-private step of `BlockBoundary.block_boundary_stable`). -/
-@[tmio T, powerlib_foundation] private theorem coupling_two' {ε C KE CR CQ Ky L1 : ℝ}
-    (hε : 0 < ε) (hC : 0 ≤ C) (hKE : 0 ≤ KE) (hCQ : 0 ≤ CQ) (hL1 : 0 ≤ L1)
-    {Q₁ : Matrix (Fin 2) Y ℝ} {R₁ : Matrix Y (Fin 2) ℝ}
-    {E NE : Matrix Y Y ℝ} {Q : Matrix (Fin 2) Y ℝ} {R : Matrix Y (Fin 2) ℝ} {S : Matrix Y Y ℝ}
-    (hNE : IsUnit NE.det) (hNEb : ‖NE⁻¹‖ ≤ KE) (hNEneg : NE = -(1 + E))
-    (hQ : ‖Q - ε • Q₁‖ ≤ C * ε ^ 2) (hR : ‖R - ε • R₁‖ ≤ C * ε ^ 2) (hS : ‖S - E‖ ≤ C * ε)
-    (hRn : ‖R‖ ≤ CR * ε) (hQn : ‖Q‖ ≤ CQ * ε) {μ : ℂ} {vc : Fin 2 → ℂ} {vs : Y → ℂ}
-    (e2 : R.map (algebraMap ℝ ℂ) *ᵥ vc + S.map (algebraMap ℝ ℂ) *ᵥ vs = μ • vs)
-    (hvsb : ‖vs‖ ≤ Ky * ε * ‖vc‖) (hloc : ‖1 + μ‖ ≤ L1 * ε) :
-    ‖Q.map (algebraMap ℝ ℂ) *ᵥ vs - (ε ^ 2 • (Q₁ * NE⁻¹ * R₁)).map (algebraMap ℝ ℂ) *ᵥ vc‖ ≤
-      (C * KE * CR + ‖Q₁‖ * KE * C + CQ * KE * (L1 + C) * Ky) * ε ^ 3 * ‖vc‖ := by
-  obtain ⟨z, hz⟩ : ∃ w : Y → ℂ, w = (-1 - μ) • vs + (S - E).map (algebraMap ℝ ℂ) *ᵥ vs :=
-    ⟨_, rfl⟩
-  have hNEv : NE.map (algebraMap ℝ ℂ) *ᵥ vs = R.map (algebraMap ℝ ℂ) *ᵥ vc + z := by
-    have hR' : R.map (algebraMap ℝ ℂ) *ᵥ vc = μ • vs - S.map (algebraMap ℝ ℂ) *ᵥ vs := by
-      rw [← e2]; abel
-    rw [hNEneg, mapC_neg', mapC_add', mapC_one', Matrix.neg_mulVec, Matrix.add_mulVec,
-      Matrix.one_mulVec, hR', hz, mapC_sub', Matrix.sub_mulVec, sub_smul, neg_smul, one_smul]
-    abel
-  have hzb : ‖z‖ ≤ (L1 + C) * Ky * ε ^ 2 * ‖vc‖ := by
-    rw [hz]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, show -1 - μ = -(1 + μ) by ring, norm_neg]
-    have h1 : ‖(S - E).map (algebraMap ℝ ℂ) *ᵥ vs‖ ≤ C * ε * ‖vs‖ := by
-      refine (linfty_opNorm_mulVec _ _).trans ?_
-      rw [LTI.norm_map_algebraMap]
-      exact mul_le_mul_of_nonneg_right hS (norm_nonneg _)
-    calc ‖1 + μ‖ * ‖vs‖ + ‖(S - E).map (algebraMap ℝ ℂ) *ᵥ vs‖
-        ≤ L1 * ε * ‖vs‖ + C * ε * ‖vs‖ :=
-          add_le_add (mul_le_mul_of_nonneg_right hloc (norm_nonneg _)) h1
-      _ = (L1 + C) * ε * ‖vs‖ := by ring
-      _ ≤ (L1 + C) * ε * (Ky * ε * ‖vc‖) := mul_le_mul_of_nonneg_left hvsb (by positivity)
-      _ = (L1 + C) * Ky * ε ^ 2 * ‖vc‖ := by ring
-  have hvs_eq : vs = NE⁻¹.map (algebraMap ℝ ℂ) *ᵥ (R.map (algebraMap ℝ ℂ) *ᵥ vc + z) := by
-    rw [← hNEv, Matrix.mulVec_mulVec, ← Matrix.map_mul, Matrix.nonsing_inv_mul _ hNE,
-      mapC_one', Matrix.one_mulVec]
-  have e : Q.map (algebraMap ℝ ℂ) *ᵥ vs - (ε ^ 2 • (Q₁ * NE⁻¹ * R₁)).map (algebraMap ℝ ℂ) *ᵥ vc =
-      (Q * NE⁻¹ * R - ε ^ 2 • (Q₁ * NE⁻¹ * R₁)).map (algebraMap ℝ ℂ) *ᵥ vc +
-        (Q * NE⁻¹).map (algebraMap ℝ ℂ) *ᵥ z := by
-    have h1 : Q.map (algebraMap ℝ ℂ) *ᵥ vs = (Q * NE⁻¹ * R).map (algebraMap ℝ ℂ) *ᵥ vc +
-        (Q * NE⁻¹).map (algebraMap ℝ ℂ) *ᵥ z := by
-      conv_lhs => rw [hvs_eq]
-      simp only [Matrix.map_mul, Matrix.mulVec_add, Matrix.mulVec_mulVec, Matrix.mul_assoc]
-    rw [h1, mapC_sub', Matrix.sub_mulVec]
-    abel
-  rw [e]
-  have hD : ‖Q * NE⁻¹ * R - ε ^ 2 • (Q₁ * NE⁻¹ * R₁)‖ ≤
-      (C * KE * CR + ‖Q₁‖ * KE * C) * ε ^ 3 := by
-    have e2' : Q * NE⁻¹ * R - ε ^ 2 • (Q₁ * NE⁻¹ * R₁) =
-        (Q - ε • Q₁) * NE⁻¹ * R + (ε • Q₁) * NE⁻¹ * (R - ε • R₁) := by
-      simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-        ← sq]
-      abel
-    rw [e2']
-    have h1 : ‖(Q - ε • Q₁) * NE⁻¹ * R‖ ≤ C * ε ^ 2 * KE * (CR * ε) :=
-      (linfty_opNorm_mul _ _).trans (mul_le_mul ((linfty_opNorm_mul _ _).trans
-        (mul_le_mul hQ hNEb (norm_nonneg _) (by positivity))) hRn (norm_nonneg _)
-        (by positivity))
-    have h2 : ‖(ε • Q₁) * NE⁻¹ * (R - ε • R₁)‖ ≤ ε * ‖Q₁‖ * KE * (C * ε ^ 2) := by
-      refine (linfty_opNorm_mul _ _).trans (mul_le_mul ((linfty_opNorm_mul _ _).trans
-        (mul_le_mul ?_ hNEb (norm_nonneg _) (by positivity))) hR (norm_nonneg _)
-        (by positivity))
-      rw [norm_smul, Real.norm_of_nonneg hε.le]
-    calc _ ≤ ‖(Q - ε • Q₁) * NE⁻¹ * R‖ + ‖(ε • Q₁) * NE⁻¹ * (R - ε • R₁)‖ := norm_add_le _ _
-      _ ≤ C * ε ^ 2 * KE * (CR * ε) + ε * ‖Q₁‖ * KE * (C * ε ^ 2) := add_le_add h1 h2
-      _ = _ := by ring
-  have h1 : ‖(Q * NE⁻¹ * R - ε ^ 2 • (Q₁ * NE⁻¹ * R₁)).map (algebraMap ℝ ℂ) *ᵥ vc‖ ≤
-      (C * KE * CR + ‖Q₁‖ * KE * C) * ε ^ 3 * ‖vc‖ := by
-    refine (linfty_opNorm_mulVec _ _).trans ?_
-    rw [LTI.norm_map_algebraMap]
-    exact mul_le_mul_of_nonneg_right hD (norm_nonneg _)
-  have h2 : ‖(Q * NE⁻¹).map (algebraMap ℝ ℂ) *ᵥ z‖ ≤
-      CQ * ε * KE * ((L1 + C) * Ky * ε ^ 2 * ‖vc‖) := by
-    refine (linfty_opNorm_mulVec _ _).trans ?_
-    rw [LTI.norm_map_algebraMap]
-    exact mul_le_mul ((linfty_opNorm_mul _ _).trans (mul_le_mul hQn hNEb (norm_nonneg _)
-      (by positivity))) hzb (norm_nonneg _) (by positivity)
-  refine (norm_add_le _ _).trans ?_
-  have e3 : CQ * ε * KE * ((L1 + C) * Ky * ε ^ 2 * ‖vc‖) =
-      CQ * KE * (L1 + C) * Ky * ε ^ 3 * ‖vc‖ := by ring
-  rw [e3] at h2
-  have e4 : (C * KE * CR + ‖Q₁‖ * KE * C + CQ * KE * (L1 + C) * Ky) * ε ^ 3 * ‖vc‖ =
-      (C * KE * CR + ‖Q₁‖ * KE * C) * ε ^ 3 * ‖vc‖ + CQ * KE * (L1 + C) * Ky * ε ^ 3 * ‖vc‖ := by
-    ring
-  rw [e4]
-  exact add_le_add h1 h2
-
 /-- A `2 × 2` complex pseudo-eigenvector bounds the determinant:
 `‖Z x‖ ≤ δ‖x‖`, `x ≠ 0`, `|Z i j| ≤ z` give `|det Z| ≤ 2 z δ`. -/
 @[tmio T, powerlib_foundation] private theorem det_le_of_pseudo {Z : Matrix (Fin 2) (Fin 2) ℂ}
@@ -1251,12 +1116,15 @@ omit [DecidableEq Y] in
       P.map (algebraMap ℝ ℂ) *ᵥ vc + vc +
         ((ε * T) • M + ε ^ 2 • N).map (algebraMap ℝ ℂ) *ᵥ vc := by
     rw [show P + 1 + (ε * T) • M + ε ^ 2 • N = P + 1 + ((ε * T) • M + ε ^ 2 • N) by abel,
-      mapC_add', mapC_add', mapC_one', Matrix.add_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
+      Matrix.map_add (algebraMap ℝ ℂ) (map_add _), Matrix.map_add (algebraMap ℝ ℂ) (map_add _),
+      Matrix.map_one (algebraMap ℝ ℂ) (map_zero _) (map_one _), Matrix.add_mulVec,
+      Matrix.add_mulVec, Matrix.one_mulVec]
   have key : ((1 + μ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) +
       ((ε * T) • M + ε ^ 2 • (N - X₀)).map (algebraMap ℝ ℂ)) *ᵥ vc =
       (P + 1 + (ε * T) • M + ε ^ 2 • N).map (algebraMap ℝ ℂ) *ᵥ vc +
         (Q.map (algebraMap ℝ ℂ) *ᵥ vs - (ε ^ 2 • X₀).map (algebraMap ℝ ℂ) *ᵥ vc) := by
-    rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, hB, mapC_sub',
+    rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, hB,
+      Matrix.map_sub (algebraMap ℝ ℂ) (map_sub _),
       Matrix.sub_mulVec, hrP, hP1, add_smul, one_smul]
     abel
   rw [key]
@@ -1411,7 +1279,9 @@ no multiplier outside the two clusters, and away from `−1` only pseudo-eigenva
   -- `|1 + μ| ≤ L₁ ε`
   have hloc : ‖1 + μ‖ ≤ L1 * ε := by
     have key : (1 + μ) • x = (P + 1).map f *ᵥ x + Q.map f *ᵥ y := by
-      rw [mapC_add', mapC_one', Matrix.add_mulVec, Matrix.one_mulVec, add_smul, one_smul, ← e1]
+      rw [Matrix.map_add (algebraMap ℝ ℂ) (map_add _),
+        Matrix.map_one (algebraMap ℝ ℂ) (map_zero _) (map_one _), Matrix.add_mulVec,
+        Matrix.one_mulVec, add_smul, one_smul, ← e1]
       abel
     have h1 : ‖(P + 1).map f *ᵥ x‖ ≤ CP * ε * ‖x‖ := by
       refine (linfty_opNorm_mulVec _ _).trans ?_
@@ -1433,7 +1303,8 @@ no multiplier outside the two clusters, and away from `−1` only pseudo-eigenva
       rw [e]; linarith
     exact le_of_mul_le_mul_right h hxpos
   -- the coupling and the pseudo-eigenvector
-  have hcoup := coupling_two' hε hC hKE hCQ0 hL10 hNE hNEb hNEneg hQ hR hS hRn hQn e2 hyb hloc
+  have hcoup := BlockBoundary.norm_coupling_sub_le hε hC hKE hCQ0 hL10 hNE hNEb hNEneg hQ hR hS hRn
+      hQn e2 hyb hloc
   rw [← hKw] at hcoup
   have hpseudo := crit_pseudo' (T := T) (M := M) (N := N) hP e1 hcoup
   rw [← hNeff] at hpseudo
@@ -1508,13 +1379,13 @@ open Transform (rot)
 open BlockAveraging (fullN Fzc expS Psi shiftRe shiftIm)
 open BlockBoundary (effSecond)
 
-@[tmio T, powerlib_foundation] private theorem mem_spectrum_of_det
-    {Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {ν : ℝ}
-    (h : (ν • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - Φ).det = 0) :
+/-- A real root `ν` of `det(νI − Φ)` is an eigenvalue of the complexified matrix. -/
+@[tmio T, powerlib_foundation] theorem mem_spectrum_of_det {W : Type*} [Fintype W]
+    [DecidableEq W] {Φ : Matrix W W ℝ} {ν : ℝ} (h : (ν • (1 : Matrix W W ℝ) - Φ).det = 0) :
     (ν : ℂ) ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)) := by
   rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det]
-  have hmap : (ν : ℂ) • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) - Φ.map (algebraMap ℝ ℂ) =
-      (ν • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) - Φ).map (algebraMap ℝ ℂ) := by
+  have hmap : (ν : ℂ) • (1 : Matrix W W ℂ) - Φ.map (algebraMap ℝ ℂ) =
+      (ν • (1 : Matrix W W ℝ) - Φ).map (algebraMap ℝ ℂ) := by
     ext i j
     simp [Matrix.one_apply]
     split_ifs <;> simp
@@ -1594,22 +1465,6 @@ there are `r > 0` and `K` such that for all small `ε > 0`:
     exact ⟨y, hy, hyb.trans (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right hK3 hε0.le) (norm_nonneg _))⟩
 
-@[tmio T, powerlib_foundation] private theorem psi_period' {ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) :
-    Psi ω As (2 * Real.pi / ω) = fromBlocks (-1) 0 0 (expS As (2 * Real.pi / ω)) := by
-  have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
-  rw [BlockAveraging.Psi, h]
-  congr 1
-  simp [Transform.rot_eq_cos_add_sin_J]
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem psi_mul_blocks' (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-1) 0 0 E * Φ = fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁)
-      (E * Φ.toBlocks₂₂) := by
-  rw [← fromBlocks_toBlocks Φ, fromBlocks_multiply]
-  simp
-
 /-- **The Floquet multipliers of the `n`-state 2:1 core on its boundary.** For
 `BlockAveraging.fullN s d ω A_s A₁ ε` on the first-order boundary `s² + d² = |g/2|²`, `s > 0`,
 `ρ(e^{TA_s}) < 1`, with `M = slowFlowMatrix s d (g/2)`, `E = e^{TA_s}` and
@@ -1658,7 +1513,8 @@ Floquet exponent is `ln|μ_c|/T = −(mixedDet(M, N_eff)/(2sT)) ε² + O(ε³)`;
       rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A 0 0 ε
           continuous_const]
       simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [psi_period' hω, psi_mul_blocks', Periodic.monodromy, zero_add]) hdet htr
+      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
+          Periodic.monodromy, zero_add]) hdet htr
   refine ⟨r, K, hr, hK, ?_⟩
   rw [hF11, trace_slowFlowMatrix] at h
   have e1 : ∀ m ε : ℝ, -1 - m / (-2 * s) * ε ^ 2 = -1 + m / (2 * s) * ε ^ 2 := fun m ε => by
@@ -1719,7 +1575,8 @@ other multiplier near `−1`, the rest `Kε`-pseudo-eigenvalues of `e^{TA_s}`. -
       rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
           continuous_const]
       simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [psi_period' hω, psi_mul_blocks', Periodic.monodromy, zero_add]) hdet htr
+      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
+          Periodic.monodromy, zero_add]) hdet htr
   refine ⟨r, K, hr, hK, ?_⟩
   rw [hF11, trace_slowFlowMatrix] at h
   have hs0 : s - shiftRe B ≠ 0 := hs.ne'

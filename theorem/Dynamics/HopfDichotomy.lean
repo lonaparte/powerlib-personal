@@ -44,7 +44,8 @@ Results.
 * Flows: `LyapunovPerron.norm_expFlow_le_of_hurwitz` (a map whose complexified matrix is Hurwitz
   has `‖e^{tB}‖ ≤ K e^{−at}`, `a > 0`, from `Linear.globallyExponentiallyStable_of_isHurwitz`),
   `LyapunovPerron.expFlow_mul_eq_of_mul_eq` (`AB = BA`, `BS = AS` give `e^{tA}S = e^{tB}S`).
-* Linear algebra: `NormalForm.LyapunovCoefficient.cmat_sub`, `eq_smul_of_charpoly` (a simple
+* Linear algebra: `NormalForm.LyapunovCoefficient.cmat_sub`, `X_sq_add_C_sq_eq_mul`
+  (`X² + ω² = (X − iω)(X + iω)`), `eq_smul_of_charpoly` (a simple
   root of the characteristic polynomial has a one-dimensional eigenspace),
   `isUnit_det_of_charpoly` (`A`, `2iω − A` invertible).
 * The critical chart: `IsCritical.q_ne_zero`, `IsCritical.cmat_critP_mulVec` (`P q = q`),
@@ -178,7 +179,8 @@ variable {n : ℕ}
   refine ⟨b / a, ?_⟩
   rw [← ha', ← hb', smul_smul, div_mul_cancel₀ b ha0]
 
-@[tmio T, powerlib_foundation] private theorem sq_add_sq_eq (ω : ℝ) :
+/-- `X² + ω² = (X − iω)(X + iω)` over `ℂ`. -/
+@[tmio T, powerlib_foundation] theorem X_sq_add_C_sq_eq_mul (ω : ℝ) :
     (X ^ 2 + C ((ω : ℂ) ^ 2) : ℂ[X]) = (X - C ((ω : ℂ) * I)) * (X + C ((ω : ℂ) * I)) := by
   have h : ((ω : ℂ) * I) ^ 2 = -((ω : ℂ) ^ 2) := by rw [mul_pow, I_sq]; ring
   rw [show (X - C ((ω : ℂ) * I)) * (X + C ((ω : ℂ) * I)) = X ^ 2 - C ((ω : ℂ) * I) ^ 2 by ring,
@@ -260,7 +262,7 @@ every eigenvector of `iω` is a multiple of `q`. -/
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) {v : Fin n → ℂ}
     (hv : cmat A *ᵥ v = ((ω : ℂ) * I) • v) : ∃ c : ℂ, v = c • q := by
   refine eq_smul_of_charpoly (r := (X + C ((ω : ℂ) * I)) * r) ?_ ?_ hc.right hc.q_ne_zero hv
-  · rw [hchar, sq_add_sq_eq, mul_assoc]
+  · rw [hchar, X_sq_add_C_sq_eq_mul, mul_assoc]
   · rw [eval_mul, eval_add, eval_X, eval_C]
     refine mul_ne_zero ?_ (eval_ne_zero_of_re hr (by simp))
     have hω : (ω : ℂ) ≠ 0 := by exact_mod_cast hc.freq_pos.ne'
@@ -326,7 +328,7 @@ matrix of `B = A(1 − P) − P` (`P` the projection of the critical chart) has 
     rw [hchar, eval_mul] at hdet
     rcases mul_eq_zero.mp hdet with h2 | h2
     · exfalso
-      rw [sq_add_sq_eq, eval_mul, eval_sub, eval_add, eval_X, eval_C] at h2
+      rw [X_sq_add_C_sq_eq_mul, eval_mul, eval_sub, eval_add, eval_X, eval_C] at h2
       have hwq : ∀ u : Fin n → ℂ, u ≠ 0 → Pc *ᵥ u = 0 → Ac *ᵥ u = ((ω : ℂ) * I) • u →
           False := by
         intro u hu0 hPu hAu
@@ -339,8 +341,8 @@ matrix of `B = A(1 − P) − P` (`P` the projection of the critical chart) has 
         exact hwq w hw0 hPw hw
       · have hμ : μ = -((ω : ℂ) * I) := by linear_combination h
         refine hwq (star w) (by simpa using hw0) ?_ ?_
-        · rw [← cmat_mulVec_star, hPw, star_zero]
-        · rw [← cmat_mulVec_star, hw, hμ, star_smul]
+        · rw [← star_cmat_mulVec, hPw, star_zero]
+        · rw [← star_cmat_mulVec, hw, hμ, star_smul]
           congr 1
           simp
     · exact hr μ h2
@@ -401,7 +403,7 @@ one-dimensional eigenspace and multiplies the left eigenvector by `g(iω) ≠ 0`
   set Ac := cmat A with hAc
   set μ : ℂ := (ω : ℂ) * I with hμ
   set g : ℂ[X] := (X + C μ) * r with hgdef
-  have hfac : Ac.charpoly = (X - C μ) * g := by rw [hchar, sq_add_sq_eq, mul_assoc]
+  have hfac : Ac.charpoly = (X - C μ) * g := by rw [hchar, X_sq_add_C_sq_eq_mul, mul_assoc]
   have hg : g.eval μ ≠ 0 := by
     rw [hgdef, eval_mul, eval_add, eval_X, eval_C]
     refine mul_ne_zero ?_ fun h => by linarith [hr μ h, show μ.re = 0 by simp [hμ]]
@@ -445,7 +447,7 @@ one-dimensional eigenspace and multiplies the left eigenvector by `g(iω) ≠ 0`
     exact (mul_eq_zero.mp h.symm).resolve_left hg
   set s := u ⬝ᵥ q with hs
   refine ⟨q, (starRingEnd ℂ s)⁻¹ • star u, hω, hq, ?_, ?_⟩
-  · rw [Matrix.mulVec_smul, ← star_cmatT_mulVec, Matrix.mulVec_transpose, hu, star_smul,
+  · rw [Matrix.mulVec_smul, ← star_cmat_transpose_mulVec, Matrix.mulVec_transpose, hu, star_smul,
       smul_comm]
     congr 1
     simp [hμ]
@@ -469,7 +471,7 @@ Hurwitz, the eigenvalues `±iω` are simple, every critical pair is a rescaling 
     have hn := h.normalized
     simp at hn
   refine eq_smul_of_charpoly (r := (X - C ((ω : ℂ) * I)) * r) ?_ ?_ h.left hp0 hv
-  · rw [Matrix.charpoly_transpose, hchar, sq_add_sq_eq, map_neg, sub_neg_eq_add]
+  · rw [Matrix.charpoly_transpose, hchar, X_sq_add_C_sq_eq_mul, map_neg, sub_neg_eq_add]
     ring
   · rw [eval_mul, eval_sub, eval_X, eval_C]
     refine mul_ne_zero ?_ (eval_ne_zero_of_re hr (by simp))

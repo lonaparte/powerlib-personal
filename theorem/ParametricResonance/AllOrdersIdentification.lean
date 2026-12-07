@@ -267,23 +267,6 @@ end Polynomial
 
 section Core
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem diag_mul_blocks'' (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-1) 0 0 E * Φ = fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁)
-      (E * Φ.toBlocks₂₂) := by
-  rw [← fromBlocks_toBlocks Φ, fromBlocks_multiply]
-  simp
-
-@[tmio T, powerlib_foundation] private theorem frame_eq_monodromy' (s d : ℝ) {ω : ℝ}
-    (hω : 0 < ω) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) :
-    fromBlocks (-1) 0 0 (BlockAveraging.expS As (2 * Real.pi / ω)) *
-        Periodic.monodromy (fun t => ε • BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B t)
-          (2 * Real.pi / ω) 0 =
-      Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0 := by
-  rw [diag_mul_blocks'', BlockThirdOrder.monodromy_fullB_frame s d hω As A B ε]
-
 set_option maxHeartbeats 1000000 in
 /-- **The frame (Picard) and the harmonic coefficients agree at every order.** For
 `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`), the standard
@@ -319,7 +302,8 @@ coefficients of the frame family (`BlockAllOrders.frameCoeff`) and those of the 
       BlockAllOrders.frameCoeff F T E := funext hmtc
   have hmono : ∀ ε, fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • F t) T 0 =
       Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B' 0 ε) T 0 := fun ε => by
-    rw [frame_eq_monodromy' s d hω As A B ε, BlockThirdOrderClosedForm.fullB_sd]
+    rw [FourthOrderIdentification.frame_eq_monodromy s d hω As A B ε,
+      BlockThirdOrderClosedForm.fullB_sd]
   have hHa : ∀ i j, AnalyticAt ℝ (fun ε => hS N T (gS D N ε) ε i j) 0 :=
     analytic_poly (analytic_gS D N) N _ _
   obtain ⟨C, -, hsub⟩ := subXS_monodromy As A B' hω hρ N
@@ -569,7 +553,7 @@ eigenvalue `μ_c = −1 − (T harmK D k/(2 Re a₁)) ε^{k+1} + O(ε^{k+2})` (e
     ε hεC hεm hε0
   have hε0' : (0 : ℝ) < ε := hε0
   refine ⟨-1 - ε * κ ε, ?_, ?_⟩
-  · rw [← frame_eq_monodromy' s d hω As A B ε]
+  · rw [← FourthOrderIdentification.frame_eq_monodromy s d hω As A B ε]
     exact det_eq_zero_of_mem_spectrum'' hεm
   · rw [zero_add, hpart ε, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs, abs_pow,
       abs_abs, abs_of_pos hε0'] at hεC
@@ -644,18 +628,6 @@ multiplier exactly `−1`, `x(nT) = (−1)ⁿ x(0)`, `x(0) = v ≠ 0`, and no mu
       (Nat.lt_succ_self k)
   exact BlockAllOrders.core_flat hω As A B hs hbd hρ hflat
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem mem_spectrum_of_det_eq_zero {n : Type*} [Fintype n]
-    [DecidableEq n] {M : Matrix n n ℝ} {μ : ℝ} (h : (μ • (1 : Matrix n n ℝ) - M).det = 0) :
-    (μ : ℂ) ∈ spectrum ℂ (M.map (algebraMap ℝ ℂ)) := by
-  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_map, Polynomial.IsRoot,
-    Polynomial.eval_map]
-  have h3 : M.charpoly.eval μ = 0 := by
-    rwa [Matrix.eval_charpoly, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal]
-  have h4 : Polynomial.eval₂ (algebraMap ℝ ℂ) (algebraMap ℝ ℂ μ) M.charpoly = 0 := by
-    rw [Polynomial.eval₂_at_apply, h3, map_zero]
-  simpa using h4
-
 set_option maxHeartbeats 1000000 in
 /-- **The verdict at every order in physical coordinates.** Let
 `Q A₀c P = diag(complexSymm(0, ω/2), A_s)` (`P Q = Q P = 1`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`) and
@@ -726,7 +698,7 @@ multiplier `μ_c = −1 − (T harmK D k/(2 Re a₁)) ε^{k+1} + O(ε^{k+2})`
           continuous_const) hPQ hQP hT]
   rw [hm]
   exact det_eq_zero_of_mem_spectrum''
-    ((Set.ext_iff.1 (BlockAveraging.spectrum_conj hPQ hQP _) _).2 (mem_spectrum_of_det_eq_zero
+    ((Set.ext_iff.1 (BlockAveraging.spectrum_conj hPQ hQP _) _).2 (BlockCritical.mem_spectrum_of_det
         hdet))
 
 end Core

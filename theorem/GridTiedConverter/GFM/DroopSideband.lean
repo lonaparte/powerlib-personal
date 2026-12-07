@@ -42,9 +42,10 @@ Results.
   `(A₁)_{p_m p_f} = ω_m m_p κ_d (z_δ − 1)` (`modMatrix`).
 * The characteristic polynomial `D(s) = s(s + ω₁)(s + ω_m) + m_p ω₁ ω_m (K − K_d s)`
   (`DroopCore.charPoly`): the lag `K_d` enters as `d₁ ↦ d₁ − d₀ τ`, `τ = K_d/K`
-  (`ThirdOrderCore.lagged_roots_re_neg_iff`); the eigentriple (`DroopCore.right_eig`,
-  `left_eig`, `left_right`) and the stiffness weight `w_{p_m δ} = −m_p ω₁ ω_m K/D'(λ)`
-  (`DroopCore.weight_eq`) are those of the core with the shortcut coefficient `K_d`.
+  (`ParametricResonance.ThirdOrder.lagged_roots_re_neg_iff`); the eigentriple
+  (`DroopCore.right_eig`, `left_eig`, `left_right`) and the stiffness weight
+  `w_{p_m δ} = −m_p ω₁ ω_m K/D'(λ)` (`DroopCore.weight_eq`) are those of the core with the shortcut
+  coefficient `K_d`.
 * `forced_eq` — the forced response `z_δ = m_p ω₁ ω_m (K + jω(P₀/ω_b − K_d))/D(jω)`
   (`DroopCore.forced` with the rate coefficient `K_d − P₀/ω_b`); `contribution_eq_zero`.
 * `pump_eq` — exactly `g = ρ_eff · w_{p_m δ}` with

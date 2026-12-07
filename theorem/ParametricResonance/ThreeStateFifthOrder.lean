@@ -71,15 +71,8 @@ open ThreeStateThirdOrder (mulVec3 res_one srA srB rho_one)
 
 /-! ## The harmonic recursion for one real stable mode in closed form -/
 
-/-- The critical resolvent unit `(jν)⁻¹`. -/
-private def cu (ν : ℝ) : ℂ := (I * (ν : ℂ))⁻¹
-
 /-- A vector of `ℂ^{Fin 2 ⊕ Fin 1}` by its components `(p, q, y)`. -/
 private def v3 (p q y : ℂ) : Fin 2 ⊕ Fin 1 → ℂ := Sum.elim ![p, q] ![y]
-
-@[tmio T, powerlib_foundation] private theorem star_cu (ν : ℝ) : star (cu ν) = -cu ν := by
-  simp only [cu, star_inv₀, star_mul', Complex.star_def, Complex.conj_I, Complex.conj_ofReal]
-  rw [neg_mul, inv_neg]
 
 @[tmio T, powerlib_foundation] private theorem star_ofReal' (x : ℝ) : star (x : ℂ) = x :=
     Complex.conj_ofReal x
@@ -112,7 +105,7 @@ private def v3 (p q y : ℂ) : Fin 2 ⊕ Fin 1 → ℂ := Sum.elim ![p, q] ![y]
 @[tmio T, powerlib_foundation] private theorem solve_eq (D : HData (Fin 1)) {l : ℝ} (hAs : D.As =
     !![l]) (hν : D.ν ≠ 0) {m : ℤ}
     (hm : m ≠ 0) (v : Fin 2 ⊕ Fin 1 → ℂ) :
-    D.solve m v = v3 (v ip * ((m : ℂ) - 1)⁻¹ * cu D.ν) (v iq * ((m : ℂ) + 1)⁻¹ * cu D.ν)
+    D.solve m v = v3 (v ip * ((m : ℂ) - 1)⁻¹ * ci D.ν) (v iq * ((m : ℂ) + 1)⁻¹ * ci D.ν)
       (v iy * rs D.ν l m) := by
   have hz : I * (m : ℂ) * (D.ν : ℂ) - l ≠ 0 := by
     intro h; have := congrArg Complex.im h; simp at this
@@ -120,7 +113,7 @@ private def v3 (p q y : ℂ) : Fin 2 ⊕ Fin 1 → ℂ := Sum.elim ![p, q] ![y]
     · exact hm h1
     · exact hν h1
   funext i; rcases i with k | k
-  · fin_cases k <;> simp [v3, HData.solve, cu, div_eq_mul_inv] <;> ring
+  · fin_cases k <;> simp [v3, HData.solve, ci, div_eq_mul_inv] <;> ring
   · fin_cases k
     simp [v3, HData.solve, res_one D hAs hz, rs, dotProduct, mul_comm]
 
@@ -149,11 +142,11 @@ private def v3 (p q y : ℂ) : Fin 2 ⊕ Fin 1 → ℂ := Sum.elim ![p, q] ![y]
 
 /-! ## Real and imaginary parts -/
 
-@[tmio T, powerlib_foundation] private theorem cu_re (ν : ℝ) : (cu ν).re = 0 := by
-  simp [cu, Complex.inv_re, Complex.normSq_apply]
+@[tmio T, powerlib_foundation] private theorem cu_re (ν : ℝ) : (ci ν).re = 0 := by
+  simp [ci, Complex.inv_re, Complex.normSq_apply]
 
-@[tmio T, powerlib_foundation] private theorem cu_im (ν : ℝ) : (cu ν).im = -ν⁻¹ := by
-  simp [cu, Complex.inv_im, Complex.normSq_apply]
+@[tmio T, powerlib_foundation] private theorem cu_im (ν : ℝ) : (ci ν).im = -ν⁻¹ := by
+  simp [ci, Complex.inv_im, Complex.normSq_apply]
 
 @[tmio T, powerlib_foundation] private theorem rs_re' (ν l : ℝ) (m : ℤ) : (rs ν l m).re = -l * (l ^
     2 + (m : ℝ) ^ 2 * ν ^ 2)⁻¹ := by
@@ -301,7 +294,7 @@ local macro "sr_simp" " [" ls:simpLemma,* "]" : tactic =>
     v3_p, v3_q, v3_y, cj_v3, aS_zero, bS_zero, zero_mul, zero_sub, sub_zero, Int.reduceNeg,
     Int.reduceSub, Int.reduceAdd, Nat.reduceSub, Nat.reduceAdd, Int.cast_neg, Int.cast_ofNat,
     Int.cast_one, star_add, star_sub, star_neg, star_mul', star_pow, star_zero, star_one, star_div₀,
-    star_ofNat, star_ofReal', star_I', star_cu, star_rs, neg_neg, sr_ν, $ls,*])
+    star_ofNat, star_ofReal', star_I', star_ci, star_rs, neg_neg, sr_ν, $ls,*])
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
@@ -627,7 +620,7 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c1_m1 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 (-1) = v3
-      (-((1 : ℂ) / 8) * cu ν * I * (a : ℂ))
+      (-((1 : ℂ) / 8) * ci ν * I * (a : ℂ))
       (0)
       (((1 : ℂ) / 2) * rs ν l (-1) * (a : ℂ) * (ρ : ℂ)) := by
   rw [cS_succ _ 0, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
@@ -659,7 +652,7 @@ set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c1_p1 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 (1) = v3
       (0)
-      (((1 : ℂ) / 2) * cu ν * (s : ℂ))
+      (((1 : ℂ) / 2) * ci ν * (s : ℂ))
       ((2 : ℂ) * I * rs ν l (1) * (ρ : ℂ) * (s : ℂ)) := by
   rw [cS_succ _ 0, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -689,8 +682,8 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c1_p3 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 (3) = v3
-      (((1 : ℂ) / 8) * cu ν * I * (a : ℂ))
-      (-((1 : ℂ) / 16) * cu ν * I * (a : ℂ))
+      (((1 : ℂ) / 8) * ci ν * I * (a : ℂ))
+      (-((1 : ℂ) / 16) * ci ν * I * (a : ℂ))
       (((1 : ℂ) / 2) * rs ν l (3) * (a : ℂ) * (ρ : ℂ)) := by
   rw [cS_succ _ 0, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -720,7 +713,7 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_a2 (hν : ν ≠ 0) :
     aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 =
-      ((1 : ℂ) / 2) * cu ν * (s : ℂ) ^ 2 + ((1 : ℂ) / 64) * cu ν * (a : ℂ) ^ 2 - rs ν l (1)
+      ((1 : ℂ) / 2) * ci ν * (s : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * (a : ℂ) ^ 2 - rs ν l (1)
       * (b : ℂ) * (ρ : ℂ) * (s : ℂ) := by
   rw [aS_succ' _ 1]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
@@ -730,13 +723,13 @@ set_option maxRecDepth 20000 in
       sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
       sr_a1, sr_b1]
   linear_combination
-    (-((1 : ℂ) / 64) * cu ν * (a : ℂ) ^ 2 + rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ)) * Complex.I_sq
+    (-((1 : ℂ) / 64) * ci ν * (a : ℂ) ^ 2 + rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ)) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_b2 (hν : ν ≠ 0) :
     bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 =
-      -((1 : ℂ) / 4) * cu ν * I * (a : ℂ) * (s : ℂ) - ((1 : ℂ) / 4) * I * rs ν l (-1) * (a :
+      -((1 : ℂ) / 4) * ci ν * I * (a : ℂ) * (s : ℂ) - ((1 : ℂ) / 4) * I * rs ν l (-1) * (a :
       ℂ) * (b : ℂ) * (ρ : ℂ) := by
   rw [bS_succ' _ 1]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
@@ -786,9 +779,9 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c2_m3 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (-3) = v3
-      (-((3 : ℂ) / 256) * cu ν ^ 2 * (a : ℂ) ^ 2)
-      (((1 : ℂ) / 32) * cu ν ^ 2 * (a : ℂ) ^ 2)
-      (((1 : ℂ) / 8) * I * (ρ : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν *
+      (-((3 : ℂ) / 256) * ci ν ^ 2 * (a : ℂ) ^ 2)
+      (((1 : ℂ) / 32) * ci ν ^ 2 * (a : ℂ) ^ 2)
+      (((1 : ℂ) / 8) * I * (ρ : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν *
        I * rs ν l (-3) * (ρ : ℂ) * (a : ℂ) ^ 2) := by
   rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -799,7 +792,7 @@ set_option maxRecDepth 20000 in
       sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
       sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
     linear_combination
-      (((3 : ℂ) / 256) * cu ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
+      (((3 : ℂ) / 256) * ci ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -807,7 +800,7 @@ set_option maxRecDepth 20000 in
       sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
       sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
     linear_combination
-      (-((1 : ℂ) / 32) * cu ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
+      (-((1 : ℂ) / 32) * ci ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -821,10 +814,10 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c2_m1 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (-1) = v3
-      (-((1 : ℂ) / 8) * cu ν * I * rs ν l (-1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ))
+      (-((1 : ℂ) / 8) * ci ν * I * rs ν l (-1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ))
       (0)
       ((a : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 + ((1 : ℂ) / 2) * (a : ℂ) * (b : ℂ) *
-       rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 2) * cu ν * rs ν l (-1) * (a : ℂ) * (ρ :
+       rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 2) * ci ν * rs ν l (-1) * (a : ℂ) * (ρ :
        ℂ) * (s : ℂ)) := by
   rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -851,7 +844,7 @@ set_option maxRecDepth 20000 in
       sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
       sr_c2_m3 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
     linear_combination
-      (-((1 : ℂ) / 2) * (a : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 - ((1 : ℂ) / 4) * cu ν
+      (-((1 : ℂ) / 2) * (a : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 - ((1 : ℂ) / 4) * ci ν
       * rs ν l (-1) * (a : ℂ) * (ρ : ℂ) * (s : ℂ)) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
@@ -859,11 +852,11 @@ set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c2_p1 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (1) = v3
       (0)
-      (((1 : ℂ) / 128) * cu ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 2) * cu ν * rs ν l (1) * (b :
+      (((1 : ℂ) / 128) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 2) * ci ν * rs ν l (1) * (b :
        ℂ) * (ρ : ℂ) * (s : ℂ))
       ((2 : ℂ) * I * (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 8) * I * (ρ : ℂ) *
-       rs ν l (1) ^ 2 * (a : ℂ) ^ 2 - cu ν * I * rs ν l (1) * (ρ : ℂ) * (s : ℂ) ^ 2 + (2 :
-       ℂ) * I * (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * I
+       rs ν l (1) ^ 2 * (a : ℂ) ^ 2 - ci ν * I * rs ν l (1) * (ρ : ℂ) * (s : ℂ) ^ 2 + (2 :
+       ℂ) * I * (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * I
        * rs ν l (1) * (ρ : ℂ) * (a : ℂ) ^ 2) := by
   rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -882,7 +875,7 @@ set_option maxRecDepth 20000 in
       sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
       sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
     linear_combination
-      (-((1 : ℂ) / 128) * cu ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 2) * cu ν * rs ν l (1) * (b :
+      (-((1 : ℂ) / 128) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 2) * ci ν * rs ν l (1) * (b :
       ℂ) * (ρ : ℂ) * (s : ℂ)) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -897,11 +890,11 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c2_p3 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (3) = v3
-      (((1 : ℂ) / 32) * I * (a : ℂ) * (s : ℂ) * cu ν ^ 2 + ((1 : ℂ) / 8) * cu ν * I * rs ν l
+      (((1 : ℂ) / 32) * I * (a : ℂ) * (s : ℂ) * ci ν ^ 2 + ((1 : ℂ) / 8) * ci ν * I * rs ν l
        (3) * (a : ℂ) * (b : ℂ) * (ρ : ℂ))
-      (-((1 : ℂ) / 16) * cu ν * I * rs ν l (3) * (a : ℂ) * (b : ℂ) * (ρ : ℂ))
+      (-((1 : ℂ) / 16) * ci ν * I * rs ν l (3) * (a : ℂ) * (b : ℂ) * (ρ : ℂ))
       (((1 : ℂ) / 2) * (a : ℂ) * (b : ℂ) * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 2) * (a
-       : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (3) ^ 2 - ((1 : ℂ) / 8) * cu ν * rs ν l (3) * (a :
+       : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (3) ^ 2 - ((1 : ℂ) / 8) * ci ν * rs ν l (3) * (a :
        ℂ) * (ρ : ℂ) * (s : ℂ)) := by
   rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -928,15 +921,15 @@ set_option maxRecDepth 20000 in
       sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
       sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
     linear_combination
-      (((3 : ℂ) / 8) * cu ν * rs ν l (3) * (a : ℂ) * (ρ : ℂ) * (s : ℂ)) * Complex.I_sq
+      (((3 : ℂ) / 8) * ci ν * rs ν l (3) * (a : ℂ) * (ρ : ℂ) * (s : ℂ)) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c2_p5 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (5) = v3
-      (-((1 : ℂ) / 256) * cu ν ^ 2 * (a : ℂ) ^ 2)
-      (((1 : ℂ) / 384) * cu ν ^ 2 * (a : ℂ) ^ 2)
-      (((1 : ℂ) / 32) * cu ν * I * rs ν l (5) * (ρ : ℂ) * (a : ℂ) ^ 2) := by
+      (-((1 : ℂ) / 256) * ci ν ^ 2 * (a : ℂ) ^ 2)
+      (((1 : ℂ) / 384) * ci ν ^ 2 * (a : ℂ) ^ 2)
+      (((1 : ℂ) / 32) * ci ν * I * rs ν l (5) * (ρ : ℂ) * (a : ℂ) ^ 2) := by
   rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
@@ -947,7 +940,7 @@ set_option maxRecDepth 20000 in
       sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2
           hν]
     linear_combination
-      (((1 : ℂ) / 256) * cu ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
+      (((1 : ℂ) / 256) * ci ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -956,7 +949,7 @@ set_option maxRecDepth 20000 in
       sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2
           hν]
     linear_combination
-      (-((1 : ℂ) / 384) * cu ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
+      (-((1 : ℂ) / 384) * ci ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -973,9 +966,9 @@ set_option maxRecDepth 20000 in
     aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 =
       -(b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 - (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ)
       ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2
-      + cu ν * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * rs ν l
-      (3) * (b : ℂ) * (ρ : ℂ) * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * rs ν l (-1) * (b : ℂ)
-      * (ρ : ℂ) * (a : ℂ) ^ 2 + ((1 : ℂ) / 64) * cu ν * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (a
+      + ci ν * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * rs ν l
+      (3) * (b : ℂ) * (ρ : ℂ) * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * rs ν l (-1) * (b : ℂ)
+      * (ρ : ℂ) * (a : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (a
       : ℂ) ^ 2 := by
   rw [aS_succ' _ 2]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
@@ -986,21 +979,21 @@ set_option maxRecDepth 20000 in
       sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2
       hν, sr_b2 hν]
   linear_combination
-    (((1 : ℂ) / 128) * (s : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 + (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2
+    (((1 : ℂ) / 128) * (s : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2
     * (s : ℂ) ^ 2 + (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 16) *
-    (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 2) * cu ν * rs ν l (1) *
-    (b : ℂ) * (ρ : ℂ) * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * rs ν l (-1) * (b : ℂ) * (ρ :
-    ℂ) * (a : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (a : ℂ) ^ 2
-    + ((1 : ℂ) / 64) * cu ν * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (a : ℂ) ^ 2) * Complex.I_sq
+    (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 2) * ci ν * rs ν l (1) *
+    (b : ℂ) * (ρ : ℂ) * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * rs ν l (-1) * (b : ℂ) * (ρ :
+    ℂ) * (a : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (a : ℂ) ^ 2
+    + ((1 : ℂ) / 64) * ci ν * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (a : ℂ) ^ 2) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_b3 (hν : ν ≠ 0) :
     bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 =
-      -((7 : ℂ) / 1024) * I * cu ν ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) / 4) * I * (a : ℂ) * rs ν l
+      -((7 : ℂ) / 1024) * I * ci ν ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) / 4) * I * (a : ℂ) * rs ν l
       (-1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 2) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ)
-      * (s : ℂ) * rs ν l (-1) ^ 2 - ((3 : ℂ) / 8) * cu ν * I * rs ν l (-1) * (a : ℂ) * (b :
-      ℂ) * (ρ : ℂ) * (s : ℂ) - ((1 : ℂ) / 8) * cu ν * I * rs ν l (1) * (a : ℂ) * (b : ℂ) *
+      * (s : ℂ) * rs ν l (-1) ^ 2 - ((3 : ℂ) / 8) * ci ν * I * rs ν l (-1) * (a : ℂ) * (b :
+      ℂ) * (ρ : ℂ) * (s : ℂ) - ((1 : ℂ) / 8) * ci ν * I * rs ν l (1) * (a : ℂ) * (b : ℂ) *
       (ρ : ℂ) * (s : ℂ) := by
   rw [bS_succ' _ 2]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
@@ -1017,10 +1010,10 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c3_m5 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (-5) = v3
-      (-((17 : ℂ) / 18432) * I * cu ν ^ 3 * (a : ℂ) ^ 3)
-      (((3 : ℂ) / 2048) * I * cu ν ^ 3 * (a : ℂ) ^ 3)
-      (-((1 : ℂ) / 128) * cu ν * (ρ : ℂ) * rs ν l (-5) ^ 2 * (a : ℂ) ^ 3 + ((5 : ℂ) / 512) *
-       rs ν l (-5) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 3) := by
+      (-((17 : ℂ) / 18432) * I * ci ν ^ 3 * (a : ℂ) ^ 3)
+      (((3 : ℂ) / 2048) * I * ci ν ^ 3 * (a : ℂ) ^ 3)
+      (-((1 : ℂ) / 128) * ci ν * (ρ : ℂ) * rs ν l (-5) ^ 2 * (a : ℂ) ^ 3 + ((5 : ℂ) / 512) *
+       rs ν l (-5) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3) := by
   rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
@@ -1049,26 +1042,26 @@ set_option maxRecDepth 20000 in
       sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2
       hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
     linear_combination
-      (((1 : ℂ) / 128) * cu ν * (ρ : ℂ) * rs ν l (-5) ^ 2 * (a : ℂ) ^ 3) * Complex.I_sq
+      (((1 : ℂ) / 128) * ci ν * (ρ : ℂ) * rs ν l (-5) ^ 2 * (a : ℂ) ^ 3) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c3_m3 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (-3) = v3
-      (-((3 : ℂ) / 256) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((3 : ℂ) / 256) * rs ν l (-1) *
-       (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 - ((3 : ℂ) / 256) * rs ν l (-3) * (b : ℂ)
-       * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 64) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν
+      (-((3 : ℂ) / 256) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((3 : ℂ) / 256) * rs ν l (-1) *
+       (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((3 : ℂ) / 256) * rs ν l (-3) * (b : ℂ)
+       * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν
        l (-3) ^ 2 * (a : ℂ) ^ 2)
-      (((9 : ℂ) / 512) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * (b : ℂ)
+      (((9 : ℂ) / 512) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * (b : ℂ)
        * (ρ : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * rs ν l (-1) * (b : ℂ) *
-       (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) *
-       cu ν ^ 2 * (a : ℂ) ^ 2)
+       (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) *
+       ci ν ^ 2 * (a : ℂ) ^ 2)
       (((1 : ℂ) / 4) * I * (b : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ)
        / 4) * I * (ρ : ℂ) * (s : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 - ((11 : ℂ) / 128) * I *
-       rs ν l (-3) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * I
+       rs ν l (-3) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * I
        * (b : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 8) * I * rs ν l
-       (-1) * (b : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 32) * cu ν
-       * I * (ρ : ℂ) * (s : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * I *
+       (-1) * (b : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 32) * ci ν
+       * I * (ρ : ℂ) * (s : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * I *
        rs ν l (-1) * rs ν l (-3) * (b : ℂ) * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
   rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -1080,9 +1073,9 @@ set_option maxRecDepth 20000 in
       sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν, sr_a1,
       sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
     linear_combination
-      (((1 : ℂ) / 256) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * (b : ℂ) *
+      (((1 : ℂ) / 256) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * (b : ℂ) *
       (ρ : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 + ((3 : ℂ) / 256) * rs ν l (-1) * (b : ℂ) * (ρ
-      : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 + ((3 : ℂ) / 256) * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * cu
+      : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((3 : ℂ) / 256) * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * ci
       ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1092,9 +1085,9 @@ set_option maxRecDepth 20000 in
       sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν, sr_a1,
       sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
     linear_combination
-      (-((3 : ℂ) / 256) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * rs ν l (-1) *
-      (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * rs ν l (-3) * (b : ℂ) *
-      (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l
+      (-((3 : ℂ) / 256) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * rs ν l (-1) *
+      (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * rs ν l (-3) * (b : ℂ) *
+      (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l
       (-3) ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1110,19 +1103,19 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c3_m1 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (-1) = v3
-      (-((11 : ℂ) / 2048) * I * cu ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 32) * I * (a : ℂ) * cu ν
-       ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 8) * cu ν * I * (a : ℂ) * rs ν l (-1) ^ 2 * (b : ℂ) ^
-       2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 4) * cu ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) *
+      (-((11 : ℂ) / 2048) * I * ci ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 32) * I * (a : ℂ) * ci ν
+       ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 8) * ci ν * I * (a : ℂ) * rs ν l (-1) ^ 2 * (b : ℂ) ^
+       2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 4) * ci ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) *
        rs ν l (-1) ^ 2)
       (0)
       (((1 : ℂ) / 32) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 2) * (a : ℂ) *
        rs ν l (-1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((3 : ℂ) / 2) * (a : ℂ) * (ρ : ℂ) * rs
-       ν l (-1) ^ 3 * (s : ℂ) ^ 2 + ((7 : ℂ) / 512) * rs ν l (-1) * (ρ : ℂ) * cu ν ^ 2 * (a
-       : ℂ) ^ 3 + cu ν * (a : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 2 * (s : ℂ) ^ 2 + ((5 : ℂ) / 2) *
+       ν l (-1) ^ 3 * (s : ℂ) ^ 2 + ((7 : ℂ) / 512) * rs ν l (-1) * (ρ : ℂ) * ci ν ^ 2 * (a
+       : ℂ) ^ 3 + ci ν * (a : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 2 * (s : ℂ) ^ 2 + ((5 : ℂ) / 2) *
        (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 2) * rs ν l
        (1) * (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 4) *
-       cu ν * (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 4) *
-       cu ν * rs ν l (1) * rs ν l (-1) * (a : ℂ) * (b : ℂ) * (s : ℂ) * (ρ : ℂ) ^ 2) := by
+       ci ν * (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 4) *
+       ci ν * rs ν l (1) * rs ν l (-1) * (a : ℂ) * (b : ℂ) * (s : ℂ) * (ρ : ℂ) ^ 2) := by
   rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
@@ -1152,32 +1145,32 @@ set_option maxRecDepth 20000 in
       sr_c3_m3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
     linear_combination
       (-((1 : ℂ) / 32) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 2) * (a : ℂ) *
-      (ρ : ℂ) * rs ν l (-1) ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 128) * cu ν * (ρ : ℂ) * rs ν l
+      (ρ : ℂ) * rs ν l (-1) ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 128) * ci ν * (ρ : ℂ) * rs ν l
       (-1) ^ 2 * (a : ℂ) ^ 3 - (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (ρ : ℂ) ^ 2 -
-      ((3 : ℂ) / 4) * cu ν * (a : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) /
-      4) * cu ν * (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2) * Complex.I_sq
+      ((3 : ℂ) / 4) * ci ν * (a : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) /
+      4) * ci ν * (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c3_p1 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (1) = v3
       (0)
-      (-((1 : ℂ) / 8) * cu ν ^ 3 * (s : ℂ) ^ 3 + ((1 : ℂ) / 64) * (s : ℂ) * cu ν ^ 3 * (a :
-       ℂ) ^ 2 + ((1 : ℂ) / 2) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 +
-       ((1 : ℂ) / 2) * cu ν * (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 :
-       ℂ) / 32) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 128)
-       * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 128) * rs ν l
-       (3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2)
-      ((2 : ℂ) * I * (ρ : ℂ) * rs ν l (1) ^ 3 * (s : ℂ) ^ 3 - (2 : ℂ) * cu ν * I * (ρ : ℂ) *
+      (-((1 : ℂ) / 8) * ci ν ^ 3 * (s : ℂ) ^ 3 + ((1 : ℂ) / 64) * (s : ℂ) * ci ν ^ 3 * (a :
+       ℂ) ^ 2 + ((1 : ℂ) / 2) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 +
+       ((1 : ℂ) / 2) * ci ν * (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 :
+       ℂ) / 32) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 128)
+       * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 128) * rs ν l
+       (3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2)
+      ((2 : ℂ) * I * (ρ : ℂ) * rs ν l (1) ^ 3 * (s : ℂ) ^ 3 - (2 : ℂ) * ci ν * I * (ρ : ℂ) *
        rs ν l (1) ^ 2 * (s : ℂ) ^ 3 + (2 : ℂ) * I * (s : ℂ) * rs ν l (1) ^ 3 * (b : ℂ) ^ 2 *
        (ρ : ℂ) ^ 3 + (6 : ℂ) * I * (b : ℂ) * rs ν l (1) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 +
        ((1 : ℂ) / 4) * I * (b : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) /
-       8) * I * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 - (2 : ℂ) * cu ν * I * (b :
-       ℂ) * rs ν l (1) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * I * (ρ : ℂ)
-       * (s : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * I * (b : ℂ) * rs ν
+       8) * I * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 - (2 : ℂ) * ci ν * I * (b :
+       ℂ) * rs ν l (1) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * I * (ρ : ℂ)
+       * (s : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * I * (b : ℂ) * rs ν
        l (1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 8) * I * rs ν l (-1) * (b : ℂ) *
-       rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * I * rs ν l (1) *
-       rs ν l (-1) * (b : ℂ) * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * I * rs ν
+       rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * I * rs ν l (1) *
+       rs ν l (-1) * (b : ℂ) * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * I * rs ν
        l (1) * rs ν l (3) * (b : ℂ) * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
   rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -1198,12 +1191,12 @@ set_option maxRecDepth 20000 in
       sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
       sr_c3_m3 hν, sr_c3_m1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
     linear_combination
-      (-((5 : ℂ) / 256) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 2) * cu ν * (b : ℂ) *
-      (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 2) * cu ν * (s : ℂ) * rs ν l (1) ^
-      2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1)
-      ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 128) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a :
-      ℂ) ^ 2 - ((1 : ℂ) / 128) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 +
-      ((1 : ℂ) / 4) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (s : ℂ) ^ 2) * Complex.I_sq
+      (-((5 : ℂ) / 256) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 2) * ci ν * (b : ℂ) *
+      (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 2) * ci ν * (s : ℂ) * rs ν l (1) ^
+      2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1)
+      ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 128) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a :
+      ℂ) ^ 2 - ((1 : ℂ) / 128) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 +
+      ((1 : ℂ) / 4) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (s : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -1218,27 +1211,27 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c3_p3 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (3) = v3
-      (((23 : ℂ) / 6144) * I * cu ν ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 32) * I * (a : ℂ) * cu ν
-       ^ 3 * (s : ℂ) ^ 2 + ((1 : ℂ) / 8) * cu ν * I * (a : ℂ) * rs ν l (3) ^ 2 * (b : ℂ) ^ 2
+      (((23 : ℂ) / 6144) * I * ci ν ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 32) * I * (a : ℂ) * ci ν
+       ^ 3 * (s : ℂ) ^ 2 + ((1 : ℂ) / 8) * ci ν * I * (a : ℂ) * rs ν l (3) ^ 2 * (b : ℂ) ^ 2
        * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * I * rs ν l (3) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * (s :
-       ℂ) * cu ν ^ 2 + ((1 : ℂ) / 8) * cu ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs
+       ℂ) * ci ν ^ 2 + ((1 : ℂ) / 8) * ci ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs
        ν l (3) ^ 2 + ((1 : ℂ) / 8) * I * rs ν l (1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * (s : ℂ)
-       * cu ν ^ 2)
-      (-((11 : ℂ) / 12288) * I * cu ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 64) * I * (a : ℂ) * cu
-       ν ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * I * (a : ℂ) * rs ν l (3) ^ 2 * (b : ℂ)
+       * ci ν ^ 2)
+      (-((11 : ℂ) / 12288) * I * ci ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 64) * I * (a : ℂ) * ci
+       ν ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * I * (a : ℂ) * rs ν l (3) ^ 2 * (b : ℂ)
        ^ 2 * (ρ : ℂ) ^ 2 - ((3 : ℂ) / 64) * I * rs ν l (1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) *
-       (s : ℂ) * cu ν ^ 2 - ((1 : ℂ) / 16) * cu ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * (s :
+       (s : ℂ) * ci ν ^ 2 - ((1 : ℂ) / 16) * ci ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * (s :
        ℂ) * rs ν l (3) ^ 2 + ((3 : ℂ) / 64) * I * rs ν l (3) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) *
-       (s : ℂ) * cu ν ^ 2)
+       (s : ℂ) * ci ν ^ 2)
       (((1 : ℂ) / 32) * (ρ : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 2) * (a : ℂ) *
        (ρ : ℂ) * rs ν l (3) ^ 3 * (s : ℂ) ^ 2 + ((1 : ℂ) / 2) * (a : ℂ) * rs ν l (3) ^ 3 *
-       (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 128) * cu ν * (ρ : ℂ) * rs ν l (3) ^ 2 * (a :
-       ℂ) ^ 3 + ((5 : ℂ) / 1536) * rs ν l (3) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 3 + (a : ℂ) *
-       (b : ℂ) * (s : ℂ) * rs ν l (3) ^ 3 * (ρ : ℂ) ^ 2 - ((3 : ℂ) / 8) * cu ν * (a : ℂ) *
+       (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 128) * ci ν * (ρ : ℂ) * rs ν l (3) ^ 2 * (a :
+       ℂ) ^ 3 + ((5 : ℂ) / 1536) * rs ν l (3) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3 + (a : ℂ) *
+       (b : ℂ) * (s : ℂ) * rs ν l (3) ^ 3 * (ρ : ℂ) ^ 2 - ((3 : ℂ) / 8) * ci ν * (a : ℂ) *
        (ρ : ℂ) * rs ν l (3) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 16) * rs ν l (3) * (a : ℂ) * (ρ :
-       ℂ) * cu ν ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 2) * rs ν l (1) * (a : ℂ) * (b : ℂ) * (s :
-       ℂ) * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 2) * cu ν * (a : ℂ) * (b : ℂ) * (s :
-       ℂ) * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 4) * cu ν * rs ν l (1) * rs ν l (3) *
+       ℂ) * ci ν ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 2) * rs ν l (1) * (a : ℂ) * (b : ℂ) * (s :
+       ℂ) * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 2) * ci ν * (a : ℂ) * (b : ℂ) * (s :
+       ℂ) * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 4) * ci ν * rs ν l (1) * rs ν l (3) *
        (a : ℂ) * (b : ℂ) * (s : ℂ) * (ρ : ℂ) ^ 2) := by
   rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -1268,25 +1261,25 @@ set_option maxRecDepth 20000 in
       sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
       sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
     linear_combination
-      (-((1 : ℂ) / 32) * (ρ : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 64) * cu ν * (ρ
+      (-((1 : ℂ) / 32) * (ρ : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 64) * ci ν * (ρ
       : ℂ) * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 + ((1 : ℂ) / 16) * rs ν l (3) * (a : ℂ) * (ρ : ℂ)
-      * cu ν ^ 2 * (s : ℂ) ^ 2 + ((3 : ℂ) / 8) * cu ν * (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l
+      * ci ν ^ 2 * (s : ℂ) ^ 2 + ((3 : ℂ) / 8) * ci ν * (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l
       (3) ^ 2 * (ρ : ℂ) ^ 2) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c3_p5 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (5) = v3
-      (-((1 : ℂ) / 768) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 256) * rs ν l (3) *
-       (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 256) * rs ν l (5) * (b : ℂ) *
-       (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2)
-      (((1 : ℂ) / 1536) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 384) * rs ν l (3) *
-       (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 384) * rs ν l (5) * (b : ℂ) *
-       (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2)
-      (((1 : ℂ) / 32) * cu ν * I * (b : ℂ) * rs ν l (5) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 +
-       ((1 : ℂ) / 32) * cu ν * I * (ρ : ℂ) * (s : ℂ) * rs ν l (5) ^ 2 * (a : ℂ) ^ 2 + ((1 :
-       ℂ) / 384) * I * rs ν l (5) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) /
-       32) * cu ν * I * rs ν l (3) * rs ν l (5) * (b : ℂ) * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
+      (-((1 : ℂ) / 768) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 256) * rs ν l (3) *
+       (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 256) * rs ν l (5) * (b : ℂ) *
+       (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2)
+      (((1 : ℂ) / 1536) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 384) * rs ν l (3) *
+       (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 384) * rs ν l (5) * (b : ℂ) *
+       (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2)
+      (((1 : ℂ) / 32) * ci ν * I * (b : ℂ) * rs ν l (5) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 +
+       ((1 : ℂ) / 32) * ci ν * I * (ρ : ℂ) * (s : ℂ) * rs ν l (5) ^ 2 * (a : ℂ) ^ 2 + ((1 :
+       ℂ) / 384) * I * rs ν l (5) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) /
+       32) * ci ν * I * rs ν l (3) * rs ν l (5) * (b : ℂ) * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
   rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
@@ -1298,9 +1291,9 @@ set_option maxRecDepth 20000 in
       sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3
       hν, sr_b3 hν]
     linear_combination
-      (((1 : ℂ) / 512) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (3) * (b
-      : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (5) * (b : ℂ) * (ρ
-      : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
+      (((1 : ℂ) / 512) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (3) * (b
+      : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (5) * (b : ℂ) * (ρ
+      : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -1310,9 +1303,9 @@ set_option maxRecDepth 20000 in
       sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3
       hν, sr_b3 hν]
     linear_combination
-      (-((1 : ℂ) / 768) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 384) * rs ν l (3) *
-      (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 384) * rs ν l (5) * (b : ℂ) *
-      (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
+      (-((1 : ℂ) / 768) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 384) * rs ν l (3) *
+      (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 384) * rs ν l (5) * (b : ℂ) *
+      (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -1328,25 +1321,25 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_a4 (hν : ν ≠ 0) :
     aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 =
-      -((1 : ℂ) / 8) * cu ν ^ 3 * (s : ℂ) ^ 4 + ((31 : ℂ) / 49152) * cu ν ^ 3 * (a : ℂ) ^ 4
-      + ((3 : ℂ) / 256) * cu ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - (b : ℂ) * (ρ : ℂ) * rs ν l
+      -((1 : ℂ) / 8) * ci ν ^ 3 * (s : ℂ) ^ 4 + ((31 : ℂ) / 49152) * ci ν ^ 3 * (a : ℂ) ^ 4
+      + ((3 : ℂ) / 256) * ci ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - (b : ℂ) * (ρ : ℂ) * rs ν l
       (1) ^ 3 * (s : ℂ) ^ 3 - (s : ℂ) * rs ν l (1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - (3 : ℂ)
       * rs ν l (1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 8) * rs ν l
       (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((3 : ℂ) / 16) * (b : ℂ) * (ρ : ℂ)
       * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * rs ν l (-1) * rs ν l (1) ^
-      2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * rs ν l (3) ^ 2 *
-      (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * rs ν l (-1) ^ 2 * (a
-      : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 64) * cu ν * rs ν l (1) ^ 2 * (a :
-      ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 2) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l
-      (1) ^ 2 * (s : ℂ) ^ 3 + ((3 : ℂ) / 2) * cu ν * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ)
-      ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 256) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν
-      ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * rs ν l (1) * rs ν l (3) * (a : ℂ) ^ 2 * (b
-      : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l
-      (3) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 16) * cu ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l
-      (1) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 16) * cu ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l
-      (-1) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * rs ν l (1) * rs ν l (-1) * (a : ℂ) ^
+      2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * rs ν l (3) ^ 2 *
+      (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * rs ν l (-1) ^ 2 * (a
+      : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * rs ν l (1) ^ 2 * (a :
+      ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 2) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l
+      (1) ^ 2 * (s : ℂ) ^ 3 + ((3 : ℂ) / 2) * ci ν * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ)
+      ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 256) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν
+      ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * rs ν l (1) * rs ν l (3) * (a : ℂ) ^ 2 * (b
+      : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l
+      (3) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 16) * ci ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l
+      (1) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 16) * ci ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l
+      (-1) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * rs ν l (1) * rs ν l (-1) * (a : ℂ) ^
       2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 256) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (s
-      : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 := by
+      : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 := by
   rw [aS_succ' _ 3]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1357,46 +1350,46 @@ set_option maxRecDepth 20000 in
       sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2
       hν, sr_a3 hν, sr_b3 hν]
   linear_combination
-    (-((31 : ℂ) / 49152) * cu ν ^ 3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 256) * cu ν ^ 3 * (a : ℂ) ^ 2
+    (-((31 : ℂ) / 49152) * ci ν ^ 3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 256) * ci ν ^ 3 * (a : ℂ) ^ 2
     * (s : ℂ) ^ 2 + (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (s : ℂ) ^ 3 + (s : ℂ) * rs ν l (1)
     ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + (3 : ℂ) * rs ν l (1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 *
     (s : ℂ) ^ 2 + ((1 : ℂ) / 8) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 -
-    cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 3 - cu ν * rs ν l (1) ^ 2 * (b :
-    ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * rs ν l (-1) ^ 2 * (a : ℂ) ^
-    2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 *
+    ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 3 - ci ν * rs ν l (1) ^ 2 * (b :
+    ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * rs ν l (-1) ^ 2 * (a : ℂ) ^
+    2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 *
     (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 16) * rs ν l (-1) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2
-    * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 64) * cu ν * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b
+    * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b
     : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 16) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 3 *
-    (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (a
-    : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * rs ν l (1) * rs ν l (-1) * (a : ℂ) ^ 2 * (b : ℂ) ^ 2
-    * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 *
-    (a : ℂ) ^ 2 - ((1 : ℂ) / 256) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * (a
-    : ℂ) ^ 2 + ((1 : ℂ) / 64) * cu ν * rs ν l (1) * rs ν l (3) * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 *
-    (ρ : ℂ) ^ 2 + ((1 : ℂ) / 64) * cu ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (3) ^ 2 * (a
-    : ℂ) ^ 2 + ((5 : ℂ) / 256) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * (a :
+    (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (a
+    : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * rs ν l (1) * rs ν l (-1) * (a : ℂ) ^ 2 * (b : ℂ) ^ 2
+    * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 *
+    (a : ℂ) ^ 2 - ((1 : ℂ) / 256) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * (a
+    : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * rs ν l (1) * rs ν l (3) * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 *
+    (ρ : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (3) ^ 2 * (a
+    : ℂ) ^ 2 + ((5 : ℂ) / 256) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * (a :
     ℂ) ^ 2) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_b4 (hν : ν ≠ 0) :
     bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 =
-      -((11 : ℂ) / 1024) * I * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 16) * I * (a :
-      ℂ) * cu ν ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ) / 4) * I * (a : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ)
+      -((11 : ℂ) / 1024) * I * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 16) * I * (a :
+      ℂ) * ci ν ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ) / 4) * I * (a : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ)
       ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * I * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ)
       ^ 3 - ((5 : ℂ) / 4) * I * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ)
-      ^ 2 - ((5 : ℂ) / 1024) * I * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 3
+      ^ 2 - ((5 : ℂ) / 1024) * I * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3
       - ((3 : ℂ) / 4) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (s : ℂ) ^ 2 -
-      ((3 : ℂ) / 256) * I * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 3 - ((1 :
-      ℂ) / 128) * cu ν * I * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) /
-      512) * I * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) / 512) *
-      I * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 3 + ((1 : ℂ) / 256) * cu ν *
-      I * (b : ℂ) * (ρ : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 - ((3 : ℂ) / 4) * cu ν * I * (a
-      : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 2) * cu ν * I *
+      ((3 : ℂ) / 256) * I * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3 - ((1 :
+      ℂ) / 128) * ci ν * I * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) /
+      512) * I * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) / 512) *
+      I * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3 + ((1 : ℂ) / 256) * ci ν *
+      I * (b : ℂ) * (ρ : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 - ((3 : ℂ) / 4) * ci ν * I * (a
+      : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 2) * ci ν * I *
       (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 4) * I *
       rs ν l (1) * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 :
-      ℂ) / 8) * cu ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 - ((1
-      : ℂ) / 8) * cu ν * I * (a : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2
-      - ((1 : ℂ) / 8) * cu ν * I * rs ν l (1) * rs ν l (-1) * (a : ℂ) * (s : ℂ) * (b : ℂ) ^
+      ℂ) / 8) * ci ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 - ((1
+      : ℂ) / 8) * ci ν * I * (a : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2
+      - ((1 : ℂ) / 8) * ci ν * I * rs ν l (1) * rs ν l (-1) * (a : ℂ) * (s : ℂ) * (b : ℂ) ^
       2 * (ρ : ℂ) ^ 2 := by
   rw [bS_succ' _ 3]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
@@ -1414,56 +1407,56 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c4_m3 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 (-3) = v3
-      (-((301 : ℂ) / 589824) * cu ν ^ 4 * (a : ℂ) ^ 4 - ((3 : ℂ) / 1024) * cu ν ^ 4 * (a :
-       ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 256) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 *
-       (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((3 : ℂ) / 256) * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^
-       2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2
+      (-((301 : ℂ) / 589824) * ci ν ^ 4 * (a : ℂ) ^ 4 - ((3 : ℂ) / 1024) * ci ν ^ 4 * (a :
+       ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 256) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 *
+       (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((3 : ℂ) / 256) * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^
+       2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2
        * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((13 : ℂ) / 512) * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * (s
-       : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((11 : ℂ) / 1024) * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) *
-       (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((3 : ℂ) / 128) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu
+       : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((11 : ℂ) / 1024) * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) *
+       (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((3 : ℂ) / 128) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci
        ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 - ((3 : ℂ) / 256) * rs ν l (-1) * rs ν l (-3) *
-       cu ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * (b : ℂ)
-       * (ρ : ℂ) * (s : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 64) * cu ν * rs ν l
+       ci ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * (b : ℂ)
+       * (ρ : ℂ) * (s : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * rs ν l
        (-1) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 64) *
-       (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) /
-       1024) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2)
-      (((257 : ℂ) / 147456) * cu ν ^ 4 * (a : ℂ) ^ 4 + ((1 : ℂ) / 512) * cu ν ^ 4 * (a : ℂ)
-       ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^
-       2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ)
-       ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (b :
-       ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l
-       (-3) ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * rs ν l (-1) * rs ν l (-3) ^ 2 * (a :
+       (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) /
+       1024) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2)
+      (((257 : ℂ) / 147456) * ci ν ^ 4 * (a : ℂ) ^ 4 + ((1 : ℂ) / 512) * ci ν ^ 4 * (a : ℂ)
+       ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^
+       2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ)
+       ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (b :
+       ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l
+       (-3) ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * rs ν l (-1) * rs ν l (-3) ^ 2 * (a :
        ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) *
-       cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 128) * rs ν l (1) * (b : ℂ) *
-       (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 16) * (b : ℂ) * (ρ : ℂ) * (s
-       : ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * rs ν l (-1) * rs ν
-       l (-3) * cu ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((5 : ℂ) / 512) * rs ν
-       l (-1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 + ((13 : ℂ) / 256) * rs
-       ν l (-3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2)
+       ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 128) * rs ν l (1) * (b : ℂ) *
+       (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 16) * (b : ℂ) * (ρ : ℂ) * (s
+       : ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * rs ν l (-1) * rs ν
+       l (-3) * ci ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((5 : ℂ) / 512) * rs ν
+       l (-1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 + ((13 : ℂ) / 256) * rs
+       ν l (-3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2)
       (((1 : ℂ) / 128) * I * (ρ : ℂ) * rs ν l (-3) ^ 4 * (a : ℂ) ^ 4 - ((89 : ℂ) / 36864) *
-       I * rs ν l (-3) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 4 - ((1 : ℂ) / 256) * cu ν * I * (ρ
-       : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 192) * I * (ρ : ℂ) * cu ν ^ 2 * rs
+       I * rs ν l (-3) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 4 - ((1 : ℂ) / 256) * ci ν * I * (ρ
+       : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 192) * I * (ρ : ℂ) * ci ν ^ 2 * rs
        ν l (-3) ^ 2 * (a : ℂ) ^ 4 + ((3 : ℂ) / 8) * I * (ρ : ℂ) * rs ν l (-3) ^ 4 * (a : ℂ)
        ^ 2 * (s : ℂ) ^ 2 + ((3 : ℂ) / 8) * I * rs ν l (-3) ^ 4 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 *
-       (ρ : ℂ) ^ 3 - ((11 : ℂ) / 256) * I * rs ν l (-3) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 *
-       (s : ℂ) ^ 2 - ((5 : ℂ) / 128) * I * (ρ : ℂ) * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^
-       2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * I * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ)
-       ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 4) * cu ν * I * (ρ : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^
+       (ρ : ℂ) ^ 3 - ((11 : ℂ) / 256) * I * rs ν l (-3) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 *
+       (s : ℂ) ^ 2 - ((5 : ℂ) / 128) * I * (ρ : ℂ) * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^
+       2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * I * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ)
+       ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 4) * ci ν * I * (ρ : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^
        2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 4) * I * rs ν l (-1) * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 *
        (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 8) * I * rs ν l (-1) ^ 2 * rs ν l (-3) ^ 2 *
        (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((3 : ℂ) / 4) * I * (b : ℂ) * (s : ℂ) * rs
        ν l (-3) ^ 4 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((11 : ℂ) / 64) * I * (b : ℂ) * (s : ℂ) *
-       cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * I *
+       ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * I *
        rs ν l (-1) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 - ((1 : ℂ) /
-       16) * cu ν * I * rs ν l (-3) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ)
+       16) * ci ν * I * rs ν l (-3) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ)
        ^ 3 + ((1 : ℂ) / 4) * I * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * rs ν l (-3) ^ 2 * (a
        : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 8) * I * rs ν l (1) * (b : ℂ) * (s : ℂ) * rs ν l
-       (-3) ^ 3 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 8) * cu ν * I * (b : ℂ) * (s : ℂ) *
+       (-3) ^ 3 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 8) * ci ν * I * (b : ℂ) * (s : ℂ) *
        rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 8) * I * rs ν l (-1) * (b :
        ℂ) * (s : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((11 : ℂ) / 128) * I *
-       rs ν l (-1) * rs ν l (-3) * (b : ℂ) * (s : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2
-       - ((1 : ℂ) / 8) * cu ν * I * rs ν l (-3) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (a :
-       ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 32) * cu ν * I * rs ν l (-1) * (b : ℂ) * (s : ℂ) *
+       rs ν l (-1) * rs ν l (-3) * (b : ℂ) * (s : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2
+       - ((1 : ℂ) / 8) * ci ν * I * rs ν l (-3) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (a :
+       ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 32) * ci ν * I * rs ν l (-1) * (b : ℂ) * (s : ℂ) *
        rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
   rw [cS_succ _ 3, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -1476,19 +1469,19 @@ set_option maxRecDepth 20000 in
       sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2
       hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
     linear_combination
-      (((137 : ℂ) / 294912) * cu ν ^ 4 * (a : ℂ) ^ 4 - ((3 : ℂ) / 1024) * cu ν ^ 4 * (a : ℂ)
-      ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^
-      2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 256) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ)
-      ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 256) * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (b :
-      ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l
-      (-3) ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * rs ν l (-1) * rs ν l (-3) ^ 2 * (a :
+      (((137 : ℂ) / 294912) * ci ν ^ 4 * (a : ℂ) ^ 4 - ((3 : ℂ) / 1024) * ci ν ^ 4 * (a : ℂ)
+      ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^
+      2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 256) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ)
+      ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 256) * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (b :
+      ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l
+      (-3) ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * rs ν l (-1) * rs ν l (-3) ^ 2 * (a :
       ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 128) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) *
-      cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 512) * rs ν l (1) * (b : ℂ) * (ρ
-      : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 + ((3 : ℂ) / 128) * (b : ℂ) * (ρ : ℂ) * (s :
-      ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 + ((3 : ℂ) / 256) * rs ν l (-1) * rs ν l
-      (-3) * cu ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 1024) * rs ν l
-      (-1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 + ((9 : ℂ) / 512) * rs ν l
-      (-3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2) * Complex.I_sq
+      ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 512) * rs ν l (1) * (b : ℂ) * (ρ
+      : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 + ((3 : ℂ) / 128) * (b : ℂ) * (ρ : ℂ) * (s :
+      ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 + ((3 : ℂ) / 256) * rs ν l (-1) * rs ν l
+      (-3) * ci ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 1024) * rs ν l
+      (-1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 + ((9 : ℂ) / 512) * rs ν l
+      (-3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -1498,19 +1491,19 @@ set_option maxRecDepth 20000 in
       sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2
       hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
     linear_combination
-      (-((221 : ℂ) / 147456) * cu ν ^ 4 * (a : ℂ) ^ 4 + ((3 : ℂ) / 256) * cu ν ^ 4 * (a : ℂ)
-      ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b :
-      ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (b
-      : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 16) * cu ν * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (b :
+      (-((221 : ℂ) / 147456) * ci ν ^ 4 * (a : ℂ) ^ 4 + ((3 : ℂ) / 256) * ci ν ^ 4 * (a : ℂ)
+      ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b :
+      ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (b
+      : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 16) * ci ν * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (b :
       ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((23 : ℂ) / 512) * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) *
-      cu ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs
-      ν l (-1) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * rs ν l (-1) * rs ν l (-3) * cu ν ^ 2 *
+      ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs
+      ν l (-1) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * rs ν l (-1) * rs ν l (-3) * ci ν ^ 2 *
       (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 128) * rs ν l (1) * (b : ℂ) * (ρ
-      : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 256) * rs ν l (-1) * (b : ℂ) * (ρ
-      : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 16) * cu ν * (b : ℂ) * (ρ : ℂ) *
-      (s : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * rs ν l (-1) * rs ν l
+      : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 256) * rs ν l (-1) * (b : ℂ) * (ρ
+      : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 16) * ci ν * (b : ℂ) * (ρ : ℂ) *
+      (s : ℂ) * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * rs ν l (-1) * rs ν l
       (-3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) * (b : ℂ) * (ρ :
-      ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
+      ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -1526,54 +1519,54 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c4_m1 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 (-1) = v3
-      (-((11 : ℂ) / 1024) * I * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 -
-       ((7 : ℂ) / 2048) * I * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 - ((1
-       : ℂ) / 8) * cu ν * I * (a : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 :
-       ℂ) / 128) * cu ν * I * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) /
-       512) * I * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 256)
-       * I * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 + ((1 : ℂ) / 512)
-       * I * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 - ((5 : ℂ) / 8) *
-       cu ν * I * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((3 : ℂ)
-       / 8) * cu ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (s : ℂ) ^ 2 - ((1 :
-       ℂ) / 16) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (s : ℂ) ^ 2
-       - ((1 : ℂ) / 32) * I * rs ν l (1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (s : ℂ)
-       ^ 2 + ((1 : ℂ) / 8) * I * rs ν l (-1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (s :
-       ℂ) ^ 2 - ((1 : ℂ) / 8) * cu ν * I * rs ν l (1) * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2
+      (-((11 : ℂ) / 1024) * I * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 -
+       ((7 : ℂ) / 2048) * I * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 - ((1
+       : ℂ) / 8) * ci ν * I * (a : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 :
+       ℂ) / 128) * ci ν * I * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) /
+       512) * I * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 256)
+       * I * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 + ((1 : ℂ) / 512)
+       * I * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 - ((5 : ℂ) / 8) *
+       ci ν * I * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((3 : ℂ)
+       / 8) * ci ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (s : ℂ) ^ 2 - ((1 :
+       ℂ) / 16) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (s : ℂ) ^ 2
+       - ((1 : ℂ) / 32) * I * rs ν l (1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (s : ℂ)
+       ^ 2 + ((1 : ℂ) / 8) * I * rs ν l (-1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (s :
+       ℂ) ^ 2 - ((1 : ℂ) / 8) * ci ν * I * rs ν l (1) * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2
        * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2)
       (0)
       (((1 : ℂ) / 2) * (a : ℂ) * rs ν l (-1) ^ 4 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 4 + (2 : ℂ) * (a
        : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 4 * (s : ℂ) ^ 3 + ((1 : ℂ) / 8) * (b : ℂ) * rs ν l
        (-1) ^ 4 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 8) * (ρ : ℂ) * (s : ℂ) * rs ν l
        (-1) ^ 4 * (a : ℂ) ^ 3 + (7 : ℂ) * (a : ℂ) * (b : ℂ) * rs ν l (-1) ^ 4 * (ρ : ℂ) ^ 2
-       * (s : ℂ) ^ 2 - ((1 : ℂ) / 8) * rs ν l (-1) * (a : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (s : ℂ)
-       ^ 3 - ((1 : ℂ) / 128) * cu ν * (b : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2
-       + ((1 : ℂ) / 32) * cu ν * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 + ((1 :
+       * (s : ℂ) ^ 2 - ((1 : ℂ) / 8) * rs ν l (-1) * (a : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (s : ℂ)
+       ^ 3 - ((1 : ℂ) / 128) * ci ν * (b : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2
+       + ((1 : ℂ) / 32) * ci ν * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 + ((1 :
        ℂ) / 32) * rs ν l (1) * (b : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 :
        ℂ) / 32) * (b : ℂ) * rs ν l (1) ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 +
-       ((3 : ℂ) / 2) * cu ν * (a : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (s : ℂ) ^ 3 + ((3 : ℂ) /
-       128) * (b : ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((7 : ℂ) /
-       256) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 + ((9 : ℂ) / 2) *
+       ((3 : ℂ) / 2) * ci ν * (a : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (s : ℂ) ^ 3 + ((3 : ℂ) /
+       128) * (b : ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((7 : ℂ) /
+       256) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 + ((9 : ℂ) / 2) *
        (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 4 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((11 : ℂ) / 512) *
-       rs ν l (-1) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 + cu ν * (a : ℂ) * (s : ℂ) *
+       rs ν l (-1) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 + ci ν * (a : ℂ) * (s : ℂ) *
        rs ν l (-1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + rs ν l (1) * (a : ℂ) * (s : ℂ) * rs ν l
        (-1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 2) * (a : ℂ) * (b : ℂ) * rs ν l (1)
        ^ 2 * rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 2) * (a : ℂ) * (s : ℂ)
-       * rs ν l (1) ^ 2 * rs ν l (-1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + (4 : ℂ) * cu ν * (a
-       : ℂ) * (b : ℂ) * rs ν l (-1) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 128) * cu ν
+       * rs ν l (1) ^ 2 * rs ν l (-1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + (4 : ℂ) * ci ν * (a
+       : ℂ) * (b : ℂ) * rs ν l (-1) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 128) * ci ν
        * rs ν l (-1) * (b : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) /
-       128) * cu ν * rs ν l (-3) * (b : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 +
-       ((1 : ℂ) / 64) * cu ν * rs ν l (-1) * (b : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 3 * (ρ :
-       ℂ) ^ 2 + ((1 : ℂ) / 128) * cu ν * rs ν l (1) * (b : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^
-       3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) * cu ν * rs ν l (3) * (b : ℂ) * rs ν l (-1) ^ 2 *
-       (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (1) * rs ν l (-1) * (b : ℂ) * cu
+       128) * ci ν * rs ν l (-3) * (b : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 +
+       ((1 : ℂ) / 64) * ci ν * rs ν l (-1) * (b : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 3 * (ρ :
+       ℂ) ^ 2 + ((1 : ℂ) / 128) * ci ν * rs ν l (1) * (b : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^
+       3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) * ci ν * rs ν l (3) * (b : ℂ) * rs ν l (-1) ^ 2 *
+       (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (1) * rs ν l (-1) * (b : ℂ) * ci
        ν ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (3) * rs ν l (-1) * (b :
-       ℂ) * cu ν ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 2) * rs ν l (1) * (a : ℂ) * (b
+       ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 2) * rs ν l (1) * (a : ℂ) * (b
        : ℂ) * rs ν l (-1) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((5 : ℂ) / 512) * rs ν l (-1) *
-       rs ν l (-3) * (b : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 2) * cu ν *
+       rs ν l (-3) * (b : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 2) * ci ν *
        rs ν l (1) * (a : ℂ) * (b : ℂ) * rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 :
-       ℂ) / 4) * cu ν * rs ν l (1) * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (b : ℂ) ^ 2 * (ρ
-       : ℂ) ^ 3 + ((1 : ℂ) / 4) * cu ν * rs ν l (-1) * (a : ℂ) * (b : ℂ) * rs ν l (1) ^ 2 *
-       (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 4) * cu ν * rs ν l (-1) * (a : ℂ) * (s : ℂ) *
+       ℂ) / 4) * ci ν * rs ν l (1) * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (b : ℂ) ^ 2 * (ρ
+       : ℂ) ^ 3 + ((1 : ℂ) / 4) * ci ν * rs ν l (-1) * (a : ℂ) * (b : ℂ) * rs ν l (1) ^ 2 *
+       (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 4) * ci ν * rs ν l (-1) * (a : ℂ) * (s : ℂ) *
        rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3) := by
   rw [cS_succ _ 3, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -1608,20 +1601,20 @@ set_option maxRecDepth 20000 in
     linear_combination
       (-((3 : ℂ) / 32) * (b : ℂ) * rs ν l (-1) ^ 4 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((3 : ℂ) /
       32) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 4 * (a : ℂ) ^ 3 - ((1 : ℂ) / 2) * (a : ℂ) * (ρ
-      : ℂ) * rs ν l (-1) ^ 4 * (s : ℂ) ^ 3 - cu ν * (a : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (s
+      : ℂ) * rs ν l (-1) ^ 4 * (s : ℂ) ^ 3 - ci ν * (a : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (s
       : ℂ) ^ 3 - (3 : ℂ) * (a : ℂ) * (b : ℂ) * rs ν l (-1) ^ 4 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 -
-      ((11 : ℂ) / 512) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 - ((11
-      : ℂ) / 1024) * rs ν l (-1) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 - ((3 : ℂ) /
+      ((11 : ℂ) / 512) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 - ((11
+      : ℂ) / 1024) * rs ν l (-1) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 - ((3 : ℂ) /
       2) * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 4 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 - ((3 : ℂ) / 64)
-      * cu ν * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 4) * (a : ℂ) *
-      (ρ : ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (s : ℂ) ^ 3 - ((1 : ℂ) / 32) * rs ν l (1) * (b
-      : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * (b : ℂ) *
+      * ci ν * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 4) * (a : ℂ) *
+      (ρ : ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (s : ℂ) ^ 3 - ((1 : ℂ) / 32) * rs ν l (1) * (b
+      : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * (b : ℂ) *
       rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 16) * rs ν l (-1) * (a : ℂ) *
-      (ρ : ℂ) * cu ν ^ 3 * (s : ℂ) ^ 3 - ((5 : ℂ) / 2) * cu ν * (a : ℂ) * (b : ℂ) * rs ν l
-      (-1) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 4) * cu ν * (a : ℂ) * (s : ℂ) * rs ν
-      l (-1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * cu ν * rs ν l (1) * (b : ℂ)
-      * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) * cu ν * rs ν l (-3) *
-      (b : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 4) * cu ν * rs ν l
+      (ρ : ℂ) * ci ν ^ 3 * (s : ℂ) ^ 3 - ((5 : ℂ) / 2) * ci ν * (a : ℂ) * (b : ℂ) * rs ν l
+      (-1) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 4) * ci ν * (a : ℂ) * (s : ℂ) * rs ν
+      l (-1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * ci ν * rs ν l (1) * (b : ℂ)
+      * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) * ci ν * rs ν l (-3) *
+      (b : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 4) * ci ν * rs ν l
       (1) * (a : ℂ) * (b : ℂ) * rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
@@ -1629,59 +1622,59 @@ set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c4_p1 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 (1) = v3
       (0)
-      (((71 : ℂ) / 98304) * cu ν ^ 4 * (a : ℂ) ^ 4 - ((1 : ℂ) / 256) * cu ν ^ 4 * (a : ℂ) ^
-       2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 2) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (s : ℂ)
-       ^ 3 + ((1 : ℂ) / 2) * cu ν * (s : ℂ) * rs ν l (1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 -
-       ((3 : ℂ) / 8) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ) /
-       4) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 3 + ((1 : ℂ) / 16) *
-       cu ν * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) *
-       cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128)
-       * cu ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 2)
-       * cu ν * rs ν l (1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 32) *
-       cu ν * rs ν l (-1) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 :
-       ℂ) / 32) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 +
-       ((1 : ℂ) / 64) * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 +
-       ((1 : ℂ) / 128) * rs ν l (1) * rs ν l (3) * cu ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ
-       : ℂ) ^ 2 + ((1 : ℂ) / 128) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2
-       * (a : ℂ) ^ 2 + ((1 : ℂ) / 512) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3
-       * (a : ℂ) ^ 2 + ((3 : ℂ) / 32) * cu ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 3
-       * (a : ℂ) ^ 2 + ((15 : ℂ) / 512) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^
+      (((71 : ℂ) / 98304) * ci ν ^ 4 * (a : ℂ) ^ 4 - ((1 : ℂ) / 256) * ci ν ^ 4 * (a : ℂ) ^
+       2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 2) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (s : ℂ)
+       ^ 3 + ((1 : ℂ) / 2) * ci ν * (s : ℂ) * rs ν l (1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 -
+       ((3 : ℂ) / 8) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ) /
+       4) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 3 + ((1 : ℂ) / 16) *
+       ci ν * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) *
+       ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128)
+       * ci ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 2)
+       * ci ν * rs ν l (1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 32) *
+       ci ν * rs ν l (-1) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 :
+       ℂ) / 32) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 +
+       ((1 : ℂ) / 64) * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 +
+       ((1 : ℂ) / 128) * rs ν l (1) * rs ν l (3) * ci ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ
+       : ℂ) ^ 2 + ((1 : ℂ) / 128) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2
+       * (a : ℂ) ^ 2 + ((1 : ℂ) / 512) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3
+       * (a : ℂ) ^ 2 + ((3 : ℂ) / 32) * ci ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 3
+       * (a : ℂ) ^ 2 + ((15 : ℂ) / 512) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^
        3 * (a : ℂ) ^ 2)
       ((2 : ℂ) * I * (ρ : ℂ) * rs ν l (1) ^ 4 * (s : ℂ) ^ 4 + ((1 : ℂ) / 128) * I * (ρ : ℂ)
-       * rs ν l (1) ^ 4 * (a : ℂ) ^ 4 + ((1 : ℂ) / 2) * I * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1)
-       ^ 2 * (s : ℂ) ^ 4 - (3 : ℂ) * cu ν * I * (ρ : ℂ) * rs ν l (1) ^ 3 * (s : ℂ) ^ 4 + (2
+       * rs ν l (1) ^ 4 * (a : ℂ) ^ 4 + ((1 : ℂ) / 2) * I * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1)
+       ^ 2 * (s : ℂ) ^ 4 - (3 : ℂ) * ci ν * I * (ρ : ℂ) * rs ν l (1) ^ 3 * (s : ℂ) ^ 4 + (2
        : ℂ) * I * (s : ℂ) * rs ν l (1) ^ 4 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 4 + (12 : ℂ) * I * (b :
        ℂ) * rs ν l (1) ^ 4 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 3 + (12 : ℂ) * I * rs ν l (1) ^ 4 * (b
        : ℂ) ^ 2 * (ρ : ℂ) ^ 3 * (s : ℂ) ^ 2 - ((31 : ℂ) / 24576) * I * rs ν l (1) * (ρ : ℂ)
-       * cu ν ^ 3 * (a : ℂ) ^ 4 - ((1 : ℂ) / 512) * cu ν * I * (ρ : ℂ) * rs ν l (1) ^ 3 * (a
-       : ℂ) ^ 4 + ((1 : ℂ) / 4) * I * rs ν l (1) * (ρ : ℂ) * cu ν ^ 3 * (s : ℂ) ^ 4 + ((3 :
+       * ci ν ^ 3 * (a : ℂ) ^ 4 - ((1 : ℂ) / 512) * ci ν * I * (ρ : ℂ) * rs ν l (1) ^ 3 * (a
+       : ℂ) ^ 4 + ((1 : ℂ) / 4) * I * rs ν l (1) * (ρ : ℂ) * ci ν ^ 3 * (s : ℂ) ^ 4 + ((3 :
        ℂ) / 4) * I * (ρ : ℂ) * rs ν l (1) ^ 4 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((3 : ℂ) / 8) *
        I * rs ν l (1) ^ 4 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((15 : ℂ) / 2048) * I
-       * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 4 - (9 : ℂ) * cu ν * I * (b : ℂ) *
-       rs ν l (1) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 3 - (3 : ℂ) * cu ν * I * rs ν l (1) ^ 3 * (b
-       : ℂ) ^ 2 * (ρ : ℂ) ^ 3 * (s : ℂ) ^ 2 - ((5 : ℂ) / 32) * cu ν * I * (ρ : ℂ) * rs ν l
-       (1) ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 32) * I * (ρ : ℂ) * cu ν ^ 2 * rs ν
+       * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 4 - (9 : ℂ) * ci ν * I * (b : ℂ) *
+       rs ν l (1) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 3 - (3 : ℂ) * ci ν * I * rs ν l (1) ^ 3 * (b
+       : ℂ) ^ 2 * (ρ : ℂ) ^ 3 * (s : ℂ) ^ 2 - ((5 : ℂ) / 32) * ci ν * I * (ρ : ℂ) * rs ν l
+       (1) ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 32) * I * (ρ : ℂ) * ci ν ^ 2 * rs ν
        l (1) ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 128) * I * rs ν l (1) * (ρ : ℂ) *
-       cu ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * I * rs ν l (1) ^ 3 *
+       ci ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * I * rs ν l (1) ^ 3 *
        (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 4) * I * rs ν l (-1) * rs ν l
        (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 8) * I * rs ν l (1) ^
        2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((3 : ℂ) / 2) * I *
        (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 4 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 2) * I *
        rs ν l (-1) * (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 :
-       ℂ) / 4) * cu ν * I * (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 -
-       ((1 : ℂ) / 16) * cu ν * I * rs ν l (1) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2
-       * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 16) * cu ν * I * rs ν l (-1) * rs ν l (1) ^ 2 * (a : ℂ) ^
+       ℂ) / 4) * ci ν * I * (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 -
+       ((1 : ℂ) / 16) * ci ν * I * rs ν l (1) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2
+       * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 16) * ci ν * I * rs ν l (-1) * rs ν l (1) ^ 2 * (a : ℂ) ^
        2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 4) * I * (b : ℂ) * (s : ℂ) * rs ν l (1) ^
-       2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * I * rs ν l
-       (1) * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 32) * cu
+       2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * I * rs ν l
+       (1) * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 32) * ci
        ν * I * rs ν l (3) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((3 :
-       ℂ) / 128) * I * (b : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ)
-       ^ 2 - ((3 : ℂ) / 128) * I * rs ν l (1) * rs ν l (3) * (b : ℂ) * (s : ℂ) * cu ν ^ 2 *
-       (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 8) * cu ν * I * rs ν l (1) * (b : ℂ) * (s : ℂ)
-       * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 8) * cu ν * I * rs ν l
+       ℂ) / 128) * I * (b : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ)
+       ^ 2 - ((3 : ℂ) / 128) * I * rs ν l (1) * rs ν l (3) * (b : ℂ) * (s : ℂ) * ci ν ^ 2 *
+       (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 8) * ci ν * I * rs ν l (1) * (b : ℂ) * (s : ℂ)
+       * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 8) * ci ν * I * rs ν l
        (-1) * (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) /
-       16) * cu ν * I * rs ν l (3) * (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (ρ :
-       ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * I * rs ν l (1) * (b : ℂ) * (s : ℂ) * rs ν l (3) ^ 2
+       16) * ci ν * I * rs ν l (3) * (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (ρ :
+       ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * I * rs ν l (1) * (b : ℂ) * (s : ℂ) * rs ν l (3) ^ 2
        * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
   rw [cS_succ _ 3, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -1704,23 +1697,23 @@ set_option maxRecDepth 20000 in
       sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_c4_m1 hν,
       sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
     linear_combination
-      (-((77 : ℂ) / 98304) * cu ν ^ 4 * (a : ℂ) ^ 4 + ((1 : ℂ) / 512) * cu ν ^ 4 * (a : ℂ) ^
-      2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 2) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (s :
-      ℂ) ^ 3 + ((1 : ℂ) / 2) * cu ν ^ 2 * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s :
-      ℂ) ^ 2 - ((3 : ℂ) / 2) * cu ν * rs ν l (1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^
-      2 - ((1 : ℂ) / 2) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ)
-      / 2) * cu ν * (s : ℂ) * rs ν l (1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 16) *
-      cu ν * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 128) * cu
+      (-((77 : ℂ) / 98304) * ci ν ^ 4 * (a : ℂ) ^ 4 + ((1 : ℂ) / 512) * ci ν ^ 4 * (a : ℂ) ^
+      2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 2) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (s :
+      ℂ) ^ 3 + ((1 : ℂ) / 2) * ci ν ^ 2 * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s :
+      ℂ) ^ 2 - ((3 : ℂ) / 2) * ci ν * rs ν l (1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^
+      2 - ((1 : ℂ) / 2) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ)
+      / 2) * ci ν * (s : ℂ) * rs ν l (1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 16) *
+      ci ν * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 128) * ci
       ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 128) *
-      cu ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((17 : ℂ) / 512)
-      * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((3 : ℂ) / 32) *
-      cu ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 - ((3 : ℂ) / 128) *
-      rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) *
-      cu ν * rs ν l (-1) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 :
-      ℂ) / 64) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 - ((1
-      : ℂ) / 128) * rs ν l (1) * rs ν l (3) * cu ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ)
-      ^ 2 - ((1 : ℂ) / 128) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 * (a :
-      ℂ) ^ 2 + ((1 : ℂ) / 512) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a :
+      ci ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((17 : ℂ) / 512)
+      * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((3 : ℂ) / 32) *
+      ci ν * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 - ((3 : ℂ) / 128) *
+      rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) *
+      ci ν * rs ν l (-1) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 :
+      ℂ) / 64) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 - ((1
+      : ℂ) / 128) * rs ν l (1) * rs ν l (3) * ci ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ)
+      ^ 2 - ((1 : ℂ) / 128) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 * (a :
+      ℂ) ^ 2 + ((1 : ℂ) / 512) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a :
       ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1737,77 +1730,77 @@ set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_c4_p3 (hν : ν ≠ 0) :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 (3) = v3
-      (-((1 : ℂ) / 64) * I * (a : ℂ) * cu ν ^ 4 * (s : ℂ) ^ 3 + ((71 : ℂ) / 24576) * I * (s
-       : ℂ) * cu ν ^ 4 * (a : ℂ) ^ 3 - ((1 : ℂ) / 6144) * I * rs ν l (5) * (b : ℂ) * (ρ : ℂ)
-       * cu ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 8) * cu ν * I * (a : ℂ) * rs ν l (3) ^ 3 * (b :
-       ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 128) * cu ν * I * (b : ℂ) * (ρ : ℂ) * rs ν l (3) ^
-       3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 128) * I * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2
-       * (a : ℂ) ^ 3 + ((1 : ℂ) / 256) * I * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a
-       : ℂ) ^ 3 + ((1 : ℂ) / 512) * I * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ)
-       ^ 3 + ((3 : ℂ) / 512) * I * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^
-       3 + ((17 : ℂ) / 3072) * I * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 -
-       ((9 : ℂ) / 128) * I * rs ν l (1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (s : ℂ) ^
-       2 - ((5 : ℂ) / 32) * I * (a : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 * (b : ℂ) ^ 2
-       * (ρ : ℂ) ^ 2 - ((3 : ℂ) / 128) * I * rs ν l (3) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * cu ν
-       ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 8) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν
-       l (3) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 4) * cu ν * I * (a : ℂ) * (s : ℂ) * rs ν l (3) ^
-       3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 8) * cu ν * I * (a : ℂ) * (b : ℂ) * (ρ :
+      (-((1 : ℂ) / 64) * I * (a : ℂ) * ci ν ^ 4 * (s : ℂ) ^ 3 + ((71 : ℂ) / 24576) * I * (s
+       : ℂ) * ci ν ^ 4 * (a : ℂ) ^ 3 - ((1 : ℂ) / 6144) * I * rs ν l (5) * (b : ℂ) * (ρ : ℂ)
+       * ci ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 8) * ci ν * I * (a : ℂ) * rs ν l (3) ^ 3 * (b :
+       ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 128) * ci ν * I * (b : ℂ) * (ρ : ℂ) * rs ν l (3) ^
+       3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 128) * I * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2
+       * (a : ℂ) ^ 3 + ((1 : ℂ) / 256) * I * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a
+       : ℂ) ^ 3 + ((1 : ℂ) / 512) * I * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ)
+       ^ 3 + ((3 : ℂ) / 512) * I * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^
+       3 + ((17 : ℂ) / 3072) * I * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 -
+       ((9 : ℂ) / 128) * I * rs ν l (1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (s : ℂ) ^
+       2 - ((5 : ℂ) / 32) * I * (a : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 * (b : ℂ) ^ 2
+       * (ρ : ℂ) ^ 2 - ((3 : ℂ) / 128) * I * rs ν l (3) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * ci ν
+       ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 8) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν
+       l (3) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 4) * ci ν * I * (a : ℂ) * (s : ℂ) * rs ν l (3) ^
+       3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 8) * ci ν * I * (a : ℂ) * (b : ℂ) * (ρ :
        ℂ) * rs ν l (3) ^ 3 * (s : ℂ) ^ 2 + ((1 : ℂ) / 8) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) *
-       cu ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 8) * I * (a : ℂ) * (s : ℂ) * cu
-       ν ^ 2 * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 8) * cu ν * I * rs ν
+       ci ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 8) * I * (a : ℂ) * (s : ℂ) * ci
+       ν ^ 2 * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 8) * ci ν * I * rs ν
        l (1) * (a : ℂ) * (s : ℂ) * rs ν l (3) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) /
-       8) * I * rs ν l (1) * rs ν l (3) * (a : ℂ) * (s : ℂ) * cu ν ^ 2 * (b : ℂ) ^ 2 * (ρ :
+       8) * I * rs ν l (1) * rs ν l (3) * (a : ℂ) * (s : ℂ) * ci ν ^ 2 * (b : ℂ) ^ 2 * (ρ :
        ℂ) ^ 2)
-      (-((19 : ℂ) / 12288) * I * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 -
-       ((3 : ℂ) / 1024) * I * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 3 -
-       ((1 : ℂ) / 16) * cu ν * I * (a : ℂ) * rs ν l (3) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 -
-       ((1 : ℂ) / 256) * cu ν * I * (b : ℂ) * (ρ : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 - ((1 :
-       ℂ) / 512) * I * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 - ((1 :
-       ℂ) / 1024) * I * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) /
-       4096) * I * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) /
-       12288) * I * rs ν l (5) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 - ((3 : ℂ) / 64)
-       * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 - ((3 :
-       ℂ) / 64) * I * (a : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ)
-       ^ 2 - ((1 : ℂ) / 8) * cu ν * I * (a : ℂ) * (s : ℂ) * rs ν l (3) ^ 3 * (b : ℂ) ^ 2 *
-       (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (3) ^
-       3 * (s : ℂ) ^ 2 + ((3 : ℂ) / 32) * I * (a : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2
+      (-((19 : ℂ) / 12288) * I * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 -
+       ((3 : ℂ) / 1024) * I * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 3 -
+       ((1 : ℂ) / 16) * ci ν * I * (a : ℂ) * rs ν l (3) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 -
+       ((1 : ℂ) / 256) * ci ν * I * (b : ℂ) * (ρ : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 - ((1 :
+       ℂ) / 512) * I * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 - ((1 :
+       ℂ) / 1024) * I * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) /
+       4096) * I * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) /
+       12288) * I * rs ν l (5) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 - ((3 : ℂ) / 64)
+       * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 - ((3 :
+       ℂ) / 64) * I * (a : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ)
+       ^ 2 - ((1 : ℂ) / 8) * ci ν * I * (a : ℂ) * (s : ℂ) * rs ν l (3) ^ 3 * (b : ℂ) ^ 2 *
+       (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (3) ^
+       3 * (s : ℂ) ^ 2 + ((3 : ℂ) / 32) * I * (a : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2
        * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 64) * I * rs ν l (1) * (a : ℂ) * (b : ℂ) *
-       (ρ : ℂ) * cu ν ^ 3 * (s : ℂ) ^ 2 + ((5 : ℂ) / 64) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) *
-       cu ν ^ 2 * rs ν l (3) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 64) * I * rs ν l (1) * rs ν l
-       (3) * (a : ℂ) * (s : ℂ) * cu ν ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu
+       (ρ : ℂ) * ci ν ^ 3 * (s : ℂ) ^ 2 + ((5 : ℂ) / 64) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) *
+       ci ν ^ 2 * rs ν l (3) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 64) * I * rs ν l (1) * rs ν l
+       (3) * (a : ℂ) * (s : ℂ) * ci ν ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci
        ν * I * rs ν l (1) * (a : ℂ) * (s : ℂ) * rs ν l (3) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2)
       (((1 : ℂ) / 2) * (a : ℂ) * (ρ : ℂ) * rs ν l (3) ^ 4 * (s : ℂ) ^ 3 + ((1 : ℂ) / 2) * (a
        : ℂ) * rs ν l (3) ^ 4 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 4 + ((3 : ℂ) / 32) * (b : ℂ) * rs ν l
        (3) ^ 4 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 32) * (ρ : ℂ) * (s : ℂ) * rs ν l (3)
-       ^ 4 * (a : ℂ) ^ 3 - ((11 : ℂ) / 6144) * rs ν l (3) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 *
-       (a : ℂ) ^ 3 - ((5 : ℂ) / 8) * cu ν * (a : ℂ) * (ρ : ℂ) * rs ν l (3) ^ 3 * (s : ℂ) ^ 3
-       - ((1 : ℂ) / 1536) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 +
+       ^ 4 * (a : ℂ) ^ 3 - ((11 : ℂ) / 6144) * rs ν l (3) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 *
+       (a : ℂ) ^ 3 - ((5 : ℂ) / 8) * ci ν * (a : ℂ) * (ρ : ℂ) * rs ν l (3) ^ 3 * (s : ℂ) ^ 3
+       - ((1 : ℂ) / 1536) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 +
        ((1 : ℂ) / 32) * rs ν l (1) * (b : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 +
-       ((1 : ℂ) / 32) * rs ν l (3) * (a : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (s : ℂ) ^ 3 + ((1 : ℂ) /
+       ((1 : ℂ) / 32) * rs ν l (3) * (a : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (s : ℂ) ^ 3 + ((1 : ℂ) /
        32) * rs ν l (-1) * (b : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ) /
        32) * (b : ℂ) * rs ν l (1) ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 :
-       ℂ) / 128) * cu ν * (ρ : ℂ) * (s : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 + ((3 : ℂ) / 2) *
+       ℂ) / 128) * ci ν * (ρ : ℂ) * (s : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 + ((3 : ℂ) / 2) *
        (a : ℂ) * (b : ℂ) * rs ν l (3) ^ 4 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((3 : ℂ) / 2) * (a :
-       ℂ) * (s : ℂ) * rs ν l (3) ^ 4 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((3 : ℂ) / 128) * cu ν *
-       (b : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((5 : ℂ) / 768) * (b : ℂ) * cu
+       ℂ) * (s : ℂ) * rs ν l (3) ^ 4 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((3 : ℂ) / 128) * ci ν *
+       (b : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((5 : ℂ) / 768) * (b : ℂ) * ci
        ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + rs ν l (1) * (a : ℂ) * (b : ℂ) *
        rs ν l (3) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + rs ν l (1) * (a : ℂ) * (s : ℂ) * rs ν l
        (3) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 2) * (a : ℂ) * (b : ℂ) * rs ν l (1)
        ^ 2 * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 2) * (a : ℂ) * (s : ℂ)
-       * rs ν l (1) ^ 2 * rs ν l (3) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 - ((7 : ℂ) / 8) * cu ν
-       * (a : ℂ) * (s : ℂ) * rs ν l (3) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 - ((3 : ℂ) / 2) * cu
+       * rs ν l (1) ^ 2 * rs ν l (3) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 - ((7 : ℂ) / 8) * ci ν
+       * (a : ℂ) * (s : ℂ) * rs ν l (3) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 - ((3 : ℂ) / 2) * ci
        ν * (a : ℂ) * (b : ℂ) * rs ν l (3) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 1536)
-       * rs ν l (3) * rs ν l (5) * (b : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ)
-       / 64) * cu ν * rs ν l (3) * (b : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 +
-       ((1 : ℂ) / 128) * cu ν * rs ν l (1) * (b : ℂ) * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 * (ρ :
-       ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (1) * rs ν l (3) * (b : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 3
-       * (ρ : ℂ) ^ 2 + ((5 : ℂ) / 32) * (a : ℂ) * (b : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 * (ρ :
+       * rs ν l (3) * rs ν l (5) * (b : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((1 : ℂ)
+       / 64) * ci ν * rs ν l (3) * (b : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 +
+       ((1 : ℂ) / 128) * ci ν * rs ν l (1) * (b : ℂ) * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 * (ρ :
+       ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (1) * rs ν l (3) * (b : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3
+       * (ρ : ℂ) ^ 2 + ((5 : ℂ) / 32) * (a : ℂ) * (b : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 * (ρ :
        ℂ) ^ 2 * (s : ℂ) ^ 2 - ((11 : ℂ) / 32) * rs ν l (1) * rs ν l (3) * (a : ℂ) * (b : ℂ)
-       * cu ν ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 8) * cu ν * rs ν l (1) * (a : ℂ)
-       * (b : ℂ) * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 4) * cu ν * rs ν
+       * ci ν ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 8) * ci ν * rs ν l (1) * (a : ℂ)
+       * (b : ℂ) * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 4) * ci ν * rs ν
        l (1) * (a : ℂ) * (s : ℂ) * rs ν l (3) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((1 : ℂ) /
-       4) * cu ν * rs ν l (3) * (a : ℂ) * (b : ℂ) * rs ν l (1) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^
-       2 + ((1 : ℂ) / 4) * cu ν * rs ν l (3) * (a : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ)
+       4) * ci ν * rs ν l (3) * (a : ℂ) * (b : ℂ) * rs ν l (1) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^
+       2 + ((1 : ℂ) / 4) * ci ν * rs ν l (3) * (a : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ)
        ^ 2 * (ρ : ℂ) ^ 3) := by
   rw [cS_succ _ 3, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
   refine eq_v3 ?_ ?_ ?_
@@ -1842,19 +1835,19 @@ set_option maxRecDepth 20000 in
     linear_combination
       (-((1 : ℂ) / 16) * (b : ℂ) * rs ν l (3) ^ 4 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) /
       16) * (ρ : ℂ) * (s : ℂ) * rs ν l (3) ^ 4 * (a : ℂ) ^ 3 - ((3 : ℂ) / 32) * rs ν l (3) *
-      (a : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ) / 32) * rs ν l (1) * (b : ℂ) *
+      (a : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ) / 32) * rs ν l (1) * (b : ℂ) *
       rs ν l (3) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * rs ν l (-1) * (b : ℂ) *
-      rs ν l (3) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * (b : ℂ) * rs ν l
-      (3) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 128) * cu ν * (ρ : ℂ) * (s : ℂ) * rs
-      ν l (3) ^ 3 * (a : ℂ) ^ 3 + ((3 : ℂ) / 512) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l
-      (3) ^ 2 * (a : ℂ) ^ 3 + ((19 : ℂ) / 2048) * rs ν l (3) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3
-      * (a : ℂ) ^ 3 - ((7 : ℂ) / 32) * (a : ℂ) * (b : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 * (ρ :
-      ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * rs ν l (1) * (b : ℂ) * rs ν l (3) ^ 2 *
-      (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * rs ν l (-1) * (b : ℂ) * rs ν l (3)
-      ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 8) * cu ν * (a : ℂ) * (b : ℂ) * rs ν l
-      (3) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((3 : ℂ) / 8) * cu ν * (a : ℂ) * (s : ℂ) * rs ν
+      rs ν l (3) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * (b : ℂ) * rs ν l
+      (3) ^ 3 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 128) * ci ν * (ρ : ℂ) * (s : ℂ) * rs
+      ν l (3) ^ 3 * (a : ℂ) ^ 3 + ((3 : ℂ) / 512) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l
+      (3) ^ 2 * (a : ℂ) ^ 3 + ((19 : ℂ) / 2048) * rs ν l (3) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3
+      * (a : ℂ) ^ 3 - ((7 : ℂ) / 32) * (a : ℂ) * (b : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 * (ρ :
+      ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * rs ν l (1) * (b : ℂ) * rs ν l (3) ^ 2 *
+      (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * rs ν l (-1) * (b : ℂ) * rs ν l (3)
+      ^ 2 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 8) * ci ν * (a : ℂ) * (b : ℂ) * rs ν l
+      (3) ^ 3 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((3 : ℂ) / 8) * ci ν * (a : ℂ) * (s : ℂ) * rs ν
       l (3) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3 + ((11 : ℂ) / 32) * rs ν l (1) * rs ν l (3) * (a
-      : ℂ) * (b : ℂ) * cu ν ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2) * Complex.I_sq
+      : ℂ) * (b : ℂ) * ci ν ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
@@ -1864,55 +1857,55 @@ set_option maxRecDepth 20000 in
       ^ 4 * (ρ : ℂ) ^ 4 - (6 : ℂ) * rs ν l (1) ^ 4 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 3
       - (6 : ℂ) * rs ν l (1) ^ 4 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 * (s : ℂ) ^ 2 - ((3 : ℂ) / 16)
       * rs ν l (1) ^ 4 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 256) * (b : ℂ)
-      * (ρ : ℂ) * rs ν l (1) ^ 4 * (a : ℂ) ^ 4 + (2 : ℂ) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l
-      (1) ^ 3 * (s : ℂ) ^ 4 + (2 : ℂ) * cu ν * rs ν l (1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 *
-      (s : ℂ) ^ 2 + (6 : ℂ) * cu ν * rs ν l (1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^
-      3 - ((49 : ℂ) / 49152) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 4 - ((5
-      : ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 4 - ((3 : ℂ)
+      * (ρ : ℂ) * rs ν l (1) ^ 4 * (a : ℂ) ^ 4 + (2 : ℂ) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l
+      (1) ^ 3 * (s : ℂ) ^ 4 + (2 : ℂ) * ci ν * rs ν l (1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 *
+      (s : ℂ) ^ 2 + (6 : ℂ) * ci ν * rs ν l (1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^
+      3 - ((49 : ℂ) / 49152) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 4 - ((5
+      : ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 4 - ((3 : ℂ)
       / 4) * (s : ℂ) * rs ν l (1) ^ 4 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((3 : ℂ) /
       8) * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 4 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 2) *
-      rs ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (s : ℂ) ^ 4 - ((1 : ℂ) / 2) * (b : ℂ) * (ρ
-      : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 4 - ((1 : ℂ) / 8) * rs ν l (-1) * rs ν l
+      rs ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (s : ℂ) ^ 4 - ((1 : ℂ) / 2) * (b : ℂ) * (ρ
+      : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 4 - ((1 : ℂ) / 8) * rs ν l (-1) * rs ν l
       (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 16) * rs ν l (1) ^ 2 *
-      rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * cu ν * rs
-      ν l (3) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 1024) * cu ν * (b :
+      rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * ci ν * rs
+      ν l (3) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 1024) * ci ν * (b :
       ℂ) * (ρ : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 4 - ((1 : ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) *
-      cu ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 4 - ((1 : ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) * cu ν
-      ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 4 - ((1 : ℂ) / 2048) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2
-      * rs ν l (-3) ^ 2 * (a : ℂ) ^ 4 + ((1 : ℂ) / 32) * cu ν * rs ν l (-1) ^ 3 * (a : ℂ) ^
-      2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 64) * cu ν * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 *
-      (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 512) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^
-      3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 1024) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (a :
-      ℂ) ^ 4 + ((1 : ℂ) / 49152) * rs ν l (5) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 4 +
-      ((7 : ℂ) / 8192) * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 4 + ((19 :
-      ℂ) / 49152) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 4 + ((37 : ℂ) /
-      16384) * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 4 - ((3 : ℂ) / 128) *
-      (s : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 :
+      ci ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 4 - ((1 : ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) * ci ν
+      ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 4 - ((1 : ℂ) / 2048) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2
+      * rs ν l (-3) ^ 2 * (a : ℂ) ^ 4 + ((1 : ℂ) / 32) * ci ν * rs ν l (-1) ^ 3 * (a : ℂ) ^
+      2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 64) * ci ν * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 *
+      (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 512) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^
+      3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 1024) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (a :
+      ℂ) ^ 4 + ((1 : ℂ) / 49152) * rs ν l (5) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 4 +
+      ((7 : ℂ) / 8192) * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 4 + ((19 :
+      ℂ) / 49152) * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 4 + ((37 : ℂ) /
+      16384) * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 4 - ((3 : ℂ) / 128) *
+      (s : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 :
       ℂ) / 4) * rs ν l (-1) * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ)
       ^ 2 - ((1 : ℂ) / 8) * (s : ℂ) * rs ν l (1) ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b :
-      ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * (s : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 2
-      * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * cu ν * rs ν l (1) * rs ν l (3) ^ 2 * (a
-      : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * cu ν * rs ν l (3) * rs ν l (1)
-      ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * cu ν * (b : ℂ) * (ρ :
+      ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * (s : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 2
+      * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * rs ν l (1) * rs ν l (3) ^ 2 * (a
+      : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * ci ν * rs ν l (3) * rs ν l (1)
+      ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * ci ν * (b : ℂ) * (ρ :
       ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 64) * rs ν l (-1) * (b :
-      ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * rs ν l
-      (1) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 32) * cu
+      ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * rs ν l
+      (1) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 32) * ci
       ν * rs ν l (-1) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ)
-      / 64) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 +
-      ((1 : ℂ) / 128) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^
-      2 + ((3 : ℂ) / 16) * cu ν * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ
-      : ℂ) ^ 2 + ((3 : ℂ) / 32) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 2 *
-      (s : ℂ) ^ 2 + ((3 : ℂ) / 128) * (s : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b
-      : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((5 : ℂ) / 32) * cu ν * (s : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^
-      2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((5 : ℂ) / 256) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν
+      / 64) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 +
+      ((1 : ℂ) / 128) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^
+      2 + ((3 : ℂ) / 16) * ci ν * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ
+      : ℂ) ^ 2 + ((3 : ℂ) / 32) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 2 *
+      (s : ℂ) ^ 2 + ((3 : ℂ) / 128) * (s : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b
+      : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((5 : ℂ) / 32) * ci ν * (s : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^
+      2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((5 : ℂ) / 256) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν
       l (3) ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((7 : ℂ) / 128) * rs ν l (1) * (b : ℂ) * (ρ :
-      ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((11 : ℂ) / 64) * cu ν * (b : ℂ) * (ρ : ℂ)
+      ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((11 : ℂ) / 64) * ci ν * (b : ℂ) * (ρ : ℂ)
       * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((15 : ℂ) / 256) * (b : ℂ) * (ρ : ℂ) *
-      cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * rs ν l
+      ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * rs ν l
       (1) * (s : ℂ) * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) /
-      32) * cu ν * rs ν l (3) * (s : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ :
-      ℂ) ^ 2 + ((3 : ℂ) / 32) * cu ν * rs ν l (1) * (s : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2
-      * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 32) * cu ν * rs ν l (-1) * (s : ℂ) * rs ν l
+      32) * ci ν * rs ν l (3) * (s : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ :
+      ℂ) ^ 2 + ((3 : ℂ) / 32) * ci ν * rs ν l (1) * (s : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2
+      * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 32) * ci ν * rs ν l (-1) * (s : ℂ) * rs ν l
       (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 := by
   rw [aS_succ' _ 4]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
@@ -1925,126 +1918,126 @@ set_option maxRecDepth 20000 in
       sr_c4_p1 hν, sr_c4_p3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν,
       sr_b4 hν]
   linear_combination
-    (-((1 : ℂ) / 256) * cu ν ^ 4 * (a : ℂ) ^ 2 * (s : ℂ) ^ 3 + ((71 : ℂ) / 98304) * (s : ℂ) *
-    cu ν ^ 4 * (a : ℂ) ^ 4 + (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 4 * (s : ℂ) ^ 4 + (s : ℂ) * rs
+    (-((1 : ℂ) / 256) * ci ν ^ 4 * (a : ℂ) ^ 2 * (s : ℂ) ^ 3 + ((71 : ℂ) / 98304) * (s : ℂ) *
+    ci ν ^ 4 * (a : ℂ) ^ 4 + (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 4 * (s : ℂ) ^ 4 + (s : ℂ) * rs
     ν l (1) ^ 4 * (b : ℂ) ^ 4 * (ρ : ℂ) ^ 4 + (6 : ℂ) * rs ν l (1) ^ 4 * (b : ℂ) ^ 2 * (ρ :
     ℂ) ^ 2 * (s : ℂ) ^ 3 + (6 : ℂ) * rs ν l (1) ^ 4 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 * (s : ℂ) ^
     2 + ((1 : ℂ) / 256) * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 4 * (a : ℂ) ^ 4 + ((3 : ℂ) / 16)
     * rs ν l (1) ^ 4 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((37 : ℂ) / 16384) * rs ν l
-    (-1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 4 - ((19 : ℂ) / 49152) * rs ν l (1) * (b
-    : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 4 - ((9 : ℂ) / 2) * cu ν * rs ν l (1) ^ 3 * (b :
+    (-1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 4 - ((19 : ℂ) / 49152) * rs ν l (1) * (b
+    : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 4 - ((9 : ℂ) / 2) * ci ν * rs ν l (1) ^ 3 * (b :
     ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 3 - ((7 : ℂ) / 8192) * rs ν l (-3) * (b : ℂ) * (ρ : ℂ)
-    * cu ν ^ 3 * (a : ℂ) ^ 4 - ((3 : ℂ) / 2) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 *
-    (s : ℂ) ^ 4 - ((3 : ℂ) / 2) * cu ν * rs ν l (1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 * (s :
-    ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * rs ν l (-1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^
-    3 - ((1 : ℂ) / 64) * cu ν * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 -
-    ((1 : ℂ) / 512) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 4 - ((1 : ℂ) /
-    1024) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 4 - ((1 : ℂ) / 49152) * rs
-    ν l (5) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 4) * (b : ℂ) * (ρ : ℂ)
-    * cu ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 4 + ((1 : ℂ) / 8) * rs ν l (1) * (b : ℂ) * (ρ :
-    ℂ) * cu ν ^ 3 * (s : ℂ) ^ 4 + ((1 : ℂ) / 8) * rs ν l (-1) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2
+    * ci ν ^ 3 * (a : ℂ) ^ 4 - ((3 : ℂ) / 2) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 *
+    (s : ℂ) ^ 4 - ((3 : ℂ) / 2) * ci ν * rs ν l (1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 * (s :
+    ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * rs ν l (-1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^
+    3 - ((1 : ℂ) / 64) * ci ν * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 -
+    ((1 : ℂ) / 512) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 4 - ((1 : ℂ) /
+    1024) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 4 - ((1 : ℂ) / 49152) * rs
+    ν l (5) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 4) * (b : ℂ) * (ρ : ℂ)
+    * ci ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 4 + ((1 : ℂ) / 8) * rs ν l (1) * (b : ℂ) * (ρ :
+    ℂ) * ci ν ^ 3 * (s : ℂ) ^ 4 + ((1 : ℂ) / 8) * rs ν l (-1) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2
     * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 16) * rs ν l (1) ^ 2 * rs ν l (-1) ^ 2 * (a :
-    ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 64) * cu ν * rs ν l (3) ^ 3 * (a : ℂ) ^
-    2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 1024) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (3)
-    ^ 3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 *
-    (a : ℂ) ^ 4 + ((1 : ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a :
-    ℂ) ^ 4 + ((1 : ℂ) / 2048) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 4
+    ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 64) * ci ν * rs ν l (3) ^ 3 * (a : ℂ) ^
+    2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 + ((1 : ℂ) / 1024) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (3)
+    ^ 3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 *
+    (a : ℂ) ^ 4 + ((1 : ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a :
+    ℂ) ^ 4 + ((1 : ℂ) / 2048) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 4
     + ((3 : ℂ) / 4) * (s : ℂ) * rs ν l (1) ^ 4 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 +
     ((3 : ℂ) / 8) * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 4 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((5 :
-    ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 4 + ((49 : ℂ) /
-    49152) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 4 - ((13 : ℂ) / 512) * rs
-    ν l (1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((7 : ℂ) / 256) *
-    (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((5 : ℂ) /
-    32) * cu ν * (s : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((5 :
-    ℂ) / 64) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 :
-    ℂ) / 32) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3
-    : ℂ) / 256) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2
-    - ((3 : ℂ) / 512) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^
-    2 - ((1 : ℂ) / 8) * cu ν * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ :
-    ℂ) ^ 2 - ((1 : ℂ) / 32) * cu ν * rs ν l (1) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^
-    3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 32) * cu ν * rs ν l (-1) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 *
-    (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (-1)
-    ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 64) * (s : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 *
+    ℂ) / 1024) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 4 + ((49 : ℂ) /
+    49152) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 4 - ((13 : ℂ) / 512) * rs
+    ν l (1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((7 : ℂ) / 256) *
+    (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((5 : ℂ) /
+    32) * ci ν * (s : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((5 :
+    ℂ) / 64) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 :
+    ℂ) / 32) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3
+    : ℂ) / 256) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2
+    - ((3 : ℂ) / 512) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^
+    2 - ((1 : ℂ) / 8) * ci ν * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ :
+    ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * rs ν l (1) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^
+    3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 32) * ci ν * rs ν l (-1) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 *
+    (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 64) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (-1)
+    ^ 2 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 64) * (s : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 *
     (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 4) * rs ν l (-1) * (s : ℂ) * rs ν l
     (1) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 8) * (s : ℂ) * rs ν l (1)
-    ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν
+    ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν
     * (s : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) *
-    rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 32)
-    * (s : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 :
-    ℂ) / 64) * cu ν * rs ν l (1) * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3
-    + ((1 : ℂ) / 64) * cu ν * rs ν l (3) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ :
-    ℂ) ^ 3 + ((1 : ℂ) / 64) * cu ν * (b : ℂ) * (ρ : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 2 * (s :
-    ℂ) ^ 2 - ((3 : ℂ) / 32) * cu ν * rs ν l (1) * (s : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 *
-    (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * cu ν * rs ν l (-1) * (s : ℂ) * rs ν l (1) ^
-    2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν * rs ν l (1) * (s :
-    ℂ) * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * cu ν *
+    rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 32)
+    * (s : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 :
+    ℂ) / 64) * ci ν * rs ν l (1) * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3
+    + ((1 : ℂ) / 64) * ci ν * rs ν l (3) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 3 * (ρ :
+    ℂ) ^ 3 + ((1 : ℂ) / 64) * ci ν * (b : ℂ) * (ρ : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 2 * (s :
+    ℂ) ^ 2 - ((3 : ℂ) / 32) * ci ν * rs ν l (1) * (s : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 *
+    (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * rs ν l (-1) * (s : ℂ) * rs ν l (1) ^
+    2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * rs ν l (1) * (s :
+    ℂ) * rs ν l (3) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν *
     rs ν l (3) * (s : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 :
-    ℂ) / 128) * rs ν l (1) * rs ν l (3) * (s : ℂ) * cu ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 *
+    ℂ) / 128) * rs ν l (1) * rs ν l (3) * (s : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 *
     (ρ : ℂ) ^ 2) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_b5 (hν : ν ≠ 0) :
     bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 5 =
-      -((1153 : ℂ) / 2359296) * I * cu ν ^ 4 * (a : ℂ) ^ 5 + ((5 : ℂ) / 4096) * I * cu ν ^ 4
+      -((1153 : ℂ) / 2359296) * I * ci ν ^ 4 * (a : ℂ) ^ 5 + ((5 : ℂ) / 4096) * I * ci ν ^ 4
       * (a : ℂ) ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 4) * I * (a : ℂ) * rs ν l (-1) ^ 4 * (b : ℂ)
       ^ 4 * (ρ : ℂ) ^ 4 - ((1 : ℂ) / 16) * I * rs ν l (-1) ^ 4 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 *
       (ρ : ℂ) ^ 2 - I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 4 * (s : ℂ) ^ 3 - ((17 :
-      ℂ) / 1024) * I * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2
+      ℂ) / 1024) * I * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2
       - ((9 : ℂ) / 4) * I * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 4 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3
       - ((7 : ℂ) / 2) * I * (a : ℂ) * rs ν l (-1) ^ 4 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ)
-      ^ 2 - ((5 : ℂ) / 1024) * I * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 *
+      ^ 2 - ((5 : ℂ) / 1024) * I * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 *
       (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * I * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 4 * (a
-      : ℂ) ^ 3 - ((1 : ℂ) / 64) * cu ν * I * rs ν l (1) ^ 3 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ
+      : ℂ) ^ 3 - ((1 : ℂ) / 64) * ci ν * I * rs ν l (1) ^ 3 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ
       : ℂ) ^ 2 - ((1 : ℂ) / 64) * I * rs ν l (1) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 * (b : ℂ) ^
       2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 64) * I * rs ν l (1) ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3
-      * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * cu ν ^ 2 * rs ν l (1) ^ 2 * (a :
-      ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * cu ν ^ 2 * rs ν l (3) ^ 2 *
-      (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) * cu ν * I * rs ν l (-3) ^ 3
-      * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 256) * cu ν * I * rs ν l (-1) ^
+      * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * ci ν ^ 2 * rs ν l (1) ^ 2 * (a :
+      ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * ci ν ^ 2 * rs ν l (3) ^ 2 *
+      (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) * ci ν * I * rs ν l (-3) ^ 3
+      * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 256) * ci ν * I * rs ν l (-1) ^
       3 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((103 : ℂ) / 4096) * I * rs ν l (-1) *
-      (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 - ((31 : ℂ) / 4096) * I * rs ν l
-      (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 - ((21 : ℂ) / 8) * cu ν * I
+      (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 - ((31 : ℂ) / 4096) * I * rs ν l
+      (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 - ((21 : ℂ) / 8) * ci ν * I
       * (a : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((9 : ℂ) / 8)
-      * cu ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (s : ℂ) ^ 3 - ((5 : ℂ) /
-      8) * cu ν * I * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((5
-      : ℂ) / 256) * I * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^
-      3 - ((5 : ℂ) / 512) * I * rs ν l (-1) * rs ν l (-3) * cu ν ^ 2 * (a : ℂ) ^ 3 * (b : ℂ)
+      * ci ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (s : ℂ) ^ 3 - ((5 : ℂ) /
+      8) * ci ν * I * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((5
+      : ℂ) / 256) * I * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^
+      3 - ((5 : ℂ) / 512) * I * rs ν l (-1) * rs ν l (-3) * ci ν ^ 2 * (a : ℂ) ^ 3 * (b : ℂ)
       ^ 2 * (ρ : ℂ) ^ 2 - ((5 : ℂ) / 512) * I * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) *
-      cu ν ^ 3 * (a : ℂ) ^ 3 - ((3 : ℂ) / 4) * I * rs ν l (1) * (a : ℂ) * rs ν l (-1) ^ 3 *
-      (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 8) * cu ν * I * (a : ℂ) * rs ν l
-      (1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 128) * cu ν * I * (b :
-      ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 3 - ((3 : ℂ) / 128) * cu ν * I *
+      ci ν ^ 3 * (a : ℂ) ^ 3 - ((3 : ℂ) / 4) * I * rs ν l (1) * (a : ℂ) * rs ν l (-1) ^ 3 *
+      (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 8) * ci ν * I * (a : ℂ) * rs ν l
+      (1) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 128) * ci ν * I * (b :
+      ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (1) ^ 3 * (a : ℂ) ^ 3 - ((3 : ℂ) / 128) * ci ν * I *
       (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 2) * I * rs ν
       l (1) * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) /
       4) * I * (a : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * rs ν l (-1) ^ 2 * (b : ℂ) ^ 3 * (ρ : ℂ)
       ^ 3 - ((1 : ℂ) / 4) * I * (a : ℂ) * rs ν l (1) ^ 2 * rs ν l (-1) ^ 2 * (b : ℂ) ^ 2 *
-      (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 8) * cu ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) *
-      rs ν l (1) ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ) / 8) * cu ν * I * (a : ℂ) * (s : ℂ) * rs ν l
+      (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 8) * ci ν * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) *
+      rs ν l (1) ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ) / 8) * ci ν * I * (a : ℂ) * (s : ℂ) * rs ν l
       (1) ^ 3 * (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 16) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ)
-      * cu ν ^ 2 * rs ν l (-1) ^ 2 * (s : ℂ) ^ 3 - ((1 : ℂ) / 64) * cu ν * I * rs ν l (-1) *
+      * ci ν ^ 2 * rs ν l (-1) ^ 2 * (s : ℂ) ^ 3 - ((1 : ℂ) / 64) * ci ν * I * rs ν l (-1) *
       rs ν l (1) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 128) * I * (b :
-      ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) / 256) *
-      cu ν * I * rs ν l (1) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 -
-      ((1 : ℂ) / 256) * cu ν * I * rs ν l (3) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2
-      * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * rs ν l (1) * rs ν l (3) * cu ν ^ 2 * (a : ℂ) ^ 3
-      * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * rs ν l (1) * rs ν l (-1) * cu ν ^
+      ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) / 256) *
+      ci ν * I * rs ν l (1) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 -
+      ((1 : ℂ) / 256) * ci ν * I * rs ν l (3) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2
+      * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * rs ν l (1) * rs ν l (3) * ci ν ^ 2 * (a : ℂ) ^ 3
+      * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * rs ν l (1) * rs ν l (-1) * ci ν ^
       2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * rs ν l (3) * rs ν
-      l (-1) * cu ν ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * (b
-      : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) / 2048)
-      * I * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * cu ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) /
-      16) * I * rs ν l (1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (s : ℂ) ^ 3 + ((1 : ℂ)
-      / 16) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 3 +
-      ((1 : ℂ) / 128) * cu ν * I * rs ν l (-1) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2
-      * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) * cu ν * I * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-3)
-      ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 256) * cu ν * I * rs ν l (-3) * rs ν l (-1) ^ 2 * (a :
+      l (-1) * ci ν ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 512) * I * (b
+      : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) / 2048)
+      * I * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) /
+      16) * I * rs ν l (1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (s : ℂ) ^ 3 + ((1 : ℂ)
+      / 16) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (s : ℂ) ^ 3 +
+      ((1 : ℂ) / 128) * ci ν * I * rs ν l (-1) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 * (b : ℂ) ^ 2
+      * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 128) * ci ν * I * (b : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-3)
+      ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 256) * ci ν * I * rs ν l (-3) * rs ν l (-1) ^ 2 * (a :
       ℂ) ^ 3 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 512) * I * (b : ℂ) * (ρ : ℂ) * (s : ℂ)
-      * cu ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 + ((3 : ℂ) / 16) * I * rs ν l (-1) * (a :
-      ℂ) * (b : ℂ) * (ρ : ℂ) * cu ν ^ 3 * (s : ℂ) ^ 3 - ((3 : ℂ) / 8) * cu ν * I * rs ν l
+      * ci ν ^ 2 * rs ν l (-3) ^ 2 * (a : ℂ) ^ 3 + ((3 : ℂ) / 16) * I * rs ν l (-1) * (a :
+      ℂ) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (s : ℂ) ^ 3 - ((3 : ℂ) / 8) * ci ν * I * rs ν l
       (1) * (a : ℂ) * rs ν l (-1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) /
-      8) * cu ν * I * rs ν l (1) * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (b : ℂ) ^ 3 * (ρ :
-      ℂ) ^ 3 - ((1 : ℂ) / 8) * cu ν * I * rs ν l (-1) * (a : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 *
-      (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 8) * cu ν * I * rs ν l (-1) * (a : ℂ) * rs ν l
+      8) * ci ν * I * rs ν l (1) * (a : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (b : ℂ) ^ 3 * (ρ :
+      ℂ) ^ 3 - ((1 : ℂ) / 8) * ci ν * I * rs ν l (-1) * (a : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 *
+      (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 8) * ci ν * I * rs ν l (-1) * (a : ℂ) * rs ν l
       (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 := by
   rw [bS_succ' _ 4]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,

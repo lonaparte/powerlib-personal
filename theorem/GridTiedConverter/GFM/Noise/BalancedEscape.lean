@@ -1954,8 +1954,8 @@ are joined by an admissible pair of action `≤ C ρ²` (`glue_unif` with `κ₀
 orbit of the reversed field from the saddle's neighbourhood to the stable equilibrium
 (`exists_saddle_orbit`), read backwards, is an uphill pair of action
 `(2D/σ_P²)(F(end) − F(start) − (M/ω_c)∫ω̇²)` (`Params3.setPointQP_le_uphill`) with
-`∫ω̇² ≥ J` (`gain_le`); two short pairs of action `O(ρ²)` (`glue`) join its ends to the
-equilibria. -/
+`∫ω̇² ≥ J` (`exists_speed`, `gain_of_speed`); two short pairs of action `O(ρ²)` (`glue`) join its
+ends to the equilibria. -/
 @[tmio M, powerlib_domain] theorem setPointQP_le_balanced_rest {σP : ℝ} (hσ : σP ≠ 0)
     (hD : 0 < q.D) (hP : q.Pref = q.c0) :
     q.setPointQP σP ![q.α, 0, q.c0] ![π + q.α, 0, q.c0] ≤

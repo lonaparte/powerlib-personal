@@ -13,9 +13,11 @@ forced periodic orbit exists and every solution of the driven system that starts
 converges to it exponentially (`SmoothOrbitStability`).
 
 Model boundary.
-* The models, operating points and hypotheses of `PSCOrbit.orbit_voltage_stable_spec`,
-  `DVOCOrbit.orbit_voltage_stable`, `VoltageModulationSmooth.orbit_smooth_stable`,
-  `DroopVoltageOrbit.orbit_droop_stable` and `MatchingVoltageOrbit.orbit_matching_stable_spec`
+* The models, operating points and hypotheses of `PSCFull.Model.orbit_voltage_stable_spec`
+  (`PSCOrbit`), `DVOCCore.orbit_voltage_stable` (`DVOCOrbit`),
+  `VoltageModulation.Core.orbit_smooth_stable` (`VoltageModulationSmooth`),
+  `VoltageModulation.Droop.orbit_droop_stable` (`DroopVoltageOrbit`) and
+  `Matching.MatchingCore.orbit_matching_stable_spec` (`MatchingVoltageOrbit`)
   (quasi-static network, scalar voltage input `V₀ + εV̂ cos 2Ωt`, state perturbation `εA₀'`);
   deviation coordinates `x = state − x₀`.
 * The generic statements need the field to be `C³` only near the operating point; for dVOC this is

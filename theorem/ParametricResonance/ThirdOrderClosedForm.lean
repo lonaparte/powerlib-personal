@@ -140,10 +140,6 @@ def kron (m : ℤ) : ℝ := if m = 0 then 1 else 0
   rw [SecondOrder.integral_cos_int_mul hω, kron]
   split_ifs <;> simp
 
-@[tmio T, powerlib_foundation] private theorem integral_sin_zero (hω : 0 < ω) (m : ℤ) :
-    ∫ t in (0 : ℝ)..(2 * Real.pi / ω), Real.sin (m * (ω * t)) = 0 :=
-  SecondOrder.integral_sin_int_mul hω m
-
 /-- `∫₀ᵀ cos(jωt) cos(kωt) cos(lωt) dt = (T/4)(δ(j+k+l) + δ(j+k−l) + δ(j−k+l) + δ(−j+k+l))`. -/
 @[tmio T, powerlib_foundation] theorem integral_cos_cos_cos (hω : 0 < ω) (j k l : ℤ) :
     ∫ t in (0 : ℝ)..(2 * Real.pi / ω),
@@ -190,7 +186,8 @@ def kron (m : ℤ) : ℝ := if m = 0 then 1 else 0
       (by apply Continuous.intervalIntegrable; fun_prop),
     intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
       (by apply Continuous.intervalIntegrable; fun_prop),
-    integral_sin_zero hω, integral_sin_zero hω, integral_sin_zero hω, integral_sin_zero hω]
+    SecondOrder.integral_sin_int_mul hω, SecondOrder.integral_sin_int_mul hω,
+    SecondOrder.integral_sin_int_mul hω, SecondOrder.integral_sin_int_mul hω]
   ring
 
 /-- A triple product of three sines has mean zero. -/
@@ -205,7 +202,8 @@ def kron (m : ℤ) : ℝ := if m = 0 then 1 else 0
       (by apply Continuous.intervalIntegrable; fun_prop),
     intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
       (by apply Continuous.intervalIntegrable; fun_prop),
-    integral_sin_zero hω, integral_sin_zero hω, integral_sin_zero hω, integral_sin_zero hω]
+    SecondOrder.integral_sin_int_mul hω, SecondOrder.integral_sin_int_mul hω,
+    SecondOrder.integral_sin_int_mul hω, SecondOrder.integral_sin_int_mul hω]
   ring
 
 /-- The frequencies of the five harmonics `1, cos θ, sin θ, cos 2θ, sin 2θ`. -/
@@ -397,10 +395,6 @@ def primCoeff (ω : ℝ) (A : Matrix (Fin 2) (Fin 2) ℂ) : Fin 5 → Matrix (Fi
     mixedDet M (∑ k ∈ S, f k) = ∑ k ∈ S, mixedDet M (f k) := by
   simp only [mixedDet, Matrix.trace_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
 
-@[tmio T, powerlib_foundation] private theorem mixedDet_smul₂ (M N : Matrix (Fin 2) (Fin 2) ℝ)
-    (c : ℝ) : mixedDet M (c • N) = c * mixedDet M N := by
-  simp [mixedDet, Matrix.trace_smul]; ring
-
 /-- **The third Picard term of the two-state system on the first-order boundary as a finite
 sum.** With `M = slowFlowMatrix s d (g/2)` on the boundary `s² + d² = |g/2|²`, `T = 2π/ω`, the
 coefficients `F_j = formCoeff s d A j` of `F = TwoToOne.stdForm s d ω A` and `P_i = primCoeff ω A i`
@@ -426,7 +420,7 @@ of the oscillating part of its primitive:
     (primCoeff ω A) 0 (2 * Real.pi / ω)
   simp only at h
   rw [h]
-  simp only [mixedDet_sum₂, mixedDet_smul₂, integral_harm hω]
+  simp only [mixedDet_sum₂, Boundary.mixedDet_smul_right, integral_harm hω]
   simp only [Finset.mul_sum, mul_assoc]
   rfl
 

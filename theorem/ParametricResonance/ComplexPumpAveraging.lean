@@ -71,7 +71,8 @@ namespace powerlib.ParametricResonance.ComplexPump
 
 open Complex Set
 open DuffingMathieu (vdp accel vdpField)
-open QuadraticCubic (phase nearId nearIdDeriv secondField cutSecond lipSecond remSecond errSecond)
+open QuadraticCubic (phase nearId nearIdDeriv secondField cutSecond lipSecond remSecond errSecond
+  norm_phase)
 open Saturation (ampField)
 open ForcedPump (accelC pumpEff resp respVel forcedDen remForced)
 
@@ -128,9 +129,6 @@ variable {b k₀ k₁ α₂ α₃ ν : ℝ}
   have h := hle s' (hsub hs')
   rw [hφs'] at h
   nlinarith
-
-@[tmio T, powerlib_foundation] private theorem norm_phase (ν t : ℝ) : ‖phase ν t‖ = 1 :=
-  Complex.norm_exp_ofReal_mul_I _
 
 /-! ## The cosine pump from an arbitrary initial time -/
 

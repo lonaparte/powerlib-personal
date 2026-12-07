@@ -1,5 +1,6 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPF
 import theorem.Dynamics.HopfDichotomy
+import theorem.NormalForm.CoefficientLemmas
 
 /-! # Hopf points of the VSM with a power filter on a dynamic R–L line
 
@@ -112,22 +113,6 @@ model. -/
       Fin.sum_univ_five, Network.power_eq, Network.rateD, Network.rateQ] <;>
     ring
 
-@[tmio M, powerlib_domain] private theorem lpf_cos_chain (c : ℝ) :
-    (∀ t, HasDerivAt (fun t => c * Real.cos t) (-(c * Real.sin t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.sin t)) (-(c * Real.cos t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.cos t)) (c * Real.sin t) t) :=
-  ⟨fun t => ((Real.hasDerivAt_cos t).const_mul c).congr_deriv (by ring),
-    fun t => ((Real.hasDerivAt_sin t).const_mul c).neg,
-    fun t => ((Real.hasDerivAt_cos t).const_mul c).neg.congr_deriv (by ring)⟩
-
-@[tmio M, powerlib_domain] private theorem lpf_sin_chain (c : ℝ) :
-    (∀ t, HasDerivAt (fun t => c * Real.sin t) (c * Real.cos t) t) ∧
-    (∀ t, HasDerivAt (fun t => c * Real.cos t) (-(c * Real.sin t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.sin t)) (-(c * Real.cos t)) t) :=
-  ⟨fun t => (Real.hasDerivAt_sin t).const_mul c,
-    fun t => ((Real.hasDerivAt_cos t).const_mul c).congr_deriv (by ring),
-    fun t => ((Real.hasDerivAt_sin t).const_mul c).neg⟩
-
 @[tmio M, powerlib_domain] private theorem lpf_contDiff_pieces :
     ContDiff ℝ 3 (ridge g.affinePart g.constPart (coord (n := 5) 0)
         (fun t => g.E / g.L * Real.cos t) (EuclideanSpace.single 3 1)) ∧
@@ -158,10 +143,8 @@ model. -/
     bilinC_prodRidge _ _ _ Real.contDiff_cos Real.hasDerivAt_cos
       (fun t => (Real.hasDerivAt_sin t).neg),
     bilinC_prodRidge _ _ _ Real.contDiff_sin Real.hasDerivAt_sin Real.hasDerivAt_cos,
-    (iteratedDeriv_of_hasDerivAt (lpf_cos_chain _).1 (lpf_cos_chain _).2.1
-      (lpf_cos_chain _).2.2 _).2.1,
-    (iteratedDeriv_of_hasDerivAt (lpf_sin_chain _).1 (lpf_sin_chain _).2.1
-      (lpf_sin_chain _).2.2 _).2.1]
+    (iteratedDeriv_const_mul_cos _ _).1,
+    (iteratedDeriv_const_mul_sin _ _).1]
   · ext i
     fin_cases i <;> simp [toC, Network.power_eq] <;> ring
   all_goals first | exact c1.of_le k2 | exact c2.of_le k2 | exact c3.of_le k2 |
@@ -188,10 +171,8 @@ Static evidence on the model. -/
       (fun t => (Real.hasDerivAt_cos t).neg.congr_deriv (neg_neg _)),
     trilinC_prodRidge _ _ _ Real.contDiff_sin Real.hasDerivAt_sin Real.hasDerivAt_cos
       (fun t => (Real.hasDerivAt_sin t).neg),
-    (iteratedDeriv_of_hasDerivAt (lpf_cos_chain _).1 (lpf_cos_chain _).2.1
-      (lpf_cos_chain _).2.2 _).2.2,
-    (iteratedDeriv_of_hasDerivAt (lpf_sin_chain _).1 (lpf_sin_chain _).2.1
-      (lpf_sin_chain _).2.2 _).2.2]
+    (iteratedDeriv_const_mul_cos _ _).2,
+    (iteratedDeriv_const_mul_sin _ _).2]
   · ext i
     fin_cases i <;> simp [toC, Network.reactive_eq] <;> ring
   all_goals first | exact c1 | exact c2 | exact c3 | exact c4 | exact c1.add c2 |

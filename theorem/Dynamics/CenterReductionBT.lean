@@ -679,7 +679,7 @@ def btCoordChange (F : State n → State n) (q₀ q₁ p₀ p₁ : State n) : St
 /-- The planar coefficient `a` of the chart quadratic part is Kuznetsov's `a = ½⟨p₁, B(q₀, q₀)⟩`. -/
 @[tmio T, powerlib_foundation] theorem btCoeffA_btQuad (F : State n → State n) :
     btCoeffA (btQuad F q₀ q₁ p₀ p₁) = coeffA F 0 q₀ p₁ := by
-  rw [btCoeffA, btQuad_apply, btι_e0, coeffA, btπ_apply]
+  rw [btCoeffA, btQuad_apply, btι_e0, coeffA, foldCoeff, btπ_apply]
   simp; ring
 
 /-- For a symmetric second derivative the planar coefficient `b` of the chart quadratic part is

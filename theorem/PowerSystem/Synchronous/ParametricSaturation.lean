@@ -93,7 +93,7 @@ namespace powerlib.Synchronous.ParametricSaturation
 
 open Complex Set
 open powerlib.Synchronous.OscillationPhasor
-open powerlib.Synchronous.ParametricSwing (frozen natFreq)
+open powerlib.Synchronous.ParametricSwing (frozen natFreq natFreq_pos)
 open powerlib.ParametricResonance
 open powerlib.ParametricResonance.Saturation (ampField ampSystem)
 
@@ -109,12 +109,6 @@ def remainder (ωn ε Ω t δ : ℝ) : ℝ :=
     ε * Real.cos (Ω * t) * δ ^ 3 / 6)
 
 variable {p : Params}
-
-@[tmio M, powerlib_domain] private theorem natFreq_pos (hp : p.Pos) : 0 < natFreq p := by
-  have hH := hp.H
-  have hω := hp.ω₀
-  have hK := hp.Ks
-  exact Real.sqrt_pos.mpr (by positivity)
 
 /-- **The normalized swing equation.** With the power-angle curve `K_s(t) sin δ` of
 `Params.toSwing` frozen at `K_s(t) = K_s(1 + ε cos Ωt)`, the acceleration of TR-110's swing model

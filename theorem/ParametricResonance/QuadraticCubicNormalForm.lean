@@ -77,9 +77,13 @@ Results.
 * `fieldAverage_secondField` — the second-order averaged field is
   `ampField (b/2) ((ν² − k₀)/(2ν)) (jk₁/(4ν)) 0 β_eff`.
 * `betaEff_eq`, `betaEff_pos_iff` — `β_eff = (9ν²α₃ − 10α₂²)/(24ν³)`; hardening/softening.
+* `norm_phase`, `norm_phase_inv` — the phase and its inverse have unit modulus; `conj_phase`,
+  `hasDerivAt_phase` — its conjugate and derivative; `phase_add_period` — it is
+  `(2π/ν)`-periodic.
 * `phase_ne_zero`, `quadField_ofReal_mul`, `nearId_ofReal_mul`, `nearIdDeriv_ofReal_mul`,
   `cubicCorr_ofReal_mul`, `secondField_scaled` — degrees `2, 2, (1, 1), 3`; the weakly nonlinear
   scaling of `secondField`.
+* `nearIdDeriv_real_smul` — `D_z u` is real-homogeneous in the direction.
 * `norm_nearId_le`, `norm_nearIdDeriv_le` — `|u| ≤ (5|α₂|/(6ν²))|z|²`,
   `|D_z u[h]| ≤ (5|α₂|/(3ν²))|z||h|`.
 * `hasDerivAt_transformed_scaled` — the exact second-order normal form in the scaled variables,
@@ -98,7 +102,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.QuadraticCubic
 
 open Complex Set
-open DuffingMathieu (pos vel vdp accel vdpField)
+open DuffingMathieu (pos vel vdp accel vdpField pos_ofReal_mul integral_exp_harmonic)
 open Saturation (ampField)
 
 /-- The rotating phase `e^{jνt}`. -/
@@ -139,7 +143,8 @@ variable {b k₀ k₁ α₂ α₃ ν : ℝ}
 @[tmio T, powerlib_foundation] theorem phase_ne_zero (ν t : ℝ) : phase ν t ≠ 0 :=
   Complex.exp_ne_zero _
 
-@[tmio T, powerlib_foundation] private theorem conj_phase (ν t : ℝ) :
+/-- The conjugate phase is the inverse phase: `conj e^{jνt} = (e^{jνt})⁻¹`. -/
+@[tmio T, powerlib_foundation] theorem conj_phase (ν t : ℝ) :
     (starRingEnd ℂ) (phase ν t) = (phase ν t)⁻¹ := by
   rw [phase, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I, ← Complex.exp_neg]
   ring_nf
@@ -148,7 +153,8 @@ variable {b k₀ k₁ α₂ α₃ ν : ℝ}
     ((pos ν z t : ℝ) : ℂ) = (z * phase ν t + (starRingEnd ℂ) z * (phase ν t)⁻¹) / 2 := by
   rw [pos, Complex.re_eq_add_conj, map_mul, ← phase, conj_phase]
 
-@[tmio T, powerlib_foundation] private theorem hasDerivAt_phase (ν t : ℝ) :
+/-- `d/dt e^{jνt} = jν e^{jνt}`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_phase (ν t : ℝ) :
     HasDerivAt (phase ν) (ν * I * phase ν t) t := by
   have h1 : HasDerivAt (fun t : ℝ => ((ν * t : ℝ) : ℂ)) (ν : ℂ) t := by
     have := ((hasDerivAt_id t).const_mul ν).ofReal_comp; simpa using this
@@ -245,22 +251,6 @@ the quadratic terms are removed, `cubicCorr` appears, and every other term carri
     (phase ν s)⁻¹ ^ n = Complex.exp ((((-(n : ℝ) * ν) * s : ℝ) : ℂ) * I) := by
   rw [inv_pow, phase_pow, ← Complex.exp_neg]; congr 1; push_cast; ring
 
-@[tmio T, powerlib_foundation] private theorem integral_exp_harmonic (hν : 0 < ν) (k : ℤ)
-    (hk : k ≠ 0) (r : ℝ) (hr : r = k * ν) :
-    ∫ s in (0 : ℝ)..(2 * Real.pi / ν), Complex.exp (((r * s : ℝ) : ℂ) * I) = 0 := by
-  have hc : (r : ℂ) * I ≠ 0 :=
-    mul_ne_zero (by rw [hr]; exact_mod_cast mul_ne_zero (Int.cast_ne_zero.mpr hk) hν.ne') I_ne_zero
-  have e : (fun s : ℝ => Complex.exp (((r * s : ℝ) : ℂ) * I)) =
-      fun s : ℝ => Complex.exp (((r : ℂ) * I) * s) := by
-    funext s; congr 1; push_cast; ring
-  rw [e, integral_exp_mul_complex hc]
-  have h1 : Complex.exp (((r : ℂ) * I) * ((2 * Real.pi / ν : ℝ) : ℂ)) = 1 := by
-    have hν' : (ν : ℂ) ≠ 0 := by exact_mod_cast hν.ne'
-    rw [show ((r : ℂ) * I) * ((2 * Real.pi / ν : ℝ) : ℂ) = k * (2 * Real.pi * I) by
-      rw [hr]; push_cast; field_simp]
-    exact Complex.exp_int_mul_two_pi_mul_I k
-  rw [h1]; simp
-
 @[tmio T, powerlib_foundation] theorem continuous_cubicCorr (α₂ ν : ℝ) (z : ℂ) :
     Continuous (cubicCorr α₂ ν z) := by
   have hp : Continuous (phase ν) := by unfold phase; fun_prop
@@ -355,15 +345,13 @@ stiffness always softens, by `5α₂²/(12ν³)`. -/
 
 /-! ## Orders: scaling and bounds of the transformation -/
 
-@[tmio T, powerlib_foundation] private theorem norm_phase (ν t : ℝ) : ‖phase ν t‖ = 1 :=
+/-- The rotating phase has unit modulus: `‖e^{jνt}‖ = 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_phase (ν t : ℝ) : ‖phase ν t‖ = 1 :=
   Complex.norm_exp_ofReal_mul_I _
 
-@[tmio T, powerlib_foundation] private theorem norm_phase_inv (ν t : ℝ) : ‖(phase ν t)⁻¹‖ = 1 := by
+/-- The inverse phase has unit modulus: `‖e^{−jνt}‖ = 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_phase_inv (ν t : ℝ) : ‖(phase ν t)⁻¹‖ = 1 := by
   rw [norm_inv, norm_phase, inv_one]
-
-@[tmio T, powerlib_foundation] private theorem pos_ofReal_mul (ν μ : ℝ) (w : ℂ) (t : ℝ) :
-    pos ν ((μ : ℂ) * w) t = μ * pos ν w t := by
-  simp only [pos, mul_assoc, Complex.re_ofReal_mul]
 
 /-- The quadratic field is of second degree: `quadField (μw) = μ² quadField w` (`μ` real). -/
 @[tmio T, powerlib_foundation] theorem quadField_ofReal_mul (α₂ ν μ : ℝ) (w : ℂ) (t : ℝ) :
@@ -904,5 +892,19 @@ stiffness.** For `ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + 
   rw [norm_mul, norm_mul, show ‖phase ν t‖ = 1 from Complex.norm_exp_ofReal_mul_I _, mul_one,
     Complex.norm_real, Real.norm_of_nonneg hs0.le]
   exact mul_le_mul_of_nonneg_left hwWb hs0.le
+
+/-- The rotating phase `e^{jνt}` is `(2π/ν)`-periodic in time. -/
+@[tmio T, powerlib_foundation] theorem phase_add_period {ν : ℝ} (hν : 0 < ν) (t : ℝ) :
+    phase ν (t + 2 * Real.pi / ν) = phase ν t := by
+  have hν' : (ν : ℂ) ≠ 0 := by exact_mod_cast hν.ne'
+  rw [phase, phase, show ((ν * (t + 2 * Real.pi / ν) : ℝ) : ℂ) * I =
+    ((ν * t : ℝ) : ℂ) * I + 2 * Real.pi * I by push_cast; field_simp, Complex.exp_add,
+    Complex.exp_two_pi_mul_I, mul_one]
+
+/-- The derivative `D_z u` of the near-identity transformation is real-homogeneous in the
+direction (the case `μ = 1` of `nearIdDeriv_ofReal_mul`). -/
+@[tmio T, powerlib_foundation] theorem nearIdDeriv_real_smul (α₂ ν : ℝ) (z : ℂ) (t c : ℝ)
+    (h : ℂ) : nearIdDeriv α₂ ν z t (c • h) = c • nearIdDeriv α₂ ν z t h := by
+  simpa [Complex.real_smul] using nearIdDeriv_ofReal_mul α₂ ν 1 c z h t
 
 end powerlib.ParametricResonance.QuadraticCubic

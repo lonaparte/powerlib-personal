@@ -290,11 +290,6 @@ variable {b k₀ k₁ α₂ α₃ ν ρ : ℝ} {u : ℝ → ℝ}
 
 /-! ## First-order averaging fails, for the solution itself -/
 
-@[tmio T, powerlib_foundation] private theorem norm_pump' {ν : ℝ} (hν : 0 < ν) (k₁ : ℝ) :
-    ‖I * ((k₁ / (4 * ν) : ℝ) : ℂ)‖ = |k₁| / (4 * ν) := by
-  rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs, abs_div,
-    abs_of_pos (by positivity : (0 : ℝ) < 4 * ν)]
-
 /-- **First-order averaging fails on the time scale `1/ε`, without existence hypotheses.** For
 `ẍ + εbẋ + (ν² − εd + εk₁ cos 2νt)x + α₂x² + α₃x³ = u(t)` (`ν > 0`, `0 < ε ≤ 1`) with a continuous
 input `|u| ≤ ε²M_u` on `[0, L/ε]` and an arbitrary initial state `(x₀, v₀)`, scaled initial
@@ -347,7 +342,7 @@ all of `ℝ`) and on the averaged solutions (in the disc) discharged. -/
   have hs1 : √ε ≤ 1 := Real.sqrt_le_one.mpr hε1
   set ρ := 2 * (R + 1) with hρ
   have hρ0 : 0 ≤ ρ := by positivity
-  have hnc := norm_pump' hν k₁
+  have hnc := FirstOrderFails.norm_pump hν k₁
   -- the averaged solutions stay in the disc of radius `R`
   have hb₁ : ∀ t ∈ Icc 0 (L / ε), ‖W₁ t‖ ≤ R := fun t ht =>
     (norm_lt_of_escape hε.le hR hW₁ (by rw [hnc, hεT]; exact hesc₁) t ht).le
@@ -489,7 +484,7 @@ condition, `errSecond … < 1` and `L/ε ≥ π/(2ν)` hold, then the first-orde
           failErr b d k₁ α₂ α₃ ν R L ε Mu ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 x₀ v₀‖) ≤
             |x t - √ε * (W₁ t * phase ν t).re| := by
   have hεT : ε * (L / ε) = L := by field_simp
-  have hnc := norm_pump' hν k₁
+  have hnc := FirstOrderFails.norm_pump hν k₁
   obtain ⟨W₁, hW₁0, hW₁, -⟩ := exists_averaged_solution (σ := b / 2) (Δ := d / (2 * ν))
     (c := I * ((k₁ / (4 * ν) : ℝ) : ℂ)) (β := 3 * α₃ / (8 * ν)) (T := L / ε) hε.le hR
     (W₀ := ((√ε : ℝ) : ℂ)⁻¹ * vdp ν 0 x₀ v₀) (by rw [hnc, hεT]; exact hesc₁)
