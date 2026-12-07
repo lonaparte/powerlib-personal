@@ -38,12 +38,15 @@ Results.
 * `droop_tongue_signature` — the same for the droop pump of the GFM droop core and every Hurwitz
   LTI model (in particular the frozen core `J(K₀)`).
 
+The module sits with the classification rules of `PowerSystem/ForcedOscillation` (the layer table
+registers no module directly under `theorem/GridTiedConverter`).
+
 Corrections.
 None.
 -/
 
 noncomputable section
-namespace powerlib.GridTiedConverter.ParametricSignature
+namespace powerlib.ForcedOscillation.ConverterSignature
 
 open Matrix Set Function
 open powerlib.Periodic (monodromy transition)
@@ -138,4 +141,4 @@ integer indices, and no LTI model with a Hurwitz state matrix (for instance the 
   exact ⟨h₁, h₂, fun A' hA' B C D x u K' hu huT hx hK =>
     tongue_not_hurwitz hA hP hT hμ hw0 hw hA' B C D hu huT hx hK⟩
 
-end powerlib.GridTiedConverter.ParametricSignature
+end powerlib.ForcedOscillation.ConverterSignature
