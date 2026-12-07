@@ -28,12 +28,13 @@ Oscillations in Power Systems" (2023) §3.2–§3.3 (growth of a start-up from s
 mode estimation from ringdowns).
 
 Results.
-* `expSum_sub_dominant` — `|Σ_i a_i μ_iᵏ − a_{i₀} μ_{i₀}ᵏ| ≤ (Σ_{i≠i₀} |a_i|) ρᵏ` when every other mode
-  has `|μ_i| ≤ ρ`.
+* `expSum_sub_dominant` — `|Σ_i a_i μ_iᵏ − a_{i₀} μ_{i₀}ᵏ| ≤ (Σ_{i≠i₀} |a_i|) ρᵏ` when every
+  other mode has `|μ_i| ≤ ρ`.
 * `ratio_error_noisy` — with errors `|e_k| ≤ η` and `2(Bρᵏ + η) ≤ |a||μ|ᵏ`: the measured sample is
   nonzero and `|ỹ_{k+1}/ỹ_k − μ| ≤ 2(B(ρ + |μ|)ρᵏ + (1 + |μ|)η)/(|a||μ|ᵏ)`.
 * `ratio_error`, `tendsto_ratio` — noiseless: `|y_{k+1}/y_k − μ| ≤ (2B(ρ + |μ|)/|a|)(ρ/|μ|)ᵏ` once
   `2B(ρ/|μ|)ᵏ ≤ |a|`; `y_{k+1}/y_k → μ` for `ρ < |μ|`.
+* `real_dominant` — a real record dominated by a real mode has a real amplitude.
 * `sign_ratio`, `sign_noisy`, `eventually_alternating_iff` — real record: if two successive samples
   lie within the dominant term's modulus of it, `y_{k+1} y_k < 0 ↔ μ < 0` and `> 0 ↔ μ > 0`; with
   errors, under `Bρʲ + η < |a||μ|ʲ` for `j = k, k + 1`; noiseless, the record is eventually
@@ -238,6 +239,42 @@ large `k`) exactly when `μ < 0`. -/
   · intro hμ
     filter_upwards [hsign] with k hk
     exact hk.mpr hμ
+
+/-- **A real record with a real dominant mode has a real amplitude.** If a real record satisfies
+`|u_k − aμᵏ| ≤ Bρᵏ` with a complex amplitude `a` and a real `μ`, `0 ≤ ρ < |μ|`, then `a` is real
+and `|u_k − (Re a) μᵏ| ≤ Bρᵏ`. -/
+@[tmio T, powerlib_foundation] theorem real_dominant {u : ℕ → ℝ} {a : ℂ} {μ B ρ : ℝ}
+    (hu : ∀ k, ‖(u k : ℂ) - a * (μ : ℂ) ^ k‖ ≤ B * ρ ^ k) (hρ : 0 ≤ ρ) (hρμ : ρ < |μ|) :
+    a.im = 0 ∧ ∀ k, |u k - a.re * μ ^ k| ≤ B * ρ ^ k := by
+  have hμ0 : 0 < |μ| := hρ.trans_lt hρμ
+  have him : ∀ k : ℕ, |a.im| * |μ| ^ k ≤ B * ρ ^ k := by
+    intro k
+    have h1 : ((u k : ℂ) - a * (μ : ℂ) ^ k).im = -(a.im * μ ^ k) := by
+      rw [← Complex.ofReal_pow]
+      simp only [Complex.sub_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re]
+      ring
+    calc |a.im| * |μ| ^ k = |((u k : ℂ) - a * (μ : ℂ) ^ k).im| := by
+          rw [h1, abs_neg, abs_mul, abs_pow]
+      _ ≤ ‖(u k : ℂ) - a * (μ : ℂ) ^ k‖ := Complex.abs_im_le_norm _
+      _ ≤ B * ρ ^ k := hu k
+  have hlim : Tendsto (fun k : ℕ => B * (ρ / |μ|) ^ k) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hρ hμ0.le)
+      ((div_lt_one hμ0).mpr hρμ)).const_mul B
+  have hle : ∀ k : ℕ, |a.im| ≤ B * (ρ / |μ|) ^ k := by
+    intro k
+    have hμk : 0 < |μ| ^ k := pow_pos hμ0 k
+    rw [div_pow, ← mul_div_assoc, le_div_iff₀ hμk]
+    exact him k
+  have hzero : |a.im| ≤ 0 := ge_of_tendsto' hlim hle
+  have ha : a.im = 0 := abs_nonpos_iff.mp hzero
+  refine ⟨ha, fun k => ?_⟩
+  have h2 : ((u k : ℂ) - a * (μ : ℂ) ^ k).re = u k - a.re * μ ^ k := by
+    rw [← Complex.ofReal_pow]
+    simp only [Complex.sub_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im, ha]
+    ring
+  calc |u k - a.re * μ ^ k| = |((u k : ℂ) - a * (μ : ℂ) ^ k).re| := by rw [h2]
+    _ ≤ ‖(u k : ℂ) - a * (μ : ℂ) ^ k‖ := Complex.abs_re_le_norm _
+    _ ≤ B * ρ ^ k := hu k
 
 /-! ## Local geometricity of a record with one dominant real mode -/
 

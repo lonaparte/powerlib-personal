@@ -46,11 +46,14 @@ Results.
 * `hankel_powerOutput` — `H_p(y) = O_p K_p` for every order `p`.
 * `isObservable_iff_det_obsRows`, `isControllable_iff_det_krylovCols`,
   `det_hankel_ne_zero_iff` — the order-`n` Hankel matrix is nonsingular exactly when `(M, c)` is
-  observable and `(M, x₀)` controllable.
+  observable and `(M, x₀)` controllable; `isObservable_map_iff`, `isControllable_map_iff` — both
+  conditions are unchanged by a field embedding (a real pair and its complexification).
 * `monicOfCoeffs_coeff`, `hankelSystem_iff_charpoly`, `prony_charpoly` — then the Hankel system
   has the unique solution `a_j = χ_M.coeff j`, the Prony polynomial is the characteristic
   polynomial `χ_M`, and its roots are exactly the eigenvalues of `M` (with algebraic
   multiplicity).
+* `expSum_annihilator` — every mode of an exponential sum (distinct modes, nonzero amplitudes)
+  obeying an `N`-step recurrence `Σ_j P_j s_{k+Nj} = 0` satisfies `P(zᴺ) = 0`.
 * `modalAmp`, `powerOutput_modal`, `charpoly_modal` — for `M = V diag(μ) W`, `W V = 1`: the record
   is `Σ_i (c V)_i (W x₀)_i μ_iᵏ` and `χ_M = ∏_i (X − μ_i)`.
 * `expSum_restrict`, `prony_modal` — terms of zero amplitude drop out of an exponential sum; if
@@ -192,6 +195,29 @@ controllable. -/
   rw [hankel_powerOutput, det_mul, isObservable_iff_det_obsRows,
     isControllable_iff_det_krylovCols, mul_ne_zero_iff]
 
+/-- Observability of a single-output pair is preserved and reflected by a field embedding, e.g.
+the complexification of a real pair. -/
+@[tmio T, powerlib_foundation] theorem isObservable_map_iff {K L : Type*} [Field K] [Field L]
+    (f : K →+* L) (c : Fin n → K) (M : Matrix (Fin n) (Fin n) K) :
+    LinearSystems.IsObservable (M.map f) (replicateRow (Fin 1) (f ∘ c)) ↔
+      LinearSystems.IsObservable M (replicateRow (Fin 1) c) := by
+  have h : obsRows (p := n) (f ∘ c) (M.map f) = (obsRows (p := n) c M).map f := by
+    ext k i
+    simp only [obsRows, of_apply, map_apply, RingHom.map_vecMul, ← Matrix.map_pow]
+  rw [isObservable_iff_det_obsRows, isObservable_iff_det_obsRows, h, ← RingHom.mapMatrix_apply,
+    ← RingHom.map_det, _root_.map_ne_zero]
+
+/-- Controllability of a single-input pair is preserved and reflected by a field embedding. -/
+@[tmio T, powerlib_foundation] theorem isControllable_map_iff {K L : Type*} [Field K] [Field L]
+    (f : K →+* L) (M : Matrix (Fin n) (Fin n) K) (x₀ : Fin n → K) :
+    LinearSystems.IsControllable (M.map f) (replicateCol (Fin 1) (f ∘ x₀)) ↔
+      LinearSystems.IsControllable M (replicateCol (Fin 1) x₀) := by
+  have h : krylovCols (p := n) (M.map f) (f ∘ x₀) = (krylovCols (p := n) M x₀).map f := by
+    ext i j
+    simp only [krylovCols, of_apply, map_apply, RingHom.map_mulVec, ← Matrix.map_pow]
+  rw [isControllable_iff_det_krylovCols, isControllable_iff_det_krylovCols, h,
+    ← RingHom.mapMatrix_apply, ← RingHom.map_det, _root_.map_ne_zero]
+
 /-! ## Recovery of all eigenvalues -/
 
 /-- `X^n + Σ_{j<n} p_j X^j = p` for a monic `p` of degree `n`. -/
@@ -253,6 +279,27 @@ of `M`, each with its algebraic multiplicity. -/
       (by rw [charpoly_natDegree_eq_dim, Fintype.card_fin])
   refine ⟨hpoly, fun w => ?_⟩
   rw [hpoly, mem_roots (charpoly_monic M).ne_zero, mem_spectrum_iff_isRoot_charpoly]
+
+/-- **Annihilators of an exponential sum.** If a sum of distinct modes `z_i` with nonzero
+amplitudes obeys the `N`-step recurrence `Σ_{j<d} P_j s_{k+Nj} = 0` of a polynomial `P`
+(`deg P < d`) for every `k`, then every mode is an `N`-th root of a root of `P`:
+`P(z_iᴺ) = 0` (`N = 1`: every mode is a root of every annihilating polynomial). -/
+@[tmio T, powerlib_foundation] theorem expSum_annihilator {b z : Fin p → ℂ}
+    (hz : Function.Injective z) (hb : ∀ i, b i ≠ 0) {P : ℂ[X]} {N d : ℕ} (hd : P.natDegree < d)
+    (hP : ∀ k, ∑ j ∈ range d, P.coeff j * expSum b z (k + N * j) = 0) (i : Fin p) :
+    P.eval (z i ^ N) = 0 := by
+  have key : ∀ k, expSum (fun i => b i * P.eval (z i ^ N)) z k = 0 := by
+    intro k
+    rw [← hP k]
+    simp only [expSum, eval_eq_sum_range' hd, mul_sum, sum_mul]
+    rw [sum_comm]
+    refine sum_congr rfl fun j _ => sum_congr rfl fun l _ => ?_
+    ring
+  have h0 := amplitudes_unique hz (c' := 0) (c := fun i => b i * P.eval (z i ^ N))
+    (fun k => by simp only [Pi.zero_apply, zero_mul, sum_const_zero]; exact (key k).symm)
+  have hi := congrFun h0 i
+  simp only [Pi.zero_apply] at hi
+  exact (mul_eq_zero.mp hi.symm).resolve_left (hb i)
 
 /-! ## Diagonalizable systems: excited and observed modes -/
 
