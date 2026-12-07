@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.KreinStrongStability
 import theorem.ParametricResonance.CombinationDetuned
+import theorem.ParametricResonance.EigenPerturbation
 
 /-! # Strong stability with several multiplier groups; the paper's Theorem 1 outside the tongue
 
@@ -26,13 +27,16 @@ Model boundary.
   `P`, `Q` (`P Q = Q P = I`, `Q A₀ P = diag(jα)`, `α` real): `A₀` diagonalizable with purely
   imaginary spectrum (undamped, no stable block). Krein form `Pᴴ (−jJ) P = diag(s)`, `s_i ≠ 0`
   (`form_diagonal_of_rows` gives it for Krein-normalized rows).
-* **Groups.** For each index, its group `{j : λ_j = λ_i}` is Krein-definite (`s_i s_j > 0`), or it
-  is a pair `{i, i'}` with `Re((N_ii − N_i'i')² + 4N_ii'N_i'i) < 0`. Here
-  `N = Q (∫₀ᵀ e^{−sA₀} F e^{sA₀}) P` is `T` times the first-order slow-flow matrix
+* **Groups.** For each index, its group `W = {j : λ_j = λ_i}` is Krein-definite
+  (`s_i s_j > 0`), or a pair `{i, i'}` with `Re((N_ii − N_i'i')² + 4N_ii'N_i'i) < 0`, or an
+  indefinite group of any size whose block `N_WW` has `|W|` distinct purely imaginary eigenvalues.
+  Here `N = Q (∫₀ᵀ e^{−sA₀} F e^{sA₀}) P` is `T` times the first-order slow-flow matrix
   (`diag_modal_average_apply`). Not covered:
-  * indefinite groups of three or more modes;
-  * indefinite pairs with `Re disc > 0`: unstable, `CombinationAveraging.krein_sum_unstable`;
-  * the boundary `Re disc = 0`, a double root that first-order averaging does not decide.
+  * a block with an eigenvalue of positive real part: unstable, without the Hamiltonian
+    hypothesis (`KreinGroupsDamped.floquet_class_unstable`; for a pair
+    `CombinationAveraging.krein_sum_unstable`);
+  * an indefinite block whose imaginary eigenvalues are not simple, including the boundary
+    `Re disc = 0` of a pair: a repeated root that first-order averaging does not decide.
   The conclusion holds for `ε ∈ (0, ε₀)` with `ε₀` depending on all data. Norms are the sup norm
   and the induced operator norm.
 * **Pump offset** (`detuned_classes_stable`). The system `BlockAveraging.physJ` pumped at
@@ -48,18 +52,18 @@ Model boundary.
     `(l, m)`, `(m, l)`, `k = k'` included. Difference-type coincidences `Ω_k − Ω_k' ∈ ωℤ` away from
     `l`, `m` are allowed.
   * At `|a| = a_lm` nothing is claimed.
-* **Not covered.**
-  * Damped networks: with damping the monodromy no longer preserves `J`, and their stability
-    needs the multi-cluster step stated in `CombinationDetuned` (`Model boundary.`).
-  * Degenerate clusters (`ModeCluster`, groups of dimension `> 1` per frequency) inside an
-    indefinite group.
+* **Elsewhere.** Damped networks, whose monodromy no longer preserves `J`, and degenerate
+  clusters (`ModeCluster`, several modes per frequency) at the sum resonance, damped or
+  undamped, are in `KreinGroupsDamped` (`paper_damped_stable`, `paper_cluster_stable`,
+  `paper_cluster_elliptic`, `paper_cluster_unstable`, `paper_cluster_tongue`).
 * **Converse of Krein–Gel'fand–Lidskii.** "An indefinite collision can be destabilized by a
-  Hamiltonian modulation" is not a new theorem: it is `CombinationAveraging.krein_sum_unstable`.
-  For the sum pair `r_l`, `r̄_m` (`s_l s_m > 0`, so `r_l` and `r̄_m` have opposite Krein signs,
-  `KreinStrongStability.kreinQ_neutral`), `A₁ = J P̂` destabilizes inside
-  `|Δ| < √K⁺`, `K⁺ = |r_lᵀ P̄̂ r_m|²/(s_l s_m)`. This tongue is nonempty as soon as
-  `r_lᵀ P̄̂ r_m ≠ 0`; a symmetric `P̂` with this property exists for any nonzero `r_l`, `r_m`, for
-  instance `P̂ = r_l r_mᵀ + r_m r_lᵀ`. This choice of `P̂` is not formalized.
+  Hamiltonian modulation" is `CombinationAveraging.krein_sum_unstable`. For the sum pair `r_l`,
+  `r̄_m` (`s_l s_m > 0`, so `r_l` and `r̄_m` have opposite Krein signs,
+  `KreinStrongStability.kreinQ_neutral`), `A₁ = J P̂` destabilizes inside `|Δ| < √K⁺`,
+  `K⁺ = |r_lᵀ P̄̂ r_m|²/(s_l s_m)`. For any nonzero `r_l`, `r_m` the symmetric
+  `P̂ = r_l r_mᵀ + r_m r_lᵀ` has `r_lᵀ P̄̂ r_m = ‖r_l‖²‖r_m‖² + |r_lᵀ r̄_m|² > 0`
+  (`CombinationAveraging.explicit_pump`), so every indefinite sum collision is destabilized
+  inside a nonempty tongue (`CombinationAveraging.krein_sum_unstable_explicit`).
 
 Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05):
 * §4 Corollary `cor:thm1` (along `ω_p = Ω_l + Ω_m + aε`, unstable iff `|a| < a_lm`) and
@@ -80,17 +84,21 @@ Results.
 * **One graph per group.** `submatrix_pow_equiv`, `riccati_form`, `exists_class_riccati`,
   `re_star_diagonal`, `graph_form_bound`, `submatrix_diagonal_sum`, `form_submatrix`,
   `pow_mulVec_graph`, `pow_bounded_near_class` (each basis vector is near a vector of bounded
-  orbit), `classes_pow_bounded` (bounded powers), `norm_eq_one_of_pow_bounded` (the reflection
-  argument).
-* **Floquet level.** `diag_modal_expS`, `diag_modal_average_apply`, `floquet_classes_stable`,
-  `krein_strong_stable_modes` (all groups definite: Krein–Gel'fand–Lidskii with further modes).
+  orbit; the third alternative, simple imaginary roots of an indefinite group of any size, uses
+  `EigenPerturbation.pow_bounded_of_simple`), `classes_pow_bounded` (bounded powers),
+  `norm_eq_one_of_pow_bounded` (the reflection argument).
+* **Floquet level.** `diag_modal_expS`, `diag_modal_average_apply`, `modal_monodromy_near` (the
+  monodromy in modal coordinates is `diag(λ)(I + εN) + O(ε²)`), `floquet_classes_stable` (three
+  alternatives per group), `krein_strong_stable_modes` (all groups definite:
+  Krein–Gel'fand–Lidskii with further modes).
 * **Krein-normalized frames.** `star_kreinLeft`, `form_diagonal_of_rows`.
-* **Pump offset.** `detuned_classes_stable`, `detuned_pair_disc` (the sum pair's discriminant is
+* **Pump offset.** `detuned_classes_stable`, `detuned_avg_apply` (entries of the detuned modal
+  average), `detuned_diag_apply`, `detuned_pair_disc` (the sum pair's discriminant is
   `T²(c₁c₂ − a²)`).
 * **The paper's network.** `negJ_map`, `network_frame` (full modal frame from a real orthonormal
-  eigenbasis), `network_hamiltonian`, `paper_thm1_stable` (paper Theorem 1, `|a| > a_lm` ⇒
-  multipliers on the unit circle and bounded powers), `paper_strong_stable` (no sum resonance ⇒
-  strongly stable, every `P`, every offset).
+  eigenbasis), `network_hamiltonian`, `exp_eq_iff`, `exp_add_mul`, `paper_thm1_stable` (paper
+  Theorem 1, `|a| > a_lm` ⇒ multipliers on the unit circle and bounded powers),
+  `paper_strong_stable` (no sum resonance ⇒ strongly stable, every `P`, every offset).
 * **Generalized for this file.** In `CombinationAveraging`:
   * `exp_diagonal_apply` (now public, any index type), `map_expS_conj`, `modal_integral_apply`
     and `avg_entry_single`, from which `modal_expS`, `modal_average` and `slowAvg_single_apply`
@@ -98,6 +106,11 @@ Results.
   * `sum_coeff_eq`, `diff_coeff_eq` at any pair of indices.
   In `KreinStrongStability`, `norm_star_dotProduct_le`, `sq_norm_le_sum`, `re_star_mul` and
   `weighted_sq_bounds` are public. In `NetworkOscillator`, `negJ_map_conj` is public.
+  In this file, for the third alternative and for `KreinGroupsDamped`: the group hypotheses of
+  `pow_bounded_near_class`, `classes_pow_bounded`, `floquet_classes_stable` and
+  `detuned_classes_stable` gained the simple-imaginary alternative; `modal_monodromy_near`,
+  `detuned_avg_apply` and `detuned_diag_apply` are factored out of the proofs; `exp_eq_iff` and
+  `exp_add_mul` are public.
 
 Corrections.
 * (i) `cor:thm1`, "不稳定当且仅当 `|a| < a_lm`": at Floquet level the converse holds in the form
@@ -588,13 +601,16 @@ omit [Fintype ι] [DecidableEq ι] in
       ← pow_succ']
 
 /-- **Bounded powers along one basis vector.** Under the hypotheses of `classes_pow_bounded`, for
-an index `i₀` whose multiplier class `{j : λ_j = λ_{i₀}}` is either definite (`s_{i₀} s_j > 0`)
-or a pair `{i₀, i'}` with `Re disc < 0` for the `2 × 2` block of `N`, and every `η > 0`: for all
-small `ε` there is `g` with `‖g − e_{i₀}‖ ≤ η` whose orbit `M_ε^k g` is bounded. `g` lies on the
-Riccati graph of the class (`exists_class_riccati`), on which `M_ε` acts as `b = P + Q Y`;
-`b` preserves the pulled-back form (`riccati_form`), which is definite in the first case
-(`graph_form_bound`, `pow_bounded_of_form`) and nondegenerate with `|tr b| < 2` in the second
-(`norm_trace_lt_two`, `pow_bounded_elliptic`). -/
+an index `i₀` whose multiplier class `W = {j : λ_j = λ_{i₀}}` is definite (`s_{i₀} s_j > 0`), or a
+pair `{i₀, i'}` with `Re disc < 0` for the `2 × 2` block of `N`, or such that the block `N_WW` has
+`|W|` distinct purely imaginary eigenvalues, and every `η > 0`: for all small `ε` there is `g`
+with `‖g − e_{i₀}‖ ≤ η` whose orbit `M_ε^k g` is bounded. `g` lies on the Riccati graph of the
+class (`exists_class_riccati`), on which `M_ε` acts as `b = P + Q Y`; `b` preserves the
+pulled-back form (`riccati_form`). In the first case the form is definite (`graph_form_bound`,
+`pow_bounded_of_form`). In the other two it is nondegenerate
+(`EigenPerturbation.det_diagonal_add_ne_zero`) and `‖b − λ(I + εN_WW)‖ = O(ε²)`; then `|tr b| < 2`
+for a pair (`norm_trace_lt_two`, `pow_bounded_elliptic`), and simple imaginary roots keep every
+eigenvalue of `b` simple and unimodular (`EigenPerturbation.pow_bounded_of_simple`). -/
 @[tmio T, powerlib_foundation] theorem pow_bounded_near_class {lam : ι → ℂ}
     (hlam : ∀ i, ‖lam i‖ = 1) {s : ι → ℝ}
     (hs : ∀ i, s i ≠ 0) {N : Matrix ι ι ℂ} {M : ℝ → Matrix ι ι ℂ} {C ε1 : ℝ} (hε1 : 0 < ε1)
@@ -602,9 +618,12 @@ Riccati graph of the class (`exists_class_riccati`), on which `M_ε` acts as `b 
     (hG : ∀ ε, 0 < ε → ε ≤ ε1 → (M ε)ᴴ * diagonal (fun i => (s i : ℂ)) * M ε =
       diagonal fun i => (s i : ℂ))
     (i₀ : ι)
-    (hcls : (∀ j, lam j = lam i₀ → 0 < s i₀ * s j) ∨ ∃ i', i' ≠ i₀ ∧ lam i' = lam i₀ ∧
+    (hcls : (∀ j, lam j = lam i₀ → 0 < s i₀ * s j) ∨ (∃ i', i' ≠ i₀ ∧ lam i' = lam i₀ ∧
       (∀ j, lam j = lam i₀ → j = i₀ ∨ j = i') ∧
-      ((N i₀ i₀ - N i' i') ^ 2 + 4 * (N i₀ i' * N i' i₀)).re < 0)
+      ((N i₀ i₀ - N i' i') ^ 2 + 4 * (N i₀ i' * N i' i₀)).re < 0) ∨
+      ∃ ν : {j // lam j = lam i₀} → ℂ, Function.Injective ν ∧ (∀ w, (ν w).re = 0) ∧
+        ∀ w, (ν w • (1 : Matrix {j // lam j = lam i₀} {j // lam j = lam i₀} ℂ) -
+          N.submatrix Subtype.val Subtype.val).det = 0)
     {η : ℝ} (hη : 0 < η) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ g : ι → ℂ, ‖g - Pi.single i₀ 1‖ ≤ η ∧
       ∃ K, ∀ k : ℕ, ‖(M ε ^ k) *ᵥ g‖ ≤ K := by
@@ -643,7 +662,7 @@ Riccati graph of the class (`exists_class_riccati`), on which `M_ε` acts as `b 
       ∃ Kb, ∀ (k : ℕ) (v : {j // p j} → ℂ), ‖(Pb + Qb * Y) ^ k *ᵥ v‖ ≤ Kb * ‖v‖ := by
     set cB := (Fintype.card {j // ¬p j} : ℝ) * B ^ 2 * K ^ 2 with hcB
     have hcB0 : 0 ≤ cB := by positivity
-    rcases hcls with hdef | ⟨i', hi'ne, hi'p, hcl2, hdisc⟩
+    rcases hcls with hdef | hnd
     · -- a definite class
       have hdW : ∀ w : {j // p j}, |s i₁| ^ 2 ≤ s i₀ * s (e (Sum.inl w)) := by
         intro w
@@ -673,45 +692,70 @@ Riccati graph of the class (`exists_class_riccati`), on which `M_ε` acts as `b 
             mul_pos (by linarith [pow_pos hm0 2]) (by positivity)
           exact h2.trans_le h1)
       exact ⟨Kb, fun k v => hKb k v Submodule.mem_top⟩
-    · -- an elliptic pair
-      set f : Fin 2 → {j // p j} := ![⟨i₀, rfl⟩, ⟨i', hi'p⟩] with hf
-      have hinj : Function.Injective f := by
-        intro a b hab
-        have h := congrArg Subtype.val hab
-        fin_cases a <;> fin_cases b
-        · rfl
-        · exact absurd (by simpa [hf] using h : i₀ = i').symm hi'ne
-        · exact absurd (by simpa [hf] using h : i' = i₀) hi'ne
-        · rfl
-      have hsurj : Function.Surjective f := by
-        intro w
-        rcases hcl2 w.1 w.2 with h | h
-        · exact ⟨0, Subtype.ext (by simp [hf, h])⟩
-        · exact ⟨1, Subtype.ext (by simp [hf, h])⟩
-      set fe : Fin 2 ≃ {j // p j} := Equiv.ofBijective f ⟨hinj, hsurj⟩ with hfe
-      set S : Matrix (Fin 2) (Fin 2) ℂ := N.submatrix (fun t => (f t).1) (fun t => (f t).1)
-        with hS
-      have hSd : (S.trace ^ 2 - 4 * S.det).re < 0 := by
-        have h : S.trace ^ 2 - 4 * S.det = (N i₀ i₀ - N i' i') ^ 2 + 4 * (N i₀ i' * N i' i₀) := by
-          simp only [hS, trace_fin_two, det_fin_two, submatrix_apply, hf, Matrix.cons_val_zero,
-            Matrix.cons_val_one]
-          ring
-        rw [h]; exact hdisc
-      obtain ⟨ε₀, hε₀, htr⟩ := norm_trace_lt_two hSd (hlam i₀) (K + K ^ 2)
+    · -- an elliptic pair, or simple imaginary slow-flow roots: on the class, every `b` near
+      -- `λ(I + εN)` preserving a nondegenerate form has bounded powers
+      have hbdd : ∀ᶠ ε : ℝ in 𝓝[>] 0, ∀ b g : Matrix {j // p j} {j // p j} ℂ,
+          bᴴ * g * b = g → g.det ≠ 0 →
+          ‖b - lam i₀ • (1 + (ε : ℂ) • N.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl))‖ ≤
+            (K + K ^ 2) * ε ^ 2 → ∃ Cb, ∀ k : ℕ, ‖b ^ k‖ ≤ Cb := by
+        rcases hnd with ⟨i', hi'ne, hi'p, hcl2, hdisc⟩ | ⟨ν, hνi, hνr, hνd⟩
+        · set f : Fin 2 → {j // p j} := ![⟨i₀, rfl⟩, ⟨i', hi'p⟩] with hf
+          have hinj : Function.Injective f := by
+            intro a b hab
+            have h := congrArg Subtype.val hab
+            fin_cases a <;> fin_cases b
+            · rfl
+            · exact absurd (by simpa [hf] using h : i₀ = i').symm hi'ne
+            · exact absurd (by simpa [hf] using h : i' = i₀) hi'ne
+            · rfl
+          have hsurj : Function.Surjective f := by
+            intro w
+            rcases hcl2 w.1 w.2 with h | h
+            · exact ⟨0, Subtype.ext (by simp [hf, h])⟩
+            · exact ⟨1, Subtype.ext (by simp [hf, h])⟩
+          set fe : Fin 2 ≃ {j // p j} := Equiv.ofBijective f ⟨hinj, hsurj⟩ with hfe
+          set S : Matrix (Fin 2) (Fin 2) ℂ := N.submatrix (fun t => (f t).1) (fun t => (f t).1)
+            with hS
+          have hSd : (S.trace ^ 2 - 4 * S.det).re < 0 := by
+            have h : S.trace ^ 2 - 4 * S.det =
+                (N i₀ i₀ - N i' i') ^ 2 + 4 * (N i₀ i' * N i' i₀) := by
+              simp only [hS, trace_fin_two, det_fin_two, submatrix_apply, hf,
+                Matrix.cons_val_zero, Matrix.cons_val_one]
+              ring
+            rw [h]; exact hdisc
+          obtain ⟨ε₀, hε₀, htr⟩ := norm_trace_lt_two hSd (hlam i₀) (K + K ^ 2)
+          filter_upwards [Ioo_mem_nhdsGT hε₀] with ε ⟨hε0, hεε₀⟩ b g hb hg hnear
+          have hb2 : (b.submatrix fe fe)ᴴ * g.submatrix fe fe * b.submatrix fe fe =
+              g.submatrix fe fe := by rw [form_submatrix, hb]
+          have hg2 : (g.submatrix fe fe).det ≠ 0 := by rw [det_submatrix_equiv_self]; exact hg
+          have hnear2 : ‖b.submatrix fe fe - lam i₀ • (1 + (ε : ℂ) • S)‖ ≤ (K + K ^ 2) * ε ^ 2 := by
+            have e3 : b.submatrix fe fe - lam i₀ • (1 + (ε : ℂ) • S) =
+                (b - lam i₀ • (1 + (ε : ℂ) • N.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl))).submatrix
+                  fe fe := by
+              ext a c
+              simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, submatrix_apply,
+                one_apply, fe.injective.eq_iff, smul_eq_mul]
+              rfl
+            rw [e3]
+            exact (BlockAveraging.norm_submatrix_le _ _ fe.toEmbedding).trans hnear
+          obtain ⟨Cb, hCb⟩ := pow_bounded_elliptic hb2 hg2 (htr ε hε0 hεε₀ _ _ hb2 hg2 hnear2)
+          refine ⟨Cb, fun k => ?_⟩
+          have hbk : b ^ k = ((b.submatrix fe fe) ^ k).submatrix fe.symm fe.symm := by
+            rw [submatrix_pow_equiv, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
+          rw [hbk]
+          exact (BlockAveraging.norm_submatrix_le _ _ fe.symm.toEmbedding).trans (hCb k)
+        · exact EigenPerturbation.pow_bounded_of_simple hνi hνr hνd (hlam i₀) (K + K ^ 2)
       set c2 := (Fintype.card {j // ¬p j} : ℝ) * B * K ^ 2 with hc2
       have hc20 : 0 ≤ c2 := by positivity
-      filter_upwards [Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hε1, Ioo_mem_nhdsGT hε₀,
-        Ioo_mem_nhdsGT (show 0 < |s i₁| ^ 2 / (4 * B * c2 + 2 * c2 ^ 2 + 1) by positivity)]
-        with ε ⟨hε0, hε1'⟩ ⟨_, hεe⟩ ⟨_, hεε₀⟩ ⟨_, hεd⟩ Pb Qb Rb Sb Y heq hY hYn hQn hPn
+      filter_upwards [Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hε1, hbdd,
+        Ioo_mem_nhdsGT (show 0 < |s i₁| / (Fintype.card {j // p j} * c2 + 1) by positivity)]
+        with ε ⟨hε0, hε1'⟩ ⟨_, hεe⟩ hbε ⟨_, hεd⟩ Pb Qb Rb Sb Y heq hY hYn hQn hPn
       have hM' := hform ε hε0 hεe.le 1
       rw [heq] at hM'
       have hb := riccati_form hY hM'
       set b := Pb + Qb * Y with hbdef
       set D2 : Matrix {j // ¬p j} {j // ¬p j} ℂ :=
         diagonal fun z => ((1 * s (e (Sum.inr z)) : ℝ) : ℂ) with hD2
-      set gb := (diagonal fun w => ((1 * s (e (Sum.inl w)) : ℝ) : ℂ)) + Yᴴ * D2 * Y with hgb
-      have hb2 : (b.submatrix fe fe)ᴴ * gb.submatrix fe fe * b.submatrix fe fe =
-          gb.submatrix fe fe := by rw [form_submatrix, hb]
       have hE : ∀ a c, ‖(Yᴴ * D2 * Y) a c‖ ≤ c2 * ε := by
         intro a c
         have h1 : ‖(Yᴴ * D2 * Y) a c‖ ≤ Fintype.card {j // ¬p j} * B * ‖Y‖ ^ 2 := by
@@ -737,62 +781,27 @@ Riccati graph of the class (`exists_class_riccati`), on which `M_ε` acts as `b 
         calc (Fintype.card {j // ¬p j} : ℝ) * B * ‖Y‖ ^ 2 ≤
             (Fintype.card {j // ¬p j} : ℝ) * B * (K ^ 2 * ε) := by gcongr
           _ = c2 * ε := by rw [hc2]; ring
-      have hg2 : (gb.submatrix fe fe).det ≠ 0 := by
-        set A2 : Matrix (Fin 2) (Fin 2) ℂ := diagonal fun t => ((1 * s (f t).1 : ℝ) : ℂ)
-          with hA2
-        have hsplit : gb.submatrix fe fe = A2 + (Yᴴ * D2 * Y).submatrix fe fe := by
-          rw [hgb, hA2]; ext a c
-          simp only [Matrix.add_apply, submatrix_apply, diagonal_apply, fe.injective.eq_iff]
-          rfl
-        have hA : ∀ a c, ‖A2 a c‖ ≤ B := by
-          intro a c
-          rw [hA2, diagonal_apply]
-          split_ifs
-          · rw [Complex.norm_real, Real.norm_eq_abs, one_mul]; exact hsB _
-          · rw [norm_zero]; exact hB0
-        have hX : ∀ a c, ‖((Yᴴ * D2 * Y).submatrix fe fe) a c‖ ≤ c2 * ε := fun a c => hE _ _
-        have hdet := Averaging.det_add_sub_le A2 _ hA hX
-        have hA2d : |s i₁| ^ 2 ≤ ‖A2.det‖ := by
-          rw [hA2, det_diagonal, Fin.prod_univ_two, norm_mul, Complex.norm_real,
-            Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs, one_mul, one_mul, sq]
-          exact mul_le_mul (hi₁ _ (Finset.mem_univ _)) (hi₁ _ (Finset.mem_univ _)) hm0.le
-            (abs_nonneg _)
-        have hsm : 4 * B * (c2 * ε) + 2 * (c2 * ε) ^ 2 < |s i₁| ^ 2 := by
-          rw [lt_div_iff₀ (by positivity)] at hεd
-          nlinarith [mul_le_mul_of_nonneg_left (show ε ^ 2 ≤ ε by nlinarith)
-            (sq_nonneg c2), mul_nonneg hB0 hc20]
-        rw [hsplit]
-        intro h0
-        rw [h0, zero_sub, norm_neg] at hdet
-        linarith
-      have hnear : ‖b.submatrix fe fe - lam i₀ • (1 + (ε : ℂ) • S)‖ ≤ (K + K ^ 2) * ε ^ 2 := by
-        have e3 : b.submatrix fe fe - lam i₀ • (1 + (ε : ℂ) • S) =
-            ((Pb - lam i₀ • (1 + (ε : ℂ) • N.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl))) +
-              Qb * Y).submatrix fe fe := by
-          have hN : ∀ a c, N (e (Sum.inl (fe a))) (e (Sum.inl (fe c))) = S a c :=
-            fun a c => rfl
-          ext a c
-          simp only [hbdef, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
-            submatrix_apply, one_apply, fe.injective.eq_iff, smul_eq_mul, Function.comp_apply, hN]
-          ring
+      have hg : ((diagonal fun w => ((1 * s (e (Sum.inl w)) : ℝ) : ℂ)) + Yᴴ * D2 * Y).det ≠ 0 := by
+        refine EigenPerturbation.det_diagonal_add_ne_zero (m := |s i₁|) (fun w => ?_) hE ?_
+        · rw [Complex.norm_real, Real.norm_eq_abs, one_mul]; exact hi₁ _ (Finset.mem_univ _)
+        · rw [lt_div_iff₀ (by positivity)] at hεd
+          nlinarith [mul_nonneg (Nat.cast_nonneg (Fintype.card {j // p j}) : (0 : ℝ) ≤ _) hc20]
+      have hnear : ‖b - lam i₀ • (1 + (ε : ℂ) • N.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl))‖ ≤
+          (K + K ^ 2) * ε ^ 2 := by
+        have e3 : b - lam i₀ • (1 + (ε : ℂ) • N.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)) =
+            (Pb - lam i₀ • (1 + (ε : ℂ) • N.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl))) + Qb * Y := by
+          rw [hbdef]; abel
         rw [e3]
-        refine (BlockAveraging.norm_submatrix_le _ _ fe.toEmbedding).trans
-          ((norm_add_le _ _).trans ?_)
+        refine (norm_add_le _ _).trans ?_
         have h1 : ‖Qb * Y‖ ≤ K ^ 2 * ε ^ 2 := by
           refine (linfty_opNorm_mul _ _).trans ?_
           calc ‖Qb‖ * ‖Y‖ ≤ (K * ε) * (K * ε) :=
                 mul_le_mul hQn hYn (norm_nonneg _) (by positivity)
             _ = K ^ 2 * ε ^ 2 := by ring
         linarith [show (K + K ^ 2) * ε ^ 2 = K * ε ^ 2 + K ^ 2 * ε ^ 2 by ring]
-      obtain ⟨Cb, hCb⟩ := pow_bounded_elliptic hb2 hg2 (htr ε hε0 hεε₀ _ _ hb2 hg2 hnear)
-      refine ⟨Cb, fun k v => ?_⟩
-      have hbk : b ^ k = ((b.submatrix fe fe) ^ k).submatrix fe.symm fe.symm := by
-        rw [submatrix_pow_equiv, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
-      calc ‖b ^ k *ᵥ v‖ ≤ ‖b ^ k‖ * ‖v‖ := linfty_opNorm_mulVec _ _
-        _ ≤ Cb * ‖v‖ := mul_le_mul_of_nonneg_right (by
-            rw [hbk]
-            exact (BlockAveraging.norm_submatrix_le _ _ fe.symm.toEmbedding).trans (hCb k))
-            (norm_nonneg _)
+      obtain ⟨Cb, hCb⟩ := hbε b _ hb hg hnear
+      exact ⟨Cb, fun k v => (linfty_opNorm_mulVec _ _).trans
+        (mul_le_mul_of_nonneg_right (hCb k) (norm_nonneg _))⟩
   have hηK : 0 < η / (K + 1) := by positivity
   filter_upwards [hev, hbnd, Ioo_mem_nhdsGT hηK] with ε hdata hbε ⟨hε0, hεη⟩
   obtain ⟨Pb, Qb, Rb, Sb, Y, heq, hY, hYn, hQn, hPn⟩ := hdata
@@ -848,19 +857,24 @@ Riccati graph of the class (`exists_class_riccati`), on which `M_ε` acts as `b 
 /-- **Strong stability from multiplier classes.** Let `‖M_ε − D(I + εN)‖ ≤ Cε²` with
 `D = diag(λ)`, `|λ_i| = 1`, and let every `M_ε` preserve the real diagonal form
 `diag(s)`, `s_i ≠ 0` (Krein signs). Group the indices into classes of equal `λ_i`. If every
-class is definite (`s_i s_j > 0` inside it) or a pair `{i, i'}` whose `2 × 2` block of `N` has
-`Re((N_ii − N_i'i')² + 4N_ii'N_i'i) < 0` (an elliptic slow flow), the powers of `M_ε` are bounded
-for all small `ε > 0`. Each basis vector `e_i` is approximated by a vector with bounded orbit
-(`pow_bounded_near_class`); these span (`‖Ψ − I‖ ≤ 1/2`). -/
+class `W` is definite (`s_i s_j > 0` inside it), or a pair `{i, i'}` whose `2 × 2` block of `N`
+has `Re((N_ii − N_i'i')² + 4N_ii'N_i'i) < 0` (an elliptic slow flow), or has a block `N_WW` with
+`|W|` distinct purely imaginary eigenvalues (an indefinite group of any size with simple
+slow-flow roots), the powers of `M_ε` are bounded for all small `ε > 0`. Each basis vector
+`e_i` is approximated by a vector with bounded orbit (`pow_bounded_near_class`); these span
+(`‖Ψ − I‖ ≤ 1/2`). -/
 @[tmio T, powerlib_foundation] theorem classes_pow_bounded {lam : ι → ℂ} (hlam : ∀ i, ‖lam i‖ = 1)
     {s : ι → ℝ}
     (hs : ∀ i, s i ≠ 0) {N : Matrix ι ι ℂ} {M : ℝ → Matrix ι ι ℂ} {C ε1 : ℝ} (hε1 : 0 < ε1)
     (hM : ∀ ε, 0 < ε → ε ≤ ε1 → ‖M ε - diagonal lam * (1 + (ε : ℂ) • N)‖ ≤ C * ε ^ 2)
     (hG : ∀ ε, 0 < ε → ε ≤ ε1 → (M ε)ᴴ * diagonal (fun i => (s i : ℂ)) * M ε =
       diagonal fun i => (s i : ℂ))
-    (hcls : ∀ i, (∀ j, lam j = lam i → 0 < s i * s j) ∨ ∃ i', i' ≠ i ∧ lam i' = lam i ∧
+    (hcls : ∀ i, (∀ j, lam j = lam i → 0 < s i * s j) ∨ (∃ i', i' ≠ i ∧ lam i' = lam i ∧
       (∀ j, lam j = lam i → j = i ∨ j = i') ∧
-      ((N i i - N i' i') ^ 2 + 4 * (N i i' * N i' i)).re < 0) :
+      ((N i i - N i' i') ^ 2 + 4 * (N i i' * N i' i)).re < 0) ∨
+      ∃ ν : {j // lam j = lam i} → ℂ, Function.Injective ν ∧ (∀ w, (ν w).re = 0) ∧
+        ∀ w, (ν w • (1 : Matrix {j // lam j = lam i} {j // lam j = lam i} ℂ) -
+          N.submatrix Subtype.val Subtype.val).det = 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ K, ∀ (k : ℕ) (v : ι → ℂ), ‖(M ε ^ k) *ᵥ v‖ ≤ K * ‖v‖ := by
   set η : ℝ := 1 / (2 * (Fintype.card ι + 1)) with hη
   have hη0 : 0 < η := by positivity
@@ -1029,15 +1043,70 @@ variable {X : Type*} [Fintype X] [DecidableEq X] {ι : Type*} [Fintype ι] [Deci
   push_cast
   ring
 
+/-- **The monodromy in diagonal modal coordinates.** For `A₀ + εF(t) + ε²R_ε(t)` in diagonal
+modal coordinates (`Q A₀ P = diag(jα)`, `P Q = Q P = I`) and the modal average
+`N = Q (∫₀ᵀ e^{−sA₀} F e^{sA₀}) P`: `‖Q Φ_ε(T) P − diag(e^{jα_iT})(I + εN)‖ ≤ Cε²` for
+`ε ∈ (0, min 1 ε₁]` (`CombinationAveraging.monodromy_exp_frame`). No Hamiltonian structure is
+used. -/
+@[tmio T, powerlib_foundation] theorem modal_monodromy_near {P : Matrix X ι ℂ} {Q : Matrix ι X ℂ}
+    (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0 : Matrix X X ℝ} {α : ι → ℝ}
+    (hA : Q * A0.map (algebraMap ℝ ℂ) * P = diagonal fun i => (α i : ℂ) * I)
+    {F : ℝ → Matrix X X ℝ} (hF : Continuous F) {Rm : ℝ → ℝ → Matrix X X ℝ} {T ε1 CR : ℝ}
+    (hT : 0 < T) (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) {N : Matrix ι ι ℂ}
+    (hN : N = Q * (∫ s in (0 : ℝ)..T, expS A0 (-s) * F s * expS A0 s).map (algebraMap ℝ ℂ) * P) :
+    ∃ C, ∀ ε, 0 < ε → ε ≤ min 1 ε1 →
+      ‖Q * (Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0).map
+        (algebraMap ℝ ℂ) * P - (diagonal fun i => Complex.exp ((α i * T : ℝ) * I)) *
+          (1 + (ε : ℂ) • N)‖ ≤ C * ε ^ 2 := by
+  obtain ⟨C0, hC0, hexp⟩ := CombinationAveraging.monodromy_exp_frame A0 hF hT hRc hRb
+  set N0 := ∫ s in (0 : ℝ)..T, expS A0 (-s) * F s * expS A0 s with hN0
+  have hD : Q * (expS A0 T).map (algebraMap ℝ ℂ) * P =
+      diagonal fun i => Complex.exp ((α i * T : ℝ) * I) := diag_modal_expS hPQ hQP hA T
+  refine ⟨‖Q‖ * C0 * ‖P‖, fun ε hε hε' => ?_⟩
+  set R2 := Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0 -
+    expS A0 T * (1 + ε • N0) with hR2
+  have hR2n : ‖R2‖ ≤ C0 * ε ^ 2 :=
+    hexp ε hε (hε'.trans (min_le_left _ _)) (hε'.trans (min_le_right _ _))
+  have hmap : ∀ A B : Matrix X X ℝ, (A + B).map (algebraMap ℝ ℂ) =
+      A.map (algebraMap ℝ ℂ) + B.map (algebraMap ℝ ℂ) := fun A B =>
+    Matrix.map_add _ (map_add _) A B
+  have e1 : Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0 =
+      expS A0 T + ε • (expS A0 T * N0) + R2 := by
+    rw [hR2, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul]; abel
+  have hsm : (ε • (expS A0 T * N0)).map (algebraMap ℝ ℂ) =
+      (ε : ℂ) • ((expS A0 T).map (algebraMap ℝ ℂ) * N0.map (algebraMap ℝ ℂ)) := by
+    rw [← Matrix.map_mul]; ext i j; simp
+  have e3 : Q * ((expS A0 T).map (algebraMap ℝ ℂ) * N0.map (algebraMap ℝ ℂ)) * P =
+      (Q * (expS A0 T).map (algebraMap ℝ ℂ) * P) * N := by
+    rw [hN]
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc P Q, hPQ, Matrix.one_mul]
+  have e4 : Q * (Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0).map
+      (algebraMap ℝ ℂ) * P - (diagonal fun i => Complex.exp ((α i * T : ℝ) * I)) *
+        (1 + (ε : ℂ) • N) = Q * R2.map (algebraMap ℝ ℂ) * P := by
+    rw [e1, hmap, hmap, hsm, Matrix.mul_add, Matrix.mul_add, Matrix.add_mul, Matrix.add_mul,
+      Matrix.mul_smul, Matrix.smul_mul, e3, hD, Matrix.mul_add, Matrix.mul_one,
+      Matrix.mul_smul]
+    abel
+  rw [e4]
+  calc ‖Q * R2.map (algebraMap ℝ ℂ) * P‖ ≤ ‖Q‖ * ‖R2.map (algebraMap ℝ ℂ)‖ * ‖P‖ :=
+        (linfty_opNorm_mul _ _).trans
+          (mul_le_mul_of_nonneg_right (linfty_opNorm_mul _ _) (norm_nonneg _))
+    _ ≤ ‖Q‖ * (C0 * ε ^ 2) * ‖P‖ := by
+        rw [LTI.norm_map_algebraMap]; gcongr
+    _ = ‖Q‖ * C0 * ‖P‖ * ε ^ 2 := by ring
+
 /-- **Floquet stability from multiplier classes.** Let `A_ε(t) = A₀ + εF(t) + ε²R_ε(t)` be
 Hamiltonian for the real form `J` for every small `ε`, in diagonal modal coordinates
 (`Q A₀ P = diag(jα)`, `P Q = I`, `Q P = I`) in which the Krein form is diagonal,
 `Pᴴ (−jJ) P = diag(s)`, `s_i ≠ 0`. Group the indices by the unperturbed multipliers
-`λ_i = e^{jα_i T}`. If every group is definite (`s_i s_j > 0`) or a pair `{i, i'}` whose block of
-the modal average `N = Q (∫₀ᵀ e^{−sA₀} F e^{sA₀}) P` has
-`Re((N_ii − N_i'i')² + 4N_ii'N_i'i) < 0` (two distinct imaginary slow-flow roots), then for all
-small `ε > 0` every Floquet multiplier lies on the unit circle and the powers of the monodromy are
-bounded. -/
+`λ_i = e^{jα_i T}`. If every group `W` is definite (`s_i s_j > 0`), or a pair `{i, i'}` whose
+block of the modal average `N = Q (∫₀ᵀ e^{−sA₀} F e^{sA₀}) P` has
+`Re((N_ii − N_i'i')² + 4N_ii'N_i'i) < 0` (two distinct imaginary slow-flow roots), or has a block
+`N_WW` with `|W|` distinct purely imaginary eigenvalues, then for all small `ε > 0` every Floquet
+multiplier lies on the unit circle and the powers of the monodromy are bounded. The monodromy
+estimate is `modal_monodromy_near`. -/
 @[tmio T, powerlib_foundation] theorem floquet_classes_stable {P : Matrix X ι ℂ} {Q : Matrix ι X ℂ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0 : Matrix X X ℝ} {α : ι → ℝ}
     (hA : Q * A0.map (algebraMap ℝ ℂ) * P = diagonal fun i => (α i : ℂ) * I)
@@ -1052,59 +1121,24 @@ bounded. -/
     (hN : N = Q * (∫ s in (0 : ℝ)..T, expS A0 (-s) * F s * expS A0 s).map (algebraMap ℝ ℂ) * P)
     (hcls : ∀ i, (∀ j, Complex.exp ((α j * T : ℝ) * I) = Complex.exp ((α i * T : ℝ) * I) →
         0 < s i * s j) ∨
-      ∃ i', i' ≠ i ∧ Complex.exp ((α i' * T : ℝ) * I) = Complex.exp ((α i * T : ℝ) * I) ∧
+      (∃ i', i' ≠ i ∧ Complex.exp ((α i' * T : ℝ) * I) = Complex.exp ((α i * T : ℝ) * I) ∧
         (∀ j, Complex.exp ((α j * T : ℝ) * I) = Complex.exp ((α i * T : ℝ) * I) →
           j = i ∨ j = i') ∧
-        ((N i i - N i' i') ^ 2 + 4 * (N i i' * N i' i)).re < 0) :
+        ((N i i - N i' i') ^ 2 + 4 * (N i i' * N i' i)).re < 0) ∨
+      ∃ ν : {j // Complex.exp ((α j * T : ℝ) * I) = Complex.exp ((α i * T : ℝ) * I)} → ℂ,
+        Function.Injective ν ∧ (∀ w, (ν w).re = 0) ∧
+        ∀ w, (ν w • (1 : Matrix {j // Complex.exp ((α j * T : ℝ) * I) =
+          Complex.exp ((α i * T : ℝ) * I)} {j // Complex.exp ((α j * T : ℝ) * I) =
+          Complex.exp ((α i * T : ℝ) * I)} ℂ) - N.submatrix Subtype.val Subtype.val).det = 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ),
       (∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 → (Periodic.monodromy (fun t => A0 + ε • F t +
           ε ^ 2 • Rm ε t) T 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ = 1) ∧
       ∃ K, ∀ (k : ℕ) (v : X → ℂ), ‖((Periodic.monodromy (fun t => A0 + ε • F t +
           ε ^ 2 • Rm ε t) T 0).map (algebraMap ℝ ℂ) ^ k) *ᵥ v‖ ≤ K * ‖v‖ := by
-  obtain ⟨C0, hC0, hexp⟩ := CombinationAveraging.monodromy_exp_frame A0 hF hT hRc hRb
   have hlamn : ∀ i, ‖Complex.exp ((α i * T : ℝ) * I)‖ = 1 := fun i =>
     Complex.norm_exp_ofReal_mul_I _
-  set N0 := ∫ s in (0 : ℝ)..T, expS A0 (-s) * F s * expS A0 s with hN0
-  have hD : Q * (expS A0 T).map (algebraMap ℝ ℂ) * P =
-      diagonal fun i => Complex.exp ((α i * T : ℝ) * I) := diag_modal_expS hPQ hQP hA T
   have hε1' : 0 < min 1 ε1 := lt_min one_pos hε1
-  have hMexp : ∀ ε, 0 < ε → ε ≤ min 1 ε1 →
-      ‖Q * (Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0).map
-        (algebraMap ℝ ℂ) * P - (diagonal fun i => Complex.exp ((α i * T : ℝ) * I)) *
-          (1 + (ε : ℂ) • N)‖ ≤ ‖Q‖ * C0 * ‖P‖ * ε ^ 2 := by
-    intro ε hε hε'
-    set R2 := Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0 -
-      expS A0 T * (1 + ε • N0) with hR2
-    have hR2n : ‖R2‖ ≤ C0 * ε ^ 2 :=
-      hexp ε hε (hε'.trans (min_le_left _ _)) (hε'.trans (min_le_right _ _))
-    have hmap : ∀ A B : Matrix X X ℝ, (A + B).map (algebraMap ℝ ℂ) =
-        A.map (algebraMap ℝ ℂ) + B.map (algebraMap ℝ ℂ) := fun A B =>
-      Matrix.map_add _ (map_add _) A B
-    have e1 : Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0 =
-        expS A0 T + ε • (expS A0 T * N0) + R2 := by
-      rw [hR2, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul]; abel
-    have hsm : (ε • (expS A0 T * N0)).map (algebraMap ℝ ℂ) =
-        (ε : ℂ) • ((expS A0 T).map (algebraMap ℝ ℂ) * N0.map (algebraMap ℝ ℂ)) := by
-      rw [← Matrix.map_mul]; ext i j; simp
-    have e3 : Q * ((expS A0 T).map (algebraMap ℝ ℂ) * N0.map (algebraMap ℝ ℂ)) * P =
-        (Q * (expS A0 T).map (algebraMap ℝ ℂ) * P) * N := by
-      rw [hN]
-      simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc P Q, hPQ, Matrix.one_mul]
-    have e4 : Q * (Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0).map
-        (algebraMap ℝ ℂ) * P - (diagonal fun i => Complex.exp ((α i * T : ℝ) * I)) *
-          (1 + (ε : ℂ) • N) = Q * R2.map (algebraMap ℝ ℂ) * P := by
-      rw [e1, hmap, hmap, hsm, Matrix.mul_add, Matrix.mul_add, Matrix.add_mul, Matrix.add_mul,
-        Matrix.mul_smul, Matrix.smul_mul, e3, hD, Matrix.mul_add, Matrix.mul_one,
-        Matrix.mul_smul]
-      abel
-    rw [e4]
-    calc ‖Q * R2.map (algebraMap ℝ ℂ) * P‖ ≤ ‖Q‖ * ‖R2.map (algebraMap ℝ ℂ)‖ * ‖P‖ :=
-          (linfty_opNorm_mul _ _).trans
-            (mul_le_mul_of_nonneg_right (linfty_opNorm_mul _ _) (norm_nonneg _))
-      _ ≤ ‖Q‖ * (C0 * ε ^ 2) * ‖P‖ := by
-          rw [LTI.norm_map_algebraMap]; gcongr
-      _ = ‖Q‖ * C0 * ‖P‖ * ε ^ 2 := by ring
+  obtain ⟨CM, hMexp⟩ := modal_monodromy_near hPQ hQP hA hF hT hRc hRb hN
   have hPQh : Qᴴ * Pᴴ = 1 := by rw [← conjTranspose_mul, hPQ, conjTranspose_one]
   have hform : ∀ ε, 0 < ε → ε ≤ min 1 ε1 →
       (Q * (Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0).map
@@ -1252,11 +1286,19 @@ every pump frequency. -/
       (A0' - (a / ω) • A0c + modReal A1 ω s) * expS A0c s).map (algebraMap ℝ ℂ) * P)
     (hcls : ∀ i, (∀ j, Complex.exp ((α j * (2 * Real.pi / ω) : ℝ) * I) =
         Complex.exp ((α i * (2 * Real.pi / ω) : ℝ) * I) → 0 < s i * s j) ∨
-      ∃ i', i' ≠ i ∧ Complex.exp ((α i' * (2 * Real.pi / ω) : ℝ) * I) =
+      (∃ i', i' ≠ i ∧ Complex.exp ((α i' * (2 * Real.pi / ω) : ℝ) * I) =
           Complex.exp ((α i * (2 * Real.pi / ω) : ℝ) * I) ∧
         (∀ j, Complex.exp ((α j * (2 * Real.pi / ω) : ℝ) * I) =
           Complex.exp ((α i * (2 * Real.pi / ω) : ℝ) * I) → j = i ∨ j = i') ∧
-        ((N i i - N i' i') ^ 2 + 4 * (N i i' * N i' i)).re < 0) :
+        ((N i i - N i' i') ^ 2 + 4 * (N i i' * N i' i)).re < 0) ∨
+      ∃ ν : {j // Complex.exp ((α j * (2 * Real.pi / ω) : ℝ) * I) =
+          Complex.exp ((α i * (2 * Real.pi / ω) : ℝ) * I)} → ℂ,
+        Function.Injective ν ∧ (∀ w, (ν w).re = 0) ∧
+        ∀ w, (ν w • (1 : Matrix {j // Complex.exp ((α j * (2 * Real.pi / ω) : ℝ) * I) =
+          Complex.exp ((α i * (2 * Real.pi / ω) : ℝ) * I)}
+          {j // Complex.exp ((α j * (2 * Real.pi / ω) : ℝ) * I) =
+          Complex.exp ((α i * (2 * Real.pi / ω) : ℝ) * I)} ℂ) -
+          N.submatrix Subtype.val Subtype.val).det = 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ),
       (∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 → (Periodic.monodromy (physJ A0c A0' A1 Rm (ω + ε * a) ε)
           (2 * Real.pi / (ω + ε * a)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ = 1) ∧
@@ -1281,11 +1323,51 @@ every pump frequency. -/
   rw [CombinationDetuned.monodromy_detuned A0c A0' A1 Rm hω hp (hRc ε h0 (hpos ε h0 h1.le).2)]
   exact hε
 
+/-- **Entries of the detuned modal average.** For the averaged matrix of
+`F(s) = A₀' − (a/ω)A₀c + Re{A₁ e^{jωs}}` over `T = 2π/ω` in diagonal modal coordinates, and two
+indices with `α_j' − α_j = nω`:
+`N_jj' = T([n = 0](Q(A₀' − (a/ω)A₀c)P)_jj' + [n = −1](Q A₁ P)_jj'/2 + [n = 1](Q Ā₁ P)_jj'/2)`
+(`diag_modal_average_apply`, `CombinationAveraging.avg_entry_single`). -/
+@[tmio T, powerlib_foundation] theorem detuned_avg_apply {P : Matrix X ι ℂ} {Q : Matrix ι X ℂ}
+    (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix X X ℝ} {α : ι → ℝ}
+    (hA : Q * A0c.map (algebraMap ℝ ℂ) * P = diagonal fun i => (α i : ℂ) * I) {ω : ℝ}
+    (hω : 0 < ω) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (a : ℝ) {N : Matrix ι ι ℂ}
+    (hN : N = Q * (∫ s in (0 : ℝ)..2 * Real.pi / ω, expS A0c (-s) *
+      (A0' - (a / ω) • A0c + modReal A1 ω s) * expS A0c s).map (algebraMap ℝ ℂ) * P)
+    {j j' : ι} {n : ℤ} (hn : α j' - α j = n * ω) :
+    N j j' = ((2 * Real.pi / ω : ℝ) : ℂ) *
+      ((if n = 0 then (Q * (A0' - (a / ω) • A0c).map (algebraMap ℝ ℂ) * P) j j' else 0) +
+        (if n + 1 = 0 then (Q * A1 * P) j j' / 2 else 0) +
+        (if n - 1 = 0 then (Q * A1.map (starRingEnd ℂ) * P) j j' / 2 else 0)) := by
+  have hF : Continuous fun s => A0' - (a / ω) • A0c + modReal A1 ω s :=
+    continuous_const.add (TwoToOne.continuous_modReal A1 ω)
+  have hT : ((2 * Real.pi / ω : ℝ) : ℂ) ≠ 0 := by
+    have : 2 * Real.pi / ω ≠ 0 := by positivity
+    exact_mod_cast this
+  rw [← CombinationAveraging.avg_entry_single Q P _ A1 hω.ne' j j' n hn, ← mul_assoc,
+    mul_inv_cancel₀ hT, one_mul, hN, diag_modal_average_apply hPQ hQP hA hF]
+
+omit [DecidableEq X] [Fintype ι] in
+/-- The diagonal of the detuned first-order term: `(Q(A₀' − (a/ω)A₀c)P)_jj = (Q A₀' P)_jj −
+j(a/ω)α_j` in diagonal modal coordinates. -/
+@[tmio T, powerlib_foundation] theorem detuned_diag_apply {P : Matrix X ι ℂ} {Q : Matrix ι X ℂ}
+    {A0c : Matrix X X ℝ} {α : ι → ℝ}
+    (hA : Q * A0c.map (algebraMap ℝ ℂ) * P = diagonal fun i => (α i : ℂ) * I) (ω : ℝ)
+    (A0' : Matrix X X ℝ) (a : ℝ) (j : ι) :
+    (Q * (A0' - (a / ω) • A0c).map (algebraMap ℝ ℂ) * P) j j =
+      (Q * A0'.map (algebraMap ℝ ℂ) * P) j j - ((a / ω * α j : ℝ) : ℂ) * I := by
+  have e : (A0' - (a / ω) • A0c).map (algebraMap ℝ ℂ) =
+      A0'.map (algebraMap ℝ ℂ) - ((a / ω : ℝ) : ℂ) • A0c.map (algebraMap ℝ ℂ) := by
+    ext; simp
+  rw [e, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, hA, Matrix.sub_apply,
+    Matrix.smul_apply, diagonal_apply_eq, smul_eq_mul]
+  push_cast
+  ring
+
 /-- **The slow-flow discriminant of a sum pair.** For an undamped detuned pump (`A₀' = 0`) and two
 modal indices with `α_i − α_i' = ω` (a sum-type pair, e.g. `jΩ_l`, `−jΩ_m`), the `2 × 2` block of
 the modal average `N` over `T = 2π/ω` has `(N_ii − N_i'i')² + 4N_ii'N_i'i = T² (c₁c₂ − a²)`,
-`c₁ = (Q A₁ P)_ii'`, `c₂ = (Q Ā₁ P)_i'i` (`diag_modal_average_apply`,
-`CombinationAveraging.avg_entry_single`). -/
+`c₁ = (Q A₁ P)_ii'`, `c₂ = (Q Ā₁ P)_i'i` (`detuned_avg_apply`, `detuned_diag_apply`). -/
 @[tmio T, powerlib_foundation] theorem detuned_pair_disc {P : Matrix X ι ℂ} {Q : Matrix ι X ℂ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix X X ℝ} {α : ι → ℝ}
     (hA : Q * A0c.map (algebraMap ℝ ℂ) * P = diagonal fun i => (α i : ℂ) * I) {ω : ℝ}
@@ -1297,39 +1379,20 @@ the modal average `N` over `T = 2π/ω` has `(N_ii − N_i'i')² + 4N_ii'N_i'i =
     (N i i - N i' i') ^ 2 + 4 * (N i i' * N i' i) =
       ((2 * Real.pi / ω : ℝ) : ℂ) ^ 2 * ((Q * A1 * P) i i' *
         (Q * A1.map (starRingEnd ℂ) * P) i' i - (a : ℂ) ^ 2) := by
-  have hF : Continuous fun s => (0 : Matrix X X ℝ) - (a / ω) • A0c + modReal A1 ω s :=
-    continuous_const.add (TwoToOne.continuous_modReal A1 ω)
-  have hT : ((2 * Real.pi / ω : ℝ) : ℂ) ≠ 0 := by
-    have : 2 * Real.pi / ω ≠ 0 := by positivity
-    exact_mod_cast this
-  have hent : ∀ j j' (n : ℤ), α j' - α j = n * ω → N j j' = ((2 * Real.pi / ω : ℝ) : ℂ) *
-      ((if n = 0 then (Q * ((0 : Matrix X X ℝ) - (a / ω) • A0c).map (algebraMap ℝ ℂ) * P) j j'
-        else 0) + (if n + 1 = 0 then (Q * A1 * P) j j' / 2 else 0) +
-        (if n - 1 = 0 then (Q * A1.map (starRingEnd ℂ) * P) j j' / 2 else 0)) := by
-    intro j j' n hn
-    rw [← CombinationAveraging.avg_entry_single Q P _ A1 hω.ne' j j' n hn, ← mul_assoc,
-      mul_inv_cancel₀ hT, one_mul, hN, diag_modal_average_apply hPQ hQP hA hF]
   have hdiag : ∀ j, (Q * ((0 : Matrix X X ℝ) - (a / ω) • A0c).map (algebraMap ℝ ℂ) * P) j j =
-      -(((a / ω * α j : ℝ) : ℂ) * I) := by
-    intro j
-    have e : ((0 : Matrix X X ℝ) - (a / ω) • A0c).map (algebraMap ℝ ℂ) =
-        -(((a / ω : ℝ) : ℂ) • A0c.map (algebraMap ℝ ℂ)) := by
-      ext; simp
-    rw [e, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_smul, Matrix.smul_mul, hA, Matrix.neg_apply,
-      Matrix.smul_apply, diagonal_apply_eq, smul_eq_mul]
-    push_cast
-    ring
+      -(((a / ω * α j : ℝ) : ℂ) * I) := fun j => by
+    rw [detuned_diag_apply hA]; simp
   have hx : ((a / ω * α i : ℝ) : ℂ) - ((a / ω * α i' : ℝ) : ℂ) = (a : ℂ) := by
     rw [← Complex.ofReal_sub, ← mul_sub, hα, div_mul_cancel₀ a hω.ne']
   have h1 : N i i = ((2 * Real.pi / ω : ℝ) : ℂ) * -(((a / ω * α i : ℝ) : ℂ) * I) := by
-    rw [hent i i 0 (by simp), hdiag]; simp
+    rw [detuned_avg_apply hPQ hQP hA hω 0 A1 a hN (n := 0) (by simp), hdiag]; simp
   have h2 : N i' i' = ((2 * Real.pi / ω : ℝ) : ℂ) * -(((a / ω * α i' : ℝ) : ℂ) * I) := by
-    rw [hent i' i' 0 (by simp), hdiag]; simp
+    rw [detuned_avg_apply hPQ hQP hA hω 0 A1 a hN (n := 0) (by simp), hdiag]; simp
   have h3 : N i i' = ((2 * Real.pi / ω : ℝ) : ℂ) * ((Q * A1 * P) i i' / 2) := by
-    rw [hent i i' (-1) (by push_cast; linarith)]; simp
+    rw [detuned_avg_apply hPQ hQP hA hω 0 A1 a hN (n := -1) (by push_cast; linarith)]; simp
   have h4 : N i' i = ((2 * Real.pi / ω : ℝ) : ℂ) *
       ((Q * A1.map (starRingEnd ℂ) * P) i' i / 2) := by
-    rw [hent i' i 1 (by push_cast; linarith)]; simp
+    rw [detuned_avg_apply hPQ hQP hA hω 0 A1 a hN (n := 1) (by push_cast; linarith)]; simp
   rw [h1, h2, h3, h4]
   linear_combination (((2 * Real.pi / ω : ℝ) : ℂ) ^ 2 *
     (((a / ω * α i : ℝ) : ℂ) - ((a / ω * α i' : ℝ) : ℂ)) ^ 2) * I_sq +
@@ -1481,7 +1544,7 @@ omit [Fintype n] in
   simp
 
 /-- Equal multipliers `e^{jxT} = e^{jyT}` iff `e^{j(x − y)T} = 1`. -/
-@[tmio T, powerlib_foundation] private theorem exp_eq_iff (T x y : ℝ) :
+@[tmio T, powerlib_foundation] theorem exp_eq_iff (T x y : ℝ) :
     Complex.exp ((x * T : ℝ) * I) = Complex.exp ((y * T : ℝ) * I) ↔
       Complex.exp (((x - y) * T : ℝ) * I) = 1 := by
   have h : Complex.exp ((x * T : ℝ) * I) =
@@ -1495,7 +1558,7 @@ omit [Fintype n] in
     rw [h1, one_mul]
 
 /-- `e^{j(x + y)T} = e^{jxT} e^{jyT}`. -/
-@[tmio T, powerlib_foundation] private theorem exp_add_mul (T x y : ℝ) :
+@[tmio T, powerlib_foundation] theorem exp_add_mul (T x y : ℝ) :
     Complex.exp (((x + y) * T : ℝ) * I) =
       Complex.exp ((x * T : ℝ) * I) * Complex.exp ((y * T : ℝ) * I) := by
   rw [← Complex.exp_add]; congr 1; push_cast; ring
@@ -1603,6 +1666,7 @@ pair has opposite Krein signs; the slow flow on it has the two distinct imaginar
   · by_cases hkl : k = l
     · subst hkl
       right
+      left
       refine ⟨Sum.inr m, Sum.inr_ne_inl, hpair, fun j hj => ?_, hdisc (Or.inl ⟨rfl, rfl⟩) rfl rfl⟩
       rcases j with k' | k'
       · exact Or.inl (by rw [hdl k' ((exp_eq_iff T _ _).1 hj)])
@@ -1612,6 +1676,7 @@ pair has opposite Krein signs; the slow flow on it has the two distinct imaginar
     · by_cases hkm : k = m
       · subst hkm
         right
+        left
         refine ⟨Sum.inr l, Sum.inr_ne_inl, hpair', fun j hj => ?_,
           hdisc (Or.inr ⟨rfl, rfl⟩) rfl rfl⟩
         rcases j with k' | k'
@@ -1629,6 +1694,7 @@ pair has opposite Krein signs; the slow flow on it has the two distinct imaginar
   · by_cases hkm : k = m
     · subst hkm
       right
+      left
       refine ⟨Sum.inl l, Sum.inl_ne_inr, hpair.symm, fun j hj => ?_, ?_⟩
       · rcases j with k' | k'
         · rcases hnr k' k (hsum _ _ hj) with ⟨h, -⟩ | ⟨-, h⟩
@@ -1643,6 +1709,7 @@ pair has opposite Krein signs; the slow flow on it has the two distinct imaginar
     · by_cases hkl : k = l
       · subst hkl
         right
+        left
         refine ⟨Sum.inl m, Sum.inl_ne_inr, hpair'.symm, fun j hj => ?_, ?_⟩
         · rcases j with k' | k'
           · rcases hnr k' k (hsum _ _ hj) with ⟨-, h⟩ | ⟨h, -⟩

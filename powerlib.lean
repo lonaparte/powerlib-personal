@@ -357,11 +357,14 @@ import theorem.ParametricResonance.KreinSelection
 import theorem.ParametricResonance.NetworkOscillator
 import theorem.ParametricResonance.ModeCluster
 import theorem.ParametricResonance.IdenticalNetwork
+import theorem.ParametricResonance.TorusCluster
 import theorem.ParametricResonance.NetworkConclusions
 import theorem.ParametricResonance.CombinationAveraging
 import theorem.ParametricResonance.CombinationDetuned
 import theorem.ParametricResonance.KreinStrongStability
+import theorem.ParametricResonance.EigenPerturbation
 import theorem.ParametricResonance.KreinGroups
+import theorem.ParametricResonance.KreinGroupsDamped
 import theorem.ParametricResonance.AnglePump
 import theorem.ParametricResonance.PumpMetrics
 import theorem.ParametricResonance.DissipativeModulation

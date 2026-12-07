@@ -33,13 +33,15 @@ Model boundary.
   * Instability (`detuned_unstable`, `eig_detuned_unstable`, `paper_*`) needs only the
     non-resonance `c ∉ σ(e^{TA_s})`, in eigen-data `e^{μT} ≠ c` for every other eigenvalue `μ` of
     `A₀`. Undamped further modes are allowed.
-* **Damped paper network, stability: not covered.** In the source (§3, `prop:slow`) and in the
-  paper the damping is `O(ε)` and enters `A₀'`. Every eigenvalue `±jΩ_k` of `A₀ = stateMatrix L 0`
-  is then on the imaginary axis, so for `n > 2` nodes `ρ(e^{TA_s}) = 1` and the stability theorems
-  do not apply (for `n = 2` the block `A_s` is empty and they do). The missing step is a
-  multi-cluster version of `CombinationAveraging.modal_stable`: the `2n` critical multipliers,
-  all on the unit circle at `ε = 0`, grouped by their resonances, each group with its own
-  first-order average `S̄_k`, all `S̄_k` Hurwitz giving `|μ| < 1`. It is not formalized.
+* **Damped paper network, stability: proved in `KreinGroupsDamped`.** In the source (§3,
+  `prop:slow`) and in the paper the damping is `O(ε)` and enters `A₀'`. Every eigenvalue `±jΩ_k`
+  of `A₀ = stateMatrix L 0` is then on the imaginary axis, so for `n > 2` nodes
+  `ρ(e^{TA_s}) = 1` and the stability theorems of this file do not apply (for `n = 2` the block
+  `A_s` is empty and they do). The multi-cluster step (the `2n` critical multipliers grouped by
+  their resonances, each group with its own first-order block, all blocks Hurwitz giving
+  `|μ| < 1`) is `KreinGroupsDamped.detuned_classes_hurwitz`; the damped network at the sum
+  resonance is `KreinGroupsDamped.paper_damped_stable` (single modes) and
+  `KreinGroupsDamped.paper_cluster_stable` (clusters).
 * **Undamped paper network outside the tongue: proved in `KreinGroups`.** For `|a| > a_lm` the
   undamped slow flow has the distinct roots `±(j/2)√(a² − a_lm²)` on the imaginary axis
   (`prop:tongue` (b)), and the pair `r_l`, `r̄_m` has opposite Krein signs

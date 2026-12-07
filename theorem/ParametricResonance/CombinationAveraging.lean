@@ -76,8 +76,9 @@ Results.
   * `cluster_unstable`: instability with the eigenvector. A Riccati decoupling `exists_riccati`
     (Banach fixed point) makes the graph of `Y` invariant (`mulVec_graph`) and lifts an
     eigenvector of the `2 × 2` block (`mulVec_of_riccati`). Some
-    eigenvalue is close to `c(1 + εTλ)` (`exists_eig_near`, `exists_eig_norm_gt`), and its
-    eigenvector is an approximate eigenvector of `S̄` (`residual_of_eig`).
+    eigenvalue is close to `c(1 + εTλ)` (`exists_eig_norm_gt`; `exists_eig_near`, for any size
+    `k`: some eigenvalue `z₁` of `A` has `|z − z₁|ᵏ ≤ |det(z − A)|`), and its eigenvector is an
+    approximate eigenvector of `S̄` (`residual_of_eig`).
   * Resolvent bounds: `resolvent_le_of_pow` (`‖E^m‖ < 1` gives a bound outside the unit disc),
     `resolvent_fromBlocks` (`diag(aI, E)`), `resolvent_perturb`.
 * **Monodromy in the frame `e^{tA₀}`.** `monodromy_exp_frame`:
@@ -123,6 +124,10 @@ Results.
   * `krein_sum_unstable`: with no damping (H3), inside the tongue `|Δ| < √K⁺`,
     `K⁺ = |r_lᵀ P̄̂ r_m|²/(s_l s_m)`, the sum resonance is Floquet unstable for small `ε`
     (`Krein.sumK_kreinLeft`, `Combination.undamped_unstable_iff_real`).
+  * `explicit_pump`, `krein_sum_unstable_explicit` (the converse of Krein–Gel'fand–Lidskii): for
+    nonzero `r_l`, `r_m`, `P̂ = r_l r_mᵀ + r_m r_lᵀ` is symmetric with
+    `r_lᵀ conj(P̂) r_m = ‖r_l‖²‖r_m‖² + |r_lᴴ r_m|² ≠ 0`, so with equal Krein signs `s_l s_m > 0`
+    (a Krein-indefinite sum collision) `A₁ = J P̂` destabilizes inside a nonempty tongue.
   * `krein_diff_stable`: with equal Krein signs (H4) and any positive damping, the difference
     resonance is Floquet stable for small `ε`, for every detuning and every modulation amplitude:
     `K⁻ ≤ 0` (`Krein.diffK_kreinLeft`, `Combination.charFun_hurwitz_of_norm_add_re_eq_zero`).
@@ -348,24 +353,45 @@ omit [DecidableEq Z] [DecidableEq W] in
   ext x
   cases x <;> rfl
 
-/-- Some eigenvalue `z₁` of a `2 × 2` matrix `A` satisfies `|z − z₁|² ≤ |det(z − A)|`. -/
-@[tmio T, powerlib_foundation] theorem exists_eig_near (A : Matrix (Fin 2) (Fin 2) ℂ) (z : ℂ) :
-    ∃ z₁ : ℂ, (z₁ • (1 : Matrix (Fin 2) (Fin 2) ℂ) - A).det = 0 ∧
-      ‖z - z₁‖ ^ 2 ≤ ‖(z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - A).det‖ := by
-  obtain ⟨s, hs⟩ := IsAlgClosed.exists_eq_mul_self (A.trace ^ 2 - 4 * A.det)
-  have hχ : ∀ x : ℂ, (x • (1 : Matrix (Fin 2) (Fin 2) ℂ) - A).det =
-      (x - (A.trace + s) / 2) * (x - (A.trace - s) / 2) := fun x => by
-    rw [trace_fin_two, det_fin_two A] at hs
-    rw [trace_fin_two, det_fin_two]
-    simp [one_apply]
-    linear_combination (-1 / 4 : ℂ) * hs
-  rcases le_total ‖z - (A.trace + s) / 2‖ ‖z - (A.trace - s) / 2‖ with h | h
-  · refine ⟨(A.trace + s) / 2, by rw [hχ, sub_self, zero_mul], ?_⟩
-    rw [hχ, norm_mul, sq]
-    exact mul_le_mul_of_nonneg_left h (norm_nonneg _)
-  · refine ⟨(A.trace - s) / 2, by rw [hχ, sub_self, mul_zero], ?_⟩
-    rw [hχ, norm_mul, sq]
-    exact mul_le_mul_of_nonneg_right h (norm_nonneg _)
+omit [Fintype Z] [DecidableEq Z] [Fintype W] [DecidableEq W] in
+/-- `aᵏ ≤ |∏ (z − r)|` over a multiset of `k` points `r`, each at distance `≥ a ≥ 0` from `z`. -/
+@[tmio T, powerlib_foundation] private theorem pow_le_norm_prod (s : Multiset ℂ) (z : ℂ) {a : ℝ}
+    (ha : 0 ≤ a) (h : ∀ r ∈ s, a ≤ ‖z - r‖) :
+    a ^ Multiset.card s ≤ ‖(s.map (fun r => z - r)).prod‖ := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons r s ih =>
+    rw [Multiset.card_cons, Multiset.map_cons, Multiset.prod_cons, norm_mul, pow_succ, mul_comm]
+    exact mul_le_mul (h r (Multiset.mem_cons_self r s))
+      (ih fun x hx => h x (Multiset.mem_cons_of_mem hx)) (by positivity) (norm_nonneg _)
+
+omit [Fintype Z] [DecidableEq Z] in
+/-- Some eigenvalue `z₁` of a square matrix `A` of size `k ≥ 1` satisfies
+`|z − z₁|ᵏ ≤ |det(z − A)|`: the characteristic polynomial splits over `ℂ`, and `z₁` is its root
+nearest to `z`. -/
+@[tmio T, powerlib_foundation] theorem exists_eig_near [Nonempty W] (A : Matrix W W ℂ) (z : ℂ) :
+    ∃ z₁ : ℂ, (z₁ • (1 : Matrix W W ℂ) - A).det = 0 ∧
+      ‖z - z₁‖ ^ Fintype.card W ≤ ‖(z • (1 : Matrix W W ℂ) - A).det‖ := by
+  have hev : ∀ x : ℂ, (x • (1 : Matrix W W ℂ) - A).det = A.charpoly.eval x := fun x => by
+    rw [eval_charpoly, smul_one_eq_diagonal]; rfl
+  have hprod : A.charpoly =
+      (A.charpoly.roots.map fun r => Polynomial.X - Polynomial.C r).prod :=
+    (IsAlgClosed.splits A.charpoly).eq_prod_roots_of_monic A.charpoly_monic
+  have hcard : Multiset.card A.charpoly.roots = Fintype.card W := by
+    rw [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree_eq_dim]
+  have hne : A.charpoly.roots.toFinset.Nonempty := by
+    rw [Multiset.toFinset_nonempty]
+    intro h
+    rw [h, Multiset.card_zero] at hcard
+    exact Fintype.card_ne_zero hcard.symm
+  obtain ⟨z₁, hz₁, hmin⟩ := A.charpoly.roots.toFinset.exists_min_image (fun r => ‖z - r‖) hne
+  rw [Multiset.mem_toFinset] at hz₁
+  refine ⟨z₁, by rw [hev]; exact Polynomial.isRoot_of_mem_roots hz₁, ?_⟩
+  rw [hev, hprod, Polynomial.eval_multiset_prod, Multiset.map_map, ← hcard]
+  have : (fun r => Polynomial.eval z (Polynomial.X - Polynomial.C r)) = fun r => z - r := by
+    funext r; simp
+  rw [Function.comp_def, this]
+  exact pow_le_norm_prod _ z (norm_nonneg _) fun r hr => hmin r (Multiset.mem_toFinset.2 hr)
 
 /-- A `2 × 2` matrix `c(I + εT M) + O(ε²)` (`|c| = 1`) has an eigenvalue `z₁` of modulus `> 1`
 when `M` has an eigenvalue `λ` with `Re λ > 0` and `ε` is small: `exists_eig_near` at
@@ -421,6 +447,7 @@ when `M` has an eigenvalue `λ` with `Re λ > 0` and `ε` is small: `exists_eig_
       _ ≤ 4 * a0 * G1 * ε ^ 3 + 2 * G1 ^ 2 * ε ^ 3 := by linarith only [h5]
       _ = (4 * a0 * G1 + 2 * G1 ^ 2) * ε ^ 3 := by ring
   obtain ⟨z1, hz1, hzz⟩ := exists_eig_near P z
+  rw [Fintype.card_fin] at hzz
   have hlt : ‖z - z1‖ < ε * T * lam.re := by
     have h1 : ‖z - z1‖ ^ 2 < (ε * T * lam.re) ^ 2 := by
       refine (hzz.trans hdz).trans_lt ?_
@@ -1519,6 +1546,77 @@ are equal (H4) and `r_lᵀ P̄̂ r_m ≠ 0`. The remainder need only be non-reso
   filter_upwards [h] with ε hε
   obtain ⟨μ, w, hμ, hw0, -, -, heig⟩ := hε
   exact floquetUnstable_of_eig hQP (fun h0 => hw0 (by rw [h0]; rfl)) hμ heig
+
+omit [DecidableEq X] in
+/-- **The explicit modulation of the converse.** For any `r_l`, `r_m`, `P̂ = r_l r_mᵀ + r_m r_lᵀ`
+is symmetric and `r_lᵀ conj(P̂) r_m = ‖r_l‖²‖r_m‖² + |r_lᴴ r_m|²`, which is nonzero when
+`r_l, r_m ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem explicit_pump (rl rm : X → ℂ) :
+    (vecMulVec rl rm + vecMulVec rm rl)ᵀ = vecMulVec rl rm + vecMulVec rm rl ∧
+      rl ⬝ᵥ ((vecMulVec rl rm + vecMulVec rm rl).map (starRingEnd ℂ) *ᵥ rm) =
+        (star rl ⬝ᵥ rl) * (star rm ⬝ᵥ rm) + ((‖star rl ⬝ᵥ rm‖ ^ 2 : ℝ) : ℂ) ∧
+      (rl ≠ 0 → rm ≠ 0 →
+        0 < ‖rl ⬝ᵥ ((vecMulVec rl rm + vecMulVec rm rl).map (starRingEnd ℂ) *ᵥ rm)‖) := by
+  have hmap : ∀ w v : X → ℂ, (vecMulVec w v).map (starRingEnd ℂ) =
+      vecMulVec (star w) (star v) := fun w v => by
+    ext i j; simp [vecMulVec_apply]
+  have hc : rl ⬝ᵥ ((vecMulVec rl rm + vecMulVec rm rl).map (starRingEnd ℂ) *ᵥ rm) =
+      (star rl ⬝ᵥ rl) * (star rm ⬝ᵥ rm) + ((‖star rl ⬝ᵥ rm‖ ^ 2 : ℝ) : ℂ) := by
+    rw [Matrix.map_add _ (map_add _), hmap, hmap, add_mulVec, vecMulVec_mulVec, vecMulVec_mulVec,
+      op_smul_eq_smul, op_smul_eq_smul, dotProduct_add, dotProduct_smul, dotProduct_smul,
+      smul_eq_mul, smul_eq_mul, dotProduct_comm rl (star rl), Complex.ofReal_pow,
+      ← Complex.mul_conj', ← Complex.star_def, ← star_dotProduct_star, star_star,
+      dotProduct_comm (star rm) rl]
+    ring
+  refine ⟨by rw [transpose_add, transpose_vecMulVec, transpose_vecMulVec, add_comm], hc,
+    fun hl hm => ?_⟩
+  rw [hc, norm_pos_iff]
+  open ComplexOrder in
+  have h1 : 0 < star rl ⬝ᵥ rl := dotProduct_star_self_pos_iff.2 hl
+  open ComplexOrder in
+  have h2 : 0 < star rm ⬝ᵥ rm := dotProduct_star_self_pos_iff.2 hm
+  open ComplexOrder in
+  have h3 : (0 : ℂ) ≤ ((‖star rl ⬝ᵥ rm‖ ^ 2 : ℝ) : ℂ) := Complex.zero_le_real.2 (sq_nonneg _)
+  open ComplexOrder in
+  exact (add_pos_of_pos_of_nonneg (mul_pos h1 h2) h3).ne'
+
+/-- **Converse of Krein–Gel'fand–Lidskii, the explicit modulation.** In the setting of
+`krein_sum_unstable`, with nonzero `r_l`, `r_m` and equal Krein signs `s_l s_m > 0` (the sum
+collision of `λ_l` and `λ̄_m` is Krein-indefinite), the modulation `A₁ = J P̂`,
+`P̂ = r_l r_mᵀ + r_m r_lᵀ` (`explicit_pump`), has a nonempty tongue: its half-width
+`√(|r_lᵀ conj(P̂) r_m|²/(s_l s_m))` is positive, and for `|Δ|` below it the system is Floquet
+unstable for all small `ε > 0`. -/
+@[tmio T, powerlib_foundation] theorem krein_sum_unstable_explicit
+    {P : Matrix X (Fin 2 ⊕ (Fin 2 ⊕ Y)) ℂ} {Q : Matrix (Fin 2 ⊕ (Fin 2 ⊕ Y)) X ℂ}
+    (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix X X ℝ} {α : Fin 2 → ℝ}
+    {As : Matrix Y Y ℝ} (hA : Q * A0c.map (algebraMap ℝ ℂ) * P = modalForm α As) {ω : ℝ}
+    (hω : 0 < ω) (hα : α 0 - α 1 = ω)
+    (hcc : Complex.exp (-((α 0 * (2 * Real.pi / ω) : ℝ) * I)) ≠
+      Complex.exp ((α 0 * (2 * Real.pi / ω) : ℝ) * I))
+    (hnr : ∀ v, (expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) *ᵥ v =
+      Complex.exp ((α 0 * (2 * Real.pi / ω) : ℝ) * I) • v → v = 0)
+    (A0' : Matrix X X ℝ) {J : Matrix X X ℂ} (Rm : ℝ → ℝ → Matrix X X ℝ) {ε1 CR : ℝ}
+    (hε1 : 0 < ε1) (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) (hJJ : J * J = -1)
+    {rl rm : X → ℂ} (hrl : rl ≠ 0) (hrm : rm ≠ 0) (hs : 0 < kreinQ J rl * kreinQ J rm)
+    (hPl : (fun x => P x (Sum.inl 0)) = rl)
+    (hPm : (fun x => P x (Sum.inl 1)) = star rm) (hQl : Q (Sum.inl 0) = kreinLeft J rl)
+    (hQm : Q (Sum.inl 1) = star (kreinLeft J rm))
+    (hσl : ((Q * A0'.map (algebraMap ℝ ℂ) * P) (Sum.inl 0) (Sum.inl 0)).re = 0)
+    (hσm : ((Q * A0'.map (algebraMap ℝ ℂ) * P) (Sum.inl 1) (Sum.inl 1)).re = 0) {Δ : ℝ}
+    (hΔ : Δ = ((Q * A0'.map (algebraMap ℝ ℂ) * P) (Sum.inl 1) (Sum.inl 1)).im -
+      ((Q * A0'.map (algebraMap ℝ ℂ) * P) (Sum.inl 0) (Sum.inl 0)).im) :
+    0 < √(‖rl ⬝ᵥ ((vecMulVec rl rm + vecMulVec rm rl).map (starRingEnd ℂ) *ᵥ rm)‖ ^ 2 /
+        (kreinQ J rl * kreinQ J rm)) ∧
+      (|Δ| < √(‖rl ⬝ᵥ ((vecMulVec rl rm + vecMulVec rm rl).map (starRingEnd ℂ) *ᵥ rm)‖ ^ 2 /
+        (kreinQ J rl * kreinQ J rm)) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
+        (BlockAveraging.physJ A0c A0' (J * (vecMulVec rl rm + vecMulVec rm rl)) Rm ω ε)
+        (2 * Real.pi / ω)) := by
+  obtain ⟨hsym, -, hpos⟩ := explicit_pump rl rm
+  exact ⟨Real.sqrt_pos.2 (div_pos (pow_pos (hpos hrl hrm) 2) hs), fun ht =>
+    krein_sum_unstable hPQ hQP hA hω hα hcc hnr A0' Rm hε1 hRc hRb hJJ hsym hPl hPm hQl hQm hσl
+      hσm hΔ ht⟩
 
 /-- **End-to-end, difference resonance under (H1)–(H4), at Floquet level.** Modal coordinates
 whose cluster columns are `r_l`, `r_m` and rows the Krein rows `l_lᴴ`, `l_mᴴ`, a Hamiltonian

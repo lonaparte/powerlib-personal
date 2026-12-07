@@ -34,13 +34,15 @@ Model boundary.
   (`KreinGroups.exists_class_riccati`, the two-block split of
   `CombinationAveraging.exists_riccati` after reindexing a group and its complement). It needs
   every group Krein-definite. `KreinGroups.floquet_classes_stable` also admits indefinite pairs
-  whose slow flow has two distinct imaginary roots. Groups of three or more modes with an
-  indefinite form remain open (`KreinGroups`, `Model boundary.`).
+  whose slow flow has two distinct imaginary roots, and indefinite groups of any size whose block
+  has distinct purely imaginary eigenvalues. An indefinite group with a repeated imaginary
+  eigenvalue is not decided at first order (`KreinGroups`, `Model boundary.`).
 * **The converse.** That an indefinite collision (opposite Krein signs, the sum resonance `r_l`,
-  `r̄_m`) can be destabilized by a Hamiltonian modulation is not a separate theorem: it is
+  `r̄_m`) can be destabilized by a Hamiltonian modulation is
   `CombinationAveraging.krein_sum_unstable` (tongue `|Δ| < √K⁺`, nonempty as soon as
-  `r_lᵀ P̄̂ r_m ≠ 0`); `kreinQ_neutral` shows that the form is indefinite there, so the argument
-  above does not apply.
+  `r_lᵀ P̄̂ r_m ≠ 0`), with the explicit modulation `P̂ = r_l r_mᵀ + r_m r_lᵀ` in
+  `CombinationAveraging.krein_sum_unstable_explicit`; `kreinQ_neutral` shows that the form is
+  indefinite there, so the argument above does not apply.
 
 Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05):
 * §5 (`sec:krein`): the remark that the difference-resonance stability "也可由

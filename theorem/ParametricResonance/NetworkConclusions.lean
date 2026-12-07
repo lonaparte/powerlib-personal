@@ -55,7 +55,9 @@ Results.
     for the difference (`Combination.efficiency_eq_zero_iff`, `NetworkOscillator.diff_no_tongue`).
     At Floquet level: `CombinationDetuned.paper_thm1_unstable` (`|a| < a_lm` ⇒ unstable) and
     `KreinGroups.paper_thm1_stable` (undamped, `|a| > a_lm` ⇒ all multipliers on the unit circle
-    and bounded powers, under a non-resonance on the sums `Ω_k + Ω_k'`; `|a| = a_lm` open).
+    and bounded powers, under a non-resonance on the sums `Ω_k + Ω_k'`; `|a| = a_lm` open). A
+    sum collision of opposite Krein signs is destabilized by the explicit symmetric modulation
+    `P̂ = r_l r_mᵀ + r_m r_lᵀ` (`CombinationAveraging.krein_sum_unstable_explicit`).
   - "舌宽由特征向量决定，端点相等时为零": width `√|K|` (`Combination.undamped_unstable_iff_real`),
     threshold (`Combination.tipEps_eq`), `K = 0` iff a direction is not excited
     (`Combination.sumK_eq_zero_iff`, `Combination.dotProduct_eq_zero_iff_not_excited`); the two
@@ -63,13 +65,21 @@ Results.
     (`NetworkOscillator.edge_sumK_diffK_eq_zero`).
   - "重特征值使舌变宽": `ModeCluster` (`eigen_of_cluster`, `eigen_cluster_cases`,
     `cluster_unstable_iff`; under (H1)–(H4) `eig_smul_mul_conjTranspose`, `cluster_tongue_paper`).
+    At Floquet level, clusters of any dimension: `KreinGroupsDamped.paper_cluster_tongue`
+    (undamped, `|a| < a_lm = ‖Q‖₂/(2√(Ω_lΩ_m))` ⇒ unstable), `paper_cluster_unstable`,
+    `paper_cluster_stable` (damped, cluster slow flow Hurwitz ⇒ `|μ| < 1`) and
+    `paper_cluster_elliptic` (undamped, simple imaginary spectrum ⇒ multipliers on the unit
+    circle); a repeated imaginary eigenvalue of the indefinite cluster block is not decided.
   - "舌宽随调制边数增大、随网络规模减小，与连通度关系不大": `IdenticalNetwork` (`pump_kronecker`,
     `ring_network_factor`, `ring_network_factor_le`, `ring_cluster_tongue`; `M` edges:
     `ring_edges_slope`, `ringEdgeSlope_even`, `ringEdgeSlope_odd_ge`, corrected for odd `N` by
     `ring_edges_counterexample`; torus: `torus_network_factor_bounds`, `torus_cluster_norm`,
     `torus_eigenspace` (multiplicity exactly `2^d` iff every mode with the same cosine sum is a
-    flip), `torus_cluster_tongue` (slope `2^d` times the single-mode slope); the precise
-    content of "与连通度关系不大" is in the `Corrections.` of `IdenticalNetwork`).
+    flip), `torus_cluster_tongue` (slope `2^d` times the single-mode slope), and for any family
+    of flips `torus_flips_norm`, `torus_flips_eigenspace`, `torus_flips_tongue`; with
+    `h = #{i : 2l_i = N_i}` the distinct flips number `2^{d−h}`
+    (`TorusCluster.torus_half_flips`, `torus_half_cluster_tongue`); the precise content of
+    "与连通度关系不大" is in the `Corrections.` of `IdenticalNetwork`).
   - "一般周期调制": `harmonics_eq`, `harmonic_tongue` (no extra condition).
   - "差频不会共振": `Krein.diffK_kreinLeft`, `Krein.selection_same_sign`,
     `NetworkOscillator.diff_no_tongue` ((H1)–(H3) and equal Krein signs). At Floquet level:
@@ -80,6 +90,11 @@ Results.
     every `P`, every pump offset).
   - "阻尼": damping in `A₀` (`NetworkOscillator.stateMatrix_eig_iff`,
     `NetworkOscillator.damped_re_nonpos`), tip (G12) (`Combination.charFun_tip`), no commutation.
+    At Floquet level, damping `εD̂` of the `n`-node network, not commuting with `L`:
+    `KreinGroupsDamped.paper_damped_stable` (damped slow flow Hurwitz and every other mode
+    damped ⇒ `|μ| < 1`) and `KreinGroupsDamped.paper_damped_unstable`, with
+    `σ_k = v_kᵀD̂v_k/2`; the generic multi-group theorem is
+    `KreinGroupsDamped.floquet_classes_hurwitz`.
   - "不稳定模态在两个临界特征向量张成的空间内": `unstable_mode` (no extra condition); at Floquet
     level `CombinationDetuned.paper_unstable_mode` (a simple root of the slow flow).
 

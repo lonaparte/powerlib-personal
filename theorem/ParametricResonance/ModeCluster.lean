@@ -25,11 +25,13 @@ Model boundary.
   `NetworkOscillator.pump_modeVec`. Orthonormality of the rows (which makes `L_lᴴ R_l = I`,
   `NetworkOscillator.kreinLeft_modeVec`) is not needed for the identities. The tongue statements
   are undamped (`σ_l = σ_m = 0`) along `Δ = s ε`, `ε ≠ 0`, `Ω_l, Ω_m > 0`.
-* Not formalized here: the derivation of the block slow flow from the periodic system (averaging
-  of the modal equations; at Floquet level `CombinationAveraging` and `CombinationDetuned` cover
-  one mode per cluster, clusters of dimension `> 1` are not covered), and the Remark
-  (non-exact clusters with `Λ_l − Λ_m` kept in `M`, exceptional points and Puiseux expansions),
-  which is commentary without a statement.
+* The derivation of the block slow flow from the periodic system and the Floquet-level
+  statements for clusters of any dimension are in `KreinGroupsDamped`:
+  `network_cluster_class` (the class block of the two clusters is `T(M + jφ)`),
+  `paper_cluster_unstable`, `paper_cluster_stable` (damped), `paper_cluster_elliptic`
+  (undamped, simple imaginary spectrum of `M`) and `paper_cluster_tongue` (`|s| < a_lm` ⇒
+  Floquet unstable). Not formalized here: the Remark (non-exact clusters with `Λ_l − Λ_m` kept
+  in `M`, exceptional points and Puiseux expansions), which is commentary without a statement.
 
 Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05) §6 Proposition
 `prop:cluster` with its proof, the corollary (paper (83)–(84)) and the Remark; table `tab:concl`
