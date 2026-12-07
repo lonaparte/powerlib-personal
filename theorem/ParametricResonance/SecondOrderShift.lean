@@ -16,21 +16,22 @@ Model boundary.
   `res ⊆ ι × ι` of `e^{jωt}` couplings (the `e^{−jωt}` resonances are its transpose); non-resonance
   `jω − λ_i + λ_j ≠ 0` off `res` and `−jω − λ_i + λ_j ≠ 0` off its transpose. For a variational
   matrix `A₀ + ε Re{A₁ e^{jωt}}` with `L A₀ R = Λ`, `L R = I` this is `modal_modReal`. A detuning
-  `εA₀'` and the `ε²` remainder `R_ε(t)` of `BlockAveraging.physJ` are not part of the system:
-  they add `εL A₀' R` to the first-order and the mean of `L R_ε R` to the second-order coefficient.
+  `εA₀'` and the `ε²` remainder `R_ε(t)` of `BlockAveraging.physJ` are not part of the system.
+  They add `εA'`, `A' = L A₀' R`, to the first-order coefficient and, on the diagonal of the
+  second-order coefficient, `δ(m) = Σ_{λ_k ≠ λ_m} A'_mk A'_km/(λ_m − λ_k)` and the mean of the
+  projected `ε²` term (`SecondOrderAveraging.pump_Nhat_diag`).
 * Proved: the homological equations, the exact transformed system (`nearId_identity`), its
   second-order coefficient `N₂(t) = N̄₂ + e^{2jωt}N₊ + e^{−2jωt}N₋` (`second_fourier`) with
   `N̄₂_mm = s₂(m)` (`meanSecond_diag`), invertibility of `I + εW` for small `ε` and the transfer of
   Floquet solutions (`floquet_transfer`).
-* Not proved (the remaining step): that the Floquet exponent of a simple non-resonant mode is
-  `λ_m + ε² s₂(m) + O(ε³)`, or that at a principal or combination resonance the monodromy is, up
-  to `O(ε³)`, that of the cluster slow flow with diagonal `λ + ε² s₂`. Both need a second-order
-  averaging theorem for `ẏ = (Λ + εM_res(t) + ε²N₂(t) + O(ε³)) y`: a second periodic
-  transformation removing the harmonics `±2ω` of `N₂` and the non-secular entries of `N̄₂`, and a
-  bound `O(ε³)` on the monodromy of the truncated system. The library's averaging theorems
-  (`BlockAveraging`, `PeriodicAveraging.monodromy_expansion_pert`,
-  `CombinationAveraging.monodromy_exp_frame`) are first order with an `O(ε²)` remainder, below
-  the resolution of `ε² s₂`.
+* The step to the Floquet multipliers is in `SecondOrderAveraging`: the second periodic
+  transformation `I + ε²V(t)` removing the harmonics `±2ω` of `N₂` and the non-secular entries of
+  `N̄₂`, the constant couplings `εM̂ + ε²N̂` in the frame `e^{tΛ}` with `N̂_mm = s₂(m)` for this
+  system and the exact-resonance set (`pump_Nhat_diag_mathieu`), the monodromy to `O(ε³)`
+  (`monodromy_second`), and Floquet stability and instability at a cluster and at a tongue tip
+  (`modal_stable2`, `modal_unstable2`, `tip_stable2`, `tip_unstable2`, `tip_threshold`). The
+  exponent `λ_m + ε²s₂(m) + O(ε³)` of a simple non-resonant mode is not stated there (its
+  `Model boundary.`).
 * Numerical evidence of the source, not provable here: the values `χ = 0.272` (dVOC D),
   `ε = 4.02°` against Floquet `4.06°`, and the `χ` column of `tab:principal`.
 
@@ -42,6 +43,9 @@ Results.
 * `s2` — the second-order shift of `frame.py` for a resonance set `res`.
 * `genP`, `genM`, `resP`, `resM`, `harmonic`, `nearId`, `meanSecond` — the generator, the resonant
   parts, the harmonic matrices and the mean second-order coefficient.
+* `gen`, `resPart`, `homological` — the generator and kept part of one harmonic of any complex
+  frequency and its homological equation (used by `SecondOrderAveraging` for every harmonic);
+  `genP_eq`, `genM_eq`, `resP_eq`, `resM_eq` — `genP`, `genM`, `resP`, `resM` are its instances.
 * `homological_plus`, `homological_minus` — the homological equations of the generator.
 * `nearId_identity` — the exact transformed system.
 * `second_fourier`, `meanSecond_diag` — `N₂` has the harmonics `0`, `±2ω` and `N̄₂_mm = s₂(m)`.
@@ -56,8 +60,9 @@ Corrections.
   `(k, m, +1)` is). (ii) The derivation needs every exact resonance `λ_i − λ_j = ±jω` in `res`;
   near resonances of other pairs are kept and make `W` and `s₂` large. (iii) `s₂` is the `A₁`
   part, as the script's comment says: for the variational matrix of a forced orbit the
-  second-order coefficient also contains the mean of the `ε²` remainder (`physJ`), which `χ`
-  omits.
+  second-order coefficient also contains the mean of the projected `ε²` remainder (`physJ`) and
+  the shift `δ(m)` of the detuning, which `χ` omits (`SecondOrderAveraging.pump_Nhat_diag`; they
+  vanish for a Mathieu-type variational matrix, `pump_Nhat_diag_mathieu`).
 
 Family and connection conclusions.
 None: generic statements about a modulated linear system in modal coordinates; no model family.
@@ -101,38 +106,94 @@ def resM (Bt : Matrix ι ι ℂ) (res : Finset (ι × ι)) : Matrix ι ι ℂ :=
 def harmonic (P Q : Matrix ι ι ℂ) (ω t : ℝ) : Matrix ι ι ℂ :=
   cexp ((ω * t : ℝ) * I) • P + cexp (-((ω * t : ℝ) * I)) • Q
 
+/-- **The generator of one harmonic** of complex frequency `ν`: `G_ij = A_ij/(ν − λ_i + λ_j)` off
+the kept set `S`, `0` on `S`. `genP` and `genM` are its instances `ν = ±jω` (`genP_eq`,
+`genM_eq`); `SecondOrderAveraging` uses it for every harmonic of both transformations. -/
+def gen (lam : ι → ℂ) (A : Matrix ι ι ℂ) (ν : ℂ) (S : Finset (ι × ι)) : Matrix ι ι ℂ :=
+  Matrix.of fun i j => if (i, j) ∈ S then 0 else A i j / (ν - lam i + lam j)
+
+/-- The kept part of one harmonic: `A_ij` on `S`, `0` off it (`resP`, `resM` are instances). -/
+def resPart (A : Matrix ι ι ℂ) (S : Finset (ι × ι)) : Matrix ι ι ℂ :=
+  Matrix.of fun i j => if (i, j) ∈ S then A i j else 0
+
+/-- **Homological equation of one harmonic.** If `ν − λ_i + λ_j ≠ 0` off `S`, then
+`Λ G − G Λ + A − ν G` is the kept part of `A`: the generator removes every coupling of frequency
+`ν` outside `S` from `(d/dt − Λ)`-conjugation. -/
+@[tmio T, powerlib_foundation] theorem homological {lam : ι → ℂ} {A : Matrix ι ι ℂ} {ν : ℂ}
+    {S : Finset (ι × ι)} (h : ∀ i j, (i, j) ∉ S → ν - lam i + lam j ≠ 0) :
+    diagonal lam * gen lam A ν S - gen lam A ν S * diagonal lam + A - ν • gen lam A ν S =
+      resPart A S := by
+  ext i j
+  simp only [Matrix.sub_apply, Matrix.add_apply, diagonal_mul, mul_diagonal, Matrix.smul_apply,
+    smul_eq_mul, gen, resPart, of_apply]
+  by_cases hS : (i, j) ∈ S
+  · simp [hS]
+  · simp only [hS, ite_false]
+    have := h i j hS
+    field_simp
+    ring
+
+omit [Fintype ι] in
+/-- `genP` is `gen` at `ν = jω` with the amplitude `Ã/2`. -/
+@[tmio T, powerlib_foundation] theorem genP_eq (lam : ι → ℂ) (At : Matrix ι ι ℂ) (ω : ℝ)
+    (res : Finset (ι × ι)) : genP lam At ω res = gen lam ((1 / 2 : ℂ) • At) ((ω : ℂ) * I) res := by
+  ext i j
+  simp only [genP, gen, of_apply, Matrix.smul_apply, smul_eq_mul]
+  split_ifs
+  · rfl
+  · rw [mul_comm (2 : ℂ), ← div_div]; ring
+
+omit [Fintype ι] in
+/-- `resP` is `resPart` of `Ã/2`. -/
+@[tmio T, powerlib_foundation] theorem resP_eq (At : Matrix ι ι ℂ) (res : Finset (ι × ι)) :
+    resP At res = resPart ((1 / 2 : ℂ) • At) res := by
+  ext i j
+  simp only [resP, resPart, of_apply, Matrix.smul_apply, smul_eq_mul]
+  split_ifs <;> ring
+
+omit [Fintype ι] [DecidableEq ι] in
+@[tmio T, powerlib_foundation] private theorem mem_swap {res : Finset (ι × ι)} {i j : ι} :
+    (i, j) ∈ res.map (Equiv.prodComm ι ι).toEmbedding ↔ (j, i) ∈ res := by
+  rw [Finset.mem_map_equiv]; rfl
+
+omit [Fintype ι] in
+/-- `genM` is `gen` at `ν = −jω` with the amplitude `B̃/2` and the transposed set. -/
+@[tmio T, powerlib_foundation] theorem genM_eq (lam : ι → ℂ) (Bt : Matrix ι ι ℂ) (ω : ℝ)
+    (res : Finset (ι × ι)) : genM lam Bt ω res =
+      gen lam ((1 / 2 : ℂ) • Bt) (-((ω : ℂ) * I)) (res.map (Equiv.prodComm ι ι).toEmbedding) := by
+  ext i j
+  simp only [genM, gen, of_apply, Matrix.smul_apply, smul_eq_mul, mem_swap]
+  split_ifs
+  · rfl
+  · rw [mul_comm (2 : ℂ), ← div_div]; ring
+
+omit [Fintype ι] in
+/-- `resM` is `resPart` of `B̃/2` on the transposed set. -/
+@[tmio T, powerlib_foundation] theorem resM_eq (Bt : Matrix ι ι ℂ) (res : Finset (ι × ι)) :
+    resM Bt res = resPart ((1 / 2 : ℂ) • Bt) (res.map (Equiv.prodComm ι ι).toEmbedding) := by
+  ext i j
+  simp only [resM, resPart, of_apply, Matrix.smul_apply, smul_eq_mul, mem_swap]
+  split_ifs <;> ring
+
 /-- **Homological equation, `e^{jωt}` part.** If `jω − λ_i + λ_j ≠ 0` off `res`, then
-`Λ W₊ − W₊ Λ + Ã/2 − jω W₊ = R₊`: the generator removes every non-resonant `e^{jωt}` coupling. -/
+`Λ W₊ − W₊ Λ + Ã/2 − jω W₊ = R₊`: the generator removes every non-resonant `e^{jωt}` coupling
+(`homological` at `ν = jω`). -/
 @[tmio T, powerlib_foundation] theorem homological_plus {lam : ι → ℂ} {At : Matrix ι ι ℂ} {ω : ℝ}
     {res : Finset (ι × ι)} (hp : ∀ i j, (i, j) ∉ res → (ω : ℂ) * I - lam i + lam j ≠ 0) :
     diagonal lam * genP lam At ω res - genP lam At ω res * diagonal lam + (1 / 2 : ℂ) • At -
       ((ω : ℂ) * I) • genP lam At ω res = resP At res := by
-  ext i j
-  simp only [Matrix.sub_apply, Matrix.add_apply, diagonal_mul, mul_diagonal, Matrix.smul_apply,
-    smul_eq_mul, genP, resP, of_apply]
-  by_cases h : (i, j) ∈ res
-  · simp [h]; ring
-  · simp only [h, ite_false]
-    have := hp i j h
-    field_simp
-    ring
+  rw [genP_eq, resP_eq]
+  exact homological hp
 
 /-- **Homological equation, `e^{−jωt}` part.** If `−jω − λ_i + λ_j ≠ 0` whenever
-`(j, i) ∉ res`, then `Λ W₋ − W₋ Λ + B̃/2 + jω W₋ = R₋`. -/
+`(j, i) ∉ res`, then `Λ W₋ − W₋ Λ + B̃/2 + jω W₋ = R₋` (`homological` at `ν = −jω`). -/
 @[tmio T, powerlib_foundation] theorem homological_minus {lam : ι → ℂ} {Bt : Matrix ι ι ℂ}
     {ω : ℝ} {res : Finset (ι × ι)}
     (hm : ∀ i j, (j, i) ∉ res → -((ω : ℂ) * I) - lam i + lam j ≠ 0) :
     diagonal lam * genM lam Bt ω res - genM lam Bt ω res * diagonal lam + (1 / 2 : ℂ) • Bt +
       ((ω : ℂ) * I) • genM lam Bt ω res = resM Bt res := by
-  ext i j
-  simp only [Matrix.sub_apply, Matrix.add_apply, diagonal_mul, mul_diagonal, Matrix.smul_apply,
-    smul_eq_mul, genM, resM, of_apply]
-  by_cases h : (j, i) ∈ res
-  · simp [h]; ring
-  · simp only [h, ite_false]
-    have := hm i j h
-    field_simp
-    ring
+  rw [genM_eq, resM_eq, ← sub_neg_eq_add, ← neg_smul]
+  exact homological fun i j h => hm i j (mt mem_swap.2 h)
 
 /-- **The near-identity transformation, exact.** With `M(t) = (Ã e^{jωt} + B̃ e^{−jωt})/2`,
 the generator `W(t)`, its derivative `Ẇ(t) = jω e^{jωt} W₊ − jω e^{−jωt} W₋` and the resonant part

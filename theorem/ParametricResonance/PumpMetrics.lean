@@ -59,11 +59,11 @@ Corrections.
   (`cancelIndex_eq_one_iff`). (ii) "主共振 `η ≡ 1`" holds because `K = g ḡ = |g|² ≥ 0`
   (`efficiency_sumK_self`); `η ∉ {0, 1}` is equivalent to a non-real `K`. (iii) The bands of
   conclusion 4 are not consequences of `C`: `C` is determined by the first-order contributions,
-  `χ` by the second-order shift `s₂` (`SecondOrderShift.s2`, the diagonal of the mean
-  second-order coefficient, `SecondOrderShift.meanSecond_diag`); the only structural bound is
-  `C ≥ 1`. (iv) The Mathieu-type
-  statement "real positive `K` and `C = 1`" is proved for the principal resonance of one
-  modulated stiffness element (`h ≠ 0`), the case of matching S and VSG S in the source.
+  `χ` by the second-order coefficient (its `A₁` part is the shift `s₂`,
+  `SecondOrderShift.s2`, `SecondOrderShift.meanSecond_diag`; the full diagonal `s₂ + δ + N̄`
+  is `SecondOrderAveraging.pump_Nhat_diag`); the only structural bound is `C ≥ 1`. (iv) The
+  Mathieu-type statement "real positive `K` and `C = 1`" is proved for the principal resonance
+  of one modulated stiffness element (`h ≠ 0`), the case of matching S and VSG S in the source.
 
 Family and connection conclusions.
 * No engineering model family and no connection: generic statements about the coefficients

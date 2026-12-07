@@ -54,12 +54,14 @@ Results.
     `Combination.efficiency_mem`, `PumpMetrics.efficiency_sumK_self`,
     `PumpMetrics.efficiency_mem_Ioo_iff`). `ε₁ = 2√(2σ_lσ_m/(|K| + Re K))`: P
     (`Combination.tipEps`, `Combination.charFun_tip`). `χ = ε₁² Re s₂/σ`: P as the tip of the
-    second-order slow flow (`TongueQuadratic` `growth_eq`, `secondOrder_tip`); `s₂` P as the
-    diagonal of the mean second-order coefficient after the exact near-identity transformation
-    (`SecondOrderShift.s2`, `meanSecond_diag`, `nearId_identity`, `floquet_transfer`), with the
-    step to the Floquet exponent `λ + ε²s₂ + O(ε³)` not formalized (`SecondOrderShift` Model
-    boundary) and the values N. `C`: P (`PumpMetrics.cancelIndex`). Participation and GFM row
-    share: definitions P (`PumpMetrics.partShare`, `AnglePump.rowShare`), values N. `κ`,
+    second-order slow flow (`TongueQuadratic` `growth_eq`, `secondOrder_tip`) and at Floquet
+    level for a modal periodic system (`SecondOrderAveraging.tip_threshold`, `tip_stable2`,
+    `tip_unstable2`, `monodromy_second`: at every fixed `σ₂ ≠ c` for small `ε`, not uniformly in
+    `σ₂`), with the coefficient corrected (C below); `s₂` P as the diagonal of the mean
+    second-order coefficient (`SecondOrderShift.s2`, `meanSecond_diag`, `nearId_identity`,
+    `floquet_transfer`, `SecondOrderAveraging.pump_Nhat_diag`), the values N. `C`: P
+    (`PumpMetrics.cancelIndex`). Participation and GFM row share: definitions P
+    (`PumpMetrics.partShare`, `AnglePump.rowShare`), values N. `κ`,
     `κ_bal`, `ε_F/ε₁`, exchange and non-resonant ratios: N.
   - Conclusion 1: droop P (`sync_root_re`, with C: exact for the frozen subsystem only); stiff-DC
     dVOC P for the angle loop (`stiffDC_angle`) and C for the `(δ, E)` pair (`stiffDC_amplitude`,
@@ -77,7 +79,8 @@ Results.
     modulation have share 1" (`PumpMetrics.rowShare_eq_one`); 86%–103%, ≤ 4%, 25% N.
   - Conclusion 4: P for `C ≥ 1` (`PumpMetrics.one_le_cancelIndex`), its equality case
     (`PumpMetrics.cancelIndex_eq_one_iff`) and the corrected threshold (`TongueQuadratic`
-    `tipRatio_eq`, `secondOrder_tip`, `tipRatio_lt_one_iff`, `tendsto_tipRatio`), with C below;
+    `tipRatio_eq`, `secondOrder_tip`, `tipRatio_lt_one_iff`, `tendsto_tipRatio`; at Floquet level
+    `SecondOrderAveraging.tip_threshold`), with C below;
     the bands `C ≲ 2`, `C ≳ 5` and `4.02°` vs `4.06°` N (empirical, as the source says).
   - Conclusion 5: P (`DissipativeModulation.dissipative_counterexample`: Hamiltonian `A₀`, equal
     Krein signs, one modulated diagonal damping element, `η(K±) ∈ (0, 1)`; also
@@ -105,7 +108,8 @@ Results.
     (`DissipativeModulation.sumK_kreinLeft_add`), with C below. Item 3: as conclusion 2.
   - §5 step 1: `PumpMetrics.partShare` (`partShare_mem`, `partShare_add_compl`), classes N. Step 2:
     `2σ/|g|` is `Combination.tipEps_principal` and `slowFlow_threshold_iff`
-    (`Element.canonical_threshold_iff`), the correction `secondOrder_tip`, `C` and `χ` values N.
+    (`Element.canonical_threshold_iff`), the correction `secondOrder_tip` (Floquet level:
+    `SecondOrderAveraging.tip_threshold`), `C` and `χ` values N.
     Step 3: `ε = 2√(σ_lσ_m)/(√|K| η)` is `Combination.tipEps_eq` with `Combination.charFun_tip`;
     "do not presume the difference unreachable" is `dissipative_counterexample`. Step 4: diagonal
     balancing as conclusion 2; the cluster check is `ModeCluster`.
@@ -123,9 +127,13 @@ Corrections.
   belongs to the dVOC" still rests on the 467-design scan (N).
 * Conclusion 4: the second-order formula `x = (√(1 + 4χ) − 1)/(2χ)` is the unique positive root
   only for `χ ≥ 0`; for `−1/4 < χ < 0` it is the smaller of two (the threshold), for `χ < −1/4` the
-  truncated model has no threshold (`TongueQuadratic` Corrections). `C` needs `g ≠ 0`. `s₂` of
-  `frame.py` is the `A₁` part of the second-order shift; for a forced orbit the `ε²` remainder of
-  the variational matrix adds its own mean (`SecondOrderShift` Corrections).
+  truncated model has no threshold (`TongueQuadratic` Corrections). `C` needs `g ≠ 0`. The
+  coefficient in `χ` that sets the Floquet threshold is `c = σ₂ + Re κ₂`
+  (`SecondOrderAveraging.tip_threshold`), with `N̂_mm = s₂(m) + δ(m) + N̄_mm`
+  (`SecondOrderAveraging.pump_Nhat_diag`): `frame.py`'s `s₂` is the `A₁` part only and omits the
+  detuning shift `δ(m)`, the mean `N̄_mm` of the projected `ε²` Jacobian term and, at the
+  principal tip, `Re(ḡ N̂_{m m̄})/|g|`; all vanish for a Mathieu-type variational matrix
+  (`pump_Nhat_diag_mathieu`; `SecondOrderAveraging` Corrections).
 * Conclusion 6 and §4 item 2: a modulated damping alone keeps `K` real (`η ∈ {0, 1}`, possibly
   with a difference tongue); `η ∉ {0, 1}` needs damping and stiffness of the same mode pair both
   modulated (`DissipativeModulation.efficiency_damped`). The exact deviation formula is for a
