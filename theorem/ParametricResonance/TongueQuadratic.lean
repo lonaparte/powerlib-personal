@@ -21,16 +21,17 @@ Model boundary.
 * Tongue tip (five-types document, conclusion 4): the growth-rate model
   `ε|g|/2 + ε² c − σ = 0` is the most dangerous detuning `Δ = −c_ω ε²` of this flow with
   `α₀ = σ`, `c_α = c`, `y = ε²`, pump `ε g/2` (`|𝒢| = |g|`): the same object. Its Floquet-level
-  justification is `SecondOrderAveraging.tip_threshold`: for a modal periodic system at a
-  first-order tip with critical damping `σ = ε|𝒢|/2 + ε²σ₂`, the sign of `x + χx² − 1` decides
-  Floquet stability for all small `ε`, at every fixed `σ₂ ≠ c`; `c = σ₂ + Re κ₂` is the true
-  second-order coefficient (`SecondOrderAveraging.tipCoeff`). The source's `c = Re s₂`
-  (`SecondOrderShift.s2`) is exact for a Mathieu-type variational matrix
-  (`SecondOrderAveraging.pump_Nhat_diag_mathieu`); in general `c` also contains the detuning
-  shift and the mean of the projected `ε²` Jacobian term (`SecondOrderAveraging` Corrections).
-  Not formalized: uniformity of the small-`ε` range in `σ₂` (an `O(ε)` bound on the threshold
-  location) and the passage from a converter's forced orbit to the modal data
-  (`SecondOrderAveraging` Model boundary). The source's `χ = 0.272`, `ε = 4.02°` against
+  justification is in `SecondOrderTip` (`SecondOrderAveraging.Data.tip_threshold`): for a modal
+  periodic system at a first-order tip with critical damping `σ = ε|𝒢|/2 + ε²σ₂`, the sign of
+  `x + χx² − 1` decides Floquet stability for all small `ε`; `c = σ₂ + Re κ₂` is the true
+  second-order coefficient (`SecondOrderAveraging.tipCoeff`). Uniformly over a compact range
+  `σ₂ ∈ [a, b]`, the sign decides whenever `|c − σ₂| ≥ C_bε`, so the threshold is `c + O(ε)`, and
+  one `ε₀` serves a range avoiding `c` (`Data.tip_threshold_unif`, `Data.tip_threshold_compact`).
+  The source's `c = Re s₂` (`SecondOrderShift.s2`) is exact for a Mathieu-type variational
+  matrix (`SecondOrderAveraging.pump_Nhat_diag_mathieu`); in general `c` also contains the
+  detuning shift and the mean of the projected `ε²` Jacobian term (`SecondOrderAveraging`
+  Corrections), which for a forced orbit is built from the second-order orbit `x₂` and the third
+  derivatives of the field (`SecondOrderOrbit`). The source's `χ = 0.272`, `ε = 4.02°` against
   Floquet `4.06°` for the dVOC D mode, and the `χ` column of `tab:principal`, are numerical
   evidence.
 
@@ -1249,7 +1250,8 @@ corrected threshold exceeds the leading one, `e(0) < 0`, without exception. -/
 
 Exact algebra of the truncated growth model `ε|𝒢|/2 + ε²c − σ`. Its Floquet-level counterpart,
 with `c` the true second-order coefficient of a modal periodic system (`Re s₂` only in the
-Mathieu-type case), is `SecondOrderAveraging.tip_threshold`; `growth_eq` is the step used there.
+Mathieu-type case), is `SecondOrderAveraging.Data.tip_threshold` (`SecondOrderTip`); `growth_eq`
+is the step used there.
 -/
 
 /-- The tip ratio `x = ε/ε₁ = 2/(1 + √(1 + 4χ))` of the second-order correction: the root of

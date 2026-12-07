@@ -367,6 +367,9 @@ import theorem.ParametricResonance.PumpMetrics
 import theorem.ParametricResonance.DissipativeModulation
 import theorem.ParametricResonance.SecondOrderShift
 import theorem.ParametricResonance.SecondOrderAveraging
+import theorem.ParametricResonance.SecondOrderSimple
+import theorem.ParametricResonance.SecondOrderTip
+import theorem.ParametricResonance.SecondOrderOrbit
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability

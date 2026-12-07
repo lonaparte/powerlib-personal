@@ -28,10 +28,11 @@ Model boundary.
   transformation `I + ε²V(t)` removing the harmonics `±2ω` of `N₂` and the non-secular entries of
   `N̄₂`, the constant couplings `εM̂ + ε²N̂` in the frame `e^{tΛ}` with `N̂_mm = s₂(m)` for this
   system and the exact-resonance set (`pump_Nhat_diag_mathieu`), the monodromy to `O(ε³)`
-  (`monodromy_second`), and Floquet stability and instability at a cluster and at a tongue tip
-  (`modal_stable2`, `modal_unstable2`, `tip_stable2`, `tip_unstable2`, `tip_threshold`). The
-  exponent `λ_m + ε²s₂(m) + O(ε³)` of a simple non-resonant mode is not stated there (its
-  `Model boundary.`).
+  (`monodromy_second`), and Floquet stability and instability at a cluster (`modal_stable2`,
+  `modal_unstable2`); at a tongue tip in `SecondOrderTip` (`tip_stable2`, `tip_unstable2`,
+  `tip_threshold`, uniformly in `σ₂`: `tip_threshold_unif`). A simple non-resonant mode keeps a
+  multiplier within `O(ε³)` of `e^{T(λ_m + ε²s₂(m))}` for this system (`SecondOrderSimple`,
+  `simple_mode_mathieu`); the forced-orbit data `A'`, `N` come from `SecondOrderOrbit`.
 * Numerical evidence of the source, not provable here: the values `χ = 0.272` (dVOC D),
   `ε = 4.02°` against Floquet `4.06°`, and the `χ` column of `tab:principal`.
 
