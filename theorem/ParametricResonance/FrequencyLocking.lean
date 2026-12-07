@@ -76,6 +76,8 @@ Results.
   periodic input shows a half-integer line form a finite set.
 * `line_of_re` — the lines of `Re f`, `f(t + T) = u f(t)`, `|u| = 1`, satisfy `e^{iνT} ∈ {u, ū}`.
 * `unlocked_of_im_ne_zero` — `Im u ≠ 0`: no line at `mπ/T`.
+* `periodic_line` — every line of a continuous `T`-periodic real signal lies on `Ωℤ` (the input
+  record's lines are harmonics `KΩ`).
 * `pair_sum` — two lines of two signals with the same multiplier, `ν₁ − ν₂ ∉ Ωℤ`, satisfy
   `ν₁ + ν₂ ∈ Ωℤ`.
 * `complex_mode_lines` — `pair_sum` and `unlocked_of_im_ne_zero` for the components of a complex
@@ -672,6 +674,22 @@ locked lattice: a mode of a non-real multiplier has no line at `kΩ` nor at `(k 
   · exact exists_int_of_exp_eq_one hT (by rw [hsum, e1, e2, huc])
   · exact exists_int_of_exp_eq_one hT (by rw [hsum, e1, e2, mul_comm, huc])
   · exact (hsame _ hconj0 e1 e2).elim
+
+/-- **The lines of a periodic record lie on `Ωℤ`.** Every line `ν` of a continuous `T`-periodic
+real signal (the mechanical-power record, or the forced part of a response) — its long-window
+mean content at `ν` does not tend to `0` — is an integer multiple of `Ω = 2π/T`: a line read in
+the input record is a harmonic `KΩ`, from which `Ω` is estimated. -/
+@[tmio T, powerlib_foundation] theorem periodic_line (hT : 0 < T) {g : ℝ → ℝ}
+    (hg : Continuous g) (hgT : Periodic g T) {ν : ℝ}
+    (hν : ¬ Tendsto (windowMean T (fun t => (g t : ℂ)) ν) atTop (𝓝 0)) :
+    ∃ n : ℤ, ν = n * (2 * Real.pi / T) := by
+  have hf : ContinuousOn (fun t => (g t : ℂ)) (Ici 0) :=
+    (Complex.continuous_ofReal.comp hg).continuousOn
+  have hν' : ¬ Tendsto (windowMean T (fun t => (((g t : ℂ)).re : ℂ)) ν) atTop (𝓝 0) := by
+    simpa only [Complex.ofReal_re] using hν
+  rcases line_of_re hT hf (u := 1) (by simp) (fun t _ => by rw [hgT t, one_mul]) hν' with h | h
+  · exact exists_int_of_exp_eq_one hT h
+  · exact exists_int_of_exp_eq_one hT (by rw [h, map_one])
 
 variable {X : Type*} [Fintype X] [DecidableEq X] {A : ℝ → Matrix X X ℝ}
 
