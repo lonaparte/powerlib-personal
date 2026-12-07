@@ -90,7 +90,8 @@ def meanVec (T : ℝ) {ι : Type*} (x : ℝ → ι → ℝ) (ν : ℝ) (n : ℕ)
   rw [uIcc_of_le hL] at hx
   exact hx.1
 
-@[tmio T, powerlib_foundation] private theorem windowMean_add (hT : 0 ≤ T) {f g : ℝ → ℂ}
+/-- The mean content is additive on signals continuous on `[0, ∞)`. -/
+@[tmio T, powerlib_foundation] theorem windowMean_add (hT : 0 ≤ T) {f g : ℝ → ℂ}
     (hf : ContinuousOn f (Ici 0)) (hg : ContinuousOn g (Ici 0)) (ν : ℝ) (n : ℕ) :
     windowMean T (fun t => f t + g t) ν n = windowMean T f ν n + windowMean T g ν n := by
   have hL : (0 : ℝ) ≤ n * T := mul_nonneg (Nat.cast_nonneg n) hT
@@ -102,7 +103,8 @@ def meanVec (T : ℝ) {ι : Type*} (x : ℝ → ι → ℝ) (ν : ℝ) (n : ℕ)
   simp only
   ring
 
-@[tmio T, powerlib_foundation] private theorem windowMean_const_mul (f : ℝ → ℂ) (c : ℂ) (ν : ℝ)
+/-- The mean content is homogeneous. -/
+@[tmio T, powerlib_foundation] theorem windowMean_const_mul (f : ℝ → ℂ) (c : ℂ) (ν : ℝ)
     (n : ℕ) : windowMean T (fun t => c * f t) ν n = c * windowMean T f ν n := by
   unfold windowMean
   rw [show (fun x : ℝ => cexp (-(ν * I) * x) * (c * f x)) =
