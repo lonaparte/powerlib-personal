@@ -51,7 +51,9 @@ Model boundary.
   takes one invariant Riccati graph per multiplier group. On the sum pair's graph the `2 × 2`
   monodromy block preserves a nondegenerate form and has `|tr| < 2`
   (`KreinGroups.norm_trace_lt_two`), so its two eigenvalues are distinct and unimodular. At
-  `|a| = a_lm` (double root `0`) nothing is claimed.
+  `|a| = a_lm` (double root `0`, a nonzero nilpotent slow flow,
+  `AveragingUndecided.paper_boundary_nilpotent`) nothing is claimed: first-order data does not
+  decide there (`AveragingUndecided.undecided`).
 * **The unstable mode** is stated for the monodromy eigenvector `v`, the initial value of the
   Floquet solution `y(t) = Φ_ε(t, 0) v`. The time profile of §9,
   `y(t) ≈ Re{α r_l e^{j(Ω_l + Δ/2)t} + β r̄_m e^{−j(Ω_m + Δ/2)t}} e^{Re μ₊ t}`, needs in addition
@@ -103,7 +105,8 @@ Corrections.
   not Hurwitz but neutral (`NetworkOscillator.sum_tongue`), so the converse needs strong
   stability. It holds for `|a| > a_lm` under a non-resonance on the sums `Ω_k + Ω_k'`
   (`KreinGroups.paper_thm1_stable`; `KreinGroups`, `Corrections.` (i), on why that hypothesis is
-  needed). Nothing is claimed at `|a| = a_lm`.
+  needed). Nothing is claimed at `|a| = a_lm`, where first-order averaging cannot decide
+  (`AveragingUndecided.paper_boundary_nilpotent`, `AveragingUndecided.undecided`).
 * (ii) Hypotheses that the paper's Theorem 1 does not list: `Ω_l²`, `Ω_m²` geometrically simple
   eigenvalues of `L` (the source notes this, `cor:thm1`; `prop:cluster` removes it only for the
   slow flow), and no other frequency resonant with the cluster: `e^{μT} ≠ e^{jΩ_lT}`,

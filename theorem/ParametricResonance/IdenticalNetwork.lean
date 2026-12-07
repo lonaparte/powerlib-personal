@@ -34,12 +34,14 @@ Model boundary.
   subspace equality: proved are the eigen-relations, the orthonormality of `f_0, …, f_{N−1}` and
   which of them share an eigenvalue. The torus statement `torus_eigenspace` covers the ring as
   the torus with `d = 1` (nodes `Fin 1 → Fin N`), not on the node type `Fin N` itself.
-* Numerical evidence of the source (Appendix B, table `tab:checks`): ring `N = 8`, one edge,
-  cluster slopes `0.13005, 0.14865, 0.20206, 0.23097` for `(1,2), (1,3), (2,3), (3,3)` (`ν = 1`),
-  `0.14865, 0.16992` for `(2,4), (3,4)` (`ν = √2`), `0.12500` for `(4,4)` (`ν = 2`); Kronecker
-  check with random 3-dimensional devices, `N = 6`, relative error `≤ 4·10⁻¹⁶`. Proved instead:
-  the closed form for every `N`, `l`, `m` (`ring_cluster_tongue`, `ringSlope_cases`), the exact
-  values `a_44 = 1/8`, `a_33 = √(2 + √2)/8 = 0.23097…` (`ringSlope_eight`), and `prop:kron` itself.
+* Source numbers (Appendix B, table `tab:checks`): ring `N = 8`, one edge, cluster slopes
+  `0.13005, 0.14865, 0.20206, 0.23097` for `(1,2), (1,3), (2,3), (3,3)` (`ν = 1`),
+  `0.14865, 0.16992` for `(2,4), (3,4)` (`ν = √2`), `0.12500` for `(4,4)` (`ν = 2`): proved from
+  the closed form for every `N`, `l`, `m` (`ring_cluster_tongue`, `ringSlope_cases`), with the
+  exact values `a_44 = 1/8`, `a_33 = √(2 + √2)/8 = 0.23097…` (`ringSlope_eight`) and the other
+  five at the printed precision (`NetworkNumerics.ringSlope_eight_bounds`). Numerical evidence
+  only: the Kronecker check with random 3-dimensional devices, `N = 6`, relative error
+  `≤ 4·10⁻¹⁶`; `prop:kron` itself is proved.
 * Several modulated edges (§IV-A): edge weights `w` (`ringEdgeSlope`, `ring_edges_tongue`); `M`
   edges with unit weights are the indicator of a set `S`, `|S| = M`, of edges, in any placement.
   The widest tongue frequency is the paper device's critical frequency `ω_p = 2Ω_L`.

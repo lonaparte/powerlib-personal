@@ -31,7 +31,8 @@ Model boundary.
   uniformly on `[a, b]`, i.e. `x + χx² = 1` locates it with `O(ε)` relative error in `χx²`; on a
   range avoiding `c` one `ε₀` decides every `σ₂` (`Data.tip_threshold_compact`).
 * Not claimed: the band `|c − σ₂| < C_bε` (where the third-order terms compete), two cluster roots
-  closer than `sε` (a double root of the slow flow), and the numerical values of the source
+  closer than `sε` (a double root of the slow flow; with a Jordan block the second-order data do
+  not decide, `AveragingUndecided.undecided` with `k = 1`), and the numerical values of the source
   (`χ = 0.272` for dVOC D, `ε = 4.02°` against Floquet `4.06°`, the `χ` column of
   `tab:principal`). The data come from a forced orbit through `SecondOrderOrbit` (`physJ_pump`,
   `orbit_physJ_second`); these statements for the physical system `physJ` and for the forced

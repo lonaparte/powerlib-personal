@@ -30,31 +30,32 @@ Model boundary.
   are in `KreinGroupsDamped` (`paper_damped_stable`, `paper_damped_unstable`,
   `paper_cluster_*`). General periodic `f` (`A₁^{(k)} = 2 f_k J P̂`, by linearity) is in
   `NetworkConclusions`.
-* Not formalized: higher-order tongues of width `O(εⁿ)` (§I-B). For `n = 2` (pump
-  `ω_p = Ω_m + ε²a`, the pair `jΩ_m`, `−jΩ_m` with `λ_m − λ_m̄ = 2jω`) the second-order frame of
-  `SecondOrderAveraging` applies to the modal form, with the harmonics `±1` of
-  `Q Re{A₁e^{jωt}} P` in `M`. `M` has no harmonic `±2`, so the first-order slow flow on the pair
-  is `S₁ = 0`, and the pair's slow flow is `ε²S₂`. Its off-diagonal entries come from the `±2`
-  harmonics of the products `m_{±1} W` of the first transformation. Its diagonal holds the
-  detuning and the mean of those products, and `a₂` is read from `S₂`. Three steps are missing:
-  * the time scaling `t ↦ ωt/(ω + ε²a)`, which puts `−(a/ω)A₀` into the `ε²` term with an
-    `O(ε³)` remainder (the order-`ε²` analogue of `CombinationDetuned.detunedRem_bound`);
-  * the explicit `S₂` on the pair for the paper's modes;
-  * a pair version of `SecondOrderAveraging.modal_stable2`/`modal_unstable2` for roots only
-    `sε²` apart. Those lemmas need the two roots of `εS₁ + ε²S₂` to be `sε` apart, which fails
-    when `S₁ = 0`. With the separation `sε²`, the `O(ε³)` monodromy error has to be compared
-    with `ε²`.
-* Numerical evidence of the source (Appendix B, table `tab:checks`, Figure `fig:tri`; triangle
-  network `w = (1.0, 1.6, 0.7)`, `Ω = 1.583, 2.023`): `K⁺ = (0.14101, 0.07526, 0.04017)`; slopes
-  against Floquet half-widths `0.3735/0.3755`, `0.2752/0.2743`, `0.2019/0.2004`; difference
-  `K⁻ = −0.0753` with Floquet growth `5·10⁻¹⁷`; node damping with phase-shifted modulation: tips
+* Higher-order tongues of width `O(εⁿ)` (§I-B): `n = 2` for one mode is in `SecondTongue`. The
+  three steps G6 recorded here are done there for the Mathieu equation
+  `φ̈ + (Ω² + εp cos ω_p t)φ = 0`, `ω_p = Ω + ε²a` (the network with one node): the order-`ε²`
+  time scaling with an `O(ε³)` remainder (`SecondTongue.monodromy_detuned2`,
+  `SecondTongue.detunedRem2_bound`); the explicit `S₂` on the pair `jΩ`, `−jΩ`
+  (`SecondTongue.mathieuData_Mhat`: `S₁ = 0`; `SecondTongue.mathieuData_Nhat`:
+  `S₂ = [[−jb, −jc], [jc, jb]]`, `b = a + p²/(12Ω³)`, `c = a₂ = p²/(8Ω³)`); and the pair lemma
+  for roots `sε²` apart (`SecondTongue.pair_eig_near`). At Floquet level:
+  `SecondTongue.mathieu_second_unstable` (`|a + p²/(12Ω³)| < a₂`) and
+  `SecondTongue.mathieu_second_stable` (`> a₂`, undamped), width `2a₂ε²`, centre shifted by
+  `−ε²p²/(12Ω³)` (`SecondTongue.mathieu_second_shift`). Not formalized: a pair inside an
+  `n`-node network (the other modes enter `S₂` and need `Data.cluster_reduce` with separation
+  `sε²`), and `n ≥ 3`.
+* Closed-form numbers of the source (Appendix B, table `tab:checks`, Figure `fig:tri`; triangle
+  network `w = (1.0, 1.6, 0.7)`): `Ω = 1.583, 2.023`, `K⁺ = (0.14101, 0.07526, 0.04017)`,
+  `K⁻ = −0.0753` and the slopes `√K⁺` are proved in `NetworkNumerics` (`triangle_freq`,
+  `triangle_sumK`, `triangle_slope`; with a correction of the slope row there). Numerical
+  evidence only: the Floquet half-widths, the difference-resonance Floquet growth `5·10⁻¹⁷`;
+  node damping with phase-shifted modulation: tips
   `0.0676`, `0.0177`, `0.0012`, `Δ* = −0.0002`, `η = 0.9999`, `0.0021`, `arg K⁺ = −1.39°`,
   `arg K⁻ = −179.76°` (§5 Remark item 3); random 6-dimensional Hamiltonian systems with
   non-symmetric `P̂`: `arg K⁺ = −132.4°, −6.9°, −41.5°`. Proved instead: the closed forms and
   their signs (`sumK_modeVec`, `diffK_eq_neg_sumK`, `Krein.arg_sumK_diffK`), the tongue slope
   (`sum_tongue`), the absence of a difference tongue (`diff_no_tongue`), and non-real `K` without
-  symmetry (`counterexample`). The ring `N = 8` cluster norms and the Kronecker check belong to
-  other stages.
+  symmetry (`counterexample`). The ring `N = 8` cluster norms are proved in `NetworkNumerics`
+  (`ringSlope_eight_bounds`); the Kronecker check stays numerical.
 
 Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05) §1.2 ((G3)
 `eq:paper`, (G4) `eq:JH`, (G5) `eq:embed`, (G6) `eq:pH`) and table `tab:dict`, §1.3 (H1)–(H4),
@@ -113,7 +114,8 @@ Corrections.
   `ε ≠ 0`; `Ω_l, Ω_m > 0` is not needed for this equivalence. At Floquet level (undamped):
   `|a| < a_lm` ⇒ unstable is `CombinationDetuned.paper_thm1_unstable`; `|a| > a_lm` ⇒ strongly
   stable, with a non-resonance on the sums `Ω_k + Ω_k'`, is `KreinGroups.paper_thm1_stable`;
-  `|a| = a_lm` is not decided. (iv) `cor:damp`: what is new in the
+  `|a| = a_lm` (nilpotent slow flow, `AveragingUndecided.paper_boundary_nilpotent`) is not
+  decided by first-order data (`AveragingUndecided.undecided`). (iv) `cor:damp`: what is new in the
   general form is proved as `σ_m ≥ 0` for every mode of `A₀ = (J − R) H` with `L ≻ 0`, `D ⪰ 0`
   and no commutation (`damped_re_nonpos`, `PH.phSpectral_re_nonpos`) together with
   `stateMatrix_eig_iff`; the thresholds `2σ_m/|g_mm|`, `2√(σ_lσ_m)/(√|K| η)` are

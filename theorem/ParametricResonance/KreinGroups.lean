@@ -36,7 +36,9 @@ Model boundary.
     hypothesis (`KreinGroupsDamped.floquet_class_unstable`; for a pair
     `CombinationAveraging.krein_sum_unstable`);
   * an indefinite block whose imaginary eigenvalues are not simple, including the boundary
-    `Re disc = 0` of a pair: a repeated root that first-order averaging does not decide.
+    `Re disc = 0` of a pair: a repeated root that first-order averaging does not decide
+    (`AveragingUndecided.undecided`: two Hamiltonian systems with the same `A₀` and the same
+    first-order average, one stable and one unstable for every `ε > 0`).
   The conclusion holds for `ε ∈ (0, ε₀)` with `ε₀` depending on all data. Norms are the sup norm
   and the induced operator norm.
 * **Pump offset** (`detuned_classes_stable`). The system `BlockAveraging.physJ` pumped at
@@ -51,7 +53,8 @@ Model boundary.
     hypothesis is `e^{j(Ω_k + Ω_k')T} ≠ 1`, `T = 2π/ω`, for every ordered pair `(k, k')` other than
     `(l, m)`, `(m, l)`, `k = k'` included. Difference-type coincidences `Ω_k − Ω_k' ∈ ωℤ` away from
     `l`, `m` are allowed.
-  * At `|a| = a_lm` nothing is claimed.
+  * At `|a| = a_lm` nothing is claimed: the slow-flow matrix is nilpotent and nonzero there
+    (`AveragingUndecided.paper_boundary_nilpotent`), so first-order data does not decide.
 * **Elsewhere.** Damped networks, whose monodromy no longer preserves `J`, and degenerate
   clusters (`ModeCluster`, several modes per frequency) at the sum resonance, damped or
   undamped, are in `KreinGroupsDamped` (`paper_damped_stable`, `paper_cluster_stable`,
@@ -119,7 +122,9 @@ Corrections.
   with `Ω_k + Ω_k' = Ω_l + Ω_m` has its own tongue `|a| < a_kk'`: there the network is unstable
   by `CombinationDetuned.paper_thm1_unstable` for `(k, k')`, under that theorem's
   non-resonance. So for such networks the "only if" fails when `a_lm < |a| < a_kk'`. At
-  `|a| = a_lm` the slow flow has a double root `0` and nothing is decided.
+  `|a| = a_lm` the slow flow has a double root `0` with a Jordan block
+  (`AveragingUndecided.paper_boundary_nilpotent`), and first-order data does not decide it
+  (`AveragingUndecided.undecided`); the source claims nothing there.
 * (ii) "差频不会共振" holds at Floquet level for the undamped `n`-node network, not only for two
   modes: away from sum resonances every group is Krein-definite (`s_k = 2Ω_k > 0`;
   `paper_strong_stable`, `krein_strong_stable_modes`).

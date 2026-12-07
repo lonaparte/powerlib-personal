@@ -33,9 +33,27 @@ Model boundary.
   harmonics `n(σ₂)` continuous in `σ₂` (`physJ_tip_threshold_unif`, `physJ_tip_threshold_compact`).
   A family of forced orbits whose `N₂` varies with `σ₂` while `A₀`, `A₀'`, `A₁` stay fixed (for
   instance the orbit's variational matrix plus a cluster damping `−ε²σ₂P`) is an instance of these
-  physical statements once its remainders are bounded uniformly; the orbit estimates
-  (`orbit_jacobian_second`, `smooth_estimates_vec`) are proved for one field, not uniformly over a
-  family of fields, so a uniform statement over a family of forced orbits is not given here.
+  physical statements once its remainders are bounded uniformly. For a fixed field and the added
+  damping the orbit and `R₃` of `orbit_physJ_second` do not depend on `σ₂` (the damping is an
+  extra harmonic `0` of `N`); this instance is not stated as a theorem.
+* Uniform over a family of fields `F_p` (`p` in a compact `S`, `p ↦ F_p` continuous in `C⁴` at
+  `q₀(p)`, `F_p(q₀(p)) = 0`, `I − e^{TA₀(p)}` invertible for every `p`): not proved. The exact
+  missing steps are two.
+  (1) Parametric versions of `ForcedOrbit.smooth_estimates_vec`, `orbit_second`, `orbit_x2`,
+  `ForcedOrbit.smooth_link_vec` and `orbit_jacobian_second`, with the constants
+  `K, ρ, ε₀, K_J, K_D` and `c, C, ε₁` independent of `p`. The proofs for one field take the
+  radius and the Lipschitz constants of `F` and `∂ₓF` at `q₀` from
+  `ForcedOrbit.exists_lipschitz_ball`, and the Green's-function bound from
+  `‖(I − e^{TA₀})⁻¹‖`. The uniform version needs one radius and one constant for all `p ∈ S`
+  (a uniform `C⁴` modulus, by compactness) and `sup_{p ∈ S} ‖(I − e^{TA₀(p)})⁻¹‖ < ∞`. With
+  them, `orbit_physJ_second` gives one `C_R` for all `p`.
+  (2) Tip statements with varying first-order data. `physJ_tip_threshold_unif`,
+  `Data.tip_unif` and `Data.monodromy_family` keep `λ`, `M` fixed (hence `A₀`, `A₀'`, `A₁`, `L`,
+  `R`) and vary only the second-order harmonics `n`. A family of fields moves
+  `A₀(p) = matX F_p q₀(p)`, `A₁(p)` and the modal coordinates `L(p)`, `R(p)`. So
+  `Data.monodromy_family` and `slow_roots` must take a compact family of `λ` and `m` as well:
+  the generators `W`, `V` are continuous in `λ`, `m` on a fixed resonance set, and the cluster
+  separation `d₀` has to hold uniformly.
 * Not claimed: the band `|c − σ₂| < C_bε`, a double root of the slow flow, and the numerical
   values of the source (`χ = 0.272` for dVOC D, `4.02°` against Floquet `4.06°`).
 

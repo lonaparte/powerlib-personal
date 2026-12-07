@@ -12,9 +12,9 @@ average `N`, group the indices into classes of equal multipliers `e^{jα_iT}`:
 * if some class block has an eigenvalue with positive real part, some multiplier has `|μ| > 1`.
 Classes of any size are allowed, and damping of order `ε` enters through `F`. Instances: the
 paper's network at the sum resonance `ω_p = Ω_l + Ω_m + εa`, where `Ω_l`, `Ω_m` may be repeated
-eigenvalues. The class block of `jΩ_l` is the cluster slow flow `ModeCluster.clusterMatrix`
-(`network_cluster_class`); for single modes it is the damped `2 × 2` slow flow
-`Combination.charFun`.
+eigenvalues. The class block of `jΩ_l` is the cluster slow flow `ModeCluster.clusterMatrix` minus
+the damping blocks `V_lᵀD̂V_l/2`, `V_mᵀD̂V_m/2` (`network_cluster_class`); for single modes it is
+the damped `2 × 2` slow flow `Combination.charFun`.
 
 Model boundary.
 * Matrix level: `M_ε` with `‖M_ε − diag(λ)(I + εN)‖ ≤ Cε²` on `(0, ε₁]` (linfty operator norm),
@@ -28,9 +28,13 @@ Model boundary.
   modMatrix P` with `Pᵀ = P`, pump `ω_p = Ω_l + Ω_m + εa`, `T = 2π/(Ω_l + Ω_m)`.
   * Clusters (`paper_cluster_*`): `Ω_l ≠ Ω_m`, clusters `{k : Ω_k = Ω_l}` and
     `{k : Ω_k = Ω_m}` of any sizes `k_l`, `k_m`. Sum non-resonance in frequency form:
-    `e^{j(Ω_k + Ω_k')T} = 1 ⇒ {Ω_k, Ω_k'} = {Ω_l, Ω_m}`. Scalar damping on each cluster,
-    `v_iᵀD̂v_i' = 2σδ_ii'` (for instance `D̂ = dI`, or `D̂` a polynomial in `L`); `D̂ = 0` in the
-    undamped statements.
+    `e^{j(Ω_k + Ω_k')T} = 1 ⇒ {Ω_k, Ω_k'} = {Ω_l, Ω_m}`. Any real `D̂` on the clusters: the
+    damping blocks are `D_l = V_lᵀD̂V_l/2 = (v_iᵀD̂v_i'/2)_{i,i'}` and `D_m = V_mᵀD̂V_m/2` (the
+    factor `1/2` from `damping_modeVec`), and the cluster slow flow is
+    `M − diag(D_l, D_m)` with `M = ModeCluster.clusterMatrix 0 0 a 1 G_lm Ḡ_ml`. Scalar damping
+    `v_iᵀD̂v_i' = 2σδ_ii'` (for instance `D̂ = dI`, or `D̂` a polynomial in `L`) is the case
+    `M(σ_l, σ_m)` (`damping_block_scalar`, `clusterMatrix_sub_damping`); `D̂ = 0` in the undamped
+    statements.
   * Damped stable direction (`paper_cluster_stable`): also no difference coincidence between
     distinct frequencies outside the clusters (`e^{j(Ω_k − Ω_k')T} = 1 ⇒ Ω_k = Ω_k'`), `D̂`
     diagonal on the other eigenspaces and `v_kᵀD̂v_k > 0` there. Repeated eigenvalues outside the
@@ -40,16 +44,17 @@ Model boundary.
     they repeat when `QQᴴ` has a repeated eigenvalue, or has the eigenvalue `0` while
     `k_l ≠ k_m` (the root `±ja/2` then meets the excess eigenvalue of
     `ModeCluster.charpoly_clusterMatrix`). The class is Krein-indefinite, and a repeated
-    imaginary eigenvalue of its block is not decided at first order; those cases are not
-    covered.
+    imaginary eigenvalue of its block is not decided by the first-order data:
+    `AveragingUndecided.undecided` gives two Hamiltonian systems with the same `A₀` and the same
+    first-order average with a double imaginary eigenvalue (semisimple or a Jordan block), one
+    Floquet stable and one unstable for every `ε > 0`; at the tongue boundary the cluster slow
+    flow has such a Jordan block (`AveragingUndecided.paper_cluster_boundary`).
   * Single modes (`paper_damped_stable`, `paper_damped_unstable`): the sum non-resonance of
     `KreinGroups.paper_thm1_stable` (`{k, k'} = {l, m}`) makes the clusters `{l}`, `{m}`
     (`paper_pair_cluster`); the stable direction also assumes no difference coincidences,
     `e^{j(Ω_k − Ω_k')T} = 1 ⇒ k = k'`, and `σ_k = v_kᵀD̂v_k/2 > 0` for `k ≠ l, m`.
-  * Non-scalar damping on a cluster (`V_lᵀD̂V_l` not a multiple of `I`) changes the diagonal
-    blocks of the class block; `detuned_classes_hurwitz` still applies to that block, but the
-    instances do not compute it. The boundary of the tongue (a double or imaginary root of the
-    damped slow flow) is not decided.
+  * The boundary of the damped tongue (a root of the damped slow flow on the imaginary axis) is
+    not decided at first order (`AveragingUndecided`).
 
 Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05) §3 Proposition
 `prop:slow` (slow flow with damping `σ_m = O(ε)` in `A₀`), §4 Proposition `prop:tongue`,
@@ -63,16 +68,21 @@ Results.
 * Matrix level: `norm_lt_one_near_class`, `classes_hurwitz` (every class block Hurwitz ⇒
   `|μ| < 1`), `class_unstable` (a class block eigenvalue `Re ν > 0` ⇒ some `|μ| > 1`).
 * Class blocks: `det_pair_class`, `class_det_reindex` (a block `T(M + c)` has the roots
-  `T(μ + c)`), `clusterMatrix_swap_det`, `det_clusterMatrix_single`, `det_diag_class`.
+  `T(μ + c)`), `clusterMatrix_swap_det` (with damping blocks), `det_clusterMatrix_single`,
+  `det_diag_class`.
 * Floquet level: `floquet_classes_hurwitz`, `floquet_class_unstable`; detuned pump:
   `detuned_classes_hurwitz`, `detuned_class_unstable`; `detuned_pair_charFun` (the class block of
   a sum pair has the roots `T(μ + jφ)`, `μ` a root of `Combination.charFun σ_l σ_m Δ (c₁c₂/4)`).
 * Paper network, frame: `physJ_damped`, `damping_modeVec` (`l_vᴴ diag(0, −D̂) r_w = −vᴴD̂w/2`),
   `damping_im`, `damping_frame`, `network_cluster_class` (the class block of two clusters is
-  `T(M + jφ)`, `M = ModeCluster.clusterMatrix σ_l σ_m a 1 G_lm Ḡ_ml`), `network_other_class`.
-* Paper network, clusters at Floquet level: `paper_cluster_unstable` (an eigenvalue of `M` with
-  `Re μ > 0` ⇒ unstable, damped or undamped), `paper_cluster_stable` (damped, `M` Hurwitz ⇒
-  `|μ| < 1`), `paper_cluster_elliptic` (undamped, simple imaginary spectrum of `M` ⇒
+  `T(M − diag(D_l, D_m) + jφ)`, `M = ModeCluster.clusterMatrix 0 0 a 1 G_lm Ḡ_ml`,
+  `D_l = V_lᵀD̂V_l/2`, `D_m = V_mᵀD̂V_m/2`), `damping_block_scalar` (scalar damping: `D = σI`),
+  `damping_block_conj`, `clusterMatrix_sub_damping` (`M(0, 0) − diag(σ_lI, σ_mI) = M(σ_l, σ_m)`),
+  `network_other_class`.
+* Paper network, clusters at Floquet level: `paper_cluster_unstable` (an eigenvalue of
+  `M − diag(D_l, D_m)` with `Re μ > 0` ⇒ unstable, damped or undamped, any real `D̂`),
+  `paper_cluster_stable` (damped, `M − diag(D_l, D_m)` Hurwitz ⇒ `|μ| < 1`, non-scalar damping
+  on the clusters allowed), `paper_cluster_elliptic` (undamped, simple imaginary spectrum of `M` ⇒
   multipliers on the unit circle, bounded powers), `paper_cluster_tongue` (undamped,
   `|a| < a_lm = ‖Q‖₂/(2√(Ω_lΩ_m))` ⇒ unstable).
 * Paper network, single modes: `paper_pair_cluster`, `paper_damped_stable`,
@@ -82,7 +92,9 @@ Results.
 Corrections.
 None: the damped slow flow of `prop:slow` and the cluster slow flow of `prop:cluster` decide
 Floquet stability as the source states, with `σ_k = v_kᵀD̂v_k/2` for real unit `v_k` (the factor
-`1/2` checked by `damping_modeVec`), in the cases listed in `Model boundary.`.
+`1/2` checked by `damping_modeVec`), in the cases listed in `Model boundary.`. For a cluster the
+damping enters as the block `V_lᵀD̂V_l/2`, which is `σ_l I` only for scalar damping; the source's
+"阻尼进入 `A₀`，不要求可交换" holds with that block (`paper_cluster_stable`).
 
 Family and connection conclusions.
 None: Floquet theory of linear periodic systems and the paper's oscillator network
@@ -436,22 +448,37 @@ theorem class_det_reindex (e : V ≃ W) {S : Matrix W W ℂ} {M : Matrix V V ℂ
     split_ifs <;> field_simp <;> ring
   rw [h, det_smul, mul_eq_zero, or_iff_right (pow_ne_zero _ hT0)]
 
-/-- Swapping the two clusters conjugates the characteristic function of
-`ModeCluster.clusterMatrix`: `det(μ − M(σ_m, σ_l, G₁, G₂)) = conj det(μ̄ − M(σ_l, σ_m, Ḡ₂, Ḡ₁))`.
-The class block of `jΩ_m` is the conjugate of that of `jΩ_l`. -/
+/-- Swapping the two clusters conjugates the characteristic function of a cluster block with
+damping blocks, `ModeCluster.clusterMatrix 0 0 Δ ε G₁ G₂ − diag(D₁, D₂)`:
+`det(μ − (M(G₁, G₂) − diag(D₁, D₂))) = conj det(μ̄ − (M(Ḡ₂, Ḡ₁) − diag(D̄₂, D̄₁)))`. The class block
+of `jΩ_m` is the conjugate of that of `jΩ_l`. Scalar damping is `D = σ I`
+(`clusterMatrix_sub_damping`). -/
 @[tmio T, powerlib_foundation]
 theorem clusterMatrix_swap_det {a b : Type*} [Fintype a] [Fintype b] [DecidableEq a]
-    [DecidableEq b] (σl σm Δ ε : ℝ) (G₁ : Matrix b a ℂ) (G₂ : Matrix a b ℂ) (μ : ℂ) :
-    (μ • (1 : Matrix (b ⊕ a) (b ⊕ a) ℂ) - ModeCluster.clusterMatrix σm σl Δ ε G₁ G₂).det =
+    [DecidableEq b] (Δ ε : ℝ) (G₁ : Matrix b a ℂ) (G₂ : Matrix a b ℂ) (D₁ : Matrix b b ℂ)
+    (D₂ : Matrix a a ℂ) (μ : ℂ) :
+    (μ • (1 : Matrix (b ⊕ a) (b ⊕ a) ℂ) - (ModeCluster.clusterMatrix 0 0 Δ ε G₁ G₂ -
+      fromBlocks D₁ 0 0 D₂)).det =
       starRingEnd ℂ ((starRingEnd ℂ μ • (1 : Matrix (a ⊕ b) (a ⊕ b) ℂ) -
-        ModeCluster.clusterMatrix σl σm Δ ε (G₂.map (starRingEnd ℂ))
-          (G₁.map (starRingEnd ℂ))).det) := by
+        (ModeCluster.clusterMatrix 0 0 Δ ε (G₂.map (starRingEnd ℂ)) (G₁.map (starRingEnd ℂ)) -
+          fromBlocks (D₂.map (starRingEnd ℂ)) 0 0 (D₁.map (starRingEnd ℂ)))).det) := by
   rw [RingHom.map_det, ← det_submatrix_equiv_self (Equiv.sumComm b a)]
   congr 1
   ext (x | x) (y | y) <;>
     simp [ModeCluster.clusterMatrix, one_apply, Matrix.sub_apply, map_sub, map_ofNat]
   all_goals split_ifs
   all_goals simp [map_ofNat]
+  all_goals ring
+
+/-- Scalar damping blocks: `M(0, 0) − diag(σ_l I, σ_m I) = M(σ_l, σ_m)` for
+`M = ModeCluster.clusterMatrix`. -/
+@[tmio T, powerlib_foundation]
+theorem clusterMatrix_sub_damping {a b : Type*} [Fintype a] [Fintype b] [DecidableEq a]
+    [DecidableEq b] (σl σm Δ ε : ℝ) (G₁ : Matrix a b ℂ) (G₂ : Matrix b a ℂ) :
+    ModeCluster.clusterMatrix 0 0 Δ ε G₁ G₂ - fromBlocks ((σl : ℂ) • 1) 0 0 ((σm : ℂ) • 1) =
+      ModeCluster.clusterMatrix σl σm Δ ε G₁ G₂ := by
+  ext (x | x) (y | y) <;> simp [ModeCluster.clusterMatrix, one_apply]
+  all_goals split_ifs
   all_goals ring
 
 /-- One mode per cluster: `det(μ − M)` is the characteristic function of the `2 × 2` slow flow,
@@ -798,13 +825,41 @@ theorem damping_im {v : n → n → ℂ} (hvr : ∀ k, star (v k) = v k) (Dh : M
     congr 1
     exact Complex.ext (by simp) (by simp)
 
-/-- **The class block of two clusters is the cluster slow flow.** For the network in the modal
-frame of `KreinGroups.network_frame`, pumped at `ω = Ω_l + Ω_m` (`Ω_l ≠ Ω_m`, both possibly
-repeated eigenvalues) with sum non-resonance in frequency form and scalar damping on each cluster
-(`v_iᴴD̂v_i' = 2σδ_ii'`), the class of `jΩ_l` is `{inl i : Ω_i = Ω_l} ∪ {inr j : Ω_j = Ω_m}`,
-and its block of the detuned modal average (`KreinGroups.detuned_avg_apply`) is `T(M + jφ)`:
-`M = ModeCluster.clusterMatrix σ_l σ_m a 1 G_lm Ḡ_ml` with the mode coefficients
-`G_lm = (l_iᴴA₁r_j)`, `Ḡ_ml = (conj l_jᴴA₁r_i)`, `φ = (a/ω)(Ω_m − Ω_l)/2`, `T = 2π/ω`. -/
+omit [Fintype n] in
+/-- Scalar damping on a cluster: `v_iᴴD̂v_i' = 2σδ_ii'` makes the damping block
+`(v_iᴴD̂v_i'/2)` equal to `σ I`. -/
+@[tmio T, powerlib_foundation]
+theorem damping_block_scalar [Fintype n] {Ω : n → ℝ} {c : ℝ} {v : n → n → ℂ} (Dh : Matrix n n ℝ)
+    {σ : ℝ} (h : ∀ i i' : {k // Ω k = c}, star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i') =
+      if i = i' then ((2 * σ : ℝ) : ℂ) else 0) :
+    (of fun (i i' : {k // Ω k = c}) => star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i') / 2) =
+      (σ : ℂ) • 1 := by
+  ext i i'
+  rw [of_apply, h, Matrix.smul_apply, one_apply, smul_eq_mul]
+  split_ifs <;> push_cast <;> ring
+
+omit [DecidableEq n] in
+/-- For real modes the conjugate damping block of `network_cluster_class` is the damping block
+`(v_jᵀD̂v_j'/2)` (`damping_im`). -/
+@[tmio T, powerlib_foundation]
+theorem damping_block_conj {v : n → n → ℂ} (hvr : ∀ k, star (v k) = v k) (Dh : Matrix n n ℝ)
+    {p : n → Prop} :
+    (of fun (j j' : {k // p k}) =>
+      starRingEnd ℂ (star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j')) / 2) =
+      of fun (j j' : {k // p k}) => star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j') / 2 := by
+  ext j j'
+  rw [of_apply, of_apply, Complex.conj_eq_iff_im.2 (damping_im hvr Dh j j')]
+
+/-- **The class block of two clusters is the cluster slow flow with its damping blocks.** For the
+network in the modal frame of `KreinGroups.network_frame`, pumped at `ω = Ω_l + Ω_m` (`Ω_l ≠ Ω_m`,
+both possibly repeated eigenvalues) with sum non-resonance in frequency form and any real `D̂`,
+the class of `jΩ_l` is `{inl i : Ω_i = Ω_l} ∪ {inr j : Ω_j = Ω_m}`, and its block of the detuned
+modal average (`KreinGroups.detuned_avg_apply`) is `T(M − diag(D_l, D_m) + jφ)`:
+`M = ModeCluster.clusterMatrix 0 0 a 1 G_lm Ḡ_ml` with the mode coefficients
+`G_lm = (l_iᴴA₁r_j)`, `Ḡ_ml = (conj l_jᴴA₁r_i)`; the damping blocks
+`D_l = (v_iᴴD̂v_i'/2) = V_lᴴD̂V_l/2` and `D_m = (conj v_jᴴD̂v_j'/2)` (`damping_modeVec`: the factor
+`1/2`); `φ = (a/ω)(Ω_m − Ω_l)/2`, `T = 2π/ω`. Scalar damping `D_l = σ_l I`, `D_m = σ_m I` gives
+`ModeCluster.clusterMatrix σ_l σ_m a 1 G_lm Ḡ_ml` (`clusterMatrix_sub_damping`). -/
 @[tmio T, powerlib_foundation]
 theorem network_cluster_class {L : Matrix n n ℝ} {Pm : Matrix n n ℂ} {Ω : n → ℝ}
     (hΩ : ∀ k, 0 < Ω k) {v : n → n → ℂ} (hvv : ∀ k, star (v k) ⬝ᵥ v k = 1)
@@ -822,11 +877,6 @@ theorem network_cluster_class {L : Matrix n n ℝ} {Pm : Matrix n n ℂ} {Ω : n
     {Ωl Ωm : ℝ} (hlm : Ωl ≠ Ωm) (hsum : Ωl + Ωm = ω)
     (hnr : ∀ k k', Complex.exp (((Ω k + Ω k') * (2 * Real.pi / ω) : ℝ) * I) = 1 →
       (Ω k = Ωl ∧ Ω k' = Ωm) ∨ (Ω k = Ωm ∧ Ω k' = Ωl))
-    {σl σm : ℝ}
-    (hDl : ∀ i i' : {k // Ω k = Ωl}, star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i') =
-      if i = i' then ((2 * σl : ℝ) : ℂ) else 0)
-    (hDm : ∀ j j' : {k // Ω k = Ωm}, star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j') =
-      if j = j' then ((2 * σm : ℝ) : ℂ) else 0)
     {l0 m0 : n} (hl0 : Ω l0 = Ωl) (hm0 : Ω m0 = Ωm) {i₀ : n ⊕ n}
     (hi₀ : Complex.exp ((Sum.elim Ω (fun k => -Ω k) i₀ * (2 * Real.pi / ω) : ℝ) * I) =
       Complex.exp ((Ωl * (2 * Real.pi / ω) : ℝ) * I)) :
@@ -834,13 +884,17 @@ theorem network_cluster_class {L : Matrix n n ℝ} {Pm : Matrix n n ℂ} {Ω : n
         {j // Complex.exp ((Sum.elim Ω (fun k => -Ω k) j * (2 * Real.pi / ω) : ℝ) * I) =
           Complex.exp ((Sum.elim Ω (fun k => -Ω k) i₀ * (2 * Real.pi / ω) : ℝ) * I)},
       (N.submatrix Subtype.val Subtype.val).submatrix e e =
-        ((2 * Real.pi / ω : ℝ) : ℂ) • (ModeCluster.clusterMatrix σl σm a 1
+        ((2 * Real.pi / ω : ℝ) : ℂ) • (ModeCluster.clusterMatrix 0 0 a 1
           (of fun (i : {k // Ω k = Ωl}) (j : {k // Ω k = Ωm}) =>
             pump (modMatrix Pm) (kreinLeft (-Matrix.J n ℂ) (modeVec Ωl (v i)))
               (modeVec Ωm (v j)))
           (of fun (j : {k // Ω k = Ωm}) (i : {k // Ω k = Ωl}) => starRingEnd ℂ
             (pump (modMatrix Pm) (kreinLeft (-Matrix.J n ℂ) (modeVec Ωm (v j)))
-              (modeVec Ωl (v i)))) +
+              (modeVec Ωl (v i)))) -
+          fromBlocks (of fun (i i' : {k // Ω k = Ωl}) =>
+              star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i') / 2) 0 0
+            (of fun (j j' : {k // Ω k = Ωm}) =>
+              starRingEnd ℂ (star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j')) / 2) +
           (((a / ω * (Ωm - Ωl) / 2 : ℝ) : ℂ) * I) • 1) := by
   set T : ℝ := 2 * Real.pi / ω with hT
   have hE1 : Complex.exp (((Ωl + Ωm) * T : ℝ) * I) = 1 := by
@@ -896,18 +950,17 @@ theorem network_cluster_class {L : Matrix n n ℝ} {Pm : Matrix n n ℂ} {Ω : n
       Matrix.sub_apply, Matrix.smul_apply, diagonal_apply, smul_eq_mul]
   have hdl : ∀ i i' : {k // Ω k = Ωl}, (Q * (fromBlocks 0 0 0 (-Dh) :
       Matrix (n ⊕ n) (n ⊕ n) ℝ).map (algebraMap ℝ ℂ) * P) (Sum.inl i.1) (Sum.inl i'.1) =
-      -(if i = i' then ((2 * σl : ℝ) : ℂ) else 0) / 2 := by
+      -(star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i')) / 2 := by
     intro i i'
     rw [CombinationAveraging.mul_mul_apply_vec, hQl, hPl, i.2, i'.2,
-      damping_modeVec hΩl (hvv i) (v i') Dh, hDl]
+      damping_modeVec hΩl (hvv i) (v i') Dh]
   have hdm : ∀ j j' : {k // Ω k = Ωm}, (Q * (fromBlocks 0 0 0 (-Dh) :
       Matrix (n ⊕ n) (n ⊕ n) ℝ).map (algebraMap ℝ ℂ) * P) (Sum.inr j.1) (Sum.inr j'.1) =
-      -(if j = j' then ((2 * σm : ℝ) : ℂ) else 0) / 2 := by
+      -starRingEnd ℂ (star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j')) / 2 := by
     intro j j'
     rw [CombinationAveraging.mul_mul_apply_vec, hQr, hPr, Modal.complexify_mulVec_star,
-      star_dotProduct_star, dotProduct_comm, j.2, j'.2, damping_modeVec hΩm (hvv j) (v j') Dh,
-      hDm]
-    split_ifs <;> simp
+      star_dotProduct_star, dotProduct_comm, j.2, j'.2, damping_modeVec hΩm (hvv j) (v j') Dh]
+    simp
   have hpl : ∀ (i : {k // Ω k = Ωl}) (j : {k // Ω k = Ωm}),
       (Q * modMatrix Pm * P) (Sum.inl i.1) (Sum.inr j.1) =
         pump (modMatrix Pm) (kreinLeft (-Matrix.J n ℂ) (modeVec Ωl (v i))) (modeVec Ωm (v j)) := by
@@ -936,6 +989,9 @@ theorem network_cluster_class {L : Matrix n n ℝ} {Pm : Matrix n n ℂ} {Ω : n
       ring
     · have h' : i.1 ≠ i'.1 := fun h'' => h (Subtype.ext h'')
       simp [ModeCluster.clusterMatrix, h, h']
+      rw [hT]
+      push_cast
+      ring
   · show N (Sum.inl i.1) (Sum.inr j'.1) = _
     rw [KreinGroups.detuned_avg_apply hPQ hQP hA hω _ (modMatrix Pm) a hN (n := -1)
       (by simp [i.2, j'.2]; linarith), hpl]
@@ -963,6 +1019,9 @@ theorem network_cluster_class {L : Matrix n n ℝ} {Pm : Matrix n n ℂ} {Ω : n
       ring
     · have h' : j.1 ≠ j'.1 := fun h'' => h (Subtype.ext h'')
       simp [ModeCluster.clusterMatrix, h, h']
+      rw [hT]
+      push_cast
+      ring
 
 omit [Fintype n] [DecidableEq n] in
 /-- The classes away from the pumped clusters: under the sum non-resonance in frequency form and
@@ -1002,11 +1061,13 @@ side of the eigenspace of `Ω_k`. -/
 /-- **Clusters at Floquet level, unstable direction.** The network
 `φ̈ + εD̂φ̇ + (L + ε Re{P̂e^{jω_pt}})φ = 0` (`Lᵀ = L`, real orthonormal eigenbasis, `Ω_k > 0`)
 pumped at `ω_p = Ω_l + Ω_m + εa`, where `Ω_l ≠ Ω_m` may be repeated eigenvalues (clusters
-`{k : Ω_k = Ω_l}`, `{k : Ω_k = Ω_m}`), with the sum non-resonance in frequency form and scalar
-damping `σ_l`, `σ_m` on the clusters: if the cluster slow flow
-`M = ModeCluster.clusterMatrix σ_l σ_m a 1 G_lm Ḡ_ml` has an eigenvalue with `Re μ > 0`, the
-network is Floquet unstable for all small `ε > 0` (`network_cluster_class`,
-`detuned_class_unstable`). -/
+`{k : Ω_k = Ω_l}`, `{k : Ω_k = Ω_m}`), with the sum non-resonance in frequency form and any real
+`D̂`: if the damped cluster slow flow `M − diag(D_l, D_m)`, `M = ModeCluster.clusterMatrix 0 0 a 1
+G_lm Ḡ_ml`, with the damping blocks `D_l = V_lᵀD̂V_l/2 = (v_iᵀD̂v_i'/2)` and `D_m = V_mᵀD̂V_m/2`,
+has an eigenvalue with `Re μ > 0`, the network is Floquet unstable for all small `ε > 0`
+(`network_cluster_class`, `detuned_class_unstable`). Scalar damping `V_lᵀD̂V_l = 2σ_l I`,
+`V_mᵀD̂V_m = 2σ_m I` gives `ModeCluster.clusterMatrix σ_l σ_m a 1 G_lm Ḡ_ml`
+(`damping_block_scalar`, `clusterMatrix_sub_damping`). -/
 @[tmio T, powerlib_foundation]
 theorem paper_cluster_unstable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix n n ℂ}
     {Ω : n → ℝ} (hΩ : ∀ k, 0 < Ω k) {v : n → n → ℂ}
@@ -1015,20 +1076,19 @@ theorem paper_cluster_unstable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix
     {Ωl Ωm : ℝ} (hlm : Ωl ≠ Ωm) {l0 m0 : n} (hl0 : Ω l0 = Ωl) (hm0 : Ω m0 = Ωm)
     (hnr : ∀ k k', Complex.exp (((Ω k + Ω k') * (2 * Real.pi / (Ωl + Ωm)) : ℝ) * I) = 1 →
       (Ω k = Ωl ∧ Ω k' = Ωm) ∨ (Ω k = Ωm ∧ Ω k' = Ωl))
-    {σl σm : ℝ}
-    (hDl : ∀ i i' : {k // Ω k = Ωl}, star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i') =
-      if i = i' then ((2 * σl : ℝ) : ℂ) else 0)
-    (hDm : ∀ j j' : {k // Ω k = Ωm}, star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j') =
-      if j = j' then ((2 * σm : ℝ) : ℂ) else 0)
     (a : ℝ) {μs : ℂ}
     (hμ : (μs • (1 : Matrix ({k // Ω k = Ωl} ⊕ {k // Ω k = Ωm})
-        ({k // Ω k = Ωl} ⊕ {k // Ω k = Ωm}) ℂ) - ModeCluster.clusterMatrix σl σm a 1
+        ({k // Ω k = Ωl} ⊕ {k // Ω k = Ωm}) ℂ) - (ModeCluster.clusterMatrix 0 0 a 1
           (of fun (i : {k // Ω k = Ωl}) (j : {k // Ω k = Ωm}) =>
             pump (modMatrix Pm) (kreinLeft (-Matrix.J n ℂ) (modeVec Ωl (v i)))
               (modeVec Ωm (v j)))
           (of fun (j : {k // Ω k = Ωm}) (i : {k // Ω k = Ωl}) => starRingEnd ℂ
             (pump (modMatrix Pm) (kreinLeft (-Matrix.J n ℂ) (modeVec Ωm (v j)))
-              (modeVec Ωl (v i))))).det = 0)
+              (modeVec Ωl (v i)))) -
+          fromBlocks (of fun (i i' : {k // Ω k = Ωl}) =>
+              star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i') / 2) 0 0
+            (of fun (j j' : {k // Ω k = Ωm}) =>
+              star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j') / 2))).det = 0)
     (hre : 0 < μs.re) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (fun t => stateMatrix L (ε • Dh) +
         ε • modReal (modMatrix Pm) (Ωl + Ωm + ε * a) t) (2 * Real.pi / (Ωl + Ωm + ε * a)) := by
@@ -1042,7 +1102,8 @@ theorem paper_cluster_unstable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix
   have hTpos : 0 < 2 * Real.pi / (Ωl + Ωm) := by positivity
   have hT0 : ((2 * Real.pi / (Ωl + Ωm) : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hTpos.ne'
   obtain ⟨e, he⟩ := network_cluster_class hΩ hvv hPQ hQP hA hPl hPr hQl hQr Dh hω0 a hN hlm rfl
-    hnr hDl hDm hl0 hm0 (i₀ := Sum.inl l0) (by rw [Sum.elim_inl, hl0])
+    hnr hl0 hm0 (i₀ := Sum.inl l0) (by rw [Sum.elim_inl, hl0])
+  rw [damping_block_conj hvr] at he
   have hν := (class_det_reindex e hTpos.ne' he (((2 * Real.pi / (Ωl + Ωm) : ℝ) : ℂ) *
     (μs + ((a / (Ωl + Ωm) * (Ωm - Ωl) / 2 : ℝ) : ℂ) * I))).2 (by
       rw [mul_div_cancel_left₀ _ hT0, add_sub_cancel_right]
@@ -1059,11 +1120,13 @@ theorem paper_cluster_unstable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix
   exact hε
 
 /-- **Clusters at Floquet level, damped, stable direction.** In the setting of
-`paper_cluster_unstable`, if every eigenvalue of the cluster slow flow `M` has `Re μ < 0`, the
-other modes are damped (`v_kᵀD̂v_k > 0`, `D̂` diagonal on the other eigenspaces) and distinct
-frequencies outside the clusters have no difference coincidence, then for all small `ε > 0` every
-Floquet multiplier has `|μ| < 1`. The class of `jΩ_m` has the conjugate block
-(`clusterMatrix_swap_det`); every other class is a diagonal block (`network_other_class`). -/
+`paper_cluster_unstable`, if every eigenvalue of the damped cluster slow flow
+`M − diag(D_l, D_m)` (any real `D̂`, damping blocks `D_l = V_lᵀD̂V_l/2`, `D_m = V_mᵀD̂V_m/2`, not
+necessarily multiples of `I`) has `Re μ < 0`, the other modes are damped (`v_kᵀD̂v_k > 0`, `D̂`
+diagonal on the other eigenspaces) and distinct frequencies outside the clusters have no
+difference coincidence, then for all small `ε > 0` every Floquet multiplier has `|μ| < 1`. The
+class of `jΩ_m` has the conjugate block (`clusterMatrix_swap_det`); every other class is a
+diagonal block (`network_other_class`). -/
 @[tmio T, powerlib_foundation]
 theorem paper_cluster_stable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix n n ℂ}
     {Ω : n → ℝ} (hΩ : ∀ k, 0 < Ω k) {v : n → n → ℂ}
@@ -1074,24 +1137,23 @@ theorem paper_cluster_stable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix n
       (Ω k = Ωl ∧ Ω k' = Ωm) ∨ (Ω k = Ωm ∧ Ω k' = Ωl))
     (hnd : ∀ k k', Ω k ≠ Ωl → Ω k ≠ Ωm →
       Complex.exp (((Ω k - Ω k') * (2 * Real.pi / (Ωl + Ωm)) : ℝ) * I) = 1 → Ω k = Ω k')
-    {σl σm : ℝ}
-    (hDl : ∀ i i' : {k // Ω k = Ωl}, star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i') =
-      if i = i' then ((2 * σl : ℝ) : ℂ) else 0)
-    (hDm : ∀ j j' : {k // Ω k = Ωm}, star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j') =
-      if j = j' then ((2 * σm : ℝ) : ℂ) else 0)
     (hDo : ∀ k k', Ω k ≠ Ωl → Ω k ≠ Ωm → Ω k = Ω k' → k ≠ k' →
       star (v k) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v k') = 0)
     (hσ : ∀ k, Ω k ≠ Ωl → Ω k ≠ Ωm →
       0 < (star (v k) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v k)).re)
     (a : ℝ)
     (hH : ∀ μ : ℂ, (μ • (1 : Matrix ({k // Ω k = Ωl} ⊕ {k // Ω k = Ωm})
-        ({k // Ω k = Ωl} ⊕ {k // Ω k = Ωm}) ℂ) - ModeCluster.clusterMatrix σl σm a 1
+        ({k // Ω k = Ωl} ⊕ {k // Ω k = Ωm}) ℂ) - (ModeCluster.clusterMatrix 0 0 a 1
           (of fun (i : {k // Ω k = Ωl}) (j : {k // Ω k = Ωm}) =>
             pump (modMatrix Pm) (kreinLeft (-Matrix.J n ℂ) (modeVec Ωl (v i)))
               (modeVec Ωm (v j)))
           (of fun (j : {k // Ω k = Ωm}) (i : {k // Ω k = Ωl}) => starRingEnd ℂ
             (pump (modMatrix Pm) (kreinLeft (-Matrix.J n ℂ) (modeVec Ωm (v j)))
-              (modeVec Ωl (v i))))).det = 0 → μ.re < 0) :
+              (modeVec Ωl (v i)))) -
+          fromBlocks (of fun (i i' : {k // Ω k = Ωl}) =>
+              star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i') / 2) 0 0
+            (of fun (j j' : {k // Ω k = Ωm}) =>
+              star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j') / 2))).det = 0 → μ.re < 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (y : n ⊕ n → ℂ), y ≠ 0 →
       (Periodic.monodromy (fun t => stateMatrix L (ε • Dh) +
         ε • modReal (modMatrix Pm) (Ωl + Ωm + ε * a) t) (2 * Real.pi / (Ωl + Ωm + ε * a))
@@ -1126,7 +1188,8 @@ theorem paper_cluster_stable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix n
         N.submatrix Subtype.val Subtype.val).det = 0 → ν.re < 0 := by
     intro i₀ hi₀ ν hν
     obtain ⟨e, he⟩ := network_cluster_class hΩ hvv hPQ hQP hA hPl hPr hQl hQr Dh hω0 a hN hlm rfl
-      hnr hDl hDm hl0 hm0 hi₀
+      hnr hl0 hm0 hi₀
+    rw [damping_block_conj hvr] at he
     have h := hH _ ((class_det_reindex e hTpos.ne' he ν).1 hν)
     rw [hre] at h
     exact hneg ν h
@@ -1140,7 +1203,7 @@ theorem paper_cluster_stable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix n
         N.submatrix Subtype.val Subtype.val).det = 0 → ν.re < 0 := by
     intro i₀ hi₀ ν hν
     obtain ⟨e, he⟩ := network_cluster_class hΩ hvv hPQ hQP hA hPl hPr hQl hQr Dh hω0 a hN
-      hlm.symm (add_comm _ _) (fun k k' h => (hnr k k' h).symm) hDm hDl hm0 hl0 hi₀
+      hlm.symm (add_comm _ _) (fun k k' h => (hnr k k' h).symm) hm0 hl0 hi₀
     have h := (class_det_reindex e hTpos.ne' he ν).1 hν
     have hG1 : (of fun (i : {k // Ω k = Ωl}) (j : {k // Ω k = Ωm}) => starRingEnd ℂ
         (pump (modMatrix Pm) (kreinLeft (-Matrix.J n ℂ) (modeVec Ωl (v i)))
@@ -1156,7 +1219,18 @@ theorem paper_cluster_stable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix n
           (kreinLeft (-Matrix.J n ℂ) (modeVec Ωm (v j))) (modeVec Ωl (v i))) := by
       ext j i
       simp
-    rw [clusterMatrix_swap_det, map_eq_zero, hG1, hG2] at h
+    have hD1 : (of fun (i i' : {k // Ω k = Ωl}) => starRingEnd ℂ
+        (star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i')) / 2).map (starRingEnd ℂ) =
+        of fun (i i' : {k // Ω k = Ωl}) => star (v i) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v i') / 2 := by
+      ext i i'
+      simp [map_ofNat]
+    have hD2 : (of fun (j j' : {k // Ω k = Ωm}) =>
+        star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j') / 2).map (starRingEnd ℂ) =
+        of fun (j j' : {k // Ω k = Ωm}) => star (v j) ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ v j') / 2 := by
+      ext j j'
+      simp [map_ofNat]
+      exact Complex.conj_eq_iff_im.2 (damping_im hvr Dh j j')
+    rw [clusterMatrix_swap_det, map_eq_zero, hG1, hG2, hD1, hD2] at h
     have h2 := hH _ h
     rw [Complex.conj_re, hre] at h2
     exact hneg ν h2
@@ -1329,12 +1403,6 @@ theorem paper_cluster_elliptic {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix
     rw [show (Ωl + Ωm) * T = 2 * Real.pi by rw [hT]; field_simp]
     push_cast
     exact Complex.exp_two_pi_mul_I
-  have hDl : ∀ i i' : {k // Ω k = Ωl}, star (v i) ⬝ᵥ
-      ((0 : Matrix n n ℝ).map (algebraMap ℝ ℂ) *ᵥ v i') =
-      if i = i' then ((2 * 0 : ℝ) : ℂ) else 0 := fun i i' => by simp
-  have hDm : ∀ j j' : {k // Ω k = Ωm}, star (v j) ⬝ᵥ
-      ((0 : Matrix n n ℝ).map (algebraMap ℝ ℂ) *ᵥ v j') =
-      if j = j' then ((2 * 0 : ℝ) : ℂ) else 0 := fun j j' => by simp
   have hsum : ∀ x y : ℝ, Complex.exp ((x * T : ℝ) * I) = Complex.exp ((-y * T : ℝ) * I) →
       Complex.exp (((x + y) * T : ℝ) * I) = 1 := by
     intro x y h
@@ -1353,14 +1421,15 @@ theorem paper_cluster_elliptic {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix
           N.submatrix Subtype.val Subtype.val).det = 0 := by
     intro i₀ hi₀
     obtain ⟨e, he⟩ := network_cluster_class hΩ hvv hPQ hQP hA hPl hPr hQl hQr 0 hω0 a hN hlm rfl
-      hnr hDl hDm hl0 hm0 hi₀
+      hnr hl0 hm0 hi₀
     refine ⟨fun w => (T : ℂ) * (μc (e.symm w) + ((a / (Ωl + Ωm) * (Ωm - Ωl) / 2 : ℝ) : ℂ) * I),
       fun w w' h => e.symm.injective (hinj (add_right_cancel (mul_left_cancel₀ hT0 h))),
       fun w => ?_, fun w => ?_⟩
     · rw [Complex.re_ofReal_mul, Complex.add_re, him, Complex.mul_I_re, Complex.ofReal_im]
       simp
     · rw [class_det_reindex e hTpos.ne' he, mul_div_cancel_left₀ _ hT0, add_sub_cancel_right]
-      exact hμc _
+      convert hμc (e.symm w) using 3
+      ext (x | x) (y | y) <;> simp
   -- the class of `jΩ_m`: the conjugate roots
   have hroots' : ∀ i₀ : n ⊕ n, Complex.exp ((Sum.elim Ω (fun k => -Ω k) i₀ * T : ℝ) * I) =
       Complex.exp ((Ωm * T : ℝ) * I) →
@@ -1374,7 +1443,7 @@ theorem paper_cluster_elliptic {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix
           N.submatrix Subtype.val Subtype.val).det = 0 := by
     intro i₀ hi₀
     obtain ⟨e, he⟩ := network_cluster_class hΩ hvv hPQ hQP hA hPl hPr hQl hQr 0 hω0 a hN
-      hlm.symm (add_comm _ _) (fun k k' h => (hnr k k' h).symm) hDm hDl hm0 hl0 hi₀
+      hlm.symm (add_comm _ _) (fun k k' h => (hnr k k' h).symm) hm0 hl0 hi₀
     have hG1 : (of fun (i : {k // Ω k = Ωl}) (j : {k // Ω k = Ωm}) => starRingEnd ℂ
         (pump (modMatrix Pm) (kreinLeft (-Matrix.J n ℂ) (modeVec Ωl (v i)))
           (modeVec Ωm (v j)))).map (starRingEnd ℂ) = of fun (i : {k // Ω k = Ωl})
@@ -1399,7 +1468,8 @@ theorem paper_cluster_elliptic {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix
       simp
     · rw [class_det_reindex e hTpos.ne' he, mul_div_cancel_left₀ _ hT0, add_sub_cancel_right,
         clusterMatrix_swap_det, map_eq_zero, hG1, hG2, Complex.conj_conj]
-      exact hμc _
+      convert hμc ((e.symm w).swap) using 3
+      ext (x | x) (y | y) <;> simp
   have hphys : ∀ ε : ℝ, (fun t => stateMatrix L 0 +
       ε • modReal (modMatrix Pm) (Ωl + Ωm + ε * a) t) = physJ (stateMatrix L 0) 0 (modMatrix Pm)
         (fun _ _ => 0) (Ωl + Ωm + ε * a) ε := fun ε => funext fun t => by
@@ -1546,11 +1616,12 @@ theorem paper_damped_stable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix n 
     exact Complex.exp_two_pi_mul_I
   obtain ⟨hlm', hnr', hDl, hDm, hdet⟩ := paper_pair_cluster hP hvv hvr Dh hlm hE1 hnr
   refine paper_cluster_stable hL hΩ hv hvr hLv Dh hlm' rfl rfl hnr'
-    (fun k k' _ _ h => by rw [hnd k k' h]) hDl hDm
+    (fun k k' _ _ h => by rw [hnd k k' h])
     (fun k k' _ _ hkk hne => absurd (hnd k k' (by simp [hkk])) hne)
     (fun k hkl hkm => hσ k (fun h => hkl (by rw [h])) (fun h => hkm (by rw [h]))) a
     (fun μ hμ => hH μ ?_)
-  rw [← hdet]
+  rw [damping_block_scalar Dh hDl, damping_block_scalar Dh hDm, clusterMatrix_sub_damping,
+    hdet] at hμ
   exact hμ
 
 /-- **The damped paper network at the sum resonance, unstable direction (Floquet level).** In the
@@ -1580,8 +1651,9 @@ theorem paper_damped_unstable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix 
     push_cast
     exact Complex.exp_two_pi_mul_I
   obtain ⟨hlm', hnr', hDl, hDm, hdet⟩ := paper_pair_cluster hP hvv hvr Dh hlm hE1 hnr
-  exact paper_cluster_unstable hL hΩ hv hvr hLv Dh hlm' rfl rfl hnr' hDl hDm a
-    (by rw [hdet]; exact hμ) hre
+  exact paper_cluster_unstable hL hΩ hv hvr hLv Dh hlm' rfl rfl hnr' a
+    (by rw [damping_block_scalar Dh hDl, damping_block_scalar Dh hDm, clusterMatrix_sub_damping,
+      hdet]; exact hμ) hre
 
 end Paper
 
@@ -1617,10 +1689,14 @@ theorem paper_cluster_tongue {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix n
     (Vl := of fun (i : {k // Ω k = Ωl}) => v i) (Vm := of fun (j : {k // Ω k = Ωm}) => v j)
     (fun i => hvv i) (fun j => hvv j) one_ne_zero a).2 ha
   rw [mul_one] at hMw
-  have h := paper_cluster_unstable hL hΩ hv hvr hLv 0 hlm hl0 hm0 hnr (σl := 0) (σm := 0)
-    (fun i i' => by simp) (fun j j' => by simp) a (Pm := Pm) (μs := μs)
+  have h := paper_cluster_unstable hL hΩ hv hvr hLv 0 hlm hl0 hm0 hnr a (Pm := Pm) (μs := μs)
     (Matrix.exists_mulVec_eq_zero_iff.1 ⟨w, hw, by
-      rw [sub_mulVec, smul_mulVec, one_mulVec]
+      have hZ : fromBlocks (of fun (i i' : {k // Ω k = Ωl}) =>
+          star (v i) ⬝ᵥ ((0 : Matrix n n ℝ).map (algebraMap ℝ ℂ) *ᵥ v i') / 2) 0 0
+          (of fun (j j' : {k // Ω k = Ωm}) =>
+            star (v j) ⬝ᵥ ((0 : Matrix n n ℝ).map (algebraMap ℝ ℂ) *ᵥ v j') / 2) = 0 := by
+        ext (x | x) (y | y) <;> simp
+      rw [hZ, sub_zero, sub_mulVec, smul_mulVec, one_mulVec]
       exact sub_eq_zero.2 hMw.symm⟩) hre
   simpa using h
 

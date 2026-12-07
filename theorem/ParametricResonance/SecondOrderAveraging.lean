@@ -37,7 +37,9 @@ Model boundary.
   `x + χx² = 1` at Floquet level, uniformly over a compact range of `σ₂` (`SecondOrderTip`); the
   passage from `BlockAveraging.physJ` and from the forced orbit of a smooth field (`x₂`, the `ε²`
   term `N₂` of the variational matrix) to `pump` (`SecondOrderOrbit`).
-* Not formalized: two cluster roots closer than `sε` (a double root of the slow flow).
+* Not formalized: two cluster roots closer than `sε` (a double root of the slow flow). With a
+  Jordan block the second-order data do not decide (`AveragingUndecided.undecided`, `k = 1`).
+  Roots `sε²` apart when `S₁ = 0` and the system is the pair alone: `SecondTongue.pair_eig_near`.
 * Numerical evidence of the source, not provable here: `χ = 0.272` (dVOC D), `ε = 4.02°` against
   Floquet `4.06°`, the `χ` column of `tab:principal`.
 

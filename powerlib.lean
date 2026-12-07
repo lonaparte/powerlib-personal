@@ -358,6 +358,7 @@ import theorem.ParametricResonance.NetworkOscillator
 import theorem.ParametricResonance.ModeCluster
 import theorem.ParametricResonance.IdenticalNetwork
 import theorem.ParametricResonance.TorusCluster
+import theorem.ParametricResonance.NetworkNumerics
 import theorem.ParametricResonance.NetworkConclusions
 import theorem.ParametricResonance.CombinationAveraging
 import theorem.ParametricResonance.CombinationDetuned
@@ -365,6 +366,7 @@ import theorem.ParametricResonance.KreinStrongStability
 import theorem.ParametricResonance.EigenPerturbation
 import theorem.ParametricResonance.KreinGroups
 import theorem.ParametricResonance.KreinGroupsDamped
+import theorem.ParametricResonance.AveragingUndecided
 import theorem.ParametricResonance.AnglePump
 import theorem.ParametricResonance.PumpMetrics
 import theorem.ParametricResonance.DissipativeModulation
@@ -374,6 +376,7 @@ import theorem.ParametricResonance.SecondOrderSimple
 import theorem.ParametricResonance.SecondOrderTip
 import theorem.ParametricResonance.SecondOrderOrbit
 import theorem.ParametricResonance.SecondOrderOrbitTip
+import theorem.ParametricResonance.SecondTongue
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability

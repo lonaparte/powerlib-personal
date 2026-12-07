@@ -55,7 +55,9 @@ Results.
     for the difference (`Combination.efficiency_eq_zero_iff`, `NetworkOscillator.diff_no_tongue`).
     At Floquet level: `CombinationDetuned.paper_thm1_unstable` (`|a| < a_lm` ⇒ unstable) and
     `KreinGroups.paper_thm1_stable` (undamped, `|a| > a_lm` ⇒ all multipliers on the unit circle
-    and bounded powers, under a non-resonance on the sums `Ω_k + Ω_k'`; `|a| = a_lm` open). A
+    and bounded powers, under a non-resonance on the sums `Ω_k + Ω_k'`). At `|a| = a_lm` the
+    slow flow is nilpotent (`AveragingUndecided.paper_boundary_nilpotent`) and first-order data
+    does not decide (`AveragingUndecided.undecided`). A
     sum collision of opposite Krein signs is destabilized by the explicit symmetric modulation
     `P̂ = r_l r_mᵀ + r_m r_lᵀ` (`CombinationAveraging.krein_sum_unstable_explicit`).
   - "舌宽由特征向量决定，端点相等时为零": width `√|K|` (`Combination.undamped_unstable_iff_real`),
@@ -67,9 +69,11 @@ Results.
     `cluster_unstable_iff`; under (H1)–(H4) `eig_smul_mul_conjTranspose`, `cluster_tongue_paper`).
     At Floquet level, clusters of any dimension: `KreinGroupsDamped.paper_cluster_tongue`
     (undamped, `|a| < a_lm = ‖Q‖₂/(2√(Ω_lΩ_m))` ⇒ unstable), `paper_cluster_unstable`,
-    `paper_cluster_stable` (damped, cluster slow flow Hurwitz ⇒ `|μ| < 1`) and
-    `paper_cluster_elliptic` (undamped, simple imaginary spectrum ⇒ multipliers on the unit
-    circle); a repeated imaginary eigenvalue of the indefinite cluster block is not decided.
+    `paper_cluster_stable` (damped with any `D̂ ⪰ 0`, damping blocks `V_lᵀ D̂ V_l/2`, cluster
+    slow flow Hurwitz ⇒ `|μ| < 1`) and `paper_cluster_elliptic` (undamped, simple imaginary
+    spectrum ⇒ multipliers on the unit circle). A repeated imaginary eigenvalue of the cluster
+    block (at `|s| = a_lm` a nonzero nilpotent part, `AveragingUndecided.paper_cluster_boundary`)
+    is not decided by first-order data (`AveragingUndecided.undecided`).
   - "舌宽随调制边数增大、随网络规模减小，与连通度关系不大": `IdenticalNetwork` (`pump_kronecker`,
     `ring_network_factor`, `ring_network_factor_le`, `ring_cluster_tongue`; `M` edges:
     `ring_edges_slope`, `ringEdgeSlope_even`, `ringEdgeSlope_odd_ge`, corrected for odd `N` by
