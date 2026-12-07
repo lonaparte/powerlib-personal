@@ -53,7 +53,9 @@ Results.
     (`Combination.undamped_unstable_iff`, `Combination.charFun_hurwitz_of_norm_add_re_eq_zero`);
     the difference threshold `∝ 1/η` is `Combination.tipEps_eq`; under (H1)–(H4) `η = 0`
     for the difference (`Combination.efficiency_eq_zero_iff`, `NetworkOscillator.diff_no_tongue`).
-    At Floquet level: `CombinationDetuned.paper_thm1_unstable` (`|a| < a_lm` ⇒ unstable).
+    At Floquet level: `CombinationDetuned.paper_thm1_unstable` (`|a| < a_lm` ⇒ unstable) and
+    `KreinGroups.paper_thm1_stable` (undamped, `|a| > a_lm` ⇒ all multipliers on the unit circle
+    and bounded powers, under a non-resonance on the sums `Ω_k + Ω_k'`; `|a| = a_lm` open).
   - "舌宽由特征向量决定，端点相等时为零": width `√|K|` (`Combination.undamped_unstable_iff_real`),
     threshold (`Combination.tipEps_eq`), `K = 0` iff a direction is not excited
     (`Combination.sumK_eq_zero_iff`, `Combination.dotProduct_eq_zero_iff_not_excited`); the two
@@ -64,13 +66,18 @@ Results.
   - "舌宽随调制边数增大、随网络规模减小，与连通度关系不大": `IdenticalNetwork` (`pump_kronecker`,
     `ring_network_factor`, `ring_network_factor_le`, `ring_cluster_tongue`; `M` edges:
     `ring_edges_slope`, `ringEdgeSlope_even`, `ringEdgeSlope_odd_ge`, corrected for odd `N` by
-    `ring_edges_counterexample`; torus: `torus_network_factor_bounds`, `torus_cluster_norm`;
-    the precise content of "与连通度关系不大" is in the `Corrections.` of `IdenticalNetwork`).
+    `ring_edges_counterexample`; torus: `torus_network_factor_bounds`, `torus_cluster_norm`,
+    `torus_eigenspace` (multiplicity exactly `2^d` iff every mode with the same cosine sum is a
+    flip), `torus_cluster_tongue` (slope `2^d` times the single-mode slope); the precise
+    content of "与连通度关系不大" is in the `Corrections.` of `IdenticalNetwork`).
   - "一般周期调制": `harmonics_eq`, `harmonic_tongue` (no extra condition).
   - "差频不会共振": `Krein.diffK_kreinLeft`, `Krein.selection_same_sign`,
     `NetworkOscillator.diff_no_tongue` ((H1)–(H3) and equal Krein signs). At Floquet level:
     `CombinationAveraging.krein_diff_stable` (any positive damping) and
-    `KreinStrongStability.krein_strong_stable` (undamped, two colliding modes; strong stability).
+    `KreinStrongStability.krein_strong_stable` (undamped, two colliding modes; strong stability),
+    `KreinGroups.krein_strong_stable_modes` (any number of modes) and
+    `KreinGroups.paper_strong_stable` (the undamped `n`-node network away from sum resonances,
+    every `P`, every pump offset).
   - "阻尼": damping in `A₀` (`NetworkOscillator.stateMatrix_eig_iff`,
     `NetworkOscillator.damped_re_nonpos`), tip (G12) (`Combination.charFun_tip`), no commutation.
   - "不稳定模态在两个临界特征向量张成的空间内": `unstable_mode` (no extra condition); at Floquet

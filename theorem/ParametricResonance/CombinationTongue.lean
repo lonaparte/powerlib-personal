@@ -28,7 +28,8 @@ Model boundary.
   terms, and the statement "no resonance ⇒ `ȧ_m = −σ_m a_m`", change the Floquet exponents only at
   higher order). The Floquet-level justification of the sum and difference slow flows is
   `CombinationAveraging`, with pump detuning `CombinationDetuned` and the undamped difference
-  resonance `KreinStrongStability`; the principal case is the existing rigorous theory
+  resonance `KreinStrongStability`, `KreinGroups` (any number of modes; the undamped sum
+  resonance outside its tongue); the principal case is the existing rigorous theory
   `theorem/ParametricResonance/BlockAveraging.lean` and `TwoToOneAveraging.lean`.
 * Principal case: the existing real slow flow `slowFlowSystem σ Δ (ε g/2)` of `SlowFlow.lean` is the
   case `σ_l = σ_m = σ`, `c₂ = conj c₁` of `M` in conjugate coordinates with detuning `2Δ`

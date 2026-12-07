@@ -23,7 +23,10 @@ Model boundary.
   `theorem/ParametricResonance/CombinationTongue.lean` with `K±` of these modes. The averaging
   from the periodic system and the Floquet-level ("`ε → 0`") statements are
   `CombinationAveraging` and, for this embedding, `CombinationDetuned.paper_thm1_unstable` and
-  `CombinationDetuned.paper_unstable_mode`. Not formalized here: higher-order tongues of width
+  `CombinationDetuned.paper_unstable_mode`. The Floquet-level converse of `cor:thm1` (`|a| > a_lm`
+  ⇒ strongly stable, undamped) and the strong stability of the undamped `n`-node network away
+  from sum resonances are `KreinGroups.paper_thm1_stable` and `KreinGroups.paper_strong_stable`.
+  Not formalized here: higher-order tongues of width
   `O(εⁿ)` (§I-B), degenerate clusters (`prop:cluster`, in `ModeCluster`), general periodic `f`
   (`A₁^{(k)} = 2 f_k J P̂`, by linearity, in `NetworkConclusions`).
 * Numerical evidence of the source (Appendix B, table `tab:checks`, Figure `fig:tri`; triangle
@@ -51,7 +54,8 @@ counterexamples also serve "五类 GFM + GFL 系统的参数振荡" (GFM_five_ty
 2026-12-05) §2 conclusions 5 and 6 (the Krein rule is not universal; modulated damping breaks it).
 
 Results.
-* Embedding (G4)–(G6): definitions `stateMatrix`, `modMatrix`, `modeVec`; `stateMatrix_eq`
+* Embedding (G4)–(G6): definitions `stateMatrix`, `modMatrix`, `modeVec`; `negJ_map_conj` (the
+  form `J = −Matrix.J` is real, `J̄ = J`); `stateMatrix_eq`
   (`A₀ = [[0, I], [−L, −D]]`); `stateMatrix_hamiltonian` ((H1) as `A₀ᵀ J + J A₀ = 0` through
   `Krein.hamiltonian_iff`, and (H2)); `dampingR_posSemidef` (`R ⪰ 0`, port-Hamiltonian form);
   `stateMatrix_eig_iff` (modes of the damped `A₀` for any `D`: `y = μ x`,
@@ -91,7 +95,10 @@ Corrections.
   (`full_cross_eq_zero`) or, for a repeated eigenvalue, orthonormal real `v_l`, `v_m` (the paper's
   orthogonal `V`, via `full_pump`); "`g_mm = jΩ_m/2`" needs a real eigenvector, in general
   `g_mm = (jΩ_m/2) v_mᴴ v̄_m`. (iii) `cor:thm1` is proved for the first-order slow flow with
-  `ε ≠ 0`; `Ω_l, Ω_m > 0` is not needed for this equivalence. (iv) `cor:damp`: what is new in the
+  `ε ≠ 0`; `Ω_l, Ω_m > 0` is not needed for this equivalence. At Floquet level (undamped):
+  `|a| < a_lm` ⇒ unstable is `CombinationDetuned.paper_thm1_unstable`; `|a| > a_lm` ⇒ strongly
+  stable, with a non-resonance on the sums `Ω_k + Ω_k'`, is `KreinGroups.paper_thm1_stable`;
+  `|a| = a_lm` is not decided. (iv) `cor:damp`: what is new in the
   general form is proved as `σ_m ≥ 0` for every mode of `A₀ = (J − R) H` with `L ≻ 0`, `D ⪰ 0`
   and no commutation (`damped_re_nonpos`, `PH.phSpectral_re_nonpos`) together with
   `stateMatrix_eig_iff`; the thresholds `2σ_m/|g_mm|`, `2√(σ_lσ_m)/(√|K| η)` are
@@ -146,7 +153,8 @@ omit [Fintype n] in
   rw [transpose_neg, J_transpose]
 
 omit [Fintype n] in
-@[tmio T, powerlib_foundation] private theorem negJ_map_conj : (-J n ℂ).map conj = -J n ℂ := by
+/-- The network form `J` is real: `J̄ = J`. -/
+@[tmio T, powerlib_foundation] theorem negJ_map_conj : (-J n ℂ).map conj = -J n ℂ := by
   ext i j
   cases i <;> cases j <;> simp [J, fromBlocks, one_apply, apply_ite]
 
@@ -407,7 +415,8 @@ slow flow: for the embedding with `Pᵀ = P` (H1)–(H3) and unit modes, along
 `Re μ > 0` iff `|a| < a_lm = |v_lᵀ P̄ v_m|/(2√(Ω_lΩ_m)) = √K⁺_lm` (`CombinationTongue` (b),
 `Combination.undamped_unstable_iff_real`); the equivalence holds without the sign condition (H4)
 (both sides are false when `Ω_lΩ_m ≤ 0`). At Floquet level the direction `|a| < a_lm` ⇒
-unstable is `CombinationDetuned.paper_thm1_unstable`. -/
+unstable is `CombinationDetuned.paper_thm1_unstable`, and `|a| > a_lm` ⇒ strongly stable
+(undamped) is `KreinGroups.paper_thm1_stable`. -/
 @[tmio T, powerlib_foundation] theorem sum_tongue {P : Matrix n n ℂ} (hP : Pᵀ = P) {Ωl Ωm : ℝ}
     {vl vm : n → ℂ} (hvl : star vl ⬝ᵥ vl = 1)
     (hvm : star vm ⬝ᵥ vm = 1) {ε : ℝ} (hε : ε ≠ 0) (a : ℝ) :

@@ -7,8 +7,9 @@ For `N` identical devices coupled by a network matrix, modes and coupling coeffi
 into a network part and a device part (Proposition `prop:kron`). For the paper's ring with one
 modulated edge this gives the cluster slopes (39)–(40) in closed form, the multiplicity factor
 `ν`, and the location and frequency of the widest tongue; with `M` modulated edges, the bounds of
-§IV-A (corrected for odd `N`). For the torus it gives the network-factor bounds behind (48) and the
-`2^d` flip clusters. A two-node example shows that heterogeneous devices do not factor.
+§IV-A (corrected for odd `N`). For the torus it gives the network-factor bounds behind (48), the
+`2^d` flip clusters, the exact condition under which they span an eigenspace, and the cluster
+tongue with the factor `2^d`. A two-node example shows that heterogeneous devices do not factor.
 
 Model boundary.
 * Kronecker decomposition: node type `ι`, device state type `κ` (finite), state index `ι × κ`
@@ -31,7 +32,8 @@ Model boundary.
   flow of `ModeCluster` along `Δ = s ε`; `Ω_l = √(2 − 2cos lθ)`.
 * That the eigenspace of `2 − 2cos lθ` is exactly `span{f_l, f_{N−l}}` is not stated as a
   subspace equality: proved are the eigen-relations, the orthonormality of `f_0, …, f_{N−1}` and
-  which of them share an eigenvalue.
+  which of them share an eigenvalue. The torus statement `torus_eigenspace` covers the ring as
+  the torus with `d = 1` (nodes `Fin 1 → Fin N`), not on the node type `Fin N` itself.
 * Numerical evidence of the source (Appendix B, table `tab:checks`): ring `N = 8`, one edge,
   cluster slopes `0.13005, 0.14865, 0.20206, 0.23097` for `(1,2), (1,3), (2,3), (3,3)` (`ν = 1`),
   `0.14865, 0.16992` for `(2,4), (3,4)` (`ν = √2`), `0.12500` for `(4,4)` (`ν = 2`); Kronecker
@@ -44,16 +46,21 @@ Model boundary.
 * Torus (§IV-B, §IV-C): nodes `∀ i : Fin d, Fin N_i` (`N_i ≥ 1`); edge `(i, q)` from `q` to
   `q + e_i` (`torusIncidence`, `Network.signedIncidence`); modes `torusMode N m = ⊗_i f_{m_i}`;
   the Laplacian `B Bᵀ` acts as the Kronecker sum of the ring Laplacians (`torus_mulVec`). Stated
-  are the device-independent network factor `|f_lᴴ E f̄_m|` and the cluster-matrix norm for the
-  flip bases `torusCluster`. Not stated: the torus cluster tongue (the analogue of
-  `ring_cluster_tongue`), which needs the exact eigenspace of `μ_m`; it can be larger than the
-  span of the `2^d` flips (`torus_perm_eig` for equal sizes and permuted `m`; accidental equalities
-  of `Σ_i cos(2πm_i/N_i)`), and the eigenspace is not constructed. The remaining step: describe
-  the set `{m' : Σ_i cos(2πm'_i/N_i) = Σ_i cos(2πm_i/N_i)}` (the `∏N_i` modes are an orthonormal
-  eigenbasis by `torusMode_orthonormal` and `torus_eig`, so the modes of this set span the
-  eigenspace), take them as the cluster basis and apply `ModeCluster.cluster_tongue_paper` as in
-  `ring_cluster_tongue`; when the set is exactly the `2^d` flips this gives the slope
-  `‖V_lᴴ P V̄_m‖₂/(2√(Ω_lΩ_m))` with `V = torusCluster`, whose norm is `torus_cluster_norm`.
+  are the device-independent network factor `|f_lᴴ E f̄_m|`, the cluster-matrix norm for the
+  flip bases `torusCluster`, the eigenspace of `μ_m` and the cluster tongue of one edge.
+  * Eigenspace (`torus_eigenspace`, for `0 < m_i < N_i`, `2m_i ≠ N_i`): the eigenspace of `μ_m`
+    is the span of the `2^d` flips iff every `m'` (`m'_i < N_i`) with
+    `Σ_i cos(2πm'_i/N_i) = Σ_i cos(2πm_i/N_i)` is a flip of `m`. The condition is stated for
+    given sizes, not decided in closed form: it fails for equal sizes and permuted `m`
+    (`torus_perm_eig`), and it can fail through accidental equalities of cosine sums.
+  * Cluster tongue (`torus_cluster_tongue`, `0 < l_i, m_i < N_i`, `d ≥ 1`): the undamped cluster
+    slow flow of `ModeCluster` along `Δ = s ε` for the flip clusters of `l`, `m` and one modulated
+    edge. It is the tongue of the eigenvalue pair `μ_l`, `μ_m` when `torus_eigenspace`'s
+    condition holds for `l` and for `m`. Two cases are not covered:
+    * if that condition fails, the eigenvalue's cluster is larger than the flips, and the norm of
+      its cluster matrix is not computed;
+    * with `2l_i = N_i` the flips repeat (on the ring, the single clusters `2l = N` with the factor
+      `k_l = 1`), and the statement concerns that repeated family, not the eigenspace.
 * Heterogeneous devices: one explicit counterexample (`heteroA₀`: two nodes, two-state devices,
   `M_net = B_d = [[0, 1], [1, 0]]`). The general coefficients `g_lm` of `Combination`,
   `CombinationTongue`, `CombinationAveraging` and `CombinationDetuned` take any `A₀`, `A₁` and
@@ -114,7 +121,10 @@ Results.
   `torus_network_factor` (`|1 − ζ^{l_{i₀}}| |1 − ζ^{m_{i₀}}|/∏N_i` for one edge in direction
   `i₀`), `torus_network_factor_bounds` (at most `4/∏N_i`; if `N_{i₀} ≥ 2`, at least `2/∏N_i`
   for `l_{i₀} = m_{i₀} = ⌊N_{i₀}/2⌋`), `torus_cluster_norm` (the flip cluster matrix of one edge has
-  norm `2^d` times the single-mode network factor).
+  norm `2^d` times the single-mode network factor); `torusMode_expand` (the `∏N_i` modes are an
+  orthonormal basis), `torus_eigenspace` (the flips span the eigenspace of `μ_m` iff every mode
+  with the same cosine sum is a flip), `torus_cluster_tongue` (one modulated edge: the flip
+  cluster flow is unstable iff `|s| < 2^d` times the single-mode slope).
 * Heterogeneous devices: `heteroA₀`, `hetero_counterexample`.
 * Generalized for this file: `cos_sub_eq` (any `l ≤ N`); `ring_widest` no longer assumes
   `0 < l, m`.
@@ -143,9 +153,12 @@ Corrections.
   `l_{i₀} = m_{i₀} = ⌊N_{i₀}/2⌋` (`torus_network_factor_bounds`).
 * "`d` 维格子重数 `2^d`" is a lower bound: the `2^d` flips of a generic mode share the eigenvalue
   (`torus_flip`), but for equal sizes the permutations of `m` do too (`torus_perm_eig`), so the
-  multiplicity can exceed `2^d`. Effect on the cluster norm: `2^d` times the single-mode network
-  factor for the flip cluster (`torus_cluster_norm`); on the ring (`d = 1`) this is the factor
-  `√(k_l k_m)` of `ringSlope_cases`.
+  multiplicity can exceed `2^d`. Precise condition for multiplicity exactly `2^d`: every mode
+  with the same cosine sum `Σ_i cos(2πm'_i/N_i)` is a flip (`torus_eigenspace`). Effect on the
+  cluster norm: `2^d` times the single-mode network factor for the flip cluster
+  (`torus_cluster_norm`), and the flip cluster tongue is `2^d` times the single-mode slope
+  (`torus_cluster_tongue`); on the ring (`d = 1`) this is the factor `√(k_l k_m)` of
+  `ringSlope_cases`.
 * "连通度本身影响很小" has this precise content and no more: the largest single-edge network
   factor lies in `[2/n, 4/n]`, `n` the node count, for every torus whatever its dimension `d`
   (edge direction of size `≥ 2`; `torus_network_factor_bounds`; the ring is `d = 1`,
@@ -1684,6 +1697,168 @@ matrix of the flip bases `torusCluster` of `l`, `m` (`l_i, m_i ≤ N_i`) is rank
           (‖1 - exp (2 * π * I / N i₀) ^ l i₀‖ * ‖1 - exp (2 * π * I / N i₀) ^ m i₀‖) *
           (c * c) := by ring
     _ = _ := by rw [hA, hcc]; push_cast; ring
+
+/-- **Completeness of the torus modes.** The `N_1 ⋯ N_d` modes `f_m`, `m_i < N_i`, are an
+orthonormal basis: every `x` is `Σ_m (f_mᴴ x) f_m` (`torusMode_orthonormal`; a square matrix with
+orthonormal columns is unitary). -/
+@[tmio T, powerlib_foundation] theorem torusMode_expand (x : (∀ j, Fin (N j)) → ℂ) :
+    x = ∑ m : (∀ j, Fin (N j)), (star (torusMode N fun i => (m i : ℕ)) ⬝ᵥ x) •
+      torusMode N fun i => (m i : ℕ) := by
+  set F : Matrix (∀ j, Fin (N j)) (∀ j, Fin (N j)) ℂ :=
+    of fun q m => torusMode N (fun i => (m i : ℕ)) q with hF
+  have hFF : Fᴴ * F = 1 := by
+    ext m m'
+    have h := torusMode_orthonormal (N := N) (l := fun i => (m i : ℕ)) (m := fun i => (m' i : ℕ))
+      (fun i => (m i).2) (fun i => (m' i).2)
+    have hiff : (fun i => (m i : ℕ)) = (fun i => (m' i : ℕ)) ↔ m = m' :=
+      ⟨fun h => funext fun i => Fin.ext (congrFun h i), fun h => h ▸ rfl⟩
+    rw [if_congr hiff rfl rfl] at h
+    rw [Matrix.one_apply, ← h]
+    simp [hF, Matrix.mul_apply, dotProduct, conjTranspose_apply]
+  have hFF' : F * Fᴴ = 1 := mul_eq_one_comm.1 hFF
+  calc x = F *ᵥ (Fᴴ *ᵥ x) := by rw [mulVec_mulVec, hFF', one_mulVec]
+    _ = _ := by
+      funext q
+      simp only [mulVec, dotProduct, hF, of_apply, conjTranspose_apply, Finset.sum_apply,
+        Pi.smul_apply, smul_eq_mul, Pi.star_apply]
+      exact Finset.sum_congr rfl fun _ _ => by ring
+
+/-- `f_mᴴ (L x) = μ_m f_mᴴ x`: the torus Laplacian is real symmetric (`torus_eig`). -/
+@[tmio T, powerlib_foundation] private theorem star_torusMode_dotProduct_eig (m : Fin d → ℕ)
+    (x : (∀ j, Fin (N j)) → ℂ) :
+    star (torusMode N m) ⬝ᵥ (Linear.complexify (torusIncidence N * (torusIncidence N)ᵀ) *ᵥ x) =
+      ((∑ i, (2 - 2 * Real.cos (2 * π * m i / N i)) : ℝ) : ℂ) * (star (torusMode N m) ⬝ᵥ x) := by
+  set L := Linear.complexify (torusIncidence N * (torusIncidence N)ᵀ) with hL
+  have hLh : Lᴴ = L := by
+    ext i j
+    simp [hL, Linear.complexify, conjTranspose_apply, Matrix.mul_apply, mul_comm]
+  rw [dotProduct_mulVec, ← hLh, ← star_mulVec, torus_eig, star_smul, smul_dotProduct,
+    smul_eq_mul, Complex.star_def, Complex.conj_ofReal]
+
+omit [∀ i, NeZero (N i)] in
+/-- `μ_l = μ_m` iff the cosine sums agree. -/
+@[tmio T, powerlib_foundation] private theorem torus_eig_eq_iff (l m : Fin d → ℕ) :
+    ∑ i, (2 - 2 * Real.cos (2 * π * l i / N i)) = ∑ i, (2 - 2 * Real.cos (2 * π * m i / N i)) ↔
+      ∑ i, Real.cos (2 * π * l i / N i) = ∑ i, Real.cos (2 * π * m i / N i) := by
+  simp only [Finset.sum_sub_distrib, ← Finset.mul_sum]
+  constructor <;> intro h <;> linarith
+
+/-- **The eigenspace of a generic torus mode.** For `0 < m_i < N_i`, `2m_i ≠ N_i`, the eigenspace
+of the torus Laplacian for `μ_m` is the span of the `2^d` flips `torusCluster N m` (every
+eigenvector equals its orthogonal projection `Σ_s (f_sᴴ x) f_s` onto them) iff the sizes give no
+further coincidence: every `m'` with `m'_i < N_i` and `Σ_i cos(2πm'_i/N_i) = Σ_i cos(2πm_i/N_i)`
+is a flip of `m`. Otherwise a mode `f_{m'}` outside the flips lies in the eigenspace and is
+orthogonal to the flips (`torusMode_expand`, `torusMode_orthonormal`, `torus_eig`). -/
+@[tmio T, powerlib_foundation] theorem torus_eigenspace {m : Fin d → ℕ}
+    (hm : ∀ i, 0 < m i ∧ m i < N i ∧ 2 * m i ≠ N i) :
+    (∀ x, Linear.complexify (torusIncidence N * (torusIncidence N)ᵀ) *ᵥ x =
+        ((∑ i, (2 - 2 * Real.cos (2 * π * m i / N i)) : ℝ) : ℂ) • x →
+        x = ∑ s, (star (torusCluster N m s) ⬝ᵥ x) • torusCluster N m s) ↔
+      ∀ m' : Fin d → ℕ, (∀ i, m' i < N i) →
+        ∑ i, Real.cos (2 * π * m' i / N i) = ∑ i, Real.cos (2 * π * m i / N i) →
+        ∃ s, m' = torusFlip N m s := by
+  have hlt : ∀ s i, torusFlip N m s i < N i := fun s i => by
+    have := hm i
+    show (if s i then N i - m i else m i) < N i
+    cases s i <;> simp <;> omega
+  refine ⟨fun hspan m' hm' hcos => ?_, fun hcond x hx => ?_⟩
+  · by_contra hno
+    push Not at hno
+    have hx := hspan (torusMode N m') (by
+      rw [torus_eig]
+      congr 2
+      exact (torus_eig_eq_iff m' m).2 hcos)
+    have h0 : ∀ s, star (torusCluster N m s) ⬝ᵥ torusMode N m' = 0 := fun s => by
+      show star (torusMode N (torusFlip N m s)) ⬝ᵥ torusMode N m' = 0
+      rw [torusMode_orthonormal (hlt s) hm', ite_eq_right (Ne.symm (hno s))]
+    simp only [h0, zero_smul, Finset.sum_const_zero] at hx
+    have h1 := torusMode_orthonormal hm' hm'
+    rw [ite_eq_left rfl, hx] at h1
+    simp at h1
+  · set φ : (Fin d → Bool) → (∀ j, Fin (N j)) := fun s i => ⟨torusFlip N m s i, hlt s i⟩ with hφ
+    have hφm : ∀ s, (fun i => ((φ s i : Fin (N i)) : ℕ)) = torusFlip N m s := fun s => rfl
+    have hinj : Function.Injective φ := by
+      intro s t h
+      have h1 : torusFlip N m s = torusFlip N m t := by rw [← hφm, ← hφm, h]
+      refine funext fun i => ?_
+      have h2 : (if s i then N i - m i else m i) = (if t i then N i - m i else m i) :=
+        congrFun h1 i
+      have := hm i
+      cases hs : s i <;> cases ht : t i <;> simp [hs, ht] at h2 ⊢ <;> omega
+    have hcoef : ∀ m'' : (∀ j, Fin (N j)), m'' ∉ Finset.univ.image φ →
+        (star (torusMode N fun i => (m'' i : ℕ)) ⬝ᵥ x) • torusMode N (fun i => (m'' i : ℕ)) =
+          0 := by
+      intro m'' hm''
+      have hne : ∑ i, (2 - 2 * Real.cos (2 * π * ((m'' i : ℕ) : ℝ) / N i)) ≠
+          ∑ i, (2 - 2 * Real.cos (2 * π * m i / N i)) := by
+        intro h
+        obtain ⟨s, hs⟩ := hcond (fun i => (m'' i : ℕ)) (fun i => (m'' i).2)
+          ((torus_eig_eq_iff _ m).1 h)
+        apply hm''
+        refine Finset.mem_image.2 ⟨s, Finset.mem_univ _, funext fun i => Fin.ext ?_⟩
+        rw [← hφm s] at hs
+        exact (congrFun hs i).symm
+      have h1 := star_torusMode_dotProduct_eig (fun i => (m'' i : ℕ)) x
+      rw [hx, dotProduct_smul, smul_eq_mul] at h1
+      have h2 : star (torusMode N fun i => (m'' i : ℕ)) ⬝ᵥ x = 0 := by
+        have h3 : (((∑ i, (2 - 2 * Real.cos (2 * π * m i / N i)) : ℝ) : ℂ) -
+            ((∑ i, (2 - 2 * Real.cos (2 * π * ((m'' i : ℕ) : ℝ) / N i)) : ℝ) : ℂ)) *
+            (star (torusMode N fun i => (m'' i : ℕ)) ⬝ᵥ x) = 0 := by
+          rw [sub_mul, h1, sub_self]
+        exact (mul_eq_zero.1 h3).resolve_left (sub_ne_zero.2 (by exact_mod_cast hne.symm))
+      rw [h2, zero_smul]
+    conv_lhs => rw [torusMode_expand x]
+    rw [← Finset.sum_subset (Finset.subset_univ _) (fun m'' _ hm'' => hcoef m'' hm''),
+      Finset.sum_image (fun s _ t _ h => hinj h)]
+    exact Finset.sum_congr rfl fun s _ => by rw [hφm]; rfl
+
+/-- **The torus cluster tongue (§IV-B, §IV-C).** For one modulated torus edge `e₀ = (i₀, q₀)` and
+the flip clusters `torusCluster` of `l`, `m` (`0 < l_i, m_i < N_i`, `d ≥ 1`), with the paper's
+device (`Ω_l² = μ_l = Σ_i (2 − 2cos(2πl_i/N_i))`), the undamped cluster slow flow is unstable
+along `Δ = s ε` iff
+`|s| < 2^d |1 − e^{j2πl_{i₀}/N_{i₀}}| |1 − e^{j2πm_{i₀}/N_{i₀}}|/((N_1 ⋯ N_d) 2√(Ω_lΩ_m))`:
+`2^d` times the slope of a single torus mode (`ModeCluster.cluster_tongue_paper`,
+`torus_cluster_norm`). When the flips span the eigenspaces of `μ_l`, `μ_m` (`torus_eigenspace`),
+this is the cluster tongue of the two eigenvalues. -/
+@[tmio T, powerlib_foundation] theorem torus_cluster_tongue (hd : 0 < d) {l m : Fin d → ℕ}
+    (hl : ∀ i, 0 < l i ∧ l i < N i) (hm : ∀ i, 0 < m i ∧ m i < N i)
+    (e₀ : Fin d × ∀ j, Fin (N j)) {ε : ℝ} (hε : ε ≠ 0) (s : ℝ) :
+    (∃ μ : ℂ, (∃ v, v ≠ 0 ∧ ModeCluster.clusterMatrix 0 0 (s * ε) ε
+        (of fun i j => pump (modMatrix (Linear.complexify (torusIncidence N *
+            diagonal (Pi.single e₀ (1 : ℝ)) * (torusIncidence N)ᵀ)))
+          (kreinLeft (-J (∀ j, Fin (N j)) ℂ)
+            (modeVec (√(∑ k, (2 - 2 * Real.cos (2 * π * l k / N k)))) (torusCluster N l i)))
+          (modeVec (√(∑ k, (2 - 2 * Real.cos (2 * π * m k / N k)))) (torusCluster N m j)))
+        (of fun j i => conj (pump (modMatrix (Linear.complexify (torusIncidence N *
+            diagonal (Pi.single e₀ (1 : ℝ)) * (torusIncidence N)ᵀ)))
+          (kreinLeft (-J (∀ j, Fin (N j)) ℂ)
+            (modeVec (√(∑ k, (2 - 2 * Real.cos (2 * π * m k / N k)))) (torusCluster N m j)))
+          (modeVec (√(∑ k, (2 - 2 * Real.cos (2 * π * l k / N k)))) (torusCluster N l i)))) *ᵥ
+          v = μ • v) ∧ 0 < μ.re) ↔
+      |s| < 2 ^ d * (‖1 - exp (2 * π * I / N e₀.1) ^ l e₀.1‖ *
+        ‖1 - exp (2 * π * I / N e₀.1) ^ m e₀.1‖ / ∏ i, (N i : ℝ)) /
+        (2 * √(√(∑ k, (2 - 2 * Real.cos (2 * π * l k / N k))) *
+          √(∑ k, (2 - 2 * Real.cos (2 * π * m k / N k))))) := by
+  have hE : (Linear.complexify (torusIncidence N * diagonal (Pi.single e₀ (1 : ℝ)) *
+      (torusIncidence N)ᵀ))ᵀ = Linear.complexify (torusIncidence N *
+        diagonal (Pi.single e₀ (1 : ℝ)) * (torusIncidence N)ᵀ) := by
+    simp only [Linear.complexify, ← transpose_map, transpose_mul, transpose_transpose,
+      diagonal_transpose, Matrix.mul_assoc]
+  have hpos : ∀ k : Fin d → ℕ, (∀ i, 0 < k i ∧ k i < N i) →
+      0 < √(∑ i, (2 - 2 * Real.cos (2 * π * k i / N i))) := fun k hk =>
+    Real.sqrt_pos.2 (Finset.sum_pos (fun i _ => ring_x_pos (hk i).1 (hk i).2)
+      ⟨⟨0, hd⟩, Finset.mem_univ _⟩)
+  have hunit : ∀ k : Fin d → ℕ, (∀ i, 0 < k i ∧ k i < N i) →
+      ∀ t, star (torusCluster N k t) ⬝ᵥ torusCluster N k t = 1 := by
+    intro k hk t
+    have hlt : ∀ i, torusFlip N k t i < N i := fun i => by
+      have := hk i
+      show (if t i then N i - k i else k i) < N i
+      cases t i <;> simp <;> omega
+    show star (torusMode N (torusFlip N k t)) ⬝ᵥ torusMode N (torusFlip N k t) = 1
+    rw [torusMode_orthonormal hlt hlt, ite_eq_left rfl]
+  rw [ModeCluster.cluster_tongue_paper hE (hpos l hl) (hpos m hm) (hunit l hl) (hunit m hm) hε s,
+    torus_cluster_norm (fun i => (hl i).2.le) (fun i => (hm i).2.le)]
 
 end Torus
 

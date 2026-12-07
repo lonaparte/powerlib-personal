@@ -361,6 +361,7 @@ import theorem.ParametricResonance.NetworkConclusions
 import theorem.ParametricResonance.CombinationAveraging
 import theorem.ParametricResonance.CombinationDetuned
 import theorem.ParametricResonance.KreinStrongStability
+import theorem.ParametricResonance.KreinGroups
 import theorem.ParametricResonance.AnglePump
 import theorem.ParametricResonance.PumpMetrics
 import theorem.ParametricResonance.DissipativeModulation

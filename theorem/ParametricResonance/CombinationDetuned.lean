@@ -19,7 +19,8 @@ result to the paper's network.
 * **The unstable mode.** For a simple unstable root of the slow flow with eigenvector `(α, β)`, the
   normalized unstable Floquet eigenvector is within `C√ε` of the line of `α r_l + β r̄_m`.
 * **The paper.** For the network oscillator this gives the paper's Theorem 1 at Floquet level
-  (the direction `|a| < a_lm` ⇒ unstable) and its Appendix C.
+  (the direction `|a| < a_lm` ⇒ unstable) and its Appendix C. The converse direction is
+  `KreinGroups.paper_thm1_stable`.
 
 Model boundary.
 * **System.** `ẋ = (A₀ + ε(A₀' + Re{A₁ e^{j(ω + εa)t}}) + ε²R_ε(t))x` (`BlockAveraging.physJ`):
@@ -39,21 +40,16 @@ Model boundary.
   multi-cluster version of `CombinationAveraging.modal_stable`: the `2n` critical multipliers,
   all on the unit circle at `ε = 0`, grouped by their resonances, each group with its own
   first-order average `S̄_k`, all `S̄_k` Hurwitz giving `|μ| < 1`. It is not formalized.
-* **Undamped paper network outside the tongue: not decided.** For `|a| > a_lm` the undamped slow
-  flow has the roots `±(j/2)√(a² − a_lm²)` on the imaginary axis (`prop:tongue` (b)), and at
-  `|a| = a_lm` the double root `0`; first-order averaging decides nothing about the multipliers.
-  The pair `r_l`, `r̄_m` of the sum resonance has opposite Krein signs
-  (`KreinStrongStability.kreinQ_neutral`), so the definite-subspace argument that settles the
-  undamped difference resonance (`KreinStrongStability.krein_strong_stable`) does not apply. The
-  remaining step for `|a| > a_lm` (two modes, no further block): (a) the multipliers of the
-  `J`-preserving monodromy (`KreinStrongStability.monodromy_preserves`) are symmetric under
-  `μ ↦ 1/μ̄`; (b) the two multipliers near `c` are the eigenvalues of the `2 × 2` block
-  `P_b + Q_b Y` on the Riccati graph (`CombinationAveraging.mulVec_graph`), equal to
-  `c(1 + εTλ_i) + O(ε²)` with the distinct imaginary slow-flow roots `λ_{1,2}`; (c) a multiplier
-  `μ₁` off the unit circle would give a third multiplier `1/μ̄₁ = c(1 + εTλ₁) + O(ε²)` near `c`,
-  a contradiction, and two simple multipliers give bounded powers. With further modes the step
-  stated in `KreinStrongStability` (`Model boundary.`) is needed as well. At `|a| = a_lm` nothing
-  is claimed.
+* **Undamped paper network outside the tongue: proved in `KreinGroups`.** For `|a| > a_lm` the
+  undamped slow flow has the distinct roots `±(j/2)√(a² − a_lm²)` on the imaginary axis
+  (`prop:tongue` (b)), and the pair `r_l`, `r̄_m` has opposite Krein signs
+  (`KreinStrongStability.kreinQ_neutral`). `KreinGroups.paper_thm1_stable` proves that every
+  multiplier lies on the unit circle and the powers are bounded for all small `ε`, with any
+  number of further undamped modes and a non-resonance on the sums `Ω_k + Ω_k'`. The proof
+  takes one invariant Riccati graph per multiplier group. On the sum pair's graph the `2 × 2`
+  monodromy block preserves a nondegenerate form and has `|tr| < 2`
+  (`KreinGroups.norm_trace_lt_two`), so its two eigenvalues are distinct and unimodular. At
+  `|a| = a_lm` (double root `0`) nothing is claimed.
 * **The unstable mode** is stated for the monodromy eigenvector `v`, the initial value of the
   Floquet solution `y(t) = Φ_ε(t, 0) v`. The time profile of §9,
   `y(t) ≈ Re{α r_l e^{j(Ω_l + Δ/2)t} + β r̄_m e^{−j(Ω_m + Δ/2)t}} e^{Re μ₊ t}`, needs in addition
@@ -100,10 +96,12 @@ Results.
   `ForcedOrbit.exists_compl_basis` handles any real critical block.
 
 Corrections.
-* (i) `cor:thm1`, "不稳定当且仅当 `|a| < a_lm`": at Floquet level only the direction
-  `|a| < a_lm` ⇒ unstable holds by averaging (`paper_thm1_unstable`). The converse is a statement
-  about the slow flow (`NetworkOscillator.sum_tongue`): for `|a| ≥ a_lm` the undamped slow flow is
-  not Hurwitz but neutral, and Floquet stability needs strong stability (see `Model boundary.`).
+* (i) `cor:thm1`, "不稳定当且仅当 `|a| < a_lm`": at Floquet level the direction `|a| < a_lm` ⇒
+  unstable holds by averaging (`paper_thm1_unstable`). For `|a| ≥ a_lm` the undamped slow flow is
+  not Hurwitz but neutral (`NetworkOscillator.sum_tongue`), so the converse needs strong
+  stability. It holds for `|a| > a_lm` under a non-resonance on the sums `Ω_k + Ω_k'`
+  (`KreinGroups.paper_thm1_stable`; `KreinGroups`, `Corrections.` (i), on why that hypothesis is
+  needed). Nothing is claimed at `|a| = a_lm`.
 * (ii) Hypotheses that the paper's Theorem 1 does not list: `Ω_l²`, `Ω_m²` geometrically simple
   eigenvalues of `L` (the source notes this, `cor:thm1`; `prop:cluster` removes it only for the
   slow flow), and no other frequency resonant with the cluster: `e^{μT} ≠ e^{jΩ_lT}`,

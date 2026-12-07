@@ -29,19 +29,18 @@ Model boundary.
   columns with equal positive Krein signs. The conclusion holds for `ε ∈ (0, ε₀)` with `ε₀`
   depending on the data (`F` contains the detuning and the modulation amplitude); no hypothesis on
   the slow flow is used.
-* **Not proved: more modes.** For the paper's `n`-node network (`2n` states) the other critical
-  modes `±jΩ_k`, `k ≠ l, m`, form further blocks of the modal frame. The remaining step is a block
-  decomposition of `Q Φ_ε(T) P` into one invariant graph per multiplier group (`{c}`, `{c̄}`,
-  `{e^{±jΩ_kT}}`), each `O(ε)` from its unperturbed eigenspace, which needs the groups pairwise
-  distinct (`e^{jΩ_kT} ∉ {c, c̄}`, `e^{jΩ_kT} ≠ e^{±jΩ_{k'}T}`).
-  `CombinationAveraging.exists_riccati` gives a graph for a two-block split only, and
-  `strong_stable_of_graphs` combines two complementary graphs. With one graph per group, the
-  argument of `strong_stable_of_graphs` applies group by group, since a simple mode has a definite
-  one-dimensional Krein form (`s_k ≠ 0`).
-* **Not proved: the converse.** Only "definite ⇒ stable" is proved. That an indefinite collision
-  (opposite Krein signs, the sum resonance `r_l`, `r̄_m`) can destabilize is decided by the slow
-  flow (`CombinationAveraging.krein_sum_unstable`); `kreinQ_neutral` shows that the form is
-  indefinite there, so the argument above does not apply.
+* **More modes** (the paper's `n`-node network): proved in `KreinGroups`.
+  `KreinGroups.krein_strong_stable_modes` builds one invariant Riccati graph per multiplier group
+  (`KreinGroups.exists_class_riccati`, the two-block split of
+  `CombinationAveraging.exists_riccati` after reindexing a group and its complement). It needs
+  every group Krein-definite. `KreinGroups.floquet_classes_stable` also admits indefinite pairs
+  whose slow flow has two distinct imaginary roots. Groups of three or more modes with an
+  indefinite form remain open (`KreinGroups`, `Model boundary.`).
+* **The converse.** That an indefinite collision (opposite Krein signs, the sum resonance `r_l`,
+  `r̄_m`) can be destabilized by a Hamiltonian modulation is not a separate theorem: it is
+  `CombinationAveraging.krein_sum_unstable` (tongue `|Δ| < √K⁺`, nonempty as soon as
+  `r_lᵀ P̄̂ r_m ≠ 0`); `kreinQ_neutral` shows that the form is indefinite there, so the argument
+  above does not apply.
 
 Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05):
 * §5 (`sec:krein`): the remark that the difference-resonance stability "也可由
@@ -58,6 +57,8 @@ Results.
   `A(t)`), `map_preserves`, `monodromy_preserves` (`Φᴴ (−jJ) Φ = −jJ`).
 * **Algebraic core.** `norm_eq_one_of_form` (a non-neutral eigenvector has `|μ| = 1`),
   `exists_coercive`, `pow_bounded_of_form` (bounded powers on a definite invariant subspace).
+* **Norm and form estimates** (shared with `KreinGroups`). `norm_star_dotProduct_le`,
+  `sq_norm_le_sum`, `re_star_mul`, `weighted_sq_bounds`.
 * **The Krein form on modes.** `krein_orthogonal` (`r'ᴴ J r = 0` if `λ + λ̄' ≠ 0`),
   `form_diag_of_eig` (`Pᴴ J P` diagonal for eigenvector columns), `kreinQ_add`,
   `kreinQ_pos_of_mem_span` (equal signs: definite on the pair), `kreinQ_neutral` (opposite signs:
@@ -77,8 +78,9 @@ None: "差频不会共振" holds at Floquet level also without damping. Precisio
   the sign of `K⁻`: the first-order slow flow has purely imaginary roots
   (`Krein.selection_same_sign`) and is not used.
 * (ii) The statement is for each fixed modulation and detuning and all small `ε`; `ε₀` depends on
-  them. Proved for two colliding modes without further modes; the step for more modes is stated
-  in `Model boundary.`.
+  them. Proved here for two colliding modes without further modes, and for any number of modes
+  in `KreinGroups.krein_strong_stable_modes` (the `n`-node network:
+  `KreinGroups.paper_strong_stable`).
 
 Family and connection conclusions.
 * None: real Hamiltonian linear periodic systems (foundation). The paper's network enters through
@@ -191,7 +193,7 @@ coercive there: `Re vᴴ G v ≥ c ‖v‖²` with `c > 0` (minimum on the compa
 
 omit [DecidableEq X] in
 /-- `|vᴴ w| ≤ n ‖v‖ ‖w‖` in the sup norm, `n = card X`. -/
-@[tmio T, powerlib_foundation] private theorem norm_star_dotProduct_le (v w : X → ℂ) :
+@[tmio T, powerlib_foundation] theorem norm_star_dotProduct_le (v w : X → ℂ) :
     ‖star v ⬝ᵥ w‖ ≤ Fintype.card X * (‖v‖ * ‖w‖) := by
   unfold dotProduct
   calc ‖∑ i, star v i * w i‖ ≤ ∑ i, ‖star v i * w i‖ := norm_sum_le _ _
@@ -585,7 +587,7 @@ the second, together they span `W ⊕ Z`, every eigenvalue of `M` has modulus `1
 
 omit [DecidableEq W] in
 /-- `‖w‖² ≤ Σ_i |w_i|²` in the sup norm. -/
-@[tmio T, powerlib_foundation] private theorem sq_norm_le_sum (w : W → ℂ) :
+@[tmio T, powerlib_foundation] theorem sq_norm_le_sum (w : W → ℂ) :
     ‖w‖ ^ 2 ≤ ∑ i, ‖w i‖ ^ 2 := by
   have hs : 0 ≤ ∑ i, ‖w i‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
   have h : ‖w‖ ≤ √(∑ i, ‖w i‖ ^ 2) := (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i =>
@@ -595,14 +597,14 @@ omit [DecidableEq W] in
     _ = _ := Real.sq_sqrt hs
 
 /-- `Re(x̄ (s x)) = s |x|²` for real `s`. -/
-@[tmio T, powerlib_foundation] private theorem re_star_mul (s : ℝ) (x : ℂ) :
+@[tmio T, powerlib_foundation] theorem re_star_mul (s : ℝ) (x : ℂ) :
     (star x * ((s : ℂ) * x)).re = s * ‖x‖ ^ 2 := by
   rw [Complex.star_def, mul_left_comm, Complex.conj_mul', ← Complex.ofReal_pow,
     ← Complex.ofReal_mul, Complex.ofReal_re]
 
 omit [DecidableEq W] in
 /-- Bounds for `Σ_i s_i |w_i|²` with `a ≤ s_i ≤ b`, `a ≥ 0`, in the sup norm. -/
-@[tmio T, powerlib_foundation] private theorem weighted_sq_bounds {s : W → ℝ} {a b : ℝ}
+@[tmio T, powerlib_foundation] theorem weighted_sq_bounds {s : W → ℝ} {a b : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (h : ∀ i, a ≤ s i ∧ s i ≤ b) (w : W → ℂ) :
     a * ‖w‖ ^ 2 ≤ ∑ i, s i * ‖w i‖ ^ 2 ∧
       ∑ i, s i * ‖w i‖ ^ 2 ≤ Fintype.card W * b * ‖w‖ ^ 2 := by

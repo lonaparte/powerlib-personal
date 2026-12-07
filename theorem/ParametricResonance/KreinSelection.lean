@@ -65,9 +65,11 @@ Corrections.
   make these rows the normalized left eigenvectors; (iii) "real with opposite signs" means
   `K⁺ K⁻ ≤ 0`: one of them may vanish (then its `arg` carries no information); (iv) "can / cannot
   destabilize" is the first-order statement of `CombinationTongue` (b); at Floquet level,
-  "cannot destabilize" (equal signs, undamped, two colliding modes) is
-  `KreinStrongStability.krein_strong_stable`, and "can" is `CombinationAveraging` and
-  `CombinationDetuned.paper_thm1_unstable`.
+  "cannot destabilize" (equal signs, undamped) is `KreinStrongStability.krein_strong_stable`
+  (two colliding modes) and `KreinGroups.krein_strong_stable_modes` (any number of modes), and
+  "can" is `CombinationAveraging.krein_sum_unstable` and `CombinationDetuned.paper_thm1_unstable`.
+  Outside the sum tongue the opposite-sign pair stays strongly stable
+  (`KreinGroups.paper_thm1_stable`).
 
 Family and connection conclusions.
 * No model family and no connection: linear algebra of Hamiltonian matrices (foundation). The

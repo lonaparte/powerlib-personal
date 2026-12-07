@@ -88,6 +88,9 @@ Results.
   * Definitions: `modalForm`, `slowAvg`.
   * `exp_modalForm`, `modal_expS`, `modal_average`: the cluster block of the modal average is
     `T S̄`.
+  * For any modal index type (used by `KreinGroups`): `exp_diagonal_apply`, `map_expS_conj`
+    (`Q e^{tA₀} P = e^{t Q A₀ P}`), `modal_integral_apply` (an entry of
+    `Q (∫₀ᵀ e^{−sA₀}F e^{sA₀}) P` in modal coordinates).
   * `modal_blocks`: `Q Φ_ε(T) P` has blocks `c(I + εT S̄) + O(ε²)`, `O(ε)`, `O(ε)` and
     `diag(c̄ I, e^{TA_s}) + O(ε)`.
 * **Floquet level, modal coordinates.**
@@ -100,7 +103,8 @@ Results.
   * `modal_unstable`: `Re λ > 0` gives a multiplier `|μ| > 1` with eigenvector `P w`, where
     `‖w_rest‖ ≤ C_v ε ‖w_cluster‖` and `‖(S̄ − λ)w_cluster‖ ≤ C_v √ε ‖w_cluster‖`.
 * **Single harmonic.**
-  * `integral_harm`, `map_modReal`, `avg_single`, `slowAvg_single_apply`.
+  * `integral_harm`, `map_modReal`, `avg_single`, `avg_entry_single` (one entry of the modal
+    average for a single harmonic, any modal index type), `slowAvg_single_apply`.
   * `slowAvg_single`: `S̄ = slowMatrix σ_l σ_m Δ 1 c₁ c₂ + jφ I`, with `c₁ = (Q A₁ P)₁₂` and
     `c₂ = (Q Ā₁ P)₂₁`.
   * `det_slowMatrix_add`: the eigenvalues are the roots of `charFun`
@@ -113,8 +117,8 @@ Results.
     its amplitudes `(α, β)` satisfy `‖(M − μ_s)(α, β)‖ ≤ C_v √ε ‖(α, β)‖`.
   * `floquetUnstable_of_eig`.
 * **Modal coefficients.** `mul_mul_apply_vec` (an entry of `Q M P`); `sum_coeff_eq`,
-  `diff_coeff_eq` (`(Q A₁ P)₁₂ (Q Ā₁ P)₂₁ = K⁺`, resp. `K⁻`, for cluster rows and columns from the
-  eigen-data).
+  `diff_coeff_eq` (`(Q A₁ P)_ab (Q Ā₁ P)_ba = K⁺`, resp. `K⁻`, for Krein rows and eigenvector
+  columns at any pair of modal indices `a`, `b`).
 * **End-to-end with N3** (cluster rows in Krein form, `A₁ = J P̂`, `P̂ᵀ = P̂`).
   * `krein_sum_unstable`: with no damping (H3), inside the tongue `|Δ| < √K⁺`,
     `K⁺ = |r_lᵀ P̄̂ r_m|²/(s_l s_m)`, the sum resonance is Floquet unstable for small `ε`
@@ -139,8 +143,9 @@ small `ε > 0`. Precisions added:
   then decides nothing about the Floquet multipliers. At Floquet level, "the difference resonance
   cannot destabilize" is proved with any positive first-order damping (`krein_diff_stable`). The
   strong stability of the undamped Hamiltonian case (Krein–Gel'fand–Lidskii) is
-  `KreinStrongStability.krein_strong_stable` (two colliding modes, no other modes); its
-  `Model boundary.` states the step that remains for more modes.
+  `KreinStrongStability.krein_strong_stable` (two colliding modes, no other modes) and
+  `KreinGroups.krein_strong_stable_modes` (any number of modes; the `n`-node network:
+  `KreinGroups.paper_strong_stable`).
 * (ii) "和频 `K⁺ > 0` 可失稳" needs no separate Krein-sign hypothesis: the tongue `|Δ| < √K⁺` is
   nonempty only if `K⁺ > 0` (`krein_sum_unstable`).
 * (iii) §9: proved that the unstable Floquet eigenvector lies in `span{r_l, r̄_m} + O(ε)`, with
@@ -746,14 +751,15 @@ def modalForm (α : Fin 2 → ℝ) (As : Matrix Y Y ℝ) :
   fromBlocks (diagonal fun i => (α i : ℂ) * I) 0 0
     (fromBlocks (diagonal fun i => -((α i : ℂ) * I)) 0 0 (As.map (algebraMap ℝ ℂ)))
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem exp_diagonal_apply (d : Fin 2 → ℂ) :
+/-- `exp(diag d) = diag(e^{d_i})` for any finite index type (`Matrix.exp_diagonal`, entrywise). -/
+@[tmio T, powerlib_foundation] theorem exp_diagonal_apply {κ : Type*} [Fintype κ]
+    [DecidableEq κ] (d : κ → ℂ) :
     NormedSpace.exp (diagonal d) = diagonal fun i => Complex.exp (d i) := by
   rw [Matrix.exp_diagonal]
   congr 1
   funext i
   rw [Complex.exp_eq_exp_ℂ]
-  exact NormedSpace.map_exp (Pi.evalRingHom (fun _ : Fin 2 => ℂ) i) (continuous_apply i) d
+  exact NormedSpace.map_exp (Pi.evalRingHom (fun _ : κ => ℂ) i) (continuous_apply i) d
 
 @[tmio T, powerlib_foundation] theorem exp_modalForm (α : Fin 2 → ℝ) (As : Matrix Y Y ℝ)
     (t : ℝ) :
@@ -768,6 +774,21 @@ omit [DecidableEq Y] in
   · funext i; congr 1; simp only [Pi.smul_apply, smul_eq_mul]; push_cast; ring
   · funext i; congr 1; simp only [Pi.smul_apply, smul_eq_mul]; push_cast; ring
 
+/-- Any coordinates `P`, `Q` with `P Q = I`, `Q P = I` conjugate the frame:
+`Q e^{tA₀} P = e^{t Q A₀ P}`. -/
+@[tmio T, powerlib_foundation] theorem map_expS_conj {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {P : Matrix X κ ℂ} {Q : Matrix κ X ℂ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
+    (A0 : Matrix X X ℝ) (t : ℝ) :
+    Q * (expS A0 t).map (algebraMap ℝ ℂ) * P =
+      NormedSpace.exp ((t : ℂ) • (Q * A0.map (algebraMap ℝ ℂ) * P)) := by
+  set B := Q * A0.map (algebraMap ℝ ℂ) * P with hB
+  have hA' : A0.map (algebraMap ℝ ℂ) = P * B * Q := by
+    rw [hB, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hPQ, Matrix.one_mul, Matrix.mul_assoc,
+      hPQ, Matrix.mul_one]
+  rw [expS, Periodic.map_exp_smul, hA', show (t : ℂ) • (P * B * Q) = P * ((t : ℂ) • B) * Q by
+    rw [Matrix.mul_smul, Matrix.smul_mul], BlockAveraging.exp_conj hPQ hQP, ← Matrix.mul_assoc,
+    ← Matrix.mul_assoc, hQP, Matrix.one_mul, Matrix.mul_assoc, hQP, Matrix.mul_one]
+
 /-- In modal coordinates (`Q A₀ P = modalForm α A_s`, `P Q = I`, `Q P = I`) the frame `e^{tA₀}` is
 `e^{t modalForm}`. -/
 @[tmio T, powerlib_foundation] theorem modal_expS {P : Matrix X (Fin 2 ⊕ (Fin 2 ⊕ Y)) ℂ}
@@ -775,13 +796,7 @@ omit [DecidableEq Y] in
     {A0 : Matrix X X ℝ} {α : Fin 2 → ℝ} {As : Matrix Y Y ℝ}
     (hA : Q * A0.map (algebraMap ℝ ℂ) * P = modalForm α As) (t : ℝ) :
     Q * (expS A0 t).map (algebraMap ℝ ℂ) * P = NormedSpace.exp ((t : ℂ) • modalForm α As) := by
-  have hA' : A0.map (algebraMap ℝ ℂ) = P * modalForm α As * Q := by
-    rw [← hA, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hPQ, Matrix.one_mul, Matrix.mul_assoc,
-      hPQ, Matrix.mul_one]
-  rw [expS, Periodic.map_exp_smul, hA', show (t : ℂ) • (P * modalForm α As * Q) =
-    P * ((t : ℂ) • modalForm α As) * Q by rw [Matrix.mul_smul, Matrix.smul_mul],
-    BlockAveraging.exp_conj hPQ hQP, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hQP, Matrix.one_mul,
-    Matrix.mul_assoc, hQP, Matrix.mul_one]
+  rw [map_expS_conj hPQ hQP, hA]
 
 /-- The averaged cluster block `S̄_ij = T⁻¹ ∫₀ᵀ e^{j(α_j − α_i)s} (Q F(s) P)_ij ds` of a modulation
 `F` in modal coordinates `P`, `Q`. -/
@@ -798,17 +813,16 @@ omit [DecidableEq X] [DecidableEq Y] in
       (Sum.inl j) = d i * N (Sum.inl i) (Sum.inl j) * d' j := by
   simp [Matrix.mul_apply, Fintype.sum_sum_type, diagonal_apply]
 
-/-- The cluster block of the modal average `Q (∫₀ᵀ e^{−sA₀} F e^{sA₀}) P` is `T S̄`. -/
-@[tmio T, powerlib_foundation] theorem modal_average {P : Matrix X (Fin 2 ⊕ (Fin 2 ⊕ Y)) ℂ}
-    {Q : Matrix (Fin 2 ⊕ (Fin 2 ⊕ Y)) X ℂ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
-    {A0 : Matrix X X ℝ} {α : Fin 2 → ℝ} {As : Matrix Y Y ℝ}
-    (hA : Q * A0.map (algebraMap ℝ ℂ) * P = modalForm α As) {F : ℝ → Matrix X X ℝ}
-    (hF : Continuous F) {T : ℝ} (hT : T ≠ 0) :
-    (Q * (∫ s in (0 : ℝ)..T, expS A0 (-s) * F s * expS A0 s).map (algebraMap ℝ ℂ) *
-      P).toBlocks₁₁ = (T : ℂ) • slowAvg Q P F α T := by
-  ext i j
+/-- An entry of the modal average is the integral of the entry:
+`(Q (∫₀ᵀ e^{−sA₀} F e^{sA₀}) P)_ab = ∫₀ᵀ ((Q e^{−sA₀} P)(Q F P)(Q e^{sA₀} P))_ab` (`P Q = I`). -/
+@[tmio T, powerlib_foundation] theorem modal_integral_apply {κ : Type*} [Fintype κ]
+    {P : Matrix X κ ℂ} {Q : Matrix κ X ℂ} (hPQ : P * Q = 1) (A0 : Matrix X X ℝ)
+    {F : ℝ → Matrix X X ℝ} (hF : Continuous F) (T : ℝ) (a b : κ) :
+    (Q * (∫ s in (0 : ℝ)..T, expS A0 (-s) * F s * expS A0 s).map (algebraMap ℝ ℂ) * P) a b =
+      ∫ s in (0 : ℝ)..T, ((Q * (expS A0 (-s)).map (algebraMap ℝ ℂ) * P) *
+        (Q * (F s).map (algebraMap ℝ ℂ) * P) * (Q * (expS A0 s).map (algebraMap ℝ ℂ) * P)) a b := by
   let L : Matrix X X ℝ →L[ℝ] ℂ := LinearMap.toContinuousLinearMap
-    { toFun := fun M => (Q * M.map (algebraMap ℝ ℂ) * P) (Sum.inl i) (Sum.inl j)
+    { toFun := fun M => (Q * M.map (algebraMap ℝ ℂ) * P) a b
       map_add' := fun M N => by simp [Matrix.map_add, Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun r M => by
         have : (r • M).map (algebraMap ℝ ℂ) = (r : ℂ) • M.map (algebraMap ℝ ℂ) := by
@@ -820,20 +834,32 @@ omit [DecidableEq X] [DecidableEq Y] in
     ((((BlockAveraging.continuous_expS A0).comp continuous_neg).mul hF).mul
       (BlockAveraging.continuous_expS A0))
   have h := L.intervalIntegral_comp_comm (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 T)
-  have hT' : (T : ℂ) ≠ 0 := by exact_mod_cast hT
-  simp only [toBlocks₁₁, of_apply, slowAvg, Matrix.smul_apply, smul_eq_mul, ← mul_assoc,
-    mul_inv_cancel₀ hT', one_mul]
   change L _ = _
   refine h.symm.trans (intervalIntegral.integral_congr fun s _ => ?_)
-  change (Q * (expS A0 (-s) * F s * expS A0 s).map (algebraMap ℝ ℂ) * P) (Sum.inl i)
-    (Sum.inl j) = _
+  change (Q * (expS A0 (-s) * F s * expS A0 s).map (algebraMap ℝ ℂ) * P) a b = _
   have e : Q * (expS A0 (-s) * F s * expS A0 s).map (algebraMap ℝ ℂ) * P =
       (Q * (expS A0 (-s)).map (algebraMap ℝ ℂ) * P) * (Q * (F s).map (algebraMap ℝ ℂ) * P) *
         (Q * (expS A0 s).map (algebraMap ℝ ℂ) * P) := by
     simp only [Matrix.map_mul, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc P Q, hPQ, Matrix.one_mul, ← Matrix.mul_assoc P Q, hPQ,
       Matrix.one_mul]
-  rw [e, modal_expS hPQ hQP hA, modal_expS hPQ hQP hA, exp_modalForm, exp_modalForm,
+  rw [e]
+
+/-- The cluster block of the modal average `Q (∫₀ᵀ e^{−sA₀} F e^{sA₀}) P` is `T S̄`. -/
+@[tmio T, powerlib_foundation] theorem modal_average {P : Matrix X (Fin 2 ⊕ (Fin 2 ⊕ Y)) ℂ}
+    {Q : Matrix (Fin 2 ⊕ (Fin 2 ⊕ Y)) X ℂ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
+    {A0 : Matrix X X ℝ} {α : Fin 2 → ℝ} {As : Matrix Y Y ℝ}
+    (hA : Q * A0.map (algebraMap ℝ ℂ) * P = modalForm α As) {F : ℝ → Matrix X X ℝ}
+    (hF : Continuous F) {T : ℝ} (hT : T ≠ 0) :
+    (Q * (∫ s in (0 : ℝ)..T, expS A0 (-s) * F s * expS A0 s).map (algebraMap ℝ ℂ) *
+      P).toBlocks₁₁ = (T : ℂ) • slowAvg Q P F α T := by
+  ext i j
+  have hT' : (T : ℂ) ≠ 0 := by exact_mod_cast hT
+  simp only [toBlocks₁₁, of_apply, slowAvg, Matrix.smul_apply, smul_eq_mul, ← mul_assoc,
+    mul_inv_cancel₀ hT', one_mul]
+  rw [modal_integral_apply hPQ A0 hF]
+  refine intervalIntegral.integral_congr fun s _ => ?_
+  rw [modal_expS hPQ hQP hA, modal_expS hPQ hQP hA, exp_modalForm, exp_modalForm,
     fromBlocks_diagonal_mul_apply]
   rw [mul_comm, ← mul_assoc, ← Complex.exp_add]
   congr 2
@@ -1215,19 +1241,18 @@ omit [Fintype X] [DecidableEq X] in
   rw [mul_add, mul_add, hs, hs, hs]
 
 omit [DecidableEq X] in
-/-- An entry of the single-harmonic average: with `α_j − α_i = nω`, the entry `(i, j)` of `S̄` is
-`(Q A₀' P)_ij` for `n = 0`, `(Q A₁ P)_ij/2` for `n = −1` and `(Q Ā₁ P)_ij/2` for `n = 1`. -/
-@[tmio T, powerlib_foundation] theorem slowAvg_single_apply {ι : Type*} [Fintype ι]
-    (Q : Matrix (Fin 2 ⊕ ι) X ℂ) (P : Matrix X (Fin 2 ⊕ ι) ℂ) (A0' : Matrix X X ℝ)
-    (A1 : Matrix X X ℂ) {α : Fin 2 → ℝ} {ω : ℝ} (hω : ω ≠ 0) (i j : Fin 2) (n : ℤ)
-    (hn : α j - α i = n * ω) :
-    slowAvg Q P (fun t => A0' + modReal A1 ω t) α (2 * Real.pi / ω) i j =
-      (if n = 0 then (Q * A0'.map (algebraMap ℝ ℂ) * P) (Sum.inl i) (Sum.inl j) else 0) +
-        (if n + 1 = 0 then (Q * A1 * P) (Sum.inl i) (Sum.inl j) / 2 else 0) +
-        (if n - 1 = 0 then (Q * A1.map (starRingEnd ℂ) * P) (Sum.inl i) (Sum.inl j) / 2
-          else 0) := by
+/-- One entry of the single-harmonic average: for a phase `d = nω`, the average over
+`T = 2π/ω` of `e^{jds}(Q (A₀' + Re{A₁ e^{jωs}}) P)_ab` is `(Q A₀' P)_ab` for `n = 0`,
+`(Q A₁ P)_ab/2` for `n = −1`, `(Q Ā₁ P)_ab/2` for `n = 1`, and `0` otherwise. -/
+@[tmio T, powerlib_foundation] theorem avg_entry_single {κ : Type*} (Q : Matrix κ X ℂ)
+    (P : Matrix X κ ℂ) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) {ω : ℝ} (hω : ω ≠ 0) (a b : κ)
+    {d : ℝ} (n : ℤ) (hn : d = n * ω) :
+    ((2 * Real.pi / ω : ℝ) : ℂ)⁻¹ * ∫ s in (0 : ℝ)..2 * Real.pi / ω,
+      Complex.exp ((d * s : ℝ) * I) * (Q * (A0' + modReal A1 ω s).map (algebraMap ℝ ℂ) * P) a b =
+      (if n = 0 then (Q * A0'.map (algebraMap ℝ ℂ) * P) a b else 0) +
+        (if n + 1 = 0 then (Q * A1 * P) a b / 2 else 0) +
+        (if n - 1 = 0 then (Q * A1.map (starRingEnd ℂ) * P) a b / 2 else 0) := by
   rw [← avg_single hω n]
-  simp only [slowAvg, of_apply]
   congr 1
   refine intervalIntegral.integral_congr fun s _ => ?_
   have hM : Q * (A0' + modReal A1 ω s).map (algebraMap ℝ ℂ) * P =
@@ -1237,6 +1262,21 @@ omit [DecidableEq X] in
     rw [Matrix.map_add _ (map_add _), map_modReal]
     simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
   simp only [hM, hn, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+
+omit [DecidableEq X] in
+/-- An entry of the single-harmonic average: with `α_j − α_i = nω`, the entry `(i, j)` of `S̄` is
+`(Q A₀' P)_ij` for `n = 0`, `(Q A₁ P)_ij/2` for `n = −1` and `(Q Ā₁ P)_ij/2` for `n = 1`
+(`avg_entry_single`). -/
+@[tmio T, powerlib_foundation] theorem slowAvg_single_apply {ι : Type*} [Fintype ι]
+    (Q : Matrix (Fin 2 ⊕ ι) X ℂ) (P : Matrix X (Fin 2 ⊕ ι) ℂ) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) {α : Fin 2 → ℝ} {ω : ℝ} (hω : ω ≠ 0) (i j : Fin 2) (n : ℤ)
+    (hn : α j - α i = n * ω) :
+    slowAvg Q P (fun t => A0' + modReal A1 ω t) α (2 * Real.pi / ω) i j =
+      (if n = 0 then (Q * A0'.map (algebraMap ℝ ℂ) * P) (Sum.inl i) (Sum.inl j) else 0) +
+        (if n + 1 = 0 then (Q * A1 * P) (Sum.inl i) (Sum.inl j) / 2 else 0) +
+        (if n - 1 = 0 then (Q * A1.map (starRingEnd ℂ) * P) (Sum.inl i) (Sum.inl j) / 2
+          else 0) :=
+  avg_entry_single Q P A0' A1 hω (Sum.inl i) (Sum.inl j) n hn
 
 /-- The eigenvalues of `slowMatrix σ_l σ_m Δ ε c₁ c₂ + jφ I` are the roots of
 `charFun σ_l σ_m Δ (ε²c₁c₂/4)` shifted by `jφ` (`Combination.slowMatrix_eigen_iff`). -/
@@ -1405,28 +1445,26 @@ omit [DecidableEq X] in
 
 omit [DecidableEq X] in
 /-- The sum-resonance product of the modal coefficients: with cluster columns `r_l`, `r̄_m` and
-rows `u_l`, `ū_m`, `(Q A₁ P)₁₂ (Q Ā₁ P)₂₁ = K⁺ = sumK A₁ u_l r_l u_m r_m`. -/
-@[tmio T, powerlib_foundation] theorem sum_coeff_eq {ι : Type*} {P : Matrix X (Fin 2 ⊕ ι) ℂ}
-    {Q : Matrix (Fin 2 ⊕ ι) X ℂ} (A1 : Matrix X X ℂ) {rl rm ul um : X → ℂ}
-    (hPl : (fun x => P x (Sum.inl 0)) = rl) (hPm : (fun x => P x (Sum.inl 1)) = star rm)
-    (hQl : Q (Sum.inl 0) = ul) (hQm : Q (Sum.inl 1) = star um) :
-    (Q * A1 * P) (Sum.inl 0) (Sum.inl 1) *
-      (Q * A1.map (starRingEnd ℂ) * P) (Sum.inl 1) (Sum.inl 0) =
-      sumK A1 ul rl um rm := by
+rows `u_l`, `ū_m` (at any indices `a`, `b`),
+`(Q A₁ P)_ab (Q Ā₁ P)_ba = K⁺ = sumK A₁ u_l r_l u_m r_m`. -/
+@[tmio T, powerlib_foundation] theorem sum_coeff_eq {ι : Type*} {P : Matrix X ι ℂ}
+    {Q : Matrix ι X ℂ} (A1 : Matrix X X ℂ) {a b : ι} {rl rm ul um : X → ℂ}
+    (hPl : (fun x => P x a) = rl) (hPm : (fun x => P x b) = star rm)
+    (hQl : Q a = ul) (hQm : Q b = star um) :
+    (Q * A1 * P) a b * (Q * A1.map (starRingEnd ℂ) * P) b a = sumK A1 ul rl um rm := by
   rw [mul_mul_apply_vec, mul_mul_apply_vec, hPl, hPm, hQl, hQm, Combination.sumK,
     Combination.conj_pump]
   rfl
 
 omit [DecidableEq X] in
 /-- The difference-resonance product of the modal coefficients: with cluster columns `r_l`,
-`r_m` and rows `u_l`, `u_m`, `(Q A₁ P)₁₂ (Q Ā₁ P)₂₁ = K⁻ = diffK A₁ u_l r_l u_m r_m`. -/
-@[tmio T, powerlib_foundation] theorem diff_coeff_eq {ι : Type*} {P : Matrix X (Fin 2 ⊕ ι) ℂ}
-    {Q : Matrix (Fin 2 ⊕ ι) X ℂ} (A1 : Matrix X X ℂ) {rl rm ul um : X → ℂ}
-    (hPl : (fun x => P x (Sum.inl 0)) = rl) (hPm : (fun x => P x (Sum.inl 1)) = rm)
-    (hQl : Q (Sum.inl 0) = ul) (hQm : Q (Sum.inl 1) = um) :
-    (Q * A1 * P) (Sum.inl 0) (Sum.inl 1) *
-      (Q * A1.map (starRingEnd ℂ) * P) (Sum.inl 1) (Sum.inl 0) =
-      diffK A1 ul rl um rm := by
+`r_m` and rows `u_l`, `u_m` (at any indices `a`, `b`),
+`(Q A₁ P)_ab (Q Ā₁ P)_ba = K⁻ = diffK A₁ u_l r_l u_m r_m`. -/
+@[tmio T, powerlib_foundation] theorem diff_coeff_eq {ι : Type*} {P : Matrix X ι ℂ}
+    {Q : Matrix ι X ℂ} (A1 : Matrix X X ℂ) {a b : ι} {rl rm ul um : X → ℂ}
+    (hPl : (fun x => P x a) = rl) (hPm : (fun x => P x b) = rm)
+    (hQl : Q a = ul) (hQm : Q b = um) :
+    (Q * A1 * P) a b * (Q * A1.map (starRingEnd ℂ) * P) b a = diffK A1 ul rl um rm := by
   rw [mul_mul_apply_vec, mul_mul_apply_vec, hPl, hPm, hQl, hQm]
   rfl
 
