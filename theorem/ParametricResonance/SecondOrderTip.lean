@@ -33,7 +33,9 @@ Model boundary.
 * Not claimed: the band `|c − σ₂| < C_bε` (where the third-order terms compete), two cluster roots
   closer than `sε` (a double root of the slow flow), and the numerical values of the source
   (`χ = 0.272` for dVOC D, `ε = 4.02°` against Floquet `4.06°`, the `χ` column of
-  `tab:principal`). The data come from a forced orbit through `SecondOrderOrbit` (`physJ_pump`).
+  `tab:principal`). The data come from a forced orbit through `SecondOrderOrbit` (`physJ_pump`,
+  `orbit_physJ_second`); these statements for the physical system `physJ` and for the forced
+  orbit of a smooth field are in `SecondOrderOrbitTip`.
 
 Source: "五类 GFM + GFL 系统的参数振荡" (GFM_five_types_general_form, 2026-12-05) §1.3
 (`χ = ε₁² Re s₂/σ`), §2 conclusion 4 (`ε = ε₁(√(1 + 4χ) − 1)/(2χ)`), §5 step 2.
@@ -49,7 +51,8 @@ Results.
 Corrections.
 * Five-types §1.3, conclusion 4 and §5 step 2: the coefficient of `χ` that sets the Floquet
   threshold is `c = σ₂ + Re κ₂` (`Data.tip_threshold`, `Data.tip_threshold_unif`), not `Re s₂`;
-  `SecondOrderAveraging` Corrections and `SecondOrderOrbit` give `N̂` for a forced orbit.
+  `SecondOrderAveraging` Corrections and `SecondOrderOrbit` give `N̂` for a forced orbit, and
+  `SecondOrderOrbitTip.orbit_tip_threshold` the threshold end to end for a forced orbit.
 
 Family and connection conclusions.
 * None: generic statements about a modulated linear system in modal coordinates; no model family.

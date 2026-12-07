@@ -86,7 +86,9 @@ Corrections.
   part, as its comment says) and omits `δ(m) = Σ_{λ_k ≠ λ_m} A'_mk A'_km/(λ_m − λ_k)` from the
   constant coupling `A' = L A₀' R` and the mean `N̄_mm` of the projected `ε²` Jacobian term
   (for a forced orbit `N̄ = L N̄₂ R`, `N₂ = D(∂ₓF)[(x₂, 0)] + ½D²(∂ₓF)[(y_p, d), (y_p, d)]` with the
-  second-order orbit `x₂`: `SecondOrderOrbit.orbitN2`, `SecondOrderOrbit.orbit_simple`). At the
+  second-order orbit `x₂`: `SecondOrderOrbit.orbitN2`; for a phasor drive in closed form,
+  `N̄₂ = D(∂ₓF)[(−A₀⁻¹h̄₂, 0)] + ¼ Re D²(∂ₓF)[(z, ŵ), (z̄, ŵ̄)]`: `SecondOrderOrbit.n2Mean`,
+  `SecondOrderOrbit.orbit_simple`). At the
   standard principal tip (`SecondOrderTip`: `tipCoeff_std`, conjugate-symmetric `S₂`)
   `Re κ₂ = Re N̂_mm + Re(ḡ N̂_{m m̄})/|g|`; the entry `N̂_{m m̄}` collects the harmonic `+1` of
   `N₂` (`λ_m − λ_m̄ = jω`, `mem_resSet`), which arises only from an odd harmonic of `N` or from a

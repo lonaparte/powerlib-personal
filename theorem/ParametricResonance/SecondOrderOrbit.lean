@@ -1,5 +1,5 @@
 import theorem.ParametricResonance.SecondOrderSimple
-import theorem.ParametricResonance.SmoothForcedOrbit
+import theorem.ParametricResonance.SmoothForcedOrbitVec
 
 /-! # From the forced orbit to the modal second-order coefficient
 
@@ -8,14 +8,19 @@ import theorem.ParametricResonance.SmoothForcedOrbit
 This module derives that system from a forced orbit. First, the constant real-to-complex modal
 change `L · R` (`L A₀c R = Λ`) takes the physical variational matrix `BlockAveraging.physJ`,
 `A₀c + ε(A₀' + Re{A₁e^{jωt}}) + ε²R_ε(t)` with `R_ε = N + εR₃`, to `pump` with `A' = L A₀' R`,
-`Ã = L A₁ R`, `B̃ = L Ā₁ R` and second-order harmonics `L n_b R` (`physJ_pump`), and its
-fundamental matrices to modal ones (`modal_hasDerivAt`); a simple mode of the physical system then
-has the multiplier `e^{T(λ_m + εA'_mm + ε²N̂_mm)} + O(ε³)` (`physJ_simple`). Second, for a smooth
-field the forced orbit is `εy_p + ε²x₂ + O(ε³)`, with `x₂` the periodic solution of a linear
-forced equation (`orbit_x2`, `orbit_second`), and its variational matrix is
+`Ã = L A₁ R`, `B̃ = L Ā₁ R` and second-order harmonics `L n_b R` (`physJ_pump`, `modalPump`), and
+its fundamental matrices to modal ones with the same multipliers (`modal_hasDerivAt`,
+`physJ_modal`); a simple mode of the physical system then has the multiplier
+`e^{T(λ_m + εA'_mm + ε²N̂_mm)} + O(ε³)` (`physJ_simple`). Second, for a smooth field the forced
+orbit is `εy_p + ε²x₂ + O(ε³)`, with `x₂` the periodic solution of a linear forced equation
+(`orbit_x2`, `orbit_second`), and its variational matrix is
 `A₀ + ε(D_x y_p + D_u) + ε²N₂ + O(ε³)` with `N₂` built from `x₂` and the second and third
-derivatives of the field (`orbit_jacobian_second`). Together: the true second-order coefficient of
-a simple mode of the angle pump's forced orbit (`orbit_simple`).
+derivatives of the field (`orbit_jacobian_second`). Third, for a phasor drive
+`d = Re{ŵ e^{jωt}}` the forcing `h₂`, the second-order orbit `x₂` and `N₂` are trigonometric
+polynomials with the harmonics `0`, `±1`, `±2` and explicit coefficients (`orbitH2_harm`,
+`orbit_x2_harm`, `orbitN2_harm`), so the variational matrix of the forced orbit is `physJ` with
+an explicit harmonic `ε²` term (`orbit_physJ_second`), and the second-order coefficient of a
+simple mode is in closed form (`orbit_simple`).
 
 Model boundary.
 * Physical system: `physJ` on a finite state space `X`; complex modal coordinates `L`, `R` with
@@ -24,27 +29,37 @@ Model boundary.
   sum real) and `‖R₃‖ ≤ C_R`, `R_ε` continuous, for `ε ∈ (0, ε₁]`. For `physJ_simple` the modal
   index type is `Unit ⊕ Z` and the mode `m = inl ()` is simple, `e^{Tλ_z} ≠ e^{Tλ_m}`.
 * Field: `F : ℝ^X × W → ℝ^X` with `F(q₀) = 0`, `C³` at `q₀` for the orbit (`orbit_second`) and
-  `C⁴` for the variational matrix (`orbit_jacobian_second`, `orbit_simple`); drive `w₀ + εd(t)`
-  with `d` continuous and `T`-periodic, state perturbation `εA₀'`; `M⁻¹` inverts `I − e^{TA₀}`
+  `C⁴` for the variational matrix (`orbit_jacobian_second`); drive `w₀ + εd(t)` with `d`
+  continuous and `T`-periodic, state perturbation `εA₀'`; `M⁻¹` inverts `I − e^{TA₀}`
   (`A₀ = ∂ₓF(q₀)` has no Floquet multiplier `1`). `y_p` is the periodic first-order response,
-  `y_p' = A₀y_p + ∂_wF(q₀)d`; for a drive harmonic to first order, `y_p = Re{z e^{jωt}}`
-  (`ForcedOrbit.smooth_link_vec`), the setting of `AnglePump`.
+  `y_p' = A₀y_p + ∂_wF(q₀)d`. The harmonic decomposition and the end-to-end statements
+  (`orbit_physJ_second`, `orbit_simple`) take `W = ℝ^U` and the phasor drive
+  `d = Re{ŵ e^{jωt}}` (`harm_drive`), so `y_p = Re{z e^{jωt}}` with `(jωI − A₀) z = ∂_wF ŵ`
+  (`smooth_link_vec`), the setting of `AnglePump`.
 * The second-order term: `x₂ = green A₀ M⁻¹ T h₂` with
   `h₂ = ½D²F(q₀)[(y_p, d), (y_p, d)] + A₀'y_p` (`orbitH2`). It is `T`-periodic, solves
   `x₂' = A₀x₂ + h₂` and `A₀∫₀ᵀx₂ = −∫₀ᵀh₂` (`orbit_x2`), and it is the second-order Taylor
   coefficient of the orbit: `‖y − εy_p − ε²x₂‖ ≤ Cε³` uniformly in `t` (`orbit_second`). The
   coefficient `N₂ = D(∂ₓF)(q₀)[(x₂, 0)] + ½D²(∂ₓF)(q₀)[(y_p, d), (y_p, d)]` (`orbitN2`) is the
   `ε²` term of the variational matrix, so `R_ε = N₂ + O(ε)` (`orbit_jacobian_second`).
+* Harmonic decomposition for the phasor drive: `(y_p, d) = cos(ωt) a − sin(ωt) b` with
+  `a + jb = (z, ŵ)` (`pairRe`, `pairIm`, `harm_pair`), and a bilinear term splits into a mean and
+  a second harmonic (`bilin_cos_sin`). So `h₂ = h̄₂ + Re{A₀'z e^{jωt}} + Re{ĥ₂ e^{2jωt}}` with
+  `h̄₂ = ¼(D²F[a, a] + D²F[b, b]) = ¼ Re D²F[(z, ŵ), (z̄, ŵ̄)]` (`h2Mean`) and
+  `ĥ₂ = ¼D²F[(z, ŵ), (z, ŵ)]` (`h2Second`, `orbitH2_harm`); `x₂ = x̄₂ + Re{x₂,₁e^{jωt}} +
+  Re{x₂,₂e^{2jωt}}` with `x̄₂ = −A₀⁻¹h̄₂`, `x₂,₁ = (jωI − A₀)⁻¹A₀'z`, `x₂,₂ = (2jωI − A₀)⁻¹ĥ₂`
+  (`x2Mean`, `x2First`, `x2Second`, `orbit_x2_harm`); the resolvents at `jkω` exist for every
+  integer `k` because `I − e^{TA₀}` is invertible (`isUnit_det_resolvent_int`,
+  `isUnit_det_of_exp`). Then `N₂ = N̄₂ + Re{D_x(∂ₓF)x₂,₁ e^{jωt}} + Re{N₂,₂e^{2jωt}}` with
+  `N̄₂ = D(∂ₓF)[(x̄₂, 0)] + ¼ Re D²(∂ₓF)[(z, ŵ), (z̄, ŵ̄)]` (`n2Mean`) and
+  `N₂,₂ = D_x(∂ₓF)x₂,₂ + ¼D²(∂ₓF)[(z, ŵ), (z, ŵ)]` (`n2Second`, `orbitN2_harm`); as a harmonic
+  sum with the numbers `0, 1, −1, 2, −2` (`twoHarmFreq`) and the coefficients `n2Coef`
+  (`orbitN2_trig`, `map_twoHarm`).
 * The second-order coefficient of a simple mode is `N̂_mm = s₂(m) + δ(m) + (L N̄ R)_mm`
-  (`pump_Nhat_diag`), with `N̄ = Σ_{f_b = 0} n_b` the `f = 0` part of the harmonic sum of the
-  `ε²` term. For the forced orbit that term is `N₂`, and `N̄ = N̄₂ = D(∂ₓF)[(x̄₂, 0)] +
-  ½ mean D²(∂ₓF)[(y_p, d), (y_p, d)]`, `x̄₂` the mean of `x₂` (`A₀x̄₂ = −h̄₂`). `orbit_simple` takes
-  the harmonic-sum form of `N₂` as a hypothesis: for a single-harmonic drive `N₂` has the
-  harmonics `0`, `±1` (from `A₀'y_p`) and `±2`, but its coefficients are not derived here.
-* Not formalized: that harmonic decomposition of `N₂` (with the resolvents at `0`, `±jω`, `±2jω`);
-  the two-mode cluster and tongue-tip statements of `SecondOrderTip` restated for the physical
-  system (they apply to the modal data of `physJ_pump` and `modal_hasDerivAt` in the same way as
-  `physJ_simple`).
+  (`pump_Nhat_diag`), with `N̄ = Σ_{f_b = 0} n_b` the mean of the `ε²` term. For the forced orbit
+  `N̄ = N̄₂` in closed form (`orbit_simple`): it needs only the resolvent at `0` (`A₀⁻¹`); the
+  resolvents at `±jω`, `±2jω` enter only the harmonics `±1`, `±2` of `N₂`, which reach the
+  off-diagonal entries of `N̂` used at a tongue tip (`SecondOrderOrbitTip`).
 
 Source: "五类 GFM + GFL 系统的参数振荡" (GFM_five_types_general_form, 2026-12-05) §1.3
 (`χ = ε₁² Re s₂/σ`, "`A₁` 部分"); technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07)
@@ -52,21 +67,33 @@ Source: "五类 GFM + GFL 系统的参数振荡" (GFM_five_types_general_form, 2
 `A₁ = Σ (∂A/∂x_l) z_l + G û`); `gfm5_scripts/frame.py` `analyse_pair`.
 
 Results.
-* The physical system in modal coordinates: `trig_conj`, `physJ_pump`, `modal_hasDerivAt`;
-  `physJ_simple` (a simple mode of `physJ` at second order).
+* The physical system in modal coordinates: `trig_conj`, `physJ_pump`, `modal_hasDerivAt`,
+  `modalPump`, `physJ_modal`; `physJ_simple` (a simple mode of `physJ` at second order).
+* Harmonics up to the second: `twoHarmFreq`, `twoHarmCoef`, `map_twoHarm`, `sum_twoHarmFreq`.
 * Taylor expansion to second order: `cubic_remainder` (a `C³` map agrees with its quadratic Taylor
-  polynomial up to `K‖h‖³`), `exists_bound₂`, `norm_taylor2_rest_le`, `taylor2_split`.
+  polynomial up to `K‖h‖³`), `exists_bound₂`, `norm_taylor2_rest_le`, `taylor2_split`,
+  `bilin_cos_sin`.
 * The forced orbit to second order: `orbitH2`, `continuous_orbitH2`, `orbitH2_periodic`,
   `orbit_x2`, `smNV_sub_orbitH2`, `orbit_second`.
 * The variational matrix to second order: `orbitN2`, `smJV_sub_orbitN2`, `orbit_jacobian_second`.
-* End to end: `orbit_simple` (`N̂_mm = s₂(m) + δ(m) + (L N̄₂ R)_mm` for a simple mode of the forced
+* Resolvents at the harmonics: `isUnit_det_resolvent`, `isUnit_det_resolvent_int`,
+  `isUnit_det_of_exp`, `resolvent_mulVec`.
+* The harmonic decomposition for a phasor drive: `harm_eq`, `mulVec_harm`, `harm_ofv`,
+  `modReal_ofReal`, `harm_two_periodic`, `pairRe`, `pairIm`, `harm_pair`, `h2Mean`, `h2Second`,
+  `orbitH2_harm`, `x2Mean`, `x2First`, `x2Second`, `orbit_x2_harm`, `d2J`, `n2Mean`,
+  `n2Second`, `n2Coef`, `orbitN2_eq`, `d2J_cos_sin`, `orbitN2_harm`, `orbitN2_trig`.
+* End to end: `orbit_physJ_second` (the variational matrix of the forced orbit is `physJ` with
+  `R_ε = N₂ + εR₃`, `N₂` the harmonic sum `n2Coef`), `orbit_simple`
+  (`N̂_mm = s₂(m) + δ(m) + (L N̄₂ R)_mm` with `N̄₂ = n2Mean` for a simple mode of the forced
   orbit of a `C⁴` field).
 
 Corrections.
 * Five-types §1.3 and conclusion 4, `χ = ε₁² Re s₂/σ`: for the variational matrix of a forced
-  orbit the second-order diagonal coefficient is `s₂(m) + δ(m) + (L N̄₂ R)_mm`, where `N̄₂` is the
-  mean of `N₂ = D(∂ₓF)[(x₂, 0)] + ½D²(∂ₓF)[(y_p, d), (y_p, d)]`: it needs the second-order orbit
-  `x₂` and the third derivatives of the field, which `frame.py`'s `s₂` (the `A₁` part) omits
+  orbit the second-order diagonal coefficient is `s₂(m) + δ(m) + (L N̄₂ R)_mm`, where
+  `N̄₂ = D(∂ₓF)[(x̄₂, 0)] + ¼ Re D²(∂ₓF)[(z, ŵ), (z̄, ŵ̄)]`, `x̄₂ = −A₀⁻¹h̄₂`,
+  `h̄₂ = ¼ Re D²F[(z, ŵ), (z̄, ŵ̄)]` (`n2Mean`; the factor is `¼`: `½` from the Taylor term
+  times `½` from the mean of `cos²` and `sin²`): it needs the mean of the second-order orbit and
+  the third derivatives of the field, which `frame.py`'s `s₂` (the `A₁` part) omits
   (`orbit_simple`; `SecondOrderAveraging` Corrections for the tip coefficient `c = σ₂ + Re κ₂`).
 
 Family and connection conclusions.
@@ -143,6 +170,61 @@ omit [DecidableEq ι] in
     rw [← Matrix.mul_assoc R L, hRL, Matrix.one_mul]
   exact h.congr_deriv e
 
+/-- The modal data `pump` of `L · physJ · R` (`physJ_pump`): `A' = L A₀' R`, `Ã = L A₁ R`,
+`B̃ = L Ā₁ R` and the second-order harmonics `L n_b R`. -/
+def modalPump (L : Matrix ι X ℂ) (R : Matrix X ι ℂ) (lam : ι → ℂ) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) (ω : ℝ) (K₂ : Finset β) (f₂ : β → ℤ) (n : β → Matrix X X ℂ) :
+    Data ι (Fin 3) β :=
+  pump lam (L * A0'.map (algebraMap ℝ ℂ) * R) (L * A1 * R) (L * A1.map (starRingEnd ℂ) * R) ω
+    K₂ f₂ (fun b => L * n b * R)
+
+/-- **The physical system in modal coordinates, at one `ε`.** If `L A₀c R = Λ`, `L R = I`,
+`R L = I` and the `ε²` remainder is `R_ε = N + εR₃` with `N` a harmonic sum and `R_ε`
+continuous, then `Y = L Φ R` (`Φ` the fundamental matrix of `physJ`) has `Y(0) = I`, solves the
+modal system `modalPump` with remainder `L R₃ R` (`physJ_pump`, `modal_hasDerivAt`), and the
+monodromy `Φ(T)` and `Y(T)` have the same eigenvalues. -/
+@[tmio T, powerlib_foundation] theorem physJ_modal (L : Matrix ι X ℂ) (R : Matrix X ι ℂ)
+    (hLR : L * R = 1) (hRL : R * L = 1) {A0c : Matrix X X ℝ} {lam : ι → ℂ}
+    (hΛ : L * A0c.map (algebraMap ℝ ℂ) * R = diagonal lam) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) (ω : ℝ) (K₂ : Finset β) (f₂ : β → ℤ) (n : β → Matrix X X ℂ)
+    {Rm : ℝ → ℝ → Matrix X X ℝ} {ε : ℝ} (hRc : Continuous (Rm ε)) {R₃ : ℝ → Matrix X X ℂ}
+    (hRm : ∀ t, (Rm ε t).map (algebraMap ℝ ℂ) = trig K₂ f₂ n ω t + (ε : ℂ) • R₃ t) (T : ℝ) :
+    ∃ Y : ℝ → Matrix ι ι ℂ, Y 0 = 1 ∧
+      (∀ t, HasDerivAt Y ((modalPump L R lam A0' A1 ω K₂ f₂ n).sys ε
+        (fun s => L * R₃ s * R) t * Y t) t) ∧
+      ∀ μ : ℂ, (∃ v : X → ℂ, v ≠ 0 ∧
+          (Periodic.monodromy (physJ A0c A0' A1 Rm ω ε) T 0).map (algebraMap ℝ ℂ) *ᵥ v =
+            μ • v) ↔
+        ∃ v : ι → ℂ, v ≠ 0 ∧ Y T *ᵥ v = μ • v := by
+  have hJc : Continuous (physJ A0c A0' A1 Rm ω ε) := by
+    show Continuous fun t => A0c + ε • (A0' + modReal A1 ω t) + ε ^ 2 • Rm ε t
+    exact (continuous_const.add ((continuous_const.add
+      (TwoToOne.continuous_modReal A1 ω)).const_smul ε)).add (hRc.const_smul (ε ^ 2))
+  set Y : ℝ → Matrix ι ι ℂ := fun s =>
+    L * (Periodic.transition (physJ A0c A0' A1 Rm ω ε) s 0).map (algebraMap ℝ ℂ) * R with hYd
+  refine ⟨Y, by simp [hYd, LinearSystems.stateTransitionMatrix_self, hLR], fun t => ?_,
+    fun μ => ?_⟩
+  · have h1 := modal_hasDerivAt L R hRL (Dynamics.stm_hasDerivAt hJc t 0)
+    rwa [physJ_pump L R hΛ A0' A1 Rm ω K₂ f₂ n R₃ (hRm t)] at h1
+  have hYT : Y T = L * (Periodic.monodromy (physJ A0c A0' A1 Rm ω ε) T 0).map
+      (algebraMap ℝ ℂ) * R := by
+    simp only [hYd, Periodic.monodromy, zero_add]
+  rw [hYT]
+  set Mo := (Periodic.monodromy (physJ A0c A0' A1 Rm ω ε) T 0).map (algebraMap ℝ ℂ)
+  constructor
+  · rintro ⟨w, hw, hμw⟩
+    refine ⟨L *ᵥ w, fun h0 => hw ?_, ?_⟩
+    · rw [← one_mulVec w, ← hRL, ← mulVec_mulVec, h0, mulVec_zero]
+    · rw [mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, hRL, Matrix.mul_one,
+        ← mulVec_mulVec, hμw, mulVec_smul]
+  · rintro ⟨v, hv, hμv⟩
+    refine ⟨R *ᵥ v, fun h0 => hv ?_, ?_⟩
+    · rw [← one_mulVec v, ← hLR, ← mulVec_mulVec, h0, mulVec_zero]
+    · calc Mo *ᵥ (R *ᵥ v) = R *ᵥ ((L * Mo * R) *ᵥ v) := by
+            rw [mulVec_mulVec, mulVec_mulVec, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hRL,
+              Matrix.one_mul]
+        _ = μ • (R *ᵥ v) := by rw [hμv, mulVec_smul]
+
 variable {Z : Type*} [Fintype Z] [DecidableEq Z]
 
 /-- **A simple mode of the physical system at second order.** Complex modal coordinates
@@ -186,52 +268,74 @@ the monodromy of `A₀c + ε(A₀' + Re{A₁ e^{jωt}}) + ε² R_ε(t)` has a mu
             detuneShift lam (L * A0'.map (algebraMap ℝ ℂ) * R) (Sum.inl ()) +
             ∑ b ∈ K₂, if f₂ b = 0 then (L * n b * R) (Sum.inl ()) (Sum.inl ()) else 0)))‖ ≤
           Kμ * ε ^ 3 := by
-  obtain ⟨Kμ, r, hr, h⟩ := (pump lam (L * A0'.map (algebraMap ℝ ℂ) * R) (L * A1 * R)
-    (L * A1.map (starRingEnd ℂ) * R) ω K₂ f₂ (fun b => L * n b * R)).simple_mode hω hnr
+  obtain ⟨Kμ, r, hr, h⟩ := (modalPump L R lam A0' A1 ω K₂ f₂ n).simple_mode hω hnr
     (‖L‖ * CR * ‖R‖)
-  rw [pump_Mhat_diag _ _ _ _ hω.ne', pump_Nhat_diag _ _ _ _ hω.ne'] at h
+  rw [modalPump, pump_Mhat_diag _ _ _ _ hω.ne', pump_Nhat_diag _ _ _ _ hω.ne'] at h
   refine ⟨Kμ, r, hr, fun Rm R₃ hRc hRm hR₃ => ?_⟩
   filter_upwards [h, Ioc_mem_nhdsGT hε₁] with ε hε ⟨hε0, hε1⟩
-  have hJc : Continuous (physJ A0c A0' A1 Rm ω ε) := by
-    show Continuous fun t => A0c + ε • (A0' + modReal A1 ω t) + ε ^ 2 • Rm ε t
-    exact (continuous_const.add ((continuous_const.add
-      (TwoToOne.continuous_modReal A1 ω)).const_smul ε)).add ((hRc ε hε0 hε1).const_smul (ε ^ 2))
-  set Y : ℝ → Matrix (Unit ⊕ Z) (Unit ⊕ Z) ℂ := fun s =>
-    L * (Periodic.transition (physJ A0c A0' A1 Rm ω ε) s 0).map (algebraMap ℝ ℂ) * R with hYd
-  have hY0 : Y 0 = 1 := by
-    simp [hYd, LinearSystems.stateTransitionMatrix_self, hLR]
-  have hY : ∀ t, HasDerivAt Y ((pump lam (L * A0'.map (algebraMap ℝ ℂ) * R) (L * A1 * R)
-      (L * A1.map (starRingEnd ℂ) * R) ω K₂ f₂ (fun b => L * n b * R)).sys ε
-        (fun s => L * R₃ ε s * R) t * Y t) t := fun t => by
-    have h1 := modal_hasDerivAt L R hRL (Dynamics.stm_hasDerivAt hJc t 0)
-    rwa [physJ_pump L R hΛ A0' A1 Rm ω K₂ f₂ n (R₃ ε) (hRm ε hε0 hε1 t)] at h1
+  obtain ⟨Y, hY0, hY, hiff⟩ := physJ_modal L R hLR hRL hΛ A0' A1 ω K₂ f₂ n (hRc ε hε0 hε1)
+    (hRm ε hε0 hε1) (2 * Real.pi / ω)
   have hRb : ∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖L * R₃ ε t * R‖ ≤ ‖L‖ * CR * ‖R‖ := fun t _ =>
     (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right
       ((Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_left (hR₃ ε hε0 hε1 t)
         (norm_nonneg _))) (norm_nonneg _))
   obtain ⟨h1, h2⟩ := hε _ hRb Y hY0 hY
-  have hYT : Y (2 * Real.pi / ω) = L * (Periodic.monodromy (physJ A0c A0' A1 Rm ω ε)
-      (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) * R := by
-    simp only [hYd, Periodic.monodromy, zero_add]
-  set Mo := (Periodic.monodromy (physJ A0c A0' A1 Rm ω ε) (2 * Real.pi / ω) 0).map
-    (algebraMap ℝ ℂ) with hMo
   refine ⟨?_, fun μ w hw hμw hμr => ?_⟩
   · obtain ⟨μ, v, hv, hμv, hμ⟩ := h1
-    refine ⟨μ, R *ᵥ v, fun h0 => hv ?_, ?_, hμ⟩
-    · rw [← one_mulVec v, ← hLR, ← mulVec_mulVec, h0, mulVec_zero]
-    · change Y (2 * Real.pi / ω) *ᵥ v = μ • v at hμv
-      rw [hYT] at hμv
-      calc Mo *ᵥ (R *ᵥ v) = R *ᵥ ((L * Mo * R) *ᵥ v) := by
-            rw [mulVec_mulVec, mulVec_mulVec, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hRL,
-              Matrix.one_mul]
-        _ = μ • (R *ᵥ v) := by rw [hμv, mulVec_smul]
-  · refine h2 μ (L *ᵥ w) (fun h0 => hw ?_) ?_ hμr
-    · rw [← one_mulVec w, ← hRL, ← mulVec_mulVec, h0, mulVec_zero]
-    · show Y (2 * Real.pi / ω) *ᵥ (L *ᵥ w) = μ • (L *ᵥ w)
-      rw [hYT, mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, hRL, Matrix.mul_one,
-        ← mulVec_mulVec, hμw, mulVec_smul]
+    obtain ⟨w, hw, hμw⟩ := (hiff μ).2 ⟨v, hv, hμv⟩
+    exact ⟨μ, w, hw, hμw, hμ⟩
+  · obtain ⟨v, hv, hμv⟩ := (hiff μ).1 ⟨w, hw, hμw⟩
+    exact h2 μ v hv hμv hμr
 
 end Physical
+
+/-! ### Real matrices with harmonics up to the second -/
+
+section TwoHarm
+
+variable {X : Type*}
+
+/-- The harmonic numbers `0, 1, −1, 2, −2` of a real matrix with harmonics up to the second. -/
+def twoHarmFreq : Fin 5 → ℤ := ![0, 1, -1, 2, -2]
+
+/-- The complex harmonic coefficients `(M₀, ½P₁, ½P̄₁, ½P₂, ½P̄₂)` of
+`M₀ + Re{P₁ e^{jωt}} + Re{P₂ e^{2jωt}}`. -/
+def twoHarmCoef (M₀ : Matrix X X ℝ) (P₁ P₂ : Matrix X X ℂ) : Fin 5 → Matrix X X ℂ :=
+  ![M₀.map (algebraMap ℝ ℂ), (1 / 2 : ℂ) • P₁, (1 / 2 : ℂ) • P₁.map (starRingEnd ℂ),
+    (1 / 2 : ℂ) • P₂, (1 / 2 : ℂ) • P₂.map (starRingEnd ℂ)]
+
+/-- `M₀ + Re{P₁ e^{jωt}} + Re{P₂ e^{2jωt}}` as the harmonic sum `trig` with the harmonic numbers
+`twoHarmFreq` and the coefficients `twoHarmCoef`. -/
+@[tmio T, powerlib_foundation] theorem map_twoHarm (M₀ : Matrix X X ℝ) (P₁ P₂ : Matrix X X ℂ)
+    (ω t : ℝ) : (M₀ + modReal P₁ ω t + modReal P₂ (2 * ω) t).map (algebraMap ℝ ℂ) =
+      trig Finset.univ twoHarmFreq (twoHarmCoef M₀ P₁ P₂) ω t := by
+  rw [Matrix.map_add _ (map_add _), Matrix.map_add _ (map_add _),
+    CombinationAveraging.map_modReal, CombinationAveraging.map_modReal,
+    CombinationAveraging.conj_exp_mul_I, CombinationAveraging.conj_exp_mul_I]
+  simp only [trig, Fin.sum_univ_five, twoHarmFreq, twoHarmCoef, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four,
+    Matrix.head_cons, Matrix.tail_cons]
+  have e0 : cexp (((((0 : ℤ) : ℝ) * ω * t : ℝ) : ℂ) * I) = 1 := by simp
+  have e1 : cexp (((((1 : ℤ) : ℝ) * ω * t : ℝ) : ℂ) * I) = cexp (((ω * t : ℝ) : ℂ) * I) := by
+    push_cast; ring_nf
+  have e2 : cexp (((((-1 : ℤ) : ℝ) * ω * t : ℝ) : ℂ) * I) =
+      cexp (-(((ω * t : ℝ) : ℂ) * I)) := by
+    push_cast; ring_nf
+  have e3 : cexp (((((2 : ℤ) : ℝ) * ω * t : ℝ) : ℂ) * I) =
+      cexp (((2 * ω * t : ℝ) : ℂ) * I) := by
+    push_cast; ring_nf
+  have e4 : cexp (((((-2 : ℤ) : ℝ) * ω * t : ℝ) : ℂ) * I) =
+      cexp (-(((2 * ω * t : ℝ) : ℂ) * I)) := by
+    push_cast; ring_nf
+  rw [e0, e1, e2, e3, e4]
+  module
+
+/-- Only the harmonic number `0` of `twoHarmFreq` is the mean. -/
+@[tmio T, powerlib_foundation] theorem sum_twoHarmFreq (g : Fin 5 → ℂ) :
+    (∑ b ∈ Finset.univ, if twoHarmFreq b = 0 then g b else 0) = g 0 := by
+  simp [Fin.sum_univ_five, twoHarmFreq]
+
+end TwoHarm
 
 end powerlib.ParametricResonance.SecondOrderAveraging
 
@@ -351,6 +455,17 @@ at most `K p_h³ + K_B (p_u p_e + p_e p_h)` when `‖u + e‖ ≤ p_h ≤ r`, `�
       fderiv ℝ G q0 e := by
   simp only [map_add, map_smul, _root_.add_apply, _root_.smul_apply]
   module
+
+/-- A bilinear map on `cos θ a − sin θ b`: the mean `½(B[a, a] + B[b, b])` and the second
+harmonic `cos 2θ · ½(B[a, a] − B[b, b]) − sin 2θ · ½(B[a, b] + B[b, a])`. -/
+@[tmio T, powerlib_foundation] theorem bilin_cos_sin (B : P →L[ℝ] P →L[ℝ] V) (a b : P) (θ : ℝ) :
+    B (Real.cos θ • a - Real.sin θ • b) (Real.cos θ • a - Real.sin θ • b) =
+      (1 / 2 : ℝ) • (B a a + B b b) + Real.cos (2 * θ) • ((1 / 2 : ℝ) • (B a a - B b b)) -
+        Real.sin (2 * θ) • ((1 / 2 : ℝ) • (B a b + B b a)) := by
+  have h := Real.sin_sq_add_cos_sq θ
+  simp only [map_sub, map_smul, _root_.sub_apply, _root_.smul_apply, Real.cos_two_mul,
+    Real.sin_two_mul]
+  linear_combination (norm := module) h • B b b
 
 end Cubic
 
@@ -701,6 +816,275 @@ orbit is `N₂ + O(ε)`. -/
 
 end Second
 
+/-! ### The resolvents at the harmonics of the drive -/
+
+section Resolvent
+
+open Complex
+
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+@[tmio T, powerlib_foundation] theorem isUnit_det_resolvent {A Minv : Matrix X X ℝ} {T : ℝ}
+    (hL : Minv * (1 - expS A T) = 1) {μ : ℂ} (hμ : cexp ((T : ℂ) * μ) = 1) :
+    IsUnit (Linear.characteristicMatrix A μ).det := by
+  rw [isUnit_iff_ne_zero, Linear.characteristicMatrix]
+  intro h
+  obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h
+  have hAv : A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hv
+    exact hv.symm
+  have hE : (expS A T).map (algebraMap ℝ ℂ) *ᵥ v = v := by
+    rw [BlockAveraging.expS, Periodic.map_exp_smul,
+      Periodic.exp_mulVec_of_eigen _ (by rw [smul_mulVec, hAv, smul_smul]), hμ, one_smul]
+  have h1 : (Minv.map (algebraMap ℝ ℂ) * (1 - expS A T).map (algebraMap ℝ ℂ)) *ᵥ v = v := by
+    rw [← Matrix.map_mul, hL, Matrix.map_one _ (map_zero _) (map_one _), one_mulVec]
+  rw [← mulVec_mulVec, Matrix.map_sub _ (map_sub _), Matrix.map_one _ (map_zero _) (map_one _),
+    sub_mulVec,
+    one_mulVec, hE, sub_self, mulVec_zero] at h1
+  exact hv0 h1.symm
+
+@[tmio T, powerlib_foundation] theorem isUnit_det_resolvent_int {A Minv : Matrix X X ℝ} {ω : ℝ}
+    (hω : ω ≠ 0)
+    (hL : Minv * (1 - expS A (2 * Real.pi / ω)) = 1) (k : ℤ) :
+    IsUnit (Linear.characteristicMatrix A (((k * ω : ℝ) : ℂ) * I)).det := by
+  refine isUnit_det_resolvent hL ?_
+  have e : (((2 * Real.pi / ω : ℝ) : ℂ) * (((k * ω : ℝ) : ℂ) * I)) = k * (2 * Real.pi * I) := by
+    have hω' : (ω : ℂ) ≠ 0 := by exact_mod_cast hω
+    push_cast; field_simp
+  rw [e, Complex.exp_int_mul_two_pi_mul_I]
+
+@[tmio T, powerlib_foundation] theorem isUnit_det_of_exp {A Minv : Matrix X X ℝ} {T : ℝ}
+    (hL : Minv * (1 - expS A T) = 1) : IsUnit A.det := by
+  have h := isUnit_det_resolvent hL (μ := 0) (by simp)
+  rw [Linear.characteristicMatrix, zero_smul, zero_sub, det_neg, isUnit_iff_ne_zero] at h
+  rw [isUnit_iff_ne_zero]
+  intro h0
+  apply h
+  have e : (A.map (algebraMap ℝ ℂ)).det = algebraMap ℝ ℂ A.det := by
+    rw [RingHom.map_det]; rfl
+  rw [e, h0, map_zero, mul_zero]
+
+end Resolvent
+
+/-! ### The harmonic decomposition of the second-order orbit and of `N₂`
+
+For the phasor drive `d = Re{ŵ e^{jωt}}` (`harm_drive`) the first-order response is
+`y_p = Re{z e^{jωt}}`, so `(y_p, d) = cos(ωt) a − sin(ωt) b` with `a + jb = (z, ŵ)`, and every
+quadratic term splits into a mean and a second harmonic (`bilin_cos_sin`). -/
+
+section Harmonic
+
+open Complex
+open TwoToOne (modReal)
+open SecondOrderAveraging (trig twoHarmFreq twoHarmCoef)
+
+variable {X U : Type*} [Fintype X] [DecidableEq X] [Fintype U]
+
+omit [Fintype X] [DecidableEq X] in
+@[tmio T, powerlib_foundation] theorem harm_eq (z : X → ℂ) (ω t : ℝ) :
+    harm z ω t = Real.cos (ω * t) • (fun i => (z i).re) - Real.sin (ω * t) • fun i => (z i).im := by
+  funext i; simp [harm]; ring
+
+omit [DecidableEq X] in
+@[tmio T, powerlib_foundation] theorem mulVec_harm (A : Matrix X X ℝ) (z : X → ℂ) (ω t : ℝ) :
+    A *ᵥ harm z ω t = harm (A.map (algebraMap ℝ ℂ) *ᵥ z) ω t := by
+  funext i
+  simp only [harm, mulVec, dotProduct, Complex.re_sum, Complex.im_sum, map_apply,
+    Complex.coe_algebraMap, Complex.re_ofReal_mul, Complex.im_ofReal_mul, Finset.sum_mul,
+    ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+omit [Fintype X] [DecidableEq X] in
+@[tmio T, powerlib_foundation] theorem harm_ofv (u v : X → ℝ) (ω t : ℝ) :
+    harm (ofv u + I • ofv v) ω t = Real.cos (ω * t) • u - Real.sin (ω * t) • v := by
+  funext i; simp [harm, ofv]; ring
+
+omit [Fintype X] [DecidableEq X] in
+@[tmio T, powerlib_foundation] theorem modReal_ofReal (M M' : Matrix X X ℝ) (ω t : ℝ) :
+    modReal (M.map (algebraMap ℝ ℂ) + I • M'.map (algebraMap ℝ ℂ)) ω t =
+      Real.cos (ω * t) • M - Real.sin (ω * t) • M' := by
+  ext i j; simp [modReal, NormalForm.pumpRe]; ring
+
+omit [Fintype X] [DecidableEq X] in
+@[tmio T, powerlib_foundation] theorem harm_two_periodic (z : X → ℂ) {ω : ℝ} (hω : ω ≠ 0) (t : ℝ) :
+    harm z (2 * ω) (t + 2 * Real.pi / ω) = harm z (2 * ω) t := by
+  have e : 2 * ω * (t + 2 * Real.pi / ω) = 2 * ω * t + (2 : ℕ) * (2 * Real.pi) := by
+    field_simp; push_cast; ring
+  funext i
+  simp only [harm, e, Real.cos_add_nat_mul_two_pi, Real.sin_add_nat_mul_two_pi]
+
+/-- The real part `(Re z, Re ŵ)` of a state–input phasor. -/
+def pairRe (z : X → ℂ) (w : U → ℂ) : (X → ℝ) × (U → ℝ) := (fun i => (z i).re, fun k => (w k).re)
+
+/-- The imaginary part `(Im z, Im ŵ)` of a state–input phasor. -/
+def pairIm (z : X → ℂ) (w : U → ℂ) : (X → ℝ) × (U → ℝ) := (fun i => (z i).im, fun k => (w k).im)
+
+omit [Fintype X] [DecidableEq X] [Fintype U] in
+@[tmio T, powerlib_foundation] theorem harm_pair (z : X → ℂ) (w : U → ℂ) (ω t : ℝ) :
+    ((harm z ω t, harm w ω t) : (X → ℝ) × (U → ℝ)) =
+      Real.cos (ω * t) • pairRe z w - Real.sin (ω * t) • pairIm z w := by
+  rw [harm_eq, harm_eq]; rfl
+
+/-- The mean `h̄₂ = ¼(D²F(q₀)[a, a] + D²F(q₀)[b, b])` of the second-order forcing along
+`(y_p, d) = Re{(z, ŵ) e^{jωt}}`, `a + jb = (z, ŵ)`: `¼ Re D²F[(z, ŵ), (z̄, ŵ̄)]`. -/
+def h2Mean (F : (X → ℝ) × (U → ℝ) → X → ℝ) (q0 : (X → ℝ) × (U → ℝ)) (z : X → ℂ)
+    (w : U → ℂ) : X → ℝ :=
+  (1 / 4 : ℝ) • (fderiv ℝ (fderiv ℝ F) q0 (pairRe z w) (pairRe z w) +
+    fderiv ℝ (fderiv ℝ F) q0 (pairIm z w) (pairIm z w))
+
+/-- The second-harmonic amplitude `¼ D²F(q₀)[(z, ŵ), (z, ŵ)]` of the second-order forcing. -/
+def h2Second (F : (X → ℝ) × (U → ℝ) → X → ℝ) (q0 : (X → ℝ) × (U → ℝ)) (z : X → ℂ)
+    (w : U → ℂ) : X → ℂ :=
+  ofv ((1 / 4 : ℝ) • (fderiv ℝ (fderiv ℝ F) q0 (pairRe z w) (pairRe z w) -
+    fderiv ℝ (fderiv ℝ F) q0 (pairIm z w) (pairIm z w))) +
+  I • ofv ((1 / 4 : ℝ) • (fderiv ℝ (fderiv ℝ F) q0 (pairRe z w) (pairIm z w) +
+    fderiv ℝ (fderiv ℝ F) q0 (pairIm z w) (pairRe z w)))
+
+omit [DecidableEq X] in
+@[tmio T, powerlib_foundation] theorem orbitH2_harm (F : (X → ℝ) × (U → ℝ) → X → ℝ)
+    (q0 : (X → ℝ) × (U → ℝ))
+    (A0' : Matrix X X ℝ) (z : X → ℂ) (w : U → ℂ) (ω t : ℝ) :
+    orbitH2 F q0 (harm w ω) A0' (harm z ω) t = h2Mean F q0 z w +
+      harm (A0'.map (algebraMap ℝ ℂ) *ᵥ z) ω t + harm (h2Second F q0 z w) (2 * ω) t := by
+  rw [orbitH2, harm_pair, bilin_cos_sin, mulVec_harm, h2Second, harm_ofv, h2Mean,
+    ← mul_assoc]
+  module
+
+/-- The mean `x̄₂ = −A₀⁻¹ h̄₂` of the second-order orbit. -/
+def x2Mean (F : (X → ℝ) × (U → ℝ) → X → ℝ) (q0 : (X → ℝ) × (U → ℝ)) (z : X → ℂ)
+    (w : U → ℂ) : X → ℝ :=
+  -((matX F q0)⁻¹ *ᵥ h2Mean F q0 z w)
+
+/-- The first harmonic `(jωI − A₀)⁻¹ A₀' z` of the second-order orbit. -/
+def x2First (F : (X → ℝ) × (U → ℝ) → X → ℝ) (q0 : (X → ℝ) × (U → ℝ)) (A0' : Matrix X X ℝ)
+    (z : X → ℂ) (ω : ℝ) : X → ℂ :=
+  (Linear.characteristicMatrix (matX F q0) ((ω : ℂ) * I))⁻¹ *ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ z)
+
+/-- The second harmonic `(2jωI − A₀)⁻¹ ĥ₂` of the second-order orbit. -/
+def x2Second (F : (X → ℝ) × (U → ℝ) → X → ℝ) (q0 : (X → ℝ) × (U → ℝ)) (z : X → ℂ)
+    (w : U → ℂ) (ω : ℝ) : X → ℂ :=
+  (Linear.characteristicMatrix (matX F q0) (((2 * ω : ℝ) : ℂ) * I))⁻¹ *ᵥ h2Second F q0 z w
+
+/-- A resolvent equation `(μ I − A) v = b` from an invertible `μ I − A`. -/
+@[tmio T, powerlib_foundation] theorem resolvent_mulVec {A : Matrix X X ℝ} {μ : ℂ}
+    (h : IsUnit (Linear.characteristicMatrix A μ).det) (b : X → ℂ) :
+    μ • ((Linear.characteristicMatrix A μ)⁻¹ *ᵥ b) -
+      A.map (algebraMap ℝ ℂ) *ᵥ ((Linear.characteristicMatrix A μ)⁻¹ *ᵥ b) = b := by
+  calc _ = Linear.characteristicMatrix A μ *ᵥ ((Linear.characteristicMatrix A μ)⁻¹ *ᵥ b) := by
+        rw [Linear.characteristicMatrix, sub_mulVec, smul_mulVec, one_mulVec]
+    _ = b := by rw [mulVec_mulVec, mul_nonsing_inv _ h, one_mulVec]
+
+/-- **The second-order orbit of a harmonic drive.** For `d = Re{ŵ e^{jωt}}`, `y_p = Re{z e^{jωt}}`
+and `I − e^{TA₀}` invertible (`T = 2π/ω`), the second-order term `x₂ = green A₀ M⁻¹ T h₂` of the
+forced orbit is `x̄₂ + Re{x₂,₁ e^{jωt}} + Re{x₂,₂ e^{2jωt}}` with `x̄₂ = −A₀⁻¹ h̄₂`,
+`x₂,₁ = (jωI − A₀)⁻¹ A₀' z` and `x₂,₂ = (2jωI − A₀)⁻¹ ĥ₂`; the three resolvents exist because
+`e^{TA₀}` has no eigenvalue `1` (`isUnit_det_resolvent_int`). -/
+@[tmio T, powerlib_foundation] theorem orbit_x2_harm (F : (X → ℝ) × (U → ℝ) → X → ℝ)
+    (q0 : (X → ℝ) × (U → ℝ)) {ω : ℝ}
+    (hω : ω ≠ 0) {Minv : Matrix X X ℝ}
+    (hL : Minv * (1 - expS (matX F q0) (2 * Real.pi / ω)) = 1)
+    (hR : (1 - expS (matX F q0) (2 * Real.pi / ω)) * Minv = 1) (A0' : Matrix X X ℝ)
+    (z : X → ℂ) (w : U → ℂ) (t : ℝ) :
+    green (matX F q0) Minv (2 * Real.pi / ω) (orbitH2 F q0 (harm w ω) A0' (harm z ω)) t =
+      x2Mean F q0 z w + harm (x2First F q0 A0' z ω) ω t +
+        harm (x2Second F q0 z w ω) (2 * ω) t := by
+  have u1 := isUnit_det_resolvent_int hω hL 1
+  rw [Int.cast_one, one_mul] at u1
+  have u2 := isUnit_det_resolvent_int hω hL 2
+  rw [Int.cast_ofNat] at u2
+  have h1 := resolvent_mulVec u1 (A0'.map (algebraMap ℝ ℂ) *ᵥ z)
+  have h2 := resolvent_mulVec u2 (h2Second F q0 z w)
+  have hA : matX F q0 *ᵥ x2Mean F q0 z w = -h2Mean F q0 z w := by
+    rw [x2Mean, mulVec_neg, mulVec_mulVec, mul_nonsing_inv _ (isUnit_det_of_exp hL),
+      one_mulVec]
+  refine (periodic_eq_green hL hR (continuous_orbitH2 F q0 (continuous_harm w ω) A0'
+    (continuous_harm z ω)) (orbitH2_periodic F q0 (harm_periodic w hω) A0'
+      (harm_periodic z hω)) (y := fun s => x2Mean F q0 z w + harm (x2First F q0 A0' z ω) ω s +
+        harm (x2Second F q0 z w ω) (2 * ω) s) (fun s => ?_) (fun s => ?_) t).symm
+  · have d1 := harm_hasDerivAt (A := matX F q0) h1 s
+    have d2 := harm_hasDerivAt (A := matX F q0) h2 s
+    have d := ((hasDerivAt_const s (x2Mean F q0 z w)).add d1).add d2
+    refine d.congr_deriv ?_
+    rw [orbitH2_harm, mulVec_add, mulVec_add, hA, x2First, x2Second]
+    abel
+  · simp only [harm_periodic _ hω, harm_two_periodic _ hω]
+
+/-- `D²(∂ₓF)(q₀)[u, v]` as a matrix. -/
+def d2J (F : (X → ℝ) × (U → ℝ) → X → ℝ) (q0 : (X → ℝ) × (U → ℝ))
+    (u v : (X → ℝ) × (U → ℝ)) : Matrix X X ℝ :=
+  LinearMap.toMatrix' ((fderiv ℝ (fderiv ℝ (jacX F)) q0 u v : (X → ℝ) →L[ℝ] (X → ℝ)) :
+    (X → ℝ) →ₗ[ℝ] (X → ℝ))
+
+/-- The mean `N̄₂ = D(∂ₓF)(q₀)[(x̄₂, 0)] + ¼ Re D²(∂ₓF)(q₀)[(z, ŵ), (z̄, ŵ̄)]` of the second-order
+coefficient of the variational matrix along the forced orbit. -/
+def n2Mean (F : (X → ℝ) × (U → ℝ) → X → ℝ) (q0 : (X → ℝ) × (U → ℝ)) (z : X → ℂ)
+    (w : U → ℂ) : Matrix X X ℝ :=
+  smDx F q0 (x2Mean F q0 z w) + (1 / 4 : ℝ) • (d2J F q0 (pairRe z w) (pairRe z w) +
+    d2J F q0 (pairIm z w) (pairIm z w))
+
+/-- The second-harmonic amplitude of `N₂`: `D_x(∂ₓF) x₂,₂ + ¼ D²(∂ₓF)[(z, ŵ), (z, ŵ)]`. -/
+def n2Second (F : (X → ℝ) × (U → ℝ) → X → ℝ) (q0 : (X → ℝ) × (U → ℝ)) (z : X → ℂ)
+    (w : U → ℂ) (ω : ℝ) : Matrix X X ℂ :=
+  DxC (smDx F q0) (x2Second F q0 z w ω) +
+    (((1 / 4 : ℝ) • (d2J F q0 (pairRe z w) (pairRe z w) -
+      d2J F q0 (pairIm z w) (pairIm z w))).map (algebraMap ℝ ℂ) +
+    I • ((1 / 4 : ℝ) • (d2J F q0 (pairRe z w) (pairIm z w) +
+      d2J F q0 (pairIm z w) (pairRe z w))).map (algebraMap ℝ ℂ))
+
+@[tmio T, powerlib_foundation] theorem orbitN2_eq (F : (X → ℝ) × (U → ℝ) → X → ℝ)
+    (q0 : (X → ℝ) × (U → ℝ))
+    (d : ℝ → U → ℝ) (yp x2 : ℝ → X → ℝ) (t : ℝ) :
+    orbitN2 F q0 d yp x2 t = smDx F q0 (x2 t) + (1 / 2 : ℝ) • d2J F q0 (yp t, d t) (yp t, d t) := by
+  simp only [orbitN2, d2J, ContinuousLinearMap.toLinearMap_add,
+    ContinuousLinearMap.toLinearMap_smul, map_add, map_smul]
+  rfl
+
+@[tmio T, powerlib_foundation] theorem d2J_cos_sin (F : (X → ℝ) × (U → ℝ) → X → ℝ)
+    (q0 : (X → ℝ) × (U → ℝ))
+    (a b : (X → ℝ) × (U → ℝ)) (θ : ℝ) :
+    d2J F q0 (Real.cos θ • a - Real.sin θ • b) (Real.cos θ • a - Real.sin θ • b) =
+      (1 / 2 : ℝ) • (d2J F q0 a a + d2J F q0 b b) +
+        Real.cos (2 * θ) • ((1 / 2 : ℝ) • (d2J F q0 a a - d2J F q0 b b)) -
+        Real.sin (2 * θ) • ((1 / 2 : ℝ) • (d2J F q0 a b + d2J F q0 b a)) := by
+  rw [d2J, bilin_cos_sin]
+  simp only [d2J, ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_sub,
+    ContinuousLinearMap.toLinearMap_smul, map_add, map_sub, map_smul]
+
+/-- **The harmonic decomposition of `N₂`.** For the harmonic drive `d = Re{ŵ e^{jωt}}`,
+`y_p = Re{z e^{jωt}}` and `x₂` of `orbit_x2_harm`, the second-order coefficient of the
+variational matrix is `N̄₂ + Re{D_x(∂ₓF) x₂,₁ e^{jωt}} + Re{N₂,₂ e^{2jωt}}` (`n2Mean`,
+`n2Second`). -/
+@[tmio T, powerlib_foundation] theorem orbitN2_harm (F : (X → ℝ) × (U → ℝ) → X → ℝ)
+    (q0 : (X → ℝ) × (U → ℝ)) {ω : ℝ}
+    (hω : ω ≠ 0) {Minv : Matrix X X ℝ}
+    (hL : Minv * (1 - expS (matX F q0) (2 * Real.pi / ω)) = 1)
+    (hR : (1 - expS (matX F q0) (2 * Real.pi / ω)) * Minv = 1) (A0' : Matrix X X ℝ)
+    (z : X → ℂ) (w : U → ℂ) (t : ℝ) :
+    orbitN2 F q0 (harm w ω) (harm z ω) (green (matX F q0) Minv (2 * Real.pi / ω)
+      (orbitH2 F q0 (harm w ω) A0' (harm z ω))) t =
+      n2Mean F q0 z w + modReal (DxC (smDx F q0) (x2First F q0 A0' z ω)) ω t +
+        modReal (n2Second F q0 z w ω) (2 * ω) t := by
+  rw [orbitN2_eq, orbit_x2_harm F q0 hω hL hR A0' z w t, map_add, map_add, Dx_harm, Dx_harm,
+    harm_pair, d2J_cos_sin, n2Second, modReal_add, modReal_ofReal, n2Mean, ← mul_assoc]
+  module
+
+def n2Coef (F : (X → ℝ) × (U → ℝ) → X → ℝ) (q0 : (X → ℝ) × (U → ℝ)) (A0' : Matrix X X ℝ)
+    (z : X → ℂ) (w : U → ℂ) (ω : ℝ) : Fin 5 → Matrix X X ℂ :=
+  twoHarmCoef (n2Mean F q0 z w) (DxC (smDx F q0) (x2First F q0 A0' z ω)) (n2Second F q0 z w ω)
+
+@[tmio T, powerlib_foundation] theorem orbitN2_trig (F : (X → ℝ) × (U → ℝ) → X → ℝ)
+    (q0 : (X → ℝ) × (U → ℝ)) {ω : ℝ}
+    (hω : ω ≠ 0) {Minv : Matrix X X ℝ}
+    (hL : Minv * (1 - expS (matX F q0) (2 * Real.pi / ω)) = 1)
+    (hR : (1 - expS (matX F q0) (2 * Real.pi / ω)) * Minv = 1) (A0' : Matrix X X ℝ)
+    (z : X → ℂ) (w : U → ℂ) (t : ℝ) :
+    (orbitN2 F q0 (harm w ω) (harm z ω) (green (matX F q0) Minv (2 * Real.pi / ω)
+      (orbitH2 F q0 (harm w ω) A0' (harm z ω))) t).map (algebraMap ℝ ℂ) =
+      trig Finset.univ twoHarmFreq (n2Coef F q0 A0' z w ω) ω t := by
+  rw [orbitN2_harm F q0 hω hL hR A0' z w t, SecondOrderAveraging.map_twoHarm]; rfl
+
+end Harmonic
+
 end powerlib.ParametricResonance.ForcedOrbit
 
 namespace powerlib.ParametricResonance.SecondOrderAveraging
@@ -709,72 +1093,43 @@ open Matrix Complex Filter Topology Set
 open scoped Matrix.Norms.Operator
 open BlockAveraging (physJ expS)
 open TwoToOne (modReal)
-open ForcedOrbit (matX smDx smMwV smBV smJV smDuV harm DxC green orbitH2 orbitN2)
+open ForcedOrbit (matX smDx smBV smJV smDuV harm DxC green orbitH2 orbitN2 fderivWC smA1V
+  n2Coef n2Mean)
 
 section Orbit
 
-variable {X W Z β : Type*} [Fintype X] [DecidableEq X] [NormedAddCommGroup W]
-  [NormedSpace ℝ W] [Fintype Z] [DecidableEq Z]
+variable {X U Z : Type*} [Fintype X] [DecidableEq X] [Fintype U] [Fintype Z] [DecidableEq Z]
 
-/-- **A simple mode of the forced orbit at second order.** A field `C⁴` at an equilibrium `q₀`,
-a drive `w₀ + εd(t)` harmonic to first order at `ω` (`∂_wF d = Re{β e^{jωt}}`,
-`D_w(∂ₓF) d = Re{G e^{jωt}}`), `z` the first-order response `(jωI − A₀) z = β`,
-`A₁ = D_x(∂ₓF) z + G`, and complex modal coordinates `L A₀ R = diag λ` with the mode
-`m = inl ()` simple. If the second-order coefficient `N₂ = D(∂ₓF)[(x₂, 0)] +
-½D²(∂ₓF)[(y_p, d), (y_p, d)]` of the variational matrix (`orbitN2`, `y_p = Re{z e^{jωt}}`, `x₂`
-of `orbit_x2`) is the harmonic sum `Σ_b e^{j f_b ωt} n_b`, then for every family of forced orbits
-`y_ε` (radius `cε`) and all small `ε > 0` the monodromy of the variational equation along `y_ε`
-has a multiplier within `K_μ ε³` of `e^{T(λ_m + ε A'_mm + ε² ν₂)}`, `A' = L A₀' R`,
-`ν₂ = s₂(m) + δ(m) + (L N̄₂ R)_mm` with `N̄₂ = Σ_{f_b = 0} n_b` the mean of `N₂`, and every
-multiplier within `r` of `e^{Tλ_m}` is that close to it. -/
-@[tmio T, powerlib_foundation] theorem orbit_simple {F : (X → ℝ) × W → X → ℝ}
-    {q0 : (X → ℝ) × W} (hF : ContDiffAt ℝ 4 F q0) (hF0 : F q0 = 0) {ω : ℝ} (hω : 0 < ω)
-    {d : ℝ → W} (hd : Continuous d) (hdp : ∀ t, d (t + 2 * Real.pi / ω) = d t) {b : X → ℂ}
-    {G : Matrix X X ℂ} (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm b ω t)
-    (hG : ∀ t, smMwV F q0 (d t) = modReal G ω t) {Minv : Matrix X X ℝ}
-    (hL : Minv * (1 - expS (matX F q0) (2 * Real.pi / ω)) = 1)
+/-- **The variational matrix of the forced orbit in the form of `physJ`, to second order.** A
+field `C⁴` at an equilibrium `q₀` with `I − e^{TA₀}` invertible (`T = 2π/ω`), the phasor drive
+`d = Re{ŵ e^{jωt}}` and its first-order response `(jωI − A₀) z = ∂_wF ŵ`: for every family of
+forced orbits `y_ε` (radius `cε`, `ε ∈ (0, ε₁]`) the variational matrix along `y_ε` is
+`physJ` with `A₁ = D_x(∂ₓF) z + D_w(∂ₓF) ŵ` (`smA1V`) and an `ε²` remainder `R_ε` that is
+continuous and equals `N₂ + εR₃` with `‖R₃‖ ≤ C_R` and `N₂` the harmonic sum `n2Coef`
+(`orbitN2_trig`, `orbit_jacobian_second`, `smooth_link_vec`). -/
+@[tmio T, powerlib_foundation] theorem orbit_physJ_second {F : (X → ℝ) × (U → ℝ) → X → ℝ}
+    {q0 : (X → ℝ) × (U → ℝ)}
+    (hF : ContDiffAt ℝ 4 F q0) (hF0 : F q0 = 0) {ω : ℝ} (hω : 0 < ω) (w : U → ℂ)
+    {Minv : Matrix X X ℝ} (hL : Minv * (1 - expS (matX F q0) (2 * Real.pi / ω)) = 1)
     (hR : (1 - expS (matX F q0) (2 * Real.pi / ω)) * Minv = 1) {z : X → ℂ}
-    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = b) (A0' : Matrix X X ℝ)
-    (L : Matrix (Unit ⊕ Z) X ℂ) (R : Matrix X (Unit ⊕ Z) ℂ) (hLR : L * R = 1)
-    (hRL : R * L = 1) {lam : Unit ⊕ Z → ℂ}
-    (hΛ : L * (matX F q0).map (algebraMap ℝ ℂ) * R = diagonal lam)
-    (hnr : ∀ k, cexp ((2 * Real.pi / ω : ℝ) * lam (Sum.inr k)) ≠
-      cexp ((2 * Real.pi / ω : ℝ) * lam (Sum.inl ())))
-    (K₂ : Finset β) (f₂ : β → ℤ) (n : β → Matrix X X ℂ)
-    (hN : ∀ t, (orbitN2 F q0 d (harm z ω) (green (matX F q0) Minv (2 * Real.pi / ω)
-      (orbitH2 F q0 d A0' (harm z ω))) t).map (algebraMap ℝ ℂ) = trig K₂ f₂ n ω t) :
-    ∃ c ε1 Kμ r : ℝ, 0 < ε1 ∧ 0 < r ∧
+    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = fderivWC F q0 w)
+    (A0' : Matrix X X ℝ) :
+    ∃ c ε1 CR : ℝ, 0 < ε1 ∧
       (∀ ε, 0 < ε → ε ≤ ε1 → ∃ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧
         (∀ t, ‖y t‖ ≤ c * ε) ∧
-        ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) ∧
+        ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) ∧
       ∀ y : ℝ → ℝ → X → ℝ, (∀ ε, 0 < ε → ε ≤ ε1 →
         (∀ t, y ε (t + 2 * Real.pi / ω) = y ε t) ∧ (∀ t, ‖y ε t‖ ≤ c * ε) ∧
-        ∀ t, HasDerivAt (y ε) (F (q0.1 + y ε t, q0.2 + ε • d t) + ε • (A0' *ᵥ y ε t)) t) →
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      (∃ (μ : ℂ) (v : X → ℂ), v ≠ 0 ∧
-        (Periodic.monodromy (fun t => smJV F q0 d A0' ε t (y ε t)) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ) *ᵥ v = μ • v ∧
-        ‖μ - cexp ((2 * Real.pi / ω : ℝ) * (lam (Sum.inl ()) +
-          ε * (L * A0'.map (algebraMap ℝ ℂ) * R) (Sum.inl ()) (Sum.inl ()) + ε ^ 2 *
-          (SecondOrderShift.s2 lam (L * (DxC (smDx F q0) z + G) * R)
-            (L * (DxC (smDx F q0) z + G).map (starRingEnd ℂ) * R) ω
-            (resSet lam ((ω : ℂ) * I)) (Sum.inl ()) +
-            detuneShift lam (L * A0'.map (algebraMap ℝ ℂ) * R) (Sum.inl ()) +
-            ∑ b ∈ K₂, if f₂ b = 0 then (L * n b * R) (Sum.inl ()) (Sum.inl ()) else 0)))‖ ≤
-          Kμ * ε ^ 3) ∧
-      ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
-        (Periodic.monodromy (fun t => smJV F q0 d A0' ε t (y ε t)) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ) *ᵥ v = μ • v →
-        ‖μ - cexp ((2 * Real.pi / ω : ℝ) * lam (Sum.inl ()))‖ ≤ r →
-        ‖μ - cexp ((2 * Real.pi / ω : ℝ) * (lam (Sum.inl ()) +
-          ε * (L * A0'.map (algebraMap ℝ ℂ) * R) (Sum.inl ()) (Sum.inl ()) + ε ^ 2 *
-          (SecondOrderShift.s2 lam (L * (DxC (smDx F q0) z + G) * R)
-            (L * (DxC (smDx F q0) z + G).map (starRingEnd ℂ) * R) ω
-            (resSet lam ((ω : ℂ) * I)) (Sum.inl ()) +
-            detuneShift lam (L * A0'.map (algebraMap ℝ ℂ) * R) (Sum.inl ()) +
-            ∑ b ∈ K₂, if f₂ b = 0 then (L * n b * R) (Sum.inl ()) (Sum.inl ()) else 0)))‖ ≤
-          Kμ * ε ^ 3 := by
+        ∀ t, HasDerivAt (y ε) (F (q0.1 + y ε t, q0.2 + ε • harm w ω t) +
+          ε • (A0' *ᵥ y ε t)) t) →
+      ∃ (Rm : ℝ → ℝ → Matrix X X ℝ) (R₃ : ℝ → ℝ → Matrix X X ℂ), ∀ ε, 0 < ε → ε ≤ ε1 →
+        physJ (matX F q0) A0' (smA1V F q0 w z) Rm ω ε =
+          (fun t => smJV F q0 (harm w ω) A0' ε t (y ε t)) ∧ Continuous (Rm ε) ∧
+        (∀ t, (Rm ε t).map (algebraMap ℝ ℂ) =
+          trig Finset.univ twoHarmFreq (n2Coef F q0 A0' z w ω) ω t + (ε : ℂ) • R₃ ε t) ∧
+        ∀ t, ‖R₃ ε t‖ ≤ CR := by
   have hT0 : 0 < 2 * Real.pi / ω := by positivity
+  obtain ⟨hd, hdp, hβ, hG⟩ := ForcedOrbit.harm_drive F q0 w hω.ne'
   obtain ⟨-, -, -, -, hpp, hpd, hlink⟩ :=
     ForcedOrbit.smooth_link_vec F q0 hω.ne' hd hdp hβ hG hz A0'
   obtain ⟨c, C, ε1, hc, hC, hε1, hmain⟩ :=
@@ -784,55 +1139,111 @@ multiplier within `r` of `e^{Tλ_m}` is that close to it. -/
     ForcedOrbit.smooth_estimates_vec (hF.of_le (by norm_num)) hF0 hd ha0 A0'
   set ε2 := min ε1 (min ε0 (ρ / (c + 1))) with hε2d
   have hε2 : 0 < ε2 := lt_min hε1 (lt_min hε0 (by positivity))
-  set A1 := DxC (smDx F q0) z + G with hA1
-  set N2 := orbitN2 F q0 d (harm z ω) (green (matX F q0) Minv (2 * Real.pi / ω)
-    (orbitH2 F q0 d A0' (harm z ω))) with hN2
-  obtain ⟨Kμ, r, hr, hsim⟩ := physJ_simple L R hLR hRL hΛ hω hnr A0' A1 K₂ f₂ n hε2 C
-  refine ⟨c, ε2, Kμ, r, hε2, hr, fun ε h0 h1 => (hmain ε h0 (h1.trans (min_le_left _ _))).1,
+  set A1 := smA1V F q0 w z with hA1
+  set N2 := orbitN2 F q0 (harm w ω) (harm z ω) (green (matX F q0) Minv (2 * Real.pi / ω)
+    (orbitH2 F q0 (harm w ω) A0' (harm z ω))) with hN2
+  refine ⟨c, ε2, C, hε2, fun ε h0 h1 => (hmain ε h0 (h1.trans (min_le_left _ _))).1,
     fun y hy => ?_⟩
-  set Rm : ℝ → ℝ → Matrix X X ℝ := fun ε t => (ε ^ 2)⁻¹ • (smJV F q0 d A0' ε t (y ε t) -
+  set Rm : ℝ → ℝ → Matrix X X ℝ := fun ε t => (ε ^ 2)⁻¹ • (smJV F q0 (harm w ω) A0' ε t (y ε t) -
     matX F q0 - ε • (A0' + modReal A1 ω t)) with hRmd
-  set R₃ : ℝ → ℝ → Matrix (X) X ℂ := fun ε t =>
+  set R₃ : ℝ → ℝ → Matrix X X ℂ := fun ε t =>
     (ε : ℂ)⁻¹ • ((Rm ε t).map (algebraMap ℝ ℂ) - (N2 t).map (algebraMap ℝ ℂ)) with hR₃d
-  have hJeq : ∀ ε, ε ≠ 0 → physJ (matX F q0) A0' A1 Rm ω ε =
-      fun t => smJV F q0 d A0' ε t (y ε t) := fun ε hε => by
-    funext t
-    simp only [physJ, hRmd, smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 hε), one_smul]
+  refine ⟨Rm, R₃, fun ε h0 h1 => ⟨?_, ?_, fun t => ?_, fun t => ?_⟩⟩
+  · funext t
+    simp only [physJ, hRmd, smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 h0.ne'), one_smul]
     abel
-  have hRc : ∀ ε, 0 < ε → ε ≤ ε2 → Continuous (Rm ε) := fun ε h0 h1 => by
-    obtain ⟨-, hyb, hyd⟩ := hy ε h0 h1
+  · obtain ⟨-, hyb, hyd⟩ := hy ε h0 h1
     have hyc : Continuous (y ε) := continuous_iff_continuousAt.2 fun t => (hyd t).continuousAt
     have hερ : c * ε ≤ ρ := by
       have h2 : ε ≤ ρ / (c + 1) := h1.trans ((min_le_right _ _).trans (min_le_right _ _))
       rw [le_div_iff₀ (by positivity)] at h2
       nlinarith
-    have hJ : Continuous fun t => smJV F q0 d A0' ε t (y ε t) :=
+    have hJ : Continuous fun t => smJV F q0 (harm w ω) A0' ε t (y ε t) :=
       (hJc ε h0.le (h1.trans ((min_le_right _ _).trans (min_le_left _ _)))).comp_continuous
         (continuous_id.prodMk hyc) fun t =>
           ⟨mem_univ _, mem_closedBall_zero_iff.2 ((hyb t).trans hερ)⟩
     exact ((hJ.sub continuous_const).sub ((continuous_const.add
       (TwoToOne.continuous_modReal A1 ω)).const_smul ε)).const_smul (ε ^ 2)⁻¹
-  have hRm : ∀ ε, 0 < ε → ε ≤ ε2 → ∀ t,
-      (Rm ε t).map (algebraMap ℝ ℂ) = trig K₂ f₂ n ω t + (ε : ℂ) • R₃ ε t :=
-    fun ε h0 _ t => by
-      rw [← hN t, hR₃d, smul_smul, mul_inv_cancel₀ (by exact_mod_cast h0.ne'), one_smul,
-        add_sub_cancel]
-  have hR₃ : ∀ ε, 0 < ε → ε ≤ ε2 → ∀ t, ‖R₃ ε t‖ ≤ C := fun ε h0 h1 t => by
-    obtain ⟨hyp, hyb, hyd⟩ := hy ε h0 h1
+  · rw [← ForcedOrbit.orbitN2_trig F q0 hω.ne' hL hR A0' z w t, hR₃d, smul_smul,
+      mul_inv_cancel₀ (by exact_mod_cast h0.ne'), one_smul, add_sub_cancel]
+  · obtain ⟨hyp, hyb, hyd⟩ := hy ε h0 h1
     have hb := (hmain ε h0 (h1.trans (min_le_left _ _))).2 (y ε) hyp hyb hyd t
-    have e : Rm ε t - N2 t = (ε ^ 2)⁻¹ • (smJV F q0 d A0' ε t (y ε t) - matX F q0 -
-        ε • (smDx F q0 (harm z ω t) + smDuV F q0 d A0' t) - ε ^ 2 • N2 t) := by
+    have e : Rm ε t - N2 t = (ε ^ 2)⁻¹ • (smJV F q0 (harm w ω) A0' ε t (y ε t) - matX F q0 -
+        ε • (smDx F q0 (harm z ω t) + smDuV F q0 (harm w ω) A0' t) - ε ^ 2 • N2 t) := by
       rw [hRmd, hlink t, smul_sub (ε ^ 2)⁻¹ _ (ε ^ 2 • N2 t), smul_smul,
         inv_mul_cancel₀ (pow_ne_zero 2 h0.ne'), one_smul]
+      rfl
     rw [hR₃d, norm_smul, ← Matrix.map_sub _ (map_sub _), LTI.norm_map_algebraMap, e,
       norm_smul, norm_inv, norm_inv, Complex.norm_real, Real.norm_of_nonneg h0.le,
       Real.norm_of_nonneg (by positivity)]
-    calc ε⁻¹ * ((ε ^ 2)⁻¹ * ‖smJV F q0 d A0' ε t (y ε t) - matX F q0 -
-          ε • (smDx F q0 (harm z ω t) + smDuV F q0 d A0' t) - ε ^ 2 • N2 t‖) ≤
+    calc ε⁻¹ * ((ε ^ 2)⁻¹ * ‖smJV F q0 (harm w ω) A0' ε t (y ε t) - matX F q0 -
+          ε • (smDx F q0 (harm z ω t) + smDuV F q0 (harm w ω) A0' t) - ε ^ 2 • N2 t‖) ≤
           ε⁻¹ * ((ε ^ 2)⁻¹ * (C * ε ^ 3)) := by gcongr
       _ = C := by field_simp
-  filter_upwards [hsim Rm R₃ hRc hRm hR₃, Ioc_mem_nhdsGT hε2] with ε hε ⟨h0, _⟩
-  rwa [hJeq ε h0.ne'] at hε
+
+/-- **A simple mode of the forced orbit at second order, in closed form.** A field `C⁴` at an
+equilibrium `q₀`, the phasor drive `d = Re{ŵ e^{jωt}}`, `I − e^{TA₀}` invertible, `z` the
+first-order response `(jωI − A₀) z = ∂_wF ŵ`, `A₁ = D_x(∂ₓF) z + D_w(∂ₓF) ŵ` (`smA1V`), and
+complex modal coordinates `L A₀ R = diag λ` with the mode `m = inl ()` simple. For every family of
+forced orbits `y_ε` (radius `cε`) and all small `ε > 0` the monodromy of the variational
+equation along `y_ε` has a multiplier within `K_μ ε³` of `e^{T(λ_m + ε A'_mm + ε² ν₂)}`,
+`A' = L A₀' R`, `ν₂ = s₂(m) + δ(m) + (L N̄₂ R)_mm` with the mean
+`N̄₂ = D(∂ₓF)[(x̄₂, 0)] + ¼ Re D²(∂ₓF)[(z, ŵ), (z̄, ŵ̄)]`, `x̄₂ = −A₀⁻¹ h̄₂`,
+`h̄₂ = ¼ Re D²F[(z, ŵ), (z̄, ŵ̄)]` (`n2Mean`); every multiplier within `r` of `e^{Tλ_m}` is that
+close to it (`orbit_physJ_second`, `physJ_simple`, `sum_twoHarmFreq`). -/
+@[tmio T, powerlib_foundation] theorem orbit_simple {F : (X → ℝ) × (U → ℝ) → X → ℝ}
+    {q0 : (X → ℝ) × (U → ℝ)} (hF : ContDiffAt ℝ 4 F q0) (hF0 : F q0 = 0) {ω : ℝ} (hω : 0 < ω)
+    (w : U → ℂ) {Minv : Matrix X X ℝ}
+    (hL : Minv * (1 - expS (matX F q0) (2 * Real.pi / ω)) = 1)
+    (hR : (1 - expS (matX F q0) (2 * Real.pi / ω)) * Minv = 1) {z : X → ℂ}
+    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = fderivWC F q0 w)
+    (A0' : Matrix X X ℝ) (L : Matrix (Unit ⊕ Z) X ℂ) (R : Matrix X (Unit ⊕ Z) ℂ)
+    (hLR : L * R = 1) (hRL : R * L = 1) {lam : Unit ⊕ Z → ℂ}
+    (hΛ : L * (matX F q0).map (algebraMap ℝ ℂ) * R = diagonal lam)
+    (hnr : ∀ k, cexp ((2 * Real.pi / ω : ℝ) * lam (Sum.inr k)) ≠
+      cexp ((2 * Real.pi / ω : ℝ) * lam (Sum.inl ()))) :
+    ∃ c ε1 Kμ r : ℝ, 0 < ε1 ∧ 0 < r ∧
+      (∀ ε, 0 < ε → ε ≤ ε1 → ∃ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧
+        (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) ∧
+      ∀ y : ℝ → ℝ → X → ℝ, (∀ ε, 0 < ε → ε ≤ ε1 →
+        (∀ t, y ε (t + 2 * Real.pi / ω) = y ε t) ∧ (∀ t, ‖y ε t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt (y ε) (F (q0.1 + y ε t, q0.2 + ε • harm w ω t) +
+          ε • (A0' *ᵥ y ε t)) t) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      (∃ (μ : ℂ) (v : X → ℂ), v ≠ 0 ∧
+        (Periodic.monodromy (fun t => smJV F q0 (harm w ω) A0' ε t (y ε t))
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v ∧
+        ‖μ - cexp ((2 * Real.pi / ω : ℝ) * (lam (Sum.inl ()) +
+          ε * (L * A0'.map (algebraMap ℝ ℂ) * R) (Sum.inl ()) (Sum.inl ()) + ε ^ 2 *
+          (SecondOrderShift.s2 lam (L * smA1V F q0 w z * R)
+            (L * (smA1V F q0 w z).map (starRingEnd ℂ) * R) ω
+            (resSet lam ((ω : ℂ) * I)) (Sum.inl ()) +
+            detuneShift lam (L * A0'.map (algebraMap ℝ ℂ) * R) (Sum.inl ()) +
+            (L * (n2Mean F q0 z w).map (algebraMap ℝ ℂ) * R) (Sum.inl ()) (Sum.inl ()))))‖ ≤
+          Kμ * ε ^ 3) ∧
+      ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (fun t => smJV F q0 (harm w ω) A0' ε t (y ε t))
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+        ‖μ - cexp ((2 * Real.pi / ω : ℝ) * lam (Sum.inl ()))‖ ≤ r →
+        ‖μ - cexp ((2 * Real.pi / ω : ℝ) * (lam (Sum.inl ()) +
+          ε * (L * A0'.map (algebraMap ℝ ℂ) * R) (Sum.inl ()) (Sum.inl ()) + ε ^ 2 *
+          (SecondOrderShift.s2 lam (L * smA1V F q0 w z * R)
+            (L * (smA1V F q0 w z).map (starRingEnd ℂ) * R) ω
+            (resSet lam ((ω : ℂ) * I)) (Sum.inl ()) +
+            detuneShift lam (L * A0'.map (algebraMap ℝ ℂ) * R) (Sum.inl ()) +
+            (L * (n2Mean F q0 z w).map (algebraMap ℝ ℂ) * R) (Sum.inl ()) (Sum.inl ()))))‖ ≤
+          Kμ * ε ^ 3 := by
+  obtain ⟨c, ε1, CR, hε1, hex, hfam⟩ := orbit_physJ_second hF hF0 hω w hL hR hz A0'
+  obtain ⟨Kμ, r, hr, hsim⟩ := physJ_simple L R hLR hRL hΛ hω hnr A0' (smA1V F q0 w z)
+    Finset.univ twoHarmFreq (n2Coef F q0 A0' z w ω) hε1 CR
+  refine ⟨c, ε1, Kμ, r, hε1, hr, hex, fun y hy => ?_⟩
+  obtain ⟨Rm, R₃, hRR⟩ := hfam y hy
+  filter_upwards [hsim Rm R₃ (fun ε h0 h1 => (hRR ε h0 h1).2.1)
+    (fun ε h0 h1 => (hRR ε h0 h1).2.2.1) (fun ε h0 h1 => (hRR ε h0 h1).2.2.2),
+    Ioc_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
+  rw [sum_twoHarmFreq, (hRR ε h0 h1).1] at hε
+  exact hε
 
 end Orbit
 
