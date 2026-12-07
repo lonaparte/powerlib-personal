@@ -1,4 +1,4 @@
-import theorem.ParametricResonance.CombinationAveraging
+import theorem.ParametricResonance.CombinationDetuned
 import theorem.ParametricResonance.PortDisturbance
 
 /-! # The grid-angle pump of a grid-synchronized field: forced response, combination resonance
@@ -19,7 +19,9 @@ Three generic complements for a smooth field `F(x, w)` whose grid angle is pumpe
   keeps `1` off the spectrum of `e^{TA₀}` (`exists_minv_of_modalForm`). For a rotation-invariant
   field pumped through `θ_g` both resonances are stated with the relative response
   (`orbit_angle_stable`, `orbit_angle_unstable`, `orbit_angle_combination_stable`,
-  `orbit_angle_combination_unstable`).
+  `orbit_angle_combination_unstable`), and again with the modal premise built from eigen-data of
+  `A₀` alone (`orbit_angle_eig`, `orbit_angle_combination_eig`), so that a concrete field needs
+  only its rotation invariance, its smoothness, the equilibrium and the modal data.
 * **Row shares.** The pump coefficient `g = u A₁ r̄ = Σ_ik Γ_ik` (`Element.sum_contribution`)
   splits over any set `S` of rows and its complement (`rowPart_add_compl`); the share of `S` is
   `Re(part/g)`, and the shares of `S` and `Sᶜ` add to one (`rowShare_add_compl`).
@@ -32,6 +34,11 @@ Scope.
   (`CombinationAveraging.modalForm`), exact resonance `α₁ − α₂ = ω`, non-resonance
   `e^{jα₁T} ≠ e^{−jα₁T}`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`; the sum resonance uses
   `α = (Ω_l, −Ω_m)`, the difference resonance `α = (Ω_l, Ω_m)` (`CombinationAveraging`).
+* Eigen-data versions: principal resonance on `|X| = m + 2` with the pair `±jΩ` geometrically
+  simple and the rest of the spectrum in the open left half plane
+  (`ForcedOrbit.stable_modal_of_hurwitz`); combination resonance with the two pairs `±jα_i`
+  geometrically simple and the rest stable (`CombinationDetuned.modal_of_eig`), the pump at the
+  exact resonance and no detuning of `ω`.
 * Row shares: any finite index type, any rows `u`, columns `r` and modulation `A₁`; the split
   applies to `g`, to `h = u A₁ r` (`Element.pumpBar`) and so to both factors of `K±`.
 
@@ -48,6 +55,8 @@ Results.
 * `forced_angle` — with `jωI − A₀` invertible, `z = θ̂ (e − jω (jωI − A₀)⁻¹ e)` solves the forced
   equation of the angle source `gridSrc 0 θ̂`.
 * `exists_minv_of_modalForm` — under the combination resonance `1 − e^{TA₀}` is invertible.
+* `orbit_physJ` — the forced orbit of a `C³` field under a harmonic drive exists for small `ε`
+  and its variational matrix has the form `physJ` (`A₀ + ε(A₀' + Re{A₁ e^{jωt}}) + ε²R_ε`).
 * `orbit_combination_stable`, `orbit_combination_unstable` — the combination resonance of the
   forced orbit of a `C³` field: the slow flow Hurwitz gives all Floquet multipliers of the forced
   orbit inside the unit circle; a slow-flow root with `Re μ_s > 0` gives Floquet instability.
@@ -58,6 +67,12 @@ Results.
   field under `θ_g = ε Re{θ̂ e^{j2Ωt}}` (`ForcedOrbit.smooth_orbit_floquet_stable_vec`,
   `smooth_orbit_floquet_unstable_vec`); `orbit_angle_combination_stable`,
   `orbit_angle_combination_unstable` — the combination resonance under the same pump.
+* `orbit_angle_eig` — the principal resonance in eigen-data (`λ₁ = u A₀' r`, `g = u A₁ r̄`:
+  `Re λ₁ < 0`, `|g/2| < |λ₁|` give a Floquet-stable forced orbit, `|λ₁| < |g/2|` an unstable one);
+  `orbit_angle_combination_eig` — the combination resonance in eigen-data
+  (`σ_l`, `σ_m`, `Δ` from `υ_i A₀' ρ_i`, `c₁ = υ₁ A₁ ρ₂`, `c₂ = υ₂ Ā₁ ρ₁`; Hurwitz slow flow:
+  stable; a slow-flow root with `Re μ_s > 0`: unstable, with the Floquet eigenvector near
+  `w₁ρ₁ + w₂ρ₂`; `CombinationDetuned.eig_detuned_stable`, `eig_detuned_unstable`).
 * `contDiff_ofReal`, `contDiff_re`, `contDiff_im`, `contDiff_conj`, `contDiff_cexp` — complex
   phasor operations as smooth real maps, registered for `fun_prop`.
 * `rowPart`, `rowPart_eq`, `rowPart_add_compl`, `rowPart_star_add_compl`, `rowShare`,
@@ -79,7 +94,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.AnglePump
 open Complex Matrix Filter Topology Set
 open scoped Matrix.Norms.Operator
-open BlockAveraging (expS physLeft physRight)
+open BlockAveraging (expS physLeft physRight physJ)
 open Transform (complexSymm)
 open TwoToOne (modReal)
 open Combination (slowMatrix charFun)
@@ -249,6 +264,43 @@ variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
+/-- **The variational matrix of the forced orbit.** A `C³` field `F` with an equilibrium `q₀`, a
+drive `w₀ + ε d(t)` harmonic to first order at `ω` (`∂_wF d = Re{β e^{jωt}}`,
+`D_w(∂ₓF) d = Re{G e^{jωt}}`), `1 − e^{TA₀}` invertible (`T = 2π/ω`) and the forced response
+`(jωI − A₀) z = β`: for small `ε > 0` the forced orbit exists (unique in the ball of radius `cε`)
+and its variational matrix is `A₀ + ε(A₀' + Re{A₁ e^{jωt}}) + ε²R_ε(t)` (`physJ`) with
+`A₁ = D_x(∂ₓF) z + G` and `R_ε` continuous and uniformly bounded
+(`ForcedOrbit.orbit_variational` with `smooth_estimates_vec` and `smooth_link_vec`). -/
+@[tmio T, powerlib_foundation] theorem orbit_physJ {F : (X → ℝ) × W → X → ℝ}
+    {q0 : (X → ℝ) × W} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {ω : ℝ} (hω : 0 < ω)
+    {d : ℝ → W} (hd : Continuous d) (hdp : ∀ t, d (t + 2 * Real.pi / ω) = d t) {β : X → ℂ}
+    {G : Matrix X X ℂ} (hβ : ∀ t, fderiv ℝ F q0 (0, d t) = harm β ω t)
+    (hG : ∀ t, smMwV F q0 (d t) = modReal G ω t) {Minv : Matrix X X ℝ}
+    (hL : Minv * (1 - expS (matX F q0) (2 * Real.pi / ω)) = 1)
+    (hR : (1 - expS (matX F q0) (2 * Real.pi / ω)) * Minv = 1) {z : X → ℂ}
+    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z = β) (A0' : Matrix X X ℝ) :
+    ∃ c ε1 CR, 0 ≤ c ∧ 0 < ε1 ∧ ∃ Rm : ℝ → ℝ → Matrix X X ℝ,
+      (∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε)) ∧
+      (∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) ∧
+      ∀ ε, 0 < ε → ε ≤ ε1 → (∃ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧
+          (∀ t, ‖y t‖ ≤ c * ε) ∧
+          ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) ∧
+        ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+          (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) →
+            (fun t => smJV F q0 d A0' ε t (y t)) =
+              physJ (matX F q0) A0' (DxC (smDx F q0) z + G) Rm ω ε := by
+  obtain ⟨a, ha⟩ := Periodic.exists_bound_of_periodic hd hdp (by positivity)
+  obtain ⟨K, ρ, ε0, KJ, KD, hK, hρ0, hε0, hKJ, hKD, hNc, hN0, hNL, hDx, hJc, hJ⟩ :=
+    ForcedOrbit.smooth_estimates_vec hF hF0 hd ha A0'
+  obtain ⟨hb, hbp, hNp, hDu, hpp, hpd, hlink⟩ :=
+    ForcedOrbit.smooth_link_vec F q0 hω.ne' hd hdp hβ hG hz A0'
+  obtain ⟨c, ε1, CR, hc, hε1, Rm, hRc, hRb, hmain⟩ := ForcedOrbit.orbit_variational
+    (by positivity) hL hR hb hbp hK hρ0 hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp hpd A0' _
+    hlink
+  refine ⟨c, ε1, CR, hc, hε1, Rm, hRc, hRb, fun ε h0 h1 => ⟨?_, fun y hy1 hy2 hy3 => ?_⟩⟩
+  · simpa only [ForcedOrbit.smNV_rhs] using (hmain ε h0 h1).1
+  · exact (hmain ε h0 h1).2 y hy1 hy2 (by simpa only [ForcedOrbit.smNV_rhs] using hy3)
+
 /-- **Combination resonance of the forced orbit, stability.** A `C³` field `F` with an
 equilibrium `q₀` and a drive `w₀ + ε d(t)` that is harmonic to first order at `ω`
 (`∂_wF d = Re{β e^{jωt}}`, `D_w(∂ₓF) d = Re{G e^{jωt}}`), state perturbation `εA₀'`; complex modal
@@ -288,22 +340,16 @@ inside the unit circle. -/
           (Periodic.monodromy (fun t => smJV F q0 d A0' ε t (y t)) (2 * Real.pi / ω) 0).map
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   obtain ⟨Minv, hL, hR⟩ := exists_minv_of_modalForm hPQ hQP hA hω hα hcc hρ
-  obtain ⟨a, ha⟩ := Periodic.exists_bound_of_periodic hd hdp (by positivity)
-  obtain ⟨K, ρ, ε0, KJ, KD, hK, hρ0, hε0, hKJ, hKD, hNc, hN0, hNL, hDx, hJc, hJ⟩ :=
-    ForcedOrbit.smooth_estimates_vec hF hF0 hd ha A0'
-  obtain ⟨hb, hbp, hNp, hDu, hpp, hpd, hlink⟩ :=
-    ForcedOrbit.smooth_link_vec F q0 hω.ne' hd hdp hβ hG hz A0'
-  obtain ⟨c, ε1, CR, hc, hε1, Rm, hRc, hRb, hmain⟩ := ForcedOrbit.orbit_variational
-    (by positivity) hL hR hb hbp hK hρ0 hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp hpd A0' _
-    hlink
+  obtain ⟨c, ε1, CR, hc, hε1, Rm, hRc, hRb, hmain⟩ :=
+    orbit_physJ hF hF0 hω hd hdp hβ hG hL hR hz A0'
   have h := CombinationAveraging.combination_stable hPQ hQP hA hω hα hcc hρ A0' _ Rm hε1 hRc hRb
     hσl hσm hΔ hc₁ hc₂ hH
   refine ⟨c, hc, ?_, ?_⟩
   · filter_upwards [Ioo_mem_nhdsGT hε1] with ε ⟨h0, h1⟩
-    simpa only [ForcedOrbit.smNV_rhs] using (hmain ε h0 h1.le).1
+    exact (hmain ε h0 h1.le).1
   · filter_upwards [h, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
     intro y hy1 hy2 hy3
-    rw [(hmain ε h0 h1.le).2 y hy1 hy2 (by simpa only [ForcedOrbit.smNV_rhs] using hy3)]
+    rw [(hmain ε h0 h1.le).2 y hy1 hy2 hy3]
     exact hε
 
 /-- **Combination resonance of the forced orbit, instability, with the unstable eigenvector.**
@@ -346,23 +392,17 @@ the span of the two cluster columns of `P`, and its amplitudes satisfy
           (Periodic.monodromy (fun t => smJV F q0 d A0' ε t (y t)) (2 * Real.pi / ω) 0).map
             (algebraMap ℝ ℂ) *ᵥ (P *ᵥ w) = μ • (P *ᵥ w) := by
   obtain ⟨Minv, hL, hR⟩ := exists_minv_of_modalForm hPQ hQP hA hω hα hcc hρ
-  obtain ⟨a, ha⟩ := Periodic.exists_bound_of_periodic hd hdp (by positivity)
-  obtain ⟨K, ρ, ε0, KJ, KD, hK, hρ0, hε0, hKJ, hKD, hNc, hN0, hNL, hDx, hJc, hJ⟩ :=
-    ForcedOrbit.smooth_estimates_vec hF hF0 hd ha A0'
-  obtain ⟨hb, hbp, hNp, hDu, hpp, hpd, hlink⟩ :=
-    ForcedOrbit.smooth_link_vec F q0 hω.ne' hd hdp hβ hG hz A0'
-  obtain ⟨c, ε1, CR, hc, hε1, Rm, hRc, hRb, hmain⟩ := ForcedOrbit.orbit_variational
-    (by positivity) hL hR hb hbp hK hρ0 hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp hpd A0' _
-    hlink
+  obtain ⟨c, ε1, CR, hc, hε1, Rm, hRc, hRb, hmain⟩ :=
+    orbit_physJ hF hF0 hω hd hdp hβ hG hL hR hz A0'
   obtain ⟨Cv, h⟩ := CombinationAveraging.combination_unstable hPQ hQP hA hω hα hcc
     (CombinationAveraging.nonres_of_spectralRadius hρ (Complex.norm_exp_ofReal_mul_I _)) A0' _ Rm
     hε1 hRc hRb hσl hσm hΔ hc₁ hc₂ hμs hre
   refine ⟨c, Cv, hc, ?_, ?_⟩
   · filter_upwards [Ioo_mem_nhdsGT hε1] with ε ⟨h0, h1⟩
-    simpa only [ForcedOrbit.smNV_rhs] using (hmain ε h0 h1.le).1
+    exact (hmain ε h0 h1.le).1
   · filter_upwards [h, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
     intro y hy1 hy2 hy3
-    rw [(hmain ε h0 h1.le).2 y hy1 hy2 (by simpa only [ForcedOrbit.smNV_rhs] using hy3)]
+    rw [(hmain ε h0 h1.le).2 y hy1 hy2 hy3]
     exact hε
 
 end Combination
@@ -551,6 +591,179 @@ an eigenvector `P w` close to the span of the two cluster columns. -/
   obtain ⟨hd, hdp, hβ, hG, hz', hA1⟩ := angle_drive hinv (hF.of_le (by norm_num)) θ hω.ne' hz
   exact orbit_combination_unstable hF hF0 hω hd hdp hβ hG hPQ hQP hA hα hcc hρ hz' A0' hσl hσm
     hΔ (by rw [hA1]; exact hc₁) (by rw [hA1]; exact hc₂) hμs hre
+
+/-- **Principal resonance under the grid-angle pump, in eigen-data.** `orbit_angle_stable` and
+`orbit_angle_unstable` with the modal premise built from the spectrum of `A₀ = ∂ₓF(q₀)` alone
+(`ForcedOrbit.stable_modal_of_hurwitz`, `|X| = m + 2`): the pair `±jΩ` with right and left
+eigenvectors `r`, `u` (`u r = 1`), `jΩ` geometrically simple, and every other eigenvalue in the
+open left half plane. With `λ₁ = u A₀' r` and `g = u A₁ r̄`, `A₁ = D_x(∂ₓF) z`: `Re λ₁ < 0` and
+`|g/2| < |λ₁|` give, for all small `ε > 0`, a forced orbit with every Floquet multiplier inside
+the unit circle; `|λ₁| < |g/2|` gives a Floquet-unstable forced orbit. -/
+@[tmio T, powerlib_foundation] theorem orbit_angle_eig {F : (X → ℝ) × (Fin 2 → ℝ) → X → ℝ}
+    {e : X → ℝ} (hinv : ∀ (q : (X → ℝ) × (Fin 2 → ℝ)) (s : ℝ), F (q + s • (e, uAng)) = F q)
+    {q0 : (X → ℝ) × (Fin 2 → ℝ)} (hF : ContDiffAt ℝ 3 F q0) {m : ℕ}
+    (hm : Fintype.card X = m + 2) (hF0 : F q0 = 0) {Ω : ℝ} (hΩ : 0 < Ω) {r u : X → ℂ}
+    (hr : (matX F q0).map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
+    (hu : u ᵥ* (matX F q0).map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
+    (hsimple : ∀ v : X → ℂ, (matX F q0).map (algebraMap ℝ ℂ) *ᵥ v = ((Ω : ℂ) * I) • v →
+      v = (u ⬝ᵥ v) • r)
+    (hstab : ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 → (matX F q0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+      μ ≠ (Ω : ℂ) * I → μ ≠ -((Ω : ℂ) * I) → μ.re < 0) (θ : ℂ) {z : X → ℂ}
+    (hz : (((2 * Ω : ℝ) : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
+      -(((((2 * Ω : ℝ) : ℂ) * I) * θ) • ofv e))
+    (A0' : Matrix X X ℝ) :
+    ((u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)).re < 0 →
+      ‖u ⬝ᵥ (DxC (smDx F q0) z *ᵥ star r) / 2‖ ^ 2 <
+        ‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 →
+      ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
+          (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+            ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • harm (gridSrc 0 θ) (2 * Ω) t) +
+              ε • (A0' *ᵥ y t)) t) ∧
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
+          (∀ t, ‖y t‖ ≤ c * ε) →
+            (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • harm (gridSrc 0 θ) (2 * Ω) t) +
+              ε • (A0' *ᵥ y t)) t) →
+          ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+            (Periodic.monodromy (fun t => smJV F q0 (harm (gridSrc 0 θ) (2 * Ω)) A0' ε t (y t))
+              (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+    (‖u ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ r)‖ ^ 2 <
+        ‖u ⬝ᵥ (DxC (smDx F q0) z *ᵥ star r) / 2‖ ^ 2 →
+      ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
+          (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+            ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • harm (gridSrc 0 θ) (2 * Ω) t) +
+              ε • (A0' *ᵥ y t)) t) ∧
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * Ω)) = y t) →
+          (∀ t, ‖y t‖ ≤ c * ε) →
+            (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • harm (gridSrc 0 θ) (2 * Ω) t) +
+              ε • (A0' *ᵥ y t)) t) →
+          Periodic.FloquetUnstable
+            (fun t => smJV F q0 (harm (gridSrc 0 θ) (2 * Ω)) A0' ε t (y t))
+            (2 * Real.pi / (2 * Ω))) := by
+  have hmod := ForcedOrbit.stable_modal_of_hurwitz hm hΩ.ne' hr hu hur hsimple hstab
+    (show 0 < 2 * Real.pi / (2 * Ω) by positivity)
+  exact ⟨fun hs hg => orbit_angle_stable hinv hF hF0 hΩ θ hmod hz A0' hs hg,
+    fun hg => orbit_angle_unstable hinv hF hF0 hΩ θ hmod hz A0' hg⟩
+
+omit [DecidableEq X] in
+/-- Under the combination resonance `α₁ − α₂ = ω` with `e^{jα₁T} ≠ e^{−jα₁T}` (`T = 2π/ω`), an
+eigenvalue `μ ≠ jα₁, jα₂` of `A` is not resonant, `e^{μT} ≠ e^{jα₁T}`, when every eigenvalue off
+`±jα₁, ±jα₂` lies in the open left half plane: `e^{−jα_iT} = e^{−jα₁T}` and `|e^{μT}| < 1`. -/
+@[tmio T, powerlib_foundation] private theorem nonres_of_stab {A : Matrix X X ℝ}
+    {α : Fin 2 → ℝ} {ω : ℝ} (hω : 0 < ω) (hα : α 0 - α 1 = ω)
+    (hcc : Complex.exp (-((α 0 * (2 * Real.pi / ω) : ℝ) * I)) ≠
+      Complex.exp ((α 0 * (2 * Real.pi / ω) : ℝ) * I))
+    (hstab : ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 → A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+      (∀ i, μ ≠ (α i : ℂ) * I ∧ μ ≠ -((α i : ℂ) * I)) → μ.re < 0) :
+    ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 → A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+      μ ≠ (α 0 : ℂ) * I → μ ≠ (α 1 : ℂ) * I →
+      Complex.exp (μ * ((2 * Real.pi / ω : ℝ) : ℂ)) ≠
+        Complex.exp ((α 0 * (2 * Real.pi / ω) : ℝ) * I) := by
+  intro μ v hv hAv h0 h1 hexp
+  have hres := CombinationAveraging.exp_resonant hω.ne' (n := 1) (α := α)
+    (by rw [hα, Int.cast_one, one_mul])
+  by_cases hneg : ∃ i, μ = -((α i : ℂ) * I)
+  · obtain ⟨i, rfl⟩ := hneg
+    apply hcc
+    calc Complex.exp (-((α 0 * (2 * Real.pi / ω) : ℝ) * I))
+        = Complex.exp (-(((α i * (2 * Real.pi / ω) : ℝ) : ℂ) * I)) := by
+          rw [Complex.exp_neg, Complex.exp_neg, hres i]
+      _ = Complex.exp (-((α i : ℂ) * I) * ((2 * Real.pi / ω : ℝ) : ℂ)) := by
+          congr 1; push_cast; ring
+      _ = _ := hexp
+  · simp only [not_exists] at hneg
+    have hne : ∀ i, μ ≠ (α i : ℂ) * I := Fin.forall_fin_two.2 ⟨h0, h1⟩
+    have hre := hstab μ v hv hAv fun i => ⟨hne i, hneg i⟩
+    have hn := congrArg norm hexp
+    rw [Complex.norm_exp, Complex.norm_exp_ofReal_mul_I, Real.exp_eq_one_iff,
+      Complex.re_mul_ofReal] at hn
+    have hT : 0 < 2 * Real.pi / ω := by positivity
+    nlinarith
+
+/-- **Combination resonance under the grid-angle pump, in eigen-data.** The modal coordinates of
+`orbit_angle_combination_stable` built from eigen-data of `A₀ = ∂ₓF(q₀)`
+(`CombinationDetuned.modal_of_eig`): eigenpairs `(jα_i, ρ_i, υ_i)` with `υ_i ρ_i = 1`, `jα_i`
+geometrically simple, every other eigenvalue in the open left half plane; the combination
+resonance `α₁ − α₂ = ω` with `e^{jα₁T} ≠ e^{−jα₁T}`; the coefficients in eigen-data,
+`σ_l = −Re(υ₁ A₀' ρ₁)`, `σ_m = −Re(υ₂ A₀' ρ₂)`, `Δ = Im(υ₂ A₀' ρ₂) − Im(υ₁ A₀' ρ₁)`,
+`c₁ = υ₁ A₁ ρ₂`, `c₂ = υ₂ Ā₁ ρ₁` with `A₁ = D_x(∂ₓF) z`. For all small `ε > 0` the forced orbit
+exists (`orbit_physJ`); if the slow flow `charFun σ_l σ_m Δ (c₁c₂/4)` is Hurwitz, all its Floquet
+multipliers lie inside the unit circle (`CombinationDetuned.eig_detuned_stable`); a simple
+slow-flow eigenvalue `μ_s` with `Re μ_s > 0` and eigenvector `w` gives a multiplier `|μ| > 1`
+whose eigenvector `v` satisfies `‖v − γ(w₁ρ₁ + w₂ρ₂)‖ ≤ C√ε‖v‖`
+(`CombinationDetuned.eig_detuned_unstable`). -/
+@[tmio T, powerlib_foundation] theorem orbit_angle_combination_eig
+    {F : (X → ℝ) × (Fin 2 → ℝ) → X → ℝ}
+    {e : X → ℝ} (hinv : ∀ (q : (X → ℝ) × (Fin 2 → ℝ)) (s : ℝ), F (q + s • (e, uAng)) = F q)
+    {q0 : (X → ℝ) × (Fin 2 → ℝ)} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {α : Fin 2 → ℝ}
+    {ρ υ : Fin 2 → X → ℂ}
+    (hr : ∀ i, (matX F q0).map (algebraMap ℝ ℂ) *ᵥ ρ i = ((α i : ℂ) * I) • ρ i)
+    (hu : ∀ i, υ i ᵥ* (matX F q0).map (algebraMap ℝ ℂ) = ((α i : ℂ) * I) • υ i)
+    (hur : ∀ i, υ i ⬝ᵥ ρ i = 1)
+    (hsimple : ∀ i (v : X → ℂ), (matX F q0).map (algebraMap ℝ ℂ) *ᵥ v = ((α i : ℂ) * I) • v →
+      v = (υ i ⬝ᵥ v) • ρ i)
+    (hstab : ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 → (matX F q0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+      (∀ i, μ ≠ (α i : ℂ) * I ∧ μ ≠ -((α i : ℂ) * I)) → μ.re < 0) {ω : ℝ} (hω : 0 < ω)
+    (hα : α 0 - α 1 = ω)
+    (hcc : Complex.exp (-((α 0 * (2 * Real.pi / ω) : ℝ) * I)) ≠
+      Complex.exp ((α 0 * (2 * Real.pi / ω) : ℝ) * I)) (θ : ℂ) {z : X → ℂ}
+    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
+      -((((ω : ℂ) * I) * θ) • ofv e))
+    (A0' : Matrix X X ℝ) {σl σm Δ : ℝ}
+    (hσl : σl = -(υ 0 ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ ρ 0)).re)
+    (hσm : σm = -(υ 1 ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ ρ 1)).re)
+    (hΔ : Δ = (υ 1 ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ ρ 1)).im -
+      (υ 0 ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ ρ 0)).im) {c₁ c₂ : ℂ}
+    (hc₁ : c₁ = υ 0 ⬝ᵥ (DxC (smDx F q0) z *ᵥ ρ 1))
+    (hc₂ : c₂ = υ 1 ⬝ᵥ ((DxC (smDx F q0) z).map (starRingEnd ℂ) *ᵥ ρ 0)) :
+    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ,
+        (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+          ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • harm (gridSrc 0 θ) ω t) +
+            ε • (A0' *ᵥ y t)) t) ∧
+      ((∀ μ, charFun σl σm Δ (((1 ^ 2 / 4 : ℝ) : ℂ) * (c₁ * c₂)) μ = 0 → μ.re < 0) →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+          (∀ t, ‖y t‖ ≤ c * ε) →
+            (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • harm (gridSrc 0 θ) ω t) +
+              ε • (A0' *ᵥ y t)) t) →
+          ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+            (Periodic.monodromy (fun t => smJV F q0 (harm (gridSrc 0 θ) ω) A0' ε t (y t))
+              (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      ∀ {μs : ℂ} {w : Fin 2 → ℂ}, 0 < μs.re → μs ≠ -((σl + σm : ℝ) : ℂ) - μs →
+        slowMatrix σl σm Δ 1 c₁ c₂ *ᵥ w = μs • w → w ≠ 0 →
+        ∃ C, ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+          (∀ t, ‖y t‖ ≤ c * ε) →
+            (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • harm (gridSrc 0 θ) ω t) +
+              ε • (A0' *ᵥ y t)) t) →
+          ∃ (μ : ℂ) (v : X → ℂ) (γ : ℂ), 1 < ‖μ‖ ∧ v ≠ 0 ∧
+            (Periodic.monodromy (fun t => smJV F q0 (harm (gridSrc 0 θ) ω) A0' ε t (y t))
+              (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v ∧
+            ‖v - γ • (w 0 • ρ 0 + w 1 • ρ 1)‖ ≤ C * √ε * ‖v‖ := by
+  obtain ⟨hd, hdp, hβ, hG, hz', hA1⟩ := angle_drive hinv (hF.of_le (by norm_num)) θ hω.ne' hz
+  obtain ⟨h01, hs, hα0⟩ := CombinationDetuned.alpha_facts hω hα hcc
+  obtain ⟨m, P, Q, As, hPQ, hQP, hA, -, -, htr⟩ :=
+    CombinationDetuned.modal_of_eig h01 hs hα0 hr hu hur
+  have hρ := ForcedOrbit.spectralRadius_expS_of_hurwitz
+    (CombinationDetuned.hurwitz_of_eig htr hsimple hstab) (show 0 < 2 * Real.pi / ω by positivity)
+  obtain ⟨Minv, hL, hR⟩ := exists_minv_of_modalForm hPQ hQP hA hω hα hcc hρ
+  obtain ⟨c, ε1, CR, hc, hε1, Rm, hRc, hRb, hmain⟩ :=
+    orbit_physJ hF hF0 hω hd hdp hβ hG hL hR hz' A0'
+  rw [hA1] at hmain
+  refine ⟨c, hc, ?_, fun hH => ?_, fun hre hsimp hw hw0 => ?_⟩
+  · filter_upwards [Ioo_mem_nhdsGT hε1] with ε ⟨h0, h1⟩
+    exact (hmain ε h0 h1.le).1
+  · have h := CombinationDetuned.eig_detuned_stable hr hu hur hsimple hstab hω hα hcc A0' _ Rm
+      hε1 hRc hRb 0 hσl hσm hΔ hc₁ hc₂ (by simpa only [add_zero] using hH)
+    filter_upwards [h, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
+    intro y hy1 hy2 hy3
+    rw [(hmain ε h0 h1.le).2 y hy1 hy2 hy3]
+    simpa only [mul_zero, add_zero] using hε
+  · obtain ⟨C, h⟩ := CombinationDetuned.eig_detuned_unstable hr hu hur hsimple hω hα hcc
+      (nonres_of_stab hω hα hcc hstab) A0' _ Rm hε1 hRc hRb 0 hσl hσm hΔ hc₁ hc₂ hre hsimp
+      (by simpa only [add_zero] using hw) hw0
+    refine ⟨C, ?_⟩
+    filter_upwards [h, Ioo_mem_nhdsGT hε1] with ε hε ⟨h0, h1⟩
+    intro y hy1 hy2 hy3
+    rw [(hmain ε h0 h1.le).2 y hy1 hy2 hy3]
+    simpa only [mul_zero, add_zero] using hε
 
 end Angle
 

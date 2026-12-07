@@ -436,7 +436,7 @@ the cubic factor satisfies the Routh–Hurwitz conditions `c₂ > 0`, `c₀ > 0`
         (algebraMap ℝ ℂ)) < 1 := by
   obtain ⟨hF, hFd, -⟩ := c.hopff_facts ωq hτ hωq hΩ.ne' hR hA hB
   have hl := c.lagf_ne ωq hτ hωq hΩ.ne'
-  exact ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 5) (m := 3) rfl hΩ.ne'
+  exact ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (m := 3) (by simp) hΩ.ne'
     (c.rightf_eig ωq hω0 hH hτ.ne' hl hF) (c.leftf_eig ωq hω0 hH hτ.ne' hl hF)
     (c.leftf_rightf ωq hω0 hH hl hFd) (c.hopff_simple ωq hω0 hH hτ hωq hΩ.ne' hFd)
     (fun μ v hv h h1 h2' => c.eigf_stable ωq hω0 hH hτ h2 h0 hR hA hB hv h h1 h2') (by positivity)

@@ -14,8 +14,12 @@ and gets `field_shift`, the hypothesis `hinv` of the generic angle-pump theorems
 (`ForcedOrbit.fderivW_shift`: `∂f/∂θ_g = −A₀ e_ang`; `AnglePump.forced_angle`: the forced
 response; `AnglePump.orbit_angle_stable`, `orbit_angle_unstable`: principal resonance;
 `AnglePump.orbit_angle_combination_stable`, `orbit_angle_combination_unstable`: combination
-resonance). `contDiffAt_field` is the smoothness hypothesis `hF` of the same theorems; the modal
-data at the (numerical) operating point stay hypotheses there.
+resonance). `contDiffAt_field` is the smoothness hypothesis `hF` of the same theorems. Both are
+discharged once for every block (`angle_principal`, `angle_combination`, through the eigen-data
+versions `AnglePump.orbit_angle_eig`, `orbit_angle_combination_eig`), and each model has a
+principal and a combination instance (`principal`, `combination`) whose only hypotheses are the
+equilibrium, the nondegeneracy (`v₁ ≠ 0`, `E ≠ 0`, `v₂ ≠ 0`, `u_{b1} ≠ 0`) and the modal data
+at the (numerical) operating point.
 
 Model boundary.
 * State `x = x_m ⊕ x_l : Fin k ⊕ Fin 4 → ℝ` (GFM states, then `(δ_l, x_p, v₂, x_dc)` of the GFL),
@@ -56,11 +60,15 @@ Model boundary.
   - matching: `Matching/MatchingPump` uses the relative angle, the grid frequency as input and a
     static DC current `i_x(δ)`, and excludes `E = m_a v` and the `q_f` loop; here the EMF is
     `m_a v₁ e^{jθ₁}` with the `q_f`-dependent `m_a` and the `q_f` filter, the angle is absolute and
-    the DC current is `Re{e₁ī₁}/v₁` through the network. No link lemma.
+    the DC current is `Re{e₁ī₁}/v₁` through the network. At a frozen `q_f`, grid and GFL current
+    the `(θ₁, v_f, v₁, i_s)` rows are `MatchingCore.field 0` with `G + m_a² Re i₁(1, 0, 0)` and
+    `i_x(θ) = m_a Re{e^{jθ} conj i₁(0, v_g, I₂)}` (`Matching.Params.rows_eq_core`).
   - PSC: `PSCFull` works in the converter frame in complexified coordinates `(δ, p_f, ℓ, ℓ̄)`
     with a constant `E` (no AVR) and the angle input `−θ̇_g`; here the angle is absolute, `ℓ` is
     real `(ℓ_d, ℓ_q)`, and the AVR integrator `x_v` with `E = V* + k_vi x_v` and the `|u_{b1}|`
-    measurement are added. No link lemma.
+    measurement are added. At a frozen `x_v` and Thevenin source `V e^{jψ}` the
+    `(θ₁, p_f, ℓ_d, ℓ_q)` rows are the real `PSCFull` field at `δ = θ₁ − ψ`
+    (`PSC.Params.rows_eq_rfield`).
   - GFL: at a frozen GFM state the GFL rows are the PLL–DC model of `GFL.DCLink.FourState` at the
     Thevenin source `u_th(e₁, v_g)` behind `Z_th` (`gflRows_eq_transport`); in the coupled system
     that source moves with the GFM states and `θ_g` (PCC coupling, not a stiff grid).
@@ -85,6 +93,13 @@ Results.
   `field` (with `Matching.Params.ma`, `DVOC.Params.Pset`, `PSC.Params.ell`, `PSC.Params.ub1`,
   `PSC.Params.ellDot`), `emf_shift`, `rows_shift`, `field_shift` (rotation invariance),
   `contDiffAt_field` (smoothness).
+* `angle_principal`, `angle_combination` — the principal and the combination resonance of the
+  forced orbit of any coupled field under `θ_g = ε Re{θ̂ e^{jωt}}`, end to end from the block's
+  rotation conditions and smoothness and the modal data (`AnglePump.orbit_angle_eig`,
+  `AnglePump.orbit_angle_combination_eig`).
+* For each model: `principal`, `combination` (e.g. `Matching.Params.principal`,
+  `PSC.Params.combination`) — the two end-to-end statements with hypotheses equilibrium,
+  nondegeneracy and modal data only.
 
 Corrections.
 None: the coupled fields are those of `models.py`; where the text and the scripts differ the
@@ -94,7 +109,9 @@ writes `x_f`); with the reactance a parameter both are this model. The matching 
 
 Family and connection conclusions.
 None: model definitions and static evidence (rotation invariance, smoothness, links to the cores);
-the behavioural statements are the generic theorems of `AnglePump` applied to these fields.
+no model family is defined. The behavioural statements are the generic theorems of `AnglePump`
+applied to these fields (`angle_principal`, `angle_combination` and the per-model `principal`,
+`combination`); the modal data at the operating points are numerical evidence of the source.
 -/
 
 noncomputable section
@@ -212,6 +229,43 @@ voltage of the GFL is nonzero, the coupled field is `Cⁿ`. -/
   · exact (contDiffAt_pi.1 hrows i).comp q (hxm.contDiffAt.prodMk hi1)
   · have h := c.gfl.contDiffAt_rows (n := n) (xl := gflPart q.1) (u2 := u2At B c q) hv
     exact (contDiffAt_pi.1 h j).comp q (hxl.contDiffAt.prodMk hu2)
+
+/-- **Principal resonance of a coupled field, end to end.** `AnglePump.orbit_angle_eig` for the
+coupled field of a block: the invariance `hinv` is `coupledField_shift` (from the two rotation
+conditions of the block) and `|Fin k ⊕ Fin 4| = (k + 2) + 2`; the smoothness `hF` is
+`contDiffAt_coupledField` (each model's `contDiffAt_field`). The remaining hypotheses are the
+equilibrium `f(q₀) = 0` and the modal data at `q₀`: the eigenpair `(jΩ, r, u)` of `A₀ = ∂ₓf(q₀)`,
+its geometric simplicity, every other eigenvalue in the open left half plane, the relative
+response `(j2ΩI − A₀) z = −j2Ωθ̂ e_ang` and `A₀'`. Conclusion: under `θ_g = ε Re{θ̂ e^{j2Ωt}}`,
+`Re λ₁ < 0` with `|g/2| < |λ₁|` gives a forced orbit with every Floquet multiplier inside the
+unit circle, `|λ₁| < |g/2|` a Floquet-unstable one (`λ₁ = u A₀' r`, `g = u A₁ r̄`,
+`A₁ = D_x(∂ₓf) z`). -/
+@[tmio M, powerlib_domain] theorem angle_principal (B : Block k) (c : Coupling)
+    (hemf : ∀ xm (s : ℝ), B.emf (xm + s • B.ang) = cexp (s * I) * B.emf xm)
+    (hrows : ∀ xm i (s : ℝ), B.rows (xm + s • B.ang) (cexp (s * I) * i) = B.rows xm i)
+    {q0 : (Fin k ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hF : ContDiffAt ℝ 3 (coupledField B c) q0) :
+    type_of% (ParametricResonance.AnglePump.orbit_angle_eig (coupledField_shift B c hemf hrows)
+      hF (m := k + 2) (by simp)) :=
+  ParametricResonance.AnglePump.orbit_angle_eig (coupledField_shift B c hemf hrows) hF
+    (m := k + 2) (by simp)
+
+/-- **Combination resonance of a coupled field, end to end.**
+`AnglePump.orbit_angle_combination_eig` for the coupled field of a block, with `hinv` from
+`coupledField_shift` and `hF` from `contDiffAt_coupledField`. The remaining hypotheses are the
+equilibrium and the modal data: eigenpairs `(jα_i, ρ_i, υ_i)` of `A₀`, their geometric
+simplicity, every other eigenvalue in the open left half plane, `α₁ − α₂ = ω`,
+`e^{jα₁T} ≠ e^{−jα₁T}`, the relative response at `ω`, `A₀'` and the slow-flow coefficients
+`σ_l`, `σ_m`, `Δ`, `c₁`, `c₂` in eigen-data. Conclusion: the forced orbit exists; a Hurwitz slow
+flow gives all Floquet multipliers inside the unit circle; a simple slow-flow eigenvalue with
+`Re μ_s > 0` gives a multiplier `|μ| > 1` with an eigenvector `O(√ε)`-close to the line of
+`w₁ρ₁ + w₂ρ₂`. -/
+@[tmio M, powerlib_domain] theorem angle_combination (B : Block k) (c : Coupling)
+    (hemf : ∀ xm (s : ℝ), B.emf (xm + s • B.ang) = cexp (s * I) * B.emf xm)
+    (hrows : ∀ xm i (s : ℝ), B.rows (xm + s • B.ang) (cexp (s * I) * i) = B.rows xm i)
+    {q0 : (Fin k ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hF : ContDiffAt ℝ 3 (coupledField B c) q0) :
+    type_of% (ParametricResonance.AnglePump.orbit_angle_combination_eig
+      (coupledField_shift B c hemf hrows) hF) :=
+  ParametricResonance.AnglePump.orbit_angle_combination_eig (coupledField_shift B c hemf hrows) hF
 
 /-- **The GFL rows at a frozen GFM state are the PLL–DC model.** The GFL sees the Thevenin source
 `u_th(e₁, v_g)` behind `Z_th` (`StarNet.u2_thevenin`); writing `u_th = |u_th| e^{j arg u_th}`, its
@@ -354,6 +408,24 @@ def field (c : Coupling) : (Fin 5 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ) → Fin 
       Matrix.cons_val] <;>
     fun_prop (disch := exact hv1)
 
+/-- **Matching + GFL, principal resonance end to end** (`FiveTypes.angle_principal`): the
+hypotheses are the equilibrium, `v₁ ≠ 0`, `v₂ ≠ 0` and the modal data. -/
+@[tmio M, powerlib_domain] theorem principal (c : Coupling)
+    {q0 : (Fin 5 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hv1 : q0.1 (Sum.inl 2) ≠ 0)
+    (hv2 : q0.1 (Sum.inr 2) ≠ 0) :
+    type_of% (FiveTypes.angle_principal p.block c p.emf_shift p.rows_shift
+      (p.contDiffAt_field c hv1 hv2)) :=
+  FiveTypes.angle_principal p.block c p.emf_shift p.rows_shift (p.contDiffAt_field c hv1 hv2)
+
+/-- **Matching + GFL, combination resonance end to end** (`FiveTypes.angle_combination`): the
+hypotheses are the equilibrium, `v₁ ≠ 0`, `v₂ ≠ 0` and the modal data. -/
+@[tmio M, powerlib_domain] theorem combination (c : Coupling)
+    {q0 : (Fin 5 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hv1 : q0.1 (Sum.inl 2) ≠ 0)
+    (hv2 : q0.1 (Sum.inr 2) ≠ 0) :
+    type_of% (FiveTypes.angle_combination p.block c p.emf_shift p.rows_shift
+      (p.contDiffAt_field c hv1 hv2)) :=
+  FiveTypes.angle_combination p.block c p.emf_shift p.rows_shift (p.contDiffAt_field c hv1 hv2)
+
 end Params
 
 end Matching
@@ -418,6 +490,22 @@ def field (c : Coupling) : (Fin 3 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ) → Fin 
     simp only [block, rows, emf, termPower, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
       Matrix.cons_val] <;>
     fun_prop
+
+/-- **Droop + GFL, principal resonance end to end** (`FiveTypes.angle_principal`): the
+hypotheses are the equilibrium, `v₂ ≠ 0` and the modal data. -/
+@[tmio M, powerlib_domain] theorem principal (c : Coupling)
+    {q0 : (Fin 3 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hv2 : q0.1 (Sum.inr 2) ≠ 0) :
+    type_of% (FiveTypes.angle_principal p.block c p.emf_shift p.rows_shift
+      (p.contDiffAt_field c hv2)) :=
+  FiveTypes.angle_principal p.block c p.emf_shift p.rows_shift (p.contDiffAt_field c hv2)
+
+/-- **Droop + GFL, combination resonance end to end** (`FiveTypes.angle_combination`): the
+hypotheses are the equilibrium, `v₂ ≠ 0` and the modal data. -/
+@[tmio M, powerlib_domain] theorem combination (c : Coupling)
+    {q0 : (Fin 3 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hv2 : q0.1 (Sum.inr 2) ≠ 0) :
+    type_of% (FiveTypes.angle_combination p.block c p.emf_shift p.rows_shift
+      (p.contDiffAt_field c hv2)) :=
+  FiveTypes.angle_combination p.block c p.emf_shift p.rows_shift (p.contDiffAt_field c hv2)
 
 end Params
 
@@ -490,6 +578,22 @@ def field (c : Coupling) : (Fin 5 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ) → Fin 
       Matrix.cons_val] <;>
     fun_prop
 
+/-- **VSG + GFL, principal resonance end to end** (`FiveTypes.angle_principal`): the
+hypotheses are the equilibrium, `v₂ ≠ 0` and the modal data. -/
+@[tmio M, powerlib_domain] theorem principal (c : Coupling)
+    {q0 : (Fin 5 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hv2 : q0.1 (Sum.inr 2) ≠ 0) :
+    type_of% (FiveTypes.angle_principal p.block c emf_shift p.rows_shift
+      (p.contDiffAt_field c hv2)) :=
+  FiveTypes.angle_principal p.block c emf_shift p.rows_shift (p.contDiffAt_field c hv2)
+
+/-- **VSG + GFL, combination resonance end to end** (`FiveTypes.angle_combination`): the
+hypotheses are the equilibrium, `v₂ ≠ 0` and the modal data. -/
+@[tmio M, powerlib_domain] theorem combination (c : Coupling)
+    {q0 : (Fin 5 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hv2 : q0.1 (Sum.inr 2) ≠ 0) :
+    type_of% (FiveTypes.angle_combination p.block c emf_shift p.rows_shift
+      (p.contDiffAt_field c hv2)) :=
+  FiveTypes.angle_combination p.block c emf_shift p.rows_shift (p.contDiffAt_field c hv2)
+
 end Params
 
 end VSG
@@ -561,6 +665,24 @@ def field (c : Coupling) : (Fin 4 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ) → Fin 
     simp only [block, rows, Pset, emf, termPower, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
       Matrix.cons_val] <;>
     fun_prop (disch := first | exact hE | exact hE2 | exact hv1)
+
+/-- **DVOC + GFL, principal resonance end to end** (`FiveTypes.angle_principal`): the
+hypotheses are the equilibrium, `E ≠ 0`, `v₁ ≠ 0`, `v₂ ≠ 0` and the modal data. -/
+@[tmio M, powerlib_domain] theorem principal (c : Coupling)
+    {q0 : (Fin 4 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hE : q0.1 (Sum.inl 1) ≠ 0)
+    (hv1 : q0.1 (Sum.inl 2) ≠ 0) (hv2 : q0.1 (Sum.inr 2) ≠ 0) :
+    type_of% (FiveTypes.angle_principal p.block c emf_shift p.rows_shift
+      (p.contDiffAt_field c hE hv1 hv2)) :=
+  FiveTypes.angle_principal p.block c emf_shift p.rows_shift (p.contDiffAt_field c hE hv1 hv2)
+
+/-- **DVOC + GFL, combination resonance end to end** (`FiveTypes.angle_combination`): the
+hypotheses are the equilibrium, `E ≠ 0`, `v₁ ≠ 0`, `v₂ ≠ 0` and the modal data. -/
+@[tmio M, powerlib_domain] theorem combination (c : Coupling)
+    {q0 : (Fin 4 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hE : q0.1 (Sum.inl 1) ≠ 0)
+    (hv1 : q0.1 (Sum.inl 2) ≠ 0) (hv2 : q0.1 (Sum.inr 2) ≠ 0) :
+    type_of% (FiveTypes.angle_combination p.block c emf_shift p.rows_shift
+      (p.contDiffAt_field c hE hv1 hv2)) :=
+  FiveTypes.angle_combination p.block c emf_shift p.rows_shift (p.contDiffAt_field c hE hv1 hv2)
 
 end Params
 
@@ -653,6 +775,24 @@ def field (c : Coupling) : (Fin 5 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ) → Fin 
       simp only [ub1, emf, ell]; fun_prop
     exact contDiffAt_const.sub (h.norm ℝ hu)
   all_goals simp only [block, rows, ellDot, ell, Fin.reduceFinMk, Matrix.cons_val]; fun_prop
+
+/-- **PSC + GFL, principal resonance end to end** (`FiveTypes.angle_principal`): the
+hypotheses are the equilibrium, `u_{b1} ≠ 0`, `v₂ ≠ 0` and the modal data. -/
+@[tmio M, powerlib_domain] theorem principal (c : Coupling)
+    {q0 : (Fin 5 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hu : p.ub1 (gfmPart q0.1) (i1At p.block c q0) ≠ 0)
+    (hv2 : q0.1 (Sum.inr 2) ≠ 0) :
+    type_of% (FiveTypes.angle_principal p.block c p.emf_shift p.rows_shift
+      (p.contDiffAt_field c hu hv2)) :=
+  FiveTypes.angle_principal p.block c p.emf_shift p.rows_shift (p.contDiffAt_field c hu hv2)
+
+/-- **PSC + GFL, combination resonance end to end** (`FiveTypes.angle_combination`): the
+hypotheses are the equilibrium, `u_{b1} ≠ 0`, `v₂ ≠ 0` and the modal data. -/
+@[tmio M, powerlib_domain] theorem combination (c : Coupling)
+    {q0 : (Fin 5 ⊕ Fin 4 → ℝ) × (Fin 2 → ℝ)} (hu : p.ub1 (gfmPart q0.1) (i1At p.block c q0) ≠ 0)
+    (hv2 : q0.1 (Sum.inr 2) ≠ 0) :
+    type_of% (FiveTypes.angle_combination p.block c p.emf_shift p.rows_shift
+      (p.contDiffAt_field c hu hv2)) :=
+  FiveTypes.angle_combination p.block c p.emf_shift p.rows_shift (p.contDiffAt_field c hu hv2)
 
 end Params
 

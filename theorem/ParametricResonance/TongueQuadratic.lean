@@ -20,10 +20,13 @@ Model boundary.
   `slowFlow_holds_iff`).
 * Tongue tip (five-types document, conclusion 4): the growth-rate model
   `ε|g|/2 + ε² Re s₂ − σ = 0` is the most dangerous detuning `Δ = −c_ω ε²` of this flow with
-  `α₀ = σ`, `c_α = Re s₂`, `y = ε²`, pump `ε g/2` (`|𝒢| = |g|`): the same object. The derivation of
-  `s₂` from a second-order averaging of a converter model is not formalized (`frame.py` computes
-  it numerically; the source's `χ = 0.272`, `ε = 4.02°` against Floquet `4.06°` for the dVOC D
-  mode, and the `χ` column of `tab:principal`, are numerical evidence).
+  `α₀ = σ`, `c_α = Re s₂`, `y = ε²`, pump `ε g/2` (`|𝒢| = |g|`): the same object. `s₂` itself is
+  `SecondOrderShift.s2`, the diagonal of the mean second-order coefficient after the exact
+  near-identity transformation of the modal system (`SecondOrderShift.meanSecond_diag`,
+  `nearId_identity`, `floquet_transfer`); the remaining step, that the Floquet exponent of the
+  converter's forced orbit is this slow flow up to `O(ε³)`, is not formalized (`SecondOrderShift`
+  Model boundary). The source's `χ = 0.272`, `ε = 4.02°` against Floquet `4.06°` for the dVOC D
+  mode, and the `χ` column of `tab:principal`, are numerical evidence.
 
 Source: work-sync projects/vsc-parametric-oscillation/references/gfl-gfm-contrast/
 gfl-gfm-parametric-contrast.md §6 (corrected criterion), §7 (two exponents), §8 (tongue-centre

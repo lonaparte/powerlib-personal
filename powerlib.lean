@@ -364,6 +364,7 @@ import theorem.ParametricResonance.KreinStrongStability
 import theorem.ParametricResonance.AnglePump
 import theorem.ParametricResonance.PumpMetrics
 import theorem.ParametricResonance.DissipativeModulation
+import theorem.ParametricResonance.SecondOrderShift
 import theorem.Periodic.Commuting
 import theorem.Periodic.Floquet
 import theorem.Periodic.OrbitalStability

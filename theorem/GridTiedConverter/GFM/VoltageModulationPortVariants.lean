@@ -1082,7 +1082,7 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
     fun x V => c.nfieldAbs_slice R X ωb _ _ _ x V
   refine PortDisturbance.orbit_slice_port_stable hHG (c.contDiff_nfieldAbs R X ωb _ _ _).contDiffAt
     (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΦ hΦ0 hvθ hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (m := 4) (by simp) hΩ.ne' hr
       hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
     (z := z) ?_ A0' hs ?_
   · simp only [nHp]; rw [hm, c.fderivW_nfieldAbs_ang]; exact hz
@@ -1134,7 +1134,7 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
   refine PortDisturbance.orbit_slice_port_unstable hHG
     (c.contDiff_nfieldAbs R X ωb _ _ _).contDiffAt
     (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΦ hΦ0 hvθ hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (m := 4) (by simp) hΩ.ne' hr
       hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
     (z := z) ?_ A0' ?_
   · simp only [nHp]; rw [hm, c.fderivW_nfieldAbs_ang]; exact hz
@@ -1184,7 +1184,7 @@ stability: the angle enters as the line forcing `θ̂ b_θ`, `D_θ(∂ₓH) = 0`
   refine PortDisturbance.orbit_slice_port_exp_stable hHG
     (c.contDiff_nfieldAbs R X ωb _ _ _).contDiffAt
     (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΦ hΦ0 hvθ hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (m := 4) (by simp) hΩ.ne' hr
       hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
     (z := z) ?_ A0' hs ?_
   · simp only [nHp]; rw [hm, c.fderivW_nfieldAbs_ang]; exact hz

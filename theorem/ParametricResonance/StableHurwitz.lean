@@ -11,8 +11,9 @@ the open left half plane, the stable block `A_s` is Hurwitz and `ρ(e^{TA_s}) < 
 `T > 0`.
 
 Scope.
-* `A : Matrix (Fin n) (Fin n) ℝ`, `n = m + 2`, the pair `±jΩ` (`Ω ≠ 0`) with right and left
-  eigenvectors `r`, `u`, `u r = 1`; complex eigenpairs of the complexification.
+* `A : Matrix X X ℝ` on any finite type `X` with `|X| = m + 2` (`Fin n` with `n = m + 2` is the
+  case `by simp`), the pair `±jΩ` (`Ω ≠ 0`) with right and left eigenvectors `r`, `u`, `u r = 1`;
+  complex eigenpairs of the complexification.
 * Characteristic polynomials as functions `ℂ → ℂ` with a factorization `(s² + Ω²) R(s)` and the
   matching derivative identity, as supplied by a concrete model.
 
@@ -61,26 +62,26 @@ open BlockAveraging (expS modal_of_basis)
 matrix only: the pair `±jΩ` with eigenvectors `r`, `u` (`u r = 1`), geometric simplicity of `jΩ`
 (every eigenvector is a multiple of `r`), and every other eigenvalue in the open left half plane.
 -/
-@[tmio T, powerlib_foundation] theorem stable_modal_of_hurwitz {n m : ℕ} (hnm : n = m + 2)
-    {A : Matrix (Fin n) (Fin n) ℝ} {Ω : ℝ} (hΩ : Ω ≠ 0) {r u : Fin n → ℂ}
+@[tmio T, powerlib_foundation] theorem stable_modal_of_hurwitz {X : Type*} [Fintype X]
+    [DecidableEq X] {m : ℕ} (hm : Fintype.card X = m + 2)
+    {A : Matrix X X ℝ} {Ω : ℝ} (hΩ : Ω ≠ 0) {r u : X → ℂ}
     (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1)
-    (hsimple : ∀ v : Fin n → ℂ, A.map (algebraMap ℝ ℂ) *ᵥ v = ((Ω : ℂ) * I) • v →
+    (hsimple : ∀ v : X → ℂ, A.map (algebraMap ℝ ℂ) *ᵥ v = ((Ω : ℂ) * I) • v →
       v = (u ⬝ᵥ v) • r)
-    (hstab : ∀ (μ : ℂ) (v : Fin n → ℂ), v ≠ 0 → A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
+    (hstab : ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 → A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v →
       μ ≠ (Ω : ℂ) * I → μ ≠ -((Ω : ℂ) * I) → μ.re < 0) {T : ℝ} (hT : 0 < T) :
-    ∃ (P : Matrix (Fin n) (Fin 2 ⊕ Fin m) ℝ) (Q : Matrix (Fin 2 ⊕ Fin m) (Fin n) ℝ)
+    ∃ (P : Matrix X (Fin 2 ⊕ Fin m) ℝ) (Q : Matrix (Fin 2 ⊕ Fin m) X ℝ)
       (As : Matrix (Fin m) (Fin m) ℝ), P * Q = 1 ∧ Q * P = 1 ∧
       Q * A * P = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
       BlockAveraging.physLeft Q = u ∧ BlockAveraging.physRight P = r ∧
       spectralRadius ℂ ((expS As T).map (algebraMap ℝ ℂ)) < 1 := by
-  obtain ⟨W, W', hW, hWW, huW, hWr⟩ := exists_stable_basis hΩ hr hu hur (m := m)
-    (by simp [hnm])
-  have e : Fin n ≃ Fin 2 ⊕ Fin m := (finCongr (by omega)).trans finSumFinEquiv.symm
+  obtain ⟨W, W', hW, hWW, huW, hWr⟩ := exists_stable_basis hΩ hr hu hur hm
+  have e : X ≃ Fin 2 ⊕ Fin m := Fintype.equivOfCardEq (by simp [hm, add_comm])
   obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := modal_of_basis e hΩ hr hu hur hW hWW huW hWr
   refine ⟨_, _, W' * A * W, hPQ, hQP, hA0, hL, hR, spectralRadius_expS_of_hurwitz ?_ hT⟩
   intro μ w hw heq
-  set v : Fin n → ℂ := W.map (algebraMap ℝ ℂ) *ᵥ w with hv
+  set v : X → ℂ := W.map (algebraMap ℝ ℂ) *ᵥ w with hv
   have hAv : A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v := by
     rw [hv, Matrix.mulVec_mulVec, ← Matrix.map_mul, hW, Matrix.map_mul, ← Matrix.mulVec_mulVec,
       heq, Matrix.mulVec_smul]

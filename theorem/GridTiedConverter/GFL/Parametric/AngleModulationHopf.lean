@@ -224,7 +224,7 @@ coordinates with a contracting stable block over the pump period; and `D_GFL(2j�
   obtain ⟨hD, hd, hD2⟩ :=
     ForcedOrbit.quartic_hopf_facts p.Dg_eq (fun _ => rfl) hΩ.ne' h3.ne' hA hB
   have hur := p.gleft_gright hC hs hk hL hD hd
-  refine ⟨ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne'
+  refine ⟨ForcedOrbit.stable_modal_of_hurwitz (m := 2) (by simp) hΩ.ne'
     (p.gright_eig hC hk hL hD) (p.gleft_eig hC hs hL hD) hur (fun v hv => ?_)
     (fun μ v hv he h1 h2 => p.geig_stable hsd hA hB h3 hq μ v hv he h1 h2) (by positivity),
     by push_cast; exact hD2⟩
