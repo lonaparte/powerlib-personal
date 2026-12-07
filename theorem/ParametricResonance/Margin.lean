@@ -79,6 +79,10 @@ Corrections.
   the once-per-period mode coordinate is the Floquet multiplier itself, so `1 − |μ̂|` estimates
   the margin with the explicit bound `P(|m̂ − m| ≥ δ) ≤ C(δ)/N` (`ywMargin_deviation_le`);
   an AR fit of the continuously sampled record has no such reading.
+* TR-110 §3.3 reads the damping from successive peaks or samples of a ringdown. On a
+  stroboscopic record the ratio margin has the explicit error of `ratioMargin_floquet_noisy`: a
+  transient term `∝ (ρ/|μ_{i₀}|)^k`, decreasing in `k`, and a noise term `∝ η/|μ_{i₀}|^k`,
+  increasing in `k` on a decaying record; the period index must balance the two.
 * The half-frequency gain is a one-sided margin indicator. A small margin of a real flip
   multiplier forces a large gain (`margin_flip_gain`), and a large gain forces a small
   `|e^{iωT} − μ|`, hence a small margin, for every semisimple multiplier (`margin_gain_le`); but
