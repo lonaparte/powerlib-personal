@@ -165,6 +165,9 @@ import theorem.PowerSystem.ForcedOscillation.GridCode
 import theorem.PowerSystem.ForcedOscillation.TurbulenceField
 import theorem.PowerSystem.ForcedOscillation.Classification
 import theorem.PowerSystem.ForcedOscillation.HalfFrequencyRule
+import theorem.PowerSystem.ForcedOscillation.ConverterSignature
+import theorem.PowerSystem.ForcedOscillation.PumpFrequencyTolerance
+import theorem.PowerSystem.ForcedOscillation.SampledHalfFrequencyRule
 import theorem.GridTiedConverter.GFL.DCLink.BasinGuard
 import theorem.GridTiedConverter.GFL.DCLink.Cascade
 import theorem.GridTiedConverter.GFL.DCLink.DCSource
@@ -557,6 +560,9 @@ import theorem.Signal.Prony
 import theorem.Signal.TimeFrequency
 import theorem.Signal.AntiAliasing
 import theorem.Signal.CrossSpectrumStatistics
+import theorem.Signal.DominantRatio
+import theorem.Signal.Leakage
+import theorem.Signal.StroboscopicProny
 import theorem.PowerSystem.Synchronous.DampedEAC
 import theorem.PowerSystem.Synchronous.EqualArea
 import theorem.PowerSystem.Synchronous.FaultSequence
@@ -648,6 +654,7 @@ import theorem.PowerSystem.Network.Swing.Degenerate
 import theorem.PowerSystem.Network.Swing.DegenerateRing
 import theorem.PowerSystem.Network.Swing.Four
 import theorem.PowerSystem.Network.Swing.FourDense
+import theorem.PowerSystem.Network.Swing.ParametricSource
 import theorem.Grid.TwoPort
 import theorem.Passive.Coupled
 import theorem.WPT.Link
@@ -664,6 +671,7 @@ import theorem.WPT.Dynamic
 import theorem.SpecialFunctions.Fundamental
 import theorem.WPT.CurrentLimits
 import theorem.LTI.PeakGain
+import theorem.LTI.FrequencyExclusion
 import theorem.WPT.Gyrator
 import theorem.SpecialFunctions.ProductBound
 import theorem.WPT.JointLimits
@@ -924,6 +932,9 @@ import theorem.Stochastic.ItoSums
 import theorem.Stochastic.ItoFormula
 import theorem.Stochastic.ItoIntegral
 import theorem.Stochastic.ExitTimeDynkin
+import theorem.Stochastic.Cyclostationary
+import theorem.Stochastic.PeriodicCovariance
+import theorem.Stochastic.PeriodicSDE
 import theorem.GridTiedConverter.GFM.HopfBautinPSCAngle
 import theorem.GridTiedConverter.GFM.HopfBautinPSCStable
 import theorem.GridTiedConverter.GFM.LineVSMLPFZeroHopf
@@ -977,6 +988,15 @@ import theorem.ParametricResonance.SmoothForcedOrbitAllOrders
 import theorem.ParametricResonance.TwoStateConicAllOrders
 import theorem.ParametricResonance.TwoStateReversible
 import theorem.ParametricResonance.ThreeStateFifthOrder
+import theorem.ParametricResonance.CombinationSignature
+import theorem.ParametricResonance.CyclicSignature
+import theorem.ParametricResonance.FrequencyLocking
+import theorem.ParametricResonance.HalfFrequencyTolerance
+import theorem.ParametricResonance.Ringdown
+import theorem.ParametricResonance.RobustHalfFrequency
+import theorem.ParametricResonance.SampledSignature
+import theorem.ParametricResonance.Precursor
+import theorem.ParametricResonance.EnergyAttribution
 import theorem.Periodic.PoincareMapJetRecursion
 import theorem.Periodic.PoincareMapJetFourth
 import theorem.Periodic.PoincareMapJetFifth
@@ -990,6 +1010,8 @@ import theorem.Periodic.NeimarkSackerCycles
 import theorem.Periodic.StrongResonanceReduction
 import theorem.Periodic.FloquetLyapunov
 import theorem.Periodic.NeimarkSackerJetCandidate
+import theorem.Periodic.FrequencyConversion
+import theorem.Periodic.HarmonicTransfer
 import theorem.PowerSystem.Synchronous.FluxDecayPumpedCases
 import theorem.PowerSystem.Synchronous.OneAxisFieldPumped
 import theorem.PowerSystem.Synchronous.FluxDecayDoublyDegenerate
