@@ -29,7 +29,10 @@ Scope.
   * Columns of `P`: `r_l, r̄_m, r̄_l, r_m` (sum) or `r_l, r_m, r̄_l, r̄_m` (difference), then a
     basis of the stable complement.
   * Rows of `Q`: the dual left eigenvectors.
-  * The stable block enters only through `ρ(e^{TA_s}) < 1`.
+  * `CombinationDetuned.modal_of_eig` constructs `P`, `Q` from the eigen-data.
+  * The stable block enters the stability statements through `ρ(e^{TA_s}) < 1`, and the
+    instability statements only through the non-resonance `c ∉ σ(e^{TA_s})`
+    (`modal_resolvent_at`).
 * **Resonance and non-resonance.** Resonance: `e^{jα₁T} = e^{jα₂T} = c` (`exp_resonant`).
   Non-resonance: `c ≠ c̄`, i.e. `e^{jα₁T} ≠ e^{−jα₁T}`. Given the resonance, this one condition
   covers all three non-resonance conditions of the stage: `e^{jΩ_lT} ≠ e^{−jΩ_lT}`,
@@ -42,7 +45,8 @@ Scope.
   `Δ = Im(Q A₀' P)₂₂ − Im(Q A₀' P)₁₁`); the pump frequency `ω` is exactly resonant with `A₀`.
   The source's pump-frequency offset `ω_p − ω₀ = aε` reduces to this form by the time scaling
   `t ↦ (ω_p/ω₀)t`, which adds `−(a/ω₀)A₀` to `A₀'` and an `O(ε²)` remainder. That reduction is
-  not formalized here.
+  `CombinationDetuned.physJ_detuned` and `CombinationDetuned.monodromy_detuned`, with the Floquet
+  statements `CombinationDetuned.detuned_stable`, `detuned_unstable`.
 * **General modulation.** For general `k` and a general continuous `F`, the entries of `S̄` are
   the diagonal averages of `Q F P` and the `∓k`-th Fourier coefficients of its off-diagonal
   entries (`slowAvg`, `modal_stable`, `modal_unstable`). The closed form `slowAvg_single` is for
@@ -70,7 +74,8 @@ Results.
 * **Cluster lemmas, complex `c`, `|c| = 1`.**
   * `BlockAveraging.cluster_stable`: stability.
   * `cluster_unstable`: instability with the eigenvector. A Riccati decoupling `exists_riccati`
-    (Banach fixed point) lifts an eigenvector of the `2 × 2` block (`mulVec_of_riccati`). Some
+    (Banach fixed point) makes the graph of `Y` invariant (`mulVec_graph`) and lifts an
+    eigenvector of the `2 × 2` block (`mulVec_of_riccati`). Some
     eigenvalue is close to `c(1 + εTλ)` (`exists_eig_near`, `exists_eig_norm_gt`), and its
     eigenvector is an approximate eigenvector of `S̄` (`residual_of_eig`).
   * Resolvent bounds: `resolvent_le_of_pow` (`‖E^m‖ < 1` gives a bound outside the unit disc),
@@ -86,7 +91,10 @@ Results.
   * `modal_blocks`: `Q Φ_ε(T) P` has blocks `c(I + εT S̄) + O(ε²)`, `O(ε)`, `O(ε)` and
     `diag(c̄ I, e^{TA_s}) + O(ε)`.
 * **Floquet level, modal coordinates.**
-  * `modal_resolvent`.
+  * `modal_diag` (`|c| = 1`, `D₀ = diag(c̄ I, e^{TA_s})`), `modal_resolvent` (the resolvent of
+    `D₀` away from `c̄`, from `ρ(e^{TA_s}) < 1`), `modal_resolvent_at` (the resolvent of `D₀` at
+    `c`, from `c ≠ c̄` and `c ∉ σ(e^{TA_s})`), `exists_bound_of_injective`,
+    `nonres_of_spectralRadius`.
   * `modal_stable`: `S̄` Hurwitz gives all multipliers inside the unit circle. The case
     `|μ − c̄| < |c − c̄|/2` goes through the conjugate eigenvalue (`Modal.complexify_mulVec_star`).
   * `modal_unstable`: `Re λ > 0` gives a multiplier `|μ| > 1` with eigenvector `P w`, where
@@ -104,6 +112,9 @@ Results.
     eigenvector is in `span{r_l, r̄_m}` (sum) or `span{r_l, r_m}` (difference) up to `O(ε)`, and
     its amplitudes `(α, β)` satisfy `‖(M − μ_s)(α, β)‖ ≤ C_v √ε ‖(α, β)‖`.
   * `floquetUnstable_of_eig`.
+* **Modal coefficients.** `mul_mul_apply_vec` (an entry of `Q M P`); `sum_coeff_eq`,
+  `diff_coeff_eq` (`(Q A₁ P)₁₂ (Q Ā₁ P)₂₁ = K⁺`, resp. `K⁻`, for cluster rows and columns from the
+  eigen-data).
 * **End-to-end with N3** (cluster rows in Krein form, `A₁ = J P̂`, `P̂ᵀ = P̂`).
   * `krein_sum_unstable`: with no damping (H3), inside the tongue `|Δ| < √K⁺`,
     `K⁺ = |r_lᵀ P̄̂ r_m|²/(s_l s_m)`, the sum resonance is Floquet unstable for small `ε`
@@ -127,13 +138,16 @@ small `ε > 0`. Precisions added:
   the difference slow flow has `Re μ = 0` (`Krein.selection_same_sign`), and first-order averaging
   then decides nothing about the Floquet multipliers. At Floquet level, "the difference resonance
   cannot destabilize" is proved with any positive first-order damping (`krein_diff_stable`). The
-  strong stability of the undamped Hamiltonian case (Krein–Gel'fand–Lidskii) is not formalized.
+  strong stability of the undamped Hamiltonian case (Krein–Gel'fand–Lidskii) is
+  `KreinStrongStability.krein_strong_stable` (two colliding modes, no other modes); its
+  `Model boundary.` states the step that remains for more modes.
 * (ii) "和频 `K⁺ > 0` 可失稳" needs no separate Krein-sign hypothesis: the tongue `|Δ| < √K⁺` is
   nonempty only if `K⁺ > 0` (`krein_sum_unstable`).
 * (iii) §9: proved that the unstable Floquet eigenvector lies in `span{r_l, r̄_m} + O(ε)`, with
   amplitudes `(α, β)` that are an `O(√ε)`-approximate eigenvector of the slow-flow matrix for the
-  unstable root. Convergence of `(α, β)` to the eigenvector itself (for a simple root) is not
-  proved.
+  unstable root. For a simple root, the convergence of the normalized eigenvector to the slow-flow
+  eigenvector is `CombinationDetuned.eigvec_near`, `eig_detuned_unstable` and
+  `paper_unstable_mode`.
 * (iv) The non-resonance conditions of the source reduce, given the resonance, to the single
   condition `c ≠ c̄`.
 
@@ -303,21 +317,31 @@ disc: `‖w‖ ≤ K ‖(μ − E) w‖` for `|μ| ≥ 1` (`(μ^m − E^m) = G(�
     _ = _ := by rw [hX]; abel
 
 omit [DecidableEq Z] [DecidableEq W] in
+/-- **The Riccati graph is invariant.** If `Y` solves the Riccati equation
+`R + S Y = Y (P + Q Y)`, then `[[P, Q], [R, S]]` maps the graph vector `(w, Y w)` to the graph
+vector of `(P + Q Y) w`. -/
+@[tmio T, powerlib_foundation] theorem mulVec_graph {P : Matrix W W ℂ} {Q : Matrix W Z ℂ}
+    {R : Matrix Z W ℂ} {S : Matrix Z Z ℂ} {Y : Matrix Z W ℂ} (hY : R + S * Y = Y * (P + Q * Y))
+    (w : W → ℂ) :
+    fromBlocks P Q R S *ᵥ Sum.elim w (Y *ᵥ w) =
+      Sum.elim ((P + Q * Y) *ᵥ w) (Y *ᵥ ((P + Q * Y) *ᵥ w)) := by
+  rw [fromBlocks_mulVec]
+  have h1 : P *ᵥ w + Q *ᵥ (Y *ᵥ w) = (P + Q * Y) *ᵥ w := by
+    rw [mulVec_mulVec, ← add_mulVec]
+  have h2 : R *ᵥ w + S *ᵥ (Y *ᵥ w) = Y *ᵥ ((P + Q * Y) *ᵥ w) := by
+    rw [mulVec_mulVec, ← add_mulVec, hY, ← mulVec_mulVec]
+  rw [Sum.elim_comp_inl, Sum.elim_comp_inr, h1, h2]
+
+omit [DecidableEq Z] [DecidableEq W] in
 /-- An eigenvector `w` of `P + Q Y` lifts to the eigenvector `(w, Y w)` of `[[P, Q], [R, S]]` when
-`Y` solves the Riccati equation. -/
+`Y` solves the Riccati equation (`mulVec_graph`). -/
 @[tmio T, powerlib_foundation] theorem mulVec_of_riccati {P : Matrix W W ℂ} {Q : Matrix W Z ℂ}
     {R : Matrix Z W ℂ} {S : Matrix Z Z ℂ} {Y : Matrix Z W ℂ} (hY : R + S * Y = Y * (P + Q * Y))
     {μ : ℂ} {w : W → ℂ} (hw : (P + Q * Y) *ᵥ w = μ • w) :
     fromBlocks P Q R S *ᵥ Sum.elim w (Y *ᵥ w) = μ • Sum.elim w (Y *ᵥ w) := by
-  rw [fromBlocks_mulVec]
-  have h1 : P *ᵥ w + Q *ᵥ (Y *ᵥ w) = μ • w := by
-    rw [mulVec_mulVec, ← add_mulVec, hw]
-  have h2 : R *ᵥ w + S *ᵥ (Y *ᵥ w) = μ • (Y *ᵥ w) := by
-    rw [mulVec_mulVec, ← add_mulVec, hY, ← mulVec_mulVec, hw, mulVec_smul]
+  rw [mulVec_graph hY, hw, mulVec_smul]
   ext x
-  cases x with
-  | inl i => simpa using congrFun h1 i
-  | inr j => simpa using congrFun h2 j
+  cases x <;> rfl
 
 /-- Some eigenvalue `z₁` of a `2 × 2` matrix `A` satisfies `|z − z₁|² ≤ |det(z − A)|`. -/
 @[tmio T, powerlib_foundation] theorem exists_eig_near (A : Matrix (Fin 2) (Fin 2) ℂ) (z : ℂ) :
@@ -925,33 +949,86 @@ omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
 
 /-! ### Floquet stability and instability in modal coordinates -/
 
-/-- The modal data of the stable-block resolvent: `D₀ = diag(c̄ I, e^{TA_s})`, `‖c‖ = 1`, and a
-resolvent bound for `D₀` at every `|μ| ≥ 1` at distance `≥ |c − c̄|/2` from `c̄`. -/
-@[tmio T, powerlib_foundation] theorem modal_resolvent {α : Fin 2 → ℝ} {As : Matrix Y Y ℝ}
-    {T : ℝ} {c : ℂ} (hc : ∀ i, Complex.exp ((α i * T : ℝ) * I) = c) (hcc : starRingEnd ℂ c ≠ c)
-    (hρ : spectralRadius ℂ ((expS As T).map (algebraMap ℝ ℂ)) < 1) :
+/-- The cluster multiplier has modulus one, and the complementary block of `e^{T modalForm}` is
+`D₀ = diag(c̄ I, e^{TA_s})`. -/
+@[tmio T, powerlib_foundation] theorem modal_diag {α : Fin 2 → ℝ} {As : Matrix Y Y ℝ} {T : ℝ}
+    {c : ℂ} (hc : ∀ i, Complex.exp ((α i * T : ℝ) * I) = c) :
     ‖c‖ = 1 ∧ fromBlocks (diagonal fun i => Complex.exp (-((α i * T : ℝ) * I))) 0 0
       ((expS As T).map (algebraMap ℝ ℂ)) =
-        fromBlocks (starRingEnd ℂ c • 1) 0 0 ((expS As T).map (algebraMap ℝ ℂ)) ∧
-      ∃ K, 0 ≤ K ∧ ∀ μ : ℂ, 1 ≤ ‖μ‖ → ‖c - starRingEnd ℂ c‖ / 2 ≤ ‖μ - starRingEnd ℂ c‖ →
-        ∀ w : Fin 2 ⊕ Y → ℂ, ‖w‖ ≤ K * ‖(μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) -
-          fromBlocks (starRingEnd ℂ c • 1) 0 0 ((expS As T).map (algebraMap ℝ ℂ))) *ᵥ w‖ := by
-  refine ⟨by rw [← hc 0, Complex.norm_exp_ofReal_mul_I], ?_, ?_⟩
-  · rw [Matrix.smul_one_eq_diagonal]
-    congr 2
-    funext i
-    rw [← hc i, ← Complex.exp_conj]
-    congr 1
-    simp
-  · obtain ⟨m, -, hm⟩ := LTI.exists_pow_norm_lt_one (expS As T) hρ
-    have hm' : ‖((expS As T).map (algebraMap ℝ ℂ)) ^ m‖ < 1 := by
-      rw [← Matrix.map_pow, LTI.norm_map_algebraMap]; exact hm
-    obtain ⟨KE, hKE, hres⟩ := resolvent_le_of_pow hm'
-    have hr : 0 < ‖c - starRingEnd ℂ c‖ / 2 := by
-      have : c - starRingEnd ℂ c ≠ 0 := sub_ne_zero.2 hcc.symm
-      positivity
-    exact ⟨_, le_max_of_le_left (inv_nonneg.2 hr.le), fun μ hμ hμr =>
-      resolvent_fromBlocks hr hμr (hres μ hμ)⟩
+        fromBlocks (starRingEnd ℂ c • 1) 0 0 ((expS As T).map (algebraMap ℝ ℂ)) := by
+  refine ⟨by rw [← hc 0, Complex.norm_exp_ofReal_mul_I], ?_⟩
+  rw [Matrix.smul_one_eq_diagonal]
+  congr 2
+  funext i
+  rw [← hc i, ← Complex.exp_conj]
+  congr 1
+  simp
+
+/-- The stable-block resolvent: with `ρ(e^{TA_s}) < 1`, a resolvent bound for
+`D₀ = diag(c̄ I, e^{TA_s})` at every `|μ| ≥ 1` at distance `≥ |c − c̄|/2` from `c̄`. -/
+@[tmio T, powerlib_foundation] theorem modal_resolvent {As : Matrix Y Y ℝ} {T : ℝ} {c : ℂ}
+    (hcc : starRingEnd ℂ c ≠ c)
+    (hρ : spectralRadius ℂ ((expS As T).map (algebraMap ℝ ℂ)) < 1) :
+    ∃ K, 0 ≤ K ∧ ∀ μ : ℂ, 1 ≤ ‖μ‖ → ‖c - starRingEnd ℂ c‖ / 2 ≤ ‖μ - starRingEnd ℂ c‖ →
+      ∀ w : Fin 2 ⊕ Y → ℂ, ‖w‖ ≤ K * ‖(μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) -
+        fromBlocks (starRingEnd ℂ c • 1) 0 0 ((expS As T).map (algebraMap ℝ ℂ))) *ᵥ w‖ := by
+  obtain ⟨m, -, hm⟩ := LTI.exists_pow_norm_lt_one (expS As T) hρ
+  have hm' : ‖((expS As T).map (algebraMap ℝ ℂ)) ^ m‖ < 1 := by
+    rw [← Matrix.map_pow, LTI.norm_map_algebraMap]; exact hm
+  obtain ⟨KE, hKE, hres⟩ := resolvent_le_of_pow hm'
+  have hr : 0 < ‖c - starRingEnd ℂ c‖ / 2 := by
+    have : c - starRingEnd ℂ c ≠ 0 := sub_ne_zero.2 hcc.symm
+    positivity
+  exact ⟨_, le_max_of_le_left (inv_nonneg.2 hr.le), fun μ hμ hμr =>
+    resolvent_fromBlocks hr hμr (hres μ hμ)⟩
+
+/-- An injective square matrix has a resolvent bound: `‖w‖ ≤ K ‖M w‖` (`K = ‖M⁻¹‖`). -/
+@[tmio T, powerlib_foundation] theorem exists_bound_of_injective {M : Matrix Z Z ℂ}
+    (h : ∀ v, M *ᵥ v = 0 → v = 0) :
+    ∃ K, 0 ≤ K ∧ ∀ w : Z → ℂ, ‖w‖ ≤ K * ‖M *ᵥ w‖ := by
+  have hdet : M.det ≠ 0 := fun h0 => by
+    obtain ⟨v, hv, hMv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
+    exact hv (h v hMv)
+  refine ⟨‖M⁻¹‖, norm_nonneg _, fun w => ?_⟩
+  calc ‖w‖ = ‖M⁻¹ *ᵥ (M *ᵥ w)‖ := by
+        rw [mulVec_mulVec, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hdet), one_mulVec]
+    _ ≤ ‖M⁻¹‖ * ‖M *ᵥ w‖ := linfty_opNorm_mulVec _ _
+
+/-- The non-resonance of the stable block, `c ∉ σ(e^{TA_s})`, follows from `ρ(e^{TA_s}) < 1`
+for `|c| = 1`. -/
+@[tmio T, powerlib_foundation] theorem nonres_of_spectralRadius {E : Matrix Z Z ℂ}
+    (hρ : spectralRadius ℂ E < 1) {c : ℂ} (hc : ‖c‖ = 1) : ∀ v, E *ᵥ v = c • v → v = 0 := by
+  intro v hv
+  by_contra h0
+  have := (LTI.spectralRadius_lt_one_iff_eig E).1 hρ c v h0 hv
+  rw [hc] at this
+  exact lt_irrefl _ this
+
+/-- The resolvent of `D₀ = diag(c̄ I, e^{TA_s})` at `c` alone, from `c ≠ c̄` and the non-resonance
+`c ∉ σ(e^{TA_s})`; no contraction of the stable block is needed. -/
+@[tmio T, powerlib_foundation] theorem modal_resolvent_at {As : Matrix Y Y ℝ} {T : ℝ} {c : ℂ}
+    (hcc : starRingEnd ℂ c ≠ c)
+    (hnr : ∀ v, (expS As T).map (algebraMap ℝ ℂ) *ᵥ v = c • v → v = 0) :
+    ∃ K, 0 ≤ K ∧ ∀ w : Fin 2 ⊕ Y → ℂ, ‖w‖ ≤ K * ‖(c • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) -
+      fromBlocks (starRingEnd ℂ c • 1) 0 0 ((expS As T).map (algebraMap ℝ ℂ))) *ᵥ w‖ := by
+  refine exists_bound_of_injective fun v hv => ?_
+  have hl : ∀ i, v (Sum.inl i) = 0 := fun i => by
+    have h := congrFun hv (Sum.inl i)
+    simp only [sub_mulVec, smul_mulVec, one_mulVec, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+      Pi.zero_apply, fromBlocks_mulVec, Sum.elim_inl, zero_mulVec, add_zero] at h
+    rw [Function.comp_apply, ← sub_mul] at h
+    exact (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 hcc.symm)
+  have hr : v ∘ Sum.inr = 0 := hnr _ (by
+    funext k
+    have h := congrFun hv (Sum.inr k)
+    simp only [sub_mulVec, smul_mulVec, one_mulVec, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+      Pi.zero_apply, fromBlocks_mulVec, Sum.elim_inr, zero_mulVec, zero_add] at h
+    rw [Pi.smul_apply, smul_eq_mul]
+    exact (sub_eq_zero.1 h).symm)
+  funext x
+  rcases x with i | k
+  · exact hl i
+  · exact congrFun hr k
 
 /-- **Stability in modal coordinates.** With the critical multipliers `e^{jα₁T} = e^{jα₂T} = c`
 non-real, `ρ(e^{TA_s}) < 1` and the averaged cluster block `S̄` (`slowAvg`) Hurwitz, every Floquet
@@ -970,7 +1047,8 @@ multiplier of `A₀ + εF(t) + ε²R_ε(t)` lies inside the unit circle for all 
       (Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0).map
         (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   obtain ⟨C, hC, hblk⟩ := modal_blocks hPQ hQP hA hF hT hRc hRb hc
-  obtain ⟨hcn, hD0, K0, hK0, hres⟩ := modal_resolvent hc hcc hρ
+  obtain ⟨hcn, hD0⟩ := modal_diag (As := As) hc
+  obtain ⟨K0, hK0, hres⟩ := modal_resolvent hcc hρ
   set r := ‖c - starRingEnd ℂ c‖ / 2 with hr
   have h := BlockAveraging.cluster_stable (Z := Fin 2 ⊕ Y) hT hSl hC
     (mul_nonneg zero_le_two hK0)
@@ -1016,7 +1094,9 @@ multiplier of `A₀ + εF(t) + ε²R_ε(t)` lies inside the unit circle for all 
 eigenvalue `λ` with `Re λ > 0`, then for all small `ε > 0` the monodromy has a multiplier
 `|μ| > 1` whose eigenvector is `P w` with `‖w_rest‖ ≤ C_v ε ‖w_cluster‖` (it lies within `O(ε)`
 of the span of the two cluster columns of `P`) and `‖(S̄ − λ) w_cluster‖ ≤ C_v √ε ‖w_cluster‖`
-(its cluster part is an approximate eigenvector of `S̄` for `λ`). -/
+(its cluster part is an approximate eigenvector of `S̄` for `λ`). The stable block enters only
+through the non-resonance `c ∉ σ(e^{TA_s})` (`modal_resolvent_at`; implied by `ρ(e^{TA_s}) < 1`,
+`nonres_of_spectralRadius`), so undamped remainders are allowed. -/
 @[tmio T, powerlib_foundation] theorem modal_unstable {P : Matrix X (Fin 2 ⊕ (Fin 2 ⊕ Y)) ℂ}
     {Q : Matrix (Fin 2 ⊕ (Fin 2 ⊕ Y)) X ℂ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
     {A0 : Matrix X X ℝ} {α : Fin 2 → ℝ} {As : Matrix Y Y ℝ}
@@ -1026,7 +1106,7 @@ of the span of the two cluster columns of `P`) and `‖(S̄ − λ) w_cluster‖
     (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) {c : ℂ}
     (hc : ∀ i, Complex.exp ((α i * T : ℝ) * I) = c) (hcc : starRingEnd ℂ c ≠ c) {lam : ℂ}
     (hlam : (lam • (1 : Matrix (Fin 2) (Fin 2) ℂ) - slowAvg Q P F α T).det = 0)
-    (hre : 0 < lam.re) (hρ : spectralRadius ℂ ((expS As T).map (algebraMap ℝ ℂ)) < 1) :
+    (hre : 0 < lam.re) (hnr : ∀ v, (expS As T).map (algebraMap ℝ ℂ) *ᵥ v = c • v → v = 0) :
     ∃ Cv : ℝ, ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ (μ : ℂ) (w : Fin 2 ⊕ (Fin 2 ⊕ Y) → ℂ), 1 < ‖μ‖ ∧
       w ∘ Sum.inl ≠ 0 ∧ ‖w ∘ Sum.inr‖ ≤ Cv * ε * ‖w ∘ Sum.inl‖ ∧
       ‖(slowAvg Q P F α T - lam • (1 : Matrix (Fin 2) (Fin 2) ℂ)) *ᵥ (w ∘ Sum.inl)‖ ≤
@@ -1034,16 +1114,14 @@ of the span of the two cluster columns of `P`) and `‖(S̄ − λ) w_cluster‖
       (Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0).map
         (algebraMap ℝ ℂ) *ᵥ (P *ᵥ w) = μ • (P *ᵥ w) := by
   obtain ⟨C, hC, hblk⟩ := modal_blocks hPQ hQP hA hF hT hRc hRb hc
-  obtain ⟨hcn, hD0, K0, hK0, hres⟩ := modal_resolvent hc hcc hρ
-  have hcc' : ‖c - starRingEnd ℂ c‖ / 2 ≤ ‖c - starRingEnd ℂ c‖ := by
-    linarith only [norm_nonneg (c - starRingEnd ℂ c)]
+  obtain ⟨hcn, hD0⟩ := modal_diag (As := As) hc
+  obtain ⟨K0, hK0, hres⟩ := modal_resolvent_at hcc hnr
   obtain ⟨Cv, h⟩ := cluster_unstable (Z := Fin 2 ⊕ Y) hT hlam hre hC hK0
   refine ⟨Cv, ?_⟩
   filter_upwards [h, Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hε1] with ε hε ⟨hε0, hεo⟩ ⟨_, hεe⟩
   obtain ⟨Pb, Qb, Rb, Sb, heq, hP, hQ, hR, hS⟩ := hblk ε hε0 hεo.le hεe.le
   rw [hD0] at hS
-  obtain ⟨μ, w, hw0, hw, hμ, hwn, hwr⟩ := hε c hcn Pb Qb Rb Sb _ hP hQ hR hS
-    (hres c hcn.ge hcc')
+  obtain ⟨μ, w, hw0, hw, hμ, hwn, hwr⟩ := hε c hcn Pb Qb Rb Sb _ hP hQ hR hS hres
   refine ⟨μ, w, hμ, hw0, hwn, hwr, ?_⟩
   rw [← heq] at hw
   calc _ = P *ᵥ ((Q * (Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0).map
@@ -1270,7 +1348,8 @@ for all small `ε > 0` some Floquet multiplier `|μ| > 1` has the eigenvector `P
 `‖w_rest‖ ≤ C_v ε ‖w_cluster‖`: up to `O(ε)` it lies in the span of the two cluster columns of
 `P` (`r_l`, `r̄_m` for the sum, `r_l`, `r_m` for the difference resonance), and its amplitudes
 `w_cluster = (α, β)` satisfy `‖(M − μ_s) (α, β)‖ ≤ C_v √ε ‖(α, β)‖` for the slow-flow matrix
-`M = slowMatrix σ_l σ_m Δ 1 c₁ c₂`. -/
+`M = slowMatrix σ_l σ_m Δ 1 c₁ c₂`. In place of `ρ(e^{TA_s}) < 1` only the non-resonance
+`c = e^{jα₁T} ∉ σ(e^{TA_s})` is assumed (`modal_unstable`). -/
 @[tmio T, powerlib_foundation] theorem combination_unstable
     {P : Matrix X (Fin 2 ⊕ (Fin 2 ⊕ Y)) ℂ} {Q : Matrix (Fin 2 ⊕ (Fin 2 ⊕ Y)) X ℂ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix X X ℝ} {α : Fin 2 → ℝ}
@@ -1278,7 +1357,8 @@ for all small `ε > 0` some Floquet multiplier `|μ| > 1` has the eigenvector `P
     (hω : 0 < ω) (hα : α 0 - α 1 = ω)
     (hcc : Complex.exp (-((α 0 * (2 * Real.pi / ω) : ℝ) * I)) ≠
       Complex.exp ((α 0 * (2 * Real.pi / ω) : ℝ) * I))
-    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (hnr : ∀ v, (expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) *ᵥ v =
+      Complex.exp ((α 0 * (2 * Real.pi / ω) : ℝ) * I) • v → v = 0)
     (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (Rm : ℝ → ℝ → Matrix X X ℝ) {ε1 CR : ℝ}
     (hε1 : 0 < ε1) (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
     (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) {σl σm Δ : ℝ}
@@ -1311,17 +1391,44 @@ for all small `ε > 0` some Floquet multiplier `|μ| > 1` has the eigenvector `P
         slowMatrix σl σm Δ 1 c₁ c₂ - μs • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
     rw [hSl, add_smul]; abel
   obtain ⟨Cv, h⟩ := modal_unstable hPQ hQP hA hF hT hε1 hRc hRb (exp_resonant hω.ne' (n := 1)
-    (by rw [hα, Int.cast_one, one_mul])) (by rwa [conj_exp_mul_I]) hlam (by simpa using hre) hρ
+    (by rw [hα, Int.cast_one, one_mul])) (by rwa [conj_exp_mul_I]) hlam (by simpa using hre) hnr
   refine ⟨Cv, h.mono fun ε hε => ?_⟩
   rwa [e] at hε
 
 omit [DecidableEq X] in
 /-- An entry of `Q M P` is the row `Q_a` against `M` applied to the column `P_b`. -/
-@[tmio T, powerlib_foundation] private theorem mul_mul_apply_vec {ι κ : Type*}
+@[tmio T, powerlib_foundation] theorem mul_mul_apply_vec {ι κ : Type*}
     (Q : Matrix ι X ℂ) (M : Matrix X X ℂ) (P : Matrix X κ ℂ) (a : ι) (b : κ) :
     (Q * M * P) a b = Q a ⬝ᵥ (M *ᵥ fun x => P x b) := by
   simp only [Matrix.mul_apply, dotProduct, mulVec, Finset.sum_mul, Finset.mul_sum, mul_assoc]
   exact Finset.sum_comm
+
+omit [DecidableEq X] in
+/-- The sum-resonance product of the modal coefficients: with cluster columns `r_l`, `r̄_m` and
+rows `u_l`, `ū_m`, `(Q A₁ P)₁₂ (Q Ā₁ P)₂₁ = K⁺ = sumK A₁ u_l r_l u_m r_m`. -/
+@[tmio T, powerlib_foundation] theorem sum_coeff_eq {ι : Type*} {P : Matrix X (Fin 2 ⊕ ι) ℂ}
+    {Q : Matrix (Fin 2 ⊕ ι) X ℂ} (A1 : Matrix X X ℂ) {rl rm ul um : X → ℂ}
+    (hPl : (fun x => P x (Sum.inl 0)) = rl) (hPm : (fun x => P x (Sum.inl 1)) = star rm)
+    (hQl : Q (Sum.inl 0) = ul) (hQm : Q (Sum.inl 1) = star um) :
+    (Q * A1 * P) (Sum.inl 0) (Sum.inl 1) *
+      (Q * A1.map (starRingEnd ℂ) * P) (Sum.inl 1) (Sum.inl 0) =
+      sumK A1 ul rl um rm := by
+  rw [mul_mul_apply_vec, mul_mul_apply_vec, hPl, hPm, hQl, hQm, Combination.sumK,
+    Combination.conj_pump]
+  rfl
+
+omit [DecidableEq X] in
+/-- The difference-resonance product of the modal coefficients: with cluster columns `r_l`,
+`r_m` and rows `u_l`, `u_m`, `(Q A₁ P)₁₂ (Q Ā₁ P)₂₁ = K⁻ = diffK A₁ u_l r_l u_m r_m`. -/
+@[tmio T, powerlib_foundation] theorem diff_coeff_eq {ι : Type*} {P : Matrix X (Fin 2 ⊕ ι) ℂ}
+    {Q : Matrix (Fin 2 ⊕ ι) X ℂ} (A1 : Matrix X X ℂ) {rl rm ul um : X → ℂ}
+    (hPl : (fun x => P x (Sum.inl 0)) = rl) (hPm : (fun x => P x (Sum.inl 1)) = rm)
+    (hQl : Q (Sum.inl 0) = ul) (hQm : Q (Sum.inl 1) = um) :
+    (Q * A1 * P) (Sum.inl 0) (Sum.inl 1) *
+      (Q * A1.map (starRingEnd ℂ) * P) (Sum.inl 1) (Sum.inl 0) =
+      diffK A1 ul rl um rm := by
+  rw [mul_mul_apply_vec, mul_mul_apply_vec, hPl, hPm, hQl, hQm]
+  rfl
 
 /-- The unstable eigenvector of `combination_unstable` gives Floquet instability. -/
 @[tmio T, powerlib_foundation] theorem floquetUnstable_of_eig {Z : Type*} [Fintype Z]
@@ -1338,7 +1445,8 @@ cluster columns are `r_l`, `r̄_m` and rows the Krein rows `l_lᴴ = r_lᴴ J/(j
 no first-order damping (H3): inside the tongue `|Δ| < √K⁺`, `K⁺ = |r_lᵀ P̄̂ r_m|²/(s_l s_m)`
 (`Krein.sumK_kreinLeft`, `Combination.undamped_unstable_iff_real`), the system is Floquet
 unstable for all small `ε > 0`. The tongue is nonempty iff `K⁺ > 0`, i.e. iff the Krein signs
-are equal (H4) and `r_lᵀ P̄̂ r_m ≠ 0`. -/
+are equal (H4) and `r_lᵀ P̄̂ r_m ≠ 0`. The remainder need only be non-resonant,
+`c ∉ σ(e^{TA_s})`, so a Hamiltonian `A₀` with further undamped modes is allowed. -/
 @[tmio T, powerlib_foundation] theorem krein_sum_unstable
     {P : Matrix X (Fin 2 ⊕ (Fin 2 ⊕ Y)) ℂ} {Q : Matrix (Fin 2 ⊕ (Fin 2 ⊕ Y)) X ℂ}
     (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0c : Matrix X X ℝ} {α : Fin 2 → ℝ}
@@ -1346,7 +1454,8 @@ are equal (H4) and `r_lᵀ P̄̂ r_m ≠ 0`. -/
     (hω : 0 < ω) (hα : α 0 - α 1 = ω)
     (hcc : Complex.exp (-((α 0 * (2 * Real.pi / ω) : ℝ) * I)) ≠
       Complex.exp ((α 0 * (2 * Real.pi / ω) : ℝ) * I))
-    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (hnr : ∀ v, (expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) *ᵥ v =
+      Complex.exp ((α 0 * (2 * Real.pi / ω) : ℝ) * I) • v → v = 0)
     (A0' : Matrix X X ℝ) {J Ph : Matrix X X ℂ} (Rm : ℝ → ℝ → Matrix X X ℝ) {ε1 CR : ℝ}
     (hε1 : 0 < ε1) (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
     (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) (hJJ : J * J = -1) (hPh : Phᵀ = Ph)
@@ -1361,18 +1470,13 @@ are equal (H4) and `r_lᵀ P̄̂ r_m ≠ 0`. -/
       √(‖rl ⬝ᵥ (Ph.map (starRingEnd ℂ) *ᵥ rm)‖ ^ 2 / (kreinQ J rl * kreinQ J rm))) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
       (BlockAveraging.physJ A0c A0' (J * Ph) Rm ω ε) (2 * Real.pi / ω) := by
-  have hK : (Q * (J * Ph) * P) (Sum.inl 0) (Sum.inl 1) *
-      (Q * (J * Ph).map (starRingEnd ℂ) * P) (Sum.inl 1) (Sum.inl 0) =
-        sumK (J * Ph) (kreinLeft J rl) rl (kreinLeft J rm) rm := by
-    rw [mul_mul_apply_vec, mul_mul_apply_vec, hPl, hPm, hQl, hQm, Combination.sumK,
-      Combination.conj_pump]
-    rfl
+  have hK := sum_coeff_eq (J * Ph) hPl hPm hQl hQm
   have hU := (Combination.undamped_unstable_iff_real Δ 1 _).2
     (by rwa [abs_one, one_mul] : |Δ| < |(1 : ℝ)| *
       √(‖rl ⬝ᵥ (Ph.map (starRingEnd ℂ) *ᵥ rm)‖ ^ 2 / (kreinQ J rl * kreinQ J rm)))
   rw [← Krein.sumK_kreinLeft hJJ hPh, ← hK] at hU
   obtain ⟨μs, hμs, hre⟩ := hU
-  obtain ⟨Cv, h⟩ := combination_unstable hPQ hQP hA hω hα hcc hρ A0' (J * Ph) Rm hε1 hRc hRb
+  obtain ⟨Cv, h⟩ := combination_unstable hPQ hQP hA hω hα hcc hnr A0' (J * Ph) Rm hε1 hRc hRb
     (σl := 0) (σm := 0) (by rw [hσl, neg_zero]) (by rw [hσm, neg_zero]) hΔ rfl rfl hμs hre
   filter_upwards [h] with ε hε
   obtain ⟨μ, w, hμ, hw0, -, -, heig⟩ := hε
@@ -1405,11 +1509,7 @@ lies inside the unit circle for all small `ε > 0`. -/
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
       (Periodic.monodromy (BlockAveraging.physJ A0c A0' (J * Ph) Rm ω ε)
         (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
-  have hK : (Q * (J * Ph) * P) (Sum.inl 0) (Sum.inl 1) *
-      (Q * (J * Ph).map (starRingEnd ℂ) * P) (Sum.inl 1) (Sum.inl 0) =
-        diffK (J * Ph) (kreinLeft J rl) rl (kreinLeft J rm) rm := by
-    rw [mul_mul_apply_vec, mul_mul_apply_vec, hPl, hPm, hQl, hQm]
-    rfl
+  have hK := diff_coeff_eq (J * Ph) hPl hPm hQl hQm
   rw [Krein.diffK_kreinLeft hJJ hJr hPh] at hK
   set κ := -(‖star rl ⬝ᵥ (Ph *ᵥ rm)‖ ^ 2) / (kreinQ J rl * kreinQ J rm) with hκ
   have hκ0 : κ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg _)) hs.le

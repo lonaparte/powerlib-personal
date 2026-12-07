@@ -18,14 +18,16 @@ Model boundary.
   treated. The resonance of the `k`-th harmonic is the sum-type slow flow of
   `CombinationTongue.lean` with `A₁ = A₁^{(k)}` and detuning `Δ = kω_p − Ω_l − Ω_m`; the averaging
   that isolates one harmonic, and its Floquet-level justification for general continuous periodic
-  modulations, are stage N5.
+  modulations, are `CombinationAveraging` (`slowAvg`, `modal_stable`, `modal_unstable`).
 * §9 (paper Appendix C): exact statements about the slow flow `M` of `CombinationTongue.lean`
   (`slowMatrix`, any `σ_l`, `σ_m`, `Δ`, `ε`, complex `c₁`, `c₂`) and its rotating frame
   (`Combination.sum_frame_iff`); the modal amplitudes `a_l`, `ā_m` multiply `r_l`, `r̄_m`, so the
   leading-order state `a_l r_l + ā_m r̄_m + c.c.` lies in `span{r_l, r̄_m}` and its conjugate.
-  Not formalized: that the Floquet eigenvector of the periodic system converges to this vector as
-  `ε → 0` (stage N5), and the comparison with the numerical monodromy matrix of a 64-node ring
-  (paper Fig. 10, called "qualitatively similar"), which is numerical evidence.
+  At Floquet level, for a simple root, the normalized unstable Floquet eigenvector converges to
+  the line of `α r_l + β r̄_m` at the rate `√ε` (`CombinationDetuned.paper_unstable_mode`); its
+  time profile needs `‖Φ_ε(t, 0) − e^{tA₀}‖ ≤ Cε`, not stated (`CombinationDetuned`). Not
+  formalized: the comparison with the numerical monodromy matrix of a 64-node ring (paper
+  Fig. 10, called "qualitatively similar"), which is numerical evidence.
 
 Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05) §1.1 (G2)
 `eq:Gk` and §1.2 the sentence "一般周期 `f = f₀ + Σ 2Re{f_k e^{jkωt}}` 时 `A₁^{(k)} = 2f_k J P̂`，
@@ -51,6 +53,7 @@ Results.
     (`Combination.undamped_unstable_iff`, `Combination.charFun_hurwitz_of_norm_add_re_eq_zero`);
     the difference threshold `∝ 1/η` is `Combination.tipEps_eq`; under (H1)–(H4) `η = 0`
     for the difference (`Combination.efficiency_eq_zero_iff`, `NetworkOscillator.diff_no_tongue`).
+    At Floquet level: `CombinationDetuned.paper_thm1_unstable` (`|a| < a_lm` ⇒ unstable).
   - "舌宽由特征向量决定，端点相等时为零": width `√|K|` (`Combination.undamped_unstable_iff_real`),
     threshold (`Combination.tipEps_eq`), `K = 0` iff a direction is not excited
     (`Combination.sumK_eq_zero_iff`, `Combination.dotProduct_eq_zero_iff_not_excited`); the two
@@ -59,13 +62,19 @@ Results.
   - "重特征值使舌变宽": `ModeCluster` (`eigen_of_cluster`, `eigen_cluster_cases`,
     `cluster_unstable_iff`; under (H1)–(H4) `eig_smul_mul_conjTranspose`, `cluster_tongue_paper`).
   - "舌宽随调制边数增大、随网络规模减小，与连通度关系不大": `IdenticalNetwork` (`pump_kronecker`,
-    `ring_network_factor`, `ring_network_factor_le`, `ring_cluster_tongue`).
+    `ring_network_factor`, `ring_network_factor_le`, `ring_cluster_tongue`; `M` edges:
+    `ring_edges_slope`, `ringEdgeSlope_even`, `ringEdgeSlope_odd_ge`, corrected for odd `N` by
+    `ring_edges_counterexample`; torus: `torus_network_factor_bounds`, `torus_cluster_norm`;
+    the precise content of "与连通度关系不大" is in the `Corrections.` of `IdenticalNetwork`).
   - "一般周期调制": `harmonics_eq`, `harmonic_tongue` (no extra condition).
   - "差频不会共振": `Krein.diffK_kreinLeft`, `Krein.selection_same_sign`,
-    `NetworkOscillator.diff_no_tongue` ((H1)–(H3) and equal Krein signs).
+    `NetworkOscillator.diff_no_tongue` ((H1)–(H3) and equal Krein signs). At Floquet level:
+    `CombinationAveraging.krein_diff_stable` (any positive damping) and
+    `KreinStrongStability.krein_strong_stable` (undamped, two colliding modes; strong stability).
   - "阻尼": damping in `A₀` (`NetworkOscillator.stateMatrix_eig_iff`,
     `NetworkOscillator.damped_re_nonpos`), tip (G12) (`Combination.charFun_tip`), no commutation.
-  - "不稳定模态在两个临界特征向量张成的空间内": `unstable_mode` (no extra condition).
+  - "不稳定模态在两个临界特征向量张成的空间内": `unstable_mode` (no extra condition); at Floquet
+    level `CombinationDetuned.paper_unstable_mode` (a simple root of the slow flow).
 
 Corrections.
 * §9 omits `Im μ`: the leading term is `Re{α r_l e^{jν₁t} + β r̄_m e^{−jν₂t}} e^{Re μ t}` with

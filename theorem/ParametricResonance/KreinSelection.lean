@@ -64,7 +64,10 @@ Corrections.
   only `J² = −1` and `P̂ᵀ = P̂` for `K⁺`, and in addition `J` real for `K⁻`; (H1) and (H3) only
   make these rows the normalized left eigenvectors; (iii) "real with opposite signs" means
   `K⁺ K⁻ ≤ 0`: one of them may vanish (then its `arg` carries no information); (iv) "can / cannot
-  destabilize" is the first-order statement of `CombinationTongue` (b).
+  destabilize" is the first-order statement of `CombinationTongue` (b); at Floquet level,
+  "cannot destabilize" (equal signs, undamped, two colliding modes) is
+  `KreinStrongStability.krein_strong_stable`, and "can" is `CombinationAveraging` and
+  `CombinationDetuned.paper_thm1_unstable`.
 
 Family and connection conclusions.
 * No model family and no connection: linear algebra of Hamiltonian matrices (foundation). The

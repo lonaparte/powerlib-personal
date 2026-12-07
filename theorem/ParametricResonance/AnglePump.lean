@@ -354,7 +354,8 @@ the span of the two cluster columns of `P`, and its amplitudes satisfy
   obtain ⟨c, ε1, CR, hc, hε1, Rm, hRc, hRb, hmain⟩ := ForcedOrbit.orbit_variational
     (by positivity) hL hR hb hbp hK hρ0 hε0 hNc hNp hN0 hNL hKJ hKD hDx hDu hJc hJ hpp hpd A0' _
     hlink
-  obtain ⟨Cv, h⟩ := CombinationAveraging.combination_unstable hPQ hQP hA hω hα hcc hρ A0' _ Rm
+  obtain ⟨Cv, h⟩ := CombinationAveraging.combination_unstable hPQ hQP hA hω hα hcc
+    (CombinationAveraging.nonres_of_spectralRadius hρ (Complex.norm_exp_ofReal_mul_I _)) A0' _ Rm
     hε1 hRc hRb hσl hσm hΔ hc₁ hc₂ hμs hre
   refine ⟨c, Cv, hc, ?_, ?_⟩
   · filter_upwards [Ioo_mem_nhdsGT hε1] with ε ⟨h0, h1⟩

@@ -359,6 +359,8 @@ import theorem.ParametricResonance.ModeCluster
 import theorem.ParametricResonance.IdenticalNetwork
 import theorem.ParametricResonance.NetworkConclusions
 import theorem.ParametricResonance.CombinationAveraging
+import theorem.ParametricResonance.CombinationDetuned
+import theorem.ParametricResonance.KreinStrongStability
 import theorem.ParametricResonance.AnglePump
 import theorem.ParametricResonance.PumpMetrics
 import theorem.ParametricResonance.DissipativeModulation

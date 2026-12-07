@@ -26,7 +26,8 @@ Model boundary.
   `NetworkOscillator.kreinLeft_modeVec`) is not needed for the identities. The tongue statements
   are undamped (`σ_l = σ_m = 0`) along `Δ = s ε`, `ε ≠ 0`, `Ω_l, Ω_m > 0`.
 * Not formalized here: the derivation of the block slow flow from the periodic system (averaging
-  of the modal equations; its Floquet-level justification is stage N5), and the Remark
+  of the modal equations; at Floquet level `CombinationAveraging` and `CombinationDetuned` cover
+  one mode per cluster, clusters of dimension `> 1` are not covered), and the Remark
   (non-exact clusters with `Λ_l − Λ_m` kept in `M`, exceptional points and Puiseux expansions),
   which is commentary without a statement.
 

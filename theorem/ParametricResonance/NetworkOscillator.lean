@@ -20,10 +20,12 @@ Model boundary.
   orthogonal diagonalization `L = V Ω² Vᵀ`, the drift mode `𝟏` and the restriction to `𝟏^⊥` are
   not constructed: statements assume `L ≻ 0` or the eigen-relations directly.
 * Instability statements are the first-order slow-flow statements of
-  `theorem/ParametricResonance/CombinationTongue.lean` with `K±` of these modes. Not formalized
-  here: the multiple-scale averaging from the periodic system and the Floquet-level ("`ε → 0`")
-  statement (a later stage), higher-order tongues of width `O(εⁿ)` (§I-B), degenerate clusters
-  (`prop:cluster`), general periodic `f` (`A₁^{(k)} = 2 f_k J P̂`, by linearity).
+  `theorem/ParametricResonance/CombinationTongue.lean` with `K±` of these modes. The averaging
+  from the periodic system and the Floquet-level ("`ε → 0`") statements are
+  `CombinationAveraging` and, for this embedding, `CombinationDetuned.paper_thm1_unstable` and
+  `CombinationDetuned.paper_unstable_mode`. Not formalized here: higher-order tongues of width
+  `O(εⁿ)` (§I-B), degenerate clusters (`prop:cluster`, in `ModeCluster`), general periodic `f`
+  (`A₁^{(k)} = 2 f_k J P̂`, by linearity, in `NetworkConclusions`).
 * Numerical evidence of the source (Appendix B, table `tab:checks`, Figure `fig:tri`; triangle
   network `w = (1.0, 1.6, 0.7)`, `Ω = 1.583, 2.023`): `K⁺ = (0.14101, 0.07526, 0.04017)`; slopes
   against Floquet half-widths `0.3735/0.3755`, `0.2752/0.2743`, `0.2019/0.2004`; difference
@@ -404,7 +406,8 @@ slow flow: for the embedding with `Pᵀ = P` (H1)–(H3) and unit modes, along
 `ω_p = Ω_l + Ω_m + a ε` (detuning `Δ = a ε`, `ε ≠ 0`) the sum-type slow flow has a root with
 `Re μ > 0` iff `|a| < a_lm = |v_lᵀ P̄ v_m|/(2√(Ω_lΩ_m)) = √K⁺_lm` (`CombinationTongue` (b),
 `Combination.undamped_unstable_iff_real`); the equivalence holds without the sign condition (H4)
-(both sides are false when `Ω_lΩ_m ≤ 0`). The Floquet-level statement is not formalized here. -/
+(both sides are false when `Ω_lΩ_m ≤ 0`). At Floquet level the direction `|a| < a_lm` ⇒
+unstable is `CombinationDetuned.paper_thm1_unstable`. -/
 @[tmio T, powerlib_foundation] theorem sum_tongue {P : Matrix n n ℂ} (hP : Pᵀ = P) {Ωl Ωm : ℝ}
     {vl vm : n → ℂ} (hvl : star vl ⬝ᵥ vl = 1)
     (hvm : star vm ⬝ᵥ vm = 1) {ε : ℝ} (hε : ε ≠ 0) (a : ℝ) :
