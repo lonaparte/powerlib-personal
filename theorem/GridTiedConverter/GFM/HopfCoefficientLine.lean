@@ -1,5 +1,5 @@
 import theorem.GridTiedConverter.GFM.Line.VSM
-import theorem.NormalForm.LyapunovCoefficient
+import theorem.NormalForm.CoefficientLemmas
 
 /-! # A subcritical and a supercritical Hopf point of the VSM on a dynamic R–L line (four states)
 
@@ -40,8 +40,9 @@ Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §3.5.
 Results.
 * `Line.VSM.field_eq_pieces`: for every parameter set the field is an affine field plus the four
   nonlinear terms `(E/L) cos δ e₂`, `(E/L) sin δ e₃`, `−(E/M) cos δ i_d e₁`, `−(E/M) sin δ i_q e₁`
-  (`NormalForm.LyapunovCoefficient.ridge`, `prodRidge`), so the second and third derivatives are
-  computed by the generic laws: `Line.VSM.bilinC_field_zero`, `Line.VSM.trilinC_field_zero`
+  (`NormalForm.LyapunovCoefficient.ridge`, `prodRidge`), each `C³`
+  (`Line.VSM.contDiff_field_pieces`), so the second and third derivatives are computed by the
+  generic laws: `Line.VSM.bilinC_field_zero`, `Line.VSM.trilinC_field_zero`
   (`B(u, w) = (0, −(E/M)(u₀w₃ + u₃w₀), −(E/L) u₀w₀, 0)`,
   `C(u, w, z) = (0, (E/M)(u₀w₀z₂ + u₀w₂z₀ + u₂w₀z₀), 0, −(E/L) u₀w₀z₀)` at the state `0`);
   `Line.VSM.Model.jacobianC_field` (the complexified Jacobian of the model field is that of
@@ -99,23 +100,8 @@ model. -/
 
 /-! ## Derivatives at the zero state -/
 
-@[tmio M, powerlib_domain] private theorem cos_chain (c : ℝ) :
-    (∀ t, HasDerivAt (fun t => c * Real.cos t) (-(c * Real.sin t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.sin t)) (-(c * Real.cos t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.cos t)) (c * Real.sin t) t) :=
-  ⟨fun t => ((Real.hasDerivAt_cos t).const_mul c).congr_deriv (by ring),
-    fun t => ((Real.hasDerivAt_sin t).const_mul c).neg,
-    fun t => ((Real.hasDerivAt_cos t).const_mul c).neg.congr_deriv (by ring)⟩
-
-@[tmio M, powerlib_domain] private theorem sin_chain (c : ℝ) :
-    (∀ t, HasDerivAt (fun t => c * Real.sin t) (c * Real.cos t) t) ∧
-    (∀ t, HasDerivAt (fun t => c * Real.cos t) (-(c * Real.sin t)) t) ∧
-    (∀ t, HasDerivAt (fun t => -(c * Real.sin t)) (-(c * Real.cos t)) t) :=
-  ⟨fun t => (Real.hasDerivAt_sin t).const_mul c,
-    fun t => ((Real.hasDerivAt_cos t).const_mul c).congr_deriv (by ring),
-    fun t => ((Real.hasDerivAt_sin t).const_mul c).neg⟩
-
-@[tmio M, powerlib_domain] private theorem contDiff_pieces (g : VSM) :
+/-- The four pieces of `field_eq_pieces` are `C³`. Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem contDiff_field_pieces (g : VSM) :
     ContDiff ℝ 3 (ridge g.affinePart g.constPart (coord (n := 4) 0)
         (fun t => g.E / g.L * Real.cos t) (EuclideanSpace.single 2 1)) ∧
     ContDiff ℝ 3 (ridge 0 0 (coord (n := 4) 0) (fun t => g.E / g.L * Real.sin t)
@@ -133,15 +119,15 @@ model. -/
     bilinC g.field 0 u w =
       ![0, -((g.E / g.M : ℝ) : ℂ) * (u 0 * w 3 + u 3 * w 0),
         -((g.E / g.L : ℝ) : ℂ) * (u 0 * w 0), 0] := by
-  obtain ⟨c1, c2, c3, c4⟩ := contDiff_pieces g
+  obtain ⟨c1, c2, c3, c4⟩ := contDiff_field_pieces g
   have k2 : (2 : WithTop ℕ∞) ≤ 3 := by norm_num
   rw [field_eq_pieces, bilinC_add, bilinC_add, bilinC_add,
     bilinC_ridge _ _ _ _ (by fun_prop), bilinC_ridge _ _ _ _ (by fun_prop),
     bilinC_prodRidge _ _ _ Real.contDiff_cos Real.hasDerivAt_cos
       (fun t => (Real.hasDerivAt_sin t).neg),
     bilinC_prodRidge _ _ _ Real.contDiff_sin Real.hasDerivAt_sin Real.hasDerivAt_cos,
-    (iteratedDeriv_of_hasDerivAt (cos_chain _).1 (cos_chain _).2.1 (cos_chain _).2.2 _).2.1,
-    (iteratedDeriv_of_hasDerivAt (sin_chain _).1 (sin_chain _).2.1 (sin_chain _).2.2 _).2.1]
+    (iteratedDeriv_const_mul_cos _ _).1,
+    (iteratedDeriv_const_mul_sin _ _).1]
   · ext i
     fin_cases i <;> simp [toC] <;> ring
   all_goals first | exact c1.of_le k2 | exact c2.of_le k2 | exact c3.of_le k2 |
@@ -154,7 +140,7 @@ model. -/
     trilinC g.field 0 u w z =
       ![0, ((g.E / g.M : ℝ) : ℂ) * (u 0 * w 0 * z 2 + u 0 * w 2 * z 0 + u 2 * w 0 * z 0), 0,
         -((g.E / g.L : ℝ) : ℂ) * (u 0 * w 0 * z 0)] := by
-  obtain ⟨c1, c2, c3, c4⟩ := contDiff_pieces g
+  obtain ⟨c1, c2, c3, c4⟩ := contDiff_field_pieces g
   rw [field_eq_pieces, trilinC_add, trilinC_add, trilinC_add,
     trilinC_ridge _ _ _ _ (by fun_prop), trilinC_ridge _ _ _ _ (by fun_prop),
     trilinC_prodRidge _ _ _ Real.contDiff_cos (Real.hasDerivAt_cos)
@@ -162,8 +148,8 @@ model. -/
       (fun t => (Real.hasDerivAt_cos t).neg.congr_deriv (neg_neg _)),
     trilinC_prodRidge _ _ _ Real.contDiff_sin Real.hasDerivAt_sin Real.hasDerivAt_cos
       (fun t => (Real.hasDerivAt_sin t).neg),
-    (iteratedDeriv_of_hasDerivAt (cos_chain _).1 (cos_chain _).2.1 (cos_chain _).2.2 _).2.2,
-    (iteratedDeriv_of_hasDerivAt (sin_chain _).1 (sin_chain _).2.1 (sin_chain _).2.2 _).2.2]
+    (iteratedDeriv_const_mul_cos _ _).2,
+    (iteratedDeriv_const_mul_sin _ _).2]
   · ext i
     fin_cases i <;> simp [toC] <;> ring
   all_goals first | exact c1 | exact c2 | exact c3 | exact c4 | exact c1.add c2 |

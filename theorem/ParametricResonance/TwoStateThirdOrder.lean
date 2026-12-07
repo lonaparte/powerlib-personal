@@ -69,6 +69,7 @@ open Boundary (mixedDet secondTerm)
 open ThirdOrder (thirdTerm)
 open RemainderThird (mixTerm secondData thirdData frameThirdR)
 open BlockThirdOrderClosedForm (taylorN taylorN3)
+open intervalIntegral (continuous_primitive)
 
 /-! ## The Picard terms in averaged form -/
 
@@ -114,11 +115,6 @@ omit [DecidableEq X] in
   (hf.integral_hasStrictDerivAt 0 t).hasDerivAt
 
 omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] private theorem continuous_prim {f : ℝ → Matrix X X ℝ}
-    (hf : Continuous f) : Continuous (fun t => ∫ s in (0 : ℝ)..t, f s) :=
-  intervalIntegral.continuous_primitive (fun a b => hf.intervalIntegrable a b) 0
-
-omit [DecidableEq X] in
 /-- `∫₀ᵀ (f − c) = 0` for the mean `c = (1/T)∫₀ᵀ f`, `T ≠ 0`. -/
 @[tmio T, powerlib_foundation] private theorem integral_sub_mean {f : ℝ → Matrix X X ℝ}
     (hf : Continuous f) {T : ℝ} (hT : T ≠ 0) :
@@ -129,7 +125,7 @@ omit [DecidableEq X] in
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] private theorem continuous_primOne {F : ℝ → Matrix X X ℝ}
     (hF : Continuous F) (T : ℝ) : Continuous (primOne F T) :=
-  continuous_prim (hF.sub continuous_const)
+  continuous_primitive (hF.sub continuous_const).intervalIntegrable 0
 
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] private theorem continuous_intTwo {F G : ℝ → Matrix X X ℝ}
@@ -139,7 +135,7 @@ omit [DecidableEq X] in
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] private theorem continuous_primTwo {F G : ℝ → Matrix X X ℝ}
     (hF : Continuous F) (hG : Continuous G) (T : ℝ) : Continuous (primTwo F G T) :=
-  continuous_prim ((continuous_intTwo hF hG T).sub continuous_const)
+  continuous_primitive ((continuous_intTwo hF hG T).sub continuous_const).intervalIntegrable 0
 
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] private theorem continuous_intThree {F G H : ℝ → Matrix X X ℝ}
@@ -184,7 +180,8 @@ omit [DecidableEq X] in
     hasDerivAt_prim (hF.sub continuous_const) t
   have hdP2 : ∀ t, HasDerivAt (primTwo F G T) (intTwo F G T t - avgTwo F G T) t := fun t =>
     hasDerivAt_prim ((continuous_intTwo hF hG T).sub continuous_const) t
-  have hprimF : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) := continuous_prim hF
+  have hprimF : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) :=
+    continuous_primitive hF.intervalIntegrable 0
   have hdL : ∀ t, HasDerivAt (fun t => secondTerm F t + ∫ s in (0 : ℝ)..t, G s)
       (F t * (∫ u in (0 : ℝ)..t, F u) + G t) t := fun t =>
     (hasDerivAt_prim (hF.mul hprimF) t).add (hasDerivAt_prim hG t)
@@ -236,8 +233,10 @@ t Λ₃ + (t²/2)(Λ₁Λ₂ + Λ₂Λ₁) + (t³/6) Λ₁³` (both sides have t
     hasDerivAt_prim ((continuous_intTwo hF hG T).sub continuous_const) t
   have hdP3 : ∀ t, HasDerivAt (primThree F G H T) (intThree F G H T t - avgThree F G H T) t :=
     fun t => hasDerivAt_prim ((continuous_intThree hF hG hH T).sub continuous_const) t
-  have hprimF : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) := continuous_prim hF
-  have hprimG : Continuous (fun r => ∫ u in (0 : ℝ)..r, G u) := continuous_prim hG
+  have hprimF : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) :=
+    continuous_primitive hF.intervalIntegrable 0
+  have hprimG : Continuous (fun r => ∫ u in (0 : ℝ)..r, G u) :=
+    continuous_primitive hG.intervalIntegrable 0
   have h2c : Continuous (secondTerm F) := ThirdOrder.continuous_secondTerm hF
   have hdL : ∀ t, HasDerivAt (fun t => thirdTerm F t + mixTerm F G t + ∫ s in (0 : ℝ)..t, H s)
       (F t * secondTerm F t + (F t * (∫ u in (0 : ℝ)..t, G u) + G t * ∫ u in (0 : ℝ)..t, F u) +
@@ -386,7 +385,8 @@ omit [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem secondTerm_blk [IsEmpty Y]
     {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hF : Continuous F) (t : ℝ) :
     (secondTerm F t).toBlocks₁₁ = secondTerm (blk F) t := by
-  have hprim : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) := continuous_prim hF
+  have hprim : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) :=
+    continuous_primitive hF.intervalIntegrable 0
   rw [secondTerm, toBlocks₁₁_integral (f := fun r => F r * ∫ u in (0 : ℝ)..r, F u)
     (hF.mul hprim), secondTerm]
   refine intervalIntegral.integral_congr fun r _ => ?_
@@ -403,8 +403,10 @@ omit [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem mixTerm_blk [IsEmpty Y]
     {F G : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hF : Continuous F) (hG : Continuous G)
     (t : ℝ) : (mixTerm F G t).toBlocks₁₁ = mixTerm (blk F) (blk G) t := by
-  have hpF : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) := continuous_prim hF
-  have hpG : Continuous (fun r => ∫ u in (0 : ℝ)..r, G u) := continuous_prim hG
+  have hpF : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) :=
+    continuous_primitive hF.intervalIntegrable 0
+  have hpG : Continuous (fun r => ∫ u in (0 : ℝ)..r, G u) :=
+    continuous_primitive hG.intervalIntegrable 0
   rw [mixTerm, toBlocks₁₁_integral (f := fun r => F r * (∫ u in (0 : ℝ)..r, G u) +
     G r * ∫ u in (0 : ℝ)..r, F u) ((hF.mul hpG).add (hG.mul hpF)), mixTerm]
   refine intervalIntegral.integral_congr fun r _ => ?_

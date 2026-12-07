@@ -69,7 +69,8 @@ Results.
 * **Parity**: `odd_of_iterate_two` (for maps with `r + id` flat to second order),
   `abs_sum_pow_sub_le` (the Lipschitz bound of a polynomial with no linear term), `odd_of_jet`
   (for finite expansions).
-* **Flat jets**: `flatFlip`, `flatFlip_apply`, `contDiff_flatFlip`, `flatFlip_jet` (the jet of
+* **Flat jets**: `expNegInvGlue_lt_one` (Cauchy's flat function `expNegInvGlue` stays below `1`),
+  `flatFlip`, `flatFlip_apply`, `contDiff_flatFlip`, `flatFlip_jet` (the jet of
   `−y` to every order), `flatFlip_zero_lyapunovStable`, `flatFlip_zero_not_localAsymptoticStable`,
   `flatFlip_neg_localAsymptoticStable`, `flatFlip_pos_unstable`, and `flat_jet_undecided`.
 
@@ -821,7 +822,7 @@ def flatFlip (σ : ℝ) (y : ℝ¹) : ℝ¹ := (-(1 + σ * expNegInvGlue (‖y�
   simp [flatFlip]
 
 /-- Cauchy's flat function stays below `1`. -/
-@[tmio T, powerlib_foundation] private theorem expNegInvGlue_lt_one (s : ℝ) :
+@[tmio T, powerlib_foundation] theorem expNegInvGlue_lt_one (s : ℝ) :
     expNegInvGlue s < 1 := by
   unfold expNegInvGlue
   split_ifs with hs

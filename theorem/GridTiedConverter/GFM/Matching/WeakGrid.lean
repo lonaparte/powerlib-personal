@@ -698,13 +698,6 @@ evidence on the model, not a connection conclusion. -/
     ring
   nlinarith
 
-@[tmio T, powerlib_foundation] private theorem sq_add_sq_eq_zero' {x y : ℝ}
-    (h : x ^ 2 + y ^ 2 = 0) : x = 0 ∧ y = 0 := by
-  have hx : x ^ 2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y]
-  have hy : y ^ 2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y]
-  exact ⟨pow_eq_zero_iff (n := 2) (by norm_num) |>.mp hx,
-    pow_eq_zero_iff (n := 2) (by norm_num) |>.mp hy⟩
-
 /-- **The linearization is Hurwitz** under the weak-grid damping condition `margin > 0`, a
 strictly convex potential at the operating angle (`W''(θ*_dq) > 0`), `η ≠ 0` and
 `C_dc, L_s, R_s, C_f, G_f > 0`: the energy-eigenvector argument
@@ -742,8 +735,8 @@ on the model, not a connection conclusion. -/
         simp only [mul_zero, zero_mul, zero_add, pow_two] at hl
         nlinarith
       exact (mul_eq_zero.mp this).resolve_left hGf.ne'
-    obtain ⟨e2, e3⟩ := sq_add_sq_eq_zero' s1
-    obtain ⟨e4, e5⟩ := sq_add_sq_eq_zero' s2
+    obtain ⟨e2, e3⟩ := sq_add_sq_eq_zero.mp s1
+    obtain ⟨e4, e5⟩ := sq_add_sq_eq_zero.mp s2
     exact ⟨h1, by linarith, by linarith, by linarith, by linarith⟩
   -- on that set the DC row is `−η W'' δθ / C_dc`
   have hrow : ∀ w : Fin 6 → ℝ, w 1 = 0 → w 2 = m.pD * w 0 → w 3 = m.pQ * w 0 →

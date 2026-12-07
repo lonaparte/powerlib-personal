@@ -62,8 +62,8 @@ Corrections.
 * The full-order form of the sideband ratio is the matching report's (20),
   `tan δ₀ S + (μ² tan δ₀ − jμ)/(1 − μ²)`, exact at a Hopf mode for an ideal measurement filter
   (`pump_hopf`), not the unified report's (22); the same structure holds for droop
-  (`DroopNetwork.pump_lossless`). The numerically smaller deviation of (22) reported in §8 comes
-  from `S ≈ c_κ`, `σ ≠ 0` and the `1/ω_f` term, not from the form of (22).
+  (`DroopNetwork.Model.pump_lossless`). The numerically smaller deviation of (22) reported in §8
+  comes from `S ≈ c_κ`, `σ ≠ 0` and the `1/ω_f` term, not from the form of (22).
 * The exact cancellation of §5.5 is `kernel_hopf`: with `z_v = jμ z_θ` (ideal filter) the network
   kernel vanishes at the Hopf mode; for a finite filter it is `O(Ω⁴/ω_f)`.
 

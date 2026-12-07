@@ -62,7 +62,8 @@ Results.
   model, `ω_L²`, the normalized quadratic and cubic coefficients, `β_L`, the remainder.
 * `accel_eq` — the acceleration at `δ₀ + x` is `DuffingMathieu.accel (D/M) ω_L² (εω_L²) α₃ ν t x ẋ
   − α₂x² + remainder`; `abs_remainder_le` — `|remainder| ≤ (K_s/M)((1 + |ε|)(|sin δ₀| x⁴/24 +
-  |cos δ₀| |x|⁵/120) + |ε|(|sin δ₀| x²/2 + |cos δ₀| |x|³/6))`.
+  |cos δ₀| |x|⁵/120) + |ε|(|sin δ₀| x²/2 + |cos δ₀| |x|³/6))`; `abs_remainder_le_scaled` — for
+  `|x| ≤ √ε r` it is `O(ε²)`.
 * `hasDerivAt_transformed` — the actual loaded swing in the near-identity coordinates
   `V = z − u(z, t)`, exactly.
 * `averaged_loaded` — its second-order averaged field is
@@ -113,10 +114,6 @@ def remainder (p : Params) (δ₀ ε Ω t x : ℝ) : ℝ :=
 
 variable {p : Params}
 
-@[tmio M, powerlib_domain] private theorem M_pos (hp : p.Pos) : 0 < p.M := by
-  have := hp.H; have := hp.ω₀
-  rw [Params.M]; positivity
-
 /-- **The loaded swing in normalized form.** At `δ = δ₀ + x` the acceleration of the loaded swing
 model is the acceleration of the pumped oscillator with quadratic and cubic stiffness, damping
 `D/M`, stiffness `ω_L² (1 + ε cos 2νt)`, `α₂`, `α₃`, `Ω = 2ν`, plus `remainder`. -/
@@ -124,7 +121,7 @@ model is the acceleration of the pumped oscillator with quadratic and cubic stif
     (loadedSwing p δ₀ ε Ω t).accel (δ₀ + x) ω =
       DuffingMathieu.accel (p.D / p.M) (loadedFreqSq p δ₀) (ε * loadedFreqSq p δ₀)
           (alpha3 p δ₀) (Ω / 2) t x ω - alpha2 p δ₀ * x ^ 2 + remainder p δ₀ ε Ω t x := by
-  have hM := (M_pos hp).ne'
+  have hM := hp.M_pos.ne'
   simp only [SwingParams.accel, SwingParams.Pe, loadedSwing, DuffingMathieu.accel, loadedFreqSq,
     alpha2, alpha3, remainder, modKs]
   rw [show 2 * (Ω / 2) * t = Ω * t by ring]
@@ -167,7 +164,7 @@ model is the acceleration of the pumped oscillator with quadratic and cubic stif
     |remainder p δ₀ ε Ω t x| ≤ p.Ks / p.M * ((1 + |ε|) * (|Real.sin δ₀| * (x ^ 4 / 24) +
       |Real.cos δ₀| * (|x| ^ 5 / 120)) + |ε| * (|Real.sin δ₀| * (x ^ 2 / 2) +
         |Real.cos δ₀| * (|x| ^ 3 / 6))) := by
-  have hM := M_pos hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   have hc := Real.abs_cos_le_one (Ω * t)
   have h1 : |1 + ε * Real.cos (Ω * t)| ≤ 1 + |ε| := by
@@ -222,6 +219,55 @@ model is the acceleration of the pumped oscillator with quadratic and cubic stif
         gcongr
     _ = _ := by ring
 
+/-- **The remainder is `O(ε²)` for a deviation `|x| ≤ √ε r`** (`0 < ε ≤ 1`, `r ≥ 0`):
+`|remainder| ≤ ε² (K_s/M)(2(|sin δ₀| r⁴/24 + |cos δ₀| r⁵/120) + |sin δ₀| r²/2 + |cos δ₀| r³/6)`
+(from `abs_remainder_le`). -/
+@[tmio M, powerlib_domain] theorem abs_remainder_le_scaled (hp : p.Pos) (δ₀ Ω t : ℝ)
+    {ε r x : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (hr0 : 0 ≤ r) (hx : |x| ≤ √ε * r) :
+    |remainder p δ₀ ε Ω t x| ≤ ε ^ 2 * (p.Ks / p.M * (2 * (|Real.sin δ₀| * (r ^ 4 / 24) +
+      |Real.cos δ₀| * (r ^ 5 / 120)) + (|Real.sin δ₀| * (r ^ 2 / 2) +
+        |Real.cos δ₀| * (r ^ 3 / 6)))) := by
+  have hM := hp.M_pos
+  have hK := hp.Ks
+  have hs2 : √ε ^ 2 = ε := Real.sq_sqrt hε.le
+  have hs1 : √ε ≤ 1 := Real.sqrt_le_one.mpr hε1
+  have hr' := LoadedSwing.abs_remainder_le hp δ₀ ε Ω t x
+  rw [abs_of_pos hε] at hr'
+  set y := |x| with hy
+  have hy0 : 0 ≤ y := abs_nonneg _
+  have e4 : x ^ 4 = y ^ 4 := by rw [hy, ← abs_pow, abs_of_nonneg (by positivity)]
+  have e2 : x ^ 2 = y ^ 2 := by rw [hy, sq_abs]
+  rw [e4, e2] at hr'
+  have p2 : y ^ 2 ≤ ε * r ^ 2 := by
+    calc y ^ 2 ≤ (√ε * r) ^ 2 := pow_le_pow_left₀ hy0 hx 2
+      _ = ε * r ^ 2 := by rw [mul_pow, hs2]
+  have p3 : y ^ 3 ≤ ε * r ^ 3 := by
+    calc y ^ 3 ≤ (√ε * r) ^ 3 := pow_le_pow_left₀ hy0 hx 3
+      _ = √ε ^ 2 * √ε * r ^ 3 := by ring
+      _ ≤ √ε ^ 2 * 1 * r ^ 3 := by gcongr
+      _ = ε * r ^ 3 := by rw [hs2]; ring
+  have p4 : y ^ 4 ≤ ε ^ 2 * r ^ 4 := by
+    calc y ^ 4 ≤ (√ε * r) ^ 4 := pow_le_pow_left₀ hy0 hx 4
+      _ = (√ε ^ 2) ^ 2 * r ^ 4 := by ring
+      _ = ε ^ 2 * r ^ 4 := by rw [hs2]
+  have p5 : y ^ 5 ≤ ε ^ 2 * r ^ 5 := by
+    calc y ^ 5 ≤ (√ε * r) ^ 5 := pow_le_pow_left₀ hy0 hx 5
+      _ = (√ε ^ 2) ^ 2 * √ε * r ^ 5 := by ring
+      _ ≤ (√ε ^ 2) ^ 2 * 1 * r ^ 5 := by gcongr
+      _ = ε ^ 2 * r ^ 5 := by rw [hs2]; ring
+  refine hr'.trans ?_
+  have hS := abs_nonneg (Real.sin δ₀)
+  have hC := abs_nonneg (Real.cos δ₀)
+  have hKM : 0 ≤ p.Ks / p.M := by positivity
+  calc p.Ks / p.M * ((1 + ε) * (|Real.sin δ₀| * (y ^ 4 / 24) + |Real.cos δ₀| * (y ^ 5 / 120)) +
+        ε * (|Real.sin δ₀| * (y ^ 2 / 2) + |Real.cos δ₀| * (y ^ 3 / 6)))
+      ≤ p.Ks / p.M * (2 * (|Real.sin δ₀| * (ε ^ 2 * r ^ 4 / 24) +
+          |Real.cos δ₀| * (ε ^ 2 * r ^ 5 / 120)) +
+          ε * (|Real.sin δ₀| * (ε * r ^ 2 / 2) + |Real.cos δ₀| * (ε * r ^ 3 / 6))) := by
+        gcongr
+        linarith
+    _ = _ := by ring
+
 /-- **The actual loaded swing in near-identity coordinates, exactly.** For a solution `δ` of the
 loaded swing model with pump `Ω = 2ν` (`ν ≠ 0`), the van der Pol amplitude
 `z = e^{−jνt}((δ − δ₀) − jδ̇/ν)` of the deviation and `V = z − u(z, t)`
@@ -265,7 +311,7 @@ the second-order field is the cubic 2:1 amplitude field with damping `D/(2M)`, d
 @[tmio M, powerlib_domain] theorem betaLoaded_eq (hp : p.Pos) {ν : ℝ} (hν : ν ≠ 0) (δ₀ : ℝ) :
     betaLoaded p δ₀ ν = -(p.Ks * Real.cos δ₀) / (16 * p.M * ν) -
       5 * p.Ks ^ 2 * Real.sin δ₀ ^ 2 / (48 * p.M ^ 2 * ν ^ 3) := by
-  have hM := (M_pos hp).ne'
+  have hM := hp.M_pos.ne'
   simp only [betaLoaded, alpha2, alpha3]
   field_simp
   ring
@@ -274,7 +320,7 @@ the second-order field is the cubic 2:1 amplitude field with damping `D/(2M)`, d
 loaded operating point — there is no change between hardening and softening with `δ₀`. -/
 @[tmio M, powerlib_domain] theorem betaLoaded_neg (hp : p.Pos) {ν : ℝ} (hν : 0 < ν) {δ₀ : ℝ}
     (hc : 0 < Real.cos δ₀) : betaLoaded p δ₀ ν < 0 := by
-  have hM := M_pos hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   rw [betaLoaded_eq hp hν.ne']
   have h1 : 0 < p.Ks * Real.cos δ₀ / (16 * p.M * ν) := by positivity
@@ -288,7 +334,7 @@ by `1 + (5/3) tan²δ₀`. -/
 @[tmio M, powerlib_domain] theorem betaLoaded_resonance (hp : p.Pos) {ν δ₀ : ℝ} (hν : 0 < ν)
     (hc : 0 < Real.cos δ₀) (hres : ν ^ 2 = loadedFreqSq p δ₀) :
     betaLoaded p δ₀ ν = -(ν / 48) * (3 + 5 * Real.tan δ₀ ^ 2) := by
-  have hM := M_pos hp
+  have hM := hp.M_pos
   have hK : p.Ks = ν ^ 2 * p.M / Real.cos δ₀ := by
     rw [hres, loadedFreqSq]; field_simp
   rw [betaLoaded_eq hp hν.ne', Real.tan_eq_sin_div_cos, hK]
@@ -336,7 +382,7 @@ and instability of the averaged equation. -/
         (Saturation.ampJacobian (p.D / (2 * p.M)) ((ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν))
           (I * ((ε * loadedFreqSq p δ₀ / (4 * ν) : ℝ) : ℂ)) 0 (betaLoaded p δ₀ ν) (PhasePlane.complexIso z)).det
             < 0) := by
-  have hM := M_pos hp
+  have hM := hp.M_pos
   have hx : Saturation.ampSystem (p.D / (2 * p.M)) ((ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν))
       (I * ((ε * loadedFreqSq p δ₀ / (4 * ν) : ℝ) : ℂ)) 0 (betaLoaded p δ₀ ν) (PhasePlane.complexIso z) = 0 := by
     rw [Saturation.complexIso_ampField, hz, map_zero]
@@ -392,7 +438,7 @@ nonlinearity's remainder included (`QuadraticCubic.second_order_averaging`, `acc
     ∀ t ∈ Icc 0 (L / ε), |δ t - δ₀ - √ε * (Wbar t * QuadraticCubic.phase ν t).re| ≤
       √ε * (QuadraticCubic.errSecond b d (loadedFreqSq p δ₀) (alpha2 p δ₀) (alpha3 p δ₀) ν R L ε
         (remLoaded p δ₀ R) + √ε * (5 * |alpha2 p δ₀| / (6 * ν ^ 2)) * (2 * (R + 1)) ^ 2) := by
-  have hM := M_pos hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   have hs0 : 0 < √ε := Real.sqrt_pos.mpr hε
   have hs2 : √ε ^ 2 = ε := Real.sq_sqrt hε.le

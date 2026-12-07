@@ -21,7 +21,7 @@ Model boundary.
   `theorem/PowerSystem/Synchronous/SubharmonicClassification.lean`
   (`SubharmonicOrbit.subharmonic_classification`).
 * Excluded as in `SubharmonicOrbit`: a loaded operating point (its uniqueness is
-  `LoadedSubharmonicOrbitUnique.loaded_orbit_unique`), AVR/PSS, network and multi-machine
+  `LoadedSubharmonicOrbit.loaded_orbit_unique`), AVR/PSS, network and multi-machine
   dynamics, a modulation of `K_d`.
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.3, eqs. (3-8)–(3-11);
@@ -48,25 +48,10 @@ open powerlib.Synchronous.OscillationPhasor
 open powerlib.Synchronous.ParametricSwing (frozen natFreq)
 open powerlib.Synchronous.ParametricSaturation (modKs remainder)
 open powerlib.ParametricResonance
-open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField)
+open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField vdp_pos_vel)
 open powerlib.ParametricResonance.Saturation (ampField ampSystem ampJacobian)
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
-
-@[tmio T, powerlib_foundation] private theorem toEuclideanCLM_inv_apply'
-    {J : Matrix (Fin 2) (Fin 2) ℝ} (hJ : J.det ≠ 0) (v : ℝ²) :
-    Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J
-        (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ v) = v ∧
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹
-        (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J v) = v := by
-  have hu : IsUnit J.det := isUnit_iff_ne_zero.mpr hJ
-  have h1 : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J *
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ = 1 := by
-    rw [← map_mul, Matrix.mul_nonsing_inv _ hu, map_one]
-  have h2 : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J⁻¹ *
-      Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) J = 1 := by
-    rw [← map_mul, Matrix.nonsing_inv_mul _ hu, map_one]
-  exact ⟨DFunLike.congr_fun h1 v, DFunLike.congr_fun h2 v⟩
 
 /-- **The periodic solution of the cut-off scaled model is unique near the locked state** (the
 uniqueness part of Bogoliubov's second theorem `Averaging.exists_periodic_orbit`, kept in
@@ -129,8 +114,8 @@ uniqueness part of Bogoliubov's second theorem `Averaging.exists_periodic_orbit`
     linarith
   have hr := realField_hyp (rCut_hyp (d := d) hν hε hε1 hKω hρc0)
   obtain ⟨h0, hA⟩ := averaged_limitCut_at (b := b) (d := d) (ρc := ρc) hν hw0 (by linarith)
-  have hAB := fun v => (toEuclideanCLM_inv_apply' hdet v).1
-  have hBA := fun v => (toEuclideanCLM_inv_apply' hdet v).2
+  have hAB := fun v => (LinearAlgebra.toEuclideanCLM_inv_apply hdet v).1
+  have hBA := fun v => (LinearAlgebra.toEuclideanCLM_inv_apply hdet v).2
   have hball : ∀ x : ℝ², ‖x - PhasePlane.complexIso wstar‖ ≤ 1 → ‖x‖ ≤ ‖wstar‖ + 1 := by
     intro x hx
     have := norm_le_norm_add_norm_sub' x (PhasePlane.complexIso wstar)
@@ -172,29 +157,8 @@ uniqueness part of Bogoliubov's second theorem `Averaging.exists_periodic_orbit`
     (continuous_limitDeriv b d ν _) h0 hA hAB hBA hr₀0 hr₀ρ hr₀L hε hε1 hερ hεL hεC
   exact ⟨x, hx, hper, fun t => (hbd t).trans (le_of_eq (by rw [hC]; ring)), huniq⟩
 
-@[tmio M, powerlib_foundation] private theorem vdp_pos_vel' {ν : ℝ} (hν : ν ≠ 0) (z : ℂ) (t : ℝ) :
-    vdp ν t (pos ν z t) (vel ν z t) = z := by
-  have hν' : (ν : ℂ) ≠ 0 := by exact_mod_cast hν
-  have h1 : (((pos ν z t : ℝ) : ℂ) - (((vel ν z t) / ν : ℝ) : ℂ) * I) =
-      z * Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
-    apply Complex.ext
-    · simp [pos]
-    · simp [vel]; field_simp
-  rw [vdp, h1, ← mul_assoc, mul_comm _ z, mul_assoc, ← Complex.exp_add, neg_add_cancel,
-    Complex.exp_zero, mul_one]
-
-@[tmio M, powerlib_foundation] private theorem vdp_sub' (ν t x x' y y' : ℝ) :
-    vdp ν t (x - y) (x' - y') = vdp ν t x x' - vdp ν t y y' := by
-  simp only [vdp]; push_cast; ring
-
 
 variable {p : Params}
-
-@[tmio T, powerlib_foundation] private theorem norm_complexIso_symm' (x : ℝ²) :
-    ‖PhasePlane.complexIso.symm x‖ = ‖x‖ := by
-  have h := PhasePlane.complexIso.norm_map (PhasePlane.complexIso.symm x)
-  rw [LinearIsometryEquiv.apply_symm_apply] at h
-  exact h.symm
 
 @[tmio T, powerlib_foundation] private theorem exp_period' {ν : ℝ} (hν : 0 < ν) :
     Complex.exp (-(((ν * (2 * Real.pi / ν) : ℝ) : ℂ) * I)) = 1 := by
@@ -243,12 +207,12 @@ phase-locked state of the averaged limit amplitude equation (`limitAmp b d ν w*
   -- the phase-plane point of the orbit
   have hvdpε : ∀ t, vdp ν t (pos ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t)
       (vel ν (((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t)) t) = ((√ε : ℝ) : ℂ) * PhasePlane.complexIso.symm (x t) :=
-    fun t => vdp_pos_vel' hν.ne' _ t
+    fun t => vdp_pos_vel hν.ne' _ t
   refine ⟨_, _, h1, h2, h3, h4, fun t => ?_, ?_⟩
   · rw [hvdpε, ← mul_sub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le]
     have e : PhasePlane.complexIso.symm (x t) - wstar = PhasePlane.complexIso.symm (x t - PhasePlane.complexIso wstar) := by
       simp only [map_sub, LinearIsometryEquiv.symm_apply_apply]
-    rw [e, norm_complexIso_symm']
+    rw [e, PhasePlane.complexIso.symm.norm_map]
     exact mul_le_mul_of_nonneg_left ((hbd t).trans hCr) hs0.le
   intro δ δ' hδ hδ' hδper htube
   -- the scaled amplitude of `(δ, δ̇)` solves the cut-off scaled model
@@ -284,7 +248,7 @@ phase-locked state of the averaged limit amplitude equation (`limitAmp b d ν w*
     simp only [hz, e1, e2, vdp, hE, mul_zero, Complex.ofReal_zero, zero_mul, neg_zero,
       Complex.exp_zero]
   have hz0 : ‖z 0 - PhasePlane.complexIso wstar‖ ≤ r₀ := by
-    rw [← norm_complexIso_symm', map_sub]
+    rw [← PhasePlane.complexIso.symm.norm_map, map_sub]
     simp only [LinearIsometryEquiv.symm_apply_apply]
     simpa [hz] using hzw 0
   have hzx : z = x := huniq z hzsol hzT hz0

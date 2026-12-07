@@ -179,12 +179,6 @@ phases. -/
   rw [dutyMonodromy_eq hν₁ hν₂ h₁ h₂, Matrix.trace_smul, smul_eq_mul, Matrix.trace_mul_comm,
     ← Matrix.mul_assoc, shear_neg_mul_shear, Matrix.one_mul, trace_rot_mul_rot]
 
-@[tmio T, powerlib_foundation] private theorem one_add_exp_eq (c T : ℝ) :
-    1 + Real.exp (-(2 * c) * T) = Real.exp (-(c * T)) * (2 * Real.cosh (c * T)) := by
-  rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero, mul_add, ← Real.exp_add, ← Real.exp_add,
-    show -(c * T) + c * T = 0 by ring, show -(c * T) + -(c * T) = -(2 * c) * T by ring,
-    Real.exp_zero]
-
 /-- **The exact boundary for every duty ratio.** For `c ≥ 0`, `T > 0` and two oscillatory levels,
 the duty-`δ` system is Floquet unstable iff `2 cosh(cT) < |τ|`,
 `τ = 2 cos θ₁ cos θ₂ − (ν₁/ν₂ + ν₂/ν₁) sin θ₁ sin θ₂`, `θ₁ = ν₁δT`, `θ₂ = ν₂(1 − δ)T`; for
@@ -201,12 +195,12 @@ the duty-`δ` system is Floquet unstable iff `2 cosh(cT) < |τ|`,
     have h1 : (dutyMonodromy c k₁ k₂ δ T).det ≤ 1 := by
       rw [hdet, Real.exp_le_one_iff]; nlinarith
     rw [Periodic.exists_one_lt_norm_iff h0 h1, hdet, trace_dutyMonodromy hν₁ hν₂ h₁ h₂,
-      abs_mul, abs_of_pos (Real.exp_pos _), one_add_exp_eq]
+      abs_mul, abs_of_pos (Real.exp_pos _), Meissner.one_add_exp_eq]
     exact mul_lt_mul_iff_right₀ (Real.exp_pos _)
   · have h1 : (dutyMonodromy c k₁ k₂ δ T).det < 1 := by
       rw [hdet, Real.exp_lt_one_iff]; nlinarith
     rw [Periodic.schurStable_iff_abs_trace_lt h1, hdet, trace_dutyMonodromy hν₁ hν₂ h₁ h₂,
-      abs_mul, abs_of_pos (Real.exp_pos _), one_add_exp_eq]
+      abs_mul, abs_of_pos (Real.exp_pos _), Meissner.one_add_exp_eq]
     exact mul_lt_mul_iff_right₀ (Real.exp_pos _)
 
 /-- The multiplier `−1` (half-frequency boundary) iff `τ = −2 cosh(cT)`, `+1` (harmonic
@@ -219,12 +213,12 @@ boundary) iff `τ = 2 cosh(cT)`. -/
       dutyTrace ν₁ ν₂ (ν₁ * (δ * T)) (ν₂ * ((1 - δ) * T)) = 2 * Real.cosh (c * T)) := by
   refine ⟨?_, ?_⟩
   · rw [Periodic.neg_one_mem_spectrum_iff, det_dutyMonodromy,
-      trace_dutyMonodromy hν₁ hν₂ h₁ h₂, one_add_exp_eq,
+      trace_dutyMonodromy hν₁ hν₂ h₁ h₂, Meissner.one_add_exp_eq,
       show -(Real.exp (-(c * T)) * (2 * Real.cosh (c * T))) =
         Real.exp (-(c * T)) * -(2 * Real.cosh (c * T)) by ring]
     exact mul_right_inj' (Real.exp_pos _).ne'
   · rw [Periodic.one_mem_spectrum_iff, det_dutyMonodromy, trace_dutyMonodromy hν₁ hν₂ h₁ h₂,
-      one_add_exp_eq]
+      Meissner.one_add_exp_eq]
     exact mul_right_inj' (Real.exp_pos _).ne'
 
 /-- **The centre of the principal tongue for every duty ratio.** If the two phases add up to a
@@ -634,19 +628,6 @@ end Levels
 
 section Cone
 
-@[tmio T, powerlib_foundation] private theorem sinh_le_mul_cosh {x : ℝ} (hx : 0 ≤ x) :
-    Real.sinh x ≤ x * Real.cosh x := by
-  have h1 : ∫ t in (0 : ℝ)..x, Real.cosh t = Real.sinh x := by
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := Real.sinh)
-      (fun t _ => Real.hasDerivAt_sinh t) (Real.continuous_cosh.intervalIntegrable _ _),
-      Real.sinh_zero, sub_zero]
-  have h2 : ∫ t in (0 : ℝ)..x, Real.cosh t ≤ ∫ _ in (0 : ℝ)..x, Real.cosh x :=
-    intervalIntegral.integral_mono_on hx (Real.continuous_cosh.intervalIntegrable _ _)
-      intervalIntegrable_const (fun t ht => Real.cosh_le_cosh.mpr (by
-        rw [abs_of_nonneg ht.1, abs_of_nonneg hx]; exact ht.2))
-  rw [h1, intervalIntegral.integral_const, smul_eq_mul, sub_zero] at h2
-  exact h2
-
 variable {c ω₀ ε ε' δ T ν₁ ν₂ : ℝ}
 
 /-- **The centre threshold for every duty ratio, in the depth.** At `ν₁δT + ν₂(1 − δ)T = π`
@@ -807,7 +788,7 @@ The exact threshold on the jump `ε + ε'` is `2πξ/sin(πδ) (1 + o(1))`, the 
     rw [hθ₁, hF₁q]; ring
   have hab : 0 ≤ √(a * b) * (a + b) := by positivity
   have hup : 2 * √(a * b) * (a + b) * Real.sinh x ≤ Real.pi * ξ * F₂ q := by
-    have := mul_le_mul_of_nonneg_left (sinh_le_mul_cosh hx0) (by positivity :
+    have := mul_le_mul_of_nonneg_left (SquareWave.sinh_le_mul_cosh hx0) (by positivity :
       (0 : ℝ) ≤ 2 * √(a * b) * (a + b))
     calc 2 * √(a * b) * (a + b) * Real.sinh x ≤ 2 * √(a * b) * (a + b) * (x * Real.cosh x) := this
       _ = Real.pi * ξ * F₂ q := by rw [hF₂q, hxdef]; field_simp
@@ -1205,17 +1186,6 @@ fields of the two levels (`SquareWave.exp_mul_frame`). -/
   funext t
   rw [frameField, frameField, hres, Matrix.mul_smul, Matrix.smul_mul]
 
-@[tmio T, powerlib_foundation] private theorem bound_pieces (ω s k₁ k₂ : ℝ) :
-    ∃ M, (∀ t, ‖frameField s ω (fun _ => k₁) t‖ ≤ M) ∧
-      ∀ t, ‖frameField s ω (fun _ => k₂) t‖ ≤ M := by
-  set R := ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖Transform.J‖
-  refine ⟨R * max ‖SquareWave.residual s k₁ ω‖ ‖SquareWave.residual s k₂ ω‖ * R,
-    fun t => ?_, fun t => ?_⟩
-  · refine (SquareWave.norm_frameField_const_le s ω k₁ t).trans ?_
-    gcongr; exact le_max_left _ _
-  · refine (SquareWave.norm_frameField_const_le s ω k₂ t).trans ?_
-    gcongr; exact le_max_right _ _
-
 /-- **The L2 verdict predicts L1 for the duty-`δ` square wave.** Pump frequency `ω > 0`,
 period `T = 2π/ω`, duty `δ ∈ (0, 1)`, and the distinguished scaling: damping `c = μs` and both
 stiffness levels within `O(μ)` of the 2:1 resonance, `k_i = ω²/4 + μ a_i`. The averaged model is
@@ -1238,7 +1208,7 @@ small `μ > 0`, although the stiffness jumps at `δT` (time change `twoPieceDuty
   have hπ := Real.pi_pos
   set T := 2 * Real.pi / ω with hTdef
   have hT : 0 < T := by positivity
-  obtain ⟨M, hM₁, hM₂⟩ := bound_pieces ω s (ω ^ 2 / 4 + a₁) (ω ^ 2 / 4 + a₂)
+  obtain ⟨M, hM₁, hM₂⟩ := SquareWave.scaled_bound ω s (ω ^ 2 / 4 + a₁) (ω ^ 2 / 4 + a₂)
   have havg := integral_pieces s (ω ^ 2 / 4 + a₁) (ω ^ 2 / 4 + a₂) (δ := δ) hω hTdef
   set g : ℂ := ⟨(ω ^ 2 / 4 + a₁ - (ω ^ 2 / 4 + a₂)) * (1 - Real.cos (2 * Real.pi * δ)) /
       (2 * Real.pi * ω), (ω ^ 2 / 4 + a₁ - (ω ^ 2 / 4 + a₂)) * Real.sin (2 * Real.pi * δ) /

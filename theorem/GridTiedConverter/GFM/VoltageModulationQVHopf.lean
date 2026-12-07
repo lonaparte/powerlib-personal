@@ -408,7 +408,7 @@ def rhoEff (Ω Vh : ℝ) : ℂ :=
           star (c.right (Ω * I) 3))
 
 /-- `g_V = −(ω₀ω_c/(2H F'(jΩ))) ρ_eff`: the three-state form `g = −(d₀/D'(λ))(ρ/P_δ)` of
-`VoltageModulationQV.pump_eq`, with the modulation of the effective coefficient. -/
+`VoltageModulation.Core.pump_eq`, with the modulation of the effective coefficient. -/
 @[tmio M, powerlib_domain] theorem gV_compact (hτ : c.τ ≠ 0) (Ω Vh : ℝ) :
     c.gV Ω Vh = -(c.ω0 * c.ωc / (2 * c.H * c.charFd (Ω * I))) * c.rhoEff Ω Vh := by
   have hτc : (c.τ : ℂ) ≠ 0 := by exact_mod_cast hτ

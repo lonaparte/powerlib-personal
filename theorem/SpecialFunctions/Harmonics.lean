@@ -49,7 +49,8 @@ Results.
 * `harmonic_le` (the `4/π` law for every harmonic): under the same hypotheses,
   `√(aₙ² + bₙ²) ≤ 4V/π`.
 * `harmonicSin_eq_zero_of_symm`: a signal with `v(T − t) = v(t)` for all `t` has `bₙ = 0` for every
-  `n`.
+  `n`; `cos_two_pi_div_mul_sub`: `cos(ω(T − t)) = cos(ωt)` for `ω = 2π/T`, the symmetry of the
+  even waveforms.
 * Square wave: `squareWave_harmonicCos_odd` (`aₙ = 4V/(nπ) · (−1)^((n−1)/2)` for odd `n`, `T > 0`),
   `squareWave_harmonicCos_even` (`aₙ = 0` for even `n`, including `n = 0`), `squareWave_harmonicSin`
   (`bₙ = 0`), `squareWave_harmonic` (amplitude `4|V|/(nπ)` for odd `n`).
@@ -268,7 +269,7 @@ with `g(2π − u) = g(u)`. -/
   ring
 
 /-- `cos(ω(T − t)) = cos(ωt)` for `ω = 2π/T` (for `T = 0` both sides are `cos 0`). -/
-@[tmio T, powerlib_foundation] private lemma cos_two_pi_div_mul_sub (T t : ℝ) :
+@[tmio T, powerlib_foundation] theorem cos_two_pi_div_mul_sub (T t : ℝ) :
     cos (2 * π / T * (T - t)) = cos (2 * π / T * t) := by
   rcases eq_or_ne T 0 with hT | hT
   · simp [hT]

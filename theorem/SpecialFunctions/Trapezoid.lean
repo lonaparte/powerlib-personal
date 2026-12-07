@@ -161,13 +161,6 @@ off the zero crossings of `cos(ωt)`. -/
 
 /-! ## Harmonics -/
 
-/-- `cos(ω(T − t)) = cos(ωt)` for `ω = 2π/T` (for `T = 0` both sides are `cos 0`). -/
-@[tmio T, powerlib_foundation] private lemma cos_two_pi_div_mul_sub_eq (T t : ℝ) :
-    cos (2 * π / T * (T - t)) = cos (2 * π / T * t) := by
-  rcases eq_or_ne T 0 with hT | hT
-  · simp [hT]
-  · rw [show 2 * π / T * (T - t) = 2 * π - 2 * π / T * t by field_simp, cos_two_pi_sub]
-
 /-- Reduction to the half period `[0, π]` of the cosine harmonic of `V g(2πt/T)`, for a continuous
 profile with `g(2π − u) = g(u)`. -/
 @[tmio T, powerlib_foundation] private lemma harmonicCos_continuous_profile {g : ℝ → ℝ} {T : ℝ}
@@ -343,7 +336,7 @@ profile with `g(2π − u) = g(u)`. -/
 /-- The trapezoid has no sine harmonics. -/
 @[tmio T, powerlib_foundation] theorem trapezoidWave_harmonicSin (V T τ : ℝ) (n : ℕ) :
     harmonicSin (trapezoidWave V T τ) T n = 0 :=
-  harmonicSin_eq_zero_of_symm (fun t => by simp only [trapezoidWave, cos_two_pi_div_mul_sub_eq]) n
+  harmonicSin_eq_zero_of_symm (fun t => by simp only [trapezoidWave, cos_two_pi_div_mul_sub]) n
 
 /-- The `n`-th harmonic of the trapezoid has amplitude `4|V|/(nπ) · |sin(nτ/2)|/(nτ/2)` for
 odd `n`: the square-wave harmonic times `|sinc(nτ/2)|`. -/

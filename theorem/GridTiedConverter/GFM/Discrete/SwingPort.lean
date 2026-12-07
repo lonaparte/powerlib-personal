@@ -8,8 +8,8 @@ The reduced two-state grid-forming (GFM) converter — a voltage source behind a
 synchronized by a virtual-synchronous-machine (VSM) swing law — with the deviation of its
 active-power set-point as input port and its frequency deviation as output. In the momentum
 coordinate `p = M Δω` it is the classical machine on an infinite bus with mechanical power
-`P_ref − c₀`, bus coefficient `A` and rotor angle `δ − α` (`Synchronous.ClassicalSM`), so every
-sentence, passivity included, is read through that family: the continuous model is passive
+`P_ref − c₀`, bus coefficient `A` and rotor angle `δ − α` (`Synchronous.ClassicalSM.family`), so
+every sentence, passivity included, is read through that family: the continuous model is passive
 exactly when the set-point equals the line's constant power `c₀`, and no explicit Euler
 discretization is passive, whatever its step — the classical machine's law
 `Synchronous.ClassicalSM.euler_not_mem_den_passive` read through the same change of coordinates,

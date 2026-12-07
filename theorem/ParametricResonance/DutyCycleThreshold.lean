@@ -63,6 +63,7 @@ Results.
   normalized criterion along the centre-following family.
 * `duty_centre_iff_gap` — the duty-`δ` centre is Floquet unstable iff `0 < dutyGap δ ξ ε`, and
   (for `ξ > 0`) Schur stable iff `dutyGap δ ξ ε < 0`, for every `ω₀ > 0`.
+* `unit_iff_gap` — the same at `ω₀ = 1` along the centre-following period.
 * `dutyGap_half` — at `δ = 1/2`, `dutyGap (1/2) ξ ε = 2 · CentreThreshold.centreGap ξ ε`.
 * `hasDerivAt_dutyGap_pos` — for `|ξ|, |ε| < ρ` the depth derivative of `dutyGap δ ξ` is positive.
 * `dutyGap_strictMonoOn` — for `|ξ| < ρ`, `dutyGap δ ξ` is strictly increasing on `[0, ρ]`.
@@ -374,7 +375,7 @@ variable {δ : ℝ}
 
 /-- At unit `ω₀`, zero mean and the centre-following period, the instability set of
 `DutyCycleLevels.dutyCentreThreshold` is the positivity set of the criterion. -/
-@[tmio T, powerlib_foundation] private theorem unit_iff_gap (hδ0 : 0 < δ) (hδ1 : δ < 1)
+@[tmio T, powerlib_foundation] theorem unit_iff_gap (hδ0 : 0 < δ) (hδ1 : δ < 1)
     {ξ ε : ℝ} (hξ : 0 ≤ ξ) (hε : 0 ≤ ε) (h1 : 0 < 1 + ε - ξ ^ 2)
     (h2 : 0 < 1 - δ / (1 - δ) * ε - ξ ^ 2) :
     (∃ μ ∈ spectrum ℂ ((dutyMonodromy ξ (1 + ε) (1 - δ / (1 - δ) * ε) δ

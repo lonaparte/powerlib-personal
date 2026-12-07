@@ -103,22 +103,6 @@ open FlowDerivative FlipOrbit PoincareSection
 
 variable {n : ℕ} {f : (Fin n → ℝ) → Fin n → ℝ} {K L₂ : NNReal}
 
-/-- The orbit of a `T`-periodic solution of a Lipschitz field is a Lipschitz function of time. -/
-@[tmio T, powerlib_foundation] private theorem exists_bound_orbit' (hfK : LipschitzWith K f)
-    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
-    (hper : Periodic xs T) : ∃ B : ℝ, 0 ≤ B ∧ ∀ a b, ‖xs a - xs b‖ ≤ B * |a - b| := by
-  have hxc : Continuous xs := continuous_iff_continuousAt.2 fun t => (hxs t).continuousAt
-  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
-    (hfK.continuous.comp hxc).continuousOn
-  have hL : LipschitzWith (Real.toNNReal B) xs :=
-    lipschitzWith_of_nnnorm_deriv_le (fun t => (hxs t).differentiableAt) fun t => by
-      obtain ⟨y, hy, hty⟩ := hper.exists_mem_Ico₀ hT t
-      rw [(hxs t).deriv, ← NNReal.coe_le_coe, coe_nnnorm, Real.coe_toNNReal', hty]
-      exact (hB y (Ico_subset_Icc_self hy)).trans (le_max_left _ _)
-  refine ⟨Real.toNNReal B, (Real.toNNReal B).2, fun a b => ?_⟩
-  have h := hL.dist_le_mul a b
-  rwa [dist_eq_norm, Real.dist_eq] at h
-
 /-! ## From the section point to every point of the orbit -/
 
 /-- **From the section point to every point of the orbit.** Let `x_*` be a `T`-periodic solution
@@ -141,7 +125,7 @@ time `T − (σ mod T)`, which is `e^{KT}`-Lipschitz; `δ = δ₀ e^{−KT}`). -
       ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) → ‖x 0 - xs σ‖ < δ →
         ∀ t, 0 ≤ t → ‖x t - xs (t + σ + Θ (x 0))‖ ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs σ‖ := by
   obtain ⟨δ₀, C₀, L₀, hδ₀, hC₀, hL₀, Θ₀, hΘ₀p, hΘ₀L, hmain⟩ := hsec
-  obtain ⟨B, hB0, hB⟩ := exists_bound_orbit' hfK hxs hT hper
+  obtain ⟨B, hB0, hB⟩ := AndronovWitt.exists_speed_bound hfK.continuous hxs hT hper
   set E := Real.exp (K * T) with hE
   have hE1 : 1 ≤ E := Real.one_le_exp (mul_nonneg K.2 hT.le)
   have hE0 : 0 < E := by linarith
@@ -424,34 +408,6 @@ def boundaryGain (K L₂ T V W lam M₀ : ℝ) : ℝ :=
     (2 * M₀ + AndronovWittQuantitative.speed K T V * boundaryPhaseGain T W lam M₀) *
     Real.exp (lam * (T + 2 * boundaryPhaseGain T W lam M₀ * boundaryRadius K L₂ T V W lam M₀))
 
-/-- The speed of the orbit is at most `V e^{KT}`, `V = ‖f(x_*(0))‖` (Grönwall for the velocity
-`d/dt f(x_*(t)) = Df(x_*(t)) f(x_*(t))` on one period). -/
-@[tmio T, powerlib_foundation] private theorem norm_sub_le_speed' (hfd : Differentiable ℝ f)
-    (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
-    {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (a b : ℝ) :
-    ‖xs a - xs b‖ ≤ AndronovWittQuantitative.speed K T ‖f (xs 0)‖ * |a - b| := by
-  have hz : ∀ r, HasDerivAt (fun r => f (xs r)) (fderiv ℝ f (xs r) (f (xs r))) r := fun r =>
-    (hfd (xs r)).hasFDerivAt.comp_hasDerivAt r (hxs r)
-  have hb := norm_le_of_hasDerivWithinAt (w := fun r => f (xs r)) (s := 0) (t := T) K.2 le_rfl
-    (fun r _ => (hz r).hasDerivWithinAt)
-    (fun r _ => by
-      calc ‖fderiv ℝ f (xs r) (f (xs r))‖ ≤ ‖fderiv ℝ f (xs r)‖ * ‖f (xs r)‖ :=
-            (fderiv ℝ f (xs r)).le_opNorm _
-        _ ≤ K * ‖f (xs r)‖ :=
-            mul_le_mul_of_nonneg_right (norm_fderiv_le_of_lipschitz ℝ hfK) (norm_nonneg _)
-        _ = K * ‖f (xs r)‖ + 0 := (add_zero _).symm)
-    le_rfl
-  have hvel : ∀ t, ‖f (xs t)‖ ≤ AndronovWittQuantitative.speed K T ‖f (xs 0)‖ := fun t => by
-    obtain ⟨y, hy, hty⟩ := hper.exists_mem_Ico₀ hT t
-    rw [hty]
-    have h := hb y (Ico_subset_Icc_self hy)
-    simp only [zero_mul, add_zero, sub_zero] at h
-    exact h
-  have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := univ)
-    (fun t _ => (hxs t).hasDerivWithinAt) (fun t _ => hvel t) convex_univ (mem_univ b)
-    (mem_univ a)
-  rwa [Real.norm_eq_abs] at h
-
 @[tmio T, powerlib_foundation] theorem boundaryRadius_pos {K L₂ T V W lam M₀ : ℝ} (hK : 0 ≤ K)
     (hL₂ : 0 ≤ L₂) (hT : 0 < T) (hV : 0 ≤ V) (hW : 0 ≤ W) (hlam : 0 < lam) (hM₀ : 0 ≤ M₀) :
     0 < boundaryRadius K L₂ T V W lam M₀ := by
@@ -551,7 +507,8 @@ derivative, `V = ‖f(x_*(0))‖`, `W = boundaryWeight`, and let `‖DΠ(p)ᵏ�
   have hB0 : 0 ≤ AndronovWittQuantitative.speed K T ‖v‖ := by
     rw [AndronovWittQuantitative.speed]; positivity
   obtain ⟨hθ, hrate⟩ := AndronovWittBoundaryRate.asymptoticPhase_of_samples_rate hfK hxs hT hper
-    hB0 (norm_sub_le_speed' hfd hfK hxs hT hper) τ hx hlam (by positivity : (0 : ℝ) ≤ 2 * M₀)
+    hB0 (AndronovWittQuantitative.norm_sub_le_speed hfd hfK hxs hT hper) τ hx hlam
+    (by positivity : (0 : ℝ) ≤ 2 * M₀)
     hW0 hd0 hx0 hsmall (fun k => by have := hdecay k; rwa [mul_assoc (2 * M₀)] at this ⊢) hτL
   refine ⟨-∑' j : ℕ, (τ (F^[j] (x 0)) - T), ?_, fun t ht => ?_⟩
   · rw [abs_neg]

@@ -180,6 +180,7 @@ model. -/
   have h := (m.field_point_eq_zero_iff hp.2.1.ne' hp.1.L.ne' hp.1.absSq_pos.ne').mpr hb
   simpa [Model.field] using h
 
+/-- A physical model has a positive cubic coefficient `a₃ > 0`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem model_coeff3_pos {m : Model} (hp : Meets m .physical) :
     0 < m.g.coeff3 := by
   have hR : 0 ≤ m.g.R := hp.1.R

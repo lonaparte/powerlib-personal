@@ -219,12 +219,6 @@ variable {n : ℕ} {A : State n →L[ℝ] State n} {q₀ p₀ : State n} {ω : �
         cmat_mulVec_toC, h1, h2]
       exact e.symm
 
-@[tmio T, powerlib_foundation] private theorem sq_add_sq_eq' (ω : ℝ) :
-    (X ^ 2 + C ((ω : ℂ) ^ 2) : ℂ[X]) = (X - C ((ω : ℂ) * I)) * (X + C ((ω : ℂ) * I)) := by
-  have h : ((ω : ℂ) * I) ^ 2 = -((ω : ℂ) ^ 2) := by rw [mul_pow, I_sq]; ring
-  rw [show (X - C ((ω : ℂ) * I)) * (X + C ((ω : ℂ) * I)) = X ^ 2 - C ((ω : ℂ) * I) ^ 2 by ring,
-    ← map_pow, h, map_neg, sub_neg_eq_add]
-
 /-- **The stable part is Hurwitz.** If `χ_A = X (X² + ω²) r` with `r` Hurwitz, the complexified
 matrix of `B = A(1 − P) − P` (`P` the projection of the centre space) has the eigenvalue `−1`
 (on `range P`) and the roots of `r` (on `range (1 − P)`): all in the open left half plane. -/
@@ -323,7 +317,7 @@ matrix of `B = A(1 − P) − P` (`P` the projection of the centre space) has th
       have hq0 : q ≠ 0 := hc.q_ne_zero
       have hchar' : (cmat A).charpoly =
           (X - C ((ω : ℂ) * I)) * ((X + C ((ω : ℂ) * I)) * X * r) := by
-        rw [hchar, sq_add_sq_eq']; ring
+        rw [hchar, X_sq_add_C_sq_eq_mul]; ring
       have hev : ((X + C ((ω : ℂ) * I)) * X * r).eval ((ω : ℂ) * I) ≠ 0 := by
         rw [eval_mul, eval_mul, eval_add, eval_X, eval_C]
         refine mul_ne_zero (mul_ne_zero ?_ (mul_ne_zero hω I_ne_zero)) (hr0 _ (by simp))
@@ -339,10 +333,10 @@ matrix of `B = A(1 − P) − P` (`P` the projection of the centre space) has th
         exact hw0 (hcont w q hPq hPw (eq_smul_of_charpoly hchar' hev hc.right hq0 hw))
       · have hμ : μ = -((ω : ℂ) * I) := by linear_combination h'
         have hsw : Ac *ᵥ star w = ((ω : ℂ) * I) • star w := by
-          rw [hAc, ← cmat_mulVec_star, ← hAc, hw, hμ, star_smul]
+          rw [hAc, ← star_cmat_mulVec, ← hAc, hw, hμ, star_smul]
           congr 1
           simp
-        have hPsw : Pc *ᵥ star w = 0 := by rw [hPc, ← cmat_mulVec_star, ← hPc, hPw, star_zero]
+        have hPsw : Pc *ᵥ star w = 0 := by rw [hPc, ← star_cmat_mulVec, ← hPc, hPw, star_zero]
         have h0 := hcont (star w) q hPq hPsw (eq_smul_of_charpoly hchar' hev hc.right hq0 hsw)
         exact hw0 (by simpa using congrArg star h0)
   · exact hr μ h2

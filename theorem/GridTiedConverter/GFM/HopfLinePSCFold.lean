@@ -409,7 +409,8 @@ evidence on the model. -/
     (hZ : 0 < m.g.absSq) :
     coeffA m.field 0 (WithLp.toLp 2 m.foldQ) (WithLp.toLp 2 m.btLeft) =
       m.g.Kp * m.g.ρ * (m.g.qssPower m.δ - m.g.c0) / (2 * m.g.coeff2 m.Q) := by
-  rw [coeffA, Model.btLeft, WithLp.toLp_smul, real_inner_smul_left, m.inner_foldPu_bilin hL hZ]
+  rw [coeffA, foldCoeff, Model.btLeft, WithLp.toLp_smul, real_inner_smul_left,
+    m.inner_foldPu_bilin hL hZ]
   ring
 
 /-- **The Bogdanov–Takens point is unstable** (the cusp,

@@ -28,11 +28,11 @@ O(‖y‖² + ε²)`, the variational matrix is `A + ε A₁(t) + ε² R_ε(t)` 
 along every small orbit (`orbit_monodromy_first_order`, level L1), and the three rates hold
 (`orbit_simple_multiplier`, `orbit_semisimple_multipliers`, `orbit_defective_multipliers`); the
 same with the second-order data of `ForcedOrbitSecond.orbit_variational_second` (the setting of
-`ForcedOrbitCluster` and `ForcedOrbitCritical`), `orbit_second_monodromy_first_order`,
-`orbit_second_simple_multiplier`, `orbit_second_semisimple_multipliers`,
-`orbit_second_defective_multipliers`. For a `C³` field `F(x, w)` with the drive
-`w₀ + εV̂ cos ωt` and the perturbation `εA₀'` (level L0, the Jacobian bounds from
-`ForcedOrbit.smooth_estimates`):
+`ForcedOrbitClusterMultiplicity` and `ForcedOrbitCriticalMultipliers`),
+`orbit_second_monodromy_first_order`, `orbit_second_simple_multiplier`,
+`orbit_second_semisimple_multipliers`, `orbit_second_defective_multipliers`. For a `C³` field
+`F(x, w)` with the drive `w₀ + εV̂ cos ωt` and the perturbation `εA₀'` (level L0, the Jacobian
+bounds from `ForcedOrbit.smooth_estimates`):
 `A = ∂ₓF(q₀)`, `A₁(t) = A₀' + Re{A₁ᶜ e^{jωt}}` with `A₁ᶜ = ForcedOrbit.smA1`
 (`smooth_orbit_simple_multiplier`, `smooth_orbit_semisimple_multipliers`,
 `smooth_orbit_defective_multipliers`).
@@ -1140,16 +1140,6 @@ open Transform (complexSymm)
 open BlockAveraging (Psi)
 open Transform (rot)
 
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem frame0_map'' (E : Matrix Y Y ℝ) :
-    (fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E).map (algebraMap ℝ ℂ) =
-      fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 (E.map (algebraMap ℝ ℂ)) := by
-  rw [Matrix.fromBlocks_map]
-  congr 1
-  ext i j
-  simp only [Matrix.map_apply, Matrix.neg_apply, Matrix.one_apply]
-  split_ifs <;> simp
-
 /-- **The exponential in real modal coordinates.** If `P Q = I = Q P` and
 `Q A P = diag(complexSymm(0, ω/2), A_s)`, then `e^{tA} = P Ψ(t) Q` with
 `Ψ(t) = diag(R(ωt/2), e^{tA_s})` (`BlockAveraging.expS_conj`, `ForcedOrbit.expS_block`). -/
@@ -1159,12 +1149,6 @@ omit [Fintype Y] [DecidableEq Y] in
     expS A t = P * Psi ω As t * Q := by
   rw [BlockAveraging.expS_conj hPQ hQP hA0, ForcedOrbit.expS_block]
 
-@[tmio T, powerlib_foundation] private theorem psi_two_pi {ω : ℝ} (hω : ω ≠ 0)
-    (As : Matrix Y Y ℝ) :
-    Psi ω As (2 * Real.pi / ω) = fromBlocks (-1) 0 0 (expS As (2 * Real.pi / ω)) := by
-  have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
-  rw [BlockAveraging.Psi, h, Transform.rot_pi]
-
 @[tmio T, powerlib_foundation] private theorem expS_modal_map {ω : ℝ} (hω : ω ≠ 0)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A : Matrix X X ℝ} (As : Matrix Y Y ℝ)
@@ -1172,7 +1156,8 @@ omit [Fintype Y] [DecidableEq Y] in
     (expS A (2 * Real.pi / ω)).map (algebraMap ℝ ℂ) = P.map (algebraMap ℝ ℂ) *
       fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0
         ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) * Q.map (algebraMap ℝ ℂ) := by
-  rw [expS_modal hPQ hQP As hA0, psi_two_pi hω, Matrix.map_mul, Matrix.map_mul, frame0_map'']
+  rw [expS_modal hPQ hQP As hA0, BlockAveraging.psi_period hω, Matrix.map_mul, Matrix.map_mul,
+      Noncritical.map_frame0]
 
 /-- **Eigen-data of `e^{TA}` in real modal coordinates.** Under the modal hypotheses of
 `expS_modal` (`T = 2π/ω`, so `e^{TA} = P diag(−I, e^{TA_s}) Q`), for `e ≠ −1` the index
@@ -1205,8 +1190,9 @@ same for `e^{TA}` and for `e^{TA_s}` (`Resolvent.index_conj`, `Resolvent.index_f
     exact he1 (by rw [← sub_eq_zero, ← norm_le_zero_iff, sub_neg_eq_add]; simpa using h1)
   have hma : ((expS A (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e =
       ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e := by
-    rw [expS_modal hPQ hQP As hA0, psi_two_pi hω, ForcedOrbitCluster.charpoly_conj_eq hPQ hQP,
-      frame0_map'', Matrix.charpoly_fromBlocks_zero₁₂, rootMultiplicity_mul
+    rw [expS_modal hPQ hQP As hA0, BlockAveraging.psi_period hω,
+      ForcedOrbitCluster.charpoly_conj_eq hPQ hQP,
+      Noncritical.map_frame0, Matrix.charpoly_fromBlocks_zero₁₂, rootMultiplicity_mul
         ((Matrix.charpoly_monic _).mul (Matrix.charpoly_monic _)).ne_zero,
       rootMultiplicity_eq_zero hne, zero_add]
   refine ⟨?_, hma, ?_⟩

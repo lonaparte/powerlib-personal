@@ -547,27 +547,6 @@ strictly increasing on `[−sin(πδ)/(40π), sin(πδ)/(40π)]`: the explicit f
 
 /-! ## The threshold with explicit constants -/
 
-/-- At unit `ω₀`, zero mean and the centre-following period, the instability set of
-`DutyCycleLevels.dutyCentreThreshold` is the positivity set of the criterion. -/
-@[tmio T, powerlib_foundation] private theorem unit_iff_gap' (hδ0 : 0 < δ) (hδ1 : δ < 1)
-    {ξ ε : ℝ} (hξ : 0 ≤ ξ) (hε : 0 ≤ ε) (h1 : 0 < 1 + ε - ξ ^ 2)
-    (h2 : 0 < 1 - δ / (1 - δ) * ε - ξ ^ 2) :
-    (∃ μ ∈ spectrum ℂ ((dutyMonodromy ξ (1 + ε) (1 - δ / (1 - δ) * ε) δ
-      (Real.pi / (δ * √(1 + ε - ξ ^ 2) + (1 - δ) * √(1 - δ / (1 - δ) * ε - ξ ^ 2)))).map
-        (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔ 0 < dutyGap δ ξ ε := by
-  have h1δ : 0 < 1 - δ := by linarith
-  have hs1 := Real.sqrt_pos.mpr h1
-  have hs2 := Real.sqrt_pos.mpr h2
-  have hM : 0 < δ * √(1 + ε - ξ ^ 2) + (1 - δ) * √(1 - δ / (1 - δ) * ε - ξ ^ 2) := by
-    positivity
-  have h := (DutyCycleThreshold.duty_centre_iff_gap hδ0 hδ1 (ω₀ := 1) (ε' := δ / (1 - δ) * ε)
-    (ν₁ := √(1 + ε - ξ ^ 2)) (ν₂ := √(1 - δ / (1 - δ) * ε - ξ ^ 2))
-    (T := Real.pi / (δ * √(1 + ε - ξ ^ 2) + (1 - δ) * √(1 - δ / (1 - δ) * ε - ξ ^ 2)))
-    one_pos hξ hε (by field_simp) (by rw [Real.sq_sqrt h1.le]; ring)
-    (by rw [Real.sq_sqrt h2.le]; ring) hs1 hs2 (by field_simp)).1
-  simp only [mul_one, one_pow, one_mul] at h
-  exact h
-
 /-- The threshold with the explicit constants `ε₁ = sin(πδ)/(40π)`,
 `ξ₁ = sin²(πδ)/(250π²(1 − δ))`. -/
 @[tmio T, powerlib_foundation] private theorem threshold_explicit (hδ0 : 0 < δ) (hδ1 : δ < 1)
@@ -636,7 +615,7 @@ strictly increasing on `[−sin(πδ)/(40π), sin(πδ)/(40π)]`: the explicit f
           (algebraMap ℝ ℂ)), 1 < ‖μ‖) ↔ 0 < dutyGap δ ξ ε := by
     intro ε hε
     obtain ⟨-, -, -, e1, e2, -⟩ := domain hδ0 hδ1 hξa (hdom ε hε)
-    rw [← unit_iff_gap' hδ0 hδ1 hξ.le hε.1 e1 e2]
+    rw [← DutyCycleThreshold.unit_iff_gap hδ0 hδ1 hξ.le hε.1 e1 e2]
     exact ⟨fun h => h.2.2, fun h => ⟨hε.1, by linarith, h⟩⟩
   -- `ε_c = e₀`
   have hc : dutyCentreThreshold δ ξ = e₀ := by

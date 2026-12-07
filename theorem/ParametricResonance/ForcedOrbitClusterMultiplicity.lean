@@ -527,19 +527,6 @@ open ForcedOrbit (jacX matX smDx smB smN smJ smDu smA1 harm smooth_estimates smo
 open ForcedOrbitSecond (orbitMixed smK smH2 smB2 smooth_h2_bound smooth_B2_bound smooth_jac_lip
   continuous_smH2 continuous_smB2 smH2_periodic)
 
-omit [DecidableEq X] in
-/-- The first-order displacement `k(t) = (Re{z e^{jωt}}, V̂ cos ωt)` is bounded. -/
-@[tmio T, powerlib_foundation] private theorem exists_bound_smK'' (z : X → ℂ) (Vh : ℝ) {ω : ℝ}
-    (hω : 0 < ω) : ∃ B, 0 ≤ B ∧ ∀ t, ‖smK z Vh ω t‖ ≤ B := by
-  obtain ⟨Bh, hBh⟩ := Periodic.exists_bound_of_periodic (ForcedOrbit.continuous_harm z ω)
-    (ForcedOrbit.harm_periodic z hω.ne') (by positivity : (0 : ℝ) < 2 * Real.pi / ω)
-  refine ⟨max (max Bh |Vh|) 0, le_max_right _ _, fun t => ?_⟩
-  rw [smK, Prod.norm_def, Real.norm_eq_abs]
-  refine max_le ((hBh t).trans ((le_max_left _ _).trans (le_max_left _ _))) ?_
-  rw [abs_mul]
-  exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)).trans
-    ((le_max_right _ _).trans (le_max_left _ _))
-
 
 set_option maxHeartbeats 8000000 in
 /-- **One simple multiplier in each cluster: the forced orbit of a `C⁴` field.** Under the
@@ -593,7 +580,7 @@ Floquet multipliers in `|μ + 1| ≤ r`, `μ_c = −1 + (Δ/(2σ)) ε² + O(ε³
   obtain ⟨r1, L1, hr1, hL1, hN2b⟩ := smooth_h2_bound hF3 hF0 Vh ω A0' z
   obtain ⟨r2, L2, hr2, hL2, hJ2b⟩ := smooth_B2_bound hF Vh ω A0' z
   obtain ⟨r3, L3, hr3, hL3, hJLb⟩ := smooth_jac_lip hF3 Vh ω A0'
-  obtain ⟨Bk, hBk0, hBk⟩ := exists_bound_smK'' z Vh hω
+  obtain ⟨Bk, hBk0, hBk⟩ := ForcedOrbitSecond.exists_bound_smK z Vh hω
   set a := |Vh| with ha
   have ha0 : 0 ≤ a := abs_nonneg _
   set ρ' := min ρ (r3 / 3) with hρ'

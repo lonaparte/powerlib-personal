@@ -665,12 +665,6 @@ a connection conclusion. -/
   rw [energy_eq_base, Model.cylEnergy, MatchingStiffGrid.energy_eq_cylEnergy]
   simp [MatchingStiffGrid.cyl, Real.cos_sub]
 
-@[tmio T, powerlib_foundation] private theorem circle_contDiff' :
-    ContDiff ℝ 1 (fun y : State 5 => y 0 ^ 2 + y 1 ^ 2) := by
-  have h0 := Dynamics.contDiff_coord (k := 1) (n := 5) 0
-  have h1 := Dynamics.contDiff_coord (k := 1) (n := 5) 1
-  fun_prop
-
 /-- Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem cylEnergy_contDiff (m : Model) : ContDiff ℝ 1 m.cylEnergy := by
   have h0 := Dynamics.contDiff_coord (k := 1) (n := 5) 0
@@ -725,7 +719,7 @@ the model, not a connection conclusion. -/
     IsCompact {y : State 5 | y 0 ^ 2 + y 1 ^ 2 = 1 ∧ m.cylEnergy y ≤ c} := by
   refine (MatchingStiffGrid.isCompact_cylSublevel m.base hC hL hR
     (c + 2 * |m.base.k|)).of_isClosed_subset
-    ((isClosed_eq circle_contDiff'.continuous continuous_const).inter
+    ((isClosed_eq (f := fun y : State 5 => y 0 ^ 2 + y 1 ^ 2) (by fun_prop) continuous_const).inter
       (isClosed_le (cylEnergy_contDiff m).continuous continuous_const)) ?_
   rintro y ⟨hy, hV⟩
   refine ⟨hy, ?_⟩
@@ -793,7 +787,7 @@ the model, not a connection conclusion. -/
         (by nlinarith [sq_nonneg (y 2 - m.base.ustar)])
   refine Dynamics.LaSalle.lasalle_levelSet (h := fun y : State 5 => y 0 ^ 2 + y 1 ^ 2) (c₀ := 1)
     (c := m.cylEnergy (MatchingStiffGrid.cyl (φ 0))) (cylField_contDiff m)
-    (circle_contDiff'.differentiable (by norm_num)) (cylEnergy_contDiff m)
+    (by fun_prop) (cylEnergy_contDiff m)
     (fderiv_circle_cylField m) hle (isCompact_cylSublevel m hC hL hR _) ?_
     (Dynamics.LaSalle.isIntegralCurveOn_comp_of_fderiv
       (MatchingStiffGrid.cyl_contDiff.differentiable (by norm_num)) (fderiv_cyl_field m) hφ)
@@ -880,7 +874,7 @@ stays in a compact energy sublevel set, and its angle is lifted back. -/
       m.cylField :=
     Dynamics.LaSalle.isPositivelyInvariant_levelSet_sublevel
       (h := fun y : State 5 => y 0 ^ 2 + y 1 ^ 2)
-      (circle_contDiff'.differentiable (by norm_num))
+      (by fun_prop)
       ((cylEnergy_contDiff m).differentiable (by norm_num)) (fderiv_circle_cylField m)
       (fun y hy => by
         rw [cylLie_eq_base m hC.ne' hy]

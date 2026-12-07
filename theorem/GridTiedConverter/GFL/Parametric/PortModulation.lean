@@ -25,7 +25,8 @@ Model boundary.
 * The GFL model of `AngleModulation`/`GridModulation`; a chart `Φ` of class `C³` at `0` with
   `Φ(0) = 0` (relative magnitude and angle of the Thevenin source, `PortDisturbance.thPolar`).
 * The end-to-end statements at the Hopf point of the DVC mode with the decay and detuning `εA₀'`
-  of order `ε`; the modal coordinates are those of `AngleModulationHopf.hopf_modal`.
+  of order `ε`; the modal coordinates are those of `AngleModulation.Params.hopf_modal`
+  (`theorem/GridTiedConverter/GFL/Parametric/AngleModulationHopf.lean`).
 
 Source: slides "Hidden Instability of Grid-Following Converters Under Small Grid Angle
 Variations" (KTH, 2026-11-27) (model); the port disturbances are new, in the form of technical

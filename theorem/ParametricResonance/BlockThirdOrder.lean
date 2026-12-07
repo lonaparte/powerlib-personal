@@ -264,23 +264,6 @@ unit circle and `< 0` a multiplier outside, for all small `ε > 0`
     rw [hmono ε hε0 hε1.le]
     exact hε _ _ _ _ hP hQ hR hS
 
-@[tmio T, powerlib_foundation] private theorem psi_period' {ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) :
-    BlockAveraging.Psi ω As (2 * Real.pi / ω) =
-      fromBlocks (-1) 0 0 (BlockAveraging.expS As (2 * Real.pi / ω)) := by
-  have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
-  rw [BlockAveraging.Psi, h]
-  congr 1
-  simp [Transform.rot_eq_cos_add_sin_J]
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem psi_mul_blocks' (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-1) 0 0 E * Φ = fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁)
-      (E * Φ.toBlocks₂₂) := by
-  rw [← fromBlocks_toBlocks Φ, fromBlocks_multiply]
-  simp
-
 /-- **The monodromy of a first-order-shifted core in its frame**:
 `Φ = diag(−I, e^{TA_s}) Φ_z(T)`, `Φ_z` the transition matrix of `ż = ε F_z(t) z` with the clamped
 standard form `BlockAveraging.Fzc` (`T = 2π/ω`). -/
@@ -301,7 +284,8 @@ standard form `BlockAveraging.Fzc` (`T = 2π/ω`). -/
   rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
       continuous_const]
   simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-  rw [psi_period' hω, psi_mul_blocks', Periodic.monodromy, zero_add]
+  rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
+      Periodic.monodromy, zero_add]
 
 /-- **The `n`-state core with a first-order shift, on its boundary at third order.** For
 `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` on the first-order boundary

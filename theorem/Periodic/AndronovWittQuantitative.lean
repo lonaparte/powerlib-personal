@@ -66,6 +66,8 @@ asymptotic stability with asymptotic phase); Hartman, *Ordinary Differential Equ
 Results.
 * The constants: `speed`, `growth`, `curvature`, `radius`, `sampleGain`, `phaseGain`, `gain`,
   `rate`, `orbitRadius`, `orbitGain`; `radius_pos`, `rate_pos`.
+* `abs_dotProduct_le_sum_abs_mul_norm` — `|w ⬝ y| ≤ (∑ᵢ |wᵢ|) ‖y‖` in the sup norm;
+  `norm_sub_le_speed` — the orbit moves with speed at most `speed K T ‖f(x_*(0))‖`.
 * `step_bounds` — one step of the time-shift map `F`, with explicit growth and remainder.
 * `block_contraction`, `iterate_contraction` — a map with an explicit second-order remainder at a
   fixed point and a contraction datum `‖D^N‖ ≤ q < 1` for its linear part: the block `F^N`
@@ -138,7 +140,7 @@ def returnTime (T : ℝ) (w p : Fin n → ℝ) (ξ : Fin n → ℝ) : ℝ := T -
 /-! ## Elementary bounds -/
 
 /-- `|w ⬝ y| ≤ (∑ᵢ |wᵢ|) ‖y‖` in the sup norm. -/
-@[tmio T, powerlib_foundation] private theorem abs_dot_le (w y : Fin n → ℝ) :
+@[tmio T, powerlib_foundation] theorem abs_dotProduct_le_sum_abs_mul_norm (w y : Fin n → ℝ) :
     |w ⬝ᵥ y| ≤ (∑ i, |w i|) * ‖y‖ := by
   rw [dotProduct, Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
@@ -170,7 +172,7 @@ def returnTime (T : ℝ) (w p : Fin n → ℝ) (ξ : Fin n → ℝ) : ℝ := T -
   exact h
 
 /-- The orbit moves with speed at most `B`: `‖x_*(a) − x_*(b)‖ ≤ B |a − b|`. -/
-@[tmio T, powerlib_foundation] private theorem norm_sub_le_speed (hfd : Differentiable ℝ f)
+@[tmio T, powerlib_foundation] theorem norm_sub_le_speed (hfd : Differentiable ℝ f)
     (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
     {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (a b : ℝ) :
     ‖xs a - xs b‖ ≤ speed K T ‖f (xs 0)‖ * |a - b| := by
@@ -240,7 +242,8 @@ solution from `ξ` read at the explicit time `τ(ξ) = T − w ⬝ (ξ − p)`, 
     simp only [hτdef, returnTime]; ring
   have hs : |τ ξ - T| ≤ W * ‖e‖ := by
     rw [hτT, abs_neg]
-    exact (abs_dot_le w e).trans (mul_le_mul_of_nonneg_right hW (norm_nonneg _))
+    exact (abs_dotProduct_le_sum_abs_mul_norm w e).trans
+      (mul_le_mul_of_nonneg_right hW (norm_nonneg _))
   have hτ1 : T / 2 ≤ τ ξ := by have := (abs_le.1 (hs.trans hξ)).1; linarith
   have hτ2 : τ ξ ≤ 3 * T / 2 := by have := (abs_le.1 (hs.trans hξ)).2; linarith
   have hxsI : ∀ a b : ℝ, IsIntegralCurveOn xs (fun _ => f) (Icc a b) :=
@@ -819,7 +822,7 @@ where `C = gain`, `λ = rate = −log((1 + q)/2)/(N · 3T/2)`. -/
   have hN0 : 0 < N := hN
   have hW0 : 0 ≤ W := (Finset.sum_nonneg fun i _ => abs_nonneg _).trans hW
   have hdot : ∀ y, |w ⬝ᵥ y| ≤ W * ‖y‖ := fun y =>
-    (abs_dot_le w y).trans (mul_le_mul_of_nonneg_right hW (norm_nonneg _))
+    (abs_dotProduct_le_sum_abs_mul_norm w y).trans (mul_le_mul_of_nonneg_right hW (norm_nonneg _))
   have hWV : 1 ≤ W * V := by
     have h := hdot v
     rwa [hw, abs_one] at h
@@ -1123,7 +1126,8 @@ solution starting within `δ'` of the orbit satisfies
   have hq0 : 0 ≤ q := (norm_nonneg _).trans hDN
   have hW0 : 0 ≤ W := (Finset.sum_nonneg fun i _ => abs_nonneg _).trans hW
   have hWV : 1 ≤ W * ‖f (xs 0)‖ := by
-    have h := (abs_dot_le w (f (xs 0))).trans (mul_le_mul_of_nonneg_right hW (norm_nonneg _))
+    have h := (abs_dotProduct_le_sum_abs_mul_norm w (f (xs 0))).trans
+      (mul_le_mul_of_nonneg_right hW (norm_nonneg _))
     rwa [hw, abs_one] at h
   have hWpos : 0 < W := by
     rcases hW0.eq_or_lt with h | h

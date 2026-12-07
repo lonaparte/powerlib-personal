@@ -190,14 +190,6 @@ def frameKappa (F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (T : ℝ) (E
   kappaCoeff (fun k => (effCoeff (frameCoeff F T E) k).trace)
     (detCoeff (effCoeff (frameCoeff F T E))) k
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem diag_mul_blocks (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-1) 0 0 E * Φ = fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁)
-      (E * Φ.toBlocks₂₂) := by
-  rw [← fromBlocks_toBlocks Φ, fromBlocks_multiply]
-  simp
-
 /-- **The frame family is analytic.** `ε ↦ diag(−I, E) Φ_ε(T)` has entries analytic at `0`,
 Taylor coefficients `frameCoeff F T E`, and value `diag(−I, E)` at `ε = 0`. -/
 @[tmio T, powerlib_foundation] theorem frame_family {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
@@ -234,7 +226,7 @@ Taylor coefficients `frameCoeff F T E`, and value `diag(−I, E)` at `ε = 0`. -
     (frameCoeff F T E n).toBlocks₁₂ = -(LinearSystems.peanoBakerTerm F n T 0).toBlocks₁₂ ∧
     (frameCoeff F T E n).toBlocks₂₁ = E * (LinearSystems.peanoBakerTerm F n T 0).toBlocks₂₁ ∧
     (frameCoeff F T E n).toBlocks₂₂ = E * (LinearSystems.peanoBakerTerm F n T 0).toBlocks₂₂ := by
-  rw [frameCoeff, diag_mul_blocks]
+  rw [frameCoeff, BlockAveraging.fromBlocks_neg_one_mul]
   simp
 
 @[tmio T, powerlib_foundation] private theorem frameCoeff_zero
@@ -280,11 +272,6 @@ omit [Fintype Y] [DecidableEq Y] in
     (c • M).toBlocks₁₁ = c • M.toBlocks₁₁ ∧ (c • M).toBlocks₁₂ = c • M.toBlocks₁₂ ∧
       (c • M).toBlocks₂₁ = c • M.toBlocks₂₁ ∧ (c • M).toBlocks₂₂ = c • M.toBlocks₂₂ :=
   ⟨by ext; rfl, by ext; rfl, by ext; rfl, by ext; rfl⟩
-
-@[tmio T, powerlib_foundation] private theorem mixedDet_smul_left (c : ℝ)
-    (M N : Matrix (Fin 2) (Fin 2) ℝ) : mixedDet (c • M) N = c * mixedDet M N := by
-  simp only [Boundary.mixedDet, Matrix.trace_smul, Matrix.smul_mul, smul_eq_mul]
-  ring
 
 /-- **The effective coefficients of a frame are the named effective matrices**:
 `F₁ = BlockBoundary.effSecond F T E`, `F₂ = BlockThirdOrder.effThirdFrame F T E`,
@@ -336,9 +323,9 @@ of `BlockThirdOrder.frame_boundary_third`), `δ₃ = frameFourth F T E`. -/
   have e0 := frame_effCoeff_zero F hT E
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [d0, e0, Matrix.det_smul, Fintype.card_fin]
-  · rw [d1, e0, e1, mixedDet_smul_left]
-  · rw [d2, e0, e1, e2, mixedDet_smul_left, BlockThirdOrder.frameThird]
-  · rw [d3, e0, e1, e2, e3, mixedDet_smul_left, frameFourth]
+  · rw [d1, e0, e1, Boundary.mixedDet_smul_left]
+  · rw [d2, e0, e1, e2, Boundary.mixedDet_smul_left, BlockThirdOrder.frameThird]
+  · rw [d3, e0, e1, e2, e3, Boundary.mixedDet_smul_left, frameFourth]
 
 /-- **The first coefficients of the critical exponent of a frame**:
 `κ₁ = mixedDet(F̄₁₁, N_eff)/tr F̄₁₁`; if that vanishes, `κ₂ = frameThird/(T tr F̄₁₁)`; if
@@ -407,7 +394,7 @@ circle, `κₖ > 0` a multiplier outside (`CriticalBranch.branch_verdict` for th
   rw [hφ] at hv
   have hfr : ∀ ε, 0 < ε → ε ≤ 1 → Periodic.monodromy (X ε) T 0 =
       fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • F t) T 0 := fun ε h0 h1 => by
-    rw [hmono ε h0 h1, diag_mul_blocks]
+    rw [hmono ε h0 h1, BlockAveraging.fromBlocks_neg_one_mul]
   refine ⟨fun hneg => ?_, fun hpos => ?_⟩
   · filter_upwards [hv.1 hneg, Ioo_mem_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
     rw [hfr ε h0 h1.le]
@@ -448,7 +435,7 @@ multiplier `−1` is exact (`Φ(ε) v = −v` for a real `v ≠ 0`) and every mu
     exact mul_neg_of_pos_of_neg hT htr
   have hv := branch_flat hΨ hΨ0 hρ hdet' htr' (by rw [hφ]; exact hflat)
   filter_upwards [hv, Ioo_mem_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
-  rw [hmono ε h0 h1.le, ← diag_mul_blocks]
+  rw [hmono ε h0 h1.le, ← BlockAveraging.fromBlocks_neg_one_mul]
   exact hε
 
 end Frame

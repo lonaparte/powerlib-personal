@@ -43,12 +43,6 @@ variable (p : Params)
 def qfRows (x : State 13) : Fin 5 → ℂ :=
   ![-(p.nq * p.Kpc * p.Kpv) * ej (x 10) / p.Lf, 0, 0, -(p.nq * p.Kpv), -p.nq]
 
-@[tmio M, powerlib_domain] private theorem shift_12_apply (x : State 13) (t : ℝ) (i : Fin 13) :
-    (x + t • EuclideanSpace.single (12 : Fin 13) (1 : ℝ)) i = x i + if i = 12 then t else 0 := by
-  by_cases h : i = 12
-  · subst h; simp
-  · simp [h]
-
 /-- The `Q_f` derivative of the fast rows of the 13-state field. -/
 @[tmio M, powerlib_domain] theorem hasDerivAt_fast_qf (x : State 13) (a : Fin 5) :
     HasDerivAt (fun t : ℝ => p.fastRows (x + t • EuclideanSpace.single 12 1) a)
@@ -60,13 +54,13 @@ def qfRows (x : State 13) : Fin 5 → ℂ :=
       voltageInt (x + t • EuclideanSpace.single 12 1) = voltageInt x := by
     intro t
     simp only [convCurrent, capVoltage, lineCurrent, currentInt, voltageInt, phasor,
-      shift_12_apply]
+      PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply]
     norm_num
   have h10 : ∀ t : ℝ, (x + t • EuclideanSpace.single (12 : Fin 13) (1 : ℝ)) 10 = x 10 := by
-    intro t; rw [shift_12_apply]; simp
+    intro t; simp
   have hE : ∀ t : ℝ, (p.emf ((x + t • EuclideanSpace.single (12 : Fin 13) (1 : ℝ)) 12) : ℂ) =
       p.emf (x 12) + t * (-p.nq : ℂ) := by
-    intro t; rw [shift_12_apply]; simp [emf]; ring
+    intro t; simp [emf]; ring
   have hlin : ∀ c d : ℂ, HasDerivAt (fun t : ℝ => c + t * d) d 0 := fun c d => by
     simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.mul_const d).const_add c
   fin_cases a
@@ -108,13 +102,6 @@ def jacobianClosed (x : State 13) : Matrix (Fin 13) (Fin 13) ℝ := fun i j =>
   | .inl a, .inr l => component a.2 (![p.deltaRows x a.1, 0, p.qfRows x a.1] l)
   | .inr k, _ => p.slowJac x k j
 
-@[tmio T, powerlib_foundation] private theorem hasDerivAt_component' {f : ℝ → ℂ} {f' : ℂ}
-    (hf : HasDerivAt f f' 0) (c : Fin 2) :
-    HasDerivAt (fun t => component c (f t)) (component c f') 0 := by
-  fin_cases c
-  · exact Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hf
-  · exact Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hf
-
 /-- **The Jacobian in closed form**: at every state, the Jacobian matrix of the 13-state field is
 `jacobianClosed`. -/
 @[tmio M, powerlib_domain] theorem jacobian_eq_jacobianClosed (x : State 13) :
@@ -130,7 +117,7 @@ def jacobianClosed (x : State 13) : Matrix (Fin 13) (Fin 13) ℝ := fun i j =>
       simpa using p.hasDerivAt_fast x (a, c') b
     · simp only [jacobianClosed, Equiv.apply_symm_apply]
       simp only [p.field_split_inl]
-      refine hasDerivAt_component' ?_ c'
+      refine hasDerivAt_component ?_ c'
       fin_cases l
       · simpa [split_symm_inr] using p.hasDerivAt_fast_delta x a
       · have h : ∀ t : ℝ, p.fastRows (x + t • EuclideanSpace.single 11 1) a = p.fastRows x a :=

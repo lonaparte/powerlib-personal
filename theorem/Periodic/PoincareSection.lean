@@ -17,7 +17,7 @@ derivative `DΠ(p) e = M e − ((v ⬝ M e)/(v ⬝ v)) v` (`sectionMatrix`), the
 the projection along the orbit onto `v^⊥`, since `Dτ(p) e = −(v ⬝ M e)/(v ⬝ v)`.
 
 `DΠ(p) = M − v uᵀ` with `u = Mᵀ v/(v ⬝ v)` and `u ⬝ v = 1`, a **deflation** of `M`
-(`M v = v`, `OrbitMultiplier.monodromy_mulVec_velocity`). For every deflation `M − v wᵀ`,
+(`M v = v`, `Periodic.monodromy_mulVec_velocity`). For every deflation `M − v wᵀ`,
 `w ⬝ v = 1`, Brauer's identity `χ_{M − v wᵀ}(X) (X − 1) = X χ_M(X)` holds (`charpoly_deflate`):
 the trivial multiplier `1` of `M` on the velocity is replaced by `0`, and the other eigenvalues,
 the **nontrivial multipliers**, are kept with their multiplicities. So the eigenvalues of `DΠ(p)`

@@ -17,6 +17,10 @@ notes/concepts/gfm-periodic-source.md` ("三态局部候选"); `notes/theory-dra
 settles the Hopf-boundary case of `theorem/GridTiedConverter/GFM/VSMLPF.lean`.
 
 Results.
+* The translated field in coordinates: `VSMLPF.Model.field_apply_zero` (`δ̇ = ω`),
+  `VSMLPF.Model.field_apply_one` (`M ω̇ = −(P_f − P₀) − D ω`), `VSMLPF.Model.field_apply_two`
+  (`Ṗ_f = ω_c (K₀ sin(z₀ + δ*) − P_f)`).
+
 On the Hopf boundary `K = D ω_c + D²/M` (at a balanced angle) the Jacobian has the eigenvalues
 `±j√(D ω_c / M)` and `−(ω_c + D/M)`, so local exponential stability fails
 (`VSMLPF.exactUnder_locallyExponentiallyStable`) and the nonlinear terms decide. With
@@ -111,20 +115,22 @@ def hopfCoord (m : Model) : State 3 →L[ℝ] State 3 :=
   rw [div_eq_iff hS, hopfCoord_apply_zero, hopfCoord_apply_one, hopfCoord_apply_two]
   ring
 
-/-- Angle component of the translated field: `δ̇ = ω`. -/
-@[tmio M, powerlib_domain] private theorem model_field_zero (m : Model) (z : State 3) :
+/-- Angle component of the translated field: `δ̇ = ω`. Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem Model.field_apply_zero (m : Model) (z : State 3) :
     m.field z 0 = z 1 := by
   simp only [Model.field, VSMLPF.field_apply_zero, PiLp.add_apply, Model.point, mk3_one]
   ring
 
-/-- Speed component of the translated field: `M ω̇ = −(P_f − P₀) − D ω`. -/
-@[tmio M, powerlib_domain] private theorem model_field_one (m : Model) (z : State 3) :
+/-- Speed component of the translated field: `M ω̇ = −(P_f − P₀) − D ω`. Static evidence on the
+model. -/
+@[tmio M, powerlib_domain] theorem Model.field_apply_one (m : Model) (z : State 3) :
     m.field z 1 = (-z 2 - m.g.D * z 1) / m.g.M := by
   simp only [Model.field, VSMLPF.field_apply_one, PiLp.add_apply, Model.point, mk3_one, mk3_two]
   ring
 
-/-- Filter component of the translated field: `Ṗ_f = ω_c (K₀ sin(z₀ + δ*) − P_f)`. -/
-@[tmio M, powerlib_domain] private theorem model_field_two (m : Model) (z : State 3) :
+/-- Filter component of the translated field: `Ṗ_f = ω_c (K₀ sin(z₀ + δ*) − P_f)`. Static
+evidence on the model. -/
+@[tmio M, powerlib_domain] theorem Model.field_apply_two (m : Model) (z : State 3) :
     m.field z 2 = m.g.ωc * (m.g.K0 * Real.sin (z 0 + m.δ) - z 2 - m.g.P0) := by
   simp only [Model.field, VSMLPF.field_apply_two, PiLp.add_apply, Model.point, mk3_zero, mk3_two]
   ring
@@ -150,9 +156,9 @@ rate `ω_c P₀ (1 − cos(δ − δ*))`, of one sign: the operating point is no
     intro z; simp [hS]
   have hSlie : ∀ z : State 3, S (m.field z) = m.g.ωc * m.g.P0 * (1 - Real.cos (z 0)) := by
     intro z
-    have f0 := model_field_zero m z
-    have f1 := model_field_one m z
-    have f2 := model_field_two m z
+    have f0 := m.field_apply_zero z
+    have f1 := m.field_apply_one z
+    have f2 := m.field_apply_two z
     have hs : m.g.K0 * Real.sin (z 0 + m.δ) = m.g.P0 * (Real.cos (z 0) - 1) + m.g.P0 := by
       have hr := restoring m hb (z 0)
       rw [hK, zero_mul, zero_add] at hr
@@ -206,13 +212,13 @@ every load. -/
     (H := m.g.D * m.g.ωc / m.g.M) (lam := m.g.ωc + m.g.D / m.g.M)
     (g2 := -(m.g.ωc / m.g.M * m.g.P0) / 2) (g3 := -(m.g.ωc / m.g.M * m.K) / 6)
     hC hT (by positivity) (by positivity) (fun z => ?_) (fun z => ?_) (fun z => ?_) ?_ ?_
-  · have f0 := model_field_zero m z
-    have f1 := model_field_one m z
+  · have f0 := m.field_apply_zero z
+    have f1 := m.field_apply_one z
     rw [hopfCoord_apply_zero, hopfCoord_apply_one, f0, f1]
     field_simp
     ring
-  · have f1 := model_field_one m z
-    have f2 := model_field_two m z
+  · have f1 := m.field_apply_one z
+    have f2 := m.field_apply_two z
     have hs : m.g.K0 * Real.sin (z 0 + m.δ) =
         m.K * Real.sin (z 0) + m.g.P0 * (Real.cos (z 0) - 1) + m.g.P0 := by
       linarith [restoring m hb (z 0)]
@@ -221,9 +227,9 @@ every load. -/
     rw [hopfCoord_apply_one, hopfCoord_apply_zero, f1, f2, hs, hK]
     field_simp
     ring
-  · have f0 := model_field_zero m z
-    have f1 := model_field_one m z
-    have f2 := model_field_two m z
+  · have f0 := m.field_apply_zero z
+    have f1 := m.field_apply_one z
+    have f2 := m.field_apply_two z
     have hs : m.g.K0 * Real.sin (z 0 + m.δ) =
         m.K * Real.sin (z 0) + m.g.P0 * (Real.cos (z 0) - 1) + m.g.P0 := by
       linarith [restoring m hb (z 0)]

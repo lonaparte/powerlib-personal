@@ -272,40 +272,6 @@ with constants `K`, `ε₀` depending only on `α, β` and the error constants `
 
 /-! ## The multipliers of a `2 × 2` family at a simple critical exponent -/
 
-@[tmio T, powerlib_foundation] private theorem abs_det_le₃ (Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |Z.det| ≤ 2 * ‖Z‖ ^ 2 := by
-  rw [Matrix.det_fin_two]
-  have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
-    rw [abs_mul, sq]
-    exact mul_le_mul (LTI.abs_entry_le_norm Z i j) (LTI.abs_entry_le_norm Z k l)
-      (abs_nonneg _) (norm_nonneg _)
-  calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
-    _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
-
-@[tmio T, powerlib_foundation] private theorem abs_trace_le₃ (Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |Z.trace| ≤ 2 * ‖Z‖ := by
-  rw [Matrix.trace_fin_two]
-  have h0 := (LTI.abs_entry_le_norm Z 0 0)
-  have h1 := (LTI.abs_entry_le_norm Z 1 1)
-  calc |Z 0 0 + Z 1 1| ≤ |Z 0 0| + |Z 1 1| := abs_add_le _ _
-    _ ≤ 2 * ‖Z‖ := by linarith
-
-@[tmio T, powerlib_foundation] private theorem abs_mixedDet_le₃ (M Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |mixedDet M Z| ≤ 4 * (‖M‖ * ‖Z‖) := by
-  have e : mixedDet M Z = M 0 0 * Z 1 1 + M 1 1 * Z 0 0 - M 0 1 * Z 1 0 - M 1 0 * Z 0 1 := by
-    simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
-  have h : ∀ i j k l, |M i j * Z k l| ≤ ‖M‖ * ‖Z‖ := fun i j k l => by
-    rw [abs_mul]
-    exact mul_le_mul (LTI.abs_entry_le_norm M i j) (LTI.abs_entry_le_norm Z k l)
-      (abs_nonneg _) (norm_nonneg _)
-  rw [e]
-  have a1 := abs_le.mp (h 0 0 1 1)
-  have a2 := abs_le.mp (h 1 1 0 0)
-  have a3 := abs_le.mp (h 0 1 1 0)
-  have a4 := abs_le.mp (h 1 0 0 1)
-  rw [abs_le]
-  constructor <;> linarith [a1.1, a1.2, a2.1, a2.2, a3.1, a3.2, a4.1, a4.2]
-
 /-- `|log(1 + ξ) − ξ| ≤ 2ξ²` for `|ξ| ≤ 1/2`. -/
 @[tmio T, powerlib_foundation] private theorem abs_log_one_add_sub_le {ξ : ℝ} (h : |ξ| ≤ 1 / 2) :
     |Real.log (1 + ξ) - ξ| ≤ 2 * ξ ^ 2 := by
@@ -373,8 +339,8 @@ statement is `Boundary.critical_jury`). -/
     have e : ε * T * τ + (ε ^ 2 * N.trace + R.trace) - T * τ * ε = ε ^ 2 * N.trace + R.trace := by
       ring
     rw [e]
-    have tN := abs_trace_le₃ N
-    have tR := abs_trace_le₃ R
+    have tN := Boundary.abs_trace_fin_two_le N
+    have tR := Boundary.abs_trace_fin_two_le R
     calc |ε ^ 2 * N.trace + R.trace| ≤ |ε ^ 2 * N.trace| + |R.trace| := abs_add_le _ _
       _ = ε ^ 2 * |N.trace| + |R.trace| := by
           rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ ε ^ 2)]
@@ -400,13 +366,13 @@ statement is `Boundary.critical_jury`). -/
             gcongr; exact hRb.trans (mul_le_mul_of_nonneg_left e3 hC)
         _ = (‖N‖ + C) * ε ^ 2 := by ring
     have h1 : |Z.det| ≤ 2 * (‖N‖ + C) ^ 2 * ε ^ 4 := by
-      calc |Z.det| ≤ 2 * ‖Z‖ ^ 2 := abs_det_le₃ Z
+      calc |Z.det| ≤ 2 * ‖Z‖ ^ 2 := Boundary.abs_det_fin_two_le Z
         _ ≤ 2 * ((‖N‖ + C) * ε ^ 2) ^ 2 := by gcongr
         _ = 2 * (‖N‖ + C) ^ 2 * ε ^ 4 := by ring
     have h2 : |ε * T * mixedDet M R| ≤ 4 * T * ‖M‖ * C * ε ^ 4 := by
       rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ ε * T)]
       calc ε * T * |mixedDet M R| ≤ ε * T * (4 * (‖M‖ * (C * ε ^ 3))) := by
-            gcongr; exact (abs_mixedDet_le₃ M R).trans (by gcongr)
+            gcongr; exact (Boundary.abs_mixedDet_le M R).trans (by gcongr)
         _ = 4 * T * ‖M‖ * C * ε ^ 4 := by ring
     calc |Z.det + ε * T * mixedDet M R| ≤ |Z.det| + |ε * T * mixedDet M R| := abs_add_le _ _
       _ ≤ _ := by rw [hc₄]; linarith

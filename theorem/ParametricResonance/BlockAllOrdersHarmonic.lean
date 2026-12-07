@@ -126,17 +126,6 @@ def rhsS (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
   refine Finset.sum_congr rfl fun i hi => ?_
   rw [show n + 1 - (i + 1) = n - i by omega]
 
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_zero'' : cj (0 : Fin 2 ⊕ Y → ℂ) = 0 := by
-  funext i; simp [cj]
-
-@[tmio T, powerlib_foundation] private theorem solve_zero'' (m : ℤ) :
-    D.solve m (0 : Fin 2 ⊕ Y → ℂ) = 0 := by
-  funext i; rcases i with k | y
-  · fin_cases k <;> simp [HData.solve]
-  · have h : (fun _ : Y => (0 : ℂ)) = 0 := rfl
-    simp only [HData.solve, Sum.elim_inr, Pi.zero_apply, h, Matrix.mulVec_zero]
-
 /-- **Supports**: `c_n` has odd harmonics `|m| ≤ 2n + 1` only. -/
 @[tmio T, powerlib_foundation] theorem cS_eq_zero (n : ℕ) (m : ℤ)
     (h : ¬Odd m ∨ 2 * (n : ℤ) + 1 < |m|) : cS D n m = 0 := by
@@ -189,8 +178,8 @@ omit [Fintype Y] [DecidableEq Y] in
             rcases h with h | h
             · left; intro ho; exact h (by simpa using ho.neg)
             · right; push_cast at h; rw [abs_neg]; omega)
-          rw [za, zb, cj_zero'', smul_zero, smul_zero, add_zero]
-      rw [rhsS, e1, Finset.sum_eq_zero e2, sub_zero, solve_zero'']
+          rw [za, zb, cj_zero, smul_zero, smul_zero, add_zero]
+      rw [rhsS, e1, Finset.sum_eq_zero e2, sub_zero, HData.solve_zero]
 
 @[tmio T, powerlib_foundation] private theorem cS_one_p (n : ℕ) :
     cS D (n + 1) 1 (Sum.inl 0) = 0 := by
@@ -237,7 +226,7 @@ omit [Fintype Y] [DecidableEq Y] in
       bS D j • cj (cS D (n + 1 - j) (-m)) = 0 := by
     intro j _
     rw [cS_eq_zero D _ m (Or.inl hm), cS_eq_zero D _ (-m) (Or.inl fun ho => hm (by
-      simpa using ho.neg)), cj_zero'', smul_zero, smul_zero, add_zero]
+      simpa using ho.neg)), cj_zero, smul_zero, smul_zero, add_zero]
   rw [rhsS, Finset.sum_eq_zero e2, sub_zero]
   simp [HData.lin, z0, z1, z2]
 
@@ -338,33 +327,6 @@ omit [Fintype Y] [DecidableEq Y] in
   · intro m _; simp
   · intro m _; rfl
 
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_add'' (v w : Fin 2 ⊕ Y → ℂ) :
-    cj (v + w) = cj v + cj w := by
-  funext i; simp [cj]
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_smul'' (z : ℂ) (v : Fin 2 ⊕ Y → ℂ) :
-    cj (z • v) = star z • cj v := by
-  funext i; simp [cj]
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_sum'' {ι : Type*} (s : Finset ι)
-    (f : ι → Fin 2 ⊕ Y → ℂ) : cj (∑ i ∈ s, f i) = ∑ i ∈ s, cj (f i) := by
-  funext j; simp [cj, Finset.sum_apply]
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_ofReal_pow_smul'' (r : ℝ) (n : ℕ)
-    (v : Fin 2 ⊕ Y → ℂ) : cj ((r : ℂ) ^ n • v) = (r : ℂ) ^ n • cj v := by
-  funext i; simp [cj, ← Complex.ofReal_pow, Complex.conj_ofReal]
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem norm_cj_le'' (v : Fin 2 ⊕ Y → ℂ) :
-    ‖cj v‖ ≤ ‖v‖ := by
-  refine (pi_norm_le_iff_of_nonneg (norm_nonneg v)).2 fun i => ?_
-  rw [cj, norm_star]
-  exact norm_le_pi_norm v _
-
 section Sums
 
 variable (D : HData Y)
@@ -434,8 +396,8 @@ omit [Fintype Y] [DecidableEq Y] in
 /-- **Conjugation of a harmonic sum** over `|m| ≤ R`. -/
 @[tmio T, powerlib_foundation] theorem evR_cj (R : ℕ) (c : ℤ → Fin 2 ⊕ Y → ℂ) (t : ℝ) :
     evR D R (fun m => cj (c (-m))) t = cj (evR D R c t) := by
-  rw [evR, evR, cj_sum'']
-  simp only [cj_smul'', D.star_eh]
+  rw [evR, evR, cj_sum]
+  simp only [cj_smul, D.star_eh]
   exact (sum_hR_neg R (fun m => D.eh m t • cj (c (-m)))).symm.trans (by simp)
 
 omit [DecidableEq Y] in
@@ -609,11 +571,11 @@ variable (D)
   -- the exponent part
   have hexp : aES D N ε • zetaS D N ε t + bES D N ε • cj (zetaS D N ε t) =
       ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1), (ε : ℂ) ^ (j + i) • w j i := by
-    rw [zetaS, cj_sum'', aES, bES, Finset.sum_smul, Finset.sum_smul, ← Finset.sum_add_distrib]
+    rw [zetaS, cj_sum, aES, bES, Finset.sum_smul, Finset.sum_smul, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [hw, hZ, cj_ofReal_pow_smul'', smul_add, smul_smul, pow_add]
+    simp only [hw, hZ, cj_ofReal_pow_smul, smul_add, smul_smul, pow_add]
     congr 1 <;> ring_nf
   -- the convolution in `zetaS'`
   have hconv : ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ j ∈ range (k + 2), w j (k + 1 - j) =
@@ -710,7 +672,7 @@ def resConstS (N : ℕ) : ℝ :=
       refine (norm_add_le _ _).trans ?_
       rw [norm_smul, norm_smul, add_mul]
       exact add_le_add (mul_le_mul_of_nonneg_left (hZ i) (norm_nonneg _))
-        (mul_le_mul_of_nonneg_left ((norm_cj_le'' _).trans (hZ i)) (norm_nonneg _))
+        (mul_le_mul_of_nonneg_left ((norm_cj_le _).trans (hZ i)) (norm_nonneg _))
     exact mul_le_mul hp hw (norm_nonneg _) (by positivity)
   calc _ ≤ ε ^ (N + 1) * ((‖D.C‖ + ‖D.Ap‖ + ‖D.Am‖) * NZ D N N) +
         ε ^ (N + 1) * ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1),
@@ -888,20 +850,6 @@ section Monodromy
 variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
   (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
 
-@[tmio T, powerlib_foundation] private theorem norm_fullB_le'' {ε : ℝ} (hε : 0 ≤ ε)
-    (hε1 : ε ≤ 1) (t : ℝ) : ‖BlockAveraging.fullN 0 0 ω As A B 0 ε t‖ ≤
-      ‖(fromBlocks (complexSymm 0 (ω / 2)) 0 0 As : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ +
-        ‖A‖ + ‖B‖ := by
-  have e : BlockAveraging.fullN 0 0 ω As A B 0 ε t = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As +
-      ε • TwoToOne.modReal A ω t + ε • B := by
-    simp [BlockAveraging.fullN, add_assoc]
-  rw [e]
-  refine norm_add₃_le.trans ?_
-  rw [norm_smul, norm_smul, Real.norm_of_nonneg hε]
-  have h1 := mul_le_mul hε1 (norm_modN_le A ω t) (norm_nonneg _) zero_le_one
-  have h2 := mul_le_mul_of_nonneg_right hε1 (norm_nonneg B)
-  linarith
-
 set_option maxHeartbeats 1000000 in
 /-- **The subbundle of order `N` is invariant over one period up to `O(εᴺ⁺¹)`**: with
 `T = 2π/ω`, `Φ` the monodromy of `fullN 0 0 ω A_s A₁ B 0 ε`, `X₀ = X(ε, 0)` and `G = G(ε)`
@@ -1017,7 +965,7 @@ constants along `X(ε, t) ypolyS N G t`). -/
     linarith
   have hvoc := norm_sub_transition_le (BlockAveraging.continuous_fullN 0 0 ω As A B 0 ε
       continuous_const)
-    (fun t => norm_fullB_le'' As A B (ω := ω) hε.le hε1 t) hZ hZ'c hT.le hδ
+    (fun t => norm_fullB_le As A B (ω := ω) hε.le hε1 t) hZ hZ'c hT.le hδ
   have hZ0 : Z 0 = subXS ω As A B N ε 0 := by
     simp [hZdef, ypolyS, Finset.sum_range_succ']
   have hZT : Z T = -(subXS ω As A B N ε 0 * ypolyS N G T) := by
@@ -1044,14 +992,6 @@ section Basis
 variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
   (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
 
-@[tmio T, powerlib_foundation] private theorem realify_modV_single'' :
-    realify (modV *ᵥ (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ)) =
-      Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 := by
-  ext (i | i) j
-  · fin_cases i <;> fin_cases j <;> simp [realify, modV, Matrix.mulVec,
-      dotProduct, Fin.sum_univ_two, Matrix.fromRows_apply_inl]
-  · fin_cases j <;> simp [realify, modV, Matrix.fromRows_apply_inr]
-
 /-- **The subbundle of order `N` at `t = 0`**: `X(ε, 0) = [I; 0] + O(ε)`. -/
 @[tmio T, powerlib_foundation] theorem subXS_zero (N : ℕ) :
     ∃ c, 0 ≤ c ∧ ∀ ε, 0 ≤ ε → ε ≤ 1 →
@@ -1068,7 +1008,7 @@ variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y
     · intro h; exact absurd (by simp [hR]; omega) h
   have e : subXS ω As A B N ε 0 - Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 =
       realify (modV *ᵥ ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ZS D N (k + 1) 0) := by
-    rw [subXS, ← realify_modV_single'', ← realify_sub, ← Matrix.mulVec_sub, zetaS,
+    rw [subXS, ← realify_modV_single, ← realify_sub, ← Matrix.mulVec_sub, zetaS,
       Finset.sum_range_succ', pow_zero, one_smul, h0, add_sub_cancel_right]
   rw [e]
   refine (norm_realify_le _).trans ?_

@@ -39,7 +39,8 @@ Source: the duality between inductive and capacitive power transfer (F. Lu, H. Z
 in `theorem/WPT/Link.lean`, read through that duality.
 
 Results.
-* The model: `Link` (`coupler`, `load`, `freq`), `Solves`, `inputPower` (`Re(J V̄₁)`),
+* The model: `Link` (`coupler`, `load`, `freq`), `Solves`, `inputPower` (`Re(J V̄₁)`, the input
+  power `WPT.Link.inputPower` of the dual inductive link),
   `outputPower` (`G_L |V₂|²`), `efficiency`, `quality` (`Q = ωC/G`).
 * Duality: `toLink` (the dual inductive link), `solves_iff_toLink` (the phasor equations of the
   link are those of `toLink`), `toLink_mutualReactance` (the mutual reactance of `toLink` is
@@ -83,8 +84,9 @@ def Solves (J V₁ V₂ : ℂ) : Prop :=
 as the load resistance and the same angular frequency. -/
 def toLink : WPT.Link := ⟨l.coupler.toCoupled, l.load, l.freq⟩
 
-/-- The real input power `Re(J V̄₁)`. -/
-def inputPower (J V₁ : ℂ) : ℝ := (J * conj V₁).re
+/-- The real input power `Re(J V̄₁)`: the input power `WPT.Link.inputPower` of the dual inductive
+link `toLink`, read with the source current `J` and the port voltage `V₁`. -/
+abbrev inputPower (J V₁ : ℂ) : ℝ := WPT.Link.inputPower J V₁
 
 /-- The load power `G_L |V₂|²`. -/
 def outputPower (V₂ : ℂ) : ℝ := l.load * Complex.normSq V₂

@@ -116,10 +116,6 @@ def Params.dg (g : Params) :=
     field_simp
     ring
 
-@[tmio M, powerlib_domain] private theorem swingJ_skew : swingJᵀ = -swingJ := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [swingJ]
-
 @[tmio M, powerlib_domain] private theorem swingR_posSemidef (g : Params) :
     g.swingR.PosSemidef :=
   PosSemidef.diagonal fun i => by fin_cases i <;> simp [g.D_nonneg]
@@ -136,7 +132,7 @@ the discrete-gradient output `ω̄` is passive with the storage `H`
         swingG *ᵥ u))
     (hout : ∀ x u, s.output x u = swingGᵀ *ᵥ g.dg.dg (WithLp.ofLp x) (WithLp.ofLp (s.step x u))) :
     s.Passive := by
-  refine ⟨_, Numerics.discreteGradient_passiveWith s g.dg swingG swingJ_skew
+  refine ⟨_, Numerics.discreteGradient_passiveWith s g.dg swingG PH.transpose_symplectic_two
     (swingR_posSemidef g) (fun z => ?_) hT hstep hout⟩
   have hc := Real.cos_le_one (z 0 - g.α)
   have hM := g.M_pos

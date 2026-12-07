@@ -62,7 +62,9 @@ namespace powerlib.Synchronous.ConstantPowerOrbit
 open Complex Set Filter Topology
 open powerlib.Synchronous.OscillationPhasor
 open powerlib.ParametricResonance
-open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField clampC)
+open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField clampC
+  exp_shift_of_mul_eq_int_mul_pi vdp_pos_vel pos_add_period vel_add_period vdp_period
+  vdp_add_half_period)
 open powerlib.ParametricResonance.QuadraticCubic (phase)
 open powerlib.ParametricResonance.Saturation (ampField ampJacobian)
 open powerlib.ParametricResonance.ForcedPump (forcedDen forcedAmp pumpEff resp respVel shiftRem
@@ -75,37 +77,10 @@ open powerlib.Synchronous.LoadedSubharmonicOrbit (inputField vdpInput inputClamp
 
 /-! ## Elementary facts -/
 
-@[tmio T, powerlib_foundation] private theorem exp_shift₇ {ν : ℝ} (t a : ℝ) (k : ℤ)
-    (ha : ν * a = k * Real.pi) :
-    Complex.exp (((ν * (t + a) : ℝ) : ℂ) * I) =
-      (-1) ^ k * Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
-  rw [show ((ν * (t + a) : ℝ) : ℂ) * I = ((ν * t : ℝ) : ℂ) * I + k * (Real.pi * I) by
-    push_cast; rw [mul_add, ← ofReal_mul ν a, ha]; push_cast; ring, Complex.exp_add,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I, mul_comm]
-
-@[tmio M, powerlib_foundation] private theorem vdp_pos_vel₇ {ν : ℝ} (hν : ν ≠ 0) (z : ℂ)
-    (t : ℝ) : vdp ν t (pos ν z t) (vel ν z t) = z := by
-  have h1 : (((pos ν z t : ℝ) : ℂ) - (((vel ν z t) / ν : ℝ) : ℂ) * I) =
-      z * Complex.exp (((ν * t : ℝ) : ℂ) * I) := by
-    apply Complex.ext
-    · simp [pos]
-    · simp [vel]; field_simp
-  rw [vdp, h1, ← mul_assoc, mul_comm _ z, mul_assoc, ← Complex.exp_add, neg_add_cancel,
-    Complex.exp_zero, mul_one]
-
-@[tmio T, powerlib_foundation] private theorem pos_period₇ {ν : ℝ} (hν : 0 < ν) (w : ℂ)
-    (t : ℝ) : pos ν w (t + 2 * Real.pi / ν) = pos ν w t := by
-  simp only [pos, exp_shift₇ (ν := ν) t (2 * Real.pi / ν) 2 (by field_simp; ring)]
-  norm_num
-
-@[tmio T, powerlib_foundation] private theorem vel_period₇ {ν : ℝ} (hν : 0 < ν) (w : ℂ)
-    (t : ℝ) : vel ν w (t + 2 * Real.pi / ν) = vel ν w t := by
-  simp only [vel, exp_shift₇ (ν := ν) t (2 * Real.pi / ν) 2 (by field_simp; ring)]
-  norm_num
-
 @[tmio T, powerlib_foundation] private theorem phase_sq_shift₇ {ν : ℝ} (t a : ℝ)
     (k : ℤ) (ha : ν * a = k * Real.pi) : phase ν (t + a) ^ 2 = phase ν t ^ 2 := by
-  have h : phase ν (t + a) = (-1) ^ k * phase ν t := exp_shift₇ (ν := ν) t a k ha
+  have h : phase ν (t + a) = (-1) ^ k * phase ν t :=
+    exp_shift_of_mul_eq_int_mul_pi (ν := ν) t a k ha
   have h2 : ((-1 : ℂ) ^ k) ^ 2 = ((-1 : ℂ) ^ 2) ^ k := by
     rw [← zpow_natCast, ← zpow_natCast (-1 : ℂ) 2, ← zpow_mul, ← zpow_mul, mul_comm]
   rw [h, mul_pow, h2]
@@ -116,27 +91,6 @@ open powerlib.Synchronous.LoadedSubharmonicOrbit (inputField vdpInput inputClamp
     resp ν X (t + a) = resp ν X t ∧ respVel ν X (t + a) = respVel ν X t := by
   simp only [resp, respVel, phase_sq_shift₇ t a k ha, and_self]
 
-@[tmio M, powerlib_foundation] private theorem vdp_period₇ {ν : ℝ} (hν : 0 < ν) (x x' : ℝ) :
-    vdp ν (2 * Real.pi / ν) x x' = vdp ν 0 x x' := by
-  have h := exp_shift₇ (ν := ν) 0 (2 * Real.pi / ν) 2 (by field_simp; ring)
-  have h' : Complex.exp (-(((ν * (0 + 2 * Real.pi / ν) : ℝ) : ℂ) * I)) =
-      Complex.exp (-(((ν * 0 : ℝ) : ℂ) * I)) := by
-    rw [Complex.exp_neg, Complex.exp_neg, h]
-    norm_num
-  rw [zero_add] at h'
-  simp only [vdp, h']
-
-/-- Half a period turns the van der Pol amplitude into its opposite. -/
-@[tmio M, powerlib_foundation] private theorem vdp_half₇ {ν : ℝ} (hν : 0 < ν) (t x x' : ℝ) :
-    vdp ν (t + Real.pi / ν) x x' = -vdp ν t x x' := by
-  have h := exp_shift₇ (ν := ν) t (Real.pi / ν) 1 (by field_simp; ring)
-  have h' : Complex.exp (-(((ν * (t + Real.pi / ν) : ℝ) : ℂ) * I)) =
-      -Complex.exp (-(((ν * t : ℝ) : ℂ) * I)) := by
-    rw [Complex.exp_neg, Complex.exp_neg, h]
-    simp
-  simp only [vdp, h']
-  ring
-
 variable {p : Params}
 
 /-- The pumped constant-power swing is `π/ν`-periodic in time. -/
@@ -146,26 +100,6 @@ variable {p : Params}
     rw [show 2 * ν * (t + Real.pi / ν) = 2 * ν * t + 2 * Real.pi by field_simp,
       Real.cos_add_two_pi]
   simp only [constSwing, modKs, this]
-
-/-- The pump of the shifted swing for the machines of the scaling. -/
-@[tmio M, powerlib_domain] private theorem const_hyp₇ (hp : p.Pos) {δ₀ ν b d ε : ℝ}
-    (hν : 0 < ν) (hc : 0 < Real.cos δ₀) (hε : 0 < ε) (hε1 : ε ≤ 1) (hεd : ε * |d| ≤ ν ^ 2)
-    (hb : p.D / p.M = ε * b) (hd : loadedFreqSq p δ₀ = ν ^ 2 - ε * d) :
-    forcedDen (p.D / p.M) (loadedFreqSq p δ₀) ν ≠ 0 ∧
-      |(pumpConst p δ₀ ν).re - pumpLimit ν δ₀| ≤ ε * pumpDev ν b d δ₀ ∧
-      |(pumpConst p δ₀ ν).re| ≤ |pumpLimit ν δ₀| + pumpDev ν b d δ₀ := by
-  obtain ⟨hden, -, hκ⟩ := pump_bounds hp hν hc hε hε1 hεd hb hd
-  have hK0 : 0 ≤ pumpDev ν b d δ₀ := by rw [pumpDev]; positivity
-  have hre : |(pumpConst p δ₀ ν).re - pumpLimit ν δ₀| ≤ ε * pumpDev ν b d δ₀ := by
-    have h := Complex.abs_re_le_norm (pumpConst p δ₀ ν - (pumpLimit ν δ₀ : ℂ))
-    rw [Complex.sub_re, Complex.ofReal_re] at h
-    exact h.trans hκ
-  refine ⟨hden, hre, ?_⟩
-  have h1 : ε * pumpDev ν b d δ₀ ≤ pumpDev ν b d δ₀ := mul_le_of_le_one_left hK0 hε1
-  calc |(pumpConst p δ₀ ν).re| = |pumpLimit ν δ₀ + ((pumpConst p δ₀ ν).re - pumpLimit ν δ₀)| := by
-        ring_nf
-    _ ≤ |pumpLimit ν δ₀| + |(pumpConst p δ₀ ν).re - pumpLimit ν δ₀| := abs_add_le _ _
-    _ ≤ |pumpLimit ν δ₀| + pumpDev ν b d δ₀ := by linarith
 
 /-- **The nondegenerate parameter set of the constant-power swing.** Off the first-order boundary
 `(b/2)² + (d/(2ν))² ≠ (ν(3 − tan²δ₀)/12)²` and the fold `(b/2)² ≠ (ν(3 − tan²δ₀)/12)²`, every zero
@@ -354,7 +288,7 @@ such that:
   set T := 2 * Real.pi / ν with hT
   have hT0 : 0 < T := by positivity
   set X := respConst p δ₀ ν with hXdef
-  obtain ⟨hden, hk, hk0⟩ := const_hyp₇ hp hν hc hε hε1 hεd hb hd
+  obtain ⟨hden, hk, hk0⟩ := re_pumpConst_bounds hp hν hc hε hε1 hεd hb hd
   obtain ⟨-, k2, k3, a2, a3, -⟩ := LoadedSubharmonicOrbit.loaded_coeff_bounds hp hc hε hε1 hd
   obtain ⟨hU, hUl⟩ := constInput_bounds hp hν hc hε hε1 hεd hb hd hρU2
   obtain ⟨x, hx, hloc, hK, hdrift⟩ := hcl ε hε hεε₁ (pumpConst p δ₀ ν).re (alpha2 p δ₀)
@@ -382,7 +316,7 @@ such that:
     rw [show δ₀ + ε * resp ν X t + pos ν (((√ε : ℝ) : ℂ) * x w t) t - δ₀ - ε * resp ν X t =
         pos ν (((√ε : ℝ) : ℂ) * x w t) t by ring,
       show ε * respVel ν X t + vel ν (((√ε : ℝ) : ℂ) * x w t) t - ε * respVel ν X t =
-        vel ν (((√ε : ℝ) : ℂ) * x w t) t by ring, vdp_pos_vel₇ hν.ne']
+        vel ν (((√ε : ℝ) : ℂ) * x w t) t by ring, vdp_pos_vel hν.ne']
   -- a periodic swing solution starting near the disc is carried by a periodic clamped solution
   have hcore : ∀ δ δ' : ℝ → ℝ, (∀ t, HasDerivAt δ (δ' t) t) →
       (∀ t, HasDerivAt δ' ((constSwing p δ₀ ε (2 * ν) t).accel (δ t) (δ' t)) t) →
@@ -428,10 +362,10 @@ such that:
       rw [← e1, ← e2, show δ₀ + ε * resp ν X T + pos ν (((√ε : ℝ) : ℂ) * z T) T - δ₀ -
           ε * resp ν X T = pos ν (((√ε : ℝ) : ℂ) * z T) T by ring,
         show ε * respVel ν X T + vel ν (((√ε : ℝ) : ℂ) * z T) T - ε * respVel ν X T =
-          vel ν (((√ε : ℝ) : ℂ) * z T) T by ring, vdp_pos_vel₇ hν.ne']
+          vel ν (((√ε : ℝ) : ℂ) * z T) T by ring, vdp_pos_vel hν.ne']
     have h7 : vdp ν T (δ T - δ₀ - ε * resp ν X T) (δ' T - ε * respVel ν X T) =
         vdp ν 0 (δ 0 - δ₀ - ε * resp ν X 0) (δ' 0 - ε * respVel ν X 0) := by
-      rw [hTδ, hTδ', hrT, hvT, hT, vdp_period₇ hν]
+      rw [hTδ, hTδ', hrT, hvT, hT, vdp_period hν]
     exact mul_left_cancel₀ hs0' (h5.trans (h7.trans hz0v.symm))
   -- a swing solution equal to an orbit at `t = 0` is that orbit
   have hglob : ∀ w, constAmp b d ν δ₀ w = 0 → ‖w‖ ≤ R + 1 → ∀ δ δ' : ℝ → ℝ,
@@ -475,7 +409,7 @@ such that:
     intro w hw0 hwR s
     have h1 : x w (s + 2 * Real.pi / ν) = x w s := (hx w ((hAe' w).symm.trans hw0) hwR).2.1 s
     obtain ⟨hr, hv⟩ := resp_shift₇ (ν := ν) X s (2 * Real.pi / ν) 2 (by field_simp; ring)
-    simp only [hδw, hδw', h1, pos_period₇ hν, vel_period₇ hν, hr, hv, and_self]
+    simp only [hδw, hδw', h1, pos_add_period hν, vel_add_period hν, hr, hv, and_self]
   -- the half-period shift of the orbit of `w*` is the orbit of `−w*`
   have hpair : ∀ w, constAmp b d ν δ₀ w = 0 → ‖w‖ ≤ R + 1 → ∀ t,
       δw (-w) t = δw w (t + Real.pi / ν) ∧ δw' (-w) t = δw' w (t + Real.pi / ν) := by
@@ -502,7 +436,7 @@ such that:
         (δw' w (0 + a) - ε * respVel ν X 0) - ((√ε : ℝ) : ℂ) * -w‖ ≤ √ε * r₀ := by
       have e : vdp ν 0 (δw w (0 + a) - δ₀ - ε * resp ν X 0)
           (δw' w (0 + a) - ε * respVel ν X 0) = -(((√ε : ℝ) : ℂ) * x w a) := by
-        rw [← hra, ← hva, zero_add, ← neg_neg (vdp ν 0 _ _), ← vdp_half₇ hν, zero_add,
+        rw [← hra, ← hva, zero_add, ← neg_neg (vdp ν 0 _ _), ← vdp_add_half_period hν, zero_add,
           hshift w a]
       rw [e, mul_neg, neg_sub_neg, norm_sub_rev, ← mul_sub, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg hs0.le]

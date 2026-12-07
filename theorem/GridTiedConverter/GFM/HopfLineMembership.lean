@@ -121,14 +121,6 @@ def Model.foldP (m : Model) : Fin 4 → ℝ :=
   rw [show m.field = fun z => m.g.field (z + m.point) from rfl, fderiv_comp_add_right,
     zero_add, m.fderiv_point]
 
-@[tmio M, powerlib_domain] private theorem fold_fderiv2 (m : Model) :
-    fderiv ℝ (fderiv ℝ m.field) 0 = fderiv ℝ (fderiv ℝ m.g.field) m.point := by
-  have h : fderiv ℝ m.field = fun z => fderiv ℝ m.g.field (z + m.point) := by
-    funext z
-    show fderiv ℝ (fun z => m.g.field (z + m.point)) z = _
-    rw [fderiv_comp_add_right]
-  rw [h, fderiv_comp_add_right, zero_add]
-
 /-- **The null pair of a fold**: at a physical model with `K = 0` and `D ≠ D_line`, the tangent
 `q = (1, 0, i_s'(δ*))` (`Line.VSM.Model.tangent`) and `p = Line.VSM.Model.foldP` are a
 normalised null pair of the Jacobian at the operating point (`J q = 0`, `pᵀ J = 0`,
@@ -191,7 +183,7 @@ the coefficient of the saddle-node). Static evidence on the model. -/
   have hcs := Real.cos_sq_add_sin_sq m.δ
   have hDD : m.g.D - m.g.Dline ≠ 0 := sub_ne_zero.mpr hD
   have hZ' := hZ.ne'
-  rw [foldCoeff, fold_fderiv2, fderiv_fderiv_field, hpt 0, hpt 2, hpt 3]
+  rw [foldCoeff, Model.fderiv_fderiv_field_zero, fderiv_fderiv_field, hpt 0, hpt 2, hpt 3]
   simp [PiLp.inner_apply, Fin.sum_univ_four, Model.tangent, Model.foldP, Network.c0]
   field_simp
   rw [hP]

@@ -105,10 +105,6 @@ def pumpConst (p : Params) (δ₀ ν : ℝ) : ℂ :=
 
 variable {p : Params}
 
-@[tmio M, powerlib_domain] private theorem M_pos' (hp : p.Pos) : 0 < p.M := by
-  have := hp.H; have := hp.ω₀
-  rw [Params.M]; positivity
-
 /-- **The constant mechanical power adds a forcing at the pump frequency.** At `δ = δ₀ + x` the
 acceleration of the constant-power swing is that of the loaded swing of
 `theorem/PowerSystem/Synchronous/LoadedSwing.lean` (whose mechanical power follows the curve,
@@ -116,7 +112,7 @@ acceleration of the constant-power swing is that of the loaded swing of
 @[tmio M, powerlib_domain] theorem accel_eq (hp : p.Pos) (δ₀ ε Ω t x ω : ℝ) :
     (constSwing p δ₀ ε Ω t).accel (δ₀ + x) ω =
       (loadedSwing p δ₀ ε Ω t).accel (δ₀ + x) ω + ε * forcing p δ₀ * Real.cos (Ω * t) := by
-  have hM := (M_pos' hp).ne'
+  have hM := hp.M_pos.ne'
   simp only [SwingParams.accel, SwingParams.Pe, constSwing, loadedSwing, forcing, modKs]
   field_simp
   ring
@@ -137,7 +133,7 @@ cubic stiffness of `LoadedSwing.accel_eq` (damping `D/M`, stiffness `ω_L²(1 + 
 
 @[tmio M, powerlib_domain] private theorem two_alpha2_forcing (hp : p.Pos) (δ₀ : ℝ) :
     2 * alpha2 p δ₀ * forcing p δ₀ = (p.Ks * Real.sin δ₀ / p.M) ^ 2 := by
-  have hM := (M_pos' hp).ne'
+  have hM := hp.M_pos.ne'
   simp only [alpha2, forcing]; field_simp
 
 /-- **The effective pump in closed form:**
@@ -154,7 +150,7 @@ cubic stiffness of `LoadedSwing.accel_eq` (damping `D/M`, stiffness `ω_L²(1 + 
 @[tmio M, powerlib_domain] theorem pumpConst_eq_iff (hp : p.Pos) {δ₀ ν : ℝ}
     (hden : forcedDen (p.D / p.M) (loadedFreqSq p δ₀) ν ≠ 0) :
     pumpConst p δ₀ ν = (loadedFreqSq p δ₀ : ℂ) ↔ Real.sin δ₀ = 0 := by
-  have hM := M_pos' hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   rw [pumpConst_eq hp, add_eq_left, div_eq_zero_iff, or_iff_left hden,
     Complex.ofReal_eq_zero]
@@ -186,7 +182,7 @@ cubic stiffness of `LoadedSwing.accel_eq` (damping `D/M`, stiffness `ω_L²(1 + 
     ‖pumpConst p δ₀ ν‖ < loadedFreqSq p δ₀ ↔
       Real.sin δ₀ ≠ 0 ∧
         (p.Ks * Real.sin δ₀ / p.M) ^ 2 < 2 * loadedFreqSq p δ₀ * (4 * ν ^ 2 - loadedFreqSq p δ₀) := by
-  have hM := M_pos' hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   have hL : 0 < loadedFreqSq p δ₀ := by unfold loadedFreqSq; positivity
   have h := ForcedPump.pumpEff_lt_iff hden (loadedFreqSq p δ₀) (alpha2 p δ₀) (forcing p δ₀)
@@ -225,7 +221,7 @@ cubic stiffness of `LoadedSwing.accel_eq` (damping `D/M`, stiffness `ω_L²(1 + 
     loadedFreqSq p δ₀ < ‖pumpConst p δ₀ ν‖ ↔
       Real.sin δ₀ ≠ 0 ∧
         2 * loadedFreqSq p δ₀ * (4 * ν ^ 2 - loadedFreqSq p δ₀) < (p.Ks * Real.sin δ₀ / p.M) ^ 2 := by
-  have hM := M_pos' hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   have hL : 0 < loadedFreqSq p δ₀ := by unfold loadedFreqSq; positivity
   have h := ForcedPump.lt_pumpEff_iff hden (loadedFreqSq p δ₀) (alpha2 p δ₀) (forcing p δ₀)
@@ -258,7 +254,7 @@ cubic stiffness of `LoadedSwing.accel_eq` (damping `D/M`, stiffness `ω_L²(1 + 
 @[tmio M, powerlib_domain] private theorem curve_resonance (hp : p.Pos) {δ₀ ν : ℝ}
     (hc : 0 < Real.cos δ₀) (hres : ν ^ 2 = loadedFreqSq p δ₀) :
     p.Ks * Real.sin δ₀ / p.M = ν ^ 2 * Real.tan δ₀ := by
-  have hM := (M_pos' hp).ne'
+  have hM := hp.M_pos.ne'
   rw [hres, loadedFreqSq, Real.tan_eq_sin_div_cos]
   field_simp
 
@@ -275,7 +271,7 @@ at `tan²δ₀ = 3`. -/
     (hc : 0 < Real.cos δ₀) (hres : ν ^ 2 = loadedFreqSq p δ₀) :
     pumpConst p δ₀ ν = ((ν ^ 2 : ℝ) : ℂ) *
       (1 + ((Real.tan δ₀ ^ 2 : ℝ) : ℂ) / (-3 + 2 * ((p.D / (p.M * ν) : ℝ) : ℂ) * I)) := by
-  have hM := (M_pos' hp).ne'
+  have hM := hp.M_pos.ne'
   have hν' : (ν : ℂ) ≠ 0 := by exact_mod_cast hν.ne'
   have hw' : ∀ a : ℝ, (-3 + 2 * (a : ℂ) * I) ≠ 0 := by
     intro a h0
@@ -345,7 +341,7 @@ at `tan²δ₀ = 3`. -/
         (I * ((ε : ℂ) * pumpConst p δ₀ ν / (4 * ν)))) ↔
       ε ^ 2 * ‖pumpConst p δ₀ ν‖ ^ 2 <
         16 * ν ^ 2 * ((p.D / (2 * p.M)) ^ 2 + ((ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν)) ^ 2) := by
-  have hM := M_pos' hp
+  have hM := hp.M_pos
   have hn : ‖I * ((ε : ℂ) * pumpConst p δ₀ ν / (4 * ν))‖ ^ 2 =
       ε ^ 2 * ‖pumpConst p δ₀ ν‖ ^ 2 / (16 * ν ^ 2) := by
     rw [norm_mul, Complex.norm_I, one_mul, norm_div, norm_mul, Complex.norm_real,
@@ -375,7 +371,7 @@ constant-power swing's averaged zero state is Hurwitz iff
     (LinearSystems.IsHurwitz (slowFlowMatrix (p.D / (2 * p.M)) ((ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν))
         (I * ((ε * loadedFreqSq p δ₀ / (4 * ν) : ℝ) : ℂ))) ↔
       ε ^ 2 * ν ^ 2 < 4 * (p.D / p.M) ^ 2) := by
-  have hM := M_pos' hp
+  have hM := hp.M_pos
   have hP : 0 < 9 * ν ^ 2 + 4 * (p.D / p.M) ^ 2 := by positivity
   have hσ : 0 < p.D / (2 * p.M) := by positivity
   constructor
@@ -411,7 +407,7 @@ is Hurwitz too. -/
         (I * ((ε * loadedFreqSq p δ₀ / (4 * ν) : ℝ) : ℂ))) →
       LinearSystems.IsHurwitz (slowFlowMatrix (p.D / (2 * p.M))
         ((ν ^ 2 - loadedFreqSq p δ₀) / (2 * ν)) (I * ((ε : ℂ) * pumpConst p δ₀ ν / (4 * ν)))) := by
-  have hM := M_pos' hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   have hL : 0 < loadedFreqSq p δ₀ := by unfold loadedFreqSq; positivity
   have hlt := (pumpConst_lt_iff hp hc hden).mpr ⟨hs, hlow⟩
@@ -437,52 +433,6 @@ def remConst (p : Params) (δ₀ R ξ : ℝ) : ℝ :=
   p.Ks / p.M * (2 * (|Real.sin δ₀| * ((2 * (R + 1) + ξ) ^ 4 / 24) +
       |Real.cos δ₀| * ((2 * (R + 1) + ξ) ^ 5 / 120)) +
     (|Real.sin δ₀| * ((2 * (R + 1) + ξ) ^ 2 / 2) + |Real.cos δ₀| * ((2 * (R + 1) + ξ) ^ 3 / 6)))
-
-@[tmio M, powerlib_domain] private theorem abs_remainder_scaled (hp : p.Pos) (δ₀ Ω t : ℝ)
-    {ε r x : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (hr0 : 0 ≤ r) (hx : |x| ≤ √ε * r) :
-    |remainder p δ₀ ε Ω t x| ≤ ε ^ 2 * (p.Ks / p.M * (2 * (|Real.sin δ₀| * (r ^ 4 / 24) +
-      |Real.cos δ₀| * (r ^ 5 / 120)) + (|Real.sin δ₀| * (r ^ 2 / 2) +
-        |Real.cos δ₀| * (r ^ 3 / 6)))) := by
-  have hM := M_pos' hp
-  have hK := hp.Ks
-  have hs2 : √ε ^ 2 = ε := Real.sq_sqrt hε.le
-  have hs1 : √ε ≤ 1 := Real.sqrt_le_one.mpr hε1
-  have hr' := LoadedSwing.abs_remainder_le hp δ₀ ε Ω t x
-  rw [abs_of_pos hε] at hr'
-  set y := |x| with hy
-  have hy0 : 0 ≤ y := abs_nonneg _
-  have e4 : x ^ 4 = y ^ 4 := by rw [hy, ← abs_pow, abs_of_nonneg (by positivity)]
-  have e2 : x ^ 2 = y ^ 2 := by rw [hy, sq_abs]
-  rw [e4, e2] at hr'
-  have p2 : y ^ 2 ≤ ε * r ^ 2 := by
-    calc y ^ 2 ≤ (√ε * r) ^ 2 := pow_le_pow_left₀ hy0 hx 2
-      _ = ε * r ^ 2 := by rw [mul_pow, hs2]
-  have p3 : y ^ 3 ≤ ε * r ^ 3 := by
-    calc y ^ 3 ≤ (√ε * r) ^ 3 := pow_le_pow_left₀ hy0 hx 3
-      _ = √ε ^ 2 * √ε * r ^ 3 := by ring
-      _ ≤ √ε ^ 2 * 1 * r ^ 3 := by gcongr
-      _ = ε * r ^ 3 := by rw [hs2]; ring
-  have p4 : y ^ 4 ≤ ε ^ 2 * r ^ 4 := by
-    calc y ^ 4 ≤ (√ε * r) ^ 4 := pow_le_pow_left₀ hy0 hx 4
-      _ = (√ε ^ 2) ^ 2 * r ^ 4 := by ring
-      _ = ε ^ 2 * r ^ 4 := by rw [hs2]
-  have p5 : y ^ 5 ≤ ε ^ 2 * r ^ 5 := by
-    calc y ^ 5 ≤ (√ε * r) ^ 5 := pow_le_pow_left₀ hy0 hx 5
-      _ = (√ε ^ 2) ^ 2 * √ε * r ^ 5 := by ring
-      _ ≤ (√ε ^ 2) ^ 2 * 1 * r ^ 5 := by gcongr
-      _ = ε ^ 2 * r ^ 5 := by rw [hs2]; ring
-  refine hr'.trans ?_
-  have hS := abs_nonneg (Real.sin δ₀)
-  have hC := abs_nonneg (Real.cos δ₀)
-  have hKM : 0 ≤ p.Ks / p.M := by positivity
-  calc p.Ks / p.M * ((1 + ε) * (|Real.sin δ₀| * (y ^ 4 / 24) + |Real.cos δ₀| * (y ^ 5 / 120)) +
-        ε * (|Real.sin δ₀| * (y ^ 2 / 2) + |Real.cos δ₀| * (y ^ 3 / 6)))
-      ≤ p.Ks / p.M * (2 * (|Real.sin δ₀| * (ε ^ 2 * r ^ 4 / 24) +
-          |Real.cos δ₀| * (ε ^ 2 * r ^ 5 / 120)) +
-          ε * (|Real.sin δ₀| * (ε * r ^ 2 / 2) + |Real.cos δ₀| * (ε * r ^ 3 / 6))) := by
-        gcongr
-        linarith
-    _ = _ := by ring
 
 /-- **The actual constant-power swing follows its second-order averaged amplitude on the time
 scale `1/ε`.** For the constant-power swing with pump `Ω = 2ν` (`ν > 0`, `0 < ε ≤ 1`) in the weakly
@@ -526,7 +476,7 @@ the sine nonlinearity's remainder included (`ForcedPump.forced_second_order`, `a
           (remConst p δ₀ R ‖respConst p δ₀ ν‖ +
             remForced (loadedFreqSq p δ₀) (alpha2 p δ₀) (alpha3 p δ₀) R ‖respConst p δ₀ ν‖) +
           √ε * (5 * |alpha2 p δ₀| / (6 * ν ^ 2)) * (2 * (R + 1)) ^ 2) := by
-  have hM := M_pos' hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   have hs0 : 0 < √ε := Real.sqrt_pos.mpr hε
   have hs1 : √ε ≤ 1 := Real.sqrt_le_one.mpr hε1
@@ -566,7 +516,7 @@ the sine nonlinearity's remainder included (`ForcedPump.forced_second_order`, `a
     have := abs_add_le (δ t - δ₀ - ε * resp ν X t) (ε * resp ν X t)
     rw [sub_add_cancel] at this
     linarith
-  have h := abs_remainder_scaled hp δ₀ (2 * ν) t hε hε1 (by positivity) hx
+  have h := LoadedSwing.abs_remainder_le_scaled hp δ₀ (2 * ν) t hε hε1 (by positivity) hx
   simpa [remConst] using h
 
 end powerlib.Synchronous.ConstantPower

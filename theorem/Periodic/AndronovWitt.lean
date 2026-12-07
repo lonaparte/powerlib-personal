@@ -72,6 +72,8 @@ Poincaré section transverse to the orbit").
 
 Results.
 * `iterate_poincareMap` — `Πᵏ(x(0)) = x(τ₀ + ⋯ + τ_{k−1})` for every solution `x` on `[0, ∞)`.
+* `exists_speed_bound` — a `T`-periodic solution of a continuous field is Lipschitz in time,
+  `‖x_*(a) − x_*(b)‖ ≤ B |a − b|`.
 * **Stable side**: `asymptoticPhase_of_section` (from `x_*(0)`), `asymptoticPhase` (uniformly
   from every point `x_*(σ)`: asymptotic phase with exponential rate), `infDist_orbit_le`
   (orbital exponential stability: `dist(x(t), x_*(ℝ)) ≤ C e^{−λt} dist(x(0), x_*(ℝ))`).
@@ -205,14 +207,14 @@ read through `euclidMap`), with a rate `0 < q < 1`. -/
 
 /-! ## Orbital asymptotic stability with asymptotic phase -/
 
-/-- The orbit of a `T`-periodic solution of `ẋ = f(x)` moves with bounded speed:
-`‖x_*(a) − x_*(b)‖ ≤ B |a − b|`. -/
-@[tmio T, powerlib_foundation] private theorem exists_speed_bound (hfK : LipschitzWith K f)
+/-- The orbit of a `T`-periodic solution of `ẋ = f(x)`, `f` continuous, moves with bounded
+speed: `‖x_*(a) − x_*(b)‖ ≤ B |a − b|`. -/
+@[tmio T, powerlib_foundation] theorem exists_speed_bound (hfc : Continuous f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) : ∃ B : ℝ, 0 ≤ B ∧ ∀ a b, ‖xs a - xs b‖ ≤ B * |a - b| := by
   have hxc : Continuous xs := continuous_iff_continuousAt.2 fun t => (hxs t).continuousAt
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
-    (hfK.continuous.comp hxc).continuousOn
+    (hfc.comp hxc).continuousOn
   have hBall : ∀ t, ‖f (xs t)‖ ≤ B := fun t => by
     obtain ⟨y, hy, hty⟩ := hper.exists_mem_Ico₀ hT t
     rw [hty]
@@ -251,7 +253,7 @@ such that every solution `x` on `[0, ∞)` with `‖x(0) − x_*(0)‖ < δ` has
     have h := hτL₀ (show dist ξ p < r₂ by rwa [dist_eq_norm])
     rw [Real.norm_eq_abs, hτp] at h
     exact h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
-  obtain ⟨B, hB0, hB⟩ := exists_speed_bound hfK hxs hT hper
+  obtain ⟨B, hB0, hB⟩ := exists_speed_bound hfK.continuous hxs hT hper
   -- the constants
   set c₀ := 3 * T / 2 with hc₀
   have hc₀0 : 0 < c₀ := by positivity
@@ -405,7 +407,7 @@ on `[0, ∞)` starting within `δ` of any point `x_*(σ)` of the orbit has an as
         ∀ t, 0 ≤ t → ‖x t - xs (t + σ + θ)‖ ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs σ‖ := by
   obtain ⟨δ₀, C₀, lam, hδ₀, hC₀, hlam, hmain⟩ :=
     asymptoticPhase_of_section hf hfK hxs hT hper hne hS
-  obtain ⟨B, hB0, hB⟩ := exists_speed_bound hfK hxs hT hper
+  obtain ⟨B, hB0, hB⟩ := exists_speed_bound hfK.continuous hxs hT hper
   set E := Real.exp (K * T) with hE
   have hE1 : 1 ≤ E := Real.one_le_exp (mul_nonneg K.2 hT.le)
   have hE0 : 0 < E := by linarith

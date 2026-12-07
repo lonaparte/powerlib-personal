@@ -63,7 +63,7 @@ open Complex Matrix Polynomial
 open scoped RealInnerProductSpace
 open powerlib.Dynamics (State coord mk3 mk3_zero mk3_one mk3_two state3_ext)
 open powerlib.NormalForm.LyapunovCoefficient
-open powerlib.NormalForm.BogdanovTakens (IsBTChain coeffA)
+open powerlib.NormalForm.BogdanovTakens (IsBTChain coeffA foldCoeff)
 open powerlib.Criteria (droopJacobian)
 
 @[tmio M, powerlib_domain] private theorem model_fderiv_eq (m : Model) :
@@ -140,7 +140,7 @@ fold). Static evidence on the model. -/
     (QVDroop.foldQ (m.q.gain m.δ (m.q.emf m.Qf)) (m.q.Qtδ m.δ (m.q.emf m.Qf)))
     (QVDroop.foldQ (m.q.gain m.δ (m.q.emf m.Qf)) (m.q.Qtδ m.δ (m.q.emf m.Qf))) 0
   have hA' : m.q.D + m.q.M * m.q.ωq * m.q.gain m.δ (m.q.emf m.Qf) ≠ 0 := hA
-  rw [coeffA, routhTrace]
+  rw [coeffA, foldCoeff, routhTrace]
   generalize fderiv ℝ (fderiv ℝ m.field) 0
     (QVDroop.foldQ (m.q.gain m.δ (m.q.emf m.Qf)) (m.q.Qtδ m.δ (m.q.emf m.Qf)))
     (QVDroop.foldQ (m.q.gain m.δ (m.q.emf m.Qf)) (m.q.Qtδ m.δ (m.q.emf m.Qf))) = v at v0 v1 v2 ⊢

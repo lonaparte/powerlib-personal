@@ -265,11 +265,6 @@ Static evidence on the model, not a connection conclusion. -/
       cyl x 4 = x 3 := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp [cyl]
 
-@[tmio T, powerlib_foundation] private theorem circle_contDiff : ContDiff ℝ 1 (fun y : State 5 => y 0 ^ 2 + y 1 ^ 2) := by
-  have h0 := Dynamics.contDiff_coord (k := 1) (n := 5) 0
-  have h1 := Dynamics.contDiff_coord (k := 1) (n := 5) 1
-  fun_prop
-
 /-- The circle `c² + s² = 1` is a first integral of the cylinder field.
 Static evidence on the model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem fderiv_circle_cylField (m : Model) (y : State 5) :
@@ -346,7 +341,8 @@ Static evidence on the model, not a connection conclusion. -/
     (hR : 0 < m.Rs) (c : ℝ) :
     IsCompact {y : State 5 | y 0 ^ 2 + y 1 ^ 2 = 1 ∧ m.cylEnergy y ≤ c} := by
   apply Metric.isCompact_of_isClosed_isBounded
-  · exact (isClosed_eq circle_contDiff.continuous continuous_const).inter
+  · exact (isClosed_eq (f := fun y : State 5 => y 0 ^ 2 + y 1 ^ 2) (by fun_prop)
+      continuous_const).inter
       (isClosed_le (cylEnergy_contDiff m).continuous continuous_const)
   · rw [isBounded_iff_forall_norm_le]
     have hN := N_pos m hR.ne'
@@ -659,7 +655,7 @@ sets. -/
     {φ : ℝ → State 4} (hφ : IsIntegralCurveOn φ (fun _ x => m.field x) (Ici 0)) :
     Tendsto (fun t => cyl (φ t)) atTop (𝓝ˢ M) :=
   Dynamics.LaSalle.lasalle_levelSet (h := fun y : State 5 => y 0 ^ 2 + y 1 ^ 2) (c₀ := 1)
-    (cylField_contDiff m) (circle_contDiff.differentiable (by norm_num)) (cylEnergy_contDiff m)
+    (cylField_contDiff m) (by fun_prop) (cylEnergy_contDiff m)
     (fderiv_circle_cylField m)
     (fun y hy => (cylLie_le m hR hL.ne' hC.ne' hy).trans
       (by nlinarith [sq_nonneg (y 2 - m.ustar)]))
@@ -779,7 +775,7 @@ from `cyl x₀` stays in a compact energy sublevel set, and its angle is lifted 
       m.cylField :=
     Dynamics.LaSalle.isPositivelyInvariant_levelSet_sublevel
       (h := fun y : State 5 => y 0 ^ 2 + y 1 ^ 2)
-      (circle_contDiff.differentiable (by norm_num))
+      (by fun_prop)
       ((cylEnergy_contDiff m).differentiable (by norm_num)) (fderiv_circle_cylField m)
       (fun y hy => (cylLie_le m hR hL.ne' hC.ne' hy).trans
         (by nlinarith [sq_nonneg (y 2 - m.ustar)]))

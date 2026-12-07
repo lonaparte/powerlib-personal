@@ -55,7 +55,8 @@ Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equa
 (resonances `1:3`, `1:4`; `B₁ = g₀₂` in the normalization `g'₀₂ = 2 g₀₂` of
 `theorem/Map/NeimarkSacker.lean`); the open item of `theorem/Map/NeimarkSacker.lean` (Scope:
 "`k = 3` keeps the term `z̄²`, `k = 4` keeps `z̄³` … all four are excluded here");
-`Map.unstable_of_add_pow_le`, `Map.localAsymptoticStable_of_sq_lyapunov`.
+`Map.unstable_of_add_pow_le`, `Map.localAsymptoticStable_of_sq_lyapunov`; the near-identity
+change `Map.nfChange` with its bounds `Map.isBigO_nfChange_sub_self`, `Map.isBigO_nfChange_sub`.
 
 Results.
 * `resonance13_unstable` — `1:3` with `g₀₂ ≠ 0`: unstable.
@@ -86,39 +87,6 @@ section Small
 
 variable {Z : Type*} {l : Filter Z}
 
-@[tmio T, powerlib_foundation] private theorem sr_conj {a : Z → ℂ} {g : Z → ℝ}
-    (h : a =O[l] g) : (fun z => conj (a z)) =O[l] g :=
-  (IsBigO.of_bound 1 (Eventually.of_forall fun z => by rw [Complex.norm_conj, one_mul])).trans h
-
-@[tmio T, powerlib_foundation] private theorem sr_mul2_sub {a₁ a₂ b₁ b₂ : Z → ℂ}
-    {g g' : Z → ℝ} (ha₂ : a₂ =O[l] g) (hb₁ : b₁ =O[l] g)
-    (h₁ : (fun z => a₁ z - b₁ z) =O[l] g') (h₂ : (fun z => a₂ z - b₂ z) =O[l] g') :
-    (fun z => a₁ z * a₂ z - b₁ z * b₂ z) =O[l] fun z => g' z * g z := by
-  have e1 := h₁.mul ha₂
-  have e2 : (fun z => b₁ z * (a₂ z - b₂ z)) =O[l] fun z => g' z * g z :=
-    (hb₁.mul h₂).congr_right fun z => by ring
-  refine (e1.add e2).congr_left fun z => ?_
-  ring
-
-@[tmio T, powerlib_foundation] private theorem sr_mul3_sub
-    {a₁ a₂ a₃ b₁ b₂ b₃ : Z → ℂ} {g g' : Z → ℝ}
-    (ha₂ : a₂ =O[l] g) (ha₃ : a₃ =O[l] g) (hb₁ : b₁ =O[l] g) (hb₂ : b₂ =O[l] g)
-    (h₁ : (fun z => a₁ z - b₁ z) =O[l] g') (h₂ : (fun z => a₂ z - b₂ z) =O[l] g')
-    (h₃ : (fun z => a₃ z - b₃ z) =O[l] g') :
-    (fun z => a₁ z * a₂ z * a₃ z - b₁ z * b₂ z * b₃ z) =O[l] fun z => g' z * g z * g z := by
-  have e1 := (h₁.mul ha₂).mul ha₃
-  have e2 : (fun z => b₁ z * (a₂ z - b₂ z) * a₃ z) =O[l] fun z => g' z * g z * g z :=
-    ((hb₁.mul h₂).mul ha₃).congr_right fun z => by ring
-  have e3 : (fun z => b₁ z * b₂ z * (a₃ z - b₃ z)) =O[l] fun z => g' z * g z * g z :=
-    ((hb₁.mul hb₂).mul h₃).congr_right fun z => by ring
-  refine ((e1.add e2).add e3).congr_left fun z => ?_
-  ring
-
-@[tmio T, powerlib_foundation] private theorem sr_mono {u : Z → ℂ} {g : Z → ℝ}
-    (hu : u =O[l] g) (a b : ℕ) (C : ℂ) :
-    (fun z => C * u z ^ a * conj (u z) ^ b) =O[l] fun z => g z ^ (a + b) :=
-  (((hu.pow a).const_mul_left C).mul ((sr_conj hu).pow b)).congr_right fun z => by ring
-
 /-- `g^j = O(g)` for `j ≥ 1` when `g = O(1)`. -/
 @[tmio T, powerlib_foundation] private theorem sr_pow_le {g : Z → ℝ}
     (hg : g =O[l] fun _ => (1 : ℝ)) {i j : ℕ} (hij : i ≤ j) :
@@ -135,10 +103,10 @@ variable {Z : Type*} {l : Filter Z}
     (fun z => nsJet μ g' (u z) - μ * u z) =O[l] fun z => g z ^ 2 := by
   have h3 : ∀ a b, a + b = 3 → (fun z => g' a b * u z ^ a * conj (u z) ^ b) =O[l]
       fun z => g z ^ 2 := fun a b hab =>
-    ((sr_mono hu a b (g' a b)).trans (by rw [hab]; exact sr_pow_le hg (by norm_num)))
-  have e := ((((((sr_mono hu 2 0 (g' 2 0)).add (sr_mono hu 1 1 (g' 1 1))).add
-    (sr_mono hu 0 2 (g' 0 2))).add (h3 3 0 rfl)).add (h3 2 1 rfl)).add (h3 1 2 rfl)).add
-    (h3 0 3 rfl)
+    ((isBigO_monomial_conj hu a b (g' a b)).trans (by rw [hab]; exact sr_pow_le hg (by norm_num)))
+  have e := ((((((isBigO_monomial_conj hu 2 0 (g' 2 0)).add
+    (isBigO_monomial_conj hu 1 1 (g' 1 1))).add (isBigO_monomial_conj hu 0 2 (g' 0 2))).add
+    (h3 3 0 rfl)).add (h3 2 1 rfl)).add (h3 1 2 rfl)).add (h3 0 3 rfl)
   refine e.congr_left fun z => ?_
   simp only [nsJet]; ring
 
@@ -288,7 +256,7 @@ positive on three sectors arbitrarily close to `0` (a discrete Chetaev function,
   -- the coordinate `w = Φ(z)`
   set U : ℝ² → ℂ := fun x => qch a b' (cplx x) with hU
   have hUx : (fun x => U x - cplx x) =O[𝓝 0] fun x => N x ^ 2 := by
-    have e := ((sr_mono hcx 2 0 a).add (sr_mono hcx 1 1 b')).neg_left
+    have e := ((isBigO_monomial_conj hcx 2 0 a).add (isBigO_monomial_conj hcx 1 1 b')).neg_left
     refine e.congr_left fun x => ?_
     simp only [hU, qch]; ring
   have hUO : U =O[𝓝 0] N :=
@@ -296,9 +264,9 @@ positive on three sectors arbitrarily close to `0` (a discrete Chetaev function,
   -- `qch` is Lipschitz to the order needed
   have hlip : (fun x => U (F x) - qch a b' (nsJet μ g (cplx x))) =O[𝓝 0]
       fun x => N x ^ 3 := by
-    have h2 := sr_mul2_sub hFx hJ hab hab
-    have h2' := sr_mul2_sub (sr_conj hFx) hJ hab ((sr_conj hab).congr_left fun x => by
-      rw [map_sub])
+    have h2 := isBigO_mul_sub_mul hFx hJ hab hab
+    have h2' := isBigO_mul_sub_mul (isBigO_conj hFx) hJ hab
+      ((isBigO_conj hab).congr_left fun x => by rw [map_sub])
     have e := (hab.sub (((h2.trans ((isBigO_refl _ _).mul hN1)).congr_right
       fun x => by ring).const_mul_left a)).sub
       (((h2'.trans ((isBigO_refl _ _).mul hN1)).congr_right fun x => by ring).const_mul_left b')
@@ -309,22 +277,23 @@ positive on three sectors arbitrarily close to `0` (a discrete Chetaev function,
     have t0 : (fun x : ℝ² => g 3 0 * cplx x ^ 3 + g 2 1 * cplx x ^ 2 * conj (cplx x) +
         g 1 2 * cplx x * conj (cplx x) ^ 2 + g 0 3 * conj (cplx x) ^ 3) =O[𝓝 0]
         fun x => N x ^ 3 := by
-      have := (((sr_mono hcx 3 0 (g 3 0)).add (sr_mono hcx 2 1 (g 2 1))).add
-        (sr_mono hcx 1 2 (g 1 2))).add (sr_mono hcx 0 3 (g 0 3))
+      have := (((isBigO_monomial_conj hcx 3 0 (g 3 0)).add
+        (isBigO_monomial_conj hcx 2 1 (g 2 1))).add (isBigO_monomial_conj hcx 1 2 (g 1 2))).add
+        (isBigO_monomial_conj hcx 0 3 (g 0 3))
       refine this.congr_left fun x => ?_
       ring
     have hμx : (fun x : ℝ² => μ * cplx x) =O[𝓝 0] N := hcx.const_mul_left μ
-    have t1 := ((sr_mul2_sub hJ hμx hJ2 hJ2).congr_right fun x => by ring :
+    have t1 := ((isBigO_mul_sub_mul hJ hμx hJ2 hJ2).congr_right fun x => by ring :
       (fun x => nsJet μ g (cplx x) * nsJet μ g (cplx x) - μ * cplx x * (μ * cplx x)) =O[𝓝 0]
         fun x => N x ^ 3)
     have hJ2b : (fun x : ℝ² => conj (nsJet μ g (cplx x)) - conj (μ * cplx x)) =O[𝓝 0]
-        fun x => N x ^ 2 := (sr_conj hJ2).congr_left fun x => by rw [map_sub]
-    have t2 := ((sr_mul2_sub (sr_conj hJ) hμx hJ2 hJ2b).congr_right fun x => by ring :
+        fun x => N x ^ 2 := (isBigO_conj hJ2).congr_left fun x => by rw [map_sub]
+    have t2 := ((isBigO_mul_sub_mul (isBigO_conj hJ) hμx hJ2 hJ2b).congr_right fun x => by ring :
       (fun x => nsJet μ g (cplx x) * conj (nsJet μ g (cplx x)) - μ * cplx x * conj (μ * cplx x))
         =O[𝓝 0] fun x => N x ^ 3)
     have hUxb : (fun x => conj (U x) - conj (cplx x)) =O[𝓝 0] fun x => N x ^ 2 :=
-      (sr_conj hUx).congr_left fun x => by rw [map_sub]
-    have t3 := ((sr_mul2_sub (sr_conj hUO) (sr_conj hcx) hUxb hUxb).congr_right
+      (isBigO_conj hUx).congr_left fun x => by rw [map_sub]
+    have t3 := ((isBigO_mul_sub_mul (isBigO_conj hUO) (isBigO_conj hcx) hUxb hUxb).congr_right
       fun x => by ring : (fun x => conj (U x) * conj (U x) - conj (cplx x) * conj (cplx x))
         =O[𝓝 0] fun x => N x ^ 3)
     refine (((t0.sub (t1.const_mul_left a)).sub (t2.const_mul_left b')).sub
@@ -334,20 +303,20 @@ positive on three sectors arbitrarily close to `0` (a discrete Chetaev function,
     (hlip.add hkey).congr_left fun x => by ring
   -- the cube
   have hSO : (fun x => μ * U x + b * conj (U x) ^ 2) =O[𝓝 0] N :=
-    (hUO.const_mul_left μ).add ((((sr_conj hUO).pow 2).const_mul_left b).trans
+    (hUO.const_mul_left μ).add ((((isBigO_conj hUO).pow 2).const_mul_left b).trans
       ((hp1 2 (by norm_num)).congr_left fun x => by ring))
   have hUF : (fun x => U (F x)) =O[𝓝 0] N :=
     ((hD.trans (hp1 3 (by norm_num))).add hSO).congr_left fun x => sub_add_cancel _ _
   have hcube : (fun x => U (F x) ^ 3 - (U x ^ 3 + 3 * μ ^ 2 * b * (U x * conj (U x)) ^ 2))
       =O[𝓝 0] fun x => N x ^ 5 := by
-    have c1 := ((sr_mul3_sub hUF hUF hSO hSO hD hD hD).congr_right fun x => by ring :
+    have c1 := ((isBigO_mul_mul_sub_mul_mul hUF hUF hSO hSO hD hD hD).congr_right fun x => by ring :
       (fun x => U (F x) * U (F x) * U (F x) - (μ * U x + b * conj (U x) ^ 2) *
         (μ * U x + b * conj (U x) ^ 2) * (μ * U x + b * conj (U x) ^ 2)) =O[𝓝 0]
         fun x => N x ^ 5)
     have c2a : (fun x => 3 * μ * b ^ 2 * U x ^ 1 * conj (U x) ^ 4) =O[𝓝 0]
-        fun x => N x ^ 5 := sr_mono hUO 1 4 _
+        fun x => N x ^ 5 := isBigO_monomial_conj hUO 1 4 _
     have c2b : (fun x => b ^ 3 * U x ^ 0 * conj (U x) ^ 6) =O[𝓝 0] fun x => N x ^ 5 :=
-      (sr_mono hUO 0 6 _).trans (hpow 5 6 (by norm_num))
+      (isBigO_monomial_conj hUO 0 6 _).trans (hpow 5 6 (by norm_num))
     refine (c1.add (c2a.add c2b)).congr_left fun x => ?_
     linear_combination (-(U x ^ 3)) * h3
   -- the Chetaev function `V = Re(β w³)`
@@ -453,21 +422,6 @@ def r14Coeff (μ : ℂ) (g : ℕ → ℕ → ℂ) : ℂ :=
   g 0 3 - conj μ * (g 1 1 / (μ * conj μ - μ)) * g 0 2 -
     2 * conj μ * (g 0 2 / (conj μ ^ 2 - μ)) * conj (g 2 0)
 
-/-- The quadratic part `ψ₂` of the change of coordinates. -/
-private def srQuad (h : ℕ → ℕ → ℂ) (u : ℂ) : ℂ :=
-  h 2 0 * u ^ 2 + h 1 1 * u * conj u + h 0 2 * conj u ^ 2
-
-/-- The cubic part `ψ₃` (no `u² ū`). -/
-private def srCubic (h : ℕ → ℕ → ℂ) (u : ℂ) : ℂ :=
-  h 3 0 * u ^ 3 + h 1 2 * u * conj u ^ 2 + h 0 3 * conj u ^ 3
-
-/-- The change `Φ(u) = u − ψ₂(u) − ψ₃(u)`. -/
-private def srChange (h : ℕ → ℕ → ℂ) (u : ℂ) : ℂ := u - srQuad h u - srCubic h u
-
-/-- The polarization of `ψ₂`. -/
-private def srPol (h : ℕ → ℕ → ℂ) (a e : ℂ) : ℂ :=
-  2 * h 2 0 * a * e + h 1 1 * (a * conj e + conj a * e) + 2 * h 0 2 * conj a * conj e
-
 /-- **The key identity with a resonant `ū³`.** Under the homological equations, with the equation
 of `ū³` replaced by `h₀₃ (μ̄³ − μ) = R₀₃ − d`, `Φ(J(u)) − (μ Φ + c Φ² Φ̄ + d Φ̄³)` consists of terms
 of order at least four. -/
@@ -481,15 +435,15 @@ of order at least four. -/
       2 * conj μ * h 0 2 * conj (g 2 0) - d)
     (Ec : g 2 1 - 2 * μ * h 2 0 * g 1 1 - μ * h 1 1 * conj (g 1 1) - conj μ * h 1 1 * g 2 0 -
       2 * conj μ * h 0 2 * conj (g 0 2) = c) (u : ℂ) :
-    srChange h (nsJet μ g u) - (μ * srChange h u + c * srChange h u ^ 2 * conj (srChange h u) +
-        d * conj (srChange h u) ^ 3) =
-      -srPol h (μ * u) (g 3 0 * u ^ 3 + g 2 1 * u ^ 2 * conj u + g 1 2 * u * conj u ^ 2 +
+    nfChange h (nsJet μ g u) - (μ * nfChange h u + c * nfChange h u ^ 2 * conj (nfChange h u) +
+        d * conj (nfChange h u) ^ 3) =
+      -nfPol h (μ * u) (g 3 0 * u ^ 3 + g 2 1 * u ^ 2 * conj u + g 1 2 * u * conj u ^ 2 +
           g 0 3 * conj u ^ 3) -
-        srQuad h (nsJet μ g u - μ * u) -
-        (srCubic h (nsJet μ g u) - srCubic h (μ * u)) -
-        c * (srChange h u ^ 2 * conj (srChange h u) - u ^ 2 * conj u) -
-        d * (conj (srChange h u) ^ 3 - conj u ^ 3) := by
-  simp only [srChange, srQuad, srCubic, srPol, nsJet, map_add, map_sub, map_mul, map_pow,
+        nfQuad h (nsJet μ g u - μ * u) -
+        (nfCubic h (nsJet μ g u) - nfCubic h (μ * u)) -
+        c * (nfChange h u ^ 2 * conj (nfChange h u) - u ^ 2 * conj u) -
+        d * (conj (nfChange h u) ^ 3 - conj u ^ 3) := by
+  simp only [nfChange, nfQuad, nfCubic, nfPol, nsJet, map_add, map_sub, map_mul, map_pow,
     Complex.conj_conj]
   linear_combination (-u ^ 2) * E20 + (-(u * conj u)) * E11 + (-conj u ^ 2) * E02 +
     (-u ^ 3) * E30 + (-(u * conj u ^ 2)) * E12 + (-conj u ^ 3) * E03 + (u ^ 2 * conj u) * Ec
@@ -506,8 +460,8 @@ of order at least four. -/
       2 * conj μ * h 0 2 * conj (g 2 0) - d)
     (Ec : g 2 1 - 2 * μ * h 2 0 * g 1 1 - μ * h 1 1 * conj (g 1 1) - conj μ * h 1 1 * g 2 0 -
       2 * conj μ * h 0 2 * conj (g 0 2) = c) :
-    (fun u : ℂ => srChange h (nsJet μ g u) - (μ * srChange h u +
-      c * srChange h u ^ 2 * conj (srChange h u) + d * conj (srChange h u) ^ 3)) =O[𝓝 0]
+    (fun u : ℂ => nfChange h (nsJet μ g u) - (μ * nfChange h u +
+      c * nfChange h u ^ 2 * conj (nfChange h u) + d * conj (nfChange h u) ^ 3)) =O[𝓝 0]
       fun u => ‖u‖ ^ 4 := by
   set N : ℂ → ℝ := fun u => ‖u‖ with hN
   have hN0 : Tendsto N (𝓝 0) (𝓝 0) := by simpa [hN] using (continuous_norm (E := ℂ)).tendsto 0
@@ -519,63 +473,64 @@ of order at least four. -/
     (hpow 1 j hj).congr_right fun x => pow_one _
   have hg₃ : (fun u : ℂ => g 3 0 * u ^ 3 + g 2 1 * u ^ 2 * conj u + g 1 2 * u * conj u ^ 2 +
       g 0 3 * conj u ^ 3) =O[𝓝 0] fun u => N u ^ 3 := by
-    refine ((((sr_mono hu 3 0 (g 3 0)).add (sr_mono hu 2 1 (g 2 1))).add
-      (sr_mono hu 1 2 (g 1 2))).add (sr_mono hu 0 3 (g 0 3))).congr_left fun u => ?_
+    refine ((((isBigO_monomial_conj hu 3 0 (g 3 0)).add
+      (isBigO_monomial_conj hu 2 1 (g 2 1))).add (isBigO_monomial_conj hu 1 2 (g 1 2))).add
+      (isBigO_monomial_conj hu 0 3 (g 0 3))).congr_left fun u => ?_
     ring
   have hδ : (fun u : ℂ => nsJet μ g u - μ * u) =O[𝓝 0] fun u => N u ^ 2 := sr_jet μ g hu hN1
   have hJ : (fun u : ℂ => nsJet μ g u) =O[𝓝 0] N :=
     ((hδ.trans (hp1 2 (by norm_num))).add (hu.const_mul_left μ)).congr_left
       fun u => sub_add_cancel _ _
   have hμu : (fun u : ℂ => μ * u) =O[𝓝 0] N := hu.const_mul_left μ
-  have hψ : (fun u : ℂ => srQuad h u + srCubic h u) =O[𝓝 0] fun u => N u ^ 2 := by
-    have h4 := (sr_mono hu 3 0 (h 3 0)).trans (hpow 2 3 (by norm_num))
-    have h5 := (sr_mono hu 1 2 (h 1 2)).trans (hpow 2 3 (by norm_num))
-    have h6 := (sr_mono hu 0 3 (h 0 3)).trans (hpow 2 3 (by norm_num))
-    refine (((((sr_mono hu 2 0 (h 2 0)).add (sr_mono hu 1 1 (h 1 1))).add
-      (sr_mono hu 0 2 (h 0 2))).add h4).add h5).add h6 |>.congr_left fun u => ?_
-    simp only [srQuad, srCubic]; ring
-  have hΦu : (fun u : ℂ => srChange h u - u) =O[𝓝 0] fun u => N u ^ 2 :=
-    hψ.neg_left.congr_left fun u => by simp only [srChange]; ring
-  have hΦ : (fun u : ℂ => srChange h u) =O[𝓝 0] N :=
+  have hψ : (fun u : ℂ => nfQuad h u + nfCubic h u) =O[𝓝 0] fun u => N u ^ 2 := by
+    have h4 := (isBigO_monomial_conj hu 3 0 (h 3 0)).trans (hpow 2 3 (by norm_num))
+    have h5 := (isBigO_monomial_conj hu 1 2 (h 1 2)).trans (hpow 2 3 (by norm_num))
+    have h6 := (isBigO_monomial_conj hu 0 3 (h 0 3)).trans (hpow 2 3 (by norm_num))
+    refine (((((isBigO_monomial_conj hu 2 0 (h 2 0)).add (isBigO_monomial_conj hu 1 1 (h 1 1))).add
+      (isBigO_monomial_conj hu 0 2 (h 0 2))).add h4).add h5).add h6 |>.congr_left fun u => ?_
+    simp only [nfQuad, nfCubic]; ring
+  have hΦu : (fun u : ℂ => nfChange h u - u) =O[𝓝 0] fun u => N u ^ 2 :=
+    hψ.neg_left.congr_left fun u => by simp only [nfChange]; ring
+  have hΦ : (fun u : ℂ => nfChange h u) =O[𝓝 0] N :=
     ((hΦu.trans (hp1 2 (by norm_num))).add hu).congr_left fun u => sub_add_cancel _ _
-  have t1 : (fun u : ℂ => srPol h (μ * u) (g 3 0 * u ^ 3 + g 2 1 * u ^ 2 * conj u +
+  have t1 : (fun u : ℂ => nfPol h (μ * u) (g 3 0 * u ^ 3 + g 2 1 * u ^ 2 * conj u +
       g 1 2 * u * conj u ^ 2 + g 0 3 * conj u ^ 3)) =O[𝓝 0] fun u => N u ^ 4 := by
     have a1 := ((hμu.mul hg₃).const_mul_left (2 * h 2 0))
-    have a2 := ((hμu.mul (sr_conj hg₃)).add ((sr_conj hμu).mul hg₃)).const_mul_left (h 1 1)
-    have a3 := (((sr_conj hμu).mul (sr_conj hg₃)).const_mul_left (2 * h 0 2))
+    have a2 := ((hμu.mul (isBigO_conj hg₃)).add ((isBigO_conj hμu).mul hg₃)).const_mul_left (h 1 1)
+    have a3 := (((isBigO_conj hμu).mul (isBigO_conj hg₃)).const_mul_left (2 * h 0 2))
     refine (((a1.add a2).add a3).congr_left fun u => ?_).congr_right fun u => ?_
-    · simp only [srPol]; ring
+    · simp only [nfPol]; ring
     · ring
-  have t2 : (fun u : ℂ => srQuad h (nsJet μ g u - μ * u)) =O[𝓝 0] fun u => N u ^ 4 := by
+  have t2 : (fun u : ℂ => nfQuad h (nsJet μ g u - μ * u)) =O[𝓝 0] fun u => N u ^ 4 := by
     have a1 := (hδ.mul hδ).const_mul_left (h 2 0)
-    have a2 := (hδ.mul (sr_conj hδ)).const_mul_left (h 1 1)
-    have a3 := ((sr_conj hδ).mul (sr_conj hδ)).const_mul_left (h 0 2)
+    have a2 := (hδ.mul (isBigO_conj hδ)).const_mul_left (h 1 1)
+    have a3 := ((isBigO_conj hδ).mul (isBigO_conj hδ)).const_mul_left (h 0 2)
     refine (((a1.add a2).add a3).congr_left fun u => ?_).congr_right fun u => ?_
-    · simp only [srQuad]; ring
+    · simp only [nfQuad]; ring
     · ring
-  have t3 : (fun u : ℂ => srCubic h (nsJet μ g u) - srCubic h (μ * u)) =O[𝓝 0]
+  have t3 : (fun u : ℂ => nfCubic h (nsJet μ g u) - nfCubic h (μ * u)) =O[𝓝 0]
       fun u => N u ^ 4 := by
-    have hJb := sr_conj hJ
-    have hμb := sr_conj hμu
+    have hJb := isBigO_conj hJ
+    have hμb := isBigO_conj hμu
     have hδb : (fun u : ℂ => conj (nsJet μ g u) - conj (μ * u)) =O[𝓝 0] fun u => N u ^ 2 :=
-      (sr_conj hδ).congr_left fun u => by rw [map_sub]
-    have a1 := (sr_mul3_sub hJ hJ hμu hμu hδ hδ hδ).const_mul_left (h 3 0)
-    have a2 := (sr_mul3_sub hJb hJb hμu hμb hδ hδb hδb).const_mul_left (h 1 2)
-    have a3 := (sr_mul3_sub hJb hJb hμb hμb hδb hδb hδb).const_mul_left (h 0 3)
+      (isBigO_conj hδ).congr_left fun u => by rw [map_sub]
+    have a1 := (isBigO_mul_mul_sub_mul_mul hJ hJ hμu hμu hδ hδ hδ).const_mul_left (h 3 0)
+    have a2 := (isBigO_mul_mul_sub_mul_mul hJb hJb hμu hμb hδ hδb hδb).const_mul_left (h 1 2)
+    have a3 := (isBigO_mul_mul_sub_mul_mul hJb hJb hμb hμb hδb hδb hδb).const_mul_left (h 0 3)
     refine (((a1.add a2).add a3).congr_left fun u => ?_).congr_right fun u => ?_
-    · simp only [srCubic]; ring
+    · simp only [nfCubic]; ring
     · ring
-  have hΦub : (fun u : ℂ => conj (srChange h u) - conj u) =O[𝓝 0] fun u => N u ^ 2 :=
-    (sr_conj hΦu).congr_left fun u => by rw [map_sub]
-  have t4 : (fun u : ℂ => srChange h u ^ 2 * conj (srChange h u) - u ^ 2 * conj u) =O[𝓝 0]
+  have hΦub : (fun u : ℂ => conj (nfChange h u) - conj u) =O[𝓝 0] fun u => N u ^ 2 :=
+    (isBigO_conj hΦu).congr_left fun u => by rw [map_sub]
+  have t4 : (fun u : ℂ => nfChange h u ^ 2 * conj (nfChange h u) - u ^ 2 * conj u) =O[𝓝 0]
       fun u => N u ^ 4 := by
-    refine ((sr_mul3_sub hΦ (sr_conj hΦ) hu hu hΦu hΦu hΦub).congr_left fun u => ?_).congr_right
-      fun u => ?_
+    refine ((isBigO_mul_mul_sub_mul_mul hΦ (isBigO_conj hΦ) hu hu hΦu hΦu hΦub).congr_left
+      fun u => ?_).congr_right fun u => ?_
     · ring
     · ring
-  have t5 : (fun u : ℂ => conj (srChange h u) ^ 3 - conj u ^ 3) =O[𝓝 0] fun u => N u ^ 4 := by
-    refine ((sr_mul3_sub (sr_conj hΦ) (sr_conj hΦ) (sr_conj hu) (sr_conj hu) hΦub hΦub
-      hΦub).congr_left fun u => ?_).congr_right fun u => ?_
+  have t5 : (fun u : ℂ => conj (nfChange h u) ^ 3 - conj u ^ 3) =O[𝓝 0] fun u => N u ^ 4 := by
+    refine ((isBigO_mul_mul_sub_mul_mul (isBigO_conj hΦ) (isBigO_conj hΦ) (isBigO_conj hu)
+      (isBigO_conj hu) hΦub hΦub hΦub).congr_left fun u => ?_).congr_right fun u => ?_
     · ring
     · ring
   refine (((((t1.neg_left.sub t2).sub t3).sub (t4.const_mul_left c)).sub
@@ -583,40 +538,6 @@ of order at least four. -/
   rw [srnf_identity E20 E11 E02 E30 E12 E03 Ec u]
 
 variable {Z : Type*} {l : Filter Z}
-
-/-- The change of a function `u = O(g)`, `g = O(1)`: `Φ(u) − u = O(g²)`. -/
-@[tmio T, powerlib_foundation] private theorem srChange_sub_self (h : ℕ → ℕ → ℂ)
-    {u : Z → ℂ} {g : Z → ℝ} (hu : u =O[l] g) (hg : g =O[l] fun _ => (1 : ℝ)) :
-    (fun z => srChange h (u z) - u z) =O[l] fun z => g z ^ 2 := by
-  have h3 : (fun z => g z ^ 3) =O[l] fun z => g z ^ 2 := sr_pow_le hg (by norm_num)
-  have e := (((((sr_mono hu 2 0 (h 2 0)).add (sr_mono hu 1 1 (h 1 1))).add
-    (sr_mono hu 0 2 (h 0 2))).add ((sr_mono hu 3 0 (h 3 0)).trans h3)).add
-    ((sr_mono hu 1 2 (h 1 2)).trans h3)).add ((sr_mono hu 0 3 (h 0 3)).trans h3)
-  refine e.neg_left.congr_left fun z => ?_
-  simp only [srChange, srQuad, srCubic]; ring
-
-/-- The change is Lipschitz near `0`: `Φ(a) − Φ(b) = O(g')` when `a, b = O(g)`, `g = O(1)` and
-`a − b = O(g')`. -/
-@[tmio T, powerlib_foundation] private theorem srChange_sub (h : ℕ → ℕ → ℂ)
-    {a b : Z → ℂ} {g g' : Z → ℝ} (ha : a =O[l] g) (hb : b =O[l] g)
-    (hg : g =O[l] fun _ => (1 : ℝ)) (hab : (fun z => a z - b z) =O[l] g') :
-    (fun z => srChange h (a z) - srChange h (b z)) =O[l] g' := by
-  have hab' : (fun z => conj (a z) - conj (b z)) =O[l] g' :=
-    (sr_conj hab).congr_left fun z => by rw [map_sub]
-  have hg1 : (fun z => g' z * g z) =O[l] g' :=
-    ((isBigO_refl g' l).mul hg).congr_right fun z => by ring
-  have hg2 : (fun z => g' z * g z * g z) =O[l] g' :=
-    (((isBigO_refl g' l).mul hg).mul hg).congr_right fun z => by ring
-  have ha' := sr_conj ha
-  have hb' := sr_conj hb
-  have q1 := ((sr_mul2_sub ha hb hab hab).trans hg1).const_mul_left (h 2 0)
-  have q2 := ((sr_mul2_sub ha' hb hab hab').trans hg1).const_mul_left (h 1 1)
-  have q3 := ((sr_mul2_sub ha' hb' hab' hab').trans hg1).const_mul_left (h 0 2)
-  have c1 := ((sr_mul3_sub ha ha hb hb hab hab hab).trans hg2).const_mul_left (h 3 0)
-  have c2 := ((sr_mul3_sub ha' ha' hb hb' hab hab' hab').trans hg2).const_mul_left (h 1 2)
-  have c3 := ((sr_mul3_sub ha' ha' hb' hb' hab' hab' hab').trans hg2).const_mul_left (h 0 3)
-  refine (((((((hab.sub q1).sub q2).sub q3).sub c1).sub c2).sub c3).congr_left fun z => ?_)
-  simp only [srChange, srQuad, srCubic]; ring
 
 /-- **The principal part of the quartic Lyapunov function.** With `ρ = w w̄`,
 `X = (μc̄ + μ̄c) ρ² + μ d̄ w⁴ + μ̄ d w̄⁴` and `γ = conj(μ̄d)/(μ̄c)`:
@@ -800,7 +721,8 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
   -- the normal form and its powers
   set e : ℝ² → ℂ := fun x => c * U x ^ 2 * conj (U x) + d * conj (U x) ^ 3 with he
   have heO : e =O[𝓝 0] fun x => N x ^ 3 :=
-    (sr_mono hUO 2 1 c).add (sr_mono hUO 0 3 d) |>.congr_left fun x => by simp only [he]; ring
+    (isBigO_monomial_conj hUO 2 1 c).add (isBigO_monomial_conj hUO 0 3 d) |>.congr_left fun x => by
+      simp only [he]; ring
   set sf : ℝ² → ℂ := fun x => μ * U x + e x with hsf
   have hsO : sf =O[𝓝 0] N := (hUO.const_mul_left μ).add (heO.trans (hp1 3 (by norm_num)))
   have hD' : (fun x => U (F x) - sf x) =O[𝓝 0] fun x => N x ^ 4 :=
@@ -808,23 +730,23 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
   have hUF : (fun x => U (F x)) =O[𝓝 0] N :=
     ((hD'.trans (hp1 4 (by norm_num))).add hsO).congr_left fun x => sub_add_cancel _ _
   have hD'b : (fun x => conj (U (F x)) - conj (sf x)) =O[𝓝 0] fun x => N x ^ 4 :=
-    (sr_conj hD').congr_left fun x => by rw [map_sub]
+    (isBigO_conj hD').congr_left fun x => by rw [map_sub]
   set ρ : ℝ² → ℂ := fun x => U x * conj (U x) with hρ
   set ρ' : ℝ² → ℂ := fun x => U (F x) * conj (U (F x)) with hρ'
   set X : ℝ² → ℂ := fun x => (μ * conj c + conj μ * c) * ρ x ^ 2 + μ * conj d * U x ^ 4 +
     conj μ * d * conj (U x) ^ 4 with hX
   have hρO : ρ =O[𝓝 0] fun x => N x ^ 2 :=
-    (sr_mono hUO 1 1 1).congr_left fun x => by simp only [hρ]; ring
+    (isBigO_monomial_conj hUO 1 1 1).congr_left fun x => by simp only [hρ]; ring
   have hXO : X =O[𝓝 0] fun x => N x ^ 4 := by
     have a1 := (hρO.pow 2).const_mul_left (μ * conj c + conj μ * c)
-    refine ((a1.congr_right fun x => by ring).add (sr_mono hUO 4 0 (μ * conj d))).add
-      (sr_mono hUO 0 4 (conj μ * d)) |>.congr_left fun x => ?_
+    refine ((a1.congr_right fun x => by ring).add (isBigO_monomial_conj hUO 4 0 (μ * conj d))).add
+      (isBigO_monomial_conj hUO 0 4 (conj μ * d)) |>.congr_left fun x => ?_
     simp only [hX]; ring
   -- `|w'|² = |w|² + X + O(‖x‖⁵)`
   have E2 : (fun x => ρ' x - sf x * conj (sf x)) =O[𝓝 0] fun x => N x ^ 5 :=
-    (sr_mul2_sub (sr_conj hUF) hsO hD' hD'b).congr_right fun x => by ring
+    (isBigO_mul_sub_mul (isBigO_conj hUF) hsO hD' hD'b).congr_right fun x => by ring
   have E3 : (fun x => sf x * conj (sf x) - (ρ x + X x)) =O[𝓝 0] fun x => N x ^ 6 := by
-    have := (heO.mul (sr_conj heO)).congr_right (fun x => by ring :
+    have := (heO.mul (isBigO_conj heO)).congr_right (fun x => by ring :
       ∀ x, N x ^ 3 * N x ^ 3 = N x ^ 6)
     refine this.congr_left fun x => ?_
     simp only [hsf, he, hρ, hX, map_add, map_mul, map_pow, Complex.conj_conj]
@@ -837,7 +759,7 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
   have hρXO : (fun x => ρ x + X x) =O[𝓝 0] fun x => N x ^ 2 :=
     hρO.add (hXO.trans (hpow 2 4 (by norm_num)))
   have E4 : (fun x => ρ' x ^ 2 - (ρ x ^ 2 + 2 * ρ x * X x)) =O[𝓝 0] fun x => N x ^ 7 := by
-    have a1 := (sr_mul2_sub hρ'O hρXO Eρ Eρ).congr_right (fun x => by ring :
+    have a1 := (isBigO_mul_sub_mul hρ'O hρXO Eρ Eρ).congr_right (fun x => by ring :
       ∀ x, N x ^ 5 * N x ^ 2 = N x ^ 7)
     have a2 := ((hXO.mul hXO).trans ((hpow 7 8 (by norm_num)).congr_left fun x => by ring))
     refine (a1.add a2).congr_left fun x => ?_
@@ -847,14 +769,14 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
       (c * ρ x * U x ^ 4 + d * ρ x ^ 3))) =O[𝓝 0] fun x => N x ^ 7 := by
     intro h4
     have hsq : (fun x => U (F x) * U (F x) - sf x * sf x) =O[𝓝 0] fun x => N x ^ 4 * N x :=
-      sr_mul2_sub hUF hsO hD' hD'
+      isBigO_mul_sub_mul hUF hsO hD' hD'
     have hUF2 : (fun x => U (F x) * U (F x)) =O[𝓝 0] fun x => N x ^ 2 :=
       (hUF.mul hUF).congr_right fun x => by ring
     have hs2 : (fun x => sf x * sf x) =O[𝓝 0] fun x => N x ^ 2 :=
       (hsO.mul hsO).congr_right fun x => by ring
     have hsq' : (fun x => U (F x) * U (F x) - sf x * sf x) =O[𝓝 0] fun x => N x ^ 5 :=
       hsq.congr_right fun x => by ring
-    have a1 := (sr_mul2_sub hUF2 hs2 hsq' hsq').congr_right (fun x => by ring :
+    have a1 := (isBigO_mul_sub_mul hUF2 hs2 hsq' hsq').congr_right (fun x => by ring :
       ∀ x, N x ^ 5 * N x ^ 2 = N x ^ 7)
     have hμwO : (fun x => μ * U x) =O[𝓝 0] N := hUO.const_mul_left μ
     have b1 := (((hμwO.pow 2).mul (heO.pow 2)).const_mul_left 6).trans
@@ -1443,17 +1365,17 @@ set_option maxHeartbeats 2000000 in
       fun x => sub_add_cancel _ _
   have hFx : (fun x : ℝ² => cplx (F x)) =O[𝓝 0] N :=
     ((hab.trans (hp1 4 (by norm_num))).add hJ).congr_left fun x => sub_add_cancel _ _
-  set U : ℝ² → ℂ := fun x => srChange h (cplx x) with hU
+  set U : ℝ² → ℂ := fun x => nfChange h (cplx x) with hU
   have hD : (fun x => U (F x) - (μ * U x + c * U x ^ 2 * conj (U x) + d * conj (U x) ^ 3))
       =O[𝓝 0] fun x => N x ^ 4 := by
-    have h1 := srChange_sub h hFx hJ hN1 hab
-    have h2 : (fun x => srChange h (nsJet μ g (cplx x)) - (μ * srChange h (cplx x) +
-        c * srChange h (cplx x) ^ 2 * conj (srChange h (cplx x)) +
-        d * conj (srChange h (cplx x)) ^ 3)) =O[𝓝 0] fun x => N x ^ 4 :=
+    have h1 := isBigO_nfChange_sub h hFx hJ hN1 hab
+    have h2 : (fun x => nfChange h (nsJet μ g (cplx x)) - (μ * nfChange h (cplx x) +
+        c * nfChange h (cplx x) ^ 2 * conj (nfChange h (cplx x)) +
+        d * conj (nfChange h (cplx x)) ^ 3)) =O[𝓝 0] fun x => N x ^ 4 :=
       (key.comp_tendsto hcx0).congr_right fun x => by simp [hN, norm_cplx]
     refine (h1.add h2).congr_left fun x => ?_
     simp only [hU]; ring
-  have hUx : (fun x => U x - cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2 := srChange_sub_self h hcx hN1
+  have hUx : (fun x => U x - cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2 := isBigO_nfChange_sub_self h hcx hN1
   exact cubic_core hμc hd hUx hD hFx
 
 /-- **The strong resonance `1:4` decided by the cubic normal form (Arnold).** Let `F : ℝ² → ℝ²`

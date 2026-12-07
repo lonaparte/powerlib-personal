@@ -156,29 +156,6 @@ model. -/
 section
 variable (m : Model) {ε : ℝ} (D : ℝ)
 
-@[tmio M, powerlib_domain] private theorem sc_X (hε : ε ≠ 0) : (m.atScale ε D).g.X = m.g.X := by
-  exact FastLine.atScale_X m D hε
-
-@[tmio M, powerlib_domain] private theorem sc_absSq (hε : ε ≠ 0) :
-    (m.atScale ε D).g.absSq = m.g.absSq := by
-  exact FastLine.atScale_absSq m D hε
-
-@[tmio M, powerlib_domain] private theorem sc_Q (hε : ε ≠ 0) (hZ : m.g.absSq ≠ 0) :
-    (m.atScale ε D).Q = m.Q := by
-  have hZ' : (m.atScale ε D).g.absSq ≠ 0 := by rwa [sc_absSq m D hε]
-  rw [Model.Q, Model.Q, Network.qssReactive_eq _ hZ', Network.qssReactive_eq _ hZ, sc_X m D hε,
-    sc_absSq m D hε]
-  rfl
-
-@[tmio M, powerlib_domain] private theorem sc_K (hε : ε ≠ 0) : (m.atScale ε D).K = m.K := by
-  exact FastLine.atScale_K m D hε
-
-@[tmio M, powerlib_domain] private theorem sc_qssPower (hε : ε ≠ 0) (hZ : m.g.absSq ≠ 0) :
-    (m.atScale ε D).g.qssPower (m.atScale ε D).δ = m.g.qssPower m.δ := by
-  have hZ' : (m.atScale ε D).g.absSq ≠ 0 := by rwa [sc_absSq m D hε]
-  rw [Network.qssPower_eq _ hZ', Network.qssPower_eq _ hZ, sc_X m D hε, sc_absSq m D hε]
-  rfl
-
 @[tmio M, powerlib_domain] private theorem sc_physical (hp : Meets m .physical) (hε : 0 < ε)
     (hD : 0 < D) : Meets (m.atScale ε D) .physical :=
   ⟨⟨hp.1.E, hp.1.V, hp.1.R, mul_pos hε hp.1.X_pos, one_div_pos.mpr hε⟩, hp.2.1, hD⟩
@@ -198,12 +175,12 @@ variable (m : Model) {ε : ℝ} (D : ℝ)
   have hZ := hp.1.absSq_pos
   have hM := hp.2.1
   have hL : (m.atScale ε D).g.L ≠ 0 := mul_ne_zero hε.ne' hX.ne'
-  have hZ' : 0 < (m.atScale ε D).g.absSq := by rwa [sc_absSq m D hε.ne']
-  have hQ := sc_Q m D hε.ne' hZ.ne'
+  have hZ' : 0 < (m.atScale ε D).g.absSq := by rwa [FastLine.atScale_absSq m D hε.ne']
+  have hQ := FastLine.atScale_Q m D hε.ne' hZ
   have hσ : (m.atScale ε D).g.σ = m.g.R / m.g.X / ε := by
     simp only [Network.σ, Model.atScale]; ring
   have hρ : (m.atScale ε D).g.ρ = (1 + (m.g.R / m.g.X) ^ 2) / ε ^ 2 := by
-    rw [Network.ρ, hσ, sc_X m D hε.ne']
+    rw [Network.ρ, hσ, FastLine.atScale_X m D hε.ne']
     simp only [Model.atScale]
     field_simp
     ring
@@ -211,7 +188,8 @@ variable (m : Model) {ε : ℝ} (D : ℝ)
   · rw [coeff3, hσ]; simp only [Model.atScale]; ring
   · rw [coeff2, hσ, hρ, hQ]; simp only [Model.atScale]; ring
   · rw [coeff1, hσ, hρ, hQ]; simp only [Model.atScale]; ring
-  · rw [Model.coeff0_eq _ hL hZ', hρ, sc_K m D hε.ne']; simp only [Model.atScale]; ring
+  · rw [Model.coeff0_eq _ hL hZ', hρ, FastLine.atScale_K m D hε.ne']
+    simp only [Model.atScale]; ring
 
 end
 /-- **The Hopf dampings of a fast line**: for a physical model with `R, K > 0` there are
@@ -348,7 +326,7 @@ model. -/
       (1 / ε) ^ 3 * (ε ^ 2 * ((m.g.Pref - m.g.R / m.g.X * m.Q) / m.g.M)) := by
   have hX := hp.1.X_pos
   have hM := hp.2.1
-  rw [Model.angleShift, sc_Q m D hε.ne' hp.1.absSq_pos.ne']
+  rw [Model.angleShift, FastLine.atScale_Q m D hε.ne' hp.1.absSq_pos]
   simp only [Model.atScale]
   field_simp
 
@@ -434,7 +412,7 @@ model. -/
     alg_a2 hε.ne' hX.ne'
   have a3 : 1 / ε * 1 = (m.atScale ε D).g.ω0 := by rw [mul_one]; rfl
   have a4 : (1 / ε) ^ 2 * (ε ^ 2 * (m.Q / m.g.M)) = (m.atScale ε D).Q / (m.atScale ε D).g.M := by
-    rw [sc_Q m D hε.ne' hp.1.absSq_pos.ne']; exact alg_a4 hε.ne'
+    rw [FastLine.atScale_Q m D hε.ne' hp.1.absSq_pos]; exact alg_a4 hε.ne'
   rw [a1, a2, a3, a4, ← sc_angleShift m D hp hε] at key
   exact key
 
@@ -517,7 +495,7 @@ Static evidence on the model. -/
     (hp : Meets m .physical) (hb : Meets m .balanced) (hε : 0 < ε) :
     Meets (m.atScale ε D) .balanced := by
   change (m.atScale ε D).g.qssPower (m.atScale ε D).δ = m.g.Pref
-  rw [sc_qssPower m D hε.ne' hp.1.absSq_pos.ne']; exact hb
+  rw [FastLine.atScale_qssPower m D hε.ne' hp.1.absSq_pos]; exact hb
 
 @[tmio M, powerlib_domain] private theorem sc_coeff0_pos (m : Model) {ε : ℝ} (D : ℝ)
     (hp : Meets m .physical) (hK : 0 < m.K) (hε : 0 < ε) :
@@ -928,7 +906,7 @@ Static evidence on the model. -/
     rw [hr]; exact (alg_a2 hε.ne' hX.ne').symm
   have a3 : (m.atScale ε D).g.ω0 = 1 / ε * 1 := by rw [mul_one]; rfl
   have a4 : (m.atScale ε D).Q / (m.atScale ε D).g.M = (1 / ε) ^ 2 * (ε ^ 2 * q) := by
-    rw [sc_Q m D hε.ne' hZ.ne', hq]; exact (alg_a4 hε.ne').symm
+    rw [FastLine.atScale_Q m D hε.ne' hZ, hq]; exact (alg_a4 hε.ne').symm
   have a5 : (m.atScale ε D).angleShift = (1 / ε) ^ 3 * (ε ^ 2 * τ) := by
     rw [sc_angleShift m D hp hε, hτ]
   have a6 : (m.atScale ε D).g.coeff0 (m.atScale ε D).Q = (1 + r ^ 2) / ε ^ 2 * k := by

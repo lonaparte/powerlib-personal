@@ -2,6 +2,7 @@ import theorem.ParametricResonance.ForcedOrbitAnalytic
 import theorem.ParametricResonance.ForcedOrbitAllOrders
 import theorem.ParametricResonance.SmoothForcedOrbitThird
 import theorem.ParametricResonance.ForcedOrbitCriticalMultipliers
+import theorem.Dynamics.Thresholds
 
 /-! # The forced orbit of an analytic field at every order, level L0
 
@@ -26,7 +27,7 @@ theory, and treats the flat case.
   `κₖ < 0` all Floquet multipliers inside the unit circle and the nonlinear orbit locally
   exponentially stable, `κₖ > 0` Floquet instability and the orbit unstable from every initial
   time; if all `κₖ` vanish, `−1` is an exact multiplier of the orbit for every small `ε > 0`.
-* Uniqueness (`exists_interval_of_eventually_gt`, `coeff_eq_of_tsum_eq`,
+* Uniqueness (`Dynamics.exists_forall_le_of_eventually_nhdsGT_zero`, `coeff_eq_of_tsum_eq`,
   `jacobian_series_unique`): geometrically bounded power series agreeing on `(0, ε₁]` have equal
   coefficients, so `R`, and with it every `κₖ`, is determined by the field.
 * The first coefficients (`eq_zero_of_norm_le_mul`, `jacobian_coeff_low`, `analytic_kappa_low`):
@@ -65,14 +66,13 @@ decided (fourth order)"); `ForcedOrbitAnalytic.analytic_orbit`,
 perturbation of a simple eigenvalue (Kato, *Perturbation Theory for Linear Operators*, Ch. II).
 
 Results.
-* `physical_series_flat` — the flat case in physical coordinates (with the private
-  `physSeries_regular'`).
-* `exists_interval_of_eventually`, `analytic_orbit_ball` — the orbit in a ball of radius `cε`.
+* `physical_series_flat` — the flat case in physical coordinates (with
+  `SeriesAllOrders.physSeries_regular`).
+* `analytic_orbit_ball` — the orbit in a ball of radius `cε`.
 * `analytic_orbit_all_orders_floquet` — level L1 at every order, and the flat case.
 * `smooth_orbit_all_orders` — level L0 at every order.
 * `eq_zero_of_norm_le_mul`, `jacobian_coeff_low` — `R₀ = A₂`, `R₁ = A₃`.
-* `exists_interval_of_eventually_gt`, `coeff_eq_of_tsum_eq`, `jacobian_series_unique` — the
-  coefficients `Rₙ` are unique.
+* `coeff_eq_of_tsum_eq`, `jacobian_series_unique` — the coefficients `Rₙ` are unique.
 * `analytic_kappa_low` — `κ₁ = −Δ/(2σ)`, and `κ₂ = −Δ₃/(2σT)` on `Δ = 0`.
 
 Corrections.
@@ -95,52 +95,13 @@ open BlockAveraging (expS physJ physLeft physRight shiftRe shiftIm)
 open SeriesAllOrders (seriesKappa physSeries)
 open TwoToOne (left right)
 open Transform (complexSymm)
+open Dynamics (exists_forall_le_of_eventually_nhdsGT_zero)
 
 /-! ## The flat case in physical coordinates -/
 
 section Flat
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-
-open RemainderSecond (frameConj) in
-/-- The physical frame coefficients are continuous with a geometric bound (a copy of the private
-step of `SeriesAllOrders.physical_series_all_orders`). -/
-@[tmio T, powerlib_foundation] private theorem physSeries_regular' {ω : ℝ} (hω : 0 < ω)
-    (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)
-    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) {R : ℕ → ℝ → Matrix X X ℝ}
-    (hR : ∀ n, Continuous (R n)) {C r : ℝ} (hr : 0 ≤ r)
-    (hRb : ∀ n t, ‖R n t‖ ≤ C * r ^ n) :
-    (∀ n, Continuous (physSeries P Q As ω A0' A1 R n)) ∧ ∃ C', 0 ≤ C' ∧
-      ∀ n t, ‖physSeries P Q As ω A0' A1 R n t‖ ≤ C' * max r 1 ^ n := by
-  set T := 2 * Real.pi / ω with hTdef
-  have hT : 0 < T := by positivity
-  obtain ⟨MF, hMF0, hMF⟩ := BlockAveraging.exists_bound_Fzc 0 0 ω hT.le As
-    (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)
-  obtain ⟨CP, hCP0, hCP⟩ := BlockAveraging.exists_bound_psi ω As T
-  have hQRP : ∀ n, Continuous (fun t => Q * R n t * P) := fun n =>
-    (continuous_const.matrix_mul (hR n)).matrix_mul continuous_const
-  refine ⟨fun n => ?_, max MF (CP * (‖Q‖ * C * ‖P‖) * CP), by positivity, fun n t => ?_⟩
-  · rcases n with _ | n
-    · exact BlockAveraging.continuous_Fzc 0 0 ω T As _ _
-    · exact RemainderSecond.continuous_frameConj ω T As (hQRP n)
-  · have hr1 : 1 ≤ max r 1 := le_max_right _ _
-    rcases n with _ | n
-    · rw [pow_zero, mul_one]
-      exact (hMF t).trans (le_max_left _ _)
-    · have hb : ∀ s ∈ Set.Icc 0 T, ‖Q * R n s * P‖ ≤ ‖Q‖ * C * ‖P‖ * r ^ n := fun s _ =>
-        calc ‖Q * R n s * P‖ ≤ ‖Q‖ * ‖R n s‖ * ‖P‖ :=
-              (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right
-                (Matrix.linfty_opNorm_mul _ _) (norm_nonneg _))
-          _ ≤ ‖Q‖ * (C * r ^ n) * ‖P‖ := by gcongr; exact hRb n s
-          _ = ‖Q‖ * C * ‖P‖ * r ^ n := by ring
-      have h := RemainderSecond.norm_frameConj_le ω As hT.le hCP0 hCP hb t
-      have hrn : r ^ n ≤ max r 1 ^ (n + 1) :=
-        (pow_le_pow_left₀ hr (le_max_left r 1) n).trans
-          (pow_le_pow_right₀ hr1 (Nat.le_succ n))
-      calc ‖physSeries P Q As ω A0' A1 R (n + 1) t‖ ≤ CP * (‖Q‖ * C * ‖P‖ * r ^ n) * CP := h
-        _ = CP * (‖Q‖ * C * ‖P‖) * CP * r ^ n := by ring
-        _ ≤ max MF (CP * (‖Q‖ * C * ‖P‖) * CP) * max r 1 ^ (n + 1) :=
-            mul_le_mul (le_max_right _ _) hrn (by positivity) (by positivity)
 
 set_option maxHeartbeats 4000000 in
 /-- **A flat critical exponent in physical coordinates.** Under the hypotheses of
@@ -169,7 +130,7 @@ multiplier `−1` with a real eigenvector and no multiplier of modulus `> 1`
         ‖μ‖ ≤ 1 := by
   set T := 2 * Real.pi / ω with hTdef
   have hT : 0 < T := by positivity
-  obtain ⟨hFc, C', hC', hFb⟩ := physSeries_regular' hω P Q As A0' A1 hR hr hRb
+  obtain ⟨hFc, C', hC', hFb⟩ := SeriesAllOrders.physSeries_regular hω P Q As A0' A1 hR hr hRb
   set ε₁ := 1 / (2 * (r + 1)) with hε₁
   have hε₁0 : 0 < ε₁ := by positivity
   have hεr : ∀ ε, 0 < ε → ε ≤ ε₁ → |ε| * r < 1 := fun ε h0 h1 => by
@@ -225,15 +186,6 @@ end Flat
 section Orbit
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-
-omit [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] in
-/-- A property holding near `0` holds on an interval `(0, ε₁]`. -/
-@[tmio T, powerlib_foundation] theorem exists_interval_of_eventually {p : ℝ → Prop}
-    (h : ∀ᶠ ε in 𝓝 (0 : ℝ), p ε) : ∃ ε₁, 0 < ε₁ ∧ ∀ ε, 0 < ε → ε ≤ ε₁ → p ε := by
-  obtain ⟨δ, hδ, hδ'⟩ := Metric.eventually_nhds_iff.1 h
-  refine ⟨δ / 2, by positivity, fun ε h0 h1 => hδ' ?_⟩
-  rw [Real.dist_eq, sub_zero, abs_of_pos h0]
-  linarith
 
 /-- The analytic forced orbit lies in a ball of radius `cε`. -/
 @[tmio T, powerlib_foundation] theorem analytic_orbit_ball {F : (X → ℝ) × ℝ → X → ℝ}
@@ -329,7 +281,7 @@ every `κₖ` vanishes, `−1` is an exact multiplier (real eigenvector) and non
   obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ⟩ :=
     ForcedOrbitAnalytic.jacobian_series hF hF0 Vh hω A0' hL hR hz
   obtain ⟨c, hc, hex⟩ := analytic_orbit_ball hF hF0 Vh hω A0' hL hR
-  obtain ⟨ε₁, hε₁, hJ⟩ := exists_interval_of_eventually (hRJ c)
+  obtain ⟨ε₁, hε₁, hJ⟩ := exists_forall_le_of_eventually_nhdsGT_zero (nhdsWithin_le_nhds (hRJ c))
   have hJ' : ∀ ε, 0 < ε → ε ≤ ε₁ → ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
       (∀ t, ‖y t‖ ≤ c * ε) → (∀ t, HasDerivAt y (F (q0.1 + y t,
         q0.2 + ε * (Vh * Real.cos (ω * t))) + ε • (A0' *ᵥ y t)) t) →
@@ -640,7 +592,7 @@ expansion `ForcedOrbitThird.orbit_variational_third` along the same orbits). -/
     h₃yp h₃d hKJ0 hKD hDx hJc' hJL hA₁ hA₂ (continuous_smB3 F q0 Vh ω z hy₂c) hJ₃
   simp only [smN_rhs] at h
   obtain ⟨c, ε1, CR, hc, hε1, R₄, -, hR₄b, hmain⟩ := h
-  obtain ⟨ε₂, hε₂, hJ⟩ := exists_interval_of_eventually (hRJ c)
+  obtain ⟨ε₂, hε₂, hJ⟩ := exists_forall_le_of_eventually_nhdsGT_zero (nhdsWithin_le_nhds (hRJ c))
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hRb 0 0)
   set ε₃ := min (min ε1 ε₂) (min 1 (1 / (2 * (r + 1)))) with hε₃
   have hε₃0 : 0 < ε₃ := lt_min (lt_min hε1 hε₂) (lt_min one_pos (by positivity))
@@ -741,13 +693,6 @@ expansion `ForcedOrbitThird.orbit_variational_third` along the same orbits). -/
     rw [hk', norm_smul, Real.norm_of_nonneg h0.le, mul_comm]
     exact mul_le_mul_of_nonneg_right ((norm_sub_le _ _).trans (add_le_add hS hR4)) h0.le
   exact ⟨funext h0eq, funext h1eq⟩
-
-omit [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] in
-/-- A property holding on a right neighbourhood of `0` holds on an interval `(0, ε₁]`. -/
-@[tmio T, powerlib_foundation] theorem exists_interval_of_eventually_gt {p : ℝ → Prop}
-    (h : ∀ᶠ ε in 𝓝[>] (0 : ℝ), p ε) : ∃ ε₁, 0 < ε₁ ∧ ∀ ε, 0 < ε → ε ≤ ε₁ → p ε := by
-  obtain ⟨ε₁, hε₁, h1⟩ := exists_interval_of_eventually (eventually_nhdsWithin_iff.1 h)
-  exact ⟨ε₁, hε₁, fun ε h0 h2 => h1 ε h0 h2 h0⟩
 
 omit [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] in
 /-- **Coefficients of power series in `ε` are unique**: two geometrically bounded series
@@ -854,9 +799,10 @@ the variational matrix along the small forced orbits of an analytic field is
       ∀ t, smJ F q0 Vh ω A0' ε t (y t) = physJ (matX F q0) A0' A1
         (fun ε t => ∑' n, ε ^ n • R' n t) ω ε t) : R = R' := by
   obtain ⟨c, -, hex⟩ := analytic_orbit_ball hF hF0 Vh hω A0' hL hR
-  obtain ⟨ε₀, hε₀, hex'⟩ := exists_interval_of_eventually_gt hex
-  obtain ⟨ε₁, hε₁, hJ⟩ := exists_interval_of_eventually (hRJ c)
-  obtain ⟨ε₂, hε₂, hJ'⟩ := exists_interval_of_eventually (hRJ' c)
+  obtain ⟨ε₀, hε₀, hex'⟩ := exists_forall_le_of_eventually_nhdsGT_zero hex
+  obtain ⟨ε₁, hε₁, hJ⟩ := exists_forall_le_of_eventually_nhdsGT_zero (nhdsWithin_le_nhds (hRJ c))
+  obtain ⟨ε₂, hε₂, hJ'⟩ :=
+    exists_forall_le_of_eventually_nhdsGT_zero (nhdsWithin_le_nhds (hRJ' c))
   set ε₃ := min ε₀ (min ε₁ ε₂) with hε₃
   have hε₃0 : 0 < ε₃ := lt_min hε₀ (lt_min hε₁ hε₂)
   have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hRb 0 0)

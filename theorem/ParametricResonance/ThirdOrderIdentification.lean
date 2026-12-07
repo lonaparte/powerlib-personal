@@ -104,24 +104,6 @@ def subG₂ (D : HData Y) : Matrix (Fin 2) (Fin 2) ℝ := realify2 D.a2 D.b2
 /-- The third-order exponent coefficient `G₃ = realify2 (a₃, b₃)`. -/
 def subG₃ (D : HData Y) : Matrix (Fin 2) (Fin 2) ℝ := realify2 D.a3 D.b3
 
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem toRows₁_sub' {n : Type*}
-    (X Z : Matrix (Fin 2 ⊕ Y) n ℝ) : (X - Z).toRows₁ = X.toRows₁ - Z.toRows₁ := rfl
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem toRows₂_sub' {n : Type*}
-    (X Z : Matrix (Fin 2 ⊕ Y) n ℝ) : (X - Z).toRows₂ = X.toRows₂ - Z.toRows₂ := rfl
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem norm_toRows₁_le' (X : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ) :
-    ‖X.toRows₁‖ ≤ ‖X‖ :=
-  BlockAveraging.norm_submatrix_le X Sum.inl (Function.Embedding.refl _)
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem norm_toRows₂_le' (X : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ) :
-    ‖X.toRows₂‖ ≤ ‖X‖ :=
-  BlockAveraging.norm_submatrix_le X Sum.inr (Function.Embedding.refl _)
-
 set_option maxHeartbeats 4000000 in
 /-- **A core in the basis of its approximate critical subbundle.** For
 `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`) with the
@@ -191,12 +173,12 @@ are `C`, `Q₂`, `S₁` such that for all small `ε > 0` the monodromy `Φ` is s
   have hX0' := hX0 ε hε.le hε1
   have hXc1 : ‖Xc - 1‖ ≤ cX * ε := by
     have : Xc - 1 = (X₀ - Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0).toRows₁ := by
-      rw [toRows₁_sub', Matrix.toRows₁_fromRows]
-    rw [this]; exact (norm_toRows₁_le' _).trans hX0'
+      rw [BlockThirdOrderClosedForm.toRows₁_sub, Matrix.toRows₁_fromRows]
+    rw [this]; exact (BlockThirdOrderClosedForm.norm_toRows₁_le _).trans hX0'
   have hXy1 : ‖Xy‖ ≤ cX * ε := by
     have : Xy = (X₀ - Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0).toRows₂ := by
-      rw [toRows₂_sub', Matrix.toRows₂_fromRows, sub_zero]
-    rw [this]; exact (norm_toRows₂_le' _).trans hX0'
+      rw [BlockThirdOrderClosedForm.toRows₂_sub, Matrix.toRows₂_fromRows, sub_zero]
+    rw [this]; exact (BlockThirdOrderClosedForm.norm_toRows₂_le _).trans hX0'
   obtain ⟨hU, hinv2, hinv1⟩ := BlockThirdOrderClosedForm.inv_near_one (hXc1.trans hεX)
   have hinv1' : ‖Xc⁻¹ - 1‖ ≤ 2 * (cX * ε) :=
     hinv1.trans (mul_le_mul_of_nonneg_left hXc1 zero_le_two)

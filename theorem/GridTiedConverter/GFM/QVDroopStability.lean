@@ -328,11 +328,6 @@ def hopfPoly (E : ℝ) : ℝ :=
   Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.q.field) (pt := Model.point)
     family_isAutonomous
 
-@[tmio M, powerlib_domain] private theorem fderiv_at_point (m : Model) :
-    fderiv ℝ m.q.field m.point = Matrix.toEuclideanCLM (n := Fin 3) (𝕜 := ℝ) m.jacobian := by
-  rw [m.q.fderiv_field]
-  simp [Model.point, Model.jacobian]
-
 /-- **The local exponential translation is exact.** A Q–V droop model is locally exponentially
 stable at its selected point exactly when the point is an equilibrium with a Hurwitz Jacobian
 (`Model.Stable`; converse linearization, `Spectral.local_exact_of_jacobian`). -/
@@ -343,7 +338,7 @@ stable at its selected point exactly when the point is an equilibrium with a Hur
     (fun m => m.q.contDiff_field.comp (contDiff_id.add contDiff_const)) (fun m => ?_)
     fun m => ?_
   · change fderiv ℝ (fun z => m.q.field (z + m.point)) 0 = _
-    rw [fderiv_comp_add_right, zero_add, fderiv_at_point]
+    rw [fderiv_comp_add_right, zero_add, Model.fderiv_field_point]
   · simp [Model.Stable, Model.field]
 
 /-- **The exact stability boundary.** For `M, ω_q > 0` a Q–V droop model is locally
@@ -358,7 +353,7 @@ quantities at its angle and EMF are positive: `A = D + M ω_q K > 0`, `C = K P_�
   unfold powerlib.TMIO.Statement
   rw [mem_den_flow, Set.mem_ofPred_eq, ← m.q.isHurwitz_jacobian_iff hM hω]
   exact Dynamics.locallyExponentiallyStable_iff_isHurwitz_jacobian _ m.q.contDiff_field
-    (fderiv_at_point m)
+    m.fderiv_field_point
 
 /-- **A strict violation is unstable.** For `M, ω_q > 0` an equilibrium with `A < 0`, `C < 0` or
 `G < 0` is unstable (a characteristic root in the open right half plane). -/
@@ -373,7 +368,7 @@ quantities at its angle and EMF are positive: `A = D + M ω_q K > 0`, `C = K P_�
     (ω := m.q.ωq) (a := m.q.Pδ m.δ (m.q.emf m.Qf)) (b := m.q.nq * m.q.PE m.δ (m.q.emf m.Qf))
     (c := m.q.Qδ m.δ (m.q.emf m.Qf)) (k := m.q.gain m.δ (m.q.emf m.Qf)) hM hω h
   exact Dynamics.unstable_of_characteristic_root_re_pos m.jacobian m.q.contDiff_field heq
-    (fderiv_at_point m) hs hre
+    m.fderiv_field_point hs hre
 
 /-- **Lyapunov stability off the fold and the Hopf surface.** For `M, ω_q > 0`, `C ≠ 0` and
 `G ≠ 0` at the selected point, the model is Lyapunov stable iff the point is an equilibrium with

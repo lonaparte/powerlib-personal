@@ -56,7 +56,7 @@ Family and connection conclusions.
   (`SmoothForcedOrbit`), applied to the DVC mode coupled to the PLL through `Γ`.
 * With `Γ = 0` the GFL angle response reduces to the negative PLL sensitivity
   (`PLLBlock.transfer_pllBlock`), as the GFM droop response `1 − z_δ` is the loop sensitivity
-  (`GFM.DroopPump.one_sub_forced_zero`).
+  (`GFM.DroopCore.one_sub_forced_zero` in `DroopPump`).
 -/
 
 noncomputable section

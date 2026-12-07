@@ -129,7 +129,7 @@ the model. -/
 
 /-- **The sign law of `ℓ₁`.** At a Hopf point with `M, D, ω_q > 0`, `E* ≠ 0`, the first Lyapunov
 coefficient of every critical pair has the sign of `hopfNum` at the data of the point
-(`hopfDen > 0`; `NormalForm.LyapunovCoefficient.sign_firstLyapunov_eq_of_charpoly`). Static
+(`hopfDen > 0`; `Dynamics.CenterManifold.sign_firstLyapunov_eq_of_charpoly`). Static
 evidence on the model. -/
 @[tmio M, powerlib_domain] theorem Model.sign_firstLyapunov_hopf (m : Model) (hM : 0 < m.q.M)
     (hD : 0 < m.q.D) (hω : 0 < m.q.ωq) (hE : m.q.emf m.Qf ≠ 0) (h : m.IsHopf) {q p : Fin 3 → ℂ}

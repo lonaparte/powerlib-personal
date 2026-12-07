@@ -5,6 +5,7 @@ import theorem.Spectral.Family
 import theorem.GridTiedConverter.GFM.QVDroop
 import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.Norm.Transitivity
+import theorem.SpecialFunctions.ComplexCoercion
 
 /-! # The 13-state grid-forming converter: fast block, Schur identity and the saddle branch
 
@@ -32,6 +33,9 @@ equilibria note (t6 §b, Q–V droop: "det J = −(ω_q/M)(1 + n_q Q_E) P̃′, 
 "Determinants of block matrices", Math. Gazette 84 (2000)).
 
 Results.
+* `component`, `axisUnit`: the real and imaginary parts of a phasor and their units;
+  `hasDerivAt_component`: the components of a complex curve differentiable at `0` are
+  differentiable there, with the components of its derivative.
 * `fastRows_add`: the ten fast rows are affine in the fast states, with the complex `5 × 5`
   coefficient matrix `fastMatrix δ` (rows and columns `i, v_c, i_g, ξ, ζ`) that depends on the
   angle only; `hasDerivAt_fast`: the fast–fast partial derivatives of the field are the real
@@ -90,6 +94,15 @@ def component (c : Fin 2) (z : ℂ) : ℝ := ![z.re, z.im] c
 
 /-- The complex unit of the `c`-th real coordinate of a phasor: `1` for `d`, `j` for `q`. -/
 def axisUnit (c : Fin 2) : ℂ := ![1, I] c
+
+/-- A component of a complex curve differentiable at `0` is differentiable at `0`, with the
+component of the derivative (`re` and `im` are continuous `ℝ`-linear). -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_component {f : ℝ → ℂ} {f' : ℂ}
+    (hf : HasDerivAt f f' 0) (c : Fin 2) :
+    HasDerivAt (fun t => component c (f t)) (component c f') 0 := by
+  fin_cases c
+  · exact Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hf
+  · exact Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hf
 
 /-- The splitting of the 13 coordinates into the fast phasor coordinates (phasor `a`, component
 `c`, coordinate `2a + c`) and the slow ones `(δ, Δω, Q_f)` (coordinates `10, 11, 12`). -/
@@ -247,12 +260,6 @@ fast block at its angle. -/
     (component c' (p.fastMatrix (x 10) a b * axisUnit c))).const_add (component c' (p.fastRows x a))
 
 /-! ### Smoothness of the field and of the quasi-steady graph -/
-
-@[tmio T, powerlib_foundation] private theorem contDiff_ofReal {k : WithTop ℕ∞} :
-    ContDiff ℝ k (fun x : ℝ => (x : ℂ)) :=
-  Complex.ofRealCLM.contDiff
-
-attribute [local fun_prop] contDiff_ofReal
 
 @[tmio T, powerlib_foundation] private theorem contDiff_re {f : State 13 → ℂ}
     (hf : ContDiff ℝ 1 f) : ContDiff ℝ 1 fun x => (f x).re :=

@@ -156,9 +156,6 @@ def homoclinicV (τ : ℝ) : ℝ := 3 * √2 * homoclinicPhase τ * (1 - homocli
 /-- The homoclinic orbit `τ ↦ (u₀(τ), v₀(τ))`. -/
 def homoclinic (τ : ℝ) : State 2 := mk (homoclinicU τ) (homoclinicV τ)
 
-@[tmio T, powerlib_foundation] private theorem sqrt_two_sq : √2 ^ 2 = 2 :=
-  Real.sq_sqrt (by norm_num)
-
 @[tmio T, powerlib_foundation] private theorem sqrt_two_ne : √2 ≠ 0 := by positivity
 
 /-- `θ' = (1 − θ²)/√2`, the derivative of `tanh(τ/√2)`. -/
@@ -170,7 +167,7 @@ def homoclinic (τ : ℝ) : State 2 := mk (homoclinicU τ) (homoclinicV τ)
   have h := (he.sub_const 1).div (he.add_const 1) hpos
   refine (h : HasDerivAt homoclinicPhase _ τ).congr_deriv ?_
   unfold homoclinicPhase
-  have h2 := sqrt_two_sq
+  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hs := sqrt_two_ne
   field_simp
   rw [h2]
@@ -212,7 +209,7 @@ def homoclinic (τ : ℝ) : State 2 := mk (homoclinicU τ) (homoclinicV τ)
 @[tmio T, powerlib_foundation] theorem hasDerivAt_homoclinic (c γ τ : ℝ) :
     HasDerivAt homoclinic (rescaledField c γ 0 (homoclinic τ)) τ := by
   have hθ := hasDerivAt_homoclinicPhase τ
-  have h2 := sqrt_two_sq
+  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hs := sqrt_two_ne
   have hU : HasDerivAt homoclinicU (homoclinicV τ) τ := by
     have := ((hθ.pow 2).const_mul 3).sub_const 2
@@ -287,7 +284,7 @@ def energy (w : State 2) : ℝ := w 1 ^ 2 / 2 + w 0 - w 0 ^ 3 / 3
 /-- The homoclinic orbit lies on the level `H = 2/3` of the saddle. -/
 @[tmio T, powerlib_foundation] theorem energy_homoclinic (τ : ℝ) :
     energy (homoclinic τ) = energy (mk 1 0) := by
-  have h2 := sqrt_two_sq
+  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   simp only [energy, homoclinic, mk_apply_zero, mk_apply_one, homoclinicU, homoclinicV]
   linear_combination (9 / 2 * homoclinicPhase τ ^ 2 * (1 - homoclinicPhase τ ^ 2) ^ 2) * h2
 
@@ -337,7 +334,7 @@ def energy (w : State 2) : ℝ := w 1 ^ 2 / 2 + w 0 - w 0 ^ 3 / 3
   have hθ := hasDerivAt_homoclinicPhase τ
   have h := (((hθ.pow 3).div_const 3).sub ((hθ.pow 5).div_const 5)).const_mul (18 * √2)
   refine h.congr_deriv ?_
-  have h2 := sqrt_two_sq
+  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hs := sqrt_two_ne
   simp only [homoclinicV]
   field_simp
@@ -352,7 +349,7 @@ def energy (w : State 2) : ℝ := w 1 ^ 2 / 2 + w 0 - w 0 ^ 3 / 3
   have h := (((((hθ.pow 7).const_mul 3).div_const 7).neg.add (hθ.pow 5)).sub
     (((hθ.pow 3).const_mul 2).div_const 3)).const_mul (18 * √2)
   refine h.congr_deriv ?_
-  have h2 := sqrt_two_sq
+  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hs := sqrt_two_ne
   simp only [homoclinicU, homoclinicV]
   field_simp

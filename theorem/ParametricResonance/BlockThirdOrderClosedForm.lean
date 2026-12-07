@@ -76,17 +76,22 @@ Oscillations*, Ch. 5); `BlockDecoupling.block_boundary_third`,
 `theorem/ParametricResonance/BlockThirdOrder.lean`).
 
 Results.
-* `HData`, `cj`, `c0`, `HData.lin`, `HData.res`, `HData.solve`, `HData.a1` … `HData.b3`,
-  `HData.rhs1` … `HData.rhs3`, `HData.c1` … `HData.c3`, `HData.Λ` — the harmonic recursion.
+* `HData`, `cj`, `c0`, `ci`, `star_ci`, `HData.lin`, `HData.res`, `HData.solve`, `HData.a1` …
+  `HData.b3`, `HData.rhs1` … `HData.rhs3`, `HData.c1` … `HData.c3`, `HData.Λ` — the harmonic
+  recursion.
 * `HData.solve_spec`, `HData.coeff0` … `HData.coeff3`, `HData.c1_eq_zero`, `HData.c2_eq_zero`,
-  `HData.c3_eq_zero` — the harmonic equations and supports.
+  `HData.c3_eq_zero` — the harmonic equations and supports; `HData.solve_one_p`,
+  `HData.solve_neg_one_q`, `HData.solve_zero`, `c0_ne`, `even_ne`.
+* `cj_zero`, `cj_add`, `cj_sub`, `cj_smul`, `cj_sum`, `cj_ofReal_smul`, `cj_ofReal_pow_smul`,
+  `norm_cj_le`, `norm_ofReal_pow_smul_le` — the conjugation `cj`.
 * `hr`, `HData.eh`, `HData.ev`, `HData.modC`, `HData.eh_add`, `HData.star_eh`,
   `HData.hasDerivAt_eh`, `HData.hasDerivAt_ev`, `HData.ev_add`, `HData.ev_sub`, `HData.ev_smul`,
   `HData.ev_mulVec`, `HData.ev_lin`, `HData.ev_cj`, `HData.hasDerivAt_ev_of_coeff` — harmonic
   sums.
 * `HData.ode_orders`, `HData.zeta`, `HData.aE`, `HData.bE`, `HData.zeta'`, `HData.hasDerivAt_zeta`,
   `HData.residual_eq`, `HData.norm_eh`, `HData.norm_ev_le`, `HData.norm_modC_le`,
-  `HData.resConst`, `HData.resConst_nonneg`, `HData.norm_residual_le` — the approximate solution.
+  `HData.resConst`, `HData.resConst_nonneg`, `HData.norm_residual_le`, `HData.continuous_eh`,
+  `HData.continuous_ev`, `HData.continuous_modC` — the approximate solution.
 * `modV`, `modU`, `modU_mul_modV`, `modV_mul_modU`, `modV_cj`, `realify`, `realify2`,
   `realify_add`, `realify_sub`, `realify_mulVec`, `realify_conj`, `norm_realify_le`,
   `det_realify2`, `trace_realify2`, `mixedDet_realify2`, `coreData`, `fullB_modal` — real and
@@ -94,12 +99,14 @@ Results.
 * `norm_sub_transition_le` — variation of constants for an approximate matrix solution.
 * `subX`, `subX'`, `subG`, `realV`, `hasDerivAt_subX`, `subX_residual`, `HData.ev_antiperiodic`,
   `HData.zeta_antiperiodic`, `HData.norm_zeta_le`, `HData.abConst`, `norm_realify2_le`,
-  `norm_modN_le`, `ypoly`, `ypoly'`, `hasDerivAt_ypoly`, `ypoly'_sub`, `norm_ypoly_le`, `mulR`,
+  `norm_modN_le`, `norm_fullB_le`, `ypoly`, `ypoly'`, `hasDerivAt_ypoly`, `ypoly'_sub`,
+  `norm_ypoly_le`, `mulR`,
   `resolvent_of_spectralRadius`, `subX_monodromy` — the subbundle over one period.
 * `inv_near_one`, `taylor_third_reduction`, `taylorN`, `taylorN3`, `ypoly_expansion`, `subG_eq`,
-  `subX_zero`, `basisW`, `basisWinv`, `basis_conj`, `basis_estimates` — the basis of the
-  subbundle.
-* `thirdK`, `secondM`, `core_third_order`, `fullB_sd`, `core_third_order_sd`,
+  `subX_zero`, `realify_modV_single`, `basisW`, `basisWinv`, `basis_conj`, `basis_estimates` —
+  the basis of the subbundle.
+* `thirdK`, `secondM`, `toRows₁_sub`, `toRows₂_sub`, `norm_toRows₁_le`, `norm_toRows₂_le`,
+  `core_third_order`, `fullB_sd`, `core_third_order_sd`,
   `physical_transfer`, `physical_third_order` — the verdict.
 
 Corrections.
@@ -144,6 +151,14 @@ def cj (v : Fin 2 ⊕ Y → ℂ) : Fin 2 ⊕ Y → ℂ := fun i => star (v (Sum.
 
 /-- The leading harmonic coefficient: `e^{jωt/2}` along the critical eigenvector. -/
 def c0 (m : ℤ) : Fin 2 ⊕ Y → ℂ := if m = 1 then Pi.single (Sum.inl 0) 1 else 0
+
+/-- The critical resolvent unit `(jν)⁻¹` of the recursion. -/
+def ci (ν : ℝ) : ℂ := (I * (ν : ℂ))⁻¹
+
+/-- The critical resolvent unit is purely imaginary: `conj (jν)⁻¹ = −(jν)⁻¹`. -/
+@[tmio T, powerlib_foundation] theorem star_ci (ν : ℝ) : star (ci ν) = -ci ν := by
+  simp only [ci, star_inv₀, star_mul', Complex.star_def, Complex.conj_I, Complex.conj_ofReal]
+  rw [neg_mul, inv_neg]
 
 namespace HData
 
@@ -235,7 +250,8 @@ kernel (`v_p = 0` at `m = 1`, `v_q = 0` at `m = −1`) and `jmν − A_s` is inv
 end HData
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_zero : cj (0 : Fin 2 ⊕ Y → ℂ) = 0 := by
+/-- `cj 0 = 0`. -/
+@[tmio T, powerlib_foundation] theorem cj_zero : cj (0 : Fin 2 ⊕ Y → ℂ) = 0 := by
   funext i; simp [cj]
 
 omit [Fintype Y] in
@@ -251,20 +267,29 @@ omit [Fintype Y] in
     (c0 1 : Fin 2 ⊕ Y → ℂ) = Pi.single (Sum.inl 0) 1 := by simp [c0]
 
 omit [Fintype Y] in
-@[tmio T, powerlib_foundation] private theorem c0_ne {m : ℤ} (h : m ≠ 1) :
+/-- The zeroth-order coefficients vanish off `m = 1`. -/
+@[tmio T, powerlib_foundation] theorem c0_ne {m : ℤ} (h : m ≠ 1) :
     (c0 m : Fin 2 ⊕ Y → ℂ) = 0 := by simp [c0, h]
+
+/-- An integer that is not odd differs from every odd integer. -/
+@[tmio T, powerlib_foundation] theorem even_ne {m : ℤ} (hm : ¬Odd m) (k : ℤ) (hk : Odd k) :
+    m ≠ k := by
+  rintro rfl; exact hm hk
 
 namespace HData
 
 variable (D : HData Y)
 
-@[tmio T, powerlib_foundation] private theorem solve_one_p (v : Fin 2 ⊕ Y → ℂ) :
+/-- `solve 1 v` has no `p` component (the kernel direction at `m = 1`). -/
+@[tmio T, powerlib_foundation] theorem solve_one_p (v : Fin 2 ⊕ Y → ℂ) :
     D.solve 1 v (Sum.inl 0) = 0 := by simp [solve]
 
-@[tmio T, powerlib_foundation] private theorem solve_neg_one_q (v : Fin 2 ⊕ Y → ℂ) :
+/-- `solve (−1) v` has no `q` component (the kernel direction at `m = −1`). -/
+@[tmio T, powerlib_foundation] theorem solve_neg_one_q (v : Fin 2 ⊕ Y → ℂ) :
     D.solve (-1) v (Sum.inl 1) = 0 := by simp [solve]
 
-@[tmio T, powerlib_foundation] private theorem solve_zero (m : ℤ) :
+/-- `solve m 0 = 0`. -/
+@[tmio T, powerlib_foundation] theorem solve_zero (m : ℤ) :
     D.solve m (0 : Fin 2 ⊕ Y → ℂ) = 0 := by
   funext i; rcases i with k | y
   · fin_cases k <;> simp [solve]
@@ -360,10 +385,6 @@ variable (D)
 
 /-! ### The harmonic equations at each order -/
 
-@[tmio T, powerlib_foundation] private theorem even_ne {m : ℤ} (hm : ¬Odd m) (k : ℤ)
-    (hk : Odd k) : m ≠ k := by
-  rintro rfl; exact hm hk
-
 variable {D}
 
 @[tmio T, powerlib_foundation] theorem coeff1 (hν : D.ν ≠ 0)
@@ -430,25 +451,41 @@ omit [Fintype Y] [DecidableEq Y] in
   · intro m _; simp
   · intro m _; rfl
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_add (v w : Fin 2 ⊕ Y → ℂ) :
+omit [Fintype Y] [DecidableEq Y] in
+/-- `cj` is additive. -/
+@[tmio T, powerlib_foundation] theorem cj_add (v w : Fin 2 ⊕ Y → ℂ) :
     cj (v + w) = cj v + cj w := by
   funext i; simp [cj]
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_sub (v w : Fin 2 ⊕ Y → ℂ) :
+omit [Fintype Y] [DecidableEq Y] in
+/-- `cj` commutes with subtraction. -/
+@[tmio T, powerlib_foundation] theorem cj_sub (v w : Fin 2 ⊕ Y → ℂ) :
     cj (v - w) = cj v - cj w := by
   funext i; simp [cj]
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_smul (z : ℂ) (v : Fin 2 ⊕ Y → ℂ) :
+omit [Fintype Y] [DecidableEq Y] in
+/-- `cj` is conjugate-linear: `cj (z v) = z̄ cj v`. -/
+@[tmio T, powerlib_foundation] theorem cj_smul (z : ℂ) (v : Fin 2 ⊕ Y → ℂ) :
     cj (z • v) = star z • cj v := by
   funext i; simp [cj, mul_comm]
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_sum {ι : Type*} (s : Finset ι)
+omit [Fintype Y] [DecidableEq Y] in
+/-- `cj` commutes with finite sums. -/
+@[tmio T, powerlib_foundation] theorem cj_sum {ι : Type*} (s : Finset ι)
     (f : ι → Fin 2 ⊕ Y → ℂ) : cj (∑ i ∈ s, f i) = ∑ i ∈ s, cj (f i) := by
   funext j; simp [cj, Finset.sum_apply]
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- `cj` commutes with real scalars. -/
+@[tmio T, powerlib_foundation] theorem cj_ofReal_smul (r : ℝ) (v : Fin 2 ⊕ Y → ℂ) :
+    cj ((r : ℂ) • v) = (r : ℂ) • cj v := by
+  rw [cj_smul, Complex.star_def, Complex.conj_ofReal]
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- `cj` commutes with real powers `rⁿ`. -/
+@[tmio T, powerlib_foundation] theorem cj_ofReal_pow_smul (r : ℝ) (n : ℕ)
+    (v : Fin 2 ⊕ Y → ℂ) : cj ((r : ℂ) ^ n • v) = (r : ℂ) ^ n • cj v := by
+  rw [← Complex.ofReal_pow, cj_ofReal_smul]
 
 namespace HData
 
@@ -544,7 +581,7 @@ omit [DecidableEq Y] in
   · refine Finset.sum_congr rfl fun m _ => ?_
     rw [sub_eq_add_neg, D.eh_add, mul_comm]
 
-omit [DecidableEq Y] in
+omit [Fintype Y] [DecidableEq Y] in
 /-- **Conjugation of a harmonic sum**: `cj (∑ e^{jmνt} c_m) = ∑ e^{jmνt} cj(c_{−m})`. -/
 @[tmio T, powerlib_foundation] theorem ev_cj (c : ℤ → Fin 2 ⊕ Y → ℂ) (t : ℝ) :
     D.ev (fun m => cj (c (-m))) t = cj (D.ev c t) := by
@@ -662,16 +699,6 @@ variable {D}
   exact ((h0.add (h1.const_smul (ε : ℂ))).add (h2.const_smul ((ε : ℂ) ^ 2))).add
     (h3.const_smul ((ε : ℂ) ^ 3))
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_ofReal_smul (r : ℝ) (v : Fin 2 ⊕ Y → ℂ) :
-    cj ((r : ℂ) • v) = (r : ℂ) • cj v := by
-  rw [cj_smul, Complex.star_def, Complex.conj_ofReal]
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_ofReal_pow_smul (r : ℝ) (n : ℕ)
-    (v : Fin 2 ⊕ Y → ℂ) : cj ((r : ℂ) ^ n • v) = (r : ℂ) ^ n • cj v := by
-  rw [← Complex.ofReal_pow, cj_ofReal_smul]
-
 variable (D)
 
 /-- **The residual of the approximate Floquet solution is of fourth order**:
@@ -697,11 +724,19 @@ end HData
 /-! ### The fourth-order bound of the residual -/
 
 omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem norm_cj_le (v : Fin 2 ⊕ Y → ℂ) :
+/-- `‖cj v‖ ≤ ‖v‖` (sup norm). -/
+@[tmio T, powerlib_foundation] theorem norm_cj_le (v : Fin 2 ⊕ Y → ℂ) :
     ‖cj v‖ ≤ ‖v‖ := by
   refine (pi_norm_le_iff_of_nonneg (norm_nonneg v)).2 fun i => ?_
   rw [cj, norm_star]
   exact norm_le_pi_norm v _
+
+omit [DecidableEq Y] in
+/-- `‖εⁿ v‖ ≤ ‖v‖` for `0 ≤ ε ≤ 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_ofReal_pow_smul_le {ε : ℝ} (hε : 0 ≤ ε)
+    (hε1 : ε ≤ 1) (n : ℕ) (v : Fin 2 ⊕ Y → ℂ) : ‖(ε : ℂ) ^ n • v‖ ≤ ‖v‖ := by
+  rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
+  exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hε hε1)
 
 namespace HData
 
@@ -1187,20 +1222,14 @@ omit [DecidableEq Y] in
   simp only [smul_neg]
   abel
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem norm_smul_ofReal_pow_le {ε : ℝ} (hε : 0 ≤ ε)
-    (hε1 : ε ≤ 1) (n : ℕ) (v : Fin 2 ⊕ Y → ℂ) : ‖(ε : ℂ) ^ n • v‖ ≤ ‖v‖ := by
-  rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
-  exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hε hε1)
-
 @[tmio T, powerlib_foundation] theorem norm_zeta_le {ε : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
     (t : ℝ) : ‖D.zeta ε t‖ ≤ (∑ m ∈ hr, ‖(c0 m : Fin 2 ⊕ Y → ℂ)‖) + (∑ m ∈ hr, ‖D.c1 m‖) +
       (∑ m ∈ hr, ‖D.c2 m‖) + ∑ m ∈ hr, ‖D.c3 m‖ := by
   rw [zeta]
-  have h1 := (norm_smul_ofReal_pow_le hε hε1 1 (D.ev D.c1 t)).trans (D.norm_ev_le D.c1 t)
+  have h1 := (norm_ofReal_pow_smul_le hε hε1 1 (D.ev D.c1 t)).trans (D.norm_ev_le D.c1 t)
   rw [pow_one] at h1
-  have h2 := (norm_smul_ofReal_pow_le hε hε1 2 (D.ev D.c2 t)).trans (D.norm_ev_le D.c2 t)
-  have h3 := (norm_smul_ofReal_pow_le hε hε1 3 (D.ev D.c3 t)).trans (D.norm_ev_le D.c3 t)
+  have h2 := (norm_ofReal_pow_smul_le hε hε1 2 (D.ev D.c2 t)).trans (D.norm_ev_le D.c2 t)
+  have h3 := (norm_ofReal_pow_smul_le hε hε1 3 (D.ev D.c3 t)).trans (D.norm_ev_le D.c3 t)
   have h0 := D.norm_ev_le c0 t
   have e := norm_add_le (D.ev c0 t + (ε : ℂ) • D.ev D.c1 t + (ε : ℂ) ^ 2 • D.ev D.c2 t)
     ((ε : ℂ) ^ 3 • D.ev D.c3 t)
@@ -1389,11 +1418,13 @@ namespace HData
 variable (D : HData Y)
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem continuous_eh (m : ℤ) : Continuous (D.eh m) := by
+/-- Each harmonic `e^{jmνt}` is continuous. -/
+@[tmio T, powerlib_foundation] theorem continuous_eh (m : ℤ) : Continuous (D.eh m) := by
   unfold eh; fun_prop
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem continuous_ev (c : ℤ → Fin 2 ⊕ Y → ℂ) :
+omit [Fintype Y] [DecidableEq Y] in
+/-- A finite harmonic sum `ev c` is continuous. -/
+@[tmio T, powerlib_foundation] theorem continuous_ev (c : ℤ → Fin 2 ⊕ Y → ℂ) :
     Continuous (D.ev c) :=
   continuous_finset_sum _ fun m _ => (D.continuous_eh m).smul continuous_const
 
@@ -1402,8 +1433,9 @@ omit [DecidableEq Y] in
     (hf : Continuous f) : Continuous fun t => cj (f t) :=
   continuous_pi fun i => ((continuous_apply _).comp hf).star
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem continuous_modC : Continuous D.modC :=
+omit [Fintype Y] [DecidableEq Y] in
+/-- The modal coefficient matrix `C(t)` is continuous. -/
+@[tmio T, powerlib_foundation] theorem continuous_modC : Continuous D.modC :=
   (continuous_const.add ((D.continuous_eh 2).smul continuous_const)).add
     ((D.continuous_eh (-2)).smul continuous_const)
 
@@ -1439,7 +1471,9 @@ section Monodromy
 variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
   (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
 
-@[tmio T, powerlib_foundation] private theorem norm_fullB_le {ε : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
+/-- `‖fullN 0 0 ω A_s A B 0 ε t‖ ≤ ‖diag(complexSymm(0, ω/2), A_s)‖ + ‖A‖ + ‖B‖` for
+`0 ≤ ε ≤ 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_fullB_le {ε : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
     (t : ℝ) : ‖BlockAveraging.fullN 0 0 ω As A B 0 ε t‖ ≤
       ‖(fromBlocks (complexSymm 0 (ω / 2)) 0 0 As : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ +
         ‖A‖ + ‖B‖ := by
@@ -1728,7 +1762,8 @@ section Basis
 variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
   (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
 
-@[tmio T, powerlib_foundation] private theorem realify_modV_single :
+/-- The real form of the first modal column: `realify (modV e₀) = [I; 0]`. -/
+@[tmio T, powerlib_foundation] theorem realify_modV_single :
     realify (modV *ᵥ (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ)) =
       Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 := by
   ext (i | i) j
@@ -1969,21 +2004,25 @@ def thirdK (D : HData Y) : ℝ :=
 def secondM (D : HData Y) : ℝ :=
   D.a1.re * D.a2.re + D.a1.im * D.a2.im - (D.b1.re * D.b2.re + D.b1.im * D.b2.im)
 
-omit [Fintype Y] in
-@[tmio T, powerlib_foundation] private theorem toRows₁_sub {n : Type*}
+omit [Fintype Y] [DecidableEq Y] in
+/-- `toRows₁` commutes with subtraction. -/
+@[tmio T, powerlib_foundation] theorem toRows₁_sub {n : Type*}
     (X Z : Matrix (Fin 2 ⊕ Y) n ℝ) : (X - Z).toRows₁ = X.toRows₁ - Z.toRows₁ := rfl
 
-omit [Fintype Y] in
-@[tmio T, powerlib_foundation] private theorem toRows₂_sub {n : Type*}
+omit [Fintype Y] [DecidableEq Y] in
+/-- `toRows₂` commutes with subtraction. -/
+@[tmio T, powerlib_foundation] theorem toRows₂_sub {n : Type*}
     (X Z : Matrix (Fin 2 ⊕ Y) n ℝ) : (X - Z).toRows₂ = X.toRows₂ - Z.toRows₂ := rfl
 
 omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem norm_toRows₁_le (X : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ) :
+/-- `‖X.toRows₁‖ ≤ ‖X‖` (operator `L∞` norm). -/
+@[tmio T, powerlib_foundation] theorem norm_toRows₁_le (X : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ) :
     ‖X.toRows₁‖ ≤ ‖X‖ :=
   BlockAveraging.norm_submatrix_le X Sum.inl (Function.Embedding.refl _)
 
 omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem norm_toRows₂_le (X : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ) :
+/-- `‖X.toRows₂‖ ≤ ‖X‖` (operator `L∞` norm). -/
+@[tmio T, powerlib_foundation] theorem norm_toRows₂_le (X : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ) :
     ‖X.toRows₂‖ ≤ ‖X‖ :=
   BlockAveraging.norm_submatrix_le X Sum.inr (Function.Embedding.refl _)
 

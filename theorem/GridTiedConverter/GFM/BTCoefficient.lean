@@ -324,7 +324,7 @@ open powerlib.NormalForm.LyapunovCoefficient (cmat cmat_toEuclideanCLM)
     m.isBTChain_of_corner hM.ne' hω.ne' hD hK
   obtain ⟨ha, hb'⟩ := m.coeff_of_corner hM.ne' hω.ne' hD hK hch'
   refine ⟨hF, hF0, hch, hker, hchar, hr, ?_, ?_⟩
-  · rw [coeffA, model_fderiv2, ← ha, coeffA]
+  · rw [coeffA, foldCoeff, model_fderiv2, ← ha, coeffA, foldCoeff]
   · rw [coeffB, model_fderiv2, ← hb', coeffB]
 
 /-- **The centre-manifold reduction at the corner.** At `D = 0`, `K = 0` with power balance

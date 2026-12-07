@@ -1,5 +1,6 @@
 import theorem.Stochastic.SmallNoise
 import theorem.NormalForm.HopfRadialRate
+import theorem.Transform.Park
 
 /-! # The noisy Hopf normal form: global solutions, small-noise expansion, limit-cycle frame
 
@@ -41,8 +42,8 @@ Results.
   uniform expansion `x_σ = x₀ + σζ + O(σ²)` on `[0, T]` for `|σ| ≤ σ₀`.
 * `jac`, `hasFDerivAt_field`, `fderiv_field` — the Jacobian matrix at every point (extending
   `Hopf.fderiv_field_zero`).
-* `rot`, `rot_neg_mul_rot`, `rot_mul_rot_neg`; `jac_cycle` — along the cycle,
-  `f'(x₀(t)) = rot(Ωt) [[−2μ, 0], [2κR², 0]] rot(−Ωt) + Ω J`; `corotating_jac_cycle` — the
+* `jac_cycle` — along the cycle, `f'(x₀(t)) = rot(Ωt) [[−2μ, 0], [2κR², 0]] rot(−Ωt) + Ω J`
+  (the frame rotation `rot = Transform.rot`); `corotating_jac_cycle` — the
   co-rotating variational matrix is the constant `[[−2μ, 0], [2κR², 0]]`;
   `tr110_corotating_jac` — for (3-26), `diag(−2γ, 0)` (radius `√γ`, frequency `ω_h` from
   `Hopf.tr110_limitCycle`).
@@ -235,17 +236,15 @@ def jac (p : Params) (x : State 2) : Matrix (Fin 2) (Fin 2) ℝ :=
     fderiv ℝ (field p) x = Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℝ) (jac p x) :=
   (hasFDerivAt_field p x).fderiv
 
-/-- The rotation by the angle `θ`. -/
-def rot (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![Real.cos θ, -Real.sin θ; Real.sin θ, Real.cos θ]
-
 /-- **The variational matrix along the cycle.** On the cycle `R(cos Ωt, sin Ωt)`,
 `R² = −μ/l₁`, `Ω = ω₀ + κR²`, the Jacobian is the frame rotation `Ω J` plus the rotated constant
 matrix `D = [[−2μ, 0], [2κR², 0]]` (radial relaxation `−2μ`, amplitude-to-phase coupling
 `2κR²`, neutral phase). -/
 @[tmio M, powerlib_foundation] theorem jac_cycle (p : Params) (hl : p.l₁ ≠ 0)
     (hR : 0 ≤ -p.μ / p.l₁) (t : ℝ) :
-    jac p (cycle p t) = rot (frequency p * t) * !![-2 * p.μ, 0; 2 * p.κ * radius p ^ 2, 0] *
-      rot (-(frequency p * t)) + frequency p • !![0, -1; 1, 0] := by
+    jac p (cycle p t) =
+      Transform.rot (frequency p * t) * !![-2 * p.μ, 0; 2 * p.κ * radius p ^ 2, 0] *
+        Transform.rot (-(frequency p * t)) + frequency p • !![0, -1; 1, 0] := by
   have hR2 : p.l₁ * radius p ^ 2 + p.μ = 0 := by rw [radius_sq p hR]; field_simp; ring
   have hΩ : frequency p = p.ω₀ + p.κ * radius p ^ 2 := by rw [radius_sq p hR]; rfl
   have hsc : Real.sin (frequency p * t) ^ 2 + Real.cos (frequency p * t) ^ 2 - 1 = 0 := by
@@ -254,36 +253,30 @@ matrix `D = [[−2μ, 0], [2κR², 0]]` (radial relaxation `−2μ`, amplitude-t
   set s := Real.sin (frequency p * t)
   set R := radius p
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [jac, rot, cycle, Real.cos_neg, Real.sin_neg, R]
+  fin_cases i <;> fin_cases j <;> simp [jac, Transform.rot, cycle, Real.cos_neg, Real.sin_neg, R]
   · linear_combination (3 * c ^ 2 + s ^ 2) * hR2 - p.μ * hsc
   · linear_combination 2 * c * s * hR2 - p.κ * R ^ 2 * hsc + hΩ
   · linear_combination 2 * c * s * hR2 + p.κ * R ^ 2 * hsc - hΩ
   · linear_combination (c ^ 2 + 3 * s ^ 2) * hR2 - p.μ * hsc
 
-@[tmio T, powerlib_foundation] theorem rot_neg_mul_rot (θ : ℝ) : rot (-θ) * rot θ = 1 := by
-  have h := Real.sin_sq_add_cos_sq θ
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [rot, Real.cos_neg, Real.sin_neg] <;> nlinarith [h]
-
-@[tmio T, powerlib_foundation] theorem rot_mul_rot_neg (θ : ℝ) : rot θ * rot (-θ) = 1 := by
-  simpa using rot_neg_mul_rot (-θ)
-
 /-- **In the co-rotating frame the variational matrix is constant**:
 `rot(−Ωt) (f'(x₀(t)) − Ω J) rot(Ωt) = [[−2μ, 0], [2κR², 0]]` along the cycle `x₀ = cycle p`. -/
 @[tmio M, powerlib_foundation] theorem corotating_jac_cycle (p : Params) (hl : p.l₁ ≠ 0)
     (hR : 0 ≤ -p.μ / p.l₁) (t : ℝ) :
-    rot (-(frequency p * t)) * (jac p (cycle p t) - frequency p • !![0, -1; 1, 0]) *
-      rot (frequency p * t) = !![-2 * p.μ, 0; 2 * p.κ * radius p ^ 2, 0] := by
-  rw [jac_cycle p hl hR t, add_sub_cancel_right, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-    rot_neg_mul_rot, Matrix.one_mul, Matrix.mul_assoc, rot_neg_mul_rot, Matrix.mul_one]
+    Transform.rot (-(frequency p * t)) * (jac p (cycle p t) - frequency p • !![0, -1; 1, 0]) *
+      Transform.rot (frequency p * t) = !![-2 * p.μ, 0; 2 * p.κ * radius p ^ 2, 0] := by
+  have hr : ∀ θ, Transform.rot (-θ) * Transform.rot θ = 1 := fun θ => by
+    rw [← Transform.park_eq_rot_neg, Transform.park_mul_rot]
+  rw [jac_cycle p hl hR t, add_sub_cancel_right, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hr,
+    Matrix.one_mul, Matrix.mul_assoc, hr, Matrix.mul_one]
 
 /-- **TR-110 (3-26)–(3-28), limit-cycle frame.** For `ż = (γ + iω_h)z − |z|²z`, `γ > 0`, along
 the cycle `√γ (cos ω_h t, sin ω_h t)` the co-rotating variational matrix is `diag(−2γ, 0)`: the
 radial perturbation relaxes at the rate `2γ` (the OU rate of `p` in (3-28)) and the phase is
 neutral (the Brownian phase `φ` of (3-28)). -/
 @[tmio M, powerlib_foundation] theorem tr110_corotating_jac {γ : ℝ} (hγ : 0 < γ) (ωh t : ℝ) :
-    rot (-(ωh * t)) * (jac (tr110Params γ ωh) (cycle (tr110Params γ ωh) t) -
-      ωh • !![0, -1; 1, 0]) * rot (ωh * t) = !![-2 * γ, 0; 0, 0] := by
+    Transform.rot (-(ωh * t)) * (jac (tr110Params γ ωh) (cycle (tr110Params γ ωh) t) -
+      ωh • !![0, -1; 1, 0]) * Transform.rot (ωh * t) = !![-2 * γ, 0; 0, 0] := by
   obtain ⟨-, hfreq, -⟩ := tr110_limitCycle hγ ωh
   have h := corotating_jac_cycle (tr110Params γ ωh) (by simp [tr110Params])
     (by simp [tr110Params]; exact hγ.le) t

@@ -160,8 +160,8 @@ and the resolvent vectors `r₁₁ = (I − M)⁻¹ B(q, q̄)`, `r₂₀ = (μ²
 def kzCoeff (f₂ : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E)
     (f₃ : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) E) (ℓ : E →L[ℝ] ℂ) (q : Cx E)
     (r₁₁ : E) (r₂₀ : Cx E) : ℂ :=
-  Cx.cxFun ℓ.toLinearMap (kzC f₃ q q (Cx.conj q) + (2 : ℂ) • kzB f₂ q (Cx.ofReal r₁₁) +
-    kzB f₂ (Cx.conj q) r₂₀) / 2
+  Cx.cxFun ℓ.toLinearMap (kzC f₃ q q (star q) + (2 : ℂ) • kzB f₂ q (Cx.ofReal r₁₁) +
+    kzB f₂ (star q) r₂₀) / 2
 
 /-- The real embedding of the centre plane, `V x = z q + z̄ q̄ = 2 Re(z q)`, `z = cplx x`. -/
 def kzV (q : Cx E) : ℝ² →L[ℝ] E :=
@@ -187,14 +187,14 @@ def kzH (h₂₀ : Cx E) (h₁₁ : E) : ℝ² →L[ℝ] ℝ² →L[ℝ] E :=
 def kzH20 (f₂ : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E) (ℓ : E →L[ℝ] ℂ) (μ : ℂ)
     (q r₂₀ : Cx E) : Cx E :=
   r₂₀ - (Cx.cxFun ℓ.toLinearMap (kzB f₂ q q) / (μ ^ 2 - μ)) • q -
-    (conj (Cx.cxFun ℓ.toLinearMap (kzB f₂ (Cx.conj q) (Cx.conj q))) / (μ ^ 2 - conj μ)) •
-      Cx.conj q
+    (conj (Cx.cxFun ℓ.toLinearMap (kzB f₂ (star q) (star q))) / (μ ^ 2 - conj μ)) •
+      star q
 
 /-- The (real) coefficient `h₁₁ = r₁₁ − 2 Re((g₁₁'/(1 − μ)) q)` of the candidate,
 `g₁₁' = ⟨p, B(q, q̄)⟩`. -/
 def kzH11 (f₂ : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E) (ℓ : E →L[ℝ] ℂ) (μ : ℂ)
     (q : Cx E) (r₁₁ : E) : E :=
-  r₁₁ - (2 : ℝ) • ((Cx.cxFun ℓ.toLinearMap (kzB f₂ q (Cx.conj q)) / (1 - μ)) • q).re
+  r₁₁ - (2 : ℝ) • ((Cx.cxFun ℓ.toLinearMap (kzB f₂ q (star q)) / (1 - μ)) • q).re
 
 /-- **The complex Taylor coefficients of the planar map**, to third order, of
 `x ↦ A x + W(P₂(γ, γ) + P₃(γ, γ, γ))`, `γ = V x + H(x, x)`: with `P = P₂`, `T = P₃` extended to
@@ -206,24 +206,24 @@ def kzG (f₂ : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E)
     (f₃ : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) E) (ℓ : E →L[ℝ] ℂ)
     (q h₂₀ : Cx E) (h₁₁ : E) : ℕ → ℕ → ℂ
   | 2, 0 => Cx.cxFun ℓ.toLinearMap (Cx.cxBil (lin₂ f₂) q q)
-  | 1, 1 => Cx.cxFun ℓ.toLinearMap (Cx.cxBil (lin₂ f₂) q (Cx.conj q) +
-      Cx.cxBil (lin₂ f₂) (Cx.conj q) q)
-  | 0, 2 => Cx.cxFun ℓ.toLinearMap (Cx.cxBil (lin₂ f₂) (Cx.conj q) (Cx.conj q))
+  | 1, 1 => Cx.cxFun ℓ.toLinearMap (Cx.cxBil (lin₂ f₂) q (star q) +
+      Cx.cxBil (lin₂ f₂) (star q) q)
+  | 0, 2 => Cx.cxFun ℓ.toLinearMap (Cx.cxBil (lin₂ f₂) (star q) (star q))
   | 3, 0 => Cx.cxFun ℓ.toLinearMap (Cx.cxTri (lin₃ f₃) q q q +
       (1 / 2 : ℂ) • (Cx.cxBil (lin₂ f₂) q h₂₀ + Cx.cxBil (lin₂ f₂) h₂₀ q))
-  | 2, 1 => Cx.cxFun ℓ.toLinearMap (Cx.cxTri (lin₃ f₃) q q (Cx.conj q) +
-      Cx.cxTri (lin₃ f₃) q (Cx.conj q) q + Cx.cxTri (lin₃ f₃) (Cx.conj q) q q +
+  | 2, 1 => Cx.cxFun ℓ.toLinearMap (Cx.cxTri (lin₃ f₃) q q (star q) +
+      Cx.cxTri (lin₃ f₃) q (star q) q + Cx.cxTri (lin₃ f₃) (star q) q q +
       Cx.cxBil (lin₂ f₂) q (Cx.ofReal h₁₁) + Cx.cxBil (lin₂ f₂) (Cx.ofReal h₁₁) q +
-      (1 / 2 : ℂ) • (Cx.cxBil (lin₂ f₂) (Cx.conj q) h₂₀ + Cx.cxBil (lin₂ f₂) h₂₀ (Cx.conj q)))
-  | 1, 2 => Cx.cxFun ℓ.toLinearMap (Cx.cxTri (lin₃ f₃) q (Cx.conj q) (Cx.conj q) +
-      Cx.cxTri (lin₃ f₃) (Cx.conj q) q (Cx.conj q) +
-      Cx.cxTri (lin₃ f₃) (Cx.conj q) (Cx.conj q) q +
-      Cx.cxBil (lin₂ f₂) (Cx.conj q) (Cx.ofReal h₁₁) +
-      Cx.cxBil (lin₂ f₂) (Cx.ofReal h₁₁) (Cx.conj q) +
-      (1 / 2 : ℂ) • (Cx.cxBil (lin₂ f₂) q (Cx.conj h₂₀) + Cx.cxBil (lin₂ f₂) (Cx.conj h₂₀) q))
-  | 0, 3 => Cx.cxFun ℓ.toLinearMap (Cx.cxTri (lin₃ f₃) (Cx.conj q) (Cx.conj q) (Cx.conj q) +
-      (1 / 2 : ℂ) • (Cx.cxBil (lin₂ f₂) (Cx.conj q) (Cx.conj h₂₀) +
-        Cx.cxBil (lin₂ f₂) (Cx.conj h₂₀) (Cx.conj q)))
+      (1 / 2 : ℂ) • (Cx.cxBil (lin₂ f₂) (star q) h₂₀ + Cx.cxBil (lin₂ f₂) h₂₀ (star q)))
+  | 1, 2 => Cx.cxFun ℓ.toLinearMap (Cx.cxTri (lin₃ f₃) q (star q) (star q) +
+      Cx.cxTri (lin₃ f₃) (star q) q (star q) +
+      Cx.cxTri (lin₃ f₃) (star q) (star q) q +
+      Cx.cxBil (lin₂ f₂) (star q) (Cx.ofReal h₁₁) +
+      Cx.cxBil (lin₂ f₂) (Cx.ofReal h₁₁) (star q) +
+      (1 / 2 : ℂ) • (Cx.cxBil (lin₂ f₂) q (star h₂₀) + Cx.cxBil (lin₂ f₂) (star h₂₀) q))
+  | 0, 3 => Cx.cxFun ℓ.toLinearMap (Cx.cxTri (lin₃ f₃) (star q) (star q) (star q) +
+      (1 / 2 : ℂ) • (Cx.cxBil (lin₂ f₂) (star q) (star h₂₀) +
+        Cx.cxBil (lin₂ f₂) (star h₂₀) (star q)))
   | _, _ => 0
 
 @[tmio T, powerlib_foundation] theorem cplx_re (x : ℝ²) : (Map.cplx x).re = x 0 := by
@@ -245,8 +245,8 @@ def kzG (f₂ : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E)
 
 /-- `V x = z q + z̄ q̄` in the complexification. -/
 @[tmio T, powerlib_foundation] theorem ofReal_kzV (q : Cx E) (x : ℝ²) :
-    Cx.ofReal (kzV q x) = Map.cplx x • q + conj (Map.cplx x) • Cx.conj q := by
-  rw [Cx.smul_add_conj, kzV_apply]
+    Cx.ofReal (kzV q x) = Map.cplx x • q + conj (Map.cplx x) • star q := by
+  rw [Cx.smul_add_star, kzV_apply]
 
 @[tmio T, powerlib_foundation] theorem cplx_kzW (ℓ : E →L[ℝ] ℂ) (e : E) :
     Map.cplx (kzW ℓ e) = ℓ e :=
@@ -255,7 +255,7 @@ def kzG (f₂ : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E)
 /-- `H(x, x) = ½ h₂₀ z² + ½ h̄₂₀ z̄² + h₁₁ z z̄` in the complexification. -/
 @[tmio T, powerlib_foundation] theorem ofReal_kzH (h₂₀ : Cx E) (h₁₁ : E) (x : ℝ²) :
     Cx.ofReal (kzH h₂₀ h₁₁ x x) = (Map.cplx x ^ 2 / 2) • h₂₀ +
-      (conj (Map.cplx x) ^ 2 / 2) • Cx.conj h₂₀ +
+      (conj (Map.cplx x) ^ 2 / 2) • star h₂₀ +
         (Map.cplx x * conj (Map.cplx x)) • Cx.ofReal h₁₁ := by
   ext
   · simp [kzH, Map.cplx, pow_two]
@@ -290,12 +290,12 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
 @[tmio T, powerlib_foundation] theorem kz_split {M : E →L[ℝ] E} {ℓ : E →L[ℝ] ℂ} {q : Cx E}
     {μ : ℂ} (hμ : μ * conj μ = 1) (hμ2 : μ ^ 2 ≠ 1) (hq : Cx.cxLin M.toLinearMap q = μ • q)
     (hℓ : ∀ e, ℓ (M e) = μ * ℓ e) (hℓq : Cx.cxFun ℓ.toLinearMap q = 1) :
-    Cx.cxFun ℓ.toLinearMap (Cx.conj q) = 0 ∧ (∀ x, M (kzV q x) = kzV q (Map.rotCLM μ x)) ∧
+    Cx.cxFun ℓ.toLinearMap (star q) = 0 ∧ (∀ x, M (kzV q x) = kzV q (Map.rotCLM μ x)) ∧
       (∀ e, kzW ℓ (M e) = Map.rotCLM μ (kzW ℓ e)) ∧ ∀ x, kzW ℓ (kzV q x) = x := by
-  have hMqb : Cx.cxLin M.toLinearMap (Cx.conj q) = conj μ • Cx.conj q := by
-    rw [Cx.cxLin_conj, hq, Cx.conj_smul]
-  have hqb : Cx.cxFun ℓ.toLinearMap (Cx.conj q) = 0 := by
-    have h := cxFun_cxLin hℓ (Cx.conj q)
+  have hMqb : Cx.cxLin M.toLinearMap (star q) = conj μ • star q := by
+    rw [Cx.cxLin_star, hq, star_smul, Complex.star_def]
+  have hqb : Cx.cxFun ℓ.toLinearMap (star q) = 0 := by
+    have h := cxFun_cxLin hℓ (star q)
     rw [hMqb, map_smul, smul_eq_mul] at h
     have hne : conj μ - μ ≠ 0 := by
       intro h0
@@ -303,7 +303,7 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
       rw [sq]
       nth_rewrite 2 [← sub_eq_zero.mp h0]
       exact hμ
-    have : (conj μ - μ) * Cx.cxFun ℓ.toLinearMap (Cx.conj q) = 0 := by rw [sub_mul, h, sub_self]
+    have : (conj μ - μ) * Cx.cxFun ℓ.toLinearMap (star q) = 0 := by rw [sub_mul, h, sub_self]
     exact (mul_eq_zero.mp this).resolve_left hne
   refine ⟨hqb, fun x => ?_, fun e => ?_, fun x => ?_⟩
   · apply Cx.ofReal_injective
@@ -407,9 +407,9 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   have hc : conj μ = μ⁻¹ := eq_inv_of_mul_eq_one_right hμc
   have h11 : Cx.ofReal (kzH11 f₂ ℓ μ q r₁₁) = Cx.ofReal r₁₁ -
-      (Cx.cxFun ℓ.toLinearMap (kzB f₂ q (Cx.conj q)) / (1 - μ)) • q -
-      (conj (Cx.cxFun ℓ.toLinearMap (kzB f₂ q (Cx.conj q))) / (1 - conj μ)) • Cx.conj q := by
-    rw [kzH11, Cx.ofReal_sub, ← Cx.smul_add_conj, map_div₀, map_sub, map_one]
+      (Cx.cxFun ℓ.toLinearMap (kzB f₂ q (star q)) / (1 - μ)) • q -
+      (conj (Cx.cxFun ℓ.toLinearMap (kzB f₂ q (star q))) / (1 - conj μ)) • star q := by
+    rw [kzH11, Cx.ofReal_sub, ← Cx.smul_add_star, map_div₀, map_sub, map_one]
     abel
   have d1 : μ - 1 ≠ 0 := sub_ne_zero.mpr h1
   have d1' : 1 - μ ≠ 0 := sub_ne_zero.mpr (Ne.symm h1)
@@ -441,8 +441,8 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
 /-- `kzB` commutes with the conjugation (the map is real). -/
 @[tmio T, powerlib_foundation] theorem kzB_conj
     (f : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E) (u v : Cx E) :
-    kzB f (Cx.conj u) (Cx.conj v) = Cx.conj (kzB f u v) := by
-  rw [kzB, kzB, Cx.cxBil_conj, Cx.cxBil_conj, Cx.conj_add]
+    kzB f (star u) (star v) = star (kzB f u v) := by
+  rw [kzB, kzB, Cx.cxBil_star, Cx.cxBil_star, star_add]
 
 /-- **The candidate solves the homological equation.** Let `M q = μ q`, `ℓ M = μ ℓ`, `ℓ(q) = 1`,
 `|μ| = 1`, `μᵏ ≠ 1` (`k ≤ 3`), and let `r₁₁`, `r₂₀` solve the resolvent equations
@@ -454,7 +454,7 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
     (hq : Cx.cxLin M.toLinearMap q = μ • q) (hℓ : ∀ e, ℓ (M e) = μ * ℓ e)
     (hℓq : Cx.cxFun ℓ.toLinearMap q = 1) (f₂ : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E)
     {r₁₁ : E} {r₂₀ : Cx E}
-    (hr₁₁ : Cx.ofReal r₁₁ - Cx.cxLin M.toLinearMap (Cx.ofReal r₁₁) = kzB f₂ q (Cx.conj q))
+    (hr₁₁ : Cx.ofReal r₁₁ - Cx.cxLin M.toLinearMap (Cx.ofReal r₁₁) = kzB f₂ q (star q))
     (hr₂₀ : μ ^ 2 • r₂₀ - Cx.cxLin M.toLinearMap r₂₀ = kzB f₂ q q) :
     (∀ x, kzW ℓ (kzH (kzH20 f₂ ℓ μ q r₂₀) (kzH11 f₂ ℓ μ q r₁₁) x x) = 0) ∧
       ∀ x, kzH (kzH20 f₂ ℓ μ q r₂₀) (kzH11 f₂ ℓ μ q r₁₁) (Map.rotCLM μ x) (Map.rotCLM μ x) -
@@ -469,11 +469,11 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
   obtain ⟨hqb, -, -, -⟩ := kz_split hμc h2 hq hℓ hℓq
   have key : ∀ u, Cx.cxFun ℓ.toLinearMap (Cx.cxLin M.toLinearMap u) =
       μ * Cx.cxFun ℓ.toLinearMap u := cxFun_cxLin hℓ
-  have hMqb : Cx.cxLin M.toLinearMap (Cx.conj q) = conj μ • Cx.conj q := by
-    rw [Cx.cxLin_conj, hq, Cx.conj_smul]
+  have hMqb : Cx.cxLin M.toLinearMap (star q) = conj μ • star q := by
+    rw [Cx.cxLin_star, hq, star_smul, Complex.star_def]
   set a := Cx.cxFun ℓ.toLinearMap (kzB f₂ q q) with ha
-  set b := Cx.cxFun ℓ.toLinearMap (kzB f₂ (Cx.conj q) (Cx.conj q)) with hb
-  set c := Cx.cxFun ℓ.toLinearMap (kzB f₂ q (Cx.conj q)) with hcdef
+  set b := Cx.cxFun ℓ.toLinearMap (kzB f₂ (star q) (star q)) with hb
+  set c := Cx.cxFun ℓ.toLinearMap (kzB f₂ q (star q)) with hcdef
   -- nonvanishing denominators
   have d1 : 1 - μ ≠ 0 := sub_ne_zero.mpr (Ne.symm h1)
   have d2 : μ ^ 2 - μ ≠ 0 := by
@@ -495,11 +495,11 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
     have := congrArg (Cx.cxFun ℓ.toLinearMap) hr₂₀
     rw [map_sub, map_smul, key, smul_eq_mul] at this
     rw [ha, ← this]; ring
-  have hr₂₀' : conj μ ^ 2 • Cx.conj r₂₀ - Cx.cxLin M.toLinearMap (Cx.conj r₂₀) =
-      kzB f₂ (Cx.conj q) (Cx.conj q) := by
-    have := congrArg Cx.conj hr₂₀
-    rwa [Cx.conj_sub, Cx.conj_smul, map_pow, ← Cx.cxLin_conj, ← kzB_conj] at this
-  have hLr20b : Cx.cxFun ℓ.toLinearMap (Cx.conj r₂₀) * (conj μ ^ 2 - μ) = b := by
+  have hr₂₀' : conj μ ^ 2 • star r₂₀ - Cx.cxLin M.toLinearMap (star r₂₀) =
+      kzB f₂ (star q) (star q) := by
+    have := congrArg star hr₂₀
+    rwa [star_sub, star_smul, Complex.star_def, map_pow, ← Cx.cxLin_star, ← kzB_conj] at this
+  have hLr20b : Cx.cxFun ℓ.toLinearMap (star r₂₀) * (conj μ ^ 2 - μ) = b := by
     have := congrArg (Cx.cxFun ℓ.toLinearMap) hr₂₀'
     rw [map_sub, map_smul, key, smul_eq_mul] at this
     rw [hb, ← this]; ring
@@ -510,21 +510,22 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
   -- the candidate coefficients
   set h20 := kzH20 f₂ ℓ μ q r₂₀ with h20def
   set h11 := kzH11 f₂ ℓ μ q r₁₁ with h11def
-  have hh20 : h20 = r₂₀ - (a / (μ ^ 2 - μ)) • q - (conj b / (μ ^ 2 - conj μ)) • Cx.conj q := rfl
-  have hh20b : Cx.conj h20 = Cx.conj r₂₀ - (conj a / (conj μ ^ 2 - conj μ)) • Cx.conj q -
+  have hh20 : h20 = r₂₀ - (a / (μ ^ 2 - μ)) • q - (conj b / (μ ^ 2 - conj μ)) • star q := rfl
+  have hh20b : star h20 = star r₂₀ - (conj a / (conj μ ^ 2 - conj μ)) • star q -
       (b / (conj μ ^ 2 - μ)) • q := by
-    rw [hh20, Cx.conj_sub, Cx.conj_sub, Cx.conj_smul, Cx.conj_smul, Cx.conj_conj, map_div₀,
-      map_div₀, map_sub, map_sub, map_pow, Complex.conj_conj, Complex.conj_conj]
+    rw [hh20, star_sub, star_sub, star_smul, Complex.star_def, star_smul, Complex.star_def,
+      star_star, map_div₀, map_div₀, map_sub, map_sub, map_pow, Complex.conj_conj,
+      Complex.conj_conj]
   have hh11 : Cx.ofReal h11 = Cx.ofReal r₁₁ - (c / (1 - μ)) • q -
-      (conj c / (1 - conj μ)) • Cx.conj q := by
-    rw [h11def, kzH11, Cx.ofReal_sub, ← Cx.smul_add_conj, map_div₀, map_sub, map_one]
+      (conj c / (1 - conj μ)) • star q := by
+    rw [h11def, kzH11, Cx.ofReal_sub, ← Cx.smul_add_star, map_div₀, map_sub, map_one]
     abel
   have F1 : Cx.cxFun ℓ.toLinearMap h20 = 0 := by
     rw [hh20, map_sub, map_sub, map_smul, map_smul, hℓq, hqb, smul_eq_mul, smul_eq_mul,
       mul_one, mul_zero, sub_zero, ← hLr20]
     field_simp
     ring
-  have F2 : Cx.cxFun ℓ.toLinearMap (Cx.conj h20) = 0 := by
+  have F2 : Cx.cxFun ℓ.toLinearMap (star h20) = 0 := by
     rw [hh20b, map_sub, map_sub, map_smul, map_smul, hℓq, hqb, smul_eq_mul, smul_eq_mul,
       mul_one, mul_zero, sub_zero, ← hLr20b]
     field_simp
@@ -536,7 +537,7 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
     ring
   -- the action of `M` on the candidate coefficients
   have F4 : Cx.cxLin M.toLinearMap h20 = μ ^ 2 • h20 - (kzB f₂ q q - a • q -
-      conj b • Cx.conj q) := by
+      conj b • star q) := by
     have e1 : Cx.cxLin M.toLinearMap r₂₀ = μ ^ 2 • r₂₀ - kzB f₂ q q := by
       rw [← hr₂₀]; abel
     set α := a / (μ ^ 2 - μ) with hα
@@ -545,13 +546,14 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
     have eb : conj b = β * (μ ^ 2 - conj μ) := by rw [hβ]; field_simp
     rw [hh20, map_sub, map_sub, map_smul, map_smul, hq, hMqb, e1, ea, eb]
     module
-  have F4b : Cx.cxLin M.toLinearMap (Cx.conj h20) = conj μ ^ 2 • Cx.conj h20 -
-      (kzB f₂ (Cx.conj q) (Cx.conj q) - conj a • Cx.conj q - b • q) := by
-    rw [Cx.cxLin_conj, F4, Cx.conj_sub, Cx.conj_smul, map_pow, Cx.conj_sub, Cx.conj_sub,
-      Cx.conj_smul, Cx.conj_smul, Cx.conj_conj, kzB_conj, Complex.conj_conj]
-  have F5 : Cx.cxLin M.toLinearMap (Cx.ofReal h11) = Cx.ofReal h11 - (kzB f₂ q (Cx.conj q) -
-      c • q - conj c • Cx.conj q) := by
-    have e1 : Cx.cxLin M.toLinearMap (Cx.ofReal r₁₁) = Cx.ofReal r₁₁ - kzB f₂ q (Cx.conj q) := by
+  have F4b : Cx.cxLin M.toLinearMap (star h20) = conj μ ^ 2 • star h20 -
+      (kzB f₂ (star q) (star q) - conj a • star q - b • q) := by
+    rw [Cx.cxLin_star, F4, star_sub, star_smul, Complex.star_def, map_pow, star_sub, star_sub,
+      star_smul, Complex.star_def, star_smul, Complex.star_def, star_star, kzB_conj,
+      Complex.conj_conj]
+  have F5 : Cx.cxLin M.toLinearMap (Cx.ofReal h11) = Cx.ofReal h11 - (kzB f₂ q (star q) -
+      c • q - conj c • star q) := by
+    have e1 : Cx.cxLin M.toLinearMap (Cx.ofReal r₁₁) = Cx.ofReal r₁₁ - kzB f₂ q (star q) := by
       rw [← hr₁₁]; abel
     set α := c / (1 - μ) with hα
     have d5 : 1 - conj μ ≠ 0 := by
@@ -587,12 +589,12 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
 /-- `B(q, q̄)` is real. -/
 @[tmio T, powerlib_foundation] theorem kzB_conj_im
     (f : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E) (q : Cx E) :
-    (kzB f q (Cx.conj q)).im = 0 := by
-  have h : Cx.conj (kzB f q (Cx.conj q)) = kzB f q (Cx.conj q) := by
-    rw [← kzB_conj, Cx.conj_conj, kzB, kzB, add_comm]
+    (kzB f q (star q)).im = 0 := by
+  have h : star (kzB f q (star q)) = kzB f q (star q) := by
+    rw [← kzB_conj, star_star, kzB, kzB, add_comm]
   have := congrArg Cx.im h
-  rw [Cx.conj_im] at this
-  have h2 : (2 : ℝ) • (kzB f q (Cx.conj q)).im = 0 := by
+  rw [Cx.star_im] at this
+  have h2 : (2 : ℝ) • (kzB f q (star q)).im = 0 := by
     rw [two_smul]; nth_rewrite 1 [← this]; exact neg_add_cancel _
   exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
 
@@ -605,14 +607,14 @@ and `r₂₀ ∈ E_ℂ` with `(I − M) r₁₁ = B(q, q̄)` and `(μ² I − M)
     (hinj₁ : ∀ e, e - M e = 0 → e = 0)
     (hinj₂ : ∀ u : Cx E, μ ^ 2 • u - Cx.cxLin M.toLinearMap u = 0 → u = 0) :
     ∃ r₁₁ : E, ∃ r₂₀ : Cx E,
-      Cx.ofReal r₁₁ - Cx.cxLin M.toLinearMap (Cx.ofReal r₁₁) = kzB f₂ q (Cx.conj q) ∧
+      Cx.ofReal r₁₁ - Cx.cxLin M.toLinearMap (Cx.ofReal r₁₁) = kzB f₂ q (star q) ∧
         μ ^ 2 • r₂₀ - Cx.cxLin M.toLinearMap r₂₀ = kzB f₂ q q := by
   set T₁ : E →ₗ[ℝ] E := LinearMap.id - M.toLinearMap with hT₁
   have hT₁i : Function.Injective T₁ := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro e he
     exact hinj₁ e (by simpa [hT₁] using he)
-  obtain ⟨r₁₁, hr₁₁⟩ := (LinearMap.injective_iff_surjective.mp hT₁i) (kzB f₂ q (Cx.conj q)).re
+  obtain ⟨r₁₁, hr₁₁⟩ := (LinearMap.injective_iff_surjective.mp hT₁i) (kzB f₂ q (star q)).re
   set c := (μ ^ 2).re with hc
   set d := (μ ^ 2).im with hd
   set T₂ : E × E →ₗ[ℝ] E × E :=
@@ -668,7 +670,7 @@ one), and the expansion `‖P(p + e) − p − M e − P₂(e, e) − P₃(e, e,
     {Pj : FormalMultilinearSeries ℝ ℝⁿ ℝⁿ} {K ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
     (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖P (p + e) - p - M e - ∑ j ∈ Finset.Icc 2 3, Pj j (fun _ => e)‖ ≤
       K * ‖e‖ ^ 4) {r₁₁ : ℝⁿ} {r₂₀ : Cx ℝⁿ}
-    (hr₁₁ : Cx.ofReal r₁₁ - Cx.cxLin M.toLinearMap (Cx.ofReal r₁₁) = kzB (Pj 2) q (Cx.conj q))
+    (hr₁₁ : Cx.ofReal r₁₁ - Cx.cxLin M.toLinearMap (Cx.ofReal r₁₁) = kzB (Pj 2) q (star q))
     (hr₂₀ : μ ^ 2 • r₂₀ - Cx.cxLin M.toLinearMap r₂₀ = kzB (Pj 2) q q) :
     ((conj μ * kzCoeff (Pj 2) (Pj 3) ℓ q r₁₁ r₂₀).re < 0 → Map.LocalAsymptoticStable P p) ∧
       (0 < (conj μ * kzCoeff (Pj 2) (Pj 3) ℓ q r₁₁ r₂₀).re → Map.Unstable P p) := by
@@ -730,7 +732,7 @@ the deflated matrix `Lm = Mm − V A W` (`V = kzV q`, `W = kzW ℓ`, `A = rotCLM
       ∑ j ∈ Finset.Icc 2 3, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (3 + 1))
     {r₁₁ : Fin n → ℝ} {r₂₀ : Cx (Fin n → ℝ)}
     (hr₁₁ : Cx.ofReal r₁₁ - Cx.cxLin (Matrix.toLin' Mm) (Cx.ofReal r₁₁) =
-      kzB (Pj 2) q (Cx.conj q))
+      kzB (Pj 2) q (star q))
     (hr₂₀ : μ ^ 2 • r₂₀ - Cx.cxLin (Matrix.toLin' Mm) r₂₀ = kzB (Pj 2) q q) :
     ((conj μ * kzCoeff (Pj 2) (Pj 3) ℓ q r₁₁ r₂₀).re < 0 →
       (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
@@ -833,9 +835,9 @@ eigenvector would have `ℓ = 0` on its real and imaginary parts, so it would be
         rw [show μ ^ 2 - μ = μ * (μ - 1) by ring]; exact mul_ne_zero hμ0 (sub_ne_zero.mpr h1)
       have : (μ ^ 2 - μ) * Cx.cxFun ℓ.toLinearMap u = 0 := by rw [sub_mul, h, sub_self]
       exact (mul_eq_zero.mp this).resolve_left hne
-    have hl2 : Cx.cxFun ℓ.toLinearMap (Cx.conj u) = 0 := by
-      have h := key (Cx.conj u)
-      rw [Cx.cxLin_conj, hMu, Cx.conj_smul, map_smul, smul_eq_mul, map_pow] at h
+    have hl2 : Cx.cxFun ℓ.toLinearMap (star u) = 0 := by
+      have h := key (star u)
+      rw [Cx.cxLin_star, hMu, star_smul, Complex.star_def, map_smul, smul_eq_mul, map_pow] at h
       have hne : conj μ ^ 2 - μ ≠ 0 := by
         intro h0
         apply h3
@@ -843,11 +845,11 @@ eigenvector would have `ℓ = 0` on its real and imaginary parts, so it would be
           linear_combination (μ * conj μ + 1) * hμc
         rw [h0, mul_zero] at this
         exact (sub_eq_zero.mp this.symm).symm
-      have : (conj μ ^ 2 - μ) * Cx.cxFun ℓ.toLinearMap (Cx.conj u) = 0 := by
+      have : (conj μ ^ 2 - μ) * Cx.cxFun ℓ.toLinearMap (star u) = 0 := by
         rw [sub_mul, h, sub_self]
       exact (mul_eq_zero.mp this).resolve_left hne
     rw [Cx.cxFun_apply] at hl1 hl2
-    simp only [Cx.conj_re, Cx.conj_im, map_neg, ContinuousLinearMap.coe_coe] at hl1 hl2
+    simp only [Cx.star_re, Cx.star_im, map_neg, ContinuousLinearMap.coe_coe] at hl1 hl2
     have hre : ℓ u.re = 0 := by linear_combination (hl1 + hl2) / 2
     have him : ℓ u.im = 0 := by
       have : Complex.I * (2 * ℓ u.im) = 0 := by linear_combination hl1 - hl2
@@ -891,7 +893,7 @@ attracting, `> 0` ⇒ orbitally unstable. -/
       kzV q (Map.rotCLM μ (kzW ℓ e))) (hS : LTI.SchurStable Lm) :
     ∃ r₁₁ : Fin n → ℝ, ∃ r₂₀ : Cx (Fin n → ℝ),
       Cx.ofReal r₁₁ - Cx.cxLin (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs)
-        T 0) (f (xs 0)))) (Cx.ofReal r₁₁) = kzB (poincareJet f xs T 2) q (Cx.conj q) ∧
+        T 0) (f (xs 0)))) (Cx.ofReal r₁₁) = kzB (poincareJet f xs T 2) q (star q) ∧
       μ ^ 2 • r₂₀ - Cx.cxLin (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs)
         T 0) (f (xs 0)))) r₂₀ = kzB (poincareJet f xs T 2) q q ∧
       ((conj μ * kzCoeff (poincareJet f xs T 2) (poincareJet f xs T 3) ℓ q r₁₁ r₂₀).re < 0 →

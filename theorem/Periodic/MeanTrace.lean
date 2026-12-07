@@ -200,7 +200,7 @@ iff `∫₀ᵀ tr A > 0`. -/
 
 /-- **Negative mean trace: only real multipliers reach the unit circle.** For two states with
 `∫₀ᵀ tr A < 0`, every multiplier with `|μ| ≥ 1` is real (`det M = exp(∫₀ᵀ tr A) < 1`,
-`TwoStateBoundary.im_eq_zero_of_one_le_norm`). -/
+`Periodic.im_eq_zero_of_one_le_norm`). -/
 @[tmio T, powerlib_foundation] theorem im_eq_zero_of_integral_trace_neg (hA : Continuous A)
     (hP : Periodic A T) (h : ∫ r in (0 : ℝ)..T, (A r).trace < 0) {μ : ℂ}
     (hμ : μ ∈ spectrum ℂ ((monodromy A T 0).map (algebraMap ℝ ℂ))) (h1 : 1 ≤ ‖μ‖) :

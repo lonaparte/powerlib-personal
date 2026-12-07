@@ -86,17 +86,19 @@ Results.
   stability, `+ε²κ I` Floquet instability); `nf_gap_eq` (the exact gap `ε³(2D + εQ)`);
   `nf_second_order_iff` (exact verdicts by the sign of `2D + εQ`); `nf_second_order` (for `s > 0`:
   `D > 0` unstable, `D < 0` stable, for all small `ε`).
-* Generic: `secondTerm`, `norm_transition_sub_second_le`
+* Generic: `secondTerm`, `secondTerm_smul`, `norm_transition_sub_second_le`
   (`‖Φ(t, 0) − I − ∫A − ∫A∫A‖ ≤ (Mt)³ ‖I‖ e^{Mt}`), `monodromy_expansion_two`
-  (`Φ_ε(T) = I + εT F̄ + ε² N₂ + O(ε³)`); `mixedDet`, `det_add_fin_two`, `mixedDet_one_right`;
+  (`Φ_ε(T) = I + εT F̄ + ε² N₂ + O(ε³)`); `mixedDet`, `det_add_fin_two`, `mixedDet_one_right`,
+  `mixedDet_one_left`, `mixedDet_add_right`, `mixedDet_smul_right`, `mixedDet_smul_left`;
+  `abs_trace_fin_two_le`, `abs_det_fin_two_le`, `abs_mixedDet_le` (bounds by the operator norm);
   `critical_jury` (a family `P(ε) = I + εT M + ε² N + O(ε³)` with `det M = 0 > tr M` is Schur stable
   for small `ε` if `mixedDet M N > 0` and has a multiplier `> 1` if `mixedDet M N < 0`).
 * Two-state system: `full_boundary_shift` (the verdict of `full + ε²θ I` on the boundary by the sign
   of `mixedDet(M, N₂) − 2sθT`), `full_boundary_decided` (`θ = 0`), `full_boundary_completions`
   (`2sκT > |mixedDet(M, N₂)|`: `full − ε²κ I` Schur stable, `full + ε²κ I` Floquet unstable).
 * Forced operating point: `forced_threshold_boundary_iff` (the boundary of the threshold of
-  `Periodic.Levels`), `two_state_first_order` (for `TwoToOne.full`: `A₀' = complexSymm (−s) (−d)`,
-  `λ₁ = −s − jd`, and the slow-flow boundary is `|g| = 2|λ₁|`).
+  `Periodic.LevelsNonlinear`), `two_state_first_order` (for `TwoToOne.full`:
+  `A₀' = complexSymm (−s) (−d)`, `λ₁ = −s − jd`, and the slow-flow boundary is `|g| = 2|λ₁|`).
 
 Corrections.
 None: an extension (the boundary of the first-order criterion and its decision at second order).
@@ -303,6 +305,17 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 def secondTerm (A : ℝ → Matrix X X ℝ) (t : ℝ) : Matrix X X ℝ :=
   ∫ r in (0 : ℝ)..t, A r * ∫ u in (0 : ℝ)..r, A u
 
+omit [DecidableEq X] in
+/-- The second Picard term is quadratic in the field: `N₂(εF) = ε² N₂(F)`. -/
+@[tmio T, powerlib_foundation] theorem secondTerm_smul (F : ℝ → Matrix X X ℝ) (ε r : ℝ) :
+    secondTerm (fun t => ε • F t) r = ε ^ 2 • secondTerm F r := by
+  unfold secondTerm
+  have : ∀ r : ℝ, (ε • F r) * ∫ u in (0 : ℝ)..r, ε • F u =
+      (ε ^ 2) • (F r * ∫ u in (0 : ℝ)..r, F u) := fun r => by
+    rw [intervalIntegral.integral_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sq]
+  simp_rw [this]
+  rw [intervalIntegral.integral_smul]
+
 /-- `‖Φ(t, 0) − I − ∫₀ᵗ A − ∫₀ᵗ A ∫₀ʳ A‖ ≤ (M t)³ ‖I‖ e^{Mt}`. -/
 @[tmio T, powerlib_foundation] theorem norm_transition_sub_second_le {A : ℝ → Matrix X X ℝ}
     {M : ℝ} (hA : Continuous A) (hM : ∀ t, ‖A t‖ ≤ M) (hM0 : 0 ≤ M) {t : ℝ} (ht : 0 ≤ t) :
@@ -353,14 +366,7 @@ def secondTerm (A : ℝ → Matrix X X ℝ) (t : ℝ) : Matrix X X ℝ :=
   have hMε : ∀ t, ‖ε • F t‖ ≤ ε * M := fun t => by
     rw [norm_smul, Real.norm_of_nonneg hε]; exact mul_le_mul_of_nonneg_left (hM t) hε
   have h := norm_transition_sub_second_le hA hMε (mul_nonneg hε hM0) hT
-  have hsec : secondTerm (fun t => ε • F t) T = ε ^ 2 • secondTerm F T := by
-    unfold secondTerm
-    have : ∀ r : ℝ, (ε • F r) * ∫ u in (0 : ℝ)..r, ε • F u =
-        (ε ^ 2) • (F r * ∫ u in (0 : ℝ)..r, F u) := fun r => by
-      rw [intervalIntegral.integral_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sq]
-    simp_rw [this]
-    rw [intervalIntegral.integral_smul]
-  rw [intervalIntegral.integral_smul, havg, smul_smul, hsec] at h
+  rw [intervalIntegral.integral_smul, havg, smul_smul, secondTerm_smul] at h
   rw [Periodic.monodromy, zero_add]
   refine h.trans ?_
   have hexp : Real.exp (ε * M * T) ≤ Real.exp (M * T) :=
@@ -393,23 +399,28 @@ def mixedDet (M N : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := M.trace * N.trace - (M 
     mixedDet M 1 = M.trace := by
   simp [mixedDet, Matrix.trace_fin_two]; ring
 
-@[tmio T, powerlib_foundation] private theorem mixedDet_one_left (N : Matrix (Fin 2) (Fin 2) ℝ) :
+/-- `mixedDet I N = tr N`. -/
+@[tmio T, powerlib_foundation] theorem mixedDet_one_left (N : Matrix (Fin 2) (Fin 2) ℝ) :
     mixedDet 1 N = N.trace := by
   simp [mixedDet, Matrix.trace_fin_two]; ring
 
-@[tmio T, powerlib_foundation] private theorem mixedDet_add_right
+/-- `mixedDet M` is additive in its second argument. -/
+@[tmio T, powerlib_foundation] theorem mixedDet_add_right
     (M N N' : Matrix (Fin 2) (Fin 2) ℝ) : mixedDet M (N + N') = mixedDet M N + mixedDet M N' := by
   simp [mixedDet, Matrix.mul_add, Matrix.trace_add]; ring
 
-@[tmio T, powerlib_foundation] private theorem mixedDet_smul_right (M N : Matrix (Fin 2) (Fin 2) ℝ)
+/-- `mixedDet M (c N) = c mixedDet M N`. -/
+@[tmio T, powerlib_foundation] theorem mixedDet_smul_right (M N : Matrix (Fin 2) (Fin 2) ℝ)
     (c : ℝ) : mixedDet M (c • N) = c * mixedDet M N := by
   simp [mixedDet, Matrix.trace_smul]; ring
 
-@[tmio T, powerlib_foundation] private theorem mixedDet_smul_left (M N : Matrix (Fin 2) (Fin 2) ℝ)
+/-- `mixedDet (c M) N = c mixedDet M N`. -/
+@[tmio T, powerlib_foundation] theorem mixedDet_smul_left (M N : Matrix (Fin 2) (Fin 2) ℝ)
     (c : ℝ) : mixedDet (c • M) N = c * mixedDet M N := by
   simp [mixedDet, Matrix.trace_smul]; ring
 
-@[tmio T, powerlib_foundation] private theorem abs_trace_fin_two_le (Z : Matrix (Fin 2) (Fin 2) ℝ) :
+/-- `|tr Z| ≤ 2‖Z‖` for a real `2 × 2` matrix (operator `L∞` norm). -/
+@[tmio T, powerlib_foundation] theorem abs_trace_fin_two_le (Z : Matrix (Fin 2) (Fin 2) ℝ) :
     |Z.trace| ≤ 2 * ‖Z‖ := by
   rw [Matrix.trace_fin_two]
   have h0 := (LTI.abs_entry_le_norm Z 0 0)
@@ -417,7 +428,8 @@ def mixedDet (M N : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := M.trace * N.trace - (M 
   calc |Z 0 0 + Z 1 1| ≤ |Z 0 0| + |Z 1 1| := abs_add_le _ _
     _ ≤ 2 * ‖Z‖ := by linarith
 
-@[tmio T, powerlib_foundation] private theorem abs_det_fin_two_le (Z : Matrix (Fin 2) (Fin 2) ℝ) :
+/-- `|det Z| ≤ 2‖Z‖²` for a real `2 × 2` matrix (operator `L∞` norm). -/
+@[tmio T, powerlib_foundation] theorem abs_det_fin_two_le (Z : Matrix (Fin 2) (Fin 2) ℝ) :
     |Z.det| ≤ 2 * ‖Z‖ ^ 2 := by
   rw [Matrix.det_fin_two]
   have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
@@ -427,7 +439,8 @@ def mixedDet (M N : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := M.trace * N.trace - (M 
   calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
     _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
 
-@[tmio T, powerlib_foundation] private theorem abs_mixedDet_le (M Z : Matrix (Fin 2) (Fin 2) ℝ) :
+/-- `|mixedDet M Z| ≤ 4‖M‖‖Z‖` (operator `L∞` norm). -/
+@[tmio T, powerlib_foundation] theorem abs_mixedDet_le (M Z : Matrix (Fin 2) (Fin 2) ℝ) :
     |mixedDet M Z| ≤ 4 * (‖M‖ * ‖Z‖) := by
   have e : mixedDet M Z = M 0 0 * Z 1 1 + M 1 1 * Z 0 0 - M 0 1 * Z 1 0 - M 1 0 * Z 0 1 := by
     simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
@@ -811,7 +824,7 @@ end Full
 /-! ## The forced operating point -/
 
 /-- **The boundary of the forced-operating-point threshold.** The first-order criterion of
-`Periodic.Levels` (`orbit_stable_below_threshold`: `|V̂||g₁| < 2|λ₁|`,
+`Periodic.LevelsNonlinear` (`orbit_stable_below_threshold`: `|V̂||g₁| < 2|λ₁|`,
 `orbit_unstable_above_threshold`: `|V̂||g₁| > 2|λ₁|`) leaves exactly the boundary, which is the
 slow-flow boundary `|V̂ g₁/2|² = |λ₁|²`. -/
 @[tmio T, powerlib_foundation] theorem forced_threshold_boundary_iff (lam g₁ : ℂ) (Vh : ℝ) :

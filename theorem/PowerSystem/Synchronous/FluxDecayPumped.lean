@@ -2,6 +2,7 @@ import theorem.PowerSystem.Synchronous.FluxDecayThirdOrder
 import theorem.PowerSystem.Synchronous.FluxDecay
 import theorem.Periodic.FloquetFamily
 import theorem.Dynamics.Lyapunov
+import theorem.Dynamics.Thresholds
 
 /-! # The pumped flux-decay machine as a model family: its Floquet verdicts as sentences
 
@@ -126,6 +127,7 @@ open powerlib.Synchronous.FluxDecayParametric (Params Weak Driven)
 open powerlib.Synchronous.FluxDecayConverse (Converse)
 open powerlib.Synchronous.FluxDecay (coeff2 coeff0 routhQuantity)
 open powerlib.Synchronous.FluxDecayThirdOrder (drivenKappa)
+open powerlib.Dynamics (exists_forall_of_eventually_nhdsGT_zero)
 
 /-! ## The model -/
 
@@ -323,12 +325,6 @@ unstable. -/
   obtain ⟨ε₀, hε₀, h⟩ := (nhdsGT_basis (0 : ℝ)).eventually_iff.1 hev
   exact ⟨ε₀, hε₀, fun ε hε hlt => h ⟨hε, hlt⟩⟩
 
-@[tmio T, powerlib_foundation] private theorem exists_of_eventually {Q : ℝ → Prop}
-    (h : ∀ᶠ ε in 𝓝[>] (0 : ℝ), Q ε) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → Q ε := by
-  obtain ⟨ε₀, hε₀, h⟩ := (nhdsGT_basis (0 : ℝ)).eventually_iff.1 h
-  exact ⟨ε₀, hε₀, fun ε hε hlt => h ⟨hε, hlt⟩⟩
-
 /-- A uniform sign: `a + ε(u + vε + w cos ωt)` has the sign of `a ≠ 0` for all small `ε > 0`,
 uniformly in `t`. -/
 @[tmio T, powerlib_foundation] private theorem uniform_sign {a : ℝ} (ha : a ≠ 0) (u v w ω : ℝ) :
@@ -461,7 +457,7 @@ the pumped weak-coupling machine is unstable for all small `ε > 0`. -/
     rcases h with h | ⟨hD, hb, hm⟩
     · exact f.firstOrder_unstable hH hω.ne' hν hτ h
     · exact (f.secondOrder_boundary hH hω.ne' hν hτ hD hb).2 hm
-  refine exists_of_eventually ?_
+  refine exists_forall_of_eventually_nhdsGT_zero ?_
   filter_upwards [hu] with ε hε
   exact mem_den_unstable_of_stateMatrix
     (fun t => congrArg Params.stateMatrix (weakPumped_machine f hH hω hK hT hν ε t)) rfl hε
@@ -762,7 +758,7 @@ small `ε > 0`. -/
     · exact (f.secondOrder_boundary hH hω.ne' hν hτ hs hb).2 hd
     · exact (FluxDecayThirdOrder.driven_thirdOrder_boundary f hH hω.ne' hν hτ hs hb hd).2.2
         hk
-  refine exists_of_eventually ?_
+  refine exists_forall_of_eventually_nhdsGT_zero ?_
   filter_upwards [hu] with ε hε
   exact mem_den_unstable_of_stateMatrix
     (fun t => congrArg Params.stateMatrix (drivenPumped_machine f hH hω hK hT hν ε t)) rfl hε
@@ -1014,7 +1010,7 @@ small `ε > 0`. -/
     · exact (f.secondOrder_boundary hH hω.ne' hν hτ hs hb).2 hd
     · exact (FluxDecayThirdOrder.converse_thirdOrder_boundary f hH hω.ne' hν hτ hs hb hd).2.2
         hk
-  refine exists_of_eventually ?_
+  refine exists_forall_of_eventually_nhdsGT_zero ?_
   filter_upwards [hu] with ε hε
   exact mem_den_unstable_of_stateMatrix
     (fun t => congrArg Params.stateMatrix (conversePumped_machine f hH hω hK hT hν ε t)) rfl hε

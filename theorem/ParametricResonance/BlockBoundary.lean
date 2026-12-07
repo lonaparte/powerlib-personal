@@ -71,7 +71,8 @@ Results.
 * Stable blocks: `norm_le_of_pow_norm_le` (`(1 − θ)‖y‖ ≤ ∑_{j<n} ‖S‖ʲ ‖μy − Sy‖` for
   `‖Sⁿ‖ ≤ θ`, `|μ| ≥ 1`), `norm_pow_succ_sub_le`, `stable_block_data`, `inv_bound_of_pow`,
   `det_sub_same_sign_of_pow`, `stable_block_resolvent`.
-* Schur complement: `neg_one_sub_inv`, `schur_estimate_two`, `critical_root_inside`.
+* Schur complement: `neg_one_sub_inv`, `schur_estimate_two`, `critical_root_inside`;
+  `norm_coupling_sub_le` (the coupling `Q y` of an eigenvector near `−1` to second order).
 * `block_boundary_unstable`, `block_boundary_stable` — the second-order decision of the boundary
   of a block monodromy by the sign of `mixedDet(M, N + Q₁(I + E)⁻¹R₁)`.
 * `effSecond`, `frame_blocks_two`, `frame_boundary` — frame monodromies `diag(−I, E) Φ_z(T)`.
@@ -290,32 +291,6 @@ end Resolvent
 
 section TwoByTwo
 
-@[tmio T, powerlib_foundation] private theorem abs_det_le (Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |Z.det| ≤ 2 * ‖Z‖ ^ 2 := by
-  rw [Matrix.det_fin_two]
-  have h : ∀ i j k l, |Z i j * Z k l| ≤ ‖Z‖ ^ 2 := fun i j k l => by
-    rw [abs_mul, sq]
-    exact mul_le_mul (LTI.abs_entry_le_norm Z i j) (LTI.abs_entry_le_norm Z k l)
-      (abs_nonneg _) (norm_nonneg _)
-  calc |Z 0 0 * Z 1 1 - Z 0 1 * Z 1 0| ≤ |Z 0 0 * Z 1 1| + |Z 0 1 * Z 1 0| := abs_sub _ _
-    _ ≤ 2 * ‖Z‖ ^ 2 := by linarith [h 0 0 1 1, h 0 1 1 0]
-
-@[tmio T, powerlib_foundation] private theorem abs_mixedDet_le (M Z : Matrix (Fin 2) (Fin 2) ℝ) :
-    |mixedDet M Z| ≤ 4 * (‖M‖ * ‖Z‖) := by
-  have e : mixedDet M Z = M 0 0 * Z 1 1 + M 1 1 * Z 0 0 - M 0 1 * Z 1 0 - M 1 0 * Z 0 1 := by
-    simp [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]; ring
-  have h : ∀ i j k l, |M i j * Z k l| ≤ ‖M‖ * ‖Z‖ := fun i j k l => by
-    rw [abs_mul]
-    exact mul_le_mul (LTI.abs_entry_le_norm M i j) (LTI.abs_entry_le_norm Z k l)
-      (abs_nonneg _) (norm_nonneg _)
-  rw [e]
-  have a1 := abs_le.mp (h 0 0 1 1)
-  have a2 := abs_le.mp (h 1 1 0 0)
-  have a3 := abs_le.mp (h 0 1 1 0)
-  have a4 := abs_le.mp (h 1 0 0 1)
-  rw [abs_le]
-  constructor <;> linarith [a1.1, a1.2, a2.1, a2.2, a3.1, a3.2, a4.1, a4.2]
-
 @[tmio T, powerlib_foundation] private theorem mixedDet_add_smul (M X Z : Matrix (Fin 2) (Fin 2) ℝ)
     (a c : ℝ) : mixedDet M (a • X + c • Z) = a * mixedDet M X + c * mixedDet M Z := by
   simp [mixedDet, Matrix.mul_add, Matrix.trace_add, Matrix.trace_smul]; ring
@@ -488,12 +463,12 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
     rw [e]
     have h1 : |G.det / ε| ≤ 2 * (‖Z₀‖ + KX) ^ 2 * ε := by
       rw [abs_div, abs_of_pos hε, div_le_iff₀ hε]
-      calc |G.det| ≤ 2 * ‖G‖ ^ 2 := abs_det_le G
+      calc |G.det| ≤ 2 * ‖G‖ ^ 2 := Boundary.abs_det_fin_two_le G
         _ ≤ 2 * ((‖Z₀‖ + KX) * ε) ^ 2 := by gcongr
         _ = 2 * (‖Z₀‖ + KX) ^ 2 * ε * ε := by ring
     have h2 : |T * (ε⁻¹ ^ 2 * mixedDet M X)| ≤ 4 * T * ‖M‖ * KX * ε := by
       rw [abs_mul, abs_of_nonneg hT, abs_mul, abs_of_nonneg (by positivity)]
-      have h3 := abs_mixedDet_le M X
+      have h3 := Boundary.abs_mixedDet_le M X
       have h4 : ε⁻¹ ^ 2 * |mixedDet M X| ≤ 4 * ‖M‖ * KX * ε := by
         rw [inv_pow, inv_mul_le_iff₀ (by positivity)]
         calc |mixedDet M X| ≤ 4 * (‖M‖ * ‖X‖) := h3
@@ -768,26 +743,6 @@ through `0`. -/
   have h := (RingHom.mapMatrix (algebraMap ℝ ℂ) : Matrix Y Y ℝ →+* Matrix Y Y ℂ).map_pow S n
   simpa [RingHom.mapMatrix_apply] using h
 
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem mapC_add {a b : Type*} (A B : Matrix a b ℝ) :
-    (A + B).map (algebraMap ℝ ℂ) = A.map (algebraMap ℝ ℂ) + B.map (algebraMap ℝ ℂ) :=
-  Matrix.map_add _ (map_add _) A B
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem mapC_sub {a b : Type*} (A B : Matrix a b ℝ) :
-    (A - B).map (algebraMap ℝ ℂ) = A.map (algebraMap ℝ ℂ) - B.map (algebraMap ℝ ℂ) :=
-  Linear.complexify_sub A B
-
-omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem mapC_neg {a b : Type*} (A : Matrix a b ℝ) :
-    (-A).map (algebraMap ℝ ℂ) = -A.map (algebraMap ℝ ℂ) :=
-  Linear.complexify_neg A
-
-omit [Fintype Y] in
-@[tmio T, powerlib_foundation] private theorem mapC_one :
-    (1 : Matrix Y Y ℝ).map (algebraMap ℝ ℂ) = 1 :=
-  Matrix.map_one _ (map_zero _) (map_one _)
-
 /-- The stable part of an eigenvector with `|μ| ≥ 1`: `(1 − θ)‖y‖ ≤ σ a ‖x‖`. -/
 @[tmio T, powerlib_foundation] private theorem stable_part_pow {S : Matrix Y Y ℝ}
     {R : Matrix Y (Fin 2) ℝ} {n : ℕ} {θ σ a : ℝ} (hSn : ‖S ^ n‖ ≤ θ)
@@ -819,7 +774,9 @@ omit [DecidableEq Y] in
   have hvcpos : 0 < ‖vc‖ := norm_pos_iff.mpr hvc
   have key : (1 + μ) • vc = (P + 1).map (algebraMap ℝ ℂ) *ᵥ vc +
       Q.map (algebraMap ℝ ℂ) *ᵥ vs := by
-    rw [mapC_add, mapC_one, Matrix.add_mulVec, Matrix.one_mulVec, add_smul, one_smul, ← e1]
+    rw [Matrix.map_add (algebraMap ℝ ℂ) (map_add _),
+      Matrix.map_one (algebraMap ℝ ℂ) (map_zero _) (map_one _), Matrix.add_mulVec,
+      Matrix.one_mulVec, add_smul, one_smul, ← e1]
     abel
   have h1 : ‖(P + 1).map (algebraMap ℝ ℂ) *ᵥ vc‖ ≤ CP * ε * ‖vc‖ := by
     refine (linfty_opNorm_mulVec _ _).trans ?_
@@ -842,8 +799,9 @@ omit [DecidableEq Y] in
 
 /-- The coupling term to second order: `‖Q y − ε² Q₁ N_E⁻¹ R₁ x‖ ≤ K_w ε³ ‖x‖` for an eigenvector
 `(x, y)` with `|1 + μ| ≤ L₁ε`, `N_E = −(I + E)`. -/
-@[tmio T, powerlib_foundation] private theorem coupling_two {ε C KE CR CQ Ky L1 : ℝ}
-    (hε : 0 < ε) (hC : 0 ≤ C) (hKE : 0 ≤ KE) (hCQ : 0 ≤ CQ) (hL1 : 0 ≤ L1) {Q₁ : Matrix (Fin 2) Y ℝ} {R₁ : Matrix Y (Fin 2) ℝ}
+@[tmio T, powerlib_foundation] theorem norm_coupling_sub_le {ε C KE CR CQ Ky L1 : ℝ}
+    (hε : 0 < ε) (hC : 0 ≤ C) (hKE : 0 ≤ KE) (hCQ : 0 ≤ CQ) (hL1 : 0 ≤ L1)
+    {Q₁ : Matrix (Fin 2) Y ℝ} {R₁ : Matrix Y (Fin 2) ℝ}
     {E NE : Matrix Y Y ℝ} {Q : Matrix (Fin 2) Y ℝ} {R : Matrix Y (Fin 2) ℝ} {S : Matrix Y Y ℝ}
     (hNE : IsUnit NE.det) (hNEb : ‖NE⁻¹‖ ≤ KE) (hNEneg : NE = -(1 + E))
     (hQ : ‖Q - ε • Q₁‖ ≤ C * ε ^ 2) (hR : ‖R - ε • R₁‖ ≤ C * ε ^ 2) (hS : ‖S - E‖ ≤ C * ε)
@@ -857,8 +815,12 @@ omit [DecidableEq Y] in
   have hNEv : NE.map (algebraMap ℝ ℂ) *ᵥ vs = R.map (algebraMap ℝ ℂ) *ᵥ vc + z := by
     have hR' : R.map (algebraMap ℝ ℂ) *ᵥ vc = μ • vs - S.map (algebraMap ℝ ℂ) *ᵥ vs := by
       rw [← e2]; abel
-    rw [hNEneg, mapC_neg, mapC_add, mapC_one, Matrix.neg_mulVec, Matrix.add_mulVec,
-      Matrix.one_mulVec, hR', hz, mapC_sub, Matrix.sub_mulVec, sub_smul, neg_smul, one_smul]
+    rw [hNEneg, Matrix.map_neg (algebraMap ℝ ℂ) (map_neg _),
+      Matrix.map_add (algebraMap ℝ ℂ) (map_add _),
+      Matrix.map_one (algebraMap ℝ ℂ) (map_zero _) (map_one _), Matrix.neg_mulVec,
+      Matrix.add_mulVec,
+      Matrix.one_mulVec, hR', hz, Matrix.map_sub (algebraMap ℝ ℂ) (map_sub _), Matrix.sub_mulVec,
+      sub_smul, neg_smul, one_smul]
     abel
   have hzb : ‖z‖ ≤ (L1 + C) * Ky * ε ^ 2 * ‖vc‖ := by
     rw [hz]
@@ -876,7 +838,7 @@ omit [DecidableEq Y] in
       _ = (L1 + C) * Ky * ε ^ 2 * ‖vc‖ := by ring
   have hvs_eq : vs = NE⁻¹.map (algebraMap ℝ ℂ) *ᵥ (R.map (algebraMap ℝ ℂ) *ᵥ vc + z) := by
     rw [← hNEv, Matrix.mulVec_mulVec, ← Matrix.map_mul, Matrix.nonsing_inv_mul _ hNE,
-      mapC_one, Matrix.one_mulVec]
+      Matrix.map_one (algebraMap ℝ ℂ) (map_zero _) (map_one _), Matrix.one_mulVec]
   have e : Q.map (algebraMap ℝ ℂ) *ᵥ vs - (ε ^ 2 • (Q₁ * NE⁻¹ * R₁)).map (algebraMap ℝ ℂ) *ᵥ vc =
       (Q * NE⁻¹ * R - ε ^ 2 • (Q₁ * NE⁻¹ * R₁)).map (algebraMap ℝ ℂ) *ᵥ vc +
         (Q * NE⁻¹).map (algebraMap ℝ ℂ) *ᵥ z := by
@@ -884,7 +846,7 @@ omit [DecidableEq Y] in
         (Q * NE⁻¹).map (algebraMap ℝ ℂ) *ᵥ z := by
       conv_lhs => rw [hvs_eq]
       simp only [Matrix.map_mul, Matrix.mulVec_add, Matrix.mulVec_mulVec, Matrix.mul_assoc]
-    rw [h1, mapC_sub, Matrix.sub_mulVec]
+    rw [h1, Matrix.map_sub (algebraMap ℝ ℂ) (map_sub _), Matrix.sub_mulVec]
     abel
   rw [e]
   have hD : ‖Q * NE⁻¹ * R - ε ^ 2 • (Q₁ * NE⁻¹ * R₁)‖ ≤
@@ -949,13 +911,16 @@ omit [DecidableEq Y] in
       P.map (algebraMap ℝ ℂ) *ᵥ vc + vc +
         ((ε * T) • M + ε ^ 2 • N).map (algebraMap ℝ ℂ) *ᵥ vc := by
     rw [show P + 1 + (ε * T) • M + ε ^ 2 • N = P + 1 + ((ε * T) • M + ε ^ 2 • N) by abel,
-      mapC_add, mapC_add, mapC_one, Matrix.add_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
+      Matrix.map_add (algebraMap ℝ ℂ) (map_add _), Matrix.map_add (algebraMap ℝ ℂ) (map_add _),
+      Matrix.map_one (algebraMap ℝ ℂ) (map_zero _) (map_one _), Matrix.add_mulVec,
+      Matrix.add_mulVec, Matrix.one_mulVec]
   have key : ((1 + μ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) +
       ((1 : ℝ) : ℂ) • ((ε * T) • M + ε ^ 2 • (N - X₀)).map (algebraMap ℝ ℂ)) *ᵥ vc =
       (P + 1 + (ε * T) • M + ε ^ 2 • N).map (algebraMap ℝ ℂ) *ᵥ vc +
         (Q.map (algebraMap ℝ ℂ) *ᵥ vs - (ε ^ 2 • X₀).map (algebraMap ℝ ℂ) *ᵥ vc) := by
     rw [Complex.ofReal_one, one_smul, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
-      hB, mapC_sub, Matrix.sub_mulVec, hrP, hP1, add_smul, one_smul]
+      hB, Matrix.map_sub (algebraMap ℝ ℂ) (map_sub _), Matrix.sub_mulVec, hrP, hP1, add_smul,
+      one_smul]
     abel
   rw [key]
   refine (norm_add_le _ _).trans ?_
@@ -1116,7 +1081,8 @@ an eigenvector whose stable part is `(μ I − S)⁻¹ R x = O(ε)`; the critica
   have hvcpos : 0 < ‖vc‖ := norm_pos_iff.mpr hvc0
   have hloc : ‖1 + μ‖ ≤ L1 * ε := by
     rw [hL1]; exact crit_loc hε hε1 hPn hQn hCQ0 hKy0 hvc0 e1 hvsb
-  have hQvs := coupling_two hε hC hKE0 hCQ0 hL10 hNE hNEb hNEneg hQ hR hS hRn hQn e2 hvsb hloc
+  have hQvs := norm_coupling_sub_le hε hC hKE0 hCQ0 hL10 hNE hNEb hNEneg hQ hR hS hRn hQn e2 hvsb
+      hloc
     (Q₁ := Q₁) (R₁ := R₁) (CR := CR) (Ky := Ky)
   rw [← hKw] at hQvs
   have hBv := crit_pseudo (T := T) (M := M) (N := N) hP e1 hQvs
@@ -1368,22 +1334,6 @@ inside the unit circle and `< 0` a multiplier outside, for all small `ε > 0`. -
     · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_neg (by linarith)]
       linarith
 
-@[tmio T, powerlib_foundation] private theorem psi_period {ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) :
-    Psi ω As (2 * Real.pi / ω) = fromBlocks (-1) 0 0 (expS As (2 * Real.pi / ω)) := by
-  have h : ω * (2 * Real.pi / ω) / 2 = Real.pi := by field_simp
-  rw [BlockAveraging.Psi, h]
-  congr 1
-  simp [Transform.rot_eq_cos_add_sin_J]
-
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem psi_mul_blocks (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-1) 0 0 E * Φ = fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁)
-      (E * Φ.toBlocks₂₂) := by
-  rw [← fromBlocks_toBlocks Φ, fromBlocks_multiply]
-  simp
-
 /-- **The `n`-state 2:1 core on the first-order boundary, decided at second order.** For the
 complete core `BlockAveraging.fullN s d ω A_s A₁ ε` (critical pair `−εs ± j(ω/2 − εd)`, stable
 block `A_s` with `ρ(e^{TA_s}) < 1`, modulation `ε Re{A₁ e^{jωt}}` coupling all states) on the
@@ -1423,7 +1373,8 @@ the model data `A₀ = diag(complexSymm, A_s)` and `A₁` alone. -/
       rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A 0 0 ε
           continuous_const]
       simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [psi_period hω, psi_mul_blocks, Periodic.monodromy, zero_add]) hdet htr
+      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
+          Periodic.monodromy, zero_add]) hdet htr
 
 /-- **The `n`-state core with a first-order shift, on its boundary.** The same decision for
 `BlockAveraging.fullN s d ω A_s A₁ B 0 ε` (a constant `O(ε)` perturbation `B` of the
@@ -1465,7 +1416,8 @@ eigenvalue shift of `B`, `BlockAveraging.shiftRe`, `shiftIm`), on its boundary
       rw [Periodic.monodromy, zero_add, BlockAveraging.transition_fullN s d ω hT.le As A B 0 ε
           continuous_const]
       simp only [BlockAveraging.Gzc_zero, smul_zero, add_zero]
-      rw [psi_period hω, psi_mul_blocks, Periodic.monodromy, zero_add]) hdet htr
+      rw [BlockAveraging.psi_period hω.ne' _, BlockAveraging.fromBlocks_neg_one_mul,
+          Periodic.monodromy, zero_add]) hdet htr
 
 end Core
 

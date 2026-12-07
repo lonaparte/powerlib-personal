@@ -268,8 +268,9 @@ private def kyp (m : Model) (hK : 0 ≤ m.K) : Linear.KYP m.plant where
   · rw [(connection_proof% linearFamily_isLinear.den_envelope)]
     trivial
 
-/-- The discretizations of the linearized swing port: a model and a step `h > 0`. -/
-abbrev LinearStep := Numerics.EulerStep Model
+/-- The discretizations of the linearized swing port: a model and a step `h > 0`, the carrier
+`SwingPort.Euler` of the explicit Euler discretizations of the swing port. -/
+abbrev LinearStep := Euler
 
 /-- The explicit Euler discretization family of the linearized swing port. -/
 def linearEulerFamily : Family LinearStep LinearRequirement 2 1 :=
@@ -696,7 +697,8 @@ synchronizing coefficient, the loop is passive exactly when the filter is matche
   · rw [(connection_proof% linearFamily_isLinear.den_envelope)]
     trivial
 
-/-- The discretizations of the linearized VSM + filter port: a model and a step `h > 0`. -/
+/-- The discretizations of the linearized VSM + filter port: a model and a step `h > 0` (the
+carrier of `VSMLPF.Euler` in `theorem/GridTiedConverter/GFM/Euler.lean`, not imported here). -/
 abbrev LinearStep := Numerics.EulerStep VSMLPF.Model
 
 /-- The explicit Euler discretization family of the linearized VSM + filter port. -/

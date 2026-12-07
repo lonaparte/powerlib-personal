@@ -25,9 +25,13 @@ Scope.
   equation to the first-order slow flow is formalized for two states in
   `theorem/ParametricResonance/TwoToOneAveraging.lean` (`averaging_stable`,
   `averaging_unstable`: for small `ε` the Floquet stability is that of the slow flow with pump
-  `g/2`, `g = pump A₁ u r`); for more states (projection on the mode and elimination of the other
-  modes) it is **not** formalized, and the threshold statements here hold inside the slow flow of
-  `theorem/ParametricResonance/SlowFlow.lean`.
+  `g/2`, `g = pump A₁ u r`), and for a critical pair with an arbitrary stable remainder in
+  `theorem/ParametricResonance/BlockAveraging.lean` (`BlockAveraging.averagingN_stable`,
+  `averagingN_unstable`, real modal form) and in physical coordinates in
+  `theorem/ParametricResonance/BlockAveragingPhysical.lean` (`BlockAveraging.physical_stable`,
+  `physical_unstable`; modal coordinates from `modal_of_basis` or `StableBasis`). The threshold
+  statements here hold inside the slow flow of `theorem/ParametricResonance/SlowFlow.lean`; those
+  theorems transfer them to the complete system.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §2.2 (2:1 criterion), §2.3 (element decomposition (5)), §2.4

@@ -8,7 +8,8 @@ the grid-following converter. Here the selected DVC mode is placed at a Hopf poi
 the distinguished limit in which the source's first-order averaging (pp. 26–27) is exact. The
 spectral data below give the modal coordinates of the end-to-end theorems
 (`GFL.Parametric.PortModulation`; the angle drive `θ_g = θ_{g0} + ε cos 2Ωt` is the grid source
-`(v̂, θ̂) = (0, 1)`, whose field is `afield`, `GridModulation.gfield_src_angle`):
+`(v̂, θ̂) = (0, 1)`, whose field is `afield`, `AngleModulation.Params.gfield_src_angle` in
+`GridModulation`):
 * `|g_m/2| < |λ₁|` (`λ₁ = l A₀' r`) gives stability;
 * `|λ₁| < |g_m/2|` gives parametric instability.
 

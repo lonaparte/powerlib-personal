@@ -27,7 +27,7 @@ Results.
 * `line_jacV`, `modMatrixV` — `A₁` along `(z⁽¹⁾, V̂)`: `(δ,δ) = −η(p'' z_δ + K V̂/V₀)`,
   `(v_dc,δ) = −(p'' z_δ + K V̂/V₀)/C + (K/C) z_v`,
   `(v_dc,v_dc) = (K/C) z_δ + (P₀/C) V̂/V₀ − (2P₀/C) z_v` (the derivatives of `jacV` along the line;
-  `DVOCOrbit.smA1_rfieldV`).
+  `DVOCCore.smA1_rfieldV` in `DVOCOrbit`).
 * `voltage_equilibrium` — at `V = V₀`: nominal Jacobian, `B_V = −(ν_P/(ν_K V₀)) B_θ`, normalized
   modulation `hopfModV`; the voltage forced response is `−(v ν_P/ν_K) z⁽¹⁾` (`forced_eq`).
 * `pumpV_eq` — `g_V = −(j v/(6ν_K)) N_V/𝒟` with

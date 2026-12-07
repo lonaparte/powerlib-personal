@@ -47,7 +47,7 @@ def flatFold (σ : ℝ) (y : ℝ¹) : ℝ¹ := (1 + σ * expNegInvGlue (‖y‖ 
 @[tmio T, powerlib_foundation] theorem norm_flatFold {σ : ℝ} (hσ : |σ| ≤ 1) (y : ℝ¹) :
     ‖flatFold σ y‖ = (1 + σ * expNegInvGlue (‖y‖ ^ 2)) * ‖y‖ := by
   have h0 := expNegInvGlue.nonneg (‖y‖ ^ 2)
-  have h1 := NeimarkSackerHigher.expNegInvGlue_lt_one' (‖y‖ ^ 2)
+  have h1 := expNegInvGlue_lt_one (‖y‖ ^ 2)
   have hpos : 0 ≤ 1 + σ * expNegInvGlue (‖y‖ ^ 2) := by
     have : -1 ≤ σ := (abs_le.mp hσ).1
     nlinarith

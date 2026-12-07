@@ -2327,7 +2327,7 @@ the exact arrival (`setPointQP_saddle_fix` with `Λ = 1/ω²`), with
   · refine ((controlQuasiPotential_triangle _ _ _ _ _).trans (add_le_add hVr hVf)).trans ?_
     rw [← ENNReal.ofReal_add hSr0 hSf0]
 
-/-- **The deficit at one bandwidth** (the uniform data of `deficit_core` fixed): the five-piece
+/-- **The deficit at one bandwidth** (the uniform data fixed in `deficit_explicit`): the five-piece
 three-state pair (`glue_track`, `uphill_facts` + `uphill_track`, `glue_track`,
 `setPointQP_rest_le`, `setPointQP_saddle_fix`) has action at most
 `(2D/σ_P²) ΔU − (D M K₀/(2σ_P²))/ω_c`. -/

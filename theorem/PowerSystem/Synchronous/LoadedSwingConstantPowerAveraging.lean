@@ -55,57 +55,6 @@ open powerlib.Synchronous.LoadedSwing (loadedFreqSq alpha2 alpha3 betaLoaded rem
 
 variable {p : Params}
 
-@[tmio M, powerlib_domain] private theorem M_pos'' (hp : p.Pos) : 0 < p.M := by
-  have := hp.H; have := hp.ω₀
-  rw [Params.M]; positivity
-
-/-- The loaded remainder is `O(ε²)` for a deviation `|x| ≤ √ε r`. -/
-@[tmio M, powerlib_domain] private theorem abs_remainder_le_scaled (hp : p.Pos) (δ₀ Ω t : ℝ)
-    {ε r x : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (hr0 : 0 ≤ r) (hx : |x| ≤ √ε * r) :
-    |remainder p δ₀ ε Ω t x| ≤ ε ^ 2 * (p.Ks / p.M * (2 * (|Real.sin δ₀| * (r ^ 4 / 24) +
-      |Real.cos δ₀| * (r ^ 5 / 120)) + (|Real.sin δ₀| * (r ^ 2 / 2) +
-        |Real.cos δ₀| * (r ^ 3 / 6)))) := by
-  have hM := M_pos'' hp
-  have hK := hp.Ks
-  have hs2 : √ε ^ 2 = ε := Real.sq_sqrt hε.le
-  have hs1 : √ε ≤ 1 := Real.sqrt_le_one.mpr hε1
-  have hr' := LoadedSwing.abs_remainder_le hp δ₀ ε Ω t x
-  rw [abs_of_pos hε] at hr'
-  set y := |x| with hy
-  have hy0 : 0 ≤ y := abs_nonneg _
-  have e4 : x ^ 4 = y ^ 4 := by rw [hy, ← abs_pow, abs_of_nonneg (by positivity)]
-  have e2 : x ^ 2 = y ^ 2 := by rw [hy, sq_abs]
-  rw [e4, e2] at hr'
-  have p2 : y ^ 2 ≤ ε * r ^ 2 := by
-    calc y ^ 2 ≤ (√ε * r) ^ 2 := pow_le_pow_left₀ hy0 hx 2
-      _ = ε * r ^ 2 := by rw [mul_pow, hs2]
-  have p3 : y ^ 3 ≤ ε * r ^ 3 := by
-    calc y ^ 3 ≤ (√ε * r) ^ 3 := pow_le_pow_left₀ hy0 hx 3
-      _ = √ε ^ 2 * √ε * r ^ 3 := by ring
-      _ ≤ √ε ^ 2 * 1 * r ^ 3 := by gcongr
-      _ = ε * r ^ 3 := by rw [hs2]; ring
-  have p4 : y ^ 4 ≤ ε ^ 2 * r ^ 4 := by
-    calc y ^ 4 ≤ (√ε * r) ^ 4 := pow_le_pow_left₀ hy0 hx 4
-      _ = (√ε ^ 2) ^ 2 * r ^ 4 := by ring
-      _ = ε ^ 2 * r ^ 4 := by rw [hs2]
-  have p5 : y ^ 5 ≤ ε ^ 2 * r ^ 5 := by
-    calc y ^ 5 ≤ (√ε * r) ^ 5 := pow_le_pow_left₀ hy0 hx 5
-      _ = (√ε ^ 2) ^ 2 * √ε * r ^ 5 := by ring
-      _ ≤ (√ε ^ 2) ^ 2 * 1 * r ^ 5 := by gcongr
-      _ = ε ^ 2 * r ^ 5 := by rw [hs2]; ring
-  refine hr'.trans ?_
-  have hS := abs_nonneg (Real.sin δ₀)
-  have hC := abs_nonneg (Real.cos δ₀)
-  have hKM : 0 ≤ p.Ks / p.M := by positivity
-  calc p.Ks / p.M * ((1 + ε) * (|Real.sin δ₀| * (y ^ 4 / 24) + |Real.cos δ₀| * (y ^ 5 / 120)) +
-        ε * (|Real.sin δ₀| * (y ^ 2 / 2) + |Real.cos δ₀| * (y ^ 3 / 6)))
-      ≤ p.Ks / p.M * (2 * (|Real.sin δ₀| * (ε ^ 2 * r ^ 4 / 24) +
-          |Real.cos δ₀| * (ε ^ 2 * r ^ 5 / 120)) +
-          ε * (|Real.sin δ₀| * (ε * r ^ 2 / 2) + |Real.cos δ₀| * (ε * r ^ 3 / 6))) := by
-        gcongr
-        linarith
-    _ = _ := by ring
-
 /-- **The constant-power swing follows its second-order averaged amplitude from any initial
 time.** For the constant-power swing with pump `Ω = 2ν` (`ν > 0`, `0 < ε ≤ 1`) in the weakly
 nonlinear scaling `D/M = εb`, `ω_L² = ν² − εd`, with the forced response `εRe(X̂ e^{2jνt})`
@@ -148,7 +97,7 @@ with the initial time is needed. -/
           (remConst p δ₀ R ‖respConst p δ₀ ν‖ +
             remForced (loadedFreqSq p δ₀) (alpha2 p δ₀) (alpha3 p δ₀) R ‖respConst p δ₀ ν‖) +
           √ε * (5 * |alpha2 p δ₀| / (6 * ν ^ 2)) * (2 * (R + 1)) ^ 2) := by
-  have hM := M_pos'' hp
+  have hM := hp.M_pos
   have hK := hp.Ks
   have hs0 : 0 < √ε := Real.sqrt_pos.mpr hε
   have hmu : 0 ≤ remConst p δ₀ R ‖respConst p δ₀ ν‖ := by
@@ -187,7 +136,7 @@ with the initial time is needed. -/
     have := abs_add_le (δ t - δ₀ - ε * resp ν X t) (ε * resp ν X t)
     rw [sub_add_cancel] at this
     linarith
-  have h := abs_remainder_le_scaled hp δ₀ (2 * ν) t hε hε1 (by positivity) hx
+  have h := LoadedSwing.abs_remainder_le_scaled hp δ₀ (2 * ν) t hε hε1 (by positivity) hx
   simpa [remConst] using h
 
 end powerlib.Synchronous.ConstantPowerAveraging

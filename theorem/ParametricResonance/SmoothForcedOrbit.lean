@@ -15,7 +15,7 @@ Then `A = ∂ₓF(q₀)`, `b = ∂_wF(q₀) d(t)`, `D_x = D_x(∂ₓF)(q₀)` an
 `(jωI − A₀) z = β`) decides the Floquet multipliers of the variational equation of the actual
 forced orbit. A scalar input with the drive `V̂ cos ωt` is the case `β = V̂ ∂_wF(q₀)`,
 `G = V̂ D_w(∂ₓF)(q₀)` (`cos_drive`); the phasor drive `Re{ŵ e^{jωt}}` of a multi-channel input is
-`SmoothForcedOrbitVec.harm_drive`. The derivatives of a concrete model are identified from
+`harm_drive` (`SmoothForcedOrbitVec`). The derivatives of a concrete model are identified from
 directional derivatives along lines (real or complexified), and real modal coordinates are built
 from the critical eigenvectors (`BlockAveraging.modal_of_basis`, `StableBasis`).
 
@@ -49,11 +49,13 @@ Results.
   harmonic data.
 * `smooth_orbit_floquet_stable_vec`, `smooth_orbit_floquet_unstable_vec` — end-to-end for a `C³`
   field from the critical eigen-data and modal coordinates.
-* `smM1`, `smJ`, `smA1`, `cos_drive` — a scalar input driven by `V̂ cos ωt`; `smB`, `smN`,
-  `smDu`, `cos_drive_data` (they are `smBV`, `smNV`, `smDuV` at that drive), `smN_rhs`,
-  `smooth_estimates`, `smooth_link` (`smooth_estimates_vec`, `smooth_link_vec` for it);
-  `smooth_orbit_floquet_stable`, `smooth_orbit_floquet_unstable` — the end-to-end statements for
-  it.
+* `smM1`, `smJ`, `smA1`, `cos_drive` — a scalar input driven by `V̂ cos ωt`. The scalar layer
+  `smB`, `smN`, `smDu`, `smN_rhs`, `smooth_estimates`, `smooth_link`,
+  `smooth_orbit_floquet_stable`, `smooth_orbit_floquet_unstable` consists of corollaries of the
+  `_vec` layer at that drive: `cos_drive_data` identifies `smB`, `smN`, `smDu` with `smBV`,
+  `smNV`, `smDuV`, and the theorems are `smNV_rhs`, `smooth_estimates_vec`, `smooth_link_vec`,
+  `smooth_orbit_floquet_stable_vec`, `smooth_orbit_floquet_unstable_vec` for it. It is kept as the
+  interface of the scalar-drive modules (`ForcedOrbitSecond` and its successors).
 * `matX_of_line`, `fderivW_of_lineV`, `hasDerivAt_matX_line`, `smDx_of_line`, `smMwV_of_line` —
   the derivatives from directional derivatives along lines (Mathlib's
   `HasFDerivAt.hasLineDerivAt`); `fderivW_of_line`, `smM1_of_line` — along `w₀ + t` for a scalar

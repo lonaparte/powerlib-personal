@@ -50,7 +50,7 @@ reduction process); `Boundary.norm_transition_sub_second_le`,
 `BlockAveraging.transition_fullN`.
 
 Results.
-* `norm_secondTerm_add_sub_le`, `monodromy_expansion_second` — `Φ(T)` of
+* `norm_primitive_le`, `norm_secondTerm_add_sub_le`, `monodromy_expansion_second` — `Φ(T)` of
   `ż = (εF + ε²G + ε³H)z` to second order with an explicit `O(ε³)` constant.
 * `frame_blocks_of_expansion`, `mem_spectrum_of_det_eq_zero`, `frame_boundary_second` — the
   boundary decision for frame monodromies by `mixedDet(F̄₁₁, effSecond F T E + (∫₀ᵀ G)₁₁)`.
@@ -81,7 +81,8 @@ section Expansion
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-@[tmio T, powerlib_foundation] private theorem norm_primitive_le {F : ℝ → Matrix X X ℝ} {MF r : ℝ}
+/-- `‖∫₀ʳ F‖ ≤ M_F r` for `r ≥ 0` and `‖F(t)‖ ≤ M_F`. -/
+@[tmio T, powerlib_foundation] theorem norm_primitive_le {F : ℝ → Matrix X X ℝ} {MF r : ℝ}
     (hMF : ∀ t, ‖F t‖ ≤ MF) (hr : 0 ≤ r) : ‖∫ u in (0 : ℝ)..r, F u‖ ≤ MF * r := by
   have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := r)
     (fun t _ => hMF t)

@@ -33,6 +33,8 @@ Results.
   and `iteratedFDeriv ℝ 3`, their complex multilinear extensions `bilinC`, `trilinC`, the pairing
   `⟨p, x⟩ = Σ p̄ₖ xₖ` (`pairing`), and `firstLyapunov f x₀ ω₀ q p`, which is
   `NormalForm.Hopf.lyap1` of these data (the projection formula is defined once, there).
+* `cmat L` is real: `star_cmat_mulVec`, `star_cmat_transpose_mulVec` (conjugation commutes with
+  `cmat L` and its transpose).
 * Computation (`firstLyapunov_eq_of_solve`): when `A` and `2iω₀ − A` are invertible and
   `A r = B(q, q̄)`, `(2iω₀ − A) s = B(q, q)`, `ℓ₁` is the formula with `r` and `s`.
 * Normalisation: rescaling `q ↦ s q`, `p ↦ p/s̄` keeps a critical pair critical
@@ -54,7 +56,8 @@ Results.
   the coefficients from a derivative `L₁` of `f` and the derivatives of its columns; additivity
   (`hess_add`, `third_add`, `bilinC_add`, `trilinC_add`); products `φ(ℓ x) m(x) v` of a
   nonlinearity and a linear functional (`prodRidge`, `hess_prodRidge`, `third_prodRidge`,
-  `bilinC_prodRidge`, `trilinC_prodRidge`), the bilinear terms of line models.
+  `bilinC_prodRidge`, `trilinC_prodRidge`), the bilinear terms of line models; products of the
+  complex extensions `funC` as coordinate sums (`funC_mul_funC`, `funC_mul_funC_mul_funC`).
 * Relation to the library's weak-focus laws (`theorem/Dynamics/Degenerate/WeakFocus.lean`).
   Planar sine–Liénard field (`sineLienardField`, the normal form of
   `Dynamics.Degenerate.localAsymptoticStable_of_sineLienard`): at the critical pair
@@ -337,12 +340,14 @@ every critical pair. -/
   ext k j
   simp [Dynamics.toEuclideanCLM_apply, basisVec]
 
-@[tmio T, powerlib_foundation] private theorem star_cmat_mulVec (L : State n →L[ℝ] State n)
+/-- `cmat L` is real: it commutes with the complex conjugation of vectors. -/
+@[tmio T, powerlib_foundation] theorem star_cmat_mulVec (L : State n →L[ℝ] State n)
     (v : Fin n → ℂ) : star (cmat L *ᵥ v) = cmat L *ᵥ star v := by
   ext k
   simp [Matrix.mulVec, dotProduct]
 
-@[tmio T, powerlib_foundation] private theorem star_cmat_transpose_mulVec
+/-- The transpose of `cmat L` commutes with the complex conjugation of vectors. -/
+@[tmio T, powerlib_foundation] theorem star_cmat_transpose_mulVec
     (L : State n →L[ℝ] State n) (v : Fin n → ℂ) :
     star ((cmat L)ᵀ *ᵥ v) = (cmat L)ᵀ *ᵥ star v := by
   ext k
@@ -1420,18 +1425,20 @@ variable (ℓ m : State n →L[ℝ] ℝ) (v : State n) {φ φ1 φ2 φ3 : ℝ →
     smul_eq_mul, PiLp.smul_apply]
   ring
 
-@[tmio T, powerlib_foundation] private theorem funC_mul2 (a b : State n →L[ℝ] ℝ)
+/-- A product of two complex extensions `funC` as a double coordinate sum. -/
+@[tmio T, powerlib_foundation] theorem funC_mul_funC (a b : State n →L[ℝ] ℝ)
     (u w : Fin n → ℂ) :
     funC a u * funC b w = ∑ i, ∑ j, (a (basisVec i) : ℂ) * (b (basisVec j) : ℂ) * u i * w j := by
   simp only [funC, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   ring
 
-@[tmio T, powerlib_foundation] private theorem funC_mul3 (a b c : State n →L[ℝ] ℝ)
+/-- A product of three complex extensions `funC` as a triple coordinate sum. -/
+@[tmio T, powerlib_foundation] theorem funC_mul_funC_mul_funC (a b c : State n →L[ℝ] ℝ)
     (u w z : Fin n → ℂ) :
     funC a u * funC b w * funC c z = ∑ i, ∑ j, ∑ l, (a (basisVec i) : ℂ) *
       (b (basisVec j) : ℂ) * (c (basisVec l) : ℂ) * u i * w j * z l := by
-  rw [funC_mul2, Finset.sum_mul]
+  rw [funC_mul_funC, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ => ?_
@@ -1448,7 +1455,7 @@ variable (ℓ m : State n →L[ℝ] ℝ) (v : State n) {φ φ1 φ2 φ3 : ℝ →
       ((φ2 (ℓ x₀) : ℂ) * (m x₀ : ℂ) * (funC ℓ u * funC ℓ w) +
         (φ1 (ℓ x₀) : ℂ) * (funC ℓ u * funC m w + funC m u * funC ℓ w)) • toC v := by
   ext k
-  rw [bilinC_apply, Pi.smul_apply, smul_eq_mul, funC_mul2, funC_mul2, funC_mul2]
+  rw [bilinC_apply, Pi.smul_apply, smul_eq_mul, funC_mul_funC, funC_mul_funC, funC_mul_funC]
   simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, toC_apply]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   rw [hess_prodRidge ℓ m v hφ h1 h2]
@@ -1465,7 +1472,8 @@ variable (ℓ m : State n →L[ℝ] ℝ) (v : State n) {φ φ1 φ2 φ3 : ℝ →
         (φ2 (ℓ x₀) : ℂ) * (funC ℓ u * funC ℓ w * funC m z + funC ℓ u * funC m w * funC ℓ z +
           funC m u * funC ℓ w * funC ℓ z)) • toC v := by
   ext k
-  rw [trilinC_apply, Pi.smul_apply, smul_eq_mul, funC_mul3, funC_mul3, funC_mul3, funC_mul3]
+  rw [trilinC_apply, Pi.smul_apply, smul_eq_mul, funC_mul_funC_mul_funC, funC_mul_funC_mul_funC,
+    funC_mul_funC_mul_funC, funC_mul_funC_mul_funC]
   simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, toC_apply]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
     Finset.sum_congr rfl fun l _ => ?_

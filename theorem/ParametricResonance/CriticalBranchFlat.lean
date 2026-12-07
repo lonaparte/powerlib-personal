@@ -204,14 +204,6 @@ the unit circle. -/
   rw [add_comm, this]
   exact_mod_cast mul_ne_zero hε.ne' htF.ne
 
-omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem diag_mul_blocks' (E : Matrix Y Y ℝ)
-    (Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    fromBlocks (-1) 0 0 E * Φ = fromBlocks (-Φ.toBlocks₁₁) (-Φ.toBlocks₁₂) (E * Φ.toBlocks₂₁)
-      (E * Φ.toBlocks₂₂) := by
-  rw [← fromBlocks_toBlocks Φ, fromBlocks_multiply]
-  simp
-
 /-- **The flat case of a frame monodromy.** In the setting of `BlockAllOrders.frame_flat` (every
 `κₖ = 0`), for all small `ε > 0` the monodromy has the eigenvalue `−1`, semisimple, and every
 other eigenvalue strictly inside the unit circle. -/
@@ -248,7 +240,7 @@ other eigenvalue strictly inside the unit circle. -/
     exact mul_neg_of_pos_of_neg hT htr
   have hv := branch_flat_simple hΨ hΨ0 hρ hdet' htr' (by rw [hφ]; exact hflat)
   filter_upwards [hv, Ioo_mem_nhdsGT one_pos] with ε hε ⟨h0, h1⟩
-  rw [hmono ε h0 h1.le, ← diag_mul_blocks']
+  rw [hmono ε h0 h1.le, ← BlockAveraging.fromBlocks_neg_one_mul]
   exact hε
 
 /-- Semisimplicity passes through a similarity `P N Q` (`Q P = I`). -/

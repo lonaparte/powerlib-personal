@@ -141,6 +141,10 @@ open powerlib.ParametricResonance
 open powerlib.ParametricResonance.BlockAveraging (physJ physLeft physRight modalP modalQ)
 open powerlib.ParametricResonance.BlockThirdOrderClosedForm (coreData thirdK secondM)
 open powerlib.ParametricResonance.ThreeStateThirdOrder (srA srB cvA cvB)
+open powerlib.ParametricResonance.BlockCoreClosedForm (norm_ofReal_mul_I_div_two_sq)
+open powerlib.ParametricResonance.ZeroDamping (add_fromBlocks_slowFlow_zero)
+open powerlib.SpecialFunctions (re_neg_ofReal_sub_ofReal_mul_I norm_neg_ofReal_sub_ofReal_mul_I_sq)
+open powerlib.Dynamics (exists_forall_of_eventually_nhdsGT_zero)
 
 /-! ## Small-parameter helpers -/
 
@@ -151,13 +155,6 @@ open powerlib.ParametricResonance.ThreeStateThirdOrder (srA srB cvA cvB)
     have := le_abs_self b
     nlinarith
   exact mul_neg_of_pos_of_neg hε (by linarith)
-
-/-- An eventual property on the right of `0` holds on an interval `(0, ε₀)`. -/
-@[tmio T, powerlib_foundation] private theorem exists_of_eventually {Q : ℝ → Prop}
-    (h : ∀ᶠ ε in 𝓝[>] (0 : ℝ), Q ε) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → Q ε := by
-  obtain ⟨ε₀, hε₀, h⟩ := (nhdsGT_basis (0 : ℝ)).eventually_iff.1 h
-  exact ⟨ε₀, hε₀, fun ε hε hlt => h ⟨hε, hlt⟩⟩
 
 /-- A uniform bound for `|u + w cos θ|`. -/
 @[tmio T, powerlib_foundation] private theorem abs_add_mul_cos_le (u w θ : ℝ) :
@@ -177,10 +174,6 @@ open powerlib.ParametricResonance.ThreeStateThirdOrder (srA srB cvA cvB)
     rw [lt_div_iff₀ (by positivity)] at hlt
     nlinarith [abs_nonneg u, abs_nonneg w]
   exact mul_neg_of_small hε hB (abs_add_mul_cos_le u w θ)
-
-@[tmio T, powerlib_foundation] private theorem re_neg_sub_mul_I (a b : ℝ) :
-    (-(a : ℂ) - (b : ℂ) * I).re = -a := by
-  simp
 
 /-- A Routh quantity `ε(a + εc)` with `a < 0` places the machine in instability. -/
 @[tmio TM, powerlib_domain] private theorem mem_den_unstable_of_routh (x : FluxDecay.Model)
@@ -215,7 +208,7 @@ detuning, pump depth and field coupling: the first-order shift `λ₁ = −D̂/(
     exact mul_neg_of_pos_of_neg (by positivity) hl
   have hs : 0 < (physLeft (modalQ f.leftVec Weak.fieldVec) ⬝ᵥ
       (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ physRight (modalP f.rightVec Weak.fieldVec))).re := by
-    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_sub_mul_I]
+    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]
     have : f.Dh / (4 * f.H) < 0 := div_neg_of_neg_of_pos hD (by positivity)
     linarith
   have h := NegativeDamping.physical_unstable_damping (by positivity : (0 : ℝ) < 2 * f.ν) hPQ
@@ -257,7 +250,7 @@ small-signal instability is seen by every level, whatever the pump depth. -/
   have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
   have ha : 2 * f.H * (1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2) * f.Dh < 0 :=
     mul_neg_of_pos_of_neg (by positivity) hD
-  obtain ⟨e1, he1, h1⟩ := exists_of_eventually
+  obtain ⟨e1, he1, h1⟩ := exists_forall_of_eventually_nhdsGT_zero
     (weak_floquetUnstable_of_damping f hH hω.ne' hν hτ hD)
   obtain ⟨e2, he2, h2⟩ := exists_routh_neg ha
     (f.Dh ^ 2 * f.K₃ * f.Td0 - 4 * f.H * f.Dh * f.ν ^ 2 * f.dh * (f.K₃ * f.Td0) ^ 2 +
@@ -300,7 +293,7 @@ exactly when `D̂ > 0` and it lies strictly below the first-order threshold, or 
   unfold powerlib.TMIO.Statement
   rcases lt_or_gt_of_ne hD with hneg | hpos
   · have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
-    obtain ⟨e1, he1, h1⟩ := exists_of_eventually
+    obtain ⟨e1, he1, h1⟩ := exists_forall_of_eventually_nhdsGT_zero
       (weak_floquetUnstable_of_damping f hH hω.ne' hν hτ hneg)
     refine ⟨e1, he1, fun ε hε hlt => iff_of_false ?_ (fun h => absurd h.1 (not_lt.2 hneg.le))⟩
     have hu := h1 ε hε hlt
@@ -341,7 +334,7 @@ detuning and pump depth (`NegativeDamping.physical_unstable_damping`,
     exact mul_neg_of_pos_of_neg (by positivity) hl
   have hs' : 0 < (physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ
       (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ physRight (modalP f.rightVec Weak.fieldVec))).re := by
-    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_sub_mul_I]
+    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]
     linarith
   have h := NegativeDamping.physical_unstable_damping (by positivity : (0 : ℝ) < 2 * f.ν) hPQ
     hQP _ hA0 f.shiftMatrix f.pumpMatrix 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
@@ -383,7 +376,7 @@ at every time are unstable (Routh quantity `ε(8H²(1 + ν²τ²)s' + O(ε)) < 0
     have : 0 < f.mden := by unfold Driven.mden; positivity
     positivity
   have ha : 8 * f.H ^ 2 * f.mden * f.sD < 0 := mul_neg_of_pos_of_neg hm hs
-  obtain ⟨e1, he1, h1⟩ := exists_of_eventually
+  obtain ⟨e1, he1, h1⟩ := exists_forall_of_eventually_nhdsGT_zero
     (driven_floquetUnstable_of_damping f hH hω.ne' hν hτ hs)
   obtain ⟨e2, he2, h2⟩ := exists_routh_neg ha
     (f.Dh ^ 2 * f.K₃ * f.Td0 - 4 * f.H * f.Dh * f.ν ^ 2 * f.dh * (f.K₃ * f.Td0) ^ 2) 0
@@ -427,7 +420,7 @@ the threshold of `Synchronous.FluxDecayPumped.driven_mem_den_iff` (`s' < 0`:
   unfold powerlib.TMIO.Statement
   rcases lt_or_gt_of_ne hs with hneg | hpos
   · have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
-    obtain ⟨e1, he1, h1⟩ := exists_of_eventually
+    obtain ⟨e1, he1, h1⟩ := exists_forall_of_eventually_nhdsGT_zero
       (driven_floquetUnstable_of_damping f hH hω.ne' hν hτ hneg)
     refine ⟨e1, he1, fun ε hε hlt => iff_of_false ?_ (fun h => absurd h.1 (not_lt.2 hneg.le))⟩
     have hu := h1 ε hε hlt
@@ -468,7 +461,7 @@ for every detuning and pump depth (`NegativeDamping.physical_unstable_damping`,
     exact mul_neg_of_pos_of_neg (by positivity) hl
   have hs' : 0 < (physLeft (modalQ f.leftVec Weak.fieldVec) ⬝ᵥ
       (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ physRight (modalP f.rightVec f.fieldRight))).re := by
-    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, re_neg_sub_mul_I]
+    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, re_neg_ofReal_sub_ofReal_mul_I]
     linarith
   have h := NegativeDamping.physical_unstable_damping (by positivity : (0 : ℝ) < 2 * f.ν) hPQ
     hQP _ hA0 f.shiftMatrix f.pumpMatrix 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
@@ -510,7 +503,7 @@ end ConverseSec
     have : 0 < f.mden := by unfold Converse.mden; positivity
     positivity
   have ha : 8 * f.H ^ 2 * f.mden * f.sD < 0 := mul_neg_of_pos_of_neg hm hs
-  obtain ⟨e1, he1, h1⟩ := exists_of_eventually
+  obtain ⟨e1, he1, h1⟩ := exists_forall_of_eventually_nhdsGT_zero
     (converse_floquetUnstable_of_damping f hH hω.ne' hν hτ hs)
   obtain ⟨e2, he2, h2⟩ := exists_routh_neg ha
     (f.Dh ^ 2 * f.K₃ * f.Td0 - 4 * f.H * f.Dh * f.ν ^ 2 * f.dh * (f.K₃ * f.Td0) ^ 2) 0
@@ -554,7 +547,7 @@ the threshold of `Synchronous.FluxDecayPumped.converse_mem_den_iff` (`s' < 0`:
   unfold powerlib.TMIO.Statement
   rcases lt_or_gt_of_ne hs with hneg | hpos
   · have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
-    obtain ⟨e1, he1, h1⟩ := exists_of_eventually
+    obtain ⟨e1, he1, h1⟩ := exists_forall_of_eventually_nhdsGT_zero
       (converse_floquetUnstable_of_damping f hH hω.ne' hν hτ hneg)
     refine ⟨e1, he1, fun ε hε hlt => iff_of_false ?_ (fun h => absurd h.1 (not_lt.2 hneg.le))⟩
     have hu := h1 ε hε hlt
@@ -694,25 +687,6 @@ unstable (`Periodic.floquet_den_unstable`) without meeting the instability requi
 
 /-! ## The first-order boundary at every order: the doubly degenerate points -/
 
-@[tmio T, powerlib_foundation] private theorem norm_neg_sub_mul_I_sq (a b : ℝ) :
-    ‖-(a : ℂ) - (b : ℂ) * I‖ ^ 2 = a ^ 2 + b ^ 2 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp
-  ring
-
-@[tmio T, powerlib_foundation] private theorem norm_mul_I_half_sq (c : ℝ) :
-    ‖(c : ℂ) * I / 2‖ ^ 2 = c ^ 2 / 4 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp
-  ring
-
-@[tmio T, powerlib_foundation] private theorem add_fromBlocks_slowFlow_zero {Y : Type*}
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    B + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = B := by
-  have h : slowFlowMatrix 0 0 0 = 0 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
-  rw [h, Matrix.fromBlocks_zero, add_zero]
-
 /-- The Taylor coefficients `κₖ` of the critical exponent of the modal core of the driven-field
 machine (`BlockAllOrders.frameKappa` of `fullN 0 0 2ν (λ₃) (Q A₁ P) (Q A₀' P) 0`, `λ₃ = −1/τ`,
 with the modal coordinates of `FluxDecayParametric.Driven.modal`). -/
@@ -760,10 +734,10 @@ variable (f : Driven)
     rw [Driven.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   refine ⟨hQP, hPQ, by rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero], ?_, ?_,
     ThreeStateThirdOrder.rho_one hν hl⟩
-  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_sub_mul_I]; linarith
+  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]; linarith
   · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω]
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-    rw [norm_neg_sub_mul_I_sq, norm_mul_I_half_sq, hb]
+    rw [norm_neg_ofReal_sub_ofReal_mul_I_sq, norm_ofReal_mul_I_div_two_sq, hb]
     ring
 
 /-- **The driven-field machine on its first-order boundary, at every order.** On the boundary
@@ -874,10 +848,10 @@ variable (f : Converse)
     rw [Converse.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   refine ⟨hQP, hPQ, by rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero], ?_, ?_,
     ThreeStateThirdOrder.rho_one hν hl⟩
-  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, re_neg_sub_mul_I]; linarith
+  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, re_neg_ofReal_sub_ofReal_mul_I]; linarith
   · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, f.pump_eq hν.ne' hω]
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-    rw [norm_neg_sub_mul_I_sq, norm_mul_I_half_sq, hb]
+    rw [norm_neg_ofReal_sub_ofReal_mul_I_sq, norm_ofReal_mul_I_div_two_sq, hb]
     ring
 
 /-- **The converse machine on its first-order boundary, at every order.** On the boundary
@@ -1010,11 +984,11 @@ verdict, the sign of `−d'`; with `κ₂ = −T thirdK/(2s')` the third-order o
       (f.machine ε t).stateMatrix := fun ε t =>
     congrArg Params.stateMatrix (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t)
   rcases lt_or_gt_of_ne hk0 with hneg | hpos
-  · obtain ⟨e, he, h⟩ := exists_of_eventually (hst hneg)
+  · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hst hneg)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
       ((pumped_mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr (h ε hε hlt)) hneg,
       fun h' => absurd h' (not_lt.2 hneg.le)⟩⟩
-  · obtain ⟨e, he, h⟩ := exists_of_eventually (hun hpos)
+  · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hun hpos)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
       ((pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).2 hP) (not_lt.2 hpos.le),
       fun _ => (pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).1⟩⟩
@@ -1057,7 +1031,7 @@ multiplier `−1` is simple and the others lie strictly inside the unit circle
         drivenPumped f hH hω hK hT hν ε ∉ family.den (.flow P)) := by
   unfold powerlib.TMIO.Statement
   obtain ⟨-, h2⟩ := driven_boundary_all_orders f hH hω.ne' hν (mul_pos hK hT) hs hb
-  obtain ⟨e, he, h⟩ := exists_of_eventually (h2 hflat)
+  obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (h2 hflat)
   refine ⟨e, he, fun ε hε hlt => ?_⟩
   obtain ⟨hpb, hm⟩ := h ε hε hlt
   have hB : (drivenPumped f hH hω hK hT hν ε).stateMatrix =
@@ -1097,11 +1071,11 @@ when `κₖ > 0` (`converse_boundary_all_orders`). -/
       (f.machine ε t).stateMatrix := fun ε t =>
     congrArg Params.stateMatrix (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t)
   rcases lt_or_gt_of_ne hk0 with hneg | hpos
-  · obtain ⟨e, he, h⟩ := exists_of_eventually (hst hneg)
+  · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hst hneg)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
       ((pumped_mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr (h ε hε hlt)) hneg,
       fun h' => absurd h' (not_lt.2 hneg.le)⟩⟩
-  · obtain ⟨e, he, h⟩ := exists_of_eventually (hun hpos)
+  · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hun hpos)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
       ((pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).2 hP) (not_lt.2 hpos.le),
       fun _ => (pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).1⟩⟩
@@ -1145,7 +1119,7 @@ multiplier `−1` is simple and the others lie strictly inside the unit circle
         conversePumped f hH hω hK hT hν ε ∉ family.den (.flow P)) := by
   unfold powerlib.TMIO.Statement
   obtain ⟨-, h2⟩ := converse_boundary_all_orders f hH hω.ne' hν (mul_pos hK hT) hs hb
-  obtain ⟨e, he, h⟩ := exists_of_eventually (h2 hflat)
+  obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (h2 hflat)
   refine ⟨e, he, fun ε hε hlt => ?_⟩
   obtain ⟨hpb, hm⟩ := h ε hε hlt
   have hB : (conversePumped f hH hω hK hT hν ε).stateMatrix =
@@ -1211,11 +1185,11 @@ instability under `¬C`. -/
     ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → (x ε ∈ family.den (.flow P) ↔ C) ∧
       (¬C → x ε ∈ family.den (.flow .unstable)) := by
   by_cases hC : C
-  · obtain ⟨e, he, h⟩ := exists_of_eventually (hs hC)
+  · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hs hC)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
       ((pumped_mem_den_iff_of_stateMatrix (hB ε) (hτ ε) hP).mpr (h ε hε hlt)) hC,
       fun h' => absurd hC h'⟩⟩
-  · obtain ⟨e, he, h⟩ := exists_of_eventually (hu hC)
+  · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hu hC)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
       ((pumped_unstable_of_stateMatrix (hB ε) (hτ ε) (h ε hε hlt)).2 hP) hC,
       fun _ => (pumped_unstable_of_stateMatrix (hB ε) (hτ ε) (h ε hε hlt)).1⟩⟩

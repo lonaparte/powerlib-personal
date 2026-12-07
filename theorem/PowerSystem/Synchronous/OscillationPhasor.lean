@@ -46,7 +46,8 @@ Corrections and sharpenings.
 Results.
 * `swing_iff`, `swing_iff_stateSpace` — (3-8) with (3-9) is (3-10),
   `(2H/ω₀) Δδ̈ + ((K_d + K_D)/ω₀) Δδ̇ + K_s Δδ = ΔP_m`, and its state-space form with the state
-  matrix `stateMatrix = toSwing.jacobian 0` (`stateMatrix_eq`).
+  matrix `stateMatrix = toSwing.jacobian 0` (`stateMatrix_eq`); `Params.Pos.M_pos` — the
+  inertia coefficient `M = 2H/ω₀` is positive.
 * `dampingRatio_eq`, `dampingRatio_eq_of_KD` — the damping ratio of (3-10) is
   `ξ = (K_d + K_D)/(2√(2Hω₀K_s))`; with `K_D = 0` this is (3-11).
 * `powerPhasor_eq`, `sinusoid_solves`, `phasors_of_solution`, `mechPhasor_eq_zero_iff`,
@@ -153,6 +154,11 @@ def M : ℝ := 2 * p.H / p.ω₀
 
 /-- Total damping coefficient `(K_d + K_D)/ω₀` of (3-10). -/
 def D : ℝ := (p.Kd + p.KD) / p.ω₀
+
+/-- The inertia coefficient `M = 2H/ω₀` of a machine with positive parameters is positive. -/
+@[tmio M, powerlib_domain] theorem Pos.M_pos {p : Params} (hp : p.Pos) : 0 < p.M := by
+  have := hp.H; have := hp.ω₀
+  rw [Params.M]; positivity
 
 /-- (3-8) with (3-9) at one instant (angle `δ`, its rate `δ'`, its acceleration `δ''`, mechanical
 power `P_m`) is (3-10). -/

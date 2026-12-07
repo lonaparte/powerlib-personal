@@ -97,7 +97,8 @@ Results.
 * `centre_schurStable_iff` — exact centre, stable side:
   `ε ω₀² |sin θ₁| < √(ν₁ν₂)(ν₁ + ν₂) sinh(πc/(ν₁ + ν₂))`.
 * `centre_factors`, `centre_band` — explicit bounds on the three correction factors and the
-  explicit finite-`ξ` band of the exact centre threshold.
+  explicit finite-`ξ` band of the exact centre threshold; `sinh_le_mul_cosh` (`sinh x ≤ x cosh x`,
+  `x ≥ 0`).
 * `centre_threshold_ratio` — `ε > (π + η)ξ` unstable, `ε < (π − η)ξ` stable for small `ξ`, `ε`;
   `centre_levels_agree` — the same cone for L1 and L2 at `Ω = ν₁ + ν₂`.
 * `reparam`, `reparamDeriv`, `twoPiece`, `hasDerivAt_reparam`, `continuous_reparam`,
@@ -107,7 +108,7 @@ Results.
   average whose transition over `[0, T]` is `Φ_{G₂}(T, T/2) Φ_{G₁}(T/2, 0)`.
 * `twoPiece_averaging_schurStable`, `twoPiece_averaging_floquetUnstable` — first-order averaging
   across a switching instant.
-* `continuous_frameField_const`, `norm_frameField_const_le`, `exp_mul_frame`,
+* `continuous_frameField_const`, `norm_frameField_const_le`, `scaled_bound`, `exp_mul_frame`,
   `meissnerMonodromy_mul_scale` — `e^{(t − a)B} P(a) = P(t) Φ_G(t, a)`, hence
   `M D = −D Φ₋(T, T/2) Φ₊(T/2, 0)`; `schurStable_iff_of_mul_eq_neg` — `M D = −D P`: same
   stability, eigenvalues `ρ ↦ −ρ`.
@@ -638,7 +639,8 @@ mirror of `Meissner.centre_threshold_iff`. -/
   rw [key, e1, e2, div_lt_div_iff_of_pos_right (by positivity), mul_lt_mul_iff_right₀ four_pos]
   exact pow_lt_pow_iff_left₀ hR hL two_ne_zero
 
-@[tmio T, powerlib_foundation] private theorem sinh_le_mul_cosh {x : ℝ} (hx : 0 ≤ x) :
+/-- `sinh x ≤ x cosh x` for `x ≥ 0`. -/
+@[tmio T, powerlib_foundation] theorem sinh_le_mul_cosh {x : ℝ} (hx : 0 ≤ x) :
     Real.sinh x ≤ x * Real.cosh x := by
   have h1 : ∫ t in (0 : ℝ)..x, Real.cosh t = Real.sinh x := by
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := Real.sinh)
@@ -1513,7 +1515,8 @@ fields: `T · averagedMatrix = ∫₀^{T/2} G₊ + ∫_{T/2}^T G₋`, `G±` the 
   · field_simp; ring
   · congr 1; field_simp; ring
 
-@[tmio T, powerlib_foundation] private theorem scaled_bound (ω s k₁ k₂ : ℝ) :
+/-- The frozen rotating-frame fields of two constant levels are bounded by one constant. -/
+@[tmio T, powerlib_foundation] theorem scaled_bound (ω s k₁ k₂ : ℝ) :
     ∃ M, (∀ t, ‖frameField s ω (fun _ => k₁) t‖ ≤ M) ∧
       ∀ t, ‖frameField s ω (fun _ => k₂) t‖ ≤ M := by
   set R := ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖Transform.J‖

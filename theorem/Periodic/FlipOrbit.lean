@@ -64,6 +64,8 @@ Results.
   reduction (`FlipReduction.localAsymptoticStable_of_flipCoeff_pos_matrix`,
   `FlipReduction.unstable_of_flipCoeff_neg_matrix`) for a map of `Fin n → ℝ` with matrix data.
 * `exists_bound_bilin` — a continuous family of bilinear maps is bounded on a compact interval.
+* `periodMap_data` — the strict derivative, the fixed point and the cubic expansion of the period
+  map of a periodic solution, from the field (shared with `theorem/Periodic/FoldOrbit.lean`).
 * `iterate_periodMap`, `solution_nat_mul_period`, `norm_sub_le_iterate` — the solutions sampled
   at the periods are the iterates of the period map; the deviation between the periods.
 * `solution_stable_of_map`, `solution_unstable_of_map` — stability and instability of the period
@@ -482,9 +484,15 @@ bound from the values on pairs of basis vectors). -/
         rw [← Finset.sum_product', Finset.univ_product_univ, Finset.sum_mul, Finset.sum_mul]
         refine Finset.sum_congr rfl fun ij _ => by ring
 
-/-- The data of the flip reduction of a periodic solution: the strict derivative, the fixed
-point and the cubic expansion of its period map, in the coordinates `Fin n → ℝ`. -/
-@[tmio T, powerlib_foundation] private theorem orbit_data (hGc : Continuous (uncurry G))
+/-- **The data of the reduction, from the field.** For a `T`-periodic solution `x_*` of
+`ẋ = G(t, x)` (`G` continuous, differentiable in `x` with `D_xG` jointly continuous, `K`-Lipschitz
+in `x`) along which `G` has the cubic Taylor expansion with continuous coefficients
+`D_xG(r, x_*(r))`, `Q₂(r)`, `Q₃(r)` and quartic remainder: the period map has at `x_*(0)` the
+strict derivative `M = Φ(T, 0)` (`FlowDerivative.hasStrictFDerivAt_periodMap`), fixes `x_*(0)`,
+and has the cubic expansion with the second and third variations `P₂(T)`, `P₃(T)` and a quartic
+remainder (`PeriodMapTaylor.periodMap_taylor`, with the bounds of `Q₂`, `Q₃` on `[0, T]` from
+their continuity). -/
+@[tmio T, powerlib_foundation] theorem periodMap_data (hGc : Continuous (uncurry G))
     (hGd : ∀ t x, DifferentiableAt ℝ (G t) x)
     (hD : Continuous fun p : ℝ × (Fin n → ℝ) => fderiv ℝ (G p.1) p.2)
     (hK : ∀ t, LipschitzWith K (G t)) {T : ℝ} (hT : 0 < T)
@@ -570,7 +578,7 @@ start close to `x_*(0)` stay close to `x_*`, and those starting within some `δ`
     ∃ δ, 0 < δ ∧ ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x G (Ici 0) →
       ‖x 0 - xs 0‖ < δ → Tendsto (fun t => x t - xs t) atTop (𝓝 0) := by
   obtain ⟨hP, hPp, C, ρ₀, hC, hρ₀, hTay'⟩ :=
-    orbit_data hGc hGd hD hK hT hxs hfix hQ₂ hQ₃ hρ hTay
+    periodMap_data hGc hGd hD hK hT hxs hfix hQ₂ hQ₃ hρ hTay
   have hmap := localAsymptoticStable_of_flipCoeff_pos_coord hP hPp hv hw hwv hS hC hρ₀ hTay' hk
     hab
   exact ⟨hmap, solution_stable_of_map hGc hK hT hGper hxs hfix hmap.1⟩
@@ -604,7 +612,7 @@ on `[0, ∞)` starting arbitrarily close to `x_*(0)` reach the distance `ε` fro
     ∃ ε, 0 < ε ∧ ∀ δ, 0 < δ → ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x G (Ici 0) ∧
       ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ ‖x t - xs t‖ := by
   obtain ⟨hP, hPp, C, ρ₀, hC, hρ₀, hTay'⟩ :=
-    orbit_data hGc hGd hD hK hT hxs hfix hQ₂ hQ₃ hρ hTay
+    periodMap_data hGc hGd hD hK hT hxs hfix hQ₂ hQ₃ hρ hTay
   have hmap := unstable_of_flipCoeff_neg_coord hP hPp hv hw hwv hS hC hρ₀ hTay' hk hab
   exact ⟨hmap, solution_unstable_of_map hGc hK hT hGper hxs hfix hmap⟩
 

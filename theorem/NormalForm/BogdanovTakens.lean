@@ -59,10 +59,11 @@ Results.
   is the derivative of `y ↦ Df(y) v` along `u`).
 * Normalisation laws. The shift `(q₀, q₁ + t q₀, p₀ − t p₁, p₁)` and the scaling
   `(s q₀, s q₁, s⁻¹ p₀, s⁻¹ p₁)` are chains (`IsBTChain.shift`, `IsBTChain.smul`); `b` is
-  shift-invariant (`coeffB_shift`) and both coefficients scale by `s` (`coeffA_smul`,
-  `coeffB_smul`), so the sign of `a b` does not depend on the normalisation. From the Jordan
-  chain alone: `B(q₀, q₀) = A y + c q₁` gives `a = c/2` (`IsBTChain.coeffA_eq`) and, with
-  `y + B(q₀, q₁) = A z + d q₁`, `b = d` (`IsBTChain.coeffB_eq`), for every adjoint chain. If every
+  shift-invariant (`coeffB_shift`) and both coefficients scale by `s` (`foldCoeff_smul`, since
+  `a` is the fold coefficient of `(q₀, p₁)`; `coeffB_smul`), so the sign of `a b` does not
+  depend on the normalisation. From the Jordan chain alone: `B(q₀, q₀) = A y + c q₁` gives
+  `a = c/2` (`IsBTChain.coeffA_eq`) and, with `y + B(q₀, q₁) = A z + d q₁`, `b = d`
+  (`IsBTChain.coeffB_eq`), for every adjoint chain. If every
   null vector of `A` is a multiple of `q₀`, every chain has `q₀' = s q₀`, `q₁' = s q₁ + t q₀`
   (`IsBTChain.exists_smul`) and coefficients `s a`, `s b` (`IsBTChain.coeff_eq_of_isBTChain`): the
   coefficients depend only on the normalisation of `q₀`. In finite dimension a normalised left
@@ -423,9 +424,13 @@ structure IsBTChain (A : E →L[ℝ] E) (q₀ q₁ p₀ p₁ : E) : Prop where
   inner_p₁_q₁ : ⟪p₁, q₁⟫ = 1
   inner_p₀_q₁ : ⟪p₀, q₁⟫ = 0
 
+/-- Kuznetsov's fold (saddle-node) coefficient `a = ½ ⟨p, B(q, q)⟩` of the field `f` at `x`,
+`B = D²f(x)`. -/
+def foldCoeff (f : E → E) (x q p : E) : ℝ := ⟪p, fderiv ℝ (fderiv ℝ f) x q q⟫ / 2
+
 /-- Kuznetsov's quadratic Bogdanov–Takens coefficient `a = ½ ⟨p₁, B(q₀, q₀)⟩` of the field `f`
-at `x`, `B = D²f(x)`. -/
-def coeffA (f : E → E) (x q₀ p₁ : E) : ℝ := ⟪p₁, fderiv ℝ (fderiv ℝ f) x q₀ q₀⟫ / 2
+at `x`, `B = D²f(x)`: the fold coefficient `foldCoeff` of the pair `(q₀, p₁)`. -/
+abbrev coeffA (f : E → E) (x q₀ p₁ : E) : ℝ := foldCoeff f x q₀ p₁
 
 /-- Kuznetsov's Bogdanov–Takens coefficient `b = ⟨p₀, B(q₀, q₀)⟩ + ⟨p₁, B(q₀, q₁)⟩` of the
 field `f` at `x`, `B = D²f(x)`. -/
@@ -477,12 +482,6 @@ variable {A : E →L[ℝ] E} {q₀ q₁ p₀ p₁ : E}
     real_inner_smul_right]
   ring
 
-/-- **Scaling law of `a`**: `(s q₀, s⁻¹ p₁)` multiplies `a` by `s`. -/
-@[tmio T, powerlib_foundation] theorem coeffA_smul (f : E → E) (x q₀ p₁ : E) {s : ℝ}
-    (hs : s ≠ 0) : coeffA f x (s • q₀) (s⁻¹ • p₁) = s * coeffA f x q₀ p₁ := by
-  simp only [coeffA, map_smul, _root_.smul_apply, real_inner_smul_left, real_inner_smul_right]
-  field_simp
-
 /-- **Scaling law of `b`**: `(s q₀, s q₁, s⁻¹ p₀, s⁻¹ p₁)` multiplies `b` by `s`. -/
 @[tmio T, powerlib_foundation] theorem coeffB_smul (f : E → E) (x q₀ q₁ p₀ p₁ : E) {s : ℝ}
     (hs : s ≠ 0) :
@@ -496,7 +495,7 @@ variable {A : E →L[ℝ] E} {q₀ q₁ p₀ p₁ : E}
     (h : IsBTChain (fderiv ℝ f x) q₀ q₁ p₀ p₁) {y : E} {c : ℝ}
     (hy : fderiv ℝ (fderiv ℝ f) x q₀ q₀ = fderiv ℝ f x y + c • q₁) :
     coeffA f x q₀ p₁ = c / 2 := by
-  rw [coeffA, hy, inner_add_right, inner_smul_right, h.inner_p₁_map, h.inner_p₁_q₁]
+  rw [coeffA, foldCoeff, hy, inner_add_right, inner_smul_right, h.inner_p₁_map, h.inner_p₁_q₁]
   ring
 
 /-- **The coefficient `b` from the Jordan chain alone.** If `B(q₀, q₀) = A y + c q₁` and
@@ -625,10 +624,6 @@ structure IsNullPair (A : E →L[ℝ] E) (q p : E) : Prop where
   inner_p_map : ∀ v, ⟪p, A v⟫ = 0
   inner_p_q : ⟪p, q⟫ = 1
 
-/-- Kuznetsov's fold (saddle-node) coefficient `a = ½ ⟨p, B(q, q)⟩` of the field `f` at `x`,
-`B = D²f(x)`. -/
-def foldCoeff (f : E → E) (x q p : E) : ℝ := ⟪p, fderiv ℝ (fderiv ℝ f) x q q⟫ / 2
-
 /-- The transversality coefficient `⟨p, ∂F/∂μ⟩` of a one-parameter family of fields `F μ` at
 `(μ, x)`. -/
 def foldTransversality (F : ℝ → E → E) (μ : ℝ) (x p : E) : ℝ := ⟪p, deriv (fun ν => F ν x) μ⟫
@@ -747,7 +742,7 @@ Kuznetsov's coefficients are `a` and `b`. -/
 @[tmio M, powerlib_foundation] theorem coeffA_coeffB_field (a b : ℝ) :
     coeffA (field ⟨0, 0, a, b⟩) 0 (mk 1 0) (mk 0 1) = a ∧
       coeffB (field ⟨0, 0, a, b⟩) 0 (mk 1 0) (mk 0 1) (mk 1 0) (mk 0 1) = b := by
-  simp only [coeffA, coeffB, fderiv_fderiv_field, mk, EuclideanSpace.inner_toLp_toLp]
+  simp only [coeffA, foldCoeff, coeffB, fderiv_fderiv_field, mk, EuclideanSpace.inner_toLp_toLp]
   simp [dotProduct, Fin.sum_univ_two]
 
 end Coefficients

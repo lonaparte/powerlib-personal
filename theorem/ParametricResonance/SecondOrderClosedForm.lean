@@ -504,14 +504,6 @@ section TwoState
 variable {ω : ℝ} {M₀ : Matrix (Fin 2) (Fin 2) ℝ} {C S : ℕ → Matrix (Fin 2) (Fin 2) ℝ}
   {H : Finset ℕ}
 
-@[tmio T, powerlib_foundation] private theorem mixedDet_add_right' (M N N' : Matrix (Fin 2) (Fin 2) ℝ) :
-    mixedDet M (N + N') = mixedDet M N + mixedDet M N' := by
-  simp [mixedDet, Matrix.mul_add, Matrix.trace_add]; ring
-
-@[tmio T, powerlib_foundation] private theorem mixedDet_smul_right' (M N : Matrix (Fin 2) (Fin 2) ℝ)
-    (c : ℝ) : mixedDet M (c • N) = c * mixedDet M N := by
-  simp [mixedDet, Matrix.trace_smul]; ring
-
 @[tmio T, powerlib_foundation] private theorem mixedDet_sum_right (M : Matrix (Fin 2) (Fin 2) ℝ)
     (f : ℕ → Matrix (Fin 2) (Fin 2) ℝ) (H : Finset ℕ) :
     mixedDet M (∑ k ∈ H, f k) = ∑ k ∈ H, mixedDet M (f k) := by
@@ -534,12 +526,12 @@ only through `det M`, and commutators with the mean drop out. -/
     mixedDet M₀ (secondTerm (trigPoly M₀ C S H ω) (2 * Real.pi / ω)) =
       (2 * Real.pi / ω) ^ 2 / 2 * (M₀.trace * M₀.det) +
         ∑ k ∈ H, 2 * Real.pi / ω / (k * ω) / 2 * mixedDet M₀ (S k * C k - C k * S k) := by
-  rw [secondTerm_trigPoly hω hH, mixedDet_add_right', mixedDet_smul_right',
+  rw [secondTerm_trigPoly hω hH, Boundary.mixedDet_add_right, Boundary.mixedDet_smul_right,
     (mixedDet_sq_comm M₀ M₀).1, mixedDet_sum_right]
   congr 1
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [mixedDet_smul_right', mixedDet_add_right', (mixedDet_sq_comm M₀ (S k)).2,
-    mixedDet_smul_right']
+  rw [Boundary.mixedDet_smul_right, Boundary.mixedDet_add_right, (mixedDet_sq_comm M₀ (S k)).2,
+    Boundary.mixedDet_smul_right]
   ring
 
 end TwoState
@@ -646,7 +638,7 @@ rotating-frame matrix do not. -/
       -(s * (2 * Real.pi / ω) ^ 2 * (s ^ 2 + d ^ 2 - ‖Element.pump A left right / 2‖ ^ 2)) +
         2 * Real.pi / ω * d * ‖antiPump A‖ ^ 2 / (4 * ω) := by
   rw [stdForm_eq_trigPoly, mixedDet_secondTerm_trigPoly hω (by simp),
-    Finset.sum_pair (by norm_num), comm_one, comm_two, mixedDet_smul_right',
+    Finset.sum_pair (by norm_num), comm_one, comm_two, Boundary.mixedDet_smul_right,
     trace_slowFlowMatrix, det_slowFlowMatrix]
   have hJ : mixedDet (slowFlowMatrix s d (Element.pump A left right / 2)) Transform.J = -(2 * d) :=
       by

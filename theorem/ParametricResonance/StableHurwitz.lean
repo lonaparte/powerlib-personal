@@ -4,11 +4,11 @@ import LeanForControl.LinearSystems.Stability.Continuous.ExponentialStability
 
 /-! # Modal coordinates with a contracting stable block from the spectrum of the physical matrix
 
-`StableBasis.stable_modal_of_eig` constructs real modal coordinates from the critical eigenvectors
-and asks for the spectral radius of `e^{TA}(I − Π)` below one. Here that condition is derived
-from the spectrum of `A` alone: if `jΩ` is geometrically simple and every other eigenvalue lies in
-the open left half plane, the stable block `A_s` is Hurwitz and `ρ(e^{TA_s}) < 1` for every
-`T > 0`.
+`stable_modal_of_eig` (`StableBasis`) constructs real modal coordinates from the critical
+eigenvectors and asks for the spectral radius of `e^{TA}(I − Π)` below one. Here that condition
+is derived from the spectrum of `A` alone: if `jΩ` is geometrically simple and every other
+eigenvalue lies in the open left half plane, the stable block `A_s` is Hurwitz and
+`ρ(e^{TA_s}) < 1` for every `T > 0`.
 
 Scope.
 * `A : Matrix (Fin n) (Fin n) ℝ`, `n = m + 2`, the pair `±jΩ` (`Ω ≠ 0`) with right and left

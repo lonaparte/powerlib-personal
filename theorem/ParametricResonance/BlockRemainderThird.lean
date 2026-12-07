@@ -93,6 +93,8 @@ open Matrix Complex Set Filter Topology
 open scoped Matrix.Norms.Operator Interval
 open Boundary (mixedDet secondTerm)
 open ThirdOrder (thirdTerm)
+open intervalIntegral (continuous_primitive)
+open RemainderSecond (norm_primitive_le)
 
 /-! ## The monodromy of `ż = (εF + ε²G + ε³H + ε⁴W) z` to third order -/
 
@@ -104,17 +106,6 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 the coefficient of `ε` in `N₂(F + εG)`. -/
 def mixTerm (F G : ℝ → Matrix X X ℝ) (t : ℝ) : Matrix X X ℝ :=
   ∫ r in (0 : ℝ)..t, (F r * (∫ u in (0 : ℝ)..r, G u) + G r * ∫ u in (0 : ℝ)..r, F u)
-
-@[tmio T, powerlib_foundation] private theorem norm_primitive_le' {F : ℝ → Matrix X X ℝ}
-    {MF r : ℝ} (hMF : ∀ t, ‖F t‖ ≤ MF) (hr : 0 ≤ r) : ‖∫ u in (0 : ℝ)..r, F u‖ ≤ MF * r := by
-  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := r)
-    (fun t _ => hMF t)
-  rwa [sub_zero, abs_of_nonneg hr] at h
-
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] private theorem continuous_primitive' {F : ℝ → Matrix X X ℝ}
-    (hF : Continuous F) : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) :=
-  intervalIntegral.continuous_primitive (fun a b => hF.intervalIntegrable a b) 0
 
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] private theorem integral_add_smul' {F V : ℝ → Matrix X X ℝ}
@@ -138,11 +129,12 @@ omit [DecidableEq X] in
     simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_smul, Matrix.smul_mul]
     module
   have c1 : Continuous (fun r => F r * ∫ u in (0 : ℝ)..r, F u) :=
-    hF.mul (continuous_primitive' hF)
+    hF.mul (continuous_primitive hF.intervalIntegrable 0)
   have c2 : Continuous (fun r => F r * (∫ u in (0 : ℝ)..r, V u) + V r * ∫ u in (0 : ℝ)..r, F u) :=
-    (hF.mul (continuous_primitive' hV)).add (hV.mul (continuous_primitive' hF))
+    (hF.mul (continuous_primitive hV.intervalIntegrable 0)).add
+      (hV.mul (continuous_primitive hF.intervalIntegrable 0))
   have c3 : Continuous (fun r => V r * ∫ u in (0 : ℝ)..r, V u) :=
-    hV.mul (continuous_primitive' hV)
+    hV.mul (continuous_primitive hV.intervalIntegrable 0)
   simp only [secondTerm, mixTerm]
   simp_rw [hpt]
   rw [intervalIntegral.integral_add
@@ -169,9 +161,11 @@ omit [DecidableEq X] in
     simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_smul, Matrix.smul_mul]
     module
   have c1 : Continuous (fun r => F r * (∫ u in (0 : ℝ)..r, G u) + G r * ∫ u in (0 : ℝ)..r, F u) :=
-    (hF.mul (continuous_primitive' hG)).add (hG.mul (continuous_primitive' hF))
+    (hF.mul (continuous_primitive hG.intervalIntegrable 0)).add
+      (hG.mul (continuous_primitive hF.intervalIntegrable 0))
   have c2 : Continuous (fun r => F r * (∫ u in (0 : ℝ)..r, U u) + U r * ∫ u in (0 : ℝ)..r, F u) :=
-    (hF.mul (continuous_primitive' hU)).add (hU.mul (continuous_primitive' hF))
+    (hF.mul (continuous_primitive hU.intervalIntegrable 0)).add
+      (hU.mul (continuous_primitive hF.intervalIntegrable 0))
   simp only [mixTerm]
   simp_rw [hpt]
   rw [intervalIntegral.integral_add
@@ -187,7 +181,7 @@ omit [DecidableEq X] in
   have hb : ∀ r ∈ Ι (0 : ℝ) t, ‖V r * ∫ u in (0 : ℝ)..r, V u‖ ≤ MV * (MV * t) := by
     intro r hr
     rw [Set.uIoc_of_le ht] at hr
-    refine (norm_mul_le _ _).trans (mul_le_mul (hMV r) ((norm_primitive_le' hMV hr.1.le).trans
+    refine (norm_mul_le _ _).trans (mul_le_mul (hMV r) ((norm_primitive_le hMV hr.1.le).trans
       (mul_le_mul_of_nonneg_left hr.2 hMV0)) (norm_nonneg _) hMV0)
   have h := intervalIntegral.norm_integral_le_of_norm_le_const hb
   rw [sub_zero, abs_of_nonneg ht] at h
@@ -203,9 +197,9 @@ omit [DecidableEq X] in
     intro r hr
     rw [Set.uIoc_of_le ht] at hr
     refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-    · exact (norm_mul_le _ _).trans (mul_le_mul (hMF r) ((norm_primitive_le' hMU hr.1.le).trans
+    · exact (norm_mul_le _ _).trans (mul_le_mul (hMF r) ((norm_primitive_le hMU hr.1.le).trans
         (mul_le_mul_of_nonneg_left hr.2 hMU0)) (norm_nonneg _) hMF0)
-    · exact (norm_mul_le _ _).trans (mul_le_mul (hMU r) ((norm_primitive_le' hMF hr.1.le).trans
+    · exact (norm_mul_le _ _).trans (mul_le_mul (hMU r) ((norm_primitive_le hMF hr.1.le).trans
         (mul_le_mul_of_nonneg_left hr.2 hMF0)) (norm_nonneg _) hMU0)
   have h := intervalIntegral.norm_integral_le_of_norm_le_const hb
   rw [sub_zero, abs_of_nonneg ht] at h
@@ -273,27 +267,6 @@ omit [DecidableEq X] in
   rw [sub_zero, abs_of_nonneg ht] at h
   calc _ ≤ ε * (t * (t * (MV * ((MF + MV) * (MF + MV)) + MF * (MV * (2 * MF + MV))))) * t := h
     _ = _ := by ring
-
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] private theorem secondTerm_smul' (F : ℝ → Matrix X X ℝ)
-    (ε r : ℝ) : secondTerm (fun t => ε • F t) r = ε ^ 2 • secondTerm F r := by
-  simp only [secondTerm]
-  have : ∀ r : ℝ, (ε • F r) * ∫ u in (0 : ℝ)..r, ε • F u =
-      (ε ^ 2) • (F r * ∫ u in (0 : ℝ)..r, F u) := fun r => by
-    rw [intervalIntegral.integral_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sq]
-  simp_rw [this]
-  rw [intervalIntegral.integral_smul]
-
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] private theorem thirdTerm_smul' (F : ℝ → Matrix X X ℝ)
-    (ε t : ℝ) : thirdTerm (fun t => ε • F t) t = ε ^ 3 • thirdTerm F t := by
-  simp only [thirdTerm]
-  have : ∀ r : ℝ, (ε • F r) * secondTerm (fun t => ε • F t) r =
-      (ε ^ 3) • (F r * secondTerm F r) := fun r => by
-    rw [secondTerm_smul', Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    ring_nf
-  simp_rw [this]
-  rw [intervalIntegral.integral_smul]
 
 /-- The constant of the third-order expansion (`monodromy_expansion_third`): with
 `M_U = M_H + M_W`, `M_V = M_G + M_U`, `M = M_F + M_V`,
@@ -368,16 +341,16 @@ at all. -/
   have hsec : secondTerm (fun t => ε • B t) T =
       ε ^ 2 • secondTerm F T + ε ^ 3 • mixTerm F G T +
         ε ^ 4 • (mixTerm F U T + secondTerm V T) := by
-    rw [secondTerm_smul', hBd, secondTerm_add_smul hF hVc, hVd, mixTerm_add_smul hF hG hUc]
+    rw [Boundary.secondTerm_smul, hBd, secondTerm_add_smul hF hVc, hVd, mixTerm_add_smul hF hG hUc]
     simp only [smul_add, smul_smul]
     module
   have hthird : thirdTerm (fun t => ε • B t) T = ε ^ 3 • thirdTerm F T +
       ε ^ 3 • (thirdTerm B T - thirdTerm F T) := by
-    rw [thirdTerm_smul', ← smul_add]
+    rw [ThirdOrder.thirdTerm_smul, ← smul_add]
     congr 1
     abel
   have hd := norm_thirdTerm_add_sub_le hF hVc hMF hMVb hMF0 hMV0 hT hε hε1
-  have hWi : ‖∫ t in (0 : ℝ)..T, W t‖ ≤ MW * T := norm_primitive_le' hMW hT
+  have hWi : ‖∫ t in (0 : ℝ)..T, W t‖ ≤ MW * T := norm_primitive_le hMW hT
   have hmix := norm_mixTerm_le hMF hMUb hMF0 hMU0 hT
   have hsV := norm_secondTerm_le hMVb hMV0 hT
   rw [Periodic.monodromy, zero_add]

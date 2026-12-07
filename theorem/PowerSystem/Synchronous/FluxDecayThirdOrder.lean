@@ -93,10 +93,6 @@ section WeakSec
 
 variable (f : Weak)
 
-@[tmio M, powerlib_domain] private theorem weak_pole_neg (hτ : 0 < f.K₃ * f.Td0) :
-    f.fieldPole < 0 := by
-  rw [Weak.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
-
 /-- The modal constant part of the weakly coupled family is the core `wkB` with
 `d = d̂ν`, `y = −D̂/(2H)`, `b = ω₀K̂₂/(2Hν)`, `g = −K̂₄/T'_{d0}`. -/
 @[tmio M, powerlib_domain] theorem weak_modalB :
@@ -132,7 +128,7 @@ multiplier of the family lies inside the unit circle for all small `ε > 0`. -/
   have hν0 : f.ν ≠ 0 := hν.ne'
   have hK3 : f.K₃ ≠ 0 := by rintro h; rw [h, zero_mul] at hτ; exact lt_irrefl _ hτ
   have hT0 : f.Td0 ≠ 0 := by rintro h; rw [h, mul_zero] at hτ; exact lt_irrefl _ hτ
-  have hl := weak_pole_neg f hτ
+  have hl := f.fieldPole_neg hτ
   have hy : -(f.Dh / (2 * f.H)) < 0 := by
     have : 0 < f.Dh / (2 * f.H) := by positivity
     linarith
@@ -200,13 +196,6 @@ variable (f : Driven)
 (`s' = D̂/(4H) + κτ`, `d' = d̂ν + κ/ν`; `b ρ = 2κτ` for the modal couplings). -/
 def drivenKappa : ℝ := f.ω₀ * f.K₃ * f.K₄ * f.K2h / (4 * f.H * f.mden)
 
-@[tmio M, powerlib_domain] private theorem driven_pole_neg (hτ : 0 < f.K₃ * f.Td0) :
-    f.fieldPole < 0 := by
-  rw [Driven.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
-
-@[tmio M, powerlib_domain] private theorem driven_mden_pos : 0 < f.mden := by
-  rw [Driven.mden]; positivity
-
 set_option maxHeartbeats 4000000 in
 /-- **The driven-field machine on `d' = 0`, decided at third order.** On the first-order
 boundary `s'² + d'² = (η̂ν)²/16` with `s' > 0` and `d' = 0` (where the second-order verdict, the
@@ -234,8 +223,8 @@ instability, for all small `ε > 0`. The field enters through the third-harmonic
   have hν0 : f.ν ≠ 0 := hν.ne'
   have hK3 : f.K₃ ≠ 0 := by rintro h; rw [h, zero_mul] at hτ; exact lt_irrefl _ hτ
   have hT0 : f.Td0 ≠ 0 := by rintro h; rw [h, mul_zero] at hτ; exact lt_irrefl _ hτ
-  have hm := driven_mden_pos f
-  have hl := driven_pole_neg f hτ
+  have hm := f.mden_pos
+  have hl := f.fieldPole_neg hτ
   have h1 : (f.ηh * f.ν) ^ 2 = 16 * f.sD ^ 2 := by rw [hd] at hb; linarith
   obtain ⟨hKe, hst, hun⟩ := sr_third_order (b := f.coupB) (ρ := f.coupRho) hν hl hs h1
   have htau : f.tau ≠ 0 := hτ.ne'
@@ -324,13 +313,6 @@ section ConverseSec
 
 variable (f : Converse)
 
-@[tmio M, powerlib_domain] private theorem converse_pole_neg (hτ : 0 < f.K₃ * f.Td0) :
-    f.fieldPole < 0 := by
-  rw [Converse.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
-
-@[tmio M, powerlib_domain] private theorem converse_mden_pos : 0 < f.mden := by
-  rw [Converse.mden]; positivity
-
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 20000 in
 /-- **The converse machine on `d' = 0`, decided at third order.** On the first-order boundary
@@ -363,8 +345,8 @@ inside the unit circle and `48κν²τ³ > 7s'(1 + 9ν²τ²)` gives Floquet ins
   have hν0 : f.ν ≠ 0 := hν.ne'
   have hK3 : f.K₃ ≠ 0 := by rintro h; rw [h, zero_mul] at hτ; exact lt_irrefl _ hτ
   have hT0 : f.Td0 ≠ 0 := by rintro h; rw [h, mul_zero] at hτ; exact lt_irrefl _ hτ
-  have hm := converse_mden_pos f
-  have hl := converse_pole_neg f hτ
+  have hm := f.mden_pos
+  have hl := f.fieldPole_neg hτ
   have htau : 0 < f.tau := hτ
   -- the converse parameters in abstract form
   set W := f.ω₀ * f.K₂ / f.H with hW

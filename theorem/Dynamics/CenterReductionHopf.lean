@@ -120,16 +120,6 @@ critical pair of its Jacobian. -/
   have hJ : jacobianC F 0 = cmat A := by rw [jacobianC, hdA]
   exact ⟨h.freq_pos, hJ ▸ h.right, hJ ▸ h.left, h.normalized⟩
 
-@[tmio T, powerlib_foundation]
-theorem cmat_mulVec_star (L : State n →L[ℝ] State n) (v : Fin n → ℂ) :
-    star (cmat L *ᵥ v) = cmat L *ᵥ star v := by
-  ext k; simp [Matrix.mulVec, dotProduct]
-
-@[tmio T, powerlib_foundation]
-theorem star_cmatT_mulVec (L : State n →L[ℝ] State n) (v : Fin n → ℂ) :
-    star ((cmat L)ᵀ *ᵥ v) = (cmat L)ᵀ *ᵥ star v := by
-  ext k; simp [Matrix.mulVec, dotProduct]
-
 variable {A : State n →L[ℝ] State n} {ω : ℝ} {q p : Fin n → ℂ}
 
 @[tmio T, powerlib_foundation] theorem cmat_mulVec_toC_add_smul (a b : State n) :
@@ -167,7 +157,7 @@ theorem IsCritical.pairing_mulVec (hc : IsCritical A ω q p) (x : Fin n → ℂ)
   rw [pairing_eq_dotProduct, pairing_eq_dotProduct, Matrix.dotProduct_mulVec,
     ← Matrix.mulVec_transpose]
   have h : (cmat A)ᵀ *ᵥ star p = ((ω : ℂ) * I) • star p := by
-    rw [← star_cmatT_mulVec, hc.left, star_smul]
+    rw [← star_cmat_transpose_mulVec, hc.left, star_smul]
     congr 1
     simp
   rw [h, smul_dotProduct, smul_eq_mul]
@@ -175,7 +165,7 @@ theorem IsCritical.pairing_mulVec (hc : IsCritical A ω q p) (x : Fin n → ℂ)
 @[tmio T, powerlib_foundation]
 theorem IsCritical.pairing_star (hc : IsCritical A ω q p) : pairing p (star q) = 0 := by
   have h1 : cmat A *ᵥ star q = (-((ω : ℂ) * I)) • star q := by
-    rw [← cmat_mulVec_star, hc.right, star_smul]
+    rw [← star_cmat_mulVec, hc.right, star_smul]
     congr 1
     simp
   have h2 := hc.pairing_mulVec (star q)

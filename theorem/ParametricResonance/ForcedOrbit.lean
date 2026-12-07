@@ -19,7 +19,7 @@ Scope.
   `‖N_ε(t, 0)‖ ≤ K ε²` and `‖N_ε(t, y₁) − N_ε(t, y₂)‖ ≤ K(‖y₁‖ + ‖y₂‖ + ε)‖y₁ − y₂‖` on a ball
   `‖yᵢ‖ ≤ ρ`, for `0 ≤ ε ≤ ε₀` (a `C²` vector field with `f(x₀, u₀) = 0` and a smooth input).
 * `I − e^{TA}` is given with a two-sided inverse `M` (constructed from modal coordinates in
-  `ForcedOrbitFloquet.exists_minv_of_modal`).
+  `ForcedOrbit.exists_minv_of_modal` in `ForcedOrbitFloquet`).
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §2.1–§2.2 (`J_p = A₀ + ε Re{A₁ e^{jω_p t}}` along the forced

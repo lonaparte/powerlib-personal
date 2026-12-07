@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.BlockCoreClosedForm
 import theorem.ParametricResonance.PhysicalBoundary
+import theorem.SpecialFunctions.ComplexRectangular
 
 /-! # The flux-decay machine under a pumped synchronizing coefficient: the field mode at 2:1
 
@@ -79,15 +80,17 @@ Results.
 * `Weak`, `Weak.params`, `Weak.K1t`, `Weak.machine`, `Weak.machine_eq_pumped`,
   `Weak.critMatrix`, `Weak.shiftMatrix`, `Weak.pumpMatrix`, `Weak.machine_stateMatrix` — the
   weak-coupling family and its form `A₀c + ε(A₀' + Re{A₁ e^{j2νt}})`.
-* `Weak.rightVec`, `Weak.leftVec`, `Weak.fieldVec`, `Weak.fieldPole`, `Weak.modal`,
-  `Weak.shift_eq`, `Weak.pump_eq` — modal coordinates, `λ₁ = −D̂/(4H) − jd̂ν`, `g = jη̂ν/2`.
+* `Weak.rightVec`, `Weak.leftVec`, `Weak.fieldVec`, `Weak.fieldPole`, `Weak.fieldPole_neg`,
+  `Weak.modal`, `Weak.shift_eq`, `Weak.pump_eq` — modal coordinates, `λ₁ = −D̂/(4H) − jd̂ν`,
+  `g = jη̂ν/2`.
 * `Weak.firstOrder_stable`, `Weak.firstOrder_unstable` — the first-order threshold.
 * `Weak.modalB`, `Weak.modalA`, `Weak.modalB_eq`, `Weak.modalA_eq`, `Weak.pump_modalA`,
   `Weak.blockMixed_eq` — the modal core and its decisive quantity in closed form.
 * `Weak.fieldMixed`, `Weak.secondOrder_boundary` — the boundary decided at second order.
-* `Driven`, `Driven.params`, `Driven.machine`, `Driven.tau`, `Driven.mden`, `Driven.critMatrix`,
-  `Driven.shiftMatrix`, `Driven.pumpMatrix`, `Driven.machine_stateMatrix`, `Driven.rightVec`,
-  `Driven.leftVec`, `Driven.fieldLeft`, `Driven.fieldPole`, `Driven.sD`, `Driven.dD`,
+* `Driven`, `Driven.params`, `Driven.machine`, `Driven.tau`, `Driven.mden`, `Driven.mden_pos`,
+  `Driven.critMatrix`, `Driven.shiftMatrix`, `Driven.pumpMatrix`, `Driven.machine_stateMatrix`,
+  `Driven.rightVec`, `Driven.leftVec`, `Driven.fieldLeft`, `Driven.fieldPole`,
+  `Driven.fieldPole_neg`, `Driven.sD`, `Driven.dD`,
   `Driven.modal`, `Driven.shift_eq`, `Driven.pump_eq`, `Driven.firstOrder_stable`,
   `Driven.firstOrder_unstable`, `Driven.coupB`, `Driven.coupRho`, `Driven.modalB_eq`,
   `Driven.modalA_eq`, `Driven.secondOrder_boundary` — the driven-field family: the flux-decay
@@ -126,6 +129,8 @@ open powerlib.ParametricResonance.BlockAveraging (physJ physLeft physRight expS 
   shiftRe shiftIm)
 open powerlib.ParametricResonance.TwoToOne (modReal)
 open powerlib.ParametricResonance.BlockCoreClosedForm
+open powerlib.SpecialFunctions (re_neg_ofReal_sub_ofReal_mul_I norm_neg_ofReal_sub_ofReal_mul_I_sq
+  norm_ofReal_mul_I_div_two_div_two_sq)
 
 /-! ## The linearized one-axis machine -/
 
@@ -260,33 +265,6 @@ def pumpMatrix : Matrix (Fin 3) (Fin 3) ℂ :=
 
 /-! ## Modal coordinates and the first-order threshold -/
 
-@[tmio T, powerlib_foundation] private theorem norm_sq_neg_sub (a b : ℝ) :
-    ‖-(a : ℂ) - (b : ℂ) * I‖ ^ 2 = a ^ 2 + b ^ 2 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
-
-@[tmio T, powerlib_foundation] private theorem norm_sq_mul_I_half (c : ℝ) :
-    ‖(c : ℂ) * I / 2‖ ^ 2 = c ^ 2 / 4 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
-
-@[tmio T, powerlib_foundation] private theorem norm_sq_mul_I_quarter (c : ℝ) :
-    ‖(c : ℂ) * I / 2 / 2‖ ^ 2 = c ^ 2 / 16 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
-
-@[tmio T, powerlib_foundation] private theorem re_neg_sub (a b : ℝ) :
-    (-(a : ℂ) - (b : ℂ) * I).re = -a := by simp
-
-@[tmio T, powerlib_foundation] private theorem re_mul_mk (a b p q : ℝ) :
-    (((a : ℂ) - (b : ℂ) * I) * (⟨p, q⟩ : ℂ)).re = a * p + b * q := by
-  simp [Complex.mul_re]
-
-@[tmio T, powerlib_foundation] private theorem re_crit (a c x y : ℝ) :
-    ((a : ℂ) * ((c : ℂ) * I / 2 / 2) * star (⟨x, y⟩ : ℂ)).re = a * c * y / 4 := by
-  simp [Complex.mul_re, Complex.mul_im]; ring
-
-@[tmio T, powerlib_foundation] private theorem norm_sq_mk (x y : ℝ) :
-    ‖(⟨x, y⟩ : ℂ)‖ ^ 2 = x ^ 2 + y ^ 2 := by
-  rw [Complex.sq_norm, Complex.normSq_mk]; ring
-
 /-- The right eigenvector `r = (1, jν/ω₀, 0)` of the swing pair `jν` of `A₀c`. -/
 def rightVec : Fin 3 → ℂ := ![1, ((f.ν / f.ω₀ : ℝ) : ℂ) * I, 0]
 
@@ -371,7 +349,8 @@ field couplings do not enter at first order. -/
   simp [leftVec, rightVec, pumpMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
   field_simp
 
-@[tmio M, powerlib_domain] private theorem fieldPole_neg (hτ : 0 < f.K₃ * f.Td0) :
+/-- The field pole `λ₃ = −1/(K₃ T'_{d0})` is negative for `K₃ T'_{d0} > 0`. -/
+@[tmio M, powerlib_domain] theorem fieldPole_neg (hτ : 0 < f.K₃ * f.Td0) :
     f.fieldPole < 0 := by
   rw [fieldPole, neg_div]
   exact neg_neg_of_pos (one_div_pos.mpr hτ)
@@ -387,12 +366,13 @@ for all small `ε > 0` (`BlockAveraging.three_stable`). -/
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := f.eigen hν.ne' hω
   have hs : (f.leftVec ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ f.rightVec)).re < 0 := by
-    rw [f.shift_eq hν.ne' hω hH.ne', re_neg_sub]
+    rw [f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]
     have : 0 < f.Dh / (4 * f.H) := by positivity
     linarith
   have hg' : ‖f.leftVec ⬝ᵥ (f.pumpMatrix *ᵥ star f.rightVec) / 2‖ ^ 2 <
       ‖f.leftVec ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ f.rightVec)‖ ^ 2 := by
-    rw [f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω, norm_sq_neg_sub, norm_sq_mul_I_half]
+    rw [f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω, norm_neg_ofReal_sub_ofReal_mul_I_sq,
+      norm_ofReal_mul_I_div_two_sq]
     have e : (f.Dh / (4 * f.H)) ^ 2 + (f.dh * f.ν) ^ 2 - (f.ηh * f.ν / 2) ^ 2 / 4 =
         (f.Dh ^ 2 + 16 * f.H ^ 2 * f.dh ^ 2 * f.ν ^ 2 - f.H ^ 2 * f.ηh ^ 2 * f.ν ^ 2) /
           (16 * f.H ^ 2) := by
@@ -419,7 +399,8 @@ is Floquet unstable for all small `ε > 0` (`BlockAveraging.three_unstable`). -/
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := f.eigen hν.ne' hω
   have hg' : ‖f.leftVec ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ f.rightVec)‖ ^ 2 <
       ‖f.leftVec ⬝ᵥ (f.pumpMatrix *ᵥ star f.rightVec) / 2‖ ^ 2 := by
-    rw [f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω, norm_sq_neg_sub, norm_sq_mul_I_half]
+    rw [f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω, norm_neg_ofReal_sub_ofReal_mul_I_sq,
+      norm_ofReal_mul_I_div_two_sq]
     have e : (f.Dh / (4 * f.H)) ^ 2 + (f.dh * f.ν) ^ 2 - (f.ηh * f.ν / 2) ^ 2 / 4 =
         (f.Dh ^ 2 + 16 * f.H ^ 2 * f.dh ^ 2 * f.ν ^ 2 - f.H ^ 2 * f.ηh ^ 2 * f.ν ^ 2) /
           (16 * f.H ^ 2) := by
@@ -485,7 +466,7 @@ def modalA : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ :=
     rw [SecondOrder.antiPump_eq]
     simp [modalA]
     try ring
-  rw [h, norm_neg, norm_sq_mul_I_half]
+  rw [h, norm_neg, norm_ofReal_mul_I_div_two_sq]
 
 @[tmio M, powerlib_domain] private theorem fundSkew_modalA :
     fundSkew f.modalA.toBlocks₁₁ = ((f.ηh * f.ν / 2 : ℝ) : ℂ) := by
@@ -548,9 +529,10 @@ damping and synchronizing torque of the flux decay at the oscillation frequency.
     rw [couplingN, hup, hlm, hs0]
     simp
   obtain ⟨hsr, hsi⟩ := f.shift_modalB
-  rw [blockMixed, hP, hN, critMixed, f.projC_modal hν.ne' hH hT hD, re_mul_mk, antiShift_zero,
-    star_zero, mul_zero, Complex.zero_re, mul_zero, add_zero, f.antiPump_modalA, f.pump_modalA,
-    f.fundSkew_modalA, f.antiShift_modalB, re_crit, norm_sq_mk, hsr, hsi]
+  rw [blockMixed, hP, hN, critMixed, f.projC_modal hν.ne' hH hT hD, re_sub_mul_I_mul_mk,
+    antiShift_zero, star_zero, mul_zero, Complex.zero_re, mul_zero, add_zero, f.antiPump_modalA,
+    f.pump_modalA, f.fundSkew_modalA, f.antiShift_modalB, re_mul_quarter_I_mul_star_mk, norm_mk_sq,
+    hsr, hsi]
   simp only [fieldPole]
   field_simp
   ring
@@ -594,15 +576,15 @@ stabilizing for `ω₀K₂K₃K₄ > 0` wherever `D̂τ + 4Hd̂ > 0` (`τ = K₃
     exact BlockAveraging.spectralRadius_lt_one_of_norm _ hq
   have hs : (physLeft (modalQ f.leftVec fieldVec) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
       physRight (modalP f.rightVec fieldVec))).re < 0 := by
-    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_sub]
+    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]
     have : 0 < f.Dh / (4 * f.H) := by positivity
     linarith
   have hb' : ‖physLeft (modalQ f.leftVec fieldVec) ⬝ᵥ
         (f.pumpMatrix *ᵥ star (physRight (modalP f.rightVec fieldVec))) / 2‖ ^ 2 =
       ‖physLeft (modalQ f.leftVec fieldVec) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
         physRight (modalP f.rightVec fieldVec))‖ ^ 2 := by
-    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω, norm_sq_neg_sub,
-      norm_sq_mul_I_half]
+    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω,
+      norm_neg_ofReal_sub_ofReal_mul_I_sq, norm_ofReal_mul_I_div_two_sq]
     have e : (f.ηh * f.ν / 2) ^ 2 / 4 - ((f.Dh / (4 * f.H)) ^ 2 + (f.dh * f.ν) ^ 2) =
         (f.H ^ 2 * f.ηh ^ 2 * f.ν ^ 2 - (f.Dh ^ 2 + 16 * f.H ^ 2 * f.dh ^ 2 * f.ν ^ 2)) /
           (16 * f.H ^ 2) := by
@@ -627,7 +609,7 @@ stabilizing for `ω₀K₂K₃K₄ > 0` wherever `D̂τ + 4Hd̂ > 0` (`τ = K₃
     f.modalA_eq hν.ne' hω] at h
   have hbt : (0 - shiftRe f.modalB) ^ 2 + (0 - shiftIm f.modalB) ^ 2 -
       ‖Element.pump f.modalA.toBlocks₁₁ TwoToOne.left TwoToOne.right / 2‖ ^ 2 = 0 := by
-    rw [f.pump_modalA, norm_sq_mul_I_quarter, f.shift_modalB.1, f.shift_modalB.2]
+    rw [f.pump_modalA, norm_ofReal_mul_I_div_two_div_two_sq, f.shift_modalB.1, f.shift_modalB.2]
     have e : (0 - -(f.Dh / (4 * f.H))) ^ 2 + (0 - -(f.dh * f.ν)) ^ 2 - (f.ηh * f.ν) ^ 2 / 16 =
         (f.Dh ^ 2 + 16 * f.H ^ 2 * f.dh ^ 2 * f.ν ^ 2 - f.H ^ 2 * f.ηh ^ 2 * f.ν ^ 2) /
           (16 * f.H ^ 2) := by
@@ -743,7 +725,8 @@ def sD : ℝ := f.Dh / (4 * f.H) + f.ω₀ * f.K₃ * f.K₄ * f.K2h * f.tau / (
 (negative) synchronizing torque of the flux decay. -/
 def dD : ℝ := f.dh * f.ν + f.ω₀ * f.K₃ * f.K₄ * f.K2h / (4 * f.H * f.ν * f.mden)
 
-@[tmio M, powerlib_domain] private theorem mden_pos : 0 < f.mden := by
+/-- The denominator `m` of the driven-field family is positive. -/
+@[tmio M, powerlib_domain] theorem mden_pos : 0 < f.mden := by
   rw [mden]; positivity
 
 @[tmio M, powerlib_domain] private theorem rightVec_parts :
@@ -829,7 +812,8 @@ the flux decay at the oscillation frequency enter at first order. -/
       -Complex.ofReal_pow, -Complex.ofReal_neg, -Complex.ofReal_inv] <;>
     field_simp
 
-@[tmio M, powerlib_domain] private theorem fieldPole_neg (hτ : 0 < f.K₃ * f.Td0) :
+/-- The field pole `λ₃ = −1/(K₃ T'_{d0})` is negative for `K₃ T'_{d0} > 0`. -/
+@[tmio M, powerlib_domain] theorem fieldPole_neg (hτ : 0 < f.K₃ * f.Td0) :
     f.fieldPole < 0 := by
   rw [fieldPole, neg_div]
   exact neg_neg_of_pos (one_div_pos.mpr hτ)
@@ -845,11 +829,11 @@ the flux decay at the oscillation frequency enter at first order. -/
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := f.eigen hν.ne' hω hτ
   have hs' : (f.leftVec ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ f.rightVec)).re < 0 := by
-    rw [f.shift_eq hν.ne' hω hH.ne', Weak.re_neg_sub]; linarith
+    rw [f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]; linarith
   have hg' : ‖f.leftVec ⬝ᵥ (f.pumpMatrix *ᵥ star f.rightVec) / 2‖ ^ 2 <
       ‖f.leftVec ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ f.rightVec)‖ ^ 2 := by
-    rw [f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω, Weak.norm_sq_neg_sub,
-      Weak.norm_sq_mul_I_half]
+    rw [f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω, norm_neg_ofReal_sub_ofReal_mul_I_sq,
+      norm_ofReal_mul_I_div_two_sq]
     have : (f.ηh * f.ν / 2) ^ 2 / 4 = (f.ηh * f.ν) ^ 2 / 16 := by ring
     linarith
   have h := BlockAveraging.three_stable hν (f.fieldPole_neg hτ) h1 h2 h3 h4 h5 h6 f.shiftMatrix
@@ -870,8 +854,8 @@ the flux decay at the oscillation frequency enter at first order. -/
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := f.eigen hν.ne' hω hτ
   have hg' : ‖f.leftVec ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ f.rightVec)‖ ^ 2 <
       ‖f.leftVec ⬝ᵥ (f.pumpMatrix *ᵥ star f.rightVec) / 2‖ ^ 2 := by
-    rw [f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω, Weak.norm_sq_neg_sub,
-      Weak.norm_sq_mul_I_half]
+    rw [f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω, norm_neg_ofReal_sub_ofReal_mul_I_sq,
+      norm_ofReal_mul_I_div_two_sq]
     have : (f.ηh * f.ν / 2) ^ 2 / 4 = (f.ηh * f.ν) ^ 2 / 16 := by ring
     linarith
   have h := BlockAveraging.three_unstable hν (f.fieldPole_neg hτ) h1 h2 h3 h4 h5 h6 f.shiftMatrix
@@ -953,13 +937,13 @@ Mathieu-type sign of `−d'` (`BlockCoreClosedForm.sameRow_blockMixed`). -/
     exact BlockAveraging.spectralRadius_lt_one_of_norm _ hq
   have hs' : (physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
       physRight (modalP f.rightVec Weak.fieldVec))).re < 0 := by
-    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', Weak.re_neg_sub]; linarith
+    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]; linarith
   have hb' : ‖physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ
         (f.pumpMatrix *ᵥ star (physRight (modalP f.rightVec Weak.fieldVec))) / 2‖ ^ 2 =
       ‖physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
         physRight (modalP f.rightVec Weak.fieldVec))‖ ^ 2 := by
-    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω, Weak.norm_sq_neg_sub,
-      Weak.norm_sq_mul_I_half, hb]
+    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω,
+      norm_neg_ofReal_sub_ofReal_mul_I_sq, norm_ofReal_mul_I_div_two_sq, hb]
     ring
   have h := PhysicalBoundary.physical_boundary hω2 hPQ hQP !![f.fieldPole] hA0 f.shiftMatrix
     f.pumpMatrix hs' hb' hρ
@@ -989,8 +973,8 @@ Mathieu-type sign of `−d'` (`BlockCoreClosedForm.sameRow_blockMixed`). -/
       !![((f.coupRho * (f.ηh * f.ν) : ℝ) : ℂ), 0] 0 : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ
         ).toBlocks₁₁ TwoToOne.left TwoToOne.right = ((f.ηh * f.ν : ℝ) : ℂ) * I / 2 := by
     rw [TwoToOne.pump_left_right]; simp; try ring
-  rw [hsr, hsi, hpump, Weak.norm_sq_mul_I_quarter, sub_neg_eq_add, zero_add, zero_sub, neg_neg, hb,
-    sub_self, mul_zero, neg_zero, zero_add] at h
+  rw [hsr, hsi, hpump, norm_ofReal_mul_I_div_two_div_two_sq, sub_neg_eq_add, zero_add, zero_sub,
+    neg_neg, hb, sub_self, mul_zero, neg_zero, zero_add] at h
   have hab : 0 < (f.ηh * f.ν) ^ 2 := by
     have : 0 < f.sD ^ 2 := by positivity
     nlinarith [sq_nonneg f.dD]

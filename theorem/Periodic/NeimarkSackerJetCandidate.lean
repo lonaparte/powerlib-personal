@@ -857,33 +857,6 @@ open scoped Matrix.Norms.Operator
 
 variable {n : ℕ} {f : (Fin n → ℝ) → Fin n → ℝ} {K : NNReal}
 
-/-- The powers of a Schur stable matrix acting on `Fin n → ℝ` become arbitrarily small (the
-geometric bound `LTI.SchurStable.exists_pow_bound` of the operator norm). -/
-@[tmio T, powerlib_foundation] private theorem pow_toLin'_small
-    {Lm : Matrix (Fin n) (Fin n) ℝ} (hS : LTI.SchurStable Lm) :
-    ∀ δ > 0, ∃ k : ℕ, ‖(Matrix.toLin' Lm).toContinuousLinearMap ^ k‖ < δ := by
-  obtain ⟨C, hC, ρ, hρ0, hρ1, hb⟩ := hS.exists_pow_bound
-  intro δ hδ
-  have hlim : Tendsto (fun k : ℕ => C * ρ ^ k) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hρ0.le hρ1).const_mul C
-  obtain ⟨k, hk⟩ := (hlim.eventually (gt_mem_nhds hδ)).exists
-  have hpow : ∀ (j : ℕ) (y : Fin n → ℝ),
-      ((Matrix.toLin' Lm).toContinuousLinearMap ^ j) y = Lm ^ j *ᵥ y := by
-    intro j
-    induction j with
-    | zero => intro y; simp
-    | succ j ih =>
-      intro y
-      rw [pow_succ]
-      change ((Matrix.toLin' Lm).toContinuousLinearMap ^ j)
-        ((Matrix.toLin' Lm).toContinuousLinearMap y) = _
-      rw [ih, pow_succ, ← Matrix.mulVec_mulVec]
-      simp
-  refine ⟨k, lt_of_le_of_lt (ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-    fun y => ?_) hk⟩
-  rw [hpow]
-  exact (Matrix.linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right (hb k) (norm_nonneg _))
-
 /-- **A complex pair of critical multipliers of a periodic orbit at every order, with the
 candidate constructed.** Under the hypotheses of
 `NeimarkSackerHigherReduction.orbit_of_neimarkSacker_higher` without the candidate and the planar
@@ -947,7 +920,7 @@ stable and attracting, `ρ_j > 0` ⇒ orbitally unstable. -/
     ext1 e
     exact (hL e).symm
   have hsmall : ∀ δ > 0, ∃ k : ℕ, ‖(Mc - V.comp (A.comp W)) ^ k‖ < δ := by
-    rw [hLc]; exact pow_toLin'_small hS
+    rw [hLc]; exact NeimarkSackerReduction.pow_toLin_norm_small hS
   have hTa := analyticAt_jetMap Mc Pj N 0
   have hT0 := jetMap_zero Mc Pj N
   have hTM := hasFDerivAt_jetMap Mc Pj N

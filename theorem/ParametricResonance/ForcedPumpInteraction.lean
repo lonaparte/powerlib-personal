@@ -80,7 +80,7 @@ namespace powerlib.ParametricResonance.ForcedPump
 
 open Complex Set
 open DuffingMathieu (vdp accel)
-open QuadraticCubic (phase nearId errSecond)
+open QuadraticCubic (phase nearId errSecond hasDerivAt_phase norm_phase conj_phase)
 open Saturation (ampField)
 
 /-- The denominator `k₀ − 4ν² + 2jνb` of the response of `ẍ + bẋ + k₀x` at the frequency `2ν`. -/
@@ -115,22 +115,10 @@ variable {b k₀ k₁ α₂ α₃ ν : ℝ}
 
 /-! ## The rotating phase -/
 
-@[tmio T, powerlib_foundation] private theorem hasDerivAt_phase' (ν t : ℝ) :
-    HasDerivAt (phase ν) (ν * I * phase ν t) t := by
-  have h1 : HasDerivAt (fun t : ℝ => ((ν * t : ℝ) : ℂ)) (ν : ℂ) t := by
-    have := ((hasDerivAt_id t).const_mul ν).ofReal_comp; simpa using this
-  have h2 := (h1.mul_const I).cexp
-  show HasDerivAt (fun x : ℝ => Complex.exp (((ν * x : ℝ) : ℂ) * I)) _ t
-  convert h2 using 1
-  simp only [phase]; ring
-
 /-- The phase is a character: `e^{jν(s + t)} = e^{jνs} e^{jνt}`. -/
 @[tmio T, powerlib_foundation] theorem phase_add (ν s t : ℝ) :
     phase ν (s + t) = phase ν s * phase ν t := by
   simp only [phase, ← Complex.exp_add]; congr 1; push_cast; ring
-
-@[tmio T, powerlib_foundation] private theorem norm_phase' (ν t : ℝ) : ‖phase ν t‖ = 1 :=
-  Complex.norm_exp_ofReal_mul_I _
 
 /-- `Re e^{2jνt} = cos 2νt`. -/
 @[tmio T, powerlib_foundation] theorem re_phase_sq (ν t : ℝ) :
@@ -147,7 +135,7 @@ variable {b k₀ k₁ α₂ α₃ ν : ℝ}
 
 @[tmio T, powerlib_foundation] private theorem hasDerivAt_phase_sq_mul (ν : ℝ) (X : ℂ) (t : ℝ) :
     HasDerivAt (fun s => X * phase ν s ^ 2) (2 * (ν : ℂ) * I * X * phase ν t ^ 2) t := by
-  have h := (((hasDerivAt_phase' ν t).pow 2).const_mul X)
+  have h := (((hasDerivAt_phase ν t).pow 2).const_mul X)
   convert h using 1
   push_cast
   ring
@@ -257,11 +245,6 @@ every `t₀ + kπ/ν`. -/
 
 /-! ## Rotations -/
 
-@[tmio T, powerlib_foundation] private theorem conj_phase' (ν t : ℝ) :
-    (starRingEnd ℂ) (phase ν t) = (phase ν t)⁻¹ := by
-  rw [phase, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I, ← Complex.exp_neg]
-  ring_nf
-
 /-- **The cubic amplitude field is equivariant under rotations:**
 `e^{jντ} F_c(e^{−jντ} W) = F_{c e^{2jντ}}(W)` — rotating the amplitude rotates the pump
 coefficient by twice the angle. -/
@@ -270,8 +253,8 @@ coefficient by twice the angle. -/
       ampField σ Δ (c * phase ν τ ^ 2) η β W := by
   have h0 := QuadraticCubic.phase_ne_zero ν τ
   have hn : ‖(phase ν τ)⁻¹ * W‖ = ‖W‖ := by
-    rw [norm_mul, norm_inv, norm_phase', inv_one, one_mul]
-  simp only [ampField, slowFlowField, hn, map_mul, map_inv₀, conj_phase', inv_inv]
+    rw [norm_mul, norm_inv, norm_phase, inv_one, one_mul]
+  simp only [ampField, slowFlowField, hn, map_mul, map_inv₀, conj_phase, inv_inv]
   field_simp
 
 /-- **The near-identity generator is equivariant:** `u(e^{jντ}w, t) = e^{jντ} u(w, t + τ)`. -/
@@ -279,7 +262,7 @@ coefficient by twice the angle. -/
     nearId α₂ ν (phase ν τ * w) t = phase ν τ * nearId α₂ ν w (t + τ) := by
   have h0 := QuadraticCubic.phase_ne_zero ν τ
   have h1 := QuadraticCubic.phase_ne_zero ν t
-  simp only [nearId, phase_add, map_mul, conj_phase', mul_inv]
+  simp only [nearId, phase_add, map_mul, conj_phase, mul_inv]
   field_simp
 
 /-- The van der Pol amplitude at the shifted time: `vdp(s) = e^{jνt₀} vdp(s + t₀)`. -/
@@ -299,7 +282,7 @@ def remForced (k₁ α₂ α₃ R ξ : ℝ) : ℝ :=
 
 @[tmio T, powerlib_foundation] theorem abs_resp_le (ν : ℝ) (X : ℂ) (t : ℝ) :
     |resp ν X t| ≤ ‖X‖ :=
-  (Complex.abs_re_le_norm _).trans (by rw [norm_mul, norm_pow, norm_phase', one_pow, mul_one])
+  (Complex.abs_re_le_norm _).trans (by rw [norm_mul, norm_pow, norm_phase, one_pow, mul_one])
 
 /-- **The forced terms are of order `ε²`** (`0 < ε ≤ 1`): for the scaled forced response
 `ε Re(X e^{2jνt})` and `|y| ≤ √ε · 2(R + 1)`, `|shiftRem| ≤ ε² remForced k₁ α₂ α₃ R |X|`. -/
@@ -463,7 +446,7 @@ complex sum `κ = k₁ + 2α₂X`; the cubic coefficient is unchanged. Proof: th
   have hnorm : ∀ s, ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν s (xs s) (xs' s)‖ =
       ‖((√ε : ℝ) : ℂ)⁻¹ * vdp ν (s + t₀) (y (s + t₀)) (y' (s + t₀))‖ := by
     intro s
-    rw [vdp_shift ν s t₀, norm_mul, norm_mul, norm_mul, norm_phase', one_mul]
+    rw [vdp_shift ν s t₀, norm_mul, norm_mul, norm_mul, norm_phase, one_mul]
   have hmaps : MapsTo (fun s => s + t₀) (Icc 0 (L / ε)) (Icc t₀ (t₀ + L / ε)) :=
     fun s hs => ⟨by linarith [hs.1], by linarith [hs.2]⟩
   have hrem0 : 0 ≤ remForced k₁ α₂ α₃ R ‖X‖ := by unfold remForced; positivity
@@ -503,7 +486,7 @@ complex sum `κ = k₁ + 2α₂X`; the cubic coefficient is unchanged. Proof: th
       rw [one_smul, Complex.real_smul, Complex.real_smul, ← hrot]
       ring)
     (fun s hs => by
-      simp only [hWs_def, norm_mul, norm_phase', one_mul]
+      simp only [hWs_def, norm_mul, norm_phase, one_mul]
       exact hbound (s + t₀) (hmaps hs))
     (by
       have e1 : vdp ν 0 (xs 0) (xs' 0) = phase ν t₀ * vdp ν t₀ (y t₀) (y' t₀) := by

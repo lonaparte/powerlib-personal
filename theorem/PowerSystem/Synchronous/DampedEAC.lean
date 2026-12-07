@@ -592,9 +592,9 @@ mechanical power in both stages, `D > 0` during the bolted fault (`P_e^f ≡ 0`)
 post-fault, `δ_cc ∈ (δ₀, δ_u]` the critical clearing angle (zero of the undamped equal-area
 function, post-fault curve positive on `(δ₀, δ_u)`).  Without damping the first swing stays
 below `δ_u` exactly for `t_c − t_f ≤ t_cc^EAC = √(2M(δ_cc − δ₀)/P_m)`
-(`FaultSequence.boltedFault_firstSwing_iff`); with damping there is `ε > 0` such that every
-clearing time `t_c − t_f ≤ t_cc^EAC + ε` keeps the first swing below `δ_u`, so the true critical
-clearing time is at least `t_cc^EAC + ε > t_cc^EAC`.
+(`boltedFault_firstSwing_iff`, `FaultSequence.lean`); with damping there is `ε > 0` such that
+every clearing time `t_c − t_f ≤ t_cc^EAC + ε` keeps the first swing below `δ_u`, so the true
+critical clearing time is at least `t_cc^EAC + ε > t_cc^EAC`.
 Implementation evidence: trajectory-level result outside the sentence language (Rules §3a). -/
 @[tmio TM, powerlib_domain] private theorem boltedFault_damped_firstSwing {pre fault post : SwingParams}
     (hM : 0 < post.M) (hMeq : fault.M = post.M) (hPm : fault.Pm = post.Pm) (hPm0 : 0 < post.Pm)

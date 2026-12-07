@@ -78,7 +78,8 @@ Results.
   `asymptoticPhase_rate` (uniformly from every `x_*(σ)`), `infDist_orbit_rate` (orbital
   exponential stability at the rate `λ`), `spectrum_sectionMatrix_lt` (the multiplier
   hypothesis bounds the spectrum of `DΠ(p)`), **the theorem** `andronov_witt_rate`.
-* **Optimality**: `orbit_tangent`, `spectrum_sectionMatrix_le_of_decay`,
+* **Optimality**: `norm_mulVec_le_of_infDist` (a map attracted to a set tangent to `ker P` has
+  `‖P A h‖ ≤ ‖P‖ |c| ‖h‖`), `orbit_tangent`, `spectrum_sectionMatrix_le_of_decay`,
   `multipliers_le_of_decay`; the spectral-radius forms `spectralRadius_lt_ofReal_iff`,
   `spectralRadius_le_ofReal_iff`.
 
@@ -817,7 +818,7 @@ whose chord is `s v + o(s)`. -/
 `A` at a fixed point `p`, map the ball `‖ξ − p‖ < δ` into the `c ‖ξ − p‖`-neighbourhood of a set
 `O`, and let `O` be tangent to `ker P` at `p` (`‖P (z − p)‖ ≤ η ‖z − p‖` for `z ∈ O` near `p`,
 for every `η > 0`). Then `‖P A h‖ ≤ ‖P‖ |c| ‖h‖` for every `h`. -/
-@[tmio T, powerlib_foundation] private theorem norm_mulVec_le_of_infDist
+@[tmio T, powerlib_foundation] theorem norm_mulVec_le_of_infDist
     {Φ : (Fin n → ℝ) → Fin n → ℝ} {p : Fin n → ℝ} {A P : Matrix (Fin n) (Fin n) ℝ}
     {O : Set (Fin n → ℝ)} (hO : O.Nonempty)
     (hΦ : HasFDerivAt Φ (Matrix.toLin' A).toContinuousLinearMap p) (hΦp : Φ p = p)

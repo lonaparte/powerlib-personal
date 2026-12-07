@@ -43,9 +43,9 @@ every core: any finite stable block `A_s` (only `ρ(e^{TA_s}) < 1`, `T = 2π/ω`
 
 Scope.
 * Generic: real block matrices on `Fin 2 ⊕ Y` (`Y` finite) with the operator `L∞` norm, the
-  rotation `R(θ)` and Transform.J turn `J` of `NormalForm`, `T = 2π/ω`, `ω > 0`; the stable block
-  enters only through `ρ(e^{TA_s}) < 1` (no norm condition, no diagonalizability); statements for
-  all sufficiently small `ε > 0`.
+  rotation `R(θ)` (`Transform.rot`) and the quarter turn `J` (`Transform.J`), `T = 2π/ω`, `ω > 0`;
+  the stable block enters only through `ρ(e^{TA_s}) < 1` (no norm condition, no
+  diagonalizability); statements for all sufficiently small `ε > 0`.
 * Cores: `BlockAveraging.fullN s d ω A_s A B 0 ε` with arbitrary complex `A` and real `B` on all
 four
   blocks; `A₂₂`, `B₂₂` drop out at this order; `sylv_fin_one` reduces `sylv` for one real mode to
@@ -81,6 +81,8 @@ Results.
   Sylvester equation and its harmonic solutions.
 * `mulBil`, `hasDerivAt_expS_neg_mul`, `FzB_toBlocks₁₂`, `FzB_toBlocks₂₁`, `effSecond_eq_sub` —
   the reduction of `N_eff` to the critical block.
+* `norm_ofReal_mul_I_div_two_sq`, `re_sub_mul_I_mul_mk`, `re_mul_quarter_I_mul_star_mk`,
+  `norm_mk_sq` — the complex arithmetic of the same-row cores.
 * `isUnit_one_add_of_spectralRadius`, `isUnit_sylv_of_spectralRadius` — the stable block.
 * `upPlus`, `upMinus`, `lowMinus`, `lowThree`, `rot_mul_coupling₁₂`, `coupling₂₁_mul_rot`,
   `integral_harmonic_product` — the harmonics of the coupling blocks.
@@ -123,10 +125,6 @@ open ThreeStateCore (projJ blk12 blk21 mulLeftL mulRightL)
 
 section Rot
 
-@[tmio T, powerlib_foundation] private theorem rot_eq_of (θ : ℝ) :
-    rot θ = !![Real.cos θ, -Real.sin θ; Real.sin θ, Real.cos θ] := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [Transform.rot_eq_cos_add_sin_J, Transform.J]
-
 @[tmio T, powerlib_foundation] private theorem projJ_eq_of (M : Matrix (Fin 2) (Fin 2) ℝ) :
     projJ M = !![(M 0 0 + M 1 1) / 2, -((M 1 0 - M 0 1) / 2); (M 1 0 - M 0 1) / 2,
       (M 0 0 + M 1 1) / 2] := by
@@ -162,16 +160,6 @@ of the two angles, the anticommuting part with their difference. -/
     SecondOrder.integral_cos_int_mul hω, SecondOrder.integral_sin_int_mul hω, zero_smul, add_zero]
   split_ifs <;> simp
 
-@[tmio T, powerlib_foundation] private theorem integral_mul_left₂ {m n p : Type*} [Fintype m]
-    [Fintype n] [Fintype p] {f : ℝ → Matrix n p ℝ} (hf : Continuous f) (B : Matrix m n ℝ)
-    (a b : ℝ) : ∫ t in a..b, B * f t = B * ∫ t in a..b, f t :=
-  (mulLeftL B).intervalIntegral_comp_comm (hf.intervalIntegrable a b)
-
-@[tmio T, powerlib_foundation] private theorem integral_mul_right₂ {m n p : Type*} [Fintype m]
-    [Fintype n] [Fintype p] {f : ℝ → Matrix m n ℝ} (hf : Continuous f) (B : Matrix n p ℝ)
-    (a b : ℝ) : ∫ t in a..b, f t * B = (∫ t in a..b, f t) * B :=
-  (mulRightL B).intervalIntegral_comp_comm (hf.intervalIntegrable a b)
-
 /-- **The rotating average of a product of two harmonics.** For frequencies `a`, `b` whose sum
 and difference are integer multiples `mω`, `nω` of the pump frequency (`T = 2π/ω`):
 `∫₀ᵀ R(ar) M R(br) dr = T ([m = 0] P(M) + [n = 0] N(M))`. -/
@@ -188,7 +176,8 @@ and difference are integer multiples `mω`, `nω` of the pump frequency (`T = 2�
   simp_rw [e]
   rw [intervalIntegral.integral_add ((continuous_const.matrix_mul (hrc m)).intervalIntegrable _ _)
       ((continuous_const.matrix_mul (hrc n)).intervalIntegrable _ _),
-    integral_mul_left₂ (hrc m), integral_mul_left₂ (hrc n), integral_rot_int_mul hω,
+    ThreeStateCore.integral_const_matrix_mul (hrc m),
+    ThreeStateCore.integral_const_matrix_mul (hrc n), integral_rot_int_mul hω,
     integral_rot_int_mul hω]
   split_ifs <;> simp [smul_add]
 
@@ -407,7 +396,7 @@ the Schur-complement correction `−T² F̄₁₂ (I + E)⁻¹ E F̄₂₁ = −
         ∫ r in (0 : ℝ)..T, rot (-(ω * r / 2)) * (modReal A ω r + B).toBlocks₁₂ * Γ r := by
     simp_rw [hexc]
     rw [intervalIntegral.integral_sub ((h12c.matrix_mul continuous_const).intervalIntegrable 0 T)
-      (hcR.intervalIntegrable 0 T), integral_mul_right₂ h12c]
+      (hcR.intervalIntegrable 0 T), ThreeStateCore.integral_mul_const_matrix h12c]
   have hsec11 := ThreeStateCore.secondTerm_toBlocks₁₁ hGc T
   have hG11 : (fun t => (G t).toBlocks₁₁) = fun t => stdForm s d ω A.toBlocks₁₁ t +
       rot (-(ω * t / 2)) * B.toBlocks₁₁ * rot (ω * t / 2) :=
@@ -1187,19 +1176,23 @@ end Resolvent
 
 section SameRow
 
-@[tmio T, powerlib_foundation] private theorem sr_norm_sq_half (c : ℝ) :
+/-- `‖c j/2‖² = c²/4` for real `c`. -/
+@[tmio T, powerlib_foundation] theorem norm_ofReal_mul_I_div_two_sq (c : ℝ) :
     ‖(c : ℂ) * I / 2‖ ^ 2 = c ^ 2 / 4 := by
   rw [Complex.sq_norm, Complex.normSq_apply]; simp; ring
 
-@[tmio T, powerlib_foundation] private theorem sr_re_mul_mk (a b p q : ℝ) :
+/-- `Re((a − b j)(p + q j)) = a p + b q` for real `a, b, p, q`. -/
+@[tmio T, powerlib_foundation] theorem re_sub_mul_I_mul_mk (a b p q : ℝ) :
     (((a : ℂ) - (b : ℂ) * I) * (⟨p, q⟩ : ℂ)).re = a * p + b * q := by
   simp [Complex.mul_re]
 
-@[tmio T, powerlib_foundation] private theorem sr_re_crit (a c x y : ℝ) :
+/-- `Re(a (c j/4) (x + y j)*) = a c y/4` for real `a, c, x, y`. -/
+@[tmio T, powerlib_foundation] theorem re_mul_quarter_I_mul_star_mk (a c x y : ℝ) :
     ((a : ℂ) * ((c : ℂ) * I / 2 / 2) * star (⟨x, y⟩ : ℂ)).re = a * c * y / 4 := by
   simp [Complex.mul_re, Complex.mul_im]; ring
 
-@[tmio T, powerlib_foundation] private theorem sr_norm_sq_mk (x y : ℝ) :
+/-- `‖x + y j‖² = x² + y²`. -/
+@[tmio T, powerlib_foundation] theorem norm_mk_sq (x y : ℝ) :
     ‖(⟨x, y⟩ : ℂ)‖ ^ 2 = x ^ 2 + y ^ 2 := by
   rw [Complex.sq_norm, Complex.normSq_mk]; ring
 
@@ -1260,7 +1253,7 @@ modulated coupling terms through the resolvent `(l − jν)⁻¹` add up to a mu
   have hanti : ‖SecondOrder.antiPump A.toBlocks₁₁‖ ^ 2 = a ^ 2 / 4 := by
     have h : SecondOrder.antiPump A.toBlocks₁₁ = -((a : ℂ) * I / 2) := by
       rw [SecondOrder.antiPump_eq]; simp [hA]; ring
-    rw [h, norm_neg, sr_norm_sq_half]
+    rw [h, norm_neg, norm_ofReal_mul_I_div_two_sq]
   have hκ : fundSkew A.toBlocks₁₁ = ((a / 2 : ℝ) : ℂ) := by simp [fundSkew, hA]
   have hn : antiShift B.toBlocks₁₁ = ⟨s, -d⟩ := by
     apply Complex.ext <;> simp [antiShift, hB] <;> ring
@@ -1279,9 +1272,8 @@ modulated coupling terms through the resolvent `(l − jν)⁻¹` add up to a mu
       simp only [Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_one] <;>
       simp [hB, ThreeStateCore.lamInv, Transform.J] <;>
       field_simp <;> ring
-  rw [blockMixed, hP, hN, critMixed, hpc, sr_re_mul_mk, hac, hpump, sr_re_quarter_star, hanti,
-    hκ, hn,
-    sr_re_crit, sr_norm_sq_mk, hsr, hsi]
+  rw [blockMixed, hP, hN, critMixed, hpc, re_sub_mul_I_mul_mk, hac, hpump, sr_re_quarter_star,
+    hanti, hκ, hn, re_mul_quarter_I_mul_star_mk, norm_mk_sq, hsr, hsi]
   field_simp
   ring
 

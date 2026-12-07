@@ -113,22 +113,6 @@ open FlowDerivative FlipOrbit PoincareSection
 
 variable {n : ℕ} {f : (Fin n → ℝ) → Fin n → ℝ} {K L₂ : NNReal}
 
-/-- The orbit of a `T`-periodic solution of a `C¹` field is a Lipschitz function of time. -/
-@[tmio T, powerlib_foundation] private theorem exists_bound_orbit (hf : ContDiff ℝ 1 f)
-    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
-    (hper : Periodic xs T) : ∃ B : ℝ, 0 ≤ B ∧ ∀ a b, ‖xs a - xs b‖ ≤ B * |a - b| := by
-  have hxc : Continuous xs := continuous_iff_continuousAt.2 fun t => (hxs t).continuousAt
-  obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
-    (hf.continuous.comp hxc).continuousOn
-  have hL : LipschitzWith (Real.toNNReal B) xs :=
-    lipschitzWith_of_nnnorm_deriv_le (fun t => (hxs t).differentiableAt) fun t => by
-      obtain ⟨y, hy, hty⟩ := hper.exists_mem_Ico₀ hT t
-      rw [(hxs t).deriv, ← NNReal.coe_le_coe, coe_nnnorm, Real.coe_toNNReal', hty]
-      exact (hB y (Ico_subset_Icc_self hy)).trans (le_max_left _ _)
-  refine ⟨Real.toNNReal B, (Real.toNNReal B).2, fun a b => ?_⟩
-  have h := hL.dist_le_mul a b
-  rwa [dist_eq_norm, Real.dist_eq] at h
-
 /-! ## The asymptotic phase at the exact rate from samples -/
 
 /-- **The asymptotic phase at the exact rate from samples.** Let `x_*` be `T`-periodic and
@@ -283,15 +267,6 @@ since the crossing times satisfy `t_k = kT − θ + O(qᵏ)`. -/
     _ = Real.exp (K * (3 * T / 2)) * (C₁ + B * Cθ) * E₀ * Real.exp (-(lam * t)) * d := by ring
 
 /-! ## Sufficiency -/
-
-/-- `|w ⬝ y| ≤ (Σᵢ |wᵢ|) ‖y‖` in the sup norm. -/
-@[tmio T, powerlib_foundation] private theorem abs_dotProduct_le_sum (w y : Fin n → ℝ) :
-    |w ⬝ᵥ y| ≤ (∑ i, |w i|) * ‖y‖ := by
-  rw [dotProduct, Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left (by simpa [Real.norm_eq_abs] using norm_le_pi_norm y i)
-    (abs_nonneg _)
 
 /-- The solution read at the explicit time `T − w ⬝ (ξ − p)` has the strict derivative
 `M − f(p) wᵀ` at `p = x_*(0)`. -/
@@ -465,7 +440,7 @@ phase is `Θ(ξ) = −Σ_j (τ(Fʲ ξ) − T)` for the time-shift map `F` of
           have hτd : τ (F^[j] ξ') - τ (F^[j] ξ) = w ⬝ᵥ (F^[j] ξ - F^[j] ξ') := by
             simp only [hτ, AndronovWittQuantitative.returnTime, dotProduct_sub]; ring
           rw [hτd]
-          refine (abs_dotProduct_le_sum w _).trans ?_
+          refine (AndronovWittQuantitative.abs_dotProduct_le_sum_abs_mul_norm w _).trans ?_
           have hc := hcon ξ ξ' (hξ.trans_le (min_le_right _ _))
             (hξ'.trans_le (min_le_right _ _)) j
           calc W * ‖F^[j] ξ - F^[j] ξ'‖ ≤ W * (N * q' ^ j * ‖ξ - ξ'‖) :=
@@ -475,7 +450,7 @@ phase is `Θ(ξ) = −Σ_j (τ(Fʲ ξ) − T)` for the time-shift map `F` of
       calc _ ≤ _ := h
         _ = Lθ * ‖ξ - ξ'‖ := by rw [hLθ]; field_simp
   -- the rate
-  obtain ⟨B, hB0, hB⟩ := exists_bound_orbit hf hxs hT hper
+  obtain ⟨B, hB0, hB⟩ := AndronovWitt.exists_speed_bound hf.continuous hxs hT hper
   set Cθ := W * (2 * M') / (1 - q) with hCθ
   set Cs := Real.exp (K * (3 * T / 2)) * (2 * M' + B * Cθ) *
     Real.exp (lam * (T + 2 * Cθ * δ₁)) with hCs
@@ -525,113 +500,6 @@ phase is `Θ(ξ) = −Σ_j (τ(Fʲ ξ) − T)` for the time-shift map `F` of
       (Real.exp_pos _).le) (norm_nonneg _)
 
 /-! ## Necessity -/
-
-/-- **A map attracted to a set tangent to `ker P` has `P A` small** (the argument of
-`AndronovWittRate.spectrum_sectionMatrix_le_of_decay`). Let `Φ` have the derivative `A` at a
-fixed point `p`, map the ball `‖ξ − p‖ < δ` into the `c ‖ξ − p‖`-neighbourhood of a set `O`
-tangent to `ker P` at `p`. Then `‖P A h‖ ≤ ‖P‖ |c| ‖h‖`. -/
-@[tmio T, powerlib_foundation] private theorem norm_proj_mulVec_le
-    {Φ : (Fin n → ℝ) → Fin n → ℝ} {p : Fin n → ℝ} {A P : Matrix (Fin n) (Fin n) ℝ}
-    {O : Set (Fin n → ℝ)} (hO : O.Nonempty)
-    (hΦ : HasFDerivAt Φ (Matrix.toLin' A).toContinuousLinearMap p) (hΦp : Φ p = p)
-    {δ c : ℝ} (hδ : 0 < δ) (hdec : ∀ ξ, ‖ξ - p‖ < δ → Metric.infDist (Φ ξ) O ≤ c * ‖ξ - p‖)
-    (htan : ∀ η > 0, ∃ ρ > 0, ∀ z ∈ O, ‖z - p‖ < ρ → ‖P *ᵥ (z - p)‖ ≤ η * ‖z - p‖)
-    (h : Fin n → ℝ) : ‖P *ᵥ (A *ᵥ h)‖ ≤ ‖P‖ * |c| * ‖h‖ := by
-  set R := |c| + 2 + ‖A‖ with hR
-  have hR0 : 0 ≤ R := by positivity
-  set Q := ‖h‖ * (2 * ‖P‖ + R) with hQ
-  have hQ0 : 0 ≤ Q := by positivity
-  have key : ∀ η, 0 < η → η ≤ 1 → ‖P *ᵥ (A *ᵥ h)‖ ≤ ‖P‖ * |c| * ‖h‖ + η * Q := by
-    intro η hη hη1
-    rcases eq_or_ne h 0 with rfl | hh
-    · simp [hQ]
-    have hh0 : 0 < ‖h‖ := norm_pos_iff.2 hh
-    obtain ⟨ρ₂, hρ₂, hG⟩ := htan η hη
-    obtain ⟨ρ₁, hρ₁, hb⟩ := Metric.eventually_nhds_iff.1 (hΦ.isLittleO.def hη)
-    set m₀ := min (min δ ρ₁) (ρ₂ / (R + 1)) with hm₀
-    have hm₀0 : 0 < m₀ := lt_min (lt_min hδ hρ₁) (by positivity)
-    have hm₁ : m₀ ≤ δ := (min_le_left _ _).trans (min_le_left _ _)
-    have hm₂ : m₀ ≤ ρ₁ := (min_le_left _ _).trans (min_le_right _ _)
-    have hm₃ : m₀ ≤ ρ₂ / (R + 1) := min_le_right _ _
-    set ε := m₀ / (2 * ‖h‖) with hε
-    have hε0 : 0 < ε := by positivity
-    set d := ε * ‖h‖ with hd
-    have hdm : d = m₀ / 2 := by rw [hd, hε]; field_simp
-    have hd0 : 0 < d := by positivity
-    set e := ε • h with he
-    have hen : ‖e‖ = d := by rw [he, norm_smul, Real.norm_of_nonneg hε0.le]
-    have hpe : ‖(p + e) - p‖ = d := by rw [add_sub_cancel_left, hen]
-    have hdist := hdec (p + e) (by rw [hpe, hdm]; linarith)
-    rw [hpe] at hdist
-    obtain ⟨z, hzO, hz⟩ := (Metric.infDist_lt_iff hO).1
-      (show Metric.infDist (Φ (p + e)) O < c * d + η * d by
-        have := mul_pos hη hd0; linarith)
-    rw [dist_eq_norm] at hz
-    have hlin : ‖Φ (p + e) - p - A *ᵥ e‖ ≤ η * d := by
-      have h1 := hb (y := p + e) (by rw [dist_eq_norm, hpe, hdm]; linarith)
-      simp only [hΦp, add_sub_cancel_left, LinearMap.coe_toContinuousLinearMap',
-        Matrix.toLin'_apply] at h1
-      rwa [hen] at h1
-    have hAe : ‖A *ᵥ e‖ ≤ ‖A‖ * d := by rw [← hen]; exact Matrix.linfty_opNorm_mulVec _ _
-    have hzp : ‖z - p‖ ≤ d * R := by
-      have e1 : z - p = -(Φ (p + e) - z) + (Φ (p + e) - p - A *ᵥ e) + A *ᵥ e := by abel
-      calc ‖z - p‖ ≤ ‖Φ (p + e) - z‖ + ‖Φ (p + e) - p - A *ᵥ e‖ + ‖A *ᵥ e‖ := by
-            rw [e1]
-            refine (norm_add_le _ _).trans (add_le_add_left (norm_add_le _ _) _ |>.trans ?_)
-            rw [norm_neg]
-        _ ≤ (|c| * d + η * d) + η * d + ‖A‖ * d := by
-            have := hz.le
-            have := mul_le_mul_of_nonneg_right (le_abs_self c) hd0.le
-            linarith
-        _ = d * (|c| + 2 * η + ‖A‖) := by ring
-        _ ≤ d * R := mul_le_mul_of_nonneg_left (by rw [hR]; linarith) hd0.le
-    have hzρ : ‖z - p‖ < ρ₂ := by
-      calc ‖z - p‖ ≤ d * R := hzp
-        _ = m₀ / 2 * R := by rw [hdm]
-        _ ≤ ρ₂ / (R + 1) / 2 * R := by gcongr
-        _ < ρ₂ := by
-            rw [div_div, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-            nlinarith
-    have hGz := hG z hzO hzρ
-    have hsplit : ε • (P *ᵥ (A *ᵥ h)) = P *ᵥ (A *ᵥ e - (Φ (p + e) - p)) +
-        P *ᵥ (Φ (p + e) - z) + P *ᵥ (z - p) := by
-      rw [← Matrix.mulVec_add, ← Matrix.mulVec_add,
-        show A *ᵥ e - (Φ (p + e) - p) + (Φ (p + e) - z) + (z - p) = A *ᵥ e by abel,
-        he, Matrix.mulVec_smul, Matrix.mulVec_smul]
-    have h1 : ‖P *ᵥ (A *ᵥ e - (Φ (p + e) - p))‖ ≤ ‖P‖ * (η * d) := by
-      refine (Matrix.linfty_opNorm_mulVec _ _).trans
-        (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-      rw [norm_sub_rev]
-      exact hlin
-    have h2 : ‖P *ᵥ (Φ (p + e) - z)‖ ≤ ‖P‖ * (|c| * d + η * d) := by
-      refine (Matrix.linfty_opNorm_mulVec _ _).trans
-        (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-      have := mul_le_mul_of_nonneg_right (le_abs_self c) hd0.le
-      linarith [hz.le]
-    have h3 : ‖P *ᵥ (z - p)‖ ≤ η * (d * R) := hGz.trans (mul_le_mul_of_nonneg_left hzp hη.le)
-    have hmain : ε * ‖P *ᵥ (A *ᵥ h)‖ ≤ ε * (‖P‖ * |c| * ‖h‖ + η * Q) := by
-      have hnorm : ‖ε • (P *ᵥ (A *ᵥ h))‖ = ε * ‖P *ᵥ (A *ᵥ h)‖ := by
-        rw [norm_smul, Real.norm_of_nonneg hε0.le]
-      rw [← hnorm, hsplit]
-      calc ‖P *ᵥ (A *ᵥ e - (Φ (p + e) - p)) + P *ᵥ (Φ (p + e) - z) + P *ᵥ (z - p)‖
-          ≤ ‖P *ᵥ (A *ᵥ e - (Φ (p + e) - p))‖ + ‖P *ᵥ (Φ (p + e) - z)‖ + ‖P *ᵥ (z - p)‖ :=
-            (norm_add_le _ _).trans (add_le_add_left (norm_add_le _ _) _)
-        _ ≤ ‖P‖ * (η * d) + ‖P‖ * (|c| * d + η * d) + η * (d * R) := by linarith
-        _ = ε * (‖P‖ * |c| * ‖h‖ + η * Q) := by rw [hd, hQ]; ring
-    exact le_of_mul_le_mul_left hmain hε0
-  by_contra hcon
-  push Not at hcon
-  set a := ‖P *ᵥ (A *ᵥ h)‖ - ‖P‖ * |c| * ‖h‖ with ha
-  have ha0 : 0 < a := by linarith
-  set η := min 1 (a / (2 * (Q + 1))) with hη
-  have hη0 : 0 < η := lt_min one_pos (by positivity)
-  have h1 := key η hη0 (min_le_left _ _)
-  have h2 : η * Q < a := by
-    calc η * Q ≤ a / (2 * (Q + 1)) * Q := mul_le_mul_of_nonneg_right (min_le_right _ _) hQ0
-      _ < a := by
-        rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-        nlinarith
-  linarith
 
 /-- The identity matrix has `L∞` operator norm at most `1`. -/
 @[tmio T, powerlib_foundation] private theorem norm_one_le :
@@ -711,8 +579,8 @@ and let the solutions from the ball `‖x(0) − p‖ < δ`, `p = x_*(0)`, appro
     have hqk : Real.exp (-(lam * (k * T))) = q ^ k := by
       rw [hq, ← Real.exp_nat_mul]; ring_nf
     have hflpk : fl p (k * T) = p := by rw [hflp _ (by positivity)]; exact hper.nat_mul_eq k
-    have h1 := norm_proj_mulVec_le (range_nonempty xs) (hDk k).hasFDerivAt hflpk hδ
-      (c := C * q ^ k) (fun ξ hξ => by
+    have h1 := AndronovWittRate.norm_mulVec_le_of_infDist (range_nonempty xs)
+      (hDk k).hasFDerivAt hflpk hδ (c := C * q ^ k) (fun ξ hξ => by
         have h2 := hdec (fl ξ) (hflI ξ) (by rwa [hfl0]) (k * T) (by positivity)
         rwa [hfl0, hqk] at h2) htan h
     rwa [abs_mul, abs_of_pos (pow_pos hq0 k), ← mul_assoc] at h1

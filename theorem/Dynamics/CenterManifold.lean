@@ -49,7 +49,7 @@ Results.
   constant without a bound, which the contraction cannot use.
 * Tangency (`tangent_of_stableInit`): `h(u) = o(‖P u‖)` from `g(y) = o(‖y‖)`; a tangent graph
   map is differentiable at `0` with `Dh(0) = 0` (`IsGraphMap.hasFDerivAt_zero`). A `C¹` centre
-  manifold is `CenterManifoldSmooth.exists_centerManifold_contDiff`
+  manifold is `exists_centerManifold_contDiff`
   (`theorem/Dynamics/CenterManifoldSmooth.lean`): a separately constructed `h`, built with a
   `C¹` cutoff of `f` instead of the piecewise linear one used here.
 * The construction with its parameters (`exists_centerManifold_data`: weight `η`, Lipschitz

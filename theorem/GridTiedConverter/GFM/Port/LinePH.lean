@@ -34,7 +34,7 @@ the candidate energy, `Ḣ = −D ω² − R |ĩ|² − ω ĩ·w(δ)`, `|w|² = 
 checks `c3_ph_layer0.py`; the weighted energy and its existence condition are derived here); van
 der Schaft and Jeltsema, *Port-Hamiltonian Systems Theory: An Introductory Overview* (2014), §2;
 the matching-control analogue `theorem/GridTiedConverter/GFM/Matching/StiffGrid.lean`
-(`MatchingStiffGrid.Model.margin_pos_iff`), where a feedforward removes the `E`-sized coupling.
+(`MatchingStiffGrid.margin_pos_iff`), where a feedforward removes the `E`-sized coupling.
 
 Results.
 * `H_c` (`phEnergy`) has the gradient `phGrad` (`hasGradientAt_phEnergy`),
