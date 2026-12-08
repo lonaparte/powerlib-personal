@@ -1,6 +1,7 @@
 import dependencies.Mathlib
 import theorem.Attributes
 import theorem.Stochastic.LargeDeviations
+import theorem.Stochastic.GaussianLDP
 import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 
@@ -23,13 +24,14 @@ Scope.
 * Generic mathematics; no model.
 
 Source: the Chernoff/Cramér bound (`Stochastic.LDP.chernoff_iid`); the `χ²₁` moment generating
-function `(1 − 2tq)^{-1/2}` (Johnson, Kotz and Balakrishnan, *Continuous Univariate
+function `(1 − 2tq)^{-1/2}` (`Stochastic.LDP.integral_exp_mul_sq_gaussianReal`; the law-level
+upper-tail bound `Stochastic.LDP.gaussLaw_sq_ge_le` is the unoptimized product-measure form of
+`measure_sum_sq_ge_le`) (Johnson, Kotz and Balakrishnan, *Continuous Univariate
 Distributions*, vol. 1, ch. 18); Laurent and Massart, Ann. Statist. 28 (2000), Lemma 1, for the
 sharper quadratic forms of these rates; the ambient mode-meter estimates of IEEE PES TR-110
 "Forced Oscillations in Power Systems" (2023) §2.1.
 
 Results.
-* `integral_exp_mul_sq_gaussianReal` — `E e^{tX²} = 1/√(1 − 2tq)` for `X ~ N(0, q)`, `2tq < 1`.
 * `measure_sum_sq_ge_le` — `P(Σ e_k² ≥ (1 + δ) N q) ≤ exp(−N (δ − log(1 + δ))/2)`, `δ > 0`.
 * `measure_sum_sq_le_le` — `P(Σ e_k² ≤ (1 − δ) N q) ≤ exp(N (δ + log(1 − δ))/2)`, `0 < δ < 1`.
 -/
@@ -40,38 +42,25 @@ namespace powerlib.Estimation.YuleWalker
 open MeasureTheory ProbabilityTheory Real Filter
 open scoped NNReal
 
-/-- **Moment generating function of the square of a centred Gaussian** (the `χ²₁` law):
-`E e^{t X²} = 1/√(1 − 2tq)` for `X ~ N(0, q)`, `q > 0`, `t < 1/(2q)`. -/
-@[tmio T, powerlib_foundation] theorem integral_exp_mul_sq_gaussianReal {q : ℝ≥0} (hq : q ≠ 0)
-    {t : ℝ} (ht : 2 * t * q < 1) :
+/-- The `χ²₁` moment generating function `E e^{t X²} = 1/√(1 − 2tq)`, `X ~ N(0, q)`,
+`2tq < 1`, read off `Stochastic.LDP.integral_exp_mul_sq_gaussianReal` (`δ = 1 − 2tq`). -/
+@[tmio T, powerlib_foundation] private theorem integral_exp_mul_sq_gaussianReal' {q : ℝ≥0}
+    (hq : q ≠ 0) {t : ℝ} (ht : 2 * t * q < 1) :
     ∫ x, exp (t * x ^ 2) ∂gaussianReal 0 q = 1 / √(1 - 2 * t * q) := by
   have hq0 : (0 : ℝ) < q := lt_of_le_of_ne q.2 (by exact_mod_cast hq.symm)
-  set b : ℝ := (1 - 2 * t * q) / (2 * q) with hb
-  have hb0 : 0 < b := by rw [hb]; apply div_pos <;> linarith
-  rw [integral_gaussianReal_eq_integral_smul hq]
-  have e : ∀ x : ℝ, gaussianPDFReal 0 q x • exp (t * x ^ 2) =
-      (√(2 * π * q))⁻¹ * exp (-b * x ^ 2) := by
-    intro x
-    rw [gaussianPDFReal, smul_eq_mul, mul_assoc, ← exp_add]
-    congr 2
-    rw [hb]
-    field_simp
-    ring
-  simp_rw [e]
-  rw [integral_const_mul, integral_gaussian]
-  have h1 : π / b = 2 * π * q / (1 - 2 * t * q) := by
-    rw [hb]; field_simp
-  have hpos : 0 < 1 - 2 * t * q := by linarith
-  rw [h1, Real.sqrt_div (by positivity)]
-  have hs : √(2 * π * q) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
-  field_simp
+  have h := Stochastic.LDP.integral_exp_mul_sq_gaussianReal hq0 (δ := 1 - 2 * t * q)
+    (by linarith)
+  rw [Real.toNNReal_coe] at h
+  have e : (1 - (1 - 2 * t * q)) / (2 * (q : ℝ)) = t := by field_simp; ring
+  rw [e] at h
+  rw [h, one_div]
 
 /-- `exp(t X²)` is integrable under `N(0, q)` for `2tq < 1`. -/
 @[tmio T, powerlib_foundation] private theorem integrable_exp_mul_sq_gaussianReal {q : ℝ≥0}
     (hq : q ≠ 0) {t : ℝ} (ht : 2 * t * q < 1) :
     Integrable (fun x => exp (t * x ^ 2)) (gaussianReal 0 q) := by
   refine Integrable.of_integral_ne_zero ?_
-  rw [integral_exp_mul_sq_gaussianReal hq ht]
+  rw [integral_exp_mul_sq_gaussianReal' hq ht]
   have : 0 < √(1 - 2 * t * q) := Real.sqrt_pos.2 (by linarith)
   positivity
 
@@ -90,7 +79,7 @@ omit [IsProbabilityMeasure P] in
   refine ⟨?_, ?_⟩
   · simp only [mgf, one_mul]
     rw [← integral_map (hm k).aemeasurable hmeas, hlaw k]
-    exact integral_exp_mul_sq_gaussianReal hq hc
+    exact integral_exp_mul_sq_gaussianReal' hq hc
   · simp only [one_mul]
     have h := integrable_exp_mul_sq_gaussianReal hq hc
     rw [← hlaw k] at h
