@@ -25,10 +25,10 @@ Scope.
 * Moments: a process `W : ι → ℝ → Ω → ℝ` on a probability space with continuous paths,
   measurable and square-integrable marginals and `E[W_j(u) W_l(v)] = (Q_w)_{jl} min(u, v)` for
   `u, v ≥ 0` (independent Brownian motions: `Q_w = 1`, `Wiener.integral_mul_brownian`). Only
-  second-moment properties are proved: the innovations are uncorrelated with identical second
-  moments, not shown to be independent or Gaussian (Mathlib has no closure of Gaussian laws
-  under the limits behind the pathwise integral, and the independence of increments over
-  disjoint periods is not derived from `IsPreBrownian` here).
+  second-moment properties are proved here: the innovations are uncorrelated with identical
+  second moments. Under joint Gaussianity of the initial state and the noise they are
+  independent Gaussian vectors `N(0, Q)`, independent of the initial state:
+  `theorem/Stochastic/StroboscopicIndependence.lean` (`iIndepFun_initInnov`).
 * The chain theorems (`crossMoment_chain_*`) are generic: any square-integrable chain
   `x_{k+1} = M x_k + ξ_k` with mutually uncorrelated innovations, uncorrelated with `x₀`.
 * Generic mathematics; no model.

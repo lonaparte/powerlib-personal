@@ -637,6 +637,7 @@ import theorem.Estimation.KalmanGaussianVector
 import theorem.Estimation.KalmanLTV
 import theorem.Estimation.KalmanLTVTransition
 import theorem.Estimation.YuleWalker
+import theorem.Estimation.YuleWalkerExponential
 import theorem.Passive.Line.CableBessel
 import theorem.Modal.Poles
 import theorem.Modal.Splitting
@@ -940,6 +941,10 @@ import theorem.Stochastic.PeriodicCovariance
 import theorem.Stochastic.PeriodicSDE
 import theorem.Stochastic.LineDetection
 import theorem.Stochastic.StroboscopicChain
+import theorem.Stochastic.WienerGaussian
+import theorem.Stochastic.StroboscopicIndependence
+import theorem.Stochastic.NeymanPearson
+import theorem.Stochastic.LineDetectionOptimality
 import theorem.GridTiedConverter.GFM.HopfBautinPSCAngle
 import theorem.GridTiedConverter.GFM.HopfBautinPSCStable
 import theorem.GridTiedConverter.GFM.LineVSMLPFZeroHopf
@@ -1009,6 +1014,7 @@ import theorem.ParametricResonance.MixedSignature
 import theorem.ParametricResonance.RecordClassifier
 import theorem.ParametricResonance.EarlyWarning
 import theorem.ParametricResonance.Margin
+import theorem.ParametricResonance.ModeMeterConsistency
 import theorem.Periodic.PoincareMapJetRecursion
 import theorem.Periodic.PoincareMapJetFourth
 import theorem.Periodic.PoincareMapJetFifth

@@ -27,7 +27,8 @@ Scope.
   `E W(u) = 0`). Mathlib's pre-Brownian motion (`IsPreBrownianReal`, time `ℝ≥0`, read on `ℝ`
   through `u ↦ B(max u 0)`) with continuous paths, measurable marginals and pairwise independent
   components satisfies them with `Q = 1` (`integral_mul_brownian`). Only first and second
-  moments are computed; the Gaussian law of the integral is not stated.
+  moments are computed here; for a Gaussian noise process the integrals are jointly Gaussian
+  with it (`theorem/Stochastic/WienerGaussian.lean`, `tendsto_wienerIntegral_riemann`).
 * Generic mathematics; no model.
 
 Source: the pathwise (integration-by-parts) Wiener integral of a deterministic integrand, as

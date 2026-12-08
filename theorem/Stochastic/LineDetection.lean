@@ -31,7 +31,8 @@ Scope.
   (exact `P_D` through `|Y_m(x)|`). Thresholds are `γv` (known variance); `cfar_falseAlarm` is the
   exact test for unknown `v`.
 * Optimality is the monotone-likelihood-ratio statement for one bin with known amplitude and
-  uniform phase; the Neyman–Pearson / UMP-invariant optimality itself is not formalised.
+  uniform phase; the resulting Neyman–Pearson optimality of the energy test (most powerful at
+  its level among all tests of the bin) is `theorem/Stochastic/LineDetectionOptimality.lean`.
 * Generic mathematics: no model family, no measured record. The subharmonic (half-integer bin)
   specialisation is `theorem/ParametricResonance/HalfLineTest.lean`. The chi-square Chernoff
   bound `Stochastic.GaussianLDP.gaussLaw_sq_ge_le` is an inequality; here the exact law is used.

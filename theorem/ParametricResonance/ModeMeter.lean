@@ -26,9 +26,9 @@ Scope.
   `ρ(M) < 1` is the spectral radius of the complexification, as in
   `theorem/LinearAlgebra/DiscreteLyapunov.lean`.
 * The probabilistic statements are second-moment statements; the consistency of the
-  estimator for the SDE needs independent projected innovations with bounded fourth moments
-  (hypotheses of `Estimation.YuleWalker.tendstoInMeasure_ywEst`), which are not derived from
-  the Brownian noise here.
+  estimator for the SDE, with Gaussian noise, is the single theorem
+  `tendstoInMeasure_ywEst_stroboscopic` of
+  `theorem/ParametricResonance/ModeMeterConsistency.lean`.
 * Scalar outputs `y = c ⬝ x`: the stationary autocovariance `E[y_{k+j} y_k] = c Mʲ Σ c` is the
   output of the free chain from the state `Σ c` (`stroboscopic_moment_lag`), so the ringdown
   (Prony) analysis of free responses applies verbatim to it; that analysis is not repeated here.
