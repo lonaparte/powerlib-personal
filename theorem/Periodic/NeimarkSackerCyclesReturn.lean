@@ -18,7 +18,7 @@ map uncomputed (Scope: "checked numerically"). This module computes it along eve
   `nsField ω c p` with `z₁(0) ≠ 0` returns at time `2π` to the ray through `z₁(0)`:
   `Z₁(2π) = λ₁ Z₁(0)`, `λ₁ > 0`; so the return map to the section `{arg z₁ = const}` is the
   time-`2π` map of the transverse equation.
-* **The transverse map** (`nsField_return`, (ii)–(iv)): `Z₂(2π) = μ λ Z₂(0)` with `μ = e^{2πiω}`,
+* **The transverse map** (`nsField_return`, (ii)–(iii)): `Z₂(2π) = μ λ Z₂(0)` with `μ = e^{2πiω}`,
   `λ > 0`, `λ² = s₂(2π)/s₂(0)`, and with a constant `C(c, p)` for all solutions with
   `s₂(0) = |w|² < 1`: `|λ − 1 − 2πc |w|^{2p}| ≤ C |w|^{2p+2}`, hence
   `|Z₂(2π) − μ (w + 2πc |w|^{2p} w)| ≤ C |w|^{2p+3}`, `w = Z₂(0)`. The return map is
