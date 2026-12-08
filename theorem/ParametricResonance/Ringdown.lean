@@ -26,7 +26,8 @@ Model boundary.
 * Linear `T`-periodic systems `ẋ = A(t) x` on `Fin n → ℝ` (`A` continuous, `T > 0`), free forward
   solutions (integral curves on `[0, ∞)`), scalar outputs `c x`; the monodromy matrix
   `M = Φ(T, 0)` (`Periodic.monodromy`) and its complexification. Records are exact samples or
-  samples with bounded deterministic errors `|e_k| ≤ η`; stochastic errors are not treated.
+  samples with bounded deterministic errors `|e_k| ≤ η`; Gaussian sample errors are treated in
+  `theorem/ParametricResonance/RecordClassifierNoise.lean` (`classifyStrobe_add_eq`).
 * Prony's method is the exact algebra of `Signal/Prony` and `Signal/StroboscopicProny`; the
   dominant-mode results assume a diagonalizable complexified monodromy matrix `V diag(μ) W`,
   `W V = 1`, and a simple strictly dominant mode of nonzero amplitude.

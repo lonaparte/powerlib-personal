@@ -17,9 +17,10 @@ Scope.
 * The setting of `theorem/Stochastic/StroboscopicChain.lean`: `A` continuous, noise channels
   `W : ι → ℝ → Ω → ℝ` with continuous paths and measurable marginals.
 * Gaussianity is a hypothesis on the noise, not derived from a construction of Brownian motion:
-  the initial state and the noise values form a Gaussian process (`noiseFamily x₀ W`). Mathlib's
-  pre-Brownian motions are Gaussian processes (`IsPreBrownianReal.isGaussianProcess`);
-  independent Gaussian blocks are jointly Gaussian (`iIndepFun.hasGaussianLaw`).
+  the initial state and the noise values form a Gaussian process (`noiseFamily x₀ W`). It holds
+  for independent pre-Brownian (or Gaussian) channels and a Gaussian or deterministic initial
+  state independent of them (`theorem/Stochastic/GaussianNoiseFamily.lean`,
+  `iIndepFun_initInnov_preBrownian`).
 * Route: each innovation component is an everywhere limit of Riemann sums, finite linear
   combinations of noise values (`exists_tendsto_span_stroboNoise`); almost-sure limits of the
   linear span of a Gaussian process are jointly Gaussian

@@ -46,9 +46,11 @@ Model boundary.
   shift laws of `Ringdown` (Floquet records, forced start-ups, damped sines, rotating samples).
   Swing, converter and network instances: `theorem/PowerSystem/ForcedOscillation/
   RecordClassifier.lean`.
-* The noise statements concern the principal verdict: white Gaussian noise, periodic content of
-  any shape, aligned rectangular window `M = 2LN`. The natural, forced and combination verdicts
-  are stated for exact records.
+* The noise statements here concern the principal verdict: white Gaussian noise, periodic content
+  of any shape, aligned rectangular window `M = 2LN`. The natural, forced and combination
+  verdicts are stated here for exact records; the probability that sample noise changes any
+  verdict of a record decided with margin is `classifyRecord_noise`
+  (`theorem/ParametricResonance/RecordClassifierNoise.lean`).
 * Not verdict stages: the cyclostationarity test (D4: exact second-order statistics, no
   record-level estimator in the library; it does not separate principal from combination), the
   harmonic-transfer and mode-meter estimates (D5, D6: margin estimation, not verdicts); the

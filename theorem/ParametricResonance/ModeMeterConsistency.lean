@@ -18,8 +18,8 @@ Scope.
   the monodromy matrix `M = Φ(T, 0)`.
 * `tendsto_stroboscopic_mode_variance` uses second moments only and assumes `ρ(M) < 1`.
 * `tendstoInMeasure_ywEst_stroboscopic` assumes that the initial state and the noise are jointly
-  Gaussian (`Stochastic.Strobo.noiseFamily` a Gaussian process: e.g. a Gaussian or deterministic
-  initial state independent of Gaussian noise channels), the noise centred, the initial state
+  Gaussian (`Stochastic.Strobo.noiseFamily` a Gaussian process; from independent pre-Brownian
+  channels: `tendstoInMeasure_ywEst_preBrownian`), the noise centred, the initial state
   uncorrelated with it, `|μ| < 1` and `ℓᵀ Q ℓ > 0`. It needs no stability of the other
   multipliers. A non-Gaussian initial state is not covered (the independence of `x₀` from the
   innovations is derived from joint Gaussianity and zero correlation).

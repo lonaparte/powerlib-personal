@@ -15,12 +15,10 @@ Yule–Walker (and margin) estimates concentrates exponentially: both tails of `
 
 Scope.
 * Independent `e_k` with law `N(0, q)`, `q > 0` (stated through `P.map (e k) = gaussianReal 0 q`).
-* Only the innovation energy sum is bounded. The Yule–Walker numerator `Σ z_k e_{k+1}` and the
-  denominator `Σ z_k²` of a correlated AR(1) record are Gaussian quadratic forms with
-  non-diagonal matrices; their exponential (Hanson–Wright) bounds, and hence a bound
-  `P(|μ̂_N − μ| ≥ δ) ≤ C e^{−cNδ²}` for `μ ≠ 0`, are **not** proved here: they need the
-  moment generating function of a general Gaussian quadratic form (a determinant formula over a
-  diagonalization) or a decoupling argument, neither available in Mathlib.
+* Only the innovation energy sum is bounded here. For `μ ≠ 0` the deviation on the event
+  `Σ z_k² ≥ d` is bounded by `2 e^{−δ² d/(2q)}` through the self-normalised martingale
+  (`theorem/Estimation/YuleWalkerSelfNormalized.lean`); the exponential lower tail of the
+  denominator `Σ z_k²` of a correlated record is not proved.
 * Generic mathematics; no model.
 
 Source: the Chernoff/Cramér bound (`Stochastic.LDP.chernoff_iid`); the `χ²₁` moment generating

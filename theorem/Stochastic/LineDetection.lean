@@ -20,7 +20,8 @@ Error probabilities of the periodogram (energy) test for a spectral line in a sa
 periodogram is `v · Exp(1)`, sums of bins are Erlang, and the detection probability is the
 Rician (Marcum `Q₁`) tail `detectProb`, increasing in the line amplitude and tending to `1` with
 the record length; the energy detector is the likelihood-ratio test for unknown phase (monotone
-likelihood ratio), and an exact CFAR ratio test covers unknown `v`.
+likelihood ratio), and an exact CFAR ratio test covers unknown `v` (its detection power and
+consistency: `theorem/Stochastic/CFARDetection.lean`).
 
 Scope.
 * Noise: `M` independent `N(0, v)` samples (`iIndepFun`, `HasLaw … (gaussianReal 0 v)`) on an
