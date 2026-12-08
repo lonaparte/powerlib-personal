@@ -43,7 +43,9 @@ Scope.
   multiplier; the element model `M ẍ + D ẋ + K(t) x = 0` of `EnergyAttribution` with a real
   Floquet window (no sign or definiteness hypotheses for the budget); the complex slow flow of
   `theorem/ParametricResonance/SlowFlow.lean` for the first-order statements, whose flip margin is
-  that of the resonant normal form (`Margin.nf_flip_margin`).
+  that of the resonant normal form (`Margin.nf_flip_margin`); the transfer to the full `n`-state
+  core (`margin = εT(α₀ − w) + O(ε²)` and the slow-flow rate of its first-order coefficient) is
+  `theorem/ParametricResonance/MarginRate.lean`.
 * The probability bounds are Chebyshev bounds inherited from `Estimation.YuleWalker`.
 * No model family and no measured record; the swing and network instances are in
   `theorem/PowerSystem/ForcedOscillation/EarlyWarning.lean`.

@@ -20,9 +20,11 @@ Model boundary.
   `A₀` Hurwitz as in the base's orbit statements.
 * GFM: the droop core `GFM.DroopCore` with Jacobian `jacobian K 0` (`jacAt`), a continuous
   `T`-periodic stiffness `K(t)`; network dynamics, inner loops and limits excluded as in the base.
-* Hypotheses, not proved here: the existence of a real multiplier `μ ≤ −1` with a real eigenvector
-  for these variational systems. The base proves Floquet instability of the converter forced
-  orbits (`BlockAveraging`, `SmoothForcedOrbit`), not the sign and reality of the multiplier.
+* The real multiplier `μ ≤ −1` with a real eigenvector, a hypothesis of the statements here, holds
+  for the forced orbits inside the 2:1 tongue (`TongueRealMultiplier.orbit_real_multiplier`,
+  `smooth_orbit_real_multiplier_vec`, `orbit_phasor_port_real_multiplier`); the converter
+  instances without the hypothesis are `ConverterTongueMultiplier.gfl_chart_real_multiplier`,
+  `gfl_grid_tongue_mode`, `droop_voltage_tongue_mode`.
 * Records are the variational modes themselves; no measured record (Rules §2a).
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.1, §3.4–§3.5;

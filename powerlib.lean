@@ -170,6 +170,8 @@ import theorem.PowerSystem.ForcedOscillation.PumpFrequencyTolerance
 import theorem.PowerSystem.ForcedOscillation.SampledHalfFrequencyRule
 import theorem.PowerSystem.ForcedOscillation.RecordClassifier
 import theorem.PowerSystem.ForcedOscillation.EarlyWarning
+import theorem.PowerSystem.ForcedOscillation.ConverterTongueMultiplier
+import theorem.PowerSystem.ForcedOscillation.VoltageControlSource
 import theorem.GridTiedConverter.GFL.DCLink.BasinGuard
 import theorem.GridTiedConverter.GFL.DCLink.Cascade
 import theorem.GridTiedConverter.GFL.DCLink.DCSource
@@ -1020,6 +1022,10 @@ import theorem.ParametricResonance.Margin
 import theorem.ParametricResonance.ModeMeterConsistency
 import theorem.ParametricResonance.RecordClassifierNoise
 import theorem.ParametricResonance.ModeMeterBrownian
+import theorem.ParametricResonance.TongueRealMultiplier
+import theorem.ParametricResonance.BlockMargin
+import theorem.ParametricResonance.MarginRate
+import theorem.ParametricResonance.PeriodDoubledRecord
 import theorem.Periodic.PoincareMapJetRecursion
 import theorem.Periodic.PoincareMapJetFourth
 import theorem.Periodic.PoincareMapJetFifth
@@ -1039,3 +1045,4 @@ import theorem.PowerSystem.Synchronous.FluxDecayPumpedCases
 import theorem.PowerSystem.Synchronous.OneAxisFieldPumped
 import theorem.PowerSystem.Synchronous.FluxDecayDoublyDegenerate
 import theorem.PowerSystem.Synchronous.SubharmonicSignature
+import theorem.PowerSystem.Synchronous.ConstantPowerSubharmonicSignature

@@ -1462,8 +1462,9 @@ inside the unit circle for all small `ε > 0`, whatever the `O(ε²)` remainder.
 
 /-- First-order averaging with a stable remainder, parametric instability: if the slow flow of the
 critical pair has a positive real exponent (`(s − a)² + (d − b)² < |g/2|²`) and the stable block
-contracts over one period, the complete `n`-state system has a real Floquet multiplier below
-`−1` for all small `ε > 0`, whatever the `O(ε²)` remainder. -/
+contracts over one period, the complete `n`-state system is Floquet unstable (a multiplier of
+modulus `> 1`) for all small `ε > 0`, whatever the `O(ε²)` remainder; the multiplier is real and
+below `−1` (`TongueRealMultiplier.averagingN_real_multiplier`). -/
 @[tmio T, powerlib_foundation] theorem averagingN_unstable {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)

@@ -487,7 +487,8 @@ open powerlib.ParametricResonance.NormalForm (nfMatrix)
 `w = √(|c|² − Δ²)` (any `w ≥ 0` with `w² = |c|² − Δ²`). Then `μ_c = −e^{(w − σ)T}` is a
 multiplier of the monodromy matrix `M` (the other one is `−e^{−(w + σ)T}`, of larger margin),
 and its margin is comparable with the distance `δ = σ² + Δ² − |c|²` to the tongue boundary:
-`T² e^{−2σT} δ ≤ 1 − |μ_c| ≤ T² δ/(1 − e^{−σT})`. -/
+`T² e^{−2σT} δ ≤ 1 − |μ_c| ≤ T² δ/(1 − e^{−σT})`. The block averaging setting:
+`BlockMargin.block_margin_two_sided`, `BlockMargin.averagingN_margin`. -/
 @[tmio T, powerlib_foundation] theorem nf_flip_margin {σ : ℝ} (hσ : 0 < σ) (Ω : ℝ) {ω : ℝ}
     (hω : 0 < ω) (c : ℂ) (hc : (ω / 2 - Ω) ^ 2 ≤ ‖c‖ ^ 2)
     (hs : ‖c‖ ^ 2 < σ ^ 2 + (ω / 2 - Ω) ^ 2) {w : ℝ} (hw0 : 0 ≤ w)

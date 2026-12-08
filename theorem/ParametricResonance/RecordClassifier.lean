@@ -854,7 +854,8 @@ not undecided. -/
       rw [lt_div_iff₀ (by positivity)]
       linarith
 
-/-- **Principal verdict, completeness on a sustained period-doubled record.** A record of a
+/-- **Principal verdict, completeness on a `T`-antiperiodic record.** (A general `2T`-periodic
+record: `PeriodDoubledRecord.principal_complete_two_periodic`.) A record of a
 `T`-antiperiodic signal (`x(t + T) = −x(t)` for `t ≥ 0`: content at `(k + ½)Ω` only) from
 `s ≥ 0` with `x(s + kT) ≠ 0`, `N²Λ² < Σ_{n<N} y_n²` and the window and reading conditions of
 `principal_complete` is classified principal parametric. -/
