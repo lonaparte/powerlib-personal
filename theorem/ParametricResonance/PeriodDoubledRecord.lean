@@ -31,10 +31,11 @@ Scope.
 * Generic: records `R.y m = x(s + m T/N)` of real signals, `T ≥ 0`, `s ≥ 0`; the settings of
   `RecordClassifier`; the smooth driven system of `SmoothOrbitStability` (deviation coordinates,
   pump period `T = 2π/(2Ω)`).
-* Not done here: the smooth-field unstable side
-  (`MixedSignature.halfEnergy_growth_of_real_multiplier` with the two-point remainder from
-  `SmoothForcedOrbit.exists_lipschitz_ball` and the boundary multiplier of
-  `ForcedOrbit.smooth_orbit_boundary_multipliers`).
+* The smooth-field unstable side (inside the tongue) is `SmoothHalfEnergyGrowth`
+  (`smooth_orbit_halfEnergy_growth`, `smooth_orbit_halfEnergy_escape`: the two-point remainder
+  from `SmoothForcedOrbit.exists_lipschitz_ball` with
+  `MixedSignature.halfEnergy_growth_of_real_multiplier`); the boundary multiplier of
+  `ForcedOrbit.smooth_orbit_boundary_multipliers` is not composed.
 
 Source: wave-13 brief, item 5; wave-12 report D8 ("Not done"); IEEE PES TR-110 "Forced
 Oscillations in Power Systems" (2023), §3.2 (start-up classification); ENTSO-E/WindEurope

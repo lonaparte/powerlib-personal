@@ -20,11 +20,13 @@ Scope.
   exponents `Δ² < |c|²` (inside or outside the tongue); `T = 2π/ω`.
 * The weakening of an element is a family `A(r)` of first-order matrices whose pump coefficient
   is `c − r c_e` (`Element.pump`); the remainder `R` is the same for all `r`.
-* What is proved is the iterated limit: for each fixed `r` near `0`,
+* What is proved here is the iterated limit: for each fixed `r` near `0`,
   `margin(μ_c(ε, r)) = εT(α₀ − w(r)) + O_r(ε²)`, and `d/dr [T(α₀ − w(r))]` at `r = 0` is the
-  slow-flow rate. Not proved: an `O(ε²)` bound uniform in `r`, hence the derivative in `r` of the
-  exact margin at fixed `ε`; it needs `BlockAveraging.monodromy_blocks` with a constant uniform in
-  the first-order matrix (the constant there is existential).
+  slow-flow rate. The `O(ε²)` bound uniform in `r` and the slow-flow rate as the secant rate of
+  the exact margin at fixed `ε` (`ε ≪ |r| ≪ 1`) are `MarginRateUniform`
+  (`averagingN_margin_expansion_uniform`, `averagingN_margin_secant_rate`, from
+  `BlockAveraging.monodromy_blocks_uniform`); the pointwise `r`-derivative at fixed `ε` is not
+  proved.
 
 Source: wave-13 brief, item 4; `EarlyWarning.margin_sensitivity`, `EarlyWarning.tuned_sensitivity`,
 `EarlyWarning.elementPower_critical`, `BlockMargin.block_margin`, `BlockAveraging.monodromy_blocks`;

@@ -30,8 +30,10 @@ Scope.
   `SmoothAllOrders.jacobian_series_unique`).
 * Only the order `ε⁴` of `μ_c(ε) μ_c(−ε) = 1` is extracted (`2κ₃ + κ₁² = 0`); the higher orders
   (`2κ₅ + 2κ₁κ₃ − κ₂² = 0`, …) follow from the same identity and are not stated. `κ₄` is not in
-  closed form (numerically `κ₄ ≈ −1.254` at the degenerate point of
-  `TwoStateCounterexample.two_state_degenerate`, a research note).
+  closed form here. By exact computer algebra (a research note, wave 13: harmonic balance of the
+  orbit to `ε⁶`, Picard series of the monodromy) `κ₄ = −1346088576661π/3372171264000 ≈ −1.254`
+  at the degenerate point of `TwoStateCounterexample.two_state_degenerate`, and on the conic
+  (`u = 3b − 4d`) `κ₄` changes sign once, at `u ≈ 1.203`: stable below, unstable above.
 
 Source: the open item of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "the
 vanishing of `κ₃` is structural"); reversible systems (Arnold, *Geometrical

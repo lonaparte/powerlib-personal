@@ -34,9 +34,10 @@ Scope.
   orbital distance `Metric.infDist` to the cycle, multipliers through `Periodic.monodromy` of
   `Periodic.variationalMatrix`; the planar lemmas of `theorem/Periodic/CriticalCycles.lean`
   (the radial law, Lyapunov functions along solutions, existence from a bounded sublevel set).
-* The Lyapunov coefficient of the return map is not computed formally: the return time to
-  `{arg z₁ = 0}` is `2π` and the return map on `z₂` is the time-`2π` map of the transverse
-  equation, `z₂ ↦ e^{iθ} z₂ (1 + 2π c |z₂|^{2p} + O(|z₂|^{2p+2}))` (checked numerically). The
+* The return map is computed along every solution in
+  `theorem/Periodic/NeimarkSackerCyclesReturn.lean` (`NeimarkSackerCyclesReturn.nsField_return`):
+  the solution is back on the ray of `z₁(0)` at time `2π`, and
+  `z₂ ↦ e^{iθ} z₂ (1 + 2π c |z₂|^{2p}) + O(|z₂|^{2p+3})`, so `ℓ₁ = 2π c` for `p = 1`. The
   algebraic rate `|z₂(t)|² ~ 1/(2|c| p t)^{1/p}` of the flow is not formalized (for planar maps
   in normal form, `theorem/Map/NeimarkSackerRate.lean`).
 * Generic mathematics; no model family.

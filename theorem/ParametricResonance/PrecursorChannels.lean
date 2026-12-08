@@ -26,10 +26,13 @@ ENTSO-E/WindEurope TG FO Report (2026), forced oscillations and half-frequency p
 
 ## Corrections
 * The relation `H_k u = (z − μ)⁻¹ 𝓜_k P g + O(1)` is stated here as an exact identity with the
-  remainder written out; turning the two remainder terms into explicit `O(1)` constants (via
-  `Precursor.resolvent_sub_modal` and the bound `‖c_k(f)‖ ≤ sup ‖f‖`) is not formalized here.
-* The uniform-in-`ε` form of `FrequencyConversion.conversion_first_order` and the noise
-  version (output spectrum growing like `1/|1 + μ_c|²`) are not formalized here.
+  remainder written out; the explicit `O(1)` constant is
+  `PrecursorChannelBounds.emp_channel_bounds`.
+* The uniform-in-`ε` form of `FrequencyConversion.conversion_first_order` is
+  `Periodic.FrequencyConversionUniform.conversion_first_order_uniform`; the noise version (the
+  half-frequency spectrum of the stroboscopic mode coordinate growing like `1/|1 + μ_c|²`) is
+  `ModeMeterSpectrum.half_frequency_spectrum`. The continuous-time averaged spectrum is not
+  formalized.
 -/
 
 noncomputable section

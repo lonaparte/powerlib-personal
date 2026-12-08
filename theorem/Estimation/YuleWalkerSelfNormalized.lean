@@ -16,11 +16,11 @@ Scope.
 * Innovations `ε_k` mutually independent and measurable, `ε_{k+1} ~ N(0, q)`, `q ≠ 0`; the
   initial value `ε_0 = z_0` is arbitrary (any law, no moment); the record is `arSeq μ ε`.
 * The bound is for the joint event `|μ̂_N − μ| ≥ δ`, `D_N ≥ d`. The lower tail of the
-  denominator `P(D_N < d)` is not bounded here (an exponential bound for it, e.g.
-  `P(D_N ≤ (1 − η)(N − 1)q) ≤ e^{−(N−1)(−η − log(1 − η))/2}`, needs the shifted Gaussian integral
-  `E e^{−θ(b + ε)²} ≤ (1 + 2θq)^{−1/2}` and is not formalised); for `μ = 0` it is
-  `YuleWalker.measure_sum_sq_le_le` (`theorem/Estimation/YuleWalkerExponential.lean`), and in
-  general the Chebyshev bound `YuleWalker.ywEst_deviation_le` remains.
+  denominator, `P(Σ_{k<n} z_{k+1}² ≤ (1 − η) n q) ≤ e^{n(η + log(1 − η))/2}` for every `μ`, and
+  the unconditional bound `P(|μ̂_{N+1} − μ| ≥ δ) ≤ 3 e^{−c N δ²}` are
+  `theorem/Estimation/YuleWalkerLowerTail.lean` (`measure_energy_le_le`,
+  `measure_abs_ywEst_sub_ge_le_uniform`); for `μ = 0` the lower tail is also
+  `YuleWalker.measure_sum_sq_le_le` (`theorem/Estimation/YuleWalkerExponential.lean`).
 * Generic mathematics; no model.
 
 Source: V. H. de la Peña, "A general class of exponential inequalities for martingales and

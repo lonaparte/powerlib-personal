@@ -54,10 +54,12 @@ Corrections.
   identifies a complex multiplier pair (a combination-type resonance, `im_ne_zero_of_line`) and,
   with rule P, a time-varying plant; whether the resonance is of sum type (`ω₁ + ω₂ ≈ kΩ`) or
   difference type (`|ω₁ − ω₂| ≈ kΩ`) depends on the natural frequencies, not on the line set.
-* Open: that difference-type combinations do not resonate in Hamiltonian systems or when the
-  energy is definite (Krein signature of colliding multipliers) is not proved:
-  `Periodic.CombinationResonance` contains the multipliers `e^{±iωT} μ` of the rotated system and
-  their non-reality, but no Krein-signature or definiteness statement to build on.
+* Difference-type combinations do not resonate when the energy is definite, at the level of the
+  first-order slow flow: `DifferenceCombination.difference_no_resonance` and
+  `difference_energy` (definite conserved form `ω₁|a₁|² + ω₂|a₂|²`, imaginary exponents), against
+  `sum_resonance` (indefinite form, real exponent for `|σ| < 2|β|/√(ω₁ω₂)`). The averaging step
+  from the time-periodic system to the slow flow (an `O(ε²)` statement for the full multipliers)
+  is not proved.
 -/
 
 noncomputable section

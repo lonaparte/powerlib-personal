@@ -19,7 +19,8 @@ Scope.
   conversion theorem); EMP responses are global solutions with `T`-periodic profile.
 * The remainder bound is explicit for one `ε`: it assumes `‖Φ_ε(t, s)‖ ≤ K` on
   `0 ≤ s ≤ t ≤ T` (available from `Periodic.norm_transition_le` with `‖A₀‖ + |ε| ‖A₁'‖`) and
-  `‖(e^{iωT} I − M_ε)⁻¹‖ ≤ K_R`; it is not stated as a uniform `O(ε²)` over an `ε`-interval.
+  `‖(e^{iωT} I − M_ε)⁻¹‖ ≤ K_R`; the uniform `O(ε²)` over an `ε`-interval (under
+  `det(e^{iωT} I − e^{TA₀}) ≠ 0`) is `FrequencyConversionUniform.conversion_first_order_uniform`.
 * Generic linear-systems mathematics; no model family.
 
 Source: N. M. Wereley, *Analysis and control of linear periodically time varying systems*, PhD

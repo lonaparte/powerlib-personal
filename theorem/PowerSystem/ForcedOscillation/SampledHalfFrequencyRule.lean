@@ -28,7 +28,8 @@ Model boundary.
   bins `SampledSignature.recordBin` and windowed probes `Signal.Window.wdft`. The pump period `T`
   is known; no noise, no PMU filter, no quantization. Measured records are not formalized
   (Rules §2a); the statements hold for every solution of the model class. Growing modes:
-  `SampledSignature.floquet_record_half_ge` (generic).
+  `SampledSignature.floquet_record_half_ge` (generic) and the rule P½ for growing records
+  `GrowingHalfFrequencyRule` (`growing_record_rule`).
 * Excluded as in `Classification`: AVR, PSS, network dynamics, nonlinearity, Prony estimation.
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.1, §3.3–§3.5 (natural

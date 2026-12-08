@@ -210,6 +210,7 @@ import theorem.GridTiedConverter.GFL.Parametric.AngleModulationHopf
 import theorem.GridTiedConverter.GFL.Parametric.AngleModulationIndex
 import theorem.GridTiedConverter.GFL.Parametric.GridModulation
 import theorem.GridTiedConverter.GFL.Parametric.PortModulation
+import theorem.GridTiedConverter.GFL.Parametric.AngleModulationResolvent
 import theorem.GridTiedConverter.GFL.PowerLoop.QuasiStatic
 import theorem.GridTiedConverter.GFL.PowerLoop.QuasiStaticFold
 import theorem.GridTiedConverter.GFL.PowerLoop.QuasiStaticFoldHopf
@@ -973,6 +974,7 @@ import theorem.GridTiedConverter.GFM.Matching.PowerTracking
 import theorem.GridTiedConverter.GFM.Matching.DirectAngle
 import theorem.GridTiedConverter.GFM.Matching.WeakGrid
 import theorem.GridTiedConverter.GFM.Matching.StationaryFrame
+import theorem.GridTiedConverter.GFM.VoltageModulationModelOrbit
 import theorem.Map.ExactRateCounterexample
 import theorem.Map.NeimarkSackerHigher
 import theorem.Map.FlatFold
@@ -1043,6 +1045,9 @@ import theorem.ParametricResonance.ModeMeterSpectrum
 import theorem.ParametricResonance.PrecursorChannelBounds
 import theorem.ParametricResonance.PrecursorChannels
 import theorem.ParametricResonance.SmoothHalfEnergyGrowth
+import theorem.ParametricResonance.BlockAveragingLeftInverse
+import theorem.ParametricResonance.JordanStableBlock
+import theorem.ParametricResonance.ThreeStateOrbit
 import theorem.Periodic.PoincareMapJetRecursion
 import theorem.Periodic.PoincareMapJetFourth
 import theorem.Periodic.PoincareMapJetFifth
@@ -1060,8 +1065,10 @@ import theorem.Periodic.FrequencyConversion
 import theorem.Periodic.HarmonicTransfer
 import theorem.Periodic.FrequencyConversionUniform
 import theorem.Periodic.NeimarkSackerCyclesReturn
+import theorem.Periodic.InvariantSubsystem
 import theorem.PowerSystem.Synchronous.FluxDecayPumpedCases
 import theorem.PowerSystem.Synchronous.OneAxisFieldPumped
 import theorem.PowerSystem.Synchronous.FluxDecayDoublyDegenerate
 import theorem.PowerSystem.Synchronous.SubharmonicSignature
 import theorem.PowerSystem.Synchronous.ConstantPowerSubharmonicSignature
+import theorem.PowerSystem.Synchronous.FluxDecayDecoupled

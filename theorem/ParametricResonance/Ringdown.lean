@@ -30,11 +30,15 @@ Model boundary.
   `theorem/ParametricResonance/RecordClassifierNoise.lean` (`classifyStrobe_add_eq`).
 * Prony's method is the exact algebra of `Signal/Prony` and `Signal/StroboscopicProny`; the
   dominant-mode results assume a diagonalizable complexified monodromy matrix `V diag(μ) W`,
-  `W V = 1`, and a simple strictly dominant mode of nonzero amplitude.
+  `W V = 1`, and a simple strictly dominant mode of nonzero amplitude; for a defective (Jordan)
+  multiplier the ratio error is exactly `μ b/(a + b k)`, order `1/k`
+  (`DefectiveRingdown.ratio_jordan_error`, `DefectiveRingdown.defective_floquet_ratio`).
 * The classifier reads three samples one pump period apart (known pump period `T`) and the TR-110
   slope `S` as an input; exact Floquet signals, periodic-plus-geometric signals and damped sines
   are treated as arbitrary real functions with the stated shift laws.
-* Sampling steps commensurate with the period (`N h = m T`); incommensurate steps are not treated.
+* Sampling steps commensurate with the period (`N h = m T`); for incommensurate steps the samples
+  of a mode with infinitely many harmonics are not a finite exponential sum
+  (`IncommensurateSampling.samples_not_expSum`).
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.2 (start-up slope method,
 verdicts natural/forced) and §3.3 (Prony analysis of ringdowns); ENTSO-E/WindEurope Technical

@@ -22,8 +22,9 @@ periodic solution of `ṗ₂₂ = −2d p₂₂ + σ²` is `σ²/(2d)`, so `k = 
 constant `P₂₂` makes `k (p₁₂ + p₂₁)` constant, Rolle's theorem on the periodic `p₁₁` makes it `0`,
 and the same chain follows. To first order in the pump depth (`k = k₀(1 + ε cos Ωt)`,
 `T = 2π/Ω`) the `Ω`-component of the angle variance is `ε a/2 + O(ε²)` with
-`a = −2s(iΩ + 2d)/(4dk₀ − 3dΩ² + iΩ(4k₀ + 2d² − Ω²))`, `s = σ²/(2d)`; this expansion is checked
-numerically against the integrated Lyapunov equation and is not formalized here.
+`a = −2s(iΩ + 2d)/(4dk₀ − 3dΩ² + iΩ(4k₀ + 2d² − Ω²))`, `s = σ²/(2d)`; this expansion is proved in
+`CyclicFirstOrder.angleVar_first_harmonic` (uniform in small `ε`:
+`CyclicFirstOrder.angleVar_first_harmonic_uniform`).
 
 Counterexamples. A time-varying `A` need not leave a visible signature:
 * pump on an unobservable part, `A(t) = [[−a, 0], [c(t), −b(t)]]`, output `y = x₁`: the periodic
@@ -32,7 +33,7 @@ Counterexamples. A time-varying `A` need not leave a visible signature:
 * rotating frame `A(t) = −a I + b(t) J` with isotropic noise: the zero-lag covariance is the
   constant `(σ²/(2a)) I`, so variance-based (zero-lag) tests see nothing
   (`rotA_const_solution`, `rotation_zeroLag_stationary`); its lag-`τ` autocovariance
-  `e^{−aτ}(σ²/(2a)) cos ∫_t^{t+τ} b` does vary with `t` (checked numerically, not formalized).
+  `e^{−aτ}(σ²/(2a)) cos ∫_t^{t+τ} b` does vary with `t` (`CyclicFirstOrder.rotation_lag_autoCov`).
 The test "cyclic component `≠ 0` ⇒ time-varying" is therefore sound, and complete only under
 conditions such as those of the detection theorems.
 
@@ -74,8 +75,9 @@ Corrections.
   `rotation_zeroLag_stationary` (zero-lag statistics constant). The detection direction holds
   under the conditions of `cyclic_signature_angle` / `cyclic_signature_speed`.
 * "`R^{±Ω}(0) ≠ 0` for `ε ≠ 0`": what is proved for every pump depth is a nonzero component at
-  some harmonic `m ≠ 0`; the first harmonic itself is nonzero to first order in `ε` (numerical
-  check), not proved for all `ε`.
+  some harmonic `m ≠ 0`; the first harmonic itself is `ε a/2 + O(ε²)` uniformly for small `ε`
+  (`CyclicFirstOrder.angleVar_first_harmonic_uniform`), hence nonzero for small `ε ≠ 0` when
+  `a ≠ 0`; it is not proved nonzero for all `ε`.
 * Stroboscopic (once-per-period) sampling cannot reveal a parametric pump through cyclic
   statistics (`tendsto_cyclicMeanSeq_strobe`); within-period sampling (`N ≥ 2`) is necessary.
 -/

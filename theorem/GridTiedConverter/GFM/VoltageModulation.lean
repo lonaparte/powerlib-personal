@@ -23,7 +23,8 @@ Model boundary.
 * The nonlinear model with its forced orbit and Floquet multipliers is
   `VoltageModulation.Core.orbit_smooth_stable` / `orbit_smooth_unstable` (`VoltageModulationSmooth`)
   for `c = core δ₀ V₀` and the power map `P`: `contDiff_P` and `partials` discharge its hypotheses
-  on `P`, and the pump `c.gV` is `ghat_voltage`'s.
+  on `P`, and the pump `c.gV` is `ghat_voltage`'s; with the Hopf point in the model parameters,
+  `Model.orbit_voltage_stable` / `orbit_voltage_unstable` (`VoltageModulationModelOrbit`).
 * Network sidebands (the `μ_p` terms of a dynamic link) are not included.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2 (framework:

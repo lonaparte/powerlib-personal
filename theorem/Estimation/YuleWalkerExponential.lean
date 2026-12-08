@@ -18,7 +18,8 @@ Scope.
 * Only the innovation energy sum is bounded here. For `μ ≠ 0` the deviation on the event
   `Σ z_k² ≥ d` is bounded by `2 e^{−δ² d/(2q)}` through the self-normalised martingale
   (`theorem/Estimation/YuleWalkerSelfNormalized.lean`); the exponential lower tail of the
-  denominator `Σ z_k²` of a correlated record is not proved.
+  denominator `Σ z_k²` of a correlated record, for every `μ`, and the unconditional bound
+  `P(|μ̂_N − μ| ≥ δ) ≤ C e^{−cNδ²}` are `theorem/Estimation/YuleWalkerLowerTail.lean`.
 * Generic mathematics; no model.
 
 Source: the Chernoff/Cramér bound (`Stochastic.LDP.chernoff_iid`); the `χ²₁` moment generating
