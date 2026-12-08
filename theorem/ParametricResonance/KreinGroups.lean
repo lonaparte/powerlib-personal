@@ -83,13 +83,24 @@ Results.
 * **Elliptic `2 × 2` blocks.** `mul_trace_sub`, `trace_det_of_form` (`bᴴ g b = g` ⇒ `|det b| = 1`,
   `tr b = conj(tr b) det b`), `exists_roots_of_elliptic`, `pow_eq_interp`,
   `pow_bounded_elliptic` (`|tr b| < 2` ⇒ bounded powers), `disc_mul_conj`, `norm_trace_lt_two`
-  (`b = c(I + εS) + O(ε²)` with `Re disc S < 0` ⇒ `|tr b| < 2` for small `ε`).
+  (`b = c(I + εS) + O(ε²)` with `Re disc S < 0` ⇒ `|tr b| < 2` for small `ε`),
+  `trace_det_of_eig_two` (two distinct eigenvalues are the roots of the characteristic
+  polynomial), `pow_bounded_of_roots` (two distinct unimodular roots ⇒ bounded powers; it gives
+  `pow_bounded_elliptic`).
 * **One graph per group.** `submatrix_pow_equiv`, `riccati_form`, `exists_class_riccati`,
   `re_star_diagonal`, `graph_form_bound`, `submatrix_diagonal_sum`, `form_submatrix`,
   `pow_mulVec_graph`, `pow_bounded_near_class` (each basis vector is near a vector of bounded
   orbit; the third alternative, simple imaginary roots of an indefinite group of any size, uses
   `EigenPerturbation.pow_bounded_of_simple`), `classes_pow_bounded` (bounded powers),
-  `norm_eq_one_of_pow_bounded` (the reflection argument).
+  `norm_eq_one_of_pow_bounded` (the reflection argument); `graph_near_single` (a basis vector of
+  a block with bounded powers on an invariant graph is near a vector of bounded orbit),
+  `pow_bounded_of_near_basis` (bounded orbits near every basis vector ⇒ bounded powers; both
+  factored out of `pow_bounded_near_class` and `classes_pow_bounded`).
+* **An indefinite `2 × 2` group with separated multipliers.** `eig_reflect` (`MᴴGM = G`: the
+  reflection `(μ̄)⁻¹` of an eigenvalue is an eigenvalue), `pair_block_bounded` (a pair block on an
+  invariant graph whose two eigenvalues have imaginary parts of opposite sign, are not
+  eigenvalues of the remaining block, and are closed under reflection has bounded powers; used for
+  the second tongue in a network, `NetworkSecondTongue.network_tongue_stable`).
 * **Floquet level.** `diag_modal_expS`, `diag_modal_average_apply`, `modal_monodromy_near` (the
   monodromy in modal coordinates is `diag(λ)(I + εN) + O(ε²)`), `floquet_classes_stable` (three
   alternatives per group), `krein_strong_stable_modes` (all groups definite:
@@ -264,6 +275,42 @@ distinct and of modulus one: with `w² = δ`, `t/w` is real in `(−2, 2)`. -/
     rw [pow_succ, pow_succ]
     module
 
+/-- Two distinct eigenvalues `μ₁ ≠ μ₂` of a `2 × 2` matrix are both roots of its characteristic
+polynomial: `μ₁ + μ₂ = tr b`, `μ₁ μ₂ = det b`. -/
+@[tmio T, powerlib_foundation]
+theorem trace_det_of_eig_two {b : Matrix (Fin 2) (Fin 2) ℂ} {μ₁ μ₂ : ℂ} (hne : μ₁ ≠ μ₂)
+    (h₁ : ∃ u : Fin 2 → ℂ, u ≠ 0 ∧ b *ᵥ u = μ₁ • u)
+    (h₂ : ∃ u : Fin 2 → ℂ, u ≠ 0 ∧ b *ᵥ u = μ₂ • u) :
+    μ₁ + μ₂ = b.trace ∧ μ₁ * μ₂ = b.det := by
+  have hd : ∀ μ, (∃ u : Fin 2 → ℂ, u ≠ 0 ∧ b *ᵥ u = μ • u) → μ ^ 2 - b.trace * μ + b.det = 0 := by
+    rintro μ ⟨u, hu, hbu⟩
+    have e : μ ^ 2 - b.trace * μ + b.det = (μ • (1 : Matrix (Fin 2) (Fin 2) ℂ) - b).det := by
+      simp [det_fin_two, trace_fin_two]
+      ring
+    rw [e]
+    exact Matrix.exists_mulVec_eq_zero_iff.1 ⟨u, hu, by
+      rw [sub_mulVec, smul_mulVec, one_mulVec, hbu, sub_self]⟩
+  have d1 := hd μ₁ h₁
+  have d2 := hd μ₂ h₂
+  have hs : μ₁ + μ₂ = b.trace := by
+    have h : (μ₁ - μ₂) * (μ₁ + μ₂ - b.trace) = 0 := by linear_combination d1 - d2
+    rcases mul_eq_zero.1 h with h | h
+    · exact absurd (sub_eq_zero.1 h) hne
+    · exact sub_eq_zero.1 h
+  exact ⟨hs, by linear_combination -d1 + μ₁ * hs⟩
+
+/-- **Bounded powers from two distinct unimodular eigenvalues.** If `z₁ ≠ z₂`, `|z₁| = |z₂| = 1`,
+`z₁ + z₂ = tr b` and `z₁z₂ = det b`, the powers of `b` are bounded (`pow_eq_interp`). -/
+@[tmio T, powerlib_foundation] theorem pow_bounded_of_roots {b : Matrix (Fin 2) (Fin 2) ℂ}
+    {z₁ z₂ : ℂ} (hne : z₁ ≠ z₂) (hs : z₁ + z₂ = b.trace) (hp : z₁ * z₂ = b.det) (h1 : ‖z₁‖ = 1)
+    (h2 : ‖z₂‖ = 1) :
+    ∃ C, ∀ n : ℕ, ‖b ^ n‖ ≤ C := by
+  refine ⟨‖(z₁ - z₂)⁻¹‖ * (‖b - z₂ • (1 : Matrix (Fin 2) (Fin 2) ℂ)‖ +
+    ‖b - z₁ • (1 : Matrix (Fin 2) (Fin 2) ℂ)‖), fun n => ?_⟩
+  rw [pow_eq_interp hne hs hp n, norm_smul]
+  refine mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) (norm_nonneg _)
+  rw [norm_smul, norm_smul, norm_pow, norm_pow, h1, h2, one_pow, one_mul, one_mul]
+
 /-- **Bounded powers of an elliptic `2 × 2` block.** If `b` preserves a nondegenerate form
 (`bᴴ g b = g`, `det g ≠ 0`) and `|tr b| < 2`, its eigenvalues are distinct and of modulus one
 and its powers are bounded (`trace_det_of_form`, `exists_roots_of_elliptic`,
@@ -272,11 +319,7 @@ and its powers are bounded (`trace_det_of_form`, `exists_roots_of_elliptic`,
     (hb : bᴴ * g * b = g) (hg : g.det ≠ 0) (ht : ‖b.trace‖ < 2) : ∃ C, ∀ n : ℕ, ‖b ^ n‖ ≤ C := by
   obtain ⟨hδ, htδ⟩ := trace_det_of_form hb hg
   obtain ⟨z₁, z₂, hne, h1, h2, hs, hp⟩ := exists_roots_of_elliptic hδ htδ ht
-  refine ⟨‖(z₁ - z₂)⁻¹‖ * (‖b - z₂ • (1 : Matrix (Fin 2) (Fin 2) ℂ)‖ +
-    ‖b - z₁ • (1 : Matrix (Fin 2) (Fin 2) ℂ)‖), fun n => ?_⟩
-  rw [pow_eq_interp hne hs hp n, norm_smul]
-  refine mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) (norm_nonneg _)
-  rw [norm_smul, norm_smul, norm_pow, norm_pow, h1, h2, one_pow, one_mul, one_mul]
+  exact pow_bounded_of_roots hne hs hp h1 h2
 
 /-- Under `|δ| = 1` and `conj t · δ = t` (`trace_det_of_form`), the normalized discriminant
 `(t² − 4δ) conj δ` is the real number `|t|² − 4`. -/
@@ -605,6 +648,62 @@ omit [Fintype ι] [DecidableEq ι] in
     rw [pow_succ', ← mulVec_mulVec, ih, CombinationAveraging.mulVec_graph hY, mulVec_mulVec,
       ← pow_succ']
 
+/-- **A vector on an invariant graph with a bounded orbit, near a basis vector.** If the
+reindexed `M = [[P, Q], [R, S]]` has the invariant graph `Y` (`R + S Y = Y (P + Q Y)`) and the
+powers of `b = P + Q Y` are bounded, the vector `g = (e_w, Y e_w)` lies within `‖Y‖` of the basis
+vector `e_{e(w)}` and its orbit `M^k g = (b^k e_w, Y b^k e_w)` is bounded
+(`pow_mulVec_graph`). -/
+@[tmio T, powerlib_foundation] theorem graph_near_single {W Z : Type*} [Fintype W] [DecidableEq W]
+    [Fintype Z] [DecidableEq Z] {M : Matrix ι ι ℂ} (e : W ⊕ Z ≃ ι)
+    {Pb : Matrix W W ℂ} {Qb : Matrix W Z ℂ} {Rb : Matrix Z W ℂ} {Sb : Matrix Z Z ℂ}
+    {Y : Matrix Z W ℂ} (heq : M.submatrix e e = fromBlocks Pb Qb Rb Sb)
+    (hY : Rb + Sb * Y = Y * (Pb + Qb * Y)) {Kb : ℝ}
+    (hKb : ∀ (k : ℕ) (v : W → ℂ), ‖(Pb + Qb * Y) ^ k *ᵥ v‖ ≤ Kb * ‖v‖) (w : W) :
+    ∃ g : ι → ℂ, ‖g - Pi.single (e (Sum.inl w)) 1‖ ≤ ‖Y‖ ∧
+      ∃ K, ∀ k : ℕ, ‖(M ^ k) *ᵥ g‖ ≤ K := by
+  set w₀ : W → ℂ := Pi.single w 1 with hw₀
+  have hw₀n : ‖w₀‖ ≤ 1 := (pi_norm_le_iff_of_nonneg zero_le_one).2 fun w' => by
+    rw [hw₀, Pi.single_apply]; split_ifs <;> simp
+  have hsingle : (Sum.elim w₀ 0) ∘ e.symm = Pi.single (e (Sum.inl w)) 1 := by
+    funext j
+    obtain ⟨x, rfl⟩ := e.surjective j
+    rw [Function.comp_apply, e.symm_apply_apply]
+    rcases x with w' | z
+    · simp [hw₀, Pi.single_apply]
+    · simp
+  have hcomp : ∀ (A : Matrix ι ι ℂ) (x : W ⊕ Z → ℂ),
+      A *ᵥ (x ∘ e.symm) = ((A.submatrix e e) *ᵥ x) ∘ e.symm := by
+    intro A x
+    rw [submatrix_mulVec_equiv]
+    funext j
+    simp
+  have hnc : ∀ x : W ⊕ Z → ℂ, ‖x ∘ e.symm‖ ≤ ‖x‖ := fun x =>
+    (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun j => norm_le_pi_norm x (e.symm j)
+  have hse : ∀ (a : W → ℂ) (c : Z → ℂ), ‖Sum.elim a c‖ ≤ ‖a‖ + ‖c‖ :=
+    fun a c => (pi_norm_le_iff_of_nonneg (by positivity)).2 fun x => by
+      rcases x with x | x
+      · exact (norm_le_pi_norm a x).trans (le_add_of_nonneg_right (norm_nonneg _))
+      · exact (norm_le_pi_norm c x).trans (le_add_of_nonneg_left (norm_nonneg _))
+  refine ⟨(Sum.elim w₀ (Y *ᵥ w₀)) ∘ e.symm, ?_, (1 + ‖Y‖) * max Kb 0, fun k => ?_⟩
+  · rw [← hsingle]
+    have h1 : (Sum.elim w₀ (Y *ᵥ w₀)) ∘ e.symm - (Sum.elim w₀ 0) ∘ e.symm =
+        (Sum.elim (0 : W → ℂ) (Y *ᵥ w₀)) ∘ e.symm := by
+      funext j
+      simp only [Pi.sub_apply, Function.comp_apply]
+      rcases e.symm j with w' | z <;> simp
+    rw [h1]
+    refine (hnc _).trans ((hse _ _).trans ?_)
+    rw [norm_zero, zero_add]
+    refine (linfty_opNorm_mulVec _ _).trans ?_
+    nlinarith [norm_nonneg Y]
+  · rw [hcomp, ← submatrix_pow_equiv, heq, pow_mulVec_graph hY]
+    refine (hnc _).trans ((hse _ _).trans ?_)
+    have h1 : ‖(Pb + Qb * Y) ^ k *ᵥ w₀‖ ≤ max Kb 0 :=
+      (hKb k w₀).trans (by nlinarith [le_max_left Kb 0, le_max_right Kb 0, norm_nonneg w₀])
+    have h2 : ‖Y *ᵥ ((Pb + Qb * Y) ^ k *ᵥ w₀)‖ ≤ ‖Y‖ * max Kb 0 :=
+      (linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_left h1 (norm_nonneg _))
+    nlinarith
+
 /-- **Bounded powers along one basis vector.** Under the hypotheses of `classes_pow_bounded`, for
 an index `i₀` whose multiplier class `W = {j : λ_j = λ_{i₀}}` is definite (`s_{i₀} s_j > 0`), or a
 pair `{i₀, i'}` with `Re disc < 0` for the `2 × 2` block of `N`, or such that the block `N_WW` has
@@ -811,83 +910,22 @@ eigenvalue of `b` simple and unimodular (`EigenPerturbation.pow_bounded_of_simpl
   filter_upwards [hev, hbnd, Ioo_mem_nhdsGT hηK] with ε hdata hbε ⟨hε0, hεη⟩
   obtain ⟨Pb, Qb, Rb, Sb, Y, heq, hY, hYn, hQn, hPn⟩ := hdata
   obtain ⟨Kb, hKb⟩ := hbε Pb Qb Rb Sb Y heq hY hYn hQn hPn
-  set w₀ : {j // p j} → ℂ := Pi.single ⟨i₀, rfl⟩ 1 with hw₀
-  have hw₀n : ‖w₀‖ ≤ 1 := (pi_norm_le_iff_of_nonneg zero_le_one).2 fun w => by
-    rw [hw₀, Pi.single_apply]; split_ifs <;> simp
   have hYη : ‖Y‖ ≤ η := by
     rw [lt_div_iff₀ (by positivity)] at hεη
     nlinarith
-  have hsingle : (Sum.elim w₀ 0) ∘ e.symm = Pi.single i₀ 1 := by
-    funext j
-    by_cases hj : p j
-    · rw [Function.comp_apply, he, Equiv.sumCompl_symm_apply_of_pos hj, Sum.elim_inl, hw₀,
-        Pi.single_apply, Pi.single_apply]
-      simp [Subtype.ext_iff]
-    · have hj' : j ≠ i₀ := fun h => hj (h ▸ rfl)
-      rw [Function.comp_apply, he, Equiv.sumCompl_symm_apply_of_neg hj, Sum.elim_inr,
-        Pi.zero_apply, Pi.single_eq_of_ne hj']
-  have hcomp : ∀ (A : Matrix ι ι ℂ) (x : {j // p j} ⊕ {j // ¬p j} → ℂ),
-      A *ᵥ (x ∘ e.symm) = ((A.submatrix e e) *ᵥ x) ∘ e.symm := by
-    intro A x
-    rw [submatrix_mulVec_equiv]
-    funext j
-    simp
-  have hnc : ∀ x : {j // p j} ⊕ {j // ¬p j} → ℂ, ‖x ∘ e.symm‖ ≤ ‖x‖ := fun x =>
-    (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun j => norm_le_pi_norm x (e.symm j)
-  have hse : ∀ (a : {j // p j} → ℂ) (c : {j // ¬p j} → ℂ), ‖Sum.elim a c‖ ≤ ‖a‖ + ‖c‖ :=
-    fun a c => (pi_norm_le_iff_of_nonneg (by positivity)).2 fun x => by
-      rcases x with x | x
-      · exact (norm_le_pi_norm a x).trans (le_add_of_nonneg_right (norm_nonneg _))
-      · exact (norm_le_pi_norm c x).trans (le_add_of_nonneg_left (norm_nonneg _))
-  refine ⟨(Sum.elim w₀ (Y *ᵥ w₀)) ∘ e.symm, ?_, (1 + ‖Y‖) * max Kb 0, fun k => ?_⟩
-  · rw [← hsingle]
-    have h1 : (Sum.elim w₀ (Y *ᵥ w₀)) ∘ e.symm - (Sum.elim w₀ 0) ∘ e.symm =
-        (Sum.elim (0 : {j // p j} → ℂ) (Y *ᵥ w₀)) ∘ e.symm := by
-      funext j
-      simp only [Pi.sub_apply, Function.comp_apply]
-      rcases e.symm j with w | z <;> simp
-    rw [h1]
-    refine (hnc _).trans ((hse _ _).trans ?_)
-    rw [norm_zero, zero_add]
-    refine (linfty_opNorm_mulVec _ _).trans ?_
-    nlinarith [norm_nonneg Y]
-  · rw [hcomp, ← submatrix_pow_equiv, heq, pow_mulVec_graph hY]
-    refine (hnc _).trans ((hse _ _).trans ?_)
-    have h1 : ‖(Pb + Qb * Y) ^ k *ᵥ w₀‖ ≤ max Kb 0 :=
-      (hKb k w₀).trans (by nlinarith [le_max_left Kb 0, le_max_right Kb 0, norm_nonneg w₀])
-    have h2 : ‖Y *ᵥ ((Pb + Qb * Y) ^ k *ᵥ w₀)‖ ≤ ‖Y‖ * max Kb 0 :=
-      (linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_left h1 (norm_nonneg _))
-    nlinarith
+  obtain ⟨g, hg, K', hK'⟩ := graph_near_single e heq hY hKb ⟨i₀, rfl⟩
+  exact ⟨g, hg.trans hYη, K', hK'⟩
 
-/-- **Strong stability from multiplier classes.** Let `‖M_ε − D(I + εN)‖ ≤ Cε²` with
-`D = diag(λ)`, `|λ_i| = 1`, and let every `M_ε` preserve the real diagonal form
-`diag(s)`, `s_i ≠ 0` (Krein signs). Group the indices into classes of equal `λ_i`. If every
-class `W` is definite (`s_i s_j > 0` inside it), or a pair `{i, i'}` whose `2 × 2` block of `N`
-has `Re((N_ii − N_i'i')² + 4N_ii'N_i'i) < 0` (an elliptic slow flow), or has a block `N_WW` with
-`|W|` distinct purely imaginary eigenvalues (an indefinite group of any size with simple
-slow-flow roots), the powers of `M_ε` are bounded for all small `ε > 0`. Each basis vector
-`e_i` is approximated by a vector with bounded orbit (`pow_bounded_near_class`); these span
-(`‖Ψ − I‖ ≤ 1/2`). -/
-@[tmio T, powerlib_foundation] theorem classes_pow_bounded {lam : ι → ℂ} (hlam : ∀ i, ‖lam i‖ = 1)
-    {s : ι → ℝ}
-    (hs : ∀ i, s i ≠ 0) {N : Matrix ι ι ℂ} {M : ℝ → Matrix ι ι ℂ} {C ε1 : ℝ} (hε1 : 0 < ε1)
-    (hM : ∀ ε, 0 < ε → ε ≤ ε1 → ‖M ε - diagonal lam * (1 + (ε : ℂ) • N)‖ ≤ C * ε ^ 2)
-    (hG : ∀ ε, 0 < ε → ε ≤ ε1 → (M ε)ᴴ * diagonal (fun i => (s i : ℂ)) * M ε =
-      diagonal fun i => (s i : ℂ))
-    (hcls : ∀ i, (∀ j, lam j = lam i → 0 < s i * s j) ∨ (∃ i', i' ≠ i ∧ lam i' = lam i ∧
-      (∀ j, lam j = lam i → j = i ∨ j = i') ∧
-      ((N i i - N i' i') ^ 2 + 4 * (N i i' * N i' i)).re < 0) ∨
-      ∃ ν : {j // lam j = lam i} → ℂ, Function.Injective ν ∧ (∀ w, (ν w).re = 0) ∧
-        ∀ w, (ν w • (1 : Matrix {j // lam j = lam i} {j // lam j = lam i} ℂ) -
-          N.submatrix Subtype.val Subtype.val).det = 0) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ K, ∀ (k : ℕ) (v : ι → ℂ), ‖(M ε ^ k) *ᵥ v‖ ≤ K * ‖v‖ := by
+/-- **Bounded powers from bounded orbits near a basis.** If every basis vector `e_i` is within
+`η = 1/(2(|ι| + 1))` of a vector `g_i` whose orbit `M^k g_i` is bounded, the powers of `M` are
+bounded: the `g_i` span (`‖Ψ − I‖ ≤ 1/2`). -/
+@[tmio T, powerlib_foundation] theorem pow_bounded_of_near_basis {M : Matrix ι ι ℂ}
+    (h : ∀ i, ∃ g : ι → ℂ, ‖g - Pi.single i 1‖ ≤ 1 / (2 * (Fintype.card ι + 1)) ∧
+      ∃ K, ∀ k : ℕ, ‖(M ^ k) *ᵥ g‖ ≤ K) :
+    ∃ K, ∀ (k : ℕ) (v : ι → ℂ), ‖(M ^ k) *ᵥ v‖ ≤ K * ‖v‖ := by
   set η : ℝ := 1 / (2 * (Fintype.card ι + 1)) with hη
   have hη0 : 0 < η := by positivity
-  have hall : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ i₀, ∃ g : ι → ℂ, ‖g - Pi.single i₀ 1‖ ≤ η ∧
-      ∃ K, ∀ k : ℕ, ‖(M ε ^ k) *ᵥ g‖ ≤ K :=
-    Filter.eventually_all.2 fun i₀ => pow_bounded_near_class hlam hs hε1 hM hG i₀ (hcls i₀) hη0
-  filter_upwards [hall] with ε hε
-  choose g hg K hK using hε
+  choose g hg K hK using h
   set Ψ : Matrix ι ι ℂ := of fun i j => g j i with hΨ
   have hΨv : ∀ x, Ψ *ᵥ x = ∑ j, x j • g j := by
     intro x; funext i
@@ -924,7 +962,7 @@ slow-flow roots), the powers of `M_ε` are bounded for all small `ε > 0`. Each 
   have hx := hsmall x
   rw [hΨv, mulVec_sum]
   refine (norm_sum_le _ _).trans ?_
-  calc ∑ j, ‖(M ε ^ k) *ᵥ (x j • g j)‖ ≤ ∑ j, ‖x‖ * max (K j) 0 :=
+  calc ∑ j, ‖(M ^ k) *ᵥ (x j • g j)‖ ≤ ∑ j, ‖x‖ * max (K j) 0 :=
         Finset.sum_le_sum fun j _ => by
           rw [mulVec_smul, norm_smul]
           exact mul_le_mul (norm_le_pi_norm x j) ((hK j k).trans (le_max_left _ _))
@@ -934,6 +972,36 @@ slow-flow roots), the powers of `M_ε` are bounded for all small `ε > 0`. Each 
         rw [← hΨv]
         exact mul_le_mul_of_nonneg_right hx (Finset.sum_nonneg fun j _ => le_max_right _ _)
     _ = 2 * (∑ j, max (K j) 0) * ‖∑ j, x j • g j‖ := by ring
+
+/-- **Strong stability from multiplier classes.** Let `‖M_ε − D(I + εN)‖ ≤ Cε²` with
+`D = diag(λ)`, `|λ_i| = 1`, and let every `M_ε` preserve the real diagonal form
+`diag(s)`, `s_i ≠ 0` (Krein signs). Group the indices into classes of equal `λ_i`. If every
+class `W` is definite (`s_i s_j > 0` inside it), or a pair `{i, i'}` whose `2 × 2` block of `N`
+has `Re((N_ii − N_i'i')² + 4N_ii'N_i'i) < 0` (an elliptic slow flow), or has a block `N_WW` with
+`|W|` distinct purely imaginary eigenvalues (an indefinite group of any size with simple
+slow-flow roots), the powers of `M_ε` are bounded for all small `ε > 0`. Each basis vector
+`e_i` is approximated by a vector with bounded orbit (`pow_bounded_near_class`); these span
+(`‖Ψ − I‖ ≤ 1/2`). -/
+@[tmio T, powerlib_foundation] theorem classes_pow_bounded {lam : ι → ℂ} (hlam : ∀ i, ‖lam i‖ = 1)
+    {s : ι → ℝ}
+    (hs : ∀ i, s i ≠ 0) {N : Matrix ι ι ℂ} {M : ℝ → Matrix ι ι ℂ} {C ε1 : ℝ} (hε1 : 0 < ε1)
+    (hM : ∀ ε, 0 < ε → ε ≤ ε1 → ‖M ε - diagonal lam * (1 + (ε : ℂ) • N)‖ ≤ C * ε ^ 2)
+    (hG : ∀ ε, 0 < ε → ε ≤ ε1 → (M ε)ᴴ * diagonal (fun i => (s i : ℂ)) * M ε =
+      diagonal fun i => (s i : ℂ))
+    (hcls : ∀ i, (∀ j, lam j = lam i → 0 < s i * s j) ∨ (∃ i', i' ≠ i ∧ lam i' = lam i ∧
+      (∀ j, lam j = lam i → j = i ∨ j = i') ∧
+      ((N i i - N i' i') ^ 2 + 4 * (N i i' * N i' i)).re < 0) ∨
+      ∃ ν : {j // lam j = lam i} → ℂ, Function.Injective ν ∧ (∀ w, (ν w).re = 0) ∧
+        ∀ w, (ν w • (1 : Matrix {j // lam j = lam i} {j // lam j = lam i} ℂ) -
+          N.submatrix Subtype.val Subtype.val).det = 0) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ K, ∀ (k : ℕ) (v : ι → ℂ), ‖(M ε ^ k) *ᵥ v‖ ≤ K * ‖v‖ := by
+  set η : ℝ := 1 / (2 * (Fintype.card ι + 1)) with hη
+  have hη0 : 0 < η := by positivity
+  have hall : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ i₀, ∃ g : ι → ℂ, ‖g - Pi.single i₀ 1‖ ≤ η ∧
+      ∃ K, ∀ k : ℕ, ‖(M ε ^ k) *ᵥ g‖ ≤ K :=
+    Filter.eventually_all.2 fun i₀ => pow_bounded_near_class hlam hs hε1 hM hG i₀ (hcls i₀) hη0
+  filter_upwards [hall] with ε hε
+  exact pow_bounded_of_near_basis hε
 
 open scoped ComplexOrder in
 /-- **The reflection argument.** If `M` preserves a nondegenerate form (`Mᴴ G M = G`,
@@ -1006,6 +1074,104 @@ symmetric under `μ ↦ 1/μ̄`). -/
       rwa [lt_div_iff₀ (by linarith)] at hk
     nlinarith [pow_nonneg (norm_nonneg μ) k]
   exact le_antisymm hle hge
+
+/-- **The reflection of an eigenvalue.** If `M` preserves a nondegenerate form
+(`Mᴴ G M = G`, `det G ≠ 0`) and `M v = μ v`, `v ≠ 0`, then `1/μ̄` is an eigenvalue of `M`:
+`Mᴴ (G v) = μ⁻¹ G v`. -/
+@[tmio T, powerlib_foundation] theorem eig_reflect {M G : Matrix ι ι ℂ} (hM : Mᴴ * G * M = G)
+    (hG : G.det ≠ 0) {μ : ℂ} {v : ι → ℂ} (hv : v ≠ 0) (h : M *ᵥ v = μ • v) :
+    ∃ u : ι → ℂ, u ≠ 0 ∧ M *ᵥ u = (star μ)⁻¹ • u := by
+  have hGinj : Function.Injective G.mulVec := Matrix.mulVec_injective_iff_isUnit.2
+    ((Matrix.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hG))
+  have hGv : G *ᵥ v ≠ 0 := fun h0 => hv (hGinj (h0.trans (mulVec_zero _).symm))
+  have h1 : μ • (Mᴴ *ᵥ (G *ᵥ v)) = G *ᵥ v := by
+    calc μ • (Mᴴ *ᵥ (G *ᵥ v)) = Mᴴ *ᵥ (G *ᵥ (M *ᵥ v)) := by rw [h, mulVec_smul, mulVec_smul]
+      _ = (Mᴴ * G * M) *ᵥ v := by simp only [mulVec_mulVec, Matrix.mul_assoc]
+      _ = G *ᵥ v := by rw [hM]
+  have hμ : μ ≠ 0 := by
+    rintro rfl
+    rw [zero_smul] at h1
+    exact hGv h1.symm
+  have h2 : Mᴴ *ᵥ (G *ᵥ v) = μ⁻¹ • (G *ᵥ v) := by
+    calc Mᴴ *ᵥ (G *ᵥ v) = μ⁻¹ • (μ • (Mᴴ *ᵥ (G *ᵥ v))) := by
+          rw [smul_smul, inv_mul_cancel₀ hμ, one_smul]
+      _ = μ⁻¹ • (G *ᵥ v) := by rw [h1]
+  have hd : (μ⁻¹ • (1 : Matrix ι ι ℂ) - Mᴴ).det = 0 :=
+    Matrix.exists_mulVec_eq_zero_iff.1 ⟨G *ᵥ v, hGv, by
+      rw [sub_mulVec, smul_mulVec, one_mulVec, h2, sub_self]⟩
+  have e : μ⁻¹ • (1 : Matrix ι ι ℂ) - Mᴴ = ((star μ)⁻¹ • (1 : Matrix ι ι ℂ) - M)ᴴ := by
+    rw [conjTranspose_sub, conjTranspose_smul, conjTranspose_one, star_inv₀, star_star]
+  rw [e, det_conjTranspose] at hd
+  obtain ⟨u, hu, hMu⟩ := Matrix.exists_mulVec_eq_zero_iff.2 (star_eq_zero.1 hd)
+  refine ⟨u, hu, ?_⟩
+  rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hMu
+  exact hMu.symm
+
+/-- **A pair block with two separated eigenvalues has bounded powers.** Let
+`M = [[P, Q], [R, S]]` (`P` of size `2`) preserve a nondegenerate form, with an invariant graph `Y`
+(`R + S Y = Y (P + Q Y)`), and let `μ₁`, `μ₂` be eigenvalues of `M` with `Im μ₁ · Im μ₂ < 0` that
+are not eigenvalues of `S − Y Q`, and whose reflections `1/μ̄ᵢ` (`eig_reflect`), when eigenvalues of
+`M`, are `μ₁` or `μ₂`. Then `b = P + Q Y` has the eigenvalues `μ₁ ≠ μ₂`
+(`CombinationAveraging.riccati_eig_cases`), both of modulus one (`1/μ̄ᵢ = μⱼ` with `j ≠ i` would
+give `Im μ₁ · Im μ₂ ≥ 0`), and bounded powers (`pow_bounded_of_roots`). -/
+@[tmio T, powerlib_foundation] theorem pair_block_bounded {Z : Type*} [Fintype Z] [DecidableEq Z]
+    {Pb : Matrix (Fin 2) (Fin 2) ℂ} {Qb : Matrix (Fin 2) Z ℂ} {Rb : Matrix Z (Fin 2) ℂ}
+    {Sb : Matrix Z Z ℂ} {Y : Matrix Z (Fin 2) ℂ} (hY : Rb + Sb * Y = Y * (Pb + Qb * Y))
+    {G : Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ}
+    (hM : (fromBlocks Pb Qb Rb Sb)ᴴ * G * fromBlocks Pb Qb Rb Sb = G) (hG : G.det ≠ 0)
+    {μ₁ μ₂ : ℂ} (h1 : ∃ v, v ≠ 0 ∧ fromBlocks Pb Qb Rb Sb *ᵥ v = μ₁ • v)
+    (h2 : ∃ v, v ≠ 0 ∧ fromBlocks Pb Qb Rb Sb *ᵥ v = μ₂ • v)
+    (hS : ∀ ν, (∃ u : Z → ℂ, u ≠ 0 ∧ (Sb - Y * Qb) *ᵥ u = ν • u) → ν ≠ μ₁ ∧ ν ≠ μ₂)
+    (hR : ∀ ν, (∃ v, v ≠ 0 ∧ fromBlocks Pb Qb Rb Sb *ᵥ v = ν • v) →
+      (ν = (star μ₁)⁻¹ ∨ ν = (star μ₂)⁻¹) → ν = μ₁ ∨ ν = μ₂)
+    (him : μ₁.im * μ₂.im < 0) :
+    ∃ C, ∀ k : ℕ, ‖(Pb + Qb * Y) ^ k‖ ≤ C := by
+  have hne : μ₁ ≠ μ₂ := by
+    rintro rfl
+    nlinarith [sq_nonneg μ₁.im]
+  have hb : ∀ μ, (∃ v, v ≠ 0 ∧ fromBlocks Pb Qb Rb Sb *ᵥ v = μ • v) → (μ = μ₁ ∨ μ = μ₂) →
+      ∃ u : Fin 2 → ℂ, u ≠ 0 ∧ (Pb + Qb * Y) *ᵥ u = μ • u := by
+    rintro μ ⟨v, hv, hMv⟩ hμ
+    rcases CombinationAveraging.riccati_eig_cases hY hv hMv with h | h
+    · exact h
+    · rcases hμ with rfl | rfl
+      · exact absurd rfl (hS _ h).1
+      · exact absurd rfl (hS _ h).2
+  obtain ⟨hs, hp⟩ := trace_det_of_eig_two hne (hb μ₁ h1 (Or.inl rfl)) (hb μ₂ h2 (Or.inr rfl))
+  have hunit : ∀ μ μ', (∃ v, v ≠ 0 ∧ fromBlocks Pb Qb Rb Sb *ᵥ v = μ • v) →
+      ((μ = μ₁ ∧ μ' = μ₂) ∨ (μ = μ₂ ∧ μ' = μ₁)) → ‖μ‖ = 1 := by
+    rintro μ μ' ⟨v, hv, hMv⟩ hμ
+    obtain ⟨u, hu, hMu⟩ := eig_reflect hM hG hv hMv
+    have hμ0 : μ ≠ 0 := by
+      rintro rfl
+      rcases hμ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp at him
+    have hr : (star μ)⁻¹ = μ ∨ (star μ)⁻¹ = μ' := by
+      rcases hμ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · exact hR _ ⟨u, hu, hMu⟩ (Or.inl rfl)
+      · exact (hR _ ⟨u, hu, hMu⟩ (Or.inr rfl)).symm
+    have hinv : (star μ)⁻¹ = μ * ((Complex.normSq μ : ℝ) : ℂ)⁻¹ := by
+      rw [inv_def, Complex.star_def, Complex.conj_conj, Complex.normSq_conj, Complex.ofReal_inv]
+    have hn0 : 0 < Complex.normSq μ := Complex.normSq_pos.2 hμ0
+    rcases hr with h | h
+    · rw [hinv] at h
+      have h' : ((Complex.normSq μ : ℝ) : ℂ)⁻¹ = 1 := by
+        have := mul_left_cancel₀ hμ0 (h.trans (mul_one μ).symm)
+        exact this
+      have : Complex.normSq μ = 1 := by
+        have := congrArg Complex.re h'
+        simp at this
+        exact this
+      rw [Complex.normSq_eq_norm_sq] at this
+      nlinarith [norm_nonneg μ]
+    · exfalso
+      rw [hinv] at h
+      have him' : μ'.im = μ.im * (Complex.normSq μ)⁻¹ := by
+        rw [← h]
+        simp
+      have : μ.im * μ'.im ≥ 0 := by rw [him']; nlinarith [inv_pos.2 hn0, sq_nonneg μ.im]
+      rcases hμ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> nlinarith
+  exact pow_bounded_of_roots hne hs hp (hunit μ₁ μ₂ h1 (Or.inl ⟨rfl, rfl⟩))
+    (hunit μ₂ μ₁ h2 (Or.inr ⟨rfl, rfl⟩))
 
 end Classes
 
@@ -1527,11 +1693,10 @@ omit [Fintype n] in
     {Pm : Matrix n n ℂ} (hP : Pmᵀ = Pm) (ω ε t : ℝ) :
     (physJ (stateMatrix L 0) 0 (modMatrix Pm) (fun _ _ => 0) ω ε t)ᵀ * -Matrix.J n ℝ +
       -Matrix.J n ℝ * physJ (stateMatrix L 0) 0 (modMatrix Pm) (fun _ _ => 0) ω ε t = 0 := by
-  have hJ : ∀ (R : Type) [CommRing R], -Matrix.J n R = fromBlocks 0 1 (-1) 0 := fun R _ => by
-    simp [Matrix.J, fromBlocks_neg]
   have hmod : modReal (modMatrix Pm) ω t = fromBlocks 0 0 (-modReal Pm ω t) 0 := by
     ext (i | i) (j | j) <;>
-      simp [modReal, NetworkOscillator.modMatrix, hJ, fromBlocks_multiply, NormalForm.pumpRe]
+      simp [modReal, NetworkOscillator.modMatrix, NetworkOscillator.negJ_eq, fromBlocks_multiply,
+        NormalForm.pumpRe]
     ring
   have hS : (modReal Pm ω t)ᵀ = modReal Pm ω t := by
     ext i j
@@ -1544,7 +1709,7 @@ omit [Fintype n] in
     abel
   have hK : (L + ε • modReal Pm ω t)ᵀ = L + ε • modReal Pm ω t := by
     rw [transpose_add, transpose_smul, hL, hS]
-  rw [hM, hJ, fromBlocks_transpose, fromBlocks_multiply,
+  rw [hM, NetworkOscillator.negJ_eq, fromBlocks_transpose, fromBlocks_multiply,
     fromBlocks_multiply, fromBlocks_add, transpose_neg, hK]
   simp
 

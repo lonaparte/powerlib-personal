@@ -325,16 +325,10 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 def dampedMatrix (P D : Matrix n n ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ :=
   modMatrix P + fromBlocks 0 0 0 (-D)
 
-omit [Fintype n] in
-/-- `−J = [[0, I], [−I, 0]]`. -/
-@[tmio T, powerlib_foundation] private theorem negJ_eq' (R : Type*) [CommRing R] :
-    -J n R = fromBlocks 0 1 (-1) 0 := by
-  simp [J, fromBlocks_neg]
-
 /-- The modulated damping `−diag(0, D)` is `J [[0, D], [0, 0]]` (a non-symmetric `P̂`). -/
 @[tmio T, powerlib_foundation] private theorem damping_eq (D : Matrix n n ℂ) :
     (fromBlocks 0 0 0 (-D) : Matrix (n ⊕ n) (n ⊕ n) ℂ) = -J n ℂ * fromBlocks 0 D 0 0 := by
-  rw [negJ_eq', fromBlocks_multiply]
+  rw [NetworkOscillator.negJ_eq, fromBlocks_multiply]
   simp
 
 /-- The damping part of a coefficient of the network modes: `lᴴ (−diag(0, D)) [x; y] =

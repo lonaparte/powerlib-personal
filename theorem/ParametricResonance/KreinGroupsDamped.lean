@@ -768,10 +768,9 @@ theorem damping_modeVec {Ω : ℝ} (hΩ : Ω ≠ 0) {v : n → ℂ} (hv : star v
       ((fromBlocks 0 0 0 (-Dh) : Matrix (n ⊕ n) (n ⊕ n) ℝ).map (algebraMap ℝ ℂ) *ᵥ
         modeVec Ω w) = -(star v ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ w)) / 2 := by
   have hJJ : (-Matrix.J n ℂ) * (-Matrix.J n ℂ) = -1 := by rw [neg_mul_neg, Matrix.J_squared]
-  have hJ : -Matrix.J n ℂ = fromBlocks 0 1 (-1) 0 := by simp [Matrix.J, fromBlocks_neg]
   have hA : (fromBlocks 0 0 0 (-Dh) : Matrix (n ⊕ n) (n ⊕ n) ℝ).map (algebraMap ℝ ℂ) =
       -Matrix.J n ℂ * fromBlocks 0 (Dh.map (algebraMap ℝ ℂ)) 0 0 := by
-    rw [hJ, fromBlocks_multiply, fromBlocks_map]
+    rw [NetworkOscillator.negJ_eq, fromBlocks_multiply, fromBlocks_map]
     simp [Matrix.map_neg]
   have h := Krein.pumpBar_kreinLeft hJJ (fromBlocks 0 (Dh.map (algebraMap ℝ ℂ)) 0 0)
     (modeVec Ω v) (modeVec Ω w)

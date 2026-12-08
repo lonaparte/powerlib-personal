@@ -151,7 +151,7 @@ variable {Z : Type*} [Fintype Z] [DecidableEq Z] (e : Data (Unit ⊕ Z) α β)
     rw [hζ]; ring
   simp only [hζe]
   refine ⟨?_, fun μ v hv hμv hμc => ?_⟩
-  · obtain ⟨P', hP', hlift⟩ := e.cluster_reduce hω hc hd₀ hd₀z hε0.le hε1 hK hb hBn hC hεR hm
+  · obtain ⟨P', hP', hlift, -⟩ := e.cluster_reduce hω hc hd₀ hd₀z hε0.le hε1 hK hb hBn hC hεR hm
     have hu : P' *ᵥ (fun _ => 1) = P' () () • (fun _ : Unit => (1 : ℂ)) := by
       ext i; simp [mulVec, dotProduct]
     obtain ⟨v, hv, hXv⟩ := hlift (P' () ()) (fun _ => 1)

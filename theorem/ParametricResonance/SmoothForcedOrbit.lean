@@ -45,8 +45,12 @@ Results.
 * `jacX`, `matX`, `matX_mulVec`, `smDx`, `smMwV`, `norm_prod_zero`, `continuous_toMatrix`,
   `smBV`, `smNV`, `smJV`, `smDuV`, `smNV_rhs` — the forced system of a smooth field with the drive
   `d`; `smooth_estimates_vec` — every estimate of `forced_orbit` and `orbit_variational`
-  (`ContinuousOn` on `ℝ × {‖y‖ ≤ ρ}`, Lipschitz and Taylor bounds); `smooth_link_vec` — the
-  harmonic data.
+  (`ContinuousOn` on `ℝ × {‖y‖ ≤ ρ}`, Lipschitz and Taylor bounds); `smooth_estimates_family` —
+  the same for a family of fields `F_p` (`p ∈ S`) from one radius and one Lipschitz constant of
+  `DF_p` and `D(∂ₓF_p)` on the balls around `q₀(p)` and bounds `M_A ≥ ‖A₀'‖`,
+  `D_B ≥ ‖D(∂ₓF_p)(q₀(p))‖`: the constants `K, ρ, ε₀, K_J, K_D` are the same for every `p`
+  (`smooth_estimates_vec` is the case of a constant family); `smooth_link_vec` — the harmonic
+  data (pointwise identities, so they hold at each `p` of a family).
 * `smooth_orbit_floquet_stable_vec`, `smooth_orbit_floquet_unstable_vec` — end-to-end for a `C³`
   field from the critical eigen-data and modal coordinates.
 * `smM1`, `smJ`, `smA1`, `cos_drive` — a scalar input driven by `V̂ cos ωt`;
@@ -198,29 +202,36 @@ def smDuV (F : (X → ℝ) × W → X → ℝ) (q0 : (X → ℝ) × W) (d : ℝ 
       F (q0.1 + y, q0.2 + ε • d t) + ε • (A0' *ᵥ y) := by
   simp only [smNV]; abel
 
-/-- The estimates of `forced_orbit` and `orbit_variational` for a `C³` vector field with an
-equilibrium at `q₀` and a continuous drive `w₀ + ε d(t)` with `‖d(t)‖ ≤ a`. -/
-@[tmio T, powerlib_foundation] theorem smooth_estimates_vec {F : (X → ℝ) × W → X → ℝ}
-    {q0 : (X → ℝ) × W} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {d : ℝ → W}
-    (hd : Continuous d) {a : ℝ} (hda : ∀ t, ‖d t‖ ≤ a) (A0' : Matrix X X ℝ) :
-    ∃ K ρ ε0 KJ KD : ℝ, 0 ≤ K ∧ 0 < ρ ∧ 0 < ε0 ∧ 0 ≤ KJ ∧ 0 ≤ KD ∧
-      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => smNV F q0 d A0' ε p.1 p.2)
-        (Set.univ ×ˢ closedBall 0 ρ)) ∧
-      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t, ‖smNV F q0 d A0' ε t 0‖ ≤ K * ε ^ 2) ∧
-      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y1 y2, ‖y1‖ ≤ ρ → ‖y2‖ ≤ ρ →
-        ‖smNV F q0 d A0' ε t y1 - smNV F q0 d A0' ε t y2‖ ≤
-          K * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖) ∧
-      (∀ v, ‖smDx F q0 v‖ ≤ KD * ‖v‖) ∧
-      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => smJV F q0 d A0' ε p.1 p.2)
-        (Set.univ ×ˢ closedBall 0 ρ)) ∧
-      ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y, ‖y‖ ≤ ρ →
-        ‖smJV F q0 d A0' ε t y - matX F q0 - smDx F q0 y - ε • smDuV F q0 d A0' t‖ ≤
-          KJ * (‖y‖ ^ 2 + ε ^ 2) := by
-  have hF2 : ContDiffAt ℝ 2 F q0 := hF.of_le (by norm_num)
-  have hJ2 : ContDiffAt ℝ 2 (jacX F) q0 :=
-    (hF.fderiv_right (m := 2) (by norm_num)).clm_comp contDiffAt_const
-  obtain ⟨r1, L1, hr1, hL1, hd1, hl1⟩ := exists_lipschitz_ball hF2
-  obtain ⟨r2, L2, hr2, hL2, hd2, hl2⟩ := exists_lipschitz_ball hJ2
+set_option maxHeartbeats 400000 in
+/-- The estimates of `smooth_estimates_vec` from Lipschitz derivatives on two balls, with
+constants `K = L₁(1 + a) + max M_A 0 + L₁a²`, `ρ = min r₁ r₂ / 3`, `ε₀ = min r₁ r₂ / (3(a + 1))`,
+`K_J = L₂(1 + a²)`, `K_D = max D_B 0` built from the data. -/
+@[tmio T, powerlib_foundation] private theorem smooth_estimates_core
+    {F : (X → ℝ) × W → X → ℝ} {q0 : (X → ℝ) × W} {A0' : Matrix X X ℝ}
+    {r1 L1 r2 L2 : ℝ} (hr1 : 0 < r1) (hL1 : 0 ≤ L1)
+    (hd1 : ∀ q ∈ closedBall q0 r1, HasFDerivAt F (fderiv ℝ F q) q)
+    (hl1 : ∀ q ∈ closedBall q0 r1, ∀ q' ∈ closedBall q0 r1,
+      ‖fderiv ℝ F q - fderiv ℝ F q'‖ ≤ L1 * ‖q - q'‖) (hr2 : 0 < r2) (hL2 : 0 ≤ L2)
+    (hd2 : ∀ q ∈ closedBall q0 r2, HasFDerivAt (jacX F) (fderiv ℝ (jacX F) q) q)
+    (hl2 : ∀ q ∈ closedBall q0 r2, ∀ q' ∈ closedBall q0 r2,
+      ‖fderiv ℝ (jacX F) q - fderiv ℝ (jacX F) q'‖ ≤ L2 * ‖q - q'‖)
+    (hF0 : F q0 = 0) {d : ℝ → W} (hd : Continuous d) {a : ℝ} (hda : ∀ t, ‖d t‖ ≤ a)
+    (ha0 : 0 ≤ a) {MA DB : ℝ} (hMA : ‖A0'‖ ≤ MA) (hDB : ‖fderiv ℝ (jacX F) q0‖ ≤ DB) :
+    (∀ ε, 0 ≤ ε → ε ≤ min r1 r2 / (3 * (a + 1)) → ContinuousOn
+      (fun p : ℝ × (X → ℝ) => smNV F q0 d A0' ε p.1 p.2)
+        (Set.univ ×ˢ closedBall 0 (min r1 r2 / 3))) ∧
+    (∀ ε, 0 ≤ ε → ε ≤ min r1 r2 / (3 * (a + 1)) → ∀ t,
+      ‖smNV F q0 d A0' ε t 0‖ ≤ (L1 * (1 + a) + max MA 0 + L1 * a ^ 2) * ε ^ 2) ∧
+    (∀ ε, 0 ≤ ε → ε ≤ min r1 r2 / (3 * (a + 1)) → ∀ t y1 y2, ‖y1‖ ≤ min r1 r2 / 3 →
+      ‖y2‖ ≤ min r1 r2 / 3 → ‖smNV F q0 d A0' ε t y1 - smNV F q0 d A0' ε t y2‖ ≤
+        (L1 * (1 + a) + max MA 0 + L1 * a ^ 2) * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖) ∧
+    (∀ v, ‖smDx F q0 v‖ ≤ max DB 0 * ‖v‖) ∧
+    (∀ ε, 0 ≤ ε → ε ≤ min r1 r2 / (3 * (a + 1)) → ContinuousOn
+      (fun p : ℝ × (X → ℝ) => smJV F q0 d A0' ε p.1 p.2)
+        (Set.univ ×ˢ closedBall 0 (min r1 r2 / 3))) ∧
+    ∀ ε, 0 ≤ ε → ε ≤ min r1 r2 / (3 * (a + 1)) → ∀ t y, ‖y‖ ≤ min r1 r2 / 3 →
+      ‖smJV F q0 d A0' ε t y - matX F q0 - smDx F q0 y - ε • smDuV F q0 d A0' t‖ ≤
+        L2 * (1 + a ^ 2) * (‖y‖ ^ 2 + ε ^ 2) := by
   -- first-order Taylor bounds on the balls (mean value inequality)
   have hT1 : ∀ m ≤ r1, ∀ q1 ∈ closedBall q0 m, ∀ q2 ∈ closedBall q0 m,
       ‖F q1 - F q2 - fderiv ℝ F q0 (q1 - q2)‖ ≤ L1 * m * ‖q1 - q2‖ := fun m hm q1 h1 q2 h2 =>
@@ -237,7 +248,6 @@ equilibrium at `q₀` and a continuous drive `w₀ + ε d(t)` with `‖d(t)‖ �
       (mem_closedBall_self ((norm_nonneg _).trans (mem_closedBall_iff_norm.1 h1))) h1
   set r := min r1 r2 with hr
   have hr0 : 0 < r := lt_min hr1 hr2
-  have ha0 : 0 ≤ a := (norm_nonneg _).trans (hda 0)
   set D2 := fderiv ℝ (jacX F) q0 with hD2
   set qp : ℝ → ℝ → (X → ℝ) → (X → ℝ) × W :=
     fun ε t y => (q0.1 + y, q0.2 + ε • d t) with hqp
@@ -274,9 +284,7 @@ equilibrium at `q₀` and a continuous drive `w₀ + ε d(t)` with `‖d(t)‖ �
       · rw [max_eq_right h1] at h; nlinarith [norm_nonneg y]
       · rw [max_eq_left h1] at h; nlinarith [mul_nonneg hε ha0]
     nlinarith [sq_nonneg ε, sq_nonneg a, sq_nonneg ‖y‖, mul_nonneg (sq_nonneg a) (sq_nonneg ‖y‖)]
-  refine ⟨L1 * (1 + a) + ‖A0'‖ + L1 * a ^ 2, r / 3, r / (3 * (a + 1)),
-    L2 * (1 + a ^ 2), ‖D2‖, by positivity, by positivity, by positivity, by positivity,
-    by positivity, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro ε hε hεe
     have hFon : ContinuousOn F (closedBall q0 r1) := fun q hq =>
       (hd1 q hq).continuousAt.continuousWithinAt
@@ -303,8 +311,8 @@ equilibrium at `q₀` and a continuous drive `w₀ + ε d(t)` with `‖d(t)‖ �
       (by rw [mem_closedBall_iff_norm]) _ (mem_closedBall_self (norm_nonneg _))).trans ?_
     have h0 := norm_nonneg (qp ε t 0 - q0)
     calc L1 * ‖qp ε t 0 - q0‖ * ‖qp ε t 0 - q0‖ ≤ L1 * (ε * a) * (ε * a) := by gcongr
-      _ ≤ (L1 * (1 + a) + ‖A0'‖ + L1 * a ^ 2) * ε ^ 2 := by
-          nlinarith [mul_nonneg hL1 ha0, norm_nonneg A0', sq_nonneg ε,
+      _ ≤ (L1 * (1 + a) + max MA 0 + L1 * a ^ 2) * ε ^ 2 := by
+          nlinarith [mul_nonneg hL1 ha0, le_max_right MA 0, sq_nonneg ε,
             mul_nonneg hL1 (sq_nonneg ε)]
   · intro ε hε hεe t y1 y2 hy1 hy2
     have hq12 : qp ε t y1 - qp ε t y2 = (y1 - y2, 0) := by ext <;> simp [hqp]
@@ -336,11 +344,13 @@ equilibrium at `q₀` and a continuous drive `w₀ + ε d(t)` with `‖d(t)‖ �
     have hn2 := norm_nonneg y2
     calc _ ≤ L1 * m * ‖y1 - y2‖ + ε * ‖A0'‖ * ‖y1 - y2‖ :=
           (norm_add_le _ _).trans (add_le_add hb hA)
-      _ ≤ (L1 * (1 + a) + ‖A0'‖ + L1 * a ^ 2) * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖ := by
+      _ ≤ (L1 * (1 + a) + max MA 0 + L1 * a ^ 2) * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖ := by
           rw [hmd]
-          have hA0 := norm_nonneg A0'
+          have hA0 := le_max_right MA 0
+          have hεA : ε * ‖A0'‖ ≤ ε * max MA 0 :=
+            mul_le_mul_of_nonneg_left (hMA.trans (le_max_left _ _)) hε
           have hk : L1 * (‖y1‖ + ‖y2‖ + ε * a) + ε * ‖A0'‖ ≤
-              (L1 * (1 + a) + ‖A0'‖ + L1 * a ^ 2) * (‖y1‖ + ‖y2‖ + ε) := by
+              (L1 * (1 + a) + max MA 0 + L1 * a ^ 2) * (‖y1‖ + ‖y2‖ + ε) := by
             nlinarith [mul_nonneg hL1 ha0, mul_nonneg (mul_nonneg hL1 ha0) (add_nonneg hn1 hn2),
               mul_nonneg hA0 (add_nonneg hn1 hn2), mul_nonneg (mul_nonneg hL1 (sq_nonneg a))
                 (add_nonneg (add_nonneg hn1 hn2) hε), mul_nonneg hL1 hε]
@@ -349,7 +359,9 @@ equilibrium at `q₀` and a continuous drive `w₀ + ε d(t)` with `‖d(t)‖ �
     show ‖LinearMap.toMatrix' ((D2 (v, 0) : (X → ℝ) →L[ℝ] (X → ℝ)) :
       (X → ℝ) →ₗ[ℝ] (X → ℝ))‖ ≤ _
     rw [Matrix.linfty_opNorm_toMatrix]
-    exact (D2.le_opNorm _).trans_eq (by rw [norm_prod_zero])
+    refine (D2.le_opNorm _).trans ?_
+    rw [norm_prod_zero]
+    exact mul_le_mul_of_nonneg_right (hDB.trans (le_max_left _ _)) (norm_nonneg _)
   · intro ε hε hεe
     have hJon : ContinuousOn (jacX F) (closedBall q0 r2) := fun q hq =>
       (hd2 q hq).continuousAt.continuousWithinAt
@@ -375,6 +387,75 @@ equilibrium at `q₀` and a continuous drive `w₀ + ε d(t)` with `‖d(t)‖ �
     calc L2 * (‖qp ε t y - q0‖ * ‖qp ε t y - q0‖) ≤ L2 * ((1 + a ^ 2) * (‖y‖ ^ 2 + ε ^ 2)) :=
           mul_le_mul_of_nonneg_left (hsq ε t y hε) hL2
       _ = _ := by ring
+
+
+/-- **The estimates of `forced_orbit` and `orbit_variational`, uniformly over a family of
+fields.** For fields `F_p` (`p ∈ S`) with equilibria `q₀(p)` whose derivatives `∂F_p` and
+`∂(∂ₓF_p)` are `L₁`- and `L₂`-Lipschitz on balls of the same radii `r₁`, `r₂` about `q₀(p)`,
+a drive with `‖d(t)‖ ≤ a`, `‖A₀'(p)‖ ≤ M_A` and `‖D(∂ₓF_p)(q₀(p))‖ ≤ D_B`, the constants
+`K, ρ, ε₀, K_J, K_D` of `smooth_estimates_vec` depend only on `r₁, L₁, r₂, L₂, a, M_A, D_B`. -/
+@[tmio T, powerlib_foundation] theorem smooth_estimates_family {P : Type*} {S : Set P}
+    {F : P → (X → ℝ) × W → X → ℝ} {q0 : P → (X → ℝ) × W} {A0' : P → Matrix X X ℝ}
+    {r1 L1 r2 L2 : ℝ} (hr1 : 0 < r1) (hL1 : 0 ≤ L1)
+    (hd1 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r1, HasFDerivAt (F p) (fderiv ℝ (F p) q) q)
+    (hl1 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r1, ∀ q' ∈ closedBall (q0 p) r1,
+      ‖fderiv ℝ (F p) q - fderiv ℝ (F p) q'‖ ≤ L1 * ‖q - q'‖) (hr2 : 0 < r2) (hL2 : 0 ≤ L2)
+    (hd2 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r2,
+      HasFDerivAt (jacX (F p)) (fderiv ℝ (jacX (F p)) q) q)
+    (hl2 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r2, ∀ q' ∈ closedBall (q0 p) r2,
+      ‖fderiv ℝ (jacX (F p)) q - fderiv ℝ (jacX (F p)) q'‖ ≤ L2 * ‖q - q'‖)
+    (hF0 : ∀ p ∈ S, F p (q0 p) = 0) {d : ℝ → W} (hd : Continuous d) {a : ℝ}
+    (hda : ∀ t, ‖d t‖ ≤ a) {MA DB : ℝ} (hMA : ∀ p ∈ S, ‖A0' p‖ ≤ MA)
+    (hDB : ∀ p ∈ S, ‖fderiv ℝ (jacX (F p)) (q0 p)‖ ≤ DB) :
+    ∃ K ρ ε0 KJ KD : ℝ, 0 ≤ K ∧ 0 < ρ ∧ 0 < ε0 ∧ 0 ≤ KJ ∧ 0 ≤ KD ∧ ∀ p ∈ S,
+      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn
+        (fun u : ℝ × (X → ℝ) => smNV (F p) (q0 p) d (A0' p) ε u.1 u.2)
+        (Set.univ ×ˢ closedBall 0 ρ)) ∧
+      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t, ‖smNV (F p) (q0 p) d (A0' p) ε t 0‖ ≤ K * ε ^ 2) ∧
+      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y1 y2, ‖y1‖ ≤ ρ → ‖y2‖ ≤ ρ →
+        ‖smNV (F p) (q0 p) d (A0' p) ε t y1 - smNV (F p) (q0 p) d (A0' p) ε t y2‖ ≤
+          K * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖) ∧
+      (∀ v, ‖smDx (F p) (q0 p) v‖ ≤ KD * ‖v‖) ∧
+      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn
+        (fun u : ℝ × (X → ℝ) => smJV (F p) (q0 p) d (A0' p) ε u.1 u.2)
+        (Set.univ ×ˢ closedBall 0 ρ)) ∧
+      ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y, ‖y‖ ≤ ρ →
+        ‖smJV (F p) (q0 p) d (A0' p) ε t y - matX (F p) (q0 p) - smDx (F p) (q0 p) y -
+          ε • smDuV (F p) (q0 p) d (A0' p) t‖ ≤ KJ * (‖y‖ ^ 2 + ε ^ 2) := by
+  have ha0 : 0 ≤ a := (norm_nonneg _).trans (hda 0)
+  have hr0 : 0 < min r1 r2 := lt_min hr1 hr2
+  exact ⟨_, _, _, _, _, by positivity, by positivity, by positivity, by positivity,
+    le_max_right _ _, fun p hp => smooth_estimates_core hr1 hL1 (hd1 p hp) (hl1 p hp) hr2 hL2
+      (hd2 p hp) (hl2 p hp) (hF0 p hp) hd hda ha0 (hMA p hp) (hDB p hp)⟩
+
+/-- The estimates of `forced_orbit` and `orbit_variational` for a `C³` vector field with an
+equilibrium at `q₀` and a continuous drive `w₀ + ε d(t)` with `‖d(t)‖ ≤ a`. -/
+@[tmio T, powerlib_foundation] theorem smooth_estimates_vec {F : (X → ℝ) × W → X → ℝ}
+    {q0 : (X → ℝ) × W} (hF : ContDiffAt ℝ 3 F q0) (hF0 : F q0 = 0) {d : ℝ → W}
+    (hd : Continuous d) {a : ℝ} (hda : ∀ t, ‖d t‖ ≤ a) (A0' : Matrix X X ℝ) :
+    ∃ K ρ ε0 KJ KD : ℝ, 0 ≤ K ∧ 0 < ρ ∧ 0 < ε0 ∧ 0 ≤ KJ ∧ 0 ≤ KD ∧
+      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => smNV F q0 d A0' ε p.1 p.2)
+        (Set.univ ×ˢ closedBall 0 ρ)) ∧
+      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t, ‖smNV F q0 d A0' ε t 0‖ ≤ K * ε ^ 2) ∧
+      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y1 y2, ‖y1‖ ≤ ρ → ‖y2‖ ≤ ρ →
+        ‖smNV F q0 d A0' ε t y1 - smNV F q0 d A0' ε t y2‖ ≤
+          K * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖) ∧
+      (∀ v, ‖smDx F q0 v‖ ≤ KD * ‖v‖) ∧
+      (∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun p : ℝ × (X → ℝ) => smJV F q0 d A0' ε p.1 p.2)
+        (Set.univ ×ˢ closedBall 0 ρ)) ∧
+      ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y, ‖y‖ ≤ ρ →
+        ‖smJV F q0 d A0' ε t y - matX F q0 - smDx F q0 y - ε • smDuV F q0 d A0' t‖ ≤
+          KJ * (‖y‖ ^ 2 + ε ^ 2) := by
+  have hF2 : ContDiffAt ℝ 2 F q0 := hF.of_le (by norm_num)
+  have hJ2 : ContDiffAt ℝ 2 (jacX F) q0 :=
+    (hF.fderiv_right (m := 2) (by norm_num)).clm_comp contDiffAt_const
+  obtain ⟨r1, L1, hr1, hL1, hd1, hl1⟩ := exists_lipschitz_ball hF2
+  obtain ⟨r2, L2, hr2, hL2, hd2, hl2⟩ := exists_lipschitz_ball hJ2
+  obtain ⟨K, ρ, ε0, KJ, KD, hK, hρ, hε0, hKJ, hKD, h⟩ := smooth_estimates_family
+    (S := (univ : Set Unit)) (F := fun _ => F) (q0 := fun _ => q0) (A0' := fun _ => A0') hr1 hL1
+    (fun _ _ => hd1) (fun _ _ => hl1) hr2 hL2 (fun _ _ => hd2) (fun _ _ => hl2) (fun _ _ => hF0)
+    hd hda (fun _ _ => le_rfl) (fun _ _ => le_rfl)
+  exact ⟨K, ρ, ε0, KJ, KD, hK, hρ, hε0, hKJ, hKD, h () trivial⟩
 
 /-- The common data of a drive that acts harmonically to first order,
 `∂_wF(q₀) d(t) = Re{β e^{jωt}}` and `D_w(∂ₓF)(q₀) d(t) = Re{G e^{jωt}}`: the forcing is

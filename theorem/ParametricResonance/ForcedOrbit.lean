@@ -28,13 +28,17 @@ trajectory, `g_m = l_mᴴ A₁ r_m*`, first-order averaging), [8, 9] of that rep
 Results.
 * `green`, `green_eq`, `green_hasDerivAt`, `green_periodic` — the periodic Green operator
   `G h(t) = M ∫_{t−T}^{t} e^{(t−s)A} h(s) ds` solves `ẏ = A y + h` and is `T`-periodic;
-  `green_add`, `green_smul`, `green_sub`, `green_bound` (`‖G h‖ ≤ C_L sup‖h‖`).
+  `green_add`, `green_smul`, `green_sub`, `green_bound_le` (`‖G h‖ ≤ ‖M‖ C_E T sup‖h‖` from
+  `‖e^{sA}‖ ≤ C_E` on `[0, T]`), `green_bound` (`‖G h‖ ≤ C_L sup‖h‖`).
 * `periodic_homogeneous_zero`, `periodic_eq_green` — every periodic solution of `ẏ = A y + h` is
   `G h`.
 * `norm_N_le`, `orbit_contraction` — existence and local uniqueness for fixed `ε` under explicit
   smallness conditions; `orbit_expansion` — `‖y − ε y_p‖ ≤ C_L(Kε² + K(r + ε)r)`.
 * `forced_orbit` — for all `ε ∈ (0, ε₁]`: existence in the ball of radius `cε`, uniqueness there,
-  and `‖y − ε y_p‖ ≤ C ε²`.
+  and `‖y − ε y_p‖ ≤ C ε²`; `forced_orbit_family` — the same for a family of systems `A_p`, `M_p`,
+  `N_p` (`p ∈ S`) with one Green bound `C_L`, one bound on `b` and one set of constants
+  `K, ρ, ε₀`: the constants `c, C, ε₁` are the same for every `p`; `forced_orbit` is its case of
+  a constant family.
 * Helpers: `entryCLM`, `mulVecCLM`, `hasDerivAt_mulVec`, `minv_comm`,
   `continuous_expS_neg_mulVec`, `integrable_kernel`. The exponential law is
   `Averaging.exp_add_smul`, the bound of a periodic forcing `Periodic.exists_bound_of_periodic`,
@@ -202,30 +206,37 @@ def green (A Minv : Matrix X X ℝ) (T : ℝ) (h : ℝ → X → ℝ) (t : ℝ) 
     ← Matrix.mulVec_smul, ← intervalIntegral.integral_smul]
   congr 2; funext s; rw [Matrix.mulVec_smul]
 
+/-- `‖G h‖ ≤ M C_E T sup‖h‖` for `‖M⁻¹‖ ≤ M` and `‖e^{sA}‖ ≤ C_E` on `[0, T]`: the constant
+depends on `A` and `M⁻¹` only through these two bounds. -/
+@[tmio T, powerlib_foundation] theorem green_bound_le {A Minv : Matrix X X ℝ} {T CE M : ℝ}
+    (hT : 0 ≤ T) (hE : ∀ s ∈ Icc 0 T, ‖expS A s‖ ≤ CE) (hM : ‖Minv‖ ≤ M) (h : ℝ → X → ℝ)
+    (H : ℝ) (hc : Continuous h) (hH : ∀ s, ‖h s‖ ≤ H) (t : ℝ) :
+    ‖green A Minv T h t‖ ≤ M * CE * T * H := by
+  have hH0 : 0 ≤ H := (norm_nonneg _).trans (hH 0)
+  have hCE : 0 ≤ CE := (norm_nonneg _).trans (hE 0 ⟨le_rfl, hT⟩)
+  rw [green_eq A Minv T hc]
+  have hint : ‖∫ s in (t - T)..t, expS A (t - s) *ᵥ h s‖ ≤ CE * H * T := by
+    have hb : ∀ s ∈ Ι (t - T) t, ‖expS A (t - s) *ᵥ h s‖ ≤ CE * H := by
+      intro s hs
+      rw [Set.uIoc_of_le (by linarith)] at hs
+      refine (Matrix.linfty_opNorm_mulVec _ _).trans ?_
+      have hm : t - s ∈ Icc 0 T := ⟨by linarith [hs.2], by linarith [hs.1]⟩
+      exact mul_le_mul (hE _ hm) (hH s) (norm_nonneg _) hCE
+    have := intervalIntegral.norm_integral_le_of_norm_le_const hb
+    rwa [show t - (t - T) = T by ring, abs_of_nonneg hT] at this
+  calc ‖Minv *ᵥ ∫ s in (t - T)..t, expS A (t - s) *ᵥ h s‖
+      ≤ ‖Minv‖ * ‖∫ s in (t - T)..t, expS A (t - s) *ᵥ h s‖ := Matrix.linfty_opNorm_mulVec _ _
+    _ ≤ M * (CE * H * T) := mul_le_mul hM hint (norm_nonneg _) ((norm_nonneg _).trans hM)
+    _ = M * CE * T * H := by ring
+
 /-- `‖G h‖ ≤ C_L sup ‖h‖`. -/
 @[tmio T, powerlib_foundation] theorem green_bound (A Minv : Matrix X X ℝ) {T : ℝ} (hT : 0 ≤ T) :
     ∃ CL, 0 ≤ CL ∧ ∀ (h : ℝ → X → ℝ) (H : ℝ), Continuous h → (∀ s, ‖h s‖ ≤ H) →
       ∀ t, ‖green A Minv T h t‖ ≤ CL * H := by
   obtain ⟨CE, hCE⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
     (continuous_expS A).continuousOn
-  set CE' := max CE 0
-  refine ⟨‖Minv‖ * CE' * T, by positivity, fun h H hc hH t => ?_⟩
-  have hH0 : 0 ≤ H := (norm_nonneg _).trans (hH 0)
-  rw [green_eq A Minv T hc]
-  have hint : ‖∫ s in (t - T)..t, expS A (t - s) *ᵥ h s‖ ≤ CE' * H * T := by
-    have hb : ∀ s ∈ Ι (t - T) t, ‖expS A (t - s) *ᵥ h s‖ ≤ CE' * H := by
-      intro s hs
-      rw [Set.uIoc_of_le (by linarith)] at hs
-      refine (Matrix.linfty_opNorm_mulVec _ _).trans ?_
-      have hm : t - s ∈ Icc 0 T := ⟨by linarith [hs.2], by linarith [hs.1]⟩
-      exact mul_le_mul ((hCE _ hm).trans (le_max_left _ _)) (hH s) (norm_nonneg _)
-        (le_max_right _ _)
-    have := intervalIntegral.norm_integral_le_of_norm_le_const hb
-    rwa [show t - (t - T) = T by ring, abs_of_nonneg hT] at this
-  calc ‖Minv *ᵥ ∫ s in (t - T)..t, expS A (t - s) *ᵥ h s‖
-      ≤ ‖Minv‖ * ‖∫ s in (t - T)..t, expS A (t - s) *ᵥ h s‖ := Matrix.linfty_opNorm_mulVec _ _
-    _ ≤ ‖Minv‖ * (CE' * H * T) := mul_le_mul_of_nonneg_left hint (norm_nonneg _)
-    _ = ‖Minv‖ * CE' * T * H := by ring
+  exact ⟨‖Minv‖ * max CE 0 * T, by positivity, fun h H hc hH t => green_bound_le hT
+    (fun s hs => (hCE s hs).trans (le_max_left _ _)) le_rfl h H hc hH t⟩
 
 /-- A `T`-periodic solution of `ẇ = A w` vanishes when `I − e^{TA}` is invertible. -/
 @[tmio T, powerlib_foundation] theorem periodic_homogeneous_zero {A Minv : Matrix X X ℝ} {T : ℝ}
@@ -434,6 +445,96 @@ where `y_p` is the periodic solution of `ẏ_p = A y_p + b`. -/
   refine (norm_N_le hρ hN0 hNL s ((hyb s).trans hrρ)).trans ?_
   have := hyb s; have := norm_nonneg (y s); gcongr
 
+/-- **The forced periodic orbit, uniformly over a family.** For systems
+`ẏ = A_p y + ε b_p(t) + N_{p,ε}(t, y)` indexed by `p ∈ S` whose Green operators share one bound
+`C_L`, whose forcings share one bound `B_b` and whose nonlinearities share `K`, `ρ`, `ε₀`, the
+constants `c`, `C`, `ε₁` of `forced_orbit` are the same for every `p ∈ S`. -/
+@[tmio T, powerlib_foundation] theorem forced_orbit_family {P : Type*} {S : Set P}
+    {A Minv : P → Matrix X X ℝ} {T : ℝ} (hL : ∀ p ∈ S, Minv p * (1 - expS (A p) T) = 1)
+    (hR : ∀ p ∈ S, (1 - expS (A p) T) * Minv p = 1) {b : P → ℝ → X → ℝ}
+    (hb : ∀ p ∈ S, Continuous (b p)) (hbp : ∀ p ∈ S, ∀ t, b p (t + T) = b p t)
+    {N : P → ℝ → ℝ → (X → ℝ) → X → ℝ} {CL Bb K ρ ε0 : ℝ} (hCL0 : 0 ≤ CL)
+    (hCL : ∀ p ∈ S, ∀ (h : ℝ → X → ℝ) (H : ℝ), Continuous h → (∀ s, ‖h s‖ ≤ H) →
+      ∀ t, ‖green (A p) (Minv p) T h t‖ ≤ CL * H)
+    (hBb : ∀ p ∈ S, ∀ t, ‖b p t‖ ≤ Bb) (hK : 0 ≤ K) (hρ : 0 < ρ) (hε0 : 0 < ε0)
+    (hNc : ∀ p ∈ S, ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun q : ℝ × (X → ℝ) => N p ε q.1 q.2)
+      (Set.univ ×ˢ Metric.closedBall 0 ρ))
+    (hNp : ∀ p ∈ S, ∀ ε t y, N p ε (t + T) y = N p ε t y)
+    (hN0 : ∀ p ∈ S, ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t, ‖N p ε t 0‖ ≤ K * ε ^ 2)
+    (hNL : ∀ p ∈ S, ∀ ε, 0 ≤ ε → ε ≤ ε0 → ∀ t y1 y2, ‖y1‖ ≤ ρ → ‖y2‖ ≤ ρ →
+      ‖N p ε t y1 - N p ε t y2‖ ≤ K * (‖y1‖ + ‖y2‖ + ε) * ‖y1 - y2‖) :
+    ∃ c C ε1, 0 ≤ c ∧ 0 ≤ C ∧ 0 < ε1 ∧ ε1 ≤ ε0 ∧ c * ε1 ≤ ρ ∧ ∀ p ∈ S, ∀ ε, 0 < ε → ε ≤ ε1 →
+      (∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (A p *ᵥ y t + (ε • b p t + N p ε t (y t))) t) ∧
+      (∀ y1 y2 : ℝ → X → ℝ, (∀ t, y1 (t + T) = y1 t) → (∀ t, ‖y1 t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y1 (A p *ᵥ y1 t + (ε • b p t + N p ε t (y1 t))) t) →
+        (∀ t, y2 (t + T) = y2 t) → (∀ t, ‖y2 t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y2 (A p *ᵥ y2 t + (ε • b p t + N p ε t (y2 t))) t) → y1 = y2) ∧
+      ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (A p *ᵥ y t + (ε • b p t + N p ε t (y t))) t) →
+        ∀ yp : ℝ → X → ℝ, (∀ t, yp (t + T) = yp t) →
+        (∀ t, HasDerivAt yp (A p *ᵥ yp t + b p t) t) →
+        ∀ t, ‖y t - ε • yp t‖ ≤ C * ε ^ 2 := by
+  set Bb' := max Bb 0
+  have hBb' : ∀ p ∈ S, ∀ t, ‖b p t‖ ≤ Bb' := fun p hp t =>
+    (hBb p hp t).trans (le_max_left _ _)
+  set c := 2 * CL * (Bb' + 1) with hc
+  have hc0 : 0 ≤ c := by positivity
+  set κ := K * (1 + (c + 1) * c) with hκ
+  have hκ0 : 0 ≤ κ := by positivity
+  set a := (2 * c + 1) * CL * K with ha
+  have ha0 : 0 ≤ a := by positivity
+  set ε1 := min ε0 (min (ρ / (c + 1)) (min (1 / (a + 1)) (1 / (κ + 1)))) with hε1
+  have hρc : 0 < ρ / (c + 1) := by positivity
+  have hε1p : 0 < ε1 := lt_min hε0 (lt_min hρc (lt_min (by positivity) (by positivity)))
+  have hε1a : ε1 ≤ ε0 := min_le_left _ _
+  have hε1b : ε1 ≤ ρ / (c + 1) := (min_le_right _ _).trans (min_le_left _ _)
+  have hε1c : ε1 ≤ 1 / (a + 1) := (min_le_right _ _).trans
+      ((min_le_right _ _).trans (min_le_left _ _))
+  have hε1d : ε1 ≤ 1 / (κ + 1) := (min_le_right _ _).trans
+      ((min_le_right _ _).trans (min_le_right _ _))
+  have hcρ : ∀ ε, 0 ≤ ε → ε ≤ ε1 → c * ε ≤ ρ := by
+    intro ε hε h
+    have h1 : (c + 1) * ε ≤ ρ := by
+      have := h.trans hε1b
+      rw [le_div_iff₀ (by positivity)] at this; linarith
+    nlinarith
+  refine ⟨c, CL * κ, ε1, hc0, by positivity, hε1p, hε1a, hcρ ε1 hε1p.le le_rfl,
+    fun p hp ε hε hεe => ?_⟩
+  have hεa : a * ε < 1 := by
+    have h := hεe.trans hε1c
+    rw [le_div_iff₀ (by positivity)] at h
+    nlinarith
+  have hεκ : κ * ε ≤ 1 := by
+    have h := hεe.trans hε1d
+    rw [le_div_iff₀ (by positivity)] at h
+    nlinarith
+  have hε0' : ε ≤ ε0 := hεe.trans hε1a
+  have hr0 : 0 ≤ c * ε := by positivity
+  have hrρ := hcρ ε hε.le hεe
+  have hmap : CL * (ε * Bb' + (K * ε ^ 2 + K * (c * ε + ε) * (c * ε))) ≤ c * ε := by
+    have e : K * ε ^ 2 + K * (c * ε + ε) * (c * ε) = κ * ε * ε := by rw [hκ]; ring
+    rw [e]
+    have h1 : κ * ε * ε ≤ ε := by nlinarith
+    calc CL * (ε * Bb' + κ * ε * ε) ≤ CL * (ε * Bb' + ε) := by gcongr
+      _ = c * ε / 2 := by rw [hc]; ring
+      _ ≤ c * ε := by linarith
+  have hq : CL * K * (2 * (c * ε) + ε) < 1 := by
+    have : CL * K * (2 * (c * ε) + ε) = a * ε := by rw [ha]; ring
+    rw [this]; exact hεa
+  obtain ⟨hex, huniq⟩ := orbit_contraction (N := N p ε) (hL p hp) (hR p hp) (hb p hp)
+    (hbp p hp) (hNc p hp ε hε.le hε0') (hNp p hp ε) (hCL p hp) hCL0 hK hε.le hr0 hrρ (hBb' p hp)
+    (hN0 p hp ε hε.le hε0') (hNL p hp ε hε.le hε0') hmap hq
+  refine ⟨?_, huniq, ?_⟩
+  · obtain ⟨y, -, hyp, hyb, hyd⟩ := hex
+    exact ⟨y, hyp, hyb, hyd⟩
+  · intro y hyp hyb hyd yp hpp hpd t
+    refine (orbit_expansion (hL p hp) (hR p hp) (hb p hp) (hbp p hp) (hNc p hp ε hε.le hε0')
+      (hNp p hp ε) (hCL p hp) hK hε.le hrρ hr0 (hN0 p hp ε hε.le hε0') (hNL p hp ε hε.le hε0') hyp
+      hyb hyd hpp hpd t).trans (le_of_eq ?_)
+    rw [hκ]; ring
+
+
 /-- The forced periodic orbit for small `ε`: existence in the ball of radius `cε`, uniqueness
 there, and the first-order expansion `‖y − ε y_p‖ ≤ C ε²`. -/
 @[tmio T, powerlib_foundation] theorem forced_orbit {A Minv : Matrix X X ℝ} {T : ℝ} (hT : 0 < T)
@@ -458,62 +559,12 @@ there, and the first-order expansion `‖y − ε y_p‖ ≤ C ε²`. -/
         ∀ yp : ℝ → X → ℝ, (∀ t, yp (t + T) = yp t) → (∀ t, HasDerivAt yp (A *ᵥ yp t + b t) t) →
         ∀ t, ‖y t - ε • yp t‖ ≤ C * ε ^ 2 := by
   obtain ⟨CL, hCL0, hCL⟩ := green_bound A Minv hT.le
-  obtain ⟨Bb0, hBb0⟩ := Periodic.exists_bound_of_periodic hb hbp hT
-  set Bb := max Bb0 0
-  have hBb : ∀ t, ‖b t‖ ≤ Bb := fun t => (hBb0 t).trans (le_max_left _ _)
-  have hBb0' : 0 ≤ Bb := le_max_right _ _
-  set c := 2 * CL * (Bb + 1) with hc
-  have hc0 : 0 ≤ c := by positivity
-  set κ := K * (1 + (c + 1) * c) with hκ
-  have hκ0 : 0 ≤ κ := by positivity
-  set a := (2 * c + 1) * CL * K with ha
-  have ha0 : 0 ≤ a := by positivity
-  set ε1 := min ε0 (min (ρ / (c + 1)) (min (1 / (a + 1)) (1 / (κ + 1)))) with hε1
-  have hρc : 0 < ρ / (c + 1) := by positivity
-  have hε1p : 0 < ε1 := lt_min hε0 (lt_min hρc (lt_min (by positivity) (by positivity)))
-  have hε1a : ε1 ≤ ε0 := min_le_left _ _
-  have hε1b : ε1 ≤ ρ / (c + 1) := (min_le_right _ _).trans (min_le_left _ _)
-  have hε1c : ε1 ≤ 1 / (a + 1) := (min_le_right _ _).trans
-      ((min_le_right _ _).trans (min_le_left _ _))
-  have hε1d : ε1 ≤ 1 / (κ + 1) := (min_le_right _ _).trans
-      ((min_le_right _ _).trans (min_le_right _ _))
-  have hcρ : ∀ ε, 0 ≤ ε → ε ≤ ε1 → c * ε ≤ ρ := by
-    intro ε hε h
-    have h1 : (c + 1) * ε ≤ ρ := by
-      have := h.trans hε1b
-      rw [le_div_iff₀ (by positivity)] at this; linarith
-    nlinarith
-  refine ⟨c, CL * κ, ε1, hc0, by positivity, hε1p, hε1a, hcρ ε1 hε1p.le le_rfl, fun ε hε hεe => ?_⟩
-  have hεa : a * ε < 1 := by
-    have h := hεe.trans hε1c
-    rw [le_div_iff₀ (by positivity)] at h
-    nlinarith
-  have hεκ : κ * ε ≤ 1 := by
-    have h := hεe.trans hε1d
-    rw [le_div_iff₀ (by positivity)] at h
-    nlinarith
-  have hε0' : ε ≤ ε0 := hεe.trans hε1a
-  have hr0 : 0 ≤ c * ε := by positivity
-  have hrρ := hcρ ε hε.le hεe
-  have hmap : CL * (ε * Bb + (K * ε ^ 2 + K * (c * ε + ε) * (c * ε))) ≤ c * ε := by
-    have e : K * ε ^ 2 + K * (c * ε + ε) * (c * ε) = κ * ε * ε := by rw [hκ]; ring
-    rw [e]
-    have h1 : κ * ε * ε ≤ ε := by nlinarith
-    calc CL * (ε * Bb + κ * ε * ε) ≤ CL * (ε * Bb + ε) := by gcongr
-      _ = c * ε / 2 := by rw [hc]; ring
-      _ ≤ c * ε := by linarith
-  have hq : CL * K * (2 * (c * ε) + ε) < 1 := by
-    have : CL * K * (2 * (c * ε) + ε) = a * ε := by rw [ha]; ring
-    rw [this]; exact hεa
-  obtain ⟨hex, huniq⟩ := orbit_contraction (N := N ε) hL hR hb hbp (hNc ε hε.le hε0')
-      (hNp ε) hCL hCL0 hK
-    hε.le hr0 hrρ hBb (hN0 ε hε.le hε0') (hNL ε hε.le hε0') hmap hq
-  refine ⟨?_, huniq, ?_⟩
-  · obtain ⟨y, -, hyp, hyb, hyd⟩ := hex
-    exact ⟨y, hyp, hyb, hyd⟩
-  · intro y hyp hyb hyd yp hpp hpd t
-    refine (orbit_expansion hL hR hb hbp (hNc ε hε.le hε0') (hNp ε) hCL hK hε.le hrρ hr0
-      (hN0 ε hε.le hε0') (hNL ε hε.le hε0') hyp hyb hyd hpp hpd t).trans (le_of_eq ?_)
-    rw [hκ]; ring
+  obtain ⟨Bb, hBb⟩ := Periodic.exists_bound_of_periodic hb hbp hT
+  obtain ⟨c, C, ε1, hc, hC, hε1, hε10, hcρ, h⟩ := forced_orbit_family (S := (univ : Set Unit))
+    (A := fun _ => A) (Minv := fun _ => Minv) (b := fun _ => b) (N := fun _ => N)
+    (fun _ _ => hL) (fun _ _ => hR) (fun _ _ => hb) (fun _ _ => hbp) hCL0 (fun _ _ => hCL)
+    (fun _ _ => hBb) hK hρ hε0 (fun _ _ => hNc) (fun _ _ => hNp) (fun _ _ => hN0)
+    (fun _ _ => hNL)
+  exact ⟨c, C, ε1, hc, hC, hε1, hε10, hcρ, h () trivial⟩
 
 end powerlib.ParametricResonance.ForcedOrbit

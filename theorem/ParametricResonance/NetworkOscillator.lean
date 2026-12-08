@@ -37,12 +37,17 @@ Model boundary.
   `SecondTongue.detunedRem2_bound`); the explicit `S₂` on the pair `jΩ`, `−jΩ`
   (`SecondTongue.mathieuData_Mhat`: `S₁ = 0`; `SecondTongue.mathieuData_Nhat`:
   `S₂ = [[−jb, −jc], [jc, jb]]`, `b = a + p²/(12Ω³)`, `c = a₂ = p²/(8Ω³)`); and the pair lemma
-  for roots `sε²` apart (`SecondTongue.pair_eig_near`). At Floquet level:
+  for roots `sε²` apart (`SecondTongue.pair_family`). At Floquet level:
   `SecondTongue.mathieu_second_unstable` (`|a + p²/(12Ω³)| < a₂`) and
   `SecondTongue.mathieu_second_stable` (`> a₂`, undamped), width `2a₂ε²`, centre shifted by
-  `−ε²p²/(12Ω³)` (`SecondTongue.mathieu_second_shift`). Not formalized: a pair inside an
-  `n`-node network (the other modes enter `S₂` and need `Data.cluster_reduce` with separation
-  `sε²`), and `n ≥ 3`.
+  `−ε²p²/(12Ω³)` (`SecondTongue.mathieu_second_shift`), uniformly over compact sets of `a` and
+  with damping `ε²σ̂` (`SecondTongue.mathieu_tongue_unstable`, `mathieu_tongue_damped`,
+  `mathieu_tongue_elliptic`). The second tongue of a mode `m` inside the `n`-node network
+  (`φ̈ + ε²D̂φ̇ + (L + εP cos ω_p t)φ = 0`, `ω_p = Ω_m + ε²a`, the other modes non-resonant) is
+  `NetworkSecondTongue`: `|a + s(m)| < √(a₂(m)² − (d_mm/2)²)` with the centre shift
+  `s(m) = Σ_l p_ml²(2Ω_m² − Ω_l²)/(4Ω_mΩ_l²(4Ω_m² − Ω_l²))` and the half-width
+  `a₂(m) = Σ_l p_ml²/(8Ω_mΩ_l²)` (`network_tongue_unstable`, `network_tongue_damped`,
+  `network_tongue_stable`). Not formalized: the tongues of order `n ≥ 3`.
 * Closed-form numbers of the source (Appendix B, table `tab:checks`, Figure `fig:tri`; triangle
   network `w = (1.0, 1.6, 0.7)`): `Ω = 1.583, 2.023`, `K⁺ = (0.14101, 0.07526, 0.04017)`,
   `K⁻ = −0.0753` and the slopes `√K⁺` are proved in `NetworkNumerics` (`triangle_freq`,
@@ -70,10 +75,11 @@ counterexamples also serve "五类 GFM + GFL 系统的参数振荡" (GFM_five_ty
 2026-12-05) §2 conclusions 5 and 6 (the Krein rule is not universal; modulated damping breaks it).
 
 Results.
-* Embedding (G4)–(G6): definitions `stateMatrix`, `modMatrix`, `modeVec`; `negJ_map_conj` (the
-  form `J = −Matrix.J` is real, `J̄ = J`); `stateMatrix_eq`
-  (`A₀ = [[0, I], [−L, −D]]`); `stateMatrix_hamiltonian` ((H1) as `A₀ᵀ J + J A₀ = 0` through
-  `Krein.hamiltonian_iff`, and (H2)); `dampingR_posSemidef` (`R ⪰ 0`, port-Hamiltonian form);
+* Embedding (G4)–(G6): definitions `stateMatrix`, `modMatrix`, `modeVec`; `negJ_eq`
+  (`J = −Matrix.J = [[0, I], [−I, 0]]`); `negJ_map_conj` (the form `J` is real, `J̄ = J`);
+  `stateMatrix_eq` (`A₀ = [[0, I], [−L, −D]]`); `stateMatrix_hamiltonian` ((H1) as
+  `A₀ᵀ J + J A₀ = 0` through `Krein.hamiltonian_iff`, and (H2)); `dampingR_posSemidef`
+  (`R ⪰ 0`, port-Hamiltonian form);
   `stateMatrix_eig_iff` (modes of the damped `A₀` for any `D`: `y = μ x`,
   `(μ² + μ D + L) x = 0`); `generalForm_eq` (`A₀ + (ε/2)(e A₁ + ē Ā₁)` is the state matrix of
   `L + ε Re(e) P`: the same `ε` on both sides).
@@ -156,7 +162,8 @@ def modeVec (Ω : ℝ) (v : n → ℂ) : n ⊕ n → ℂ :=
   Sum.elim v (((Ω : ℂ) * I) • v)
 
 omit [Fintype n] in
-@[tmio T, powerlib_foundation] private theorem negJ_eq (R : Type*) [CommRing R] :
+/-- The network form in blocks: `J = −Matrix.J = [[0, I], [−I, 0]]` over any commutative ring. -/
+@[tmio T, powerlib_foundation] theorem negJ_eq (R : Type*) [CommRing R] :
     -J n R = fromBlocks 0 1 (-1) 0 := by
   simp [J, fromBlocks_neg]
 

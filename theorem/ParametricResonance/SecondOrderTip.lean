@@ -22,8 +22,9 @@ Model boundary.
   in `TongueQuadratic`'s variables (`σ = εG/2 + ε²σ₂`, `ε₁ = 2σ/G`, `χ = ε₁²c/σ`, `x = ε/ε₁`,
   `Re κ₂ = c − σ₂`) the sign of `x + χx² − 1 = ε²(c − σ₂)/σ` decides at every `σ₂ ≠ c`
   (`Data.tip_threshold`).
-* Uniform: the second-order harmonics `n(p)` vary continuously over a compact set `S`
-  (`Data.withN`; `λ`, `M`, `ω` fixed). There are `C_b`, `ε₀ > 0` with `Re κ₂(p) ≤ −C_bε` ⇒ every
+* Uniform: the eigenvalues `λ(p)`, the first-order harmonics `m(p)` and the second-order
+  harmonics `n(p)` vary continuously over a compact set `S` (`Data.fam`; `ω` fixed, one resonance
+  pattern of `λ(p)` on `S`). There are `C_b`, `ε₀ > 0` with `Re κ₂(p) ≤ −C_bε` ⇒ every
   `|μ| < 1` and `Re κ₂(p) ≥ C_bε` ⇒ some `|μ| > 1`, for all `0 < ε < ε₀` and `p ∈ S`
   (`Data.tip_unif`). For `σ₂ ∈ [a, b]` with `Re κ₂(σ₂) = c − σ₂` (a cluster damping `−ε²σ₂I`
   gives this, `tipCoeff_sub_smul_one`), the sign of `x + χx² − 1` decides whenever
@@ -43,7 +44,9 @@ Source: "五类 GFM + GFL 系统的参数振荡" (GFM_five_types_general_form, 2
 
 Results.
 * The tip roots: `tipCoeff`, `slow_sum_prod`, `small_root`, `continuous_tipCoeff`,
-  `tipCoeff_sub_smul_one`, `slow_roots` (uniform over a compact set of `S₂`), `tip_est`,
+  `continuousOn_tipCoeff` (continuous on `tr S₁ ≠ 0`), `exists_lower_unif` (finitely many
+  continuous positive functions are `≥ δ > 0` on a compact set), `tipCoeff_sub_smul_one`,
+  `slow_roots` (uniform over a compact set of `S₂`), `tip_est`,
   `tip_roots_unif`, `tip_roots_neg`, `tip_roots_pos`, `tipCoeff_std` (`κ₂ = (S₂₀₀ + S₂₁₁)/2 +
   (g S₂₁₀ + ḡ S₂₀₁)/(2G)` for `S₁ = [[−G/2, g/2], [ḡ/2, −G/2]]`).
 * Floquet level: `Data.tip_stable2`, `Data.tip_unstable2`, `Data.tip_threshold`.
@@ -148,11 +151,32 @@ def tipCoeff (S₁ S₂ : Matrix (Fin 2) (Fin 2) ℂ) : ℂ := S₂.trace - (S�
     rw [norm_mul, norm_pow, hεn]
     nlinarith [pow_pos hε 2]
 
-/-- `κ₂ = tipCoeff S₁ S₂` is continuous in `S₂`. -/
-@[tmio T, powerlib_foundation] theorem continuous_tipCoeff (S₁ : Matrix (Fin 2) (Fin 2) ℂ) :
-    Continuous (tipCoeff S₁) := by
-  show Continuous fun S₂ : Matrix (Fin 2) (Fin 2) ℂ => S₂.trace - (S₁ * S₂).trace / S₁.trace
-  fun_prop
+/-- `κ₂ = tipCoeff S₁ S₂` is continuous in `(S₁, S₂)` where `tr S₁ ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem continuousOn_tipCoeff :
+    ContinuousOn (fun S : Matrix (Fin 2) (Fin 2) ℂ × Matrix (Fin 2) (Fin 2) ℂ =>
+      tipCoeff S.1 S.2) {S | S.1.trace ≠ 0} := by
+  show ContinuousOn (fun S : Matrix (Fin 2) (Fin 2) ℂ × Matrix (Fin 2) (Fin 2) ℂ =>
+    S.2.trace - (S.1 * S.2).trace / S.1.trace) _
+  exact (continuous_snd.matrix_trace.continuousOn).sub
+    ((continuous_fst.matrix_mul continuous_snd).matrix_trace.continuousOn.div
+      continuous_fst.matrix_trace.continuousOn fun S hS => hS)
+
+/-- **A uniform positive lower bound on a compact set.** Finitely many functions `g_i`, continuous
+and positive on a compact set `S`, are `≥ δ > 0` on `S` (`Σ_i g_i⁻¹` is bounded on `S`). -/
+@[tmio T, powerlib_foundation] theorem exists_lower_unif {κ P : Type*} [Fintype κ]
+    [TopologicalSpace P] {S : Set P} (hS : IsCompact S) {g : κ → P → ℝ}
+    (hg : ∀ i, ContinuousOn (g i) S) (hpos : ∀ i, ∀ p ∈ S, 0 < g i p) :
+    ∃ δ > 0, ∀ i, ∀ p ∈ S, δ ≤ g i p := by
+  obtain ⟨B, hB⟩ := hS.exists_bound_of_continuousOn (continuousOn_finsetSum Finset.univ
+    fun i _ => (hg i).inv₀ fun p hp => (hpos i p hp).ne')
+  refine ⟨(|B| + 1)⁻¹, by positivity, fun i p hp => ?_⟩
+  have h1 : (g i p)⁻¹ ≤ ∑ j, (g j p)⁻¹ :=
+    Finset.single_le_sum (f := fun j => (g j p)⁻¹) (fun j _ => (inv_pos.2 (hpos j p hp)).le)
+      (Finset.mem_univ i)
+  have h2 : ∑ j, (g j p)⁻¹ ≤ B := (Real.le_norm_self _).trans
+    (by simpa only [Finset.sum_apply, Pi.inv_apply] using hB p hp)
+  rw [inv_le_comm₀ (by positivity) (hpos i p hp)]
+  linarith [le_abs_self B]
 
 /-- **A second-order damping shifts the tip coefficient.** `tipCoeff S₁ (S₂ − σI) =
 tipCoeff S₁ S₂ − σ` for `tr S₁ ≠ 0`: a term `−ε²σ₂ I` in the cluster lowers `κ₂` by `σ₂`. -/
@@ -166,48 +190,66 @@ tipCoeff S₁ S₂ − σ` for `tr S₁ ≠ 0`: a term `−ε²σ₂ I` in the c
   ring
 
 /-- **The roots of the tip slow flow, uniformly over a compact family.** If `det S₁ = 0` and
-`τ = tr S₁ ≠ 0`, the two roots of `εS₁ + ε²S₂` are `ε²κ₂ + O(ε³)` and `ετ + O(ε²)`
-(`κ₂ = tipCoeff S₁ S₂`) with one constant for all `S₂` in a compact set `𝒦` and
-`0 < ε ≤ ε₀` (`small_root`; the coefficients of `small_root` are continuous in `S₂`). -/
-@[tmio T, powerlib_foundation] theorem slow_roots {S₁ : Matrix (Fin 2) (Fin 2) ℂ}
-    (hdet : S₁.det = 0) (htr : S₁.trace ≠ 0) {𝒦 : Set (Matrix (Fin 2) (Fin 2) ℂ)}
-    (h𝒦 : IsCompact 𝒦) :
-    ∃ C ε₀ : ℝ, 0 < ε₀ ∧ ∀ S₂ ∈ 𝒦, ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∀ ν₁ ν₂ : ℂ,
+`τ = tr S₁ ≠ 0` for every pair `(S₁, S₂)` of a compact set `𝒦`, the two roots of `εS₁ + ε²S₂` are
+`ε²κ₂ + O(ε³)` and `ετ + O(ε²)` (`κ₂ = tipCoeff S₁ S₂`) with one constant for all `(S₁, S₂) ∈ 𝒦`
+and `0 < ε ≤ ε₀` (`small_root`; its coefficients are continuous on `𝒦` and `|τ|` is bounded below
+there). -/
+@[tmio T, powerlib_foundation] theorem slow_roots
+    {𝒦 : Set (Matrix (Fin 2) (Fin 2) ℂ × Matrix (Fin 2) (Fin 2) ℂ)} (h𝒦 : IsCompact 𝒦)
+    (hdet : ∀ S ∈ 𝒦, S.1.det = 0) (htr : ∀ S ∈ 𝒦, S.1.trace ≠ 0) :
+    ∃ C ε₀ : ℝ, 0 < ε₀ ∧ ∀ S ∈ 𝒦, ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∀ ν₁ ν₂ : ℂ,
       (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
-        ((ε : ℂ) • S₁ + (ε : ℂ) ^ 2 • S₂)).det = (z - ν₁) * (z - ν₂)) →
-      (‖ν₁ - (ε : ℂ) ^ 2 * tipCoeff S₁ S₂‖ ≤ C * ε ^ 3 ∧ ‖ν₂ - ε * S₁.trace‖ ≤ C * ε ^ 2) ∨
-      (‖ν₂ - (ε : ℂ) ^ 2 * tipCoeff S₁ S₂‖ ≤ C * ε ^ 3 ∧ ‖ν₁ - ε * S₁.trace‖ ≤ C * ε ^ 2) := by
-  set t := ‖S₁.trace‖ with ht
-  have ht0 : 0 < t := norm_pos_iff.2 htr
-  have hk := continuous_tipCoeff S₁
-  have htc : Continuous fun S₂ : Matrix (Fin 2) (Fin 2) ℂ => S₂.trace :=
-    continuous_id.matrix_trace
-  have hdc : Continuous fun S₂ : Matrix (Fin 2) (Fin 2) ℂ => S₂.det := continuous_id.matrix_det
+        ((ε : ℂ) • S.1 + (ε : ℂ) ^ 2 • S.2)).det = (z - ν₁) * (z - ν₂)) →
+      (‖ν₁ - (ε : ℂ) ^ 2 * tipCoeff S.1 S.2‖ ≤ C * ε ^ 3 ∧ ‖ν₂ - ε * S.1.trace‖ ≤ C * ε ^ 2) ∨
+      (‖ν₂ - (ε : ℂ) ^ 2 * tipCoeff S.1 S.2‖ ≤ C * ε ^ 3 ∧ ‖ν₁ - ε * S.1.trace‖ ≤ C * ε ^ 2) := by
+  have hk : ContinuousOn (fun S : Matrix (Fin 2) (Fin 2) ℂ × Matrix (Fin 2) (Fin 2) ℂ =>
+      tipCoeff S.1 S.2) 𝒦 := continuousOn_tipCoeff.mono fun S hS => htr S hS
+  have hτ : Continuous fun S : Matrix (Fin 2) (Fin 2) ℂ × Matrix (Fin 2) (Fin 2) ℂ =>
+      S.1.trace := continuous_fst.matrix_trace
+  have htc : Continuous fun S : Matrix (Fin 2) (Fin 2) ℂ × Matrix (Fin 2) (Fin 2) ℂ =>
+      S.2.trace := continuous_snd.matrix_trace
+  have hdc : Continuous fun S : Matrix (Fin 2) (Fin 2) ℂ × Matrix (Fin 2) (Fin 2) ℂ =>
+      S.2.det := continuous_snd.matrix_det
+  obtain ⟨t, ht0, ht⟩ := exists_lower_unif (κ := Unit) h𝒦 (g := fun _ S => ‖S.1.trace‖)
+    (fun _ => hτ.norm.continuousOn) fun _ S hS => norm_pos_iff.2 (htr S hS)
   obtain ⟨a, ha⟩ := h𝒦.exists_bound_of_continuousOn htc.continuousOn
   obtain ⟨b, hb⟩ := h𝒦.exists_bound_of_continuousOn
-    ((continuous_const.mul hk).norm.add hdc.norm).continuousOn
-  obtain ⟨g, hg⟩ := h𝒦.exists_bound_of_continuousOn (hdc.sub (hk.mul htc)).continuousOn
+    ((hτ.continuousOn.mul hk).norm.add hdc.norm.continuousOn)
+  obtain ⟨g, hg⟩ := h𝒦.exists_bound_of_continuousOn (hdc.continuousOn.sub (hk.mul htc.continuousOn))
   set a' := |a| with ha'
-  refine ⟨max (2 * (g + 16 * b ^ 2 / t ^ 2) / t) (a' + 4 * b / t), min 1 (t / (2 * (a' + 1))),
-    by positivity, fun S₂ hS₂ ε hε hε0 ν₁ ν₂ h => ?_⟩
-  have haS : ‖S₂.trace‖ ≤ a' := (ha S₂ hS₂).trans (le_abs_self _)
-  have hbS : ‖S₁.trace * tipCoeff S₁ S₂‖ + ‖S₂.det‖ ≤ b :=
-    (Real.le_norm_self _).trans (hb S₂ hS₂)
-  have hgS : ‖S₂.det - tipCoeff S₁ S₂ * S₂.trace‖ ≤ g := hg S₂ hS₂
+  set b' := |b| with hb'
+  set g' := |g| with hg'
+  refine ⟨max (2 * (g' + 16 * b' ^ 2 / t ^ 2) / t) (a' + 4 * b' / t), min 1 (t / (2 * (a' + 1))),
+    by positivity, fun S hS ε hε hε0 ν₁ ν₂ h => ?_⟩
+  have htS : t ≤ ‖S.1.trace‖ := ht () S hS
+  have hτS : 0 < ‖S.1.trace‖ := ht0.trans_le htS
+  have haS : ‖S.2.trace‖ ≤ a' := (ha S hS).trans (le_abs_self _)
+  have hbS : ‖S.1.trace * tipCoeff S.1 S.2‖ + ‖S.2.det‖ ≤ b' :=
+    (Real.le_norm_self _).trans ((hb S hS).trans (le_abs_self _))
+  have hgS : ‖S.2.det - tipCoeff S.1 S.2 * S.2.trace‖ ≤ g' := (hg S hS).trans (le_abs_self _)
   have hε1 : ε ≤ 1 := hε0.trans (min_le_left _ _)
-  have hεa : ε * a' ≤ t / 2 := by
+  have hεa : ε * a' ≤ ‖S.1.trace‖ / 2 := by
     have h1 : ε ≤ t / (2 * (a' + 1)) := hε0.trans (min_le_right _ _)
     rw [le_div_iff₀ (by positivity)] at h1
     nlinarith [abs_nonneg a]
-  obtain ⟨hsum, hprod⟩ := slow_sum_prod hdet htr h
-  have hC1 := le_max_left (2 * (g + 16 * b ^ 2 / t ^ 2) / t) (a' + 4 * b / t)
-  have hC2 := le_max_right (2 * (g + 16 * b ^ 2 / t ^ 2) / t) (a' + 4 * b / t)
+  obtain ⟨hsum, hprod⟩ := slow_sum_prod (hdet S hS) (htr S hS) h
+  have hb0 : 0 ≤ b' := abs_nonneg _
+  have hg0 : 0 ≤ g' := abs_nonneg _
+  -- the constants of `small_root` at `‖τ‖ ≥ t`
+  have hm1 : 2 * (g' + 16 * b' ^ 2 / ‖S.1.trace‖ ^ 2) / ‖S.1.trace‖ ≤
+      2 * (g' + 16 * b' ^ 2 / t ^ 2) / t := by
+    gcongr
+  have hm2 : a' + 4 * b' / ‖S.1.trace‖ ≤ a' + 4 * b' / t := by gcongr
+  have hC1 := (hm1.trans (le_max_left (2 * (g' + 16 * b' ^ 2 / t ^ 2) / t)
+    (a' + 4 * b' / t)))
+  have hC2 := (hm2.trans (le_max_right (2 * (g' + 16 * b' ^ 2 / t ^ 2) / t)
+    (a' + 4 * b' / t)))
   have hε3 := pow_pos hε 3
   have hε2 := pow_pos hε 2
   rcases le_total ‖ν₁‖ ‖ν₂‖ with hle | hle
-  · obtain ⟨h1, h2⟩ := small_root hε hε1 ht ht0 haS hbS hgS hεa hsum hprod hle
+  · obtain ⟨h1, h2⟩ := small_root hε hε1 rfl hτS haS hbS hgS hεa hsum hprod hle
     exact Or.inl ⟨h1.trans (by nlinarith), h2.trans (by nlinarith)⟩
-  · obtain ⟨h1, h2⟩ := small_root hε hε1 ht ht0 haS hbS hgS hεa
+  · obtain ⟨h1, h2⟩ := small_root hε hε1 rfl hτS haS hbS hgS hεa
       (by rw [add_comm]; exact hsum) (by rw [mul_comm]; exact hprod) hle
     exact Or.inr ⟨h1.trans (by nlinarith), h2.trans (by nlinarith)⟩
 
@@ -245,37 +287,41 @@ roots are `|τ|ε/2` apart. -/
     have h7 := mul_le_mul_of_nonneg_left hsep hε.le
     linarith
 
-/-- **The tip roots, uniformly over a compact family.** If `det S₁ = 0` and `τ = tr S₁ ≠ 0`,
-there are `C ≥ 0` and `ε₀ > 0` such that for every `S₂` in a compact set `𝒦` and `0 < ε ≤ ε₀`
-the two roots of `εS₁ + ε²S₂` are `|τ|ε/2` apart, one of them has
-`|Re ν − ε² Re κ₂| ≤ Cε³` and the other `Re ν' ≤ ε Re τ + Cε²` (`κ₂ = tipCoeff S₁ S₂`;
+/-- **The tip roots, uniformly over a compact family.** If `det S₁ = 0` and `τ = tr S₁ ≠ 0` for
+every pair `(S₁, S₂)` of a compact set `𝒦`, there are `C ≥ 0` and `ε₀ > 0` such that for every
+`(S₁, S₂) ∈ 𝒦` and `0 < ε ≤ ε₀` the two roots of `εS₁ + ε²S₂` are `|τ|ε/2` apart, one of them
+has `|Re ν − ε² Re κ₂| ≤ Cε³` and the other `Re ν' ≤ ε Re τ + Cε²` (`κ₂ = tipCoeff S₁ S₂`;
 `slow_roots`, `tip_est`). -/
-@[tmio T, powerlib_foundation] theorem tip_roots_unif {S₁ : Matrix (Fin 2) (Fin 2) ℂ}
-    (hdet : S₁.det = 0) (htr : S₁.trace ≠ 0) {𝒦 : Set (Matrix (Fin 2) (Fin 2) ℂ)}
-    (h𝒦 : IsCompact 𝒦) :
-    ∃ C ε₀ : ℝ, 0 ≤ C ∧ 0 < ε₀ ∧ ∀ S₂ ∈ 𝒦, ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∀ ν₁ ν₂ : ℂ,
-      (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - ((ε : ℂ) • S₁ + (ε : ℂ) ^ 2 • S₂)).det =
+@[tmio T, powerlib_foundation] theorem tip_roots_unif
+    {𝒦 : Set (Matrix (Fin 2) (Fin 2) ℂ × Matrix (Fin 2) (Fin 2) ℂ)} (h𝒦 : IsCompact 𝒦)
+    (hdet : ∀ S ∈ 𝒦, S.1.det = 0) (htr : ∀ S ∈ 𝒦, S.1.trace ≠ 0) :
+    ∃ C ε₀ : ℝ, 0 ≤ C ∧ 0 < ε₀ ∧ ∀ S ∈ 𝒦, ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∀ ν₁ ν₂ : ℂ,
+      (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - ((ε : ℂ) • S.1 + (ε : ℂ) ^ 2 • S.2)).det =
         (z - ν₁) * (z - ν₂)) →
-      ‖S₁.trace‖ / 2 * ε ≤ ‖ν₁ - ν₂‖ ∧
-        ((|ν₁.re - ε ^ 2 * (tipCoeff S₁ S₂).re| ≤ C * ε ^ 3 ∧
-            ν₂.re ≤ ε * S₁.trace.re + C * ε ^ 2) ∨
-          (|ν₂.re - ε ^ 2 * (tipCoeff S₁ S₂).re| ≤ C * ε ^ 3 ∧
-            ν₁.re ≤ ε * S₁.trace.re + C * ε ^ 2)) := by
-  obtain ⟨C, ε₁, hε₁, h⟩ := slow_roots hdet htr h𝒦
-  obtain ⟨Bκ, hBκ⟩ := h𝒦.exists_bound_of_continuousOn (continuous_tipCoeff S₁).continuousOn
-  have ht0 : 0 < ‖S₁.trace‖ := norm_pos_iff.2 htr
-  refine ⟨|C|, min ε₁ (min 1 (‖S₁.trace‖ / (2 * (|Bκ| + 2 * |C|) + 1))), abs_nonneg C,
-    lt_min hε₁ (lt_min one_pos (by positivity)), fun S₂ hS₂ ε hε hεε ν₁ ν₂ hν => ?_⟩
+      ‖S.1.trace‖ / 2 * ε ≤ ‖ν₁ - ν₂‖ ∧
+        ((|ν₁.re - ε ^ 2 * (tipCoeff S.1 S.2).re| ≤ C * ε ^ 3 ∧
+            ν₂.re ≤ ε * S.1.trace.re + C * ε ^ 2) ∨
+          (|ν₂.re - ε ^ 2 * (tipCoeff S.1 S.2).re| ≤ C * ε ^ 3 ∧
+            ν₁.re ≤ ε * S.1.trace.re + C * ε ^ 2)) := by
+  obtain ⟨C, ε₁, hε₁, h⟩ := slow_roots h𝒦 hdet htr
+  obtain ⟨Bκ, hBκ⟩ := h𝒦.exists_bound_of_continuousOn
+    (continuousOn_tipCoeff.mono fun S hS => htr S hS)
+  obtain ⟨t, ht0, ht⟩ := exists_lower_unif (κ := Unit) h𝒦 (g := fun _ S => ‖S.1.trace‖)
+    (fun _ => continuous_fst.matrix_trace.norm.continuousOn)
+    fun _ S hS => norm_pos_iff.2 (htr S hS)
+  refine ⟨|C|, min ε₁ (min 1 (t / (2 * (|Bκ| + 2 * |C|) + 1))), abs_nonneg C,
+    lt_min hε₁ (lt_min one_pos (by positivity)), fun S hS ε hε hεε ν₁ ν₂ hν => ?_⟩
   have hε1 : ε ≤ 1 := hεε.trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hεs : ε ≤ ‖S₁.trace‖ / (2 * (|Bκ| + 2 * |C|) + 1) :=
+  have hεs : ε ≤ t / (2 * (|Bκ| + 2 * |C|) + 1) :=
     hεε.trans ((min_le_right _ _).trans (min_le_right _ _))
   rw [le_div_iff₀ (by positivity)] at hεs
-  have hκ : ‖tipCoeff S₁ S₂‖ ≤ |Bκ| := (hBκ S₂ hS₂).trans (le_abs_self _)
-  have hsep : ε * (‖tipCoeff S₁ S₂‖ + 2 * |C|) ≤ ‖S₁.trace‖ / 2 := by
+  have htS : t ≤ ‖S.1.trace‖ := ht () S hS
+  have hκ : ‖tipCoeff S.1 S.2‖ ≤ |Bκ| := (hBκ S hS).trans (le_abs_self _)
+  have hsep : ε * (‖tipCoeff S.1 S.2‖ + 2 * |C|) ≤ ‖S.1.trace‖ / 2 := by
     nlinarith [mul_le_mul_of_nonneg_left hκ hε.le]
   have hCa : ∀ x : ℝ, 0 ≤ x → C * x ≤ |C| * x := fun x hx =>
     mul_le_mul_of_nonneg_right (le_abs_self C) hx
-  rcases h S₂ hS₂ ε hε (hεε.trans (min_le_left _ _)) ν₁ ν₂ hν with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+  rcases h S hS ε hε (hεε.trans (min_le_left _ _)) ν₁ ν₂ hν with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
   · obtain ⟨e1, e2, e3⟩ := tip_est hε hε1 (abs_nonneg C) (h₁.trans (hCa _ (by positivity)))
       (h₂.trans (hCa _ (by positivity))) hsep
     exact ⟨e3, Or.inl ⟨e1, e2⟩⟩
@@ -285,7 +331,7 @@ the two roots of `εS₁ + ε²S₂` are `|τ|ε/2` apart, one of them has
 
 /-- **The tip roots contract.** If `det S₁ = 0`, `Re tr S₁ < 0` and `Re κ₂ < 0`
 (`κ₂ = tipCoeff S₁ S₂`), then for all small `ε > 0` both roots of `εS₁ + ε²S₂` have real part
-`≤ ε² Re κ₂/2` and are `|tr S₁|ε/2` apart (`tip_roots_unif` for `𝒦 = {S₂}`). -/
+`≤ ε² Re κ₂/2` and are `|tr S₁|ε/2` apart (`tip_roots_unif` for `𝒦 = {(S₁, S₂)}`). -/
 @[tmio T, powerlib_foundation] theorem tip_roots_neg {S₁ S₂ : Matrix (Fin 2) (Fin 2) ℂ}
     (hdet : S₁.det = 0) (htr : S₁.trace.re < 0) (hκ : (tipCoeff S₁ S₂).re < 0) :
     ∀ᶠ ε : ℝ in 𝓝[>] (0 : ℝ), ∀ ν₁ ν₂ : ℂ,
@@ -294,7 +340,9 @@ the two roots of `εS₁ + ε²S₂` are `|τ|ε/2` apart, one of them has
       ν₁.re ≤ -(-(tipCoeff S₁ S₂).re / 2 * ε ^ 2) ∧ ν₂.re ≤ -(-(tipCoeff S₁ S₂).re / 2 * ε ^ 2) ∧
         ‖S₁.trace‖ / 2 * ε ≤ ‖ν₁ - ν₂‖ := by
   have hτ : S₁.trace ≠ 0 := fun h => by rw [h, Complex.zero_re] at htr; exact lt_irrefl 0 htr
-  obtain ⟨C, ε₀, hC, hε₀, h⟩ := tip_roots_unif hdet hτ (isCompact_singleton (x := S₂))
+  obtain ⟨C, ε₀, hC, hε₀, h⟩ := tip_roots_unif (isCompact_singleton (x := (S₁, S₂)))
+    (fun _ h => by rw [mem_singleton_iff.1 h]; exact hdet)
+    (fun _ h => by rw [mem_singleton_iff.1 h]; exact hτ)
   set κ₂ := tipCoeff S₁ S₂
   set τ := S₁.trace
   have hk : 0 < -κ₂.re := by linarith
@@ -306,7 +354,7 @@ the two roots of `εS₁ + ε²S₂` are `|τ|ε/2` apart, one of them has
   intro ν₁ ν₂ hν
   rw [lt_div_iff₀ (by positivity)] at hεk
   rw [lt_div_iff₀ (by linarith)] at hεr
-  obtain ⟨hsep, hroots⟩ := h S₂ (mem_singleton S₂) ε hε0 hεe ν₁ ν₂ hν
+  obtain ⟨hsep, hroots⟩ := h (S₁, S₂) (mem_singleton _) ε hε0 hεe ν₁ ν₂ hν
   have hk3 := mul_le_mul_of_nonneg_right hεk.le (sq_nonneg ε)
   have hr2 := mul_le_mul_of_nonneg_right hεr.le hε0.le
   have key : ∀ x y : ℂ, |x.re - ε ^ 2 * κ₂.re| ≤ C * ε ^ 3 → y.re ≤ ε * τ.re + C * ε ^ 2 →
@@ -319,14 +367,16 @@ the two roots of `εS₁ + ε²S₂` are `|τ|ε/2` apart, one of them has
 
 /-- **A tip root grows.** If `det S₁ = 0`, `tr S₁ ≠ 0` and `Re κ₂ > 0`, then for all small
 `ε > 0` the slow flow `εS₁ + ε²S₂` has a root with real part `≥ ε² Re κ₂/2`, `|tr S₁|ε/2` from
-the other root (`tip_roots_unif` for `𝒦 = {S₂}`). -/
+the other root (`tip_roots_unif` for `𝒦 = {(S₁, S₂)}`). -/
 @[tmio T, powerlib_foundation] theorem tip_roots_pos {S₁ S₂ : Matrix (Fin 2) (Fin 2) ℂ}
     (hdet : S₁.det = 0) (htr : S₁.trace ≠ 0) (hκ : 0 < (tipCoeff S₁ S₂).re) :
     ∀ᶠ ε : ℝ in 𝓝[>] (0 : ℝ), ∃ ν₁ ν₂ : ℂ,
       (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - ((ε : ℂ) • S₁ + (ε : ℂ) ^ 2 • S₂)).det =
         (z - ν₁) * (z - ν₂)) ∧
       (tipCoeff S₁ S₂).re / 2 * ε ^ 2 ≤ ν₁.re ∧ ‖S₁.trace‖ / 2 * ε ≤ ‖ν₁ - ν₂‖ := by
-  obtain ⟨C, ε₀, hC, hε₀, h⟩ := tip_roots_unif hdet htr (isCompact_singleton (x := S₂))
+  obtain ⟨C, ε₀, hC, hε₀, h⟩ := tip_roots_unif (isCompact_singleton (x := (S₁, S₂)))
+    (fun _ h => by rw [mem_singleton_iff.1 h]; exact hdet)
+    (fun _ h => by rw [mem_singleton_iff.1 h]; exact htr)
   set κ₂ := tipCoeff S₁ S₂
   filter_upwards [Ioc_mem_nhdsGT hε₀,
     Ioo_mem_nhdsGT (show (0 : ℝ) < κ₂.re / (2 * C + 1) by positivity)]
@@ -334,7 +384,7 @@ the other root (`tip_roots_unif` for `𝒦 = {S₂}`). -/
   rw [lt_div_iff₀ (by positivity)] at hεk
   have hk3 := mul_le_mul_of_nonneg_right hεk.le (sq_nonneg ε)
   obtain ⟨y₁, y₂, hy⟩ := exists_roots_two ((ε : ℂ) • S₁ + (ε : ℂ) ^ 2 • S₂)
-  obtain ⟨hsep, hroots⟩ := h S₂ (mem_singleton S₂) ε hε0 hεe y₁ y₂ hy
+  obtain ⟨hsep, hroots⟩ := h (S₁, S₂) (mem_singleton _) ε hε0 hεe y₁ y₂ hy
   have key : ∀ x : ℂ, |x.re - ε ^ 2 * κ₂.re| ≤ C * ε ^ 3 → κ₂.re / 2 * ε ^ 2 ≤ x.re :=
     fun x e1 => by
       have := (abs_le.1 e1).1
@@ -480,131 +530,62 @@ stability and `x + χx² > 1` a Floquet multiplier `|μ| > 1` (`σ(x + χx² −
 
 
 
-/-- **Floquet stability and instability at a tongue tip, uniformly over a compact family.** With
-the cluster as in `modal_stable2` (stable rest) and a first-order tip (`det S₁ = 0`,
-`Re tr S₁ < 0`, `S₁ = M̂₁₁`), let the second-order coefficients `n(p)` depend continuously on `p`
-in a compact set `S`, and `κ₂(p) = tipCoeff S₁ N̂(p)₁₁`. There are `C_b` and `ε₀ > 0` such that
-for all `0 < ε < ε₀` and `p ∈ S`: `Re κ₂(p) ≤ −C_b ε` gives `|μ| < 1` for every Floquet
-multiplier, `Re κ₂(p) ≥ C_b ε` a multiplier `|μ| > 1` (`monodromy_family`, `tip_roots_unif`,
-`stable2_of`, `unstable2_of`, with every constant bounded over `S`). -/
-@[tmio T, powerlib_foundation] theorem tip_unif (hω : 0 < e.ω) {c : ℂ} (hc1 : ‖c‖ = 1)
-    (hc : ∀ i, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inl i)) = c)
-    (hrest : ∀ z, ‖cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖ < 1)
-    (hdet : e.Mhat.toBlocks₁₁.det = 0) (htr : e.Mhat.toBlocks₁₁.trace.re < 0)
-    {P : Type*} [TopologicalSpace P] {n : P → β → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ}
-    (hn : ∀ b ∈ e.K₂, Continuous fun p => n p b) {S : Set P} (hS : IsCompact S) (CR : ℝ) :
-    ∃ Cb ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → ∀ p ∈ S,
-      ((tipCoeff e.Mhat.toBlocks₁₁ (e.withN (n p)).Nhat.toBlocks₁₁).re ≤ -(Cb * ε) →
-        ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
-        (∀ t ∈ Icc 0 (2 * Real.pi / e.ω), ‖R t‖ ≤ CR) →
-        ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
-        (∀ t, HasDerivAt X ((e.withN (n p)).sys ε R t * X t) t) →
-        ∀ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 → X (2 * Real.pi / e.ω) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-      (Cb * ε ≤ (tipCoeff e.Mhat.toBlocks₁₁ (e.withN (n p)).Nhat.toBlocks₁₁).re →
-        ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
-        (∀ t ∈ Icc 0 (2 * Real.pi / e.ω), ‖R t‖ ≤ CR) →
-        ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
-        (∀ t, HasDerivAt X ((e.withN (n p)).sys ε R t * X t) t) →
-        ∃ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 ∧ X (2 * Real.pi / e.ω) *ᵥ v = μ • v ∧
-          1 < ‖μ‖) := by
+/-- One member of the family of `tip_unif`: with the gaps `δ`, `d₀`, the root separation `s`, the
+bounds `b`, `K` and the thresholds in `ε` given, `Re κ₂ ≤ −C_b ε` gives `|μ| < 1` for every
+eigenvalue of `X` and `Re κ₂ ≥ C_b ε` an eigenvalue `|μ| > 1` (`stable2_of`, `unstable2_of`). -/
+@[tmio T, powerlib_foundation] private theorem tip_point (e : Data (Fin 2 ⊕ Z) α β)
+    (hω : 0 < e.ω) {c : ℂ} (hc1 : ‖c‖ = 1)
+    (hc : ∀ i, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inl i)) = c) {T q₀ : ℝ}
+    (hT : T = 2 * Real.pi / e.ω) {δ d₀ ε K b s C Bk r₀ : ℝ} (hδ : 0 < δ)
+    (hδz : ∀ z, ‖cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖ ≤ 1 - δ) (hd₀ : 0 < d₀)
+    (hd₀z : ∀ z, d₀ ≤ ‖c - cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖)
+    (hε : 0 < ε) (hε1 : ε < 1) (hK : 0 ≤ K) (hb : 0 ≤ b) (hs : 0 < s) (hC0 : 0 ≤ C)
+    (hq₀ : q₀ = T * b + T ^ 2 * b ^ 2 / 2) (hBn : ‖e.slow ε‖ ≤ ε * b)
+    (hC : ‖e.nearId ε 0 - 1‖ ≤ 1 / 2)
+    (hκB : |(tipCoeff e.Mhat.toBlocks₁₁ e.Nhat.toBlocks₁₁).re| ≤ Bk)
+    (hrt : ∀ ν₁ ν₂ : ℂ, (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
+      ((ε : ℂ) • e.Mhat.toBlocks₁₁ + (ε : ℂ) ^ 2 • e.Nhat.toBlocks₁₁)).det =
+        (z - ν₁) * (z - ν₂)) →
+      ‖e.Mhat.toBlocks₁₁.trace‖ / 2 * ε ≤ ‖ν₁ - ν₂‖ ∧
+        ((|ν₁.re - ε ^ 2 * (tipCoeff e.Mhat.toBlocks₁₁ e.Nhat.toBlocks₁₁).re| ≤ C * ε ^ 3 ∧
+            ν₂.re ≤ ε * e.Mhat.toBlocks₁₁.trace.re + C * ε ^ 2) ∨
+          (|ν₂.re - ε ^ 2 * (tipCoeff e.Mhat.toBlocks₁₁ e.Nhat.toBlocks₁₁).re| ≤ C * ε ^ 3 ∧
+            ν₁.re ≤ ε * e.Mhat.toBlocks₁₁.trace.re + C * ε ^ 2)))
+    (hts : s ≤ ‖e.Mhat.toBlocks₁₁.trace‖ / 2) (hr₀ : r₀ ≤ -e.Mhat.toBlocks₁₁.trace.re)
+    (hEn : ‖c‖ + ‖diagonal fun z => cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖ ≤ 2)
+    (hεδ : ε < δ / (2 * K + q₀ + 1)) (hεT : ε < 1 / (2 * T * b + 1))
+    (hετ : ε < r₀ / (C + Bk + 1)) (hεR : ε < 1 / (6 * d₀⁻¹ * (2 * K + q₀ * 2) + 1))
+    (hεs : ε < T * s / (32 * K + 1)) {X : Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ}
+    (hm : ‖X * e.nearId ε 0 - e.nearId ε 0 *
+      NormedSpace.exp ((2 * Real.pi / e.ω) • diagonal e.lam) * e.flow2 ε (2 * Real.pi / e.ω)‖ ≤
+        K * ε ^ 3) :
+    ((tipCoeff e.Mhat.toBlocks₁₁ e.Nhat.toBlocks₁₁).re ≤
+        -((2 * C + (T ^ 3 * b ^ 4 + 2) + 2 * (512 * K * (K + q₀) + 2) / (T ^ 2 * s)) * ε) →
+      ∀ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 → X *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+    ((2 * C + (T ^ 3 * b ^ 4 + 2) + 2 * (512 * K * (K + q₀) + 2) / (T ^ 2 * s)) * ε ≤
+        (tipCoeff e.Mhat.toBlocks₁₁ e.Nhat.toBlocks₁₁).re →
+      ∃ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 ∧ X *ᵥ v = μ • v ∧ 1 < ‖μ‖) := by
+  subst hT hq₀
   set T := 2 * Real.pi / e.ω with hT
   have hT0 : 0 < T := by positivity
-  set S₁ := e.Mhat.toBlocks₁₁ with hS₁
-  set τ := S₁.trace with hτdef
-  have hτ : τ ≠ 0 := fun h => by rw [h, Complex.zero_re] at htr; exact lt_irrefl 0 htr
-  set s := ‖τ‖ / 2 with hs
-  have hs0 : 0 < s := half_pos (norm_pos_iff.2 hτ)
-  have hnr : ∀ z, cexp ((T : ℂ) * e.lam (Sum.inr z)) ≠ c := fun z h => by
-    have := hrest z
-    rw [h, hc1] at this
-    exact lt_irrefl 1 this
-  obtain ⟨δ, hδ, hδz⟩ := exists_gap_lt_one hrest
-  obtain ⟨d₀, hd₀, hd₀z⟩ := exists_gap_ne hnr
-  -- the family and its bounds over `S`
-  have hN : Continuous fun p => (e.withN (n p)).Nhat := e.continuous_Nhat hn
-  have hS₂ : Continuous fun p => (e.withN (n p)).Nhat.toBlocks₁₁ :=
-    continuous_matrix fun i j => hN.matrix_elem (Sum.inl i) (Sum.inl j)
-  obtain ⟨C, ε₁, hC0, hε₁, hroots⟩ := tip_roots_unif hdet hτ (hS.image hS₂)
-  obtain ⟨Bκ, hBκ⟩ :=
-    hS.exists_bound_of_continuousOn ((continuous_tipCoeff S₁).comp hS₂).continuousOn
-  obtain ⟨BN, hBN⟩ := hS.exists_bound_of_continuousOn hN.continuousOn
-  have hV : Continuous fun p => (e.withN (n p)).V 0 := by
-    have hp : Continuous fun p : P => (p, (0 : ℝ)) := continuous_id.prodMk continuous_const
-    simpa only [Function.comp_def] using (e.continuous_V hn).comp hp
-  obtain ⟨BV, hBV⟩ := hS.exists_bound_of_continuousOn hV.continuousOn
-  obtain ⟨Km, hKm⟩ := e.monodromy_family hω hn hS CR
-  set K := |Km| with hK
-  have hK0 : 0 ≤ K := abs_nonneg _
-  set b := ‖e.Mhat‖ + |BN| with hb
-  have hb0 : 0 ≤ b := add_nonneg (norm_nonneg _) (abs_nonneg _)
-  set w0 := ‖e.W 0‖ + |BV| + ‖e.W 0‖ * |BV| with hw0
-  have hw00 : 0 ≤ w0 := add_nonneg (add_nonneg (norm_nonneg _) (abs_nonneg _))
-    (mul_nonneg (norm_nonneg _) (abs_nonneg _))
-  clear_value w0
   set q₀ := T * b + T ^ 2 * b ^ 2 / 2 with hq₀
-  have hq₀0 : 0 ≤ q₀ := add_nonneg (mul_nonneg hT0.le hb0)
-    (div_nonneg (mul_nonneg (sq_nonneg T) (sq_nonneg b)) zero_le_two)
-  set En := ‖diagonal fun z => cexp ((T : ℂ) * e.lam (Sum.inr z))‖ with hEn
-  have hEn0 : 0 ≤ En := norm_nonneg _
-  set g := 2 * K + q₀ * (‖c‖ + En) with hg
-  have hg0 : 0 ≤ g := add_nonneg (mul_nonneg zero_le_two hK0)
-    (mul_nonneg hq₀0 (add_nonneg (norm_nonneg _) hEn0))
-  set Bk := |Bκ| with hBk
-  have hBk0 : 0 ≤ Bk := abs_nonneg _
-  have hKK : 0 ≤ K * (K + q₀) := mul_nonneg hK0 (add_nonneg hK0 hq₀0)
+  have hq₀0 : 0 ≤ q₀ := by positivity
+  have hKK : 0 ≤ K * (K + q₀) := mul_nonneg hK (add_nonneg hK hq₀0)
   have hTs : 0 < T ^ 2 * s := by positivity
-  -- the thresholds in `ε`
-  have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε ≤ ε₁ ∧ ε < 1 ∧ ε < 1 / (2 * w0 + 1) ∧
-      ε < δ / (2 * K + q₀ + 1) ∧ ε < 1 / (2 * T * b + 1) ∧ ε < -τ.re / (C + Bk + 1) ∧
-      ε < 1 / (6 * d₀⁻¹ * g + 1) ∧ ε < T * s / (32 * K + 1) := by
-    filter_upwards [Ioc_mem_nhdsGT hε₁, Ioo_mem_nhdsGT one_pos,
-      Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (2 * w0 + 1) by positivity),
-      Ioo_mem_nhdsGT (show (0 : ℝ) < δ / (2 * K + q₀ + 1) by positivity),
-      Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (2 * T * b + 1) by positivity),
-      Ioo_mem_nhdsGT (show (0 : ℝ) < -τ.re / (C + Bk + 1) from
-        div_pos (by linarith) (by positivity)),
-      Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (6 * d₀⁻¹ * g + 1) by positivity),
-      Ioo_mem_nhdsGT (show (0 : ℝ) < T * s / (32 * K + 1) by positivity)]
-      with ε h1 h2 h3 h4 h5 h6 h7 h8
-    exact ⟨h1.2, h2.2, h3.2, h4.2, h5.2, h6.2, h7.2, h8.2⟩
-  obtain ⟨ε₀, hε₀, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hev
   set L := 2 * (512 * K * (K + q₀) + 2) / (T ^ 2 * s) with hL
   have hL0 : 0 ≤ L := by positivity
   have hLm : L * (T ^ 2 * s) = 2 * (512 * K * (K + q₀) + 2) := div_mul_cancel₀ _ hTs.ne'
   set Cb := 2 * C + (T ^ 3 * b ^ 4 + 2) + L with hCb
   have hT3 : 0 ≤ T ^ 3 * b ^ 4 := by positivity
-  refine ⟨Cb, ε₀, hε₀, fun ε hε hεε p hp => ?_⟩
-  obtain ⟨hε1', hε1, hεC, hεδ, hεT, hετ, hεR, hεs⟩ := hsub ⟨hε, hεε⟩
-  -- the data at `p`
-  have hNp : ‖(e.withN (n p)).Nhat‖ ≤ |BN| := (hBN p hp).trans (le_abs_self _)
-  have hBn : ‖(e.withN (n p)).slow ε‖ ≤ ε * b := by
-    have h1 : ‖(e.withN (n p)).slow ε‖ ≤ ε * (‖e.Mhat‖ + ‖(e.withN (n p)).Nhat‖) :=
-      (e.withN (n p)).norm_slow_le hε.le hε1.le
-    exact h1.trans (mul_le_mul_of_nonneg_left (by rw [hb]; linarith) hε.le)
-  have hVp : ‖(e.withN (n p)).V 0‖ ≤ |BV| := (hBV p hp).trans (le_abs_self _)
-  have hw : ‖e.W 0‖ + ‖(e.withN (n p)).V 0‖ + ‖e.W 0‖ * ‖(e.withN (n p)).V 0‖ ≤ w0 := by
-    rw [hw0]
-    linarith [mul_le_mul_of_nonneg_left hVp (norm_nonneg (e.W 0))]
-  have hC : ‖(e.withN (n p)).nearId ε 0 - 1‖ ≤ 1 / 2 :=
-    (e.withN (n p)).nearId_half hε.le hε1.le hw hεC
-  have hκB : ‖tipCoeff S₁ (e.withN (n p)).Nhat.toBlocks₁₁‖ ≤ Bk :=
-    (hBκ p hp).trans (le_abs_self _)
-  have hre := (Complex.abs_re_le_norm (tipCoeff S₁ (e.withN (n p)).Nhat.toBlocks₁₁)).trans hκB
-  have hrt := hroots _ (mem_image_of_mem _ hp) ε hε hε1'
-  have hmK : ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
-      (∀ t ∈ Icc 0 T, ‖R t‖ ≤ CR) → ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
-      (∀ t, HasDerivAt X ((e.withN (n p)).sys ε R t * X t) t) →
-      ‖X T * (e.withN (n p)).nearId ε 0 - (e.withN (n p)).nearId ε 0 *
-        NormedSpace.exp (T • diagonal e.lam) * (e.withN (n p)).flow2 ε T‖ ≤ K * ε ^ 3 :=
-    fun R hR X hX0 hX => (hKm p hp ε hε.le hε1.le R hR X hX0 hX).trans
-      (mul_le_mul_of_nonneg_right ((le_abs_self Km).trans_eq hK.symm) (by positivity))
-  set κr := (tipCoeff S₁ (e.withN (n p)).Nhat.toBlocks₁₁).re with hκr
-  -- `ε(512K(K + q₀) + 2) ≤ T²sκ` once `C_b ε ≤ 2κ`
-  have hCbε : Cb * ε = 2 * C * ε + (T ^ 3 * b ^ 4 + 2) * ε + L * ε := by rw [hCb]; ring
+  set τ := e.Mhat.toBlocks₁₁.trace with hτ
+  set κr := (tipCoeff e.Mhat.toBlocks₁₁ e.Nhat.toBlocks₁₁).re with hκr
+  have hre := abs_le.1 hκB
+  have hBk : 0 ≤ Bk := (abs_nonneg _).trans hκB
   have hn1 : 0 ≤ C * ε := mul_nonneg hC0 hε.le
   have hn2 : 0 ≤ T ^ 3 * b ^ 4 * ε := mul_nonneg hT3 hε.le
   have hn3 : 0 ≤ L * ε := mul_nonneg hL0 hε.le
   have hn4 : 0 ≤ K * (K + q₀) * ε := mul_nonneg hKK hε.le
+  have hCbε : Cb * ε = 2 * C * ε + (T ^ 3 * b ^ 4 + 2) * ε + L * ε := by rw [hCb]; ring
   have hfin : ∀ κ : ℝ, Cb * ε ≤ 2 * κ →
       ε * (T ^ 3 * b ^ 4 + 1) < 2 * κ ∧ C * ε ≤ κ ∧
         ε * (512 * K * (K + q₀) + 1) < T ^ 2 * κ * s := fun κ hκ => by
@@ -614,13 +595,13 @@ multiplier, `Re κ₂(p) ≥ C_b ε` a multiplier `|μ| > 1` (`monodromy_family`
     have h3 : L * ε * (T ^ 2 * s) = 2 * (512 * K * (K + q₀) + 2) * ε := by
       rw [mul_right_comm, hLm]
     refine ⟨by linarith, by linarith, by linarith⟩
-  refine ⟨fun hneg => ?_, fun hpos => ?_⟩
+  have hsε := mul_le_mul_of_nonneg_right hts hε.le
+  refine ⟨fun hneg μ v hv hμv => ?_, fun hpos => ?_⟩
   · -- stability
-    intro R hR X hX0 hX μ v hv hμv
     obtain ⟨h4, hCκ, h5⟩ := hfin (-κr / 2) (by linarith)
     have hroot : ∀ ν₁ ν₂ : ℂ, (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
-        ((ε : ℂ) • (e.withN (n p)).Mhat.toBlocks₁₁ +
-          (ε : ℂ) ^ 2 • (e.withN (n p)).Nhat.toBlocks₁₁)).det = (z - ν₁) * (z - ν₂)) →
+        ((ε : ℂ) • e.Mhat.toBlocks₁₁ + (ε : ℂ) ^ 2 • e.Nhat.toBlocks₁₁)).det =
+          (z - ν₁) * (z - ν₂)) →
         ν₁.re ≤ -(-κr / 2 * ε ^ 2) ∧ ν₂.re ≤ -(-κr / 2 * ε ^ 2) ∧ s * ε ≤ ‖ν₁ - ν₂‖ := by
       intro ν₁ ν₂ hν
       obtain ⟨hsep, hr⟩ := hrt ν₁ ν₂ hν
@@ -628,7 +609,7 @@ multiplier, `Re κ₂(p) ≥ C_b ε` a multiplier `|μ| > 1` (`monodromy_family`
       have hτε : ε * (ε * (C + Bk + 1)) ≤ ε * -τ.re :=
         mul_le_mul_of_nonneg_left (by rw [lt_div_iff₀ (by positivity)] at hετ; linarith) hε.le
       have hκε : -κr / 2 * ε ^ 2 ≤ Bk * ε ^ 2 :=
-        mul_le_mul_of_nonneg_right (by linarith [abs_le.1 hre]) (sq_nonneg ε)
+        mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg ε)
       have hε2 := sq_nonneg ε
       have key : ∀ x y : ℂ, |x.re - ε ^ 2 * κr| ≤ C * ε ^ 3 →
           y.re ≤ ε * τ.re + C * ε ^ 2 →
@@ -636,153 +617,330 @@ multiplier, `Re κ₂(p) ≥ C_b ε` a multiplier `|μ| > 1` (`monodromy_family`
         have := (abs_le.1 e1).2
         constructor <;> linarith
       rcases hr with ⟨e1, e2⟩ | ⟨e1, e2⟩
-      · exact ⟨(key ν₁ ν₂ e1 e2).1, (key ν₁ ν₂ e1 e2).2, hsep⟩
-      · exact ⟨(key ν₂ ν₁ e1 e2).2, (key ν₂ ν₁ e1 e2).1, hsep⟩
+      · exact ⟨(key ν₁ ν₂ e1 e2).1, (key ν₁ ν₂ e1 e2).2, by linarith⟩
+      · exact ⟨(key ν₂ ν₁ e1 e2).2, (key ν₂ ν₁ e1 e2).1, by linarith⟩
     have h4' : ε < 2 * (-κr / 2) / (T ^ 3 * b ^ 4 + 1) := by
       rw [lt_div_iff₀ (by positivity)]; linarith
     have h5' : ε < T ^ 2 * (-κr / 2) * s / (128 * K * (K + q₀) + 1) := by
       rw [lt_div_iff₀ (by positivity)]; linarith
-    exact (e.withN (n p)).stable2_of hω hc1 hc hδ hδz hε hε1 hK0 hb0 hs0 hBn hC hroot hεδ hεT
-      h4' h5' (hmK R hR X hX0 hX) hv hμv
+    exact e.stable2_of hω hc1 hc hδ hδz hε hε1 hK hb hs hBn hC hroot hεδ hεT h4' h5' hm hv hμv
   · -- instability
-    intro R hR X hX0 hX
     obtain ⟨-, hCκ, h5⟩ := hfin (κr / 2) (by linarith)
-    have hCbε : 0 < Cb * ε := mul_pos (by rw [hCb]; positivity) hε
-    obtain ⟨y₁, y₂, hy⟩ := exists_roots_two ((ε : ℂ) • S₁ +
-      (ε : ℂ) ^ 2 • (e.withN (n p)).Nhat.toBlocks₁₁)
+    obtain ⟨y₁, y₂, hy⟩ := exists_roots_two ((ε : ℂ) • e.Mhat.toBlocks₁₁ +
+      (ε : ℂ) ^ 2 • e.Nhat.toBlocks₁₁)
     obtain ⟨hsep, hr⟩ := hrt y₁ y₂ hy
     have hC3 := mul_le_mul_of_nonneg_right hCκ (sq_nonneg ε)
     have key : ∀ x : ℂ, |x.re - ε ^ 2 * κr| ≤ C * ε ^ 3 → κr / 2 * ε ^ 2 ≤ x.re :=
       fun x e1 => by
         have := (abs_le.1 e1).1
         linarith
-    have hεR' : 6 * d₀⁻¹ * (ε * g) ≤ 1 := by
+    have hεR' : 6 * d₀⁻¹ * (ε * (2 * K + q₀ * (‖c‖ + ‖diagonal fun z =>
+        cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖))) ≤ 1 := by
       rw [lt_div_iff₀ (by positivity)] at hεR
+      have h1 := mul_le_mul_of_nonneg_left hEn hq₀0
+      have h2 : 0 ≤ 6 * d₀⁻¹ * ε := by positivity
+      have h3 := mul_le_mul_of_nonneg_left (show 2 * K + q₀ * (‖c‖ + ‖diagonal fun z =>
+        cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖) ≤ 2 * K + q₀ * 2 by linarith) h2
+      have e1 : 6 * d₀⁻¹ * (ε * (2 * K + q₀ * (‖c‖ + ‖diagonal fun z =>
+          cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖))) =
+          6 * d₀⁻¹ * ε * (2 * K + q₀ * (‖c‖ + ‖diagonal fun z =>
+          cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖)) := by ring
+      have e2 : 6 * d₀⁻¹ * ε * (2 * K + q₀ * 2) = ε * (6 * d₀⁻¹ * (2 * K + q₀ * 2)) := by ring
       linarith
     have hεf : ε < T ^ 2 * (κr / 2) * s / (512 * K * (K + q₀) + 1) := by
       rw [lt_div_iff₀ (by positivity)]; linarith
     rcases hr with ⟨e1, -⟩ | ⟨e1, -⟩
-    · exact (e.withN (n p)).unstable2_of hω hc1 hc hd₀ hd₀z hε hε1.le hK0 hb0 (by linarith) hs0
-        hBn hC hεR' hy (key y₁ e1) hsep hεT hεs hεf (hmK R hR X hX0 hX)
-    · exact (e.withN (n p)).unstable2_of hω hc1 hc hd₀ hd₀z hε hε1.le hK0 hb0 (by linarith) hs0
+    · exact e.unstable2_of hω hc1 hc hd₀ hd₀z hε hε1.le hK hb (by linarith) hs
+        hBn hC hεR' hy (key y₁ e1) (by linarith) hεT hεs hεf hm
+    · exact e.unstable2_of hω hc1 hc hd₀ hd₀z hε hε1.le hK hb (by linarith) hs
         hBn hC hεR' (fun z => (hy z).trans (mul_comm _ _)) (key y₂ e1)
-        (by rwa [norm_sub_rev] at hsep)
-        hεT hεs hεf (hmK R hR X hX0 hX)
+        (by rw [norm_sub_rev] at hsep; linarith) hεT hεs hεf hm
 
-/-- **The corrected threshold, uniform in the second-order damping** (five-types conclusion 4).
-In the setting of `tip_threshold`, let the second-order coefficients `n(σ₂)` depend continuously
-on `σ₂ ∈ [a, b]` with `Re κ₂(σ₂) = c − σ₂` (`κ₂ = tipCoeff S₁ N̂(σ₂)₁₁`; `tipCoeff_sub_smul_one`
-for a damping `−ε²σ₂ I` of the cluster). There are `C_b` and `ε₀ > 0` such that for all
-`0 < ε < ε₀` and `σ₂ ∈ [a, b]` with `|c − σ₂| ≥ C_b ε`, the sign of `x + χx² − 1` decides
-(`σ = εG/2 + ε²σ₂`, `ε₁ = 2σ/G`, `χ = ε₁²c/σ`, `x = ε/ε₁`): `< 0` gives `|μ| < 1` for every
-Floquet multiplier, `> 0` a multiplier `|μ| > 1`. So the Floquet threshold in `σ₂` is
-`c + O(ε)`, uniformly on `[a, b]`, and `x + χx² = 1` locates it with `O(ε)` relative error in the
-correction `χx²` (`tip_unif`, `growth_eq`). -/
-@[tmio T, powerlib_foundation] theorem tip_threshold_unif (hω : 0 < e.ω) {c : ℂ}
-    (hc1 : ‖c‖ = 1) (hc : ∀ i, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inl i)) = c)
-    (hrest : ∀ z, ‖cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖ < 1)
-    (hdet : e.Mhat.toBlocks₁₁.det = 0) (htr : e.Mhat.toBlocks₁₁.trace.re < 0)
-    {n : ℝ → β → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ} (hn : ∀ b ∈ e.K₂, Continuous fun σ₂ => n σ₂ b)
-    {G c₂ a b : ℝ} (hG : 0 < G)
-    (hκ : ∀ σ₂ ∈ Icc a b,
-      (tipCoeff e.Mhat.toBlocks₁₁ (e.withN (n σ₂)).Nhat.toBlocks₁₁).re = c₂ - σ₂) (CR : ℝ) :
-    ∃ Cb ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → ∀ σ₂ ∈ Icc a b, Cb * ε ≤ |c₂ - σ₂| →
-      ∀ σ : ℝ, σ = ε * G / 2 + ε ^ 2 * σ₂ →
-      (ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c₂ / σ * (ε / (2 * σ / G)) ^ 2 < 1 →
+/-- **Floquet stability and instability at a tongue tip, uniformly over a compact family.** Let the
+eigenvalues `λ(p)` and the coefficients `m_a(p)`, `n_b(p)` of a family (`fam`) depend continuously
+on `p` with a fixed resonance pattern, and let `S` be compact. For every `p ∈ S` let the cluster be
+as in `modal_stable2` (`e^{Tλ_i(p)} = c(p)`, `|c(p)| = 1`, stable rest) at a first-order tip
+(`det S₁(p) = 0`, `Re tr S₁(p) < 0`, `S₁ = M̂₁₁`), and `κ₂(p) = tipCoeff S₁(p) N̂(p)₁₁`. There are
+`C_b` and `ε₀ > 0` such that for all `0 < ε < ε₀` and `p ∈ S`: `Re κ₂(p) ≤ −C_b ε` gives
+`|μ| < 1` for every Floquet multiplier, `Re κ₂(p) ≥ C_b ε` a multiplier `|μ| > 1`
+(`monodromy_family`, `tip_roots_unif`, `stable2_of`, `unstable2_of`; every constant is bounded
+over `S`, the gaps of the rest and `|tr S₁|` below by `exists_lower_unif`). -/
+@[tmio T, powerlib_foundation] theorem tip_unif {P : Type*} [TopologicalSpace P]
+    {lam : P → Fin 2 ⊕ Z → ℂ} {K : Finset α} {f : α → ℤ}
+    {m : P → α → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ} {K₂ : Finset β} {f₂ : β → ℤ}
+    {n : P → β → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ} {ω : ℝ} (hω : 0 < ω) (hlam : Continuous lam)
+    (hm : ∀ a ∈ K, Continuous fun p => m p a) (hn : ∀ b ∈ K₂, Continuous fun p => n p b)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0)
+    {S : Set P} (hS : IsCompact S) {c : P → ℂ} (hc1 : ∀ p ∈ S, ‖c p‖ = 1)
+    (hc : ∀ p ∈ S, ∀ i, cexp ((2 * Real.pi / ω : ℝ) * lam p (Sum.inl i)) = c p)
+    (hrest : ∀ p ∈ S, ∀ z, ‖cexp ((2 * Real.pi / ω : ℝ) * lam p (Sum.inr z))‖ < 1)
+    (hdet : ∀ p ∈ S, (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.det = 0)
+    (htr : ∀ p ∈ S, (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace.re < 0) (CR : ℝ) :
+    ∃ Cb ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → ∀ p ∈ S,
+      ((tipCoeff (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁
+          (fam lam K f m K₂ f₂ n ω p).Nhat.toBlocks₁₁).re ≤ -(Cb * ε) →
         ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
-        (∀ t ∈ Icc 0 (2 * Real.pi / e.ω), ‖R t‖ ≤ CR) →
+        (∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖R t‖ ≤ CR) →
         ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
-        (∀ t, HasDerivAt X ((e.withN (n σ₂)).sys ε R t * X t) t) →
-        ∀ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 → X (2 * Real.pi / e.ω) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-      (1 < ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c₂ / σ * (ε / (2 * σ / G)) ^ 2 →
+        (∀ t, HasDerivAt X ((fam lam K f m K₂ f₂ n ω p).sys ε R t * X t) t) →
+        ∀ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 → X (2 * Real.pi / ω) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (Cb * ε ≤ (tipCoeff (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁
+          (fam lam K f m K₂ f₂ n ω p).Nhat.toBlocks₁₁).re →
         ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
-        (∀ t ∈ Icc 0 (2 * Real.pi / e.ω), ‖R t‖ ≤ CR) →
+        (∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖R t‖ ≤ CR) →
         ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
-        (∀ t, HasDerivAt X ((e.withN (n σ₂)).sys ε R t * X t) t) →
-        ∃ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 ∧ X (2 * Real.pi / e.ω) *ᵥ v = μ • v ∧
+        (∀ t, HasDerivAt X ((fam lam K f m K₂ f₂ n ω p).sys ε R t * X t) t) →
+        ∃ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 ∧ X (2 * Real.pi / ω) *ᵥ v = μ • v ∧
           1 < ‖μ‖) := by
-  obtain ⟨Cb, ε₀, hε₀, h⟩ := e.tip_unif hω hc1 hc hrest hdet htr hn isCompact_Icc CR
-  refine ⟨Cb, min ε₀ (G / (2 * (|a| + |b|) + 1)), lt_min hε₀ (by positivity),
-    fun ε hε hεε σ₂ hσ₂ hband σ hσ => ?_⟩
-  have hεG : ε * (2 * (|a| + |b|) + 1) < G := by
+  set T := 2 * Real.pi / ω with hT
+  have hT0 : 0 < T := by positivity
+  -- continuity of the data
+  have hMh : Continuous fun p => (fam lam K f m K₂ f₂ n ω p).Mhat := continuous_Mhat hm hres
+  have hNh : Continuous fun p => (fam lam K f m K₂ f₂ n ω p).Nhat :=
+    continuous_Nhat hlam hm hn hres
+  have hS₁ : Continuous fun p => (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁ :=
+    continuous_matrix fun i j => hMh.matrix_elem (Sum.inl i) (Sum.inl j)
+  have hS₂ : Continuous fun p => (fam lam K f m K₂ f₂ n ω p).Nhat.toBlocks₁₁ :=
+    continuous_matrix fun i j => hNh.matrix_elem (Sum.inl i) (Sum.inl j)
+  have hτ : ∀ p ∈ S, (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace ≠ 0 := fun p hp h => by
+    have := htr p hp
+    rw [h, Complex.zero_re] at this
+    exact lt_irrefl 0 this
+  have hEc : ∀ i, Continuous fun p => cexp ((T : ℂ) * lam p i) := fun i =>
+    Complex.continuous_exp.comp (continuous_const.mul ((continuous_apply i).comp hlam))
+  have hnr : ∀ p ∈ S, ∀ z, cexp ((T : ℂ) * lam p (Sum.inr z)) ≠ c p := fun p hp z h => by
+    have := hrest p hp z
+    rw [h, hc1 p hp] at this
+    exact lt_irrefl 1 this
+  -- the gaps, uniformly over `S`
+  obtain ⟨δ, hδ, hδz⟩ := exists_lower_unif hS
+    (g := fun z p => 1 - ‖cexp ((T : ℂ) * lam p (Sum.inr z))‖)
+    (fun z => (continuous_const.sub (hEc (Sum.inr z)).norm).continuousOn)
+    fun z p hp => sub_pos.2 (hrest p hp z)
+  obtain ⟨d₀, hd₀, hd₀z⟩ := exists_lower_unif hS
+    (g := fun z p => ‖cexp ((T : ℂ) * lam p (Sum.inl 0)) - cexp ((T : ℂ) * lam p (Sum.inr z))‖)
+    (fun z => ((hEc (Sum.inl 0)).sub (hEc (Sum.inr z))).norm.continuousOn)
+    fun z p hp => norm_pos_iff.2 (by rw [hc p hp 0]; exact sub_ne_zero.2 (hnr p hp z).symm)
+  obtain ⟨t₀, ht₀, ht₀p⟩ := exists_lower_unif (κ := Unit) hS
+    (g := fun _ p => ‖(fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace‖)
+    (fun _ => hS₁.matrix_trace.norm.continuousOn) fun _ p hp => norm_pos_iff.2 (hτ p hp)
+  obtain ⟨r₀, hr₀, hr₀p⟩ := exists_lower_unif (κ := Unit) hS
+    (g := fun _ p => -(fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace.re)
+    (fun _ => (Complex.continuous_re.comp hS₁.matrix_trace).neg.continuousOn)
+    fun _ p hp => neg_pos.2 (htr p hp)
+  set s := t₀ / 2 with hs
+  have hs0 : 0 < s := half_pos ht₀
+  -- the roots and the bounds over `S`
+  obtain ⟨C, ε₁, hC0, hε₁, hroots⟩ := tip_roots_unif (hS.image (hS₁.prodMk hS₂))
+    (fun _ ⟨p, hp, e⟩ => e ▸ hdet p hp) (fun _ ⟨p, hp, e⟩ => e ▸ hτ p hp)
+  obtain ⟨Bκ, hBκ⟩ := hS.exists_bound_of_continuousOn (continuousOn_tipCoeff.comp
+    (hS₁.prodMk hS₂).continuousOn fun p hp => hτ p hp)
+  obtain ⟨BN, hBN⟩ := hS.exists_bound_of_continuousOn (hMh.norm.add hNh.norm).continuousOn
+  have hW : Continuous fun p => (fam lam K f m K₂ f₂ n ω p).W 0 :=
+    ((continuous_W hlam hm hres).comp (continuous_id.prodMk continuous_const) :)
+  have hV : Continuous fun p => (fam lam K f m K₂ f₂ n ω p).V 0 :=
+    ((continuous_V hlam hm hn hres).comp (continuous_id.prodMk continuous_const) :)
+  obtain ⟨BW, hBW⟩ := hS.exists_bound_of_continuousOn
+    ((hW.norm.add hV.norm).add (hW.norm.mul hV.norm)).continuousOn
+  obtain ⟨Km, hKm⟩ := monodromy_family hω hlam hm hn hres hS CR
+  set K' := |Km| with hK
+  have hK0 : 0 ≤ K' := abs_nonneg _
+  set b := |BN| with hb
+  have hb0 : 0 ≤ b := abs_nonneg _
+  set w0 := |BW| with hw0
+  have hw00 : 0 ≤ w0 := abs_nonneg _
+  set q₀ := T * b + T ^ 2 * b ^ 2 / 2 with hq₀
+  have hq₀0 : 0 ≤ q₀ := add_nonneg (mul_nonneg hT0.le hb0)
+    (div_nonneg (mul_nonneg (sq_nonneg T) (sq_nonneg b)) zero_le_two)
+  set g := 2 * K' + q₀ * 2 with hg
+  have hg0 : 0 ≤ g := by positivity
+  set Bk := |Bκ| with hBk
+  have hBk0 : 0 ≤ Bk := abs_nonneg _
+  -- the thresholds in `ε`
+  have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ε ≤ ε₁ ∧ ε < 1 ∧ ε < 1 / (2 * w0 + 1) ∧
+      ε < δ / (2 * K' + q₀ + 1) ∧ ε < 1 / (2 * T * b + 1) ∧ ε < r₀ / (C + Bk + 1) ∧
+      ε < 1 / (6 * d₀⁻¹ * g + 1) ∧ ε < T * s / (32 * K' + 1) := by
+    filter_upwards [Ioc_mem_nhdsGT hε₁, Ioo_mem_nhdsGT one_pos,
+      Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (2 * w0 + 1) by positivity),
+      Ioo_mem_nhdsGT (show (0 : ℝ) < δ / (2 * K' + q₀ + 1) by positivity),
+      Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (2 * T * b + 1) by positivity),
+      Ioo_mem_nhdsGT (show (0 : ℝ) < r₀ / (C + Bk + 1) by positivity),
+      Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (6 * d₀⁻¹ * g + 1) by positivity),
+      Ioo_mem_nhdsGT (show (0 : ℝ) < T * s / (32 * K' + 1) by positivity)]
+      with ε h1 h2 h3 h4 h5 h6 h7 h8
+    exact ⟨h1.2, h2.2, h3.2, h4.2, h5.2, h6.2, h7.2, h8.2⟩
+  obtain ⟨ε₀, hε₀, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hev
+  refine ⟨2 * C + (T ^ 3 * b ^ 4 + 2) + 2 * (512 * K' * (K' + q₀) + 2) / (T ^ 2 * s), ε₀, hε₀,
+    fun ε hε hεε p hp => ?_⟩
+  obtain ⟨hε1', hε1, hεC, hεδ, hεT, hετ, hεR, hεs⟩ := hsub ⟨hε, hεε⟩
+  -- the data at `p`
+  have hBn : ‖(fam lam K f m K₂ f₂ n ω p).slow ε‖ ≤ ε * b :=
+    ((fam lam K f m K₂ f₂ n ω p).norm_slow_le hε.le hε1.le).trans
+      (mul_le_mul_of_nonneg_left ((Real.le_norm_self _).trans
+        ((hBN p hp).trans (le_abs_self _))) hε.le)
+  have hw : ‖(fam lam K f m K₂ f₂ n ω p).W 0‖ + ‖(fam lam K f m K₂ f₂ n ω p).V 0‖ +
+      ‖(fam lam K f m K₂ f₂ n ω p).W 0‖ * ‖(fam lam K f m K₂ f₂ n ω p).V 0‖ ≤ w0 :=
+    (Real.le_norm_self _).trans ((hBW p hp).trans (le_abs_self _))
+  have hrt : ∀ ν₁ ν₂ : ℂ, (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
+      ((ε : ℂ) • (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁ +
+        (ε : ℂ) ^ 2 • (fam lam K f m K₂ f₂ n ω p).Nhat.toBlocks₁₁)).det =
+        (z - ν₁) * (z - ν₂)) →
+      ‖(fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace‖ / 2 * ε ≤ ‖ν₁ - ν₂‖ ∧
+        ((|ν₁.re - ε ^ 2 * (tipCoeff (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁
+              (fam lam K f m K₂ f₂ n ω p).Nhat.toBlocks₁₁).re| ≤ C * ε ^ 3 ∧
+            ν₂.re ≤ ε * (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace.re + C * ε ^ 2) ∨
+          (|ν₂.re - ε ^ 2 * (tipCoeff (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁
+              (fam lam K f m K₂ f₂ n ω p).Nhat.toBlocks₁₁).re| ≤ C * ε ^ 3 ∧
+            ν₁.re ≤ ε * (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace.re + C * ε ^ 2)) :=
+    hroots _ (mem_image_of_mem _ hp) ε hε hε1'
+  have hts : t₀ / 2 ≤ ‖(fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace‖ / 2 := by
+    have := ht₀p () p hp
+    exact (by linarith : t₀ / 2 ≤ ‖(fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace‖ / 2)
+  have hδe : ∀ z, ‖cexp ((T : ℂ) * lam p (Sum.inr z))‖ ≤ 1 - δ := fun z => by
+    have := hδz z p hp
+    linarith
+  have hd₀e : ∀ z, d₀ ≤ ‖c p - cexp ((T : ℂ) * lam p (Sum.inr z))‖ := fun z => by
+    have := hd₀z z p hp
+    rwa [hc p hp 0] at this
+  have hEn : ‖c p‖ + ‖diagonal fun z => cexp ((T : ℂ) * lam p (Sum.inr z))‖ ≤ 2 := by
+    rw [hc1 p hp, Matrix.linfty_opNorm_diagonal]
+    have : ‖fun z => cexp ((T : ℂ) * lam p (Sum.inr z))‖ ≤ 1 :=
+      (pi_norm_le_iff_of_nonneg zero_le_one).2 fun z => (hrest p hp z).le
+    linarith
+  have hpt := fun X : Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ => tip_point
+    (fam lam K f m K₂ f₂ n ω p) hω (hc1 p hp) (hc p hp) rfl hδ hδe hd₀ hd₀e hε hε1 hK0 hb0 hs0
+    hC0 rfl hBn ((fam lam K f m K₂ f₂ n ω p).nearId_half hε.le hε1.le hw hεC)
+    ((Complex.abs_re_le_norm _).trans ((hBκ p hp).trans (le_abs_self _))) hrt hts
+    (hr₀p () p hp) hEn hεδ hεT hετ hεR hεs (X := X)
+  refine ⟨fun hneg R hR X hX0 hX => (hpt (X T) ?_).1 hneg,
+    fun hpos R hR X hX0 hX => (hpt (X T) ?_).2 hpos⟩ <;>
+  exact (hKm p hp ε hε.le hε1.le R hR X hX0 hX).trans
+    (mul_le_mul_of_nonneg_right ((le_abs_self Km).trans_eq hK.symm) (by positivity))
+
+/-- **The corrected threshold, uniformly over a compact family** (five-types conclusion 4). In the
+setting of `tip_unif`, let `Re κ₂(p) = c(p) − σ₂(p)` on `S` with `σ₂` continuous on `S`
+(`κ₂(p) = tipCoeff S₁(p) N̂(p)₁₁`; `tipCoeff_sub_smul_one` for a damping `−ε²σ₂ I` of the
+cluster). There are `C_b` and `ε₀ > 0` such that for all `0 < ε < ε₀` and `p ∈ S` with
+`|c(p) − σ₂(p)| ≥ C_b ε`, the sign of `x + χx² − 1` decides (`σ = εG/2 + ε²σ₂(p)`, `ε₁ = 2σ/G`,
+`χ = ε₁²c(p)/σ`, `x = ε/ε₁`): `< 0` gives `|μ| < 1` for every Floquet multiplier, `> 0` a
+multiplier `|μ| > 1`. For `p = σ₂ ∈ [a, b]` and a constant `c` the Floquet threshold in `σ₂` is
+`c + O(ε)` uniformly on `[a, b]`, and `x + χx² = 1` locates it with `O(ε)` relative error in the
+correction `χx²` (`tip_unif`, `growth_eq`). -/
+@[tmio T, powerlib_foundation] theorem tip_threshold_unif {P : Type*} [TopologicalSpace P]
+    {lam : P → Fin 2 ⊕ Z → ℂ} {K : Finset α} {f : α → ℤ}
+    {m : P → α → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ} {K₂ : Finset β} {f₂ : β → ℤ}
+    {n : P → β → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ} {ω : ℝ} (hω : 0 < ω) (hlam : Continuous lam)
+    (hm : ∀ a ∈ K, Continuous fun p => m p a) (hn : ∀ b ∈ K₂, Continuous fun p => n p b)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0)
+    {S : Set P} (hS : IsCompact S) {c : P → ℂ} (hc1 : ∀ p ∈ S, ‖c p‖ = 1)
+    (hc : ∀ p ∈ S, ∀ i, cexp ((2 * Real.pi / ω : ℝ) * lam p (Sum.inl i)) = c p)
+    (hrest : ∀ p ∈ S, ∀ z, ‖cexp ((2 * Real.pi / ω : ℝ) * lam p (Sum.inr z))‖ < 1)
+    (hdet : ∀ p ∈ S, (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.det = 0)
+    (htr : ∀ p ∈ S, (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace.re < 0) {G : ℝ}
+    (hG : 0 < G) {σ₂ c₂ : P → ℝ} (hσ₂ : ContinuousOn σ₂ S)
+    (hκ : ∀ p ∈ S, (tipCoeff (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁
+      (fam lam K f m K₂ f₂ n ω p).Nhat.toBlocks₁₁).re = c₂ p - σ₂ p) (CR : ℝ) :
+    ∃ Cb ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → ∀ p ∈ S, Cb * ε ≤ |c₂ p - σ₂ p| →
+      ∀ σ : ℝ, σ = ε * G / 2 + ε ^ 2 * σ₂ p →
+      (ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c₂ p / σ * (ε / (2 * σ / G)) ^ 2 < 1 →
+        ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
+        (∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖R t‖ ≤ CR) →
+        ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
+        (∀ t, HasDerivAt X ((fam lam K f m K₂ f₂ n ω p).sys ε R t * X t) t) →
+        ∀ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 → X (2 * Real.pi / ω) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (1 < ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c₂ p / σ * (ε / (2 * σ / G)) ^ 2 →
+        ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
+        (∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖R t‖ ≤ CR) →
+        ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
+        (∀ t, HasDerivAt X ((fam lam K f m K₂ f₂ n ω p).sys ε R t * X t) t) →
+        ∃ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 ∧ X (2 * Real.pi / ω) *ᵥ v = μ • v ∧
+          1 < ‖μ‖) := by
+  obtain ⟨Cb, ε₀, hε₀, h⟩ := tip_unif hω hlam hm hn hres hS hc1 hc hrest hdet htr CR
+  obtain ⟨Bσ, hBσ⟩ := hS.exists_bound_of_continuousOn hσ₂
+  refine ⟨Cb, min ε₀ (G / (2 * |Bσ| + 1)), lt_min hε₀ (by positivity),
+    fun ε hε hεε p hp hband σ hσ => ?_⟩
+  have hεG : ε * (2 * |Bσ| + 1) < G := by
     have := hεε.trans_le (min_le_right _ _)
     rwa [lt_div_iff₀ (by positivity)] at this
-  have hσ₂b : |σ₂| ≤ |a| + |b| := by
-    rcases hσ₂ with ⟨h1, h2⟩
-    rw [abs_le]
-    constructor <;> linarith [neg_abs_le a, le_abs_self b, abs_nonneg a, abs_nonneg b]
+  have hσ₂b : |σ₂ p| ≤ |Bσ| := (hBσ p hp).trans (le_abs_self _)
   -- `σ(x + χx² − 1) = ε²(c − σ₂)` with `σ > 0`
   have hσ0 : 0 < σ := by
-    have h1 : -(ε * |σ₂|) ≤ ε * σ₂ := by
-      have := neg_abs_le σ₂
+    have h1 : -(ε * |σ₂ p|) ≤ ε * σ₂ p := by
+      have := neg_abs_le (σ₂ p)
       nlinarith
-    have h2 : ε * |σ₂| ≤ ε * (|a| + |b|) := mul_le_mul_of_nonneg_left hσ₂b hε.le
-    have h3 : 0 < G / 2 + ε * σ₂ := by nlinarith
-    rw [hσ, show ε * G / 2 + ε ^ 2 * σ₂ = ε * (G / 2 + ε * σ₂) by ring]
+    have h2 : ε * |σ₂ p| ≤ ε * |Bσ| := mul_le_mul_of_nonneg_left hσ₂b hε.le
+    have h3 : 0 < G / 2 + ε * σ₂ p := by nlinarith
+    rw [hσ, show ε * G / 2 + ε ^ 2 * σ₂ p = ε * (G / 2 + ε * σ₂ p) by ring]
     exact mul_pos hε h3
-  have he : σ * (ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c₂ / σ * (ε / (2 * σ / G)) ^ 2 - 1) =
-      ε ^ 2 * (c₂ - σ₂) := by
-    rw [← growth_eq hσ0.ne' hG.ne' ε c₂, hσ]
+  have he : σ * (ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c₂ p / σ * (ε / (2 * σ / G)) ^ 2 - 1) =
+      ε ^ 2 * (c₂ p - σ₂ p) := by
+    rw [← growth_eq hσ0.ne' hG.ne' ε (c₂ p), hσ]
     ring
-  obtain ⟨hS, hU⟩ := h ε hε (hεε.trans_le (min_le_left _ _)) σ₂ hσ₂
+  obtain ⟨hS', hU⟩ := h ε hε (hεε.trans_le (min_le_left _ _)) p hp
   have hε2 : 0 < ε ^ 2 := by positivity
-  refine ⟨fun hx => hS ?_, fun hx => hU ?_⟩
+  refine ⟨fun hx => hS' ?_, fun hx => hU ?_⟩
   · have h1 := mul_neg_of_pos_of_neg hσ0 (sub_neg.2 hx)
     rw [he] at h1
-    have h2 : c₂ - σ₂ < 0 := by
+    have h2 : c₂ p - σ₂ p < 0 := by
       by_contra h3
       exact absurd h1 (not_lt.2 (mul_nonneg hε2.le (by linarith)))
     rw [abs_of_neg h2] at hband
-    rw [hκ σ₂ hσ₂]
+    rw [hκ p hp]
     linarith
   · have h1 := mul_pos hσ0 (sub_pos.2 hx)
     rw [he] at h1
-    have h2 : 0 < c₂ - σ₂ := pos_of_mul_pos_right h1 hε2.le
+    have h2 : 0 < c₂ p - σ₂ p := pos_of_mul_pos_right h1 hε2.le
     rw [abs_of_pos h2] at hband
-    rw [hκ σ₂ hσ₂]
+    rw [hκ p hp]
     exact hband
 
-/-- **The corrected threshold on a compact range avoiding `c`.** In the setting of
-`tip_threshold_unif`, if `c ∉ [a, b]`, a single `ε₀ > 0` serves every `σ₂ ∈ [a, b]`: for
-`0 < ε < ε₀` the sign of `x + χx² − 1` decides Floquet stability (`tip_threshold_unif` with
-`ε < dist(c, [a, b])/C_b`). -/
-@[tmio T, powerlib_foundation] theorem tip_threshold_compact (hω : 0 < e.ω) {c : ℂ}
-    (hc1 : ‖c‖ = 1) (hc : ∀ i, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inl i)) = c)
-    (hrest : ∀ z, ‖cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖ < 1)
-    (hdet : e.Mhat.toBlocks₁₁.det = 0) (htr : e.Mhat.toBlocks₁₁.trace.re < 0)
-    {n : ℝ → β → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ} (hn : ∀ b ∈ e.K₂, Continuous fun σ₂ => n σ₂ b)
-    {G c₂ a b : ℝ} (hG : 0 < G) (hc₂ : c₂ ∉ Icc a b)
-    (hκ : ∀ σ₂ ∈ Icc a b,
-      (tipCoeff e.Mhat.toBlocks₁₁ (e.withN (n σ₂)).Nhat.toBlocks₁₁).re = c₂ - σ₂) (CR : ℝ) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → ∀ σ₂ ∈ Icc a b,
-      ∀ σ : ℝ, σ = ε * G / 2 + ε ^ 2 * σ₂ →
-      (ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c₂ / σ * (ε / (2 * σ / G)) ^ 2 < 1 →
+/-- **The corrected threshold on a compact family avoiding `c`.** In the setting of
+`tip_threshold_unif`, if `c` is continuous on `S` and `c(p) ≠ σ₂(p)` for every `p ∈ S`, a single
+`ε₀ > 0` serves every `p ∈ S`: for `0 < ε < ε₀` the sign of `x + χx² − 1` decides Floquet
+stability (`tip_threshold_unif` with `ε < min_S |c − σ₂|/C_b`, `exists_lower_unif`). -/
+@[tmio T, powerlib_foundation] theorem tip_threshold_compact {P : Type*} [TopologicalSpace P]
+    {lam : P → Fin 2 ⊕ Z → ℂ} {K : Finset α} {f : α → ℤ}
+    {m : P → α → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ} {K₂ : Finset β} {f₂ : β → ℤ}
+    {n : P → β → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ} {ω : ℝ} (hω : 0 < ω) (hlam : Continuous lam)
+    (hm : ∀ a ∈ K, Continuous fun p => m p a) (hn : ∀ b ∈ K₂, Continuous fun p => n p b)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0)
+    {S : Set P} (hS : IsCompact S) {c : P → ℂ} (hc1 : ∀ p ∈ S, ‖c p‖ = 1)
+    (hc : ∀ p ∈ S, ∀ i, cexp ((2 * Real.pi / ω : ℝ) * lam p (Sum.inl i)) = c p)
+    (hrest : ∀ p ∈ S, ∀ z, ‖cexp ((2 * Real.pi / ω : ℝ) * lam p (Sum.inr z))‖ < 1)
+    (hdet : ∀ p ∈ S, (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.det = 0)
+    (htr : ∀ p ∈ S, (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁.trace.re < 0) {G : ℝ}
+    (hG : 0 < G) {σ₂ c₂ : P → ℝ} (hσ₂ : ContinuousOn σ₂ S)
+    (hc₂ : ContinuousOn c₂ S) (hne : ∀ p ∈ S, c₂ p ≠ σ₂ p)
+    (hκ : ∀ p ∈ S, (tipCoeff (fam lam K f m K₂ f₂ n ω p).Mhat.toBlocks₁₁
+      (fam lam K f m K₂ f₂ n ω p).Nhat.toBlocks₁₁).re = c₂ p - σ₂ p) (CR : ℝ) :
+    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → ∀ p ∈ S,
+      ∀ σ : ℝ, σ = ε * G / 2 + ε ^ 2 * σ₂ p →
+      (ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c₂ p / σ * (ε / (2 * σ / G)) ^ 2 < 1 →
         ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
-        (∀ t ∈ Icc 0 (2 * Real.pi / e.ω), ‖R t‖ ≤ CR) →
+        (∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖R t‖ ≤ CR) →
         ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
-        (∀ t, HasDerivAt X ((e.withN (n σ₂)).sys ε R t * X t) t) →
-        ∀ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 → X (2 * Real.pi / e.ω) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-      (1 < ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c₂ / σ * (ε / (2 * σ / G)) ^ 2 →
+        (∀ t, HasDerivAt X ((fam lam K f m K₂ f₂ n ω p).sys ε R t * X t) t) →
+        ∀ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 → X (2 * Real.pi / ω) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (1 < ε / (2 * σ / G) + (2 * σ / G) ^ 2 * c₂ p / σ * (ε / (2 * σ / G)) ^ 2 →
         ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
-        (∀ t ∈ Icc 0 (2 * Real.pi / e.ω), ‖R t‖ ≤ CR) →
+        (∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖R t‖ ≤ CR) →
         ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
-        (∀ t, HasDerivAt X ((e.withN (n σ₂)).sys ε R t * X t) t) →
-        ∃ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 ∧ X (2 * Real.pi / e.ω) *ᵥ v = μ • v ∧
+        (∀ t, HasDerivAt X ((fam lam K f m K₂ f₂ n ω p).sys ε R t * X t) t) →
+        ∃ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 ∧ X (2 * Real.pi / ω) *ᵥ v = μ • v ∧
           1 < ‖μ‖) := by
-  obtain ⟨Cb, ε₀, hε₀, h⟩ := e.tip_threshold_unif hω hc1 hc hrest hdet htr hn hG hκ CR
-  -- `|c − σ₂| ≥ d > 0` on `[a, b]`
-  obtain ⟨d, hd, hdσ⟩ : ∃ d > 0, ∀ σ₂ ∈ Icc a b, d ≤ |c₂ - σ₂| := by
-    rcases (not_and_or.1 (show ¬(a ≤ c₂ ∧ c₂ ≤ b) from hc₂)) with h1 | h1
-    · exact ⟨a - c₂, by linarith, fun σ₂ hσ₂ => by
-        rw [abs_sub_comm, abs_of_pos (by linarith [hσ₂.1])]; linarith [hσ₂.1]⟩
-    · exact ⟨c₂ - b, by linarith, fun σ₂ hσ₂ => by
-        rw [abs_of_pos (by linarith [hσ₂.2])]; linarith [hσ₂.2]⟩
+  obtain ⟨Cb, ε₀, hε₀, h⟩ := tip_threshold_unif hω hlam hm hn hres hS hc1 hc hrest hdet htr hG
+    hσ₂ hκ CR
+  obtain ⟨d, hd, hdσ⟩ := exists_lower_unif (κ := Unit) hS (g := fun _ p => |c₂ p - σ₂ p|)
+    (fun _ => (hc₂.sub hσ₂).abs) fun _ p hp => abs_pos.2 (sub_ne_zero.2 (hne p hp))
   refine ⟨min ε₀ (d / (|Cb| + 1)), lt_min hε₀ (by positivity),
-    fun ε hε hεε σ₂ hσ₂ => h ε hε (hεε.trans_le (min_le_left _ _)) σ₂ hσ₂ ?_⟩
+    fun ε hε hεε p hp => h ε hε (hεε.trans_le (min_le_left _ _)) p hp ?_⟩
   have h1 : ε < d / (|Cb| + 1) := hεε.trans_le (min_le_right _ _)
   rw [lt_div_iff₀ (by positivity)] at h1
   have h2 : Cb * ε ≤ |Cb| * ε := mul_le_mul_of_nonneg_right (le_abs_self Cb) hε.le
-  linarith [hdσ σ₂ hσ₂]
+  linarith [hdσ () p hp]
 
 end Data
 

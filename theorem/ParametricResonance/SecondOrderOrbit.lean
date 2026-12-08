@@ -70,19 +70,29 @@ Results.
 * The physical system in modal coordinates: `trig_conj`, `physJ_pump`, `modal_hasDerivAt`,
   `modalPump`, `physJ_modal`; `physJ_simple` (a simple mode of `physJ` at second order).
 * Harmonics up to the second: `twoHarmFreq`, `twoHarmCoef`, `map_twoHarm`, `sum_twoHarmFreq`.
-* Taylor expansion to second order: `cubic_remainder` (a `C³` map agrees with its quadratic Taylor
-  polynomial up to `K‖h‖³`), `exists_bound₂`, `norm_taylor2_rest_le`, `taylor2_split`,
+* Taylor expansion to second order: `cubic_remainder_of_ball` (a map with a Lipschitz second
+  derivative on a ball agrees with its quadratic Taylor polynomial up to `K‖h‖³`, `K` from the
+  radii and the Lipschitz constant), `cubic_remainder` (its case of a `C³` map), `exists_bound₂`,
+  `norm_taylor2_rest_le`, `taylor2_split`,
   `bilin_cos_sin`.
 * The forced orbit to second order: `orbitH2`, `continuous_orbitH2`, `orbitH2_periodic`,
-  `orbit_x2`, `smNV_sub_orbitH2`, `orbit_second`.
-* The variational matrix to second order: `orbitN2`, `smJV_sub_orbitN2`, `orbit_jacobian_second`.
+  `orbit_x2`, `smNV_sub_orbitH2`, `norm_orbitH2_le`, `orbit_second_family` (fields `F_p`,
+  `p ∈ S`, with one radius and one Lipschitz constant of `DF_p`, `D(∂ₓF_p)`, `D²F_p` on the balls
+  around `q₀(p)`, one Green bound and bounds on `DF_p(q₀(p))`, `D²F_p(q₀(p))`,
+  `D(∂ₓF_p)(q₀(p))`, `A₀'`, `y_p`: one `c, C, ε₁` for all `p`), `orbit_second` (its case of a
+  constant family). `orbit_x2` has no constants, so it holds at each `p` of a family.
+* The variational matrix to second order: `orbitN2`, `smJV_sub_orbitN2`,
+  `orbit_jacobian_second_family` (in addition a Lipschitz `D²(∂ₓF_p)` and a bound on
+  `D²(∂ₓF_p)(q₀(p))`), `orbit_jacobian_second`.
 * Resolvents at the harmonics: `isUnit_det_resolvent`, `isUnit_det_resolvent_int`,
   `isUnit_det_of_exp`, `resolvent_mulVec`.
 * The harmonic decomposition for a phasor drive: `harm_eq`, `mulVec_harm`, `harm_ofv`,
   `modReal_ofReal`, `harm_two_periodic`, `pairRe`, `pairIm`, `harm_pair`, `h2Mean`, `h2Second`,
   `orbitH2_harm`, `x2Mean`, `x2First`, `x2Second`, `orbit_x2_harm`, `d2J`, `n2Mean`,
   `n2Second`, `n2Coef`, `orbitN2_eq`, `d2J_cos_sin`, `orbitN2_harm`, `orbitN2_trig`.
-* End to end: `orbit_physJ_second` (the variational matrix of the forced orbit is `physJ` with
+* End to end: `norm_harm_le`, `orbit_physJ_second_family` (one `c, ε₁, C_R` for a family of
+  fields with the data of `orbit_jacobian_second_family` and a bound on `z(p)`),
+  `orbit_physJ_second` (the variational matrix of the forced orbit is `physJ` with
   `R_ε = N₂ + εR₃`, `N₂` the harmonic sum `n2Coef`), `orbit_simple`
   (`N̂_mm = s₂(m) + δ(m) + (L N̄₂ R)_mm` with `N̄₂ = n2Mean` for a simple mode of the forced
   orbit of a `C⁴` field).
@@ -350,17 +360,18 @@ section Cubic
 variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup V]
   [NormedSpace ℝ V]
 
-/-- **The cubic Taylor remainder.** A map that is `C³` at `q₀` agrees with its second-order
-Taylor polynomial `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K‖h‖³` for `‖h‖ ≤ r`. -/
-@[tmio T, powerlib_foundation] theorem cubic_remainder {G : P → V} {q0 : P}
-    (hG : ContDiffAt ℝ 3 G q0) :
-    ∃ r K, 0 < r ∧ 0 ≤ K ∧ ∀ h : P, ‖h‖ ≤ r →
-      ‖G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h h‖ ≤
-        K * ‖h‖ ^ 3 := by
-  obtain ⟨R1, K1, hR1, hK1, hd1, hl1⟩ :=
-    exists_lipschitz_ball (hG.fderiv_right (m := 2) (by norm_num))
-  obtain ⟨R0, K0, hR0, -, hd0, -⟩ := exists_lipschitz_ball (hG.of_le (by norm_num))
-  refine ⟨min R0 R1, K1, lt_min hR0 hR1, hK1, fun h hh => ?_⟩
+/-- **The cubic Taylor remainder from ball data.** If `G` is differentiable on the ball of
+radius `R₀` about `q₀` and `DG` has there, on the ball of radius `R₁`, a `K₁`-Lipschitz derivative,
+then `G` agrees with `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K₁‖h‖³` for `‖h‖ ≤ min R₀ R₁`.
+The constant depends on `G` only through `R₀`, `R₁`, `K₁`. -/
+@[tmio T, powerlib_foundation] theorem cubic_remainder_of_ball {G : P → V} {q0 : P}
+    {R0 R1 K1 : ℝ} (hd0 : ∀ q ∈ closedBall q0 R0, HasFDerivAt G (fderiv ℝ G q) q) (hK1 : 0 ≤ K1)
+    (hd1 : ∀ q ∈ closedBall q0 R1, HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) q) q)
+    (hl1 : ∀ q ∈ closedBall q0 R1, ∀ q' ∈ closedBall q0 R1,
+      ‖fderiv ℝ (fderiv ℝ G) q - fderiv ℝ (fderiv ℝ G) q'‖ ≤ K1 * ‖q - q'‖) (h : P)
+    (hh : ‖h‖ ≤ min R0 R1) :
+    ‖G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h h‖ ≤
+      K1 * ‖h‖ ^ 3 := by
   set B := fderiv ℝ (fderiv ℝ G) q0 with hB
   set φ : ℝ → V := fun s => G (q0 + s • h) - s • fderiv ℝ G q0 h - (s ^ 2 / 2) • B h h
     with hφ
@@ -407,6 +418,18 @@ Taylor polynomial `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K‖h‖³` 
     abel
   rw [e, sub_zero, mul_one] at hmv
   exact hmv
+
+/-- **The cubic Taylor remainder.** A map that is `C³` at `q₀` agrees with its second-order
+Taylor polynomial `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K‖h‖³` for `‖h‖ ≤ r`. -/
+@[tmio T, powerlib_foundation] theorem cubic_remainder {G : P → V} {q0 : P}
+    (hG : ContDiffAt ℝ 3 G q0) :
+    ∃ r K, 0 < r ∧ 0 ≤ K ∧ ∀ h : P, ‖h‖ ≤ r →
+      ‖G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h h‖ ≤
+        K * ‖h‖ ^ 3 := by
+  obtain ⟨R1, K1, hR1, hK1, hd1, hl1⟩ :=
+    exists_lipschitz_ball (hG.fderiv_right (m := 2) (by norm_num))
+  obtain ⟨R0, K0, hR0, -, hd0, -⟩ := exists_lipschitz_ball (hG.of_le (by norm_num))
+  exact ⟨min R0 R1, K1, lt_min hR0 hR1, hK1, cubic_remainder_of_ball hd0 hK1 hd1 hl1⟩
 
 /-- A continuous bilinear map is bounded: `‖B h k‖ ≤ K ‖h‖ ‖k‖` (`K = ‖B‖`). -/
 @[tmio T, powerlib_foundation] theorem exists_bound₂ (B : P →L[ℝ] P →L[ℝ] V) :
@@ -589,6 +612,150 @@ the remainder `N_ε(t, y) − ε² h₂(t)` is `O(ε³)` (`cubic_remainder` of `
   refine ((norm_add_le _ _).trans (add_le_add h12 h3)).trans (le_of_eq ?_)
   ring
 
+/-- The estimate of `orbit_second` for one field at one `ε`, from the data that the uniform
+version takes: the Green bound `C_L`, the first-order expansion `‖y − εy_p‖ ≤ C₁ε²` of
+`forced_orbit`, the cubic remainder and the bounds `B₂ ≥ ‖D²F(q₀)‖`, `M_A ≥ ‖A₀'‖`. -/
+@[tmio T, powerlib_foundation] private theorem orbit_second_point {F : (X → ℝ) × W → X → ℝ}
+    {q0 : (X → ℝ) × W} (hF0 : F q0 = 0) {d : ℝ → W} (hd : Continuous d) {T : ℝ}
+    (hdp : ∀ t, d (t + T) = d t) {Minv : Matrix X X ℝ}
+    (hL : Minv * (1 - expS (matX F q0) T) = 1) (hR : (1 - expS (matX F q0) T) * Minv = 1)
+    {CL : ℝ} (hCL : ∀ (h : ℝ → X → ℝ) (H : ℝ), Continuous h → (∀ s, ‖h s‖ ≤ H) →
+      ∀ t, ‖green (matX F q0) Minv T h t‖ ≤ CL * H) {A0' : Matrix X X ℝ} {yp : ℝ → X → ℝ}
+    (hypp : ∀ t, yp (t + T) = yp t)
+    (hyp : ∀ t, HasDerivAt yp (matX F q0 *ᵥ yp t + smBV F q0 d t) t) {a bp : ℝ}
+    (hbp : ∀ t, ‖yp t‖ ≤ bp) (ha : ∀ t, ‖d t‖ ≤ a) (ha' : 0 ≤ a) (hbp' : 0 ≤ bp)
+    {c C1 ρ ε0 ε1 : ℝ} (hc : 0 ≤ c) (hC1 : 0 ≤ C1)
+    (hNc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn (fun u : ℝ × (X → ℝ) => smNV F q0 d A0' ε u.1 u.2)
+      (Set.univ ×ˢ closedBall 0 ρ)) {r Kc : ℝ}
+    (hcub : ∀ h : (X → ℝ) × W, ‖h‖ ≤ r → ‖F (q0 + h) - F q0 - fderiv ℝ F q0 h -
+      (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ F) q0 h h‖ ≤ Kc * ‖h‖ ^ 3) (hKc : 0 ≤ Kc) {B2 MA : ℝ}
+    (hB2 : ‖fderiv ℝ (fderiv ℝ F) q0‖ ≤ B2) (hMA : ‖A0'‖ ≤ MA) (hcρ : c * ε1 ≤ ρ) {ε : ℝ}
+    (hexp : ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+      (∀ t, HasDerivAt y (matX F q0 *ᵥ y t + (ε • smBV F q0 d t + smNV F q0 d A0' ε t (y t))) t) →
+      ∀ yp : ℝ → X → ℝ, (∀ t, yp (t + T) = yp t) →
+      (∀ t, HasDerivAt yp (matX F q0 *ᵥ yp t + smBV F q0 d t) t) →
+      ∀ t, ‖y t - ε • yp t‖ ≤ C1 * ε ^ 2)
+    (hε0 : 0 < ε) (hεε1 : ε ≤ ε1) (hε10 : ε1 ≤ ε0) (hεr : ε ≤ r / (c + a + 1))
+    (y : ℝ → X → ℝ) (hyper : ∀ t, y (t + T) = y t) (hyb : ∀ t, ‖y t‖ ≤ c * ε)
+    (hyd : ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • d t) + ε • (A0' *ᵥ y t)) t) (t : ℝ) :
+    ‖y t - ε • yp t - ε ^ 2 • green (matX F q0) Minv T (orbitH2 F q0 d A0' yp) t‖ ≤
+      CL * (Kc * (c + a) ^ 3 + B2 * C1 * (c + a + (bp + a)) + MA * C1) * ε ^ 3 := by
+  have hypc : Continuous yp := continuous_iff_continuousAt.2 fun t => (hyp t).continuousAt
+  have hh2c := continuous_orbitH2 F q0 hd A0' hypc
+  have hh2p := orbitH2_periodic F q0 hdp A0' hypp
+  obtain ⟨hx2p, hx2d, -⟩ := orbit_x2 F q0 hd hdp hL hR A0' hypc hypp
+  have hNp : ∀ ε t y, smNV F q0 d A0' ε (t + T) y = smNV F q0 d A0' ε t y := fun ε t y => by
+    simp only [smNV, smBV, hdp]
+  have hyd' : ∀ t, HasDerivAt y (matX F q0 *ᵥ y t +
+      (ε • smBV F q0 d t + smNV F q0 d A0' ε t (y t))) t := fun t => by
+    rw [smNV_rhs]; exact hyd t
+  have he := hexp y hyper hyb hyd' yp hypp hyp
+  have hyc : Continuous y := continuous_iff_continuousAt.2 fun t => (hyd t).continuousAt
+  have hNy : Continuous fun t => smNV F q0 d A0' ε t (y t) :=
+    (hNc ε hε0.le (hεε1.trans hε10)).comp_continuous (continuous_id.prodMk hyc) fun t =>
+      ⟨mem_univ _, mem_closedBall_zero_iff.2 ((hyb t).trans
+        ((mul_le_mul_of_nonneg_left hεε1 hc).trans hcρ))⟩
+  set x2 := green (matX F q0) Minv T (orbitH2 F q0 d A0' yp) with hx2
+  set g : ℝ → X → ℝ := fun s => smNV F q0 d A0' ε s (y s) - ε ^ 2 • orbitH2 F q0 d A0' yp s
+    with hg
+  have hgc : Continuous g := hNy.sub (hh2c.const_smul (ε ^ 2))
+  have hgp : ∀ s, g (s + T) = g s := fun s => by simp only [hg, hNp, hyper, hh2p]
+  have hz : ∀ s, HasDerivAt (fun s => y s - ε • yp s - ε ^ 2 • x2 s)
+      (matX F q0 *ᵥ (y s - ε • yp s - ε ^ 2 • x2 s) + g s) s := fun s => by
+    have h := ((hyd' s).sub ((hyp s).const_smul ε)).sub ((hx2d s).const_smul (ε ^ 2))
+    convert h using 1
+    simp only [hg, mulVec_sub, mulVec_smul]
+    module
+  have hzp : ∀ s, y (s + T) - ε • yp (s + T) - ε ^ 2 • x2 (s + T) =
+      y s - ε • yp s - ε ^ 2 • x2 s := fun s => by rw [hyper, hypp, hx2p]
+  rw [periodic_eq_green hL hR hgc hgp hz hzp t, mul_assoc]
+  refine hCL g _ hgc (fun s => ?_) t
+  have hεr' : (c + a) * ε ≤ r := by
+    rw [le_div_iff₀ (by positivity)] at hεr
+    nlinarith
+  refine (smNV_sub_orbitH2 hF0 hcub hKc d A0' yp hε0.le hc ha' hbp' (hyb s) (ha s) (hbp s)
+    (he s) hεr').trans ?_
+  gcongr
+
+/-- **The forced orbit to second order, uniformly over a family of fields.** Fields `F_p`
+(`p ∈ S`) with equilibria `q₀(p)`, `I − e^{TA₀(p)}` invertible, and one set of ball data for all
+`p`: `∂F_p`, `∂(∂ₓF_p)` and `∂²F_p` are `L₁`-, `L₂`-, `L₃`-Lipschitz on the balls of radii `r₁`,
+`r₂`, `r₃` about `q₀(p)`; one Green bound `C_L`; bounds `B₁`, `B₂`, `D_B`, `M_A`, `b_p` on
+`‖∂F_p(q₀)‖`, `‖∂²F_p(q₀)‖`, `‖∂(∂ₓF_p)(q₀)‖`, `‖A₀'(p)‖` and the first-order responses `y_p`.
+Then the constants `c`, `C`, `ε₁` of `orbit_second` are the same for every `p ∈ S`. -/
+@[tmio T, powerlib_foundation] theorem orbit_second_family {P : Type*} {S : Set P}
+    {F : P → (X → ℝ) × W → X → ℝ} {q0 : P → (X → ℝ) × W} {Minv A0' : P → Matrix X X ℝ}
+    {yp : P → ℝ → X → ℝ} {r1 L1 r2 L2 r3 L3 : ℝ} (hr1 : 0 < r1) (hL1 : 0 ≤ L1)
+    (hd1 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r1, HasFDerivAt (F p) (fderiv ℝ (F p) q) q)
+    (hl1 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r1, ∀ q' ∈ closedBall (q0 p) r1,
+      ‖fderiv ℝ (F p) q - fderiv ℝ (F p) q'‖ ≤ L1 * ‖q - q'‖) (hr2 : 0 < r2) (hL2 : 0 ≤ L2)
+    (hd2 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r2,
+      HasFDerivAt (jacX (F p)) (fderiv ℝ (jacX (F p)) q) q)
+    (hl2 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r2, ∀ q' ∈ closedBall (q0 p) r2,
+      ‖fderiv ℝ (jacX (F p)) q - fderiv ℝ (jacX (F p)) q'‖ ≤ L2 * ‖q - q'‖)
+    (hr3 : 0 < r3) (hL3 : 0 ≤ L3) (hd3 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r3,
+      HasFDerivAt (fderiv ℝ (F p)) (fderiv ℝ (fderiv ℝ (F p)) q) q)
+    (hl3 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r3, ∀ q' ∈ closedBall (q0 p) r3,
+      ‖fderiv ℝ (fderiv ℝ (F p)) q - fderiv ℝ (fderiv ℝ (F p)) q'‖ ≤ L3 * ‖q - q'‖)
+    (hF0 : ∀ p ∈ S, F p (q0 p) = 0) {d : ℝ → W} (hd : Continuous d) {T : ℝ} (hT : 0 < T)
+    (hdp : ∀ t, d (t + T) = d t) (hL : ∀ p ∈ S, Minv p * (1 - expS (matX (F p) (q0 p)) T) = 1)
+    (hR : ∀ p ∈ S, (1 - expS (matX (F p) (q0 p)) T) * Minv p = 1) {CL B1 B2 DB MA bp : ℝ}
+    (hCL0 : 0 ≤ CL) (hCL : ∀ p ∈ S, ∀ (h : ℝ → X → ℝ) (H : ℝ), Continuous h →
+      (∀ s, ‖h s‖ ≤ H) → ∀ t, ‖green (matX (F p) (q0 p)) (Minv p) T h t‖ ≤ CL * H)
+    (hB1 : ∀ p ∈ S, ‖fderiv ℝ (F p) (q0 p)‖ ≤ B1)
+    (hB2 : ∀ p ∈ S, ‖fderiv ℝ (fderiv ℝ (F p)) (q0 p)‖ ≤ B2)
+    (hDB : ∀ p ∈ S, ‖fderiv ℝ (jacX (F p)) (q0 p)‖ ≤ DB) (hMA : ∀ p ∈ S, ‖A0' p‖ ≤ MA)
+    (hypp : ∀ p ∈ S, ∀ t, yp p (t + T) = yp p t)
+    (hyp : ∀ p ∈ S, ∀ t,
+      HasDerivAt (yp p) (matX (F p) (q0 p) *ᵥ yp p t + smBV (F p) (q0 p) d t) t)
+    (hbp : ∀ p ∈ S, ∀ t, ‖yp p t‖ ≤ bp) :
+    ∃ c C ε1, 0 ≤ c ∧ 0 ≤ C ∧ 0 < ε1 ∧ ∀ p ∈ S, ∀ ε, 0 < ε → ε ≤ ε1 →
+      (∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (F p ((q0 p).1 + y t, (q0 p).2 + ε • d t) + ε • (A0' p *ᵥ y t)) t) ∧
+      ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (F p ((q0 p).1 + y t, (q0 p).2 + ε • d t) + ε • (A0' p *ᵥ y t)) t) →
+        ∀ t, ‖y t - ε • yp p t - ε ^ 2 • green (matX (F p) (q0 p)) (Minv p) T
+          (orbitH2 (F p) (q0 p) d (A0' p) (yp p)) t‖ ≤ C * ε ^ 3 := by
+  obtain ⟨a0, ha0⟩ := Periodic.exists_bound_of_periodic hd hdp hT
+  set a := max a0 0 with had
+  have ha : ∀ t, ‖d t‖ ≤ a := fun t => (ha0 t).trans (le_max_left _ _)
+  have ha' : 0 ≤ a := le_max_right _ _
+  have hbp' : ∀ p ∈ S, ∀ t, ‖yp p t‖ ≤ max bp 0 := fun p hp t =>
+    (hbp p hp t).trans (le_max_left _ _)
+  obtain ⟨K, ρ, ε0, KJ, KD, hK, hρ0, hε0, -, -, hest⟩ :=
+    smooth_estimates_family hr1 hL1 hd1 hl1 hr2 hL2 hd2 hl2 hF0 hd ha hMA hDB
+  have hb : ∀ p ∈ S, Continuous (smBV (F p) (q0 p) d) := fun p _ =>
+    (fderiv ℝ (F p) (q0 p)).continuous.comp (continuous_const.prodMk hd)
+  have hbp0 : ∀ p ∈ S, ∀ t, smBV (F p) (q0 p) d (t + T) = smBV (F p) (q0 p) d t :=
+    fun p _ t => by simp only [smBV, hdp]
+  have hNp : ∀ p ∈ S, ∀ ε t y,
+      smNV (F p) (q0 p) d (A0' p) ε (t + T) y = smNV (F p) (q0 p) d (A0' p) ε t y :=
+    fun p _ ε t y => by simp only [smNV, smBV, hdp]
+  have hBb : ∀ p ∈ S, ∀ t, ‖smBV (F p) (q0 p) d t‖ ≤ max B1 0 * a := fun p hp t => by
+    refine ((fderiv ℝ (F p) (q0 p)).le_opNorm _).trans (mul_le_mul
+      ((hB1 p hp).trans (le_max_left _ _)) ?_ (norm_nonneg _) (le_max_right _ _))
+    rw [Prod.norm_def, norm_zero]
+    exact max_le ha' (ha t)
+  obtain ⟨c, C1, ε1, hc, hC1, hε1, hε10, hcρ, hmain⟩ :=
+    forced_orbit_family (A := fun p => matX (F p) (q0 p)) (Minv := Minv)
+      (b := fun p => smBV (F p) (q0 p) d) (N := fun p => smNV (F p) (q0 p) d (A0' p)) hL hR hb
+      hbp0 hCL0 hCL hBb hK hρ0 hε0 (fun p hp => (hest p hp).1) hNp (fun p hp => (hest p hp).2.1)
+      (fun p hp => (hest p hp).2.2.1)
+  set K3 := L3 * (c + a) ^ 3 + max B2 0 * C1 * (c + a + (max bp 0 + a)) + max MA 0 * C1
+    with hK3
+  have hK30 : 0 ≤ K3 := by positivity
+  refine ⟨c, CL * K3, min ε1 (min r1 r3 / (c + a + 1)), hc, mul_nonneg hCL0 hK30,
+    lt_min hε1 (by have := lt_min hr1 hr3; positivity), fun p hp ε hε0 hε => ⟨?_, ?_⟩⟩
+  · obtain ⟨y, h1, h2, h3⟩ := (hmain p hp ε hε0 (hε.trans (min_le_left _ _))).1
+    exact ⟨y, h1, h2, fun t => by simpa only [smNV_rhs] using h3 t⟩
+  · intro y hyper hyb hyd t
+    exact orbit_second_point (hF0 p hp) hd hdp (hL p hp) (hR p hp) (hCL p hp) (hypp p hp)
+      (hyp p hp) (hbp' p hp) ha ha' (le_max_right _ _) hc hC1 (hest p hp).1
+      (fun h hh => cubic_remainder_of_ball (hd1 p hp) hL3 (hd3 p hp) (hl3 p hp) h hh)
+      hL3 ((hB2 p hp).trans (le_max_left _ _)) ((hMA p hp).trans (le_max_left _ _)) hcρ
+      (hmain p hp ε hε0 (hε.trans (min_le_left _ _))).2.2 hε0 (hε.trans (min_le_left _ _))
+      hε10 (hε.trans (min_le_right _ _)) y hyper hyb hyd t
+
 /-- **The forced orbit to second order.** For a field `C³` at an equilibrium `q₀` and a
 continuous `T`-periodic drive, the forced orbit `y` of `forced_orbit` (unique in the ball of
 radius `cε`) satisfies `‖y(t) − ε y_p(t) − ε² x₂(t)‖ ≤ C ε³` uniformly in `t`, with `y_p` the
@@ -608,67 +775,22 @@ periodic first-order response and `x₂ = green A₀ M⁻¹ T h₂` (`orbit_x2`)
         ∀ t, ‖y t - ε • yp t - ε ^ 2 • green (matX F q0) Minv T (orbitH2 F q0 d A0' yp) t‖ ≤
           C * ε ^ 3 := by
   have hypc : Continuous yp := continuous_iff_continuousAt.2 fun t => (hyp t).continuousAt
-  obtain ⟨a0, ha0⟩ := Periodic.exists_bound_of_periodic hd hdp hT
-  obtain ⟨b0, hb0⟩ := Periodic.exists_bound_of_periodic hypc hypp hT
-  set a := max a0 0 with had
-  set bp := max b0 0 with hbpd
-  have ha : ∀ t, ‖d t‖ ≤ a := fun t => (ha0 t).trans (le_max_left _ _)
-  have hbp : ∀ t, ‖yp t‖ ≤ bp := fun t => (hb0 t).trans (le_max_left _ _)
-  have ha' : 0 ≤ a := le_max_right _ _
-  have hbp' : 0 ≤ bp := le_max_right _ _
-  obtain ⟨K, ρ, ε0, -, -, hK, hρ0, hε0, -, -, hNc, hN0, hNL, -, -, -⟩ :=
-    smooth_estimates_vec hF hF0 hd ha A0'
-  have hb : Continuous (smBV F q0 d) :=
-    (fderiv ℝ F q0).continuous.comp (continuous_const.prodMk hd)
-  have hbp0 : ∀ t, smBV F q0 d (t + T) = smBV F q0 d t := fun t => by simp only [smBV, hdp]
-  have hNp : ∀ ε t y, smNV F q0 d A0' ε (t + T) y = smNV F q0 d A0' ε t y := fun ε t y => by
-    simp only [smNV, smBV, hdp]
-  obtain ⟨c, C1, ε1, hc, hC1, hε1, hε10, hcρ, hmain⟩ :=
-    forced_orbit hT hL hR hb hbp0 hK hρ0 hε0 hNc hNp hN0 hNL
-  obtain ⟨r, Kc, hr, hKc, hcub⟩ := cubic_remainder hF
+  obtain ⟨r1, L1, hr1, hL1, hd1, hl1⟩ := exists_lipschitz_ball (hF.of_le (by norm_num))
+  obtain ⟨r2, L2, hr2, hL2, hd2, hl2⟩ := exists_lipschitz_ball
+    ((hF.fderiv_right (m := 2) (by norm_num)).clm_comp contDiffAt_const :
+      ContDiffAt ℝ 2 (jacX F) q0)
+  obtain ⟨r3, L3, hr3, hL3, hd3, hl3⟩ :=
+    exists_lipschitz_ball (hF.fderiv_right (m := 2) (by norm_num))
   obtain ⟨CL, hCL0, hCL⟩ := green_bound (matX F q0) Minv hT.le
-  have hh2c := continuous_orbitH2 F q0 hd A0' hypc
-  have hh2p := orbitH2_periodic F q0 hdp A0' hypp
-  obtain ⟨hx2p, hx2d, -⟩ := orbit_x2 F q0 hd hdp hL hR A0' hypc hypp
-  set K3 := Kc * (c + a) ^ 3 + ‖fderiv ℝ (fderiv ℝ F) q0‖ * C1 * (c + a + (bp + a)) +
-    ‖A0'‖ * C1 with hK3
-  have hK30 : 0 ≤ K3 := by positivity
-  refine ⟨c, CL * K3, min ε1 (r / (c + a + 1)), hc, mul_nonneg hCL0 hK30,
-    lt_min hε1 (by positivity), fun ε hε0 hε => ⟨?_, ?_⟩⟩
-  · obtain ⟨y, h1, h2, h3⟩ := (hmain ε hε0 (hε.trans (min_le_left _ _))).1
-    exact ⟨y, h1, h2, fun t => by simpa only [smNV_rhs] using h3 t⟩
-  · intro y hyper hyb hyd t
-    have hεε1 : ε ≤ ε1 := hε.trans (min_le_left _ _)
-    have hyd' : ∀ t, HasDerivAt y (matX F q0 *ᵥ y t +
-        (ε • smBV F q0 d t + smNV F q0 d A0' ε t (y t))) t := fun t => by
-      rw [smNV_rhs]; exact hyd t
-    have he := (hmain ε hε0 hεε1).2.2 y hyper hyb hyd' yp hypp hyp
-    have hyc : Continuous y := continuous_iff_continuousAt.2 fun t => (hyd t).continuousAt
-    have hNy : Continuous fun t => smNV F q0 d A0' ε t (y t) :=
-      (hNc ε hε0.le (hεε1.trans hε10)).comp_continuous (continuous_id.prodMk hyc) fun t =>
-        ⟨mem_univ _, mem_closedBall_zero_iff.2 ((hyb t).trans
-          ((mul_le_mul_of_nonneg_left hεε1 hc).trans hcρ))⟩
-    set x2 := green (matX F q0) Minv T (orbitH2 F q0 d A0' yp) with hx2
-    set g : ℝ → X → ℝ := fun s => smNV F q0 d A0' ε s (y s) - ε ^ 2 • orbitH2 F q0 d A0' yp s
-      with hg
-    have hgc : Continuous g := hNy.sub (hh2c.const_smul (ε ^ 2))
-    have hgp : ∀ s, g (s + T) = g s := fun s => by simp only [hg, hNp, hyper, hh2p]
-    have hz : ∀ s, HasDerivAt (fun s => y s - ε • yp s - ε ^ 2 • x2 s)
-        (matX F q0 *ᵥ (y s - ε • yp s - ε ^ 2 • x2 s) + g s) s := fun s => by
-      have h := ((hyd' s).sub ((hyp s).const_smul ε)).sub ((hx2d s).const_smul (ε ^ 2))
-      convert h using 1
-      simp only [hg, mulVec_sub, mulVec_smul]
-      module
-    have hzp : ∀ s, y (s + T) - ε • yp (s + T) - ε ^ 2 • x2 (s + T) =
-        y s - ε • yp s - ε ^ 2 • x2 s := fun s => by rw [hyper, hypp, hx2p]
-    rw [periodic_eq_green hL hR hgc hgp hz hzp t, mul_assoc]
-    refine hCL g (K3 * ε ^ 3) hgc (fun s => ?_) t
-    have hεr : (c + a) * ε ≤ r := by
-      have h1 : ε ≤ r / (c + a + 1) := hε.trans (min_le_right _ _)
-      rw [le_div_iff₀ (by positivity)] at h1
-      nlinarith
-    exact smNV_sub_orbitH2 hF0 hcub hKc d A0' yp hε0.le hc ha' hbp' (hyb s) (ha s) (hbp s)
-      (he s) hεr
+  obtain ⟨b0, hb0⟩ := Periodic.exists_bound_of_periodic hypc hypp hT
+  obtain ⟨c, C, ε1, hc, hC, hε1, h⟩ := orbit_second_family (S := (univ : Set Unit))
+    (F := fun _ => F) (q0 := fun _ => q0) (Minv := fun _ => Minv) (A0' := fun _ => A0')
+    (yp := fun _ => yp) hr1 hL1 (fun _ _ => hd1) (fun _ _ => hl1) hr2 hL2 (fun _ _ => hd2)
+    (fun _ _ => hl2) hr3 hL3 (fun _ _ => hd3) (fun _ _ => hl3) (fun _ _ => hF0) hd hT hdp
+    (fun _ _ => hL) (fun _ _ => hR) hCL0 (fun _ _ => hCL) (fun _ _ => le_rfl)
+    (fun _ _ => le_rfl) (fun _ _ => le_rfl) (fun _ _ => le_rfl) (fun _ _ => hypp)
+    (fun _ _ => hyp) (fun _ _ => hb0)
+  exact ⟨c, C, ε1, hc, hC, hε1, h () trivial⟩
 
 /-- The second-order coefficient of the variational matrix along the forced orbit,
 `N₂(t) = D(∂ₓF)(q₀)[(x₂(t), 0)] + ½ D²(∂ₓF)(q₀)[(y_p, d), (y_p, d)]` (matrix of `∂ₓF`). -/
@@ -738,6 +860,128 @@ def orbitN2 (F : (X → ℝ) × W → X → ℝ) (q0 : (X → ℝ) × W) (d : �
   refine ((norm_add_le _ _).trans (add_le_add h12 h3)).trans (le_of_eq ?_)
   ring
 
+/-- `‖h₂(t)‖ ≤ B₂(b_p + a)² + M_A b_p` from `‖D²F(q₀)‖ ≤ B₂`, `‖A₀'‖ ≤ M_A`, `‖y_p(t)‖ ≤ b_p`,
+`‖d(t)‖ ≤ a`. -/
+@[tmio T, powerlib_foundation] theorem norm_orbitH2_le (F : (X → ℝ) × W → X → ℝ)
+    (q0 : (X → ℝ) × W) (d : ℝ → W) (A0' : Matrix X X ℝ) (yp : ℝ → X → ℝ) {B2 MA a bp : ℝ}
+    (hB2 : ‖fderiv ℝ (fderiv ℝ F) q0‖ ≤ B2) (hMA : ‖A0'‖ ≤ MA) (ha : 0 ≤ a) (hbp : 0 ≤ bp)
+    {t : ℝ} (hd : ‖d t‖ ≤ a) (hyp : ‖yp t‖ ≤ bp) :
+    ‖orbitH2 F q0 d A0' yp t‖ ≤ B2 * (bp + a) ^ 2 + MA * bp := by
+  have hv : ‖((yp t, d t) : (X → ℝ) × W)‖ ≤ bp + a := by
+    rw [Prod.norm_def]; exact max_le (by linarith) (by linarith)
+  have hB20 : 0 ≤ B2 := (ContinuousLinearMap.opNorm_nonneg _).trans hB2
+  have h1 : ‖(1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ F) q0 (yp t, d t) (yp t, d t)‖ ≤
+      B2 * (bp + a) ^ 2 := by
+    rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
+    have h := (fderiv ℝ (fderiv ℝ F) q0).le_opNorm₂ (yp t, d t) (yp t, d t)
+    have h' : ‖fderiv ℝ (fderiv ℝ F) q0‖ * ‖((yp t, d t) : (X → ℝ) × W)‖ *
+        ‖((yp t, d t) : (X → ℝ) × W)‖ ≤ B2 * (bp + a) * (bp + a) := by
+      gcongr
+    nlinarith [norm_nonneg (fderiv ℝ (fderiv ℝ F) q0 (yp t, d t) (yp t, d t))]
+  have h2 : ‖A0' *ᵥ yp t‖ ≤ MA * bp :=
+    (Matrix.linfty_opNorm_mulVec _ _).trans (mul_le_mul hMA hyp (norm_nonneg _)
+      ((norm_nonneg _).trans hMA))
+  exact (norm_add_le _ _).trans (add_le_add h1 h2)
+
+set_option maxSynthPendingDepth 2 in
+/-- **The variational matrix along the forced orbit to second order, uniformly over a family
+of fields.** In the setting of `orbit_second_family`, with moreover `∂²(∂ₓF_p)` `L₄`-Lipschitz on
+the ball of radius `r₄` about `q₀(p)` and `‖∂²(∂ₓF_p)(q₀)‖ ≤ B_J`, the constants `c`, `C`, `ε₁`
+of `orbit_jacobian_second` are the same for every `p ∈ S`. -/
+@[tmio T, powerlib_foundation] theorem orbit_jacobian_second_family {P : Type*} {S : Set P}
+    {F : P → (X → ℝ) × W → X → ℝ} {q0 : P → (X → ℝ) × W} {Minv A0' : P → Matrix X X ℝ}
+    {yp : P → ℝ → X → ℝ} {r1 L1 r2 L2 r3 L3 r4 L4 : ℝ} (hr1 : 0 < r1) (hL1 : 0 ≤ L1)
+    (hd1 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r1, HasFDerivAt (F p) (fderiv ℝ (F p) q) q)
+    (hl1 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r1, ∀ q' ∈ closedBall (q0 p) r1,
+      ‖fderiv ℝ (F p) q - fderiv ℝ (F p) q'‖ ≤ L1 * ‖q - q'‖) (hr2 : 0 < r2) (hL2 : 0 ≤ L2)
+    (hd2 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r2,
+      HasFDerivAt (jacX (F p)) (fderiv ℝ (jacX (F p)) q) q)
+    (hl2 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r2, ∀ q' ∈ closedBall (q0 p) r2,
+      ‖fderiv ℝ (jacX (F p)) q - fderiv ℝ (jacX (F p)) q'‖ ≤ L2 * ‖q - q'‖)
+    (hr3 : 0 < r3) (hL3 : 0 ≤ L3) (hd3 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r3,
+      HasFDerivAt (fderiv ℝ (F p)) (fderiv ℝ (fderiv ℝ (F p)) q) q)
+    (hl3 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r3, ∀ q' ∈ closedBall (q0 p) r3,
+      ‖fderiv ℝ (fderiv ℝ (F p)) q - fderiv ℝ (fderiv ℝ (F p)) q'‖ ≤ L3 * ‖q - q'‖)
+    (hr4 : 0 < r4) (hL4 : 0 ≤ L4) (hd4 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r4,
+      HasFDerivAt (fderiv ℝ (jacX (F p))) (fderiv ℝ (fderiv ℝ (jacX (F p))) q) q)
+    (hl4 : ∀ p ∈ S, ∀ q ∈ closedBall (q0 p) r4, ∀ q' ∈ closedBall (q0 p) r4,
+      ‖fderiv ℝ (fderiv ℝ (jacX (F p))) q - fderiv ℝ (fderiv ℝ (jacX (F p))) q'‖ ≤
+        L4 * ‖q - q'‖)
+    (hF0 : ∀ p ∈ S, F p (q0 p) = 0) {d : ℝ → W} (hd : Continuous d) {T : ℝ} (hT : 0 < T)
+    (hdp : ∀ t, d (t + T) = d t) (hL : ∀ p ∈ S, Minv p * (1 - expS (matX (F p) (q0 p)) T) = 1)
+    (hR : ∀ p ∈ S, (1 - expS (matX (F p) (q0 p)) T) * Minv p = 1) {CL B1 B2 DB BJ MA bp : ℝ}
+    (hCL0 : 0 ≤ CL) (hCL : ∀ p ∈ S, ∀ (h : ℝ → X → ℝ) (H : ℝ), Continuous h →
+      (∀ s, ‖h s‖ ≤ H) → ∀ t, ‖green (matX (F p) (q0 p)) (Minv p) T h t‖ ≤ CL * H)
+    (hB1 : ∀ p ∈ S, ‖fderiv ℝ (F p) (q0 p)‖ ≤ B1)
+    (hB2 : ∀ p ∈ S, ‖fderiv ℝ (fderiv ℝ (F p)) (q0 p)‖ ≤ B2)
+    (hDB : ∀ p ∈ S, ‖fderiv ℝ (jacX (F p)) (q0 p)‖ ≤ DB)
+    (hBJ : ∀ p ∈ S, ‖fderiv ℝ (fderiv ℝ (jacX (F p))) (q0 p)‖ ≤ BJ)
+    (hMA : ∀ p ∈ S, ‖A0' p‖ ≤ MA) (hypp : ∀ p ∈ S, ∀ t, yp p (t + T) = yp p t)
+    (hyp : ∀ p ∈ S, ∀ t,
+      HasDerivAt (yp p) (matX (F p) (q0 p) *ᵥ yp p t + smBV (F p) (q0 p) d t) t)
+    (hbp : ∀ p ∈ S, ∀ t, ‖yp p t‖ ≤ bp) :
+    ∃ c C ε1, 0 ≤ c ∧ 0 ≤ C ∧ 0 < ε1 ∧ ∀ p ∈ S, ∀ ε, 0 < ε → ε ≤ ε1 →
+      (∃ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (F p ((q0 p).1 + y t, (q0 p).2 + ε • d t) + ε • (A0' p *ᵥ y t)) t) ∧
+      ∀ y : ℝ → X → ℝ, (∀ t, y (t + T) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (F p ((q0 p).1 + y t, (q0 p).2 + ε • d t) + ε • (A0' p *ᵥ y t)) t) →
+        ∀ t, ‖smJV (F p) (q0 p) d (A0' p) ε t (y t) - matX (F p) (q0 p) -
+          ε • (smDx (F p) (q0 p) (yp p t) + smDuV (F p) (q0 p) d (A0' p) t) -
+          ε ^ 2 • orbitN2 (F p) (q0 p) d (yp p) (green (matX (F p) (q0 p)) (Minv p) T
+            (orbitH2 (F p) (q0 p) d (A0' p) (yp p))) t‖ ≤ C * ε ^ 3 := by
+  obtain ⟨c, C2, ε2, hc, hC2, hε2, h2⟩ := orbit_second_family hr1 hL1 hd1 hl1 hr2 hL2 hd2 hl2
+    hr3 hL3 hd3 hl3 hF0 hd hT hdp hL hR hCL0 hCL hB1 hB2 hDB hMA hypp hyp hbp
+  obtain ⟨a0, ha0⟩ := Periodic.exists_bound_of_periodic hd hdp hT
+  set a := max a0 0 with had
+  have ha : ∀ t, ‖d t‖ ≤ a := fun t => (ha0 t).trans (le_max_left _ _)
+  have ha' : 0 ≤ a := le_max_right _ _
+  set bp' := max bp 0 with hbpd
+  have hbp' : ∀ p ∈ S, ∀ t, ‖yp p t‖ ≤ bp' := fun p hp t =>
+    (hbp p hp t).trans (le_max_left _ _)
+  have hbp0 : 0 ≤ bp' := le_max_right _ _
+  set bx := CL * (max B2 0 * (bp' + a) ^ 2 + max MA 0 * bp') with hbxd
+  have hbx : ∀ p ∈ S, ∀ t, ‖green (matX (F p) (q0 p)) (Minv p) T
+      (orbitH2 (F p) (q0 p) d (A0' p) (yp p)) t‖ ≤ bx := fun p hp t =>
+    hCL p hp _ _ (continuous_orbitH2 (F p) (q0 p) hd (A0' p)
+      (continuous_iff_continuousAt.2 fun t => (hyp p hp t).continuousAt))
+      (fun s => norm_orbitH2_le (F p) (q0 p) d (A0' p) (yp p)
+        ((hB2 p hp).trans (le_max_left _ _)) ((hMA p hp).trans (le_max_left _ _)) ha' hbp0
+        (ha s) (hbp' p hp s)) t
+  have hbx0 : 0 ≤ bx := by positivity
+  set C1 := bx + C2 with hC1
+  refine ⟨c, L4 * (c + a) ^ 3 + max DB 0 * C2 + max BJ 0 * C1 * (bp' + a + (c + a)),
+    min ε2 (min 1 (min r2 r4 / (c + a + 1))), hc, by positivity,
+    lt_min hε2 (lt_min one_pos (by have := lt_min hr2 hr4; positivity)),
+    fun p hp ε hε0 hε => ?_⟩
+  have hεε2 : ε ≤ ε2 := hε.trans (min_le_left _ _)
+  have hε1 : ε ≤ 1 := hε.trans ((min_le_right _ _).trans (min_le_left _ _))
+  obtain ⟨hex, hsec⟩ := h2 p hp ε hε0 hεε2
+  refine ⟨hex, fun y hyper hyb hyd t => ?_⟩
+  have hs := hsec y hyper hyb hyd t
+  have hεr : (c + a) * ε ≤ min r2 r4 := by
+    have h1 : ε ≤ min r2 r4 / (c + a + 1) :=
+      hε.trans ((min_le_right _ _).trans (min_le_right _ _))
+    rw [le_div_iff₀ (by positivity)] at h1
+    nlinarith
+  have he : ‖y t - ε • yp p t‖ ≤ C1 * ε ^ 2 := by
+    set x2 := green (matX (F p) (q0 p)) (Minv p) T (orbitH2 (F p) (q0 p) d (A0' p) (yp p))
+    have hsm : ‖ε ^ 2 • x2 t‖ ≤ ε ^ 2 * bx := by
+      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+      exact mul_le_mul_of_nonneg_left (hbx p hp t) (by positivity)
+    have htri : ‖y t - ε • yp p t‖ ≤ ‖y t - ε • yp p t - ε ^ 2 • x2 t‖ + ‖ε ^ 2 • x2 t‖ := by
+      have := norm_add_le (y t - ε • yp p t - ε ^ 2 • x2 t) (ε ^ 2 • x2 t)
+      rwa [sub_add_cancel] at this
+    have hε3 : C2 * ε ^ 3 ≤ C2 * ε ^ 2 := mul_le_mul_of_nonneg_left
+      (pow_le_pow_of_le_one hε0.le hε1 (by norm_num)) hC2
+    rw [hC1]
+    nlinarith
+  exact smJV_sub_orbitN2 (fun h hh => cubic_remainder_of_ball (hd2 p hp) hL4 (hd4 p hp)
+    (hl4 p hp) h hh) hL4 (fun h => ((fderiv ℝ (jacX (F p)) (q0 p)).le_opNorm h).trans
+      (mul_le_mul_of_nonneg_right ((hDB p hp).trans (le_max_left _ _)) (norm_nonneg _)))
+    (le_max_right _ _) (fun h k => ((fderiv ℝ (fderiv ℝ (jacX (F p))) (q0 p)).le_opNorm₂ h k).trans
+      (by gcongr; exact (hBJ p hp).trans (le_max_left _ _))) (le_max_right _ _) d (A0' p) (yp p)
+    _ hε0.le hc ha' hbp0 (hyb t) (ha t) (hbp' p hp t) he hs hεr
+
 /-- **The variational matrix along the forced orbit to second order.** For a field `C⁴` at an
 equilibrium `q₀`, the variational matrix `∂ₓF(x₀ + y(t), w₀ + εd(t)) + εA₀'` of the forced orbit
 `y` of `orbit_second` is `A₀ + ε(D_x(∂ₓF)y_p + D_u(t)) + ε² N₂(t) + O(ε³)` uniformly in `t`, with
@@ -760,59 +1004,24 @@ orbit is `N₂ + O(ε)`. -/
           ε • (smDx F q0 (yp t) + smDuV F q0 d A0' t) - ε ^ 2 • orbitN2 F q0 d yp
             (green (matX F q0) Minv T (orbitH2 F q0 d A0' yp)) t‖ ≤ C * ε ^ 3 := by
   have hypc : Continuous yp := continuous_iff_continuousAt.2 fun t => (hyp t).continuousAt
-  obtain ⟨c, C2, ε2, hc, hC2, hε2, h2⟩ :=
-    orbit_second (hF.of_le (by norm_num)) hF0 hd hT hdp hL hR A0' hypp hyp
-  obtain ⟨hx2p, hx2d, -⟩ := orbit_x2 F q0 hd hdp hL hR A0' hypc hypp
-  have hx2c : Continuous (green (matX F q0) Minv T (orbitH2 F q0 d A0' yp)) :=
-    continuous_iff_continuousAt.2 fun t => (hx2d t).continuousAt
-  obtain ⟨a0, ha0⟩ := Periodic.exists_bound_of_periodic hd hdp hT
-  obtain ⟨b0, hb0⟩ := Periodic.exists_bound_of_periodic hypc hypp hT
-  obtain ⟨x0, hx0⟩ := Periodic.exists_bound_of_periodic hx2c hx2p hT
-  set a := max a0 0 with had
-  set bp := max b0 0 with hbpd
-  set bx := max x0 0 with hbxd
-  have ha : ∀ t, ‖d t‖ ≤ a := fun t => (ha0 t).trans (le_max_left _ _)
-  have hbp : ∀ t, ‖yp t‖ ≤ bp := fun t => (hb0 t).trans (le_max_left _ _)
-  have hbx : ∀ t, ‖green (matX F q0) Minv T (orbitH2 F q0 d A0' yp) t‖ ≤ bx :=
-    fun t => (hx0 t).trans (le_max_left _ _)
-  have ha' : 0 ≤ a := le_max_right _ _
-  have hbp' : 0 ≤ bp := le_max_right _ _
-  have hbx' : 0 ≤ bx := le_max_right _ _
   have hJ3 : ContDiffAt ℝ 3 (jacX F) q0 :=
     (hF.fderiv_right (m := 3) (by norm_num)).clm_comp contDiffAt_const
-  obtain ⟨rj, Kj, hrj, hKj, hcubJ⟩ := cubic_remainder hJ3
-  obtain ⟨KB, hKB0, hKB⟩ := exists_bound₂ (fderiv ℝ (fderiv ℝ (jacX F)) q0)
-  set C1 := bx + C2 with hC1
-  refine ⟨c, Kj * (c + a) ^ 3 + ‖fderiv ℝ (jacX F) q0‖ * C2 + KB * C1 * (bp + a + (c + a)),
-    min ε2 (min 1 (rj / (c + a + 1))), hc, by positivity,
-    lt_min hε2 (lt_min one_pos (by positivity)), fun ε hε0 hε => ?_⟩
-  have hεε2 : ε ≤ ε2 := hε.trans (min_le_left _ _)
-  have hε1 : ε ≤ 1 := hε.trans ((min_le_right _ _).trans (min_le_left _ _))
-  obtain ⟨hex, hsec⟩ := h2 ε hε0 hεε2
-  refine ⟨hex, fun y hyper hyb hyd t => ?_⟩
-  have hs := hsec y hyper hyb hyd t
-  have hεr : (c + a) * ε ≤ rj := by
-    have h1 : ε ≤ rj / (c + a + 1) := hε.trans ((min_le_right _ _).trans (min_le_right _ _))
-    rw [le_div_iff₀ (by positivity)] at h1
-    nlinarith
-  have he : ‖y t - ε • yp t‖ ≤ C1 * ε ^ 2 := by
-    have hx := hbx t
-    have hsm : ‖ε ^ 2 • green (matX F q0) Minv T (orbitH2 F q0 d A0' yp) t‖ ≤ ε ^ 2 * bx := by
-      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-      exact mul_le_mul_of_nonneg_left hx (by positivity)
-    have htri : ‖y t - ε • yp t‖ ≤ ‖y t - ε • yp t - ε ^ 2 •
-        green (matX F q0) Minv T (orbitH2 F q0 d A0' yp) t‖ +
-        ‖ε ^ 2 • green (matX F q0) Minv T (orbitH2 F q0 d A0' yp) t‖ := by
-      have := norm_add_le (y t - ε • yp t - ε ^ 2 •
-        green (matX F q0) Minv T (orbitH2 F q0 d A0' yp) t)
-        (ε ^ 2 • green (matX F q0) Minv T (orbitH2 F q0 d A0' yp) t)
-      rwa [sub_add_cancel] at this
-    have hε3 : C2 * ε ^ 3 ≤ C2 * ε ^ 2 := mul_le_mul_of_nonneg_left
-      (pow_le_pow_of_le_one hε0.le hε1 (by norm_num)) hC2
-    rw [hC1]
-    nlinarith
-  exact smJV_sub_orbitN2 hcubJ hKj (fderiv ℝ (jacX F) q0).le_opNorm (norm_nonneg _) hKB hKB0 d
-    A0' yp _ hε0.le hc ha' hbp' (hyb t) (ha t) (hbp t) he hs hεr
+  obtain ⟨r1, L1, hr1, hL1, hd1, hl1⟩ := exists_lipschitz_ball (hF.of_le (by norm_num))
+  obtain ⟨r2, L2, hr2, hL2, hd2, hl2⟩ := exists_lipschitz_ball (hJ3.of_le (by norm_num))
+  obtain ⟨r3, L3, hr3, hL3, hd3, hl3⟩ :=
+    exists_lipschitz_ball (hF.fderiv_right (m := 2) (by norm_num))
+  obtain ⟨r4, L4, hr4, hL4, hd4, hl4⟩ :=
+    exists_lipschitz_ball (hJ3.fderiv_right (m := 2) (by norm_num))
+  obtain ⟨CL, hCL0, hCL⟩ := green_bound (matX F q0) Minv hT.le
+  obtain ⟨b0, hb0⟩ := Periodic.exists_bound_of_periodic hypc hypp hT
+  obtain ⟨c, C, ε1, hc, hC, hε1, h⟩ := orbit_jacobian_second_family (S := (univ : Set Unit))
+    (F := fun _ => F) (q0 := fun _ => q0) (Minv := fun _ => Minv) (A0' := fun _ => A0')
+    (yp := fun _ => yp) hr1 hL1 (fun _ _ => hd1) (fun _ _ => hl1) hr2 hL2 (fun _ _ => hd2)
+    (fun _ _ => hl2) hr3 hL3 (fun _ _ => hd3) (fun _ _ => hl3) hr4 hL4 (fun _ _ => hd4)
+    (fun _ _ => hl4) (fun _ _ => hF0) hd hT hdp (fun _ _ => hL) (fun _ _ => hR) hCL0
+    (fun _ _ => hCL) (fun _ _ => le_rfl) (fun _ _ => le_rfl) (fun _ _ => le_rfl)
+    (fun _ _ => le_rfl) (fun _ _ => le_rfl) (fun _ _ => hypp) (fun _ _ => hyp) (fun _ _ => hb0)
+  exact ⟨c, C, ε1, hc, hC, hε1, h () trivial⟩
 
 end Second
 
@@ -1093,12 +1302,169 @@ open Matrix Complex Filter Topology Set
 open scoped Matrix.Norms.Operator
 open BlockAveraging (physJ expS)
 open TwoToOne (modReal)
-open ForcedOrbit (matX smDx smBV smJV smDuV harm DxC green orbitH2 orbitN2 fderivWC smA1V
+open ForcedOrbit (matX jacX smDx smBV smJV smDuV harm DxC green orbitH2 orbitN2 fderivWC smA1V
   n2Coef n2Mean)
 
 section Orbit
 
 variable {X U Z : Type*} [Fintype X] [DecidableEq X] [Fintype U] [Fintype Z] [DecidableEq Z]
+
+omit [DecidableEq X] in
+/-- `‖Re{z e^{jωt}}‖ ≤ 2‖z‖`. -/
+@[tmio T, powerlib_foundation] theorem norm_harm_le (z : X → ℂ) (ω t : ℝ) :
+    ‖harm z ω t‖ ≤ 2 * ‖z‖ := by
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_
+  have hz := norm_le_pi_norm z i
+  have h1 := Complex.abs_re_le_norm (z i)
+  have h2 := Complex.abs_im_le_norm (z i)
+  have hc := Real.abs_cos_le_one (ω * t)
+  have hs := Real.abs_sin_le_one (ω * t)
+  calc ‖harm z ω t i‖ = ‖(z i).re * Real.cos (ω * t) - (z i).im * Real.sin (ω * t)‖ := rfl
+    _ ≤ ‖(z i).re * Real.cos (ω * t)‖ + ‖(z i).im * Real.sin (ω * t)‖ := norm_sub_le _ _
+    _ = |(z i).re| * |Real.cos (ω * t)| + |(z i).im| * |Real.sin (ω * t)| := by
+        simp only [norm_mul, Real.norm_eq_abs]
+    _ ≤ ‖z i‖ * 1 + ‖z i‖ * 1 := by gcongr
+    _ ≤ 2 * ‖z‖ := by linarith
+
+/-- The decomposition of `orbit_physJ_second` for one field, from the second-order estimate of
+the variational matrix along the orbits and the continuity of `smJV` on the ball. -/
+@[tmio T, powerlib_foundation] private theorem orbit_physJ_point
+    {F : (X → ℝ) × (U → ℝ) → X → ℝ} {q0 : (X → ℝ) × (U → ℝ)} {ω : ℝ} (hω : 0 < ω)
+    (w : U → ℂ) {Minv : Matrix X X ℝ} (hL : Minv * (1 - expS (matX F q0) (2 * Real.pi / ω)) = 1)
+    (hR : (1 - expS (matX F q0) (2 * Real.pi / ω)) * Minv = 1) (z : X → ℂ)
+    (A0' : Matrix X X ℝ) {c ρ ε0 ε2 C : ℝ} (hε20 : ε2 ≤ ε0)
+    (hερ : ∀ ε, 0 < ε → ε ≤ ε2 → c * ε ≤ ρ)
+    (hJc : ∀ ε, 0 ≤ ε → ε ≤ ε0 → ContinuousOn
+      (fun u : ℝ × (X → ℝ) => smJV F q0 (harm w ω) A0' ε u.1 u.2)
+        (Set.univ ×ˢ Metric.closedBall 0 ρ))
+    (hmain : ∀ ε, 0 < ε → ε ≤ ε2 → ∀ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) →
+      (∀ t, ‖y t‖ ≤ c * ε) →
+      (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε • harm w ω t) + ε • (A0' *ᵥ y t)) t) →
+      ∀ t, ‖smJV F q0 (harm w ω) A0' ε t (y t) - matX F q0 -
+        ε • (smDx F q0 (harm z ω t) + smDuV F q0 (harm w ω) A0' t) - ε ^ 2 •
+          orbitN2 F q0 (harm w ω) (harm z ω) (green (matX F q0) Minv (2 * Real.pi / ω)
+            (orbitH2 F q0 (harm w ω) A0' (harm z ω))) t‖ ≤ C * ε ^ 3)
+    (hlink : ∀ t, smDx F q0 (harm z ω t) + smDuV F q0 (harm w ω) A0' t =
+      A0' + modReal (smA1V F q0 w z) ω t) (y : ℝ → ℝ → X → ℝ)
+    (hy : ∀ ε, 0 < ε → ε ≤ ε2 →
+      (∀ t, y ε (t + 2 * Real.pi / ω) = y ε t) ∧ (∀ t, ‖y ε t‖ ≤ c * ε) ∧
+      ∀ t, HasDerivAt (y ε) (F (q0.1 + y ε t, q0.2 + ε • harm w ω t) +
+        ε • (A0' *ᵥ y ε t)) t) :
+    ∃ (Rm : ℝ → ℝ → Matrix X X ℝ) (R₃ : ℝ → ℝ → Matrix X X ℂ), ∀ ε, 0 < ε → ε ≤ ε2 →
+      physJ (matX F q0) A0' (smA1V F q0 w z) Rm ω ε =
+        (fun t => smJV F q0 (harm w ω) A0' ε t (y ε t)) ∧ Continuous (Rm ε) ∧
+      (∀ t, (Rm ε t).map (algebraMap ℝ ℂ) =
+        trig Finset.univ twoHarmFreq (n2Coef F q0 A0' z w ω) ω t + (ε : ℂ) • R₃ ε t) ∧
+      ∀ t, ‖R₃ ε t‖ ≤ C := by
+  set A1 := smA1V F q0 w z with hA1
+  set N2 := orbitN2 F q0 (harm w ω) (harm z ω) (green (matX F q0) Minv (2 * Real.pi / ω)
+    (orbitH2 F q0 (harm w ω) A0' (harm z ω))) with hN2
+  set Rm : ℝ → ℝ → Matrix X X ℝ := fun ε t => (ε ^ 2)⁻¹ • (smJV F q0 (harm w ω) A0' ε t (y ε t) -
+    matX F q0 - ε • (A0' + modReal A1 ω t)) with hRmd
+  set R₃ : ℝ → ℝ → Matrix X X ℂ := fun ε t =>
+    (ε : ℂ)⁻¹ • ((Rm ε t).map (algebraMap ℝ ℂ) - (N2 t).map (algebraMap ℝ ℂ)) with hR₃d
+  refine ⟨Rm, R₃, fun ε h0 h1 => ⟨?_, ?_, fun t => ?_, fun t => ?_⟩⟩
+  · funext t
+    simp only [physJ, hRmd, smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 h0.ne'), one_smul]
+    abel
+  · obtain ⟨-, hyb, hyd⟩ := hy ε h0 h1
+    have hyc : Continuous (y ε) := continuous_iff_continuousAt.2 fun t => (hyd t).continuousAt
+    have hJ : Continuous fun t => smJV F q0 (harm w ω) A0' ε t (y ε t) :=
+      (hJc ε h0.le (h1.trans hε20)).comp_continuous (continuous_id.prodMk hyc) fun t =>
+        ⟨mem_univ _, mem_closedBall_zero_iff.2 ((hyb t).trans (hερ ε h0 h1))⟩
+    exact ((hJ.sub continuous_const).sub ((continuous_const.add
+      (TwoToOne.continuous_modReal A1 ω)).const_smul ε)).const_smul (ε ^ 2)⁻¹
+  · rw [← ForcedOrbit.orbitN2_trig F q0 hω.ne' hL hR A0' z w t, hR₃d, smul_smul,
+      mul_inv_cancel₀ (by exact_mod_cast h0.ne'), one_smul, add_sub_cancel]
+  · obtain ⟨hyp, hyb, hyd⟩ := hy ε h0 h1
+    have hb := hmain ε h0 h1 (y ε) hyp hyb hyd t
+    have e : Rm ε t - N2 t = (ε ^ 2)⁻¹ • (smJV F q0 (harm w ω) A0' ε t (y ε t) - matX F q0 -
+        ε • (smDx F q0 (harm z ω t) + smDuV F q0 (harm w ω) A0' t) - ε ^ 2 • N2 t) := by
+      rw [hRmd, hlink t, smul_sub (ε ^ 2)⁻¹ _ (ε ^ 2 • N2 t), smul_smul,
+        inv_mul_cancel₀ (pow_ne_zero 2 h0.ne'), one_smul]
+    rw [hR₃d, norm_smul, ← Matrix.map_sub _ (map_sub _), LTI.norm_map_algebraMap, e,
+      norm_smul, norm_inv, norm_inv, Complex.norm_real, Real.norm_of_nonneg h0.le,
+      Real.norm_of_nonneg (by positivity)]
+    calc ε⁻¹ * ((ε ^ 2)⁻¹ * ‖smJV F q0 (harm w ω) A0' ε t (y ε t) - matX F q0 -
+          ε • (smDx F q0 (harm z ω t) + smDuV F q0 (harm w ω) A0' t) - ε ^ 2 • N2 t‖) ≤
+          ε⁻¹ * ((ε ^ 2)⁻¹ * (C * ε ^ 3)) := by gcongr
+      _ = C := by field_simp
+
+set_option maxSynthPendingDepth 2 in
+/-- **The variational matrix of the forced orbit in the form of `physJ`, uniformly over a family
+of fields.** In the setting of `orbit_jacobian_second_family` for the phasor drive
+`d = Re{ŵ e^{jωt}}` (`T = 2π/ω`) with first-order responses `(jωI − A₀(p)) z(p) = ∂_wF_p ŵ`,
+`‖z(p)‖ ≤ Z_b`: the radius `c`, the threshold `ε₁` and the remainder bound `C_R` of
+`orbit_physJ_second` are the same for every `p ∈ S`. -/
+@[tmio T, powerlib_foundation] theorem orbit_physJ_second_family {P : Type*} {S : Set P}
+    {F : P → (X → ℝ) × (U → ℝ) → X → ℝ} {q0 : P → (X → ℝ) × (U → ℝ)}
+    {Minv A0' : P → Matrix X X ℝ} {z : P → X → ℂ} {r1 L1 r2 L2 r3 L3 r4 L4 : ℝ}
+    (hr1 : 0 < r1) (hL1 : 0 ≤ L1)
+    (hd1 : ∀ p ∈ S, ∀ q ∈ Metric.closedBall (q0 p) r1, HasFDerivAt (F p) (fderiv ℝ (F p) q) q)
+    (hl1 : ∀ p ∈ S, ∀ q ∈ Metric.closedBall (q0 p) r1, ∀ q' ∈ Metric.closedBall (q0 p) r1,
+      ‖fderiv ℝ (F p) q - fderiv ℝ (F p) q'‖ ≤ L1 * ‖q - q'‖) (hr2 : 0 < r2) (hL2 : 0 ≤ L2)
+    (hd2 : ∀ p ∈ S, ∀ q ∈ Metric.closedBall (q0 p) r2,
+      HasFDerivAt (jacX (F p)) (fderiv ℝ (jacX (F p)) q) q)
+    (hl2 : ∀ p ∈ S, ∀ q ∈ Metric.closedBall (q0 p) r2, ∀ q' ∈ Metric.closedBall (q0 p) r2,
+      ‖fderiv ℝ (jacX (F p)) q - fderiv ℝ (jacX (F p)) q'‖ ≤ L2 * ‖q - q'‖)
+    (hr3 : 0 < r3) (hL3 : 0 ≤ L3) (hd3 : ∀ p ∈ S, ∀ q ∈ Metric.closedBall (q0 p) r3,
+      HasFDerivAt (fderiv ℝ (F p)) (fderiv ℝ (fderiv ℝ (F p)) q) q)
+    (hl3 : ∀ p ∈ S, ∀ q ∈ Metric.closedBall (q0 p) r3, ∀ q' ∈ Metric.closedBall (q0 p) r3,
+      ‖fderiv ℝ (fderiv ℝ (F p)) q - fderiv ℝ (fderiv ℝ (F p)) q'‖ ≤ L3 * ‖q - q'‖)
+    (hr4 : 0 < r4) (hL4 : 0 ≤ L4) (hd4 : ∀ p ∈ S, ∀ q ∈ Metric.closedBall (q0 p) r4,
+      HasFDerivAt (fderiv ℝ (jacX (F p))) (fderiv ℝ (fderiv ℝ (jacX (F p))) q) q)
+    (hl4 : ∀ p ∈ S, ∀ q ∈ Metric.closedBall (q0 p) r4, ∀ q' ∈ Metric.closedBall (q0 p) r4,
+      ‖fderiv ℝ (fderiv ℝ (jacX (F p))) q - fderiv ℝ (fderiv ℝ (jacX (F p))) q'‖ ≤
+        L4 * ‖q - q'‖)
+    (hF0 : ∀ p ∈ S, F p (q0 p) = 0) {ω : ℝ} (hω : 0 < ω) (w : U → ℂ)
+    (hL : ∀ p ∈ S, Minv p * (1 - expS (matX (F p) (q0 p)) (2 * Real.pi / ω)) = 1)
+    (hR : ∀ p ∈ S, (1 - expS (matX (F p) (q0 p)) (2 * Real.pi / ω)) * Minv p = 1)
+    (hz : ∀ p ∈ S, ((ω : ℂ) * I) • z p - (matX (F p) (q0 p)).map (algebraMap ℝ ℂ) *ᵥ z p =
+      fderivWC (F p) (q0 p) w) {CL B1 B2 DB BJ MA Zb : ℝ} (hCL0 : 0 ≤ CL)
+    (hCL : ∀ p ∈ S, ∀ (h : ℝ → X → ℝ) (H : ℝ), Continuous h → (∀ s, ‖h s‖ ≤ H) →
+      ∀ t, ‖green (matX (F p) (q0 p)) (Minv p) (2 * Real.pi / ω) h t‖ ≤ CL * H)
+    (hB1 : ∀ p ∈ S, ‖fderiv ℝ (F p) (q0 p)‖ ≤ B1)
+    (hB2 : ∀ p ∈ S, ‖fderiv ℝ (fderiv ℝ (F p)) (q0 p)‖ ≤ B2)
+    (hDB : ∀ p ∈ S, ‖fderiv ℝ (jacX (F p)) (q0 p)‖ ≤ DB)
+    (hBJ : ∀ p ∈ S, ‖fderiv ℝ (fderiv ℝ (jacX (F p))) (q0 p)‖ ≤ BJ)
+    (hMA : ∀ p ∈ S, ‖A0' p‖ ≤ MA) (hZ : ∀ p ∈ S, ‖z p‖ ≤ Zb) :
+    ∃ c ε1 CR : ℝ, 0 < ε1 ∧ ∀ p ∈ S,
+      (∀ ε, 0 < ε → ε ≤ ε1 → ∃ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧
+        (∀ t, ‖y t‖ ≤ c * ε) ∧ ∀ t, HasDerivAt y (F p ((q0 p).1 + y t,
+          (q0 p).2 + ε • harm w ω t) + ε • (A0' p *ᵥ y t)) t) ∧
+      ∀ y : ℝ → ℝ → X → ℝ, (∀ ε, 0 < ε → ε ≤ ε1 →
+        (∀ t, y ε (t + 2 * Real.pi / ω) = y ε t) ∧ (∀ t, ‖y ε t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt (y ε) (F p ((q0 p).1 + y ε t, (q0 p).2 + ε • harm w ω t) +
+          ε • (A0' p *ᵥ y ε t)) t) →
+      ∃ (Rm : ℝ → ℝ → Matrix X X ℝ) (R₃ : ℝ → ℝ → Matrix X X ℂ), ∀ ε, 0 < ε → ε ≤ ε1 →
+        physJ (matX (F p) (q0 p)) (A0' p) (smA1V (F p) (q0 p) w (z p)) Rm ω ε =
+          (fun t => smJV (F p) (q0 p) (harm w ω) (A0' p) ε t (y ε t)) ∧ Continuous (Rm ε) ∧
+        (∀ t, (Rm ε t).map (algebraMap ℝ ℂ) = trig Finset.univ twoHarmFreq
+          (n2Coef (F p) (q0 p) (A0' p) (z p) w ω) ω t + (ε : ℂ) • R₃ ε t) ∧
+        ∀ t, ‖R₃ ε t‖ ≤ CR := by
+  have hT0 : 0 < 2 * Real.pi / ω := by positivity
+  have hd := ForcedOrbit.continuous_harm w ω
+  have hdp := ForcedOrbit.harm_periodic w hω.ne'
+  have hlk : ∀ p ∈ S, _ := fun p hp => ForcedOrbit.smooth_link_vec (F p) (q0 p) hω.ne' hd hdp
+    (ForcedOrbit.harm_drive (F p) (q0 p) w hω.ne').2.2.1
+    (ForcedOrbit.harm_drive (F p) (q0 p) w hω.ne').2.2.2 (hz p hp) (A0' p)
+  obtain ⟨c, C, ε1, hc, hC, hε1, hmain⟩ := ForcedOrbit.orbit_jacobian_second_family
+    (yp := fun p => harm (z p) ω) hr1 hL1 hd1 hl1 hr2 hL2 hd2 hl2 hr3 hL3 hd3 hl3 hr4 hL4 hd4 hl4
+    hF0 hd hT0 hdp hL hR hCL0 hCL hB1 hB2 hDB hBJ hMA (fun p hp => (hlk p hp).2.2.2.2.1)
+    (fun p hp => (hlk p hp).2.2.2.2.2.1)
+    (fun p hp t => (norm_harm_le (z p) ω t).trans
+      (mul_le_mul_of_nonneg_left (hZ p hp) two_pos.le))
+  obtain ⟨K, ρ, ε0, KJ, KD, -, hρ0, hε0, -, -, hest⟩ := ForcedOrbit.smooth_estimates_family hr1
+    hL1 hd1 hl1 hr2 hL2 hd2 hl2 hF0 hd (norm_harm_le w ω) hMA hDB
+  refine ⟨c, min ε1 (min ε0 (ρ / (c + 1))), C, lt_min hε1 (lt_min hε0 (by positivity)),
+    fun p hp => ⟨fun ε h0 h1 => (hmain p hp ε h0 (h1.trans (min_le_left _ _))).1,
+      fun y hy => orbit_physJ_point hω w (hL p hp) (hR p hp) (z p) (A0' p)
+        ((min_le_right _ _).trans (min_le_left _ _)) (fun ε h0 h1 => ?_) (hest p hp).2.2.2.2.1
+        (fun ε h0 h1 => (hmain p hp ε h0 (h1.trans (min_le_left _ _))).2)
+        (hlk p hp).2.2.2.2.2.2 y hy⟩⟩
+  have h2 : ε ≤ ρ / (c + 1) := h1.trans ((min_le_right _ _).trans (min_le_right _ _))
+  rw [le_div_iff₀ (by positivity)] at h2
+  nlinarith
 
 /-- **The variational matrix of the forced orbit in the form of `physJ`, to second order.** A
 field `C⁴` at an equilibrium `q₀` with `I − e^{TA₀}` invertible (`T = 2π/ω`), the phasor drive
@@ -1128,58 +1494,24 @@ continuous and equals `N₂ + εR₃` with `‖R₃‖ ≤ C_R` and `N₂` the h
         (∀ t, (Rm ε t).map (algebraMap ℝ ℂ) =
           trig Finset.univ twoHarmFreq (n2Coef F q0 A0' z w ω) ω t + (ε : ℂ) • R₃ ε t) ∧
         ∀ t, ‖R₃ ε t‖ ≤ CR := by
-  have hT0 : 0 < 2 * Real.pi / ω := by positivity
-  obtain ⟨hd, hdp, hβ, hG⟩ := ForcedOrbit.harm_drive F q0 w hω.ne'
-  obtain ⟨-, -, -, -, hpp, hpd, hlink⟩ :=
-    ForcedOrbit.smooth_link_vec F q0 hω.ne' hd hdp hβ hG hz A0'
-  obtain ⟨c, C, ε1, hc, hC, hε1, hmain⟩ :=
-    ForcedOrbit.orbit_jacobian_second hF hF0 hd hT0 hdp hL hR A0' hpp hpd
-  obtain ⟨a0, ha0⟩ := Periodic.exists_bound_of_periodic hd hdp hT0
-  obtain ⟨-, ρ, ε0, -, -, -, hρ0, hε0, -, -, -, -, -, -, hJc, -⟩ :=
-    ForcedOrbit.smooth_estimates_vec (hF.of_le (by norm_num)) hF0 hd ha0 A0'
-  set ε2 := min ε1 (min ε0 (ρ / (c + 1))) with hε2d
-  have hε2 : 0 < ε2 := lt_min hε1 (lt_min hε0 (by positivity))
-  set A1 := smA1V F q0 w z with hA1
-  set N2 := orbitN2 F q0 (harm w ω) (harm z ω) (green (matX F q0) Minv (2 * Real.pi / ω)
-    (orbitH2 F q0 (harm w ω) A0' (harm z ω))) with hN2
-  refine ⟨c, ε2, C, hε2, fun ε h0 h1 => (hmain ε h0 (h1.trans (min_le_left _ _))).1,
-    fun y hy => ?_⟩
-  set Rm : ℝ → ℝ → Matrix X X ℝ := fun ε t => (ε ^ 2)⁻¹ • (smJV F q0 (harm w ω) A0' ε t (y ε t) -
-    matX F q0 - ε • (A0' + modReal A1 ω t)) with hRmd
-  set R₃ : ℝ → ℝ → Matrix X X ℂ := fun ε t =>
-    (ε : ℂ)⁻¹ • ((Rm ε t).map (algebraMap ℝ ℂ) - (N2 t).map (algebraMap ℝ ℂ)) with hR₃d
-  refine ⟨Rm, R₃, fun ε h0 h1 => ⟨?_, ?_, fun t => ?_, fun t => ?_⟩⟩
-  · funext t
-    simp only [physJ, hRmd, smul_smul, mul_inv_cancel₀ (pow_ne_zero 2 h0.ne'), one_smul]
-    abel
-  · obtain ⟨-, hyb, hyd⟩ := hy ε h0 h1
-    have hyc : Continuous (y ε) := continuous_iff_continuousAt.2 fun t => (hyd t).continuousAt
-    have hερ : c * ε ≤ ρ := by
-      have h2 : ε ≤ ρ / (c + 1) := h1.trans ((min_le_right _ _).trans (min_le_right _ _))
-      rw [le_div_iff₀ (by positivity)] at h2
-      nlinarith
-    have hJ : Continuous fun t => smJV F q0 (harm w ω) A0' ε t (y ε t) :=
-      (hJc ε h0.le (h1.trans ((min_le_right _ _).trans (min_le_left _ _)))).comp_continuous
-        (continuous_id.prodMk hyc) fun t =>
-          ⟨mem_univ _, mem_closedBall_zero_iff.2 ((hyb t).trans hερ)⟩
-    exact ((hJ.sub continuous_const).sub ((continuous_const.add
-      (TwoToOne.continuous_modReal A1 ω)).const_smul ε)).const_smul (ε ^ 2)⁻¹
-  · rw [← ForcedOrbit.orbitN2_trig F q0 hω.ne' hL hR A0' z w t, hR₃d, smul_smul,
-      mul_inv_cancel₀ (by exact_mod_cast h0.ne'), one_smul, add_sub_cancel]
-  · obtain ⟨hyp, hyb, hyd⟩ := hy ε h0 h1
-    have hb := (hmain ε h0 (h1.trans (min_le_left _ _))).2 (y ε) hyp hyb hyd t
-    have e : Rm ε t - N2 t = (ε ^ 2)⁻¹ • (smJV F q0 (harm w ω) A0' ε t (y ε t) - matX F q0 -
-        ε • (smDx F q0 (harm z ω t) + smDuV F q0 (harm w ω) A0' t) - ε ^ 2 • N2 t) := by
-      rw [hRmd, hlink t, smul_sub (ε ^ 2)⁻¹ _ (ε ^ 2 • N2 t), smul_smul,
-        inv_mul_cancel₀ (pow_ne_zero 2 h0.ne'), one_smul]
-      rfl
-    rw [hR₃d, norm_smul, ← Matrix.map_sub _ (map_sub _), LTI.norm_map_algebraMap, e,
-      norm_smul, norm_inv, norm_inv, Complex.norm_real, Real.norm_of_nonneg h0.le,
-      Real.norm_of_nonneg (by positivity)]
-    calc ε⁻¹ * ((ε ^ 2)⁻¹ * ‖smJV F q0 (harm w ω) A0' ε t (y ε t) - matX F q0 -
-          ε • (smDx F q0 (harm z ω t) + smDuV F q0 (harm w ω) A0' t) - ε ^ 2 • N2 t‖) ≤
-          ε⁻¹ * ((ε ^ 2)⁻¹ * (C * ε ^ 3)) := by gcongr
-      _ = C := by field_simp
+  have hJ3 : ContDiffAt ℝ 3 (jacX F) q0 :=
+    (hF.fderiv_right (m := 3) (by norm_num)).clm_comp contDiffAt_const
+  obtain ⟨r1, L1, hr1, hL1, hd1, hl1⟩ := ForcedOrbit.exists_lipschitz_ball (hF.of_le (by norm_num))
+  obtain ⟨r2, L2, hr2, hL2, hd2, hl2⟩ := ForcedOrbit.exists_lipschitz_ball (hJ3.of_le (by norm_num))
+  obtain ⟨r3, L3, hr3, hL3, hd3, hl3⟩ :=
+    ForcedOrbit.exists_lipschitz_ball (hF.fderiv_right (m := 2) (by norm_num))
+  obtain ⟨r4, L4, hr4, hL4, hd4, hl4⟩ :=
+    ForcedOrbit.exists_lipschitz_ball (hJ3.fderiv_right (m := 2) (by norm_num))
+  obtain ⟨CL, hCL0, hCL⟩ := ForcedOrbit.green_bound (matX F q0) Minv
+    (T := 2 * Real.pi / ω) (by positivity)
+  obtain ⟨c, ε1, CR, hε1, h⟩ := orbit_physJ_second_family (S := (univ : Set Unit))
+    (F := fun _ => F) (q0 := fun _ => q0) (Minv := fun _ => Minv) (A0' := fun _ => A0')
+    (z := fun _ => z) hr1 hL1 (fun _ _ => hd1) (fun _ _ => hl1) hr2 hL2 (fun _ _ => hd2)
+    (fun _ _ => hl2) hr3 hL3 (fun _ _ => hd3) (fun _ _ => hl3) hr4 hL4 (fun _ _ => hd4)
+    (fun _ _ => hl4) (fun _ _ => hF0) hω w (fun _ _ => hL) (fun _ _ => hR) (fun _ _ => hz) hCL0
+    (fun _ _ => hCL) (fun _ _ => le_rfl) (fun _ _ => le_rfl) (fun _ _ => le_rfl)
+    (fun _ _ => le_rfl) (fun _ _ => le_rfl) (fun _ _ => le_rfl)
+  exact ⟨c, ε1, CR, hε1, h () trivial⟩
 
 /-- **A simple mode of the forced orbit at second order, in closed form.** A field `C⁴` at an
 equilibrium `q₀`, the phasor drive `d = Re{ŵ e^{jωt}}`, `I − e^{TA₀}` invertible, `z` the

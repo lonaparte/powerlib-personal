@@ -59,7 +59,11 @@ Results.
     slow flow is nilpotent (`AveragingUndecided.paper_boundary_nilpotent`) and first-order data
     does not decide (`AveragingUndecided.undecided`). A
     sum collision of opposite Krein signs is destabilized by the explicit symmetric modulation
-    `P̂ = r_l r_mᵀ + r_m r_lᵀ` (`CombinationAveraging.krein_sum_unstable_explicit`).
+    `P̂ = r_l r_mᵀ + r_m r_lᵀ` (`CombinationAveraging.krein_sum_unstable_explicit`). At second
+    order (`2ω_p ≈ Ω_m + Ω_m`) there is the tongue at `ω_p ≈ Ω_m` of half-width `a₂(m)ε²`,
+    centred at `Ω_m − ε²s(m)`, with contributions of every mode coupled to `m`:
+    `NetworkSecondTongue.network_tongue_unstable`, `network_tongue_stable` (undamped); for one
+    node `SecondTongue.mathieu_tongue_unstable`, `mathieu_tongue_elliptic`.
   - "舌宽由特征向量决定，端点相等时为零": width `√|K|` (`Combination.undamped_unstable_iff_real`),
     threshold (`Combination.tipEps_eq`), `K = 0` iff a direction is not excited
     (`Combination.sumK_eq_zero_iff`, `Combination.dotProduct_eq_zero_iff_not_excited`); the two
@@ -98,7 +102,10 @@ Results.
     `KreinGroupsDamped.paper_damped_stable` (damped slow flow Hurwitz and every other mode
     damped ⇒ `|μ| < 1`) and `KreinGroupsDamped.paper_damped_unstable`, with
     `σ_k = v_kᵀD̂v_k/2`; the generic multi-group theorem is
-    `KreinGroupsDamped.floquet_classes_hurwitz`.
+    `KreinGroupsDamped.floquet_classes_hurwitz`. Damping `ε²D̂` in the second tongue of a mode
+    `m`: the tongue is `|a + s(m)| < √(a₂(m)² − (d_mm/2)²)`, and outside it every `|μ| < 1`
+    when every `d_kk > 0` (`NetworkSecondTongue.network_tongue_unstable`,
+    `NetworkSecondTongue.network_tongue_damped`; one node: `SecondTongue.mathieu_tongue_damped`).
   - "不稳定模态在两个临界特征向量张成的空间内": `unstable_mode` (no extra condition); at Floquet
     level `CombinationDetuned.paper_unstable_mode` (a simple root of the slow flow).
 

@@ -75,7 +75,8 @@ Results.
   * `BlockAveraging.cluster_stable`: stability.
   * `cluster_unstable`: instability with the eigenvector. A Riccati decoupling `exists_riccati`
     (Banach fixed point) makes the graph of `Y` invariant (`mulVec_graph`) and lifts an
-    eigenvector of the `2 × 2` block (`mulVec_of_riccati`). Some
+    eigenvector of the `2 × 2` block (`mulVec_of_riccati`); every eigenvalue of the whole matrix
+    is one of `P + QY` or of `S − YQ` (`riccati_eig_cases`). Some
     eigenvalue is close to `c(1 + εTλ)` (`exists_eig_norm_gt`; `exists_eig_near`, for any size
     `k`: some eigenvalue `z₁` of `A` has `|z − z₁|ᵏ ≤ |det(z − A)|`), and its eigenvector is an
     approximate eigenvector of `S̄` (`residual_of_eig`).
@@ -352,6 +353,45 @@ omit [DecidableEq Z] [DecidableEq W] in
   rw [mulVec_graph hY, hw, mulVec_smul]
   ext x
   cases x <;> rfl
+
+omit [DecidableEq Z] [DecidableEq W] in
+/-- **Every eigenvalue comes from one of the two Riccati blocks.** If `Y` solves
+`R + S Y = Y (P + Q Y)`, an eigenvalue `μ` of `[[P, Q], [R, S]]` is an eigenvalue of `P + Q Y`
+or of `S − Y Q`: with `u = w₂ − Y w₁`, `(S − Y Q) u = μ u`, and `u = 0` puts `w` on the graph. -/
+@[tmio T, powerlib_foundation] theorem riccati_eig_cases {P : Matrix W W ℂ} {Q : Matrix W Z ℂ}
+    {R : Matrix Z W ℂ} {S : Matrix Z Z ℂ} {Y : Matrix Z W ℂ} (hY : R + S * Y = Y * (P + Q * Y))
+    {μ : ℂ} {w : W ⊕ Z → ℂ} (hw0 : w ≠ 0) (hw : fromBlocks P Q R S *ᵥ w = μ • w) :
+    (∃ u : W → ℂ, u ≠ 0 ∧ (P + Q * Y) *ᵥ u = μ • u) ∨
+      ∃ u : Z → ℂ, u ≠ 0 ∧ (S - Y * Q) *ᵥ u = μ • u := by
+  have h1 : P *ᵥ (w ∘ Sum.inl) + Q *ᵥ (w ∘ Sum.inr) = μ • (w ∘ Sum.inl) := by
+    have := congrArg (fun x => x ∘ Sum.inl) hw
+    simp only [fromBlocks_mulVec, Sum.elim_comp_inl] at this
+    exact this
+  have h2 : R *ᵥ (w ∘ Sum.inl) + S *ᵥ (w ∘ Sum.inr) = μ • (w ∘ Sum.inr) := by
+    have := congrArg (fun x => x ∘ Sum.inr) hw
+    simp only [fromBlocks_mulVec, Sum.elim_comp_inr] at this
+    exact this
+  by_cases hu : w ∘ Sum.inr - Y *ᵥ (w ∘ Sum.inl) = 0
+  · have hw2 : w ∘ Sum.inr = Y *ᵥ (w ∘ Sum.inl) := sub_eq_zero.1 hu
+    refine Or.inl ⟨w ∘ Sum.inl, fun h0 => hw0 ?_, ?_⟩
+    · funext x
+      rcases x with i | z
+      · exact congrFun h0 i
+      · have := congrFun hw2 z
+        rw [h0, mulVec_zero] at this
+        exact this
+    · rw [add_mulVec, ← mulVec_mulVec, ← hw2, h1]
+  · refine Or.inr ⟨_, hu, ?_⟩
+    have hR : R *ᵥ (w ∘ Sum.inl) = (Y * (P + Q * Y) - S * Y) *ᵥ (w ∘ Sum.inl) := by
+      rw [← hY, add_sub_cancel_right]
+    have h2' : S *ᵥ (w ∘ Sum.inr) = μ • (w ∘ Sum.inr) - R *ᵥ (w ∘ Sum.inl) := by
+      rw [← h2]; abel
+    have h1' : Q *ᵥ (w ∘ Sum.inr) = μ • (w ∘ Sum.inl) - P *ᵥ (w ∘ Sum.inl) := by
+      rw [← h1]; abel
+    rw [sub_mulVec, mulVec_sub, mulVec_sub, ← mulVec_mulVec, ← mulVec_mulVec, h2', h1', hR]
+    simp only [sub_mulVec, Matrix.mul_add, add_mulVec, ← mulVec_mulVec, mulVec_sub, mulVec_smul,
+      smul_sub]
+    abel
 
 omit [Fintype Z] [DecidableEq Z] [Fintype W] [DecidableEq W] in
 /-- `aᵏ ≤ |∏ (z − r)|` over a multiset of `k` points `r`, each at distance `≥ a ≥ 0` from `z`. -/
