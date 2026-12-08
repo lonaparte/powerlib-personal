@@ -1,0 +1,1320 @@
+import theorem.Map.StrongResonance
+import theorem.Map.NeimarkSackerHigher
+
+/-! # Strong resonance `1:4` on the band `|d| = |c₁|`: the fifth-order verdict
+
+`theorem/Map/StrongResonance.lean` decides the strong resonance `1:4` (`μ = ±i`) of a planar map
+by the cubic normal form `w ↦ μ w + c₁ w² w̄ + d w̄³ + O(|w|⁴)` (Arnold's conditions
+`|d| ≷ |c₁|`), shows that `ℓ₁ = Re(μ̄ c₁) > 0` destabilizes for every `d`, and leaves the band
+`ℓ₁ < 0`, `|d| = |c₁|` open (`Map.resonance14_equal_undecided`: two maps with the same cubic jet,
+one stable, one unstable). This module finds the decisive quantity on that band and proves the
+verdict.
+
+* **The neutral ray.** In the rotating frame (`A = μ̄c₁`, `B = μ̄d`, `|A| = |B|`) the averaged
+  cubic flow `ẇ = A|w|²w + B w̄³` has, besides the contracting rays (radial rate `2 Re A < 0`), the
+  neutral invariant ray `A + B e^{−4iφ} = 0`, i.e. `w⁴ ∈ u₀ ℝ₊`, `u₀ = −Ā/B̄ = κ̄`, `κ = −c₁/d`;
+  on it the cubic part of the map vanishes (`cub A κ w = 0` iff `S(w) = |w|⁴ − Re(κ w⁴) = 0`,
+  `|cub A κ w|² = 2|A|² |w|² S(w)`, `norm_cub_sq`).
+* **The decisive quantity** (`r14BoundaryCoeff`): with the fifth-order resonant terms
+  `c₂ w³ w̄² + e₁ w w̄⁴ + e₀ w⁵` (normal form `nf14`),
+  `Λ = Re(c̄₁ (c₂ − e₁ c₁/d − e₀ c̄₁/d̄)) = Re(Ā ν)`, `ν = μ̄(c₂ + e₁ ū₀ + e₀ u₀)` the fifth-order
+  rate on the neutral ray; `Λ/Re A = Re ν + (Im A/Re A) Im ν` is the radial rate plus the angular
+  rate times the slope of the centre direction of the blown-up flow (the centre manifold of the
+  semi-hyperbolic point of the blow-up is tilted by `O(|w|²)`).
+* **The verdict** (`resonance14_boundary`): `ℓ₁ < 0`, `|d| = |c₁|`, `Λ > 0` ⇒ locally
+  asymptotically stable; `Λ < 0` ⇒ unstable. The quartic form `V = |w|⁴ − Re(γ w⁴)`,
+  `γ = (A − Ā)κ/(2A)` (`|γ| = |Im A|/|A| < 1`), has the cubic increment `4 ℓ₁ |w|² S(w) ≤ 0`
+  (`lin_cub`), vanishing exactly on the neutral ray, and the fifth-order increment
+  `4 ℓ₁ Λ |w|⁸/|c₁|²` there (`quint_ray`); off the ray the fifth-order defect
+  `≤ 4(|c₂| + |e₁| + 3|e₀|) |w|⁴ |w⁴ − κ̄|w|⁴|` (`lin_quint_gen`) is absorbed by `S` since
+  `|w⁴ − κ̄|w|⁴|² = 2|w|⁴ S` (`dist4_sq`, `step_stable`). For `Λ < 0` the horn `S ≤ e²|w|⁶` around
+  the ray is forward invariant (`S` contracts at the rate `8 ℓ₁ |w|²`, `lin_cub_self`), `V` grows
+  by `(2 ℓ₁ Λ/|c₁|²) |w|⁸` in it (`step_unstable`), and points mapped exactly onto the ray exist
+  arbitrarily close to `0` (`exists_ray_point`, intermediate values).
+* **Instance** (`r14Example_boundary`): the maps `z ↦ μ(z − z² z̄ + z̄³ + σ z |z|⁴)` have `Λ = −σ`:
+  stable for every `σ < 0`, unstable for every `σ > 0`.
+
+Scope.
+* Planar maps `F : ℝ² → ℝ²` with a coordinate `U = cplx + O(‖x‖²)` in which `F` is the normal form
+  `nf14` up to `O(‖x‖⁶)`; `U` continuous for the unstable verdict; the map semantics of
+  `theorem/Map/Defs.lean`. The near-identity change that brings a map with the Taylor polynomial of
+  degree five to `nf14` (every quartic term and every quintic term other than `w³w̄²`, `w w̄⁴`, `w⁵`
+  is nonresonant at `μ⁴ = 1`) is not constructed here, so `c₂, e₁, e₀` are not expressed through the
+  Taylor coefficients `g_{jk}` of `F` (the cubic step is `Map.resonance14`); `Λ = 0` is not
+  decided; no rates, no invariant circles.
+* Not covered: the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray is then a
+  double zero of the angular flow, the cubic flow has the semidefinite first integral
+  `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
+  the fifth-order terms; no verdict and no example pair are proved).
+* Generic; nothing here describes a physical system (foundation).
+
+Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35
+(the resonance `1:4`, the conditions `|A| ≷ |B|` and the degenerate case `|A| = |B|`);
+Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §9.5.4; the open band of
+`theorem/Map/StrongResonance.lean` (`Map.resonance14_equal_undecided`); the Lyapunov and Chetaev
+tools `Map.NeimarkSackerHigher.localAsymptoticStable_of_lyapunov_pow`,
+`Map.unstable_of_add_pow_le`.
+
+Results.
+* `quartic`, `quarticLin`, `cub`, `quint`, `dist4`, `nf14` — the forms and the normal form.
+* **`r14BoundaryCoeff`**, **`resonance14_boundary`** — the decisive quantity and the verdict.
+* **`r14Example_boundary`** — the family `Map.r14Example` decided for every `σ ≠ 0`.
+
+Corrections.
+None: an extension (the band `ℓ₁ < 0`, `|d| = |c₁|` left open by
+`theorem/Map/StrongResonance.lean`). The radial fifth-order rate `Re ν` on the neutral ray alone
+does not decide (`Λ` adds the angular rate times `Im A/Re A`; numerically, maps with `Re ν < 0` and
+`Λ < 0` are unstable).
+
+Family and connection conclusions.
+None: static evidence on maps.
+-/
+
+noncomputable section
+
+namespace powerlib.Map.StrongResonanceBoundary
+
+open Filter Topology Asymptotics ComplexConjugate
+
+/-! ## The quartic form and its increment -/
+
+section Quartic
+
+/-- The quartic form `|w|⁴ − Re(γ w⁴)`. -/
+def quartic (γ w : ℂ) : ℝ := ‖w‖ ^ 4 - (γ * w ^ 4).re
+
+/-- The linear part of the increment of `quartic γ` at `w` in the direction `δ`:
+`4|w|² Re(w̄ δ) − 4 Re(γ w³ δ)`. -/
+def quarticLin (γ w δ : ℂ) : ℝ := 4 * ‖w‖ ^ 2 * (conj w * δ).re - 4 * (γ * w ^ 3 * δ).re
+
+@[tmio T, powerlib_foundation] private theorem norm_sq_add_eq (w δ : ℂ) :
+    ‖w + δ‖ ^ 2 = ‖w‖ ^ 2 + 2 * (conj w * δ).re + ‖δ‖ ^ 2 := by
+  rw [Complex.sq_norm, Complex.sq_norm, Complex.sq_norm, Complex.normSq_add]
+  have : (w * conj δ).re = (conj w * δ).re := by
+    rw [← Complex.conj_re (w * conj δ)]; simp [map_mul, mul_comm]
+  rw [this]; ring
+
+/-- **The quartic increment up to second order.** For `‖γ‖ ≤ 1` and `‖δ‖ ≤ ‖w‖`:
+`|quartic γ (w + δ) − quartic γ w − quarticLin γ w δ| ≤ 22 |w|² |δ|²`. -/
+@[tmio T, powerlib_foundation] private theorem quartic_expand {γ w δ : ℂ} (hγ : ‖γ‖ ≤ 1)
+    (hδ : ‖δ‖ ≤ ‖w‖) :
+    |quartic γ (w + δ) - quartic γ w - quarticLin γ w δ| ≤ 22 * ‖w‖ ^ 2 * ‖δ‖ ^ 2 := by
+  set r := ‖w‖ with hr
+  set n := ‖δ‖ with hn
+  have hr0 : 0 ≤ r := norm_nonneg _
+  have hn0 : 0 ≤ n := norm_nonneg _
+  set σ := 2 * (conj w * δ).re + n ^ 2 with hσ
+  have h1 : ‖w + δ‖ ^ 4 = (r ^ 2 + σ) ^ 2 := by
+    rw [show ‖w + δ‖ ^ 4 = (‖w + δ‖ ^ 2) ^ 2 by ring, norm_sq_add_eq]; ring
+  have hX : (w + δ) ^ 4 = w ^ 4 + 4 * w ^ 3 * δ + δ ^ 2 * (6 * w ^ 2 + 4 * w * δ + δ ^ 2) := by
+    ring
+  have hre : |(conj w * δ).re| ≤ r * n := by
+    have := Complex.abs_re_le_norm (conj w * δ)
+    rwa [norm_mul, Complex.norm_conj] at this
+  have hσb : |σ| ≤ 3 * r * n := by
+    have hnn : n ^ 2 ≤ r * n := by nlinarith
+    rw [hσ, abs_le]; constructor <;> nlinarith [abs_le.mp hre]
+  have hY : |(γ * (δ ^ 2 * (6 * w ^ 2 + 4 * w * δ + δ ^ 2))).re| ≤ 11 * r ^ 2 * n ^ 2 := by
+    refine (Complex.abs_re_le_norm _).trans ?_
+    rw [norm_mul, norm_mul, norm_pow]
+    have h6 : ‖6 * w ^ 2 + 4 * w * δ + δ ^ 2‖ ≤ 11 * r ^ 2 := by
+      calc ‖6 * w ^ 2 + 4 * w * δ + δ ^ 2‖ ≤ ‖6 * w ^ 2‖ + ‖4 * w * δ‖ + ‖δ ^ 2‖ :=
+            norm_add₃_le
+        _ = 6 * r ^ 2 + 4 * r * n + n ^ 2 := by
+            simp only [norm_mul, norm_pow, hr, hn]; norm_num
+        _ ≤ 11 * r ^ 2 := by nlinarith
+    calc ‖γ‖ * (n ^ 2 * ‖6 * w ^ 2 + 4 * w * δ + δ ^ 2‖) ≤ 1 * (n ^ 2 * (11 * r ^ 2)) := by
+          gcongr
+      _ = 11 * r ^ 2 * n ^ 2 := by ring
+  have e : quartic γ (w + δ) - quartic γ w - quarticLin γ w δ =
+      2 * r ^ 2 * n ^ 2 + σ ^ 2 - (γ * (δ ^ 2 * (6 * w ^ 2 + 4 * w * δ + δ ^ 2))).re := by
+    have hre4 : (γ * (w + δ) ^ 4).re = (γ * w ^ 4).re + 4 * (γ * w ^ 3 * δ).re +
+        (γ * (δ ^ 2 * (6 * w ^ 2 + 4 * w * δ + δ ^ 2))).re := by
+      have : γ * (w + δ) ^ 4 = γ * w ^ 4 + ((4 : ℝ) : ℂ) * (γ * w ^ 3 * δ) +
+          γ * (δ ^ 2 * (6 * w ^ 2 + 4 * w * δ + δ ^ 2)) := by rw [hX]; push_cast; ring
+      rw [this, Complex.add_re, Complex.add_re, Complex.re_ofReal_mul]
+    simp only [quartic, quarticLin]
+    rw [h1, hre4, ← hr, hσ]; ring
+  rw [e]
+  have hσ2 : σ ^ 2 ≤ 9 * r ^ 2 * n ^ 2 := by
+    have := sq_le_sq' (abs_le.mp hσb).1 (abs_le.mp hσb).2
+    nlinarith
+  rw [abs_le]; constructor <;> nlinarith [abs_le.mp hY, sq_nonneg σ]
+
+/-- `quartic` is invariant under a rotation by a fourth root of unity. -/
+@[tmio T, powerlib_foundation] private theorem quartic_rot {μ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
+    (γ z : ℂ) : quartic γ (μ * z) = quartic γ z := by
+  simp only [quartic, norm_mul, hμ, one_mul, mul_pow, h4]
+
+/-- `|quarticLin γ w δ| ≤ 8 |w|³ |δ|` for `‖γ‖ ≤ 1`. -/
+@[tmio T, powerlib_foundation] private theorem quarticLin_le {γ w δ : ℂ} (hγ : ‖γ‖ ≤ 1) :
+    |quarticLin γ w δ| ≤ 8 * ‖w‖ ^ 3 * ‖δ‖ := by
+  have h1 := Complex.abs_re_le_norm (conj w * δ)
+  have h2 := Complex.abs_re_le_norm (γ * w ^ 3 * δ)
+  rw [norm_mul, Complex.norm_conj] at h1
+  rw [norm_mul, norm_mul, norm_pow] at h2
+  have h3 : ‖γ‖ * ‖w‖ ^ 3 * ‖δ‖ ≤ ‖w‖ ^ 3 * ‖δ‖ := by
+    have := mul_le_mul_of_nonneg_right hγ (by positivity : (0 : ℝ) ≤ ‖w‖ ^ 3 * ‖δ‖)
+    linarith
+  simp only [quarticLin]
+  rw [abs_le]; constructor <;> nlinarith [abs_le.mp h1, abs_le.mp h2, norm_nonneg w]
+
+@[tmio T, powerlib_foundation] private theorem quarticLin_add (γ w δ ε : ℂ) :
+    quarticLin γ w (δ + ε) = quarticLin γ w δ + quarticLin γ w ε := by
+  simp only [quarticLin, mul_add, Complex.add_re]; ring
+
+end Quartic
+
+/-! ## The normal form at `1:4` in the rotating frame -/
+
+section NormalForm
+
+/-- The cubic part of the `1:4` normal form in the rotating frame, `A w² w̄ + B w̄³` with
+`B = −A κ̄` (`|B| = |A|`; `κ = −A/B`, `|κ| = 1`). -/
+def cub (A κ w : ℂ) : ℂ := A * w ^ 2 * conj w - A * conj κ * conj w ^ 3
+
+/-- The resonant quintic part of the `1:4` normal form in the rotating frame,
+`p w³ w̄² + q w w̄⁴ + s w⁵`. -/
+def quint (p q s w : ℂ) : ℂ := p * w ^ 3 * conj w ^ 2 + q * w * conj w ^ 4 + s * w ^ 5
+
+/-- The distance `|w⁴ − κ̄ |w|⁴|` of `w⁴` from the neutral ray `w⁴ ∈ κ̄ ℝ₊`. -/
+def dist4 (κ w : ℂ) : ℝ := ‖w ^ 4 - conj κ * ((‖w‖ ^ 2 : ℝ) : ℂ) ^ 2‖
+
+@[tmio T, powerlib_foundation] private theorem cplx_normSq (w : ℂ) :
+    ((‖w‖ ^ 2 : ℝ) : ℂ) = w * conj w := by
+  rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+
+@[tmio T, powerlib_foundation] private theorem quartic_cplx (κ w : ℂ) :
+    ((2 * quartic κ w : ℝ) : ℂ) = 2 * (w * conj w) ^ 2 - (κ * w ^ 4 + conj κ * conj w ^ 4) := by
+  have h := Complex.add_conj (κ * w ^ 4)
+  simp only [map_mul, map_pow] at h
+  rw [h, ← cplx_normSq]; simp only [quartic]; push_cast; ring
+
+@[tmio T, powerlib_foundation] private theorem quarticLin_cplx (γ w δ : ℂ) :
+    ((2 * quarticLin γ w δ : ℝ) : ℂ) = 4 * (w * conj w) * (conj w * δ + w * conj δ) -
+      4 * (γ * w ^ 3 * δ + conj γ * conj w ^ 3 * conj δ) := by
+  have h1 := Complex.add_conj (conj w * δ)
+  have h2 := Complex.add_conj (γ * w ^ 3 * δ)
+  simp only [map_mul, map_pow, Complex.conj_conj] at h1 h2
+  rw [h1, h2, ← cplx_normSq]; simp only [quarticLin]; push_cast; ring
+
+variable {A κ γ p q s : ℂ}
+
+/-- **The cubic increment of the quartic Lyapunov form.** With `2Aγ = (A − Ā)κ`:
+`quarticLin γ w (cub A κ w) = 4 Re(A) |w|² S(w)`, `S = quartic κ`. -/
+@[tmio T, powerlib_foundation] private theorem lin_cub (hA : A ≠ 0)
+    (hγ : 2 * A * γ = (A - conj A) * κ) (w : ℂ) :
+    quarticLin γ w (cub A κ w) = 4 * A.re * ‖w‖ ^ 2 * quartic κ w := by
+  have hγc : 2 * conj A * conj γ = (conj A - A) * conj κ := by
+    have := congrArg conj hγ; simpa [map_mul, map_sub, map_ofNat] using this
+  have hAc : (2 * A * conj A : ℂ) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero two_ne_zero hA) ((map_ne_zero _).mpr hA)
+  apply Complex.ofReal_injective
+  apply mul_left_cancel₀ hAc
+  have e1 := quarticLin_cplx γ w (cub A κ w)
+  have e2 := quartic_cplx κ w
+  have e3 := Complex.add_conj A
+  have e4 := cplx_normSq w
+  calc 2 * A * conj A * ((quarticLin γ w (cub A κ w) : ℝ) : ℂ) =
+        A * conj A * ((2 * quarticLin γ w (cub A κ w) : ℝ) : ℂ) := by push_cast; ring
+    _ = A * conj A * 2 * ((2 * A.re : ℝ) : ℂ) * ((‖w‖ ^ 2 : ℝ) : ℂ) *
+          ((2 * quartic κ w : ℝ) : ℂ) := by
+        rw [e1, ← e3, e4, e2]
+        simp only [cub, map_sub, map_mul, map_pow, Complex.conj_conj]
+        linear_combination (-2 * A * conj w * conj A * w ^ 3 *
+          (-(conj w) ^ 2 * conj κ + w ^ 2)) * hγ +
+          (2 * A * conj w ^ 3 * conj A * w * (-(conj w) ^ 2 + κ * w ^ 2)) * hγc
+    _ = 2 * A * conj A * ((4 * A.re * ‖w‖ ^ 2 * quartic κ w : ℝ) : ℂ) := by push_cast; ring
+
+/-- **The cubic increment of the distance form.** `quarticLin κ w (cub A κ w) = 8 Re(A) |w|² S(w)`
+for `|κ| = 1`. -/
+@[tmio T, powerlib_foundation] private theorem lin_cub_self (hk : κ * conj κ = 1) (w : ℂ) :
+    quarticLin κ w (cub A κ w) = 8 * A.re * ‖w‖ ^ 2 * quartic κ w := by
+  apply Complex.ofReal_injective
+  apply mul_left_cancel₀ (two_ne_zero : (2 : ℂ) ≠ 0)
+  have e1 := quarticLin_cplx κ w (cub A κ w)
+  have e2 := quartic_cplx κ w
+  have e3 := Complex.add_conj A
+  have e4 := cplx_normSq w
+  calc 2 * ((quarticLin κ w (cub A κ w) : ℝ) : ℂ) =
+        ((2 * quarticLin κ w (cub A κ w) : ℝ) : ℂ) := by push_cast; ring
+    _ = 4 * ((2 * A.re : ℝ) : ℂ) * ((‖w‖ ^ 2 : ℝ) : ℂ) * ((2 * quartic κ w : ℝ) : ℂ) := by
+        rw [e1, ← e3, e4, e2]
+        simp only [cub, map_sub, map_mul, map_pow, Complex.conj_conj]
+        linear_combination (4 * conj w ^ 3 * w ^ 3 * (A + conj A)) * hk
+    _ = 2 * ((8 * A.re * ‖w‖ ^ 2 * quartic κ w : ℝ) : ℂ) := by push_cast; ring
+
+/-- **The size of the cubic part.** `|cub A κ w|² = 2 |A|² |w|² S(w)` for `|κ| = 1`. -/
+@[tmio T, powerlib_foundation] private theorem norm_cub_sq (hk : κ * conj κ = 1) (w : ℂ) :
+    ‖cub A κ w‖ ^ 2 = 2 * ‖A‖ ^ 2 * ‖w‖ ^ 2 * quartic κ w := by
+  apply Complex.ofReal_injective
+  apply mul_left_cancel₀ (two_ne_zero : (2 : ℂ) ≠ 0)
+  have e2 := quartic_cplx κ w
+  calc 2 * ((‖cub A κ w‖ ^ 2 : ℝ) : ℂ) = 2 * (cub A κ w * conj (cub A κ w)) := by
+        rw [cplx_normSq]
+    _ = 2 * (A * conj A) * (w * conj w) * ((2 * quartic κ w : ℝ) : ℂ) := by
+        rw [e2]
+        simp only [cub, map_sub, map_mul, map_pow, Complex.conj_conj]
+        linear_combination (2 * A * conj w ^ 3 * conj A * w ^ 3) * hk
+    _ = 2 * ((2 * ‖A‖ ^ 2 * ‖w‖ ^ 2 * quartic κ w : ℝ) : ℂ) := by
+        rw [← cplx_normSq, ← cplx_normSq]; push_cast; ring
+
+/-- **The distance to the neutral ray.** `dist4 κ w ² = 2 |w|⁴ S(w)` for `|κ| = 1`. -/
+@[tmio T, powerlib_foundation] private theorem dist4_sq (hk : κ * conj κ = 1) (w : ℂ) :
+    dist4 κ w ^ 2 = 2 * ‖w‖ ^ 4 * quartic κ w := by
+  apply Complex.ofReal_injective
+  apply mul_left_cancel₀ (two_ne_zero : (2 : ℂ) ≠ 0)
+  have e2 := quartic_cplx κ w
+  calc 2 * ((dist4 κ w ^ 2 : ℝ) : ℂ) = 2 * ((w ^ 4 - conj κ * ((‖w‖ ^ 2 : ℝ) : ℂ) ^ 2) *
+        conj (w ^ 4 - conj κ * ((‖w‖ ^ 2 : ℝ) : ℂ) ^ 2)) := by rw [dist4, cplx_normSq]
+    _ = 2 * (w * conj w) ^ 2 * ((2 * quartic κ w : ℝ) : ℂ) := by
+        rw [e2]
+        simp only [map_sub, map_mul, map_pow, Complex.conj_conj, Complex.conj_ofReal]
+        rw [cplx_normSq]
+        linear_combination (2 * conj w ^ 4 * w ^ 4) * hk
+    _ = 2 * ((2 * ‖w‖ ^ 4 * quartic κ w : ℝ) : ℂ) := by
+        rw [← cplx_normSq]; push_cast; ring
+
+/-- **The quintic increment, up to the distance from the neutral ray.** For `|κ| = 1`,
+`‖γ‖ ≤ 1`: `quarticLin γ w (quint p q s w)` differs from its value on the ray,
+`Re(4|w|⁸ (1 − γκ̄) ν)`, `ν = p + qκ + sκ̄`, by at most `4(|p| + |q| + 3|s|) |w|⁴ dist4 κ w`. -/
+@[tmio T, powerlib_foundation] private theorem lin_quint_gen (hk : κ * conj κ = 1) (hγ : ‖γ‖ ≤ 1)
+    (w : ℂ) :
+    |quarticLin γ w (quint p q s w) - (4 * ((‖w‖ ^ 2 : ℝ) : ℂ) ^ 4 * (1 - γ * conj κ) *
+        (p + q * κ + s * conj κ)).re| ≤
+      4 * (‖p‖ + ‖q‖ + 3 * ‖s‖) * ‖w‖ ^ 4 * dist4 κ w := by
+  set ρc : ℂ := ((‖w‖ ^ 2 : ℝ) : ℂ) with hρc
+  set X : ℂ := w ^ 4 - conj κ * ρc ^ 2 with hX
+  set Err : ℂ := 4 * ρc ^ 2 * (q * conj X + s * X) -
+    4 * γ * (p * ρc ^ 2 * X + s * X * (w ^ 4 + conj κ * ρc ^ 2)) with hErr
+  have hZ : quarticLin γ w (quint p q s w) = (((4 * ‖w‖ ^ 2 : ℝ) : ℂ) * (conj w * quint p q s w) -
+      ((4 : ℝ) : ℂ) * (γ * w ^ 3 * quint p q s w)).re := by
+    simp only [quarticLin, Complex.sub_re, Complex.re_ofReal_mul]
+  have hid : ((4 * ‖w‖ ^ 2 : ℝ) : ℂ) * (conj w * quint p q s w) -
+      ((4 : ℝ) : ℂ) * (γ * w ^ 3 * quint p q s w) =
+      4 * ρc ^ 4 * (1 - γ * conj κ) * (p + q * κ + s * conj κ) + Err := by
+    have hc : ρc = w * conj w := cplx_normSq w
+    simp only [hErr, hX, quint, map_sub, map_mul, map_pow, Complex.conj_conj, hρc,
+      Complex.conj_ofReal]
+    rw [Complex.ofReal_mul, ← hρc, hc, Complex.ofReal_ofNat]
+    linear_combination (4 * conj w ^ 4 * γ * q * w ^ 4) * hk
+  have hκn : ‖conj κ‖ = 1 := by
+    have h1 : ‖κ‖ ^ 2 = 1 := by
+      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+    rw [Complex.norm_conj]; nlinarith [norm_nonneg κ]
+  have hρn : ‖ρc‖ = ‖w‖ ^ 2 := by
+    rw [hρc, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  have hY : ‖w ^ 4 + conj κ * ρc ^ 2‖ ≤ 2 * ‖w‖ ^ 4 := by
+    calc ‖w ^ 4 + conj κ * ρc ^ 2‖ ≤ ‖w ^ 4‖ + ‖conj κ * ρc ^ 2‖ := norm_add_le _ _
+      _ = 2 * ‖w‖ ^ 4 := by rw [norm_mul, norm_pow, norm_pow, hκn, hρn]; ring
+  have hE : ‖Err‖ ≤ 4 * (‖p‖ + ‖q‖ + 3 * ‖s‖) * ‖w‖ ^ 4 * ‖X‖ := by
+    have h1 : ‖4 * ρc ^ 2 * (q * conj X + s * X)‖ ≤ 4 * ‖w‖ ^ 4 * ((‖q‖ + ‖s‖) * ‖X‖) := by
+      rw [norm_mul, norm_mul, norm_pow, hρn]
+      have : ‖q * conj X + s * X‖ ≤ (‖q‖ + ‖s‖) * ‖X‖ := by
+        calc ‖q * conj X + s * X‖ ≤ ‖q * conj X‖ + ‖s * X‖ := norm_add_le _ _
+          _ = (‖q‖ + ‖s‖) * ‖X‖ := by rw [norm_mul, norm_mul, Complex.norm_conj]; ring
+      calc ‖(4 : ℂ)‖ * (‖w‖ ^ 2) ^ 2 * ‖q * conj X + s * X‖ =
+            4 * ‖w‖ ^ 4 * ‖q * conj X + s * X‖ := by
+              rw [show ‖(4 : ℂ)‖ = (4 : ℝ) by norm_num]; ring
+        _ ≤ 4 * ‖w‖ ^ 4 * ((‖q‖ + ‖s‖) * ‖X‖) := by gcongr
+    have h2 : ‖4 * γ * (p * ρc ^ 2 * X + s * X * (w ^ 4 + conj κ * ρc ^ 2))‖ ≤
+        4 * ‖w‖ ^ 4 * ((‖p‖ + 2 * ‖s‖) * ‖X‖) := by
+      have h3 : ‖p * ρc ^ 2 * X + s * X * (w ^ 4 + conj κ * ρc ^ 2)‖ ≤
+          ‖w‖ ^ 4 * ((‖p‖ + 2 * ‖s‖) * ‖X‖) := by
+        calc ‖p * ρc ^ 2 * X + s * X * (w ^ 4 + conj κ * ρc ^ 2)‖ ≤
+              ‖p * ρc ^ 2 * X‖ + ‖s * X * (w ^ 4 + conj κ * ρc ^ 2)‖ := norm_add_le _ _
+          _ ≤ ‖p‖ * ‖w‖ ^ 4 * ‖X‖ + ‖s‖ * ‖X‖ * (2 * ‖w‖ ^ 4) := by
+              rw [norm_mul, norm_mul, norm_mul, norm_mul, norm_pow, hρn]
+              gcongr
+              exact le_of_eq (by ring)
+          _ = ‖w‖ ^ 4 * ((‖p‖ + 2 * ‖s‖) * ‖X‖) := by ring
+      rw [norm_mul, norm_mul]
+      calc ‖(4 : ℂ)‖ * ‖γ‖ * ‖p * ρc ^ 2 * X + s * X * (w ^ 4 + conj κ * ρc ^ 2)‖ ≤
+            4 * 1 * (‖w‖ ^ 4 * ((‖p‖ + 2 * ‖s‖) * ‖X‖)) := by
+              rw [show ‖(4 : ℂ)‖ = (4 : ℝ) by norm_num]
+              gcongr
+        _ = 4 * ‖w‖ ^ 4 * ((‖p‖ + 2 * ‖s‖) * ‖X‖) := by ring
+    calc ‖Err‖ ≤ ‖4 * ρc ^ 2 * (q * conj X + s * X)‖ +
+          ‖4 * γ * (p * ρc ^ 2 * X + s * X * (w ^ 4 + conj κ * ρc ^ 2))‖ := norm_sub_le _ _
+      _ ≤ 4 * ‖w‖ ^ 4 * ((‖q‖ + ‖s‖) * ‖X‖) + 4 * ‖w‖ ^ 4 * ((‖p‖ + 2 * ‖s‖) * ‖X‖) :=
+          add_le_add h1 h2
+      _ = 4 * (‖p‖ + ‖q‖ + 3 * ‖s‖) * ‖w‖ ^ 4 * ‖X‖ := by ring
+  rw [hZ, hid, Complex.add_re, add_sub_cancel_left]
+  exact (Complex.abs_re_le_norm _).trans hE
+
+/-- The value of the quintic increment on the ray, for the Lyapunov form: with `2Aγ = (A − Ā)κ`,
+`|κ| = 1`, `Re(4|w|⁸ (1 − γκ̄) ν) = 4 Re(A) Re(Ā ν) |w|⁸ / |A|²`. -/
+@[tmio T, powerlib_foundation] private theorem quint_ray (hA : A ≠ 0) (hk : κ * conj κ = 1)
+    (hγ : 2 * A * γ = (A - conj A) * κ) (w : ℂ) :
+    (4 * ((‖w‖ ^ 2 : ℝ) : ℂ) ^ 4 * (1 - γ * conj κ) * (p + q * κ + s * conj κ)).re =
+      4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 * ‖w‖ ^ 8 := by
+  have hA2 : (‖A‖ ^ 2 : ℝ) ≠ 0 := by positivity
+  have h1 : 1 - γ * conj κ = ((A.re / ‖A‖ ^ 2 : ℝ) : ℂ) * conj A := by
+    have hAc : ((‖A‖ ^ 2 : ℝ) : ℂ) = A * conj A := cplx_normSq A
+    have hre : ((A.re : ℝ) : ℂ) = (A + conj A) / 2 := Complex.re_eq_add_conj A
+    have hAc0 : A * conj A ≠ 0 := mul_ne_zero hA ((map_ne_zero _).mpr hA)
+    have hAb : conj A ≠ 0 := (map_ne_zero _).mpr hA
+    apply mul_left_cancel₀ (mul_ne_zero two_ne_zero hA : (2 * A : ℂ) ≠ 0)
+    rw [Complex.ofReal_div, hAc, hre]
+    have e1 : 2 * A * (1 - γ * conj κ) = A + conj A := by
+      linear_combination (-(conj κ)) * hγ - (A - conj A) * hk
+    have e2 : 2 * A * ((A + conj A) / 2 / (A * conj A) * conj A) = A + conj A := by
+      field_simp
+    rw [e1, e2]
+  rw [h1]
+  have e : 4 * ((‖w‖ ^ 2 : ℝ) : ℂ) ^ 4 * (((A.re / ‖A‖ ^ 2 : ℝ) : ℂ) * conj A) *
+      (p + q * κ + s * conj κ) = ((4 * A.re / ‖A‖ ^ 2 * ‖w‖ ^ 8 : ℝ) : ℂ) *
+        (conj A * (p + q * κ + s * conj κ)) := by push_cast; ring
+  rw [e, Complex.re_ofReal_mul]; ring
+
+end NormalForm
+
+/-! ## One step of the normal form -/
+
+section Step
+
+variable {A κ γ p q s : ℂ}
+
+@[tmio T, powerlib_foundation] private theorem norm_cub_le (hk : κ * conj κ = 1) (w : ℂ) :
+    ‖cub A κ w‖ ≤ 2 * ‖A‖ * ‖w‖ ^ 3 := by
+  have hκn : ‖conj κ‖ = 1 := by
+    have h1 : ‖κ‖ ^ 2 = 1 := by
+      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+    rw [Complex.norm_conj]; nlinarith [norm_nonneg κ]
+  calc ‖cub A κ w‖ ≤ ‖A * w ^ 2 * conj w‖ + ‖A * conj κ * conj w ^ 3‖ := norm_sub_le _ _
+    _ = 2 * ‖A‖ * ‖w‖ ^ 3 := by
+      simp only [norm_mul, norm_pow, Complex.norm_conj, hκn]; ring
+
+@[tmio T, powerlib_foundation] private theorem norm_quint_le (w : ℂ) :
+    ‖quint p q s w‖ ≤ (‖p‖ + ‖q‖ + ‖s‖) * ‖w‖ ^ 5 := by
+  calc ‖quint p q s w‖ ≤ ‖p * w ^ 3 * conj w ^ 2‖ + ‖q * w * conj w ^ 4‖ + ‖s * w ^ 5‖ :=
+        norm_add₃_le
+    _ = (‖p‖ + ‖q‖ + ‖s‖) * ‖w‖ ^ 5 := by
+      simp only [norm_mul, norm_pow, Complex.norm_conj]; ring
+
+@[tmio T, powerlib_foundation] private theorem quartic_bounds {γ : ℂ} (w : ℂ) :
+    (1 - ‖γ‖) * ‖w‖ ^ 4 ≤ quartic γ w ∧ quartic γ w ≤ (1 + ‖γ‖) * ‖w‖ ^ 4 := by
+  have := Complex.abs_re_le_norm (γ * w ^ 4)
+  rw [norm_mul, norm_pow] at this
+  simp only [quartic]
+  constructor <;> nlinarith [(abs_le.mp this).1, (abs_le.mp this).2]
+
+/-- `M r⁴ D ≤ t r² S + M² r¹⁰/(2t)` when `D² = 2 r⁴ S` (`t > 0`). -/
+@[tmio T, powerlib_foundation] private theorem amgm_dist {t M r D S : ℝ} (ht : 0 < t)
+    (hr : 0 ≤ r) (hD2 : D ^ 2 = 2 * r ^ 4 * S) :
+    M * r ^ 4 * D ≤ t * r ^ 2 * S + M ^ 2 * r ^ 10 / (2 * t) := by
+  rcases hr.eq_or_lt with h | h
+  · rw [← h]; simp
+  · have hpos : 0 < 2 * t * r ^ 2 := by positivity
+    refine le_of_mul_le_mul_left ?_ hpos
+    have e : 2 * t * r ^ 2 * (t * r ^ 2 * S + M ^ 2 * r ^ 10 / (2 * t)) =
+        t ^ 2 * D ^ 2 + M ^ 2 * r ^ 12 := by rw [hD2]; field_simp
+    rw [e]
+    nlinarith [sq_nonneg (t * D - M * r ^ 6)]
+
+/-- **The one-step estimates.** Let `|κ| = 1`, `2Aγ = (A − Ā)κ`, `‖γ‖ ≤ 1`, and let
+`δ = cub A κ w + quint p q s w + R` with `‖R‖ ≤ K |w|⁶`, `|w| = r ≤ 1`,
+`r² (2|A| + P + K) ≤ 1` (`P = |p| + |q| + |s|`). With `S = quartic κ w`, `D = dist4 κ w`,
+`Q₀ = 4 Re(A) Re(Ā ν)/|A|²`, `ν = p + qκ + sκ̄`, `M = 4(|p| + |q| + 3|s|)`,
+`E = M r⁴ D + 8K r⁹ + 22 r² (4|A|² r² S + 2(P + K)² r¹⁰)`:
+* `|quartic γ (w + δ) − quartic γ w − 4 Re(A) r² S − Q₀ r⁸| ≤ E`;
+* `quartic κ (w + δ) ≤ S + 8 Re(A) r² S + E`;
+* `|w + δ|² ≥ r² − 2|A| D − 2(P + K) r⁶`. -/
+@[tmio T, powerlib_foundation] private theorem step_bounds (hA : A ≠ 0) (hk : κ * conj κ = 1)
+    (hγ : 2 * A * γ = (A - conj A) * κ) (hγn : ‖γ‖ ≤ 1) {K : ℝ} (hK : 0 ≤ K) {w δ : ℂ}
+    (hr1 : ‖w‖ ≤ 1)
+    (hr2 : ‖w‖ ^ 2 * (2 * ‖A‖ + (‖p‖ + ‖q‖ + ‖s‖) + K) ≤ 1)
+    (hR : ‖δ - cub A κ w - quint p q s w‖ ≤ K * ‖w‖ ^ 6) :
+    |quartic γ (w + δ) - quartic γ w - 4 * A.re * ‖w‖ ^ 2 * quartic κ w -
+        4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 * ‖w‖ ^ 8| ≤
+      4 * (‖p‖ + ‖q‖ + 3 * ‖s‖) * ‖w‖ ^ 4 * dist4 κ w + 8 * K * ‖w‖ ^ 9 +
+        22 * ‖w‖ ^ 2 * (4 * ‖A‖ ^ 2 * ‖w‖ ^ 2 * quartic κ w +
+          2 * ((‖p‖ + ‖q‖ + ‖s‖) + K) ^ 2 * ‖w‖ ^ 10) ∧
+    quartic κ (w + δ) ≤ quartic κ w + 8 * A.re * ‖w‖ ^ 2 * quartic κ w +
+      (4 * (‖p‖ + ‖q‖ + 3 * ‖s‖) * ‖w‖ ^ 4 * dist4 κ w + 8 * K * ‖w‖ ^ 9 +
+        22 * ‖w‖ ^ 2 * (4 * ‖A‖ ^ 2 * ‖w‖ ^ 2 * quartic κ w +
+          2 * ((‖p‖ + ‖q‖ + ‖s‖) + K) ^ 2 * ‖w‖ ^ 10)) ∧
+    ‖w‖ ^ 2 - 2 * ‖A‖ * dist4 κ w - 2 * ((‖p‖ + ‖q‖ + ‖s‖) + K) * ‖w‖ ^ 6 ≤ ‖w + δ‖ ^ 2 := by
+  set r := ‖w‖ with hr
+  set P := ‖p‖ + ‖q‖ + ‖s‖ with hP
+  set S := quartic κ w with hS
+  set D := dist4 κ w with hD
+  set R := δ - cub A κ w - quint p q s w with hRdef
+  have hr0 : 0 ≤ r := norm_nonneg _
+  have hP0 : 0 ≤ P := by positivity
+  have hκn : ‖κ‖ = 1 := by
+    have h1 : ‖κ‖ ^ 2 = 1 := by
+      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+    nlinarith [norm_nonneg κ]
+  have hδ : δ = cub A κ w + (quint p q s w + R) := by rw [hRdef]; ring
+  have hD2 : D ^ 2 = 2 * r ^ 4 * S := dist4_sq hk w
+  have hS0 : 0 ≤ S := by
+    have : 0 ≤ D ^ 2 := sq_nonneg _
+    rcases (eq_or_lt_of_le hr0) with h | h
+    · rw [hS, quartic, ← hr, ← h]
+      have hw : w = 0 := norm_eq_zero.mp h.symm
+      simp [hw]
+    · nlinarith [pow_pos h 4]
+  have hD0 : 0 ≤ D := norm_nonneg _
+  have hcub := norm_cub_le (A := A) hk w
+  have hcub2 : ‖cub A κ w‖ ^ 2 = 2 * ‖A‖ ^ 2 * r ^ 2 * S := norm_cub_sq hk w
+  have hquint := norm_quint_le (p := p) (q := q) (s := s) w
+  have hr5 : r ^ 6 ≤ r ^ 5 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+  have hQR : ‖quint p q s w + R‖ ≤ (P + K) * r ^ 5 := by
+    calc ‖quint p q s w + R‖ ≤ ‖quint p q s w‖ + ‖R‖ := norm_add_le _ _
+      _ ≤ P * r ^ 5 + K * r ^ 5 := add_le_add hquint (hR.trans (by gcongr))
+      _ = (P + K) * r ^ 5 := by ring
+  have hδn2 : ‖δ‖ ^ 2 ≤ 4 * ‖A‖ ^ 2 * r ^ 2 * S + 2 * (P + K) ^ 2 * r ^ 10 := by
+    have h1 : ‖δ‖ ≤ ‖cub A κ w‖ + ‖quint p q s w + R‖ := by rw [hδ]; exact norm_add_le _ _
+    have h2 : ‖δ‖ ^ 2 ≤ 2 * ‖cub A κ w‖ ^ 2 + 2 * ‖quint p q s w + R‖ ^ 2 := by
+      nlinarith [sq_nonneg (‖cub A κ w‖ - ‖quint p q s w + R‖), norm_nonneg δ]
+    have h3 : ‖quint p q s w + R‖ ^ 2 ≤ ((P + K) * r ^ 5) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) hQR 2
+    nlinarith
+  have hδw : ‖δ‖ ≤ r := by
+    have h1 : ‖δ‖ ≤ ‖cub A κ w‖ + ‖quint p q s w + R‖ := by rw [hδ]; exact norm_add_le _ _
+    have h3 : r ^ 5 ≤ r ^ 3 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+    have : ‖δ‖ ≤ r * (r ^ 2 * (2 * ‖A‖ + P + K)) := by
+      calc ‖δ‖ ≤ 2 * ‖A‖ * r ^ 3 + (P + K) * r ^ 5 := h1.trans (add_le_add hcub hQR)
+        _ ≤ 2 * ‖A‖ * r ^ 3 + (P + K) * r ^ 3 := by gcongr
+        _ = r * (r ^ 2 * (2 * ‖A‖ + P + K)) := by ring
+    calc ‖δ‖ ≤ r * (r ^ 2 * (2 * ‖A‖ + P + K)) := this
+      _ ≤ r * 1 := by gcongr
+      _ = r := mul_one r
+  -- the linear parts
+  have hlin : ∀ g : ℂ, quarticLin g w δ = quarticLin g w (cub A κ w) +
+      quarticLin g w (quint p q s w) + quarticLin g w R := fun g => by
+    rw [hδ, quarticLin_add, quarticLin_add]; ring
+  have hlinR : ∀ g : ℂ, ‖g‖ ≤ 1 → |quarticLin g w R| ≤ 8 * K * r ^ 9 := fun g hg => by
+    refine (quarticLin_le hg).trans ?_
+    calc 8 * r ^ 3 * ‖R‖ ≤ 8 * r ^ 3 * (K * r ^ 6) := by gcongr
+      _ = 8 * K * r ^ 9 := by ring
+  have hEV := quartic_expand hγn hδw
+  have hES := quartic_expand (le_of_eq hκn) hδw
+  have hqγ := lin_quint_gen (p := p) (q := q) (s := s) hk hγn w
+  have hqκ := lin_quint_gen (p := p) (q := q) (s := s) hk (le_of_eq hκn) w
+  rw [quint_ray hA hk hγ w] at hqγ
+  have hray : (4 * ((‖w‖ ^ 2 : ℝ) : ℂ) ^ 4 * (1 - κ * conj κ) *
+      (p + q * κ + s * conj κ)).re = 0 := by rw [hk, sub_self, mul_zero, zero_mul,
+        Complex.zero_re]
+  rw [hray, sub_zero] at hqκ
+  have hc1 := lin_cub hA hγ w
+  have hc2 := lin_cub_self (A := A) hk w
+  have hR1 := hlinR γ hγn
+  have hR2 := hlinR κ (le_of_eq hκn)
+  rw [hlin] at hEV hES
+  rw [← hr] at hEV hES hc1 hc2 hqγ hqκ
+  have hE22 : 22 * r ^ 2 * ‖δ‖ ^ 2 ≤ 22 * r ^ 2 *
+      (4 * ‖A‖ ^ 2 * r ^ 2 * S + 2 * (P + K) ^ 2 * r ^ 10) := by gcongr
+  refine ⟨?_, ?_, ?_⟩
+  · rw [abs_le] at hEV hqγ hR1 ⊢
+    constructor <;> linarith [hEV.1, hEV.2, hqγ.1, hqγ.2, hR1.1, hR1.2]
+  · rw [abs_le] at hES hqκ hR2
+    linarith [hES.1, hES.2, hqκ.1, hqκ.2, hR2.1, hR2.2]
+  · -- `|w + δ|² = r² + 2 Re(w̄ δ) + |δ|²`
+    have hsplit : (conj w * δ).re = (conj w * cub A κ w).re +
+        (conj w * (quint p q s w + R)).re := by rw [hδ, mul_add, Complex.add_re]
+    rw [norm_sq_add_eq, hsplit, ← hr]
+    have h1 : |(conj w * cub A κ w).re| ≤ ‖A‖ * D := by
+      refine (Complex.abs_re_le_norm _).trans (le_of_eq ?_)
+      rw [norm_mul, Complex.norm_conj, ← hr]
+      have h2 : (r * ‖cub A κ w‖) ^ 2 = (‖A‖ * D) ^ 2 := by
+        rw [mul_pow, hcub2, mul_pow, hD2]; ring
+      exact (pow_left_inj₀ (by positivity) (by positivity) two_ne_zero).mp h2
+    have h2 : |(conj w * (quint p q s w + R)).re| ≤ (P + K) * r ^ 6 := by
+      refine (Complex.abs_re_le_norm _).trans ?_
+      rw [norm_mul, Complex.norm_conj, ← hr]
+      calc r * ‖quint p q s w + R‖ ≤ r * ((P + K) * r ^ 5) := by gcongr
+        _ = (P + K) * r ^ 6 := by ring
+    rw [abs_le] at h1 h2
+    have := sq_nonneg ‖δ‖
+    linarith [h1.1, h2.1]
+
+set_option maxHeartbeats 1000000 in
+/-- **The stable step.** In the setting of `step_bounds` with `Re(A) < 0` and `Q₀ < 0`, there is
+`r₁ ∈ (0, 1]` with `quartic γ (w + δ) ≤ quartic γ w + (Q₀/2) |w|⁸` for `|w| ≤ r₁`. -/
+@[tmio T, powerlib_foundation] private theorem step_stable (hA : A.re < 0) (hk : κ * conj κ = 1)
+    (hγ : 2 * A * γ = (A - conj A) * κ) (hγn : ‖γ‖ ≤ 1) {K : ℝ} (hK : 0 ≤ K)
+    (hQ : 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 < 0) :
+    ∃ r₁ > 0, r₁ ≤ 1 ∧ ∀ w δ : ℂ, ‖w‖ ≤ r₁ →
+      ‖δ - cub A κ w - quint p q s w‖ ≤ K * ‖w‖ ^ 6 →
+      quartic γ (w + δ) ≤ quartic γ w +
+        4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 / 2 * ‖w‖ ^ 8 := by
+  set Q := 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 with hQdef
+  set t := -A.re with ht
+  have ht0 : 0 < t := by linarith
+  have hA0 : A ≠ 0 := fun h => by rw [h, Complex.zero_re] at hA; exact lt_irrefl _ hA
+  set P := ‖p‖ + ‖q‖ + ‖s‖ with hP
+  set M := 4 * (‖p‖ + ‖q‖ + 3 * ‖s‖) with hM
+  set C := M ^ 2 / (2 * t) + 8 * K + 44 * (P + K) ^ 2 with hC
+  have hP0 : 0 ≤ P := by positivity
+  have hC0 : 0 ≤ C := by positivity
+  set a := ‖A‖ with ha
+  refine ⟨min (min 1 (1 / (2 * a + P + K + 1))) (min (3 * t / (88 * a ^ 2 + 1))
+    ((-Q / 2) / (C + 1))), lt_min (lt_min one_pos (by positivity))
+      (lt_min (by positivity) (div_pos (by linarith) (by positivity))),
+    (min_le_left _ _).trans (min_le_left _ _),
+    fun w δ hw hR => ?_⟩
+  set r := ‖w‖ with hr
+  have hr0 : 0 ≤ r := norm_nonneg _
+  have hr1 : r ≤ 1 := hw.trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hr2 : r ≤ 1 / (2 * a + P + K + 1) := hw.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hr3 : r ≤ 3 * t / (88 * a ^ 2 + 1) := hw.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hr4 : r ≤ (-Q / 2) / (C + 1) := hw.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hsq : r ^ 2 ≤ r := by nlinarith
+  have hsmall : r ^ 2 * (2 * a + P + K) ≤ 1 := by
+    rw [le_div_iff₀ (by positivity)] at hr2
+    have : r ^ 2 * (2 * a + P + K) ≤ r * (2 * a + P + K + 1) := by
+      have : 0 ≤ 2 * a + P + K := by positivity
+      nlinarith
+    linarith
+  obtain ⟨hV, -, -⟩ := step_bounds hA0 hk hγ hγn hK (w := w) (δ := δ) hr1 hsmall hR
+  rw [← hQdef, ← hr, ← ha] at hV
+  set S := quartic κ w with hS
+  set D := dist4 κ w with hD
+  have hS0 : 0 ≤ S := by
+    have := (quartic_bounds (γ := κ) w).1
+    have hκn : ‖κ‖ = 1 := by
+      have h1 : ‖κ‖ ^ 2 = 1 := by
+        rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+      nlinarith [norm_nonneg κ]
+    rw [hκn, sub_self, zero_mul] at this; exact this
+  have hD2 : D ^ 2 = 2 * r ^ 4 * S := dist4_sq hk w
+  have hMD := amgm_dist (M := M) ht0 hr0 hD2
+  have h88 : 88 * a ^ 2 * r ^ 2 ≤ 3 * t := by
+    rw [le_div_iff₀ (by positivity)] at hr3
+    have h1 := mul_le_mul_of_nonneg_left hsq (by positivity : (0 : ℝ) ≤ 88 * a ^ 2)
+    have : 88 * a ^ 2 * r ^ 2 ≤ r * (88 * a ^ 2 + 1) := by linarith
+    linarith
+  have hS1 : 88 * a ^ 2 * r ^ 4 * S ≤ 3 * t * r ^ 2 * S := by
+    have := mul_le_mul_of_nonneg_right h88 (by positivity : 0 ≤ r ^ 2 * S)
+    linarith
+  have hr9 : r ^ 10 ≤ r ^ 9 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+  have hr12 : r ^ 12 ≤ r ^ 9 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+  have htail : M ^ 2 * r ^ 10 / (2 * t) + 8 * K * r ^ 9 + 44 * (P + K) ^ 2 * r ^ 12 ≤
+      C * r ^ 9 := by
+    have e1 : M ^ 2 * r ^ 10 / (2 * t) ≤ M ^ 2 / (2 * t) * r ^ 9 := by
+      rw [div_mul_eq_mul_div]
+      exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hr9 (sq_nonneg M))
+        (by positivity)
+    have e2 : 44 * (P + K) ^ 2 * r ^ 12 ≤ 44 * (P + K) ^ 2 * r ^ 9 :=
+      mul_le_mul_of_nonneg_left hr12 (by positivity)
+    have e3 : C * r ^ 9 = M ^ 2 / (2 * t) * r ^ 9 + 8 * K * r ^ 9 +
+        44 * (P + K) ^ 2 * r ^ 9 := by rw [hC]; ring
+    linarith
+  have hCr : C * r ^ 9 ≤ (-Q / 2) * r ^ 8 := by
+    rw [le_div_iff₀ (by linarith : (0 : ℝ) < C + 1)] at hr4
+    have : C * r ≤ -Q / 2 := by linarith
+    have h8 : 0 ≤ r ^ 8 := by positivity
+    calc C * r ^ 9 = (C * r) * r ^ 8 := by ring
+      _ ≤ (-Q / 2) * r ^ 8 := by gcongr
+  have hV' := (abs_le.mp hV).2
+  have : 22 * r ^ 2 * (4 * a ^ 2 * r ^ 2 * S + 2 * (P + K) ^ 2 * r ^ 10) =
+      88 * a ^ 2 * r ^ 4 * S + 44 * (P + K) ^ 2 * r ^ 12 := by ring
+  have hAre : A.re = -t := by rw [ht]; ring
+  rw [hAre] at hV'
+  linarith
+
+set_option maxHeartbeats 2000000 in
+/-- **The unstable step: a horn around the neutral ray is invariant and the Lyapunov form grows
+in it.** In the setting of `step_bounds` with `Re(A) < 0` and `Q₀ > 0`, there are `e > 0` and
+`r₁ ∈ (0, 1]` such that for `|w| ≤ r₁` in the horn `S(w) ≤ e² |w|⁶`:
+`quartic γ (w + δ) ≥ quartic γ w + (Q₀/2) |w|⁸` and `S(w + δ) ≤ e² |w + δ|⁶`. -/
+@[tmio T, powerlib_foundation] private theorem step_unstable (hA : A.re < 0)
+    (hk : κ * conj κ = 1) (hγ : 2 * A * γ = (A - conj A) * κ) (hγn : ‖γ‖ ≤ 1) {K : ℝ}
+    (hK : 0 ≤ K) (hQ : 0 < 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2) :
+    ∃ e > 0, ∃ r₁ > 0, r₁ ≤ 1 ∧ ∀ w δ : ℂ, ‖w‖ ≤ r₁ →
+      ‖δ - cub A κ w - quint p q s w‖ ≤ K * ‖w‖ ^ 6 → quartic κ w ≤ e ^ 2 * ‖w‖ ^ 6 →
+      quartic γ w + 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 / 2 * ‖w‖ ^ 8 ≤
+          quartic γ (w + δ) ∧
+        quartic κ (w + δ) ≤ e ^ 2 * ‖w + δ‖ ^ 6 := by
+  set Q := 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 with hQdef
+  set t := -A.re with ht
+  have ht0 : 0 < t := by linarith
+  have hA0 : A ≠ 0 := fun h => by rw [h, Complex.zero_re] at hA; exact lt_irrefl _ hA
+  set P := ‖p‖ + ‖q‖ + ‖s‖ with hP
+  set M := 4 * (‖p‖ + ‖q‖ + 3 * ‖s‖) with hM
+  have hP0 : 0 ≤ P := by positivity
+  have hM0 : 0 ≤ M := by positivity
+  set a := ‖A‖ with ha
+  have ha0 : 0 ≤ a := norm_nonneg _
+  set e := min 1 (Q / (16 * t)) with he
+  have he0 : 0 < e := lt_min one_pos (by positivity)
+  have he1 : e ≤ 1 := min_le_left _ _
+  have he2 : 4 * t * e ^ 2 ≤ Q / 4 := by
+    have h1 : e ≤ Q / (16 * t) := min_le_right _ _
+    rw [le_div_iff₀ (by positivity)] at h1
+    have h2 : e ^ 2 ≤ e := by nlinarith
+    have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ 16 * t)
+    linarith
+  set C₁ := 2 * M + 8 * K + 88 * a ^ 2 + 44 * (P + K) ^ 2 with hC₁
+  set C₂ := 12 * a + 6 * (P + K) with hC₂
+  have hC₁0 : 0 ≤ C₁ := by positivity
+  have hC₂0 : 0 ≤ C₂ := by positivity
+  set r₁ := min (min (min 1 (1 / (2 * a + P + K + 1))) (min (1 / (8 * t + 1))
+    (1 / (4 * a + 2 * (P + K) + 1)))) (min ((Q / 4) / (C₁ + 1))
+    ((8 * t * e ^ 2) / (C₁ + C₂ + 1))) with hr₁
+  have hr₁0 : 0 < r₁ := by
+    refine lt_min (lt_min (lt_min one_pos ?_) (lt_min ?_ ?_)) (lt_min ?_ ?_)
+    all_goals apply div_pos <;> [skip; linarith]
+    all_goals positivity
+  refine ⟨e, he0, r₁, hr₁0, (min_le_left _ _).trans ((min_le_left _ _).trans (min_le_left _ _)),
+    fun w δ hw hR hH => ?_⟩
+  set r := ‖w‖ with hr
+  have hr0 : 0 ≤ r := norm_nonneg _
+  have hr1 : r ≤ 1 := hw.trans ((min_le_left _ _).trans ((min_le_left _ _).trans
+    (min_le_left _ _)))
+  have hr2 : r ≤ 1 / (2 * a + P + K + 1) :=
+    hw.trans ((min_le_left _ _).trans ((min_le_left _ _).trans (min_le_right _ _)))
+  have hr3 : r ≤ 1 / (8 * t + 1) :=
+    hw.trans ((min_le_left _ _).trans ((min_le_right _ _).trans (min_le_left _ _)))
+  have hr4 : r ≤ 1 / (4 * a + 2 * (P + K) + 1) :=
+    hw.trans ((min_le_left _ _).trans ((min_le_right _ _).trans (min_le_right _ _)))
+  have hr5 : r ≤ (Q / 4) / (C₁ + 1) :=
+    hw.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hr6 : r ≤ (8 * t * e ^ 2) / (C₁ + C₂ + 1) :=
+    hw.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hsq : r ^ 2 ≤ r := pow_le_of_le_one hr0 hr1 two_ne_zero
+  have hsmall : r ^ 2 * (2 * a + P + K) ≤ 1 := by
+    rw [le_div_iff₀ (by positivity)] at hr2
+    have h1 := mul_le_mul_of_nonneg_right hsq (by positivity : (0 : ℝ) ≤ 2 * a + P + K)
+    linarith
+  obtain ⟨hV, hSs, hρ⟩ := step_bounds hA0 hk hγ hγn hK (w := w) (δ := δ) hr1 hsmall hR
+  rw [← hQdef, ← hr, ← ha] at hV
+  rw [← hr, ← ha] at hSs hρ
+  set S := quartic κ w with hS
+  set D := dist4 κ w with hD
+  have hS0 : 0 ≤ S := by
+    have := (quartic_bounds (γ := κ) w).1
+    have hκn : ‖κ‖ = 1 := by
+      have h1 : ‖κ‖ ^ 2 = 1 := by
+        rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+      nlinarith [norm_nonneg κ]
+    rw [hκn, sub_self, zero_mul] at this; exact this
+  have hD0 : 0 ≤ D := norm_nonneg _
+  have hD2 : D ^ 2 = 2 * r ^ 4 * S := dist4_sq hk w
+  have hDle : D ≤ 2 * e * r ^ 5 := by
+    have h1 : D ^ 2 ≤ (2 * e * r ^ 5) ^ 2 := by
+      rw [hD2]
+      have := mul_le_mul_of_nonneg_left hH (by positivity : (0 : ℝ) ≤ 2 * r ^ 4)
+      have : 0 ≤ e ^ 2 * r ^ 10 := by positivity
+      linarith
+    exact (pow_le_pow_iff_left₀ hD0 (by positivity) two_ne_zero).mp h1
+  have hr9 : ∀ n : ℕ, 9 ≤ n → r ^ n ≤ r ^ 9 := fun n hn => pow_le_pow_of_le_one hr0 hr1 hn
+  have hMD : M * r ^ 4 * D ≤ 2 * M * r ^ 9 := by
+    have h1 := mul_le_mul_of_nonneg_left hDle (by positivity : (0 : ℝ) ≤ M * r ^ 4)
+    have h2 : M * r ^ 4 * (2 * e * r ^ 5) ≤ 2 * M * r ^ 9 := by
+      have : M * r ^ 4 * (2 * e * r ^ 5) = 2 * M * r ^ 9 * e := by ring
+      rw [this]; exact mul_le_of_le_one_right (by positivity) he1
+    linarith
+  have hAS : 88 * a ^ 2 * r ^ 4 * S ≤ 88 * a ^ 2 * r ^ 9 := by
+    have h1 := mul_le_mul_of_nonneg_left hH (by positivity : (0 : ℝ) ≤ 88 * a ^ 2 * r ^ 4)
+    have h2 : 88 * a ^ 2 * r ^ 4 * (e ^ 2 * r ^ 6) ≤ 88 * a ^ 2 * r ^ 9 := by
+      have he2' : e ^ 2 ≤ 1 := by nlinarith
+      have : 88 * a ^ 2 * r ^ 4 * (e ^ 2 * r ^ 6) = 88 * a ^ 2 * r ^ 10 * e ^ 2 := by ring
+      rw [this]
+      calc 88 * a ^ 2 * r ^ 10 * e ^ 2 ≤ 88 * a ^ 2 * r ^ 10 * 1 :=
+            mul_le_mul_of_nonneg_left he2' (by positivity)
+        _ ≤ 88 * a ^ 2 * r ^ 9 := by
+            rw [mul_one]; exact mul_le_mul_of_nonneg_left (hr9 10 (by norm_num)) (by positivity)
+    linarith
+  have hPK : 44 * (P + K) ^ 2 * r ^ 12 ≤ 44 * (P + K) ^ 2 * r ^ 9 :=
+    mul_le_mul_of_nonneg_left (hr9 12 (by norm_num)) (by positivity)
+  have hE : M * r ^ 4 * D + 8 * K * r ^ 9 + 22 * r ^ 2 * (4 * a ^ 2 * r ^ 2 * S +
+      2 * (P + K) ^ 2 * r ^ 10) ≤ C₁ * r ^ 9 := by
+    have : 22 * r ^ 2 * (4 * a ^ 2 * r ^ 2 * S + 2 * (P + K) ^ 2 * r ^ 10) =
+        88 * a ^ 2 * r ^ 4 * S + 44 * (P + K) ^ 2 * r ^ 12 := by ring
+    have e3 : C₁ * r ^ 9 = 2 * M * r ^ 9 + 8 * K * r ^ 9 + 88 * a ^ 2 * r ^ 9 +
+        44 * (P + K) ^ 2 * r ^ 9 := by rw [hC₁]; ring
+    linarith
+  have h4S : t * r ^ 2 * S ≤ t * e ^ 2 * r ^ 8 := by
+    have := mul_le_mul_of_nonneg_left hH (by positivity : (0 : ℝ) ≤ t * r ^ 2)
+    linarith
+  have hAre : A.re = -t := by rw [ht]; ring
+  rw [hAre] at hV hSs
+  refine ⟨?_, ?_⟩
+  · -- growth
+    have hC : C₁ * r ^ 9 ≤ Q / 4 * r ^ 8 := by
+      rw [le_div_iff₀ (by linarith : (0 : ℝ) < C₁ + 1)] at hr5
+      have : C₁ * r ≤ Q / 4 := by linarith
+      calc C₁ * r ^ 9 = (C₁ * r) * r ^ 8 := by ring
+        _ ≤ Q / 4 * r ^ 8 := by gcongr
+    have h1 : 4 * t * r ^ 2 * S ≤ Q / 4 * r ^ 8 := by
+      have := mul_le_mul_of_nonneg_right he2 (by positivity : (0 : ℝ) ≤ r ^ 8)
+      linarith
+    have hV' := (abs_le.mp hV).1
+    linarith
+  · -- invariance of the horn
+    set X := 4 * a * e * r ^ 5 + 2 * (P + K) * r ^ 6 with hX
+    have hX0 : 0 ≤ X := by positivity
+    have hρ' : r ^ 2 - X ≤ ‖w + δ‖ ^ 2 := by
+      have := mul_le_mul_of_nonneg_left hDle (by positivity : (0 : ℝ) ≤ 2 * a)
+      linarith
+    have hXr : X ≤ r ^ 2 := by
+      rw [le_div_iff₀ (by positivity)] at hr4
+      have h3 : r ^ 3 ≤ r := pow_le_of_le_one hr0 hr1 (by norm_num)
+      have : X ≤ r ^ 2 * (r * (4 * a + 2 * (P + K))) := by
+        have h5 : r ^ 6 ≤ r ^ 5 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+        have : 4 * a * e * r ^ 5 ≤ 4 * a * r ^ 5 := by
+          have := mul_le_mul_of_nonneg_left he1 (by positivity : (0 : ℝ) ≤ 4 * a * r ^ 5)
+          linarith
+        have h6 : 2 * (P + K) * r ^ 6 ≤ 2 * (P + K) * r ^ 5 :=
+          mul_le_mul_of_nonneg_left h5 (by positivity)
+        have h7 : r ^ 5 ≤ r ^ 3 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+        have h8 := mul_le_mul_of_nonneg_left h7 (by positivity : (0 : ℝ) ≤ 4 * a)
+        have h9 := mul_le_mul_of_nonneg_left h7 (by positivity : (0 : ℝ) ≤ 2 * (P + K))
+        linarith
+      have h10 : r * (4 * a + 2 * (P + K)) ≤ 1 := by linarith
+      have h11 := mul_le_mul_of_nonneg_left h10 (sq_nonneg r)
+      linarith
+    have hcube : r ^ 6 - 3 * r ^ 4 * X ≤ ‖w + δ‖ ^ 6 := by
+      have h1 : (r ^ 2 - X) ^ 3 ≤ (‖w + δ‖ ^ 2) ^ 3 :=
+        pow_le_pow_left₀ (by linarith) hρ' 3
+      have h2 : r ^ 6 - 3 * r ^ 4 * X ≤ (r ^ 2 - X) ^ 3 := by
+        have e5 : (r ^ 2 - X) ^ 3 = r ^ 6 - 3 * r ^ 4 * X + X ^ 2 * (3 * r ^ 2 - X) := by ring
+        have := mul_nonneg (sq_nonneg X) (by linarith : (0 : ℝ) ≤ 3 * r ^ 2 - X)
+        linarith
+      calc r ^ 6 - 3 * r ^ 4 * X ≤ (‖w + δ‖ ^ 2) ^ 3 := h2.trans h1
+        _ = ‖w + δ‖ ^ 6 := by ring
+    have hlow : e ^ 2 * r ^ 6 - C₂ * r ^ 9 ≤ e ^ 2 * ‖w + δ‖ ^ 6 := by
+      have h1 := mul_le_mul_of_nonneg_left hcube (sq_nonneg e)
+      have h2 : e ^ 2 * (3 * r ^ 4 * X) ≤ C₂ * r ^ 9 := by
+        have he3 : e ^ 3 ≤ 1 := pow_le_one₀ he0.le he1
+        have he2' : e ^ 2 ≤ 1 := pow_le_one₀ he0.le he1
+        have h10 : r ^ 10 ≤ r ^ 9 := hr9 10 (by norm_num)
+        have e4 : e ^ 2 * (3 * r ^ 4 * X) = 12 * a * e ^ 3 * r ^ 9 +
+            6 * (P + K) * e ^ 2 * r ^ 10 := by rw [hX]; ring
+        rw [e4, hC₂]
+        have k1 : 12 * a * e ^ 3 * r ^ 9 ≤ 12 * a * r ^ 9 := by
+          have := mul_le_mul_of_nonneg_left he3 (by positivity : (0 : ℝ) ≤ 12 * a * r ^ 9)
+          linarith
+        have k2 : 6 * (P + K) * e ^ 2 * r ^ 10 ≤ 6 * (P + K) * r ^ 9 := by
+          have := mul_le_mul_of_nonneg_left he2' (by positivity : (0 : ℝ) ≤ 6 * (P + K) * r ^ 10)
+          have := mul_le_mul_of_nonneg_left h10 (by positivity : (0 : ℝ) ≤ 6 * (P + K))
+          linarith
+        linarith
+      have : e ^ 2 * (r ^ 6 - 3 * r ^ 4 * X) = e ^ 2 * r ^ 6 - e ^ 2 * (3 * r ^ 4 * X) := by ring
+      linarith
+    have hup : quartic κ (w + δ) ≤ e ^ 2 * r ^ 6 - 8 * t * e ^ 2 * r ^ 8 + C₁ * r ^ 9 := by
+      have h1 : 0 ≤ 1 - 8 * t * r ^ 2 := by
+        rw [le_div_iff₀ (by positivity)] at hr3
+        have := mul_le_mul_of_nonneg_left hsq (by positivity : (0 : ℝ) ≤ 8 * t)
+        linarith
+      have h2 : S * (1 - 8 * t * r ^ 2) ≤ e ^ 2 * r ^ 6 * (1 - 8 * t * r ^ 2) :=
+        mul_le_mul_of_nonneg_right hH h1
+      have hV2 := hSs
+      linarith
+    have hC : (C₁ + C₂) * r ^ 9 ≤ 8 * t * e ^ 2 * r ^ 8 := by
+      rw [le_div_iff₀ (by linarith : (0 : ℝ) < C₁ + C₂ + 1)] at hr6
+      have : (C₁ + C₂) * r ≤ 8 * t * e ^ 2 := by linarith
+      calc (C₁ + C₂) * r ^ 9 = ((C₁ + C₂) * r) * r ^ 8 := by ring
+        _ ≤ 8 * t * e ^ 2 * r ^ 8 := by gcongr
+    linarith
+
+end Step
+
+/-! ## Points on the neutral ray -/
+
+section Seed
+
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
+@[tmio T, powerlib_foundation] private theorem one_add_I_pow_four (τ : ℝ) :
+    (1 + (τ : ℂ) * Complex.I) ^ 4 = ((1 - 6 * τ ^ 2 + τ ^ 4 : ℝ) : ℂ) +
+      ((4 * τ - 4 * τ ^ 3 : ℝ) : ℂ) * Complex.I := by
+  push_cast
+  linear_combination (6 * (τ : ℂ) ^ 2 + 4 * (τ : ℂ) ^ 3 * Complex.I +
+    (τ : ℂ) ^ 4 * (Complex.I ^ 2 - 1)) * Complex.I_sq
+
+/-- **Points mapped onto the neutral ray.** If `U : ℝ² → ℂ` is continuous with
+`‖U x − cplx x‖ ≤ K₀ ‖x‖²` for `‖x‖ ≤ ρ₀` and `|κ| = 1`, there are points `y` arbitrarily close
+to `0` with `U y ≠ 0` and `κ U(y)⁴ > 0`, i.e. `quartic κ (U y) = 0` (intermediate values of
+`Im(κ U⁴)` along the segment `t ζ (1 + iτ)`, `|τ| ≤ 1/4`, `κ ζ⁴ = 1`). -/
+@[tmio T, powerlib_foundation] private theorem exists_ray_point {U : ℝ² → ℂ}
+    (hUc : Continuous U) {K₀ ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hU : ∀ x : ℝ², ‖x‖ ≤ ρ₀ → ‖U x - Map.cplx x‖ ≤ K₀ * ‖x‖ ^ 2) {κ : ℂ} (hκ : ‖κ‖ = 1) :
+    ∀ δ > 0, ∃ y : ℝ², ‖y‖ < δ ∧ U y ≠ 0 ∧ quartic κ (U y) = 0 := by
+  intro δ hδ
+  set K := |K₀| + 1 with hK
+  have hK0 : 0 < K := by positivity
+  have hU' : ∀ x : ℝ², ‖x‖ ≤ ρ₀ → ‖U x - Map.cplx x‖ ≤ K * ‖x‖ ^ 2 := fun x hx =>
+    (hU x hx).trans (by nlinarith [le_abs_self K₀, sq_nonneg ‖x‖])
+  obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_pow_nat_eq (conj κ) (by norm_num : 0 < 4)
+  have hζn : ‖ζ‖ = 1 := by
+    have h1 : ‖ζ‖ ^ 4 = 1 := by rw [← norm_pow, hζ, Complex.norm_conj, hκ]
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h1
+  have hκζ : κ * ζ ^ 4 = 1 := by
+    rw [hζ, Complex.mul_conj, Complex.normSq_eq_norm_sq, hκ]; norm_num
+  set t := min (min (δ / 4) (ρ₀ / 2)) (1 / (4320 * K + 1)) with ht
+  have ht0 : 0 < t := lt_min (lt_min (by positivity) (by positivity)) (by positivity)
+  have htδ : t ≤ δ / 4 := (min_le_left _ _).trans (min_le_left _ _)
+  have htρ : t ≤ ρ₀ / 2 := (min_le_left _ _).trans (min_le_right _ _)
+  have htK : t * (4320 * K + 1) ≤ 1 := by
+    have := min_le_right (min (δ / 4) (ρ₀ / 2)) (1 / (4320 * K + 1))
+    rw [← ht, le_div_iff₀ (by positivity)] at this; exact this
+  set x : ℝ → ℝ² := fun τ => Map.ofCplx ((t : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)) with hx
+  have hxn : ∀ τ : ℝ, |τ| ≤ 1 / 4 → ‖x τ‖ ≤ 2 * t := fun τ hτ => by
+    rw [hx, Map.norm_ofCplx, norm_mul, norm_mul, Complex.norm_real, hζn, mul_one,
+      Real.norm_of_nonneg ht0.le]
+    have : ‖1 + (τ : ℂ) * Complex.I‖ ≤ 2 := by
+      calc ‖1 + (τ : ℂ) * Complex.I‖ ≤ ‖(1 : ℂ)‖ + ‖(τ : ℂ) * Complex.I‖ := norm_add_le _ _
+        _ = 1 + |τ| := by rw [norm_one, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
+              Real.norm_eq_abs]
+        _ ≤ 2 := by linarith
+    nlinarith
+  -- `κ U(x τ)⁴` is within `t⁴/10` of `t⁴ (1 + iτ)⁴`
+  have hclose : ∀ τ : ℝ, |τ| ≤ 1 / 4 → ‖κ * U (x τ) ^ 4 -
+      ((t ^ 4 : ℝ) : ℂ) * (1 + (τ : ℂ) * Complex.I) ^ 4‖ ≤ t ^ 4 / 10 := fun τ hτ => by
+    have h2t := hxn τ hτ
+    set c := Map.cplx (x τ) with hc
+    have hcx : c = (t : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I) := by rw [hc, hx, Map.cplx_ofCplx]
+    have hcn : ‖c‖ ≤ 2 * t := by rw [hc, Map.norm_cplx]; exact h2t
+    have hUc' : ‖U (x τ) - c‖ ≤ 4 * K * t ^ 2 := by
+      have := hU' (x τ) (by linarith)
+      have h4 : ‖x τ‖ ^ 2 ≤ (2 * t) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h2t 2
+      nlinarith
+    have hKt : 4 * K * t ≤ 1 := by nlinarith
+    have hUn : ‖U (x τ)‖ ≤ 3 * t := by
+      have : 4 * K * t ^ 2 ≤ t := by nlinarith
+      linarith [norm_sub_norm_le (U (x τ)) c]
+    have e1 : κ * c ^ 4 = ((t ^ 4 : ℝ) : ℂ) * (1 + (τ : ℂ) * Complex.I) ^ 4 := by
+      rw [hcx]; push_cast
+      linear_combination ((t : ℂ) ^ 4 * (1 + (τ : ℂ) * Complex.I) ^ 4) * hκζ
+    rw [← e1, ← mul_sub, norm_mul, hκ, one_mul]
+    have e2 : U (x τ) ^ 4 - c ^ 4 = (U (x τ) - c) *
+        (U (x τ) ^ 3 + U (x τ) ^ 2 * c + U (x τ) * c ^ 2 + c ^ 3) := by ring
+    have h3 : ‖U (x τ) ^ 3 + U (x τ) ^ 2 * c + U (x τ) * c ^ 2 + c ^ 3‖ ≤ 108 * t ^ 3 := by
+      have hU3 : ‖U (x τ)‖ ^ 3 ≤ (3 * t) ^ 3 := pow_le_pow_left₀ (norm_nonneg _) hUn 3
+      have hU2 : ‖U (x τ)‖ ^ 2 ≤ (3 * t) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hUn 2
+      have hc2 : ‖c‖ ^ 2 ≤ (2 * t) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hcn 2
+      have hc3 : ‖c‖ ^ 3 ≤ (2 * t) ^ 3 := pow_le_pow_left₀ (norm_nonneg _) hcn 3
+      calc ‖U (x τ) ^ 3 + U (x τ) ^ 2 * c + U (x τ) * c ^ 2 + c ^ 3‖ ≤
+            ‖U (x τ) ^ 3 + U (x τ) ^ 2 * c + U (x τ) * c ^ 2‖ + ‖c ^ 3‖ := norm_add_le _ _
+        _ ≤ ‖U (x τ) ^ 3‖ + ‖U (x τ) ^ 2 * c‖ + ‖U (x τ) * c ^ 2‖ + ‖c ^ 3‖ := by
+              gcongr; exact norm_add₃_le
+        _ = ‖U (x τ)‖ ^ 3 + ‖U (x τ)‖ ^ 2 * ‖c‖ + ‖U (x τ)‖ * ‖c‖ ^ 2 + ‖c‖ ^ 3 := by
+              simp only [norm_mul, norm_pow]
+        _ ≤ (3 * t) ^ 3 + (3 * t) ^ 2 * (2 * t) + (3 * t) * (2 * t) ^ 2 + (2 * t) ^ 3 := by
+          gcongr
+        _ ≤ 108 * t ^ 3 := by nlinarith [pow_pos ht0 3]
+    rw [e2, norm_mul]
+    calc ‖U (x τ) - c‖ * ‖U (x τ) ^ 3 + U (x τ) ^ 2 * c + U (x τ) * c ^ 2 + c ^ 3‖ ≤
+          (4 * K * t ^ 2) * (108 * t ^ 3) := by gcongr
+      _ = t ^ 4 * (432 * K * t) := by ring
+      _ ≤ t ^ 4 / 10 := by
+          have : 432 * K * t ≤ 1 / 10 := by nlinarith
+          have h4 : 0 < t ^ 4 := by positivity
+          nlinarith
+  set f : ℝ → ℝ := fun τ => (κ * U (x τ) ^ 4).im with hf
+  have hval : ∀ τ : ℝ, |τ| ≤ 1 / 4 →
+      |f τ - t ^ 4 * (4 * τ - 4 * τ ^ 3)| ≤ t ^ 4 / 10 ∧
+        |(κ * U (x τ) ^ 4).re - t ^ 4 * (1 - 6 * τ ^ 2 + τ ^ 4)| ≤ t ^ 4 / 10 := by
+    intro τ hτ
+    have h := hclose τ hτ
+    rw [one_add_I_pow_four] at h
+    set z := κ * U (x τ) ^ 4
+    have hre : (((t ^ 4 : ℝ) : ℂ) * (((1 - 6 * τ ^ 2 + τ ^ 4 : ℝ) : ℂ) +
+        ((4 * τ - 4 * τ ^ 3 : ℝ) : ℂ) * Complex.I)).re = t ^ 4 * (1 - 6 * τ ^ 2 + τ ^ 4) := by
+      rw [Complex.re_ofReal_mul, Complex.add_re, Complex.ofReal_re, Complex.re_ofReal_mul,
+        Complex.I_re]; ring
+    have him : (((t ^ 4 : ℝ) : ℂ) * (((1 - 6 * τ ^ 2 + τ ^ 4 : ℝ) : ℂ) +
+        ((4 * τ - 4 * τ ^ 3 : ℝ) : ℂ) * Complex.I)).im = t ^ 4 * (4 * τ - 4 * τ ^ 3) := by
+      rw [Complex.im_ofReal_mul, Complex.add_im, Complex.ofReal_im, Complex.im_ofReal_mul,
+        Complex.I_im]; ring
+    constructor
+    · have := (Complex.abs_im_le_norm _).trans h
+      rwa [Complex.sub_im, him] at this
+    · have := (Complex.abs_re_le_norm _).trans h
+      rwa [Complex.sub_re, hre] at this
+  have hcont : ContinuousOn f (Set.Icc (-(1 / 4)) (1 / 4)) := by
+    refine Continuous.continuousOn ?_
+    refine Complex.continuous_im.comp (continuous_const.mul ((hUc.comp ?_).pow 4))
+    exact Complex.orthonormalBasisOneI.repr.continuous.comp (continuous_const.mul
+      (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)))
+  have hlo : f (-(1 / 4)) ≤ 0 := by
+    have := (hval (-(1 / 4)) (by norm_num [abs_of_pos])).1
+    have h4 : 0 < t ^ 4 := by positivity
+    rw [abs_le] at this; nlinarith
+  have hhi : 0 ≤ f (1 / 4) := by
+    have := (hval (1 / 4) (by norm_num [abs_of_pos])).1
+    have h4 : 0 < t ^ 4 := by positivity
+    rw [abs_le] at this; nlinarith
+  obtain ⟨τ, hτ, hfτ⟩ := intermediate_value_Icc (by norm_num) hcont ⟨hlo, hhi⟩
+  have hτ' : |τ| ≤ 1 / 4 := abs_le.mpr ⟨hτ.1, hτ.2⟩
+  have hre := (hval τ hτ').2
+  have hrepos : 0 < (κ * U (x τ) ^ 4).re := by
+    have h4 : 0 < t ^ 4 := by positivity
+    have : τ ^ 2 ≤ 1 / 16 := by nlinarith [abs_le.mp hτ', sq_abs τ]
+    rw [abs_le] at hre; nlinarith [pow_nonneg (sq_nonneg τ) 2]
+  refine ⟨x τ, by linarith [hxn τ hτ'], fun h0 => ?_, ?_⟩
+  · rw [h0] at hrepos; simp at hrepos
+  · have hz : κ * U (x τ) ^ 4 = (((κ * U (x τ) ^ 4).re : ℝ) : ℂ) :=
+      Complex.ext (by simp) (by simpa [hf] using hfτ)
+    have hn : ‖κ * U (x τ) ^ 4‖ = ‖U (x τ)‖ ^ 4 := by rw [norm_mul, hκ, one_mul, norm_pow]
+    rw [hz, Complex.norm_real, Real.norm_of_nonneg hrepos.le] at hn
+    simp only [quartic]; rw [← hn]; ring
+
+end Seed
+
+/-! ## The verdict at `1:4` on the band `|d| = |c₁|` -/
+
+section Verdict
+
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
+/-- **The `1:4` normal form to fifth order**:
+`w ↦ μ w + c w² w̄ + d w̄³ + c₂ w³ w̄² + e₁ w w̄⁴ + e₀ w⁵` (for `μ⁴ = 1` the quartic terms and every
+quintic term other than `w³ w̄²`, `w w̄⁴`, `w⁵` are nonresonant). -/
+def nf14 (μ c d c₂ e₁ e₀ w : ℂ) : ℂ :=
+  μ * w + c * w ^ 2 * conj w + d * conj w ^ 3 + c₂ * w ^ 3 * conj w ^ 2 + e₁ * w * conj w ^ 4 +
+    e₀ * w ^ 5
+
+/-- **The decisive fifth-order quantity on the band `|d| = |c₁|`**:
+`Λ = Re(c̄₁ (c₂ − e₁ c₁/d − e₀ c̄₁/d̄))`. In the rotating frame (`A = μ̄c₁`, `B = μ̄d`) the neutral
+ray is `w⁴/|w|⁴ = u₀ = −Ā/B̄`, `ν = μ̄(c₂ + e₁ ū₀ + e₀ u₀)` is the fifth-order rate on it and
+`Λ = Re(Ā ν) = Re(A) (Re ν + (Im A/Re A) Im ν)` (radial rate plus the angular rate times the
+slope `Im A/Re A` of the centre direction of the blown-up flow). -/
+def r14BoundaryCoeff (c d c₂ e₁ e₀ : ℂ) : ℝ :=
+  (conj c * (c₂ - e₁ * c / d - e₀ * conj c / conj d)).re
+
+/-- `b ≤ a − (κ/2) a³` from `b² ≤ a² − κ a⁴` (`a, b ≥ 0`). -/
+@[tmio T, powerlib_foundation] private theorem sqrt_step4 {a b κ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (h : b ^ 2 ≤ a ^ 2 - κ * a ^ 4) : b ≤ a - κ / 2 * a ^ 3 := by
+  rcases ha.eq_or_lt with h0 | hpos
+  · rw [← h0] at h ⊢
+    have : b ^ 2 ≤ 0 := by simpa using h
+    nlinarith
+  · have h1 : κ * a ^ 2 ≤ 1 := by
+      have : κ * a ^ 4 ≤ a ^ 2 := by nlinarith [sq_nonneg b]
+      have h2 : 0 < a ^ 2 := by positivity
+      nlinarith
+    have h0 : 0 ≤ a - κ / 2 * a ^ 3 := by nlinarith
+    refine (pow_le_pow_iff_left₀ hb h0 two_ne_zero).mp ?_
+    nlinarith [sq_nonneg (κ * a ^ 3)]
+
+set_option maxHeartbeats 4000000 in
+/-- **The strong resonance `1:4` on the band `|d| = |c₁|`: the fifth-order verdict.** Let
+`F : ℝ² → ℝ²` and a coordinate `U : ℝ² → ℂ` with `U(x) = cplx x + O(‖x‖²)` in which `F` reads, to
+fifth order, as the `1:4` normal form (`nf14`):
+`U(F x) = μ U + c₁ U² Ū + d Ū³ + c₂ U³ Ū² + e₁ U Ū⁴ + e₀ U⁵ + O(‖x‖⁶)`, `|μ| = 1`, `μ⁴ = 1`,
+`F(x) = O(‖x‖)`. On the band left open by the cubic normal form — `ℓ₁ = Re(μ̄ c₁) < 0` and
+`|d| = |c₁|` (`Map.resonance14_equal_undecided`) — the decisive quantity is
+`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀ = Re(c̄₁ (c₂ − e₁ c₁/d − e₀ c̄₁/d̄))`:
+* `Λ > 0` ⇒ `0` is locally asymptotically stable;
+* `Λ < 0` (and `U` continuous) ⇒ `0` is unstable.
+The averaged cubic flow `ẇ = A|w|²w + B w̄³` (`A = μ̄c₁`, `B = μ̄d`) has a neutral invariant ray
+`A + B e^{−4iφ} = 0`. The quartic form `V = |w|⁴ − Re(γ w⁴)`, `γ = (A − Ā)κ/(2A)`, `κ = −A/B`,
+`|γ| = |Im A|/|A| < 1`, has the cubic increment `4 ℓ₁ |w|² S(w) ≤ 0`, `S = |w|⁴ − Re(κ w⁴)` (`S = 0`
+exactly on the ray), and its fifth-order increment on the ray is `4 ℓ₁ Λ |w|⁸/|c₁|²`; off the ray
+the defect is absorbed by `S` (`step_stable`). For `Λ < 0` the horn `S ≤ e² |w|⁶` is forward
+invariant and `V` grows by `(2 ℓ₁ Λ/|c₁|²) |w|⁸` in it (`step_unstable`); the horn contains points
+of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
+@[tmio T, powerlib_foundation] theorem resonance14_boundary {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
+    {μ c d c₂ e₁ e₀ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
+    (hUx : (fun x => U x - Map.cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2)
+    (hD : (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) =O[𝓝 0] fun x => ‖x‖ ^ 6)
+    (hFx : F =O[𝓝 0] fun x => ‖x‖)
+    (hl : (conj μ * c).re < 0) (hdc : ‖d‖ = ‖c‖) :
+    (0 < r14BoundaryCoeff c d c₂ e₁ e₀ → Map.LocalAsymptoticStable F 0) ∧
+      (r14BoundaryCoeff c d c₂ e₁ e₀ < 0 → Continuous U → Map.Unstable F 0) := by
+  -- the parameters of the rotating frame
+  have hμc : μ * conj μ = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  set A := conj μ * c with hAdef
+  have hA0 : A ≠ 0 := fun h => by rw [h, Complex.zero_re] at hl; exact lt_irrefl _ hl
+  have hc0 : c ≠ 0 := fun h => hA0 (by rw [hAdef, h, mul_zero])
+  have hd0 : d ≠ 0 := fun h => hc0 (norm_eq_zero.mp (by rw [← hdc, h, norm_zero]))
+  have hdb0 : conj d ≠ 0 := (map_ne_zero _).mpr hd0
+  have hcd : c * conj c = d * conj d := by
+    rw [Complex.mul_conj, Complex.mul_conj, Complex.normSq_eq_norm_sq,
+      Complex.normSq_eq_norm_sq, hdc]
+  set κ := -c / d with hκdef
+  have hk : κ * conj κ = 1 := by
+    rw [hκdef, map_div₀, map_neg]; field_simp; linear_combination hcd
+  have hκn : ‖κ‖ = 1 := by
+    have h1 : ‖κ‖ ^ 2 = 1 := by
+      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+    nlinarith [norm_nonneg κ]
+  set γ := (A - conj A) * κ / (2 * A) with hγdef
+  have hγ : 2 * A * γ = (A - conj A) * κ := by rw [hγdef]; field_simp
+  have hγn : ‖γ‖ < 1 := by
+    rw [hγdef, norm_div, norm_mul, hκn, mul_one, Complex.sub_conj, norm_mul, Complex.norm_I,
+      mul_one, Complex.norm_real, Real.norm_eq_abs, abs_mul, norm_mul]
+    have h2 : ‖(2 : ℂ)‖ = 2 := by norm_num
+    rw [h2, abs_two, div_lt_one (by positivity)]
+    have := Complex.abs_im_lt_norm.mpr (ne_of_lt hl)
+    linarith
+  set p := conj μ * c₂
+  set q := conj μ * e₁
+  set s := conj μ * e₀
+  have hΛ : (conj A * (p + q * κ + s * conj κ)).re = r14BoundaryCoeff c d c₂ e₁ e₀ := by
+    rw [r14BoundaryCoeff]; congr 1
+    rw [hAdef, hκdef, map_mul, Complex.conj_conj, map_div₀, map_neg]
+    field_simp
+    linear_combination (conj c * (c₂ * d * conj d - e₁ * c * conj d - e₀ * conj c * d)) * hμc
+  have hQ : 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 =
+      4 * A.re * r14BoundaryCoeff c d c₂ e₁ e₀ / ‖A‖ ^ 2 := by rw [hΛ]
+  have hnf : ∀ w : ℂ, conj μ * nf14 μ c d c₂ e₁ e₀ w - w = cub A κ w + quint p q s w := by
+    intro w
+    have hB : A * conj κ = -(conj μ * d) := by
+      rw [hAdef, hκdef, map_div₀, map_neg]; field_simp; linear_combination (-conj μ) * hcd
+    simp only [nf14, cub, quint]
+    linear_combination w * hμc + (conj w ^ 3) * hB
+  -- local bounds
+  obtain ⟨K₀, hK₀⟩ := hUx.bound
+  obtain ⟨K₁, hK₁⟩ := hD.bound
+  obtain ⟨L, hL⟩ := hFx.bound
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp ((hK₀.and hK₁).and hL)
+  set r₀ := min (ε / 2) (1 / (2 * |K₀| + 2)) with hr₀
+  have hr₀0 : 0 < r₀ := lt_min (by positivity) (by positivity)
+  set K := 64 * |K₁| with hK
+  have hK0 : 0 ≤ K := by positivity
+  have hloc : ∀ x : ℝ², ‖x‖ < r₀ → (‖x‖ / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * ‖x‖) ∧
+      ‖U x - Map.cplx x‖ ≤ |K₀| * ‖x‖ ^ 2 ∧
+      ‖U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)‖ ≤ K * ‖U x‖ ^ 6 ∧ ‖F x‖ ≤ |L| * ‖x‖ := by
+    intro x hx
+    have hxε : dist x 0 < ε := by
+      rw [dist_zero_right]; exact hx.trans_le ((min_le_left _ _).trans (by linarith))
+    obtain ⟨⟨h1, h2⟩, h3⟩ := hball hxε
+    simp only [Real.norm_eq_abs, abs_pow, abs_norm] at h1 h2 h3
+    have h1' : ‖U x - Map.cplx x‖ ≤ |K₀| * ‖x‖ ^ 2 :=
+      h1.trans (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))
+    have hxK : |K₀| * ‖x‖ ≤ 1 / 2 := by
+      have := hx.le.trans (min_le_right _ _)
+      rw [le_div_iff₀ (by positivity)] at this
+      nlinarith [abs_nonneg K₀, norm_nonneg x]
+    have hsm : ‖U x - Map.cplx x‖ ≤ ‖x‖ / 2 := by
+      have : |K₀| * ‖x‖ ^ 2 ≤ ‖x‖ / 2 := by nlinarith [norm_nonneg x]
+      linarith
+    have hn1 := norm_sub_norm_le (U x) (Map.cplx x)
+    have hn2 := norm_sub_norm_le (Map.cplx x) (U x)
+    rw [Map.norm_cplx] at hn1 hn2
+    rw [norm_sub_rev] at hn2
+    have hcomp : ‖x‖ / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * ‖x‖ := by
+      constructor <;> linarith [norm_nonneg x]
+    refine ⟨hcomp, h1', ?_, h3.trans (mul_le_mul_of_nonneg_right (le_abs_self _)
+      (norm_nonneg _))⟩
+    have h6 : ‖x‖ ^ 6 ≤ 64 * ‖U x‖ ^ 6 := by
+      have := pow_le_pow_left₀ (by positivity) hcomp.1 6
+      calc ‖x‖ ^ 6 = 64 * (‖x‖ / 2) ^ 6 := by ring
+        _ ≤ 64 * ‖U x‖ ^ 6 := by gcongr
+    calc ‖U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)‖ ≤ |K₁| * ‖x‖ ^ 6 :=
+          h2.trans (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))
+      _ ≤ |K₁| * (64 * ‖U x‖ ^ 6) := by gcongr
+      _ = K * ‖U x‖ ^ 6 := by rw [hK]; ring
+  -- the step in the rotating frame
+  have hstep : ∀ x : ℝ², ‖x‖ < r₀ → ∃ δ : ℂ, U (F x) = μ * (U x + δ) ∧
+      ‖δ - cub A κ (U x) - quint p q s (U x)‖ ≤ K * ‖U x‖ ^ 6 := by
+    intro x hx
+    refine ⟨conj μ * U (F x) - U x, by linear_combination (-(U (F x))) * hμc, ?_⟩
+    have e : conj μ * U (F x) - U x - cub A κ (U x) - quint p q s (U x) =
+        conj μ * (U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) := by
+      have := hnf (U x); linear_combination this
+    rw [e, norm_mul, Complex.norm_conj, hμ, one_mul]
+    exact (hloc x hx).2.2.1
+  have hVrot : ∀ g z : ℂ, quartic g (μ * z) = quartic g z := quartic_rot hμ h4
+  refine ⟨fun hΛpos => ?_, fun hΛneg hUc => ?_⟩
+  · -- stable
+    have hQneg : 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 < 0 := by
+      rw [hQ]
+      exact div_neg_of_neg_of_pos (by nlinarith) (by positivity)
+    obtain ⟨r₁, hr₁, -, hst⟩ := step_stable hl hk hγ hγn.le hK0 hQneg
+    set Q := 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 with hQdef
+    set r := min r₀ (r₁ / 2) with hr
+    have hr0 : 0 < r := lt_min hr₀0 (by positivity)
+    set g := ‖γ‖ with hg
+    have hV0 : ∀ z : ℂ, 0 ≤ quartic γ z := fun z => by
+      have := (quartic_bounds (γ := γ) z).1
+      have : 0 ≤ (1 - g) * ‖z‖ ^ 4 := mul_nonneg (by linarith) (by positivity)
+      linarith
+    have hpt : ∀ y : ℝ², ‖y‖ < r → (‖y‖ / 2 ≤ ‖U y‖ ∧ ‖U y‖ ≤ 2 * ‖y‖) ∧
+        quartic γ (U (F y)) ≤ quartic γ (U y) + Q / 2 * ‖U y‖ ^ 8 ∧ ‖F y‖ ≤ |L| * ‖y‖ := by
+      intro y hy
+      have hy0 : ‖y‖ < r₀ := hy.trans_le (min_le_left _ _)
+      obtain ⟨hc, -, -, hF⟩ := hloc y hy0
+      obtain ⟨δ, hδ, hR⟩ := hstep y hy0
+      refine ⟨hc, ?_, hF⟩
+      have hw : ‖U y‖ ≤ r₁ := by
+        have := hy.le.trans (min_le_right _ _); linarith [hc.2]
+      rw [hδ, hVrot]
+      exact hst (U y) δ hw hR
+    refine Map.NeimarkSackerHigher.localAsymptoticStable_of_lyapunov_pow
+      (V := fun y => Real.sqrt (quartic γ (U y)))
+      (r := r) (a := Real.sqrt ((1 - g) / 16)) (b := Real.sqrt 32) (c := (-Q / 8) / 2)
+      (L := |L|) (p := 3) (by norm_num) hr0 (Real.sqrt_pos.mpr (by linarith))
+      (by linarith) (fun y hy => ?_) (fun y hy => ?_) (fun y hy => (hpt y hy).2.2)
+      (fun y hy => ?_)
+    · obtain ⟨⟨h1, -⟩, -, -⟩ := hpt y hy
+      rw [Real.le_sqrt (by positivity) (hV0 _), mul_pow, Real.sq_sqrt (by linarith)]
+      have hU4 : ‖y‖ ^ 4 / 16 ≤ ‖U y‖ ^ 4 := by
+        have := pow_le_pow_left₀ (by positivity) h1 4
+        calc ‖y‖ ^ 4 / 16 = (‖y‖ / 2) ^ 4 := by ring
+          _ ≤ ‖U y‖ ^ 4 := this
+      have := (quartic_bounds (γ := γ) (U y)).1
+      have := mul_le_mul_of_nonneg_left hU4 (by linarith : (0 : ℝ) ≤ 1 - g)
+      calc (1 - g) / 16 * (‖y‖ ^ 2) ^ 2 = (1 - g) * (‖y‖ ^ 4 / 16) := by ring
+        _ ≤ quartic γ (U y) := by linarith
+    · obtain ⟨⟨-, h2⟩, -, -⟩ := hpt y hy
+      rw [Real.sqrt_le_iff]
+      refine ⟨by positivity, ?_⟩
+      rw [mul_pow, Real.sq_sqrt (by norm_num)]
+      have hU4 : ‖U y‖ ^ 4 ≤ 16 * ‖y‖ ^ 4 := by
+        have := pow_le_pow_left₀ (norm_nonneg _) h2 4
+        calc ‖U y‖ ^ 4 ≤ (2 * ‖y‖) ^ 4 := this
+          _ = 16 * ‖y‖ ^ 4 := by ring
+      have := (quartic_bounds (γ := γ) (U y)).2
+      have := mul_le_mul_of_nonneg_left hU4 (by positivity : (0 : ℝ) ≤ 1 + g)
+      have : (1 + g) * (16 * ‖y‖ ^ 4) ≤ 32 * (‖y‖ ^ 2) ^ 2 := by
+        nlinarith [pow_nonneg (norm_nonneg y) 4]
+      linarith
+    · obtain ⟨-, h3, -⟩ := hpt y hy
+      set a := Real.sqrt (quartic γ (U y))
+      have ha0 : 0 ≤ a := Real.sqrt_nonneg _
+      have ha2 : a ^ 2 = quartic γ (U y) := Real.sq_sqrt (hV0 _)
+      have hb2 : Real.sqrt (quartic γ (U (F y))) ^ 2 = quartic γ (U (F y)) :=
+        Real.sq_sqrt (hV0 _)
+      have hVu : quartic γ (U y) ≤ 2 * ‖U y‖ ^ 4 := by
+        have := (quartic_bounds (γ := γ) (U y)).2
+        nlinarith [pow_nonneg (norm_nonneg (U y)) 4]
+      have h8 : a ^ 4 ≤ 4 * ‖U y‖ ^ 8 := by
+        have : a ^ 4 = (quartic γ (U y)) ^ 2 := by rw [← ha2]; ring
+        rw [this]
+        have := pow_le_pow_left₀ (hV0 _) hVu 2
+        nlinarith
+      have hstep' : Real.sqrt (quartic γ (U (F y))) ^ 2 ≤ a ^ 2 - (-Q / 8) * a ^ 4 := by
+        rw [hb2, ha2]
+        have : (-Q / 8) * a ^ 4 ≤ (-Q / 2) * ‖U y‖ ^ 8 := by nlinarith
+        linarith
+      have := sqrt_step4 ha0 (Real.sqrt_nonneg _) hstep'
+      show Real.sqrt (quartic γ (U (F y))) ≤ a - (-Q / 8) / 2 * a ^ 3
+      linarith
+  · -- unstable
+    have hQpos : 0 < 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 := by
+      rw [hQ]
+      exact div_pos (by nlinarith) (by positivity)
+    obtain ⟨e, he, r₁, hr₁, -, hst⟩ := step_unstable hl hk hγ hγn.le hK0 hQpos
+    set Q := 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 with hQdef
+    set r := min (min r₀ (r₁ / 2)) 1 with hr
+    have hr0 : 0 < r := lt_min (lt_min hr₀0 (by positivity)) one_pos
+    set g := ‖γ‖ with hg
+    have hV0 : ∀ z : ℂ, 0 ≤ quartic γ z := fun z => by
+      have := (quartic_bounds (γ := γ) z).1
+      have : 0 ≤ (1 - g) * ‖z‖ ^ 4 := mul_nonneg (by linarith) (by positivity)
+      linarith
+    classical
+    set W : ℝ² → ℝ := fun y =>
+      if quartic κ (U y) ≤ e ^ 2 * ‖U y‖ ^ 6 then quartic γ (U y) else 0 with hW
+    have hWle : ∀ y, W y ≤ quartic γ (U y) := fun y => by
+      simp only [hW]; split_ifs
+      · exact le_refl _
+      · exact hV0 _
+    refine Map.unstable_of_add_pow_le (V := W) (r := r) (B := 32) (c := Q / 8) (m := 2) hr0
+      (by positivity) (fun y hy => ?_) (fun y hy hWy => ?_) (fun δ hδ => ?_)
+    · rw [sub_zero] at hy
+      have hy0 : ‖y‖ < r₀ := hy.trans_le ((min_le_left _ _).trans (min_le_left _ _))
+      have hy1 : ‖y‖ ≤ 1 := hy.le.trans (min_le_right _ _)
+      obtain ⟨⟨-, h2⟩, -, -, -⟩ := hloc y hy0
+      have hU4 : ‖U y‖ ^ 4 ≤ 16 := by
+        have := pow_le_pow_left₀ (norm_nonneg _) h2 4
+        have h1 : (2 * ‖y‖) ^ 4 ≤ 2 ^ 4 := pow_le_pow_left₀ (by positivity) (by linarith) 4
+        linarith
+      have := (quartic_bounds (γ := γ) (U y)).2
+      have : (1 + g) * ‖U y‖ ^ 4 ≤ 2 * 16 := by
+        have := mul_le_mul_of_nonneg_left hU4 (by positivity : (0 : ℝ) ≤ 1 + g)
+        nlinarith [pow_nonneg (norm_nonneg (U y)) 4]
+      linarith [hWle y]
+    · rw [sub_zero] at hy
+      have hy0 : ‖y‖ < r₀ := hy.trans_le ((min_le_left _ _).trans (min_le_left _ _))
+      obtain ⟨⟨h1, h2⟩, -, -, -⟩ := hloc y hy0
+      have hH : quartic κ (U y) ≤ e ^ 2 * ‖U y‖ ^ 6 := by
+        by_contra hn
+        have : W y = 0 := by simp only [hW, hn, ↓reduceIte]
+        linarith
+      have hWy' : W y = quartic γ (U y) := by simp only [hW, hH, ↓reduceIte]
+      obtain ⟨δ, hδ, hR⟩ := hstep y hy0
+      have hw : ‖U y‖ ≤ r₁ := by
+        have := hy.le.trans ((min_le_left _ _).trans (min_le_right _ _)); linarith
+      obtain ⟨hg', hinv⟩ := hst (U y) δ hw hR hH
+      have hFH : quartic κ (U (F y)) ≤ e ^ 2 * ‖U (F y)‖ ^ 6 := by
+        rw [hδ, hVrot, norm_mul, hμ, one_mul]; exact hinv
+      have hWF : W (F y) = quartic γ (U (F y)) := by simp only [hW, hFH, ↓reduceIte]
+      rw [hWF, hWy', hδ, hVrot]
+      have hVu : quartic γ (U y) ≤ 2 * ‖U y‖ ^ 4 := by
+        have := (quartic_bounds (γ := γ) (U y)).2
+        nlinarith [pow_nonneg (norm_nonneg (U y)) 4]
+      have h8 : quartic γ (U y) ^ 2 ≤ 4 * ‖U y‖ ^ 8 := by
+        have := pow_le_pow_left₀ (hV0 _) hVu 2
+        nlinarith
+      have : Q / 8 * quartic γ (U y) ^ 2 ≤ Q / 2 * ‖U y‖ ^ 8 := by nlinarith
+      linarith
+    · -- seeds on the neutral ray
+      have hρ : (0 : ℝ) < r₀ / 2 := by positivity
+      obtain ⟨y, hy, hU0, hS0⟩ := exists_ray_point hUc hρ (K₀ := |K₀|)
+        (fun x hx => (hloc x (by linarith)).2.1) hκn (min δ r) (lt_min hδ hr0)
+      refine ⟨y, by rw [sub_zero]; exact hy.trans_le (min_le_left _ _), ?_⟩
+      have hH : quartic κ (U y) ≤ e ^ 2 * ‖U y‖ ^ 6 := by rw [hS0]; positivity
+      have hWy' : W y = quartic γ (U y) := by simp only [hW, hH, ↓reduceIte]
+      rw [hWy']
+      have := (quartic_bounds (γ := γ) (U y)).1
+      have : 0 < (1 - g) * ‖U y‖ ^ 4 :=
+        mul_pos (by linarith) (pow_pos (norm_pos_iff.mpr hU0) 4)
+      linarith
+
+/-- **The family `r14Example` on the whole band.** For `μ = ±i` and every real `σ ≠ 0` the maps
+`z ↦ μ (z − z² z̄ + z̄³ + σ z |z|⁴)` (`Map.r14Example`) are exactly the normal form `nf14` with
+`c₁ = −μ`, `d = μ`, `c₂ = σμ`, `e₁ = e₀ = 0` (`ℓ₁ = −1`, `|d| = |c₁|`), their decisive quantity is
+`Λ = −σ`, and `resonance14_boundary` decides them: locally asymptotically stable for `σ < 0`,
+unstable for `σ > 0` (the members `σ = ∓1` are `Map.resonance14_equal_undecided`). -/
+@[tmio T, powerlib_foundation] theorem r14Example_boundary {μ : ℂ} (hμ : ‖μ‖ = 1)
+    (h4 : μ ^ 4 = 1) (σ : ℝ) :
+    r14BoundaryCoeff (-μ) μ (σ * μ) 0 0 = -σ ∧
+      (σ < 0 → Map.LocalAsymptoticStable (Map.r14Example μ σ) 0) ∧
+      (0 < σ → Map.Unstable (Map.r14Example μ σ) 0) := by
+  have hμc : μ * conj μ = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  have hΛ : r14BoundaryCoeff (-μ) μ (σ * μ) 0 0 = -σ := by
+    have : conj (-μ) * (σ * μ - 0 * -μ / μ - 0 * conj (-μ) / conj μ) = ((-σ : ℝ) : ℂ) := by
+      simp only [zero_mul, zero_div, sub_zero, map_neg]
+      push_cast; linear_combination (-(σ : ℂ)) * hμc
+    rw [r14BoundaryCoeff, this, Complex.ofReal_re]
+  have hnf : ∀ x : ℝ², Map.cplx (Map.r14Example μ σ x) =
+      nf14 μ (-μ) μ (σ * μ) 0 0 (Map.cplx x) := fun x => by
+    rw [Map.r14Example, Map.cplx_ofCplx, nf14]
+    have h : ((‖x‖ ^ 4 : ℝ) : ℂ) = (Map.cplx x * conj (Map.cplx x)) ^ 2 := by
+      rw [← cplx_normSq, Map.norm_cplx]; push_cast; ring
+    rw [h]; ring
+  have hU : (fun x : ℝ² => Map.cplx x - Map.cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2 :=
+    (isBigO_zero _ _).congr_left fun x => (sub_self _).symm
+  have hD : (fun x => Map.cplx (Map.r14Example μ σ x) -
+      nf14 μ (-μ) μ (σ * μ) 0 0 (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 6 :=
+    (isBigO_zero _ _).congr_left fun x => by rw [hnf, sub_self]
+  have hF : Map.r14Example μ σ =O[𝓝 0] fun x => ‖x‖ := by
+    refine IsBigO.of_bound (3 + |σ|) ?_
+    filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ²) one_pos] with x hx
+    rw [Metric.mem_closedBall, dist_zero_right] at hx
+    rw [Real.norm_eq_abs, abs_norm, Map.r14Example, Map.norm_ofCplx, norm_mul, hμ, one_mul]
+    set z := Map.cplx x
+    have hz : ‖z‖ = ‖x‖ := Map.norm_cplx x
+    have h3 : ‖x‖ ^ 3 ≤ ‖x‖ := pow_le_of_le_one (norm_nonneg _) hx (by norm_num)
+    have h5 : ‖x‖ ^ 5 ≤ ‖x‖ := pow_le_of_le_one (norm_nonneg _) hx (by norm_num)
+    calc ‖z - z ^ 2 * conj z + conj z ^ 3 + (σ : ℂ) * z * ((‖x‖ ^ 4 : ℝ) : ℂ)‖ ≤
+          ‖z - z ^ 2 * conj z + conj z ^ 3‖ + ‖(σ : ℂ) * z * ((‖x‖ ^ 4 : ℝ) : ℂ)‖ :=
+            norm_add_le _ _
+      _ ≤ ‖z - z ^ 2 * conj z‖ + ‖conj z ^ 3‖ + ‖(σ : ℂ) * z * ((‖x‖ ^ 4 : ℝ) : ℂ)‖ := by
+            gcongr; exact norm_add_le _ _
+      _ ≤ ‖z‖ + ‖z ^ 2 * conj z‖ + ‖conj z ^ 3‖ + ‖(σ : ℂ) * z * ((‖x‖ ^ 4 : ℝ) : ℂ)‖ := by
+            gcongr; exact norm_sub_le _ _
+      _ = ‖x‖ + ‖x‖ ^ 3 + ‖x‖ ^ 3 + |σ| * ‖x‖ ^ 5 := by
+            simp only [norm_mul, norm_pow, Complex.norm_conj, hz, Complex.norm_real,
+              Real.norm_eq_abs, abs_norm]; ring
+      _ ≤ (3 + |σ|) * ‖x‖ := by nlinarith [abs_nonneg σ]
+  have hl : (conj μ * -μ).re < 0 := by
+    rw [mul_neg, mul_comm, hμc]; norm_num
+  have hdc : ‖μ‖ = ‖-μ‖ := by rw [norm_neg]
+  obtain ⟨hs, hu⟩ := resonance14_boundary hμ h4 hU hD hF hl hdc
+  refine ⟨hΛ, fun h => hs (by rw [hΛ]; linarith), fun h => hu (by rw [hΛ]; linarith) ?_⟩
+  unfold Map.cplx; fun_prop
+
+end Verdict
+
+end powerlib.Map.StrongResonanceBoundary
