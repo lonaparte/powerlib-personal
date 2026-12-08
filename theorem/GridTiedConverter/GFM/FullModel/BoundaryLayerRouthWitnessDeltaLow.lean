@@ -1,5 +1,28 @@
 import theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthWitnessData
 
+/-! # BoundaryLayerRouthWitnessDeltaLow: a layer of
+  `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`
+
+Part of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`, split into layer modules; the
+  header there gives the model, the
+derivation and the sources.
+
+Scope.
+* As in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+
+Source: as in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+
+Results.
+* `blFamily_fastDelta0` — `Δ₂` of the witness family.
+* `blFamily_fastDelta1` — `Δ₄` of the witness family.
+* `blFamily_fastDelta2` — `Δ₆` of the witness family.
+
+Corrections.
+None.
+
+Family and connection conclusions.
+None here; see `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+-/
 noncomputable section
 namespace powerlib.GFM.FullModel
 open Complex Polynomial

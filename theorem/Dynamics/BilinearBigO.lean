@@ -29,7 +29,7 @@ None: static asymptotic estimates.
 
 open Filter Asymptotics
 
-namespace powerlib.Asymptotics
+namespace powerlib.Dynamics
 
 /-- A continuous bilinear map of two functions is bounded by the product of their bounds:
 `α = O(g₁)`, `β = O(g₂)` give `B(α, β) = O(g₁ g₂)` (Mathlib `IsBoundedBilinearMap.isBigO_comp`). -/
@@ -40,4 +40,4 @@ namespace powerlib.Asymptotics
     (fun z => B (α z) (β z)) =O[l] fun z => g₁ z * g₂ z :=
   B.isBoundedBilinearMap.isBigO_comp.trans (hα.norm_left.mul hβ.norm_left)
 
-end powerlib.Asymptotics
+end powerlib.Dynamics

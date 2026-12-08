@@ -43,7 +43,7 @@ Results.
   `A₁,ik/A₀,ik = v̂ + A₁^{(θ)}_ik(z_rel)/A₀,ik`; `g = v̂ g_V + θ̂ g_θ`.
 * `A1_noload`, `A0V_ne_zero` — at no load `A₁ = v̂ A₀^{(V)} ≠ 0`: the magnitude channel pumps
   directly (the PLL gain `k_{p,PLL}v_d` and the dc-loop gains), the angle channel does not.
-* `gfield_src_angle`, `harm_src_voltage` — the single-channel sources.
+* `gfield_src_angle` — the angle source.
 
 Corrections.
 None: an extension.
@@ -297,11 +297,6 @@ magnitude directly. -/
     funext k; fin_cases k <;> simp [harm, gridSrc, ofv, uMag, uAng]
   rw [e, p.gfield_angle]
   simp
-
-/-- The magnitude source `v̂ = 1`: `V = V₀(1 + ε cos ω_pt)` at the grid angle `θ_{g0}`. -/
-@[tmio M, powerlib_domain] theorem harm_src_voltage (ω t : ℝ) :
-    harm (gridSrc 1 0) ω t = Real.cos (ω * t) • uMag := by
-  funext k; fin_cases k <;> simp [harm, gridSrc, ofv, uMag, uAng]
 
 end Params
 end powerlib.GFL.Parametric.AngleModulation

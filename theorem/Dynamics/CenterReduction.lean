@@ -4,7 +4,7 @@ import theorem.Dynamics.Lyapunov
 import theorem.Dynamics.Degenerate.PlanarFocus
 import theorem.Dynamics.CenterManifoldApprox
 import theorem.Dynamics.CenterReductionHopf
-import theorem.Asymptotics.BilinearBigO
+import theorem.Dynamics.BilinearBigO
 
 /-! # Reduction to a centre manifold (foundation)
 
@@ -68,7 +68,7 @@ Results.
   (`g(u) = PAu + P[Q(u, u) + Q(u, H(u, u)) + Q(H(u, u), u) + C(u, u, u)] + o(‖u‖³)`, i.e.
   `2Q(u, H(u, u))` for symmetric `Q`), `chartField_expansion` (the same in coordinates, the
   hypothesis form of the planar laws); helpers `norm_pow_isLittleO`, `isBigO_bilin` (the
-  generic `Asymptotics.isBigO_bilin` at the bounds `‖a‖`, `‖b‖`), `isBigO_trilin`,
+  generic `Dynamics.isBigO_bilin` at the bounds `‖a‖`, `‖b‖`), `isBigO_trilin`,
   `trilin_add_zero`, `trilin_add_one`, `trilin_add_two`.
   `unstable_of_reduced_l1_pos`: with a planar `range P`, `l₁ > 0` of the reduced linear,
   quadratic and cubic parts (`Dynamics.Degenerate.PlanarFocus.l1`) gives instability of the full
@@ -434,12 +434,12 @@ omit [NormedSpace ℝ E] in
   (isLittleO_pow_pow (𝕜 := ℝ) hk).comp_tendsto
     ((continuous_norm.tendsto' 0 0 norm_zero).mono_left nhdsWithin_le_nhds)
 
-/-- A bilinear map of two curves is `O(‖a‖ ‖b‖)` (`Asymptotics.isBigO_bilin` with the bounds
+/-- A bilinear map of two curves is `O(‖a‖ ‖b‖)` (`Dynamics.isBigO_bilin` with the bounds
 `‖a‖`, `‖b‖`). -/
 @[tmio T, powerlib_foundation] theorem isBigO_bilin {α : Type*} {l : Filter α}
     (Q : E →L[ℝ] E →L[ℝ] E) (a b : α → E) :
     (fun u => Q (a u) (b u)) =O[l] fun u => ‖a u‖ * ‖b u‖ :=
-  Asymptotics.isBigO_bilin Q (isBigO_refl a l).norm_right (isBigO_refl b l).norm_right
+  Dynamics.isBigO_bilin Q (isBigO_refl a l).norm_right (isBigO_refl b l).norm_right
 
 /-- A trilinear map `C ![a, b, c]` of three curves is `O(‖a‖ ‖b‖ ‖c‖)`. -/
 @[tmio T, powerlib_foundation] theorem isBigO_trilin {α : Type*} {l : Filter α}

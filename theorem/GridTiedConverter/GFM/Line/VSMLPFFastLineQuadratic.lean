@@ -1,5 +1,26 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineValue
 
+/-! # VSMLPFFastLineQuadratic: a layer of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`
+
+Part of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`, split into layer modules; the header
+  there gives the model, the
+derivation and the sources.
+
+Scope.
+* As in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+
+Source: as in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+
+Results.
+* `quadratic_sandwich` — A polynomial `α t + e (b₀ + b₁ t + b₂ t²) + e² (g₀ + g₁ t + g₂ t² + g₃
+  t³)` ….
+
+Corrections.
+None.
+
+Family and connection conclusions.
+None here; see `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+-/
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

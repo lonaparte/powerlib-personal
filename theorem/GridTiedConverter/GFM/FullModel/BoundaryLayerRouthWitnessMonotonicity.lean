@@ -1,5 +1,26 @@
 import theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthWitnessSigns
 
+/-! # BoundaryLayerRouthWitnessMonotonicity: a layer of
+  `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`
+
+Part of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`, split into layer modules; the
+  header there gives the model, the
+derivation and the sources.
+
+Scope.
+* As in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+
+Source: as in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+
+Results.
+* `blThresholdPoly_lt` — The Taylor form of `R` at `107/20`.
+
+Corrections.
+None.
+
+Family and connection conclusions.
+None here; see `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+-/
 noncomputable section
 namespace powerlib.GFM.FullModel
 open Complex Polynomial

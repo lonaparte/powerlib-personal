@@ -1,6 +1,6 @@
 import theorem.Map.CenterReduction
 import theorem.Periodic.CriticalMultiplier
-import theorem.Asymptotics.BilinearBigO
+import theorem.Dynamics.BilinearBigO
 
 /-! # A periodic orbit with a simple multiplier `−1`: reduction to the flip normal form
 
@@ -76,8 +76,8 @@ Results.
   `lipschitzWith_cut`, `coordMap_conj`.
 * Multilinear maps along a curve: `isBigO_multilin` (`f(α) = O(g^{card})`), `isBigO_multilin_sub`
   (`f(α) − f(β) = O(g^{card − 1} g')`), `isBigO_diag`.
-* Expansions (with the generic `Asymptotics.isBigO_bilin`,
-  `theorem/Asymptotics/BilinearBigO.lean`): `isBigO_cubic`, `isBigO_cubic_sub` (the diagonal
+* Expansions (with the generic `Dynamics.isBigO_bilin`,
+  `theorem/Dynamics/BilinearBigO.lean`): `isBigO_cubic`, `isBigO_cubic_sub` (the diagonal
   forms on `Fin 3`), `isBigO_smul_const`, `isBigO_norm_pow_of_le`
   (`Dynamics.isBigO_pow_of_tendsto` for the norm), `isBigO_coord_pow`, `isBigO_taylor_comp`,
   `bilin_add_self`,
@@ -606,10 +606,10 @@ Taylor expansion `P₂ e e + P₃(e, e, e) + O(‖e‖⁴)`, then along `e(x) = 
     (w.isBigO_comp _ _).trans (isBigO_taylor_comp hρ₀ hTay he)
   have T2a : (fun x : ℝ¹ => w (P₂ (y x - x 0 ^ 2 • k₂) (x 0 • v + y x))) =O[𝓝 0]
       fun x => ‖x‖ ^ 4 :=
-    (w.isBigO_comp _ _).trans ((Asymptotics.isBigO_bilin P₂ hy he).trans (hpow 3 1 4 rfl))
+    (w.isBigO_comp _ _).trans ((Dynamics.isBigO_bilin P₂ hy he).trans (hpow 3 1 4 rfl))
   have T2b : (fun x : ℝ¹ => w (P₂ (x 0 • v + x 0 ^ 2 • k₂) (y x - x 0 ^ 2 • k₂))) =O[𝓝 0]
       fun x => ‖x‖ ^ 4 :=
-    (w.isBigO_comp _ _).trans ((Asymptotics.isBigO_bilin P₂ he₂ hy).trans (hpow 1 3 4 rfl))
+    (w.isBigO_comp _ _).trans ((Dynamics.isBigO_bilin P₂ he₂ hy).trans (hpow 1 3 4 rfl))
   have T2c : (fun x : ℝ¹ => x 0 ^ 4 * w (P₂ k₂ k₂)) =O[𝓝 0] fun x => ‖x‖ ^ 4 :=
     (IsBigO.of_bound |w (P₂ k₂ k₂)| (Eventually.of_forall fun x => by
       rw [norm_mul, Real.norm_eq_abs (w _), mul_comm])).trans (isBigO_coord_pow 4)
@@ -661,7 +661,7 @@ Taylor expansion `P₂ e e + P₃(e, e, e) + O(‖e‖⁴)`, then along `e(x) = 
     IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [← pow_add, hk, one_mul])
   have hR := isBigO_taylor_comp hρ₀ hTay he
   have hP₂e : (fun x : ℝ¹ => P₂ (x 0 • v + x 0 ^ 2 • k₂) (x 0 • v + x 0 ^ 2 • k₂)) =O[𝓝 0]
-      fun x => ‖x‖ ^ 2 := (Asymptotics.isBigO_bilin P₂ he he).trans (hpow 1 1 2 rfl)
+      fun x => ‖x‖ ^ 2 := (Dynamics.isBigO_bilin P₂ he he).trans (hpow 1 1 2 rfl)
   have hP₃e : (fun x : ℝ¹ => P₃ (fun _ => x 0 • v + x 0 ^ 2 • k₂)) =O[𝓝 0]
       fun x => ‖x‖ ^ 3 := (isBigO_cubic P₃ he).trans
         (IsBigO.of_bound 1 (Eventually.of_forall fun x => by
@@ -683,9 +683,9 @@ Taylor expansion `P₂ e e + P₃(e, e, e) + O(‖e‖⁴)`, then along `e(x) = 
     (Q.isBigO_comp _ _).trans (hR.trans (isBigO_norm_pow_of_le (by norm_num)))
   have S3 : (fun x : ℝ¹ => Q (P₂ (x 0 ^ 2 • k₂) (x 0 • v + x 0 ^ 2 • k₂))) =O[𝓝 0]
       fun x => ‖x‖ ^ 3 :=
-    (Q.isBigO_comp _ _).trans ((Asymptotics.isBigO_bilin P₂ hk2 he).trans (hpow 2 1 3 rfl))
+    (Q.isBigO_comp _ _).trans ((Dynamics.isBigO_bilin P₂ hk2 he).trans (hpow 2 1 3 rfl))
   have S4 : (fun x : ℝ¹ => Q (P₂ (x 0 • v) (x 0 ^ 2 • k₂))) =O[𝓝 0] fun x => ‖x‖ ^ 3 :=
-    (Q.isBigO_comp _ _).trans ((Asymptotics.isBigO_bilin P₂ hav hk2).trans (hpow 1 2 3 rfl))
+    (Q.isBigO_comp _ _).trans ((Dynamics.isBigO_bilin P₂ hav hk2).trans (hpow 1 2 3 rfl))
   have S5 : (fun x : ℝ¹ => Q (P₃ (fun _ => x 0 • v + x 0 ^ 2 • k₂))) =O[𝓝 0]
       fun x => ‖x‖ ^ 3 := (Q.isBigO_comp _ _).trans hP₃e
   refine ((((S1.sub S2).sub S3).sub S4).sub S5).congr_left fun x => ?_

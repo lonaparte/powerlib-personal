@@ -1,5 +1,25 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineFactor
 
+/-! # VSMLPFFastLineValue: a layer of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`
+
+Part of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`, split into layer modules; the header
+  there gives the model, the
+derivation and the sources.
+
+Scope.
+* As in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+
+Source: as in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+
+Results.
+* `sandwich_value` — Near `c e`, `c = −b₀/α`, the polynomial is `α s` up to `K₀ e²`.
+
+Corrections.
+None.
+
+Family and connection conclusions.
+None here; see `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+-/
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

@@ -16,8 +16,8 @@ pump period:
 * the exact quadratic threshold, the best any common quadratic Lyapunov function for the stiffness
   interval `[K̄(1 − ε), K̄(1 + ε)]` can certify: `2ε/(√(1 + ε) + √(1 − ε)) < 2ξ`, reached by the
   energy-like matrix with the cross term `γ = d/2` and a shift `σ` of its `δ²` coefficient.
-Results of the comparison, in every parameter region (in particular for `m + 2D > 4K̄`, left open
-by `Periodic.Robust.secondOrder_robust_le_universal`):
+Results of the comparison, in every parameter region (in particular for `m + 2D > 4K̄`, where
+`Periodic.Robust.secondOrder_robust_le_universal` gives only `2εK̄ < D`):
 * robust (Lyapunov form, energy-like `P`) `⇒` universal. Both thresholds are the same curve at
   two effective damping ratios, `D/(m + K̄)` (arithmetic mean of `m, K̄`) and `D/(2√(mK̄))`
   (geometric mean), so the universal threshold is at least as large, with equality exactly when
@@ -33,10 +33,10 @@ than stiffness modulation (any perturbation matrix in the `β < q` form, any dim
 comparison concerns stiffness modulation only.
 
 Not decided here: the exponential-bound form `K_c εK̄/m < α` of
-`Periodic.Robust.secondOrder_robust_le_universal` (sup norm, `‖e^{τA₀}‖ ≤ K_c e^{−ατ}`) for
-`m + 2D > 4K̄`; its best constant `K_c(α)` (the transient growth of `e^{τA₀}` in the sup norm) has
-no closed form, and only `K_c ≥ 1`, `2α ≤ d` are used there. It is decided, for every exponential
-bound and in every region, in `theorem/Periodic/ExponentialRobustComparison.lean`
+`Periodic.Robust.secondOrder_robust_le_universal` (sup norm, `‖e^{τA₀}‖ ≤ K_c e^{−ατ}`) against
+the universal radius; its best constant `K_c(α)` (the transient growth of `e^{τA₀}` in the sup
+norm) has no closed form, and only `K_c ≥ 1`, `2α ≤ d` are used there. It is decided, for every
+exponential bound and in every region, in `theorem/Periodic/ExponentialRobustComparison.lean`
 (`ExponentialRobust.secondOrder_robust_imp_universal`: robust `⇒` universal), without the best
 constant: the impulse response bounds `α/K_c` by the universal radius.
 
@@ -318,8 +318,8 @@ variable {m D Kbar ε : ℝ}
 robust condition `εk(γ + √(1 + γ²)) < 2 min(kγ, d − γ)` of `energy_robust_schurStable`
 (`k = K̄/m`, `d = D/m`) implies `ε < 1` and the universal condition `ε/√(1 − ε) < D/√(mK̄)` of
 `ParametricResonance.UniversalThreshold.schurStable_of_threshold` — in every parameter region, in
-particular for `m + 2D > 4K̄`, the case left open by
-`Periodic.Robust.secondOrder_robust_le_universal`. Proof: `ε < 2γ(s − γ)`,
+particular for `m + 2D > 4K̄`, where `Periodic.Robust.secondOrder_robust_le_universal` gives
+only `2εK̄ < D`. Proof: `ε < 2γ(s − γ)`,
 `s = √(1 + γ²)`, gives `(1 − ε)(γ + s)² > 1`; the two robust inequalities multiply to
 `ε²k(γ + s)² < 4γ(d − γ) ≤ d²`; hence `ε²k < d²(1 − ε)`. -/
 @[tmio T, powerlib_foundation] theorem energy_robust_universal (hm : 0 < m) (hKbar : 0 < Kbar)

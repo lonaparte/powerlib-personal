@@ -1,5 +1,30 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineBoundary
 
+/-! # VSMLPFFastLineCritical: a layer of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`
+
+Part of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`, split into layer modules; the header
+  there gives the model, the
+derivation and the sources.
+
+Scope.
+* As in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+
+Source: as in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+
+Results.
+* `Model.exists_routh_sandwich` — Routh boundary at `D_line(1 + O(ε²))`, static form.
+* `Model.Dcrit` — The critical damping at scale `ε`.
+* `Model.isBigO_Dcrit_sub` — `D_crit = D_line (1 + c₂ ε² + O(ε⁴))` as `ε = 1/ω₀ → 0⁺` (`R, X`
+  fixed, `L = ….
+* `Model.isBigO_Dcrit` — `D_crit = D_line (1 + O(ε²))` as `ε = 1/ω₀ → 0⁺` (`R, X` fixed, `L = ε X`).
+* `Model.atScale_mem_den_sandwich` — The full model's boundary is `D_line (1 + O(ε²))`.
+
+Corrections.
+None.
+
+Family and connection conclusions.
+None here; see `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+-/
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

@@ -283,8 +283,8 @@ def curveCoeff₅ (P₂ : E →L[ℝ] E →L[ℝ] E) (P₃ : ContinuousMultiline
   have hαβ' : (fun z => (fun _ : Fin 3 => α z) - fun _ => β z) =O[l] fun z => g z ^ 5 :=
     (isBigO_diag hαβ).congr_left fun z => by funext i; simp
   have h2 : (fun z => P₂ (α z) (α z) - P₂ (β z) (β z)) =O[l] fun z => g z ^ 6 := by
-    have := (Asymptotics.isBigO_bilin P₂ hαβ hα).add
-      ((Asymptotics.isBigO_bilin P₂ hβ hαβ).congr_right fun z => mul_comm _ _)
+    have := (Dynamics.isBigO_bilin P₂ hαβ hα).add
+      ((Dynamics.isBigO_bilin P₂ hβ hαβ).congr_right fun z => mul_comm _ _)
     refine (this.congr_left fun z => ?_).congr_right fun z => ?_
     · simp only [map_sub, sub_apply]; abel
     · ring
@@ -447,7 +447,7 @@ O(‖e‖⁶)`, then along `e(t) = t v + t² k₂ + t³ k₃ + t⁴ k₄`
       (t ^ 2 • P₂ v v + t ^ 3 • (P₂ v k₂ + P₂ k₂ v) + t ^ 4 • ((P₂ v k₃ + P₂ k₃ v) + P₂ k₂ k₂) +
         t ^ 5 • ((P₂ v k₄ + P₂ k₄ v) + (P₂ k₂ k₃ + P₂ k₃ k₂)))) =O[𝓝 0] fun t => t ^ 6 := by
     have hsum := (hsc 6 (P₂ k₂ k₄ + P₂ k₄ k₂)).add
-      (((isBigO_refl (fun t : ℝ => t ^ 4) _).smul (Asymptotics.isBigO_bilin P₂ hd hd)).trans
+      (((isBigO_refl (fun t : ℝ => t ^ 4) _).smul (Dynamics.isBigO_bilin P₂ hd hd)).trans
         (IsBigO.of_bound 1 (Eventually.of_forall fun t => by
           simp only [smul_eq_mul, one_mul, norm_mul, norm_pow]; ring_nf; exact le_rfl)))
     refine hsum.congr_left fun t => ?_

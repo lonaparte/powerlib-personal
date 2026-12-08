@@ -1,5 +1,25 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineScale
 
+/-! # VSMLPFFastLineBoundary: a layer of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`
+
+Part of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`, split into layer modules; the header
+  there gives the model, the
+derivation and the sources.
+
+Scope.
+* As in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+
+Source: as in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+
+Results.
+* `Model.exists_routh_sandwich_two` — Routh boundary at `D_line(1 + c₂ ε² + O(ε⁴))`, static form.
+
+Corrections.
+None.
+
+Family and connection conclusions.
+None here; see `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+-/
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

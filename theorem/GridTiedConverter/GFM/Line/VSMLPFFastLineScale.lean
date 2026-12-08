@@ -1,5 +1,35 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineAlgebra
 
+/-! # VSMLPFFastLineScale: a layer of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`
+
+Part of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`, split into layer modules; the header
+  there gives the model, the
+derivation and the sources.
+
+Scope.
+* As in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+
+Source: as in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+
+Results.
+* `Model.atScale` — The model `m` with damping `D` on a line of time scale `ε = 1/ω₀`.
+* `Model.DlineAt` — The line damping at scale `ε`, `D_line = 2 E² R X L/|Z|⁴` with `L = ε X` ….
+* `atScale_X` — The reactance of the scaled model is that of `m`.
+* `atScale_absSq` — The squared line impedance `|Z|² = R² + X²` of the scaled model is that of `m`.
+* `atScale_K` — The synchronizing coefficient `K` of the scaled model is that of `m`.
+* `Model.atScale_Dline` — The line damping of the scaled model is `D_line(ε) = ε · 2 E² R X²/|Z|⁴`.
+* `hurwitzDet_scaled_eq` — The third Hurwitz determinant of the four-state quartic on a line of
+  time ….
+* `Model.DcritCoeff` — The second-order coefficient of the critical damping on fast lines, `c₂ = 2
+  ….
+* `small_shift` — The shift `c ε² + C ε⁴` keeps `κ t + K` and `1 + t` positive on small scales.
+
+Corrections.
+None.
+
+Family and connection conclusions.
+None here; see `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+-/
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

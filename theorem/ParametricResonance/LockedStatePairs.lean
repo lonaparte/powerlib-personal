@@ -41,7 +41,7 @@ Results.
   `σ² ≤ |c|²`), and each positive `A±` carries exactly a pair `±w`.
 * `shift_zeros_finite` — the zero set is finite.
 * `shift_zeros_ncard` — off the fold (`σ² < |c|²`) the disc `|z| ≤ R` contains `1 + 2N` zeros.
-* `shift_det_eq_zero_iff`, `shift_det_ne_zero`, `zero_det_ne_zero` — a zero is degenerate exactly
+* `shift_det_eq_zero_iff` — a zero is degenerate exactly
   at the first-order boundary `σ² + Δ² = |c|²` (the trivial zero) or at the fold `σ² = |c|²`
   (the nontrivial zeros).
 -/
@@ -282,21 +282,5 @@ the amplitude condition reads `σ² + (Δ − β|z|²)² = |c|²`). -/
           have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h1
           linarith
         rw [h2, mul_zero, mul_zero]
-
-/-- **Off the fold, every nontrivial zero is nondegenerate**: under a pure frequency shift
-(`η = 0`, `β ≠ 0`) with `σ² ≠ |c|²`, the Jacobian of a zero `z ≠ 0` is invertible
-(`shift_det_eq_zero_iff`). -/
-@[tmio M, powerlib_foundation] theorem shift_det_ne_zero (hβ : β ≠ 0) (hcs : σ ^ 2 ≠ ‖c‖ ^ 2)
-    {z : ℂ} (hz : ampField σ Δ c 0 β z = 0) (hz0 : z ≠ 0) :
-    (ampJacobian σ Δ c 0 β (PhasePlane.complexIso z)).det ≠ 0 := fun h =>
-  ((shift_det_eq_zero_iff hβ hz).mp h).elim (fun h => hz0 h.1) fun h => hcs h.2
-
-/-- **Off the first-order boundary, the trivial zero is nondegenerate** (`η = 0`, `β ≠ 0`,
-`σ² + Δ² ≠ |c|²`, `shift_det_eq_zero_iff`). -/
-@[tmio M, powerlib_foundation] theorem zero_det_ne_zero (hβ : β ≠ 0)
-    (h : σ ^ 2 + Δ ^ 2 ≠ ‖c‖ ^ 2) :
-    (ampJacobian σ Δ c 0 β (PhasePlane.complexIso 0)).det ≠ 0 := fun h' =>
-  ((shift_det_eq_zero_iff hβ (ampField_zero σ Δ c 0 β)).mp h').elim (fun h'' => h h''.2)
-    fun h'' => h''.1 rfl
 
 end powerlib.ParametricResonance.Saturation

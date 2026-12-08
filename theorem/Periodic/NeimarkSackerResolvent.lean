@@ -355,14 +355,14 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
   have hx : (fun x : ℝ² => x) =O[𝓝 0] G := (isBigO_refl _ _).norm_right
   have hVO : (fun x : ℝ² => V x) =O[𝓝 0] G := (V.isBigO_comp _ _).trans hx
   have hHO2 : (fun x : ℝ² => H x x) =O[𝓝 0] fun x => G x * G x :=
-    Asymptotics.isBigO_bilin H hx hx
+    Dynamics.isBigO_bilin H hx hx
   have hHO : (fun x : ℝ² => H x x) =O[𝓝 0] G :=
     (hHO2.congr_right fun x => (sq _).symm).trans
       ((Dynamics.isBigO_pow_of_tendsto hG0 (by norm_num : 1 ≤ 2)).congr_right fun x => pow_one _)
   have hγ : (fun x : ℝ² => V x + H x x) =O[𝓝 0] G := hVO.add hHO
   have r1 : (fun x : ℝ² => DegenerateFlipOrbit.bilin f₂ (H x x) (H x x)) =O[𝓝 0]
       fun x => G x ^ 4 :=
-    (Asymptotics.isBigO_bilin (DegenerateFlipOrbit.bilin f₂) hHO2 hHO2).congr_right
+    (Dynamics.isBigO_bilin (DegenerateFlipOrbit.bilin f₂) hHO2 hHO2).congr_right
       fun x => by ring
   have r2 : (fun x : ℝ² => f₃ (fun _ => V x + H x x) - f₃ (fun _ => V x)) =O[𝓝 0]
       fun x => G x ^ 4 := by
