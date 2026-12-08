@@ -11,7 +11,7 @@ noise only the false alarm and the detection probability of its half-line stage 
 noise on the samples changes the verdict of a stage, and of the whole procedure, for an ARBITRARY
 clean record decided with margin:
 * the stroboscopic stage (`Ringdown.classifyStrobe`) keeps its verdict under every perturbation
-  of the three samples below an explicit level `η` (`2Yη + η² < strobeMargin`, `Y` a bound of the
+  of the three samples below an explicit level `η` (`2Yη + η² < strobeSlack`, `Y` a bound of the
   clean samples): a deterministic margin lemma; with Gaussian sample noise the change has
   probability at most `3 e^{−η²/(2v)}`;
 * the half-line stage changes only if the noise DFT at a tested bin exceeds the distance of the
@@ -39,8 +39,8 @@ records); S. M. Kay, "Fundamentals of Statistical Signal Processing, Vol. II" (1
 (periodogram detection).
 
 Results.
-* `Ringdown.strobeMargin`, `Ringdown.classifyStrobe_add_eq` — the deterministic margin of the
-  stroboscopic test: perturbations `|n_i| ≤ η` with `2Yη + η² < strobeMargin τ y₀ y₁ y₂` leave
+* `Ringdown.strobeSlack`, `Ringdown.classifyStrobe_add_eq` — the deterministic margin of the
+  stroboscopic test: perturbations `|n_i| ≤ η` with `2Yη + η² < strobeSlack τ y₀ y₁ y₂` leave
   the verdict of `classifyStrobe` unchanged.
 * `strobe_noise` — `P(strobe(y + e) ≠ strobe(y)) ≤ 3 e^{−η²/(2v)}` under that margin.
 * `halfLine_noise` — `P(halfLine(y + e) ≠ halfLine(y)) ≤ |J| e^{−Mη²/v}` when every tested
@@ -61,21 +61,21 @@ namespace powerlib.ParametricResonance.Ringdown
 
 open powerlib.LTI.StartUp (classify)
 
-/-- **Robustness margin of the stroboscopic test.** For the test "`y₁ y₀ < 0` and
+/-- **Decision slack of the stroboscopic test.** For the test "`y₁ y₀ < 0` and
 `|y₁² − y₀ y₂| ≤ τ y₁²`" of `classifyStrobe`: when it passes, the smaller of `−y₁ y₀` and
 `(τ y₁² − |y₁² − y₀ y₂|)/(|τ| + 2)`; when it fails, the larger of `y₁ y₀` and
 `(|y₁² − y₀ y₂| − τ y₁²)/(|τ| + 2)` (the maximum of the two expressions; positive iff the test
 is decided with slack). -/
-def strobeMargin (τ y₀ y₁ y₂ : ℝ) : ℝ :=
+def strobeSlack (τ y₀ y₁ y₂ : ℝ) : ℝ :=
   max (min (-(y₁ * y₀)) ((τ * y₁ ^ 2 - |y₁ ^ 2 - y₀ * y₂|) / (|τ| + 2)))
     (max (y₁ * y₀) ((|y₁ ^ 2 - y₀ * y₂| - τ * y₁ ^ 2) / (|τ| + 2)))
 
 /-- **Deterministic margin of the stroboscopic stage.** Clean samples `|y_i| ≤ Y`, perturbations
-`|n_i| ≤ η`: if `2Yη + η² < strobeMargin τ y₀ y₁ y₂`, the verdict of `classifyStrobe` on the
+`|n_i| ≤ η`: if `2Yη + η² < strobeSlack τ y₀ y₁ y₂`, the verdict of `classifyStrobe` on the
 perturbed samples equals the verdict on the clean ones (for every slope reading `S`). -/
 @[tmio T, powerlib_foundation] theorem classifyStrobe_add_eq {τ y₀ y₁ y₂ n₀ n₁ n₂ Y η : ℝ}
     (hY₀ : |y₀| ≤ Y) (hY₁ : |y₁| ≤ Y) (hY₂ : |y₂| ≤ Y) (hn₀ : |n₀| ≤ η) (hn₁ : |n₁| ≤ η)
-    (hn₂ : |n₂| ≤ η) (hm : 2 * Y * η + η ^ 2 < strobeMargin τ y₀ y₁ y₂) (ε S : ℝ) :
+    (hn₂ : |n₂| ≤ η) (hm : 2 * Y * η + η ^ 2 < strobeSlack τ y₀ y₁ y₂) (ε S : ℝ) :
     classifyStrobe ε τ S (y₀ + n₀) (y₁ + n₁) (y₂ + n₂) = classifyStrobe ε τ S y₀ y₁ y₂ := by
   set D := 2 * Y * η + η ^ 2 with hD
   have abs_mul_le_of : ∀ {a b A B : ℝ}, |a| ≤ A → |b| ≤ B → |a * b| ≤ A * B := fun ha hb => by
@@ -115,7 +115,7 @@ perturbed samples equals the verdict on the clean ones (for every slope reading 
   have hiff : ((y₁ + n₁) * (y₀ + n₀) < 0 ∧
       |(y₁ + n₁) ^ 2 - (y₀ + n₀) * (y₂ + n₂)| ≤ τ * (y₁ + n₁) ^ 2) ↔
       (y₁ * y₀ < 0 ∧ |y₁ ^ 2 - y₀ * y₂| ≤ τ * y₁ ^ 2) := by
-    unfold strobeMargin at hm
+    unfold strobeSlack at hm
     rcases lt_max_iff.1 hm with h | h
     · obtain ⟨h1, h2⟩ := lt_min_iff.1 h
       rw [lt_div_iff₀ hτ2] at h2
@@ -136,20 +136,20 @@ namespace powerlib.ParametricResonance.RecordClassifier
 open MeasureTheory ProbabilityTheory Complex
 open scoped NNReal
 open powerlib.Signal.Window (wdft wdft_add)
-open powerlib.ParametricResonance.Ringdown (strobeMargin classifyStrobe_add_eq)
+open powerlib.ParametricResonance.Ringdown (strobeSlack classifyStrobe_add_eq)
 open powerlib.Stochastic.LineDetection (prob_abs_gt_le)
 
 variable {S : Type*} {mS : MeasurableSpace S} {P : Measure S}
 
 /-- **Stroboscopic stage under Gaussian noise.** Record samples `y_n + e_n` with every
 `e_n ~ N(0, v)` (no independence needed); clean stroboscopic samples bounded by `Y`; `η ≥ 0` with
-`2Yη + η² < strobeMargin τ y_{kN} y_{(k+1)N} y_{(k+2)N}`: the stage verdict differs from the
+`2Yη + η² < strobeSlack τ y_{kN} y_{(k+1)N} y_{(k+2)N}`: the stage verdict differs from the
 clean one with probability at most `3 e^{−η²/(2v)}`. -/
 @[tmio T, powerlib_foundation] theorem strobe_noise (c : Settings) (R : Record)
     {e : ℤ → S → ℝ} {v : ℝ≥0} (hv : v ≠ 0) (hlaw : ∀ n : ℤ, HasLaw (e n) (gaussianReal 0 v) P)
     {Y η : ℝ} (hη : 0 ≤ η) (hY₀ : |R.y (c.k * R.N)| ≤ Y) (hY₁ : |R.y ((c.k + 1) * R.N)| ≤ Y)
     (hY₂ : |R.y ((c.k + 2) * R.N)| ≤ Y)
-    (hm : 2 * Y * η + η ^ 2 < strobeMargin c.τ (R.y (c.k * R.N)) (R.y ((c.k + 1) * R.N))
+    (hm : 2 * Y * η + η ^ 2 < strobeSlack c.τ (R.y (c.k * R.N)) (R.y ((c.k + 1) * R.N))
       (R.y ((c.k + 2) * R.N))) :
     P.real {ω | strobe c { R with y := fun n => R.y n + e n ω } ≠ strobe c R} ≤
       3 * Real.exp (-(η ^ 2 / (2 * v))) := by
@@ -264,7 +264,7 @@ stage says "parametric") receive the same verdict. -/
 /-- **Noise bound for the record classifier.** Record `y + e`, `e_n ~ N(0, v)` for every `n`,
 independent on the window (aligned rectangular window `M = 2LN`, tested bins `2j + 1 < N`); the
 readings (TR-110 slope, `Ω̂`, `ν̂₁`, `ν̂₂`) are those of the clean record. If the clean
-stroboscopic samples are bounded by `Y` and decided with margin, `2Yη_s + η_s² < strobeMargin`,
+stroboscopic samples are bounded by `Y` and decided with margin, `2Yη_s + η_s² < strobeSlack`,
 and, when the clean stroboscopic verdict is "parametric", every tested half-integer statistic is
 farther than `η_h` from `Λ`, then
 `P(classifyRecord(y + e) ≠ classifyRecord(y)) ≤ 3 e^{−η_s²/(2v)} + |J| e^{−Mη_h²/v}`. -/
@@ -275,7 +275,7 @@ farther than `η_h` from `Λ`, then
     (hlaw : ∀ n : ℤ, HasLaw (e n) (gaussianReal 0 v) P) {Y ηs ηh : ℝ} (hηs : 0 ≤ ηs)
     (hηh : 0 ≤ ηh) (hY₀ : |R.y (c.k * R.N)| ≤ Y) (hY₁ : |R.y ((c.k + 1) * R.N)| ≤ Y)
     (hY₂ : |R.y ((c.k + 2) * R.N)| ≤ Y)
-    (hms : 2 * Y * ηs + ηs ^ 2 < strobeMargin c.τ (R.y (c.k * R.N)) (R.y ((c.k + 1) * R.N))
+    (hms : 2 * Y * ηs + ηs ^ 2 < strobeSlack c.τ (R.y (c.k * R.N)) (R.y ((c.k + 1) * R.N))
       (R.y ((c.k + 2) * R.N)))
     (hmh : strobe c R = .parametric → ∀ j ∈ c.J, ηh < |halfStat c R j - c.Λ|) :
     P.real {ω | classifyRecord c { R with y := fun n => R.y n + e n ω } ≠ classifyRecord c R} ≤
