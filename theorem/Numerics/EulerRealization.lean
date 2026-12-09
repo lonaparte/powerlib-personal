@@ -2,7 +2,7 @@ import theorem.TMIO.ClaimElab
 import theorem.Numerics.LinearSchemes
 import theorem.Criteria.Hurwitz2
 import theorem.Dynamics.ConverseLinearization
-import theorem.Map.Linearization
+import theorem.Map.LinearReading
 import theorem.Stack.Implementation
 
 /-! # The explicit Euler implementation of a model: a realization (foundation)

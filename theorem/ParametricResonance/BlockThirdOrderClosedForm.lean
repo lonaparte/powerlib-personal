@@ -49,7 +49,7 @@ Scope.
   `Re(a₁ā₂ − b₁b̄₂)`; `BlockCoreClosedForm.blockMixed = 2 secondM` and
   `ThreeStateCore.coreMixed = 2 secondM` for every core
   (`ThirdOrderIdentification.blockMixed_eq_secondM`,
-  `ThreeStateThirdOrderGeneral.blockMixed_coreAB`); every coefficient
+  `ThreeStateCore.blockMixed_coreAB`); every coefficient
   is in closed form, through the matrix resolvents `(jmν − A_s)⁻¹` for every stable block and as
   sums over the modes for a diagonalizable one, in
   `theorem/ParametricResonance/ModalThirdOrder.lean` (one real stable mode:
@@ -2220,7 +2220,7 @@ damping
 `Re a₁ < 0`, `secondM D = 0`, the sign of `thirdK D` decides, for all small `ε > 0`. In particular
 this decides the degenerate boundary `coreMixed = 0` of `ThreeStateCore.three_state_boundary` and
 `blockMixed = 0` of `BlockCoreClosedForm.block_boundary` (`coreMixed = blockMixed = 2 secondM`,
-`ThreeStateThirdOrderGeneral.blockMixed_coreAB`, `ThirdOrderIdentification.blockMixed_eq_secondM`).
+`ThreeStateCore.blockMixed_coreAB`, `ThirdOrderIdentification.blockMixed_eq_secondM`).
 -/
 @[tmio T, powerlib_foundation] theorem core_third_order_sd {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)

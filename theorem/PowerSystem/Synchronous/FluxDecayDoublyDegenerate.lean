@@ -65,7 +65,8 @@ noncomputable section
 namespace powerlib.Synchronous.FluxDecayDoublyDegenerate
 
 open Matrix TMIO Filter Topology Complex
-open powerlib.Synchronous.FluxDecayParametric (Params Weak Driven)
+open powerlib.Synchronous.FluxDecayParametric (Params Limit Weak Driven)
+open powerlib.Synchronous.FluxDecayParametric.Limit (fieldVec)
 open powerlib.Synchronous.FluxDecayConverse (Converse)
 open powerlib.Synchronous.FluxDecayPumped (family drivenPumped conversePumped)
 open powerlib.Synchronous.FluxDecayThirdOrder (drivenKappa)
@@ -96,18 +97,18 @@ core on its doubly degenerate set. -/
   have hH0 : f.H ≠ 0 := hH.ne'
   have hν0 : f.ν ≠ 0 := hν.ne'
   have htau : f.tau ≠ 0 := hτ.ne'
-  have hm : 0 < f.mden := by unfold Driven.mden; positivity
-  have hmB : modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec =
+  have hm : 0 < f.mden := f.mden_pos
+  have hmB : modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec fieldVec =
       srB f.sD f.coupB f.coupRho := by
     rw [f.modalB_eq hν0 hω hH0, hd, srB]
     congr 1 <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp
   have hmA : (modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-      (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ) = srA (f.ηh * f.ν) f.coupRho := by
+      (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ) = srA (f.ηh * f.ν) f.coupRho := by
     rw [f.modalA_eq hν0 hω]; rfl
   have e : 7 * f.sD * (f.fieldPole ^ 2 + 9 * f.ν ^ 2) - 24 * f.coupB * f.coupRho * f.ν ^ 2 =
       (7 * f.sD * (1 + 9 * f.ν ^ 2 * f.tau ^ 2) - 48 * drivenKappa f * f.ν ^ 2 * f.tau ^ 3) /
         f.tau ^ 2 := by
-    simp only [Driven.fieldPole, Driven.coupB, Driven.coupRho, drivenKappa]
+    simp only [Limit.fieldPole, Driven.coupB, Driven.coupRho, drivenKappa]
     rw [show f.K₃ * f.Td0 = f.tau from rfl]
     field_simp
     ring
@@ -115,7 +116,7 @@ core on its doubly degenerate set. -/
   · have : (7 * f.sD * (1 + 9 * f.ν ^ 2 * f.tau ^ 2) - 48 * drivenKappa f * f.ν ^ 2 *
         f.tau ^ 3) / f.tau ^ 2 = 0 := by rw [hk, sub_self, zero_div]
     linarith
-  · rw [Driven.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+  · rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
 
 /-- **The doubly degenerate points of the driven-field family: `κ₃ = 0` and `κ₄ > 0`.** On the
 first-order boundary with `s' > 0`, `d' = 0` and `48κν²τ³ = 7s'(1 + 9ν²τ²)`, where
@@ -136,7 +137,7 @@ of the critical exponent of the modal core are `κ₃ = 0` and
   have htau : f.tau ≠ 0 := hτ.ne'
   have hν0 : f.ν ≠ 0 := hν.ne'
   refine ⟨by rw [hκ]; exact k0 3 (by norm_num), ?_, by rw [hκ, k4]; exact kpos⟩
-  rw [hκ, k4, Driven.fieldPole, show f.K₃ * f.Td0 = f.tau from rfl]
+  rw [hκ, k4, Limit.fieldPole, show f.K₃ * f.Td0 = f.tau from rfl]
   have h25 : 0 < 1 + 25 * f.ν ^ 2 * f.tau ^ 2 := by positivity
   field_simp
 
@@ -173,7 +174,7 @@ variable (f : Converse)
 
 /-- The driven-field machine with `K̂₂ = K₂` and `K₄ = K̂₄` of a converse machine. -/
 private def toDriven : Driven :=
-  ⟨f.H, f.ω₀, f.ν, f.K₃, f.K4h, f.Td0, f.Dh, f.K₂, f.dh, f.ηh⟩
+  ⟨f.toLimit, f.K4h, f.K₂⟩
 
 @[tmio M, powerlib_domain] private theorem toDriven_data :
     (toDriven f).sD = f.sD ∧ (toDriven f).dD = f.dD ∧ drivenKappa (toDriven f) = f.coupK ∧
@@ -181,14 +182,11 @@ private def toDriven : Driven :=
       (toDriven f).H = f.H ∧ (toDriven f).ω₀ = f.ω₀ ∧ (toDriven f).K₃ = f.K₃ ∧
       (toDriven f).Td0 = f.Td0 := by
   refine ⟨?_, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · simp only [Driven.sD, Converse.sD, toDriven, Driven.tau, Converse.tau, Driven.mden,
-      Converse.mden]
+  · simp only [Driven.sD, Converse.sD, toDriven]
     ring
-  · simp only [Driven.dD, Converse.dD, toDriven, Driven.tau, Converse.tau, Driven.mden,
-      Converse.mden]
+  · simp only [Driven.dD, Converse.dD, toDriven]
     ring
-  · simp only [drivenKappa, Converse.coupK, toDriven, Driven.tau, Converse.tau, Driven.mden,
-      Converse.mden]
+  · simp only [drivenKappa, Converse.coupK, toDriven]
     ring
 
 /-- The flux rescaling: `A_conv(ε, t) = diag(1, 1, ε) A_driv(ε, t) diag(1, 1, 1/ε)`. -/
@@ -199,7 +197,8 @@ private def toDriven : Driven :=
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Params.stateMatrix, Converse.machine, Converse.params, Driven.machine, Driven.params,
-      toDriven, Matrix.mul_apply, Fin.sum_univ_three] <;> field_simp
+      Params.pumped, Limit.K1, Limit.amp, toDriven, Matrix.mul_apply, Fin.sum_univ_three] <;>
+      field_simp
 
 /-- Similar periodic state matrices have similar monodromy matrices: Floquet instability of the
 driven-field machine is Floquet instability of the converse machine. -/
@@ -210,7 +209,7 @@ driven-field machine is Floquet instability of the converse machine. -/
     Periodic.FloquetUnstable (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) := by
   have hτ : 0 < (toDriven f).K₃ * (toDriven f).Td0 := mul_pos hK hT
   obtain ⟨hQP, hPQ, -⟩ := (toDriven f).modal hν.ne' hω.ne' hτ
-  set P := modalP (toDriven f).rightVec Weak.fieldVec
+  set P := modalP (toDriven f).rightVec fieldVec
   set Q := modalQ (toDriven f).leftVec (toDriven f).fieldLeft
   set D : ℝ → Matrix (Fin 3) (Fin 3) ℝ := fun t => ((toDriven f).machine ε t).stateMatrix
   set F := fun t => Q * D t * P with hF
@@ -218,8 +217,7 @@ driven-field machine is Floquet instability of the converse machine. -/
     have h := FluxDecayPumped.Model.continuous_stateMatrix
       (drivenPumped (toDriven f) hH hω hK hT hν ε)
     refine h.congr fun t => ?_
-    exact congrArg Params.stateMatrix
-      (FluxDecayPumped.drivenPumped_machine (toDriven f) hH hω hK hT hν ε t)
+    exact rfl
   have hFc : Continuous F := (continuous_const.matrix_mul hDc).matrix_mul continuous_const
   have hDF : ∀ t, D t = P * F t * Q := fun t => by
     simp only [hF, ← Matrix.mul_assoc, hPQ, Matrix.one_mul]
@@ -292,7 +290,7 @@ degenerate point (similar monodromy matrices), whose first nonvanishing coeffici
   have hu := converse_floquetUnstable f hH hω hK hT hν h0 (hun ⟨h0, h1⟩)
   have hB : ∀ t, (conversePumped f hH hω hK hT hν ε).stateMatrix t =
       (f.machine ε t).stateMatrix := fun t =>
-    congrArg Params.stateMatrix (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t)
+    rfl
   have hu' : Periodic.FloquetUnstable (conversePumped f hH hω hK hT hν ε).stateMatrix
       (conversePumped f hH hω hK hT hν ε).period := by
     rw [show (conversePumped f hH hω hK hT hν ε).stateMatrix =

@@ -1449,38 +1449,13 @@ with `|ω(t*)| > w` for some `t*`, `ω(0)² ≤ w²/4` and `∫ ω² ≤ N` sati
 /-! ## Local controllability at a rest point -/
 
 /-- Cubic Hermite angle on `[0, 1]` from `(a₀, a₁)` to `(b₀, b₁)` (angle, frequency). -/
-private def herm (a b : Fin 3 → ℝ) (t : ℝ) : ℝ :=
-  a 0 + (b 0 - a 0) * (3 * t ^ 2 - 2 * t ^ 3) + a 1 * (t - 2 * t ^ 2 + t ^ 3) +
-    b 1 * (t ^ 3 - t ^ 2)
+private abbrev herm (a b : Fin 3 → ℝ) : ℝ → ℝ := Dynamics.cubicHermite (a 0) (a 1) (b 0) (b 1)
 
-private def hermVel (a b : Fin 3 → ℝ) (t : ℝ) : ℝ :=
-  (b 0 - a 0) * (6 * t - 6 * t ^ 2) + a 1 * (1 - 4 * t + 3 * t ^ 2) + b 1 * (3 * t ^ 2 - 2 * t)
+private abbrev hermVel (a b : Fin 3 → ℝ) : ℝ → ℝ :=
+  Dynamics.cubicHermiteVel (a 0) (a 1) (b 0) (b 1)
 
-private def hermAcc (a b : Fin 3 → ℝ) (t : ℝ) : ℝ :=
-  (b 0 - a 0) * (6 - 12 * t) + a 1 * (-4 + 6 * t) + b 1 * (6 * t - 2)
-
-@[tmio T, powerlib_foundation] private theorem hasDerivAt_herm (a b : Fin 3 → ℝ) (t : ℝ) :
-    HasDerivAt (herm a b) (hermVel a b t) t := by
-  have h1 := hasDerivAt_id' t
-  have h2 := hasDerivAt_pow 2 t
-  have h3 := hasDerivAt_pow 3 t
-  have h := ((((h2.const_mul 3).sub (h3.const_mul 2)).const_mul (b 0 - a 0)).const_add
-    (a 0)).add ((((h1.sub (h2.const_mul 2)).add h3).const_mul (a 1)).add
-      ((h3.sub h2).const_mul (b 1)))
-  convert h using 1
-  · funext s; simp only [herm, Pi.add_apply, Pi.sub_apply]; ring
-  · simp only [hermVel]; push_cast; ring
-
-@[tmio T, powerlib_foundation] private theorem hasDerivAt_hermVel (a b : Fin 3 → ℝ) (t : ℝ) :
-    HasDerivAt (hermVel a b) (hermAcc a b t) t := by
-  have h1 := hasDerivAt_id' t
-  have h2 := hasDerivAt_pow 2 t
-  have h := (((h1.const_mul 6).sub (h2.const_mul 6)).const_mul (b 0 - a 0)).add
-    ((((h1.const_mul 4).const_sub 1).add (h2.const_mul 3)).const_mul (a 1)) |>.add
-      (((h2.const_mul 3).sub (h1.const_mul 2)).const_mul (b 1))
-  convert h using 1
-  · funext s; simp only [hermVel, Pi.add_apply, Pi.sub_apply]
-  · simp only [hermAcc]; push_cast; ring
+private abbrev hermAcc (a b : Fin 3 → ℝ) : ℝ → ℝ :=
+  Dynamics.cubicHermiteAcc (a 0) (a 1) (b 0) (b 1)
 
 /-- Bounds of the Hermite profile on `[0, 1]` when the end states are within `ρ` of
 `(δ_r, 0)`. -/
@@ -1515,7 +1490,8 @@ private def hermAcc (a b : Fin 3 → ℝ) (t : ℝ) : ℝ :=
   have r3 : |6 * t - 2| ≤ 4 := by rw [abs_le]; constructor <;> linarith
   refine ⟨?_, ?_, ?_⟩
   · have e : herm a b t - δr = (a 0 - δr) + (b 0 - a 0) * (3 * t ^ 2 - 2 * t ^ 3) +
-        a 1 * (t - 2 * t ^ 2 + t ^ 3) + b 1 * (t ^ 3 - t ^ 2) := by simp only [herm]; ring
+        a 1 * (t - 2 * t ^ 2 + t ^ 3) + b 1 * (t ^ 3 - t ^ 2) := by
+      simp only [herm, Dynamics.cubicHermite]; ring
     rw [e]
     calc _ ≤ |a 0 - δr| + |b 0 - a 0| * |3 * t ^ 2 - 2 * t ^ 3| +
           |a 1| * |t - 2 * t ^ 2 + t ^ 3| + |b 1| * |t ^ 3 - t ^ 2| := by
@@ -1524,14 +1500,14 @@ private def hermAcc (a b : Fin 3 → ℝ) (t : ℝ) : ℝ :=
           refine add_le_add ((abs_add_le _ _).trans ?_) le_rfl; rw [abs_mul]
       _ ≤ ρ + 2 * ρ * 1 + ρ * 1 + ρ * 1 := by gcongr
       _ = 5 * ρ := by ring
-  · simp only [hermVel]
+  · simp only [hermVel, Dynamics.cubicHermiteVel]
     calc _ ≤ |b 0 - a 0| * |6 * t - 6 * t ^ 2| + |a 1| * |1 - 4 * t + 3 * t ^ 2| +
           |b 1| * |3 * t ^ 2 - 2 * t| := by
           refine (abs_add_le _ _).trans ?_; rw [abs_mul]
           refine add_le_add ((abs_add_le _ _).trans ?_) le_rfl; rw [abs_mul, abs_mul]
       _ ≤ 2 * ρ * (3 / 2) + ρ * 1 + ρ * 1 := by gcongr
       _ ≤ 5 * ρ := by linarith
-  · simp only [hermAcc]
+  · simp only [hermAcc, Dynamics.cubicHermiteAcc]
     calc _ ≤ |b 0 - a 0| * |6 - 12 * t| + |a 1| * |-4 + 6 * t| + |b 1| * |6 * t - 2| := by
           refine (abs_add_le _ _).trans ?_; rw [abs_mul]
           refine add_le_add ((abs_add_le _ _).trans ?_) le_rfl; rw [abs_mul, abs_mul]
@@ -1569,7 +1545,7 @@ private def gsig (a b : Fin 3 → ℝ) (l s : ℝ) : ℝ :=
 
 @[tmio M, powerlib_domain] private theorem continuous_gsig (a b : Fin 3 → ℝ) (l : ℝ) :
     Continuous (q.gsig a b l) := by
-  unfold gsig herm Dynamics.endBump; fun_prop
+  unfold gsig herm Dynamics.cubicHermite Dynamics.endBump; fun_prop
 
 /-- The glue profile stays within `(5 + K) ρ` of `δ_r` for `|l| ≤ K ρ`. -/
 @[tmio T, powerlib_foundation] private theorem glue_angle_le {a b : Fin 3 → ℝ} {δr ρ K l t : ℝ}
@@ -1681,7 +1657,7 @@ and `A((5 + K)ρ)² ≤ ρ`, some `|l| ≤ Kρ` makes the filter arrive exactly 
   have hgc : Continuous g := by
     have hint : Continuous fun l => ∫ s in (0 : ℝ)..1, Real.exp (q.ωc * s) * q.gsig a b l s := by
       apply intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      unfold Function.uncurry gsig herm Dynamics.endBump
+      unfold Function.uncurry gsig herm Dynamics.cubicHermite Dynamics.endBump
       fun_prop
     simp only [hg, Dynamics.lagFilter]
     fun_prop
@@ -1810,11 +1786,13 @@ by its power is an admissible pair on `[0, 1]` from `a` to `(b₀, b₁, z(1))` 
   set φ := fun t => ![ang t, vel t, F t] with hφ
   set u : ℝ → Fin 1 → ℝ := fun t => ![(q.M * acc t + (F t - q.Pref) + q.D * vel t) / σP] with hu
   have hangd : ∀ t, HasDerivAt ang (vel t) t := fun t => by
-    have h := (hasDerivAt_herm a b t).add (Dynamics.hasDerivAt_endBump l 0 t)
+    have h := (Dynamics.hasDerivAt_cubicHermite (a 0) (a 1) (b 0) (b 1) t).add
+        (Dynamics.hasDerivAt_endBump l 0 t)
     simp only [zero_add] at h
     exact h
   have hveld : ∀ t, HasDerivAt vel (acc t) t := fun t =>
-    (hasDerivAt_hermVel a b t).add (Dynamics.hasDerivAt_endBumpVel l t)
+    (Dynamics.hasDerivAt_cubicHermiteVel (a 0) (a 1) (b 0) (b 1) t).add
+        (Dynamics.hasDerivAt_endBumpVel l t)
   have hFd : ∀ t, HasDerivAt F (q.ωc * (q.gsig a b l t - F t)) t := fun t =>
     Dynamics.hasDerivAt_lagFilter (q.continuous_gsig a b l) t
   have hφd : ∀ t ∈ Ico (0 : ℝ) 1, HasDerivWithinAt φ (controlField q.sdeDrift
@@ -1839,16 +1817,17 @@ by its power is an admissible pair on `[0, 1]` from `a` to `(b₀, b₁, z(1))` 
     · exact continuous_iff_continuousAt.2 fun t => (hFd t).continuousAt
   have hφ0 : φ 0 = a := by
     ext i; fin_cases i
-    · simp [hφ, hang, herm, Dynamics.endBump]
-    · simp [hφ, hvel, hermVel, Dynamics.endBumpVel]
+    · simp [hφ, hang, herm, Dynamics.cubicHermite, Dynamics.endBump]
+    · simp [hφ, hvel, hermVel, Dynamics.cubicHermiteVel, Dynamics.endBumpVel]
     · simp [hφ, hF, Dynamics.lagFilter_zero]
   have hφ1 : φ 1 = ![b 0, b 1, F 1] := by
     ext i; fin_cases i
-    · simp [hφ, hang, herm, Dynamics.endBump]; ring
-    · simp [hφ, hvel, hermVel, Dynamics.endBumpVel]; ring
+    · simp [hφ, hang, herm, Dynamics.cubicHermite, Dynamics.endBump]; ring
+    · simp [hφ, hvel, hermVel, Dynamics.cubicHermiteVel, Dynamics.endBumpVel]; ring
     · rfl
   have huc : Continuous fun t => u t 0 := by
-    have h1 : Continuous acc := by simp only [hacc, hermAcc, Dynamics.endBumpAcc]; fun_prop
+    have h1 : Continuous acc := by
+      simp only [hacc, hermAcc, Dynamics.cubicHermiteAcc, Dynamics.endBumpAcc]; fun_prop
     have h2 : Continuous vel := continuous_iff_continuousAt.2 fun t => (hveld t).continuousAt
     have h3 : Continuous F := continuous_iff_continuousAt.2 fun t => (hFd t).continuousAt
     simp only [hu, Matrix.cons_val_zero]

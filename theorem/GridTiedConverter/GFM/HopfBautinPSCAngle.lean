@@ -30,10 +30,10 @@ Model boundary.
   `f_rot = (−10(cos z₀ − 1) − 20((cos z₀ − 1) z₁ + sin z₀ z₂) − 2(sin z₀ − z₀), cos z₀ − 1,
   sin z₀ − z₀)` (`N = 10` in place of `−2`).
 * The chart: `ι = R_{π/4} ι'`, `π = π' R_{−π/4}`, `ι'`, `π'` the rational chart of the first point
-  (`Bautin.iotaR`, `Bautin.piR`, reduced linear part `Bautin.rotR y = (y₁, −6 y₀)`), a chart of the
-  critical plane of the critical pair `(R_{π/4} q, R_{π/4} p)` at `ω = √6`. The approximate centre
-  manifold is `φ = R_{π/4} H ∘ π`, `H(y) = h(y) w`, `w = (10, 1, −3)`, `h` of degrees two to four
-  with rational coefficients.
+  (`Bautin.iotaR`, `Bautin.piR`, reduced linear part `PlanarFocus.rotR 6 y = (y₁, −6 y₀)`), a
+  chart of the critical plane of the critical pair `(R_{π/4} q, R_{π/4} p)` at `ω = √6`. The
+  approximate centre manifold is `φ = R_{π/4} H ∘ π`, `H(y) = h(y) w`, `w = (10, 1, −3)`, `h` of
+  degrees two to four with rational coefficients.
 * Level: exact. The trigonometric nonlinearities enter through the sixth-order Taylor remainders
   of `cos` and `sin`; the rotation is exact (`cos² + sin² = 1`, `cos(π/4) = sin(π/4) = √2/2`);
   the homological identities of degrees two to four and every chart identity are rational;
@@ -71,8 +71,8 @@ Results.
 * The manifold: `BautinAngle.hL2` … `BautinAngle.hL4`, `BautinAngle.hL`, `BautinAngle.manifoldH`,
   `BautinAngle.manifoldG`, `BautinAngle.manifold`, `BautinAngle.piR_manifoldH`,
   `BautinAngle.hasFDerivAt_manifoldH`, `BautinAngle.hasFDerivAt_manifoldG`,
-  `BautinAngle.contDiffAt_manifold`, `BautinAngle.manifold_zero`,
-  `BautinAngle.fderiv_manifold_zero`, `BautinAngle.critP_manifold`.
+  `BautinAngle.manifold_data` (`C¹`, `φ(0) = 0`, `Dφ(0) = 0`, `P φ = 0`;
+  `Degenerate.polyGraph_data` with the rotation `R_{π/4}` outside).
 * The chart field and its quintic jet: `BautinAngle.chartPt`, `BautinAngle.iotaG_add_manifold`,
   `BautinAngle.chartField_eq`, `BautinAngle.chartPt_apply`, `BautinAngle.G0`, `BautinAngle.G1`,
   `BautinAngle.f0v`, `BautinAngle.G_eq`; `BautinAngle.low1_eq` … `BautinAngle.low3_eq`,
@@ -111,7 +111,8 @@ open powerlib.Dynamics (State isBigO_linear_two isBigO_norm_pow_of_le cosLow sin
 open powerlib.NormalForm.LyapunovCoefficient
 open powerlib.Dynamics.CenterManifold
 open powerlib.Dynamics.Degenerate
-open powerlib.Dynamics.Degenerate.PlanarFocus (frameX frameY Jet5)
+open powerlib.Dynamics.Degenerate.PlanarFocus (frameX frameY Jet5 rotR rotR_apply rotR_rotR
+  frameY_rotR)
 
 /-! ## The frame rotated with the operating angle -/
 
@@ -284,9 +285,8 @@ angle (`Line.PSC.mem_den_locallyAsymptoticallyStable_of_bautinForm_pos`). -/
 
 namespace BautinAngle
 
-open Bautin (r r_pos r_sq qv pv3 iotaR piR rotR wv iotaR_apply piR_apply rotR_apply rotR_rotR
-  piR_iotaR piR_wv A_wv piR_A_iotaR isChart_R sub_iotaR_piR frameY_rotR lin0 lin1 lin2 pv lowF1
-  lin0_isBigO lin1_isBigO lin2_isBigO)
+open Bautin (r r_pos r_sq qv pv3 iotaR piR wv iotaR_apply piR_apply piR_iotaR piR_wv A_wv
+  piR_A_iotaR isChart_R sub_iotaR_piR lin0 lin1 lin2 pv lowF1 lin0_isBigO lin1_isBigO lin2_isBigO)
 
 /-- **The second Bautin point of the angle path**: `E = R = L = ω₀ = 1`, `V = 3√2/5`,
 `K_p = 20`, `P_ref = 1/2`, `δ* = π/4` (`κ = K_p Q = −2`, `t = 12`). -/
@@ -590,26 +590,15 @@ def manifold (x : State 3) : State 3 := manifoldG (piG x)
   obtain ⟨L, hL', hLv⟩ := hasFDerivAt_manifoldH y
   exact ⟨(rotT bpt.δ).comp L, (rotT bpt.δ).hasFDerivAt.comp y hL', fun v => by simp [hLv]⟩
 
-/-- `φ` is `C¹`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem contDiffAt_manifold : ContDiffAt ℝ 1 manifold 0 :=
-  ((rotT bpt.δ).contDiff.comp (contDiff_poly3_smul_comp hL piG wv)).contDiffAt
-
-/-- `φ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem manifold_zero : manifold 0 = 0 := by
-  simp [manifold, manifoldG, manifoldH, hL, hL2, hL3, hL4]
-
-/-- `Dφ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem fderiv_manifold_zero : fderiv ℝ manifold 0 = 0 := by
-  obtain ⟨L, hL', hLv⟩ := hasFDerivAt_manifoldG (piG 0)
-  have hc : HasFDerivAt manifold (L.comp piG) 0 := hL'.comp (0 : State 3) piG.hasFDerivAt
-  rw [hc.fderiv]
-  ext v i
-  simp [hLv, hL, hL2, hL3, hL4]
-
-/-- `φ` takes values in `ker P`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem critP_manifold (x : State 3) :
-    critP (rotC bpt.δ qv) (rotC bpt.δ pv3) (manifold x) = 0 := by
-  rw [← isChart_G.ι_π, manifold, manifoldG, piG_rotT, piR_manifoldH, map_zero]
+/-- **The approximate centre manifold is a polynomial graph over the chart**: `φ` is `C¹`,
+`φ(0) = 0`, `Dφ(0) = 0` and `φ` takes values in `ker P` (`Degenerate.polyGraph_data`). Static
+evidence on the model. -/
+@[tmio M, powerlib_domain] theorem manifold_data :
+    ContDiffAt ℝ 1 manifold 0 ∧ manifold 0 = 0 ∧ fderiv ℝ manifold 0 = 0 ∧
+      ∀ x, critP (rotC bpt.δ qv) (rotC bpt.δ pv3) (manifold x) = 0 :=
+  polyGraph_data [(hL, wv)] (by simp [-Prod.forall, hL, hL2, hL3, hL4])
+    (rotT bpt.δ) piG _ (by simp [← isChart_G.ι_π, piG_rotT, piR_wv])
+    fun x => by simp [manifold, manifoldG, manifoldH]
 
 /-! ## The chart field -/
 
@@ -627,7 +616,7 @@ Static evidence on the model. -/
 model. -/
 @[tmio M, powerlib_domain] theorem chartField_eq (y : State 2) :
     chartField (fderiv ℝ bpt.field 0) fnl manifold iotaG piG y =
-      rotR y + piR (frot (chartPt y)) := by
+      rotR 6 y + piR (frot (chartPt y)) := by
   have hA : fderiv ℝ bpt.field 0 (iotaG y) =
       rotT bpt.δ (fderiv ℝ Bautin.bpt.field 0 (iotaR y)) := by
     rw [iotaG, ContinuousLinearMap.comp_apply, fderiv_rotT]
@@ -882,7 +871,7 @@ model. -/
     rw [frot_apply, c0, ← map_add, add_smul]
     rfl
   rw [hN, ← map_sub, ← sub_smul]
-  obtain ⟨r0, r1⟩ := rotR_apply y
+  obtain ⟨r0, r1⟩ := rotR_apply 6 y
   congr 2
   simp only [PiLp.add_apply, r0, r1, dcomp, G0, G1, pv]
   ring
@@ -1204,15 +1193,16 @@ the model is a weak focus of the second order with `l₂ = 34000√6/77 > 0`, re
   have hr0 : Bautin.r ≠ 0 := Bautin.r_pos.ne'
   refine mem_den_unstable_of_secondLyapunov_pos bpt (by rw [h1]; norm_num)
     (by rw [h0]; norm_num) (by rw [h2, h1, h0]; norm_num) isCriticalPair_bpt isChart_G
-    Bautin.rotR_rotR ⟨contDiffAt_manifold, manifold_zero, fderiv_manifold_zero, critP_manifold⟩
+    (fun y => by rw [rotR_rotR, Bautin.r_sq])
+    manifold_data
     isOrder_defect (J := jet) ⟨?_, ?_⟩
     ⟨jet_l1_eq_zero, by rw [jet_l2_eq]; exact mul_pos (by norm_num) Bautin.r_pos⟩
   · refine (G0_sub_jet.trans_isLittleO
       (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero (by norm_num : 5 < 6))).congr_left
       fun y => ?_
     rw [show (fun x => bpt.field x - fderiv ℝ bpt.field 0 x) = fnl from rfl, chartField_eq,
-      Bautin.frameY_rotR, jetF_frame, show -(Bautin.r * (-Bautin.r⁻¹ * y 1)) = y 1 by field_simp]
-    simp only [PlanarFocus.frameX_apply, PiLp.add_apply, (Bautin.rotR_apply y).1, G0, Bautin.pv]
+      frameY_rotR, jetF_frame, show -(Bautin.r * (-Bautin.r⁻¹ * y 1)) = y 1 by field_simp]
+    simp only [PlanarFocus.frameX_apply, PiLp.add_apply, (rotR_apply 6 y).1, G0, Bautin.pv]
     field_simp
     ring
   · refine ((G1_sub_jet.const_mul_left (-Bautin.r⁻¹)).trans_isLittleO
@@ -1226,8 +1216,8 @@ the model is a weak focus of the second order with `l₂ = 34000√6/77 > 0`, re
         linarith
       rw [e]; field_simp
     rw [show (fun x => bpt.field x - fderiv ℝ bpt.field 0 x) = fnl from rfl, chartField_eq,
-      Bautin.frameY_rotR, Bautin.frameY_rotR, PlanarFocus.frameX_apply, hG']
-    simp only [PiLp.add_apply, (Bautin.rotR_apply y).2, G1, Bautin.pv]
+      frameY_rotR, frameY_rotR, PlanarFocus.frameX_apply, hG']
+    simp only [PiLp.add_apply, (rotR_apply 6 y).2, G1, Bautin.pv]
     have h6 : (6 : ℝ) = Bautin.r ^ 2 := Bautin.r_sq.symm
     field_simp
     rw [h6]

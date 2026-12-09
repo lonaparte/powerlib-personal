@@ -51,6 +51,7 @@ noncomputable section
 namespace powerlib.GFM
 namespace PSCFull
 open Complex ComplexConjugate Matrix
+open SpecialFunctions (imp phasor phasorConj)
 
 /-- The voltage data of the linearized PSC core: the voltage input of the power and of the two
 high-pass branches (`P_V`, `e_V`, `ē_V`) and the voltage derivatives of the modulable Jacobian
@@ -203,14 +204,14 @@ variable (δ ℓ m : ℂ) (V0 : ℝ)
     HasDerivAt (fun V' : ℝ => (p.withV V').φ δ) (eφ δ) V0 := by
   have h := ((hasDerivAt_id V0).ofReal_comp).mul_const (exp (-(δ * I)))
   convert h using 1
-  · funext V'; simp [withV, φ]
+  · funext V'; simp [withV, φ, phasorConj]
   · simp [eφ]
 
 @[tmio M, powerlib_domain] theorem hasDerivAt_φt_V :
     HasDerivAt (fun V' : ℝ => (p.withV V').φt δ) (eφt δ) V0 := by
   have h := ((hasDerivAt_id V0).ofReal_comp).mul_const (exp (δ * I))
   convert h using 1
-  · funext V'; simp [withV, φt]
+  · funext V'; simp [withV, φt, phasor]
   · simp [eφt]
 
 @[tmio M, powerlib_domain] theorem hasDerivAt_cur_V :
@@ -341,16 +342,17 @@ angle and for the voltage. -/
     (hra : p.ra = 0) (hX : p.X ≠ 0) :
     (p.vin δ0).PV = ((p.E * Real.sin δ0 / p.X : ℝ) : ℂ) ∧
       (p.vin δ0).PδV = ((p.E * Real.cos δ0 / p.X : ℝ) : ℂ) := by
-  have hZ : p.Z = (p.X : ℂ) * I := by simp [Z, hRf, hRg, hra]
+  have hZ : p.Z = (p.X : ℂ) * I := by simp [Z, imp, hRf, hRg, hra]
   have hZc : p.Zc = -((p.X : ℂ) * I) := by simp [Zc, hRf, hRg, hra]
   have he : eφ δ0 = (Real.cos δ0 : ℂ) - Real.sin δ0 * I := by
     simp only [eφ]; rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
   have het : eφt δ0 = (Real.cos δ0 : ℂ) + Real.sin δ0 * I := by
     simp only [eφt]; rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
   have hφ : p.φ δ0 = p.V * ((Real.cos δ0 : ℂ) - Real.sin δ0 * I) := by
-    simp only [φ]; rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
+    simp only [φ, phasorConj]
+    rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
   have hφt : p.φt δ0 = p.V * ((Real.cos δ0 : ℂ) + Real.sin δ0 * I) := by
-    simp only [φt]; rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
+    simp only [φt, phasor]; rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
   have hXc : (p.X : ℂ) ≠ 0 := by exact_mod_cast hX
   constructor
   · simp only [vin, pwV, curV, curtV, cur, curt, hZ, hZc, he, het, hφ, hφt, hRg, hra]

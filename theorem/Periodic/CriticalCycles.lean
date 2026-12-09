@@ -1,4 +1,5 @@
 import theorem.Periodic.AndronovWitt
+import theorem.Periodic.AndronovWittBoundaryRateLocal
 
 /-! # Critical cycles: the multipliers decide nothing, and attraction without asymptotic phase
 
@@ -40,8 +41,8 @@ Scope.
 * The plane `Fin 2 → ℝ` with the sup norm, solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`),
   orbital distance `Metric.infDist` to the circle, multipliers through `Periodic.monodromy` of
   `Periodic.variationalMatrix`. The monodromy of the twisted field is not computed: its
-  criticality is derived from the dynamics through `AndronovWitt.andronov_witt_local` and
-  `AndronovWitt.orbit_unstable_local`.
+  criticality is derived from the dynamics through
+  `AndronovWittBoundaryRateLocal.andronov_witt_local` and `AndronovWitt.orbit_unstable_local`.
 * Only the qualitative facts are proved: the algebraic rate of attraction
   (`| |z|² − 1 | ~ t^{−1/2}`) and the growth `~ √t` of the phase drift are not quantified (the
   drift is shown to be unbounded).
@@ -186,7 +187,7 @@ def cubicField (c : ℝ) : (Fin 2 → ℝ) → Fin 2 → ℝ :=
 /-- The variational matrix of a cubic field along the unit circle is the constant `J`. -/
 @[tmio T, powerlib_foundation] theorem variationalMatrix_cubicField (c t : ℝ) :
     variationalMatrix (cubicField c) unitCycle t = Transform.J := by
-  rw [variationalMatrix, (hasFDerivAt_cubicField c (sqr_unitCycle t)).fderiv]
+  rw [variationalMatrix_apply, (hasFDerivAt_cubicField c (sqr_unitCycle t)).fderiv]
   exact LinearMap.toMatrix'_toLin' Transform.J
 
 /-- The rotation matrices `Transform.rot t` solve `Ṙ = J R`. -/
@@ -1010,8 +1011,8 @@ a `2π`-periodic orbit of the twisted field `ż = |z|² J z − (|z|² − 1)³ 
 asymptotically stable (`orbit_stable_of_stable_law`), no solution starting off it within
 `| |z|² − 1 | < 1/2` has an asymptotic phase (`not_tendsto_twistField`), and accordingly its
 multipliers are critical: not `1` simple with all others strictly inside the unit circle (which
-would give an asymptotic phase, `AndronovWitt.andronov_witt_local`), and none outside (which would
-make the orbit orbitally unstable, `AndronovWitt.orbit_unstable_local`). -/
+would give an asymptotic phase, `AndronovWittBoundaryRateLocal.andronov_witt_local`), and none
+outside (which would make the orbit orbitally unstable, `AndronovWitt.orbit_unstable_local`). -/
 @[tmio T, powerlib_foundation] theorem twistField_critical :
     (∀ t, HasDerivAt unitCycle (twistField (unitCycle t)) t) ∧
     ¬ (Polynomial.rootMultiplicity 1
@@ -1048,7 +1049,7 @@ make the orbit orbitally unstable, `AndronovWitt.orbit_unstable_local`). -/
   refine ⟨hxs, fun ⟨h1, hμ⟩ => ?_, fun μ hμ => ?_⟩
   · -- all inside would give an asymptotic phase
     obtain ⟨δ, C, lam, hδ, hC, hlam, hexist, hph, -⟩ :=
-      AndronovWitt.andronov_witt_local hF hxs hT unitCycle_periodic hne h1 hμ
+      AndronovWittBoundaryRateLocal.andronov_witt_local hF hxs hT unitCycle_periodic hne h1 hμ
     set η := min (δ / 4) (1 / 24) with hη
     have hη0 : 0 < η := lt_min (by positivity) (by norm_num)
     obtain ⟨hinf, hd, hs, hs1⟩ := hpt η hη0 (min_le_right _ _)

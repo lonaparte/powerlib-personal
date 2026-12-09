@@ -1,6 +1,7 @@
 import Mathlib.Analysis.Complex.Exponential
 import theorem.Dynamics.CenterManifoldDefs
 import theorem.Dynamics.Degenerate.WeakFocus
+import theorem.Dynamics.CoordinateBigO
 
 /-! # Polynomial candidate graphs read in a chart (foundation)
 
@@ -31,6 +32,12 @@ Results.
 * The terms `y ↦ poly3 L y₀ y₁ 0 • w` of a polynomial graph `H` over a chart:
   `Degenerate.hasFDerivAt_poly3_smul` (their derivative is `dpoly3 L y₀ y₁ 0 v₀ v₁ 0 • w`) and
   `Degenerate.contDiff_poly3_smul_comp` (composed with chart coordinates `π` they are `C¹`).
+* Polynomial graphs `Degenerate.polyGraph T` (`H(y) = Σⱼ pⱼ(y₀, y₁) wⱼ`), `polyGraph_nil`,
+  `polyGraph_cons`, `hasFDerivAt_polyGraph`, `contDiff_polyGraph_comp`, `isBigO_polyGraph`
+  (weight `≥ k` gives `O(‖y‖^k)`), `polyGraph_zero`, `map_polyGraph`, and
+  **`Degenerate.polyGraph_data`**: `φ = R ∘ H ∘ π` with terms of weight at least two and
+  `P R wⱼ = 0` is a `C¹` graph with `φ(0) = 0`, `Dφ(0) = 0`, `P φ = 0` (the hypotheses on the
+  approximate centre manifold of the second-coefficient laws).
 * `abs_cos_sub_taylor_le`, `abs_sin_sub_taylor_le` (`|x| ≤ 1`: the remainders of
   `1 − x²/2 + x⁴/24` and `x − x³/6 + x⁵/120` are at most `(7/4320)|x|⁶`),
   `cos_sub_taylor_isBigO`, `sin_sub_taylor5_isBigO` (both remainders are `O(x⁶)` at `0`).
@@ -390,6 +397,96 @@ derivative `v ↦ dpoly3 L y₀ y₁ 0 v₀ v₁ 0 • w` (a term of a polynomia
     funext x; simp
   rw [e]
   exact h.smul contDiff_const
+
+/-- **A planar polynomial graph** `H(y) = Σⱼ pⱼ(y₀, y₁) wⱼ` over the terms `(Lⱼ, wⱼ)` of `T`
+(`pⱼ = poly3 Lⱼ · · 0`), a candidate graph over a two-dimensional chart. -/
+def polyGraph (T : List (List (ℝ × ℕ × ℕ × ℕ) × E)) (y : State 2) : E :=
+  (T.map fun t => poly3 t.1 (y 0) (y 1) 0 • t.2).sum
+
+/-- The empty polynomial graph is `0`. -/
+@[tmio T, simp, powerlib_foundation] theorem polyGraph_nil (y : State 2) :
+    polyGraph ([] : List (List (ℝ × ℕ × ℕ × ℕ) × E)) y = 0 := rfl
+
+/-- A polynomial graph is its first term plus the graph of the remaining terms. -/
+@[tmio T, simp, powerlib_foundation] theorem polyGraph_cons (t : List (ℝ × ℕ × ℕ × ℕ) × E)
+    (T : List (List (ℝ × ℕ × ℕ × ℕ) × E)) (y : State 2) :
+    polyGraph (t :: T) y = poly3 t.1 (y 0) (y 1) 0 • t.2 + polyGraph T y := by
+  simp [polyGraph]
+
+/-- The derivative of a polynomial graph: `DH(y) v = Σⱼ dpoly3 Lⱼ y₀ y₁ 0 v₀ v₁ 0 • wⱼ`. -/
+@[tmio T, powerlib_foundation] theorem hasFDerivAt_polyGraph
+    (T : List (List (ℝ × ℕ × ℕ × ℕ) × E)) (y : State 2) :
+    ∃ D : State 2 →L[ℝ] E, HasFDerivAt (polyGraph T) D y ∧
+      ∀ v, D v = (T.map fun t => dpoly3 t.1 (y 0) (y 1) 0 (v 0) (v 1) 0 • t.2).sum := by
+  induction T with
+  | nil =>
+    refine ⟨0, ?_, fun v => by simp⟩
+    rw [show polyGraph ([] : List (List (ℝ × ℕ × ℕ × ℕ) × E)) = fun _ => 0 from rfl]
+    exact hasFDerivAt_const 0 y
+  | cons t T ih =>
+    obtain ⟨D₁, h₁, hv₁⟩ := hasFDerivAt_poly3_smul t.1 t.2 y
+    obtain ⟨D₂, h₂, hv₂⟩ := ih
+    refine ⟨D₁ + D₂, ?_, fun v => by simp [hv₁, hv₂]⟩
+    have e : polyGraph (t :: T) = fun z => poly3 t.1 (z 0) (z 1) 0 • t.2 + polyGraph T z := by
+      funext z; simp
+    rw [e]
+    exact h₁.add h₂
+
+/-- A polynomial graph of chart coordinates is `C¹`. -/
+@[tmio T, powerlib_foundation] theorem contDiff_polyGraph_comp
+    (T : List (List (ℝ × ℕ × ℕ × ℕ) × E)) (π : F →L[ℝ] State 2) :
+    ContDiff ℝ 1 (fun x => polyGraph T (π x)) := by
+  induction T with
+  | nil => simpa using contDiff_const (c := (0 : E))
+  | cons t T ih =>
+    simp only [polyGraph_cons]
+    exact (contDiff_poly3_smul_comp t.1 π t.2).add ih
+
+/-- A polynomial graph whose terms have weight at least `k` is `O(‖y‖^k)` at `0`
+(`isBigO_poly3_two`). -/
+@[tmio T, powerlib_foundation] theorem isBigO_polyGraph (T : List (List (ℝ × ℕ × ℕ × ℕ) × E))
+    {k : ℕ} (hT : ∀ t ∈ T, ∀ c ∈ t.1, k ≤ c.2.1 + c.2.2.1 + 2 * c.2.2.2) :
+    polyGraph T =O[𝓝 0] fun y => ‖y‖ ^ k := by
+  induction T with
+  | nil => exact (isBigO_zero _ _).congr_left fun y => rfl
+  | cons t T ih =>
+    have h1 : (fun y : State 2 => poly3 t.1 (y 0) (y 1) 0 • t.2) =O[𝓝 0] fun y => ‖y‖ ^ k :=
+      (IsBigO.of_bound ‖t.2‖ (Eventually.of_forall fun y => by
+        rw [norm_smul, mul_comm])).trans (isBigO_poly3_two t.1 (hT t (by simp)))
+    exact (h1.add (ih fun t' ht' => hT t' (by simp [ht']))).congr_left fun y => by simp
+
+/-- A polynomial graph whose terms have weight at least two vanishes at `0` with derivative `0`. -/
+@[tmio T, powerlib_foundation] theorem polyGraph_zero (T : List (List (ℝ × ℕ × ℕ × ℕ) × E))
+    (hT : ∀ t ∈ T, ∀ c ∈ t.1, 2 ≤ c.2.1 + c.2.2.1 + 2 * c.2.2.2) :
+    polyGraph T 0 = 0 ∧ HasFDerivAt (polyGraph T) (0 : State 2 →L[ℝ] E) 0 := by
+  have h' : polyGraph T =O[𝓝 0] fun y => ‖y - 0‖ ^ 2 := by simpa using isBigO_polyGraph T hT
+  exact ⟨h'.eq_zero_of_norm_pow two_ne_zero, h'.hasFDerivAt one_lt_two⟩
+
+/-- A linear map vanishing on the vectors `wⱼ` vanishes on the polynomial graph. -/
+@[tmio T, powerlib_foundation] theorem map_polyGraph (T : List (List (ℝ × ℕ × ℕ × ℕ) × E))
+    (π : E →L[ℝ] F) (hT : ∀ t ∈ T, π t.2 = 0) (y : State 2) : π (polyGraph T y) = 0 := by
+  induction T with
+  | nil => simp [polyGraph]
+  | cons t T ih =>
+    rw [polyGraph_cons, map_add, map_smul, hT t (by simp), smul_zero, zero_add,
+      ih fun t' ht' => hT t' (by simp [ht'])]
+
+/-- **A polynomial graph over a chart is a candidate centre manifold**: if every term of `T` has
+weight at least two and `P (R wⱼ) = 0`, then `φ x = R H(π x)` (`H = polyGraph T`, `R` linear) is
+`C¹`, `φ(0) = 0`, `Dφ(0) = 0` and `P φ = 0`. -/
+@[tmio T, powerlib_foundation] theorem polyGraph_data (T : List (List (ℝ × ℕ × ℕ × ℕ) × E))
+    (hT : ∀ t ∈ T, ∀ c ∈ t.1, 2 ≤ c.2.1 + c.2.2.1 + 2 * c.2.2.2) (R : E →L[ℝ] E)
+    (π : E →L[ℝ] State 2) (P : E →L[ℝ] E) (hP : ∀ t ∈ T, P (R t.2) = 0) {φ : E → E}
+    (hφ : ∀ x, φ x = R (polyGraph T (π x))) :
+    ContDiffAt ℝ 1 φ 0 ∧ φ 0 = 0 ∧ fderiv ℝ φ 0 = 0 ∧ ∀ x, P (φ x) = 0 := by
+  obtain rfl : φ = fun x => R (polyGraph T (π x)) := funext hφ
+  obtain ⟨h0, hd⟩ := polyGraph_zero T hT
+  refine ⟨(R.contDiff.comp (contDiff_polyGraph_comp T π)).contDiffAt, by simp [h0], ?_,
+    fun x => ?_⟩
+  · have h := R.hasFDerivAt.comp (0 : E) ((π.map_zero ▸ hd).comp (0 : E) π.hasFDerivAt)
+    simpa using (show HasFDerivAt (fun x => R (polyGraph T (π x))) _ 0 from h).fderiv
+  · rw [← ContinuousLinearMap.comp_apply]
+    exact map_polyGraph T (P.comp R) (fun t ht => hP t ht) (π x)
 
 end Graph
 

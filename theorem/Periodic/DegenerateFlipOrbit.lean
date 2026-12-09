@@ -15,8 +15,8 @@ that hypothesis is derived from the field: `P(x_*(0)) = x_*(0)` (`FlowDerivative
 `P(p + e) = p + M e + P₂(e, e) + P₃(e³) + P₄(e⁴) + P₅(e⁵) + O(‖e‖⁶)` with the coefficients
 `Pⱼ = P_j(T)` of the variational hierarchy (`PeriodMapJet.flowJet`, `PeriodMapJet.periodMap_jet`
 with `N = 5`); `P₂`, a multilinear map on `Fin 2`, is read as the bilinear map of the map
-theorems (`bilin`). With `M vm = −vm`, `wmᵀ M = −wmᵀ`, `wm ⬝ vm = 1`, `Q x = x − (wm ⬝ x) vm`, the
-homological equations
+theorems (`PeriodMapJet.bilin`). With `M vm = −vm`, `wmᵀ M = −wmᵀ`, `wm ⬝ vm = 1`,
+`Q x = x − (wm ⬝ x) vm`, the homological equations
 
 * `(I − M) k₂ = Q P₂(vm, vm)`,
 * `(−I − M) k₃ = Q n₃ + 2c₂ k₂`, `wm ⬝ k₃ = 0`,
@@ -86,8 +86,6 @@ derived here") and `theorem/Periodic/FlipOrbit.lean` (Scope: "the degenerate fli
 is not decided here").
 
 Results.
-* `bilin`, `bilin_apply`, `bilin_diag` — a continuous multilinear map on `Fin 2` read as a
-  continuous bilinear map.
 * `localAsymptoticStable_of_degenerateFlip_coord`, `unstable_of_degenerateFlip_coord` — the
   degenerate flip of `DegenerateFlipCoefficients` (its matrix forms) for a map of `Fin n → ℝ` with
   coordinate data, read on `ℝⁿ`; `exists_homological_coord` — the homological equations in
@@ -127,40 +125,6 @@ open FlowDerivative PeriodMapTaylor PeriodMapJet FlipOrbit FlipOrbitUniform Flip
 variable {n : ℕ}
 
 local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
-
-/-! ## The bilinear map of a coefficient on `Fin 2` -/
-
-section Bilinear
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
-
-/-- The continuous bilinear map `(a, b) ↦ f(a, b)` of a continuous multilinear map `f` on `Fin 2`
-(Mathlib `ContinuousMultilinearMap.curryLeft`, then `continuousMultilinearCurryFin1`). -/
-def bilin (f : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) F) : E →L[ℝ] E →L[ℝ] F :=
-  ((continuousMultilinearCurryFin1 ℝ E F).toContinuousLinearEquiv :
-    ContinuousMultilinearMap ℝ (fun _ : Fin 1 => E) F →L[ℝ] E →L[ℝ] F).comp f.curryLeft
-
-/-- `bilin f a b = f(a, b)`. -/
-@[tmio T, powerlib_foundation] theorem bilin_apply
-    (f : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) F) (a b : E) :
-    bilin f a b = f ![a, b] := by
-  show f (Fin.cons a (Fin.snoc 0 b)) = f ![a, b]
-  congr 1
-  funext i
-  fin_cases i <;> rfl
-
-/-- On the diagonal, `bilin f e e = f(e, e)`: the quadratic term of a jet is that of its bilinear
-map. -/
-@[tmio T, powerlib_foundation] theorem bilin_diag
-    (f : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) F) (e : E) :
-    bilin f e e = f (fun _ => e) := by
-  rw [bilin_apply]
-  congr 1
-  funext i
-  fin_cases i <;> rfl
-
-end Bilinear
 
 /-! ## The degenerate flip of a map of `Fin n → ℝ` -/
 

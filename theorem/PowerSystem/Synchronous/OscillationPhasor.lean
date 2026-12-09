@@ -1,4 +1,5 @@
 import theorem.PowerSystem.Synchronous.Swing
+import theorem.ParametricResonance.DuffingMathieu
 
 /-! # Phase angle between the oscillation phasors of a generator
 
@@ -22,9 +23,9 @@ Model boundary.
   AVR, PSS and network dynamics enter only through the constants `K_s`, `K_d` at the frequency
   considered; nonlinearity, the multi-machine coupling and measurement (Prony extraction of
   phasors) are excluded.
-* Sinusoids are written `Re(X e^{jΩt})` (`sinusoid`): the phasor `X = A e^{jθ}` stands for
-  `A cos(Ωt + θ)`. The report's `P_a sin(ωt + φ_p)` convention shifts every phasor by the same
-  angle, so the angle between two phasors is the same in both conventions.
+* Sinusoids are written `Re(X e^{jΩt})` (`DuffingMathieu.pos Ω X t`): the phasor `X = A e^{jθ}`
+  stands for `A cos(Ωt + θ)`. The report's `P_a sin(ωt + φ_p)` convention shifts every phasor by
+  the same angle, so the angle between two phasors is the same in both conventions.
 * The state matrix of (3-10) is the Jacobian `SwingParams.jacobian` at `δ = 0` of the swing model
   `toSwing` (inertia `M = 2H/ω₀`, total damping `D = (K_d + K_D)/ω₀`, power-angle curve
   `K_s sin δ`), so the damping ratio is the swing model's (`SwingParams.dampingRatio_jacobian`).
@@ -77,6 +78,8 @@ Results.
 noncomputable section
 namespace powerlib.Synchronous.OscillationPhasor
 open Complex Set Matrix
+open powerlib.ParametricResonance.DuffingMathieu (pos vel pos_add pos_ofReal_mul vel_eq_pos
+  hasDerivAt_pos eq_of_pos_eq)
 
 /-- Parameters of the linearized swing equation (3-8) of one generator with the electrical power
 deviation (3-9). -/
@@ -98,50 +101,9 @@ structure Params.Pos (p : Params) : Prop where
   ω₀ : 0 < p.ω₀
   Ks : 0 < p.Ks
 
-/-- The real sinusoid `Re(X e^{jΩt})` with phasor `X` and angular frequency `Ω`. -/
-def sinusoid (X : ℂ) (Ω t : ℝ) : ℝ := (X * Complex.exp (Ω * t * I)).re
-
 /-- The angle `φ` by which the phasor `P` lags the phasor `W`: `arg (W P̄) ∈ (−π, π]`, so that
 `P = (|P|/|W|) e^{−jφ} W` for nonzero phasors. -/
 def lagAngle (W P : ℂ) : ℝ := Complex.arg (W * (starRingEnd ℂ) P)
-
-@[tmio T, powerlib_foundation] private theorem hasDerivAt_sinusoid (X : ℂ) (Ω t : ℝ) :
-    HasDerivAt (sinusoid X Ω) (sinusoid (Ω * I * X) Ω t) t := by
-  have h1 : HasDerivAt (fun s : ℂ => (Ω : ℂ) * s * I) ((Ω : ℂ) * I) (t : ℂ) := by
-    simpa using ((hasDerivAt_id (t : ℂ)).const_mul (Ω : ℂ)).mul_const I
-  have h3 := (h1.cexp).const_mul X
-  have hre := h3.real_of_complex
-  convert hre using 1
-  · rfl
-  simp only [sinusoid]
-  congr 1
-  ring
-
-@[tmio T, powerlib_foundation] private theorem sinusoid_add (X Y : ℂ) (Ω t : ℝ) :
-    sinusoid (X + Y) Ω t = sinusoid X Ω t + sinusoid Y Ω t := by
-  simp [sinusoid, add_mul]
-
-@[tmio T, powerlib_foundation] private theorem sinusoid_ofReal_mul (r : ℝ) (X : ℂ) (Ω t : ℝ) :
-    sinusoid (r * X) Ω t = r * sinusoid X Ω t := by
-  simp [sinusoid, mul_assoc]
-
-/-- Two sinusoids of the same nonzero frequency agree at every instant only if their phasors are
-equal (evaluate at `t = 0` and `t = π/(2Ω)`). -/
-@[tmio T, powerlib_foundation] private theorem phasor_unique {X Y : ℂ} {Ω : ℝ} (hΩ : Ω ≠ 0)
-    (h : ∀ t, sinusoid X Ω t = sinusoid Y Ω t) : X = Y := by
-  have h0 := h 0
-  have h1 := h (Real.pi / 2 / Ω)
-  have harg : (Ω : ℂ) * ((Real.pi / 2 / Ω : ℝ) : ℂ) * I = (Real.pi / 2 : ℝ) * I := by
-    have : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
-    push_cast; field_simp
-  simp only [sinusoid] at h0 h1
-  simp only [Complex.ofReal_zero, mul_zero, zero_mul, Complex.exp_zero, mul_one] at h0
-  rw [harg, Complex.exp_mul_I] at h1
-  simp only [← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_two,
-    Real.sin_pi_div_two, Complex.ofReal_zero, Complex.ofReal_one, zero_add, one_mul,
-    Complex.mul_re, Complex.I_re, Complex.I_im] at h1
-  apply Complex.ext h0
-  linarith
 
 namespace Params
 variable (p : Params)
@@ -256,40 +218,42 @@ angle phasor and the frequency alone, whatever the mechanical forcing. -/
 `Δω = Re(W e^{jΩt})`), `Δδ̈ = Re(−Ω² D e^{jΩt})`, `ΔP_e = Re(P e^{jΩt})`, and (3-8)–(3-9) hold with
 the mechanical power `ΔP_m = Re(F e^{jΩt})`. -/
 @[tmio M, powerlib_domain] theorem sinusoid_solves (hω₀ : p.ω₀ ≠ 0) (Ω : ℝ) (Dδ : ℂ) (t : ℝ) :
-    HasDerivAt (sinusoid Dδ Ω) (p.ω₀ * sinusoid (p.freqPhasor Ω Dδ) Ω t) t ∧
-    HasDerivAt (fun s => p.ω₀ * sinusoid (p.freqPhasor Ω Dδ) Ω s)
-      (sinusoid (-((Ω : ℂ) ^ 2) * Dδ) Ω t) t ∧
-    p.Pe (sinusoid Dδ Ω t) (sinusoid (p.freqPhasor Ω Dδ) Ω t) =
-      sinusoid (p.powerPhasor Ω Dδ) Ω t ∧
-    2 * p.H / p.ω₀ * sinusoid (-((Ω : ℂ) ^ 2) * Dδ) Ω t +
-        p.KD / p.ω₀ * (p.ω₀ * sinusoid (p.freqPhasor Ω Dδ) Ω t) =
-      sinusoid (p.mechPhasor Ω Dδ) Ω t -
-        p.Pe (sinusoid Dδ Ω t) (p.ω₀ * sinusoid (p.freqPhasor Ω Dδ) Ω t / p.ω₀) := by
+    HasDerivAt (pos Ω Dδ) (p.ω₀ * pos Ω (p.freqPhasor Ω Dδ) t) t ∧
+    HasDerivAt (fun s => p.ω₀ * pos Ω (p.freqPhasor Ω Dδ) s)
+      (pos Ω (-((Ω : ℂ) ^ 2) * Dδ) t) t ∧
+    p.Pe (pos Ω Dδ t) (pos Ω (p.freqPhasor Ω Dδ) t) =
+      pos Ω (p.powerPhasor Ω Dδ) t ∧
+    2 * p.H / p.ω₀ * pos Ω (-((Ω : ℂ) ^ 2) * Dδ) t +
+        p.KD / p.ω₀ * (p.ω₀ * pos Ω (p.freqPhasor Ω Dδ) t) =
+      pos Ω (p.mechPhasor Ω Dδ) t -
+        p.Pe (pos Ω Dδ t) (p.ω₀ * pos Ω (p.freqPhasor Ω Dδ) t / p.ω₀) := by
   have hω₀' : (p.ω₀ : ℂ) ≠ 0 := by exact_mod_cast hω₀
-  have hW : p.ω₀ * sinusoid (p.freqPhasor Ω Dδ) Ω t = sinusoid (Ω * I * Dδ) Ω t := by
-    rw [← sinusoid_ofReal_mul]
+  have hW : p.ω₀ * pos Ω (p.freqPhasor Ω Dδ) t = pos Ω (Ω * I * Dδ) t := by
+    rw [← pos_ofReal_mul]
     congr 1
     simp only [freqPhasor]
     push_cast
     field_simp
-  have hW' : (fun s => p.ω₀ * sinusoid (p.freqPhasor Ω Dδ) Ω s) =
-      sinusoid (Ω * I * Dδ) Ω := by
+  have hW' : (fun s => p.ω₀ * pos Ω (p.freqPhasor Ω Dδ) s) =
+      pos Ω (Ω * I * Dδ) := by
     funext s
-    rw [← sinusoid_ofReal_mul]
+    rw [← pos_ofReal_mul]
     congr 1
     simp only [freqPhasor]
     push_cast
     field_simp
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [hW]; exact hasDerivAt_sinusoid Dδ Ω t
+  · rw [hW, ← vel_eq_pos]; exact hasDerivAt_pos Ω Dδ t
   · rw [hW']
-    convert hasDerivAt_sinusoid (Ω * I * Dδ) Ω t using 2
+    convert hasDerivAt_pos Ω (Ω * I * Dδ) t using 1
+    rw [vel_eq_pos]
+    congr 1
     ring_nf
     rw [Complex.I_sq]
     ring
-  · rw [powerPhasor_eq, sinusoid_add, Pe, sinusoid_ofReal_mul, sinusoid_ofReal_mul]
+  · rw [powerPhasor_eq, pos_add, Pe, pos_ofReal_mul, pos_ofReal_mul]
   · rw [mul_div_cancel_left₀ _ hω₀, Pe]
-    simp only [sinusoid, ← Complex.re_ofReal_mul, ← Complex.add_re, ← Complex.sub_re]
+    simp only [pos, ← Complex.re_ofReal_mul, ← Complex.add_re, ← Complex.sub_re]
     congr 1
     simp only [mechPhasor, freqPhasor, M, D]
     push_cast
@@ -300,24 +264,24 @@ the mechanical power `ΔP_m = Re(F e^{jΩt})`. -/
 `Ω ≠ 0`, solves (3-8)–(3-9) (`δ'`, `δ''` its derivatives) with a sinusoidal mechanical power
 `Re(G e^{jΩt})`, then `Δω = Δδ̇/ω₀ = Re(W e^{jΩt})`, `ΔP_e = Re(P e^{jΩt})` and `G = F`. -/
 @[tmio M, powerlib_domain] theorem phasors_of_solution (hω₀ : p.ω₀ ≠ 0) {Ω : ℝ} (hΩ : Ω ≠ 0)
-    {Dδ G : ℂ} {δ' δ'' : ℝ → ℝ} (hδ' : ∀ t, HasDerivAt (sinusoid Dδ Ω) (δ' t) t)
+    {Dδ G : ℂ} {δ' δ'' : ℝ → ℝ} (hδ' : ∀ t, HasDerivAt (pos Ω Dδ) (δ' t) t)
     (hδ'' : ∀ t, HasDerivAt δ' (δ'' t) t)
     (heq : ∀ t, 2 * p.H / p.ω₀ * δ'' t + p.KD / p.ω₀ * δ' t =
-      sinusoid G Ω t - p.Pe (sinusoid Dδ Ω t) (δ' t / p.ω₀)) :
-    (∀ t, δ' t / p.ω₀ = sinusoid (p.freqPhasor Ω Dδ) Ω t) ∧
-    (∀ t, p.Pe (sinusoid Dδ Ω t) (δ' t / p.ω₀) = sinusoid (p.powerPhasor Ω Dδ) Ω t) ∧
+      pos Ω G t - p.Pe (pos Ω Dδ t) (δ' t / p.ω₀)) :
+    (∀ t, δ' t / p.ω₀ = pos Ω (p.freqPhasor Ω Dδ) t) ∧
+    (∀ t, p.Pe (pos Ω Dδ t) (δ' t / p.ω₀) = pos Ω (p.powerPhasor Ω Dδ) t) ∧
     G = p.mechPhasor Ω Dδ := by
-  have h1 : ∀ t, δ' t = p.ω₀ * sinusoid (p.freqPhasor Ω Dδ) Ω t := fun t =>
+  have h1 : ∀ t, δ' t = p.ω₀ * pos Ω (p.freqPhasor Ω Dδ) t := fun t =>
     (hδ' t).unique (p.sinusoid_solves hω₀ Ω Dδ t).1
-  have hδ'fun : δ' = fun s => p.ω₀ * sinusoid (p.freqPhasor Ω Dδ) Ω s := funext h1
-  have h2 : ∀ t, δ'' t = sinusoid (-((Ω : ℂ) ^ 2) * Dδ) Ω t := fun t => by
+  have hδ'fun : δ' = fun s => p.ω₀ * pos Ω (p.freqPhasor Ω Dδ) s := funext h1
+  have h2 : ∀ t, δ'' t = pos Ω (-((Ω : ℂ) ^ 2) * Dδ) t := fun t => by
     have := hδ'' t
     rw [hδ'fun] at this
     exact this.unique (p.sinusoid_solves hω₀ Ω Dδ t).2.1
-  have hω : ∀ t, δ' t / p.ω₀ = sinusoid (p.freqPhasor Ω Dδ) Ω t := fun t => by
+  have hω : ∀ t, δ' t / p.ω₀ = pos Ω (p.freqPhasor Ω Dδ) t := fun t => by
     rw [h1, mul_div_cancel_left₀ _ hω₀]
   refine ⟨hω, fun t => by rw [hω]; exact (p.sinusoid_solves hω₀ Ω Dδ t).2.2.1, ?_⟩
-  apply phasor_unique hΩ
+  apply eq_of_pos_eq hΩ
   intro t
   have hs := (p.sinusoid_solves hω₀ Ω Dδ t).2.2.2
   have he := heq t
@@ -352,14 +316,14 @@ damping vanishes, `K_d + K_D = 0`, and `Ω` is the undamped natural frequency, `
 zero damping ratio, `ξ = 0`, and frequency `Ω² = ω₀ K_s / (2H)`. -/
 @[tmio M, powerlib_domain] theorem natural_dampingRatio {p : Params} (hp : p.Pos) {Ω : ℝ}
     (hΩ : Ω ≠ 0) {Dδ : ℂ} (hD : Dδ ≠ 0) {δ' δ'' : ℝ → ℝ}
-    (hδ' : ∀ t, HasDerivAt (sinusoid Dδ Ω) (δ' t) t) (hδ'' : ∀ t, HasDerivAt δ' (δ'' t) t)
+    (hδ' : ∀ t, HasDerivAt (pos Ω Dδ) (δ' t) t) (hδ'' : ∀ t, HasDerivAt δ' (δ'' t) t)
     (heq : ∀ t, 2 * p.H / p.ω₀ * δ'' t + p.KD / p.ω₀ * δ' t =
-      0 - p.Pe (sinusoid Dδ Ω t) (δ' t / p.ω₀)) :
+      0 - p.Pe (pos Ω Dδ t) (δ' t / p.ω₀)) :
     p.dampingRatio = 0 ∧ Ω ^ 2 = p.ω₀ * p.Ks / (2 * p.H) := by
   have hω₀ := hp.ω₀.ne'
   have heq' : ∀ t, 2 * p.H / p.ω₀ * δ'' t + p.KD / p.ω₀ * δ' t =
-      sinusoid 0 Ω t - p.Pe (sinusoid Dδ Ω t) (δ' t / p.ω₀) := by
-    intro t; rw [heq t]; simp [sinusoid]
+      pos Ω 0 t - p.Pe (pos Ω Dδ t) (δ' t / p.ω₀) := by
+    intro t; rw [heq t]; simp [pos]
   have hF := (p.phasors_of_solution hω₀ hΩ hδ' hδ'' heq').2.2
   obtain ⟨h1, h2⟩ := (p.mechPhasor_eq_zero_iff hω₀ hΩ hD).mp hF.symm
   refine ⟨by rw [dampingRatio_eq hp, h1, zero_div], ?_⟩
@@ -723,9 +687,9 @@ the lag angle exceeds the threshold `φ₀`. -/
 `Ω > 0`) has the power phasor lagging the frequency phasor by exactly `π/2`. -/
 @[tmio M, powerlib_domain] theorem natural_lagAngle (hp : p.Pos) (hKD : p.KD = 0) {Ω : ℝ}
     (hΩ : 0 < Ω) {Dδ : ℂ} (hD : Dδ ≠ 0) {δ' δ'' : ℝ → ℝ}
-    (hδ' : ∀ t, HasDerivAt (sinusoid Dδ Ω) (δ' t) t) (hδ'' : ∀ t, HasDerivAt δ' (δ'' t) t)
+    (hδ' : ∀ t, HasDerivAt (pos Ω Dδ) (δ' t) t) (hδ'' : ∀ t, HasDerivAt δ' (δ'' t) t)
     (heq : ∀ t, 2 * p.H / p.ω₀ * δ'' t + p.KD / p.ω₀ * δ' t =
-      0 - p.Pe (sinusoid Dδ Ω t) (δ' t / p.ω₀)) :
+      0 - p.Pe (pos Ω Dδ t) (δ' t / p.ω₀)) :
     lagAngle (p.freqPhasor Ω Dδ) (p.powerPhasor Ω Dδ) = Real.pi / 2 :=
   (dampingRatio_eq_zero_iff_lagAngle hp hKD hΩ hD).mp
     (natural_dampingRatio hp hΩ.ne' hD hδ' hδ'' heq).1

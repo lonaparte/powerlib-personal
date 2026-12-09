@@ -65,7 +65,8 @@ Results.
   `continuous_Fz`, `continuous_Fzc`, `continuous_Gzc`, `continuous_fullN`, `exists_bound_Fzc`,
   `exists_bound_psi`, `bound_Gzc`, `Gzc_zero`; `transition_fullN`, by `Periodic.transition_frame`).
 * Average: the critical block of `(1/T)∫₀ᵀ F_z` is the slow-flow matrix
-  `M_slow(s − a, d − b, g/2)` (`blk11`, `Fz_toBlocks₁₁`, `average_toBlocks₁₁`, `norm_average_le`).
+  `M_slow(s − a, d − b, g/2)` (`blk11`, `Fz_toBlocks₁₁`, `average_toBlocks₁₁`, `norm_average_le`;
+  `blk12`, `blk21`: the off-diagonal blocks as continuous linear maps).
 * `monodromy_blocks_of_frame` — for any continuous bounded standard form `ε(F + εG_ε)` whose frame
   maps the monodromy to `diag(−I, E)` times its own, the monodromy is `[[P, Q], [R, S]]` with
   `P = −(I + εT F̄₁₁) + O(ε²)`, `Q, R = O(ε)`, `S = E + O(ε)` (`Averaging.monodromy_expansion_pert`,
@@ -1263,6 +1264,20 @@ standard form (`Periodic.transition_frame`). -/
 def blk11 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ →L[ℝ] Matrix (Fin 2) (Fin 2) ℝ :=
   LinearMap.toContinuousLinearMap
     { toFun := fun M => M.toBlocks₁₁
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+
+/-- The `(1,2)` block as a continuous linear map. -/
+def blk12 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ →L[ℝ] Matrix (Fin 2) Y ℝ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun M => M.toBlocks₁₂
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+
+/-- The `(2,1)` block as a continuous linear map. -/
+def blk21 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ →L[ℝ] Matrix Y (Fin 2) ℝ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun M => M.toBlocks₂₁
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
 

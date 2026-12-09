@@ -80,8 +80,8 @@ Results.
   `isBigO_norm_sq_nfRadial`.
 * Verdicts (through `Map.localAsymptoticStable_of_lyapunov_pow`): `neimarkSacker_of_normalForm`,
   **`neimarkSacker_higher`**, **`neimarkSacker_second`**.
-* Examples: `twistCoeff`, `twistExample`, **`ns_second_coeff_correction`**; `flatNS`,
-  `flatNS_jet` (with `Map.expNegInvGlue_le_pow`), `radialCoeff_rotation`, `norm_flatNS`,
+* Examples: `twistCoeff`, **`ns_second_coeff_correction`** (on `Map.nsZeroExample μ (−1/4)`);
+  `flatNS`, `flatNS_jet` (with `Map.expNegInvGlue_le_pow`), `radialCoeff_rotation`, `norm_flatNS`,
   **`flat_ns_undecided`** (with the flat laws `Map.localAsymptoticStable_of_norm_eq_flat`,
   `Map.unstable_of_norm_eq_flat`).
 
@@ -1166,25 +1166,21 @@ def twistCoeff (μ : ℂ) : ℕ → ℂ
   | 2 => -μ / 4
   | _ => 0
 
-/-- The planar map `z ↦ μ z (1 + i |z|² − |z|⁴/4)`, already in normal form with `c₁ = i μ`,
-`c₂ = −μ/4`. -/
-def twistExample (μ : ℂ) (x : ℝ²) : ℝ² :=
-  Map.ofCplx (μ * Map.cplx x * (1 + Complex.I * ((‖x‖ ^ 2 : ℝ) : ℂ) - ((‖x‖ ^ 4 / 4 : ℝ) : ℂ)))
-
 /-- **The correction: `Re(μ̄ c₂) < 0` with `Re(μ̄ c₁) = 0` does not give stability.** The map
 `z ↦ μ z (1 + i|z|² − |z|⁴/4)` (`|μ| = 1`) is its own normal form
 (`cplx (F x) = G(cplx x)`, `G = nfPoly a 2`, `a = (μ, i μ, −μ/4)`), has `Re(μ̄ c₁) = 0` and
 `Re(μ̄ c₂) = −1/4 < 0`, and is unstable: `ρ₂ = |c₁|² + 2 Re(μ̄ c₂) = 1/2 > 0`
 (`|F(z)|² = |z|² (1 + |z|⁴/2 + |z|⁸/16)`). -/
 @[tmio T, powerlib_foundation] theorem ns_second_coeff_correction {μ : ℂ} (hμ : ‖μ‖ = 1) :
-    (∀ x : ℝ², Map.cplx (twistExample μ x) = ev (nfPoly (twistCoeff μ) 2) (Map.cplx x)) ∧
+    (∀ x : ℝ², Map.cplx (Map.nsZeroExample μ (-1 / 4) x) =
+      ev (nfPoly (twistCoeff μ) 2) (Map.cplx x)) ∧
     (conj μ * twistCoeff μ 1).re = 0 ∧ (conj μ * twistCoeff μ 2).re = -1 / 4 ∧
     radialCoeff (twistCoeff μ) 2 2 = 1 / 2 ∧
-    Map.Unstable (twistExample μ) 0 := by
+    Map.Unstable (Map.nsZeroExample μ (-1 / 4)) 0 := by
   have hμc : conj μ * μ = 1 := by
     rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
   refine ⟨fun x => ?_, ?_, ?_, ?_, ?_⟩
-  · rw [twistExample, Map.cplx_ofCplx, ev_nfPoly, nfRadial, Map.norm_cplx]
+  · rw [Map.nsZeroExample, Map.cplx_ofCplx, ev_nfPoly, nfRadial, Map.norm_cplx]
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, twistCoeff]
     push_cast
     ring
@@ -1199,15 +1195,15 @@ def twistExample (μ : ℂ) (x : ℝ²) : ℝ² :=
   · refine Map.unstable_of_norm_add_pow_le (by norm_num : 0 < 2) (r := 1) (c := 1 / 8) (m := 5)
       one_pos (by norm_num) fun y hy => ?_
     rw [sub_zero] at hy ⊢
-    rw [sub_zero, twistExample, Map.norm_ofCplx, norm_mul, norm_mul, hμ, one_mul, Map.norm_cplx]
+    rw [sub_zero, Map.nsZeroExample, Map.norm_ofCplx, norm_mul, norm_mul, hμ, one_mul,
+      Map.norm_cplx]
     set t := ‖y‖ with ht
     have ht0 : 0 ≤ t := norm_nonneg y
-    set w : ℂ := 1 + Complex.I * ((t ^ 2 : ℝ) : ℂ) - ((t ^ 4 / 4 : ℝ) : ℂ) with hw
+    set w : ℂ := 1 + Complex.I * ((t ^ 2 : ℝ) : ℂ) + ((-1 / 4 : ℝ) : ℂ) * ((t ^ 4 : ℝ) : ℂ) with hw
     have hw2 : ‖w‖ ^ 2 = (1 - t ^ 4 / 4) ^ 2 + (t ^ 2) ^ 2 := by
       rw [Complex.sq_norm, Complex.normSq_apply]
-      simp only [hw, Complex.sub_re, Complex.add_re, Complex.one_re, Complex.mul_re,
-        Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, Complex.sub_im,
-        Complex.add_im, Complex.one_im, Complex.mul_im]
+      simp only [hw, Complex.add_re, Complex.one_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+        Complex.ofReal_re, Complex.ofReal_im, Complex.add_im, Complex.one_im, Complex.mul_im]
       ring
     have hle : (1 + (t ^ 2) ^ 2 / 8) ^ 2 ≤ ‖w‖ ^ 2 := by
       rw [hw2]; nlinarith [sq_nonneg t, sq_nonneg (t ^ 2), pow_nonneg ht0 4, pow_nonneg ht0 8]

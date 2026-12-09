@@ -2,6 +2,7 @@ import dependencies.Mathlib
 import theorem.Attributes
 import theorem.Stochastic.OUMoments
 import theorem.Stochastic.RandomPhase
+import theorem.Dynamics.LagFilter
 import Mathlib.Probability.BrownianMotion.Basic
 import Mathlib.Analysis.Fourier.Convolution
 
@@ -60,20 +61,24 @@ Results.
   `S_Q(ω) = λ² F(σ₁²/λ², α, ω) + σ₁²/(4λ²) F(σ₁²/λ² + 4λ², α, ω)` for `λ ≠ 0`, `σ₁ ≠ 0`.
 * `lagKernel`, `integrable_lagKernel`, `transfer_lagKernel`, `normSq_lagTransfer`,
   `spectralDensity_ouAutocov_eq_gain` — impulse response `β e^{−βt} 1_{t>0}` of
-  `ẋ = −β(x − Q)`, transfer `β/(β + iω)`, `|β/(β + iω)|² = β²/(β² + ω²)`, and the OU density
+  `ẋ = −β(x − Q)`, transfer `β/(β + iω)` (`Dynamics.lagTransfer β (iω)`),
+  `|β/(β + iω)|² = β²/(β² + ω²)`, and the OU density
   `σ₂²/(β² + ω²) = |σ₂/(β + iω)|²` (white noise through the lag).
 * `filteredCov`, `integrable_filteredCov`, `spectralDensity_filteredCov` — filtering law: for
   integrable `h`, `R`, `R_x(τ) = ∫∫ h(u) h(s) R(τ − s + u) ds du` has spectral density
   `|ĥ(ω)|² S_R(ω)` (Mathlib's convolution theorem `Real.fourier_mul_convolution_eq`).
-* `spectralDensity_lagOutput`, `spectralDensity_lagOutput_Q` — **(3-37)**:
-  `S_x(ω) = β²/(β² + ω²) S_Q(ω) + σ₂²/(β² + ω²)`, and with (3-38) inserted `S_x = psdX β σ₂ S_Q`.
+* `spectralDensity_lagOutput` — **(3-37)**: `S_x(ω) = β²/(β² + ω²) S_Q(ω) + σ₂²/(β² + ω²)`.
+* `Params` (the five parameters `(β, λ, α, σ₁, σ₂)` of Table 3-1), `outputCov` (the output
+  covariance `h_β ⋆ R_Q ⋆ h_β + ouAutocov β σ₂`), `modelPSD` (`psdX β σ₂ (psdQ λ α σ₁ ω) ω`),
+  `spectralDensity_outputCov` ((3-37) with (3-38) inserted: `S[outputCov p] = modelPSD p`),
+  `modelPSD_forced` (`σ₁ = 0`: `modelPSD p ω = σ₂²/(β² + ω²)`).
 * Classifier (3-40): `psdX`, `vps`; `psdX_zero`, `vps_eq` (the two forms of (3-40)),
   `psdQ_nonneg`, `vps_nonneg`, `vps_le_one` (`V ∈ [0, 1]`); `psdQ_forced`, `vps_forced`
   (`σ₁ = 0`, `σ₂ ≠ 0`: `V = 1` for every `λ`, `α`); `psdX_zero_forced` (`S_x(0) = σ₂²/β²` in the
   forced regime); `psdQ_zero_pos`, `vps_limitCycle` (`σ₂ = 0`: `V = 0`, with `S_Q(0) > 0` so it
   is not a `0/0` artefact); `vps_tendsto_zero` (`β → ∞`: `V → 0`); `tendsto_psdQ_zero`
   (`σ₁ → 0` with `α ≠ 0`: `S_Q(0) → 0`); `half_lt_vps_iff` (`V > 1/2` iff `S_Q(0) < σ₂²/β²`).
-* Decision rule: `Mechanism`, `classify` ("forced iff `V > 1/2`"), `Params`, `Params.vps`,
+* Decision rule: `Mechanism`, `classify` ("forced iff `V > 1/2`"), `Params.vps`,
   `select`, `diagnose`; `classify_forced`, `classify_limitCycle`, `diagnose_forced`,
   `diagnose_limitCycle` — the rule is correct on both exact parameter regimes of Table 3-1.
 
@@ -463,8 +468,8 @@ def lagKernel (β : ℝ) : ℝ → ℝ := (Ioi 0).indicator fun t => β * Real.e
 
 /-- **Transfer function of the lag.** `ĥ(ω) = ∫ h(t) e^{−iωt} dt = β/(β + iω)` for `β > 0`. -/
 @[tmio T, powerlib_foundation] theorem transfer_lagKernel {β : ℝ} (hβ : 0 < β) (ω : ℝ) :
-    spectralDensity (lagKernel β) ω = (β : ℂ) / (β + ω * Complex.I) := by
-  unfold spectralDensity lagKernel
+    spectralDensity (lagKernel β) ω = Dynamics.lagTransfer β (ω * Complex.I) := by
+  unfold spectralDensity lagKernel Dynamics.lagTransfer
   have e : ∀ t : ℝ, (((Ioi 0).indicator (fun t => β * Real.exp (-β * t)) t : ℝ) : ℂ) *
       Complex.exp (-(ω * t) * Complex.I) =
       (Ioi 0).indicator
@@ -488,9 +493,9 @@ def lagKernel (β : ℝ) : ℝ → ℝ := (Ioi 0).indicator fun t => β * Real.e
 
 /-- `|β/(β + iω)|² = β²/(β² + ω²)`. -/
 @[tmio T, powerlib_foundation] theorem normSq_lagTransfer (β ω : ℝ) :
-    ‖(β : ℂ) / (β + ω * Complex.I)‖ ^ 2 = β ^ 2 / (β ^ 2 + ω ^ 2) := by
-  rw [norm_div, div_pow, Complex.sq_norm, Complex.sq_norm, Complex.normSq_add_mul_I,
-    Complex.normSq_ofReal]
+    ‖Dynamics.lagTransfer β (ω * Complex.I)‖ ^ 2 = β ^ 2 / (β ^ 2 + ω ^ 2) := by
+  rw [Dynamics.lagTransfer, norm_div, div_pow, Complex.sq_norm, Complex.sq_norm,
+    Complex.normSq_add_mul_I, Complex.normSq_ofReal]
   ring
 
 /-- The OU spectral density is the white-noise intensity times the squared gain of the lag
@@ -586,13 +591,31 @@ def psdX (β σ₂ SQ ω : ℝ) : ℝ := β ^ 2 / (β ^ 2 + ω ^ 2) * SQ + σ₂
 /-- (3-40): `V_PS = (σ₂²/β²) / S_x(0)`, `S_x(0) = psdX β σ₂ S_Q(0) 0`. -/
 def vps (β σ₂ SQ0 : ℝ) : ℝ := (σ₂ ^ 2 / β ^ 2) / psdX β σ₂ SQ0 0
 
-/-- The spectral density of the model output: (3-37) applied to (3-38). -/
-@[tmio T, powerlib_foundation] theorem spectralDensity_lagOutput_Q {β l σ₁ : ℝ} (hβ : 0 < β)
-    (hl : l ≠ 0) (hσ : σ₁ ≠ 0) (α σ₂ ω : ℝ) :
-    spectralDensity (fun τ => filteredCov (lagKernel β) (qAutocov l α σ₁) τ +
-      OU.ouAutocov β σ₂ τ) ω = (psdX β σ₂ (psdQ l α σ₁ ω) ω : ℂ) := by
-  rw [spectralDensity_lagOutput hβ (integrable_qAutocov hl hσ α), spectralDensity_qAutocov hl hσ,
-    psdX]
+/-- The five parameters `(β, λ, α, σ₁, σ₂)` of Table 3-1. -/
+structure Params where
+  β : ℝ
+  l : ℝ
+  α : ℝ
+  σ₁ : ℝ
+  σ₂ : ℝ
+
+/-- The output covariance of a parameter set: the lag `ẋ = −β(x − Q) + σ₂ξ` applied to the
+input `Q` of (3-36), `R_x(τ) = (h_β ⋆ R_Q ⋆ h_β)(τ) + ouAutocov β σ₂ τ`. -/
+def outputCov (p : Params) (τ : ℝ) : ℝ :=
+  filteredCov (lagKernel p.β) (qAutocov p.l p.α p.σ₁) τ + OU.ouAutocov p.β p.σ₂ τ
+
+/-- The model spectral density of a parameter set `(β, λ, α, σ₁, σ₂)`:
+`S_x(ω) = psdX β σ₂ (psdQ λ α σ₁ ω) ω` ((3-37) with (3-38) inserted). -/
+def modelPSD (p : Params) (ω : ℝ) : ℝ := psdX p.β p.σ₂ (psdQ p.l p.α p.σ₁ ω) ω
+
+/-- **The spectral density of the model output**: (3-37) applied to (3-38), for `β > 0`,
+`λ ≠ 0`, `σ₁ ≠ 0`: `S[outputCov p] = modelPSD p`. -/
+@[tmio T, powerlib_foundation] theorem spectralDensity_outputCov {p : Params} (hβ : 0 < p.β)
+    (hl : p.l ≠ 0) (hσ : p.σ₁ ≠ 0) (ω : ℝ) :
+    spectralDensity (outputCov p) ω = (modelPSD p ω : ℂ) := by
+  rw [show outputCov p = fun τ => filteredCov (lagKernel p.β) (qAutocov p.l p.α p.σ₁) τ +
+    OU.ouAutocov p.β p.σ₂ τ from rfl, spectralDensity_lagOutput hβ (integrable_qAutocov hl hσ _),
+    spectralDensity_qAutocov hl hσ, modelPSD, psdX]
   push_cast; ring
 
 /-- `S_x(0) = S_Q(0) + σ₂²/β²` (the denominator of the second form of (3-40)). -/
@@ -634,6 +657,11 @@ enters only through `λ`). -/
     vps β σ₂ (psdQ l α 0 0) = 1 := by
   rw [vps_eq hβ, psdQ_forced, zero_add]
   exact div_self (by positivity)
+
+/-- Forced class (`σ₁ = 0`): `S_x(ω) = σ₂²/(β² + ω²)`. -/
+@[tmio T, powerlib_foundation] theorem modelPSD_forced {p : Params} (h : p.σ₁ = 0) (ω : ℝ) :
+    modelPSD p ω = p.σ₂ ^ 2 / (p.β ^ 2 + ω ^ 2) := by
+  simp [modelPSD, psdX, h, psdQ_forced]
 
 /-- **DC constraint of (3-42).** In the forced regime (`σ₁ = 0`) the model's zero-frequency
 density is `S_x(0) = σ₂²/β²`; matching it to the estimated `PSD[x](0)` constrains `σ₂²/β²` (the
@@ -710,14 +738,6 @@ inductive Mechanism
 
 /-- The report's rule: forced oscillation iff `V_PS > 1/2`. -/
 def classify (V : ℝ) : Mechanism := if 1 / 2 < V then .forced else .limitCycle
-
-/-- The five parameters `(β, λ, α, σ₁, σ₂)` of Table 3-1. -/
-structure Params where
-  β : ℝ
-  l : ℝ
-  α : ℝ
-  σ₁ : ℝ
-  σ₂ : ℝ
 
 /-- `V_PS` of a parameter set. -/
 def Params.vps (p : Params) : ℝ := Periodogram.vps p.β p.σ₂ (psdQ p.l p.α p.σ₁ 0)

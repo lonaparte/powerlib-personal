@@ -81,7 +81,8 @@ Results.
   `asymptoticPhase_boundaryRate_explicit` — the explicit constants from `x_*(0)`.
 * `exists_lipschitzWith_fderiv_localField`, `uniform_of_localField`, `decay_localField` — the
   localization.
-* `andronov_witt_rate_local` — every rate below `−log ρ/T`, `f` of class `C¹`.
+* `andronov_witt_rate_local` — every rate below `−log ρ/T`, `f` of class `C¹`;
+  `andronov_witt_local` — the Andronov–Witt theorem at some rate, `f` of class `C¹`.
 * `asymptoticPhase_boundaryRate_local`, `norm_sectionMatrix_pow_le_of_decay_local`,
   `norm_pow_le_iff_multipliers`, **the theorem** `andronov_witt_boundaryRate_local` — the
   boundary rate for `f` of class `C²`.
@@ -542,40 +543,6 @@ bump, so its derivative is of class `C¹` with compact support, hence globally L
   have hcs : HasCompactSupport (fderiv ℝ fl) := (hcs0.fderiv ℝ).mono' hsupp
   exact hd1.lipschitzWith_of_hasCompactSupport hcs (by norm_num)
 
-/-- The localized field of a periodic orbit: a radius `R` beyond the tube of radius `1` about the
-orbit, where `f̃ = f`; `f̃` is globally Lipschitz, has `x_*` as a solution and the same
-variational matrix along it. -/
-@[tmio T, powerlib_foundation] private theorem orbit_localField (hf : ContDiff ℝ 1 f)
-    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
-    (hper : Periodic xs T) :
-    ∃ R : ℝ, ∃ K' : NNReal, LipschitzWith K' (LocalField.localField (fun _ => f) R 0) ∧
-      (∀ (y : Fin n → ℝ) σ, ‖y - xs σ‖ ≤ 1 → ‖y‖ ≤ R) ∧
-      (∀ y : Fin n → ℝ, ‖y‖ ≤ R → LocalField.localField (fun _ => f) R 0 y = f y) ∧
-      (∀ t, HasDerivAt xs (LocalField.localField (fun _ => f) R 0 (xs t)) t) ∧
-      variationalMatrix (LocalField.localField (fun _ => f) R 0) xs = variationalMatrix f xs := by
-  have hxc : Continuous xs := continuous_iff_continuousAt.2 fun t => (hxs t).continuousAt
-  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.1
-    (hper.compact_of_continuous hT.ne' hxc).isBounded
-  set R := B + 2 with hR
-  have hGd : ∀ (t : ℝ) x, DifferentiableAt ℝ ((fun _ : ℝ => f) t) x :=
-    fun _ x => (hf.differentiable one_ne_zero) x
-  have hD : Continuous fun q : ℝ × (Fin n → ℝ) => fderiv ℝ ((fun _ : ℝ => f) q.1) q.2 :=
-    (hf.continuous_fderiv one_ne_zero).comp continuous_snd
-  obtain ⟨K', hK'⟩ := LocalField.exists_lipschitzWith_localField hGd hD hT
-    (G := fun _ => f) (fun _ => rfl) R
-  have hxsR : ∀ t, ‖xs t‖ < R := fun t => by
-    have := hB (xs t) (mem_range_self t); rw [hR]; linarith
-  refine ⟨R, K', hK' 0, fun y σ hy => ?_, fun y hy => LocalField.localField_eq hy, fun t => ?_,
-    ?_⟩
-  · have := hB (xs σ) (mem_range_self σ)
-    calc ‖y‖ = ‖xs σ + (y - xs σ)‖ := by rw [add_sub_cancel]
-      _ ≤ ‖xs σ‖ + ‖y - xs σ‖ := norm_add_le _ _
-      _ ≤ R := by rw [hR]; linarith
-  · rw [LocalField.localField_eq (hxsR t).le]; exact hxs t
-  · funext t
-    simp only [variationalMatrix]
-    rw [LocalField.fderiv_localField_eq (G := fun _ => f) (hxsR t)]
-
 /-- **Localization of a uniform asymptotic phase.** Let `f` be of class `C¹` (no global
 Lipschitz bound) and `f̃` a globally Lipschitz field equal to `f` on the ball `‖y‖ ≤ R`, which
 contains every point within distance `1` of the orbit `x_*(ℝ)`. If the solutions of `f̃` have the
@@ -724,7 +691,7 @@ distance. -/
       IsIntegralCurveOn x (fun _ => f) (Ici 0) → Metric.infDist (x 0) (range xs) < δ →
       ∀ t, 0 ≤ t → Metric.infDist (x t) (range xs) ≤
         C * Real.exp (-(lam * t)) * Metric.infDist (x 0) (range xs) := by
-  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := orbit_localField hf hxs hT hper
+  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := AndronovWitt.orbit_localField hf hxs hT hper
   set fl := LocalField.localField (fun _ => f) R 0 with hfl
   have hfl1 : ContDiff ℝ 1 fl := LocalField.contDiff_localField (G := fun _ => f) hf
   have hfp : fl (xs 0) = f (xs 0) := hflf _ (hR1 _ 0 (by simp))
@@ -736,6 +703,54 @@ distance. -/
   obtain ⟨hex, hun⟩ := uniform_of_localField hf hflK hR1 hflf hlam.le
     (AndronovWittRate.asymptoticPhase_rate hfl1 hflK hxsl hT hper hnel hlam hρ)
   exact ⟨hex, hun, infDist_of_uniform hun⟩
+
+/-- **The Andronov–Witt theorem for a `C¹` field without a global Lipschitz bound.** If the
+trivial multiplier `1` of a nonconstant `T`-periodic orbit of `ẋ = f(x)` (`f` of class `C¹`) is
+simple and every other multiplier lies strictly inside the unit circle, there are `δ > 0`,
+`C ≥ 0`, `λ > 0` such that every point within `δ` of the orbit starts a solution on `[0, ∞)`,
+every solution starting within `δ` of `x_*(σ)` has an asymptotic phase `θ`,
+`|θ| ≤ C ‖x(0) − x_*(σ)‖`, with `‖x(t) − x_*(t + σ + θ)‖ ≤ C e^{−λt} ‖x(0) − x_*(σ)‖`, and every
+solution starting within `δ` of the orbit satisfies
+`dist(x(t), x_*(ℝ)) ≤ C e^{−λt} dist(x(0), x_*(ℝ))`. `andronov_witt_rate_local` at a rate `λ`
+below the nontrivial multipliers (`AndronovWittRate.exists_rate_of_multipliers`). -/
+@[tmio T, powerlib_foundation] theorem andronov_witt_local (hf : ContDiff ℝ 1 f)
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    (hper : Periodic xs T) (hne : f (xs 0) ≠ 0)
+    (h1 : (monodromy (variationalMatrix f xs) T 0).charpoly.rootMultiplicity 1 = 1)
+    (hμ : ∀ μ ∈ spectrum ℂ ((monodromy (variationalMatrix f xs) T 0).map (algebraMap ℝ ℂ)),
+      μ ≠ 1 → ‖μ‖ < 1) :
+    ∃ δ C lam : ℝ, 0 < δ ∧ 0 ≤ C ∧ 0 < lam ∧
+      (∀ ξ : Fin n → ℝ, Metric.infDist ξ (range xs) < δ →
+        ∃ x : ℝ → Fin n → ℝ, x 0 = ξ ∧ IsIntegralCurveOn x (fun _ => f) (Ici 0)) ∧
+      (∀ (σ : ℝ) (x : ℝ → Fin n → ℝ), IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+        ‖x 0 - xs σ‖ < δ → ∃ θ : ℝ, |θ| ≤ C * ‖x 0 - xs σ‖ ∧
+          ∀ t, 0 ≤ t → ‖x t - xs (t + σ + θ)‖ ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs σ‖) ∧
+      ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+        Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t → Metric.infDist (x t) (range xs) ≤
+          C * Real.exp (-(lam * t)) * Metric.infDist (x 0) (range xs) := by
+  obtain ⟨lam, hlam, hμ'⟩ := AndronovWittRate.exists_rate_of_multipliers hT hμ
+  obtain ⟨⟨δ₁, hδ₁, hex⟩, ⟨δ₂, C₂, L₂, hδ₂, hC₂, hL₂, hph⟩, δ₃, C₃, hδ₃, hC₃, hd⟩ :=
+    andronov_witt_rate_local hf hxs hT hper hne hlam h1 hμ'
+  set δ := min δ₁ (min δ₂ δ₃) with hδ
+  set C := max (max C₂ L₂) C₃ with hC
+  have hδ1 : δ ≤ δ₁ := min_le_left _ _
+  have hδ2 : δ ≤ δ₂ := (min_le_right _ _).trans (min_le_left _ _)
+  have hδ3 : δ ≤ δ₃ := (min_le_right _ _).trans (min_le_right _ _)
+  refine ⟨δ, C, lam, lt_min hδ₁ (lt_min hδ₂ hδ₃), le_max_of_le_right hC₃, hlam,
+    fun ξ hξ => hex ξ (hξ.trans_le hδ1), fun σ x hx hx0 => ?_, fun x hx hx0 t ht => ?_⟩
+  · obtain ⟨Θ, hΘ0, hΘL, hΘ⟩ := hph σ
+    have hx0' := hx0.trans_le hδ2
+    refine ⟨Θ (x 0), ?_, fun t ht => (hΘ x hx hx0' t ht).trans ?_⟩
+    · have h := hΘL (x 0) (xs σ) hx0' (by simpa using hδ₂)
+      rw [hΘ0, sub_zero] at h
+      exact h.trans (mul_le_mul_of_nonneg_right
+        ((le_max_right _ _).trans (le_max_left _ _)) (norm_nonneg _))
+    · gcongr
+      exact (le_max_left _ _).trans (le_max_left _ _)
+  · refine (hd x hx (hx0.trans_le hδ3) t ht).trans ?_
+    gcongr
+    · exact Metric.infDist_nonneg
+    · exact le_max_right _ _
 
 /-! ## The boundary rate without a global Lipschitz bound -/
 
@@ -760,7 +775,7 @@ uniform from every point `x_*(σ)`, and the orbit attracts at the rate `λ` in o
       ∀ t, 0 ≤ t → Metric.infDist (x t) (range xs) ≤
         C * Real.exp (-(lam * t)) * Metric.infDist (x 0) (range xs) := by
   have hf1 : ContDiff ℝ 1 f := hf.of_le (by norm_num)
-  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := orbit_localField hf1 hxs hT hper
+  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := AndronovWitt.orbit_localField hf1 hxs hT hper
   set fl := LocalField.localField (fun _ => f) R 0 with hfl
   have hfl2 : ContDiff ℝ 2 fl := LocalField.contDiff_localField (G := fun _ => f) hf
   obtain ⟨L₂', hL₂'⟩ := exists_lipschitzWith_fderiv_localField hf R
@@ -791,7 +806,7 @@ and all `k`. -/
     ∃ M₀ : ℝ, ∀ k : ℕ,
       ‖(sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0))) ^ k‖ ≤
         M₀ * Real.exp (-(lam * T)) ^ k := by
-  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := orbit_localField hf hxs hT hper
+  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := AndronovWitt.orbit_localField hf hxs hT hper
   set fl := LocalField.localField (fun _ => f) R 0 with hfl
   have hfl1 : ContDiff ℝ 1 fl := LocalField.contDiff_localField (G := fun _ => f) hf
   have hfp : fl (xs 0) = f (xs 0) := hflf _ (hR1 _ 0 (by simp))
@@ -823,7 +838,7 @@ from `AndronovWittBoundaryRate.boundaryRate_iff` and
               0 →
             ((monodromy (variationalMatrix f xs) T 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
   have hf1 : ContDiff ℝ 1 f := hf.of_le (by norm_num)
-  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := orbit_localField hf1 hxs hT hper
+  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := AndronovWitt.orbit_localField hf1 hxs hT hper
   set fl := LocalField.localField (fun _ => f) R 0 with hfl
   have hfl2 : ContDiff ℝ 2 fl := LocalField.contDiff_localField (G := fun _ => f) hf
   have hfld : Differentiable ℝ fl := hfl2.differentiable (by norm_num)

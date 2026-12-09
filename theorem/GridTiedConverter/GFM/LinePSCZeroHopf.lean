@@ -213,7 +213,7 @@ unstable: at its zero–Hopf point the coefficients satisfy `a(a − c) > 0`
     rw [m.charpoly_fold hL hZ hK, h2, ← hω2, mul_one]
     simp
   refine Dynamics.CenterManifold.unstable_of_zeroHopf_of_charpoly hF hF0
-    (m.isNullPair_fold hp hK hD) (Dynamics.CenterManifold.IsCriticalPair.isCritical hcp rfl) hchar
+    (m.isNullPair_fold hp hK hD) hcp.toIsCritical hchar
     (fun s hs => ?_)
     (m.zeroHopfDecided_zeroHopf hp hK h2 hω hω2 _)
   simp at hs

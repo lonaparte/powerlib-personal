@@ -58,8 +58,10 @@ Results.
   (`P² ≤ bridgeLimit₁`), `isGreatest_power_bridge₁` (the largest power is `√bridgeLimit₁`),
   `bridgeLimit₁_of_slack` (for `L₁ ≠ 0`, if `M²Ψ₁² + L₁²Ψ₂² ≤ D²(ρ₁/|ωM|)²`, then
   `bridgeLimit₁ = (ωMΨ₁Ψ₂/D)²`).
-* Both flux limits and the secondary bridge: `bridgeLimit₂` (definition),
-  `power_sq_le_bridgeLimit₂`, `isGreatest_power_bridge₂`, `bridgeLimit₂_of_slack` (for
+* Both flux limits and the secondary bridge: `bridgeLimit₂` (definition), `bridgeLimit₂_eq_swap`
+  (`bridgeLimit₂` is `bridgeLimit₁` of the exchanged windings `Passive.Coupled.swap` with the flux
+  bounds exchanged), `power_sq_le_bridgeLimit₂`, `isGreatest_power_bridge₂` (the primary-bridge
+  laws at the mirror operating point `Gyrator.driven_mirror`), `bridgeLimit₂_of_slack` (for
   `L₂ ≠ 0`, if `L₂²Ψ₁² + M²Ψ₂² ≤ D²(ρ₂/|ωM|)²`, then `bridgeLimit₂ = (ωMΨ₁Ψ₂/D)²`).
 -/
 
@@ -126,15 +128,14 @@ variable {w : Passive.Coupled} {ω : ℝ} {V₁ V₂ I₁ I₂ : ℂ}
   rw [(Gyrator.voltages_eq hX₁ hX₂ hR₁ hR₂ h).1, norm_mul, norm_mul, Complex.norm_real,
     Complex.norm_I, mul_one, Real.norm_eq_abs, le_div_iff₀ (abs_pos.mpr hm), mul_comm]
 
-/-- The secondary bridge bounds the primary current: `‖V₂‖ ≤ ρ₂ ↔ ‖I₁‖ ≤ ρ₂/|ωM|`. -/
+/-- The secondary bridge bounds the primary current: `‖V₂‖ ≤ ρ₂ ↔ ‖I₁‖ ≤ ρ₂/|ωM|`
+(`norm_voltage₁_le_iff` for the exchanged windings). -/
 @[tmio M, powerlib_domain] theorem norm_voltage₂_le_iff {ρ₂ : ℝ}
     (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
     (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0) (hm : ω * w.M ≠ 0)
-    (h : Driven w ω V₁ V₂ I₁ I₂) : ‖V₂‖ ≤ ρ₂ ↔ ‖I₁‖ ≤ ρ₂ / |ω * w.M| := by
-  rw [(Gyrator.voltages_eq hX₁ hX₂ hR₁ hR₂ h).2, norm_mul, norm_mul, Complex.norm_real,
-    Complex.norm_I, mul_one, Real.norm_eq_abs, le_div_iff₀ (abs_pos.mpr hm), mul_comm]
+    (h : Driven w ω V₁ V₂ I₁ I₂) : ‖V₂‖ ≤ ρ₂ ↔ ‖I₁‖ ≤ ρ₂ / |ω * w.M| :=
+  norm_voltage₁_le_iff (w := w.swap) hX₂ hX₁ hR₂ hR₁ hm ((driven_swap w ω _ _ _ _).2 h)
 
-/-- A flux bound in squared form bounds the norm: `normSq z ≤ Ψ²` gives `‖z‖ ≤ |Ψ|`. -/
 @[tmio T, powerlib_foundation] private theorem norm_le_abs_of_normSq_le {z : ℂ} {Ψ : ℝ}
     (h : normSq z ≤ Ψ ^ 2) : ‖z‖ ≤ |Ψ| := by
   rw [Complex.normSq_eq_norm_sq, ← sq_abs Ψ] at h
@@ -321,8 +322,18 @@ def bridgeLimit₂ (w : Passive.Coupled) (ω ρ₂ Ψ₁ Ψ₂ : ℝ) : ℝ :=
     SpecialFunctions.reactiveMax (w.secondary.L ^ 2 * Ψ₁ ^ 2) (w.M ^ 2 * Ψ₂ ^ 2)
       ((w.primary.L * w.secondary.L - w.M ^ 2) ^ 2 * (ρ₂ / |ω * w.M|) ^ 2)
 
+/-- The secondary-bridge limit is the primary-bridge limit of the exchanged windings with the
+flux bounds exchanged. -/
+@[tmio M, powerlib_domain] theorem bridgeLimit₂_eq_swap (w : Passive.Coupled) (ω ρ₂ Ψ₁ Ψ₂ : ℝ) :
+    bridgeLimit₂ w ω ρ₂ Ψ₁ Ψ₂ = bridgeLimit₁ w.swap ω ρ₂ Ψ₂ Ψ₁ := by
+  simp only [bridgeLimit₁, bridgeLimit₂, Passive.Coupled.swap_primary,
+    Passive.Coupled.swap_secondary, Passive.Coupled.swap_M]
+  rw [mul_comm w.secondary.L w.primary.L, SpecialFunctions.reactiveMax_comm]
+  positivity
+
 /-- Under both flux bounds and the secondary bridge, whatever the reactive power:
-`P² ≤ bridgeLimit₂`. -/
+`P² ≤ bridgeLimit₂` (`power_sq_le_bridgeLimit₁` at the mirror operating point of the exchanged
+windings, `Gyrator.driven_mirror`). -/
 @[tmio M, powerlib_domain] theorem power_sq_le_bridgeLimit₂ {ρ₂ Ψ₁ Ψ₂ : ℝ}
     (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
     (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0) (hω : 0 < ω) (hL₂ : 0 < w.secondary.L)
@@ -330,32 +341,17 @@ def bridgeLimit₂ (w : Passive.Coupled) (ω ρ₂ Ψ₁ Ψ₂ : ℝ) : ℝ :=
     (h : Driven w ω V₁ V₂ I₁ I₂) (h₂ : ‖V₂‖ ≤ ρ₂) (hψ₁ : normSq (w.flux₁ I₁ I₂) ≤ Ψ₁ ^ 2)
     (hψ₂ : normSq (w.flux₂ I₁ I₂) ≤ Ψ₂ ^ 2) :
     (V₁ * conj I₁).re ^ 2 ≤ bridgeLimit₂ w ω ρ₂ Ψ₁ Ψ₂ := by
-  have hm : ω * w.M ≠ 0 := mul_ne_zero hω.ne' hM
-  have hI₁ := (norm_voltage₂_le_iff hX₁ hX₂ hR₁ hR₂ hm h).mp h₂
-  have hk : ‖(w.secondary.L : ℂ) * w.flux₁ I₁ I₂ + ((-w.M : ℝ) : ℂ) * w.flux₂ I₁ I₂‖ ≤
-      (w.primary.L * w.secondary.L - w.M ^ 2) * (ρ₂ / |ω * w.M|) := by
-    have e : (w.secondary.L : ℂ) * w.flux₁ I₁ I₂ + ((-w.M : ℝ) : ℂ) * w.flux₂ I₁ I₂ =
-        ((w.primary.L * w.secondary.L - w.M ^ 2 : ℝ) : ℂ) * I₁ := by
-      simp only [Passive.Coupled.flux₁, Passive.Coupled.flux₂]
-      push_cast
-      ring
-    rw [e, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hD]
-    exact mul_le_mul_of_nonneg_left hI₁ hD.le
-  have hR := SpecialFunctions.sq_im_mul_conj_le_reactiveMax (norm_le_abs_of_normSq_le hψ₁)
-    (norm_le_abs_of_normSq_le hψ₂) hk
-  rw [neg_sq, sq_abs, sq_abs, mul_pow] at hR
-  rw [power_eq_im_flux hX₁ hX₂ hR₁ hR₂ hD.ne' h, bridgeLimit₂]
-  generalize (w.flux₁ I₁ I₂ * conj (w.flux₂ I₁ I₂)).im = X at hR ⊢
-  generalize SpecialFunctions.reactiveMax _ _ _ = R at hR ⊢
-  generalize w.primary.L * w.secondary.L - w.M ^ 2 = D at hD hR ⊢
-  have e : (ω * w.M / D * X) ^ 2 =
-      ω ^ 2 / (4 * w.secondary.L ^ 2 * D ^ 2) * (4 * w.secondary.L ^ 2 * w.M ^ 2 * X ^ 2) := by
-    field_simp
-  rw [e]
-  exact mul_le_mul_of_nonneg_left hR (by positivity)
+  have := power_sq_le_bridgeLimit₁ (w := w.swap) (ρ₁ := ρ₂) (Ψ₁ := Ψ₂) (Ψ₂ := Ψ₁) hX₂ hX₁ hR₂ hR₁
+    hω hL₂ hM
+    (by rw [mul_comm]; exact hD) (Gyrator.driven_mirror hR₁ hR₂ h)
+    (by rwa [norm_neg, Complex.norm_conj])
+    (by rwa [Passive.Coupled.flux₁_conj, Complex.normSq_conj, Passive.Coupled.flux₁_swap])
+    (by rwa [Passive.Coupled.flux₂_conj, Complex.normSq_conj, Passive.Coupled.flux₂_swap])
+  rwa [Gyrator.power_mirror hR₁ hR₂ h, ← bridgeLimit₂_eq_swap] at this
 
 /-- The exact largest power under both flux bounds and the secondary bridge, whatever the
-reactive power: `√bridgeLimit₂`. -/
+reactive power: `√bridgeLimit₂` (attained at the mirror of the optimum of
+`isGreatest_power_bridge₁` for the exchanged windings). -/
 @[tmio M, powerlib_domain] theorem isGreatest_power_bridge₂ {ρ₂ Ψ₁ Ψ₂ : ℝ}
     (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
     (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0) (hω : 0 < ω) (hL₂ : 0 < w.secondary.L)
@@ -363,46 +359,17 @@ reactive power: `√bridgeLimit₂`. -/
     IsGreatest {P : ℝ | ∃ V₁ V₂ I₁ I₂ : ℂ, ‖V₂‖ ≤ ρ₂ ∧ Driven w ω V₁ V₂ I₁ I₂ ∧
         normSq (w.flux₁ I₁ I₂) ≤ Ψ₁ ^ 2 ∧ normSq (w.flux₂ I₁ I₂) ≤ Ψ₂ ^ 2 ∧
           P = (V₁ * conj I₁).re} (Real.sqrt (bridgeLimit₂ w ω ρ₂ Ψ₁ Ψ₂)) := by
-  have hm : ω * w.M ≠ 0 := mul_ne_zero hω.ne' hM
-  have hma : 0 < |ω * w.M| := abs_pos.mpr hm
   constructor
-  · have hA : 0 ≤ ρ₂ / |ω * w.M| := div_nonneg hρ₂ hma.le
-    have hR := SpecialFunctions.reactiveMax_nonneg (U := w.secondary.L ^ 2 * Ψ₁ ^ 2)
-      (V := w.M ^ 2 * Ψ₂ ^ 2)
-      (K := (w.primary.L * w.secondary.L - w.M ^ 2) ^ 2 * (ρ₂ / |ω * w.M|) ^ 2)
-      (by positivity) (by positivity) (by positivity)
-    have hs : (-Real.sqrt (SpecialFunctions.reactiveMax (w.secondary.L ^ 2 * Ψ₁ ^ 2)
-        (w.M ^ 2 * Ψ₂ ^ 2)
-        ((w.primary.L * w.secondary.L - w.M ^ 2) ^ 2 * (ρ₂ / |ω * w.M|) ^ 2))) ^ 2 =
-        SpecialFunctions.reactiveMax (w.secondary.L ^ 2 * |Ψ₁| ^ 2) ((-w.M) ^ 2 * |Ψ₂| ^ 2)
-          (((w.primary.L * w.secondary.L - w.M ^ 2) * (ρ₂ / |ω * w.M|)) ^ 2) := by
-      rw [neg_sq, Real.sq_sqrt hR, neg_sq, sq_abs, sq_abs, mul_pow]
-    obtain ⟨ψ₁, ψ₂, n₁, n₂, hk, hIm⟩ := SpecialFunctions.exists_im_mul_conj_eq
-      hL₂.ne' (neg_ne_zero.mpr hM) (abs_nonneg Ψ₁) (abs_nonneg Ψ₂) (by positivity) hs
-    obtain ⟨V₁, V₂, I₁, I₂, h, e₁, e₂⟩ := exists_driven_of_fluxes hX₁ hX₂ hR₁ hR₂ hD.ne' ψ₁ ψ₂
-    refine ⟨V₁, V₂, I₁, I₂, ?_, h, normSq_le_of_norm_le_abs (e₁ ▸ n₁),
-      normSq_le_of_norm_le_abs (e₂ ▸ n₂), ?_⟩
-    · rw [norm_voltage₂_le_iff hX₁ hX₂ hR₁ hR₂ hm h]
-      have e : (w.secondary.L : ℂ) * ψ₁ + ((-w.M : ℝ) : ℂ) * ψ₂ =
-          ((w.primary.L * w.secondary.L - w.M ^ 2 : ℝ) : ℂ) * I₁ := by
-        rw [← e₁, ← e₂]
-        simp only [Passive.Coupled.flux₁, Passive.Coupled.flux₂]
-        push_cast
-        ring
-      rw [e, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hD] at hk
-      exact le_of_mul_le_mul_left hk hD
-    · rw [power_eq_im_flux hX₁ hX₂ hR₁ hR₂ hD.ne' h, e₁, e₂, bridgeLimit₂]
-      generalize (ψ₁ * conj ψ₂).im = X at hIm ⊢
-      generalize SpecialFunctions.reactiveMax _ _ _ = R at hR hIm ⊢
-      generalize w.primary.L * w.secondary.L - w.M ^ 2 = D at hD ⊢
-      have hsq : Real.sqrt R = 2 * w.M * w.secondary.L * X := by linarith
-      have e : ω ^ 2 / (4 * w.secondary.L ^ 2 * D ^ 2) * R =
-          (ω / (2 * w.secondary.L * D) * Real.sqrt R) ^ 2 := by
-        rw [mul_pow, Real.sq_sqrt hR]
-        field_simp
-        ring
-      rw [e, Real.sqrt_sq (by positivity), hsq]
-      field_simp
+  · obtain ⟨V₁, V₂, I₁, I₂, h₁, h, hψ₁, hψ₂, hP⟩ :=
+      (isGreatest_power_bridge₁ (w := w.swap) (Ψ₁ := Ψ₂) (Ψ₂ := Ψ₁) hX₂ hX₁ hR₂ hR₁ hω hL₂ hM
+        (by rw [mul_comm]; exact hD) hρ₂).1
+    have hd := Gyrator.driven_mirror (w := w.swap) hR₂ hR₁ h
+    rw [Passive.Coupled.swap_swap] at hd
+    refine ⟨-conj V₂, -conj V₁, conj I₂, conj I₁, by rwa [norm_neg, Complex.norm_conj],
+      hd, ?_, ?_, ?_⟩
+    · rwa [Passive.Coupled.flux₁_conj, Complex.normSq_conj, ← Passive.Coupled.flux₂_swap]
+    · rwa [Passive.Coupled.flux₂_conj, Complex.normSq_conj, ← Passive.Coupled.flux₁_swap]
+    · rw [Gyrator.power_mirror (w := w.swap) hR₂ hR₁ h, ← hP, bridgeLimit₂_eq_swap]
   · rintro P ⟨V₁, V₂, I₁, I₂, h₂, h, hψ₁, hψ₂, rfl⟩
     exact (le_abs_self _).trans (Real.abs_le_sqrt
       (power_sq_le_bridgeLimit₂ hX₁ hX₂ hR₁ hR₂ hω hL₂ hM hD h h₂ hψ₁ hψ₂))

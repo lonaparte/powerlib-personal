@@ -19,7 +19,7 @@ cases it leaves open.
   pair has positive real part, so the pumped machine is Floquet unstable for all small `ε > 0`
   whatever the pump depth and the detuning (`weak_floquetUnstable_of_damping`,
   `driven_floquetUnstable_of_damping`, `converse_floquetUnstable_of_damping`, through
-  `NegativeDamping.physical_unstable_damping`): below the threshold the averaged slow flow is a
+  `NegativeDamping.three_unstable_damping`): below the threshold the averaged slow flow is a
   source, on it a saddle-node, above it a saddle. The unpumped (averaged) machine and the frozen
   machines at every time are unstable as well (their Routh quantity is `ε(c₁ + O(ε))`, `c₁ < 0`,
   uniformly in time): the oscillatory small-signal instability is seen by every level
@@ -94,7 +94,7 @@ damping below the threshold (no verdict of the data models), the doubly degenera
 points of `Driven` and `Converse`") and the wave-10 report (exactness of the instability
 translation); W. G. Heffron, R. A. Phillips, AIEE Trans. PAS-71 (1952); F. P. deMello,
 C. Concordia, IEEE Trans. PAS-88 (1969); P. Kundur, *Power System Stability and Control* (1994)
-§12.3; `NegativeDamping.physical_unstable_damping`, `CoreAllOrders.physical_all_orders`,
+§12.3; `NegativeDamping.three_unstable_damping`, `CoreAllOrders.physical_all_orders`,
 `CoreAllOrders.core_kappa_low`, `FlatBranch.physical_flat_powerBounded`,
 `ZeroDamping.physical_zero_damping`, `ZeroDamping.three_state_re_a2`,
 `Periodic.floquet_not_exact_unstable`, `Periodic.floquet_lyapunovStable_not_attractive`.
@@ -132,7 +132,8 @@ namespace powerlib.Synchronous.FluxDecayPumpedCases
 open Matrix TMIO Filter Topology Complex
 open Transform (complexSymm)
 open scoped Matrix.Norms.Operator
-open powerlib.Synchronous.FluxDecayParametric (Params Weak Driven)
+open powerlib.Synchronous.FluxDecayParametric (Params Limit Weak Driven)
+open powerlib.Synchronous.FluxDecayParametric.Limit (fieldVec)
 open powerlib.Synchronous.FluxDecayConverse (Converse)
 open powerlib.Synchronous.FluxDecay (routhQuantity)
 open powerlib.Synchronous.FluxDecayPumped (family weakPumped drivenPumped conversePumped)
@@ -191,34 +192,19 @@ variable (f : Weak)
 (state `(Δδ, Δω, ΔE'_q)`, period `2π/(2ν)`) is Floquet unstable for all small `ε > 0`, for every
 detuning, pump depth and field coupling: the first-order shift `λ₁ = −D̂/(4H) − jd̂ν`
 (`FluxDecayParametric.Weak.shift_eq`) has positive real part
-(`NegativeDamping.physical_unstable_damping`). -/
+(`NegativeDamping.three_unstable_damping`). -/
 @[tmio M, powerlib_domain] theorem weak_floquetUnstable_of_damping (hH : 0 < f.H)
     (hω : f.ω₀ ≠ 0) (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hD : f.Dh < 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (fun t => (f.machine ε t).stateMatrix)
       (2 * Real.pi / (2 * f.ν)) := by
-  obtain ⟨hQP, hPQ, hQAP, hL, hR⟩ := f.modal hν.ne' hω
-  have hA0 : modalQ f.leftVec Weak.fieldVec * f.critMatrix * modalP f.rightVec Weak.fieldVec =
-      fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
-    rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
-  have hl : f.fieldPole < 0 := by
-    rw [Weak.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
-  have hq : ‖BlockAveraging.expS (!![f.fieldPole] : Matrix (Fin 1) (Fin 1) ℝ)
-      (2 * Real.pi / (2 * f.ν))‖ < 1 := by
-    rw [BlockAveraging.norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg (by positivity) hl
-  have hs : 0 < (physLeft (modalQ f.leftVec Weak.fieldVec) ⬝ᵥ
-      (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ physRight (modalP f.rightVec Weak.fieldVec))).re := by
-    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := f.eigen hν.ne' hω
+  have hs : 0 < (f.leftVec ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ f.rightVec)).re := by
+    rw [f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]
     have : f.Dh / (4 * f.H) < 0 := div_neg_of_neg_of_pos hD (by positivity)
     linarith
-  have h := NegativeDamping.physical_unstable_damping (by positivity : (0 : ℝ) < 2 * f.ν) hPQ
-    hQP _ hA0 f.shiftMatrix f.pumpMatrix 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
-    (fun _ _ _ _ => by simp) hs (BlockAveraging.spectralRadius_lt_one_of_norm _ hq)
-  filter_upwards [h] with ε hε
-  rw [show (fun t => (f.machine ε t).stateMatrix) =
-      physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
-    funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
-  exact hε
+  filter_upwards [NegativeDamping.three_unstable_damping hν (f.fieldPole_neg hτ) h1 h2 h3 h4 h5
+    h6 f.shiftMatrix f.pumpMatrix hs] with ε hε
+  simpa only [f.machine_stateMatrix hH.ne' hω] using hε
 
 /-- The Routh quantity of the frozen weak-coupling machine at `(ε, t)`. -/
 @[tmio M, powerlib_domain] private theorem weak_frozen_routh (hω : f.ω₀ ≠ 0) (ε t : ℝ) :
@@ -227,7 +213,7 @@ detuning, pump depth and field coupling: the first-order shift `λ₁ = −D̂/(
         2 * f.H * f.ω₀ * f.K₃ * f.K2h * f.K4h * (f.K₃ * f.Td0)) +
         2 * f.H * f.Dh * f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 * f.ηh * Real.cos (2 * f.ν * t))) := by
   rw [FluxDecay.routhQuantity_eq]
-  simp only [Weak.machine, Weak.params, Weak.K1t]
+  simp only [Weak.machine, Weak.params, Params.pumped, Limit.K1, Limit.amp]
   field_simp
   ring
 
@@ -264,8 +250,7 @@ small-signal instability is seen by every level, whatever the pump depth. -/
     refine (connection_proof% FluxDecayPumped.mem_den_unstable _ ?_)
     rw [show (weakPumped f hH hω hK hT hν ε).stateMatrix =
         fun t => (f.machine ε t).stateMatrix from
-      funext fun t => congrArg Params.stateMatrix
-        (FluxDecayPumped.weakPumped_machine f hH hω hK hT hν ε t)]
+      rfl]
     exact hu
   · refine mem_den_unstable_of_routh _ ?_
     change routhQuantity (f.params ε) < 0
@@ -298,8 +283,7 @@ exactly when `D̂ > 0` and it lies strictly below the first-order threshold, or 
     refine ⟨e1, he1, fun ε hε hlt => iff_of_false ?_ (fun h => absurd h.1 (not_lt.2 hneg.le))⟩
     have hu := h1 ε hε hlt
     have e : (weakPumped f hH hω hK hT hν ε).stateMatrix = fun t => (f.machine ε t).stateMatrix :=
-      funext fun t => congrArg Params.stateMatrix
-        (FluxDecayPumped.weakPumped_machine f hH hω hK hT hν ε t)
+      rfl
     have hu' : Periodic.FloquetUnstable (weakPumped f hH hω hK hT hν ε).stateMatrix
         (weakPumped f hH hω hK hT hν ε).period := by rw [e]; exact hu
     exact (connection_proof% Periodic.floquet_not_mem_den_of_floquetUnstable
@@ -316,34 +300,19 @@ variable (f : Driven)
 /-- **Negative first-order damping of the driven-field family.** For `s' < 0`
 (`FluxDecayParametric.Driven.sD`: the mechanical damping and the flux-decay damping torque at the
 oscillation frequency) the pumped machine is Floquet unstable for all small `ε > 0`, for every
-detuning and pump depth (`NegativeDamping.physical_unstable_damping`,
+detuning and pump depth (`NegativeDamping.three_unstable_damping`,
 `FluxDecayParametric.Driven.shift_eq`). -/
 @[tmio M, powerlib_domain] theorem driven_floquetUnstable_of_damping (hH : 0 < f.H)
     (hω : f.ω₀ ≠ 0) (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : f.sD < 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (fun t => (f.machine ε t).stateMatrix)
       (2 * Real.pi / (2 * f.ν)) := by
-  obtain ⟨hQP, hPQ, hQAP, hL, hR⟩ := f.modal hν.ne' hω hτ
-  have hA0 : modalQ f.leftVec f.fieldLeft * f.critMatrix * modalP f.rightVec Weak.fieldVec =
-      fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
-    rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
-  have hl : f.fieldPole < 0 := by
-    rw [Driven.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
-  have hq : ‖BlockAveraging.expS (!![f.fieldPole] : Matrix (Fin 1) (Fin 1) ℝ)
-      (2 * Real.pi / (2 * f.ν))‖ < 1 := by
-    rw [BlockAveraging.norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg (by positivity) hl
-  have hs' : 0 < (physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ
-      (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ physRight (modalP f.rightVec Weak.fieldVec))).re := by
-    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := f.eigen hν.ne' hω hτ
+  have hs' : 0 < (f.leftVec ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ f.rightVec)).re := by
+    rw [f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]
     linarith
-  have h := NegativeDamping.physical_unstable_damping (by positivity : (0 : ℝ) < 2 * f.ν) hPQ
-    hQP _ hA0 f.shiftMatrix f.pumpMatrix 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
-    (fun _ _ _ _ => by simp) hs' (BlockAveraging.spectralRadius_lt_one_of_norm _ hq)
-  filter_upwards [h] with ε hε
-  rw [show (fun t => (f.machine ε t).stateMatrix) =
-      physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
-    funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
-  exact hε
+  filter_upwards [NegativeDamping.three_unstable_damping hν (f.fieldPole_neg hτ) h1 h2 h3 h4 h5
+    h6 f.shiftMatrix f.pumpMatrix hs'] with ε hε
+  simpa only [f.machine_stateMatrix hH.ne' hω] using hε
 
 /-- The Routh quantity of the frozen driven-field machine at `(ε, t)`. -/
 @[tmio M, powerlib_domain] private theorem driven_frozen_routh (hω : f.ω₀ ≠ 0) (ε t : ℝ) :
@@ -352,7 +321,8 @@ detuning and pump depth (`NegativeDamping.physical_unstable_damping`,
         2 * f.H * f.Dh * f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 * f.ηh * Real.cos (2 * f.ν * t))) := by
   have hm : 1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 ≠ 0 := by positivity
   rw [FluxDecay.routhQuantity_eq]
-  simp only [Driven.machine, Driven.params, Driven.sD, Driven.mden, Driven.tau]
+  simp only [Driven.machine, Driven.params, Params.pumped, Limit.K1, Limit.amp, Driven.sD,
+      Limit.mden, Limit.tau]
   field_simp
   ring
 
@@ -373,7 +343,7 @@ at every time are unstable (Routh quantity `ε(8H²(1 + ν²τ²)s' + O(ε)) < 0
   unfold powerlib.TMIO.Statement
   have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
   have hm : 0 < 8 * f.H ^ 2 * f.mden := by
-    have : 0 < f.mden := by unfold Driven.mden; positivity
+    have : 0 < f.mden := f.mden_pos
     positivity
   have ha : 8 * f.H ^ 2 * f.mden * f.sD < 0 := mul_neg_of_pos_of_neg hm hs
   obtain ⟨e1, he1, h1⟩ := exists_forall_of_eventually_nhdsGT_zero
@@ -388,8 +358,7 @@ at every time are unstable (Routh quantity `ε(8H²(1 + ν²τ²)s' + O(ε)) < 0
     refine (connection_proof% FluxDecayPumped.mem_den_unstable _ ?_)
     rw [show (drivenPumped f hH hω hK hT hν ε).stateMatrix =
         fun t => (f.machine ε t).stateMatrix from
-      funext fun t => congrArg Params.stateMatrix
-        (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t)]
+      rfl]
     exact hu
   · refine mem_den_unstable_of_routh _ ?_
     change routhQuantity (f.params ε) < 0
@@ -426,8 +395,7 @@ the threshold of `Synchronous.FluxDecayPumped.driven_mem_den_iff` (`s' < 0`:
     have hu := h1 ε hε hlt
     have e : (drivenPumped f hH hω hK hT hν ε).stateMatrix =
         fun t => (f.machine ε t).stateMatrix :=
-      funext fun t => congrArg Params.stateMatrix
-        (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t)
+      rfl
     have hu' : Periodic.FloquetUnstable (drivenPumped f hH hω hK hT hν ε).stateMatrix
         (drivenPumped f hH hω hK hT hν ε).period := by rw [e]; exact hu
     exact (connection_proof% Periodic.floquet_not_mem_den_of_floquetUnstable
@@ -443,34 +411,19 @@ variable (f : Converse)
 
 /-- **Negative first-order damping of the converse family.** For `s' < 0`
 (`FluxDecayConverse.Converse.sD`) the pumped machine is Floquet unstable for all small `ε > 0`,
-for every detuning and pump depth (`NegativeDamping.physical_unstable_damping`,
+for every detuning and pump depth (`NegativeDamping.three_unstable_damping`,
 `FluxDecayConverse.Converse.shift_eq`). -/
 @[tmio M, powerlib_domain] theorem converse_floquetUnstable_of_damping (hH : 0 < f.H)
     (hω : f.ω₀ ≠ 0) (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : f.sD < 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (fun t => (f.machine ε t).stateMatrix)
       (2 * Real.pi / (2 * f.ν)) := by
-  obtain ⟨hQP, hPQ, hQAP, hL, hR⟩ := f.modal hν.ne' hω hH.ne' hτ
-  have hA0 : modalQ f.leftVec Weak.fieldVec * f.critMatrix * modalP f.rightVec f.fieldRight =
-      fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
-    rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
-  have hl : f.fieldPole < 0 := by
-    rw [Converse.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
-  have hq : ‖BlockAveraging.expS (!![f.fieldPole] : Matrix (Fin 1) (Fin 1) ℝ)
-      (2 * Real.pi / (2 * f.ν))‖ < 1 := by
-    rw [BlockAveraging.norm_expS_one, Real.exp_lt_one_iff]
-    exact mul_neg_of_pos_of_neg (by positivity) hl
-  have hs' : 0 < (physLeft (modalQ f.leftVec Weak.fieldVec) ⬝ᵥ
-      (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ physRight (modalP f.rightVec f.fieldRight))).re := by
-    rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, re_neg_ofReal_sub_ofReal_mul_I]
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := f.eigen hν.ne' hω hH.ne' hτ
+  have hs' : 0 < (f.leftVec ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ f.rightVec)).re := by
+    rw [f.shift_eq hν.ne' hω hH.ne' hτ, re_neg_ofReal_sub_ofReal_mul_I]
     linarith
-  have h := NegativeDamping.physical_unstable_damping (by positivity : (0 : ℝ) < 2 * f.ν) hPQ
-    hQP _ hA0 f.shiftMatrix f.pumpMatrix 0 (CR := 0) one_pos (fun _ _ _ => continuous_const)
-    (fun _ _ _ _ => by simp) hs' (BlockAveraging.spectralRadius_lt_one_of_norm _ hq)
-  filter_upwards [h] with ε hε
-  rw [show (fun t => (f.machine ε t).stateMatrix) =
-      physJ f.critMatrix f.shiftMatrix f.pumpMatrix 0 (2 * f.ν) ε from
-    funext fun t => f.machine_stateMatrix hH.ne' hω ε t]
-  exact hε
+  filter_upwards [NegativeDamping.three_unstable_damping hν (f.fieldPole_neg hτ) h1 h2 h3 h4 h5
+    h6 f.shiftMatrix f.pumpMatrix hs'] with ε hε
+  simpa only [f.machine_stateMatrix hH.ne' hω] using hε
 
 /-- The Routh quantity of the frozen converse machine at `(ε, t)`. -/
 @[tmio M, powerlib_domain] private theorem converse_frozen_routh (hω : f.ω₀ ≠ 0) (ε t : ℝ) :
@@ -479,7 +432,8 @@ for every detuning and pump depth (`NegativeDamping.physical_unstable_damping`,
         2 * f.H * f.Dh * f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 * f.ηh * Real.cos (2 * f.ν * t))) := by
   have hm : 1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 ≠ 0 := by positivity
   rw [FluxDecay.routhQuantity_eq]
-  simp only [Converse.machine, Converse.params, Converse.sD, Converse.mden, Converse.tau]
+  simp only [Converse.machine, Converse.params, Params.pumped, Limit.K1, Limit.amp, Converse.sD,
+      Limit.mden, Limit.tau]
   field_simp
   ring
 
@@ -500,7 +454,7 @@ end ConverseSec
   unfold powerlib.TMIO.Statement
   have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
   have hm : 0 < 8 * f.H ^ 2 * f.mden := by
-    have : 0 < f.mden := by unfold Converse.mden; positivity
+    have : 0 < f.mden := f.mden_pos
     positivity
   have ha : 8 * f.H ^ 2 * f.mden * f.sD < 0 := mul_neg_of_pos_of_neg hm hs
   obtain ⟨e1, he1, h1⟩ := exists_forall_of_eventually_nhdsGT_zero
@@ -515,8 +469,7 @@ end ConverseSec
     refine (connection_proof% FluxDecayPumped.mem_den_unstable _ ?_)
     rw [show (conversePumped f hH hω hK hT hν ε).stateMatrix =
         fun t => (f.machine ε t).stateMatrix from
-      funext fun t => congrArg Params.stateMatrix
-        (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t)]
+      rfl]
     exact hu
   · refine mem_den_unstable_of_routh _ ?_
     change routhQuantity (f.params ε) < 0
@@ -553,8 +506,7 @@ the threshold of `Synchronous.FluxDecayPumped.converse_mem_den_iff` (`s' < 0`:
     have hu := h1 ε hε hlt
     have e : (conversePumped f hH hω hK hT hν ε).stateMatrix =
         fun t => (f.machine ε t).stateMatrix :=
-      funext fun t => congrArg Params.stateMatrix
-        (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t)
+      rfl
     have hu' : Periodic.FloquetUnstable (conversePumped f hH hω hK hT hν ε).stateMatrix
         (conversePumped f hH hω hK hT hν ε).period := by rw [e]; exact hu
     exact (connection_proof% Periodic.floquet_not_mem_den_of_floquetUnstable
@@ -694,8 +646,8 @@ def drivenKappaCoeff (f : Driven) (k : ℕ) : ℝ :=
   BlockAllOrders.frameKappa (BlockAveraging.Fzc 0 0 (2 * f.ν) (2 * Real.pi / (2 * f.ν))
       !![f.fieldPole]
       ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-        (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec))
+        (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec fieldVec))
     (2 * Real.pi / (2 * f.ν)) (BlockAveraging.expS !![f.fieldPole] (2 * Real.pi / (2 * f.ν))) k
 
 /-- The Taylor coefficients `κₖ` of the critical exponent of the modal core of the converse
@@ -703,9 +655,9 @@ machine (`FluxDecayConverse.Converse.modal`). -/
 def converseKappaCoeff (f : Converse) (k : ℕ) : ℝ :=
   BlockAllOrders.frameKappa (BlockAveraging.Fzc 0 0 (2 * f.ν) (2 * Real.pi / (2 * f.ν))
       !![f.fieldPole]
-      ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      ((modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
         (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
-      (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight))
+      (modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight))
     (2 * Real.pi / (2 * f.ν)) (BlockAveraging.expS !![f.fieldPole] (2 * Real.pi / (2 * f.ν))) k
 
 section DrivenBoundary
@@ -717,25 +669,25 @@ variable (f : Driven)
 @[tmio M, powerlib_domain] private theorem driven_boundary_data (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
     (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : 0 < f.sD)
     (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) :
-    modalQ f.leftVec f.fieldLeft * modalP f.rightVec Weak.fieldVec = 1 ∧
-      modalP f.rightVec Weak.fieldVec * modalQ f.leftVec f.fieldLeft = 1 ∧
-      modalQ f.leftVec f.fieldLeft * f.critMatrix * modalP f.rightVec Weak.fieldVec =
+    modalQ f.leftVec f.fieldLeft * modalP f.rightVec fieldVec = 1 ∧
+      modalP f.rightVec fieldVec * modalQ f.leftVec f.fieldLeft = 1 ∧
+      modalQ f.leftVec f.fieldLeft * f.critMatrix * modalP f.rightVec fieldVec =
         fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] ∧
       (physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
-        physRight (modalP f.rightVec Weak.fieldVec))).re < 0 ∧
+        physRight (modalP f.rightVec fieldVec))).re < 0 ∧
       ‖physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
-          physRight (modalP f.rightVec Weak.fieldVec))‖ =
+          physRight (modalP f.rightVec fieldVec))‖ =
         ‖physLeft (modalQ f.leftVec f.fieldLeft) ⬝ᵥ
-          (f.pumpMatrix *ᵥ star (physRight (modalP f.rightVec Weak.fieldVec))) / 2‖ ∧
+          (f.pumpMatrix *ᵥ star (physRight (modalP f.rightVec fieldVec))) / 2‖ ∧
       spectralRadius ℂ ((BlockAveraging.expS (!![f.fieldPole] : Matrix (Fin 1) (Fin 1) ℝ)
         (2 * Real.pi / (2 * f.ν))).map (algebraMap ℝ ℂ)) < 1 := by
   obtain ⟨hQP, hPQ, hQAP, hL, hR⟩ := f.modal hν.ne' hω hτ
   have hl : f.fieldPole < 0 := by
-    rw [Driven.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+    rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   refine ⟨hQP, hPQ, by rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero], ?_, ?_,
     ThreeStateThirdOrder.rho_one hν hl⟩
   · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', re_neg_ofReal_sub_ofReal_mul_I]; linarith
-  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', f.pump_eq hν.ne' hω]
+  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne', f.pump_eq f.leftVec f.rightVec rfl rfl hν.ne' hω]
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
     rw [norm_neg_ofReal_sub_ofReal_mul_I_sq, norm_ofReal_mul_I_div_two_sq, hb]
     ring
@@ -786,21 +738,21 @@ verdict is the first nonvanishing `κₖ` with `k ≥ 3`. -/
   have hω2 : (0 : ℝ) < 2 * f.ν := by positivity
   obtain ⟨k0, k1, k2⟩ := CoreAllOrders.core_kappa_low hω2 _ _ _ hρ hs'' hb''
   rw [add_fromBlocks_slowFlow_zero] at k1 k2
-  have hmB : modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec =
+  have hmB : modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec fieldVec =
       srB f.sD f.coupB f.coupRho := by
     rw [f.modalB_eq hν.ne' hω hH.ne', hd, srB]
     congr 1 <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp
   have hmA : (modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-      (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ) = srA (f.ηh * f.ν) f.coupRho := by
+      (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ) = srA (f.ηh * f.ν) f.coupRho := by
     rw [f.modalA_eq hν.ne' hω]; rfl
   have hm : secondM (coreData (2 * f.ν) !![f.fieldPole]
       ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-        (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)) = 0 := by
+        (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec fieldVec)) = 0 := by
     have h := ThirdOrderIdentification.blockMixed_eq_secondM (s := 0) (d := 0) hω2
       !![f.fieldPole] ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-        (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec) hρ
+        (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec fieldVec) hρ
     rw [add_fromBlocks_slowFlow_zero, f.modalB_eq hν.ne' hω hH.ne', f.modalA_eq hν.ne' hω,
       BlockCoreClosedForm.sameRow_blockMixed _ _ _ _ _ _ _ hν, hd] at h
     rw [f.modalB_eq hν.ne' hω hH.ne', f.modalA_eq hν.ne' hω, hd]
@@ -814,8 +766,8 @@ verdict is the first nonvanishing `κₖ` with `k ≥ 3`. -/
     linarith
   have hK : thirdK (coreData (2 * f.ν) !![f.fieldPole]
       ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-        (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)) = 0 := by
+        (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec fieldVec)) = 0 := by
     rw [hmA, hmB, (FluxDecayThirdOrder.driven_thirdOrder_boundary f hH hω hν hτ hs hb hd).1, hk,
       sub_self, mul_zero, zero_div]
   exact ⟨k0, by rw [drivenKappaCoeff, k1, hm]; simp, by rw [drivenKappaCoeff, k2 hm, hK]; simp⟩
@@ -831,25 +783,25 @@ variable (f : Converse)
 @[tmio M, powerlib_domain] private theorem converse_boundary_data (hH : 0 < f.H)
     (hω : f.ω₀ ≠ 0) (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : 0 < f.sD)
     (hb : f.sD ^ 2 + f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) :
-    modalQ f.leftVec Weak.fieldVec * modalP f.rightVec f.fieldRight = 1 ∧
-      modalP f.rightVec f.fieldRight * modalQ f.leftVec Weak.fieldVec = 1 ∧
-      modalQ f.leftVec Weak.fieldVec * f.critMatrix * modalP f.rightVec f.fieldRight =
+    modalQ f.leftVec fieldVec * modalP f.rightVec f.fieldRight = 1 ∧
+      modalP f.rightVec f.fieldRight * modalQ f.leftVec fieldVec = 1 ∧
+      modalQ f.leftVec fieldVec * f.critMatrix * modalP f.rightVec f.fieldRight =
         fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] ∧
-      (physLeft (modalQ f.leftVec Weak.fieldVec) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
+      (physLeft (modalQ f.leftVec fieldVec) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
         physRight (modalP f.rightVec f.fieldRight))).re < 0 ∧
-      ‖physLeft (modalQ f.leftVec Weak.fieldVec) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
+      ‖physLeft (modalQ f.leftVec fieldVec) ⬝ᵥ (f.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
           physRight (modalP f.rightVec f.fieldRight))‖ =
-        ‖physLeft (modalQ f.leftVec Weak.fieldVec) ⬝ᵥ
+        ‖physLeft (modalQ f.leftVec fieldVec) ⬝ᵥ
           (f.pumpMatrix *ᵥ star (physRight (modalP f.rightVec f.fieldRight))) / 2‖ ∧
       spectralRadius ℂ ((BlockAveraging.expS (!![f.fieldPole] : Matrix (Fin 1) (Fin 1) ℝ)
         (2 * Real.pi / (2 * f.ν))).map (algebraMap ℝ ℂ)) < 1 := by
   obtain ⟨hQP, hPQ, hQAP, hL, hR⟩ := f.modal hν.ne' hω hH.ne' hτ
   have hl : f.fieldPole < 0 := by
-    rw [Converse.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+    rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   refine ⟨hQP, hPQ, by rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero], ?_, ?_,
     ThreeStateThirdOrder.rho_one hν hl⟩
   · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, re_neg_ofReal_sub_ofReal_mul_I]; linarith
-  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, f.pump_eq hν.ne' hω]
+  · rw [hL, hR, f.shift_eq hν.ne' hω hH.ne' hτ, f.pump_eq f.leftVec f.rightVec rfl rfl hν.ne' hω]
     refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
     rw [norm_neg_ofReal_sub_ofReal_mul_I_sq, norm_ofReal_mul_I_div_two_sq, hb]
     ring
@@ -899,24 +851,24 @@ with `k ≥ 3`. -/
   have hω2 : (0 : ℝ) < 2 * f.ν := by positivity
   obtain ⟨k0, k1, k2⟩ := CoreAllOrders.core_kappa_low hω2 _ _ _ hρ hs'' hb''
   rw [add_fromBlocks_slowFlow_zero] at k1 k2
-  have hmB : modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight =
+  have hmB : modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight =
       cvB (-(2 * f.coupK * f.tau)) (-(f.Dh / (2 * f.H)))
         (f.coupK * f.ω₀ * f.K₂ * f.tau ^ 3 / (f.H * f.mden))
         (f.ω₀ * f.K₂ * f.tau * (f.sD - f.coupK * f.tau) / (f.H * f.ν * f.mden))
         (-(f.K4h / f.Td0)) (2 * f.coupK * f.tau) := by
     rw [f.modalB_eq hν.ne' hω hH.ne' hτ, hd, cvB]
     congr 1 <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp
-  have hmA : (modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+  have hmA : (modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
       (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ) = cvA (f.ηh * f.ν) f.fieldAngle := by
     rw [f.modalA_eq hν.ne' hω]; rfl
   have hm : secondM (coreData (2 * f.ν) !![f.fieldPole]
-      ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      ((modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
         (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
-      (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)) = 0 := by
+      (modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)) = 0 := by
     have h := ThirdOrderIdentification.blockMixed_eq_secondM (s := 0) (d := 0) hω2
-      !![f.fieldPole] ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      !![f.fieldPole] ((modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
         (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
-      (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight) hρ
+      (modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight) hρ
     rw [add_fromBlocks_slowFlow_zero, f.blockMixed_eq hν hω hH.ne' hτ, hd] at h
     have hz : (0 : ℝ) * (f.sD ^ 2 + 0 ^ 2 - 3 * (f.ηh * f.ν) ^ 2 / 32) / f.ν +
         f.ω₀ * f.K₂ * f.K₃ * f.K4h * f.tau ^ 2 * (f.sD ^ 2 + 0 ^ 2 - (f.ηh * f.ν) ^ 2 / 16) /
@@ -927,9 +879,9 @@ with `k ≥ 3`. -/
     rw [hz] at h
     linarith
   have hK : thirdK (coreData (2 * f.ν) !![f.fieldPole]
-      ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      ((modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
         (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
-      (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)) = 0 := by
+      (modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)) = 0 := by
     rw [hmA, hmB, (FluxDecayThirdOrder.converse_thirdOrder_boundary f hH hω hν hτ hs hb hd).1,
       hk, sub_self, mul_zero, zero_div]
   exact ⟨k0, by rw [converseKappaCoeff, k1, hm]; simp, by rw [converseKappaCoeff, k2 hm, hK]; simp⟩
@@ -982,7 +934,7 @@ verdict, the sign of `−d'`; with `κ₂ = −T thirdK/(2s')` the third-order o
   obtain ⟨hst, hun⟩ := h1 k hk
   have hB : ∀ ε t, (drivenPumped f hH hω hK hT hν ε).stateMatrix t =
       (f.machine ε t).stateMatrix := fun ε t =>
-    congrArg Params.stateMatrix (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t)
+    rfl
   rcases lt_or_gt_of_ne hk0 with hneg | hpos
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hst hneg)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
@@ -1036,8 +988,7 @@ multiplier `−1` is simple and the others lie strictly inside the unit circle
   obtain ⟨hpb, hm⟩ := h ε hε hlt
   have hB : (drivenPumped f hH hω hK hT hν ε).stateMatrix =
       fun t => (f.machine ε t).stateMatrix :=
-    funext fun t => congrArg Params.stateMatrix
-      (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t)
+    rfl
   have hpb' : LTI.PowerBoundedSpectrum (Periodic.monodromy
       (drivenPumped f hH hω hK hT hν ε).stateMatrix
         (drivenPumped f hH hω hK hT hν ε).period 0) := by
@@ -1069,7 +1020,7 @@ when `κₖ > 0` (`converse_boundary_all_orders`). -/
   obtain ⟨hst, hun⟩ := h1 k hk
   have hB : ∀ ε t, (conversePumped f hH hω hK hT hν ε).stateMatrix t =
       (f.machine ε t).stateMatrix := fun ε t =>
-    congrArg Params.stateMatrix (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t)
+    rfl
   rcases lt_or_gt_of_ne hk0 with hneg | hpos
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hst hneg)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
@@ -1124,8 +1075,7 @@ multiplier `−1` is simple and the others lie strictly inside the unit circle
   obtain ⟨hpb, hm⟩ := h ε hε hlt
   have hB : (conversePumped f hH hω hK hT hν ε).stateMatrix =
       fun t => (f.machine ε t).stateMatrix :=
-    funext fun t => congrArg Params.stateMatrix
-      (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t)
+    rfl
   have hpb' : LTI.PowerBoundedSpectrum (Periodic.monodromy
       (conversePumped f hH hω hK hT hν ε).stateMatrix
         (conversePumped f hH hω hK hT hν ε).period 0) := by
@@ -1212,28 +1162,28 @@ data are `a₁ = −jd'`, `|b₁| = |η̂ν|/4`. -/
     (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : f.sD = 0) :
     (coreData (2 * f.ν) !![f.fieldPole]
         ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-        (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).a2.re =
+          (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec fieldVec)).a2.re =
         -(2 * drivenKappa f * f.ν * f.tau ^ 3 * f.dD / (1 + f.ν ^ 2 * f.tau ^ 2)) ∧
       (coreData (2 * f.ν) !![f.fieldPole]
         ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-        (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).a1 =
+          (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec fieldVec)).a1 =
         ⟨0, -f.dD⟩ ∧
       ‖(coreData (2 * f.ν) !![f.fieldPole]
         ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-        (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).b1‖ =
+          (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec fieldVec)).b1‖ =
         |f.ηh * f.ν| / 4 := by
   have hA : (modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-      (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ) =
+      (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ) =
       fromBlocks !![0, 0; ((f.ηh * f.ν : ℝ) : ℂ), 0] !![0; (((f.ηh * f.ν) * 0 : ℝ) : ℂ)]
         !![(((f.ηh * f.ν) * f.coupRho : ℝ) : ℂ), 0] 0 := by
     rw [f.modalA_eq hν.ne' hω]
     congr 1
     · ext i j; fin_cases i <;> fin_cases j <;> simp
     · ext i j; fin_cases i; fin_cases j <;> simp [mul_comm]
-  have hB : modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec =
+  have hB : modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec fieldVec =
       fromBlocks !![0, 0; -(2 * f.dD), -(2 * f.sD)] !![0; f.coupB]
         !![-(2 * f.coupRho * f.dD), -(2 * f.coupRho * f.sD)] !![f.coupRho * f.coupB] :=
     f.modalB_eq hν.ne' hω hH.ne'
@@ -1245,7 +1195,7 @@ data are `a₁ = −jd'`, `|b₁| = |η̂ν|/4`. -/
   · rw [ZeroDamping.three_state_re_a2 hν.ne', hs]
     have htau : f.tau ≠ 0 := hτ.ne'
     have hm : 1 + f.ν ^ 2 * f.tau ^ 2 ≠ 0 := by positivity
-    simp only [Driven.fieldPole, Driven.coupB, Driven.coupRho, drivenKappa, Driven.mden]
+    simp only [Limit.fieldPole, Driven.coupB, Driven.coupRho, drivenKappa, Limit.mden]
     rw [show f.K₃ * f.Td0 = f.tau from rfl]
     have hH0 := hH.ne'
     have hν0 := hν.ne'
@@ -1267,7 +1217,7 @@ every multiplier inside the unit circle (`ZeroDamping.physical_zero_damping`). -
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) := by
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν.ne' hω hτ
   have hl : f.fieldPole < 0 := by
-    rw [Driven.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+    rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   obtain ⟨ha2, ha1, hb1⟩ := driven_zeroDamping_data f hH hω hν hτ hs
   obtain ⟨c1, c2⟩ := zeroDamping_of_data hν hl hPQ hQP hQAP ha2 ha1 hb1
   have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
@@ -1304,8 +1254,7 @@ centre). -/
   obtain ⟨z1, z2⟩ := driven_zeroDamping_floquet f hH hω.ne' hν hτ hs
   refine decide_of_eventually (x := drivenPumped f hH hω hK hT hν)
     (B := fun ε t => (f.machine ε t).stateMatrix)
-    (fun ε t => congrArg Params.stateMatrix
-      (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t))
+    (fun ε t => rfl)
     (fun _ => rfl) (fun h => z2 h.2 h.1) (fun h => ?_) hP
   rcases lt_or_gt_of_ne hκ with hneg | hpos
   · exact z1 hneg
@@ -1324,23 +1273,23 @@ variable (f : Converse)
 @[tmio M, powerlib_domain] theorem converse_zeroDamping_data (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
     (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : f.sD = 0) :
     (coreData (2 * f.ν) !![f.fieldPole]
-        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        ((modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
           (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
-        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)).a2.re =
+        (modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)).a2.re =
         -(2 * f.coupK * f.ν * f.tau ^ 3 * f.dD / (1 + f.ν ^ 2 * f.tau ^ 2)) ∧
       (coreData (2 * f.ν) !![f.fieldPole]
-        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        ((modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
           (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
-        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)).a1 =
+        (modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)).a1 =
         ⟨0, -f.dD⟩ ∧
       ‖(coreData (2 * f.ν) !![f.fieldPole]
-        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+        ((modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
           (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
-        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)).b1‖ =
+        (modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)).b1‖ =
         |f.ηh * f.ν| / 4 := by
   have hK : f.K₃ ≠ 0 := by rintro h; rw [h, zero_mul] at hτ; exact lt_irrefl _ hτ
   have hT : f.Td0 ≠ 0 := by rintro h; rw [h, mul_zero] at hτ; exact lt_irrefl _ hτ
-  have hA : (modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+  have hA : (modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
       (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ) =
       fromBlocks !![0, 0; ((f.ηh * f.ν : ℝ) : ℂ), 0] !![0; ((f.ηh * f.ν * f.fieldAngle : ℝ) : ℂ)]
         !![(((f.ηh * f.ν) * 0 : ℝ) : ℂ), 0] 0 := by
@@ -1363,7 +1312,7 @@ variable (f : Converse)
   · rw [ZeroDamping.three_state_re_a2 hν.ne', hs]
     simp only [mul_zero, zero_mul, zero_div, add_zero, sub_zero, zero_add]
     have hm : 1 + f.ν ^ 2 * f.tau ^ 2 ≠ 0 := by positivity
-    simp only [Converse.fieldPole, Converse.coupK, Converse.mden]
+    simp only [Limit.fieldPole, Converse.coupK, Limit.mden]
     rw [show f.K₃ * f.Td0 = f.tau from rfl]
     have hH0 := hH.ne'
     have hν0 := hν.ne'
@@ -1386,7 +1335,7 @@ first-order centre `(η̂ν)²/16 < d'²` puts every multiplier inside the unit 
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) := by
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν.ne' hω hH.ne' hτ
   have hl : f.fieldPole < 0 := by
-    rw [Converse.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+    rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   obtain ⟨ha2, ha1, hb1⟩ := converse_zeroDamping_data f hH hω hν hτ hs
   obtain ⟨c1, c2⟩ := zeroDamping_of_data hν hl hPQ hQP hQAP ha2 ha1 hb1
   have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
@@ -1423,8 +1372,7 @@ centre). -/
   obtain ⟨z1, z2⟩ := converse_zeroDamping_floquet f hH hω.ne' hν hτ hs
   refine decide_of_eventually (x := conversePumped f hH hω hK hT hν)
     (B := fun ε t => (f.machine ε t).stateMatrix)
-    (fun ε t => congrArg Params.stateMatrix
-      (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t))
+    (fun ε t => rfl)
     (fun _ => rfl) (fun h => z2 h.2 h.1) (fun h => ?_) hP
   rcases lt_or_gt_of_ne hκ with hneg | hpos
   · exact z1 hneg
@@ -1444,32 +1392,32 @@ variable (f : Weak)
 @[tmio M, powerlib_domain] theorem weak_zeroDamping_data (hH : 0 < f.H) (hω : f.ω₀ ≠ 0)
     (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hD : f.Dh = 0) :
     (coreData (2 * f.ν) !![f.fieldPole]
-        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).a2.re =
+        ((modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec fieldVec)).a2.re =
         -(f.ω₀ * f.K₃ * f.K2h * f.K4h * (f.K₃ * f.Td0) /
           (4 * f.H * (1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2))) ∧
       (coreData (2 * f.ν) !![f.fieldPole]
-        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).a1 =
+        ((modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec fieldVec)).a1 =
         ⟨0, -(f.dh * f.ν)⟩ ∧
       ‖(coreData (2 * f.ν) !![f.fieldPole]
-        ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-          (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-        (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)).b1‖ =
+        ((modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+          (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ))
+        (modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec fieldVec)).b1‖ =
         |f.ηh * f.ν| / 4 := by
   have hK : f.K₃ ≠ 0 := by rintro h; rw [h, zero_mul] at hτ; exact lt_irrefl _ hτ
   have hT : f.Td0 ≠ 0 := by rintro h; rw [h, mul_zero] at hτ; exact lt_irrefl _ hτ
-  have hA : (modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-      (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ) =
+  have hA : (modalQ f.leftVec fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      (modalP f.rightVec fieldVec).map (algebraMap ℝ ℂ) =
       fromBlocks !![0, 0; ((f.ηh * f.ν : ℝ) : ℂ), 0] !![0; (((f.ηh * f.ν) * 0 : ℝ) : ℂ)]
         !![(((f.ηh * f.ν) * 0 : ℝ) : ℂ), 0] 0 := by
     rw [f.modalA_eq hν.ne' hω, Weak.modalA]
     congr 1
     · ext i j; fin_cases i <;> fin_cases j <;> simp
     · ext i j; fin_cases i; fin_cases j <;> simp
-  have hB : modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec Weak.fieldVec =
+  have hB : modalQ f.leftVec fieldVec * f.shiftMatrix * modalP f.rightVec fieldVec =
       fromBlocks !![0, 0; -(2 * f.dh * f.ν), -(f.Dh / (2 * f.H))]
         !![0; f.ω₀ * f.K2h / (2 * f.H * f.ν)] !![-(f.K4h / f.Td0), 0] !![0] := by
     rw [f.modalB_eq hν.ne' hω, Weak.modalB]
@@ -1483,7 +1431,7 @@ variable (f : Weak)
   · rw [ZeroDamping.three_state_re_a2 hν.ne']
     simp only [mul_zero, zero_mul, zero_div, add_zero, sub_zero]
     have hm : 1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 ≠ 0 := by positivity
-    simp only [Weak.fieldPole]
+    simp only [Limit.fieldPole]
     have hH0 := hH.ne'
     have hν0 := hν.ne'
     field_simp
@@ -1505,7 +1453,7 @@ circle. -/
   have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν.ne' hω.ne'
   have hl : f.fieldPole < 0 := by
-    rw [Weak.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+    rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   obtain ⟨ha2, ha1, hb1⟩ := weak_zeroDamping_data f hH hω.ne' hν hτ hD
   obtain ⟨c1, c2⟩ := zeroDamping_of_data hν hl hPQ hQP hQAP ha2 ha1 hb1
   have hfun : ∀ ε, (fun t => (f.machine ε t).stateMatrix) =
@@ -1546,8 +1494,7 @@ sentence exactly when `η̂² < 16d̂²` and `K̂₂K̂₄ > 0` (the flux decay 
   obtain ⟨z1, z2⟩ := weak_zeroDamping_floquet f hH hω hK hT hν hD
   refine decide_of_eventually (x := weakPumped f hH hω hK hT hν)
     (B := fun ε t => (f.machine ε t).stateMatrix)
-    (fun ε t => congrArg Params.stateMatrix
-      (FluxDecayPumped.weakPumped_machine f hH hω hK hT hν ε t))
+    (fun ε t => rfl)
     (fun _ => rfl) (fun h => z2 h.2 h.1) (fun h => ?_) hP
   rcases lt_or_gt_of_ne hκ with hneg | hpos
   · exact z1 hneg

@@ -188,7 +188,7 @@ open Internal
       (ω : ℂ) ^ 2 * ((σ : ℂ) ^ 2 + (w : ℂ) ^ 2 - (ω : ℂ) ^ 2 + 2 * σ * d) := by exact_mod_cast h1
   have h2c : (c : ℂ) * g * w = (ω : ℂ) ^ 2 * (((d : ℂ) + c) * ((σ : ℂ) ^ 2 + (w : ℂ) ^ 2 -
       (ω : ℂ) ^ 2) + 2 * σ * (d * c - (ω : ℂ) ^ 2)) := by exact_mod_cast h2
-  refine ⟨hf, hω, ?_, ?_, ?_⟩
+  refine ⟨⟨hω, ?_, ?_, ?_⟩, hf⟩
   · rw [hJ]
     exact sl_right I_sq h1c h2c
   · rw [hJ, Matrix.mulVec_smul, sl_left I_sq h1c h2c, smul_comm]

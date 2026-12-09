@@ -3,6 +3,7 @@ import theorem.Attributes
 import theorem.Stochastic.SPH
 import theorem.PowerSystem.Synchronous.PH
 import theorem.GridTiedConverter.GFL.Noise.DampingClass
+import theorem.GridTiedConverter.GFM.Line.Model
 
 /-! # Noise channels of the reduced two-state GFM: exact noise rows, Itô and Stratonovich terms
 
@@ -43,7 +44,10 @@ the GFL counterpart `theorem/GridTiedConverter/GFL/Noise/Embedding.lean`.
 Results.
 * Phasor power: `sourcePower_eq` (rectangular form), `sourcePower_noise`:
   `P(δ, V + ξ_d + j ξ_q) = c₀ + A sin(δ − α) + k (sin(δ − α) ξ_d − cos(δ − α) ξ_q)` exactly, with
-  `c₀ = E²R/|Z|²`, `A = E V/|Z|`, `k = E/|Z|`, `α = arg(X + jR)` (`sin_alpha`, `cos_alpha`):
+  `c₀ = E²R/|Z|²`, `A = E V/|Z|`, `k = E/|Z|`, `α = arg(X + jR)` (`sin_alpha`, `cos_alpha`); the
+  line quantities `absSq`, `α`, `c0`, `A` are those of the line read as a `Line.Network`
+  (`Params.toNetwork`, `toNetwork_X`, `absSq_eq`; `sin_alpha`, `cos_alpha` from
+  `Line.Network.sin_α`, `Line.Network.cos_α`):
   the power is affine in the complex grid voltage, so the voltage noise rows are exact.
 * `noisyField_eq`: the disturbed field is the classical machine `Synchronous.classicalSM` with
   `b = A`, `P_m = P_ref − c₀` (`Params.toSM`), evaluated at the shifted state `(δ − α, p)`
@@ -98,26 +102,37 @@ namespace Params
 
 variable (p : Params)
 
-/-- `|Z|² = R² + X²`. -/
-def absSq : ℝ := p.R ^ 2 + p.X ^ 2
+/-- The line of the model as a `Line.Network`: EMF `E`, grid voltage `V`, resistance `R`, the
+reactance `X` read as the inductance at unit frequency (`Line.Network.X = 1 · X`). -/
+def toNetwork : Line.Network := ⟨p.E, p.V, p.R, p.X, 1⟩
+
+/-- The reactance of the line read as a network is `X`. -/
+@[tmio M, powerlib_domain] theorem toNetwork_X : p.toNetwork.X = p.X := one_mul _
+
+/-- `|Z|² = R² + X²` of the line (`Line.Network.absSq`). -/
+def absSq : ℝ := p.toNetwork.absSq
 
 /-- `|Z| = √(R² + X²)`. -/
 def absZ : ℝ := √p.absSq
 
-/-- Loss angle `α = arg(X + jR)` (`= atan2(R, X)`). -/
-def α : ℝ := Complex.arg (p.X + p.R * Complex.I)
+/-- Loss angle `α = arg(X + jR)` (`= atan2(R, X)`, `Line.Network.α`). -/
+def α : ℝ := p.toNetwork.α
 
-/-- Load offset `c₀ = E² R/|Z|²`. -/
-def c0 : ℝ := p.E ^ 2 * p.R / p.absSq
+/-- Load offset `c₀ = E² R/|Z|²` (`Line.Network.c0`). -/
+def c0 : ℝ := p.toNetwork.c0
 
-/-- Power amplitude `A = E V/|Z|`. -/
-def A : ℝ := p.E * p.V / p.absZ
+/-- Power amplitude `A = E V/|Z|` (`Line.Network.A`). -/
+def A : ℝ := p.toNetwork.A
 
 /-- Voltage-noise gain `k = E/|Z|` (`A = k V`). -/
 def k : ℝ := p.E / p.absZ
 
+/-- `|Z|² = R² + X²` in the parameters of the model. -/
+@[tmio M, powerlib_domain] theorem absSq_eq : p.absSq = p.R ^ 2 + p.X ^ 2 := by
+  rw [absSq, Line.Network.absSq, toNetwork_X]; rfl
+
 @[tmio M, powerlib_domain] theorem absSq_pos : 0 < p.absSq := by
-  have := p.X_pos; unfold absSq; positivity
+  have := p.X_pos; rw [absSq_eq]; positivity
 
 @[tmio M, powerlib_domain] theorem absZ_pos : 0 < p.absZ := Real.sqrt_pos.mpr p.absSq_pos
 
@@ -125,23 +140,17 @@ def k : ℝ := p.E / p.absZ
   Real.sq_sqrt p.absSq_pos.le
 
 @[tmio M, powerlib_domain] theorem A_pos : 0 < p.A := by
-  have := p.E_pos; have := p.V_pos; have := p.absZ_pos; unfold A; positivity
+  have := p.E_pos; have := p.V_pos; have := p.absZ_pos
+  show 0 < p.E * p.V / p.absZ; positivity
 
 @[tmio M, powerlib_domain] theorem k_pos : 0 < p.k := by
   have := p.E_pos; have := p.absZ_pos; unfold k; positivity
 
-@[tmio M, powerlib_domain] private lemma norm_XR : ‖(p.X : ℂ) + p.R * Complex.I‖ = p.absZ := by
-  rw [Complex.norm_eq_sqrt_sq_add_sq]
-  simp [absZ, absSq]
-  ring_nf
-
-@[tmio M, powerlib_domain] theorem sin_alpha : Real.sin p.α = p.R / p.absZ := by
-  rw [α, Complex.sin_arg, norm_XR]; simp
+@[tmio M, powerlib_domain] theorem sin_alpha : Real.sin p.α = p.R / p.absZ :=
+  p.toNetwork.sin_α
 
 @[tmio M, powerlib_domain] theorem cos_alpha : Real.cos p.α = p.X / p.absZ := by
-  have h : (p.X : ℂ) + p.R * Complex.I ≠ 0 := by
-    intro h; have := congrArg Complex.re h; simp at this; exact p.X_pos.ne' this
-  rw [α, Complex.cos_arg h, norm_XR]; simp
+  rw [α, p.toNetwork.cos_α p.absSq_pos, toNetwork_X]; rfl
 
 /-! ## Phasor power at the source -/
 
@@ -158,10 +167,11 @@ with `v_g = v_d + j v_q`. -/
     p.sourcePower δ vg = (p.R * (p.E ^ 2 - p.E * (vg.re * Real.cos δ + vg.im * Real.sin δ)) +
       p.X * p.E * (vg.re * Real.sin δ - vg.im * Real.cos δ)) / p.absSq := by
   have hZ : p.R * p.R + p.X * p.X ≠ 0 := by
-    have := p.absSq_pos; unfold absSq at this; nlinarith
-  have hZ' : p.R ^ 2 + p.X ^ 2 ≠ 0 := p.absSq_pos.ne'
+    have := p.absSq_pos; rw [absSq_eq] at this; nlinarith
+  have hZ' : p.R ^ 2 + p.X ^ 2 ≠ 0 := p.absSq_eq ▸ p.absSq_pos.ne'
   have hsc := Real.sin_sq_add_cos_sq δ
-  unfold sourcePower absSq
+  rw [absSq_eq]
+  unfold sourcePower
   simp only [Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
     Complex.div_re, Complex.div_im, Complex.sub_re, Complex.sub_im, Complex.ofReal_re,
     Complex.ofReal_im, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im, Complex.add_re,
@@ -182,7 +192,9 @@ with `v_g = v_d + j v_q`. -/
   simp only [Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im,
     Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, mul_zero, mul_one, sub_zero,
     zero_add, add_zero]
-  unfold c0 A k
+  rw [show p.c0 = p.E ^ 2 * p.R / p.absSq by rw [c0, Line.Network.c0]; rfl,
+    show p.A = p.E * p.V / p.absZ from rfl]
+  unfold k
   rw [← hz2]
   field_simp
   ring

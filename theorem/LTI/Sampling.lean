@@ -43,9 +43,11 @@ delay bound on the bandwidth of a digital current loop), theory/T-numerical-inte
 loop).
 
 Results.
-* `isHurwitz_iff_schurStable_exp`: for `T > 0`, `A` is Hurwitz iff `e^{TA}` is Schur stable
-  (forward through the positive scaling `Linear.isHurwitz_smul_iff` and the LeanForControl
-  spectral-mapping lemma `spectralRadius_exp_complexification_lt_one`, backward through
+* `spectralRadius_exp_lt_one_of_isHurwitz`: a Hurwitz `A` has `ρ(e^{TA}) < 1` for `T > 0`
+  (through the positive scaling `Linear.isHurwitz_smul_iff` and the LeanForControl
+  spectral-mapping lemma `spectralRadius_exp_complexification_lt_one`);
+  `isHurwitz_iff_schurStable_exp`: for `T > 0`, `A` is Hurwitz iff `e^{TA}` is Schur stable
+  (forward by `spectralRadius_exp_lt_one_of_isHurwitz`, backward through
   `e^{TA} v = e^{μT} v`, `Periodic.monodromy_const_mulVec_eigen`).
 * `zohGamma`, `hasDerivAt_exp_smul_mul`, `mul_zohGamma_add`: `Γ(T) = ∫₀ᵀ e^{sA} B ds` and
   `A Γ(s) + B = e^{sA} B`; `zohGamma_zero`: `Γ(T) = T B` for `A = 0`.
@@ -98,6 +100,16 @@ section Spectral
 
 variable {n : ℕ}
 
+/-- **A Hurwitz matrix contracts over every positive time**: `ρ(e^{TA}) < 1` for `T > 0`
+(the positive scaling `Linear.isHurwitz_smul_iff` and the spectral mapping
+`LinearSystems.spectralRadius_exp_complexification_lt_one`). -/
+@[tmio T, powerlib_foundation] theorem spectralRadius_exp_lt_one_of_isHurwitz
+    {A : Matrix (Fin n) (Fin n) ℝ} (hA : LinearSystems.IsHurwitz A) {T : ℝ} (hT : 0 < T) :
+    spectralRadius ℂ ((NormedSpace.exp (T • A)).map (algebraMap ℝ ℂ)) < 1 := by
+  rw [MatrixAlgebra.complexification_exp]
+  exact LinearSystems.spectralRadius_exp_complexification_lt_one
+    ((Linear.isHurwitz_smul_iff hT A).2 hA)
+
 /-- **Exact sampling preserves exactly the stability of an LTI system.** For a sampling period
 `T > 0`, `A` is Hurwitz exactly when `e^{TA}` is Schur stable. -/
 @[tmio T, powerlib_foundation] theorem isHurwitz_iff_schurStable_exp (A : Matrix (Fin n) (Fin n) ℝ)
@@ -105,9 +117,7 @@ variable {n : ℕ}
     LinearSystems.IsHurwitz A ↔ SchurStable (NormedSpace.exp (T • A)) := by
   constructor
   · intro hA
-    rw [schurStable_iff_spectralRadius_lt_one, MatrixAlgebra.complexification_exp]
-    exact LinearSystems.spectralRadius_exp_complexification_lt_one
-      ((Linear.isHurwitz_smul_iff hT A).2 hA)
+    exact (schurStable_iff_spectralRadius_lt_one _).2 (spectralRadius_exp_lt_one_of_isHurwitz hA hT)
   · intro hS μ v hv heig
     have h := Periodic.monodromy_const_mulVec_eigen A hT.le 0 heig
     rw [Periodic.monodromy_const A hT.le] at h

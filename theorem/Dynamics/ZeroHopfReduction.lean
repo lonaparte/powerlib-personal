@@ -112,32 +112,32 @@ def zhP (q₀ p₀ : State n) (q p : Fin n → ℂ) : State n →L[ℝ] State n 
 variable {A : State n →L[ℝ] State n} {q₀ p₀ : State n} {ω : ℝ} {q p : Fin n → ℂ}
 
 @[tmio T, powerlib_foundation] theorem inner_null_reV (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) : ⟪p₀, reV q⟫ = 0 := by
+    (hc : IsCritical (cmat A) ω q p) : ⟪p₀, reV q⟫ = 0 := by
   have h := hn.inner_p_map (imV q)
   rw [hc.apply_im, real_inner_smul_right] at h
   exact (mul_eq_zero.mp h).resolve_left hc.freq_pos.ne'
 
 @[tmio T, powerlib_foundation] theorem inner_null_imV (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) : ⟪p₀, imV q⟫ = 0 := by
+    (hc : IsCritical (cmat A) ω q p) : ⟪p₀, imV q⟫ = 0 := by
   have h := hn.inner_p_map (reV q)
   rw [hc.apply_re, real_inner_smul_right] at h
   exact (mul_eq_zero.mp h).resolve_left (neg_ne_zero.mpr hc.freq_pos.ne')
 
 @[tmio T, powerlib_foundation] theorem inner_reV_null (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) : ⟪reV p, q₀⟫ = 0 := by
+    (hc : IsCritical (cmat A) ω q p) : ⟪reV p, q₀⟫ = 0 := by
   have h := (hc.inner_apply q₀).2
   rw [hn.map_q, inner_zero_right] at h
   have : ω * ⟪reV p, q₀⟫ = 0 := by linarith
   exact (mul_eq_zero.mp this).resolve_left hc.freq_pos.ne'
 
 @[tmio T, powerlib_foundation] theorem inner_imV_null (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) : ⟪imV p, q₀⟫ = 0 := by
+    (hc : IsCritical (cmat A) ω q p) : ⟪imV p, q₀⟫ = 0 := by
   have h := (hc.inner_apply q₀).1
   rw [hn.map_q, inner_zero_right] at h
   exact ((mul_eq_zero.mp h.symm).resolve_left hc.freq_pos.ne')
 
 @[tmio T, powerlib_foundation] theorem zhπ_zhι (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) (w : State 3) : zhπ p₀ p (zhι q₀ q w) = w := by
+    (hc : IsCritical (cmat A) ω q p) (w : State 3) : zhπ p₀ p (zhι q₀ q w) = w := by
   obtain ⟨h1, h2, h3, h4⟩ := hc.inner_values
   have e1 := inner_null_reV hn hc
   have e2 := inner_null_imV hn hc
@@ -150,14 +150,14 @@ variable {A : State n →L[ℝ] State n} {q₀ p₀ : State n} {ω : ℝ} {q p :
       real_inner_smul_right, e1, e2, e3, e4, e5, h1, h2, h3, h4] <;> ring
 
 @[tmio T, powerlib_foundation] theorem apply_zhι (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) (w : State 3) : A (zhι q₀ q w) = zhι q₀ q (zhL ω w) := by
+    (hc : IsCritical (cmat A) ω q p) (w : State 3) : A (zhι q₀ q w) = zhι q₀ q (zhL ω w) := by
   rw [zhι_apply, zhι_apply, zhL_apply, map_add, map_add, map_smul, map_smul, map_smul,
     hn.map_q, map_add, map_sub, hc.apply_re, hc.apply_im]
   simp only [mk3_zero, mk3_one, mk3_two, smul_zero, zero_smul, zero_add]
   module
 
 @[tmio T, powerlib_foundation] theorem zhπ_apply_map (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) (x : State n) : zhπ p₀ p (A x) = zhL ω (zhπ p₀ p x) := by
+    (hc : IsCritical (cmat A) ω q p) (x : State n) : zhπ p₀ p (A x) = zhL ω (zhπ p₀ p x) := by
   obtain ⟨h1, h2⟩ := hc.inner_apply x
   rw [zhπ_apply, zhπ_apply, zhL_apply, hn.inner_p_map, h1, h2]
   simp only [mk3_one, mk3_two]
@@ -165,15 +165,15 @@ variable {A : State n →L[ℝ] State n} {q₀ p₀ : State n} {ω : ℝ} {q p :
 
 /-- The reduced linear part is `zhL ω`. -/
 @[tmio T, powerlib_foundation] theorem zhπ_comp (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) (w : State 3) : zhπ p₀ p (A (zhι q₀ q w)) = zhL ω w := by
+    (hc : IsCritical (cmat A) ω q p) (w : State 3) : zhπ p₀ p (A (zhι q₀ q w)) = zhL ω w := by
   rw [apply_zhι hn hc, zhπ_zhι hn hc]
 
 @[tmio T, powerlib_foundation] theorem isChart_zh (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) : IsChart (zhP q₀ p₀ q p) (zhι q₀ q) (zhπ p₀ p) :=
+    (hc : IsCritical (cmat A) ω q p) : IsChart (zhP q₀ p₀ q p) (zhι q₀ q) (zhπ p₀ p) :=
   ⟨zhπ_zhι hn hc, fun _ => rfl⟩
 
 @[tmio T, powerlib_foundation] theorem isCommutingProjection_zh (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) : IsCommutingProjection A (zhP q₀ p₀ q p) :=
+    (hc : IsCritical (cmat A) ω q p) : IsCommutingProjection A (zhP q₀ p₀ q p) :=
   ⟨fun x => by simp only [zhP, ContinuousLinearMap.comp_apply, zhπ_zhι hn hc],
     fun x => by simp only [zhP, ContinuousLinearMap.comp_apply, apply_zhι hn hc,
       zhπ_apply_map hn hc]⟩
@@ -197,14 +197,14 @@ section Dichotomy
 variable {n : ℕ} {A : State n →L[ℝ] State n} {q₀ p₀ : State n} {ω : ℝ} {q p : Fin n → ℂ}
 
 @[tmio T, powerlib_foundation] theorem zhP_q₀ (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) : zhP q₀ p₀ q p q₀ = q₀ := by
+    (hc : IsCritical (cmat A) ω q p) : zhP q₀ p₀ q p q₀ = q₀ := by
   rw [zhP, ContinuousLinearMap.comp_apply, zhπ_apply, hn.inner_p_q, inner_reV_null hn hc,
     inner_imV_null hn hc]
   simp [zhι_apply]
 
 /-- The projection of the centre space fixes the critical eigenvector. -/
 @[tmio T, powerlib_foundation] theorem cmat_zhP_mulVec_q (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) : cmat (zhP q₀ p₀ q p) *ᵥ q = q := by
+    (hc : IsCritical (cmat A) ω q p) : cmat (zhP q₀ p₀ q p) *ᵥ q = q := by
   have e := q_eq_comb q
   have h1 : zhP q₀ p₀ q p (reV q + imV q) = reV q + imV q := by
     have h : zhι q₀ q (mk3 0 1 0) = reV q + imV q := by simp [zhι_apply]
@@ -225,7 +225,7 @@ variable {n : ℕ} {A : State n →L[ℝ] State n} {q₀ p₀ : State n} {ω : �
 matrix of `B = A(1 − P) − P` (`P` the projection of the centre space) has the eigenvalue `−1`
 (on `range P`) and the roots of `r` (on `range (1 − P)`): all in the open left half plane. -/
 @[tmio T, powerlib_foundation] theorem stablePart_hurwitz_zh (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) {r : ℂ[X]}
+    (hc : IsCritical (cmat A) ω q p) {r : ℂ[X]}
     (hchar : (cmat A).charpoly = X * (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) (μ : ℂ) (v : Fin n → ℂ) (hv : v ≠ 0)
     (he : cmat (A * (1 - zhP q₀ p₀ q p) - zhP q₀ p₀ q p) *ᵥ v = μ • v) : μ.re < 0 := by
@@ -304,7 +304,7 @@ projection `P = ιπ` of the centre space has the dichotomy of the centre-manifo
 `‖e^{tA}P‖ ≤ K e^{ε|t|}` for all `t` and `‖e^{tA}(1 − P)‖ ≤ K e^{−βt}` for `t ≥ 0`,
 `0 < ε < β` (on the centre space `e^{tA}P = P₀ + e^{tA}P_c`, a rotation on the critical plane). -/
 @[tmio T, powerlib_foundation] theorem exists_dichotomy_zh (hn : IsNullPair A q₀ p₀)
-    (hc : IsCritical A ω q p) {r : ℂ[X]}
+    (hc : IsCritical (cmat A) ω q p) {r : ℂ[X]}
     (hchar : (cmat A).charpoly = X * (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) :
     ∃ K ε β : ℝ, 0 < ε ∧ ε < β ∧
@@ -434,7 +434,7 @@ left half plane. If `ZeroHopfDecided a b c` for Kuznetsov's coefficients
 @[tmio T, powerlib_foundation] theorem unstable_of_zeroHopf_of_charpoly
     {F : State n → State n} (hF : ContDiff ℝ 2 F) (hF0 : F 0 = 0) {q₀ p₀ : State n}
     (hnp : IsNullPair (fderiv ℝ F 0) q₀ p₀) {ω : ℝ} {q p : Fin n → ℂ}
-    (hcp : IsCritical (fderiv ℝ F 0) ω q p) {r : ℂ[X]}
+    (hcp : IsCritical (jacobianC F 0) ω q p) {r : ℂ[X]}
     (hchar : (jacobianC F 0).charpoly = X * (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0)
     (hdec : ZeroHopfDecided (foldCoeff F 0 q₀ p₀) (zhB F p₀ q) (zhC F q₀ q p)) :

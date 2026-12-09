@@ -24,9 +24,9 @@ Model boundary.
 * The two-state model of `FreidlinWentzell.lean`: state `(δ, p)` on `Fin 2 → ℝ`, drift
   `Params.swingDrift`, noise column `(0, σ_P)`; `σ_P ≠ 0`, `D > 0`, `c₀ ≤ P_ref < c₀ + A`;
   `δ_s = arcsin s + α`, `s = (P_ref − c₀)/A`, `H = Params.swingEnergy`,
-  `ΔU = U(π − arcsin s) − U(arcsin s)`; `0 < η < ΔU`. The exit time is
-  `Stochastic.LDP.exitTime` of `Params.energyWell η` from `x_s = (δ_s, 0)` for a Brownian motion
-  all of whose paths are continuous; `E τ_ε` its lower Lebesgue integral.
+  `ΔU = U(π − arcsin s) − U(arcsin s)` (`Params.escBarrier`); `0 < η < ΔU`. The exit time is
+  `Stochastic.LDP.exitTime` of `Params.energyWell η` from `x_s = (δ_s, 0)` (`Params.xs`) for a
+  Brownian motion all of whose paths are continuous; `E τ_ε` its lower Lebesgue integral.
 * `Params.exists_level_of_mem_closure_leave` holds for any continuous `G ≥ U(δ − α)` on states
   whose first coordinate is the angle; the three-state filter well uses it
   (`theorem/GridTiedConverter/GFM/Noise/FreidlinWentzellFilter.lean`).
@@ -144,15 +144,14 @@ reaches `G ≥ H_l` (inside the open strip it must cross the level; at a saddle 
 factor `2D/σ_P²` is positive, and the level value is `2D(ΔU − η)/σ_P²`. -/
 @[tmio M, powerlib_domain] private theorem well_data (hσ : σP ≠ 0) (hD : 0 < p.D)
     (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ}
-    (hη1 : η < p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) :
-    ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] ∈ p.energyWell η ∧
-      p.swingEnergy ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] <
+    (hη1 : η < p.escBarrier) :
+    p.xs ∈ p.energyWell η ∧
+      p.swingEnergy p.xs <
         p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) - η ∧ 0 < 2 * p.D / σP ^ 2 ∧
       (((2 * p.D / σP ^ 2 * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) - η -
-          p.swingEnergy ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0]) : ℝ) : EReal) =
-        ((ENNReal.ofReal (2 * p.D * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-          p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) / σP ^ 2) : ℝ≥0∞) : EReal)) := by
+          p.swingEnergy p.xs) : ℝ) : EReal) =
+        ((ENNReal.ofReal (2 * p.D * (p.escBarrier - η) / σP ^ 2) : ℝ≥0∞) : EReal)) := by
+  unfold escBarrier at *
   set as := Real.arcsin ((p.Pref - p.c0) / p.A) with has
   have hA := p.A_pos
   have hs0 : 0 ≤ (p.Pref - p.c0) / p.A := div_nonneg (by linarith) hA.le
@@ -179,16 +178,15 @@ the Hamilton–Jacobi bound `Params.fwQP_ge`, the level `exists_level_of_mem_clo
 drop `Params.exists_swingEnergy_freeSwing_drop`. -/
 @[tmio M, powerlib_domain] theorem le_liminf_log_exitTime_energyWell (hσ : σP ≠ 0)
     (hD : 0 < p.D) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ} (hη0 : 0 < η)
-    (hη1 : η < p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    (hη1 : η < p.escBarrier) {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P)
     (hBc : ∀ ω, Continuous fun t => B t ω) :
-    ((ENNReal.ofReal (2 * p.D * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-        p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) / σP ^ 2) : ℝ≥0∞) : EReal) ≤
+    ((ENNReal.ofReal (2 * p.D * (p.escBarrier - η) / σP ^ 2) : ℝ≥0∞) : EReal) ≤
       liminf (fun ε : ℝ => (ε : EReal) * ENNReal.log (∫⁻ ω, exitTime p.swingDrift
         (columnsCLM fun _ : Fin 1 => swingColumn σP)
-        ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] (p.energyWell η) (√ε) B hBc ω ∂P))
+        p.xs (p.energyWell η) (√ε) B hBc ω ∂P))
         (𝓝[>] 0) := by
+  unfold escBarrier at *
   obtain ⟨K, hK⟩ := p.lipschitzWith_swingDrift
   obtain ⟨hxsW, hlt, ha0, hvE⟩ := p.well_data hσ hD h0 h1 hη1
   have hgen := le_liminf_log_lintegral_exitTime_of_lyapunov hB hBc (p.isCompact_energyWell η)
@@ -206,23 +204,20 @@ drop `Params.exists_swingEnergy_freeSwing_drop`. -/
 `le_liminf_log_exitTime_energyWell`). -/
 @[tmio M, powerlib_domain] theorem eventually_measure_exitTime_energyWell_le (hσ : σP ≠ 0)
     (hD : 0 < p.D) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ} (hη0 : 0 < η)
-    (hη1 : η < p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    (hη1 : η < p.escBarrier) {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P)
     (hBc : ∀ ω, Continuous fun t => B t ω) {β : ℝ}
-    (hβ : β < 2 * p.D * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-        p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) / σP ^ 2) :
+    (hβ : β < 2 * p.D * (p.escBarrier - η) / σP ^ 2) :
     ∃ γ > 0, ∀ᶠ ε in 𝓝[>] (0 : ℝ), P {ω | exitTime p.swingDrift
         (columnsCLM fun _ : Fin 1 => swingColumn σP)
-        ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] (p.energyWell η) (√ε) B hBc ω ≤
+        p.xs (p.energyWell η) (√ε) B hBc ω ≤
       ENNReal.ofReal (Real.exp (β / ε))} ≤ ENNReal.ofReal (Real.exp (-γ / ε)) := by
   obtain ⟨K, hK⟩ := p.lipschitzWith_swingDrift
   obtain ⟨hxsW, hlt, ha0, hvE⟩ := p.well_data hσ hD h0 h1 hη1
-  have hv : 2 * p.D * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) / σP ^ 2 =
+  have hv : 2 * p.D * (p.escBarrier - η) / σP ^ 2 =
       2 * p.D / σP ^ 2 * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) - η -
-        p.swingEnergy ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0]) := by
-    simp [swingEnergy]; ring
+        p.swingEnergy p.xs) := by
+    simp [swingEnergy, escBarrier]; ring
   rw [hv] at hβ
   exact eventually_measure_exitTime_le_of_lyapunov hB hBc (p.isCompact_energyWell η) hxsW hK
     (columnsCLM fun _ : Fin 1 => swingColumn σP) p.continuous_swingEnergy ha0 hlt
@@ -237,13 +232,12 @@ bound `le_liminf_log_exitTime_energyWell` with the upper bound
 `GFM.Noise.Params.limsup_log_exitTime_energyWell_le`. -/
 @[tmio M, powerlib_domain] theorem tendsto_log_exitTime_energyWell (hσ : σP ≠ 0)
     (hD : 0 < p.D) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ} (hη0 : 0 < η)
-    (hη1 : η < p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    (hη1 : η < p.escBarrier) {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P)
     (hBc : ∀ ω, Continuous fun t => B t ω) :
     Tendsto (fun ε : ℝ => (ε : EReal) * ENNReal.log (∫⁻ ω, exitTime p.swingDrift
         (columnsCLM fun _ : Fin 1 => swingColumn σP)
-        ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] (p.energyWell η) (√ε) B hBc ω ∂P))
+        p.xs (p.energyWell η) (√ε) B hBc ω ∂P))
       (𝓝[>] 0) (𝓝 ((ENNReal.ofReal (2 * p.D * (p.potential (π - Real.arcsin
         ((p.Pref - p.c0) / p.A)) - p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) /
           σP ^ 2) : ℝ≥0∞) : EReal)) :=

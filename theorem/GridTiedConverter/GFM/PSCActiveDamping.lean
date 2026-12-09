@@ -12,7 +12,7 @@ damping identity behind (13), and the eigenvectors of the linearization.
 Model boundary.
 * Converter frame, quasi-static network: the converter EMF `E` (real), the grid voltage
   `V e^{−jδ}`, the series impedance `R + jX` and the active resistance `r_a`; the current is
-  `i_c = (E + r_a ℓ − V e^{−jδ})/Z`, `Z = R + r_a + jX` (`current`, `NetworkLag.imp`), the
+  `i_c = (E + r_a ℓ − V e^{−jδ})/Z`, `Z = R + r_a + jX` (`current`, `SpecialFunctions.imp`), the
   high-pass state obeys
   `ℓ̇ = α_d(i_c − ℓ)`, the power fed to the low-pass is the EMF power `p = Re(E ī_c)`, and
   `δ̇ = k(p* − p_f)`, `ṗ_f = ω_f(p − p_f)` with a constant grid angle. No AVR, inner loops, current
@@ -82,7 +82,7 @@ noncomputable section
 namespace powerlib.GFM
 namespace PSCActiveDamping
 open Complex ComplexConjugate Matrix
-open NetworkLag (imp imp_ne_zero conj_imp)
+open SpecialFunctions (imp imp_ne_zero conj_imp)
 
 /-! ## The linearized active-damping branch -/
 

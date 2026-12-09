@@ -390,11 +390,7 @@ def hopfWitnessSupP : Fin 5 → ℂ :=
 /-- **The critical pair** of `hopfWitnessSup` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem hopfWitnessSup_isCriticalPair :
     IsCriticalPair hopfWitnessSup.field 0 1 hopfWitnessSupQ hopfWitnessSupP := by
-  refine ⟨?_, one_pos, ?_, ?_, ?_⟩
-  · rw [field_eq_of_point hopfWitnessSup_point]
-    ext i
-    fin_cases i <;> norm_num [field, hopfWitnessSup, Network.power_eq, Network.rateD, Network.rateQ,
-      Network.X]
+  refine ⟨⟨one_pos, ?_, ?_, ?_⟩, ?_⟩
   · rw [hopfWitnessSup_jacobianC]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_five, hopfWitnessSupQ,
@@ -411,6 +407,10 @@ def hopfWitnessSupP : Fin 5 → ℂ :=
       -Complex.ofReal_mul, -Complex.ofReal_div, -Complex.ofReal_pow,
       -Complex.ofReal_neg, -Complex.ofReal_sub, -Complex.ofReal_add, -Complex.ofReal_inv]
     all_goals norm_num
+  · rw [field_eq_of_point hopfWitnessSup_point]
+    ext i
+    fin_cases i <;> norm_num [field, hopfWitnessSup, Network.power_eq, Network.rateD, Network.rateQ,
+      Network.X]
 
 /-- **The first Lyapunov coefficient of `hopfWitnessSup`**: `ℓ₁
     = -14341 / 14450`. Static evidence on the
@@ -532,11 +532,7 @@ def hopfWitnessP : Fin 5 → ℂ :=
 /-- **The critical pair** of `hopfWitness` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem hopfWitness_isCriticalPair :
     IsCriticalPair hopfWitness.field 0 1 hopfWitnessQ hopfWitnessP := by
-  refine ⟨?_, one_pos, ?_, ?_, ?_⟩
-  · rw [field_eq_of_point hopfWitness_point]
-    ext i
-    fin_cases i <;> norm_num [field, hopfWitness, Network.power_eq, Network.rateD, Network.rateQ,
-      Network.X]
+  refine ⟨⟨one_pos, ?_, ?_, ?_⟩, ?_⟩
   · rw [hopfWitness_jacobianC]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_five, hopfWitnessQ, Complex.ext_iff,
@@ -553,6 +549,10 @@ def hopfWitnessP : Fin 5 → ℂ :=
       -Complex.ofReal_mul, -Complex.ofReal_div, -Complex.ofReal_pow,
       -Complex.ofReal_neg, -Complex.ofReal_sub, -Complex.ofReal_add, -Complex.ofReal_inv]
     all_goals norm_num
+  · rw [field_eq_of_point hopfWitness_point]
+    ext i
+    fin_cases i <;> norm_num [field, hopfWitness, Network.power_eq, Network.rateD, Network.rateQ,
+      Network.X]
 
 /-- **The first Lyapunov coefficient of `hopfWitness`**: `ℓ₁
     = 795686360348046533 / 264278927960175000`. Static evidence on the

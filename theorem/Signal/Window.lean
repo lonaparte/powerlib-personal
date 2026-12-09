@@ -37,17 +37,19 @@ difference function, the choice of the DFT bin at the oscillation frequency); J.
 definition).
 
 Results.
-* `wdft`, `winTF`, `wcsd`, `dft_eq_wdft`, `crossSpectrumDiff_eq_wcsd` — the windowed DFT, the
-  window transform `W(ν) = Σ_{k<N} w[k] e^{jνk}` and the windowed `S`; with the rectangular window
-  `w ≡ 1/N` they are the scaled DFT (3-20) and (3-21) of `CrossSpectrum`.
-* `wdft_add`, `wdft_const_mul`, `wdft_cexp`, `norm_wdft_cexp`, `wdft_cexp_shift` — linearity; the
-  DFT of `a e^{jΩk}` is `a W(Ω − Ω_b) e^{j(Ω−Ω_b)k₀}`, of modulus `|a| |W(Ω − Ω_b)|` on every
-  window, and the window `k₀ + mΔk` gives `C ρ^m` with `ρ = e^{j(Ω−Ω_b)Δk}`.
-* `crossDiff_geom`, `wcsd_cexp` — `S(C, Cρ, Cρ²) = 0` for `|ρ| = 1`, hence `S = 0` for one
-  exponential at any frequency and with any window.
-* `crossTerms`, `crossDiff_add`, `wcsd_add`, `norm_crossTerms_le` — `S` of a sum is the sum of the
-  two `S` plus the cross terms `P̄₁Q₂ + Q̄₁P₂ − P̄₂Q₃ − Q̄₂P₃`, of modulus at most `4 p q` when
-  `|P_m| = p`, `|Q_m| = q`.
+* The windowed DFT `CrossSpectrum.wdft`, the windowed `S` `CrossSpectrum.wcsd`, their linearity
+  (`CrossSpectrum.wdft_add`, `CrossSpectrum.wdft_const_mul`), `CrossSpectrum.crossDiff_geom` and
+  the cross terms `CrossSpectrum.crossTerms`, `CrossSpectrum.crossDiff_add` are in
+  `theorem/Signal/CrossSpectrum.lean`, where the scaled DFT (3-20) and (3-21) are their
+  rectangular-window instances (`w ≡ 1/N`).
+* `winTF` — the window transform `W(ν) = Σ_{k<N} w[k] e^{jνk}`.
+* `wdft_cexp`, `norm_wdft_cexp`, `wdft_cexp_shift` — the DFT of `a e^{jΩk}` is
+  `a W(Ω − Ω_b) e^{j(Ω−Ω_b)k₀}`, of modulus `|a| |W(Ω − Ω_b)|` on every window, and the window
+  `k₀ + mΔk` gives `C ρ^m` with `ρ = e^{j(Ω−Ω_b)Δk}`.
+* `wcsd_cexp` — `S(C, Cρ, Cρ²) = 0` for `|ρ| = 1` (`CrossSpectrum.crossDiff_geom`), hence
+  `S = 0` for one exponential at any frequency and with any window.
+* `wcsd_add`, `norm_crossTerms_le` — `S` of a sum is the sum of the two `S` plus the cross terms
+  `P̄₁Q₂ + Q̄₁P₂ − P̄₂Q₃ − Q̄₂P₃`, of modulus at most `4 p q` when `|P_m| = p`, `|Q_m| = q`.
 * `wcsd_two_cexp`, `norm_wcsd_two_cexp_le` — two exponentials: `S` equals the cross terms, and
   `|S| ≤ 4 |a₁||a₂| |W(Ω₁ − Ω_b)| |W(Ω₂ − Ω_b)|`.
 * `re_cexp_eq`, `wcsd_realSin`, `norm_wcsd_realSin_le`, `wcsd_realSin_eq_zero` — a real
@@ -93,41 +95,15 @@ noncomputable section
 namespace powerlib.Signal.Window
 open Complex Finset
 open scoped Nat
-open powerlib.Signal.CrossSpectrum (crossDiff dft crossSpectrumDiff)
+open powerlib.Signal.CrossSpectrum (crossDiff dft crossSpectrumDiff wdft wcsd wdft_add
+  crossDiff_geom crossTerms crossDiff_add)
 
-/-! ## The windowed single-bin DFT -/
-
-/-- The windowed single-bin DFT over the window `k₀, …, k₀ + N − 1`:
-`Y(k₀) = Σ_{k<N} w[k] y[k₀ + k] e^{−jΩ_b(k₀+k)}`. -/
-def wdft (w : ℕ → ℂ) (N : ℕ) (Ωb : ℝ) (y : ℤ → ℂ) (k₀ : ℤ) : ℂ :=
-  ∑ k ∈ range N, w k * y (k₀ + k) * cexp (-(Ωb * ((k₀ + k : ℤ) : ℂ) * I))
+/-! ## The window transform -/
 
 /-- The window transform `W(ν) = Σ_{k<N} w[k] e^{jνk}`. -/
 def winTF (w : ℕ → ℂ) (N : ℕ) (ν : ℝ) : ℂ := ∑ k ∈ range N, w k * cexp (ν * (k : ℂ) * I)
 
-/-- The windowed cross-spectrum difference `S = Ȳ₁Y₂ − Ȳ₂Y₃` of the windows starting at `k₀`,
-`k₀ + Δk`, `k₀ + 2Δk`. -/
-def wcsd (w : ℕ → ℂ) (N : ℕ) (Ωb : ℝ) (y : ℤ → ℂ) (k₀ Δk : ℤ) : ℂ :=
-  crossDiff (wdft w N Ωb y k₀) (wdft w N Ωb y (k₀ + Δk)) (wdft w N Ωb y (k₀ + 2 * Δk))
-
-/-- The scaled DFT (3-20) is the windowed DFT with the rectangular window `w ≡ 1/N`. -/
-@[tmio T, powerlib_foundation] theorem dft_eq_wdft (N : ℕ) (Ω : ℝ) (y : ℤ → ℂ) (k₀ : ℤ) :
-    dft N Ω y k₀ = wdft (fun _ => (1 / N : ℂ)) N Ω y k₀ := by
-  simp only [dft, wdft, mul_sum, mul_assoc]
-
-/-- The cross-spectrum difference (3-21) is the windowed one with the rectangular window. -/
-@[tmio T, powerlib_foundation] theorem crossSpectrumDiff_eq_wcsd (N : ℕ) (Ω : ℝ) (y : ℤ → ℂ)
-    (k₀ Δk : ℤ) : crossSpectrumDiff N Ω y k₀ Δk = wcsd (fun _ => (1 / N : ℂ)) N Ω y k₀ Δk := by
-  simp only [crossSpectrumDiff, wcsd, dft_eq_wdft]
-
-@[tmio T, powerlib_foundation] theorem wdft_add (w : ℕ → ℂ) (N : ℕ) (Ωb : ℝ) (y₁ y₂ : ℤ → ℂ)
-    (k₀ : ℤ) : wdft w N Ωb (fun k => y₁ k + y₂ k) k₀ = wdft w N Ωb y₁ k₀ + wdft w N Ωb y₂ k₀ := by
-  simp only [wdft, mul_add, add_mul, sum_add_distrib]
-
-@[tmio T, powerlib_foundation] theorem wdft_const_mul (w : ℕ → ℂ) (N : ℕ) (Ωb : ℝ) (c : ℂ)
-    (y : ℤ → ℂ) (k₀ : ℤ) : wdft w N Ωb (fun k => c * y k) k₀ = c * wdft w N Ωb y k₀ := by
-  simp only [wdft, mul_sum]
-  refine sum_congr rfl fun k _ => by ring
+/-! ## The windowed DFT of a complex exponential -/
 
 /-- The windowed DFT of a complex exponential at an arbitrary frequency:
 `Y(k₀) = a W(Ω − Ω_b) e^{j(Ω−Ω_b)k₀}`. -/
@@ -175,16 +151,6 @@ attenuation is the window transform at the offset from the bin. -/
 
 /-! ## Exact cancellation for one exponential at any frequency -/
 
-/-- A geometric sequence of three DFT values with a unimodular ratio cancels exactly:
-`S(C, Cρ, Cρ²) = 0` for `|ρ| = 1`. -/
-@[tmio T, powerlib_foundation] theorem crossDiff_geom (C : ℂ) {ρ : ℂ} (hρ : ‖ρ‖ = 1) :
-    crossDiff C (C * ρ) (C * ρ ^ 2) = 0 := by
-  have h : (starRingEnd ℂ) ρ * ρ = 1 := by
-    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, hρ]
-    norm_num
-  simp only [crossDiff, map_mul]
-  linear_combination (-(starRingEnd ℂ) C * C * ρ) * h
-
 /-- **Off-bin cancellation.** For one complex exponential `a e^{jΩk}` at any frequency `Ω` and with
 any window `w`, the cross-spectrum difference vanishes exactly. -/
 @[tmio T, powerlib_foundation] theorem wcsd_cexp (w : ℕ → ℂ) (N : ℕ) (Ωb Ω : ℝ) (a : ℂ)
@@ -196,19 +162,6 @@ any window `w`, the cross-spectrum difference vanishes exactly. -/
   exact crossDiff_geom _ hρ
 
 /-! ## Two components: the cross terms -/
-
-/-- The cross terms of `S` between two components with window DFTs `(P₁, P₂, P₃)` and
-`(Q₁, Q₂, Q₃)`: `P̄₁Q₂ + Q̄₁P₂ − P̄₂Q₃ − Q̄₂P₃`. -/
-def crossTerms (P₁ P₂ P₃ Q₁ Q₂ Q₃ : ℂ) : ℂ :=
-  (starRingEnd ℂ) P₁ * Q₂ + (starRingEnd ℂ) Q₁ * P₂ - (starRingEnd ℂ) P₂ * Q₃ -
-    (starRingEnd ℂ) Q₂ * P₃
-
-/-- `S` of a sum of two components is the sum of their `S` plus the cross terms. -/
-@[tmio T, powerlib_foundation] theorem crossDiff_add (P₁ P₂ P₃ Q₁ Q₂ Q₃ : ℂ) :
-    crossDiff (P₁ + Q₁) (P₂ + Q₂) (P₃ + Q₃) =
-      crossDiff P₁ P₂ P₃ + crossDiff Q₁ Q₂ Q₃ + crossTerms P₁ P₂ P₃ Q₁ Q₂ Q₃ := by
-  simp only [crossDiff, crossTerms, map_add]
-  ring
 
 @[tmio T, powerlib_foundation] theorem wcsd_add (w : ℕ → ℂ) (N : ℕ) (Ωb : ℝ) (y₁ y₂ : ℤ → ℂ)
     (k₀ Δk : ℤ) :
@@ -361,7 +314,6 @@ cancellation is `O(1/N)` away from the image bin. -/
     {Ωb Ω : ℝ} (hs : Real.sin ((Ω + Ωb) / 2) ≠ 0) (a : ℂ) (k₀ Δk : ℤ) :
     ‖crossSpectrumDiff N Ωb (fun k => (((a * cexp (Ω * (k : ℂ) * I)).re : ℝ) : ℂ)) k₀ Δk‖ ≤
       ‖a‖ ^ 2 / (N * |Real.sin ((Ω + Ωb) / 2)|) := by
-  rw [crossSpectrumDiff_eq_wcsd]
   refine (norm_wcsd_realSin_le _ N Ωb Ω a k₀ Δk).trans ?_
   have hw : ∀ k : ℕ, (starRingEnd ℂ) ((fun _ => (1 / N : ℂ)) k) = (1 / N : ℂ) := fun _ => by
     simp
@@ -500,7 +452,7 @@ window. -/
         ‖dft N (2 * Real.pi * ℓ / N) (fun k => a * cexp (Ω * (k : ℂ) * I)) j‖ := by
   obtain ⟨ℓ, hℓ⟩ := exists_bin_near hN Ω
   refine ⟨ℓ, hℓ, fun j => ?_⟩
-  rw [dft_eq_wdft, norm_wdft_cexp, mul_comm ‖a‖]
+  rw [dft, norm_wdft_cexp, mul_comm ‖a‖]
   exact mul_le_mul_of_nonneg_right (norm_winTF_rect_ge hN hℓ) (norm_nonneg a)
 
 /-! ## The Kaiser window -/

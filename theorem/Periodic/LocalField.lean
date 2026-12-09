@@ -86,6 +86,7 @@ namespace powerlib.Periodic.LocalField
 open Set Matrix Function Filter Topology Metric
 open scoped Matrix.Norms.Operator
 open FlowDerivative PeriodMapTaylor FlipOrbit FlipOrbitUniform
+open PeriodMapJet (taylor2 taylor3 taylor_along_of_contDiff)
 
 /-! ## Uniqueness for fields with a continuous derivative -/
 
@@ -558,7 +559,7 @@ least `ε` from `x_*(t)`. -/
 `orbit_stable_of_flipCoeff_pos_local` for a field with `G(t, ·)` of class `C⁴`, `D_x²G`, `D_x³G`
 continuous along `x_*` and `‖D_x⁴G‖ ≤ B₄` on the tube of radius `ρ` about `x_*`, with
 `Q₂ = D_x²G/2 = taylor2 G x_*` and `Q₃ = D_x³G/6 = taylor3 G x_*`
-(`PeriodMapTaylor.taylor_along_of_contDiff`). -/
+(`PeriodMapJet.taylor_along_of_contDiff`). -/
 @[tmio T, powerlib_foundation] theorem orbit_stable_of_flipCoeff_pos_of_contDiff_local
     (hGc : Continuous (uncurry G)) (hG4 : ∀ t, ContDiff ℝ 4 (G t))
     (hD : Continuous fun p : ℝ × (Fin n → ℝ) => fderiv ℝ (G p.1) p.2) {T : ℝ} (hT : 0 < T)

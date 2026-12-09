@@ -23,9 +23,9 @@ Results.
 IMC tuning (T-gfl-control §1.4.1, Harnefors–Nee 1998):
 * `imc_charPoly`: `L s² + (R + L ω_b) s + R ω_b = (L s + R)(s + ω_b)`.
 * `imc_transfer_eq`: off the two roots the closed-loop transfer is **exactly**
-  `ω_b/(s + ω_b)` (the note writes `≈`): the plant pole `−R/L` is cancelled by the PI zero
-  (`imc_numerator_root`), but it remains a characteristic root of the realization
-  (`imc_cancelled_pole_root`).
+  `ω_b/(s + ω_b)` (`Dynamics.lagTransfer`; the note writes `≈`): the plant pole `−R/L` is
+  cancelled by the PI zero (`imc_numerator_root`), but it remains a characteristic root of the
+  realization (`imc_cancelled_pole_root`).
 * `imc_mem_den_iff` (connection): internal (state) stability — every attractive sentence —
   holds iff `R/L > 0`, whatever `ω_b > 0`.
 * `imc_transfer_stable_insufficient` (connection): for `R ≤ 0` the transfer is still the stable
@@ -95,11 +95,12 @@ evidence on the model, not a connection conclusion. -/
   field_simp
   ring
 
-/-- Exact IMC closed-loop transfer: the first-order lag `lagLoop ω_b s = ω_b/(s + ω_b)` off the
-roots `−R/L`, `−ω_b`. Static evidence on the model, not a connection conclusion. -/
+/-- Exact IMC closed-loop transfer: the first-order lag
+`Dynamics.lagTransfer ω_b s = ω_b/(ω_b + s)` off the roots `−R/L`, `−ω_b`. Static evidence on the
+model, not a connection conclusion. -/
 @[tmio M, powerlib_domain] theorem imc_transfer_eq (hL : L ≠ 0) {s : ℂ} (h1 : (L : ℂ) * s + R ≠ 0)
     (h2 : s + ωb ≠ 0) :
-    transfer (imc L R ωb).model s 0 0 = lagLoop ωb s := by
+    transfer (imc L R ωb).model s 0 0 = Dynamics.lagTransfer ωb s := by
   have hs : ((imc L R ωb).L : ℂ) * s ^ 2 + ((imc L R ωb).R + (imc L R ωb).Kp) * s +
       (imc L R ωb).Ki ≠ 0 := by
     simp only [imc]
@@ -109,7 +110,7 @@ roots `−R/L`, `−ω_b`. Static evidence on the model, not a connection conclu
   rw [PIParams.transfer_eq _ hL hs]
   simp only [imc]
   push_cast
-  rw [imc_charPoly, lagLoop]
+  rw [imc_charPoly, Dynamics.lagTransfer, add_comm (ωb : ℂ) s]
   field_simp
 
 /-- Internal stability after the cancellation: the IMC loop satisfies an attractive sentence

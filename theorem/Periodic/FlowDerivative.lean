@@ -27,9 +27,8 @@ Scope.
   trajectory, which is not done here; for periodic fields: `theorem/Periodic/LocalField.lean`).
 * The derivative is stated for any continuous matrix function `A` that equals `D_xG` along the
   reference solution on `[s, t]` (`A r *ᵥ v = D_xG(r, x₀ r) v`); along a continuous curve the
-  canonical choice is `jacobianAlong G x`, which for an autonomous field is the
-  `variationalMatrix` of `theorem/Periodic/OrbitMultiplier.lean` (`jacobianAlong_const`, by
-  definition).
+  canonical choice is `Periodic.jacobianAlong G x` (`theorem/Periodic/OrbitMultiplier.lean`),
+  which for an autonomous field is `variationalMatrix` (`jacobianAlong_const`, by definition).
 * The solutions are any family `φ ξ` with `φ ξ s = ξ` solving the equation on `[s, t]`; for a
   continuous field one such family is `flow` (LeanForControl's Picard–Lindelöf theorem
   `exists_isIntegralCurveOn_Ici`, chosen), and `periodMap` is `ξ ↦ flow 0 ξ T`.
@@ -47,8 +46,6 @@ hypothesis there).
 Results.
 * `norm_le_of_hasDerivWithinAt` — Grönwall: `‖w(s)‖ ≤ δ`, `‖ẇ‖ ≤ K‖w‖ + ε` on `[s, t]` gives
   `‖w(r)‖ ≤ (δ + ε (t − s)) e^{K(t − s)}` on `[s, t]`.
-* `jacobianAlong`, `jacobianAlong_mulVec`, `jacobianAlong_const`, `continuous_jacobianAlong` —
-  the matrix `A(t) = D_xG(t, x(t))`.
 * `hasDerivAt_transition_mulVec` — `t ↦ Φ(t, s) v` solves `ẏ = A(t) y` on `ℝ` (any `s`).
 * `norm_sub_sub_transition_le` — the two-point first-variation estimate
   `‖x₁(t) − x₂(t) − Φ(t, s)(x₁(s) − x₂(s))‖ ≤ η (t − s) e^{2K(t − s)} ‖x₁(s) − x₂(s)‖`.
@@ -127,34 +124,6 @@ on `[s, t)` and `‖w(s)‖ ≤ δ`, then `‖w(r)‖ ≤ (δ + ε (t − s)) e^
 end Gronwall
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
-
-/-! ## The variational matrix along a curve -/
-
-/-- The variational matrix `A(t) = D_xG(t, x(t))` of `ẋ = G(t, x)` along a curve `x`. -/
-def jacobianAlong (G : ℝ → (X → ℝ) → X → ℝ) (x : ℝ → X → ℝ) (t : ℝ) : Matrix X X ℝ :=
-  LinearMap.toMatrix' (fderiv ℝ (G t) (x t) : (X → ℝ) →ₗ[ℝ] X → ℝ)
-
-@[tmio T, powerlib_foundation] theorem jacobianAlong_mulVec (G : ℝ → (X → ℝ) → X → ℝ)
-    (x : ℝ → X → ℝ) (t : ℝ) (v : X → ℝ) :
-    jacobianAlong G x t *ᵥ v = fderiv ℝ (G t) (x t) v := by
-  rw [jacobianAlong, LinearMap.toMatrix'_mulVec]
-  rfl
-
-/-- For an autonomous field the variational matrix along `x` is `variationalMatrix f x`. -/
-@[tmio T, powerlib_foundation] theorem jacobianAlong_const (f : (X → ℝ) → X → ℝ)
-    (x : ℝ → X → ℝ) : jacobianAlong (fun _ => f) x = variationalMatrix f x := rfl
-
-@[tmio T, powerlib_foundation] theorem continuous_jacobianAlong {G : ℝ → (X → ℝ) → X → ℝ}
-    (hD : Continuous fun p : ℝ × (X → ℝ) => fderiv ℝ (G p.1) p.2) {x : ℝ → X → ℝ}
-    (hx : Continuous x) : Continuous (jacobianAlong G x) := by
-  have hc : Continuous fun t => fderiv ℝ (G t) (x t) := hD.comp (continuous_id.prodMk hx)
-  refine continuous_pi fun i => continuous_pi fun j => ?_
-  have : (fun t => jacobianAlong G x t i j) = fun t => fderiv ℝ (G t) (x t) (Pi.single j 1) i := by
-    funext t
-    simp [jacobianAlong, LinearMap.toMatrix'_apply]
-  rw [this]
-  exact (continuous_apply i).comp
-    ((ContinuousLinearMap.apply ℝ (X → ℝ) (Pi.single j 1)).continuous.comp hc)
 
 /-! ## The first-variation estimate -/
 

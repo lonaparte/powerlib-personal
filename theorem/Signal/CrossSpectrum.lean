@@ -35,47 +35,79 @@ Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.5, eqs
 GM 2017.
 
 Results.
-* `dft`, `dft_add`, `dft_const_mul`, `dft_onBin` — the scaled single-bin DFT (3-20) is linear,
-  and an on-bin sinusoid `Re(a e^{jΩk})` has `Y = a/2` on every window (geometric sum of the image
-  term).
-* `crossDiff`, `crossDiff_const`, `crossDiff_add_const`, `crossDiff_mul` — `S(c, c, c) = 0`;
+* `wdft`, `wdft_add`, `wdft_const_mul` — the windowed single-bin DFT
+  `Σ_{k<N} w[k] y[k₀ + k] e^{−jΩ(k₀+k)}` of an arbitrary window `w` and its linearity.
+* `dft`, `dft_add`, `dft_const_mul`, `dft_onBin` — the scaled single-bin DFT (3-20) is `wdft` with
+  the rectangular window `w ≡ 1/N`, linear, and an on-bin sinusoid `Re(a e^{jΩk})` has `Y = a/2`
+  on every window (geometric sum of the image term).
+* `crossDiff`, `crossDiff_geom`, `crossDiff_const`, `crossTerms`, `crossDiff_add`,
+  `crossDiff_add_const`, `crossDiff_mul` — `S(C, Cρ, Cρ²) = 0` for `|ρ| = 1`, so `S(c, c, c) = 0`;
+  `S` of a sum is the sum of the two `S` plus the cross terms `P̄₁Q₂ + Q̄₁P₂ − P̄₂Q₃ − Q̄₂P₃`, so
   adding a window-independent `c` gives `S(n) + c̄(n₂ − n₃) + c(n̄₁ − n̄₂)`; scaling the DFTs by
   `κ` scales `S` by `|κ|²`.
-* `crossSpectrumDiff`, `crossSpectrumDiff_onBin`, `crossSpectrumDiff_onBin_add`,
+* `wcsd` — the windowed cross-spectrum difference of an arbitrary window.
+* `crossSpectrumDiff` ((3-21): `wcsd` with the rectangular window), `crossSpectrumDiff_onBin`,
+  `crossSpectrumDiff_onBin_add`,
   `crossSpectrumDiff_rankOne` — (3-21) vanishes for every deterministic on-bin sinusoid; for an
   on-bin sinusoid plus a signal `e` it is `S(e)` plus the explicit cross terms with `c = a/2`;
   `Y_g = κ Y_r` on all windows gives `S_g = |κ|² S_r`.
-* `index`, `index_nonneg`, `index_le_one`, `index_eq_one_iff`, `index_smul`, `index_rankOne`,
-  `one_sub_index_le` — (3-22) lies in `[0, 1]` (Cauchy–Schwarz, `norm_inner_le_norm`), equals `1`
-  exactly when `(S_g,s)` is a nonzero multiple of `(S_r,s)` (`norm_inner_eq_norm_iff`), so for
-  rank-one channels; and `1 − C(x, κx + e) ≤ ‖e‖² / ‖κx + e‖²`.
+* `index`, `index_eq_one_iff`, `index_smul`, `index_rankOne`, `one_sub_index_le` — (3-22)
+  (its range `[0, 1]` is `CrossSpectrumStatistics.index_le_one`, the uniform-measure instance of
+  `CrossSpectrumStatistics.momentIndex_le_one`) equals `1` exactly when `(S_g,s)` is a nonzero
+  multiple of `(S_r,s)` (`norm_inner_eq_norm_iff`), so for rank-one channels; and
+  `1 − C(x, κx + e) ≤ ‖e‖² / ‖κx + e‖²`.
 * `modal_conv`, `dft_twiceRe`, `residue`, `residue_eq_mul`, `dft_rankOne_of_modal` — the modal
   convolution `Σ_m 2 Re(β z^{k−m}) q[m]` of one mode with real noise is `2 Re(β s[k])` with the
   common random sinusoid `s[k] = Σ_m z^{k−m} q[m]`; the channel residue `β_r = (c_r u)(v b)` has
   only the factor `c_r u` depending on the channel; the DFT of `2 Re(β s)` is
   `β Y(s) + β̄ Y(s̄)`, so when the image term `Y(s̄)` vanishes the channels are rank one,
   `Y_g = (β_g/β_r) Y_r` — the algebraic reason for `C ≈ 1` in the natural case.
+
+Corrections.
+* The scaled DFT and (3-21) were separate definitions next to the windowed ones of
+  `theorem/Signal/Window.lean` (bridges `Window.dft_eq_wdft`, `Window.crossSpectrumDiff_eq_wcsd`);
+  `wdft`, `wcsd` and their algebra moved here (namespace `Window` → `CrossSpectrum`), `dft` and
+  `crossSpectrumDiff` are their rectangular-window abbreviations and the bridges are deleted.
+* `index_nonneg`, `index_le_one` (Cauchy–Schwarz in `ℂ^K`) duplicated the moment-index bound;
+  they are now `CrossSpectrumStatistics.index_le_one`, read through
+  `CrossSpectrumStatistics.index_eq_momentIndex`.
 -/
 
 noncomputable section
 namespace powerlib.Signal.CrossSpectrum
 open Complex Finset
 
-/-! ## The scaled single-bin DFT -/
+/-! ## The single-bin DFT -/
 
-/-- The scaled single-bin DFT (3-20) over the window `k₀, …, k₀ + N − 1`:
+/-- The windowed single-bin DFT over the window `k₀, …, k₀ + N − 1`:
+`Y(k₀) = Σ_{k<N} w[k] y[k₀ + k] e^{−jΩ_b(k₀+k)}`. -/
+def wdft (w : ℕ → ℂ) (N : ℕ) (Ωb : ℝ) (y : ℤ → ℂ) (k₀ : ℤ) : ℂ :=
+  ∑ k ∈ range N, w k * y (k₀ + k) * cexp (-(Ωb * ((k₀ + k : ℤ) : ℂ) * I))
+
+/-- Additivity of the windowed DFT in the signal. -/
+@[tmio T, powerlib_foundation] theorem wdft_add (w : ℕ → ℂ) (N : ℕ) (Ωb : ℝ) (y₁ y₂ : ℤ → ℂ)
+    (k₀ : ℤ) : wdft w N Ωb (fun k => y₁ k + y₂ k) k₀ = wdft w N Ωb y₁ k₀ + wdft w N Ωb y₂ k₀ := by
+  simp only [wdft, mul_add, add_mul, sum_add_distrib]
+
+/-- Homogeneity of the windowed DFT in the signal. -/
+@[tmio T, powerlib_foundation] theorem wdft_const_mul (w : ℕ → ℂ) (N : ℕ) (Ωb : ℝ) (c : ℂ)
+    (y : ℤ → ℂ) (k₀ : ℤ) : wdft w N Ωb (fun k => c * y k) k₀ = c * wdft w N Ωb y k₀ := by
+  simp only [wdft, mul_sum]
+  refine sum_congr rfl fun k _ => by ring
+
+/-- The scaled single-bin DFT (3-20): the windowed DFT with the rectangular window `w ≡ 1/N`,
 `Y(y, k₀) = (1/N) Σ_{k<N} y[k₀ + k] e^{−jΩ(k₀+k)}`. -/
-def dft (N : ℕ) (Ω : ℝ) (y : ℤ → ℂ) (k₀ : ℤ) : ℂ :=
-  (1 / N : ℂ) * ∑ k ∈ range N, y (k₀ + k) * cexp (-(Ω * ((k₀ + k : ℤ) : ℂ) * I))
+abbrev dft (N : ℕ) (Ω : ℝ) (y : ℤ → ℂ) (k₀ : ℤ) : ℂ := wdft (fun _ => (1 / N : ℂ)) N Ω y k₀
 
+/-- Linearity of the scaled DFT (`wdft_add`). -/
 @[tmio T, powerlib_foundation] theorem dft_add (N : ℕ) (Ω : ℝ) (y₁ y₂ : ℤ → ℂ) (k₀ : ℤ) :
-    dft N Ω (fun k => y₁ k + y₂ k) k₀ = dft N Ω y₁ k₀ + dft N Ω y₂ k₀ := by
-  simp only [dft, add_mul, sum_add_distrib, mul_add]
+    dft N Ω (fun k => y₁ k + y₂ k) k₀ = dft N Ω y₁ k₀ + dft N Ω y₂ k₀ :=
+  wdft_add _ N Ω y₁ y₂ k₀
 
+/-- Homogeneity of the scaled DFT (`wdft_const_mul`). -/
 @[tmio T, powerlib_foundation] theorem dft_const_mul (N : ℕ) (Ω : ℝ) (c : ℂ) (y : ℤ → ℂ)
-    (k₀ : ℤ) : dft N Ω (fun k => c * y k) k₀ = c * dft N Ω y k₀ := by
-  simp only [dft, mul_assoc, ← mul_sum]
-  ring
+    (k₀ : ℤ) : dft N Ω (fun k => c * y k) k₀ = c * dft N Ω y k₀ :=
+  wdft_const_mul _ N Ω c y k₀
 
 @[tmio T, powerlib_foundation] private theorem re_mul_exp (a : ℂ) (θ : ℝ) :
     (((a * cexp (θ * I)).re : ℝ) : ℂ) * cexp (-(θ * I)) =
@@ -119,7 +151,7 @@ def dft (N : ℕ) (Ω : ℝ) (y : ℤ → ℂ) (k₀ : ℤ) : ℂ :=
     push_cast at this ⊢
     rw [this, he]
     ring
-  simp only [dft]
+  simp only [dft, wdft, mul_assoc (1 / (N : ℂ)), ← mul_sum]
   rw [Finset.sum_congr rfl fun k _ => hterm k, sum_add_distrib, sum_const, card_range,
     ← mul_sum, hgeom, mul_zero, add_zero, nsmul_eq_mul]
   have : (N : ℂ) ≠ 0 := by exact_mod_cast hN
@@ -130,17 +162,40 @@ def dft (N : ℕ) (Ω : ℝ) (y : ℤ → ℂ) (k₀ : ℤ) : ℂ :=
 /-- The cross-spectrum difference of three window DFTs: `S = Ȳ₁ Y₂ − Ȳ₂ Y₃` (3-21). -/
 def crossDiff (Y₁ Y₂ Y₃ : ℂ) : ℂ := (starRingEnd ℂ) Y₁ * Y₂ - (starRingEnd ℂ) Y₂ * Y₃
 
-/-- A window-independent DFT value cancels exactly. -/
+/-- A geometric sequence of three DFT values with a unimodular ratio cancels exactly:
+`S(C, Cρ, Cρ²) = 0` for `|ρ| = 1`. -/
+@[tmio T, powerlib_foundation] theorem crossDiff_geom (C : ℂ) {ρ : ℂ} (hρ : ‖ρ‖ = 1) :
+    crossDiff C (C * ρ) (C * ρ ^ 2) = 0 := by
+  have h : (starRingEnd ℂ) ρ * ρ = 1 := by
+    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, hρ]
+    norm_num
+  simp only [crossDiff, map_mul]
+  linear_combination (-(starRingEnd ℂ) C * C * ρ) * h
+
+/-- A window-independent DFT value cancels exactly (`crossDiff_geom` at `ρ = 1`). -/
 @[tmio T, powerlib_foundation] theorem crossDiff_const (c : ℂ) : crossDiff c c c = 0 := by
-  simp [crossDiff]
+  simpa using crossDiff_geom c (norm_one (α := ℂ))
+
+/-- The cross terms of `S` between two components with window DFTs `(P₁, P₂, P₃)` and
+`(Q₁, Q₂, Q₃)`: `P̄₁Q₂ + Q̄₁P₂ − P̄₂Q₃ − Q̄₂P₃`. -/
+def crossTerms (P₁ P₂ P₃ Q₁ Q₂ Q₃ : ℂ) : ℂ :=
+  (starRingEnd ℂ) P₁ * Q₂ + (starRingEnd ℂ) Q₁ * P₂ - (starRingEnd ℂ) P₂ * Q₃ -
+    (starRingEnd ℂ) Q₂ * P₃
+
+/-- `S` of a sum of two components is the sum of their `S` plus the cross terms. -/
+@[tmio T, powerlib_foundation] theorem crossDiff_add (P₁ P₂ P₃ Q₁ Q₂ Q₃ : ℂ) :
+    crossDiff (P₁ + Q₁) (P₂ + Q₂) (P₃ + Q₃) =
+      crossDiff P₁ P₂ P₃ + crossDiff Q₁ Q₂ Q₃ + crossTerms P₁ P₂ P₃ Q₁ Q₂ Q₃ := by
+  simp only [crossDiff, crossTerms, map_add]
+  ring
 
 /-- Adding a window-independent `c` to the DFTs leaves `S` unchanged except for the cross terms
-`c̄(n₂ − n₃) + c(n̄₁ − n̄₂)`. -/
+`c̄(n₂ − n₃) + c(n̄₁ − n̄₂)` (`crossDiff_add` with `S(c, c, c) = 0`). -/
 @[tmio T, powerlib_foundation] theorem crossDiff_add_const (c n₁ n₂ n₃ : ℂ) :
     crossDiff (c + n₁) (c + n₂) (c + n₃) =
       crossDiff n₁ n₂ n₃ + (starRingEnd ℂ) c * (n₂ - n₃) +
         c * ((starRingEnd ℂ) n₁ - (starRingEnd ℂ) n₂) := by
-  simp only [crossDiff, map_add]
+  rw [crossDiff_add, crossDiff_const, crossTerms]
   ring
 
 /-- Scaling all three DFTs by `κ` scales `S` by `|κ|²`. -/
@@ -150,17 +205,27 @@ def crossDiff (Y₁ Y₂ Y₃ : ℂ) : ℂ := (starRingEnd ℂ) Y₁ * Y₂ - (s
   rw [← Complex.mul_conj]
   ring
 
+/-- The windowed cross-spectrum difference `S = Ȳ₁Y₂ − Ȳ₂Y₃` of the windows starting at `k₀`,
+`k₀ + Δk`, `k₀ + 2Δk`. -/
+def wcsd (w : ℕ → ℂ) (N : ℕ) (Ωb : ℝ) (y : ℤ → ℂ) (k₀ Δk : ℤ) : ℂ :=
+  crossDiff (wdft w N Ωb y k₀) (wdft w N Ωb y (k₀ + Δk)) (wdft w N Ωb y (k₀ + 2 * Δk))
+
 /-- The cross-spectrum difference function (3-21) of a channel `y` for the windows starting at
-`k₀`, `k₀ + Δk`, `k₀ + 2Δk`. -/
-def crossSpectrumDiff (N : ℕ) (Ω : ℝ) (y : ℤ → ℂ) (k₀ Δk : ℤ) : ℂ :=
-  crossDiff (dft N Ω y k₀) (dft N Ω y (k₀ + Δk)) (dft N Ω y (k₀ + 2 * Δk))
+`k₀`, `k₀ + Δk`, `k₀ + 2Δk`: the windowed one with the rectangular window `w ≡ 1/N`. -/
+abbrev crossSpectrumDiff (N : ℕ) (Ω : ℝ) (y : ℤ → ℂ) (k₀ Δk : ℤ) : ℂ :=
+  wcsd (fun _ => (1 / N : ℂ)) N Ω y k₀ Δk
+
+/-- (3-21) unfolded: `S = crossDiff` of the three scaled DFTs. -/
+@[tmio T, powerlib_foundation] private theorem crossSpectrumDiff_eq (N : ℕ) (Ω : ℝ) (y : ℤ → ℂ)
+    (k₀ Δk : ℤ) : crossSpectrumDiff N Ω y k₀ Δk =
+      crossDiff (dft N Ω y k₀) (dft N Ω y (k₀ + Δk)) (dft N Ω y (k₀ + 2 * Δk)) := rfl
 
 /-- (3-21) vanishes for every deterministic on-bin sinusoid. -/
 @[tmio T, powerlib_foundation] theorem crossSpectrumDiff_onBin {N : ℕ} (hN : N ≠ 0) {Ω : ℝ}
     (hbin : ∃ ℓ : ℤ, Ω * N = 2 * Real.pi * ℓ) (h2 : ∀ ℓ : ℤ, 2 * Ω ≠ 2 * Real.pi * ℓ) (a : ℂ)
     (k₀ Δk : ℤ) :
     crossSpectrumDiff N Ω (fun k => (((a * cexp (Ω * (k : ℂ) * I)).re : ℝ) : ℂ)) k₀ Δk = 0 := by
-  rw [crossSpectrumDiff, dft_onBin hN hbin h2, dft_onBin hN hbin h2, dft_onBin hN hbin h2,
+  rw [crossSpectrumDiff_eq, dft_onBin hN hbin h2, dft_onBin hN hbin h2, dft_onBin hN hbin h2,
     crossDiff_const]
 
 /-- An on-bin sinusoid plus a signal `e` (for instance noise): the deterministic part cancels and
@@ -172,14 +237,14 @@ only `S(e)` and the explicit cross terms with `c = a/2` remain. -/
       crossSpectrumDiff N Ω e k₀ Δk +
         (starRingEnd ℂ) (a / 2) * (dft N Ω e (k₀ + Δk) - dft N Ω e (k₀ + 2 * Δk)) +
         a / 2 * ((starRingEnd ℂ) (dft N Ω e k₀) - (starRingEnd ℂ) (dft N Ω e (k₀ + Δk))) := by
-  rw [crossSpectrumDiff, dft_add, dft_add, dft_add, dft_onBin hN hbin h2, dft_onBin hN hbin h2,
-    dft_onBin hN hbin h2, crossDiff_add_const, crossSpectrumDiff]
+  rw [crossSpectrumDiff_eq, dft_add, dft_add, dft_add, dft_onBin hN hbin h2, dft_onBin hN hbin h2,
+    dft_onBin hN hbin h2, crossDiff_add_const, crossSpectrumDiff_eq]
 
 /-- Rank-one channels: `Y_g = κ Y_r` on every window gives `S_g = |κ|² S_r`. -/
 @[tmio T, powerlib_foundation] theorem crossSpectrumDiff_rankOne {N : ℕ} {Ω : ℝ} {yr yg : ℤ → ℂ}
     {κ : ℂ} (hY : ∀ j, dft N Ω yg j = κ * dft N Ω yr j) (k₀ Δk : ℤ) :
     crossSpectrumDiff N Ω yg k₀ Δk = (Complex.normSq κ : ℂ) * crossSpectrumDiff N Ω yr k₀ Δk := by
-  rw [crossSpectrumDiff, hY, hY, hY, crossDiff_mul, crossSpectrumDiff]
+  rw [crossSpectrumDiff_eq, hY, hY, hY, crossDiff_mul, crossSpectrumDiff_eq]
 
 /-! ## The cross-spectrum index -/
 
@@ -206,20 +271,6 @@ def index (Sr Sg : Fin K → ℂ) : ℝ :=
     have hKc : (K : ℂ) ≠ 0 := by exact_mod_cast hK.ne'
     rw [norm_div, Complex.norm_natCast]
     field_simp
-
-@[tmio T, powerlib_foundation] theorem index_nonneg (Sr Sg : Fin K → ℂ) : 0 ≤ index Sr Sg := by
-  rw [index_eq_inner]; positivity
-
-/-- Cauchy–Schwarz: `C ≤ 1`. -/
-@[tmio T, powerlib_foundation] theorem index_le_one (Sr Sg : Fin K → ℂ) : index Sr Sg ≤ 1 := by
-  rw [index_eq_inner]
-  set x : EuclideanSpace ℂ (Fin K) := WithLp.toLp 2 Sr
-  set y : EuclideanSpace ℂ (Fin K) := WithLp.toLp 2 Sg
-  have h := norm_inner_le_norm (𝕜 := ℂ) x y
-  rcases (mul_nonneg (sq_nonneg ‖x‖) (sq_nonneg ‖y‖)).eq_or_lt with h0 | h0
-  · rw [← h0, div_zero]; exact zero_le_one
-  · rw [div_le_one h0, ← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) h 2
 
 /-- `C = 1` exactly when the section values of the second channel are a nonzero multiple of those
 of the first (both nonzero). -/

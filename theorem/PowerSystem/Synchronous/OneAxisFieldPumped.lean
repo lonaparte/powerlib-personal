@@ -65,7 +65,7 @@ IEEE Trans. PAS-88 (1969).
 
 Results.
 * `NoLoad`, `NoLoad.machine`, `NoLoad.E0`, `NoLoad.Efd0`, `NoLoad.field`, `NoLoad.point`,
-  `NoLoad.tau`, `NoLoad.weak`, `NoLoad.zE`, `NoLoad.z`, `NoLoad.threshold` — the instance;
+  `NoLoad.weak`, `NoLoad.zE`, `NoLoad.z`, `NoLoad.threshold` — the instance;
   `field_apply`, `field_add_shift_eq`, `contDiff_field`, `field_point`.
 * `matX_field`, `matX_point` — the Jacobian (the Heffron–Phillips state matrix of
   `OneAxis.Machine.linParams`; at no load the critical matrix of `Weak` with `K̂₂ = K̂₄ = 0`);
@@ -90,7 +90,8 @@ open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (matX smDx smM1 smA1 smJ DxC)
 open powerlib.ParametricResonance.BlockAveraging (physLeft physRight modalP modalQ)
 open Transform (complexSymm)
-open powerlib.Synchronous.FluxDecayParametric (Weak)
+open powerlib.Synchronous.FluxDecayParametric (Limit Weak)
+open powerlib.Synchronous.FluxDecayParametric.Limit (fieldVec)
 
 /-- The no-load one-axis machine pumped through its field voltage: inertia `H`, synchronous
 frequency `ω₀`, open-circuit transient time constant `T'_{d0}`, reactances `X_d`, `X'_d`, `X_q`,
@@ -133,22 +134,20 @@ def field (q : (Fin 3 → ℝ) × ℝ) : Fin 3 → ℝ :=
 /-- The operating point `((0, 0, E₀), E_fd0)`. -/
 def point : (Fin 3 → ℝ) × ℝ := (![0, 0, m.E0], m.Efd0)
 
-/-- The field time constant `τ = K₃T'_{d0}`, `K₃ = (X'_d + X_e)/(X_d + X_e)`. -/
-def tau : ℝ := (m.machine 0).K₃ * m.Td0
-
-/-- The weak-coupling data model of the linearization: `K₃` of the machine, `K̂₂ = K̂₄ = 0`, no
-pump of `K₁` (`η̂ = 0`). -/
-def weak : Weak := ⟨m.H, m.ω₀, m.ν, (m.machine 0).K₃, m.Td0, m.Dh, 0, 0, m.dh, 0⟩
+/-- The weak-coupling data model of the linearization: `K₃` of the machine,
+`K₃ = (X'_d + X_e)/(X_d + X_e)` (field time constant `τ = K₃T'_{d0}`, `m.weak.tau`),
+`K̂₂ = K̂₄ = 0`, no pump of `K₁` (`η̂ = 0`). -/
+def weak : Weak := ⟨⟨m.H, m.ω₀, m.ν, (m.machine 0).K₃, m.Td0, m.Dh, m.dh, 0⟩, 0, 0⟩
 
 /-- The flux component of the first-order forced response, `z_E = V̂K₃/(1 + 2jντ)`. -/
-def zE : ℂ := ((m.Vh * (m.machine 0).K₃ : ℝ) : ℂ) / (1 + ((2 * m.ν * m.tau : ℝ) : ℂ) * I)
+def zE : ℂ := ((m.Vh * (m.machine 0).K₃ : ℝ) : ℂ) / (1 + ((2 * m.ν * m.weak.tau : ℝ) : ℂ) * I)
 
 /-- The first-order forced response `z = (0, 0, z_E)`. -/
 def z : Fin 3 → ℂ := ![0, 0, m.zE]
 
 /-- The threshold `Θ = 4ν²(X_d + X_e)²(1 + 4ν²τ²)(D̂² + 16H²d̂²ν²)` of `(ω₀VV̂)²`. -/
 def threshold : ℝ :=
-  4 * m.ν ^ 2 * (m.Xd + m.Xe) ^ 2 * (1 + 4 * m.ν ^ 2 * m.tau ^ 2) *
+  4 * m.ν ^ 2 * (m.Xd + m.Xe) ^ 2 * (1 + 4 * m.ν ^ 2 * m.weak.tau ^ 2) *
     (m.Dh ^ 2 + 16 * m.H ^ 2 * m.dh ^ 2 * m.ν ^ 2)
 
 /-- The field in the coordinates of the one-axis model. -/
@@ -357,7 +356,7 @@ modulating `K₁` and the angle response `z₀` modulating `K₂`, `K₄`. -/
   fin_cases i
   · simp [z, Weak.critMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
   · simp [z, Weak.critMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
-  · simp [z, zE, tau, Weak.critMatrix, weak, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  · simp [z, zE, Limit.tau, Weak.critMatrix, weak, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
     field_simp
     have hne' : (1 + (m.ν : ℂ) * I * ((m.machine 0).K₃ : ℂ) * (m.Td0 : ℂ) * 2) ≠ 0 := by
       convert hne using 1; ring
@@ -371,7 +370,7 @@ modulating `K₁` and the angle response `z₀` modulating `K₂`, `K₄`. -/
     m.weak.leftVec ⬝ᵥ (smA1 m.field m.point m.Vh m.z *ᵥ star m.weak.rightVec) =
       ((m.ω₀ * m.V / (4 * m.H * m.ν * (m.Xd' + m.Xe)) : ℝ) : ℂ) * I * m.zE := by
   rw [m.smA1_point ha hq hH hT]
-  simp [Weak.leftVec, Weak.rightVec, weak, z, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  simp [Limit.leftVec, Limit.rightVec, weak, z, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
   field_simp
   ring
 
@@ -382,15 +381,15 @@ modulating `K₁` and the angle response `z₀` modulating `K₂`, `K₄`. -/
     (hT : m.Td0 ≠ 0) :
     ‖m.weak.leftVec ⬝ᵥ (smA1 m.field m.point m.Vh m.z *ᵥ star m.weak.rightVec) / 2‖ ^ 2 =
       (m.ω₀ * m.V * m.Vh) ^ 2 /
-        (64 * m.H ^ 2 * m.ν ^ 2 * (m.Xd + m.Xe) ^ 2 * (1 + 4 * m.ν ^ 2 * m.tau ^ 2)) := by
+        (64 * m.H ^ 2 * m.ν ^ 2 * (m.Xd + m.Xe) ^ 2 * (1 + 4 * m.ν ^ 2 * m.weak.tau ^ 2)) := by
   rw [m.pump_eq ha hq hH hT, zE, Complex.sq_norm]
   rw [show (1 : ℂ) = ((1 : ℝ) : ℂ) from Complex.ofReal_one.symm]
   simp only [Complex.normSq_div, Complex.normSq_mul, Complex.normSq_ofReal, Complex.normSq_I,
     Complex.normSq_add_mul_I]
   have h2 : Complex.normSq 2 = 4 := by simp; norm_num
-  have hden : (1 : ℝ) ^ 2 + (2 * m.ν * m.tau) ^ 2 = 1 + 4 * m.ν ^ 2 * m.tau ^ 2 := by ring
+  have hden : (1 : ℝ) ^ 2 + (2 * m.ν * m.weak.tau) ^ 2 = 1 + 4 * m.ν ^ 2 * m.weak.tau ^ 2 := by ring
   rw [h2, hden]
-  have h1 : 1 + 4 * m.ν ^ 2 * m.tau ^ 2 ≠ 0 := by positivity
+  have h1 : 1 + 4 * m.ν ^ 2 * m.weak.tau ^ 2 ≠ 0 := by positivity
   simp only [OneAxis.Machine.K₃, machine]
   field_simp
   ring
@@ -401,20 +400,20 @@ modulating `K₁` and the angle response `z₀` modulating `K₂`, `K₄`. -/
     (hT : 0 < m.Td0) (hV : 0 < m.V) (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe)
     (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν) :
     ContDiffAt ℝ 3 m.field m.point ∧
-      modalP m.weak.rightVec Weak.fieldVec * modalQ m.weak.leftVec Weak.fieldVec = 1 ∧
-      modalQ m.weak.leftVec Weak.fieldVec * modalP m.weak.rightVec Weak.fieldVec = 1 ∧
-      modalQ m.weak.leftVec Weak.fieldVec * matX m.field m.point *
-          modalP m.weak.rightVec Weak.fieldVec =
+      modalP m.weak.rightVec fieldVec * modalQ m.weak.leftVec fieldVec = 1 ∧
+      modalQ m.weak.leftVec fieldVec * modalP m.weak.rightVec fieldVec = 1 ∧
+      modalQ m.weak.leftVec fieldVec * matX m.field m.point *
+          modalP m.weak.rightVec fieldVec =
         fromBlocks (complexSymm 0 (2 * m.ν / 2)) 0 0 !![m.weak.fieldPole] ∧
       spectralRadius ℂ ((BlockAveraging.expS (!![m.weak.fieldPole] : Matrix (Fin 1) (Fin 1) ℝ)
         (2 * Real.pi / (2 * m.ν))).map (algebraMap ℝ ℂ)) < 1 ∧
-      physLeft (modalQ m.weak.leftVec Weak.fieldVec) = m.weak.leftVec ∧
-      physRight (modalP m.weak.rightVec Weak.fieldVec) = m.weak.rightVec := by
+      physLeft (modalQ m.weak.leftVec fieldVec) = m.weak.leftVec ∧
+      physRight (modalP m.weak.rightVec fieldVec) = m.weak.rightVec := by
   obtain ⟨hQP, hPQ, hA, hL, hR⟩ := m.weak.modal hν.ne' hω.ne'
   have hK : 0 < (m.machine 0).K₃ := by
     simp only [OneAxis.Machine.K₃, machine]; exact div_pos ha hd
   have hl : m.weak.fieldPole < 0 := by
-    simp only [Weak.fieldPole, weak]
+    simp only [Limit.fieldPole, weak]
     exact div_neg_of_neg_of_pos (by norm_num) (mul_pos hK hT)
   refine ⟨(m.contDiff_field ha.ne' hq.ne').contDiffAt, hPQ, hQP, ?_,
     ThreeStateThirdOrder.rho_one hν hl, hL, hR⟩
@@ -427,11 +426,11 @@ modulating `K₁` and the angle response `z₀` modulating `K₂`, `K₄`. -/
     (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν) :
     ‖m.weak.leftVec ⬝ᵥ (m.weak.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ m.weak.rightVec)‖ ^ 2 =
       m.threshold /
-        (64 * m.H ^ 2 * m.ν ^ 2 * (m.Xd + m.Xe) ^ 2 * (1 + 4 * m.ν ^ 2 * m.tau ^ 2)) := by
+        (64 * m.H ^ 2 * m.ν ^ 2 * (m.Xd + m.Xe) ^ 2 * (1 + 4 * m.ν ^ 2 * m.weak.tau ^ 2)) := by
   rw [m.weak.shift_eq hν.ne' hω.ne' hH.ne', Complex.sq_norm, Complex.normSq_apply]
   simp only [weak, threshold]
   simp [-Complex.ofReal_div, -Complex.ofReal_mul]
-  have h1 : 1 + 4 * m.ν ^ 2 * m.tau ^ 2 ≠ 0 := by positivity
+  have h1 : 1 + 4 * m.ν ^ 2 * m.weak.tau ^ 2 ≠ 0 := by positivity
   have hH' := hH.ne'
   have hν' := hν.ne'
   have hd' := hd.ne'
@@ -441,7 +440,7 @@ modulating `K₁` and the angle response `z₀` modulating `K₂`, `K₄`. -/
 /-- The denominator of `|g/2|²` and `|λ₁|²` is positive. -/
 @[tmio M, powerlib_domain] private theorem den_pos (hH : 0 < m.H) (hd : 0 < m.Xd + m.Xe)
     (hν : 0 < m.ν) :
-    0 < 64 * m.H ^ 2 * m.ν ^ 2 * (m.Xd + m.Xe) ^ 2 * (1 + 4 * m.ν ^ 2 * m.tau ^ 2) :=
+    0 < 64 * m.H ^ 2 * m.ν ^ 2 * (m.Xd + m.Xe) ^ 2 * (1 + 4 * m.ν ^ 2 * m.weak.tau ^ 2) :=
   mul_pos (mul_pos (mul_pos (mul_pos (by norm_num) (pow_pos hH 2)) (pow_pos hν 2))
     (pow_pos hd 2)) (by positivity)
 
@@ -466,8 +465,8 @@ starting close to it converges to it exponentially
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hF, hPQ, hQP, hA0, hsr, hL, hR⟩ := m.instance_data hH hω hT hV ha hq hd hν
   have hz := m.forced_response hω.ne' hV.ne' ha.ne' hq.ne' hd.ne' hH.ne' hT.ne'
-  have hA0' : modalQ m.weak.leftVec Weak.fieldVec * matX m.field m.point *
-      modalP m.weak.rightVec Weak.fieldVec =
+  have hA0' : modalQ m.weak.leftVec fieldVec * matX m.field m.point *
+      modalP m.weak.rightVec fieldVec =
         fromBlocks (complexSymm 0 m.ν) 0 0 !![m.weak.fieldPole] := by
     rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]
   refine ForcedOrbit.smooth_orbit_exp_stable hF m.field_point hν
@@ -518,8 +517,8 @@ arbitrarily close to it leave a fixed neighbourhood (`ForcedOrbit.smooth_orbit_f
         Periodic.FloquetUnstable (fun t => smJ m.field m.point m.Vh (2 * m.ν)
           m.weak.shiftMatrix ε t (y t)) (2 * Real.pi / (2 * m.ν)) := by
     rcases h with hthr | hD
-    · have hA0' : modalQ m.weak.leftVec Weak.fieldVec * matX m.field m.point *
-          modalP m.weak.rightVec Weak.fieldVec =
+    · have hA0' : modalQ m.weak.leftVec fieldVec * matX m.field m.point *
+          modalP m.weak.rightVec fieldVec =
             fromBlocks (complexSymm 0 m.ν) 0 0 !![m.weak.fieldPole] := by
         rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]
       refine ForcedOrbit.smooth_orbit_floquet_unstable hF m.field_point hν

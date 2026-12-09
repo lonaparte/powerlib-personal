@@ -29,7 +29,7 @@ keeps its capacitor when the core saturates; in the fundamental reading its indu
 `L_eff(A)` (`saturatedBranch`) and its reactance `ωL_eff(A) − S/ω = −ω(L − L_eff(A)) ≤ 0`,
 strictly negative exactly when `A > Ψs` (for `Ls < L`): the saturating coil detunes its tank
 capacitively. As `saturatedBranch` is a `Passive.SeriesRLC`, the detuned-link results of
-`theorem/WPT/LossyDesign.lean` (`LossyDesign.isGreatest_detunedOutputPower`, for any reactances)
+`theorem/WPT/LossyLimits.lean` (`LossyLimits.isGreatest_detunedOutputPower`, for any reactances)
 can be evaluated with it as a coil of the link, within the boundary below.
 
 Model boundary.

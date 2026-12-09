@@ -37,7 +37,9 @@ witnesses of `HopfLineLPF.lean`, `ℓ₁ = −14341/14450` and
 `ℓ₁ = 795686360348046533/264278927960175000`.
 
 Results.
-* The rotated reading `Line.VSMLPF.angleRead`; the conjugation laws `Line.VSMLPF.star_angleVecQ`,
+* The rotated reading `Line.VSMLPF.angleRead` and its frame `Line.VSMLPF.Internal.agT` (defined in
+  `HopfLineLPFSliceModelData.lean`, where the zero-current slice reads them at the angle `0`,
+  `Line.VSMLPF.angleRead_zero`); the conjugation laws `Line.VSMLPF.star_angleVecQ`,
   `Line.VSMLPF.star_angleVecP`; the coefficients in the atoms `Line.VSMLPF.Model.coeff_atoms`;
   the critical pair at every operating angle
   `Line.VSMLPF.Model.critQ`, `Line.VSMLPF.Model.critP` (**`Line.VSMLPF.Model.isCriticalPair_crit`**,
@@ -72,6 +74,7 @@ namespace VSMLPF
 open Complex Matrix Polynomial
 open powerlib.Dynamics (State coord)
 open powerlib.NormalForm.LyapunovCoefficient
+open Internal (agMat agT agT_cmat agT_symm_cmat agT_transpose agT_symm_transpose)
 
 /-- **Conjugating the critical right vector of the rotated pattern** reverses the frequency:
 `star (angleVecQ d σ w ω i) = angleVecQ d σ w (−ω) i` for real atoms. Static evidence on the
@@ -197,7 +200,7 @@ on the pattern. -/
   have hRc : (c : ℂ) * g * w = c * K * ((σ : ℂ) ^ 2 + (w : ℂ) ^ 2 - (ω : ℂ) ^ 2) +
       (ω : ℂ) ^ 2 * (((d : ℂ) + c) * ((σ : ℂ) ^ 2 + (w : ℂ) ^ 2 - (ω : ℂ) ^ 2) +
         2 * σ * (d * c - (ω : ℂ) ^ 2)) := by exact_mod_cast hR
-  refine ⟨hf, hω, ?_, ?_, ?_⟩
+  refine ⟨⟨hω, ?_, ?_, ?_⟩, hf⟩
   · rw [hJ]
     exact AnglePattern.right I_sq hKc hRc
   · rw [hJ, Matrix.mulVec_smul, AnglePattern.left I_sq hKc hRc, smul_comm]
@@ -859,67 +862,6 @@ quantities. -/
 
 /-! ## The model in the rotated frame -/
 
-/-- The rotation of the current by `θ` with the scalings `a` (filtered power) and `b` (current). -/
-private def agMat (a b θ : ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=
-  !![1, 0, 0, 0, 0; 0, 1, 0, 0, 0; 0, 0, a, 0, 0; 0, 0, 0, b * Real.cos θ, -(b * Real.sin θ);
-    0, 0, 0, b * Real.sin θ, b * Real.cos θ]
-
-@[tmio M, powerlib_domain] private theorem agMat_inv {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0)
-    (θ : ℝ) (x : State 5) :
-    Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (agMat a b θ)
-      (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (agMat a⁻¹ b⁻¹ (-θ)) x) = x := by
-  have hcs := Real.cos_sq_add_sin_sq θ
-  ext i
-  fin_cases i <;> simp [Dynamics.toEuclideanCLM_apply, Fin.sum_univ_five, agMat, Real.cos_neg,
-    Real.sin_neg, ha]
-  · field_simp
-    linear_combination (x 3) * hcs
-  · field_simp
-    linear_combination (x 4) * hcs
-
-/-- The rotation-and-scaling as a linear isomorphism (grid frame to the rotated scaled frame). -/
-private def agT (a b θ : ℝ) (ha : a ≠ 0) (hb : b ≠ 0) : State 5 ≃L[ℝ] State 5 :=
-  ContinuousLinearEquiv.equivOfInverse (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (agMat a b θ))
-    (Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (agMat a⁻¹ b⁻¹ (-θ)))
-    (fun x => by simpa using agMat_inv (inv_ne_zero ha) (inv_ne_zero hb) (-θ) x)
-    (agMat_inv ha hb θ)
-
-/-- **The rotated scaled reading of a vector**:
-`(v₀, v₁, a v₂, b (cos θ v₃ − sin θ v₄), b (sin θ v₃ + cos θ v₄))`. -/
-def angleRead (a b θ : ℝ) (v : Fin 5 → ℂ) : Fin 5 → ℂ :=
-  ![v 0, v 1, a * v 2, b * ((Real.cos θ : ℂ) * v 3 - (Real.sin θ : ℂ) * v 4),
-    b * ((Real.sin θ : ℂ) * v 3 + (Real.cos θ : ℂ) * v 4)]
-
-@[tmio M, powerlib_domain] private theorem agT_cmat {a b θ : ℝ} (ha : a ≠ 0) (hb : b ≠ 0)
-    (v : Fin 5 → ℂ) : cmat (agT a b θ ha hb : State 5 →L[ℝ] State 5) *ᵥ v = angleRead a b θ v := by
-  rw [show (agT a b θ ha hb : State 5 →L[ℝ] State 5) =
-    Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (agMat a b θ) from rfl, cmat_toEuclideanCLM]
-  ext i
-  fin_cases i <;> simp [angleRead, agMat, Matrix.mulVec, dotProduct, Fin.sum_univ_five] <;> ring
-
-@[tmio M, powerlib_domain] private theorem agT_symm_cmat {a b θ : ℝ} (ha : a ≠ 0) (hb : b ≠ 0)
-    (v : Fin 5 → ℂ) :
-    cmat ((agT a b θ ha hb).symm : State 5 →L[ℝ] State 5) *ᵥ v = angleRead a⁻¹ b⁻¹ (-θ) v := by
-  rw [show ((agT a b θ ha hb).symm : State 5 →L[ℝ] State 5) =
-    Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (agMat a⁻¹ b⁻¹ (-θ)) from rfl,
-    cmat_toEuclideanCLM]
-  ext i
-  fin_cases i <;> simp [angleRead, agMat, Matrix.mulVec, dotProduct, Fin.sum_univ_five] <;> ring
-
-@[tmio M, powerlib_domain] private theorem agT_transpose {a b θ : ℝ} (ha : a ≠ 0) (hb : b ≠ 0)
-    (v : Fin 5 → ℂ) :
-    (cmat (agT a b θ ha hb : State 5 →L[ℝ] State 5))ᵀ *ᵥ v = angleRead a b (-θ) v := by
-  rw [show (agT a b θ ha hb : State 5 →L[ℝ] State 5) =
-    Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (agMat a b θ) from rfl, cmat_toEuclideanCLM]
-  ext i
-  fin_cases i <;> simp [angleRead, agMat, Matrix.mulVec, dotProduct, Fin.sum_univ_five,
-    Real.cos_neg, Real.sin_neg] <;> ring
-
-@[tmio M, powerlib_domain] private theorem agT_mul_symm {a b θ : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) :
-    cmat (agT a b θ ha hb : State 5 →L[ℝ] State 5) *
-      cmat ((agT a b θ ha hb).symm : State 5 →L[ℝ] State 5) = 1 := by
-  rw [← cmat_comp, (agT a b θ ha hb).coe_comp_coe_symm, cmat_id]
-
 @[tmio T, powerlib_foundation] private theorem ag_trig {x y δ : ℂ}
     (h : x = y * (Complex.cos δ ^ 2 + Complex.sin δ ^ 2)) : x = y := by
   rw [h, Complex.cos_sq_add_sin_sq, mul_one]
@@ -1013,16 +955,6 @@ second and the third derivative of a physical balanced model are the patterns wi
         (u 0 * v 0 * z 3 + u 0 * v 3 * z 0 + u 3 * v 0 * z 0)) * hcsC |
       linear_combination (-((m.g.L : ℂ) / m.g.E) * ((m.g.E : ℂ) / m.g.L) * (u 0 * v 0 * z 0)) *
         hcsC + (-(u 0 * v 0 * z 0)) * hLE
-
-@[tmio M, powerlib_domain] private theorem agT_symm_transpose {a b θ : ℝ} (ha : a ≠ 0)
-    (hb : b ≠ 0) (v : Fin 5 → ℂ) :
-    (cmat ((agT a b θ ha hb).symm : State 5 →L[ℝ] State 5))ᵀ *ᵥ v = angleRead a⁻¹ b⁻¹ θ v := by
-  rw [show ((agT a b θ ha hb).symm : State 5 →L[ℝ] State 5) =
-    Matrix.toEuclideanCLM (n := Fin 5) (𝕜 := ℝ) (agMat a⁻¹ b⁻¹ (-θ)) from rfl,
-    cmat_toEuclideanCLM]
-  ext i
-  fin_cases i <;> simp [angleRead, agMat, Matrix.mulVec, dotProduct, Fin.sum_univ_five,
-    Real.cos_neg, Real.sin_neg] <;> ring
 
 @[tmio M, powerlib_domain] private theorem angleRead_inv {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0)
     (θ : ℝ) (v : Fin 5 → ℂ) : angleRead a b (-θ) (angleRead a⁻¹ b⁻¹ θ v) = v := by

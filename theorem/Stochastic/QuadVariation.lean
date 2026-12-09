@@ -20,6 +20,9 @@ Source: work-sync theory/T-sde-systems.md §1.2 (quadratic variation `[W]_t = t`
 `∑ (W_{t_{i+1}} − W_{t_i})² → t` as the mesh of the partition of `[0, t]` tends to `0`).
 
 Results.
+* `node T n j = j T/n` (the uniform partition of `[0, T]`, shared with the Schilder and Itô
+  modules), `coe_node_eq`, `monotone_node`, `node_le`, `step_node` (steps `T/n`); `dyadic T k =
+  node T 2^(k+1)`.
 * `integral_pow_four_gaussianReal_zero` — `∫ x⁴ dN(0, v) = 3 v²`;
   `variance_sq_of_hasLaw_gaussian`: `Var(X²) = 2v²` for `X ~ N(0, v)`.
 * `qvSum_mean` — `E ∑ (ΔW_i)² = t_n − t_0`.
@@ -54,6 +57,34 @@ Not formalized.
 -/
 
 noncomputable section
+
+namespace powerlib.Stochastic
+
+open scoped NNReal
+
+/-- Node `t_j = j T/n` of the uniform partition of `[0, T]` into `n` steps (a time in `ℝ≥0`). -/
+def node (T : ℝ≥0) (n j : ℕ) : ℝ≥0 := j * (T / n)
+
+/-- The nodes as real numbers: `t_j = j T/n`. -/
+@[tmio T, powerlib_foundation] theorem coe_node_eq (T : ℝ≥0) (n j : ℕ) :
+    (node T n j : ℝ) = j * (T / n) := by
+  simp [node]
+
+/-- The nodes increase with `j`. -/
+@[tmio T, powerlib_foundation] theorem monotone_node (T : ℝ≥0) (n : ℕ) : Monotone (node T n) :=
+  fun _ _ hij => mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hij) (by positivity)
+
+/-- The nodes `t_j`, `j ≤ n`, lie in `[0, T]`. -/
+@[tmio T, powerlib_foundation] theorem node_le {T : ℝ≥0} {n j : ℕ} (hj : j ≤ n) :
+    node T n j ≤ T := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [node]
+  · calc node T n j ≤ n * (T / n) :=
+          mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hj) (by positivity)
+      _ = T := by rw [mul_div_cancel₀ _ (by exact_mod_cast hn.ne')]
+
+end powerlib.Stochastic
+
 namespace powerlib.Stochastic.QV
 
 open MeasureTheory ProbabilityTheory Real Filter Finset
@@ -185,6 +216,11 @@ def qvSum (B : ℝ≥0 → Ω → ℝ) (t : ℕ → ℝ≥0) (n : ℕ) (ω : Ω)
 /-- Step length `t_{i+1} − t_i` (as a real number). -/
 def step (t : ℕ → ℝ≥0) (i : ℕ) : ℝ := (t (i + 1) : ℝ) - t i
 
+/-- The steps of the uniform partition are `T/n`. -/
+@[tmio T, powerlib_foundation] theorem step_node (T : ℝ≥0) (n j : ℕ) :
+    step (node T n) j = T / n := by
+  simp only [step, coe_node_eq]; push_cast; ring
+
 @[tmio T, powerlib_foundation] theorem step_nonneg {t : ℕ → ℝ≥0} (ht : Monotone t) (i : ℕ) :
     0 ≤ step t i := by
   unfold step; have := ht (Nat.le_succ i); rw [sub_nonneg]; exact_mod_cast this
@@ -275,7 +311,8 @@ whose mesh `δ_k → 0`, `E[(∑ (ΔW)² − T)²] → 0`. -/
 
 /-- **Quadratic variation in probability**: under the same hypotheses,
 `P(|∑ (ΔW)² − T| ≥ ε) → 0` for every `ε > 0` (Chebyshev). -/
-@[tmio T, powerlib_foundation] theorem qv_tendsto_inProbability (hB : IsPreBrownianReal B P) {T : ℝ≥0}
+@[tmio T, powerlib_foundation] theorem qv_tendsto_inProbability (hB : IsPreBrownianReal B P)
+    {T : ℝ≥0}
     {par : ℕ → ℕ → ℝ≥0} {N : ℕ → ℕ} {δ : ℕ → ℝ} (hmono : ∀ k, Monotone (par k))
     (h0 : ∀ k, par k 0 = 0) (hT : ∀ k, par k (N k) = T)
     (hmesh : ∀ k, ∀ i < N k, step (par k) i ≤ δ k)
@@ -308,23 +345,22 @@ whose mesh `δ_k → 0`, `E[(∑ (ΔW)² − T)²] → 0`. -/
 
 /-! ## Path-dependent partitions: no almost-sure quadratic variation -/
 
-/-- Dyadic grid of `[0, T]` with `2^(k+1)` steps: `t_i = T i / 2^(k+1)`. -/
-def dyadic (T : ℝ≥0) (k i : ℕ) : ℝ≥0 := T * ((i : ℝ≥0) / 2 ^ (k + 1))
+/-- Dyadic grid of `[0, T]` with `2^(k+1)` steps: `t_i = T i / 2^(k+1)` (`node T (2^(k+1))`). -/
+def dyadic (T : ℝ≥0) (k : ℕ) : ℕ → ℝ≥0 := node T (2 ^ (k + 1))
 
 @[tmio T, powerlib_foundation] theorem coe_dyadic (T : ℝ≥0) (k i : ℕ) :
     (dyadic T k i : ℝ) = T * i / 2 ^ (k + 1) := by
-  simp [dyadic, mul_div_assoc]
+  rw [dyadic, coe_node_eq]; push_cast; ring
 
-@[tmio T, powerlib_foundation] theorem dyadic_monotone (T : ℝ≥0) (k : ℕ) : Monotone (dyadic T k) := by
-  intro i j hij
-  rw [← NNReal.coe_le_coe, coe_dyadic, coe_dyadic]
-  have : (i : ℝ) ≤ j := by exact_mod_cast hij
-  gcongr
+@[tmio T, powerlib_foundation] theorem dyadic_monotone (T : ℝ≥0) (k : ℕ) :
+    Monotone (dyadic T k) :=
+  monotone_node T _
 
 @[tmio T, powerlib_foundation] theorem dyadic_zero (T : ℝ≥0) (k : ℕ) : dyadic T k 0 = 0 := by
-  simp [dyadic]
+  simp [dyadic, node]
 
-@[tmio T, powerlib_foundation] theorem dyadic_last (T : ℝ≥0) (k : ℕ) : dyadic T k (2 ^ (k + 1)) = T := by
+@[tmio T, powerlib_foundation] theorem dyadic_last (T : ℝ≥0) (k : ℕ) :
+    dyadic T k (2 ^ (k + 1)) = T := by
   rw [← NNReal.coe_inj, coe_dyadic]
   push_cast
   field_simp
@@ -361,7 +397,8 @@ def mergeSq (a b : ℝ) : ℝ := if 0 < a * b then (a + b) ^ 2 else a ^ 2 + b ^ 
 @[tmio T, powerlib_foundation] theorem mergeSq_nonneg (a b : ℝ) : 0 ≤ mergeSq a b := by
   rw [mergeSq_eq]; positivity
 
-@[tmio T, powerlib_foundation] theorem mergeSq_le (a b : ℝ) : mergeSq a b ≤ 2 * (a ^ 2 + b ^ 2) := by
+@[tmio T, powerlib_foundation] theorem mergeSq_le (a b : ℝ) :
+    mergeSq a b ≤ 2 * (a ^ 2 + b ^ 2) := by
   unfold mergeSq
   split_ifs
   · nlinarith [sq_nonneg (a - b)]
@@ -381,14 +418,16 @@ def greedyPartition (B : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (k : ℕ) (ω : �
   if i % 2 = 1 ∧ 0 < incr B (dyadic T k) (i - 1) ω * incr B (dyadic T k) i ω then
     dyadic T k (i - 1) else dyadic T k i
 
-@[tmio T, powerlib_foundation] theorem greedyPartition_le (B : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (k : ℕ) (ω : Ω) (i : ℕ) :
+@[tmio T, powerlib_foundation] theorem greedyPartition_le (B : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (k : ℕ)
+    (ω : Ω) (i : ℕ) :
     greedyPartition B T k ω i ≤ dyadic T k i := by
   unfold greedyPartition
   split_ifs
   · exact dyadic_monotone T k (Nat.sub_le i 1)
   · exact le_rfl
 
-@[tmio T, powerlib_foundation] theorem dyadic_pred_le_greedyPartition (B : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (k : ℕ) (ω : Ω) (i : ℕ) :
+@[tmio T, powerlib_foundation] theorem dyadic_pred_le_greedyPartition (B : ℝ≥0 → Ω → ℝ) (T : ℝ≥0)
+    (k : ℕ) (ω : Ω) (i : ℕ) :
     dyadic T k (i - 1) ≤ greedyPartition B T k ω i := by
   unfold greedyPartition
   split_ifs
@@ -397,7 +436,8 @@ def greedyPartition (B : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (k : ℕ) (ω : �
 
 /-- The greedy partition is a genuine partition of `[0, T]` (monotone, from `0` to `T`) with mesh
 at most `T / 2^k`. -/
-@[tmio T, powerlib_foundation] theorem greedyPartition_spec (B : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (k : ℕ) (ω : Ω) :
+@[tmio T, powerlib_foundation] theorem greedyPartition_spec (B : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (k : ℕ)
+    (ω : Ω) :
     Monotone (greedyPartition B T k ω) ∧ greedyPartition B T k ω 0 = 0 ∧
       greedyPartition B T k ω (2 ^ (k + 1)) = T ∧
       ∀ i, step (greedyPartition B T k ω) i ≤ T / 2 ^ k := by
@@ -540,7 +580,8 @@ omit [IsProbabilityMeasure P] in
 /-! ### Mean and variance of the greedy quadratic sum -/
 
 omit [IsProbabilityMeasure P] in
-@[tmio T, powerlib_foundation] theorem incr_dyadic_hasLaw (hB : IsPreBrownianReal B P) (T : ℝ≥0) (k i : ℕ) :
+@[tmio T, powerlib_foundation] theorem incr_dyadic_hasLaw (hB : IsPreBrownianReal B P) (T : ℝ≥0)
+    (k i : ℕ) :
     HasLaw (incr B (dyadic T k) i) (gaussianReal 0 (T / 2 ^ (k + 1))) P := by
   have h := incr_hasLaw hB (dyadic_monotone T k) i
   have e : dyadic T k (i + 1) - dyadic T k i = T / 2 ^ (k + 1) := by
@@ -549,13 +590,15 @@ omit [IsProbabilityMeasure P] in
   rwa [e] at h
 
 omit [IsProbabilityMeasure P] in
-@[tmio T, powerlib_foundation] theorem incr_dyadic_indep (hB : IsPreBrownianReal B P) (T : ℝ≥0) (k : ℕ) :
+@[tmio T, powerlib_foundation] theorem incr_dyadic_indep (hB : IsPreBrownianReal B P) (T : ℝ≥0)
+    (k : ℕ) :
     iIndepFun (fun i => incr B (dyadic T k) i) P :=
   hB.hasIndepIncrements.nat (dyadic_monotone T k)
 
 omit [IsProbabilityMeasure P] in
 /-- One merged block has mean `2v(1 + 2m²)`, `v = T / 2^(k+1)`. -/
-@[tmio T, powerlib_foundation] theorem integral_mergeSq (hB : IsPreBrownianReal B P) (T : ℝ≥0) (k j : ℕ) :
+@[tmio T, powerlib_foundation] theorem integral_mergeSq (hB : IsPreBrownianReal B P) (T : ℝ≥0)
+    (k j : ℕ) :
     ∫ ω, mergeSq (incr B (dyadic T k) (2 * j) ω) (incr B (dyadic T k) (2 * j + 1) ω) ∂P =
       2 * ((T / 2 ^ (k + 1) : ℝ≥0) : ℝ) * (1 + 2 * posPartMean ^ 2) := by
   set a := incr B (dyadic T k) (2 * j) with hadef
@@ -603,7 +646,8 @@ omit [IsProbabilityMeasure P] in
 
 omit [IsProbabilityMeasure P] in
 /-- Each merged block is in `L²`. -/
-@[tmio T, powerlib_foundation] theorem memLp_mergeSq (hB : IsPreBrownianReal B P) (T : ℝ≥0) (k j : ℕ) :
+@[tmio T, powerlib_foundation] theorem memLp_mergeSq (hB : IsPreBrownianReal B P) (T : ℝ≥0)
+    (k j : ℕ) :
     MemLp (fun ω => mergeSq (incr B (dyadic T k) (2 * j) ω)
       (incr B (dyadic T k) (2 * j + 1) ω)) 2 P := by
   have ha := incr_dyadic_hasLaw hB T k (2 * j)
@@ -617,7 +661,8 @@ omit [IsProbabilityMeasure P] in
   exact mergeSq_le _ _
 
 /-- `Var(block) ≤ 48 v²`. -/
-@[tmio T, powerlib_foundation] theorem variance_mergeSq_le (hB : IsPreBrownianReal B P) (T : ℝ≥0) (k j : ℕ) :
+@[tmio T, powerlib_foundation] theorem variance_mergeSq_le (hB : IsPreBrownianReal B P) (T : ℝ≥0)
+    (k j : ℕ) :
     variance (fun ω => mergeSq (incr B (dyadic T k) (2 * j) ω)
       (incr B (dyadic T k) (2 * j + 1) ω)) P ≤ 48 * ((T / 2 ^ (k + 1) : ℝ≥0) : ℝ) ^ 2 := by
   set a := incr B (dyadic T k) (2 * j)
@@ -655,7 +700,8 @@ omit [IsProbabilityMeasure P] in
   rw [qvSum_greedyPartition, Finset.sum_apply]
 
 /-- **Mean of the greedy quadratic sum**: `E = T (1 + 2m²)` for every level `k`. -/
-@[tmio T, powerlib_foundation] theorem greedyQV_mean (hB : IsPreBrownianReal B P) (T : ℝ≥0) (k : ℕ) :
+@[tmio T, powerlib_foundation] theorem greedyQV_mean (hB : IsPreBrownianReal B P) (T : ℝ≥0)
+    (k : ℕ) :
     ∫ ω, qvSum B (greedyPartition B T k ω) (2 ^ (k + 1)) ω ∂P =
       T * (1 + 2 * posPartMean ^ 2) := by
   simp_rw [qvSum_greedyPartition]
@@ -726,7 +772,8 @@ motion `B` and `T > 0`, the greedy partitions `greedyPartition B T k ω` are par
 with mesh `≤ T / 2^k → 0`, chosen from the path, yet for `P`-almost every `ω` the quadratic sums
 `∑ (ΔB)²` along them do **not** converge to `T` (they converge in probability to
 `T (1 + 2m²) > T`, `m = E[Z⁺] > 0`). -/
-@[tmio T, powerlib_foundation] theorem qv_pathDependent_not_ae (hB : IsPreBrownianReal B P) {T : ℝ≥0}
+@[tmio T, powerlib_foundation] theorem qv_pathDependent_not_ae (hB : IsPreBrownianReal B P)
+    {T : ℝ≥0}
     (hT : 0 < T) :
     (∀ k ω, Monotone (greedyPartition B T k ω) ∧ greedyPartition B T k ω 0 = 0 ∧
       greedyPartition B T k ω (2 ^ (k + 1)) = T ∧

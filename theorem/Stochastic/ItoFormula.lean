@@ -48,7 +48,7 @@ Results.
   `measurable_brownPath_natural` (the Brownian path on `[0, s]` is `𝓕_s`-measurable),
   `pathExt_solMap_brownPath` (causality), `measurable_comp_solMap_natural`,
   `measurable_comp_solMap_natural'`, `measurable_comp_solMap` (adaptedness),
-  `pathExt_solMap_brownPath_zero`; grids `coe_grid`, `monotone_grid`, `step_grid`, `grid_le`.
+  `pathExt_solMap_brownPath_zero`; the uniform grids are `Stochastic.node`.
 * `tendstoInMeasure_ito_sum` — the common core: for adapted weights `|e_{m,i}| ≤ 1`,
   `∑ e (φ(x_{i+1}) − φ(xᵢ) − Δ Lφ(xᵢ)) − ∑ e Dφ(xᵢ) n ΔBᵢ → 0` in probability.
 * **`tendstoInMeasure_ito_formula`** (Itô's formula) and **`integral_dynkin`** (Dynkin's formula
@@ -761,27 +761,6 @@ of `C([0, s])`). -/
 open powerlib.Stochastic.BM (incr)
 open powerlib.Stochastic.QV (step qvSum)
 
-/-- The uniform grid `t_i = i T/m` and its real values. -/
-@[tmio T, powerlib_foundation] theorem coe_grid (T : ℝ≥0) (m i : ℕ) :
-    (((i : ℝ≥0) * (T / m) : ℝ≥0) : ℝ) = i * (T / m) := by
-  push_cast; rfl
-
-@[tmio T, powerlib_foundation] theorem monotone_grid (T : ℝ≥0) (m : ℕ) :
-    Monotone fun i : ℕ => (i : ℝ≥0) * (T / m) :=
-  fun i j hij => mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hij) (by positivity)
-
-@[tmio T, powerlib_foundation] theorem step_grid (T : ℝ≥0) (m i : ℕ) :
-    step (fun i : ℕ => (i : ℝ≥0) * (T / m)) i = T / m := by
-  simp only [step, coe_grid]; push_cast; ring
-
-@[tmio T, powerlib_foundation] theorem grid_le {T : ℝ≥0} {m i : ℕ} (hi : i ≤ m) :
-    (i : ℝ≥0) * (T / m) ≤ T := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp
-  · calc (i : ℝ≥0) * (T / m) ≤ m * (T / m) :=
-          mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hi) (by positivity)
-      _ = T := by rw [mul_div_cancel₀ _ (by exact_mod_cast hm.ne')]
-
 variable {P : Measure Ω}
 
 /-- **The Itô expansion along the uniform grids** (the common core of Itô's and Dynkin's formulas):
@@ -797,7 +776,7 @@ derivative, and adapted weights `|e_{m,i}| ≤ 1` (`e_{m,i}` known at `tᵢ = i 
     (hφ : ContDiff ℝ 2 φ) {C : ℝ} (hC1 : ∀ y, ‖fderiv ℝ φ y‖ ≤ C)
     (hC2 : ∀ y, ‖fderiv ℝ (fderiv ℝ φ) y‖ ≤ C) (hu : UniformContinuous (fderiv ℝ (fderiv ℝ φ)))
     {e : ℕ → ℕ → Ω → ℝ}
-    (he : ∀ m i : ℕ, Measurable[Filtration.natural B hm ((i : ℝ≥0) * (T / m))] (e m i))
+    (he : ∀ m i : ℕ, Measurable[Filtration.natural B hm (node T m i)] (e m i))
     (he1 : ∀ m i ω, |e m i ω| ≤ 1) :
     TendstoInMeasure P (fun (m : ℕ) ω =>
       (∑ i ∈ range m, e m i ω *
@@ -807,11 +786,11 @@ derivative, and adapted weights `|e_{m,i}| ≤ 1` (`e_{m,i}` known at `tᵢ = i 
             (pathExt (solMap b N x₀ (c • brownPath B hBc T ω)) (i * (T / m))))) -
       ∑ i ∈ range m, e m i ω * fderiv ℝ φ (pathExt (solMap b N x₀ (c • brownPath B hBc T ω))
           (i * (T / m))) (c • N (fun _ => 1)) *
-        incr B (fun i : ℕ => (i : ℝ≥0) * (T / m)) i ω) atTop 0 := by
+        incr B (node T m) i ω) atTop 0 := by
   set n := c • N (fun _ => 1) with hn
   set X : Ω → ℝ → E := fun ω => pathExt (solMap b N x₀ (c • brownPath B hBc T ω)) with hX
   set W : Ω → ℝ → ℝ := fun ω u => pathExt (brownPath B hBc T ω) u 0 with hW
-  set t : ℕ → ℕ → ℝ≥0 := fun m i => (i : ℝ≥0) * (T / m) with ht
+  set t : ℕ → ℕ → ℝ≥0 := fun m i => node T m i with ht
   set D2 := fderiv ℝ (fderiv ℝ φ) with hD2
   have hC : 0 ≤ C := (norm_nonneg _).trans (hC1 0)
   have hle : ∀ s, Filtration.natural B hm s ≤ mΩ := fun s => (Filtration.natural B hm).le s
@@ -824,14 +803,14 @@ derivative, and adapted weights `|e_{m,i}| ≤ 1` (`e_{m,i}` known at `tᵢ = i 
       Measurable[Filtration.natural B hm (t m i)] fun ω => g (X ω (i * (T / m))) := by
     intro m i g hg
     have := measurable_comp_solMap_natural' hb N x₀ c hm hBc T (t m i) hg
-    simpa only [ht, coe_grid] using this
+    simpa only [ht, coe_node_eq] using this
   have hmeasX1 : ∀ (m i : ℕ) {g : E → ℝ}, Continuous g →
       Measurable[Filtration.natural B hm (t m (i + 1))]
         fun ω => g (X ω ((i + 1) * (T / m))) := by
     intro m i g hg
     have := measurable_comp_solMap_natural' hb N x₀ c hm hBc T (t m (i + 1)) hg
     have e : ((t m (i + 1) : ℝ≥0) : ℝ) = (i + 1) * (T / m) := by
-      simp only [ht, coe_grid]; push_cast; ring
+      simp only [ht, coe_node_eq]; push_cast; ring
     rw [e] at this
     exact this
   have hmeasB : ∀ m i : ℕ, Measurable (incr B (t m) i) := fun m i =>
@@ -849,9 +828,9 @@ derivative, and adapted weights `|e_{m,i}| ≤ 1` (`e_{m,i}` known at `tᵢ = i 
   have hWB : ∀ ω (m i : ℕ), i ≤ m → W ω (i * (T / m)) = B (t m i) ω := by
     intro ω m i hi
     have hmem : ((i : ℝ) * (T / m)) ∈ Icc (0 : ℝ) T := by
-      rw [← coe_grid]; exact ⟨(t m i).2, NNReal.coe_le_coe.mpr (grid_le hi)⟩
+      rw [← coe_node_eq]; exact ⟨(t m i).2, NNReal.coe_le_coe.mpr (node_le hi)⟩
     simp only [hW, pathExt_of_mem _ hmem, brownPath, ContinuousMap.coe_mk]
-    exact congrArg (fun s => B s ω) (NNReal.eq (coe_grid T m i).symm)
+    exact congrArg (fun s => B s ω) (NNReal.eq (coe_node_eq T m i).symm)
   have hincr : ∀ ω (m i : ℕ), i < m →
       incr B (t m) i ω = W ω ((i + 1) * (T / m)) - W ω (i * (T / m)) := by
     intro ω m i hi
@@ -872,7 +851,7 @@ derivative, and adapted weights `|e_{m,i}| ≤ 1` (`e_{m,i}` known at `tᵢ = i 
     intro m ω
     simp only [hQ, hEr, ← sum_sub_distrib, ← sum_add_distrib]
     refine sum_congr rfl fun i _ => ?_
-    rw [step_grid]
+    rw [QV.step_node]
     simp only [stepErr, D2]
     ring
   -- `Q → 0` in `L²`, hence in probability
@@ -895,11 +874,11 @@ derivative, and adapted weights `|e_{m,i}| ≤ 1` (`e_{m,i}` known at `tᵢ = i 
   have hQL2 : Tendsto (fun m => ∫ ω, Q m ω ^ 2 ∂P) atTop (𝓝 0) := by
     have hbd : ∀ m : ℕ, 0 < m → ∫ ω, Q m ω ^ 2 ∂P ≤ 2 * (C * ‖n‖ ^ 2) ^ 2 * (T / m) * T := by
       intro m hm0
-      have := Ito.integral_sq_sum_mul_qv_le hB hm (monotone_grid T m) (hqm m) (hqC m) m
-        (δ := T / m) fun i _ => (step_grid T m i).le
-      simp only [coe_grid, Nat.cast_zero, zero_mul] at this
+      have := Ito.integral_sq_sum_mul_qv_le hB hm (monotone_node T m) (hqm m) (hqC m) m
+        (δ := T / m) fun i _ => (QV.step_node T m i).le
+      simp only [coe_node_eq, Nat.cast_zero, zero_mul] at this
       rw [show (m : ℝ) * (T / m) = T by field_simp] at this
-      simp only [NNReal.coe_zero, sub_zero] at this
+      simp only [sub_zero] at this
       exact this
     have hlim : Tendsto (fun m : ℕ => 2 * (C * ‖n‖ ^ 2) ^ 2 * (T / m) * T) atTop (𝓝 0) := by
       have := ((tendsto_const_nhds (x := (T : ℝ))).div_atTop
@@ -911,7 +890,7 @@ derivative, and adapted weights `|e_{m,i}| ≤ 1` (`e_{m,i}` known at `tᵢ = i 
   have hQmem : ∀ m : ℕ, MemLp (Q m) 2 P := fun m =>
     Ito.memLp_sum_mul (𝓕 := fun i => Filtration.natural B hm (t m i)) (fun i => hle _)
       (hqm m) (hqC m)
-      (fun i => (QV.memLp_sq_of_hasLaw (QV.incr_hasLaw hB (monotone_grid T m) i)).sub
+      (fun i => (QV.memLp_sq_of_hasLaw (QV.incr_hasLaw hB (monotone_node T m) i)).sub
         (memLp_const _)) m
   have hQc : TendstoInMeasure P Q atTop 0 := tendstoInMeasure_of_integral_sq hQmem hQL2
   -- `Er → 0` in probability: pathwise `o(1 + ∑ ΔB²)` and `E ∑ ΔB² = T`
@@ -935,11 +914,11 @@ derivative, and adapted weights `|e_{m,i}| ≤ 1` (`e_{m,i}` known at `tᵢ = i 
   have hVi : ∀ m : ℕ, Integrable (qvSum B (t m) m) P := fun m => by
     unfold qvSum
     exact integrable_finsetSum _ fun i _ =>
-      (QV.memLp_sq_of_hasLaw (QV.incr_hasLaw hB (monotone_grid T m) i)).integrable one_le_two
+      (QV.memLp_sq_of_hasLaw (QV.incr_hasLaw hB (monotone_node T m) i)).integrable one_le_two
   have hVC : ∀ m : ℕ, ∫ ω, qvSum B (t m) m ω ∂P ≤ T := by
     intro m
-    rw [QV.qvSum_mean hB (monotone_grid T m) m]
-    simp only [coe_grid, Nat.cast_zero, zero_mul, NNReal.coe_zero, sub_zero]
+    rw [QV.qvSum_mean hB (monotone_node T m) m]
+    simp only [coe_node_eq, Nat.cast_zero, zero_mul, sub_zero]
     rcases Nat.eq_zero_or_pos m with rfl | hm0
     · simp
     · exact le_of_eq (by field_simp)
@@ -1005,7 +984,7 @@ converge in probability to `φ(x_T) − φ(x_0) − ∫₀ᵀ Lφ(x(u)) du`, `L�
     (hC2 : ∀ y, ‖fderiv ℝ (fderiv ℝ φ) y‖ ≤ C) (hu : UniformContinuous (fderiv ℝ (fderiv ℝ φ))) :
     TendstoInMeasure P (fun (m : ℕ) ω => ∑ i ∈ range m,
         fderiv ℝ φ (pathExt (solMap b N x₀ (c • brownPath B hBc T ω)) (i * (T / m)))
-          (c • N (fun _ => 1)) * incr B (fun i : ℕ => (i : ℝ≥0) * (T / m)) i ω) atTop
+          (c • N (fun _ => 1)) * incr B (node T m) i ω) atTop
       (fun ω => φ (pathExt (solMap b N x₀ (c • brownPath B hBc T ω)) T) -
         φ (pathExt (solMap b N x₀ (c • brownPath B hBc T ω)) 0) -
         ∫ u in (0 : ℝ)..T, gen b (c • N (fun _ => 1)) φ
@@ -1057,7 +1036,7 @@ stopping time of the natural filtration, or the exit time of a closed set),
   have hT0 : 0 < (T : ℝ) := lt_of_le_of_lt ((hτ0 ω₀).trans (hτT ω₀)) hT'
   have hgc : Continuous (gen b n φ) := continuous_gen hb.continuous n hφ
   have hD1c : Continuous (fderiv ℝ φ) := hφ.continuous_fderiv (by norm_num)
-  set t : ℕ → ℕ → ℝ≥0 := fun m i => (i : ℝ≥0) * (T / m) with ht
+  set t : ℕ → ℕ → ℝ≥0 := fun m i => node T m i with ht
   set e : ℕ → ℕ → Ω → ℝ := fun m i ω => if ((t m i : ℝ≥0) : ℝ) ≤ τ ω then 1 else 0 with he
   have hem : ∀ m i : ℕ, Measurable[Filtration.natural B hm (t m i)] (e m i) := fun m i =>
     Measurable.ite (hτ (t m i)) measurable_const measurable_const
@@ -1081,7 +1060,7 @@ stopping time of the natural filtration, or the exit time of a closed set),
     intro m i
     have := measurable_comp_solMap_natural' hb N x₀ c hm hBc T (t m i)
       (g := fun y => fderiv ℝ φ y n) (hD1c.clm_apply continuous_const)
-    simp only [ht, coe_grid] at this
+    simp only [ht, coe_node_eq] at this
     exact (hem m i).mul this
   have haC : ∀ m i ω, |e m i ω * fderiv ℝ φ (X ω (i * (T / m))) n| ≤ C * ‖n‖ := by
     intro m i ω
@@ -1093,18 +1072,18 @@ stopping time of the natural filtration, or the exit time of a closed set),
           mul_le_mul (he1 m i ω) h1 (abs_nonneg _) zero_le_one
       _ = C * ‖n‖ := one_mul _
   have hM0 : ∀ m, ∫ ω, M m ω ∂P = 0 := fun m =>
-    Ito.integral_sum_mul_incr hB hm (monotone_grid T m) (ha m) (haC m) m
+    Ito.integral_sum_mul_incr hB hm (monotone_node T m) (ha m) (haC m) m
   have hM2 : ∀ m : ℕ, ∫ ω, M m ω ^ 2 ∂P ≤ (C * ‖n‖) ^ 2 * T := by
     intro m
-    have := Ito.integral_sq_sum_mul_incr_le hB hm (monotone_grid T m) (ha m) (haC m) m
-    simp only [coe_grid, Nat.cast_zero, zero_mul, NNReal.coe_zero, sub_zero] at this
+    have := Ito.integral_sq_sum_mul_incr_le hB hm (monotone_node T m) (ha m) (haC m) m
+    simp only [coe_node_eq, Nat.cast_zero, zero_mul, sub_zero] at this
     rcases Nat.eq_zero_or_pos m with rfl | hm0
     · simp only [hM, range_zero, sum_empty]; simp; positivity
     · rwa [show (m : ℝ) * (T / m) = T by field_simp] at this
   have hMmem : ∀ m, MemLp (M m) 2 P := fun m =>
     Ito.memLp_sum_mul (𝓕 := fun i => Filtration.natural B hm (t m i))
       (fun i => (Filtration.natural B hm).le _) (ha m) (haC m)
-      (fun i => (QV.incr_hasLaw hB (monotone_grid T m) i).memLp (memLp_id_gaussianReal 2)) m
+      (fun i => (QV.incr_hasLaw hB (monotone_node T m) i).memLp (memLp_id_gaussianReal 2)) m
   have hMm : ∀ m, Measurable (M m) := fun m =>
     Finset.measurable_fun_sum _ fun i _ =>
       ((ha m i).mono ((Filtration.natural B hm).le _) le_rfl).mul
@@ -1119,7 +1098,7 @@ stopping time of the natural filtration, or the exit time of a closed set),
     set J := ⌊τ ω / h⌋₊ + 1 with hJ
     have hite : ∀ i : ℕ, e m i ω = if i < J then 1 else 0 := by
       intro i
-      simp only [he, ht, coe_grid]
+      simp only [he, ht, coe_node_eq]
       exact if_congr (mul_le_iff_lt_floor_add_one hh0 (hτ0 ω) i) rfl rfl
     have hsplit : Z m ω = ∑ i ∈ range m, (if i < J then (1 : ℝ) else 0) *
         (φ (X ω (((i + 1 : ℕ) : ℝ) * h)) - φ (X ω ((i : ℕ) * h))) -
@@ -1182,7 +1161,7 @@ stopping time of the natural filtration, or the exit time of a closed set),
       (hφ.continuous.comp (LDP.continuous_pathExt _)) (hgc.comp (LDP.continuous_pathExt _))
       hT' (hτ0 ω) (hτT ω)
     refine this.congr fun m => ?_
-    simp only [hZ, he, ht, coe_grid]
+    simp only [hZ, he, ht, coe_node_eq]
   have hYm : AEStronglyMeasurable Y P :=
     aestronglyMeasurable_of_tendsto_ae _ (fun m => (hZm m).aestronglyMeasurable)
       (ae_of_all _ hZlim)

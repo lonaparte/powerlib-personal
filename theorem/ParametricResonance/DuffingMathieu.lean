@@ -70,6 +70,9 @@ Results.
 * `fieldAverage_vdpField`, `averaged_physical` — the exact period average is that cubic
   amplitude field; for the physical form `σ = ζω₀`, `Δ = (ν² − ω₀²)/(2ν)`, `c = jεω₀²/(4ν)`,
   `η = 0`, `β = 3γ/(8ν)`.
+* `pos_add`, `vel_eq_pos`, `hasDerivAt_pos`, `hasDerivAt_vel`, `eq_of_pos_eq` — `pos` is the
+  real sinusoid `Re(z e^{jνt})` of the phasor `z`: additive, its velocity is the position of
+  `jνz`, `ẋ = vel`, `v̇ = −ν² x`, and it determines `z` for `ν ≠ 0`.
 * `abs_pos_sub_le`, `abs_pos_le`, `abs_vel_sub_le`, `pos_ofReal_mul` — the coordinates are
   `1`- and `ν`-Lipschitz in the amplitude, bounded by it, and real-homogeneous.
 * `vdpField_smul`, `vdpField_ofReal_mul`, `vdpField_scaled` — coefficients of order `ε` and an
@@ -671,6 +674,57 @@ that disc), is globally `ℓ`-Lipschitz and bounded by `2ρℓ`. -/
   rw [this, abs_mul, abs_neg, abs_of_nonneg hν]
   refine mul_le_mul_of_nonneg_left ((Complex.abs_im_le_norm _).trans ?_) hν
   rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
+
+/-- The position is additive in the amplitude: `pos ν (z + w) t = pos ν z t + pos ν w t`. -/
+@[tmio T, powerlib_foundation] theorem pos_add (ν : ℝ) (z w : ℂ) (t : ℝ) :
+    pos ν (z + w) t = pos ν z t + pos ν w t := by
+  simp only [pos, add_mul, Complex.add_re]
+
+/-- The velocity is the position of the amplitude `jνz`: `−ν Im(z e^{jνt}) = Re(jνz e^{jνt})`. -/
+@[tmio T, powerlib_foundation] theorem vel_eq_pos (ν : ℝ) (z : ℂ) (t : ℝ) :
+    vel ν z t = pos ν ((ν : ℂ) * I * z) t := by
+  simp only [vel, pos]
+  rw [mul_assoc, mul_assoc, Complex.re_ofReal_mul, Complex.I_mul_re]
+  ring
+
+/-- **The position moves with the velocity**: `d/dt Re(z e^{jνt}) = −ν Im(z e^{jνt})`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_pos (ν : ℝ) (z : ℂ) (t : ℝ) :
+    HasDerivAt (pos ν z) (vel ν z t) t := by
+  have h1 : HasDerivAt (fun s : ℝ => ((ν * s : ℝ) : ℂ) * I) ((ν : ℂ) * I) t := by
+    simpa using (((hasDerivAt_id t).const_mul ν).ofReal_comp).mul_const I
+  have h := Complex.reCLM.hasFDerivAt.comp_hasDerivAt t ((h1.cexp).const_mul z)
+  rw [vel_eq_pos, show pos ν z = Complex.reCLM ∘ fun y => z * cexp (((ν * y : ℝ) : ℂ) * I) from
+    rfl]
+  convert h using 1
+  simp only [pos, Complex.reCLM_apply]
+  congr 1
+  ring
+
+/-- **The velocity moves with the restoring acceleration**: `d/dt vel ν z t = −ν² pos ν z t`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_vel (ν : ℝ) (z : ℂ) (t : ℝ) :
+    HasDerivAt (vel ν z) (-(ν ^ 2) * pos ν z t) t := by
+  rw [show vel ν z = pos ν ((ν : ℂ) * I * z) from funext (vel_eq_pos ν z)]
+  convert hasDerivAt_pos ν ((ν : ℂ) * I * z) t using 1
+  rw [vel_eq_pos, ← pos_ofReal_mul]
+  congr 1
+  push_cast
+  ring_nf
+  rw [I_sq]
+  ring
+
+/-- **The amplitude is determined by the position**: for `ν ≠ 0`, positions that agree at every
+instant have equal amplitudes (evaluate at `t = 0` and `t = π/(2ν)`). -/
+@[tmio T, powerlib_foundation] theorem eq_of_pos_eq {ν : ℝ} (hν : ν ≠ 0) {z w : ℂ}
+    (h : ∀ t, pos ν z t = pos ν w t) : z = w := by
+  have h0 := h 0
+  have h1 := h (Real.pi / 2 / ν)
+  have harg : ν * (Real.pi / 2 / ν) = Real.pi / 2 := by field_simp
+  simp only [pos, mul_zero, Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one] at h0
+  simp only [pos, harg, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+    Real.cos_pi_div_two, Real.sin_pi_div_two, Complex.ofReal_zero, Complex.ofReal_one, zero_add,
+    one_mul, Complex.mul_re, Complex.I_re, Complex.I_im] at h1
+  apply Complex.ext h0
+  linarith
 
 @[tmio T, powerlib_foundation] private theorem norm_vdpField_sub (hν : 0 < ν) (z w : ℂ) (t : ℝ) :
     ‖vdpField b k₀ k₁ γ ν z t - vdpField b k₀ k₁ γ ν w t‖ =

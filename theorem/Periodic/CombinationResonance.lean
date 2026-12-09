@@ -63,7 +63,8 @@ Results.
   `SingularPerturbation.realify_mul`), `realify_smul`, `realify_one_zero`, `realify_mulVec`,
   `kronecker_rot`, `trace_realify` (`= 2 tr P`).
 * `mem_spectrum_realify_iff` — `σ(P ⊗ I + Q ⊗ J) = σ(P + iQ) ∪ σ(P − iQ)`;
-  `mem_spectrum_smul_iff`, `mem_spectrum_add_smul_one_iff`, `spectrallyStable_iff_forall_spectrum`.
+  `mem_spectrum_smul_iff`, `mem_spectrum_add_smul_one_iff` (stability through the spectrum is
+  `Linear.spectrallyStable_iff_forall_spectrum`, `theorem/Linear/EigenMap.lean`).
 * `transition_realify`, `monodromy_realify` — `Φ₄(t, s) = Φ(t, s) ⊗ R(ω(t − s))`, `M₄ = M ⊗ R(ωT)`;
   `mem_spectrum_monodromy_realify_iff` — the multipliers are `e^{±iωT} μ`.
 * `spectrallyStable_realify_iff` — the frozen (and averaged) matrix `P ⊗ I + ω I ⊗ J` is Hurwitz
@@ -364,15 +365,6 @@ end Rotated
 
 section Data
 
-/-- Spectral (Hurwitz) stability on a finite index is a condition on the complex spectrum. -/
-@[tmio T, powerlib_foundation] theorem spectrallyStable_iff_forall_spectrum {ι : Type*}
-    [Fintype ι] [DecidableEq ι] (N : Matrix ι ι ℝ) :
-    Linear.SpectrallyStable N ↔ ∀ lam ∈ spectrum ℂ (N.map (algebraMap ℝ ℂ)), lam.re < 0 := by
-  unfold Linear.SpectrallyStable
-  refine forall_congr' fun s => ?_
-  rw [Linear.det_characteristicMatrix_eq_zero_iff_exists_eigenpair,
-    ← LTI.mem_spectrum_iff_exists_eigvec]
-
 /-- A shift by a multiple of the identity shifts the spectrum. -/
 @[tmio T, powerlib_foundation] theorem mem_spectrum_add_smul_one_iff {N : Matrix X X ℂ} (c lam : ℂ) :
     lam ∈ spectrum ℂ (N + c • 1) ↔ lam - c ∈ spectrum ℂ N := by
@@ -394,7 +386,7 @@ section Data
     intro lam
     rw [mem_spectrum_realify_iff, e, smul_smul, sub_eq_add_neg, ← neg_smul,
       mem_spectrum_add_smul_one_iff, mem_spectrum_add_smul_one_iff, sub_neg_eq_add]
-  rw [spectrallyStable_iff_forall_spectrum, spectrallyStable_iff_forall_spectrum]
+  rw [Linear.spectrallyStable_iff_forall_spectrum, Linear.spectrallyStable_iff_forall_spectrum]
   constructor
   · intro h μ hμ
     have h1 := h (μ + I * ω) ((hspec _).mpr (Or.inl (by rwa [add_sub_cancel_right])))
@@ -750,14 +742,14 @@ on or outside the unit circle is non-real, and its frozen matrices are Hurwitz w
     · exact h3 lam hlam h1'
     · exact absurd h1' (not_le.mpr (hsmall lam hlam))
   · intro hH t
-    rw [spectrallyStable_iff_forall_spectrum]
+    rw [Linear.spectrallyStable_iff_forall_spectrum]
     intro lam hlam
     rw [mem_spectrum_fromBlocks_iff] at hlam
     rcases hlam with hlam | hlam
-    · exact (spectrallyStable_iff_forall_spectrum _).mp
+    · exact (Linear.spectrallyStable_iff_forall_spectrum _).mp
         ((spectrallyStable_realify_iff _ ω).mpr
           ((Linear.spectrallyStable_iff_isHurwitz _).mpr (hH t))) lam hlam
-    · exact (spectrallyStable_iff_forall_spectrum _).mp
+    · exact (Linear.spectrallyStable_iff_forall_spectrum _).mp
         ((Linear.spectrallyStable_iff_isHurwitz _).mpr hC) lam hlam
 
 end Padding

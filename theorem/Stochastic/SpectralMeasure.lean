@@ -48,6 +48,11 @@ Corrections and sharpenings.
 * The two exact models are not only "different in `V_PS`": their output covariances never
   coincide, because the forced one has a spectral line and the limit-cycle one has none
   (`forcedOutput_ne_limitCycleOutput`).
+* The output statements were written with the five parameters and the two-term covariance
+  `filteredCov (lagKernel β) (qAutocov λ α σ₁) + ouAutocov β σ₂` inline, and re-derived the
+  forced density `psdX β σ₂ (psdQ λ α 0)` three times; they are now stated on
+  `Periodogram.outputCov`, `Periodogram.modelPSD` (`Periodogram.modelPSD_forced`);
+  `integrable_psdX_psdQ` is `integrable_modelPSD`.
 
 Results.
 * `spectralMeasure_unique` — a covariance function determines its finite spectral measure
@@ -74,11 +79,13 @@ Results.
 * `continuous_spectralDensity`, `charFun_acMeasure_filteredCov` — **filtering law for spectral
   measures**: a filter `h` maps the absolutely continuous spectrum `S dω/2π` to
   `|ĥ|² S dω/2π` (from `Periodogram.spectralDensity_filteredCov`).
-* The observed output: `filteredCov_cos` — a filter maps the line covariance `c cos(ατ)` to
+* The observed output, stated on the output covariance `Periodogram.outputCov p` and the report's
+  density `Periodogram.modelPSD p` of a parameter set `p : Periodogram.Params`:
+  `filteredCov_cos` — a filter maps the line covariance `c cos(ατ)` to
   `c|ĥ(α)|² cos(ατ)`; `forcedOutputCov_eq`, `continuous_ouAutocov`, `integrable_ouAutocov`,
   `integrable_ouDensity`, `charFun_acMeasure_ou`, `charFun_spectralMeasure_forcedOutput`,
   `le_measureReal_forcedOutput` (forced: line of mass `λ²β²/(4(β² + α²))` at `α` plus the
-  density `σ₂²/(β² + ω²)`); `continuous_filteredCov`, `abs_qAutocov_le`, `integrable_psdX_psdQ`,
+  density `σ₂²/(β² + ω²)`); `continuous_filteredCov`, `abs_qAutocov_le`, `integrable_modelPSD`,
   `charFun_acMeasure_limitCycleOutput`, `nullSingleton_limitCycleOutput` (limit cycle: absolutely
   continuous, no atoms); `charFun_spectralMeasure_output` (both at once);
   `forcedOutput_ne_limitCycleOutput` (the line separates the two exact models).
@@ -405,7 +412,8 @@ function, at the lag `t − s`, of the two lines `(A²/4)(δ_α + δ_{−α})`. 
 /-! ## The noisy sinusoid `Q` of TR-110 (3-36): line spectrum versus absolutely continuous
 spectrum -/
 
-open Periodogram (qAutocov psdQ F phaseCov psdX lagKernel filteredCov)
+open Periodogram (qAutocov psdQ F phaseCov psdX lagKernel filteredCov Params outputCov
+  modelPSD modelPSD_forced)
 
 /-- Forced regime (`σ₁ = 0`): `R_Q(τ) = (λ²/2) cos(ατ)`. -/
 @[tmio T, powerlib_foundation] theorem qAutocov_forced (l α τ : ℝ) :
@@ -540,12 +548,16 @@ output covariance of the input covariance `c cos(ατ)` is
 /-- **Forced regime output covariance.** For `σ₁ = 0` the output of `ẋ = −β(x − Q) + σ₂ξ` has
 covariance `R_x(τ) = λ²β²/(2(β² + α²)) cos(ατ) + ouAutocov β σ₂ τ`: the line of `Q` passes the
 lag with the squared gain `β²/(β² + α²)`. -/
-@[tmio T, powerlib_foundation] theorem forcedOutputCov_eq {β : ℝ} (hβ : 0 < β) (l α σ₂ τ : ℝ) :
-    filteredCov (lagKernel β) (qAutocov l α 0) τ + OU.ouAutocov β σ₂ τ =
-      l ^ 2 * β ^ 2 / (2 * (β ^ 2 + α ^ 2)) * Real.cos (α * τ) + OU.ouAutocov β σ₂ τ := by
-  have e : qAutocov l α 0 = fun t => l ^ 2 / 2 * Real.cos (α * t) := funext (qAutocov_forced l α)
-  rw [e, filteredCov_cos (Periodogram.integrable_lagKernel hβ), norm_transfer_lagKernel_sq hβ]
-  have : β ^ 2 + α ^ 2 ≠ 0 := by positivity
+@[tmio T, powerlib_foundation] theorem forcedOutputCov_eq {p : Params} (hβ : 0 < p.β)
+    (hσ : p.σ₁ = 0) (τ : ℝ) :
+    outputCov p τ =
+      p.l ^ 2 * p.β ^ 2 / (2 * (p.β ^ 2 + p.α ^ 2)) * Real.cos (p.α * τ) +
+        OU.ouAutocov p.β p.σ₂ τ := by
+  have e : qAutocov p.l p.α 0 = fun t => p.l ^ 2 / 2 * Real.cos (p.α * t) :=
+    funext (qAutocov_forced p.l p.α)
+  rw [outputCov, hσ, e, filteredCov_cos (Periodogram.integrable_lagKernel hβ),
+    norm_transfer_lagKernel_sq hβ]
+  have : p.β ^ 2 + p.α ^ 2 ≠ 0 := by positivity
   field_simp
 
 @[tmio T, powerlib_foundation] theorem continuous_ouAutocov (β σ₂ : ℝ) :
@@ -573,41 +585,40 @@ lag with the squared gain `β²/(β² + α²)`. -/
 
 /-- **Forced regime: the spectral measure of the observed output.** For `σ₁ = 0`, `β > 0`, the
 output covariance has the spectral measure
-`λ²β²/(4(β² + α²)) (δ_α + δ_{−α}) + S_x(ω) dω/(2π)`, where `S_x = psdX β σ₂ (psdQ λ α 0)`
-is the report's formula (3-37)/(3-38) at `σ₁ = 0`, i.e. `σ₂²/(β² + ω²)`: the formula is exactly
-the absolutely continuous part; the lines are the part the formula does not show. -/
-@[tmio T, powerlib_foundation] theorem charFun_spectralMeasure_forcedOutput {β : ℝ} (hβ : 0 < β)
-    (l α σ₂ τ : ℝ) :
-    charFun (lineMeasure (l ^ 2 * β ^ 2 / (4 * (β ^ 2 + α ^ 2))) α +
-        acMeasure (fun ω => psdX β σ₂ (psdQ l α 0 ω) ω)) τ =
-      filteredCov (lagKernel β) (qAutocov l α 0) τ + OU.ouAutocov β σ₂ τ := by
-  have e : (fun ω => psdX β σ₂ (psdQ l α 0 ω) ω) = fun ω => σ₂ ^ 2 / (β ^ 2 + ω ^ 2) := by
-    funext ω; simp [psdX, Periodogram.psdQ_forced]
-  have := isFiniteMeasure_acMeasure (integrable_ouDensity hβ σ₂)
-  rw [e, charFun_add_measure, charFun_lineMeasure (by positivity), charFun_acMeasure_ou hβ,
-    ← Complex.ofReal_add, ← Complex.ofReal_add, forcedOutputCov_eq hβ]
-  have : β ^ 2 + α ^ 2 ≠ 0 := by positivity
+`λ²β²/(4(β² + α²)) (δ_α + δ_{−α}) + S_x(ω) dω/(2π)`, where `S_x = modelPSD p` is the report's
+formula (3-37)/(3-38) at `σ₁ = 0`, i.e. `σ₂²/(β² + ω²)` (`modelPSD_forced`): the formula is
+exactly the absolutely continuous part; the lines are the part the formula does not show. -/
+@[tmio T, powerlib_foundation] theorem charFun_spectralMeasure_forcedOutput {p : Params}
+    (hβ : 0 < p.β) (hσ : p.σ₁ = 0) (τ : ℝ) :
+    charFun (lineMeasure (p.l ^ 2 * p.β ^ 2 / (4 * (p.β ^ 2 + p.α ^ 2))) p.α +
+        acMeasure (modelPSD p)) τ = outputCov p τ := by
+  have := isFiniteMeasure_acMeasure (integrable_ouDensity hβ p.σ₂)
+  rw [funext (modelPSD_forced hσ), charFun_add_measure, charFun_lineMeasure (by positivity),
+    charFun_acMeasure_ou hβ, ← Complex.ofReal_add, forcedOutputCov_eq hβ hσ]
+  have : p.β ^ 2 + p.α ^ 2 ≠ 0 := by positivity
   congr 1; field_simp; ring
+
+/-- In the forced regime the absolutely continuous part `modelPSD p dω/(2π)` is a finite
+measure. -/
+@[tmio T, powerlib_foundation] private theorem isFiniteMeasure_forced {p : Params} (hβ : 0 < p.β)
+    (hσ : p.σ₁ = 0) : IsFiniteMeasure (acMeasure (modelPSD p)) := by
+  rw [funext (modelPSD_forced hσ)]
+  exact isFiniteMeasure_acMeasure (integrable_ouDensity hβ p.σ₂)
 
 /-- **The line is observable.** Every finite spectral measure `μ` of the forced-regime output
 covariance carries at the forcing frequency `α` at least the mass `λ²β²/(4(β² + α²))`, positive
 for `λ ≠ 0`. -/
-@[tmio T, powerlib_foundation] theorem le_measureReal_forcedOutput {β : ℝ} (hβ : 0 < β)
-    (l α σ₂ : ℝ) {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hμ : ∀ τ, charFun μ τ = filteredCov (lagKernel β) (qAutocov l α 0) τ + OU.ouAutocov β σ₂ τ) :
-    l ^ 2 * β ^ 2 / (4 * (β ^ 2 + α ^ 2)) ≤ μ.real {α} := by
-  have := isFiniteMeasure_acMeasure (integrable_ouDensity hβ σ₂)
-  have hfin : IsFiniteMeasure (acMeasure fun ω => psdX β σ₂ (psdQ l α 0 ω) ω) := by
-    have e : (fun ω => psdX β σ₂ (psdQ l α 0 ω) ω) = fun ω => σ₂ ^ 2 / (β ^ 2 + ω ^ 2) := by
-      funext ω; simp [psdX, Periodogram.psdQ_forced]
-    rw [e]; exact this
-  have hμeq := spectralMeasure_unique hμ (charFun_spectralMeasure_forcedOutput hβ l α σ₂)
-  have h0 : (acMeasure fun ω => psdX β σ₂ (psdQ l α 0 ω) ω) {α} = 0 :=
+@[tmio T, powerlib_foundation] theorem le_measureReal_forcedOutput {p : Params} (hβ : 0 < p.β)
+    (hσ : p.σ₁ = 0) {μ : Measure ℝ} [IsFiniteMeasure μ] (hμ : ∀ τ, charFun μ τ = outputCov p τ) :
+    p.l ^ 2 * p.β ^ 2 / (4 * (p.β ^ 2 + p.α ^ 2)) ≤ μ.real {p.α} := by
+  have := isFiniteMeasure_forced hβ hσ
+  have hμeq := spectralMeasure_unique hμ (charFun_spectralMeasure_forcedOutput hβ hσ)
+  have h0 : (acMeasure (modelPSD p)) {p.α} = 0 :=
     acMeasure_absolutelyContinuous _ Real.volume_singleton
   rw [hμeq, measureReal_add_apply]
-  rw [show (acMeasure fun ω => psdX β σ₂ (psdQ l α 0 ω) ω).real {α} = 0 by
+  rw [show (acMeasure (modelPSD p)).real {p.α} = 0 by
     rw [measureReal_def, h0, ENNReal.toReal_zero], add_zero]
-  exact le_lineMeasure_real_singleton (by positivity) α
+  exact le_lineMeasure_real_singleton (by positivity) p.α
 
 /-- The filtered covariance of a bounded continuous covariance is continuous (dominated
 convergence, twice). -/
@@ -662,12 +673,14 @@ convergence, twice). -/
         mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
     _ = _ := mul_one _
 
-/-- The output density `psdX β σ₂ (psdQ λ α σ₁)` of (3-37)/(3-38) is integrable in `ω`. -/
-@[tmio T, powerlib_foundation] theorem integrable_psdX_psdQ {β l σ₁ : ℝ} (hβ : 0 < β) (hl : l ≠ 0)
-    (hσ : σ₁ ≠ 0) (α σ₂ : ℝ) : Integrable (fun ω => psdX β σ₂ (psdQ l α σ₁ ω) ω) := by
+/-- The output density `modelPSD p` of (3-37)/(3-38) is integrable in `ω` (`β > 0`, `λ ≠ 0`,
+`σ₁ ≠ 0`). -/
+@[tmio T, powerlib_foundation] theorem integrable_modelPSD {p : Params} (hβ : 0 < p.β)
+    (hl : p.l ≠ 0) (hσ : p.σ₁ ≠ 0) : Integrable (modelPSD p) := by
+  show Integrable fun ω => psdX p.β p.σ₂ (psdQ p.l p.α p.σ₁ ω) ω
   unfold psdX
-  refine Integrable.add ?_ (integrable_ouDensity hβ σ₂)
-  refine (integrable_psdQ hl hσ α).bdd_mul (c := 1)
+  refine Integrable.add ?_ (integrable_ouDensity hβ p.σ₂)
+  refine (integrable_psdQ hl hσ p.α).bdd_mul (c := 1)
     (Continuous.aestronglyMeasurable (continuous_const.div (by fun_prop) fun ω => by positivity))
     (ae_of_all _ fun ω => ?_)
   rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
@@ -675,22 +688,21 @@ convergence, twice). -/
 
 /-- **Limit-cycle regime: the spectral measure of the observed output is absolutely continuous**
 with the density (3-37)/(3-38): for `β > 0`, `λ ≠ 0`, `σ₁ ≠ 0`,
-`R_x(τ) = (1/2π) ∫ psdX β σ₂ (psdQ λ α σ₁ ω) ω · e^{iωτ} dω`. -/
-@[tmio T, powerlib_foundation] theorem charFun_acMeasure_limitCycleOutput {β l σ₁ : ℝ} (hβ : 0 < β)
-    (hl : l ≠ 0) (hσ : σ₁ ≠ 0) (α σ₂ τ : ℝ) :
-    charFun (acMeasure fun ω => psdX β σ₂ (psdQ l α σ₁ ω) ω) τ =
-      filteredCov (lagKernel β) (qAutocov l α σ₁) τ + OU.ouAutocov β σ₂ τ := by
-  rw [← Complex.ofReal_add]
-  refine charFun_acMeasure (R := fun τ => filteredCov (lagKernel β) (qAutocov l α σ₁) τ +
-    OU.ouAutocov β σ₂ τ) ?_ ?_ (integrable_psdX_psdQ hβ hl hσ α σ₂) (fun ω => ?_) (fun ω => ?_) τ
-  · exact (continuous_filteredCov (Periodogram.integrable_lagKernel hβ) (continuous_qAutocov l α σ₁)
-      (abs_qAutocov_le l α σ₁)).add (continuous_ouAutocov β σ₂)
+`R_x(τ) = (1/2π) ∫ modelPSD p ω · e^{iωτ} dω`. -/
+@[tmio T, powerlib_foundation] theorem charFun_acMeasure_limitCycleOutput {p : Params}
+    (hβ : 0 < p.β) (hl : p.l ≠ 0) (hσ : p.σ₁ ≠ 0) (τ : ℝ) :
+    charFun (acMeasure (modelPSD p)) τ = outputCov p τ := by
+  refine charFun_acMeasure ?_ ?_ (integrable_modelPSD hβ hl hσ) (fun ω => ?_)
+    (Periodogram.spectralDensity_outputCov hβ hl hσ) τ
+  · exact (continuous_filteredCov (Periodogram.integrable_lagKernel hβ)
+      (continuous_qAutocov p.l p.α p.σ₁) (abs_qAutocov_le p.l p.α p.σ₁)).add
+      (continuous_ouAutocov p.β p.σ₂)
   · exact (Periodogram.integrable_filteredCov (Periodogram.integrable_lagKernel hβ)
-      (Periodogram.integrable_qAutocov hl hσ α)).add (integrable_ouAutocov hβ σ₂)
-  · unfold psdX
-    have := Periodogram.psdQ_nonneg l α σ₁ ω
+      (Periodogram.integrable_qAutocov hl hσ p.α)).add (integrable_ouAutocov hβ p.σ₂)
+  · show 0 ≤ psdX p.β p.σ₂ (psdQ p.l p.α p.σ₁ ω) ω
+    unfold psdX
+    have := Periodogram.psdQ_nonneg p.l p.α p.σ₁ ω
     positivity
-  · exact Periodogram.spectralDensity_lagOutput_Q hβ hl hσ α σ₂ ω
 
 @[tmio T, powerlib_foundation] private theorem norm_spectralIntegrand (h : ℝ → ℝ) (ω τ : ℝ) :
     ‖((h τ : ℝ) : ℂ) * cexp (-(ω * τ) * I)‖ = ‖h τ‖ := by
@@ -733,55 +745,46 @@ has a real, nonnegative, integrable spectral density `S`, then for an integrable
 /-- **(3-37)/(3-38) as an identity of spectral measures, for every `σ₁`.** For `β > 0`, `λ ≠ 0`
 the observed output `x` has the spectral measure
 `S_x(ω) dω/(2π) + λ²β²/(4(β² + α²))·𝟙[σ₁ = 0] (δ_α + δ_{−α})` with the report's density
-`S_x = psdX β σ₂ (psdQ λ α σ₁)`. -/
-@[tmio T, powerlib_foundation] theorem charFun_spectralMeasure_output {β l : ℝ} (hβ : 0 < β)
-    (hl : l ≠ 0) (α σ₁ σ₂ τ : ℝ) :
-    charFun (acMeasure (fun ω => psdX β σ₂ (psdQ l α σ₁ ω) ω) +
-        lineMeasure (if σ₁ = 0 then l ^ 2 * β ^ 2 / (4 * (β ^ 2 + α ^ 2)) else 0) α) τ =
-      filteredCov (lagKernel β) (qAutocov l α σ₁) τ + OU.ouAutocov β σ₂ τ := by
-  rcases eq_or_ne σ₁ 0 with h | h
-  · subst h
-    rw [add_comm]
-    simpa only [↓reduceIte] using charFun_spectralMeasure_forcedOutput hβ l α σ₂ τ
-  · have := isFiniteMeasure_acMeasure (integrable_psdX_psdQ hβ hl h α σ₂)
+`S_x = modelPSD p`. -/
+@[tmio T, powerlib_foundation] theorem charFun_spectralMeasure_output {p : Params} (hβ : 0 < p.β)
+    (hl : p.l ≠ 0) (τ : ℝ) :
+    charFun (acMeasure (modelPSD p) +
+        lineMeasure (if p.σ₁ = 0 then p.l ^ 2 * p.β ^ 2 / (4 * (p.β ^ 2 + p.α ^ 2)) else 0)
+          p.α) τ = outputCov p τ := by
+  rcases eq_or_ne p.σ₁ 0 with h | h
+  · rw [add_comm]
+    simpa only [h, ↓reduceIte] using charFun_spectralMeasure_forcedOutput hβ h τ
+  · have := isFiniteMeasure_acMeasure (integrable_modelPSD hβ hl h)
     simp only [charFun_add_measure, h, ↓reduceIte, charFun_acMeasure_limitCycleOutput hβ hl h,
       charFun_lineMeasure le_rfl]
     simp
 
 /-- **Limit-cycle regime: no spectral line.** For `β > 0`, `λ ≠ 0`, `σ₁ ≠ 0` every finite
 spectral measure of the output covariance is atomless (the covariance is integrable). -/
-@[tmio T, powerlib_foundation] theorem nullSingleton_limitCycleOutput {β l σ₁ : ℝ} (hβ : 0 < β)
-    (hl : l ≠ 0) (hσ : σ₁ ≠ 0) (α σ₂ : ℝ) {μ : Measure ℝ} [IsFiniteMeasure μ]
-    (hμ : ∀ τ, charFun μ τ = filteredCov (lagKernel β) (qAutocov l α σ₁) τ + OU.ouAutocov β σ₂ τ) :
-    NullSingletonClass μ := by
-  refine nullSingletonClass_of_integrable (R := fun τ => ((filteredCov (lagKernel β) (qAutocov l α σ₁) τ +
-    OU.ouAutocov β σ₂ τ : ℝ) : ℂ)) ?_ (fun τ => by rw [hμ]; push_cast; rfl)
-  exact ((Periodogram.integrable_filteredCov (Periodogram.integrable_lagKernel hβ)
-    (Periodogram.integrable_qAutocov hl hσ α)).add (integrable_ouAutocov hβ σ₂)).ofReal
+@[tmio T, powerlib_foundation] theorem nullSingleton_limitCycleOutput {p : Params} (hβ : 0 < p.β)
+    (hl : p.l ≠ 0) (hσ : p.σ₁ ≠ 0) {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hμ : ∀ τ, charFun μ τ = outputCov p τ) : NullSingletonClass μ :=
+  nullSingletonClass_of_integrable (R := fun τ => ((outputCov p τ : ℝ) : ℂ))
+    ((Periodogram.integrable_filteredCov (Periodogram.integrable_lagKernel hβ)
+      (Periodogram.integrable_qAutocov hl hσ p.α)).add (integrable_ouAutocov hβ p.σ₂)).ofReal hμ
 
 /-- **The two exact models are distinguished by the presence of a line.** A forced-regime output
 covariance (`σ₁ = 0`, `λ ≠ 0`, `β > 0`) never equals a limit-cycle-regime output covariance
 (`σ₁' ≠ 0`, `λ' ≠ 0`, `β' > 0`), whatever the other parameters: the first has a line of mass
 `≥ λ²β²/(4(β² + α²)) > 0` at `α`, the second none. -/
-@[tmio T, powerlib_foundation] theorem forcedOutput_ne_limitCycleOutput {β l β' l' σ₁' : ℝ}
-    (hβ : 0 < β) (hl : l ≠ 0) (hβ' : 0 < β') (hl' : l' ≠ 0) (hσ' : σ₁' ≠ 0) (α σ₂ α' σ₂' : ℝ) :
-    ∃ τ, filteredCov (lagKernel β) (qAutocov l α 0) τ + OU.ouAutocov β σ₂ τ ≠
-      filteredCov (lagKernel β') (qAutocov l' α' σ₁') τ + OU.ouAutocov β' σ₂' τ := by
+@[tmio T, powerlib_foundation] theorem forcedOutput_ne_limitCycleOutput {p q : Params}
+    (hβ : 0 < p.β) (hl : p.l ≠ 0) (hσ : p.σ₁ = 0) (hβ' : 0 < q.β) (hl' : q.l ≠ 0)
+    (hσ' : q.σ₁ ≠ 0) : ∃ τ, outputCov p τ ≠ outputCov q τ := by
   by_contra! hne
-  have := isFiniteMeasure_acMeasure (integrable_ouDensity hβ σ₂)
-  have hfin : IsFiniteMeasure (acMeasure fun ω => psdX β σ₂ (psdQ l α 0 ω) ω) := by
-    have e : (fun ω => psdX β σ₂ (psdQ l α 0 ω) ω) = fun ω => σ₂ ^ 2 / (β ^ 2 + ω ^ 2) := by
-      funext ω; simp [psdX, Periodogram.psdQ_forced]
-    rw [e]; exact this
-  set μ := lineMeasure (l ^ 2 * β ^ 2 / (4 * (β ^ 2 + α ^ 2))) α +
-    acMeasure (fun ω => psdX β σ₂ (psdQ l α 0 ω) ω)
-  have hμ := charFun_spectralMeasure_forcedOutput hβ l α σ₂
-  have h1 := le_measureReal_forcedOutput hβ l α σ₂ hμ
-  have hμ' : ∀ τ, charFun μ τ = filteredCov (lagKernel β') (qAutocov l' α' σ₁') τ +
-      OU.ouAutocov β' σ₂' τ := fun τ => by rw [hμ, ← Complex.ofReal_add, hne τ]; push_cast; rfl
-  have h0 := (nullSingleton_limitCycleOutput hβ' hl' hσ' α' σ₂' hμ').measure_singleton α
-  have h0' : μ.real {α} = 0 := by rw [measureReal_def, h0, ENNReal.toReal_zero]
-  have hpos : 0 < l ^ 2 * β ^ 2 / (4 * (β ^ 2 + α ^ 2)) := by positivity
+  have := isFiniteMeasure_forced hβ hσ
+  set μ := lineMeasure (p.l ^ 2 * p.β ^ 2 / (4 * (p.β ^ 2 + p.α ^ 2))) p.α +
+    acMeasure (modelPSD p)
+  have hμ := charFun_spectralMeasure_forcedOutput hβ hσ
+  have h1 := le_measureReal_forcedOutput hβ hσ hμ
+  have hμ' : ∀ τ, charFun μ τ = outputCov q τ := fun τ => by rw [hμ, hne τ]
+  have h0 := (nullSingleton_limitCycleOutput hβ' hl' hσ' hμ').measure_singleton p.α
+  have h0' : μ.real {p.α} = 0 := by rw [measureReal_def, h0, ENNReal.toReal_zero]
+  have hpos : 0 < p.l ^ 2 * p.β ^ 2 / (4 * (p.β ^ 2 + p.α ^ 2)) := by positivity
   linarith
 
 end powerlib.Stochastic.SpectralMeasure

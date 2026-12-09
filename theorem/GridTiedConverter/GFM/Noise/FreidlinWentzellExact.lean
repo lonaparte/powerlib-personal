@@ -30,6 +30,11 @@ Results.
 * `Params.fwQP_eq_swingQP`: two states, `V_FW(x_A, x) = V₂(x_A, x)` for all endpoints.
 * `Params3.fwQP_eq_setPointQP`: three states, `V_FW,3(x_A, x) = V₃(x_A, x)` for all endpoints and
   every `ω_c > 0`.
+* Hence every statement on `V₂`, `V₃` of
+  `theorem/GridTiedConverter/GFM/Noise/EscapeExponent.lean` holds for the quasi-potential of the
+  rate; e.g. from the stable equilibrium to the saddle `V_FW = 2D (U(δ_u) − U(δ_s))/σ_P²`
+  (`Params.swingQP_saddle_eq`), and `V_FW,3` tends to that value as `ω_c → ∞`
+  (`Params.tendsto_setPointQP`).
 -/
 
 noncomputable section

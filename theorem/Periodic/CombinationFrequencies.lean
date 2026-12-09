@@ -58,8 +58,8 @@ Results.
   `sin(2πst/L)` shifts the coefficients by `±s`; `windowMean_mul_cos`, `windowMean_mul_sin` — the
   same for long-window means and any real `ω`.
 * `coeff_window_nat_mul` — a `L`-periodic signal has `c_{Nm}` over `[0, NL]` equal to `c_m` over
-  `[0, L]`; `coeff_window_antiperiodic` — a `T`-antiperiodic signal has, over `[0, 2NT]`,
-  coefficients only at `m ≡ N (mod 2N)`.
+  `[0, L]`; a `T`-antiperiodic signal has, over `[0, 2NT]`, coefficients only at `m ≡ N (mod 2N)`
+  (`ParametricResonance.Signature.coeff_window_eq_zero_of_antiperiodic`).
 * `liftRe`, `rotatedMode`, `rotated_mode_apply` — `y(t) = x(t) ⊗ (cos ωt, sin ωt)`;
   `normalized_mode` — `q(t) = e^{−ρt} x(t)` is the mode of `A − ρI`, `T`-antiperiodic;
   `rotated_mode_factor` — `y_{i,0} + i y_{i,1} = e^{(ρ + iω)t} q_i(t)` and
@@ -252,32 +252,6 @@ window `[0, NL]`, the coefficient `c_{Nm}` equal to the coefficient `c_m` over `
   push_cast
   field_simp
 
-/-- **Antiperiodic signals on long windows.** A continuous `T`-antiperiodic signal
-(`g(t + T) = −g(t)`, `t ≥ 0`) has, over `[0, 2NT]`, nonzero coefficients only at the indices
-`m ≡ N (mod 2N)` — the frequencies `(k + ½)Ω`
-(`ParametricResonance.Signature.integral_window_eq_zero_of_root` with `e^{2πiN/(2N)} = −1`). -/
-@[tmio T, powerlib_foundation] theorem coeff_window_antiperiodic {T : ℝ} (hT : 0 < T) {g : ℝ → ℝ}
-    (hg : ContinuousOn g (Ici 0)) (ha : ∀ t, 0 ≤ t → g (t + T) = -g t) {N : ℕ} (hN : 0 < N)
-    {m : ℤ} (hm : ¬ (2 * N : ℤ) ∣ m - N) :
-    coeff (mul_pos (mul_pos two_pos (Nat.cast_pos.mpr hN)) hT) g m = 0 := by
-  have h2N : 0 < 2 * N := by omega
-  have hroot : ∀ t, 0 ≤ t → ((g (t + T) : ℝ) : ℂ) =
-      cexp (2 * Real.pi * I * ((N : ℤ) : ℂ) / ((2 * N : ℕ) : ℂ)) * (g t : ℂ) := by
-    intro t ht
-    have hN0 : (N : ℂ) ≠ 0 := by exact_mod_cast hN.ne'
-    rw [show 2 * Real.pi * I * ((N : ℤ) : ℂ) / ((2 * N : ℕ) : ℂ) = Real.pi * I by
-      push_cast; field_simp, Complex.exp_pi_mul_I, ha t ht]
-    push_cast; ring
-  have hgc : ContinuousOn (fun t => (g t : ℂ)) (Ici 0) :=
-    Complex.continuous_ofReal.comp_continuousOn hg
-  have h := ParametricResonance.Signature.integral_window_eq_zero_of_root (f := fun t => (g t : ℂ))
-    hT hgc h2N hroot (m := m) (by push_cast; exact hm)
-  rw [coeff_eq_integral]
-  have e : ((2 * N : ℕ) : ℝ) * T = 2 * N * T := by push_cast; ring
-  rw [e] at h
-  rw [show kernelExp (2 * N * T) m = -(2 * Real.pi * I * m / ((2 * N : ℕ) * T)) by
-    simp only [kernelExp]; push_cast; ring, h, mul_zero]
-
 end Window
 
 /-! ## Means under modulation -/
@@ -457,7 +431,8 @@ frequency `mΩ/(2N)`, `Ω = 2π/T` — every component of the normalized rotated
   `(k + ½)Ω + ω`.
 The proof: `p_{i,0} = q_i cos ωt`, `p_{i,1} = q_i sin ωt` with `q` `T`-antiperiodic
 (`rotated_mode_factor`), modulation shifts the coefficients by `±2p` (`coeff_mul_cos`,
-`coeff_mul_sin`), `q` has coefficients only at `m ≡ N (mod 2N)` (`coeff_window_antiperiodic`), and
+`coeff_mul_sin`), `q` has coefficients only at `m ≡ N (mod 2N)`
+(`ParametricResonance.Signature.coeff_window_eq_zero_of_antiperiodic`), and
 `c_{2Nk+N}(q_i)` over `[0, 2NT]` is the half-integer coefficient `c_{2k+1}(q_i)` over `[0, 2T]`
 (`coeff_window_nat_mul`), nonzero for some `i, k`
 (`ParametricResonance.Subharmonic.antiperiodic_mode_coeff_odd` for `A − ρI`). -/
@@ -510,7 +485,8 @@ The proof: `p_{i,0} = q_i cos ωt`, `p_{i,1} = q_i sin ωt` with `q` `T`-antiper
         rw [(rotated_mode_factor hA hP hT hμ hw ω ht.1 i).2.1, hωt])]
     exact coeff_mul_sin hL (hqc i).continuousOn _ m
   have hq0 : ∀ i m, ¬ (2 * N : ℤ) ∣ m - N → coeff hL (q i) m = 0 := fun i m hm =>
-    coeff_window_antiperiodic hT (hqc i).continuousOn (hqa i) hN hm
+    ParametricResonance.Signature.coeff_window_eq_zero_of_antiperiodic hT (hqc i).continuousOn
+      (hqa i) hN hm
   -- (a) content only at `N ± 2p`
   have ha : ∀ (k : X × Fin 2) (m : ℤ), ¬ (2 * N : ℤ) ∣ m - (N + 2 * p) →
       ¬ (2 * N : ℤ) ∣ m - (N - 2 * p) →

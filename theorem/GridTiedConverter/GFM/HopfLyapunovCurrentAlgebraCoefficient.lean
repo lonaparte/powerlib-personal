@@ -49,7 +49,7 @@ open powerlib.NormalForm.LyapunovCoefficient
     simp only [add_re, ofReal_re, mul_re, ofReal_im, I_re, I_im, mul_zero, mul_one, sub_zero,
         zero_re] at h'
     nlinarith [mul_pos (mul_pos (mul_pos ha hw) (pow_pos hω 2)) (by positivity : 0 < 2 * σ + d)]
-  refine ⟨hf, hω, ?_, ?_, ?_⟩
+  refine ⟨⟨hω, ?_, ?_, ?_⟩, hf⟩
   · rw [hJ]
     exact zk_right hj h1c h2c
   · rw [hJ, Matrix.mulVec_smul, zk_left hj h1c h2c, smul_comm]

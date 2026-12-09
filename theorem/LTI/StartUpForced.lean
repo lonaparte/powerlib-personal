@@ -58,9 +58,9 @@ Results.
 * `peakToPeak_combo_le`, `abs_peakToPeak_sub_le` — `P` is convex and `2 sup|x − w|`-Lipschitz.
 * `periodPP_increment_ge`, `abs_periodPP_increment_le` — `q (X_{j+1} − X_j) ≤ X_{j+2} − X_{j+1}`
   and `|X_{j+1} − X_j| ≤ 2|q − 1| q^j sup_{[0,T]}|x − w|`.
-* `olsSlope_congr`, `olsSlope_add_line`, `olsSlope_nonneg_of_monovary`, `olsSlope_sq_le`,
-  `spread_Icc` — the slope depends only on the data on `s`; the slope of a line plus data `η` is
-  the line's slope plus that of `η`; data monovarying with the
+* `olsSlope_add_line`, `olsSlope_nonneg_of_monovary`, `olsSlope_sq_le`, `spread_Icc` — the
+  slope of a line plus data `η` is the line's slope plus that of `η` (with `olsSlope_congr` of
+  `theorem/LTI/StartUp.lean`: the slope depends only on the data on `s`); data monovarying with the
   abscissae have a nonnegative slope (Chebyshev's sum inequality); data in `[lo, hi]` have
   `slope² ≤ #s ((hi − lo)/2)² / Σ(u − ū)²` (Cauchy–Schwarz); `Σ_{i=1}^{N}(i − ī)² = N(N² − 1)/12`.
 * `forced_shift`, `forced_deviation_le` — the exact forced start-up deviates from its steady state
@@ -329,13 +329,6 @@ variable {ι : Type*}
       ≤ (V * ∑ i ∈ s, (η i - (lo + hi) / 2) ^ 2) * V := mul_le_mul_of_nonneg_right hcs h.le
     _ ≤ (V * (s.card * ((hi - lo) / 2) ^ 2)) * V := by gcongr
     _ = s.card * ((hi - lo) / 2) ^ 2 * V ^ 2 := by ring
-
-/-- The least-squares slope depends only on the data on `s`. -/
-@[tmio T, powerlib_foundation] theorem olsSlope_congr {s : Finset ι} {u z z' : ι → ℝ}
-    (h : ∀ i ∈ s, z i = z' i) : olsSlope s u z = olsSlope s u z' := by
-  rw [olsSlope, olsSlope, Finset.expect_congr rfl h]
-  congr 1
-  exact Finset.sum_congr rfl fun i hi => by rw [h i hi]
 
 /-- The spread of the abscissae `1, …, N`: `Σ_{i=1}^{N} (i − ī)² = N(N² − 1)/12`. -/
 @[tmio T, powerlib_foundation] theorem spread_Icc (N : ℕ) :

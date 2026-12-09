@@ -78,7 +78,8 @@ Results.
 * Per harmonic `n ≥ 3`, with `81M² < 64L₁L₂` and `‖V_k‖ ≤ ρ_k/n`: `abs_power_le_of_three_le`
   (`|Re(V₁ Ī₁)| ≤ n/(n² − 1)² · 64M²/(64L₁L₂ − 81M²) · ρ₁ρ₂/|ωM|`),
   `norm_current₁_le_of_three_le` (`‖I₁‖ ≤ 8/(n² − 1) · K₁`), `norm_current₂_le_of_three_le`
-  (`‖I₂‖ ≤ 8/(n² − 1) · K₂`).
+  (`‖I₂‖ ≤ 8/(n² − 1) · K₂`). The secondary-current statements here are the primary-current ones
+  for the exchanged windings (`Passive.Coupled.swap`, `CurrentLimits.driven_swap`).
 * Over the odd harmonics `n = 2k + 3`, for a family of harmonic operating points as above:
   `summable_abs_power` (`k ↦ |Re(V₁ₙ Ī₁ₙ)|` is summable), `tsum_abs_power_le`
   (`Σ |Re(V₁ₙ Ī₁ₙ)| ≤ 4M²/(64L₁L₂ − 81M²) · ρ₁ρ₂/|ωM|`), `abs_tsum_power_le`
@@ -196,8 +197,17 @@ at most `8/(n² − 1) · (8|L₂|ρ₁ + 9|M|ρ₂)/(|ω|(64L₁L₂ − 81M²)
         field_simp
         ring
 
+/-- The coupling condition `81M² < 64L₁L₂` for the exchanged windings. -/
+@[tmio M, powerlib_domain] private theorem swap_coupling
+    (hk : 81 * w.M ^ 2 < 64 * (w.primary.L * w.secondary.L)) :
+    81 * w.swap.M ^ 2 < 64 * (w.swap.primary.L * w.swap.secondary.L) := by
+  rw [Passive.Coupled.swap_primary, Passive.Coupled.swap_secondary, Passive.Coupled.swap_M,
+    mul_comm w.secondary.L]
+  exact hk
+
 /-- At a harmonic `n ≥ 3`, with `81M² < 64L₁L₂`, `‖V_k‖ ≤ ρ_k/n`: the secondary harmonic current
-is at most `8/(n² − 1) · (9|M|ρ₁ + 8|L₁|ρ₂)/(|ω|(64L₁L₂ − 81M²))`. -/
+is at most `8/(n² − 1) · (9|M|ρ₁ + 8|L₁|ρ₂)/(|ω|(64L₁L₂ − 81M²))` (`norm_current₁_le_of_three_le`
+for the exchanged windings). -/
 @[tmio M, powerlib_domain] theorem norm_current₂_le_of_three_le {V₁ V₂ I₁ I₂ : ℂ} {ρ₁ ρ₂ : ℝ}
     (hω : ω ≠ 0) (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
     (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0)
@@ -207,49 +217,11 @@ is at most `8/(n² − 1) · (9|M|ρ₁ + 8|L₁|ρ₂)/(|ω|(64L₁L₂ − 81M
     ‖I₂‖ ≤ 8 / ((n : ℝ) ^ 2 - 1) *
       ((9 * |w.M| * ρ₁ + 8 * |w.primary.L| * ρ₂) /
         (|ω| * (64 * (w.primary.L * w.secondary.L) - 81 * w.M ^ 2))) := by
-  have hn0 : n ≠ 0 := by omega
-  have hN : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
-  have hn' : (3 : ℝ) ≤ n := by exact_mod_cast hn
-  have hx : 0 < (n : ℝ) ^ 2 - 1 := by nlinarith
-  have hE : 0 < 64 * (w.primary.L * w.secondary.L) - 81 * w.M ^ 2 := by linarith
-  have hω' : 0 < |ω| := abs_pos.mpr hω
-  have hgap := bracket_ge (w := w) hn
-  have hc : 0 < ((n : ℝ) ^ 2 - 1) ^ 2 * (64 * (w.primary.L * w.secondary.L) - 81 * w.M ^ 2) / 64 :=
-    by positivity
-  have hDn : 0 < ((n : ℝ) ^ 2 - 1) ^ 2 * (w.primary.L * w.secondary.L) - (n : ℝ) ^ 4 * w.M ^ 2 :=
-    by linarith
-  have hδ : 0 < determinant w ω n := (determinant_pos_iff hω hn0).mpr (by linarith)
-  have hρ₁ : 0 ≤ ρ₁ := by
-    have := (norm_nonneg _).trans h₁
-    rwa [le_div_iff₀ hN, zero_mul] at this
-  have hρ₂ : 0 ≤ ρ₂ := by
-    have := (norm_nonneg _).trans h₂
-    rwa [le_div_iff₀ hN, zero_mul] at this
-  refine (norm_current₂_le hω hX₁ hX₂ hR₁ hR₂ hn0 hδ.ne' h h₁ h₂).trans ?_
-  have e1 : |harmonicReactance w.primary.L ω n| =
-      |ω| * |w.primary.L| * ((n : ℝ) ^ 2 - 1) / n := by
-    rw [harmonicReactance, abs_div, abs_mul, abs_mul, abs_of_pos hx, abs_of_pos hN]
-  have e2 : |(n : ℝ) * ω * w.M| = n * |ω| * |w.M| := by
-    rw [abs_mul, abs_mul, abs_of_pos hN]
-  have hn9 : (n : ℝ) ^ 2 * (|w.M| * ρ₁) ≤ 9 / 8 * ((n : ℝ) ^ 2 - 1) * (|w.M| * ρ₁) :=
-    mul_le_mul_of_nonneg_right (by nlinarith) (by positivity)
-  rw [abs_of_pos hδ, determinant_eq hn0, e1, e2]
-  calc (n * |ω| * |w.M| * ρ₁ + |ω| * |w.primary.L| * ((n : ℝ) ^ 2 - 1) / n * ρ₂) /
-        (n * (ω ^ 2 / (n : ℝ) ^ 2 *
-          (((n : ℝ) ^ 2 - 1) ^ 2 * (w.primary.L * w.secondary.L) - (n : ℝ) ^ 4 * w.M ^ 2)))
-      = ((n : ℝ) ^ 2 * (|w.M| * ρ₁) + |w.primary.L| * ((n : ℝ) ^ 2 - 1) * ρ₂) /
-          (|ω| * (((n : ℝ) ^ 2 - 1) ^ 2 * (w.primary.L * w.secondary.L) -
-            (n : ℝ) ^ 4 * w.M ^ 2)) := by
-        rw [← sq_abs ω]
-        field_simp
-    _ ≤ (9 / 8 * ((n : ℝ) ^ 2 - 1) * (|w.M| * ρ₁) + |w.primary.L| * ((n : ℝ) ^ 2 - 1) * ρ₂) /
-          (|ω| * (((n : ℝ) ^ 2 - 1) ^ 2 *
-            (64 * (w.primary.L * w.secondary.L) - 81 * w.M ^ 2) / 64)) := by
-        apply div_le_div₀ (by positivity) (by linarith) (by positivity)
-        exact mul_le_mul_of_nonneg_left hgap hω'.le
-    _ = _ := by
-        field_simp
-        ring
+  have := norm_current₁_le_of_three_le (w := w.swap) hω hX₂ hX₁ hR₂ hR₁ (swap_coupling hk) hn
+    ((CurrentLimits.driven_swap w _ _ _ _ _).2 h) h₂ h₁
+  simp only [Passive.Coupled.swap_primary, Passive.Coupled.swap_secondary,
+    Passive.Coupled.swap_M] at this
+  rwa [add_comm, mul_comm w.secondary.L] at this
 
 /-! ## Totals over the odd harmonics `n = 2k + 3 ≥ 3` -/
 
@@ -340,24 +312,6 @@ odd harmonics `n = 2k + 3 ≥ 3`. -/
   rw [mul_pow, div_pow]
   ring
 
-/-- The squared secondary current at the odd harmonic `n = 2k + 3`. -/
-@[tmio M, powerlib_domain] private theorem sq_current₂_term_le {V₁ V₂ I₁ I₂ : ℕ → ℂ}
-    {ρ₁ ρ₂ : ℝ} (hω : ω ≠ 0) (hX₁ : w.primary.reactance ω = 0)
-    (hX₂ : w.secondary.reactance ω = 0) (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0)
-    (hk : 81 * w.M ^ 2 < 64 * (w.primary.L * w.secondary.L))
-    (h : ∀ n : ℕ, Odd n → 3 ≤ n → CurrentLimits.Driven w (n * ω) (V₁ n) (V₂ n) (I₁ n) (I₂ n))
-    (h₁ : ∀ n : ℕ, Odd n → 3 ≤ n → ‖V₁ n‖ ≤ ρ₁ / n)
-    (h₂ : ∀ n : ℕ, Odd n → 3 ≤ n → ‖V₂ n‖ ≤ ρ₂ / n) (k : ℕ) :
-    ‖I₂ (2 * k + 3)‖ ^ 2 ≤ 1 / (((2 * k + 3 : ℕ) : ℝ) ^ 2 - 1) ^ 2 *
-      (64 * ((9 * |w.M| * ρ₁ + 8 * |w.primary.L| * ρ₂) /
-        (|ω| * (64 * (w.primary.L * w.secondary.L) - 81 * w.M ^ 2))) ^ 2) := by
-  have ho : Odd (2 * k + 3) := ⟨k + 1, by ring⟩
-  have h3 : 3 ≤ 2 * k + 3 := by omega
-  refine (pow_le_pow_left₀ (norm_nonneg _) (norm_current₂_le_of_three_le hω hX₁ hX₂ hR₁ hR₂ hk
-    h3 (h _ ho h3) (h₁ _ ho h3) (h₂ _ ho h3)) 2).trans_eq ?_
-  rw [mul_pow, div_pow]
-  ring
-
 /-- The squared primary harmonic currents are summable over the odd harmonics `n = 2k + 3 ≥ 3`. -/
 @[tmio M, powerlib_domain] theorem summable_sq_current₁ {V₁ V₂ I₁ I₂ : ℕ → ℂ} {ρ₁ ρ₂ : ℝ}
     (hω : ω ≠ 0) (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
@@ -372,7 +326,7 @@ odd harmonics `n = 2k + 3 ≥ 3`. -/
     (SpecialFunctions.hasSum_one_div_sq_sub_one_sq.mul_right _).summable
 
 /-- The squared secondary harmonic currents are summable over the odd harmonics
-`n = 2k + 3 ≥ 3`. -/
+`n = 2k + 3 ≥ 3` (`summable_sq_current₁` for the exchanged windings). -/
 @[tmio M, powerlib_domain] theorem summable_sq_current₂ {V₁ V₂ I₁ I₂ : ℕ → ℂ} {ρ₁ ρ₂ : ℝ}
     (hω : ω ≠ 0) (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
     (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0)
@@ -381,9 +335,8 @@ odd harmonics `n = 2k + 3 ≥ 3`. -/
     (h₁ : ∀ n : ℕ, Odd n → 3 ≤ n → ‖V₁ n‖ ≤ ρ₁ / n)
     (h₂ : ∀ n : ℕ, Odd n → 3 ≤ n → ‖V₂ n‖ ≤ ρ₂ / n) :
     Summable fun k : ℕ => ‖I₂ (2 * k + 3)‖ ^ 2 :=
-  Summable.of_nonneg_of_le (fun _ => by positivity)
-    (sq_current₂_term_le hω hX₁ hX₂ hR₁ hR₂ hk h h₁ h₂)
-    (SpecialFunctions.hasSum_one_div_sq_sub_one_sq.mul_right _).summable
+  summable_sq_current₁ (w := w.swap) hω hX₂ hX₁ hR₂ hR₁ (swap_coupling hk)
+    (fun n ho h3 => (CurrentLimits.driven_swap w _ _ _ _ _).2 (h n ho h3)) h₂ h₁
 
 /-- The total squared primary harmonic current over the odd harmonics `n = 2k + 3 ≥ 3`:
 `Σ ‖I₁ₙ‖² ≤ (4(π² − 9)/3) · ((8|L₂|ρ₁ + 9|M|ρ₂)/(|ω|(64L₁L₂ − 81M²)))²`. -/
@@ -406,7 +359,8 @@ odd harmonics `n = 2k + 3 ≥ 3`. -/
   ring
 
 /-- The total squared secondary harmonic current over the odd harmonics `n = 2k + 3 ≥ 3`:
-`Σ ‖I₂ₙ‖² ≤ (4(π² − 9)/3) · ((9|M|ρ₁ + 8|L₁|ρ₂)/(|ω|(64L₁L₂ − 81M²)))²`. -/
+`Σ ‖I₂ₙ‖² ≤ (4(π² − 9)/3) · ((9|M|ρ₁ + 8|L₁|ρ₂)/(|ω|(64L₁L₂ − 81M²)))²` (`tsum_sq_current₁_le`
+for the exchanged windings). -/
 @[tmio M, powerlib_domain] theorem tsum_sq_current₂_le {V₁ V₂ I₁ I₂ : ℕ → ℂ} {ρ₁ ρ₂ : ℝ}
     (hω : ω ≠ 0) (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
     (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0)
@@ -417,12 +371,10 @@ odd harmonics `n = 2k + 3 ≥ 3`. -/
     ∑' k : ℕ, ‖I₂ (2 * k + 3)‖ ^ 2 ≤ 4 * (Real.pi ^ 2 - 9) / 3 *
       ((9 * |w.M| * ρ₁ + 8 * |w.primary.L| * ρ₂) /
         (|ω| * (64 * (w.primary.L * w.secondary.L) - 81 * w.M ^ 2))) ^ 2 := by
-  have hS := SpecialFunctions.hasSum_one_div_sq_sub_one_sq.mul_right
-    (64 * ((9 * |w.M| * ρ₁ + 8 * |w.primary.L| * ρ₂) /
-      (|ω| * (64 * (w.primary.L * w.secondary.L) - 81 * w.M ^ 2))) ^ 2)
-  refine ((summable_sq_current₂ hω hX₁ hX₂ hR₁ hR₂ hk h h₁ h₂).tsum_le_tsum
-    (sq_current₂_term_le hω hX₁ hX₂ hR₁ hR₂ hk h h₁ h₂) hS.summable).trans_eq ?_
-  rw [hS.tsum_eq]
-  ring
+  have := tsum_sq_current₁_le (w := w.swap) hω hX₂ hX₁ hR₂ hR₁ (swap_coupling hk)
+    (fun n ho h3 => (CurrentLimits.driven_swap w _ _ _ _ _).2 (h n ho h3)) h₂ h₁
+  simp only [Passive.Coupled.swap_primary, Passive.Coupled.swap_secondary,
+    Passive.Coupled.swap_M] at this
+  rwa [add_comm, mul_comm w.secondary.L] at this
 
 end powerlib.WPT.HarmonicTotals

@@ -45,7 +45,7 @@ Results.
   `f'(x₀(t)) = rot(Ωt) [[−2μ, 0], [2κR², 0]] rot(−Ωt) + Ω J` (the frame rotation
   `rot = Transform.rot`); `corotating_jac_cycle` — the co-rotating variational matrix is the
   constant `[[−2μ, 0], [2κR², 0]]` (for (3-26), radius `√γ` and frequency `ω_h` from
-  `Hopf.tr110_limitCycle`: `diag(−2γ, 0)`).
+  `Hopf.tr110_limitCycle`, rate `Hopf.tr110_radialRate`: `diag(−2γ, 0)`).
 -/
 
 noncomputable section

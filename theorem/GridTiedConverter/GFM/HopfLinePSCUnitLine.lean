@@ -107,12 +107,12 @@ second Lyapunov coefficient in `theorem/GridTiedConverter/GFM/HopfBautinPSC.lean
 @[tmio M, powerlib_domain] private theorem unitLine_not_routhViolation :
     ¬ (unitLine (20 / 17) 34).RouthViolation := by
   obtain ⟨h2, h1, h0⟩ := unitLine_coeffs (20 / 17) 34
-  rw [Model.RouthViolation, h2, h1, h0]
+  rw [Model.RouthViolation, Criteria.CubicRouthViolation, h2, h1, h0]
   norm_num
 
 @[tmio M, powerlib_domain] private theorem unitLine_not_routh : ¬ (unitLine 1 4).Routh := by
   obtain ⟨h2, h1, h0⟩ := unitLine_coeffs 1 4
-  rw [Model.Routh, h2, h1, h0]
+  rw [Model.Routh, Criteria.CubicRouth, h2, h1, h0]
   norm_num
 
 /-- **The instability translation is not exact within physical models**: it asks for a strict

@@ -334,15 +334,17 @@ end Projection
 
 variable {A : State n →L[ℝ] State n} {ω : ℝ} {q p : Fin n → ℂ}
 
-@[tmio T, powerlib_foundation] theorem IsCritical.q_ne_zero (hc : IsCritical A ω q p) :
-    q ≠ 0 := by
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.q_ne_zero
+    (hc : IsCritical (cmat A) ω q p) : q ≠ 0 := by
   rintro rfl
   have h := hc.normalized
   simp at h
 
 /-- The projection of the critical chart fixes `q`. -/
-@[tmio T, powerlib_foundation] theorem IsCritical.cmat_critP_mulVec (hc : IsCritical A ω q p) :
-    cmat (critP q p) *ᵥ q = q := by
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.cmat_critP_mulVec
+    (hc : IsCritical (cmat A) ω q p) : cmat (critP q p) *ᵥ q = q := by
   have e := q_eq_comb q
   calc cmat (critP q p) *ᵥ q = cmat (critP q p) *ᵥ (((1 + I) / 2) • toC (reV q + imV q) +
         ((1 - I) / 2) • toC (reV q - imV q)) := congrArg _ e
@@ -353,7 +355,9 @@ variable {A : State n →L[ℝ] State n} {ω : ℝ} {q p : Fin n → ℂ}
 
 /-- `(A² + ω²) P = 0`: on the critical plane `A` is a rotation of frequency `ω` (the form of
 `LyapunovPerron.norm_expFlow_mul_le_of_rotation` with `c = 0`). -/
-@[tmio T, powerlib_foundation] theorem IsCritical.rotation_critP (hc : IsCritical A ω q p) :
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.rotation_critP
+    (hc : IsCritical (cmat A) ω q p) :
     (A + (0 : ℝ) • 1) * ((A + (0 : ℝ) • 1) * critP q p) + ω ^ 2 • critP q p = 0 := by
   have h0 : A + (0 : ℝ) • (1 : State n →L[ℝ] State n) = A := by
     ext1 y; simp
@@ -365,7 +369,9 @@ variable {A : State n →L[ℝ] State n} {ω : ℝ} {q p : Fin n → ℂ}
 
 /-- **The critical eigenvalue is geometrically simple**: if `χ_A = (X² + ω²) r` with `r` Hurwitz,
 every eigenvector of `iω` is a multiple of `q`. -/
-@[tmio T, powerlib_foundation] theorem IsCritical.eq_smul (hc : IsCritical A ω q p) {r : ℂ[X]}
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.eq_smul
+    (hc : IsCritical (cmat A) ω q p) {r : ℂ[X]}
     (hchar : (cmat A).charpoly = (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) {v : Fin n → ℂ}
     (hv : cmat A *ᵥ v = ((ω : ℂ) * I) • v) : ∃ c : ℂ, v = c • q := by
@@ -381,7 +387,9 @@ every eigenvector of `iω` is a multiple of `q`. -/
 matrix of `B = A(1 − P) − P` (`P` the projection of the critical chart) has the eigenvalues `−1`
 (on `range P`) and the roots of `r` (on `range (1 − P)`): all in the open left half plane
 (`IsCommutingProjection.stablePart_hurwitz`; no eigenvector of `±iω` lies in `ker P`). -/
-@[tmio T, powerlib_foundation] theorem IsCritical.stablePart_hurwitz (hc : IsCritical A ω q p)
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.stablePart_hurwitz
+    (hc : IsCritical (cmat A) ω q p)
     {r : ℂ[X]} (hchar : (cmat A).charpoly = (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) (μ : ℂ) (v : Fin n → ℂ) (hv : v ≠ 0)
     (he : cmat (A * (1 - critP q p) - critP q p) *ᵥ v = μ • v) : μ.re < 0 := by
@@ -414,7 +422,9 @@ matrix of `B = A(1 − P) − P` (`P` the projection of the critical chart) has 
 dichotomy of the centre-manifold theorem with `ε = 0`: `‖e^{tA} P‖ ≤ K` for all `t` and
 `‖e^{tA}(1 − P)‖ ≤ K e^{−βt}` for `t ≥ 0`, `β > 0` (`IsCommutingProjection.exists_dichotomy`
 with the rotation bound on the critical plane). -/
-@[tmio T, powerlib_foundation] theorem IsCritical.exists_dichotomy (hc : IsCritical A ω q p)
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.exists_dichotomy
+    (hc : IsCritical (cmat A) ω q p)
     {r : ℂ[X]} (hchar : (cmat A).charpoly = (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) :
     ∃ K β : ℝ, 0 < β ∧ (∀ t, ‖expFlow A t * critP q p‖ ≤ K * Real.exp (0 * |t|)) ∧
@@ -445,7 +455,7 @@ one-dimensional eigenspace and multiplies the left eigenvector by `g(iω) ≠ 0`
 @[tmio T, powerlib_foundation] theorem exists_isCritical_of_charpoly
     {A : State n →L[ℝ] State n} {ω : ℝ} (hω : 0 < ω) {r : ℂ[X]}
     (hchar : (cmat A).charpoly = (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
-    (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) : ∃ q p : Fin n → ℂ, IsCritical A ω q p := by
+    (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) : ∃ q p : Fin n → ℂ, IsCritical (cmat A) ω q p := by
   set Ac := cmat A with hAc
   set μ : ℂ := (ω : ℂ) * I with hμ
   set g : ℂ[X] := (X + C μ) * r with hgdef
@@ -510,7 +520,7 @@ Hurwitz, the eigenvalues `±iω` are simple, every critical pair is a rescaling 
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0) (h : IsCriticalPair F x₀ ω q p)
     (h' : IsCriticalPair F x₀ ω q' p') :
     SignType.sign (firstLyapunov F x₀ ω q' p') = SignType.sign (firstLyapunov F x₀ ω q p) := by
-  have hc : IsCritical (fderiv ℝ F x₀) ω q p := ⟨h.freq_pos, h.right, h.left, h.normalized⟩
+  have hc : IsCritical (jacobianC F x₀) ω q p := h.toIsCritical
   refine sign_firstLyapunov_eq (fun v hv => hc.eq_smul hchar hr hv) (fun v hv => ?_) h h'
   have hp0 : p ≠ 0 := by
     rintro rfl
@@ -619,7 +629,7 @@ over the six orders of its arguments. -/
   set A := fderiv ℝ F 0 with hAdef
   set f : State n → State n := fun x => F x - A x with hfdef
   have hFf : fullField A f = F := by funext x; simp [fullField, hfdef]
-  have hc : IsCritical A ω q p := IsCriticalPair.isCritical hcp rfl
+  have hc : IsCritical (cmat A) ω q p := hcp.toIsCritical
   have hF0 : F 0 = 0 := hcp.equilibrium
   obtain ⟨K, β, hβ, hcen, hst⟩ := hc.exists_dichotomy hchar hr
   have hDf : fderiv ℝ f 0 = 0 := by

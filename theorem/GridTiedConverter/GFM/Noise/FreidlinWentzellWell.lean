@@ -25,7 +25,8 @@ Model boundary.
 * The two-state model of `FreidlinWentzell.lean`: state `(δ, p)` on `Fin 2 → ℝ`, drift
   `Params.swingDrift`, noise column `(0, σ_P)`; `σ_P ≠ 0`, `D > 0`, `c₀ ≤ P_ref < c₀ + A`;
   `δ_s = arcsin s + α`, `δ_u = π − arcsin s + α`, `s = (P_ref − c₀)/A`, `H = Params.swingEnergy`,
-  `ΔU = U(π − arcsin s) − U(arcsin s)` (`U = Params.potential`).
+  `ΔU = U(π − arcsin s) − U(arcsin s)` (`Params.escBarrier`, `U = Params.potential`);
+  `x_s = (δ_s, 0)` is `Params.xs`.
 * The well `Params.energyWell η = {δ_u − 2π ≤ δ ≤ δ_u, H ≤ U(π − arcsin s) − η}`, `η > 0`
   (`η ≤ ΔU` for the mean exit time, so that `x_s` lies in it): compact, invariant under the
   noiseless flow, and `x_s` is its only state keeping its energy along the flow; its boundary is
@@ -227,7 +228,7 @@ level. -/
     (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ} (hη : 0 < η) {y : Fin 2 → ℝ}
     (hy : y ∈ p.energyWell η)
     (heq : p.swingEnergy (pathExt (p.freeSwing σP y 1) 1) = p.swingEnergy y) :
-    y = ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] := by
+    y = p.xs := by
   set φ := p.freeSwing σP y 1 with hφ
   have hM := p.M_pos
   have hA := p.A_pos
@@ -400,10 +401,10 @@ of the well at distance `≥ r` from `x_s` loses at least `c` of energy along th
 over `[0, 1]`. -/
 @[tmio M, powerlib_domain] theorem exists_swingEnergy_freeSwing_drop (hD : 0 < p.D)
     (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ} (hη : 0 < η) {r : ℝ} (hr : 0 < r) :
-    ∃ c > 0, ∀ y ∈ p.energyWell η, r ≤ dist y ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] →
+    ∃ c > 0, ∀ y ∈ p.energyWell η, r ≤ dist y p.xs →
       p.swingEnergy (pathExt (p.freeSwing σP y 1) 1) ≤ p.swingEnergy y - c := by
   obtain ⟨K, hK⟩ := p.lipschitzWith_swingDrift
-  set xs : Fin 2 → ℝ := ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] with hxs
+  set xs : Fin 2 → ℝ := p.xs with hxs
   set C := p.energyWell η ∩ {y | r ≤ dist y xs} with hC
   have hCc : IsCompact C :=
     (p.isCompact_energyWell η).inter_right (isClosed_le continuous_const
@@ -427,7 +428,7 @@ integer time (`D > 0`, `c₀ ≤ P_ref < c₀ + A`, `η > 0`). -/
     (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ} (hη : 0 < η) {r : ℝ} (hr : 0 < r)
     {y : Fin 2 → ℝ} (hy : y ∈ p.energyWell η) :
     ∃ n : ℕ, dist (pathExt (p.freeSwing σP y n) (n : ℝ≥0))
-      ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] < r := by
+      p.xs < r := by
   obtain ⟨c, hc, hdrop⟩ := p.exists_swingEnergy_freeSwing_drop (σP := σP) hD h0 h1 hη hr
   set ψ : ℝ≥0 → Fin 2 → ℝ := fun T => pathExt (p.freeSwing σP y T) T with hψ
   have hmem : ∀ T : ℝ≥0, ψ T ∈ p.energyWell η := fun T =>
@@ -466,7 +467,7 @@ map), and finitely many delayed copies serve the compact `K`. -/
     {W : Set (Fin 2 → ℝ)} (hWc : IsCompact W) (hWη : W ⊆ p.energyWell η) {V : ℝ≥0∞}
     {Ts : ℝ≥0} {ws : C(Icc (0 : ℝ) Ts, Fin 1 → ℝ)} (hws0 : pathExt ws 0 = 0)
     (hout : ∃ t, solMap p.swingDrift (columnsCLM fun _ : Fin 1 => swingColumn σP)
-      ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] ws t ∉ W)
+      p.xs ws t ∉ W)
     (hrateV : schilderRate Ts ws ≤ V) :
     ∃ T : ℝ≥0, 0 < (T : ℝ) ∧
       ⨆ x ∈ W, ⨅ φ ∈ {φ : C(Icc (0 : ℝ) T, Fin 2 → ℝ) | ∃ t, φ t ∉ W},
@@ -698,10 +699,10 @@ on `[0, T]`, driven by the control `(2D/(M σ_P)) p`, is the solution from `flip
 of size `O(ρ)`). -/
 @[tmio M, powerlib_domain] private theorem exists_glue (hσ : σP ≠ 0) (h0 : p.c0 ≤ p.Pref)
     (h1 : p.Pref < p.c0 + p.A) {γ : ℝ} (hγ : 0 < γ) :
-    ∃ ρ > 0, ∀ y : Fin 2 → ℝ, dist y ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] < ρ →
+    ∃ ρ > 0, ∀ y : Fin 2 → ℝ, dist y p.xs < ρ →
       ∃ W : C(Icc (0 : ℝ) (1 : ℝ≥0), Fin 1 → ℝ),
         solMap p.swingDrift (columnsCLM fun _ : Fin 1 => swingColumn σP)
-            ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] W
+            p.xs W
             ⟨(1 : ℝ≥0), right_mem_Icc.mpr (1 : ℝ≥0).coe_nonneg⟩ = y ∧
           schilderRate 1 W ≤ ENNReal.ofReal γ ∧ pathExt W 0 = 0 := by
   obtain ⟨K, hK⟩ := p.lipschitzWith_swingDrift
@@ -733,21 +734,15 @@ of size `O(ρ)`). -/
     with hδf
   set δ1 : ℝ → ℝ := fun t => e₀ * (6 * t - 6 * t ^ 2) + e₁ / p.M * (3 * t ^ 2 - 2 * t) with hδ1
   set δ2 : ℝ → ℝ := fun t => e₀ * (6 - 12 * t) + e₁ / p.M * (6 * t - 2) with hδ2
+  -- the cubic Hermite profile from `(a + α, 0)` to `(y₀, e₁/M)` (`Dynamics.cubicHermite`)
   have hd0 : ∀ t, HasDerivAt δf (δ1 t) t := fun t => by
-    have := ((((hasDerivAt_pow 2 t).const_mul 3).sub ((hasDerivAt_pow 3 t).const_mul 2)).const_mul
-      e₀).const_add (a + p.α) |>.add (((hasDerivAt_pow 3 t).sub (hasDerivAt_pow 2 t)).const_mul
-        (e₁ / p.M))
-    convert this using 1
-    simp only [hδ1]
-    push_cast
-    ring
+    convert Dynamics.hasDerivAt_cubicHermite (a + p.α) 0 (y 0) (e₁ / p.M) t using 1
+    · funext s; simp only [hδf, he₀, Dynamics.cubicHermite]; ring
+    · simp only [hδ1, he₀, Dynamics.cubicHermiteVel]; ring
   have hd1 : ∀ t, HasDerivAt δ1 (δ2 t) t := fun t => by
-    have := ((((hasDerivAt_id t).const_mul 6).sub ((hasDerivAt_pow 2 t).const_mul 6)).const_mul
-      e₀).add ((((hasDerivAt_pow 2 t).const_mul 3).sub ((hasDerivAt_id t).const_mul 2)).const_mul
-        (e₁ / p.M))
-    convert this using 1
-    · funext x; simp only [hδ1, id, Pi.add_apply, Pi.sub_apply]
-    · simp only [hδ2]; ring
+    convert Dynamics.hasDerivAt_cubicHermiteVel (a + p.α) 0 (y 0) (e₁ / p.M) t using 1
+    · funext s; simp only [hδ1, he₀, Dynamics.cubicHermiteVel]; ring
+    · simp only [hδ2, he₀, Dynamics.cubicHermiteAcc]; ring
   set v : ℝ → ℝ := fun t => (p.M * δ2 t + p.D * δ1 t - (p.Pref - p.c0) +
     p.A * Real.sin (δf t - p.α)) / σP with hv
   have hvc : Continuous v := by
@@ -889,9 +884,9 @@ noiseless flow from `z` near `x_s`, then the uphill path (`exists_glue`, `exists
     ∃ Ts : ℝ≥0, ∃ ws : C(Icc (0 : ℝ) Ts, Fin 1 → ℝ), pathExt ws 0 = 0 ∧
       (∀ S : Set (Fin 2 → ℝ), z ∉ S → ∃ t, solMap p.swingDrift
         (columnsCLM fun _ : Fin 1 => swingColumn σP)
-        ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] ws t ∉ S) ∧
+        p.xs ws t ∉ S) ∧
       schilderRate Ts ws ≤ ENNReal.ofReal (2 * p.D / σP ^ 2 * (p.swingEnergy z -
-        p.swingEnergy ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0]) + g) := by
+        p.swingEnergy p.xs) + g) := by
   obtain ⟨K, hK⟩ := p.lipschitzWith_swingDrift
   set N := columnsCLM fun _ : Fin 1 => swingColumn σP with hN
   set a := Real.arcsin ((p.Pref - p.c0) / p.A) with ha
@@ -975,14 +970,13 @@ noiseless flow from `z`); the noiseless flow brings every state of the well near
 finitely many delayed copies serve the compact well (`exists_horizon_of_escape`). -/
 @[tmio M, powerlib_domain] theorem exists_horizon_iSup_fwRate_energyWell_le (hσ : σP ≠ 0)
     (hD : 0 < p.D) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ} (hη0 : 0 < η)
-    (hη1 : η ≤ p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) {γ : ℝ≥0∞} (hγ : 0 < γ) :
+    (hη1 : η ≤ p.escBarrier) {γ : ℝ≥0∞} (hγ : 0 < γ) :
     ∃ T : ℝ≥0, 0 < (T : ℝ) ∧
       ⨆ x ∈ p.energyWell η, ⨅ φ ∈ {φ : C(Icc (0 : ℝ) T, Fin 2 → ℝ) |
           ∃ t, φ t ∉ p.energyWell η},
         fwRate p.swingDrift (fun _ : Fin 1 => swingColumn σP) x T φ ≤
-      ENNReal.ofReal (2 * p.D * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-        p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) / σP ^ 2) + γ := by
+      ENNReal.ofReal (2 * p.D * (p.escBarrier - η) / σP ^ 2) + γ := by
+  unfold escBarrier at *
   rcases eq_or_ne γ ⊤ with hγt | hγt
   · exact ⟨1, one_pos, by rw [hγt, add_top]; exact le_top⟩
   set a := Real.arcsin ((p.Pref - p.c0) / p.A) with ha
@@ -1051,16 +1045,15 @@ paths, the exit time `τ_ε` of the noisy two-state model started at `x_s` from 
 `Params.exists_horizon_iSup_fwRate_energyWell_le`). -/
 @[tmio M, powerlib_domain] theorem limsup_log_exitTime_energyWell_le (hσ : σP ≠ 0)
     (hD : 0 < p.D) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ} (hη0 : 0 < η)
-    (hη1 : η ≤ p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    (hη1 : η ≤ p.escBarrier) {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P)
     (hBc : ∀ ω, Continuous fun t => B t ω) :
     limsup (fun ε : ℝ => (ε : EReal) * ENNReal.log (∫⁻ ω, exitTime p.swingDrift
         (columnsCLM fun _ : Fin 1 => swingColumn σP)
-        ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] (p.energyWell η) (√ε) B hBc ω ∂P))
+        p.xs (p.energyWell η) (√ε) B hBc ω ∂P))
         (𝓝[>] 0) ≤
-      ((ENNReal.ofReal (2 * p.D * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-        p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) / σP ^ 2) : ℝ≥0∞) : EReal) := by
+      ((ENNReal.ofReal (2 * p.D * (p.escBarrier - η) / σP ^ 2) : ℝ≥0∞) : EReal) := by
+  unfold escBarrier at *
   set a := Real.arcsin ((p.Pref - p.c0) / p.A) with ha
   set v := 2 * p.D * (p.potential (π - a) - p.potential a - η) / σP ^ 2 with hv
   have hA := p.A_pos
@@ -1084,6 +1077,7 @@ paths, the exit time `τ_ε` of the noisy two-state model started at `x_s` from 
     rw [EReal.coe_ennreal_ofReal, max_eq_left hv0, EReal.coe_lt_coe_iff] at hb
     obtain ⟨T, hT, hsup⟩ := p.exists_horizon_iSup_fwRate_energyWell_le hσ hD h0 h1 hη0 hη1
       (γ := ENNReal.ofReal (b - v)) (ENNReal.ofReal_pos.mpr (by linarith))
+    unfold escBarrier at hsup
     refine (p.limsup_log_exitTime_le hB hBc (p.isCompact_energyWell η) hxs hT).trans ?_
     refine (EReal.coe_ennreal_le_coe_ennreal_iff.mpr hsup).trans ?_
     rw [← ENNReal.ofReal_add hv0 (by linarith), add_sub_cancel, EReal.coe_ennreal_ofReal,
@@ -1104,10 +1098,10 @@ Hamilton–Jacobi value (`Params.fwQP_ge`); the large-deviation upper bound
     (T : ℝ≥0) :
     limsup (fun ε : ℝ => (ε : EReal) * ENNReal.log (P {ω | exitTime p.swingDrift
         (columnsCLM fun _ : Fin 1 => swingColumn σP)
-        ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] (p.energyWell η) (√ε) B hBc ω ≤ T}))
+        p.xs (p.energyWell η) (√ε) B hBc ω ≤ T}))
         (𝓝[>] 0) ≤
-      -((ENNReal.ofReal (2 * p.D * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-        p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) / σP ^ 2) : ℝ≥0∞) : EReal) := by
+      -((ENNReal.ofReal (2 * p.D * (p.escBarrier - η) / σP ^ 2) : ℝ≥0∞) : EReal) := by
+  unfold escBarrier at *
   obtain ⟨K, hK⟩ := p.lipschitzWith_swingDrift
   set N := columnsCLM fun _ : Fin 1 => swingColumn σP with hN
   set a := Real.arcsin ((p.Pref - p.c0) / p.A) with ha
@@ -1358,7 +1352,7 @@ time `τ_ε` of the noisy model started at `x_s` from `Params.cutWell η d` sati
     {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hBc : ∀ ω, Continuous fun t => B t ω) :
     limsup (fun ε : ℝ => (ε : EReal) * ENNReal.log (∫⁻ ω, exitTime p.swingDrift
         (columnsCLM fun _ : Fin 1 => swingColumn σP)
-        ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] (p.cutWell η d) (√ε) B hBc ω ∂P))
+        p.xs (p.cutWell η d) (√ε) B hBc ω ∂P))
         (𝓝[>] 0) ≤
       ((ENNReal.ofReal (2 * p.D * (p.potential (d - p.α) -
         p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) / σP ^ 2) : ℝ≥0∞) : EReal) := by

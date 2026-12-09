@@ -17,8 +17,9 @@ Scope.
 * Probability model: a probability space `(Ω, P)`; the window values (the scaled single-bin DFTs
   (3-20) of the three windows of one data section) are complex random variables. The expectation
   of (3-22) is the expectation `∫ · ∂P` of this model (`momentIndex`); the empirical index over
-  data sections (`CrossSpectrum.index`) estimates it, which is not formalized (no law of large
-  numbers is applied, and overlapping sections are not independent).
+  data sections (`CrossSpectrum.index`) is the same index for the uniform probability on the
+  sections (`index_eq_momentIndex`); that it estimates the model expectation is not formalized
+  (no law of large numbers is applied, and overlapping sections are not independent).
 * Window model (`modelDFT`): `Y_{x,w} = c_x + β_x Z_w + N_{x,w}`, `x ∈ {r, g}`, `w ∈ {1, 2, 3}`
   (`Fin 3`). Hypotheses, stated explicitly in each theorem: the window vectors
   `(Z_w, N_{r,w}, N_{g,w})` are independent across windows (`iIndepFun`) and square-integrable;
@@ -61,6 +62,8 @@ Results.
   `E[S̄_r S_g] = K₁K̄₂ + K₂K̄₃ − m_{r,1}m_{g,3}J̄₂ − m̄_{g,1}m̄_{r,3}J₂` in the window moments;
   `integral_conj_crossDiff_mul_stationary` — with stationary moments and circular fluctuations
   `E[S̄_r S_g] = 2(|K|² − |a|²|b|²)`.
+* `index_eq_momentIndex`, `index_le_one` — the empirical index `CrossSpectrum.index` is
+  `momentIndex` for the uniform probability on the data sections, hence `0 ≤ C ≤ 1`.
 * `modelDFT`, `crossSpec`, `momentIndex`, `momentIndex_le_one` — the model, the difference
   function (3-21) of a channel, the index (3-22) with the model expectation, and `0 ≤ C ≤ 1`
   (Cauchy–Schwarz, `integral_mul_norm_le_Lp_mul_Lq`).
@@ -401,6 +404,27 @@ differences (`integral_mul_norm_le_Lp_mul_Lq` with `p = q = 2`). -/
   rcases (mul_nonneg h0r h0g).eq_or_lt with h | h
   · rw [← h, div_zero]; exact zero_le_one
   · exact (div_le_one h).mpr hsq
+
+/-- **The empirical index is a moment index**: the index over the data sections `Fin K`
+(`CrossSpectrum.index`, empirical means) is `momentIndex` for the uniform probability on the
+sections. -/
+@[tmio T, powerlib_foundation] theorem index_eq_momentIndex {K : ℕ} (Sr Sg : Fin K → ℂ) :
+    CrossSpectrum.index Sr Sg = momentIndex (uniformOn Set.univ) Sr Sg := by
+  have h : ∀ {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+      (f : Fin K → E), ∫ s, f s ∂(uniformOn Set.univ) = (K : ℝ)⁻¹ • ∑ s, f s := by
+    intro E _ _ _ f
+    rw [integral_fintype .of_finite, Finset.smul_sum]
+    simp [Measure.real, uniformOn_univ, ENNReal.toReal_inv]
+  simp only [CrossSpectrum.index, momentIndex, h, Finset.expect_eq_sum_div_card, Finset.card_univ,
+    Fintype.card_fin, smul_eq_mul, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_natCast,
+    ← div_eq_inv_mul]
+
+/-- **`0 ≤ C ≤ 1` for the empirical index** (`momentIndex_le_one` for the uniform probability on
+the sections, `index_eq_momentIndex`). -/
+@[tmio T, powerlib_foundation] theorem index_le_one {K : ℕ} (Sr Sg : Fin K → ℂ) :
+    0 ≤ CrossSpectrum.index Sr Sg ∧ CrossSpectrum.index Sr Sg ≤ 1 := by
+  rw [index_eq_momentIndex]
+  exact momentIndex_le_one .of_discrete .of_discrete
 
 /-! ## The index of the window model -/
 

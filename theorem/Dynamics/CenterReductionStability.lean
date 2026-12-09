@@ -619,7 +619,7 @@ the origin is locally asymptotically stable. (Centre manifold with attraction:
       rw [hDf] at this
       exact this
     rw [hd.fderiv, add_zero]
-  have hc := IsCriticalPair.isCritical hcp hdA
+  have hc : IsCritical (cmat A) ω q p := by rw [← hdA]; exact hcp.toIsCritical
   have hP := hc.isCommutingProjection
   obtain ⟨H₀, hhom, hPH⟩ := exists_isHomological_of_dichotomy hP (by linarith) hcen hst Q
   have hbr := hc.l1_reduced_eq_firstLyapunov (C := C) hdA hd2 hd3 hA h2 hhom hPH

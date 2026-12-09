@@ -59,18 +59,13 @@ Results.
 * `Params.isLDP_setPoint`, `Params3.isLDP_setPoint` (**Freidlin–Wentzell**): the laws of the
   solutions `solMap(√ε X)` satisfy the large-deviation principle as `ε → 0⁺` with the rate
   `fwRate` (`pushRate` of the Schilder rate through the solution map).
-* `Params.fwRate_setPoint_eq`, `Params3.fwRate_setPoint_eq`: on every admissible pair `(φ, u)` of
-  the quasi-potential `Params.swingQP` / `Params3.setPointQP` (the controlled model with
-  `ΔP = σ_P u`, `GFM.Noise.Params.noisyField_setPoint`), the rate equals the controlled action
-  `½ ∫₀ᵀ u²`; `Params.fwQP_le_swingQP`, `Params3.fwQP_le_setPointQP`: the quasi-potential of the
-  rate, `inf_T inf {J_T(φ) : φ(T) = x}`, is at most the escape exponent of
-  `FilterQuasiPotential`; `Params.fwQP_ge`, `Params.fwQP_rest_ge`, `Params3.fwQP_ge`,
-  `Params3.fwQP_rest_ge`: the Hamilton–Jacobi lower bounds `(2D/σ_P²)ΔH` and
-  `(2(D − A/ω_c)/σ_P²)ΔE` for the rate's quasi-potential (verification theorem for absolutely
-  continuous paths, `Stochastic.LDP.le_fwQP_of_hj`). At the saddle the two bounds meet:
-  `theorem/GridTiedConverter/GFM/Noise/FreidlinWentzellSaddle.lean`; the quasi-potential of the
-  rate equals the escape exponent for all endpoints:
-  `theorem/GridTiedConverter/GFM/Noise/FreidlinWentzellExact.lean`.
+* `Params.fwQP_ge`, `Params3.fwQP_ge`: the Hamilton–Jacobi lower bounds `(2D/σ_P²)ΔH` and
+  `(2(D − A/ω_c)/σ_P²)ΔE` for the rate's quasi-potential `inf_T inf {J_T(φ) : φ(T) = x}`
+  (verification theorem for absolutely continuous paths, `Stochastic.LDP.le_fwQP_of_hj`). On
+  every admissible pair of the controlled quasi-potential the rate is the controlled action
+  (`Stochastic.LDP.fwRate_eq_controlAction`), so the rate's quasi-potential is at most the escape
+  exponent of `FilterQuasiPotential` (`Stochastic.LDP.iInf_fwRate_le_controlQuasiPotential`); it
+  equals it for all endpoints: `theorem/GridTiedConverter/GFM/Noise/FreidlinWentzellExact.lean`.
 * `Params.isLDP_setPoint_polygon`, `Params3.isLDP_setPoint_polygon` (**unconditional**): with the
   noise replaced by the polygonal interpolation of `√ε B` over `n` uniform steps of `[0, T]`
   (`B` a pre-Brownian motion), the solution laws satisfy the large-deviation principle, with the
@@ -171,36 +166,6 @@ and a measurable path-space version `X` of it on `[0, T]`, the laws of the solut
     (Eventually.of_forall fun ε => ?_)
   exact Measure.map_map (continuous_solMap hK _ x₀).measurable (by exact hX.const_smul (√ε))
 
-/-- **The rate is the controlled action**: on every admissible pair `(φ, u)` of the two-state
-quasi-potential `Params.swingQP` on `[0, T]` from `x₀`, `J(φ) = ½ ∫₀ᵀ u²`. -/
-@[tmio M, powerlib_domain] theorem fwRate_setPoint_eq {σP : ℝ} (hσ : σP ≠ 0) {x₀ : Fin 2 → ℝ}
-    {T : ℝ≥0} {φ : ℝ → Fin 2 → ℝ} {u : ℝ → Fin 1 → ℝ} (h0 : φ 0 = x₀)
-    (hc : ContinuousOn φ (Icc 0 T))
-    (hφ : ∀ t ∈ Ico (0 : ℝ) T, HasDerivWithinAt φ
-      (controlField p.swingDrift (fun _ (_ : Fin 1) => swingColumn σP) (φ t) (u t)) (Ici t) t)
-    (hu2 : IntervalIntegrable (fun t => ∑ j, u t j ^ 2) volume 0 T)
-    {x : C(Icc (0 : ℝ) T, Fin 2 → ℝ)} (hx : ∀ t : Icc (0 : ℝ) T, x t = φ t) :
-    fwRate p.swingDrift (fun _ : Fin 1 => swingColumn σP) x₀ T x =
-      ENNReal.ofReal (controlAction u T) := by
-  obtain ⟨K, hK⟩ := p.lipschitzWith_swingDrift
-  obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := swingColumn σP) (i := 1)
-    (by simpa [swingColumn] using hσ)
-  exact fwRate_eq_controlAction hK _ hL h0 hc hφ
-    (intervalIntegrable_of_admissible hK _ hL hc hφ hu2) hu2 hx
-
-/-- **Quasi-potential of the rate, upper bound**: `inf_T inf {J_T(φ) : φ(T) = x}` from `x_A` is
-at most the two-state escape exponent `V₂(x_A, x)` (`Params.swingQP`). -/
-@[tmio M, powerlib_domain] theorem fwQP_le_swingQP {σP : ℝ} (hσ : σP ≠ 0) (xA x : Fin 2 → ℝ) :
-    ⨅ (T : ℝ≥0) (φ : C(Icc (0 : ℝ) T, Fin 2 → ℝ))
-        (_ : φ ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩ = x),
-        fwRate p.swingDrift (fun _ : Fin 1 => swingColumn σP) xA T φ ≤ p.swingQP σP xA x := by
-  unfold swingQP controlQuasiPotential
-  refine le_iInf fun T' => le_iInf fun φ => le_iInf fun u => le_iInf fun hadm => ?_
-  obtain ⟨hT, h0, hTx, hc, hφ, hu⟩ := hadm
-  let y : C(Icc (0 : ℝ) (⟨T', hT⟩ : ℝ≥0), Fin 2 → ℝ) := ⟨_, hc.domRestrict⟩
-  refine iInf_le_of_le ⟨T', hT⟩ (iInf_le_of_le y (iInf_le_of_le hTx ?_))
-  exact (p.fwRate_setPoint_eq (T := ⟨T', hT⟩) hσ h0 hc hφ hu fun t => rfl).le
-
 /-- The derivative of the swing energy is continuous in the state. -/
 @[tmio M, powerlib_domain] private theorem continuous_swingEnergyDeriv :
     Continuous p.swingEnergyDeriv := by
@@ -222,17 +187,6 @@ absolutely continuous paths): `inf_T inf {J_T(φ) : φ(T) = x} ≥ (2D/σ_P²)(H
     (fun y => (p.hj_swing hσ y).le) xA x
   rw [← mul_sub] at h
   exact h
-
-/-- **Between zero-speed points** (two states, arbitrary angles `δ_s, δ_u`): the quasi-potential
-of the rate from `(δ_s, 0)` to `(δ_u, 0)` is at least `2D (U(δ_u) − U(δ_s))/σ_P²`. -/
-@[tmio M, powerlib_domain] theorem fwQP_rest_ge {σP : ℝ} (hσ : σP ≠ 0) (δs δu : ℝ) :
-    ENNReal.ofReal (2 * p.D * (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2) ≤
-      ⨅ (T : ℝ≥0) (φ : C(Icc (0 : ℝ) T, Fin 2 → ℝ))
-        (_ : φ ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩ = ![δu, 0]),
-        fwRate p.swingDrift (fun _ : Fin 1 => swingColumn σP) ![δs, 0] T φ := by
-  convert p.fwQP_ge hσ ![δs, 0] ![δu, 0] using 2
-  simp [swingEnergy]
-  ring
 
 /-- **Unconditional large deviations for polygonal set-point noise** (two states): driven by the
 polygonal interpolation of `√ε B` over `n` uniform steps (`B` a pre-Brownian motion), the laws of
@@ -345,37 +299,6 @@ the solution is `x(t) = x₀ + (0, σ_P w(t)/M, 0) + ∫₀ᵗ b(x)`. -/
     (Eventually.of_forall fun ε => ?_)
   exact Measure.map_map (continuous_solMap hK _ x₀).measurable (by exact hX.const_smul (√ε))
 
-/-- **The rate is the controlled action** on every admissible pair of `Params3.setPointQP`. -/
-@[tmio M, powerlib_domain] theorem fwRate_setPoint_eq {σP : ℝ} (hσ : σP ≠ 0) {x₀ : Fin 3 → ℝ}
-    {T : ℝ≥0} {φ : ℝ → Fin 3 → ℝ} {u : ℝ → Fin 1 → ℝ} (h0 : φ 0 = x₀)
-    (hc : ContinuousOn φ (Icc 0 T))
-    (hφ : ∀ t ∈ Ico (0 : ℝ) T, HasDerivWithinAt φ
-      (controlField p.sdeDrift (fun _ (_ : Fin 1) => p.setPointColumn σP) (φ t) (u t)) (Ici t) t)
-    (hu2 : IntervalIntegrable (fun t => ∑ j, u t j ^ 2) volume 0 T)
-    {x : C(Icc (0 : ℝ) T, Fin 3 → ℝ)} (hx : ∀ t : Icc (0 : ℝ) T, x t = φ t) :
-    fwRate p.sdeDrift (fun _ : Fin 1 => p.setPointColumn σP) x₀ T x =
-      ENNReal.ofReal (controlAction u T) := by
-  obtain ⟨K, hK⟩ := p.lipschitzWith_sdeDrift
-  obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := p.setPointColumn σP) (i := 1)
-    (by simpa [setPointColumn] using div_ne_zero hσ p.M_pos.ne')
-  exact fwRate_eq_controlAction hK _ hL h0 hc hφ
-    (intervalIntegrable_of_admissible hK _ hL hc hφ hu2) hu2 hx
-
-/-- **Quasi-potential of the rate, upper bound** (three states): at most `V₃(x_A, x)`
-(`Params3.setPointQP`). -/
-@[tmio M, powerlib_domain] theorem fwQP_le_setPointQP {σP : ℝ} (hσ : σP ≠ 0)
-    (xA x : Fin 3 → ℝ) :
-    ⨅ (T : ℝ≥0) (φ : C(Icc (0 : ℝ) T, Fin 3 → ℝ))
-        (_ : φ ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩ = x),
-        fwRate p.sdeDrift (fun _ : Fin 1 => p.setPointColumn σP) xA T φ ≤
-      p.setPointQP σP xA x := by
-  unfold setPointQP controlQuasiPotential
-  refine le_iInf fun T' => le_iInf fun φ => le_iInf fun u => le_iInf fun hadm => ?_
-  obtain ⟨hT, h0, hTx, hc, hφ, hu⟩ := hadm
-  let y : C(Icc (0 : ℝ) (⟨T', hT⟩ : ℝ≥0), Fin 3 → ℝ) := ⟨_, hc.domRestrict⟩
-  refine iInf_le_of_le ⟨T', hT⟩ (iInf_le_of_le y (iInf_le_of_le hTx ?_))
-  exact (p.fwRate_setPoint_eq (T := ⟨T', hT⟩) hσ h0 hc hφ hu fun t => rfl).le
-
 /-- The derivative of the filter energy is continuous in the state. -/
 @[tmio M, powerlib_domain] private theorem continuous_filterEnergyDeriv :
     Continuous p.filterEnergyDeriv := by
@@ -399,19 +322,6 @@ the solution is `x(t) = x₀ + (0, σ_P w(t)/M, 0) + ∫₀ᵗ b(x)`. -/
     xA x
   rw [← mul_sub] at h
   exact h
-
-/-- **Between zero-speed points `(δ, 0, P(δ))` of the slow set** (three states, `A ≤ D ω_c`,
-arbitrary angles): at least `2(D − A/ω_c)(U(δ_u) − U(δ_s))/σ_P²`. -/
-@[tmio M, powerlib_domain] theorem fwQP_rest_ge {σP : ℝ} (hσ : σP ≠ 0) (hA : p.A ≤ p.D * p.ωc)
-    (δs δu : ℝ) :
-    ENNReal.ofReal (2 * (p.D - p.A / p.ωc) *
-        (p.potential (δu - p.α) - p.potential (δs - p.α)) / σP ^ 2) ≤
-      ⨅ (T : ℝ≥0) (φ : C(Icc (0 : ℝ) T, Fin 3 → ℝ))
-        (_ : φ ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩ = ![δu, 0, p.toLossy.Pe δu]),
-        fwRate p.sdeDrift (fun _ : Fin 1 => p.setPointColumn σP) ![δs, 0, p.toLossy.Pe δs] T φ := by
-  convert p.fwQP_ge hσ hA ![δs, 0, p.toLossy.Pe δs] ![δu, 0, p.toLossy.Pe δu] using 2
-  simp [filterEnergy]
-  ring
 
 /-- **Unconditional large deviations for polygonal set-point noise** (three states). -/
 @[tmio M, powerlib_domain] theorem isLDP_setPoint_polygon {σP : ℝ} (hσ : σP ≠ 0)

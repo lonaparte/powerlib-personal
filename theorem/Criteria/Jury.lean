@@ -5,11 +5,12 @@ import theorem.Numerics.SchurStable
 
 Every root of a monic real polynomial of degree two or three lies in the open unit disk exactly
 when Jury's inequalities on its coefficients hold, with the matrix forms for
-`Numerics.SchurStable` (every root of `det(z I − A)` in the open unit disk).
+`LTI.SchurStable` (every eigenvalue, equivalently every root of `det(z I − A)`
+(`LTI.schurStable_iff_det_characteristicMatrix`), in the open unit disk).
 
 Scope.
 * Generic static algebra: monic real polynomials of degree two and three, and real square matrices
-  on any finite index type whose characteristic determinant is such a polynomial. No model, no
+  on `Fin n` whose characteristic determinant is such a polynomial. No model, no
   time; the instances (the explicit Euler step matrices of linearized grid-forming ports) are in
   `theorem/GridTiedConverter/GFM/Discrete/StepAwareEuler.lean`.
 
@@ -35,10 +36,18 @@ Results.
   conditions of the Cayley transform) `p(1) > 0`, `−p(−1) > 0`, `3 − a₂ − a₁ + 3 a₀ > 0` and
   `a₁ − a₀ a₂ < 1 − a₀²`.
 * Matrix forms: `schurStable_iff_of_det_characteristicMatrix_quadratic`,
-  `schurStable_iff_of_det_characteristicMatrix_cubic` (any index type, given the characteristic
-  determinant), `schurStable_fin_two_iff` (`|det A| < 1 ∧ |tr A| < 1 + det A`) and
+  `schurStable_iff_of_det_characteristicMatrix_cubic` (given the characteristic determinant),
+  `schurStable_fin_two_iff` (`|det A| < 1 ∧ |tr A| < 1 + det A`), its determinant form
+  `schurStable_fin_two_of_jury` (`det A < 1`, `det(I − A) > 0`, `det(I + A) > 0`) and
   `schurStable_fin_three_iff` (`1 − tr A + m₂ − det A > 0`, `1 + tr A + m₂ + det A > 0`,
   `|m₂ − det A · tr A| < 1 − (det A)²`, `m₂ = Criteria.principalMinorSum A`).
+
+Corrections.
+* The matrix forms were stated for the duplicate predicate `Numerics.SchurStable` (deleted); they
+  now conclude `LTI.SchurStable`. The two-state Jury lemmas `Averaging.norm_lt_one_of_jury`
+  (the `a₁ = −a` reading of `quadratic_roots_norm_lt_one_iff`) and `Averaging.schurStable_of_jury`
+  of `theorem/ParametricResonance/PeriodicAveraging.lean` are replaced by
+  `schurStable_fin_two_of_jury`.
 -/
 
 noncomputable section
@@ -333,27 +342,27 @@ and `(1 − a₀) c₂ = (1 + a₀) c₃ + 2 (1 − a₀² + a₀ a₂ − a₁)
 
 section Matrix
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {n : ℕ}
 
 /-- **Jury, degree two, matrix form**: a real square matrix whose characteristic determinant is
 `z² + a₁ z + a₀` is Schur stable iff `|a₀| < 1` and `|a₁| < 1 + a₀`. -/
 @[tmio T, powerlib_foundation] theorem schurStable_iff_of_det_characteristicMatrix_quadratic
-    (A : Matrix ι ι ℝ) {a1 a0 : ℝ}
+    (A : Matrix (Fin n) (Fin n) ℝ) {a1 a0 : ℝ}
     (hchar : ∀ z : ℂ, (Linear.characteristicMatrix A z).det = z ^ 2 + (a1 : ℂ) * z + (a0 : ℂ)) :
-    Numerics.SchurStable A ↔ |a0| < 1 ∧ |a1| < 1 + a0 := by
-  rw [← quadratic_roots_norm_lt_one_iff]
+    LTI.SchurStable A ↔ |a0| < 1 ∧ |a1| < 1 + a0 := by
+  rw [LTI.schurStable_iff_det_characteristicMatrix, ← quadratic_roots_norm_lt_one_iff]
   exact forall_congr' fun z => by rw [hchar]
 
 /-- **Jury, degree three, matrix form**: a real square matrix whose characteristic determinant
 is `z³ + a₂ z² + a₁ z + a₀` is Schur stable iff `1 + a₂ + a₁ + a₀ > 0`, `1 − a₂ + a₁ − a₀ > 0`
 and `|a₁ − a₀ a₂| < 1 − a₀²`. -/
 @[tmio T, powerlib_foundation] theorem schurStable_iff_of_det_characteristicMatrix_cubic
-    (A : Matrix ι ι ℝ) {a2 a1 a0 : ℝ}
+    (A : Matrix (Fin n) (Fin n) ℝ) {a2 a1 a0 : ℝ}
     (hchar : ∀ z : ℂ, (Linear.characteristicMatrix A z).det =
       z ^ 3 + (a2 : ℂ) * z ^ 2 + (a1 : ℂ) * z + (a0 : ℂ)) :
-    Numerics.SchurStable A ↔
+    LTI.SchurStable A ↔
       0 < 1 + a2 + a1 + a0 ∧ 0 < 1 - a2 + a1 - a0 ∧ |a1 - a0 * a2| < 1 - a0 ^ 2 := by
-  rw [← cubic_roots_norm_lt_one_iff]
+  rw [LTI.schurStable_iff_det_characteristicMatrix, ← cubic_roots_norm_lt_one_iff]
   exact forall_congr' fun z => by rw [hchar]
 
 end Matrix
@@ -361,16 +370,29 @@ end Matrix
 /-- **Jury for real 2×2 matrices**: `A` is Schur stable iff `|det A| < 1` and
 `|tr A| < 1 + det A`. -/
 @[tmio T, powerlib_foundation] theorem schurStable_fin_two_iff (A : Matrix (Fin 2) (Fin 2) ℝ) :
-    Numerics.SchurStable A ↔ |A.det| < 1 ∧ |A.trace| < 1 + A.det := by
+    LTI.SchurStable A ↔ |A.det| < 1 ∧ |A.trace| < 1 + A.det := by
   rw [schurStable_iff_of_det_characteristicMatrix_quadratic A (a1 := -A.trace) (a0 := A.det)
     fun z => by rw [det_characteristicMatrix_fin_two]; push_cast; ring, abs_neg]
+
+/-- **Jury for real 2×2 matrices, determinant form**: `det A < 1`, `det(I − A) > 0` and
+`det(I + A) > 0` (that is `p(1) > 0` and `p(−1) > 0` for `p(z) = det(z I − A)`) make `A` Schur
+stable (`schurStable_fin_two_iff`, with `det(I ∓ A) = 1 ∓ tr A + det A`). -/
+@[tmio T, powerlib_foundation] theorem schurStable_fin_two_of_jury
+    {A : Matrix (Fin 2) (Fin 2) ℝ} (h0 : A.det < 1) (h1 : 0 < (1 - A).det)
+    (h2 : 0 < (1 + A).det) : LTI.SchurStable A := by
+  have e1 : (1 - A).det = 1 - A.trace + A.det := by
+    simp [Matrix.det_fin_two, Matrix.trace_fin_two]; ring
+  have e2 : (1 + A).det = 1 + A.trace + A.det := by
+    simp [Matrix.det_fin_two, Matrix.trace_fin_two]; ring
+  rw [schurStable_fin_two_iff, abs_lt, abs_lt]
+  exact ⟨⟨by linarith, h0⟩, by linarith, by linarith⟩
 
 /-- **Jury for real 3×3 matrices**: `A` is Schur stable iff `1 − tr A + m₂ − det A > 0`,
 `1 + tr A + m₂ + det A > 0` and `|m₂ − det A · tr A| < 1 − (det A)²`, with `m₂` the sum of the
 principal 2×2 minors (`Criteria.principalMinorSum`). -/
 @[tmio T, powerlib_foundation] theorem schurStable_fin_three_iff
     (A : Matrix (Fin 3) (Fin 3) ℝ) :
-    Numerics.SchurStable A ↔
+    LTI.SchurStable A ↔
       0 < 1 - A.trace + principalMinorSum A - A.det ∧
         0 < 1 + A.trace + principalMinorSum A + A.det ∧
         |principalMinorSum A - A.det * A.trace| < 1 - A.det ^ 2 := by

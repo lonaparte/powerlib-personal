@@ -25,7 +25,7 @@ open powerlib.NormalForm.LyapunovCoefficient
     simp only [pcCC] at h'
     norm_num at h'
     rcases h' with (h | h) | h <;> linarith
-  refine ⟨hf, hω, ?_, ?_, ?_⟩
+  refine ⟨⟨hω, ?_, ?_, ?_⟩, hf⟩
   · rw [hJ]
     exact pc_right hj h1c h2c
   · rw [hJ, Matrix.mulVec_smul, pc_left hj h1c h2c, smul_comm]

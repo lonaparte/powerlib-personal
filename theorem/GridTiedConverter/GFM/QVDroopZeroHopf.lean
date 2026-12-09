@@ -93,7 +93,7 @@ critical pair `(hopfQ, hopfP)` at the frequency `w` (the eigen-relations `hopf_r
   have hN := hopfN0_ne_of_zeroHopf (w := w) hM.ne' hw hL
   have hpstar : star (hopfP M D ω w k c) = fun j => hopfY M D ω w k c j / hopfN0 M D ω w k := by
     funext j; simp [hopfP]
-  refine ⟨h0, hw, ?_, ?_, ?_⟩
+  refine ⟨⟨hw, ?_, ?_, ?_⟩, h0⟩
   · rw [hJ]; exact hopf_right hM.ne' hω.ne' hc
   · rw [hJ]
     have h := transpose_mulVec_conj_div (z := starRingEnd ℂ (hopfN0 M D ω w k))
@@ -423,7 +423,7 @@ equilibrium at a fold (`C = 0`) with `A = 0` (`det(sI − J) = s (s² + w²)`, `
     simp
   exact Dynamics.CenterManifold.unstable_of_zeroHopf_of_charpoly (m.contDiff_field (k := 2))
     heq0 (m.isNullPair_fold hM.ne' hC hN)
-    (Dynamics.CenterManifold.IsCriticalPair.isCritical hcp rfl) hchar (fun s hs => by simp at hs)
+    hcp.toIsCritical hchar (fun s hs => by simp at hs)
     (m.zeroHopfDecided_zeroHopf hM hD hω hC hA ha1 hE hdec)
 
 /-- **Every zero–Hopf point with `𝔉 > 0` is unstable** (the first decided regime, `ab > 0`:

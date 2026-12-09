@@ -1,5 +1,6 @@
 import theorem.Periodic.Floquet
 import theorem.Criteria.Hurwitz2
+import theorem.Criteria.Jury
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-! # First-order averaging of a periodic linear system in standard form
@@ -28,10 +29,10 @@ Results.
   `‖Φ(T, 0) − I − εT F̄‖ ≤ ε² K`, `K` depending only on the bounds of `F` and `G`.
 * Two-state Jury conditions: `det_smul_one_add` (`det(cI + Q) = c² + c tr Q + det Q`),
   `eig_root`, `mem_spectrum_of_root` (the eigenvalues are the roots of `z² − tr z + det`,
-  `Linear.det_characteristicMatrix_eq_zero_iff_exists_eigenpair`), `schurStable_of_jury`
-  (`det P < 1`, `det(I − P) > 0`, `det(I + P) > 0` ⇒ every eigenvalue inside the unit circle),
-  `exists_eig_gt_of_det` and `exists_eig_gt_of_det_one_sub` (`det P > 1` or `det(I − P) < 0` ⇒
-  an eigenvalue of modulus `> 1`).
+  `Linear.det_characteristicMatrix_eq_zero_iff_exists_eigenpair`), `exists_eig_gt_of_det` and
+  `exists_eig_gt_of_det_one_sub` (`det P > 1` or `det(I − P) < 0` ⇒ an eigenvalue of modulus
+  `> 1`); the stable side is Jury's `Criteria.schurStable_fin_two_of_jury`
+  (`theorem/Criteria/Jury.lean`).
 * `det_add_sub_le` — `|det(A + X) − det A| ≤ 4ax + 2x²` for `2 × 2` matrices with entries
   bounded by `a`, `x`; `trace_det_bounds`, `monodromy_trace_det` — trace and determinant of
   `Φ_ε(T) − I` to first order.
@@ -39,6 +40,11 @@ Results.
   `‖F t‖ ≤ M` and `∫₀ᵀ F = T • F̄`: if `tr F̄ < 0 < det F̄` then the monodromy of `εF` is Schur
   stable for all small `ε > 0`; if `0 < tr F̄` or `det F̄ < 0` then `εF` is Floquet unstable for
   all small `ε > 0`.
+
+Corrections.
+* The two-state Jury lemmas `norm_lt_one_of_jury` and `schurStable_of_jury` duplicated
+  `Criteria.quadratic_roots_norm_lt_one_iff` / `Criteria.schurStable_fin_two_iff`; they are
+  deleted, and the stable side reads `Criteria.schurStable_fin_two_of_jury`.
 -/
 
 noncomputable section
@@ -132,43 +138,6 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
     μ ^ 2 - (P.trace : ℂ) * μ + (P.det : ℂ) = 0 := by
   rw [← Criteria.det_characteristicMatrix_fin_two]
   exact (Linear.det_characteristicMatrix_eq_zero_iff_exists_eigenpair P μ).2 ⟨v, hv, h⟩
-
-/-- A root of `z² − a z + b` with `b < 1`, `1 − a + b > 0`, `1 + a + b > 0` lies inside the unit
-circle. -/
-@[tmio T, powerlib_foundation] theorem norm_lt_one_of_jury {a b : ℝ} {μ : ℂ}
-    (h : μ ^ 2 - (a : ℂ) * μ + (b : ℂ) = 0) (hb : b < 1) (h1 : 0 < 1 - a + b)
-    (h2 : 0 < 1 + a + b) : ‖μ‖ < 1 := by
-  have hre := congrArg Complex.re h
-  have him := congrArg Complex.im h
-  simp [pow_two, Complex.mul_re, Complex.mul_im] at hre him
-  set x := μ.re
-  set y := μ.im
-  have hn : ‖μ‖ ^ 2 = x ^ 2 + y ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]; ring
-  have key : x ^ 2 + y ^ 2 < 1 := by
-    by_cases hy : y = 0
-    · rw [hy] at hre ⊢
-      have hx1 : x < 1 := by nlinarith
-      have hx2 : -1 < x := by nlinarith
-      nlinarith
-    · have hx : 2 * x = a := by
-        have : y * (2 * x - a) = 0 := by linarith
-        exact by linarith [(mul_eq_zero.mp this).resolve_left hy]
-      nlinarith
-  have : ‖μ‖ ^ 2 < 1 := by rw [hn]; exact key
-  nlinarith [norm_nonneg μ]
-
-/-- Jury: `det P < 1`, `det(I − P) > 0` and `det(I + P) > 0` make every eigenvalue of a real
-`2 × 2` matrix lie inside the unit circle. -/
-@[tmio T, powerlib_foundation] theorem schurStable_of_jury {P : Matrix (Fin 2) (Fin 2) ℝ}
-    (h0 : P.det < 1) (h1 : 0 < (1 - P).det) (h2 : 0 < (1 + P).det) : LTI.SchurStable P := by
-  intro μ v hv h
-  have hr := eig_root hv h
-  have e1 : (1 - P).det = 1 - P.trace + P.det := by
-    simp [Matrix.det_fin_two, Matrix.trace_fin_two]; ring
-  have e2 : (1 + P).det = 1 + P.trace + P.det := by
-    simp [Matrix.det_fin_two, Matrix.trace_fin_two]; ring
-  exact norm_lt_one_of_jury hr h0 (by linarith) (by linarith)
 
 /-- Both roots of `z² − tr z + det` are eigenvalues. -/
 @[tmio T, powerlib_foundation] theorem mem_spectrum_of_root {P : Matrix (Fin 2) (Fin 2) ℝ} {μ : ℂ}
@@ -459,7 +428,7 @@ Schur stable for all small `ε > 0`. -/
     constructor <;> linarith [b1.1, b1.2, b2.1, b2.2, ht1.1, ht1.2, hd2.1, hd2.2]
   filter_upwards [e1, e2, e3] with ε h1 h2 h3
   rw [show Periodic.monodromy (fun t => ε • F t) T 0 = 1 + Q ε by simp only [hQ]; abel]
-  refine schurStable_of_jury ?_ ?_ ?_
+  refine Criteria.schurStable_fin_two_of_jury ?_ ?_ ?_
   · rw [← one_smul ℝ (1 : Matrix (Fin 2) (Fin 2) ℝ), det_smul_one_add]; nlinarith
   · rw [show (1 : Matrix (Fin 2) (Fin 2) ℝ) - (1 + Q ε) = (-1 : ℝ) • Q ε by
       rw [neg_one_smul]; abel, Matrix.det_smul]

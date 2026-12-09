@@ -134,13 +134,13 @@ Hamilton–Jacobi value on the boundary. -/
     ∃ γ > 0, ∀ᶠ ε in 𝓝[>] (0 : ℝ), P {ω | ∃ T : ℝ≥0, ∃ t : Icc (0 : ℝ) T,
       (∀ s : Icc (0 : ℝ) T, s ≤ t → solMap p.swingDrift
         (columnsCLM fun _ : Fin 1 => swingColumn σP)
-        ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] (√ε • brownPath B hBc T ω) s ∈
+        p.xs (√ε • brownPath B hBc T ω) s ∈
           p.cutWell η d) ∧
       solMap p.swingDrift (columnsCLM fun _ : Fin 1 => swingColumn σP)
-        ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] (√ε • brownPath B hBc T ω) t ∈
+        p.xs (√ε • brownPath B hBc T ω) t ∈
           frontier (p.cutWell η d) ∧
       r ≤ dist (solMap p.swingDrift (columnsCLM fun _ : Fin 1 => swingColumn σP)
-        ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] (√ε • brownPath B hBc T ω) t) ![d, 0]} ≤
+        p.xs (√ε • brownPath B hBc T ω) t) ![d, 0]} ≤
       ENNReal.ofReal (Real.exp (-γ / ε)) := by
   obtain ⟨L, hL⟩ := p.lipschitzWith_swingDrift
   set N := columnsCLM fun _ : Fin 1 => swingColumn σP with hN

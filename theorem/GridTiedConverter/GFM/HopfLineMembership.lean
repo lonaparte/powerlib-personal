@@ -246,7 +246,7 @@ saddle-node law (`Line.VSM.mem_den_unstable_of_fold`). -/
   · exact mem_den_unstable m hp hb hv
   have h0 : m.g.coeff0 m.Q = 0 := by
     rw [m.coeff0_eq hp.1.L.ne' hp.1.absSq_pos, hK]; simp
-  unfold Model.RouthViolation at hv
+  unfold Model.RouthViolation Criteria.QuarticRouthViolation at hv
   push Not at hv
   obtain ⟨-, -, v1, -, v4⟩ := hv
   rw [h0, mul_zero, add_zero] at v4

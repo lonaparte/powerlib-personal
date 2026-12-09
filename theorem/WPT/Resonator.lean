@@ -276,7 +276,8 @@ def a0 : ℝ := r.coils.primary.S * r.coils.secondary.S / r.inductanceDet
     IsHurwitz r.ph.plant.A ↔
       (0 < r.coils.primary.R ∧ 0 < r.coils.secondary.R) ∨
         (r.coils.M ≠ 0 ∧ (0 < r.coils.primary.R ∨ 0 < r.coils.secondary.R)) := by
-  rw [Criteria.isHurwitz_iff_of_det_characteristicMatrix_quartic _ r.charpoly_eq]
+  rw [Criteria.isHurwitz_iff_of_det_characteristicMatrix_quartic _ r.charpoly_eq,
+    Criteria.QuarticRouth]
   have hD := r.inductanceDet_pos
   have hL₁ := r.L₁_pos
   have hL₂ := r.L₂_pos

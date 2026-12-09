@@ -39,7 +39,7 @@ pair `(QVDroop.hopfQ, QVDroop.hopfP)` at the frequency `ω` and
     rw [pairing_eq_dotProduct, hpstar]
     simp only [dotProduct, Fin.sum_univ_three]
     ring
-  refine ⟨⟨h0, hw, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨⟨hw, ?_, ?_, ?_⟩, h0⟩, ?_⟩
   · rw [hJ]; exact QVDroop.hopf_right hM.ne' hω.ne' hc
   · rw [hJ]
     have h := transpose_mulVec_conj_div (z := starRingEnd ℂ (QVDroop.hopfN0 M D ω w k))

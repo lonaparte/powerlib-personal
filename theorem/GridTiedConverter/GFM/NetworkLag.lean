@@ -1,5 +1,5 @@
 import theorem.Grid.MeasurementPoint
-import theorem.SpecialFunctions.Elementary
+import theorem.SpecialFunctions.PhasorPair
 
 /-! # The network lag of the synchronizing power: `p ≈ K δ − K_d δ̇` and `τ_net` (16)
 
@@ -23,8 +23,9 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 `Ω_m τ_net = (μ/X)[x_up tan δ₀ + 2r_f + (2E/V) r_g/cos δ₀]`), Appendix B (the first-order current).
 
 Results.
-* `imp`, `imp_ne_zero`, `conj_imp` — the series impedance `Z = R + jX`, nonzero for `X ≠ 0`, and
-  its conjugate `R − jX`.
+* The series impedance `Z = R + jX` is `SpecialFunctions.imp`
+  (`theorem/SpecialFunctions/PhasorPair.lean`; nonzero for `X ≠ 0`, `SpecialFunctions.imp_ne_zero`;
+  conjugate `R − jX`, `SpecialFunctions.conj_imp`).
 * `hasDerivAt_current0`, `firstOrder_step` — `i₀' = jE e^{jδ} δ̇/Z` and `Z i₁ + (X/ω_b) i₀' = 0`:
   `i₀ + i₁` solves the link equation up to `(X/ω_b) i₁'`.
 * `portPower_current1` — the first-order current contributes exactly `−K_d δ̇` to the port power,
@@ -48,9 +49,7 @@ noncomputable section
 namespace powerlib.GFM
 namespace NetworkLag
 open Complex ComplexConjugate
-
-/-- Series impedance `Z = R + jX`. -/
-def imp (R X : ℝ) : ℂ := (R : ℂ) + (X : ℂ) * I
+open SpecialFunctions (imp imp_ne_zero conj_imp)
 
 /-- Quasi-static current `i₀ = (E e^{jδ} − V)/Z`. -/
 def current0 (E V R X δ : ℝ) : ℂ := ((E : ℂ) * exp ((δ : ℂ) * I) - V) / imp R X
@@ -61,14 +60,6 @@ def current1 (E R X ωb δ δd : ℝ) : ℂ :=
 
 /-- Port power `Re(E e^{jδ} conj i)`. -/
 def portPower (E δ : ℝ) (i : ℂ) : ℝ := ((E : ℂ) * exp ((δ : ℂ) * I) * conj i).re
-
-@[tmio M, powerlib_domain] theorem imp_ne_zero {R X : ℝ} (hX : X ≠ 0) : imp R X ≠ 0 :=
-  SpecialFunctions.add_mul_I_ne_zero hX
-
-/-- The conjugate impedance `Z̄ = R − jX`. -/
-@[tmio M, powerlib_domain] theorem conj_imp (R X : ℝ) : conj (imp R X) = (R : ℂ) - (X : ℂ) * I := by
-  simp [imp, map_add, map_mul, conj_ofReal, conj_I]
-  ring
 
 /-- `i₀` along a differentiable angle: `i₀' = jE e^{jδ} δ̇/Z`. -/
 @[tmio M, powerlib_domain] theorem hasDerivAt_current0 (E V R X : ℝ) {δ : ℝ → ℝ} {δd t : ℝ}
@@ -102,8 +93,7 @@ def lagCoeff (E R X ωb : ℝ) : ℝ := 2 * R * X ^ 2 * E ^ 2 / (ωb * (R ^ 2 + 
   have hRX : R ^ 2 + X ^ 2 ≠ 0 := by positivity
   have hw : exp ((δ : ℂ) * I) * conj (exp ((δ : ℂ) * I)) = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]; simp
-  have hZc : conj (imp R X) = (R : ℂ) - X * I := by
-    simp [imp, map_add, map_mul, conj_ofReal, conj_I]; ring
+  have hZc : conj (imp R X) = (R : ℂ) - X * I := conj_imp R X
   have hZc0 : (R : ℂ) - X * I ≠ 0 := SpecialFunctions.sub_mul_I_ne_zero hX
   have e : (E : ℂ) * exp ((δ : ℂ) * I) * conj (current1 E R X ωb δ δd) =
       ((X / ωb * E ^ 2 * δd : ℝ) : ℂ) * I / ((R : ℂ) - X * I) ^ 2 := by

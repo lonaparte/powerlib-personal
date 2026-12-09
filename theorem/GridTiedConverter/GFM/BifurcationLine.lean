@@ -49,7 +49,7 @@ Results.
   eigenvalue; on a lossy line (`R > 0`, `E, X, L > 0`) `D_line > 0`
   (`Line.Network.Dline_pos`): the Bogdanov–Takens point lies at a physical damping, unlike the
   quasi-static model (`VSMLPF.rootMultiplicity_zero_le_one`,
-  `swing_rootMultiplicity_zero_le_one` in `theorem/GridTiedConverter/GFM/Bifurcation.lean`).
+  `swing_two_le_rootMultiplicity_zero_iff` in `theorem/GridTiedConverter/GFM/Bifurcation.lean`).
 * Jordan structure. With the tangent of the quasi-steady set `q₀ = (1, 0, i_s'(δ*))`
   (`Line.VSM.Model.tangent`) and `q₁ = (0, 1, w)`, `w` the line currents solving the line rows
   for `q₀` (`Line.VSM.Model.chain`), at every angle

@@ -280,7 +280,7 @@ at its zero–Hopf point the coefficients satisfy `a(a − c) > 0`
     simp only [map_mul, map_pow]
     ring
   refine Dynamics.CenterManifold.unstable_of_zeroHopf_of_charpoly hF hF0
-    (m.isNullPair_fold hp hK hD) (Dynamics.CenterManifold.IsCriticalPair.isCritical hcp rfl)
+    (m.isNullPair_fold hp hK hD) hcp.toIsCritical
     hchar (fun s hs => ?_) (m.zeroHopfDecided_zeroHopf hp hK h32 hω hω2 _)
   rw [eval_add, eval_X, eval_C] at hs
   have : s = -((m.g.coeff3 : ℝ) : ℂ) := by linear_combination hs

@@ -14,7 +14,7 @@ Model boundary.
   (`ω₀ > R/L`, `s < 2`) and one on the lower branch (`ω₀ < R/L`, `s > 2`) of the Bautin set of
   `theorem/GridTiedConverter/GFM/HopfLyapunovSymbolic.lean`.
 * Read in the critical chart of `(bautinSurfQ s 2, bautinSurfP s 2)` at `ω = 1`: `ι = critι q`,
-  `π = critπ p`, `P = ι π`, the nonlinear part `f = F − DF(0)` (`fnl`).
+  `π = critπ p`, `P = ι π`, the nonlinear part `f = F − DF(0)` (`bautinSurfFnl s 2`).
 * The approximate centre manifold `manifold s = H ∘ π`, `H(y) = h₁(y) w₁ + h₂(y) w₂`, with
   polynomials `h₁`, `h₂` of degrees two to four whose coefficients are the exact rational functions
   of `theorem/GridTiedConverter/GFM/HopfBautinW2Data.lean`; `w₁ = (W10, W11, 1, 0)`,
@@ -38,9 +38,11 @@ checked by the kernel.
 
 Results.
 * The manifold: `h1L`, `h2L`, `aL2` … `aL4`, `w1`, `w2`, `manifoldH`, `manifold`;
-  `contDiffAt_manifold`, `manifold_zero`, `fderiv_manifold_zero`, `critP_manifold`.
-* The model in the chart: `fnl`, `fderiv_field_zero`, `A_apply`, `fnl_apply`, `critι_bautin`,
-  `critπ_bautin`, `ker_decomp`, `chartField_eq`.
+  `manifold_data` (`C¹`, `φ(0) = 0`, `Dφ(0) = 0`, `P φ = 0`; `Degenerate.polyGraph_data`).
+* The model in the chart: the laws of the family at `w = 2` (`bautinSurf_fderiv_apply`,
+  `bautinSurfFnl_apply`, `critι_bautinSurfQ` of
+  `theorem/GridTiedConverter/GFM/HopfBautinSurface.lean`) with the data atom `KA`
+  (`KA_eq_surf`); `critπ_bautin`, `ker_decomp`, `chartField_eq`.
 * The quintic jet of the chart field: `f1_sub_low`, `f2_sub_low`, `f3_sub_low` (the generic
   truncation laws `Dynamics.cos_sub_cosLow_isBigO` … `Dynamics.sin_mul_sub_sinMulLow_isBigO` read on
   the pieces of the manifold), `G0_sub_jet`, `G1_sub_jet`.
@@ -70,6 +72,7 @@ open powerlib.Dynamics (State isBigO_linear_two isBigO_norm_pow_of_le cosLow sin
   sinMulLow IsWeightPieces)
 open powerlib.Dynamics.Degenerate
 open powerlib.Dynamics.CenterManifold
+open powerlib.NormalForm.LyapunovCoefficient (IsCritical jacobianC)
 open powerlib.Dynamics.PolyCertificate
 
 namespace BautinW2
@@ -136,57 +139,14 @@ def manifold (s : ℝ) (x : State 4) : State 4 := manifoldH s (critπ (bautinSur
 
 /-! ## The model in the critical chart -/
 
-/-- The nonlinear part `f = F − DF(0)` of the field along the path. -/
-def fnl (s : ℝ) (x : State 4) : State 4 :=
-  (bautinSurf s 2).field x - fderiv ℝ (bautinSurf s 2).field 0 x
-
-/-- `u = s² + 2² − 1 > 0`. -/
-@[tmio M, powerlib_domain] theorem u_pos (s : ℝ) : 0 < s ^ 2
-    + 2 ^ 2 - 1 := by nlinarith [sq_nonneg s]
-
-/-- The linear part on the line. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem fderiv_field_zero {s : ℝ} (hs : 0 < s) :
-    fderiv ℝ (bautinSurf s 2).field 0 = Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ)
-      !![0, 1, 0, 0;
-        0, -(2 * s / (s ^ 2 + 2 ^ 2 - 1)),
-          -(((s ^ 2 + 2 ^ 2 - 1) ^ 2 + 4 * s ^ 2) / (2 * (s ^ 2 + 2 ^ 2 - 1))), 0;
-        0, 0, -s, 2; 1, 0, -2, -s] := by
-  rw [show (bautinSurf s 2).field = fun z => (bautinSurf s 2).g.field (z + (bautinSurf s 2).point)
-    from rfl, fderiv_comp_add_right, zero_add, Model.fderiv_point,
-    bautinSurf_jac hs (by norm_num) (u_pos s)]
-
-/-- The linear part, componentwise. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem A_apply {s : ℝ} (hs : 0 < s) (x : State 4) (i : Fin 4) :
-    fderiv ℝ (bautinSurf s 2).field 0 x i = ![x 1,
-        -(2 * s / (s ^ 2 + 2 ^ 2 - 1)) * x 1 + KA s * x 2,
-      -s * x 2 + 2 * x 3, x 0 - 2 * x 2 - s * x 3] i := by
-  have hu8 : s ^ 2 + 2 ^ 2 - 1 = 3 + s ^ 2 := by ring
-  rw [fderiv_field_zero hs, Dynamics.toEuclideanCLM_apply, KA_eq hs, hu8]
-  fin_cases i <;> simp [Fin.sum_univ_four] <;> field_simp <;> ring
-
-/-- **The nonlinearities**: `f = (0, KA((cos x₀ − 1) x₂ + sin x₀ · x₃), cos x₀ − 1, sin x₀ − x₀)`.
-Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem fnl_apply {s : ℝ} (hs : 0 < s) (x : State 4) (i : Fin 4) :
-    fnl s x i = ![0, KA s * ((Real.cos (x 0) - 1) * x 2 + Real.sin (x 0) * x 3),
-      Real.cos (x 0) - 1, Real.sin (x 0) - x 0] i := by
-  have hf : (bautinSurf s 2).field x = (bautinSurf s 2).g.field x := by
-    simp [Model.field, bautinSurf_point]
-  have hu8 : s ^ 2 + 2 ^ 2 - 1 = 3 + s ^ 2 := by ring
-  have hs0 : s ≠ 0 := hs.ne'
-  rw [fnl, PiLp.sub_apply, hf, A_apply hs, KA_eq hs]
-  fin_cases i <;>
-    simp [VSM.field, bautinSurf, Network.power_eq, Network.rateD, Network.rateQ, Network.X, hu8] <;>
-    field_simp <;> ring
-
-/-- The chart `ι = critι q` on the line. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem critι_bautin (s : ℝ) (y : State 2) (i : Fin 4) :
-    critι (bautinSurfQ s 2) y i = ![(9 + s ^ 4 + 10 * s ^ 2) * (y 0 + y 1),
-        (9 + s ^ 4 + 10 * s ^ 2) * (y 0 - y 1),
-      (6 - 4 * s + 2 * s ^ 2) * y 0 + (6 + 2 * s ^ 2 + 4 * s) * y 1,
-          (3 + s ^ 3 - s ^ 2 + 5 * s) * y 0 + (-3 + s ^ 2 + s ^ 3 + 5 * s) * y 1] i := by
-  rw [critι_apply]
-  fin_cases i <;> simp [bautinSurfQ, reV_apply, imV_apply, -Complex.ofReal_mul,
-    -Complex.ofReal_pow, -Complex.ofReal_add, -Complex.ofReal_neg, -Complex.ofReal_sub] <;> ring
+/-- The data atom `KA` is the entry `−(u² + 4s²)/(w u)` of the linear part. Static evidence on the
+model. -/
+@[tmio M, powerlib_domain] theorem KA_eq_surf {s : ℝ} (hs : 0 < s) :
+    KA s = -(((s ^ 2 + 2 ^ 2 - 1) ^ 2 + 4 * s ^ 2) / (2 * (s ^ 2 + 2 ^ 2 - 1))) := by
+  have hu : s ^ 2 + 2 ^ 2 - 1 ≠ 0 := (bautinSurf_u_pos s).ne'
+  rw [KA_eq hs]
+  field_simp
+  ring
 
 /-- The coordinates `π = critπ p` along the path. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem critπ_bautin {s : ℝ} (hs : 0 < s) (x : State 4) :
@@ -198,11 +158,6 @@ Static evidence on the model. -/
   simp only [PiLp.inner_apply, Fin.sum_univ_four, reV_apply, imV_apply, RCLike.inner_apply,
     conj_trivial]
   constructor <;> ring
-
-/-- The critical data of the path at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem isCritical_bautin {s : ℝ} (hs : 0 < s) :
-    IsCritical (fderiv ℝ (bautinSurf s 2).field 0) 1 (bautinSurfQ s 2) (bautinSurfP s 2) :=
-  IsCriticalPair.isCritical (bautinSurf_isCriticalPair hs (by norm_num) (u_pos s)) rfl
 
 /-- `w₁ ∈ ker π`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem critπ_w1 {s : ℝ} (hs : 0 < s) :
@@ -278,30 +233,16 @@ model. -/
   obtain ⟨D2, h2, hv2⟩ := hasFDerivAt_poly3_smul (h2L s) (w2 s) y
   exact ⟨D1 + D2, h1.add h2, fun v => by rw [_root_.add_apply, hv1, hv2]⟩
 
-/-- `φ` is `C¹`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem contDiffAt_manifold (s : ℝ) :
-    ContDiffAt ℝ 1 (manifold s) 0 :=
-  ((contDiff_poly3_smul_comp (h1L s) (critπ (bautinSurfP s 2)) (w1 s)).add
-    (contDiff_poly3_smul_comp (h2L s) (critπ (bautinSurfP s 2)) (w2 s))).contDiffAt
-
-/-- `φ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem manifold_zero (s : ℝ) : manifold s 0 = 0 := by
-  simp [manifold, manifoldH, h1L, h2L, h1L2, h1L3, h1L4, h2L2, h2L3, h2L4]
-
-/-- `Dφ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem fderiv_manifold_zero (s : ℝ) :
-    fderiv ℝ (manifold s) 0 = 0 := by
-  obtain ⟨L, hL, hLv⟩ := hasFDerivAt_manifoldH s (critπ (bautinSurfP s 2) 0)
-  have hc : HasFDerivAt (manifold s) (L.comp (critπ (bautinSurfP s 2))) 0 := by
-    exact hL.comp (0 : State 4) ((critπ (bautinSurfP s 2)).hasFDerivAt)
-  rw [hc.fderiv]
-  ext v i
-  simp [hLv, h1L, h2L, h1L2, h1L3, h1L4, h2L2, h2L3, h2L4]
-
-/-- `φ` takes values in `ker P`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem critP_manifold {s : ℝ} (hs : 0 < s) (x : State 4) :
-    critP (bautinSurfQ s 2) (bautinSurfP s 2) (manifold s x) = 0 := by
-  simp [critP, manifold, critπ_manifoldH hs]
+/-- **The approximate centre manifold is a polynomial graph over the chart**: `φ` is `C¹`,
+`φ(0) = 0`, `Dφ(0) = 0` and `φ` takes values in `ker P` (`Degenerate.polyGraph_data`). Static
+evidence on the model. -/
+@[tmio M, powerlib_domain] theorem manifold_data {s : ℝ} (hs : 0 < s) :
+    ContDiffAt ℝ 1 (manifold s) 0 ∧ manifold s 0 = 0 ∧ fderiv ℝ (manifold s) 0 = 0 ∧
+      ∀ x, critP (bautinSurfQ s 2) (bautinSurfP s 2) (manifold s x) = 0 :=
+  polyGraph_data [(h1L s, w1 s), (h2L s, w2 s)]
+    (by simp [-Prod.forall, h1L, h2L, h1L2, h1L3, h1L4, h2L2, h2L3, h2L4])
+    (ContinuousLinearMap.id ℝ _) (critπ (bautinSurfP s 2)) _
+    (by simp [critP, critπ_w1 hs, critπ_w2 hs]) fun x => by simp [manifold, manifoldH]
 
 /-! ## The chart field -/
 
@@ -311,9 +252,11 @@ def chartPt (s : ℝ) (y : State 2) : State 4 := critι (bautinSurfQ s 2) y + ma
 /-- **The chart field** of the manifold: `rotL 1 y + π f(ι y + H y)`. Static evidence on the
 model. -/
 @[tmio M, powerlib_domain] theorem chartField_eq {s : ℝ} (hs : 0 < s) (y : State 2) :
-    chartField (fderiv ℝ (bautinSurf s 2).field 0) (fnl s) (manifold s) (critι (bautinSurfQ s 2))
-      (critπ (bautinSurfP s 2)) y = rotL 1 y + critπ (bautinSurfP s 2) (fnl s (chartPt s y)) := by
-  have hc := isCritical_bautin hs
+    chartField (fderiv ℝ (bautinSurf s 2).field 0) (bautinSurfFnl s 2) (manifold s)
+        (critι (bautinSurfQ s 2)) (critπ (bautinSurfP s 2)) y =
+      rotL 1 y + critπ (bautinSurfP s 2) (bautinSurfFnl s 2 (chartPt s y)) := by
+  have hc := (bautinSurf_isCriticalPair (w := 2) hs (by norm_num)
+    (bautinSurf_u_pos s)).toIsCritical
   rw [chartField, manifold, hc.critπ_critι, hc.apply_critι, map_add, hc.critπ_critι]
   rfl
 
@@ -358,24 +301,27 @@ def x3v (s : ℝ) (y : State 2) : ℝ := lin3 s y + pv (h2L2 s) y + pv (h2L3 s) 
     simp only [h2L, poly3_append, pv]
   have e0 := x0_eq hs y
   refine ⟨?_, ?_, ?_⟩
-  · simp only [chartPt, PiLp.add_apply, critι_bautin, manifoldH, PiLp.smul_apply, smul_eq_mul, w1,
+  · simp only [chartPt, PiLp.add_apply, critι_bautinSurfQ, manifoldH, PiLp.smul_apply, smul_eq_mul,
+      w1,
       w2, ux, lin0]
     simp
     linear_combination e0
-  · simp only [chartPt, PiLp.add_apply, critι_bautin, manifoldH, PiLp.smul_apply, smul_eq_mul, w1,
+  · simp only [chartPt, PiLp.add_apply, critι_bautinSurfQ, manifoldH, PiLp.smul_apply, smul_eq_mul,
+      w1,
       w2, x2v, lin2, e1]
     simp
     ring
-  · simp only [chartPt, PiLp.add_apply, critι_bautin, manifoldH, PiLp.smul_apply, smul_eq_mul, w1,
+  · simp only [chartPt, PiLp.add_apply, critι_bautinSurfQ, manifoldH, PiLp.smul_apply, smul_eq_mul,
+      w1,
       w2, x3v, lin3, e2]
     simp
     ring
 
 /-- The first chart coordinate of `f` on the manifold. -/
-def G0 (s : ℝ) (y : State 2) : ℝ := critπ (bautinSurfP s 2) (fnl s (chartPt s y)) 0
+def G0 (s : ℝ) (y : State 2) : ℝ := critπ (bautinSurfP s 2) (bautinSurfFnl s 2 (chartPt s y)) 0
 
 /-- The second chart coordinate of `f` on the manifold. -/
-def G1 (s : ℝ) (y : State 2) : ℝ := critπ (bautinSurfP s 2) (fnl s (chartPt s y)) 1
+def G1 (s : ℝ) (y : State 2) : ℝ := critπ (bautinSurfP s 2) (bautinSurfFnl s 2 (chartPt s y)) 1
 
 /-- `f₁` on the manifold. -/
 def f1v (s : ℝ) (y : State 2) : ℝ :=
@@ -388,8 +334,9 @@ def f1v (s : ℝ) (y : State 2) : ℝ :=
       G1 s y = PV1_1 s * f1v s y + PV1_2 s * (Real.cos (ux s y) - 1) +
         PV1_3 s * (Real.sin (ux s y) - ux s y) := by
   obtain ⟨c0, c2, c3⟩ := chartPt_apply hs y
-  obtain ⟨g0, g1⟩ := critπ_bautin hs (fnl s (chartPt s y))
-  simp only [G0, G1, g0, g1, fnl_apply hs, f1v]
+  obtain ⟨g0, g1⟩ := critπ_bautin hs (bautinSurfFnl s 2 (chartPt s y))
+  simp only [G0, G1, g0, g1, bautinSurfFnl_apply hs two_pos (bautinSurf_u_pos s) (KA_eq_surf hs),
+      f1v]
   simp [c0, c2, c3]
 
 /-! ## Orders of the pieces -/
@@ -1156,10 +1103,13 @@ component `3`. Static evidence on the model. -/
 model. -/
 @[tmio M, powerlib_domain] theorem defect_eq {s : ℝ} (hs : 0 < s) (y : State 2) :
     invarianceDefect (fderiv ℝ (bautinSurf s 2).field 0) (critP (bautinSurfQ s 2) (bautinSurfP s 2))
-      (fnl s) (manifold s) (critι (bautinSurfQ s 2) y) = dcomp2 s y • w1 s + dcomp3 s y • w2 s := by
-  have hc := isCritical_bautin hs
+      (bautinSurfFnl s 2) (manifold s) (critι (bautinSurfQ s 2) y) =
+        dcomp2 s y • w1 s + dcomp3 s y • w2 s := by
+  have hc := (bautinSurf_isCriticalPair (w := 2) hs (by norm_num)
+    (bautinSurf_u_pos s)).toIsCritical
   obtain ⟨L, hL, hLv⟩ := hasFDerivAt_manifoldH s y
-  have hdef := invarianceDefect_comp_chart (A := fderiv ℝ (bautinSurf s 2).field 0) (f := fnl s)
+  have hdef := invarianceDefect_comp_chart (A := fderiv ℝ (bautinSurf s 2).field 0)
+      (f := bautinSurfFnl s 2)
     hc.isChart hL.differentiableAt
   rw [show (fun x => manifoldH s (critπ (bautinSurfP s 2) x)) = manifold s from rfl, hL.fderiv]
     at hdef
@@ -1168,17 +1118,18 @@ model. -/
     rw [manifold, hc.critπ_critι]
   have hN : normalField (fderiv ℝ (bautinSurf s 2).field 0) (critP (bautinSurfQ s 2) (bautinSurfP s
       2))
-      (fnl s) (manifold s) (critι (bautinSurfQ s 2) y) =
-        fderiv ℝ (bautinSurf s 2).field 0 (manifoldH s y) + (fnl s (chartPt s y) -
-          critι (bautinSurfQ s 2) (critπ (bautinSurfP s 2) (fnl s (chartPt s y)))) := by
+      (bautinSurfFnl s 2) (manifold s) (critι (bautinSurfQ s 2) y) =
+        fderiv ℝ (bautinSurf s 2).field 0 (manifoldH s y) + (bautinSurfFnl s 2 (chartPt s y) -
+          critι (bautinSurfQ s 2) (critπ (bautinSurfP s 2) (bautinSurfFnl s 2 (chartPt s y)))) := by
     rw [normalField, hφ]
     have h1 : critπ (bautinSurfP s 2) (fderiv ℝ (bautinSurf s 2).field 0 (manifoldH s y)) = 0 := by
       rw [hc.critπ_apply, critπ_manifoldH hs, map_zero]
     simp [critP, h1, chartPt]
-  have hker : critπ (bautinSurfP s 2) (L (chartField (fderiv ℝ (bautinSurf s 2).field 0) (fnl s)
+  have hker : critπ (bautinSurfP s 2) (L (chartField (fderiv ℝ (bautinSurf s 2).field 0)
+      (bautinSurfFnl s 2)
       (manifold s) (critι (bautinSurfQ s 2)) (critπ (bautinSurfP s 2)) y) -
       normalField (fderiv ℝ (bautinSurf s 2).field 0) (critP (bautinSurfQ s 2) (bautinSurfP s 2))
-        (fnl s) (manifold s) (critι (bautinSurfQ s 2) y)) = 0 := by
+        (bautinSurfFnl s 2) (manifold s) (critι (bautinSurfQ s 2) y)) = 0 := by
     rw [hLv, hN]
     simp only [map_sub, map_add, map_smul, critπ_w1 hs, critπ_w2 hs, hc.critπ_apply,
       critπ_manifoldH hs, hc.critπ_critι]
@@ -1186,10 +1137,14 @@ model. -/
   rw [ker_decomp hs hker, hLv, hN, chartField_eq hs]
   obtain ⟨c0, c2, c3⟩ := chartPt_apply hs y
   congr 2
-  · simp [w1, w2, A_apply hs, fnl_apply hs, critι_bautin, rotL_apply0, rotL_apply1, manifoldH, c0,
+  · simp [w1, w2, bautinSurf_fderiv_apply hs two_pos (bautinSurf_u_pos s) (KA_eq_surf hs),
+      bautinSurfFnl_apply hs two_pos (bautinSurf_u_pos s) (KA_eq_surf hs), critι_bautinSurfQ,
+      rotL_apply0, rotL_apply1, manifoldH, c0,
       dcomp2, pv, G0, G1]
     ring
-  · simp [w1, w2, A_apply hs, fnl_apply hs, critι_bautin, rotL_apply0, rotL_apply1, manifoldH, c0,
+  · simp [w1, w2, bautinSurf_fderiv_apply hs two_pos (bautinSurf_u_pos s) (KA_eq_surf hs),
+      bautinSurfFnl_apply hs two_pos (bautinSurf_u_pos s) (KA_eq_surf hs), critι_bautinSurfQ,
+      rotL_apply0, rotL_apply1, manifoldH, c0,
       dcomp3, pv, G0, G1, A10_W10 hs, A11_W20 hs]
     ring
 
@@ -1274,10 +1229,11 @@ model. -/
     IsOrder (critP (bautinSurfQ s 2) (bautinSurfP s 2))
       (invarianceDefect (fderiv ℝ (bautinSurf s 2).field 0) (critP (bautinSurfQ s 2) (bautinSurfP s
           2))
-        (fnl s) (manifold s)) 5 := by
-  have h := (isCritical_bautin hs).isChart.isOrder_of_isBigO (k := 5)
+        (bautinSurfFnl s 2) (manifold s)) 5 := by
+  have h := ((bautinSurf_isCriticalPair (w := 2) hs (by norm_num)
+    (bautinSurf_u_pos s)).toIsCritical).isChart.isOrder_of_isBigO (k := 5)
     (G := invarianceDefect (fderiv ℝ (bautinSurf s 2).field 0)
-      (critP (bautinSurfQ s 2) (bautinSurfP s 2)) (fnl s) (manifold s)) ?_
+      (critP (bautinSurfQ s 2) (bautinSurfP s 2)) (bautinSurfFnl s 2) (manifold s)) ?_
   · exact_mod_cast h
   have h2 : (fun y : State 2 => dcomp2 s y • w1 s) =O[𝓝 0] fun y => ‖y‖ ^ 5 :=
     (IsBigO.of_bound ‖w1 s‖ (Eventually.of_forall fun y => by
@@ -1306,15 +1262,17 @@ invariance defect `O(‖u‖⁵)`, the quintic jet `BautinW2.jet s`;
     {s : ℝ} (hs : 0 < s) (hw : s < 2) (hN : bautinSurfNum s 2 = 0) :
     connection% (bautinSurf s 2 ∈ family.den (.flow .unstable)) := by
   obtain ⟨h1, h2⟩ := root_upper hs hw hN
-  obtain ⟨h3, h1', h0, hH⟩ := bautinSurf_boundary hs (by norm_num) (u_pos s)
+  obtain ⟨h3, h1', h0, hH⟩ := bautinSurf_boundary (w := 2) hs (by norm_num) (bautinSurf_u_pos s)
   refine mem_den_unstable_of_secondLyapunov_pos (bautinSurf s 2) h3 h1' h0 hH
-    (bautinSurf_isCriticalPair hs (by norm_num) (u_pos s)) (contDiffAt_manifold s) (manifold_zero s)
-    (fderiv_manifold_zero s) (critP_manifold hs) (isOrder_defect hs) (J := jet s) ?_ ?_
+    (bautinSurf_isCriticalPair (w := 2) hs (by norm_num) (bautinSurf_u_pos s))
+    (manifold_data hs).1 (manifold_data hs).2.1 (manifold_data hs).2.2.1 (manifold_data hs).2.2.2
+    (isOrder_defect hs) (J := jet s) ?_ ?_
     (jet_l1_eq_zero hs hN) (by rw [jet_l2 hs]; exact L2V_upper h1 h2)
   · refine ((G0_sub_jet hs).trans_isLittleO
       (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero (by norm_num : 5 < 6))).congr_left
       fun y => ?_
-    rw [show (fun x => (bautinSurf s 2).field x - fderiv ℝ (bautinSurf s 2).field 0 x) = fnl s
+    rw [show (fun x => (bautinSurf s 2).field x - fderiv ℝ
+        (bautinSurf s 2).field 0 x) = bautinSurfFnl s 2
       from rfl, chartField_eq hs, G0]
     simp only [Dynamics.Degenerate.PlanarFocus.frameX_apply,
       Dynamics.Degenerate.PlanarFocus.frameY_apply, PiLp.add_apply, rotL_apply0]
@@ -1322,7 +1280,8 @@ invariance defect `O(‖u‖⁵)`, the quintic jet `BautinW2.jet s`;
   · refine ((G1_sub_jet hs).trans_isLittleO
       (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero (by norm_num : 5 < 6))).congr_left
       fun y => ?_
-    rw [show (fun x => (bautinSurf s 2).field x - fderiv ℝ (bautinSurf s 2).field 0 x) = fnl s
+    rw [show (fun x => (bautinSurf s 2).field x - fderiv ℝ
+        (bautinSurf s 2).field 0 x) = bautinSurfFnl s 2
       from rfl, chartField_eq hs, G1]
     simp only [Dynamics.Degenerate.PlanarFocus.frameX_apply,
       Dynamics.Degenerate.PlanarFocus.frameY_apply, PiLp.add_apply, rotL_apply0, rotL_apply1]
@@ -1338,15 +1297,17 @@ invariance defect `O(‖u‖⁵)`, the quintic jet `BautinW2.jet s`;
     {s : ℝ} (hs : 0 < s) (hw : 2 < s) (hN : bautinSurfNum s 2 = 0) :
     connection% (bautinSurf s 2 ∈ family.den (.flow .unstable)) := by
   obtain ⟨h1, h2⟩ := root_lower hw hN
-  obtain ⟨h3, h1', h0, hH⟩ := bautinSurf_boundary hs (by norm_num) (u_pos s)
+  obtain ⟨h3, h1', h0, hH⟩ := bautinSurf_boundary (w := 2) hs (by norm_num) (bautinSurf_u_pos s)
   refine mem_den_unstable_of_secondLyapunov_pos (bautinSurf s 2) h3 h1' h0 hH
-    (bautinSurf_isCriticalPair hs (by norm_num) (u_pos s)) (contDiffAt_manifold s) (manifold_zero s)
-    (fderiv_manifold_zero s) (critP_manifold hs) (isOrder_defect hs) (J := jet s) ?_ ?_
+    (bautinSurf_isCriticalPair (w := 2) hs (by norm_num) (bautinSurf_u_pos s))
+    (manifold_data hs).1 (manifold_data hs).2.1 (manifold_data hs).2.2.1 (manifold_data hs).2.2.2
+    (isOrder_defect hs) (J := jet s) ?_ ?_
     (jet_l1_eq_zero hs hN) (by rw [jet_l2 hs]; exact L2V_lower h1 h2)
   · refine ((G0_sub_jet hs).trans_isLittleO
       (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero (by norm_num : 5 < 6))).congr_left
       fun y => ?_
-    rw [show (fun x => (bautinSurf s 2).field x - fderiv ℝ (bautinSurf s 2).field 0 x) = fnl s
+    rw [show (fun x => (bautinSurf s 2).field x - fderiv ℝ
+        (bautinSurf s 2).field 0 x) = bautinSurfFnl s 2
       from rfl, chartField_eq hs, G0]
     simp only [Dynamics.Degenerate.PlanarFocus.frameX_apply,
       Dynamics.Degenerate.PlanarFocus.frameY_apply, PiLp.add_apply, rotL_apply0]
@@ -1354,7 +1315,8 @@ invariance defect `O(‖u‖⁵)`, the quintic jet `BautinW2.jet s`;
   · refine ((G1_sub_jet hs).trans_isLittleO
       (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero (by norm_num : 5 < 6))).congr_left
       fun y => ?_
-    rw [show (fun x => (bautinSurf s 2).field x - fderiv ℝ (bautinSurf s 2).field 0 x) = fnl s
+    rw [show (fun x => (bautinSurf s 2).field x - fderiv ℝ
+        (bautinSurf s 2).field 0 x) = bautinSurfFnl s 2
       from rfl, chartField_eq hs, G1]
     simp only [Dynamics.Degenerate.PlanarFocus.frameX_apply,
       Dynamics.Degenerate.PlanarFocus.frameY_apply, PiLp.add_apply, rotL_apply0, rotL_apply1]

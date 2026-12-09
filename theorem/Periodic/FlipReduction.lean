@@ -36,7 +36,7 @@ Scope.
   `K ‖e‖⁴` on `‖e‖ ≤ ρ₀` (a period map of class `C⁴`). `DP(p) = Φ(T, 0)` and the expansion are
   not derived from `G` here; they are derived from the field in
   `theorem/Periodic/FlowDerivative.lean` (`hasStrictFDerivAt_periodMap`) and
-  `theorem/Periodic/PeriodMapTaylor.lean` (`periodMap_taylor`), composed for a periodic solution
+  `theorem/Periodic/PeriodMapJet.lean` (`periodMap_taylor`), composed for a periodic solution
   in `theorem/Periodic/FlipOrbit.lean`.
 * The spectral hypothesis is in projector form: `M v = −v`, `w ∘ M = −w`, `w v = 1`, and a power of
   the deflated map `L = M + v wᵀ` of norm below one. `multipliers_of_deflateAt` at `μ = −1` shows

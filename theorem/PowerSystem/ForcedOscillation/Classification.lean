@@ -616,7 +616,7 @@ so the threshold classifier never answers "forced" and answers "natural" iff `ε
     have h := Periodic.transition_mulVec_add_period hAc hAP hT hw ht
     have := congrFun h 0
     simpa [δ] using this
-  exact ParametricResonance.Signature.classify_floquet hT hμ hδc.continuousOn hmode hne hε hN
+  exact LTI.StartUp.classify_floquet hT hμ hδc.continuousOn hmode hne hε hN
 
 end StartUp
 

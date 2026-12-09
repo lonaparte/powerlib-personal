@@ -132,7 +132,7 @@ abbrev QuarticRouthViolation (a3 a2 a1 a0 : ℝ) : Prop :=
 @[tmio T, powerlib_foundation] theorem quartic_hurwitz_iff (a3 a2 a1 a0 : ℝ) :
     (∀ s : ℂ, s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0 →
       s.re < 0) ↔
-      0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 := by
+      QuarticRouth a3 a2 a1 a0 := by
   set f : ℝ[X] := X ^ 4 + C a3 * X ^ 3 + C a2 * X ^ 2 + C a1 * X + C a0 with hf
   have hd : f.natDegree = 4 := by rw [hf]; compute_degree!
   have hm : f.Monic := by rw [hf]; monicity!
@@ -145,7 +145,7 @@ abbrev QuarticRouthViolation (a3 a2 a1 a0 : ℝ) : Prop :=
   have hstep := hurwitz_iff_routhStep (p := f) (by rw [hd]; norm_num)
     (by rw [hm.leadingCoeff]; exact one_pos)
   simp only [hev, hnc] at hstep
-  rw [hstep]
+  rw [hstep, QuarticRouth]
   by_cases h3 : 0 < a3
   swap
   · simp only [h3, false_and]
@@ -162,7 +162,7 @@ abbrev QuarticRouthViolation (a3 a2 a1 a0 : ℝ) : Prop :=
       ∀ s : ℂ, s ^ 3 + (((a3 * a2 - a1) / a3 ^ 2 : ℝ) : ℂ) * s ^ 2 + ((a1 / a3 : ℝ) : ℂ) * s +
         ((a0 / a3 : ℝ) : ℂ) = 0 → s.re < 0 :=
     forall_congr' fun s => imp_congr_left (by rw [hq, mul_eq_zero, or_iff_right h3'])
-  rw [hcub, cubic_roots_re_neg_iff]
+  rw [hcub, cubic_roots_re_neg_iff, CubicRouth]
   have e : (a3 * a2 - a1) / a3 ^ 2 * (a1 / a3) - a0 / a3 =
       ((a3 * a2 - a1) * a1 - a3 ^ 2 * a0) / a3 ^ 3 := by field_simp
   simp only [h3, true_and]
@@ -330,7 +330,7 @@ the third Hurwitz determinant are nonnegative. -/
 /-- A strict violation of a Routh sign condition (a negative coefficient, or a negative third
 Hurwitz determinant) gives a root with positive real part. -/
 @[tmio T, powerlib_foundation] theorem exists_quartic_root_re_pos_of_violation {a3 a2 a1 a0 : ℝ}
-    (h : a3 < 0 ∨ a2 < 0 ∨ a1 < 0 ∨ a0 < 0 ∨ a3 * a2 * a1 < a1 ^ 2 + a3 ^ 2 * a0) :
+    (h : QuarticRouthViolation a3 a2 a1 a0) :
     ∃ s : ℂ, s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0 ∧
       0 < s.re := by
   by_contra hn
@@ -353,7 +353,7 @@ is the quartic, `IsHurwitz A` iff the Routh conditions hold. -/
     (hchar : ∀ s : ℂ, (Linear.characteristicMatrix A s).det =
       s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ)) :
     LinearSystems.IsHurwitz A ↔
-      0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 :=
+      QuarticRouth a3 a2 a1 a0 :=
   (isHurwitz_iff_of_det_characteristicMatrix A fun s => by rw [hchar]).trans
     (quartic_hurwitz_iff a3 a2 a1 a0)
 
@@ -364,7 +364,7 @@ part, in the shape of `unstable_of_exists_complex_eigenvalue_re_pos`. -/
     (A : Matrix (Fin n) (Fin n) ℝ) {a3 a2 a1 a0 : ℝ}
     (hchar : ∀ s : ℂ, (Linear.characteristicMatrix A s).det =
       s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ))
-    (h : a3 < 0 ∨ a2 < 0 ∨ a1 < 0 ∨ a0 < 0 ∨ a3 * a2 * a1 < a1 ^ 2 + a3 ^ 2 * a0) :
+    (h : QuarticRouthViolation a3 a2 a1 a0) :
     ∃ (μ : ℂ) (v : Fin n → ℂ),
       v ≠ 0 ∧ A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v ∧ 0 < μ.re := by
   obtain ⟨s, hs, hre⟩ := exists_quartic_root_re_pos_of_violation h
@@ -496,11 +496,11 @@ polynomial (`coeffs_of_det_characteristicMatrix_quartic`). -/
     (A : Matrix (Fin 4) (Fin 4) ℝ) {a3 a2 a1 a0 : ℝ}
     (hchar : ∀ s : ℂ, (Linear.characteristicMatrix A s).det =
       s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ)) :
-    RouthFin4 A ↔ 0 < a3 ∧ 0 < a1 ∧ 0 < a0 ∧ a1 ^ 2 + a3 ^ 2 * a0 < a3 * a2 * a1 := by
+    RouthFin4 A ↔ QuarticRouth a3 a2 a1 a0 := by
   obtain ⟨ht, h2, h3, hd⟩ := coeffs_of_det_characteristicMatrix_quartic A hchar
   have e1 : (-a1) ^ 2 + (-a3) ^ 2 * a0 = a1 ^ 2 + a3 ^ 2 * a0 := by ring
   have e2 : -a3 * a2 * -a1 = a3 * a2 * a1 := by ring
-  simp only [RouthFin4, ht, h2, h3, hd, neg_lt_zero, e1, e2]
+  simp only [RouthFin4, QuarticRouth, ht, h2, h3, hd, neg_lt_zero, e1, e2]
 
 /-- A strict violation of the 4×4 Routh conditions of a matrix is a strict violation of the
 quartic Routh conditions of its characteristic polynomial: a negative coefficient or a negative
@@ -509,12 +509,11 @@ third Hurwitz determinant (`coeffs_of_det_characteristicMatrix_quartic`). -/
     (A : Matrix (Fin 4) (Fin 4) ℝ) {a3 a2 a1 a0 : ℝ}
     (hchar : ∀ s : ℂ, (Linear.characteristicMatrix A s).det =
       s ^ 4 + (a3 : ℂ) * s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ)) :
-    RouthViolationFin4 A ↔
-      a3 < 0 ∨ a2 < 0 ∨ a1 < 0 ∨ a0 < 0 ∨ a3 * a2 * a1 < a1 ^ 2 + a3 ^ 2 * a0 := by
+    RouthViolationFin4 A ↔ QuarticRouthViolation a3 a2 a1 a0 := by
   obtain ⟨ht, h2, h3, hd⟩ := coeffs_of_det_characteristicMatrix_quartic A hchar
   have e1 : (-a1) ^ 2 + (-a3) ^ 2 * a0 = a1 ^ 2 + a3 ^ 2 * a0 := by ring
   have e2 : -a3 * a2 * -a1 = a3 * a2 * a1 := by ring
-  simp only [RouthViolationFin4, ht, h2, h3, hd, neg_pos, e1, e2]
+  simp only [RouthViolationFin4, QuarticRouthViolation, ht, h2, h3, hd, neg_pos, e1, e2]
 
 /-- The characteristic determinant of a 4×4 matrix as the monic quartic with coefficients
 `−tr A`, `m₂`, `−m₃`, `det A` (`det_characteristicMatrix_fin_four`). -/

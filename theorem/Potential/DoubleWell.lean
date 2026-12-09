@@ -20,6 +20,9 @@ theory/T-endpoint-laplace-asymptotics.md §1.2.
 Results.
 * `doubleWell a b θ = −aθ²/2 + bθ⁴/4`; `hasDerivAt_doubleWell`: `V' = −aθ + bθ³`;
   `hasDerivAt_doubleWell_deriv`: `V'' = −a + 3bθ²`.
+* `doubleWellGrad a b θ = −aθ + bθ³` (the gradient `V'`, the cubic radial field of the Hopf and
+  guard normal forms); `doubleWellGrad_of_sq`, `hasDerivAt_doubleWellGrad_of_sq` (`b ≠ 0`,
+  `θ² = a/b`): `θ` is a zero of the field and its linearization rate there is `2a`, whatever `b`.
 * `doubleWell_critical_iff` (`0 ≤ a`, `0 < b`): critical points `0, ±√(a/b)`.
 * `doubleWell_identity` (`a, b ≠ 0`): `V = (a²/4b)[1 − bθ²/a]² − a²/4b` (positive sign in front
   of the square; correction to T-potential-wells §1.2).
@@ -56,6 +59,23 @@ def doubleWell (a b θ : ℝ) : ℝ := -a * θ ^ 2 / 2 + b * θ ^ 4 / 4
     HasDerivAt (fun θ => -a * θ + b * θ ^ 3) (-a + 3 * b * θ ^ 2) θ := by
   have h := ((hasDerivAt_id θ).const_mul (-a)).add ((hasDerivAt_pow 3 θ).const_mul b)
   exact h.congr_deriv (by push_cast; ring)
+
+/-- The gradient `V'(θ) = −aθ + bθ³` of the double well: the cubic radial field
+`ṙ = −a r + b r³`. -/
+def doubleWellGrad (a b θ : ℝ) : ℝ := -a * θ + b * θ ^ 3
+
+/-- A point with `θ² = a/b` (`b ≠ 0`) is a zero of the gradient. -/
+@[tmio T, powerlib_foundation] theorem doubleWellGrad_of_sq {a b θ : ℝ} (hb : b ≠ 0)
+    (hθ : θ ^ 2 = a / b) : doubleWellGrad a b θ = 0 := by
+  rw [doubleWellGrad, show θ ^ 3 = θ * θ ^ 2 by ring, hθ]
+  field_simp
+  ring
+
+/-- **The linearization rate at the nonzero zeros**: at `θ² = a/b` (`b ≠ 0`) the gradient
+`−aθ + bθ³` has slope `−a + 3b(a/b) = 2a`, independent of `b`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_doubleWellGrad_of_sq {a b θ : ℝ} (hb : b ≠ 0)
+    (hθ : θ ^ 2 = a / b) : HasDerivAt (doubleWellGrad a b) (2 * a) θ :=
+  (hasDerivAt_doubleWell_deriv a b θ).congr_deriv (by rw [hθ]; field_simp; ring)
 
 /-- Correction: `V = (a²/4b)[1 − bθ²/a]² − a²/4b` (positive sign in front of the square). -/
 @[tmio T, powerlib_foundation] theorem doubleWell_identity {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0)

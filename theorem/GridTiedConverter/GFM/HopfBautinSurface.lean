@@ -1,4 +1,5 @@
-import theorem.GridTiedConverter.GFM.HopfBautinLine
+import theorem.GridTiedConverter.GFM.HopfLineInstability
+import theorem.Dynamics.CenterReductionBautin
 
 /-! # The Hopf boundary of the zero-current VSM in units of the Hopf period (two parameters)
 
@@ -13,8 +14,9 @@ Model boundary.
   `D = 2 s w/(u² + 4s²)` (so `D/M = 2s/u`, `E²ω₀/(LM) = (u² + 4s²)/u`), in the physical range
   `s, w > 0`, `u > 0`. Every zero-current point on the Hopf boundary of the quartic is one of
   these after scaling time by its Hopf frequency `ω` and the line current by a constant (the
-  study's normalisation `ω = 1`; the scaling is not formalised here). `bautinPath s` is the line
-  `w = 1` (`bautinPath_eq_bautinSurf`).
+  study's normalisation `ω = 1`; the scaling is not formalised here). The path `bautinPath s`
+  of `theorem/GridTiedConverter/GFM/HopfBautinLine.lean` (which imports this module) is the line
+  `w = 1` (`bautinPath_eq_bautinSurf` there).
 * Content: the operating point, the requirements, the Jacobian, the quartic
   `(z² + 1)(z² + τ z + Δ)` with `τ = 2s(s² + w²)/u`, `Δ = (u² + 4s²)/u`, the explicit critical
   pair at `ω = 1` for every `(s, w)` of the range, and the Bautin polynomial `bautinSurfNum`
@@ -36,8 +38,13 @@ Results.
   the chart jet on the lines `w = const`, `L1V_eq` of the line modules; the same polynomial as the
   frequency-normalised numerator `ellNum 1 (s²) (w²)` of
   `theorem/GridTiedConverter/GFM/HopfLyapunovSymbolic.lean`, whose Bautin set has the lower
-  branch `w < s` and the upper branch `w > s` in these coordinates), `bautinPath_eq_bautinSurf`,
-  `bautinSurfNum_one` (on the line `w = 1` it is `bautinNum` up to the factor `s⁴`).
+  branch `w < s` and the upper branch `w > s` in these coordinates).
+* The model about the origin, for every line `w`: `bautinSurf_u_pos` (`u > 0` for `w > 1`),
+  `bautinSurfFnl` (the nonlinear part `f = F − DF(0)`), `bautinSurf_fderiv_zero`,
+  `bautinSurf_fderiv_apply` (the linear part, componentwise), `bautinSurfFnl_apply`
+  (`f = (0, K((cos x₀ − 1) x₂ + sin x₀ x₃), cos x₀ − 1, sin x₀ − x₀)`,
+  `K = −(u² + 4s²)/(w u)`), `critι_bautinSurfQ` (the critical chart); the lines `w = 2`, `w = 3`
+  read them.
 * The stability of Bautin points of the family (second Lyapunov coefficient) along the lines
   `w = 3` and `w = 2` is decided in `theorem/GridTiedConverter/GFM/HopfBautinW3Point.lean` and
   `theorem/GridTiedConverter/GFM/HopfBautinW2Point.lean`.
@@ -191,13 +198,7 @@ def bautinSurfP (s w : ℝ) : Fin 4 → ℂ :=
   have hZ : (s ^ 2 + w ^ 2 + 1) ^ 2 - 4 * w ^ 2 ≠ 0 := hZ'.ne'
   have hZ2 : (s ^ 2 + w ^ 2 + 1) ^ 2 - w ^ 2 * 4 ≠ 0 := by rw [mul_comm]; exact hZ
   have hK : (s ^ 2 + w ^ 2 - 1) ^ 2 + 4 * s ^ 2 ≠ 0 := by positivity
-  refine ⟨?_, one_pos, ?_, ?_, ?_⟩
-  · have hf : (bautinSurf s w).field = (bautinSurf s w).g.field := by
-      funext z; simp [Model.field, bautinSurf_point]
-    rw [hf]
-    ext i
-    fin_cases i <;> norm_num [field, bautinSurf, Network.power_eq, Network.rateD,
-      Network.rateQ, Network.X]
+  refine ⟨⟨one_pos, ?_, ?_, ?_⟩, ?_⟩
   · rw [bautinSurf_jacobianC hs hw hu]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, bautinSurfQ, Complex.ext_iff,
@@ -221,14 +222,12 @@ def bautinSurfP (s w : ℝ) : Fin 4 → ℂ :=
     all_goals (try refine ⟨?_, ?_⟩)
     all_goals field_simp
     all_goals ring
-
-/-- **The path `bautinPath` is the line `w = 1` of the family.** Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem bautinPath_eq_bautinSurf {s : ℝ} (hs : s ≠ 0) :
-    bautinPath s = bautinSurf s 1 := by
-  have h4 : 4 + s ^ 2 ≠ 0 := by positivity
-  have h4' : (s ^ 2 + 1 ^ 2 - 1) ^ 2 + 4 * s ^ 2 ≠ 0 := by positivity
-  simp only [bautinPath, bautinSurf, Model.mk.injEq, VSM.mk.injEq, and_true, true_and]
-  constructor <;> field_simp <;> ring
+  · have hf : (bautinSurf s w).field = (bautinSurf s w).g.field := by
+      funext z; simp [Model.field, bautinSurf_point]
+    rw [hf]
+    ext i
+    fin_cases i <;> norm_num [field, bautinSurf, Network.power_eq, Network.rateD,
+      Network.rateQ, Network.X]
 
 /-- **The Bautin polynomial of the family**, `N(s², w²)`: up to positive factors the numerator of
 the first coefficient of the chart jet on the lines `w = const` (the polynomial `ellNum 1 (s²) (w²)`
@@ -243,12 +242,75 @@ def bautinSurfNum (s w : ℝ) : ℝ :=
     25 * s ^ 8 * w ^ 6 - 5 * s ^ 6 * w ^ 8 + 21 * s ^ 4 * w ^ 10 + 19 * s ^ 2 * w ^ 12 +
     5 * w ^ 14
 
-/-- On the line `w = 1` the Bautin polynomial is `s⁴ bautinNum s`. Static evidence on the
+/-! ## The model about the origin in the critical chart -/
+
+section Chart
+
+open powerlib.Dynamics.CenterManifold (critι critι_apply reV_apply imV_apply)
+
+/-- `u = s² + w² − 1 > 0` on every line `w > 1`. -/
+@[tmio M, powerlib_domain] theorem bautinSurf_u_pos (s : ℝ) {w : ℝ} (hw : 1 < w := by norm_num) :
+    0 < s ^ 2 + w ^ 2 - 1 := by nlinarith [sq_nonneg s]
+
+/-- The nonlinear part `f = F − DF(0)` of the field of the family. -/
+def bautinSurfFnl (s w : ℝ) (x : State 4) : State 4 :=
+  (bautinSurf s w).field x - fderiv ℝ (bautinSurf s w).field 0 x
+
+/-- The linear part of the field at the origin. Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem bautinSurf_fderiv_zero {s w : ℝ} (hs : 0 < s) (hw : 0 < w)
+    (hu : 0 < s ^ 2 + w ^ 2 - 1) :
+    fderiv ℝ (bautinSurf s w).field 0 = Matrix.toEuclideanCLM (n := Fin 4) (𝕜 := ℝ)
+      !![0, 1, 0, 0;
+        0, -(2 * s / (s ^ 2 + w ^ 2 - 1)),
+          -(((s ^ 2 + w ^ 2 - 1) ^ 2 + 4 * s ^ 2) / (w * (s ^ 2 + w ^ 2 - 1))), 0;
+        0, 0, -s, w; 1, 0, -w, -s] := by
+  rw [show (bautinSurf s w).field = fun z => (bautinSurf s w).g.field (z + (bautinSurf s w).point)
+    from rfl, fderiv_comp_add_right, zero_add, Model.fderiv_point, bautinSurf_jac hs hw hu]
+
+/-- The linear part componentwise, with the entry `K = −(u² + 4s²)/(w u)` read as a given value.
+Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem bautinSurf_fderiv_apply {s w K : ℝ} (hs : 0 < s) (hw : 0 < w)
+    (hu : 0 < s ^ 2 + w ^ 2 - 1)
+    (hK : K = -(((s ^ 2 + w ^ 2 - 1) ^ 2 + 4 * s ^ 2) / (w * (s ^ 2 + w ^ 2 - 1))))
+    (x : State 4) (i : Fin 4) :
+    fderiv ℝ (bautinSurf s w).field 0 x i = ![x 1,
+        -(2 * s / (s ^ 2 + w ^ 2 - 1)) * x 1 + K * x 2,
+      -s * x 2 + w * x 3, x 0 - w * x 2 - s * x 3] i := by
+  rw [bautinSurf_fderiv_zero hs hw hu, Dynamics.toEuclideanCLM_apply, hK]
+  fin_cases i <;> simp [Fin.sum_univ_four] <;> ring
+
+/-- **The nonlinearities**: `f = (0, K((cos x₀ − 1) x₂ + sin x₀ · x₃), cos x₀ − 1, sin x₀ − x₀)`,
+`K = −(u² + 4s²)/(w u)`. Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem bautinSurfFnl_apply {s w K : ℝ} (hs : 0 < s) (hw : 0 < w)
+    (hu : 0 < s ^ 2 + w ^ 2 - 1)
+    (hK : K = -(((s ^ 2 + w ^ 2 - 1) ^ 2 + 4 * s ^ 2) / (w * (s ^ 2 + w ^ 2 - 1))))
+    (x : State 4) (i : Fin 4) :
+    bautinSurfFnl s w x i = ![0, K * ((Real.cos (x 0) - 1) * x 2 + Real.sin (x 0) * x 3),
+      Real.cos (x 0) - 1, Real.sin (x 0) - x 0] i := by
+  have hf : (bautinSurf s w).field x = (bautinSurf s w).g.field x := by
+    simp [Model.field, bautinSurf_point]
+  have hu0 : s ^ 2 + w ^ 2 - 1 ≠ 0 := hu.ne'
+  have hw0 : w ≠ 0 := hw.ne'
+  have hK0 : (s ^ 2 + w ^ 2 - 1) ^ 2 + 4 * s ^ 2 ≠ 0 := by positivity
+  rw [bautinSurfFnl, PiLp.sub_apply, hf, bautinSurf_fderiv_apply hs hw hu hK, hK]
+  fin_cases i <;>
+    simp [VSM.field, bautinSurf, Network.power_eq, Network.rateD, Network.rateQ, Network.X] <;>
+    field_simp <;> ring
+
+/-- The critical chart `ι = critι q` of the family, `K₁ = u² + 4s²`. Static evidence on the
 model. -/
-@[tmio M, powerlib_domain] theorem bautinSurfNum_one (s : ℝ) :
-    bautinSurfNum s 1 = s ^ 4 * bautinNum s := by
-  unfold bautinSurfNum bautinNum
-  ring
+@[tmio M, powerlib_domain] theorem critι_bautinSurfQ (s w : ℝ) (y : State 2) (i : Fin 4) :
+    critι (bautinSurfQ s w) y i =
+      ![((s ^ 2 + w ^ 2 - 1) ^ 2 + 4 * s ^ 2) * (y 0 + y 1),
+        ((s ^ 2 + w ^ 2 - 1) ^ 2 + 4 * s ^ 2) * (y 0 - y 1),
+        (w * (s ^ 2 + w ^ 2 - 1) - 2 * s * w) * y 0 + (w * (s ^ 2 + w ^ 2 - 1) + 2 * s * w) * y 1,
+        (s * (s ^ 2 + w ^ 2 + 1) + (s ^ 2 + w ^ 2 - 1 - 2 * s ^ 2)) * y 0 +
+          (s * (s ^ 2 + w ^ 2 + 1) - (s ^ 2 + w ^ 2 - 1 - 2 * s ^ 2)) * y 1] i := by
+  rw [critι_apply]
+  fin_cases i <;> simp [bautinSurfQ, reV_apply, imV_apply, -Complex.ofReal_mul,
+    -Complex.ofReal_pow, -Complex.ofReal_add, -Complex.ofReal_neg, -Complex.ofReal_sub] <;> ring
+
+end Chart
 
 end VSM
 end powerlib.GFM.Line

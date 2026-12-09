@@ -3,6 +3,7 @@ import theorem.Attributes
 import theorem.Stochastic.Brownian
 import theorem.Stochastic.GaussianLDP
 import theorem.Stochastic.AdditiveNoise
+import theorem.Stochastic.QuadVariation
 
 /-! # Schilder's theorem for the polygonal approximation of Brownian motion
 
@@ -24,7 +25,8 @@ proof of Thm 5.2.3 (Schilder), first step (the polygonal approximations), and Th
 increments).
 
 Results.
-* `ramp`, `mesh`, `node`, `polyPath` (`w(t) = √Δ Σ_k y_k ramp_k(t)`, increments `√Δ y_k`),
+* `ramp`, `mesh` (the nodes are `Stochastic.node`), `polyPath`
+  (`w(t) = √Δ Σ_k y_k ramp_k(t)`, increments `√Δ y_k`),
   `polyNoise` (the normalized scaled increments `√ε (B_{(k+1)Δ} − B_{kΔ})/√Δ`).
 * `polyPath_node` (`w(kΔ) = √Δ Σ_{j<k} y_j`) and `polyPath_polyNoise_node`
   (`polyPath (polyNoise B ε) (kΔ) = √ε (B_{kΔ} − B_0)`): the path is the polygonal interpolation of
@@ -54,9 +56,6 @@ def ramp (Δ a t : ℝ) : ℝ := max 0 (min 1 ((t - a) / Δ))
 /-- Mesh `Δ = T/n` of the uniform partition. -/
 def mesh (T : ℝ≥0) (n : ℕ) : ℝ := T / n
 
-/-- Partition node `j Δ` (as a time in `ℝ≥0`). -/
-def node (T : ℝ≥0) (n j : ℕ) : ℝ≥0 := j * (T / n)
-
 @[tmio T, powerlib_foundation] theorem continuous_ramp (Δ a : ℝ) : Continuous (ramp Δ a) :=
   continuous_const.max (continuous_const.min ((continuous_id.sub continuous_const).div_const Δ))
 
@@ -73,8 +72,8 @@ def polyNoise {Ω : Type*} (B : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) (n : ℕ) 
   fun k => √ε * (B (node T n (k + 1)) ω - B (node T n k) ω) / √(mesh T n)
 
 @[tmio T, powerlib_foundation] theorem coe_node (T : ℝ≥0) (n j : ℕ) :
-    (node T n j : ℝ) = j * mesh T n := by
-  simp [node, mesh]
+    (node T n j : ℝ) = j * mesh T n :=
+  coe_node_eq T n j
 
 @[tmio T, powerlib_foundation] theorem mesh_pos (hT : 0 < (T : ℝ)) (hn : 0 < n) :
     0 < mesh T n :=

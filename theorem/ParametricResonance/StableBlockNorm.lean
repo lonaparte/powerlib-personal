@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.ForcedOrbitFloquet
+import theorem.LTI.ComplexSymmExp
 
 /-! # The norm condition on the stable block is not reachable by a choice of basis
 
@@ -19,7 +20,8 @@ concerns a hypothesis of the formalization, not a claim of the report.
 Results.
 * `row_sum_le_norm` (`linfty_opNorm_def`), `one_le_norm_of_trace_det` — a real `2 × 2` `N` with
   `tr N > 1` and `det N > 1 − tr N + (tr N)²/2` has `‖N‖∞ ≥ 1`.
-* `expS_complexSymm` — `e^{t complexSymm(−σ, β)} = e^{−σt} R(βt)`; a change of basis acts on
+* `expS_complexSymm` — `e^{t complexSymm(−σ, β)} = e^{−σt} R(βt)` (the case `a = −σ` of
+  `LTI.exp_smul_complexSymm`); a change of basis acts on
   `e^{tA}` by Mathlib's `Matrix.exp_conj'`.
 * `no_contracting_basis` — with `βT = π/4` and `e^{−σT}√2 > 1`, `‖e^{T S⁻¹A_sS}‖∞ ≥ 1` for every
   real basis `S` (trace and determinant do not depend on `S`).
@@ -73,25 +75,11 @@ open BlockAveraging (expS)
     exact h1.trans (mul_le_mul hb hc (abs_nonneg _) (by linarith [le_abs_self (N 0 0)]))
   nlinarith [sq_nonneg (N 0 0 - N 1 1)]
 
-/-- `e^{t complexSymm(−σ, β)} = e^{−σt} R(βt)`. -/
+/-- `e^{t complexSymm(−σ, β)} = e^{−σt} R(βt)` (`LTI.exp_smul_complexSymm` at `a = −σ`). -/
 @[tmio T, powerlib_foundation] theorem expS_complexSymm (σ β t : ℝ) :
     expS (complexSymm (-σ) β) t = Real.exp (-(σ * t)) • rot (β * t) := by
-  refine (ForcedOrbit.eq_expS_of_hasDerivAt (Z := Fin 2) (B := complexSymm (-σ) β)
-    (Yf := fun t => Real.exp (-(σ * t)) • rot (β * t)) (fun t => ?_) ?_ t).symm
-  · have hr := NormalForm.hasDerivAt_rot (2 * β) t
-    have e : (fun t => rot (2 * β * t / 2)) = fun t => rot (β * t) := by
-      funext t; congr 1; ring
-    rw [e] at hr
-    have he : HasDerivAt (fun t => Real.exp (-(σ * t))) (Real.exp (-(σ * t)) * -σ) t := by
-      have := ((hasDerivAt_id t).const_mul σ).neg.exp
-      simpa using this
-    refine (he.smul hr).congr_deriv ?_
-    have hb : complexSymm (-σ) β = -σ • (1 : Matrix (Fin 2) (Fin 2) ℝ) + β • J := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [complexSymm, J]
-    rw [hb, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
-    rw [show (2 * β / 2) = β by ring, show 2 * β * t / 2 = β * t by ring]
-    module
-  · simp
+  rw [expS, LTI.exp_smul_complexSymm, neg_mul]
+  rfl
 
 /-- The block `A_s = complexSymm(−σ, β)` with `βT = π/4` and `e^{−σT} √2 > 1`: in **every** real
 basis `S` the `∞`-operator norm of `e^{T S⁻¹A_sS}` is at least one. -/

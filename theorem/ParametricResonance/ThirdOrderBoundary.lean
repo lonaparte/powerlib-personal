@@ -451,7 +451,7 @@ and `tr M < 0`) and `mixedDet(M, N₂) = 0`, so that `Boundary.critical_jury` is
       Averaging.eventually_pos_of_bound (b := K) (C := C₅) 4 hKp hC₅0
         fun ε h0 h1 => (hb ε h0 h1).2.2
     filter_upwards [e1, e2, e3] with ε h1 h2 h3
-    exact Averaging.schurStable_of_jury h1 (by rw [hdetY]; exact h2) h3
+    exact Criteria.schurStable_fin_two_of_jury h1 (by rw [hdetY]; exact h2) h3
   · have e2 : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < -(P ε - 1).det :=
       Averaging.eventually_pos_of_bound (h := fun ε => -(P ε - 1).det) (b := -K) (C := C₅) 4
         (by linarith) hC₅0 fun ε h0 h1 => by

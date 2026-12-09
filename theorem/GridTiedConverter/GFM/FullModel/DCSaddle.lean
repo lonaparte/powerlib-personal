@@ -112,19 +112,15 @@ def bridgeSlopeE (δ E : ℝ) : ℝ :=
     HasFDerivAt (fun z => p.PbrQ (u z) (w z))
       (p.bridgeSlope (u y) (w y) • u' + p.bridgeSlopeE (u y) (w y) • w') y := by
   set φ := Complex.arg (I * p.bridgeCoeff)
-  set a := (p.bridgeMu * conj p.currentAl).re
-  set b := (p.bridgeNu * conj p.currentBe).re
-  have hf : (fun z => p.PbrQ (u z) (w z)) = fun z => w z * w z * a + b +
-      w z * ‖p.bridgeCoeff‖ * Real.sin (u z + φ) := by
-    funext z; rw [p.PbrQ_eq hZt, bridgeOffset]; ring
+  set K := ‖p.bridgeCoeff‖
+  have hf : (fun z => p.PbrQ (u z) (w z)) = fun z => (p.bridgeMu * conj p.currentAl).re * w z ^ 2 +
+      (p.bridgeNu * conj p.currentBe).re +
+      w z * (K * Real.sin φ * Real.cos (u z) + K * Real.cos φ * Real.sin (u z)) := by
+    funext z; rw [p.PbrQ_eq hZt, bridgeOffset, Real.sin_add]; ring
   rw [hf]
-  have hs := (Real.hasDerivAt_sin (u y + φ)).comp_hasFDerivAt y (hu.add_const φ)
-  have h := (((hw.fun_mul hw).mul_const a).add_const b).add
-    ((hw.mul_const ‖p.bridgeCoeff‖).fun_mul hs)
-  refine h.congr_fderiv ?_
-  ext v
-  simp [bridgeSlope, bridgeSlopeE, a, φ]
-  ring
+  refine (Transform.hasFDerivAt_harmonicPower _ _ _ _ hu hw).congr_fderiv ?_
+  rw [bridgeSlope, bridgeSlopeE, Real.cos_add, Real.sin_add]
+  congr 1 <;> congr 1 <;> ring
 
 end Params
 

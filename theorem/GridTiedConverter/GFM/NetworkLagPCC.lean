@@ -50,6 +50,7 @@ noncomputable section
 namespace powerlib.GFM
 namespace NetworkLag
 open Complex ComplexConjugate
+open SpecialFunctions (imp imp_ne_zero)
 
 /-- The cross term of the first-order current:
 `Re(i₀ ī₁) = −(X/ω_b) E δ̇ ((E − V cos δ) X + V sin δ R)/|Z|⁴`. -/

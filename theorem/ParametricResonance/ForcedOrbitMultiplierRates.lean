@@ -333,6 +333,7 @@ section Rates
   set q := (minpoly ℂ (M₀.map (algebraMap ℝ ℂ))).rootMultiplicity e with hqdef
   have hq : 0 < q := (LinearAlgebra.Resolvent.index_pos_iff _ e).mpr he
   obtain ⟨ρ₀, Cr, hρ₀, hCr, hmain⟩ := LinearAlgebra.Resolvent.eigenvalues_of_index he
+  dsimp only [LinearAlgebra.eigIndex] at hmain
   rw [← hqdef] at hmain
   refine ⟨ρ₀, Cr * |c|, hρ₀, by positivity, ?_⟩
   filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < ρ₀ ^ q / (Cr * |c| + 1) by positivity)] with
@@ -1145,10 +1146,13 @@ same for `e^{TA}` and for `e^{TA_s}` (`Resolvent.index_conj`, `Resolvent.index_f
         ((Matrix.charpoly_monic _).mul (Matrix.charpoly_monic _)).ne_zero,
       rootMultiplicity_eq_zero hne, zero_add]
   refine ⟨?_, hma, ?_⟩
-  · rw [expS_modal_map hω hPQ hQP As hA0,
+  · change LinearAlgebra.eigIndex _ e = LinearAlgebra.eigIndex _ e
+    rw [expS_modal_map hω hPQ hQP As hA0,
       LinearAlgebra.Resolvent.index_conj (Linear.complexify_mul_eq_one hPQ)
         (Linear.complexify_mul_eq_one hQP),
-      LinearAlgebra.Resolvent.index_fromBlocks, h0, Nat.zero_max]
+      LinearAlgebra.Resolvent.index_fromBlocks]
+    dsimp only [LinearAlgebra.eigIndex]
+    rw [h0, Nat.zero_max]
   · rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.mem_spectrum_iff_isRoot_charpoly,
       ← rootMultiplicity_pos (Matrix.charpoly_monic _).ne_zero,
       ← rootMultiplicity_pos (Matrix.charpoly_monic _).ne_zero, hma]

@@ -11,8 +11,10 @@ Scope.
 * A field `f : State n → State n` (`State n = EuclideanSpace ℝ (Fin n)`) and a point `x₀`; the
   derivatives are Mathlib's `fderiv` and `iteratedFDeriv` (meaningful for a `C³` field, which the
   laws that need it assume). A frequency `ω₀` and complex vectors `q, p : Fin n → ℂ`; a
-  *critical pair* (`IsCriticalPair`) is an equilibrium `f x₀ = 0` with `A q = iω₀ q`,
-  `Aᵀ p = −iω₀ p`, `⟨p, q⟩ = 1`, `ω₀ > 0`, `A` the Jacobian. Nothing here describes a
+  critical pair of a complex matrix `M` (`IsCritical M ω₀ q p`) is `M q = iω₀ q`,
+  `Mᵀ p = −iω₀ p`, `⟨p, q⟩ = 1`, `ω₀ > 0`; a *critical pair at a Hopf equilibrium*
+  (`IsCriticalPair`, extending `IsCritical`) is one of the complexified Jacobian `A` together
+  with the equilibrium condition `f x₀ = 0`. Nothing here describes a
   physical system; every statement is a generic identity or implication, a foundation result.
   Model families compute `ℓ₁` of their fields with these laws
   (`theorem/GridTiedConverter/GFM/HopfCoefficient.lean`,
@@ -29,7 +31,8 @@ and its scripts `lyap.py`, `s3_hopf_l1.py` (discovery evidence only).
 
 Results.
 * Definitions: the basis vectors `basisVec`, the complexified matrix `cmat` of a real linear map,
-  the complexified Jacobian `jacobianC`, the coefficients `hess`, `third` of `iteratedFDeriv ℝ 2`
+  the complexified Jacobian `jacobianC`, the critical pairs `IsCritical`, `IsCriticalPair`, the
+  coefficients `hess`, `third` of `iteratedFDeriv ℝ 2`
   and `iteratedFDeriv ℝ 3`, their complex multilinear extensions `bilinC`, `trilinC`, the pairing
   `⟨p, x⟩ = Σ p̄ₖ xₖ` (`pairing`), and `firstLyapunov f x₀ ω₀ q p`, which is
   `NormalForm.Hopf.lyap1` of these data (the projection formula is defined once, there).
@@ -141,20 +144,26 @@ def firstLyapunov (f : State n → State n) (x₀ : State n) (ω₀ : ℝ) (q p 
   Hopf.lyap1 (bilinC f x₀) (trilinC f x₀) (jacobianC f x₀)⁻¹.mulVecLin
     (shift2 (jacobianC f x₀) ω₀)⁻¹.mulVecLin (pairing p) ω₀ q (star q)
 
-/-- A critical pair at a Hopf equilibrium: `f x₀ = 0`, `ω₀ > 0`, `A q = iω₀ q`,
-`Aᵀ p = −iω₀ p` and `⟨p, q⟩ = 1`, `A` the complexified Jacobian (so `±iω₀` are eigenvalues). -/
-structure IsCriticalPair (f : State n → State n) (x₀ : State n) (ω₀ : ℝ) (q p : Fin n → ℂ) :
-    Prop where
-  /-- `x₀` is an equilibrium. -/
-  equilibrium : f x₀ = 0
+/-- A critical pair of a complex matrix `M`: `ω > 0`, `M q = iω q`, `Mᵀ p = −iω p` and
+`⟨p, q⟩ = 1` (so `±iω` are eigenvalues of `M`). For a real linear map `A` it is read on its
+complexified matrix `cmat A`. -/
+structure IsCritical (M : Matrix (Fin n) (Fin n) ℂ) (ω : ℝ) (q p : Fin n → ℂ) : Prop where
   /-- The frequency is positive. -/
-  freq_pos : 0 < ω₀
-  /-- `q` is a right eigenvector of `iω₀`. -/
-  right : jacobianC f x₀ *ᵥ q = ((ω₀ : ℂ) * I) • q
-  /-- `p` is an eigenvector of `Aᵀ` for `−iω₀`. -/
-  left : (jacobianC f x₀)ᵀ *ᵥ p = (-((ω₀ : ℂ) * I)) • p
+  freq_pos : 0 < ω
+  /-- `q` is a right eigenvector of `iω`. -/
+  right : M *ᵥ q = ((ω : ℂ) * I) • q
+  /-- `p` is an eigenvector of `Mᵀ` for `−iω`. -/
+  left : Mᵀ *ᵥ p = (-((ω : ℂ) * I)) • p
   /-- `⟨p, q⟩ = 1`. -/
   normalized : star p ⬝ᵥ q = 1
+
+/-- A critical pair at a Hopf equilibrium: `f x₀ = 0` and `(q, p)` is a critical pair
+(`IsCritical`) of the complexified Jacobian `A = jacobianC f x₀`: `ω₀ > 0`, `A q = iω₀ q`,
+`Aᵀ p = −iω₀ p`, `⟨p, q⟩ = 1`. -/
+structure IsCriticalPair (f : State n → State n) (x₀ : State n) (ω₀ : ℝ) (q p : Fin n → ℂ) :
+    Prop extends IsCritical (jacobianC f x₀) ω₀ q p where
+  /-- `x₀` is an equilibrium. -/
+  equilibrium : f x₀ = 0
 
 /-! ## Evaluation -/
 
@@ -227,7 +236,7 @@ structure IsCriticalPair (f : State n → State n) (x₀ : State n) (ω₀ : ℝ
 @[tmio T, powerlib_foundation] theorem isCriticalPair_smul {f : State n → State n}
     {x₀ : State n} {ω₀ : ℝ} {q p : Fin n → ℂ} (h : IsCriticalPair f x₀ ω₀ q p) {s : ℂ}
     (hs : s ≠ 0) : IsCriticalPair f x₀ ω₀ (s • q) ((starRingEnd ℂ s)⁻¹ • p) := by
-  refine ⟨h.equilibrium, h.freq_pos, ?_, ?_, ?_⟩
+  refine ⟨⟨h.freq_pos, ?_, ?_, ?_⟩, h.equilibrium⟩
   · rw [Matrix.mulVec_smul, h.right, smul_comm]
   · rw [Matrix.mulVec_smul, h.left, smul_comm]
   · have hn := h.normalized
@@ -281,9 +290,9 @@ every critical pair. -/
 @[tmio T, powerlib_foundation] theorem isCriticalPair_comp_add {f : State n → State n}
     {x₀ : State n} {ω₀ : ℝ} {q p : Fin n → ℂ} :
     IsCriticalPair (fun z => f (z + x₀)) 0 ω₀ q p ↔ IsCriticalPair f x₀ ω₀ q p := by
-  constructor <;> rintro ⟨h0, h1, h2, h3, h4⟩ <;>
-    exact ⟨by simpa using h0, h1, by simpa [jacobianC_comp_add] using h2,
-      by simpa [jacobianC_comp_add] using h3, h4⟩
+  constructor <;> rintro ⟨⟨h1, h2, h3, h4⟩, h0⟩ <;>
+    exact ⟨⟨h1, by simpa [jacobianC_comp_add] using h2, by simpa [jacobianC_comp_add] using h3,
+      h4⟩, by simpa using h0⟩
 
 /-- **Translation.** `ℓ₁` of `z ↦ f(z + x₀)` at `0` is `ℓ₁` of `f` at `x₀`. -/
 @[tmio T, powerlib_foundation] theorem firstLyapunov_comp_add (f : State n → State n)
@@ -574,7 +583,7 @@ projection formula takes the same value at `(Φ q, Φ q̄)` as at `(q, q̄)`. -/
     IsCriticalPair (fun z => T (f (T.symm z))) (T x₀) ω₀
       (cmat (T : State n →L[ℝ] State n) *ᵥ q)
       ((cmat (T.symm : State n →L[ℝ] State n))ᵀ *ᵥ p) := by
-  refine ⟨by simp [h.equilibrium], h.freq_pos, ?_, ?_, ?_⟩
+  refine ⟨⟨h.freq_pos, ?_, ?_, ?_⟩, by simp [h.equilibrium]⟩
   · rw [jacobianC_conj, conj_mulVec, h.right, Matrix.mulVec_smul]
   · rw [jacobianC_conj, Matrix.transpose_mul, Matrix.transpose_mul, Matrix.mulVec_mulVec,
       mul_assoc, mul_assoc, ← Matrix.transpose_mul, cmat_symm_mul, Matrix.transpose_one,
@@ -814,8 +823,7 @@ def sineLienardP (α b ω₀ : ℝ) : Fin 2 → ℂ :=
   obtain rfl : A = ω₀ ^ 2 / α := by field_simp; linarith
   have hω0 : ω₀ ≠ 0 := hω.ne'
   have hJ := sineLienard_jacobianC (ω₀ ^ 2 / α) B α β b
-  refine ⟨⟨?_, hω, ?_, ?_, ?_⟩, ?_⟩
-  · ext i; fin_cases i <;> simp [sineLienardField, hopfN]
+  refine ⟨⟨⟨hω, ?_, ?_, ?_⟩, ?_⟩, ?_⟩
   · rw [hJ]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, sineLienardQ, Complex.ext_iff,
@@ -835,6 +843,7 @@ def sineLienardP (α b ω₀ : ℝ) : Fin 2 → ℂ :=
       -Complex.ofReal_sub, -Complex.ofReal_add, -Complex.ofReal_inv]
     all_goals (try refine ⟨?_, ?_⟩)
     all_goals (field_simp; ring)
+  · ext i; fin_cases i <;> simp [sineLienardField, hopfN]
   set r : Fin 2 → ℂ := ![((-α / ω₀ ^ 2 : ℝ) : ℂ), (((ω₀ ^ 2 / α * β - α * b) / ω₀ ^ 2 : ℝ) : ℂ)]
   set s : Fin 2 → ℂ := ![((-α / (3 * ω₀ ^ 2) : ℝ) : ℂ) + ((-2 * β / (3 * ω₀) : ℝ) : ℂ) * I,
     (((ω₀ ^ 2 / α * β - α * b) / (3 * ω₀ ^ 2) : ℝ) : ℂ) +
@@ -1109,8 +1118,7 @@ open Dynamics.Degenerate
   have hS : ω₀ ^ 2 + lam ^ 2 ≠ 0 := by positivity
   have hS4 : lam ^ 2 + 4 * ω₀ ^ 2 ≠ 0 := by positivity
   have hJ := weakFocus_jacobianC (ω₀ ^ 2) lam g2 g3
-  refine ⟨⟨?_, hω, ?_, ?_, ?_⟩, ?_⟩
-  · apply Dynamics.state3_ext <;> simp [weakFocusField, weakFocusG]
+  refine ⟨⟨⟨hω, ?_, ?_, ?_⟩, ?_⟩, ?_⟩
   · rw [hJ]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, weakFocusQ, Complex.ext_iff,
@@ -1127,6 +1135,7 @@ open Dynamics.Degenerate
       -Complex.ofReal_mul, -Complex.ofReal_div, -Complex.ofReal_pow, -Complex.ofReal_neg,
       -Complex.ofReal_sub, -Complex.ofReal_add, -Complex.ofReal_inv]
     all_goals (field_simp; ring)
+  · apply Dynamics.state3_ext <;> simp [weakFocusField, weakFocusG]
   set r : Fin 3 → ℂ := ![((1 / ω₀ ^ 2 : ℝ) : ℂ), 0, ((1 / lam : ℝ) : ℂ)]
   set s : Fin 3 → ℂ := ![((1 / (3 * ω₀ ^ 2) : ℝ) : ℂ), ((2 / (3 * ω₀) : ℝ) : ℂ) * I,
     ((-lam / (lam ^ 2 + 4 * ω₀ ^ 2) : ℝ) : ℂ) +

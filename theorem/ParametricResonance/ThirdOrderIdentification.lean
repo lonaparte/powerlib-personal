@@ -28,8 +28,7 @@ identifies their decisive quantities, for every core and without boundary hypoth
   `mixedDet(F̄₁₁, N_eff) = 2T secondM + T² Re a₁ δ`; `frameThird_closed_form`,
   `frameThird = T² thirdK + T³(2 Re a₁ secondM + δ Re a₂) + T⁴ δ(2(Re a₁)²/3 − δ/12)`;
 * second order: `blockMixed_eq_secondM`, `blockMixed s d ω A_s A₁ B = 2 secondM D` (for the
-  three-state core `ThreeStateCore.coreMixed = blockMixed`,
-  `ThreeStateThirdOrderGeneral.blockMixed_coreAB`);
+  three-state core `ThreeStateCore.coreMixed = blockMixed`, `ThreeStateCore.blockMixed_coreAB`);
 * third order: `frameThird_eq_thirdK`, `frameThird F T E = T² thirdK D` on `|a₁| = |b₁|`,
   `secondM = 0`; `third_order_criteria_agree`, the hypotheses of the two third-order criteria are
   equivalent and their decisive quantities differ by the factor `T² > 0`. The critical multiplier

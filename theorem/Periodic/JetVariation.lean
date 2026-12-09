@@ -1,27 +1,17 @@
 import theorem.Periodic.DegenerateFlipOrbit
 
-/-! # The jet of the flow at orders two and three is the second and third variation
+/-! # The flip coefficients of the jet are those of the variations
 
-`theorem/Periodic/PeriodMapTaylor.lean` expands the flow of `ẋ = G(t, x)` about a solution to
-third order with a bilinear quadratic coefficient `Q₂` and a trilinear cubic one `Q₃`
-(`secondVariation`, `thirdVariation`); `theorem/Periodic/PeriodMapJet.lean` expands it to every
-order with multilinear coefficients `Q_k` on `Fin k` (`flowJet`). This file identifies the two at
-orders two and three, so that the flip coefficient of `theorem/Periodic/FlipOrbit.lean` and the
-coefficients `c₂`, `c₃` of `theorem/Periodic/DegenerateFlipOrbit.lean` are one and the same.
+`theorem/Periodic/PeriodMapTaylor.lean` writes the coefficients of orders two and three of the
+flow of `ẋ = G(t, x)` about a solution with a bilinear quadratic coefficient `Q₂` and a trilinear
+cubic one `Q₃` (`secondVariation`, `thirdVariation`); `theorem/Periodic/PeriodMapJet.lean`
+expands it to every order with multilinear coefficients `Q_k` on `Fin k` (`flowJet`) and
+identifies the two at orders two and three (`PeriodMapJet.bilin_flowJet_two`,
+`PeriodMapJet.flowJet_three`). This file draws the consequence for the flip, so that the flip
+coefficient of `theorem/Periodic/FlipOrbit.lean` and the coefficients `c₂`, `c₃` of
+`theorem/Periodic/DegenerateFlipOrbit.lean` are one and the same.
 
-* The compositions of `2` into at least two blocks are `(1, 1)`, those of `3` are `(1, 2)`,
-  `(2, 1)`, `(1, 1, 1)` (`compositions_two`, `compositions_three`); hence the sources of the
-  hierarchy are `varSource₂(m) = Q₂(P₁m₀, P₁m₁)` and
-  `varSource₃(m) = Q₂(P₁m₀, P₂(m₁, m₂)) + Q₂(P₂(m₀, m₁), P₁m₂) + Q₃(P₁m₀, P₁m₁, P₁m₂)`
-  (`varSource_two`, `varSource_three`), the sources `secondSource`, `thirdSource` of
-  `PeriodMapTaylor`.
-* With `Q(r)₂(a, b) = Q₂(r)(a, b)` (the multilinear coefficient on `Fin 2` read as a bilinear map,
-  `DegenerateFlipOrbit.bilin`) and `Q(r)₃ = Q₃(r)`:
-  `bilin (flowJet A Q s t 2) = secondVariation A Q₂ s t` and
-  `flowJet A Q s t 3 = thirdVariation A Q₂ Q₃ s t` for all `s`, `t` (`bilin_flowJet_two`,
-  `flowJet_three`). Both sides are defined by their values on (pairs, triples of) basis vectors as
-  responses of the same forced variational equations, so no continuity hypothesis is needed.
-* Hence `c₂ = a` and `c₃ = b`: `wm ⬝ P₂(vm, vm)` and `wm ⬝ curveCoeff₃ P₂ P₃ vm k` of the jet are
+* `c₂ = a` and `c₃ = b`: `wm ⬝ P₂(vm, vm)` and `wm ⬝ curveCoeff₃ P₂ P₃ vm k` of the jet are
   `wm ⬝ P₂(vm, vm)` and `wm ⬝ P₃(vm, vm, vm) + wm ⬝ (P₂(vm, k) + P₂(k, vm))` of the variations,
   and `c₂² + c₃ = a² + b` (`flipCoeff_jet_eq`): the hypothesis `c₂² + c₃ = 0` of
   `DegenerateFlipOrbit` is literally the degenerate case `a² + b = 0` of `FlipOrbit`, and the
@@ -34,8 +24,8 @@ coefficients `c₂`, `c₃` of `theorem/Periodic/DegenerateFlipOrbit.lean` are o
 
 Scope.
 * `ℝ^X` (`X → ℝ`, finite `X`, sup norm), continuous time, as in
-  `theorem/Periodic/PeriodMapTaylor.lean` and `theorem/Periodic/PeriodMapJet.lean`; the
-  identifications hold for arbitrary matrix fields `A` and coefficient fields `Q`, `Q₂`, `Q₃`
+  `theorem/Periodic/PeriodMapTaylor.lean` and `theorem/Periodic/PeriodMapJet.lean`;
+  `flipCoeff_jet_eq` holds for arbitrary matrix fields `A` and coefficient fields `Q`, `Q₂`, `Q₃`
   (no continuity, no symmetry), the combined verdict under the hypotheses of
   `DegenerateFlipOrbit.orbit_stable_of_degenerateFlip` on `ℝ^{Fin n}`.
 * The identification at orders four and five with closed forms of the fourth and fifth
@@ -47,26 +37,16 @@ Scope.
 Source: Hartman, *Ordinary Differential Equations*, Ch. V (the higher variational equations);
 Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §5.4 and §9.5 (the Taylor
 coefficients of a Poincaré map; the flip and the degenerate flip); the open item of
-`theorem/Periodic/PeriodMapJet.lean` (Scope: "their identification with `secondVariation`,
-`thirdVariation` of `PeriodMapTaylor` (where `Q₂` is a bilinear map) is not stated");
-`FormalMultilinearSeries.applyComposition_ones` (Mathlib).
+`theorem/Periodic/PeriodMapJet.lean` (Scope: the identification of its coefficients with
+`secondVariation`, `thirdVariation` of `PeriodMapTaylor`).
 
 Results.
-* `compositions_two`, `compositions_three` — the compositions with at least two blocks.
-* `compAlongComposition_ones_two`, `compAlongComposition_one_two`,
-  `compAlongComposition_two_one`, `compAlongComposition_ones_three` — the composition of two
-  formal multilinear series along them.
-* `varSource_two`, `varSource_three` — the sources of the second and third variational equations
-  of the hierarchy.
-* `bilin_multilinOfBasis` — interpolation on pairs of basis vectors, read bilinearly.
-* `bilin_flowJet_two`, `flowJet_three` — the jet at orders two and three is the second and third
-  variation.
 * `flipCoeff_jet_eq` — `c₂ = a`, `c₃ = b`, `c₂² + c₃ = a² + b`.
-* `continuous_bilin`, `orbit_flip_of_jet` — the flip of a periodic solution decided from the
-  fifth-order jet, nondegenerate and degenerate, with one set of coefficients.
+* `orbit_flip_of_jet` — the flip of a periodic solution decided from the fifth-order jet,
+  nondegenerate and degenerate, with one set of coefficients.
 
 Corrections.
-None: an identification (the coefficients of `PeriodMapJet` and `PeriodMapTaylor` agree).
+None: an identification (the flip coefficients of `PeriodMapJet` and `PeriodMapTaylor` agree).
 
 Family and connection conclusions.
 None: static evidence on nonautonomous and periodic ODEs (the Taylor coefficients of the flow;
@@ -80,215 +60,12 @@ open Set Matrix Function Filter Topology
 open scoped Matrix.Norms.Operator
 open FlowDerivative PeriodMapTaylor PeriodMapJet DegenerateFlipOrbit
 
-/-! ## The compositions of two and three into at least two blocks -/
-
-/-- The only composition of `2` into at least two blocks is `(1, 1)`. -/
-@[tmio T, powerlib_foundation] theorem compositions_two :
-    Finset.univ.filter (fun c : Composition 2 => 2 ≤ c.length) = {Composition.ones 2} := by
-  ext c
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-  constructor
-  · intro h
-    exact Composition.eq_ones_iff_length.2 (le_antisymm c.length_le h)
-  · rintro rfl
-    simp
-
-/-- The compositions of `3` into at least two blocks are `(1, 2)`, `(2, 1)` and `(1, 1, 1)`. -/
-@[tmio T, powerlib_foundation] theorem compositions_three :
-    Finset.univ.filter (fun c : Composition 3 => 2 ≤ c.length) =
-      {⟨[1, 2], by simp, by simp⟩, ⟨[2, 1], by simp, by simp⟩, Composition.ones 3} := by
-  ext c
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-    Finset.mem_singleton]
-  constructor
-  · intro h
-    obtain ⟨bl, hpos, hsum⟩ := c
-    simp only [Composition.length] at h
-    rcases bl with _ | ⟨a, _ | ⟨b, _ | ⟨x, _ | ⟨y, l⟩⟩⟩⟩
-    · simp at h
-    · simp at h
-    · have ha := hpos (List.mem_cons_self ..)
-      have hb := hpos (by simp : b ∈ [a, b])
-      simp only [List.sum_cons, List.sum_nil, add_zero] at hsum
-      have : (a = 1 ∧ b = 2) ∨ (a = 2 ∧ b = 1) := by omega
-      rcases this with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · left; rfl
-      · right; left; rfl
-    · have ha := hpos (List.mem_cons_self ..)
-      have hb := hpos (by simp : b ∈ [a, b, x])
-      have hx := hpos (by simp : x ∈ [a, b, x])
-      simp only [List.sum_cons, List.sum_nil, add_zero] at hsum
-      obtain ⟨rfl, rfl, rfl⟩ : a = 1 ∧ b = 1 ∧ x = 1 := by omega
-      right; right; rfl
-    · have ha := hpos (List.mem_cons_self ..)
-      have hb := hpos (by simp : b ∈ a :: b :: x :: y :: l)
-      have hx := hpos (by simp : x ∈ a :: b :: x :: y :: l)
-      have hy := hpos (by simp : y ∈ a :: b :: x :: y :: l)
-      simp only [List.sum_cons] at hsum
-      omega
-  · rintro (rfl | rfl | rfl) <;> decide
-
-section Series
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [ContinuousConstSMul ℝ E]
-
-/-- `Q ∘_{(1,1)} p (m) = Q₂(p₁(m₀), p₁(m₁))`. -/
-@[tmio T, powerlib_foundation] theorem compAlongComposition_ones_two
-    (Q p : FormalMultilinearSeries ℝ E E) (m : Fin 2 → E) :
-    Q.compAlongComposition p (Composition.ones 2) m =
-      Q 2 ![p 1 (fun _ => m 0), p 1 (fun _ => m 1)] := by
-  rw [FormalMultilinearSeries.compAlongComposition_apply,
-    FormalMultilinearSeries.applyComposition_ones]
-  show Q 2 _ = _
-  congr 1
-  funext i
-  fin_cases i <;> rfl
-
-/-- `Q ∘_{(1,2)} p (m) = Q₂(p₁(m₀), p₂(m₁, m₂))`. -/
-@[tmio T, powerlib_foundation] theorem compAlongComposition_one_two
-    (Q p : FormalMultilinearSeries ℝ E E) (m : Fin 3 → E) :
-    Q.compAlongComposition p ⟨[1, 2], by simp, by simp⟩ m =
-      Q 2 ![p 1 (fun _ => m 0), p 2 ![m 1, m 2]] := by
-  rw [FormalMultilinearSeries.compAlongComposition_apply]
-  show Q 2 _ = _
-  congr 1
-  funext i
-  fin_cases i
-  · show p 1 _ = p 1 _
-    congr 1
-    funext j
-    fin_cases j
-    rfl
-  · show p 2 _ = p 2 _
-    congr 1
-    funext j
-    fin_cases j <;> rfl
-
-/-- `Q ∘_{(2,1)} p (m) = Q₂(p₂(m₀, m₁), p₁(m₂))`. -/
-@[tmio T, powerlib_foundation] theorem compAlongComposition_two_one
-    (Q p : FormalMultilinearSeries ℝ E E) (m : Fin 3 → E) :
-    Q.compAlongComposition p ⟨[2, 1], by simp, by simp⟩ m =
-      Q 2 ![p 2 ![m 0, m 1], p 1 (fun _ => m 2)] := by
-  rw [FormalMultilinearSeries.compAlongComposition_apply]
-  show Q 2 _ = _
-  congr 1
-  funext i
-  fin_cases i
-  · show p 2 _ = p 2 _
-    congr 1
-    funext j
-    fin_cases j <;> rfl
-  · show p 1 _ = p 1 _
-    congr 1
-    funext j
-    fin_cases j
-    rfl
-
-/-- `Q ∘_{(1,1,1)} p (m) = Q₃(p₁(m₀), p₁(m₁), p₁(m₂))`. -/
-@[tmio T, powerlib_foundation] theorem compAlongComposition_ones_three
-    (Q p : FormalMultilinearSeries ℝ E E) (m : Fin 3 → E) :
-    Q.compAlongComposition p (Composition.ones 3) m = Q 3 (fun i => p 1 (fun _ => m i)) := by
-  rw [FormalMultilinearSeries.compAlongComposition_apply,
-    FormalMultilinearSeries.applyComposition_ones]
-  rfl
-
-end Series
-
-/-! ## The sources of the second and third variational equations -/
-
 variable {X : Type*} [Fintype X] [DecidableEq X]
-
-local notation "𝓢" => FormalMultilinearSeries ℝ (X → ℝ) (X → ℝ)
-
-omit [Fintype X] [DecidableEq X] in
-/-- The source of the second variational equation: `Q₂(p₁(m₀), p₁(m₁))`. -/
-@[tmio T, powerlib_foundation] theorem varSource_two (Q p : ℝ → 𝓢) (r : ℝ)
-    (m : Fin 2 → X → ℝ) :
-    varSource Q p 2 r m = Q r 2 ![p r 1 (fun _ => m 0), p r 1 (fun _ => m 1)] := by
-  simp only [varSource, _root_.sum_apply]
-  rw [compositions_two, Finset.sum_singleton]
-  exact compAlongComposition_ones_two (Q r) (p r) m
-
-omit [Fintype X] [DecidableEq X] in
-/-- The source of the third variational equation, from the compositions `(1, 2)`, `(2, 1)`,
-`(1, 1, 1)`: `Q₂(p₁(m₀), p₂(m₁, m₂)) + Q₂(p₂(m₀, m₁), p₁(m₂)) + Q₃(p₁(m₀), p₁(m₁), p₁(m₂))`. -/
-@[tmio T, powerlib_foundation] theorem varSource_three (Q p : ℝ → 𝓢) (r : ℝ)
-    (m : Fin 3 → X → ℝ) :
-    varSource Q p 3 r m = Q r 2 ![p r 1 (fun _ => m 0), p r 2 ![m 1, m 2]] +
-      Q r 2 ![p r 2 ![m 0, m 1], p r 1 (fun _ => m 2)] +
-        Q r 3 (fun i => p r 1 (fun _ => m i)) := by
-  simp only [varSource, _root_.sum_apply]
-  rw [compositions_three, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
-    Finset.sum_singleton, add_assoc]
-  exact congrArg₂ (· + ·) (compAlongComposition_one_two (Q r) (p r) m)
-    (congrArg₂ (· + ·) (compAlongComposition_two_one (Q r) (p r) m)
-      (compAlongComposition_ones_three (Q r) (p r) m))
-
-/-! ## Interpolation on pairs of basis vectors -/
-
-omit [DecidableEq X] in
-/-- A multilinear map on `Fin 2` defined by its values on pairs of basis vectors, read
-bilinearly, is the bilinear map with the same values. -/
-@[tmio T, powerlib_foundation] theorem bilin_multilinOfBasis (c : (Fin 2 → X) → X → ℝ) :
-    bilin (multilinOfBasis c) = bilinOfBasis fun i j => c ![i, j] := by
-  refine ContinuousLinearMap.ext fun e => ContinuousLinearMap.ext fun f => ?_
-  rw [bilin_apply, multilinOfBasis_apply, bilinOfBasis_apply, ← Finset.sum_product',
-    Finset.univ_product_univ]
-  refine Fintype.sum_equiv (piFinTwoEquiv fun _ => X) _ _ fun g => ?_
-  have hg : g = ![g 0, g 1] := by funext i; fin_cases i <;> rfl
-  simp only [Fin.prod_univ_two, piFinTwoEquiv_apply]
-  conv_lhs => rw [hg]
-  rfl
-
-/-! ## The identification -/
-
-variable {A : ℝ → Matrix X X ℝ} {Q : ℝ → FormalMultilinearSeries ℝ (X → ℝ) (X → ℝ)}
+  {A : ℝ → Matrix X X ℝ} {Q : ℝ → FormalMultilinearSeries ℝ (X → ℝ) (X → ℝ)}
   {Q₂ : ℝ → (X → ℝ) →L[ℝ] (X → ℝ) →L[ℝ] X → ℝ}
   {Q₃ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 3 => X → ℝ) (X → ℝ)}
 
-/-- **The second coefficient of the jet is the second variation.** If the quadratic coefficient
-of the field, a multilinear map on `Fin 2`, is the bilinear map `Q₂`
-(`Q(r)₂(a, b) = Q₂(r)(a, b)`), then `P₂(t) = flowJet A Q s t 2`, read bilinearly, is the second
-variation `secondVariation A Q₂ s t`, for every `s`, `t`. No continuity is needed: both are
-defined by the same responses on pairs of basis vectors. -/
-@[tmio T, powerlib_foundation] theorem bilin_flowJet_two
-    (hQ₂ : ∀ r a b, Q r 2 ![a, b] = Q₂ r a b) (s t : ℝ) :
-    bilin (flowJet A Q s t 2) = secondVariation A Q₂ s t := by
-  have h : flowJet A Q s t 2 = multilinOfBasis fun f => resp A (fun σ =>
-      varSource Q (jetUpTo A Q s 0) 2 σ (fun l => Pi.single (f l) 1)) s t :=
-    flowJet_succ_succ 0 t
-  rw [h, bilin_multilinOfBasis, secondVariation]
-  congr 1
-  funext i j
-  congr 1
-  funext σ
-  rw [varSource_two, ← flowJet_eq_jetUpTo (N := 0) le_rfl, flowJet_one, flowJet_one, hQ₂]
-  rfl
-
-/-- **The third coefficient of the jet is the third variation.** If the quadratic coefficient of
-the field is the bilinear map `Q₂` and the cubic one is `Q₃`, then `flowJet A Q s t 3` is the
-third variation `thirdVariation A Q₂ Q₃ s t`: the source of the third equation of the hierarchy
-(compositions `(1, 2)`, `(2, 1)`, `(1, 1, 1)`) is `thirdSource`, through
-`bilin_flowJet_two` at every time. -/
-@[tmio T, powerlib_foundation] theorem flowJet_three (hQ₂ : ∀ r a b, Q r 2 ![a, b] = Q₂ r a b)
-    (hQ₃ : ∀ r, Q r 3 = Q₃ r) (s t : ℝ) :
-    flowJet A Q s t 3 = thirdVariation A Q₂ Q₃ s t := by
-  have h : flowJet A Q s t 3 = multilinOfBasis fun f => resp A (fun σ =>
-      varSource Q (jetUpTo A Q s 1) 3 σ (fun l => Pi.single (f l) 1)) s t :=
-    flowJet_succ_succ 1 t
-  rw [h, thirdVariation]
-  congr 1
-  funext f
-  congr 1
-  funext σ
-  have h1 : jetUpTo A Q s 1 σ 1 = flowJet A Q s σ 1 := (flowJet_eq_jetUpTo (by norm_num) σ).symm
-  have h2 : jetUpTo A Q s 1 σ 2 = flowJet A Q s σ 2 := (flowJet_eq_jetUpTo (by norm_num) σ).symm
-  have hP : ∀ a b : X → ℝ, flowJet A Q s σ 2 ![a, b] = secondVariation A Q₂ s σ a b := fun a b => by
-    rw [← bilin_apply, bilin_flowJet_two hQ₂]
-  rw [varSource_three, h1, h2, flowJet_one, flowJet_one, hP, hP, hQ₂, hQ₂, hQ₃]
-  simp only [flowJet_one]
-  rfl
+/-! ## The flip coefficients of the jet and of the variations -/
 
 /-- **The flip coefficients of the two expansions coincide.** With `Q₂`, `Q₃` corresponding to the
 coefficients `Q(r)₂`, `Q(r)₃` of the jet, the coefficients `c₂ = wm ⬝ P₂(vm, vm)` and
@@ -317,13 +94,6 @@ section Orbit
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
-
-/-- The bilinear map of a continuous family of multilinear maps on `Fin 2` is continuous. -/
-@[tmio T, powerlib_foundation] theorem continuous_bilin
-    {f : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) F} (hf : Continuous f) :
-    Continuous fun r => bilin (f r) :=
-  continuous_const.clm_comp
-    ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin 2 => E) F).continuous.comp hf)
 
 variable {n : ℕ} {G : ℝ → (Fin n → ℝ) → Fin n → ℝ} {K : NNReal}
 

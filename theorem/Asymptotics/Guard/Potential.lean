@@ -13,9 +13,9 @@ power-electronic system.
 
 Scope.
 * All objects are real, one-dimensional, continuous time:
-  * `guardDrift α l₁ r = -α r + l₁ r³` — the truncated radial normal form `ṙ = -α r + l₁ r³` of a
-    subcritical Hopf point in normal-form amplitude coordinates, with `α = -Re λ > 0` and
-    `l₁ = Re c₁ > 0`. No higher-order (quintic) normal-form term, no noise, no forcing.
+  * `guardDrift α l₁ r = -α r + l₁ r³` (the double-well gradient `Potential.doubleWellGrad α l₁`)
+    — the truncated radial normal form `ṙ = -α r + l₁ r³` of a subcritical Hopf point in
+    normal-form amplitude coordinates, with `α = -Re λ > 0` and `l₁ = Re c₁ > 0`. No higher-order (quintic) normal-form term, no noise, no forcing.
   * `guardPotential α l₁ r = α r²/2 - l₁ r⁴/4`, the potential with `ṙ = -U'(r)`: the well is at
     `r = 0`, the barrier top at `guardRadius α l₁ = √(α/l₁)`.
   * `barrierHeight α l₁ = α²/(4 l₁)` and the asymptotic prefactor `guardPrefactor`.
@@ -55,8 +55,9 @@ namespace powerlib.Asymptotics.Guard
 
 open Real
 
-/-- Truncated radial normal form `ṙ = -α r + l₁ r³`. -/
-def guardDrift (α l₁ r : ℝ) : ℝ := -α * r + l₁ * r ^ 3
+/-- Truncated radial normal form `ṙ = -α r + l₁ r³`: the double-well gradient
+`Potential.doubleWellGrad α l₁`. -/
+abbrev guardDrift (α l₁ r : ℝ) : ℝ := Potential.doubleWellGrad α l₁ r
 
 /-- Potential with `ṙ = -U'(r)`: `U(r) = α r²/2 - l₁ r⁴/4`, the negative of the double well
 `Potential.doubleWell α l₁`. -/
@@ -85,7 +86,7 @@ variable {α l₁ : ℝ}
 @[tmio M, powerlib_foundation] theorem deriv_guardPotential (α l₁ : ℝ) :
     deriv (guardPotential α l₁) = fun r => α * r - l₁ * r ^ 3 := by
   funext r
-  rw [(hasDerivAt_guardPotential α l₁ r).deriv, guardDrift]; ring
+  rw [(hasDerivAt_guardPotential α l₁ r).deriv, guardDrift, Potential.doubleWellGrad]; ring
 
 @[tmio M, powerlib_foundation] theorem deriv2_guardPotential (α l₁ : ℝ) :
     deriv (deriv (guardPotential α l₁)) = fun r => α - 3 * l₁ * r ^ 2 := by
@@ -138,13 +139,11 @@ endpoint in the sense of the endpoint Laplace expansion. -/
   linarith
 
 /-- Leading-order unstable exponent of the truncated normal form at the cycle radius:
-`d(ṙ)/dr |_{r_c} = -α + 3 l₁ r_c² = +2α`; the cubic coefficient `l₁` cancels exactly. -/
+`d(ṙ)/dr |_{r_c} = -α + 3 l₁ r_c² = +2α`; the cubic coefficient `l₁` cancels exactly
+(`Potential.hasDerivAt_doubleWellGrad_of_sq`). -/
 @[tmio M, powerlib_foundation] theorem deriv_guardDrift_guardRadius (hα : 0 ≤ α) (hl : 0 < l₁) :
-    deriv (guardDrift α l₁) (guardRadius α l₁) = 2 * α := by
-  have h : guardDrift α l₁ = -deriv (guardPotential α l₁) := by
-    funext r; rw [Pi.neg_apply, (hasDerivAt_guardPotential α l₁ r).deriv, neg_neg]
-  rw [h, deriv.neg, deriv2_guardPotential_guardRadius hα hl]
-  ring
+    deriv (guardDrift α l₁) (guardRadius α l₁) = 2 * α :=
+  (Potential.hasDerivAt_doubleWellGrad_of_sq hl.ne' (guardRadius_sq hα hl)).deriv
 
 /-- In the scaled coordinate `u = r/r_c`: `U(u r_c) - U(r_c) = -ΔU (u² - 1)²`. -/
 @[tmio M, powerlib_foundation] theorem guardPotential_scaled (hα : 0 ≤ α) (hl : 0 < l₁) (u : ℝ) :

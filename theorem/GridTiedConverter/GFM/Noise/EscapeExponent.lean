@@ -122,16 +122,14 @@ variable (p : Params)
 /-! ## Short connecting pieces near a rest point -/
 
 /-- Cubic Hermite angle on `[0, 1]` from `(δ_a, p_a)` to `(δ_b, p_b)` (velocities `p/M`). -/
-private def gAngle (a b : Fin 2 → ℝ) (t : ℝ) : ℝ :=
-  a 0 + (b 0 - a 0) * (3 * t ^ 2 - 2 * t ^ 3) + a 1 / p.M * (t - 2 * t ^ 2 + t ^ 3) +
-    b 1 / p.M * (t ^ 3 - t ^ 2)
+private abbrev gAngle (a b : Fin 2 → ℝ) : ℝ → ℝ :=
+  Dynamics.cubicHermite (a 0) (a 1 / p.M) (b 0) (b 1 / p.M)
 
-private def gVel (a b : Fin 2 → ℝ) (t : ℝ) : ℝ :=
-  (b 0 - a 0) * (6 * t - 6 * t ^ 2) + a 1 / p.M * (1 - 4 * t + 3 * t ^ 2) +
-    b 1 / p.M * (3 * t ^ 2 - 2 * t)
+private abbrev gVel (a b : Fin 2 → ℝ) : ℝ → ℝ :=
+  Dynamics.cubicHermiteVel (a 0) (a 1 / p.M) (b 0) (b 1 / p.M)
 
-private def gAcc (a b : Fin 2 → ℝ) (t : ℝ) : ℝ :=
-  (b 0 - a 0) * (6 - 12 * t) + a 1 / p.M * (-4 + 6 * t) + b 1 / p.M * (6 * t - 2)
+private abbrev gAcc (a b : Fin 2 → ℝ) : ℝ → ℝ :=
+  Dynamics.cubicHermiteAcc (a 0) (a 1 / p.M) (b 0) (b 1 / p.M)
 
 /-- The connecting path `(δ, M δ̇)`. -/
 private def gPath (a b : Fin 2 → ℝ) (t : ℝ) : Fin 2 → ℝ :=
@@ -141,29 +139,6 @@ private def gPath (a b : Fin 2 → ℝ) (t : ℝ) : Fin 2 → ℝ :=
 private def gCtrl (σP : ℝ) (a b : Fin 2 → ℝ) (t : ℝ) : Fin 1 → ℝ :=
   ![(p.M * p.gAcc a b t + (p.c0 + p.A * Real.sin (p.gAngle a b t - p.α) - p.Pref) +
     p.D * p.gVel a b t) / σP]
-
-@[tmio M, powerlib_domain] private theorem hasDerivAt_gAngle (a b : Fin 2 → ℝ) (t : ℝ) :
-    HasDerivAt (p.gAngle a b) (p.gVel a b t) t := by
-  have h1 := hasDerivAt_id t
-  have h2 := hasDerivAt_pow 2 t
-  have h3 := hasDerivAt_pow 3 t
-  have h := ((((h2.const_mul 3).sub (h3.const_mul 2)).const_mul (b 0 - a 0)).const_add
-    (a 0)).add ((((h1.sub (h2.const_mul 2)).add h3).const_mul (a 1 / p.M)).add
-      ((h3.sub h2).const_mul (b 1 / p.M)))
-  convert h using 1
-  · funext s; simp only [gAngle, Pi.add_apply, Pi.sub_apply, id]; ring
-  · simp only [gVel]; push_cast; ring
-
-@[tmio M, powerlib_domain] private theorem hasDerivAt_gVel (a b : Fin 2 → ℝ) (t : ℝ) :
-    HasDerivAt (p.gVel a b) (p.gAcc a b t) t := by
-  have h1 := hasDerivAt_id t
-  have h2 := hasDerivAt_pow 2 t
-  have h := (((h1.const_mul 6).sub (h2.const_mul 6)).const_mul (b 0 - a 0)).add
-    (((((h1.const_mul 4).const_sub 1).add (h2.const_mul 3)).const_mul (a 1 / p.M)).add
-      (((h2.const_mul 3).sub (h1.const_mul 2)).const_mul (b 1 / p.M)))
-  convert h using 1
-  · funext s; simp only [gVel, Pi.add_apply, Pi.sub_apply, id]; ring
-  · simp only [gAcc]; push_cast; ring
 
 /-- The controlled two-state field in coordinates. -/
 @[tmio M, powerlib_domain] private theorem controlField_swing (σP v : ℝ) (x : Fin 2 → ℝ) :
@@ -184,7 +159,8 @@ private def gCtrl (σP : ℝ) (a b : Fin 2 → ℝ) (t : ℝ) : Fin 1 → ℝ :=
     · simp [gPath]; field_simp
     · simp [gPath]; field_simp; ring
   rw [e]
-  exact hasDerivAt_vec_two (p.hasDerivAt_gAngle a b t) ((p.hasDerivAt_gVel a b t).const_mul p.M)
+  exact hasDerivAt_vec_two (Dynamics.hasDerivAt_cubicHermite _ _ _ _ t)
+    ((Dynamics.hasDerivAt_cubicHermiteVel _ _ _ _ t).const_mul p.M)
 
 @[tmio M, powerlib_domain] private theorem swingQP_le_glue {σP : ℝ} (hσ : σP ≠ 0)
     (a b : Fin 2 → ℝ) :
@@ -194,13 +170,14 @@ private def gCtrl (σP : ℝ) (a b : Fin 2 → ℝ) (t : ℝ) : Fin 1 → ℝ :=
     (fun t _ => (p.hasDerivAt_gPath hσ a b t).continuousAt.continuousWithinAt)
     (fun t _ => (p.hasDerivAt_gPath hσ a b t).hasDerivWithinAt) ?_
   · ext i; fin_cases i
-    · simp [gPath, gAngle]
-    · simp [gPath, gVel]; field_simp
+    · simp [gPath, gAngle, Dynamics.cubicHermite]
+    · simp [gPath, gVel, Dynamics.cubicHermiteVel]; field_simp
   · ext i; fin_cases i
-    · simp [gPath, gAngle]; ring
-    · simp [gPath, gVel]; field_simp; ring
+    · simp [gPath, gAngle, Dynamics.cubicHermite]; ring
+    · simp [gPath, gVel, Dynamics.cubicHermiteVel]; field_simp; ring
   · have : Continuous fun t => ∑ j, p.gCtrl σP a b t j ^ 2 := by
-      simp only [gCtrl, gAngle, gVel, gAcc, Fin.sum_univ_one, Matrix.cons_val_zero]
+      simp only [gCtrl, gAngle, Dynamics.cubicHermite, gVel, Dynamics.cubicHermiteVel, gAcc,
+          Dynamics.cubicHermiteAcc, Fin.sum_univ_one, Matrix.cons_val_zero]
       fun_prop
     exact this.intervalIntegrable 0 1
 
@@ -208,7 +185,8 @@ private def gCtrl (σP : ℝ) (a b : Fin 2 → ℝ) (t : ℝ) : Fin 1 → ℝ :=
     Continuous fun q : (Fin 2 → ℝ) × (Fin 2 → ℝ) => controlAction (p.gCtrl σP q.1 q.2) 1 := by
   have h : Continuous fun x : ((Fin 2 → ℝ) × (Fin 2 → ℝ)) × ℝ =>
       ∑ j, p.gCtrl σP x.1.1 x.1.2 x.2 j ^ 2 := by
-    simp only [gCtrl, gAngle, gVel, gAcc, Fin.sum_univ_one, Matrix.cons_val_zero]
+    simp only [gCtrl, gAngle, Dynamics.cubicHermite, gVel, Dynamics.cubicHermiteVel, gAcc,
+        Dynamics.cubicHermiteAcc, Fin.sum_univ_one, Matrix.cons_val_zero]
     fun_prop
   exact continuous_const.mul
     (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' h 0 1)
@@ -217,7 +195,8 @@ private def gCtrl (σP : ℝ) (a b : Fin 2 → ℝ) (t : ℝ) : Fin 1 → ℝ :=
     (he : p.c0 + p.A * Real.sin (δe - p.α) = p.Pref) :
     controlAction (p.gCtrl σP ![δe, 0] ![δe, 0]) 1 = 0 := by
   unfold controlAction
-  simp [gCtrl, gAngle, gVel, gAcc, he]
+  simp [gCtrl, gAngle, Dynamics.cubicHermite, gVel, Dynamics.cubicHermiteVel, gAcc,
+      Dynamics.cubicHermiteAcc, he]
 
 /-- **Cheap connections near a rest point**: for every `ε > 0` there is `ρ > 0` such that any two
 states within `ρ` of the rest point `(δ_e, 0)` (`P(δ_e) = P_ref`) are joined with action below
@@ -981,23 +960,24 @@ variable (p : Params)
 @[tmio M, powerlib_domain] private theorem gPath_zero (a b : Fin 2 → ℝ) : p.gPath a b 0 = a := by
   have hM := p.M_pos.ne'
   ext i; fin_cases i
-  · simp [gPath, gAngle]
-  · simp [gPath, gVel]; field_simp
+  · simp [gPath, gAngle, Dynamics.cubicHermite]
+  · simp [gPath, gVel, Dynamics.cubicHermiteVel]; field_simp
 
 @[tmio M, powerlib_domain] private theorem gPath_one (a b : Fin 2 → ℝ) : p.gPath a b 1 = b := by
   have hM := p.M_pos.ne'
   ext i; fin_cases i
-  · simp [gPath, gAngle]; ring
-  · simp [gPath, gVel]; field_simp; ring
+  · simp [gPath, gAngle, Dynamics.cubicHermite]; ring
+  · simp [gPath, gVel, Dynamics.cubicHermiteVel]; field_simp; ring
 
 /-- Bounds on a compact interval for the connecting pieces. -/
 @[tmio M, powerlib_domain] private theorem glue_bounds (σP : ℝ) (a b : Fin 2 → ℝ) :
     ∃ U V : ℝ, (∀ t ∈ Icc (0 : ℝ) 1, |p.gCtrl σP a b t 0| ≤ U) ∧
       ∀ t ∈ Icc (0 : ℝ) 1, |p.gPath a b t 1 / p.M| ≤ V := by
   have hu : Continuous fun t => p.gCtrl σP a b t 0 := by
-    simp only [gCtrl, gAngle, gVel, gAcc, Matrix.cons_val_zero]; fun_prop
+    simp only [gCtrl, gAngle, Dynamics.cubicHermite, gVel, Dynamics.cubicHermiteVel, gAcc,
+        Dynamics.cubicHermiteAcc, Matrix.cons_val_zero]; fun_prop
   have hv : Continuous fun t => p.gPath a b t 1 / p.M := by
-    simp only [gPath, gVel, Matrix.cons_val_one]; fun_prop
+    simp only [gPath, gVel, Dynamics.cubicHermiteVel, Matrix.cons_val_one]; fun_prop
   obtain ⟨U, hU⟩ := isCompact_Icc.exists_bound_of_continuousOn hu.continuousOn
   obtain ⟨V, hV⟩ := isCompact_Icc.exists_bound_of_continuousOn hv.continuousOn
   exact ⟨U, V, fun t ht => by simpa using hU t ht, fun t ht => by
@@ -1320,8 +1300,10 @@ escape exponent is at most the two-state value plus `ε`. -/
     (fun t _ => (p.hasDerivAt_gPath hσ _ _ t).hasDerivWithinAt)
     (fun t ht => (hder' t ht).hasDerivWithinAt)
     (fun t _ => (p.hasDerivAt_gPath hσ _ _ t).hasDerivWithinAt)
-    (by simp only [gCtrl, gAngle, gVel, gAcc, Matrix.cons_val_zero]; fun_prop) hucont
-    (by simp only [gCtrl, gAngle, gVel, gAcc, Matrix.cons_val_zero]; fun_prop)
+    (by simp only [gCtrl, gAngle, Dynamics.cubicHermite, gVel, Dynamics.cubicHermiteVel, gAcc,
+        Dynamics.cubicHermiteAcc, Matrix.cons_val_zero]; fun_prop) hucont
+    (by simp only [gCtrl, gAngle, Dynamics.cubicHermite, gVel, Dynamics.cubicHermiteVel, gAcc,
+        Dynamics.cubicHermiteAcc, Matrix.cons_val_zero]; fun_prop)
     (fun t ht => (hU1 t ht).trans hU1s)
     (fun t ht => by
       have := hUψ t ht; rw [Real.norm_eq_abs] at this; exact this.trans hUψs)
@@ -1770,15 +1752,15 @@ private def glueQ (a b : Fin 2 → ℝ) : ℝ :=
     ((((h1.const_mul 6).const_add (-4))).const_mul (a 1 / p.M))).add
       ((((h1.const_mul 6).sub_const 2)).const_mul (b 1 / p.M))
   convert h using 1
-  · funext s; simp only [gAcc, Pi.add_apply, id]
+  · funext s; simp only [gAcc, Dynamics.cubicHermiteAcc, Pi.add_apply, id]
   · simp only [gJerk]; ring
 
 @[tmio M, powerlib_domain] private theorem hasDerivAt_gW (a b : Fin 2 → ℝ) (t : ℝ) :
     HasDerivAt (p.gW a b) (p.gW' a b t) t := by
-  have hθ := p.hasDerivAt_gAngle a b t
+  have hθ := Dynamics.hasDerivAt_cubicHermite (a 0) (a 1 / p.M) (b 0) (b 1 / p.M) t
   have h := (((p.hasDerivAt_gAcc a b t).const_mul p.M).add
     ((((hθ.sub_const p.α).sin.const_mul p.A).const_add p.c0).sub_const p.Pref)).add
-      ((p.hasDerivAt_gVel a b t).const_mul p.D)
+      ((Dynamics.hasDerivAt_cubicHermiteVel (a 0) (a 1 / p.M) (b 0) (b 1 / p.M) t).const_mul p.D)
   convert h using 1
   · funext s; simp only [gW, Pi.add_apply]
   · simp only [gW']; ring
@@ -1792,16 +1774,19 @@ private def glueQ (a b : Fin 2 → ℝ) : ℝ :=
   have h : Continuous fun x : ((Fin 2 → ℝ) × (Fin 2 → ℝ)) × ℝ =>
       p.gW x.1.1 x.1.2 x.2 ^ 2 + p.gW' x.1.1 x.1.2 x.2 ^ 2 +
         (p.A * Real.cos (p.gAngle x.1.1 x.1.2 x.2 - p.α) * p.gVel x.1.1 x.1.2 x.2) ^ 2 := by
-    simp only [gW, gW', gJerk, gAngle, gVel, gAcc]
+    simp only [gW, gW', gJerk, gAngle, Dynamics.cubicHermite, gVel, Dynamics.cubicHermiteVel,
+        gAcc, Dynamics.cubicHermiteAcc]
     fun_prop
   have hw : ∀ t : ℝ, Continuous fun q : (Fin 2 → ℝ) × (Fin 2 → ℝ) => p.gW q.1 q.2 t := by
-    intro t; simp only [gW, gAngle, gVel, gAcc]; fun_prop
+    intro t; simp only [gW, gAngle, Dynamics.cubicHermite, gVel, Dynamics.cubicHermiteVel, gAcc,
+        Dynamics.cubicHermiteAcc]; fun_prop
   exact ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' h 0 1).add
     ((hw 0).pow 2)).add ((hw 1).pow 2)
 
 @[tmio M, powerlib_domain] private theorem glueQ_rest {δe : ℝ}
     (he : p.c0 + p.A * Real.sin (δe - p.α) = p.Pref) : p.glueQ ![δe, 0] ![δe, 0] = 0 := by
-  simp [glueQ, gW, gW', gJerk, gAngle, gVel, gAcc, he]
+  simp [glueQ, gW, gW', gJerk, gAngle, Dynamics.cubicHermite, gVel, Dynamics.cubicHermiteVel,
+      gAcc, Dynamics.cubicHermiteAcc, he]
 
 /-- **Small connecting pieces**: for every `ε > 0` there is `ρ > 0` such that the connecting
 piece between two states within `ρ` of a rest point has `glueQ < ε`. -/
@@ -1826,9 +1811,17 @@ piece between two states within `ρ` of a rest point has `glueQ < ε`. -/
     p.gW a b 0 ^ 2 ≤ p.glueQ a b ∧ p.gW a b 1 ^ 2 ≤ p.glueQ a b := by
   set g : ℝ → ℝ := fun t => p.A * Real.cos (p.gAngle a b t - p.α) * p.gVel a b t with hgdef
   set S : ℝ → ℝ := fun t => p.gW a b t ^ 2 + p.gW' a b t ^ 2 + g t ^ 2 with hSdef
-  have cw : Continuous (p.gW a b) := by unfold gW gAngle gVel gAcc; fun_prop
-  have cw' : Continuous (p.gW' a b) := by unfold gW' gJerk gAngle gVel gAcc; fun_prop
-  have cg : Continuous g := by simp only [hgdef]; unfold gAngle gVel; fun_prop
+  have cw : Continuous (p.gW a b) := by
+    unfold gW gAngle Dynamics.cubicHermite gVel Dynamics.cubicHermiteVel gAcc
+      Dynamics.cubicHermiteAcc
+    fun_prop
+  have cw' : Continuous (p.gW' a b) := by
+    unfold gW' gJerk gAngle Dynamics.cubicHermite gVel Dynamics.cubicHermiteVel gAcc
+      Dynamics.cubicHermiteAcc
+    fun_prop
+  have cg : Continuous g := by
+    simp only [hgdef]; unfold gAngle Dynamics.cubicHermite gVel Dynamics.cubicHermiteVel
+    fun_prop
   have iS : IntervalIntegrable S MeasureTheory.volume 0 1 :=
     (((cw.pow 2).add (cw'.pow 2)).add (cg.pow 2)).intervalIntegrable _ _
   have mono : ∀ f : ℝ → ℝ, Continuous f → (∀ t, f t ≤ S t) →
@@ -1878,12 +1871,16 @@ boundary terms of `follow_track` (`Q = glueQ a b`). -/
           (Z - (p.c0 + p.A * Real.sin (b 0 - p.α))) ^ 2) ∧
       (⟨p, ω, hω⟩ : Params3).setPointQP σP ![a 0, a 1 / p.M, z₀] ![b 0, b 1 / p.M, Z] ≤
         ENNReal.ofReal S := by
-  have hcw' : Continuous (p.gW' a b) := by unfold gW' gJerk gAngle gVel gAcc; fun_prop
+  have hcw' : Continuous (p.gW' a b) := by
+    unfold gW' gJerk gAngle Dynamics.cubicHermite gVel Dynamics.cubicHermiteVel gAcc
+      Dynamics.cubicHermiteAcc
+    fun_prop
   obtain ⟨Z, S, hS0, he, hS, hV, -⟩ := Params3.follow_track ⟨p, ω, hω⟩ hσ (z₀ := z₀)
     zero_le_one (φ := p.gPath a b) (u := p.gCtrl σP a b) (w' := p.gW' a b)
     (fun t _ => (p.hasDerivAt_gPath hσ a b t).continuousAt.continuousWithinAt)
     (fun t _ => (p.hasDerivAt_gPath hσ a b t).hasDerivWithinAt)
-    (by simp only [gCtrl, gAngle, gVel, gAcc, Matrix.cons_val_zero]; fun_prop)
+    (by simp only [gCtrl, gAngle, Dynamics.cubicHermite, gVel, Dynamics.cubicHermiteVel, gAcc,
+        Dynamics.cubicHermiteAcc, Matrix.cons_val_zero]; fun_prop)
     (fun t _ => by
       have e : (fun s => σP * p.gCtrl σP a b s 0) = p.gW a b := funext fun s => p.gW_eq hσ a b s
       rw [e]; exact (p.hasDerivAt_gW a b t).hasDerivWithinAt)

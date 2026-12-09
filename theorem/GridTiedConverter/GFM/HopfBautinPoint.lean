@@ -34,8 +34,8 @@ identity is checked by the kernel.
 
 Results.
 * The manifold: `Bautin.h1L`, `Bautin.h2L`, `Bautin.aL2` … `Bautin.aL4`, `Bautin.w1`, `Bautin.w2`,
-  `Bautin.manifoldH`, `Bautin.manifold`; `Bautin.contDiffAt_manifold`, `Bautin.manifold_zero`,
-  `Bautin.fderiv_manifold_zero`, `Bautin.critP_manifold` (the hypotheses on `φ`; the derivative
+  `Bautin.manifoldH`, `Bautin.manifold`; `Bautin.manifold_data` (the hypotheses on `φ`, from
+  `Degenerate.polyGraph_data`; the derivative
   and smoothness of each term `poly3 L y₀ y₁ 0 • w` are the generic
   `Degenerate.hasFDerivAt_poly3_smul`, `Degenerate.contDiff_poly3_smul_comp`).
 * The model in the chart: `Bautin.fnl`, `Bautin.fderiv_field_zero`, `Bautin.A_apply`,
@@ -76,6 +76,7 @@ open powerlib.Dynamics (State isBigO_linear_two isBigO_norm_pow_of_le cosLow sin
   sinMulLow IsWeightPieces)
 open powerlib.Dynamics.Degenerate
 open powerlib.Dynamics.CenterManifold
+open powerlib.NormalForm.LyapunovCoefficient (IsCritical jacobianC)
 open powerlib.Dynamics.PolyCertificate
 
 namespace Bautin
@@ -193,11 +194,6 @@ sin x₀ − x₀)`. Static evidence on the model. -/
     conj_trivial]
   constructor <;> ring
 
-/-- The critical data of the path at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem isCritical_bautin {s : ℝ} (hs : 0 < s) :
-    IsCritical (fderiv ℝ (bautinPath s).field 0) 1 (bautinPathQ s) (bautinPathP s) :=
-  IsCriticalPair.isCritical (bautinPath_isCriticalPair hs) rfl
-
 /-- `w₁ ∈ ker π`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem critπ_w1 {s : ℝ} (hs : 0 < s) :
     critπ (bautinPathP s) (w1 s) = 0 := by
@@ -272,30 +268,16 @@ model. -/
   obtain ⟨D2, h2, hv2⟩ := hasFDerivAt_poly3_smul (h2L s) (w2 s) y
   exact ⟨D1 + D2, h1.add h2, fun v => by rw [_root_.add_apply, hv1, hv2]⟩
 
-/-- `φ` is `C¹`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem contDiffAt_manifold (s : ℝ) :
-    ContDiffAt ℝ 1 (manifold s) 0 :=
-  ((contDiff_poly3_smul_comp (h1L s) (critπ (bautinPathP s)) (w1 s)).add
-    (contDiff_poly3_smul_comp (h2L s) (critπ (bautinPathP s)) (w2 s))).contDiffAt
-
-/-- `φ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem manifold_zero (s : ℝ) : manifold s 0 = 0 := by
-  simp [manifold, manifoldH, h1L, h2L, h1L2, h1L3, h1L4, h2L2, h2L3, h2L4]
-
-/-- `Dφ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem fderiv_manifold_zero (s : ℝ) :
-    fderiv ℝ (manifold s) 0 = 0 := by
-  obtain ⟨L, hL, hLv⟩ := hasFDerivAt_manifoldH s (critπ (bautinPathP s) 0)
-  have hc : HasFDerivAt (manifold s) (L.comp (critπ (bautinPathP s))) 0 := by
-    exact hL.comp (0 : State 4) ((critπ (bautinPathP s)).hasFDerivAt)
-  rw [hc.fderiv]
-  ext v i
-  simp [hLv, h1L, h2L, h1L2, h1L3, h1L4, h2L2, h2L3, h2L4]
-
-/-- `φ` takes values in `ker P`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem critP_manifold {s : ℝ} (hs : 0 < s) (x : State 4) :
-    critP (bautinPathQ s) (bautinPathP s) (manifold s x) = 0 := by
-  simp [critP, manifold, critπ_manifoldH hs]
+/-- **The approximate centre manifold is a polynomial graph over the chart**: `φ` is `C¹`,
+`φ(0) = 0`, `Dφ(0) = 0` and `φ` takes values in `ker P` (`Degenerate.polyGraph_data`). Static
+evidence on the model. -/
+@[tmio M, powerlib_domain] theorem manifold_data {s : ℝ} (hs : 0 < s) :
+    ContDiffAt ℝ 1 (manifold s) 0 ∧ manifold s 0 = 0 ∧ fderiv ℝ (manifold s) 0 = 0 ∧
+      ∀ x, critP (bautinPathQ s) (bautinPathP s) (manifold s x) = 0 :=
+  polyGraph_data [(h1L s, w1 s), (h2L s, w2 s)]
+    (by simp [-Prod.forall, h1L, h2L, h1L2, h1L3, h1L4, h2L2, h2L3, h2L4])
+    (ContinuousLinearMap.id ℝ _) (critπ (bautinPathP s)) _
+    (by simp [critP, critπ_w1 hs, critπ_w2 hs]) fun x => by simp [manifold, manifoldH]
 
 /-! ## The chart field -/
 
@@ -307,7 +289,7 @@ model. -/
 @[tmio M, powerlib_domain] theorem chartField_eq {s : ℝ} (hs : 0 < s) (y : State 2) :
     chartField (fderiv ℝ (bautinPath s).field 0) (fnl s) (manifold s) (critι (bautinPathQ s))
       (critπ (bautinPathP s)) y = rotL 1 y + critπ (bautinPathP s) (fnl s (chartPt s y)) := by
-  have hc := isCritical_bautin hs
+  have hc := (bautinPath_isCriticalPair hs).toIsCritical
   rw [chartField, manifold, hc.critπ_critι, hc.apply_critι, map_add, hc.critπ_critι]
   rfl
 
@@ -1149,7 +1131,7 @@ model. -/
 @[tmio M, powerlib_domain] theorem defect_eq {s : ℝ} (hs : 0 < s) (y : State 2) :
     invarianceDefect (fderiv ℝ (bautinPath s).field 0) (critP (bautinPathQ s) (bautinPathP s))
       (fnl s) (manifold s) (critι (bautinPathQ s) y) = dcomp2 s y • w1 s + dcomp3 s y • w2 s := by
-  have hc := isCritical_bautin hs
+  have hc := (bautinPath_isCriticalPair hs).toIsCritical
   obtain ⟨L, hL, hLv⟩ := hasFDerivAt_manifoldH s y
   have hdef := invarianceDefect_comp_chart (A := fderiv ℝ (bautinPath s).field 0) (f := fnl s)
     hc.isChart hL.differentiableAt
@@ -1261,7 +1243,7 @@ model. -/
     IsOrder (critP (bautinPathQ s) (bautinPathP s))
       (invarianceDefect (fderiv ℝ (bautinPath s).field 0) (critP (bautinPathQ s) (bautinPathP s))
         (fnl s) (manifold s)) 5 := by
-  have h := (isCritical_bautin hs).isChart.isOrder_of_isBigO (k := 5)
+  have h := (bautinPath_isCriticalPair hs).isChart.isOrder_of_isBigO (k := 5)
     (G := invarianceDefect (fderiv ℝ (bautinPath s).field 0)
       (critP (bautinPathQ s) (bautinPathP s)) (fnl s) (manifold s)) ?_
   · exact_mod_cast h
@@ -1303,8 +1285,9 @@ quintic jet `Bautin.jet s`; `mem_den_unstable_of_secondLyapunov_pos`). -/
     linarith [bautinNum_pos (not_lt.mp h)]
   obtain ⟨h3, h1, h0, hH⟩ := bautinPath_boundary hs
   refine mem_den_unstable_of_secondLyapunov_pos (bautinPath s) h3 h1 h0 hH
-    (bautinPath_isCriticalPair hs) (contDiffAt_manifold s) (manifold_zero s)
-    (fderiv_manifold_zero s) (critP_manifold hs) (isOrder_defect hs) (J := jet s) ?_ ?_
+    (bautinPath_isCriticalPair hs)
+    (manifold_data hs).1 (manifold_data hs).2.1 (manifold_data hs).2.2.1 (manifold_data hs).2.2.2
+    (isOrder_defect hs) (J := jet s) ?_ ?_
     (jet_l1_eq_zero hs hN) (jet_l2_pos hN h2 h21)
   · refine ((G0_sub_jet hs).trans_isLittleO
       (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero (by norm_num : 5 < 6))).congr_left

@@ -975,7 +975,8 @@ section Identification
 
 open Polynomial
 open powerlib.Dynamics.CenterManifold
-open powerlib.NormalForm.LyapunovCoefficient (IsCriticalPair firstLyapunov jacobianC)
+open powerlib.NormalForm.LyapunovCoefficient (IsCritical IsCriticalPair firstLyapunov jacobianC
+  cmat)
 open powerlib.Dynamics.Degenerate.PlanarFocus (l1)
 
 variable {n : ℕ} {F : State n → ℝ → State n} {ω : ℝ} {q p : Fin n → ℂ}
@@ -1018,7 +1019,7 @@ forms of `F(·, 0)` with the state part of the augmented homological solution
 reduced forms is the projection formula (`IsCritical.l1_reduced_eq_firstLyapunov`). -/
 @[tmio T, powerlib_foundation] theorem l1_slice_eq (hF : ContDiff ℝ 1 (augField F))
     (ha : AnalyticAt ℝ (augField F) 0) (hF0 : ∀ μ, F 0 μ = 0)
-    (hc : IsCritical (fderiv ℝ (fun x => F x 0) 0) ω q p) {r : ℂ[X]}
+    (hc : IsCritical (jacobianC (fun x => F x 0) 0) ω q p) {r : ℂ[X]}
     (hchar : (jacobianC (fun x => F x 0) 0).charpoly = (X ^ 2 + C ((ω : ℂ) ^ 2)) * r)
     (hr : ∀ s : ℂ, r.eval s = 0 → s.re < 0)
     {H₀ : State (n + 1) →L[ℝ] State (n + 1) →L[ℝ] State (n + 1)}
@@ -1035,7 +1036,7 @@ reduced forms is the projection formula (`IsCritical.l1_reduced_eq_firstLyapunov
   obtain ⟨A, hA⟩ : ∃ A, A = fderiv ℝ (fun x => F x 0) 0 := ⟨_, rfl⟩
   rw [← hQa, ← hCa]
   rw [← hQa, ← hA] at hhom
-  rw [← hA] at hc
+  replace hc : IsCritical (cmat A) ω q p := by rw [hA]; exact hc
   set Q₀ := (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ (fun x => F x 0)) 0 with hQ₀
   set C₀ := (1 / 6 : ℝ) • iteratedFDeriv ℝ 3 (fun x => F x 0) 0 with hC₀
   set Ht : State n →L[ℝ] State n →L[ℝ] State n :=
@@ -1112,7 +1113,8 @@ section Reduction
 
 open Polynomial
 open powerlib.Dynamics.CenterManifold
-open powerlib.NormalForm.LyapunovCoefficient (IsCriticalPair firstLyapunov jacobianC)
+open powerlib.NormalForm.LyapunovCoefficient (IsCritical IsCriticalPair firstLyapunov jacobianC
+  cmat)
 open powerlib.Dynamics.Degenerate.PlanarFocus (l1)
 open powerlib.Dynamics.PlanarHopf (nhdsW unfoldRem)
 
@@ -1122,7 +1124,7 @@ variable {n : ℕ} {F : State n → ℝ → State n} {ω : ℝ} {q p : Fin n →
 critical coordinate of the augmented field on the graph: `G(y) = π Φ(ι y + h(ι y))` (the term
 `π A h` vanishes, `h` taking values in the stable part). -/
 @[tmio T, powerlib_foundation] theorem chartField_aug_eq {A : State n →L[ℝ] State n}
-    (hc : IsCritical A ω q p) {h : State (n + 1) → State (n + 1)}
+    (hc : IsCritical (cmat A) ω q p) {h : State (n + 1) → State (n + 1)}
     (hh : IsGraphMap (augP (critP q p)) h) (y : State (2 + 1)) :
     chartField (augL A) (fun z => augField F z - augL A z) h (augι (critι q)) (augπ (critπ p))
         y = augπ (critπ p) (augField F (augι (critι q) y + h (augι (critι q) y))) := by
@@ -1169,7 +1171,7 @@ ball of radius `r`, then `‖Φ(a + w) − Φ(a) − DΦ(a) w‖ ≤ C ‖w‖²
 `R u + μ M u` is `π((D_μ − A − μB) ι u) + π((D_μ − A) h z) + π R`, `D_μ = D_x F(0, μ)`, `R` the
 second-order Taylor remainder of the augmented field at `(0, μ)` in the direction `w`. -/
 @[tmio T, powerlib_foundation] theorem slice_sub_eq (hF : ContDiff ℝ 1 (augField F))
-    (hF0 : ∀ μ, F 0 μ = 0) {A : State n →L[ℝ] State n} (hc : IsCritical A ω q p)
+    (hF0 : ∀ μ, F 0 μ = 0) {A : State n →L[ℝ] State n} (hc : IsCritical (cmat A) ω q p)
     (B : State n →L[ℝ] State n) {h : State (n + 1) → State (n + 1)}
     (hh : IsGraphMap (augP (critP q p)) h) (μ : ℝ) (u : State 2) :
     sliceField (chartField (augL A) (fun z => augField F z - augL A z) h (augι (critι q))
@@ -1224,7 +1226,7 @@ centre with strict derivative `0` at `0` whose graph contains the equilibria `(0
 `C_q` from a Lipschitz bound of `DΦ` near `0` (`Φ` analytic at `0`). -/
 @[tmio T, powerlib_foundation] theorem slice_linear_bound (hF : ContDiff ℝ 1 (augField F))
     (ha : AnalyticAt ℝ (augField F) 0) (hF0 : ∀ μ, F 0 μ = 0) {A : State n →L[ℝ] State n}
-    (hA : A = fderiv ℝ (fun x => F x 0) 0) (hc : IsCritical A ω q p)
+    (hA : A = fderiv ℝ (fun x => F x 0) 0) (hc : IsCritical (cmat A) ω q p)
     {B : State n →L[ℝ] State n} (hB : HasDerivAt (fun μ => fderiv ℝ (fun x => F x μ) 0) B 0)
     {h : State (n + 1) → State (n + 1)} (hh : IsGraphMap (augP (critP q p)) h)
     (hhs : HasStrictFDerivAt h (0 : State (n + 1) →L[ℝ] State (n + 1)) 0) {r₀ : ℝ}
@@ -1369,7 +1371,7 @@ the reduced field there, with the graph map's strict derivative, gives the unifo
 the slices, the chart identity and the lift of small bounded solutions. -/
 @[tmio T, powerlib_foundation] theorem reducedSlice_bounded (hF : ContDiff ℝ 1 (augField F))
     (ha : AnalyticAt ℝ (augField F) 0) (hF0 : ∀ μ, F 0 μ = 0) {A : State n →L[ℝ] State n}
-    (hA : A = fderiv ℝ (fun x => F x 0) 0) (hc : IsCritical A ω q p)
+    (hA : A = fderiv ℝ (fun x => F x 0) 0) (hc : IsCritical (cmat A) ω q p)
     {B : State n →L[ℝ] State n} (hB : HasDerivAt (fun μ => fderiv ℝ (fun x => F x μ) 0) B 0)
     {h : State (n + 1) → State (n + 1)} (hh : IsGraphMap (augP (critP q p)) h)
     (hhs : HasStrictFDerivAt h (0 : State (n + 1) →L[ℝ] State (n + 1)) 0) {ρ : ℝ} (hρ : 0 < ρ)
@@ -1447,7 +1449,7 @@ augmented field with the same parameter and critical coordinates. -/
       ∃ rl > 0, ∀ (t₀ t₁ : ℝ) (ψ : ℝ → State (2 + 1)), IsTrajectoryOn ψ G t₀ t₁ →
         (∀ t ∈ Icc t₀ t₁, ‖ψ t‖ < rl) → IsTrajectoryOn (fun t => Λ (ψ t)) (augField F) t₀ t₁ := by
   obtain ⟨A, hA⟩ : ∃ A, A = fderiv ℝ (fun x => F x 0) 0 := ⟨_, rfl⟩
-  have hc : IsCritical A ω q p := hA ▸ IsCriticalPair.isCritical hcp rfl
+  have hc : IsCritical (cmat A) ω q p := by rw [hA]; exact hcp.toIsCritical
   have hΦd : fderiv ℝ (augField F) 0 = augL A :=
     hA ▸ fderiv_augField_zero (hF.differentiable one_ne_zero 0) hF0
   have hΦ0 : augField F 0 = 0 := by
@@ -1539,7 +1541,7 @@ augmented field with the same parameter and critical coordinates. -/
     fun y => by rw [hGdef, hfdef]; exact hchart y, ⟨ρ, hρ, hbd⟩, rl, hrl, ?_⟩
   · rw [hQa, hCa]
     rw [hQa, hA] at hhom
-    exact l1_slice_eq hF ha hF0 (hA ▸ hc) hchar hr hhom hPH
+    exact l1_slice_eq hF ha hF0 (by rw [hA] at hc; exact hc) hchar hr hhom hPH
   · intro y
     rw [map_add, ← hPm (h _), hh.proj_apply]
     simp

@@ -129,8 +129,7 @@ def hopfP (M D ω₀ : ℝ) : Fin 3 → ℂ :=
   have hN1 : D ^ 2 + M ^ 2 * ω ^ 2 ≠ 0 := by positivity
   have hJ := jacobianC_point (M := M) (D := D) (ωc := M * ω ^ 2 / D) (Pref := P δ) hP δ
   rw [hK] at hJ
-  refine ⟨⟨?_, hω, ?_, ?_, ?_⟩, ?_⟩
-  · apply state3_ext <;> simp [field, point]
+  refine ⟨⟨⟨hω, ?_, ?_, ?_⟩, ?_⟩, ?_⟩
   · rw [hJ]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, hopfQ, Complex.ext_iff,
@@ -150,6 +149,7 @@ def hopfP (M D ω₀ : ℝ) : Fin 3 → ℂ :=
       -Complex.ofReal_sub, -Complex.ofReal_add, -Complex.ofReal_inv]
     all_goals (try refine ⟨?_, ?_⟩)
     all_goals (field_simp; try ring)
+  · apply state3_ext <;> simp [field, point]
   set r : Fin 3 → ℂ := ![((D / (ω ^ 2 * (D ^ 2 + M ^ 2 * ω ^ 2)) : ℝ) : ℂ), 0, 0]
   set s : Fin 3 → ℂ :=
     ![((D * (D ^ 2 + M ^ 2 * ω ^ 2) / (3 * ω ^ 2 * (D ^ 4 + 6 * D ^ 2 * M ^ 2 * ω ^ 2 +

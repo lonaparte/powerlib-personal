@@ -27,8 +27,8 @@ reduced Jacobian and of the fast block (`Params.epsStar`, `DCParams.epsStar`), o
 exist. For the 13-state `ε`-system a region of attraction and an exponential decay uniform in `ε`
 are proved (`Params.basinEpsStar`, below): one ball, one overshoot constant and one rate for every
 `ε ∈ (0, ε*)`; in the coordinates of the time-scaled parameters that ball is mapped by
-`(ξ, ζ) ↦ (εξ, εζ)` (`Params.integratorCoord`), so it is not uniform there. Not claimed: the size
-of the ball (it comes from continuity at the equilibrium), basins of the DC variant, and
+`(ξ, ζ) ↦ (εξ, εζ)` (`FullModel.integratorCoord`), so it is not uniform there. Not claimed: the
+size of the ball (it comes from continuity at the equilibrium), basins of the DC variant, and
 finite-horizon trajectory approximation (Tikhonov `O(ε)` estimates) of the nonlinear model.
 Fixed parameters (`ε = 1`) are not covered: see
 `theorem/GridTiedConverter/GFM/FullModel/Counterexample.lean`. The boundary-layer hypothesis (a
@@ -73,7 +73,8 @@ Results.
   reduced Jacobian); `Params.exists_epsStar_uniform_basin`: the same with a spectrally stable fast
   block and a Hurwitz reduced Jacobian, for some `ε* > 0`.
 * `Params.timeScaled_field`, `Params.timeScaled_qssState`: the time-scaled model is the
-  `ε`-system in the coordinates `(εξ, εζ)` (`Params.integratorCoord`, `Params.scaledField_apply`),
+  `ε`-system in the coordinates `(εξ, εζ)` (`FullModel.integratorCoord`, one rescaling
+  `FullModel.integratorScale N` for the 13- and the 16-state vector; `Params.scaledField_apply`),
   so the same stability holds for the time-scaled parameters (`Dynamics.holds_transport_iff`).
 * `Params.isHurwitz_reducedJacobian_of_noDroop` (`n_q = 0`): the reduced Jacobian is Hurwitz at
   an angle with positive power–angle slope and `M, D, ω_q > 0`;
@@ -115,6 +116,28 @@ open powerlib.Dynamics (State)
 @[tmio M, powerlib_domain] theorem split_symm_inr (k : Fin 3) :
     split.symm (.inr k) = ⟨10 + k.val, by omega⟩ := by
   fin_cases k <;> rfl
+
+/-! ### The integrator rescaling -/
+
+/-- The diagonal coordinate change `(ξ, ζ) ↦ (εξ, εζ)` (coordinates `6 … 9`) of an `N`-state
+vector (`N = 13` for `Params`, `N = 16` for `DCParams`). -/
+def integratorScale (N : ℕ) (ε : ℝ) : Matrix (Fin N) (Fin N) ℝ :=
+  Matrix.diagonal fun i => if 6 ≤ i.val ∧ i.val < 10 then ε else 1
+
+@[tmio M, powerlib_domain] theorem integratorScale_isUnit (N : ℕ) {ε : ℝ} (hε : ε ≠ 0) :
+    IsUnit (integratorScale N ε) := by
+  rw [Matrix.isUnit_iff_isUnit_det, integratorScale, Matrix.det_diagonal]
+  refine isUnit_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun i _ => ?_)
+  split_ifs <;> simp [hε]
+
+/-- The integrator rescaling as a coordinate change of `State N`. -/
+def integratorCoord {N : ℕ} {ε : ℝ} (hε : ε ≠ 0) : State N ≃L[ℝ] State N :=
+  Dynamics.matrixCoord (integratorScale N ε) (integratorScale_isUnit N hε)
+
+@[tmio M, powerlib_domain] theorem integratorCoord_apply {N : ℕ} {ε : ℝ} (hε : ε ≠ 0)
+    (x : State N) (i : Fin N) :
+    integratorCoord hε x i = (if 6 ≤ i.val ∧ i.val < 10 then ε else 1) * x i := by
+  simp [integratorCoord, integratorScale, Matrix.ofLp_toEuclideanCLM, Matrix.mulVec_diagonal]
 
 namespace Params
 
@@ -294,24 +317,6 @@ def timeScaled (ε : ℝ) : Params :=
   { p with
     ω0 := p.ω0 / ε, Lf := ε * p.Lf, Cf := ε * p.Cf, Lg := ε * p.Lg, Kic := p.Kic / ε,
     Kiv := p.Kiv / ε }
-
-/-- The diagonal coordinate change `(ξ, ζ) ↦ (εξ, εζ)` (coordinates `6 … 9`). -/
-def integratorScale (ε : ℝ) : Matrix (Fin 13) (Fin 13) ℝ :=
-  Matrix.diagonal fun i => if 6 ≤ i.val ∧ i.val < 10 then ε else 1
-
-@[tmio M, powerlib_domain] theorem integratorScale_isUnit {ε : ℝ} (hε : ε ≠ 0) :
-    IsUnit (integratorScale ε) := by
-  rw [Matrix.isUnit_iff_isUnit_det, integratorScale, Matrix.det_diagonal]
-  refine isUnit_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun i _ => ?_)
-  split_ifs <;> simp [hε]
-
-/-- The integrator rescaling as a coordinate change. -/
-def integratorCoord {ε : ℝ} (hε : ε ≠ 0) : State 13 ≃L[ℝ] State 13 :=
-  Dynamics.matrixCoord (integratorScale ε) (integratorScale_isUnit hε)
-
-@[tmio M, powerlib_domain] theorem integratorCoord_apply {ε : ℝ} (hε : ε ≠ 0) (x : State 13)
-    (i : Fin 13) : integratorCoord hε x i = (if 6 ≤ i.val ∧ i.val < 10 then ε else 1) * x i := by
-  simp [integratorCoord, integratorScale, Matrix.ofLp_toEuclideanCLM, Matrix.mulVec_diagonal]
 
 @[tmio M, powerlib_domain] theorem scaledField_apply (ε : ℝ) (x : State 13) (i : Fin 13) :
     p.scaledField ε x i = (if i.val < 10 then ε⁻¹ else 1) * p.field x i := by
@@ -531,28 +536,10 @@ def timeScaled (ε : ℝ) : DCParams := { q with toParams := q.toParams.timeScal
 def scaledField (ε : ℝ) : State 16 → State 16 :=
   SingularPerturbation.splitScaledField splitDC ε q.field
 
-/-- The diagonal coordinate change `(ξ, ζ) ↦ (εξ, εζ)` of the 16-state vector. -/
-def integratorScale (ε : ℝ) : Matrix (Fin 16) (Fin 16) ℝ :=
-  Matrix.diagonal fun i => if 6 ≤ i.val ∧ i.val < 10 then ε else 1
-
-@[tmio M, powerlib_domain] theorem integratorScale_isUnit {ε : ℝ} (hε : ε ≠ 0) :
-    IsUnit (integratorScale ε) := by
-  rw [Matrix.isUnit_iff_isUnit_det, integratorScale, Matrix.det_diagonal]
-  refine isUnit_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun i _ => ?_)
-  split_ifs <;> simp [hε]
-
-/-- The integrator rescaling of the 16-state vector as a coordinate change. -/
-def integratorCoord {ε : ℝ} (hε : ε ≠ 0) : State 16 ≃L[ℝ] State 16 :=
-  Dynamics.matrixCoord (integratorScale ε) (integratorScale_isUnit hε)
-
-@[tmio M, powerlib_domain] theorem integratorCoord_apply {ε : ℝ} (hε : ε ≠ 0) (x : State 16)
-    (i : Fin 16) : integratorCoord hε x i = (if 6 ≤ i.val ∧ i.val < 10 then ε else 1) * x i := by
-  simp [integratorCoord, integratorScale, Matrix.ofLp_toEuclideanCLM, Matrix.mulVec_diagonal]
-
 @[tmio M, powerlib_domain] private theorem core_integratorCoord {ε : ℝ} (hε : ε ≠ 0)
-    (x : State 16) : core (integratorCoord hε x) = Params.integratorCoord hε (core x) := by
+    (x : State 16) : core (integratorCoord hε x) = integratorCoord hε (core x) := by
   ext i
-  rw [Params.integratorCoord_apply]
+  rw [integratorCoord_apply]
   simp only [core, PiLp.toLp_apply, integratorCoord_apply, Fin.val_castAdd]
 
 @[tmio M, powerlib_domain] theorem scaledField_apply (ε : ℝ) (x : State 16) (i : Fin 16) :
@@ -582,14 +569,14 @@ def integratorCoord {ε : ℝ} (hε : ε ≠ 0) : State 16 ≃L[ℝ] State 16 :=
     · subst hj
       rw [show (Fin.castAdd 3 (11 : Fin 13) : Fin 16) = 11 from rfl, field_11, field_11, hpow]
       simp only [hcore]
-      have hPe : Pe (Params.integratorCoord hε (core x)) = Pe (core x) := by
+      have hPe : Pe (integratorCoord hε (core x)) = Pe (core x) := by
         rw [Pe_eq, Pe_eq]
-        simp only [capVoltage, lineCurrent, phasor, Params.integratorCoord_apply]; norm_num
+        simp only [capVoltage, lineCurrent, phasor, integratorCoord_apply]; norm_num
       rw [hPe]
       simp [integratorCoord_apply]
       rfl
     · rw [field_fast _ _ _ hj, field_fast _ _ _ hj, show (q.timeScaled ε).toParams =
-        q.toParams.timeScaled ε from rfl, hcore, hAC, Params.integratorCoord_apply,
+        q.toParams.timeScaled ε from rfl, hcore, hAC, integratorCoord_apply,
         Params.scaledField_apply]
       simp [Fin.val_castAdd]
   · obtain ⟨k, hk⟩ := k
@@ -617,7 +604,7 @@ def integratorCoord {ε : ℝ} (hε : ε ≠ 0) : State 16 ≃L[ℝ] State 16 :=
   refine Fin.addCases (m := 13) (n := 3) (fun j => ?_) (fun k => ?_) i
   · rw [graph_castAdd, graph_castAdd, show (q.timeScaled ε).toParams =
       q.toParams.timeScaled ε from rfl, q.toParams.timeScaled_qssState hε,
-      Params.integratorCoord_apply]
+      integratorCoord_apply]
     simp [Fin.val_castAdd]
   · rw [graph_natAdd, graph_natAdd]
     fin_cases k <;> simp

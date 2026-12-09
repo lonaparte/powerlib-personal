@@ -233,7 +233,7 @@ open Polynomial NormalForm.LyapunovCoefficient
       ContDiff ℝ 1 (fun x => F x - fderiv ℝ F 0 x) ∧ (fun x => F x - fderiv ℝ F 0 x) 0 = 0 ∧
       fderiv ℝ (fun x => F x - fderiv ℝ F 0 x) 0 = 0 ∧
       IsCommutingProjection (fderiv ℝ F 0) (critP q p) := by
-  have hc : IsCritical (fderiv ℝ F 0) ω q p := IsCriticalPair.isCritical hcp rfl
+  have hc : IsCritical (jacobianC F 0) ω q p := hcp.toIsCritical
   obtain ⟨K, β, hβ, hcen, hst⟩ := hc.exists_dichotomy hchar hr
   refine ⟨K, β, hβ, hcen, hst, by funext x; simp [fullField], hF.sub (fderiv ℝ F 0).contDiff,
     by simp [hcp.equilibrium], ?_, hc.isCommutingProjection⟩

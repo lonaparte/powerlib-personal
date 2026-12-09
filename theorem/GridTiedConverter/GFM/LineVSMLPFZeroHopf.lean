@@ -375,7 +375,7 @@ satisfies its two Hopf relations there (`a₀ = 0`), and the pairing is
   have hf : m.field 0 = 0 := by
     have h' := (m.field_point_eq_zero_iff hM hp.2.2.2.ne' hL hp.1.absSq_pos.ne').mpr hb
     simpa [Model.field] using h'
-  refine ⟨hf, hΩ, ?_, ?_, ?_⟩
+  refine ⟨⟨hΩ, ?_, ?_, ?_⟩, hf⟩
   · unfold Model.critQ
     rw [zh_jac_read m hM hL, AnglePattern.right I_sq hKc hRc, zh_read_smul]
   · unfold Model.critP
@@ -733,7 +733,7 @@ where `a(a − c) > 0` (`Line.VSMLPF.Model.zeroHopfDecided_zeroHopf`) at the nul
     rw [zero_add]
     exact (m.field_point_eq_zero_iff hM.ne' hp.2.2.2.ne' hL hZ.ne').mpr hb
   refine Dynamics.CenterManifold.unstable_of_zeroHopf_of_charpoly hF hF0
-    (m.isNullPair_fold hp hK hD) (Dynamics.CenterManifold.IsCriticalPair.isCritical hcp rfl)
+    (m.isNullPair_fold hp hK hD) hcp.toIsCritical
     hchar (fun s hs => ?_) (m.zeroHopfDecided_zeroHopf hp hK hΩ e1 e2 _)
   simp only [eval_add, eval_pow, eval_X, eval_mul, eval_C] at hs
   exact (Criteria.quadratic_roots_re_neg_iff _ _).mpr ⟨h4, hm⟩ s hs

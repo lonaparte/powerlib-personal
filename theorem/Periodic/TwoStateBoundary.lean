@@ -23,8 +23,9 @@ Scope.
 
 Source: Floquet theory of second-order periodic equations (Hill/Mathieu type; Yakubovich–
 Starzhinskii; Nayfeh–Mook, *Nonlinear Oscillations*, parametrically excited systems: the
-boundaries `tr M = ±(1 + det M)` of the instability tongues); the two-state Jury conditions
-`ParametricResonance.Averaging.schurStable_of_jury`, `ParametricResonance.Averaging.eig_root`,
+boundaries `tr M = ±(1 + det M)` of the instability tongues); Jury's two-state criterion
+`Criteria.schurStable_fin_two_iff` of `theorem/Criteria/Jury.lean`;
+`ParametricResonance.Averaging.eig_root`,
 `ParametricResonance.Averaging.mem_spectrum_of_root` of
 `theorem/ParametricResonance/PeriodicAveraging.lean`, and Liouville's formula
 `det_monodromy_of_trace` of `theorem/Periodic/Liouville.lean`.
@@ -38,7 +39,7 @@ Results.
   the closed unit disk.
 * `exists_one_lt_norm_iff` — for `0 < det ≤ 1`: a multiplier outside the unit circle iff
   `1 + det < |tr|`; `schurStable_iff_abs_trace_lt` — for `det < 1`: Schur stability iff
-  `|tr| < 1 + det`.
+  `|tr| < 1 + det` (the `det < 1` reading of `Criteria.schurStable_fin_two_iff`).
 * `neg_one_mem_spectrum_iff`, `one_mem_spectrum_iff` — `−1` is a multiplier iff
   `tr = −(1 + det)`, `+1` iff `tr = 1 + det`.
 * `im_eq_zero_of_one_le_norm`, `eq_one_or_eq_neg_one_of_norm_eq_one` — for `det < 1` every
@@ -208,24 +209,8 @@ variable {P : Matrix (Fin 2) (Fin 2) ℝ}
 /-- For `det < 1`: every multiplier is strictly inside the unit circle iff `|tr| < 1 + det`. -/
 @[tmio T, powerlib_foundation] theorem schurStable_iff_abs_trace_lt (h1 : P.det < 1) :
     LTI.SchurStable P ↔ |P.trace| < 1 + P.det := by
-  constructor
-  · intro hS
-    by_contra hle
-    push Not at hle
-    obtain ⟨r, hr, hr1⟩ := exists_real_eig_of_le hle
-    obtain ⟨v, hv, hPv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp hr
-    have := hS _ v hv hPv
-    rw [Complex.norm_real, Real.norm_eq_abs] at this
-    linarith
-  · intro h
-    have ha := abs_lt.mp h
-    refine ParametricResonance.Averaging.schurStable_of_jury h1 ?_ ?_
-    · have e : (1 - P).det = 1 - P.trace + P.det := by
-        simp [Matrix.det_fin_two, Matrix.trace_fin_two]; ring
-      linarith
-    · have e : (1 + P).det = 1 + P.trace + P.det := by
-        simp [Matrix.det_fin_two, Matrix.trace_fin_two]; ring
-      linarith
+  rw [Criteria.schurStable_fin_two_iff, abs_lt]
+  exact ⟨fun h => h.2, fun h => ⟨⟨by linarith [abs_nonneg P.trace], h1⟩, h⟩⟩
 
 /-- `−1` is a multiplier iff `tr = −(1 + det)` (period doubling). -/
 @[tmio T, powerlib_foundation] theorem neg_one_mem_spectrum_iff :

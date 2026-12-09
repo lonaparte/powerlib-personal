@@ -155,7 +155,7 @@ open powerlib LinearSystems
 #check powerlib.WPT.Ratings.isGreatest_ratedPower
 #check powerlib.WPT.DCSide.isGreatest_power
 #check powerlib.WPT.Saturation.isGreatest_power_saturation
-#check powerlib.WPT.LossyDesign.isGreatest_detunedOutputPower
+#check powerlib.WPT.LossyLimits.isGreatest_detunedOutputPower
 #check powerlib.WPT.LossyDesign.isGreatest_efficientOutputPower
 #check powerlib.WPT.LossyFlux.isGreatest_secondaryFluxLimit
 #check powerlib.WPT.Harmonics.forall_determinant_pos_iff

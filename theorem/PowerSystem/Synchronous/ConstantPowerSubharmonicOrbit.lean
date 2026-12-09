@@ -116,7 +116,7 @@ open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField cla
 open powerlib.ParametricResonance.QuadraticCubic (phase norm_phase norm_phase_inv phase_add_period)
 open powerlib.ParametricResonance.Saturation (ampField ampJacobian)
 open powerlib.ParametricResonance.ForcedPump (forcedDen forcedAmp pumpEff resp respVel shiftRem
-  remForced)
+  remForced resp_eq respVel_eq)
 open powerlib.Synchronous.ParametricSaturation (modKs)
 open powerlib.Synchronous.LoadedSwing (loadedSwing loadedFreqSq alpha2 alpha3 remainder)
 open powerlib.Synchronous.ConstantPower (constSwing forcing respConst pumpConst)
@@ -127,11 +127,11 @@ open powerlib.Synchronous.LoadedSubharmonicOrbit (inputField vdpInput inputClamp
 
 @[tmio T, powerlib_foundation] private theorem resp_period₄ {ν : ℝ} (hν : 0 < ν) (X : ℂ)
     (t : ℝ) : resp ν X (t + 2 * Real.pi / ν) = resp ν X t := by
-  simp only [resp, phase_add_period hν]
+  simp only [resp_eq, phase_add_period hν]
 
 @[tmio T, powerlib_foundation] private theorem respVel_period₄ {ν : ℝ} (hν : 0 < ν) (X : ℂ)
     (t : ℝ) : respVel ν X (t + 2 * Real.pi / ν) = respVel ν X t := by
-  simp only [respVel, phase_add_period hν]
+  simp only [respVel_eq, phase_add_period hν]
 
 @[tmio T, powerlib_foundation] private theorem sin_period₄ {ν : ℝ} (hν : 0 < ν) (t : ℝ) :
     Real.sin (2 * ν * (t + 2 * Real.pi / ν)) = Real.sin (2 * ν * t) := by
@@ -223,7 +223,7 @@ stiffness `−ν²/6`. -/
     rw [pumpConst, pumpEff, add_mul, Complex.add_re, Complex.re_ofReal_mul,
       ForcedPump.re_phase_sq, show 2 * (alpha2 p δ₀ : ℂ) * respConst p δ₀ ν * phase ν t ^ 2 =
         ((2 * alpha2 p δ₀ : ℝ) : ℂ) * (respConst p δ₀ ν * phase ν t ^ 2) by push_cast; ring,
-      Complex.re_ofReal_mul, resp]
+      Complex.re_ofReal_mul, resp_eq]
   rw [← h1, h2]
 
 /-- **The constant-power swing at the shifted state.** At `δ = δ₀ + y + εRe(X̂ e^{2jνt})`,
@@ -243,7 +243,7 @@ pumped oscillator in `y` with the cosine pump `ε Re κ cos 2νt`, the quadratic
   rw [ConstantPower.accel_normal hp]
   have hk := re_pumpConst_phase (p := p) δ₀ ν t
   have hr : resp ν ((ε : ℂ) * respConst p δ₀ ν) t = ε * resp ν (respConst p δ₀ ν) t := by
-    simp only [resp, mul_assoc, Complex.re_ofReal_mul]
+    simp only [resp_eq, mul_assoc, Complex.re_ofReal_mul]
   simp only [constRem, shiftRem, hr, accel]
   linear_combination (ε * y) * hk
 
@@ -486,14 +486,14 @@ loaded remainder at the amplitude `w + √ε X̂ e^{jνt}` (`LoadedSubharmonicOr
   have hρ : ∀ t, |resp ν (respConst p δ₀ ν) t| ≤ respBound ν d δ₀ := fun t =>
     (ForcedPump.abs_resp_le ν _ t).trans hX
   have hrε : ∀ t, resp ν ((ε : ℂ) * respConst p δ₀ ν) t = ε * resp ν (respConst p δ₀ ν) t :=
-    fun t => by simp only [resp, mul_assoc, Complex.re_ofReal_mul]
+    fun t => by simp only [resp_eq, mul_assoc, Complex.re_ofReal_mul]
   -- the shifted amplitude carries the angle of the remainder
   have hsh : ∀ w t, √ε * pos ν w t + ε * resp ν (respConst p δ₀ ν) t =
       √ε * pos ν (w + ((√ε : ℝ) : ℂ) * respConst p δ₀ ν * phase ν t) t := by
     intro w t
     have e : pos ν (w + ((√ε : ℝ) : ℂ) * respConst p δ₀ ν * phase ν t) t =
         pos ν w t + √ε * resp ν (respConst p δ₀ ν) t := by
-      simp only [pos, resp, phase, add_mul, Complex.add_re]
+      simp only [pos, resp_eq, phase, add_mul, Complex.add_re]
       congr 1
       rw [show ((√ε : ℝ) : ℂ) * respConst p δ₀ ν * Complex.exp (((ν * t : ℝ) : ℂ) * I) *
           Complex.exp (((ν * t : ℝ) : ℂ) * I) =
@@ -673,7 +673,7 @@ loaded remainder at the amplitude `w + √ε X̂ e^{jνt}` (`LoadedSubharmonicOr
   have hpi : Continuous fun t : ℝ => (phase ν t)⁻¹ :=
     hp.inv₀ fun t => QuadraticCubic.phase_ne_zero ν t
   have : Continuous fun q : ℝ × ℂ => (phase ν q.1)⁻¹ := hpi.comp continuous_fst
-  simp only [vdpInput, constRem, shiftRem, resp, remainder, modKs, pos, phase]
+  simp only [vdpInput, constRem, shiftRem, resp_eq, remainder, modKs, pos, phase]
   simp only [phase] at this
   fun_prop
 

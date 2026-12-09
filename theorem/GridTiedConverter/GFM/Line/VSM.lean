@@ -268,15 +268,11 @@ inductive Requirement
 /-- The quartic Routh conditions `a₃, a₁, a₀ > 0`, `a₁² + a₃² a₀ < a₃ a₂ a₁` at the operating
 point. -/
 def Model.Routh (m : Model) : Prop :=
-  0 < m.g.coeff3 ∧ 0 < m.g.coeff1 m.Q ∧ 0 < m.g.coeff0 m.Q ∧
-    m.g.coeff1 m.Q ^ 2 + m.g.coeff3 ^ 2 * m.g.coeff0 m.Q <
-      m.g.coeff3 * m.g.coeff2 m.Q * m.g.coeff1 m.Q
+  Criteria.QuarticRouth m.g.coeff3 (m.g.coeff2 m.Q) (m.g.coeff1 m.Q) (m.g.coeff0 m.Q)
 
 /-- Their strict violation: a negative coefficient or a negative third Hurwitz determinant. -/
 def Model.RouthViolation (m : Model) : Prop :=
-  m.g.coeff3 < 0 ∨ m.g.coeff2 m.Q < 0 ∨ m.g.coeff1 m.Q < 0 ∨ m.g.coeff0 m.Q < 0 ∨
-    m.g.coeff3 * m.g.coeff2 m.Q * m.g.coeff1 m.Q <
-      m.g.coeff1 m.Q ^ 2 + m.g.coeff3 ^ 2 * m.g.coeff0 m.Q
+  Criteria.QuarticRouthViolation m.g.coeff3 (m.g.coeff2 m.Q) (m.g.coeff1 m.Q) (m.g.coeff0 m.Q)
 
 /-- Satisfaction of a requirement by a model. -/
 def Meets (m : Model) : Requirement → Prop
@@ -408,7 +404,7 @@ Hurwitz, i.e. meets the quartic Routh conditions (converse linearization). -/
       (2 * m.g.σ * m.g.M + m.g.D) * (m.g.M * m.g.ρ + 2 * m.g.σ * m.g.D - m.Q) *
         (m.g.D * m.g.ρ - 2 * m.g.σ * m.Q) / m.g.M ^ 3 := by
     rw [coeff3, coeff2, coeff1]; field_simp; ring
-  unfold Model.Routh
+  unfold Model.Routh Criteria.QuarticRouth
   rw [eA, eB, div_lt_div_iff_of_pos_right (by positivity), e0, coeff1,
     div_pos_iff_of_pos_right hM, div_pos_iff_of_pos_right hM, sub_pos]
   constructor
@@ -582,7 +578,7 @@ stable (and so is its quasi-static reduction). -/
   unfold TMIO.Statement
   refine mem_den_locallyExponentiallyStable highDamping (lossyWitness_physical (by norm_num))
     (lossyWitness_balanced 1) ?_
-  rw [Model.Routh, highDamping, lossyWitness_Q]
+  rw [Model.Routh, Criteria.QuarticRouth, highDamping, lossyWitness_Q]
   norm_num [coeff3, coeff2, coeff1, coeff0, Network.ρ, Network.σ, Network.X, lossyWitness]
 
 end VSM

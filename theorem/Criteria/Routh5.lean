@@ -194,7 +194,7 @@ of `quintic_routhStep_hurwitzDet`, decided by `quartic_hurwitz_iff`. -/
       ((quinticHurwitzDet2 a4 a3 a2 / a4 ^ 2 : ℝ) : ℂ) * s ^ 3 + ((a2 / a4 : ℝ) : ℂ) * s ^ 2 +
         (((a4 * a1 - a0) / a4 ^ 2 : ℝ) : ℂ) * s + ((a0 / a4 : ℝ) : ℂ) = 0 → s.re < 0 from
     forall_congr' fun s => imp_congr_left (by rw [hq, mul_eq_zero, or_iff_right h4']),
-    quartic_hurwitz_iff]
+    quartic_hurwitz_iff, QuarticRouth]
   obtain ⟨g2, g3⟩ := quintic_routhStep_hurwitzDet (a3 := a3) (a2 := a2) (a1 := a1) (a0 := a0)
     h4.ne'
   simp only [h4, true_and]

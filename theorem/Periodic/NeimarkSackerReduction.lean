@@ -748,8 +748,8 @@ stability and `> 0` instability. -/
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
   set A := Map.rotCLM μ with hA
   set R : ℝ² →L[ℝ] ℝ² →L[ℝ] ℝⁿ := ((ContinuousLinearMap.compL ℝ ℝⁿ ℝⁿ ℝⁿ (pairProj V W)).comp
-    (DegenerateFlipOrbit.bilin (Pj 2))).bilinearComp V V with hR
-  have hRa : ∀ x y, R x y = pairProj V W (DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y)) :=
+    (PeriodMapJet.bilin (Pj 2))).bilinearComp V V with hR
+  have hRa : ∀ x y, R x y = pairProj V W (PeriodMapJet.bilin (Pj 2) (V x) (V y)) :=
     fun x y => by simp [hR]
   obtain ⟨H, hH⟩ := exists_bilin_homological (pow_norm_small hLm) hAn hAs R
   have hW : ∀ x y, W (H x y) = 0 := by
@@ -763,7 +763,7 @@ stability and `> 0` instability. -/
     exact hA' x' y'
   have hHd : ∀ x, H (A x) (A x) - pairDeflate M V W A (H x x) =
       pairProj V W (Pj 2 (fun _ => V x)) := fun x => by
-    rw [hH, hRa, DegenerateFlipOrbit.bilin_diag]
+    rw [hH, hRa, PeriodMapJet.bilin_diag]
   exact ⟨H, fun x => hW x x, hHd, fun g hσ =>
     neimarkSacker_of_jet hμ hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay (fun x => hW x x) hHd hσ⟩
 

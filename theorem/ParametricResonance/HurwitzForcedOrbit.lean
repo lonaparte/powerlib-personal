@@ -50,7 +50,7 @@ part has no multiplier `1`. -/
     {A : Matrix (Fin m) (Fin m) ℝ} (hA : LinearSystems.IsHurwitz A) {T : ℝ} (hT : 0 < T) :
     ∃ Minv : Matrix (Fin m) (Fin m) ℝ, Minv * (1 - expS A T) = 1 ∧ (1 - expS A T) * Minv = 1 := by
   have hu := (Matrix.isUnit_iff_isUnit_det _).1
-    (LTI.isUnit_one_sub_of_spectralRadius_lt_one (spectralRadius_expS_of_hurwitz hA hT))
+    (LTI.isUnit_one_sub_of_spectralRadius_lt_one (LTI.spectralRadius_exp_lt_one_of_isHurwitz hA hT))
   exact ⟨(1 - expS A T)⁻¹, Matrix.nonsing_inv_mul _ hu, Matrix.mul_nonsing_inv _ hu⟩
 
 /-- The forced orbit of a `C³` field with a Hurwitz Jacobian, for any drive frequency: for all

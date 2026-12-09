@@ -35,9 +35,13 @@ Corrections and sharpenings.
 Results.
 * `peakToPeak`, `peakToPeak_shift_of_ge`, `peakToPeak_shift`, `peakToPeak_period` — if
   `x(t + T) = q x(t)` for `t ≥ t₀`, the peak-to-peak value over a window `[a, b]`, `a ≥ t₀`,
-  shifted by `T` is `|q|` times the original (a natural start-up and a Floquet mode,
-  `ParametricResonance.Signature.peakToPeak_floquet_period`, are instances); for `q ≥ 0` on all of
-  `ℝ`, over the `i`-th period it is `qⁱ X₀`.
+  shifted by `T` is `|q|` times the original (a natural start-up and a Floquet mode are
+  instances); for `q ≥ 0` on all of `ℝ`, over the `i`-th period it is `qⁱ X₀`.
+* Floquet signals `x(t + T) = q x(t)` (`t ≥ 0`, `q` of either sign, `T ≥ 0`):
+  `peakToPeak_floquet_period` (`X_i = |q|ⁱ X₀`), `peakToPeak_floquet_pos` (`X₀ > 0` for a
+  continuous signal with `q ≠ 1`, not identically zero on `[0, T]`),
+  `peakToPeak_floquet_eq_envelope` (`X_i = E(iT)`, the natural envelope (3-3) with `A = X₀`,
+  `B = 0`, `σ = ln |q|/T`); `exists_ne_zero_of_peakToPeak_pos`.
 * `natural_eq_dampedResp`, `natural_eq_amplitude_phase`, `natural_shift` — every natural
   solution is the damped response `LTI.dampedResp` (uniqueness of solutions of the 2×2 companion
   system, `LTI.hasDerivAt_osc2`), i.e. `A e^{σt} sin(ω_d t + φ)` (3-2), and satisfies the exact
@@ -56,13 +60,16 @@ Results.
   `E(t) = A e^{σt} + B`: `E(iT) − E((i−1)T) = A(e^{σT} − 1)e^{(i−1)σT}`; positive, with logarithm
   affine in `i` of slope `σT`, both for the natural envelope (3-3) (`A > 0`, `B = 0`, `σ > 0`) and
   the forced envelope (3-5) (`A = −A₃ < 0`, `B = A₃`, `σ < 0`).
-* `olsSlope`, `olsSlope_affine`, `sum_sq_sub_expect_pos` — the least-squares slope
-  `Σ(uᵢ − ū)(zᵢ − z̄)/Σ(uᵢ − ū)²` (means `Finset.expect`) of data `zᵢ = z₀ + S uᵢ` is `S`; the
-  abscissae `1, …, N` (`N ≥ 2`) have positive spread.
-* `slope_natural`, `slope_envelope` — Step 3: the slope of `(i, ln Y_i)`, `i = 1..N`, is `S = σT`
-  for every nonzero natural start-up with `σ > 0` and for every envelope of either kind.
+* `olsSlope`, `olsSlope_affine`, `olsSlope_congr`, `sum_sq_sub_expect_pos` — the least-squares
+  slope `Σ(uᵢ − ū)(zᵢ − z̄)/Σ(uᵢ − ū)²` (means `Finset.expect`) of data `zᵢ = z₀ + S uᵢ` is `S`;
+  it depends only on the data on `s`; the abscissae `1, …, N` (`N ≥ 2`) have positive spread.
+* `slope_floquet`, `slope_natural`, `slope_envelope` — Step 3: the slope of `(i, ln Y_i)`,
+  `i = 1..N`, is `ln |q|` for a Floquet start-up with `|q| > 1` (TR-110 cannot tell a parametric
+  start-up from a natural one), hence `S = σT` for every nonzero natural start-up with `σ > 0`
+  (`q = e^{σT}`), and `S = σT` for every envelope of either kind.
 * `Verdict`, `classify`, `classify_ne_forced`, `classify_eq_natural_iff`,
-  `classify_ne_natural`, `classify_eq_forced_iff`, `classify_natural`, `classify_forced` — the
+  `classify_ne_natural`, `classify_eq_forced_iff`, `classify_floquet`, `classify_natural` (its
+  instance), `classify_forced` — the
   threshold rule (`S > ε` natural, `S < −ε` forced, `ε ≥ 0`) never calls a natural start-up
   (`σ > 0`) forced nor a forced one at positive intrinsic damping (`σ < 0`) natural, and decides
   each as soon as `|σT| > ε` (always for `ε = 0`).
@@ -123,6 +130,59 @@ shifted window by `q` (`peakToPeak_shift_of_ge`). -/
       show ((n : ℝ) + 1) * T + T = (((n + 1 : ℕ) : ℝ) + 1) * T by push_cast; ring] at h
     rw [h, ih, pow_succ]
     ring
+
+/-- Over the `i`-th period the peak-to-peak value of a real Floquet signal
+`x(t + T) = q x(t)` (`t ≥ 0`, `q` of either sign) is `|q|ⁱ X₀`
+(`peakToPeak_shift_of_ge`). -/
+@[tmio T, powerlib_foundation] theorem peakToPeak_floquet_period {x : ℝ → ℝ} {T q : ℝ}
+    (hT : 0 ≤ T) (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t) (i : ℕ) :
+    peakToPeak x (i * T) ((i + 1) * T) = |q| ^ i * peakToPeak x 0 T := by
+  induction i with
+  | zero => simp
+  | succ n ih =>
+    have h := peakToPeak_shift_of_ge hx (a := n * T) (b := (n + 1) * T)
+      (by positivity)
+    rw [show (n : ℝ) * T + T = ((n + 1 : ℕ) : ℝ) * T by push_cast; ring,
+      show ((n : ℝ) + 1) * T + T = (((n + 1 : ℕ) : ℝ) + 1) * T by push_cast; ring] at h
+    rw [h, ih, pow_succ]
+    ring
+
+/-- A continuous Floquet signal with `q ≠ 1` that is not identically zero on `[0, T]` has a
+positive peak-to-peak value over the first period. -/
+@[tmio T, powerlib_foundation] theorem peakToPeak_floquet_pos {x : ℝ → ℝ} {T q : ℝ} (hT : 0 ≤ T)
+    (hc : ContinuousOn x (Icc 0 T)) (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t) (hq : q ≠ 1)
+    (hne : ∃ t ∈ Icc 0 T, x t ≠ 0) : 0 < peakToPeak x 0 T := by
+  have hK := isCompact_Icc (a := (0 : ℝ)) (b := T)
+  have hA := hK.bddAbove_image hc
+  have hB := hK.bddBelow_image hc
+  have hmem : ∀ t ∈ Icc 0 T, sInf (x '' Icc 0 T) ≤ x t ∧ x t ≤ sSup (x '' Icc 0 T) :=
+    fun t ht => ⟨csInf_le hB ⟨t, ht, rfl⟩, le_csSup hA ⟨t, ht, rfl⟩⟩
+  rw [peakToPeak, sub_pos]
+  by_contra hle
+  push Not at hle
+  -- the signal is constant on `[0, T]`
+  have hconst : ∀ t ∈ Icc 0 T, x t = x 0 := by
+    intro t ht
+    have h1 := hmem t ht
+    have h0 := hmem 0 ⟨le_rfl, hT⟩
+    linarith [h1.1, h1.2, h0.1, h0.2]
+  have hT' := hx 0 le_rfl
+  rw [zero_add, hconst T ⟨hT, le_rfl⟩] at hT'
+  have h00 : x 0 = 0 := by
+    have : (1 - q) * x 0 = 0 := by linarith
+    exact (mul_eq_zero.mp this).resolve_left (sub_ne_zero.mpr (Ne.symm hq))
+  obtain ⟨t, ht, hxt⟩ := hne
+  exact hxt (by rw [hconst t ht, h00])
+
+/-- A positive peak-to-peak value over `[a, b]` needs a point of `[a, b]` where `x ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem exists_ne_zero_of_peakToPeak_pos {x : ℝ → ℝ} {a b : ℝ}
+    (h : 0 < peakToPeak x a b) : ∃ t ∈ Icc a b, x t ≠ 0 := by
+  by_contra hn
+  push Not at hn
+  have hs : x '' Icc a b ⊆ {0} := by
+    rintro _ ⟨t, ht, rfl⟩
+    exact hn t ht
+  rcases Set.subset_singleton_iff_eq.mp hs with h0 | h0 <;> simp [peakToPeak, h0] at h
 
 /-! ## Natural start-up -/
 
@@ -478,6 +538,17 @@ envelope (`A < 0`, `σ < 0`), whatever `B`. -/
   simp only [Nat.cast_one, sub_self, zero_mul, Real.exp_zero, mul_one] at hpos
   rw [envelope_increment, Real.log_mul hpos.ne' (Real.exp_pos _).ne', Real.log_exp]
 
+/-- The peak-to-peak values of a Floquet signal follow the natural envelope (3-3)
+`X_i = E(iT)` with `A = X₀`, `B = 0`, `σ = ln |q|/T`. -/
+@[tmio T, powerlib_foundation] theorem peakToPeak_floquet_eq_envelope {x : ℝ → ℝ} {T q : ℝ}
+    (hT : 0 < T) (hq : q ≠ 0) (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t) (i : ℕ) :
+    peakToPeak x (i * T) ((i + 1) * T) =
+      envelope (peakToPeak x 0 T) 0 (Real.log |q| / T) (i * T) := by
+  rw [peakToPeak_floquet_period hT.le hx, envelope, add_zero,
+    show Real.log |q| / T * (i * T) = i * Real.log |q| by field_simp, Real.exp_nat_mul,
+    Real.exp_log (abs_pos.mpr hq)]
+  ring
+
 /-! ## Least-squares slope -/
 
 section Slope
@@ -518,6 +589,13 @@ def olsSlope (s : Finset ι) (u z : ι → ℝ) : ℝ :=
   rw [sq_eq_zero_iff, sub_eq_zero] at h1 h2
   exact hij (h1.trans h2.symm)
 
+/-- The least-squares slope depends only on the data on `s`. -/
+@[tmio T, powerlib_foundation] theorem olsSlope_congr {s : Finset ι} {u z z' : ι → ℝ}
+    (h : ∀ i ∈ s, z i = z' i) : olsSlope s u z = olsSlope s u z' := by
+  rw [olsSlope, olsSlope, Finset.expect_congr rfl h]
+  congr 1
+  exact Finset.sum_congr rfl fun i hi => by rw [h i hi]
+
 @[tmio T, powerlib_foundation] private theorem spread_Icc_pos {N : ℕ} (hN : 2 ≤ N) :
     ∑ l ∈ Finset.Icc 1 N, ((l : ℝ) - Finset.expect (Finset.Icc 1 N) (fun l : ℕ => (l : ℝ))) ^ 2
       ≠ 0 :=
@@ -528,28 +606,6 @@ def olsSlope (s : Finset ι) (u z : ι → ℝ) : ℝ :=
 end Slope
 
 /-! ## Step 3: the slope index and the classifier -/
-
-/-- Step 3 on a natural start-up: for a nonzero natural solution with `σ > 0`, the least-squares
-slope of `(i, ln Y_i)`, `i = 1, …, N` (`N ≥ 2`), is `S = σT`. -/
-@[tmio T, powerlib_foundation] theorem slope_natural {m c k σ ωd : ℝ} (hm : m ≠ 0)
-    (hσ : σ = -(c / (2 * m))) (hωd : ωd ^ 2 = k / m - σ ^ 2) (hωd0 : 0 < ωd) (hσ0 : 0 < σ)
-    {x v a : ℝ → ℝ} (hx : ∀ t, HasDerivAt x (v t) t) (hv : ∀ t, HasDerivAt v (a t) t)
-    (heq : ∀ t, m * a t + c * v t + k * x t = 0) (hne : x 0 ≠ 0 ∨ v 0 ≠ 0) {N : ℕ}
-    (hN : 2 ≤ N) :
-    olsSlope (Finset.Icc 1 N) (fun i : ℕ => (i : ℝ)) (fun i : ℕ =>
-      Real.log (peakToPeak x (i * (2 * Real.pi / ωd)) ((i + 1) * (2 * Real.pi / ωd)) -
-        peakToPeak x ((i - 1) * (2 * Real.pi / ωd)) (i * (2 * Real.pi / ωd)))) =
-      σ * (2 * Real.pi / ωd) := by
-  have hlin : (fun i : ℕ =>
-      Real.log (peakToPeak x (i * (2 * Real.pi / ωd)) ((i + 1) * (2 * Real.pi / ωd)) -
-        peakToPeak x ((i - 1) * (2 * Real.pi / ωd)) (i * (2 * Real.pi / ωd)))) =
-      fun i : ℕ => (Real.log (peakToPeak x 0 (2 * Real.pi / ωd) *
-          (Real.exp (σ * (2 * Real.pi / ωd)) - 1)) - σ * (2 * Real.pi / ωd)) +
-        σ * (2 * Real.pi / ωd) * (i : ℝ) := by
-    funext i
-    rw [natural_log_increment hm hσ hωd hωd0 hσ0 hx hv heq hne i]
-    ring
-  rw [hlin, olsSlope_affine (spread_Icc_pos hN)]
 
 /-- Step 3 on the envelope model: for either kind of envelope the least-squares slope of the log
 increments over `i = 1, …, N` (`N ≥ 2`) is `S = σT` (natural `σ > 0`, forced `σ < 0`). -/
@@ -564,6 +620,68 @@ increments over `i = 1, …, N` (`N ≥ 2`) is `S = σT` (natural `σ > 0`, forc
     rw [log_envelope_increment hT h i]
     ring
   rw [hlin, olsSlope_affine (spread_Icc_pos hN)]
+
+/-- **The TR-110 slope of a Floquet start-up.** For a continuous Floquet signal
+`x(t + T) = q x(t)` (`t ≥ 0`) with `|q| > 1`, not identically zero on the first period, the
+least-squares slope of the log increments of the peak-to-peak values over `i = 1, …, N`
+(`N ≥ 2`) is `ln |q|` (a parametric start-up, or a natural one, `slope_natural`). -/
+@[tmio T, powerlib_foundation] theorem slope_floquet {x : ℝ → ℝ} {T q : ℝ} (hT : 0 < T)
+    (hq : 1 < |q|) (hc : ContinuousOn x (Icc 0 T)) (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t)
+    (hne : ∃ t ∈ Icc 0 T, x t ≠ 0) {N : ℕ} (hN : 2 ≤ N) :
+    olsSlope (Finset.Icc 1 N) (fun i : ℕ => (i : ℝ)) (fun i : ℕ =>
+      Real.log (peakToPeak x (i * T) ((i + 1) * T) - peakToPeak x ((i - 1) * T) (i * T))) =
+      Real.log |q| := by
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    norm_num at hq
+  have hq1 : q ≠ 1 := by
+    rintro rfl
+    norm_num at hq
+  have hX₀ := peakToPeak_floquet_pos hT.le hc hx hq1 hne
+  have hσ : 0 < Real.log |q| / T := div_pos (Real.log_pos hq) hT
+  have hcongr : ∀ i ∈ Finset.Icc 1 N,
+      Real.log (peakToPeak x (i * T) ((i + 1) * T) - peakToPeak x ((i - 1) * T) (i * T)) =
+        Real.log (envelope (peakToPeak x 0 T) 0 (Real.log |q| / T) (i * T) -
+          envelope (peakToPeak x 0 T) 0 (Real.log |q| / T) ((i - 1) * T)) := by
+    intro i hi
+    have hi1 : 1 ≤ i := (Finset.mem_Icc.mp hi).1
+    have hprev := peakToPeak_floquet_eq_envelope hT hq0 hx (i - 1)
+    rw [Nat.cast_sub hi1, Nat.cast_one, sub_add_cancel] at hprev
+    rw [peakToPeak_floquet_eq_envelope hT hq0 hx i, hprev]
+  rw [olsSlope_congr hcongr, slope_envelope hT (Or.inl ⟨hX₀, hσ⟩) hN]
+  field_simp
+
+/-- A nonzero natural start-up with `σ > 0` is a Floquet signal of the period `T = 2π/ω_d`:
+`T > 0`, multiplier `e^{σT} > 1`, continuous, not identically zero on `[0, T]`. -/
+@[tmio T, powerlib_foundation] private theorem natural_floquet {m c k σ ωd : ℝ} (hm : m ≠ 0)
+    (hσ : σ = -(c / (2 * m))) (hωd : ωd ^ 2 = k / m - σ ^ 2) (hωd0 : 0 < ωd) (hσ0 : 0 < σ)
+    {x v a : ℝ → ℝ} (hx : ∀ t, HasDerivAt x (v t) t) (hv : ∀ t, HasDerivAt v (a t) t)
+    (heq : ∀ t, m * a t + c * v t + k * x t = 0) (hne : x 0 ≠ 0 ∨ v 0 ≠ 0) :
+    0 < 2 * Real.pi / ωd ∧ 1 < |Real.exp (σ * (2 * Real.pi / ωd))| ∧
+      ContinuousOn x (Icc 0 (2 * Real.pi / ωd)) ∧
+      (∀ t, 0 ≤ t → x (t + 2 * Real.pi / ωd) = Real.exp (σ * (2 * Real.pi / ωd)) * x t) ∧
+      ∃ t ∈ Icc 0 (2 * Real.pi / ωd), x t ≠ 0 := by
+  have hT : 0 < 2 * Real.pi / ωd := by positivity
+  refine ⟨hT, ?_, (continuous_iff_continuousAt.mpr fun t => (hx t).continuousAt).continuousOn,
+    fun t _ => natural_shift hm hσ hωd hωd0.ne' hx hv heq t,
+    exists_ne_zero_of_peakToPeak_pos (natural_peakToPeak_pos hm hσ hωd hωd0 hx hv heq hne)⟩
+  rw [abs_of_pos (Real.exp_pos _)]
+  exact Real.one_lt_exp_iff.mpr (mul_pos hσ0 hT)
+
+/-- Step 3 on a natural start-up: for a nonzero natural solution with `σ > 0`, the least-squares
+slope of `(i, ln Y_i)`, `i = 1, …, N` (`N ≥ 2`), is `S = σT` (`slope_floquet` with
+`q = e^{σT}`). -/
+@[tmio T, powerlib_foundation] theorem slope_natural {m c k σ ωd : ℝ} (hm : m ≠ 0)
+    (hσ : σ = -(c / (2 * m))) (hωd : ωd ^ 2 = k / m - σ ^ 2) (hωd0 : 0 < ωd) (hσ0 : 0 < σ)
+    {x v a : ℝ → ℝ} (hx : ∀ t, HasDerivAt x (v t) t) (hv : ∀ t, HasDerivAt v (a t) t)
+    (heq : ∀ t, m * a t + c * v t + k * x t = 0) (hne : x 0 ≠ 0 ∨ v 0 ≠ 0) {N : ℕ}
+    (hN : 2 ≤ N) :
+    olsSlope (Finset.Icc 1 N) (fun i : ℕ => (i : ℝ)) (fun i : ℕ =>
+      Real.log (peakToPeak x (i * (2 * Real.pi / ωd)) ((i + 1) * (2 * Real.pi / ωd)) -
+        peakToPeak x ((i - 1) * (2 * Real.pi / ωd)) (i * (2 * Real.pi / ωd)))) =
+      σ * (2 * Real.pi / ωd) := by
+  obtain ⟨hT, hq, hc, hsh, hx0⟩ := natural_floquet hm hσ hωd hωd0 hσ0 hx hv heq hne
+  rw [slope_floquet hT hq hc hsh hx0 hN, abs_of_pos (Real.exp_pos _), Real.log_exp]
 
 /-- The verdict of the slope test. -/
 inductive Verdict
@@ -597,6 +715,21 @@ def classify (ε S : ℝ) : Verdict :=
     classify ε S ≠ .natural := by
   rw [Ne, classify_eq_natural_iff]; linarith
 
+/-- **The start-up classifier on a Floquet start-up** (a parametric oscillation, or a natural one,
+`classify_natural`). The verdict is never "forced", and it is "natural" exactly when
+`ε < ln |q|`. -/
+@[tmio T, powerlib_foundation] theorem classify_floquet {x : ℝ → ℝ} {T q : ℝ} (hT : 0 < T)
+    (hq : 1 < |q|) (hc : ContinuousOn x (Icc 0 T)) (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t)
+    (hne : ∃ t ∈ Icc 0 T, x t ≠ 0) {ε : ℝ} (hε : 0 ≤ ε) {N : ℕ} (hN : 2 ≤ N) :
+    let S := olsSlope (Finset.Icc 1 N) (fun i : ℕ => (i : ℝ)) (fun i : ℕ =>
+      Real.log (peakToPeak x (i * T) ((i + 1) * T) - peakToPeak x ((i - 1) * T) (i * T)))
+    classify ε S ≠ .forced ∧ (classify ε S = .natural ↔ ε < Real.log |q|) := by
+  intro S
+  have hS : S = Real.log |q| := slope_floquet hT hq hc hx hne hN
+  rw [hS]
+  exact ⟨classify_ne_forced hε (Real.log_pos hq),
+    classify_eq_natural_iff ε _⟩
+
 /-- Correctness on a natural start-up (`σ > 0`): the slope test never answers forced, and answers
 natural exactly when `σT > ε`. -/
 @[tmio T, powerlib_foundation] theorem classify_natural {m c k σ ωd ε : ℝ} (hm : m ≠ 0)
@@ -608,10 +741,9 @@ natural exactly when `σT > ε`. -/
       Real.log (peakToPeak x (i * (2 * Real.pi / ωd)) ((i + 1) * (2 * Real.pi / ωd)) -
         peakToPeak x ((i - 1) * (2 * Real.pi / ωd)) (i * (2 * Real.pi / ωd))))
     classify ε S ≠ .forced ∧ (classify ε S = .natural ↔ ε < σ * (2 * Real.pi / ωd)) := by
-  intro S
-  have hS : S = σ * (2 * Real.pi / ωd) := slope_natural hm hσ hωd hωd0 hσ0 hx hv heq hne hN
-  rw [hS]
-  exact ⟨classify_ne_forced hε (mul_pos hσ0 (by positivity)), classify_eq_natural_iff ε _⟩
+  obtain ⟨hT, hq, hc, hsh, hx0⟩ := natural_floquet hm hσ hωd hωd0 hσ0 hx hv heq hne
+  have h := classify_floquet hT hq hc hsh hx0 hε hN
+  rwa [abs_of_pos (Real.exp_pos _), Real.log_exp] at h
 
 /-- Correctness on a forced start-up envelope (3-5) at positive intrinsic damping (`σ < 0`,
 `E_F(t) = A₃ − A₃ e^{σt}`, `A₃ > 0`): the slope test never answers natural, and answers forced

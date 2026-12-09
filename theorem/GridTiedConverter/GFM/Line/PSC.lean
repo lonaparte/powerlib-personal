@@ -203,12 +203,11 @@ inductive Requirement
 
 /-- The cubic Routh conditions `a₂ > 0`, `a₀ > 0`, `a₀ < a₂ a₁` at the operating point. -/
 def Model.Routh (m : Model) : Prop :=
-  0 < m.g.coeff2 m.Q ∧ 0 < m.g.coeff0 m.Q ∧ m.g.coeff0 m.Q < m.g.coeff2 m.Q * m.g.coeff1 m.Q
+  Criteria.CubicRouth (m.g.coeff2 m.Q) (m.g.coeff1 m.Q) (m.g.coeff0 m.Q)
 
-/-- Their strict violation. -/
+/-- Their strict violation: a negative coefficient or `a₂ a₁ < a₀`. -/
 def Model.RouthViolation (m : Model) : Prop :=
-  m.g.coeff2 m.Q < 0 ∨ m.g.coeff1 m.Q < 0 ∨ m.g.coeff0 m.Q < 0 ∨
-    m.g.coeff2 m.Q * m.g.coeff1 m.Q < m.g.coeff0 m.Q
+  Criteria.CubicRouthViolation (m.g.coeff2 m.Q) (m.g.coeff1 m.Q) (m.g.coeff0 m.Q)
 
 /-- Satisfaction of a requirement by a model. -/
 def Meets (m : Model) : Requirement → Prop
@@ -327,7 +326,7 @@ linearization). -/
   have hg := m.routhGap_eq hN.L.ne' hZ
   have e0 := m.coeff0_eq hN.L.ne' hZ
   have e2 : m.g.coeff2 m.Q = 2 * m.g.σ - m.g.Kp * m.Q := rfl
-  unfold Model.Routh
+  unfold Model.Routh Criteria.CubicRouth
   rw [e0] at hg ⊢
   constructor
   · rintro ⟨h2, h0, h⟩

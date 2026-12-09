@@ -40,10 +40,10 @@ Scope.
   `theorem/Map/CenterManifold.lean` and `theorem/Map/CenterReduction.lean`.
 * Flows: autonomous fields on `ℝⁿ` read as `T`-periodic systems for every `T`, with LeanForControl's
   segment semantics (`LyapunovStable`, `LocalAsymptoticStable`, `Unstable`) and
-  `Flow.GloballyAsymptoticallyStable`. The pairs are `ẋ = S x ∓ κ ‖x‖² x` (`rotCubicField`) with
-  a skew-symmetric `S`, the cubic field `Dynamics.cubicField` plus a rotation; the periodic
-  solution is the equilibrium `0`, its linearization `J(t) ≡ S` for both members of a pair, its
-  monodromy `e^{TS}`. The case `S = 0` is the zero-Jacobian pair of
+  `Flow.GloballyAsymptoticallyStable`. The pairs are `ẋ = S x ∓ κ ‖x‖² x`
+  (`Dynamics.rotCubicField`) with a skew-symmetric `S`, the cubic field `Dynamics.cubicField`
+  plus a rotation; the periodic solution is the equilibrium `0`, its linearization `J(t) ≡ S` for
+  both members of a pair, its monodromy `e^{TS}`. The case `S = 0` is the zero-Jacobian pair of
   `Dynamics.linearization_inconclusive` (multiplier `+1` for every `T`); `S = (ω/2) J₂` on `ℝ²` with
   `T = 2π/ω` has the monodromy `−I` (multiplier `−1`, through
   `ParametricResonance.NormalForm.monodromy_nf`).
@@ -83,11 +83,10 @@ Results.
   `Map.flip_second_iterate` (`F∘F(y) = y − 2(a² + b) y³ + O(y⁴)`, constant `16 N⁵`,
   `N = 1 + |a| + |b| + |K|`), `Map.flip_localAsymptoticStable` (`−y + a y² + b y³ + O(y⁴)`,
   `a² + b > 0`), `Map.flip_unstable` (`a² + b < 0`).
-* Flows: `rotCubicField`, `contDiff_rotCubicField` (`C^k` for every `k`),
-  `hasFDerivAt_rotCubicField` (the linearization at `0` is `S` whatever `κ`),
-  `inner_op_self_of_skew`, `lie_norm_sq_rotCubicField` (`d‖x‖²/dt = 2κ‖x‖⁴` for skew `S`),
-  `rotCubic_globallyAsymptoticallyStable` (`Sᵀ = −S`, `κ < 0`), `rotCubic_unstable` (`κ > 0`),
-  `rotCubic_not_locallyExponentiallyStable` (`S` not Hurwitz).
+* Flows: the rotated cubic fields `Dynamics.rotCubicField` and their laws
+  (`Dynamics.rotCubic_globallyAsymptoticallyStable` for `Sᵀ = −S`, `κ < 0`,
+  `Dynamics.rotCubic_unstable` for `κ > 0`, `Dynamics.rotCubic_not_locallyExponentiallyStable` for
+  `S` not Hurwitz) are in `theorem/Dynamics/CriticalLinearization.lean`.
 * Multipliers: `eq_of_mem_spectrum_smul_one`, `critical_smul_one` (a monodromy `c I`, `|c| = 1`, is
   neither Schur stable nor has a multiplier outside the unit circle), `monodromy_half_rotation`
   (`J ≡ (ω/2) J₂`, `T = 2π/ω`: monodromy `−I`), `half_rotation_skew`.
@@ -96,8 +95,8 @@ Results.
   periodic solution, every multiplier on the unit circle, one member globally asymptotically but
   not exponentially stable and the other unstable.
 * `norm_eq_one_of_mem_spectrum_skew` — for every skew `S` and `T ≥ 0` every multiplier of
-  `J ≡ S` has modulus one (`e^{TS}` is orthogonal), so the theorems on `rotCubicField` give the
-  same undecided pair for every critical type a rotation produces, complex pairs `e^{±iθ}`
+  `J ≡ S` has modulus one (`e^{TS}` is orthogonal), so the theorems on `Dynamics.rotCubicField`
+  give the same undecided pair for every critical type a rotation produces, complex pairs `e^{±iθ}`
   included.
 
 Corrections.
@@ -709,83 +708,12 @@ namespace powerlib.Periodic
 
 open Filter Topology Matrix
 open scoped RealInnerProductSpace ComplexOrder
+open powerlib.Dynamics (rotCubicField contDiff_rotCubicField hasFDerivAt_rotCubicField
+  rotCubic_globallyAsymptoticallyStable rotCubic_unstable rotCubic_not_locallyExponentiallyStable)
 
 variable {n : ℕ}
 
 local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
-
-/-- `ẋ = S x + κ ‖x‖² x`: the linear part `S` plus the cubic field `Dynamics.cubicField κ`. With a
-skew-symmetric `S` the linear part rotates and the cubic part alone moves `‖x‖`. -/
-def rotCubicField (S : Matrix (Fin n) (Fin n) ℝ) (κ : ℝ) (x : ℝⁿ) : ℝⁿ :=
-  Linear.op S x + Dynamics.cubicField κ x
-
-/-- The field is smooth (indeed `C^k` for every `k`, a polynomial). -/
-@[tmio T, powerlib_foundation] theorem contDiff_rotCubicField (S : Matrix (Fin n) (Fin n) ℝ)
-    (κ : ℝ) {k : WithTop ℕ∞} : ContDiff ℝ k (rotCubicField S κ) :=
-  (Linear.op S).contDiff.add ((contDiff_const.mul (contDiff_norm_sq ℝ)).smul contDiff_id)
-
-/-- The linearization at the equilibrium `0` is `S`, whatever the cubic coefficient `κ`. -/
-@[tmio T, powerlib_foundation] theorem hasFDerivAt_rotCubicField (S : Matrix (Fin n) (Fin n) ℝ)
-    (κ : ℝ) : HasFDerivAt (rotCubicField S κ) (Linear.op S) 0 := by
-  have h1 : HasFDerivAt (Dynamics.cubicField (n := n) κ) (0 : ℝⁿ →L[ℝ] ℝⁿ) 0 := by
-    have hd := ((Dynamics.cubicField_contDiff (n := n) κ).differentiable one_ne_zero
-      0).hasFDerivAt
-    rwa [Dynamics.cubicField_jacobian, map_zero] at hd
-  have h := (Linear.op S).hasFDerivAt.add h1
-  rw [add_zero] at h
-  exact h
-
-/-- A skew-symmetric matrix does no work: `⟪x, S x⟫ = 0` for `Sᵀ = −S`
-(`PH.dotProduct_mulVec_self_eq_zero_of_skew` read through `Linear.op`). -/
-@[tmio T, powerlib_foundation] theorem inner_op_self_of_skew {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : Sᵀ = -S) (x : ℝⁿ) : ⟪x, Linear.op S x⟫ = 0 := by
-  rw [Linear.op, Matrix.inner_toEuclideanCLM]
-  exact PH.dotProduct_mulVec_self_eq_zero_of_skew hS x.ofLp
-
-/-- Along `ẋ = S x + κ ‖x‖² x` with skew `S`, `d‖x‖²/dt = 2κ ‖x‖⁴`. -/
-@[tmio T, powerlib_foundation] theorem lie_norm_sq_rotCubicField {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : Sᵀ = -S) (κ : ℝ) (x : ℝⁿ) :
-    fderiv ℝ (fun y : ℝⁿ => ‖y‖ ^ 2) x (rotCubicField S κ x) = 2 * κ * ‖x‖ ^ 4 := by
-  rw [(hasStrictFDerivAt_norm_sq x).hasFDerivAt.fderiv]
-  simp [rotCubicField, Dynamics.cubicField, inner_add_right, inner_smul_right,
-    inner_op_self_of_skew hS]
-  ring
-
-/-- **Stable member: `κ < 0`.** With skew `S` the origin of `ẋ = S x + κ ‖x‖² x` is globally
-asymptotically stable (strict Lyapunov function `‖x‖²`, the one of
-`Dynamics.cubic_neg_strictLyapunov`). -/
-@[tmio T, powerlib_foundation] theorem rotCubic_globallyAsymptoticallyStable
-    {S : Matrix (Fin n) (Fin n) ℝ} (hS : Sᵀ = -S) {κ : ℝ} (hκ : κ < 0) (hn : 0 < n) :
-    Flow.GloballyAsymptoticallyStable (rotCubicField S κ) 0 := by
-  have hL := Dynamics.cubic_neg_strictLyapunov (n := n)
-  refine Flow.globallyAsymptoticallyStable_of_strictLyapunov hn (contDiff_rotCubicField S κ)
-    ⟨hL.hcont, hL.hV_c1, hL.hzero, hL.hpos, ?_, fun x hx => ?_, hL.hbounded_sublevel⟩
-  · simp [rotCubicField, Dynamics.cubicField]
-  · rw [lie_norm_sq_rotCubicField hS]
-    have := pow_pos (norm_pos_iff.mpr hx) 4
-    nlinarith
-
-/-- **Unstable member: `κ > 0`.** With skew `S` the origin of `ẋ = S x + κ ‖x‖² x` is unstable
-(Chetaev function `‖x‖²`, `Dynamics.unstable_of_eventually_chetaev`). -/
-@[tmio T, powerlib_foundation] theorem rotCubic_unstable {S : Matrix (Fin n) (Fin n) ℝ}
-    (hS : Sᵀ = -S) {κ : ℝ} (hκ : 0 < κ) (hn : 0 < n) : Unstable (rotCubicField S κ) 0 := by
-  refine Dynamics.unstable_of_eventually_chetaev hn (contDiff_rotCubicField S κ)
-    (contDiff_norm_sq ℝ) (by simp) ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin] with x (hx : x ≠ 0)
-    exact pow_pos (norm_pos_iff.mpr hx) 2
-  · filter_upwards [self_mem_nhdsWithin] with x (hx : x ≠ 0)
-    rw [lie_norm_sq_rotCubicField hS]
-    have := pow_pos (norm_pos_iff.mpr hx) 4
-    positivity
-
-/-- **Never exponentially stable.** If the linear part `S` is not Hurwitz (for skew `S`, always),
-the origin of `ẋ = S x + κ ‖x‖² x` is not locally exponentially stable, for every `κ`
-(converse linearization, `Dynamics.isHurwitz_of_locallyExponentiallyStable`). -/
-@[tmio T, powerlib_foundation] theorem rotCubic_not_locallyExponentiallyStable
-    {S : Matrix (Fin n) (Fin n) ℝ} (hS : ¬ LinearSystems.IsHurwitz S) (κ : ℝ) :
-    ¬ LocallyExponentiallyStable (rotCubicField S κ) 0 := fun h =>
-  hS (Dynamics.isHurwitz_of_locallyExponentiallyStable S (contDiff_rotCubicField S κ)
-    (hasFDerivAt_rotCubicField S κ).fderiv h)
 
 /-- The multipliers of a scalar monodromy `c I` are all equal to `c`. -/
 @[tmio T, powerlib_foundation] theorem eq_of_mem_spectrum_smul_one {X : Type*} [Fintype X]

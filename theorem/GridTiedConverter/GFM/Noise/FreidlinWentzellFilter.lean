@@ -27,7 +27,7 @@ Model boundary.
   `Params3.sdeDrift` (`δ̇ = ω`, `M ω̇ = P_ref − P_f − D ω`, `Ṗ_f = ω_c (P(δ) − P_f)`), noise
   column `(0, σ_P/M, 0)`; `σ_P ≠ 0`, `D > 0`, `A < D ω_c`, `c₀ ≤ P_ref < c₀ + A`;
   `P(δ) = c₀ + A sin(δ − α)`, `δ_s = arcsin s + α`, `δ_u = π − arcsin s + α`,
-  `s = (P_ref − c₀)/A`, `ΔU = U(π − arcsin s) − U(arcsin s)`, `0 < η < ΔU`.
+  `s = (P_ref − c₀)/A`, `ΔU = U(π − arcsin s) − U(arcsin s)` (`Params.escBarrier`), `0 < η < ΔU`.
 * The well `{δ_u − 2π ≤ δ ≤ δ_u, E ≤ U(π − arcsin s) − η}`: compact; its level is the
   Hamilton–Jacobi value `2(D − A/ω_c)(ΔU − η)/σ_P²` of a subsolution, a lower bound of the
   three-state quasi-potential (`GFM.Noise.Params3.setPointQP_rest_ge`), not the quasi-potential
@@ -402,8 +402,7 @@ two-state rest argument (`Params.eq_rest_of_swingEnergy_freeSwing_eq` at `(δ, 0
 `2(D − A/ω_c)/σ_P²` is positive, and the level value is `2(D − A/ω_c)(ΔU − η)/σ_P²`. -/
 @[tmio M, powerlib_domain] private theorem filterWell_data (hσ : σP ≠ 0)
     (hA : p.A < p.D * p.ωc) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ}
-    (hη1 : η < p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) :
+    (hη1 : η < p.escBarrier) :
     ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0,
         p.toLossy.Pe (Real.arcsin ((p.Pref - p.c0) / p.A) + p.α)] ∈ p.filterWell η ∧
       p.filterEnergy ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0,
@@ -413,6 +412,7 @@ two-state rest argument (`Params.eq_rest_of_swingEnergy_freeSwing_eq` at `(δ, 0
       p.filterEnergy ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0,
         p.toLossy.Pe (Real.arcsin ((p.Pref - p.c0) / p.A) + p.α)] =
         p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) := by
+  unfold Params.escBarrier at *
   set as := Real.arcsin ((p.Pref - p.c0) / p.A) with has
   have hAp := p.A_pos
   have hω := p.ωc_pos
@@ -436,17 +436,16 @@ model started at `x_s` from `Params3.filterWell η` satisfies
 @[tmio M, powerlib_domain] theorem le_liminf_log_exitTime_filterWell (hσ : σP ≠ 0)
     (hD : 0 < p.D) (hA : p.A < p.D * p.ωc) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A)
     {η : ℝ} (hη0 : 0 < η)
-    (hη1 : η < p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    (hη1 : η < p.escBarrier) {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P)
     (hBc : ∀ ω, Continuous fun t => B t ω) :
-    (((2 * (p.D - p.A / p.ωc) * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-        p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) / σP ^ 2 : ℝ)) : EReal) ≤
+    (((2 * (p.D - p.A / p.ωc) * (p.escBarrier - η) / σP ^ 2 : ℝ)) : EReal) ≤
       liminf (fun ε : ℝ => (ε : EReal) * ENNReal.log (∫⁻ ω, exitTime p.sdeDrift
         (columnsCLM fun _ : Fin 1 => p.setPointColumn σP)
         ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0,
           p.toLossy.Pe (Real.arcsin ((p.Pref - p.c0) / p.A) + p.α)] (p.filterWell η) (√ε) B
           hBc ω ∂P)) (𝓝[>] 0) := by
+  unfold Params.escBarrier at *
   obtain ⟨K, hK⟩ := p.lipschitzWith_sdeDrift
   obtain ⟨hxsW, hlt, ha0, hxsE⟩ := p.filterWell_data hσ hA h0 h1 hη1
   have hgen := le_liminf_log_lintegral_exitTime_of_lyapunov hB hBc (p.isCompact_filterWell η)
@@ -465,17 +464,16 @@ same hypotheses): for every `β < 2(D − A/ω_c)(ΔU − η)/σ_P²` there is `
 @[tmio M, powerlib_domain] theorem eventually_measure_exitTime_filterWell_le (hσ : σP ≠ 0)
     (hD : 0 < p.D) (hA : p.A < p.D * p.ωc) (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A)
     {η : ℝ} (hη0 : 0 < η)
-    (hη1 : η < p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    (hη1 : η < p.escBarrier) {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P)
     (hBc : ∀ ω, Continuous fun t => B t ω) {β : ℝ}
-    (hβ : β < 2 * (p.D - p.A / p.ωc) * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-        p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) / σP ^ 2) :
+    (hβ : β < 2 * (p.D - p.A / p.ωc) * (p.escBarrier - η) / σP ^ 2) :
     ∃ γ > 0, ∀ᶠ ε in 𝓝[>] (0 : ℝ), P {ω | exitTime p.sdeDrift
         (columnsCLM fun _ : Fin 1 => p.setPointColumn σP)
         ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0,
           p.toLossy.Pe (Real.arcsin ((p.Pref - p.c0) / p.A) + p.α)] (p.filterWell η) (√ε) B
           hBc ω ≤ ENNReal.ofReal (Real.exp (β / ε))} ≤ ENNReal.ofReal (Real.exp (-γ / ε)) := by
+  unfold Params.escBarrier at *
   obtain ⟨K, hK⟩ := p.lipschitzWith_sdeDrift
   obtain ⟨hxsW, hlt, ha0, hxsE⟩ := p.filterWell_data hσ hA h0 h1 hη1
   refine eventually_measure_exitTime_le_of_lyapunov hB hBc (p.isCompact_filterWell η) hxsW hK

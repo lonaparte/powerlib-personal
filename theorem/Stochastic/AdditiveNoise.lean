@@ -51,6 +51,12 @@ Results.
   `fwRate_eq_controlAction` (equality when `N` has a left inverse: the control is then unique
   a.e.), `intervalIntegrable_of_admissible` (with such a left inverse every admissible control is
   integrable, so no extra hypothesis is needed).
+* Quasi-potential of the rate, `inf_T inf {J_T(φ) : φ(T) = x}`: with a left inverse of the noise
+  map it is at most the controlled quasi-potential `V(x_A, x)`
+  (`iInf_fwRate_le_controlQuasiPotential`), and equal to it when `V` admits a regularisation
+  keeping the endpoint (`iInf_fwRate_eq_controlQuasiPotential`; regularisations:
+  `controlQuasiPotential_le_controlAction_planar` in `theorem/Stochastic/MomentumNoise.lean`,
+  `controlQuasiPotential_le_controlAction_filter` in `theorem/Stochastic/FilterNoise.lean`).
 * Helpers: `continuous_pathExt`, `pathExt_of_mem`, `norm_pathExt_sub_le`,
   `norm_sub_le_of_solution` (Grönwall for two solutions, from two initial points).
 -/
@@ -542,5 +548,47 @@ control of an admissible pair is unique a.e. and `J(φ) = ½ ∫₀ᵀ |u|²`. -
     Finset.single_le_sum (f := fun i => u t i ^ 2) (fun i _ => sq_nonneg _) (Finset.mem_univ j)
   rw [Real.norm_eq_abs]
   nlinarith [abs_nonneg (u t j), sq_abs (u t j)]
+
+/-- **Quasi-potential of the rate, upper bound**: when the noise map has a continuous linear left
+inverse, the quasi-potential of the rate from `x_A`, `inf_T inf {J_T(φ) : φ(T) = x}`, is at most
+the controlled quasi-potential `V(x_A, x)` (every admissible pair has an integrable control, and
+`J(φ) ≤ ½ ∫₀ᵀ |u|²`). -/
+@[tmio T, powerlib_foundation] theorem iInf_fwRate_le_controlQuasiPotential [CompleteSpace E]
+    [MeasurableSpace E] [BorelSpace E] {K : ℝ≥0} {b : E → E} (hb : LipschitzWith K b)
+    (σ : Fin m → E) {L : E →L[ℝ] Fin m → ℝ} (hL : ∀ v, L (columnsCLM σ v) = v) (xA x : E) :
+    ⨅ (T : ℝ≥0) (φ : C(Icc (0 : ℝ) T, E)) (_ : φ ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩ = x),
+      fwRate b σ xA T φ ≤ controlQuasiPotential b (fun _ => σ) xA x := by
+  unfold controlQuasiPotential
+  refine le_iInf fun T' => le_iInf fun φ => le_iInf fun u => le_iInf fun hadm => ?_
+  obtain ⟨hT, h0, hTx, hc, hφ, hu⟩ := hadm
+  let y : C(Icc (0 : ℝ) (⟨T', hT⟩ : ℝ≥0), E) := ⟨_, hc.domRestrict⟩
+  refine iInf_le_of_le ⟨T', hT⟩ (iInf_le_of_le y (iInf_le_of_le hTx ?_))
+  exact fwRate_le_controlAction (T := ⟨T', hT⟩) hb _ h0 hc hφ
+    (intervalIntegrable_of_admissible hb _ hL hc hφ hu) hu fun t => rfl
+
+/-- **The quasi-potential of the rate is the controlled quasi-potential** when the noise map has
+a continuous linear left inverse and the controlled quasi-potential admits a regularisation
+keeping the endpoint: if `V(x_A, x(T)) ≤ ½ ∫₀ᵀ |u|²` for the solution `x = solMap w` driven by
+every `w = ∫ u` with `u` integrable and square integrable (`hreg`), then
+`inf_T inf {J_T(φ) : φ(T) = x} = V(x_A, x)`. -/
+@[tmio T, powerlib_foundation] theorem iInf_fwRate_eq_controlQuasiPotential [CompleteSpace E]
+    [MeasurableSpace E] [BorelSpace E] {K : ℝ≥0} {b : E → E} (hb : LipschitzWith K b)
+    (σ : Fin m → E) {L : E →L[ℝ] Fin m → ℝ} (hL : ∀ v, L (columnsCLM σ v) = v) (xA x : E)
+    (hreg : ∀ (T : ℝ≥0) {u : ℝ → Fin m → ℝ}, IntervalIntegrable u volume 0 T →
+      IntervalIntegrable (fun t => ∑ j, u t j ^ 2) volume 0 T →
+      ∀ {w : C(Icc (0 : ℝ) T, Fin m → ℝ)}, (∀ t : Icc (0 : ℝ) T, w t = ∫ s in (0 : ℝ)..t, u s) →
+      controlQuasiPotential b (fun _ => σ) xA
+          (solMap b (columnsCLM σ) xA w ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩) ≤
+        ENNReal.ofReal (controlAction u T)) :
+    ⨅ (T : ℝ≥0) (φ : C(Icc (0 : ℝ) T, E)) (_ : φ ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩ = x),
+      fwRate b σ xA T φ = controlQuasiPotential b (fun _ => σ) xA x := by
+  refine le_antisymm (iInf_fwRate_le_controlQuasiPotential hb σ hL xA x)
+    (le_iInf fun T => le_iInf fun φ => le_iInf fun hφ => ?_)
+  subst hφ
+  unfold fwRate pushRate
+  refine le_iInf₂ fun w hw => ?_
+  subst hw
+  unfold schilderRate
+  exact le_iInf₂ fun u hu => hreg T hu.1 hu.2.1 hu.2.2
 
 end powerlib.Stochastic.LDP

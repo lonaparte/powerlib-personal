@@ -6,8 +6,9 @@ import theorem.Linear.Plant
 /-! # Linearization of maps
 
 The first theorems of the map semantics: a map whose Jacobian at a fixed point is Schur stable is
-locally exponentially stable there, and a map whose Jacobian has every eigenvalue outside the
-closed unit disk is unstable there. Only differentiability at the fixed point is needed.
+locally exponentially stable there. Only differentiability at the fixed point is needed. The
+instability side (one Jacobian eigenvalue outside the closed unit disk) is
+`theorem/Map/LinearReading.lean` (`unstable_of_eigenvalue`, `unstable_of_inverse_schurStable`).
 
 Scope. Maps `F : ℝⁿ → ℝⁿ` differentiable at a fixed point; Schur stability of a real matrix as in
 `theorem/LTI/Discrete.lean`; operator norms on `ℝⁿ = EuclideanSpace ℝ (Fin n)`; no model.
@@ -28,12 +29,8 @@ Results.
   definition.
 * `globallyExponentiallyStable_of_schurStable`: the linear map of a Schur matrix is globally
   exponentially stable at the origin.
-* `unstable_of_expanding`, `unstable_of_inverse_schurStable`: a Jacobian with a
-  Schur stable left inverse (every eigenvalue outside the closed unit disk) gives instability
-  (`n > 0`).
-  Instability from a single Jacobian eigenvalue outside the unit circle is not proved here; it
-  needs a spectral splitting with adapted norms (for the linear map itself it is
-  `Map.unstable_op_of_eigenvalue`, `theorem/Map/LinearReading.lean`). -/
+* `eventually_norm_sub_ge`: near a fixed point a map differentiable there is bounded below by its
+  derivative minus `ε`. -/
 
 noncomputable section
 
@@ -177,7 +174,7 @@ stable Jacobian matrix `A`, is locally exponentially stable at `x`. -/
   calc ‖(Linear.op A ^ k) y‖ ≤ ‖Linear.op A ^ k‖ * ‖y‖ := (Linear.op A ^ k).le_opNorm y
     _ ≤ C * ρ ^ k * ‖y‖ := by gcongr; exact hb k
 
-/-! ## Repelling fixed points -/
+/-! ## A lower bound near a fixed point -/
 
 /-- Near a fixed point, a map differentiable there is bounded below by its derivative minus `ε`. -/
 @[tmio T, powerlib_foundation] theorem eventually_norm_sub_ge {G : ℝⁿ → ℝⁿ} {L : ℝⁿ →L[ℝ] ℝⁿ}
@@ -189,82 +186,5 @@ stable Jacobian matrix `A`, is locally exponentially stable at `x`. -/
     calc ‖L (y - x)‖ = ‖(G y - x) - (G y - x - L (y - x))‖ := by congr 1; abel
       _ ≤ _ := norm_sub_le _ _
   linarith
-
-/-- A map differentiable at a fixed point whose derivative has an expanding power is unstable. -/
-@[tmio T, powerlib_foundation] theorem unstable_of_expanding {F : ℝⁿ → ℝⁿ} {L : ℝⁿ →L[ℝ] ℝⁿ}
-    {x : ℝⁿ} (hF : HasFDerivAt F L x) (hx : F x = x) {m : ℕ} {q : ℝ} (hq1 : q < 1)
-    (hexp : ∀ v, ‖v‖ ≤ q * ‖(L ^ m) v‖) (hn : 0 < n) : Unstable F x := by
-  set q₁ : ℝ := max q (1 / 2) with hq₁
-  have hq₁0 : 0 < q₁ := lt_max_of_lt_right (by norm_num)
-  have hq₁1 : q₁ < 1 := max_lt hq1 (by norm_num)
-  have hexp₁ : ∀ v, ‖v‖ / q₁ ≤ ‖(L ^ m) v‖ := fun v => by
-    rw [div_le_iff₀ hq₁0]
-    calc ‖v‖ ≤ q * ‖(L ^ m) v‖ := hexp v
-      _ ≤ q₁ * ‖(L ^ m) v‖ := by gcongr; exact le_max_left _ _
-      _ = ‖(L ^ m) v‖ * q₁ := mul_comm _ _
-  have hinv : 1 < 1 / q₁ := by rw [lt_div_iff₀ hq₁0]; linarith
-  set ε : ℝ := (1 / q₁ - 1) / 2 with hε_def
-  have hε : 0 < ε := by rw [hε_def]; linarith
-  set l : ℝ := 1 + ε with hl
-  have hl1 : 1 < l := by linarith
-  have hgrow : ∀ᶠ y in 𝓝 x, l * ‖y - x‖ ≤ ‖F^[m] y - x‖ := by
-    filter_upwards [eventually_norm_sub_ge (hF.iterate hx m) (Function.iterate_fixed hx m) hε]
-      with y hy
-    have h1 := hexp₁ (y - x)
-    have h2 : l * ‖y - x‖ = 1 / q₁ * ‖y - x‖ - ε * ‖y - x‖ := by rw [hl, hε_def]; ring
-    have h3 : 1 / q₁ * ‖y - x‖ = ‖y - x‖ / q₁ := by ring
-    linarith
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp hgrow
-  intro hstab
-  obtain ⟨δ, hδ, hb⟩ := hstab r hr
-  set t : ℝ := min δ r / 2 with ht
-  have ht0 : 0 < t := by rw [ht]; exact half_pos (lt_min hδ hr)
-  have htδ : t < δ := by
-    rw [ht]; linarith [min_le_left δ r, half_lt_self (lt_min hδ hr)]
-  let e : ℝⁿ := EuclideanSpace.single ⟨0, hn⟩ 1
-  have he : ‖e‖ = 1 := by simp [e]
-  set y : ℝⁿ := x + t • e with hy_def
-  have hy : ‖y - x‖ = t := by
-    rw [hy_def, add_sub_cancel_left, norm_smul, he, mul_one, Real.norm_eq_abs, abs_of_pos ht0]
-  have hin : ∀ k, ‖F^[k] y - x‖ < r := hb y (by rw [hy]; exact htδ)
-  have hpow : ∀ i : ℕ, l ^ i * t ≤ ‖F^[m * i] y - x‖ := by
-    intro i
-    induction i with
-    | zero => simp [hy]
-    | succ i ih =>
-      rw [show m * (i + 1) = m + m * i by ring, Function.iterate_add_apply]
-      have h := hball (show dist (F^[m * i] y) x < r by rw [dist_eq_norm]; exact hin _)
-      calc l ^ (i + 1) * t = l * (l ^ i * t) := by ring
-        _ ≤ l * ‖F^[m * i] y - x‖ := by gcongr
-        _ ≤ ‖F^[m] (F^[m * i] y) - x‖ := h
-  obtain ⟨i, hi⟩ := ((tendsto_pow_atTop_atTop_of_one_lt hl1).eventually_ge_atTop (r / t)).exists
-  have h1 := hpow i
-  have h2 := hin (m * i)
-  have h3 : r ≤ l ^ i * t := by rw [div_le_iff₀ ht0] at hi; exact hi
-  linarith
-
-/-- **Repelling fixed points.** A map with a fixed point `x`, differentiable at `x` with a Jacobian
-matrix `A` that has a Schur stable left inverse `B` (every eigenvalue of `A` outside the closed unit
-disk), is unstable at `x` (`n > 0`). -/
-@[tmio T, powerlib_foundation] theorem unstable_of_inverse_schurStable {F : ℝⁿ → ℝⁿ}
-    {A B : Matrix (Fin n) (Fin n) ℝ} {x : ℝⁿ} (hF : HasFDerivAt F (Linear.op A) x) (hx : F x = x)
-    (hBA : B * A = 1) (hB : LTI.SchurStable B) (hn : 0 < n) : Unstable F x := by
-  obtain ⟨m, -, hlt⟩ := exists_pow_norm_toEuclideanCLM_lt_one hB
-  refine unstable_of_expanding hF hx hlt (m := m) (fun v => ?_) hn
-  have hpow : ∀ k : ℕ, B ^ k * A ^ k = 1 := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      calc B ^ (k + 1) * A ^ (k + 1) = B ^ k * (B * A) * A ^ k := by
-            rw [pow_succ, pow_succ']; simp only [mul_assoc]
-        _ = 1 := by rw [hBA, mul_one, ih]
-  have hop : Linear.op B ^ m * Linear.op A ^ m = 1 := by
-    rw [Linear.op, Linear.op, ← map_pow, ← map_pow, ← map_mul, hpow m, map_one]
-  have hinv : (Linear.op B ^ m) ((Linear.op A ^ m) v) = v := by
-    calc (Linear.op B ^ m) ((Linear.op A ^ m) v) = (Linear.op B ^ m * Linear.op A ^ m) v := rfl
-      _ = v := by rw [hop]; rfl
-  calc ‖v‖ = ‖(Linear.op B ^ m) ((Linear.op A ^ m) v)‖ := by rw [hinv]
-    _ ≤ ‖Linear.op B ^ m‖ * ‖(Linear.op A ^ m) v‖ := (Linear.op B ^ m).le_opNorm _
 
 end powerlib.Map

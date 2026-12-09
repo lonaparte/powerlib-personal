@@ -30,7 +30,7 @@ of `I + h A` at `z = −1`): averaged output passive exactly when `h ω_c < 2`,
 a low frequency (the damping conditions) and real modes of `I + h A` with multipliers `r < −1`
 (just below `σ = −ω_c` when `h ω_c ≥ 2`, just below `σ = −2/h` when `Δ < 0`). A Schur stable
 `I + h A` has `K > 0`, `h ω_c < 2` and `Δ > 0` (the signs of its characteristic cubic at `1`,
-`1 − h ω_c` and `−1`, `Numerics.SchurStable.cubic_pos`, `Numerics.SchurStable.cubic_neg`), so the
+`1 − h ω_c` and `−1`, `LTI.SchurStable.cubic_pos`, `LTI.SchurStable.cubic_neg`), so the
 study's sufficient condition — Schur stability with `K (1 + h ω_c) ≤ D ω_c` — holds; it is not
 necessary: on `Δ = 0` the step matrix has the eigenvalue `−1` and the discretization is passive.
 Exactly (Jury, `FilterPort.eulerStep_schurStable_iff`): `I + h A` is Schur stable iff `K > 0`,
@@ -50,7 +50,8 @@ Model boundary.
   state update with the input held over the step, the output `C (x + ν (x⁺ − x))` with
   `ν = 1/2` (averaged) or `ν = 1` (end of step), step length `h`, exact arithmetic, fixed step.
   The three-state statements ask `M, ω_c, K > 0` (any `D`); Schur stability of `I + h A` is
-  `Numerics.SchurStable` (every root of `det(z I − (I + h A))` in the open unit disk).
+  `LTI.SchurStable` (every eigenvalue, equivalently every root of `det(z I − (I + h A))`, in the
+  open unit disk).
   Excluded: other output fractions, step-size control, delays, PWM, inner loops, PLL, line
   dynamics.
 
@@ -60,8 +61,8 @@ two-state `4 h² v² (D − K h)`, end two-state `2 h v² ((4 M − 2 D h + K h�
 averaged three-state with the low-frequency coefficient `h² ω_c (D ω_c − K (1 + h ω_c))`; the
 three-state storages, the end-of-step three-state condition and the exact regions were derived
 for this module, SymPy discovery evidence only);
-`theorem/Numerics/SchurStable.lean` (`Numerics.SchurStable`, `Numerics.SchurStable.cubic_pos`,
-`Numerics.SchurStable.cubic_neg`, `Numerics.not_schurStable_of_det_eq_zero`);
+`theorem/Numerics/SchurStable.lean` (`LTI.schurStable_iff_det_characteristicMatrix`,
+`LTI.SchurStable.cubic_pos`, `LTI.SchurStable.cubic_neg`, `LTI.not_schurStable_of_det_eq_zero`);
 `theorem/Criteria/Jury.lean` (`Criteria.schurStable_fin_two_iff`,
 `Criteria.cubic_roots_norm_lt_one_iff_cayley`: the Jury criterion);
 `theorem/Numerics/EulerOutputs.lean` (`Numerics.eulerOutputSystem_passiveWith_of`,
@@ -320,7 +321,7 @@ with a step `h > 0`, `I + h A` is Schur stable iff `K > 0`, `K h < D` and
 `4 M − 2 D h + K h² > 0` (`M det(I + h A) = M − D h + K h²`, `M tr(I + h A) = 2 M − D h`). Static
 evidence on the model. -/
 @[tmio M, powerlib_domain] theorem eulerStep_schurStable_iff (m : Model) {h : ℝ} (hh : 0 < h) :
-    Numerics.SchurStable (1 + h • m.plant.A) ↔
+    LTI.SchurStable (1 + h • m.plant.A) ↔
       0 < m.K ∧ m.K * h < m.p.D ∧ 0 < 4 * m.p.M - 2 * m.p.D * h + m.K * h ^ 2 := by
   have hM := m.p.M_pos
   have hdet : (1 + h • m.plant.A).det * m.p.M = m.p.M - h * m.p.D + h ^ 2 * m.K := by
@@ -364,7 +365,7 @@ port passive**: Schur stability of `I + h A` is `K > 0`, `K h < D` and `4 M − 
 `linearAverage_mem_den_passive_iff`; on its boundary (`K h = D` or `4 M − 2 D h + K h² = 0`) the
 discretization is passive without being Schur stable. -/
 @[tmio TM, powerlib_domain] theorem linearAverage_mem_den_passive_of_schurStable (m : Model)
-    (h : ℝ) (hh : 0 < h) (hS : Numerics.SchurStable (1 + h • m.plant.A)) :
+    (h : ℝ) (hh : 0 < h) (hS : LTI.SchurStable (1 + h • m.plant.A)) :
     connection% ((⟨m, h, hh⟩ : LinearStep) ∈ linearAverageFamily.den .passive) := by
   obtain ⟨hK, hKh, h4⟩ := (eulerStep_schurStable_iff m hh).mp hS
   exact linearAverage_mem_den_passive m hK.le h hh hKh.le h4.le
@@ -799,7 +800,7 @@ from the plant. Static evidence on the model. -/
   ring
 
 /-- The same characteristic polynomial on the real axis, as a real cubic (the form of
-`Numerics.SchurStable.cubic_pos`). Static evidence on the model. -/
+`LTI.SchurStable.cubic_pos`). Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem eulerStep_charDet (m : VSMLPF.Model) (h r : ℝ) :
     (Linear.characteristicMatrix (1 + h • (plant m).A) (r : ℂ)).det =
       ((r ^ 3 + (h * (m.g.D / m.g.M + m.g.ωc) - 3) * r ^ 2 +
@@ -823,10 +824,10 @@ from the plant. Static evidence on the model. -/
 
 /-- A Schur stable Euler step matrix (`M, ω_c > 0`, `h > 0`) forces `K > 0`, `h ω_c < 2` and
 `Δ > 0`: its characteristic cubic is `h³ ω_c K/M` at `1` and at `1 − h ω_c`, and `−Δ/M` at `−1`
-(`Numerics.SchurStable.cubic_pos`, `Numerics.SchurStable.cubic_neg`). -/
+(`LTI.SchurStable.cubic_pos`, `LTI.SchurStable.cubic_neg`). -/
 @[tmio M, powerlib_domain] private theorem schur_conditions (m : VSMLPF.Model)
     (hM : 0 < m.g.M) (hω : 0 < m.g.ωc) {h : ℝ} (hh : 0 < h)
-    (hS : Numerics.SchurStable (1 + h • (plant m).A)) :
+    (hS : LTI.SchurStable (1 + h • (plant m).A)) :
     0 < m.K ∧ h * m.g.ωc < 2 ∧
       0 < (2 - h * m.g.ωc) * (4 * m.g.M - 2 * m.g.D * h) - m.K * h ^ 3 * m.g.ωc := by
   have hp := eulerStep_charDet m h
@@ -864,11 +865,11 @@ from the plant. Static evidence on the model. -/
 /-- **A Schur stable Euler step and `K (1 + h ω_c) ≤ D ω_c` make the averaged-output
 discretization of the linearized VSM + filter port passive** (with `M, ω_c > 0`, `h > 0`): the
 study's sufficient condition. Schur stability of `I + h A` gives `K > 0`, `h ω_c < 2` and
-`Δ > 0` (`Numerics.SchurStable.cubic_pos`, `Numerics.SchurStable.cubic_neg`), and
+`Δ > 0` (`LTI.SchurStable.cubic_pos`, `LTI.SchurStable.cubic_neg`), and
 `linearAverage_mem_den_passive` applies. -/
 @[tmio TM, powerlib_domain] theorem linearAverage_mem_den_passive_of_schurStable
     (m : VSMLPF.Model) (hM : 0 < m.g.M) (hω : 0 < m.g.ωc) (h : ℝ) (hh : 0 < h)
-    (hS : Numerics.SchurStable (1 + h • (plant m).A))
+    (hS : LTI.SchurStable (1 + h • (plant m).A))
     (hKh : m.K * (1 + h * m.g.ωc) ≤ m.g.D * m.g.ωc) :
     connection% ((⟨m, h, hh⟩ : LinearStep) ∈ linearAverageFamily.den .passive) := by
   obtain ⟨hK, ht, hΔ⟩ := schur_conditions m hM hω hh hS
@@ -885,13 +886,13 @@ is `h³ ω_c K/M` at `1` and `−Δ/M` at `−1`, the second coefficient of its 
 evidence on the model. -/
 @[tmio M, powerlib_domain] theorem eulerStep_schurStable_iff (m : VSMLPF.Model)
     (hM : 0 < m.g.M) (hω : 0 < m.g.ωc) {h : ℝ} (hh : 0 < h) :
-    Numerics.SchurStable (1 + h • (plant m).A) ↔
+    LTI.SchurStable (1 + h • (plant m).A) ↔
       0 < m.K ∧ 0 < (2 - h * m.g.ωc) * (4 * m.g.M - 2 * m.g.D * h) - m.K * h ^ 3 * m.g.ωc ∧
       0 < 4 * (m.g.D + m.g.M * m.g.ωc - m.g.D * h * m.g.ωc) + 3 * m.K * h ^ 2 * m.g.ωc ∧
       0 < m.g.D * (m.g.D + m.g.M * m.g.ωc) - m.K * m.g.M -
         h * (m.g.D ^ 2 * m.g.ωc + m.K * m.g.D + m.K * m.g.M * m.g.ωc) +
         2 * m.g.D * m.K * m.g.ωc * h ^ 2 - m.K ^ 2 * m.g.ωc * h ^ 3 := by
-  unfold Numerics.SchurStable
+  rw [LTI.schurStable_iff_det_characteristicMatrix]
   simp only [eulerStep_charDet_complex]
   rw [Criteria.cubic_roots_norm_lt_one_iff_cayley]
   have hMne := hM.ne'
@@ -938,8 +939,8 @@ evidence on the model. -/
 @[tmio M, powerlib_domain] theorem not_schurStable_of_boundary (m : VSMLPF.Model)
     (hM : 0 < m.g.M) (h : ℝ)
     (hΔ : (2 - h * m.g.ωc) * (4 * m.g.M - 2 * m.g.D * h) - m.K * h ^ 3 * m.g.ωc = 0) :
-    ¬ Numerics.SchurStable (1 + h • (plant m).A) := by
-  refine Numerics.not_schurStable_of_det_eq_zero (z := ((-1 : ℝ) : ℂ)) (by simp) ?_
+    ¬ LTI.SchurStable (1 + h • (plant m).A) := by
+  refine LTI.not_schurStable_of_det_eq_zero (z := ((-1 : ℝ) : ℂ)) (by simp) ?_
   rw [eulerStep_charDet, eulerStep_charDet_neg_one m hM.ne', hΔ]
   simp
 
@@ -1148,7 +1149,7 @@ discretization of the linearized VSM + filter port passive** (with `M, ω_c > 0`
 `linearEnd_mem_den_passive` with the conditions of a Schur stable `I + h A`). -/
 @[tmio TM, powerlib_domain] theorem linearEnd_mem_den_passive_of_schurStable
     (m : VSMLPF.Model) (hM : 0 < m.g.M) (hω : 0 < m.g.ωc) (h : ℝ) (hh : 0 < h)
-    (hS : Numerics.SchurStable (1 + h • (plant m).A))
+    (hS : LTI.SchurStable (1 + h • (plant m).A))
     (hKh : m.K * (2 + 3 * h * m.g.ωc) ≤ 2 * m.g.D * m.g.ωc) :
     connection% ((⟨m, h, hh⟩ : LinearStep) ∈ linearEndFamily.den .passive) := by
   obtain ⟨hK, ht, hΔ⟩ := schur_conditions m hM hω hh hS

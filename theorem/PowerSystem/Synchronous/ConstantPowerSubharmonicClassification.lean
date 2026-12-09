@@ -66,7 +66,7 @@ open powerlib.ParametricResonance.DuffingMathieu (pos vel vdp accel vdpField cla
 open powerlib.ParametricResonance.QuadraticCubic (phase)
 open powerlib.ParametricResonance.Saturation (ampField ampJacobian)
 open powerlib.ParametricResonance.ForcedPump (forcedDen forcedAmp pumpEff resp respVel shiftRem
-  remForced)
+  remForced resp_eq respVel_eq)
 open powerlib.Synchronous.ParametricSaturation (modKs)
 open powerlib.Synchronous.LoadedSwing (loadedSwing loadedFreqSq alpha2 alpha3 remainder)
 open powerlib.Synchronous.ConstantPower (constSwing forcing respConst pumpConst)
@@ -87,7 +87,7 @@ open powerlib.Synchronous.LoadedSubharmonicOrbit (inputField vdpInput inputClamp
 @[tmio T, powerlib_foundation] private theorem resp_shift₇ {ν : ℝ} (X : ℂ)
     (t a : ℝ) (k : ℤ) (ha : ν * a = k * Real.pi) :
     resp ν X (t + a) = resp ν X t ∧ respVel ν X (t + a) = respVel ν X t := by
-  simp only [resp, respVel, phase_sq_shift₇ t a k ha, and_self]
+  simp only [resp_eq, respVel_eq, phase_sq_shift₇ t a k ha, and_self]
 
 variable {p : Params}
 

@@ -4,7 +4,7 @@ import theorem.Stochastic.UniformLDP
 import theorem.Stochastic.QuasiPotentialLevel
 import theorem.Stochastic.ExitTime
 import theorem.GridTiedConverter.GFM.Noise.FreidlinWentzellExact
-import theorem.GridTiedConverter.GFM.Noise.FreidlinWentzellSaddle
+import theorem.GridTiedConverter.GFM.Noise.EscapeExponent
 
 /-! # The exit-time asymptotics of the noisy GFM: proved ingredients and the upper bound
 
@@ -19,10 +19,9 @@ through the Markov property at deterministic times `Stochastic.LDP.measure_solMa
   degenerate (one column), joint continuity of the pathwise solution replaces ellipticity.
 * The exit exponent through the energy level `{H = H(x_u) − η}` below the saddle,
   `V̄(η) = inf_{H(x) = H(x_u) − η} V₂(x_s, x)`, lies between `2D(ΔU − η)/σ_P²` and `2DΔU/σ_P²`
-  and tends to `2DΔU/σ_P²` as `η → 0⁺` (`ΔU = U(δ_u) − U(δ_s)`): every path to the saddle
-  crosses the level (`Stochastic.LDP.iInf_level_le_controlQuasiPotential`), and the
-  Hamilton–Jacobi bound with `V_FW = V₂` (`Params.fwQP_eq_swingQP`, `Params.fwQP_ge`) bounds the
-  level from below.
+  and tends to `2DΔU/σ_P²` as `η → 0⁺` (`ΔU = U(δ_u) − U(δ_s)`, `Params.escBarrier`): every
+  path to the saddle crosses the level (`Stochastic.LDP.iInf_level_le_controlQuasiPotential`),
+  and the Hamilton–Jacobi bound `Params.swingQP_ge` bounds the level from below.
 
 Model boundary.
 * The two-state model of `FreidlinWentzell.lean` (for the exit-time bound also its three-state
@@ -143,17 +142,14 @@ variable (p : Params)
 /-- **The exit exponent through an energy level, lower bound**: every state on the level
 `H = H(x_u) − η` costs at least `2D(ΔU − η)/σ_P²` from `x_s`. -/
 @[tmio M, powerlib_domain] theorem escapeLevel_ge {σP : ℝ} (hσ : σP ≠ 0) (η : ℝ) :
-    ENNReal.ofReal (2 * p.D * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-        p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) - η) / σP ^ 2) ≤
+    ENNReal.ofReal (2 * p.D * (p.escBarrier - η) / σP ^ 2) ≤
       ⨅ x ∈ {x | p.swingEnergy x =
           p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) - η},
-        p.swingQP σP ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] x := by
-  refine le_iInf₂ fun x hx => ?_
-  rw [← p.fwQP_eq_swingQP hσ]
-  refine le_trans (le_of_eq ?_) (p.fwQP_ge hσ _ x)
+        p.swingQP σP p.xs x := by
+  refine le_iInf₂ fun x hx => le_trans (le_of_eq ?_) (p.swingQP_ge hσ _ x)
   congr 1
   rw [show p.swingEnergy x = _ from hx]
-  simp [swingEnergy]
+  simp [swingEnergy, escBarrier]
   ring
 
 /-- **The exit exponent through an energy level, upper bound**: for `0 ≤ η ≤ ΔU`, some state on
@@ -161,14 +157,13 @@ the level `H = H(x_u) − η` costs at most the saddle exponent `2DΔU/σ_P²` f
 to the saddle crosses the level). -/
 @[tmio M, powerlib_domain] theorem escapeLevel_le {σP : ℝ} (hσ : σP ≠ 0) (hD : 0 < p.D)
     (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) {η : ℝ} (hη0 : 0 ≤ η)
-    (hη1 : η ≤ p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-      p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) :
+    (hη1 : η ≤ p.escBarrier) :
     ⨅ x ∈ {x | p.swingEnergy x =
           p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) - η},
-        p.swingQP σP ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] x ≤
-      ENNReal.ofReal (2 * p.D * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-        p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) / σP ^ 2) := by
-  rw [← p.swingQP_saddle_eq hσ hD h0 h1]
+        p.swingQP σP p.xs x ≤
+      ENNReal.ofReal (2 * p.D * p.escBarrier / σP ^ 2) := by
+  unfold escBarrier at hη1
+  rw [escBarrier, ← p.swingQP_saddle_eq hσ hD h0 h1]
   unfold swingQP
   refine iInf_level_le_controlQuasiPotential _ _ p.continuous_swingEnergy ?_ ?_
   · simp [swingEnergy]; linarith
@@ -180,11 +175,9 @@ to the saddle crosses the level). -/
     (h0 : p.c0 ≤ p.Pref) (h1 : p.Pref < p.c0 + p.A) :
     Tendsto (fun η : ℝ => ⨅ x ∈ {x | p.swingEnergy x =
           p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) - η},
-        p.swingQP σP ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0] x) (𝓝[>] 0)
-      (𝓝 (ENNReal.ofReal (2 * p.D * (p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-        p.potential (Real.arcsin ((p.Pref - p.c0) / p.A))) / σP ^ 2))) := by
-  set ΔU := p.potential (π - Real.arcsin ((p.Pref - p.c0) / p.A)) -
-    p.potential (Real.arcsin ((p.Pref - p.c0) / p.A)) with hΔU
+        p.swingQP σP p.xs x) (𝓝[>] 0)
+      (𝓝 (ENNReal.ofReal (2 * p.D * p.escBarrier / σP ^ 2))) := by
+  set ΔU := p.escBarrier with hΔU
   have hΔU0 : 0 < ΔU := p.escBarrier_pos h0 h1
   have hlow : Tendsto (fun η : ℝ => ENNReal.ofReal (2 * p.D * (ΔU - η) / σP ^ 2)) (𝓝[>] 0)
       (𝓝 (ENNReal.ofReal (2 * p.D * ΔU / σP ^ 2))) := by

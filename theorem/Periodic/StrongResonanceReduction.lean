@@ -315,8 +315,8 @@ non-resonance): there is a bilinear `H` with `W H(x, x) = 0` and
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
   set A := Map.rotCLM μ with hA
   set R : ℝ² →L[ℝ] ℝ² →L[ℝ] ℝⁿ := ((ContinuousLinearMap.compL ℝ ℝⁿ ℝⁿ ℝⁿ (pairProj V W)).comp
-    (DegenerateFlipOrbit.bilin (Pj 2))).bilinearComp V V with hR
-  have hRa : ∀ x y, R x y = pairProj V W (DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y)) :=
+    (PeriodMapJet.bilin (Pj 2))).bilinearComp V V with hR
+  have hRa : ∀ x y, R x y = pairProj V W (PeriodMapJet.bilin (Pj 2) (V x) (V y)) :=
     fun x y => by simp [hR]
   obtain ⟨H, hH⟩ := exists_bilin_homological (pow_norm_small hLm) hAn hAs R
   have hW : ∀ x y, W (H x y) = 0 := by
@@ -328,7 +328,7 @@ non-resonance): there is a bilinear `H` with `W H(x, x) = 0` and
     obtain ⟨x', rfl⟩ := hAs x
     obtain ⟨y', rfl⟩ := hAs y
     exact hA' x' y'
-  exact ⟨H, fun x => hW x x, fun x => by rw [hH, hRa, DegenerateFlipOrbit.bilin_diag]⟩
+  exact ⟨H, fun x => hW x x, fun x => by rw [hH, hRa, PeriodMapJet.bilin_diag]⟩
 
 /-- **The strong resonance `1:4` of a map on `ℝⁿ`, with the candidate constructed.** Under the
 hypotheses of `resonance14_of_jet` without `H`: there is `H` (`exists_candidate`), and for it,
@@ -682,9 +682,9 @@ unstable (`c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`). -/
     with hQf
   set R : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ) :=
     ((ContinuousLinearMap.compL ℝ (Fin n → ℝ) (Fin n → ℝ) (Fin n → ℝ) Qf).comp
-      (DegenerateFlipOrbit.bilin (Pj 2))).bilinearComp V V with hR
-  have hRa : ∀ x y, R x y = DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y) -
-      V (W (DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y))) := fun x y => by simp [hR, hQf]
+      (PeriodMapJet.bilin (Pj 2))).bilinearComp V V with hR
+  have hRa : ∀ x y, R x y = PeriodMapJet.bilin (Pj 2) (V x) (V y) -
+      V (W (PeriodMapJet.bilin (Pj 2) (V x) (V y))) := fun x y => by simp [hR, hQf]
   obtain ⟨H, hH⟩ := NeimarkSackerReduction.exists_bilin_homological
     (L := (Matrix.toLin' Lm).toContinuousLinearMap) (NeimarkSackerReduction.pow_toLin_norm_small hS)
     hAn hAs R
@@ -702,7 +702,7 @@ unstable (`c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`). -/
       Pj 2 (fun _ => V x) - V (W (Pj 2 (fun _ => V x))) := fun x => by
     have := hH x x
     simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply] at this
-    rw [this, hRa, DegenerateFlipOrbit.bilin_diag]
+    rw [this, hRa, PeriodMapJet.bilin_diag]
   exact ⟨H, fun x => hW x x, hHd, fun g hσ => orbit_of_resonance14_of_candidate hfK hxs hT
     hper hne hr hsT hsec hPp hPD hμ h4 h2 hMV hWM hWV hL hS hρ₀ hTay (fun x => hW x x) hHd hσ⟩
 
@@ -750,9 +750,9 @@ orbitally stable and attracting, `> 0` ⇒ orbitally unstable. -/
     with hQf
   set R : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ) :=
     ((ContinuousLinearMap.compL ℝ (Fin n → ℝ) (Fin n → ℝ) (Fin n → ℝ) Qf).comp
-      (DegenerateFlipOrbit.bilin (Pj 2))).bilinearComp V V with hR
-  have hRa : ∀ x y, R x y = DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y) -
-      V (W (DegenerateFlipOrbit.bilin (Pj 2) (V x) (V y))) := fun x y => by simp [hR, hQf]
+      (PeriodMapJet.bilin (Pj 2))).bilinearComp V V with hR
+  have hRa : ∀ x y, R x y = PeriodMapJet.bilin (Pj 2) (V x) (V y) -
+      V (W (PeriodMapJet.bilin (Pj 2) (V x) (V y))) := fun x y => by simp [hR, hQf]
   obtain ⟨H, hH⟩ := NeimarkSackerReduction.exists_bilin_homological
     (L := (Matrix.toLin' Lm).toContinuousLinearMap) (NeimarkSackerReduction.pow_toLin_norm_small hS)
     hAn hAs R
@@ -770,7 +770,7 @@ orbitally stable and attracting, `> 0` ⇒ orbitally unstable. -/
       Pj 2 (fun _ => V x) - V (W (Pj 2 (fun _ => V x))) := fun x => by
     have := hH x x
     simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply] at this
-    rw [this, hRa, DegenerateFlipOrbit.bilin_diag]
+    rw [this, hRa, PeriodMapJet.bilin_diag]
   exact ⟨H, fun x => hW x x, hHd, fun g hσ hb => orbit_of_resonance13_cubic_of_candidate hfK
     hxs hT hper hne hr hsT hsec hPp hPD hμ h3 h1 hMV hWM hWV hL hS hρ₀ hTay (fun x => hW x x) hHd
     hσ hb⟩

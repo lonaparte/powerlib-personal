@@ -58,7 +58,9 @@ Results.
   functions, zero exactly for an exact fit on the band.
 * `lowerSemicontinuousOn_fitLoss`, `exists_isMinOn_fitLoss` — lower semicontinuity and existence
   of minimizers for any model continuous in the parameters for almost every frequency.
-* `modelPSD`, `ofTuple`, `measurable_modelPSD`, `modelPSD_forced`, `vps_eq_div_modelPSD`,
+* `ofTuple`, `measurable_modelPSD`, `vps_eq_div_modelPSD` (the model density
+  `Periodogram.modelPSD` and its forced form `Periodogram.modelPSD_forced` are in
+  `theorem/Stochastic/SpectralDensity.lean`),
   `continuousAt_modelPSD`, `exists_isMinOn_modelFit` — best fits of the report's model exist on
   every compact box with `λ, β ≠ 0`; `tendsto_psdQ_atPeak` — the discontinuity at `σ₁ = 0`.
 * `analyticAt_modelPSD`, `continuous_modelPSD`, `tendsto_psdQ_atTop`, `tendsto_sq_mul_modelPSD`,
@@ -75,7 +77,7 @@ namespace powerlib.Stochastic.PeriodogramFit
 open MeasureTheory Set Filter
 open scoped Topology ENNReal
 
-open Periodogram (psdQ psdX F Params diagnose classify)
+open Periodogram (psdQ psdX F Params diagnose classify modelPSD modelPSD_forced)
 
 /-! ## The fitting loss -/
 
@@ -162,10 +164,6 @@ continuous in the parameters for almost every frequency, the loss attains its mi
 
 /-! ## The model of TR-110 (3-37)/(3-38) -/
 
-/-- The model spectral density of a parameter set `(β, λ, α, σ₁, σ₂)`:
-`PS[x](ω) = psdX β σ₂ (psdQ λ α σ₁ ω) ω` ((3-37) with (3-38) inserted). -/
-def modelPSD (p : Params) (ω : ℝ) : ℝ := psdX p.β p.σ₂ (psdQ p.l p.α p.σ₁ ω) ω
-
 /-- The parameter tuple `(β, λ, α, σ₁, σ₂) ∈ ℝ⁵` as a parameter set. -/
 def ofTuple (θ : ℝ × ℝ × ℝ × ℝ × ℝ) : Params := ⟨θ.1, θ.2.1, θ.2.2.1, θ.2.2.2.1, θ.2.2.2.2⟩
 
@@ -173,11 +171,6 @@ def ofTuple (θ : ℝ × ℝ × ℝ × ℝ × ℝ) : Params := ⟨θ.1, θ.2.1, 
     Measurable (modelPSD p) := by
   unfold modelPSD psdX psdQ F
   fun_prop
-
-/-- Forced class (`σ₁ = 0`): `PS[x](ω) = σ₂²/(β² + ω²)`. -/
-@[tmio T, powerlib_foundation] theorem modelPSD_forced {p : Params} (h : p.σ₁ = 0) (ω : ℝ) :
-    modelPSD p ω = p.σ₂ ^ 2 / (p.β ^ 2 + ω ^ 2) := by
-  simp [modelPSD, psdX, h, Periodogram.psdQ_forced]
 
 /-- `V_PS` of a parameter set is the white-noise DC power over the model DC density. -/
 @[tmio T, powerlib_foundation] theorem vps_eq_div_modelPSD (p : Params) :

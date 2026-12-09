@@ -2,7 +2,7 @@ import theorem.Periodic.FlowDerivative
 import theorem.Periodic.ForcedRegime
 import Mathlib.Analysis.Calculus.TaylorIntegral
 
-/-! # The cubic Taylor expansion of the flow and of the period map
+/-! # The second and third variations of the flow
 
 Along a solution `x_*` of `ẋ = G(t, x)` let the field have the Taylor expansion
 `G(r, x_* + u) = G(r, x_*) + A(r) u + Q₂(r)(u, u) + Q₃(r)(u, u, u) + O(‖u‖⁴)`. Then the solution
@@ -18,43 +18,35 @@ for `Q₂ = D_x²G/2`, `Q₃ = D_x³G/6` (symmetric) these are `ẏ₂ = A y₂ 
 and `y₃(t) = P₃(t)(e, e, e)` with the bilinear and trilinear maps
 `P₂(t)(e, f) = ∫ₛᵗ Φ(t, r) Q₂(r)(Φ(r, s) e, Φ(r, s) f) dr` and
 `P₃(t)(m) = ∫ₛᵗ Φ(t, r) [Q₂(r)(Φ(r, s) m₀, P₂(r)(m₁, m₂)) + Q₂(r)(P₂(r)(m₀, m₁), Φ(r, s) m₂) +
-Q₃(r)(Φ(r, s) m₀, Φ(r, s) m₁, Φ(r, s) m₂)] dr`. At `s = 0`, `t = T` and a `T`-periodic `x_*` this is
+Q₃(r)(Φ(r, s) m₀, Φ(r, s) m₁, Φ(r, s) m₂)] dr`. This file defines `P₂`, `P₃` and proves that they
+solve these equations. At `s = 0`, `t = T` and a `T`-periodic `x_*` they are the coefficients of
 the expansion `P(p + e) = p + M e + P₂(e, e) + P₃(e, e, e) + O(‖e‖⁴)` of the period map that
-`theorem/Periodic/FlipReduction.lean` takes as its hypothesis `hTay`, with `M = Φ(T, 0)`.
-
-The proof is three Grönwall steps (`FlowDerivative.norm_le_of_hasDerivWithinAt`) for the
-remainders `a = u − y₁`, `b = a − y₂`, `z = b − y₃` of the deviation `u = x − x_*`: each solves
-`ẇ = A w + (source)`, and the source is bounded by the previous step,
-`Q₂(u, u) + Q₃(u, u, u) + R = O(‖e‖²)`, `Q₂(a, u) + Q₂(y₁, a) + Q₃(u, u, u) + R = O(‖e‖³)`,
-`Q₂(y₁, b) + Q₂(b, y₁) + Q₂(a, a) + Q₃(u, u, u) − Q₃(y₁, y₁, y₁) + R = O(‖e‖⁴)`.
+`theorem/Periodic/FlipReduction.lean` takes as its hypothesis `hTay`, with `M = Φ(T, 0)`; the
+expansion itself is the case `N = 3` of the expansion to every order,
+`PeriodMapJet.periodMap_taylor` (from `PeriodMapJet.periodMap_jet`, whose coefficients of orders
+two and three are `P₂`, `P₃`: `PeriodMapJet.bilin_flowJet_two`, `PeriodMapJet.flowJet_three`).
 
 Scope.
-* `ℝ^X` (`X → ℝ`, finite `X`, sup norm), continuous time, solutions on segments `[s, t]`, as in
-  `theorem/Periodic/FlowDerivative.lean`; `G(r, ·)` is `K`-Lipschitz (existence of the flow and
-  the a priori bound `‖x(r) − x_*(r)‖ ≤ e^{K(r − s)} ‖e‖`).
-* The regularity of `G` enters as the Taylor expansion along `x_*` on `[s, t]`: continuous
-  coefficient fields `A` (matrices), `Q₂` (continuous bilinear maps) and `Q₃` (continuous
-  trilinear maps, `ContinuousMultilinearMap` on `Fin 3`) with `‖A(r) v‖ ≤ K ‖v‖`, `‖Q₂(r)‖ ≤ B₂`,
-  `‖Q₃(r)‖ ≤ B₃` and the remainder `c₄ ‖u‖⁴` for `‖u‖ ≤ ρ`. For `G(r, ·)` of class `C⁴` with
-  continuous `D_x²G`, `D_x³G` and `‖D_x⁴G‖ ≤ 24 c₄` near `x_*` it holds with `A = D_xG`,
-  `Q₂ = D_x²G/2`, `Q₃ = D_x³G/6` (`taylor_along_of_contDiff`, Taylor's theorem with integral
-  remainder, Mathlib `map_add_eq_sum_add_integral_iteratedFDeriv`). `Q₂`, `Q₃` need not be
-  symmetric.
+* `ℝ^X` (`X → ℝ`, finite `X`, sup norm), continuous time, as in
+  `theorem/Periodic/FlowDerivative.lean`; continuous coefficient fields `A` (matrices), `Q₂`
+  (continuous bilinear maps) and `Q₃` (continuous trilinear maps, `ContinuousMultilinearMap` on
+  `Fin 3`); `Q₂`, `Q₃` need not be symmetric.
 * `P₂ = secondVariation` and `P₃ = thirdVariation` are defined by their values on (pairs, triples
   of) basis vectors (`bilinOfBasis`, `multilinOfBasis`); `secondVariation_apply`,
   `thirdVariation_apply` identify them with the solutions of the forced variational equations
   for all arguments, through the linearity of the forced response in its input (`resp_add`,
   `resp_smul`, by uniqueness of solutions).
-* The remainder constant is explicit (`taylorConst`), valid for `‖e‖ ≤ 1` with
-  `e^{K(t − s)} ‖e‖ ≤ ρ`.
+* Taylor's theorem to every order `N` with an explicit remainder (`norm_taylor_le`, Mathlib
+  `map_add_eq_sum_add_integral_iteratedFDeriv`); the Taylor coefficients of a field along a curve
+  are `PeriodMapJet.taylorSeries` (orders two and three: `PeriodMapJet.taylor2`,
+  `PeriodMapJet.taylor3`, `PeriodMapJet.taylor_along_of_contDiff`).
 * Generic mathematics; no model family.
 
 Source: Hartman, *Ordinary Differential Equations*, Ch. V (higher differentiability with respect
 to initial conditions; the higher variational equations); Kuznetsov, *Elements of Applied
 Bifurcation Theory* (3rd ed.), §5.4 (the Taylor coefficients of a Poincaré map, entering the
 normal-form coefficients); the open item of `theorem/Periodic/FlipReduction.lean` (Scope: the
-cubic Taylor expansion of the period map was a hypothesis there). The expansion to every order
-`N` is `theorem/Periodic/PeriodMapJet.lean` (`periodMap_jet`, `periodMap_jet_of_contDiff`).
+cubic Taylor expansion of the period map was a hypothesis there).
 
 Results.
 * `resp`, `resp_eq_integral`, `resp_start`, `hasDerivAt_resp`, `resp_add`, `resp_smul`,
@@ -68,19 +60,12 @@ Results.
 * `thirdSource`, `continuous_thirdSource`, `thirdSource_update_add`, `thirdSource_update_smul`,
   `thirdVariation`, `thirdVariation_apply`, `hasDerivAt_thirdVariation`,
   `thirdVariation_eq_integral` — the third variation `P₃(t)`.
-* `taylorConst`, `norm_sub_taylor_le` — the cubic expansion of the flow,
-  `‖x(t) − x_*(t) − Φ(t, s) e − P₂(t)(e, e) − P₃(t)(e, e, e)‖ ≤ C₄ ‖e‖⁴`.
-* `periodMap_taylor` — the same for the period map at a `T`-periodic solution:
-  `‖P(p + e) − p − M e − P₂(e, e) − P₃(e, e, e)‖ ≤ C₄ ‖e‖⁴` for `‖e‖ ≤ min 1 (ρ e^{−KT})`.
 * `norm_taylor_le` — Taylor's theorem to every order `N` with the remainder
-  `B/(N + 1)! ‖u‖^{N+1}` (used at every order by `theorem/Periodic/PeriodMapJet.lean`).
-* `norm_taylor_three_le` (its case `N = 3`), `taylor2`, `taylor3`, `taylor_along_of_contDiff` —
-  for a field of class `C⁴` with `‖D_x⁴G‖ ≤ B₄` on the tube the Taylor hypothesis holds with
-  `Q₂ = D_x²G/2`, `Q₃ = D_x³G/6` and `c₄ = B₄/24` (Taylor's theorem with integral remainder).
+  `B/(N + 1)! ‖u‖^{N+1}` (used by `theorem/Periodic/PeriodMapJet.lean`).
 
 Corrections.
-None: an extension (the cubic Taylor expansion of the period map, a hypothesis of
-`theorem/Periodic/FlipReduction.lean`, derived from the field).
+None: an extension (the coefficients of the cubic Taylor expansion of the period map, a
+hypothesis of `theorem/Periodic/FlipReduction.lean`, as solutions of the variational equations).
 
 Family and connection conclusions.
 None: static evidence on nonautonomous ODEs (the Taylor expansion of the flow).
@@ -361,268 +346,6 @@ def thirdVariation (A : ℝ → Matrix X X ℝ) (Q₂ : ℝ → (X → ℝ) →L
   rw [h, thirdVariation_apply hA hQ₂ hQ₃ s r m]
   exact hasDerivAt_resp hA (continuous_thirdSource hA hQ₂ hQ₃ s m) s r
 
-/-! ## The cubic Taylor expansion of the flow -/
-
-/-- The constant of the quartic remainder of the flow on a segment of length `L`, for the
-Lipschitz constant `K`, the bounds `B₂ ≥ ‖Q₂‖`, `B₃ ≥ ‖Q₃‖` and the quartic Taylor constant `c₄`
-of the field: with `E = e^{KL}`, `C₂ = (B₂E² + B₃E³ + c₄E⁴) L E` (the quadratic remainder),
-`C₃ = (2B₂EC₂ + B₃E³ + c₄E⁴) L E` (the cubic remainder) and
-`C₄ = (B₂(2EC₃ + C₂²) + 3B₃E²C₂ + c₄E⁴) L E`. -/
-def taylorConst (K L B₂ B₃ c₄ : ℝ) : ℝ :=
-  let E := Real.exp (K * L)
-  let C₂ := (B₂ * E ^ 2 + B₃ * E ^ 3 + c₄ * E ^ 4) * L * E
-  let C₃ := (2 * B₂ * E * C₂ + B₃ * E ^ 3 + c₄ * E ^ 4) * L * E
-  (B₂ * (2 * E * C₃ + C₂ ^ 2) + 3 * B₃ * E ^ 2 * C₂ + c₄ * E ^ 4) * L * E
-
-set_option maxHeartbeats 1000000 in
-/-- **The cubic Taylor expansion of the flow.** Let `x_*` and `x` solve `ẋ = G(t, x)` on
-`[s, t]`, `G(r, ·)` `K`-Lipschitz, and let `G` have along `x_*` the Taylor expansion
-`G(r, x_* + u) = G(r, x_*) + A(r) u + Q₂(r)(u, u) + Q₃(r)(u, u, u) + R`, `‖R‖ ≤ c₄ ‖u‖⁴` for
-`‖u‖ ≤ ρ`, with continuous coefficients, `‖A(r) v‖ ≤ K ‖v‖`, `‖Q₂‖ ≤ B₂`, `‖Q₃‖ ≤ B₃` on `[s, t]`
-(for a field of class `C⁴`: `A = D_xG`, `Q₂ = D_x²G/2`, `Q₃ = D_x³G/6` along `x_*`). For
-`e = x(s) − x_*(s)` with `‖e‖ ≤ 1` and `e^{K(t − s)} ‖e‖ ≤ ρ`:
-`‖x(t) − x_*(t) − Φ(t, s) e − P₂(t)(e, e) − P₃(t)(e, e, e)‖ ≤ C₄ ‖e‖⁴`, `C₄ = taylorConst`, with
-the second and third variations `P₂ = secondVariation`, `P₃ = thirdVariation`. -/
-@[tmio T, powerlib_foundation] theorem norm_sub_taylor_le {G : ℝ → (X → ℝ) → X → ℝ}
-    {K : NNReal} (hK : ∀ t, LipschitzWith K (G t)) (hA : Continuous A) (hQ₂ : Continuous Q₂)
-    (hQ₃ : Continuous Q₃) {s t : ℝ} (hst : s ≤ t) {B₂ B₃ c₄ ρ : ℝ} (hc₄ : 0 ≤ c₄)
-    (hAK : ∀ r ∈ Icc s t, ∀ v, ‖A r *ᵥ v‖ ≤ K * ‖v‖)
-    (hB₂ : ∀ r ∈ Icc s t, ‖Q₂ r‖ ≤ B₂) (hB₃ : ∀ r ∈ Icc s t, ‖Q₃ r‖ ≤ B₃)
-    {xs x : ℝ → X → ℝ} (hxs : IsIntegralCurveOn xs G (Icc s t))
-    (hx : IsIntegralCurveOn x G (Icc s t))
-    (hTay : ∀ r ∈ Icc s t, ∀ u, ‖u‖ ≤ ρ →
-      ‖G r (xs r + u) - G r (xs r) - A r *ᵥ u - Q₂ r u u - Q₃ r (fun _ => u)‖ ≤ c₄ * ‖u‖ ^ 4)
-    (he1 : ‖x s - xs s‖ ≤ 1) (heρ : Real.exp (K * (t - s)) * ‖x s - xs s‖ ≤ ρ) :
-    ‖x t - xs t - transition A t s *ᵥ (x s - xs s) -
-        secondVariation A Q₂ s t (x s - xs s) (x s - xs s) -
-        thirdVariation A Q₂ Q₃ s t (fun _ => x s - xs s)‖ ≤
-      taylorConst K (t - s) B₂ B₃ c₄ * ‖x s - xs s‖ ^ 4 := by
-  set e := x s - xs s with he
-  set η := ‖e‖ with hη
-  set L := t - s with hL
-  set E := Real.exp (K * L) with hE
-  have hL0 : 0 ≤ L := sub_nonneg.2 hst
-  have hE1 : 1 ≤ E := Real.one_le_exp (mul_nonneg K.2 hL0)
-  have hE0 : 0 ≤ E := by linarith
-  have hsI : s ∈ Icc s t := ⟨le_rfl, hst⟩
-  have hB₂0 : 0 ≤ B₂ := (norm_nonneg (Q₂ s)).trans (hB₂ s hsI)
-  have hB₃0 : 0 ≤ B₃ := (norm_nonneg (Q₃ s)).trans (hB₃ s hsI)
-  have hη0 : 0 ≤ η := norm_nonneg _
-  have hη2 : η ^ 3 ≤ η ^ 2 := pow_le_pow_of_le_one hη0 he1 (by norm_num)
-  have hη3 : η ^ 4 ≤ η ^ 3 := pow_le_pow_of_le_one hη0 he1 (by norm_num)
-  have hη4 : η ^ 4 ≤ η ^ 2 := pow_le_pow_of_le_one hη0 he1 (by norm_num)
-  have hexp : ∀ r ∈ Icc s t, Real.exp (K * (r - s)) ≤ E := fun r hr =>
-    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (by rw [hL]; linarith [hr.2]) K.2)
-  -- the elementary bounds of the coefficients
-  have hQ2b : ∀ r ∈ Icc s t, ∀ a b : X → ℝ, ‖Q₂ r a b‖ ≤ B₂ * ‖a‖ * ‖b‖ := fun r hr a b =>
-    ((Q₂ r).le_opNorm₂ a b).trans (by gcongr; exact hB₂ r hr)
-  have hQ3b : ∀ r ∈ Icc s t, ∀ a : X → ℝ, ‖Q₃ r (fun _ => a)‖ ≤ B₃ * ‖a‖ ^ 3 := fun r hr a => by
-    refine ((Q₃ r).le_opNorm _).trans ?_
-    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    gcongr
-    exact hB₃ r hr
-  have hQ3d : ∀ r ∈ Icc s t, ∀ a b : X → ℝ,
-      ‖Q₃ r (fun _ => a) - Q₃ r (fun _ => b)‖ ≤ 3 * B₃ * max ‖a‖ ‖b‖ ^ 2 * ‖a - b‖ := by
-    intro r hr a b
-    have h := (Q₃ r).norm_image_sub_le (fun _ => a) (fun _ => b)
-    rw [Fintype.card_fin, pi_norm_const, pi_norm_const,
-      show ((fun _ : Fin 3 => a) - fun _ => b) = fun _ => a - b from rfl, pi_norm_const] at h
-    refine h.trans ?_
-    have := hB₃ r hr
-    have h0 : 0 ≤ max ‖a‖ ‖b‖ ^ 2 * ‖a - b‖ := by positivity
-    norm_num
-    nlinarith
-  -- the curves of the expansion
-  set u : ℝ → X → ℝ := fun r => x r - xs r with hu
-  set y₁ : ℝ → X → ℝ := fun r => transition A r s *ᵥ e with hy₁
-  set y₂ : ℝ → X → ℝ := fun r => secondVariation A Q₂ s r e e with hy₂
-  set y₃ : ℝ → X → ℝ := fun r => thirdVariation A Q₂ Q₃ s r (fun _ => e) with hy₃
-  have hxu : ∀ r, x r = xs r + u r := fun r => by simp [hu]
-  have hu' : ∀ r ∈ Icc s t, HasDerivWithinAt u (G r (x r) - G r (xs r)) (Icc s t) r :=
-    fun r hr => (hx r hr).sub (hxs r hr)
-  have hy₁' : ∀ r, HasDerivAt y₁ (A r *ᵥ y₁ r) r :=
-    FlowDerivative.hasDerivAt_transition_mulVec hA s e
-  have hy₂' : ∀ r, HasDerivAt y₂ (A r *ᵥ y₂ r + Q₂ r (y₁ r) (y₁ r)) r :=
-    hasDerivAt_secondVariation hA hQ₂ s e e
-  have hy₃' : ∀ r, HasDerivAt y₃
-      (A r *ᵥ y₃ r + (Q₂ r (y₁ r) (y₂ r) + Q₂ r (y₂ r) (y₁ r) + Q₃ r (fun _ => y₁ r))) r :=
-    hasDerivAt_thirdVariation hA hQ₂ hQ₃ s (fun _ => e)
-  have hu0 : u s = e := rfl
-  have hy₁0 : y₁ s = e := by simp [hy₁, LinearSystems.stateTransitionMatrix_self]
-  have hy₂0 : y₂ s = 0 := by
-    simp only [hy₂]; rw [secondVariation_apply hA hQ₂, resp_start]
-  have hy₃0 : y₃ s = 0 := by
-    simp only [hy₃]; rw [thirdVariation_apply hA hQ₂ hQ₃, resp_start]
-  -- the a priori bounds of the deviation and of the linear prediction
-  have hub : ∀ r ∈ Icc s t, ‖u r‖ ≤ E * η := by
-    intro r hr
-    have h := dist_le_of_isIntegralCurveOn_Icc hK hx hxs r hr
-    rw [dist_eq_norm, dist_eq_norm] at h
-    calc ‖u r‖ = ‖x r - xs r‖ := rfl
-      _ ≤ ‖x s - xs s‖ * Real.exp (K * (r - s)) := h
-      _ ≤ η * E := mul_le_mul_of_nonneg_left (hexp r hr) hη0
-      _ = E * η := mul_comm _ _
-  have hy₁b : ∀ r ∈ Icc s t, ‖y₁ r‖ ≤ E * η := by
-    intro r hr
-    have h := norm_le_of_hasDerivWithinAt (w := y₁) K.2 le_rfl
-      (fun q _ => (hy₁' q).hasDerivWithinAt)
-      (fun q hq => by simpa using hAK q (Ico_subset_Icc_self hq) (y₁ q))
-      (by rw [hy₁0]) r hr
-    rw [zero_mul, add_zero] at h
-    exact h.trans_eq (mul_comm _ _)
-  -- the Taylor remainder of the field along the deviation
-  set R : ℝ → X → ℝ := fun r => G r (xs r + u r) - G r (xs r) - A r *ᵥ u r -
-    Q₂ r (u r) (u r) - Q₃ r (fun _ => u r) with hRdef
-  have hR : ∀ r ∈ Icc s t, ‖R r‖ ≤ c₄ * (E * η) ^ 4 := fun r hr =>
-    (hTay r hr (u r) ((hub r hr).trans heρ)).trans
-      (by gcongr; exact hub r hr)
-  -- step 1: the quadratic remainder `a = u − y₁`
-  set C₂ := (B₂ * E ^ 2 + B₃ * E ^ 3 + c₄ * E ^ 4) * L * E with hC₂
-  have ha : ∀ r ∈ Icc s t, ‖u r - y₁ r‖ ≤ C₂ * η ^ 2 := by
-    set ε := (B₂ * E ^ 2 + B₃ * E ^ 3 + c₄ * E ^ 4) * η ^ 2 with hε
-    have hd : ∀ r ∈ Icc s t, HasDerivWithinAt (fun r => u r - y₁ r)
-        (A r *ᵥ (u r - y₁ r) + (Q₂ r (u r) (u r) + Q₃ r (fun _ => u r) + R r)) (Icc s t) r := by
-      intro r hr
-      convert (hu' r hr).sub (hy₁' r).hasDerivWithinAt using 1
-      rw [hxu r]
-      simp only [hRdef, Matrix.mulVec_sub]
-      abel
-    have hbd : ∀ r ∈ Ico s t, ‖A r *ᵥ (u r - y₁ r) +
-        (Q₂ r (u r) (u r) + Q₃ r (fun _ => u r) + R r)‖ ≤ K * ‖u r - y₁ r‖ + ε := by
-      intro r hr
-      have hr' := Ico_subset_Icc_self hr
-      have h1 := hQ2b r hr' (u r) (u r)
-      have h2 := hQ3b r hr' (u r)
-      have h3 := hR r hr'
-      have hb := hub r hr'
-      have hP : ‖u r‖ ^ 2 ≤ (E * η) ^ 2 := by gcongr
-      have hP3 : ‖u r‖ ^ 3 ≤ (E * η) ^ 3 := by gcongr
-      calc _ ≤ ‖A r *ᵥ (u r - y₁ r)‖ + (‖Q₂ r (u r) (u r)‖ + ‖Q₃ r (fun _ => u r)‖ + ‖R r‖) :=
-            (norm_add_le _ _).trans (add_le_add le_rfl ((norm_add_le _ _).trans
-              (add_le_add (norm_add_le _ _) le_rfl)))
-        _ ≤ K * ‖u r - y₁ r‖ + (B₂ * (E * η) ^ 2 + B₃ * (E * η) ^ 3 + c₄ * (E * η) ^ 4) := by
-            gcongr
-            · exact hAK r hr' _
-            · calc ‖Q₂ r (u r) (u r)‖ ≤ B₂ * ‖u r‖ * ‖u r‖ := h1
-                _ = B₂ * ‖u r‖ ^ 2 := by ring
-                _ ≤ B₂ * (E * η) ^ 2 := by gcongr
-            · exact h2.trans (by gcongr)
-        _ ≤ K * ‖u r - y₁ r‖ + ε := by
-            rw [hε]
-            have e3 : B₃ * (E * η) ^ 3 ≤ B₃ * E ^ 3 * η ^ 2 := by
-              rw [mul_pow, ← mul_assoc]; gcongr
-            have e4 : c₄ * (E * η) ^ 4 ≤ c₄ * E ^ 4 * η ^ 2 := by
-              rw [mul_pow, ← mul_assoc]; gcongr
-            nlinarith
-    have hε0 : 0 ≤ ε := by positivity
-    intro r hr
-    have h := norm_le_of_hasDerivWithinAt K.2 hε0 hd hbd
-      (by rw [hu0, hy₁0, sub_self, norm_zero]) r hr
-    calc ‖u r - y₁ r‖ ≤ (0 + ε * (t - s)) * Real.exp (K * (t - s)) := h
-      _ = C₂ * η ^ 2 := by rw [hε, hC₂]; ring
-  have hC₂0 : 0 ≤ C₂ := by positivity
-  -- step 2: the cubic remainder `b = u − y₁ − y₂`
-  set C₃ := (2 * B₂ * E * C₂ + B₃ * E ^ 3 + c₄ * E ^ 4) * L * E with hC₃
-  have hb : ∀ r ∈ Icc s t, ‖u r - y₁ r - y₂ r‖ ≤ C₃ * η ^ 3 := by
-    set ε := (2 * B₂ * E * C₂ + B₃ * E ^ 3 + c₄ * E ^ 4) * η ^ 3 with hε
-    have hd : ∀ r ∈ Icc s t, HasDerivWithinAt (fun r => u r - y₁ r - y₂ r)
-        (A r *ᵥ (u r - y₁ r - y₂ r) + (Q₂ r (u r - y₁ r) (u r) + Q₂ r (y₁ r) (u r - y₁ r) +
-          Q₃ r (fun _ => u r) + R r)) (Icc s t) r := by
-      intro r hr
-      convert ((hu' r hr).sub (hy₁' r).hasDerivWithinAt).sub (hy₂' r).hasDerivWithinAt using 1
-      rw [hxu r]
-      simp only [hRdef, Matrix.mulVec_sub, map_sub, _root_.sub_apply]
-      abel
-    have hbd : ∀ r ∈ Ico s t, ‖A r *ᵥ (u r - y₁ r - y₂ r) + (Q₂ r (u r - y₁ r) (u r) +
-        Q₂ r (y₁ r) (u r - y₁ r) + Q₃ r (fun _ => u r) + R r)‖ ≤
-        K * ‖u r - y₁ r - y₂ r‖ + ε := by
-      intro r hr
-      have hr' := Ico_subset_Icc_self hr
-      have h1 := hQ2b r hr' (u r - y₁ r) (u r)
-      have h1' := hQ2b r hr' (y₁ r) (u r - y₁ r)
-      have h2 := hQ3b r hr' (u r)
-      have h3 := hR r hr'
-      have hu1 := hub r hr'
-      have hy1 := hy₁b r hr'
-      have ha1 := ha r hr'
-      calc _ ≤ ‖A r *ᵥ (u r - y₁ r - y₂ r)‖ + (‖Q₂ r (u r - y₁ r) (u r)‖ +
-            ‖Q₂ r (y₁ r) (u r - y₁ r)‖ + ‖Q₃ r (fun _ => u r)‖ + ‖R r‖) :=
-            (norm_add_le _ _).trans (add_le_add le_rfl ((norm_add_le _ _).trans
-              (add_le_add ((norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl))
-                le_rfl)))
-        _ ≤ K * ‖u r - y₁ r - y₂ r‖ + (B₂ * (C₂ * η ^ 2) * (E * η) +
-            B₂ * (E * η) * (C₂ * η ^ 2) + B₃ * (E * η) ^ 3 + c₄ * (E * η) ^ 4) := by
-            gcongr
-            · exact hAK r hr' _
-            · exact h1.trans (by gcongr)
-            · exact h1'.trans (by gcongr)
-            · exact h2.trans (by gcongr)
-        _ ≤ K * ‖u r - y₁ r - y₂ r‖ + ε := by
-            rw [hε]
-            have e4 : c₄ * (E * η) ^ 4 ≤ c₄ * E ^ 4 * η ^ 3 := by
-              rw [mul_pow, ← mul_assoc]; gcongr
-            nlinarith
-    have hε0 : 0 ≤ ε := by positivity
-    intro r hr
-    have h := norm_le_of_hasDerivWithinAt K.2 hε0 hd hbd
-      (by rw [hu0, hy₁0, hy₂0, sub_self, sub_zero, norm_zero]) r hr
-    calc ‖u r - y₁ r - y₂ r‖ ≤ (0 + ε * (t - s)) * Real.exp (K * (t - s)) := h
-      _ = C₃ * η ^ 3 := by rw [hε, hC₃]; ring
-  have hC₃0 : 0 ≤ C₃ := by positivity
-  -- step 3: the quartic remainder `z = u − y₁ − y₂ − y₃`
-  set ε := (B₂ * (2 * E * C₃ + C₂ ^ 2) + 3 * B₃ * E ^ 2 * C₂ + c₄ * E ^ 4) * η ^ 4 with hε
-  have hd : ∀ r ∈ Icc s t, HasDerivWithinAt (fun r => u r - y₁ r - y₂ r - y₃ r)
-      (A r *ᵥ (u r - y₁ r - y₂ r - y₃ r) + (Q₂ r (y₁ r) (u r - y₁ r - y₂ r) +
-        Q₂ r (u r - y₁ r - y₂ r) (y₁ r) + Q₂ r (u r - y₁ r) (u r - y₁ r) +
-        (Q₃ r (fun _ => u r) - Q₃ r (fun _ => y₁ r)) + R r)) (Icc s t) r := by
-    intro r hr
-    convert (((hu' r hr).sub (hy₁' r).hasDerivWithinAt).sub (hy₂' r).hasDerivWithinAt).sub
-      (hy₃' r).hasDerivWithinAt using 1
-    rw [hxu r]
-    simp only [hRdef, Matrix.mulVec_sub, map_sub, _root_.sub_apply]
-    abel
-  have hbd : ∀ r ∈ Ico s t, ‖A r *ᵥ (u r - y₁ r - y₂ r - y₃ r) +
-      (Q₂ r (y₁ r) (u r - y₁ r - y₂ r) + Q₂ r (u r - y₁ r - y₂ r) (y₁ r) +
-        Q₂ r (u r - y₁ r) (u r - y₁ r) + (Q₃ r (fun _ => u r) - Q₃ r (fun _ => y₁ r)) + R r)‖ ≤
-      K * ‖u r - y₁ r - y₂ r - y₃ r‖ + ε := by
-    intro r hr
-    have hr' := Ico_subset_Icc_self hr
-    have h1 := hQ2b r hr' (y₁ r) (u r - y₁ r - y₂ r)
-    have h1' := hQ2b r hr' (u r - y₁ r - y₂ r) (y₁ r)
-    have h1'' := hQ2b r hr' (u r - y₁ r) (u r - y₁ r)
-    have h2 := hQ3d r hr' (u r) (y₁ r)
-    have h3 := hR r hr'
-    have hu1 := hub r hr'
-    have hy1 := hy₁b r hr'
-    have ha1 := ha r hr'
-    have hb1 := hb r hr'
-    have hmax : max ‖u r‖ ‖y₁ r‖ ≤ E * η := max_le hu1 hy1
-    calc _ ≤ ‖A r *ᵥ (u r - y₁ r - y₂ r - y₃ r)‖ + (‖Q₂ r (y₁ r) (u r - y₁ r - y₂ r)‖ +
-          ‖Q₂ r (u r - y₁ r - y₂ r) (y₁ r)‖ + ‖Q₂ r (u r - y₁ r) (u r - y₁ r)‖ +
-          ‖Q₃ r (fun _ => u r) - Q₃ r (fun _ => y₁ r)‖ + ‖R r‖) :=
-          (norm_add_le _ _).trans (add_le_add le_rfl ((norm_add_le _ _).trans
-            (add_le_add ((norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
-              (add_le_add (norm_add_le _ _) le_rfl)) le_rfl)) le_rfl)))
-      _ ≤ K * ‖u r - y₁ r - y₂ r - y₃ r‖ + (B₂ * (E * η) * (C₃ * η ^ 3) +
-          B₂ * (C₃ * η ^ 3) * (E * η) + B₂ * (C₂ * η ^ 2) * (C₂ * η ^ 2) +
-          3 * B₃ * (E * η) ^ 2 * (C₂ * η ^ 2) + c₄ * (E * η) ^ 4) := by
-          gcongr
-          · exact hAK r hr' _
-          · exact h1.trans (by gcongr)
-          · exact h1'.trans (by gcongr)
-          · exact h1''.trans (by gcongr)
-          · exact h2.trans (by gcongr)
-      _ = K * ‖u r - y₁ r - y₂ r - y₃ r‖ + ε := by rw [hε]; ring
-  have hε0 : 0 ≤ ε := by positivity
-  have h := norm_le_of_hasDerivWithinAt K.2 hε0 hd hbd
-    (by rw [hu0, hy₁0, hy₂0, hy₃0, sub_self, sub_zero, sub_zero, norm_zero]) t ⟨hst, le_rfl⟩
-  calc ‖u t - y₁ t - y₂ t - y₃ t‖ ≤ (0 + ε * (t - s)) * Real.exp (K * (t - s)) := h
-    _ = taylorConst K (t - s) B₂ B₃ c₄ * η ^ 4 := by
-      rw [hε]
-      simp only [taylorConst]
-      rw [← hL, ← hE, ← hC₂, ← hC₃]
-      ring
-
 /-- The second variation by variation of constants:
 `P₂(t)(e, f) = ∫ₛᵗ Φ(t, r) Q₂(r)(Φ(r, s) e, Φ(r, s) f) dr`. -/
 @[tmio T, powerlib_foundation] theorem secondVariation_eq_integral (hA : Continuous A)
@@ -644,44 +367,7 @@ Q₃(r)(Φ(r, s) m)] dr`. -/
   rw [thirdVariation_apply hA hQ₂ hQ₃, resp_eq_integral]
   rfl
 
-/-- **The cubic Taylor expansion of the period map.** Let `G` be continuous and `K`-Lipschitz in
-the state, `x_*` a global solution with `x_*(T) = x_*(0)`, and let `G` have along `x_*` on
-`[0, T]` the Taylor expansion of `norm_sub_taylor_le`. Then the period map
-`P(ξ) = x(T; 0, ξ)` (`FlowDerivative.periodMap`) satisfies, with `p = x_*(0)`,
-`M = Φ(T, 0) = monodromy A T 0`, `P₂ = P₂(T)`, `P₃ = P₃(T)`:
-`‖P(p + e) − p − M e − P₂(e, e) − P₃(e, e, e)‖ ≤ C₄ ‖e‖⁴` for `‖e‖ ≤ min 1 (ρ e^{−KT})`,
-`C₄ = taylorConst K T B₂ B₃ c₄`. -/
-@[tmio T, powerlib_foundation] theorem periodMap_taylor {G : ℝ → (X → ℝ) → X → ℝ}
-    {K : NNReal} (hGc : Continuous (uncurry G)) (hK : ∀ t, LipschitzWith K (G t))
-    (hA : Continuous A) (hQ₂ : Continuous Q₂) (hQ₃ : Continuous Q₃) {T : ℝ} (hT : 0 ≤ T)
-    {B₂ B₃ c₄ ρ : ℝ} (hc₄ : 0 ≤ c₄) (hAK : ∀ r ∈ Icc 0 T, ∀ v, ‖A r *ᵥ v‖ ≤ K * ‖v‖)
-    (hB₂ : ∀ r ∈ Icc 0 T, ‖Q₂ r‖ ≤ B₂) (hB₃ : ∀ r ∈ Icc 0 T, ‖Q₃ r‖ ≤ B₃)
-    {xs : ℝ → X → ℝ} (hxs : ∀ t, HasDerivAt xs (G t (xs t)) t) (hper : xs T = xs 0)
-    (hTay : ∀ r ∈ Icc 0 T, ∀ u, ‖u‖ ≤ ρ →
-      ‖G r (xs r + u) - G r (xs r) - A r *ᵥ u - Q₂ r u u - Q₃ r (fun _ => u)‖ ≤ c₄ * ‖u‖ ^ 4)
-    (e : X → ℝ) (he : ‖e‖ ≤ min 1 (ρ / Real.exp (K * T))) :
-    ‖FlowDerivative.periodMap hGc hK T (xs 0 + e) - xs 0 - monodromy A T 0 *ᵥ e -
-        secondVariation A Q₂ 0 T e e - thirdVariation A Q₂ Q₃ 0 T (fun _ => e)‖ ≤
-      taylorConst K T B₂ B₃ c₄ * ‖e‖ ^ 4 := by
-  set x := FlowDerivative.flow hGc hK 0 (xs 0 + e) with hxdef
-  have hx0 : x 0 - xs 0 = e := by
-    rw [hxdef, FlowDerivative.flow_start]; abel
-  have hxI : IsIntegralCurveOn x G (Icc 0 T) :=
-    (FlowDerivative.flow_solution hGc hK 0 _).mono Icc_subset_Ici_self
-  have hxsI : IsIntegralCurveOn xs G (Icc 0 T) := fun r _ => (hxs r).hasDerivWithinAt
-  have hE : 0 < Real.exp (K * T) := Real.exp_pos _
-  have he1 : ‖x 0 - xs 0‖ ≤ 1 := by rw [hx0]; exact he.trans (min_le_left _ _)
-  have heρ : Real.exp (K * (T - 0)) * ‖x 0 - xs 0‖ ≤ ρ := by
-    rw [hx0, sub_zero]
-    have := he.trans (min_le_right _ _)
-    rw [le_div_iff₀ hE] at this
-    linarith
-  have h := norm_sub_taylor_le hK hA hQ₂ hQ₃ hT hc₄ hAK hB₂ hB₃ hxsI hxI hTay he1 heρ
-  rw [hx0, sub_zero, hper] at h
-  rw [monodromy, zero_add]
-  exact h
-
-/-! ## Fields of class `C⁴` -/
+/-! ## Taylor's theorem to order `N` -/
 
 section ContDiff
 
@@ -731,49 +417,6 @@ open scoped Nat in
       ≤ (N ! : ℝ)⁻¹ * (B * ‖u‖ ^ (N + 1) / (N + 1)) := by rw [← hval]; gcongr
     _ = B / (N + 1)! * ‖u‖ ^ (N + 1) := by
         rw [Nat.factorial_succ]; push_cast; field_simp
-
-/-- **Taylor's theorem to third order with a quartic remainder.** For `f` of class `C⁴` on the
-closed ball of radius `ρ` about `x` with `‖D⁴f‖ ≤ B₄` there,
-`‖f(x + u) − f(x) − Df(x) u − ½ D²f(x)(u, u) − ⅙ D³f(x)(u, u, u)‖ ≤ (B₄/24) ‖u‖⁴` for `‖u‖ ≤ ρ`
-(`norm_taylor_le` at `N = 3`). -/
-@[tmio T, powerlib_foundation] theorem norm_taylor_three_le {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {f : E → F} {x : E} {ρ B₄ : ℝ} (hf : ∀ y ∈ Metric.closedBall x ρ, ContDiffAt ℝ 4 f y)
-    (hB : ∀ y ∈ Metric.closedBall x ρ, ‖iteratedFDeriv ℝ 4 f y‖ ≤ B₄) {u : E} (hu : ‖u‖ ≤ ρ) :
-    ‖f (x + u) - f x - fderiv ℝ f x u - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ f) x u u -
-      (1 / 6 : ℝ) • iteratedFDeriv ℝ 3 f x (fun _ => u)‖ ≤ B₄ / 24 * ‖u‖ ^ 4 := by
-  have h := norm_taylor_le (N := 3) (fun y hy => by convert hf y hy; norm_num) hB hu
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.factorial,
-    iteratedFDeriv_zero_apply, iteratedFDeriv_one_apply, iteratedFDeriv_two_apply] at h
-  norm_num at h
-  calc ‖f (x + u) - f x - fderiv ℝ f x u - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ f) x u u -
-        (1 / 6 : ℝ) • iteratedFDeriv ℝ 3 f x (fun _ => u)‖
-      = ‖f (x + u) - (f x + fderiv ℝ f x u + (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ f) x u u +
-          (1 / 6 : ℝ) • iteratedFDeriv ℝ 3 f x (fun _ => u))‖ := by congr 1; abel
-    _ ≤ B₄ / 24 * ‖u‖ ^ 4 := h
-
-/-- The quadratic Taylor coefficient `Q₂(r) = D_x²G(r, x_*(r))/2` along a curve. -/
-def taylor2 (G : ℝ → (X → ℝ) → X → ℝ) (xs : ℝ → X → ℝ) (r : ℝ) :
-    (X → ℝ) →L[ℝ] (X → ℝ) →L[ℝ] X → ℝ :=
-  (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ (G r)) (xs r)
-
-/-- The cubic Taylor coefficient `Q₃(r) = D_x³G(r, x_*(r))/6` along a curve. -/
-def taylor3 (G : ℝ → (X → ℝ) → X → ℝ) (xs : ℝ → X → ℝ) (r : ℝ) :
-    ContinuousMultilinearMap ℝ (fun _ : Fin 3 => X → ℝ) (X → ℝ) :=
-  (1 / 6 : ℝ) • iteratedFDeriv ℝ 3 (G r) (xs r)
-
-omit [DecidableEq X] in
-/-- **The Taylor expansion along a curve for a field of class `C⁴`.** If `G(r, ·)` is `C⁴` on the
-tube of radius `ρ` about `x_*` with `‖D_x⁴G‖ ≤ B₄` there, then along `x_*`
-`‖G(r, x_* + u) − G(r, x_*) − D_xG u − Q₂(u, u) − Q₃(u, u, u)‖ ≤ (B₄/24) ‖u‖⁴` for `‖u‖ ≤ ρ`, with
-`Q₂ = taylor2 G x_*`, `Q₃ = taylor3 G x_*`. -/
-@[tmio T, powerlib_foundation] theorem taylor_along_of_contDiff {G : ℝ → (X → ℝ) → X → ℝ}
-    {xs : ℝ → X → ℝ} {I : Set ℝ} {ρ B₄ : ℝ}
-    (hG : ∀ r ∈ I, ∀ y ∈ Metric.closedBall (xs r) ρ, ContDiffAt ℝ 4 (G r) y)
-    (hB : ∀ r ∈ I, ∀ y ∈ Metric.closedBall (xs r) ρ, ‖iteratedFDeriv ℝ 4 (G r) y‖ ≤ B₄) :
-    ∀ r ∈ I, ∀ u, ‖u‖ ≤ ρ → ‖G r (xs r + u) - G r (xs r) - fderiv ℝ (G r) (xs r) u -
-      taylor2 G xs r u u - taylor3 G xs r (fun _ => u)‖ ≤ B₄ / 24 * ‖u‖ ^ 4 :=
-  fun r hr _ hu => norm_taylor_three_le (hG r hr) (hB r hr) hu
 
 end ContDiff
 

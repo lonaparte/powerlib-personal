@@ -30,9 +30,9 @@ Results.
   noise map of `(0, σ, 0)`; its left inverse is `LDP.exists_leftInverse_columnsCLM_single`).
 * `controlQuasiPotential_le_of_cos_eq_zero` (degenerate angle),
   `controlQuasiPotential_le_of_cos_ne_zero` (**bump correction of the lag endpoint**),
-  `controlQuasiPotential_le_controlAction_filter`, `controlQuasiPotential_le_fwRate_filter`,
-  `fwQP_eq_controlQuasiPotential_filter` (**the quasi-potential of the rate is the controlled
-  quasi-potential**, every pair of endpoints).
+  `controlQuasiPotential_le_controlAction_filter`, `fwQP_eq_controlQuasiPotential_filter` (**the
+  quasi-potential of the rate is the controlled quasi-potential**, every pair of endpoints;
+  `LDP.iInf_fwRate_eq_controlQuasiPotential` with this regularisation).
 -/
 
 noncomputable section
@@ -943,24 +943,10 @@ controlled quasi-potential from `x_A` to the endpoint of `x = solMap w` is at mo
     obtain ⟨t₁, ht₁, hc₁⟩ := hdeg
     exact controlQuasiPotential_le_of_cos_ne_zero hb hb0 hb2 hσ xA hu hu2 hT hΦc hint ht₁ hc₁
 
-/-- **The controlled quasi-potential is below the rate** (three states):
-`V(x_A, φ(T)) ≤ J_T(φ)` for every path `φ` on `[0, T]`. -/
-@[tmio T, powerlib_foundation] theorem controlQuasiPotential_le_fwRate_filter {K : ℝ≥0}
-    {b : (Fin 3 → ℝ) → Fin 3 → ℝ} (hb : LipschitzWith K b) (hb0 : ∀ y, b y 0 = y 1)
-    {κ a₀ A α : ℝ} (hb2 : ∀ y, b y 2 = κ * (a₀ + A * Real.sin (y 0 - α) - y 2))
-    {σ : ℝ} (hσ : σ ≠ 0) (xA : Fin 3 → ℝ) (φ : C(Icc (0 : ℝ) T, Fin 3 → ℝ)) :
-    controlQuasiPotential b (fun _ (_ : Fin 1) => ![0, σ, 0]) xA
-        (φ ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩) ≤
-      fwRate b (fun _ : Fin 1 => ![0, σ, 0]) xA T φ := by
-  unfold fwRate pushRate
-  refine le_iInf₂ fun w hw => ?_
-  subst hw
-  unfold schilderRate
-  refine le_iInf₂ fun u hu => ?_
-  exact controlQuasiPotential_le_controlAction_filter hb hb0 hb2 hσ xA hu.1 hu.2.1 hu.2.2
-
 /-- **The quasi-potential of the rate is the controlled quasi-potential** (three states):
-`inf_T inf {J_T(φ) : φ(T) = x} = V(x_A, x)` for all endpoints. -/
+`inf_T inf {J_T(φ) : φ(T) = x} = V(x_A, x)` for all endpoints
+(`iInf_fwRate_eq_controlQuasiPotential` with the regularisation
+`controlQuasiPotential_le_controlAction_filter`). -/
 @[tmio T, powerlib_foundation] theorem fwQP_eq_controlQuasiPotential_filter {K : ℝ≥0}
     {b : (Fin 3 → ℝ) → Fin 3 → ℝ} (hb : LipschitzWith K b) (hb0 : ∀ y, b y 0 = y 1)
     {κ a₀ A α : ℝ} (hb2 : ∀ y, b y 2 = κ * (a₀ + A * Real.sin (y 0 - α) - y 2))
@@ -969,16 +955,9 @@ controlled quasi-potential from `x_A` to the endpoint of `x = solMap w` is at mo
         (_ : φ ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩ = x),
         fwRate b (fun _ : Fin 1 => ![0, σ, 0]) xA T φ =
       controlQuasiPotential b (fun _ (_ : Fin 1) => ![0, σ, 0]) xA x := by
-  refine le_antisymm ?_ (le_iInf fun T => le_iInf fun φ => le_iInf fun hφ => by
-    subst hφ; exact controlQuasiPotential_le_fwRate_filter hb hb0 hb2 hσ xA φ)
   obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := ![(0 : ℝ), σ, 0]) (i := 1)
     (by simpa using hσ)
-  unfold controlQuasiPotential
-  refine le_iInf fun T' => le_iInf fun φ => le_iInf fun u => le_iInf fun hadm => ?_
-  obtain ⟨hT, h0, hTx, hc, hφ, hu⟩ := hadm
-  let y : C(Icc (0 : ℝ) (⟨T', hT⟩ : ℝ≥0), Fin 3 → ℝ) := ⟨_, hc.domRestrict⟩
-  refine iInf_le_of_le ⟨T', hT⟩ (iInf_le_of_le y (iInf_le_of_le hTx ?_))
-  exact fwRate_le_controlAction (T := ⟨T', hT⟩) hb _ h0 hc hφ
-    (intervalIntegrable_of_admissible hb _ hL hc hφ hu) hu fun t => rfl
+  exact iInf_fwRate_eq_controlQuasiPotential hb _ hL xA x fun _ _ hu hu2 _ hw =>
+    controlQuasiPotential_le_controlAction_filter hb hb0 hb2 hσ xA hu hu2 hw
 
 end powerlib.Stochastic.LDP

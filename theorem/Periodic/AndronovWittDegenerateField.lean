@@ -57,6 +57,7 @@ open Set Matrix Function Filter Topology ComplexConjugate
 open scoped Matrix.Norms.Operator
 open FlowDerivative FlipOrbit PoincareSection PoincareMapJet AndronovWittDegenerate
   DegenerateFlipOrbit FlipReduction FoldReduction
+open PeriodMapJet (bilin bilin_apply bilin_diag)
 
 variable {n : ℕ} {f : (Fin n → ℝ) → Fin n → ℝ} {K : NNReal}
 

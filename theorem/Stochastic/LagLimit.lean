@@ -34,8 +34,8 @@ Results.
   `β∫₀ᵗ e^{−β(t−s)} N(s) ds = ∫₀^{βt} e^{−u} N(t − u/β) du`.
 * `tendsto_lagFilter` — **(3-29) with `β → ∞`**: for every `t > 0`, `x₀` and continuous `N`,
   `Dynamics.lagFilter β x₀ N t → N(t)` as `β → ∞`.
-* `tendsto_lagTransfer`, `tendsto_lagInitial` — for every complex `s`, `β/(β + s) → 1` and
-  `1/(β + s) → 0` as `β → ∞`.
+* `tendsto_lagTransfer`, `tendsto_lagInitial` — for every complex `s`, the transfer
+  `Dynamics.lagTransfer β s = β/(β + s) → 1` and `1/(β + s) → 0` as `β → ∞`.
 -/
 
 noncomputable section
@@ -136,7 +136,7 @@ the solution `Dynamics.lagFilter β x₀ N t` of `ẋ = −β(x − N)` tends to
 
 /-- Frequency domain: `β/(β + s) → 1` as `β → ∞`, for every complex `s`. -/
 @[tmio T, powerlib_foundation] theorem tendsto_lagTransfer (s : ℂ) :
-    Tendsto (fun β : ℝ => (β : ℂ) / (β + s)) atTop (𝓝 1) := by
+    Tendsto (fun β : ℝ => Dynamics.lagTransfer β s) atTop (𝓝 1) := by
   have hinv : Tendsto (fun β : ℝ => (β : ℂ)⁻¹) atTop (𝓝 0) := by
     have := (Complex.continuous_ofReal.tendsto 0).comp tendsto_inv_atTop_zero
     simpa [Function.comp_def] using this
@@ -147,7 +147,7 @@ the solution `Dynamics.lagFilter β x₀ N t` of `ẋ = −β(x − N)` tends to
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with β hβ
   have hβ' : (β : ℂ) ≠ 0 := by exact_mod_cast hβ.ne'
-  rw [show (1 : ℂ) + s * (β : ℂ)⁻¹ = (β + s) / β by field_simp, inv_div]
+  rw [show (1 : ℂ) + s * (β : ℂ)⁻¹ = (β + s) / β by field_simp, inv_div, Dynamics.lagTransfer]
 
 /-- The initial-condition term of the Laplace transform vanishes: `1/(β + s) → 0`. -/
 @[tmio T, powerlib_foundation] theorem tendsto_lagInitial (s : ℂ) :
@@ -160,6 +160,6 @@ the solution `Dynamics.lagFilter β x₀ N t` of `ẋ = −β(x − N)` tends to
   refine h2.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with β hβ
   have hβ' : (β : ℂ) ≠ 0 := by exact_mod_cast hβ.ne'
-  rw [← mul_div_assoc, inv_mul_cancel₀ hβ']
+  rw [Dynamics.lagTransfer, ← mul_div_assoc, inv_mul_cancel₀ hβ']
 
 end powerlib.Stochastic.LagLimit

@@ -29,9 +29,9 @@ Results.
   `LDP.exists_leftInverse_columnsCLM_single`).
 * `controlQuasiPotential_le_controlAction_planar` (**regularisation keeping both endpoints**):
   for `w = ∫ u`, `u` square integrable, `V(x_A, x(T)) ≤ ½ ∫₀ᵀ u²`, `x = solMap w`.
-* `controlQuasiPotential_le_fwRate_planar`: `V(x_A, φ(T)) ≤ J_T(φ)` for every path `φ`.
 * `fwQP_eq_controlQuasiPotential_planar` (**the quasi-potential of the rate is the controlled
-  quasi-potential**): `inf_T inf {J_T(φ) : φ(T) = x} = V(x_A, x)` for all `x_A`, `x`.
+  quasi-potential**): `inf_T inf {J_T(φ) : φ(T) = x} = V(x_A, x)` for all `x_A`, `x`
+  (`LDP.iInf_fwRate_eq_controlQuasiPotential` with the regularisation above).
 -/
 
 noncomputable section
@@ -343,25 +343,10 @@ endpoint of `x = solMap w` is at most `½ ∫₀ᵀ u²`. -/
         rw [ENNReal.ofReal_add (by rw [hcau]; positivity) hη.le, hηdef,
           ENNReal.ofReal_coe_nnreal]
 
-/-- **The controlled quasi-potential is below the rate** (planar mechanical system, noise in the
-momentum row): `V(x_A, φ(T)) ≤ J_T(φ)` for every path `φ` on `[0, T]`. -/
-@[tmio T, powerlib_foundation] theorem controlQuasiPotential_le_fwRate_planar {K : ℝ≥0}
-    {b : (Fin 2 → ℝ) → Fin 2 → ℝ} (hb : LipschitzWith K b) {c : ℝ}
-    (hb0 : ∀ y, b y 0 = c * y 1) {σ : ℝ} (hσ : σ ≠ 0) (xA : Fin 2 → ℝ)
-    (φ : C(Icc (0 : ℝ) T, Fin 2 → ℝ)) :
-    controlQuasiPotential b (fun _ (_ : Fin 1) => ![0, σ]) xA
-        (φ ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩) ≤
-      fwRate b (fun _ : Fin 1 => ![0, σ]) xA T φ := by
-  unfold fwRate pushRate
-  refine le_iInf₂ fun w hw => ?_
-  subst hw
-  unfold schilderRate
-  refine le_iInf₂ fun u hu => ?_
-  exact controlQuasiPotential_le_controlAction_planar hb hb0 hσ xA hu.1 hu.2.1 hu.2.2
-
 /-- **The quasi-potential of the rate is the controlled quasi-potential** (planar mechanical
 system, noise in the momentum row): `inf_T inf {J_T(φ) : φ(T) = x} = V(x_A, x)` for all
-endpoints. -/
+endpoints (`iInf_fwRate_eq_controlQuasiPotential` with the regularisation
+`controlQuasiPotential_le_controlAction_planar`). -/
 @[tmio T, powerlib_foundation] theorem fwQP_eq_controlQuasiPotential_planar {K : ℝ≥0}
     {b : (Fin 2 → ℝ) → Fin 2 → ℝ} (hb : LipschitzWith K b) {c : ℝ}
     (hb0 : ∀ y, b y 0 = c * y 1) {σ : ℝ} (hσ : σ ≠ 0) (xA x : Fin 2 → ℝ) :
@@ -369,16 +354,9 @@ endpoints. -/
         (_ : φ ⟨T, right_mem_Icc.mpr T.coe_nonneg⟩ = x),
         fwRate b (fun _ : Fin 1 => ![0, σ]) xA T φ =
       controlQuasiPotential b (fun _ (_ : Fin 1) => ![0, σ]) xA x := by
-  refine le_antisymm ?_ (le_iInf fun T => le_iInf fun φ => le_iInf fun hφ => by
-    subst hφ; exact controlQuasiPotential_le_fwRate_planar hb hb0 hσ xA φ)
   obtain ⟨L, hL⟩ := exists_leftInverse_columnsCLM_single (σ := ![(0 : ℝ), σ]) (i := 1)
     (by simpa using hσ)
-  unfold controlQuasiPotential
-  refine le_iInf fun T' => le_iInf fun φ => le_iInf fun u => le_iInf fun hadm => ?_
-  obtain ⟨hT, h0, hTx, hc, hφ, hu⟩ := hadm
-  let y : C(Icc (0 : ℝ) (⟨T', hT⟩ : ℝ≥0), Fin 2 → ℝ) := ⟨_, hc.domRestrict⟩
-  refine iInf_le_of_le ⟨T', hT⟩ (iInf_le_of_le y (iInf_le_of_le hTx ?_))
-  exact fwRate_le_controlAction (T := ⟨T', hT⟩) hb _ h0 hc hφ
-    (intervalIntegrable_of_admissible hb _ hL hc hφ hu) hu fun t => rfl
+  exact iInf_fwRate_eq_controlQuasiPotential hb _ hL xA x fun _ _ hu hu2 _ hw =>
+    controlQuasiPotential_le_controlAction_planar hb hb0 hσ xA hu hu2 hw
 
 end powerlib.Stochastic.LDP

@@ -53,7 +53,7 @@ Scope.
 * The Taylor expansion of `Π` at `p` (of order `5` for the degenerate flip, `3` for the complex
   pair, of order `q` in general) is a **hypothesis**, discharged from the field in
   `theorem/Periodic/AndronovWittDegenerateField.lean`; `Πⱼ` need not be symmetric (`Π₂` is read
-  bilinearly through `DegenerateFlipOrbit.bilin` for the closed forms of the degenerate flip).
+  bilinearly through `PeriodMapJet.bilin` for the closed forms of the degenerate flip).
   The spectral hypothesis is the projector form (`Mm vm = ±vm`, `wmᵀ Mm = ±wmᵀ`, `wm ⬝ vm = 1`,
   `Mm ∓ vm wmᵀ` Schur stable; the eigenvalue `0` of `DΠ(p)` on `f(p)` belongs to the stable
   rest). `k₂, k₃, k₄` of the degenerate flip are any solutions of its homological equations
@@ -103,6 +103,7 @@ open Set Matrix Function Filter Topology ComplexConjugate
 open scoped Matrix.Norms.Operator
 open FlowDerivative FlipOrbit PoincareSection AndronovWittCritical DegenerateFlipOrbit
   FlipReduction FoldReduction
+open PeriodMapJet (bilin bilin_apply bilin_diag)
 
 variable {n : ℕ} {f : (Fin n → ℝ) → Fin n → ℝ} {K : NNReal}
 

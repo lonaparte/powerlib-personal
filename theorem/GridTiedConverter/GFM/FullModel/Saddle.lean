@@ -357,20 +357,15 @@ derivative has the partials `∂P/∂δ = powerSlope`, `∂P/∂E = powerSlopeE`
     (hu : HasFDerivAt u u' y) (hw : HasFDerivAt w w' y) :
     HasFDerivAt (fun z => p.Pq (u z) (w z))
       (p.powerSlope (u y) (w y) • u' + p.powerSlopeE (u y) (w y) • w') y := by
-  have hf : (fun z => p.Pq (u z) (w z)) = fun z => (w z * w z * p.Rg + -(p.Rv * p.V ^ 2) +
-      w z * p.V * ((p.Rv - p.Rg) * Real.cos (u z) + p.Xt * Real.sin (u z))) *
-        (p.Rt ^ 2 + p.Xt ^ 2)⁻¹ := by
+  have hf : (fun z => p.Pq (u z) (w z)) = fun z => p.Rg / (p.Rt ^ 2 + p.Xt ^ 2) * w z ^ 2 +
+      -(p.Rv * p.V ^ 2) / (p.Rt ^ 2 + p.Xt ^ 2) +
+      w z * (p.V * (p.Rv - p.Rg) / (p.Rt ^ 2 + p.Xt ^ 2) * Real.cos (u z) +
+        p.V * p.Xt / (p.Rt ^ 2 + p.Xt ^ 2) * Real.sin (u z)) := by
     funext z; rw [p.Pq_eq hZt]; ring
   rw [hf]
-  have hc := (Real.hasDerivAt_cos (u y)).comp_hasFDerivAt y hu
-  have hs := (Real.hasDerivAt_sin (u y)).comp_hasFDerivAt y hu
-  have h := ((((hw.fun_mul hw).mul_const p.Rg).add_const (-(p.Rv * p.V ^ 2))).add
-    ((hw.mul_const p.V).fun_mul ((hc.const_mul (p.Rv - p.Rg)).add
-      (hs.const_mul p.Xt)))).mul_const (p.Rt ^ 2 + p.Xt ^ 2)⁻¹
-  refine h.congr_fderiv ?_
-  ext v
-  simp [powerSlope, powerSlopeE]
-  ring
+  refine (Transform.hasFDerivAt_harmonicPower _ _ _ _ hu hw).congr_fderiv ?_
+  rw [powerSlope, powerSlopeE]
+  congr 1 <;> congr 1 <;> ring
 
 /-- The quasi-steady reactive power along two `C¹` coordinates `δ = u`, `E = w`: partials
 `∂Q/∂δ = reactiveSlope`, `∂Q/∂E = reactiveSlopeE`. -/
@@ -379,20 +374,15 @@ derivative has the partials `∂P/∂δ = powerSlope`, `∂P/∂E = powerSlopeE`
     (hu : HasFDerivAt u u' y) (hw : HasFDerivAt w w' y) :
     HasFDerivAt (fun z => p.Qq (u z) (w z))
       (p.reactiveSlope (u y) (w y) • u' + p.reactiveSlopeE (u y) (w y) • w') y := by
-  have hf : (fun z => p.Qq (u z) (w z)) = fun z => (w z * w z * (p.ω0 * p.Lg) +
-      -(p.Xv * p.V ^ 2) + w z * p.V * ((p.Xv - p.ω0 * p.Lg) * Real.cos (u z) +
-        -p.Rt * Real.sin (u z))) * (p.Rt ^ 2 + p.Xt ^ 2)⁻¹ := by
+  have hf : (fun z => p.Qq (u z) (w z)) = fun z => p.ω0 * p.Lg / (p.Rt ^ 2 + p.Xt ^ 2) * w z ^ 2 +
+      -(p.Xv * p.V ^ 2) / (p.Rt ^ 2 + p.Xt ^ 2) +
+      w z * (p.V * (p.Xv - p.ω0 * p.Lg) / (p.Rt ^ 2 + p.Xt ^ 2) * Real.cos (u z) +
+        -(p.V * p.Rt) / (p.Rt ^ 2 + p.Xt ^ 2) * Real.sin (u z)) := by
     funext z; rw [p.Qq_eq hZt]; ring
   rw [hf]
-  have hc := (Real.hasDerivAt_cos (u y)).comp_hasFDerivAt y hu
-  have hs := (Real.hasDerivAt_sin (u y)).comp_hasFDerivAt y hu
-  have h := ((((hw.fun_mul hw).mul_const (p.ω0 * p.Lg)).add_const (-(p.Xv * p.V ^ 2))).add
-    ((hw.mul_const p.V).fun_mul ((hc.const_mul (p.Xv - p.ω0 * p.Lg)).add
-      (hs.const_mul (-p.Rt))))).mul_const (p.Rt ^ 2 + p.Xt ^ 2)⁻¹
-  refine h.congr_fderiv ?_
-  ext v
-  simp [reactiveSlope, reactiveSlopeE]
-  ring
+  refine (Transform.hasFDerivAt_harmonicPower _ _ _ _ hu hw).congr_fderiv ?_
+  rw [reactiveSlope, reactiveSlopeE]
+  congr 1 <;> congr 1 <;> ring
 
 /-- The Jacobian of the reduced field at `(δ, ·, Q_f)`, with the Q–V droop `E = E₀ − n_q (Q_f −
 Q_ref)` (all slopes at `(δ, E)`):

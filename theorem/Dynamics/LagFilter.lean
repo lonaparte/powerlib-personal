@@ -12,9 +12,10 @@ vanishing value and slope at both ends of `[0, 1]`, and two elementary bounds (a
 near a point where `cos < 0`, a lower bound for `∫₀¹ e^{ωs} t²(1 − t)²`).
 
 Scope.
-* Real-valued functions of a real variable; no engineering import, no model family. The filter is
-  the scalar, constant-coefficient case written in closed form (the matrix variation-of-constants
-  formula with the Peano–Baker transition matrix is `theorem/Dynamics/VariationOfConstants.lean`).
+* Real-valued functions of a real variable (the transfer function `β/(β + s)` of a complex
+  variable); no engineering import, no model family. The filter is the scalar,
+  constant-coefficient case written in closed form (the matrix variation-of-constants formula with
+  the Peano–Baker transition matrix is `theorem/Dynamics/VariationOfConstants.lean`).
 * The statements are about given functions (`h`, `f`, `w`); no solution concept or behaviour is
   defined here.
 
@@ -23,7 +24,9 @@ Source: the variation-of-constants formula for `ż = ω(h − z)` (any ODE text,
 with sympy in the audit scratch notes); used by
 `theorem/GridTiedConverter/GFM/Noise/EscapeExponent.lean` for the fast-filter limit and the
 first-order deficit of the escape exponent, and by `theorem/Stochastic/LagLimit.lean` and
-`theorem/Stochastic/OUSDE.lean` for the lag (3-29) of TR-110.
+`theorem/Stochastic/OUSDE.lean` for the lag (3-29) of TR-110; the transfer function `β/(β + s)`
+is the IMC current loop of `theorem/GridTiedConverter/CurrentControl/IMC.lean` and the lag kernel
+of `theorem/Stochastic/SpectralDensity.lean`.
 
 Results.
 * `lagFilter ω z₀ h t = e^{−ωt}(z₀ + ω ∫₀ᵗ e^{ωs} h(s) ds)`: `hasDerivAt_lagFilter`
@@ -52,6 +55,12 @@ Results.
 * `endBump t = t²(1 − t)²` with `endBumpVel`, `endBumpAcc` (`hasDerivAt_endBump`,
   `hasDerivAt_endBumpVel`), `endBump_bounds` (on `[0, 1]`: `0 ≤ b ≤ 1`, `|b'| ≤ 1`, `|b''| ≤ 2`),
   `integral_exp_mul_endBump_ge` (`∫₀¹ e^{ωs} b(s) ds ≥ e^ω/(36 ω³)`, `ω ≥ 2`).
+* `cubicHermite x₀ v₀ x₁ v₁` (the cubic on `[0, 1]` with values `x₀, x₁` and slopes `v₀, v₁` at
+  the ends) with `cubicHermiteVel`, `cubicHermiteAcc` (`hasDerivAt_cubicHermite`,
+  `hasDerivAt_cubicHermiteVel`): the connecting profiles of the escape-exponent constructions.
+* `lagTransfer β s = β/(β + s)` (the transfer function of the lag), `one_sub_lagTransfer`
+  (`1 − β/(β + s) = s/(β + s)`), `tendsto_mul_one_sub_lagTransfer` (`β (1 − β/(β + s)) → s` as
+  `β → ∞`: the lag error is of exact order `β⁻¹`).
 * `sin_add_sub_sin_bounds`: for `|x| ≤ −cos θ/2`, `sin(θ + x) − sin θ ≤ (cos θ/2) x` when `x ≥ 0`
   and `≥ (cos θ/2) x` when `x ≤ 0`.
 -/
@@ -196,6 +205,41 @@ def lagFilter (ω z₀ : ℝ) (h : ℝ → ℝ) (t : ℝ) : ℝ :=
               sub_le_self _ h2
           _ ≤ |z₀ - h 0| + 2 * G / ω := add_le_add h1 h4
 
+/-! ## The transfer function of the lag -/
+
+/-- The transfer function of the lag `ż = β (h − z)`: `G(s) = β/(β + s)`. -/
+def lagTransfer (β : ℝ) (s : ℂ) : ℂ := β / (β + s)
+
+/-- The lag error `1 − β/(β + s) = s/(β + s)`. -/
+@[tmio T, powerlib_foundation] theorem one_sub_lagTransfer {β : ℝ} {s : ℂ} (h : (β : ℂ) + s ≠ 0) :
+    1 - lagTransfer β s = s / (β + s) := by
+  rw [lagTransfer]; field_simp; ring
+
+/-- The lag error is of exact order `β⁻¹`: `β (1 − β/(β + s)) → s` as `β → ∞`. -/
+@[tmio T, powerlib_foundation] theorem tendsto_mul_one_sub_lagTransfer (s : ℂ) :
+    Tendsto (fun β : ℝ => (β : ℂ) * (1 - lagTransfer β s)) atTop (𝓝 s) := by
+  have hinv : Tendsto (fun β : ℝ => s * ((β : ℂ))⁻¹) atTop (𝓝 0) := by
+    have : Tendsto (fun β : ℝ => ((β : ℂ))⁻¹) atTop (𝓝 0) := by
+      have h := (tendsto_inv_atTop_zero (𝕜 := ℝ)).ofReal
+      simpa using h
+    simpa using this.const_mul s
+  have hlim : Tendsto (fun β : ℝ => s / (s * ((β : ℂ))⁻¹ + 1)) atTop (𝓝 (s / (0 + 1))) :=
+    tendsto_const_nhds.div (hinv.add tendsto_const_nhds) (by norm_num)
+  rw [zero_add, div_one] at hlim
+  apply hlim.congr'
+  filter_upwards [eventually_gt_atTop (‖s‖)] with β hβ
+  have hβ0 : (β : ℂ) ≠ 0 := by
+    have : 0 < β := lt_of_le_of_lt (norm_nonneg s) hβ
+    exact_mod_cast this.ne'
+  have hsβ : (β : ℂ) + s ≠ 0 := by
+    intro h
+    have : ‖s‖ = β := by
+      rw [show s = -(β : ℂ) by linear_combination h, norm_neg, Complex.norm_real,
+        Real.norm_eq_abs, abs_of_pos (lt_of_le_of_lt (norm_nonneg s) hβ)]
+    linarith
+  rw [one_sub_lagTransfer hsβ, add_comm (β : ℂ) s]
+  field_simp
+
 
 @[tmio T, powerlib_foundation] theorem hasDerivAt_vec_two {f g : ℝ → ℝ} {f' g' t : ℝ}
     (hf : HasDerivAt f f' t) (hg : HasDerivAt g g' t) :
@@ -286,6 +330,43 @@ def endBumpAcc (t : ℝ) : ℝ := 2 - 12 * t + 12 * t ^ 2
   · unfold endBumpVel; rw [abs_le]; constructor <;>
       nlinarith [mul_nonneg h0 (sub_nonneg.2 h1), mul_nonneg (mul_nonneg h0 h0) (sub_nonneg.2 h1)]
   · unfold endBumpAcc; rw [abs_le]; constructor <;> nlinarith [sq_nonneg (t - 1 / 2)]
+
+/-- **Cubic Hermite interpolant** on `[0, 1]`: the cubic with value `x₀` and slope `v₀` at `0`
+and value `x₁` and slope `v₁` at `1`. -/
+def cubicHermite (x₀ v₀ x₁ v₁ t : ℝ) : ℝ :=
+  x₀ + (x₁ - x₀) * (3 * t ^ 2 - 2 * t ^ 3) + v₀ * (t - 2 * t ^ 2 + t ^ 3) + v₁ * (t ^ 3 - t ^ 2)
+
+/-- The derivative of `cubicHermite` in `t`. -/
+def cubicHermiteVel (x₀ v₀ x₁ v₁ t : ℝ) : ℝ :=
+  (x₁ - x₀) * (6 * t - 6 * t ^ 2) + v₀ * (1 - 4 * t + 3 * t ^ 2) + v₁ * (3 * t ^ 2 - 2 * t)
+
+/-- The second derivative of `cubicHermite` in `t`. -/
+def cubicHermiteAcc (x₀ v₀ x₁ v₁ t : ℝ) : ℝ :=
+  (x₁ - x₀) * (6 - 12 * t) + v₀ * (-4 + 6 * t) + v₁ * (6 * t - 2)
+
+/-- `cubicHermite` has derivative `cubicHermiteVel`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_cubicHermite (x₀ v₀ x₁ v₁ t : ℝ) :
+    HasDerivAt (cubicHermite x₀ v₀ x₁ v₁) (cubicHermiteVel x₀ v₀ x₁ v₁ t) t := by
+  have h1 := hasDerivAt_id' t
+  have h2 := hasDerivAt_pow 2 t
+  have h3 := hasDerivAt_pow 3 t
+  have h := ((((h2.const_mul 3).sub (h3.const_mul 2)).const_mul (x₁ - x₀)).const_add x₀).add
+    ((((h1.sub (h2.const_mul 2)).add h3).const_mul v₀).add ((h3.sub h2).const_mul v₁))
+  convert h using 1
+  · funext s; simp only [cubicHermite, Pi.add_apply, Pi.sub_apply]; ring
+  · simp only [cubicHermiteVel]; push_cast; ring
+
+/-- `cubicHermiteVel` has derivative `cubicHermiteAcc`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_cubicHermiteVel (x₀ v₀ x₁ v₁ t : ℝ) :
+    HasDerivAt (cubicHermiteVel x₀ v₀ x₁ v₁) (cubicHermiteAcc x₀ v₀ x₁ v₁ t) t := by
+  have h1 := hasDerivAt_id' t
+  have h2 := hasDerivAt_pow 2 t
+  have h := (((h1.const_mul 6).sub (h2.const_mul 6)).const_mul (x₁ - x₀)).add
+    ((((h1.const_mul 4).const_sub 1).add (h2.const_mul 3)).const_mul v₀) |>.add
+      (((h2.const_mul 3).sub (h1.const_mul 2)).const_mul v₁)
+  convert h using 1
+  · funext s; simp only [cubicHermiteVel, Pi.add_apply, Pi.sub_apply]
+  · simp only [cubicHermiteAcc]; push_cast; ring
 
 /-- `sin(θ + x) − sin θ ≤ −κ x/2` for `0 ≤ x ≤ κ/2`, `cos θ = −κ < 0` (and the mirror bound). -/
 @[tmio T, powerlib_foundation] theorem sin_add_sub_sin_bounds {θ x : ℝ}

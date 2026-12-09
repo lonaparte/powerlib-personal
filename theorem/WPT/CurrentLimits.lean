@@ -47,15 +47,18 @@ the impedance matrix of `theorem/Passive/Coupled.lean` and the two-port equation
 `theorem/Grid/TwoPort.lean`.
 
 Results.
-* `Driven`, `driven_iff` (the two phasor equations written out), `reachable_iff_general` (at every
+* `Driven`, `driven_iff` (the two phasor equations written out), `driven_swap` (exchanging the
+  ports is driving the pair with exchanged windings `Passive.Coupled.swap`; the secondary-side
+  laws are the primary-side laws of `w.swap`), `reachable_iff_general` (at every
   frequency and tuning the reachable currents are exactly those whose required voltages `Z(jω) I`
   fit the bridges), `power_balance`
   (`Re(V₁ Ī₁) + Re(V₂ Ī₂) = R₁|I₁|² + R₂|I₂|²`, every frequency and tuning), `loss_le`
   (the ellipse `R₁‖I₁‖² + R₂‖I₂‖² ≤ ρ₁‖I₁‖ + ρ₂‖I₂‖`).
-* Resonant link: `determinant` (`R₁R₂ + (ωM)²`), `currents_eq` (`I₁ = (R₂V₁ − jωM V₂)/Δ`,
-  `I₂ = (R₁V₂ − jωM V₁)/Δ`), `driven_currents` (these solve the equations),
+* Resonant link: `determinant` (`R₁R₂ + (ωM)²`, `determinant_swap`), `currents_eq`
+  (`I₁ = (R₂V₁ − jωM V₂)/Δ`, `I₂ = (R₁V₂ − jωM V₁)/Δ`), `driven_currents` (these solve the
+  equations),
   `norm_current₁_le`, `exists_current₁_eq` (the exact supremum of `‖I₁‖` and its attainment),
-  `norm_current₂_le`, `exists_current₂_eq` (the same for `‖I₂‖`).
+  `norm_current₂_le`, `exists_current₂_eq` (the same for `‖I₂‖`, read on `w.swap`).
 * Lossless resonant link: `currents_lossless` (the gyrator law), `reachable_iff` (the reachable
   current pairs are exactly the bidisk), `power_le`, `exists_power_eq` (the transferred power
   `Re(V₁ Ī₁) ≤ ρ₁ρ₂/|ωM|`, attained).
@@ -88,6 +91,15 @@ def Driven (V₁ V₂ I₁ I₂ : ℂ) : Prop :=
     Matrix.cons_val_fin_one, Passive.SeriesRLC.impedance_jω]
   push_cast
   constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨by linear_combination h1, by linear_combination h2⟩
+
+/-- **Exchanging the ports**: `(V₂, V₁, I₂, I₁)` drives the pair with exchanged windings
+(`Passive.Coupled.swap`) iff `(V₁, V₂, I₁, I₂)` drives `w`. -/
+@[tmio M, powerlib_domain] theorem driven_swap (V₁ V₂ I₁ I₂ : ℂ) :
+    Driven w.swap ω V₂ V₁ I₂ I₁ ↔ Driven w ω V₁ V₂ I₁ I₂ := by
+  rw [driven_iff, driven_iff]
+  simp only [Passive.Coupled.swap_primary, Passive.Coupled.swap_secondary,
+    Passive.Coupled.swap_M]
+  constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨by rw [h2]; ring, by rw [h1]; ring⟩
 
 /-- Power balance at every frequency and tuning: the real power the two bridges deliver is the
 winding loss, `Re(V₁ Ī₁) + Re(V₂ Ī₂) = R₁|I₁|² + R₂|I₂|²`. -/
@@ -144,6 +156,11 @@ condition on `(I₁, I₂)` and cuts this set. -/
 
 /-- The determinant `Δ = R₁R₂ + (ωM)²` of the resonant link. -/
 def determinant : ℝ := w.primary.R * w.secondary.R + (ω * w.M) ^ 2
+
+/-- Exchanging the windings keeps the determinant. -/
+@[tmio M, powerlib_domain] theorem determinant_swap : determinant w.swap ω = determinant w ω := by
+  simp only [determinant, Passive.Coupled.swap_primary, Passive.Coupled.swap_secondary,
+    Passive.Coupled.swap_M, mul_comm]
 
 /-- The resonant link: `I₁ = (R₂ V₁ − jωM V₂)/Δ`, `I₂ = (R₁ V₂ − jωM V₁)/Δ`. -/
 @[tmio M, powerlib_domain] theorem currents_eq {V₁ V₂ I₁ I₂ : ℂ}
@@ -246,41 +263,31 @@ def determinant : ℝ := w.primary.R * w.secondary.R + (ω * w.M) ^ 2
     rw [e, norm_div, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
       abs_of_pos hΔ, abs_of_nonneg (by positivity)]
 
-/-- The secondary current of the resonant link never exceeds `(|ωM|ρ₁ + R₁ρ₂)/Δ`. -/
+/-- The secondary current of the resonant link never exceeds `(|ωM|ρ₁ + R₁ρ₂)/Δ`
+(`norm_current₁_le` for the exchanged windings). -/
 @[tmio M, powerlib_domain] theorem norm_current₂_le {V₁ V₂ I₁ I₂ : ℂ} {ρ₁ ρ₂ : ℝ}
     (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
     (hR₁ : 0 ≤ w.primary.R) (hΔ : 0 < determinant w ω) (h : Driven w ω V₁ V₂ I₁ I₂)
     (h₁ : ‖V₁‖ ≤ ρ₁) (h₂ : ‖V₂‖ ≤ ρ₂) :
     ‖I₂‖ ≤ (|ω * w.M| * ρ₁ + w.primary.R * ρ₂) / determinant w ω := by
-  rw [(currents_eq w ω hX₁ hX₂ hΔ.ne' h).2, norm_div, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos hΔ]
-  apply div_le_div_of_nonneg_right _ hΔ.le
-  calc ‖(w.primary.R : ℂ) * V₂ - ((ω * w.M : ℝ) : ℂ) * I * V₁‖
-      ≤ ‖(w.primary.R : ℂ) * V₂‖ + ‖((ω * w.M : ℝ) : ℂ) * I * V₁‖ := norm_sub_le _ _
-    _ = w.primary.R * ‖V₂‖ + |ω * w.M| * ‖V₁‖ := by
-      rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Complex.norm_I,
-        Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hR₁, mul_one]
-    _ ≤ |ω * w.M| * ρ₁ + w.primary.R * ρ₂ := by nlinarith [abs_nonneg (ω * w.M), norm_nonneg V₁]
+  have := norm_current₁_le w.swap ω hX₂ hX₁ hR₁ (by rwa [determinant_swap])
+    ((driven_swap w ω _ _ _ _).2 h) h₂ h₁
+  simp only [Passive.Coupled.swap_secondary, Passive.Coupled.swap_M, determinant_swap] at this
+  rwa [add_comm] at this
 
 /-- The supremum of the secondary current is attained: with `ωM ≠ 0` the bridge phasors
-`V₁ = j ρ₁ sgn(ωM)`, `V₂ = ρ₂` give `‖I₂‖ = (|ωM|ρ₁ + R₁ρ₂)/Δ`. -/
+`V₁ = j ρ₁ sgn(ωM)`, `V₂ = ρ₂` give `‖I₂‖ = (|ωM|ρ₁ + R₁ρ₂)/Δ` (`exists_current₁_eq` for the
+exchanged windings). -/
 @[tmio M, powerlib_domain] theorem exists_current₂_eq {ρ₁ ρ₂ : ℝ}
     (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
     (hR₁ : 0 ≤ w.primary.R) (hΔ : 0 < determinant w ω) (hm : ω * w.M ≠ 0)
     (hρ₁ : 0 ≤ ρ₁) (hρ₂ : 0 ≤ ρ₂) :
     ∃ V₁ V₂ I₁ I₂ : ℂ, ‖V₁‖ ≤ ρ₁ ∧ ‖V₂‖ ≤ ρ₂ ∧ Driven w ω V₁ V₂ I₁ I₂ ∧
       ‖I₂‖ = (|ω * w.M| * ρ₁ + w.primary.R * ρ₂) / determinant w ω := by
-  refine ⟨I * ((ρ₁ * ((ω * w.M) / |ω * w.M|) : ℝ) : ℂ), ρ₂, _, _,
-    (norm_signPhasor hm hρ₁).le, ?_, driven_currents w ω _ _ hX₁ hX₂ hΔ.ne', ?_⟩
-  · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hρ₂]
-  · have e : (w.primary.R : ℂ) * (ρ₂ : ℂ) - ((ω * w.M : ℝ) : ℂ) * I *
-        (I * ((ρ₁ * ((ω * w.M) / |ω * w.M|) : ℝ) : ℂ)) =
-        ((|ω * w.M| * ρ₁ + w.primary.R * ρ₂ : ℝ) : ℂ) := by
-      rw [gyrate_sign hm]
-      push_cast
-      ring
-    rw [e, norm_div, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_pos hΔ, abs_of_nonneg (by positivity)]
+  obtain ⟨V₂, V₁, I₂, I₁, h₂, h₁, h, he⟩ := exists_current₁_eq w.swap ω hX₂ hX₁ hR₁
+    (by rwa [determinant_swap]) hm hρ₂ hρ₁
+  simp only [Passive.Coupled.swap_secondary, Passive.Coupled.swap_M, determinant_swap] at he
+  exact ⟨V₁, V₂, I₁, I₂, h₁, h₂, (driven_swap w ω _ _ _ _).1 h, by rw [he, add_comm]⟩
 
 /-! ## The lossless resonant link: a gyrator -/
 

@@ -65,11 +65,18 @@ Results.
   `isBigO_nfChange_sub_self` (`Φ(u) − u = O(g²)`) and `isBigO_nfChange_sub` (`Φ` is Lipschitz
   near `0`); `nf_identity`, `nf_residual` (the residual of the normal form
   `w ↦ μ w + c₁ w² w̄ + d w̄³` is `O(|u|⁴)` under the homological equations, `d` the resonant `ū³`
-  coefficient, `0` here) (all also used by `theorem/Map/StrongResonance.lean`).
+  coefficient) (all also used by `theorem/Map/StrongResonance.lean`).
 * `localAsymptoticStable_of_lyapunov_pow`: a Lyapunov function `V ≍ ‖y‖²` with
   `V(F y) ≤ V(y) − c V(y)^p` (`p ≥ 1`) gives local asymptotic stability.
-* **`neimarkSacker_planar`**: `Re(μ̄ c₁) < 0` ⇒ locally asymptotically stable; `> 0` ⇒ unstable.
-* Counterexamples: `rotCLM`, `rotCLM_apply`, `nsExample`, `norm_nsExample`,
+* `isBigO_pow_of_isBigO_one`, `isBigO_nsJet_sub` (`J(u) − μ u = O(g²)`), `exists_re_mul_pow_pos`
+  (points with `Re(β Uᵏ) > 0` arbitrarily close to `0`): the tools of the cubic normal form.
+* `resonant_planar`: a planar map in the cubic normal form `w ↦ μ w + c w² w̄ + d w̄³ + O(|w|⁴)`
+  (`d = 0`, or `μ⁴ = 1`): `|d| < |c|` with `Re(μ̄ c) < 0` ⇒ locally asymptotically stable,
+  `|d| < |c|` with `Re(μ̄ c) > 0` ⇒ unstable, `|c| < |d|` ⇒ unstable (also used at the strong
+  resonance `1:4` by `theorem/Map/StrongResonance.lean`).
+* **`neimarkSacker_planar`**: `Re(μ̄ c₁) < 0` ⇒ locally asymptotically stable; `> 0` ⇒ unstable
+  (`resonant_planar` at `d = 0`).
+* Counterexamples: `rotCLM`, `rotCLM_apply`, `nsExample`, `nsZeroExample`, `norm_nsExample`,
   `hasFDerivAt_nsExample`, **`ns_multipliers_do_not_decide`**, **`ns_coeff_zero_undecided`**.
 
 Corrections.
@@ -512,28 +519,14 @@ def cplx (x : ℝ²) : ℂ := (x 0 : ℂ) + (x 1 : ℂ) * Complex.I
 @[tmio T, powerlib_foundation] theorem cplx_sub (x y : ℝ²) : cplx (x - y) = cplx x - cplx y :=
   map_sub Complex.orthonormalBasisOneI.repr.symm x y
 
-/-- `|μ w + c w² w̄|² = |w|² (1 + 2 Re(μ̄ c) |w|² + |c|² |w|⁴)` for `|μ| = 1`. -/
-@[tmio T, powerlib_foundation] private theorem norm_sq_nf {μ : ℂ} (hμ : μ * conj μ = 1)
-    (c w : ℂ) : ‖μ * w + c * w ^ 2 * conj w‖ ^ 2 =
-      ‖w‖ ^ 2 * (1 + 2 * (conj μ * c).re * ‖w‖ ^ 2 + ‖c‖ ^ 2 * (‖w‖ ^ 2) ^ 2) := by
-  have hs : w * conj w = ((‖w‖ ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  have e : μ * w + c * w ^ 2 * conj w = w * (μ + c * ((‖w‖ ^ 2 : ℝ) : ℂ)) := by
-    rw [← hs]; ring
-  have hμ1 : ‖μ‖ ^ 2 = 1 := by
-    have h0 : (Complex.normSq μ : ℂ) = 1 := by rw [← Complex.mul_conj]; exact hμ
-    have h1 : Complex.normSq μ = 1 := by exact_mod_cast h0
-    rw [Complex.sq_norm]; exact h1
-  have hre : (μ * conj (c * ((‖w‖ ^ 2 : ℝ) : ℂ))).re = (conj μ * c).re * ‖w‖ ^ 2 := by
-    rw [map_mul, Complex.conj_ofReal, ← mul_assoc, Complex.re_mul_ofReal]
-    congr 1
-    rw [← Complex.conj_re, map_mul, Complex.conj_conj, mul_comm]
-  have hX : ‖μ + c * ((‖w‖ ^ 2 : ℝ) : ℂ)‖ ^ 2 =
-      1 + 2 * (conj μ * c).re * ‖w‖ ^ 2 + ‖c‖ ^ 2 * (‖w‖ ^ 2) ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_add, Complex.normSq_mul, Complex.normSq_ofReal,
-      ← Complex.sq_norm, ← Complex.sq_norm, hμ1, hre]
-    ring
-  rw [e, norm_mul, mul_pow, hX]
+/-- The point of the plane with complex coordinate `z`. -/
+def ofCplx (z : ℂ) : ℝ² := Complex.orthonormalBasisOneI.repr z
+
+@[tmio T, powerlib_foundation] theorem cplx_ofCplx (z : ℂ) : cplx (ofCplx z) = z :=
+  Complex.orthonormalBasisOneI.repr.symm_apply_apply z
+
+@[tmio T, powerlib_foundation] theorem norm_ofCplx (z : ℂ) : ‖ofCplx z‖ = ‖z‖ :=
+  Complex.orthonormalBasisOneI.repr.norm_map z
 
 variable {Z : Type*} {l : Filter Z}
 
@@ -542,26 +535,6 @@ variable {Z : Type*} {l : Filter Z}
     (hu : u =O[l] g) (a b : ℕ) (C : ℂ) :
     (fun z => C * u z ^ a * conj (u z) ^ b) =O[l] fun z => g z ^ (a + b) :=
   (((hu.pow a).const_mul_left C).mul ((isBigO_conj hu).pow b)).congr_right fun z => by ring
-
-/-- The Taylor polynomial of a function `u = O(g)` with `g = O(1)` is `O(g)`. -/
-@[tmio T, powerlib_foundation] private theorem isBigO_nsJet (μ : ℂ) (g' : ℕ → ℕ → ℂ)
-    {u : Z → ℂ} {g : Z → ℝ} (hu : u =O[l] g) (hg : g =O[l] fun _ => (1 : ℝ)) :
-    (fun z => nsJet μ g' (u z)) =O[l] g := by
-  have hp : ∀ j, 1 ≤ j → (fun z => g z ^ j) =O[l] g := fun j hj => by
-    have := (hg.pow (j - 1)).mul (isBigO_refl g l)
-    refine (this.congr_left fun z => ?_).congr_right fun z => ?_
-    · rw [← pow_succ, Nat.sub_add_cancel hj]
-    · simp
-  have e := (((((((hu.const_mul_left μ).add
-    ((isBigO_monomial_conj hu 2 0 (g' 2 0)).trans (hp 2 (by norm_num)))).add
-    ((isBigO_monomial_conj hu 1 1 (g' 1 1)).trans (hp 2 (by norm_num)))).add
-    ((isBigO_monomial_conj hu 0 2 (g' 0 2)).trans (hp 2 (by norm_num)))).add
-    ((isBigO_monomial_conj hu 3 0 (g' 3 0)).trans (hp 3 (by norm_num)))).add
-    ((isBigO_monomial_conj hu 2 1 (g' 2 1)).trans (hp 3 (by norm_num)))).add
-    ((isBigO_monomial_conj hu 1 2 (g' 1 2)).trans (hp 3 (by norm_num)))).add
-    ((isBigO_monomial_conj hu 0 3 (g' 0 3)).trans (hp 3 (by norm_num)))
-  refine e.congr_left fun z => ?_
-  simp only [nsJet]; ring
 
 /-- The change of coordinates of a function `u = O(g)`, `g = O(1)`: `Φ(u) − u = O(g²)`. -/
 @[tmio T, powerlib_foundation] theorem isBigO_nfChange_sub_self (h : ℕ → ℕ → ℂ)
@@ -604,6 +577,841 @@ variable {Z : Type*} {l : Filter Z}
   refine (((((((hab.sub q1).sub q2).sub q3).sub c1).sub c2).sub c3).congr_left fun z => ?_)
   simp only [nfChange, nfQuad, nfCubic]; ring
 
+/-- `g^j = O(g)` for `j ≥ 1` when `g = O(1)`. -/
+@[tmio T, powerlib_foundation] theorem isBigO_pow_of_isBigO_one {g : Z → ℝ}
+    (hg : g =O[l] fun _ => (1 : ℝ)) {i j : ℕ} (hij : i ≤ j) :
+    (fun z => g z ^ j) =O[l] fun z => g z ^ i := by
+  have := (isBigO_refl (fun z => g z ^ i) l).mul (hg.pow (j - i))
+  refine this.congr' (Eventually.of_forall fun z => ?_) (Eventually.of_forall fun z => ?_)
+  · show g z ^ i * g z ^ (j - i) = g z ^ j
+    rw [← pow_add, Nat.add_sub_cancel' hij]
+  · show g z ^ i * 1 ^ (j - i) = g z ^ i
+    simp
+
+/-- The Taylor polynomial of a function `u = O(g)`, `g = O(1)`, minus its linear part:
+`J(u) − μ u = O(g²)`. -/
+@[tmio T, powerlib_foundation] theorem isBigO_nsJet_sub (μ : ℂ) (g' : ℕ → ℕ → ℂ)
+    {u : Z → ℂ} {g : Z → ℝ} (hu : u =O[l] g) (hg : g =O[l] fun _ => (1 : ℝ)) :
+    (fun z => nsJet μ g' (u z) - μ * u z) =O[l] fun z => g z ^ 2 := by
+  have h3 : ∀ a b, a + b = 3 → (fun z => g' a b * u z ^ a * conj (u z) ^ b) =O[l]
+      fun z => g z ^ 2 := fun a b hab =>
+    ((isBigO_monomial_conj hu a b (g' a b)).trans
+      (by rw [hab]; exact isBigO_pow_of_isBigO_one hg (by norm_num)))
+  have e := ((((((isBigO_monomial_conj hu 2 0 (g' 2 0)).add
+    (isBigO_monomial_conj hu 1 1 (g' 1 1))).add (isBigO_monomial_conj hu 0 2 (g' 0 2))).add
+    (h3 3 0 rfl)).add (h3 2 1 rfl)).add (h3 1 2 rfl)).add (h3 0 3 rfl)
+  refine e.congr_left fun z => ?_
+  simp only [nsJet]; ring
+
+
+/-- **Points where `Re(β Uᵏ) > 0` near `0`.** If `U(x) = cplx x + O(‖x‖²)` near `0`, `β ≠ 0` and
+`k ≠ 0`, there are points arbitrarily close to `0` with `Re(β U(x)ᵏ) > 0`: along the ray
+`x = t ζ`, `ζᵏ = β̄/|β|`, `β Uᵏ = tᵏ (|β| + o(1))`. -/
+@[tmio T, powerlib_foundation] theorem exists_re_mul_pow_pos {U : ℝ² → ℂ} {K₀ : ℝ}
+    (hU : ∀ᶠ x in 𝓝 (0 : ℝ²), ‖U x - cplx x‖ ≤ K₀ * ‖x‖ ^ 2) {β : ℂ} (hβ : β ≠ 0) {k : ℕ}
+    (hk : k ≠ 0) : ∀ δ > 0, ∃ y : ℝ², ‖y - 0‖ < δ ∧ 0 < (β * U y ^ k).re := by
+  obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_pow_nat_eq (conj β / (‖β‖ : ℂ)) (Nat.pos_of_ne_zero hk)
+  have hβn : (0 : ℝ) < ‖β‖ := norm_pos_iff.mpr hβ
+  have hζn : ‖ζ‖ = 1 := by
+    have h1 : ‖ζ‖ ^ k = 1 := by
+      rw [← norm_pow, hζ, norm_div, Complex.norm_conj, Complex.norm_real, Real.norm_eq_abs,
+        abs_of_pos hβn, div_self hβn.ne']
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hk).mp h1
+  have hβζ : β * ζ ^ k = (‖β‖ : ℂ) := by
+    rw [hζ, mul_div_assoc', Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    have : (‖β‖ : ℂ) ≠ 0 := by exact_mod_cast hβn.ne'
+    field_simp
+    push_cast; ring
+  set y : ℝ → ℝ² := fun t => ofCplx ((t : ℂ) * ζ) with hy
+  have hyn : ∀ t : ℝ, ‖y t‖ = |t| := fun t => by
+    rw [hy, norm_ofCplx, norm_mul, hζn, mul_one, Complex.norm_real, Real.norm_eq_abs]
+  have hy0 : Tendsto y (𝓝[>] 0) (𝓝 0) := by
+    have hc : Continuous y := by
+      have : Continuous fun t : ℝ => ((t : ℂ) * ζ) := by fun_prop
+      exact Complex.orthonormalBasisOneI.repr.continuous.comp this
+    have h0 : y 0 = 0 := by simp [hy, ofCplx]
+    simpa [h0] using tendsto_nhdsWithin_of_tendsto_nhds (hc.tendsto 0)
+  -- `U(y t)/t → ζ`
+  have hlim : Tendsto (fun t : ℝ => U (y t) / (t : ℂ)) (𝓝[>] 0) (𝓝 ζ) := by
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_
+      (g := fun t => |K₀| * t) ?_
+    · filter_upwards [hy0.eventually hU, self_mem_nhdsWithin] with t ht ht0
+      have ht0' : (0 : ℝ) < t := ht0
+      have htc : (t : ℂ) ≠ 0 := by exact_mod_cast ht0'.ne'
+      have e : U (y t) / (t : ℂ) - ζ = (U (y t) - cplx (y t)) / (t : ℂ) := by
+        rw [hy, cplx_ofCplx]; field_simp
+      rw [e, norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht0', div_le_iff₀ ht0']
+      rw [hyn, abs_of_pos ht0'] at ht
+      calc ‖U (y t) - cplx (y t)‖ ≤ K₀ * t ^ 2 := ht
+        _ ≤ |K₀| * t ^ 2 := mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity)
+        _ = |K₀| * t * t := by ring
+    · have hc : Continuous fun t : ℝ => |K₀| * t := by fun_prop
+      have : Tendsto (fun t : ℝ => |K₀| * t) (𝓝 0) (𝓝 0) := by simpa using hc.tendsto 0
+      exact tendsto_nhdsWithin_of_tendsto_nhds this
+  have hlim2 : Tendsto (fun t : ℝ => (β * (U (y t) / (t : ℂ)) ^ k).re) (𝓝[>] 0)
+      (𝓝 ‖β‖) := by
+    have hc : Continuous fun z : ℂ => (β * z ^ k).re := by fun_prop
+    have := (hc.tendsto ζ).comp hlim
+    rwa [Function.comp_def, hβζ, Complex.ofReal_re] at this
+  intro δ hδ
+  have h1 : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < t := self_mem_nhdsWithin
+  have h2 : ∀ᶠ t in 𝓝[>] (0 : ℝ), t < δ := nhdsWithin_le_nhds (Iio_mem_nhds hδ)
+  have hsmall : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < t ∧ t < δ := h1.and h2
+  obtain ⟨t, ⟨htpos, htδ⟩, ht⟩ := (hsmall.and (hlim2.eventually (lt_mem_nhds hβn))).exists
+  refine ⟨y t, by rw [sub_zero, hyn, abs_of_pos htpos]; exact htδ, ?_⟩
+  have htc : (t : ℂ) ≠ 0 := by exact_mod_cast htpos.ne'
+  have e : β * U (y t) ^ k = ((t ^ k : ℝ) : ℂ) * (β * (U (y t) / (t : ℂ)) ^ k) := by
+    rw [div_pow]; push_cast; field_simp
+  rw [e, Complex.re_ofReal_mul]
+  exact mul_pos (by positivity) (by linarith)
+
+
+/-- **The principal part of the quartic Lyapunov function.** With `ρ = w w̄`,
+`X = (μc̄ + μ̄c) ρ² + μ d̄ w⁴ + μ̄ d w̄⁴` and `γ = conj(μ̄d)/(μ̄c)`:
+`Re(2ρX − γ · 4μ³(c ρ w⁴ + d ρ³)) = 4|w|⁶ Re(μ̄c)(1 − |d|²/|c|²)` when `d = 0` or `μ⁴ = 1`. -/
+@[tmio T, powerlib_foundation] private theorem sr_quartic_principal (μ c d w : ℂ)
+    (hμc : μ * conj μ = 1) (hc : c ≠ 0)
+    (hd : d = 0 ∨ μ ^ 4 = 1) :
+    (2 * (w * conj w) * ((μ * conj c + conj μ * c) * (w * conj w) ^ 2 + μ * conj d * w ^ 4 +
+        conj μ * d * conj w ^ 4) -
+      conj (conj μ * d) / (conj μ * c) *
+        (4 * μ ^ 3 * (c * (w * conj w) * w ^ 4 + d * (w * conj w) ^ 3))).re =
+    4 * ‖w‖ ^ 6 * (conj μ * c).re * (1 - ‖d‖ ^ 2 / ‖c‖ ^ 2) := by
+  have hρ : w * conj w = ((‖w‖ ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  have hμ0 : conj μ ≠ 0 := by
+    intro h; rw [h, mul_zero] at hμc; exact zero_ne_one hμc
+  have hq : conj μ * c ≠ 0 := mul_ne_zero hμ0 hc
+  have hcn : (0 : ℝ) < ‖c‖ := norm_pos_iff.mpr hc
+  have hre1 : (μ * conj c + conj μ * c).re = 2 * (conj μ * c).re := by
+    have : μ * conj c = conj (conj μ * c) := by simp [map_mul]
+    rw [this, Complex.add_re, Complex.conj_re]; ring
+  have hnq : Complex.normSq (conj μ * c) = ‖c‖ ^ 2 := by
+    rw [Complex.normSq_eq_norm_sq, norm_mul, Complex.norm_conj]
+    have : ‖μ‖ = 1 := by
+      have h1 : Complex.normSq μ = 1 := by
+        have := congrArg Complex.re hμc
+        rwa [Complex.mul_conj, Complex.ofReal_re, Complex.one_re] at this
+      rw [Complex.normSq_eq_norm_sq] at h1
+      nlinarith [norm_nonneg μ]
+    rw [this, one_mul]
+  rcases hd with hd | h4
+  · subst hd
+    simp only [map_zero, mul_zero, zero_div, zero_mul, add_zero, sub_zero, norm_zero]
+    rw [hρ]
+    have e : (2 * ((‖w‖ ^ 2 : ℝ) : ℂ) * ((μ * conj c + conj μ * c) * ((‖w‖ ^ 2 : ℝ) : ℂ) ^ 2)) =
+        ((2 * ‖w‖ ^ 6 : ℝ) : ℂ) * (μ * conj c + conj μ * c) := by push_cast; ring
+    rw [e, Complex.re_ofReal_mul, hre1]
+    ring
+  · have hμ3 : μ ^ 3 = conj μ := by
+      calc μ ^ 3 = μ ^ 3 * (μ * conj μ) := by rw [hμc, mul_one]
+        _ = μ ^ 4 * conj μ := by ring
+        _ = conj μ := by rw [h4, one_mul]
+    set γ := conj (conj μ * d) / (conj μ * c) with hγ
+    have h1 : γ * (conj μ * c) = μ * conj d := by
+      rw [hγ, div_mul_cancel₀ _ hq]; simp [map_mul]
+    have h2 : γ * (conj μ * d) = ((‖d‖ ^ 2 : ℝ) : ℂ) / (conj μ * c) := by
+      rw [hγ, div_mul_eq_mul_div, mul_comm (conj (conj μ * d)), Complex.mul_conj,
+        Complex.normSq_eq_norm_sq, norm_mul, Complex.norm_conj]
+      congr 2
+      have : ‖μ‖ = 1 := by
+        have h1 : Complex.normSq μ = 1 := by
+          have := congrArg Complex.re hμc
+          rwa [Complex.mul_conj, Complex.ofReal_re, Complex.one_re] at this
+        rw [Complex.normSq_eq_norm_sq] at h1
+        nlinarith [norm_nonneg μ]
+      rw [this, one_mul]
+    set r := ‖w‖ ^ 2 with hr
+    have key : 2 * (w * conj w) * ((μ * conj c + conj μ * c) * (w * conj w) ^ 2 +
+        μ * conj d * w ^ 4 + conj μ * d * conj w ^ 4) - γ *
+          (4 * μ ^ 3 * (c * (w * conj w) * w ^ 4 + d * (w * conj w) ^ 3)) =
+        ((2 * r ^ 3 : ℝ) : ℂ) * (μ * conj c + conj μ * c) +
+          ((2 * r : ℝ) : ℂ) * (conj μ * d * conj w ^ 4 - μ * conj d * w ^ 4) -
+          ((4 * r ^ 3 : ℝ) : ℂ) * (γ * (conj μ * d)) := by
+      rw [hρ, hμ3, ← h1]; push_cast; ring
+    rw [key, h2]
+    have hre2 : (conj μ * d * conj w ^ 4 - μ * conj d * w ^ 4).re = 0 := by
+      have : μ * conj d * w ^ 4 = conj (conj μ * d * conj w ^ 4) := by simp [map_mul, map_pow]
+      rw [this, Complex.sub_re, Complex.conj_re, sub_self]
+    have hre3 : (((‖d‖ ^ 2 : ℝ) : ℂ) / (conj μ * c)).re =
+        ‖d‖ ^ 2 * (conj μ * c).re / ‖c‖ ^ 2 := by
+      rw [Complex.div_re, Complex.ofReal_re, Complex.ofReal_im, hnq]; ring
+    rw [Complex.sub_re, Complex.add_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul,
+      Complex.re_ofReal_mul, hre1, hre2, hre3, hr]
+    field_simp
+    ring
+
+/-- **The principal part of the Chetaev function `Re(conj(μ̄d) w⁴)`.** For `μ⁴ = 1`:
+`Re(conj(μ̄d) · 4μ³(c ρ w⁴ + d ρ³)) ≥ 4 |w|⁶ |d| (|d| − |c|)`. -/
+@[tmio T, powerlib_foundation] private theorem sr_quartic_chetaev (μ c d w : ℂ)
+    (hμc : μ * conj μ = 1) (h4 : μ ^ 4 = 1) :
+    4 * ‖w‖ ^ 6 * ‖d‖ * (‖d‖ - ‖c‖) ≤
+      (conj (conj μ * d) * (4 * μ ^ 3 * (c * (w * conj w) * w ^ 4 + d * (w * conj w) ^ 3))).re := by
+  have hρ : w * conj w = ((‖w‖ ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  have hμ3 : μ ^ 3 = conj μ := by
+    calc μ ^ 3 = μ ^ 3 * (μ * conj μ) := by rw [hμc, mul_one]
+      _ = μ ^ 4 * conj μ := by ring
+      _ = conj μ := by rw [h4, one_mul]
+  have hμn : ‖μ‖ = 1 := by
+    have h1 : Complex.normSq μ = 1 := by
+      have := congrArg Complex.re hμc
+      rwa [Complex.mul_conj, Complex.ofReal_re, Complex.one_re] at this
+    rw [Complex.normSq_eq_norm_sq] at h1
+    nlinarith [norm_nonneg μ]
+  have e : conj (conj μ * d) * (4 * μ ^ 3 * (c * (w * conj w) * w ^ 4 + d * (w * conj w) ^ 3)) =
+      ((4 * ‖w‖ ^ 2 : ℝ) : ℂ) * (conj (conj μ * d) * (conj μ * c) * w ^ 4) +
+        ((4 * (‖w‖ ^ 2) ^ 3 : ℝ) : ℂ) * (conj (conj μ * d) * (conj μ * d)) := by
+    rw [hρ, hμ3]; push_cast; ring
+  have h2 : conj (conj μ * d) * (conj μ * d) = ((‖d‖ ^ 2 : ℝ) : ℂ) := by
+    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_mul, Complex.norm_conj, hμn,
+      one_mul]
+  rw [e, h2, Complex.add_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul, Complex.ofReal_re]
+  have hb : -(‖d‖ * ‖c‖ * ‖w‖ ^ 4) ≤ (conj (conj μ * d) * (conj μ * c) * w ^ 4).re := by
+    have := Complex.abs_re_le_norm (conj (conj μ * d) * (conj μ * c) * w ^ 4)
+    rw [norm_mul, norm_mul, Complex.norm_conj, norm_mul, norm_mul, Complex.norm_conj, hμn,
+      norm_pow] at this
+    have := (abs_le.mp this).1
+    linarith
+  nlinarith [mul_le_mul_of_nonneg_left hb (by positivity : (0 : ℝ) ≤ 4 * ‖w‖ ^ 2)]
+
+/-- **The quartic increment of `|w|⁴`.** With `ρ = w w̄` and
+`X = (μc̄ + μ̄c) ρ² + μ d̄ w⁴ + μ̄ d w̄⁴`: `Re(2ρX) = 4|w|⁶ Re(μ̄c) + 4|w|² Re(conj(μ̄d) w⁴)`. -/
+@[tmio T, powerlib_foundation] private theorem sr_quartic_rhoX (μ c d w : ℂ) :
+    (2 * (w * conj w) * ((μ * conj c + conj μ * c) * (w * conj w) ^ 2 + μ * conj d * w ^ 4 +
+      conj μ * d * conj w ^ 4)).re =
+      4 * ‖w‖ ^ 6 * (conj μ * c).re + 4 * ‖w‖ ^ 2 * (conj (conj μ * d) * w ^ 4).re := by
+  have hρ : w * conj w = ((‖w‖ ^ 2 : ℝ) : ℂ) := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  have hre1 : (μ * conj c + conj μ * c).re = 2 * (conj μ * c).re := by
+    have : μ * conj c = conj (conj μ * c) := by simp [map_mul]
+    rw [this, Complex.add_re, Complex.conj_re]; ring
+  have hre2 : (μ * conj d * w ^ 4 + conj μ * d * conj w ^ 4).re =
+      2 * (conj (conj μ * d) * w ^ 4).re := by
+    have h1 : μ * conj d * w ^ 4 = conj (conj μ * d) * w ^ 4 := by simp [map_mul]
+    have h2 : conj μ * d * conj w ^ 4 = conj (conj (conj μ * d) * w ^ 4) := by
+      simp [map_mul, map_pow]
+    rw [h1, h2, Complex.add_re, Complex.conj_re]; ring
+  have e : 2 * (w * conj w) * ((μ * conj c + conj μ * c) * (w * conj w) ^ 2 +
+      μ * conj d * w ^ 4 + conj μ * d * conj w ^ 4) =
+      ((2 * (‖w‖ ^ 2) ^ 3 : ℝ) : ℂ) * (μ * conj c + conj μ * c) +
+        ((2 * ‖w‖ ^ 2 : ℝ) : ℂ) * (μ * conj d * w ^ 4 + conj μ * d * conj w ^ 4) := by
+    rw [hρ]; push_cast; ring
+  rw [e, Complex.add_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul, hre1, hre2]
+  ring
+
+/-- `b ≤ a − (κ/2) a²` from `b² ≤ a² − κ a³` (`a, b ≥ 0`, `κ a ≤ 2`). -/
+@[tmio T, powerlib_foundation] private theorem sr_sqrt_step {a b κ : ℝ} (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (hκa : κ * a ≤ 2) (h : b ^ 2 ≤ a ^ 2 - κ * a ^ 3) :
+    b ≤ a - κ / 2 * a ^ 2 := by
+  have h0 : 0 ≤ a - κ / 2 * a ^ 2 := by nlinarith
+  have h1 : b ^ 2 ≤ (a - κ / 2 * a ^ 2) ^ 2 := by nlinarith [sq_nonneg (κ * a ^ 2)]
+  exact (pow_le_pow_iff_left₀ hb h0 two_ne_zero).mp h1
+
+set_option maxHeartbeats 4000000 in
+/-- **The verdicts of the resonant cubic normal form.** Let `U(x) = cplx x + O(‖x‖²)` be a
+coordinate in which the planar map `F` reads `U(F x) = μ U + c U² Ū + d Ū³ + O(‖x‖⁴)`
+(`|μ| = 1`, `d = 0` or `μ⁴ = 1`). Then `|d| < |c|` and `Re(μ̄c) < 0` give local asymptotic
+stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instability. -/
+@[tmio T, powerlib_foundation] private theorem cubic_core {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
+    {μ c d : ℂ} (hμc : μ * conj μ = 1) (hd : d = 0 ∨ μ ^ 4 = 1)
+    (hUx : (fun x => U x - cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2)
+    (hD : (fun x => U (F x) - (μ * U x + c * U x ^ 2 * conj (U x) + d * conj (U x) ^ 3))
+      =O[𝓝 0] fun x => ‖x‖ ^ 4)
+    (hFx : (fun x => cplx (F x)) =O[𝓝 0] fun x => ‖x‖) :
+    (‖d‖ < ‖c‖ → (conj μ * c).re < 0 → LocalAsymptoticStable F 0) ∧
+      (‖d‖ < ‖c‖ → 0 < (conj μ * c).re → Unstable F 0) ∧
+      (‖c‖ < ‖d‖ → Unstable F 0) ∧
+      (0 < (conj μ * c).re → ‖c‖ ≤ ‖d‖ → Unstable F 0) := by
+  set N : ℝ² → ℝ := fun x => ‖x‖ with hN
+  have hN0 : Tendsto N (𝓝 0) (𝓝 0) := by simpa [hN] using (continuous_norm (E := ℝ²)).tendsto 0
+  have hN1 : N =O[𝓝 0] fun _ => (1 : ℝ) := hN0.isBigO_one ℝ
+  have hcx : (fun x : ℝ² => cplx x) =O[𝓝 0] N :=
+    IsBigO.of_bound 1 (Eventually.of_forall fun x => by simp [hN, norm_cplx])
+  have hpow : ∀ i j : ℕ, i ≤ j → (fun x => N x ^ j) =O[𝓝 0] fun x => N x ^ i :=
+    fun i j hij => isBigO_pow_of_isBigO_one hN1 hij
+  have hp1 : ∀ j : ℕ, 1 ≤ j → (fun x => N x ^ j) =O[𝓝 0] N := fun j hj =>
+    (hpow 1 j hj).congr_right fun x => pow_one _
+  have hUO : U =O[𝓝 0] N :=
+    ((hUx.trans (hp1 2 (by norm_num))).add hcx).congr_left fun x => sub_add_cancel _ _
+  have hUxo : (fun x => U x - cplx x) =o[𝓝 0] N :=
+    hUx.trans_isLittleO ((Dynamics.isLittleO_pow_of_tendsto hN0
+      (by norm_num : 1 < 2)).congr_right fun x => pow_one _)
+  have hcomp : ∀ᶠ x in 𝓝 (0 : ℝ²), N x / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * N x := by
+    filter_upwards [hUxo.def (by norm_num : (0 : ℝ) < 1 / 2)] with x hx
+    simp only [hN, Real.norm_eq_abs, abs_norm] at hx ⊢
+    have h1 := norm_sub_norm_le (U x) (cplx x)
+    have h2 := norm_sub_norm_le (cplx x) (U x)
+    rw [norm_cplx] at h1 h2
+    rw [norm_sub_rev] at h2
+    constructor <;> linarith [norm_nonneg x]
+  -- the normal form and its powers
+  set e : ℝ² → ℂ := fun x => c * U x ^ 2 * conj (U x) + d * conj (U x) ^ 3 with he
+  have heO : e =O[𝓝 0] fun x => N x ^ 3 :=
+    (isBigO_monomial_conj hUO 2 1 c).add (isBigO_monomial_conj hUO 0 3 d) |>.congr_left fun x => by
+      simp only [he]; ring
+  set sf : ℝ² → ℂ := fun x => μ * U x + e x with hsf
+  have hsO : sf =O[𝓝 0] N := (hUO.const_mul_left μ).add (heO.trans (hp1 3 (by norm_num)))
+  have hD' : (fun x => U (F x) - sf x) =O[𝓝 0] fun x => N x ^ 4 :=
+    hD.congr_left fun x => by simp only [hsf, he]; ring
+  have hUF : (fun x => U (F x)) =O[𝓝 0] N :=
+    ((hD'.trans (hp1 4 (by norm_num))).add hsO).congr_left fun x => sub_add_cancel _ _
+  have hD'b : (fun x => conj (U (F x)) - conj (sf x)) =O[𝓝 0] fun x => N x ^ 4 :=
+    (isBigO_conj hD').congr_left fun x => by rw [map_sub]
+  set ρ : ℝ² → ℂ := fun x => U x * conj (U x) with hρ
+  set ρ' : ℝ² → ℂ := fun x => U (F x) * conj (U (F x)) with hρ'
+  set X : ℝ² → ℂ := fun x => (μ * conj c + conj μ * c) * ρ x ^ 2 + μ * conj d * U x ^ 4 +
+    conj μ * d * conj (U x) ^ 4 with hX
+  have hρO : ρ =O[𝓝 0] fun x => N x ^ 2 :=
+    (isBigO_monomial_conj hUO 1 1 1).congr_left fun x => by simp only [hρ]; ring
+  have hXO : X =O[𝓝 0] fun x => N x ^ 4 := by
+    have a1 := (hρO.pow 2).const_mul_left (μ * conj c + conj μ * c)
+    refine ((a1.congr_right fun x => by ring).add (isBigO_monomial_conj hUO 4 0 (μ * conj d))).add
+      (isBigO_monomial_conj hUO 0 4 (conj μ * d)) |>.congr_left fun x => ?_
+    simp only [hX]; ring
+  -- `|w'|² = |w|² + X + O(‖x‖⁵)`
+  have E2 : (fun x => ρ' x - sf x * conj (sf x)) =O[𝓝 0] fun x => N x ^ 5 :=
+    (isBigO_mul_sub_mul (isBigO_conj hUF) hsO hD' hD'b).congr_right fun x => by ring
+  have E3 : (fun x => sf x * conj (sf x) - (ρ x + X x)) =O[𝓝 0] fun x => N x ^ 6 := by
+    have := (heO.mul (isBigO_conj heO)).congr_right (fun x => by ring :
+      ∀ x, N x ^ 3 * N x ^ 3 = N x ^ 6)
+    refine this.congr_left fun x => ?_
+    simp only [hsf, he, hρ, hX, map_add, map_mul, map_pow, Complex.conj_conj]
+    linear_combination (-(U x * conj (U x))) * hμc
+  have Eρ : (fun x => ρ' x - (ρ x + X x)) =O[𝓝 0] fun x => N x ^ 5 :=
+    (E2.add (E3.trans (hpow 5 6 (by norm_num)))).congr_left fun x => by ring
+  have hρ'O : ρ' =O[𝓝 0] fun x => N x ^ 2 :=
+    ((Eρ.trans (hpow 2 5 (by norm_num))).add (hρO.add (hXO.trans (hpow 2 4 (by norm_num)))))
+      |>.congr_left fun x => by ring
+  have hρXO : (fun x => ρ x + X x) =O[𝓝 0] fun x => N x ^ 2 :=
+    hρO.add (hXO.trans (hpow 2 4 (by norm_num)))
+  have E4 : (fun x => ρ' x ^ 2 - (ρ x ^ 2 + 2 * ρ x * X x)) =O[𝓝 0] fun x => N x ^ 7 := by
+    have a1 := (isBigO_mul_sub_mul hρ'O hρXO Eρ Eρ).congr_right (fun x => by ring :
+      ∀ x, N x ^ 5 * N x ^ 2 = N x ^ 7)
+    have a2 := ((hXO.mul hXO).trans ((hpow 7 8 (by norm_num)).congr_left fun x => by ring))
+    refine (a1.add a2).congr_left fun x => ?_
+    ring
+  -- `w'⁴ = w⁴ + 4μ³(c ρ w⁴ + d ρ³) + O(‖x‖⁷)` when `μ⁴ = 1`
+  have E5 : μ ^ 4 = 1 → (fun x => U (F x) ^ 4 - (U x ^ 4 + 4 * μ ^ 3 *
+      (c * ρ x * U x ^ 4 + d * ρ x ^ 3))) =O[𝓝 0] fun x => N x ^ 7 := by
+    intro h4
+    have hsq : (fun x => U (F x) * U (F x) - sf x * sf x) =O[𝓝 0] fun x => N x ^ 4 * N x :=
+      isBigO_mul_sub_mul hUF hsO hD' hD'
+    have hUF2 : (fun x => U (F x) * U (F x)) =O[𝓝 0] fun x => N x ^ 2 :=
+      (hUF.mul hUF).congr_right fun x => by ring
+    have hs2 : (fun x => sf x * sf x) =O[𝓝 0] fun x => N x ^ 2 :=
+      (hsO.mul hsO).congr_right fun x => by ring
+    have hsq' : (fun x => U (F x) * U (F x) - sf x * sf x) =O[𝓝 0] fun x => N x ^ 5 :=
+      hsq.congr_right fun x => by ring
+    have a1 := (isBigO_mul_sub_mul hUF2 hs2 hsq' hsq').congr_right (fun x => by ring :
+      ∀ x, N x ^ 5 * N x ^ 2 = N x ^ 7)
+    have hμwO : (fun x => μ * U x) =O[𝓝 0] N := hUO.const_mul_left μ
+    have b1 := (((hμwO.pow 2).mul (heO.pow 2)).const_mul_left 6).trans
+      ((hpow 7 8 (by norm_num)).congr_left fun x => by ring)
+    have b2 := ((hμwO.mul (heO.pow 3)).const_mul_left 4).trans
+      ((hpow 7 10 (by norm_num)).congr_left fun x => by ring)
+    have b3 := (heO.pow 4).trans ((hpow 7 12 (by norm_num)).congr_left fun x => by ring)
+    refine (((a1.add b1).add b2).add b3).congr_left fun x => ?_
+    simp only [hsf, he, hρ]
+    linear_combination (-(U x ^ 4)) * h4
+  -- the real parts
+  have hρre : ∀ x, ρ x = ((‖U x‖ ^ 2 : ℝ) : ℂ) := fun x => by
+    simp only [hρ]; rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  have hρ're : ∀ x, ρ' x = ((‖U (F x)‖ ^ 2 : ℝ) : ℂ) := fun x => by
+    simp only [hρ']; rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  have hreO : ∀ {f : ℝ² → ℂ} {k : ℕ}, f =O[𝓝 0] (fun x => N x ^ k) →
+      (fun x => (f x).re) =O[𝓝 0] fun x => N x ^ k := fun hf =>
+    (IsBigO.of_bound 1 (Eventually.of_forall fun x => by
+      rw [one_mul, Real.norm_eq_abs]; exact Complex.abs_re_le_norm _)).trans hf
+  have hμn : ‖μ‖ = 1 := by
+    have h1 : Complex.normSq μ = 1 := by
+      have := congrArg Complex.re hμc
+      rwa [Complex.mul_conj, Complex.ofReal_re, Complex.one_re] at this
+    rw [Complex.normSq_eq_norm_sq] at h1
+    nlinarith [norm_nonneg μ]
+  have hFn : ∃ C₃ : ℝ, ∀ᶠ x in 𝓝 (0 : ℝ²), ‖F x‖ ≤ C₃ * ‖x‖ := by
+    obtain ⟨C₃, hC₃⟩ := hFx.bound
+    exact ⟨C₃, hC₃.mono fun x hx => by simpa [hN, norm_cplx] using hx⟩
+  obtain ⟨C₃, hC₃⟩ := hFn
+  have h67 : (fun x => N x ^ 7) =o[𝓝 0] fun x => N x ^ 6 :=
+    Dynamics.isLittleO_pow_of_tendsto hN0 (by norm_num : 6 < 7)
+  -- the quartic Lyapunov function
+  set γ := conj (conj μ * d) / (conj μ * c) with hγ
+  set V₄ : ℝ² → ℝ := fun x => ‖U x‖ ^ 4 - (γ * U x ^ 4).re with hV₄
+  set ℓ := (conj μ * c).re with hℓ
+  set κ := 4 * ℓ * (1 - ‖d‖ ^ 2 / ‖c‖ ^ 2) with hκ
+  have hγterm : (fun x => (γ * (U (F x) ^ 4 - (U x ^ 4 + 4 * μ ^ 3 *
+      (c * ρ x * U x ^ 4 + d * ρ x ^ 3)))).re) =O[𝓝 0] fun x => N x ^ 7 := by
+    rcases hd with hd0 | h4
+    · have : γ = 0 := by rw [hγ, hd0, mul_zero, map_zero, zero_div]
+      simp only [this, zero_mul, Complex.zero_re]
+      exact isBigO_zero _ _
+    · exact hreO ((E5 h4).const_mul_left γ)
+  have hΔ : ‖d‖ < ‖c‖ → (fun x => V₄ (F x) - V₄ x - κ * ‖U x‖ ^ 6) =O[𝓝 0]
+      fun x => N x ^ 7 := by
+    intro hdc
+    have hc0 : c ≠ 0 := norm_pos_iff.mp (lt_of_le_of_lt (norm_nonneg d) hdc)
+    refine ((hreO E4).sub hγterm).congr_left fun x => ?_
+    have hp := sr_quartic_principal μ c d (U x) hμc hc0 hd
+    have h1 : (ρ' x ^ 2).re = ‖U (F x)‖ ^ 4 := by
+      rw [hρ're x, ← Complex.ofReal_pow, Complex.ofReal_re]; ring
+    have h2 : (ρ x ^ 2).re = ‖U x‖ ^ 4 := by
+      rw [hρre x, ← Complex.ofReal_pow, Complex.ofReal_re]; ring
+    have h3 : (2 * ρ x * X x - γ * (4 * μ ^ 3 * (c * ρ x * U x ^ 4 + d * ρ x ^ 3))).re =
+        κ * ‖U x‖ ^ 6 := by
+      simp only [hρ, hX]; rw [hp, hκ]; ring
+    simp only [hV₄, Complex.sub_re, Complex.add_re, mul_sub, mul_add] at h3 ⊢
+    linarith [h1, h2, h3]
+  have hVlow : ∀ x, (1 - ‖γ‖) * ‖U x‖ ^ 4 ≤ V₄ x := fun x => by
+    have := Complex.abs_re_le_norm (γ * U x ^ 4)
+    rw [norm_mul, norm_pow] at this
+    simp only [hV₄]
+    nlinarith [(abs_le.mp this).2]
+  have hVup : ∀ x, V₄ x ≤ (1 + ‖γ‖) * ‖U x‖ ^ 4 := fun x => by
+    have := Complex.abs_re_le_norm (γ * U x ^ 4)
+    rw [norm_mul, norm_pow] at this
+    simp only [hV₄]
+    nlinarith [(abs_le.mp this).1]
+  have hγn : 0 < ‖c‖ → ‖γ‖ = ‖d‖ / ‖c‖ := fun _ => by
+    rw [hγ, norm_div, Complex.norm_conj, norm_mul, norm_mul, Complex.norm_conj, hμn, one_mul,
+      one_mul]
+  refine ⟨fun hdc hl => ?_, fun hdc hl => ?_, fun hcd => ?_, fun hl hcd => ?_⟩
+  · -- stable: `√V₄` decreases like `−c (√V₄)²`
+    have hcpos : 0 < ‖c‖ := lt_of_le_of_lt (norm_nonneg d) hdc
+    have hγ1 : ‖γ‖ < 1 := by rw [hγn hcpos, div_lt_one hcpos]; exact hdc
+    have hq : 0 < 1 - ‖d‖ ^ 2 / ‖c‖ ^ 2 := by
+      rw [sub_pos, div_lt_one (by positivity)]
+      exact pow_lt_pow_left₀ hdc (norm_nonneg _) two_ne_zero
+    have hκ0 : κ < 0 := by rw [hκ]; nlinarith
+    have hev : ∀ᶠ x in 𝓝 (0 : ℝ²), (N x / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * N x) ∧
+        ‖V₄ (F x) - V₄ x - κ * ‖U x‖ ^ 6‖ ≤ (-κ / 128) * ‖N x ^ 6‖ ∧ ‖F x‖ ≤ C₃ * ‖x‖ :=
+      hcomp.and ((((hΔ hdc).trans_isLittleO h67).def (by linarith)).and hC₃)
+    obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp hev
+    set σ := Real.sqrt (16 * (1 + ‖γ‖)) with hσ
+    have hσ0 : 0 < σ := Real.sqrt_pos.mpr (by positivity)
+    set κ' := (-κ / 128) / σ ^ 3 with hκ'
+    have hκ'0 : 0 < κ' := div_pos (by linarith) (pow_pos hσ0 3)
+    have hV0 : ∀ z, 0 ≤ V₄ z := fun z => le_trans (by
+      have : 0 ≤ 1 - ‖γ‖ := by linarith
+      positivity) (hVlow z)
+    have hpt : ∀ y : ℝ², ‖y‖ < r → (‖y‖ / 2 ≤ ‖U y‖ ∧ ‖U y‖ ≤ 2 * ‖y‖) ∧
+        V₄ (F y) ≤ V₄ y - (-κ / 128) * ‖y‖ ^ 6 ∧ ‖F y‖ ≤ C₃ * ‖y‖ := by
+      intro y hy
+      obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hball (show dist y 0 < r by rwa [dist_zero_right])
+      simp only [hN, Real.norm_eq_abs, abs_pow, abs_norm] at h1 h2 h3
+      refine ⟨⟨h1, h2⟩, ?_, h4⟩
+      have hU6 : ‖y‖ ^ 6 / 64 ≤ ‖U y‖ ^ 6 := by
+        have := pow_le_pow_left₀ (by positivity) h1 6
+        calc ‖y‖ ^ 6 / 64 = (‖y‖ / 2) ^ 6 := by ring
+          _ ≤ ‖U y‖ ^ 6 := this
+      have := (abs_le.mp h3).2
+      nlinarith [mul_le_mul_of_nonneg_left hU6 (by linarith : (0 : ℝ) ≤ -κ)]
+    refine localAsymptoticStable_of_lyapunov_pow (V := fun x => Real.sqrt (V₄ x)) (r := r)
+      (a := Real.sqrt ((1 - ‖γ‖) / 16)) (b := σ) (c := κ' / 2) (L := C₃) (p := 2) two_ne_zero hr
+      (Real.sqrt_pos.mpr (by linarith)) (by positivity) (fun y hy => ?_) (fun y hy => ?_)
+      (fun y hy => (hpt y hy).2.2) (fun y hy => ?_)
+    · obtain ⟨⟨h1, -⟩, -, -⟩ := hpt y hy
+      rw [Real.le_sqrt (by positivity) (hV0 y), mul_pow, Real.sq_sqrt (by linarith)]
+      have hU4 : ‖y‖ ^ 4 / 16 ≤ ‖U y‖ ^ 4 := by
+        have := pow_le_pow_left₀ (by positivity) h1 4
+        calc ‖y‖ ^ 4 / 16 = (‖y‖ / 2) ^ 4 := by ring
+          _ ≤ ‖U y‖ ^ 4 := this
+      have := hVlow y
+      nlinarith [mul_le_mul_of_nonneg_left hU4 (by linarith : (0 : ℝ) ≤ 1 - ‖γ‖)]
+    · obtain ⟨⟨-, h2⟩, -, -⟩ := hpt y hy
+      rw [Real.sqrt_le_iff]
+      refine ⟨by positivity, ?_⟩
+      rw [mul_pow, hσ, Real.sq_sqrt (by positivity)]
+      have hU4 : ‖U y‖ ^ 4 ≤ 16 * ‖y‖ ^ 4 := by
+        have := pow_le_pow_left₀ (norm_nonneg _) h2 4
+        calc ‖U y‖ ^ 4 ≤ (2 * ‖y‖) ^ 4 := this
+          _ = 16 * ‖y‖ ^ 4 := by ring
+      have := hVup y
+      nlinarith [mul_le_mul_of_nonneg_left hU4 (by positivity : (0 : ℝ) ≤ 1 + ‖γ‖),
+        (by positivity : (0 : ℝ) ≤ ‖y‖ ^ 2)]
+    · obtain ⟨⟨-, h2⟩, h3, -⟩ := hpt y hy
+      set a := Real.sqrt (V₄ y) with ha
+      have ha0 : 0 ≤ a := Real.sqrt_nonneg _
+      have ha2 : a ^ 2 = V₄ y := Real.sq_sqrt (hV0 y)
+      have hb2 : Real.sqrt (V₄ (F y)) ^ 2 = V₄ (F y) := Real.sq_sqrt (hV0 (F y))
+      have haσ : a ≤ σ * ‖y‖ ^ 2 := by
+        rw [ha, Real.sqrt_le_iff]
+        refine ⟨by positivity, ?_⟩
+        rw [mul_pow, hσ, Real.sq_sqrt (by positivity)]
+        have hU4 : ‖U y‖ ^ 4 ≤ 16 * ‖y‖ ^ 4 := by
+          have := pow_le_pow_left₀ (norm_nonneg _) h2 4
+          calc ‖U y‖ ^ 4 ≤ (2 * ‖y‖) ^ 4 := this
+            _ = 16 * ‖y‖ ^ 4 := by ring
+        have := hVup y
+        nlinarith [mul_le_mul_of_nonneg_left hU4 (by positivity : (0 : ℝ) ≤ 1 + ‖γ‖),
+          (by positivity : (0 : ℝ) ≤ ‖y‖ ^ 2)]
+      have ha3 : κ' * a ^ 3 ≤ (-κ / 128) * ‖y‖ ^ 6 := by
+        have h1 : a ^ 3 ≤ σ ^ 3 * ‖y‖ ^ 6 := by
+          have := pow_le_pow_left₀ ha0 haσ 3
+          calc a ^ 3 ≤ (σ * ‖y‖ ^ 2) ^ 3 := this
+            _ = σ ^ 3 * ‖y‖ ^ 6 := by ring
+        rw [hκ']
+        calc (-κ / 128) / σ ^ 3 * a ^ 3 ≤ (-κ / 128) / σ ^ 3 * (σ ^ 3 * ‖y‖ ^ 6) :=
+              mul_le_mul_of_nonneg_left h1 (by positivity)
+          _ = (-κ / 128) * ‖y‖ ^ 6 := by field_simp
+      have hstep : Real.sqrt (V₄ (F y)) ^ 2 ≤ a ^ 2 - κ' * a ^ 3 := by
+        rw [hb2, ha2]; linarith
+      have hκa : κ' * a ≤ 2 := by
+        have h0 : 0 ≤ a ^ 2 - κ' * a ^ 3 := le_trans (sq_nonneg _) hstep
+        by_contra hcon
+        push Not at hcon
+        have : 2 * a ^ 2 < κ' * a ^ 3 := by
+          have hapos : 0 < a := by
+            rcases ha0.lt_or_eq with h | h
+            · exact h
+            · rw [← h, mul_zero] at hcon; linarith
+          nlinarith [pow_pos hapos 2]
+        nlinarith [sq_nonneg a]
+      exact sr_sqrt_step ha0 (Real.sqrt_nonneg _) hκa hstep
+  · -- unstable: `V₄` grows like `+c V₄²`
+    have hcpos : 0 < ‖c‖ := lt_of_le_of_lt (norm_nonneg d) hdc
+    have hγ1 : ‖γ‖ < 1 := by rw [hγn hcpos, div_lt_one hcpos]; exact hdc
+    have hq : 0 < 1 - ‖d‖ ^ 2 / ‖c‖ ^ 2 := by
+      rw [sub_pos, div_lt_one (by positivity)]
+      exact pow_lt_pow_left₀ hdc (norm_nonneg _) two_ne_zero
+    have hκ0 : 0 < κ := by rw [hκ]; positivity
+    have hev : ∀ᶠ x in 𝓝 (0 : ℝ²), (N x / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * N x) ∧
+        ‖V₄ (F x) - V₄ x - κ * ‖U x‖ ^ 6‖ ≤ (κ / 128) * ‖N x ^ 6‖ :=
+      hcomp.and (((hΔ hdc).trans_isLittleO h67).def (by linarith))
+    obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp hev
+    set r' := min r 1 with hr'
+    have hr'0 : 0 < r' := lt_min hr one_pos
+    have hpt : ∀ y : ℝ², ‖y - 0‖ < r' → (‖y‖ / 2 ≤ ‖U y‖ ∧ ‖U y‖ ≤ 2 * ‖y‖) ∧
+        V₄ y + (κ / 128) * ‖y‖ ^ 6 ≤ V₄ (F y) ∧ ‖y‖ ≤ 1 := by
+      intro y hy
+      rw [sub_zero] at hy
+      obtain ⟨⟨h1, h2⟩, h3⟩ := hball (show dist y 0 < r by
+        rw [dist_zero_right]; exact hy.trans_le (min_le_left _ _))
+      simp only [hN, Real.norm_eq_abs, abs_pow, abs_norm] at h1 h2 h3
+      refine ⟨⟨h1, h2⟩, ?_, (hy.trans_le (min_le_right _ _)).le⟩
+      have hU6 : ‖y‖ ^ 6 / 64 ≤ ‖U y‖ ^ 6 := by
+        have := pow_le_pow_left₀ (by positivity) h1 6
+        calc ‖y‖ ^ 6 / 64 = (‖y‖ / 2) ^ 6 := by ring
+          _ ≤ ‖U y‖ ^ 6 := this
+      have := (abs_le.mp h3).1
+      nlinarith [mul_le_mul_of_nonneg_left hU6 hκ0.le]
+    have hVb : ∀ y : ℝ², ‖y - 0‖ < r' → |V₄ y| ≤ 16 * (1 + ‖γ‖) * ‖y‖ ^ 4 := by
+      intro y hy
+      obtain ⟨⟨-, h2⟩, -, -⟩ := hpt y hy
+      have hU4 : ‖U y‖ ^ 4 ≤ 16 * ‖y‖ ^ 4 := by
+        have := pow_le_pow_left₀ (norm_nonneg _) h2 4
+        calc ‖U y‖ ^ 4 ≤ (2 * ‖y‖) ^ 4 := this
+          _ = 16 * ‖y‖ ^ 4 := by ring
+      have h1 := hVup y
+      have h2' := hVlow y
+      have : 0 ≤ 1 - ‖γ‖ := by linarith
+      rw [abs_le]
+      constructor <;> nlinarith [mul_le_mul_of_nonneg_left hU4 (by positivity :
+        (0 : ℝ) ≤ 1 + ‖γ‖), (by positivity : (0 : ℝ) ≤ (1 - ‖γ‖) * ‖U y‖ ^ 4)]
+    refine unstable_of_add_pow_le (V := V₄) (B := 16 * (1 + ‖γ‖))
+      (c := κ / (128 * (256 * (1 + ‖γ‖) ^ 2))) (m := 2) hr'0 (by positivity)
+      (fun y hy => ?_) (fun y hy _ => ?_) (fun δ hδ => ?_)
+    · obtain ⟨-, -, h3⟩ := hpt y hy
+      have := hVb y hy
+      have : ‖y‖ ^ 4 ≤ 1 := pow_le_one₀ (norm_nonneg _) h3
+      calc V₄ y ≤ |V₄ y| := le_abs_self _
+        _ ≤ 16 * (1 + ‖γ‖) * ‖y‖ ^ 4 := hVb y hy
+        _ ≤ 16 * (1 + ‖γ‖) * 1 := by gcongr
+        _ = 16 * (1 + ‖γ‖) := mul_one _
+    · obtain ⟨-, h2, h3⟩ := hpt y hy
+      have hV2 : V₄ y ^ 2 ≤ 256 * (1 + ‖γ‖) ^ 2 * ‖y‖ ^ 6 := by
+        have := hVb y hy
+        have h8 : ‖y‖ ^ 8 ≤ ‖y‖ ^ 6 := pow_le_pow_of_le_one (norm_nonneg _) h3 (by norm_num)
+        calc V₄ y ^ 2 = |V₄ y| ^ 2 := (sq_abs _).symm
+          _ ≤ (16 * (1 + ‖γ‖) * ‖y‖ ^ 4) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
+          _ = 256 * (1 + ‖γ‖) ^ 2 * ‖y‖ ^ 8 := by ring
+          _ ≤ 256 * (1 + ‖γ‖) ^ 2 * ‖y‖ ^ 6 := by gcongr
+      have hK : κ / (128 * (256 * (1 + ‖γ‖) ^ 2)) * V₄ y ^ 2 ≤ (κ / 128) * ‖y‖ ^ 6 := by
+        calc κ / (128 * (256 * (1 + ‖γ‖) ^ 2)) * V₄ y ^ 2 ≤
+            κ / (128 * (256 * (1 + ‖γ‖) ^ 2)) * (256 * (1 + ‖γ‖) ^ 2 * ‖y‖ ^ 6) :=
+              mul_le_mul_of_nonneg_left hV2 (by positivity)
+          _ = (κ / 128) * ‖y‖ ^ 6 := by field_simp
+      linarith
+    · set t := min δ r' / 2 with ht
+      have ht0 : 0 < t := by positivity
+      have hnt : ‖EuclideanSpace.single (0 : Fin 2) t‖ = t := by simp [abs_of_pos ht0]
+      refine ⟨EuclideanSpace.single 0 t, ?_, ?_⟩
+      · rw [sub_zero, hnt]
+        linarith [min_le_left δ r', half_lt_self (lt_min hδ hr'0)]
+      · have hy : ‖EuclideanSpace.single (0 : Fin 2) t - 0‖ < r' := by
+          rw [sub_zero, hnt]
+          linarith [min_le_right δ r', half_lt_self (lt_min hδ hr'0)]
+        obtain ⟨⟨h1, -⟩, -, -⟩ := hpt _ hy
+        rw [hnt] at h1
+        have hU : 0 < ‖U (EuclideanSpace.single 0 t)‖ := by linarith
+        have := hVlow (EuclideanSpace.single 0 t)
+        have : 0 < 1 - ‖γ‖ := by linarith
+        have : 0 < (1 - ‖γ‖) * ‖U (EuclideanSpace.single 0 t)‖ ^ 4 := by positivity
+        linarith
+  · -- `|c| < |d|`: the Chetaev function `Re(conj(μ̄d) w⁴)`
+    have hd0 : d ≠ 0 := norm_pos_iff.mp (lt_of_le_of_lt (norm_nonneg c) hcd)
+    have h4 : μ ^ 4 = 1 := hd.resolve_left hd0
+    set β := conj (conj μ * d) with hβ
+    have hβn : ‖β‖ = ‖d‖ := by
+      rw [hβ, Complex.norm_conj, norm_mul, Complex.norm_conj, hμn, one_mul]
+    have hβ0 : β ≠ 0 := by rw [hβ, map_ne_zero]; exact mul_ne_zero (by
+      intro h; rw [h, mul_zero] at hμc; exact zero_ne_one hμc) hd0
+    set V : ℝ² → ℝ := fun x => (β * U x ^ 4).re with hV
+    set κ₃ := 4 * ‖d‖ * (‖d‖ - ‖c‖) with hκ₃
+    have hκ₃0 : 0 < κ₃ := by
+      have : 0 < ‖d‖ := norm_pos_iff.mpr hd0
+      rw [hκ₃]; have : 0 < ‖d‖ - ‖c‖ := by linarith
+      positivity
+    have hΔ3 : (fun x => V (F x) - V x - (β * (4 * μ ^ 3 * (c * ρ x * U x ^ 4 +
+        d * ρ x ^ 3))).re) =O[𝓝 0] fun x => N x ^ 7 := by
+      refine (hreO ((E5 h4).const_mul_left β)).congr_left fun x => ?_
+      simp only [hV, ← Complex.sub_re, ← mul_sub]
+      congr 2
+      ring
+    have hev : ∀ᶠ x in 𝓝 (0 : ℝ²), (N x / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * N x) ∧
+        ‖V (F x) - V x - (β * (4 * μ ^ 3 * (c * ρ x * U x ^ 4 + d * ρ x ^ 3))).re‖ ≤
+          (κ₃ / 128) * ‖N x ^ 6‖ :=
+      hcomp.and ((hΔ3.trans_isLittleO h67).def (by positivity))
+    obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp hev
+    set r' := min r 1 with hr'
+    have hr'0 : 0 < r' := lt_min hr one_pos
+    have hpt : ∀ y : ℝ², ‖y - 0‖ < r' → (‖y‖ / 2 ≤ ‖U y‖ ∧ ‖U y‖ ≤ 2 * ‖y‖) ∧
+        V y + (κ₃ / 128) * ‖y‖ ^ 6 ≤ V (F y) ∧ ‖y‖ ≤ 1 := by
+      intro y hy
+      rw [sub_zero] at hy
+      obtain ⟨⟨h1, h2⟩, h3⟩ := hball (show dist y 0 < r by
+        rw [dist_zero_right]; exact hy.trans_le (min_le_left _ _))
+      simp only [hN, Real.norm_eq_abs, abs_pow, abs_norm] at h1 h2 h3
+      refine ⟨⟨h1, h2⟩, ?_, (hy.trans_le (min_le_right _ _)).le⟩
+      have hU6 : ‖y‖ ^ 6 / 64 ≤ ‖U y‖ ^ 6 := by
+        have := pow_le_pow_left₀ (by positivity) h1 6
+        calc ‖y‖ ^ 6 / 64 = (‖y‖ / 2) ^ 6 := by ring
+          _ ≤ ‖U y‖ ^ 6 := this
+      have hch := sr_quartic_chetaev μ c d (U y) hμc h4
+      have hρy : ρ y = U y * conj (U y) := rfl
+      have hκe : 4 * ‖U y‖ ^ 6 * ‖d‖ * (‖d‖ - ‖c‖) = κ₃ * ‖U y‖ ^ 6 := by rw [hκ₃]; ring
+      rw [← hρy, ← hβ, hκe] at hch
+      have := (abs_le.mp h3).1
+      nlinarith [mul_le_mul_of_nonneg_left hU6 hκ₃0.le]
+    have hVb : ∀ y : ℝ², ‖y - 0‖ < r' → |V y| ≤ 16 * ‖d‖ * ‖y‖ ^ 4 := by
+      intro y hy
+      obtain ⟨⟨-, h2⟩, -, -⟩ := hpt y hy
+      have hU4 : ‖U y‖ ^ 4 ≤ 16 * ‖y‖ ^ 4 := by
+        have := pow_le_pow_left₀ (norm_nonneg _) h2 4
+        calc ‖U y‖ ^ 4 ≤ (2 * ‖y‖) ^ 4 := this
+          _ = 16 * ‖y‖ ^ 4 := by ring
+      calc |V y| ≤ ‖β * U y ^ 4‖ := Complex.abs_re_le_norm _
+        _ = ‖d‖ * ‖U y‖ ^ 4 := by rw [norm_mul, norm_pow, hβn]
+        _ ≤ ‖d‖ * (16 * ‖y‖ ^ 4) := by gcongr
+        _ = 16 * ‖d‖ * ‖y‖ ^ 4 := by ring
+    have hdpos : 0 < ‖d‖ := norm_pos_iff.mpr hd0
+    refine unstable_of_add_pow_le (V := V) (B := 16 * ‖d‖)
+      (c := κ₃ / (128 * (256 * ‖d‖ ^ 2))) (m := 2) hr'0 (by positivity)
+      (fun y hy => ?_) (fun y hy _ => ?_) ?_
+    · obtain ⟨-, -, h3⟩ := hpt y hy
+      have : ‖y‖ ^ 4 ≤ 1 := pow_le_one₀ (norm_nonneg _) h3
+      calc V y ≤ |V y| := le_abs_self _
+        _ ≤ 16 * ‖d‖ * ‖y‖ ^ 4 := hVb y hy
+        _ ≤ 16 * ‖d‖ * 1 := by gcongr
+        _ = 16 * ‖d‖ := mul_one _
+    · obtain ⟨-, h2, h3⟩ := hpt y hy
+      have hV2 : V y ^ 2 ≤ 256 * ‖d‖ ^ 2 * ‖y‖ ^ 6 := by
+        have := hVb y hy
+        have h8 : ‖y‖ ^ 8 ≤ ‖y‖ ^ 6 := pow_le_pow_of_le_one (norm_nonneg _) h3 (by norm_num)
+        calc V y ^ 2 = |V y| ^ 2 := (sq_abs _).symm
+          _ ≤ (16 * ‖d‖ * ‖y‖ ^ 4) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
+          _ = 256 * ‖d‖ ^ 2 * ‖y‖ ^ 8 := by ring
+          _ ≤ 256 * ‖d‖ ^ 2 * ‖y‖ ^ 6 := by gcongr
+      have hK : κ₃ / (128 * (256 * ‖d‖ ^ 2)) * V y ^ 2 ≤ (κ₃ / 128) * ‖y‖ ^ 6 := by
+        calc κ₃ / (128 * (256 * ‖d‖ ^ 2)) * V y ^ 2 ≤
+            κ₃ / (128 * (256 * ‖d‖ ^ 2)) * (256 * ‖d‖ ^ 2 * ‖y‖ ^ 6) :=
+              mul_le_mul_of_nonneg_left hV2 (by positivity)
+          _ = (κ₃ / 128) * ‖y‖ ^ 6 := by field_simp
+      linarith
+    · obtain ⟨K₀, hK₀⟩ := hUx.bound
+      refine exists_re_mul_pow_pos (U := U) (K₀ := K₀) ?_ hβ0 (by norm_num)
+      filter_upwards [hK₀] with x hx
+      simpa [hN] using hx
+  · -- `0 < ℓ₁`, `|c| ≤ |d|`: the Chetaev function `Re(conj(μ̄d) w⁴) + (ℓ₁/2) |w|⁴`
+    have hd0 : d ≠ 0 := by
+      intro h
+      rw [h, norm_zero] at hcd
+      have hc0 : c = 0 := norm_le_zero_iff.mp hcd
+      have : ℓ = 0 := by rw [hℓ, hc0, mul_zero, Complex.zero_re]
+      linarith
+    have h4 : μ ^ 4 = 1 := hd.resolve_left hd0
+    set β := conj (conj μ * d) with hβ
+    have hβn : ‖β‖ = ‖d‖ := by
+      rw [hβ, Complex.norm_conj, norm_mul, Complex.norm_conj, hμn, one_mul]
+    have hβ0 : β ≠ 0 := by rw [hβ, map_ne_zero]; exact mul_ne_zero (by
+      intro h; rw [h, mul_zero] at hμc; exact zero_ne_one hμc) hd0
+    set κ₂ := ℓ / 2 with hκ₂
+    have hκ₂0 : 0 < κ₂ := by rw [hκ₂]; linarith
+    set V : ℝ² → ℝ := fun x => (β * U x ^ 4).re + κ₂ * ‖U x‖ ^ 4 with hV
+    have hΔ4 : (fun x => V (F x) - V x - ((β * (4 * μ ^ 3 * (c * ρ x * U x ^ 4 +
+        d * ρ x ^ 3))).re + κ₂ * (2 * ρ x * X x).re)) =O[𝓝 0] fun x => N x ^ 7 := by
+      refine ((hreO ((E5 h4).const_mul_left β)).add
+        ((hreO E4).const_mul_left κ₂)).congr_left fun x => ?_
+      have h1 : (ρ' x ^ 2).re = ‖U (F x)‖ ^ 4 := by
+        rw [hρ're x, ← Complex.ofReal_pow, Complex.ofReal_re]; ring
+      have h2 : (ρ x ^ 2).re = ‖U x‖ ^ 4 := by
+        rw [hρre x, ← Complex.ofReal_pow, Complex.ofReal_re]; ring
+      simp only [hV, Complex.sub_re, Complex.add_re, mul_sub, mul_add, h1, h2]
+      ring
+    have hev : ∀ᶠ x in 𝓝 (0 : ℝ²), (N x / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * N x) ∧
+        ‖V (F x) - V x - ((β * (4 * μ ^ 3 * (c * ρ x * U x ^ 4 + d * ρ x ^ 3))).re +
+          κ₂ * (2 * ρ x * X x).re)‖ ≤ (ℓ ^ 2 / 128) * ‖N x ^ 6‖ :=
+      hcomp.and ((hΔ4.trans_isLittleO h67).def (by positivity))
+    obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp hev
+    set r' := min r 1 with hr'
+    have hr'0 : 0 < r' := lt_min hr one_pos
+    have hpt : ∀ y : ℝ², ‖y - 0‖ < r' → 0 < V y → (‖y‖ / 2 ≤ ‖U y‖ ∧ ‖U y‖ ≤ 2 * ‖y‖) ∧
+        V y + (ℓ ^ 2 / 128) * ‖y‖ ^ 6 ≤ V (F y) ∧ ‖y‖ ≤ 1 := by
+      intro y hy hVy
+      rw [sub_zero] at hy
+      obtain ⟨⟨h1, h2⟩, h3⟩ := hball (show dist y 0 < r by
+        rw [dist_zero_right]; exact hy.trans_le (min_le_left _ _))
+      simp only [hN, Real.norm_eq_abs, abs_pow, abs_norm] at h1 h2 h3
+      refine ⟨⟨h1, h2⟩, ?_, (hy.trans_le (min_le_right _ _)).le⟩
+      have hU6 : ‖y‖ ^ 6 / 64 ≤ ‖U y‖ ^ 6 := by
+        have := pow_le_pow_left₀ (by positivity) h1 6
+        calc ‖y‖ ^ 6 / 64 = (‖y‖ / 2) ^ 6 := by ring
+          _ ≤ ‖U y‖ ^ 6 := this
+      have hch := sr_quartic_chetaev μ c d (U y) hμc h4
+      have hρX := sr_quartic_rhoX μ c d (U y)
+      have hρy : ρ y = U y * conj (U y) := rfl
+      have hXy : X y = (μ * conj c + conj μ * c) * (U y * conj (U y)) ^ 2 +
+          μ * conj d * U y ^ 4 + conj μ * d * conj (U y) ^ 4 := rfl
+      rw [← hρy, ← hβ] at hch
+      rw [← hρy, ← hXy, ← hβ, ← hℓ] at hρX
+      have hVy' : -(κ₂ * ‖U y‖ ^ 4) < (β * U y ^ 4).re := by
+        simp only [hV] at hVy; linarith
+      have hd1 : 0 ≤ ‖d‖ - ‖c‖ := by linarith
+      have hw2 : 0 ≤ ‖U y‖ ^ 2 := by positivity
+      have key : ℓ ^ 2 * ‖U y‖ ^ 6 ≤ (β * (4 * μ ^ 3 * (c * ρ y * U y ^ 4 +
+          d * ρ y ^ 3))).re + κ₂ * (2 * ρ y * X y).re := by
+        have e1 : 0 ≤ 4 * ‖U y‖ ^ 6 * ‖d‖ * (‖d‖ - ‖c‖) := by positivity
+        have e2 : κ₂ * (4 * ‖U y‖ ^ 2) * (-(κ₂ * ‖U y‖ ^ 4)) ≤
+            κ₂ * (4 * ‖U y‖ ^ 2) * (β * U y ^ 4).re :=
+          mul_le_mul_of_nonneg_left hVy'.le (by positivity)
+        have e3 : ℓ ^ 2 * ‖U y‖ ^ 6 = 4 * κ₂ * ℓ * ‖U y‖ ^ 6 -
+            κ₂ * (4 * ‖U y‖ ^ 2) * (κ₂ * ‖U y‖ ^ 4) := by rw [hκ₂]; ring
+        rw [hρX]
+        nlinarith [hch, e1, e2, e3]
+      have := (abs_le.mp h3).1
+      have hl2 : 0 ≤ ℓ ^ 2 := sq_nonneg _
+      nlinarith [mul_le_mul_of_nonneg_left hU6 hl2]
+    have hVb : ∀ y : ℝ², ‖y - 0‖ < r' → |V y| ≤ 16 * (‖d‖ + κ₂) * ‖y‖ ^ 4 := by
+      intro y hy
+      rw [sub_zero] at hy
+      obtain ⟨⟨-, h2⟩, -⟩ := hball (show dist y 0 < r by
+        rw [dist_zero_right]; exact hy.trans_le (min_le_left _ _))
+      simp only [hN] at h2
+      have hU4 : ‖U y‖ ^ 4 ≤ 16 * ‖y‖ ^ 4 := by
+        have := pow_le_pow_left₀ (norm_nonneg _) h2 4
+        calc ‖U y‖ ^ 4 ≤ (2 * ‖y‖) ^ 4 := this
+          _ = 16 * ‖y‖ ^ 4 := by ring
+      have hre : |(β * U y ^ 4).re| ≤ ‖d‖ * ‖U y‖ ^ 4 := by
+        calc |(β * U y ^ 4).re| ≤ ‖β * U y ^ 4‖ := Complex.abs_re_le_norm _
+          _ = ‖d‖ * ‖U y‖ ^ 4 := by rw [norm_mul, norm_pow, hβn]
+      calc |V y| ≤ |(β * U y ^ 4).re| + |κ₂ * ‖U y‖ ^ 4| := abs_add_le _ _
+        _ ≤ ‖d‖ * ‖U y‖ ^ 4 + κ₂ * ‖U y‖ ^ 4 := by
+          rw [abs_of_nonneg (by positivity : (0 : ℝ) ≤ κ₂ * ‖U y‖ ^ 4)]; linarith
+        _ = (‖d‖ + κ₂) * ‖U y‖ ^ 4 := by ring
+        _ ≤ (‖d‖ + κ₂) * (16 * ‖y‖ ^ 4) := by gcongr
+        _ = 16 * (‖d‖ + κ₂) * ‖y‖ ^ 4 := by ring
+    refine unstable_of_add_pow_le (V := V) (B := 16 * (‖d‖ + κ₂))
+      (c := (ℓ ^ 2 / 128) / (256 * (‖d‖ + κ₂) ^ 2)) (m := 2) hr'0
+      (div_pos (by positivity) (by positivity)) (fun y hy => ?_) (fun y hy hVy => ?_) ?_
+    · have hy' := hy
+      rw [sub_zero] at hy'
+      have h3 : ‖y‖ ≤ 1 := (hy'.trans_le (min_le_right _ _)).le
+      have : ‖y‖ ^ 4 ≤ 1 := pow_le_one₀ (norm_nonneg _) h3
+      calc V y ≤ |V y| := le_abs_self _
+        _ ≤ 16 * (‖d‖ + κ₂) * ‖y‖ ^ 4 := hVb y hy
+        _ ≤ 16 * (‖d‖ + κ₂) * 1 := by gcongr
+        _ = 16 * (‖d‖ + κ₂) := mul_one _
+    · obtain ⟨-, h2, h3⟩ := hpt y hy hVy
+      have hV2 : V y ^ 2 ≤ 256 * (‖d‖ + κ₂) ^ 2 * ‖y‖ ^ 6 := by
+        have := hVb y hy
+        have h8 : ‖y‖ ^ 8 ≤ ‖y‖ ^ 6 := pow_le_pow_of_le_one (norm_nonneg _) h3 (by norm_num)
+        calc V y ^ 2 = |V y| ^ 2 := (sq_abs _).symm
+          _ ≤ (16 * (‖d‖ + κ₂) * ‖y‖ ^ 4) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
+          _ = 256 * (‖d‖ + κ₂) ^ 2 * ‖y‖ ^ 8 := by ring
+          _ ≤ 256 * (‖d‖ + κ₂) ^ 2 * ‖y‖ ^ 6 := by gcongr
+      have hK : (ℓ ^ 2 / 128) / (256 * (‖d‖ + κ₂) ^ 2) * V y ^ 2 ≤ (ℓ ^ 2 / 128) * ‖y‖ ^ 6 := by
+        calc (ℓ ^ 2 / 128) / (256 * (‖d‖ + κ₂) ^ 2) * V y ^ 2 ≤
+            (ℓ ^ 2 / 128) / (256 * (‖d‖ + κ₂) ^ 2) * (256 * (‖d‖ + κ₂) ^ 2 * ‖y‖ ^ 6) :=
+              mul_le_mul_of_nonneg_left hV2 (div_nonneg (by positivity) (by positivity))
+          _ = (ℓ ^ 2 / 128) * ‖y‖ ^ 6 := by field_simp
+      linarith
+    · obtain ⟨K₀, hK₀⟩ := hUx.bound
+      intro δ hδ
+      obtain ⟨y, hy, hpos⟩ := exists_re_mul_pow_pos (U := U) (K₀ := K₀) (by
+        filter_upwards [hK₀] with x hx
+        simpa [hN] using hx) hβ0 (k := 4) (by norm_num) δ hδ
+      refine ⟨y, hy, ?_⟩
+      simp only [hV]
+      have : 0 ≤ κ₂ * ‖U y‖ ^ 4 := by positivity
+      linarith
+
+set_option maxHeartbeats 2000000 in
+/-- **A planar map in the resonant normal form decides by `c` and `d`.** Under the expansion
+`‖cplx (F x) − nsJet μ g (cplx x)‖ ≤ K ‖x‖⁴` and the equations of `Map.nf_identity` (with `d = 0` or
+`μ⁴ = 1`), the verdicts of `cubic_core` hold for `F`. -/
+@[tmio T, powerlib_foundation] theorem resonant_planar {F : ℝ² → ℝ²} {μ c d : ℂ}
+    (hμ : ‖μ‖ = 1) {g h : ℕ → ℕ → ℂ} {K ρ : ℝ} (hρ : 0 < ρ)
+    (hF : ∀ x : ℝ², ‖x‖ ≤ ρ → ‖cplx (F x) - nsJet μ g (cplx x)‖ ≤ K * ‖x‖ ^ 4)
+    (hd : d = 0 ∨ μ ^ 4 = 1)
+    (E20 : h 2 0 * (μ ^ 2 - μ) = g 2 0) (E11 : h 1 1 * (μ * conj μ - μ) = g 1 1)
+    (E02 : h 0 2 * (conj μ ^ 2 - μ) = g 0 2)
+    (E30 : h 3 0 * (μ ^ 3 - μ) = g 3 0 - 2 * μ * h 2 0 * g 2 0 - μ * h 1 1 * conj (g 0 2))
+    (E12 : h 1 2 * (μ * conj μ ^ 2 - μ) = g 1 2 - 2 * μ * h 2 0 * g 0 2 -
+      μ * h 1 1 * conj (g 2 0) - conj μ * h 1 1 * g 1 1 - 2 * conj μ * h 0 2 * conj (g 1 1))
+    (E03 : h 0 3 * (conj μ ^ 3 - μ) = g 0 3 - conj μ * h 1 1 * g 0 2 -
+      2 * conj μ * h 0 2 * conj (g 2 0) - d)
+    (Ec : g 2 1 - 2 * μ * h 2 0 * g 1 1 - μ * h 1 1 * conj (g 1 1) - conj μ * h 1 1 * g 2 0 -
+      2 * conj μ * h 0 2 * conj (g 0 2) = c) :
+    (‖d‖ < ‖c‖ → (conj μ * c).re < 0 → LocalAsymptoticStable F 0) ∧
+      (‖d‖ < ‖c‖ → 0 < (conj μ * c).re → Unstable F 0) ∧
+      (‖c‖ < ‖d‖ → Unstable F 0) ∧
+      (0 < (conj μ * c).re → ‖c‖ ≤ ‖d‖ → Unstable F 0) := by
+  have hμc : μ * conj μ = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  have key := nf_residual E20 E11 E02 E30 E12 E03 Ec
+  set N : ℝ² → ℝ := fun x => ‖x‖ with hN
+  have hN0 : Tendsto N (𝓝 0) (𝓝 0) := by simpa [hN] using (continuous_norm (E := ℝ²)).tendsto 0
+  have hN1 : N =O[𝓝 0] fun _ => (1 : ℝ) := hN0.isBigO_one ℝ
+  have hcx : (fun x : ℝ² => cplx x) =O[𝓝 0] N :=
+    IsBigO.of_bound 1 (Eventually.of_forall fun x => by simp [hN, norm_cplx])
+  have hcx0 : Tendsto cplx (𝓝 0) (𝓝 0) := hcx.trans_tendsto hN0
+  have hp1 : ∀ j : ℕ, 1 ≤ j → (fun x => N x ^ j) =O[𝓝 0] N := fun j hj =>
+    (isBigO_pow_of_isBigO_one hN1 hj).congr_right fun x => pow_one _
+  have hab : (fun x : ℝ² => cplx (F x) - nsJet μ g (cplx x)) =O[𝓝 0] fun x => N x ^ 4 := by
+    refine IsBigO.of_bound K ?_
+    filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ²) hρ] with x hx
+    rw [Metric.mem_closedBall, dist_zero_right] at hx
+    simpa [hN] using hF x hx
+  have hJ : (fun x : ℝ² => nsJet μ g (cplx x)) =O[𝓝 0] N :=
+    (((isBigO_nsJet_sub μ g hcx hN1).trans (hp1 2 (by norm_num))).add
+      (hcx.const_mul_left μ)).congr_left
+      fun x => sub_add_cancel _ _
+  have hFx : (fun x : ℝ² => cplx (F x)) =O[𝓝 0] N :=
+    ((hab.trans (hp1 4 (by norm_num))).add hJ).congr_left fun x => sub_add_cancel _ _
+  set U : ℝ² → ℂ := fun x => nfChange h (cplx x) with hU
+  have hD : (fun x => U (F x) - (μ * U x + c * U x ^ 2 * conj (U x) + d * conj (U x) ^ 3))
+      =O[𝓝 0] fun x => N x ^ 4 := by
+    have h1 := isBigO_nfChange_sub h hFx hJ hN1 hab
+    have h2 : (fun x => nfChange h (nsJet μ g (cplx x)) - (μ * nfChange h (cplx x) +
+        c * nfChange h (cplx x) ^ 2 * conj (nfChange h (cplx x)) +
+        d * conj (nfChange h (cplx x)) ^ 3)) =O[𝓝 0] fun x => N x ^ 4 :=
+      (key.comp_tendsto hcx0).congr_right fun x => by simp [hN, norm_cplx]
+    refine (h1.add h2).congr_left fun x => ?_
+    simp only [hU]; ring
+  have hUx : (fun x => U x - cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2 := isBigO_nfChange_sub_self h hcx hN1
+  exact cubic_core hμc hd hUx hD hFx
+
 /-- **The Neimark–Sacker normal form decides a planar map.** Let `F : ℝ² → ℝ²` have, in the
 complex coordinate `z = x₀ + i x₁` (`cplx`), the expansion
 `F(z) = μ z + g₂₀ z² + g₁₁ z z̄ + g₀₂ z̄² + g₃₀ z³ + g₂₁ z² z̄ + g₁₂ z z̄² + g₀₃ z̄³ + O(|z|⁴)`
@@ -611,8 +1419,8 @@ complex coordinate `z = x₀ + i x₁` (`cplx`), the expansion
 resonance, `μᵏ ≠ 1` for `k = 1, …, 4`. With the first Lyapunov coefficient
 `ℓ₁ = Re(μ̄ c₁)`, `c₁ = nsCoeff μ g`: `ℓ₁ < 0` ⇒ `0` is locally asymptotically stable;
 `ℓ₁ > 0` ⇒ unstable. The near-identity change `w = z − ψ₂(z) − ψ₃(z)` removes the nonresonant
-quadratic and cubic terms (`exists_nf`), and `|w|²` decreases (increases) by
-`|2ℓ₁| |w|⁴ + O(|w|⁵)` per step. -/
+quadratic and cubic terms (`exists_nf`), and the verdict is `resonant_planar` at `d = 0`
+(`|w|²` decreases (increases) by `|2ℓ₁| |w|⁴ + O(|w|⁵)` per step). -/
 @[tmio T, powerlib_foundation] theorem neimarkSacker_planar {F : ℝ² → ℝ²} {μ : ℂ}
     (hμ : ‖μ‖ = 1) (hres : ∀ k : ℕ, 1 ≤ k → k ≤ 4 → μ ^ k ≠ 1) {g : ℕ → ℕ → ℂ} {K ρ : ℝ}
     (hρ : 0 < ρ) (hF : ∀ x : ℝ², ‖x‖ ≤ ρ → ‖cplx (F x) - nsJet μ g (cplx x)‖ ≤ K * ‖x‖ ^ 4) :
@@ -622,146 +1430,14 @@ quadratic and cubic terms (`exists_nf`), and `|w|²` decreases (increases) by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
   obtain ⟨h, E20, E11, E02, E30, E12, E03, Ec⟩ := exists_nf μ g hμc (hres 2 (by norm_num)
     (by norm_num)) (hres 3 (by norm_num) (by norm_num)) (hres 4 (by norm_num) (by norm_num))
-  set c := nsCoeff μ g with hcdef
-  set l₁ := (conj μ * c).re with hl₁
-  have key := nf_residual (d := 0) E20 E11 E02 E30 E12 (by rw [sub_zero]; exact E03) Ec
-  simp only [zero_mul, add_zero] at key
-  -- the coordinate and the norm
-  set N : ℝ² → ℝ := fun x => ‖x‖ with hN
-  have hN0 : Tendsto N (𝓝 0) (𝓝 0) := by simpa [hN] using (continuous_norm (E := ℝ²)).tendsto 0
-  have hN1 : N =O[𝓝 0] fun _ => (1 : ℝ) := hN0.isBigO_one ℝ
-  have hcx : (fun x : ℝ² => cplx x) =O[𝓝 0] N :=
-    IsBigO.of_bound 1 (Eventually.of_forall fun x => by simp [hN, norm_cplx])
-  have hcx0 : Tendsto cplx (𝓝 0) (𝓝 0) := hcx.trans_tendsto hN0
-  -- the map in the coordinate
-  have hab : (fun x : ℝ² => cplx (F x) - nsJet μ g (cplx x)) =O[𝓝 0] fun x => N x ^ 4 := by
-    refine IsBigO.of_bound K ?_
-    filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ²) hρ] with x hx
-    rw [Metric.mem_closedBall, dist_zero_right] at hx
-    simpa [hN] using hF x hx
-  have hb := isBigO_nsJet μ g hcx hN1
-  have h4 : (fun x => N x ^ 4) =O[𝓝 0] N :=
-    (Dynamics.isBigO_pow_of_tendsto hN0 (by norm_num : 1 ≤ 4)).congr_right fun x => pow_one _
-  have ha : (fun x : ℝ² => cplx (F x)) =O[𝓝 0] N :=
-    ((hab.trans h4).add hb).congr_left fun x => sub_add_cancel _ _
-  -- the coordinate `w = Φ(z)` and its step
-  set U : ℝ² → ℂ := fun x => nfChange h (cplx x) with hU
-  have hD : (fun x => U (F x) - (μ * U x + c * U x ^ 2 * conj (U x))) =O[𝓝 0]
-      fun x => N x ^ 4 := by
-    have h1 := isBigO_nfChange_sub h ha hb hN1 hab
-    have h2 : (fun x => nfChange h (nsJet μ g (cplx x)) - (μ * nfChange h (cplx x) +
-        c * nfChange h (cplx x) ^ 2 * conj (nfChange h (cplx x)))) =O[𝓝 0]
-        fun x => N x ^ 4 := (key.comp_tendsto hcx0).congr_right fun x => by
-      simp [hN, norm_cplx]
-    refine (h1.add h2).congr_left fun x => ?_
-    simp only [hU]; ring
-  have hUx : (fun x => U x - cplx x) =O[𝓝 0] fun x => N x ^ 2 :=
-    isBigO_nfChange_sub_self h hcx hN1
-  have hUO : U =O[𝓝 0] N := (hcx.add (hUx.trans ((Dynamics.isBigO_pow_of_tendsto hN0
-    (by norm_num : 1 ≤ 2)).congr_right fun x => pow_one _))).congr_left fun x => by ring
-  have hGO : (fun x => μ * U x + c * U x ^ 2 * conj (U x)) =O[𝓝 0] N := by
-    have e1 := hUO.const_mul_left μ
-    have e2 := (((hUO.pow 2).const_mul_left c).mul (isBigO_conj hUO)).trans
-      ((Dynamics.isBigO_pow_of_tendsto hN0 (by norm_num : 1 ≤ 3)).congr' (Eventually.of_forall
-        fun x => by ring) (Eventually.of_forall fun x => pow_one _))
-    exact (e1.add e2).congr_left fun x => rfl
-  have hUF : (fun x => U (F x)) =O[𝓝 0] N :=
-    ((hD.trans h4).add hGO).congr_left fun x => sub_add_cancel _ _
-  -- the squared coordinate `V = |w|²` and its one-step law
-  have hR : (fun x => ‖U (F x)‖ ^ 2 - (‖U x‖ ^ 2 + 2 * l₁ * (‖U x‖ ^ 2) ^ 2)) =O[𝓝 0]
-      fun x => N x ^ 5 := by
-    have hsq : (fun x => ‖U (F x)‖ ^ 2 - ‖μ * U x + c * U x ^ 2 * conj (U x)‖ ^ 2) =O[𝓝 0]
-        fun x => N x ^ 4 * N x := by
-      refine IsBigO.trans ?_ (hD.norm_left.mul (hUF.norm_left.add hGO.norm_left))
-      refine IsBigO.of_bound 1 (Eventually.of_forall fun x => ?_)
-      rw [one_mul, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
-      set p := U (F x)
-      set q := μ * U x + c * U x ^ 2 * conj (U x)
-      have e : ‖p‖ ^ 2 - ‖q‖ ^ 2 = (‖p‖ - ‖q‖) * (‖p‖ + ‖q‖) := by ring
-      rw [e, abs_mul, abs_of_nonneg (by positivity : 0 ≤ ‖p‖ + ‖q‖)]
-      exact mul_le_mul_of_nonneg_right (abs_norm_sub_norm_le p q) (by positivity)
-    have hc3 : (fun x => ‖c‖ ^ 2 * (‖U x‖ ^ 2) ^ 3) =O[𝓝 0] fun x => N x ^ 5 :=
-      (((hUO.norm_left.pow 6).const_mul_left (‖c‖ ^ 2)).trans
-        (Dynamics.isBigO_pow_of_tendsto hN0 (by norm_num : 5 ≤ 6))).congr_left
-        fun x => by ring
-    have hsq' : (fun x => ‖U (F x)‖ ^ 2 - ‖μ * U x + c * U x ^ 2 * conj (U x)‖ ^ 2) =O[𝓝 0]
-        fun x => N x ^ 5 := hsq.congr_right fun x => by ring
-    refine (hsq'.add hc3).congr_left fun x => ?_
-    rw [norm_sq_nf hμc c (U x)]
-    ring
-  -- little-o bounds near `0`
-  have hRo : (fun x => ‖U (F x)‖ ^ 2 - (‖U x‖ ^ 2 + 2 * l₁ * (‖U x‖ ^ 2) ^ 2)) =o[𝓝 0]
-      fun x => N x ^ 4 :=
-    hR.trans_isLittleO ((Dynamics.isLittleO_pow_of_tendsto hN0 (by norm_num : 4 < 5)))
-  have hUxo : (fun x => U x - cplx x) =o[𝓝 0] N :=
-    hUx.trans_isLittleO ((Dynamics.isLittleO_pow_of_tendsto hN0
-      (by norm_num : 1 < 2)).congr_right fun x => pow_one _)
-  obtain ⟨C₃, hC₃⟩ := ha.bound
-  -- the comparability `‖x‖/2 ≤ |w| ≤ 2 ‖x‖`
-  have hcomp : ∀ᶠ x in 𝓝 (0 : ℝ²), N x / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * N x := by
-    filter_upwards [hUxo.def (by norm_num : (0 : ℝ) < 1 / 2)] with x hx
-    simp only [hN, Real.norm_eq_abs, abs_norm] at hx ⊢
-    have h1 := norm_sub_norm_le (U x) (cplx x)
-    have h2 := norm_sub_norm_le (cplx x) (U x)
-    rw [norm_cplx] at h1 h2
-    rw [norm_sub_rev] at h2
-    constructor <;> linarith [norm_nonneg x]
-  refine ⟨fun hl => ?_, fun hl => ?_⟩
-  · -- stable side: `V(F x) ≤ V − |ℓ₁| V²`
-    have hev : ∀ᶠ x in 𝓝 (0 : ℝ²), (N x / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * N x) ∧
-        ‖‖U (F x)‖ ^ 2 - (‖U x‖ ^ 2 + 2 * l₁ * (‖U x‖ ^ 2) ^ 2)‖ ≤ (-l₁ / 16) * ‖N x ^ 4‖ ∧
-        ‖cplx (F x)‖ ≤ C₃ * ‖N x‖ :=
-      hcomp.and ((hRo.def (by linarith)).and hC₃)
-    obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp hev
-    refine localAsymptoticStable_of_lyapunov_pow (V := fun x => ‖U x‖ ^ 2) (a := 1 / 4)
-      (b := 4) (c := -l₁) (L := C₃) (p := 2) two_ne_zero hr (by norm_num) (by linarith)
-      (fun y hy => ?_) (fun y hy => ?_) (fun y hy => ?_) (fun y hy => ?_)
-    all_goals obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hball (by rwa [dist_zero_right])
-    all_goals simp only [hN, Real.norm_eq_abs, abs_norm, abs_pow] at h1 h2 h3 h4
-    · nlinarith [norm_nonneg y, norm_nonneg (U y)]
-    · nlinarith [norm_nonneg y, norm_nonneg (U y)]
-    · rw [← norm_cplx]; exact h4
-    · have hV : ‖y‖ ^ 4 ≤ 16 * (‖U y‖ ^ 2) ^ 2 := by
-        have : ‖y‖ ≤ 2 * ‖U y‖ := by linarith
-        have := pow_le_pow_left₀ (norm_nonneg y) this 4
-        nlinarith
-      have h3' := (abs_le.mp h3).2
-      nlinarith
-  · -- unstable side: `V(F x) ≥ V + ℓ₁ V²`
-    have hev : ∀ᶠ x in 𝓝 (0 : ℝ²), (N x / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * N x) ∧
-        ‖‖U (F x)‖ ^ 2 - (‖U x‖ ^ 2 + 2 * l₁ * (‖U x‖ ^ 2) ^ 2)‖ ≤ (l₁ / 16) * ‖N x ^ 4‖ :=
-      hcomp.and (hRo.def (by linarith))
-    obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp hev
-    refine unstable_of_add_pow_le (V := fun x => ‖U x‖ ^ 2) (B := 4 * r ^ 2) (c := l₁) (m := 2)
-      hr hl (fun y hy => ?_) (fun y hy hV => ?_) fun δ hδ => ?_
-    · rw [sub_zero] at hy
-      obtain ⟨⟨h1, h2⟩, -⟩ := hball (by rwa [dist_zero_right])
-      simp only [hN] at h1 h2
-      have : ‖U y‖ ^ 2 ≤ (2 * ‖y‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h2 2
-      nlinarith [norm_nonneg y]
-    · rw [sub_zero] at hy
-      obtain ⟨⟨h1, h2⟩, h3⟩ := hball (by rwa [dist_zero_right])
-      simp only [hN, Real.norm_eq_abs, abs_norm, abs_pow] at h1 h2 h3
-      have hV' : ‖y‖ ^ 4 ≤ 16 * (‖U y‖ ^ 2) ^ 2 := by
-        have : ‖y‖ ≤ 2 * ‖U y‖ := by linarith
-        have := pow_le_pow_left₀ (norm_nonneg y) this 4
-        nlinarith
-      have h3' := (abs_le.mp h3).1
-      nlinarith
-    · set t := min δ r / 2 with ht
-      have ht0 : 0 < t := by positivity
-      have hnt : ‖EuclideanSpace.single (0 : Fin 2) t‖ = t := by simp [abs_of_pos ht0]
-      refine ⟨EuclideanSpace.single 0 t, ?_, ?_⟩
-      · rw [sub_zero, hnt]
-        linarith [min_le_left δ r, half_lt_self (lt_min hδ hr)]
-      · have hy : ‖EuclideanSpace.single (0 : Fin 2) t‖ < r := by
-          rw [hnt]
-          linarith [min_le_right δ r, half_lt_self (lt_min hδ hr)]
-        obtain ⟨⟨h1, -⟩, -⟩ := hball (by rwa [dist_zero_right])
-        simp only [hN] at h1
-        rw [hnt] at h1
-        have : 0 < ‖U (EuclideanSpace.single 0 t)‖ := by linarith
-        positivity
+  have H := resonant_planar (d := 0) hμ hρ hF (Or.inl rfl) E20 E11 E02 E30 E12
+    (by rw [sub_zero]; exact E03) Ec
+  have hc : (conj μ * nsCoeff μ g).re ≠ 0 → ‖(0 : ℂ)‖ < ‖nsCoeff μ g‖ := fun hl => by
+    rw [norm_zero, norm_pos_iff]
+    rintro h0
+    rw [h0, mul_zero, Complex.zero_re] at hl
+    exact hl rfl
+  exact ⟨fun hl => H.1 (hc hl.ne) hl, fun hl => H.2.1 (hc hl.ne') hl⟩
 
 end Planar
 
@@ -770,15 +1446,6 @@ end Planar
 section Examples
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
-
-/-- The point of the plane with complex coordinate `z`. -/
-def ofCplx (z : ℂ) : ℝ² := Complex.orthonormalBasisOneI.repr z
-
-@[tmio T, powerlib_foundation] theorem cplx_ofCplx (z : ℂ) : cplx (ofCplx z) = z :=
-  Complex.orthonormalBasisOneI.repr.symm_apply_apply z
-
-@[tmio T, powerlib_foundation] theorem norm_ofCplx (z : ℂ) : ‖ofCplx z‖ = ‖z‖ :=
-  Complex.orthonormalBasisOneI.repr.norm_map z
 
 /-- The rotation `z ↦ μ z` of the plane, as a continuous linear map; for `|μ| = 1` its
 eigenvalues (the multipliers of a fixed point with this derivative) are `μ` and `μ̄`. -/
@@ -792,6 +1459,13 @@ def rotCLM (μ : ℂ) : ℝ² →L[ℝ] ℝ² :=
 
 /-- The radial perturbations of the rotation, `z ↦ μ z φ(|z|)`. -/
 def nsExample (μ : ℂ) (φ : ℝ → ℝ) (x : ℝ²) : ℝ² := ofCplx (μ * cplx x * (φ ‖x‖ : ℂ))
+
+/-- The maps `z ↦ μ z (1 + j|z|² + σ|z|⁴)`: `c₁ = jμ`, `Re(μ̄ c₁) = 0`, `d = 0`. At `σ = ∓1` the
+first coefficient decides nothing (`ns_lyapunov_zero_undecided`,
+`theorem/Map/StrongResonance.lean`); at `σ = −1/4` the second coefficient `Re(μ̄ c₂) < 0` does not
+give stability (`NeimarkSackerHigher.ns_second_coeff_correction`). -/
+def nsZeroExample (μ : ℂ) (σ : ℝ) (x : ℝ²) : ℝ² :=
+  ofCplx (μ * cplx x * (1 + Complex.I * ((‖x‖ ^ 2 : ℝ) : ℂ) + (σ : ℂ) * ((‖x‖ ^ 4 : ℝ) : ℂ)))
 
 @[tmio T, powerlib_foundation] theorem norm_nsExample {μ : ℂ} (hμ : ‖μ‖ = 1) (φ : ℝ → ℝ)
     (x : ℝ²) : ‖nsExample μ φ x‖ = ‖x‖ * |φ ‖x‖| := by

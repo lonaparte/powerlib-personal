@@ -12,7 +12,8 @@ cubic parts — with the quadratic part `H` of the centre manifold solving the h
 equation — equals Kuznetsov's projection formula `firstLyapunov F 0 ω q p` exactly.
 
 Scope.
-* Generic: `State n = ℝⁿ`, a real linear map `A`, a critical pair (`IsCritical`), the second and
+* Generic: `State n = ℝⁿ`, a real linear map `A`, a critical pair `IsCritical (cmat A) ω q p`
+  (`NormalForm.LyapunovCoefficient.IsCritical`, read on the complexified matrix), the second and
   third derivatives of `F` at `0` given by a bilinear `Q` (`D²F(0)(u, w) = Q(u, w) + Q(w, u)`)
   and a trilinear `C` (`D³F(0)` the sum of `C` over the six orders of its arguments), `A` and
   `2iω − A` invertible, and `H` with values in `ker P` solving the homological equation
@@ -27,8 +28,9 @@ planar formula), §5.4 (the projection method: `h₂₀ = (2iω − A)⁻¹(1 �
 §2.5.
 
 Results.
-* The critical chart: `reV`, `imV` (real and imaginary parts), `IsCritical` (critical pair of a
-  real linear map), `IsCritical.apply_re`, `apply_im` (`Aa = −ωb`, `Ab = ωa`),
+* The critical chart: `reV`, `imV` (real and imaginary parts); for a critical pair
+  `IsCritical (cmat A) ω q p` (declared in the namespace of `IsCritical`, so read by dot notation)
+  `IsCritical.apply_re`, `apply_im` (`Aa = −ωb`, `Ab = ωa`),
   `IsCritical.pairing_mulVec`, `pairing_star` (`⟨p, q̄⟩ = 0`), `inner_values`, `inner_apply`;
   `critι`, `critπ`, `critP`, `rotL` and `IsCritical.critπ_critι` (`π ι = 1`),
   `apply_critι` (`A ι = ι L`), `critπ_apply` (`π A = L π`), `isChart`,
@@ -104,25 +106,6 @@ section CriticalChart
 
 variable {n : ℕ}
 
-/-- A critical pair of a real linear map: `A q = iω q`, `Aᵀ p = −iω p`, `⟨p, q⟩ = 1`, `ω > 0`. -/
-structure IsCritical (A : State n →L[ℝ] State n) (ω : ℝ) (q p : Fin n → ℂ) : Prop where
-  /-- The frequency is positive. -/
-  freq_pos : 0 < ω
-  /-- `q` is a right eigenvector of `iω`. -/
-  right : cmat A *ᵥ q = ((ω : ℂ) * I) • q
-  /-- `p` is an eigenvector of `Aᵀ` for `−iω`. -/
-  left : (cmat A)ᵀ *ᵥ p = (-((ω : ℂ) * I)) • p
-  /-- `⟨p, q⟩ = 1`. -/
-  normalized : star p ⬝ᵥ q = 1
-
-/-- A critical pair of a field at `0` (`NormalForm.LyapunovCoefficient.IsCriticalPair`) is a
-critical pair of its Jacobian. -/
-@[tmio T, powerlib_foundation] theorem IsCriticalPair.isCritical {F : State n → State n}
-    {A : State n →L[ℝ] State n} {ω : ℝ} {q p : Fin n → ℂ} (h : IsCriticalPair F 0 ω q p)
-    (hdA : fderiv ℝ F 0 = A) : IsCritical A ω q p := by
-  have hJ : jacobianC F 0 = cmat A := by rw [jacobianC, hdA]
-  exact ⟨h.freq_pos, hJ ▸ h.right, hJ ▸ h.left, h.normalized⟩
-
 variable {A : State n →L[ℝ] State n} {ω : ℝ} {q p : Fin n → ℂ}
 
 @[tmio T, powerlib_foundation] theorem cmat_mulVec_toC_add_smul (a b : State n) :
@@ -130,7 +113,8 @@ variable {A : State n →L[ℝ] State n} {ω : ℝ} {q p : Fin n → ℂ}
   rw [Matrix.mulVec_add, Matrix.mulVec_smul, cmat_mulVec_toC, cmat_mulVec_toC]
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.apply_re (hc : IsCritical A ω q p) : A (reV q) = (-ω) • imV q := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.apply_re
+    (hc : IsCritical (cmat A) ω q p) : A (reV q) = (-ω) • imV q := by
   have h := hc.right
   rw [← toC_reV_add_imV q, cmat_mulVec_toC_add_smul] at h
   ext k
@@ -142,7 +126,8 @@ theorem IsCritical.apply_re (hc : IsCritical A ω q p) : A (reV q) = (-ω) • i
   linarith [hk.1]
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.apply_im (hc : IsCritical A ω q p) : A (imV q) = ω • reV q := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.apply_im
+    (hc : IsCritical (cmat A) ω q p) : A (imV q) = ω • reV q := by
   have h := hc.right
   rw [← toC_reV_add_imV q, cmat_mulVec_toC_add_smul] at h
   ext k
@@ -155,7 +140,8 @@ theorem IsCritical.apply_im (hc : IsCritical A ω q p) : A (imV q) = ω • reV 
 
 /-- `p` is a left eigenvector: `⟨p, A x⟩ = iω ⟨p, x⟩`. -/
 @[tmio T, powerlib_foundation]
-theorem IsCritical.pairing_mulVec (hc : IsCritical A ω q p) (x : Fin n → ℂ) :
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.pairing_mulVec
+    (hc : IsCritical (cmat A) ω q p) (x : Fin n → ℂ) :
     pairing p (cmat A *ᵥ x) = ((ω : ℂ) * I) * pairing p x := by
   rw [pairing_eq_dotProduct, pairing_eq_dotProduct, Matrix.dotProduct_mulVec,
     ← Matrix.mulVec_transpose]
@@ -166,7 +152,8 @@ theorem IsCritical.pairing_mulVec (hc : IsCritical A ω q p) (x : Fin n → ℂ)
   rw [h, smul_dotProduct, smul_eq_mul]
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.pairing_star (hc : IsCritical A ω q p) : pairing p (star q) = 0 := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.pairing_star
+    (hc : IsCritical (cmat A) ω q p) : pairing p (star q) = 0 := by
   have h1 : cmat A *ᵥ star q = (-((ω : ℂ) * I)) • star q := by
     rw [← star_cmat_mulVec, hc.right, star_smul]
     congr 1
@@ -178,7 +165,8 @@ theorem IsCritical.pairing_star (hc : IsCritical A ω q p) : pairing p (star q) 
   exact (mul_eq_zero.mp this).resolve_left (mul_ne_zero two_ne_zero hω)
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.pairing_re (hc : IsCritical A ω q p) : pairing p (toC (reV q)) = 1 / 2 := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.pairing_re
+    (hc : IsCritical (cmat A) ω q p) : pairing p (toC (reV q)) = 1 / 2 := by
   have h1 : pairing p q = 1 := by rw [pairing_eq_dotProduct]; exact hc.normalized
   have h2 := hc.pairing_star
   rw [← toC_reV_add_imV q, map_add, map_smul, smul_eq_mul] at h1
@@ -186,7 +174,8 @@ theorem IsCritical.pairing_re (hc : IsCritical A ω q p) : pairing p (toC (reV q
   linear_combination (h1 + h2) / 2
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.pairing_im (hc : IsCritical A ω q p) : pairing p (toC (imV q)) = -I / 2 := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.pairing_im
+    (hc : IsCritical (cmat A) ω q p) : pairing p (toC (imV q)) = -I / 2 := by
   have h1 : pairing p q = 1 := by rw [pairing_eq_dotProduct]; exact hc.normalized
   have h2 := hc.pairing_star
   rw [← toC_reV_add_imV q, map_add, map_smul, smul_eq_mul] at h1
@@ -196,7 +185,9 @@ theorem IsCritical.pairing_im (hc : IsCritical A ω q p) : pairing p (toC (imV q
   exact mul_left_cancel₀ I_ne_zero (this.trans hI.symm)
 
 /-- The four real pairings of the chart. -/
-@[tmio T, powerlib_foundation] theorem IsCritical.inner_values (hc : IsCritical A ω q p) :
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.inner_values
+    (hc : IsCritical (cmat A) ω q p) :
     inner ℝ (reV p) (reV q) = 1 / 2 ∧ inner ℝ (imV p) (reV q) = 0 ∧
       inner ℝ (reV p) (imV q) = 0 ∧ inner ℝ (imV p) (imV q) = 1 / 2 := by
   have h1 := hc.pairing_re
@@ -210,8 +201,8 @@ theorem IsCritical.pairing_im (hc : IsCritical A ω q p) : pairing p (toC (imV q
 
 /-- `⟨p, A x⟩ = iω ⟨p, x⟩` on real vectors. -/
 @[tmio T, powerlib_foundation]
-theorem IsCritical.inner_apply (hc : IsCritical A ω q p) (x : State n) :
-    inner ℝ (reV p) (A x) = ω * inner ℝ (imV p) x ∧
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.inner_apply
+    (hc : IsCritical (cmat A) ω q p) (x : State n) : inner ℝ (reV p) (A x) = ω * inner ℝ (imV p) x ∧
       inner ℝ (imV p) (A x) = -(ω * inner ℝ (reV p) x) := by
   have h := hc.pairing_mulVec (toC x)
   rw [cmat_mulVec_toC, pairing_toC, pairing_toC] at h
@@ -268,8 +259,8 @@ theorem rotL_rotL (ω : ℝ) (y : State 2) : rotL ω (rotL ω y) = -(ω ^ 2) •
 variable {A : State n →L[ℝ] State n} {ω : ℝ} {q p : Fin n → ℂ}
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.critπ_critι (hc : IsCritical A ω q p) (y : State 2) :
-    critπ p (critι q y) = y := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.critπ_critι
+    (hc : IsCritical (cmat A) ω q p) (y : State 2) : critπ p (critι q y) = y := by
   obtain ⟨h1, h2, h3, h4⟩ := hc.inner_values
   ext i; fin_cases i
   · simp only [Fin.zero_eta, critπ_apply0, critι_apply, inner_add_right, inner_smul_right,
@@ -280,8 +271,8 @@ theorem IsCritical.critπ_critι (hc : IsCritical A ω q p) (y : State 2) :
     ring
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.apply_critι (hc : IsCritical A ω q p) (y : State 2) :
-    A (critι q y) = critι q (rotL ω y) := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.apply_critι
+    (hc : IsCritical (cmat A) ω q p) (y : State 2) : A (critι q y) = critι q (rotL ω y) := by
   rw [critι_apply, critι_apply, map_add, map_smul, map_smul, map_add, map_sub, hc.apply_re,
     hc.apply_im, rotL_apply0, rotL_apply1]
   ext k
@@ -290,8 +281,8 @@ theorem IsCritical.apply_critι (hc : IsCritical A ω q p) (y : State 2) :
   ring
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.critπ_apply (hc : IsCritical A ω q p) (x : State n) :
-    critπ p (A x) = rotL ω (critπ p x) := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.critπ_apply
+    (hc : IsCritical (cmat A) ω q p) (x : State n) : critπ p (A x) = rotL ω (critπ p x) := by
   obtain ⟨h1, h2⟩ := hc.inner_apply x
   ext i; fin_cases i
   · simp only [Fin.zero_eta, critπ_apply0, rotL_apply0, critπ_apply1, h1, h2]; ring
@@ -301,18 +292,20 @@ theorem IsCritical.critπ_apply (hc : IsCritical A ω q p) (x : State n) :
 def critP (q p : Fin n → ℂ) : State n →L[ℝ] State n := (critι q).comp (critπ p)
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.isChart (hc : IsCritical A ω q p) : IsChart (critP q p) (critι q) (critπ p) :=
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.isChart
+    (hc : IsCritical (cmat A) ω q p) : IsChart (critP q p) (critι q) (critπ p) :=
   ⟨hc.critπ_critι, fun _ => rfl⟩
 
-@[tmio T, powerlib_foundation] theorem IsCritical.isCommutingProjection (hc : IsCritical A ω q p) :
-    IsCommutingProjection A (critP q p) :=
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.isCommutingProjection
+    (hc : IsCritical (cmat A) ω q p) : IsCommutingProjection A (critP q p) :=
   ⟨fun x => by simp [critP, hc.critπ_critι],
     fun x => by simp only [critP, ContinuousLinearMap.comp_apply, hc.apply_critι, hc.critπ_apply]⟩
 
 /-- The reduced linear part is the rotation. -/
 @[tmio T, powerlib_foundation]
-theorem IsCritical.critπ_comp (hc : IsCritical A ω q p) (y : State 2) :
-    critπ p (A (critι q y)) = rotL ω y := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.critπ_comp
+    (hc : IsCritical (cmat A) ω q p) (y : State 2) : critπ p (A (critι q y)) = rotL ω y := by
   rw [hc.apply_critι, hc.critπ_critι]
 
 end ChartMaps
@@ -448,7 +441,8 @@ theorem cmapR_critι_star (q : Fin n → ℂ) : cmapR (critι q) (star critVec) 
   fin_cases k <;> fin_cases j <;> simp [cmat_apply, rotL_apply0, rotL_apply1, rotC, basisVec]
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.cmat_cmapR_critι (hc : IsCritical A ω q p) (y : Fin 2 → ℂ) :
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.cmat_cmapR_critι
+    (hc : IsCritical (cmat A) ω q p) (y : Fin 2 → ℂ) :
     cmat A *ᵥ cmapR (critι q) y = cmapR (critι q) (rotC ω *ᵥ y) := by
   have h : (cmapR A).comp (cmapR (critι q)) = (cmapR (critι q)).comp (cmapR (rotL ω)) := by
     rw [← cmapR_comp, ← cmapR_comp]
@@ -459,7 +453,8 @@ theorem IsCritical.cmat_cmapR_critι (hc : IsCritical A ω q p) (y : Fin 2 → �
   simpa [cmapR_eq_cmat, cmat_rotL] using this
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.cmapR_critπ_cmat (hc : IsCritical A ω q p) (x : Fin n → ℂ) :
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.cmapR_critπ_cmat
+    (hc : IsCritical (cmat A) ω q p) (x : Fin n → ℂ) :
     cmapR (critπ p) (cmat A *ᵥ x) = rotC ω *ᵥ cmapR (critπ p) x := by
   have h : (cmapR (critπ p)).comp (cmapR A) = (cmapR (rotL ω)).comp (cmapR (critπ p)) := by
     rw [← cmapR_comp, ← cmapR_comp]
@@ -618,9 +613,6 @@ def redT (q p : Fin n → ℂ) (Q H : State n →L[ℝ] State n →L[ℝ] State 
     (Fin 2 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ) :=
   ctriOf fun i j l k => sym6 (redC q p Q H C) (basisVec i) (basisVec j) (basisVec l) k
 
-@[tmio T, powerlib_foundation] theorem basisVec_two_zero : (basisVec 0 : State 2) = e0 := rfl
-@[tmio T, powerlib_foundation] theorem basisVec_two_one : (basisVec 1 : State 2) = e1 := rfl
-
 @[tmio T, powerlib_foundation]
 theorem redB_jet {ω : ℝ} (hω : ω ≠ 0) (q p : Fin n → ℂ) (Q H : State n →L[ℝ] State n →L[ℝ] State n)
     (C : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State n) (State n)) (u w : Fin 2 → ℂ) :
@@ -633,8 +625,7 @@ theorem redB_jet {ω : ℝ} (hω : ω ≠ 0) (q p : Fin n → ℂ) (Q H : State 
   ext k
   rw [redB, cbiOf_apply]
   fin_cases k <;>
-    simp [Fin.sum_univ_two, jet, frameVec0_rotL hω, frameVec1_rotL hω, frameY_rotL hω,
-      basisVec_two_zero, basisVec_two_one] <;> ring
+    simp [Fin.sum_univ_two, jet, frameVec0_rotL hω, frameVec1_rotL hω, frameY_rotL hω] <;> ring
 
 @[tmio T, powerlib_foundation]
 theorem redT_jet {ω : ℝ} (hω : ω ≠ 0) (q p : Fin n → ℂ) (Q H : State n →L[ℝ] State n →L[ℝ] State n)
@@ -655,8 +646,8 @@ theorem redT_jet {ω : ℝ} (hω : ω ≠ 0) (q p : Fin n → ℂ) (Q H : State 
   ext k
   rw [redT, ctriOf_apply]
   fin_cases k <;>
-    simp [Fin.sum_univ_two, jet, sym6, frameVec0_rotL hω, frameVec1_rotL hω, frameY_rotL hω,
-      basisVec_two_zero, basisVec_two_one] <;> ring
+    simp [Fin.sum_univ_two, jet, sym6, frameVec0_rotL hω, frameVec1_rotL hω, frameY_rotL hω] <;>
+      ring
 
 end Coefficients
 
@@ -700,22 +691,24 @@ theorem critι_e0 (q : Fin n → ℂ) : critι q (basisVec 0) = reV q + imV q :=
 theorem critι_e1 (q : Fin n → ℂ) : critι q (basisVec 1) = reV q - imV q := by
   simp [critι_apply, basisVec]
 
-@[tmio T, powerlib_foundation] theorem IsCritical.apply_v0 (hc : IsCritical A ω q p) :
-    A (reV q + imV q) = ω • (reV q - imV q) := by
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.apply_v0
+    (hc : IsCritical (cmat A) ω q p) : A (reV q + imV q) = ω • (reV q - imV q) := by
   rw [map_add, hc.apply_re, hc.apply_im, smul_sub]; abel_nf; module
 
-@[tmio T, powerlib_foundation] theorem IsCritical.apply_v1 (hc : IsCritical A ω q p) :
-    A (reV q - imV q) = (-ω) • (reV q + imV q) := by
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.apply_v1
+    (hc : IsCritical (cmat A) ω q p) : A (reV q - imV q) = (-ω) • (reV q + imV q) := by
   rw [map_sub, hc.apply_re, hc.apply_im]; module
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.critP_v0 (hc : IsCritical A ω q p) :
-    critP q p (reV q + imV q) = reV q + imV q := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.critP_v0
+    (hc : IsCritical (cmat A) ω q p) : critP q p (reV q + imV q) = reV q + imV q := by
   rw [← critι_e0, critP, ContinuousLinearMap.comp_apply, hc.critπ_critι]
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.critP_v1 (hc : IsCritical A ω q p) :
-    critP q p (reV q - imV q) = reV q - imV q := by
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.critP_v1
+    (hc : IsCritical (cmat A) ω q p) : critP q p (reV q - imV q) = reV q - imV q := by
   rw [← critι_e1, critP, ContinuousLinearMap.comp_apply, hc.critπ_critι]
 
 /-- `q = c₀ v₀ + c₁ v₁` with `c = critVec`. -/
@@ -835,8 +828,9 @@ theorem shift2_mulVec_split (A : State n →L[ℝ] State n) (ω : ℝ) (Y1 Y2 : 
   ring
 
 /-- The first resolvent on the complement: `r_s = A⁻¹(1 − P)B(q, q̄) = −(H(v₀, v₀) + H(v₁, v₁))`. -/
-@[tmio T, powerlib_foundation] theorem IsCritical.rs_eq (hc : IsCritical A ω q p)
-    (hd2 : ∀ u w, iteratedFDeriv ℝ 2 F 0 ![u, w] = Q u w + Q w u)
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.rs_eq
+    (hc : IsCritical (cmat A) ω q p) (hd2 : ∀ u w, iteratedFDeriv ℝ 2 F 0 ![u, w] = Q u w + Q w u)
     (hhom : ∀ u, critP q p u = u → H u (critP q p (A u)) + H (critP q p (A u)) u =
       (1 - critP q p) (A (H u u)) + (1 - critP q p) (Q u u))
     (hPH : ∀ u v, critP q p (H u v) = 0) (hA : IsUnit (cmat A).det) :
@@ -855,8 +849,9 @@ theorem shift2_mulVec_split (A : State n →L[ℝ] State n) (ω : ℝ) (Y1 Y2 : 
 
 /-- The second resolvent on the complement:
 `s_s = (2iω − A)⁻¹(1 − P)B(q, q) = H(v₀, v₁) + H(v₁, v₀) + i(H(v₀, v₀) − H(v₁, v₁))`. -/
-@[tmio T, powerlib_foundation] theorem IsCritical.ss_eq (hc : IsCritical A ω q p)
-    (hd2 : ∀ u w, iteratedFDeriv ℝ 2 F 0 ![u, w] = Q u w + Q w u)
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.ss_eq
+    (hc : IsCritical (cmat A) ω q p) (hd2 : ∀ u w, iteratedFDeriv ℝ 2 F 0 ![u, w] = Q u w + Q w u)
     (hhom : ∀ u, critP q p u = u → H u (critP q p (A u)) + H (critP q p (A u)) u =
       (1 - critP q p) (A (H u u)) + (1 - critP q p) (Q u u))
     (hPH : ∀ u v, critP q p (H u v) = 0) (h2 : IsUnit (shift2 (cmat A) ω).det) :
@@ -1021,19 +1016,9 @@ variable {n : ℕ} {A : State n →L[ℝ] State n} {ω : ℝ} {q p : Fin n → �
   {F : State n → State n} {Q H : State n →L[ℝ] State n →L[ℝ] State n}
   {C : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => State n) (State n)}
 
-@[tmio T, powerlib_foundation] theorem rotC_det_isUnit (hω : ω ≠ 0) : IsUnit (rotC ω).det := by
-  have : (rotC ω).det = (ω : ℂ) ^ 2 := by simp [rotC, Matrix.det_fin_two]; ring
-  rw [this]; exact isUnit_iff_ne_zero.mpr (pow_ne_zero 2 (by exact_mod_cast hω))
-
 @[tmio T, powerlib_foundation]
-theorem shift2_rotC_det_isUnit (hω : ω ≠ 0) : IsUnit (shift2 (rotC ω) ω).det := by
-  have : (shift2 (rotC ω) ω).det = -3 * (ω : ℂ) ^ 2 := by
-    simp [shift2, rotC, Matrix.det_fin_two]; ring_nf; simp [Complex.I_sq]; ring
-  rw [this]
-  exact isUnit_iff_ne_zero.mpr (mul_ne_zero (by norm_num) (pow_ne_zero 2 (by exact_mod_cast hω)))
-
-@[tmio T, powerlib_foundation]
-theorem IsCritical.inv_cmapR (hc : IsCritical A ω q p) (hA : IsUnit (cmat A).det)
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.inv_cmapR
+    (hc : IsCritical (cmat A) ω q p) (hA : IsUnit (cmat A).det)
     (z : Fin 2 → ℂ) : (cmat A)⁻¹ *ᵥ cmapR (critι q) z = cmapR (critι q) ((rotC ω)⁻¹ *ᵥ z) := by
   have h : cmat A *ᵥ cmapR (critι q) ((rotC ω)⁻¹ *ᵥ z) = cmapR (critι q) z := by
     rw [hc.cmat_cmapR_critι, Matrix.mulVec_mulVec,
@@ -1041,14 +1026,16 @@ theorem IsCritical.inv_cmapR (hc : IsCritical A ω q p) (hA : IsUnit (cmat A).de
   rw [← h, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hA, Matrix.one_mulVec]
 
 @[tmio T, powerlib_foundation]
-theorem IsCritical.shift2_cmapR (hc : IsCritical A ω q p) (y : Fin 2 → ℂ) :
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.shift2_cmapR
+    (hc : IsCritical (cmat A) ω q p) (y : Fin 2 → ℂ) :
     shift2 (cmat A) ω *ᵥ cmapR (critι q) y = cmapR (critι q) (shift2 (rotC ω) ω *ᵥ y) := by
   rw [shift2, shift2, Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.smul_mulVec,
     Matrix.smul_mulVec, Matrix.one_mulVec, Matrix.one_mulVec, hc.cmat_cmapR_critι, map_sub,
     map_smul]
 
-@[tmio T, powerlib_foundation] theorem IsCritical.inv_shift2_cmapR (hc : IsCritical A ω q p)
-    (h2 : IsUnit (shift2 (cmat A) ω).det) (z : Fin 2 → ℂ) :
+@[tmio T, powerlib_foundation]
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.inv_shift2_cmapR
+    (hc : IsCritical (cmat A) ω q p) (h2 : IsUnit (shift2 (cmat A) ω).det) (z : Fin 2 → ℂ) :
     (shift2 (cmat A) ω)⁻¹ *ᵥ cmapR (critι q) z =
       cmapR (critι q) ((shift2 (rotC ω) ω)⁻¹ *ᵥ z) := by
   have h : shift2 (cmat A) ω *ᵥ cmapR (critι q) ((shift2 (rotC ω) ω)⁻¹ *ᵥ z) =
@@ -1065,8 +1052,8 @@ projection `P = ι π` of the critical chart, the planar first Lyapunov coeffici
 linear, quadratic and cubic parts (`rotL ω`, `redQ`, `redC`) equals
 `firstLyapunov F 0 ω q p`. -/
 @[tmio T, powerlib_foundation]
-theorem IsCritical.l1_reduced_eq_firstLyapunov (hc : IsCritical A ω q p)
-    (hdA : fderiv ℝ F 0 = A)
+theorem _root_.powerlib.NormalForm.LyapunovCoefficient.IsCritical.l1_reduced_eq_firstLyapunov
+    (hc : IsCritical (cmat A) ω q p) (hdA : fderiv ℝ F 0 = A)
     (hd2 : ∀ u w, iteratedFDeriv ℝ 2 F 0 ![u, w] = Q u w + Q w u)
     (hd3 : ∀ u w z, iteratedFDeriv ℝ 3 F 0 ![u, w, z] = C ![u, w, z] + C ![u, z, w] +
       C ![w, u, z] + C ![w, z, u] + C ![z, u, w] + C ![z, w, u])

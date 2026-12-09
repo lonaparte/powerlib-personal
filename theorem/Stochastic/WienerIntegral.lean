@@ -48,7 +48,8 @@ Results.
   `∫₀ᵗ g d(p(min(·, c))) = ∫₀^{min(t, c)} p'(s) g(s) ds` (the deterministic kernel computation
   behind the isometry).
 * `measurable_wienerIntegral` — measurability in the sample; `memLp_wienerIntegral` — the
-  integral of a process with bounded second moments is square integrable; `integral_mul_wienerIntegral` — **the expectation commutes with the integral**,
+  integral of a process with bounded second moments is square integrable;
+  `integral_mul_wienerIntegral` — **the expectation commutes with the integral**,
   `E[Y ∫₀ᵗ g dW] = ∫₀ᵗ g dφ` with the deterministic path `φ(u) = E[Y W(u)]` (Fubini);
   `integral_wienerIntegral` — mean zero for centred noise; `sqMoment_le` — the second moments of
   a Brownian-type covariance are bounded on `(0, t]`.
@@ -352,7 +353,8 @@ for square-integrable `Y` and continuous `h`. -/
             have := two_mul_le_add_sq (|Y ω|) (|W u ω|)
             rw [abs_mul, sq_abs, sq_abs] at *
             linarith [abs_nonneg (Y ω), abs_nonneg (W u ω)]
-        have h2 : ∫ ω, (Y ω ^ 2 + W u ω ^ 2) / 2 ∂P = ((∫ ω, Y ω ^ 2 ∂P) + ∫ ω, W u ω ^ 2 ∂P) / 2 := by
+        have h2 : ∫ ω, (Y ω ^ 2 + W u ω ^ 2) / 2 ∂P =
+            ((∫ ω, Y ω ^ 2 ∂P) + ∫ ω, W u ω ^ 2 ∂P) / 2 := by
           rw [integral_div, integral_add hY.integrable_sq (hL2 u).integrable_sq]
         have hhu : ‖h u‖ ≤ Ch := hCh u (Ioc_subset_Icc_self hu)
         have hW := hbd u hu
@@ -577,7 +579,8 @@ continuous paths and measurable marginals, `C¹` integrands `f, g` and `t, s ≥
       (1 : Matrix ι ι ℝ) k l * ∫ r in (0 : ℝ)..min t s, f r * g r :=
   covariance_wienerIntegral (W := fun k u ω => B k u.toNNReal ω)
     (fun k ω => (hc k ω).comp continuous_real_toNNReal) (fun k _ => hm k _)
-    (fun k _ => BM.memLp_two (hB k) _) (fun k l _ _ hu hv => integral_mul_brownian hB hind k l hu hv)
+    (fun k _ => BM.memLp_two (hB k) _)
+    (fun k l _ _ hu hv => integral_mul_brownian hB hind k l hu hv)
     (fun k _ _ => (hB k).integral_eval _) hf hg k l ht hs
 
 end Moments

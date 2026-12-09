@@ -4,8 +4,8 @@ import theorem.Periodic.JetVariation
 
 `theorem/Periodic/PeriodMapTaylor.lean` writes the second and third coefficients of the flow of
 `ẋ = G(t, x)` about a solution in closed form, as responses of forced variational equations
-(`secondVariation`, `thirdVariation`), and `theorem/Periodic/JetVariation.lean` identifies them
-with the coefficients `flowJet A Q s t 2`, `3` of the jet of `theorem/Periodic/PeriodMapJet.lean`.
+(`secondVariation`, `thirdVariation`), and `theorem/Periodic/PeriodMapJet.lean` identifies them
+with the coefficients `flowJet A Q s t 2`, `3` of its jet.
 This file does the same at orders four and five, so that the coefficients `c₄`, `c₅` of the
 degenerate flip of `theorem/Periodic/DegenerateFlipOrbit.lean`, and with them the decisive
 quantity `c₅ + 3c₂c₄ − 2c₂⁴`, are computed from the variational equations up to order five.
@@ -28,12 +28,12 @@ quantity `c₅ + 3c₂c₄ − 2c₂⁴`, are computed from the variational equa
   `flowJet A Q s t 5 = fifthVariation A Q₂ Q₃ Q₄ Q₅ s t` whenever `Q(r)₂(a, b) = Q₂(r)(a, b)`,
   `Q(r)ₖ = Qₖ(r)` (`flowJet_four`, `flowJet_five`): both sides are defined by their values on
   tuples of basis vectors as responses of the same forced equation (`varSource_flowJet_four`,
-  `varSource_flowJet_five`, through `JetVariation.bilin_flowJet_two` and
-  `JetVariation.flowJet_three`), so no continuity is needed. For continuous coefficients the
+  `varSource_flowJet_five`, through `PeriodMapJet.bilin_flowJet_two` and
+  `PeriodMapJet.flowJet_three`), so no continuity is needed. For continuous coefficients the
   variations therefore solve `Ṗ₄(m) = A P₄(m) + fourthSource(m)`, `Ṗ₅(m) = A P₅(m) +
   fifthSource(m)` at every argument (`PeriodMapJet.flowJet_spec`, `PeriodMapJet.hasDerivAt_flowJet`
-  for the series `coeffSeries` of the coefficients), and the period map has the expansion
-  `P(p + e) = p + M e + P₂(e, e) + P₃(e³) + P₄(e⁴) + P₅(e⁵) + O(‖e‖⁶)` in the variations
+  for the series `PeriodMapJet.coeffSeries` of the coefficients), and the period map has the
+  expansion `P(p + e) = p + M e + P₂(e, e) + P₃(e³) + P₄(e⁴) + P₅(e⁵) + O(‖e‖⁶)` in the variations
   (`periodMap_variations`).
 * Hence `c₄ = wm ⬝ P₄(vm⁴) + wm ⬝ P₃'(vm) k₂ + wm ⬝ (P₂(vm, k₃) + P₂(k₃, vm)) + wm ⬝ P₂(k₂, k₂)`
   and `c₅ = wm ⬝ P₅(vm⁵) + wm ⬝ P₄'(vm) k₂ + wm ⬝ (P₃'(vm) k₃ + P₃'(k₂) vm) +
@@ -76,9 +76,6 @@ Results.
 * `fourthSource`, `fourthVariation`, `fifthSource`, `fifthVariation` — the closed forms.
 * `varSource_flowJet_four`, `flowJet_four`, `varSource_flowJet_five`, `flowJet_five` — the jet at
   orders four and five is the fourth and fifth variation.
-* `multilinTwo`, `multilinTwo_apply`, `norm_multilinTwo_le`, `continuous_multilinTwo`,
-  `coeffSeries`, `continuous_coeffSeries`, `norm_coeffSeries_le`, `sum_coeffSeries` — the
-  coefficients `Q₂`, …, `Q₅` as a formal multilinear series.
 * `degenerateCoeff_jet_eq` — `c₄`, `c₅` and `c₅ + 3c₂c₄ − 2c₂⁴` in the variations.
 * `periodMap_variations`, `orbit_flip_of_variations` — the expansion of the period map to fifth
   order and the flip verdict, both orders, in the variations.
@@ -375,87 +372,6 @@ equation (`varSource_flowJet_four`); no continuity is needed. -/
   have hj : varSource Q (jetUpTo A Q s 3) 5 σ = varSource Q (flowJet A Q s) 5 σ :=
     varSource_jetUpTo 3 σ
   rw [hj, varSource_flowJet_five hQ₂ hQ₃ hQ₄ hQ₅]
-
-/-! ## A field expansion with a bilinear quadratic coefficient as a formal multilinear series -/
-
-section CoeffSeries
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
-
-/-- The continuous multilinear map on `Fin 2` of a continuous bilinear map, `m ↦ B(m₀, m₁)`
-(Mathlib `continuousMultilinearCurryLeftEquiv`, `continuousMultilinearCurryFin1`): the inverse
-of `DegenerateFlipOrbit.bilin`. -/
-def multilinTwo (B : E →L[ℝ] E →L[ℝ] F) : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) F :=
-  (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin 2 => E) F).symm
-    (((continuousMultilinearCurryFin1 ℝ E F).symm.toContinuousLinearEquiv :
-      (E →L[ℝ] F) →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin 1 => E) F).comp B)
-
-@[tmio T, powerlib_foundation] theorem multilinTwo_apply (B : E →L[ℝ] E →L[ℝ] F)
-    (m : Fin 2 → E) : multilinTwo B m = B (m 0) (m 1) :=
-  rfl
-
-@[tmio T, powerlib_foundation] theorem norm_multilinTwo_le (B : E →L[ℝ] E →L[ℝ] F) :
-    ‖multilinTwo B‖ ≤ ‖B‖ := by
-  rw [multilinTwo, LinearIsometryEquiv.norm_map]
-  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-  refine (mul_le_of_le_one_left (norm_nonneg B) ?_)
-  exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f => by
-    rw [one_mul]
-    exact ((continuousMultilinearCurryFin1 ℝ E F).symm.norm_map f).le
-
-@[tmio T, powerlib_foundation] theorem continuous_multilinTwo {B : ℝ → E →L[ℝ] E →L[ℝ] F}
-    (hB : Continuous B) : Continuous fun r => multilinTwo (B r) :=
-  (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin 2 => E) F).symm.continuous.comp
-    (continuous_const.clm_comp hB)
-
-/-- The coefficients `Q₂` (bilinear), `Q₃`, `Q₄`, `Q₅` of an expansion of order five of a field
-as a formal multilinear series: `Q₂` read on `Fin 2` (`multilinTwo`), zero at the other orders. -/
-def coeffSeries (Q₂ : ℝ → E →L[ℝ] E →L[ℝ] E)
-    (Q₃ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) E)
-    (Q₄ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 4 => E) E)
-    (Q₅ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 5 => E) E) (r : ℝ) :
-    FormalMultilinearSeries ℝ E E
-  | 2 => multilinTwo (Q₂ r)
-  | 3 => Q₃ r
-  | 4 => Q₄ r
-  | 5 => Q₅ r
-  | _ => 0
-
-variable {Q₂ : ℝ → E →L[ℝ] E →L[ℝ] E}
-  {Q₃ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) E}
-  {Q₄ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 4 => E) E}
-  {Q₅ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 5 => E) E}
-
-@[tmio T, powerlib_foundation] theorem continuous_coeffSeries (hQ₂ : Continuous Q₂)
-    (hQ₃ : Continuous Q₃) (hQ₄ : Continuous Q₄) (hQ₅ : Continuous Q₅) :
-    ∀ k, 2 ≤ k → k ≤ 5 → Continuous fun r => coeffSeries Q₂ Q₃ Q₄ Q₅ r k := by
-  intro k hk1 hk2
-  interval_cases k
-  · exact continuous_multilinTwo hQ₂
-  · exact hQ₃
-  · exact hQ₄
-  · exact hQ₅
-
-@[tmio T, powerlib_foundation] theorem norm_coeffSeries_le {B : ℝ} {r : ℝ} (hB₂ : ‖Q₂ r‖ ≤ B)
-    (hB₃ : ‖Q₃ r‖ ≤ B) (hB₄ : ‖Q₄ r‖ ≤ B) (hB₅ : ‖Q₅ r‖ ≤ B) :
-    ∀ k, 2 ≤ k → k ≤ 5 → ‖coeffSeries Q₂ Q₃ Q₄ Q₅ r k‖ ≤ B := by
-  intro k hk1 hk2
-  interval_cases k
-  · exact (norm_multilinTwo_le _).trans hB₂
-  · exact hB₃
-  · exact hB₄
-  · exact hB₅
-
-/-- On the diagonal the expansion of order five reads `Q₂(u, u) + Q₃(u³) + Q₄(u⁴) + Q₅(u⁵)`. -/
-@[tmio T, powerlib_foundation] theorem sum_coeffSeries (r : ℝ) (u : E) :
-    ∑ k ∈ Finset.Icc 2 5, coeffSeries Q₂ Q₃ Q₄ Q₅ r k (fun _ => u) =
-      Q₂ r u u + Q₃ r (fun _ => u) + Q₄ r (fun _ => u) + Q₅ r (fun _ => u) := by
-  rw [Finset.sum_Icc_succ_top (by norm_num), Finset.sum_Icc_succ_top (by norm_num),
-    Finset.sum_Icc_succ_top (by norm_num), Finset.Icc_self, Finset.sum_singleton]
-  rfl
-
-end CoeffSeries
 
 /-! ## The coefficients of the degenerate flip from the variational equations -/
 

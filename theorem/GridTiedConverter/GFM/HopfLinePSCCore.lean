@@ -449,7 +449,7 @@ the model. -/
   have heq : m.field 0 = 0 := by
     have h := (m.field_point_eq_zero_iff hp.2.ne' hp.1.L.ne' hp.1.absSq_pos.ne').mpr hb
     simpa [Model.field] using h
-  exact ⟨q, p, heq, hω0, hc.right, hc.left, hc.normalized⟩
+  exact ⟨q, p, hc, heq⟩
 
 /-- **The sign of `ℓ₁` is a property of the model**: on the Hopf boundary (`a₁, a₀ > 0`) all
 critical pairs of the model field at the operating point give first Lyapunov coefficients of the

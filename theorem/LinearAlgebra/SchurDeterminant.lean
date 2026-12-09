@@ -11,7 +11,8 @@ determinant of its fast block times the Jacobian determinant of the reduced fiel
 on the graph).
 
 Scope.
-* Pure linear algebra over a commutative ring (`det_fromBlocks_of_mul_add_eq_zero`) and
+* Pure linear algebra over a commutative ring (`det_fromBlocks_of_mul_add_eq_zero`,
+  `det_eq_mul_det_submatrix_of_col`) and
   differential calculus of an arbitrary field `f` on `EuclideanSpace ℝ ι` whose coordinates are
   split by an equivalence `ι ≃ F ⊕ S` into fast and slow ones (`det_eq_det_fast_mul_det_reduced`).
   No model: the converter instances only supply the obligations.
@@ -28,6 +29,8 @@ Results.
 * `det_fromBlocks_of_mul_add_eq_zero`: `A H + B = 0` ⇒
   `det [[A, B], [C, D]] = det A · det (C H + D)` (with `H = −A⁻¹ B` this is the Schur identity
   `det A · det (D − C A⁻¹ B)`).
+* `det_eq_mul_det_submatrix_of_col`: a column `A i k = 0` (`i ≠ k`) gives
+  `det A = A k k · det A'`, `A'` the matrix on the other indices (the block triangular case).
 * `hasDerivAt_line_apply`: the entry `J i j` of a Jacobian is the derivative of the coordinate `i`
   along the basis direction `j`.
 * `exists_blocks_of_graph`: let `Φ` be a differentiable graph over the slow coordinates
@@ -60,6 +63,24 @@ open Matrix
   calc (fromBlocks A B C D).det = (fromBlocks A B C D * fromBlocks 1 H 0 1).det := by
         rw [det_mul, h1, mul_one]
     _ = A.det * (C * H + D).det := by rw [h, det_fromBlocks_zero₁₂]
+
+/-- A column vanishing off the diagonal splits the determinant: if `A i k = 0` for `i ≠ k`, then
+`det A = A k k · det A'`, `A'` the matrix on the other indices (block triangular form after
+moving `k` first). -/
+@[tmio T, powerlib_foundation] theorem det_eq_mul_det_submatrix_of_col {ι R : Type*} [Fintype ι]
+    [DecidableEq ι] [CommRing R] (A : Matrix ι ι R) (k : ι) (h : ∀ i, i ≠ k → A i k = 0) :
+    A.det = A k k * (A.submatrix (Subtype.val : {i // i ≠ k} → ι) Subtype.val).det := by
+  let e : {i // i = k} ⊕ {i // i ≠ k} ≃ ι := Equiv.sumCompl (fun i => i = k)
+  have : Unique {i // i = k} := ⟨⟨⟨k, rfl⟩⟩, fun ⟨i, hi⟩ => Subtype.ext hi⟩
+  have h21 : (reindex e.symm e.symm A).toBlocks₂₁ = 0 := by
+    ext ⟨i, hi⟩ ⟨j, hj⟩
+    subst hj
+    simpa [e, toBlocks₂₁] using h i hi
+  rw [← Matrix.det_reindex_self e.symm A, ← Matrix.fromBlocks_toBlocks (reindex e.symm e.symm A),
+    h21, Matrix.det_fromBlocks_zero₂₁, Matrix.det_unique]
+  congr 1
+  rw [show (default : {i // i = k}) = ⟨k, rfl⟩ from Subsingleton.elim _ _]
+  rfl
 
 section Graph
 

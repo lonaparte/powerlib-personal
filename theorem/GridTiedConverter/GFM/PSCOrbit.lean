@@ -203,8 +203,8 @@ def Jgen (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
 @[tmio M, powerlib_domain] theorem line_pw (δ ℓ m zδ zℓ zm : ℂ) :
     HasDerivAt (fun t => p.pw (δ + t * zδ) (ℓ + t * zℓ) (m + t * zm))
       (p.pwδ δ ℓ m * zδ + p.pwℓ δ m * zℓ + p.pwm δ ℓ * zm) 0 := by
-  have hφ := p.line_φ δ zδ 0
-  have hφt := p.line_φt δ zδ 0
+  have hφ := SpecialFunctions.line_phasorConj p.V δ zδ 0
+  have hφt := SpecialFunctions.line_phasor p.V δ zδ 0
   have hc := p.line_cur δ ℓ zδ zℓ 0
   have hct := p.line_curt δ m zδ zm 0
   simp only [zero_mul, add_zero] at hφ hφt hc hct

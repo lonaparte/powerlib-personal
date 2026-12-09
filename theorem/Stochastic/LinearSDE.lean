@@ -213,7 +213,8 @@ def noiseIncr (B : Matrix (Fin n) ι ℝ) (w : ι → ℝ → ℝ) (t : ℝ) : �
     (hexp.clm_apply hf).intervalIntegrable 0 t
   have h2 : IntervalIntegrable (fun s => exp ((t - s) • Linear.op A)
       (Linear.op A (noiseIncr B w s))) volume 0 t :=
-    (hexp.clm_apply (((Linear.op A).continuous.comp (continuous_noiseIncr B hw)))).intervalIntegrable 0 t
+    (hexp.clm_apply (((Linear.op A).continuous.comp
+      (continuous_noiseIncr B hw)))).intervalIntegrable 0 t
   rw [sdeSol, detSol, hsum]
   simp_rw [map_add]
   rw [intervalIntegral.integral_add h1 h2]
@@ -450,7 +451,8 @@ def gramian (A K : Matrix (Fin n) (Fin n) ℝ) (s : ℝ) : Matrix (Fin n) (Fin n
     (A K : Matrix (Fin n) (Fin n) ℝ) :
     Continuous fun u : ℝ => exp (u • A) * K * exp (u • Aᵀ) :=
   continuous_iff_continuousAt.2 fun u =>
-    (((hasDerivAt_exp_smul_const A u).mul_const K).mul (hasDerivAt_exp_smul_const Aᵀ u)).continuousAt
+    (((hasDerivAt_exp_smul_const A u).mul_const K).mul
+      (hasDerivAt_exp_smul_const Aᵀ u)).continuousAt
 
 @[tmio T, powerlib_foundation] private theorem gramian_apply (A K : Matrix (Fin n) (Fin n) ℝ)
     (s : ℝ) (i j : Fin n) :
@@ -615,7 +617,8 @@ noises `M, M'` uncorrelated with them (all square integrable),
     rfl
   rw [e1, e2, covariance_add_left hY (hM i) (hY'.add (hM' j)), covariance_add_right hY hY' (hM' j),
     covariance_add_right (hM i) hY' (hM' j),
-    covariance_fun_sum_fun_sum (fun k => (hX k).const_mul (C i k)) (fun l => (hX' l).const_mul (C j l)),
+    covariance_fun_sum_fun_sum (fun k => (hX k).const_mul (C i k))
+      (fun l => (hX' l).const_mul (C j l)),
     covariance_fun_sum_left (fun k => (hX k).const_mul (C i k)) (hM' j),
     covariance_fun_sum_right (fun l => (hX' l).const_mul (C j l)) (hM i)]
   simp only [covariance_const_mul_left, covariance_const_mul_right, h1, h2, mul_zero,

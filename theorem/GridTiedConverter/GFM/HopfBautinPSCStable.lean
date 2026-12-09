@@ -21,9 +21,10 @@ Model boundary.
 * The chart: the rational chart `ι' y = y₀ a + y₁ b` of the rotated frame, `a = Re q = (0, 5, 1)`,
   `b = Im q/√26 = (2, 0, 1)` (`q = (2√26 i, 5, 1 + √26 i)`), its left inverse `π'` vanishing on the
   stable eigenvector `w = (26/5, 1, −1/5)` (`J_rot w = −2 w`), the reduced linear part
-  `rotR y = (y₁, −26 y₀)`; in the grid frame `ι = R_{−π/4} ι'`, `π = π' R_{π/4}`, a chart of the
-  critical plane of `(R_{−π/4} q, R_{−π/4} p)` at `ω = √26`. The approximate centre manifold is
-  `φ = R_{−π/4} H ∘ π`, `H(y) = h(y) w`, `h` of degrees two to four with rational coefficients.
+  `PlanarFocus.rotR 26 y = (y₁, −26 y₀)`; in the grid frame `ι = R_{−π/4} ι'`, `π = π' R_{π/4}`,
+  a chart of the critical plane of `(R_{−π/4} q, R_{−π/4} p)` at `ω = √26`. The approximate
+  centre manifold is `φ = R_{−π/4} H ∘ π`, `H(y) = h(y) w`, `h` of degrees two to four with rational
+  coefficients.
 * Level: exact. The trigonometric nonlinearities enter through the sixth-order Taylor remainders
   of `cos` and `sin`; the rotation is exact; the homological identities and every chart identity
   are rational; `l₁ = 0` and `l₂ = −1525502329√26/8032500` are computed in `ℚ(√26)`. No floating
@@ -53,16 +54,15 @@ Results.
   `BautinStable.r`, `BautinStable.r_pos`, `BautinStable.r_sq`, `BautinStable.qv`,
   `BautinStable.pv3`, `BautinStable.critQ_eq`, `BautinStable.critP_eq`,
   `BautinStable.isCriticalPair_bpt`.
-* The charts: `BautinStable.iotaR`, `BautinStable.piR`, `BautinStable.rotR`, `BautinStable.wv`,
-  `BautinStable.iotaR_apply`, `BautinStable.piR_apply`, `BautinStable.rotR_apply`,
-  `BautinStable.rotR_rotR`, `BautinStable.piR_iotaR`, `BautinStable.piR_wv`, `BautinStable.A_wv`,
+* The charts: `BautinStable.iotaR`, `BautinStable.piR`, `BautinStable.wv`,
+  `BautinStable.iotaR_apply`, `BautinStable.piR_apply`, `BautinStable.piR_iotaR`,
+  `BautinStable.piR_wv`, `BautinStable.A_wv`,
   `BautinStable.piR_A_iotaR`, `BautinStable.isChart_R`, `BautinStable.sub_iotaR_piR`;
   `BautinStable.iotaG`, `BautinStable.piG`, `BautinStable.piG_rotT`, **`BautinStable.isChart_G`**,
   `BautinStable.sub_iotaG_piG`.
 * The manifold: `BautinStable.hL2` … `BautinStable.hL4`, `BautinStable.hL`,
   `BautinStable.manifoldH`, `BautinStable.manifoldG`, `BautinStable.manifold` and the hypotheses
-  on `φ` (`BautinStable.contDiffAt_manifold`, `BautinStable.manifold_zero`,
-  `BautinStable.fderiv_manifold_zero`, `BautinStable.critP_manifold`).
+  on `φ` (`BautinStable.manifold_data`, from `Degenerate.polyGraph_data`).
 * The chart field and its quintic jet: `BautinStable.chartPt`, `BautinStable.chartField_eq`,
   `BautinStable.lin0` … `BautinStable.lin2`, `BautinStable.chartPt_apply`, `BautinStable.G_eq`,
   `BautinStable.low1_eq` … `BautinStable.low3_eq`, `BautinStable.f1_sub_low` …
@@ -73,7 +73,7 @@ Results.
 * **The invariance defect is `O(‖u‖⁵)`**: `BautinStable.dcomp`, `BautinStable.main_eq_high`,
   `BautinStable.defect_eq`, `BautinStable.dcomp_isBigO`, `BautinStable.isOrder_defect`.
 * The jet in the rotation frame: `BautinStable.jet`, `BautinStable.jetN`,
-  `BautinStable.frameY_rotR`, `BautinStable.jetF_frame`, `BautinStable.jetG_frame`,
+  `BautinStable.jetF_frame`, `BautinStable.jetG_frame`,
   `BautinStable.jet_nrm`; the Lyapunov chain `BautinStable.jv_c30` … `BautinStable.jv_l2`;
   **`BautinStable.jet_l1_eq_zero`** and **`BautinStable.jet_l2_eq`**
   (`l₂(J) = −1525502329√26/8032500 < 0`).
@@ -99,7 +99,8 @@ open powerlib.Dynamics (State isBigO_linear_two isBigO_norm_pow_of_le cosLow sin
 open powerlib.NormalForm.LyapunovCoefficient
 open powerlib.Dynamics.CenterManifold
 open powerlib.Dynamics.Degenerate
-open powerlib.Dynamics.Degenerate.PlanarFocus (frameX frameY Jet5)
+open powerlib.Dynamics.Degenerate.PlanarFocus (frameX frameY Jet5 rotR rotR_apply rotR_rotR
+  frameY_rotR)
 
 namespace BautinStable
 
@@ -276,12 +277,6 @@ def piR : State 3 →L[ℝ] State 2 :=
     (innerSL ℝ (WithLp.toLp 2 ![1 / 15, -13 / 75, 13 / 15] : State 3)).smulRight
       (EuclideanSpace.single (1 : Fin 2) (1 : ℝ))
 
-/-- The reduced linear part in the rational chart, `(y₀, y₁) ↦ (y₁, −26 y₀)`. -/
-def rotR : State 2 →L[ℝ] State 2 :=
-  (EuclideanSpace.proj (1 : Fin 2)).smulRight (EuclideanSpace.single (0 : Fin 2) (1 : ℝ)) +
-    (-26 : ℝ) • (EuclideanSpace.proj (0 : Fin 2)).smulRight
-      (EuclideanSpace.single (1 : Fin 2) (1 : ℝ))
-
 /-- The stable eigenvector `w = (26/5, 1, −1/5)` (`J_rot w = −2 w`), spanning `ker π'`. -/
 def wv : State 3 := WithLp.toLp 2 ![26 / 5, 1, -1 / 5]
 
@@ -299,17 +294,6 @@ def wv : State 3 := WithLp.toLp 2 ![26 / 5, 1, -1 / 5]
     Fin.sum_univ_three, RCLike.inner_apply, conj_trivial]
   simp
   constructor <;> ring
-
-/-- The reduced linear part, componentwise. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem rotR_apply (y : State 2) :
-    rotR y 0 = y 1 ∧ rotR y 1 = -26 * y 0 := by
-  simp [rotR]
-
-/-- `rotR² = −(√26)²`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem rotR_rotR (y : State 2) :
-    rotR (rotR y) = -(r ^ 2) • y := by
-  rw [r_sq]
-  ext i; fin_cases i <;> simp [rotR]
 
 /-- `π' ι' = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem piR_iotaR (y : State 2) : piR (iotaR y) = y := by
@@ -331,9 +315,9 @@ def wv : State 3 := WithLp.toLp 2 ![26 / 5, 1, -1 / 5]
 
 /-- `π' J_rot ι' = rotR`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem piR_A_iotaR (y : State 2) :
-    piR (bpt.rotJ (iotaR y)) = rotR y := by
+    piR (bpt.rotJ (iotaR y)) = rotR 26 y := by
   obtain ⟨h0, h1⟩ := piR_apply (bpt.rotJ (iotaR y))
-  obtain ⟨r0, r1⟩ := rotR_apply y
+  obtain ⟨r0, r1⟩ := rotR_apply 26 y
   ext i; fin_cases i
   · simp only [Fin.zero_eta, h0, r0, rotJ_apply, iotaR_apply]; simp; ring
   · simp only [Fin.mk_one, h1, r1, rotJ_apply, iotaR_apply]; simp; ring
@@ -528,26 +512,15 @@ def manifold (x : State 3) : State 3 := manifoldG (piG x)
   obtain ⟨L, hL', hLv⟩ := hasFDerivAt_manifoldH y
   exact ⟨(rotT bpt.δ).comp L, (rotT bpt.δ).hasFDerivAt.comp y hL', fun v => by simp [hLv]⟩
 
-/-- `φ` is `C¹`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem contDiffAt_manifold : ContDiffAt ℝ 1 manifold 0 :=
-  ((rotT bpt.δ).contDiff.comp (contDiff_poly3_smul_comp hL piG wv)).contDiffAt
-
-/-- `φ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem manifold_zero : manifold 0 = 0 := by
-  simp [manifold, manifoldG, manifoldH, hL, hL2, hL3, hL4]
-
-/-- `Dφ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem fderiv_manifold_zero : fderiv ℝ manifold 0 = 0 := by
-  obtain ⟨L, hL', hLv⟩ := hasFDerivAt_manifoldG (piG 0)
-  have hc : HasFDerivAt manifold (L.comp piG) 0 := hL'.comp (0 : State 3) piG.hasFDerivAt
-  rw [hc.fderiv]
-  ext v i
-  simp [hLv, hL, hL2, hL3, hL4]
-
-/-- `φ` takes values in `ker P`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem critP_manifold (x : State 3) :
-    critP (rotC bpt.δ qv) (rotC bpt.δ pv3) (manifold x) = 0 := by
-  rw [← isChart_G.ι_π, manifold, manifoldG, piG_rotT, piR_manifoldH, map_zero]
+/-- **The approximate centre manifold is a polynomial graph over the chart**: `φ` is `C¹`,
+`φ(0) = 0`, `Dφ(0) = 0` and `φ` takes values in `ker P` (`Degenerate.polyGraph_data`). Static
+evidence on the model. -/
+@[tmio M, powerlib_domain] theorem manifold_data :
+    ContDiffAt ℝ 1 manifold 0 ∧ manifold 0 = 0 ∧ fderiv ℝ manifold 0 = 0 ∧
+      ∀ x, critP (rotC bpt.δ qv) (rotC bpt.δ pv3) (manifold x) = 0 :=
+  polyGraph_data [(hL, wv)] (by simp [-Prod.forall, hL, hL2, hL3, hL4])
+    (rotT bpt.δ) piG _ (by simp [← isChart_G.ι_π, piG_rotT, piR_wv])
+    fun x => by simp [manifold, manifoldG, manifoldH]
 
 /-! ## The chart field -/
 
@@ -565,7 +538,7 @@ Static evidence on the model. -/
 model. -/
 @[tmio M, powerlib_domain] theorem chartField_eq (y : State 2) :
     chartField (fderiv ℝ bpt.field 0) fnl manifold iotaG piG y =
-      rotR y + piR (frot (chartPt y)) := by
+      rotR 26 y + piR (frot (chartPt y)) := by
   have hA : fderiv ℝ bpt.field 0 (iotaG y) = rotT bpt.δ (bpt.rotJ (iotaR y)) := by
     rw [iotaG, ContinuousLinearMap.comp_apply, fderiv_rotT]
   rw [chartField, iotaG_add_manifold, hA, fnl_rotT, ← map_add, piG_rotT, map_add, piR_A_iotaR]
@@ -839,7 +812,7 @@ model. -/
     rw [frot_apply, c0, ← map_add, add_smul]
     rfl
   rw [hN, ← map_sub, ← sub_smul]
-  obtain ⟨r0, r1⟩ := rotR_apply y
+  obtain ⟨r0, r1⟩ := rotR_apply 26 y
   congr 2
   simp only [PiLp.add_apply, r0, r1, dcomp, G0, G1, pv]
   ring
@@ -937,11 +910,6 @@ def jetN : Jet5 where
 /-- The quintic jet of the chart field in the rotation coordinates of `rotR`: `ω` times the
 normalised jet, `jetN.nrm ω⁻¹` (`ω = √26`). -/
 def jet : Jet5 := jetN.nrm r⁻¹
-
-/-- The second rotation coordinate of `rotR`, `−y₁/√26`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem frameY_rotR (u : State 2) :
-    frameY rotR r u = -r⁻¹ * u 1 := by
-  rw [PlanarFocus.frameY_apply, (rotR_apply u).1]
 
 /-- The jet in the rotation frame is the chart jet: `F_J(a, Y) = cF(a, −√26 Y)`. Static evidence
 on the model. -/
@@ -1170,15 +1138,16 @@ open BautinStable in
   have hr0 : r ≠ 0 := r_pos.ne'
   refine mem_den_locallyAsymptoticallyStable_of_secondLyapunov_neg bpt (by rw [h1]; norm_num)
     (by rw [h0]; norm_num) (by rw [h2, h1, h0]; norm_num) isCriticalPair_bpt isChart_G
-    rotR_rotR ⟨contDiffAt_manifold, manifold_zero, fderiv_manifold_zero, critP_manifold⟩
-    isOrder_defect (J := jet) ⟨?_, ?_⟩
+    (fun y => by rw [rotR_rotR, r_sq])
+    manifold_data isOrder_defect
+    (J := jet) ⟨?_, ?_⟩
     ⟨jet_l1_eq_zero, by rw [jet_l2_eq]; nlinarith [r_pos]⟩
   · refine (G0_sub_jet.trans_isLittleO
       (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero (by norm_num : 5 < 6))).congr_left
       fun y => ?_
     rw [show (fun x => bpt.field x - fderiv ℝ bpt.field 0 x) = fnl from rfl, chartField_eq,
       frameY_rotR, jetF_frame, show -(r * (-r⁻¹ * y 1)) = y 1 by field_simp]
-    simp only [PlanarFocus.frameX_apply, PiLp.add_apply, (rotR_apply y).1, G0, Bautin.pv]
+    simp only [PlanarFocus.frameX_apply, PiLp.add_apply, (rotR_apply 26 y).1, G0, Bautin.pv]
     field_simp
     ring
   · refine ((G1_sub_jet.const_mul_left (-r⁻¹)).trans_isLittleO
@@ -1191,7 +1160,7 @@ open BautinStable in
       rw [e]; field_simp
     rw [show (fun x => bpt.field x - fderiv ℝ bpt.field 0 x) = fnl from rfl, chartField_eq,
       frameY_rotR, frameY_rotR, PlanarFocus.frameX_apply, hG']
-    simp only [PiLp.add_apply, (rotR_apply y).2, G1, Bautin.pv]
+    simp only [PiLp.add_apply, (rotR_apply 26 y).2, G1, Bautin.pv]
     have h26 : (26 : ℝ) = r ^ 2 := r_sq.symm
     field_simp
     rw [h26]

@@ -105,7 +105,7 @@ noncomputable section
 namespace powerlib.Synchronous.FluxDecay
 
 open Matrix LinearSystems TMIO Filter Topology
-open powerlib.Synchronous.FluxDecayParametric (Params Weak Driven)
+open powerlib.Synchronous.FluxDecayParametric (Params Limit Weak Driven)
 open powerlib.Synchronous.FluxDecayConverse (Converse)
 
 /-! ## The characteristic polynomial -/
@@ -400,24 +400,28 @@ its swing pair `±jν` lies on the imaginary axis. -/
     (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (t : ℝ) {P : Flow.Property}
     (hP : P.Attractive ∨ P = .contractive) :
     connection% (weakModel f hH hω hK hT 0 t ∉ family.den (.flow P)) :=
-  not_mem_den_of_critical _ (by simp [weakModel, Weak.machine, Weak.params])
-    (by simp [weakModel, Weak.machine, Weak.params]) hP
+  not_mem_den_of_critical _ (by simp [weakModel, Weak.machine, Weak.params, Params.pumped,
+      Limit.K1, Limit.amp])
+    (by simp [weakModel, Weak.machine, Weak.params, Params.pumped, Limit.K1, Limit.amp]) hP
 
 /-- At `ε = 0` the driven-field machine (`D = 0`, `K₂ = 0`) satisfies no attractive sentence. -/
 @[tmio TM, powerlib_domain] theorem drivenModel_zero_not_mem_den (f : Driven) (hH : 0 < f.H)
     (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (t : ℝ) {P : Flow.Property}
     (hP : P.Attractive ∨ P = .contractive) :
     connection% (drivenModel f hH hω hK hT 0 t ∉ family.den (.flow P)) :=
-  not_mem_den_of_critical _ (by simp [drivenModel, Driven.machine, Driven.params])
-    (by simp [drivenModel, Driven.machine, Driven.params]) hP
+  not_mem_den_of_critical _ (by simp [drivenModel, Driven.machine, Driven.params, Params.pumped,
+      Limit.K1, Limit.amp])
+    (by simp [drivenModel, Driven.machine, Driven.params, Params.pumped, Limit.K1, Limit.amp]) hP
 
 /-- At `ε = 0` the converse machine (`D = 0`, `K₄ = 0`) satisfies no attractive sentence. -/
 @[tmio TM, powerlib_domain] theorem converseModel_zero_not_mem_den (f : Converse) (hH : 0 < f.H)
     (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (t : ℝ) {P : Flow.Property}
     (hP : P.Attractive ∨ P = .contractive) :
     connection% (converseModel f hH hω hK hT 0 t ∉ family.den (.flow P)) :=
-  not_mem_den_of_critical _ (by simp [converseModel, Converse.machine, Converse.params])
-    (by simp [converseModel, Converse.machine, Converse.params]) hP
+  not_mem_den_of_critical _ (by simp [converseModel, Converse.machine, Converse.params,
+      Params.pumped, Limit.K1, Limit.amp])
+    (by simp [converseModel, Converse.machine, Converse.params, Params.pumped, Limit.K1,
+        Limit.amp]) hP
 
 /-! ## The unpumped machines at small `ε`: the first-order damping decides -/
 
@@ -445,7 +449,7 @@ def converseUnpumped (f : Converse) (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 <
       ε * (f.Dh ^ 2 * f.K₃ * f.Td0 - 4 * f.H * f.Dh * f.ν ^ 2 * f.dh * (f.K₃ * f.Td0) ^ 2 +
         2 * f.H * f.ω₀ * f.K2h * f.K₃ ^ 2 * f.K4h * f.Td0)) := by
   rw [routhQuantity_eq]
-  simp only [Weak.params]
+  simp only [Weak.params, Limit.K1]
   field_simp
   ring
 
@@ -459,7 +463,7 @@ def converseUnpumped (f : Converse) (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 <
       ε * (f.Dh ^ 2 * f.K₃ * f.Td0 - 4 * f.H * f.Dh * f.ν ^ 2 * f.dh * (f.K₃ * f.Td0) ^ 2)) := by
   have hm : 1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 ≠ 0 := by positivity
   rw [routhQuantity_eq]
-  simp only [Driven.params, Driven.sD, Driven.mden, Driven.tau]
+  simp only [Driven.params, Limit.K1, Driven.sD, Limit.mden, Limit.tau]
   field_simp
   ring
 
@@ -472,7 +476,7 @@ first-order damping `s' = D̂/(4H) + ω₀K₂K₃K̂₄τ/(4Hm)` (`FluxDecayCon
       ε * (f.Dh ^ 2 * f.K₃ * f.Td0 - 4 * f.H * f.Dh * f.ν ^ 2 * f.dh * (f.K₃ * f.Td0) ^ 2)) := by
   have hm : 1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 ≠ 0 := by positivity
   rw [routhQuantity_eq]
-  simp only [Converse.params, Converse.sD, Converse.mden, Converse.tau]
+  simp only [Converse.params, Limit.K1, Converse.sD, Limit.mden, Limit.tau]
   field_simp
   ring
 
@@ -525,10 +529,10 @@ averaged swing pair (`FluxDecayParametric.Weak.shift_eq`), which the field does 
   have hm : 0 < 2 * f.H * (1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2) := by positivity
   have hev := eventually_isHurwitz_iff (fun ε => f.params ε) (fun _ => hH) (fun _ => hK)
     (fun _ => hT) (mul_ne_zero hm.ne' hD) (weak_routhQuantity f hω.ne')
-    (eventually_coeff2_pos _ hH (by simp only [coeff2, Weak.params]; fun_prop)
-      (by simp [coeff2, Weak.params]))
-    (eventually_coeff0_pos _ hH hν (by simp only [coeff0, Weak.params]; fun_prop)
-      (by simp only [coeff0, Weak.params]; field_simp; ring))
+    (eventually_coeff2_pos _ hH (by simp only [coeff2, Weak.params, Limit.K1]; fun_prop)
+      (by simp [coeff2, Weak.params, Limit.K1]))
+    (eventually_coeff0_pos _ hH hν (by simp only [coeff0, Weak.params, Limit.K1]; fun_prop)
+      (by simp only [coeff0, Weak.params, Limit.K1]; field_simp; ring))
   obtain ⟨ε₀, hε₀, h⟩ := (nhdsGT_basis (0 : ℝ)).eventually_iff.1 hev
   refine ⟨ε₀, hε₀, fun ε hε hlt => ?_⟩
   rw [(connection_proof% family_isLinear.mem_den_hurwitz hP)]
@@ -546,14 +550,14 @@ unpumped machine is the first-order averaging verdict without pump. -/
       (drivenUnpumped f hH hω hK hT ε ∈ family.den (.flow P) ↔ 0 < f.sD)) := by
   unfold powerlib.TMIO.Statement
   have hm : 0 < 8 * f.H ^ 2 * f.mden := by
-    have : 0 < f.mden := by unfold Driven.mden; positivity
+    have : 0 < f.mden := f.mden_pos
     positivity
   have hev := eventually_isHurwitz_iff (fun ε => f.params ε) (fun _ => hH) (fun _ => hK)
     (fun _ => hT) (mul_ne_zero hm.ne' hs) (driven_routhQuantity f hω.ne')
-    (eventually_coeff2_pos _ hH (by simp only [coeff2, Driven.params]; fun_prop)
-      (by simp [coeff2, Driven.params]))
-    (eventually_coeff0_pos _ hH hν (by simp only [coeff0, Driven.params]; fun_prop)
-      (by simp only [coeff0, Driven.params]; field_simp; ring))
+    (eventually_coeff2_pos _ hH (by simp only [coeff2, Driven.params, Limit.K1]; fun_prop)
+      (by simp [coeff2, Driven.params, Limit.K1]))
+    (eventually_coeff0_pos _ hH hν (by simp only [coeff0, Driven.params, Limit.K1]; fun_prop)
+      (by simp only [coeff0, Driven.params, Limit.K1]; field_simp; ring))
   obtain ⟨ε₀, hε₀, h⟩ := (nhdsGT_basis (0 : ℝ)).eventually_iff.1 hev
   refine ⟨ε₀, hε₀, fun ε hε hlt => ?_⟩
   rw [(connection_proof% family_isLinear.mem_den_hurwitz hP)]
@@ -570,14 +574,14 @@ positive (`FluxDecayConverse.Converse.sD`). -/
       (converseUnpumped f hH hω hK hT ε ∈ family.den (.flow P) ↔ 0 < f.sD)) := by
   unfold powerlib.TMIO.Statement
   have hm : 0 < 8 * f.H ^ 2 * f.mden := by
-    have : 0 < f.mden := by unfold Converse.mden; positivity
+    have : 0 < f.mden := f.mden_pos
     positivity
   have hev := eventually_isHurwitz_iff (fun ε => f.params ε) (fun _ => hH) (fun _ => hK)
     (fun _ => hT) (mul_ne_zero hm.ne' hs) (converse_routhQuantity f hω.ne')
-    (eventually_coeff2_pos _ hH (by simp only [coeff2, Converse.params]; fun_prop)
-      (by simp [coeff2, Converse.params]))
-    (eventually_coeff0_pos _ hH hν (by simp only [coeff0, Converse.params]; fun_prop)
-      (by simp only [coeff0, Converse.params]; field_simp; ring))
+    (eventually_coeff2_pos _ hH (by simp only [coeff2, Converse.params, Limit.K1]; fun_prop)
+      (by simp [coeff2, Converse.params, Limit.K1]))
+    (eventually_coeff0_pos _ hH hν (by simp only [coeff0, Converse.params, Limit.K1]; fun_prop)
+      (by simp only [coeff0, Converse.params, Limit.K1]; field_simp; ring))
   obtain ⟨ε₀, hε₀, h⟩ := (nhdsGT_basis (0 : ℝ)).eventually_iff.1 hev
   refine ⟨ε₀, hε₀, fun ε hε hlt => ?_⟩
   rw [(connection_proof% family_isLinear.mem_den_hurwitz hP)]

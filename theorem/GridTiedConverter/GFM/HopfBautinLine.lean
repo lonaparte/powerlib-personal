@@ -1,5 +1,4 @@
-import theorem.GridTiedConverter.GFM.HopfLineInstability
-import theorem.Dynamics.CenterReductionBautin
+import theorem.GridTiedConverter.GFM.HopfBautinSurface
 
 /-! # Degenerate Hopf points (`ℓ₁ = 0`) of the VSM on a dynamic R–L line (four states)
 
@@ -43,14 +42,18 @@ second-coefficient laws are `theorem/Dynamics/Degenerate/PlanarFocus2.lean` and
 
 Results.
 * The path and its data: `Line.VSM.bautinPath`, `bautinPath_point` (zero current),
-  `bautinPath_meets` (balanced and physical), `bautinPath_jac`, `bautinPath_coeffs`
+  `bautinPath_eq_bautinSurf` (the path is the line `w = 1` of the family `bautinSurf` of
+  `theorem/GridTiedConverter/GFM/HopfBautinSurface.lean`), `bautinPath_meets` (balanced and
+  physical) and `bautinPath_boundary` (on the Hopf boundary), both read from the family at
+  `w = 1`, `bautinPath_jac`, `bautinPath_coeffs`
   (`a₃ = a₁ = 2s + 2/s`, `a₂ = s² + 5`, `a₀ = 4 + s²`: on the boundary),
   `bautinPath_charpoly`, `bautinPath_isCriticalPair` (`q = (s(4 + s²), i s(4 + s²), s − 2i,
   s² + 2 − is)` and the explicit `p`).
 * `bautinPath_firstLyapunov`: `ℓ₁ = s³(s² + 4)² N(s)/(D₁(s) D₂(s))` with
   `N(s) = s¹⁰ + 12s⁸ − 22s⁶ − 132s⁴ − 160s² − 64` (`bautinNum`),
   `D₁ = s⁶ + 10s⁴ + 17s² + 4`, `D₂ = s⁶ + 16s⁴ + 32s² + 16`; `bautinPath_sign_firstLyapunov`
-  (`sign ℓ₁ = sign N(s)`), `bautinNum_neg` (`0 < s ≤ 2`), `bautinNum_pos` (`s ≥ 21/10`).
+  (`sign ℓ₁ = sign N(s)`), `bautinNum_neg` (`0 < s ≤ 2`), `bautinNum_pos` (`s ≥ 21/10`);
+  `bautinSurfNum_one` (on the line `w = 1` the Bautin polynomial of the family is `s⁴ N(s)`).
 * **Degenerate points exist**: `exists_bautinPath_firstLyapunov_eq_zero` (a zero
   `s* ∈ (2, 21/10)` of `N`, `ℓ₁ = 0` there) and `exists_boundary_firstLyapunov_eq_zero` (a
   balanced physical model on the Hopf boundary with a critical pair and `ℓ₁ = 0`); the zero is
@@ -64,7 +67,6 @@ Results.
   exact order-four approximate centre manifold and the quintic jet of its chart field
   (`theorem/GridTiedConverter/GFM/HopfBautinData.lean`), through
   `Line.VSM.mem_den_unstable_of_secondLyapunov_pos` below.
-* `bautinPath_boundary`: every point of the path is on the Hopf boundary.
 
 Family and connection conclusions.
 No new family: connection conclusions on `Line.VSM.family`.
@@ -97,14 +99,20 @@ def bautinPath (s : ℝ) : Model := ⟨⟨⟨1, 1, s, 1, 1⟩, 1 / (4 + s ^ 2), 
   ext i
   fin_cases i <;> simp [Model.point, qss, bautinPath, Network.is]
 
+/-- **The path `bautinPath` is the line `w = 1` of the family.** Static evidence on the model. -/
+@[tmio M, powerlib_domain] theorem bautinPath_eq_bautinSurf {s : ℝ} (hs : s ≠ 0) :
+    bautinPath s = bautinSurf s 1 := by
+  have h4 : 4 + s ^ 2 ≠ 0 := by positivity
+  have h4' : (s ^ 2 + 1 ^ 2 - 1) ^ 2 + 4 * s ^ 2 ≠ 0 := by positivity
+  simp only [bautinPath, bautinSurf, Model.mk.injEq, VSM.mk.injEq, and_true, true_and]
+  constructor <;> field_simp <;> ring
+
 /-- Every point of the path (`s > 0`) is balanced and physical. Satisfaction of the
 requirements. -/
 @[tmio M, powerlib_domain] theorem bautinPath_meets {s : ℝ} (hs : 0 < s) :
     Meets (bautinPath s) .balanced ∧ Meets (bautinPath s) .physical := by
-  refine ⟨?_, ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩⟩
-  · norm_num [Meets, bautinPath, Network.qssPower, Network.is, Network.power_eq]
-  all_goals simp only [bautinPath]
-  all_goals positivity
+  rw [bautinPath_eq_bautinSurf hs.ne']
+  exact bautinSurf_meets hs one_pos (by nlinarith [mul_pos hs hs])
 
 /-- The Jacobian along the path, `[[0, 1, 0, 0], [0, −2/s, −(4 + s²), 0], [0, 0, −s, 1],
 [1, 0, −1, −s]]`. Static evidence on the model. -/
@@ -142,6 +150,13 @@ def bautinDen2 (s : ℝ) : ℝ := s ^ 6 + 16 * s ^ 4 + 32 * s ^ 2 + 16
 /-- `N(s) = s¹⁰ + 12s⁸ − 22s⁶ − 132s⁴ − 160s² − 64`. -/
 def bautinNum (s : ℝ) : ℝ :=
   s ^ 10 + 12 * s ^ 8 - 22 * s ^ 6 - 132 * s ^ 4 - 160 * s ^ 2 - 64
+
+/-- On the line `w = 1` the Bautin polynomial is `s⁴ bautinNum s`. Static evidence on the
+model. -/
+@[tmio M, powerlib_domain] theorem bautinSurfNum_one (s : ℝ) :
+    bautinSurfNum s 1 = s ^ 4 * bautinNum s := by
+  unfold bautinSurfNum bautinNum
+  ring
 
 /-- The critical right eigenvector. -/
 def bautinPathQ (s : ℝ) : Fin 4 → ℂ :=
@@ -202,13 +217,7 @@ Static evidence on the model. -/
   have hD : s ^ 6 + 10 * s ^ 4 + 17 * s ^ 2 + 4 ≠ 0 := by positivity
   have h4 : s ^ 2 + 4 ≠ 0 := by positivity
   have h4' : 4 + s ^ 2 ≠ 0 := by positivity
-  refine ⟨?_, one_pos, ?_, ?_, ?_⟩
-  · have hf : (bautinPath s).field = (bautinPath s).g.field := by
-      funext z; simp [Model.field, bautinPath_point]
-    rw [hf]
-    ext i
-    fin_cases i <;> norm_num [field, bautinPath, Network.power_eq, Network.rateD,
-      Network.rateQ, Network.X]
+  refine ⟨⟨one_pos, ?_, ?_, ?_⟩, ?_⟩
   · rw [bautinPath_jacobianC hs]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, bautinPathQ, Complex.ext_iff,
@@ -232,6 +241,12 @@ Static evidence on the model. -/
     all_goals (try refine ⟨?_, ?_⟩)
     all_goals field_simp
     all_goals ring
+  · have hf : (bautinPath s).field = (bautinPath s).g.field := by
+      funext z; simp [Model.field, bautinPath_point]
+    rw [hf]
+    ext i
+    fin_cases i <;> norm_num [field, bautinPath, Network.power_eq, Network.rateD,
+      Network.rateQ, Network.X]
 
 /-- **The first Lyapunov coefficient along the path**:
 `ℓ₁ = s³(s² + 4)² N(s)/(D₁(s) D₂(s))`. Static evidence on the model. -/
@@ -443,11 +458,8 @@ whose first Lyapunov coefficient vanishes (a point of the path, `s* ∈ (2, 21/1
           (bautinPath s).g.coeff1 (bautinPath s).Q =
         (bautinPath s).g.coeff1 (bautinPath s).Q ^ 2 +
           (bautinPath s).g.coeff3 ^ 2 * (bautinPath s).g.coeff0 (bautinPath s).Q := by
-  obtain ⟨h3, h2, h1, h0⟩ := bautinPath_coeffs hs
-  rw [h3, h2, h1, h0]
-  refine ⟨by positivity, by positivity, by positivity, ?_⟩
-  field_simp
-  ring
+  rw [bautinPath_eq_bautinSurf hs.ne']
+  exact bautinSurf_boundary hs one_pos (by nlinarith [mul_pos hs hs])
 
 /-- **The path is supercritical below `s = 2`**: for `0 < s ≤ 2` the boundary point is locally
 asymptotically stable (`ℓ₁ < 0`, `mem_den_locallyAsymptoticallyStable_of_firstLyapunov_neg`). -/
@@ -514,7 +526,7 @@ jet `J` of the chart field of `φ` in the critical chart, with `l₁(J) = 0` and
   obtain ⟨r, hchar, hr⟩ := m.exists_charpoly_factor_of_boundary h3 h1 h0 hH
     (m.sq_freq_of_isCriticalPair h3.ne' hcp)
   exact localAsymptoticStable_of_l2_neg_of_charpoly m.contDiff_field hcp hchar hr
-    (IsCriticalPair.isCritical hcp rfl).isChart (rotL_rotL ω) hφ hφ0 hDφ hφP hdef hx hy hl1 hl2
+    hcp.toIsCritical.isChart (rotL_rotL ω) hφ hφ0 hDφ hφP hdef hx hy hl1 hl2
 
 /-- **A degenerate Hopf point with `l₂ > 0` is unstable** (hypotheses as
 `mem_den_locallyAsymptoticallyStable_of_secondLyapunov_neg`, `l₂(J) > 0`;
@@ -545,7 +557,7 @@ jet `J` of the chart field of `φ` in the critical chart, with `l₁(J) = 0` and
   obtain ⟨r, hchar, hr⟩ := m.exists_charpoly_factor_of_boundary h3 h1 h0 hH
     (m.sq_freq_of_isCriticalPair h3.ne' hcp)
   exact unstable_of_l2_pos_of_charpoly m.contDiff_field hcp hchar hr
-    (IsCriticalPair.isCritical hcp rfl).isChart (rotL_rotL ω) hφ hφ0 hDφ hφP hdef hx hy hl1 hl2
+    hcp.toIsCritical.isChart (rotL_rotL ω) hφ hφ0 hDφ hφP hdef hx hy hl1 hl2
 
 end Degenerate
 

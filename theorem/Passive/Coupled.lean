@@ -40,7 +40,10 @@ Results.
 * `Coupled` (`primary`, `secondary`, `M`), `flux₁`, `flux₂` (on complex currents: phasors or
   space vectors), `magneticEnergy` (`L₁ i₁²/2 + M i₁ i₂ + L₂ i₂²/2`), `leakage`
   (`σ = 1 − M²/(L₁ L₂)`), `coupling` (`k = M/√(L₁ L₂)`), `impedanceMatrix`, `inputImpedance`, the
-  T arms `teePrimary`, `teeSecondary`, `teeShunt`.
+  T arms `teePrimary`, `teeSecondary`, `teeShunt`, `swap` (the windings exchanged).
+* Exchanging the windings: `swap_primary`, `swap_secondary`, `swap_M`, `swap_swap`, `flux₁_swap`,
+  `flux₂_swap` (`ψ₁` of `w.swap` at `(i₂, i₁)` is `ψ₂` of `w`), `flux₁_conj`, `flux₂_conj` (the
+  flux of conjugate currents is the conjugate flux).
 * Coupling: `coupling_sq` (`k² = M²/(L₁ L₂)`), `leakage_eq` (`σ = 1 − k²`), `abs_coupling_lt_one`
   (`|k| < 1` for a pair with `M² < L₁ L₂`).
 * Energy: `two_mul_magneticEnergy` (`2 L₁ W = (L₁ i₁ + M i₂)² + (L₁ L₂ − M²) i₂²`),
@@ -110,6 +113,47 @@ def teeSecondary : SeriesRLC := ⟨w.secondary.R, w.secondary.L - w.M, w.seconda
 
 /-- The shunt inductor `M` of the T equivalent. -/
 def teeShunt : SeriesRLC := ⟨0, w.M, 0⟩
+
+/-- The pair with its windings exchanged: primary `w.secondary`, secondary `w.primary`, the same
+mutual inductance. Every secondary-side law of a symmetric statement is the primary-side law of
+`w.swap`. -/
+def swap : Coupled := ⟨w.secondary, w.primary, w.M⟩
+
+/-! ## Exchanging the windings -/
+
+/-- The primary winding of `w.swap` is the secondary of `w`. -/
+@[simp, tmio M, powerlib_domain] theorem swap_primary : w.swap.primary = w.secondary := rfl
+
+/-- The secondary winding of `w.swap` is the primary of `w`. -/
+@[simp, tmio M, powerlib_domain] theorem swap_secondary : w.swap.secondary = w.primary := rfl
+
+/-- Exchanging the windings keeps the mutual inductance. -/
+@[simp, tmio M, powerlib_domain] theorem swap_M : w.swap.M = w.M := rfl
+
+/-- Exchanging the windings twice gives back the pair. -/
+@[simp, tmio M, powerlib_domain] theorem swap_swap : w.swap.swap = w := rfl
+
+/-- The primary flux of `w.swap` at the exchanged currents is the secondary flux of `w`. -/
+@[tmio M, powerlib_domain] theorem flux₁_swap (i₁ i₂ : ℂ) :
+    w.swap.flux₁ i₂ i₁ = w.flux₂ i₁ i₂ := by
+  simp only [flux₁, flux₂, swap_primary, swap_M]
+  ring
+
+/-- The secondary flux of `w.swap` at the exchanged currents is the primary flux of `w`. -/
+@[tmio M, powerlib_domain] theorem flux₂_swap (i₁ i₂ : ℂ) :
+    w.swap.flux₂ i₂ i₁ = w.flux₁ i₁ i₂ := by
+  simp only [flux₁, flux₂, swap_secondary, swap_M]
+  ring
+
+/-- The flux of conjugate currents is the conjugate flux (real inductances). -/
+@[tmio M, powerlib_domain] theorem flux₁_conj (i₁ i₂ : ℂ) :
+    w.flux₁ (conj i₁) (conj i₂) = conj (w.flux₁ i₁ i₂) := by
+  simp [flux₁]
+
+/-- The secondary flux of conjugate currents is the conjugate secondary flux. -/
+@[tmio M, powerlib_domain] theorem flux₂_conj (i₁ i₂ : ℂ) :
+    w.flux₂ (conj i₁) (conj i₂) = conj (w.flux₂ i₁ i₂) := by
+  simp [flux₂]
 
 /-! ## The coupling coefficient -/
 

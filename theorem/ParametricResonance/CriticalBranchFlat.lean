@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.CoreAllOrdersClosedForm
 import theorem.Periodic.FloquetLyapunov
+import theorem.LinearAlgebra.EigenIndex
 
 /-! # The flat critical branch: the multiplier `−1` is simple, the system is Lyapunov stable
 
@@ -126,8 +127,7 @@ the unit circle. -/
       (CriticalBranch.detCoeff (CriticalBranch.effCoeff (CriticalBranch.mtc Φ))) k = 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), (-1 : ℂ) ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)) ∧
       (∀ μ ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), μ = -1 ∨ ‖μ‖ < 1) ∧
-      ∀ v : Fin 2 ⊕ Y → ℂ, ((Φ ε).map (algebraMap ℝ ℂ) - (-1 : ℂ) • 1) ^ 2 *ᵥ v = 0 →
-        ((Φ ε).map (algebraMap ℝ ℂ) - (-1 : ℂ) • 1) *ᵥ v = 0 := by
+      LinearAlgebra.SemisimpleAt ((Φ ε).map (algebraMap ℝ ℂ)) (-1) := by
   obtain ⟨κ, hκa, -, hκc, hmem, hloc⟩ := CriticalBranch.critical_branch hΦ h0 hρ hdet htr
   have hz := CriticalBranch.eventually_eq_zero_of_tc hκa fun k => by rw [hκc]; exact hflat k
   obtain ⟨-, -, -, -, hE, -⟩ :=
@@ -224,9 +224,7 @@ other eigenvalue strictly inside the unit circle. -/
       (-1 : ℂ) ∈ spectrum ℂ ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ)) ∧
       (∀ μ ∈ spectrum ℂ ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ)),
         μ = -1 ∨ ‖μ‖ < 1) ∧
-      ∀ v : Fin 2 ⊕ Y → ℂ,
-        ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ) - (-1 : ℂ) • 1) ^ 2 *ᵥ v = 0 →
-          ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ) - (-1 : ℂ) • 1) *ᵥ v = 0 := by
+      LinearAlgebra.SemisimpleAt ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ)) (-1) := by
   obtain ⟨hΨ, hmtc, hΨ0⟩ := BlockAllOrders.frame_family hM hT.le E
   have hφ : CriticalBranch.mtc
       (fun ε => fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • F t) T 0) =

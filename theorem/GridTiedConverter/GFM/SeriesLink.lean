@@ -1,5 +1,4 @@
-import theorem.SpecialFunctions.Elementary
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import theorem.SpecialFunctions.PhasorPair
 
 /-! # The EMF–series-link port shared by the droop and matching cores with a dynamic network
 
@@ -29,10 +28,15 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 `X(1 ± μ)`), Appendix B; `verification/check_droop_vsg.py`, `verification/check_matching.py`.
 
 Results.
-* `conj_φ`, `pw_real`; partial derivatives `hasDerivAt_φ`, `hasDerivAt_φt`, `hasDerivAt_pw_δ`,
-  `hasDerivAt_pw_i`, `hasDerivAt_pw_m` (`pwδ`, `pwi`, `pwm`, `pwδδ`); the modulation as the
-  directional derivative of the Jacobian entries, `line_pwδ`, `line_pwi`, `line_pwm` (the Park
-  rotations `P_δi = −jP_i`, `P_δī = jP_ī`); `φ_mul_φt` (`φ φ̃ = A²`).
+* `Z`, `φ`, `φt` are the generic impedance and phasor pair `SpecialFunctions.imp`,
+  `SpecialFunctions.phasor`, `SpecialFunctions.phasorConj`
+  (`theorem/SpecialFunctions/PhasorPair.lean`, whose laws `conj_phasor`, `hasDerivAt_phasor`,
+  `hasDerivAt_phasorConj`, `phasor_mul_phasorConj` give `conj φ = φ̃`, `φ' = jφ`, `φ̃' = −jφ̃`,
+  `φ φ̃ = A²`).
+* `pw_real`; partial derivatives `hasDerivAt_pw_δ`, `hasDerivAt_pw_i`, `hasDerivAt_pw_m`
+  (`pwδ`, `pwi`, `pwm`, `pwδδ`); the modulation as the directional derivative of the Jacobian
+  entries, `line_pwδ`, `line_pwi`, `line_pwm` (the Park rotations `P_δi = −jP_i`,
+  `P_δī = jP_ī`).
 * The current equations: `nett_real`, `hasDerivAt_net_δ`, `hasDerivAt_net_v`, `hasDerivAt_net_i`,
   `hasDerivAt_net_θg` (the grid angle enters additively), `line_netδ`, `line_netv` (the Park
   rotation and the `E = A v` bilinearity of the network rows).
@@ -59,6 +63,8 @@ None: static evidence on the link (derivatives, transfers).
 noncomputable section
 namespace powerlib.GFM
 open Complex ComplexConjugate
+open SpecialFunctions (imp phasor phasorConj conj_phasor hasDerivAt_phasor hasDerivAt_phasorConj
+  phasor_mul_phasorConj)
 
 /-- An EMF of amplitude `A` behind the series link `R + jX` (base frequency `ω_b`) against the grid
 voltage `V`. -/
@@ -73,24 +79,21 @@ namespace SeriesLink
 
 variable (l : SeriesLink)
 
-def Z : ℂ := (l.R : ℂ) + (l.X : ℂ) * I
+/-- The link impedance `Z = R + jX` and its conjugate partner `Z̄ = R − jX`. -/
+abbrev Z : ℂ := imp l.R l.X
 def Zc : ℂ := (l.R : ℂ) - (l.X : ℂ) * I
 /-- `ω_b/X`. -/
 def an : ℝ := l.ωb / l.X
 /-- EMF factor `A e^{jδ}` (complexified angle) and its conjugate partner `A e^{−jδ}`. -/
-def φ (δ : ℂ) : ℂ := l.A * exp (δ * I)
-def φt (δ : ℂ) : ℂ := l.A * exp (-(δ * I))
+abbrev φ (δ : ℂ) : ℂ := phasor l.A δ
+abbrev φt (δ : ℂ) : ℂ := phasorConj l.A δ
 /-- Port quantity `p = (φ ī + φ̃ i)/2`. -/
 def pw (δ i m : ℂ) : ℂ := (l.φ δ * m + l.φt δ * i) / 2
-
-@[tmio M, powerlib_domain] theorem conj_φ (δ : ℝ) : conj (l.φ δ) = l.φt δ := by
-  simp only [φ, φt, map_mul, conj_ofReal, ← Complex.exp_conj, conj_I]
-  congr 2; ring
 
 /-- On the real slice the port quantity is `Re(φ ī)`. -/
 @[tmio M, powerlib_domain] theorem pw_real (δ : ℝ) (i : ℂ) :
     l.pw δ i (conj i) = ((l.φ δ * conj i).re : ℂ) := by
-  rw [pw, ← l.conj_φ]
+  rw [pw, φt, ← conj_phasor]
   apply Complex.ext
   all_goals (simp [Complex.mul_re, Complex.mul_im]; try ring)
 
@@ -101,21 +104,10 @@ def pwi (δ : ℂ) : ℂ := l.φt δ / 2
 def pwm (δ : ℂ) : ℂ := l.φ δ / 2
 def pwδδ (δ i m : ℂ) : ℂ := (-l.φ δ * m - l.φt δ * i) / 2
 
-@[tmio M, powerlib_domain] theorem hasDerivAt_φ (δ : ℂ) : HasDerivAt l.φ (I * l.φ δ) δ := by
-  have h := (((hasDerivAt_id δ).mul_const I).cexp).const_mul (l.A : ℂ)
-  convert h using 1
-  · funext x; simp [φ]
-  · simp [φ]; ring
-
-@[tmio M, powerlib_domain] theorem hasDerivAt_φt (δ : ℂ) : HasDerivAt l.φt (-I * l.φt δ) δ := by
-  have h := (((hasDerivAt_id δ).mul_const I).neg.cexp).const_mul (l.A : ℂ)
-  convert h using 1
-  · funext x; simp [φt]
-  · simp [φt]; ring
-
 @[tmio M, powerlib_domain] theorem hasDerivAt_pw_δ (δ i m : ℂ) :
     HasDerivAt (fun δ => l.pw δ i m) (l.pwδ δ i m) δ := by
-  have h := (((l.hasDerivAt_φ δ).mul_const m).add ((l.hasDerivAt_φt δ).mul_const i)).div_const 2
+  have h := (((hasDerivAt_phasor l.A δ).mul_const m).add
+    ((hasDerivAt_phasorConj l.A δ).mul_const i)).div_const 2
   convert h using 1
   · funext x; simp [pw]
   · simp only [pwδ]; ring
@@ -145,8 +137,8 @@ def pwδδ (δ i m : ℂ) : ℂ := (-l.φ δ * m - l.φt δ * i) / 2
     simpa using ((hasDerivAt_id (0 : ℂ)).mul_const zi).const_add i
   have hm : HasDerivAt (fun t : ℂ => m + t * zm) zm 0 := by
     simpa using ((hasDerivAt_id (0 : ℂ)).mul_const zm).const_add m
-  have hφ := (l.hasDerivAt_φ (δ + 0 * zδ)).comp (0 : ℂ) hL
-  have hφt := (l.hasDerivAt_φt (δ + 0 * zδ)).comp (0 : ℂ) hL
+  have hφ := (hasDerivAt_phasor l.A (δ + 0 * zδ)).comp (0 : ℂ) hL
+  have hφt := (hasDerivAt_phasorConj l.A (δ + 0 * zδ)).comp (0 : ℂ) hL
   simp only [zero_mul, add_zero] at hφ hφt
   have h := ((((hφ.const_mul I).mul hm).sub ((hφt.const_mul I).mul hi))).div_const 2
   convert h using 1
@@ -157,7 +149,7 @@ def pwδδ (δ i m : ℂ) : ℂ := (-l.φ δ * m - l.φt δ * i) / 2
     HasDerivAt (fun t => l.pwi (δ + t * zδ)) (-I * l.pwi δ * zδ) 0 := by
   have hL : HasDerivAt (fun t : ℂ => δ + t * zδ) zδ 0 := by
     simpa using ((hasDerivAt_id (0 : ℂ)).mul_const zδ).const_add δ
-  have h := ((l.hasDerivAt_φt (δ + 0 * zδ)).comp (0 : ℂ) hL).div_const 2
+  have h := ((hasDerivAt_phasorConj l.A (δ + 0 * zδ)).comp (0 : ℂ) hL).div_const 2
   simp only [zero_mul, add_zero] at h
   convert h using 1
   · funext t; simp [pwi]
@@ -167,7 +159,7 @@ def pwδδ (δ i m : ℂ) : ℂ := (-l.φ δ * m - l.φt δ * i) / 2
     HasDerivAt (fun t => l.pwm (δ + t * zδ)) (I * l.pwm δ * zδ) 0 := by
   have hL : HasDerivAt (fun t : ℂ => δ + t * zδ) zδ 0 := by
     simpa using ((hasDerivAt_id (0 : ℂ)).mul_const zδ).const_add δ
-  have h := ((l.hasDerivAt_φ (δ + 0 * zδ)).comp (0 : ℂ) hL).div_const 2
+  have h := ((hasDerivAt_phasor l.A (δ + 0 * zδ)).comp (0 : ℂ) hL).div_const 2
   simp only [zero_mul, add_zero] at h
   convert h using 1
   · funext t; simp [pwm]
@@ -183,13 +175,13 @@ def nett (θg δ v m : ℂ) : ℂ := l.an * (l.φt δ * v - l.V * exp (-(θg * I
 /-- On the real slice the conjugate current equation is the conjugate of the current equation. -/
 @[tmio M, powerlib_domain] theorem nett_real (θg δ v : ℝ) (i : ℂ) :
     l.nett θg δ v (conj i) = conj (l.net θg δ v i) := by
-  simp only [nett, net, map_mul, map_sub, conj_ofReal, ← l.conj_φ, ← Complex.exp_conj, conj_I,
-    Zc, Z, map_add, an]
+  simp only [nett, net, map_mul, map_sub, conj_ofReal, ← conj_phasor, ← Complex.exp_conj, conj_I,
+    Zc, Z, imp, map_add, an]
   congr 3; simp; ring
 
 @[tmio M, powerlib_domain] theorem hasDerivAt_net_δ (θg δ v i : ℂ) :
     HasDerivAt (fun δ => l.net θg δ v i) (l.an * (I * l.φ δ * v)) δ := by
-  have h := ((((l.hasDerivAt_φ δ).mul_const v).sub_const (l.V * exp (θg * I))).sub_const
+  have h := ((((hasDerivAt_phasor l.A δ).mul_const v).sub_const (l.V * exp (θg * I))).sub_const
     (l.Z * i)).const_mul (l.an : ℂ)
   convert h using 1
   funext x; simp [net]
@@ -229,7 +221,7 @@ so the Jacobian does not depend on it. -/
     simpa using ((hasDerivAt_id (0 : ℂ)).mul_const zδ).const_add δ
   have hv : HasDerivAt (fun t : ℂ => 1 + t * zv) zv 0 := by
     simpa using ((hasDerivAt_id (0 : ℂ)).mul_const zv).const_add 1
-  have hφ := (l.hasDerivAt_φ (δ + 0 * zδ)).comp (0 : ℂ) hL
+  have hφ := (hasDerivAt_phasor l.A (δ + 0 * zδ)).comp (0 : ℂ) hL
   simp only [zero_mul, add_zero] at hφ
   have h := (((hφ.const_mul I).mul hv)).const_mul (l.an : ℂ)
   convert h using 1
@@ -240,7 +232,7 @@ so the Jacobian does not depend on it. -/
     HasDerivAt (fun t => (l.an : ℂ) * l.φ (δ + t * zδ)) (I * ((l.an : ℂ) * l.φ δ) * zδ) 0 := by
   have hL : HasDerivAt (fun t : ℂ => δ + t * zδ) zδ 0 := by
     simpa using ((hasDerivAt_id (0 : ℂ)).mul_const zδ).const_add δ
-  have h := ((l.hasDerivAt_φ (δ + 0 * zδ)).comp (0 : ℂ) hL).const_mul (l.an : ℂ)
+  have h := ((hasDerivAt_phasor l.A (δ + 0 * zδ)).comp (0 : ℂ) hL).const_mul (l.an : ℂ)
   simp only [zero_mul, add_zero] at h
   convert h using 1
   simp; ring
@@ -260,17 +252,11 @@ def tin (b bt δ0 s : ℂ) : ℂ :=
 def tqu (b bt δ0 s : ℂ) : ℂ :=
   I * (l.pwi δ0 * (b / (s + l.an * l.Z)) - l.pwm δ0 * (bt / (s + l.an * l.Zc)))
 
-@[tmio M, powerlib_domain] theorem φ_mul_φt (δ : ℂ) : l.φ δ * l.φt δ = (l.A : ℂ) ^ 2 := by
-  simp only [φ, φt]
-  rw [show (l.A : ℂ) * exp (δ * I) * (l.A * exp (-(δ * I))) =
-    (l.A : ℂ) ^ 2 * (exp (δ * I) * exp (-(δ * I))) by ring, ← Complex.exp_add]
-  simp
-
 /-- The Park element of every link: `P_δ = (j(A² − Vφ)/Z̄ − j(A² − Vφ̃)/Z)/2`. -/
 @[tmio M, powerlib_domain] theorem pwδ_eq (δ0 : ℂ) :
     l.pwδ δ0 (l.i0 δ0) (l.m0 δ0) =
       (I * (l.A ^ 2 - l.V * l.φ δ0) / l.Zc - I * (l.A ^ 2 - l.V * l.φt δ0) / l.Z) / 2 := by
-  have hV := l.φ_mul_φt δ0
+  have hV := phasor_mul_phasorConj l.A δ0
   simp only [pwδ, i0, m0]
   linear_combination (I / (2 * l.Zc) - I / (2 * l.Z)) * hV
 
@@ -279,7 +265,7 @@ def tqu (b bt δ0 s : ℂ) : ℂ :=
 @[tmio M, powerlib_domain] theorem tin_amp (δ0 s : ℂ) :
     l.tin (l.an * l.φ δ0) (l.an * l.φt δ0) δ0 s =
       l.an * l.A ^ 2 / 2 * (1 / (s + l.an * l.Z) + 1 / (s + l.an * l.Zc)) := by
-  have hV := l.φ_mul_φt δ0
+  have hV := phasor_mul_phasorConj l.A δ0
   simp only [tin, pwi, pwm]
   linear_combination ((l.an : ℂ) / 2 * (1 / (s + l.an * l.Z) + 1 / (s + l.an * l.Zc))) * hV
 
@@ -287,7 +273,7 @@ def tqu (b bt δ0 s : ℂ) : ℂ :=
 @[tmio M, powerlib_domain] theorem tqu_amp (δ0 s : ℂ) :
     l.tqu (l.an * l.φ δ0) (l.an * l.φt δ0) δ0 s =
       I * (l.an * l.A ^ 2 / 2) * (1 / (s + l.an * l.Z) - 1 / (s + l.an * l.Zc)) := by
-  have hV := l.φ_mul_φt δ0
+  have hV := phasor_mul_phasorConj l.A δ0
   simp only [tqu, pwi, pwm]
   linear_combination (I * (l.an : ℂ) / 2 * (1 / (s + l.an * l.Z) - 1 / (s + l.an * l.Zc))) * hV
 
@@ -307,7 +293,7 @@ times the voltage-magnitude transfers (input `(−a_n, −a_n)`), rotated by `j`
 @[tmio M, powerlib_domain] theorem anZ_lossless (hR : l.R = 0) (hX : l.X ≠ 0) :
     (l.an : ℂ) * l.Z = l.ωb * I ∧ (l.an : ℂ) * l.Zc = -(l.ωb * I) := by
   have hXc : (l.X : ℂ) ≠ 0 := by exact_mod_cast hX
-  simp only [an, Z, Zc, hR]
+  simp only [an, Z, imp, Zc, hR]
   push_cast
   constructor <;> (field_simp; ring)
 
@@ -315,8 +301,8 @@ times the voltage-magnitude transfers (input `(−a_n, −a_n)`), rotated by `j`
     l.φ δ0 = l.A * ((Real.cos δ0 : ℂ) + Real.sin δ0 * I) ∧
       l.φt δ0 = l.A * ((Real.cos δ0 : ℂ) - Real.sin δ0 * I) := by
   constructor
-  · simp only [φ]; rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
-  · simp only [φt]; rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
+  · simp only [φ, phasor]; rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
+  · simp only [φt, phasorConj]; rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
 
 /-- Off the base frequency the sideband factors do not vanish: `jx ± jω_b ≠ 0` for `x² ≠ ω_b²`. -/
 @[tmio M, powerlib_domain] theorem sideband_ne {x : ℝ} (hx : x ^ 2 ≠ l.ωb ^ 2) :
@@ -337,7 +323,7 @@ times the voltage-magnitude transfers (input `(−a_n, −a_n)`), rotated by `j`
   have hXc : (l.X : ℂ) ≠ 0 := by exact_mod_cast hX
   obtain ⟨hφ, hφt⟩ := l.φ_expand δ0
   have hsc := Real.cos_sq_add_sin_sq δ0
-  simp only [pwδδ, pwδ, i0, m0, Z, Zc, hR, hφ, hφt]
+  simp only [pwδδ, pwδ, i0, m0, Z, imp, Zc, hR, hφ, hφt]
   generalize Real.cos δ0 = c at *
   generalize Real.sin δ0 = sn at *
   have hsc' : (c : ℂ) ^ 2 + (sn : ℂ) ^ 2 = 1 := by exact_mod_cast hsc

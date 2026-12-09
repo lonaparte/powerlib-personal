@@ -1,4 +1,5 @@
 import theorem.LTI.PowerBounded
+import theorem.LinearAlgebra.EigenIndex
 
 /-! # Maps at the rate of their linear part: attained exactly when the linear part is power bounded
 
@@ -272,9 +273,8 @@ eigenvalue of `D` has modulus `≤ ρ` and every eigenvalue `μ` of modulus `ρ`
     (hρ0 : 0 < ρ) (hρ1 : ρ < 1) :
     (∃ δ C : ℝ, 0 < δ ∧ ∀ ξ, ‖ξ - p‖ < δ → ∀ k : ℕ, ‖F^[k] ξ - p‖ ≤ C * ρ ^ k * ‖ξ - p‖) ↔
       (∀ μ ∈ spectrum ℂ (D.map (algebraMap ℝ ℂ)), ‖μ‖ ≤ ρ) ∧
-        ∀ μ ∈ spectrum ℂ (D.map (algebraMap ℝ ℂ)), ‖μ‖ = ρ → ∀ v : Fin n → ℂ,
-          (D.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-            (D.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 :=
+        ∀ μ ∈ spectrum ℂ (D.map (algebraMap ℝ ℂ)), ‖μ‖ = ρ →
+          LinearAlgebra.SemisimpleAt (D.map (algebraMap ℝ ℂ)) μ :=
   (exists_norm_iterate_le_iff hr hc hrem hρ0 hρ1).trans (LTI.exists_norm_pow_le_iff_real D hρ0)
 
 /-- **At `ρ = 0` the criterion fails.** The map `F(x) = x²` of `ℝ = Fin 1 → ℝ` has the quadratic

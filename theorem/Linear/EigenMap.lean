@@ -13,7 +13,8 @@ Scope.
   read through their complexification `Linear.complexify`. Spectra are read through complex
   eigenpairs `(μ, v)`, `v ≠ 0`, `complexify A *ᵥ v = μ • v`, the form of LeanForControl's
   `IsHurwitz` and of `LTI.SchurStable`, or through the characteristic matrix
-  (`Linear.SpectrallyStable`, `spectrallyStable_iff_forall_eigen`).
+  (`Linear.SpectrallyStable`, `spectrallyStable_iff_forall_eigen`), or through the complex
+  spectrum of the complexification (`spectrallyStable_iff_forall_spectrum`).
 * A Möbius image of `A` is any `M` with `(γ A + δ) M = α A + β` (real coefficients,
   `α δ − β γ ≠ 0`): positive scalings `c A` (time bases), shifts `A − c`, and the one-step matrices
   `1 + hA`, `(1 − hA)⁻¹`, `(1 − hA/2)⁻¹ (1 + hA/2)` of forward Euler, backward Euler and the
@@ -42,6 +43,7 @@ Results.
   and forced responses are transported (`conj_right`, `conj_left`, `conj_dot`, their real
   versions `conj_right_real`, `conj_left_real`, `conj_dot_real`, and `conj_forced`).
 * Characteristic polynomials: `spectrallyStable_iff_forall_eigen`,
+  `spectrallyStable_iff_forall_spectrum` (the same through the complex spectrum),
   `spectrallyStable_congr_charpoly` (matrices with the same characteristic polynomial, possibly on
   different index types, are spectrally stable together), `isHurwitz_congr_charpoly`;
   `charpoly_conj` (`S T = 1` gives `χ(T A S) = χ(A)`), `spectrallyStable_conj`,
@@ -272,6 +274,12 @@ variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq
     fun h hdet => ?_⟩
   obtain ⟨v, hv, hz⟩ := (det_characteristicMatrix_eq_zero_iff_exists_eigenpair A μ).mp hdet
   exact h v hv hz
+
+/-- Spectral stability read through the complex spectrum of the complexified matrix. -/
+@[tmio T, powerlib_foundation] theorem spectrallyStable_iff_forall_spectrum (A : Matrix ι ι ℝ) :
+    SpectrallyStable A ↔ ∀ lam ∈ spectrum ℂ (complexify A), lam.re < 0 := by
+  simp only [spectrallyStable_iff_forall_eigen, LTI.mem_spectrum_iff_exists_eigvec]
+  exact ⟨fun h lam ⟨v, hv, he⟩ => h lam v hv he, fun h lam v hv he => h lam ⟨v, hv, he⟩⟩
 
 /-- Matrices with the same characteristic polynomial, possibly on different index types, are
 spectrally stable together. -/

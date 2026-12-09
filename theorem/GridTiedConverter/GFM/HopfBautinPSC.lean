@@ -27,7 +27,7 @@ Model boundary.
 * The chart: the rational chart `ι' y = y₀ a + y₁ b`, `a = Re q = (−4, 1, 1)`,
   `b = Im q/√6 = (2, 0, 1)`, of the explicit critical pair `Bautin.qv`, `Bautin.pv3` at `ω = √6`,
   and its left inverse `π'` vanishing on the stable eigenvector `w = (10, 1, −3)` (`A w = −4 w`);
-  the reduced linear part is `rotR y = (y₁, −6 y₀)` and the rotation coordinates are
+  the reduced linear part is `PlanarFocus.rotR 6 y = (y₁, −6 y₀)` and the rotation coordinates are
   `(y₀, −y₁/√6)`. The approximate centre manifold is `Bautin.manifold = H ∘ π'`, `H(y) = h(y) w`,
   `h` a polynomial of degrees two to four with rational coefficients.
 * Level: exact. The trigonometric nonlinearities enter through the sixth-order Taylor remainders
@@ -52,13 +52,13 @@ Results.
   `Bautin.fderiv_field_zero`, `Bautin.A_apply`, `Bautin.fnl`, `Bautin.fnl_apply`,
   `Bautin.bpt_field_zero`; `Bautin.r` (`= √6`), `Bautin.r_pos`, `Bautin.r_sq`.
 * The critical pair and the chart: `Bautin.qv`, `Bautin.pv3`, `Bautin.isCriticalPair_bpt`;
-  `Bautin.iotaR`, `Bautin.piR`, `Bautin.rotR`, `Bautin.wv`, `Bautin.iotaR_apply`,
-  `Bautin.piR_apply`, `Bautin.rotR_apply`, `Bautin.rotR_rotR`, `Bautin.piR_iotaR`,
+  `Bautin.iotaR`, `Bautin.piR`, `Bautin.wv`, `Bautin.iotaR_apply`, `Bautin.piR_apply`,
+  `Bautin.piR_iotaR` (the reduced linear part is the generic `PlanarFocus.rotR 6`),
   `Bautin.piR_wv`, `Bautin.A_wv`, `Bautin.piR_A_iotaR`, **`Bautin.isChart_R`** (`ι'π' = critP q p`),
   `Bautin.sub_iotaR_piR` (`(1 − P) v = (v₁ − (π' v)₀) w`).
 * The manifold: `Bautin.hL2` … `Bautin.hL4`, `Bautin.hL`, `Bautin.manifoldH`, `Bautin.manifold`,
-  `Bautin.piR_manifoldH`, `Bautin.hasFDerivAt_manifoldH`, `Bautin.contDiffAt_manifold`,
-  `Bautin.manifold_zero`, `Bautin.fderiv_manifold_zero`, `Bautin.critP_manifold`.
+  `Bautin.piR_manifoldH`, `Bautin.hasFDerivAt_manifoldH`, `Bautin.manifold_data` (`C¹`,
+  `φ(0) = 0`, `Dφ(0) = 0`, `P φ = 0`; `Degenerate.polyGraph_data`).
 * The chart field and its quintic jet: `Bautin.chartPt`, `Bautin.chartField_eq`,
   `Bautin.chartPt_apply`, `Bautin.G0`, `Bautin.G1`, `Bautin.f0v`, `Bautin.G_eq`; the linear parts
   `Bautin.lin0_isBigO`, `Bautin.lin1_isBigO`, `Bautin.lin2_isBigO` (`O(‖y‖)`, with the generic
@@ -72,7 +72,7 @@ Results.
   equations of degrees two to four), `Bautin.defect_eq`, `Bautin.dcomp_isBigO`,
   `Bautin.isOrder_defect`.
 * The jet in the rotation frame: `Bautin.jet`, `Bautin.jetN` (`= jet/√6`, `Bautin.jet_nrm`),
-  `Bautin.frameY_rotR`, `Bautin.jetF_frame`, `Bautin.jetG_frame`; the Lyapunov chain
+  `Bautin.jetF_frame`, `Bautin.jetG_frame`; the Lyapunov chain
   `Bautin.jv_c30` … `Bautin.jv_l2`; **`Bautin.jet_l1_eq_zero`** (`l₁(J) = 0`) and
   **`Bautin.jet_l2_eq`** (`l₂(J) = 51200√6/77 > 0`).
 
@@ -109,7 +109,8 @@ open powerlib.Dynamics.LyapunovPerron (expFlow)
 open powerlib.NormalForm.LyapunovCoefficient
 open powerlib.Dynamics.CenterManifold
 open powerlib.Dynamics.Degenerate
-open powerlib.Dynamics.Degenerate.PlanarFocus (frameX frameY Jet5)
+open powerlib.Dynamics.Degenerate.PlanarFocus (frameX frameY Jet5 rotR rotR_apply rotR_rotR
+  frameY_rotR)
 
 section Degenerate
 
@@ -277,7 +278,7 @@ def pv3 : Fin 3 → ℂ :=
     rw [jacobianC, fderiv_field_zero, cmat_toEuclideanCLM]
     rfl
   have hr : (r : ℂ) ^ 2 = 6 := by rw [← Complex.ofReal_pow, r_sq]; norm_num
-  refine ⟨bpt_field_zero, r_pos, ?_, ?_, ?_⟩
+  refine ⟨⟨r_pos, ?_, ?_, ?_⟩, bpt_field_zero⟩
   · rw [hJ]
     ext i
     fin_cases i <;> simp [qv, Matrix.mulVec, dotProduct, Fin.sum_univ_three] <;> ring_nf <;>
@@ -305,12 +306,6 @@ def piR : State 3 →L[ℝ] State 2 :=
     (innerSL ℝ (WithLp.toLp 2 ![2 / 11, 1 / 11, 7 / 11] : State 3)).smulRight
       (EuclideanSpace.single (1 : Fin 2) (1 : ℝ))
 
-/-- The reduced linear part in the rational chart, `(y₀, y₁) ↦ (y₁, −6 y₀)`. -/
-def rotR : State 2 →L[ℝ] State 2 :=
-  (EuclideanSpace.proj (1 : Fin 2)).smulRight (EuclideanSpace.single (0 : Fin 2) (1 : ℝ)) +
-    (-6 : ℝ) • (EuclideanSpace.proj (0 : Fin 2)).smulRight
-      (EuclideanSpace.single (1 : Fin 2) (1 : ℝ))
-
 /-- The stable eigenvector `w = (10, 1, −3)` (`A w = −4 w`), spanning `ker π'`. -/
 def wv : State 3 := WithLp.toLp 2 ![10, 1, -3]
 
@@ -329,17 +324,6 @@ def wv : State 3 := WithLp.toLp 2 ![10, 1, -3]
     Fin.sum_univ_three, RCLike.inner_apply, conj_trivial]
   simp
   constructor <;> ring
-
-/-- The reduced linear part, componentwise. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem rotR_apply (y : State 2) :
-    rotR y 0 = y 1 ∧ rotR y 1 = -6 * y 0 := by
-  simp [rotR]
-
-/-- `rotR² = −(√6)²`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem rotR_rotR (y : State 2) :
-    rotR (rotR y) = -(r ^ 2) • y := by
-  rw [r_sq]
-  ext i; fin_cases i <;> simp [rotR]
 
 /-- `π' ι' = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem piR_iotaR (y : State 2) : piR (iotaR y) = y := by
@@ -361,9 +345,9 @@ def wv : State 3 := WithLp.toLp 2 ![10, 1, -3]
 
 /-- `π' A ι' = rotR`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem piR_A_iotaR (y : State 2) :
-    piR (fderiv ℝ bpt.field 0 (iotaR y)) = rotR y := by
+    piR (fderiv ℝ bpt.field 0 (iotaR y)) = rotR 6 y := by
   obtain ⟨h0, h1⟩ := piR_apply (fderiv ℝ bpt.field 0 (iotaR y))
-  obtain ⟨r0, r1⟩ := rotR_apply y
+  obtain ⟨r0, r1⟩ := rotR_apply 6 y
   ext i; fin_cases i
   · simp only [Fin.zero_eta, h0, r0, A_apply, iotaR_apply]; simp; ring
   · simp only [Fin.mk_one, h1, r1, A_apply, iotaR_apply]; simp; ring
@@ -510,26 +494,15 @@ def manifold (x : State 3) : State 3 := manifoldH (piR x)
       dpoly3 hL (y 0) (y 1) 0 (v 0) (v 1) 0 • wv :=
   hasFDerivAt_poly3_smul hL wv y
 
-/-- `φ` is `C¹`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem contDiffAt_manifold : ContDiffAt ℝ 1 manifold 0 :=
-  (contDiff_poly3_smul_comp hL piR wv).contDiffAt
-
-/-- `φ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem manifold_zero : manifold 0 = 0 := by
-  simp [manifold, manifoldH, hL, hL2, hL3, hL4]
-
-/-- `Dφ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem fderiv_manifold_zero : fderiv ℝ manifold 0 = 0 := by
-  obtain ⟨L, hL', hLv⟩ := hasFDerivAt_manifoldH (piR 0)
-  have hc : HasFDerivAt manifold (L.comp piR) 0 := hL'.comp (0 : State 3) piR.hasFDerivAt
-  rw [hc.fderiv]
-  ext v i
-  simp [hLv, hL, hL2, hL3, hL4]
-
-/-- `φ` takes values in `ker P`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem critP_manifold (x : State 3) :
-    critP qv pv3 (manifold x) = 0 := by
-  rw [← isChart_R.ι_π, manifold, piR_manifoldH, map_zero]
+/-- **The approximate centre manifold is a polynomial graph over the chart**: `φ` is `C¹`,
+`φ(0) = 0`, `Dφ(0) = 0` and `φ` takes values in `ker P` (`Degenerate.polyGraph_data`). Static
+evidence on the model. -/
+@[tmio M, powerlib_domain] theorem manifold_data :
+    ContDiffAt ℝ 1 manifold 0 ∧ manifold 0 = 0 ∧ fderiv ℝ manifold 0 = 0 ∧
+      ∀ x, critP qv pv3 (manifold x) = 0 :=
+  polyGraph_data [(hL, wv)] (by simp [-Prod.forall, hL, hL2, hL3, hL4])
+    (ContinuousLinearMap.id ℝ _) piR _ (by simp [← isChart_R.ι_π, piR_wv])
+    fun x => by simp [manifold, manifoldH]
 
 /-! ## The chart field -/
 
@@ -540,7 +513,7 @@ def chartPt (y : State 2) : State 3 := iotaR y + manifoldH y
 model. -/
 @[tmio M, powerlib_domain] theorem chartField_eq (y : State 2) :
     chartField (fderiv ℝ bpt.field 0) fnl manifold iotaR piR y =
-      rotR y + piR (fnl (chartPt y)) := by
+      rotR 6 y + piR (fnl (chartPt y)) := by
   rw [chartField, manifold, piR_iotaR, map_add, piR_A_iotaR]
   rfl
 
@@ -821,7 +794,7 @@ def dcomp (y : State 2) : ℝ :=
     rw [fnl_apply, c0, add_smul]
     rfl
   rw [hN, ← sub_smul]
-  obtain ⟨r0, r1⟩ := rotR_apply y
+  obtain ⟨r0, r1⟩ := rotR_apply 6 y
   congr 1
   simp only [PiLp.add_apply, r0, r1, dcomp, G0, G1, pv]
   ring
@@ -915,11 +888,6 @@ def jetN : Jet5 where
 /-- The quintic jet of the chart field in the rotation coordinates of `rotR`: `ω` times the
 normalised jet, `jetN.nrm ω⁻¹` (`ω = √6`). -/
 def jet : Jet5 := jetN.nrm r⁻¹
-
-/-- The second rotation coordinate of `rotR`, `−y₁/√6`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem frameY_rotR (u : State 2) :
-    frameY rotR r u = -r⁻¹ * u 1 := by
-  rw [PlanarFocus.frameY_apply, (rotR_apply u).1]
 
 /-- The jet in the rotation frame is the chart jet: `F_J(a, Y) = cF(a, −√6 Y)`. Static evidence
 on the model. -/
@@ -1143,8 +1111,9 @@ the quintic jet `Bautin.jet`; `mem_den_unstable_of_secondLyapunov_pos`). -/
   obtain ⟨h2, h1, h0⟩ := bpt_coeffs
   have hr0 : r ≠ 0 := r_pos.ne'
   refine mem_den_unstable_of_secondLyapunov_pos bpt (by rw [h1]; norm_num)
-    (by rw [h0]; norm_num) (by rw [h2, h1, h0]; norm_num) isCriticalPair_bpt isChart_R rotR_rotR
-    ⟨contDiffAt_manifold, manifold_zero, fderiv_manifold_zero, critP_manifold⟩ isOrder_defect
+    (by rw [h0]; norm_num) (by rw [h2, h1, h0]; norm_num) isCriticalPair_bpt isChart_R
+    (fun y => by rw [rotR_rotR, r_sq])
+    manifold_data isOrder_defect
     (J := jet) ⟨?_, ?_⟩
     ⟨jet_l1_eq_zero, by rw [jet_l2_eq]; exact mul_pos (by norm_num) r_pos⟩
   · refine (G0_sub_jet.trans_isLittleO
@@ -1152,7 +1121,7 @@ the quintic jet `Bautin.jet`; `mem_den_unstable_of_secondLyapunov_pos`). -/
       fun y => ?_
     rw [show (fun x => bpt.field x - fderiv ℝ bpt.field 0 x) = fnl from rfl, chartField_eq,
       frameY_rotR, jetF_frame, show -(r * (-r⁻¹ * y 1)) = y 1 by field_simp]
-    simp only [PlanarFocus.frameX_apply, PiLp.add_apply, (rotR_apply y).1, G0, pv]
+    simp only [PlanarFocus.frameX_apply, PiLp.add_apply, (rotR_apply 6 y).1, G0, pv]
     field_simp
     ring
   · refine ((G1_sub_jet.const_mul_left (-r⁻¹)).trans_isLittleO
@@ -1165,7 +1134,7 @@ the quintic jet `Bautin.jet`; `mem_den_unstable_of_secondLyapunov_pos`). -/
       rw [e]; field_simp
     rw [show (fun x => bpt.field x - fderiv ℝ bpt.field 0 x) = fnl from rfl, chartField_eq,
       frameY_rotR, frameY_rotR, PlanarFocus.frameX_apply, hG']
-    simp only [PiLp.add_apply, (rotR_apply y).2, G1, pv]
+    simp only [PiLp.add_apply, (rotR_apply 6 y).2, G1, pv]
     have h6 : (6 : ℝ) = r ^ 2 := r_sq.symm
     field_simp
     rw [h6]

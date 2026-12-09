@@ -1,13 +1,14 @@
-import theorem.ParametricResonance.ThreeStateCore
+import theorem.ParametricResonance.BlockBoundary
+import theorem.ParametricResonance.SecondOrderClosedForm
 
 /-! # Block cores on the first-order boundary: the effective matrix for every stable block
 
 `BlockBoundary.averagingB_boundary` decides the first-order boundary of the `n`-state 2:1 core
 `BlockAveraging.fullN s d ω A_s A B 0 ε` by the sign of `mixedDet(M, N_eff)`,
-`N_eff = BlockBoundary.effSecond F_z T E`; `ThreeStateCore.effSecond_core` evaluates `N_eff` for
-one stable real mode, constant coupling and no modulated coupling. This file evaluates it for
-every core: any finite stable block `A_s` (only `ρ(e^{TA_s}) < 1`, `T = 2π/ω`), the modulation
-`ε Re{A e^{jωt}}` and the constant perturbation `εB` on all four blocks.
+`N_eff = BlockBoundary.effSecond F_z T E`, but leaves `N_eff` as an integral expression. This
+file evaluates it for every core: any finite stable block `A_s` (only `ρ(e^{TA_s}) < 1`,
+`T = 2π/ω`), the modulation `ε Re{A e^{jωt}}` and the constant perturbation `εB` on all four
+blocks.
 
 * Reduction (`effSecond_eq_sub`). Let `W(u) = (A(u) + B)₂₁ R(ωu/2)` be the coupling out of the
   critical pair seen from the rotating frame, and `Γ` a solution of `A_s Γ − Γ' = W` with
@@ -47,9 +48,9 @@ Scope.
   the stable block enters only through `ρ(e^{TA_s}) < 1` (no norm condition, no
   diagonalizability); statements for all sufficiently small `ε > 0`.
 * Cores: `BlockAveraging.fullN s d ω A_s A B 0 ε` with arbitrary complex `A` and real `B` on all
-four
-  blocks; `A₂₂`, `B₂₂` drop out at this order; `sylv_fin_one` reduces `sylv` for one real mode to
-  `ThreeStateCore.lamInv`, the case of `ThreeStateCore.effSecond_core`.
+  four blocks; `A₂₂`, `B₂₂` drop out at this order; `sylv_fin_one` reduces `sylv` for one real
+  mode `a` to `Z (aI − μJ)⁻¹` (`lamInv`); the three-state core (one real stable mode, constant
+  coupling) is `ThreeStateCore.three_state_boundary`.
 * Not covered here: `blockMixed = 0` — decided at third order by the sign of `thirdK` in
   `BlockThirdOrderClosedForm.core_third_order_sd`, whose hypothesis `secondM = 0` is
   `blockMixed = 0` (`ThirdOrderIdentification.blockMixed_eq_secondM`)
@@ -64,9 +65,8 @@ four
   `theorem/PowerSystem/Synchronous/FluxDecayParametric.lean`.
 
 Source: the wave-7 question of this library (the effective matrix of a block core for any stable
-block and modulated coupling, left open in `theorem/ParametricResonance/ThreeStateCore.lean`);
-`BlockBoundary.averagingB_boundary`, `BlockBoundary.effSecond`,
-`ThreeStateCore.secondTerm_toBlocks₁₁`, `SecondOrder.mixedDet_secondTerm_trigPoly`,
+block and modulated coupling); `BlockBoundary.averagingB_boundary`, `BlockBoundary.effSecond`,
+`SecondOrder.mixedDet_secondTerm_trigPoly`,
 `BlockAveraging.rot_conj` (`theorem/ParametricResonance/BlockBoundary.lean`,
 `theorem/ParametricResonance/SecondOrderClosedForm.lean`,
 `theorem/ParametricResonance/BlockAveraging.lean`); adiabatic elimination of stable modes
@@ -75,10 +75,14 @@ Operators*, the reduction process; Yakubovich–Starzhinskii, *Linear Differenti
 Periodic Coefficients*).
 
 Results.
+* `mulRightL`, `mulLeftL`, `integral_mul_const_matrix`, `integral_const_matrix_mul` (a matrix
+  factor out of an interval integral), `lamInv` (`(aI − νJ)⁻¹`).
 * `antiJ`, `rot_mul_mul_rot`, `integral_rot_int_mul`, `integral_rot_mul_mul_rot` — the rotating
   average of `R(ar) M R(br)`.
 * `sylv`, `sylv_spec`, `hasDerivAt_mul_rot`, `mul_rot_spec`, `sylv_fin_one` — the rotating
   Sylvester equation and its harmonic solutions.
+* `secondTerm_toBlocks₁₁` — the critical block of the second Picard term,
+  `(N₂(F))₁₁ = N₂(F₁₁) + ∫₀ᵀ F₁₂ ∫₀ʳ F₂₁`.
 * `mulBil`, `hasDerivAt_expS_neg_mul`, `FzB_toBlocks₁₂`, `FzB_toBlocks₂₁`, `effSecond_eq_sub` —
   the reduction of `N_eff` to the critical block.
 * `norm_ofReal_mul_I_div_two_sq`, `re_sub_mul_I_mul_mk`, `re_mul_quarter_I_mul_star_mk`,
@@ -116,10 +120,47 @@ open scoped Matrix.Norms.Operator Interval
 open Boundary (mixedDet secondTerm)
 open Transform (rot)
 open TwoToOne (left right stdForm refl1 refl2)
-open BlockAveraging (fullN Fz Fzc expS Psi PsiInv clampT shiftRe shiftIm projJ)
+open BlockAveraging (fullN Fz Fzc expS Psi PsiInv clampT shiftRe shiftIm projJ blk12 blk21)
 open TwoToOne (modReal)
 open BlockBoundary (effSecond)
-open ThreeStateCore (blk12 blk21 mulLeftL mulRightL)
+
+/-! ## Matrix factors and the rotating resolvent of one real mode -/
+
+section Helpers
+
+/-- Right multiplication by a fixed matrix as a continuous linear map. -/
+def mulRightL {m n p : Type*} [Fintype m] [Fintype n] [Fintype p] (B : Matrix n p ℝ) :
+    Matrix m n ℝ →L[ℝ] Matrix m p ℝ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun X => X * B
+      map_add' := fun X Y => Matrix.add_mul X Y B
+      map_smul' := fun c X => Matrix.smul_mul c X B }
+
+/-- Left multiplication by a fixed matrix as a continuous linear map. -/
+def mulLeftL {m n p : Type*} [Fintype m] [Fintype n] [Fintype p] (B : Matrix m n ℝ) :
+    Matrix n p ℝ →L[ℝ] Matrix m p ℝ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun X => B * X
+      map_add' := fun X Y => Matrix.mul_add B X Y
+      map_smul' := fun c X => Matrix.mul_smul B c X }
+
+/-- `∫ₐᵇ f(t) B dt = (∫ₐᵇ f) B` for a continuous matrix function `f`. -/
+@[tmio T, powerlib_foundation] theorem integral_mul_const_matrix {m n p : Type*} [Fintype m]
+    [Fintype n] [Fintype p] {f : ℝ → Matrix m n ℝ} (hf : Continuous f) (B : Matrix n p ℝ)
+    (a b : ℝ) : ∫ t in a..b, f t * B = (∫ t in a..b, f t) * B :=
+  (mulRightL B).intervalIntegral_comp_comm (hf.intervalIntegrable a b)
+
+/-- `∫ₐᵇ B f(t) dt = B ∫ₐᵇ f` for a continuous matrix function `f`. -/
+@[tmio T, powerlib_foundation] theorem integral_const_matrix_mul {m n p : Type*} [Fintype m]
+    [Fintype n] [Fintype p] {f : ℝ → Matrix n p ℝ} (hf : Continuous f) (B : Matrix m n ℝ)
+    (a b : ℝ) : ∫ t in a..b, B * f t = B * ∫ t in a..b, f t :=
+  (mulLeftL B).intervalIntegral_comp_comm (hf.intervalIntegrable a b)
+
+/-- `(aI − νJ)⁻¹ = (aI + νJ)/(a² + ν²)`, the resolvent of the stable exponent `a` seen from the
+rotating frame of frequency `ν` (`sylv_fin_one`). -/
+def lamInv (a ν : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := (a ^ 2 + ν ^ 2)⁻¹ • (a • 1 + ν • Transform.J)
+
+end Helpers
 
 /-! ## Rotations in the rotating frame -/
 
@@ -176,8 +217,8 @@ and difference are integer multiples `mω`, `nω` of the pump frequency (`T = 2�
   simp_rw [e]
   rw [intervalIntegral.integral_add ((continuous_const.matrix_mul (hrc m)).intervalIntegrable _ _)
       ((continuous_const.matrix_mul (hrc n)).intervalIntegrable _ _),
-    ThreeStateCore.integral_const_matrix_mul (hrc m),
-    ThreeStateCore.integral_const_matrix_mul (hrc n), integral_rot_int_mul hω,
+    integral_const_matrix_mul (hrc m),
+    integral_const_matrix_mul (hrc n), integral_rot_int_mul hω,
     integral_rot_int_mul hω]
   split_ifs <;> simp [smul_add]
 
@@ -247,9 +288,9 @@ omit [DecidableEq Y] in
     Matrix.mul_assoc, Matrix.mul_assoc]
 
 /-- For one real stable mode `a` the rotating Sylvester solution is `sylv [a] μ Z = Z (aI − μJ)⁻¹`
-(`ThreeStateCore.lamInv`). -/
+(`lamInv`). -/
 @[tmio T, powerlib_foundation] theorem sylv_fin_one {a μ : ℝ} (h : a ^ 2 + μ ^ 2 ≠ 0)
-    (Z : Matrix (Fin 1) (Fin 2) ℝ) : sylv !![a] μ Z = Z * ThreeStateCore.lamInv a μ := by
+    (Z : Matrix (Fin 1) (Fin 2) ℝ) : sylv !![a] μ Z = Z * lamInv a μ := by
   have hS : (!![a] * !![a] + μ ^ 2 • (1 : Matrix (Fin 1) (Fin 1) ℝ)) = !![a ^ 2 + μ ^ 2] := by
     ext i j; fin_cases i; fin_cases j; simp; ring
   have hinv : (!![a ^ 2 + μ ^ 2] : Matrix (Fin 1) (Fin 1) ℝ)⁻¹ = !![(a ^ 2 + μ ^ 2)⁻¹] := by
@@ -257,7 +298,7 @@ omit [DecidableEq Y] in
     ext i j; fin_cases i; fin_cases j; simp [Matrix.mul_apply, h]
   have hrow : ∀ (c : ℝ) (X : Matrix (Fin 1) (Fin 2) ℝ), !![c] * X = c • X := fun c X => by
     ext i j; fin_cases i; simp [Matrix.mul_apply]
-  rw [sylv, hS, hinv, hrow, hrow, ThreeStateCore.lamInv, Matrix.mul_smul, Matrix.mul_add,
+  rw [sylv, hS, hinv, hrow, hrow, lamInv, Matrix.mul_smul, Matrix.mul_add,
     Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one]
 
 end Sylvester
@@ -288,6 +329,48 @@ def mulBil : Matrix Y Y ℝ →L[ℝ] Matrix Y (Fin 2) ℝ →L[ℝ] Matrix Y (F
   show expS As (-u) * Γ' + -(expS As (-u) * As) * Γ u = _
   rw [Matrix.mul_sub, Matrix.neg_mul, Matrix.mul_assoc]
   abel
+
+/-- **The critical block of the second Picard term.**
+`(N₂(F))₁₁ = N₂(F₁₁) + ∫₀ᵀ F₁₂(r) ∫₀ʳ F₂₁(u) du dr`: the critical block of the second-order
+monodromy term is the second Picard term of the critical block plus the excursion through the
+stable block. -/
+@[tmio T, powerlib_foundation] theorem secondTerm_toBlocks₁₁
+    {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hF : Continuous F) (T : ℝ) :
+    (secondTerm F T).toBlocks₁₁ = secondTerm (fun t => (F t).toBlocks₁₁) T +
+      ∫ r in (0 : ℝ)..T, (F r).toBlocks₁₂ * ∫ u in (0 : ℝ)..r, (F u).toBlocks₂₁ := by
+  have hc : Continuous fun r => F r * ∫ u in (0 : ℝ)..r, F u :=
+    hF.mul (intervalIntegral.continuous_primitive (fun a b => hF.intervalIntegrable a b) 0)
+  have h11c : Continuous fun t => (F t).toBlocks₁₁ := BlockAveraging.blk11.continuous.comp hF
+  have h12c : Continuous fun t => (F t).toBlocks₁₂ := blk12.continuous.comp hF
+  have h21c : Continuous fun t => (F t).toBlocks₂₁ := blk21.continuous.comp hF
+  have hp11 : Continuous fun r => ∫ u in (0 : ℝ)..r, (F u).toBlocks₁₁ :=
+    intervalIntegral.continuous_primitive (fun a b => h11c.intervalIntegrable a b) 0
+  have hp21 : Continuous fun r => ∫ u in (0 : ℝ)..r, (F u).toBlocks₂₁ :=
+    intervalIntegral.continuous_primitive (fun a b => h21c.intervalIntegrable a b) 0
+  have e : ∀ r, BlockAveraging.blk11 (F r * ∫ u in (0 : ℝ)..r, F u) =
+      (F r).toBlocks₁₁ * (∫ u in (0 : ℝ)..r, (F u).toBlocks₁₁) +
+        (F r).toBlocks₁₂ * ∫ u in (0 : ℝ)..r, (F u).toBlocks₂₁ := by
+    intro r
+    show (F r * ∫ u in (0 : ℝ)..r, F u).toBlocks₁₁ = _
+    have h11 : (∫ u in (0 : ℝ)..r, F u).toBlocks₁₁ = ∫ u in (0 : ℝ)..r, (F u).toBlocks₁₁ :=
+      (BlockAveraging.blk11.intervalIntegral_comp_comm (hF.intervalIntegrable 0 r)).symm
+    have h21 : (∫ u in (0 : ℝ)..r, F u).toBlocks₂₁ = ∫ u in (0 : ℝ)..r, (F u).toBlocks₂₁ :=
+      (blk21.intervalIntegral_comp_comm (hF.intervalIntegrable 0 r)).symm
+    rw [← h11, ← h21]
+    conv_lhs => rw [← fromBlocks_toBlocks (F r), ← fromBlocks_toBlocks (∫ u in (0 : ℝ)..r, F u)]
+    rw [fromBlocks_multiply, toBlocks_fromBlocks₁₁]
+  have h := BlockAveraging.blk11.intervalIntegral_comp_comm
+    (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 T)
+  show (∫ r in (0 : ℝ)..T, F r * ∫ u in (0 : ℝ)..r, F u).toBlocks₁₁ = _
+  have h' : (∫ r in (0 : ℝ)..T, F r * ∫ u in (0 : ℝ)..r, F u).toBlocks₁₁ =
+      BlockAveraging.blk11 (∫ r in (0 : ℝ)..T, F r * ∫ u in (0 : ℝ)..r, F u) := rfl
+  rw [h']
+  refine h.symm.trans ((intervalIntegral.integral_congr (fun r _ => e r)).trans ?_)
+  rw [intervalIntegral.integral_add
+    (f := fun r => (F r).toBlocks₁₁ * ∫ u in (0 : ℝ)..r, (F u).toBlocks₁₁)
+    (g := fun r => (F r).toBlocks₁₂ * ∫ u in (0 : ℝ)..r, (F u).toBlocks₂₁)
+    ((h11c.mul hp11).intervalIntegrable 0 T) ((h12c.matrix_mul hp21).intervalIntegrable 0 T)]
+  rfl
 
 @[tmio T, powerlib_foundation] private theorem FzB_eq (s d ω : ℝ) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) :
@@ -396,8 +479,8 @@ the Schur-complement correction `−T² F̄₁₂ (I + E)⁻¹ E F̄₂₁ = −
         ∫ r in (0 : ℝ)..T, rot (-(ω * r / 2)) * (modReal A ω r + B).toBlocks₁₂ * Γ r := by
     simp_rw [hexc]
     rw [intervalIntegral.integral_sub ((h12c.matrix_mul continuous_const).intervalIntegrable 0 T)
-      (hcR.intervalIntegrable 0 T), ThreeStateCore.integral_mul_const_matrix h12c]
-  have hsec11 := ThreeStateCore.secondTerm_toBlocks₁₁ hGc T
+      (hcR.intervalIntegrable 0 T), integral_mul_const_matrix h12c]
+  have hsec11 := secondTerm_toBlocks₁₁ hGc T
   have hG11 : (fun t => (G t).toBlocks₁₁) = fun t => stdForm s d ω A.toBlocks₁₁ t +
       rot (-(ω * t / 2)) * B.toBlocks₁₁ * rot (ω * t / 2) :=
     funext fun t => BlockAveraging.Fz_toBlocks₁₁ s d ω As A B t
@@ -1242,11 +1325,11 @@ modulated coupling terms through the resolvent `(l − jν)⁻¹` add up to a mu
   have hD' : l ^ 2 + (-ν) ^ 2 ≠ 0 := by rw [neg_sq]; exact hD
   have h2 : 2 * ν / 2 = ν := by ring
   have hP : couplingP !![l] A B (2 * ν) =
-      B.toBlocks₁₂ * (B.toBlocks₂₁ * ThreeStateCore.lamInv l ν) := by
+      B.toBlocks₁₂ * (B.toBlocks₂₁ * lamInv l ν) := by
     rw [couplingP, hup, hum, h2, sylv_fin_one hD]
     simp
   have hN : couplingN !![l] A B (2 * ν) =
-      B.toBlocks₁₂ * (!![ρ * a / 2, 0] * ThreeStateCore.lamInv l (-ν)) := by
+      B.toBlocks₁₂ * (!![ρ * a / 2, 0] * lamInv l (-ν)) := by
     rw [couplingN, hup, hlm, h2, sylv_fin_one hD']
     simp
   have hpump : Element.pump A.toBlocks₁₁ TwoToOne.left TwoToOne.right = (a : ℂ) * I / 2 := by
@@ -1260,18 +1343,18 @@ modulated coupling terms through the resolvent `(l − jν)⁻¹` add up to a mu
     apply Complex.ext <;> simp [antiShift, hB] <;> ring
   have hsr : shiftRe B = -s := by simp [shiftRe, hB]; ring
   have hsi : shiftIm B = -d := by simp [shiftIm, hB]; ring
-  have hpc : projC (B.toBlocks₁₂ * (B.toBlocks₂₁ * ThreeStateCore.lamInv l ν)) =
+  have hpc : projC (B.toBlocks₁₂ * (B.toBlocks₂₁ * lamInv l ν)) =
       ⟨b * ρ * (d * ν - s * l) / (l ^ 2 + ν ^ 2),
         -(b * ρ * (d * l + s * ν) / (l ^ 2 + ν ^ 2))⟩ := by
     apply Complex.ext <;> simp only [projC] <;>
       simp only [Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_one] <;>
-      simp [hB, ThreeStateCore.lamInv, Transform.J] <;>
+      simp [hB, lamInv, Transform.J] <;>
       field_simp <;> ring
-  have hac : antiShift (B.toBlocks₁₂ * (!![ρ * a / 2, 0] * ThreeStateCore.lamInv l (-ν))) =
+  have hac : antiShift (B.toBlocks₁₂ * (!![ρ * a / 2, 0] * lamInv l (-ν))) =
       ⟨-(b * ρ * a * ν / (4 * (l ^ 2 + ν ^ 2))), b * ρ * a * l / (4 * (l ^ 2 + ν ^ 2))⟩ := by
     apply Complex.ext <;> simp only [antiShift] <;>
       simp only [Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_one] <;>
-      simp [hB, ThreeStateCore.lamInv, Transform.J] <;>
+      simp [hB, lamInv, Transform.J] <;>
       field_simp <;> ring
   rw [blockMixed, hP, hN, critMixed, hpc, re_sub_mul_I_mul_mk, hac, hpump, sr_re_quarter_star,
     hanti, hκ, hn, re_mul_quarter_I_mul_star_mk, norm_mk_sq, hsr, hsi]

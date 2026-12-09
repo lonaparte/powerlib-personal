@@ -158,7 +158,7 @@ Static evidence on the model. -/
   fin_cases i
   · convert h1 using 1
     · funext z
-      simp [Model.system, Port.System.zeroInput, Params.field, Model.point]
+      simp [Model.system, Port.System.zeroInput, Params.field, SwingLine.Model.point]
     · apply ContinuousLinearMap.ext; intro v
       simp [Model.plant, PhasePlane.toEuclideanCLM_apply_zero]
   · have hs := (Real.hasDerivAt_sin (0 + m.δs - m.p.α)).comp_hasFDerivAt (0 : State 2)
@@ -167,7 +167,8 @@ Static evidence on the model. -/
       (hs.const_mul m.p.A)).sub (h1.const_mul m.p.D)).const_mul m.p.M⁻¹)
     convert h using 1
     · funext z
-      simp [Model.system, Port.System.zeroInput, Params.field, Params.power, Model.point]
+      simp [Model.system, Port.System.zeroInput, Params.field, SwingLine.Params.power,
+        SwingLine.Model.point]
       rw [div_eq_inv_mul]
       ring
     · apply ContinuousLinearMap.ext; intro v

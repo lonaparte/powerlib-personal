@@ -256,11 +256,7 @@ def hopfWitnessP : Fin 4 → ℂ :=
 /-- **The critical pair** of the witness at `ω₀ = 1`. -/
 @[tmio M, powerlib_domain] theorem hopfWitness_isCriticalPair :
     IsCriticalPair hopfWitness.field 0 1 hopfWitnessQ hopfWitnessP := by
-  refine ⟨?_, one_pos, ?_, ?_, ?_⟩
-  · rw [hopfWitness_field]
-    ext i
-    fin_cases i <;> norm_num [field, hopfWitness, Network.power_eq, Network.rateD,
-      Network.rateQ, Network.X]
+  refine ⟨⟨one_pos, ?_, ?_, ?_⟩, ?_⟩
   · rw [hopfWitness_jacobianC]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, hopfWitnessQ, Complex.ext_iff,
@@ -277,6 +273,10 @@ def hopfWitnessP : Fin 4 → ℂ :=
       -Complex.ofReal_mul, -Complex.ofReal_div, -Complex.ofReal_pow, -Complex.ofReal_neg,
       -Complex.ofReal_sub, -Complex.ofReal_add, -Complex.ofReal_inv]
     all_goals norm_num
+  · rw [hopfWitness_field]
+    ext i
+    fin_cases i <;> norm_num [field, hopfWitness, Network.power_eq, Network.rateD,
+      Network.rateQ, Network.X]
 
 /-- **The first Lyapunov coefficient of the witness**: `ℓ₁ = 1478182/156873665`. -/
 @[tmio M, powerlib_domain] theorem hopfWitness_firstLyapunov :
@@ -410,11 +410,7 @@ def hopfWitnessSupP : Fin 4 → ℂ :=
 /-- **The critical pair** of the supercritical witness at `ω₀ = 1`. -/
 @[tmio M, powerlib_domain] theorem hopfWitnessSup_isCriticalPair :
     IsCriticalPair hopfWitnessSup.field 0 1 hopfWitnessSupQ hopfWitnessSupP := by
-  refine ⟨?_, one_pos, ?_, ?_, ?_⟩
-  · rw [hopfWitnessSup_field]
-    ext i
-    fin_cases i <;> norm_num [field, hopfWitnessSup, Network.power_eq, Network.rateD,
-      Network.rateQ, Network.X]
+  refine ⟨⟨one_pos, ?_, ?_, ?_⟩, ?_⟩
   · rw [hopfWitnessSup_jacobianC]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, hopfWitnessSupQ,
@@ -431,6 +427,10 @@ def hopfWitnessSupP : Fin 4 → ℂ :=
       -Complex.ofReal_mul, -Complex.ofReal_div, -Complex.ofReal_pow, -Complex.ofReal_neg,
       -Complex.ofReal_sub, -Complex.ofReal_add, -Complex.ofReal_inv]
     all_goals norm_num
+  · rw [hopfWitnessSup_field]
+    ext i
+    fin_cases i <;> norm_num [field, hopfWitnessSup, Network.power_eq, Network.rateD,
+      Network.rateQ, Network.X]
 
 /-- **The first Lyapunov coefficient of the supercritical witness**: `ℓ₁ = −73/416`. -/
 @[tmio M, powerlib_domain] theorem hopfWitnessSup_firstLyapunov :

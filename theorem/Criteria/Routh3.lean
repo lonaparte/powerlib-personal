@@ -19,7 +19,8 @@ work-sync formalization).
 Results.
 * Monic real cubic `s ^ 3 + a2 * s ^ 2 + a1 * s + a0`: every complex root has negative real
   part iff `0 < a2 ∧ 0 < a0 ∧ a0 < a2 * a1` (both directions, `cubic_roots_re_neg_iff`;
-  `0 < a1` is then implied, `cubic_linear_coeff_pos`).
+  `0 < a1` is then implied, `cubic_linear_coeff_pos`). These conditions are named `CubicRouth`
+  (strict violation `CubicRouthViolation`).
   The sufficient direction (`cubic_roots_re_neg_of`) is the case `a3 = 1` of the criterion for
   any positive leading coefficient (`cubic_hurwitz`, also the LCL filter's pole criterion). The
   necessary direction factors out a real root and applies the quadratic criterion
@@ -67,6 +68,17 @@ open Matrix Polynomial
 /-! ## Monic real cubics -/
 
 section Cubic
+
+/-- The cubic Routh–Hurwitz conditions of `s³ + a₂ s² + a₁ s + a₀`: `a₂, a₀ > 0` and
+`a₀ < a₂ a₁` (the right side of `cubic_roots_re_neg_iff`; the degree-three counterpart of
+`QuarticRouth`). -/
+abbrev CubicRouth (a2 a1 a0 : ℝ) : Prop :=
+  0 < a2 ∧ 0 < a0 ∧ a0 < a2 * a1
+
+/-- A strict violation of the cubic Routh–Hurwitz conditions: a negative coefficient or
+`a₂ a₁ < a₀` (the hypothesis of `exists_cubic_root_re_pos_of_violation`). -/
+abbrev CubicRouthViolation (a2 a1 a0 : ℝ) : Prop :=
+  a2 < 0 ∨ a1 < 0 ∨ a0 < 0 ∨ a2 * a1 < a0
 
 /-- The monic real cubic as a polynomial, to apply the generic criteria of
 `theorem/Criteria/Hurwitz.lean`. -/
@@ -164,7 +176,7 @@ in the open left half plane. -/
 /-- Routh–Hurwitz for a monic real cubic, both directions. -/
 @[tmio T, powerlib_foundation] theorem cubic_roots_re_neg_iff (a2 a1 a0 : ℝ) :
     (∀ s : ℂ, s ^ 3 + (a2 : ℂ) * s ^ 2 + (a1 : ℂ) * s + (a0 : ℂ) = 0 → s.re < 0) ↔
-      0 < a2 ∧ 0 < a0 ∧ a0 < a2 * a1 := by
+      CubicRouth a2 a1 a0 := by
   constructor
   · intro H
     obtain ⟨r, hr⟩ := exists_cubic_real_root a2 a1 a0
@@ -220,7 +232,7 @@ part (strict violation of the Routh gap condition). -/
 /-- **A strict violation of a cubic Routh condition** (a negative coefficient or `c₂ c₁ < c₀`)
 gives a root of `s³ + c₂ s² + c₁ s + c₀` with positive real part. -/
 @[tmio T, powerlib_foundation] theorem exists_cubic_root_re_pos_of_violation {c2 c1 c0 : ℝ}
-    (h : c2 < 0 ∨ c1 < 0 ∨ c0 < 0 ∨ c2 * c1 < c0) :
+    (h : CubicRouthViolation c2 c1 c0) :
     ∃ s : ℂ, s ^ 3 + (c2 : ℂ) * s ^ 2 + (c1 : ℂ) * s + (c0 : ℂ) = 0 ∧ 0 < s.re := by
   have hconst : c0 < 0 → ∃ s : ℂ, s ^ 3 + (c2 : ℂ) * s ^ 2 + (c1 : ℂ) * s + (c0 : ℂ) = 0 ∧
       0 < s.re := fun h0 => by
@@ -313,7 +325,7 @@ def principalMinorSum (A : Matrix (Fin 3) (Fin 3) ℝ) : ℝ :=
   rw [← Linear.spectrallyStable_iff_isHurwitz]
   unfold Linear.SpectrallyStable
   simp only [det_characteristicMatrix_fin_three']
-  rw [cubic_roots_re_neg_iff, neg_pos, neg_pos]
+  rw [cubic_roots_re_neg_iff, CubicRouth, neg_pos, neg_pos]
   constructor
   · rintro ⟨h2, h0, hg⟩
     exact ⟨h2, h0, by linarith⟩

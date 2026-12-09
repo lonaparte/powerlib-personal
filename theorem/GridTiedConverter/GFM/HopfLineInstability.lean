@@ -178,7 +178,7 @@ evidence on the model. -/
   have heq : m.field 0 = 0 := by
     have h := (m.field_point_eq_zero_iff hM.ne' hN.L.ne' hN.absSq_pos.ne').mpr hb
     simpa [Model.field] using h
-  exact ⟨q, p, heq, hω0, hc.right, hc.left, hc.normalized⟩
+  exact ⟨q, p, hc, heq⟩
 
 /-- **The sign of `ℓ₁` is a property of the model**: on the Hopf boundary (`a₃, a₁, a₀ > 0`) all
 critical pairs of the model field at the operating point give first Lyapunov coefficients of the
@@ -263,7 +263,7 @@ field at the operating point and `ℓ₁ = firstLyapunov < 0` is locally asympto
 @[tmio M, powerlib_domain] private theorem hopfWitness_not_routhViolation :
     ¬ hopfWitness.RouthViolation := by
   obtain ⟨h3, h2, h1, h0⟩ := hopfWitness_coeffs
-  rw [Model.RouthViolation, h3, h2, h1, h0]
+  rw [Model.RouthViolation, Criteria.QuarticRouthViolation, h3, h2, h1, h0]
   norm_num
 
 /-- **The instability translation is not exact within physical models**: it asks for a strict
@@ -298,7 +298,7 @@ violation of the quartic Routh conditions, but the witness lies on the Routh bou
 @[tmio M, powerlib_domain] private theorem hopfWitnessSup_not_routh :
     ¬ hopfWitnessSup.Routh := by
   obtain ⟨h3, h2, h1, h0⟩ := hopfWitnessSup_coeffs
-  rw [Model.Routh, h3, h2, h1, h0]
+  rw [Model.Routh, Criteria.QuarticRouth, h3, h2, h1, h0]
   norm_num
 
 /-- **The local asymptotic translation is not exact within physical models**: it asks for the

@@ -1,5 +1,6 @@
 import theorem.Periodic.FloquetFamily
 import theorem.LTI.PowerBounded
+import theorem.LinearAlgebra.EigenIndex
 
 /-! # Floquet multipliers on the unit circle: Lyapunov stability and instability decided
 
@@ -85,8 +86,8 @@ and every eigenvalue on the unit circle is semisimple, `ker (Φ − μ)² = ker 
 complexified matrix). -/
 def PowerBoundedSpectrum (Φ : Matrix (Fin n) (Fin n) ℝ) : Prop :=
   (∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1) ∧
-    ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), ‖μ‖ = 1 → ∀ v : Fin n → ℂ,
-      (Φ.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 → (Φ.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0
+    ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), ‖μ‖ = 1 →
+      LinearAlgebra.SemisimpleAt (Φ.map (algebraMap ℝ ℂ)) μ
 
 /-- **Bounded powers are a power-bounded spectrum** (`exists_norm_pow_le_iff_real` at the rate
 `ρ = 1`). -/
@@ -118,9 +119,9 @@ defective eigenvalue on the unit circle (a vector with `(Φ − μ)² v = 0 ≠ 
   · intro h
     by_cases h1 : ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1
     · right
-      have h2 : ¬ ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), ‖μ‖ = 1 → ∀ v : Fin n → ℂ,
-          (Φ.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-            (Φ.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := fun h2 => h ⟨h1, h2⟩
+      have h2 : ¬ ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), ‖μ‖ = 1 →
+          LinearAlgebra.SemisimpleAt (Φ.map (algebraMap ℝ ℂ)) μ := fun h2 => h ⟨h1, h2⟩
+      simp only [LinearAlgebra.SemisimpleAt] at h2
       push Not at h2
       obtain ⟨μ, hμ, hn, v, hv2, hv1⟩ := h2
       exact ⟨μ, hμ, hn, v, hv2, hv1⟩

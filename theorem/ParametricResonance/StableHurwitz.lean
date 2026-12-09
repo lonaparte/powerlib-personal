@@ -21,10 +21,9 @@ Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构�
 formula through `LinearSystems.spectralRadius_exp_complexification_lt_one`.
 
 Results.
-* `spectralRadius_expS_of_hurwitz` — a Hurwitz block has `ρ(e^{TA_s}) < 1`, `T > 0`.
 * `stable_modal_of_hurwitz` — modal coordinates `Q A P = diag(complexSymm(0, Ω), A_s)` with
-  `ρ(e^{TA_s}) < 1` from geometric simplicity of `jΩ` and the left-half-plane condition on the
-  other eigenvalues.
+  `ρ(e^{TA_s}) < 1` (`LTI.spectralRadius_exp_lt_one_of_isHurwitz`) from geometric simplicity of
+  `jΩ` and the left-half-plane condition on the other eigenvalues.
 * `hopf_of_factor`, `sq_add_sq_ne_zero` — the Hopf facts of a characteristic polynomial that
   factors as `P(s) = (s² + Ω²) R(s)` (with `P'(s) = 2s R(s) + (s² + Ω²) R'(s)`): `P(jΩ) = 0`,
   `P'(jΩ) = 2jΩ R(jΩ)` (a simple root iff `R(jΩ) ≠ 0`) and `P(2jΩ) = −3Ω² R(2jΩ)` (no resonance
@@ -48,15 +47,6 @@ namespace powerlib.ParametricResonance.ForcedOrbit
 open Complex Matrix
 open BlockAveraging (expS modal_of_basis)
 
-/-- A Hurwitz block contracts over every positive time: `ρ(e^{T A_s}) < 1`. -/
-@[tmio T, powerlib_foundation] theorem spectralRadius_expS_of_hurwitz {m : ℕ}
-    {As : Matrix (Fin m) (Fin m) ℝ} (hA : LinearSystems.IsHurwitz As) {T : ℝ} (hT : 0 < T) :
-    spectralRadius ℂ ((expS As T).map (algebraMap ℝ ℂ)) < 1 := by
-  have h := LinearSystems.spectralRadius_exp_complexification_lt_one
-    ((Linear.isHurwitz_smul_iff hT As).2 hA)
-  rw [expS, MatrixAlgebra.complexification_exp]
-  exact h
-
 /-- Real modal coordinates with a contracting stable block from spectral data of the physical
 matrix only: the pair `±jΩ` with eigenvectors `r`, `u` (`u r = 1`), geometric simplicity of `jΩ`
 (every eigenvector is a multiple of `r`), and every other eigenvalue in the open left half plane.
@@ -78,7 +68,7 @@ matrix only: the pair `±jΩ` with eigenvectors `r`, `u` (`u r = 1`), geometric 
     (by simp [hnm])
   have e : Fin n ≃ Fin 2 ⊕ Fin m := (finCongr (by omega)).trans finSumFinEquiv.symm
   obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := modal_of_basis e hΩ hr hu hur hW hWW huW hWr
-  refine ⟨_, _, W' * A * W, hPQ, hQP, hA0, hL, hR, spectralRadius_expS_of_hurwitz ?_ hT⟩
+  refine ⟨_, _, W' * A * W, hPQ, hQP, hA0, hL, hR, LTI.spectralRadius_exp_lt_one_of_isHurwitz ?_ hT⟩
   intro μ w hw heq
   set v : Fin n → ℂ := W.map (algebraMap ℝ ℂ) *ᵥ w with hv
   have hAv : A.map (algebraMap ℝ ℂ) *ᵥ v = μ • v := by

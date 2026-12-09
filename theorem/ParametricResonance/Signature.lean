@@ -49,9 +49,9 @@ mechanism of `theorem/Periodic/ForcedRegime.lean` and the exact Meissner boundar
 
 Corrections and sharpenings.
 * TR-110 §3.2 separates natural (`S > 0`) from forced (`S < 0`) start-ups. A parametric
-  start-up has `S = ln |μ| > 0` exactly (`slope_floquet`) and is classified natural
-  (`classify_floquet`), with the same verdict as a natural start-up of the same growth rate
-  (`classify_floquet_eq_natural`): the method needs a third class.
+  start-up has `S = ln |μ| > 0` exactly (`LTI.StartUp.slope_floquet`) and is classified natural
+  (`LTI.StartUp.classify_floquet`), with the same verdict as a natural start-up of the same growth
+  rate (`classify_floquet_eq_natural`): the method needs a third class.
 * "Positive intrinsic damping + sustained oscillation ⇒ forced" (§3.1) fails for parametric
   oscillations: `frozen_damping_boundary` (a sustained subharmonic oscillation with Hurwitz
   frozen matrices and no input) and `frozen_damping_paradox` (growth under the same
@@ -62,8 +62,9 @@ Results.
   signal.
 * `integral_window_eq_zero_of_root` — for `μ = e^{2πip/N}` the window integral at index `m`
   vanishes unless `N ∣ m − p`; `coeff_window_eq_zero_of_periodic` (`μ = 1`: only `N ∣ m`),
-  `coeff_eq_zero_of_antiperiodic` (`μ = −1`, `N = 2`: only odd `m`), `coeff_eq_zero_of_periodic`
-  (`N = 2`: only even `m`).
+  `coeff_window_eq_zero_of_antiperiodic` (`μ = −1`, window `2NT`: only `m ≡ N (mod 2N)`), its case
+  `N = 1` `coeff_eq_zero_of_antiperiodic` (only odd `m`), `coeff_eq_zero_of_periodic` (`N = 2`:
+  only even `m`).
 * `norm_coeff_le` — `|c_m| ≤ sup |f|` over the window.
 * `periodicResponse_coeff_odd`, `tendsto_coeff_odd` — in the forced regime the half-integer
   coefficients of the steady state vanish and those of every solution tend to `0`;
@@ -74,14 +75,10 @@ Results.
   `μ = e^{2πip/N}` has its window integrals confined to `m ≡ p (mod N)`.
 * `floquet_factor` — `μ ≠ 0`, `λ = log μ/T`: `p(t) = e^{−λt} z(t)` is `T`-periodic on `[0, ∞)`,
   `Re λ = ln |μ|/T`, `Im λ = arg μ/T`.
-* `peakToPeak_floquet_period`, `peakToPeak_floquet_pos`,
-  `peakToPeak_floquet_eq_envelope` — `X_i = |μ|ⁱ X₀` (`X_{i+1} = |μ| X_i`,
-  `LTI.StartUp.peakToPeak_shift_of_ge`), `X₀ > 0`, and the
-  natural envelope (3-3) with `σ = ln |μ|/T`.
-* `slope_floquet` (via `LTI.StartUp.olsSlope_congr`), `classify_floquet`,
-  `classify_floquet_eq_natural` — the TR-110 slope of a parametric start-up is `ln |μ|`; the
-  verdict is never "forced", is "natural" iff `ε < ln |μ|`, and equals that of every natural
-  start-up with `σT = ln |μ|`.
+* `classify_floquet_eq_natural` — a parametric start-up receives the same TR-110 verdict as every
+  natural start-up with `σT = ln |μ|` (the Floquet start-up laws `LTI.StartUp.slope_floquet`,
+  `LTI.StartUp.classify_floquet`: slope `ln |μ|`, never "forced", "natural" iff `ε < ln |μ|`;
+  peak-to-peak values `X_i = |μ|ⁱ X₀`, `LTI.StartUp.peakToPeak_floquet_period`).
 * `frozen_hurwitz` — positive damping and stiffness `ω₀²(1 ± ε)`, `|ε| < 1`: every frozen state
   matrix is Hurwitz.
 * `frozen_damping_paradox` — for `c > 0`, `ν > 0`, `4πc ≤ ν`, the Meissner system with
@@ -212,27 +209,42 @@ by `N` (the frequencies `kΩ`). -/
     (fun t ht => by simp [hp t ht]) (by simpa using hm)
   rw [h, mul_zero]
 
+/-- **Antiperiodic signals on long windows.** A continuous `T`-antiperiodic signal
+(`f(t + T) = −f(t)`, `t ≥ 0`, the mode of the multiplier `−1`) has, over `[0, 2NT]`, nonzero
+coefficients only at the indices `m ≡ N (mod 2N)`, the frequencies `(k + ½)Ω`
+(`integral_window_eq_zero_of_root` with `e^{2πiN/(2N)} = −1`). -/
+@[tmio T, powerlib_foundation] theorem coeff_window_eq_zero_of_antiperiodic {f : ℝ → ℝ}
+    (hT : 0 < T) (hf : ContinuousOn f (Ici 0)) (ha : ∀ t, 0 ≤ t → f (t + T) = -f t) {N : ℕ}
+    (hN : 0 < N) {m : ℤ} (hm : ¬ (2 * N : ℤ) ∣ m - N) :
+    coeff (mul_pos (mul_pos two_pos (Nat.cast_pos.mpr hN)) hT) f m = 0 := by
+  have h2N : 0 < 2 * N := by omega
+  have hroot : ∀ t, 0 ≤ t → ((f (t + T) : ℝ) : ℂ) =
+      cexp (2 * Real.pi * I * ((N : ℤ) : ℂ) / ((2 * N : ℕ) : ℂ)) * (f t : ℂ) := by
+    intro t ht
+    have hN0 : (N : ℂ) ≠ 0 := by exact_mod_cast hN.ne'
+    rw [show 2 * Real.pi * I * ((N : ℤ) : ℂ) / ((2 * N : ℕ) : ℂ) = Real.pi * I by
+      push_cast; field_simp, Complex.exp_pi_mul_I, ha t ht]
+    push_cast; ring
+  have h := integral_window_eq_zero_of_root (f := fun t => (f t : ℂ)) hT
+    (Complex.continuous_ofReal.comp_continuousOn hf) h2N hroot (m := m) (by push_cast; exact hm)
+  rw [coeff_eq_integral]
+  have e : ((2 * N : ℕ) : ℝ) * T = 2 * N * T := by push_cast; ring
+  rw [e] at h
+  rw [show kernelExp (2 * N * T) m = -(2 * Real.pi * I * m / ((2 * N : ℕ) * T)) by
+    simp only [kernelExp]; push_cast; ring, h, mul_zero]
+
 /-- A `T`-antiperiodic signal (`f(t + T) = −f(t)`, the mode of the multiplier `−1`) has, over
-`[0, 2T]`, no coefficient at even indices: no content at the integer multiples `kΩ`. -/
+`[0, 2T]`, no coefficient at even indices: no content at the integer multiples `kΩ`
+(`coeff_window_eq_zero_of_antiperiodic` at `N = 1`). -/
 @[tmio T, powerlib_foundation] theorem coeff_eq_zero_of_antiperiodic {f : ℝ → ℝ} (hT : 0 < T)
     (hf : ContinuousOn f (Ici 0)) (ha : ∀ t, 0 ≤ t → f (t + T) = -f t) {m : ℤ} (hm : Even m) :
     coeff (mul_pos two_pos hT) f m = 0 := by
-  have h := integral_window_eq_zero_of_root (f := fun t => (f t : ℂ)) hT
-    (Complex.continuous_ofReal.comp_continuousOn hf) (N := 2) two_pos (p := 1) (m := m)
-    (fun t ht => by
-      rw [show (2 * Real.pi * I * ((1 : ℤ) : ℂ) / ((2 : ℕ) : ℂ)) = Real.pi * I by push_cast; ring,
-        Complex.exp_pi_mul_I, ha t ht]
-      push_cast
-      ring)
-    (by
-      obtain ⟨k, hk⟩ := hm
-      rintro ⟨j, hj⟩
-      omega)
-  have e := coeff_window_eq (N := 2) (T := T) (by positivity) f m
-  have e' : coeff (mul_pos two_pos hT) f m = coeff (show (0 : ℝ) < ((2 : ℕ) : ℝ) * T by
-      positivity) f m := by
-    congr 1
-  rw [e', e, h, mul_zero]
+  have h := coeff_window_eq_zero_of_antiperiodic hT hf ha one_pos (m := m) (by
+    obtain ⟨k, hk⟩ := hm
+    push_cast
+    rintro ⟨j, hj⟩
+    omega)
+  simpa using h
 
 /-- A `T`-periodic signal has, over `[0, 2T]`, no coefficient at odd indices: no content at the
 half-integer frequencies `(k + ½)Ω`. -/
@@ -347,12 +359,13 @@ solution over the windows `[s, s + 2T]` tend to `0` as `s → ∞`. -/
   exact squeeze_zero_norm' (eventually_atTop.2 ⟨0, hbound⟩) hlim
 
 /-- **The LTI case.** A Hurwitz constant state matrix is in the forced regime for every period:
-`ρ(e^{TA}) < 1` (`LTI.isHurwitz_iff_schurStable_exp`). -/
+`ρ(e^{TA}) < 1` (`LTI.spectralRadius_exp_lt_one_of_isHurwitz` read on the monodromy matrix
+`e^{TA}`, `monodromy_const`). -/
 @[tmio T, powerlib_foundation] theorem spectralRadius_monodromy_const_lt_one {n : ℕ}
     {A : Matrix (Fin n) (Fin n) ℝ} (hA : LinearSystems.IsHurwitz A) {T : ℝ} (hT : 0 < T) :
     spectralRadius ℂ ((monodromy (fun _ => A) T 0).map (algebraMap ℝ ℂ)) < 1 := by
-  rw [monodromy_const A hT.le, ← LTI.schurStable_iff_spectralRadius_lt_one]
-  exact (LTI.isHurwitz_iff_schurStable_exp A hT).mp hA
+  rw [monodromy_const A hT.le]
+  exact LTI.spectralRadius_exp_lt_one_of_isHurwitz hA hT
 
 /-- A stable LTI system `ẋ = A x + f(t)` with a `T`-periodic input produces only the integer
 harmonics `kΩ`: the half-integer coefficients of every global solution over the windows
@@ -445,103 +458,6 @@ section Growth
 
 variable {x : ℝ → ℝ} {T q : ℝ}
 
-/-- Over the `i`-th pump period the peak-to-peak value of a real Floquet signal
-`x(t + T) = q x(t)` (`t ≥ 0`, `q` of either sign) is `|q|ⁱ X₀`
-(`LTI.StartUp.peakToPeak_shift_of_ge`). -/
-@[tmio T, powerlib_foundation] theorem peakToPeak_floquet_period (hT : 0 ≤ T)
-    (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t) (i : ℕ) :
-    peakToPeak x (i * T) ((i + 1) * T) = |q| ^ i * peakToPeak x 0 T := by
-  induction i with
-  | zero => simp
-  | succ n ih =>
-    have h := LTI.StartUp.peakToPeak_shift_of_ge hx (a := n * T) (b := (n + 1) * T)
-      (by positivity)
-    rw [show (n : ℝ) * T + T = ((n + 1 : ℕ) : ℝ) * T by push_cast; ring,
-      show ((n : ℝ) + 1) * T + T = (((n + 1 : ℕ) : ℝ) + 1) * T by push_cast; ring] at h
-    rw [h, ih, pow_succ]
-    ring
-
-/-- A continuous Floquet signal with `q ≠ 1` that is not identically zero on `[0, T]` has a
-positive peak-to-peak value over the first period. -/
-@[tmio T, powerlib_foundation] theorem peakToPeak_floquet_pos (hT : 0 ≤ T)
-    (hc : ContinuousOn x (Icc 0 T)) (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t) (hq : q ≠ 1)
-    (hne : ∃ t ∈ Icc 0 T, x t ≠ 0) : 0 < peakToPeak x 0 T := by
-  have hK := isCompact_Icc (a := (0 : ℝ)) (b := T)
-  have hA := hK.bddAbove_image hc
-  have hB := hK.bddBelow_image hc
-  have hmem : ∀ t ∈ Icc 0 T, sInf (x '' Icc 0 T) ≤ x t ∧ x t ≤ sSup (x '' Icc 0 T) :=
-    fun t ht => ⟨csInf_le hB ⟨t, ht, rfl⟩, le_csSup hA ⟨t, ht, rfl⟩⟩
-  rw [peakToPeak, sub_pos]
-  by_contra hle
-  push Not at hle
-  -- the signal is constant on `[0, T]`
-  have hconst : ∀ t ∈ Icc 0 T, x t = x 0 := by
-    intro t ht
-    have h1 := hmem t ht
-    have h0 := hmem 0 ⟨le_rfl, hT⟩
-    linarith [h1.1, h1.2, h0.1, h0.2]
-  have hT' := hx 0 le_rfl
-  rw [zero_add, hconst T ⟨hT, le_rfl⟩] at hT'
-  have h00 : x 0 = 0 := by
-    have : (1 - q) * x 0 = 0 := by linarith
-    exact (mul_eq_zero.mp this).resolve_left (sub_ne_zero.mpr (Ne.symm hq))
-  obtain ⟨t, ht, hxt⟩ := hne
-  exact hxt (by rw [hconst t ht, h00])
-
-/-- The peak-to-peak values of a Floquet signal follow the natural envelope (3-3)
-`X_i = E(iT)` with `A = X₀`, `B = 0`, `σ = ln |q|/T`. -/
-@[tmio T, powerlib_foundation] theorem peakToPeak_floquet_eq_envelope (hT : 0 < T) (hq : q ≠ 0)
-    (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t) (i : ℕ) :
-    peakToPeak x (i * T) ((i + 1) * T) =
-      envelope (peakToPeak x 0 T) 0 (Real.log |q| / T) (i * T) := by
-  rw [peakToPeak_floquet_period hT.le hx, envelope, add_zero,
-    show Real.log |q| / T * (i * T) = i * Real.log |q| by field_simp, Real.exp_nat_mul,
-    Real.exp_log (abs_pos.mpr hq)]
-  ring
-
-/-- **The TR-110 slope of a parametric start-up.** For a continuous Floquet signal with
-`|q| > 1`, not identically zero on the first period, the least-squares slope of the log
-increments of the peak-to-peak values over `i = 1, …, N` (`N ≥ 2`) is `ln |q|`. -/
-@[tmio T, powerlib_foundation] theorem slope_floquet (hT : 0 < T) (hq : 1 < |q|)
-    (hc : ContinuousOn x (Icc 0 T)) (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t)
-    (hne : ∃ t ∈ Icc 0 T, x t ≠ 0) {N : ℕ} (hN : 2 ≤ N) :
-    olsSlope (Finset.Icc 1 N) (fun i : ℕ => (i : ℝ)) (fun i : ℕ =>
-      Real.log (peakToPeak x (i * T) ((i + 1) * T) - peakToPeak x ((i - 1) * T) (i * T))) =
-      Real.log |q| := by
-  have hq0 : q ≠ 0 := by
-    rintro rfl
-    norm_num at hq
-  have hq1 : q ≠ 1 := by
-    rintro rfl
-    norm_num at hq
-  have hX₀ := peakToPeak_floquet_pos hT.le hc hx hq1 hne
-  have hσ : 0 < Real.log |q| / T := div_pos (Real.log_pos hq) hT
-  have hcongr : ∀ i ∈ Finset.Icc 1 N,
-      Real.log (peakToPeak x (i * T) ((i + 1) * T) - peakToPeak x ((i - 1) * T) (i * T)) =
-        Real.log (envelope (peakToPeak x 0 T) 0 (Real.log |q| / T) (i * T) -
-          envelope (peakToPeak x 0 T) 0 (Real.log |q| / T) ((i - 1) * T)) := by
-    intro i hi
-    have hi1 : 1 ≤ i := (Finset.mem_Icc.mp hi).1
-    have hprev := peakToPeak_floquet_eq_envelope hT hq0 hx (i - 1)
-    rw [Nat.cast_sub hi1, Nat.cast_one, sub_add_cancel] at hprev
-    rw [peakToPeak_floquet_eq_envelope hT hq0 hx i, hprev]
-  rw [LTI.StartUp.olsSlope_congr hcongr, LTI.StartUp.slope_envelope hT (Or.inl ⟨hX₀, hσ⟩) hN]
-  field_simp
-
-/-- **The start-up classifier on a parametric oscillation.** The verdict is never "forced", and
-it is "natural" exactly when `ε < ln |q|`. -/
-@[tmio T, powerlib_foundation] theorem classify_floquet (hT : 0 < T) (hq : 1 < |q|)
-    (hc : ContinuousOn x (Icc 0 T)) (hx : ∀ t, 0 ≤ t → x (t + T) = q * x t)
-    (hne : ∃ t ∈ Icc 0 T, x t ≠ 0) {ε : ℝ} (hε : 0 ≤ ε) {N : ℕ} (hN : 2 ≤ N) :
-    let S := olsSlope (Finset.Icc 1 N) (fun i : ℕ => (i : ℝ)) (fun i : ℕ =>
-      Real.log (peakToPeak x (i * T) ((i + 1) * T) - peakToPeak x ((i - 1) * T) (i * T)))
-    classify ε S ≠ .forced ∧ (classify ε S = .natural ↔ ε < Real.log |q|) := by
-  intro S
-  have hS : S = Real.log |q| := slope_floquet hT hq hc hx hne hN
-  rw [hS]
-  exact ⟨LTI.StartUp.classify_ne_forced hε (Real.log_pos hq),
-    LTI.StartUp.classify_eq_natural_iff ε _⟩
-
 /-- **The start-up method cannot separate parametric from natural oscillations.** A parametric
 start-up and a natural start-up `m ẍ + c ẋ + k x = 0` (`σ > 0`) with the same growth per
 period `σ · 2π/ω_d = ln |q|` receive the same verdict. -/
@@ -557,7 +473,7 @@ period `σ · 2π/ω_d = ln |q|` receive the same verdict. -/
       classify ε (olsSlope (Finset.Icc 1 N) (fun i : ℕ => (i : ℝ)) (fun i : ℕ =>
         Real.log (peakToPeak y (i * (2 * Real.pi / ωd)) ((i + 1) * (2 * Real.pi / ωd)) -
           peakToPeak y ((i - 1) * (2 * Real.pi / ωd)) (i * (2 * Real.pi / ωd))))) := by
-  rw [slope_floquet hT hq hc hx hne hN,
+  rw [LTI.StartUp.slope_floquet hT hq hc hx hne hN,
     LTI.StartUp.slope_natural hm hσ hωd hωd0 hσ0 hy hv heq hy0 hN, hrate]
 
 end Growth

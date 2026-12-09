@@ -609,7 +609,7 @@ some power is a contraction in the operator `L∞` norm: `‖D^N‖ < 1` for som
 (`LTI.exists_pow_norm_lt_one`, Gelfand's formula, in one direction; `|μ|^N ≤ ‖D^N‖` for every
 eigenvalue `μ` in the other). So the contraction datum `‖D^N‖ ≤ q < 1` of
 `asymptoticPhase_explicit` holds, for a suitable `N`, exactly under the hypothesis of
-`AndronovWitt.andronov_witt`. -/
+`AndronovWittRate.andronov_witt`. -/
 @[tmio T, powerlib_foundation] theorem schurStable_iff_exists_pow_norm_lt_one
     (D : Matrix (Fin n) (Fin n) ℝ) : LTI.SchurStable D ↔ ∃ N : ℕ, 1 ≤ N ∧ ‖D ^ N‖ < 1 := by
   constructor

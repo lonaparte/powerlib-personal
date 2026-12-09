@@ -101,7 +101,8 @@ with the annihilator `(X + 1) minpoly(E)` of `diag(−I₂, E)`). -/
       rootsIn (Φ.map (algebraMap ℝ ℂ)).charpoly (ball e ρ₀) =
           (E.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
         ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
-          ‖μ - e‖ ^ (minpoly ℂ (E.map (algebraMap ℝ ℂ))).rootMultiplicity e ≤ K * ε := by
+          ‖μ - e‖ ^ LinearAlgebra.eigIndex (E.map (algebraMap ℝ ℂ)) e ≤ K * ε := by
+  dsimp only [LinearAlgebra.eigIndex] at *
   set Ec := E.map (algebraMap ℝ ℂ) with hEc
   set q := (minpoly ℂ Ec).rootMultiplicity e with hqdef
   set M₀ := fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E with hM₀
@@ -164,7 +165,8 @@ section Block
       rootsIn ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)).charpoly (ball e ρ₀) =
           (E.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
         ∀ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
-          ‖μ - e‖ ^ (minpoly ℂ (E.map (algebraMap ℝ ℂ))).rootMultiplicity e ≤ K * ε := by
+          ‖μ - e‖ ^ LinearAlgebra.eigIndex (E.map (algebraMap ℝ ℂ)) e ≤ K * ε := by
+  dsimp only [LinearAlgebra.eigIndex] at *
   set c := (C + |T| * ‖M‖ + ‖N‖) + (‖Q₁‖ + C) + (‖R₁‖ + C) + C with hc
   obtain ⟨ρ₀, K, hρ₀, hK, h⟩ := defective_multipliers_of_near E he he1 c
   refine ⟨ρ₀, K, hρ₀, hK, ?_⟩
@@ -243,7 +245,8 @@ are `ρ₀ > 0`, `K ≥ 0` such that for all small `ε > 0` exactly `m_a` multip
       rootsIn ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ)).charpoly (ball e ρ₀) =
           (E.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
         ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
-          ‖μ - e‖ ^ (minpoly ℂ (E.map (algebraMap ℝ ℂ))).rootMultiplicity e ≤ K * ε := by
+          ‖μ - e‖ ^ LinearAlgebra.eigIndex (E.map (algebraMap ℝ ℂ)) e ≤ K * ε := by
+  dsimp only [LinearAlgebra.eigIndex] at *
   set c := ‖fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ *
     (MF * (T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ * Real.exp (MF * T)))) with hc
   obtain ⟨ρ₀, K, hρ₀, hK, h⟩ := defective_multipliers_of_near E he he1 c
@@ -312,7 +315,8 @@ each with `|μ − e|^q ≤ Kε`. -/
       rootsIn ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ)).charpoly (ball e ρ₀) =
           (E.map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e ∧
         ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (X ε) T 0).map (algebraMap ℝ ℂ)), ‖μ - e‖ ≤ ρ₀ →
-          ‖μ - e‖ ^ (minpoly ℂ (E.map (algebraMap ℝ ℂ))).rootMultiplicity e ≤ K * ε := by
+          ‖μ - e‖ ^ LinearAlgebra.eigIndex (E.map (algebraMap ℝ ℂ)) e ≤ K * ε := by
+  dsimp only [LinearAlgebra.eigIndex] at *
   set L := MF + MG + MH with hL
   have hL0 : 0 ≤ L := by positivity
   set c := ‖fromBlocks (-1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 E‖ *

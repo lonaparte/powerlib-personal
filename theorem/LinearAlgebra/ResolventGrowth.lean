@@ -1,4 +1,5 @@
 import theorem.LinearAlgebra.DefectivePerturbation
+import theorem.LinearAlgebra.EigenIndex
 
 /-! # The resolvent at an eigenvalue of index `q`: growth exactly `|z − e|^{−q}`, rate `ε^{1/q}`
 
@@ -56,7 +57,8 @@ Results.
 * `numerator`, `sub_mul_numerator`, `continuous_numerator`, `isUnit_of_aeval`.
 * `resolvent_growth_of_aeval`, `resolvent_growth` — `‖(zI − E)⁻¹‖ ≤ C_r/|z − e|^q`.
 * `index_pos_iff`, `resolvent_lower_bound`, `index_le_of_resolvent_bound` — the order is exactly
-  the index.
+  the index `eigIndex E e` (the root multiplicity in the minimal polynomial,
+  `theorem/LinearAlgebra/EigenIndex.lean`).
 * `ker_pow_index`, `index_le_iff` — the index as the stabilization exponent of
   `ker (E − e)^k`; `index_fromBlocks`, `index_conj`.
 * `eigenvalues_of_aeval`, `eigenvalues_of_index` — the unconditional `O(‖F − E‖^{1/q})` bound
@@ -172,7 +174,8 @@ the minimal polynomial (the index of `e`), there are `r > 0`, `C_r ≥ 0` with
 @[tmio T, powerlib_foundation] theorem resolvent_growth (E : Matrix ι ι ℂ) (e : ℂ) :
     ∃ r Cr : ℝ, 0 < r ∧ 0 ≤ Cr ∧ ∀ z : ℂ, 0 < ‖z - e‖ → ‖z - e‖ ≤ r →
       IsUnit (z • (1 : Matrix ι ι ℂ) - E) ∧
-        ‖(z • (1 : Matrix ι ι ℂ) - E)⁻¹‖ ≤ Cr / ‖z - e‖ ^ (minpoly ℂ E).rootMultiplicity e := by
+        ‖(z • (1 : Matrix ι ι ℂ) - E)⁻¹‖ ≤ Cr / ‖z - e‖ ^ eigIndex E e := by
+  dsimp only [eigIndex] at *
   obtain ⟨p, hp, hpe⟩ := minpoly_factor E e
   exact resolvent_growth_of_aeval (by rw [← hp]; exact minpoly.aeval ℂ E) hpe
 
@@ -215,7 +218,8 @@ the minimal polynomial (the index of `e`), there are `r > 0`, `C_r ≥ 0` with
 
 /-- **The index is positive exactly at the eigenvalues.** -/
 @[tmio T, powerlib_foundation] theorem index_pos_iff (E : Matrix ι ι ℂ) (e : ℂ) :
-    0 < (minpoly ℂ E).rootMultiplicity e ↔ e ∈ spectrum ℂ E := by
+    0 < eigIndex E e ↔ e ∈ spectrum ℂ E := by
+  dsimp only [eigIndex] at *
   constructor
   · intro hq
     rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one]
@@ -279,10 +283,11 @@ the minimal polynomial (the index of `e`), there are `r > 0`, `C_r ≥ 0` with
 invertible (`(zI − E) u(c) = c^q v`, `u(c) = Σ_{i<q} c^i (E − e)^{q−1−i} v → (E − e)^{q−1} v ≠ 0`
 as `c = z − e → 0`). -/
 @[tmio T, powerlib_foundation] theorem resolvent_lower_bound {E : Matrix ι ι ℂ} {e : ℂ}
-    (hq : 0 < (minpoly ℂ E).rootMultiplicity e) :
+    (hq : 0 < eigIndex E e) :
     ∃ r c₀ : ℝ, 0 < r ∧ 0 < c₀ ∧ ∀ z : ℂ, 0 < ‖z - e‖ → ‖z - e‖ ≤ r →
       IsUnit (z • (1 : Matrix ι ι ℂ) - E) →
-      c₀ / ‖z - e‖ ^ (minpoly ℂ E).rootMultiplicity e ≤ ‖(z • (1 : Matrix ι ι ℂ) - E)⁻¹‖ := by
+      c₀ / ‖z - e‖ ^ eigIndex E e ≤ ‖(z • (1 : Matrix ι ι ℂ) - E)⁻¹‖ := by
+  dsimp only [eigIndex] at *
   set q := (minpoly ℂ E).rootMultiplicity e with hqdef
   obtain ⟨v, u, a, δ, ha0, hδ, hvn, hu⟩ := jordan_data hq
   rw [← hqdef] at hu
@@ -309,12 +314,15 @@ as `c = z − e → 0`). -/
     {q' : ℕ} {r C : ℝ} (hr : 0 < r)
     (h : ∀ z : ℂ, 0 < ‖z - e‖ → ‖z - e‖ ≤ r → IsUnit (z • (1 : Matrix ι ι ℂ) - E) ∧
       ‖(z • (1 : Matrix ι ι ℂ) - E)⁻¹‖ ≤ C / ‖z - e‖ ^ q') :
-    (minpoly ℂ E).rootMultiplicity e ≤ q' := by
+    eigIndex E e ≤ q' := by
+  dsimp only [eigIndex] at *
   set q := (minpoly ℂ E).rootMultiplicity e with hqdef
   by_contra hlt
   push Not at hlt
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt hlt
-  obtain ⟨r₁, c₀, hr₁, hc₀, hlow⟩ := resolvent_lower_bound (E := E) (e := e) (by omega)
+  obtain ⟨r₁, c₀, hr₁, hc₀, hlow⟩ :=
+    resolvent_lower_bound (E := E) (e := e) (by dsimp only [eigIndex]; omega)
+  dsimp only [eigIndex] at hlow
   rw [← hqdef] at hlow
   set δ := min (min r r₁) (min 1 (c₀ / (2 * (|C| + 1)))) with hδ
   have hδ0 : 0 < δ := lt_min (lt_min hr hr₁) (lt_min one_pos (by positivity))
@@ -351,7 +359,8 @@ the minimal polynomial `(X − e)^q p`), every `v` with `(E − e)^k v = 0` for 
 `(E − e)^q v = 0` (`(X − e)^k` and `p` are coprime: `a (X − e)^k + b p = 1`). -/
 @[tmio T, powerlib_foundation] theorem ker_pow_index (E : Matrix ι ι ℂ) (e : ℂ) {k : ℕ}
     {v : ι → ℂ} (hv : (E - e • (1 : Matrix ι ι ℂ)) ^ k *ᵥ v = 0) :
-    (E - e • (1 : Matrix ι ι ℂ)) ^ (minpoly ℂ E).rootMultiplicity e *ᵥ v = 0 := by
+    (E - e • (1 : Matrix ι ι ℂ)) ^ eigIndex E e *ᵥ v = 0 := by
+  dsimp only [eigIndex] at *
   set q := (minpoly ℂ E).rootMultiplicity e with hqdef
   obtain ⟨p, hp, hpe⟩ := minpoly_factor E e
   rw [← hqdef] at hp
@@ -370,14 +379,16 @@ the minimal polynomial `(X − e)^q p`), every `v` with `(E − e)^k v = 0` for 
 `q = index(e)` (`ker_pow_index`) and at no smaller exponent (a Jordan vector of height `q`). With
 `ker_pow_index`, `ker (E − e)^q = ker (E − e)^{q+1}` is the generalized eigenspace. -/
 @[tmio T, powerlib_foundation] theorem index_le_iff (E : Matrix ι ι ℂ) (e : ℂ) (k : ℕ) :
-    (minpoly ℂ E).rootMultiplicity e ≤ k ↔ ∀ v : ι → ℂ,
+    eigIndex E e ≤ k ↔ ∀ v : ι → ℂ,
       (E - e • (1 : Matrix ι ι ℂ)) ^ (k + 1) *ᵥ v = 0 →
         (E - e • (1 : Matrix ι ι ℂ)) ^ k *ᵥ v = 0 := by
+  dsimp only [eigIndex] at *
   set q := (minpoly ℂ E).rootMultiplicity e with hqdef
   set N := E - e • (1 : Matrix ι ι ℂ) with hN
   constructor
   · intro hqk v hv
     have h1 := ker_pow_index E e hv
+    dsimp only [eigIndex] at h1
     rw [← hqdef, ← hN] at h1
     rw [show k = (k - q) + q by omega, pow_add, ← Matrix.mulVec_mulVec, h1, Matrix.mulVec_zero]
   · intro h
@@ -405,8 +416,9 @@ the minimal polynomial `(X − e)^q p`), every `v` with `(E − e)^k v = 0` for 
 (`ker (M − e)^k = ker (A − e)^k × ker (D − e)^k`). -/
 @[tmio T, powerlib_foundation] theorem index_fromBlocks {m n : Type*} [Fintype m]
     [DecidableEq m] [Fintype n] [DecidableEq n] (A : Matrix m m ℂ) (D : Matrix n n ℂ) (e : ℂ) :
-    (minpoly ℂ (fromBlocks A 0 0 D)).rootMultiplicity e =
-      max ((minpoly ℂ A).rootMultiplicity e) ((minpoly ℂ D).rootMultiplicity e) := by
+    eigIndex (fromBlocks A 0 0 D) e =
+      max (eigIndex A e) (eigIndex D e) := by
+  dsimp only [eigIndex] at *
   have hpow : ∀ k, (fromBlocks A 0 0 D - e • (1 : Matrix (m ⊕ n) (m ⊕ n) ℂ)) ^ k =
       fromBlocks ((A - e • (1 : Matrix m m ℂ)) ^ k) 0 0 ((D - e • (1 : Matrix n n ℂ)) ^ k) := by
     intro k
@@ -455,7 +467,8 @@ index types), `index(e, P M Q) = index(e, M)` (`(P M Q − e)^k = P (M − e)^k 
 @[tmio T, powerlib_foundation] theorem index_conj {W : Type*} [Fintype W] [DecidableEq W]
     {P : Matrix ι W ℂ} {Q : Matrix W ι ℂ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
     (M : Matrix W W ℂ) (e : ℂ) :
-    (minpoly ℂ (P * M * Q)).rootMultiplicity e = (minpoly ℂ M).rootMultiplicity e := by
+    eigIndex (P * M * Q) e = eigIndex M e := by
+  dsimp only [eigIndex] at *
   have hpow : ∀ k, (P * M * Q - e • (1 : Matrix ι ι ℂ)) ^ k =
       P * (M - e • (1 : Matrix W W ℂ)) ^ k * Q := by
     have h1 : P * M * Q - e • (1 : Matrix ι ι ℂ) = P * (M - e • (1 : Matrix W W ℂ)) * Q := by
@@ -522,10 +535,11 @@ there are `ρ₀ > 0`, `C_r ≥ 0` such that for `0 < ρ ≤ ρ₀` every `F` wi
 @[tmio T, powerlib_foundation] theorem eigenvalues_of_index {E : Matrix ι ι ℂ} {e : ℂ}
     (he : e ∈ spectrum ℂ E) :
     ∃ ρ₀ Cr : ℝ, 0 < ρ₀ ∧ 0 ≤ Cr ∧ ∀ (F : Matrix ι ι ℂ) (ρ : ℝ), 0 < ρ → ρ ≤ ρ₀ →
-      Cr * ‖F - E‖ < ρ ^ (minpoly ℂ E).rootMultiplicity e →
+      Cr * ‖F - E‖ < ρ ^ eigIndex E e →
       rootsIn F.charpoly (ball e ρ) = E.charpoly.rootMultiplicity e ∧
         ∀ μ ∈ spectrum ℂ F, ‖μ - e‖ ≤ ρ₀ →
-          ‖μ - e‖ ^ (minpoly ℂ E).rootMultiplicity e ≤ Cr * ‖F - E‖ := by
+          ‖μ - e‖ ^ eigIndex E e ≤ Cr * ‖F - E‖ := by
+  dsimp only [eigIndex] at *
   obtain ⟨p, hp, hpe⟩ := minpoly_factor E e
   exact eigenvalues_of_aeval ((index_pos_iff E e).mpr he) (by rw [← hp]; exact minpoly.aeval ℂ E)
     hpe
@@ -536,9 +550,10 @@ the eigenvalue `e + c`: `F = E + c^q v ψᵀ` with `((e + c)I − E) u(c) = c^q 
 at an entry `j` of maximal modulus, so `F u(c) = (e + c) u(c)` and
 `‖F − E‖ ≤ |c|^q ‖v‖/‖u(c)‖`. With `eigenvalues_of_index`, `|μ − e| ≍ ‖F − E‖^{1/q}`. -/
 @[tmio T, powerlib_foundation] theorem exists_perturbation_of_index {E : Matrix ι ι ℂ} {e : ℂ}
-    (hq : 0 < (minpoly ℂ E).rootMultiplicity e) :
+    (hq : 0 < eigIndex E e) :
     ∃ r K : ℝ, 0 < r ∧ 0 ≤ K ∧ ∀ c : ℂ, 0 < ‖c‖ → ‖c‖ ≤ r → ∃ F : Matrix ι ι ℂ,
-      ‖F - E‖ ≤ K * ‖c‖ ^ (minpoly ℂ E).rootMultiplicity e ∧ e + c ∈ spectrum ℂ F := by
+      ‖F - E‖ ≤ K * ‖c‖ ^ eigIndex E e ∧ e + c ∈ spectrum ℂ F := by
+  dsimp only [eigIndex] at *
   set q := (minpoly ℂ E).rootMultiplicity e with hqdef
   obtain ⟨v, u, a, δ, ha0, hδ, hvn, hu⟩ := jordan_data hq
   rw [← hqdef] at hu

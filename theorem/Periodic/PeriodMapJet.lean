@@ -3,10 +3,11 @@ import Mathlib.Analysis.Analytic.Composition
 
 /-! # The Taylor expansion of the flow and of the period map to any order
 
-`theorem/Periodic/PeriodMapTaylor.lean` expands the flow of `ẋ = G(t, x)` about a solution `x_*`
-to third order. This module does it to every order `N`. Along `x_*` let the field have the
-expansion `G(r, x_* + u) = G(r, x_*) + A(r) u + ∑_{2 ≤ k ≤ N} Q_k(r)(u, …, u) + O(‖u‖^{N+1})`
-with `k`-linear coefficients `Q_k(r)` (a `FormalMultilinearSeries`). The solution from
+`theorem/Periodic/PeriodMapTaylor.lean` defines the second and third variations of the flow of
+`ẋ = G(t, x)` about a solution `x_*`. This module expands the flow to every order `N`. Along
+`x_*` let the field have the expansion
+`G(r, x_* + u) = G(r, x_*) + A(r) u + ∑_{2 ≤ k ≤ N} Q_k(r)(u, …, u) + O(‖u‖^{N+1})` with
+`k`-linear coefficients `Q_k(r)` (a `FormalMultilinearSeries`). The solution from
 `x_*(s) + e` is `x(r) = x_*(r) + ∑_{1 ≤ j ≤ N} P_j(r)(e, …, e) + O(‖e‖^{N+1})`, where the
 `j`-linear maps `P_j(r)` solve the variational hierarchy
 `Ṗ_1 = A P_1`, `P_1(s) = I`, and for `j ≥ 2`
@@ -49,11 +50,15 @@ Scope.
   (`periodMap_jet_of_contDiff`) the bound `B` comes from the continuity of `D_x^kG` along `x_*`
   and the constant is stated to exist.
 * The coefficients `P_j` are those of the hierarchy written with the multilinear coefficients
-  `Q_k`; their identification with `secondVariation`, `thirdVariation` of `PeriodMapTaylor`
-  (where `Q₂` is a bilinear map) is not stated here; it is `theorem/Periodic/JetVariation.lean`
-  (`bilin_flowJet_two`, `flowJet_three`, `flipCoeff_jet_eq`); at orders four and five, with the
-  closed forms `fourthVariation`, `fifthVariation`, it is
-  `theorem/Periodic/JetVariationHigher.lean` (`flowJet_four`, `flowJet_five`).
+  `Q_k`; at orders two and three they are `secondVariation`, `thirdVariation` of
+  `PeriodMapTaylor` (where `Q₂` is a bilinear map, read on `Fin 2` by `multilinTwo`, inverse of
+  `bilin`): `bilin_flowJet_two`, `flowJet_three`, from the compositions `(1, 1)`; `(1, 2)`,
+  `(2, 1)`, `(1, 1, 1)` (`varSource_two`, `varSource_three`). Hence the cubic expansion in the
+  variations, `periodMap_taylor`, is the case `N = 3` (with the series `coeffSeries Q₂ Q₃ 0 0`),
+  and for a field of class `C⁴` the coefficients `taylor2 = D_x²G/2`, `taylor3 = D_x³G/6` are
+  those of `taylorSeries` (`taylor_along_of_contDiff`). At orders four and five, with the closed
+  forms `fourthVariation`, `fifthVariation`: `theorem/Periodic/JetVariationHigher.lean`
+  (`flowJet_four`, `flowJet_five`).
 * Generic mathematics; no model family.
 
 Source: Hartman, *Ordinary Differential Equations*, Ch. V (higher differentiability with respect
@@ -64,6 +69,9 @@ degenerate flip needs the fifth-order coefficients); the open item of
 third order).
 
 Results.
+* `bilin`, `bilin_apply`, `bilin_diag`, `continuous_bilin`, `multilinTwo`, `multilinTwo_apply`,
+  `norm_multilinTwo_le`, `continuous_multilinTwo` — a continuous multilinear map on `Fin 2` read
+  as a continuous bilinear map, and back.
 * `varSource`, `jetUpTo`, `flowJet` — the source of the `j`-th variational equation and the jet
   of the flow; `jetUpTo_succ_of_ne`, `jetUpTo_eq`, `flowJet_eq_jetUpTo`, `flowJet_zero`,
   `flowJet_one`, `flowJet_succ_succ` — its recursion.
@@ -72,6 +80,11 @@ Results.
   `∑_c Q_{|c|}(y_{c_1}, …, y_{c_{|c|}})`.
 * `multilinOfBasis_resp`, `continuous_varSource_apply`, `flowJet_spec`, `hasDerivAt_flowJet`,
   `flowJet_start` — the coefficients are continuous and solve the variational hierarchy.
+* `compositions_two`, `compositions_three`, `compAlongComposition_ones_two`,
+  `compAlongComposition_one_two`, `compAlongComposition_two_one`,
+  `compAlongComposition_ones_three`, `varSource_two`, `varSource_three`,
+  `bilin_multilinOfBasis`, `bilin_flowJet_two`, `flowJet_three` — the jet at orders two and three
+  is the second and third variation (no continuity needed).
 * `exists_bound_coeff`, `norm_transition_mulVec_le`, `jetBound`, `jetBound_nonneg`,
   `norm_flowJet_le` — bounds on `[s, t]`.
 * `remConst`, `remConst_nonneg`, `flowConst`, `flowConst_nonneg` — the remainder constants;
@@ -80,13 +93,19 @@ Results.
   `[s, t]`.
 * `sum_flowJet_eq`, `periodMap_jet` — the expansion of the period map,
   `‖P(p + e) − p − M e − ∑_{2 ≤ j ≤ N} P_j(T)(e, …, e)‖ ≤ flowConst K T B c N ‖e‖^{N+1}`.
+* `coeffSeries`, `continuous_coeffSeries`, `norm_coeffSeries_le`, `sum_coeffSeries` — the
+  coefficients `Q₂` (bilinear), `Q₃`, `Q₄`, `Q₅` as a formal multilinear series;
+  `periodMap_taylor` — the cubic expansion of the period map in the variations,
+  `‖P(p + e) − p − M e − P₂(e, e) − P₃(e, e, e)‖ ≤ flowConst K T B c 3 ‖e‖⁴`.
 * `taylorSeries`, `taylor_along_of_contDiff_order` (with `PeriodMapTaylor.norm_taylor_le`),
   `periodMap_jet_of_contDiff` — Taylor's theorem to order `N` and the expansion of the period
-  map of a field of class `C^{N+1}`.
+  map of a field of class `C^{N+1}`; `taylor2`, `taylor3`, `bilin_taylorSeries_two`,
+  `taylorSeries_three`, `taylor_along_of_contDiff` — its case `N = 3` with `Q₂ = D_x²G/2`,
+  `Q₃ = D_x³G/6` and `c₄ = B₄/24`.
 
 Corrections.
-None: an extension (the expansion of the period map to every order; `PeriodMapTaylor` stops at
-the third).
+None: an extension (the expansion of the period map to every order; the cubic expansion in the
+variations of `PeriodMapTaylor` is its case `N = 3`).
 
 Family and connection conclusions.
 None: static evidence on nonautonomous ODEs (the Taylor expansion of the flow).
@@ -102,6 +121,73 @@ open PeriodMapTaylor
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
 local notation "𝓢" => FormalMultilinearSeries ℝ (X → ℝ) (X → ℝ)
+
+/-! ## The bilinear map of a coefficient on `Fin 2` -/
+
+section Bilinear
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- The continuous bilinear map `(a, b) ↦ f(a, b)` of a continuous multilinear map `f` on `Fin 2`
+(Mathlib `ContinuousMultilinearMap.curryLeft`, then `continuousMultilinearCurryFin1`). -/
+def bilin (f : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) F) : E →L[ℝ] E →L[ℝ] F :=
+  ((continuousMultilinearCurryFin1 ℝ E F).toContinuousLinearEquiv :
+    ContinuousMultilinearMap ℝ (fun _ : Fin 1 => E) F →L[ℝ] E →L[ℝ] F).comp f.curryLeft
+
+/-- `bilin f a b = f(a, b)`. -/
+@[tmio T, powerlib_foundation] theorem bilin_apply
+    (f : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) F) (a b : E) :
+    bilin f a b = f ![a, b] := by
+  show f (Fin.cons a (Fin.snoc 0 b)) = f ![a, b]
+  congr 1
+  funext i
+  fin_cases i <;> rfl
+
+/-- On the diagonal, `bilin f e e = f(e, e)`: the quadratic term of a jet is that of its bilinear
+map. -/
+@[tmio T, powerlib_foundation] theorem bilin_diag
+    (f : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) F) (e : E) :
+    bilin f e e = f (fun _ => e) := by
+  rw [bilin_apply]
+  congr 1
+  funext i
+  fin_cases i <;> rfl
+
+/-- The bilinear map of a continuous family of multilinear maps on `Fin 2` is continuous. -/
+@[tmio T, powerlib_foundation] theorem continuous_bilin
+    {f : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) F} (hf : Continuous f) :
+    Continuous fun r => bilin (f r) :=
+  continuous_const.clm_comp
+    ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin 2 => E) F).continuous.comp hf)
+
+/-- The continuous multilinear map on `Fin 2` of a continuous bilinear map, `m ↦ B(m₀, m₁)`
+(Mathlib `continuousMultilinearCurryLeftEquiv`, `continuousMultilinearCurryFin1`): the inverse
+of `bilin`. -/
+def multilinTwo (B : E →L[ℝ] E →L[ℝ] F) : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) F :=
+  (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin 2 => E) F).symm
+    (((continuousMultilinearCurryFin1 ℝ E F).symm.toContinuousLinearEquiv :
+      (E →L[ℝ] F) →L[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin 1 => E) F).comp B)
+
+@[tmio T, powerlib_foundation] theorem multilinTwo_apply (B : E →L[ℝ] E →L[ℝ] F)
+    (m : Fin 2 → E) : multilinTwo B m = B (m 0) (m 1) :=
+  rfl
+
+@[tmio T, powerlib_foundation] theorem norm_multilinTwo_le (B : E →L[ℝ] E →L[ℝ] F) :
+    ‖multilinTwo B‖ ≤ ‖B‖ := by
+  rw [multilinTwo, LinearIsometryEquiv.norm_map]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  refine (mul_le_of_le_one_left (norm_nonneg B) ?_)
+  exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f => by
+    rw [one_mul]
+    exact ((continuousMultilinearCurryFin1 ℝ E F).symm.norm_map f).le
+
+@[tmio T, powerlib_foundation] theorem continuous_multilinTwo {B : ℝ → E →L[ℝ] E →L[ℝ] F}
+    (hB : Continuous B) : Continuous fun r => multilinTwo (B r) :=
+  (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin 2 => E) F).symm.continuous.comp
+    (continuous_const.clm_comp hB)
+
+end Bilinear
 
 /-! ## The variational hierarchy -/
 
@@ -320,6 +406,215 @@ variational equation `ẏ = A y + varSource(m)`, `y(s) = 0`. -/
     (hjN : j ≤ N) (m : Fin j → X → ℝ) : flowJet A Q s s j m = 0 := by
   rw [(flowJet_spec (s := s) hA hQ j (by omega) hjN).2 hj2 s m, resp_start]
 
+
+/-! ## The compositions of two and three into at least two blocks -/
+
+/-- The only composition of `2` into at least two blocks is `(1, 1)`. -/
+@[tmio T, powerlib_foundation] theorem compositions_two :
+    Finset.univ.filter (fun c : Composition 2 => 2 ≤ c.length) = {Composition.ones 2} := by
+  ext c
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+  constructor
+  · intro h
+    exact Composition.eq_ones_iff_length.2 (le_antisymm c.length_le h)
+  · rintro rfl
+    simp
+
+/-- The compositions of `3` into at least two blocks are `(1, 2)`, `(2, 1)` and `(1, 1, 1)`. -/
+@[tmio T, powerlib_foundation] theorem compositions_three :
+    Finset.univ.filter (fun c : Composition 3 => 2 ≤ c.length) =
+      {⟨[1, 2], by simp, by simp⟩, ⟨[2, 1], by simp, by simp⟩, Composition.ones 3} := by
+  ext c
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+    Finset.mem_singleton]
+  constructor
+  · intro h
+    obtain ⟨bl, hpos, hsum⟩ := c
+    simp only [Composition.length] at h
+    rcases bl with _ | ⟨a, _ | ⟨b, _ | ⟨x, _ | ⟨y, l⟩⟩⟩⟩
+    · simp at h
+    · simp at h
+    · have ha := hpos (List.mem_cons_self ..)
+      have hb := hpos (by simp : b ∈ [a, b])
+      simp only [List.sum_cons, List.sum_nil, add_zero] at hsum
+      have : (a = 1 ∧ b = 2) ∨ (a = 2 ∧ b = 1) := by omega
+      rcases this with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · left; rfl
+      · right; left; rfl
+    · have ha := hpos (List.mem_cons_self ..)
+      have hb := hpos (by simp : b ∈ [a, b, x])
+      have hx := hpos (by simp : x ∈ [a, b, x])
+      simp only [List.sum_cons, List.sum_nil, add_zero] at hsum
+      obtain ⟨rfl, rfl, rfl⟩ : a = 1 ∧ b = 1 ∧ x = 1 := by omega
+      right; right; rfl
+    · have ha := hpos (List.mem_cons_self ..)
+      have hb := hpos (by simp : b ∈ a :: b :: x :: y :: l)
+      have hx := hpos (by simp : x ∈ a :: b :: x :: y :: l)
+      have hy := hpos (by simp : y ∈ a :: b :: x :: y :: l)
+      simp only [List.sum_cons] at hsum
+      omega
+  · rintro (rfl | rfl | rfl) <;> decide
+
+section Series
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousConstSMul ℝ E]
+
+/-- `Q ∘_{(1,1)} p (m) = Q₂(p₁(m₀), p₁(m₁))`. -/
+@[tmio T, powerlib_foundation] theorem compAlongComposition_ones_two
+    (Q p : FormalMultilinearSeries ℝ E E) (m : Fin 2 → E) :
+    Q.compAlongComposition p (Composition.ones 2) m =
+      Q 2 ![p 1 (fun _ => m 0), p 1 (fun _ => m 1)] := by
+  rw [FormalMultilinearSeries.compAlongComposition_apply,
+    FormalMultilinearSeries.applyComposition_ones]
+  show Q 2 _ = _
+  congr 1
+  funext i
+  fin_cases i <;> rfl
+
+/-- `Q ∘_{(1,2)} p (m) = Q₂(p₁(m₀), p₂(m₁, m₂))`. -/
+@[tmio T, powerlib_foundation] theorem compAlongComposition_one_two
+    (Q p : FormalMultilinearSeries ℝ E E) (m : Fin 3 → E) :
+    Q.compAlongComposition p ⟨[1, 2], by simp, by simp⟩ m =
+      Q 2 ![p 1 (fun _ => m 0), p 2 ![m 1, m 2]] := by
+  rw [FormalMultilinearSeries.compAlongComposition_apply]
+  show Q 2 _ = _
+  congr 1
+  funext i
+  fin_cases i
+  · show p 1 _ = p 1 _
+    congr 1
+    funext j
+    fin_cases j
+    rfl
+  · show p 2 _ = p 2 _
+    congr 1
+    funext j
+    fin_cases j <;> rfl
+
+/-- `Q ∘_{(2,1)} p (m) = Q₂(p₂(m₀, m₁), p₁(m₂))`. -/
+@[tmio T, powerlib_foundation] theorem compAlongComposition_two_one
+    (Q p : FormalMultilinearSeries ℝ E E) (m : Fin 3 → E) :
+    Q.compAlongComposition p ⟨[2, 1], by simp, by simp⟩ m =
+      Q 2 ![p 2 ![m 0, m 1], p 1 (fun _ => m 2)] := by
+  rw [FormalMultilinearSeries.compAlongComposition_apply]
+  show Q 2 _ = _
+  congr 1
+  funext i
+  fin_cases i
+  · show p 2 _ = p 2 _
+    congr 1
+    funext j
+    fin_cases j <;> rfl
+  · show p 1 _ = p 1 _
+    congr 1
+    funext j
+    fin_cases j
+    rfl
+
+/-- `Q ∘_{(1,1,1)} p (m) = Q₃(p₁(m₀), p₁(m₁), p₁(m₂))`. -/
+@[tmio T, powerlib_foundation] theorem compAlongComposition_ones_three
+    (Q p : FormalMultilinearSeries ℝ E E) (m : Fin 3 → E) :
+    Q.compAlongComposition p (Composition.ones 3) m = Q 3 (fun i => p 1 (fun _ => m i)) := by
+  rw [FormalMultilinearSeries.compAlongComposition_apply,
+    FormalMultilinearSeries.applyComposition_ones]
+  rfl
+
+end Series
+
+/-! ## The sources of the second and third variational equations -/
+
+omit [Fintype X] [DecidableEq X] in
+/-- The source of the second variational equation: `Q₂(p₁(m₀), p₁(m₁))`. -/
+@[tmio T, powerlib_foundation] theorem varSource_two (Q p : ℝ → 𝓢) (r : ℝ)
+    (m : Fin 2 → X → ℝ) :
+    varSource Q p 2 r m = Q r 2 ![p r 1 (fun _ => m 0), p r 1 (fun _ => m 1)] := by
+  simp only [varSource, _root_.sum_apply]
+  rw [compositions_two, Finset.sum_singleton]
+  exact compAlongComposition_ones_two (Q r) (p r) m
+
+omit [Fintype X] [DecidableEq X] in
+/-- The source of the third variational equation, from the compositions `(1, 2)`, `(2, 1)`,
+`(1, 1, 1)`: `Q₂(p₁(m₀), p₂(m₁, m₂)) + Q₂(p₂(m₀, m₁), p₁(m₂)) + Q₃(p₁(m₀), p₁(m₁), p₁(m₂))`. -/
+@[tmio T, powerlib_foundation] theorem varSource_three (Q p : ℝ → 𝓢) (r : ℝ)
+    (m : Fin 3 → X → ℝ) :
+    varSource Q p 3 r m = Q r 2 ![p r 1 (fun _ => m 0), p r 2 ![m 1, m 2]] +
+      Q r 2 ![p r 2 ![m 0, m 1], p r 1 (fun _ => m 2)] +
+        Q r 3 (fun i => p r 1 (fun _ => m i)) := by
+  simp only [varSource, _root_.sum_apply]
+  rw [compositions_three, Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+    Finset.sum_singleton, add_assoc]
+  exact congrArg₂ (· + ·) (compAlongComposition_one_two (Q r) (p r) m)
+    (congrArg₂ (· + ·) (compAlongComposition_two_one (Q r) (p r) m)
+      (compAlongComposition_ones_three (Q r) (p r) m))
+
+/-! ## Interpolation on pairs of basis vectors -/
+
+omit [DecidableEq X] in
+/-- A multilinear map on `Fin 2` defined by its values on pairs of basis vectors, read
+bilinearly, is the bilinear map with the same values. -/
+@[tmio T, powerlib_foundation] theorem bilin_multilinOfBasis (c : (Fin 2 → X) → X → ℝ) :
+    bilin (multilinOfBasis c) = bilinOfBasis fun i j => c ![i, j] := by
+  refine ContinuousLinearMap.ext fun e => ContinuousLinearMap.ext fun f => ?_
+  rw [bilin_apply, multilinOfBasis_apply, bilinOfBasis_apply, ← Finset.sum_product',
+    Finset.univ_product_univ]
+  refine Fintype.sum_equiv (piFinTwoEquiv fun _ => X) _ _ fun g => ?_
+  have hg : g = ![g 0, g 1] := by funext i; fin_cases i <;> rfl
+  simp only [Fin.prod_univ_two, piFinTwoEquiv_apply]
+  conv_lhs => rw [hg]
+  rfl
+
+/-! ## The second and third coefficients are the second and third variations -/
+
+section Variations
+
+variable {Q₂ : ℝ → (X → ℝ) →L[ℝ] (X → ℝ) →L[ℝ] X → ℝ}
+  {Q₃ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 3 => X → ℝ) (X → ℝ)}
+
+/-- **The second coefficient of the jet is the second variation.** If the quadratic coefficient
+of the field, a multilinear map on `Fin 2`, is the bilinear map `Q₂`
+(`Q(r)₂(a, b) = Q₂(r)(a, b)`), then `P₂(t) = flowJet A Q s t 2`, read bilinearly, is the second
+variation `secondVariation A Q₂ s t`, for every `s`, `t`. No continuity is needed: both are
+defined by the same responses on pairs of basis vectors. -/
+@[tmio T, powerlib_foundation] theorem bilin_flowJet_two
+    (hQ₂ : ∀ r a b, Q r 2 ![a, b] = Q₂ r a b) (s t : ℝ) :
+    bilin (flowJet A Q s t 2) = secondVariation A Q₂ s t := by
+  have h : flowJet A Q s t 2 = multilinOfBasis fun f => resp A (fun σ =>
+      varSource Q (jetUpTo A Q s 0) 2 σ (fun l => Pi.single (f l) 1)) s t :=
+    flowJet_succ_succ 0 t
+  rw [h, bilin_multilinOfBasis, secondVariation]
+  congr 1
+  funext i j
+  congr 1
+  funext σ
+  rw [varSource_two, ← flowJet_eq_jetUpTo (N := 0) le_rfl, flowJet_one, flowJet_one, hQ₂]
+  rfl
+
+/-- **The third coefficient of the jet is the third variation.** If the quadratic coefficient of
+the field is the bilinear map `Q₂` and the cubic one is `Q₃`, then `flowJet A Q s t 3` is the
+third variation `thirdVariation A Q₂ Q₃ s t`: the source of the third equation of the hierarchy
+(compositions `(1, 2)`, `(2, 1)`, `(1, 1, 1)`) is `thirdSource`, through
+`bilin_flowJet_two` at every time. -/
+@[tmio T, powerlib_foundation] theorem flowJet_three (hQ₂ : ∀ r a b, Q r 2 ![a, b] = Q₂ r a b)
+    (hQ₃ : ∀ r, Q r 3 = Q₃ r) (s t : ℝ) :
+    flowJet A Q s t 3 = thirdVariation A Q₂ Q₃ s t := by
+  have h : flowJet A Q s t 3 = multilinOfBasis fun f => resp A (fun σ =>
+      varSource Q (jetUpTo A Q s 1) 3 σ (fun l => Pi.single (f l) 1)) s t :=
+    flowJet_succ_succ 1 t
+  rw [h, thirdVariation]
+  congr 1
+  funext f
+  congr 1
+  funext σ
+  have h1 : jetUpTo A Q s 1 σ 1 = flowJet A Q s σ 1 := (flowJet_eq_jetUpTo (by norm_num) σ).symm
+  have h2 : jetUpTo A Q s 1 σ 2 = flowJet A Q s σ 2 := (flowJet_eq_jetUpTo (by norm_num) σ).symm
+  have hP : ∀ a b : X → ℝ, flowJet A Q s σ 2 ![a, b] = secondVariation A Q₂ s σ a b := fun a b => by
+    rw [← bilin_apply, bilin_flowJet_two hQ₂]
+  rw [varSource_three, h1, h2, flowJet_one, flowJet_one, hP, hP, hQ₂, hQ₂, hQ₃]
+  simp only [flowJet_one]
+  rfl
+
+end Variations
 
 /-! ## Bounds of the coefficients -/
 
@@ -816,6 +1111,105 @@ the coefficients `P_j = P_j(T)` of the variational hierarchy,
   rw [hx0, hper, sum_flowJet_eq hN, ← sub_sub, sub_zero] at h
   exact h
 
+/-! ## A field expansion with a bilinear quadratic coefficient as a formal multilinear series -/
+
+section CoeffSeries
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- The coefficients `Q₂` (bilinear), `Q₃`, `Q₄`, `Q₅` of an expansion of order five of a field
+as a formal multilinear series: `Q₂` read on `Fin 2` (`multilinTwo`), zero at the other orders. -/
+def coeffSeries (Q₂ : ℝ → E →L[ℝ] E →L[ℝ] E)
+    (Q₃ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) E)
+    (Q₄ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 4 => E) E)
+    (Q₅ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 5 => E) E) (r : ℝ) :
+    FormalMultilinearSeries ℝ E E
+  | 2 => multilinTwo (Q₂ r)
+  | 3 => Q₃ r
+  | 4 => Q₄ r
+  | 5 => Q₅ r
+  | _ => 0
+
+variable {Q₂ : ℝ → E →L[ℝ] E →L[ℝ] E}
+  {Q₃ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) E}
+  {Q₄ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 4 => E) E}
+  {Q₅ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 5 => E) E}
+
+@[tmio T, powerlib_foundation] theorem continuous_coeffSeries (hQ₂ : Continuous Q₂)
+    (hQ₃ : Continuous Q₃) (hQ₄ : Continuous Q₄) (hQ₅ : Continuous Q₅) :
+    ∀ k, 2 ≤ k → k ≤ 5 → Continuous fun r => coeffSeries Q₂ Q₃ Q₄ Q₅ r k := by
+  intro k hk1 hk2
+  interval_cases k
+  · exact continuous_multilinTwo hQ₂
+  · exact hQ₃
+  · exact hQ₄
+  · exact hQ₅
+
+@[tmio T, powerlib_foundation] theorem norm_coeffSeries_le {B : ℝ} {r : ℝ} (hB₂ : ‖Q₂ r‖ ≤ B)
+    (hB₃ : ‖Q₃ r‖ ≤ B) (hB₄ : ‖Q₄ r‖ ≤ B) (hB₅ : ‖Q₅ r‖ ≤ B) :
+    ∀ k, 2 ≤ k → k ≤ 5 → ‖coeffSeries Q₂ Q₃ Q₄ Q₅ r k‖ ≤ B := by
+  intro k hk1 hk2
+  interval_cases k
+  · exact (norm_multilinTwo_le _).trans hB₂
+  · exact hB₃
+  · exact hB₄
+  · exact hB₅
+
+/-- On the diagonal the expansion of order five reads `Q₂(u, u) + Q₃(u³) + Q₄(u⁴) + Q₅(u⁵)`. -/
+@[tmio T, powerlib_foundation] theorem sum_coeffSeries (r : ℝ) (u : E) :
+    ∑ k ∈ Finset.Icc 2 5, coeffSeries Q₂ Q₃ Q₄ Q₅ r k (fun _ => u) =
+      Q₂ r u u + Q₃ r (fun _ => u) + Q₄ r (fun _ => u) + Q₅ r (fun _ => u) := by
+  rw [Finset.sum_Icc_succ_top (by norm_num), Finset.sum_Icc_succ_top (by norm_num),
+    Finset.sum_Icc_succ_top (by norm_num), Finset.Icc_self, Finset.sum_singleton]
+  rfl
+
+end CoeffSeries
+
+/-- **The cubic Taylor expansion of the period map in the second and third variations.** Under the
+hypotheses of `periodMap_jet` with `N = 3` and the expansion
+`G(r, x_* + u) = G(r, x_*) + A(r) u + Q₂(r)(u, u) + Q₃(r)(u, u, u) + O(‖u‖⁴)` along `x_*`
+(continuous coefficients, `Q₂` bilinear, `‖Q₂(r)‖, ‖Q₃(r)‖ ≤ B` on `[0, T]`; for a field of class
+`C⁴`: `Q₂ = D_x²G/2`, `Q₃ = D_x³G/6`, `taylor_along_of_contDiff`), the period map
+`P(ξ) = x(T; 0, ξ)` satisfies, with `p = x_*(0)`, `M = Φ(T, 0)` and the second and third
+variations `P₂ = secondVariation A Q₂ 0 T`, `P₃ = thirdVariation A Q₂ Q₃ 0 T`:
+`‖P(p + e) − p − M e − P₂(e, e) − P₃(e, e, e)‖ ≤ C ‖e‖⁴` for `‖e‖ ≤ min 1 (ρ e^{−KT})`,
+`C = flowConst K T B c 3` (the jet of `coeffSeries Q₂ Q₃ 0 0`, through `bilin_flowJet_two`,
+`flowJet_three`). -/
+@[tmio T, powerlib_foundation] theorem periodMap_taylor {G : ℝ → (X → ℝ) → X → ℝ}
+    {K : NNReal} (hGc : Continuous (uncurry G)) (hK : ∀ t, LipschitzWith K (G t))
+    (hA : Continuous A) {Q₂ : ℝ → (X → ℝ) →L[ℝ] (X → ℝ) →L[ℝ] X → ℝ}
+    {Q₃ : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin 3 => X → ℝ) (X → ℝ)}
+    (hQ₂ : Continuous Q₂) (hQ₃ : Continuous Q₃) {T B c ρ : ℝ} (hT : 0 ≤ T)
+    (hAK : ∀ r ∈ Icc 0 T, ∀ v, ‖A r *ᵥ v‖ ≤ K * ‖v‖) (hB0 : 0 ≤ B)
+    (hB₂ : ∀ r ∈ Icc 0 T, ‖Q₂ r‖ ≤ B) (hB₃ : ∀ r ∈ Icc 0 T, ‖Q₃ r‖ ≤ B) {xs : ℝ → X → ℝ}
+    (hxs : ∀ t, HasDerivAt xs (G t (xs t)) t) (hper : xs T = xs 0)
+    (hTay : ∀ r ∈ Icc 0 T, ∀ u, ‖u‖ ≤ ρ →
+      ‖G r (xs r + u) - G r (xs r) - A r *ᵥ u - Q₂ r u u - Q₃ r (fun _ => u)‖ ≤ c * ‖u‖ ^ 4)
+    (e : X → ℝ) (he : ‖e‖ ≤ min 1 (ρ / Real.exp (K * T))) :
+    ‖FlowDerivative.periodMap hGc hK T (xs 0 + e) - xs 0 - monodromy A T 0 *ᵥ e -
+        secondVariation A Q₂ 0 T e e - thirdVariation A Q₂ Q₃ 0 T (fun _ => e)‖ ≤
+      flowConst K T B c 3 * ‖e‖ ^ 4 := by
+  have hz : ∀ k r, ‖(0 : ℝ → ContinuousMultilinearMap ℝ (fun _ : Fin k => X → ℝ) (X → ℝ)) r‖ ≤ B :=
+    fun _ _ => by simpa using hB0
+  have hsum : ∀ r u, ∑ k ∈ Finset.Icc 2 3, coeffSeries Q₂ Q₃ 0 0 r k (fun _ => u) =
+      Q₂ r u u + Q₃ r (fun _ => u) := fun r u => by
+    rw [Finset.sum_Icc_succ_top (by norm_num), Finset.Icc_self, Finset.sum_singleton]
+    rfl
+  have h := periodMap_jet (Q := coeffSeries Q₂ Q₃ 0 0) hGc hK hA (N := 3) (by norm_num)
+    (fun k hk1 hk2 => continuous_coeffSeries hQ₂ hQ₃ continuous_zero continuous_zero k hk1
+      (by omega)) hT hAK hB0
+    (fun k hk1 hk2 r hr => norm_coeffSeries_le (hB₂ r hr) (hB₃ r hr) (hz 4 r) (hz 5 r) k hk1
+      (by omega)) hxs hper
+    (fun r hr u hu => by rw [hsum, sub_add_eq_sub_sub]; exact hTay r hr u hu) e he
+  have hs : ∑ j ∈ Finset.Icc 2 3, flowJet A (coeffSeries Q₂ Q₃ 0 0) 0 T j (fun _ => e) =
+      secondVariation A Q₂ 0 T e e + thirdVariation A Q₂ Q₃ 0 T (fun _ => e) := by
+    rw [Finset.sum_Icc_succ_top (by norm_num), Finset.Icc_self, Finset.sum_singleton,
+      ← bilin_diag, bilin_flowJet_two (Q := coeffSeries Q₂ Q₃ 0 0) (fun _ _ _ => rfl),
+      flowJet_three (Q := coeffSeries Q₂ Q₃ 0 0) (Q₃ := Q₃) (fun _ _ _ => rfl) (fun _ => rfl)]
+  rw [hs, sub_add_eq_sub_sub] at h
+  exact h
+
 /-! ## Fields of class `C^{N+1}` -/
 
 section ContDiff
@@ -858,6 +1252,52 @@ along `x_*`,
   convert h using 2
   abel
 
+/-- The quadratic Taylor coefficient `Q₂(r) = D_x²G(r, x_*(r))/2` along a curve. -/
+def taylor2 (G : ℝ → (X → ℝ) → X → ℝ) (xs : ℝ → X → ℝ) (r : ℝ) :
+    (X → ℝ) →L[ℝ] (X → ℝ) →L[ℝ] X → ℝ :=
+  (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ (G r)) (xs r)
+
+/-- The cubic Taylor coefficient `Q₃(r) = D_x³G(r, x_*(r))/6` along a curve. -/
+def taylor3 (G : ℝ → (X → ℝ) → X → ℝ) (xs : ℝ → X → ℝ) (r : ℝ) :
+    ContinuousMultilinearMap ℝ (fun _ : Fin 3 => X → ℝ) (X → ℝ) :=
+  (1 / 6 : ℝ) • iteratedFDeriv ℝ 3 (G r) (xs r)
+
+omit [DecidableEq X] in
+/-- At order two the coefficient `taylorSeries G x_* r 2 = D_x²G/2!`, read bilinearly, is
+`taylor2 G x_* r = D_x²G/2`. -/
+@[tmio T, powerlib_foundation] theorem bilin_taylorSeries_two (G : ℝ → (X → ℝ) → X → ℝ)
+    (xs : ℝ → X → ℝ) (r : ℝ) : bilin (taylorSeries G xs r 2) = taylor2 G xs r := by
+  refine ContinuousLinearMap.ext fun a => ContinuousLinearMap.ext fun b => ?_
+  simp [bilin_apply, taylorSeries, taylor2, iteratedFDeriv_two_apply, Nat.factorial]
+
+omit [DecidableEq X] in
+/-- At order three the coefficient `taylorSeries G x_* r 3 = D_x³G/3!` is
+`taylor3 G x_* r = D_x³G/6`. -/
+@[tmio T, powerlib_foundation] theorem taylorSeries_three (G : ℝ → (X → ℝ) → X → ℝ)
+    (xs : ℝ → X → ℝ) (r : ℝ) : taylorSeries G xs r 3 = taylor3 G xs r := by
+  simp only [taylorSeries, taylor3, Nat.factorial]
+  norm_num
+
+omit [DecidableEq X] in
+/-- **The Taylor expansion along a curve for a field of class `C⁴`.** If `G(r, ·)` is `C⁴` on the
+tube of radius `ρ` about `x_*` with `‖D_x⁴G‖ ≤ B₄` there, then along `x_*`
+`‖G(r, x_* + u) − G(r, x_*) − D_xG u − Q₂(u, u) − Q₃(u, u, u)‖ ≤ (B₄/24) ‖u‖⁴` for `‖u‖ ≤ ρ`, with
+`Q₂ = taylor2 G x_*`, `Q₃ = taylor3 G x_*`: `taylor_along_of_contDiff_order` at `N = 3`
+(`bilin_taylorSeries_two`, `taylorSeries_three`). -/
+@[tmio T, powerlib_foundation] theorem taylor_along_of_contDiff {G : ℝ → (X → ℝ) → X → ℝ}
+    {xs : ℝ → X → ℝ} {I : Set ℝ} {ρ B₄ : ℝ}
+    (hG : ∀ r ∈ I, ∀ y ∈ Metric.closedBall (xs r) ρ, ContDiffAt ℝ 4 (G r) y)
+    (hB : ∀ r ∈ I, ∀ y ∈ Metric.closedBall (xs r) ρ, ‖iteratedFDeriv ℝ 4 (G r) y‖ ≤ B₄) :
+    ∀ r ∈ I, ∀ u, ‖u‖ ≤ ρ → ‖G r (xs r + u) - G r (xs r) - fderiv ℝ (G r) (xs r) u -
+      taylor2 G xs r u u - taylor3 G xs r (fun _ => u)‖ ≤ B₄ / 24 * ‖u‖ ^ 4 := by
+  intro r hr u hu
+  have h := taylor_along_of_contDiff_order (N := 3) (by norm_num)
+    (fun r hr y hy => by convert hG r hr y hy; norm_num) hB r hr u hu
+  rw [Finset.sum_Icc_succ_top (by norm_num), Finset.Icc_self, Finset.sum_singleton,
+    ← bilin_diag, bilin_taylorSeries_two, taylorSeries_three, sub_add_eq_sub_sub] at h
+  refine h.trans_eq ?_
+  norm_num [Nat.factorial]
+
 /-- **The period map of a field of class `C^{N+1}` to order `N`.** `periodMap_jet` for a field
 with `G(t, ·)` of class `C^{N+1}` (`N ≥ 1`), `D_xG` jointly continuous, `D_x^kG` continuous along
 `x_*` for `2 ≤ k ≤ N` and `‖D_x^{N+1}G‖ ≤ B` on the tube of radius `ρ` about `x_*` over `[0, T]`:
@@ -873,14 +1313,14 @@ the coefficients are those of the variational hierarchy of `A = D_xG(·, x_*)`
       ‖iteratedFDeriv ℝ (N + 1) (G r) y‖ ≤ B) :
     ∃ C, 0 ≤ C ∧ ∀ e : X → ℝ, ‖e‖ ≤ min 1 (ρ / Real.exp (K * T)) →
       ‖FlowDerivative.periodMap hGc hK T (xs 0 + e) - xs 0 -
-        monodromy (FlowDerivative.jacobianAlong G xs) T 0 *ᵥ e -
+        monodromy (jacobianAlong G xs) T 0 *ᵥ e -
         ∑ j ∈ Finset.Icc 2 N,
-          flowJet (FlowDerivative.jacobianAlong G xs) (taylorSeries G xs) 0 T j (fun _ => e)‖ ≤
+          flowJet (jacobianAlong G xs) (taylorSeries G xs) 0 T j (fun _ => e)‖ ≤
         C * ‖e‖ ^ (N + 1) := by
   have hxc : Continuous xs := continuous_iff_continuousAt.2 fun t => (hxs t).continuousAt
-  have hAK : ∀ r ∈ Icc 0 T, ∀ v, ‖FlowDerivative.jacobianAlong G xs r *ᵥ v‖ ≤ K * ‖v‖ :=
+  have hAK : ∀ r ∈ Icc 0 T, ∀ v, ‖jacobianAlong G xs r *ᵥ v‖ ≤ K * ‖v‖ :=
     fun r _ v => by
-      rw [FlowDerivative.jacobianAlong_mulVec]
+      rw [jacobianAlong_mulVec]
       exact ((fderiv ℝ (G r) (xs r)).le_opNorm v).trans
         (mul_le_mul_of_nonneg_right (norm_fderiv_le_of_lipschitz ℝ (hK r)) (norm_nonneg v))
   have hTay := taylor_along_of_contDiff_order (I := Icc 0 T) hN
@@ -889,9 +1329,9 @@ the coefficients are those of the variational hierarchy of `A = D_xG(·, x_*)`
     fun k hk1 hk2 => (hDk k hk1 hk2).const_smul ((k ! : ℝ)⁻¹)
   obtain ⟨B', hB'0, hB'⟩ := exists_bound_coeff (Q := taylorSeries G xs) (s := 0) (t := T) N hQc
   refine ⟨flowConst K T B' (B / (N + 1)!) N, flowConst_nonneg N hT hB'0, fun e he =>
-    periodMap_jet hGc hK (FlowDerivative.continuous_jacobianAlong hD hxc) hN hQc hT hAK hB'0 hB'
+    periodMap_jet hGc hK (continuous_jacobianAlong hD hxc) hN hQc hT hAK hB'0 hB'
       hxs hper (fun r hr u hu => ?_) e he⟩
-  rw [FlowDerivative.jacobianAlong_mulVec]
+  rw [jacobianAlong_mulVec]
   exact hTay r hr u hu
 
 end ContDiff

@@ -2,6 +2,7 @@ import theorem.Spectral.Family
 import theorem.Passive.Series
 import theorem.LTI.Plant
 import theorem.Criteria.Hurwitz2
+import theorem.Dynamics.LagFilter
 
 /-! # Single-axis PI current loop of a converter
 
@@ -56,11 +57,12 @@ Results.
   reference feedback `i* = r + κ i` into the state matrix: Hurwitz iff
   `R + Kp (1 − κ) > 0 ∧ Ki (1 − κ) > 0`. With `κ = −k_p^Q` the A_ci condition of the note becomes
   `R + Kp (1 + k_p^Q) > 0 ∧ Ki (1 + k_p^Q) > 0`; the frozen reference is the case `κ = 0`.
-* Current-loop order (`firstOrderLag_error`, `piLoop_error`): with `G₁(s) = ω/(s + ω)`
-  (`lagLoop`) and the PI closed loop `G_PI(s) = (2ζωs + ω²)/(s² + 2ζωs + ω²)` (`piLoop`;
-  `k_pc = 2ζωL`, `k_ic = ω²L`: the PI loop's transfer, `PIParams.transfer_eq_piLoop`; `G₁` is the
-  IMC loop's, `imc_transfer_eq`), `1 − G₁ = s/(s + ω)` and `1 − G_PI = s²/(s² + 2ζωs + ω²)`
-  (`one_sub_lagLoop`, `one_sub_piLoop`); at any fixed `s`, `ω (1 − G₁(s)) → s` and
+* Current-loop order (`Dynamics.tendsto_mul_one_sub_lagTransfer`, `piLoop_error`): with
+  `G₁(s) = ω/(ω + s)` (`Dynamics.lagTransfer`) and the PI closed loop
+  `G_PI(s) = (2ζωs + ω²)/(s² + 2ζωs + ω²)` (`piLoop`; `k_pc = 2ζωL`, `k_ic = ω²L`: the PI loop's
+  transfer, `PIParams.transfer_eq_piLoop`; `G₁` is the IMC loop's, `imc_transfer_eq`),
+  `1 − G₁ = s/(ω + s)` and `1 − G_PI = s²/(s² + 2ζωs + ω²)`
+  (`Dynamics.one_sub_lagTransfer`, `one_sub_piLoop`); at any fixed `s`, `ω (1 − G₁(s)) → s` and
   `ω² (1 − G_PI(s)) → s²` as `ω → ∞`: the low-frequency error is of exact order `ω⁻¹` for the lag
   and `ω⁻²` for the PI loop.
 
@@ -397,15 +399,8 @@ section LoopOrder
 
 open Complex Filter Topology
 
-/-- First-order lag `G₁(s) = ω/(s + ω)`. -/
-def lagLoop (ω : ℝ) (s : ℂ) : ℂ := ω / (s + ω)
-
 /-- PI closed loop `G_PI(s) = (2ζωs + ω²)/(s² + 2ζωs + ω²)`. -/
 def piLoop (ζ ω : ℝ) (s : ℂ) : ℂ := (2 * ζ * ω * s + ω ^ 2) / (s ^ 2 + 2 * ζ * ω * s + ω ^ 2)
-
-@[tmio M, powerlib_foundation] theorem one_sub_lagLoop {ω : ℝ} {s : ℂ} (h : s + ω ≠ 0) :
-    1 - lagLoop ω s = s / (s + ω) := by
-  rw [lagLoop]; field_simp; ring
 
 @[tmio M, powerlib_foundation] theorem one_sub_piLoop {ζ ω : ℝ} {s : ℂ}
     (h : s ^ 2 + 2 * ζ * ω * s + ω ^ 2 ≠ 0) :
@@ -428,31 +423,6 @@ model, not a connection conclusion. -/
   rw [PIParams.transfer_eq _ hL hd, piLoop, div_eq_div_iff hd hs]
   push_cast
   ring
-
-/-- The lag error is of exact order `ω⁻¹`: `ω (1 − G₁(s)) → s`. -/
-@[tmio M, powerlib_foundation] theorem firstOrderLag_error (s : ℂ) :
-    Tendsto (fun ω : ℝ => (ω : ℂ) * (1 - lagLoop ω s)) atTop (𝓝 s) := by
-  have hinv : Tendsto (fun ω : ℝ => s * ((ω : ℂ))⁻¹) atTop (𝓝 0) := by
-    have : Tendsto (fun ω : ℝ => ((ω : ℂ))⁻¹) atTop (𝓝 0) := by
-      have h := (tendsto_inv_atTop_zero (𝕜 := ℝ)).ofReal
-      simpa using h
-    simpa using this.const_mul s
-  have hlim : Tendsto (fun ω : ℝ => s / (s * ((ω : ℂ))⁻¹ + 1)) atTop (𝓝 (s / (0 + 1))) :=
-    tendsto_const_nhds.div (hinv.add tendsto_const_nhds) (by norm_num)
-  rw [zero_add, div_one] at hlim
-  apply hlim.congr'
-  filter_upwards [eventually_gt_atTop (‖s‖)] with ω hω
-  have hω0 : (ω : ℂ) ≠ 0 := by
-    have : 0 < ω := lt_of_le_of_lt (norm_nonneg s) hω
-    exact_mod_cast this.ne'
-  have hsω : s + ω ≠ 0 := by
-    intro h
-    have : ‖s‖ = ω := by
-      rw [show s = -(ω : ℂ) by linear_combination h, norm_neg, Complex.norm_real,
-        Real.norm_eq_abs, abs_of_pos (lt_of_le_of_lt (norm_nonneg s) hω)]
-    linarith
-  rw [one_sub_lagLoop hsω]
-  field_simp
 
 /-- The PI-loop error is of exact order `ω⁻²`: `ω² (1 − G_PI(s)) → s²`. -/
 @[tmio M, powerlib_foundation] theorem piLoop_error (ζ : ℝ) (s : ℂ) :

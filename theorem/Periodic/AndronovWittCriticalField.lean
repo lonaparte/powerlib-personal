@@ -86,7 +86,7 @@ fixed point `p`, the strict derivative `Mm = sectionMatrix M f(p)` and
       ∃ C ρ : ℝ, 0 ≤ C ∧ 0 < ρ ∧ ∀ e : Fin n → ℝ, ‖e‖ ≤ ρ →
         ‖poincareMap hfK τ (xs 0 + e) - xs 0 -
           sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
-          DegenerateFlipOrbit.bilin (poincareJet f xs T 2) e e -
+          PeriodMapJet.bilin (poincareJet f xs T 2) e e -
           poincareJet f xs T 3 (fun _ => e)‖ ≤ C * ‖e‖ ^ 4 := by
   have hf' : ContDiff ℝ ((3 : ℕ) + 1) f := hf.of_le (by norm_num)
   obtain ⟨τ, -, ⟨r, s, hr, -, hsT, hsec⟩, hPp, hPD, C, ρ, hC, hρ, hb⟩ :=
@@ -95,7 +95,7 @@ fixed point `p`, the strict derivative `Mm = sectionMatrix M f(p)` and
   have h := (hb e he).2
   rw [Finset.sum_Icc_succ_top (b := 2) (by norm_num), Finset.sum_Icc_succ_top (b := 1)
     (by norm_num), Finset.Icc_self, Finset.sum_singleton, poincareJet_one] at h
-  rw [DegenerateFlipOrbit.bilin_diag]
+  rw [PeriodMapJet.bilin_diag]
   convert h using 2
   abel
 
@@ -132,7 +132,7 @@ discharged by `exists_cubic_poincareMap`). -/
         Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hC, hρ, hTay⟩ :=
     exists_cubic_poincareMap hf hfK hxs hT hper hne
-  simp only [← DegenerateFlipOrbit.bilin_apply] at hk hab
+  simp only [← PeriodMapJet.bilin_apply] at hk hab
   exact AndronovWittCritical.orbit_stable_of_flipCoeff_pos hfK hxs hT hper hr hsT
     (fun ξ hξ => (hsec ξ hξ).1) hPp hPD hv hw hwv hS hC hρ hTay hk hab
 
@@ -158,7 +158,7 @@ of `orbit_stable_of_flip`, a negative flip coefficient `a² + b` of the field-le
       ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hC, hρ, hTay⟩ :=
     exists_cubic_poincareMap hf hfK hxs hT hper hne
-  simp only [← DegenerateFlipOrbit.bilin_apply] at hk hab
+  simp only [← PeriodMapJet.bilin_apply] at hk hab
   exact AndronovWittCritical.orbit_unstable_of_flipCoeff_neg hfK hxs hT hper hne hr hsT hsec hPp
     hPD hv hw hwv hS hC hρ hTay hk hab
 
@@ -181,7 +181,7 @@ orbit orbitally unstable (`AndronovWittCritical.orbit_unstable_of_foldCoeff_ne_z
       ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hC, hρ, hTay⟩ :=
     exists_cubic_poincareMap hf hfK hxs hT hper hne
-  simp only [← DegenerateFlipOrbit.bilin_apply] at ha
+  simp only [← PeriodMapJet.bilin_apply] at ha
   exact AndronovWittCritical.orbit_unstable_of_foldCoeff_ne_zero hfK hxs hT hper hne hr hsT hsec
     hPp hPD hv hw hwv hS hC hρ hTay ha
 
@@ -213,7 +213,7 @@ orbit is orbitally stable and attracting (`AndronovWittCritical.orbit_stable_of_
         Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hC, hρ, hTay⟩ :=
     exists_cubic_poincareMap hf hfK hxs hT hper hne
-  simp only [← DegenerateFlipOrbit.bilin_apply] at hk ha hb
+  simp only [← PeriodMapJet.bilin_apply] at hk ha hb
   exact AndronovWittCritical.orbit_stable_of_cubicCoeff_neg hfK hxs hT hper hr hsT
     (fun ξ hξ => (hsec ξ hξ).1) hPp hPD hv hw hwv hS hC hρ hTay hk ha hb
 
@@ -238,7 +238,7 @@ orbitally unstable (`AndronovWittCritical.orbit_unstable_of_cubicCoeff_pos`). -/
       ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hC, hρ, hTay⟩ :=
     exists_cubic_poincareMap hf hfK hxs hT hper hne
-  simp only [← DegenerateFlipOrbit.bilin_apply] at hk ha hb
+  simp only [← PeriodMapJet.bilin_apply] at hk ha hb
   exact AndronovWittCritical.orbit_unstable_of_cubicCoeff_pos hfK hxs hT hper hne hr hsT hsec hPp
     hPD hv hw hwv hS hC hρ hTay hk ha hb
 

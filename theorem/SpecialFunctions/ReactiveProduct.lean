@@ -37,6 +37,8 @@ Results.
 * `reactiveMax_nonneg`: for `U, V, K ≥ 0`, `0 ≤ reactiveMax U V K`.
 * `isGreatest_reactiveMax`: for `U, V, K ≥ 0`, `reactiveMax U V K` is the greatest value of
   `4 u v − r²` over the constraint set.
+* `reactiveArg_comm`, `reactiveMax_comm`: for `K ≥ 0`, exchanging `U` and `V` exchanges `u` and
+  `v` in the optimizer and leaves the maximum unchanged.
 -/
 
 noncomputable section
@@ -129,5 +131,20 @@ def reactiveArg (U V K : ℝ) : ℝ × ℝ × ℝ :=
   refine ⟨⟨_, _, _, h1, h2, h3, h4, h5, (reactiveArg_value U V K).symm⟩, ?_⟩
   rintro _ ⟨u, v, r, hu, huU, hv, hvV, hS, rfl⟩
   exact le_reactiveMax hK hu huU hv hvV hS
+
+/-- **Exchanging the box sides**: for `K ≥ 0` the optimizer for `(V, U, K)` is the optimizer for
+`(U, V, K)` with `u` and `v` exchanged (when both one-sided branches apply, `K = 0` and
+`U = V`). -/
+@[tmio T, powerlib_foundation] theorem reactiveArg_comm {U V K : ℝ} (hK : 0 ≤ K) :
+    reactiveArg V U K =
+      ((reactiveArg U V K).2.1, (reactiveArg U V K).1, (reactiveArg U V K).2.2) := by
+  unfold reactiveArg
+  split_ifs <;> simp only [Prod.mk.injEq] <;> refine ⟨?_, ?_, ?_⟩ <;> first | trivial | linarith
+
+/-- For `K ≥ 0`, `reactiveMax V U K = reactiveMax U V K` (`reactiveArg_comm`). -/
+@[tmio T, powerlib_foundation] theorem reactiveMax_comm {U V K : ℝ} (hK : 0 ≤ K) :
+    reactiveMax V U K = reactiveMax U V K := by
+  rw [← reactiveArg_value, reactiveArg_comm hK, ← reactiveArg_value]
+  ring
 
 end powerlib.SpecialFunctions

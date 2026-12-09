@@ -1,5 +1,6 @@
 import theorem.Periodic.BoundaryRateCycles
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import theorem.LinearAlgebra.EigenIndex
 
 /-! # The boundary-rate cycles: their multipliers and their solutions on `[0, ∞)`
 
@@ -115,7 +116,7 @@ def cycleJac (a c t : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
 
 @[tmio T, powerlib_foundation] theorem variationalMatrix_cycleField (a c t : ℝ) :
     variationalMatrix (cycleField a c) cycle t = cycleJac a c t := by
-  rw [variationalMatrix, (hasFDerivAt_cycleField a c t).fderiv]
+  rw [variationalMatrix_apply, (hasFDerivAt_cycleField a c t).fderiv]
   exact LinearMap.toMatrix'_toLin' _
 
 /-- The fundamental matrix `Y(t) = R(t) diag(e^{−2t}, 1) ⊕ e^{−at} [[1, ct], [0, 1]]`. -/
@@ -240,9 +241,8 @@ is semisimple, `ker (M − μ)² = ker (M − μ)` over `ℂ`, exactly when `c =
 `e₃` has `(M − e^{−2πa})² e₃ = 0` and `(M − e^{−2πa}) e₃ = 2πc e^{−2πa} e₂ ≠ 0`. -/
 @[tmio T, powerlib_foundation] theorem semisimple_cycleMonodromy_iff (a c : ℝ) :
     (∀ μ ∈ spectrum ℂ ((cycleMonodromy a c).map (algebraMap ℝ ℂ)),
-      ‖μ‖ = Real.exp (-(a * (2 * Real.pi))) → ∀ v : Fin 4 → ℂ,
-        ((cycleMonodromy a c).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-        ((cycleMonodromy a c).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) ↔ c = 0 := by
+      ‖μ‖ = Real.exp (-(a * (2 * Real.pi))) →
+        LinearAlgebra.SemisimpleAt ((cycleMonodromy a c).map (algebraMap ℝ ℂ)) μ) ↔ c = 0 := by
   have hπ := Real.pi_pos
   set E := Real.exp (-(a * (2 * Real.pi))) with hE
   have hE0 : 0 < E := Real.exp_pos _
@@ -392,13 +392,11 @@ polynomial field, read off the explicit multipliers. -/
         ∀ t, 0 ≤ t → Metric.infDist (x t) (range cycle) ≤
           C * Real.exp (-(a * t)) * ‖x 0 - cycle 0‖) ↔
       ∀ μ ∈ spectrum ℂ ((cycleMonodromy a c).map (algebraMap ℝ ℂ)),
-        ‖μ‖ = Real.exp (-(a * (2 * Real.pi))) → ∀ v : Fin 4 → ℂ,
-          ((cycleMonodromy a c).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-          ((cycleMonodromy a c).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) ∧
+        ‖μ‖ = Real.exp (-(a * (2 * Real.pi))) →
+          LinearAlgebra.SemisimpleAt ((cycleMonodromy a c).map (algebraMap ℝ ℂ)) μ) ∧
     ((∀ μ ∈ spectrum ℂ ((cycleMonodromy a c).map (algebraMap ℝ ℂ)),
-        ‖μ‖ = Real.exp (-(a * (2 * Real.pi))) → ∀ v : Fin 4 → ℂ,
-          ((cycleMonodromy a c).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-          ((cycleMonodromy a c).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) ↔ c = 0) := by
+        ‖μ‖ = Real.exp (-(a * (2 * Real.pi))) →
+          LinearAlgebra.SemisimpleAt ((cycleMonodromy a c).map (algebraMap ℝ ℂ)) μ) ↔ c = 0) := by
   obtain ⟨h1, hle⟩ := multipliers_cycleMonodromy ha0 ha2 c
   refine ⟨exists_solution_cycleField a c, monodromy_cycleField a c, h1, hle, ?_,
     semisimple_cycleMonodromy_iff a c⟩

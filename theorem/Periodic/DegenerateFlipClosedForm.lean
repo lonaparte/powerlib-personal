@@ -52,6 +52,7 @@ open scoped Matrix.Norms.Operator
 open FlowDerivative FlipOrbit PoincareSection PoincareMapJet PoincareMapJetClosedForm
   PoincareMapJetFourth PoincareMapJetFifth DegenerateFlipOrbit FlipReduction
   AndronovWittDegenerateField
+open PeriodMapJet (bilin bilin_apply bilin_diag)
 
 /-! ## Polarization: the coefficients read the diagonals only -/
 

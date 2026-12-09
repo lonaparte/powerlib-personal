@@ -614,8 +614,6 @@ stable model and every boundary model is locally asymptotically stable. -/
     firstLyapunov m.field 0 ω q' p' / ‖q' 0‖ ^ 2 = firstLyapunov m.field 0 ω q p / ‖q 0‖ ^ 2 := by
   obtain ⟨r, hchar, hr⟩ := m.exists_charpoly_factor_of_boundary h3 h1 h0 hH
     (m.sq_freq_of_isCriticalPair h3.ne' hcp)
-  have hc : Dynamics.CenterManifold.IsCritical (fderiv ℝ m.field 0) ω q p :=
-    ⟨hcp.freq_pos, hcp.right, hcp.left, hcp.normalized⟩
   have hsq : (Polynomial.X ^ 2 + Polynomial.C ((ω : ℂ) ^ 2) : Polynomial ℂ) =
       (Polynomial.X - Polynomial.C ((ω : ℂ) * Complex.I)) *
         (Polynomial.X + Polynomial.C ((ω : ℂ) * Complex.I)) := by
@@ -629,7 +627,7 @@ stable model and every boundary model is locally asymptotically stable. -/
     have hn := hcp.normalized
     simp at hn
   obtain ⟨s, hs, hq', -, hl⟩ := exists_smul_of_isCriticalPair
-    (fun v hv => Dynamics.CenterManifold.IsCritical.eq_smul hc hchar hr hv)
+    (fun v hv => hcp.eq_smul hchar hr hv)
     (fun v hv => by
       refine Dynamics.CenterManifold.eq_smul_of_charpoly
         (r := (Polynomial.X - Polynomial.C ((ω : ℂ) * Complex.I)) * r) ?_ ?_ hcp.left hp0 hv

@@ -1,4 +1,5 @@
 import theorem.Numerics.EulerPorts
+import theorem.GridTiedConverter.GFM.Discrete.SwingLine
 
 /-! # Grid-forming swing synchronization with the grid-frequency port, and its explicit Euler
 discretization
@@ -25,7 +26,8 @@ Model boundary.
   damping `D ≥ 0`, `A ≥ 0` (the open line `A = 0` included), any `c₀, α`, set-point `P_ref`. The
   port `u` is the grid-frequency deviation, `u (P_ref − P(δ))` the supplied power.
 * A model (`DualPort.Model`) is a parameter set with a selected angle `δ*`, read in the
-  coordinates `z = x − (δ*, 0)`.
+  coordinates `z = x − (δ*, 0)`; parameters and models share the record of
+  `theorem/GridTiedConverter/GFM/Discrete/SwingLine.lean` with the set-point port.
 * Excluded: power filter, reactive-power/voltage loop (constant `E`), inner loops, line dynamics,
   current limiting, PLL, delays, PWM; the momentum (set-point) port is
   `theorem/GridTiedConverter/GFM/Discrete/SwingPort.lean`.
@@ -41,10 +43,11 @@ grid-frequency port, output `P_ref − P(δ)`, the Euler discretization is passi
 Schaft, *L2-Gain and Passivity Techniques in Nonlinear Control*, §4 (port-Hamiltonian systems).
 
 Results.
-* `DualPort.Params.power` (the power characteristic), `DualPort.Params.field` (the port field),
-  `DualPort.Params.output` (the power mismatch), `DualPort.Model.system` (the centred port
-  system); `DualPort.output_eq_zero_iff` (the output vanishes at every state exactly when
-  `A = 0` and `c₀ = P_ref`).
+* `DualPort.Params` (the common parameters `SwingLine.Params` with `A ≥ 0`; the power
+  characteristic is `SwingLine.Params.power`), `DualPort.Model` (`SwingLine.Model` of these
+  parameters), `DualPort.Params.field` (the port field), `DualPort.Params.output` (the power
+  mismatch), `DualPort.Model.system` (the centred port system); `DualPort.output_eq_zero_iff`
+  (the output vanishes at every state exactly when `A = 0` and `c₀ = P_ref`).
 
 Family and connection conclusions.
 * `DualPort.family : Family Model Requirement 2 1`: every model read as its centred port system;
@@ -64,28 +67,17 @@ namespace powerlib.GFM.DualPort
 
 open powerlib.Dynamics (State)
 
-/-- Parameters of the two-state GFM swing synchronization with the grid-frequency port: inertia
-`M > 0`, damping `D ≥ 0`, the power characteristic `P(δ) = c₀ + A sin(δ − α)` with `A ≥ 0`, and
-the active-power set-point `P_ref`. -/
-structure Params where
-  M : ℝ
-  D : ℝ
-  c0 : ℝ
-  A : ℝ
-  α : ℝ
-  Pref : ℝ
-  M_pos : 0 < M
-  D_nonneg : 0 ≤ D
+/-- Parameters of the two-state GFM swing synchronization with the grid-frequency port: the
+common parameters `SwingLine.Params` (inertia `M > 0`, damping `D ≥ 0`, the power characteristic
+`P(δ) = c₀ + A sin(δ − α)`, the active-power set-point `P_ref`) with `A ≥ 0`. -/
+structure Params extends SwingLine.Params where
   A_nonneg : 0 ≤ A
 
-attribute [powerlib_domain] Params.M_pos Params.D_nonneg Params.A_nonneg
+attribute [powerlib_domain] Params.A_nonneg
 
 namespace Params
 
 variable (g : Params)
-
-/-- The export-positive active power of the quasi-static line, `P(δ) = c₀ + A sin(δ − α)`. -/
-def power (δ : ℝ) : ℝ := g.c0 + g.A * Real.sin (δ - g.α)
 
 /-- The swing law with the grid-frequency port: `δ̇ = Δω − u`, `M Δω̇ = P_ref − P(δ) − D Δω`. -/
 def field (x : State 2) (u : Fin 1 → ℝ) : State 2 :=
@@ -97,14 +89,7 @@ def output (x : State 2) : Fin 1 → ℝ := ![g.Pref - g.power (x 0)]
 end Params
 
 /-- A model: a parameter set with a selected angle `δ*`. -/
-structure Model where
-  /-- The parameters. -/
-  p : Params
-  /-- The selected angle `δ*`. -/
-  δs : ℝ
-
-/-- The selected point `(δ*, 0)`. -/
-def Model.point (m : Model) : State 2 := WithLp.toLp 2 ![m.δs, 0]
+abbrev Model := SwingLine.Model Params
 
 /-- The port system in the coordinates `z = x − (δ*, 0)`: the field and the output translated to
 the selected point. -/
@@ -119,7 +104,7 @@ evidence on the model. -/
   have hz : ∀ z : State 2, m.system.output z 0 0 =
       m.p.Pref - m.p.c0 - m.p.A * Real.sin (z 0 + m.δs - m.p.α) := by
     intro z
-    simp [Model.system, Params.output, Params.power, Model.point]
+    simp [Model.system, Params.output, SwingLine.Params.power, SwingLine.Model.point]
     ring
   constructor
   · intro h

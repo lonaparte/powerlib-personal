@@ -11,7 +11,7 @@ parametrically pumped system) at a `T`-periodic solution `x_*`, and these hypoth
 from the field as in `theorem/Periodic/FlipOrbit.lean`: `P(x_*(0)) = x_*(0)`,
 `DP(x_*(0)) = Φ(T, 0)` (`FlowDerivative.hasStrictFDerivAt_periodMap`) and
 `P(p + e) = p + Φ(T, 0) e + P₂(e, e) + P₃(e, e, e) + O(‖e‖⁴)` with the second and third
-variations (`PeriodMapTaylor.periodMap_taylor`). With `M vm = vm`, `wmᵀ M = wmᵀ`, `wm ⬝ vm = 1`
+variations (`PeriodMapJet.periodMap_taylor`). With `M vm = vm`, `wmᵀ M = wmᵀ`, `wm ⬝ vm = 1`
 and `M − vm wmᵀ` Schur stable, the coefficients are `a = wm ⬝ P₂(vm, vm)` and
 `b = wm ⬝ P₃(vm, vm, vm) + wm ⬝ (P₂(vm, k) + P₂(k, vm))`,
 `(I − M) k = P₂(vm, vm) − (wm ⬝ P₂(vm, vm)) vm`. The verdicts for the periodic solution: `a ≠ 0`
@@ -32,8 +32,9 @@ complement (`autonomous_trivial_multiplier`, through
 give there is the reduced map itself, the identity, so the period map and the periodic solution
 are Lyapunov stable (`FoldReduction.lyapunovStable_of_fixedCurve`, the Andronov–Witt theorem
 without its orbital attraction). Orbital asymptotic stability, through a Poincaré section
-transverse to the orbit, is not treated here; it is `theorem/Periodic/AndronovWitt.lean`
-(`andronov_witt`, `orbit_unstable`), with the section in `theorem/Periodic/PoincareSection.lean`.
+transverse to the orbit, is not treated here; it is `theorem/Periodic/AndronovWittRate.lean`
+(`andronov_witt`) and `theorem/Periodic/AndronovWitt.lean` (`orbit_unstable`), with the section in
+`theorem/Periodic/PoincareSection.lean`.
 
 Scope.
 * As in `theorem/Periodic/FlipOrbit.lean`: solutions in `ℝ^{Fin n}` with the sup norm, the map
@@ -97,6 +98,7 @@ namespace powerlib.Periodic.FoldOrbit
 open Set Matrix Function Filter Topology
 open scoped Matrix.Norms.Operator
 open FlowDerivative PeriodMapTaylor FlipOrbit FoldReduction
+open PeriodMapJet (taylor2 taylor3 taylor_along_of_contDiff)
 
 variable {n : ℕ}
 
@@ -385,7 +387,7 @@ asymptotic stability; by `FlipOrbit.norm_sub_le_iterate`). -/
 /-- **Fields of class `C⁴`, fold type.** `orbit_unstable_of_foldCoeff_ne_zero` for a field with
 `G(t, ·)` of class `C⁴`, `D_x²G`, `D_x³G` continuous along `x_*` and `‖D_x⁴G‖ ≤ B₄` on the tube of
 radius `ρ` about `x_*`: the Taylor coefficients are `Q₂ = D_x²G/2 = taylor2 G x_*` and
-`Q₃ = D_x³G/6 = taylor3 G x_*` (`PeriodMapTaylor.taylor_along_of_contDiff`). -/
+`Q₃ = D_x³G/6 = taylor3 G x_*` (`PeriodMapJet.taylor_along_of_contDiff`). -/
 @[tmio T, powerlib_foundation] theorem orbit_unstable_of_foldCoeff_ne_zero_of_contDiff
     (hGc : Continuous (uncurry G)) (hG4 : ∀ t, ContDiff ℝ 4 (G t))
     (hD : Continuous fun p : ℝ × (Fin n → ℝ) => fderiv ℝ (G p.1) p.2)
@@ -522,7 +524,7 @@ is the identity: the period map is Lyapunov stable at `x_*(0)` and `x_*` is a Ly
 solution from the initial time `0` (`FoldReduction.lyapunovStable_of_fixedCurve`; the
 Andronov–Witt theorem without its orbital attraction). So for autonomous systems the fold and
 pitchfork verdicts never apply; the remaining question, orbital asymptotic stability, needs a
-Poincaré section transverse to the orbit (`AndronovWitt.andronov_witt`). -/
+Poincaré section transverse to the orbit (`AndronovWittRate.andronov_witt`). -/
 @[tmio T, powerlib_foundation] theorem autonomous_trivial_multiplier (hf : ContDiff ℝ 4 f)
     (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
     {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) :

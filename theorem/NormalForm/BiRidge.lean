@@ -67,11 +67,9 @@ variable {f g : State n → State n} {x₀ : State n}
 
 @[tmio T, powerlib_foundation] theorem isCriticalPair_congr (h : f =ᶠ[nhds x₀] g) {ω₀ : ℝ}
     {q p : Fin n → ℂ} : IsCriticalPair f x₀ ω₀ q p ↔ IsCriticalPair g x₀ ω₀ q p := by
-  constructor <;> rintro ⟨h0, hω, hr, hl, hn⟩
-  · exact ⟨by rw [← h.eq_of_nhds]; exact h0, hω, by rw [← jacobianC_congr h]; exact hr,
-      by rw [← jacobianC_congr h]; exact hl, hn⟩
-  · exact ⟨by rw [h.eq_of_nhds]; exact h0, hω, by rw [jacobianC_congr h]; exact hr,
-      by rw [jacobianC_congr h]; exact hl, hn⟩
+  constructor <;> rintro ⟨hc, h0⟩
+  · exact ⟨jacobianC_congr h ▸ hc, by rw [← h.eq_of_nhds]; exact h0⟩
+  · exact ⟨(jacobianC_congr h).symm ▸ hc, by rw [h.eq_of_nhds]; exact h0⟩
 
 end Congr
 

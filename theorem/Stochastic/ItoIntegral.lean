@@ -64,7 +64,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 
 /-- The dyadic grid of level `l` refines that of level `k ≤ l`: `t_k(i) = t_l(2^{l−k} i)`. -/
 @[tmio T, powerlib_foundation] theorem grid_refine (T : ℝ≥0) {k l : ℕ} (hkl : k ≤ l) (i : ℕ) :
-    ((2 ^ (l - k) * i : ℕ) : ℝ≥0) * (T / (2 ^ l : ℕ)) = (i : ℝ≥0) * (T / (2 ^ k : ℕ)) := by
+    node T (2 ^ l) (2 ^ (l - k) * i) = node T (2 ^ k) i := by
+  simp only [node]
   have h : (2 : ℝ≥0) ^ l = 2 ^ (l - k) * 2 ^ k := by
     rw [← pow_add, Nat.sub_add_cancel hkl]
   push_cast
@@ -75,15 +76,14 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 level-`l` sum with the coefficients frozen at the level-`k` left points. -/
 @[tmio T, powerlib_foundation] theorem riemann_refine (H : ℝ≥0 → Ω → ℝ) (T : ℝ≥0) {k l : ℕ}
     (hkl : k ≤ l) (ω : Ω) :
-    ∑ i ∈ range (2 ^ k), H ((i : ℝ≥0) * (T / (2 ^ k : ℕ))) ω *
-        incr B (fun i : ℕ => (i : ℝ≥0) * (T / (2 ^ k : ℕ))) i ω =
-      ∑ j ∈ range (2 ^ l), H (((2 ^ (l - k) * (j / 2 ^ (l - k)) : ℕ) : ℝ≥0) *
-        (T / (2 ^ l : ℕ))) ω * incr B (fun i : ℕ => (i : ℝ≥0) * (T / (2 ^ l : ℕ))) j ω := by
+    ∑ i ∈ range (2 ^ k), H (node T (2 ^ k) i) ω * incr B (node T (2 ^ k)) i ω =
+      ∑ j ∈ range (2 ^ l), H (node T (2 ^ l) (2 ^ (l - k) * (j / 2 ^ (l - k)))) ω *
+        incr B (node T (2 ^ l)) j ω := by
   set r := 2 ^ (l - k) with hr
   have hr0 : 0 < r := by positivity
   have hrl : r * 2 ^ k = 2 ^ l := by rw [hr, ← pow_add, Nat.sub_add_cancel hkl]
-  have key := sum_range_mul_eq (fun j => H (((r * (j / r) : ℕ) : ℝ≥0) * (T / (2 ^ l : ℕ))) ω *
-    incr B (fun i : ℕ => (i : ℝ≥0) * (T / (2 ^ l : ℕ))) j ω) r (2 ^ k)
+  have key := sum_range_mul_eq (fun j => H (node T (2 ^ l) (r * (j / r))) ω *
+    incr B (node T (2 ^ l)) j ω) r (2 ^ k)
   rw [hrl] at key
   rw [key]
   refine sum_congr rfl fun i _ => ?_
@@ -92,12 +92,12 @@ level-`l` sum with the coefficients frozen at the level-`k` left points. -/
   rw [sum_congr rfl fun q hq => by rw [hdiv q (mem_range.mp hq)], ← mul_sum]
   congr 1
   · rw [grid_refine T hkl]
-  · have := sum_range_sub (fun q => B (((r * i + q : ℕ) : ℝ≥0) * (T / (2 ^ l : ℕ))) ω) r
+  · have := sum_range_sub (fun q => B (node T (2 ^ l) (r * i + q)) ω) r
     simp only [incr]
-    rw [show (fun q => B (((r * i + (q + 1) : ℕ) : ℝ≥0) * (T / (2 ^ l : ℕ))) ω -
-        B (((r * i + q : ℕ) : ℝ≥0) * (T / (2 ^ l : ℕ))) ω) = fun q =>
-        B (((r * i + q + 1 : ℕ) : ℝ≥0) * (T / (2 ^ l : ℕ))) ω -
-        B (((r * i + q : ℕ) : ℝ≥0) * (T / (2 ^ l : ℕ))) ω from rfl] at this
+    rw [show (fun q => B (node T (2 ^ l) (r * i + (q + 1))) ω -
+        B (node T (2 ^ l) (r * i + q)) ω) = fun q =>
+        B (node T (2 ^ l) (r * i + q + 1)) ω -
+        B (node T (2 ^ l) (r * i + q)) ω from rfl] at this
     rw [this, add_zero, ← grid_refine T hkl i, ← grid_refine T hkl (i + 1), ← hr, Nat.mul_succ]
 
 /-- **Riemann sums of a continuous function**: `∑_{i<m} (T/m) g(i T/m) → ∫₀ᵀ g`. -/
@@ -139,19 +139,19 @@ to a limit `I = ∫₀ᵀ H dB`; it is centred and satisfies the **Itô isometry
     (hHa : ∀ t, Measurable[Filtration.natural B hm t] (H t))
     (hHc : ∀ ω, Continuous fun t => H t ω) (hHC : ∀ t ω, |H t ω| ≤ C) (T : ℝ≥0) :
     ∃ I : Ω → ℝ, MemLp I 2 P ∧
-      Tendsto (fun k : ℕ => ∫ ω, (∑ i ∈ range (2 ^ k), H ((i : ℝ≥0) * (T / (2 ^ k : ℕ))) ω *
-        incr B (fun i : ℕ => (i : ℝ≥0) * (T / (2 ^ k : ℕ))) i ω - I ω) ^ 2 ∂P) atTop (𝓝 0) ∧
+      Tendsto (fun k : ℕ => ∫ ω, (∑ i ∈ range (2 ^ k), H (node T (2 ^ k) i) ω *
+        incr B (node T (2 ^ k)) i ω - I ω) ^ 2 ∂P) atTop (𝓝 0) ∧
       ∫ ω, I ω ∂P = 0 ∧ ∫ ω, I ω ^ 2 ∂P = ∫ s in (0 : ℝ)..T, ∫ ω, H s.toNNReal ω ^ 2 ∂P := by
   obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure P
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hHC 0 ω₀)
-  set t : ℕ → ℕ → ℝ≥0 := fun k i => (i : ℝ≥0) * (T / (2 ^ k : ℕ)) with ht
+  set t : ℕ → ℕ → ℝ≥0 := fun k i => node T (2 ^ k) i with ht
   set S : ℕ → Ω → ℝ := fun k ω => ∑ i ∈ range (2 ^ k), H (t k i) ω * incr B (t k) i ω with hS
   have hle : ∀ s, Filtration.natural B hm s ≤ mΩ := fun s => (Filtration.natural B hm).le s
   have hHm : ∀ s, Measurable (H s) := fun s => (hHa s).mono (hle s) le_rfl
   have hSmem : ∀ k, MemLp (S k) 2 P := fun k =>
     memLp_sum_mul (𝓕 := fun i => Filtration.natural B hm (t k i)) (fun i => hle _)
       (fun i => hHa _) (fun i ω => hHC _ ω)
-      (fun i => (QV.incr_hasLaw hB (monotone_grid T (2 ^ k)) i).memLp (memLp_id_gaussianReal 2))
+      (fun i => (QV.incr_hasLaw hB (monotone_node T (2 ^ k)) i).memLp (memLp_id_gaussianReal 2))
       (2 ^ k)
   have hSm : ∀ k, Measurable (S k) := fun k => Finset.measurable_fun_sum _ fun i _ =>
     (hHm _).mul ((hm _).measurable.sub (hm _).measurable)
@@ -180,10 +180,10 @@ to a limit `I = ∫₀ᵀ H dB`; it is centred and satisfies the **Itô isometry
       refine sum_congr rfl fun j _ => ?_
       ring
     have hmono : ∀ j, 2 ^ (l - k) * (j / 2 ^ (l - k)) ≤ j := fun j => Nat.mul_div_le j _
-    have hiso := integral_sq_sum_mul_incr hB hm (monotone_grid T (2 ^ l))
+    have hiso := integral_sq_sum_mul_incr hB hm (monotone_node T (2 ^ l))
       (a := fun j ω => H (t l j) ω - H (t l (2 ^ (l - k) * (j / 2 ^ (l - k)))) ω) (C := 2 * C)
       (fun j => (hHa _).sub ((hHa _).mono ((Filtration.natural B hm).mono
-        (monotone_grid T (2 ^ l) (hmono j))) le_rfl))
+        (monotone_node T (2 ^ l) (hmono j))) le_rfl))
       (fun j ω => by
         have h1 := abs_le.mp (hHC (t l j) ω)
         have h2 := abs_le.mp (hHC (t l (2 ^ (l - k) * (j / 2 ^ (l - k)))) ω)
@@ -191,7 +191,7 @@ to a limit `I = ∫₀ᵀ H dB`; it is centred and satisfies the **Itô isometry
     rw [show (fun ω => (S l ω - S k ω) ^ 2) = fun ω => (∑ j ∈ range (2 ^ l),
         (H (t l j) ω - H (t l (2 ^ (l - k) * (j / 2 ^ (l - k)))) ω) * incr B (t l) j ω) ^ 2
         from funext fun ω => by rw [hrep ω], hiso]
-    simp only [hV, step_grid]
+    simp only [hV, QV.step_node]
     have hint : ∀ j, Integrable (fun ω =>
         (H (t l j) ω - H (t l (2 ^ (l - k) * (j / 2 ^ (l - k)))) ω) ^ 2 * (T / (2 ^ l : ℕ))) P :=
       fun j => Integrable.of_bound ((((hHm _).sub (hHm _)).pow_const 2).mul_const
@@ -221,11 +221,11 @@ to a limit `I = ∫₀ᵀ H dB`; it is centred and satisfies the **Itô isometry
           set r := 2 ^ (l - k) with hr
           have hjl : j < 2 ^ l := mem_range.mp hj
           have hrj : r * (j / r) ≤ j := Nat.mul_div_le j r
-          have hm1 : t l j ∈ Icc (0 : ℝ≥0) T := ⟨bot_le, grid_le hjl.le⟩
-          have hm2 : t l (r * (j / r)) ∈ Icc (0 : ℝ≥0) T := ⟨bot_le, grid_le (hrj.trans hjl.le)⟩
+          have hm1 : t l j ∈ Icc (0 : ℝ≥0) T := ⟨bot_le, node_le hjl.le⟩
+          have hm2 : t l (r * (j / r)) ∈ Icc (0 : ℝ≥0) T := ⟨bot_le, node_le (hrj.trans hjl.le)⟩
           have hdist : dist (t l j) (t l (r * (j / r))) < δ := by
             rw [NNReal.dist_eq]
-            simp only [ht, coe_grid]
+            simp only [ht, coe_node_eq]
             have hmod : j - r * (j / r) < r := by
               have := Nat.mod_lt j (show 0 < r by positivity)
               rw [Nat.mod_def] at this
@@ -304,7 +304,7 @@ to a limit `I = ∫₀ᵀ H dB`; it is centred and satisfies the **Itô isometry
       (fun k => hC' ⟨k, rfl⟩) (tendstoInMeasure_of_integral_sq (fun k => (hSmem k).sub hImem) hL2)
     have hE : ∀ k, ∫ ω, (S k ω - Ilim ω) ∂P = -∫ ω, Ilim ω ∂P := fun k => by
       rw [integral_sub ((hSmem k).integrable one_le_two) (hImem.integrable one_le_two)]
-      have := integral_sum_mul_incr hB hm (monotone_grid T (2 ^ k)) (a := fun i => H (t k i))
+      have := integral_sum_mul_incr hB hm (monotone_node T (2 ^ k)) (a := fun i => H (t k i))
         (fun i => hHa _) (fun i ω => hHC _ ω) (2 ^ k)
       rw [show (∫ ω, S k ω ∂P) = 0 from this, zero_sub]
     simp only [hE] at hX
@@ -333,16 +333,16 @@ to a limit `I = ∫₀ᵀ H dB`; it is centred and satisfies the **Itô isometry
     have hR := (tendsto_riemann_sum hgc T.2).comp hpow
     refine hR.congr fun k => ?_
     simp only [Function.comp_apply, hnk]
-    rw [integral_sq_sum_mul_incr hB hm (monotone_grid T (2 ^ k)) (a := fun i => H (t k i))
+    rw [integral_sq_sum_mul_incr hB hm (monotone_node T (2 ^ k)) (a := fun i => H (t k i))
       (fun i => hHa _) (fun i ω => hHC _ ω) (2 ^ k)]
     refine sum_congr rfl fun i _ => ?_
-    rw [step_grid, mul_comm]
+    rw [QV.step_node, mul_comm]
     congr 1
     simp only [hg]
     congr 1
     funext ω
     congr 2
-    exact (congrArg Real.toNNReal (coe_grid T (2 ^ k) i).symm).trans Real.toNNReal_coe
+    exact (congrArg Real.toNNReal (coe_node_eq T (2 ^ k) i).symm).trans Real.toNNReal_coe
 
 open powerlib.Stochastic.LDP (solMap pathExt brownPath)
 
@@ -359,8 +359,8 @@ integral `I = ∫₀ᵀ Dφ(x) n dB` (the `L²` limit of the dyadic left Riemann
     (hC2 : ∀ y, ‖fderiv ℝ (fderiv ℝ φ) y‖ ≤ C) (hu : UniformContinuous (fderiv ℝ (fderiv ℝ φ))) :
     ∃ I : Ω → ℝ, MemLp I 2 P ∧
       Tendsto (fun k : ℕ => ∫ ω, (∑ i ∈ range (2 ^ k), fderiv ℝ φ
-        (pathExt (solMap b N x₀ (c • brownPath B hBc T ω)) ((i : ℝ≥0) * (T / (2 ^ k : ℕ))))
-          (c • N (fun _ => 1)) * incr B (fun i : ℕ => (i : ℝ≥0) * (T / (2 ^ k : ℕ))) i ω -
+        (pathExt (solMap b N x₀ (c • brownPath B hBc T ω)) (node T (2 ^ k) i))
+          (c • N (fun _ => 1)) * incr B (node T (2 ^ k)) i ω -
             I ω) ^ 2 ∂P) atTop (𝓝 0) ∧ ∫ ω, I ω ∂P = 0 ∧
       I =ᵐ[P] fun ω => φ (pathExt (solMap b N x₀ (c • brownPath B hBc T ω)) T) -
         φ (pathExt (solMap b N x₀ (c • brownPath B hBc T ω)) 0) -
@@ -383,15 +383,15 @@ integral `I = ∫₀ᵀ Dφ(x) n dB` (the `L²` limit of the dyadic left Riemann
   refine ⟨I, hImem, hL2, hI0, ?_⟩
   -- the Riemann sums converge in probability both to `I` and to the Itô-formula value
   have hSmem : ∀ k : ℕ, MemLp (fun ω => ∑ i ∈ range (2 ^ k),
-      fderiv ℝ φ (X ω ((i : ℝ≥0) * (T / (2 ^ k : ℕ)))) n *
-        incr B (fun i : ℕ => (i : ℝ≥0) * (T / (2 ^ k : ℕ))) i ω) 2 P := fun k =>
-    memLp_sum_mul (𝓕 := fun i => Filtration.natural B hm ((i : ℝ≥0) * (T / (2 ^ k : ℕ))))
+      fderiv ℝ φ (X ω (node T (2 ^ k) i)) n *
+        incr B (node T (2 ^ k)) i ω) 2 P := fun k =>
+    memLp_sum_mul (𝓕 := fun i => Filtration.natural B hm (node T (2 ^ k) i))
       (fun i => (Filtration.natural B hm).le _) (fun i => hHa _) (fun i ω => hHC _ ω)
-      (fun i => (QV.incr_hasLaw hB (monotone_grid T (2 ^ k)) i).memLp
+      (fun i => (QV.incr_hasLaw hB (monotone_node T (2 ^ k)) i).memLp
         (memLp_id_gaussianReal 2)) (2 ^ k)
   have h1 : TendstoInMeasure P (fun k : ℕ => fun ω => ∑ i ∈ range (2 ^ k),
-      fderiv ℝ φ (X ω ((i : ℝ≥0) * (T / (2 ^ k : ℕ)))) n *
-        incr B (fun i : ℕ => (i : ℝ≥0) * (T / (2 ^ k : ℕ))) i ω) atTop I := by
+      fderiv ℝ φ (X ω (node T (2 ^ k) i)) n *
+        incr B (node T (2 ^ k)) i ω) atTop I := by
     have := tendstoInMeasure_of_integral_sq (fun k => (hSmem k).sub hImem) hL2
     rw [tendstoInMeasure_iff_measureReal_dist] at this ⊢
     intro ε hε
@@ -403,11 +403,11 @@ integral `I = ∫₀ᵀ Dφ(x) n dB` (the `L²` limit of the dyadic left Riemann
     tendsto_pow_atTop_atTop_of_one_lt (α := ℕ) (by norm_num)
   have h2 := (tendstoInMeasure_ito_formula hB hm hBc hT hb N x₀ c hφ hC1 hC2 hu).comp hpow
   have h2' : TendstoInMeasure P (fun k : ℕ => fun ω => ∑ i ∈ range (2 ^ k),
-      fderiv ℝ φ (X ω ((i : ℝ≥0) * (T / (2 ^ k : ℕ)))) n *
-        incr B (fun i : ℕ => (i : ℝ≥0) * (T / (2 ^ k : ℕ))) i ω) atTop
+      fderiv ℝ φ (X ω (node T (2 ^ k) i)) n *
+        incr B (node T (2 ^ k)) i ω) atTop
       (fun ω => φ (X ω T) - φ (X ω 0) - ∫ u in (0 : ℝ)..T, gen b n φ (X ω u)) := by
     refine h2.congr_left fun k => ae_of_all _ fun ω => ?_
-    simp only [Function.comp_apply, NNReal.coe_natCast]
+    simp only [Function.comp_apply]
     rfl
   exact tendstoInMeasure_ae_unique h1 h2'
 

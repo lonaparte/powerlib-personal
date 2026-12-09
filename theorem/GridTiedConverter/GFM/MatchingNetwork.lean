@@ -79,6 +79,7 @@ noncomputable section
 namespace powerlib.GFM
 namespace MatchingNetwork
 open Complex ComplexConjugate Matrix
+open SpecialFunctions (line_phasor line_phasorConj)
 
 /-! ## Generic linear algebra of the matching core with a dynamic network -/
 
@@ -340,21 +341,17 @@ def coeffs (δ0 : ℂ) : Coeffs where
 /-- **The Jacobian is the derivative of the field.** At a state with the angle `δ₀`, the DC
 voltage `v = 1` and the equilibrium currents `i₀(δ₀)`, `ī₀(δ₀)` (grid angle `0`, any `v_f`, `i_s`),
 the derivative of `field` along every complex direction `w` is `J w` for `J = (coeffs δ₀).J`
-(the link derivatives `SeriesLink.hasDerivAt_φ`, `SeriesLink.hasDerivAt_φt`). Static evidence on
-the model. -/
+(the link derivatives along a line, `SpecialFunctions.line_phasor`,
+`SpecialFunctions.line_phasorConj`). Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem field_line (Ist : ℝ) (δ0 y1 y3 : ℂ) (w : Fin 6 → ℂ) :
     HasDerivAt (fun t : ℂ => p.field 0 Ist (![δ0, y1, 1, y3, p.i0 δ0, p.m0 δ0] + t • w))
       ((p.coeffs δ0).J *ᵥ w) 0 := by
   have hl : ∀ a z : ℂ, HasDerivAt (fun t : ℂ => a + t * z) z 0 := fun a z => by
     simpa using ((hasDerivAt_id (0 : ℂ)).mul_const z).const_add a
   have hφ : HasDerivAt (fun t : ℂ => p.φ (δ0 + t * w 0)) (I * p.φ δ0 * w 0) 0 := by
-    have h := (p.hasDerivAt_φ (δ0 + 0 * w 0)).comp (0 : ℂ) (hl δ0 (w 0))
-    simp only [zero_mul, add_zero] at h
-    exact h
+    simpa only [zero_mul, add_zero] using line_phasor p.A δ0 (w 0) 0
   have hφt : HasDerivAt (fun t : ℂ => p.φt (δ0 + t * w 0)) (-I * p.φt δ0 * w 0) 0 := by
-    have h := (p.hasDerivAt_φt (δ0 + 0 * w 0)).comp (0 : ℂ) (hl δ0 (w 0))
-    simp only [zero_mul, add_zero] at h
-    exact h
+    simpa only [zero_mul, add_zero] using line_phasorConj p.A δ0 (w 0) 0
   have hx : ∀ t : ℂ, ![δ0, y1, 1, y3, p.i0 δ0, p.m0 δ0] + t • w =
       ![δ0 + t * w 0, y1 + t * w 1, 1 + t * w 2, y3 + t * w 3, p.i0 δ0 + t * w 4,
         p.m0 δ0 + t * w 5] := by

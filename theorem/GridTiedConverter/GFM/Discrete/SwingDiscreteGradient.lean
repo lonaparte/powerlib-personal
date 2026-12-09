@@ -111,8 +111,8 @@ def Params.dg (g : Params) :=
   fin_cases i
   · simp [swingJ, Params.swingR, swingG, Params.field, Matrix.mulVec, dotProduct]
     ring
-  · simp [swingJ, Params.swingR, swingG, Params.field, Params.potentialDeriv, Params.power,
-      Matrix.mulVec, dotProduct]
+  · simp [swingJ, Params.swingR, swingG, Params.field, Params.potentialDeriv,
+      SwingLine.Params.power, Matrix.mulVec, dotProduct]
     field_simp
     ring
 
@@ -282,7 +282,7 @@ power**: `∇̄₁H(x, y) = −(P_ref − c₀) + A ∫₀¹ sin(x₀ − α + t
   by_cases hd : x 0 = y 0
   · rw [ite_eq_left hd, ← hd, sub_self]
     simp only [mul_zero, add_zero, intervalIntegral.integral_const, sub_zero, smul_eq_mul,
-      one_mul, Params.potentialDeriv, Params.power]
+      one_mul, Params.potentialDeriv, SwingLine.Params.power]
     ring
   · rw [ite_eq_right hd, slope_def_field]
     have hd' : y 0 - x 0 ≠ 0 := sub_ne_zero.mpr (Ne.symm hd)

@@ -1,5 +1,6 @@
 import theorem.GridTiedConverter.GFM.PSCPump
 import theorem.Criteria.ComplexQuadratic
+import theorem.SpecialFunctions.PhasorPair
 
 /-! # PSC with active damping, the source's check model: exact closure of (13), Table 6 and (24)
 
@@ -19,7 +20,11 @@ Model boundary.
   `θ_g = Re e^{jωt}`.
 * The analysis is carried out in the coordinates `(δ, p_f, ℓ, ℓ̄)` with the complexified functions
   (independent `ℓ`, `ℓ̄`, complex `δ`), which coincide with the model on the real slice
-  (`curt_real`, `pw_real`). The Jacobian entries are the partial derivatives
+  (`curt_real`, `pw_real`). The grid voltage `φ(δ) = V e^{−jδ}`, its partner `φ̃(δ) = V e^{jδ}`
+  and the impedances `Z`, `Z₀`, `Z_g` are the generic pairs `SpecialFunctions.phasorConj`,
+  `SpecialFunctions.phasor`, `SpecialFunctions.imp` (`theorem/SpecialFunctions/PhasorPair.lean`,
+  whose laws give `conj φ = φ̃`, `φ' = −jφ`, `φ̃' = jφ̃`, `φ φ̃ = V²`; `conj_Z`, `conj_Z0`,
+  `conj_Zg` are `SpecialFunctions.conj_imp`). The Jacobian entries are the partial derivatives
   (`hasDerivAt_cur_δ`, `hasDerivAt_pw_δ`, …) and the entries of `A₁` the directional derivatives
   of the Jacobian along the forced response (`line_pwδ`, `line_pwℓ`, `line_pwm`, `line_curδ0`,
   `line_curtδ0`). The real-coordinate pump of the source equals the pump in these coordinates with
@@ -93,6 +98,8 @@ noncomputable section
 namespace powerlib.GFM
 namespace PSCFull
 open Complex ComplexConjugate Matrix
+open SpecialFunctions (imp phasor phasorConj conj_imp conj_phasor conj_phasorConj hasDerivAt_phasor
+  hasDerivAt_phasorConj line_phasor line_phasorConj phasor_mul_phasorConj)
 
 /-! ## Generic linear algebra of the four-state core -/
 
@@ -436,19 +443,19 @@ namespace Model
 variable (p : Model)
 
 /-- `Z = R + r_a + jX`, `R = R_f + R_g`. -/
-def Z : ℂ := ((p.Rf + p.Rg + p.ra : ℝ) : ℂ) + (p.X : ℂ) * I
+abbrev Z : ℂ := imp (p.Rf + p.Rg + p.ra) p.X
 def Zc : ℂ := ((p.Rf + p.Rg + p.ra : ℝ) : ℂ) - (p.X : ℂ) * I
 /-- `Z₀ = R + jX`. -/
-def Z0 : ℂ := ((p.Rf + p.Rg : ℝ) : ℂ) + (p.X : ℂ) * I
+abbrev Z0 : ℂ := imp (p.Rf + p.Rg) p.X
 def Z0c : ℂ := ((p.Rf + p.Rg : ℝ) : ℂ) - (p.X : ℂ) * I
 /-- Grid impedance `Z_g = R_g + jX_g` between the PCC and the grid source. -/
-def Zg : ℂ := (p.Rg : ℂ) + (p.Xg : ℂ) * I
+abbrev Zg : ℂ := imp p.Rg p.Xg
 def Zgc : ℂ := (p.Rg : ℂ) - (p.Xg : ℂ) * I
 
 /-- Grid voltage in the converter frame, `e_g = V e^{−jδ}` (complexified angle). -/
-def φ (δ : ℂ) : ℂ := p.V * exp (-(δ * I))
+abbrev φ (δ : ℂ) : ℂ := phasorConj p.V δ
 /-- Its conjugate partner `V e^{jδ}`. -/
-def φt (δ : ℂ) : ℂ := p.V * exp (δ * I)
+abbrev φt (δ : ℂ) : ℂ := phasor p.V δ
 /-- `i = (E + r_a ℓ − e_g)/Z`. -/
 def cur (δ ℓ : ℂ) : ℂ := (p.E + p.ra * ℓ - p.φ δ) / p.Z
 def curt (δ m : ℂ) : ℂ := (p.E + p.ra * m - p.φt δ) / p.Zc
@@ -463,34 +470,28 @@ def field (θd Pref : ℝ) (x : Fin 4 → ℂ) : Fin 4 → ℂ :=
   ![p.k * (Pref - x 1) - θd, p.ωf * (p.pw (x 0) (x 2) (x 3) - x 1),
     p.αd * (p.cur (x 0) (x 2) - x 2), p.αd * (p.curt (x 0) (x 3) - x 3)]
 
-@[tmio M, powerlib_domain] theorem conj_φ (δ : ℝ) : conj (p.φ δ) = p.φt δ := by
-  simp only [φ, φt, map_mul, conj_ofReal, ← Complex.exp_conj, map_neg, conj_I]
-  congr 2; ring
+@[tmio M, powerlib_domain] theorem conj_Z : conj p.Z = p.Zc := conj_imp _ _
 
-@[tmio M, powerlib_domain] theorem conj_Z : conj p.Z = p.Zc :=
-    by simp [Z, Zc, map_add, map_mul, conj_ofReal, conj_I]; ring
+@[tmio M, powerlib_domain] theorem conj_Zg : conj p.Zg = p.Zgc := conj_imp _ _
 
-@[tmio M, powerlib_domain] theorem conj_Zg : conj p.Zg = p.Zgc :=
-    by simp [Zg, Zgc, map_add, map_mul, conj_ofReal, conj_I]; ring
-
-@[tmio M, powerlib_domain] theorem conj_Z0 : conj p.Z0 = p.Z0c :=
-    by simp [Z0, Z0c, map_add, map_mul, conj_ofReal, conj_I]; ring
+@[tmio M, powerlib_domain] theorem conj_Z0 : conj p.Z0 = p.Z0c := conj_imp _ _
 
 /-- On the real slice (`δ` real, `ℓ̄ = conj ℓ`) the conjugate current is the conjugate of `i`. -/
 @[tmio M, powerlib_domain] theorem curt_real (δ : ℝ) (ℓ : ℂ) : p.curt δ (conj ℓ) = conj
     (p.cur δ ℓ) := by
-  simp only [curt, cur, map_div₀, map_sub, map_add, map_mul, conj_ofReal, conj_φ, conj_Z]
+  simp only [curt, cur, map_div₀, map_sub, map_add, map_mul, conj_ofReal, conj_phasorConj, conj_Z]
 
 /-- On the real slice the power is the source's PCC power `Re(u ī)`. -/
 @[tmio M, powerlib_domain] theorem pw_real (δ : ℝ) (ℓ : ℂ) :
     p.pw δ ℓ (conj ℓ) = ((p.volt δ ℓ * conj (p.cur δ ℓ)).re : ℂ) := by
   have hv : p.voltt δ (conj ℓ) = conj (p.volt δ ℓ) := by
-    simp only [voltt, volt, curt_real, map_add, map_mul, conj_φ, conj_Zg]
+    simp only [voltt, volt, curt_real, map_add, map_mul, conj_phasorConj, conj_Zg]
   rw [pw, curt_real, hv]
   apply Complex.ext
   all_goals (simp [Complex.mul_re, Complex.mul_im]; try ring)
 
-@[tmio M, powerlib_domain] theorem Zg_add : p.Zg + p.Zgc = 2 * p.Rg := by simp only [Zg, Zgc]; ring
+@[tmio M, powerlib_domain] theorem Zg_add : p.Zg + p.Zgc = 2 * p.Rg := by
+  simp only [Zg, imp, Zgc]; ring
 
 /-- `p = (e_g ī + ē_g i)/2 + R_g i ī`: the grid reactance does not enter. -/
 @[tmio M, powerlib_domain] theorem pw_eq (δ ℓ m : ℂ) :
@@ -515,21 +516,9 @@ def pwδℓ (δ : ℂ) : ℂ := I * p.φt δ * (p.ra / p.Z) / 2 + p.Rg * (p.ra /
 def pwδm (δ : ℂ) : ℂ := -I * p.φ δ * (p.ra / p.Zc) / 2 + p.Rg * p.curδ δ * (p.ra / p.Zc)
 def pwℓm : ℂ := p.Rg * (p.ra / p.Z) * (p.ra / p.Zc)
 
-@[tmio M, powerlib_domain] theorem hasDerivAt_φ (δ : ℂ) : HasDerivAt p.φ (-I * p.φ δ) δ := by
-  have h := (((hasDerivAt_id δ).mul_const I).neg.cexp).const_mul (p.V : ℂ)
-  convert h using 1
-  · funext x; simp [φ]
-  · simp [φ]; ring
-
-@[tmio M, powerlib_domain] theorem hasDerivAt_φt (δ : ℂ) : HasDerivAt p.φt (I * p.φt δ) δ := by
-  have h := (((hasDerivAt_id δ).mul_const I).cexp).const_mul (p.V : ℂ)
-  convert h using 1
-  · funext x; simp [φt]
-  · simp [φt]; ring
-
 @[tmio M, powerlib_domain] theorem hasDerivAt_cur_δ (δ ℓ : ℂ) :
     HasDerivAt (fun δ => p.cur δ ℓ) (p.curδ δ) δ := by
-  have h := ((p.hasDerivAt_φ δ).const_sub ((p.E : ℂ) + p.ra * ℓ)).div_const p.Z
+  have h := ((hasDerivAt_phasorConj p.V δ).const_sub ((p.E : ℂ) + p.ra * ℓ)).div_const p.Z
   convert h using 1
   · funext x; simp [cur]
   · simp only [curδ]; ring
@@ -544,7 +533,7 @@ def pwℓm : ℂ := p.Rg * (p.ra / p.Z) * (p.ra / p.Zc)
 
 @[tmio M, powerlib_domain] theorem hasDerivAt_curt_δ (δ m : ℂ) :
     HasDerivAt (fun δ => p.curt δ m) (p.curtδ δ) δ := by
-  have h := ((p.hasDerivAt_φt δ).const_sub ((p.E : ℂ) + p.ra * m)).div_const p.Zc
+  have h := ((hasDerivAt_phasor p.V δ).const_sub ((p.E : ℂ) + p.ra * m)).div_const p.Zc
   convert h using 1
   · funext x; simp [curt]
   · simp only [curtδ]; ring
@@ -559,8 +548,8 @@ def pwℓm : ℂ := p.Rg * (p.ra / p.Z) * (p.ra / p.Zc)
 
 @[tmio M, powerlib_domain] theorem hasDerivAt_pw_δ (δ ℓ m : ℂ) :
     HasDerivAt (fun δ => p.pw δ ℓ m) (p.pwδ δ ℓ m) δ := by
-  have h := ((((p.hasDerivAt_φ δ).mul (p.hasDerivAt_curt_δ δ m)).add
-    ((p.hasDerivAt_φt δ).mul (p.hasDerivAt_cur_δ δ ℓ))).div_const 2).add
+  have h := ((((hasDerivAt_phasorConj p.V δ).mul (p.hasDerivAt_curt_δ δ m)).add
+    ((hasDerivAt_phasor p.V δ).mul (p.hasDerivAt_cur_δ δ ℓ))).div_const 2).add
     (((p.hasDerivAt_cur_δ δ ℓ).mul (p.hasDerivAt_curt_δ δ m)).const_mul (p.Rg : ℂ))
   convert h using 1
   · funext x; simp only [Pi.add_apply, Pi.mul_apply]; rw [pw_eq]; ring
@@ -590,27 +579,13 @@ section Line
 
 variable (δ ℓ m zδ zℓ zm : ℂ)
 
-@[tmio M, powerlib_domain] theorem line_φ (t : ℂ) :
-    HasDerivAt (fun t => p.φ (δ + t * zδ)) (-I * p.φ (δ + t * zδ) * zδ) t := by
-  have hL : HasDerivAt (fun t : ℂ => δ + t * zδ) zδ t := by
-    simpa using ((hasDerivAt_id t).mul_const zδ).const_add δ
-  have h := (p.hasDerivAt_φ (δ + t * zδ)).comp t hL
-  simpa [Function.comp_def] using h
-
-@[tmio M, powerlib_domain] theorem line_φt (t : ℂ) :
-    HasDerivAt (fun t => p.φt (δ + t * zδ)) (I * p.φt (δ + t * zδ) * zδ) t := by
-  have hL : HasDerivAt (fun t : ℂ => δ + t * zδ) zδ t := by
-    simpa using ((hasDerivAt_id t).mul_const zδ).const_add δ
-  have h := (p.hasDerivAt_φt (δ + t * zδ)).comp t hL
-  simpa [Function.comp_def] using h
-
 @[tmio M, powerlib_domain] theorem line_cur (t : ℂ) :
     HasDerivAt (fun t => p.cur (δ + t * zδ) (ℓ + t * zℓ))
       (p.curδ (δ + t * zδ) * zδ + p.ra / p.Z * zℓ) t := by
   have hl : HasDerivAt (fun t : ℂ => ℓ + t * zℓ) zℓ t := by
     simpa using ((hasDerivAt_id t).mul_const zℓ).const_add ℓ
   have h := ((((hl.const_mul (p.ra : ℂ)).const_add (p.E : ℂ)).sub
-    (p.line_φ δ zδ t))).div_const p.Z
+    (line_phasorConj p.V δ zδ t))).div_const p.Z
   convert h using 1
   · funext x; simp [cur]
   · simp only [curδ]; ring
@@ -621,21 +596,21 @@ variable (δ ℓ m zδ zℓ zm : ℂ)
   have hl : HasDerivAt (fun t : ℂ => m + t * zm) zm t := by
     simpa using ((hasDerivAt_id t).mul_const zm).const_add m
   have h := ((((hl.const_mul (p.ra : ℂ)).const_add (p.E : ℂ)).sub
-    (p.line_φt δ zδ t))).div_const p.Zc
+    (line_phasor p.V δ zδ t))).div_const p.Zc
   convert h using 1
   · funext x; simp [curt]
   · simp only [curtδ]; ring
 
 @[tmio M, powerlib_domain] theorem line_curδ (t : ℂ) :
     HasDerivAt (fun t => p.curδ (δ + t * zδ)) (-I * p.curδ (δ + t * zδ) * zδ) t := by
-  have h := ((p.line_φ δ zδ t).const_mul I).div_const p.Z
+  have h := ((line_phasorConj p.V δ zδ t).const_mul I).div_const p.Z
   convert h using 1
   · funext x; rfl
   · unfold Model.curδ; ring
 
 @[tmio M, powerlib_domain] theorem line_curtδ (t : ℂ) :
     HasDerivAt (fun t => p.curtδ (δ + t * zδ)) (I * p.curtδ (δ + t * zδ) * zδ) t := by
-  have h := ((p.line_φt δ zδ t).const_mul (-I)).div_const p.Zc
+  have h := ((line_phasor p.V δ zδ t).const_mul (-I)).div_const p.Zc
   convert h using 1
   · funext x; rfl
   · unfold Model.curtδ; ring
@@ -644,8 +619,8 @@ variable (δ ℓ m zδ zℓ zm : ℂ)
 @[tmio M, powerlib_domain] theorem line_pwδ :
     HasDerivAt (fun t => p.pwδ (δ + t * zδ) (ℓ + t * zℓ) (m + t * zm))
       (p.pwδδ δ ℓ m * zδ + p.pwδℓ δ * zℓ + p.pwδm δ * zm) 0 := by
-  have hφ := p.line_φ δ zδ 0
-  have hφt := p.line_φt δ zδ 0
+  have hφ := line_phasorConj p.V δ zδ 0
+  have hφt := line_phasor p.V δ zδ 0
   have hc := p.line_cur δ ℓ zδ zℓ 0
   have hct := p.line_curt δ m zδ zm 0
   have hcd := p.line_curδ δ zδ 0
@@ -662,7 +637,7 @@ variable (δ ℓ m zδ zℓ zm : ℂ)
 @[tmio M, powerlib_domain] theorem line_pwℓ :
     HasDerivAt (fun t => p.pwℓ (δ + t * zδ) (m + t * zm))
       (p.pwδℓ δ * zδ + p.pwℓm * zm) 0 := by
-  have hφt := p.line_φt δ zδ 0
+  have hφt := line_phasor p.V δ zδ 0
   have hct := p.line_curt δ m zδ zm 0
   simp only [zero_mul, add_zero] at hφt hct
   have h := ((hφt.mul_const (p.ra / p.Z)).div_const 2).add
@@ -675,7 +650,7 @@ variable (δ ℓ m zδ zℓ zm : ℂ)
 @[tmio M, powerlib_domain] theorem line_pwm :
     HasDerivAt (fun t => p.pwm (δ + t * zδ) (ℓ + t * zℓ))
       (p.pwδm δ * zδ + p.pwℓm * zℓ) 0 := by
-  have hφ := p.line_φ δ zδ 0
+  have hφ := line_phasorConj p.V δ zδ 0
   have hc := p.line_cur δ ℓ zδ zℓ 0
   simp only [zero_mul, add_zero] at hφ hc
   have h := ((hφ.mul_const (p.ra / p.Zc)).div_const 2).add
@@ -701,7 +676,8 @@ end Line
 def ell0 (δ0 : ℂ) : ℂ := (p.E - p.φ δ0) / p.Z0
 def m0 (δ0 : ℂ) : ℂ := (p.E - p.φt δ0) / p.Z0c
 
-@[tmio M, powerlib_domain] theorem Z_eq : p.Z = p.Z0 + p.ra := by simp only [Z, Z0]; push_cast; ring
+@[tmio M, powerlib_domain] theorem Z_eq : p.Z = p.Z0 + p.ra := by
+  simp only [Z, imp, Z0]; push_cast; ring
 
 @[tmio M, powerlib_domain] theorem Zc_eq : p.Zc = p.Z0c + p.ra := by
   simp only [Zc, Z0c]; push_cast; ring
@@ -756,12 +732,6 @@ def coeffs (δ0 : ℂ) : Coeffs where
 
 /-! ### The branch transfers with `R_g = 0` -/
 
-@[tmio M, powerlib_domain] theorem φ_mul_φt (δ : ℂ) : p.φ δ * p.φt δ = (p.V : ℂ) ^ 2 := by
-  simp only [φ, φt]
-  rw [show (p.V : ℂ) * exp (-(δ * I)) * (p.V * exp (δ * I)) =
-    (p.V : ℂ) ^ 2 * (exp (-(δ * I)) * exp (δ * I)) by ring, ← Complex.exp_add]
-  simp
-
 /-- `H_q(s) = (V² r_a α_d/2)[1/(Z(Zs + α_d Z₀)) + 1/(Z̄(Z̄s + α_d Z̄₀))]` for `R_g = 0`: the
 quadrature branch transfer does not depend on the load. -/
 @[tmio M, powerlib_domain] theorem Hq_eq (δ0 s : ℂ) (hRg : p.Rg = 0) (hZ : p.Z ≠ 0) (hZc : p.Zc ≠ 0)
@@ -772,7 +742,8 @@ quadrature branch transfer does not depend on the load. -/
     rw [p.Z_eq] at hZ ⊢; field_simp; ring
   have e2 : s + p.αd * (1 - p.ra / p.Zc) = (p.Zc * s + p.αd * p.Z0c) / p.Zc := by
     rw [p.Zc_eq] at hZc ⊢; field_simp; ring
-  have hV := p.φ_mul_φt δ0
+  have hV : p.φ δ0 * p.φt δ0 = (p.V : ℂ) ^ 2 :=
+    (mul_comm _ _).trans (phasor_mul_phasorConj p.V δ0)
   simp only [Coeffs.Hq, Coeffs.c, Coeffs.ct, coeffs, pwℓ, pwm, curδ, curtδ, hRg, e1, e2]
   generalize p.φ δ0 = A at hV ⊢
   generalize p.φt δ0 = B at hV ⊢
@@ -795,7 +766,8 @@ in-phase branch transfer does not depend on the load either. -/
     rw [p.Z_eq] at hZ ⊢; field_simp; ring
   have e2 : s + p.αd * (1 - p.ra / p.Zc) = (p.Zc * s + p.αd * p.Z0c) / p.Zc := by
     rw [p.Zc_eq] at hZc ⊢; field_simp; ring
-  have hV := p.φ_mul_φt δ0
+  have hV : p.φ δ0 * p.φt δ0 = (p.V : ℂ) ^ 2 :=
+    (mul_comm _ _).trans (phasor_mul_phasorConj p.V δ0)
   simp only [Coeffs.Kl, Coeffs.c, Coeffs.ct, coeffs, pwℓ, pwm, curδ, curtδ, hRg, e1, e2]
   generalize p.φ δ0 = A at hV ⊢
   generalize p.φt δ0 = B at hV ⊢
@@ -821,9 +793,9 @@ functions `K_ℓ = V² r_a² X (2S + 1)/(N(NS² + 2X²S + X²))` and
       (p.coeffs δ0).Hq (p.αd * S) = (p.V : ℂ) ^ 2 * p.ra * ((p.ra ^ 2 - p.X ^ 2) * S - p.X ^ 2) /
         (((p.ra ^ 2 + p.X ^ 2 : ℝ) : ℂ) * (((p.ra ^ 2 + p.X ^ 2 : ℝ) : ℂ) * S ^ 2 +
           2 * (p.X : ℂ) ^ 2 * S + (p.X : ℂ) ^ 2)) := by
-  have hZ : p.Z = (p.ra : ℂ) + p.X * I := by simp [Z, hRf, hRg]
+  have hZ : p.Z = (p.ra : ℂ) + p.X * I := by simp [Z, imp, hRf, hRg]
   have hZc : p.Zc = (p.ra : ℂ) - p.X * I := by simp [Zc, hRf, hRg]
-  have hZ0 : p.Z0 = (p.X : ℂ) * I := by simp [Z0, hRf, hRg]
+  have hZ0 : p.Z0 = (p.X : ℂ) * I := by simp [Z0, imp, hRf, hRg]
   have hZ0c : p.Z0c = -((p.X : ℂ) * I) := by simp [Z0c, hRf, hRg]
   have hXc : (p.X : ℂ) ≠ 0 := by exact_mod_cast hX
   have hZne : p.Z ≠ 0 := SpecialFunctions.add_mul_I_ne_zero hX
@@ -879,7 +851,8 @@ functions `K_ℓ = V² r_a² X (2S + 1)/(N(NS² + 2X²S + X²))` and
 impedance). -/
 @[tmio M, powerlib_domain] theorem curvature_identity (hRg : p.Rg = 0) (δ ℓ m : ℂ) :
     p.pwδδ δ ℓ m + I * p.pwδ δ ℓ m = -(p.φt δ * (p.E + p.ra * ℓ) / p.Z) := by
-  have hV := p.φ_mul_φt δ
+  have hV : p.φ δ * p.φt δ = (p.V : ℂ) ^ 2 :=
+    (mul_comm _ _).trans (phasor_mul_phasorConj p.V δ)
   simp only [pwδδ, pwδ, curδ, curtδ, cur, hRg]
   push_cast
   ring_nf
@@ -887,13 +860,10 @@ impedance). -/
   ring
 
 @[tmio M, powerlib_domain] theorem conj_curδ (δ : ℝ) : conj (p.curδ δ) = p.curtδ δ := by
-  simp only [curδ, curtδ, map_div₀, map_mul, conj_I, conj_φ, conj_Z]
+  simp only [curδ, curtδ, map_div₀, map_mul, conj_I, conj_phasorConj, conj_Z]
 
 @[tmio M, powerlib_domain] theorem conj_curtδ (δ : ℝ) : conj (p.curtδ δ) = p.curδ δ := by
   rw [← p.conj_curδ, Complex.conj_conj]
-
-@[tmio M, powerlib_domain] theorem conj_φt (δ : ℝ) : conj (p.φt δ) = p.φ δ :=
-    by rw [← p.conj_φ, Complex.conj_conj]
 
 @[tmio M, powerlib_domain] theorem conj_curt (δ : ℝ) (ℓ : ℂ) : conj (p.curt δ (conj ℓ)) =
     p.cur δ ℓ := by
@@ -903,20 +873,20 @@ impedance). -/
 @[tmio M, powerlib_domain] theorem conj_pwδ (δ : ℝ) (ℓ : ℂ) : conj (p.pwδ δ ℓ (conj ℓ)) = p.pwδ δ
     ℓ (conj ℓ) := by
   have h1 : conj (p.cur δ ℓ) = p.curt δ (conj ℓ) := (p.curt_real δ ℓ).symm
-  simp only [pwδ, map_add, map_mul, map_div₀, map_neg, conj_I, conj_ofReal, conj_φ, conj_φt,
-    conj_curδ, conj_curtδ, conj_curt, h1, map_ofNat]
+  simp only [pwδ, map_add, map_mul, map_div₀, map_neg, conj_I, conj_ofReal, conj_phasorConj,
+    conj_phasor, conj_curδ, conj_curtδ, conj_curt, h1, map_ofNat]
   ring
 
 /-- `P_δδ` is real on the real slice. -/
 @[tmio M, powerlib_domain] theorem conj_pwδδ (δ : ℝ) (ℓ : ℂ) : conj (p.pwδδ δ ℓ (conj ℓ)) = p.pwδδ δ
     ℓ (conj ℓ) := by
   have h1 : conj (p.cur δ ℓ) = p.curt δ (conj ℓ) := (p.curt_real δ ℓ).symm
-  simp only [pwδδ, map_add, map_sub, map_mul, map_div₀, map_neg, conj_I, conj_ofReal, conj_φ,
-    conj_φt, conj_curδ, conj_curtδ, conj_curt, h1, map_ofNat]
+  simp only [pwδδ, map_add, map_sub, map_mul, map_div₀, map_neg, conj_I, conj_ofReal,
+    conj_phasorConj, conj_phasor, conj_curδ, conj_curtδ, conj_curt, h1, map_ofNat]
   ring
 
 @[tmio M, powerlib_domain] theorem m0_real (δ : ℝ) : p.m0 δ = conj (p.ell0 δ) := by
-  simp only [m0, ell0, map_div₀, map_sub, conj_ofReal, conj_φ, conj_Z0]
+  simp only [m0, ell0, map_div₀, map_sub, conj_ofReal, conj_phasorConj, conj_Z0]
 
 /-- With `R_g = 0`, the parts of `−V e^{jδ₀} E'/Z = a + j b` are the curvature and the fast
 synchronizing coefficient: `P_δδ = a`, `P_δ = b` (`curvature_identity`; both are real). -/
@@ -968,7 +938,7 @@ the curvature are `P_δ = (V|E'|/|Z|) cos(δ' + α)`, `P_δδ = −(V|E'|/|Z|) s
     have hzc : (z : ℂ) ≠ 0 := by exact_mod_cast hz
     rw [show p.φt δ0 * (e * exp (β * I)) / (z * (Real.sin α + Real.cos α * I)) =
       p.V * e / z * (exp (δ0 * I) * exp (β * I)) *
-        (1 / ((Real.sin α : ℂ) + Real.cos α * I)) by simp only [φt]; field_simp, hinv,
+        (1 / ((Real.sin α : ℂ) + Real.cos α * I)) by simp only [φt, phasor]; field_simp, hinv,
       ← Complex.exp_add, show (δ0 : ℂ) * I + β * I = ((δ0 + β : ℝ) : ℂ) * I by push_cast; ring,
       Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
     rw [Real.sin_add (δ0 + β) α, Real.cos_add (δ0 + β) α]
@@ -1203,12 +1173,12 @@ for every load angle (`R_f = R_g = 0`). -/
         (p.ra ^ 2 + p.X ^ 2) : ℝ) : ℂ) ∧
       (p.coeffs δ0).Pδ = ((p.V * p.E * Real.cos δ0 / p.X - p.V ^ 2 * p.ra ^ 2 /
         (p.X * (p.ra ^ 2 + p.X ^ 2)) : ℝ) : ℂ) := by
-  have hZ : p.Z = (p.ra : ℂ) + p.X * I := by simp [Z, hRf, hRg]
-  have hZ0 : p.Z0 = (p.X : ℂ) * I := by simp [Z0, hRf, hRg]
+  have hZ : p.Z = (p.ra : ℂ) + p.X * I := by simp [Z, imp, hRf, hRg]
+  have hZ0 : p.Z0 = (p.X : ℂ) * I := by simp [Z0, imp, hRf, hRg]
   have hφ : p.φ δ0 = p.V * ((Real.cos δ0 : ℂ) - Real.sin δ0 * I) := by
-    simp only [φ]; rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
+    simp only [φ, phasorConj]; rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
   have hφt : p.φt δ0 = p.V * ((Real.cos δ0 : ℂ) + Real.sin δ0 * I) := by
-    simp only [φt]; rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
+    simp only [φt, phasor]; rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
   have hXc : (p.X : ℂ) ≠ 0 := by exact_mod_cast hX
   have hZne : (p.ra : ℂ) + p.X * I ≠ 0 := SpecialFunctions.add_mul_I_ne_zero hX
   have hN : (0 : ℝ) < p.ra ^ 2 + p.X ^ 2 := by positivity
@@ -1371,9 +1341,9 @@ source at `(s₁, s₂) = (jω, λ̄)`: `G = P_δδ + H_q(s₁ + s₂) − H_q(s
     (hX : p.X ≠ 0) :
     (p.E : ℂ) + p.ra * p.ell0 δ0 = ((p.E + p.ra / p.X * p.V * Real.sin δ0 : ℝ) : ℂ) -
       I * ((p.ra / p.X * (p.E - p.V * Real.cos δ0) : ℝ) : ℂ) := by
-  have hZ0 : p.Z0 = (p.X : ℂ) * I := by simp [Z0, hRf, hRg]
+  have hZ0 : p.Z0 = (p.X : ℂ) * I := by simp [Z0, imp, hRf, hRg]
   have hXc : (p.X : ℂ) ≠ 0 := by exact_mod_cast hX
-  simp only [ell0, hZ0, φ]
+  simp only [ell0, hZ0, φ, phasorConj]
   rw [← neg_mul, ← Complex.cos_sub_sin_I, ← ofReal_cos, ← ofReal_sin]
   generalize Real.cos δ0 = c
   generalize Real.sin δ0 = sn

@@ -690,7 +690,7 @@ def fundMat (ω t : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
 
 @[tmio T, powerlib_foundation] theorem variationalMatrix_nsField {ω c : ℝ} {p : ℕ} (hp : 1 ≤ p)
     (t : ℝ) : variationalMatrix (nsField ω c p) nsCycle t = varMat ω t := by
-  rw [variationalMatrix, (hasFDerivAt_nsField hp t).fderiv]
+  rw [variationalMatrix_apply, (hasFDerivAt_nsField hp t).fderiv]
   exact LinearMap.toMatrix'_toLin' _
 
 @[tmio T, powerlib_foundation] theorem hasDerivAt_fundMat (ω t : ℝ) :

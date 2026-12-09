@@ -35,8 +35,8 @@ Scope.
   `T = 2π/ω`; the clamped standard form `BlockAveraging.Fzc` and the frozen frame conjugate
   `frameConj` (equal to `Ψ⁻¹RΨ` on `[0, T]`). Physical coordinates: `BlockAveraging.physJ` with
   real modal coordinates `P`, `Q`.
-* Not covered: closed forms of `N_eff` (one for a three-state core is
-  `theorem/ParametricResonance/ThreeStateCore.lean`); remainders that are not expanded to
+* Not covered: closed forms of `N_eff` (for every block core
+  `theorem/ParametricResonance/BlockCoreClosedForm.lean`); remainders that are not expanded to
   `O(ε³)`.
 * Generic mathematics; no model family.
 

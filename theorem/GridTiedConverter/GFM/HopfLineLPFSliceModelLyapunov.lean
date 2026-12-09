@@ -23,15 +23,15 @@ physical model on the zero-current slice has the critical pair (`Model.sliceQ`,
   have hM := hp.2.1.ne'
   have hL := hp.1.L.ne'
   have hE := hp.1.E.ne'
-  set T := slScale m.g.M⁻¹ (m.g.L / m.g.E) (inv_ne_zero hM) (div_ne_zero hL hE)
+  set T := agT m.g.M⁻¹ (m.g.L / m.g.E) 0 (inv_ne_zero hM) (div_ne_zero hL hE)
   have hf : (fun z => T (m.field (T.symm z))) 0 = 0 := by simp [sl_equilibrium hp hb]
   have hc := sl_isCriticalPair hH.1 h1 h2 (sl_pairing_ne hH.1 hp.1.ω0 hd hσ hG h1 h2) hf hJ
   have h := isCriticalPair_conj T.symm hc
   have e : (fun z => T.symm ((fun z => T (m.field (T.symm z))) (T.symm.symm z))) = m.field := by
     funext z
     simp
-  rw [e, map_zero, slScale_symm_cmat, ContinuousLinearEquiv.symm_symm, slScale_transpose,
-    inv_inv, inv_div] at h
+  rw [e, map_zero, agT_symm_cmat, ContinuousLinearEquiv.symm_symm, agT_transpose, neg_zero,
+    angleRead_zero, angleRead_zero, inv_inv, inv_div] at h
   exact h
 
 /-- **The first Lyapunov coefficient on the zero-current slice in closed form**: for a physical
@@ -59,12 +59,12 @@ the two Hopf relations). Static evidence on the model. -/
   have hM := hp.2.1.ne'
   have hL := hp.1.L.ne'
   have hE := hp.1.E.ne'
-  set T := slScale m.g.M⁻¹ (m.g.L / m.g.E) (inv_ne_zero hM) (div_ne_zero hL hE)
-  rw [← firstLyapunov_conj T m.field 0 ω (m.sliceQ ω) (m.sliceP ω), map_zero, slScale_cmat,
-    slScale_symm_transpose, Model.sliceQ, Model.sliceP, sliceScale_sliceScale,
-    sliceScale_sliceScale, inv_mul_cancel₀ hM, div_mul_div_cancel₀ hE, div_self hL, inv_inv,
-    mul_inv_cancel₀ hM, inv_div, div_mul_div_cancel₀ hL, div_self hE, sliceScale_one,
-    sliceScale_one]
+  set T := agT m.g.M⁻¹ (m.g.L / m.g.E) 0 (inv_ne_zero hM) (div_ne_zero hL hE)
+  rw [← firstLyapunov_conj T m.field 0 ω (m.sliceQ ω) (m.sliceP ω), map_zero, agT_cmat,
+    agT_symm_transpose, angleRead_zero, angleRead_zero, Model.sliceQ, Model.sliceP,
+    sliceScale_sliceScale, sliceScale_sliceScale, inv_mul_cancel₀ hM, div_mul_div_cancel₀ hE,
+    div_self hL, inv_inv, mul_inv_cancel₀ hM, inv_div, div_mul_div_cancel₀ hL, div_self hE,
+    sliceScale_one, sliceScale_one]
   exact sl_firstLyapunov hH.1 hp.1.ω0 hd hσ hG h1 h2 k4 k0 kg hJ hB hC hA h2'
 
 /-- The prefactor of the closed form is positive at a slice Hopf point. -/

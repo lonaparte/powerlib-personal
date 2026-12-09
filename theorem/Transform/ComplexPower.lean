@@ -34,6 +34,10 @@ Results.
   `∂(P,Q)/∂(v_d,v_q) = [[i_d0, i_q0], [−i_q0, i_d0]]`, with the exact expansion
   `Δ(P,Q) = G_i Δi + G_v Δv + (P,Q)(Δv, Δi)` (T-gfl-control §1.5, T-gfl-impedance §1.5).
   `pq_hasFDerivAt`: the same Jacobian as a Fréchet derivative.
+* `hasFDerivAt_harmonicPower` (foundation): the single-harmonic power
+  `a E² + b + E (c cos δ + d sin δ)` along two differentiable coordinates `δ = u`, `E = w` has the
+  partials `E (d cos δ − c sin δ)` and `2aE + c cos δ + d sin δ` (the quasi-steady powers of
+  `theorem/GridTiedConverter/GFM/FullModel/`).
 -/
 
 noncomputable section
@@ -178,5 +182,28 @@ def Gv (i : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![i 0, i 1; -i 1, i 
     ContinuousLinearMap.coe_snd', Matrix.toLin'_apply, Pi.add_apply]
   rw [← pq_mulVec_voltage, ← pq_mulVec_current]
   fin_cases k <;> simp [pq] <;> ring
+
+/-- **The derivative of a single-harmonic power.** The power `a E² + b + E (c cos δ + d sin δ)`
+of a phasor `E e^{jδ}` behind a linear network (a single harmonic of the angle, quadratic in the
+magnitude), along two differentiable coordinates `δ = u`, `E = w`, has the partials
+`∂/∂δ = E (d cos δ − c sin δ)` and `∂/∂E = 2aE + c cos δ + d sin δ`. -/
+@[tmio T, powerlib_foundation] theorem hasFDerivAt_harmonicPower {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] (a b c d : ℝ) {u w : X → ℝ} {u' w' : X →L[ℝ] ℝ}
+    {y : X} (hu : HasFDerivAt u u' y) (hw : HasFDerivAt w w' y) :
+    HasFDerivAt (fun z => a * w z ^ 2 + b + w z * (c * Real.cos (u z) + d * Real.sin (u z)))
+      ((w y * (d * Real.cos (u y) - c * Real.sin (u y))) • u' +
+        (2 * a * w y + (c * Real.cos (u y) + d * Real.sin (u y))) • w') y := by
+  have hf : (fun z => a * w z ^ 2 + b + w z * (c * Real.cos (u z) + d * Real.sin (u z))) =
+      fun z => a * (w z * w z) + b + w z * (c * Real.cos (u z) + d * Real.sin (u z)) :=
+    funext fun z => by ring
+  rw [hf]
+  have hc := (Real.hasDerivAt_cos (u y)).comp_hasFDerivAt y hu
+  have hs := (Real.hasDerivAt_sin (u y)).comp_hasFDerivAt y hu
+  have h := (((hw.fun_mul hw).const_mul a).add_const b).add
+    (hw.fun_mul ((hc.const_mul c).add (hs.const_mul d)))
+  refine h.congr_fderiv ?_
+  ext v
+  simp
+  ring
 
 end powerlib.Transform

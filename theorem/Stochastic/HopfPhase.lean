@@ -169,7 +169,7 @@ def tanNoise (ω : ℝ) (w : ℝ → State 2) (t : ℝ) : ℝ :=
     -Real.sin (ωh * t) * (fderiv ℝ (field (tr110Params γ ωh)) (cycle (tr110Params γ ωh) t) v) 0 +
       Real.cos (ωh * t) * (fderiv ℝ (field (tr110Params γ ωh)) (cycle (tr110Params γ ωh) t) v) 1 =
       ωh * (Real.cos (ωh * t) * v 0 + Real.sin (ωh * t) * v 1) := by
-  obtain ⟨hrad, hfreq, -⟩ := tr110_limitCycle hγ ωh
+  obtain ⟨hrad, hfreq⟩ := tr110_limitCycle γ ωh
   have hsq : √γ ^ 2 = γ := Real.sq_sqrt hγ.le
   have hsc := Real.sin_sq_add_cos_sq (ωh * t)
   rw [fderiv_field, toEuclideanCLM_apply_zero, toEuclideanCLM_apply_one]
@@ -190,7 +190,7 @@ def tanNoise (ω : ℝ) (w : ℝ → State 2) (t : ℝ) : ℝ :=
       Real.sin (ωh * t) * (fderiv ℝ (field (tr110Params γ ωh)) (cycle (tr110Params γ ωh) t) v) 1 =
       -2 * γ * (Real.cos (ωh * t) * v 0 + Real.sin (ωh * t) * v 1) +
         ωh * (Real.sin (ωh * t) * v 0 - Real.cos (ωh * t) * v 1) := by
-  obtain ⟨hrad, hfreq, -⟩ := tr110_limitCycle hγ ωh
+  obtain ⟨hrad, hfreq⟩ := tr110_limitCycle γ ωh
   have hsq : √γ ^ 2 = γ := Real.sq_sqrt hγ.le
   have hsc := Real.sin_sq_add_cos_sq (ωh * t)
   rw [fderiv_field, toEuclideanCLM_apply_zero, toEuclideanCLM_apply_one]
@@ -407,7 +407,7 @@ the phase lag `σq/√γ` to first order. -/
         ∀ t ∈ Icc 0 T, |radProj ωh x t - √γ - σ * radProj ωh ζ t| ≤ C * σ ^ 2 ∧
           |tanProj ωh x t - σ * tanProj ωh ζ t| ≤ C * σ ^ 2 := by
   set p := tr110Params γ ωh
-  obtain ⟨hrad, hfreq, -⟩ := tr110_limitCycle hγ ωh
+  obtain ⟨hrad, hfreq⟩ := tr110_limitCycle γ ωh
   have hrad' : radius p = √γ := hrad
   have hfreq' : frequency p = ωh := hfreq
   have hl : p.l₁ ≠ 0 := by simp [p, tr110Params]

@@ -1,6 +1,7 @@
 import theorem.LTI.Discrete
 import theorem.Linear.EigenMap
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import theorem.LinearAlgebra.EigenIndex
 
 /-! # Power-bounded matrices: `‖Aᵏ‖ ≤ C ρᵏ` exactly at semisimple eigenvalues of modulus `ρ`
 
@@ -57,7 +58,9 @@ Results.
 * `le_mul_pow_of_le_mul_add` — the scalar recursion `a_{k+1} ≤ r a_k + c ρᵏ`, `0 ≤ r < ρ`.
 * `mem_spectrum_of_pow_sub_mulVec_eq_zero`, `sub_mulVec_eq_zero_of_pow`,
   `maxGenEigenspace_eq_eigenspace_iff` — generalized eigenvectors and index one.
-* `exists_bound_pow_mulVec`, `norm_pow_le_of_semisimple` — sufficiency.
+* `exists_bound_pow_mulVec`, `norm_pow_le_of_semisimple` — sufficiency; semisimplicity
+  `ker (A − μ)² = ker (A − μ)` is `LinearAlgebra.SemisimpleAt A μ`
+  (`theorem/LinearAlgebra/EigenIndex.lean`).
 * `norm_le_of_norm_pow_le`, `sub_mulVec_eq_zero_of_norm_pow_le` — necessity.
 * **The theorem** `exists_norm_pow_le_iff` (complex), `exists_norm_pow_le_iff_real` (real).
 * `semisimple_of_sub_mem_span`, `semisimple_iff_of_sub_mem_span` — invariance under a deflation.
@@ -121,7 +124,7 @@ variable {n : ℕ}
 /-- **Index one.** If `ker (A − μ)² = ker (A − μ)`, then `ker (A − μ)ᵐ = ker (A − μ)` for every
 `m ≥ 1`. -/
 @[tmio T, powerlib_foundation] theorem sub_mulVec_eq_zero_of_pow {A : Matrix (Fin n) (Fin n) ℂ}
-    {μ : ℂ} (hss : ∀ v : Fin n → ℂ, (A - μ • 1) ^ 2 *ᵥ v = 0 → (A - μ • 1) *ᵥ v = 0)
+    {μ : ℂ} (hss : LinearAlgebra.SemisimpleAt A μ)
     {m : ℕ} (hm : 0 < m) {v : Fin n → ℂ} (hv : (A - μ • 1) ^ m *ᵥ v = 0) :
     (A - μ • 1) *ᵥ v = 0 := by
   obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
@@ -139,7 +142,7 @@ variable {n : ℕ}
 /-- **Index one is the equality of the generalized eigenspace and the eigenspace.** -/
 @[tmio T, powerlib_foundation] theorem maxGenEigenspace_eq_eigenspace_iff
     (A : Matrix (Fin n) (Fin n) ℂ) (μ : ℂ) :
-    (∀ v : Fin n → ℂ, (A - μ • 1) ^ 2 *ᵥ v = 0 → (A - μ • 1) *ᵥ v = 0) ↔
+    LinearAlgebra.SemisimpleAt A μ ↔
       Module.End.maxGenEigenspace (Matrix.toLin' A : Module.End ℂ (Fin n → ℂ)) μ =
         Module.End.eigenspace (Matrix.toLin' A : Module.End ℂ (Fin n → ℂ)) μ := by
   have hpow : ∀ (k : ℕ) (v : Fin n → ℂ),
@@ -196,7 +199,7 @@ for all `k`. -/
 @[tmio T, powerlib_foundation] theorem exists_bound_pow_mulVec {A : Matrix (Fin n) (Fin n) ℂ}
     {ρ : ℝ} (hle : ∀ μ ∈ spectrum ℂ A, ‖μ‖ ≤ ρ)
     (hss : ∀ μ ∈ spectrum ℂ A, ‖μ‖ = ρ →
-      ∀ v : Fin n → ℂ, (A - μ • 1) ^ 2 *ᵥ v = 0 → (A - μ • 1) *ᵥ v = 0)
+      LinearAlgebra.SemisimpleAt A μ)
     (x : Fin n → ℂ) : ∃ C, ∀ k : ℕ, ‖A ^ k *ᵥ x‖ ≤ C * ρ ^ k := by
   have hpow : ∀ (μ : ℂ) (k : ℕ) (v : Fin n → ℂ),
       ((Matrix.toLin' A - μ • 1) ^ k) v = (A - μ • 1) ^ k *ᵥ v := fun μ k v => by
@@ -235,7 +238,7 @@ semisimple (`ker (A − μ)² = ker (A − μ)`), then `‖Aᵏ‖ ≤ C ρᵏ` 
 @[tmio T, powerlib_foundation] theorem norm_pow_le_of_semisimple {A : Matrix (Fin n) (Fin n) ℂ}
     {ρ : ℝ} (hρ : 0 < ρ) (hle : ∀ μ ∈ spectrum ℂ A, ‖μ‖ ≤ ρ)
     (hss : ∀ μ ∈ spectrum ℂ A, ‖μ‖ = ρ →
-      ∀ v : Fin n → ℂ, (A - μ • 1) ^ 2 *ᵥ v = 0 → (A - μ • 1) *ᵥ v = 0) :
+      LinearAlgebra.SemisimpleAt A μ) :
     ∃ C, ∀ k : ℕ, ‖A ^ k‖ ≤ C * ρ ^ k := by
   choose C hC using fun j : Fin n => exists_bound_pow_mulVec hle hss (Pi.single j 1)
   refine ⟨∑ j, max (C j) 0, fun k => ?_⟩
@@ -341,7 +344,7 @@ eigenvalue of modulus `ρ` is semisimple (`ker (A − μ)² = ker (A − μ)`). 
     {ρ : ℝ} (hρ : 0 < ρ) :
     (∃ C, ∀ k : ℕ, ‖A ^ k‖ ≤ C * ρ ^ k) ↔
       (∀ μ ∈ spectrum ℂ A, ‖μ‖ ≤ ρ) ∧ ∀ μ ∈ spectrum ℂ A, ‖μ‖ = ρ →
-        ∀ v : Fin n → ℂ, (A - μ • 1) ^ 2 *ᵥ v = 0 → (A - μ • 1) *ᵥ v = 0 := by
+        LinearAlgebra.SemisimpleAt A μ := by
   constructor
   · rintro ⟨C, hC⟩
     exact ⟨norm_le_of_norm_pow_le hρ hC, fun μ _ hμ v hv =>
@@ -356,9 +359,8 @@ has modulus `≤ ρ` and every eigenvalue `μ` of modulus `ρ` has `ker (A_ℂ �
     {ρ : ℝ} (hρ : 0 < ρ) :
     (∃ C, ∀ k : ℕ, ‖A ^ k‖ ≤ C * ρ ^ k) ↔
       (∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), ‖μ‖ ≤ ρ) ∧
-        ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), ‖μ‖ = ρ → ∀ v : Fin n → ℂ,
-          (A.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-            (A.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
+        ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), ‖μ‖ = ρ →
+          LinearAlgebra.SemisimpleAt (A.map (algebraMap ℝ ℂ)) μ := by
   have hmap : ∀ k : ℕ, ‖(A.map (algebraMap ℝ ℂ)) ^ k‖ = ‖A ^ k‖ := fun k => by
     have h := map_pow ((algebraMap ℝ ℂ).mapMatrix (m := Fin n)) A k
     rw [← norm_map_algebraMap (A ^ k)]
@@ -375,8 +377,9 @@ semisimple for `A` (`ker (A − μ)² = ker (A − μ)`), it is semisimple for `
 @[tmio T, powerlib_foundation] theorem semisimple_of_sub_mem_span
     {A B : Matrix (Fin n) (Fin n) ℂ} {v : Fin n → ℂ} {a b μ : ℂ} (hAv : A *ᵥ v = a • v)
     (hBv : B *ᵥ v = b • v) (hAB : ∀ x, ∃ c : ℂ, A *ᵥ x - B *ᵥ x = c • v) (ha : μ ≠ a)
-    (hb : μ ≠ b) (hA : ∀ x : Fin n → ℂ, (A - μ • 1) ^ 2 *ᵥ x = 0 → (A - μ • 1) *ᵥ x = 0)
-    (x : Fin n → ℂ) (hx : (B - μ • 1) ^ 2 *ᵥ x = 0) : (B - μ • 1) *ᵥ x = 0 := by
+    (hb : μ ≠ b) (hA : LinearAlgebra.SemisimpleAt A μ) :
+    LinearAlgebra.SemisimpleAt B μ := by
+  intro x hx
   have hN : ∀ (C : Matrix (Fin n) (Fin n) ℂ) (y : Fin n → ℂ),
       (C - μ • 1) *ᵥ y = C *ᵥ y - μ • y := fun C y => by
     rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
@@ -423,8 +426,7 @@ semisimple for `A` exactly when it is for `B`. -/
     {A B : Matrix (Fin n) (Fin n) ℂ} {v : Fin n → ℂ} {a b μ : ℂ} (hAv : A *ᵥ v = a • v)
     (hBv : B *ᵥ v = b • v) (hAB : ∀ x, ∃ c : ℂ, A *ᵥ x - B *ᵥ x = c • v) (ha : μ ≠ a)
     (hb : μ ≠ b) :
-    (∀ x : Fin n → ℂ, (A - μ • 1) ^ 2 *ᵥ x = 0 → (A - μ • 1) *ᵥ x = 0) ↔
-      ∀ x : Fin n → ℂ, (B - μ • 1) ^ 2 *ᵥ x = 0 → (B - μ • 1) *ᵥ x = 0 := by
+    LinearAlgebra.SemisimpleAt A μ ↔ LinearAlgebra.SemisimpleAt B μ := by
   refine ⟨fun hA => semisimple_of_sub_mem_span hAv hBv hAB ha hb hA, fun hB =>
     semisimple_of_sub_mem_span hBv hAv (fun x => ?_) hb ha hB⟩
   obtain ⟨c, hc⟩ := hAB x

@@ -56,9 +56,10 @@ Sharpenings.
 
 Results.
 * `forcedDen`, `forcedAmp`, `pumpEff`, `resp`, `respVel`, `accelC`, `shiftRem` — the phasor
-  equation, the forced response, the effective pump, the complex-pump oscillator, the remaining
-  forced terms.
-* `phase_add`, `re_phase_sq`, `hasDerivAt_resp`, `hasDerivAt_respVel`, `resp_solves`,
+  equation, the forced response (`DuffingMathieu.pos`, `DuffingMathieu.vel` at `2ν`), the
+  effective pump, the complex-pump oscillator, the remaining forced terms.
+* `phase_add`, `re_phase_sq`, `resp_eq`, `respVel_eq`, `hasDerivAt_resp`, `hasDerivAt_respVel`
+  (`DuffingMathieu.hasDerivAt_pos`, `hasDerivAt_vel`), `resp_solves`,
   `forcedDen_ne_zero`, `forcedDen_mul_forcedAmp` — the exact forced response.
 * `accelC_ofReal`, `hasDerivAt_shift` — the exact equation of `y = x − x_f` with the pump `κ`.
 * `accelC_shift`, `phase_align` — a time shift makes the complex pump a cosine pump.
@@ -78,7 +79,8 @@ noncomputable section
 namespace powerlib.ParametricResonance.ForcedPump
 
 open Complex Set
-open DuffingMathieu (vdp accel)
+open DuffingMathieu (pos vel vdp accel vel_eq_pos hasDerivAt_pos hasDerivAt_vel abs_pos_le
+  pos_ofReal_mul)
 open QuadraticCubic (phase nearId errSecond hasDerivAt_phase norm_phase conj_phase)
 open Saturation (ampField)
 
@@ -92,11 +94,11 @@ def forcedAmp (b k₀ ν f₀ : ℝ) : ℂ := (f₀ : ℂ) / forcedDen b k₀ ν
 stiffness modulation `2α₂ Re(X e^{2jνt})` that the quadratic term makes of the forced response. -/
 def pumpEff (k₁ α₂ : ℝ) (X : ℂ) : ℂ := (k₁ : ℂ) + 2 * (α₂ : ℂ) * X
 
-/-- The forced response `Re(X e^{2jνt})`. -/
-def resp (ν : ℝ) (X : ℂ) (t : ℝ) : ℝ := (X * phase ν t ^ 2).re
+/-- The forced response `Re(X e^{2jνt})`: the sinusoid `DuffingMathieu.pos` at `2ν`. -/
+def resp (ν : ℝ) (X : ℂ) (t : ℝ) : ℝ := pos (2 * ν) X t
 
-/-- Its velocity `Re(2jνX e^{2jνt})`. -/
-def respVel (ν : ℝ) (X : ℂ) (t : ℝ) : ℝ := (2 * (ν : ℂ) * I * X * phase ν t ^ 2).re
+/-- Its velocity `Re(2jνX e^{2jνt})`: `DuffingMathieu.vel` at `2ν`. -/
+def respVel (ν : ℝ) (X : ℂ) (t : ℝ) : ℝ := vel (2 * ν) X t
 
 /-- The acceleration of `ẍ + bẋ + (k₀ + Re(κ e^{2jνt}))x + γx³ = 0`, a pump of complex
 amplitude `κ` (`accelC_ofReal`: for real `κ = k₁` it is `DuffingMathieu.accel`). -/
@@ -127,33 +129,30 @@ variable {b k₀ k₁ α₂ α₃ ν : ℝ}
 
 /-! ## The exact forced response -/
 
-@[tmio T, powerlib_foundation] private theorem hasDerivAt_re {f : ℝ → ℂ} {f' : ℂ} {t : ℝ}
-    (h : HasDerivAt f f' t) : HasDerivAt (fun s => (f s).re) f'.re t := by
-  have C : HasFDerivAt Complex.re Complex.reCLM (f t) := Complex.reCLM.hasFDerivAt
-  simpa using! (C.comp t h.hasFDerivAt).hasDerivAt
-
-@[tmio T, powerlib_foundation] private theorem hasDerivAt_phase_sq_mul (ν : ℝ) (X : ℂ) (t : ℝ) :
-    HasDerivAt (fun s => X * phase ν s ^ 2) (2 * (ν : ℂ) * I * X * phase ν t ^ 2) t := by
-  have h := (((hasDerivAt_phase ν t).pow 2).const_mul X)
-  convert h using 1
+/-- The forced response in the rotating phase: `resp ν X t = Re(X (e^{jνt})²)`. -/
+@[tmio T, powerlib_foundation] theorem resp_eq (ν : ℝ) (X : ℂ) (t : ℝ) :
+    resp ν X t = (X * phase ν t ^ 2).re := by
+  rw [resp, pos, phase, ← Complex.exp_nat_mul]
+  congr 3
   push_cast
   ring
 
+/-- Its velocity in the rotating phase: `respVel ν X t = Re(2jνX (e^{jνt})²)`. -/
+@[tmio T, powerlib_foundation] theorem respVel_eq (ν : ℝ) (X : ℂ) (t : ℝ) :
+    respVel ν X t = (2 * (ν : ℂ) * I * X * phase ν t ^ 2).re := by
+  rw [respVel, vel_eq_pos, pos, phase, ← Complex.exp_nat_mul]
+  congr 2
+  · push_cast; ring
+  · congr 1; push_cast; ring
+
 @[tmio T, powerlib_foundation] theorem hasDerivAt_resp (ν : ℝ) (X : ℂ) (t : ℝ) :
-    HasDerivAt (resp ν X) (respVel ν X t) t := by
-  exact hasDerivAt_re (hasDerivAt_phase_sq_mul ν X t)
+    HasDerivAt (resp ν X) (respVel ν X t) t :=
+  hasDerivAt_pos (2 * ν) X t
 
 @[tmio T, powerlib_foundation] theorem hasDerivAt_respVel (ν : ℝ) (X : ℂ) (t : ℝ) :
     HasDerivAt (respVel ν X) (-(4 * ν ^ 2) * resp ν X t) t := by
-  have h := hasDerivAt_re (hasDerivAt_phase_sq_mul ν (2 * (ν : ℂ) * I * X) t)
-  convert h using 1
-  · funext s; simp only [respVel]
-  simp only [resp]
-  rw [← Complex.re_ofReal_mul]
-  congr 1
-  push_cast
-  ring_nf
-  rw [I_sq]
+  rw [show respVel ν X = vel (2 * ν) X from rfl, show resp ν X t = pos (2 * ν) X t from rfl]
+  convert hasDerivAt_vel (2 * ν) X t using 1
   ring
 
 /-- **The forced response is exact.** If `X` solves the phasor equation
@@ -167,7 +166,7 @@ exactly. -/
   have hF : (F : ℝ) * Real.cos (2 * ν * t) = (forcedDen b k₀ ν * X * phase ν t ^ 2).re := by
     rw [hX, ← re_phase_sq, Complex.re_ofReal_mul]
   rw [hF]
-  simp only [forcedDen, resp, respVel]
+  simp only [forcedDen, resp_eq, respVel_eq]
   simp only [add_mul, Complex.add_re]
   have e : (((2 * ν * b : ℝ) : ℂ) * I * X * phase ν t ^ 2).re =
       b * (2 * (ν : ℂ) * I * X * phase ν t ^ 2).re := by
@@ -201,7 +200,7 @@ exactly. -/
     (pumpEff k₁ α₂ X * phase ν t ^ 2).re = k₁ * Real.cos (2 * ν * t) + 2 * α₂ * resp ν X t := by
   rw [pumpEff, add_mul, Complex.add_re, Complex.re_ofReal_mul, re_phase_sq,
     show 2 * (α₂ : ℂ) * X * phase ν t ^ 2 = ((2 * α₂ : ℝ) : ℂ) * (X * phase ν t ^ 2) by
-      push_cast; ring, Complex.re_ofReal_mul, resp]
+      push_cast; ring, Complex.re_ofReal_mul, resp_eq]
 
 /-- **The exact shift by the forced response.** Let `x` solve
 `ẍ + bẋ + (k₀ + k₁ cos 2νt)x + α₂x² + α₃x³ = F cos 2νt + u(t)` and let `X` solve the phasor
@@ -281,7 +280,7 @@ def remForced (k₁ α₂ α₃ R ξ : ℝ) : ℝ :=
 
 @[tmio T, powerlib_foundation] theorem abs_resp_le (ν : ℝ) (X : ℂ) (t : ℝ) :
     |resp ν X t| ≤ ‖X‖ :=
-  (Complex.abs_re_le_norm _).trans (by rw [norm_mul, norm_pow, norm_phase, one_pow, mul_one])
+  abs_pos_le (2 * ν) X t
 
 /-- **The forced terms are of order `ε²`** (`0 < ε ≤ 1`): for the scaled forced response
 `ε Re(X e^{2jνt})` and `|y| ≤ √ε · 2(R + 1)`, `|shiftRem| ≤ ε² remForced k₁ α₂ α₃ R |X|`. -/
@@ -300,7 +299,7 @@ def remForced (k₁ α₂ α₃ R ξ : ℝ) : ℝ :=
     have := pow_le_pow_left₀ (abs_nonneg y) hy 2
     rwa [sq_abs, mul_pow, Real.sq_sqrt hε.le] at this
   have hre : resp ν ((ε : ℂ) * X) t = ε * ρ := by
-    simp only [hρ, resp, mul_assoc, Complex.re_ofReal_mul]
+    simp only [hρ, resp, pos_ofReal_mul]
   have e : shiftRem (ε * k₁) α₂ α₃ ν ((ε : ℂ) * X) t y =
       -(ε ^ 2 * (k₁ * Real.cos (2 * ν * t) * ρ) + ε ^ 2 * (α₂ * ρ ^ 2) +
         α₃ * (ε * (3 * y ^ 2 * ρ) + ε ^ 2 * (3 * y * ρ ^ 2) + ε ^ 3 * ρ ^ 3)) := by

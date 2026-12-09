@@ -1,6 +1,7 @@
 import theorem.Periodic.AndronovWittRate
 import theorem.Periodic.AndronovWittQuantitative
 import theorem.Map.ExactRate
+import theorem.LinearAlgebra.EigenIndex
 
 /-! # The Andronov–Witt theorem at the boundary rate `λ = −log ρ/T`
 
@@ -675,10 +676,8 @@ eigenvalues of modulus `ρ`. -/
           (f (xs 0))).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ Real.exp (-(lam * T))) ∧
         ∀ μ ∈ spectrum ℂ ((sectionMatrix (monodromy (variationalMatrix f xs) T 0)
           (f (xs 0))).map (algebraMap ℝ ℂ)), ‖μ‖ = Real.exp (-(lam * T)) →
-          ∀ v : Fin n → ℂ, ((sectionMatrix (monodromy (variationalMatrix f xs) T 0)
-            (f (xs 0))).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-            ((sectionMatrix (monodromy (variationalMatrix f xs) T 0)
-              (f (xs 0))).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 :=
+          LinearAlgebra.SemisimpleAt ((sectionMatrix (monodromy (variationalMatrix f xs) T 0)
+            (f (xs 0))).map (algebraMap ℝ ℂ)) μ :=
   (boundaryRate_iff hfd hfK hL hxs hT hper hne hlam).1.trans
     (LTI.exists_norm_pow_le_iff_real _ (Real.exp_pos _))
 
@@ -740,8 +739,7 @@ multipliers of modulus `ρ` are semisimple. -/
     refine Finset.sum_congr rfl fun j _ => ?_
     simp only [Complex.coe_algebraMap, Complex.ofReal_mul]; ring
   have hss : ∀ μ : ℂ, μ ≠ 1 → μ ≠ 0 →
-      ((∀ y : Fin n → ℂ, (Mc - μ • 1) ^ 2 *ᵥ y = 0 → (Mc - μ • 1) *ᵥ y = 0) ↔
-        ∀ y : Fin n → ℂ, (Sc - μ • 1) ^ 2 *ᵥ y = 0 → (Sc - μ • 1) *ᵥ y = 0) :=
+      (LinearAlgebra.SemisimpleAt Mc μ ↔ LinearAlgebra.SemisimpleAt Sc μ) :=
     fun μ h1 h0 => LTI.semisimple_iff_of_sub_mem_span hMcv hScv hdiff h1 h0
   have hne0 : ∀ μ : ℂ, ‖μ‖ = ρ → μ ≠ 0 := fun μ h h0 => by
     rw [h0, norm_zero] at h; linarith

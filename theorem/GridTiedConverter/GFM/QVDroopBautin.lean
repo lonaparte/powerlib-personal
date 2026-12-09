@@ -54,11 +54,11 @@ Results.
   `Bautin.bpath_hopfFreq` (`ω = 1`), `Bautin.fderiv_field_zero`, `Bautin.A_apply`, `Bautin.fnl`,
   `Bautin.fnl_apply`.
 * The critical chart: `Bautin.qC`, `Bautin.pC`, `Bautin.critι_C`, `Bautin.pC_apply`,
-  `Bautin.critπ_C`, `Bautin.isCriticalPair_C`, `Bautin.isCritical_C`, `Bautin.wsv`,
+  `Bautin.critπ_C`, `Bautin.isCriticalPair_C`, `Bautin.wsv`,
   `Bautin.critπ_wsv`, `Bautin.A_wsv`, `Bautin.sub_critP` (`(1 − P) v = (v₁ − (ι π v)₁) w`).
 * The manifold: `Bautin.hL2` … `Bautin.hL4`, `Bautin.hL`, `Bautin.manifoldH`, `Bautin.manifold`,
-  `Bautin.critπ_manifoldH`, `Bautin.hasFDerivAt_manifoldH`, `Bautin.contDiffAt_manifold`,
-  `Bautin.manifold_zero`, `Bautin.fderiv_manifold_zero`, `Bautin.critP_manifold`.
+  `Bautin.critπ_manifoldH`, `Bautin.hasFDerivAt_manifoldH`, `Bautin.manifold_data` (`C¹`,
+  `φ(0) = 0`, `Dφ(0) = 0`, `P φ = 0`; `Degenerate.polyGraph_data`).
 * The chart field and its quintic jet: `Bautin.chartPt`, `Bautin.chartField_eq`,
   `Bautin.chartPt_apply`, `Bautin.G0`, `Bautin.G1`, `Bautin.F1v`, `Bautin.F2v`,
   `Bautin.fnl_chartPt`, `Bautin.G_eq`; the linear parts `Bautin.lin0_isBigO`,
@@ -353,11 +353,6 @@ abbrev pC : Fin 3 → ℂ := hopfP (85 / 122) (10 / 61) 1 1 (6 / 5) (-1)
     show (bpath μ).q.ωq = 1 from rfl, show (bpath μ).q.M = 85 / 122 from rfl,
     show (bpath μ).q.D = 10 / 61 from rfl] at h
   exact h
-
-/-- The critical data of the path at `ω = 1`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem isCritical_C (hμ : 0 < μ) :
-    IsCritical (fderiv ℝ (bpath μ).field 0) 1 qC pC :=
-  IsCriticalPair.isCritical (isCriticalPair_C hμ) rfl
 
 /-- The stable eigenvector `w = (−85/122, 1, −1445/488)` (`A w = −(122/85) w`), spanning
 `ker π`. -/
@@ -1308,27 +1303,15 @@ def manifold (μ : ℝ) (x : State 3) : State 3 := manifoldH μ (critπ pC x)
       dpoly3 (hL μ) (y 0) (y 1) 0 (v 0) (v 1) 0 • wsv :=
   hasFDerivAt_poly3_smul (hL μ) wsv y
 
-/-- `φ` is `C¹`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem contDiffAt_manifold (μ : ℝ) : ContDiffAt ℝ 1 (manifold μ) 0 :=
-  (contDiff_poly3_smul_comp (hL μ) (critπ pC) wsv).contDiffAt
-
-/-- `φ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem manifold_zero (μ : ℝ) : manifold μ 0 = 0 := by
-  simp [manifold, manifoldH, hL, hL2, hL3, hL4]
-
-/-- `Dφ(0) = 0`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem fderiv_manifold_zero (μ : ℝ) : fderiv ℝ (manifold μ) 0 = 0 := by
-  obtain ⟨L, hL', hLv⟩ := hasFDerivAt_manifoldH μ (critπ pC 0)
-  have hc : HasFDerivAt (manifold μ) (L.comp (critπ pC)) 0 :=
-    hL'.comp (0 : State 3) (critπ pC).hasFDerivAt
-  rw [hc.fderiv]
-  ext v i
-  simp [hLv, hL, hL2, hL3, hL4]
-
-/-- `φ` takes values in `ker P`. Static evidence on the model. -/
-@[tmio M, powerlib_domain] theorem critP_manifold (μ : ℝ) (x : State 3) :
-    critP qC pC (manifold μ x) = 0 := by
-  simp [critP, manifold, critπ_manifoldH]
+/-- **The approximate centre manifold is a polynomial graph over the chart**: `φ` is `C¹`,
+`φ(0) = 0`, `Dφ(0) = 0` and `φ` takes values in `ker P` (`Degenerate.polyGraph_data`). Static
+evidence on the model. -/
+@[tmio M, powerlib_domain] theorem manifold_data (μ : ℝ) :
+    ContDiffAt ℝ 1 (manifold μ) 0 ∧ manifold μ 0 = 0 ∧ fderiv ℝ (manifold μ) 0 = 0 ∧
+      ∀ x, critP qC pC (manifold μ x) = 0 :=
+  polyGraph_data [(hL μ, wsv)] (by simp [-Prod.forall, hL, hL2, hL3, hL4])
+    (ContinuousLinearMap.id ℝ _) (critπ pC) _ (by simp [critP, critπ_wsv])
+    fun x => by simp [manifold, manifoldH]
 
 /-! ## The chart field -/
 
@@ -1340,7 +1323,7 @@ model. -/
 @[tmio M, powerlib_domain] theorem chartField_eq (hμ : 0 < μ) (y : State 2) :
     chartField (fderiv ℝ (bpath μ).field 0) (fnl μ) (manifold μ) (critι qC) (critπ pC) y =
       rotL 1 y + critπ pC (fnl μ (chartPt μ y)) := by
-  have hc := isCritical_C hμ
+  have hc := (isCriticalPair_C hμ).toIsCritical
   rw [chartField, manifold, hc.critπ_critι, hc.apply_critι, map_add, hc.critπ_critι]
   rfl
 
@@ -1676,7 +1659,7 @@ def dcomp (μ : ℝ) (y : State 2) : ℝ :=
 @[tmio M, powerlib_domain] theorem defect_eq (hμ : 0 < μ) (y : State 2) :
     invarianceDefect (fderiv ℝ (bpath μ).field 0) (critP qC pC) (fnl μ) (manifold μ)
       (critι qC y) = dcomp μ y • wsv := by
-  have hc := isCritical_C hμ
+  have hc := (isCriticalPair_C hμ).toIsCritical
   obtain ⟨L, hL', hLv⟩ := hasFDerivAt_manifoldH μ y
   have hdef := invarianceDefect_comp_chart (A := fderiv ℝ (bpath μ).field 0) (f := fnl μ)
     hc.isChart hL'.differentiableAt
@@ -1732,7 +1715,7 @@ model. -/
 @[tmio M, powerlib_domain] theorem isOrder_defect (hμ : 0 < μ) :
     IsOrder (critP qC pC) (invarianceDefect (fderiv ℝ (bpath μ).field 0) (critP qC pC) (fnl μ)
       (manifold μ)) 5 := by
-  have h := (isCritical_C hμ).isChart.isOrder_of_isBigO (k := 5)
+  have h := (isCriticalPair_C hμ).isChart.isOrder_of_isBigO (k := 5)
     (G := invarianceDefect (fderiv ℝ (bpath μ).field 0) (critP qC pC) (fnl μ) (manifold μ)) ?_
   · exact_mod_cast h
   have h2 : (fun y : State 2 => dcomp μ y • wsv) =O[𝓝 0] fun y => ‖y‖ ^ 5 :=
@@ -2414,8 +2397,8 @@ the model `Bautin.bpath μ` is a weak focus of the second order with `l₂ > 0` 
   have hω : 0 < (bpath μ).q.ωq := by norm_num [bpath]
   have hE : (bpath μ).q.emf (bpath μ).Qf ≠ 0 := by rw [bpath_emf]; norm_num
   refine mem_den_unstable_of_secondLyapunov_pos (bpath μ) ⟨hM, hD, hω, hE⟩ (bpath_isHopf hμ)
-    (bpath_hopfFreq hμ) (isCriticalPair_C hμ) (isCritical_C hμ).isChart (rotL_rotL 1)
-    ⟨contDiffAt_manifold μ, manifold_zero μ, fderiv_manifold_zero μ, critP_manifold μ⟩
+    (bpath_hopfFreq hμ) (isCriticalPair_C hμ) (isCriticalPair_C hμ).isChart (rotL_rotL 1)
+    (manifold_data μ)
     (isOrder_defect hμ) (J := jet μ) ⟨?_, ?_⟩ ⟨jet_l1_eq_zero hq, jet_l2_pos hμ hq⟩
   · refine ((G0_sub_jet hμ).trans_isLittleO
       (Dynamics.isLittleO_pow_of_tendsto tendsto_norm_zero (by norm_num : 5 < 6))).congr_left

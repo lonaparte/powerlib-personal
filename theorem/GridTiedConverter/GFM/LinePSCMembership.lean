@@ -87,8 +87,8 @@ supercritical Hopf point is unstable (strict Routh violation, the fold law, the 
   by_cases hv : m.RouthViolation
   · exact mem_den_unstable m hp hb hv
   obtain ⟨hr, hh⟩ := not_or.mp hn
-  unfold Model.RouthViolation at hv
-  unfold Model.Routh at hr
+  unfold Model.RouthViolation Criteria.CubicRouthViolation at hv
+  unfold Model.Routh Criteria.CubicRouth at hr
   push Not at hv hr hh
   obtain ⟨v2, v1, v0, v3⟩ := hv
   rcases v0.lt_or_eq with h0 | h0

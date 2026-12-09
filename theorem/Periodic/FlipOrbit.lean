@@ -1,5 +1,5 @@
 import theorem.Periodic.FlipReduction
-import theorem.Periodic.PeriodMapTaylor
+import theorem.Periodic.PeriodMapJet
 
 /-! # The flip reduction of a periodic solution, with the period map derived from the field
 
@@ -11,8 +11,8 @@ derived from the field: `P(x_*(0)) = x_*(0)` (`FlowDerivative.periodMap_fixed`),
 `DP(x_*(0)) = Φ(T, 0)`, the monodromy of the variational equation along `x_*`
 (`FlowDerivative.hasStrictFDerivAt_periodMap`), and
 `P(p + e) = p + Φ(T, 0) e + P₂(e, e) + P₃(e, e, e) + O(‖e‖⁴)` with the second and third
-variations `P₂, P₃` of `theorem/Periodic/PeriodMapTaylor.lean` (`periodMap_taylor`). The flip
-coefficient is therefore expressed in the variational data of the orbit:
+variations `P₂, P₃` of `theorem/Periodic/PeriodMapTaylor.lean` (`PeriodMapJet.periodMap_taylor`).
+The flip coefficient is therefore expressed in the variational data of the orbit:
 `a = wᵀ P₂(v, v)`, `b = wᵀ P₃(v, v, v) + wᵀ (P₂(v, k) + P₂(k, v))`,
 `(I − M) k = P₂(v, v) − (wᵀ P₂(v, v)) v`, with `M v = −v`, `wᵀ M = −wᵀ`, `wᵀ v = 1`. A positive
 flip coefficient makes the period map locally asymptotically (not exponentially) stable and the
@@ -34,9 +34,10 @@ Scope.
   `orbit_unstable_of_flipCoeff_neg_local`). `x_*` is a global solution with `x_*(T) = x_*(0)`.
 * Along `x_*` on `[0, T]` the field has the cubic Taylor expansion with continuous coefficients
   `D_xG(r, x_*(r))`, `Q₂(r)`, `Q₃(r)` and a remainder `c₄ ‖u‖⁴` for `‖u‖ ≤ ρ`
-  (`PeriodMapTaylor`); for a field of class `C⁴` in `x` with `D_x²G`, `D_x³G` continuous along
-  `x_*` and `‖D_x⁴G‖` bounded on the tube it holds with `Q₂ = D_x²G/2`, `Q₃ = D_x³G/6` (the
-  `_of_contDiff` theorems). The bounds of `Q₂`, `Q₃` on `[0, T]` come from their continuity.
+  (`PeriodMapJet.periodMap_taylor`); for a field of class `C⁴` in `x` with `D_x²G`, `D_x³G`
+  continuous along `x_*` and `‖D_x⁴G‖` bounded on the tube it holds with `Q₂ = D_x²G/2`,
+  `Q₃ = D_x³G/6` (the `_of_contDiff` theorems). The bounds of `Q₂`, `Q₃` on `[0, T]` come from their
+  continuity.
 * The spectral hypothesis is the projector form of `FlipReduction.multipliers_of_deflateAt`
   (`μ = −1`) for the monodromy matrix `M = monodromy (jacobianAlong G x_*) T 0`: `M vm = −vm`,
   `wmᵀ M = −wmᵀ`, `wm ⬝ vm = 1`, `M + vm wmᵀ` Schur stable (`−1` simple, every other multiplier
@@ -55,7 +56,8 @@ of fixed points of maps) and §5.4 (the Poincaré map of a periodic orbit, its d
 monodromy matrix, its Taylor coefficients from the variational equations); the open items of
 `theorem/Periodic/FlipReduction.lean` (Scope: the regularity of the period map and
 `DP(x_*(0)) = Φ(T, 0)` were hypotheses there), discharged with
-`theorem/Periodic/FlowDerivative.lean` and `theorem/Periodic/PeriodMapTaylor.lean`.
+`theorem/Periodic/FlowDerivative.lean`, `theorem/Periodic/PeriodMapTaylor.lean` and
+`theorem/Periodic/PeriodMapJet.lean`.
 
 Results.
 * `euclidMap`, `iterate_euclidMap`, `dotCLM`, `dotCLM_apply` — maps and functionals of
@@ -92,6 +94,7 @@ namespace powerlib.Periodic.FlipOrbit
 open Set Matrix Function Filter Topology
 open scoped Matrix.Norms.Operator
 open FlowDerivative PeriodMapTaylor
+open PeriodMapJet (taylor2 taylor3 taylor_along_of_contDiff)
 
 variable {n : ℕ}
 
@@ -491,7 +494,7 @@ in `x`) along which `G` has the cubic Taylor expansion with continuous coefficie
 `D_xG(r, x_*(r))`, `Q₂(r)`, `Q₃(r)` and quartic remainder: the period map has at `x_*(0)` the
 strict derivative `M = Φ(T, 0)` (`FlowDerivative.hasStrictFDerivAt_periodMap`), fixes `x_*(0)`,
 and has the cubic expansion with the second and third variations `P₂(T)`, `P₃(T)` and a quartic
-remainder (`PeriodMapTaylor.periodMap_taylor`, with the bounds of `Q₂`, `Q₃` on `[0, T]` from
+remainder (`PeriodMapJet.periodMap_taylor`, with the bounds of `Q₂`, `Q₃` on `[0, T]` from
 their continuity). -/
 @[tmio T, powerlib_foundation] theorem periodMap_data (hGc : Continuous (uncurry G))
     (hGd : ∀ t x, DifferentiableAt ℝ (G t) x)
@@ -521,22 +524,20 @@ their continuity). -/
   have hB₃ : ∀ r ∈ Icc 0 T, ‖Q₃ r‖ ≤ B₃ := fun r hr => by simpa using hB₃' r hr
   have h0T : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT.le⟩
   have hB₂0 : 0 ≤ B₂ := (norm_nonneg (Q₂ 0)).trans (hB₂ 0 h0T)
-  have hB₃0 : 0 ≤ B₃ := (norm_nonneg (Q₃ 0)).trans (hB₃ 0 h0T)
   have hAK : ∀ r ∈ Icc 0 T, ∀ v, ‖jacobianAlong G xs r *ᵥ v‖ ≤ K * ‖v‖ := fun r _ v => by
     rw [jacobianAlong_mulVec]
     exact ((fderiv ℝ (G r) (xs r)).le_opNorm v).trans
       (mul_le_mul_of_nonneg_right (norm_fderiv_le_of_lipschitz ℝ (hK r)) (norm_nonneg v))
   have hTay' : ∀ r ∈ Icc 0 T, ∀ u, ‖u‖ ≤ ρ → ‖G r (xs r + u) - G r (xs r) -
-      jacobianAlong G xs r *ᵥ u - Q₂ r u u - Q₃ r (fun _ => u)‖ ≤ max c₄ 0 * ‖u‖ ^ 4 :=
+      jacobianAlong G xs r *ᵥ u - Q₂ r u u - Q₃ r (fun _ => u)‖ ≤ c₄ * ‖u‖ ^ 4 :=
     fun r hr u hu => by
       rw [jacobianAlong_mulVec]
-      exact (hTay r hr u hu).trans (by gcongr; exact le_max_left _ _)
-  refine ⟨taylorConst K T B₂ B₃ (max c₄ 0), min 1 (ρ / Real.exp (K * T)), ?_, by positivity,
-    fun e he => periodMap_taylor hGc hK hA hQ₂ hQ₃ hT.le (le_max_right _ _) hAK hB₂ hB₃ hxs hfix
-      hTay' e he⟩
-  simp only [taylorConst]
-  have : 0 ≤ max c₄ 0 := le_max_right _ _
-  positivity
+      exact hTay r hr u hu
+  exact ⟨PeriodMapJet.flowConst K T (max B₂ B₃) c₄ 3, min 1 (ρ / Real.exp (K * T)),
+    PeriodMapJet.flowConst_nonneg 3 hT.le (hB₂0.trans (le_max_left _ _)), by positivity,
+    fun e he => PeriodMapJet.periodMap_taylor hGc hK hA hQ₂ hQ₃ hT.le hAK
+      (hB₂0.trans (le_max_left _ _)) (fun r hr => (hB₂ r hr).trans (le_max_left _ _))
+      (fun r hr => (hB₃ r hr).trans (le_max_right _ _)) hxs hfix hTay' e he⟩
 
 /-- **The flip reduction of a periodic solution, stable side.** Let `G` be `T`-periodic in `t`,
 continuous, differentiable in `x` with `D_xG` jointly continuous, `K`-Lipschitz in `x`, and let
@@ -620,7 +621,7 @@ on `[0, ∞)` starting arbitrarily close to `x_*(0)` reach the distance `ε` fro
 /-- **Fields of class `C⁴`, stable side.** `orbit_stable_of_flipCoeff_pos` for a field with
 `G(t, ·)` of class `C⁴`, `D_x²G`, `D_x³G` continuous along `x_*` and `‖D_x⁴G‖ ≤ B₄` on the tube
 of radius `ρ` about `x_*`: the Taylor coefficients are `Q₂ = D_x²G/2 = taylor2 G x_*` and
-`Q₃ = D_x³G/6 = taylor3 G x_*` (`PeriodMapTaylor.taylor_along_of_contDiff`). -/
+`Q₃ = D_x³G/6 = taylor3 G x_*` (`PeriodMapJet.taylor_along_of_contDiff`). -/
 @[tmio T, powerlib_foundation] theorem orbit_stable_of_flipCoeff_pos_of_contDiff
     (hGc : Continuous (uncurry G)) (hG4 : ∀ t, ContDiff ℝ 4 (G t))
     (hD : Continuous fun p : ℝ × (Fin n → ℝ) => fderiv ℝ (G p.1) p.2)

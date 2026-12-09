@@ -216,7 +216,7 @@ real part iff `(1 − κ_H) d₂ τ < κ_H`. -/
     (h1 : 0 < d1) (h0 : 0 < d0) :
     (∀ s : ℂ, s ^ 3 + (d2 : ℂ) * s ^ 2 + ((d1 - d0 * τ : ℝ) : ℂ) * s + (d0 : ℂ) = 0 → s.re < 0) ↔
       (1 - hopfMargin d2 d1 d0) * (d2 * τ) < hopfMargin d2 d1 d0 := by
-  rw [Criteria.cubic_roots_re_neg_iff]
+  rw [Criteria.cubic_roots_re_neg_iff, Criteria.CubicRouth]
   have e : (1 - hopfMargin d2 d1 d0) * (d2 * τ) = d0 * τ / d1 := by
     rw [hopfMargin]; field_simp; ring
   have key : d0 * τ / d1 < 1 - d0 / (d2 * d1) ↔ d0 < d2 * (d1 - d0 * τ) := by

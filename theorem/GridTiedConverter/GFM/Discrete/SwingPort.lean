@@ -1,4 +1,5 @@
 import theorem.PowerSystem.Synchronous.PortEuler
+import theorem.GridTiedConverter.GFM.Discrete.SwingLine
 import theorem.Family.Reading
 
 /-! # Grid-forming swing synchronization with a power port: the classical machine, and its
@@ -28,7 +29,9 @@ Model boundary.
   deviation of the set-point (export-positive power into the swing law), `u Δω` the supplied
   power.
 * A model (`SwingPort.Model`) is a parameter set with a selected angle `δ*`, read in the
-  coordinates `z = x − (δ*, 0)` (the library reads sentences at the origin).
+  coordinates `z = x − (δ*, 0)` (the library reads sentences at the origin); parameters and
+  models share the record of `theorem/GridTiedConverter/GFM/Discrete/SwingLine.lean` with the
+  grid-frequency port.
 * Excluded: power filter (the three-state model is `theorem/GridTiedConverter/GFM/VSMLPF.lean`),
   reactive-power/voltage loop (constant `E`), inner voltage and current loops, line dynamics,
   current limiting, PLL, delays, PWM.
@@ -49,9 +52,11 @@ Layer 1); `theorem/PowerSystem/Synchronous/PH.lean` (`Synchronous.ClassicalSM.fa
 Control*, §4 (passivity of port-Hamiltonian systems).
 
 Results.
-* `SwingPort.Params.power` (the power characteristic), `SwingPort.Params.field` (the port field),
-  `SwingPort.Model.system` (the centred port system), `SwingPort.Model.toClassicalSM` (the
-  machine `⟨M, D, A, P_ref − c₀⟩` at the angle `δ* − α`).
+* `SwingPort.Params` (the common parameters `SwingLine.Params` with `A > 0`; the power
+  characteristic is `SwingLine.Params.power`), `SwingPort.Model` (`SwingLine.Model` of these
+  parameters), `SwingPort.Params.field` (the port field), `SwingPort.Model.system` (the centred
+  port system), `SwingPort.Model.toClassicalSM` (the machine `⟨M, D, A, P_ref − c₀⟩` at the angle
+  `δ* − α`).
 * `SwingPort.system_eq_conjugate`: the port system is the classical machine's centred pH port
   system in the coordinates `(δ, Δω) = (δ, p / M)` (`Dynamics.scaleCoord`), input and output
   unchanged.
@@ -94,28 +99,17 @@ open powerlib.Dynamics (State)
 open powerlib.Synchronous
 open powerlib.PH (NonlinearModel)
 
-/-- Parameters of the two-state GFM swing synchronization with a power port: inertia `M > 0`,
-damping `D ≥ 0`, the power characteristic `P(δ) = c₀ + A sin(δ − α)` with `A > 0`, and the
-active-power set-point `P_ref`. -/
-structure Params where
-  M : ℝ
-  D : ℝ
-  c0 : ℝ
-  A : ℝ
-  α : ℝ
-  Pref : ℝ
-  M_pos : 0 < M
-  D_nonneg : 0 ≤ D
+/-- Parameters of the two-state GFM swing synchronization with a power port: the common
+parameters `SwingLine.Params` (inertia `M > 0`, damping `D ≥ 0`, the power characteristic
+`P(δ) = c₀ + A sin(δ − α)`, the active-power set-point `P_ref`) with `A > 0`. -/
+structure Params extends SwingLine.Params where
   A_pos : 0 < A
 
-attribute [powerlib_domain] Params.M_pos Params.D_nonneg Params.A_pos
+attribute [powerlib_domain] Params.A_pos
 
 namespace Params
 
 variable (g : Params)
-
-/-- The export-positive active power of the quasi-static line, `P(δ) = c₀ + A sin(δ − α)`. -/
-def power (δ : ℝ) : ℝ := g.c0 + g.A * Real.sin (δ - g.α)
 
 /-- The swing law with the set-point port: `δ̇ = Δω`, `M Δω̇ = P_ref + u − P(δ) − D Δω`. -/
 def field (x : State 2) (u : Fin 1 → ℝ) : State 2 :=
@@ -124,14 +118,7 @@ def field (x : State 2) (u : Fin 1 → ℝ) : State 2 :=
 end Params
 
 /-- A model: a parameter set with a selected angle `δ*`. -/
-structure Model where
-  /-- The parameters. -/
-  p : Params
-  /-- The selected angle `δ*`. -/
-  δs : ℝ
-
-/-- The selected point `(δ*, 0)`. -/
-def Model.point (m : Model) : State 2 := WithLp.toLp 2 ![m.δs, 0]
+abbrev Model := SwingLine.Model Params
 
 /-- The port system in the coordinates `z = x − (δ*, 0)`: the field translated to the selected
 point, output the frequency deviation `Δω = z₁`. -/
@@ -173,13 +160,13 @@ evidence on the model. -/
     ext i
     fin_cases i
     · have h0 := congrFun hf 0
-      simp [Model.toClassicalSM, ClassicalSM.Model.point, classicalSM_equilibrium, Model.point,
-        Params.field] at h0 ⊢
+      simp [Model.toClassicalSM, ClassicalSM.Model.point, classicalSM_equilibrium,
+        SwingLine.Model.point, Params.field] at h0 ⊢
       rw [h0]
       field_simp
     · have h1 := congrFun hf 1
-      simp [Model.toClassicalSM, ClassicalSM.Model.point, classicalSM_equilibrium, Model.point,
-        Params.field, Params.power] at h1 ⊢
+      simp [Model.toClassicalSM, ClassicalSM.Model.point, classicalSM_equilibrium,
+        SwingLine.Model.point, Params.field, SwingLine.Params.power] at h1 ⊢
       rw [h1]
       field_simp
       ring_nf
@@ -318,7 +305,7 @@ machine's law `Synchronous.ClassicalSM.euler_not_mem_den_passive` read through
     ((connection_proof% (euler_mem_den_passive_iff_classicalSM m h hh)).mp hp)
 
 /-- The matched model `M = D = A = 1`, `c₀ = α = P_ref = 0`, `δ* = 0`. -/
-private def matchedModel : Model := ⟨⟨1, 1, 0, 1, 0, 0, one_pos, zero_le_one, one_pos⟩, 0⟩
+private def matchedModel : Model := ⟨⟨⟨1, 1, 0, 1, 0, 0, one_pos, zero_le_one⟩, one_pos⟩, 0⟩
 
 /-- **The passivity realization of explicit Euler is not sound for the GFM swing.** The matched
 model is passive (`mem_den_passive_iff`) and none of its discretizations is

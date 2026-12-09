@@ -30,7 +30,8 @@ Results.
 * `DCParams.jacobian_col_twelve`: at every state with `v_dc ≠ 0` the `Q_f` column of the Jacobian
   `DCParams.jacobian` is `−ω_q e_{Q_f}`; `DCParams.jacobianNoQf`: the Jacobian on the fifteen other
   coordinates; **`DCParams.det_characteristicMatrix_jacobian_of_nq`**: `det(s − J) = (s + ω_q)
-  det(s − J₁₅)`; `DCParams.isHurwitz_jacobian_iff_of_nq`: `J` is Hurwitz iff `ω_q > 0` and `J₁₅`
+  det(s − J₁₅)` (the column split `LinearAlgebra.det_eq_mul_det_submatrix_of_col`);
+  `DCParams.isHurwitz_jacobian_iff_of_nq`: `J` is Hurwitz iff `ω_q > 0` and `J₁₅`
   is spectrally stable (the extra real pole of `Linear.spectrallyStable_iff_of_extra_pole`).
 
 Family and connection conclusions.
@@ -173,23 +174,6 @@ variable (q : DCParams)
 def jacobianNoQf (x : State 16) : Matrix {i : Fin 16 // i ≠ 12} {i : Fin 16 // i ≠ 12} ℝ :=
   (q.jacobian x).submatrix Subtype.val Subtype.val
 
-/-- A column `c eₖ` splits the determinant: `det A = A k k · det A'`, `A'` the matrix on the
-other indices (block triangular form). -/
-@[tmio T, powerlib_foundation] private theorem det_eq_of_col {ι F : Type*} [Fintype ι]
-    [DecidableEq ι] [Field F] (A : Matrix ι ι F) (k : ι) (h : ∀ i, i ≠ k → A i k = 0) :
-    A.det = A k k * (A.submatrix (Subtype.val : {i // i ≠ k} → ι) Subtype.val).det := by
-  let e : {i // i = k} ⊕ {i // i ≠ k} ≃ ι := Equiv.sumCompl (fun i => i = k)
-  have : Unique {i // i = k} := ⟨⟨⟨k, rfl⟩⟩, fun ⟨i, hi⟩ => Subtype.ext hi⟩
-  have h21 : (reindex e.symm e.symm A).toBlocks₂₁ = 0 := by
-    ext ⟨i, hi⟩ ⟨j, hj⟩
-    subst hj
-    simpa [e, toBlocks₂₁] using h i hi
-  rw [← Matrix.det_reindex_self e.symm A, ← Matrix.fromBlocks_toBlocks (reindex e.symm e.symm A),
-    h21, Matrix.det_fromBlocks_zero₂₁, Matrix.det_unique]
-  congr 1
-  rw [show (default : {i // i = k}) = ⟨k, rfl⟩ from Subsingleton.elim _ _]
-  rfl
-
 /-- **The characteristic determinant factors without droop** (`C_dc ≠ 0`, `v_dc ≠ 0`):
 `det(s − J) = (s + ω_q) det(s − J₁₅)`, `J₁₅` the Jacobian without the `Q_f` row and column. -/
 @[tmio M, powerlib_domain] theorem det_characteristicMatrix_jacobian_of_nq (hnq : q.nq = 0)
@@ -204,7 +188,8 @@ other indices (block triangular form). -/
         Linear.characteristicMatrix (q.jacobianNoQf x) s := by
     ext i j
     simp [Linear.characteristicMatrix, jacobianNoQf, Matrix.one_apply, Subtype.ext_iff]
-  rw [det_eq_of_col _ 12 (fun i hi => by simp [Linear.characteristicMatrix, hi, hcol i]), h1, h2]
+  rw [LinearAlgebra.det_eq_mul_det_submatrix_of_col _ 12
+    (fun i hi => by simp [Linear.characteristicMatrix, hi, hcol i]), h1, h2]
 
 /-- Without droop the Jacobian is Hurwitz iff `ω_q > 0` and the Jacobian on the fifteen other
 coordinates is spectrally stable: the filter pole `−ω_q` is an extra real pole

@@ -61,7 +61,7 @@ open DuffingMathieu (vdp accel vdpField)
 open QuadraticCubic (phase nearId nearIdDeriv secondField cutSecond lipSecond remSecond errSecond
   norm_phase)
 open Saturation (ampField)
-open ForcedPump (accelC pumpEff resp respVel forcedDen remForced)
+open ForcedPump (accelC pumpEff resp respVel forcedDen remForced resp_eq respVel_eq)
 
 variable {k₁ α₂ α₃ ν : ℝ}
 
@@ -232,9 +232,9 @@ initial time, no alignment of the pump phase; e.g. `t₁ = 0`) in the disc `|W̄
   set y' : ℝ → ℝ := fun t => x' t - ε * respVel ν X t with hy'
   have hs0 : 0 < √ε := Real.sqrt_pos.mpr hε
   have hrespε : ∀ t, resp ν ((ε : ℂ) * X) t = ε * resp ν X t := fun t => by
-    simp only [resp, mul_assoc, Complex.re_ofReal_mul]
+    simp only [resp_eq, mul_assoc, Complex.re_ofReal_mul]
   have hvelε : ∀ t, respVel ν ((ε : ℂ) * X) t = ε * respVel ν X t := fun t => by
-    simp only [respVel]; rw [← Complex.re_ofReal_mul]; congr 1; ring
+    simp only [respVel_eq]; rw [← Complex.re_ofReal_mul]; congr 1; ring
   have hκε : pumpEff (ε * k₁) α₂ ((ε : ℂ) * X) = (ε : ℂ) * κ := by
     simp only [hκ, pumpEff]; push_cast; ring
   have hXε : forcedDen (ε * b) (ν ^ 2 - ε * d) ν * ((ε : ℂ) * X) = ((ε * f₀ : ℝ) : ℂ) := by

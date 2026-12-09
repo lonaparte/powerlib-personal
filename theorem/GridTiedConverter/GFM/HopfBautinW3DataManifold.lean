@@ -1,4 +1,4 @@
-import theorem.GridTiedConverter.GFM.HopfBautinSurface
+import theorem.GridTiedConverter.GFM.HopfBautinLine
 import theorem.Dynamics.PolySign
 
 /-! # The line `w = 3` of the zero-current Hopf boundary: exact centre-manifold and Lyapunov data

@@ -1,8 +1,8 @@
 import theorem.WPT.LossyLimits
 
-/-! # Design limits of the lossy two-bridge link: lossless primary, detuning, required efficiency
+/-! # Design limits of the lossy two-bridge link: lossless primary, required efficiency
 
-Three extensions of the exact output-power limit of `theorem/WPT/LossyLimits.lean` for the
+Two extensions of the exact output-power limit of `theorem/WPT/LossyLimits.lean` for the
 series–series link whose two coils are driven by bridges of bounded fundamental voltage,
 `‖V_k‖ ≤ ρ_k`; the output power is the real power `−Re(V₂ Ī₂)` absorbed by the secondary bridge,
 the input power `Re(V₁ Ī₁)` the one delivered by the primary bridge.
@@ -14,17 +14,6 @@ the input power `Re(V₁ Ī₁)` the one delivered by the primary bridge.
   and the exact largest output power is `ρ₁ρ₂/|ωM|`, independent of `R₂`. The secondary winding
   loss `R₂ρ₁²/(ωM)²` is then fixed by the primary bridge and paid from the input power: the
   efficiency at the optimum is `|ωM|ρ₂/(R₂ρ₁ + |ωM|ρ₂)`.
-* Detuned link (any reactances `X₁`, `X₂`): with the branch impedances `Z_k = R_k + jX_k` and the
-  complex determinant `Δc = Z₁Z₂ + (ωM)² ≠ 0` the currents are `I₁ = (Z₂V₁ − jωM V₂)/Δc`,
-  `I₂ = (Z₁V₂ − jωM V₁)/Δc`, and the output power is
-  `−Re(V₂ Ī₂) = −κ‖V₂‖² − ωM Re(j V₂ V̄₁/conj Δc)`, where `κ = Re(Z₁/Δc)
-  = ((R₁² + X₁²)R₂ + (ωM)²R₁)/‖Δc‖²` is the conductance the secondary bridge sees with the primary
-  bridge at zero voltage. Hence `−Re(V₂ Ī₂) ≤ |ωM|‖V₁‖‖V₂‖/‖Δc‖ − κ‖V₂‖²`; with `κ > 0` the
-  exact largest output power is `|ωM|ρ₁v⋆/‖Δc‖ − κv⋆²`, `v⋆ = min(ρ₂, |ωM|ρ₁/(2‖Δc‖κ))`,
-  attained at `V₁ = ρ₁`, `V₂ = j v⋆ sgn(ωM) conj(Δc)/‖Δc‖`. Detuning replaces the transfer gain
-  `|ωM|/Δ` by `|ωM|/‖Δc‖` (larger or smaller: `‖Δc‖ < Δ` is possible when `X₁X₂ > 0`) and the
-  self-loss coefficient `R₁/Δ` by `κ`, and turns the best phase of the secondary bridge by
-  `−arg Δc`; at resonance with `R₁ > 0` the limit is `LossyLimits.outputLimit`.
 * Largest output power at a required efficiency (both coils tuned, `R₁ > 0`, `R₂ ≥ 0`,
   `ωM ≠ 0`): with `u = ‖V₁‖`, `v = ‖V₂‖` and `τ = ωM Im(V₂ V̄₁) ≤ |ωM|uv` the output power is
   `(τ − R₁v²)/Δ` and the input power `(R₂u² + τ)/Δ`; raising `τ` raises both the output power
@@ -55,12 +44,9 @@ Model boundary.
   fundamental real powers at the bridge terminals; bridge losses are not modelled, so the
   efficiency `−Re(V₂ Ī₂)/Re(V₁ Ī₁)` is the efficiency of the windings alone.
 * Lossless primary: resonant tuning `X₁(ω) = X₂(ω) = 0`, `R₁ = 0`, `ωM ≠ 0`, any `R₂` (the
-  efficiency at the optimum uses `ρ₁ > 0`). Detuned link: any reactances, `Δc ≠ 0`
-  (which holds when `R₁ > 0`, `R₂ ≥ 0`, `ωM ≠ 0`), and for the exact limit `κ > 0` (which holds
-  under the same conditions), `ωM ≠ 0` and `ρ₁, ρ₂ ≥ 0`; the reactances are those of the
-  windings and their series capacitors at the operating frequency, which is not varied.
-  Efficiency requirement: resonant tuning, `R₁ > 0`, `R₂ ≥ 0`, `ωM ≠ 0`, `0 ≤ η₀ < 1`,
-  `ρ₁, ρ₂ > 0` and `4η₀R₁R₂ ≤ (1−η₀)²(ωM)²` (some quadrature operating point reaches `η₀`).
+  efficiency at the optimum uses `ρ₁ > 0`). Efficiency requirement: resonant tuning, `R₁ > 0`,
+  `R₂ ≥ 0`, `ωM ≠ 0`, `0 ≤ η₀ < 1`, `ρ₁, ρ₂ > 0` and `4η₀R₁R₂ ≤ (1−η₀)²(ωM)²` (some quadrature
+  operating point reaches `η₀`).
 
 Source: the fundamental-harmonic analysis of the series–series resonant link driven by two active
 bridges, maximized over the magnitudes and the relative phase of the bridge phasors; the
@@ -74,8 +60,10 @@ Results.
 * Resonant link (with the secondary bridge phasor `LossyLimits.quadraturePhasor`, `j v sgn(ωM)`,
   of `theorem/WPT/LossyLimits.lean`): `inputPower_eq`
   (`Re(V₁ Ī₁) = (R₂‖V₁‖² + ωM Im(V₂ V̄₁))/Δ`), `efficiency_eq` (`−Re(V₂ Ī₂)/Re(V₁ Ī₁) =
-  (ωM Im(V₂ V̄₁) − R₁‖V₂‖²)/(R₂‖V₁‖² + ωM Im(V₂ V̄₁))`), `norm_quadraturePhasor`
-  (`‖j v sgn(ωM)‖ = |v|`), `mul_im_quadraturePhasor` (`ωM Im(j v sgn(ωM) ū) = |ωM| u v`).
+  (ωM Im(V₂ V̄₁) − R₁‖V₂‖²)/(R₂‖V₁‖² + ωM Im(V₂ V̄₁))`), `mul_im_quadraturePhasor`
+  (`ωM Im(j v sgn(ωM) ū) = |ωM| u v`; the norm is `LossyLimits.norm_quadraturePhasor`).
+* The limit at any tuning (`LossyLimits.isGreatest_detunedOutputPower`) is in
+  `theorem/WPT/LossyLimits.lean`, where the resonant limit is its instance.
 * Lossless primary (the primary bridge alone sets `I₂ = −j V₁/(ωM)`, the law
   `Link.secondaryCurrent_of_lossless_primary` of `theorem/WPT/Link.lean`):
   `outputPower_of_losslessPrimary` (`−Re(V₂ Ī₂) = Im(V₂ V̄₁)/(ωM)`),
@@ -83,19 +71,6 @@ Results.
   `outputPower_losslessPrimary_optimum` (`V₁ = ρ₁`, `V₂ = j ρ₂ sgn(ωM)` deliver `ρ₁ρ₂/|ωM|`),
   `isGreatest_outputPower_losslessPrimary` (`ρ₁ρ₂/|ωM|` is the greatest output power),
   `efficiency_losslessPrimary_optimum` (the efficiency there is `|ωM|ρ₂/(R₂ρ₁ + |ωM|ρ₂)`).
-* Detuned link: `complexDeterminant` (`Δc = Z₁Z₂ + (ωM)²`), `secondaryConductance`
-  (`κ = Re(Z₁/Δc)`), `detunedVoltage` (`v⋆`), `detunedPhasor`
-  (`V₂ = j v⋆ sgn(ωM) conj(Δc)/‖Δc‖`), `detunedLimit` (`|ωM|ρ₁v⋆/‖Δc‖ − κv⋆²`);
-  `complexDeterminant_of_tuned` (`Δc = Δ` at resonance), `detunedCurrents_eq`
-  (`I₁ = (Z₂V₁ − jωM V₂)/Δc`, `I₂ = (Z₁V₂ − jωM V₁)/Δc`), `driven_detunedCurrents` (these solve
-  the equations), `secondaryConductance_eq` (`κ = ((R₁² + X₁²)R₂ + (ωM)²R₁)/‖Δc‖²`),
-  `complexDeterminant_ne_zero`, `secondaryConductance_pos` (`Δc ≠ 0` and `κ > 0` for `R₁ > 0`,
-  `R₂ ≥ 0`, `ωM ≠ 0`), `detunedOutputPower_eq` (`−Re(V₂ Ī₂) = −κ‖V₂‖² −
-  ωM Re(j V₂ V̄₁/conj Δc)`), `detunedOutputPower_le_quadratic` (`−Re(V₂ Ī₂) ≤
-  |ωM|‖V₁‖‖V₂‖/‖Δc‖ − κ‖V₂‖²`), `detunedOutputPower_le` (every admissible operating point
-  delivers at most `detunedLimit`), `detunedOutputPower_optimum` (`V₁ = ρ₁`, `V₂ = detunedPhasor`
-  deliver `detunedLimit`), `isGreatest_detunedOutputPower` (`detunedLimit` is the greatest output
-  power), `detunedLimit_of_tuned` (at resonance `detunedLimit = LossyLimits.outputLimit`).
 * Required efficiency: `ratioLow`, `ratioHigh` (`r₋`, `r₊`), `ratioPeak` (`r_p = v⋆/ρ₁`),
   `optimalRatio` (`r⋆`), `efficientVoltage` (`u⋆`), `efficiencyLimit` (`u⋆²(|ωM|r⋆ −
   R₁r⋆²)/Δ`); `efficiencyLimit_eq_outputLimit` (if `r₋ ≤ r_p ≤ r₊` then
@@ -141,13 +116,6 @@ variable (w : Passive.Coupled) (ω : ℝ)
         (w.secondary.R * ‖V₁‖ ^ 2 + ω * w.M * (V₂ * conj V₁).im) := by
   rw [outputPower_eq w ω hX₁ hX₂ hΔ h, inputPower_eq w ω hX₁ hX₂ hΔ h,
     div_div_div_cancel_right₀ hΔ]
-
-/-- The quadrature phasor has magnitude `|v|`: `‖j v sgn(ωM)‖ = |v|` (`ωM ≠ 0`). -/
-@[tmio M, powerlib_domain] theorem norm_quadraturePhasor (v : ℝ) (hm : ω * w.M ≠ 0) :
-    ‖quadraturePhasor w ω v‖ = |v| := by
-  have hma : 0 < |ω * w.M| := abs_pos.mpr hm
-  rw [quadraturePhasor, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
-    abs_mul, abs_div, abs_abs, div_self hma.ne', mul_one]
 
 @[tmio M, powerlib_domain] private theorem im_quadraturePhasor (u v : ℝ) :
     (quadraturePhasor w ω v * conj (u : ℂ)).im = u * v * (ω * w.M / |ω * w.M|) := by
@@ -249,258 +217,6 @@ variable (w : Passive.Coupled) (ω : ℝ)
     ρ₁ * (w.secondary.R * ρ₁ + |ω * w.M| * ρ₂) by ring,
     show |ω * w.M| * ρ₁ * ρ₂ = ρ₁ * (|ω * w.M| * ρ₂) by ring,
     mul_div_mul_left _ _ hρ₁.ne']
-
-/-! ## The detuned link -/
-
-/-- The complex determinant `Δc = Z₁Z₂ + (ωM)²` of the link at any tuning, with the branch
-impedances `Z_k = R_k + jX_k(ω)`. -/
-def complexDeterminant : ℂ :=
-  (w.primary.R + w.primary.reactance ω * I) * (w.secondary.R + w.secondary.reactance ω * I) +
-    ((ω * w.M : ℝ) : ℂ) ^ 2
-
-/-- The conductance `κ = Re(Z₁/Δc)` the secondary bridge sees with the primary bridge at zero
-voltage. -/
-def secondaryConductance : ℝ :=
-  ((w.primary.R + w.primary.reactance ω * I) / complexDeterminant w ω).re
-
-/-- The secondary bridge voltage of largest output power of the detuned link,
-`v⋆ = min(ρ₂, |ωM|ρ₁/(2‖Δc‖κ))`. -/
-def detunedVoltage (ρ₁ ρ₂ : ℝ) : ℝ :=
-  min ρ₂ (|ω * w.M| * ρ₁ / (2 * ‖complexDeterminant w ω‖ * secondaryConductance w ω))
-
-/-- The secondary bridge phasor of largest output power of the detuned link,
-`V₂ = j v⋆ sgn(ωM) conj(Δc)/‖Δc‖`. -/
-def detunedPhasor (ρ₁ ρ₂ : ℝ) : ℂ :=
-  quadraturePhasor w ω (detunedVoltage w ω ρ₁ ρ₂) * conj (complexDeterminant w ω) /
-    (‖complexDeterminant w ω‖ : ℂ)
-
-/-- The largest output power of the detuned link, `|ωM|ρ₁v⋆/‖Δc‖ − κv⋆²`. -/
-def detunedLimit (ρ₁ ρ₂ : ℝ) : ℝ :=
-  |ω * w.M| * ρ₁ * detunedVoltage w ω ρ₁ ρ₂ / ‖complexDeterminant w ω‖ -
-    secondaryConductance w ω * detunedVoltage w ω ρ₁ ρ₂ ^ 2
-
-/-- At resonance the complex determinant is the real one: `Δc = R₁R₂ + (ωM)² = Δ`. -/
-@[tmio M, powerlib_domain] theorem complexDeterminant_of_tuned
-    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0) :
-    complexDeterminant w ω = (determinant w ω : ℂ) := by
-  rw [complexDeterminant, hX₁, hX₂, determinant]
-  push_cast
-  ring
-
-/-- The currents of the link at any tuning: `I₁ = (Z₂V₁ − jωM V₂)/Δc`,
-`I₂ = (Z₁V₂ − jωM V₁)/Δc`. -/
-@[tmio M, powerlib_domain] theorem detunedCurrents_eq {V₁ V₂ I₁ I₂ : ℂ}
-    (hΔ : complexDeterminant w ω ≠ 0) (h : Driven w ω V₁ V₂ I₁ I₂) :
-    I₁ = ((w.secondary.R + w.secondary.reactance ω * I) * V₁ - ((ω * w.M : ℝ) : ℂ) * I * V₂) /
-        complexDeterminant w ω ∧
-      I₂ = ((w.primary.R + w.primary.reactance ω * I) * V₂ - ((ω * w.M : ℝ) : ℂ) * I * V₁) /
-        complexDeterminant w ω := by
-  obtain ⟨h1, h2⟩ := (driven_iff w ω V₁ V₂ I₁ I₂).mp h
-  constructor
-  · rw [eq_div_iff hΔ, complexDeterminant]
-    linear_combination (-((w.secondary.R : ℂ) + w.secondary.reactance ω * I)) * h1 +
-      (((ω * w.M : ℝ) : ℂ) * I) * h2 + (((ω * w.M : ℝ) : ℂ) ^ 2 * I₁) * I_sq
-  · rw [eq_div_iff hΔ, complexDeterminant]
-    linear_combination (((ω * w.M : ℝ) : ℂ) * I) * h1 +
-      (-((w.primary.R : ℂ) + w.primary.reactance ω * I)) * h2 +
-      (((ω * w.M : ℝ) : ℂ) ^ 2 * I₂) * I_sq
-
-/-- The currents `(Z₂V₁ − jωM V₂)/Δc`, `(Z₁V₂ − jωM V₁)/Δc` solve the link at any tuning. -/
-@[tmio M, powerlib_domain] theorem driven_detunedCurrents (V₁ V₂ : ℂ)
-    (hΔ : complexDeterminant w ω ≠ 0) :
-    Driven w ω V₁ V₂
-      (((w.secondary.R + w.secondary.reactance ω * I) * V₁ - ((ω * w.M : ℝ) : ℂ) * I * V₂) /
-        complexDeterminant w ω)
-      (((w.primary.R + w.primary.reactance ω * I) * V₂ - ((ω * w.M : ℝ) : ℂ) * I * V₁) /
-        complexDeterminant w ω) := by
-  rw [driven_iff]
-  constructor
-  · rw [mul_div_assoc', mul_div_assoc', ← add_div, eq_div_iff hΔ, complexDeterminant]
-    linear_combination (((ω * w.M : ℝ) : ℂ) ^ 2 * V₁) * I_sq
-  · rw [mul_div_assoc', mul_div_assoc', ← add_div, eq_div_iff hΔ, complexDeterminant]
-    linear_combination (((ω * w.M : ℝ) : ℂ) ^ 2 * V₂) * I_sq
-
-/-- `Re(Z₁ conj Δc) = (R₁² + X₁²)R₂ + (ωM)²R₁`. -/
-@[tmio M, powerlib_domain] private theorem re_mul_conj_complexDeterminant :
-    (((w.primary.R : ℂ) + w.primary.reactance ω * I) * conj (complexDeterminant w ω)).re =
-      (w.primary.R ^ 2 + w.primary.reactance ω ^ 2) * w.secondary.R +
-        (ω * w.M) ^ 2 * w.primary.R := by
-  simp only [complexDeterminant, map_add, map_mul, Complex.conj_ofReal, Complex.conj_I,
-    Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im, Complex.ofReal_re,
-    Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.neg_re, Complex.neg_im, sq]
-  ring
-
-/-- The secondary conductance in closed form: `κ = ((R₁² + X₁²)R₂ + (ωM)²R₁)/‖Δc‖²`. -/
-@[tmio M, powerlib_domain] theorem secondaryConductance_eq :
-    secondaryConductance w ω =
-      ((w.primary.R ^ 2 + w.primary.reactance ω ^ 2) * w.secondary.R +
-        (ω * w.M) ^ 2 * w.primary.R) / normSq (complexDeterminant w ω) := by
-  rw [← re_mul_conj_complexDeterminant, secondaryConductance, Complex.div_re, ← add_div]
-  congr 1
-  simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im]
-  ring
-
-/-- With a lossy primary, `R₁ > 0`, a nonnegative secondary resistance and `ωM ≠ 0`, the link is
-nonsingular at every tuning: `Δc ≠ 0`. -/
-@[tmio M, powerlib_domain] theorem complexDeterminant_ne_zero (hR₁ : 0 < w.primary.R)
-    (hR₂ : 0 ≤ w.secondary.R) (hm : ω * w.M ≠ 0) : complexDeterminant w ω ≠ 0 := by
-  intro h0
-  have e := re_mul_conj_complexDeterminant w ω
-  rw [h0, map_zero, mul_zero, Complex.zero_re] at e
-  have : 0 < (w.primary.R ^ 2 + w.primary.reactance ω ^ 2) * w.secondary.R +
-      (ω * w.M) ^ 2 * w.primary.R := by positivity
-  linarith
-
-/-- With `R₁ > 0`, `R₂ ≥ 0` and `ωM ≠ 0` the secondary conductance is positive at every
-tuning. -/
-@[tmio M, powerlib_domain] theorem secondaryConductance_pos (hR₁ : 0 < w.primary.R)
-    (hR₂ : 0 ≤ w.secondary.R) (hm : ω * w.M ≠ 0) : 0 < secondaryConductance w ω := by
-  rw [secondaryConductance_eq]
-  exact div_pos (by positivity)
-    (Complex.normSq_pos.mpr (complexDeterminant_ne_zero w ω hR₁ hR₂ hm))
-
-/-- The output power of the link at any tuning:
-`−Re(V₂ Ī₂) = −κ‖V₂‖² − ωM Re(j V₂ V̄₁/conj Δc)`. -/
-@[tmio M, powerlib_domain] theorem detunedOutputPower_eq {V₁ V₂ I₁ I₂ : ℂ}
-    (hΔ : complexDeterminant w ω ≠ 0) (h : Driven w ω V₁ V₂ I₁ I₂) :
-    -(V₂ * conj I₂).re = -(secondaryConductance w ω * ‖V₂‖ ^ 2) -
-      ω * w.M * (I * V₂ * conj V₁ / conj (complexDeterminant w ω)).re := by
-  have hΔ' : conj (complexDeterminant w ω) ≠ 0 := (map_ne_zero _).mpr hΔ
-  have e : V₂ * conj I₂ =
-      conj (((w.primary.R : ℂ) + w.primary.reactance ω * I) / complexDeterminant w ω) *
-          (V₂ * conj V₂) +
-        ((ω * w.M : ℝ) : ℂ) * (I * V₂ * conj V₁ / conj (complexDeterminant w ω)) := by
-    rw [(detunedCurrents_eq w ω hΔ h).2, map_div₀, map_div₀]
-    field_simp
-    simp only [map_sub, map_mul, map_add, Complex.conj_ofReal, Complex.conj_I]
-    ring
-  rw [e, Complex.add_re, Complex.mul_conj, Complex.re_mul_ofReal, Complex.conj_re,
-    Complex.re_ofReal_mul, ← Complex.sq_norm, secondaryConductance]
-  ring
-
-/-- At any tuning the output power is at most
-`−Re(V₂ Ī₂) ≤ |ωM|‖V₁‖‖V₂‖/‖Δc‖ − κ‖V₂‖²`. -/
-@[tmio M, powerlib_domain] theorem detunedOutputPower_le_quadratic {V₁ V₂ I₁ I₂ : ℂ}
-    (hΔ : complexDeterminant w ω ≠ 0) (h : Driven w ω V₁ V₂ I₁ I₂) :
-    -(V₂ * conj I₂).re ≤ |ω * w.M| * ‖V₁‖ * ‖V₂‖ / ‖complexDeterminant w ω‖ -
-      secondaryConductance w ω * ‖V₂‖ ^ 2 := by
-  rw [detunedOutputPower_eq w ω hΔ h]
-  set x := I * V₂ * conj V₁ / conj (complexDeterminant w ω)
-  have hx : -(ω * w.M * x.re) ≤ |ω * w.M| * ‖V₁‖ * ‖V₂‖ / ‖complexDeterminant w ω‖ :=
-    calc -(ω * w.M * x.re) ≤ |ω * w.M * x.re| := neg_le_abs _
-      _ = |ω * w.M| * |x.re| := abs_mul _ _
-      _ ≤ |ω * w.M| * ‖x‖ := by gcongr; exact Complex.abs_re_le_norm _
-      _ = |ω * w.M| * ‖V₁‖ * ‖V₂‖ / ‖complexDeterminant w ω‖ := by
-        rw [norm_div, norm_mul, norm_mul, Complex.norm_I, Complex.norm_conj, Complex.norm_conj]
-        ring
-  linarith
-
-/-- The concave parabola `a v − k v²` on `v ≤ ρ` is largest at `min(ρ, a/(2k))`. -/
-@[tmio T, powerlib_foundation] private theorem le_parabola_max {a k ρ v : ℝ} (hk : 0 < k)
-    (hv : v ≤ ρ) :
-    a * v - k * v ^ 2 ≤ a * min ρ (a / (2 * k)) - k * min ρ (a / (2 * k)) ^ 2 := by
-  rcases le_total ρ (a / (2 * k)) with hc | hc
-  · rw [min_eq_left hc]
-    have h2 : 2 * k * ρ ≤ a := by rwa [le_div_iff₀ (by positivity), mul_comm] at hc
-    have h3 : 0 ≤ a - k * (ρ + v) := by nlinarith
-    nlinarith [mul_nonneg (sub_nonneg.2 hv) h3]
-  · rw [min_eq_right hc]
-    have hat : a = 2 * k * (a / (2 * k)) := by field_simp
-    set t := a / (2 * k)
-    rw [hat]
-    nlinarith [mul_nonneg hk.le (sq_nonneg (t - v))]
-
-/-- Every admissible operating point of the link at any tuning with `κ > 0` delivers at most
-`−Re(V₂ Ī₂) ≤ detunedLimit w ω ρ₁ ρ₂`. -/
-@[tmio M, powerlib_domain] theorem detunedOutputPower_le {V₁ V₂ I₁ I₂ : ℂ} {ρ₁ ρ₂ : ℝ}
-    (hΔ : complexDeterminant w ω ≠ 0) (hκ : 0 < secondaryConductance w ω)
-    (h : Driven w ω V₁ V₂ I₁ I₂) (h₁ : ‖V₁‖ ≤ ρ₁) (h₂ : ‖V₂‖ ≤ ρ₂) :
-    -(V₂ * conj I₂).re ≤ detunedLimit w ω ρ₁ ρ₂ := by
-  have hq := detunedOutputPower_le_quadratic w ω hΔ h
-  have hD : 0 < ‖complexDeterminant w ω‖ := norm_pos_iff.mpr hΔ
-  set a := |ω * w.M| * ρ₁ / ‖complexDeterminant w ω‖
-  have hv : |ω * w.M| * ‖V₁‖ * ‖V₂‖ / ‖complexDeterminant w ω‖ ≤ a * ‖V₂‖ := by
-    rw [div_mul_eq_mul_div]
-    apply div_le_div_of_nonneg_right _ hD.le
-    have := mul_le_mul_of_nonneg_left h₁ (abs_nonneg (ω * w.M))
-    nlinarith [norm_nonneg V₂]
-  have hpar := le_parabola_max (a := a) hκ h₂
-  have hvs : detunedVoltage w ω ρ₁ ρ₂ = min ρ₂ (a / (2 * secondaryConductance w ω)) := by
-    rw [detunedVoltage, div_div]
-    ring_nf
-  have hlim : detunedLimit w ω ρ₁ ρ₂ = a * detunedVoltage w ω ρ₁ ρ₂ -
-      secondaryConductance w ω * detunedVoltage w ω ρ₁ ρ₂ ^ 2 := by
-    rw [detunedLimit, div_mul_eq_mul_div]
-  rw [hlim, hvs]
-  linarith
-
-@[tmio M, powerlib_domain] private theorem norm_detunedPhasor {ρ₁ ρ₂ : ℝ}
-    (hΔ : complexDeterminant w ω ≠ 0) (hm : ω * w.M ≠ 0) :
-    ‖detunedPhasor w ω ρ₁ ρ₂‖ = |detunedVoltage w ω ρ₁ ρ₂| := by
-  have hD : 0 < ‖complexDeterminant w ω‖ := norm_pos_iff.mpr hΔ
-  rw [detunedPhasor, norm_div, norm_mul, norm_quadraturePhasor w ω _ hm, Complex.norm_conj,
-    Complex.norm_real, Real.norm_eq_abs, abs_of_pos hD, mul_div_assoc, div_self hD.ne', mul_one]
-
-/-- The detuned optimum delivers the limit: with `ωM ≠ 0` the bridge phasors `V₁ = ρ₁`,
-`V₂ = j v⋆ sgn(ωM) conj(Δc)/‖Δc‖` deliver `−Re(V₂ Ī₂) = detunedLimit`. -/
-@[tmio M, powerlib_domain] theorem detunedOutputPower_optimum {I₁ I₂ : ℂ} {ρ₁ ρ₂ : ℝ}
-    (hΔ : complexDeterminant w ω ≠ 0) (hm : ω * w.M ≠ 0)
-    (h : Driven w ω ρ₁ (detunedPhasor w ω ρ₁ ρ₂) I₁ I₂) :
-    -(detunedPhasor w ω ρ₁ ρ₂ * conj I₂).re = detunedLimit w ω ρ₁ ρ₂ := by
-  have hΔ' : conj (complexDeterminant w ω) ≠ 0 := (map_ne_zero _).mpr hΔ
-  have hs : ω * w.M * (ω * w.M / |ω * w.M|) = |ω * w.M| := by
-    rw [← mul_div_assoc, ← abs_mul_abs_self, mul_self_div_self]
-  have hx : I * detunedPhasor w ω ρ₁ ρ₂ * conj (ρ₁ : ℂ) / conj (complexDeterminant w ω) =
-      ((-(ρ₁ * detunedVoltage w ω ρ₁ ρ₂ * (ω * w.M / |ω * w.M|)) /
-        ‖complexDeterminant w ω‖ : ℝ) : ℂ) := by
-    rw [div_eq_iff hΔ', detunedPhasor, quadraturePhasor, Complex.conj_ofReal]
-    push_cast
-    linear_combination ((detunedVoltage w ω ρ₁ ρ₂ : ℂ) * ((ω : ℂ) * w.M / (|ω * w.M| : ℝ)) *
-      conj (complexDeterminant w ω) * ρ₁ / ‖complexDeterminant w ω‖) * I_sq
-  rw [detunedOutputPower_eq w ω hΔ h, hx, Complex.ofReal_re, norm_detunedPhasor w ω hΔ hm,
-    sq_abs, detunedLimit]
-  linear_combination (ρ₁ * detunedVoltage w ω ρ₁ ρ₂ / ‖complexDeterminant w ω‖) * hs
-
-/-- The exact largest output power of the link at any tuning: with `Δc ≠ 0`, `κ > 0` and
-`ωM ≠ 0`, `detunedLimit w ω ρ₁ ρ₂` is the greatest `−Re(V₂ Ī₂)` over all operating points with
-`‖V₁‖ ≤ ρ₁`, `‖V₂‖ ≤ ρ₂`. -/
-@[tmio M, powerlib_domain] theorem isGreatest_detunedOutputPower {ρ₁ ρ₂ : ℝ}
-    (hΔ : complexDeterminant w ω ≠ 0) (hκ : 0 < secondaryConductance w ω) (hm : ω * w.M ≠ 0)
-    (hρ₁ : 0 ≤ ρ₁) (hρ₂ : 0 ≤ ρ₂) :
-    IsGreatest {P : ℝ | ∃ V₁ V₂ I₁ I₂ : ℂ, ‖V₁‖ ≤ ρ₁ ∧ ‖V₂‖ ≤ ρ₂ ∧ Driven w ω V₁ V₂ I₁ I₂ ∧
-        P = -(V₂ * conj I₂).re} (detunedLimit w ω ρ₁ ρ₂) := by
-  constructor
-  · have hd := driven_detunedCurrents w ω (ρ₁ : ℂ) (detunedPhasor w ω ρ₁ ρ₂) hΔ
-    have hD : 0 < ‖complexDeterminant w ω‖ := norm_pos_iff.mpr hΔ
-    have hv0 : 0 ≤ detunedVoltage w ω ρ₁ ρ₂ :=
-      le_min hρ₂ (div_nonneg (mul_nonneg (abs_nonneg _) hρ₁) (by positivity))
-    refine ⟨ρ₁, detunedPhasor w ω ρ₁ ρ₂, _, _, ?_, ?_, hd,
-      (detunedOutputPower_optimum w ω hΔ hm hd).symm⟩
-    · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hρ₁]
-    · rw [norm_detunedPhasor w ω hΔ hm, abs_of_nonneg hv0]
-      exact min_le_left _ _
-  · rintro P ⟨V₁, V₂, I₁, I₂, h₁, h₂, h, rfl⟩
-    exact detunedOutputPower_le w ω hΔ hκ h h₁ h₂
-
-/-- Consistency with the resonant link: at resonance, with `R₁ > 0` and `Δ > 0`, the detuned limit
-is the limit of `theorem/WPT/LossyLimits.lean`, `detunedLimit = outputLimit` (there `Δc = Δ` and
-`κ = R₁/Δ`). -/
-@[tmio M, powerlib_domain] theorem detunedLimit_of_tuned {ρ₁ ρ₂ : ℝ}
-    (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
-    (hR₁ : 0 < w.primary.R) (hΔ : 0 < determinant w ω) :
-    detunedLimit w ω ρ₁ ρ₂ = outputLimit w ω ρ₁ ρ₂ := by
-  have hc := complexDeterminant_of_tuned w ω hX₁ hX₂
-  have hn : ‖complexDeterminant w ω‖ = determinant w ω := by
-    rw [hc, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hΔ]
-  have hκ : secondaryConductance w ω = w.primary.R / determinant w ω := by
-    rw [secondaryConductance, hc, hX₁, Complex.ofReal_zero, zero_mul, add_zero,
-      Complex.div_ofReal_re, Complex.ofReal_re]
-  have hv : detunedVoltage w ω ρ₁ ρ₂ = optimalVoltage w ω ρ₁ ρ₂ := by
-    rw [detunedVoltage, optimalVoltage, hn, hκ]
-    congr 1
-    field_simp
-  rw [outputLimit_eq w ω hR₁, detunedLimit, hn, hκ, hv]
-  ring
 
 /-! ## Largest output power at a required efficiency -/
 

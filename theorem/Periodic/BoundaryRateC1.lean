@@ -1,4 +1,5 @@
 import theorem.Periodic.AndronovWittBoundaryRateLocal
+import theorem.LinearAlgebra.EigenIndex
 
 /-! # `C¹` fields at the boundary rate: simple multipliers, every rate below `a`, not `a`
 
@@ -400,7 +401,7 @@ def c1Jac (a t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
 
 @[tmio T, powerlib_foundation] theorem variationalMatrix_c1Field (a t : ℝ) :
     variationalMatrix (c1Field a) c1Cycle t = c1Jac a t := by
-  rw [variationalMatrix, (hasFDerivAt_c1Field a t).fderiv]
+  rw [variationalMatrix_apply, (hasFDerivAt_c1Field a t).fderiv]
   exact LinearMap.toMatrix'_toLin' _
 
 /-- The fundamental matrix `Y(t) = R(t) diag(e^{−2t}, 1) ⊕ e^{−at}` along the cycle. -/
@@ -505,11 +506,9 @@ the rate `λ = a` (`T = 2π`). For every `λ < a` the nontrivial multipliers hav
     (∀ μ ∈ spectrum ℂ ((monodromy (variationalMatrix (c1Field a) c1Cycle) (2 * Real.pi) 0).map
       (algebraMap ℝ ℂ)), μ ≠ 1 → ‖μ‖ ≤ Real.exp (-(a * (2 * Real.pi)))) ∧
     (∀ μ ∈ spectrum ℂ ((monodromy (variationalMatrix (c1Field a) c1Cycle) (2 * Real.pi) 0).map
-      (algebraMap ℝ ℂ)), ‖μ‖ = Real.exp (-(a * (2 * Real.pi))) → ∀ v : Fin 3 → ℂ,
+      (algebraMap ℝ ℂ)), ‖μ‖ = Real.exp (-(a * (2 * Real.pi))) → LinearAlgebra.SemisimpleAt
         ((monodromy (variationalMatrix (c1Field a) c1Cycle) (2 * Real.pi) 0).map
-          (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-        ((monodromy (variationalMatrix (c1Field a) c1Cycle) (2 * Real.pi) 0).map
-          (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) ∧
+          (algebraMap ℝ ℂ)) μ) ∧
     ∀ lam < a, ∀ μ ∈ spectrum ℂ ((monodromy (variationalMatrix (c1Field a) c1Cycle)
       (2 * Real.pi) 0).map (algebraMap ℝ ℂ)), μ ≠ 1 → ‖μ‖ < Real.exp (-(lam * (2 * Real.pi))) := by
   rw [monodromy_c1Field]
@@ -720,11 +719,9 @@ not at the rate `a`, not even in orbital distance. So the hypothesis "`Df` Lipsc
     (∀ μ ∈ spectrum ℂ ((monodromy (variationalMatrix (c1FieldLip a) c1Cycle) (2 * Real.pi) 0).map
       (algebraMap ℝ ℂ)), μ ≠ 1 → ‖μ‖ ≤ Real.exp (-(a * (2 * Real.pi)))) ∧
     ∀ μ ∈ spectrum ℂ ((monodromy (variationalMatrix (c1FieldLip a) c1Cycle) (2 * Real.pi) 0).map
-      (algebraMap ℝ ℂ)), ‖μ‖ = Real.exp (-(a * (2 * Real.pi))) → ∀ v : Fin 3 → ℂ,
+      (algebraMap ℝ ℂ)), ‖μ‖ = Real.exp (-(a * (2 * Real.pi))) → LinearAlgebra.SemisimpleAt
         ((monodromy (variationalMatrix (c1FieldLip a) c1Cycle) (2 * Real.pi) 0).map
-          (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-        ((monodromy (variationalMatrix (c1FieldLip a) c1Cycle) (2 * Real.pi) 0).map
-          (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) ∧
+          (algebraMap ℝ ℂ)) μ) ∧
     (∀ lam, 0 < lam → lam < a → ∃ δ C L : ℝ, 0 < δ ∧ 0 ≤ C ∧ 0 ≤ L ∧ ∀ σ : ℝ,
       ∃ Θ : (Fin 3 → ℝ) → ℝ, Θ (c1Cycle σ) = 0 ∧
       (∀ ξ ξ', ‖ξ - c1Cycle σ‖ < δ → ‖ξ' - c1Cycle σ‖ < δ → |Θ ξ - Θ ξ'| ≤ L * ‖ξ - ξ'‖) ∧
@@ -749,7 +746,7 @@ not at the rate `a`, not even in orbital distance. So the hypothesis "`Df` Lipsc
     rw [c1FieldLip, LocalField.localField_eq (hγ3 t).le]; exact hasDerivAt_c1Cycle a t
   have hvar : variationalMatrix (c1FieldLip a) c1Cycle = variationalMatrix (c1Field a) c1Cycle := by
     funext t
-    simp only [variationalMatrix]
+    simp only [variationalMatrix_apply]
     rw [c1FieldLip, LocalField.fderiv_localField_eq (G := fun _ => c1Field a) (hγ3 t)]
   have hne : c1FieldLip a (c1Cycle 0) ≠ 0 := by
     rw [c1FieldLip, LocalField.localField_eq (hγ3 0).le]; exact c1Field_c1Cycle_zero_ne a

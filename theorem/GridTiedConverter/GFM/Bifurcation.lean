@@ -55,8 +55,7 @@ Results.
   `theorem/GridTiedConverter/GFM/BTTransversality.lean`); the normal form there is
   `theorem/GridTiedConverter/GFM/BTCoefficient.lean`.
 * Two states: `0` is a double eigenvalue of the swing Jacobian iff `D = 0` and `K = 0`
-  (`swing_two_le_rootMultiplicity_zero_iff`); with `D ≠ 0` it is at most simple
-  (`swing_rootMultiplicity_zero_le_one`).
+  (`swing_two_le_rootMultiplicity_zero_iff`); so with `D ≠ 0` it is at most simple.
 -/
 
 noncomputable section
@@ -169,13 +168,5 @@ end VSMLPF
   rw [SpecialFunctions.two_le_rootMultiplicity_zero_iff (charpoly_monic _).ne_zero,
     Matrix.charpoly_fin_two, p.trace_jacobian, p.det_jacobian]
   simp [coeff_X, coeff_C, hM]
-
-/-- **No Bogdanov–Takens point in the damped two-state model**: with `M, D ≠ 0` the eigenvalue `0`
-of the swing Jacobian is at most simple. Static evidence on the model, not a connection
-conclusion. -/
-@[tmio M, powerlib_domain] theorem swing_rootMultiplicity_zero_le_one (p : Synchronous.SwingParams)
-    (hM : p.M ≠ 0) (hD : p.D ≠ 0) (δ : ℝ) : (p.jacobian δ).charpoly.rootMultiplicity 0 ≤ 1 := by
-  by_contra h
-  exact hD ((swing_two_le_rootMultiplicity_zero_iff p hM δ).mp (by omega)).1
 
 end powerlib.GFM

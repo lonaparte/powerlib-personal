@@ -58,7 +58,8 @@ equations `CurrentLimits.Driven` of `theorem/WPT/CurrentLimits.lean`, the series
 
 Results.
 * `harmonicReactance L ω n` (`ωL(n² − 1)/n`), `determinant w ω n`
-  (`δ = a c − b²` with `a = harmonicReactance L₁ ω n`, `b = nωM`, `c = harmonicReactance L₂ ω n`).
+  (`δ = a c − b²` with `a = harmonicReactance L₁ ω n`, `b = nωM`, `c = harmonicReactance L₂ ω n`),
+  `determinant_swap` (`δ` is unchanged by exchanging the windings, `Passive.Coupled.swap`).
 * `reactance_harmonic`: a coil tuned at `ω ≠ 0` has `X(nω) = ωL(n² − 1)/n` for `n ≠ 0`.
 * `driven_iff`: for the lossless link tuned at `ω`, `Driven w (nω)` iff `V₁ = j(a I₁ + b I₂)` and
   `V₂ = j(b I₁ + c I₂)`.
@@ -72,7 +73,8 @@ Results.
 * Bounds with `‖V_k‖ ≤ ρ_k/n` and `δ ≠ 0`: `abs_power_le` (`|Re(V₁ Ī₁)| ≤ |ωM|ρ₁ρ₂/(n|δ|)`),
   `abs_power_le_fundamental` (if `n⁴M² < (n² − 1)²L₁L₂`:
   `|Re(V₁ Ī₁)| ≤ nM²/((n² − 1)²L₁L₂ − n⁴M²) · ρ₁ρ₂/|ωM|`), `norm_current₁_le`
-  (`‖I₁‖ ≤ (|c|ρ₁ + |b|ρ₂)/(n|δ|)`), `norm_current₂_le` (`‖I₂‖ ≤ (|b|ρ₁ + |a|ρ₂)/(n|δ|)`).
+  (`‖I₁‖ ≤ (|c|ρ₁ + |b|ρ₂)/(n|δ|)`), `norm_current₂_le` (`‖I₂‖ ≤ (|b|ρ₁ + |a|ρ₂)/(n|δ|)`,
+  `norm_current₁_le` for the exchanged windings).
 -/
 
 noncomputable section
@@ -90,6 +92,12 @@ def determinant (w : Passive.Coupled) (ω : ℝ) (n : ℕ) : ℝ :=
   harmonicReactance w.primary.L ω n * harmonicReactance w.secondary.L ω n - (n * ω * w.M) ^ 2
 
 variable {w : Passive.Coupled} {ω : ℝ} {n : ℕ}
+
+/-- Exchanging the windings keeps the harmonic determinant. -/
+@[tmio M, powerlib_domain] theorem determinant_swap :
+    determinant w.swap ω n = determinant w ω n := by
+  simp only [determinant, Passive.Coupled.swap_primary, Passive.Coupled.swap_secondary,
+    Passive.Coupled.swap_M, mul_comm (harmonicReactance w.secondary.L ω n)]
 
 /-- A coil tuned at `ω ≠ 0` (`S = ω²L`) has the reactance `ωL(n² − 1)/n` at `nω`. -/
 @[tmio M, powerlib_domain] theorem reactance_harmonic {b : Passive.SeriesRLC} (hω : ω ≠ 0)
@@ -321,7 +329,7 @@ binding harmonic, since `(n² − 1)/n² ≥ 8/9` for `n ≥ 3`. -/
     _ = _ := by field_simp
 
 /-- The secondary harmonic current: with `‖V_k‖ ≤ ρ_k/n` and `δ ≠ 0`,
-`‖I₂‖ ≤ (|b|ρ₁ + |a|ρ₂)/(n|δ|)`. -/
+`‖I₂‖ ≤ (|b|ρ₁ + |a|ρ₂)/(n|δ|)` (`norm_current₁_le` for the exchanged windings). -/
 @[tmio M, powerlib_domain] theorem norm_current₂_le {V₁ V₂ I₁ I₂ : ℂ} {ρ₁ ρ₂ : ℝ} (hω : ω ≠ 0)
     (hX₁ : w.primary.reactance ω = 0) (hX₂ : w.secondary.reactance ω = 0)
     (hR₁ : w.primary.R = 0) (hR₂ : w.secondary.R = 0) (hn : n ≠ 0)
@@ -329,25 +337,9 @@ binding harmonic, since `(n² − 1)/n² ≥ 8/9` for `n ≥ 3`. -/
     (h₁ : ‖V₁‖ ≤ ρ₁ / n) (h₂ : ‖V₂‖ ≤ ρ₂ / n) :
     ‖I₂‖ ≤ (|n * ω * w.M| * ρ₁ + |harmonicReactance w.primary.L ω n| * ρ₂) /
       (n * |determinant w ω n|) := by
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-  have hδa : 0 < |determinant w ω n| := abs_pos.mpr hδ
-  rw [(currents_eq hω hX₁ hX₂ hR₁ hR₂ hn hδ h).2, norm_div, norm_neg, norm_mul, Complex.norm_I,
-    one_mul, Complex.norm_real, Real.norm_eq_abs]
-  calc ‖(harmonicReactance w.primary.L ω n : ℂ) * V₂ - ((n * ω * w.M : ℝ) : ℂ) * V₁‖ /
-        |determinant w ω n|
-      ≤ (|n * ω * w.M| * (ρ₁ / n) + |harmonicReactance w.primary.L ω n| * (ρ₂ / n)) /
-          |determinant w ω n| := by
-        gcongr
-        calc ‖(harmonicReactance w.primary.L ω n : ℂ) * V₂ - ((n * ω * w.M : ℝ) : ℂ) * V₁‖
-            ≤ ‖(harmonicReactance w.primary.L ω n : ℂ) * V₂‖ +
-                ‖((n * ω * w.M : ℝ) : ℂ) * V₁‖ := norm_sub_le _ _
-          _ = |harmonicReactance w.primary.L ω n| * ‖V₂‖ + |n * ω * w.M| * ‖V₁‖ := by
-              rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
-                Real.norm_eq_abs]
-          _ ≤ |harmonicReactance w.primary.L ω n| * (ρ₂ / n) + |n * ω * w.M| * (ρ₁ / n) := by
-              gcongr
-          _ = |n * ω * w.M| * (ρ₁ / n) + |harmonicReactance w.primary.L ω n| * (ρ₂ / n) := by
-              ring
-    _ = _ := by field_simp
+  have := norm_current₁_le (w := w.swap) hω hX₂ hX₁ hR₂ hR₁ hn (by rwa [determinant_swap])
+    ((CurrentLimits.driven_swap w _ _ _ _ _).2 h) h₂ h₁
+  simp only [Passive.Coupled.swap_secondary, Passive.Coupled.swap_M, determinant_swap] at this
+  rwa [add_comm] at this
 
 end powerlib.WPT.Harmonics

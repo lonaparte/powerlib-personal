@@ -40,7 +40,8 @@ Results.
 * Rotation coordinates of `L`: `frameX u = u₀`, `frameY L ω u = −(L u)₀/ω`, the dual vectors
   `frameVec0 L = L e₁/(L e₁)₀`, `frameVec1 L ω = −(ω/(L e₁)₀) e₁`; `frame_decomp`
   (`u = x P₀ + y P₁`), `frameX_L`, `frameY_L` (`L` acts as `(x, y) ↦ (−ωy, ωx)`), `norm_sq_le`
-  (`‖u‖² ≤ M (x² + y²)`).
+  (`‖u‖² ≤ M (x² + y²)`); the map `rotR k` (`(y₀, y₁) ↦ (y₁, −k y₀)`), `rotR_apply`,
+  `rotR_rotR` (`rotR k² = −k`), `frameY_rotR` (its second rotation coordinate `−y₁/ω`).
 * The planar jet: `Jet` (the fourteen quadratic and cubic Taylor coefficients of a field in
   rotation coordinates), `Jet.l1` (the planar formula
   `l₁ = (ω(3a₃₀ + a₁₂ + b₂₁ + 3b₀₃) + a₁₁(a₂₀ + a₀₂) − b₁₁(b₂₀ + b₀₂) − 2a₂₀b₂₀ + 2a₀₂b₀₂)/(4ω²)`),
@@ -243,16 +244,20 @@ open Set Filter Topology Metric
 
 variable {L : State 2 →L[ℝ] State 2} {ω : ℝ}
 
-/-- The basis vector `e₀ = (1, 0)`. -/
-def e0 : State 2 := EuclideanSpace.single 0 1
+/-- The basis vector `e₀ = (1, 0)` (`NormalForm.LyapunovCoefficient.basisVec 0`). -/
+abbrev e0 : State 2 := NormalForm.LyapunovCoefficient.basisVec 0
 
-/-- The basis vector `e₁ = (0, 1)`. -/
-def e1 : State 2 := EuclideanSpace.single 1 1
+/-- The basis vector `e₁ = (0, 1)` (`NormalForm.LyapunovCoefficient.basisVec 1`). -/
+abbrev e1 : State 2 := NormalForm.LyapunovCoefficient.basisVec 1
 
-@[tmio T, simp, powerlib_foundation] theorem e0_apply0 : e0 0 = 1 := by simp [e0]
-@[tmio T, simp, powerlib_foundation] theorem e0_apply1 : e0 1 = 0 := by simp [e0]
-@[tmio T, simp, powerlib_foundation] theorem e1_apply0 : e1 0 = 0 := by simp [e1]
-@[tmio T, simp, powerlib_foundation] theorem e1_apply1 : e1 1 = 1 := by simp [e1]
+@[tmio T, simp, powerlib_foundation] theorem e0_apply0 : e0 0 = 1 := by
+  simp [NormalForm.LyapunovCoefficient.basisVec]
+@[tmio T, simp, powerlib_foundation] theorem e0_apply1 : e0 1 = 0 := by
+  simp [NormalForm.LyapunovCoefficient.basisVec]
+@[tmio T, simp, powerlib_foundation] theorem e1_apply0 : e1 0 = 0 := by
+  simp [NormalForm.LyapunovCoefficient.basisVec]
+@[tmio T, simp, powerlib_foundation] theorem e1_apply1 : e1 1 = 1 := by
+  simp [NormalForm.LyapunovCoefficient.basisVec]
 
 /-- The first rotation coordinate `x = u₀`. -/
 def frameX : State 2 →L[ℝ] ℝ := Dynamics.coord 0
@@ -265,6 +270,27 @@ def frameY (L : State 2 →L[ℝ] State 2) (ω : ℝ) : State 2 →L[ℝ] ℝ :=
 
 @[tmio T, simp, powerlib_foundation] theorem frameY_apply (u : State 2) :
     frameY L ω u = -ω⁻¹ * (L u) 0 := rfl
+
+/-- The planar linear map `(y₀, y₁) ↦ (y₁, −k y₀)`; for `k > 0` the linear part of a centre of
+frequency `√k` in coordinates that are not normalised (`rotR_rotR`). -/
+def rotR (k : ℝ) : State 2 →L[ℝ] State 2 :=
+  (EuclideanSpace.proj (1 : Fin 2)).smulRight (EuclideanSpace.single (0 : Fin 2) (1 : ℝ)) +
+    (-k) • (EuclideanSpace.proj (0 : Fin 2)).smulRight (EuclideanSpace.single (1 : Fin 2) (1 : ℝ))
+
+/-- `rotR k` componentwise: `(y₁, −k y₀)`. -/
+@[tmio T, powerlib_foundation] theorem rotR_apply (k : ℝ) (y : State 2) :
+    rotR k y 0 = y 1 ∧ rotR k y 1 = -k * y 0 := by
+  simp [rotR]
+
+/-- `rotR k² = −k`. -/
+@[tmio T, powerlib_foundation] theorem rotR_rotR (k : ℝ) (y : State 2) :
+    rotR k (rotR k y) = -k • y := by
+  ext i; fin_cases i <;> simp [rotR]
+
+/-- The second rotation coordinate of `rotR k` is `−y₁/ω`. -/
+@[tmio T, powerlib_foundation] theorem frameY_rotR (k ω : ℝ) (u : State 2) :
+    frameY (rotR k) ω u = -ω⁻¹ * u 1 := by
+  rw [frameY_apply, (rotR_apply k u).1]
 
 /-- The first vector of the rotation frame, `P₀ = L e₁ / (L e₁)₀`. -/
 def frameVec0 (L : State 2 →L[ℝ] State 2) : State 2 := ((L e1) 0)⁻¹ • L e1
@@ -631,8 +657,8 @@ at `0` (`Dynamics.unstable_of_chetaev_lipschitzOn`). -/
   · set t := min ε r / 2 with ht
     have htpos : 0 < t := by positivity
     have hnorm : ‖t • e0 - 0‖ = t := by
-      rw [sub_zero, norm_smul, e0, PiLp.norm_single, norm_one, mul_one,
-        Real.norm_eq_abs, abs_of_pos htpos]
+      rw [sub_zero, norm_smul, e0, NormalForm.LyapunovCoefficient.basisVec, PiLp.norm_single,
+        norm_one, mul_one, Real.norm_eq_abs, abs_of_pos htpos]
     have hne : t • e0 ≠ 0 := fun h => by rw [h, sub_zero, norm_zero] at hnorm; linarith
     refine ⟨t • e0, ?_, (hball _ ?_ hne).1⟩
     · rw [hnorm]; linarith [min_le_left ε r]
@@ -680,6 +706,19 @@ def critVec : Fin 2 → ℂ := ![(1 + I) / 2, (1 - I) / 2]
 /-- The complexified rotation generator `ω J`, `J (x, y) = (−y, x)`. -/
 def rotC (ω : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![0, -(ω : ℂ); (ω : ℂ), 0]
 
+/-- `det(ω J) = ω²` is a unit for `ω ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem rotC_det_isUnit (hω : ω ≠ 0) : IsUnit (rotC ω).det := by
+  have : (rotC ω).det = (ω : ℂ) ^ 2 := by simp [rotC, Matrix.det_fin_two]; ring
+  rw [this]; exact isUnit_iff_ne_zero.mpr (pow_ne_zero 2 (by exact_mod_cast hω))
+
+/-- `det(2iω − ω J) = −3ω²` is a unit for `ω ≠ 0`. -/
+@[tmio T, powerlib_foundation]
+theorem shift2_rotC_det_isUnit (hω : ω ≠ 0) : IsUnit (shift2 (rotC ω) ω).det := by
+  have : (shift2 (rotC ω) ω).det = -3 * (ω : ℂ) ^ 2 := by
+    simp [shift2, rotC, Matrix.det_fin_two]; ring_nf; simp [Complex.I_sq]; ring
+  rw [this]
+  exact isUnit_iff_ne_zero.mpr (mul_ne_zero (by norm_num) (pow_ne_zero 2 (by exact_mod_cast hω)))
+
 @[tmio T, powerlib_foundation] theorem star_critVec :
     star critVec = ![(1 - I) / 2, (1 + I) / 2] := by
   ext i; fin_cases i <;> simp [critVec, Complex.ext_iff]
@@ -714,14 +753,8 @@ jet `J`, and `q = p = critVec`, the projection formula `NormalForm.Hopf.lyap1` i
   have hBq : B critVec critVec = ![β0, β1] := by
     rw [hB]
     ext i; fin_cases i <;> simp [critVec, β0, β1] <;> ring_nf <;> simp [Complex.I_sq] <;> ring
-  have hdet : (rotC ω).det = (ω : ℂ) ^ 2 := by
-    simp [rotC, Matrix.det_fin_two]; ring
-  have hdet2 : (shift2 (rotC ω) ω).det = -3 * (ω : ℂ) ^ 2 := by
-    simp [shift2, rotC, Matrix.det_fin_two]; ring_nf; simp [Complex.I_sq]; ring
-  have hu1 : IsUnit (rotC ω).det := by
-    rw [hdet]; exact isUnit_iff_ne_zero.mpr (pow_ne_zero 2 hω0)
-  have hu2 : IsUnit (shift2 (rotC ω) ω).det := by
-    rw [hdet2]; exact isUnit_iff_ne_zero.mpr (mul_ne_zero (by norm_num) (pow_ne_zero 2 hω0))
+  have hu1 := rotC_det_isUnit hω.ne'
+  have hu2 := shift2_rotC_det_isUnit hω.ne'
   -- `A r = B(q, q̄)` and `(2iω − A) s = B(q, q)`
   have hrr : rotC ω *ᵥ r = B critVec (star critVec) := by
     rw [hBqq]
@@ -940,7 +973,7 @@ coordinates, then `firstLyapunov_rot`). -/
     rw [h]
     exact jacobianC_frame hω0 hL hd1
   have h' : IsCriticalPair (fun z => T (g (T.symm z))) 0 ω critVec critVec := by
-    refine ⟨by simp [hg0], hω, ?_, ?_, ?_⟩
+    refine ⟨⟨hω, ?_, ?_, ?_⟩, by simp [hg0]⟩
     · rw [hJ]
       ext i; fin_cases i <;>
         simp [rotC, critVec, Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;> ring_nf <;>

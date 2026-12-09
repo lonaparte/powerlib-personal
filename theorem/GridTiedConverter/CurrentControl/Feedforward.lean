@@ -17,7 +17,8 @@ Source: work-sync `theory/T-voltage-feedforward.md` §1.3, §1.4, §2.2;
 
 Results.
 * `lpf_transfer`: the first-order filter `τ dṽ/dt = v − ṽ` as a linear plant has transfer
-  `1/(1 + s τ)`.
+  `1/(1 + s τ)`; in bandwidth form `τ = 1/ω_c`, `ω_c/(s + ω_c)` (`lpf_inv_transfer`, the GFM
+  power filter of `theorem/GridTiedConverter/GFM/Tracking/Measurement.lean`).
 * `residual_transfer`: the net uncancelled disturbance `v − ṽ` that enters the IN-positive
   closed loop has the high-pass transfer `s τ/(1 + s τ)`; the "LPF view" `ṽ − v` has
   `−s τ/(1 + s τ)` (`residualLPF_transfer`, the opposite output sign).
@@ -81,6 +82,17 @@ def residual (τ : ℝ) : Plant 1 1 := ⟨!![-1 / τ], !![1 / τ], !![-1], !![1]
   push_cast
   field_simp
   ring
+
+/-- The low-pass plant in bandwidth form `τ = 1/ω_c` (`ṽ̇ = ω_c (v − ṽ)`, e.g. the GFM power
+filter): transfer `ω_c/(s + ω_c)` (`lpf_transfer`). -/
+@[tmio M, powerlib_foundation] theorem lpf_inv_transfer {ωc : ℝ} (hωc : ωc ≠ 0) {s : ℂ}
+    (hs : s + ωc ≠ 0) : transfer (lpf ωc⁻¹) s 0 0 = ωc / (s + ωc) := by
+  have hω : (ωc : ℂ) ≠ 0 := by exact_mod_cast hωc
+  have e : 1 + s * ((ωc⁻¹ : ℝ) : ℂ) = (s + ωc) / ωc := by
+    push_cast
+    field_simp
+    ring
+  rw [lpf_transfer (inv_ne_zero hωc) (by rw [e]; exact div_ne_zero hs hω), e, one_div_div]
 
 @[tmio M, powerlib_foundation] theorem residual_transfer {τ : ℝ} (hτ : τ ≠ 0) {s : ℂ}
     (hs : 1 + s * τ ≠ 0) :

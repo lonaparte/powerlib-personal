@@ -330,7 +330,7 @@ evidence on the model. -/
 /-- **The critical pair** of `hopfSup` at `ω = 1`. -/
 @[tmio M, powerlib_domain] theorem hopfSup_isCriticalPair :
     IsCriticalPair hopfSup.field 0 1 hopfSupQ hopfSupP := by
-  refine ⟨Model.hopfModel_field_zero _ _ _ _ _ _ _, one_pos, ?_, ?_, ?_⟩
+  refine ⟨⟨one_pos, ?_, ?_, ?_⟩, Model.hopfModel_field_zero _ _ _ _ _ _ _⟩
   · rw [hopfSup_jacobianC]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, hopfSupQ, hopfSupJ,
@@ -448,7 +448,7 @@ Static evidence on the model. -/
 /-- **The critical pair** of `hopfSub` at `ω = 1`. -/
 @[tmio M, powerlib_domain] theorem hopfSub_isCriticalPair :
     IsCriticalPair hopfSub.field 0 1 hopfSubQ hopfSubP := by
-  refine ⟨Model.hopfModel_field_zero _ _ _ _ _ _ _, one_pos, ?_, ?_, ?_⟩
+  refine ⟨⟨one_pos, ?_, ?_, ?_⟩, Model.hopfModel_field_zero _ _ _ _ _ _ _⟩
   · rw [hopfSub_jacobianC]
     ext i; fin_cases i
     all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, hopfSubQ, hopfSubJ,

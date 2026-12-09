@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.ThreeStateThirdOrder
+import theorem.ParametricResonance.ThreeStateCore
 
 /-! # The general three-state core at third order: the coefficients in closed form
 
@@ -33,7 +34,8 @@ modulation `A₂₂`), an arbitrary real constant part `B`, damping `s` and detu
 * The two second-order quantities agree (`blockMixed_closed_form`, `blockMixed_eq_secondM`):
   `BlockCoreClosedForm.blockMixed s d ω [l] A B = 2 secondM`, so the degenerate boundary of
   `BlockCoreClosedForm.block_boundary` is the case `secondM = 0` of the harmonic recursion; on
-  the cores of `ThreeStateCore` (`coreA`, `coreB`) `blockMixed = coreMixed` (`blockMixed_coreAB`).
+  the cores of `ThreeStateCore` (`coreA`, `coreB`) `blockMixed = coreMixed`
+  (`ThreeStateCore.blockMixed_coreAB`).
 * Verdict (`three_state_third_order`): on the first-order boundary of `block_boundary` with
   `blockMixed = 0`, `closedThirdK > 0` gives every Floquet multiplier inside the unit circle and
   `closedThirdK < 0` Floquet instability, for all small `ε > 0`; in physical coordinates
@@ -85,7 +87,7 @@ Results.
 * `blockMixed_closed_form`, `blockMixed_eq_secondM` — the second-order quantity of
   `BlockCoreClosedForm` for one real stable mode.
 * `three_state_third_order`, `physical_three_state_third_order` — the verdicts.
-* `blockMixed_coreAB`, `three_state_core_third_order` — the cores of `ThreeStateCore`.
+* `three_state_core_third_order` — the cores of `ThreeStateCore`.
 
 Corrections.
 * `BlockThirdOrderClosedForm.core_third_order_sd` is said to decide the degenerate boundary
@@ -718,7 +720,7 @@ off the first-order boundary. -/
   simp only [rs_eq]
   simp [BlockCoreClosedForm.critMixed, BlockCoreClosedForm.projC, BlockCoreClosedForm.antiShift,
     BlockCoreClosedForm.upPlus, BlockCoreClosedForm.upMinus, BlockCoreClosedForm.lowMinus,
-    BlockCoreClosedForm.lowThree, BlockCoreClosedForm.fundSkew, ThreeStateCore.lamInv,
+    BlockCoreClosedForm.lowThree, BlockCoreClosedForm.fundSkew, BlockCoreClosedForm.lamInv,
     Transform.J, Element.pump, SecondOrder.antiPump, left, right, shiftRe, shiftIm,
     modalC, modalP, Matrix.mul_apply, Fin.sum_univ_two, dotProduct, Matrix.mulVec,
     Matrix.toBlocks₁₁, Matrix.toBlocks₁₂, Matrix.toBlocks₂₁, Complex.sq_norm,
@@ -811,40 +813,13 @@ end Verdict
 
 section CoreAB
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
-/-- **On the cores of `ThreeStateCore` the Picard quantity is `coreMixed`**: for the pumped pair
-coupled by a constant column `β` and row `γ` to one real stable mode `a` (`ThreeStateCore.coreA`,
-`ThreeStateCore.coreB`),
-`blockMixed s d ω [a] (coreA A₁₁ c) (coreB β γ b) = coreMixed s d ω a A₁₁ β γ`. -/
-@[tmio T, powerlib_foundation] theorem blockMixed_coreAB {ω : ℝ} (hω : 0 < ω) (s d a : ℝ)
-    (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ) (c : ℂ) (β : Matrix (Fin 2) (Fin 1) ℝ)
-    (γ : Matrix (Fin 1) (Fin 2) ℝ) (b : ℝ) :
-    BlockCoreClosedForm.blockMixed s d ω !![a] (ThreeStateCore.coreA A₁₁ c)
-        (ThreeStateCore.coreB β γ b) = ThreeStateCore.coreMixed s d ω a A₁₁ β γ := by
-  have h1 : a ^ 2 + (ω / 2) ^ 2 ≠ 0 := by positivity
-  have h1' : a ^ 2 + (-(ω / 2)) ^ 2 ≠ 0 := by rw [neg_sq]; positivity
-  have h9 : a ^ 2 + (3 * ω / 2) ^ 2 ≠ 0 := by positivity
-  rw [BlockCoreClosedForm.blockMixed, BlockCoreClosedForm.couplingP,
-    BlockCoreClosedForm.couplingN, BlockCoreClosedForm.sylv_fin_one h1,
-    BlockCoreClosedForm.sylv_fin_one h1', BlockCoreClosedForm.sylv_fin_one h9,
-    ThreeStateCore.coreMixed]
-  simp [BlockCoreClosedForm.critMixed, BlockCoreClosedForm.projC, BlockCoreClosedForm.antiShift,
-    BlockCoreClosedForm.upPlus, BlockCoreClosedForm.upMinus, BlockCoreClosedForm.lowMinus,
-    BlockCoreClosedForm.lowThree, BlockCoreClosedForm.fundSkew, ThreeStateCore.lamInv,
-    ThreeStateCore.coreA, ThreeStateCore.coreB, Transform.J, Element.pump,
-    SecondOrder.antiPump, left, right, shiftRe, shiftIm, Matrix.mul_apply, Fin.sum_univ_two,
-    dotProduct, Matrix.mulVec, Complex.sq_norm, Complex.normSq_apply, map_ofNat,
-    Complex.div_ofNat_re, Complex.div_ofNat_im, Matrix.vecMul, Matrix.map_apply, Matrix.of_apply]
-  ring
-
 /-- **The degenerate boundary `coreMixed = 0` of `ThreeStateCore.three_state_boundary`, decided
 at third order in closed form.** For the core `fullN s d ω [a] (coreA A₁₁ c) (coreB β γ b) 0 ε`
 (the critical pair pumped by `ε Re{A₁₁ e^{jωt}}`, one real stable mode `a < 0` with modulation
 `c` and shift `b`, constant coupling `ε(β, γ)`) on the first-order boundary
 `s² + d² = |g/2|²`, `s > 0`, with `coreMixed s d ω a A₁₁ β γ = 0`: the sign of `closedThirdK` of
 its modal data decides, positive Schur stable and negative Floquet unstable, for all small
-`ε > 0` (`three_state_third_order`, `blockMixed_coreAB`). -/
+`ε > 0` (`three_state_third_order`, `ThreeStateCore.blockMixed_coreAB`). -/
 @[tmio T, powerlib_foundation] theorem three_state_core_third_order {s d ω a : ℝ} (hω : 0 < ω)
     (ha : a < 0) (A₁₁ : Matrix (Fin 2) (Fin 2) ℂ) (c : ℂ) (β : Matrix (Fin 2) (Fin 1) ℝ)
     (γ : Matrix (Fin 1) (Fin 2) ℝ) (b : ℝ) (hs : 0 < s)
@@ -868,7 +843,7 @@ its modal data decides, positive Schur stable and negative Floquet unstable, for
   have hA : (ThreeStateCore.coreA A₁₁ c).toBlocks₁₁ = A₁₁ := toBlocks_fromBlocks₁₁ _ _ _ _
   exact three_state_third_order hω ha _ _ (by rw [hre, sub_zero]; exact hs)
     (by rw [hre, him, hA, sub_zero, sub_zero]; exact hb)
-    (by rw [blockMixed_coreAB hω]; exact hm)
+    (by rw [ThreeStateCore.blockMixed_coreAB hω]; exact hm)
 
 end CoreAB
 

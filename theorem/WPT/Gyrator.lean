@@ -8,9 +8,9 @@ number `z = I₁ Ī₂`: the transferred power is `P = ωM Im z`, and both bridg
 power `Q = ωM Re z`, so `P² + Q² = (ωM)² |I₁|² |I₂|²`. Soft switching (zero-voltage switching
 of both bridges, read in the fundamental-harmonic picture as an inductive bridge port, `Q > 0`) is
 therefore paid for twice: it takes current magnitude away from the power, so with bridge radii
-`ρ₁`, `ρ₂` the power under a reactive margin `Q_min` is at most `√((ρ₁ρ₂/|ωM|)² − Q_min²)`, attained;
-and it adds flux, since `|ψ₁|² = L₁²|I₁|² + M²|I₂|² + 2(L₁/ω)Q`. With a flux limit `|ψ₁| ≤ Ψ₁` on
-the primary coil and inductive bridge ports, `Q ≥ Q_min ≥ 0`, the power obeys
+`ρ₁`, `ρ₂` the power under a reactive margin `Q_min` is at most `√((ρ₁ρ₂/|ωM|)² − Q_min²)`,
+attained; and it adds flux, since `|ψ₁|² = L₁²|I₁|² + M²|I₂|² + 2(L₁/ω)Q`. With a flux limit
+`|ψ₁| ≤ Ψ₁` on the primary coil and inductive bridge ports, `Q ≥ Q_min ≥ 0`, the power obeys
 `P² + Q_min² ≤ ((ωΨ₁² − 2L₁Q_min)/(2L₁))²`: at `Q_min = 0` the transferable power is at most
 `ωΨ₁²/(2L₁)`, whatever the coupling, attained by quadrature currents with `L₁|I₁| = |M||I₂|`. The
 premise `Q ≥ 0` is part of this bound: for capacitive ports (`Q < 0`) the term `2(L₁/ω)Q` lowers the
@@ -40,6 +40,9 @@ converter; the coil pair of `theorem/Passive/Coupled.lean` (`normSq_flux₁`, `n
 gyrator law of `theorem/WPT/CurrentLimits.lean`.
 
 Results.
+* Mirror: `driven_mirror` (lossless windings, any tuning: `(−V̄₂, −V̄₁, Ī₂, Ī₁)` drives the pair
+  with exchanged windings `Passive.Coupled.swap`), `power_mirror` (it carries the same power
+  `Re(V₁Ī₁)`): the secondary-side power limits are the primary-side limits of `w.swap`.
 * `voltages_eq` (`V₁ = jωM I₂`, `V₂ = jωM I₁`), `power₁_eq` (`Re(V₁Ī₁) = ωM Im(I₁Ī₂)`),
   `power₂_eq` (`Re(V₂Ī₂) = −ωM Im(I₁Ī₂)`: what one bridge delivers the other absorbs),
   `reactive₁_eq`, `reactive₂_eq` (both bridges see `Im(V_kĪ_k) = ωM Re(I₁Ī₂)`; these need only
@@ -56,9 +59,9 @@ Results.
   flux, a capacitive one removes it),
   `power_sq_le_of_flux₁` (`|ψ₁| ≤ Ψ₁`, `Q ≥ Q_min ≥ 0`, `ω, L₁ > 0`:
   `P² + Q_min² ≤ ((ωΨ₁² − 2L₁Q_min)/(2L₁))²`), `abs_power_eq_of_flux₁` (quadrature currents with
-  `L₁|I₁| = |M||I₂|` and `|ψ₁| = Ψ₁` transfer exactly `|P| = ωΨ₁²/(2L₁)`), `exists_power_gt_of_flux₁`
-  (without a sign condition on `Q`: for every `Ψ₁ > 0` and every level, capacitive currents with
-  `|ψ₁| = Ψ₁` transfer more).
+  `L₁|I₁| = |M||I₂|` and `|ψ₁| = Ψ₁` transfer exactly `|P| = ωΨ₁²/(2L₁)`),
+  `exists_power_gt_of_flux₁` (without a sign condition on `Q`: for every `Ψ₁ > 0` and every
+  level, capacitive currents with `|ψ₁| = Ψ₁` transfer more).
 -/
 
 noncomputable section
@@ -79,6 +82,31 @@ variable {w : Passive.Coupled} {ω : ℝ} {V₁ V₂ I₁ I₂ : ℂ}
   rw [hX₂, hR₂] at h2
   simp only [Complex.ofReal_zero, zero_mul, zero_add, add_zero] at h1 h2
   exact ⟨h1, h2⟩
+
+/-- **The mirror operating point**: with lossless windings, at every tuning, `(−V̄₂, −V̄₁, Ī₂, Ī₁)`
+drives the pair with exchanged windings (`Passive.Coupled.swap`). -/
+@[tmio M, powerlib_domain] theorem driven_mirror (hR₁ : w.primary.R = 0)
+    (hR₂ : w.secondary.R = 0) (h : Driven w ω V₁ V₂ I₁ I₂) :
+    Driven w.swap ω (-conj V₂) (-conj V₁) (conj I₂) (conj I₁) := by
+  obtain ⟨h1, h2⟩ := (driven_iff w ω V₁ V₂ I₁ I₂).mp h
+  rw [driven_iff, Passive.Coupled.swap_primary, Passive.Coupled.swap_secondary,
+    Passive.Coupled.swap_M, h1, h2, hR₁, hR₂]
+  constructor <;>
+    simp only [map_add, map_mul, map_zero, Complex.conj_ofReal, Complex.conj_I,
+      Complex.ofReal_zero] <;> ring
+
+/-- The mirror operating point carries the same real power: with lossless windings,
+`Re(−V̄₂ I₂) = Re(V₁ Ī₁)` (`CurrentLimits.power_balance`). -/
+@[tmio M, powerlib_domain] theorem power_mirror (hR₁ : w.primary.R = 0)
+    (hR₂ : w.secondary.R = 0) (h : Driven w ω V₁ V₂ I₁ I₂) :
+    (-conj V₂ * conj (conj I₂)).re = (V₁ * conj I₁).re := by
+  have hb := power_balance w ω h
+  rw [hR₁, hR₂, zero_mul, zero_mul, add_zero] at hb
+  have e : (-conj V₂ * conj (conj I₂)).re = -(V₂ * conj I₂).re := by
+    simp only [Complex.conj_conj, neg_mul, Complex.neg_re, Complex.mul_re, Complex.conj_re,
+      Complex.conj_im]
+    ring
+  linarith
 
 /-- The transferred power is `Re(V₁ Ī₁) = ωM Im(I₁ Ī₂)`. -/
 @[tmio M, powerlib_domain] theorem power₁_eq (hX₁ : w.primary.reactance ω = 0)

@@ -1,25 +1,42 @@
 import theorem.Flow.Certificate
 import theorem.Dynamics.State
+import theorem.Dynamics.Instability
+import theorem.Dynamics.ConverseLinearization
+import theorem.PH.Nonlinear
 
 /-! # Linearization is inconclusive at `σ = 0`
 
 A pair of systems with the same equilibrium and the same (zero) Jacobian whose nonlinear
-stability differs: a negative result for every criterion that depends only on the Jacobian.
+stability differs: a negative result for every criterion that depends only on the Jacobian. The
+pair is the case `S = 0` of the rotated cubic fields `ẋ = S x + κ ‖x‖² x` with skew `S`: one
+linearization `S` (eigenvalues on the imaginary axis), stable for `κ < 0`, unstable for `κ > 0`.
 
 Scope.
-* A generic counterexample pair of fields, no model family; all results are foundation support.
-  Global asymptotic stability is `powerlib.Flow.GloballyAsymptoticallyStable`.
+* Generic counterexample fields, no model family; all results are foundation support.
+  Global asymptotic stability is `powerlib.Flow.GloballyAsymptoticallyStable`; instability and
+  local exponential stability are LeanForControl's `Unstable`, `LocallyExponentiallyStable`.
+* Fields on `ℝⁿ = State n`; the rotated fields take any real `n × n` matrix `S` (skew-symmetric
+  `Sᵀ = −S` for the stability statements).
 
 Source: work-sync `theory/T-small-signal-stability.md` §1.6: "`σ_i = 0` 是临界情形——线性分析
-不结论".
+不结论"; the rotated pairs are the flow examples of `theorem/Periodic/CriticalMultiplier.lean`
+(critical Floquet multipliers: an equilibrium with linearization `S` read as a periodic solution).
 
 Results.
 * `cubicField c x = (c ‖x‖²) x` on `ℝⁿ` (`n ≥ 1`); for `n = 1` this is `ẋ = c x³`. Both fields
-  are `C¹`, vanish at `0`, and have Jacobian `0` at `0` (every eigenvalue has real part `0`).
-* `c = −1`: the origin is globally asymptotically stable (`cubic_neg_globallyAsymptoticallyStable`,
-  strict Lyapunov function `‖x‖²`, `Flow.isStrictLyapunovFunction_norm_sq`).
-* `c = +1`: the origin is unstable (`cubic_pos_unstable`): from `x₀ = r e`, the explicit
-  solution `x(t) = (1 − 2r²t)^{−1/2} x₀` reaches norm `1` at `t = (1 − r²)/(2r²)`.
+  are `C¹`, vanish at `0`, and have Jacobian `0` at `0` (every eigenvalue has real part `0`):
+  `cubicField_zero`, `cubicField_contDiff`, `cubicField_jacobian`; `cubic_neg_strictLyapunov`
+  (`‖x‖²` is a strict global Lyapunov function for `c = −1`).
+* Rotated cubic fields: `rotCubicField S κ x = S x + κ ‖x‖² x`, `contDiff_rotCubicField` (`C^k`
+  for every `k`), `hasFDerivAt_rotCubicField` (the linearization at `0` is `S` whatever `κ`),
+  `rotCubicField_zero` (`S = 0` is `cubicField κ`), `inner_op_self_of_skew`,
+  `lie_norm_sq_rotCubicField` (`d‖x‖²/dt = 2κ‖x‖⁴` for skew `S`),
+  `rotCubic_globallyAsymptoticallyStable` (`Sᵀ = −S`, `κ < 0`; strict Lyapunov function `‖x‖²`),
+  `rotCubic_unstable` (`κ > 0`; Chetaev function `‖x‖²`),
+  `rotCubic_not_locallyExponentiallyStable` (`S` not Hurwitz).
+* `c = −1`: the origin is globally asymptotically stable (`cubic_neg_globallyAsymptoticallyStable`);
+  `c = +1`: the origin is unstable (`cubic_pos_unstable`); both are the case `S = 0` of the
+  rotated laws.
 * `linearization_inconclusive` packages both: no criterion that depends only on the Jacobian
   at the equilibrium can decide stability when the spectrum lies on the imaginary axis.
 -/
@@ -27,6 +44,8 @@ Results.
 noncomputable section
 namespace powerlib.Dynamics
 open powerlib.Dynamics (State)
+open Filter Topology
+open scoped RealInnerProductSpace Matrix
 
 variable {n : ℕ}
 
@@ -64,60 +83,99 @@ def cubicField (c : ℝ) (x : State n) : State n := (c * ‖x‖ ^ 2) • x
     have : 0 < ‖x‖ := norm_pos_iff.mpr hx
     nlinarith [pow_pos this 4]
 
-/-- `ẋ = −‖x‖² x` (for `n = 1`, `ẋ = −x³`): the origin is globally asymptotically stable. -/
-@[tmio T, powerlib_foundation] theorem cubic_neg_globallyAsymptoticallyStable (hn : 0 < n) :
-    Flow.GloballyAsymptoticallyStable (cubicField (n := n) (-1)) 0 :=
-  Flow.globallyAsymptoticallyStable_of_strictLyapunov hn (cubicField_contDiff _)
-    cubic_neg_strictLyapunov
+/-! ## Rotated cubic fields: one linearization `S`, opposite fates -/
 
-/-- `ẋ = ‖x‖² x` (for `n = 1`, `ẋ = x³`): the origin is unstable. -/
+/-- `ẋ = S x + κ ‖x‖² x`: the linear part `S` plus the cubic field `cubicField κ`. With a
+skew-symmetric `S` the linear part rotates and the cubic part alone moves `‖x‖`. -/
+def rotCubicField (S : Matrix (Fin n) (Fin n) ℝ) (κ : ℝ) (x : State n) : State n :=
+  Linear.op S x + cubicField κ x
+
+/-- The field is smooth (indeed `C^k` for every `k`, a polynomial). -/
+@[tmio T, powerlib_foundation] theorem contDiff_rotCubicField (S : Matrix (Fin n) (Fin n) ℝ)
+    (κ : ℝ) {k : WithTop ℕ∞} : ContDiff ℝ k (rotCubicField S κ) :=
+  (Linear.op S).contDiff.add ((contDiff_const.mul (contDiff_norm_sq ℝ)).smul contDiff_id)
+
+/-- With `S = 0` the rotated field is the cubic field. -/
+@[tmio T, powerlib_foundation] theorem rotCubicField_zero (κ : ℝ) :
+    rotCubicField (0 : Matrix (Fin n) (Fin n) ℝ) κ = cubicField κ := by
+  funext x
+  simp [rotCubicField]
+
+/-- The linearization at the equilibrium `0` is `S`, whatever the cubic coefficient `κ`. -/
+@[tmio T, powerlib_foundation] theorem hasFDerivAt_rotCubicField (S : Matrix (Fin n) (Fin n) ℝ)
+    (κ : ℝ) : HasFDerivAt (rotCubicField S κ) (Linear.op S) 0 := by
+  have h1 : HasFDerivAt (cubicField (n := n) κ) (0 : State n →L[ℝ] State n) 0 := by
+    have hd := ((cubicField_contDiff (n := n) κ).differentiable one_ne_zero 0).hasFDerivAt
+    rwa [cubicField_jacobian, map_zero] at hd
+  have h := (Linear.op S).hasFDerivAt.add h1
+  rw [add_zero] at h
+  exact h
+
+/-- A skew-symmetric matrix does no work: `⟪x, S x⟫ = 0` for `Sᵀ = −S`
+(`PH.dotProduct_mulVec_self_eq_zero_of_skew` read through `Linear.op`). -/
+@[tmio T, powerlib_foundation] theorem inner_op_self_of_skew {S : Matrix (Fin n) (Fin n) ℝ}
+    (hS : Sᵀ = -S) (x : State n) : ⟪x, Linear.op S x⟫ = 0 := by
+  rw [Linear.op, Matrix.inner_toEuclideanCLM]
+  exact PH.dotProduct_mulVec_self_eq_zero_of_skew hS x.ofLp
+
+/-- Along `ẋ = S x + κ ‖x‖² x` with skew `S`, `d‖x‖²/dt = 2κ ‖x‖⁴`. -/
+@[tmio T, powerlib_foundation] theorem lie_norm_sq_rotCubicField {S : Matrix (Fin n) (Fin n) ℝ}
+    (hS : Sᵀ = -S) (κ : ℝ) (x : State n) :
+    fderiv ℝ (fun y : State n => ‖y‖ ^ 2) x (rotCubicField S κ x) = 2 * κ * ‖x‖ ^ 4 := by
+  rw [(hasStrictFDerivAt_norm_sq x).hasFDerivAt.fderiv]
+  simp [rotCubicField, cubicField, inner_add_right, inner_smul_right, inner_op_self_of_skew hS]
+  ring
+
+/-- **Stable member: `κ < 0`.** With skew `S` the origin of `ẋ = S x + κ ‖x‖² x` is globally
+asymptotically stable (strict Lyapunov function `‖x‖²`, the one of `cubic_neg_strictLyapunov`). -/
+@[tmio T, powerlib_foundation] theorem rotCubic_globallyAsymptoticallyStable
+    {S : Matrix (Fin n) (Fin n) ℝ} (hS : Sᵀ = -S) {κ : ℝ} (hκ : κ < 0) (hn : 0 < n) :
+    Flow.GloballyAsymptoticallyStable (rotCubicField S κ) 0 := by
+  have hL := cubic_neg_strictLyapunov (n := n)
+  refine Flow.globallyAsymptoticallyStable_of_strictLyapunov hn (contDiff_rotCubicField S κ)
+    ⟨hL.hcont, hL.hV_c1, hL.hzero, hL.hpos, ?_, fun x hx => ?_, hL.hbounded_sublevel⟩
+  · simp [rotCubicField, cubicField]
+  · rw [lie_norm_sq_rotCubicField hS]
+    have := pow_pos (norm_pos_iff.mpr hx) 4
+    nlinarith
+
+/-- **Unstable member: `κ > 0`.** With skew `S` the origin of `ẋ = S x + κ ‖x‖² x` is unstable
+(Chetaev function `‖x‖²`, `unstable_of_eventually_chetaev`). -/
+@[tmio T, powerlib_foundation] theorem rotCubic_unstable {S : Matrix (Fin n) (Fin n) ℝ}
+    (hS : Sᵀ = -S) {κ : ℝ} (hκ : 0 < κ) (hn : 0 < n) : Unstable (rotCubicField S κ) 0 := by
+  refine unstable_of_eventually_chetaev hn (contDiff_rotCubicField S κ)
+    (contDiff_norm_sq ℝ) (by simp) ?_ ?_
+  · filter_upwards [self_mem_nhdsWithin] with x (hx : x ≠ 0)
+    exact pow_pos (norm_pos_iff.mpr hx) 2
+  · filter_upwards [self_mem_nhdsWithin] with x (hx : x ≠ 0)
+    rw [lie_norm_sq_rotCubicField hS]
+    have := pow_pos (norm_pos_iff.mpr hx) 4
+    positivity
+
+/-- **Never exponentially stable.** If the linear part `S` is not Hurwitz (for skew `S`, always),
+the origin of `ẋ = S x + κ ‖x‖² x` is not locally exponentially stable, for every `κ`
+(converse linearization, `isHurwitz_of_locallyExponentiallyStable`). -/
+@[tmio T, powerlib_foundation] theorem rotCubic_not_locallyExponentiallyStable
+    {S : Matrix (Fin n) (Fin n) ℝ} (hS : ¬ LinearSystems.IsHurwitz S) (κ : ℝ) :
+    ¬ LocallyExponentiallyStable (rotCubicField S κ) 0 := fun h =>
+  hS (isHurwitz_of_locallyExponentiallyStable S (contDiff_rotCubicField S κ)
+    (hasFDerivAt_rotCubicField S κ).fderiv h)
+
+/-! ## The zero-Jacobian pair (`S = 0`) -/
+
+/-- `ẋ = −‖x‖² x` (for `n = 1`, `ẋ = −x³`): the origin is globally asymptotically stable
+(`rotCubic_globallyAsymptoticallyStable` at `S = 0`). -/
+@[tmio T, powerlib_foundation] theorem cubic_neg_globallyAsymptoticallyStable (hn : 0 < n) :
+    Flow.GloballyAsymptoticallyStable (cubicField (n := n) (-1)) 0 := by
+  rw [← rotCubicField_zero]
+  exact rotCubic_globallyAsymptoticallyStable (by simp) (by norm_num) hn
+
+/-- `ẋ = ‖x‖² x` (for `n = 1`, `ẋ = x³`): the origin is unstable (`rotCubic_unstable` at
+`S = 0`). -/
 @[tmio T, powerlib_foundation] theorem cubic_pos_unstable (hn : 0 < n) :
     Unstable (cubicField (n := n) 1) 0 := by
-  refine _root_.unstable_of_fixed_escape one_pos fun δ hδ => ?_
-  let e : State n := EuclideanSpace.single ⟨0, hn⟩ 1
-  have he : ‖e‖ = 1 := by simp [e]
-  set r : ℝ := min (δ / 2) (1 / 2) with hr
-  have hr0 : 0 < r := lt_min (half_pos hδ) (by norm_num)
-  have hrδ : r < δ := (min_le_left _ _).trans_lt (half_lt_self hδ)
-  have hr1 : r < 1 := (min_le_right _ _).trans_lt (by norm_num)
-  let x₀ : State n := r • e
-  have hx₀ : ‖x₀‖ = r := by simp [x₀, he, norm_smul, abs_of_pos hr0]
-  clear_value x₀
-  let t₁ : ℝ := (1 - r ^ 2) / (2 * r ^ 2)
-  have ht₁ : 0 ≤ t₁ := div_nonneg (by nlinarith) (by positivity)
-  let u : ℝ → ℝ := fun t => 1 - 2 * r ^ 2 * t
-  have hu : ∀ t ∈ Set.Icc 0 t₁, r ^ 2 ≤ u t := by
-    intro t ht
-    have h2 : 2 * r ^ 2 * t ≤ 2 * r ^ 2 * t₁ := by
-      have := ht.2; nlinarith [sq_nonneg r]
-    have h3 : 2 * r ^ 2 * t₁ = 1 - r ^ 2 := by
-      simp only [t₁]; field_simp
-    simp only [u]; linarith
-  let g : ℝ → ℝ := fun t => (Real.sqrt (u t))⁻¹
-  let φ : ℝ → State n := fun t => g t • x₀
-  have hφ : IsTrajectoryOn φ (cubicField 1) 0 t₁ := by
-    intro t ht
-    have hut : 0 < u t := lt_of_lt_of_le (by positivity) (hu t ht)
-    have hsq : 0 < Real.sqrt (u t) := Real.sqrt_pos.mpr hut
-    have hdu : HasDerivAt u (-(2 * r ^ 2)) t := by
-      simpa [u] using ((hasDerivAt_id t).const_mul (2 * r ^ 2)).const_sub 1
-    have hdg : HasDerivAt g (-(-(2 * r ^ 2) / (2 * Real.sqrt (u t))) / Real.sqrt (u t) ^ 2) t :=
-      (hdu.sqrt hut.ne').inv hsq.ne'
-    refine (hdg.smul_const x₀).hasDerivWithinAt.congr_deriv ?_
-    simp only [cubicField, φ, g]
-    rw [norm_smul, hx₀, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hsq), smul_smul]
-    refine congrArg (fun c : ℝ => c • x₀) ?_
-    field_simp
-  have h0 : ‖φ 0 - 0‖ < δ := by
-    simp only [φ, g, u, sub_zero, mul_zero, Real.sqrt_one, inv_one, one_smul]
-    rw [hx₀]; exact hrδ
-  have hut₁ : u t₁ = r ^ 2 := by
-    simp only [u, t₁]; field_simp; ring
-  have : ‖φ t₁ - 0‖ = 1 := by
-    simp only [φ, g, sub_zero, hut₁]
-    rw [Real.sqrt_sq hr0.le, norm_smul, hx₀, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hr0),
-      inv_mul_cancel₀ hr0.ne']
-  exact ⟨t₁, φ, t₁, hφ, h0, ⟨ht₁, le_rfl⟩, this.ge⟩
+  rw [← rotCubicField_zero]
+  exact rotCubic_unstable (by simp) one_pos hn
 
 /-- Two `C¹` systems with the same equilibrium and the same Jacobian (the zero matrix, all
 eigenvalues with zero real part), one globally asymptotically stable and one unstable. -/

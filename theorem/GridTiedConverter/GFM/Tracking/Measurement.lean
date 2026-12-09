@@ -1,6 +1,7 @@
 import theorem.GridTiedConverter.GFM.Tracking.Linear
 import theorem.SpecialFunctions.Elementary
 import theorem.Transform.Park
+import theorem.GridTiedConverter.CurrentControl.Feedforward
 
 /-! # Grid-forming frequency following: bandwidth, phase, ROCOF and the power filter
 
@@ -52,7 +53,8 @@ Results.
   has transfer `s H(s)` (`transfer_rocofPlant`; three states: `transfer_filterRocofPlant`),
   `|jω H(jω)|² = ω² |H(jω)|²` (`normSq_rocof`), and its gain never exceeds `K/D`
   (`normSq_rocof_le`), with equality at `ω_n` (`normSq_rocof_naturalFrequency`).
-* Power filter: `F(s) = ω_c/(s + ω_c)` (`transfer_powerFilterPlant`),
+* Power filter `Ṗ_f = ω_c (P_e − P_f)`: the low-pass plant `CurrentControl.lpf ω_c⁻¹`, with
+  `F(s) = ω_c/(s + ω_c)` (`CurrentControl.lpf_inv_transfer`),
   `|F(2jω₀)|² = ω_c²/(ω_c² + 4ω₀²)` (`normSq_powerFilter_ripple`), and the forced response
   `P + R (ω_c² cos(2ω₀t + ψ) + 2ω₀ω_c sin(2ω₀t + ψ))/(ω_c² + 4ω₀²) =
   P + R Re(F(2jω₀) e^{j(2ω₀t + ψ)})` is a trajectory (`rippleResponse_isTrajectory`,
@@ -415,24 +417,14 @@ def filterRocofPlant (g : VSMLPF) (δ : ℝ) : Linear.Plant 3 1 :=
 
 /-! ## The power filter and the double-frequency ripple -/
 
-/-- The power filter `Ṗ_f = ω_c (P_e − P_f)`: state and output `P_f`, input `P_e`. -/
-def powerFilterPlant (ωc : ℝ) : Linear.Plant 1 1 := ⟨!![-ωc], !![ωc], !![1], !![0]⟩
-
-/-- `P_f(s)/P_e(s) = F(s) = ω_c/(s + ω_c)` (`s ≠ −ω_c`). -/
-@[tmio M, powerlib_domain] theorem transfer_powerFilterPlant (ωc : ℝ) {s : ℂ}
-    (hs : s + ωc ≠ 0) : Linear.transfer (powerFilterPlant ωc) s 0 0 = ωc / (s + ωc) := by
-  rw [powerFilterPlant, LTI.transfer_fin_one _ _ _ _ (by simpa using hs)]
-  push_cast
-  ring
-
 /-- Attenuation of a double-frequency ripple: `|F(2jω₀)|² = ω_c²/(ω_c² + 4ω₀²)` (`ω_c ≠ 0`). -/
 @[tmio M, powerlib_domain] theorem normSq_powerFilter_ripple {ωc : ℝ} (hωc : ωc ≠ 0) (ω₀ : ℝ) :
-    normSq (Linear.transfer (powerFilterPlant ωc) (2 * (ω₀ : ℂ) * I) 0 0) =
+    normSq (Linear.transfer (CurrentControl.lpf ωc⁻¹) (2 * (ω₀ : ℂ) * I) 0 0) =
       ωc ^ 2 / (ωc ^ 2 + 4 * ω₀ ^ 2) := by
   have hs : 2 * (ω₀ : ℂ) * I + ωc = ⟨ωc, 2 * ω₀⟩ := by apply Complex.ext <;> simp
   have hne : 2 * (ω₀ : ℂ) * I + ωc ≠ 0 := by
     rw [hs]; intro h; have := congrArg Complex.re h; simp at this; exact hωc this
-  rw [transfer_powerFilterPlant ωc hne, hs, Complex.normSq_div, Complex.normSq_ofReal,
+  rw [CurrentControl.lpf_inv_transfer hωc hne, hs, Complex.normSq_div, Complex.normSq_ofReal,
     Complex.normSq_mk]
   ring
 
@@ -448,8 +440,8 @@ def rippleResponse (ωc ω₀ P R ψ t : ℝ) : Fin 1 → ℝ :=
 @[tmio TM, powerlib_domain] theorem rippleResponse_isTrajectory {ωc : ℝ} (hωc : ωc ≠ 0)
     (ω₀ P R ψ : ℝ) :
     ∀ t ∈ Set.Ici (0 : ℝ), HasDerivWithinAt (rippleResponse ωc ω₀ P R ψ)
-      ((powerFilterPlant ωc).A *ᵥ rippleResponse ωc ω₀ P R ψ t +
-        (powerFilterPlant ωc).B *ᵥ ![P + R * Real.cos (2 * ω₀ * t + ψ)]) (Set.Ici 0) t := by
+      ((CurrentControl.lpf ωc⁻¹).A *ᵥ rippleResponse ωc ω₀ P R ψ t +
+        (CurrentControl.lpf ωc⁻¹).B *ᵥ ![P + R * Real.cos (2 * ω₀ * t + ψ)]) (Set.Ici 0) t := by
   intro t _
   have hden : ωc ^ 2 + 4 * ω₀ ^ 2 ≠ 0 := by positivity
   apply HasDerivAt.hasDerivWithinAt
@@ -461,7 +453,7 @@ def rippleResponse (ωc ω₀ P R ψ t : ℝ) : Fin 1 → ℝ :=
   have hs := ((Real.hasDerivAt_sin (2 * ω₀ * t + ψ)).comp t ha).const_mul (2 * ω₀ * ωc)
   have h := (((hc.add hs).const_mul R).div_const (ωc ^ 2 + 4 * ω₀ ^ 2)).const_add P
   refine (h.congr_deriv ?_).congr_of_eventuallyEq ?_
-  · simp [powerFilterPlant, rippleResponse]
+  · simp [CurrentControl.lpf, rippleResponse]
     field_simp
     ring
   · exact Filter.Eventually.of_forall fun τ => by simp [rippleResponse]
@@ -470,14 +462,14 @@ def rippleResponse (ωc ω₀ P R ψ t : ℝ) : Fin 1 → ℝ :=
 (`F(0) = 1`), the ripple with the amplitude `|F(2jω₀)| R` and the phase shift `arg F(2jω₀)`. -/
 @[tmio M, powerlib_domain] theorem rippleResponse_eq {ωc : ℝ} (hωc : ωc ≠ 0) (ω₀ P R ψ t : ℝ) :
     rippleResponse ωc ω₀ P R ψ t 0 =
-      P + R * (Linear.transfer (powerFilterPlant ωc) (2 * (ω₀ : ℂ) * I) 0 0 *
+      P + R * (Linear.transfer (CurrentControl.lpf ωc⁻¹) (2 * (ω₀ : ℂ) * I) 0 0 *
         Complex.exp ((2 * ω₀ * t + ψ : ℝ) * I)).re := by
   have hs : 2 * (ω₀ : ℂ) * I + ωc = ⟨ωc, 2 * ω₀⟩ := by apply Complex.ext <;> simp
   have hne : 2 * (ω₀ : ℂ) * I + ωc ≠ 0 := by
     rw [hs]; intro h; have := congrArg Complex.re h; simp at this; exact hωc this
   have hden : ωc ^ 2 + 4 * ω₀ ^ 2 ≠ 0 := by positivity
-  rw [transfer_powerFilterPlant ωc hne, hs, Complex.exp_mul_I, Complex.mul_re, Complex.div_re,
-    Complex.div_im, Complex.normSq_mk]
+  rw [CurrentControl.lpf_inv_transfer hωc hne, hs, Complex.exp_mul_I, Complex.mul_re,
+    Complex.div_re, Complex.div_im, Complex.normSq_mk]
   simp only [rippleResponse, Matrix.cons_val_zero, Complex.ofReal_re, Complex.ofReal_im,
     Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
     ← Complex.ofReal_cos, ← Complex.ofReal_sin]
@@ -611,15 +603,15 @@ Implementation evidence: trajectory-level result outside the sentence language (
 @[tmio TM, powerlib_domain] private theorem filter_tendsto_rippleResponse {ωc : ℝ} (hωc : 0 < ωc)
     (E δ Ip φp In φn ω₀ : ℝ) {x : ℝ → Fin 1 → ℝ}
     (hx : ∀ t ∈ Set.Ici (0 : ℝ), HasDerivWithinAt x
-      ((powerFilterPlant ωc).A *ᵥ x t + (powerFilterPlant ωc).B *ᵥ
+      ((CurrentControl.lpf ωc⁻¹).A *ᵥ x t + (CurrentControl.lpf ωc⁻¹).B *ᵥ
         ![Transform.balanced E δ (ω₀ * t) ⬝ᵥ
           (Transform.balanced Ip φp (ω₀ * t) + Transform.negSeq In φn (ω₀ * t))]) (Set.Ici 0) t) :
     Filter.Tendsto (fun t => x t 0 - rippleResponse ωc ω₀ (3 / 2 * (E * Ip * Real.cos (δ - φp)))
       (3 / 2 * (E * In)) (δ + φn) t 0) Filter.atTop (nhds 0) := by
-  have hA : LinearSystems.IsHurwitz (powerFilterPlant ωc).A :=
-    (Linear.isHurwitz_one_iff _).mpr (by linarith)
+  have hA : LinearSystems.IsHurwitz (CurrentControl.lpf ωc⁻¹).A :=
+    (Linear.isHurwitz_one_iff _).mpr (by simp [CurrentControl.lpf, hωc])
   have hx' : ∀ t ∈ Set.Ici (0 : ℝ), HasDerivWithinAt x
-      ((powerFilterPlant ωc).A *ᵥ x t + (powerFilterPlant ωc).B *ᵥ
+      ((CurrentControl.lpf ωc⁻¹).A *ᵥ x t + (CurrentControl.lpf ωc⁻¹).B *ᵥ
         ![3 / 2 * (E * Ip * Real.cos (δ - φp)) +
           3 / 2 * (E * In) * Real.cos (2 * ω₀ * t + (δ + φn))]) (Set.Ici 0) t := by
     intro t ht

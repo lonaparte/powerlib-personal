@@ -78,6 +78,10 @@ Results.
   `asymptoticPhase_rate` (uniformly from every `x_*(σ)`), `infDist_orbit_rate` (orbital
   exponential stability at the rate `λ`), `spectrum_sectionMatrix_lt` (the multiplier
   hypothesis bounds the spectrum of `DΠ(p)`), **the theorem** `andronov_witt_rate`.
+* **The Andronov–Witt theorem** at some rate: `exists_rate_of_multipliers` (a rate `λ > 0`
+  below the nontrivial multipliers), `andronov_witt_of_multipliers` (`1` simple, all other
+  multipliers strictly inside the unit circle) and `andronov_witt` (deflated form: `M − f(p) wᵀ`
+  Schur stable for some `w ⬝ f(p) = 1`): asymptotic phase and orbital exponential stability.
 * **Optimality**: `norm_mulVec_le_of_infDist` (a map attracted to a set tangent to `ker P` has
   `‖P A h‖ ≤ ‖P‖ |c| ‖h‖`), `orbit_tangent`, `spectrum_sectionMatrix_le_of_decay`,
   `multipliers_le_of_decay`.
@@ -719,6 +723,88 @@ exists at the rate `λ` and is a Lipschitz function of the initial state (the co
   exact ⟨asymptoticPhase_rate hf hfK hxs hT hper hne hlam hρ,
     infDist_orbit_rate hf hfK hxs hT hper hne hlam hρ⟩
 
+
+/-- **A rate below the nontrivial multipliers.** If every multiplier `μ ≠ 1` of `M` lies strictly
+inside the unit circle, then for `T > 0` some rate `λ > 0` has every such multiplier of modulus
+`< e^{−λT}` (the spectrum is finite, Mathlib `Matrix.finite_spectrum`). -/
+@[tmio T, powerlib_foundation] theorem exists_rate_of_multipliers
+    {M : Matrix (Fin n) (Fin n) ℝ} {T : ℝ} (hT : 0 < T)
+    (hμ : ∀ μ ∈ spectrum ℂ (M.map (algebraMap ℝ ℂ)), μ ≠ 1 → ‖μ‖ < 1) :
+    ∃ lam : ℝ, 0 < lam ∧ ∀ μ ∈ spectrum ℂ (M.map (algebraMap ℝ ℂ)), μ ≠ 1 →
+      ‖μ‖ < Real.exp (-(lam * T)) := by
+  set S := spectrum ℂ (M.map (algebraMap ℝ ℂ)) \ {1} with hSdef
+  have hS : S.Finite := (Matrix.finite_spectrum _).sdiff
+  obtain ⟨q, hq0, hq1, hq⟩ : ∃ q : ℝ, 0 < q ∧ q < 1 ∧ ∀ μ ∈ S, ‖μ‖ < q := by
+    rcases hS.toFinset.eq_empty_or_nonempty with h | h
+    · refine ⟨1 / 2, by norm_num, by norm_num, fun μ hμS => ?_⟩
+      have := hS.mem_toFinset.2 hμS
+      simp [h] at this
+    · obtain ⟨μ₀, hμ₀, hmax⟩ := hS.toFinset.exists_max_image (fun μ => ‖μ‖) h
+      have hμ₀S := hS.mem_toFinset.1 hμ₀
+      have h0 := hμ μ₀ hμ₀S.1 hμ₀S.2
+      refine ⟨(‖μ₀‖ + 1) / 2, by positivity, by linarith, fun μ hμS => ?_⟩
+      have := hmax μ (hS.mem_toFinset.2 hμS)
+      linarith
+  refine ⟨-Real.log q / T, div_pos (neg_pos.2 (Real.log_neg hq0 hq1)) hT, fun μ hμs h1 => ?_⟩
+  rw [show -(-Real.log q / T * T) = Real.log q by field_simp, Real.exp_log hq0]
+  exact hq μ ⟨hμs, h1⟩
+
+/-- **The Andronov–Witt theorem, multiplier form.** If the trivial multiplier `1` of a
+nonconstant `T`-periodic orbit of `ẋ = f(x)` (`f` of class `C¹`, globally Lipschitz) is a simple
+root of the characteristic polynomial of the monodromy `M` and every other multiplier lies
+strictly inside the unit circle, the orbit is orbitally exponentially stable with asymptotic
+phase: there are `δ > 0`, `C ≥ 0`, `λ > 0` such that every solution starting within `δ` of a
+point `x_*(σ)` satisfies `‖x(t) − x_*(t + σ + θ)‖ ≤ C e^{−λt} ‖x(0) − x_*(σ)‖` for a phase
+`|θ| ≤ C ‖x(0) − x_*(σ)‖`, and every solution starting within `δ` of the orbit satisfies
+`dist(x(t), x_*(ℝ)) ≤ C e^{−λt} dist(x(0), x_*(ℝ))`. `andronov_witt_rate` at a rate `λ` below
+the nontrivial multipliers (`exists_rate_of_multipliers`); the phase is `θ = Θ_σ(x(0))`. -/
+@[tmio T, powerlib_foundation] theorem andronov_witt_of_multipliers (hf : ContDiff ℝ 1 f)
+    (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
+    {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (hne : f (xs 0) ≠ 0)
+    (h1 : (monodromy (variationalMatrix f xs) T 0).charpoly.rootMultiplicity 1 = 1)
+    (hμ : ∀ μ ∈ spectrum ℂ ((monodromy (variationalMatrix f xs) T 0).map (algebraMap ℝ ℂ)),
+      μ ≠ 1 → ‖μ‖ < 1) :
+    (∃ δ C lam : ℝ, 0 < δ ∧ 0 ≤ C ∧ 0 < lam ∧ ∀ (σ : ℝ) (x : ℝ → Fin n → ℝ),
+      IsIntegralCurveOn x (fun _ => f) (Ici 0) → ‖x 0 - xs σ‖ < δ →
+      ∃ θ : ℝ, |θ| ≤ C * ‖x 0 - xs σ‖ ∧
+        ∀ t, 0 ≤ t → ‖x t - xs (t + σ + θ)‖ ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs σ‖) ∧
+    ∃ δ C lam : ℝ, 0 < δ ∧ 0 ≤ C ∧ 0 < lam ∧ ∀ x : ℝ → Fin n → ℝ,
+      IsIntegralCurveOn x (fun _ => f) (Ici 0) → Metric.infDist (x 0) (range xs) < δ →
+      ∀ t, 0 ≤ t → Metric.infDist (x t) (range xs) ≤
+        C * Real.exp (-(lam * t)) * Metric.infDist (x 0) (range xs) := by
+  obtain ⟨lam, hlam, hμ'⟩ := exists_rate_of_multipliers hT hμ
+  obtain ⟨⟨δ, C, L, hδ, hC, hL, hph⟩, δ', C', hδ', hC', hd⟩ :=
+    andronov_witt_rate hf hfK hxs hT hper hne hlam h1 hμ'
+  refine ⟨⟨δ, max C L, lam, hδ, le_max_of_le_left hC, hlam, fun σ x hx hx0 => ?_⟩,
+    δ', C', lam, hδ', hC', hlam, hd⟩
+  obtain ⟨Θ, hΘ0, hΘL, hΘ⟩ := hph σ
+  refine ⟨Θ (x 0), ?_, fun t ht => (hΘ x hx hx0 t ht).trans ?_⟩
+  · have h := hΘL (x 0) (xs σ) hx0 (by simpa using hδ)
+    rw [hΘ0, sub_zero] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+  · gcongr
+    exact le_max_left _ _
+
+/-- **The Andronov–Witt theorem, deflated form.** If `M − f(p) wᵀ` is Schur stable for some `w`
+with `w ⬝ f(p) = 1` (`p = x_*(0)`; every nontrivial multiplier strictly inside the unit circle,
+`PoincareSection.schurStable_deflate_iff`), the orbit is orbitally exponentially stable with
+asymptotic phase (the two conclusions of `andronov_witt_of_multipliers`). -/
+@[tmio T, powerlib_foundation] theorem andronov_witt (hf : ContDiff ℝ 1 f)
+    (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
+    {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {w : Fin n → ℝ}
+    (hw : w ⬝ᵥ f (xs 0) = 1)
+    (hS : LTI.SchurStable (monodromy (variationalMatrix f xs) T 0 - vecMulVec (f (xs 0)) w)) :
+    (∃ δ C lam : ℝ, 0 < δ ∧ 0 ≤ C ∧ 0 < lam ∧ ∀ (σ : ℝ) (x : ℝ → Fin n → ℝ),
+      IsIntegralCurveOn x (fun _ => f) (Ici 0) → ‖x 0 - xs σ‖ < δ →
+      ∃ θ : ℝ, |θ| ≤ C * ‖x 0 - xs σ‖ ∧
+        ∀ t, 0 ≤ t → ‖x t - xs (t + σ + θ)‖ ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs σ‖) ∧
+    ∃ δ C lam : ℝ, 0 < δ ∧ 0 ≤ C ∧ 0 < lam ∧ ∀ x : ℝ → Fin n → ℝ,
+      IsIntegralCurveOn x (fun _ => f) (Ici 0) → Metric.infDist (x 0) (range xs) < δ →
+      ∀ t, 0 ≤ t → Metric.infDist (x t) (range xs) ≤
+        C * Real.exp (-(lam * t)) * Metric.infDist (x 0) (range xs) := by
+  obtain ⟨h1, hμ⟩ :=
+    (schurStable_deflate_iff (monodromy_mulVec_velocity hf hxs hT hper) hne hw).1 hS
+  exact andronov_witt_of_multipliers hf hfK hxs hT hper hne h1 hμ
 
 /-! ## The rate cannot be improved -/
 

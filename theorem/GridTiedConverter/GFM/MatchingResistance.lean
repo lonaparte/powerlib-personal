@@ -51,6 +51,7 @@ noncomputable section
 namespace powerlib.GFM
 namespace MatchingNetwork
 open Complex Filter Topology
+open SpecialFunctions (hasDerivAt_phasor hasDerivAt_phasorConj)
 
 namespace Model
 
@@ -232,9 +233,9 @@ def Fδ (δ0 : ℝ) (R : ℝ) : ℂ :=
   have hj2 := (hR.add_const (p.X * I : ℂ)).inv hz2
   have hδc : HasDerivAt (fun R : ℝ => ((δ R : ℝ) : ℂ)) d 0 := hδ.ofReal_comp
   have hφ := HasDerivAt.comp (h := fun R : ℝ => ((δ R : ℝ) : ℂ)) (0 : ℝ)
-    (p.hasDerivAt_φ ((δ 0 : ℝ) : ℂ)) hδc
+    (hasDerivAt_phasor p.A ((δ 0 : ℝ) : ℂ)) hδc
   have hφt := HasDerivAt.comp (h := fun R : ℝ => ((δ R : ℝ) : ℂ)) (0 : ℝ)
-    (p.hasDerivAt_φt ((δ 0 : ℝ) : ℂ)) hδc
+    (hasDerivAt_phasorConj p.A ((δ 0 : ℝ) : ℂ)) hδc
   have hKv := (hi1.add hi2).const_mul ((p.an : ℂ) * p.A ^ 2 / 2)
   have hHj := (hi1.sub hi2).const_mul (I * ((p.an : ℂ) * p.A ^ 2 / 2))
   have hP1 := ((hφ.const_mul (-(p.V : ℂ))).const_add ((p.A : ℂ) ^ 2)).const_mul I

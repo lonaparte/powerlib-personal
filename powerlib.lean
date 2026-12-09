@@ -824,7 +824,6 @@ import theorem.Stochastic.SchilderGood
 import theorem.Stochastic.BrownianMaximal
 import theorem.Stochastic.ExpApprox
 import theorem.Stochastic.Schilder
-import theorem.GridTiedConverter.GFM.Noise.FreidlinWentzellSaddle
 import theorem.Stochastic.ControlApprox
 import theorem.Stochastic.MomentumNoise
 import theorem.Stochastic.FilterNoise

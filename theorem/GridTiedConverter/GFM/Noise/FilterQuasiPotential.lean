@@ -53,7 +53,8 @@ Results.
   `U(δ) = Params.potential (δ − α)`; at the stable equilibrium and the saddle, the two-state
   value `2D ΔU/σ_P²`); `Params.potential_lt_potential` (the potential rises from `δ_s` up to the
   saddle angle), `Params.escBarrier` (`ΔU = U(π − arcsin s) − U(arcsin s)`),
-  `Params.escBarrier_pos`.
+  `Params.escBarrier_pos`; `Params.xs`, `Params.xu` (the stable equilibrium `(arcsin s + α, 0)`
+  and the saddle `(π − arcsin s + α, 0)`).
 * Three-state: `Params3.hj_filter` (the Hamilton–Jacobi Hamiltonian of
   `c (M ω²/2 + U(δ) + (P_f − P(δ))²/(2A))`, `c = 2(D − A/ω_c)/σ_P²`, is
   `−c [(A/ω_c) ω² + (1 + cos(δ − α)) ω (P_f − P(δ)) + (ω_c/A)(P_f − P(δ))²] ≤ 0`),
@@ -228,6 +229,13 @@ def escBarrier : ℝ :=
   have hs1 : (p.Pref - p.c0) / p.A < 1 := by rw [div_lt_one hA]; linarith
   have ha1 : Real.arcsin ((p.Pref - p.c0) / p.A) < π / 2 := Real.arcsin_lt_pi_div_two.mpr hs1
   exact sub_pos.mpr (p.potential_lt_potential h0 h1 (by linarith) le_rfl)
+
+/-- The stable equilibrium `x_s = (arcsin s + α, 0)` of the two-state model
+(`s = (P_ref − c₀)/A`). -/
+abbrev xs : Fin 2 → ℝ := ![Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0]
+
+/-- The saddle `x_u = (π − arcsin s + α, 0)` of the two-state model. -/
+abbrev xu : Fin 2 → ℝ := ![π - Real.arcsin ((p.Pref - p.c0) / p.A) + p.α, 0]
 
 end Params
 

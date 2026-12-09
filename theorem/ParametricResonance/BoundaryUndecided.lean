@@ -612,7 +612,7 @@ satisfy `P(ε) = I + εT M + ε² N + O(ε³)` (`‖·‖ ≤ C ε³` on `(0, ε
         (C := 2 * (‖N‖ + C) ^ 2 + 4 * T * ‖M‖ * C) 3 (by positivity) (by positivity) hε₁
         fun ε h0 h1 => (hY ε h0 h1).2.2
     filter_upwards [e1, e2, e3] with ε h1 h2 h3
-    exact Averaging.schurStable_of_jury h1 (by rw [hdetY]; exact h2) h3
+    exact Criteria.schurStable_fin_two_of_jury h1 (by rw [hdetY]; exact h2) h3
   · have e2 : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < -(P ε - 1).det :=
       eventually_pos_of_bound_on (h := fun ε => -(P ε - 1).det) (b := -(T * mixedDet M N))
         (C := 2 * (‖N‖ + C) ^ 2 + 4 * T * ‖M‖ * C) 3 (by nlinarith) (by positivity) hε₁

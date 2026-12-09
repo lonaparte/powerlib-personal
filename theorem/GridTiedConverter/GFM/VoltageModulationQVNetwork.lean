@@ -162,7 +162,7 @@ omit c ωb in
     nid R X δ0 E0 V0 = ((E0 * Real.cos δ0 - V0) * R + E0 * Real.sin δ0 * X) / (R ^ 2 + X ^ 2) ∧
       niq R X δ0 E0 V0 =
         (E0 * Real.sin δ0 * R - (E0 * Real.cos δ0 - V0) * X) / (R ^ 2 + X ^ 2) := by
-  simp [nid, niq, NetworkLag.current0, NetworkLag.imp, Complex.div_re, Complex.div_im,
+  simp [nid, niq, NetworkLag.current0, SpecialFunctions.imp, Complex.div_re, Complex.div_im,
     Complex.normSq_apply, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
   constructor <;> ring
 

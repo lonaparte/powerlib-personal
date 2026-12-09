@@ -1,4 +1,5 @@
 import theorem.Periodic.DegenerateFlipReduction
+import Mathlib.Analysis.Calculus.FormalMultilinearSeries
 
 /-! # A fixed point with a simple multiplier `+1`: reduction to the fold and cubic normal forms
 
@@ -102,6 +103,11 @@ Results.
   asymptotic stability), `foldCoeffs_eq_zero_of_fixedPoints` — they force `a = 0`, `b = 0`;
   `lyapunovStable_of_fixedCurve` — a curve of fixed points transverse to `ker w` makes `p`
   Lyapunov stable, not asymptotically stable (the reduced map is the identity).
+* Taylor expansions of any order along curves: `isBigO_taylor_order`,
+  `isBigO_sub_of_taylor_order`.
+* `exists_reduced_map_near_candidate_at` — the centre manifold within `O(x^q)` of a candidate
+  curve of defect `O(t^q)` at a simple multiplier `μ = ±1` (at `μ = −1`:
+  `FlipReduction.exists_reduced_map_near_candidate`).
 
 Corrections.
 None: an extension (the critical multiplier `+1` of a periodic solution of a non-autonomous
@@ -894,5 +900,274 @@ not locally asymptotically stable. -/
     have : e = 0 := by simpa using h0
     rw [this, map_zero] at hwe
     linarith
+
+/-! ## Taylor expansions of any order along curves -/
+
+section Taylor
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The Taylor remainder of order `q` along a function of order one.** If
+`‖N e − ∑_{2 ≤ j ≤ q} Pⱼ(e, …, e)‖ ≤ K ‖e‖^{q+1}` near `0`, `α = O(g)` and `g → 0`, then the
+remainder along `α` is `O(g^{q+1})`. -/
+@[tmio T, powerlib_foundation] theorem isBigO_taylor_order {N : E → E}
+    {Pj : FormalMultilinearSeries ℝ E E} {q : ℕ} {K ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖N e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤ K * ‖e‖ ^ (q + 1))
+    {Z : Type*} {l : Filter Z} {g : Z → ℝ} (hg : Tendsto g l (𝓝 0)) {α : Z → E}
+    (hα : α =O[l] g) :
+    (fun z => N (α z) - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => α z)) =O[l]
+      fun z => g z ^ (q + 1) := by
+  have hR0 : (fun e => N e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e))
+      =O[𝓝 (0 : E)] fun e => ‖e‖ ^ (q + 1) := by
+    refine IsBigO.of_bound K ?_
+    filter_upwards [Metric.closedBall_mem_nhds (0 : E) hρ₀] with e he
+    rw [Metric.mem_closedBall, dist_zero_right] at he
+    rw [norm_pow, norm_norm]
+    exact hTay e he
+  exact (hR0.comp_tendsto (hα.trans_tendsto hg)).trans (hα.norm_left.pow (q + 1))
+
+/-- **The map at two nearby points, from an expansion of order `q`.** If `α, β = O(g)`,
+`α − β = O(g^q)` and `g → 0`, then `N(α) − N(β) = O(g^{q+1})`: the homogeneous terms of degree
+`j ≥ 2` change by `O(g^{j−1} g^q)`, the remainders are `O(g^{q+1})`. -/
+@[tmio T, powerlib_foundation] theorem isBigO_sub_of_taylor_order {N : E → E}
+    {Pj : FormalMultilinearSeries ℝ E E} {q : ℕ} {K ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖N e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤ K * ‖e‖ ^ (q + 1))
+    {Z : Type*} {l : Filter Z} {g : Z → ℝ} (hg : Tendsto g l (𝓝 0)) {α β : Z → E}
+    (hα : α =O[l] g) (hβ : β =O[l] g) (hαβ : (fun z => α z - β z) =O[l] fun z => g z ^ q) :
+    (fun z => N (α z) - N (β z)) =O[l] fun z => g z ^ (q + 1) := by
+  have hj : ∀ j ∈ Finset.Icc 2 q, (fun z => Pj j (fun _ => α z) - Pj j (fun _ => β z)) =O[l]
+      fun z => g z ^ (q + 1) := fun j hj => by
+    have hj2 : 2 ≤ j := (Finset.mem_Icc.mp hj).1
+    have hαβ' : (fun z => (fun _ : Fin j => α z) - fun _ => β z) =O[l] fun z => g z ^ q :=
+      (isBigO_diag hαβ).congr_left fun z => by funext i; simp
+    have h := isBigO_multilin_sub (Pj j) (isBigO_diag hα) (isBigO_diag hβ) hαβ'
+    rw [Fintype.card_fin] at h
+    exact h.trans ((Dynamics.isBigO_pow_of_tendsto hg (by omega : q + 1 ≤ j - 1 + q)).congr_left
+      fun z => by rw [pow_add])
+  have hsum : (fun z => ∑ j ∈ Finset.Icc 2 q, (Pj j (fun _ => α z) - Pj j (fun _ => β z)))
+      =O[l] fun z => g z ^ (q + 1) :=
+    (IsBigO.sum hj).congr_left fun z => Finset.sum_apply z _ _
+  have hRα := isBigO_taylor_order hρ₀ hTay hg hα
+  have hRβ := isBigO_taylor_order hρ₀ hTay hg hβ
+  refine ((hRα.sub hRβ).add hsum).congr_left fun z => ?_
+  rw [Finset.sum_sub_distrib]
+  abel
+
+end Taylor
+
+/-! ## The centre manifold near a candidate curve, at a multiplier `μ = ±1` -/
+
+/-- **The centre manifold near a candidate curve, at a simple multiplier `μ = ±1`.** Let
+`P : ℝⁿ → ℝⁿ` fix `p` with strict derivative `M`, `M v = μ v`, `w ∘ M = μ w`, `w v = 1`,
+`|μ| = 1`, and a power of the deflated map `M − μ v wᵀ` of norm below one. Let `η : ℝ → ℝⁿ`
+(`η(0) = 0`, `η'(0) = 0` strictly, `w ∘ η = 0`) describe a candidate curve `t ↦ p + t v + η(t)`
+whose invariance defect `Q(P(p + t v + η t) − p) − η(w(P(p + t v + η t) − p))` is `O(t^q)`
+(`Q e = e − (w e) v`, `q ≥ 1`). Then there are a map `r : ℝ¹ → ℝ¹` (the map restricted to a
+centre manifold, in the coordinate `w`) and the stable coordinate `y` of that centre manifold,
+with `y(x) = η(x) + O(‖x‖^q)` and `r(x) = μ x + w N(x v + y(x))` near `0`
+(`N e = P(p + e) − p − M e`), whose local asymptotic stability gives that of `P` at `p`, and
+which is Lyapunov stable exactly when `P` is. At `μ = −1` it gives
+`FlipReduction.exists_reduced_map_near_candidate`; the coordinates are those of the reflected
+monodromy (`coordMap_conj_at`). -/
+@[tmio T, powerlib_foundation] theorem exists_reduced_map_near_candidate_at {P : ℝⁿ → ℝⁿ}
+    {p : ℝⁿ} (hμ : |μ| = 1) (hP : HasStrictFDerivAt P M p) (hPp : P p = p) (hv : M v = μ • v)
+    (hw : ∀ e, w (M e) = μ * w e) (hwv : w v = 1) {m : ℕ} (hm : 0 < m)
+    (hLm : ‖deflateAt M v w μ ^ m‖ < 1) {η : ℝ → ℝⁿ} (hη : HasStrictDerivAt η 0 0)
+    (hη0 : η 0 = 0) (hwη : ∀ t, w (η t) = 0) {q : ℕ} (hq : 1 ≤ q)
+    (hD : (fun t : ℝ => specProj v w (P (p + (t • v + η t)) - p) -
+      η (w (P (p + (t • v + η t)) - p))) =O[𝓝 0] fun t => t ^ q) :
+    ∃ r : ℝ¹ → ℝ¹, ∃ y : ℝ¹ → ℝⁿ,
+      (fun x : ℝ¹ => y x - η (x 0)) =O[𝓝 0] (fun x => ‖x‖ ^ q) ∧
+      (∀ᶠ x in 𝓝 0, r x 0 = μ * x 0 + w (nonlin P p M (x 0 • v + y x))) ∧
+      (Map.LocalAsymptoticStable r 0 → Map.LocalAsymptoticStable P p) ∧
+      (Map.LyapunovStable r 0 ↔ Map.LyapunovStable P p) := by
+  have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
+  have hv' : reflect M v w μ v = -v := reflect_self hv hwv
+  have hw' : ∀ e, w (reflect M v w μ e) = -w e := w_reflect hw hwv
+  rw [← deflate_reflect] at hLm
+  set Ld := deflate (reflect M v w μ) v w with hLdef
+  have hLd : ∀ e, Ld e = M e - (μ * w e) • v := fun e => by
+    rw [hLdef, deflate_reflect, deflateAt_apply]
+  obtain ⟨θ, hθ0, hθ1, hθm⟩ := exists_rate hm hLm
+  -- the size of the nonlinearities
+  have hεr : 0 < (1 - θ) / (2 * ((q : ℝ) + 2)) := div_pos (by linarith) (by positivity)
+  let ε : NNReal := ⟨(1 - θ) / (2 * ((q : ℝ) + 2)), hεr.le⟩
+  have hεe : (ε : ℝ) = (1 - θ) / (2 * ((q : ℝ) + 2)) := rfl
+  have hε0 : 0 < ε := by rw [← NNReal.coe_pos, hεe]; exact hεr
+  have hqε : ((q : ℝ) + 2) * ε = (1 - θ) / 2 := by rw [hεe]; field_simp
+  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
+  have hεpos : (0 : ℝ) < ε := hεr
+  have h3ε : 3 * (ε : ℝ) ≤ (1 - θ) / 2 := by nlinarith
+  have hgap : θ + 3 * ε < 1 := by linarith
+  have hθ2 : θ + 2 * ε < 1 := by linarith
+  have hεa : (ε : ℝ) < 1 := by linarith
+  have hκ1 : θ + ε < 1 - ε := by linarith
+  have hκq : θ + ε < (1 - ε) ^ q := by
+    have hb := one_add_mul_le_pow (a := -(ε : ℝ)) (by linarith) q
+    rw [← sub_eq_add_neg] at hb
+    nlinarith
+  -- coordinates and the linear part
+  set Φ := coordMap (reflect M v w μ) v w m θ with hΦ
+  set Ψ := coordInv (n := n) v hm with hΨ
+  set B := orbitShift m hm θ Ld with hBdef
+  set A : ℝ¹ →L[ℝ] ℝ¹ := μ • ContinuousLinearMap.id ℝ ℝ¹ with hAdef
+  have hAs : Function.Surjective A := fun x => ⟨μ⁻¹ • x, by
+    rw [hAdef, smul_apply, ContinuousLinearMap.id_apply, smul_smul,
+      mul_inv_cancel₀ hμ0, one_smul]⟩
+  have hA : ∀ x, 1 * ‖x‖ ≤ ‖A x‖ := fun x => by
+    rw [hAdef, smul_apply, ContinuousLinearMap.id_apply, norm_smul,
+      Real.norm_eq_abs, hμ]
+  have hB : ∀ u, ‖B u‖ ≤ θ * ‖u‖ := norm_orbitShift_le hm hθ0 hθm
+  -- the cut-off nonlinearity
+  obtain ⟨hN', hN0⟩ := nonlin_spec hP hPp
+  set ε' : NNReal := ε / ((‖Φ‖₊ + 1) * (‖Ψ‖₊ + 1)) with hε'
+  have hε'0 : 0 < ε' := by rw [hε']; positivity
+  obtain ⟨ρ₁, hρ₁, Nc, hNcl, hNc0, hNcN⟩ :=
+    Map.CenterManifold.exists_lipschitz_cutoff hN' hN0 hε'0
+  set f := cutF (reflect M v w μ) v w hm θ Nc with hfdef
+  set g := cutG (reflect M v w μ) v w hm θ Nc with hgdef
+  have hK : ‖Φ‖₊ * ε' * ‖Ψ‖₊ ≤ ε := by
+    rw [hε', ← NNReal.coe_le_coe]
+    push_cast
+    have ha := norm_nonneg Φ
+    have hb := norm_nonneg Ψ
+    have hε := ε.coe_nonneg
+    rw [mul_div_assoc', div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    nlinarith [mul_nonneg hε ha, mul_nonneg hε hb, mul_nonneg (mul_nonneg hε ha) hb]
+  have hfl : LipschitzWith ε f := (lipschitzWith_cut hm θ hNcl).1.weaken hK
+  have hgl : LipschitzWith ε g := (lipschitzWith_cut hm θ hNcl).2.weaken hK
+  have hf0 : f 0 = 0 := by simp [hfdef, cutF, hNc0]
+  have hg0 : g 0 = 0 := by simp [hgdef, cutG, hNc0]
+  -- the centre manifold, its range and its graph
+  set h := Map.CenterManifold.centreGraph A B f g with hhdef
+  obtain ⟨hh, hh0, hinv⟩ :=
+    Map.CenterManifold.centreGraph_spec hAs hA hB hθ0.le hfl hgl hf0 hg0 (by simpa using hgap)
+  set T : ℝⁿ →L[ℝ] (Fin m → ℝⁿ) := (orbitEmb m θ Ld).comp (specProj v w) with hTdef
+  set Kr : Submodule ℝ (Fin m → ℝⁿ) := LinearMap.range (T : ℝⁿ →ₗ[ℝ] (Fin m → ℝⁿ)) with hKr
+  have hKc : IsClosed (Kr : Set (Fin m → ℝⁿ)) := Submodule.closed_of_finiteDimensional _
+  have hBK : ∀ y ∈ Kr, B y ∈ Kr := by
+    rintro _ ⟨z, rfl⟩
+    refine ⟨reflect M v w μ z, ?_⟩
+    simp only [hTdef, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_comp,
+      Function.comp_apply, hBdef]
+    rw [orbitShift_orbitEmb hm hθ0.ne', (deflate_specProj hv' hw' hwv z).1]
+  have hgK : ∀ x, ∀ y ∈ Kr, g (x, y) ∈ Kr := fun x y _ => ⟨Nc (Ψ (x, y)), rfl⟩
+  have hhK : ∀ x, h x ∈ Kr := fun x =>
+    Map.CenterManifold.centreGraph_mem hKc hBK hgK hAs hA hB hθ0.le hfl hgl hf0 hg0
+      (by simpa using hgap) x
+  have hgraph : ∀ x, Φ (Ψ (x, h x)) = (x, h x) := fun x => by
+    obtain ⟨z, hz⟩ := hhK x
+    rw [← hz]
+    exact coordMap_coordInv hwv hm θ x z
+  -- the map read in the coordinates
+  have hG : ∀ e, ‖e‖ < ρ₁ →
+      Φ ((fun e => P (p + e) - p) e) = Map.CenterManifold.splitMap A B f g (Φ e) :=
+    fun e he => coordMap_conj_at hv hw hwv hm hθ0.ne' (hNcN e he.le)
+  -- identities along a curve `e = t v + y`, `w y = 0`
+  have hPe : ∀ e, P (p + e) - p = M e + nonlin P p M e := fun e => by simp only [nonlin]; abel
+  have hwP : ∀ (t : ℝ) (y : ℝ¹ → ℝⁿ) (x : ℝ¹), w (y x) = 0 →
+      w (P (p + (t • v + y x)) - p) = μ * t + w (nonlin P p M (t • v + y x)) :=
+    fun t y x hy => by
+      rw [hPe, map_add, hw]
+      simp [map_add, map_smul, hwv, hy]
+  -- the candidate graph in the coordinates
+  set φ : ℝ¹ → (Fin m → ℝⁿ) := fun x => orbitEmb m θ Ld (η (x 0)) with hφdef
+  have hφ0 : φ 0 = 0 := by simp [hφdef, hη0]
+  have hp0 : HasStrictFDerivAt (fun x : ℝ¹ => x 0)
+      (EuclideanSpace.proj (0 : Fin 1) : ℝ¹ →L[ℝ] ℝ) 0 := by
+    have e : (fun x : ℝ¹ => x 0) = ⇑(EuclideanSpace.proj (0 : Fin 1) : ℝ¹ →L[ℝ] ℝ) := by
+      funext x; simp
+    rw [e]
+    exact ContinuousLinearMap.hasStrictFDerivAt (EuclideanSpace.proj (0 : Fin 1) : ℝ¹ →L[ℝ] ℝ)
+  have hφ : HasStrictFDerivAt φ (0 : ℝ¹ →L[ℝ] (Fin m → ℝⁿ)) 0 := by
+    have h2 : HasStrictFDerivAt η (0 : ℝ →L[ℝ] ℝⁿ) ((fun x : ℝ¹ => x 0) 0) := by
+      have := hη.hasStrictFDerivAt
+      simpa using this
+    have h3 := (orbitEmb m θ Ld).hasStrictFDerivAt.comp (0 : ℝ¹) (h2.comp (0 : ℝ¹) hp0)
+    convert h3 using 1
+    ext x
+    simp
+  have hx0lim : Tendsto (fun x : ℝ¹ => x 0) (𝓝 0) (𝓝 0) := by
+    simpa using hp0.continuousAt.tendsto
+  have hu1' : (fun x : ℝ¹ => x 0) =O[𝓝 0] fun x => ‖x‖ ^ 1 := by
+    simpa using isBigO_coord_pow 1
+  have hηO : (fun x : ℝ¹ => η (x 0)) =O[𝓝 0] fun x => ‖x‖ ^ 1 := by
+    have h1 : η =O[𝓝 0] fun t : ℝ => t := by
+      have := hη.hasDerivAt.isLittleO
+      simp only [hη0, sub_zero, smul_zero] at this
+      exact this.isBigO
+    exact (h1.comp_tendsto hx0lim).trans hu1'
+  have heη : (fun x : ℝ¹ => x 0 • v + η (x 0)) =O[𝓝 0] fun x => ‖x‖ ^ 1 :=
+    (isBigO_smul_const hu1' v).add hηO
+  have hnorm0 : Tendsto (fun x : ℝ¹ => ‖x‖ ^ 1) (𝓝 0) (𝓝 0) := by
+    simpa using (tendsto_norm_zero (E := ℝ¹)).pow 1
+  have hevη : ∀ᶠ x : ℝ¹ in 𝓝 0, ‖x 0 • v + η (x 0)‖ ≤ ρ₁ := by
+    have := (heη.trans_tendsto hnorm0).eventually (Metric.closedBall_mem_nhds 0 hρ₁)
+    filter_upwards [this] with x hx
+    simpa using hx
+  -- its invariance defect is `−T D` with the defect `D` in `ℝⁿ`
+  have hDc : (fun x => φ (A x + f (x, φ x)) - B (φ x) - g (x, φ x)) =O[𝓝 0]
+      fun x => ‖x‖ ^ q := by
+    have hD' := ((hD.comp_tendsto hx0lim).trans (isBigO_coord_pow q))
+    refine (((orbitEmb m θ Ld).isBigO_comp _ _).trans hD').neg_left.congr' ?_ EventuallyEq.rfl
+    filter_upwards [hevη] with x hx1
+    have hΨφ : coordInv v hm (x, φ x) = x 0 • v + η (x 0) := by
+      rw [coordInv_apply]
+      show x 0 • v + orbitEmb m θ Ld (η (x 0)) ⟨0, hm⟩ = _
+      rw [orbitEmb_zero]
+    have hNe := hNcN _ hx1
+    have hfφ : f (x, φ x) = centreCoord w (nonlin P p M (x 0 • v + η (x 0))) := by
+      simp only [hfdef, cutF, hΨφ, hNe]; rfl
+    have hgφ : g (x, φ x) =
+        orbitEmb m θ Ld (specProj v w (nonlin P p M (x 0 • v + η (x 0)))) := by
+      simp only [hgdef, cutG, hΨφ, hNe]; rfl
+    have hc : (A x + f (x, φ x)) 0 = μ * x 0 + w (nonlin P p M (x 0 • v + η (x 0))) := by
+      rw [hfφ]; simp [hAdef, centreCoord_apply_zero]
+    have hQP : specProj v w (P (p + (x 0 • v + η (x 0))) - p) =
+        Ld (η (x 0)) + specProj v w (nonlin P p M (x 0 • v + η (x 0))) := by
+      rw [hPe, map_add, specProj_apply (e := M _), hw, hLd, hwη]
+      simp only [map_add, map_smul, hv, hwv, hwη, smul_eq_mul, mul_one, add_zero, mul_zero,
+        zero_smul, sub_zero]
+      module
+    have hwP' := hwP (x 0) (fun x => η (x 0)) x (hwη _)
+    show -(orbitEmb m θ Ld (specProj v w (P (p + (x 0 • v + η (x 0))) - p) -
+        η (w (P (p + (x 0 • v + η (x 0))) - p)))) =
+      orbitEmb m θ Ld (η ((A x + f (x, φ x)) 0)) - B (orbitEmb m θ Ld (η (x 0))) - g (x, φ x)
+    rw [hc, hBdef, orbitShift_orbitEmb hm hθ0.ne', hgφ, hQP, hwP']
+    simp only [map_sub, map_add]
+    abel
+  -- the approximation of the centre manifold by the candidate
+  have happrox := Map.CenterManifold.isBigO_sub_of_defect hAs hA hB hθ0.le hfl hgl hf0 hg0
+    (by simpa using hεa) hh hh0 hinv hφ hφ0 hq hDc (by simpa using hκq) (by simpa using hκ1)
+  set π₀ : (Fin m → ℝⁿ) →L[ℝ] ℝⁿ :=
+    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m => EuclideanSpace ℝ (Fin n)) ⟨0, hm⟩
+    with hπ₀
+  have hy : (fun x : ℝ¹ => h x ⟨0, hm⟩ - η (x 0)) =O[𝓝 0] fun x => ‖x‖ ^ q := by
+    refine ((π₀.isBigO_comp _ _).trans happrox).congr_left fun x => ?_
+    show (h x - orbitEmb m θ Ld (η (x 0))) ⟨0, hm⟩ = _
+    rw [Pi.sub_apply, orbitEmb_zero]
+  have heh : (fun x : ℝ¹ => x 0 • v + h x ⟨0, hm⟩) =O[𝓝 0] fun x => ‖x‖ ^ 1 := by
+    have := heη.add (hy.trans (isBigO_norm_pow_of_le hq))
+    refine this.congr_left fun x => ?_
+    abel
+  have hevh : ∀ᶠ x : ℝ¹ in 𝓝 0, ‖x 0 • v + h x ⟨0, hm⟩‖ ≤ ρ₁ := by
+    have := (heh.trans_tendsto hnorm0).eventually (Metric.closedBall_mem_nhds 0 hρ₁)
+    filter_upwards [this] with x hx
+    simpa using hx
+  refine ⟨Map.CenterManifold.reducedMap A f h, fun x => h x ⟨0, hm⟩, hy, ?_,
+    fun hr => localAsymptoticStable_of_translate
+      (Map.CenterManifold.localAsymptoticStable_of_reduced hB hθ0.le hfl hgl hθ2 hh hh0 hinv
+        (coordInv_coordMap hm θ) hρ₁ hG hr),
+    fun hr => lyapunovStable_of_translate
+      (Map.CenterManifold.lyapunovStable_of_reduced hAs hA hB hθ0.le hfl hgl
+        (by simpa using hgap) hθ2 hh hh0 hinv (coordInv_coordMap hm θ) hρ₁ hG hr),
+    fun hLS => Map.CenterManifold.lyapunovStable_reduced hh hh0 hinv hgraph hρ₁ hG
+      (lyapunovStable_translate hLS)⟩
+  filter_upwards [hevh] with x hxh
+  have hΨh : coordInv v hm (x, h x) = x 0 • v + h x ⟨0, hm⟩ := by rw [coordInv_apply]
+  have hfh : f (x, h x) = centreCoord w (nonlin P p M (x 0 • v + h x ⟨0, hm⟩)) := by
+    simp only [hfdef, cutF, hΨh, hNcN _ hxh]; rfl
+  rw [Map.CenterManifold.reducedMap, hfh]
+  simp [hAdef, centreCoord_apply_zero]
 
 end powerlib.Periodic.FoldReduction

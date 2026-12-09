@@ -125,8 +125,8 @@ subcritical Hopf boundary). -/
   by_cases hr : m.Routh
   · exact Or.inl hr
   right
-  unfold Model.RouthViolation at hv
-  unfold Model.Routh at hr
+  unfold Model.RouthViolation Criteria.QuarticRouthViolation at hv
+  unfold Model.Routh Criteria.QuarticRouth at hr
   push Not at hv hr
   obtain ⟨-, -, v1, v0, v4⟩ := hv
   have h0 : 0 < m.g.coeff0 m.Q := by

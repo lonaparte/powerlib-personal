@@ -35,7 +35,7 @@ the droop-loop data on the Hopf surface (`a = M ω² − D ω_q k`, `b = −D(ω
     rw [pairing_eq_dotProduct, hpstar]
     simp only [dotProduct, Fin.sum_univ_three]
     ring
-  refine ⟨⟨h0, hw, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨⟨hw, ?_, ?_, ?_⟩, h0⟩, ?_⟩
   · rw [hJ]; exact hopf_right hM.ne' hω.ne' hc
   · rw [hJ]
     have h := transpose_mulVec_conj_div (z := starRingEnd ℂ (hopfN0 M D ω w k))

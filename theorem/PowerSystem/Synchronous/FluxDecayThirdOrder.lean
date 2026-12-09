@@ -142,7 +142,7 @@ multiplier of the family lies inside the unit circle for all small `ε > 0`. -/
         16 * (f.ω₀ * f.K2h / (2 * f.H * f.ν)) * (-(f.K4h / f.Td0)) * f.ν *
           (2 * (f.dh * f.ν) * f.fieldPole + f.ν * (-(f.Dh / (2 * f.H)))) =
         -(32 * f.ν * ((f.K₃ * f.Td0) ^ 2 * f.ν ^ 2 + 1) / (f.K₃ * f.Td0) ^ 2) * f.fieldMixed := by
-      simp only [Weak.fieldMixed, Weak.fieldPole]
+      simp only [Weak.fieldMixed, Limit.fieldPole]
       field_simp
       ring
     rw [hf, mul_zero] at e
@@ -151,7 +151,7 @@ multiplier of the family lies inside the unit circle for all small `ε > 0`. -/
   have hw' : f.Dh * (f.K₃ * f.Td0) + 4 * f.H * f.dh ≠ 0 := by
     intro h
     apply hw
-    simp only [Weak.fieldPole]
+    simp only [Limit.fieldPole]
     field_simp
     linear_combination (-(f.ν) : ℝ) * h
   refine ⟨hw', ?_, ?_⟩
@@ -162,17 +162,17 @@ multiplier of the family lies inside the unit circle for all small `ε > 0`. -/
       intro h; apply hw'; linear_combination h
     have e2 : 2 * (f.dh * f.ν) * f.fieldPole + f.ν * -(f.Dh / (2 * f.H)) =
         -(f.ν * (4 * f.H * f.dh + f.Dh * (f.K₃ * f.Td0))) / (2 * f.H * (f.K₃ * f.Td0)) := by
-      simp only [Weak.fieldPole]; field_simp; ring
+      simp only [Limit.fieldPole]; field_simp; ring
     have e3 : f.dh * f.ν * f.fieldPole + f.ν * -(f.Dh / (2 * f.H)) / 2 =
         -(f.ν * (4 * f.H * f.dh + f.Dh * (f.K₃ * f.Td0))) / (4 * f.H * (f.K₃ * f.Td0)) := by
-      simp only [Weak.fieldPole]; field_simp; ring
+      simp only [Limit.fieldPole]; field_simp; ring
     have h5 : 4 * f.dh * f.H + f.Dh * f.K₃ * f.Td0 ≠ 0 := by
       intro h; apply h4; linear_combination h
     rw [e2, e3, show f.ηh ^ 6 = (f.ηh ^ 2) ^ 3 by ring, hη]
     field_simp
     ring
   · obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν0 hω
-    have hA0 : modalQ f.leftVec Weak.fieldVec * f.critMatrix * modalP f.rightVec Weak.fieldVec =
+    have hA0 : modalQ f.leftVec Limit.fieldVec * f.critMatrix * modalP f.rightVec Limit.fieldVec =
         fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
       rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
     have ht := (physical_transfer (by linarith : (0 : ℝ) < 2 * f.ν) hPQ hQP !![f.fieldPole] hA0
@@ -231,12 +231,12 @@ instability, for all small `ε > 0`. The field enters through the third-harmonic
   have e : 7 * f.sD * (f.fieldPole ^ 2 + 9 * f.ν ^ 2) - 24 * f.coupB * f.coupRho * f.ν ^ 2 =
       (7 * f.sD * (1 + 9 * f.ν ^ 2 * f.tau ^ 2) - 48 * drivenKappa f * f.ν ^ 2 * f.tau ^ 3) /
         f.tau ^ 2 := by
-    simp only [Driven.fieldPole, Driven.coupB, Driven.coupRho, drivenKappa]
+    simp only [Limit.fieldPole, Driven.coupB, Driven.coupRho, drivenKappa]
     rw [show f.K₃ * f.Td0 = f.tau from rfl]
     field_simp
     ring
   have hden : f.fieldPole ^ 2 + 9 * f.ν ^ 2 = (1 + 9 * f.ν ^ 2 * f.tau ^ 2) / f.tau ^ 2 := by
-    simp only [Driven.fieldPole]
+    simp only [Limit.fieldPole]
     rw [show f.K₃ * f.Td0 = f.tau from rfl]
     field_simp
   have hKe' : thirdK (coreData (2 * f.ν) !![f.fieldPole] (srA (f.ηh * f.ν) f.coupRho)
@@ -247,15 +247,15 @@ instability, for all small `ε > 0`. The field enters through the third-harmonic
     rw [hKe, e, hden]
     have h9 : 0 < 1 + 9 * f.ν ^ 2 * f.tau ^ 2 := by positivity
     field_simp
-  have hmB : modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec =
+  have hmB : modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Limit.fieldVec =
       srB f.sD f.coupB f.coupRho := by
     rw [f.modalB_eq hν0 hω hH0, hd, srB]
     congr 1 <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp
   have hmA : (modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-      (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ) = srA (f.ηh * f.ν) f.coupRho := by
+      (modalP f.rightVec Limit.fieldVec).map (algebraMap ℝ ℂ) = srA (f.ηh * f.ν) f.coupRho := by
     rw [f.modalA_eq hν0 hω]; rfl
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν0 hω hτ
-  have hA0 : modalQ f.leftVec f.fieldLeft * f.critMatrix * modalP f.rightVec Weak.fieldVec =
+  have hA0 : modalQ f.leftVec f.fieldLeft * f.critMatrix * modalP f.rightVec Limit.fieldVec =
       fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]
   obtain ⟨t1, t2⟩ := physical_transfer (by linarith : (0 : ℝ) < 2 * f.ν) hPQ hQP !![f.fieldPole]
@@ -352,7 +352,7 @@ inside the unit circle and `48κν²τ³ > 7s'(1 + 9ν²τ²)` gives Floquet ins
   set W := f.ω₀ * f.K₂ / f.H with hW
   set k4 := f.K₃ * f.K4h with hk4
   have hκ : f.coupK = W * k4 / (4 * (1 + f.ν ^ 2 * f.tau ^ 2)) := by
-    simp only [Converse.coupK, Converse.mden, hW, hk4]; field_simp
+    simp only [Converse.coupK, Limit.mden, hW, hk4]; field_simp
   have hsD : f.Dh / (4 * f.H) = f.sD - f.coupK * f.tau := by
     simp only [Converse.sD, Converse.coupK]; ring
   have h1 : (f.ηh * f.ν) ^ 2 = 16 * f.sD ^ 2 := by rw [hd] at hb; linarith
@@ -360,19 +360,19 @@ inside the unit circle and `48κν²τ³ > 7s'(1 + 9ν²τ²)` gives Floquet ins
     have : f.Dh / (2 * f.H) = 2 * (f.Dh / (4 * f.H)) := by field_simp; ring
     rw [this, hsD]; ring
   have hc : f.fieldAngle = -(W * f.tau ^ 2 / (2 * (1 + f.ν ^ 2 * f.tau ^ 2))) := by
-    simp only [Converse.fieldAngle, Converse.mden, hW]; field_simp
+    simp only [Converse.fieldAngle, Limit.mden, hW]; field_simp
   have hy : -(f.Dh / (2 * f.H)) =
       -(2 * (f.sD - W * k4 / (4 * (1 + f.ν ^ 2 * f.tau ^ 2)) * f.tau)) := by
     rw [← hκ, ← hsD]; field_simp; ring
   have hb0 : f.coupK * f.ω₀ * f.K₂ * f.tau ^ 3 / (f.H * f.mden) =
       W * k4 / (4 * (1 + f.ν ^ 2 * f.tau ^ 2)) * W * f.tau ^ 3 / (1 + f.ν ^ 2 * f.tau ^ 2) := by
-    rw [← hκ]; simp only [Converse.mden, hW]; field_simp
+    rw [← hκ]; simp only [Limit.mden, hW]; field_simp
   have hb1 : f.ω₀ * f.K₂ * f.tau * (f.sD - f.coupK * f.tau) / (f.H * f.ν * f.mden) =
       W * f.tau * (f.sD - W * k4 / (4 * (1 + f.ν ^ 2 * f.tau ^ 2)) * f.tau) /
         (f.ν * (1 + f.ν ^ 2 * f.tau ^ 2)) := by
-    rw [← hκ]; simp only [Converse.mden, hW]; field_simp
+    rw [← hκ]; simp only [Limit.mden, hW]; field_simp
   have hg : -(f.K4h / f.Td0) = -(k4 / f.tau) := by
-    simp only [hk4, Converse.tau]; field_simp
+    simp only [hk4, Limit.tau]; field_simp
   have hl' : f.fieldPole = -1 / f.tau := rfl
   have hx : -(2 * f.coupK * f.tau) = -(2 * (W * k4 / (4 * (1 + f.ν ^ 2 * f.tau ^ 2))) * f.tau) := by
     rw [hκ]
@@ -384,7 +384,7 @@ inside the unit circle and `48κν²τ³ > 7s'(1 + 9ν²τ²)` gives Floquet ins
         f.ω₀ * f.K₂ * f.tau * (f.sD - f.coupK * f.tau) / (f.H * f.ν * f.mden) * f.ν) -
       (f.ηh * f.ν) ^ 2 * f.fieldAngle * f.fieldPole) = 0 := by
     rw [hxy, h1, hl', hc]
-    simp only [Converse.mden, hW]
+    simp only [Limit.mden, hW]
     field_simp
     ring
   obtain ⟨hK, hst, hun⟩ := cv_third_order (e := 2 * f.coupK * f.tau) hν hl
@@ -397,7 +397,7 @@ inside the unit circle and `48κν²τ³ > 7s'(1 + 9ν²τ²)` gives Floquet ins
         48 * f.coupK * f.ν ^ 2 * f.tau ^ 3) / (16 * f.ν ^ 2 * (1 + 9 * f.ν ^ 2 * f.tau ^ 2)) := by
     rw [hc, hx, hy, hb0, hb1, hg, he, hl', cvK_converse f.sD W k4 f.tau f.ν (f.ηh * f.ν) htau hν h1,
       ← hκ]
-  have hmB : modalQ f.leftVec FluxDecayParametric.Weak.fieldVec * f.shiftMatrix *
+  have hmB : modalQ f.leftVec FluxDecayParametric.Limit.fieldVec * f.shiftMatrix *
       modalP f.rightVec f.fieldRight =
       cvB (-(2 * f.coupK * f.tau)) (-(f.Dh / (2 * f.H)))
         (f.coupK * f.ω₀ * f.K₂ * f.tau ^ 3 / (f.H * f.mden))
@@ -405,12 +405,12 @@ inside the unit circle and `48κν²τ³ > 7s'(1 + 9ν²τ²)` gives Floquet ins
         (-(f.K4h / f.Td0)) (2 * f.coupK * f.tau) := by
     rw [f.modalB_eq hν0 hω hH0 hτ, hd, cvB]
     congr 1 <;> ext i j <;> fin_cases i <;> fin_cases j <;> simp
-  have hmA : (modalQ f.leftVec FluxDecayParametric.Weak.fieldVec).map (algebraMap ℝ ℂ) *
+  have hmA : (modalQ f.leftVec FluxDecayParametric.Limit.fieldVec).map (algebraMap ℝ ℂ) *
       f.pumpMatrix * (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ) =
       cvA (f.ηh * f.ν) f.fieldAngle := by
     rw [f.modalA_eq hν0 hω]; rfl
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν0 hω hH0 hτ
-  have hA0 : modalQ f.leftVec FluxDecayParametric.Weak.fieldVec * f.critMatrix *
+  have hA0 : modalQ f.leftVec FluxDecayParametric.Limit.fieldVec * f.critMatrix *
       modalP f.rightVec f.fieldRight =
       fromBlocks (complexSymm 0 (2 * f.ν / 2)) 0 0 !![f.fieldPole] := by
     rw [hQAP, mul_div_cancel_left₀ _ two_ne_zero]

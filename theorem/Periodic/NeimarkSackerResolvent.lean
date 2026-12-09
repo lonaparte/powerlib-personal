@@ -99,11 +99,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The bilinear map `(a, b) ↦ f(a, b)` of a multilinear map on `Fin 2`. -/
 def lin₂ (f : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E) : E →ₗ[ℝ] E →ₗ[ℝ] E :=
-  ContinuousLinearMap.toLinearMap₁₂ (DegenerateFlipOrbit.bilin f)
+  ContinuousLinearMap.toLinearMap₁₂ (PeriodMapJet.bilin f)
 
 @[simp, tmio T, powerlib_foundation] theorem lin₂_apply
     (f : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => E) E) (a b : E) :
-    lin₂ f a b = DegenerateFlipOrbit.bilin f a b := rfl
+    lin₂ f a b = PeriodMapJet.bilin f a b := rfl
 
 /-- The trilinear map `(a, b, c) ↦ f(a, b, c)` of a multilinear map on `Fin 3`. -/
 def lin₃ (f : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) E) :
@@ -111,11 +111,11 @@ def lin₃ (f : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) E) :
   toFun a := lin₂ (f.curryLeft a)
   map_add' a a' := by
     ext b c
-    simp only [lin₂_apply, DegenerateFlipOrbit.bilin_apply, map_add, LinearMap.add_apply]
+    simp only [lin₂_apply, PeriodMapJet.bilin_apply, map_add, LinearMap.add_apply]
     rfl
   map_smul' t a := by
     ext b c
-    simp only [lin₂_apply, DegenerateFlipOrbit.bilin_apply, map_smul, LinearMap.smul_apply,
+    simp only [lin₂_apply, PeriodMapJet.bilin_apply, map_smul, LinearMap.smul_apply,
       RingHom.id_apply]
     rfl
 
@@ -123,7 +123,7 @@ def lin₃ (f : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) E) :
     (f : ContinuousMultilinearMap ℝ (fun _ : Fin 3 => E) E) (a b c : E) :
     lin₃ f a b c = f ![a, b, c] := by
   show lin₂ (f.curryLeft a) b c = _
-  rw [lin₂_apply, DegenerateFlipOrbit.bilin_apply]
+  rw [lin₂_apply, PeriodMapJet.bilin_apply]
   rfl
 
 @[tmio T, powerlib_foundation] theorem lin₃_diag
@@ -360,9 +360,9 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
     (hHO2.congr_right fun x => (sq _).symm).trans
       ((Dynamics.isBigO_pow_of_tendsto hG0 (by norm_num : 1 ≤ 2)).congr_right fun x => pow_one _)
   have hγ : (fun x : ℝ² => V x + H x x) =O[𝓝 0] G := hVO.add hHO
-  have r1 : (fun x : ℝ² => DegenerateFlipOrbit.bilin f₂ (H x x) (H x x)) =O[𝓝 0]
+  have r1 : (fun x : ℝ² => PeriodMapJet.bilin f₂ (H x x) (H x x)) =O[𝓝 0]
       fun x => G x ^ 4 :=
-    (Dynamics.isBigO_bilin (DegenerateFlipOrbit.bilin f₂) hHO2 hHO2).congr_right
+    (Dynamics.isBigO_bilin (PeriodMapJet.bilin f₂) hHO2 hHO2).congr_right
       fun x => by ring
   have r2 : (fun x : ℝ² => f₃ (fun _ => V x + H x x) - f₃ (fun _ => V x)) =O[𝓝 0]
       fun x => G x ^ 4 := by
@@ -376,15 +376,15 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
   have hvec : ∀ x : ℝ², f₂ (fun _ => V x + H x x) + f₃ (fun _ => V x + H x x) =
       (lin₂ f₂ (V x) (V x) + lin₂ f₂ (V x) (H x x) + lin₂ f₂ (H x x) (V x) +
         lin₃ f₃ (V x) (V x) (V x)) +
-      (DegenerateFlipOrbit.bilin f₂ (H x x) (H x x) +
+      (PeriodMapJet.bilin f₂ (H x x) (H x x) +
         (f₃ (fun _ => V x + H x x) - f₃ (fun _ => V x))) := by
     intro x
-    rw [← DegenerateFlipOrbit.bilin_diag f₂, lin₃_diag]
+    rw [← PeriodMapJet.bilin_diag f₂, lin₃_diag]
     simp only [lin₂_apply, map_add, add_apply]
     abel
   have key : ∀ x : ℝ², Map.cplx (Map.rotCLM μ x + kzW ℓ (f₂ (fun _ => V x + H x x) +
       f₃ (fun _ => V x + H x x))) - Map.nsJet μ (kzG f₂ f₃ ℓ q h₂₀ h₁₁) (Map.cplx x) =
-      ℓ (DegenerateFlipOrbit.bilin f₂ (H x x) (H x x) +
+      ℓ (PeriodMapJet.bilin f₂ (H x x) (H x x) +
         (f₃ (fun _ => V x + H x x) - f₃ (fun _ => V x))) := by
     intro x
     rw [hvec, ← kz_jet_identity f₂ f₃ ℓ q h₂₀ h₁₁ μ x, Map.cplx_add, cplx_kzW, map_add]
@@ -575,7 +575,7 @@ and `V x = z q + z̄ q̄`, `W` with `cplx (W e) = ℓ e` split off the centre pl
   · apply Cx.ofReal_injective
     have hP : Cx.ofReal (f₂ (fun _ => kzV q x)) = Cx.cxBil (lin₂ f₂) (Cx.ofReal (kzV q x))
         (Cx.ofReal (kzV q x)) := by
-      rw [Cx.cxBil_ofReal, lin₂_apply, DegenerateFlipOrbit.bilin_diag]
+      rw [Cx.cxBil_ofReal, lin₂_apply, PeriodMapJet.bilin_diag]
     rw [Cx.ofReal_sub, Cx.ofReal_sub, ofReal_apply M, ofReal_kzH, ofReal_kzH, ofReal_kzV q
       (kzW ℓ _), cplx_kzW, apply_eq_cxFun ℓ, hP, ofReal_kzV, cplx_rotCLM]
     simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, F4,

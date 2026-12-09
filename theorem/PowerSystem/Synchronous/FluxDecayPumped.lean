@@ -9,8 +9,7 @@ import theorem.Dynamics.Thresholds
 The linearized one-axis (flux-decay) machine of Heffron–Phillips,
 `Δδ̇ = ω₀Δω`, `2HΔω̇ = −K₁Δδ − K₂ΔE'_q − DΔω`, `T'_{d0}K₃ΔĖ'_q = −ΔE'_q − K₃K₄Δδ`
 (`FluxDecayParametric.Params.stateMatrix`), with its synchronizing coefficient pumped,
-`K₁(t) = K₁ + κ cos Ωt` (`Model.machine`; for `K₁ ≠ 0` the relative modulation
-`FluxDecayParametric.Params.pumped`, `Model.machine_eq_pumped`), as a model family
+`K₁(t) = K₁ + κ cos Ωt` (`Model.machine`, `FluxDecayParametric.Params.pumped`), as a model family
 (`FluxDecayPumped.family`): every machine is read through its Floquet semantics, the map of its
 monodromy matrix `Φ(2π/Ω, 0)` with step length the pump period (`Periodic.floquetFamily`,
 `theorem/Periodic/FloquetFamily.lean`), the stroboscopic reading of the switched and the sampled
@@ -26,12 +25,13 @@ machine is the averaged machine).
 * The verdicts of the parametric families as sentences. The three distinguished limits of
   `FluxDecayParametric.Weak`, `FluxDecayParametric.Driven` and `FluxDecayConverse.Converse` at
   `ε` are members (`weakPumped`, `drivenPumped`, `conversePumped`: the unpumped machine
-  `params ε`, pump amplitude `(2H/ω₀)ν²εη̂`, pump frequency `2ν`; `weakPumped_machine`, …: their
-  machines are the families' machines `machine ε t`). With positive first-order damping
-  (`D̂ > 0`, resp. `s' > 0`) the first-, second- and third-order verdicts decide the attractive
-  sentences completely for all small `ε > 0` (`weak_mem_den_iff`, `driven_mem_den_iff`,
-  `converse_mem_den_iff`): a member satisfies them exactly below the first-order threshold, or on
-  it with `fieldMixed ≥ 0` (`Weak`), resp. with `d' < 0`, or `d' = 0` and
+  `params ε`, pump amplitude `(2H/ω₀)ν²εη̂` (`FluxDecayParametric.Limit.amp`), pump frequency
+  `2ν`: their machines are by definition the families' machines `machine ε t`). With positive
+  first-order damping (`D̂ > 0`, resp. `s' > 0`) the first-, second- and third-order verdicts
+  decide the attractive sentences completely for all small `ε > 0` (`weak_mem_den_iff`,
+  `driven_mem_den_iff`, `converse_mem_den_iff`): a member satisfies them exactly below the
+  first-order threshold, or on it with `fieldMixed ≥ 0` (`Weak`), resp. with `d' < 0`, or
+  `d' = 0` and
   `48κν²τ³ < 7s'(1 + 9ν²τ²)` (`Driven`, `Converse`; the point where this third-order quantity
   vanishes as well is excluded). On the other side it is unstable (`weak_mem_den_unstable`,
   `driven_mem_den_unstable`, `converse_mem_den_unstable`; strictly above the threshold for every
@@ -90,13 +90,13 @@ so between its models only Hurwitz sentences are transferred).
 
 Results.
 * `Model`, `Model.machine`, `Model.stateMatrix`, `Model.period`, `Model.monodromy`,
-  `Model.unpumped`; `Model.period_pos`, `Model.machine_eq_pumped`, `Model.stateMatrix_periodic`,
+  `Model.unpumped`; `Model.period_pos`, `Model.stateMatrix_periodic`,
   `Model.continuous_stateMatrix`, `Model.stateMatrix_of_unpumped`, `Model.average_stateMatrix`
   (static evidence).
 * `transition_decay_of_schurStable` — Floquet: a Schur monodromy matrix bounds the transition
   matrix by `K e^{−β(t − s)}`.
-* `weakPumped`, `drivenPumped`, `conversePumped`; `weakPumped_machine`, `drivenPumped_machine`,
-  `conversePumped_machine`.
+* `weakPumped`, `drivenPumped`, `conversePumped` (their machines are `machine ε t` by
+  definition).
 
 Family and connection conclusions.
 * `FluxDecayPumped.family : Family Model Spectral.Requirement 3 0` (`Periodic.floquetFamily`):
@@ -123,7 +123,7 @@ namespace powerlib.Synchronous.FluxDecayPumped
 
 open Matrix LinearSystems TMIO Filter Topology
 open scoped Matrix.Norms.Operator
-open powerlib.Synchronous.FluxDecayParametric (Params Weak Driven)
+open powerlib.Synchronous.FluxDecayParametric (Params Limit Weak Driven)
 open powerlib.Synchronous.FluxDecayConverse (Converse)
 open powerlib.Synchronous.FluxDecay (coeff2 coeff0 routhQuantity)
 open powerlib.Synchronous.FluxDecayThirdOrder (drivenKappa)
@@ -151,8 +151,9 @@ namespace Model
 
 variable (x : Model)
 
-/-- The machine at time `t`: `K₁(t) = K₁ + κ cos Ωt`, every other coefficient constant. -/
-def machine (t : ℝ) : Params := { x.p with K₁ := x.p.K₁ + x.κ * Real.cos (x.Ω * t) }
+/-- The machine at time `t`: `K₁(t) = K₁ + κ cos Ωt`, every other coefficient constant
+(`FluxDecayParametric.Params.pumped`). -/
+def machine (t : ℝ) : Params := x.p.pumped x.κ x.Ω t
 
 /-- The periodic state matrix `A(t)` in the state `(Δδ, Δω, ΔE'_q)`. -/
 def stateMatrix (t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := (x.machine t).stateMatrix
@@ -171,14 +172,6 @@ def unpumped : FluxDecay.Model := ⟨x.p, x.H_pos, x.ω₀_pos, x.K₃_pos, x.Td
   unfold period
   positivity
 
-/-- With `K₁ ≠ 0` the pump is the relative modulation `K₁(1 + η cos Ωt)` of
-`FluxDecayParametric.Params.pumped`, `η = κ/K₁`. -/
-@[tmio M, powerlib_domain] theorem machine_eq_pumped (h : x.p.K₁ ≠ 0) (t : ℝ) :
-    x.machine t = x.p.pumped (x.κ / x.p.K₁) x.Ω t := by
-  simp only [machine, Params.pumped]
-  congr 1
-  field_simp
-
 /-- The state matrix is `2π/Ω`-periodic. -/
 @[tmio M, powerlib_domain] theorem stateMatrix_periodic :
     Function.Periodic x.stateMatrix x.period := by
@@ -187,19 +180,19 @@ def unpumped : FluxDecay.Model := ⟨x.p, x.H_pos, x.ω₀_pos, x.K₃_pos, x.Td
   have e : x.Ω * (t + x.period) = x.Ω * t + 2 * Real.pi := by
     unfold period
     field_simp
-  simp only [stateMatrix, machine, e, Real.cos_add_two_pi]
+  simp only [stateMatrix, machine, Params.pumped, e, Real.cos_add_two_pi]
 
 /-- The state matrix is continuous in time. -/
 @[tmio M, powerlib_domain] theorem continuous_stateMatrix : Continuous x.stateMatrix := by
   refine continuous_pi fun i => continuous_pi fun j => ?_
   fin_cases i <;> fin_cases j <;>
-    simp [stateMatrix, machine, Params.stateMatrix] <;> fun_prop
+    simp [stateMatrix, machine, Params.pumped, Params.stateMatrix] <;> fun_prop
 
 /-- Without pump the state matrix is constant, that of the unpumped machine. -/
 @[tmio M, powerlib_domain] theorem stateMatrix_of_unpumped (h : x.κ = 0) :
     x.stateMatrix = fun _ => x.p.stateMatrix := by
   funext t
-  simp only [stateMatrix, machine, h, zero_mul, add_zero]
+  simp only [stateMatrix, machine, Params.pumped, h, zero_mul, add_zero]
 
 /-- The pump enters the state matrix through one entry: `A(t) = A₀ + cos Ωt · E` with
 `E = −(κ/(2H)) e₂e₁ᵀ`, `A₀` the state matrix of the unpumped machine. -/
@@ -209,7 +202,7 @@ def unpumped : FluxDecay.Model := ⟨x.p, x.H_pos, x.ω₀_pos, x.K₃_pos, x.Td
   have hH : 2 * x.p.H ≠ 0 := by have := x.H_pos; positivity
   ext i j
   fin_cases i <;> fin_cases j
-  all_goals simp [stateMatrix, machine, Params.stateMatrix]
+  all_goals simp [stateMatrix, machine, Params.pumped, Params.stateMatrix]
   field_simp
   ring
 
@@ -391,15 +384,7 @@ sampling of the linear flow of `A` with the pump period
 unpumped machine `Weak.params ε`, pump amplitude `(2H/ω₀)ν²εη̂`, pump frequency `2ν`. -/
 def weakPumped (f : Weak) (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0)
     (hν : 0 < f.ν) (ε : ℝ) : Model :=
-  ⟨f.params ε, 2 * f.H / f.ω₀ * f.ν ^ 2 * (ε * f.ηh), 2 * f.ν, hH, hω, hK, hT, by positivity⟩
-
-/-- The pumped member at `ε` is the machine `Weak.machine ε t` of the family. -/
-@[tmio M, powerlib_domain] theorem weakPumped_machine (f : Weak) (hH : 0 < f.H) (hω : 0 < f.ω₀)
-    (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) (ε t : ℝ) :
-    (weakPumped f hH hω hK hT hν ε).machine t = f.machine ε t := by
-  simp only [Model.machine, weakPumped, Weak.machine, Weak.params, Weak.K1t]
-  congr 1
-  ring
+  ⟨f.params ε, f.amp ε, 2 * f.ν, hH, hω, hK, hT, by positivity⟩
 
 /-- **The weak-coupling machines at 2:1, decided.** For `D̂ > 0` and all small `ε > 0` the pumped
 weak-coupling machine satisfies an attractive sentence exactly when it lies strictly below the
@@ -418,7 +403,7 @@ on `fieldMixed = 0` (`FluxDecayThirdOrder.weak_thirdOrder_boundary`), read as se
   unfold powerlib.TMIO.Statement
   have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
   have hB : ∀ ε t, (weakPumped f hH hω hK hT hν ε).stateMatrix t = (f.machine ε t).stateMatrix :=
-    fun ε t => congrArg Params.stateMatrix (weakPumped_machine f hH hω hK hT hν ε t)
+    fun _ _ => rfl
   refine exists_iff_of_eventually (fun hC => ?_) (fun hC => ?_)
   · have hs : ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0) := by
@@ -460,7 +445,7 @@ the pumped weak-coupling machine is unstable for all small `ε > 0`. -/
   refine exists_forall_of_eventually_nhdsGT_zero ?_
   filter_upwards [hu] with ε hε
   exact mem_den_unstable_of_stateMatrix
-    (fun t => congrArg Params.stateMatrix (weakPumped_machine f hH hω hK hT hν ε t)) rfl hε
+    (fun _ => rfl) rfl hε
 
 /-- **At `ε = 0` the pumped and the frozen machine agree.** The weak-coupling member at `ε = 0`
 has no pump; it satisfies a sentence exactly when the frozen machine
@@ -471,7 +456,8 @@ has no pump; it satisfies a sentence exactly when the frozen machine
     connection% (weakPumped f hH hω hK hT hν 0 ∈ family.den s ↔
       FluxDecay.weakModel f hH hω hK hT 0 t ∈ FluxDecay.family.den s) := by
   unfold powerlib.TMIO.Statement
-  have hm : f.machine 0 t = f.params 0 := by simp [Weak.machine, Weak.params, Weak.K1t]
+  have hm : f.machine 0 t = f.params 0 := by simp [Weak.machine, Weak.params, Params.pumped,
+      Limit.K1, Limit.amp]
   have e : (weakPumped f hH hω hK hT hν 0).unpumped = FluxDecay.weakModel f hH hω hK hT 0 t := by
     simp only [Model.unpumped, weakPumped, FluxDecay.weakModel, hm]
   rw [← e]
@@ -545,7 +531,7 @@ matrix, misses the members with multipliers on the unit circle: the weak-couplin
     connection% (¬ family.Exact (.flow .lyapunovStable)) := by
   unfold powerlib.TMIO.Statement
   have h1 : (0 : ℝ) < 1 := one_pos
-  let f : Weak := ⟨1, 1, 1, 1, 1, 0, 0, 0, 0, 0⟩
+  let f : Weak := ⟨⟨1, 1, 1, 1, 1, 0, 0, 0⟩, 0, 0⟩
   have hn : weakPumped f h1 h1 h1 h1 h1 0 ∉ family.den (.flow .locallyExponentiallyStable) :=
     weakPumped_zero_not_mem_den f h1 h1 h1 h1 h1 (P := .locallyExponentiallyStable)
       (Or.inl trivial)
@@ -557,13 +543,13 @@ matrix, misses the members with multipliers on the unit circle: the weak-couplin
 @[tmio M, powerlib_domain] private theorem weak_coeff2 (f : Weak) (ε t : ℝ) :
     coeff2 (f.machine ε t) =
       2 * f.H + ε * (f.Dh * (f.K₃ * f.Td0) + 0 * ε + 0 * Real.cos (2 * f.ν * t)) := by
-  simp only [coeff2, Weak.machine, Weak.params]
+  simp only [coeff2, Weak.machine, Weak.params, Params.pumped, Limit.K1, Limit.amp]
   ring
 
 @[tmio M, powerlib_domain] private theorem weak_coeff0 (f : Weak) (hω : f.ω₀ ≠ 0) (ε t : ℝ) :
     coeff0 (f.machine ε t) = 2 * f.H * f.ν ^ 2 + ε * (-(4 * f.H * f.ν ^ 2 * f.dh) +
       -(f.ω₀ * f.K2h * f.K₃ * f.K4h) * ε + 2 * f.H * f.ν ^ 2 * f.ηh * Real.cos (2 * f.ν * t)) := by
-  simp only [coeff0, Weak.machine, Weak.params, Weak.K1t]
+  simp only [coeff0, Weak.machine, Weak.params, Params.pumped, Limit.K1, Limit.amp]
   field_simp
   ring
 
@@ -573,7 +559,7 @@ matrix, misses the members with multipliers on the unit circle: the weak-couplin
         2 * f.H * f.ω₀ * f.K₃ * f.K2h * f.K4h * (f.K₃ * f.Td0) + 0 * ε +
         2 * f.H * f.Dh * f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 * f.ηh * Real.cos (2 * f.ν * t))) := by
   rw [FluxDecay.routhQuantity_eq]
-  simp only [Weak.machine, Weak.params, Weak.K1t]
+  simp only [Weak.machine, Weak.params, Params.pumped, Limit.K1, Limit.amp]
   field_simp
   ring
 
@@ -675,16 +661,7 @@ machines at every time satisfy every attractive sentence. -/
 unpumped machine `Driven.params ε`, pump amplitude `(2H/ω₀)ν²εη̂`, pump frequency `2ν`. -/
 def drivenPumped (f : Driven) (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃)
     (hT : 0 < f.Td0) (hν : 0 < f.ν) (ε : ℝ) : Model :=
-  ⟨f.params ε, 2 * f.H / f.ω₀ * f.ν ^ 2 * (ε * f.ηh), 2 * f.ν, hH, hω, hK, hT,
-    by positivity⟩
-
-/-- The pumped member at `ε` is the machine `Driven.machine ε t` of the family. -/
-@[tmio M, powerlib_domain] theorem drivenPumped_machine (f : Driven) (hH : 0 < f.H)
-    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) (ε t : ℝ) :
-    (drivenPumped f hH hω hK hT hν ε).machine t = f.machine ε t := by
-  simp only [Model.machine, drivenPumped, Driven.machine, Driven.params]
-  congr 1
-  ring
+  ⟨f.params ε, f.amp ε, 2 * f.ν, hH, hω, hK, hT, by positivity⟩
 
 /-- **The driven-field machines at 2:1, decided.** For `s' > 0` and all small `ε > 0` the
 pumped driven-field machine satisfies an attractive sentence exactly when it lies strictly
@@ -711,7 +688,7 @@ third-order quantity vanishes as well is excluded. -/
   have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
   have hB : ∀ ε t,
       (drivenPumped f hH hω hK hT hν ε).stateMatrix t = (f.machine ε t).stateMatrix :=
-    fun ε t => congrArg Params.stateMatrix (drivenPumped_machine f hH hω hK hT hν ε t)
+    fun _ _ => rfl
   refine exists_iff_of_eventually (fun hC => ?_) (fun hC => ?_)
   · have hst : ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0) := by
@@ -761,7 +738,7 @@ small `ε > 0`. -/
   refine exists_forall_of_eventually_nhdsGT_zero ?_
   filter_upwards [hu] with ε hε
   exact mem_den_unstable_of_stateMatrix
-    (fun t => congrArg Params.stateMatrix (drivenPumped_machine f hH hω hK hT hν ε t)) rfl hε
+    (fun _ => rfl) rfl hε
 
 /-- **At `ε = 0` the pumped and the frozen machine agree.** The driven-field member at `ε = 0`
 has no pump; it satisfies a sentence exactly when the frozen machine
@@ -773,7 +750,8 @@ has no pump; it satisfies a sentence exactly when the frozen machine
     connection% (drivenPumped f hH hω hK hT hν 0 ∈ family.den s ↔
       FluxDecay.drivenModel f hH hω hK hT 0 t ∈ FluxDecay.family.den s) := by
   unfold powerlib.TMIO.Statement
-  have hm : f.machine 0 t = f.params 0 := by simp [Driven.machine, Driven.params]
+  have hm : f.machine 0 t = f.params 0 := by simp [Driven.machine, Driven.params, Params.pumped,
+      Limit.K1, Limit.amp]
   have e : (drivenPumped f hH hω hK hT hν 0).unpumped =
       FluxDecay.drivenModel f hH hω hK hT 0 t := by
     simp only [Model.unpumped, drivenPumped, FluxDecay.drivenModel, hm]
@@ -796,14 +774,14 @@ circle. -/
 @[tmio M, powerlib_domain] private theorem driven_coeff2 (f : Driven) (ε t : ℝ) :
     coeff2 (f.machine ε t) =
       2 * f.H + ε * (f.Dh * (f.K₃ * f.Td0) + 0 * ε + 0 * Real.cos (2 * f.ν * t)) := by
-  simp only [coeff2, Driven.machine, Driven.params]
+  simp only [coeff2, Driven.machine, Driven.params, Params.pumped, Limit.K1, Limit.amp]
   ring
 
 @[tmio M, powerlib_domain] private theorem driven_coeff0 (f : Driven) (hω : f.ω₀ ≠ 0)
     (ε t : ℝ) :
     coeff0 (f.machine ε t) = 2 * f.H * f.ν ^ 2 + ε * (-(4 * f.H * f.ν ^ 2 * f.dh) -
       f.ω₀ * f.K2h * f.K₃ * f.K₄ + 0 * ε + 2 * f.H * f.ν ^ 2 * f.ηh * Real.cos (2 * f.ν * t)) := by
-  simp only [coeff0, Driven.machine, Driven.params]
+  simp only [coeff0, Driven.machine, Driven.params, Params.pumped, Limit.K1, Limit.amp]
   field_simp
   ring
 
@@ -815,7 +793,8 @@ circle. -/
           2 * f.H * f.Dh * f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 * f.ηh * Real.cos (2 * f.ν * t))) := by
   have hm : 1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 ≠ 0 := by positivity
   rw [FluxDecay.routhQuantity_eq]
-  simp only [Driven.machine, Driven.params, Driven.sD, Driven.mden, Driven.tau]
+  simp only [Driven.machine, Driven.params, Params.pumped, Limit.K1, Limit.amp, Driven.sD,
+      Limit.mden, Limit.tau]
   field_simp
   ring
 
@@ -832,7 +811,7 @@ with a remainder bounded in `t`. -/
         0 < f.sD)) := by
   unfold powerlib.TMIO.Statement
   have hm : 0 < 8 * f.H ^ 2 * f.mden := by
-    have : 0 < f.mden := by unfold Driven.mden; positivity
+    have : 0 < f.mden := f.mden_pos
     positivity
   obtain ⟨e2, he2, h2⟩ := uniform_sign (a := 2 * f.H) (by positivity)
     (f.Dh * (f.K₃ * f.Td0)) 0 0 (2 * f.ν)
@@ -927,16 +906,7 @@ sentence. -/
 unpumped machine `Converse.params ε`, pump amplitude `(2H/ω₀)ν²εη̂`, pump frequency `2ν`. -/
 def conversePumped (f : Converse) (hH : 0 < f.H) (hω : 0 < f.ω₀) (hK : 0 < f.K₃)
     (hT : 0 < f.Td0) (hν : 0 < f.ν) (ε : ℝ) : Model :=
-  ⟨f.params ε, 2 * f.H / f.ω₀ * f.ν ^ 2 * (ε * f.ηh), 2 * f.ν, hH, hω, hK, hT,
-    by positivity⟩
-
-/-- The pumped member at `ε` is the machine `Converse.machine ε t` of the family. -/
-@[tmio M, powerlib_domain] theorem conversePumped_machine (f : Converse) (hH : 0 < f.H)
-    (hω : 0 < f.ω₀) (hK : 0 < f.K₃) (hT : 0 < f.Td0) (hν : 0 < f.ν) (ε t : ℝ) :
-    (conversePumped f hH hω hK hT hν ε).machine t = f.machine ε t := by
-  simp only [Model.machine, conversePumped, Converse.machine, Converse.params]
-  congr 1
-  ring
+  ⟨f.params ε, f.amp ε, 2 * f.ν, hH, hω, hK, hT, by positivity⟩
 
 /-- **The converse machines at 2:1, decided.** For `s' > 0` and all small `ε > 0` the
 pumped converse machine satisfies an attractive sentence exactly when it lies strictly
@@ -963,7 +933,7 @@ third-order quantity vanishes as well is excluded. -/
   have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
   have hB : ∀ ε t,
       (conversePumped f hH hω hK hT hν ε).stateMatrix t = (f.machine ε t).stateMatrix :=
-    fun ε t => congrArg Params.stateMatrix (conversePumped_machine f hH hω hK hT hν ε t)
+    fun _ _ => rfl
   refine exists_iff_of_eventually (fun hC => ?_) (fun hC => ?_)
   · have hst : ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0) := by
@@ -1013,7 +983,7 @@ small `ε > 0`. -/
   refine exists_forall_of_eventually_nhdsGT_zero ?_
   filter_upwards [hu] with ε hε
   exact mem_den_unstable_of_stateMatrix
-    (fun t => congrArg Params.stateMatrix (conversePumped_machine f hH hω hK hT hν ε t)) rfl hε
+    (fun _ => rfl) rfl hε
 
 /-- **At `ε = 0` the pumped and the frozen machine agree.** The converse member at `ε = 0`
 has no pump; it satisfies a sentence exactly when the frozen machine
@@ -1025,7 +995,8 @@ has no pump; it satisfies a sentence exactly when the frozen machine
     connection% (conversePumped f hH hω hK hT hν 0 ∈ family.den s ↔
       FluxDecay.converseModel f hH hω hK hT 0 t ∈ FluxDecay.family.den s) := by
   unfold powerlib.TMIO.Statement
-  have hm : f.machine 0 t = f.params 0 := by simp [Converse.machine, Converse.params]
+  have hm : f.machine 0 t = f.params 0 := by simp [Converse.machine, Converse.params,
+      Params.pumped, Limit.K1, Limit.amp]
   have e : (conversePumped f hH hω hK hT hν 0).unpumped =
       FluxDecay.converseModel f hH hω hK hT 0 t := by
     simp only [Model.unpumped, conversePumped, FluxDecay.converseModel, hm]
@@ -1048,14 +1019,14 @@ circle. -/
 @[tmio M, powerlib_domain] private theorem converse_coeff2 (f : Converse) (ε t : ℝ) :
     coeff2 (f.machine ε t) =
       2 * f.H + ε * (f.Dh * (f.K₃ * f.Td0) + 0 * ε + 0 * Real.cos (2 * f.ν * t)) := by
-  simp only [coeff2, Converse.machine, Converse.params]
+  simp only [coeff2, Converse.machine, Converse.params, Params.pumped, Limit.K1, Limit.amp]
   ring
 
 @[tmio M, powerlib_domain] private theorem converse_coeff0 (f : Converse) (hω : f.ω₀ ≠ 0)
     (ε t : ℝ) :
     coeff0 (f.machine ε t) = 2 * f.H * f.ν ^ 2 + ε * (-(4 * f.H * f.ν ^ 2 * f.dh) -
       f.ω₀ * f.K₂ * f.K₃ * f.K4h + 0 * ε + 2 * f.H * f.ν ^ 2 * f.ηh * Real.cos (2 * f.ν * t)) := by
-  simp only [coeff0, Converse.machine, Converse.params]
+  simp only [coeff0, Converse.machine, Converse.params, Params.pumped, Limit.K1, Limit.amp]
   field_simp
   ring
 
@@ -1067,7 +1038,8 @@ circle. -/
           2 * f.H * f.Dh * f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 * f.ηh * Real.cos (2 * f.ν * t))) := by
   have hm : 1 + f.ν ^ 2 * (f.K₃ * f.Td0) ^ 2 ≠ 0 := by positivity
   rw [FluxDecay.routhQuantity_eq]
-  simp only [Converse.machine, Converse.params, Converse.sD, Converse.mden, Converse.tau]
+  simp only [Converse.machine, Converse.params, Params.pumped, Limit.K1, Limit.amp, Converse.sD,
+      Limit.mden, Limit.tau]
   field_simp
   ring
 
@@ -1084,7 +1056,7 @@ with a remainder bounded in `t`. -/
         0 < f.sD)) := by
   unfold powerlib.TMIO.Statement
   have hm : 0 < 8 * f.H ^ 2 * f.mden := by
-    have : 0 < f.mden := by unfold Converse.mden; positivity
+    have : 0 < f.mden := f.mden_pos
     positivity
   obtain ⟨e2, he2, h2⟩ := uniform_sign (a := 2 * f.H) (by positivity)
     (f.Dh * (f.K₃ * f.Td0)) 0 0 (2 * f.ν)
