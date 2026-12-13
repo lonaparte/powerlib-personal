@@ -955,6 +955,7 @@ import theorem.Stochastic.LineDetectionOptimality
 import theorem.Stochastic.CFARDetection
 import theorem.Stochastic.WindowedDetection
 import theorem.Stochastic.ColouredDetection
+import theorem.Stochastic.NeymanPearsonNecessity
 import theorem.Stochastic.GaussianNoiseFamily
 import theorem.Stochastic.CyclicEstimator
 import theorem.Stochastic.Isserlis
