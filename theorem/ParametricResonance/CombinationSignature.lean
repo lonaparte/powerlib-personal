@@ -68,7 +68,7 @@ namespace powerlib.ParametricResonance.CombinationSignature
 open Complex Matrix Set Filter Topology Function ComplexConjugate
 open powerlib.Periodic (monodromy transition)
 open powerlib.Periodic.Combination (windowMean tendsto_windowMean_zero normalized_mode)
-open powerlib.SpecialFunctions.PeriodicWaves (coeff coeff_eq_integral kernelExp)
+open powerlib.SpecialFunctions.PeriodicWaves (coeff coeff_eq_integral kernelExp coeff_congr_Icc)
 open powerlib.LTI.FrequencyExclusion (meanVec windowMean_add windowMean_const_mul windowMean_congr)
 
 variable {T : ℝ}
@@ -339,14 +339,6 @@ section Tongue
 
 variable {X : Type*} [Fintype X] [DecidableEq X] {A : ℝ → Matrix X X ℝ}
 
-@[tmio T, powerlib_foundation] private theorem coeff_congr_on {L : ℝ} (hL : 0 < L)
-    {f g : ℝ → ℝ} (h : ∀ t ∈ Icc 0 L, f t = g t) (m : ℤ) : coeff hL f m = coeff hL g m := by
-  rw [coeff_eq_integral, coeff_eq_integral]
-  congr 1
-  refine intervalIntegral.integral_congr fun x hx => ?_
-  rw [uIcc_of_le hL.le] at hx
-  simp only [h x hx]
-
 /-- **The tongue mode carries half-integer content and is classified parametric by rule P½.**
 Let `ẋ = A(t) x` be continuous and `T`-periodic and let its monodromy have a real multiplier
 `μ ≤ −1` (the principal tongue) with a real eigenvector `w ≠ 0`; `ρ = ln(−μ)/T ≥ 0`. The mode
@@ -384,10 +376,10 @@ Let `ẋ = A(t) x` be continuous and `T`-periodic and let its monodromy have a r
   refine ⟨?_, ?_, ?_⟩
   · obtain ⟨i, k, hik⟩ := Subharmonic.antiperiodic_mode_coeff_odd hB hBP hT hw0 hmono
       (s := 0) le_rfl
-    exact ⟨i, k, by rwa [coeff_congr_on h2T (hcongr i)] at hik⟩
+    exact ⟨i, k, by rwa [coeff_congr_Icc h2T (hcongr i)] at hik⟩
   · intro i m hm
     have := Signature.antiperiodic_mode_coeff_even hB hBP hT hmono (s := 0) le_rfl i hm
-    rwa [coeff_congr_on h2T (hcongr i)] at this
+    rwa [coeff_congr_Icc h2T (hcongr i)] at this
   · intro A' B C D x u K hu huT hx hK hy
     have hρ0 : 0 ≤ ρ := div_nonneg (Real.log_nonneg (by linarith)) hT.le
     have heρ : Real.exp (ρ * T) = -μ := by

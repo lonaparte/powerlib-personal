@@ -1,6 +1,7 @@
 import theorem.Periodic.OrbitalStability
 import theorem.Dynamics.ConverseLinearization
 import theorem.Map.Linearization
+import theorem.SingularPerturbation.SupNorm
 
 /-! # Instability of a solution from a Floquet multiplier outside the unit circle
 
@@ -315,21 +316,6 @@ variable {X : Type*} [Fintype X]
     _ = Fintype.card X * ‖u‖ * ‖v‖ := by
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_assoc]
 
-/-- `‖u‖² ≤ u ⬝ u` for the sup norm (on `Fin m → ℝ` this is
-`SingularPerturbation.norm_sq_le_dotProduct_self`). -/
-@[tmio T, powerlib_foundation] private theorem sq_norm_le_dotProduct_self (u : X → ℝ) :
-    ‖u‖ ^ 2 ≤ u ⬝ᵥ u := by
-  have h0 : 0 ≤ u ⬝ᵥ u := Finset.sum_nonneg fun i _ => mul_self_nonneg (u i)
-  have h : ‖u‖ ≤ Real.sqrt (u ⬝ᵥ u) := by
-    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i => ?_
-    rw [Real.norm_eq_abs]
-    refine Real.abs_le_sqrt ?_
-    rw [sq]
-    exact Finset.single_le_sum (f := fun j => u j * u j) (fun j _ => mul_self_nonneg (u j))
-      (Finset.mem_univ i)
-  calc ‖u‖ ^ 2 ≤ Real.sqrt (u ⬝ᵥ u) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-    _ = u ⬝ᵥ u := Real.sq_sqrt h0
-
 @[tmio T, powerlib_foundation] theorem gronwallBound_zero_one_nonneg {K x : ℝ} (hK : 0 ≤ K)
     (hx : 0 ≤ x) : 0 ≤ gronwallBound 0 K 1 x := by
   unfold gronwallBound
@@ -582,7 +568,7 @@ arbitrarily close to `xs(s)` reach the distance `ε` from `xs`: for every `δ > 
         r ⬝ᵥ (H *ᵥ r)) := by
       simp only [hV, Matrix.mulVec_add, dotProduct_add, add_dotProduct]; ring
     have hDe : ‖D *ᵥ e‖ ≤ ‖D‖ * ‖e‖ := Matrix.linfty_opNorm_mulVec _ _
-    have hee := sq_norm_le_dotProduct_self e
+    have hee := SingularPerturbation.norm_sq_le_dotProduct_self e
     have he0 : 0 ≤ ‖e‖ := norm_nonneg _
     have hcross : |(D *ᵥ e) ⬝ᵥ (H *ᵥ r)| + |r ⬝ᵥ (H *ᵥ (D *ᵥ e))| + |r ⬝ᵥ (H *ᵥ r)| ≤
         ‖e‖ ^ 2 := by

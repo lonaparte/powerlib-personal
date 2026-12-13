@@ -66,7 +66,8 @@ Results.
 * `cyclic_signature_angle`, `cyclic_signature_speed` — the detection theorems.
 * `autoCov_lag_zero` — at lag `0` the autocovariance is the pullback covariance.
 * `transition_triA`, `unobservable_pump`, `unobservable_pump_stationary` — the unobservable pump.
-* `rotA_const_solution`, `rotation_zeroLag_stationary` — the rotating frame.
+* `rotA_const_solution`, `rotation_zeroLag_stationary` — the rotating frame (`continuous_rotA`:
+  its coefficient is continuous).
 * `tendsto_cyclicMeanSeq_sampled`, `tendsto_cyclicMeanSeq_strobe` — sampled statistics.
 
 Corrections.
@@ -425,7 +426,8 @@ variable {a T : ℝ} {b c : ℝ → ℝ}
     (hcT : Periodic c T) : Periodic (triA a b c) T := fun t => by
   simp only [triA, hbT t, hcT t]
 
-@[tmio T, powerlib_foundation] private theorem continuous_rotA (hb : Continuous b) :
+/-- The rotating-frame coefficient `t ↦ −a I + b(t) J` is continuous when `b` is. -/
+@[tmio T, powerlib_foundation] theorem continuous_rotA (hb : Continuous b) :
     Continuous (rotA a b) := by
   refine continuous_pi fun i => continuous_pi fun j => ?_
   fin_cases i <;> fin_cases j <;> simp [rotA] <;> fun_prop

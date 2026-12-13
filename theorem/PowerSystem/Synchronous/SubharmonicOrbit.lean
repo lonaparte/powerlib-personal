@@ -104,6 +104,7 @@ namespace powerlib.Synchronous.SubharmonicOrbit
 
 open Complex Set Filter Topology
 open powerlib.Synchronous.OscillationPhasor
+open powerlib.SpecialFunctions.PeriodicWaves (norm_cexp_neg_ofReal_mul_I)
 open powerlib.Synchronous.ParametricSwing (frozen natFreq)
 open powerlib.Synchronous.ParametricSaturation (modKs remainder)
 open powerlib.ParametricResonance
@@ -274,10 +275,6 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
   push_cast
   ring
 
-@[tmio T, powerlib_foundation] private theorem norm_exp_neg_I (x : ℝ) :
-    ‖Complex.exp (-(((x : ℝ) : ℂ) * I))‖ = 1 := by
-  rw [show -((x : ℂ) * I) = ((-x : ℝ) : ℂ) * I by push_cast; ring, Complex.norm_exp_ofReal_mul_I]
-
 /-- **The derivative of the van der Pol field is Lipschitz on discs**: for `‖z‖, ‖w‖ ≤ r`,
 `‖vdpDeriv z t − vdpDeriv w t‖ ≤ (6|γ| r/ν) ‖z − w‖`. -/
 @[tmio M, powerlib_foundation] theorem norm_vdpDeriv_sub_le {b k₀ k₁ γ ν : ℝ} (hν : 0 < ν)
@@ -287,7 +284,7 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun h => ?_
   rw [sub_apply, vdpDeriv_apply, vdpDeriv_apply, ← mul_sub, ← Complex.ofReal_sub, norm_mul,
     norm_mul, norm_neg, norm_div, Complex.norm_I, Complex.norm_real, Real.norm_of_nonneg hν.le,
-    norm_exp_neg_I, Complex.norm_real, Real.norm_eq_abs]
+    norm_cexp_neg_ofReal_mul_I, Complex.norm_real, Real.norm_eq_abs]
   have e : ((ν ^ 2 - k₀ - k₁ * Real.cos (2 * ν * t)) - 3 * γ * pos ν z t ^ 2) * pos ν h t -
       b * vel ν h t - (((ν ^ 2 - k₀ - k₁ * Real.cos (2 * ν * t)) - 3 * γ * pos ν w t ^ 2) *
         pos ν h t - b * vel ν h t) =
@@ -440,7 +437,8 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
       |remainder ωn ε (2 * ν) t δ - remainder ωn ε (2 * ν) t δ'| / (√ε * ν) := by
     simp only [qrem, ← hδ, ← hδ']
     rw [← mul_sub, ← sub_mul, ← mul_sub, ← Complex.ofReal_sub, norm_mul, norm_mul, norm_mul,
-      norm_exp_neg_I, norm_inv, norm_div, Complex.norm_I, Complex.norm_real, Complex.norm_real,
+      norm_cexp_neg_ofReal_mul_I, norm_inv, norm_div, Complex.norm_I, Complex.norm_real,
+      Complex.norm_real,
       Complex.norm_real, Real.norm_of_nonneg hs0.le, Real.norm_of_nonneg hν.le, Real.norm_eq_abs]
     field_simp
   rw [hn, div_le_iff₀ (by positivity)]
@@ -467,7 +465,8 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
   have hxy : |x - y| ≤ ‖w - w'‖ := abs_pos_sub_le ν w w' t
   have hc := Real.abs_cos_le_one (2 * ν * t)
   simp only [detuneRem]
-  rw [← sub_mul, ← mul_sub, ← Complex.ofReal_sub, norm_mul, norm_mul, norm_mul, norm_exp_neg_I,
+  rw [← sub_mul, ← mul_sub, ← Complex.ofReal_sub, norm_mul, norm_mul, norm_mul,
+    norm_cexp_neg_ofReal_mul_I,
     Complex.norm_I, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs,
     abs_div, abs_of_pos hν]
   have e : x ^ 3 / 6 - Real.cos (2 * ν * t) * x - (y ^ 3 / 6 - Real.cos (2 * ν * t) * y) =
@@ -491,7 +490,7 @@ def vdpDeriv (b k₀ k₁ γ ν : ℝ) (w : ℂ) (t : ℝ) : ℂ →L[ℝ] ℂ :
   have hx : |pos ν w t| ≤ r := (abs_pos_le ν w t).trans hw
   have hc := Real.abs_cos_le_one (2 * ν * t)
   simp only [detuneRem]
-  rw [norm_mul, norm_mul, norm_mul, norm_exp_neg_I, Complex.norm_I, Complex.norm_real,
+  rw [norm_mul, norm_mul, norm_mul, norm_cexp_neg_ofReal_mul_I, Complex.norm_I, Complex.norm_real,
     Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs, abs_div, abs_of_pos hν]
   have h1 : |pos ν w t ^ 3 / 6 - Real.cos (2 * ν * t) * pos ν w t| ≤ r ^ 3 / 6 + r := by
     calc |pos ν w t ^ 3 / 6 - Real.cos (2 * ν * t) * pos ν w t|

@@ -467,18 +467,13 @@ variable {a T : ℝ} {b θ : ℝ → ℝ}
 /-- The rotation matrix `[[cos φ, −sin φ], [sin φ, cos φ]]`. -/
 def rotM (φ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![Real.cos φ, -Real.sin φ; Real.sin φ, Real.cos φ]
 
-@[tmio T, powerlib_foundation] private theorem continuous_rotA' (hb : Continuous b) :
-    Continuous (rotA a b) := by
-  refine continuous_pi fun i => continuous_pi fun j => ?_
-  fin_cases i <;> fin_cases j <;> simp [rotA] <;> fun_prop
-
 /-- **Transition matrix of the rotating frame.** For `A(t) = −a I + b(t) J` with `b` continuous
 and `T`-periodic and `θ` an antiderivative of `b`: `Φ(t, s) = e^{−a(t − s)} R(θ(t) − θ(s))` for
 `s ≤ t`, `R` the rotation matrix. -/
 @[tmio T, powerlib_foundation] theorem transition_rotA (hb : Continuous b) (hbT : Periodic b T)
     (hT : 0 < T) (hθ : ∀ t, HasDerivAt θ (b t) t) {s t : ℝ} (hst : s ≤ t) :
     Periodic.transition (rotA a b) t s = Real.exp (-(a * (t - s))) • rotM (θ t - θ s) := by
-  have hA := continuous_rotA' (a := a) hb
+  have hA := continuous_rotA (a := a) hb
   obtain ⟨M, hM⟩ := Periodic.exists_bound_of_periodic hA (fun t => by
     simp only [rotA, hbT t]) hT
   set J : Matrix (Fin 2) (Fin 2) ℝ := !![0, -1; 1, 0] with hJ
@@ -536,7 +531,7 @@ whenever `∫_t^{t+τ} b` does. -/
     Stochastic.PeriodicSDE.autoCov (Periodic.transition (rotA a b))
         (σ ^ 2 • (1 : Matrix (Fin 2) (Fin 2) ℝ)) τ 0 0 t =
       Real.exp (-(a * τ)) * (σ ^ 2 / (2 * a)) * Real.cos (∫ r in t..t + τ, b r) := by
-  have hA := continuous_rotA' (a := a) hb
+  have hA := continuous_rotA (a := a) hb
   have hP : Periodic (rotA a b) T := fun t => by simp only [rotA, hbT t]
   obtain ⟨K, β, hβ, hK⟩ := Stochastic.PeriodicCov.exists_decay hA hP hT hρ
   have hΦ := Dynamics.stm_hasDerivAt (X := Fin 2) hA

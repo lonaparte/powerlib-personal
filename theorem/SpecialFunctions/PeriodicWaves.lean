@@ -36,7 +36,7 @@ Corrections and sharpenings.
 Results.
 * `coeff_eq_integral`, `coeff_eq_cos_sin`, `amp_eq_sqrt` — the coefficient as an interval
   integral with the kernel `e^{κ_n t}`, `κ_n = −2πin/T` (`kernelExp`); `c_n = (a_n − j b_n)/2`,
-  `m_n = √(a_n² + b_n²)`.
+  `m_n = √(a_n² + b_n²)`; `coeff_congr_Icc` — the coefficients read only the values on `[0, T]`.
 * `coeff_squareWave`, `amp_squareWave_of_odd`, `amp_squareWave_of_even` —
   `c_n = −jV(1 − (−1)ⁿ)/(nπ)`, `m_n = 4|V|/(nπ)` for odd `n`, `0` for even `n`.
 * `coeff_triangleWave`, `amp_triangleWave_of_odd`, `amp_triangleWave_of_even` —
@@ -53,6 +53,8 @@ Results.
   `triangleWave_periodic`, `sawtoothWave_periodic` — for a `T`-periodic signal a time shift
   multiplies `c_n` by `e^{2πinτ/T}`, so `m_n` and `h` are shift invariant; the three waves are
   `T`-periodic.
+* `norm_cexp_neg_ofReal_mul_I` — `‖e^{−jx}‖ = 1` for real `x` (the unit phasor used by the
+  coefficient and record bounds of the signature modules).
 -/
 
 noncomputable section
@@ -80,6 +82,16 @@ def kernelExp (T : ℝ) (n : ℤ) : ℂ := -(2 * Real.pi * I * n / T)
     congr 2
     push_cast
     ring
+
+/-- **The coefficients over `[0, T]` read only the values on `[0, T]`**: signals that agree on
+`[0, T]` have the same coefficients. -/
+@[tmio T, powerlib_foundation] theorem coeff_congr_Icc (hT : 0 < T) {f g : ℝ → ℝ}
+    (hfg : ∀ t ∈ Icc 0 T, f t = g t) (n : ℤ) : coeff hT f n = coeff hT g n := by
+  rw [coeff_eq_integral, coeff_eq_integral]
+  congr 1
+  refine intervalIntegral.integral_congr fun x hx => ?_
+  rw [uIcc_of_le hT.le] at hx
+  simp only [hfg x hx]
 
 @[tmio T, powerlib_foundation] private theorem integral_exp_mul_affine {k : ℂ} (hk : k ≠ 0)
     (α β : ℂ) (a b : ℝ) :
@@ -461,6 +473,12 @@ and the pure sinusoid below it. -/
   simp_rw [h2]
   rw [intervalIntegral.integral_const_mul]
   ring
+
+/-- **A unit phasor of negative phase**: `‖e^{−jx}‖ = 1` for real `x` (the conjugate form of
+Mathlib's `Complex.norm_exp_ofReal_mul_I`). -/
+@[tmio T, powerlib_foundation] theorem norm_cexp_neg_ofReal_mul_I (x : ℝ) :
+    ‖cexp (-((x : ℂ) * I))‖ = 1 := by
+  rw [show -((x : ℂ) * I) = ((-x : ℝ) : ℂ) * I by push_cast; ring, Complex.norm_exp_ofReal_mul_I]
 
 @[tmio T, powerlib_foundation] private theorem norm_exp_neg_kernelExp (n : ℤ) (τ : ℝ) :
     ‖cexp (-(kernelExp T n * τ))‖ = 1 := by

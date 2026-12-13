@@ -565,20 +565,6 @@ values `√(Re(ξν))` over pairs of eigenvalues, so the Stein operator is inver
     LinearMap.injective_iff_surjective.mp (powerlib.Periodic.steinOp_injective D (a ^ 2) hres) 1
   exact ⟨a, H, hba, hac, hH⟩
 
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] private theorem sq_norm_le_dot (u : X → ℝ) :
-    ‖u‖ ^ 2 ≤ u ⬝ᵥ u := by
-  have h0 : 0 ≤ u ⬝ᵥ u := Finset.sum_nonneg fun i _ => mul_self_nonneg (u i)
-  have h : ‖u‖ ≤ Real.sqrt (u ⬝ᵥ u) := by
-    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i => ?_
-    rw [Real.norm_eq_abs]
-    refine Real.abs_le_sqrt ?_
-    rw [sq]
-    exact Finset.single_le_sum (f := fun j => u j * u j) (fun j _ => mul_self_nonneg (u j))
-      (Finset.mem_univ i)
-  calc ‖u‖ ^ 2 ≤ Real.sqrt (u ⬝ᵥ u) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-    _ = u ⬝ᵥ u := Real.sq_sqrt h0
-
 /-- One interval of a solution of `ḋ = J(t) d + r`, `‖r‖ ≤ κ ‖d‖`: Grönwall growth
 `‖d(t)‖ ≤ ‖d(τ)‖ e^{(M+κ)(t−τ)}` and the distance `κ e^{(M+κ)h} g(h) ‖d(τ)‖` from the linear
 prediction `Φ(τ + h, τ) d(τ)` (`g` the Grönwall factor of `‖J‖ ≤ M`). -/
@@ -763,7 +749,8 @@ omit [DecidableEq X] in
       rw [← hst]; abel, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
       dotProduct_add, dotProduct_smul, smul_eq_mul]
   have hvn : 0 < ‖v‖ := norm_pos_iff.2 hv
-  have hvv : 0 < v ⬝ᵥ v := lt_of_lt_of_le (by positivity) (sq_norm_le_dot v)
+  have hvv : 0 < v ⬝ᵥ v :=
+    lt_of_lt_of_le (by positivity) (SingularPerturbation.norm_sq_le_dotProduct_self v)
   have hμa : a ^ 2 < μ ^ 2 := by
     rw [← sq_abs μ]; exact pow_lt_pow_left₀ haμ ha0.le two_ne_zero
   have hVv : 0 < v ⬝ᵥ (H *ᵥ v) := by
@@ -803,7 +790,7 @@ omit [DecidableEq X] in
         ((D *ᵥ z) ⬝ᵥ (H *ᵥ r) + r ⬝ᵥ (H *ᵥ (D *ᵥ z)) + r ⬝ᵥ (H *ᵥ r)) := by
       simp only [Matrix.mulVec_add, dotProduct_add, add_dotProduct]; ring
     have hDz : ‖D *ᵥ z‖ ≤ ‖D‖ * ‖z‖ := Matrix.linfty_opNorm_mulVec _ _
-    have hzz := sq_norm_le_dot z
+    have hzz := SingularPerturbation.norm_sq_le_dotProduct_self z
     have hz0 : 0 ≤ ‖z‖ := norm_nonneg _
     have hcross : |(D *ᵥ z) ⬝ᵥ (H *ᵥ r)| + |r ⬝ᵥ (H *ᵥ (D *ᵥ z))| + |r ⬝ᵥ (H *ᵥ r)| ≤
         ‖z‖ ^ 2 := by
@@ -1049,7 +1036,7 @@ cancels) with a Stein certificate `Dᵀ H D − a² H = I`, `b < a < |μ|`. -/
         pow_le_pow_left₀ (by rw [hW]; exact norm_nonneg _) h1 2
       rw [div_le_iff₀ (by positivity)]
       calc W ^ 2 ≤ ‖x t - x (t + T)‖ ^ 2 * ε1 ^ 2 := by rw [← mul_pow]; exact h2
-        _ ≤ _ := by gcongr; exact sq_norm_le_dot _
+        _ ≤ _ := by gcongr; exact SingularPerturbation.norm_sq_le_dotProduct_self _
     have hint := hEint (s + k * T) (by linarith) (by linarith)
     have hmono := intervalIntegral.integral_mono_on (μ := volume)
       (by linarith : s + k * T ≤ s + k * T + T)
