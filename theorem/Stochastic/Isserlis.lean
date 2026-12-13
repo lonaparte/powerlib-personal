@@ -15,8 +15,9 @@ covariance decay into the short-memory bounds of record estimators (products of 
 Scope.
 * Real Gaussian processes in Mathlib's sense (`IsGaussianProcess`: all finite-dimensional laws
   Gaussian, degenerate laws included), on an arbitrary index type, centred; a Gaussian vector is
-  the case of a finite index type. Non-centred processes are not treated (their product
-  covariances carry additional mean terms).
+  the case of a finite index type. Third moments vanish (`integral_mul_mul_eq_zero`), so the
+  product covariances of an uncentred process `μ + X` carry the explicit mean terms of
+  `covariance_mul_mul_add`.
 * Route: every linear combination `Y = Σ_r c_r X_{s_r}` is a centred real Gaussian, so
   `E Y⁴ = 3 (Var Y)²` (`QV.integral_pow_four_of_hasLaw`); the polarization identity
   `192 y₀y₁y₂y₃ = Σ_{b,c,d = ±1} b c d (y₀ + b y₁ + c y₂ + d y₃)⁴` then recovers the mixed moment
@@ -36,6 +37,10 @@ Results.
 * `covariance_mul_mul` — `Cov(X_a X_b, X_c X_d) = C_{ac} C_{bd} + C_{ad} C_{bc}`;
   `variance_mul` — `Var(X_a X_b) = C_{aa} C_{bb} + C_{ab}²`.
 * `variance_quadForm` — `Var(Σ_{i,j} A_{ij} X_i X_j) = 2 tr((A C)²)` for symmetric `A`.
+* `integral_pow_three_of_hasLaw`, `integral_mul_mul_eq_zero`, `covariance_mul_eval_eq_zero` —
+  odd (third) moments vanish.
+* `covariance_mul_mul_add` — `Cov((μ_a + X_a)(μ_b + X_b), (μ_c + X_c)(μ_d + X_d))` with the mean
+  terms.
 -/
 
 noncomputable section
@@ -221,6 +226,103 @@ with covariance matrix `C_{ij} = Cov(X_i, X_j)` and a symmetric matrix `A`,
     rw [hAs j i, hC i l]; ring
   simp only [mul_add, Finset.sum_add_distrib]
   rw [h1, h2]
+  ring
+
+/-! ## Odd moments and uncentred products -/
+
+/-- **Odd moment of a centred Gaussian**: `E Y³ = 0` for `Y ~ N(0, v)` (the law is symmetric,
+`gaussianReal_map_neg`). -/
+@[tmio T, powerlib_foundation] theorem integral_pow_three_of_hasLaw {Y : Ω → ℝ} {v : ℝ≥0}
+    (hY : HasLaw Y (gaussianReal 0 v) P) : ∫ ω, Y ω ^ 3 ∂P = 0 := by
+  have := hY.integral_comp (f := fun x : ℝ => x ^ 3) (by fun_prop)
+  simp only [Function.comp_def] at this
+  rw [this]
+  have hneg : (gaussianReal 0 v).map (fun x => -x) = gaussianReal 0 v := by
+    rw [gaussianReal_map_neg, neg_zero]
+  have h2 : ∫ x, x ^ 3 ∂(gaussianReal 0 v) = ∫ x, (-x) ^ 3 ∂(gaussianReal 0 v) := by
+    conv_lhs => rw [← hneg]
+    rw [integral_map (by fun_prop) (by fun_prop)]
+  have h3 : ∫ x, (-x) ^ 3 ∂(gaussianReal 0 v) = -∫ x, x ^ 3 ∂(gaussianReal 0 v) := by
+    rw [← integral_neg]; congr 1; funext x; ring
+  linarith
+
+/-- The polarization identity `24 y₀y₁y₂ = Σ_{b,c = ±1} b c (y₀ + b y₁ + c y₂)³`. -/
+@[tmio T, powerlib_foundation] private theorem polarization_three (y : Fin 3 → ℝ) :
+    y 0 * y 1 * y 2 = 24⁻¹ * ∑ b ∈ ({1, -1} : Finset ℝ), ∑ c ∈ ({1, -1} : Finset ℝ),
+      b * c * (∑ r, ![1, b, c] r * y r) ^ 3 := by
+  have h : (1 : ℝ) ≠ -1 := by norm_num
+  simp only [Finset.sum_pair h, Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
+  ring
+
+/-- **Third moments of a centred Gaussian process vanish**: `E[X_a X_b X_c] = 0`. -/
+@[tmio T, powerlib_foundation] theorem integral_mul_mul_eq_zero (hX : IsGaussianProcess X P)
+    (h0 : ∀ s, P[X s] = 0) (a b c : S) : ∫ ω, X a ω * X b ω * X c ω ∂P = 0 := by
+  have := hX.isProbabilityMeasure
+  set s : Fin 3 → S := ![a, b, c] with hs
+  have hpt : ∀ ω, X a ω * X b ω * X c ω = 24⁻¹ * ∑ e ∈ ({1, -1} : Finset ℝ),
+      ∑ f ∈ ({1, -1} : Finset ℝ), e * f * (∑ r, ![1, e, f] r * X (s r) ω) ^ 3 := fun ω =>
+    polarization_three fun r => X (s r) ω
+  have hint : ∀ e f : ℝ, Integrable (fun ω => e * f * (∑ r, ![1, e, f] r *
+      X (s r) ω) ^ 3) P := fun e f =>
+    (QV.integrable_pow_of_hasLaw (hasLaw_linComb hX h0 s ![1, e, f]) 3).const_mul _
+  simp_rw [hpt]
+  rw [integral_const_mul, integral_finsetSum _ fun e _ => integrable_finsetSum _ fun f _ =>
+    hint e f]
+  simp_rw [integral_finsetSum _ fun f _ => hint _ f, integral_const_mul,
+    integral_pow_three_of_hasLaw (hasLaw_linComb hX h0 s _)]
+  simp
+
+
+/-- `Cov(X_a X_b, X_c) = 0` for a centred Gaussian process. -/
+@[tmio T, powerlib_foundation] theorem covariance_mul_eval_eq_zero (hX : IsGaussianProcess X P)
+    (h0 : ∀ s, P[X s] = 0) (a b c : S) : cov[fun ω => X a ω * X b ω, X c; P] = 0 := by
+  have := hX.isProbabilityMeasure
+  rw [covariance_eq_sub (memLp_mul hX h0 a b) (hX.hasGaussianLaw_eval c).memLp_two]
+  have e : (fun ω => X a ω * X b ω) * X c = fun ω => X a ω * X b ω * X c ω := rfl
+  rw [e, integral_mul_mul_eq_zero hX h0, h0, mul_zero, sub_zero]
+
+/-- **Covariance of two uncentred products.** For `Y_s = μ_s + X_s` with `X` a centred Gaussian
+process and a deterministic mean `μ`:
+`Cov(Y_a Y_b, Y_c Y_d) = C_ac C_bd + C_ad C_bc + μ_a μ_c C_bd + μ_a μ_d C_bc + μ_b μ_c C_ad
++ μ_b μ_d C_ac`. -/
+@[tmio T, powerlib_foundation] theorem covariance_mul_mul_add (hX : IsGaussianProcess X P)
+    (h0 : ∀ s, P[X s] = 0) (μ : S → ℝ) (a b c d : S) :
+    cov[fun ω => (μ a + X a ω) * (μ b + X b ω), fun ω => (μ c + X c ω) * (μ d + X d ω); P] =
+      cov[X a, X c; P] * cov[X b, X d; P] + cov[X a, X d; P] * cov[X b, X c; P] +
+        μ a * μ c * cov[X b, X d; P] + μ a * μ d * cov[X b, X c; P] +
+        μ b * μ c * cov[X a, X d; P] + μ b * μ d * cov[X a, X c; P] := by
+  have := hX.isProbabilityMeasure
+  have hL : ∀ s, MemLp (X s) 2 P := fun s => (hX.hasGaussianLaw_eval s).memLp_two
+  have hcL : ∀ (k : ℝ) s, MemLp (fun ω => k * X s ω) 2 P := fun k s => (hL s).const_mul k
+  set U : Ω → ℝ := fun ω => X a ω * X b ω
+  set V : Ω → ℝ := fun ω => X c ω * X d ω
+  have hU : MemLp U 2 P := memLp_mul hX h0 a b
+  have hV : MemLp V 2 P := memLp_mul hX h0 c d
+  have e1 : (fun ω => (μ a + X a ω) * (μ b + X b ω)) = fun ω =>
+      (U + ((fun ω => μ a * X b ω) + fun ω => μ b * X a ω)) ω + μ a * μ b := by
+    funext ω; simp only [U, Pi.add_apply]; ring
+  have e2 : (fun ω => (μ c + X c ω) * (μ d + X d ω)) = fun ω =>
+      (V + ((fun ω => μ c * X d ω) + fun ω => μ d * X c ω)) ω + μ c * μ d := by
+    funext ω; simp only [V, Pi.add_apply]; ring
+  have hA := (hcL (μ a) b).add (hcL (μ b) a)
+  have hB := (hcL (μ c) d).add (hcL (μ d) c)
+  rw [e1, e2, covariance_add_const_left ((hU.add hA).integrable one_le_two),
+    covariance_add_const_right ((hV.add hB).integrable one_le_two),
+    covariance_add_left hU hA (hV.add hB), covariance_add_right hU hV hB,
+    covariance_add_right hU (hcL _ d) (hcL _ c),
+    covariance_add_left (hcL _ b) (hcL _ a) (hV.add hB),
+    covariance_add_right (hcL _ b) hV hB, covariance_add_right (hcL _ a) hV hB,
+    covariance_add_right (hcL _ b) (hcL _ d) (hcL _ c),
+    covariance_add_right (hcL _ a) (hcL _ d) (hcL _ c)]
+  simp only [covariance_const_mul_left, covariance_const_mul_right]
+  have z1 := covariance_mul_eval_eq_zero hX h0 a b c
+  have z2 := covariance_mul_eval_eq_zero hX h0 a b d
+  have z3 := covariance_mul_eval_eq_zero hX h0 c d a
+  have z4 := covariance_mul_eval_eq_zero hX h0 c d b
+  rw [covariance_comm (X b) V, covariance_comm (X a) V]
+  simp only [U, V] at *
+  rw [z1, z2, z3, z4, covariance_mul_mul hX h0]
   ring
 
 end Isserlis

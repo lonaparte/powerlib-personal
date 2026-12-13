@@ -43,8 +43,14 @@ Scope.
   for a Gaussian `x₀` independent of independent pre-Brownian channels,
   `Strobo.isGaussianProcess_noiseFamily_const` for `x₀ = 0`). The bound holds for every such
   covariance `P₀` (for `P₀ = P̄(0)` the covariance flow stays at the periodic `P̄`,
-  `PeriodicCov.pullbackCov_eq_ltvCov`; this is not needed here). A deterministic nonzero `x₀` (an
-  uncentred record) is not treated: its products carry additional mean terms.
+  `PeriodicCov.pullbackCov_eq_ltvCov`; this is not needed here).
+* Uncentred records: a deterministic initial state `x(0) = y` with Gaussian noise
+  (`Strobo.noiseFamily 0 W` a Gaussian process). The mean `Φ(t, 0) y` decays as `K e^{−βt}`; the
+  products carry the extra mean terms of `Isserlis.covariance_mul_mul_add`, and the row sums gain
+  `4(KΣ|y_l|)² c e^{βτ}(1 + e^{−βh})/(1 − e^{−βh})`. The bias is measured against the record from
+  rest, `‖R̄_N(y) − R̄_N(0)‖ ≤ K²(Σ|y_l|)² e^{−βτ}/(N(1 − e^{−2βh}))`; the rate of
+  `‖R̄_N − R‖` for the limit `R` itself (the periodic regime) is not treated here. A random
+  initial state with nonzero mean is not treated.
 * Chebyshev-type bounds of order `1/K`, as in `Stochastic.CyclicEstimator`; the constant `c` is
   explicit but not sharp.
 * Generic mathematics; no model family, no measured record.
@@ -73,6 +79,16 @@ Results.
 * `cyclicEst_dev_le_lagRecord`, `cyclicEst_error_le_lagRecord`, `cyclicEst_test_lagRecord` — the
   estimator bounds of `Stochastic.CyclicEstimator` for these records with this `S`.
 * `exists_shortMemory_floquet` — Floquet case: `K, β` exist for a Schur-stable monodromy matrix.
+* `abs_cov_lagProduct_add_le`, `rowSum_cov_lagProduct_add_le` — uncentred lag products
+  `(μ + X)(μ + X)` with `|μ| ≤ μ₀`: `|Cov(Z_m, Z_n)| ≤ 2c² q^{|m − n|} + 4μ₀² c e^{β|τ|}
+  q'^{|m − n|}` (`q' = e^{−βh}`) and the corresponding row sums.
+* `norm_cyclicMeanSeq_sub_le` — `‖R̄_N(a) − R̄_N(b)‖ ≤ (1/N) Σ_{m<N} |a_m − b_m|`.
+* `integral_stateFrom_const`, `abs_integral_stateFrom_const_le` — from `x(0) = y`:
+  `E x(t) = Φ(t, 0) y`, `|E x_i(t)| ≤ K e^{−βt} Σ_l |y_l|`.
+* `lagRecord_shortMemory_const`, `cyclicEst_dev_le_lagRecord_const` — short memory and the
+  deviation bound for the uncentred record from `x(0) = y`.
+* `norm_cyclicMean_lagRecord_const_sub_le` — its bias against the record from rest:
+  `≤ K²(Σ_l |y_l|)² e^{−βτ}/(N(1 − e^{−2βh}))`.
 -/
 
 noncomputable section
@@ -220,6 +236,141 @@ variable {Ω S : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : S → �
     _ ≤ 2 * c ^ 2 * ((1 + Real.exp (-(2 * β * h))) / (1 - Real.exp (-(2 * β * h)))) :=
         mul_le_mul_of_nonneg_left (sum_pow_dist_le (Real.exp_pos _).le hq1 m N) (by positivity)
     _ = _ := by ring
+
+/-! ## Uncentred lag products -/
+
+/-- **Covariance of two uncentred Gaussian lag products.** For `Y_s = μ_s + X_s` with `X` as in
+`abs_cov_lagProduct_le` and a bounded mean `|μ_s| ≤ μ₀`:
+`|Cov(Y_{u_m} Y_{v_m}, Y_{u_n} Y_{v_n})| ≤ 2c² (e^{−2βh})^{|m − n|} +
+4μ₀² c e^{β|τ|} (e^{−βh})^{|m − n|}` (`Isserlis.covariance_mul_mul_add`). -/
+@[tmio T, powerlib_foundation] theorem abs_cov_lagProduct_add_le (hX : IsGaussianProcess X P)
+    (h0 : ∀ s, P[X s] = 0) (θ : S → ℝ) {c β : ℝ} (hβ : 0 ≤ β)
+    (hc : ∀ s s', |cov[X s, X s'; P]| ≤ c * Real.exp (-(β * |θ s - θ s'|)))
+    (μ : S → ℝ) {μ₀ : ℝ} (hμ : ∀ s, |μ s| ≤ μ₀)
+    {h τ : ℝ} (hh : 0 ≤ h) {u v : ℕ → S} (hu : ∀ m, θ (u m) = m * h + τ)
+    (hv : ∀ m, θ (v m) = m * h) (m n : ℕ) :
+    |cov[fun ω => (μ (u m) + X (u m) ω) * (μ (v m) + X (v m) ω),
+        fun ω => (μ (u n) + X (u n) ω) * (μ (v n) + X (v n) ω); P]| ≤
+      2 * c ^ 2 * Real.exp (-(2 * β * h)) ^ (m - n + (n - m)) +
+        4 * μ₀ ^ 2 * c * Real.exp (β * |τ|) * Real.exp (-(β * h)) ^ (m - n + (n - m)) := by
+  have hc0 : 0 ≤ c := by
+    have := hc (u m) (u m)
+    rw [sub_self, abs_zero, mul_zero, neg_zero, Real.exp_zero, mul_one] at this
+    exact (abs_nonneg _).trans this
+  have p := abs_cov_lagProduct_le hX h0 θ hβ hc hh hu hv m n
+  rw [Isserlis.covariance_mul_mul hX h0] at p
+  set x : ℝ := ((m : ℝ) - n) * h with hx
+  have hxa : |x| = |(m : ℝ) - n| * h := by rw [hx, abs_mul, abs_of_nonneg hh]
+  have hq : Real.exp (-(β * h)) ^ (m - n + (n - m)) = Real.exp (-(β * |x|)) := by
+    rw [← Real.exp_nat_mul, cast_absDiff, hxa]; ring_nf
+  rw [hq]
+  have key : ∀ (s s' : S) (r r' : ℝ), |r| ≤ μ₀ → |r'| ≤ μ₀ → |x| ≤ |θ s - θ s'| + |τ| →
+      |r * r' * cov[X s, X s'; P]| ≤
+        μ₀ ^ 2 * c * Real.exp (β * |τ|) * Real.exp (-(β * |x|)) := by
+    intro s s' r r' hr hr' hd
+    rw [abs_mul, abs_mul]
+    have hμ0 : 0 ≤ μ₀ := (abs_nonneg _).trans hr
+    have he : c * Real.exp (-(β * |θ s - θ s'|)) ≤
+        c * (Real.exp (β * |τ|) * Real.exp (-(β * |x|))) := by
+      rw [← Real.exp_add]
+      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by nlinarith)) hc0
+    calc |r| * |r'| * |cov[X s, X s'; P]| ≤ μ₀ * μ₀ * (c * Real.exp (-(β * |θ s - θ s'|))) :=
+          mul_le_mul (mul_le_mul hr hr' (abs_nonneg _) hμ0) (hc s s') (abs_nonneg _)
+            (mul_nonneg hμ0 hμ0)
+      _ ≤ μ₀ * μ₀ * (c * (Real.exp (β * |τ|) * Real.exp (-(β * |x|)))) :=
+          mul_le_mul_of_nonneg_left he (mul_nonneg hμ0 hμ0)
+      _ = _ := by ring
+  have d1 : |x| ≤ |θ (v m) - θ (v n)| + |τ| := by
+    rw [hv, hv, show (m : ℝ) * h - n * h = x by rw [hx]; ring]; linarith [abs_nonneg τ]
+  have d2 : |x| ≤ |θ (v m) - θ (u n)| + |τ| := by
+    rw [hv, hu, show (m : ℝ) * h - (n * h + τ) = x - τ by rw [hx]; ring]
+    linarith [abs_sub_abs_le_abs_sub x τ]
+  have d3 : |x| ≤ |θ (u m) - θ (v n)| + |τ| := by
+    rw [hu, hv, show (m : ℝ) * h + τ - n * h = x + τ by rw [hx]; ring]
+    have := abs_sub_abs_le_abs_sub x (-τ)
+    rw [sub_neg_eq_add, abs_neg] at this
+    linarith
+  have d4 : |x| ≤ |θ (u m) - θ (u n)| + |τ| := by
+    rw [hu, hu, show (m : ℝ) * h + τ - (n * h + τ) = x by rw [hx]; ring]
+    linarith [abs_nonneg τ]
+  have k1 := key _ _ _ _ (hμ (u m)) (hμ (u n)) d1
+  have k2 := key _ _ _ _ (hμ (u m)) (hμ (v n)) d2
+  have k3 := key _ _ _ _ (hμ (v m)) (hμ (u n)) d3
+  have k4 := key _ _ _ _ (hμ (v m)) (hμ (v n)) d4
+  rw [Isserlis.covariance_mul_mul_add hX h0]
+  set E := Real.exp (-(2 * β * h)) ^ (m - n + (n - m))
+  have t := abs_add_le (cov[X (u m), X (u n); P] * cov[X (v m), X (v n); P] +
+    cov[X (u m), X (v n); P] * cov[X (v m), X (u n); P] +
+    μ (u m) * μ (u n) * cov[X (v m), X (v n); P] +
+    μ (u m) * μ (v n) * cov[X (v m), X (u n); P] +
+    μ (v m) * μ (u n) * cov[X (u m), X (v n); P])
+    (μ (v m) * μ (v n) * cov[X (u m), X (u n); P])
+  have t2 := abs_add_le (cov[X (u m), X (u n); P] * cov[X (v m), X (v n); P] +
+    cov[X (u m), X (v n); P] * cov[X (v m), X (u n); P] +
+    μ (u m) * μ (u n) * cov[X (v m), X (v n); P] +
+    μ (u m) * μ (v n) * cov[X (v m), X (u n); P])
+    (μ (v m) * μ (u n) * cov[X (u m), X (v n); P])
+  have t3 := abs_add_le (cov[X (u m), X (u n); P] * cov[X (v m), X (v n); P] +
+    cov[X (u m), X (v n); P] * cov[X (v m), X (u n); P] +
+    μ (u m) * μ (u n) * cov[X (v m), X (v n); P])
+    (μ (u m) * μ (v n) * cov[X (v m), X (u n); P])
+  have t4 := abs_add_le (cov[X (u m), X (u n); P] * cov[X (v m), X (v n); P] +
+    cov[X (u m), X (v n); P] * cov[X (v m), X (u n); P])
+    (μ (u m) * μ (u n) * cov[X (v m), X (v n); P])
+  linarith
+
+/-- **Short memory of uncentred Gaussian lag-product records.** Under the hypotheses of
+`abs_cov_lagProduct_add_le` with `β, h > 0`:
+`Σ_{n<N} |Cov(Z_m, Z_n)| ≤ 2c²(1 + q)/(1 − q) + 4μ₀² c e^{β|τ|}(1 + q')/(1 − q')`,
+`q = e^{−2βh}`, `q' = e^{−βh}`, for `Z_m = Y_{u_m} Y_{v_m}`, `Y_s = μ_s + X_s`. -/
+@[tmio T, powerlib_foundation] theorem rowSum_cov_lagProduct_add_le (hX : IsGaussianProcess X P)
+    (h0 : ∀ s, P[X s] = 0) (θ : S → ℝ) {c β : ℝ} (hβ : 0 < β)
+    (hc : ∀ s s', |cov[X s, X s'; P]| ≤ c * Real.exp (-(β * |θ s - θ s'|)))
+    (μ : S → ℝ) {μ₀ : ℝ} (hμ : ∀ s, |μ s| ≤ μ₀)
+    {h τ : ℝ} (hh : 0 < h) {u v : ℕ → S} (hu : ∀ m, θ (u m) = m * h + τ)
+    (hv : ∀ m, θ (v m) = m * h) (m N : ℕ) :
+    ∑ n ∈ range N, |cov[fun ω => (μ (u m) + X (u m) ω) * (μ (v m) + X (v m) ω),
+        fun ω => (μ (u n) + X (u n) ω) * (μ (v n) + X (v n) ω); P]| ≤
+      2 * c ^ 2 * (1 + Real.exp (-(2 * β * h))) / (1 - Real.exp (-(2 * β * h))) +
+        4 * μ₀ ^ 2 * c * Real.exp (β * |τ|) * (1 + Real.exp (-(β * h))) /
+          (1 - Real.exp (-(β * h))) := by
+  have hc0 : 0 ≤ c := by
+    have := hc (u m) (u m)
+    rw [sub_self, abs_zero, mul_zero, neg_zero, Real.exp_zero, mul_one] at this
+    exact (abs_nonneg _).trans this
+  have hq1 : Real.exp (-(2 * β * h)) < 1 := Real.exp_lt_one_iff.2 (by nlinarith)
+  have hq1' : Real.exp (-(β * h)) < 1 := Real.exp_lt_one_iff.2 (by nlinarith)
+  calc _ ≤ ∑ n ∈ range N, (2 * c ^ 2 * Real.exp (-(2 * β * h)) ^ (m - n + (n - m)) +
+        4 * μ₀ ^ 2 * c * Real.exp (β * |τ|) * Real.exp (-(β * h)) ^ (m - n + (n - m))) :=
+        Finset.sum_le_sum fun n _ =>
+          abs_cov_lagProduct_add_le hX h0 θ hβ.le hc μ hμ hh.le hu hv m n
+    _ = 2 * c ^ 2 * ∑ n ∈ range N, Real.exp (-(2 * β * h)) ^ (m - n + (n - m)) +
+        4 * μ₀ ^ 2 * c * Real.exp (β * |τ|) *
+          ∑ n ∈ range N, Real.exp (-(β * h)) ^ (m - n + (n - m)) := by
+        rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum]
+    _ ≤ 2 * c ^ 2 * ((1 + Real.exp (-(2 * β * h))) / (1 - Real.exp (-(2 * β * h)))) +
+        4 * μ₀ ^ 2 * c * Real.exp (β * |τ|) *
+          ((1 + Real.exp (-(β * h))) / (1 - Real.exp (-(β * h)))) :=
+        add_le_add
+          (mul_le_mul_of_nonneg_left (sum_pow_dist_le (Real.exp_pos _).le hq1 m N)
+            (by positivity))
+          (mul_le_mul_of_nonneg_left (sum_pow_dist_le (Real.exp_pos _).le hq1' m N)
+            (by positivity))
+    _ = _ := by ring
+
+/-- `‖(1/N) Σ_{m<N} e^{−iαm} a_m − (1/N) Σ_{m<N} e^{−iαm} b_m‖ ≤ (1/N) Σ_{m<N} |a_m − b_m|`. -/
+@[tmio T, powerlib_foundation] theorem norm_cyclicMeanSeq_sub_le (a b : ℕ → ℝ) (α : ℝ) (N : ℕ) :
+    ‖Cyclo.cyclicMeanSeq a α N - Cyclo.cyclicMeanSeq b α N‖ ≤
+      (N : ℝ)⁻¹ * ∑ m ∈ range N, |a m - b m| := by
+  unfold Cyclo.cyclicMeanSeq
+  rw [← mul_sub, ← Finset.sum_sub_distrib, norm_mul, norm_inv, Complex.norm_natCast]
+  refine mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans (Finset.sum_le_sum fun m _ => ?_))
+    (by positivity)
+  rw [← mul_sub, norm_mul, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+  have : ‖Complex.exp (-(α * m * Complex.I))‖ = 1 := by
+    rw [show -(α * m * Complex.I) = ((-(α * m) : ℝ) : ℂ) * Complex.I by push_cast; ring]
+    exact Complex.norm_exp_ofReal_mul_I _
+  rw [this, one_mul]
 
 /-! ## The state of a linear SDE -/
 
@@ -638,6 +789,222 @@ no short-memory hypothesis: declare a cyclic component at `α` when `‖R̂_N‖
   obtain ⟨hZ, hS⟩ := lagRecord_shortMemory hA hβ hK B hc hm hL2 hQ hmean hx₀ hx₀m hx₀W hG hh
     hτ a b
   exact CyclicEstimator.cyclicEst_test hZ hN (fun m _ => hS m N) α γ
+
+omit [Fintype ι] in
+/-- The free response decays: `|(Φ(t, 0) y)_i| ≤ K e^{−βt} Σ_l |y_l|`. -/
+@[tmio T, powerlib_foundation] private theorem abs_free_le {K β : ℝ}
+    (hK : ∀ s t, s ≤ t → ‖Periodic.transition A t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (y : Fin n → ℝ) (p : ℝ≥0 × Fin n) :
+    |∑ l, Periodic.transition A p.1 0 p.2 l * y l| ≤ K * Real.exp (-(β * p.1)) * ∑ l, |y l| := by
+  have h1 := hK 0 p.1 p.1.2
+  rw [sub_zero] at h1
+  rw [Finset.mul_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun l _ => ?_)
+  rw [abs_mul]
+  exact mul_le_mul_of_nonneg_right ((Lyapunov.abs_entry_le_norm _ _ _).trans h1) (abs_nonneg _)
+
+/-- **Mean of the state from a deterministic initial state** `x(0) = y`: `E x(t) = Φ(t, 0) y`. -/
+@[tmio T, powerlib_foundation] theorem integral_stateFrom_const [IsProbabilityMeasure P]
+    (hA : Continuous A) (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) (y : Fin n → ℝ) (p : ℝ≥0 × Fin n) :
+    P[stateFrom A B (fun _ => y) W p] = ∑ l, Periodic.transition A p.1 0 p.2 l * y l := by
+  have h0 := integral_stateFrom hA B hc hm hL2 hQ hmean (x₀ := fun _ => 0)
+    (fun _ => memLp_const 0) (fun _ => by simp) p
+  change ∫ ω, stateRest A B W p ω ∂P = 0 at h0
+  simp only [stateFrom_eq]
+  rw [integral_add (integrable_const _)
+    ((memLp_stateRest hA B hc hm hL2 hQ p).integrable one_le_two), h0, add_zero, integral_const]
+  simp
+
+/-- **Decay of the mean** from a deterministic initial state `y`, under
+`‖Φ(t, s)‖ ≤ K e^{−β(t − s)}`: `|E x_i(t)| ≤ K e^{−βt} Σ_l |y_l|`. -/
+@[tmio T, powerlib_foundation] theorem abs_integral_stateFrom_const_le [IsProbabilityMeasure P]
+    (hA : Continuous A) {K β : ℝ}
+    (hK : ∀ s t, s ≤ t → ‖Periodic.transition A t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) (y : Fin n → ℝ) (p : ℝ≥0 × Fin n) :
+    |P[stateFrom A B (fun _ => y) W p]| ≤ K * Real.exp (-(β * p.1)) * ∑ l, |y l| := by
+  rw [integral_stateFrom_const hA B hc hm hL2 hQ hmean y p]
+  exact abs_free_le hK y p
+
+/-- **The short-memory hypothesis for uncentred SDE records.** For the state of
+`dx = A(t) x dt + B dW` from a deterministic initial state `x(0) = y`, with
+`‖Φ(t, s)‖ ≤ K e^{−β(t − s)}` and Gaussian noise, the lag products
+`Z_m = x_a(m h + τ) x_b(m h)` (`h > 0`, `τ ≥ 0`) are square integrable and
+`Σ_{n<N} |Cov(Z_m, Z_n)| ≤ sdeShortMemory K β ‖B Q Bᵀ‖ 0 h +
+4 (K Σ_l |y_l|)² c e^{βτ}(1 + e^{−βh})/(1 − e^{−βh})`, `c = K³(1 + K²)‖B Q Bᵀ‖/(2β)`
+(`rowSum_cov_lagProduct_add_le` with the mean bound `abs_integral_stateFrom_const_le`). -/
+@[tmio T, powerlib_foundation] theorem lagRecord_shortMemory_const [IsProbabilityMeasure P]
+    (hA : Continuous A) {K β : ℝ} (hβ : 0 < β)
+    (hK : ∀ s t, s ≤ t → ‖Periodic.transition A t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0)
+    (hG : IsGaussianProcess (Strobo.noiseFamily (fun _ => (0 : Fin n → ℝ)) W) P)
+    (y : Fin n → ℝ) {h τ : ℝ}
+    (hh : 0 < h) (hτ : 0 ≤ τ) (a b : Fin n) :
+    (∀ m, MemLp (lagRecord A B (fun _ => y) W h τ a b m) 2 P) ∧
+      ∀ m N, ∑ n ∈ range N,
+        |cov[lagRecord A B (fun _ => y) W h τ a b m, lagRecord A B (fun _ => y) W h τ a b n; P]| ≤
+          sdeShortMemory K β ‖B * Q * Bᵀ‖ 0 h +
+            4 * (K * ∑ l, |y l|) ^ 2 * (K ^ 3 * (1 + K ^ 2) * ‖B * Q * Bᵀ‖ / (2 * β)) *
+              Real.exp (β * τ) * (1 + Real.exp (-(β * h))) / (1 - Real.exp (-(β * h))) := by
+  have hX : IsGaussianProcess (stateRest A B W) P := isGaussianProcess_stateFrom hA B hc hm hG
+  have h0 : ∀ p, P[stateRest A B W p] = 0 := integral_stateFrom hA B hc hm hL2 hQ hmean
+    (x₀ := fun _ => 0) (fun _ => memLp_const 0) (fun _ => by simp)
+  have hXL := memLp_stateRest hA B hc hm hL2 hQ
+  have hK0 : 0 ≤ K := by
+    have h := hK 0 0 le_rfl
+    rw [sub_self, mul_zero, neg_zero, Real.exp_zero, mul_one] at h
+    exact (norm_nonneg _).trans h
+  set μ : ℝ≥0 × Fin n → ℝ := fun p => ∑ l, Periodic.transition A p.1 0 p.2 l * y l with hμdef
+  have hμ : ∀ p, |μ p| ≤ K * ∑ l, |y l| := fun p => by
+    have he : Real.exp (-(β * p.1)) ≤ 1 :=
+      Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hβ.le p.1.2))
+    exact (abs_free_le hK y p).trans (mul_le_mul_of_nonneg_right (mul_le_of_le_one_right hK0 he)
+      (Finset.sum_nonneg fun _ _ => abs_nonneg _))
+  set u : ℕ → ℝ≥0 × Fin n := fun m => (⟨m * h + τ, by positivity⟩, a) with hu
+  set v : ℕ → ℝ≥0 × Fin n := fun m => (⟨m * h, by positivity⟩, b) with hv
+  have hZ : ∀ m, lagRecord A B (fun _ => y) W h τ a b m =
+      fun ω => (μ (u m) + stateRest A B W (u m) ω) * (μ (v m) + stateRest A B W (v m) ω) := by
+    intro m
+    funext ω
+    change stateFrom A B (fun _ => y) W (u m) ω * stateFrom A B (fun _ => y) W (v m) ω = _
+    rw [stateFrom_eq, stateFrom_eq]
+  refine ⟨fun m => ?_, fun m N => ?_⟩
+  · rw [hZ, show (fun ω => (μ (u m) + stateRest A B W (u m) ω) *
+        (μ (v m) + stateRest A B W (v m) ω)) = fun ω => μ (u m) * μ (v m) +
+          μ (u m) * stateRest A B W (v m) ω + μ (v m) * stateRest A B W (u m) ω +
+          stateRest A B W (u m) ω * stateRest A B W (v m) ω from funext fun ω => by ring]
+    have h1 : MemLp (fun ω => μ (u m) * μ (v m) + μ (u m) * stateRest A B W (v m) ω) 2 P :=
+      (memLp_const (μ (u m) * μ (v m))).add ((hXL (v m)).const_mul (μ (u m)))
+    have h2 : MemLp (fun ω => μ (u m) * μ (v m) + μ (u m) * stateRest A B W (v m) ω +
+        μ (v m) * stateRest A B W (u m) ω) 2 P := h1.add ((hXL (u m)).const_mul (μ (v m)))
+    exact h2.add (Isserlis.memLp_mul hX h0 (u m) (v m))
+  · simp only [hZ]
+    refine (rowSum_cov_lagProduct_add_le hX h0 (fun p => (p.1 : ℝ)) hβ
+      (abs_covariance_stateRest_le hA hβ hK B hc hm hL2 hQ hmean) μ hμ hh (u := u) (v := v)
+      (fun _ => rfl) (fun _ => rfl) m N).trans (le_of_eq ?_)
+    rw [abs_of_nonneg hτ]
+    unfold sdeShortMemory
+    ring
+
+/-- **Bias of an uncentred SDE record.** From a deterministic initial state `y`, the expected
+lag products exceed those of the response from rest by `E x_a(mh + τ) E x_b(mh)`, which decays
+geometrically; so the cyclic means of the expected records differ by
+`‖R̄_N(y) − R̄_N(0)‖ ≤ K² (Σ_l |y_l|)² e^{−βτ}/(N(1 − e^{−2βh}))`. -/
+@[tmio T, powerlib_foundation] theorem norm_cyclicMean_lagRecord_const_sub_le
+    [IsProbabilityMeasure P] (hA : Continuous A) {K β : ℝ} (hβ : 0 < β)
+    (hK : ∀ s t, s ≤ t → ‖Periodic.transition A t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) (y : Fin n → ℝ) {h τ : ℝ} (hh : 0 < h)
+    (hτ : 0 ≤ τ) (a b : Fin n) (α : ℝ) (N : ℕ) :
+    ‖Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B (fun _ => y) W h τ a b m]) α N -
+      Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B (fun _ => 0) W h τ a b m]) α N‖ ≤
+      K ^ 2 * (∑ l, |y l|) ^ 2 * Real.exp (-(β * τ)) /
+        (N * (1 - Real.exp (-(2 * β * h)))) := by
+  have h0 : ∀ p, P[stateRest A B W p] = 0 := integral_stateFrom hA B hc hm hL2 hQ hmean
+    (x₀ := fun _ => 0) (fun _ => memLp_const 0) (fun _ => by simp)
+  have hXi : ∀ p, Integrable (stateRest A B W p) P := fun p =>
+    (memLp_stateRest hA B hc hm hL2 hQ p).integrable one_le_two
+  have hXL := memLp_stateRest hA B hc hm hL2 hQ
+  set Sy := ∑ l, |y l| with hSy
+  set μ : ℝ≥0 × Fin n → ℝ := fun p => ∑ l, Periodic.transition A p.1 0 p.2 l * y l with hμdef
+  set u : ℕ → ℝ≥0 × Fin n := fun m => (⟨m * h + τ, by positivity⟩, a) with hu
+  set v : ℕ → ℝ≥0 × Fin n := fun m => (⟨m * h, by positivity⟩, b) with hv
+  have hE : ∀ m, P[lagRecord A B (fun _ => y) W h τ a b m] -
+      P[lagRecord A B (fun _ => 0) W h τ a b m] = μ (u m) * μ (v m) := by
+    intro m
+    have hZ : lagRecord A B (fun _ => y) W h τ a b m = fun ω => (μ (u m) * μ (v m) +
+        μ (u m) * stateRest A B W (v m) ω + μ (v m) * stateRest A B W (u m) ω) +
+          stateRest A B W (u m) ω * stateRest A B W (v m) ω := by
+      funext ω
+      change stateFrom A B (fun _ => y) W (u m) ω * stateFrom A B (fun _ => y) W (v m) ω = _
+      rw [stateFrom_eq, stateFrom_eq]
+      simp only [hμdef]
+      ring
+    rw [hZ]
+    change ∫ ω, _ ∂P - ∫ ω, stateRest A B W (u m) ω * stateRest A B W (v m) ω ∂P = _
+    have i1 : Integrable (fun ω => μ (u m) * μ (v m) + μ (u m) * stateRest A B W (v m) ω) P :=
+      (integrable_const (μ (u m) * μ (v m))).add ((hXi (v m)).const_mul (μ (u m)))
+    have i2 : Integrable (fun ω => μ (u m) * μ (v m) + μ (u m) * stateRest A B W (v m) ω +
+        μ (v m) * stateRest A B W (u m) ω) P := i1.add ((hXi (u m)).const_mul (μ (v m)))
+    have i3 : Integrable (fun ω => stateRest A B W (u m) ω * stateRest A B W (v m) ω) P :=
+      (hXL (u m)).integrable_mul (hXL (v m))
+    rw [integral_add i2 i3, add_sub_cancel_right,
+      integral_add i1 ((hXi (u m)).const_mul (μ (v m))),
+      integral_add (integrable_const (μ (u m) * μ (v m))) ((hXi (v m)).const_mul (μ (u m))),
+      integral_const, integral_const_mul, integral_const_mul, h0, h0]
+    simp
+  have hq1 : Real.exp (-(2 * β * h)) < 1 := Real.exp_lt_one_iff.2 (by nlinarith)
+  have hgeom : ∑ m ∈ range N, Real.exp (-(2 * β * h)) ^ m ≤
+      1 / (1 - Real.exp (-(2 * β * h))) := by
+    rw [geom_sum_eq hq1.ne, show (Real.exp (-(2 * β * h)) ^ N - 1) / (Real.exp (-(2 * β * h)) - 1)
+      = (1 - Real.exp (-(2 * β * h)) ^ N) / (1 - Real.exp (-(2 * β * h))) by
+        rw [← neg_sub, ← neg_sub 1, neg_div_neg_eq]]
+    exact div_le_div_of_nonneg_right (by linarith [pow_nonneg (Real.exp_pos (-(2 * β * h))).le N])
+      (by linarith)
+  have hterm : ∀ m : ℕ, |μ (u m) * μ (v m)| ≤
+      K ^ 2 * Sy ^ 2 * Real.exp (-(β * τ)) * Real.exp (-(2 * β * h)) ^ m := by
+    intro m
+    rw [abs_mul, ← Real.exp_nat_mul]
+    have hK0 : 0 ≤ K := by
+      have h := hK 0 0 le_rfl
+      rw [sub_self, mul_zero, neg_zero, Real.exp_zero, mul_one] at h
+      exact (norm_nonneg _).trans h
+    have hS0 : 0 ≤ Sy := Finset.sum_nonneg fun _ _ => abs_nonneg _
+    calc |μ (u m)| * |μ (v m)| ≤ (K * Real.exp (-(β * (m * h + τ))) * Sy) *
+          (K * Real.exp (-(β * (m * h))) * Sy) :=
+          mul_le_mul (abs_free_le hK y (u m)) (abs_free_le hK y (v m)) (abs_nonneg _)
+            (by positivity)
+      _ = K ^ 2 * Sy ^ 2 * Real.exp (-(β * (m * h + τ)) + -(β * (m * h))) := by
+          rw [Real.exp_add]; ring
+      _ = K ^ 2 * Sy ^ 2 * Real.exp (-(β * τ)) * Real.exp (m * -(2 * β * h)) := by
+          rw [mul_assoc (K ^ 2 * Sy ^ 2), ← Real.exp_add]
+          congr 2
+          ring
+  calc _ ≤ (N : ℝ)⁻¹ * ∑ m ∈ range N, |P[lagRecord A B (fun _ => y) W h τ a b m] -
+        P[lagRecord A B (fun _ => 0) W h τ a b m]| := norm_cyclicMeanSeq_sub_le _ _ α N
+    _ ≤ (N : ℝ)⁻¹ * ∑ m ∈ range N,
+        K ^ 2 * Sy ^ 2 * Real.exp (-(β * τ)) * Real.exp (-(2 * β * h)) ^ m := by
+        gcongr with m
+        rw [hE m]
+        exact hterm m
+    _ = (N : ℝ)⁻¹ * (K ^ 2 * Sy ^ 2 * Real.exp (-(β * τ)) *
+        ∑ m ∈ range N, Real.exp (-(2 * β * h)) ^ m) := by rw [← Finset.mul_sum]
+    _ ≤ (N : ℝ)⁻¹ * (K ^ 2 * Sy ^ 2 * Real.exp (-(β * τ)) *
+        (1 / (1 - Real.exp (-(2 * β * h))))) := by gcongr
+    _ = _ := by simp only [div_eq_mul_inv, mul_inv]; ring
+
+/-- **Record estimator for an uncentred SDE record.** From a deterministic initial state `y`
+(otherwise as in `lagRecord_shortMemory_const`), for `N ≥ 1` samples,
+`P(‖R̂_N − R̄_N‖ ≥ η) ≤ 4S/(Nη²)` with `S` the row-sum bound of `lagRecord_shortMemory_const`
+(`CyclicEstimator.cyclicEst_dev_le`). -/
+@[tmio T, powerlib_foundation] theorem cyclicEst_dev_le_lagRecord_const [IsProbabilityMeasure P]
+    (hA : Continuous A) {K β : ℝ} (hβ : 0 < β)
+    (hK : ∀ s t, s ≤ t → ‖Periodic.transition A t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0)
+    (hG : IsGaussianProcess (Strobo.noiseFamily (fun _ => (0 : Fin n → ℝ)) W) P)
+    (y : Fin n → ℝ) {h τ : ℝ}
+    (hh : 0 < h) (hτ : 0 ≤ τ) (a b : Fin n) {N : ℕ} (hN : 0 < N) (α : ℝ) {η : ℝ} (hη : 0 < η) :
+    P {ω | η ≤ ‖Cyclo.cyclicMeanSeq (fun m => lagRecord A B (fun _ => y) W h τ a b m ω) α N -
+      Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B (fun _ => y) W h τ a b m]) α N‖} ≤
+      ENNReal.ofReal (4 * (sdeShortMemory K β ‖B * Q * Bᵀ‖ 0 h +
+        4 * (K * ∑ l, |y l|) ^ 2 * (K ^ 3 * (1 + K ^ 2) * ‖B * Q * Bᵀ‖ / (2 * β)) *
+          Real.exp (β * τ) * (1 + Real.exp (-(β * h))) / (1 - Real.exp (-(β * h)))) /
+        (N * η ^ 2)) := by
+  obtain ⟨hZ, hS⟩ := lagRecord_shortMemory_const hA hβ hK B hc hm hL2 hQ hmean hG y hh hτ a b
+  exact CyclicEstimator.cyclicEst_dev_le hZ hN (fun m _ => hS m N) α hη
 
 /-- **Floquet systems.** For a continuous `T`-periodic `A` whose complexified monodromy matrix has
 spectral radius `< 1` there are `K` and `β > 0` such that, for every initial state as in
