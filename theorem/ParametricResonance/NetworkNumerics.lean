@@ -47,7 +47,11 @@ Results.
   `triangle_edge_sq` (`(v₁ − v₂)² = (6.9 − 2λ)/(6.6 − 2λ)` for a unit eigenvector), `triangle_freq`
   (`Ω₁ = 1.583`, `Ω₂ = 2.023`), `triangle_sumK` (`K⁺ = 0.14101, 0.07526, 0.04017` for the pairs
   `(1,1)`, `(1,2)`, `(2,2)`, `K⁻ = −0.0753` for `(2,1)`), `triangle_slope` (first-order slopes
-  `√K⁺ = 0.3755, 0.2743, 0.2004`).
+  `√K⁺ = 0.3755, 0.2743, 0.2004`). The triangle has exactly two oscillatory modes
+  (`triangle_spectrum`: the eigenvalue `0` is the rigid mode), so its sum pairs are exactly
+  `(1,1)`, `(1,2)`, `(2,2)` and its difference pair `(2,1)`: the printed triple has no other
+  reading, and `triangle_sumK` states it in the printed order (`2Ω₁ < Ω₁ + Ω₂ < 2Ω₂`), with
+  `K⁻ = −K⁺₁₂ = −0.0753` as printed.
 
 Corrections.
 * Table `tab:checks`, row "推论 cor:thm1 斜率与 Floquet": the closed-form slopes `√K⁺` of
@@ -55,9 +59,6 @@ Corrections.
   `0.3735 / 0.3755`, `0.2752 / 0.2743`, `0.2019 / 0.2004`, not the first: the order "slope /
   Floquet" is swapped (the first numbers lie outside the rounding intervals of the closed form;
   they remain numerical evidence of the Floquet half-widths).
-* The source does not say which pairs the triple `K⁺ = (0.14101, 0.07526, 0.04017)` belongs to
-  (the script `paper_checks.py` is not available): they are `(1,1)`, `(1,2)`, `(2,2)`; `K⁻` of
-  the difference pair is `−K⁺₁₂ = −0.0753`, as printed.
 
 Family and connection conclusions.
 * No engineering model family and no connection: closed-form numbers of two specific networks of

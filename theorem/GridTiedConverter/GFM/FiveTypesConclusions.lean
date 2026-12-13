@@ -32,6 +32,10 @@ Model boundary.
   real Thevenin source `v_g + Z_g I₂ = V` (stiff grid, GFL current frozen in the grid frame), at
   any point `(δ₀, E₀)` with `E₀ ≠ 0`, in particular at every equilibrium. The motion of the GFL
   and of `v₁` is not covered.
+* Second-order orbit terms (`LurOrbit`, `FiveTypesSecondOrder`): the VSG loop
+  `(δ_v, Δω, p_f)` with `q_f`, `E`, the GFL and the grid frozen, and the matching loop
+  `(θ₁, v_f, v₁, i_s)` with `q_f` and the voltage in the port power frozen, each a Lur'e field
+  in `ψ = δ − θ_g` (`rows_eq_syncField`).
 * Numerical evidence of the source (calibration, `tab:setup`, `tab:principal`, `tab:combo`,
   `tab:types`, the `C`-band table of conclusion 4, the percentages of conclusions 3 and 6, the
   467-design scan, the `(v₁, v₁)`-zeroing experiment, the threshold values in degrees): computed
@@ -96,7 +100,13 @@ Results.
     `tipRatio_eq`, `secondOrder_tip`, `tipRatio_lt_one_iff`, `tendsto_tipRatio`; at Floquet level
     `SecondOrderAveraging.Data.tip_threshold`, `tip_threshold_unif`; end to end for a forced
     orbit `SecondOrderOrbitTip.orbit_tip_threshold`, uniformly over a compact family of fields
-    `orbit_tip_threshold_unif`), with C below;
+    `orbit_tip_threshold_unif`), with C below; the orbit's extra tip term for the additive
+    five-types pump, `Re (L N̄₂ R)_mm` (`δ(m) = 0`): P (`LurOrbit`: `orbit_simple_additive`,
+    `orbit_tipCoeff_additive`), in closed form and with its sign for the reduced
+    synchronization loops: VSG negative for all parameters (`FiveTypesSecondOrder`:
+    `VSG.Params.sync_n2`, `VSG.Params.sync_n2_sin`), matching of either sign
+    (`Matching.Params.sync_n2`, `sync_example_pos`, `sync_example_neg`); its values for the
+    coupled models, and for droop, dVOC, GFL and PSC, N;
     the bands `C ≲ 2`, `C ≳ 5` and `4.02°` vs `4.06°` N (empirical, as the source says).
   - Conclusion 5: P (`DissipativeModulation.dissipative_counterexample`: Hamiltonian `A₀`, equal
     Krein signs, one modulated diagonal damping element, `η(K±) ∈ (0, 1)`; also
@@ -126,7 +136,9 @@ Results.
     `2σ/|g|` is `Combination.tipEps_principal` and `slowFlow_threshold_iff`
     (`Element.canonical_threshold_iff`), the correction `secondOrder_tip` (Floquet level:
     `SecondOrderAveraging.Data.tip_threshold`; end to end for a forced orbit, with `c` computed
-    from the orbit data: `SecondOrderOrbitTip.orbit_tip_threshold`), `C` and `χ` values N.
+    from the orbit data: `SecondOrderOrbitTip.orbit_tip_threshold`; for the additive pump the
+    orbit adds `Re (L N̄₂ R)_mm`, `LurOrbit.orbit_tipCoeff_additive`, `FiveTypesSecondOrder`),
+    `C` and `χ` values N.
     Step 3: `ε = 2√(σ_lσ_m)/(√|K| η)` is `Combination.tipEps_eq` with `Combination.charFun_tip`;
     "do not presume the difference unreachable" is `dissipative_counterexample`. Step 4: diagonal
     balancing as conclusion 2; the cluster check is `ModeCluster`.
@@ -166,7 +178,17 @@ Corrections.
   `frame.py`'s `s₂` is the `A₁` part only and
   omits `δ(m)`, `(L N̄₂ R)_mm` and, at the principal tip, `Re(ḡ N̂_{m m̄})/|g|`; all vanish for a
   Mathieu-type variational matrix (`pump_Nhat_diag_mathieu`; `SecondOrderAveraging`
-  Corrections). The threshold so corrected holds uniformly over a compact range of `σ₂`, up to an
+  Corrections). The five-types pump `θ_g` is an additive input (`A₀' = 0`): `δ(m) = 0`, the
+  `±1` harmonics of `N₂` vanish and the orbit's tip coefficient is the LTP one plus exactly
+  `Re (L N̄₂ R)_mm` (`LurOrbit.orbit_simple_additive`, `orbit_tipCoeff_additive`). The printed
+  `ε_F/ε₁` is the Floquet ratio of the LTP `A₀ + ε Re{A₁e^{jωt}}`, which the source says
+  excludes the `A₂` terms, so it does not contain this term. For the reduced synchronization
+  loops it is `¼|ζ|²(P''' − P''²/p₁) Re ρ_m`: negative for the VSG for all parameters
+  (`FiveTypesSecondOrder`, `VSG.Params.sync_n2_sin`, tip ratio
+  `χ_N = −4Hσ(Im λ)²/(ω_b ω_c K cos ψ₀ sin² ψ₀)`), of either sign for the matching
+  (`Matching.Params.sync_example_pos`, `sync_example_neg`); the reduced VSG loop is unstable
+  at the script's `D_p` (`VSG.Params.sync_script_unstable`), so the coupled values stay N.
+  The threshold so corrected holds uniformly over a compact range of `σ₂`, up to an
   `O(ε)` band around `σ₂ = c` (`tip_threshold_unif`; for the physical variational matrix
   `SecondOrderOrbitTip.physJ_tip_threshold_unif`), and end to end for the forced orbit of a
   smooth field driven by a phasor, with `κ₂` from the orbit's `N₂`
