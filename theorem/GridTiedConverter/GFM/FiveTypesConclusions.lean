@@ -32,10 +32,25 @@ Model boundary.
   real Thevenin source `v_g + Z_g I₂ = V` (stiff grid, GFL current frozen in the grid frame), at
   any point `(δ₀, E₀)` with `E₀ ≠ 0`, in particular at every equilibrium. The motion of the GFL
   and of `v₁` is not covered.
-* Second-order orbit terms (`LurOrbit`, `FiveTypesSecondOrder`): the VSG loop
-  `(δ_v, Δω, p_f)` with `q_f`, `E`, the GFL and the grid frozen, and the matching loop
-  `(θ₁, v_f, v₁, i_s)` with `q_f` and the voltage in the port power frozen, each a Lur'e field
-  in `ψ = δ − θ_g` (`rows_eq_syncField`).
+* Second-order orbit terms (`LurOrbit`, `LineOrbit`, `FiveTypesSecondOrder`,
+  `FiveTypesPortOrbit`), on reduced loops against a stiff grid only: the VSG loop
+  `(δ_v, Δω, p_f)` with `q_f`, `E` and the GFL frozen, the matching loop `(θ₁, v_f, v₁, i_s)`
+  with `q_f` and the voltage in the port power frozen (`rows_eq_syncField`), the droop and PSC
+  power-filter loops `(θ, p_f)` with `q_f` (droop) or `x_v`, `ℓ` (PSC) frozen
+  (`rows_eq_filterField`), each a Lur'e field in `ψ = δ − θ_g`; the dVOC loop `(δ, v₁, x_dc)`
+  with `E = 1` (`DVOC.Params.rows_eq_portField`) and the GFL PLL–DC loop
+  `(θ_pll, x_pll, v₂, x_dc)` at a stiff source behind `jX` (`rows_eq_gflField`), which are not
+  Lur'e fields.
+* Values that need the coupled eigenvectors (numerical evidence only, not computed here): for
+  every one of the seven modes of the coupled models, `s₂(m)`, `(L N̄₂ R)_mm`, the drive
+  response `z` and amplitude `ζ`, `C`, `κ`, `κ_bal`, `ε_F/ε₁` and the participation shares.
+  The reduced loops are not the coupled modes: the coupled mode differs from the reduced root
+  (the reduced VSG loop is even unstable at the script's `D_p`, `sync_script_unstable`); the
+  PSC mode A is a hybrid of the PSC loop (with active damping) and the GFL PLL (GFM
+  participation 0.27 in the source), which the reduced power-filter loop does not contain;
+  the dVOC and GFL reduced loops drop the network coupling to the other machine. No reduced
+  closed form is evaluated at the script parameters; the reduced forms decide signs (negative
+  for all parameters, zero for all parameters, or either sign, with examples).
 * Numerical evidence of the source (calibration, `tab:setup`, `tab:principal`, `tab:combo`,
   `tab:types`, the `C`-band table of conclusion 4, the percentages of conclusions 3 and 6, the
   467-design scan, the `(v₁, v₁)`-zeroing experiment, the threshold values in degrees): computed
@@ -105,8 +120,11 @@ Results.
     `orbit_tipCoeff_additive`), in closed form and with its sign for the reduced
     synchronization loops: VSG negative for all parameters (`FiveTypesSecondOrder`:
     `VSG.Params.sync_n2`, `VSG.Params.sync_n2_sin`), matching of either sign
-    (`Matching.Params.sync_n2`, `sync_example_pos`, `sync_example_neg`); its values for the
-    coupled models, and for droop, dVOC, GFL and PSC, N;
+    (`Matching.Params.sync_n2`, `sync_example_pos`, `sync_example_neg`), droop and PSC zero
+    for all parameters (`filter_n2`: `ρ = −kω_f/(2λ + ω_f)` is purely imaginary), dVOC of
+    either sign (`FiveTypesPortOrbit`: `DVOC.Params.n2_portField`, `port_example_pos`,
+    `port_example_neg`) and GFL PLL–DC of either sign (`n2_gflField`, `gfl_example_pos`,
+    `gfl_example_neg`); its values for the coupled models N (Model boundary);
     the bands `C ≲ 2`, `C ≳ 5` and `4.02°` vs `4.06°` N (empirical, as the source says).
   - Conclusion 5: P (`DissipativeModulation.dissipative_counterexample`: Hamiltonian `A₀`, equal
     Krein signs, one modulated diagonal damping element, `η(K±) ∈ (0, 1)`; also
@@ -123,7 +141,8 @@ Results.
     (`DVOCCore.jacAt_const`, `DVOCCore.modulation_eq`); the shares 99%, 75%, `3.5|g|` and the
     `(v₁, v₁)`-zeroing experiment N.
   - §3: droop `σ = ω_c/2` P (`sync_root_re`); PSC without active damping `σ_m = ω_f/2` P
-    (`PSCCore.root_re`); dVOC D modulated entries P (`DVOCCore.jacAt_const`); near-degenerate
+    (`PSCCore.root_re`), and for both the orbit adds nothing to the tip coefficient of the
+    reduced loop (`filter_n2`); dVOC D modulated entries P (`DVOCCore.jacAt_const`); near-degenerate
     clusters P as `ModeCluster` (`ModeCluster.cluster_unstable_iff`); all numbers of `tab:types` N.
   - §4 item 1: the criteria are P (Krein form `Krein.sumK_kreinLeft`, `Krein.diffK_kreinLeft`;
     first-order threshold `Combination.tipEps_principal`; second-order tip `secondOrder_tip`);
@@ -137,7 +156,8 @@ Results.
     (`Element.canonical_threshold_iff`), the correction `secondOrder_tip` (Floquet level:
     `SecondOrderAveraging.Data.tip_threshold`; end to end for a forced orbit, with `c` computed
     from the orbit data: `SecondOrderOrbitTip.orbit_tip_threshold`; for the additive pump the
-    orbit adds `Re (L N̄₂ R)_mm`, `LurOrbit.orbit_tipCoeff_additive`, `FiveTypesSecondOrder`),
+    orbit adds `Re (L N̄₂ R)_mm`, `LurOrbit.orbit_tipCoeff_additive`, `FiveTypesSecondOrder`,
+    `FiveTypesPortOrbit`),
     `C` and `χ` values N.
     Step 3: `ε = 2√(σ_lσ_m)/(√|K| η)` is `Combination.tipEps_eq` with `Combination.charFun_tip`;
     "do not presume the difference unreachable" is `dissipative_counterexample`. Step 4: diagonal
@@ -186,8 +206,12 @@ Corrections.
   loops it is `¼|ζ|²(P''' − P''²/p₁) Re ρ_m`: negative for the VSG for all parameters
   (`FiveTypesSecondOrder`, `VSG.Params.sync_n2_sin`, tip ratio
   `χ_N = −4Hσ(Im λ)²/(ω_b ω_c K cos ψ₀ sin² ψ₀)`), of either sign for the matching
-  (`Matching.Params.sync_example_pos`, `sync_example_neg`); the reduced VSG loop is unstable
-  at the script's `D_p` (`VSG.Params.sync_script_unstable`), so the coupled values stay N.
+  (`Matching.Params.sync_example_pos`, `sync_example_neg`), zero for droop and PSC for all
+  parameters (`filter_n2`). The dVOC and GFL PLL–DC loops are not Lur'e fields (`1/v₁`,
+  `i_d/v₂`); their terms in closed form (`LineOrbit`; `DVOC.Params.n2_portField`,
+  `n2_gflField`) have either sign (`port_example_pos`, `port_example_neg`, `gfl_example_pos`,
+  `gfl_example_neg`). The reduced VSG loop is unstable at the script's `D_p`
+  (`VSG.Params.sync_script_unstable`), so the coupled values stay N.
   The threshold so corrected holds uniformly over a compact range of `σ₂`, up to an
   `O(ε)` band around `σ₂ = c` (`tip_threshold_unif`; for the physical variational matrix
   `SecondOrderOrbitTip.physJ_tip_threshold_unif`), and end to end for the forced orbit of a

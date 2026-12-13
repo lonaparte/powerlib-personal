@@ -60,7 +60,9 @@ Corrections.
 
 Family and connection conclusions.
 * None: generic statements about forced orbits of smooth fields and Lur'e fields; the
-  five-types models are instantiated in `GFM.FiveTypesSecondOrder`.
+  five-types models are instantiated in `GFM.FiveTypesSecondOrder`. `LineOrbit` removes the
+  Lur'e structure (derivatives along lines, eigenvector form of `(L M R)_mm`) for the
+  five-types loops that are not Lur'e fields (`GFM.FiveTypesPortOrbit`).
 -/
 
 noncomputable section

@@ -10,8 +10,9 @@ the detuning shift `δ(m)` of `SecondOrderOrbit.orbit_simple` vanishes and the o
 second-order coefficient differs from the `A₁`-only (LTP) one by exactly `(L N̄₂ R)_mm`
 (`SecondOrderAveraging.orbit_simple_additive`, `orbit_tipCoeff_additive`; the coupled fields
 `X.Params.field c` are `C⁴` by `contDiffAt_field`). This module computes `N̄₂` in closed form for
-the synchronization loops of the VSG and of the matching GFM, reduced to Lur'e fields
-(`LurOrbit`) with one nonlinearity `P(ψ)`, `ψ = δ − θ_g`.
+the synchronization loops of the VSG, the matching GFM, droop and PSC, reduced to Lur'e fields
+(`LurOrbit`) with one nonlinearity `P(ψ)`, `ψ = δ − θ_g`; the dVOC and GFL loops, which are not
+Lur'e fields, are in `FiveTypesPortOrbit`.
 
 * VSG (`VSG.Params.syncField` on `(δ_v, Δω, p_f)`, `rows_eq_syncField`):
   `χ(s) = 2Hs³ + (2Hω_c + D_p)s² + ω_c D_p s + ω_b ω_c p₁`, `ρ = −ω_b ω_c/χ'(λ)` and
@@ -29,22 +30,29 @@ the synchronization loops of the VSG and of the matching GFM, reduced to Lur'e f
   `(50, 1/2, 1/2, 1/20, 1/2, 13/5, 11/100)`, both with the mode `λ = −1/2 + j`
   (`sync_example_pos`, `sync_example_neg`); for `P = K sin` the orbit term is negative
   (stabilizing) iff `Re(χ'(λ) N̄(λ)) < 0`.
+* Droop and PSC (`filterField k ω_f P* P` on `(θ, p_f)`, `θ̇ = k(P* − p_f)`,
+  `ṗ_f = ω_f(P(ψ) − p_f)`; droop `k = m_p`, `ω_f = ω_c`, PSC `k = k_psc`;
+  `Droop.Params.rows_eq_filterField`, `PSC.Params.rows_eq_filterField`): `χ(s) = s² + ω_f s +
+  kω_f p₁`, `ρ = −kω_f/(2λ + ω_f)` and `Re ρ = 0` since a non-real root has `Re λ = −ω_f/2`
+  (`filter_residue`), so `(L N̄₂ R)_mm = ¼|ζ|²(P''' − P''²/p₁) ρ` is purely imaginary:
+  `Re (L N̄₂ R)_mm = 0` for every `P`, `ζ` and parameter set (`filter_n2`). The orbit leaves the
+  tip coefficient of the reduced droop/PSC loops unchanged; it only detunes the mode.
 * At the script parameters the reduced VSG loop is not the coupled model: with the calibrated
   `D_p = 15.404…` its characteristic polynomial has a root with positive real part
   (`sync_script_unstable`), while the coupled model's mode has `σ = 0.0189`.
 
 Model boundary.
 * The synchronization loops only: stiff grid, the GFL frozen, `q_f` and `E` frozen (VSG), `q_f`
-  frozen and the voltage in `e₁` and in the divisor `v₁` of the port power frozen (matching);
-  the port power `P(ψ)` with three derivatives everywhere; modal coordinates of `A₀` with the
-  mode `λ_m` non-real (and `Q(λ_m) ≠ 0` for the matching).
+  frozen and the voltage in `e₁` and in the divisor `v₁` of the port power frozen (matching),
+  `q_f` frozen (droop), `x_v` and `ℓ` frozen (PSC); the port power `P(ψ)` with three
+  derivatives everywhere; modal coordinates of `A₀` with the mode `λ_m` non-real (and
+  `Q(λ_m) ≠ 0` for the matching, `p₁ ≠ 0` for droop/PSC).
 * Not claimed, and only Floquet or eigenvector computations of the coupled models give them:
   `s₂(m)` (the `A₁` part, the printed `χ`), the value of `(L N̄₂ R)_mm` and of the drive
   amplitude `ζ` for the coupled fields (they need the coupled modal vectors and the response
-  `z`), `C` and `ε_F/ε₁`, and the orbit terms of droop, dVOC (mode D: the port power is a
-  product of `ψ` with `1/v₁`, not one Lur'e nonlinearity), the GFL PLL–DC loop (the current
-  reference is a product of `ψ` with `i_d/v₂`) and PSC. Hurwitz stability of the full matching
-  examples is not proved (only the mode `λ = −1/2 + j`).
+  `z`), `C` and `ε_F/ε₁` (see `FiveTypesConclusions`, `Model boundary.`). The reduced dVOC and
+  GFL loops are in `FiveTypesPortOrbit`. Hurwitz stability of the full matching examples is
+  not proved (only the mode `λ = −1/2 + j`).
 
 Source: "五类 GFM + GFL 系统的参数振荡" (GFM_five_types_general_form, 2026-12-05) §1.3 (the LTP
 `A₀ + ε Re{A₁e^{jωt}}` "不含非线性轨迹带来的 A₂ 项"), §2 conclusion 4, §5 step 2; scripts
@@ -57,18 +65,21 @@ Results.
 * Matching: `Matching.Params.ell_sync`, `Matching.Params.rows_eq_syncField`,
   `Matching.Params.sync_residue`, `Matching.Params.det_matX_sync`, `Matching.Params.sync_n2`,
   `Matching.Params.sync_example_pos`, `Matching.Params.sync_example_neg`.
+* Droop and PSC: `filterA`, `filterField`, `filterField_apply`, `filter_residue`, `filter_n2`,
+  `Droop.Params.rows_eq_filterField`, `PSC.Params.rows_eq_filterField`.
 
 Corrections.
 * Five-types §1.3, conclusion 4, §5 step 2: the printed `ε_F/ε₁` is the Floquet ratio of the
   LTP, not of the orbit's variational equation; the orbit adds `Re (L N̄₂ R)_mm` to the tip
   coefficient (`δ(m) = 0`), which for the VSG synchronization loop is negative for all
-  parameters and for the matching loop has either sign (`sync_example_pos`,
-  `sync_example_neg`).
+  parameters, for the matching loop has either sign (`sync_example_pos`,
+  `sync_example_neg`), and for the droop and PSC power-filter loops is zero for all parameters
+  (`filter_n2`): there the orbit shifts only the frequency of the mode.
 
 Family and connection conclusions.
-* `rows_eq_syncField` ties both loops to the library rows `VSG.Params.rows` and
-  `Matching.Params.rows`; the coupled fields `X.Params.field c` enter
-  `orbit_simple_additive` through `contDiffAt_field`.
+* `rows_eq_syncField` and `rows_eq_filterField` tie the loops to the library rows
+  `VSG.Params.rows`, `Matching.Params.rows`, `Droop.Params.rows` and `PSC.Params.rows`; the
+  coupled fields `X.Params.field c` enter `orbit_simple_additive` through `contDiffAt_field`.
 -/
 
 noncomputable section
@@ -680,5 +691,201 @@ theorem sync_example_neg (h1 : p.ωb = 50) (h2 : p.ωf = 1 / 2) (h3 : p.C1 = 1 /
     norm_num
 
 end Matching.Params
+
+/-! ### The power-filter synchronization loop of droop and PSC -/
+
+/-- The linear part of the power-filter loop on `(θ, p_f)`: `θ̇ = k(P* − p_f)`,
+`ṗ_f = ω_f(P(θ − θ_g) − p_f)`. -/
+def filterA (k ωf : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![0, -k; 0, -ωf]
+
+/-- The power-filter synchronization loop (droop: `k = m_p`, `ω_f = ω_c`; PSC: `k = k_psc`) as
+a Lur'e field in `ψ = θ − θ_g`, with the grid angle as input; the equations are those of
+`PSCCore.field` (`k`, `ω_f`, `P* = Pref`). -/
+def filterField (k ωf Ps : ℝ) (P : ℝ → ℝ) : (Fin 2 → ℝ) × (Fin 1 → ℝ) → Fin 2 → ℝ :=
+  lurField (filterA k ωf) ![k * Ps, 0] ![0, ωf] (Pi.single 0 1) ![1] P
+
+/-- `filterField k ω_f P* P (x, w) = (k(P* − p_f), ω_f(P(θ − θ_g) − p_f))`. -/
+@[tmio M, powerlib_domain]
+theorem filterField_apply (k ωf Ps : ℝ) (P : ℝ → ℝ) (q : (Fin 2 → ℝ) × (Fin 1 → ℝ)) :
+    filterField k ωf Ps P q = ![k * (Ps - q.1 1), ωf * (P (q.1 0 - q.2 0) - q.1 1)] := by
+  have he : ell (Pi.single 0 1) ![1] q = q.1 0 - q.2 0 := by
+    simp [ell_apply, dotProduct, Pi.single_apply]
+  funext i
+  fin_cases i <;> simp [filterField, lurField, filterA, he, dotProduct] <;> ring
+
+/-- **The residue of the power-filter mode is purely imaginary.** For a mode `λ = λ_m`,
+`Im λ ≠ 0`, of `A₀ = matX filterField` in modal coordinates and `p₁ = P'(ψ₀)`: the
+characteristic equation `χ(λ) = λ² + ω_f λ + k ω_f p₁ = 0` holds, `1/ρ = −χ'(λ)/(k ω_f) =
+−(2λ + ω_f)/(k ω_f)`, `ρ = (L_m ⬝ b)(c ⬝ R_m)`, and `Re ρ = 0` (`Im λ ≠ 0` forces
+`Re λ = −ω_f/2`). -/
+@[tmio M, powerlib_domain]
+theorem filter_residue {k ωf Ps : ℝ} (hk : k ≠ 0) (hωf : ωf ≠ 0) {P P₁ : ℝ → ℝ}
+    (hP : ∀ x, HasDerivAt P (P₁ x) x) (q0 : (Fin 2 → ℝ) × (Fin 1 → ℝ)) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {L : Matrix ι (Fin 2) ℂ} {R : Matrix (Fin 2) ι ℂ}
+    {lam : ι → ℂ} (hLR : L * R = 1) (hRL : R * L = 1)
+    (hΛ : L * (matX (filterField k ωf Ps P) q0).map (algebraMap ℝ ℂ) * R = diagonal lam)
+    (m : ι) (hy : (lam m).im ≠ 0) :
+    lam m ^ 2 + ωf * lam m + k * ωf * P₁ (ell (Pi.single 0 1) ![1] q0) = 0 ∧
+      ((fun j => L m j) ⬝ᵥ ofv ![0, ωf] * (ofv (Pi.single 0 1) ⬝ᵥ fun j => R j m))⁻¹ =
+        -(2 * lam m + ωf) / (k * ωf) ∧
+      ((fun j => L m j) ⬝ᵥ ofv ![0, ωf] * (ofv (Pi.single 0 1) ⬝ᵥ fun j => R j m)).re = 0 := by
+  set μ := lam m with hμ
+  set ρ := (fun j => L m j) ⬝ᵥ ofv ![0, ωf] * (ofv (Pi.single 0 1) ⬝ᵥ fun j => R j m)
+    with hρdef
+  set p₁ := P₁ (ell (Pi.single 0 1) ![1] q0)
+  have hk' : (k : ℂ) ≠ 0 := by exact_mod_cast hk
+  have hωf' : (ωf : ℂ) ≠ 0 := by exact_mod_cast hωf
+  have hreal : ∀ a : ℝ, μ ≠ a := fun a h => hy (by rw [h, ofReal_im])
+  have h0 : μ ≠ 0 := by simpa using hreal 0
+  obtain ⟨D, hD⟩ : ∃ D : ℂ, D = μ + ωf := ⟨_, rfl⟩
+  have hD0 : D ≠ 0 := by
+    intro h; exact hreal (-ωf) (by push_cast; linear_combination hD.symm.trans h)
+  obtain ⟨u1, hu1⟩ : ∃ x : ℂ, x = ωf / D := ⟨_, rfl⟩
+  obtain ⟨u0, hu0⟩ : ∃ x : ℂ, x = -(k * u1) / μ := ⟨_, rfl⟩
+  obtain ⟨v1, hv1⟩ : ∃ x : ℂ, x = u1 / D := ⟨_, rfl⟩
+  obtain ⟨v0, hv0⟩ : ∃ x : ℂ, x = (u0 - k * v1) / μ := ⟨_, rfl⟩
+  have hA : ∀ v : Fin 2 → ℂ, (filterA k ωf).map (algebraMap ℝ ℂ) *ᵥ v =
+      ![-k * v 1, -ωf * v 1] := by
+    intro v; funext i; fin_cases i <;> simp [filterA, mulVec, dotProduct]
+  have hu : μ • ![u0, u1] - (filterA k ωf).map (algebraMap ℝ ℂ) *ᵥ ![u0, u1] =
+      ofv ![0, ωf] := by
+    rw [hA]; funext i; fin_cases i <;> simp [ofv]
+    · rw [hu0]; field_simp; ring
+    · rw [hu1]; field_simp; rw [hD]
+  have hu₂ : μ • ![v0, v1] - (filterA k ωf).map (algebraMap ℝ ℂ) *ᵥ ![v0, v1] =
+      ![u0, u1] := by
+    rw [hA]; funext i; fin_cases i <;> simp
+    · rw [hv0]; field_simp; ring
+    · rw [hv1]; field_simp; rw [hD]
+  have hinj : ∀ v, μ • v - (filterA k ωf).map (algebraMap ℝ ℂ) *ᵥ v = 0 → v = 0 := by
+    intro v hv
+    rw [hA] at hv
+    have e0 := congrFun hv 0
+    have e1 := congrFun hv 1
+    simp at e0 e1
+    have hv1 : v 1 = 0 := by
+      have : D * v 1 = 0 := by rw [hD]; linear_combination e1
+      exact (mul_eq_zero.1 this).resolve_left hD0
+    have hv0 : v 0 = 0 := by
+      rw [hv1] at e0; simpa [h0] using e0
+    funext i; fin_cases i <;> simp [hv0, hv1]
+  obtain ⟨hc1, hc2⟩ := residue_lur (A := filterA k ωf) (f0 := ![k * Ps, 0]) (b := ![0, ωf])
+    (c := Pi.single 0 1) (d := ![1]) hP q0 hLR hRL hΛ m hu hu₂ hinj
+  have hcu : ofv (Pi.single 0 1) ⬝ᵥ ![u0, u1] = u0 := by
+    simp [ofv, dotProduct, Pi.single_apply]
+  have hcv : ofv (Pi.single 0 1) ⬝ᵥ ![v0, v1] = v0 := by
+    simp [ofv, dotProduct, Pi.single_apply]
+  rw [hcu] at hc1
+  rw [hcv] at hc2
+  change (p₁ : ℂ) * u0 = 1 at hc1
+  change (p₁ : ℂ) ^ 2 * ρ * v0 = 1 at hc2
+  have hqu : μ * D * u0 = -(k * ωf) := by
+    rw [hu0, hu1]; field_simp
+  have hqv : (μ * D) ^ 2 * v0 = -(k * ωf) * (2 * μ + ωf) := by
+    rw [hv0, hv1, hu0, hu1]; field_simp; rw [hD]; ring
+  have hchar : μ ^ 2 + ωf * μ + k * ωf * (p₁ : ℂ) = 0 := by
+    have hq : μ * D = μ ^ 2 + ωf * μ := by rw [hD]; ring
+    linear_combination (-(μ * D)) * hc1 + (p₁ : ℂ) * hqu - hq
+  have hρ : ρ⁻¹ = -(2 * μ + ωf) / (k * ωf) := by
+    have hp : μ * D + k * ωf * p₁ = 0 := by
+      linear_combination (-(μ * D)) * hc1 + (p₁ : ℂ) * hqu
+    have hinv : ρ⁻¹ = (p₁ : ℂ) ^ 2 * v0 :=
+      (eq_inv_of_mul_eq_one_left (by linear_combination hc2 : (p₁ : ℂ) ^ 2 * v0 * ρ = 1)).symm
+    rw [hinv, eq_div_iff (mul_ne_zero hk' hωf')]
+    have hkk : (k * ωf : ℂ) * ((p₁ : ℂ) ^ 2 * v0 * (k * ωf) + (2 * μ + ωf)) = 0 := by
+      linear_combination hqv + v0 * ((p₁ : ℂ) * (k * ωf) - μ * D) * hp
+    linear_combination (mul_eq_zero.1 hkk).resolve_left (mul_ne_zero hk' hωf')
+  refine ⟨hchar, hρ, ?_⟩
+  have hre : (ρ⁻¹).re = 0 := by
+    rw [hρ]
+    clear_value μ
+    obtain ⟨x, y, rfl⟩ : ∃ x y : ℝ, μ = ⟨x, y⟩ := ⟨μ.re, μ.im, rfl⟩
+    have hy : y ≠ 0 := hy
+    have hIm : y * (2 * x + ωf) = 0 := by
+      have := congrArg Complex.im hchar
+      simp [pow_two] at this
+      linear_combination this
+    have hx : 2 * x + ωf = 0 := (mul_eq_zero.1 hIm).resolve_left hy
+    rw [div_re]
+    simp [Complex.normSq_apply]
+    left
+    linear_combination (-1) * hx
+  rw [inv_re] at hre
+  by_cases hρ0 : ρ = 0
+  · simp [hρ0]
+  · exact (div_eq_zero_iff.1 hre).resolve_right (normSq_pos.2 hρ0).ne'
+
+/-- **The orbit term of the power-filter mode vanishes in real part.** For `filterField`
+(droop, PSC synchronization loop), a mode `λ_m` (`Im λ_m ≠ 0`) in modal coordinates,
+`p₁ = P'(ψ₀) ≠ 0` and `ζ = c ⬝ z − ŵ`: `(L N̄₂ R)_mm = ¼|ζ|²(P'''(ψ₀) − P''(ψ₀)²/p₁) ρ` with
+`ρ = −k ω_f/(2λ_m + ω_f)` purely imaginary (`filter_residue`), so
+`Re (L N̄₂ R)_mm = 0` for every `P`, `ζ` and parameter set. -/
+@[tmio M, powerlib_domain]
+theorem filter_n2 {k ωf Ps : ℝ} (hk : k ≠ 0) (hωf : ωf ≠ 0) {P P₁ P₂ P₃ : ℝ → ℝ}
+    (hPc : ContDiff ℝ 3 P) (hP : ∀ x, HasDerivAt P (P₁ x) x)
+    (hP₁ : ∀ x, HasDerivAt P₁ (P₂ x) x) (hP₂ : ∀ x, HasDerivAt P₂ (P₃ x) x)
+    (q0 : (Fin 2 → ℝ) × (Fin 1 → ℝ)) (hp : P₁ (ell (Pi.single 0 1) ![1] q0) ≠ 0)
+    (z : Fin 2 → ℂ) (w : Fin 1 → ℂ) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {L : Matrix ι (Fin 2) ℂ} {R : Matrix (Fin 2) ι ℂ} {lam : ι → ℂ} (hLR : L * R = 1)
+    (hRL : R * L = 1)
+    (hΛ : L * (matX (filterField k ωf Ps P) q0).map (algebraMap ℝ ℂ) * R = diagonal lam)
+    (m : ι) (hy : (lam m).im ≠ 0) :
+    (L * (n2Mean (filterField k ωf Ps P) q0 z w).map (algebraMap ℝ ℂ) * R) m m =
+        ((‖ellC (Pi.single 0 1) ![1] z w‖ ^ 2 / 4 * (P₃ (ell (Pi.single 0 1) ![1] q0) -
+          P₂ (ell (Pi.single 0 1) ![1] q0) ^ 2 / P₁ (ell (Pi.single 0 1) ![1] q0)) : ℝ) : ℂ) *
+          (-(k * ωf) / (2 * lam m + ωf)) ∧
+      ((L * (n2Mean (filterField k ωf Ps P) q0 z w).map (algebraMap ℝ ℂ) * R) m m).re = 0 := by
+  have hdet : IsUnit (matX (filterField k ωf Ps P) q0).det := by
+    rw [filterField, matX_lur hP, det_fin_two]
+    simp only [Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply]
+    simp [filterA]
+    exact ⟨hk, hp, hωf⟩
+  have hκ := kappa_lur (A := filterA k ωf) (f0 := ![k * Ps, 0]) (b := ![0, ωf])
+    (c := Pi.single 0 1) (d := ![1]) hP q0 (by funext i; fin_cases i <;> simp [filterA,
+      mulVec, dotProduct]) (by simp [dotProduct]) hp hdet
+  obtain ⟨-, hρ, hre⟩ := filter_residue hk hωf hP q0 hLR hRL hΛ m hy
+  have hm : (L * (n2Mean (filterField k ωf Ps P) q0 z w).map (algebraMap ℝ ℂ) * R) m m =
+      ((‖ellC (Pi.single 0 1) ![1] z w‖ ^ 2 / 4 * (P₃ (ell (Pi.single 0 1) ![1] q0) -
+        P₂ (ell (Pi.single 0 1) ![1] q0) ^ 2 / P₁ (ell (Pi.single 0 1) ![1] q0)) : ℝ) : ℂ) *
+        ((fun j => L m j) ⬝ᵥ ofv ![0, ωf] * (ofv (Pi.single 0 1) ⬝ᵥ fun j => R j m)) := by
+    show (L * (n2Mean (lurField (filterA k ωf) ![k * Ps, 0] ![0, ωf] (Pi.single 0 1) ![1] P)
+      q0 z w).map (algebraMap ℝ ℂ) * R) m m = _
+    rw [(modal_lur hPc hP hP₁ hP₂ q0 z w L R m m).2, hκ, mul_one_div]
+  refine ⟨?_, ?_⟩
+  · rw [hm, ← inv_inv ((fun j => L m j) ⬝ᵥ ofv ![0, ωf] * _), hρ, inv_div, neg_div,
+      div_neg]
+  · rw [hm, re_ofReal_mul, hre, mul_zero]
+
+namespace Droop.Params
+
+variable (p : Params)
+
+/-- **The droop rows restricted to the synchronization loop** `(δ_g, p_f)` are
+`filterField m_p ω_c P*` when the port power is `Re S₁ = P(δ_g − θ_g)` (`q_f` frozen). -/
+@[tmio M, powerlib_domain]
+theorem rows_eq_filterField (P : ℝ → ℝ) (xm : Fin 3 → ℝ) (i1 : ℂ) (θ : ℝ)
+    (hP : (termPower (p.xf * I) (p.emf xm) i1).re = P (xm 0 - θ)) (k : Fin 2) :
+    p.rows xm i1 (Fin.castLE (by decide) k) =
+      filterField p.mp p.ωc p.Ps P (fun j => xm (Fin.castLE (by decide) j), ![θ]) k := by
+  rw [filterField_apply]
+  fin_cases k <;> simp [rows, hP]
+
+end Droop.Params
+
+namespace PSC.Params
+
+variable (p : Params)
+
+/-- **The PSC rows restricted to the synchronization loop** `(θ₁, p_f)` are
+`filterField k_psc ω_f P*` when the port power is `Re S₁ = P(θ₁ − θ_g)` (`x_v`, `ℓ` frozen). -/
+@[tmio M, powerlib_domain]
+theorem rows_eq_filterField (P : ℝ → ℝ) (xm : Fin 5 → ℝ) (i1 : ℂ) (θ : ℝ)
+    (hP : (termPower ((p.ra : ℂ) + p.xf * I) (p.emf xm) i1).re = P (xm 0 - θ)) (k : Fin 2) :
+    p.rows xm i1 (Fin.castLE (by decide) k) =
+      filterField p.kpsc p.ωf p.Ps P (fun j => xm (Fin.castLE (by decide) j), ![θ]) k := by
+  rw [filterField_apply]
+  fin_cases k <;> simp [rows, hP]
+
+end PSC.Params
 
 end powerlib.GFM.FiveTypes
