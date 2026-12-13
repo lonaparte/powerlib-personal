@@ -1031,6 +1031,7 @@ import theorem.ParametricResonance.EarlyWarning
 import theorem.ParametricResonance.Margin
 import theorem.ParametricResonance.ModeMeterConsistency
 import theorem.ParametricResonance.RecordClassifierNoise
+import theorem.ParametricResonance.RecordReadingNoise
 import theorem.ParametricResonance.ModeMeterBrownian
 import theorem.ParametricResonance.TongueRealMultiplier
 import theorem.ParametricResonance.BlockMargin
