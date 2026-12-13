@@ -20,9 +20,10 @@ Model boundary.
 * Co-rotating coordinates: radial `⟪(cos ω_h t, sin ω_h t), ζ⟫` (`radProj`), tangential
   `⟪(−sin ω_h t, cos ω_h t), ζ⟫` (`tanProj`); rotated noise `∫₀ᵗ rot(−ω_h s) dw(s)` (pathwise
   Wiener integrals, `radNoise`, `tanNoise`, as a process `rotNoise`).
-* Moments: two noise components with continuous paths, measurable square-integrable centred
-  marginals and `E[W_k(u) W_l(v)] = δ_kl min(u, v)` (independent standard Brownian motions,
-  `Wiener.integral_mul_brownian`). Only second moments are computed.
+* Moments: two-component standard noise of Brownian type (`Wiener.IsBrownianType W 1 P`:
+  continuous paths, measurable square-integrable centred marginals and
+  `E[W_k(u) W_l(v)] = δ_kl min(u, v)`; independent standard Brownian motions,
+  `Wiener.isBrownianType_brownian`). Only second moments are computed.
 * A normal form, not an engineering model; public foundation.
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.6.1, eqs. (3-26)–(3-28)
@@ -38,8 +39,8 @@ Results.
   `radProj ζ = lagSDESol (2γ) 0 1 0 radNoise` on `[0, T]` (`OUSDE.lagSDESol`: the OU response of
   rate `2γ`).
 * `path`, `rotNoise`; `integral_pair_mul` — second moments of two-channel Wiener integrals;
-  `rotNoise_standard` — **the rotated noise is again standard** (rotation invariance at the level
-  of second moments).
+  `rotNoise_standard` — **the rotated noise is again standard Brownian-type noise** (rotation
+  invariance at the level of second moments).
 * `covariance_frame` — `Cov(p(t), p(s)) = e^{−2γ(t−s)} (1 − e^{−4γs})/(4γ)` (`OU.ouVar (2γ) 1 s`),
   `Cov(q(t), q(s)) = min(t, s)`, `Cov(p(t), q(s)) = 0` for `0 ≤ s ≤ t ≤ T`.
 * `tr110_amplitude_phase` — **(3-28) to first order, path by path**: for the noisy normal form
@@ -456,13 +457,9 @@ omit [IsProbabilityMeasure P] in
     (hc : ∀ k ω, Continuous fun u => W k u ω) (ω : Ω) : Continuous (path W ω) :=
   (PiLp.continuous_toLp 2 _).comp (continuous_pi fun k => hc k ω)
 
-/-- Second moment of two-channel Wiener integrals of independent standard noise:
+/-- Second moment of two-channel Wiener integrals of standard Brownian-type noise:
 `E[(∫ a₀ dW₀ + ∫ a₁ dW₁)(u) (∫ b₀ dW₀ + ∫ b₁ dW₁)(v)] = ∫₀^{min(u,v)} (a₀b₀ + a₁b₁)`. -/
-@[tmio T, powerlib_foundation] theorem integral_pair_mul
-    (hc : ∀ k ω, Continuous fun u => W k u ω) (hm : ∀ k u, Measurable (W k u))
-    (hL2 : ∀ k u, MemLp (W k u) 2 P)
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v →
-      ∫ ω, W k u ω * W l v ω ∂P = (1 : Matrix (Fin 2) (Fin 2) ℝ) k l * min u v)
+@[tmio T, powerlib_foundation] theorem integral_pair_mul (hB : IsBrownianType W 1 P)
     {a₀ a₁ b₀ b₁ : ℝ → ℝ} (ha₀ : ContDiff ℝ 1 a₀) (ha₁ : ContDiff ℝ 1 a₁)
     (hb₀ : ContDiff ℝ 1 b₀) (hb₁ : ContDiff ℝ 1 b₁) {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) :
     ∫ ω, (wienerIntegral a₀ (fun r => W 0 r ω) u + wienerIntegral a₁ (fun r => W 1 r ω) u) *
@@ -470,7 +467,7 @@ omit [IsProbabilityMeasure P] in
       ∫ r in (0 : ℝ)..min u v, (a₀ r * b₀ r + a₁ r * b₁ r) := by
   have hI : ∀ (k : Fin 2) {g : ℝ → ℝ}, ContDiff ℝ 1 g → ∀ {τ : ℝ}, 0 ≤ τ →
       MemLp (fun ω => wienerIntegral g (fun r => W k r ω) τ) 2 P := fun k g hg τ hτ =>
-    memLp_wienerIntegral (hc k) (hm k) (hL2 k) hτ (sqMoment_le hQ k τ) g hg
+    hB.memLp_wienerIntegral k hτ hg
   have e : ∀ ω, (wienerIntegral a₀ (fun r => W 0 r ω) u + wienerIntegral a₁ (fun r => W 1 r ω) u) *
       (wienerIntegral b₀ (fun r => W 0 r ω) v + wienerIntegral b₁ (fun r => W 1 r ω) v) =
       wienerIntegral a₀ (fun r => W 0 r ω) u * wienerIntegral b₀ (fun r => W 0 r ω) v +
@@ -491,10 +488,10 @@ omit [IsProbabilityMeasure P] in
   have j1 : Integrable (fun ω => A₁ ω * B₀ ω + A₁ ω * B₁ ω) P := i10.add i11
   rw [integral_add j0 j1, integral_add i00 i01, integral_add i10 i11]
   simp only [A₀, A₁, B₀, B₁]
-  rw [integral_wienerIntegral_mul hc hm hL2 hQ ha₀ hb₀ 0 0 hu hv,
-    integral_wienerIntegral_mul hc hm hL2 hQ ha₀ hb₁ 0 1 hu hv,
-    integral_wienerIntegral_mul hc hm hL2 hQ ha₁ hb₀ 1 0 hu hv,
-    integral_wienerIntegral_mul hc hm hL2 hQ ha₁ hb₁ 1 1 hu hv]
+  rw [integral_wienerIntegral_mul hB ha₀ hb₀ 0 0 hu hv,
+    integral_wienerIntegral_mul hB ha₀ hb₁ 0 1 hu hv,
+    integral_wienerIntegral_mul hB ha₁ hb₀ 1 0 hu hv,
+    integral_wienerIntegral_mul hB ha₁ hb₁ 1 1 hu hv]
   have k0 : IntervalIntegrable (fun r => a₀ r * b₀ r) volume 0 (min u v) :=
     (ha₀.continuous.mul hb₀.continuous).intervalIntegrable _ _
   have k1 : IntervalIntegrable (fun r => a₁ r * b₁ r) volume 0 (min u v) :=
@@ -520,24 +517,15 @@ omit [IsProbabilityMeasure P] in
 /-- **The rotated noise is again a pair of independent standard Brownian-type noises**
 (rotation invariance at the level of second moments): continuous paths, measurable square
 integrable centred marginals and `E[W̃_j(u) W̃_k(v)] = δ_jk min(u, v)`. -/
-@[tmio T, powerlib_foundation] theorem rotNoise_standard (ωh : ℝ)
-    (hc : ∀ k ω, Continuous fun u => W k u ω) (hm : ∀ k u, Measurable (W k u))
-    (hL2 : ∀ k u, MemLp (W k u) 2 P)
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v →
-      ∫ ω, W k u ω * W l v ω ∂P = (1 : Matrix (Fin 2) (Fin 2) ℝ) k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) :
-    (∀ k ω, Continuous fun u => rotNoise ωh W k u ω) ∧ (∀ k u, Measurable (rotNoise ωh W k u)) ∧
-    (∀ k u, MemLp (rotNoise ωh W k u) 2 P) ∧
-    (∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, rotNoise ωh W k u ω * rotNoise ωh W l v ω ∂P =
-      (1 : Matrix (Fin 2) (Fin 2) ℝ) k l * min u v) ∧
-    (∀ k u, 0 ≤ u → ∫ ω, rotNoise ωh W k u ω ∂P = 0) := by
+@[tmio T, powerlib_foundation] theorem rotNoise_standard (ωh : ℝ) (hB : IsBrownianType W 1 P) :
+    IsBrownianType (rotNoise ωh W) 1 P := by
   have hmax : Continuous fun u : ℝ => max u 0 := continuous_id.max continuous_const
   have hI : ∀ (k : Fin 2) {g : ℝ → ℝ}, ContDiff ℝ 1 g → ∀ {τ : ℝ}, 0 ≤ τ →
       MemLp (fun ω => wienerIntegral g (fun r => W k r ω) τ) 2 P := fun k g hg τ hτ =>
-    memLp_wienerIntegral (hc k) (hm k) (hL2 k) hτ (sqMoment_le hQ k τ) g hg
+    hB.memLp_wienerIntegral k hτ hg
   have hE : ∀ (k : Fin 2) {g : ℝ → ℝ}, ContDiff ℝ 1 g → ∀ {τ : ℝ}, 0 ≤ τ →
       ∫ ω, wienerIntegral g (fun r => W k r ω) τ ∂P = 0 := fun k g hg τ hτ =>
-    integral_wienerIntegral (hc k) (hm k) (hL2 k) hτ (sqMoment_le hQ k τ) (hmean k) hg
+    hB.integral_wienerIntegral k hτ hg
   have hcs : ∀ r : ℝ, Real.cos (ωh * r) * Real.cos (ωh * r) +
       Real.sin (ωh * r) * Real.sin (ωh * r) = 1 := fun r => by
     rw [← sq, ← sq, Real.cos_sq_add_sin_sq]
@@ -548,6 +536,8 @@ integrable centred marginals and `E[W̃_j(u) W̃_k(v)] = δ_jk min(u, v)`. -/
       Real.sin (ωh * r) * Real.cos (ωh * r) = 0 := fun r => by ring
   have hx' : ∀ r : ℝ, -Real.sin (ωh * r) * Real.cos (ωh * r) +
       Real.cos (ωh * r) * Real.sin (ωh * r) = 0 := fun r => by ring
+  have hc := hB.continuous
+  have hm := hB.measurable
   refine ⟨fun k ω => ?_, fun k u => ?_, fun k u => ?_, fun k l u v hu hv => ?_, fun k u hu => ?_⟩
   · have h0 : Continuous fun u => radNoise ωh (path W ω) (max u 0) :=
       ((continuous_wienerIntegral (contDiff_cos_mul ωh) (hc 0 ω)).add
@@ -573,18 +563,18 @@ integrable centred marginals and `E[W̃_j(u) W̃_k(v)] = δ_jk min(u, v)`. -/
     fin_cases k <;> fin_cases l <;>
       simp only [rotNoise, eu, ev, radNoise_path, tanNoise_path, Fin.zero_eta, Fin.mk_one,
         cons_val_zero, cons_val_one, Matrix.one_apply_eq, one_mul]
-    · rw [integral_pair_mul hc hm hL2 hQ (contDiff_cos_mul ωh) (contDiff_sin_mul ωh)
+    · rw [integral_pair_mul hB (contDiff_cos_mul ωh) (contDiff_sin_mul ωh)
         (contDiff_cos_mul ωh) (contDiff_sin_mul ωh) hu hv]
       simp only [hcs, intervalIntegral.integral_const, smul_eq_mul, mul_one, sub_zero]
-    · rw [integral_pair_mul hc hm hL2 hQ (contDiff_cos_mul ωh) (contDiff_sin_mul ωh)
+    · rw [integral_pair_mul hB (contDiff_cos_mul ωh) (contDiff_sin_mul ωh)
         (contDiff_neg_sin_mul ωh) (contDiff_cos_mul ωh) hu hv]
       simp only [hx, intervalIntegral.integral_zero]
       simp
-    · rw [integral_pair_mul hc hm hL2 hQ (contDiff_neg_sin_mul ωh) (contDiff_cos_mul ωh)
+    · rw [integral_pair_mul hB (contDiff_neg_sin_mul ωh) (contDiff_cos_mul ωh)
         (contDiff_cos_mul ωh) (contDiff_sin_mul ωh) hu hv]
       simp only [hx', intervalIntegral.integral_zero]
       simp
-    · rw [integral_pair_mul hc hm hL2 hQ (contDiff_neg_sin_mul ωh) (contDiff_cos_mul ωh)
+    · rw [integral_pair_mul hB (contDiff_neg_sin_mul ωh) (contDiff_cos_mul ωh)
         (contDiff_neg_sin_mul ωh) (contDiff_cos_mul ωh) hu hv]
       simp only [hsc, intervalIntegral.integral_const, smul_eq_mul, mul_one, sub_zero]
   · have hu' : 0 ≤ max u 0 := le_max_right _ _
@@ -609,11 +599,7 @@ Brownian motion, `Cov(q(t), q(s)) = min(t, s)`, and the two are uncorrelated. Wi
 `p` of (3-28), `σ_p = σ`) and the phase deviation is `σ q/√γ` (the `φ − ω_h t` of (3-28),
 `σ_φ = σ`) to first order. -/
 @[tmio M, powerlib_foundation] theorem covariance_frame {γ : ℝ} (hγ : 0 < γ) (ωh : ℝ)
-    (hc : ∀ k ω, Continuous fun u => W k u ω) (hm : ∀ k u, Measurable (W k u))
-    (hL2 : ∀ k u, MemLp (W k u) 2 P)
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v →
-      ∫ ω, W k u ω * W l v ω ∂P = (1 : Matrix (Fin 2) (Fin 2) ℝ) k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {T : ℝ} {ζ : Ω → ℝ → State 2}
+    (hB : IsBrownianType W 1 P) {T : ℝ} {ζ : Ω → ℝ → State 2}
     (hζ : ∀ ω, Continuous (ζ ω))
     (hζeq : ∀ ω, ∀ t ∈ Icc 0 T, ζ ω t = (∫ s in (0 : ℝ)..t,
       fderiv ℝ (field (tr110Params γ ωh)) (cycle (tr110Params γ ωh) s) (ζ ω s)) +
@@ -623,11 +609,11 @@ Brownian motion, `Cov(q(t), q(s)) = min(t, s)`, and the two are uncorrelated. Wi
         Real.exp (-(2 * γ) * (t - s)) * OU.ouVar (2 * γ) 1 s ∧
       cov[fun ω => tanProj ωh (ζ ω) t, fun ω => tanProj ωh (ζ ω) s; P] = min t s ∧
       cov[fun ω => radProj ωh (ζ ω) t, fun ω => tanProj ωh (ζ ω) s; P] = 0 := by
-  obtain ⟨hc', hm', hL2', hQ', hmean'⟩ := rotNoise_standard ωh hc hm hL2 hQ hmean
+  have hR := rotNoise_standard ωh hB
   have ht : 0 ≤ t := hs.trans hst
   have htI : t ∈ Icc 0 T := ⟨ht, htT⟩
   have hsI : s ∈ Icc 0 T := ⟨hs, hst.trans htT⟩
-  have hdec := fun ω => variational_frame hγ ωh (continuous_path hc ω) (hζ ω) (hζeq ω)
+  have hdec := fun ω => variational_frame hγ ωh (continuous_path hB.continuous ω) (hζ ω) (hζeq ω)
   -- the radial component is the noisy lag of the rotated radial noise
   have hrad : ∀ τ ∈ Icc 0 T, (fun ω => radProj ωh (ζ ω) τ) =
       fun ω => lagSDESol (2 * γ) 0 1 (fun _ => 0) (fun u => rotNoise ωh W 0 u ω) τ := by
@@ -644,26 +630,20 @@ Brownian motion, `Cov(q(t), q(s)) = min(t, s)`, and the two are uncorrelated. Wi
     funext ω
     rw [(hdec ω τ hτ).1]
     simp [rotNoise, max_eq_left hτ.1]
-  have hBM : ∀ u v, 0 ≤ u → 0 ≤ v →
-      ∫ ω, rotNoise ωh W 0 u ω * rotNoise ωh W 0 v ω ∂P = min u v := fun u v hu hv => by
-    rw [hQ' 0 0 u v hu hv, Matrix.one_apply_eq, one_mul]
   refine ⟨?_, ?_, ?_⟩
   · rw [hrad t htI, hrad s hsI]
-    exact covariance_lagSDESol (by positivity) 0 1 _ (hc' 0) (hm' 0) (hL2' 0) hBM (hmean' 0)
-      hs hst
-  · rw [htan t htI, htan s hsI, covariance_eq_sub (hL2' 1 t) (hL2' 1 s), hmean' 1 t ht,
-      zero_mul, sub_zero]
-    exact (hQ' 1 1 t s ht hs).trans (by rw [Matrix.one_apply_eq, one_mul])
+    exact covariance_lagSDESol (by positivity) 0 1 _ (hR.component 0) hs hst
+  · rw [htan t htI, htan s hsI, covariance_eq_sub (hR.memLp 1 t) (hR.memLp 1 s),
+      hR.integral_eq_zero 1 t ht, zero_mul, sub_zero]
+    exact (hR.integral_mul 1 1 t s ht hs).trans (by rw [Matrix.one_apply_eq, one_mul])
   · rw [hrad t htI, htan s hsI]
     have hk : ContDiff ℝ 1 fun r => Real.exp (-(2 * γ) * (t - r)) := by fun_prop
-    have hI := memLp_wienerIntegral (hc' 0) (hm' 0) (hL2' 0) ht (sqMoment_le hQ' 0 t) _ hk
+    have hI := hR.memLp_wienerIntegral 0 ht hk
     have hlag0 : Dynamics.lagFilter (2 * γ) 0 (fun _ => 0) t = 0 := by simp [Dynamics.lagFilter]
     simp only [lagSDESol, hlag0, zero_add, one_mul]
-    rw [covariance_eq_sub hI (hL2' 1 s),
-      integral_wienerIntegral (hc' 0) (hm' 0) (hL2' 0) ht (sqMoment_le hQ' 0 t) (hmean' 0) hk,
-      zero_mul, sub_zero]
-    have h := integral_mul_wienerIntegral (hc' 0) (hm' 0) (hL2' 0) ht (sqMoment_le hQ' 0 t) hk
-      (hL2' 1 s)
+    rw [covariance_eq_sub hI (hR.memLp 1 s), hR.integral_wienerIntegral 0 ht hk, zero_mul,
+      sub_zero]
+    have h := hR.integral_mul_wienerIntegral 0 ht hk (hR.memLp 1 s)
     simp only [Pi.mul_apply]
     rw [show (fun ω => wienerIntegral (fun r => Real.exp (-(2 * γ) * (t - r)))
         (fun u => rotNoise ωh W 0 u ω) t * rotNoise ωh W 1 s ω) = fun ω => rotNoise ωh W 1 s ω *
@@ -671,7 +651,7 @@ Brownian motion, `Cov(q(t), q(s)) = min(t, s)`, and the two are uncorrelated. Wi
         from funext fun ω => mul_comm _ _, h,
       wienerIntegral_congr _ (w₂ := fun _ => 0) fun u hu => by
         rw [uIcc_of_le ht] at hu
-        rw [hQ' 1 0 s u hs hu.1, Matrix.one_apply_ne (by decide), zero_mul]]
+        rw [hR.integral_mul 1 0 s u hs hu.1, Matrix.one_apply_ne (by decide), zero_mul]]
     simp [wienerIntegral]
 
 end Moments

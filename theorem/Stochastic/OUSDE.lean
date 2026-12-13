@@ -15,9 +15,10 @@ exact finite-time covariance and stationary autocovariance; and the decoupled ve
 Scope.
 * Scalar lag: real `β, x₀, σ`, continuous deterministic input `N`, continuous noise path `w`;
   pathwise solution `lagSDESol β x₀ σ N w t = lagFilter β x₀ N t + σ ∫₀ᵗ e^{−β(t−s)} dw(s)`
-  (`Dynamics.lagFilter`, the noiseless lag; pathwise Wiener integral). Moments for a noise process
-  with `E[W(u)W(v)] = min(u, v)` (`u, v ≥ 0`) and mean zero (e.g. `Wiener.integral_mul_brownian` for
-  Mathlib's pre-Brownian motion), deterministic `x₀` and `N`.
+  (`Dynamics.lagFilter`, the noiseless lag; pathwise Wiener integral). Moments for standard noise of
+  Brownian type (`Wiener.IsBrownianType (fun _ : Unit => W) 1 P`: `E[W(u)W(v)] = min(u, v)` for
+  `u, v ≥ 0`, mean zero; e.g. `Wiener.isBrownianType_brownian` for Mathlib's pre-Brownian
+  motion), deterministic `x₀` and `N`.
 * Rotating OU: state `(x, y) ∈ ℝ²` (`x` = index `0`), drift `M = RotatingOU.rotMat γ ω₀`,
   forcing `F (cos Ωt, sin Ωt)` (`rotForcing`), noise `σ I` with two independent Brownian-type
   components, deterministic initial state; it is `LinearSDE.sdeSol` for these data. The forcing
@@ -218,52 +219,34 @@ section Moments
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
   {W : ℝ → Ω → ℝ}
 
-omit [IsProbabilityMeasure P] in
-/-- A single Brownian-type process as a one-component family with `Q = 1`. -/
-@[tmio T, powerlib_foundation] private theorem unitCov
-    (hBM : ∀ u v, 0 ≤ u → 0 ≤ v → ∫ ω, W u ω * W v ω ∂P = min u v) :
-    ∀ (k l : Unit) (u v : ℝ), 0 ≤ u → 0 ≤ v →
-      ∫ ω, (fun _ : Unit => W) k u ω * (fun _ : Unit => W) l v ω ∂P =
-        (1 : Matrix Unit Unit ℝ) k l * min u v := by
-  intro k l u v hu hv
-  simp [hBM u v hu hv]
-
-/-- **Mean of the noisy lag** (centred noise): `E x(t) = lagFilter β x₀ N t`, the noiseless
-lag. -/
+/-- **Mean of the noisy lag** (standard Brownian-type noise `W`, read as the one-channel family
+`fun _ : Unit => W`): `E x(t) = lagFilter β x₀ N t`, the noiseless lag. -/
 @[tmio T, powerlib_foundation] theorem integral_lagSDESol (β x₀ σ : ℝ) (N : ℝ → ℝ)
-    (hc : ∀ ω, Continuous fun u => W u ω) (hm : ∀ u, Measurable (W u))
-    (hL2 : ∀ u, MemLp (W u) 2 P)
-    (hBM : ∀ u v, 0 ≤ u → 0 ≤ v → ∫ ω, W u ω * W v ω ∂P = min u v)
-    (hmean : ∀ u, 0 ≤ u → ∫ ω, W u ω ∂P = 0) {t : ℝ} (ht : 0 ≤ t) :
+    (hB : IsBrownianType (fun _ : Unit => W) 1 P) {t : ℝ} (ht : 0 ≤ t) :
     ∫ ω, lagSDESol β x₀ σ N (fun u => W u ω) t ∂P = Dynamics.lagFilter β x₀ N t := by
-  have hbd := sqMoment_le (W := fun _ : Unit => W) (unitCov hBM) () t
-  have hI := memLp_wienerIntegral hc hm hL2 ht hbd _ (contDiff_kernel β t)
+  have hI := hB.memLp_wienerIntegral () ht (contDiff_kernel β t)
   simp only [lagSDESol]
   rw [integral_add (integrable_const _) ((hI.integrable one_le_two).const_mul σ),
-    integral_const_mul, integral_wienerIntegral hc hm hL2 ht hbd hmean (contDiff_kernel β t)]
+    integral_const_mul, hB.integral_wienerIntegral () ht (contDiff_kernel β t)]
   simp
 
-/-- **Covariance of the noisy lag** under Brownian-type noise (`E[W(u)W(v)] = min(u, v)`): for
-`0 ≤ s ≤ t` and `β ≠ 0`, `Cov(x(t), x(s)) = e^{−β(t−s)} σ²(1 − e^{−2βs})/(2β)` (`OU.ouVar`). -/
+/-- **Covariance of the noisy lag** under standard Brownian-type noise (`E[W(u)W(v)] =
+min(u, v)`): for `0 ≤ s ≤ t` and `β ≠ 0`, `Cov(x(t), x(s)) = e^{−β(t−s)} σ²(1 − e^{−2βs})/(2β)`
+(`OU.ouVar`). -/
 @[tmio T, powerlib_foundation] theorem covariance_lagSDESol {β : ℝ} (hβ : β ≠ 0) (x₀ σ : ℝ)
-    (N : ℝ → ℝ) (hc : ∀ ω, Continuous fun u => W u ω) (hm : ∀ u, Measurable (W u))
-    (hL2 : ∀ u, MemLp (W u) 2 P)
-    (hBM : ∀ u v, 0 ≤ u → 0 ≤ v → ∫ ω, W u ω * W v ω ∂P = min u v)
-    (hmean : ∀ u, 0 ≤ u → ∫ ω, W u ω ∂P = 0) {t s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
+    (N : ℝ → ℝ) (hB : IsBrownianType (fun _ : Unit => W) 1 P) {t s : ℝ} (hs : 0 ≤ s)
+    (hst : s ≤ t) :
     cov[fun ω => lagSDESol β x₀ σ N (fun u => W u ω) t,
       fun ω => lagSDESol β x₀ σ N (fun u => W u ω) s; P] =
       exp (-β * (t - s)) * OU.ouVar β σ s := by
   have ht : 0 ≤ t := hs.trans hst
-  have hIt := memLp_wienerIntegral hc hm hL2 ht
-    (sqMoment_le (W := fun _ : Unit => W) (unitCov hBM) () t) _ (contDiff_kernel β t)
-  have hIs := memLp_wienerIntegral hc hm hL2 hs
-    (sqMoment_le (W := fun _ : Unit => W) (unitCov hBM) () s) _ (contDiff_kernel β s)
+  have hIt := hB.memLp_wienerIntegral () ht (contDiff_kernel β t)
+  have hIs := hB.memLp_wienerIntegral () hs (contDiff_kernel β s)
   simp only [lagSDESol]
   rw [covariance_const_add_left ((hIt.integrable one_le_two).const_mul σ),
     covariance_const_add_right ((hIs.integrable one_le_two).const_mul σ),
     covariance_const_mul_left, covariance_const_mul_right,
-    covariance_wienerIntegral (W := fun _ : Unit => W) (fun _ => hc) (fun _ => hm) (fun _ => hL2)
-      (unitCov hBM) (fun _ => hmean) (contDiff_kernel β t) (contDiff_kernel β s) () () ht hs,
+    covariance_wienerIntegral hB (contDiff_kernel β t) (contDiff_kernel β s) () () ht hs,
     min_eq_right hst, integral_kernel_mul hβ]
   simp only [Matrix.one_apply_eq, one_mul, OU.ouVar]
   field_simp
@@ -271,10 +254,7 @@ lag. -/
 /-- **Stationary autocovariance of the noisy lag**: for `β > 0` and every lag `τ ≥ 0`,
 `Cov(x(s + τ), x(s)) → e^{−βτ} σ²/(2β)` (`OU.ouAutocov`) as `s → ∞`. -/
 @[tmio T, powerlib_foundation] theorem tendsto_covariance_lagSDESol {β : ℝ} (hβ : 0 < β)
-    (x₀ σ : ℝ) (N : ℝ → ℝ) (hc : ∀ ω, Continuous fun u => W u ω) (hm : ∀ u, Measurable (W u))
-    (hL2 : ∀ u, MemLp (W u) 2 P)
-    (hBM : ∀ u v, 0 ≤ u → 0 ≤ v → ∫ ω, W u ω * W v ω ∂P = min u v)
-    (hmean : ∀ u, 0 ≤ u → ∫ ω, W u ω ∂P = 0) {τ : ℝ} (hτ : 0 ≤ τ) :
+    (x₀ σ : ℝ) (N : ℝ → ℝ) (hB : IsBrownianType (fun _ : Unit => W) 1 P) {τ : ℝ} (hτ : 0 ≤ τ) :
     Tendsto (fun s => cov[fun ω => lagSDESol β x₀ σ N (fun u => W u ω) (s + τ),
       fun ω => lagSDESol β x₀ σ N (fun u => W u ω) s; P]) atTop (𝓝 (OU.ouAutocov β σ τ)) := by
   have h := (OU.ouVar_tendsto hβ σ).const_mul (exp (-β * τ))
@@ -282,28 +262,24 @@ lag. -/
     simp [OU.ouAutocov, abs_of_nonneg hτ]]
   refine h.congr' ?_
   filter_upwards [eventually_ge_atTop 0] with s hs
-  rw [covariance_lagSDESol hβ.ne' x₀ σ N hc hm hL2 hBM hmean hs (by linarith), add_sub_cancel_left]
+  rw [covariance_lagSDESol hβ.ne' x₀ σ N hB hs (by linarith), add_sub_cancel_left]
 
 /-- **The fast noisy lag converges in mean square**: for `t > 0`, `E x_β(t) → N(t)` and
 `Var x_β(t) = σ²(1 − e^{−2βt})/(2β) → 0` as `β → ∞`, whatever the noise intensity `σ`. -/
 @[tmio T, powerlib_foundation] theorem tendsto_moments_lagSDESol {t : ℝ} (ht : 0 < t)
-    (x₀ σ : ℝ) {N : ℝ → ℝ} (hN : Continuous N) (hc : ∀ ω, Continuous fun u => W u ω)
-    (hm : ∀ u, Measurable (W u)) (hL2 : ∀ u, MemLp (W u) 2 P)
-    (hBM : ∀ u v, 0 ≤ u → 0 ≤ v → ∫ ω, W u ω * W v ω ∂P = min u v)
-    (hmean : ∀ u, 0 ≤ u → ∫ ω, W u ω ∂P = 0) :
+    (x₀ σ : ℝ) {N : ℝ → ℝ} (hN : Continuous N) (hB : IsBrownianType (fun _ : Unit => W) 1 P) :
     Tendsto (fun β => ∫ ω, lagSDESol β x₀ σ N (fun u => W u ω) t ∂P) atTop (𝓝 (N t)) ∧
     Tendsto (fun β => Var[fun ω => lagSDESol β x₀ σ N (fun u => W u ω) t; P]) atTop (𝓝 0) := by
   refine ⟨(tendsto_lagFilter ht x₀ hN).congr fun β =>
-    (integral_lagSDESol β x₀ σ N hc hm hL2 hBM hmean ht.le).symm, ?_⟩
+    (integral_lagSDESol β x₀ σ N hB ht.le).symm, ?_⟩
   have hvar : ∀ β, 0 < β → Var[fun ω => lagSDESol β x₀ σ N (fun u => W u ω) t; P] =
       OU.ouVar β σ t := by
     intro β hβ
-    have hI := memLp_wienerIntegral hc hm hL2 ht.le
-      (sqMoment_le (W := fun _ : Unit => W) (unitCov hBM) () t) _ (contDiff_kernel β t)
+    have hI := hB.memLp_wienerIntegral () ht.le (contDiff_kernel β t)
     have hX : AEMeasurable (fun ω => lagSDESol β x₀ σ N (fun u => W u ω) t) P := by
       simp only [lagSDESol]
       exact aemeasurable_const.add (hI.aemeasurable.const_mul σ)
-    rw [← covariance_self hX, covariance_lagSDESol hβ.ne' x₀ σ N hc hm hL2 hBM hmean ht.le le_rfl]
+    rw [← covariance_self hX, covariance_lagSDESol hβ.ne' x₀ σ N hB ht.le le_rfl]
     simp
   have hbound : ∀ β, 0 < β → 0 ≤ OU.ouVar β σ t ∧ OU.ouVar β σ t ≤ σ ^ 2 / (2 * β) := by
     intro β hβ
@@ -393,31 +369,22 @@ independent Brownian-type noise components, and `0 ≤ s ≤ t`:
 `Cov(x_i(t), x_j(s)) = σ²(1 − e^{−2γs})/(2γ) · (e^{(t−s)M})_{ij}`. The forcing only shifts the
 mean. -/
 @[tmio T, powerlib_foundation] theorem covariance_rotOU {γ : ℝ} (hγ : γ ≠ 0) (ω₀ σ F Ωf : ℝ)
-    (x₀ : ℝ²) (hc : ∀ k ω, Continuous fun u => W k u ω) (hm : ∀ k u, Measurable (W k u))
-    (hL2 : ∀ k u, MemLp (W k u) 2 P)
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v →
-      ∫ ω, W k u ω * W l v ω ∂P = (1 : Matrix (Fin 2) (Fin 2) ℝ) k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {t s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
-    (i j : Fin 2) :
+    (x₀ : ℝ²) (hB : IsBrownianType W 1 P) {t s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (i j : Fin 2) :
     cov[fun ω => sdeSol (rotMat γ ω₀) (rotForcing F Ωf) (σ • 1) x₀ (fun k u => W k u ω) t i,
       fun ω => sdeSol (rotMat γ ω₀) (rotForcing F Ωf) (σ • 1) x₀ (fun k u => W k u ω) s j; P] =
       OU.ouVar γ σ s * exp ((t - s) • rotMat γ ω₀) i j := by
-  rw [covariance_sdeSol_of_le _ _ _ x₀ hc hm hL2 hQ hmean hs hst i j, noiseCov_smul_one,
+  rw [covariance_sdeSol_of_le _ _ _ x₀ hB hs hst i j, noiseCov_smul_one,
     gramian_rotMat hγ, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_apply, smul_eq_mul]
 
 /-- The `x`-component autocovariance at finite time:
 `Cov(x(t), x(s)) = e^{−γ(t−s)} cos(ω₀(t−s)) σ²(1 − e^{−2γs})/(2γ)` for `0 ≤ s ≤ t`; it is not of
 the scalar OU form `c e^{−θ(t−s)}` unless `ω₀ = 0` (`RotatingOU.rotOUAutocov_not_ou`). -/
 @[tmio T, powerlib_foundation] theorem covariance_rotOU_x {γ : ℝ} (hγ : γ ≠ 0) (ω₀ σ F Ωf : ℝ)
-    (x₀ : ℝ²) (hc : ∀ k ω, Continuous fun u => W k u ω) (hm : ∀ k u, Measurable (W k u))
-    (hL2 : ∀ k u, MemLp (W k u) 2 P)
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v →
-      ∫ ω, W k u ω * W l v ω ∂P = (1 : Matrix (Fin 2) (Fin 2) ℝ) k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {t s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
+    (x₀ : ℝ²) (hB : IsBrownianType W 1 P) {t s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
     cov[fun ω => sdeSol (rotMat γ ω₀) (rotForcing F Ωf) (σ • 1) x₀ (fun k u => W k u ω) t 0,
       fun ω => sdeSol (rotMat γ ω₀) (rotForcing F Ωf) (σ • 1) x₀ (fun k u => W k u ω) s 0; P] =
       Real.exp (-γ * (t - s)) * Real.cos (ω₀ * (t - s)) * OU.ouVar γ σ s := by
-  rw [covariance_rotOU hγ ω₀ σ F Ωf x₀ hc hm hL2 hQ hmean hs hst 0 0, exp_rotMat]
+  rw [covariance_rotOU hγ ω₀ σ F Ωf x₀ hB hs hst 0 0, exp_rotMat]
   simp
   ring
 
@@ -427,11 +394,7 @@ cos(ω₀τ)` (`RotatingOU.rotOUAutocov`) as `s → ∞`, obtained from the gene
 with the Hurwitz drift `M` and the Lyapunov solution `Σ∞ = σ²/(2γ) I`
 (`RotatingOU.rotMat_stationaryCov`, `RotatingOU.lagCov_rotMat`). -/
 @[tmio T, powerlib_foundation] theorem tendsto_covariance_rotOU {γ : ℝ} (hγ : 0 < γ)
-    (ω₀ σ F Ωf : ℝ) (x₀ : ℝ²) (hc : ∀ k ω, Continuous fun u => W k u ω)
-    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P)
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v →
-      ∫ ω, W k u ω * W l v ω ∂P = (1 : Matrix (Fin 2) (Fin 2) ℝ) k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {τ : ℝ} (hτ : 0 ≤ τ) :
+    (ω₀ σ F Ωf : ℝ) (x₀ : ℝ²) (hB : IsBrownianType W 1 P) {τ : ℝ} (hτ : 0 ≤ τ) :
     Tendsto (fun s => cov[fun ω => sdeSol (rotMat γ ω₀) (rotForcing F Ωf) (σ • 1) x₀
         (fun k u => W k u ω) (s + τ) 0,
       fun ω => sdeSol (rotMat γ ω₀) (rotForcing F Ωf) (σ • 1) x₀ (fun k u => W k u ω) s 0; P])
@@ -443,7 +406,7 @@ with the Hurwitz drift `M` and the Lyapunov solution `Σ∞ = σ²/(2γ) I`
       ((σ • (1 : Matrix (Fin 2) (Fin 2) ℝ)) * 1 * (σ • (1 : Matrix (Fin 2) (Fin 2) ℝ))ᵀ) := by
     rw [noiseCov_smul_one]
     exact (rotMat_stationaryCov hγ.ne' ω₀ σ _).2 rfl
-  have h := tendsto_covariance_sdeSol hA (rotForcing F Ωf) (σ • 1) x₀ hc hm hL2 hQ hmean hP hτ 0 0
+  have h := tendsto_covariance_sdeSol hA (rotForcing F Ωf) (σ • 1) x₀ hB hP hτ 0 0
   rwa [lagCov_rotMat γ ω₀ σ hτ] at h
 
 end Rotating
@@ -499,33 +462,24 @@ for `α_i > 0` the stationary autocovariance is `OU.ouAutocov (α_i) σ`
 (`tendsto_covariance_lagSDESol`). -/
 @[tmio T, powerlib_foundation] theorem covariance_ouInput {m : ℕ} {α : Fin m → ℝ}
     (hα : ∀ i, α i ≠ 0) (σ : ℝ) (u₀ : Fin m → ℝ) {W : Fin m → ℝ → Ω → ℝ}
-    (hc : ∀ k ω, Continuous fun u => W k u ω) (hm : ∀ k u, Measurable (W k u))
-    (hL2 : ∀ k u, MemLp (W k u) 2 P)
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v →
-      ∫ ω, W k u ω * W l v ω ∂P = (1 : Matrix (Fin m) (Fin m) ℝ) k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {t s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
-    (i j : Fin m) :
+    (hB : IsBrownianType W 1 P) {t s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (i j : Fin m) :
     cov[fun ω => lagSDESol (α i) (u₀ i) σ (fun _ => 0) (fun u => W i u ω) t,
       fun ω => lagSDESol (α j) (u₀ j) σ (fun _ => 0) (fun u => W j u ω) s; P] =
       if i = j then Real.exp (-α i * (t - s)) * OU.ouVar (α i) σ s else 0 := by
   by_cases hij : i = j
   · subst hij
     simp only [↓reduceIte]
-    exact covariance_lagSDESol (hα i) (u₀ i) σ _ (hc i) (hm i) (hL2 i)
-      (fun u v hu hv => by rw [hQ i i u v hu hv, Matrix.one_apply_eq, one_mul])
-      (hmean i) hs hst
+    exact covariance_lagSDESol (hα i) (u₀ i) σ _ (hB.component i) hs hst
   · simp only [hij, ↓reduceIte]
     have ht : 0 ≤ t := hs.trans hst
-    have hIt := memLp_wienerIntegral (hc i) (hm i) (hL2 i) ht (sqMoment_le hQ i t) _
-      (contDiff_kernel (α i) t)
-    have hIs := memLp_wienerIntegral (hc j) (hm j) (hL2 j) hs (sqMoment_le hQ j s) _
-      (contDiff_kernel (α j) s)
+    have hIt := hB.memLp_wienerIntegral i ht (contDiff_kernel (α i) t)
+    have hIs := hB.memLp_wienerIntegral j hs (contDiff_kernel (α j) s)
     simp only [lagSDESol]
     rw [covariance_const_add_left ((hIt.integrable one_le_two).const_mul σ),
       covariance_const_add_right ((hIs.integrable one_le_two).const_mul σ),
       covariance_const_mul_left, covariance_const_mul_right,
-      covariance_wienerIntegral hc hm hL2 hQ hmean (contDiff_kernel (α i) t)
-        (contDiff_kernel (α j) s) i j ht hs, Matrix.one_apply_ne hij]
+      covariance_wienerIntegral hB (contDiff_kernel (α i) t) (contDiff_kernel (α j) s) i j ht hs,
+      Matrix.one_apply_ne hij]
     ring
 
 end OUInput

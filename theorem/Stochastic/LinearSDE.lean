@@ -22,9 +22,9 @@ Scope.
   deterministic initial state `x₀`, continuous time `t ∈ ℝ`. The noise paths `w_k : ℝ → ℝ` are
   arbitrary continuous functions in the pathwise statements (deterministic analysis, sample path
   by sample path).
-* Moments: noise processes `W_k` as in `theorem/Stochastic/WienerIntegral.lean` (continuous paths,
-  measurable square-integrable marginals, `E[W_k(u) W_l(v)] = Q_kl min(u, v)` for `u, v ≥ 0`, mean
-  zero); independent standard Brownian components are `Q = 1` (`sdeSol_brownian`,
+* Moments: noise of Brownian type with covariance `Q` (`Wiener.IsBrownianType W Q P`: continuous
+  paths, measurable square-integrable centred marginals, `E[W_k(u) W_l(v)] = Q_kl min(u, v)` for
+  `u, v ≥ 0`); independent standard Brownian components are `Q = 1` (`sdeSol_brownian`,
   `tendsto_covariance_sdeSol_brownian`). Random initial states are not treated; only first and
   second moments are computed (the Gaussian law of the solution is not stated).
 * Matrix integrals and limits use the Frobenius norm (`Matrix.Norms.Frobenius`, as in
@@ -364,43 +364,36 @@ omit [IsProbabilityMeasure P] in
 /-- **Mean** of the pathwise solution driven by centred noise: `E x(t) = e^{tA}x₀ +
 ∫₀ᵗ e^{(t−s)A} f(s) ds`, the deterministic solution. -/
 @[tmio T, powerlib_foundation] theorem integral_sdeSol (A : Matrix (Fin n) (Fin n) ℝ)
-    (f : ℝ → ℝⁿ) (B : Matrix (Fin n) ι ℝ) (x₀ : ℝⁿ) (hc : ∀ k ω, Continuous fun u => W k u ω)
-    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {t : ℝ} (ht : 0 ≤ t) (i : Fin n) :
+    (f : ℝ → ℝⁿ) (B : Matrix (Fin n) ι ℝ) (x₀ : ℝⁿ) {Q : Matrix ι ι ℝ}
+    (hB : IsBrownianType W Q P) {t : ℝ} (ht : 0 ≤ t) (i : Fin n) :
     ∫ ω, sdeSol A f B x₀ (fun k u => W k u ω) t i ∂P = detSol A f x₀ t i := by
-  rw [sdeSol_apply_fun A f B x₀ hc t i]
+  rw [sdeSol_apply_fun A f B x₀ hB.continuous t i]
   have hint : ∀ k, Integrable (fun ω => wienerIntegral (fun s => (exp ((t - s) • A) * B) i k)
       (fun u => W k u ω) t) P := fun k =>
-    (memLp_wienerIntegral (hc k) (hm k) (hL2 k) ht (sqMoment_le hQ k t) _
-      (contDiff_exp_entry A B t k i)).integrable one_le_two
+    (hB.memLp_wienerIntegral k ht (contDiff_exp_entry A B t k i)).integrable one_le_two
   rw [integral_add (integrable_const _) (integrable_finsetSum _ fun k _ => hint k),
     integral_finsetSum _ fun k _ => hint k]
   simp only [integral_const, probReal_univ, one_smul]
-  rw [Finset.sum_eq_zero fun k _ => integral_wienerIntegral (hc k) (hm k) (hL2 k) ht
-    (sqMoment_le hQ k t) (hmean k) (contDiff_exp_entry A B t k i), add_zero]
+  rw [Finset.sum_eq_zero fun k _ => hB.integral_wienerIntegral k ht
+    (contDiff_exp_entry A B t k i), add_zero]
 
-/-- **Covariance** of the pathwise solution, for noise with
-`E[W_k(u) W_l(v)] = Q_kl min(u, v)`: for `t, s ≥ 0`,
+/-- **Covariance** of the pathwise solution, for Brownian-type noise with covariance `Q`
+(`E[W_k(u) W_l(v)] = Q_kl min(u, v)`): for `t, s ≥ 0`,
 `Cov(x_i(t), x_j(s)) = ∫₀^{min(t,s)} (e^{(t−r)A} B Q Bᵀ e^{(s−r)Aᵀ})_{ij} dr`. -/
 @[tmio T, powerlib_foundation] theorem covariance_sdeSol (A : Matrix (Fin n) (Fin n) ℝ)
-    (f : ℝ → ℝⁿ) (B : Matrix (Fin n) ι ℝ) (x₀ : ℝⁿ) (hc : ∀ k ω, Continuous fun u => W k u ω)
-    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {t s : ℝ} (ht : 0 ≤ t) (hs : 0 ≤ s)
-    (i j : Fin n) :
+    (f : ℝ → ℝⁿ) (B : Matrix (Fin n) ι ℝ) (x₀ : ℝⁿ) {Q : Matrix ι ι ℝ}
+    (hB : IsBrownianType W Q P) {t s : ℝ} (ht : 0 ≤ t) (hs : 0 ≤ s) (i j : Fin n) :
     cov[fun ω => sdeSol A f B x₀ (fun k u => W k u ω) t i,
       fun ω => sdeSol A f B x₀ (fun k u => W k u ω) s j; P] =
       ∫ r in (0 : ℝ)..min t s, (exp ((t - r) • A) * B * Q * Bᵀ * exp ((s - r) • Aᵀ)) i j := by
   have hI : ∀ {τ : ℝ}, 0 ≤ τ → ∀ (m : Fin n) k, MemLp (fun ω => wienerIntegral
       (fun r => (exp ((τ - r) • A) * B) m k) (fun u => W k u ω) τ) 2 P := fun hτ m k =>
-    memLp_wienerIntegral (hc k) (hm k) (hL2 k) hτ (sqMoment_le hQ k _) _
-      (contDiff_exp_entry A B _ k m)
-  rw [sdeSol_apply_fun A f B x₀ hc t i, sdeSol_apply_fun A f B x₀ hc s j,
+    hB.memLp_wienerIntegral k hτ (contDiff_exp_entry A B _ k m)
+  rw [sdeSol_apply_fun A f B x₀ hB.continuous t i, sdeSol_apply_fun A f B x₀ hB.continuous s j,
     covariance_const_add_left ((memLp_finsetSum _ fun k _ => hI ht i k).integrable one_le_two),
     covariance_const_add_right ((memLp_finsetSum _ fun k _ => hI hs j k).integrable one_le_two),
     covariance_fun_sum_fun_sum (hI ht i) (hI hs j)]
-  simp_rw [covariance_wienerIntegral hc hm hL2 hQ hmean (contDiff_exp_entry A B t _ i)
+  simp_rw [covariance_wienerIntegral hB (contDiff_exp_entry A B t _ i)
     (contDiff_exp_entry A B s _ j) _ _ ht hs]
   have hcont : ∀ (τ : ℝ) (m : Fin n) (k : ι), Continuous fun r => (exp ((τ - r) • A) * B) m k :=
     fun τ m k => (contDiff_exp_entry A B τ k m).continuous
@@ -470,15 +463,12 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbability
 `Cov(x_i(t), x_j(s)) = (e^{(t−s)A} Σ(s))_{ij}` with `Σ(s) = ∫₀ˢ e^{uA} B Q Bᵀ e^{uAᵀ} du`
 (`gramian`). -/
 @[tmio T, powerlib_foundation] theorem covariance_sdeSol_of_le (A : Matrix (Fin n) (Fin n) ℝ)
-    (f : ℝ → ℝⁿ) (B : Matrix (Fin n) ι ℝ) (x₀ : ℝⁿ) (hc : ∀ k ω, Continuous fun u => W k u ω)
-    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {t s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
-    (i j : Fin n) :
+    (f : ℝ → ℝⁿ) (B : Matrix (Fin n) ι ℝ) (x₀ : ℝⁿ) {Q : Matrix ι ι ℝ}
+    (hB : IsBrownianType W Q P) {t s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (i j : Fin n) :
     cov[fun ω => sdeSol A f B x₀ (fun k u => W k u ω) t i,
       fun ω => sdeSol A f B x₀ (fun k u => W k u ω) s j; P] =
       (exp ((t - s) • A) * gramian A (B * Q * Bᵀ) s) i j := by
-  rw [covariance_sdeSol A f B x₀ hc hm hL2 hQ hmean (hs.trans hst) hs i j, min_eq_right hst]
+  rw [covariance_sdeSol A f B x₀ hB (hs.trans hst) hs i j, min_eq_right hst]
   set K := B * Q * Bᵀ
   have hsplit : ∀ r, exp ((t - r) • A) * B * Q * Bᵀ * exp ((s - r) • Aᵀ) =
       exp ((t - s) • A) * (exp ((s - r) • A) * K * exp ((s - r) • Aᵀ)) := by
@@ -512,10 +502,7 @@ equation `A Σ∞ + Σ∞ Aᵀ + B Q Bᵀ = 0`, then for every lag `τ ≥ 0`
 and for every deterministic input `f`. -/
 @[tmio T, powerlib_foundation] theorem tendsto_covariance_sdeSol {A : Matrix (Fin n) (Fin n) ℝ}
     (hA : LinearSystems.IsHurwitz A) (f : ℝ → ℝⁿ) (B : Matrix (Fin n) ι ℝ) (x₀ : ℝⁿ)
-    (hc : ∀ k ω, Continuous fun u => W k u ω)
-    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {Pinf : Matrix (Fin n) (Fin n) ℝ}
+    {Q : Matrix ι ι ℝ} (hB : IsBrownianType W Q P) {Pinf : Matrix (Fin n) (Fin n) ℝ}
     (hP : Lyapunov.SolvesCovLyapunov A Pinf (B * Q * Bᵀ)) {τ : ℝ} (hτ : 0 ≤ τ) (i j : Fin n) :
     Tendsto (fun s => cov[fun ω => sdeSol A f B x₀ (fun k u => W k u ω) (s + τ) i,
       fun ω => sdeSol A f B x₀ (fun k u => W k u ω) s j; P]) atTop
@@ -538,7 +525,7 @@ and for every deterministic input `f`. -/
     exact h1.trans (norm_mul_le _ _)
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop 0] with s hs
-  rw [covariance_sdeSol_of_le A f B x₀ hc hm hL2 hQ hmean hs (by linarith) i j, add_sub_cancel_left]
+  rw [covariance_sdeSol_of_le A f B x₀ hB hs (by linarith) i j, add_sub_cancel_left]
 
 /-! ### Brownian noise -/
 
@@ -559,17 +546,10 @@ deterministic. Then for `0 ≤ s ≤ t`: `E x(t) = e^{tA}x₀ + ∫₀ᵗ e^{(t�
     cov[fun ω => sdeSol A f B x₀ (fun k u => β k u.toNNReal ω) t i,
       fun ω => sdeSol A f B x₀ (fun k u => β k u.toNNReal ω) s j; P] =
       (exp ((t - s) • A) * gramian A (B * Bᵀ) s) i j := by
-  have hc' : ∀ k ω, Continuous fun u : ℝ => β k u.toNNReal ω := fun k ω =>
-    (hc k ω).comp continuous_real_toNNReal
-  have hQ := fun k l (u v : ℝ) (hu : 0 ≤ u) (hv : 0 ≤ v) => integral_mul_brownian hβ hind k l hu hv
-  have hL2 : ∀ k (u : ℝ), MemLp (β k u.toNNReal) 2 P := fun k u => BM.memLp_two (hβ k) _
-  have hmean : ∀ k (u : ℝ), 0 ≤ u → ∫ ω, β k u.toNNReal ω ∂P = 0 :=
-    fun k u _ => (hβ k).integral_eval _
-  refine ⟨integral_sdeSol (W := fun k u ω => β k u.toNNReal ω) A f B x₀ hc' (fun k u => hm k _)
-    hL2 hQ hmean (hs.trans hst) i, ?_⟩
-  have h := covariance_sdeSol_of_le (W := fun k u ω => β k u.toNNReal ω) A f B x₀ hc'
-    (fun k u => hm k _) hL2 hQ hmean hs hst i j
-  rwa [Matrix.mul_one] at h
+  have hB := isBrownianType_brownian hβ hind hc hm
+  have h := covariance_sdeSol_of_le A f B x₀ hB hs hst i j
+  rw [Matrix.mul_one] at h
+  exact ⟨integral_sdeSol A f B x₀ hB (hs.trans hst) i, h⟩
 
 /-- **Stationary autocovariance under Brownian noise.** For Hurwitz `A` the covariance Lyapunov
 equation `A Σ∞ + Σ∞ Aᵀ + B Bᵀ = 0` has a positive semidefinite solution `Σ∞`, and
@@ -587,12 +567,8 @@ equation `A Σ∞ + Σ∞ Aᵀ + B Bᵀ = 0` has a positive semidefinite solutio
           (𝓝 ((exp (τ • A) * Pinf) i j)) := by
   obtain ⟨Pinf, hP⟩ := Lyapunov.exists_stationaryCov hA B
   refine ⟨Pinf, hP, Lyapunov.stationaryCov_posSemidef hA B hP, fun τ hτ i j => ?_⟩
-  have hc' : ∀ k ω, Continuous fun u : ℝ => β k u.toNNReal ω := fun k ω =>
-    (hc k ω).comp continuous_real_toNNReal
-  have hQ := fun k l (u v : ℝ) (hu : 0 ≤ u) (hv : 0 ≤ v) => integral_mul_brownian hβ hind k l hu hv
-  exact tendsto_covariance_sdeSol (W := fun k u ω => β k u.toNNReal ω) hA f B x₀ hc'
-    (fun k u => hm k _) (fun k u => BM.memLp_two (hβ k) _) hQ
-    (fun k u _ => (hβ k).integral_eval _) (by rwa [Matrix.mul_one]) hτ i j
+  exact tendsto_covariance_sdeSol hA f B x₀ (isBrownianType_brownian hβ hind hc hm)
+    (by rwa [Matrix.mul_one]) hτ i j
 
 /-! ### The measurement equation `y = C x + μ` of TR-110 (2-1) -/
 
@@ -633,25 +609,20 @@ noises `M, M'` uncorrelated with them (all square integrable),
 uncorrelated with the driving noise. -/
 @[tmio T, powerlib_foundation] private theorem covariance_sdeSol_eq_zero
     (A : Matrix (Fin n) (Fin n) ℝ) (f : ℝ → ℝⁿ) (B : Matrix (Fin n) ι ℝ) (x₀ : ℝⁿ)
-    (hc : ∀ k ω, Continuous fun u => W k u ω)
-    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {Y : Ω → ℝ} (hY : MemLp Y 2 P)
+    {Q : Matrix ι ι ℝ} (hB : IsBrownianType W Q P) {Y : Ω → ℝ} (hY : MemLp Y 2 P)
     (hYW : ∀ k u, 0 ≤ u → ∫ ω, Y ω * W k u ω ∂P = 0) {t : ℝ} (ht : 0 ≤ t) (i : Fin n) :
     cov[fun ω => sdeSol A f B x₀ (fun k u => W k u ω) t i, Y; P] = 0 := by
   have hI : ∀ k, MemLp (fun ω => wienerIntegral (fun r => (exp ((t - r) • A) * B) i k)
       (fun u => W k u ω) t) 2 P := fun k =>
-    memLp_wienerIntegral (hc k) (hm k) (hL2 k) ht (sqMoment_le hQ k _) _
-      (contDiff_exp_entry A B _ k i)
-  rw [sdeSol_apply_fun A f B x₀ hc t i,
+    hB.memLp_wienerIntegral k ht (contDiff_exp_entry A B _ k i)
+  rw [sdeSol_apply_fun A f B x₀ hB.continuous t i,
     covariance_const_add_left ((memLp_finsetSum _ fun k _ => hI k).integrable one_le_two),
     covariance_fun_sum_left hI hY]
   refine Finset.sum_eq_zero fun k _ => ?_
-  rw [covariance_eq_sub (hI k) hY, integral_wienerIntegral (hc k) (hm k) (hL2 k) ht
-    (sqMoment_le hQ k t) (hmean k) (contDiff_exp_entry A B t k i), zero_mul, sub_zero]
+  rw [covariance_eq_sub (hI k) hY,
+    hB.integral_wienerIntegral k ht (contDiff_exp_entry A B t k i), zero_mul, sub_zero]
   simp only [Pi.mul_apply]
-  have h := integral_mul_wienerIntegral (hc k) (hm k) (hL2 k) ht (sqMoment_le hQ k t)
-    (contDiff_exp_entry A B t k i) hY
+  have h := hB.integral_mul_wienerIntegral k ht (contDiff_exp_entry A B t k i) hY
   rw [show (fun ω => wienerIntegral (fun r => (exp ((t - r) • A) * B) i k) (fun u => W k u ω) t *
       Y ω) = fun ω => Y ω * wienerIntegral (fun r => (exp ((t - r) • A) * B) i k)
         (fun u => W k u ω) t from funext fun ω => mul_comm _ _, h,
@@ -664,10 +635,8 @@ noise `μ` uncorrelated with the driving noise: for `0 ≤ s ≤ t`,
 `Cov(y_i(t), y_j(s)) = (C e^{(t−s)A} Σ(s) Cᵀ)_{ij} + Cov(μ_i(t), μ_j(s))`. -/
 @[tmio T, powerlib_foundation] theorem covariance_output_sdeSol {p : ℕ}
     (A : Matrix (Fin n) (Fin n) ℝ) (f : ℝ → ℝⁿ) (B : Matrix (Fin n) ι ℝ) (x₀ : ℝⁿ)
-    (C : Matrix (Fin p) (Fin n) ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
-    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {μ : ℝ → Fin p → Ω → ℝ}
+    (C : Matrix (Fin p) (Fin n) ℝ) {Q : Matrix ι ι ℝ} (hB : IsBrownianType W Q P)
+    {μ : ℝ → Fin p → Ω → ℝ}
     (hμ : ∀ t i, MemLp (μ t i) 2 P) (hμW : ∀ t i k u, 0 ≤ u → ∫ ω, μ t i ω * W k u ω ∂P = 0)
     {t s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (i j : Fin p) :
     cov[fun ω => ∑ k, C i k * sdeSol A f B x₀ (fun k u => W k u ω) t k + μ t i ω,
@@ -679,24 +648,23 @@ noise `μ` uncorrelated with the driving noise: for `0 ≤ s ≤ t`,
     intro τ hτ k
     have hS : MemLp (fun ω => ∑ l, wienerIntegral (fun r => (exp ((τ - r) • A) * B) k l)
         (fun u => W l u ω) τ) 2 P := memLp_finsetSum _ fun l _ =>
-      memLp_wienerIntegral (hc l) (hm l) (hL2 l) hτ (sqMoment_le hQ l _) _
-        (contDiff_exp_entry A B _ l k)
+      hB.memLp_wienerIntegral l hτ (contDiff_exp_entry A B _ l k)
     have h2 := (memLp_const (μ := P) (p := 2) (detSol A f x₀ τ k)).add hS
-    rw [sdeSol_apply_fun A f B x₀ hc τ k]
+    rw [sdeSol_apply_fun A f B x₀ hB.continuous τ k]
     exact h2
   have h := covariance_measurement (X := fun k ω => sdeSol A f B x₀ (fun k u => W k u ω) t k)
     (X' := fun k ω => sdeSol A f B x₀ (fun k u => W k u ω) s k) (M := μ t) (M' := μ s) C
     (hX ht) (hX hs) (hμ t) (hμ s)
-    (fun k j => covariance_sdeSol_eq_zero A f B x₀ hc hm hL2 hQ hmean (hμ s j) (hμW s j) ht k)
+    (fun k j => covariance_sdeSol_eq_zero A f B x₀ hB (hμ s j) (hμW s j) ht k)
     (fun i l => by
       rw [covariance_comm]
-      exact covariance_sdeSol_eq_zero A f B x₀ hc hm hL2 hQ hmean (hμ t i) (hμW t i) hs l) i j
+      exact covariance_sdeSol_eq_zero A f B x₀ hB (hμ t i) (hμW t i) hs l) i j
   have hK : Matrix.of (fun k l => cov[fun ω => sdeSol A f B x₀ (fun k u => W k u ω) t k,
       fun ω => sdeSol A f B x₀ (fun k u => W k u ω) s l; P]) =
       exp ((t - s) • A) * gramian A (B * Q * Bᵀ) s := by
     ext k l
     rw [Matrix.of_apply]
-    exact covariance_sdeSol_of_le A f B x₀ hc hm hL2 hQ hmean hs hst k l
+    exact covariance_sdeSol_of_le A f B x₀ hB hs hst k l
   rw [hK] at h
   exact h
 

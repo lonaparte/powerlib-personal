@@ -27,6 +27,12 @@ Scope.
   interpretation on every kind of system is fixed here once (`Sentence.holds`): on a random system
   the flow sentences and passivity hold for every sample, and a system read without an envelope
   satisfies every envelope sentence. An autonomous field or map is the system without ports.
+* A hypothesis on a driving noise process is not a behaviour: `Stochastic.Wiener.IsBrownianType`
+  (noise of Brownian type: continuous paths, centred square-integrable marginals, covariance
+  `Q_kl min(u, v)`) quantifies over the time of a noise process `W : ι → ℝ → Ω → ℝ`, holds no
+  signal of a system and is no sentence; it is defined here because the library outside the
+  semantic layer quantifies over no time variable in its definitions, and its laws are
+  `theorem/Stochastic/WienerIntegral.lean`.
 
 Source: the flow semantics (`theorem/Flow/Defs.lean`; Mathlib's `IsIntegralCurveOn` for
 solutions under an input) and the map semantics (`theorem/Map/Defs.lean`); dissipativity with
@@ -41,6 +47,8 @@ Results.
 * `Envelope.Sample`, `Envelope.Property` (`safe T ε`, `meanSquare T c`).
 * `Behaviour` (`continuous`, `discrete`, `disturbed`), `Behaviour.exceedance`, `Sentence`
   (`flow P`, `passive`, `envelope E`) and `Sentence.holds`.
+* `Stochastic.Wiener.IsBrownianType` (noise of Brownian type with covariance `Q`, a hypothesis on
+  a driving noise process).
 -/
 
 noncomputable section
@@ -128,6 +136,30 @@ inductive Property
   | meanSquare (T c : ℝ≥0∞)
 
 end Envelope
+
+namespace Stochastic.Wiener
+
+/-- **Noise of Brownian type** with covariance matrix `Q`: a family of processes
+`W_k : ℝ → Ω → ℝ` (`k ∈ ι`) with continuous paths, measurable square-integrable centred marginals
+(`E W_k(u) = 0` for `u ≥ 0`) and second moments `E[W_k(u) W_l(v)] = Q_kl min(u, v)` for
+`u, v ≥ 0`. A hypothesis on the driving noise of a stochastic model, not a behaviour: it holds no
+signal of a system. Independent standard Brownian motions are the case `Q = 1`
+(`Wiener.isBrownianType_brownian`); a single process `W` is the one-channel family
+`fun _ : Unit => W`. -/
+structure IsBrownianType {Ω ι : Type*} [MeasurableSpace Ω] (W : ι → ℝ → Ω → ℝ)
+    (Q : Matrix ι ι ℝ) (P : Measure Ω) : Prop where
+  /-- Every path `u ↦ W_k(u, ω)` is continuous. -/
+  continuous : ∀ k ω, Continuous fun u => W k u ω
+  /-- Every marginal `W_k(u)` is measurable. -/
+  measurable : ∀ k u, Measurable (W k u)
+  /-- Every marginal `W_k(u)` is square integrable. -/
+  memLp : ∀ k u, MemLp (W k u) 2 P
+  /-- `E[W_k(u) W_l(v)] = Q_kl min(u, v)` for `u, v ≥ 0`. -/
+  integral_mul : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v
+  /-- `E W_k(u) = 0` for `u ≥ 0`. -/
+  integral_eq_zero : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0
+
+end Stochastic.Wiener
 
 variable {n p : ℕ}
 
