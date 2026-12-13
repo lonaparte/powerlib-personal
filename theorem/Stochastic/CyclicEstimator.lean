@@ -21,10 +21,10 @@ Scope.
 * Real samples `Z_m` on an arbitrary probability space, square integrable; record length
   `K ≥ 1`; any cyclic frequency `α` (radians per sample). The short-memory constant `S` is a
   hypothesis here; for the lag products of a centred Gaussian process with exponentially decaying
-  covariance, in particular of the state of a stable linear (periodic) SDE started at rest, it is
-  derived from Gaussian fourth moments (`Stochastic.Isserlis.covariance_mul_mul`) in
-  `theorem/Stochastic/CyclicEstimatorGaussian.lean` (`rowSum_cov_lagProduct_le`,
-  `lagRecord_shortMemory`, `cyclicEst_test_lagRecord`).
+  covariance, in particular of the state of a stable linear (periodic) SDE from rest or in the
+  periodic regime, it is derived from Gaussian fourth moments
+  (`Stochastic.Isserlis.covariance_mul_mul`) in `theorem/Stochastic/CyclicEstimatorGaussian.lean`
+  (`rowSum_cov_lagProduct_le`, `lagRecord_shortMemory`, `cyclicEst_test_lagRecord`).
 * Chebyshev-type (second-moment) bounds, rate `1/K`; no exponential (Chernoff) bound.
 * Generic mathematics; no model family, no measured record.
 

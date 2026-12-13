@@ -1,7 +1,7 @@
 import theorem.Stochastic.CyclicEstimator
 import theorem.Stochastic.Isserlis
 import theorem.Stochastic.PeriodicSDE
-import theorem.Stochastic.StroboscopicChain
+import theorem.Stochastic.StroboscopicIndependence
 import theorem.Stochastic.WienerGaussian
 
 /-! # Short memory of Gaussian lag-product records: the cyclic estimator without hypotheses
@@ -15,15 +15,18 @@ covariances alone: by Isserlis' formula (`Stochastic.Isserlis.covariance_mul_mul
 exponential covariance bound `|C(s, s')| ≤ c e^{−β|s − s'|}` and sampling times `t_m = m h` give
 `|Cov(Z_m, Z_n)| ≤ 2c² q^{|m − n|}`, `q = e^{−2βh}`, and the row sums are at most
 `S = 2c²(1 + q)/(1 − q)` (`rowSum_cov_lagProduct_le`). For the state of a linear SDE with
-periodic (more generally, continuous) coefficients `dx = A(t) x dt + B dW` driven by jointly
-Gaussian noise from rest, `x(0) = 0`, the state values form a centred Gaussian process
-(`isGaussianProcess_stateRest`, `integral_stateRest`) whose covariances decay as
-`c e^{−β|t − s|}` with the explicit `c = K³(1 + K²)‖B Q Bᵀ‖/(2β)` from a decay bound
-`‖Φ(t, s)‖ ≤ K e^{−β(t − s)}` of the transition matrix (`abs_covariance_stateRest_le`). This
-discharges the short-memory hypothesis: the deviation, error and test bounds of the cyclic
-estimator hold for sampled SDE records with this `S` (`lagRecord_shortMemory`,
-`cyclicEst_dev_le_lagRecord`, `cyclicEst_error_le_lagRecord`, `cyclicEst_test_lagRecord`), and
-for a Schur-stable monodromy matrix suitable `K, β` exist (`exists_shortMemory_floquet`).
+periodic (more generally, continuous) coefficients `dx = A(t) x dt + B dW` whose initial state
+`x₀` and noise are jointly Gaussian, `x₀` centred and uncorrelated with the noise (`x₀ = 0`: the
+response from rest; `Cov x₀ = P̄(0)`, the periodic covariance: the periodic (stationary)
+regime), the state values form a centred Gaussian process (`isGaussianProcess_stateFrom`,
+`integral_stateFrom`) whose covariances decay as `c e^{−β|t − s|}` with the explicit
+`c = K³(1 + K²)‖B Q Bᵀ‖/(2β) + K²‖P₀‖`, `P₀ = Cov x₀`, from a decay bound
+`‖Φ(t, s)‖ ≤ K e^{−β(t − s)}` of the transition matrix (`abs_covariance_stateRest_le`,
+`abs_covariance_stateFrom_le`). This discharges the short-memory hypothesis: the deviation,
+error and test bounds of the cyclic estimator hold for sampled SDE records with this `S`
+(`lagRecord_shortMemory`, `cyclicEst_dev_le_lagRecord`, `cyclicEst_error_le_lagRecord`,
+`cyclicEst_test_lagRecord`), and for a Schur-stable monodromy matrix suitable `K, β` exist
+(`exists_shortMemory_floquet`).
 
 Scope.
 * Generic part: any centred real Gaussian process (`IsGaussianProcess`) with a time stamp
@@ -33,14 +36,17 @@ Scope.
   used only through the decay bound, which `PeriodicCov.exists_decay` provides for continuous
   `T`-periodic `A` with Schur-stable monodromy), noise `W : ι → ℝ → Ω → ℝ` as in
   `Stochastic.PeriodicSDE` (continuous paths, measurable square-integrable marginals, centred,
-  `E[W_k(u) W_l(v)] = Q_{kl} min(u, v)`) and jointly Gaussian
-  (`IsGaussianProcess (fun p => W p.1 p.2)`; for independent pre-Brownian channels this is
-  `GaussianNoiseFamily.isGaussianProcess_noiseFamily_preBrownian` restricted to the noise values).
-* Initial state `x(0) = 0` (the solution started at rest, `PeriodicSDE.ltvSol … 0`). A nonzero
-  deterministic initial state shifts the record by the known mean `Φ(t, 0) x₀`; records of the
-  uncentred state carry additional mean terms in `Cov(Z_m, Z_n)` and are not treated here, nor is
-  a random (e.g. stationary) Gaussian initial state.
-* Chebyshev-type bounds of order `1/K`, as in `Stochastic.CyclicEstimator`.
+  `E[W_k(u) W_l(v)] = Q_{kl} min(u, v)`).
+* Initial state: a random vector `x₀`, square integrable, centred, uncorrelated with the noise
+  (`E[x₀_l W_k(u)] = 0`), with `x₀` and the noise values jointly Gaussian
+  (`Strobo.noiseFamily x₀ W` a Gaussian process: `Strobo.isGaussianProcess_noiseFamily_preBrownian`
+  for a Gaussian `x₀` independent of independent pre-Brownian channels,
+  `Strobo.isGaussianProcess_noiseFamily_const` for `x₀ = 0`). The bound holds for every such
+  covariance `P₀` (for `P₀ = P̄(0)` the covariance flow stays at the periodic `P̄`,
+  `PeriodicCov.pullbackCov_eq_ltvCov`; this is not needed here). A deterministic nonzero `x₀` (an
+  uncentred record) is not treated: its products carry additional mean terms.
+* Chebyshev-type bounds of order `1/K`, as in `Stochastic.CyclicEstimator`; the constant `c` is
+  explicit but not sharp.
 * Generic mathematics; no model family, no measured record.
 
 Source: L. Isserlis, Biometrika 12 (1918) (Gaussian fourth moments); W. A. Gardner,
@@ -55,13 +61,15 @@ Results.
 * `sum_pow_dist_le` — `Σ_{n<N} q^{|m − n|} ≤ (1 + q)/(1 − q)` for `0 ≤ q < 1`.
 * `abs_cov_lagProduct_le` — `|Cov(Z_m, Z_n)| ≤ 2c² (e^{−2βh})^{|m − n|}` for Gaussian lag
   products; `rowSum_cov_lagProduct_le` — `Σ_{n<N} |Cov(Z_m, Z_n)| ≤ 2c²(1 + q)/(1 − q)`.
-* `stateRest`, `lagRecord`, `sdeShortMemory` — the state from rest, its lag-product record
-  `x_a(mh + τ) x_b(mh)`, and the constant `2c²(1 + e^{−2βh})/(1 − e^{−2βh})`.
-* `isGaussianProcess_stateRest`, `integral_stateRest` — the state from rest is a centred Gaussian
-  process.
-* `abs_covariance_stateRest_le` — `|Cov(x_i(t), x_j(s))| ≤ c e^{−β|t − s|}`.
+* `stateRest`, `initCov`, `stateFrom`, `lagRecord`, `sdeShortMemory` — the response from rest,
+  the initial covariance `P₀`, the state from `x₀`, its lag-product record `x_a(mh + τ) x_b(mh)`,
+  and the constant `2c²(1 + e^{−2βh})/(1 − e^{−2βh})`.
+* `abs_covariance_stateRest_le` — from rest: `|Cov(x_i(t), x_j(s))| ≤ K³(1 + K²)‖BQBᵀ‖/(2β)
+  e^{−β|t − s|}`.
+* `isGaussianProcess_stateFrom`, `integral_stateFrom` — the state is a centred Gaussian process.
+* `abs_covariance_stateFrom_le` — `|Cov(x_i(t), x_j(s))| ≤ c e^{−β|t − s|}`.
 * `lagRecord_shortMemory` — the record is square integrable with row sums
-  `≤ sdeShortMemory K β ‖B Q Bᵀ‖ h`.
+  `≤ sdeShortMemory K β ‖B Q Bᵀ‖ ‖P₀‖ h`.
 * `cyclicEst_dev_le_lagRecord`, `cyclicEst_error_le_lagRecord`, `cyclicEst_test_lagRecord` — the
   estimator bounds of `Stochastic.CyclicEstimator` for these records with this `S`.
 * `exists_shortMemory_floquet` — Floquet case: `K, β` exist for a Schur-stable monodromy matrix.
@@ -213,7 +221,7 @@ variable {Ω S : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : S → �
         mul_le_mul_of_nonneg_left (sum_pow_dist_le (Real.exp_pos _).le hq1 m N) (by positivity)
     _ = _ := by ring
 
-/-! ## The state of a linear SDE started at rest -/
+/-! ## The state of a linear SDE -/
 
 section SDE
 
@@ -233,69 +241,6 @@ variable {n : ℕ} {ι : Type*} [Fintype ι] {A : ℝ → Matrix (Fin n) (Fin n)
 def stateRest (A : ℝ → Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) ι ℝ)
     (W : ι → ℝ → Ω → ℝ) : ℝ≥0 × Fin n → Ω → ℝ :=
   fun p ω => ltvSol (Periodic.transition A) B 0 (fun k u => W k u ω) p.1 p.2
-
-/-- The lag-product record `Z_m = x_a(m h + τ) x_b(m h)` of the state started at rest. -/
-def lagRecord (A : ℝ → Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) ι ℝ)
-    (W : ι → ℝ → Ω → ℝ) (h τ : ℝ) (a b : Fin n) : ℕ → Ω → ℝ :=
-  fun m ω => ltvSol (Periodic.transition A) B 0 (fun k u => W k u ω) (m * h + τ) a *
-    ltvSol (Periodic.transition A) B 0 (fun k u => W k u ω) (m * h) b
-
-/-- The short-memory constant of a sampled SDE record:
-`2 c² (1 + e^{−2βh})/(1 − e^{−2βh})` with `c = K³(1 + K²) q/(2β)`. -/
-def sdeShortMemory (K β q h : ℝ) : ℝ :=
-  2 * (K ^ 3 * (1 + K ^ 2) * q / (2 * β)) ^ 2 * (1 + Real.exp (-(2 * β * h))) /
-    (1 - Real.exp (-(2 * β * h)))
-
-/-- **The state of a linear SDE driven by Gaussian noise from rest is a Gaussian process.** If
-the noise values `W_k(u)` form a Gaussian process (jointly Gaussian), so do all state
-components `x_i(t)`, `t ≥ 0`: each is an everywhere limit of Riemann sums of the noise
-(`Wiener.tendsto_wienerIntegral_riemann`), i.e. of finite linear combinations of noise values
-(`Wiener.isGaussianProcess_of_tendsto_span`). -/
-@[tmio T, powerlib_foundation] theorem isGaussianProcess_stateRest (hA : Continuous A)
-    (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
-    (hm : ∀ k u, Measurable (W k u)) (hG : IsGaussianProcess (fun p : ι × ℝ => W p.1 p.2) P) :
-    IsGaussianProcess (stateRest A B W) P := by
-  have hg : ∀ (t : ℝ) (i : Fin n) (k : ι),
-      ContDiff ℝ 1 fun r => (Periodic.transition A t r * B) i k := fun t i k =>
-    Strobo.contDiff_transition_right_mul_apply hA t B i k
-  refine Wiener.isGaussianProcess_of_tendsto_span hG (fun p => ?_) (fun p => ?_)
-  · refine (Measurable.aemeasurable ?_)
-    unfold stateRest ltvSol
-    simp only [Matrix.mulVec_zero, Pi.zero_apply, zero_add]
-    exact Finset.measurable_sum _ fun k _ =>
-      Wiener.measurable_wienerIntegral (hc k) (hm k) (hg _ _ k) _
-  · obtain ⟨⟨t, ht⟩, i⟩ := p
-    set G : ι × ℝ → Ω → ℝ := fun p => W p.1 p.2 with hGdef
-    have hmem : ∀ (k : ι) (u c : ℝ), c • G (k, u) ∈ Submodule.span ℝ (Set.range G) :=
-      fun k u c => Submodule.smul_mem _ c (Submodule.subset_span ⟨(k, u), rfl⟩)
-    set g : ι → ℝ → ℝ := fun k r => (Periodic.transition A t r * B) i k with hgdef
-    refine ⟨fun N => ∑ k, ((g k t) • G (k, t) - (g k 0) • G (k, 0) - ∑ r ∈ range N,
-      (t / N * deriv (g k) (r * (t / N))) • G (k, r * (t / N))), fun N => ?_,
-      Eventually.of_forall fun ω => ?_⟩
-    · exact Submodule.sum_mem _ fun k _ => Submodule.sub_mem _ (Submodule.sub_mem _
-        (hmem _ _ _) (hmem _ _ _)) (Submodule.sum_mem _ fun r _ => hmem _ _ _)
-    · unfold stateRest ltvSol
-      simp only [Matrix.mulVec_zero, Pi.zero_apply, zero_add, Finset.sum_apply,
-        Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hGdef]
-      refine tendsto_finsetSum _ fun k _ => ?_
-      have h := Wiener.tendsto_wienerIntegral_riemann (hg t i k) (hc k ω) ht
-      refine h.congr fun N => ?_
-      simp only [hgdef]
-      congr 1
-      · ring
-      · exact Finset.sum_congr rfl fun r _ => by ring
-
-/-- The state started at rest is centred. -/
-@[tmio T, powerlib_foundation] theorem integral_stateRest [IsProbabilityMeasure P]
-    (hA : Continuous A) (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
-    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
-    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) (p : ℝ≥0 × Fin n) :
-    P[stateRest A B W p] = 0 := by
-  have h := integral_ltvSol hA (Dynamics.stm_hasDerivAt (X := Fin n) hA)
-    LinearSystems.stateTransitionMatrix_self B 0 hc hm hL2 hQ hmean p.1.2 p.2
-  rw [Matrix.mulVec_zero] at h
-  exact h
 
 omit [Fintype ι] in
 /-- `‖P(s)‖ ≤ (1 + K²) K² q/(2β)` for the covariance `P(s) = ltvCov Φ (B Q Bᵀ) 0 0 s` from rest
@@ -363,42 +308,268 @@ satisfies `‖Φ(t, s)‖ ≤ K e^{−β(t − s)}` (`s ≤ t`, Frobenius norm),
   · rw [covariance_comm, abs_sub_comm]
     exact key p' p hle
 
-/-- **The short-memory hypothesis holds for sampled SDE records.** For the state from rest of
-`dx = A(t) x dt + B dW` with jointly Gaussian noise and `‖Φ(t, s)‖ ≤ K e^{−β(t − s)}`, the lag
-products `Z_m = x_a(m h + τ) x_b(m h)` (`h > 0`, `τ ≥ 0`) are square integrable and
+/-- The covariance matrix `P₀ = (Cov(x₀_l, x₀_{l'}))` of a random initial state. -/
+def initCov (x₀ : Ω → Fin n → ℝ) (P : Measure Ω) : Matrix (Fin n) (Fin n) ℝ :=
+  Matrix.of fun l l' => cov[fun ω => x₀ ω l, fun ω => x₀ ω l'; P]
+
+/-- The state of `dx = A(t) x dt + B dW` from a random initial state `x(0) = x₀`, indexed by
+the time `t ≥ 0` and the component (`PeriodicSDE.ltvSol` path by path,
+`Φ = Periodic.transition A`). -/
+def stateFrom (A : ℝ → Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) ι ℝ)
+    (x₀ : Ω → Fin n → ℝ) (W : ι → ℝ → Ω → ℝ) : ℝ≥0 × Fin n → Ω → ℝ :=
+  fun p ω => ltvSol (Periodic.transition A) B (x₀ ω) (fun k u => W k u ω) p.1 p.2
+
+/-- The lag-product record `Z_m = x_a(m h + τ) x_b(m h)` of the state from `x(0) = x₀`. -/
+def lagRecord (A : ℝ → Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) ι ℝ)
+    (x₀ : Ω → Fin n → ℝ) (W : ι → ℝ → Ω → ℝ) (h τ : ℝ) (a b : Fin n) : ℕ → Ω → ℝ :=
+  fun m ω => ltvSol (Periodic.transition A) B (x₀ ω) (fun k u => W k u ω) (m * h + τ) a *
+    ltvSol (Periodic.transition A) B (x₀ ω) (fun k u => W k u ω) (m * h) b
+
+/-- The short-memory constant of a sampled SDE record:
+`2 c² (1 + e^{−2βh})/(1 − e^{−2βh})` with `c = K³(1 + K²) q/(2β) + K² p₀`. -/
+def sdeShortMemory (K β q p₀ h : ℝ) : ℝ :=
+  2 * (K ^ 3 * (1 + K ^ 2) * q / (2 * β) + K ^ 2 * p₀) ^ 2 * (1 + Real.exp (-(2 * β * h))) /
+    (1 - Real.exp (-(2 * β * h)))
+
+/-- The state splits into the free response of `x₀` and the response from rest. -/
+@[tmio T, powerlib_foundation] private theorem stateFrom_eq (B : Matrix (Fin n) ι ℝ)
+    (x₀ : Ω → Fin n → ℝ) (p : ℝ≥0 × Fin n) :
+    stateFrom A B x₀ W p = fun ω =>
+      ∑ l, Periodic.transition A p.1 0 p.2 l * x₀ ω l + stateRest A B W p ω := by
+  funext ω
+  simp [stateFrom, stateRest, ltvSol, Matrix.mulVec, dotProduct]
+
+/-- The response from rest as a sum of Wiener integrals. -/
+@[tmio T, powerlib_foundation] private theorem stateRest_eq (B : Matrix (Fin n) ι ℝ)
+    (p : ℝ≥0 × Fin n) :
+    stateRest A B W p = fun ω => ∑ k, wienerIntegral
+      (fun r => (Periodic.transition A p.1 r * B) p.2 k) (fun u => W k u ω) p.1 := by
+  funext ω
+  simp [stateRest, ltvSol]
+
+/-- Every value of the response from rest is an everywhere limit of finite linear combinations of
+noise values (Riemann sums of its Wiener integrals). -/
+@[tmio T, powerlib_foundation] private theorem exists_tendsto_span_stateRest (hA : Continuous A)
+    (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω) (p : ℝ≥0 × Fin n) :
+    ∃ f : ℕ → Ω → ℝ, (∀ N, f N ∈ Submodule.span ℝ (Set.range fun q : ι × ℝ => W q.1 q.2)) ∧
+      ∀ ω, Tendsto (fun N => f N ω) atTop (𝓝 (stateRest A B W p ω)) := by
+  obtain ⟨⟨t, ht⟩, i⟩ := p
+  set G : ι × ℝ → Ω → ℝ := fun q => W q.1 q.2 with hGdef
+  have hmem : ∀ (k : ι) (u c : ℝ), c • G (k, u) ∈ Submodule.span ℝ (Set.range G) :=
+    fun k u c => Submodule.smul_mem _ c (Submodule.subset_span ⟨(k, u), rfl⟩)
+  set g : ι → ℝ → ℝ := fun k r => (Periodic.transition A t r * B) i k with hgdef
+  refine ⟨fun N => ∑ k, ((g k t) • G (k, t) - (g k 0) • G (k, 0) - ∑ r ∈ range N,
+    (t / N * deriv (g k) (r * (t / N))) • G (k, r * (t / N))), fun N => ?_, fun ω => ?_⟩
+  · exact Submodule.sum_mem _ fun k _ => Submodule.sub_mem _ (Submodule.sub_mem _
+      (hmem _ _ _) (hmem _ _ _)) (Submodule.sum_mem _ fun r _ => hmem _ _ _)
+  · rw [stateRest_eq]
+    simp only [Finset.sum_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hGdef]
+    refine tendsto_finsetSum _ fun k _ => ?_
+    have h := Wiener.tendsto_wienerIntegral_riemann
+      (Strobo.contDiff_transition_right_mul_apply hA t B i k) (hc k ω) ht
+    refine h.congr fun N => ?_
+    simp only [hgdef]
+    congr 1
+    · ring
+    · exact Finset.sum_congr rfl fun r _ => by ring
+
+/-- **The state of a linear SDE with jointly Gaussian initial state and noise is a Gaussian
+process.** If `x₀` and the noise values form a Gaussian process (`Strobo.noiseFamily x₀ W`; e.g.
+a Gaussian `x₀` independent of independent pre-Brownian channels,
+`Strobo.isGaussianProcess_noiseFamily_preBrownian`, or a deterministic `x₀`,
+`Strobo.isGaussianProcess_noiseFamily_const`), all state components `x_i(t)`, `t ≥ 0`, are
+jointly Gaussian: each is an everywhere limit of finite linear combinations of `x₀` and noise
+values (`Wiener.isGaussianProcess_of_tendsto_span`). -/
+@[tmio T, powerlib_foundation] theorem isGaussianProcess_stateFrom (hA : Continuous A)
+    (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) {x₀ : Ω → Fin n → ℝ}
+    (hG : IsGaussianProcess (Strobo.noiseFamily x₀ W) P) :
+    IsGaussianProcess (stateFrom A B x₀ W) P := by
+  have hsub : Submodule.span ℝ (Set.range fun q : ι × ℝ => W q.1 q.2) ≤
+      Submodule.span ℝ (Set.range (Strobo.noiseFamily x₀ W)) :=
+    Submodule.span_mono fun _ ⟨q, hq⟩ => ⟨Sum.inr q, hq⟩
+  refine Wiener.isGaussianProcess_of_tendsto_span hG (fun p => ?_) (fun p => ?_)
+  · rw [stateFrom_eq, stateRest_eq]
+    refine AEMeasurable.add (Finset.aemeasurable_fun_sum _ fun l _ =>
+      (hG.aemeasurable (Sum.inl l)).const_mul _) (Measurable.aemeasurable ?_)
+    exact Finset.measurable_sum _ fun k _ => Wiener.measurable_wienerIntegral (hc k) (hm k)
+      (Strobo.contDiff_transition_right_mul_apply hA _ B _ k) _
+  · obtain ⟨f, hf, hlim⟩ := exists_tendsto_span_stateRest hA B hc p
+    refine ⟨fun N => ∑ l, Periodic.transition A p.1 0 p.2 l • Strobo.noiseFamily x₀ W
+      (Sum.inl l) + f N, fun N => Submodule.add_mem _ (Submodule.sum_mem _ fun l _ =>
+        Submodule.smul_mem _ _ (Submodule.subset_span ⟨Sum.inl l, rfl⟩)) (hsub (hf N)),
+      Eventually.of_forall fun ω => ?_⟩
+    rw [stateFrom_eq]
+    simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    exact tendsto_const_nhds.add (hlim ω)
+
+omit [Fintype ι] in
+/-- The free response of `x₀` is square integrable. -/
+@[tmio T, powerlib_foundation] private theorem memLp_free {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P) (p : ℝ≥0 × Fin n) :
+    MemLp (fun ω => ∑ l, Periodic.transition A p.1 0 p.2 l * x₀ ω l) 2 P :=
+  memLp_finsetSum _ fun l _ => (hx₀ l).const_mul _
+
+/-- The response from rest is square integrable. -/
+@[tmio T, powerlib_foundation] private theorem memLp_stateRest [IsProbabilityMeasure P]
+    (hA : Continuous A) (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (p : ℝ≥0 × Fin n) : MemLp (stateRest A B W p) 2 P := by
+  rw [stateRest_eq]
+  exact memLp_finsetSum _ fun k _ => Wiener.memLp_wienerIntegral (hc k) (hm k) (hL2 k) p.1.2
+    (Wiener.sqMoment_le hQ k _) _ (Strobo.contDiff_transition_right_mul_apply hA _ B _ k)
+
+/-- An initial state uncorrelated with the noise is uncorrelated with the response from rest. -/
+@[tmio T, powerlib_foundation] private theorem cov_init_stateRest [IsProbabilityMeasure P]
+    (hA : Continuous A) (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P)
+    (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0) (l : Fin n) (p : ℝ≥0 × Fin n) :
+    cov[fun ω => x₀ ω l, stateRest A B W p; P] = 0 := by
+  have hg := fun k => Strobo.contDiff_transition_right_mul_apply hA (p.1 : ℝ) B p.2 k
+  have hw := fun k => Wiener.memLp_wienerIntegral (hc k) (hm k) (hL2 k) p.1.2
+    (Wiener.sqMoment_le hQ k _) _ (hg k)
+  have e := covariance_fun_sum_right (μ := P) hw (hx₀ l)
+  beta_reduce at e
+  rw [stateRest_eq]
+  refine e.trans (Finset.sum_eq_zero fun k _ => ?_)
+  rw [covariance_eq_sub (hx₀ l) (hw k), Wiener.integral_wienerIntegral (hc k) (hm k) (hL2 k)
+    p.1.2 (Wiener.sqMoment_le hQ k _) (hmean k) (hg k), mul_zero, sub_zero]
+  change ∫ ω, x₀ ω l * wienerIntegral _ (fun u => W k u ω) _ ∂P = 0
+  rw [Wiener.integral_mul_wienerIntegral (hc k) (hm k) (hL2 k) p.1.2 (Wiener.sqMoment_le hQ k _)
+    (hg k) (hx₀ l), Wiener.wienerIntegral_congr _ (w₂ := fun _ => (0 : ℝ)) fun u hu => by
+      rw [Set.uIcc_of_le p.1.2] at hu; simp [hx₀W l k u hu.1]]
+  simp [wienerIntegral]
+
+/-- **The state is centred** when `E x₀ = 0`. -/
+@[tmio T, powerlib_foundation] theorem integral_stateFrom [IsProbabilityMeasure P]
+    (hA : Continuous A) (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P) (hx₀m : ∀ l, ∫ ω, x₀ ω l ∂P = 0)
+    (p : ℝ≥0 × Fin n) : P[stateFrom A B x₀ W p] = 0 := by
+  have hr := integral_ltvSol hA (Dynamics.stm_hasDerivAt (X := Fin n) hA)
+    LinearSystems.stateTransitionMatrix_self B 0 hc hm hL2 hQ hmean p.1.2 p.2
+  rw [Matrix.mulVec_zero] at hr
+  change ∫ ω, stateRest A B W p ω ∂P = 0 at hr
+  rw [stateFrom_eq, integral_add ((memLp_free hx₀ p).integrable one_le_two)
+    ((memLp_stateRest hA B hc hm hL2 hQ p).integrable one_le_two), hr, add_zero,
+    integral_finsetSum _ fun l _ => ((hx₀ l).integrable one_le_two).const_mul _]
+  simp [integral_const_mul, hx₀m]
+
+/-- **Exponential decay of the state covariance from a random initial state.** Under the decay
+bound `‖Φ(t, s)‖ ≤ K e^{−β(t − s)}`, for an initial state `x₀` that is square integrable and
+uncorrelated with the noise (`E[x₀_l W_k(u)] = 0`), for `t, s ≥ 0`:
+`|Cov(x_i(t), x_j(s))| ≤ c e^{−β|t − s|}`, `c = K³(1 + K²)‖B Q Bᵀ‖/(2β) + K²‖P₀‖`,
+`P₀ = initCov x₀ P` (e.g. `P₀ = P̄(0)`, the periodic covariance, for the stationary regime). -/
+@[tmio T, powerlib_foundation] theorem abs_covariance_stateFrom_le [IsProbabilityMeasure P]
+    (hA : Continuous A) {K β : ℝ} (hβ : 0 < β)
+    (hK : ∀ s t, s ≤ t → ‖Periodic.transition A t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P)
+    (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0) (p p' : ℝ≥0 × Fin n) :
+    |cov[stateFrom A B x₀ W p, stateFrom A B x₀ W p'; P]| ≤
+      (K ^ 3 * (1 + K ^ 2) * ‖B * Q * Bᵀ‖ / (2 * β) + K ^ 2 * ‖initCov x₀ P‖) *
+        Real.exp (-(β * |(p.1 : ℝ) - p'.1|)) := by
+  set F : ℝ≥0 × Fin n → Ω → ℝ := fun q ω => ∑ l, Periodic.transition A q.1 0 q.2 l * x₀ ω l
+    with hF
+  have hFm : ∀ q, MemLp (F q) 2 P := memLp_free hx₀
+  have hRm : ∀ q, MemLp (stateRest A B W q) 2 P := memLp_stateRest hA B hc hm hL2 hQ
+  have hS : ∀ q, stateFrom A B x₀ W q = F q + stateRest A B W q := fun q => stateFrom_eq B x₀ q
+  have hx : ∀ q q', cov[F q, stateRest A B W q'; P] = 0 := fun q q' => by
+    rw [hF, covariance_fun_sum_left (fun l => (hx₀ l).const_mul _) (hRm q')]
+    refine Finset.sum_eq_zero fun l _ => ?_
+    rw [covariance_const_mul_left, cov_init_stateRest hA B hc hm hL2 hQ hmean hx₀ hx₀W, mul_zero]
+  have hK0 : 0 ≤ K := by
+    have h := hK 0 0 le_rfl
+    rw [sub_self, mul_zero, neg_zero, Real.exp_zero, mul_one] at h
+    exact (norm_nonneg _).trans h
+  have hFF : |cov[F p, F p'; P]| ≤
+      K ^ 2 * ‖initCov x₀ P‖ * Real.exp (-(β * |(p.1 : ℝ) - p'.1|)) := by
+    have e : cov[F p, F p'; P] = (Periodic.transition A p.1 0 * initCov x₀ P *
+        (Periodic.transition A p'.1 0)ᵀ) p.2 p'.2 := by
+      rw [hF, covariance_fun_sum_fun_sum (fun l => (hx₀ l).const_mul _)
+        (fun l => (hx₀ l).const_mul _)]
+      simp only [covariance_const_mul_left, covariance_const_mul_right, Matrix.mul_apply,
+        Matrix.transpose_apply, initCov, Matrix.of_apply, Finset.sum_mul]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun l' _ => ?_
+      ring
+    rw [e]
+    refine (Lyapunov.abs_entry_le_norm _ _ _).trans ?_
+    refine (norm_mul_le _ _).trans ?_
+    rw [Matrix.frobenius_norm_transpose]
+    have h1 := hK 0 p.1 p.1.2
+    have h2 := hK 0 p'.1 p'.1.2
+    rw [sub_zero] at h1 h2
+    have hexp : Real.exp (-(β * p.1)) * Real.exp (-(β * p'.1)) ≤
+        Real.exp (-(β * |(p.1 : ℝ) - p'.1|)) := by
+      rw [← Real.exp_add]
+      refine Real.exp_le_exp.2 ?_
+      have : |(p.1 : ℝ) - p'.1| ≤ p.1 + p'.1 := by
+        rw [abs_le]; constructor <;> linarith [p.1.2, p'.1.2]
+      nlinarith
+    calc ‖Periodic.transition A p.1 0 * initCov x₀ P‖ * ‖Periodic.transition A p'.1 0‖
+        ≤ (‖Periodic.transition A p.1 0‖ * ‖initCov x₀ P‖) * ‖Periodic.transition A p'.1 0‖ :=
+          mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)
+      _ ≤ (K * Real.exp (-(β * p.1)) * ‖initCov x₀ P‖) * (K * Real.exp (-(β * p'.1))) := by
+          gcongr
+      _ = K ^ 2 * ‖initCov x₀ P‖ * (Real.exp (-(β * p.1)) * Real.exp (-(β * p'.1))) := by ring
+      _ ≤ _ := by gcongr
+  have hRR := abs_covariance_stateRest_le hA hβ hK B hc hm hL2 hQ hmean p p'
+  rw [hS, hS, covariance_add_left (hFm p) (hRm p) ((hFm p').add (hRm p')),
+    covariance_add_right (hFm p) (hFm p') (hRm p'), covariance_add_right (hRm p) (hFm p') (hRm p'),
+    hx, covariance_comm (stateRest A B W p), hx]
+  calc _ ≤ |cov[F p, F p'; P]| + |cov[stateRest A B W p, stateRest A B W p'; P]| := by
+        simpa using abs_add_le (cov[F p, F p'; P]) (cov[stateRest A B W p, stateRest A B W p'; P])
+    _ ≤ _ := by linarith
+
+/-- **The short-memory hypothesis holds for sampled SDE records.** For the state of
+`dx = A(t) x dt + B dW` with `‖Φ(t, s)‖ ≤ K e^{−β(t − s)}`, an initial state `x₀` that is
+centred, square integrable, uncorrelated with the noise and jointly Gaussian with it (`x₀ = 0`:
+the response from rest; `Cov x₀ = P̄(0)`: the periodic regime), the lag products
+`Z_m = x_a(m h + τ) x_b(m h)` (`h > 0`, `τ ≥ 0`) are square integrable and
 `Σ_{n<N} |Cov(Z_m, Z_n)| ≤ S` for every `m, N`, with
-`S = sdeShortMemory K β ‖B Q Bᵀ‖ h = 2c²(1 + e^{−2βh})/(1 − e^{−2βh})`,
-`c = K³(1 + K²)‖B Q Bᵀ‖/(2β)`. -/
+`S = sdeShortMemory K β ‖B Q Bᵀ‖ ‖P₀‖ h`. -/
 @[tmio T, powerlib_foundation] theorem lagRecord_shortMemory [IsProbabilityMeasure P]
     (hA : Continuous A) {K β : ℝ} (hβ : 0 < β)
     (hK : ∀ s t, s ≤ t → ‖Periodic.transition A t s‖ ≤ K * Real.exp (-(β * (t - s))))
     (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
     (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
     (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0)
-    (hG : IsGaussianProcess (fun p : ι × ℝ => W p.1 p.2) P) {h τ : ℝ} (hh : 0 < h)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P) (hx₀m : ∀ l, ∫ ω, x₀ ω l ∂P = 0)
+    (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0)
+    (hG : IsGaussianProcess (Strobo.noiseFamily x₀ W) P) {h τ : ℝ} (hh : 0 < h)
     (hτ : 0 ≤ τ) (a b : Fin n) :
-    (∀ m, MemLp (lagRecord A B W h τ a b m) 2 P) ∧
-      ∀ m N, ∑ n ∈ range N, |cov[lagRecord A B W h τ a b m, lagRecord A B W h τ a b n; P]| ≤
-        sdeShortMemory K β ‖B * Q * Bᵀ‖ h := by
-  have hX := isGaussianProcess_stateRest hA B hc hm hG
-  have h0 := integral_stateRest hA B hc hm hL2 hQ hmean
+    (∀ m, MemLp (lagRecord A B x₀ W h τ a b m) 2 P) ∧
+      ∀ m N, ∑ n ∈ range N,
+        |cov[lagRecord A B x₀ W h τ a b m, lagRecord A B x₀ W h τ a b n; P]| ≤
+          sdeShortMemory K β ‖B * Q * Bᵀ‖ ‖initCov x₀ P‖ h := by
+  have hX := isGaussianProcess_stateFrom hA B hc hm hG
+  have h0 := integral_stateFrom hA B hc hm hL2 hQ hmean hx₀ hx₀m
   set u : ℕ → ℝ≥0 × Fin n := fun m => (⟨m * h + τ, by positivity⟩, a) with hu
   set v : ℕ → ℝ≥0 × Fin n := fun m => (⟨m * h, by positivity⟩, b) with hv
-  have hZ : ∀ m, lagRecord A B W h τ a b m =
-      fun ω => stateRest A B W (u m) ω * stateRest A B W (v m) ω := fun m => rfl
+  have hZ : ∀ m, lagRecord A B x₀ W h τ a b m =
+      fun ω => stateFrom A B x₀ W (u m) ω * stateFrom A B x₀ W (v m) ω := fun m => rfl
   refine ⟨fun m => ?_, fun m N => ?_⟩
   · rw [hZ]
     exact Isserlis.memLp_mul hX h0 (u m) (v m)
   · simp only [hZ]
     exact rowSum_cov_lagProduct_le hX h0 (fun p => (p.1 : ℝ)) hβ
-      (abs_covariance_stateRest_le hA hβ hK B hc hm hL2 hQ hmean) hh (u := u) (v := v)
+      (abs_covariance_stateFrom_le hA hβ hK B hc hm hL2 hQ hmean hx₀ hx₀W) hh (u := u) (v := v)
       (fun _ => rfl) (fun _ => rfl) m N
 
 /-- **Record estimator of a cyclic correlation of an SDE response, without a short-memory
-hypothesis.** For the lag-product record of the state from rest (hypotheses of
-`lagRecord_shortMemory`) and `N ≥ 1` samples,
-`P(‖R̂_N − R̄_N‖ ≥ η) ≤ 4S/(Nη²)`, `S = sdeShortMemory K β ‖B Q Bᵀ‖ h`
+hypothesis.** Under the hypotheses of `lagRecord_shortMemory`, for `N ≥ 1` samples,
+`P(‖R̂_N − R̄_N‖ ≥ η) ≤ 4S/(Nη²)`, `S = sdeShortMemory K β ‖B Q Bᵀ‖ ‖P₀‖ h`
 (`CyclicEstimator.cyclicEst_dev_le`). -/
 @[tmio T, powerlib_foundation] theorem cyclicEst_dev_le_lagRecord [IsProbabilityMeasure P]
     (hA : Continuous A) {K β : ℝ} (hβ : 0 < β)
@@ -406,17 +577,20 @@ hypothesis.** For the lag-product record of the state from rest (hypotheses of
     (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
     (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
     (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0)
-    (hG : IsGaussianProcess (fun p : ι × ℝ => W p.1 p.2) P) {h τ : ℝ} (hh : 0 < h)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P) (hx₀m : ∀ l, ∫ ω, x₀ ω l ∂P = 0)
+    (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0)
+    (hG : IsGaussianProcess (Strobo.noiseFamily x₀ W) P) {h τ : ℝ} (hh : 0 < h)
     (hτ : 0 ≤ τ) (a b : Fin n) {N : ℕ} (hN : 0 < N) (α : ℝ) {η : ℝ} (hη : 0 < η) :
-    P {ω | η ≤ ‖Cyclo.cyclicMeanSeq (fun m => lagRecord A B W h τ a b m ω) α N -
-      Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B W h τ a b m]) α N‖} ≤
-      ENNReal.ofReal (4 * sdeShortMemory K β ‖B * Q * Bᵀ‖ h / (N * η ^ 2)) := by
-  obtain ⟨hZ, hS⟩ := lagRecord_shortMemory hA hβ hK B hc hm hL2 hQ hmean hG hh hτ a b
+    P {ω | η ≤ ‖Cyclo.cyclicMeanSeq (fun m => lagRecord A B x₀ W h τ a b m ω) α N -
+      Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B x₀ W h τ a b m]) α N‖} ≤
+      ENNReal.ofReal (4 * sdeShortMemory K β ‖B * Q * Bᵀ‖ ‖initCov x₀ P‖ h / (N * η ^ 2)) := by
+  obtain ⟨hZ, hS⟩ := lagRecord_shortMemory hA hβ hK B hc hm hL2 hQ hmean hx₀ hx₀m hx₀W hG hh
+    hτ a b
   exact CyclicEstimator.cyclicEst_dev_le hZ hN (fun m _ => hS m N) α hη
 
 /-- **Error bound for the limit**, SDE records: if `‖R̄_N − R‖ ≤ b` then
-`P(‖R̂_N − R‖ ≥ b + η) ≤ 4S/(Nη²)`, `S = sdeShortMemory K β ‖B Q Bᵀ‖ h`
+`P(‖R̂_N − R‖ ≥ b + η) ≤ 4S/(Nη²)`, `S = sdeShortMemory K β ‖B Q Bᵀ‖ ‖P₀‖ h`
 (`CyclicEstimator.cyclicEst_error_le`). -/
 @[tmio T, powerlib_foundation] theorem cyclicEst_error_le_lagRecord [IsProbabilityMeasure P]
     (hA : Continuous A) {K β : ℝ} (hβ : 0 < β)
@@ -424,57 +598,70 @@ hypothesis.** For the lag-product record of the state from rest (hypotheses of
     (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
     (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
     (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0)
-    (hG : IsGaussianProcess (fun p : ι × ℝ => W p.1 p.2) P) {h τ : ℝ} (hh : 0 < h)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P) (hx₀m : ∀ l, ∫ ω, x₀ ω l ∂P = 0)
+    (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0)
+    (hG : IsGaussianProcess (Strobo.noiseFamily x₀ W) P) {h τ : ℝ} (hh : 0 < h)
     (hτ : 0 ≤ τ) (a b : Fin n) {N : ℕ} (hN : 0 < N) (α : ℝ) {R : ℂ} {bias η : ℝ} (hη : 0 < η)
-    (hb : ‖Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B W h τ a b m]) α N - R‖ ≤ bias) :
-    P {ω | bias + η ≤ ‖Cyclo.cyclicMeanSeq (fun m => lagRecord A B W h τ a b m ω) α N - R‖} ≤
-      ENNReal.ofReal (4 * sdeShortMemory K β ‖B * Q * Bᵀ‖ h / (N * η ^ 2)) := by
-  obtain ⟨hZ, hS⟩ := lagRecord_shortMemory hA hβ hK B hc hm hL2 hQ hmean hG hh hτ a b
+    (hb : ‖Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B x₀ W h τ a b m]) α N - R‖ ≤ bias) :
+    P {ω | bias + η ≤
+      ‖Cyclo.cyclicMeanSeq (fun m => lagRecord A B x₀ W h τ a b m ω) α N - R‖} ≤
+      ENNReal.ofReal (4 * sdeShortMemory K β ‖B * Q * Bᵀ‖ ‖initCov x₀ P‖ h / (N * η ^ 2)) := by
+  obtain ⟨hZ, hS⟩ := lagRecord_shortMemory hA hβ hK B hc hm hL2 hQ hmean hx₀ hx₀m hx₀W hG hh
+    hτ a b
   exact CyclicEstimator.cyclicEst_error_le hZ hN (fun m _ => hS m N) α hη hb
 
 /-- **The cyclic-correlation test stage on SDE records**, with explicit error probabilities and
 no short-memory hypothesis: declare a cyclic component at `α` when `‖R̂_N‖ ≥ γ`; false alarm
 `≤ 4S/(N(γ − b)²)` when `‖R̄_N‖ ≤ b < γ`, miss `≤ 4S/(Nη²)` when `‖R̄_N‖ ≥ γ + η`,
-`S = sdeShortMemory K β ‖B Q Bᵀ‖ h` (`CyclicEstimator.cyclicEst_test`). -/
+`S = sdeShortMemory K β ‖B Q Bᵀ‖ ‖P₀‖ h` (`CyclicEstimator.cyclicEst_test`). -/
 @[tmio T, powerlib_foundation] theorem cyclicEst_test_lagRecord [IsProbabilityMeasure P]
     (hA : Continuous A) {K β : ℝ} (hβ : 0 < β)
     (hK : ∀ s t, s ≤ t → ‖Periodic.transition A t s‖ ≤ K * Real.exp (-(β * (t - s))))
     (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
     (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
     (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0)
-    (hG : IsGaussianProcess (fun p : ι × ℝ => W p.1 p.2) P) {h τ : ℝ} (hh : 0 < h)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P) (hx₀m : ∀ l, ∫ ω, x₀ ω l ∂P = 0)
+    (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0)
+    (hG : IsGaussianProcess (Strobo.noiseFamily x₀ W) P) {h τ : ℝ} (hh : 0 < h)
     (hτ : 0 ≤ τ) (a b : Fin n) {N : ℕ} (hN : 0 < N) (α γ : ℝ) :
-    (∀ c, c < γ → ‖Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B W h τ a b m]) α N‖ ≤ c →
-      P {ω | γ ≤ ‖Cyclo.cyclicMeanSeq (fun m => lagRecord A B W h τ a b m ω) α N‖} ≤
-        ENNReal.ofReal (4 * sdeShortMemory K β ‖B * Q * Bᵀ‖ h / (N * (γ - c) ^ 2))) ∧
-    (∀ η, 0 < η → γ + η ≤ ‖Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B W h τ a b m]) α N‖ →
-      P {ω | ‖Cyclo.cyclicMeanSeq (fun m => lagRecord A B W h τ a b m ω) α N‖ < γ} ≤
-        ENNReal.ofReal (4 * sdeShortMemory K β ‖B * Q * Bᵀ‖ h / (N * η ^ 2))) := by
-  obtain ⟨hZ, hS⟩ := lagRecord_shortMemory hA hβ hK B hc hm hL2 hQ hmean hG hh hτ a b
+    (∀ c, c < γ → ‖Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B x₀ W h τ a b m]) α N‖ ≤ c →
+      P {ω | γ ≤ ‖Cyclo.cyclicMeanSeq (fun m => lagRecord A B x₀ W h τ a b m ω) α N‖} ≤
+        ENNReal.ofReal (4 * sdeShortMemory K β ‖B * Q * Bᵀ‖ ‖initCov x₀ P‖ h /
+          (N * (γ - c) ^ 2))) ∧
+    (∀ η, 0 < η →
+      γ + η ≤ ‖Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B x₀ W h τ a b m]) α N‖ →
+      P {ω | ‖Cyclo.cyclicMeanSeq (fun m => lagRecord A B x₀ W h τ a b m ω) α N‖ < γ} ≤
+        ENNReal.ofReal (4 * sdeShortMemory K β ‖B * Q * Bᵀ‖ ‖initCov x₀ P‖ h /
+          (N * η ^ 2))) := by
+  obtain ⟨hZ, hS⟩ := lagRecord_shortMemory hA hβ hK B hc hm hL2 hQ hmean hx₀ hx₀m hx₀W hG hh
+    hτ a b
   exact CyclicEstimator.cyclicEst_test hZ hN (fun m _ => hS m N) α γ
 
 /-- **Floquet systems.** For a continuous `T`-periodic `A` whose complexified monodromy matrix has
-spectral radius `< 1`, there are `K` and `β > 0` such that every lag-product record of the state
-from rest (`h > 0`, `τ ≥ 0`, jointly Gaussian noise) is square integrable with covariance row
-sums `≤ sdeShortMemory K β ‖B Q Bᵀ‖ h`; so the bounds `cyclicEst_dev_le_lagRecord`,
-`cyclicEst_error_le_lagRecord`, `cyclicEst_test_lagRecord` hold with this constant. -/
+spectral radius `< 1` there are `K` and `β > 0` such that, for every initial state as in
+`lagRecord_shortMemory` and every record (`h > 0`, `τ ≥ 0`), the lag products are square
+integrable with covariance row sums `≤ sdeShortMemory K β ‖B Q Bᵀ‖ ‖P₀‖ h`; so the bounds
+`cyclicEst_dev_le_lagRecord`, `cyclicEst_error_le_lagRecord`, `cyclicEst_test_lagRecord` hold with
+this constant. -/
 @[tmio T, powerlib_foundation] theorem exists_shortMemory_floquet [IsProbabilityMeasure P]
     (hA : Continuous A) {T : ℝ} (hP : Function.Periodic A T) (hT : 0 < T)
     (hρ : spectralRadius ℂ ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ)) < 1)
     (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
     (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
     (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
-    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0)
-    (hG : IsGaussianProcess (fun p : ι × ℝ => W p.1 p.2) P) :
-    ∃ K β : ℝ, 0 < β ∧ ∀ h τ : ℝ, 0 < h → 0 ≤ τ → ∀ a b : Fin n,
-      (∀ m, MemLp (lagRecord A B W h τ a b m) 2 P) ∧
-      ∀ m N, ∑ n ∈ range N, |cov[lagRecord A B W h τ a b m, lagRecord A B W h τ a b n; P]| ≤
-        sdeShortMemory K β ‖B * Q * Bᵀ‖ h := by
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) :
+    ∃ K β : ℝ, 0 < β ∧ ∀ x₀ : Ω → Fin n → ℝ, (∀ l, MemLp (fun ω => x₀ ω l) 2 P) →
+      (∀ l, ∫ ω, x₀ ω l ∂P = 0) → (∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0) →
+      IsGaussianProcess (Strobo.noiseFamily x₀ W) P → ∀ h τ : ℝ, 0 < h → 0 ≤ τ → ∀ a b : Fin n,
+      (∀ m, MemLp (lagRecord A B x₀ W h τ a b m) 2 P) ∧
+      ∀ m N, ∑ n ∈ range N,
+        |cov[lagRecord A B x₀ W h τ a b m, lagRecord A B x₀ W h τ a b n; P]| ≤
+          sdeShortMemory K β ‖B * Q * Bᵀ‖ ‖initCov x₀ P‖ h := by
   obtain ⟨K, β, hβ, hK⟩ := exists_decay hA hP hT hρ
-  exact ⟨K, β, hβ, fun h τ hh hτ a b =>
-    lagRecord_shortMemory hA hβ hK B hc hm hL2 hQ hmean hG hh hτ a b⟩
+  exact ⟨K, β, hβ, fun x₀ hx₀ hx₀m hx₀W hG h τ hh hτ a b =>
+    lagRecord_shortMemory hA hβ hK B hc hm hL2 hQ hmean hx₀ hx₀m hx₀W hG hh hτ a b⟩
 
 end SDE
 
