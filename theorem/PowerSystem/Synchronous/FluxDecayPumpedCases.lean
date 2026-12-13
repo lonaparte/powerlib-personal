@@ -1190,8 +1190,9 @@ instability under `¬C`. -/
     (hs : C → ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy (B ε) τ 0))
     (hu : ¬C → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (B ε) τ) {P : Flow.Property}
     (hP : P.Attractive ∨ P = .contractive) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → (x ε ∈ family.den (.flow P) ↔ C) ∧
-      (¬C → x ε ∈ family.den (.flow .unstable)) := by
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      (x ε ∈ family.den (.flow P) ↔ C) ∧ (¬C → x ε ∈ family.den (.flow .unstable))) := by
+  unfold powerlib.TMIO.Statement
   by_cases hC : C
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hs hC)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
