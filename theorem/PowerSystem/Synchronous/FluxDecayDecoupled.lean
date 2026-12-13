@@ -43,8 +43,8 @@ Model boundary.
   `η̂ν ≠ 0` it lies below the centre and is first-order unstable
   (`FluxDecayParametric.Driven.firstOrder_unstable`); with `η̂ = 0` it is the degenerate point of
   the centre's edge, Lyapunov stable and not attractive
-  (`theorem/PowerSystem/Synchronous/FluxDecayCentreEdge.lean`). Not covered here: the centre's
-  edge `d'² = (η̂ν)²/16` at `s' = 0`.
+  (`theorem/PowerSystem/Synchronous/FluxDecayCentreEdge.lean`, which also decides the rest of
+  the centre's edge `d'² = (η̂ν)²/16` at `s' = 0` for `κ ≠ 0`).
 
 Source: the open item of `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean` (Model
 boundary: "zero first-order damping with `Re a₂ = 0` (`K̂₂K̂₄ = 0`, resp. `κd' = 0`)");

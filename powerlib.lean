@@ -1011,6 +1011,7 @@ import theorem.ParametricResonance.CoreAllOrdersClosedForm
 import theorem.ParametricResonance.ForcedOrbitNegativeDamping
 import theorem.ParametricResonance.CriticalBranchFlat
 import theorem.ParametricResonance.CoreZeroDamping
+import theorem.ParametricResonance.CoreCentreEdge
 import theorem.ParametricResonance.PolynomialFieldJets
 import theorem.ParametricResonance.TwoStateCounterexampleOrbit
 import theorem.ParametricResonance.ForcedOrbitAnalytic

@@ -86,8 +86,9 @@ Model boundary.
   is unstable for `η̂ν ≠ 0` (below the centre,
   `Synchronous.FluxDecayPumped.driven_mem_den_unstable`) and, without pump (`η̂ = 0`), Lyapunov
   stable and not attractive for every `κ`
-  (`theorem/PowerSystem/Synchronous/FluxDecayCentreEdge.lean`). Not covered: the centre's edge
-  `d'² = (η̂ν)²/16`, `d' ≠ 0`, at `s' = 0`; the nonlinear pumped machine (treated at no load,
+  (`theorem/PowerSystem/Synchronous/FluxDecayCentreEdge.lean`). On the centre's edge
+  `d'² = (η̂ν)²/16`, `d' ≠ 0`, at `s' = 0`, `κ ≠ 0`: attractive exactly when `d' < 0` and `κ < 0`,
+  unstable otherwise (same file). Not covered: the nonlinear pumped machine (treated at no load,
   pumped through the field voltage, in `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
 * The free rotor is the single witness of the inexact instability translation: `K₁ = K₂ = K₄ =
   D = 0`, `κ = 0`, `H = ω₀ = K₃ = T'_{d0} = 1`, `Ω = 1`.
@@ -128,6 +129,8 @@ Family and connection conclusions.
   attractive.
 * `weak_zeroDamping_mem_den_iff`, `driven_zeroDamping_mem_den_iff`,
   `converse_zeroDamping_mem_den_iff`: zero first-order damping as sentences.
+* `decide_of_eventually`: members decided by eventual Schur stability and eventual Floquet
+  instability.
 * `not_exact_unstable` (boundary witness): the instability translation is sound, not exact.
 -/
 
@@ -1181,7 +1184,7 @@ modal data: `a₁ = −jd`, `|b₁| = |c|/4`, `Re a₂ = r` (`ZeroDamping.physic
 
 /-- A family of members decided by eventual Schur stability under `C` and eventual Floquet
 instability under `¬C`. -/
-@[tmio TM, powerlib_domain] private theorem decide_of_eventually
+@[tmio TM, powerlib_domain] theorem decide_of_eventually
     {x : ℝ → FluxDecayPumped.Model} {B : ℝ → ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ : ℝ}
     (hB : ∀ ε t, (x ε).stateMatrix t = B ε t) (hτ : ∀ ε, (x ε).period = τ) {C : Prop}
     (hs : C → ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy (B ε) τ 0))
