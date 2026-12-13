@@ -963,6 +963,7 @@ import theorem.Stochastic.Isserlis
 import theorem.Stochastic.CyclicEstimatorGaussian
 import theorem.Stochastic.SchauderSystem
 import theorem.Stochastic.BrownianConstruction
+import theorem.Stochastic.BrownianInstances
 import theorem.GridTiedConverter.GFM.HopfBautinPSCAngle
 import theorem.GridTiedConverter.GFM.HopfBautinPSCStable
 import theorem.GridTiedConverter.GFM.LineVSMLPFZeroHopf
@@ -1042,6 +1043,7 @@ import theorem.ParametricResonance.RecordClassifierNoise
 import theorem.ParametricResonance.RecordReadingNoise
 import theorem.ParametricResonance.HalfLineWindow
 import theorem.ParametricResonance.ModeMeterBrownian
+import theorem.ParametricResonance.ModeMeterConstructed
 import theorem.ParametricResonance.TongueRealMultiplier
 import theorem.ParametricResonance.BlockMargin
 import theorem.ParametricResonance.MarginRate

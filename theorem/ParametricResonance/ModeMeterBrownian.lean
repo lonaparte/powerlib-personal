@@ -21,6 +21,10 @@ Scope.
 * The initial state is a measurable Gaussian vector independent of the noise (a deterministic
   initial state is a degenerate Gaussian vector; `Strobo.isGaussianProcess_noiseFamily_const`).
 * Generic mathematics; no model.
+* The hypotheses on the noise and the solution are satisfiable: with the constructed Brownian
+  family and pathwise solution only the conditions on `A`, `ℓ`, `μ` remain
+  (`tendstoInMeasure_ywEst_brownianFamily`,
+  `theorem/ParametricResonance/ModeMeterConstructed.lean`).
 
 Source: the ambient mode-meter setting of IEEE PES TR-110 "Forced Oscillations in Power Systems"
 (2023) §2.1, eqs. (2-12), (2-14), and of the ENTSO-E/WindEurope Technical Group on Forced
