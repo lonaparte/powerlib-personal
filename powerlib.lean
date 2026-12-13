@@ -1074,9 +1074,11 @@ import theorem.Periodic.HarmonicTransfer
 import theorem.Periodic.FrequencyConversionUniform
 import theorem.Periodic.NeimarkSackerCyclesReturn
 import theorem.Periodic.InvariantSubsystem
+import theorem.Periodic.MarginalCubic
 import theorem.PowerSystem.Synchronous.FluxDecayPumpedCases
 import theorem.PowerSystem.Synchronous.OneAxisFieldPumped
 import theorem.PowerSystem.Synchronous.FluxDecayDoublyDegenerate
 import theorem.PowerSystem.Synchronous.SubharmonicSignature
 import theorem.PowerSystem.Synchronous.ConstantPowerSubharmonicSignature
 import theorem.PowerSystem.Synchronous.FluxDecayDecoupled
+import theorem.PowerSystem.Synchronous.FluxDecayCentreEdge

@@ -39,10 +39,12 @@ Model boundary.
   the machine is Lyapunov stable (the swing multipliers on the unit circle and semisimple) or
   unstable (a swing multiplier outside, inside the tongue) depends on `|tr Φ_S(T, 0)|` and is
   not stated here.
-* Not covered: `Re a₂ = 0` with both couplings nonzero (`Driven`, `Converse`: `κ ≠ 0`,
-  `d' = 0`, which with `η̂ν ≠ 0` lies below the centre and is first-order unstable,
-  `FluxDecayParametric.Driven.firstOrder_unstable`, and with `η̂ = 0` is the centre's edge);
-  the centre's edge `d'² = (η̂ν)²/16` at `s' = 0`.
+* `Re a₂ = 0` with both couplings nonzero (`Driven`, `Converse`: `κ ≠ 0`, `d' = 0`): with
+  `η̂ν ≠ 0` it lies below the centre and is first-order unstable
+  (`FluxDecayParametric.Driven.firstOrder_unstable`); with `η̂ = 0` it is the degenerate point of
+  the centre's edge, Lyapunov stable and not attractive
+  (`theorem/PowerSystem/Synchronous/FluxDecayCentreEdge.lean`). Not covered here: the centre's
+  edge `d'² = (η̂ν)²/16` at `s' = 0`.
 
 Source: the open item of `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean` (Model
 boundary: "zero first-order damping with `Re a₂ = 0` (`K̂₂K̂₄ = 0`, resp. `κd' = 0`)");

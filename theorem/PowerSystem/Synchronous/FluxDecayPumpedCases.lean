@@ -82,10 +82,13 @@ Model boundary.
   points are decided in `theorem/PowerSystem/Synchronous/FluxDecayDoublyDegenerate.lean`
   (`κ₄ > 0`: unstable). Zero damping with a one-way field coupling (`D̂ = 0`, `K̂₂K̂₄ = 0`, resp.
   `s' = 0`, `κ = 0`, where `Re a₂ = 0`) never satisfies an attractive sentence, for every `ε`
-  (`theorem/PowerSystem/Synchronous/FluxDecayDecoupled.lean`). Not covered: `s' = 0`, `κ ≠ 0`,
-  `d' = 0`, `η̂ = 0`, and the centre's edge `d'² = (η̂ν)²/16`; the nonlinear pumped machine
-  (treated at no load, pumped through the field voltage, in
-  `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
+  (`theorem/PowerSystem/Synchronous/FluxDecayDecoupled.lean`). At `s' = 0`, `d' = 0` the machine
+  is unstable for `η̂ν ≠ 0` (below the centre,
+  `Synchronous.FluxDecayPumped.driven_mem_den_unstable`) and, without pump (`η̂ = 0`), Lyapunov
+  stable and not attractive for every `κ`
+  (`theorem/PowerSystem/Synchronous/FluxDecayCentreEdge.lean`). Not covered: the centre's edge
+  `d'² = (η̂ν)²/16`, `d' ≠ 0`, at `s' = 0`; the nonlinear pumped machine (treated at no load,
+  pumped through the field voltage, in `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
 * The free rotor is the single witness of the inexact instability translation: `K₁ = K₂ = K₄ =
   D = 0`, `κ = 0`, `H = ω₀ = K₃ = T'_{d0} = 1`, `Ω = 1`.
 
