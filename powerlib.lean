@@ -981,6 +981,7 @@ import theorem.GridTiedConverter.GFM.Matching.DirectAngle
 import theorem.GridTiedConverter.GFM.Matching.WeakGrid
 import theorem.GridTiedConverter.GFM.Matching.StationaryFrame
 import theorem.GridTiedConverter.GFM.VoltageModulationModelOrbit
+import theorem.GridTiedConverter.GFM.VoltageModulationLossless
 import theorem.Map.ExactRateCounterexample
 import theorem.Map.NeimarkSackerHigher
 import theorem.Map.FlatFold

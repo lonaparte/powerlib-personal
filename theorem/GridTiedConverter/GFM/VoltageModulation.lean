@@ -41,7 +41,9 @@ Results.
   (`ĝ_V² = v̂²((3 − t)² + 36β²)/((9 + 36β²)(1 + β²))`, from `Core.ghat_voltage`) and
   `ghat_angle` (`ĝ_θ² = θ̂² t (16 + 36β²)/((9 + 36β²)(1 + β²))`, from `Core.pump_angle_hopf`,
   `g_θ = w tan δ₀ θ̂ S(2jΩ)`). Per unit modulation the voltage pump is the stronger one iff
-  `(3 − t)² + 36β² > t(16 + 36β²)` (for `β → 0`: `δ₀ ≲ 33°`).
+  `(3 − t)² + 36β² > t(16 + 36β²)` (for `β → 0`: `δ₀ ≲ 33°`; `voltage_vs_angle` in
+  `VoltageModulationLossless`, with the `tan δ₀` forms `forcedVδ_eq`, `rho_forced`,
+  `pump_angle_hopf` and the element weight `Core.weight_eq`).
 * `noload` — at `δ₀ = 0` the angle pump vanishes and `ĝ_V² = v̂²/(1 + β²)`;
   `voltage_factor_pos` — the voltage pump vanishes only for `β = 0`, `tan² δ₀ = 3`.
 
