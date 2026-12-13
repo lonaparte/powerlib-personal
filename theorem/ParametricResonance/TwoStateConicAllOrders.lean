@@ -32,7 +32,9 @@ Scope.
 * `κₖ` for `k ≥ 3` is not reduced to closed form here. Numerically (a research note, not a
   theorem: complex-`ε` shooting of the forced orbit and Cauchy integrals in `ε`, wave 11) the
   critical multiplier at the degenerate point is `μ_c = −1 + 1.25405 ε⁵ + 0.35208 ε⁷ + ⋯`, i.e.
-  `κ₃ = 0` and `κ₄ ≈ −1.254 < 0`: stable. The vanishing of `κ₃` is structural: the oscillator is
+  `κ₃ = 0` and `κ₄ ≈ −1.254 < 0`: stable (exactly `κ₄ = −1346088576661π/3372171264000` by
+  computer algebra, wave 13; `κ₄ > 0` elsewhere on the conic, for `3b − 4d > 1.203`). The
+  vanishing of `κ₃` is structural: the oscillator is
   reversible (`F(Sz, w) = −S F(z, w)`, `S = diag(1, −1)`), so the system at `−ε` is the
   time-reversed system at `ε` shifted by `T/2`, and `μ_c(ε) μ_c(−ε) = 1`; at order `ε⁴` this
   reads `2κ₃ + κ₁² = 0`, at order `ε⁶` `2κ₅ + 2κ₁κ₃ − κ₂² = 0`. The order `ε⁴` (hence

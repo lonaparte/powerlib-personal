@@ -51,7 +51,10 @@ Corrections and sharpenings.
   damping with a sustained oscillation is not specific to forced oscillations
   (`squareWave_instance`). What separates the three mechanisms is the frequency relation:
   content at a frequency absent from `ΔP_m` (rule P), in particular at `(k + ½)Ω` with
-  `ΔP_m` at `Ωℤ` (rule P½).
+  `ΔP_m` at `Ωℤ` (rule P½). On sampled, finite and noisy records the rules are composed into
+  one procedure with a soundness theorem per verdict: `ParametricResonance.RecordClassifier` and
+  `ForcedOscillation.RecordClassifier` (`swing_principal_sound`; without damping the natural
+  mode at `(k + ½)Ω` is classified principal, `swing_undamped_principal`).
 * The boundaries of the half-frequency oscillation, each stated where it is exact: for a
   sinusoidal pump the energy bound `|ε| ≥ ξΩ/ω_n` (`2ξ` at `Ω = 2ω_n`,
   `ParametricSwing.halfFrequency_depth_ge`) holds for every depth and lies below the first-order
@@ -61,6 +64,10 @@ Corrections and sharpenings.
   centre the fundamental
   `4|ε|/π` of the modulation must exceed `4ξ√(ν₁ν₂)/ω_n` (`squareWave_centre_fundamental`), the
   first-order value `4ξ` up to a factor tending to `1`.
+* The rules P and P½ hold for every LTI plant `ẋ = Ax + Bu`, `y = Cx + Du`, with `D ≠ 0`
+  replaced by `det(iνI − A) ≠ 0` at the line (rule P) and by no eigenvalue of `A` on
+  `ρ + i(ℤ + ½)Ω` (rule P½): `FrequencyExclusion.det_eq_zero_of_line`,
+  `FrequencyExclusion.det_eq_zero_of_halfInteger`.
 
 Results.
 * `Mechanism`, `Mechanism.Ks`, `Mechanism.Pm` — the three mechanisms as data.
@@ -72,7 +79,8 @@ Results.
   harmonic, antiperiodicity on the even ones, Parseval).
 * Rules: `classify_parametric` (rule P: `D ≠ 0`, sustained, a harmonic `m ≠ 0` absent from
   `ΔP_m` ⇒ parametric with a nonconstant pump), `classify_halfFrequency` (rule P½: `D ≠ 0`,
-  `ΔP_m` `T`-periodic, a nonzero `T`-antiperiodic oscillation ⇒ parametric),
+  `ΔP_m` `T`-periodic, a nonzero `T`-antiperiodic oscillation ⇒ parametric; `D ≠ 0` is sharp,
+  `PumpFrequency.halfFrequency_const_iff`),
   `classify_forced` (rule F: `D ≠ 0`, constant `K_s`, sustained ⇒ forced, `∫ ΔP_m Δδ̇ = D ∫ Δδ̇²`,
   every harmonic present in `ΔP_m`), `classify_natural` (rule N: constant `K_s`, a harmonic absent
   from `ΔP_m` ⇒ `K_d + K_D = 0` and `2HΩ_m² = ω₀K_s`).

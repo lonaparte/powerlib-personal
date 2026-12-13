@@ -55,8 +55,9 @@ Scope.
   stable components of `c₁(m)` (the resolvents `(jmν − A_s)⁻¹`, `m = −1, 1, 3`, applied to the
   stable columns of `C`, `A₊`, `A₋`) through `lin c₁`, a sum with no short closed form.
 * The third-order invariants are complete (`third_order_invariants_complete`) for `M` not a
-  multiple of `I`; for `M = mI` the change is `N ↦ N`, `N₃ ↦ N₃ + [N, W₁]` and the invariants are
-  different (not stated).
+  multiple of `I`; for `M = mI` the change is `N ↦ N`, `N₃ ↦ N₃ + [N, W₁]`, the invariants are
+  `N`, `tr N₃`, `mixedDet(N, N₃)` (or `N`, `N₃` when `N = nI`), and the four above are not
+  complete (`theorem/ParametricResonance/EffectiveMatrixScalar.lean`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ThirdOrderIdentification.lean` (Scope: "the

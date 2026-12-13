@@ -53,9 +53,10 @@ Scope.
 * `Y = Fin 1` is `ThreeStateThirdOrderGeneral.coeffs_closed_form` (`R(m) = rs ν l m`); two stable
   modes (two real modes, one complex pair in real form) are evaluated in
   `theorem/ParametricResonance/FourStateThirdOrder.lean`.
-* Not covered: a modal form for defective stable blocks (their resolvents have higher-order
-  poles; the resolvent form covers them); the coefficients beyond third order (decided in Picard
-  form by `BlockAllOrders.core_all_orders`).
+* Defective stable blocks in Jordan form (resolvents with poles up to the chain lengths):
+  `theorem/ParametricResonance/JordanStableBlock.lean` (`JordanStableBlock.coeffs_jordan`).
+  Not covered: the coefficients beyond third order (decided in Picard form by
+  `BlockAllOrders.core_all_orders`).
 * Generic mathematics; no model family.
 
 Source: the wave-11 question of this library (the third order of block cores with larger stable

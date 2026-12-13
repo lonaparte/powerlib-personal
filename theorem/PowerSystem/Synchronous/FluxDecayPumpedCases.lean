@@ -80,10 +80,12 @@ Model boundary.
 * The verdicts concern the distinguished limits of the data models at `ε`, pump frequency `2ν`,
   for all sufficiently small `ε > 0`, with `H, ω₀, K₃, T'_{d0}, ν > 0`. The doubly degenerate
   points are decided in `theorem/PowerSystem/Synchronous/FluxDecayDoublyDegenerate.lean`
-  (`κ₄ > 0`: unstable). Not covered: zero first-order damping with `Re a₂ = 0` (`K̂₂K̂₄ = 0`,
-  resp. `κd' = 0`) or on the centre's
-  edge `d'² = (η̂ν)²/16`; the nonlinear pumped machine (treated at no load, pumped through the
-  field voltage, in `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
+  (`κ₄ > 0`: unstable). Zero damping with a one-way field coupling (`D̂ = 0`, `K̂₂K̂₄ = 0`, resp.
+  `s' = 0`, `κ = 0`, where `Re a₂ = 0`) never satisfies an attractive sentence, for every `ε`
+  (`theorem/PowerSystem/Synchronous/FluxDecayDecoupled.lean`). Not covered: `s' = 0`, `κ ≠ 0`,
+  `d' = 0`, `η̂ = 0`, and the centre's edge `d'² = (η̂ν)²/16`; the nonlinear pumped machine
+  (treated at no load, pumped through the field voltage, in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
 * The free rotor is the single witness of the inexact instability translation: `K₁ = K₂ = K₄ =
   D = 0`, `κ = 0`, `H = ω₀ = K₃ = T'_{d0} = 1`, `Ω = 1`.
 

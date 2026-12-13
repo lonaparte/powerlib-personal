@@ -46,7 +46,9 @@ Results.
 * `Ldc`, `Gam`, `Dg`, `da3`, …, `da0`, `Dg_eq`, `det_characteristicMatrix_A0`, `zc`, `zc_eq`,
   `zc_eq_inv`, `zc_three`, `zc_two` — the forced response `z⁽¹⁾ = −jω_p(jω_pI − A₀)⁻¹e₁` in closed
   form (pp. 10, 29); `D_GFL` is the quartic `det(sI − A₀)` of
-  `DCLink.FourState.det_characteristicMatrix_A0_quartic`.
+  `DCLink.FourState.det_characteristicMatrix_A0_quartic`. Without the operating-point
+  hypothesis: `det_characteristicMatrix_A0_eq_Dg`, `zc_eq_resolvent`
+  (`AngleModulationResolvent`).
 * `fderivW_afield`, `hz_afield`, `harm_add_single`, `orbit_angle` — the periodic response
   `η_p = ε Re{z⁽¹⁾e^{jω_pt}} + O(ε²)`: existence, uniqueness in a ball of radius `cε`, and the
   expansion (pp. 10, 28); `A₀` Hurwitz excludes `D_GFL(jω_p) = 0`

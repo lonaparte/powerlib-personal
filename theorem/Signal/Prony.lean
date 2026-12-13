@@ -20,7 +20,8 @@ Scope.
   pairwise distinct modes `z_i` (`Function.Injective z`) and nonzero amplitudes `c_i`; `p` is
   known. No noise, no model-order selection, no least-squares (overdetermined) Prony, no
   root-finding algorithm: the statements are the exact algebraic identifiability that these
-  numerical procedures approximate.
+  numerical procedures approximate. For a periodic (pumped) system Prony's model holds for
+  stroboscopic samples (`Signal.StroboscopicProny`, `Ringdown.prony_floquet`).
 * The oscillation (3-6) is the sampled signal `e^{a(t − t₀)} P_a sin(ωt + φ_p)` at `t = kΔt`,
   read within one stage of (3-6) (growth: `a` as in the report; sustained stage: `a = 0`); real
   parameters `a, ω, Δt, t₀, P_a, φ_p`.

@@ -35,7 +35,8 @@ Results.
 * `gright`, `glv`, `Dgd`, `gleft`, `hasDerivAt_Dg`, `gright_res`, `gright_eig`, `glv_res`,
   `gleft_eig`, `glv_gright`, `gleft_gright` — the eigenvectors and `l r = 1`.
 * `geig_span`, `geig_stable`, `Ldc_ne_of_Dg` — the spectrum at the Hopf point: `jΩ` is
-  geometrically simple and the other modes are stable.
+  geometrically simple and the other modes are stable (`geig_re_neg` in
+  `AngleModulationResolvent` without `V₀ sin δ₀ = X_g i_{d0}`).
 * `hopf_modal` — the modal coordinates of `±jΩ` with a contracting stable block
   (`ForcedOrbit.stable_modal_of_hurwitz`) and `D_GFL(2jΩ) ≠ 0`: the modal premise of the
   end-to-end theorems.

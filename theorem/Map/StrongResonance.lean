@@ -35,10 +35,13 @@ the Taylor polynomial `F(z) = μ z + ∑_{2 ≤ j + k ≤ 3} g_{jk} zʲ z̄ᵏ` 
 * **The cases the cubic normal form does not decide** at `1:4`:
   `ℓ₁ < 0` with `|d| = |c₁| > 0` (`resonance14_equal_undecided`: `z ↦ μ(z − z²z̄ + z̄³ ∓ z|z|⁴)`,
   `c₁ = −μ`, `d = μ`, the neutral ray `B e^{−4iφ} = −A` decided at fifth order, stable for `−`,
-  unstable for `+`); `ℓ₁ = 0` with `|d| < |c₁|` (`ns_lyapunov_zero_undecided`:
+  unstable for `+`; every `σ ≠ 0` in `StrongResonanceBoundary.r14Example_boundary`);
+  `ℓ₁ = 0` with `|d| < |c₁|` (`ns_lyapunov_zero_undecided`:
   `z ↦ μ z(1 + j|z|² ∓ |z|⁴)`, `c₁ = jμ`, `d = 0`, for every `|μ| = 1`); `c₁ = d = 0`
   (`Map.ns_coeff_zero_undecided`). With `ℓ₁ = 0` and `|c₁| < |d|`, `resonance14` gives
-  instability. Not decided here and without an example: `ℓ₁ = 0`, `|d| = |c₁| > 0`.
+  instability. Not decided here and without an example: `ℓ₁ = 0`, `|d| = |c₁| > 0`. The band
+  `ℓ₁ < 0`, `|d| = |c₁|` is decided at fifth order by `Re(c̄₁(c₂ − e₁c₁/d − e₀c̄₁/d̄))`
+  (`theorem/Map/StrongResonanceBoundary.lean`, `StrongResonanceBoundary.resonance14_boundary`).
 
 Scope.
 * Maps `F : ℝ² → ℝ²` read in the complex coordinate `cplx` (an isometry), the expansion an

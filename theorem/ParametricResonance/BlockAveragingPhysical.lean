@@ -47,7 +47,9 @@ Results.
   `W' W = I`, `u W = 0`, `W' r = 0`).
 * `norm_expS_one`, `spectralRadius_expS_fin_one_lt_one`, `modalP`, `modalQ`, `modal_three`,
   `stable_modal_three`, `three_stable`, `three_unstable` — three-state cores from their
-  eigen-data.
+  eigen-data; the end-to-end orbit statements from eigen-data are in `ThreeStateOrbit`, and the
+  inclusion half of `spectrum_conj` with only `Q P = I` is `mem_spectrum_conj_of_left_inv`
+  (`BlockAveragingLeftInverse`).
 
 Corrections.
 None: the first-order 2:1 criterion of §2.2 holds for the complete system in physical coordinates,

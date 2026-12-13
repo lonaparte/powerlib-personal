@@ -35,9 +35,11 @@ Scope.
   the normal form of `Map.NeimarkSackerHigher.exists_normalForm`; the map semantics of
   `theorem/Map/Defs.lean`.
 * Only a first **negative** radial coefficient is treated (the unstable case `ρ_M > 0` has no
-  forward rate; the backward rate needs the inverse map, not formalized). The uniqueness of a
-  positive first radial coefficient is not shown. No rate for maps on `ℝⁿ` or for periodic orbits
-  (the reduction would carry it over through the restricted map, not formalized).
+  forward rate; the backward rate needs the inverse map, not formalized). A positive first
+  radial coefficient is unique as well, read off the escape time
+  (`theorem/Map/NeimarkSackerEscape.lean`, `NeimarkSackerEscape.radialCoeff_unique`). No rate
+  for maps on `ℝⁿ` or for periodic orbits (the reduction would carry it over through the
+  restricted map, not formalized).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker
