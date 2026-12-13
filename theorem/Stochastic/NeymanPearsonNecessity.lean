@@ -23,9 +23,9 @@ Scope.
   likelihood ratio under `f₀` (`exists_lr_threshold`, for measurable `f₀, f₁ ≥ 0`), hence a most
   powerful test of exact size `α` exists (`exists_most_powerful_level`).
 * Not done here: the UMP-invariant optimality of the unknown-variance CFAR test
-  (`LineDetection.cfar_falseAlarm`), which needs the invariance reduction to the maximal invariant
-  and the density of the `F` statistic under the alternative (non-central), neither in the
-  library; several bins with product densities are the case `α = Π_j α_j` of this lemma (the
+  (`LineDetection.cfar_falseAlarm`): the invariance reduction to the maximal invariant is
+  `CFARInvariance.cfar_ump_invariant`; the density of the `F` statistic under the alternative
+  (non-central) is not in the library; several bins with product densities are the case `α = Π_j α_j` of this lemma (the
   most powerful test thresholds `Π_j f₁ⱼ/f₀ⱼ`, for the line problem `Σ_j log I₀(A|z_j|/s)`, not
   the energy sum).
 * Generic mathematics; no model family, no measured record (Rules §2a).
