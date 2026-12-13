@@ -411,11 +411,6 @@ order. -/
     (Filter.Eventually.of_forall hb), IntegrableOn.of_bound measure_Ioc_lt_top
     hm.aestronglyMeasurable |ε| (Filter.Eventually.of_forall hb)⟩
 
-@[tmio T, powerlib_foundation] private theorem fract_div_of_mem {T t : ℝ} (hT : 0 < T)
-    (ht : t ∈ Ico 0 T) : Int.fract (t / T) = t / T := by
-  rw [Int.fract_eq_self]
-  exact ⟨div_nonneg ht.1 hT.le, (div_lt_one hT).mpr ht.2⟩
-
 /-- The square wave has zero mean over its period. -/
 @[tmio T, powerlib_foundation] theorem integral_squareWave {T : ℝ} (hT : 0 < T) (ε : ℝ) :
     ∫ t in (0 : ℝ)..T, squareWave ε T t = 0 := by
@@ -424,12 +419,12 @@ order. -/
     intervalIntegral.integral_congr_Ioo_of_le (a := 0) (b := T / 2) (g := fun _ => ε) (by positivity) (fun t ht => by
       have h2 : t < T / 2 := ht.2
       have hc : t / T < 1 / 2 := by rw [div_lt_iff₀ hT]; linarith
-      have hf := fract_div_of_mem (t := t) hT ⟨ht.1.le, by linarith⟩
+      have hf := SpecialFunctions.PeriodicWaves.fract_div_eq (t := t) hT ⟨ht.1.le, by linarith⟩
       simp only [squareWave, hf, hc, ↓reduceIte]),
     intervalIntegral.integral_congr_Ioo_of_le (a := T / 2) (b := T) (g := fun _ => -ε) (by linarith) (fun t ht => by
       have h1 : T / 2 < t := ht.1
       have hc : ¬ t / T < 1 / 2 := by rw [not_lt, le_div_iff₀ hT]; linarith
-      have hf := fract_div_of_mem (t := t) hT ⟨by linarith, ht.2⟩
+      have hf := SpecialFunctions.PeriodicWaves.fract_div_eq (t := t) hT ⟨by linarith, ht.2⟩
       simp only [squareWave, hf, hc, ↓reduceIte])]
   simp only [intervalIntegral.integral_const, smul_eq_mul]
   ring

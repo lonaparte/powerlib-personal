@@ -39,8 +39,7 @@ Source: work-sync `theory/T-synchronization-manifold.md` §1.7 (swing network
 Results.
 * Equilibrium / linearization level, with a nonlinear conclusion: the reduced nonlinear swing
   field is locally exponentially stable at the synchronous equilibrium
-  (`mem_den_locallyExponentiallyStable`; private implementation
-  `reducedSwing_locallyExponentiallyStable`). The proof derives the Jacobian by `fderiv`
+  (`mem_den_locallyExponentiallyStable`). The proof derives the Jacobian by `fderiv`
   (`hasFDerivAt_reducedField`), shows it is Hurwitz from the eigenvector identity
   `μ²uᴴMu + μuᴴDu + uᴴLu = 0` with `L` the Laplacian of `Bᵢⱼ cos(θ*ᵢ - θ*ⱼ)`, and applies
   `hurwitz_linearization_locally_exponentially_stable`. One Hurwitz test serves every case
@@ -767,20 +766,6 @@ of the weights, positive on every nonzero grounded direction (`jacobian_isHurwit
     Relation.ReflTransGen.mono (fun a b h => hpos a b h) i j (hconn i j)
   exact (by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, powerlib.Network.Swing.family, powerlib.Network.Swing.Meets] using (jacobian_isHurwitz p θ hWnn hconnW))
 
-/-- Implementation evidence for `mem_den_locallyExponentiallyStable`, at the selected point of
-the untranslated field. -/
-@[tmio TM, powerlib_domain] private theorem reducedSwing_locallyExponentiallyStable (p : Params n)
-    (θ : Fin (n + 1) → ℝ) (heq : ∀ k, p.P k = powerInjection p.B θ k)
-    (hangle : ∀ i j, 0 < p.B i j → |θ i - θ j| < Real.pi / 2)
-    (hconn : ∀ i j, Reach p.B i j) :
-    connection% ((⟨p, θ⟩ : Model n) ∈ family.den (.flow .locallyExponentiallyStable)) := by
-  unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow_iff)]
-  change LocallyExponentiallyStable (reducedField p) (equilibrium θ)
-  exact hurwitz_linearization_locally_exponentially_stable (jacobian p θ)
-    (reducedField_contDiff p) (reducedField_equilibrium p θ heq)
-    (hasFDerivAt_reducedField p θ).fderiv ((by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, powerlib.Network.Swing.family, powerlib.Network.Swing.Meets] using (jacobian_isHurwitz_of_angle p θ hangle hconn)))
-
 /-- No model has both a Hurwitz reduced Jacobian (angle condition on a connected graph) and an
 unstable one: the whole requirement language is inconsistent. -/
 @[tmio M, powerlib_domain] theorem realize_univ :
@@ -852,8 +837,15 @@ frequencies, positive inertia and damping) is locally exponentially stable. -/
     (hangle : ∀ i j, 0 < m.params.B i j → |m.θ i - m.θ j| < Real.pi / 2)
     (hconn : ∀ i j, Reach m.params.B i j) :
     connection% (m ∈ family.den (.flow .locallyExponentiallyStable)) := by
-  unfold powerlib.TMIO.Statement
-  exact reducedSwing_locallyExponentiallyStable m.params m.θ heq hangle hconn
+  unfold TMIO.Statement
+  rw [(connection_proof% mem_den_flow_iff)]
+  change LocallyExponentiallyStable (reducedField m.params) (equilibrium m.θ)
+  exact hurwitz_linearization_locally_exponentially_stable (jacobian m.params m.θ)
+    (reducedField_contDiff m.params) (reducedField_equilibrium m.params m.θ heq)
+    (hasFDerivAt_reducedField m.params m.θ).fderiv (by
+      simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq,
+        powerlib.Network.Swing.family, powerlib.Network.Swing.Meets] using
+        (jacobian_isHurwitz_of_angle m.params m.θ hangle hconn))
 
 /-- At a power-balance point, a reduced Jacobian with a characteristic root in the open right
 half plane places the model in instability. -/

@@ -146,15 +146,12 @@ def snP (q p : State n) : State n →L[ℝ] State n := (snι q).comp (snπ p)
     snπ p x = ⟪p, x⟫ • EuclideanSpace.single (0 : Fin 1) (1 : ℝ) := by
   simp [snπ]
 
-@[tmio T, powerlib_foundation] private theorem state1_eq (y : State 1) :
-    y = y 0 • EuclideanSpace.single (0 : Fin 1) (1 : ℝ) :=
-  Periodic.FlipReduction.eq_smul_single y
-
 variable {A : State n →L[ℝ] State n} {q p : State n}
 
 @[tmio T, powerlib_foundation] theorem IsNullPair.snπ_snι (h : IsNullPair A q p) (y : State 1) :
     snπ p (snι q y) = y := by
-  rw [snπ_apply, snι_apply, real_inner_smul_right, h.inner_p_q, mul_one, ← state1_eq]
+  rw [snπ_apply, snι_apply, real_inner_smul_right, h.inner_p_q, mul_one,
+    ← Periodic.FlipReduction.eq_smul_single]
 
 /-- The chart of a normalised null pair is a chart of `range P`. -/
 @[tmio T, powerlib_foundation] theorem IsNullPair.isChart (h : IsNullPair A q p) :

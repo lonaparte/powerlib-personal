@@ -36,7 +36,8 @@ Corrections and sharpenings.
 Results.
 * `coeff_eq_integral`, `coeff_eq_cos_sin`, `amp_eq_sqrt` — the coefficient as an interval
   integral with the kernel `e^{κ_n t}`, `κ_n = −2πin/T` (`kernelExp`); `c_n = (a_n − j b_n)/2`,
-  `m_n = √(a_n² + b_n²)`; `coeff_congr_Icc` — the coefficients read only the values on `[0, T]`.
+  `m_n = √(a_n² + b_n²)`; `coeff_congr_Icc` — the coefficients read only the values on `[0, T]`;
+  `fract_div_eq` — the wave phase `frac(t/T) = t/T` on `[0, T)`.
 * `coeff_squareWave`, `amp_squareWave_of_odd`, `amp_squareWave_of_even` —
   `c_n = −jV(1 − (−1)ⁿ)/(nπ)`, `m_n = 4|V|/(nπ)` for odd `n`, `0` for even `n`.
 * `coeff_triangleWave`, `amp_triangleWave_of_odd`, `amp_triangleWave_of_even` —
@@ -150,7 +151,8 @@ def kernelExp (T : ℝ) (n : ℤ) : ℂ := -(2 * Real.pi * I * n / T)
 second. -/
 def squareWave (V T t : ℝ) : ℝ := if Int.fract (t / T) < 1 / 2 then V else -V
 
-@[tmio T, powerlib_foundation] private theorem fract_div_eq (hT : 0 < T) {t : ℝ}
+/-- On one period `[0, T)` the phase `frac(t/T)` of the waves is `t/T`. -/
+@[tmio T, powerlib_foundation] theorem fract_div_eq (hT : 0 < T) {t : ℝ}
     (ht : t ∈ Ico 0 T) : Int.fract (t / T) = t / T := by
   rw [Int.fract_eq_self]
   exact ⟨div_nonneg ht.1 hT.le, (div_lt_one hT).mpr ht.2⟩
