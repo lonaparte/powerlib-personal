@@ -955,6 +955,7 @@ import theorem.Stochastic.LineDetectionOptimality
 import theorem.Stochastic.CFARDetection
 import theorem.Stochastic.GaussianNoiseFamily
 import theorem.Stochastic.CyclicEstimator
+import theorem.Stochastic.Isserlis
 import theorem.GridTiedConverter.GFM.HopfBautinPSCAngle
 import theorem.GridTiedConverter.GFM.HopfBautinPSCStable
 import theorem.GridTiedConverter.GFM.LineVSMLPFZeroHopf
