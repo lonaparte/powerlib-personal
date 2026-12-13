@@ -957,6 +957,7 @@ import theorem.Stochastic.WindowedDetection
 import theorem.Stochastic.ColouredDetection
 import theorem.Stochastic.NeymanPearsonNecessity
 import theorem.Stochastic.CFARInvariance
+import theorem.Stochastic.CFARLaws
 import theorem.Stochastic.GaussianNoiseFamily
 import theorem.Stochastic.CyclicEstimator
 import theorem.Stochastic.Isserlis

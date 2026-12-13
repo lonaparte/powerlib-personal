@@ -20,12 +20,12 @@ Scope.
   `E₁ = ℝ^{2L}` the reference bins), Borel; arbitrary laws `μ₀`, `μ₁` with
   `μ(y₁ = 0) = 0`; the law of `T` given by densities w.r.t. an arbitrary measure on `ℝ`;
   measurable randomized tests `0 ≤ φ ≤ 1`.
-* Not formalised: the densities of `T` (central `F` under `H₀`: `P(T > c/L) = (1 + c/L)^{−L}`,
-  `cfar_falseAlarm`; non-central `F` under `H₁`) and the monotonicity of their ratio
-  `g₁(t)/g₀(t) = e^{−λa²} Σ_k (λa²)^k Γ(L + k + 1)/(k!² Γ(L + 1)) (t/(1 + t))^k` (increasing in
-  `t` for every noise level `λ⁻¹` and amplitude `a`), which needs the density of a ratio of
-  independent variables and a term-wise integration of the Bessel series; these are the
-  hypotheses `hmap₀`, `hmap₁`, `hreg` of `cfar_ump_invariant`.
+* The densities of `T` and the monotonicity of their ratio are the hypotheses `hmap₀`, `hmap₁`,
+  `hreg` of `cfar_ump_invariant`. For Gaussian observations they are derived in
+  `theorem/Stochastic/CFARLaws.lean` (central and noncentral `F` laws, the likelihood ratio
+  `g₁(t)/g₀(t) = e^{−λa²} Σ_k (λa²)^k Γ(L + k + 1)/(k!² Γ(L + 1)) (t/(1 + t))^k` for `E₀ = ℝ²`,
+  `E₁ = ℝ^{2L}`, strictly increasing in `t`), and the theorem holds without these hypotheses
+  (`CFARLaws.cfar_ump_invariant_gaussian`).
 * Generic mathematics; no model family, no measured record (Rules §2a).
 
 Source: E. L. Lehmann, J. P. Romano, "Testing Statistical Hypotheses", 3rd ed. (2005) §6.2–§6.3
@@ -42,8 +42,8 @@ Results.
 
 Corrections.
 * `NeymanPearsonNecessity` ("the UMP-invariant optimality of the unknown-variance CFAR test
-  needs the invariance reduction"): the invariance reduction holds; only the non-central `F`
-  density of the maximal invariant is missing.
+  needs the invariance reduction"): the invariance reduction holds; the non-central `F`
+  density of the maximal invariant is `CFARLaws.map_cfarRatio_cfarGaussLaw`.
 -/
 
 noncomputable section
@@ -130,7 +130,8 @@ the law of `T` has densities `g₀`, `g₁` w.r.t. `ν`, and the threshold regio
 likelihood-ratio region `{g₁ > c g₀}` (`c ≥ 0`). Then every measurable invariant test
 `0 ≤ φ ≤ 1` with size at most that of `1{T > t₀}` has power at most that of `1{T > t₀}`. The
 hypotheses `hmap₀`, `hmap₁`, `hreg` (the densities of the central and non-central `F` statistic
-and their monotone ratio) are not discharged here. -/
+and their monotone ratio) are discharged for Gaussian observations in
+`CFARLaws.cfar_ump_invariant_gaussian`. -/
 @[tmio T, powerlib_foundation] theorem cfar_ump_invariant {μ₀ μ₁ : Measure (E₀ × E₁)}
     [IsFiniteMeasure μ₀] [IsFiniteMeasure μ₁] (hn₀ : μ₀ {y | y.2 = 0} = 0)
     (hn₁ : μ₁ {y | y.2 = 0} = 0)
