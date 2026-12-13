@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.LurOrbit
+import theorem.ParametricResonance.PolynomialFieldJets
 
 /-! # The second-order orbit coefficient along lines and in eigenvector form
 
@@ -47,8 +48,9 @@ coefficient `N̄₂` of `SecondOrderOrbit.n2Mean`.
 
 Results.
 * Jets of one-variable functions: `jet_line`, `jet_lin`, `jet_congr`.
-* Derivatives along lines: `hasDerivAt_line`, `fderiv_line`, `fderiv2_line`, `matX_line`,
-  `smDx_line`, `d2J_line`, `fderiv2F_line`, `fderivWC_line`, `x2Mean_eq`.
+* Derivatives along lines: `hasDerivAt_line`, `fderiv_line` (the real-valued case of
+  `PolynomialField.fderiv_line`), `fderiv2_line`, `matX_line`, `smDx_line`, `d2J_line`,
+  `fderiv2F_line`, `fderivWC_line`, `x2Mean_eq`.
 * Entries of `∂ₓF`: `matX_apply_eq`, `entryCLM`, `matX_entry`, `differentiableAt_jacX`.
 * Eigenvector form: `modal_quotient`.
 
@@ -161,12 +163,13 @@ theorem hasDerivAt_line {J : E → G} {q0 : E} (hJ : DifferentiableAt ℝ J q0) 
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const u).const_add q0
   exact hJ.hasFDerivAt.comp_hasDerivAt_of_eq 0 hl (by simp)
 
-/-- **A first derivative along a line**, read through a functional `Φ`. -/
+/-- **A first derivative along a line**, read through a functional `Φ` (the real-valued case of
+`PolynomialField.fderiv_line`). -/
 @[tmio T, powerlib_foundation]
 theorem fderiv_line {J : E → G} {q0 : E} (hJ : DifferentiableAt ℝ J q0) (Φ : G →L[ℝ] ℝ)
     {u : E} {g₁ : ℝ} (hg : HasDerivAt (fun t : ℝ => Φ (J (q0 + t • u))) g₁ 0) :
     Φ (fderiv ℝ J q0 u) = g₁ :=
-  (Φ.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hasDerivAt_line hJ u)).unique hg
+  PolynomialField.fderiv_line hJ Φ u hg
 
 /-- **A second derivative along a line.** For `J` `C²` at `q₀`, a functional `Φ` and the
 line function `φ(t) = Φ(J(q₀ + t u))` with the derivative `g` near `0` and `g'(0) = g₂`:
