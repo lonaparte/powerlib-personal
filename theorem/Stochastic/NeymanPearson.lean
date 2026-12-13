@@ -15,9 +15,9 @@ Scope.
   normalized or nonnegative), threshold `c ≥ 0`, measurable likelihood-ratio region; size and
   power are `∫ φ f₀` and `∫ φ f₁`. Mathlib has no Neyman–Pearson lemma.
 * Only the sufficiency half (the likelihood-ratio test is most powerful) is proved here; the
-  randomization on `{f₁ = c f₀}`, exact size `α` between the sizes of `1{f₁ > c f₀}` and
-  `1{f₁ ≥ c f₀}`, and the necessity half (every most powerful test is of this form a.e.) are
-  `theorem/Stochastic/NeymanPearsonNecessity.lean`.
+  randomization on `{f₁ = c f₀}`, exact size for every level `α` (the threshold as a quantile of
+  the likelihood ratio, `exists_most_powerful_level`), and the necessity half (every most
+  powerful test is of this form a.e.) are `theorem/Stochastic/NeymanPearsonNecessity.lean`.
 * Generic mathematics; no model.
 
 Source: J. Neyman, E. S. Pearson, Phil. Trans. R. Soc. A 231 (1933); E. L. Lehmann, J. P. Romano,
