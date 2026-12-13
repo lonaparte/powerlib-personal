@@ -953,6 +953,7 @@ import theorem.Stochastic.StroboscopicIndependence
 import theorem.Stochastic.NeymanPearson
 import theorem.Stochastic.LineDetectionOptimality
 import theorem.Stochastic.CFARDetection
+import theorem.Stochastic.WindowedDetection
 import theorem.Stochastic.GaussianNoiseFamily
 import theorem.Stochastic.CyclicEstimator
 import theorem.Stochastic.Isserlis
@@ -1032,6 +1033,7 @@ import theorem.ParametricResonance.Margin
 import theorem.ParametricResonance.ModeMeterConsistency
 import theorem.ParametricResonance.RecordClassifierNoise
 import theorem.ParametricResonance.RecordReadingNoise
+import theorem.ParametricResonance.HalfLineWindow
 import theorem.ParametricResonance.ModeMeterBrownian
 import theorem.ParametricResonance.TongueRealMultiplier
 import theorem.ParametricResonance.BlockMargin
