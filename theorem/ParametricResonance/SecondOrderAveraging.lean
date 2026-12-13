@@ -1,0 +1,1873 @@
+import theorem.ParametricResonance.ClusterRoots
+
+/-! # Second-order averaging of a modal periodic system: the tongue tip at Floquet level
+
+`SecondOrderShift` defines the second-order shift `s₂` of the five-types document and proves the
+first near-identity transformation; its `Model boundary.` left open the step to the Floquet
+multipliers. This module takes it. For `ẋ = (Λ + εM(t) + ε²N(t) + ε³R(t)) x` with
+trigonometric `M`, `N` (`Data`), the periodic transformation `x = (I + εW)(I + ε²V) y` removes
+every non-resonant harmonic of the first-order term and of the second-order coefficient `N₂`; in
+the frame `y = e^{tΛ} z` the resonant couplings are the constants `M̂`, `N̂`, and the monodromy is
+`C₀ e^{TΛ}(I + TB + (T²/2)B²) C₀⁻¹ + O(ε³)` with the slow flow `B = εM̂ + ε²N̂`. At a two-mode
+cluster this decides Floquet stability with a margin of order `ε²`, in particular at the tip of
+a first-order tongue, where the second-order coefficient sets the threshold (`SecondOrderTip`).
+
+Model boundary.
+* Modal form: finite `ι`, `Λ = diag λ`, `M(t) = Σ_a e^{jf_aωt} m_a`, `N(t) = Σ_b e^{jf₂_bωt} n_b`
+  with integer harmonic numbers, `ω > 0`, `T = 2π/ω` (`Data`); `R` is any remainder with
+  `‖R(t)‖ ≤ C_R` on `[0, T]` (it may depend on `ε`), `X` any fundamental matrix with `X(0) = I`.
+  The kept couplings are the exact resonances `ν − λ_i + λ_j = 0` (`resSet`); near resonances
+  are transformed and enter the constants through large generators.
+* Proved: the homological equations of both transformations (`trig_homological`,
+  `hasDerivAt_W`, `hasDerivAt_V`), the exact transformed system (`transformed`), the constant
+  couplings in the frame (`frame_hat`), and the monodromy bound `O(ε³)` with a constant
+  independent of `ε` and `R` (`monodromy_second`), uniform over a compact family of eigenvalues
+  `λ(p)` and coefficients `m(p)`, `n(p)` of both orders with one resonance pattern
+  (`monodromy_family`, `Data.fam`). The reduction to any cluster `κ` of
+  modes sharing one multiplier `c`, the rest at distance `≥ d₀` (`cluster_reduce`): a cluster
+  matrix within `4Kε³` of `c(I + TB₁₁ + (T²/2)B₁₁²)` whose eigenpairs lift to eigenpairs of
+  `X(T)`, and a rest matrix within `4Kε³` of `E_z(I + TB₂₂ + (T²/2)B₂₂²)` such that every
+  eigenvalue of `X(T)` is one of the cluster matrix or of the rest matrix. At a pair
+  `ι = Fin 2 ⊕ Z` with `|c| = 1`: if both
+  roots of `εS₁ + ε²S₂` (`S₁ = M̂₁₁`, `S₂ = N̂₁₁`) have real part `≤ −κε²` and are `sε` apart, and
+  `|e^{Tλ_z}| < 1` on the rest, every multiplier has `|μ| < 1` for all small `ε`
+  (`modal_stable2`); a root with real part `≥ κε²`, `sε` from the other, and `e^{Tλ_z} ≠ c` on
+  the rest give a multiplier `|μ| > 1` (`modal_unstable2`); `stable2_of`, `unstable2_of` state
+  both at one `ε` with explicit thresholds.
+* Built on this: the `1 × 1` cluster, the exponent `λ_m + εM̂_mm + ε²N̂_mm + O(ε³)` of a simple
+  mode (`SecondOrderSimple`); the tongue tip, `κ₂ = tipCoeff S₁ S₂`, and the threshold
+  `x + χx² = 1` at Floquet level, uniformly over a compact range of `σ₂` (`SecondOrderTip`); the
+  passage from `BlockAveraging.physJ` and from the forced orbit of a smooth field (`x₂`, the `ε²`
+  term `N₂` of the variational matrix) to `pump` (`SecondOrderOrbit`).
+* Not formalized: two cluster roots closer than `sε` (a double root of the slow flow). With a
+  Jordan block the second-order data do not decide (`AveragingUndecided.undecided`, `k = 1`).
+  Roots `sε²` apart when `S₁ = 0`: the pair alone is `SecondTongue.pair_family`, a cluster with
+  the other modes `NetworkSecondTongue.cluster_family` (both uniform over a compact family).
+* Numerical evidence of the source, not provable here: `χ = 0.272` (dVOC D), `ε = 4.02°` against
+  Floquet `4.06°`, the `χ` column of `tab:principal`.
+
+Source: "五类 GFM + GFL 系统的参数振荡" (GFM_five_types_general_form, 2026-12-05) §1.3
+(`χ = ε₁² Re s₂/σ`, "`A₁` 部分"), §2 conclusion 4 (`ε = ε₁(√(1 + 4χ) − 1)/(2χ)`), §5 step 2;
+`gfm5_scripts/frame.py` `analyse_pair` (the second-order shift, `A₁` part).
+
+Results.
+* Trigonometric sums and homological equations: `freq`, `trig`, `hasDerivAt_trig`,
+  `continuous_trig`, `trig_period`, `norm_trig_le`, `trig_mul`, `trig_sub`, `trig_disjSum`,
+  `resSet`, `mem_resSet`, `resSet_neg`, `genCoeff`, `resCoeff`, `secular`, `trig_homological`
+  (`SecondOrderShift.homological` harmonic by harmonic), `frame_secular`,
+  `secular_apply_eq_zero`, `secular_apply`, `secular_diag`.
+* The two transformations: `thirdRem`, `two_stage`, `candidate_identity`; `Data` and its
+  `M`, `N`, `sys`, `W`, `Mres`, `idx₂`, `f₂'`, `n₂`, `N₂`, `V`, `Nres`, `Mhat`, `Nhat`, `nearId`,
+  `slow`, `flow2`, `cand`, `resid`, `residCore`; `Data.N₂_eq`, `Data.hasDerivAt_W`,
+  `Data.hasDerivAt_V`, `Data.exp_smul_diagonal`, `Data.transformed`, `Data.hasDerivAt_nearId`,
+  `Data.frame_hat`, `Data.hasDerivAt_flow2`, `Data.hasDerivAt_cand`, `Data.resid_eq`,
+  `Data.continuous_residCore`, `Data.continuous_cand`, `Data.norm_sys_le`, `Data.nearId_period`.
+* Families: `continuous_trig_param`, `continuous_gen`, `continuous_resPart` (in a parameter `p`
+  with one resonance pattern), `Data.withN`, `Data.fam`, `Data.fam_withN`, `Data.continuous_n₂`,
+  `Data.continuous_Mhat`, `Data.continuous_Nhat`, `Data.continuous_W`, `Data.continuous_V`,
+  `Data.continuous_exp_fam`.
+* The monodromy: `Data.monodromy_second`, `Data.monodromy_bound`, `Data.monodromy_family`,
+  `Data.slow_apply_eq_zero`, `Data.norm_nearId_sub_one_le`, `Data.norm_slow_le`,
+  `Data.nearId_half`, `Data.toBlocks₁₁_slow`, `Data.monodromy_fromBlocks`,
+  `Data.cluster_reduce`.
+* `2 × 2` clusters and estimates (the `2 × 2` root algebra is in `ClusterRoots`):
+  `cluster_lower_eps`, `norm_diagonal_mulVec_le`,
+  `diag_lower`, `rest_lower`, `sub_fromBlocks_mulVec`, `exists_gap_lt_one`, `exists_gap_ne`,
+  `near_one`, `norm_quadPart_le`, `norm_quadPart_eps`, `norm_root_le`, `pseudo_eig`,
+  `norm_comp_le`, `norm_le_blocks`, `norm_smul_one_apply_le`.
+* Floquet level: `Data.stable2_of`, `Data.unstable2_of`, `Data.modal_stable2`,
+  `Data.modal_unstable2`.
+* The true second-order coefficient: `detuneShift`, `pump`, `pump_M`, `pump_Nhat_diag`
+  (`N̂_mm = s₂(m) + δ(m) + N̄_mm`), `pump_Nhat_diag_mathieu` (`N̂_mm = s₂(m)`), `pump_Mhat_diag`
+  (`M̂_mm = A'_mm`). The tongue-tip results (`tipCoeff`, `slow_roots`, `Data.tip_threshold`, ...)
+  are in `SecondOrderTip`.
+
+Corrections.
+* Five-types §1.3, conclusion 4 and §5 step 2, `χ = ε₁² Re s₂/σ`: the coefficient that sets the
+  Floquet threshold is `c = σ₂ + Re κ₂` (`SecondOrderTip`: `Data.tip_threshold`,
+  `Data.tip_threshold_unif`), not `Re s₂`. For the modal system of a
+  forced orbit (`pump`: first-order term `A' + (Ã e^{jωt} + B̃ e^{−jωt})/2`, projected `ε²` term
+  `N`), `N̂_mm = s₂(m) + δ(m) + N̄_mm` (`pump_Nhat_diag`): `frame.py` computes only `s₂` (the `A₁`
+  part, as its comment says) and omits `δ(m) = Σ_{λ_k ≠ λ_m} A'_mk A'_km/(λ_m − λ_k)` from the
+  constant coupling `A' = L A₀' R` and the mean `N̄_mm` of the projected `ε²` Jacobian term
+  (for a forced orbit `N̄ = L N̄₂ R`, `N₂ = D(∂ₓF)[(x₂, 0)] + ½D²(∂ₓF)[(y_p, d), (y_p, d)]` with the
+  second-order orbit `x₂`: `SecondOrderOrbit.orbitN2`; for a phasor drive in closed form,
+  `N̄₂ = D(∂ₓF)[(−A₀⁻¹h̄₂, 0)] + ¼ Re D²(∂ₓF)[(z, ŵ), (z̄, ŵ̄)]`: `SecondOrderOrbit.n2Mean`,
+  `SecondOrderOrbit.orbit_simple`). At the
+  standard principal tip (`SecondOrderTip`: `tipCoeff_std`, conjugate-symmetric `S₂`)
+  `Re κ₂ = Re N̂_mm + Re(ḡ N̂_{m m̄})/|g|`; the entry `N̂_{m m̄}` collects the harmonic `+1` of
+  `N₂` (`λ_m − λ_m̄ = jω`, `mem_resSet`), which arises only from an odd harmonic of `N` or from a
+  non-diagonal `A'`.
+* When the omission vanishes: `δ(m) = 0` when `A'` couples only modes of equal eigenvalue (a
+  diagonal detuning or damping in modal coordinates), `N̄_mm = 0` when the projected `ε²` term has
+  no mean diagonal; both hold for a Mathieu-type variational matrix `A₀ + ε Re{A₁ e^{jωt}}`
+  exactly (a field `A(u) x + b(u)` with `A` affine in the input), where `N̂_mm = s₂(m)`
+  (`pump_Nhat_diag_mathieu`) and the document's `χ` is the Floquet-level coefficient. A field
+  linear in the input but nonlinear in the state keeps `N ≠ 0` through the second-order orbit.
+
+Family and connection conclusions.
+* None: generic statements about a modulated linear system in modal coordinates; no model family.
+-/
+noncomputable section
+namespace powerlib.ParametricResonance.SecondOrderAveraging
+
+open Matrix Complex Filter Topology Set
+open scoped Matrix.Norms.Operator
+open SecondOrderShift (gen resPart homological)
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-! ### Trigonometric matrix sums -/
+
+/-- The complex frequency `j f_a ω` of the harmonic `a` with integer harmonic number `f_a`. -/
+def freq {α : Type*} (f : α → ℤ) (ω : ℝ) (a : α) : ℂ := ((f a * ω : ℝ) : ℂ) * I
+
+/-- The trigonometric matrix sum `Σ_{a ∈ K} e^{j f_a ω t} c_a` (integer harmonic numbers `f_a`). -/
+def trig {α : Type*} (K : Finset α) (f : α → ℤ) (c : α → Matrix ι ι ℂ) (ω t : ℝ) :
+    Matrix ι ι ℂ :=
+  ∑ a ∈ K, cexp ((f a * ω * t : ℝ) * I) • c a
+
+omit [DecidableEq ι] in
+@[tmio T, powerlib_foundation] theorem hasDerivAt_trig {α : Type*} (K : Finset α) (f : α → ℤ)
+    (c : α → Matrix ι ι ℂ) (ω t : ℝ) :
+    HasDerivAt (trig K f c ω) (trig K f (fun a => freq f ω a • c a) ω t) t := by
+  have h : trig K f c ω = fun s => ∑ a ∈ K, cexp ((f a * ω * s : ℝ) * I) • c a := rfl
+  rw [h]
+  refine HasDerivAt.fun_sum fun a _ => ?_
+  have he : HasDerivAt (fun s : ℝ => cexp ((f a * ω * s : ℝ) * I))
+      (cexp ((f a * ω * t : ℝ) * I) * freq f ω a) t := by
+    have h1 := (((hasDerivAt_id t).const_mul ((f a : ℝ) * ω)).ofReal_comp.mul_const I).cexp
+    simpa only [id, mul_one, freq] using h1
+  convert he.smul_const (c a) using 1
+  rw [smul_smul]
+
+omit [DecidableEq ι] in
+@[tmio T, powerlib_foundation] theorem continuous_trig {α : Type*} (K : Finset α) (f : α → ℤ)
+    (c : α → Matrix ι ι ℂ) (ω : ℝ) : Continuous (trig K f c ω) :=
+  continuous_iff_continuousAt.2 fun t => (hasDerivAt_trig K f c ω t).continuousAt
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A trigonometric sum whose coefficients depend continuously on a parameter `p` is jointly
+continuous in `(p, t)`. -/
+@[tmio T, powerlib_foundation] theorem continuous_trig_param {P α : Type*} [TopologicalSpace P]
+    (K : Finset α) (f : α → ℤ) {c : P → α → Matrix ι ι ℂ}
+    (hc : ∀ a ∈ K, Continuous fun p => c p a) (ω : ℝ) :
+    Continuous fun q : P × ℝ => trig K f (c q.1) ω q.2 := by
+  unfold trig
+  refine continuous_finsetSum _ fun a ha => ?_
+  have he : Continuous fun q : P × ℝ => cexp ((f a * ω * q.2 : ℝ) * I) := by fun_prop
+  exact he.smul ((hc a ha).comp continuous_fst)
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- One period of `ω` returns a trigonometric sum to its value at `0`. -/
+@[tmio T, powerlib_foundation] theorem trig_period {α : Type*} (K : Finset α) (f : α → ℤ)
+    (c : α → Matrix ι ι ℂ) {ω : ℝ} (hω : ω ≠ 0) :
+    trig K f c ω (2 * Real.pi / ω) = trig K f c ω 0 := by
+  refine Finset.sum_congr rfl fun a _ => ?_
+  have hω' : (ω : ℂ) ≠ 0 := by exact_mod_cast hω
+  have e : ((f a * ω * (2 * Real.pi / ω) : ℝ) : ℂ) * I = (f a : ℂ) * (2 * Real.pi * I) := by
+    push_cast; field_simp
+  rw [e, Complex.exp_int_mul_two_pi_mul_I]
+  simp
+
+@[tmio T, powerlib_foundation] theorem norm_trig_le {α : Type*} (K : Finset α) (f : α → ℤ)
+    (c : α → Matrix ι ι ℂ) (ω t : ℝ) : ‖trig K f c ω t‖ ≤ ∑ a ∈ K, ‖c a‖ := by
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ => ?_)
+  rw [norm_smul, Complex.norm_exp_ofReal_mul_I, one_mul]
+
+/-- The product of two trigonometric sums is a trigonometric sum over pairs of harmonics. -/
+@[tmio T, powerlib_foundation] theorem trig_mul {α β : Type*} (K : Finset α) (K' : Finset β)
+    (f : α → ℤ) (f' : β → ℤ) (c : α → Matrix ι ι ℂ) (c' : β → Matrix ι ι ℂ) (ω t : ℝ) :
+    trig K f c ω t * trig K' f' c' ω t =
+      trig (K ×ˢ K') (fun p => f p.1 + f' p.2) (fun p => c p.1 * c' p.2) ω t := by
+  simp only [trig, Finset.sum_mul_sum, Finset.sum_product, smul_mul_assoc, mul_smul_comm,
+    smul_smul]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  rw [← Complex.exp_add]
+  congr 2
+  push_cast
+  ring
+
+omit [Fintype ι] [DecidableEq ι] in
+@[tmio T, powerlib_foundation] theorem trig_sub {α : Type*} (K : Finset α) (f : α → ℤ)
+    (c c' : α → Matrix ι ι ℂ) (ω t : ℝ) :
+    trig K f c ω t - trig K f c' ω t = trig K f (fun a => c a - c' a) ω t := by
+  simp only [trig, ← Finset.sum_sub_distrib, smul_sub]
+
+omit [Fintype ι] [DecidableEq ι] in
+@[tmio T, powerlib_foundation] theorem trig_disjSum {α β : Type*} (K : Finset α)
+    (K' : Finset β) (f : α → ℤ) (f' : β → ℤ) (c : α → Matrix ι ι ℂ) (c' : β → Matrix ι ι ℂ)
+    (ω t : ℝ) :
+    trig (K.disjSum K') (Sum.elim f f') (Sum.elim c c') ω t =
+      trig K f c ω t + trig K' f' c' ω t := by
+  simp only [trig, Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr]
+
+/-! ### The homological equation of a trigonometric sum -/
+
+/-- The canonical kept set of the frequency `ν`: the entries with `ν − λ_i + λ_j = 0`, the
+couplings that no periodic transformation can remove. -/
+def resSet (lam : ι → ℂ) (ν : ℂ) : Finset (ι × ι) := by
+  classical exact Finset.univ.filter fun p => ν - lam p.1 + lam p.2 = 0
+
+omit [DecidableEq ι] in
+@[tmio T, powerlib_foundation] theorem mem_resSet {lam : ι → ℂ} {ν : ℂ} {i j : ι} :
+    (i, j) ∈ resSet lam ν ↔ ν - lam i + lam j = 0 := by
+  classical
+  simp [resSet]
+
+/-- The generator of the harmonic `a`: `SecondOrderShift.gen` at `ν = j f_a ω` with the canonical
+kept set. -/
+def genCoeff (lam : ι → ℂ) {α : Type*} (f : α → ℤ) (c : α → Matrix ι ι ℂ) (ω : ℝ) (a : α) :
+    Matrix ι ι ℂ :=
+  gen lam (c a) (freq f ω a) (resSet lam (freq f ω a))
+
+/-- The kept (secular) part of the harmonic `a`. -/
+def resCoeff (lam : ι → ℂ) {α : Type*} (f : α → ℤ) (c : α → Matrix ι ι ℂ) (ω : ℝ) (a : α) :
+    Matrix ι ι ℂ :=
+  resPart (c a) (resSet lam (freq f ω a))
+
+/-- The secular coefficient `Σ_a` (kept part of the harmonic `a`): constant in the frame
+`e^{tΛ}` (`frame_secular`). -/
+def secular (lam : ι → ℂ) {α : Type*} (K : Finset α) (f : α → ℤ) (c : α → Matrix ι ι ℂ)
+    (ω : ℝ) : Matrix ι ι ℂ :=
+  ∑ a ∈ K, resCoeff lam f c ω a
+
+/-- **Homological equation of a trigonometric sum.** With `G = Σ e^{jf_aωt} G_a` (`genCoeff`),
+`Ġ = Σ jf_aω e^{jf_aωt} G_a` and the kept part `C_res` (`resCoeff`):
+`Λ G − G Λ − Ġ + C = C_res` for every `t` (`homological` harmonic by harmonic). -/
+@[tmio T, powerlib_foundation] theorem trig_homological (lam : ι → ℂ) {α : Type*}
+    (K : Finset α) (f : α → ℤ) (c : α → Matrix ι ι ℂ) (ω t : ℝ) :
+    diagonal lam * trig K f (genCoeff lam f c ω) ω t -
+        trig K f (genCoeff lam f c ω) ω t * diagonal lam -
+        trig K f (fun a => freq f ω a • genCoeff lam f c ω a) ω t + trig K f c ω t =
+      trig K f (resCoeff lam f c ω) ω t := by
+  simp only [trig, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  have h := homological (lam := lam) (A := c a) (ν := freq f ω a)
+    (S := resSet lam (freq f ω a)) fun i j hij => mt mem_resSet.2 hij
+  rw [mul_smul_comm, smul_mul_assoc, ← smul_sub, ← smul_sub, ← smul_add, genCoeff, resCoeff, ← h]
+  congr 1
+  abel
+
+/-- **The secular part is constant in the frame.** `e^{tΛ} Ĉ = C_res(t) e^{tΛ}` with
+`Ĉ = secular`, `C_res(t) = Σ e^{jf_aωt}` (kept part of `c_a`): a kept entry has
+`λ_i = jf_aω + λ_j`. -/
+@[tmio T, powerlib_foundation] theorem frame_secular (lam : ι → ℂ) {α : Type*} (K : Finset α)
+    (f : α → ℤ) (c : α → Matrix ι ι ℂ) (ω t : ℝ) :
+    diagonal (fun i => cexp (t * lam i)) * secular lam K f c ω =
+      trig K f (resCoeff lam f c ω) ω t * diagonal (fun i => cexp (t * lam i)) := by
+  ext i j
+  simp only [diagonal_mul, mul_diagonal, secular, trig, Matrix.sum_apply, Matrix.smul_apply,
+    smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  simp only [resCoeff, resPart, of_apply]
+  split_ifs with h
+  · have h' := mem_resSet.1 h
+    have e : lam i = freq f ω a + lam j := by linear_combination -h'
+    rw [e, mul_add, Complex.exp_add, freq]
+    have : ((t : ℂ) * (((f a * ω : ℝ) : ℂ) * I)) = ((f a * ω * t : ℝ) : ℂ) * I := by
+      push_cast; ring
+    rw [this]
+    ring
+  · simp
+
+/-- The secular coefficient couples only modes with the same multiplier `e^{Tλ}`, `T = 2π/ω`. -/
+@[tmio T, powerlib_foundation] theorem secular_apply_eq_zero {lam : ι → ℂ} {α : Type*}
+    (K : Finset α) (f : α → ℤ) (c : α → Matrix ι ι ℂ) {ω : ℝ} (hω : ω ≠ 0) {i j : ι}
+    (h : cexp ((2 * Real.pi / ω : ℝ) * lam i) ≠ cexp ((2 * Real.pi / ω : ℝ) * lam j)) :
+    secular lam K f c ω i j = 0 := by
+  simp only [secular, Matrix.sum_apply]
+  refine Finset.sum_eq_zero fun a _ => ?_
+  simp only [resCoeff, resPart, of_apply]
+  split_ifs with hm
+  · exfalso
+    apply h
+    have e : lam i = freq f ω a + lam j := by linear_combination -(mem_resSet.1 hm)
+    rw [e, mul_add, Complex.exp_add, freq]
+    have hω' : (ω : ℂ) ≠ 0 := by exact_mod_cast hω
+    have : (((2 * Real.pi / ω : ℝ) : ℂ) * (((f a * ω : ℝ) : ℂ) * I)) =
+        (f a : ℂ) * (2 * Real.pi * I) := by
+      push_cast; field_simp
+    rw [this, Complex.exp_int_mul_two_pi_mul_I, one_mul]
+  · rfl
+
+section FamCoeff
+
+variable {P : Type*} [TopologicalSpace P] {lam : P → ι → ℂ} {ω : ℝ}
+
+/-- The generator of the harmonic `kωj` is continuous along a family of eigenvalues `λ(p)` and
+coefficients `A(p)` with a fixed resonance pattern (`kωj − λ_i(p) + λ_j(p) = 0` for one `p`
+exactly when for every `p`). -/
+@[tmio T, powerlib_foundation] theorem continuous_gen (hlam : Continuous lam)
+    {A : P → Matrix ι ι ℂ} (hA : Continuous A) (k : ℤ)
+    (hres : ∀ i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0) :
+    Continuous fun p => gen (lam p) (A p) (((k * ω : ℝ) : ℂ) * I)
+      (resSet (lam p) (((k * ω : ℝ) : ℂ) * I)) := by
+  refine continuous_matrix fun i j => ?_
+  simp only [gen, of_apply, mem_resSet]
+  by_cases h : ∃ p, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0
+  · obtain ⟨p₀, hp₀⟩ := h
+    simp only [hres i j p₀ _ hp₀, ↓reduceIte]
+    exact continuous_const
+  · push Not at h
+    simp only [h, ↓reduceIte]
+    exact (hA.matrix_elem i j).div (continuous_const.sub ((continuous_apply i).comp hlam) |>.add
+      ((continuous_apply j).comp hlam)) h
+
+/-- The kept part of the harmonic `kωj` is continuous along a family with a fixed resonance
+pattern. -/
+@[tmio T, powerlib_foundation] theorem continuous_resPart {A : P → Matrix ι ι ℂ}
+    (hA : Continuous A) (k : ℤ)
+    (hres : ∀ i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0) :
+    Continuous fun p => resPart (A p) (resSet (lam p) (((k * ω : ℝ) : ℂ) * I)) := by
+  refine continuous_matrix fun i j => ?_
+  simp only [resPart, of_apply, mem_resSet]
+  by_cases h : ∃ p, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0
+  · obtain ⟨p₀, hp₀⟩ := h
+    simp only [hres i j p₀ _ hp₀, ↓reduceIte]
+    exact hA.matrix_elem i j
+  · push Not at h
+    simp only [h, ↓reduceIte]
+    exact continuous_const
+
+end FamCoeff
+
+/-! ### The two transformations -/
+
+/-- The third-order remainder of the two transformations (`two_stage`). -/
+def thirdRem (M N Mr Nr W V : Matrix ι ι ℂ) (ε : ℂ) : Matrix ι ι ℂ :=
+  (1 + ε • W) * (Mr * V - V * Mr - ε • (V * Nr)) - W * (M * W - W * Mr + N) +
+    ε • ((M * W - W * Mr + N) * V) + N * W * (1 + ε ^ 2 • V)
+
+/-- **The two transformations, ring identity.** If `Ẇ = LW − WL + M − M_r` and
+`V̇ = LV − VL + N₂ − N_r` with `N₂ = MW − WM_r + N`, the transformation
+`C = (I + εW)(I + ε²V)` satisfies `(L + εM + ε²N)C − Ċ = C(L + εM_r + ε²N_r) + ε³ thirdRem`. -/
+@[tmio T, powerlib_foundation] theorem two_stage (L M N Mr Nr W V : Matrix ι ι ℂ) (ε : ℂ) :
+    (L + ε • M + ε ^ 2 • N) * ((1 + ε • W) * (1 + ε ^ 2 • V)) -
+      (ε • (L * W - W * L + M - Mr) * (1 + ε ^ 2 • V) +
+        (1 + ε • W) * (ε ^ 2 • (L * V - V * L + (M * W - W * Mr + N) - Nr))) =
+      (1 + ε • W) * (1 + ε ^ 2 • V) * (L + ε • Mr + ε ^ 2 • Nr) +
+        ε ^ 3 • thirdRem M N Mr Nr W V ε := by
+  simp only [thirdRem, mul_add, add_mul, mul_sub, sub_mul, smul_add, smul_sub, smul_mul_assoc,
+    mul_smul_comm, smul_smul, one_mul, mul_one, Matrix.mul_assoc]
+  module
+
+/-- **The candidate solution, ring identity.** With `C`, `Ċ` as in `two_stage`, a frame `E` with
+`EL = LE`, `E M̂ = M_r E`, `E N̂ = N_r E`, `B = εM̂ + ε²N̂` and `p = I + tB + (t²/2)B²`:
+`Ċ E p + C (E L) p + C E (B + tB²) = (L + εM + ε²N + ε³R)(C E p) − Res`, with the residual
+`Res = ε³(R C E p + thirdRem E p) + (t²/2) C E B³`. -/
+@[tmio T, powerlib_foundation] theorem candidate_identity
+    {L M N Mr Nr W V Mh Nh E R C C' B p : Matrix ι ι ℂ} {ε t : ℂ}
+    (hEL : E * L = L * E) (hEM : E * Mh = Mr * E) (hEN : E * Nh = Nr * E)
+    (hB : B = ε • Mh + ε ^ 2 • Nh) (hC : C = (1 + ε • W) * (1 + ε ^ 2 • V))
+    (hC' : C' = ε • (L * W - W * L + M - Mr) * (1 + ε ^ 2 • V) +
+        (1 + ε • W) * (ε ^ 2 • (L * V - V * L + (M * W - W * Mr + N) - Nr)))
+    (hp : p = 1 + t • B + (t ^ 2 / 2) • (B * B)) :
+    C' * E * p + C * (E * L) * p + C * E * (B + t • (B * B)) =
+      (L + ε • M + ε ^ 2 • N + ε ^ 3 • R) * (C * E * p) -
+        (ε ^ 3 • (R * (C * E * p) + thirdRem M N Mr Nr W V ε * E * p) +
+          (t ^ 2 / 2) • (C * E * (B * B * B))) := by
+  have h1 : E * B = (ε • Mr + ε ^ 2 • Nr) * E := by
+    rw [hB, Matrix.mul_add, mul_smul_comm, mul_smul_comm, hEM, hEN, Matrix.add_mul,
+      smul_mul_assoc, smul_mul_assoc]
+  have h2 : E * (B + t • (B * B)) = E * B * p - (t ^ 2 / 2) • (E * (B * B * B)) := by
+    rw [hp]
+    simp only [Matrix.mul_add, mul_smul_comm, Matrix.mul_one, Matrix.mul_assoc]
+    module
+  have hX : C' = (L + ε • M + ε ^ 2 • N) * C - C * (L + ε • Mr + ε ^ 2 • Nr) -
+      ε ^ 3 • thirdRem M N Mr Nr W V ε := by
+    rw [hC, hC']
+    have := two_stage L M N Mr Nr W V ε
+    rw [← sub_eq_iff_eq_add] at this
+    rw [← this]
+    abel
+  rw [Matrix.mul_assoc C E, h2, h1, hEL, hX]
+  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, smul_add,
+    smul_mul_assoc, mul_smul_comm, Matrix.mul_assoc]
+  abel
+
+
+/-! ### The modal system and its two transformations -/
+
+/-- The data of the modal system `ẋ = (Λ + εM(t) + ε²N(t) + ε³R(t))x`: `Λ = diag λ`,
+`M(t) = Σ_{a∈K} e^{jf_aωt} m_a`, `N(t) = Σ_{b∈K₂} e^{jf₂_bωt} n_b` (integer harmonic numbers). -/
+structure Data (ι α β : Type*) where
+  /-- The modal eigenvalues, `Λ = diag λ`. -/
+  lam : ι → ℂ
+  /-- The harmonics of the first-order term. -/
+  K : Finset α
+  /-- Their harmonic numbers. -/
+  f : α → ℤ
+  /-- Their coefficients. -/
+  m : α → Matrix ι ι ℂ
+  /-- The harmonics of the second-order term. -/
+  K₂ : Finset β
+  /-- Their harmonic numbers. -/
+  f₂ : β → ℤ
+  /-- Their coefficients. -/
+  n : β → Matrix ι ι ℂ
+  /-- The fundamental frequency, period `T = 2π/ω`. -/
+  ω : ℝ
+
+namespace Data
+
+variable {α β : Type*} (d : Data ι α β)
+
+/-- The first-order term `M(t)`. -/
+def M (t : ℝ) : Matrix ι ι ℂ := trig d.K d.f d.m d.ω t
+
+/-- The second-order term `N(t)`. -/
+def N (t : ℝ) : Matrix ι ι ℂ := trig d.K₂ d.f₂ d.n d.ω t
+
+/-- The system matrix `Λ + εM(t) + ε²N(t) + ε³R(t)`. -/
+def sys (ε : ℝ) (R : ℝ → Matrix ι ι ℂ) (t : ℝ) : Matrix ι ι ℂ :=
+  diagonal d.lam + (ε : ℂ) • d.M t + (ε : ℂ) ^ 2 • d.N t + (ε : ℂ) ^ 3 • R t
+
+/-- The first generator `W(t)` (`genCoeff` harmonic by harmonic). -/
+def W (t : ℝ) : Matrix ι ι ℂ := trig d.K d.f (genCoeff d.lam d.f d.m d.ω) d.ω t
+
+/-- The resonant first-order couplings `M_res(t)` that `W` cannot remove. -/
+def Mres (t : ℝ) : Matrix ι ι ℂ := trig d.K d.f (resCoeff d.lam d.f d.m d.ω) d.ω t
+
+/-- The harmonics of the second-order coefficient `N₂ = MW − WM_res + N`: pairs of first-order
+harmonics and the harmonics of `N`. -/
+def idx₂ : Finset ((α × α) ⊕ β) := (d.K ×ˢ d.K).disjSum d.K₂
+
+/-- The harmonic numbers of `N₂`. -/
+def f₂' : (α × α) ⊕ β → ℤ := Sum.elim (fun p => d.f p.1 + d.f p.2) d.f₂
+
+/-- The coefficients of `N₂`: `m_a G_b − G_a (m_b)_res` on pairs, `n_b` on `K₂`. -/
+def n₂ : (α × α) ⊕ β → Matrix ι ι ℂ :=
+  Sum.elim (fun p => d.m p.1 * genCoeff d.lam d.f d.m d.ω p.2 -
+    genCoeff d.lam d.f d.m d.ω p.1 * resCoeff d.lam d.f d.m d.ω p.2) d.n
+
+/-- The second-order coefficient `N₂(t)` after the first transformation (`N₂_eq`). -/
+def N₂ (t : ℝ) : Matrix ι ι ℂ := trig d.idx₂ d.f₂' d.n₂ d.ω t
+
+/-- The second generator `V(t)`: it removes every non-resonant harmonic of `N₂`. -/
+def V (t : ℝ) : Matrix ι ι ℂ := trig d.idx₂ d.f₂' (genCoeff d.lam d.f₂' d.n₂ d.ω) d.ω t
+
+/-- The resonant part `N_res(t)` of `N₂`. -/
+def Nres (t : ℝ) : Matrix ι ι ℂ := trig d.idx₂ d.f₂' (resCoeff d.lam d.f₂' d.n₂ d.ω) d.ω t
+
+/-- The constant first-order coefficient `M̂` in the frame `e^{tΛ}`. -/
+def Mhat : Matrix ι ι ℂ := secular d.lam d.K d.f d.m d.ω
+
+/-- The constant second-order coefficient `N̂` in the frame `e^{tΛ}`. -/
+def Nhat : Matrix ι ι ℂ := secular d.lam d.idx₂ d.f₂' d.n₂ d.ω
+
+/-- The periodic transformation `C(t) = (I + εW(t))(I + ε²V(t))`. -/
+def nearId (ε t : ℝ) : Matrix ι ι ℂ := (1 + (ε : ℂ) • d.W t) * (1 + (ε : ℂ) ^ 2 • d.V t)
+
+/-- The second-order slow flow `B = εM̂ + ε²N̂`. -/
+def slow (ε : ℝ) : Matrix ι ι ℂ := (ε : ℂ) • d.Mhat + (ε : ℂ) ^ 2 • d.Nhat
+
+/-- The quadratic Taylor polynomial `I + tB + (t²/2)B²` of `e^{tB}`. -/
+def flow2 (ε t : ℝ) : Matrix ι ι ℂ :=
+  1 + (t : ℂ) • d.slow ε + ((t : ℂ) ^ 2 / 2) • (d.slow ε * d.slow ε)
+
+/-- The data with the second-order coefficients replaced by `n`: a family of systems that differ
+only in their `ε²` term (a second-order damping `σ₂`, for instance). -/
+def withN (n : β → Matrix ι ι ℂ) : Data ι α β := { d with n := n }
+
+/-- **The second-order coefficient after the first transformation.**
+`N₂(t) = M(t)W(t) − W(t)M_res(t) + N(t)` (`trig_mul`, `trig_sub`, `trig_disjSum`). -/
+@[tmio T, powerlib_foundation] theorem N₂_eq (t : ℝ) :
+    d.N₂ t = d.M t * d.W t - d.W t * d.Mres t + d.N t := by
+  rw [M, W, Mres, N, trig_mul, trig_mul, trig_sub, ← trig_disjSum]
+  rfl
+
+/-- The first generator solves its homological equation: `Ẇ = ΛW − WΛ + M − M_res`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_W (t : ℝ) :
+    HasDerivAt d.W (diagonal d.lam * d.W t - d.W t * diagonal d.lam + d.M t - d.Mres t) t := by
+  have h := trig_homological d.lam d.K d.f d.m d.ω t
+  have e : diagonal d.lam * d.W t - d.W t * diagonal d.lam + d.M t - d.Mres t =
+      trig d.K d.f (fun a => freq d.f d.ω a • genCoeff d.lam d.f d.m d.ω a) d.ω t := by
+    rw [W, M, Mres, ← h]; abel
+  rw [e]
+  exact hasDerivAt_trig _ _ _ _ _
+
+/-- The second generator solves its homological equation: `V̇ = ΛV − VΛ + N₂ − N_res`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_V (t : ℝ) :
+    HasDerivAt d.V (diagonal d.lam * d.V t - d.V t * diagonal d.lam + d.N₂ t - d.Nres t) t := by
+  have h := trig_homological d.lam d.idx₂ d.f₂' d.n₂ d.ω t
+  have e : diagonal d.lam * d.V t - d.V t * diagonal d.lam + d.N₂ t - d.Nres t =
+      trig d.idx₂ d.f₂' (fun a => freq d.f₂' d.ω a • genCoeff d.lam d.f₂' d.n₂ d.ω a) d.ω t := by
+    rw [V, N₂, Nres, ← h]; abel
+  rw [e]
+  exact hasDerivAt_trig _ _ _ _ _
+
+/-- The frame `e^{tΛ} = diag(e^{tλ_i})`. -/
+@[tmio T, powerlib_foundation] theorem exp_smul_diagonal (lam : ι → ℂ) (t : ℝ) :
+    NormedSpace.exp (t • diagonal lam) = diagonal fun i => cexp (t * lam i) := by
+  rw [← diagonal_smul, CombinationAveraging.exp_diagonal_apply]
+  congr 1
+
+/-- **The exact transformed system.** `x = C(t) y` with `C = (I + εW)(I + ε²V)` turns
+`ẋ = (Λ + εM + ε²N + ε³R) x` into `ẏ = (Λ + εM_res + ε²N_res + ε³C⁻¹(RC + thirdRem)) y`:
+`A C − Ċ = C(Λ + εM_res + ε²N_res) + ε³(R C + thirdRem)`, where `Ċ` is the derivative of
+`nearId` (`hasDerivAt_nearId`). -/
+@[tmio T, powerlib_foundation] theorem transformed (ε : ℝ) (R : ℝ → Matrix ι ι ℂ) (t : ℝ) :
+    d.sys ε R t * d.nearId ε t -
+        ((ε : ℂ) • (diagonal d.lam * d.W t - d.W t * diagonal d.lam + d.M t - d.Mres t) *
+            (1 + (ε : ℂ) ^ 2 • d.V t) +
+          (1 + (ε : ℂ) • d.W t) * ((ε : ℂ) ^ 2 •
+            (diagonal d.lam * d.V t - d.V t * diagonal d.lam + d.N₂ t - d.Nres t))) =
+      d.nearId ε t * (diagonal d.lam + (ε : ℂ) • d.Mres t + (ε : ℂ) ^ 2 • d.Nres t) +
+        (ε : ℂ) ^ 3 • (R t * d.nearId ε t +
+          thirdRem (d.M t) (d.N t) (d.Mres t) (d.Nres t) (d.W t) (d.V t) ε) := by
+  have h := two_stage (diagonal d.lam) (d.M t) (d.N t) (d.Mres t) (d.Nres t) (d.W t) (d.V t) ε
+  rw [← d.N₂_eq t, ← nearId] at h
+  rw [sys, Matrix.add_mul _ ((ε : ℂ) ^ 3 • R t), smul_mul_assoc, smul_add,
+    add_sub_right_comm _ ((ε : ℂ) ^ 3 • (R t * _)), h]
+  abel
+
+/-- The derivative of the transformation `C(t)`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_nearId (ε t : ℝ) :
+    HasDerivAt (d.nearId ε)
+      ((ε : ℂ) • (diagonal d.lam * d.W t - d.W t * diagonal d.lam + d.M t - d.Mres t) *
+            (1 + (ε : ℂ) ^ 2 • d.V t) +
+          (1 + (ε : ℂ) • d.W t) * ((ε : ℂ) ^ 2 •
+            (diagonal d.lam * d.V t - d.V t * diagonal d.lam + d.N₂ t - d.Nres t))) t := by
+  have h1 := ((d.hasDerivAt_W t).const_smul (ε : ℂ)).const_add 1
+  have h2 := ((d.hasDerivAt_V t).const_smul ((ε : ℂ) ^ 2)).const_add 1
+  exact h1.mul h2
+
+/-- **The secular parts are constant in the frame.** `e^{tΛ} M̂ = M_res(t) e^{tΛ}` and
+`e^{tΛ} N̂ = N_res(t) e^{tΛ}`: in `y = e^{tΛ} z` the resonant couplings are the constants `M̂`, `N̂`
+(`frame_secular`). -/
+@[tmio T, powerlib_foundation] theorem frame_hat (t : ℝ) :
+    NormedSpace.exp (t • diagonal d.lam) * d.Mhat =
+        d.Mres t * NormedSpace.exp (t • diagonal d.lam) ∧
+      NormedSpace.exp (t • diagonal d.lam) * d.Nhat =
+        d.Nres t * NormedSpace.exp (t • diagonal d.lam) := by
+  rw [exp_smul_diagonal]
+  exact ⟨frame_secular _ _ _ _ _ _, frame_secular _ _ _ _ _ _⟩
+
+
+/-- The candidate solution `Y(t) = C(t) e^{tΛ} (I + tB + (t²/2)B²)`, `B = εM̂ + ε²N̂`. -/
+def cand (ε t : ℝ) : Matrix ι ι ℂ :=
+  d.nearId ε t * NormedSpace.exp (t • diagonal d.lam) * d.flow2 ε t
+
+/-- The residual of the candidate (`hasDerivAt_cand`):
+`ε³(R Y + thirdRem e^{tΛ} p) + (t²/2) C e^{tΛ} B³`. -/
+def resid (ε : ℝ) (R : ℝ → Matrix ι ι ℂ) (t : ℝ) : Matrix ι ι ℂ :=
+  (ε : ℂ) ^ 3 • (R t * d.cand ε t + thirdRem (d.M t) (d.N t) (d.Mres t) (d.Nres t) (d.W t)
+      (d.V t) ε * NormedSpace.exp (t • diagonal d.lam) * d.flow2 ε t) +
+    ((t : ℂ) ^ 2 / 2) • (d.nearId ε t * NormedSpace.exp (t • diagonal d.lam) *
+      (d.slow ε * d.slow ε * d.slow ε))
+
+/-- The derivative of `I + tB + (t²/2)B²`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_flow2 (ε t : ℝ) :
+    HasDerivAt (d.flow2 ε) (d.slow ε + (t : ℂ) • (d.slow ε * d.slow ε)) t := by
+  have hs : HasDerivAt (fun s : ℝ => (s : ℂ)) 1 t := by
+    simpa using (hasDerivAt_id t).ofReal_comp
+  have h1 := hs.smul_const (d.slow ε)
+  have h2 := ((hs.pow 2).div_const 2).smul_const (d.slow ε * d.slow ε)
+  have h := ((hasDerivAt_const t (1 : Matrix ι ι ℂ)).add h1).add h2
+  refine h.congr_deriv ?_
+  simp only [zero_add, one_smul, Nat.cast_ofNat, mul_one]
+  congr 2
+  ring
+
+/-- **The candidate nearly solves the system.** `Ẏ = A(t) Y − Res(t)` (`candidate_identity`,
+`transformed`, `frame_hat`). -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_cand (ε : ℝ) (R : ℝ → Matrix ι ι ℂ) (t : ℝ) :
+    HasDerivAt (d.cand ε) (d.sys ε R t * d.cand ε t - d.resid ε R t) t := by
+  have hE := hasDerivAt_exp_smul_const' (𝕂 := ℝ) (diagonal d.lam) t
+  have h := ((d.hasDerivAt_nearId ε t).mul hE).mul (d.hasDerivAt_flow2 ε t)
+  refine h.congr_deriv ?_
+  have hEL : NormedSpace.exp (t • diagonal d.lam) * diagonal d.lam =
+      diagonal d.lam * NormedSpace.exp (t • diagonal d.lam) := by
+    rw [exp_smul_diagonal, diagonal_mul_diagonal, diagonal_mul_diagonal]
+    congr 1
+    funext i
+    ring
+  have key := candidate_identity (L := diagonal d.lam) (M := d.M t) (N := d.N t) (W := d.W t)
+    (V := d.V t) (ε := (ε : ℂ)) (R := R t) (t := (t : ℂ)) (C := d.nearId ε t) (B := d.slow ε)
+    (p := d.flow2 ε t) hEL (d.frame_hat t).1 (d.frame_hat t).2 rfl rfl rfl rfl
+  rw [hEL, ← Matrix.add_mul, ← d.N₂_eq t] at key
+  exact key
+
+
+/-- The residual without its factor `ε³` (`resid_eq`). -/
+def residCore (ε : ℝ) (t : ℝ) : Matrix ι ι ℂ :=
+  thirdRem (d.M t) (d.N t) (d.Mres t) (d.Nres t) (d.W t) (d.V t) ε *
+      NormedSpace.exp (t • diagonal d.lam) * d.flow2 ε t +
+    ((t : ℂ) ^ 2 / 2) • (d.nearId ε t * NormedSpace.exp (t • diagonal d.lam) *
+      ((d.Mhat + (ε : ℂ) • d.Nhat) * (d.Mhat + (ε : ℂ) • d.Nhat) * (d.Mhat + (ε : ℂ) • d.Nhat)))
+
+@[tmio T, powerlib_foundation] theorem resid_eq (ε : ℝ) (R : ℝ → Matrix ι ι ℂ) (t : ℝ) :
+    d.resid ε R t = (ε : ℂ) ^ 3 • (R t * d.cand ε t + d.residCore ε t) := by
+  have hs : d.slow ε = (ε : ℂ) • (d.Mhat + (ε : ℂ) • d.Nhat) := by
+    rw [slow, smul_add, smul_smul, pow_two]
+  have h3 : (ε : ℂ) • (d.Mhat + (ε : ℂ) • d.Nhat) * ((ε : ℂ) • (d.Mhat + (ε : ℂ) • d.Nhat)) *
+      ((ε : ℂ) • (d.Mhat + (ε : ℂ) • d.Nhat)) = (ε : ℂ) ^ 3 • ((d.Mhat + (ε : ℂ) • d.Nhat) *
+        (d.Mhat + (ε : ℂ) • d.Nhat) * (d.Mhat + (ε : ℂ) • d.Nhat)) := by
+    simp only [smul_mul_assoc, mul_smul_comm, smul_smul]
+    ring_nf
+  rw [resid, residCore, hs, h3, mul_smul_comm]
+  module
+
+section Family
+
+variable {P : Type*} [TopologicalSpace P]
+
+/-- A family of modal systems with common harmonic numbers and frequency: the eigenvalues and the
+coefficients of both orders depend on a parameter `p` (`withN` varies only the second order). -/
+def fam (lam : P → ι → ℂ) (K : Finset α) (f : α → ℤ) (m : P → α → Matrix ι ι ℂ)
+    (K₂ : Finset β) (f₂ : β → ℤ) (n : P → β → Matrix ι ι ℂ) (ω : ℝ) (p : P) : Data ι α β :=
+  ⟨lam p, K, f, m p, K₂, f₂, n p, ω⟩
+
+variable {lam : P → ι → ℂ} {K : Finset α} {f : α → ℤ} {m : P → α → Matrix ι ι ℂ}
+  {K₂ : Finset β} {f₂ : β → ℤ} {n : P → β → Matrix ι ι ℂ} {ω : ℝ}
+
+omit [Fintype ι] [DecidableEq ι] [TopologicalSpace P] in
+/-- The family with fixed `λ`, `m` is `withN`. -/
+@[tmio T, powerlib_foundation] theorem fam_withN (d : Data ι α β) (n : P → β → Matrix ι ι ℂ)
+    (p : P) : fam (fun _ => d.lam) d.K d.f (fun _ => d.m) d.K₂ d.f₂ n d.ω p = d.withN (n p) :=
+  rfl
+
+/-- The coefficients of `N₂` of a family are continuous in `p`. -/
+@[tmio T, powerlib_foundation] theorem continuous_n₂ (hlam : Continuous lam)
+    (hm : ∀ a ∈ K, Continuous fun p => m p a)
+    (hn : ∀ b ∈ K₂, Continuous fun p => n p b)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0) :
+    ∀ a ∈ (K ×ˢ K).disjSum K₂,
+      Continuous fun p => (fam lam K f m K₂ f₂ n ω p).n₂ a := by
+  intro a ha
+  rcases a with ⟨a₁, a₂⟩ | b
+  · have h := Finset.mem_product.1 (Finset.inl_mem_disjSum.1 ha)
+    exact ((hm a₁ h.1).mul (continuous_gen hlam (hm a₂ h.2) (f a₂) (hres (f a₂)))).sub
+      ((continuous_gen hlam (hm a₁ h.1) (f a₁) (hres (f a₁))).mul
+        (continuous_resPart (hm a₂ h.2) (f a₂) (hres (f a₂))))
+  · exact hn b (Finset.inr_mem_disjSum.1 ha)
+
+/-- The first-order secular coefficient `M̂` of a family is continuous in `p`. -/
+@[tmio T, powerlib_foundation] theorem continuous_Mhat (hm : ∀ a ∈ K, Continuous fun p => m p a)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0) :
+    Continuous fun p => (fam lam K f m K₂ f₂ n ω p).Mhat :=
+  continuous_finsetSum _ fun a ha => continuous_resPart (hm a ha) (f a) (hres (f a))
+
+/-- The second-order secular coefficient `N̂` of a family is continuous in `p`. -/
+@[tmio T, powerlib_foundation] theorem continuous_Nhat (hlam : Continuous lam)
+    (hm : ∀ a ∈ K, Continuous fun p => m p a)
+    (hn : ∀ b ∈ K₂, Continuous fun p => n p b)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0) :
+    Continuous fun p => (fam lam K f m K₂ f₂ n ω p).Nhat := by
+  change Continuous fun p => ∑ a ∈ (K ×ˢ K).disjSum K₂,
+    resPart ((fam lam K f m K₂ f₂ n ω p).n₂ a) (resSet (lam p)
+      (((Sum.elim (fun q : α × α => f q.1 + f q.2) f₂ a * ω : ℝ) : ℂ) * I))
+  exact continuous_finsetSum _ fun a ha => continuous_resPart
+    (continuous_n₂ hlam hm hn hres a ha) _ (hres _)
+
+/-- The first generator `W` of a family is jointly continuous in `(p, t)`. -/
+@[tmio T, powerlib_foundation] theorem continuous_W (hlam : Continuous lam)
+    (hm : ∀ a ∈ K, Continuous fun p => m p a)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0) :
+    Continuous fun q : P × ℝ => (fam lam K f m K₂ f₂ n ω q.1).W q.2 :=
+  continuous_trig_param K f (c := fun p => genCoeff (lam p) f (m p) ω)
+    (fun a ha => continuous_gen hlam (hm a ha) (f a) (hres (f a))) ω
+
+/-- The second generator `V` of a family is jointly continuous in `(p, t)`. -/
+@[tmio T, powerlib_foundation] theorem continuous_V (hlam : Continuous lam)
+    (hm : ∀ a ∈ K, Continuous fun p => m p a)
+    (hn : ∀ b ∈ K₂, Continuous fun p => n p b)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0) :
+    Continuous fun q : P × ℝ => (fam lam K f m K₂ f₂ n ω q.1).V q.2 := by
+  change Continuous fun q : P × ℝ => trig ((K ×ˢ K).disjSum K₂)
+    (Sum.elim (fun q : α × α => f q.1 + f q.2) f₂) (genCoeff (lam q.1)
+      (Sum.elim (fun q : α × α => f q.1 + f q.2) f₂) (fam lam K f m K₂ f₂ n ω q.1).n₂ ω) ω q.2
+  exact continuous_trig_param _ _ (c := fun p => genCoeff (lam p)
+      (Sum.elim (fun q : α × α => f q.1 + f q.2) f₂) (fam lam K f m K₂ f₂ n ω p).n₂ ω)
+    (fun a ha => continuous_gen hlam (continuous_n₂ hlam hm hn hres a ha) _ (hres _)) ω
+
+/-- The frame `e^{tΛ(p)}` of a family is jointly continuous in `(p, t)`. -/
+@[tmio T, powerlib_foundation] theorem continuous_exp_fam (hlam : Continuous lam) :
+    Continuous fun q : P × ℝ => NormedSpace.exp (q.2 • diagonal (lam q.1)) := by
+  simp only [exp_smul_diagonal]
+  exact continuous_matrix fun i j => by
+    simp only [diagonal_apply]
+    split_ifs
+    · exact Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp continuous_snd).mul
+        ((continuous_apply i).comp (hlam.comp continuous_fst)))
+    · exact continuous_const
+
+/-- The residual core of a family is jointly continuous in `(p, ε, t)`. -/
+@[tmio T, powerlib_foundation] theorem continuous_residCore (hlam : Continuous lam)
+    (hm : ∀ a ∈ K, Continuous fun p => m p a)
+    (hn : ∀ b ∈ K₂, Continuous fun p => n p b)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0) :
+    Continuous fun q : P × ℝ × ℝ => (fam lam K f m K₂ f₂ n ω q.1).residCore q.2.1 q.2.2 := by
+  set D := fam lam K f m K₂ f₂ n ω
+  have hp : Continuous fun q : P × ℝ × ℝ => (q.1, q.2.2) :=
+    continuous_fst.prodMk (continuous_snd.comp continuous_snd)
+  have hM0 : Continuous fun q : P × ℝ => trig K f (m q.1) ω q.2 := continuous_trig_param K f hm ω
+  have hM : Continuous fun q : P × ℝ × ℝ => (D q.1).M q.2.2 := (hM0.comp hp :)
+  have hN0 : Continuous fun q : P × ℝ => trig K₂ f₂ (n q.1) ω q.2 :=
+    continuous_trig_param K₂ f₂ hn ω
+  have hN : Continuous fun q : P × ℝ × ℝ => (D q.1).N q.2.2 := (hN0.comp hp :)
+  have hMr0 : Continuous fun q : P × ℝ => trig K f (resCoeff (lam q.1) f (m q.1) ω) ω q.2 :=
+    continuous_trig_param K f (fun a ha => continuous_resPart (hm a ha) (f a) (hres (f a))) ω
+  have hMr : Continuous fun q : P × ℝ × ℝ => (D q.1).Mres q.2.2 := (hMr0.comp hp :)
+  have hNr0 : Continuous fun q : P × ℝ => trig ((K ×ˢ K).disjSum K₂)
+      (Sum.elim (fun q : α × α => f q.1 + f q.2) f₂)
+      (resCoeff (lam q.1) (Sum.elim (fun q : α × α => f q.1 + f q.2) f₂) (D q.1).n₂ ω) ω q.2 :=
+    continuous_trig_param _ _
+      (fun a ha => continuous_resPart (continuous_n₂ hlam hm hn hres a ha) _ (hres _)) ω
+  have hNr : Continuous fun q : P × ℝ × ℝ => (D q.1).Nres q.2.2 := (hNr0.comp hp :)
+  have hW : Continuous fun q : P × ℝ × ℝ => (D q.1).W q.2.2 :=
+    ((continuous_W hlam hm hres).comp hp :)
+  have hV : Continuous fun q : P × ℝ × ℝ => (D q.1).V q.2.2 :=
+    ((continuous_V hlam hm hn hres).comp hp :)
+  have hE : Continuous fun q : P × ℝ × ℝ => NormedSpace.exp (q.2.2 • diagonal (D q.1).lam) :=
+    ((continuous_exp_fam hlam).comp hp :)
+  have hMh : Continuous fun q : P × ℝ × ℝ => (D q.1).Mhat :=
+    ((continuous_Mhat hm hres).comp (continuous_fst (X := P) (Y := ℝ × ℝ)) :)
+  have hNh : Continuous fun q : P × ℝ × ℝ => (D q.1).Nhat :=
+    ((continuous_Nhat hlam hm hn hres).comp (continuous_fst (X := P) (Y := ℝ × ℝ)) :)
+  clear_value D
+  unfold residCore thirdRem flow2 slow nearId
+  fun_prop
+
+/-- The candidate of a family is jointly continuous in `(p, ε, t)`. -/
+@[tmio T, powerlib_foundation] theorem continuous_cand (hlam : Continuous lam)
+    (hm : ∀ a ∈ K, Continuous fun p => m p a)
+    (hn : ∀ b ∈ K₂, Continuous fun p => n p b)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0) :
+    Continuous fun q : P × ℝ × ℝ => (fam lam K f m K₂ f₂ n ω q.1).cand q.2.1 q.2.2 := by
+  set D := fam lam K f m K₂ f₂ n ω
+  have hp : Continuous fun q : P × ℝ × ℝ => (q.1, q.2.2) :=
+    continuous_fst.prodMk (continuous_snd.comp continuous_snd)
+  have hW : Continuous fun q : P × ℝ × ℝ => (D q.1).W q.2.2 :=
+    ((continuous_W hlam hm hres).comp hp :)
+  have hV : Continuous fun q : P × ℝ × ℝ => (D q.1).V q.2.2 :=
+    ((continuous_V hlam hm hn hres).comp hp :)
+  have hE : Continuous fun q : P × ℝ × ℝ => NormedSpace.exp (q.2.2 • diagonal (D q.1).lam) :=
+    ((continuous_exp_fam hlam).comp hp :)
+  have hMh : Continuous fun q : P × ℝ × ℝ => (D q.1).Mhat :=
+    ((continuous_Mhat hm hres).comp (continuous_fst (X := P) (Y := ℝ × ℝ)) :)
+  have hNh : Continuous fun q : P × ℝ × ℝ => (D q.1).Nhat :=
+    ((continuous_Nhat hlam hm hn hres).comp (continuous_fst (X := P) (Y := ℝ × ℝ)) :)
+  clear_value D
+  unfold cand flow2 slow nearId
+  fun_prop
+
+end Family
+
+/-- `‖Λ + εM + ε²N + ε³R‖ ≤ ‖Λ‖ + Σ‖m_a‖ + Σ‖n_b‖ + C_R` for `0 ≤ ε ≤ 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_sys_le {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (R : ℝ → Matrix ι ι ℂ) (t : ℝ) {CR : ℝ} (hR : ‖R t‖ ≤ CR) :
+    ‖d.sys ε R t‖ ≤ ‖diagonal d.lam‖ + ∑ a ∈ d.K, ‖d.m a‖ + ∑ b ∈ d.K₂, ‖d.n b‖ + CR := by
+  have hp : ∀ k : ℕ, ‖(ε : ℂ) ^ k‖ ≤ 1 := fun k => by
+    rw [norm_pow, Complex.norm_real, Real.norm_of_nonneg hε0]
+    exact pow_le_one₀ hε0 hε1
+  have h1 : ‖(ε : ℂ) • d.M t‖ ≤ ∑ a ∈ d.K, ‖d.m a‖ := by
+    rw [norm_smul]
+    have := hp 1
+    rw [pow_one] at this
+    exact (mul_le_of_le_one_left (norm_nonneg _) this).trans (norm_trig_le _ _ _ _ _)
+  have h2 : ‖(ε : ℂ) ^ 2 • d.N t‖ ≤ ∑ b ∈ d.K₂, ‖d.n b‖ := by
+    rw [norm_smul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (hp 2)).trans (norm_trig_le _ _ _ _ _)
+  have h3 : ‖(ε : ℂ) ^ 3 • R t‖ ≤ CR := by
+    rw [norm_smul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (hp 3)).trans hR
+  refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add
+    ((norm_add_le _ _).trans (add_le_add le_rfl h1)) h2)) h3)
+
+/-- `C(t)` is `T`-periodic. -/
+@[tmio T, powerlib_foundation] theorem nearId_period (hω : d.ω ≠ 0) (ε : ℝ) :
+    d.nearId ε (2 * Real.pi / d.ω) = d.nearId ε 0 := by
+  simp only [nearId, W, V, trig_period _ _ _ hω]
+
+/-- **The Grönwall step of `monodromy_second`, with explicit bounds.** For `0 ≤ ε`, a remainder
+with `‖R(t)‖ ≤ C_R` and bounds `‖A(t)‖ ≤ K_A`, `‖Y(t)‖ ≤ b_Y`, `‖residCore(t)‖ ≤ b_G` on `[0, T]`
+(`A = sys`, `Y = cand`), every fundamental matrix with `X(0) = I` has
+`‖X(T) C₀ − C₀ e^{TΛ} p(T)‖ ≤ (C_R b_Y + b_G) gronwallBound(0, K_A, 1, T) ε³`
+(Grönwall on `X(t)C₀ − Y(t)`, `hasDerivAt_cand`). -/
+@[tmio T, powerlib_foundation] theorem monodromy_bound (hω : 0 < d.ω) {ε CR KA bY bG : ℝ}
+    (hε0 : 0 ≤ ε) {R : ℝ → Matrix ι ι ℂ} (hR : ∀ t ∈ Icc 0 (2 * Real.pi / d.ω), ‖R t‖ ≤ CR)
+    (hA : ∀ t ∈ Icc 0 (2 * Real.pi / d.ω), ‖d.sys ε R t‖ ≤ KA)
+    (hY : ∀ t ∈ Icc 0 (2 * Real.pi / d.ω), ‖d.cand ε t‖ ≤ bY)
+    (hG : ∀ t ∈ Icc 0 (2 * Real.pi / d.ω), ‖d.residCore ε t‖ ≤ bG) {X : ℝ → Matrix ι ι ℂ}
+    (hX0 : X 0 = 1) (hX : ∀ t, HasDerivAt X (d.sys ε R t * X t) t) :
+    ‖X (2 * Real.pi / d.ω) * d.nearId ε 0 - d.nearId ε 0 *
+        NormedSpace.exp ((2 * Real.pi / d.ω) • diagonal d.lam) * d.flow2 ε (2 * Real.pi / d.ω)‖ ≤
+      (CR * bY + bG) * gronwallBound 0 KA 1 (2 * Real.pi / d.ω) * ε ^ 3 := by
+  set T := 2 * Real.pi / d.ω with hT
+  have hT0 : 0 ≤ T := by positivity
+  have hCR : 0 ≤ CR := (norm_nonneg _).trans (hR 0 ⟨le_rfl, hT0⟩)
+  set C₀ := d.nearId ε 0 with hC₀
+  set F : ℝ → Matrix ι ι ℂ := fun t => X t * C₀ - d.cand ε t with hFdef
+  have hF : ∀ t, HasDerivAt F (d.sys ε R t * F t + d.resid ε R t) t := by
+    intro t
+    refine (((hX t).mul_const C₀).sub (d.hasDerivAt_cand ε R t)).congr_deriv ?_
+    simp only [hFdef, Matrix.mul_sub, Matrix.mul_assoc]
+    abel
+  have hF0 : F 0 = 0 := by
+    simp only [hFdef, hX0, cand, flow2, zero_smul, NormedSpace.exp_zero, Matrix.one_mul,
+      Matrix.mul_one, Complex.ofReal_zero, add_zero, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, zero_pow, zero_div, sub_self, hC₀]
+  have hbound : ∀ t ∈ Ico 0 T, ‖d.sys ε R t * F t + d.resid ε R t‖ ≤
+      KA * ‖F t‖ + ε ^ 3 * (CR * bY + bG) := by
+    intro t ht
+    have htI : t ∈ Icc 0 T := Ico_subset_Icc_self ht
+    have hRY : ‖R t * d.cand ε t‖ ≤ CR * bY :=
+      (norm_mul_le _ _).trans (mul_le_mul (hR t htI) (hY t htI) (norm_nonneg _) hCR)
+    have hsum : ‖R t * d.cand ε t + d.residCore ε t‖ ≤ CR * bY + bG :=
+      (norm_add_le _ _).trans (add_le_add hRY (hG t htI))
+    have hres : ‖d.resid ε R t‖ ≤ ε ^ 3 * (CR * bY + bG) := by
+      rw [resid_eq, norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε0]
+      exact mul_le_mul_of_nonneg_left hsum (by positivity)
+    refine (norm_add_le _ _).trans (add_le_add ?_ hres)
+    exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (hA t htI) (norm_nonneg _))
+  have hg := norm_le_gronwallBound_of_norm_deriv_right_le (f := F)
+    (f' := fun t => d.sys ε R t * F t + d.resid ε R t) (δ := 0) (K := KA)
+    (ε := ε ^ 3 * (CR * bY + bG)) (a := 0) (b := T)
+    (fun t _ => (hF t).continuousAt.continuousWithinAt) (fun t _ => (hF t).hasDerivWithinAt)
+    (by rw [hF0, norm_zero]) hbound T ⟨hT0, le_rfl⟩
+  rw [sub_zero, Dynamics.gronwallBound_zero_eq_mul] at hg
+  have hFT : F T = X T * C₀ - C₀ * NormedSpace.exp (T • diagonal d.lam) * d.flow2 ε T := by
+    simp only [hFdef, cand, hT, d.nearId_period hω.ne', hC₀]
+  rw [hFT] at hg
+  calc _ ≤ ε ^ 3 * (CR * bY + bG) * gronwallBound 0 KA 1 T := hg
+    _ = _ := by ring
+
+/-- **The monodromy to `O(ε³)`, uniformly over a compact family.** Let the eigenvalues `λ(p)` and
+the coefficients `m_a(p)`, `n_b(p)` of a family (`fam`) depend continuously on a parameter `p`,
+with a fixed resonance pattern, and let `S` be compact. For `p ∈ S`, `0 ≤ ε ≤ 1`, any `R` with
+`‖R(t)‖ ≤ C_R` on `[0, T]` (`T = 2π/ω`) and any fundamental matrix `X` of
+`ẋ = (Λ_p + εM_p + ε²N_p + ε³R) x` with `X(0) = I`:
+`‖X(T) C₀ − C₀ e^{TΛ_p} (I + TB + (T²/2)B²)‖ ≤ K_m ε³` (`C₀ = C_p(0)`, `B = εM̂_p + ε²N̂_p`) with
+one `K_m` for all `p ∈ S`, `ε` and `R` (`monodromy_bound`, with the bounds of `cand` and
+`residCore` on `S × [0, 1] × [0, T]`). -/
+@[tmio T, powerlib_foundation] theorem monodromy_family {P : Type*} [TopologicalSpace P]
+    {lam : P → ι → ℂ} {K : Finset α} {f : α → ℤ} {m : P → α → Matrix ι ι ℂ} {K₂ : Finset β}
+    {f₂ : β → ℤ} {n : P → β → Matrix ι ι ℂ} {ω : ℝ} (hω : 0 < ω) (hlam : Continuous lam)
+    (hm : ∀ a ∈ K, Continuous fun p => m p a) (hn : ∀ b ∈ K₂, Continuous fun p => n p b)
+    (hres : ∀ (k : ℤ) i j p q, ((k * ω : ℝ) : ℂ) * I - lam p i + lam p j = 0 →
+      ((k * ω : ℝ) : ℂ) * I - lam q i + lam q j = 0)
+    {S : Set P} (hS : IsCompact S) (CR : ℝ) :
+    ∃ Km : ℝ, ∀ p ∈ S, ∀ ε : ℝ, 0 ≤ ε → ε ≤ 1 → ∀ R : ℝ → Matrix ι ι ℂ,
+      (∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖R t‖ ≤ CR) → ∀ X : ℝ → Matrix ι ι ℂ, X 0 = 1 →
+      (∀ t, HasDerivAt X ((fam lam K f m K₂ f₂ n ω p).sys ε R t * X t) t) →
+      ‖X (2 * Real.pi / ω) * (fam lam K f m K₂ f₂ n ω p).nearId ε 0 -
+          (fam lam K f m K₂ f₂ n ω p).nearId ε 0 *
+          NormedSpace.exp ((2 * Real.pi / ω) • diagonal (lam p)) *
+          (fam lam K f m K₂ f₂ n ω p).flow2 ε (2 * Real.pi / ω)‖ ≤ Km * ε ^ 3 := by
+  set T := 2 * Real.pi / ω with hT
+  have hcomp : IsCompact (S ×ˢ (Icc (0 : ℝ) 1 ×ˢ Icc 0 T)) :=
+    hS.prod (isCompact_Icc.prod isCompact_Icc)
+  obtain ⟨bG, hbG⟩ := hcomp.exists_bound_of_continuousOn
+    (continuous_residCore hlam hm hn hres).continuousOn
+  obtain ⟨bY, hbY⟩ := hcomp.exists_bound_of_continuousOn
+    (continuous_cand hlam hm hn hres).continuousOn
+  have hsum : Continuous fun p => ‖diagonal (lam p)‖ + ∑ a ∈ K, ‖m p a‖ + ∑ b ∈ K₂, ‖n p b‖ :=
+    ((continuous_matrix fun i j => by
+      simp only [diagonal_apply]; split_ifs
+      · exact (continuous_apply i).comp hlam
+      · exact continuous_const).norm.add
+      (continuous_finsetSum _ fun a ha => (hm a ha).norm)).add
+      (continuous_finsetSum _ fun b hb => (hn b hb).norm)
+  obtain ⟨Bn, hBn⟩ := hS.exists_bound_of_continuousOn hsum.continuousOn
+  refine ⟨(|CR| * bY + bG) * gronwallBound 0 (Bn + |CR|) 1 T,
+    fun p hp ε hε0 hε1 R hR X hX0 hX => ?_⟩
+  have hR' : ∀ t ∈ Icc 0 T, ‖R t‖ ≤ |CR| := fun t ht => (hR t ht).trans (le_abs_self _)
+  have hA : ∀ t ∈ Icc 0 T, ‖(fam lam K f m K₂ f₂ n ω p).sys ε R t‖ ≤ Bn + |CR| := fun t ht => by
+    have h : ‖(fam lam K f m K₂ f₂ n ω p).sys ε R t‖ ≤
+        ‖diagonal (lam p)‖ + ∑ a ∈ K, ‖m p a‖ + ∑ b ∈ K₂, ‖n p b‖ + |CR| :=
+      (fam lam K f m K₂ f₂ n ω p).norm_sys_le hε0 hε1 R t (hR' t ht)
+    have hb := (Real.le_norm_self _).trans (hBn p hp)
+    linarith
+  exact (fam lam K f m K₂ f₂ n ω p).monodromy_bound hω hε0 hR' hA
+    (fun t ht => hbY (p, ε, t) ⟨hp, ⟨hε0, hε1⟩, ht⟩)
+    (fun t ht => hbG (p, ε, t) ⟨hp, ⟨hε0, hε1⟩, ht⟩) hX0 hX
+
+/-- **The monodromy to `O(ε³)`.** For `0 ≤ ε ≤ 1`, any `R` with `‖R(t)‖ ≤ C_R` on `[0, T]`
+(`T = 2π/ω`) and any fundamental matrix `X` of `ẋ = (Λ + εM + ε²N + ε³R) x` with `X(0) = I`:
+`‖X(T) C₀ − C₀ e^{TΛ} (I + TB + (T²/2)B²)‖ ≤ K_m ε³`, `C₀ = C(0)`, `B = εM̂ + ε²N̂`, with `K_m`
+independent of `ε` and `R`. In the coordinates `C₀`, the monodromy is `e^{TΛ}e^{TB} + O(ε³)`
+(`monodromy_family` for the one-point family). -/
+@[tmio T, powerlib_foundation] theorem monodromy_second (hω : 0 < d.ω) (CR : ℝ) :
+    ∃ Km : ℝ, ∀ ε : ℝ, 0 ≤ ε → ε ≤ 1 → ∀ R : ℝ → Matrix ι ι ℂ,
+      (∀ t ∈ Icc 0 (2 * Real.pi / d.ω), ‖R t‖ ≤ CR) → ∀ X : ℝ → Matrix ι ι ℂ, X 0 = 1 →
+      (∀ t, HasDerivAt X (d.sys ε R t * X t) t) →
+      ‖X (2 * Real.pi / d.ω) * d.nearId ε 0 - d.nearId ε 0 *
+          NormedSpace.exp ((2 * Real.pi / d.ω) • diagonal d.lam) *
+          d.flow2 ε (2 * Real.pi / d.ω)‖ ≤ Km * ε ^ 3 := by
+  obtain ⟨Km, h⟩ := monodromy_family (P := Unit) (lam := fun _ => d.lam) (K := d.K) (f := d.f)
+    (m := fun _ => d.m) (K₂ := d.K₂) (f₂ := d.f₂) (n := fun _ => d.n) hω continuous_const
+    (fun _ _ => continuous_const) (fun _ _ => continuous_const) (fun _ _ _ _ _ h => h)
+    isCompact_univ CR
+  exact ⟨Km, h () (mem_univ _)⟩
+
+end Data
+
+/-! ### The diagonal of the second-order coefficient -/
+
+/-- **An entry of the secular coefficient.** If `λ_i − λ_j = j h₀ ω` (`ω ≠ 0`, `h₀ ∈ ℤ`), the entry
+`(i, j)` of a harmonic is kept exactly when its number is `h₀`, so the entry `(i, j)` of the
+secular coefficient is the sum of the entries of the harmonics of number `h₀`. -/
+@[tmio T, powerlib_foundation] theorem secular_apply {lam : ι → ℂ} {α : Type*} (K : Finset α)
+    (f : α → ℤ) (c : α → Matrix ι ι ℂ) {ω : ℝ} (hω : ω ≠ 0) {i j : ι} {h₀ : ℤ}
+    (hij : lam i - lam j = ((h₀ * ω : ℝ) : ℂ) * I) :
+    secular lam K f c ω i j = ∑ a ∈ K, if f a = h₀ then c a i j else 0 := by
+  simp only [secular, Matrix.sum_apply]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  have hm : (i, j) ∈ resSet lam (freq f ω a) ↔ f a = h₀ := by
+    rw [mem_resSet, freq]
+    have e : ((f a * ω : ℝ) : ℂ) * I - lam i + lam j = (((f a - h₀ : ℤ) * ω : ℝ) : ℂ) * I := by
+      push_cast at hij ⊢
+      linear_combination -hij
+    rw [e, mul_eq_zero, or_iff_left I_ne_zero, ofReal_eq_zero, mul_eq_zero, or_iff_left hω,
+      Int.cast_eq_zero, sub_eq_zero]
+  simp only [resCoeff, resPart, of_apply, hm]
+
+/-- **The diagonal of the secular coefficient** is the sum of the diagonals of the harmonics of
+number `0` (`secular_apply` with `h₀ = 0`). -/
+@[tmio T, powerlib_foundation] theorem secular_diag {lam : ι → ℂ} {α : Type*} (K : Finset α)
+    (f : α → ℤ) (c : α → Matrix ι ι ℂ) {ω : ℝ} (hω : ω ≠ 0) (m : ι) :
+    secular lam K f c ω m m = ∑ a ∈ K, if f a = 0 then c a m m else 0 :=
+  secular_apply K f c hω (h₀ := 0) (by simp)
+
+omit [DecidableEq ι] in
+/-- The kept set of `−ν` is the transpose of that of `ν`. -/
+@[tmio T, powerlib_foundation] theorem resSet_neg (lam : ι → ℂ) (ν : ℂ) :
+    resSet lam (-ν) = (resSet lam ν).map (Equiv.prodComm ι ι).toEmbedding := by
+  ext ⟨i, j⟩
+  rw [Finset.mem_map_equiv, mem_resSet]
+  change _ ↔ (j, i) ∈ resSet lam ν
+  rw [mem_resSet]
+  constructor <;> intro h <;> linear_combination -h
+
+/-- The second-order shift of a constant first-order coupling `A'` (a detuning):
+`δ(m) = Σ_{λ_k ≠ λ_m} A'_mk A'_km/(λ_m − λ_k)`. -/
+def detuneShift (lam : ι → ℂ) (A' : Matrix ι ι ℂ) (m : ι) : ℂ :=
+  ∑ k, if lam k = lam m then 0 else A' m k * A' k m / (lam m - lam k)
+
+/-- The modal system of the variational matrix of a forced orbit: `M(t) = A' + (Ã e^{jωt} +
+B̃ e^{−jωt})/2` (`A' = L A₀' R` a constant first-order term such as a detuning, `Ã = L A₁ R`,
+`B̃ = L Ā₁ R`) and the projected `ε²` term `N(t) = Σ_b e^{jf₂_bωt} n_b`. -/
+def pump (lam : ι → ℂ) (A' At Bt : Matrix ι ι ℂ) (ω : ℝ) {β : Type*} (K₂ : Finset β)
+    (f₂ : β → ℤ) (n : β → Matrix ι ι ℂ) : Data ι (Fin 3) β :=
+  ⟨lam, Finset.univ, ![0, 1, -1], ![A', (1 / 2 : ℂ) • At, (1 / 2 : ℂ) • Bt], K₂, f₂, n, ω⟩
+
+section Pump
+
+variable {β : Type*}
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The first-order term of `pump` is `A'` plus the pump of `SecondOrderShift`. -/
+@[tmio T, powerlib_foundation] theorem pump_M (lam : ι → ℂ) (A' At Bt : Matrix ι ι ℂ) (ω : ℝ)
+    (K₂ : Finset β) (f₂ : β → ℤ) (n : β → Matrix ι ι ℂ) (t : ℝ) :
+    (pump lam A' At Bt ω K₂ f₂ n).M t =
+      A' + SecondOrderShift.harmonic ((1 / 2 : ℂ) • At) ((1 / 2 : ℂ) • Bt) ω t := by
+  simp only [Data.M, trig, pump, Fin.sum_univ_three, SecondOrderShift.harmonic]
+  simp only [cons_val_zero, cons_val_one, cons_val_two, Nat.succ_eq_add_one, Nat.reduceAdd,
+    tail_cons, head_cons]
+  have e1 : (((-1 : ℤ) : ℝ) * ω * t : ℝ) = -(ω * t) := by push_cast; ring
+  rw [e1]
+  push_cast
+  simp only [zero_mul, Complex.exp_zero, one_smul, one_mul, neg_mul]
+  abel
+
+/-- **The true second-order coefficient on the diagonal.** For the modal system `pump` and
+`ω ≠ 0`: `N̂_mm = s₂(m) + δ(m) + N̄_mm`, with `s₂` the shift of `SecondOrderShift` on the canonical
+resonance set (`frame.py`'s `A₁` part), `δ = detuneShift` the shift of the constant coupling and
+`N̄_mm = Σ_{f₂_b = 0} (n_b)_mm` the mean of the projected `ε²` term (`secular_diag`,
+`SecondOrderShift.meanSecond_diag`). -/
+@[tmio T, powerlib_foundation] theorem pump_Nhat_diag (lam : ι → ℂ) (A' At Bt : Matrix ι ι ℂ)
+    {ω : ℝ} (hω : ω ≠ 0) (K₂ : Finset β) (f₂ : β → ℤ) (n : β → Matrix ι ι ℂ) (m : ι) :
+    (pump lam A' At Bt ω K₂ f₂ n).Nhat m m =
+      SecondOrderShift.s2 lam At Bt ω (resSet lam ((ω : ℂ) * I)) m + detuneShift lam A' m +
+        ∑ b ∈ K₂, if f₂ b = 0 then n b m m else 0 := by
+  set d := pump lam A' At Bt ω K₂ f₂ n
+  set res := resSet lam ((ω : ℂ) * I)
+  have hf1 : freq d.f d.ω 1 = (ω : ℂ) * I := by simp [freq, d, pump]
+  have hf2 : freq d.f d.ω 2 = -((ω : ℂ) * I) := by simp [freq, d, pump]
+  have hf0 : freq d.f d.ω 0 = 0 := by simp [freq, d, pump]
+  have hG1 : genCoeff d.lam d.f d.m d.ω 1 = SecondOrderShift.genP lam At ω res := by
+    rw [SecondOrderShift.genP_eq, genCoeff, hf1]; rfl
+  have hG2 : genCoeff d.lam d.f d.m d.ω 2 = SecondOrderShift.genM lam Bt ω res := by
+    rw [SecondOrderShift.genM_eq, genCoeff, hf2, resSet_neg]; rfl
+  have hR1 : resCoeff d.lam d.f d.m d.ω 1 = SecondOrderShift.resP At res := by
+    rw [SecondOrderShift.resP_eq, resCoeff, hf1]; rfl
+  have hR2 : resCoeff d.lam d.f d.m d.ω 2 = SecondOrderShift.resM Bt res := by
+    rw [SecondOrderShift.resM_eq, resCoeff, hf2, resSet_neg]; rfl
+  have hS : ∀ i j, (i, j) ∈ resSet lam 0 ↔ lam j = lam i := fun i j => by
+    rw [mem_resSet]; constructor <;> intro h <;> linear_combination h
+  have h00 : d.n₂ (Sum.inl (0, 0)) m m = detuneShift lam A' m := by
+    have hl : d.lam = lam := rfl
+    have hm : d.m 0 = A' := rfl
+    simp only [Data.n₂, Sum.elim_inl, Matrix.sub_apply, mul_apply, ← Finset.sum_sub_distrib,
+      detuneShift, genCoeff, resCoeff, hf0, hl, hm]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    simp only [gen, resPart, of_apply, hS]
+    by_cases h : lam k = lam m
+    · simp [h]
+    · have h' : lam m ≠ lam k := Ne.symm h
+      simp only [h, h', ite_false, mul_zero, sub_zero]
+      rw [show (0 : ℂ) - lam k + lam m = lam m - lam k by ring]
+      ring
+  have h12 : d.n₂ (Sum.inl (1, 2)) m m + d.n₂ (Sum.inl (2, 1)) m m =
+      SecondOrderShift.meanSecond lam At Bt ω res m m := by
+    simp only [Data.n₂, Sum.elim_inl, hG1, hG2, hR1, hR2, SecondOrderShift.meanSecond,
+      Matrix.sub_apply, Matrix.add_apply]
+    have hm1 : d.m 1 = (1 / 2 : ℂ) • At := rfl
+    have hm2 : d.m 2 = (1 / 2 : ℂ) • Bt := rfl
+    rw [hm1, hm2]
+    ring
+  have hK : d.K = Finset.univ := rfl
+  have hK₂ : d.K₂ = K₂ := rfl
+  have hf : d.f = ![0, 1, -1] := rfl
+  have hf₂ : d.f₂ = f₂ := rfl
+  have hn : ∀ b, d.n₂ (Sum.inr b) = n b := fun b => rfl
+  rw [Data.Nhat, secular_diag _ _ _ (show d.ω ≠ 0 from hω), Data.idx₂, Finset.sum_disjSum,
+    Finset.sum_product, ← SecondOrderShift.meanSecond_diag, ← h12, ← h00]
+  simp only [hK, hK₂, Fin.sum_univ_three, Data.f₂', Sum.elim_inl, Sum.elim_inr, hf, hf₂, hn]
+  norm_num
+  ring
+
+/-- **Mathieu type: `N̂_mm = s₂(m)`.** With no constant first-order coupling and no `ε²` term (a
+variational matrix exactly `A₀ + ε Re{A₁ e^{jωt}}`, as for a field `A(u) x + b(u)` with `A` affine
+in the input), the diagonal of the second-order coefficient is the shift `s₂` of `frame.py`. -/
+@[tmio T, powerlib_foundation] theorem pump_Nhat_diag_mathieu (lam : ι → ℂ)
+    (At Bt : Matrix ι ι ℂ) {ω : ℝ} (hω : ω ≠ 0) (f₂ : β → ℤ) (n : β → Matrix ι ι ℂ) (m : ι) :
+    (pump lam 0 At Bt ω ∅ f₂ n).Nhat m m =
+      SecondOrderShift.s2 lam At Bt ω (resSet lam ((ω : ℂ) * I)) m := by
+  rw [pump_Nhat_diag _ _ _ _ hω]
+  simp [detuneShift]
+
+/-- **The diagonal of the first-order coefficient.** For the modal system `pump` and `ω ≠ 0`,
+`M̂_mm = A'_mm`: the pump harmonics `e^{±jωt}` average out of the diagonal (`secular_diag`). -/
+@[tmio T, powerlib_foundation] theorem pump_Mhat_diag (lam : ι → ℂ) (A' At Bt : Matrix ι ι ℂ)
+    {ω : ℝ} (hω : ω ≠ 0) (K₂ : Finset β) (f₂ : β → ℤ) (n : β → Matrix ι ι ℂ) (m : ι) :
+    (pump lam A' At Bt ω K₂ f₂ n).Mhat m m = A' m m := by
+  rw [Data.Mhat, secular_diag _ _ _ (show (pump lam A' At Bt ω K₂ f₂ n).ω ≠ 0 from hω)]
+  simp [pump, Fin.sum_univ_three]
+
+end Pump
+
+/-! ### Norm estimates for the second-order monodromy -/
+
+section Estimates
+
+variable {Z : Type*} [Fintype Z] [DecidableEq Z]
+
+/-- A diagonal action with every `|e_i| ≤ E` scales the norm by at most `E`. -/
+@[tmio T, powerlib_foundation] theorem norm_diagonal_mulVec_le {e : ι → ℂ} {E : ℝ} (hE : 0 ≤ E)
+    (he : ∀ i, ‖e i‖ ≤ E) (u : ι → ℂ) : ‖diagonal e *ᵥ u‖ ≤ E * ‖u‖ := by
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_
+  rw [mulVec_diagonal, norm_mul]
+  exact mul_le_mul (he i) (norm_le_pi_norm u i) (norm_nonneg _) hE
+
+/-- A diagonal shift with every `|μ − e_i| ≥ δ ≥ 0`: `δ‖w‖ ≤ ‖(μ − diag e) w‖` (sup norm). -/
+@[tmio T, powerlib_foundation] theorem diag_lower {e : ι → ℂ} {μ : ℂ} {δ : ℝ} (hδ : 0 ≤ δ)
+    (he : ∀ i, δ ≤ ‖μ - e i‖) (w : ι → ℂ) :
+    δ * ‖w‖ ≤ ‖(μ • (1 : Matrix ι ι ℂ) - diagonal e) *ᵥ w‖ := by
+  have hz : ∀ i, δ * ‖w i‖ ≤ ‖(μ • (1 : Matrix ι ι ℂ) - diagonal e) *ᵥ w‖ := fun i => by
+    refine le_trans ?_ (norm_le_pi_norm _ i)
+    rw [sub_mulVec, smul_mulVec, one_mulVec, Pi.sub_apply, Pi.smul_apply, mulVec_diagonal,
+      smul_eq_mul, ← sub_mul, norm_mul]
+    exact mul_le_mul_of_nonneg_right (he i) (norm_nonneg _)
+  rcases hδ.eq_or_lt with h0 | hpos
+  · rw [← h0, zero_mul]; exact norm_nonneg _
+  · rw [mul_comm, ← le_div_iff₀ hpos]
+    refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_
+    rw [le_div_iff₀ hpos, mul_comm]
+    exact hz i
+
+/-- **A diagonal block away from `μ`.** If `|μ − e_i| ≥ δ ≥ 0`, `|e_i| ≤ E` (`0 ≤ E`) and
+`‖X‖ ≤ Q`: `‖(μ − diag(e)(I + X)) w‖ ≥ (δ − EQ)‖w‖` (the non-critical block). -/
+@[tmio T, powerlib_foundation] theorem rest_lower {e : ι → ℂ} {μ : ℂ} {δ E Q : ℝ} (hδ : 0 ≤ δ)
+    (hμe : ∀ i, δ ≤ ‖μ - e i‖) (hE : 0 ≤ E) (he : ∀ i, ‖e i‖ ≤ E) {X : Matrix ι ι ℂ}
+    (hX : ‖X‖ ≤ Q) (w : ι → ℂ) :
+    (δ - E * Q) * ‖w‖ ≤ ‖(μ • (1 : Matrix ι ι ℂ) - diagonal e * (1 + X)) *ᵥ w‖ := by
+  have e1 : (μ • (1 : Matrix ι ι ℂ) - diagonal e * (1 + X)) *ᵥ w =
+      (μ • (1 : Matrix ι ι ℂ) - diagonal e) *ᵥ w - diagonal e *ᵥ (X *ᵥ w) := by
+    rw [Matrix.mul_add, Matrix.mul_one, sub_mulVec, sub_mulVec, add_mulVec, mulVec_mulVec]
+    abel
+  have h1 : δ * ‖w‖ ≤ ‖(μ • (1 : Matrix ι ι ℂ) - diagonal e) *ᵥ w‖ := diag_lower hδ hμe w
+  have h2 : ‖diagonal e *ᵥ (X *ᵥ w)‖ ≤ E * (Q * ‖w‖) :=
+    (norm_diagonal_mulVec_le hE he _).trans (mul_le_mul_of_nonneg_left
+      ((linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right hX (norm_nonneg _))) hE)
+  rw [e1]
+  have := norm_sub_norm_le ((μ • (1 : Matrix ι ι ℂ) - diagonal e) *ᵥ w)
+    (diagonal e *ᵥ (X *ᵥ w))
+  nlinarith
+
+/-- A matrix within `1/2` of `I` is invertible: `A A⁻¹ = I`, `A⁻¹ A = I`, `‖A⁻¹‖ ≤ 2`, and
+`‖z‖ ≤ 2‖A z‖`. -/
+@[tmio T, powerlib_foundation] theorem near_one {A : Matrix ι ι ℂ} (hA : ‖A - 1‖ ≤ 1 / 2) :
+    (∀ z, ‖z‖ ≤ 2 * ‖A *ᵥ z‖) ∧ A * A⁻¹ = 1 ∧ A⁻¹ * A = 1 ∧ ‖A⁻¹‖ ≤ 2 := by
+  have hz : ∀ z, ‖z‖ ≤ 2 * ‖A *ᵥ z‖ := fun z => by
+    have e : z = A *ᵥ z - (A - 1) *ᵥ z := by rw [sub_mulVec, one_mulVec]; abel
+    have h1 : ‖(A - 1) *ᵥ z‖ ≤ ‖z‖ / 2 :=
+      (linfty_opNorm_mulVec _ _).trans (by nlinarith [norm_nonneg z])
+    have h2 := norm_sub_le (A *ᵥ z) ((A - 1) *ᵥ z)
+    rw [← e] at h2
+    linarith
+  have hdet : IsUnit A.det := by
+    rw [isUnit_iff_ne_zero]
+    intro h0
+    obtain ⟨v, hv, hAv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
+    have := hz v
+    rw [hAv, norm_zero, mul_zero] at this
+    exact hv (norm_le_zero_iff.1 this)
+  have h1 : A * A⁻¹ = 1 := mul_nonsing_inv A hdet
+  refine ⟨hz, h1, nonsing_inv_mul A hdet, ?_⟩
+  refine BlockAveraging.opNorm_le_of_mulVec (by norm_num) fun v => ?_
+  have := hz (A⁻¹ *ᵥ v)
+  rwa [mulVec_mulVec, h1, one_mulVec] at this
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- `‖τB + (τ²/2)B²‖ ≤ |τ|‖B‖ + |τ|²‖B‖²/2`. -/
+@[tmio T, powerlib_foundation] theorem norm_quadPart_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (B : Matrix κ κ ℂ) (τ : ℂ) :
+    ‖τ • B + (τ ^ 2 / 2) • (B * B)‖ ≤ ‖τ‖ * ‖B‖ + ‖τ‖ ^ 2 * ‖B‖ ^ 2 / 2 := by
+  refine (norm_add_le _ _).trans (add_le_add (norm_smul_le _ _) ?_)
+  rw [norm_smul, norm_div, norm_pow, Complex.norm_two]
+  have := norm_mul_le B B
+  nlinarith [norm_nonneg τ, pow_nonneg (norm_nonneg τ) 2]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- `‖TB + (T²/2)B²‖ ≤ ε(Tb + T²b²/2)` for `‖B‖ ≤ εb`, `0 ≤ ε ≤ 1`, `0 ≤ T`. -/
+@[tmio T, powerlib_foundation] theorem norm_quadPart_eps {κ : Type*} [Fintype κ]
+    [DecidableEq κ] {B : Matrix κ κ ℂ} {T ε b : ℝ} (hT : 0 ≤ T) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (hB : ‖B‖ ≤ ε * b) :
+    ‖(T : ℂ) • B + ((T : ℂ) ^ 2 / 2) • (B * B)‖ ≤ ε * (T * b + T ^ 2 * b ^ 2 / 2) := by
+  have hTn : ‖(T : ℂ)‖ = T := by rw [Complex.norm_real, Real.norm_of_nonneg hT]
+  have hε2 : ε ^ 2 ≤ ε := by nlinarith
+  calc _ ≤ ‖(T : ℂ)‖ * ‖B‖ + ‖(T : ℂ)‖ ^ 2 * ‖B‖ ^ 2 / 2 := norm_quadPart_le B _
+    _ ≤ T * (ε * b) + T ^ 2 * (ε * b) ^ 2 / 2 := by rw [hTn]; gcongr
+    _ = T * b * ε + ε ^ 2 * (T ^ 2 * b ^ 2 / 2) := by ring
+    _ ≤ T * b * ε + ε * (T ^ 2 * b ^ 2 / 2) := by gcongr
+    _ = ε * (T * b + T ^ 2 * b ^ 2 / 2) := by ring
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- An eigenvalue of `B` is at most `‖B‖`: a root of `det(z − B)` has `|ν| ≤ ‖B‖`. -/
+@[tmio T, powerlib_foundation] theorem norm_root_le {B : Matrix (Fin 2) (Fin 2) ℂ} {ν₁ ν₂ : ℂ}
+    (h : ∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - B).det = (z - ν₁) * (z - ν₂)) :
+    ‖ν₁‖ ≤ ‖B‖ ∧ ‖ν₂‖ ≤ ‖B‖ := by
+  have key : ∀ ν : ℂ, (ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) - B).det = 0 → ‖ν‖ ≤ ‖B‖ :=
+    fun ν hν => by
+      obtain ⟨v, hv, hBv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hν
+      rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hBv
+      have h1 := linfty_opNorm_mulVec B v
+      rw [← hBv, norm_smul] at h1
+      exact le_of_mul_le_mul_right h1 (norm_pos_iff.2 hv)
+  exact ⟨key ν₁ (by rw [h, sub_self, zero_mul]), key ν₂ (by rw [h, sub_self, mul_zero])⟩
+
+/-- The pseudo-eigenvector of the approximate monodromy: an eigenvector `X(T) v = μ v` gives
+`w = C₀⁻¹ v ≠ 0` with `‖(μ − e^{TΛ} p(T)) w‖ ≤ 2 K_m ε³ ‖w‖` (`monodromy_second`, `near_one`). -/
+@[tmio T, powerlib_foundation] theorem pseudo_eig {X D C₀ : Matrix ι ι ℂ} {η : ℝ}
+    (hC : ‖C₀ - 1‖ ≤ 1 / 2) (hX : ‖X * C₀ - C₀ * D‖ ≤ η) {μ : ℂ} {v : ι → ℂ} (hv : v ≠ 0)
+    (hμv : X *ᵥ v = μ • v) :
+    ∃ w : ι → ℂ, w ≠ 0 ∧ C₀ *ᵥ w = v ∧ ‖(μ • (1 : Matrix ι ι ℂ) - D) *ᵥ w‖ ≤ 2 * η * ‖w‖ := by
+  obtain ⟨hz, h1, -, -⟩ := near_one hC
+  refine ⟨C₀⁻¹ *ᵥ v, fun h0 => hv ?_, by rw [mulVec_mulVec, h1, one_mulVec], ?_⟩
+  · rw [← one_mulVec v, ← h1, ← mulVec_mulVec, h0, mulVec_zero]
+  · set w := C₀⁻¹ *ᵥ v
+    have hw : C₀ *ᵥ w = v := by rw [mulVec_mulVec, h1, one_mulVec]
+    have e : C₀ *ᵥ ((μ • (1 : Matrix ι ι ℂ) - D) *ᵥ w) = (X * C₀ - C₀ * D) *ᵥ w := by
+      rw [mulVec_mulVec, Matrix.mul_sub, sub_mulVec, sub_mulVec]
+      congr 1
+      rw [mul_smul_comm, Matrix.mul_one, smul_mulVec, hw, ← mulVec_mulVec, hw, hμv]
+    refine (hz _).trans ?_
+    rw [e, mul_assoc]
+    exact mul_le_mul_of_nonneg_left ((linfty_opNorm_mulVec _ _).trans
+      (mul_le_mul_of_nonneg_right hX (norm_nonneg _))) zero_le_two
+
+omit [DecidableEq Z] in
+/-- The blocks of a vector on `κ ⊕ Z` are no larger than the vector (sup norm). -/
+@[tmio T, powerlib_foundation] theorem norm_comp_le {κ : Type*} [Fintype κ] (w : κ ⊕ Z → ℂ) :
+    ‖w ∘ Sum.inl‖ ≤ ‖w‖ ∧ ‖w ∘ Sum.inr‖ ≤ ‖w‖ :=
+  ⟨(pi_norm_le_iff_of_nonneg (norm_nonneg w)).2 fun i => norm_le_pi_norm w (Sum.inl i),
+    (pi_norm_le_iff_of_nonneg (norm_nonneg w)).2 fun z => norm_le_pi_norm w (Sum.inr z)⟩
+
+omit [DecidableEq Z] in
+/-- The sup norm of a vector on `κ ⊕ Z` is that of one of its two blocks. -/
+@[tmio T, powerlib_foundation] theorem norm_le_blocks {κ : Type*} [Fintype κ] (w : κ ⊕ Z → ℂ) :
+    ‖w‖ ≤ ‖w ∘ Sum.inl‖ ∨ ‖w‖ ≤ ‖w ∘ Sum.inr‖ := by
+  by_contra h
+  push Not at h
+  have : ‖w‖ ≤ max ‖w ∘ Sum.inl‖ ‖w ∘ Sum.inr‖ := by
+    refine (pi_norm_le_iff_of_nonneg (le_max_of_le_left (norm_nonneg _))).2 fun x => ?_
+    rcases x with i | z
+    · exact le_max_of_le_left (norm_le_pi_norm (w ∘ Sum.inl) i)
+    · exact le_max_of_le_right (norm_le_pi_norm (w ∘ Sum.inr) z)
+  rcases le_total ‖w ∘ Sum.inl‖ ‖w ∘ Sum.inr‖ with h' | h'
+  · rw [max_eq_right h'] at this; linarith [h.2]
+  · rw [max_eq_left h'] at this; linarith [h.1]
+
+/-- **The contracting cluster at scale `ε`.** If `‖B‖ ≤ εb` and the roots of `B` have real parts
+`≤ −κε²` and are `sε` apart, then `‖(μ − c q(TB)) w‖ > 2Kε³‖w‖` for `|μ| ≥ 1`, `|c| = 1`, once
+`ε < 1/(2Tb + 1)`, `ε < 2κ/(T³b⁴ + 1)` and `ε < T²κs/(128K(K + q₀) + 1)`,
+`q₀ = Tb + T²b²/2` (`cluster_lower`, `norm_quad_le`, `norm_quad_sub_ge`). -/
+@[tmio T, powerlib_foundation] theorem cluster_lower_eps {B : Matrix (Fin 2) (Fin 2) ℂ}
+    {c μ : ℂ} {T ε κ s b K : ℝ} (hT : 0 < T) (hε : 0 < ε) (hε1 : ε < 1)
+    (hs : 0 < s) (hb : 0 ≤ b) (hK : 0 ≤ K) (hB : ‖B‖ ≤ ε * b)
+    (hroots : ∀ ν₁ ν₂ : ℂ, (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - B).det =
+      (z - ν₁) * (z - ν₂)) → ν₁.re ≤ -(κ * ε ^ 2) ∧ ν₂.re ≤ -(κ * ε ^ 2) ∧ s * ε ≤ ‖ν₁ - ν₂‖)
+    (hεT : ε < 1 / (2 * T * b + 1)) (hε4 : ε < 2 * κ / (T ^ 3 * b ^ 4 + 1))
+    (hε5 : ε < T ^ 2 * κ * s / (128 * K * (K + (T * b + T ^ 2 * b ^ 2 / 2)) + 1))
+    (hc : ‖c‖ = 1) (hμ : 1 ≤ ‖μ‖) {w : Fin 2 → ℂ} (hw : w ≠ 0) :
+    2 * (K * ε ^ 3) * ‖w‖ <
+      ‖(μ • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
+        c • (1 + (T : ℂ) • B + ((T : ℂ) ^ 2 / 2) • (B * B))) *ᵥ w‖ := by
+  set q₀ := T * b + T ^ 2 * b ^ 2 / 2 with hq₀
+  have hq₀0 : 0 ≤ q₀ := by positivity
+  have hε2 : ε ^ 2 ≤ ε := by nlinarith
+  have hε3 : ε ^ 3 ≤ ε := by nlinarith [pow_nonneg hε.le 2]
+  have hTn : ‖(T : ℂ)‖ = T := by rw [Complex.norm_real, Real.norm_of_nonneg hT.le]
+  have hQ : ‖(T : ℂ) • B + ((T : ℂ) ^ 2 / 2) • (B * B)‖ ≤ ε * q₀ :=
+    norm_quadPart_eps hT.le hε.le hε1.le hB
+  obtain ⟨ν₁, ν₂, hν⟩ := exists_roots_two B
+  obtain ⟨hre₁, hre₂, hsep⟩ := hroots ν₁ ν₂ hν
+  obtain ⟨hn₁, hn₂⟩ := norm_root_le hν
+  have hTb : T * (ε * b) ≤ 1 / 2 := by
+    rw [lt_div_iff₀ (by positivity)] at hεT
+    nlinarith
+  have hsm : ∀ ν : ℂ, ‖ν‖ ≤ ε * b → ‖(T : ℂ) * ν‖ ≤ 1 / 2 := fun ν hn => by
+    rw [norm_mul, hTn]
+    exact (mul_le_mul_of_nonneg_left hn hT.le).trans hTb
+  have h4 : T ^ 4 * (ε * b) ^ 4 ≤ 2 * (T * (κ * ε ^ 2)) := by
+    rw [lt_div_iff₀ (by positivity)] at hε4
+    have h5 : T ^ 3 * b ^ 4 * ε ^ 2 ≤ 2 * κ := by
+      have : T ^ 3 * b ^ 4 * ε ^ 2 ≤ T ^ 3 * b ^ 4 * ε :=
+        mul_le_mul_of_nonneg_left hε2 (by positivity)
+      nlinarith [pow_nonneg hT.le 3, pow_nonneg hb 4]
+    have e4 : T ^ 4 * (ε * b) ^ 4 = T * ε ^ 2 * (T ^ 3 * b ^ 4 * ε ^ 2) := by ring
+    rw [e4]
+    have := mul_le_mul_of_nonneg_left h5 (mul_pos hT (pow_pos hε 2)).le
+    linarith
+  have hz : ∀ ν : ℂ, ‖ν‖ ≤ ε * b → ν.re ≤ -(κ * ε ^ 2) →
+      ‖1 + (T : ℂ) * ν + ((T : ℂ) * ν) ^ 2 / 2‖ ≤ 1 - T * κ * ε ^ 2 / 4 := fun ν hn hre => by
+    have h := norm_quad_le (z := (T : ℂ) * ν) (a := T * (κ * ε ^ 2)) ?_ (hsm ν hn) ?_
+    · linarith
+    · rw [re_ofReal_mul]
+      have := mul_le_mul_of_nonneg_left hre hT.le
+      linarith
+    · rw [norm_mul, hTn, mul_pow]
+      have : ‖ν‖ ^ 4 ≤ (ε * b) ^ 4 := pow_le_pow_left₀ (norm_nonneg _) hn 4
+      have := mul_le_mul_of_nonneg_left this (pow_nonneg hT.le 4)
+      linarith
+  have hsep' : T * s * ε / 2 ≤ ‖(1 + (T : ℂ) * ν₁ + ((T : ℂ) * ν₁) ^ 2 / 2) -
+      (1 + (T : ℂ) * ν₂ + ((T : ℂ) * ν₂) ^ 2 / 2)‖ := by
+    refine le_trans ?_ (norm_quad_sub_ge (hsm ν₁ (hn₁.trans hB)) (hsm ν₂ (hn₂.trans hB)))
+    rw [← mul_sub, norm_mul, hTn]
+    have := mul_le_mul_of_nonneg_left hsep hT.le
+    linarith
+  set η := 2 * (K * ε ^ 3) with hη
+  have hη0 : 0 ≤ η := by positivity
+  have hcond : 4 * (η + 2 * (ε * q₀)) * η < T * κ * ε ^ 2 / 4 * (T * s * ε / 2) := by
+    rw [lt_div_iff₀ (by positivity)] at hε5
+    have hKε : K * ε ^ 3 ≤ K * ε := mul_le_mul_of_nonneg_left hε3 hK
+    have e1 : 4 * (η + 2 * (ε * q₀)) * η = 16 * K * (K * ε ^ 3 + q₀ * ε) * ε ^ 3 := by
+      rw [hη]; ring
+    have h1 : 16 * K * (K * ε ^ 3 + q₀ * ε) * ε ^ 3 ≤ 16 * K * ((K + q₀) * ε) * ε ^ 3 := by
+      gcongr
+      linarith
+    have h3 := mul_lt_mul_of_pos_right hε5 (pow_pos hε 3)
+    have h4 : 0 ≤ ε ^ 4 := by positivity
+    rw [e1]
+    linarith
+  exact cluster_lower hν hc (hz ν₁ (hn₁.trans hB) hre₁) (hz ν₂ (hn₂.trans hB) hre₂)
+    (by positivity) hsep' hQ hη0 hcond hμ hw
+
+/-- `μ − diag(A, B)` acts blockwise. -/
+@[tmio T, powerlib_foundation] theorem sub_fromBlocks_mulVec {κ : Type*} [Fintype κ]
+    [DecidableEq κ] (μ : ℂ) (A : Matrix κ κ ℂ) (B : Matrix Z Z ℂ) (w : κ ⊕ Z → ℂ) :
+    (μ • (1 : Matrix (κ ⊕ Z) (κ ⊕ Z) ℂ) - fromBlocks A 0 0 B) *ᵥ w =
+      Sum.elim ((μ • (1 : Matrix κ κ ℂ) - A) *ᵥ (w ∘ Sum.inl))
+        ((μ • (1 : Matrix Z Z ℂ) - B) *ᵥ (w ∘ Sum.inr)) := by
+  rw [← fromBlocks_one, fromBlocks_smul, sub_eq_add_neg, fromBlocks_neg, fromBlocks_add,
+    fromBlocks_mulVec]
+  simp only [smul_zero, neg_zero, add_zero, zero_mulVec, zero_add, ← sub_eq_add_neg]
+
+omit [DecidableEq Z] in
+/-- Finitely many values strictly inside the unit disc stay a fixed `δ > 0` inside it. -/
+@[tmio T, powerlib_foundation] theorem exists_gap_lt_one {e : Z → ℂ} (h : ∀ z, ‖e z‖ < 1) :
+    ∃ δ > 0, ∀ z, ‖e z‖ ≤ 1 - δ := by
+  rcases isEmpty_or_nonempty Z with hZ | hZ
+  · exact ⟨1, one_pos, fun z => (IsEmpty.false z).elim⟩
+  · obtain ⟨z₀, -, hz₀⟩ := Finset.exists_max_image Finset.univ (fun z => ‖e z‖)
+      Finset.univ_nonempty
+    exact ⟨1 - ‖e z₀‖, by linarith [h z₀], fun z => by linarith [hz₀ z (Finset.mem_univ z)]⟩
+
+omit [DecidableEq Z] in
+/-- Finitely many values different from `c` stay a fixed `d₀ > 0` away from it. -/
+@[tmio T, powerlib_foundation] theorem exists_gap_ne {e : Z → ℂ} {c : ℂ} (h : ∀ z, e z ≠ c) :
+    ∃ d₀ > 0, ∀ z, d₀ ≤ ‖c - e z‖ := by
+  rcases isEmpty_or_nonempty Z with hZ | hZ
+  · exact ⟨1, one_pos, fun z => (IsEmpty.false z).elim⟩
+  · obtain ⟨z₀, -, hz₀⟩ := Finset.exists_min_image Finset.univ (fun z => ‖c - e z‖)
+      Finset.univ_nonempty
+    exact ⟨_, norm_pos_iff.2 (sub_ne_zero.2 (h z₀).symm), fun z => hz₀ z (Finset.mem_univ z)⟩
+
+/-- The entries of `z • I` are at most `|z|`. -/
+@[tmio T, powerlib_foundation] theorem norm_smul_one_apply_le {κ : Type*} [DecidableEq κ]
+    (z : ℂ) (i j : κ) : ‖(z • (1 : Matrix κ κ ℂ)) i j‖ ≤ ‖z‖ := by
+  rw [Matrix.smul_apply, one_apply]
+  split_ifs <;> simp
+
+end Estimates
+
+/-! ### Second-order Floquet stability and instability -/
+
+namespace Data
+
+variable {α β : Type*} (d : Data ι α β)
+
+/-- The slow flow couples only modes with the same multiplier `e^{Tλ}`. -/
+@[tmio T, powerlib_foundation] theorem slow_apply_eq_zero (hω : d.ω ≠ 0) (ε : ℝ) {i j : ι}
+    (h : cexp ((2 * Real.pi / d.ω : ℝ) * d.lam i) ≠ cexp ((2 * Real.pi / d.ω : ℝ) * d.lam j)) :
+    d.slow ε i j = 0 := by
+  simp [slow, Mhat, Nhat, secular_apply_eq_zero _ _ _ hω h]
+
+/-- `‖C(t) − I‖ ≤ ε(‖W‖ + ‖V‖ + ‖W‖‖V‖)` for `0 ≤ ε ≤ 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_nearId_sub_one_le {ε : ℝ} (hε0 : 0 ≤ ε)
+    (hε1 : ε ≤ 1) (t : ℝ) :
+    ‖d.nearId ε t - 1‖ ≤ ε * (‖d.W t‖ + ‖d.V t‖ + ‖d.W t‖ * ‖d.V t‖) := by
+  have e : d.nearId ε t - 1 = (ε : ℂ) • d.W t + (ε : ℂ) ^ 2 • d.V t +
+      (ε : ℂ) ^ 3 • (d.W t * d.V t) := by
+    rw [nearId]
+    simp only [Matrix.mul_add, Matrix.add_mul, Matrix.one_mul, Matrix.mul_one, smul_mul_assoc,
+      mul_smul_comm]
+    module
+  have hn : ∀ k : ℕ, ‖(ε : ℂ) ^ k‖ = ε ^ k := fun k => by
+    rw [norm_pow, Complex.norm_real, Real.norm_of_nonneg hε0]
+  rw [e]
+  refine (norm_add_le _ _).trans ?_
+  refine (add_le_add (norm_add_le _ _) le_rfl).trans ?_
+  rw [norm_smul, norm_smul, norm_smul, Complex.norm_real, Real.norm_of_nonneg hε0, hn, hn]
+  have h2 : ε ^ 2 ≤ ε := by nlinarith
+  have h3 : ε ^ 3 ≤ ε := by nlinarith [pow_nonneg hε0 2]
+  have hWV := norm_mul_le (d.W t) (d.V t)
+  nlinarith [norm_nonneg (d.W t), norm_nonneg (d.V t), norm_nonneg (d.W t * d.V t),
+    mul_nonneg (norm_nonneg (d.W t)) (norm_nonneg (d.V t))]
+
+/-- `‖B‖ = ‖εM̂ + ε²N̂‖ ≤ ε(‖M̂‖ + ‖N̂‖)` for `0 ≤ ε ≤ 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_slow_le {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
+    ‖d.slow ε‖ ≤ ε * (‖d.Mhat‖ + ‖d.Nhat‖) := by
+  rw [slow]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε0]
+  have h2 : ε ^ 2 ≤ ε := by nlinarith
+  nlinarith [norm_nonneg d.Mhat, mul_le_mul_of_nonneg_right h2 (norm_nonneg d.Nhat)]
+
+/-- `‖C(0) − I‖ ≤ 1/2` once `ε(2w₀ + 1) < 1`, `w₀ ≥ ‖W(0)‖ + ‖V(0)‖ + ‖W(0)‖‖V(0)‖`. -/
+@[tmio T, powerlib_foundation] theorem nearId_half {ε w0 : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (hw : ‖d.W 0‖ + ‖d.V 0‖ + ‖d.W 0‖ * ‖d.V 0‖ ≤ w0) (hε : ε < 1 / (2 * w0 + 1)) :
+    ‖d.nearId ε 0 - 1‖ ≤ 1 / 2 := by
+  have hw0 : 0 ≤ w0 := le_trans (by positivity) hw
+  refine (d.norm_nearId_sub_one_le hε0 hε1 0).trans ?_
+  rw [lt_div_iff₀ (by positivity)] at hε
+  nlinarith [mul_le_mul_of_nonneg_left hw hε0]
+
+section Cluster
+
+variable {κ Z : Type*} [Fintype κ] [DecidableEq κ] [Fintype Z] [DecidableEq Z]
+  (e : Data (κ ⊕ Z) α β)
+
+/-- The cluster block of the slow flow is `εS₁ + ε²S₂`, `S₁ = M̂₁₁`, `S₂ = N̂₁₁`. -/
+@[tmio T, powerlib_foundation] theorem toBlocks₁₁_slow (ε : ℝ) :
+    (e.slow ε).toBlocks₁₁ = (ε : ℂ) • e.Mhat.toBlocks₁₁ + (ε : ℂ) ^ 2 • e.Nhat.toBlocks₁₁ := by
+  ext i j
+  simp [slow, toBlocks₁₁]
+
+/-- **The approximate monodromy is block diagonal.** With the cluster multipliers
+`e^{Tλ_{inl i}} = c` and the others `≠ c`,
+`e^{TΛ}(I + TB + (T²/2)B²) = diag(c q(TB₁₁), E_z q(TB₂₂))`, `q(X) = I + X + X²/2`. -/
+@[tmio T, powerlib_foundation] theorem monodromy_fromBlocks (hω : e.ω ≠ 0) {c : ℂ}
+    (hc : ∀ i, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inl i)) = c)
+    (hnr : ∀ z, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z)) ≠ c) (ε : ℝ) :
+    NormedSpace.exp ((2 * Real.pi / e.ω) • diagonal e.lam) * e.flow2 ε (2 * Real.pi / e.ω) =
+      fromBlocks (c • (1 + ((2 * Real.pi / e.ω : ℝ) : ℂ) • (e.slow ε).toBlocks₁₁ +
+          (((2 * Real.pi / e.ω : ℝ) : ℂ) ^ 2 / 2) •
+            ((e.slow ε).toBlocks₁₁ * (e.slow ε).toBlocks₁₁))) 0 0
+        (diagonal (fun z => cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))) *
+          (1 + ((2 * Real.pi / e.ω : ℝ) : ℂ) • (e.slow ε).toBlocks₂₂ +
+            (((2 * Real.pi / e.ω : ℝ) : ℂ) ^ 2 / 2) •
+              ((e.slow ε).toBlocks₂₂ * (e.slow ε).toBlocks₂₂))) := by
+  set T := 2 * Real.pi / e.ω
+  have hB : e.slow ε = fromBlocks (e.slow ε).toBlocks₁₁ 0 0 (e.slow ε).toBlocks₂₂ := by
+    conv_lhs => rw [← fromBlocks_toBlocks (e.slow ε)]
+    congr 1
+    · ext i z
+      exact e.slow_apply_eq_zero hω ε (by rw [hc]; exact (hnr z).symm)
+    · ext z i
+      exact e.slow_apply_eq_zero hω ε (by rw [hc]; exact hnr z)
+  have hE : NormedSpace.exp (T • diagonal e.lam) =
+      fromBlocks (c • (1 : Matrix κ κ ℂ)) 0 0
+        (diagonal fun z => cexp ((T : ℂ) * e.lam (Sum.inr z))) := by
+    rw [exp_smul_diagonal, smul_one_eq_diagonal, fromBlocks_diagonal]
+    congr 1
+    funext x
+    rcases x with i | z
+    · simp [hc]
+    · rfl
+  rw [hE, flow2, hB, ← fromBlocks_one, fromBlocks_smul, fromBlocks_multiply, fromBlocks_smul,
+    fromBlocks_add, fromBlocks_add, fromBlocks_multiply]
+  simp
+
+/-- **Reduction of the monodromy to a cluster.** Let the cluster modes `inl i` have the
+multiplier `e^{Tλ} = c` and every other mode `|c − e^{Tλ_z}| ≥ d₀ > 0` (`T = 2π/ω`). If
+`‖X C₀ − C₀ e^{TΛ} p(T)‖ ≤ Kε³` (`monodromy_second`), `‖B‖ ≤ εb` (`B = εM̂ + ε²N̂`),
+`‖C₀ − I‖ ≤ 1/2`, `0 ≤ ε ≤ 1` and `6εg/d₀ ≤ 1` with `g = 2K + (Tb + T²b²/2)(|c| + ‖E_z‖)`, then
+a cluster matrix `P'` within `4Kε³` of `c q(TB₁₁)`, `q(Y) = I + Y + Y²/2`, has every eigenpair
+lifted to an eigenpair of `X`, and with a rest matrix `S'` within `4Kε³` of `E_z q(TB₂₂)` every
+eigenvalue of `X` is one of `P'` or of `S'` (`monodromy_fromBlocks`,
+`CombinationAveraging.exists_riccati`, `CombinationAveraging.mulVec_of_riccati`,
+`CombinationAveraging.riccati_eig_cases`). -/
+@[tmio T, powerlib_foundation] theorem cluster_reduce (hω : 0 < e.ω) {c : ℂ}
+    (hc : ∀ i, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inl i)) = c) {d₀ : ℝ} (hd₀ : 0 < d₀)
+    (hd₀z : ∀ z, d₀ ≤ ‖c - cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖) {ε K b : ℝ}
+    (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) (hK : 0 ≤ K) (hb : 0 ≤ b) (hBn : ‖e.slow ε‖ ≤ ε * b)
+    (hC : ‖e.nearId ε 0 - 1‖ ≤ 1 / 2)
+    (hεR : 6 * d₀⁻¹ * (ε * (2 * K + (2 * Real.pi / e.ω * b + (2 * Real.pi / e.ω) ^ 2 * b ^ 2 / 2) *
+      (‖c‖ + ‖diagonal fun z => cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖))) ≤ 1)
+    {X : Matrix (κ ⊕ Z) (κ ⊕ Z) ℂ}
+    (hm : ‖X * e.nearId ε 0 - e.nearId ε 0 *
+      NormedSpace.exp ((2 * Real.pi / e.ω) • diagonal e.lam) * e.flow2 ε (2 * Real.pi / e.ω)‖ ≤
+        K * ε ^ 3) :
+    ∃ P' : Matrix κ κ ℂ, ‖P' - c • (1 + ((2 * Real.pi / e.ω : ℝ) : ℂ) • (e.slow ε).toBlocks₁₁ +
+        (((2 * Real.pi / e.ω : ℝ) : ℂ) ^ 2 / 2) •
+          ((e.slow ε).toBlocks₁₁ * (e.slow ε).toBlocks₁₁))‖ ≤ 4 * (K * ε ^ 3) ∧
+      (∀ (μ : ℂ) (u : κ → ℂ), u ≠ 0 → P' *ᵥ u = μ • u → ∃ v, v ≠ 0 ∧ X *ᵥ v = μ • v) ∧
+      ∃ S' : Matrix Z Z ℂ, ‖S' - diagonal (fun z => cexp ((2 * Real.pi / e.ω : ℝ) *
+          e.lam (Sum.inr z))) * (1 + ((2 * Real.pi / e.ω : ℝ) : ℂ) • (e.slow ε).toBlocks₂₂ +
+          (((2 * Real.pi / e.ω : ℝ) : ℂ) ^ 2 / 2) •
+            ((e.slow ε).toBlocks₂₂ * (e.slow ε).toBlocks₂₂))‖ ≤ 4 * (K * ε ^ 3) ∧
+        ∀ (μ : ℂ) (v : κ ⊕ Z → ℂ), v ≠ 0 → X *ᵥ v = μ • v →
+          (∃ u, u ≠ 0 ∧ P' *ᵥ u = μ • u) ∨ ∃ u, u ≠ 0 ∧ S' *ᵥ u = μ • u := by
+  set T := 2 * Real.pi / e.ω with hT
+  have hT0 : 0 < T := by positivity
+  have hnr : ∀ z, cexp ((T : ℂ) * e.lam (Sum.inr z)) ≠ c := fun z h => by
+    have := hd₀z z
+    rw [h, sub_self, norm_zero] at this
+    linarith
+  set Ez := diagonal fun z => cexp ((T : ℂ) * e.lam (Sum.inr z)) with hEz
+  have hres : ∀ u : Z → ℂ, ‖u‖ ≤ d₀⁻¹ * ‖(c • (1 : Matrix Z Z ℂ) - Ez) *ᵥ u‖ := fun u => by
+    rw [inv_mul_eq_div, le_div_iff₀ hd₀, mul_comm]
+    exact diag_lower hd₀.le hd₀z u
+  set q₀ := T * b + T ^ 2 * b ^ 2 / 2 with hq₀
+  have hq₀0 : 0 ≤ q₀ := by positivity
+  set Kr := d₀⁻¹ with hKr
+  have hKr0 : 0 ≤ Kr := inv_nonneg.2 hd₀.le
+  set En := ‖Ez‖ with hEn
+  have hEn0 : 0 ≤ En := norm_nonneg _
+  set g := 2 * K + q₀ * (‖c‖ + En) with hg
+  have hg0 : 0 ≤ g := by positivity
+  obtain ⟨-, hCC, hCC', hCn⟩ := near_one hC
+  rw [Matrix.mul_assoc (e.nearId ε 0), e.monodromy_fromBlocks hω.ne' hc hnr ε] at hm
+  set C₀ := e.nearId ε 0
+  set B₁ := (e.slow ε).toBlocks₁₁
+  set B₂ := (e.slow ε).toBlocks₂₂
+  set D₁ := c • (1 + (T : ℂ) • B₁ + ((T : ℂ) ^ 2 / 2) • (B₁ * B₁)) with hD₁
+  set D₂ := Ez * (1 + (T : ℂ) • B₂ + ((T : ℂ) ^ 2 / 2) • (B₂ * B₂)) with hD₂
+  set M' := C₀⁻¹ * X * C₀ with hM'
+  have hMD : ‖M' - fromBlocks D₁ 0 0 D₂‖ ≤ 2 * (K * ε ^ 3) := by
+    have e1 : M' - fromBlocks D₁ 0 0 D₂ = C₀⁻¹ * (X * C₀ - C₀ * fromBlocks D₁ 0 0 D₂) := by
+      rw [Matrix.mul_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hCC', Matrix.one_mul]
+    rw [e1]
+    exact (norm_mul_le _ _).trans (mul_le_mul hCn hm (norm_nonneg _) zero_le_two)
+  set P := M'.toBlocks₁₁
+  set Q := M'.toBlocks₁₂
+  set Rb := M'.toBlocks₂₁
+  set S := M'.toBlocks₂₂
+  obtain ⟨h11, h12, h21, h22⟩ := BlockAveraging.norm_toBlocks_le (M' - fromBlocks D₁ 0 0 D₂)
+  have hPD : ‖P - D₁‖ ≤ 2 * (K * ε ^ 3) := h11.trans hMD
+  have hQn : ‖Q‖ ≤ 2 * (K * ε ^ 3) := by
+    have e1 : (M' - fromBlocks D₁ 0 0 D₂).toBlocks₁₂ = Q - 0 := rfl
+    rw [e1, sub_zero] at h12
+    exact h12.trans hMD
+  have hRn : ‖Rb‖ ≤ 2 * (K * ε ^ 3) := by
+    have e1 : (M' - fromBlocks D₁ 0 0 D₂).toBlocks₂₁ = Rb - 0 := rfl
+    rw [e1, sub_zero] at h21
+    exact h21.trans hMD
+  have hSD : ‖S - D₂‖ ≤ 2 * (K * ε ^ 3) := h22.trans hMD
+  have hB₁ : ‖B₁‖ ≤ ε * b := (BlockAveraging.norm_toBlocks_le _).1.trans hBn
+  have hB₂ : ‖B₂‖ ≤ ε * b := (BlockAveraging.norm_toBlocks_le _).2.2.2.trans hBn
+  have hQ₁ : ‖(T : ℂ) • B₁ + ((T : ℂ) ^ 2 / 2) • (B₁ * B₁)‖ ≤ ε * q₀ :=
+    (norm_quadPart_eps hT0.le hε0 hε1 hB₁).trans_eq (by rw [hq₀])
+  have hQ₂ : ‖(T : ℂ) • B₂ + ((T : ℂ) ^ 2 / 2) • (B₂ * B₂)‖ ≤ ε * q₀ :=
+    (norm_quadPart_eps hT0.le hε0 hε1 hB₂).trans_eq (by rw [hq₀])
+  have hε3 : K * ε ^ 3 ≤ K * ε :=
+    mul_le_mul_of_nonneg_left (pow_le_of_le_one hε0 hε1 (by norm_num)) hK
+  have hge : ε * g = 2 * (K * ε) + ‖c‖ * (ε * q₀) + En * (ε * q₀) := by rw [hg]; ring
+  have hcq : 0 ≤ ‖c‖ * (ε * q₀) := by positivity
+  have heq : 0 ≤ En * (ε * q₀) := by positivity
+  have hKg : 2 * (K * ε ^ 3) ≤ ε * g := by rw [hge]; linarith
+  have hPc : ‖P - c • (1 : Matrix κ κ ℂ)‖ ≤ ε * g := by
+    have e1 : P - c • (1 : Matrix κ κ ℂ) =
+        (P - D₁) + c • ((T : ℂ) • B₁ + ((T : ℂ) ^ 2 / 2) • (B₁ * B₁)) := by
+      rw [hD₁, add_assoc, smul_add]; abel
+    rw [e1, hge]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul]
+    have h1 := mul_le_mul_of_nonneg_left hQ₁ (norm_nonneg c)
+    linarith
+  have hSE : ‖S - Ez‖ ≤ ε * g := by
+    have e1 : S - Ez = (S - D₂) + Ez * ((T : ℂ) • B₂ + ((T : ℂ) ^ 2 / 2) • (B₂ * B₂)) := by
+      rw [hD₂, add_assoc, Matrix.mul_add, Matrix.mul_one]; abel
+    rw [e1, hge]
+    refine (norm_add_le _ _).trans ?_
+    have h1 := (norm_mul_le Ez _).trans (mul_le_mul_of_nonneg_left hQ₂ hEn0)
+    linarith
+  obtain ⟨Y, hYn, hY⟩ := CombinationAveraging.exists_riccati hKr0 hres hPc
+    (hQn.trans hKg) (hRn.trans hKg) hSE hεR
+  have hPY : ‖P + Q * Y - D₁‖ ≤ 4 * (K * ε ^ 3) := by
+    have e1 : P + Q * Y - D₁ = (P - D₁) + Q * Y := by abel
+    rw [e1]
+    refine (norm_add_le _ _).trans ?_
+    have h1 : ‖Q * Y‖ ≤ 2 * (K * ε ^ 3) * (2 * Kr * (ε * g)) :=
+      (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul hQn hYn (norm_nonneg _) (by positivity))
+    have h2 : 2 * (K * ε ^ 3) * (2 * Kr * (ε * g)) ≤ 2 * (K * ε ^ 3) :=
+      mul_le_of_le_one_right (by positivity)
+        (by linarith [mul_nonneg hKr0 (mul_nonneg hε0 hg0)])
+    linarith
+  have hSY : ‖S - Y * Q - D₂‖ ≤ 4 * (K * ε ^ 3) := by
+    have e1 : S - Y * Q - D₂ = (S - D₂) - Y * Q := by abel
+    rw [e1]
+    refine (norm_sub_le _ _).trans ?_
+    have h1 : ‖Y * Q‖ ≤ 2 * Kr * (ε * g) * (2 * (K * ε ^ 3)) :=
+      (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul hYn hQn (norm_nonneg _) (by positivity))
+    have h2 : 2 * Kr * (ε * g) * (2 * (K * ε ^ 3)) ≤ 2 * (K * ε ^ 3) :=
+      mul_le_of_le_one_left (by positivity)
+        (by linarith [mul_nonneg hKr0 (mul_nonneg hε0 hg0)])
+    linarith
+  have hXC : X * C₀ = C₀ * M' := by
+    rw [hM', ← Matrix.mul_assoc, ← Matrix.mul_assoc, hCC, Matrix.one_mul]
+  refine ⟨P + Q * Y, hPY, fun μ u hu0 hyu => ?_, S - Y * Q, hSY, fun μ v hv hμv => ?_⟩
+  swap
+  · have hw0 : C₀⁻¹ *ᵥ v ≠ 0 := fun h0 => hv (by
+      rw [← one_mulVec v, ← hCC, ← mulVec_mulVec, h0, mulVec_zero])
+    have hMw : fromBlocks P Q Rb S *ᵥ (C₀⁻¹ *ᵥ v) = μ • (C₀⁻¹ *ᵥ v) := by
+      rw [fromBlocks_toBlocks, hM', mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, hCC,
+        Matrix.mul_one, ← mulVec_mulVec, hμv, mulVec_smul]
+    exact CombinationAveraging.riccati_eig_cases hY hw0 hMw
+  have hlift := CombinationAveraging.mulVec_of_riccati hY hyu
+  rw [fromBlocks_toBlocks] at hlift
+  refine ⟨C₀ *ᵥ Sum.elim u (Y *ᵥ u), fun h0' => hu0 ?_, ?_⟩
+  · have h1 : Sum.elim u (Y *ᵥ u) = 0 := by
+      rw [← one_mulVec (Sum.elim u (Y *ᵥ u)), ← hCC', ← mulVec_mulVec, h0', mulVec_zero]
+    funext i
+    exact congrFun h1 (Sum.inl i)
+  · rw [mulVec_mulVec, hXC, ← mulVec_mulVec, hlift, mulVec_smul]
+
+end Cluster
+
+section Pair
+
+variable {Z : Type*} [Fintype Z] [DecidableEq Z] (e : Data (Fin 2 ⊕ Z) α β)
+
+/-- **Second-order Floquet stability at one `ε`, with explicit constants.** The step of
+`modal_stable2` at a fixed `ε`: cluster multipliers `c`, `|c| = 1`, the rest `|e^{Tλ_z}| ≤ 1 − δ`;
+the monodromy bound `Kε³`, `‖B‖ ≤ εb`, `‖C₀ − I‖ ≤ 1/2`; the cluster roots with real part
+`≤ −κε²`, `sε` apart; and `ε` below the four thresholds of `cluster_lower_eps` and `rest_lower`
+(`q₀ = Tb + T²b²/2`). Then every eigenvalue of `X` has `|μ| < 1` (`pseudo_eig`,
+`monodromy_fromBlocks`). -/
+@[tmio T, powerlib_foundation] theorem stable2_of (hω : 0 < e.ω) {c : ℂ} (hc1 : ‖c‖ = 1)
+    (hc : ∀ i, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inl i)) = c) {δ : ℝ} (hδ : 0 < δ)
+    (hδz : ∀ z, ‖cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖ ≤ 1 - δ)
+    {ε K b κ s : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) (hK : 0 ≤ K) (hb : 0 ≤ b) (hs : 0 < s)
+    (hBn : ‖e.slow ε‖ ≤ ε * b) (hC : ‖e.nearId ε 0 - 1‖ ≤ 1 / 2)
+    (hroot : ∀ ν₁ ν₂ : ℂ, (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
+        ((ε : ℂ) • e.Mhat.toBlocks₁₁ + (ε : ℂ) ^ 2 • e.Nhat.toBlocks₁₁)).det =
+        (z - ν₁) * (z - ν₂)) → ν₁.re ≤ -(κ * ε ^ 2) ∧ ν₂.re ≤ -(κ * ε ^ 2) ∧ s * ε ≤ ‖ν₁ - ν₂‖)
+    (hεδ : ε < δ / (2 * K + (2 * Real.pi / e.ω * b + (2 * Real.pi / e.ω) ^ 2 * b ^ 2 / 2) + 1))
+    (hεT : ε < 1 / (2 * (2 * Real.pi / e.ω) * b + 1))
+    (hε4 : ε < 2 * κ / ((2 * Real.pi / e.ω) ^ 3 * b ^ 4 + 1))
+    (hε5 : ε < (2 * Real.pi / e.ω) ^ 2 * κ * s /
+      (128 * K * (K + (2 * Real.pi / e.ω * b + (2 * Real.pi / e.ω) ^ 2 * b ^ 2 / 2)) + 1))
+    {X : Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ}
+    (hm : ‖X * e.nearId ε 0 - e.nearId ε 0 *
+      NormedSpace.exp ((2 * Real.pi / e.ω) • diagonal e.lam) * e.flow2 ε (2 * Real.pi / e.ω)‖ ≤
+        K * ε ^ 3)
+    {μ : ℂ} {v : Fin 2 ⊕ Z → ℂ} (hv : v ≠ 0) (hμv : X *ᵥ v = μ • v) : ‖μ‖ < 1 := by
+  set T := 2 * Real.pi / e.ω with hT
+  have hT0 : 0 < T := by positivity
+  have hnr : ∀ z, cexp ((T : ℂ) * e.lam (Sum.inr z)) ≠ c := fun z h => by
+    have := hδz z
+    rw [h, hc1] at this
+    linarith
+  set q₀ := T * b + T ^ 2 * b ^ 2 / 2 with hq₀
+  have hq₀0 : 0 ≤ q₀ := by positivity
+  by_contra hlt
+  rw [not_lt] at hlt
+  have hε3 : ε ^ 3 ≤ ε := by nlinarith [pow_nonneg hε0.le 2]
+  rw [Matrix.mul_assoc (e.nearId ε 0)] at hm
+  obtain ⟨w, hw, -, hwb⟩ := pseudo_eig hC hm hv hμv
+  rw [e.monodromy_fromBlocks hω.ne' hc hnr ε, sub_fromBlocks_mulVec] at hwb
+  set B₁ := (e.slow ε).toBlocks₁₁
+  set B₂ := (e.slow ε).toBlocks₂₂
+  set η := 2 * (K * ε ^ 3) with hη
+  have hη0 : 0 ≤ η := by positivity
+  have hcl := (norm_comp_le _).1.trans hwb
+  have hrs := (norm_comp_le _).2.trans hwb
+  rw [Sum.elim_comp_inl] at hcl
+  rw [Sum.elim_comp_inr] at hrs
+  have hB₁ : ‖B₁‖ ≤ ε * b := (BlockAveraging.norm_toBlocks_le _).1.trans hBn
+  have hB₂ : ‖B₂‖ ≤ ε * b := (BlockAveraging.norm_toBlocks_le _).2.2.2.trans hBn
+  rcases norm_le_blocks w with hwl | hwr
+  · -- the cluster block
+    have hwl0 : w ∘ Sum.inl ≠ 0 := fun h0 => hw (by
+      rw [h0, norm_zero] at hwl; exact norm_le_zero_iff.1 hwl)
+    have hr : ∀ ν₁ ν₂ : ℂ, (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - B₁).det =
+        (z - ν₁) * (z - ν₂)) → ν₁.re ≤ -(κ * ε ^ 2) ∧ ν₂.re ≤ -(κ * ε ^ 2) ∧
+          s * ε ≤ ‖ν₁ - ν₂‖ := fun ν₁ ν₂ h => hroot ν₁ ν₂ (by rwa [← e.toBlocks₁₁_slow ε])
+    have := cluster_lower_eps hT0 hε0 hε1 hs hb hK hB₁ hr hεT hε4 hε5 hc1 hlt hwl0
+    linarith [mul_le_mul_of_nonneg_left hwl hη0]
+  · -- the non-critical block
+    have hQ₂ : ‖(T : ℂ) • B₂ + ((T : ℂ) ^ 2 / 2) • (B₂ * B₂)‖ ≤ ε * q₀ :=
+      (norm_quadPart_eps hT0.le hε0.le hε1.le hB₂).trans_eq (by rw [hq₀])
+    have hμe : ∀ z, δ ≤ ‖μ - cexp ((T : ℂ) * e.lam (Sum.inr z))‖ := fun z => by
+      linarith [norm_sub_norm_le μ (cexp ((T : ℂ) * e.lam (Sum.inr z))), hδz z]
+    have hr := rest_lower (e := fun z => cexp ((T : ℂ) * e.lam (Sum.inr z))) hδ.le hμe
+      zero_le_one (fun z => (hδz z).trans (by linarith)) hQ₂ (w ∘ Sum.inr)
+    rw [one_mul, ← add_assoc] at hr
+    have hwr0 : 0 < ‖w ∘ Sum.inr‖ := lt_of_lt_of_le (norm_pos_iff.2 hw) hwr
+    have h1 : (δ - ε * q₀) * ‖w ∘ Sum.inr‖ ≤ η * ‖w ∘ Sum.inr‖ :=
+      hr.trans (hrs.trans (mul_le_mul_of_nonneg_left hwr hη0))
+    have h2 : η < δ - ε * q₀ := by
+      rw [lt_div_iff₀ (by positivity)] at hεδ
+      have : K * ε ^ 3 ≤ K * ε := mul_le_mul_of_nonneg_left hε3 hK
+      rw [hη]
+      linarith
+    have := mul_lt_mul_of_pos_right h2 hwr0
+    linarith
+
+/-- **Second-order Floquet instability at one `ε`, with explicit constants.** The step of
+`modal_unstable2` at a fixed `ε`: cluster multipliers `c`, `|c| = 1`, the rest
+`|c − e^{Tλ_z}| ≥ d₀`; the hypotheses of `cluster_reduce`; a root `ν₁` of the cluster slow flow
+with `Re ν₁ ≥ κε²`, `sε` from the other; `ε` below the thresholds (`q₀ = Tb + T²b²/2`). Then `X`
+has an eigenvalue `|μ| > 1` (`cluster_reduce`, `exists_eig_near_sep`, `norm_quad_ge`). -/
+@[tmio T, powerlib_foundation] theorem unstable2_of (hω : 0 < e.ω) {c : ℂ} (hc1 : ‖c‖ = 1)
+    (hc : ∀ i, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inl i)) = c) {d₀ : ℝ} (hd₀ : 0 < d₀)
+    (hd₀z : ∀ z, d₀ ≤ ‖c - cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖)
+    {ε K b κ s : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hK : 0 ≤ K) (hb : 0 ≤ b) (hκ : 0 < κ)
+    (hs : 0 < s) (hBn : ‖e.slow ε‖ ≤ ε * b) (hC : ‖e.nearId ε 0 - 1‖ ≤ 1 / 2)
+    (hεR : 6 * d₀⁻¹ * (ε * (2 * K + (2 * Real.pi / e.ω * b + (2 * Real.pi / e.ω) ^ 2 * b ^ 2 / 2) *
+      (‖c‖ + ‖diagonal fun z => cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖))) ≤ 1)
+    {ν₁ ν₂ : ℂ} (hν : ∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - ((ε : ℂ) • e.Mhat.toBlocks₁₁ +
+      (ε : ℂ) ^ 2 • e.Nhat.toBlocks₁₁)).det = (z - ν₁) * (z - ν₂))
+    (hre : κ * ε ^ 2 ≤ ν₁.re) (hsep : s * ε ≤ ‖ν₁ - ν₂‖)
+    (hεT : ε < 1 / (2 * (2 * Real.pi / e.ω) * b + 1))
+    (hεs : ε < 2 * Real.pi / e.ω * s / (32 * K + 1))
+    (hεf : ε < (2 * Real.pi / e.ω) ^ 2 * κ * s /
+      (512 * K * (K + (2 * Real.pi / e.ω * b + (2 * Real.pi / e.ω) ^ 2 * b ^ 2 / 2)) + 1))
+    {X : Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ}
+    (hm : ‖X * e.nearId ε 0 - e.nearId ε 0 *
+      NormedSpace.exp ((2 * Real.pi / e.ω) • diagonal e.lam) * e.flow2 ε (2 * Real.pi / e.ω)‖ ≤
+        K * ε ^ 3) :
+    ∃ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 ∧ X *ᵥ v = μ • v ∧ 1 < ‖μ‖ := by
+  obtain ⟨P', hP', hlift, -⟩ := e.cluster_reduce hω hc hd₀ hd₀z hε0.le hε1 hK hb hBn hC hεR hm
+  set T := 2 * Real.pi / e.ω with hT
+  have hT0 : 0 < T := by positivity
+  have hε2 : ε ^ 2 ≤ ε := pow_le_of_le_one hε0.le hε1 (by norm_num)
+  have hTn : ‖(T : ℂ)‖ = T := by rw [Complex.norm_real, Real.norm_of_nonneg hT0.le]
+  set q₀ := T * b + T ^ 2 * b ^ 2 / 2 with hq₀
+  have hq₀0 : 0 ≤ q₀ := by positivity
+  set B₁ := (e.slow ε).toBlocks₁₁
+  set D₁ := c • (1 + (T : ℂ) • B₁ + ((T : ℂ) ^ 2 / 2) • (B₁ * B₁)) with hD₁
+  have hB₁ : ‖B₁‖ ≤ ε * b := (BlockAveraging.norm_toBlocks_le _).1.trans hBn
+  -- the roots of `c q(T B₁)`
+  have hν' : ∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - B₁).det = (z - ν₁) * (z - ν₂) := by
+    intro z; have := hν z; rwa [← e.toBlocks₁₁_slow ε] at this
+  obtain ⟨hn₁, hn₂⟩ := norm_root_le hν'
+  have hTb : T * (ε * b) ≤ 1 / 2 := by
+    rw [lt_div_iff₀ (by positivity)] at hεT
+    linarith
+  have hsm : ∀ ν : ℂ, ‖ν‖ ≤ ε * b → ‖(T : ℂ) * ν‖ ≤ 1 / 2 := fun ν hn => by
+    rw [norm_mul, hTn]
+    exact (mul_le_mul_of_nonneg_left hn hT0.le).trans hTb
+  set x₁ := c * (1 + (T : ℂ) * ν₁ + ((T : ℂ) * ν₁) ^ 2 / 2) with hx₁
+  set x₂ := c * (1 + (T : ℂ) * ν₂ + ((T : ℂ) * ν₂) ^ 2 / 2) with hx₂
+  have h0 : ∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - D₁).det = (z - x₁) * (z - x₂) :=
+    fun z => det_quad hν' z c T
+  have hu : ‖(T : ℂ) * ν₁ + ((T : ℂ) * ν₁) ^ 2 / 2‖ ≤ ε * q₀ := by
+    have hn : ‖(T : ℂ) * ν₁‖ ≤ T * (ε * b) := by
+      rw [norm_mul, hTn]; exact mul_le_mul_of_nonneg_left (hn₁.trans hB₁) hT0.le
+    have h1 : ‖(T : ℂ) * ν₁ + ((T : ℂ) * ν₁) ^ 2 / 2‖ ≤
+        ‖(T : ℂ) * ν₁‖ + ‖(T : ℂ) * ν₁‖ ^ 2 / 2 := by
+      refine (norm_add_le _ _).trans_eq ?_
+      rw [norm_div, norm_pow, Complex.norm_two]
+    have h2 : ‖(T : ℂ) * ν₁‖ ^ 2 ≤ (T * (ε * b)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hn 2
+    have h3 : ε ^ 2 * (T ^ 2 * b ^ 2 / 2) ≤ ε * (T ^ 2 * b ^ 2 / 2) :=
+      mul_le_mul_of_nonneg_right hε2 (by positivity)
+    rw [hq₀]
+    linarith
+  have ha : ∀ i j, ‖(x₁ • (1 : Matrix (Fin 2) (Fin 2) ℂ) - D₁) i j‖ ≤ 2 * (ε * q₀) := by
+    intro i j
+    have e1 : x₁ • (1 : Matrix (Fin 2) (Fin 2) ℂ) - D₁ =
+        (c * ((T : ℂ) * ν₁ + ((T : ℂ) * ν₁) ^ 2 / 2)) • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
+          c • ((T : ℂ) • B₁ + ((T : ℂ) ^ 2 / 2) • (B₁ * B₁)) := by
+      rw [hD₁, hx₁]; module
+    rw [e1, Matrix.sub_apply]
+    refine (norm_sub_le _ _).trans ?_
+    have h1 := norm_smul_one_apply_le (c * ((T : ℂ) * ν₁ + ((T : ℂ) * ν₁) ^ 2 / 2)) i j
+    have h2 := LTI.entry_le_opNorm (c • ((T : ℂ) • B₁ + ((T : ℂ) ^ 2 / 2) • (B₁ * B₁))) i j
+    have hQ₁ : ‖(T : ℂ) • B₁ + ((T : ℂ) ^ 2 / 2) • (B₁ * B₁)‖ ≤ ε * q₀ :=
+      (norm_quadPart_eps hT0.le hε0.le hε1 hB₁).trans_eq (by rw [hq₀])
+    rw [norm_mul, hc1, one_mul] at h1
+    rw [norm_smul, hc1, one_mul] at h2
+    linarith
+  have he : ∀ i j, ‖(P' - D₁) i j‖ ≤ 4 * (K * ε ^ 3) := fun i j =>
+    (LTI.entry_le_opNorm _ i j).trans hP'
+  have hs' : 0 < T * s * ε / 2 := by positivity
+  have hsep' : T * s * ε / 2 ≤ ‖x₁ - x₂‖ := by
+    have e1 : x₁ - x₂ = c * ((1 + (T : ℂ) * ν₁ + ((T : ℂ) * ν₁) ^ 2 / 2) -
+        (1 + (T : ℂ) * ν₂ + ((T : ℂ) * ν₂) ^ 2 / 2)) := by rw [hx₁, hx₂]; ring
+    rw [e1, norm_mul, hc1, one_mul]
+    refine le_trans ?_ (norm_quad_sub_ge (hsm ν₁ (hn₁.trans hB₁)) (hsm ν₂ (hn₂.trans hB₁)))
+    rw [← mul_sub, norm_mul, hTn]
+    have := mul_le_mul_of_nonneg_left hsep hT0.le
+    linarith
+  have hse : 4 * (4 * (K * ε ^ 3)) ≤ T * s * ε / 2 := by
+    rw [lt_div_iff₀ (by positivity)] at hεs
+    have h1 : K * ε ^ 3 ≤ K * ε ^ 2 :=
+      mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hε0.le hε1 (by norm_num)) hK
+    have h2 := mul_le_mul_of_nonneg_right hεs.le hε0.le
+    linarith [pow_pos hε0 2]
+  obtain ⟨y, hy0, hy⟩ := exists_eig_near_sep h0 ha he hs' hsep' hse
+  -- `|x₁| ≥ 1 + Tκε²/2` and the error is smaller
+  have hx₁n : 1 + T * (κ * ε ^ 2) / 2 ≤ ‖x₁‖ := by
+    rw [hx₁, norm_mul, hc1, one_mul]
+    refine norm_quad_ge (by positivity) ?_ (hsm ν₁ (hn₁.trans hB₁))
+    rw [re_ofReal_mul]
+    exact mul_le_mul_of_nonneg_left hre hT0.le
+  have herr : 4 * (4 * (2 * (ε * q₀)) * (4 * (K * ε ^ 3)) + 2 * (4 * (K * ε ^ 3)) ^ 2) /
+      (T * s * ε / 2) < T * (κ * ε ^ 2) / 2 := by
+    rw [div_lt_iff₀ hs']
+    rw [lt_div_iff₀ (by positivity)] at hεf
+    have h1 := mul_lt_mul_of_pos_right hεf (pow_pos hε0 3)
+    have h2 : K * K * ε ^ 6 ≤ K * K * ε ^ 4 :=
+      mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hε0.le hε1 (by norm_num))
+        (mul_nonneg hK hK)
+    have h3 : 0 ≤ ε ^ 4 := by positivity
+    linarith
+  have hy1 : 1 < ‖y‖ := by
+    have := norm_sub_norm_le x₁ y
+    linarith
+  -- lift the eigenvector of `P'` to `X`
+  obtain ⟨u, hu0, hyu⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hy0
+  rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hyu
+  obtain ⟨v, hv, hXv⟩ := hlift y u hu0 hyu.symm
+  exact ⟨y, v, hv, hXv, hy1⟩
+
+/-- **Second-order Floquet stability at a cluster (modal form).** Let the two cluster modes have
+the multiplier `e^{Tλ} = c`, `|c| = 1`, `T = 2π/ω`, and every other mode `|e^{Tλ_z}| < 1`. If for
+all small `ε > 0` both roots of the cluster slow flow `εS₁ + ε²S₂` (`S₁ = M̂₁₁`, `S₂ = N̂₁₁`) have
+real part `≤ −κε²` and are `sε` apart, then for all small `ε > 0`, every bounded `ε³`-remainder
+`R` and every fundamental matrix `X` of `ẋ = (Λ + εM + ε²N + ε³R) x`, every Floquet multiplier
+`μ` of `X(T)` has `|μ| < 1` (`monodromy_second`, `stable2_of`). -/
+@[tmio T, powerlib_foundation] theorem modal_stable2 (hω : 0 < e.ω) {c : ℂ} (hc1 : ‖c‖ = 1)
+    (hc : ∀ i, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inl i)) = c)
+    (hrest : ∀ z, ‖cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z))‖ < 1) {κ s : ℝ}
+    (hκ : 0 < κ) (hs : 0 < s)
+    (hroots : ∀ᶠ ε : ℝ in 𝓝[>] (0 : ℝ), ∀ ν₁ ν₂ : ℂ,
+      (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - ((ε : ℂ) • e.Mhat.toBlocks₁₁ +
+        (ε : ℂ) ^ 2 • e.Nhat.toBlocks₁₁)).det = (z - ν₁) * (z - ν₂)) →
+      ν₁.re ≤ -(κ * ε ^ 2) ∧ ν₂.re ≤ -(κ * ε ^ 2) ∧ s * ε ≤ ‖ν₁ - ν₂‖) (CR : ℝ) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
+      (∀ t ∈ Icc 0 (2 * Real.pi / e.ω), ‖R t‖ ≤ CR) →
+      ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
+      (∀ t, HasDerivAt X (e.sys ε R t * X t) t) →
+      ∀ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 → X (2 * Real.pi / e.ω) *ᵥ v = μ • v → ‖μ‖ < 1 := by
+  set T := 2 * Real.pi / e.ω with hT
+  have hT0 : 0 < T := by positivity
+  obtain ⟨Km, hKm⟩ := e.monodromy_second hω CR
+  obtain ⟨δ, hδ, hδz⟩ := exists_gap_lt_one hrest
+  set b := ‖e.Mhat‖ + ‖e.Nhat‖ with hb
+  have hb0 : 0 ≤ b := by positivity
+  set w0 := ‖e.W 0‖ + ‖e.V 0‖ + ‖e.W 0‖ * ‖e.V 0‖ with hw0
+  have hw00 : 0 ≤ w0 := add_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))
+    (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  clear_value w0
+  set q₀ := T * b + T ^ 2 * b ^ 2 / 2 with hq₀
+  have hq₀0 : 0 ≤ q₀ := by positivity
+  set K := |Km| with hK
+  have hK0 : 0 ≤ K := abs_nonneg _
+  filter_upwards [hroots, Ioo_mem_nhdsGT one_pos,
+    Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (2 * w0 + 1) by positivity),
+    Ioo_mem_nhdsGT (show (0 : ℝ) < δ / (2 * K + q₀ + 1) by positivity),
+    Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (2 * T * b + 1) by positivity),
+    Ioo_mem_nhdsGT (show (0 : ℝ) < 2 * κ / (T ^ 3 * b ^ 4 + 1) by positivity),
+    Ioo_mem_nhdsGT (show (0 : ℝ) < T ^ 2 * κ * s / (128 * K * (K + q₀) + 1) by positivity)]
+    with ε hroot ⟨hε0, hε1⟩ ⟨_, hεC⟩ ⟨_, hεδ⟩ ⟨_, hεT⟩ ⟨_, hε4⟩ ⟨_, hε5⟩
+  intro R hR X hX0 hX μ v hv hμv
+  have hm := (hKm ε hε0.le hε1.le R hR X hX0 hX).trans
+    (mul_le_mul_of_nonneg_right ((le_abs_self Km).trans_eq hK.symm) (by positivity))
+  exact e.stable2_of hω hc1 hc hδ hδz hε0 hε1 hK0 hb0 hs (e.norm_slow_le hε0.le hε1.le)
+    (e.nearId_half hε0.le hε1.le hw0.ge hεC) hroot hεδ hεT hε4 hε5 hm hv hμv
+
+/-- **Second-order Floquet instability at a cluster (modal form).** Let the two cluster modes
+have the multiplier `e^{Tλ} = c`, `|c| = 1`, `T = 2π/ω`, and every other mode `e^{Tλ_z} ≠ c`.
+If for all small `ε > 0` the cluster slow flow `εS₁ + ε²S₂` (`S₁ = M̂₁₁`, `S₂ = N̂₁₁`) has a root
+`ν₁` with `Re ν₁ ≥ κε²`, at least `sε` from the other root, then for all small `ε > 0`, every
+bounded `ε³`-remainder `R` and every fundamental matrix `X` of `ẋ = (Λ + εM + ε²N + ε³R) x`, the
+monodromy `X(T)` has a Floquet multiplier `|μ| > 1` (`monodromy_second`, `unstable2_of`). -/
+@[tmio T, powerlib_foundation] theorem modal_unstable2 (hω : 0 < e.ω) {c : ℂ} (hc1 : ‖c‖ = 1)
+    (hc : ∀ i, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inl i)) = c)
+    (hnr : ∀ z, cexp ((2 * Real.pi / e.ω : ℝ) * e.lam (Sum.inr z)) ≠ c) {κ s : ℝ}
+    (hκ : 0 < κ) (hs : 0 < s)
+    (hroots : ∀ᶠ ε : ℝ in 𝓝[>] (0 : ℝ), ∃ ν₁ ν₂ : ℂ,
+      (∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - ((ε : ℂ) • e.Mhat.toBlocks₁₁ +
+        (ε : ℂ) ^ 2 • e.Nhat.toBlocks₁₁)).det = (z - ν₁) * (z - ν₂)) ∧
+      κ * ε ^ 2 ≤ ν₁.re ∧ s * ε ≤ ‖ν₁ - ν₂‖) (CR : ℝ) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ R : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ,
+      (∀ t ∈ Icc 0 (2 * Real.pi / e.ω), ‖R t‖ ≤ CR) →
+      ∀ X : ℝ → Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℂ, X 0 = 1 →
+      (∀ t, HasDerivAt X (e.sys ε R t * X t) t) →
+      ∃ (μ : ℂ) (v : Fin 2 ⊕ Z → ℂ), v ≠ 0 ∧ X (2 * Real.pi / e.ω) *ᵥ v = μ • v ∧ 1 < ‖μ‖ := by
+  set T := 2 * Real.pi / e.ω with hT
+  have hT0 : 0 < T := by positivity
+  obtain ⟨Km, hKm⟩ := e.monodromy_second hω CR
+  obtain ⟨d₀, hd₀, hd₀z⟩ := exists_gap_ne hnr
+  set b := ‖e.Mhat‖ + ‖e.Nhat‖ with hb
+  have hb0 : 0 ≤ b := by positivity
+  set w0 := ‖e.W 0‖ + ‖e.V 0‖ + ‖e.W 0‖ * ‖e.V 0‖ with hw0
+  have hw00 : 0 ≤ w0 := add_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))
+    (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  clear_value w0
+  set q₀ := T * b + T ^ 2 * b ^ 2 / 2 with hq₀
+  have hq₀0 : 0 ≤ q₀ := by positivity
+  set K := |Km| with hK
+  have hK0 : 0 ≤ K := abs_nonneg _
+  set g := 2 * K + q₀ * (‖c‖ + ‖diagonal fun z => cexp ((T : ℂ) * e.lam (Sum.inr z))‖) with hg
+  have hg0 : 0 ≤ g := by positivity
+  filter_upwards [hroots, Ioo_mem_nhdsGT one_pos,
+    Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (2 * w0 + 1) by positivity),
+    Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (2 * T * b + 1) by positivity),
+    Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / (6 * d₀⁻¹ * g + 1) by positivity),
+    Ioo_mem_nhdsGT (show (0 : ℝ) < T * s / (32 * K + 1) by positivity),
+    Ioo_mem_nhdsGT (show (0 : ℝ) < T ^ 2 * κ * s / (512 * K * (K + q₀) + 1) by positivity)]
+    with ε ⟨ν₁, ν₂, hν, hre, hsep⟩ ⟨hε0, hε1⟩ ⟨_, hεC⟩ ⟨_, hεT⟩ ⟨_, hεR⟩ ⟨_, hεs⟩ ⟨_, hεf⟩
+  intro R hR X hX0 hX
+  have hm := (hKm ε hε0.le hε1.le R hR X hX0 hX).trans
+    (mul_le_mul_of_nonneg_right ((le_abs_self Km).trans_eq hK.symm) (by positivity))
+  have hεR' : 6 * d₀⁻¹ * (ε * g) ≤ 1 := by
+    rw [lt_div_iff₀ (by positivity)] at hεR
+    nlinarith [mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 6) (inv_nonneg.2 hd₀.le)) hg0]
+  exact e.unstable2_of hω hc1 hc hd₀ hd₀z hε0 hε1.le hK0 hb0 hκ hs
+    (e.norm_slow_le hε0.le hε1.le) (e.nearId_half hε0.le hε1.le hw0.ge hεC) hεR' hν hre hsep
+    hεT hεs hεf hm
+
+end Pair
+
+
+end Data
+
+end powerlib.ParametricResonance.SecondOrderAveraging

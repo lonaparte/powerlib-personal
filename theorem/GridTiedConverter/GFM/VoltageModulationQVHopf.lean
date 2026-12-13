@@ -246,7 +246,7 @@ remaining quadratic `τs² + ps + q` are stable (`τ, b, p, q > 0`). -/
         (algebraMap ℝ ℂ)) < 1 := by
   obtain ⟨hF, hFd, -⟩ := c.hopf_facts hτ.ne' hΩ.ne' hp.ne' hA hB
   have hl := c.lag_ne hτ.ne' hΩ.ne'
-  exact ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 4) (m := 2) rfl hΩ.ne'
+  exact ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (m := 2) (by simp) hΩ.ne'
     (c.right_eig hω0 hH hτ.ne' hl hF) (c.left_eig hω0 hH hτ.ne' hl hF)
     (c.left_right hω0 hH hl hFd) (c.hopf_simple hω0 hH hτ.ne' hΩ.ne' hFd)
     (fun μ v hv h h1 h2 => c.eig_stable hω0 hH hτ hb hp hq hA hB hv h h1 h2) (by positivity)

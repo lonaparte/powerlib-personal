@@ -13,14 +13,22 @@ Scope.
   eigenvectors `r`, `u` with `u r = 1`; any `T`.
 * The stable complement is `{v : Re u·v = Im u·v = 0}`, of dimension `m` (rank–nullity), invariant
   under `A` because `u` is a left eigenvector.
+* `exists_compl_basis` is the same construction for any real critical block (`Q_c P_c = I`,
+  `Q_c A = C Q_c`, `card X = m + card Z`), e.g. two critical pairs.
 
 Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07, "五类构网型变流器参数振荡的
 统一元素级比较：A₀、A₁ 与 Γ") §2.1 (modal decomposition with right and left eigenvectors), as used by the
 averaging step of §2.2.
+`exists_compl_basis` also serves "网络振子参数共振的通用形式表述" (network_paper_general_form,
+2026-12-05) §2 Definition `def:modes` (modal coordinates of two critical pairs, stage G1).
 
 Results.
-* `mulVec_eq_of_cols`, `exists_stable_basis` — `W`, `W'`, `A_s` with `A W = W A_s`, `W' W = I`,
-  `u W = 0`, `W' r = 0`, from the real form of the critical pair (`BlockAveraging.crit_real`).
+* `exists_compl_basis` — for any real critical block `Q_c P_c = I`, `Q_c A = C Q_c`: `W`, `W'`,
+  `A_s` with `A W = W A_s`, `W' W = I`, `Q_c W = 0`, `W' P_c = 0` (also used for the two critical
+  pairs of the combination resonance, `CombinationDetuned.modal_of_eig`).
+* `mulVec_eq_of_cols`, `vecMul_eq_zero_of_critQ`, `mulVec_eq_zero_of_critP`,
+  `exists_stable_basis` — `W`, `W'`, `A_s` with `A W = W A_s`, `W' W = I`, `u W = 0`, `W' r = 0`,
+  from the real form of the critical pair (`BlockAveraging.crit_real`).
 * `expS_compl` — `e^{TA}(I − Π) = P diag(0, e^{TA_s}) Q`.
 * `stable_modal_of_eig` — real modal coordinates `Q A P = diag(complexSymm(0, Ω), A_s)` with
   critical columns `Re r`, `−Im r`, and `ρ(e^{TA_s}) < 1` from `ρ(e^{TA}(I − Π)) < 1`.
@@ -49,20 +57,16 @@ omit [Fintype X] [DecidableEq X] in
   have := congrFun (h (Pi.single j 1)) i
   simpa [Matrix.mulVec_single_one] using this
 
-/-- A real basis of the stable complement from the critical eigenvectors alone: for `A` with the
-simple pair `±jΩ` (`r`, `u`, `u r = 1`) on an `(m + 2)`-dimensional state space there are
-`W` (columns: a basis of `{v : Re u·v = Im u·v = 0}`), its left inverse `W'` annihilating the
-pair, and `A_s = W' A W`, with `A W = W A_s`, `W' W = I`, `u W = 0`, `W' r = 0`. -/
-@[tmio T, powerlib_foundation] theorem exists_stable_basis {A : Matrix X X ℝ} {Ω : ℝ} (hΩ : Ω ≠ 0)
-    {r u : X → ℂ} (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
-    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1) {m : ℕ}
-    (hm : Fintype.card X = m + 2) :
+/-- A real basis of the invariant complement of a critical block: for real `P_c`, `Q_c` with
+`Q_c P_c = I` and `Q_c A = C Q_c` on an `(m + card Z)`-dimensional state space there are `W`
+(columns: a basis of `ker Q_c`), its left inverse `W'` annihilating `P_c` (`W' = W⁻¹(I − P_c Q_c)`
+on the columns), and `A_s = W' A W`, with `A W = W A_s`, `W' W = I`, `Q_c W = 0`, `W' P_c = 0`. -/
+@[tmio T, powerlib_foundation] theorem exists_compl_basis {Z : Type*} [Fintype Z] [DecidableEq Z]
+    {A : Matrix X X ℝ} {Pc : Matrix X Z ℝ} {Qc : Matrix Z X ℝ} {C : Matrix Z Z ℝ}
+    (hQP : Qc * Pc = 1) (hQA : Qc * A = C * Qc) {m : ℕ}
+    (hm : Fintype.card X = m + Fintype.card Z) :
     ∃ (W : Matrix X (Fin m) ℝ) (W' : Matrix (Fin m) X ℝ),
-      A * W = W * (W' * A * W) ∧ W' * W = 1 ∧ u ᵥ* W.map (algebraMap ℝ ℂ) = 0 ∧
-        W'.map (algebraMap ℝ ℂ) *ᵥ r = 0 := by
-  obtain ⟨hQP, hQA, -⟩ := crit_real hΩ hr hu hur
-  set Pc := critP r with hPc
-  set Qc := critQ u with hQc
+      A * W = W * (W' * A * W) ∧ W' * W = 1 ∧ Qc * W = 0 ∧ W' * Pc = 0 := by
   set K : Submodule ℝ (X → ℝ) := LinearMap.ker (Matrix.mulVecLin Qc) with hK
   have hmemK : ∀ v, v ∈ K ↔ Qc *ᵥ v = 0 := fun v => by simp [hK]
   have hsurj : LinearMap.range (Matrix.mulVecLin Qc) = ⊤ := by
@@ -71,10 +75,11 @@ pair, and `A_s = W' A W`, with `A W = W A_s`, `W' W = I`, `u W = 0`, `W' r = 0`.
     exact ⟨Pc *ᵥ w, by simp [Matrix.mulVec_mulVec, hQP]⟩
   have hfin : finrank ℝ K = m := by
     have h := LinearMap.finrank_range_add_finrank_ker (Matrix.mulVecLin Qc)
-    rw [hsurj, finrank_top, Module.finrank_fin_fun, Module.finrank_fintype_fun_eq_card, hm] at h
+    rw [hsurj, finrank_top, Module.finrank_fintype_fun_eq_card,
+      Module.finrank_fintype_fun_eq_card, hm] at h
     rw [hK]; omega
   set b : Basis (Fin m) ℝ K := Module.finBasisOfFinrankEq ℝ K hfin with hb
-  -- the projection onto `K` along the critical plane
+  -- the projection onto `K` along the critical block
   have hpr : ∀ v : X → ℝ, v - Pc *ᵥ (Qc *ᵥ v) ∈ K := fun v => by
     rw [hmemK, Matrix.mulVec_sub, Matrix.mulVec_mulVec, hQP, Matrix.one_mulVec, sub_self]
   set pr : (X → ℝ) →ₗ[ℝ] K := LinearMap.codRestrict K
@@ -110,48 +115,66 @@ pair, and `A_s = W' A W`, with `A W = W A_s`, `W' W = I`, `u W = 0`, `W' r = 0`.
       rw [hWc]
       exact congrArg Subtype.val (hprK _)
     rw [this, LinearEquiv.apply_symm_apply]
-  · funext j
-    have hj : Qc *ᵥ (b j : X → ℝ) = 0 := (hmemK _).1 (b j).2
-    have h0 := congrFun hj 0
-    have h1 := congrFun hj 1
-    simp only [hQc, critQ, Matrix.mulVec, dotProduct, Matrix.of_apply] at h0 h1
-    simp at h0 h1
-    simp only [Matrix.vecMul, dotProduct, Matrix.map_apply, hW, Matrix.of_apply, Pi.zero_apply]
-    have h0' : ∑ x, (u x).re * (b j : X → ℝ) x = 0 := by
-      have : ∑ x, 2 * ((u x).re * (b j : X → ℝ) x) = 0 := by simpa [mul_assoc] using h0
-      rw [← Finset.mul_sum] at this; linarith
-    have h1' : ∑ x, (u x).im * (b j : X → ℝ) x = 0 := by
-      have : ∑ x, 2 * ((u x).im * (b j : X → ℝ) x) = 0 := by simpa [mul_assoc] using h1
-      rw [← Finset.mul_sum] at this; linarith
-    apply Complex.ext
-    · simpa [Complex.re_sum] using h0'
-    · simpa [Complex.im_sum] using h1'
-  · have hx : W' *ᵥ (fun k => (r k).re) = 0 := by
-      rw [hW'v]
-      have : pr (fun k => (r k).re) = 0 := by
-        apply Subtype.ext
-        have e : (fun k => (r k).re) = Pc *ᵥ Pi.single 0 1 := by
-          funext k; simp [hPc, critP]
-        rw [hprv, e, Matrix.mulVec_mulVec, Matrix.mul_assoc, hQP, Matrix.mul_one, sub_self]
-        rfl
-      rw [this, map_zero]
-    have hy : W' *ᵥ (fun k => (r k).im) = 0 := by
-      rw [hW'v]
-      have : pr (fun k => (r k).im) = 0 := by
-        apply Subtype.ext
-        have e : (fun k => (r k).im) = Pc *ᵥ (-Pi.single 1 1) := by
-          funext k; simp [hPc, critP, Matrix.mulVec_neg]
-        rw [hprv, e, Matrix.mulVec_mulVec, Matrix.mul_assoc, hQP, Matrix.mul_one, sub_self]
-        rfl
-      rw [this, map_zero]
-    funext k
-    have h1 := congrFun hx k
-    have h2 := congrFun hy k
-    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at h1 h2
-    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Pi.zero_apply]
-    apply Complex.ext
-    · simp [Complex.re_sum]; linarith [h1]
-    · simp [Complex.im_sum]; linarith [h2]
+  · refine mulVec_eq_of_cols fun c => ?_
+    rw [← Matrix.mulVec_mulVec, (hmemK _).1 (hWmem c), Matrix.zero_mulVec]
+  · refine mulVec_eq_of_cols fun c => ?_
+    rw [← Matrix.mulVec_mulVec, hW'v, Matrix.zero_mulVec]
+    have : pr (Pc *ᵥ c) = 0 := by
+      apply Subtype.ext
+      rw [hprv, Matrix.mulVec_mulVec, Matrix.mul_assoc, hQP, Matrix.mul_one, sub_self]
+      rfl
+    rw [this, map_zero]
+
+omit [Fintype X] [DecidableEq X] in
+/-- The real form `[2 Re u; 2 Im u] W = 0` of `u W = 0` for a real `W`. -/
+@[tmio T, powerlib_foundation] theorem vecMul_eq_zero_of_critQ {Z : Type*} [Fintype X]
+    {u : X → ℂ} {W : Matrix X Z ℝ} (h : critQ u * W = 0) : u ᵥ* W.map (algebraMap ℝ ℂ) = 0 := by
+  funext j
+  have h0 := congrFun (congrFun h 0) j
+  have h1 := congrFun (congrFun h 1) j
+  simp only [critQ, Matrix.mul_apply, Matrix.of_apply, Matrix.zero_apply] at h0 h1
+  simp at h0 h1
+  have h0' : ∑ x, (u x).re * W x j = 0 := by
+    have : ∑ x, 2 * ((u x).re * W x j) = 0 := by simpa [mul_assoc] using h0
+    rw [← Finset.mul_sum] at this; linarith
+  have h1' : ∑ x, (u x).im * W x j = 0 := by
+    have : ∑ x, 2 * ((u x).im * W x j) = 0 := by simpa [mul_assoc] using h1
+    rw [← Finset.mul_sum] at this; linarith
+  simp only [Matrix.vecMul, dotProduct, Matrix.map_apply, Pi.zero_apply]
+  apply Complex.ext
+  · simpa [Complex.re_sum] using h0'
+  · simpa [Complex.im_sum] using h1'
+
+omit [Fintype X] [DecidableEq X] in
+/-- The real form `W' [Re r, −Im r] = 0` of `W' r = 0` for a real `W'`. -/
+@[tmio T, powerlib_foundation] theorem mulVec_eq_zero_of_critP {Z : Type*} [Fintype X]
+    {r : X → ℂ} {W' : Matrix Z X ℝ} (h : W' * critP r = 0) : W'.map (algebraMap ℝ ℂ) *ᵥ r = 0 := by
+  funext k
+  have h1 := congrFun (congrFun h k) 0
+  have h2 := congrFun (congrFun h k) 1
+  simp only [critP, Matrix.mul_apply, Matrix.of_apply, Matrix.zero_apply] at h1 h2
+  simp at h1 h2
+  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Pi.zero_apply]
+  apply Complex.ext
+  · simp [Complex.re_sum]; linarith [h1]
+  · simp [Complex.im_sum]; linarith [h2]
+
+/-- A real basis of the stable complement from the critical eigenvectors alone: for `A` with the
+simple pair `±jΩ` (`r`, `u`, `u r = 1`) on an `(m + 2)`-dimensional state space there are
+`W` (columns: a basis of `{v : Re u·v = Im u·v = 0}`), its left inverse `W'` annihilating the
+pair, and `A_s = W' A W`, with `A W = W A_s`, `W' W = I`, `u W = 0`, `W' r = 0`
+(`exists_compl_basis` with the real form of the pair, `BlockAveraging.crit_real`). -/
+@[tmio T, powerlib_foundation] theorem exists_stable_basis {A : Matrix X X ℝ} {Ω : ℝ} (hΩ : Ω ≠ 0)
+    {r u : X → ℂ} (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
+    (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1) {m : ℕ}
+    (hm : Fintype.card X = m + 2) :
+    ∃ (W : Matrix X (Fin m) ℝ) (W' : Matrix (Fin m) X ℝ),
+      A * W = W * (W' * A * W) ∧ W' * W = 1 ∧ u ᵥ* W.map (algebraMap ℝ ℂ) = 0 ∧
+        W'.map (algebraMap ℝ ℂ) *ᵥ r = 0 := by
+  obtain ⟨hQP, hQA, -⟩ := crit_real hΩ hr hu hur
+  obtain ⟨W, W', hW, hWW, hQW, hWP⟩ := exists_compl_basis hQP hQA (m := m)
+    (by rw [hm, Fintype.card_fin])
+  exact ⟨W, W', hW, hWW, vecMul_eq_zero_of_critQ hQW, mulVec_eq_zero_of_critP hWP⟩
 
 /-- The linear monodromy restricted to the complement of the critical plane: in modal coordinates
 `e^{TA}(I − Π) = P diag(0, e^{TA_s}) Q` when `I − Π = P diag(0, I) Q`. -/

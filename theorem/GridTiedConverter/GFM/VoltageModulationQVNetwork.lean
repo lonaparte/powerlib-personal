@@ -458,7 +458,7 @@ response at `2jΩ`. Then `Re λ₁ < 0` and `|g_V/2| < |λ₁|` (`g_V = u A₁(z
   have hA1 := c.smA1_nfield R X ωb δ0 E0 V0 Vh (c.nz R X ωb δ0 E0 V0 Ω Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
     (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (m := 4) (by simp) hΩ.ne' hr
       hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
     (c.zorb_nfield R X ωb hΩ.ne' hstab Vh) A0' hs ?_
   rw [hA1]; exact hg
@@ -500,7 +500,7 @@ response at `2jΩ`. Then `Re λ₁ < 0` and `|g_V/2| < |λ₁|` (`g_V = u A₁(z
   have hA1 := c.smA1_nfield R X ωb δ0 E0 V0 Vh (c.nz R X ωb δ0 E0 V0 Ω Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
     (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (m := 4) (by simp) hΩ.ne' hr
       hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
     (c.zorb_nfield R X ωb hΩ.ne' hstab Vh) A0' ?_
   rw [hA1]; exact hg
@@ -540,7 +540,7 @@ nonlinear driven system. -/
   have hA1 := c.smA1_nfield R X ωb δ0 E0 V0 Vh (c.nz R X ωb δ0 E0 V0 Ω Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
     (c.contDiff_nfield R X ωb _ _ _).contDiffAt (c.nfield_eq_zero R X ωb hZ δ0 E0 V0) hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (n := 6) (m := 4) rfl hΩ.ne' hr
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_hurwitz (m := 4) (by simp) hΩ.ne' hr
       hu hur hsimple hstab (T := 2 * Real.pi / (2 * Ω)) (by positivity))
     (c.zorb_nfield R X ωb hΩ.ne' hstab Vh) A0' hs ?_
   rw [hA1]; exact hg
