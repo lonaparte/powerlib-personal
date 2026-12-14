@@ -58,6 +58,8 @@ Results.
   `2 ∫₀^∞ r(τ) cos(ωτ) dτ`.
 * `modeVec`, `avgModeCov` — the periodic left Floquet vector and the period-averaged
   autocovariance of the mode coordinate.
+* `mode_stein` — the Stein equation of the mode coordinate at phase `t`:
+  `(1 − μ²) uₜᵀ P̄(t) uₜ = uₜᵀ G_t uₜ`, `uₜ = Φ(T, t)ᵀ w`.
 * `half_frequency_avg_spectrum` — `r̄(|·|)` is integrable and
   `S̄(π/T) = (2/(π (1 + μ)²)) ∫₀ᵀ g(t) sin(πt/T) dt`.
 
@@ -472,7 +474,7 @@ the monodromy at phase `t`. -/
 /-- **Stein equation of the mode coordinate.** For `t ≥ 0`, with `u = wᵀΦ(T, t)` and the
 one-period noise `G_t = ∫_t^{t+T} Φ(t + T, s) K_c Φ(t + T, s)ᵀ ds`:
 `(1 − μ²) uᵀ P̄(t) u = uᵀ G_t u`. -/
-@[tmio T, powerlib_foundation] private theorem mode_stein (hA : Continuous A)
+@[tmio T, powerlib_foundation] theorem mode_stein (hA : Continuous A)
     (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
     {K β : ℝ} (hβ : 0 < β) (hK : ∀ s t, s ≤ t → ‖Φ t s‖ ≤ K * Real.exp (-(β * (t - s))))
     (hT : 0 < T) (hper : ∀ s t, s ≤ t → Φ (t + T) (s + T) = Φ t s)

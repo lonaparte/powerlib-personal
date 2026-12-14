@@ -9,7 +9,9 @@ the period-averaged lag autocovariance of the state splits, on every lag cell, i
 geometric with ratio `μ` from period to period and a remainder bounded by `C ρᵏ` with an explicit
 constant `C`, `ρ` the bound of the other Floquet multipliers; summed over the lag cells, the
 spectral density of `c · x` at the pump half frequency is a first-cell term plus the mode term
-`−(2/(1 + μ)) ∫₀ᵀ cᵀR̄ₘ(σ)c cos(πσ/T) dσ`, up to `2T |c|² C K'/(1 − ρ)`.
+`−(2/(1 + μ)) ∫₀ᵀ cᵀR̄ₘ(σ)c cos(πσ/T) dσ`, up to `2T |c|² C K'/(1 − ρ)`; and the mode term is
+`κ Q/(1 + μ)²` (`κ → 1` as `μ → −1`, `Q` the output–mode coupling) up to `O(1/(1 + μ))` once the
+cross covariance of the mode with the output is bounded, so the mode dominates as `μ → −1`.
 
 ## Scope
 * Deterministic matrix analysis on `Fin n` (Frobenius norm), the setting of `AveragedSpectrum`:
@@ -18,22 +20,33 @@ spectral density of `c · x` at the pump half frequency is a first-cell term plu
   with a right eigenvector `v` of `M = Φ(T, 0)`; the complementary decay
   `‖Mᵏ (I − v wᵀ)‖ ≤ K' ρᵏ` is a hypothesis (it holds with `wᵀv = 1`, `wᵀM = μwᵀ` and any `ρ`
   above the moduli of the other multipliers).
-* The remainder bound is not uniform as `μ → −1`: the constant `K⁵‖K_c‖/(2β)` contains
+* The remainder bounds are not uniform as `μ → −1`: the constant `K⁵‖K_c‖/(2β)` contains
   the bound `K²‖K_c‖/(2β)` of the periodic covariance, which grows as the decay rate `β` of the
-  whole system goes to `0`. The mode profile `R̄ₘ` is not reduced to a closed form: unlike the mode
+  whole system goes to `0` (and `β ≤ −ln|μ|/T`, so `1/β ≥ T/(1 + μ)` roughly); the dominance
+  statement therefore assumes `β ≥ b(1 + μ)` in its reading, and counts these terms as
+  `O(1/(1 + μ))`. The mode profile `R̄ₘ` is not reduced to a closed form: unlike the mode
   coordinate, its weight `c · Φ(t + σ, t)Φ(t, 0)v` varies along the period, so the brief's
-  "`|c · v|²` times the mode-coordinate term" holds only when that weight is constant.
+  "`|c · v|²` times the mode-coordinate term" holds only when that weight is constant; the
+  `1/(1 + μ)²` coefficient is the coupling `Q`, a double integral of that weight against the
+  injected noise `g`.
+* The uniform complementary bound is a hypothesis: `|x(t)| ≤ B` for the cross covariance
+  `x(t) = uₜᵀP̄(t)(I − Πₜ)ᵀc` of the mode with the output (`modeCrossCov`). It would follow, with
+  `B` uniform in `μ`, from the Stein series `P̄(t) = ∑ⱼ Mₜʲ G_t (Mₜʲ)ᵀ` projected on the
+  complement (`‖Mₜʲ(I − Πₜ)‖ ≤ K² K' ρʲ⁻¹`), which is not formalized. `Q > 0` is not derived
+  either (it is the output's coupling to the mode; it vanishes when the output does not see the
+  mode).
 * Generic mathematics; no model family, no measured record.
 
 ## Source
 Wave-14 brief H3b, item 2 (wave-14 report H3, item 2, "Not covered: an arbitrary fixed output");
-wave-14 brief H3c, item 1 (report H3b, item 2: "the spectral step");
+wave-14 brief H3c, items 1–2 (report H3b, item 2: "the spectral step", "a bound uniform as
+`μ → −1`");
 W. A. Gardner, *Cyclostationarity in Communications and Signal Processing*, IEEE Press (1994);
 S. Bittanti, P. Colaneri, *Periodic Systems: Filtering and Control*, Springer (2009); IEEE PES
 TR-110 "Forced Oscillations in Power Systems" (2023) §3.6 (ambient records); ENTSO-E/WindEurope
 Technical Group on Forced Oscillations Report (2026); `PeriodicCov.norm_pullbackCov_le`,
 `LinearAlgebra.fund_cocycle`, `AveragedSpectrum.integral_Ioi_geometric_approx`,
-`AveragedSpectrum.spectralDensity_abs`.
+`AveragedSpectrum.spectralDensity_abs`, `AveragedSpectrum.mode_stein`.
 
 ## Results
 * `avgStateCov`, `modeStateProfile` — the averaged state autocovariance and the mode profile.
@@ -41,6 +54,13 @@ Technical Group on Forced Oscillations Report (2026); `PeriodicCov.norm_pullback
 * `half_frequency_output_spectrum` — `cᵀR̄(|·|)c` is integrable and
   `S̄(π/T) = 2 ∫₀ᵀ cᵀR̄(σ)c cos(πσ/T) dσ − (2/(1 + μ)) ∫₀ᵀ cᵀR̄ₘ(σ)c cos(πσ/T) dσ + E`,
   `|E| ≤ 2T · cᵀc · K⁵‖K_c‖/(2β) · K'/(1 − ρ)`.
+* `outputModeWeight`, `modeInjection`, `modeCrossCov`, `outputModeCoupling` — the mode weight
+  `h(s) = c · Φ(s, 0)v` of the output, the noise `g(t)` injected into the mode over one period,
+  the cross covariance `x(t)` of the mode with the output, and the coupling
+  `Q = ∫₀ᵀ cos(πσ/T) T⁻¹ ∫₀ᵀ h(t + σ) h(t) g(t) dt dσ`.
+* `half_frequency_output_dominance` — for `wᵀM = μwᵀ` and `|x| ≤ B` on `[0, T]`:
+  `|S̄(π/T) − κ Q/(1 + μ)²| ≤ (2/(1 + μ)) T |c| K |v| B + 2T cᵀc K³‖K_c‖/(2β)(1 + K²K'/(1 − ρ))`,
+  `κ = −2/(μ(1 − μ))`: the mode term grows like `1/(1 + μ)²`, the rest like `1/(1 + μ)`.
 
 ## Corrections
 * Wave-14 brief H3c, item 1, wrote the mode term as `(2/(1 + μ)) ∫₀ᵀ cᵀR̄ₘ(σ)c cos(πσ/T) dσ`.
@@ -361,6 +381,298 @@ theorem half_frequency_output_spectrum (hA : Continuous A)
       2 * ((∫ x in Ioi T, r x * Real.cos (ω * x)) -
         -(∫ σ in (0 : ℝ)..T, rm σ * Real.cos (ω * σ)) / (1 + μ)) := by ring
   rw [e, abs_mul, abs_two]
+  linarith
+
+/-! ## Dominance of the mode term as `μ → −1` -/
+
+/-- `h(s) = c · Φ(s, 0) v`: the weight of the Floquet mode `v` in the output `c · x` at time `s`
+(on `[0, T]` the mode is `Φ(s, 0) v`, and `h(s + T) = μ h(s)`). -/
+def outputModeWeight (Φ : ℝ → ℝ → Matrix (Fin n) (Fin n) ℝ) (v c : Fin n → ℝ) (s : ℝ) : ℝ :=
+  c ⬝ᵥ (Φ s 0 *ᵥ v)
+
+/-- `g(t) = uₜᵀ G_t uₜ`, `uₜ = Φ(T, t)ᵀ w`, `G_t = ∫_t^{t+T} Φ(t + T, s) K_c Φ(t + T, s)ᵀ ds`:
+the noise injected into the Floquet mode over one period from phase `t`. -/
+def modeInjection (Φ : ℝ → ℝ → Matrix (Fin n) (Fin n) ℝ) (Kc : Matrix (Fin n) (Fin n) ℝ)
+    (T : ℝ) (w : Fin n → ℝ) (t : ℝ) : ℝ :=
+  (w ᵥ* Φ T t) ⬝ᵥ ((∫ s in t..(t + T), Φ (t + T) s * Kc * (Φ (t + T) s)ᵀ) *ᵥ (w ᵥ* Φ T t))
+
+/-- The cross covariance `x(t) = uₜᵀ P̄(t) c − μ⁻¹ h(t) uₜᵀ P̄(t) uₜ` of the mode coordinate with
+the output; for `wᵀv = 1` it is `uₜᵀ P̄(t) (I − Πₜ)ᵀ c`, `Πₜ = μ⁻¹ Φ(t, 0) v uₜᵀ` the spectral
+projection of the multiplier at phase `t`: the covariance of the mode with the complementary
+part of the output. -/
+def modeCrossCov (Φ : ℝ → ℝ → Matrix (Fin n) (Fin n) ℝ) (Kc : Matrix (Fin n) (Fin n) ℝ)
+    (T μ : ℝ) (v w c : Fin n → ℝ) (t : ℝ) : ℝ :=
+  (w ᵥ* Φ T t) ⬝ᵥ (pullbackCov Φ (fun _ => Kc) t *ᵥ c) - μ⁻¹ * outputModeWeight Φ v c t *
+    ((w ᵥ* Φ T t) ⬝ᵥ (pullbackCov Φ (fun _ => Kc) t *ᵥ (w ᵥ* Φ T t)))
+
+/-- The output–mode coupling
+`Q = ∫₀ᵀ cos(πσ/T) T⁻¹ ∫₀ᵀ h(t + σ) h(t) g(t) dt dσ`: the coefficient of the `1/(1 + μ)²` law
+for the output `c · x`. -/
+def outputModeCoupling (Φ : ℝ → ℝ → Matrix (Fin n) (Fin n) ℝ) (Kc : Matrix (Fin n) (Fin n) ℝ)
+    (T : ℝ) (v w c : Fin n → ℝ) : ℝ :=
+  ∫ σ in (0 : ℝ)..T, Real.cos (Real.pi / T * σ) * (T⁻¹ * ∫ t in (0 : ℝ)..T,
+    outputModeWeight Φ v c (t + σ) * outputModeWeight Φ v c t * modeInjection Φ Kc T w t)
+
+/-- `X ↦ cᵀ X d` as a continuous linear map. -/
+private def bilinL (c d : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ →L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun X => c ⬝ᵥ (X *ᵥ d)
+      map_add' := fun X Y => by rw [Matrix.add_mulVec, dotProduct_add]
+      map_smul' := fun a X => by
+        simp only [Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul, RingHom.id_apply] }
+
+/-- The output profile of the mode part: `cᵀR̄ₘ(σ)c = T⁻¹ ∫₀ᵀ h(t + σ) uₜᵀ P̄(t) c dt`. -/
+@[tmio T, powerlib_foundation]
+private theorem output_modeStateProfile (hA : Continuous A)
+    (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
+    {K β : ℝ} (hβ : 0 < β) (hK : ∀ s t, s ≤ t → ‖Φ t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (Kc : Matrix (Fin n) (Fin n) ℝ) (v w c : Fin n → ℝ) (σ : ℝ) :
+    c ⬝ᵥ (modeStateProfile Φ Kc T v w σ *ᵥ c) = T⁻¹ * ∫ t in (0 : ℝ)..T,
+      outputModeWeight Φ v c (t + σ) * ((w ᵥ* Φ T t) ⬝ᵥ (pullbackCov Φ (fun _ => Kc) t *ᵥ c)) := by
+  have hPc : Continuous (pullbackCov Φ fun _ => Kc) := continuous_iff_continuousAt.2 fun t =>
+    (hasDerivAt_pullbackCov hA continuous_const hΦ hΦ0 hβ hK (q := ‖Kc‖) (fun _ => le_rfl)
+      t).continuousAt
+  have hc1 : Continuous fun z => Φ z 0 :=
+    continuous_iff_continuousAt.2 fun z => (hΦ z 0).continuousAt
+  have hcσ : Continuous fun t => Φ (t + σ) t := by
+    have e : (fun t => Φ (t + σ) t) = fun t => Φ (t + σ) 0 * Φ 0 t := funext fun t =>
+      (fund_cocycle hA hΦ hΦ0 _ 0 t).symm
+    rw [e]
+    exact (hc1.comp (continuous_id.add continuous_const)).mul (fund_continuous_snd hA hΦ hΦ0 0)
+  have hF : Continuous fun t => Φ (t + σ) t * Φ t 0 * vecMulVec v w * Φ T t *
+      pullbackCov Φ (fun _ => Kc) t :=
+    (((hcσ.mul hc1).mul continuous_const).mul (fund_continuous_snd hA hΦ hΦ0 T)).mul hPc
+  have hcomm := (bilinL c c).intervalIntegral_comp_comm (hF.intervalIntegrable (μ := volume) 0 T)
+  rw [modeStateProfile, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
+  congr 1
+  have e2 : ∀ M, bilinL c c M = c ⬝ᵥ (M *ᵥ c) := fun M => rfl
+  rw [← e2]
+  refine hcomm.symm.trans (intervalIntegral.integral_congr fun t _ => ?_)
+  show c ⬝ᵥ ((Φ (t + σ) t * Φ t 0 * vecMulVec v w * Φ T t * pullbackCov Φ (fun _ => Kc) t) *ᵥ
+    c) = outputModeWeight Φ v c (t + σ) * ((w ᵥ* Φ T t) ⬝ᵥ (pullbackCov Φ (fun _ => Kc) t *ᵥ c))
+  rw [outputModeWeight, fund_cocycle hA hΦ hΦ0, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
+    Matrix.vecMulVec_mul,
+    Matrix.vecMulVec_mulVec, op_smul_eq_smul, dotProduct_smul, smul_eq_mul,
+    ← Matrix.dotProduct_mulVec, mul_comm]
+
+/-- `|cᵀR̄(σ)c| ≤ cᵀc · K³‖K_c‖/(2β)` for `σ ≥ 0`. -/
+@[tmio T, powerlib_foundation]
+private theorem abs_output_avgStateCov_le (hΦ0 : ∀ s, Φ s s = 1)
+    {K β : ℝ} (hβ : 0 < β) (hK : ∀ s t, s ≤ t → ‖Φ t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (hT : 0 < T) (Kc : Matrix (Fin n) (Fin n) ℝ) (c : Fin n → ℝ) {σ : ℝ} (hσ : 0 ≤ σ) :
+    |c ⬝ᵥ (avgStateCov Φ Kc T σ *ᵥ c)| ≤ (c ⬝ᵥ c) * (K ^ 3 * ‖Kc‖ / (2 * β)) := by
+  have hcc : 0 ≤ c ⬝ᵥ c := by simpa using dotProduct_self_star_nonneg c
+  have hK0 : 0 ≤ K := by
+    have := hK 0 0 le_rfl
+    rw [hΦ0, sub_self, mul_zero, neg_zero, Real.exp_zero, mul_one] at this
+    exact (norm_nonneg _).trans this
+  have hb : ∀ t ∈ Ι (0 : ℝ) T, ‖Φ (t + σ) t * pullbackCov Φ (fun _ => Kc) t‖ ≤
+      K ^ 3 * ‖Kc‖ / (2 * β) := fun t _ => by
+    refine (norm_mul_le _ _).trans ?_
+    have h1 := (hK t (t + σ) (by linarith)).trans
+      (mul_le_of_le_one_right hK0 (Real.exp_le_one_iff.2 (by nlinarith)))
+    have h2 := norm_pullbackCov_le hβ hK (q := ‖Kc‖) (fun _ => le_rfl) t
+    calc _ ≤ K * (K ^ 2 * ‖Kc‖ / (2 * β)) := by gcongr
+      _ = K ^ 3 * ‖Kc‖ / (2 * β) := by ring
+  have hI := intervalIntegral.norm_integral_le_of_norm_le_const hb
+  rw [sub_zero, abs_of_pos hT] at hI
+  have hR : ‖avgStateCov Φ Kc T σ‖ ≤ K ^ 3 * ‖Kc‖ / (2 * β) := by
+    rw [avgStateCov, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hT]
+    calc T⁻¹ * _ ≤ T⁻¹ * (K ^ 3 * ‖Kc‖ / (2 * β) * T) := by gcongr
+      _ = K ^ 3 * ‖Kc‖ / (2 * β) := by field_simp
+  refine (abs_dotProduct_mulVec_le_frob _ c c).trans ?_
+  rw [mul_right_comm, Real.mul_self_sqrt hcc]
+  exact mul_le_mul_of_nonneg_left hR hcc
+
+/-- **The mode term: the `1/(1 + μ)²` law plus a cross term.** With `wᵀM = μwᵀ`,
+`0 < |μ| < 1` and `|x(t)| ≤ B` on `[0, T]` (`modeCrossCov`):
+`|−(2/(1 + μ)) ∫₀ᵀ cᵀR̄ₘ(σ)c cos(πσ/T) dσ − κ Q/(1 + μ)²| ≤ (2/(1 + μ)) T H B`,
+`κ = −2/(μ(1 − μ))`, `Q` the coupling, `H = |c| K |v|`. -/
+@[tmio T, powerlib_foundation]
+private theorem mode_term_le (hA : Continuous A)
+    (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
+    {K β : ℝ} (hβ : 0 < β) (hK : ∀ s t, s ≤ t → ‖Φ t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (hT : 0 < T) (hper : ∀ s t, s ≤ t → Φ (t + T) (s + T) = Φ t s)
+    (Kc : Matrix (Fin n) (Fin n) ℝ) {v w : Fin n → ℝ} (hw : w ᵥ* Φ T 0 = μ • w) (hμ0 : μ ≠ 0)
+    (hμ : |μ| < 1) (c : Fin n → ℝ) {B : ℝ}
+    (hB : ∀ t ∈ Icc 0 T, |modeCrossCov Φ Kc T μ v w c t| ≤ B) :
+    |-(2 / (1 + μ)) * (∫ σ in (0 : ℝ)..T,
+        c ⬝ᵥ (modeStateProfile Φ Kc T v w σ *ᵥ c) * Real.cos (Real.pi / T * σ)) -
+      -2 / (μ * (1 - μ)) * outputModeCoupling Φ Kc T v w c / (1 + μ) ^ 2| ≤
+      2 / (1 + μ) * (T * (√(c ⬝ᵥ c) * K * √(v ⬝ᵥ v) * B)) := by
+  set ω := Real.pi / T with hω
+  set h := outputModeWeight Φ v c with hh
+  set P := pullbackCov Φ (fun _ => Kc) with hP
+  set q : ℝ → ℝ := fun t => (w ᵥ* Φ T t) ⬝ᵥ (P t *ᵥ (w ᵥ* Φ T t)) with hq
+  set x := modeCrossCov Φ Kc T μ v w c with hx
+  have hPc : Continuous P := continuous_iff_continuousAt.2 fun t =>
+    (hasDerivAt_pullbackCov hA continuous_const hΦ hΦ0 hβ hK (q := ‖Kc‖) (fun _ => le_rfl)
+      t).continuousAt
+  have hc1 : Continuous fun z => Φ z 0 :=
+    continuous_iff_continuousAt.2 fun z => (hΦ z 0).continuousAt
+  have hhc : Continuous h := continuous_const.dotProduct (hc1.matrix_mulVec continuous_const)
+  have hu : Continuous fun t => w ᵥ* Φ T t :=
+    continuous_const.matrix_vecMul (fund_continuous_snd hA hΦ hΦ0 T)
+  have hqc : Continuous q := hu.dotProduct (hPc.matrix_mulVec hu)
+  have hxc : Continuous x :=
+    (hu.dotProduct (hPc.matrix_mulVec continuous_const)).sub
+      ((continuous_const.mul hhc).mul hqc)
+  have h1μ : 1 + μ ≠ 0 := by
+    intro h0; rw [show μ = -1 by linarith] at hμ; norm_num at hμ
+  have h1μ' : 1 - μ ≠ 0 := by
+    intro h0; rw [show μ = 1 by linarith] at hμ; norm_num at hμ
+  have hμ2 : 1 - μ ^ 2 ≠ 0 := by
+    rw [show 1 - μ ^ 2 = (1 - μ) * (1 + μ) by ring]; exact mul_ne_zero h1μ' h1μ
+  have hpos : 0 < 1 + μ := by linarith [neg_abs_le μ]
+  -- the two parametric integrals
+  set I1 : ℝ → ℝ := fun σ => ∫ t in (0 : ℝ)..T, h (t + σ) * h t * q t with hI1
+  set I2 : ℝ → ℝ := fun σ => ∫ t in (0 : ℝ)..T, h (t + σ) * x t with hI2
+  have hI1c : Continuous I1 :=
+    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (f := fun σ t => h (t + σ) * h t * q t)
+    (((hhc.comp (continuous_snd.add continuous_fst)).mul (hhc.comp continuous_snd)).mul
+      (hqc.comp continuous_snd)) 0 T
+  have hI2c : Continuous I2 :=
+    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (f := fun σ t => h (t + σ) * x t)
+    ((hhc.comp (continuous_snd.add continuous_fst)).mul (hxc.comp continuous_snd)) 0 T
+  -- the profile
+  have hrm : ∀ σ, c ⬝ᵥ (modeStateProfile Φ Kc T v w σ *ᵥ c) = T⁻¹ * (μ⁻¹ * I1 σ + I2 σ) :=
+    fun σ => by
+    rw [output_modeStateProfile hA hΦ hΦ0 hβ hK Kc v w c σ, hI1, hI2]
+    simp only
+    congr 1
+    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_add
+      (((by fun_prop : Continuous fun t => h (t + σ) * h t * q t).const_mul μ⁻¹).intervalIntegrable
+        _ _) ((by fun_prop : Continuous fun t => h (t + σ) * x t).intervalIntegrable _ _)]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    simp only [hx, modeCrossCov, ← hh, ← hP, hq]
+    ring
+  -- the coupling
+  have hQ : outputModeCoupling Φ Kc T v w c =
+      (1 - μ ^ 2) * ∫ σ in (0 : ℝ)..T, Real.cos (ω * σ) * (T⁻¹ * I1 σ) := by
+    have hI : ∀ σ, ∫ t in (0 : ℝ)..T, h (t + σ) * h t * modeInjection Φ Kc T w t =
+        (1 - μ ^ 2) * I1 σ := fun σ => by
+      rw [hI1, ← intervalIntegral.integral_const_mul]
+      refine intervalIntegral.integral_congr fun t ht => ?_
+      have ht0 : 0 ≤ t := by rw [uIcc_of_le hT.le] at ht; exact ht.1
+      have hs := AveragedSpectrum.mode_stein hA hΦ hΦ0 hβ hK hT hper hw Kc ht0
+      simp only [modeInjection, hq]
+      rw [← hs, ← hP]
+      ring
+    rw [outputModeCoupling, ← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun σ _ => ?_
+    simp only [← hh, ← hω, hI]
+    ring
+  -- the cross part
+  set X := ∫ σ in (0 : ℝ)..T, Real.cos (ω * σ) * (T⁻¹ * I2 σ) with hX
+  have hsplit : (∫ σ in (0 : ℝ)..T, c ⬝ᵥ (modeStateProfile Φ Kc T v w σ *ᵥ c) *
+      Real.cos (ω * σ)) = μ⁻¹ * (∫ σ in (0 : ℝ)..T, Real.cos (ω * σ) * (T⁻¹ * I1 σ)) + X := by
+    rw [hX, ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_add
+      ((by fun_prop : Continuous fun σ => μ⁻¹ * (Real.cos (ω * σ) * (T⁻¹ * I1 σ)))
+        |>.intervalIntegrable _ _)
+      ((by fun_prop : Continuous fun σ => Real.cos (ω * σ) * (T⁻¹ * I2 σ))
+        |>.intervalIntegrable _ _)]
+    refine intervalIntegral.integral_congr fun σ _ => ?_
+    simp only [hrm]
+    ring
+  have hHB : ∀ σ ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖h (t + σ) * x t‖ ≤
+      √(c ⬝ᵥ c) * K * √(v ⬝ᵥ v) * B := fun σ hσ t ht => by
+    rw [Real.norm_eq_abs, abs_mul]
+    have hv0 : 0 ≤ √(v ⬝ᵥ v) := Real.sqrt_nonneg _
+    have hK1 : ‖Φ (t + σ) 0‖ ≤ K := (hK 0 (t + σ) (by linarith [hσ.1, ht.1])).trans
+      (mul_le_of_le_one_right ((norm_nonneg _).trans (by simpa [hΦ0] using hK 0 0 le_rfl))
+        (Real.exp_le_one_iff.2 (by nlinarith [hσ.1, ht.1])))
+    have hhb : |h (t + σ)| ≤ √(c ⬝ᵥ c) * K * √(v ⬝ᵥ v) := by
+      have e : h (t + σ) = c ⬝ᵥ (Φ (t + σ) 0 *ᵥ v) := rfl
+      rw [e]
+      refine (abs_dotProduct_mulVec_le_frob _ c v).trans ?_
+      gcongr
+    have hK0 : 0 ≤ K := (norm_nonneg _).trans hK1
+    exact mul_le_mul hhb (hB t ht) (abs_nonneg _) (by positivity)
+  have hXb : |X| ≤ T * (√(c ⬝ᵥ c) * K * √(v ⬝ᵥ v) * B) := by
+    have hb : ∀ σ ∈ Ι (0 : ℝ) T, ‖Real.cos (ω * σ) * (T⁻¹ * I2 σ)‖ ≤
+        √(c ⬝ᵥ c) * K * √(v ⬝ᵥ v) * B := fun σ hσ => by
+      rw [uIoc_of_le hT.le] at hσ
+      have hσ' : σ ∈ Icc 0 T := ⟨hσ.1.le, hσ.2⟩
+      have hI := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := T)
+        (f := fun t => h (t + σ) * x t) (fun t ht => by
+          rw [uIoc_of_le hT.le] at ht
+          exact hHB σ hσ' t ⟨ht.1.le, ht.2⟩)
+      rw [sub_zero, abs_of_pos hT] at hI
+      rw [norm_mul, norm_mul, Real.norm_eq_abs (T⁻¹), abs_inv, abs_of_pos hT]
+      calc ‖Real.cos (ω * σ)‖ * (T⁻¹ * ‖I2 σ‖) ≤ 1 * (T⁻¹ * (√(c ⬝ᵥ c) * K * √(v ⬝ᵥ v) * B *
+            T)) := mul_le_mul (by rw [Real.norm_eq_abs]; exact Real.abs_cos_le_one _)
+              (mul_le_mul_of_nonneg_left hI (inv_nonneg.2 hT.le))
+              (mul_nonneg (inv_nonneg.2 hT.le) (norm_nonneg _)) zero_le_one
+      _ = √(c ⬝ᵥ c) * K * √(v ⬝ᵥ v) * B := by field_simp
+    have h := intervalIntegral.norm_integral_le_of_norm_le_const hb
+    rw [sub_zero, abs_of_pos hT, Real.norm_eq_abs] at h
+    rw [hX]; linarith
+  rw [hsplit, hQ]
+  have e : -(2 / (1 + μ)) * (μ⁻¹ * (∫ σ in (0 : ℝ)..T, Real.cos (ω * σ) * (T⁻¹ * I1 σ)) + X) -
+      -2 / (μ * (1 - μ)) * ((1 - μ ^ 2) * ∫ σ in (0 : ℝ)..T, Real.cos (ω * σ) * (T⁻¹ * I1 σ)) /
+        (1 + μ) ^ 2 = -(2 / (1 + μ)) * X := by
+    field_simp
+    ring
+  rw [e, abs_mul, abs_neg, abs_of_pos (by positivity : (0 : ℝ) < 2 / (1 + μ))]
+  exact mul_le_mul_of_nonneg_left hXb (by positivity)
+
+/-- **Dominance of the Floquet mode in the half-frequency spectrum of any output.** In the
+setting of `half_frequency_output_spectrum`, let also `wᵀM = μwᵀ`, `μ ≠ 0`, and let the
+cross covariance of the mode with the output be bounded, `|x(t)| ≤ B` on `[0, T]`
+(`modeCrossCov`; for `wᵀv = 1` it is `uₜᵀP̄(t)(I − Πₜ)ᵀc`, the covariance of the mode with the
+complementary part). Then
+`|S̄(π/T) − κ Q/(1 + μ)²| ≤ (2/(1 + μ)) T |c| K |v| B + 2T cᵀc K³‖K_c‖/(2β) (1 + K² K'/(1 − ρ))`,
+`κ = −2/(μ(1 − μ))` (`→ 1` as `μ → −1`), `Q` the output–mode coupling (`outputModeCoupling`,
+built from the mode weight `h(s) = c · Φ(s, 0)v` and the injected noise `g`). So along a family
+with `μ → −1`, `Q ≥ q > 0`, `K, K', |v|, B` bounded, `ρ ≤ ρ₀ < 1` and the decay rate
+`β ≥ b (1 + μ)`, the spectrum is `≥ κ q/(1 + μ)² − c₂/(1 + μ)`: the mode term grows like
+`1/(1 + μ)²`, everything else like `1/(1 + μ)` at most, and their ratio tends to `∞`. -/
+@[tmio T, powerlib_foundation]
+theorem half_frequency_output_dominance (hA : Continuous A)
+    (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
+    {K β : ℝ} (hβ : 0 < β) (hK : ∀ s t, s ≤ t → ‖Φ t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (hT : 0 < T) (hper : ∀ s t, s ≤ t → Φ (t + T) (s + T) = Φ t s)
+    (Kc : Matrix (Fin n) (Fin n) ℝ) {v w : Fin n → ℝ} (hv : Φ T 0 *ᵥ v = μ • v)
+    (hw : w ᵥ* Φ T 0 = μ • w) (hμ0 : μ ≠ 0) (hμ : |μ| < 1)
+    {K' ρ : ℝ} (hρ : ∀ k : ℕ, ‖(Φ T 0) ^ k * (1 - vecMulVec v w)‖ ≤ K' * ρ ^ k)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (c : Fin n → ℝ) {B : ℝ}
+    (hB : ∀ t ∈ Icc 0 T, |modeCrossCov Φ Kc T μ v w c t| ≤ B) :
+    ‖Stochastic.Periodogram.spectralDensity (fun τ => c ⬝ᵥ (avgStateCov Φ Kc T |τ| *ᵥ c))
+        (Real.pi / T) -
+      ((-2 / (μ * (1 - μ)) * outputModeCoupling Φ Kc T v w c / (1 + μ) ^ 2 : ℝ) : ℂ)‖ ≤
+      2 / (1 + μ) * (T * (√(c ⬝ᵥ c) * K * √(v ⬝ᵥ v) * B)) +
+        2 * T * ((c ⬝ᵥ c) * (K ^ 3 * ‖Kc‖ / (2 * β)) * (1 + K ^ 2 * K' / (1 - ρ))) := by
+  obtain ⟨-, h1⟩ := half_frequency_output_spectrum hA hΦ hΦ0 hβ hK hT hper Kc hv hμ hρ hρ0
+    hρ1 c
+  have hm := mode_term_le hA hΦ hΦ0 hβ hK hT hper Kc hw hμ0 hμ c hB
+  set S := Stochastic.Periodogram.spectralDensity
+    (fun τ => c ⬝ᵥ (avgStateCov Φ Kc T |τ| *ᵥ c)) (Real.pi / T)
+  set F := ∫ σ in (0 : ℝ)..T, c ⬝ᵥ (avgStateCov Φ Kc T σ *ᵥ c) * Real.cos (Real.pi / T * σ)
+  set Mt := ∫ σ in (0 : ℝ)..T,
+    c ⬝ᵥ (modeStateProfile Φ Kc T v w σ *ᵥ c) * Real.cos (Real.pi / T * σ)
+  set L := -2 / (μ * (1 - μ)) * outputModeCoupling Φ Kc T v w c / (1 + μ) ^ 2
+  have hF : |2 * F| ≤ 2 * T * ((c ⬝ᵥ c) * (K ^ 3 * ‖Kc‖ / (2 * β))) := by
+    have hb : ∀ σ ∈ Ι (0 : ℝ) T, ‖c ⬝ᵥ (avgStateCov Φ Kc T σ *ᵥ c) *
+        Real.cos (Real.pi / T * σ)‖ ≤ (c ⬝ᵥ c) * (K ^ 3 * ‖Kc‖ / (2 * β)) := fun σ hσ => by
+      rw [uIoc_of_le hT.le] at hσ
+      rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+      exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)).trans
+        (abs_output_avgStateCov_le hΦ0 hβ hK hT Kc c hσ.1.le)
+    have h := intervalIntegral.norm_integral_le_of_norm_le_const hb
+    rw [sub_zero, abs_of_pos hT, Real.norm_eq_abs] at h
+    rw [abs_mul, abs_two]; nlinarith
+  have e : S - (L : ℂ) = (S - ((2 * F - 2 / (1 + μ) * Mt : ℝ) : ℂ)) +
+      ((2 * F + (-(2 / (1 + μ)) * Mt - L) : ℝ) : ℂ) := by push_cast; ring
+  rw [e]
+  refine (norm_add_le _ _).trans ?_
+  rw [Complex.norm_real, Real.norm_eq_abs]
+  have h2 := abs_add_le (2 * F) (-(2 / (1 + μ)) * Mt - L)
+  have e2 : 2 * T * ((c ⬝ᵥ c) * (K ^ 3 * ‖Kc‖ / (2 * β)) * (1 + K ^ 2 * K' / (1 - ρ))) =
+      2 * T * ((c ⬝ᵥ c) * (K ^ 3 * ‖Kc‖ / (2 * β))) +
+        2 * T * ((c ⬝ᵥ c) * (K ^ 5 * ‖Kc‖ / (2 * β)) * K' / (1 - ρ)) := by ring
+  rw [e2]
   linarith
 
 end powerlib.ParametricResonance.AveragedOutput
