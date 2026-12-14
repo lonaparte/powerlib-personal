@@ -38,9 +38,10 @@ Oscillations Report (2026); the mode coordinate moments of `ParametricResonance.
 
 ## Corrections
 * The noise version of the precursor holds for the sampled (stroboscopic) record, where it is
-  exact; the continuous-time, time-averaged spectral density of the cyclostationary response is
-  not formalized here (it needs the Fourier transform of the periodic autocovariance
-  `Strobo`/`PeriodicCov` over all lags, which the library does not provide).
+  exact; the continuous-time, period-averaged spectral density of the cyclostationary response is
+  not formalized here. For the Floquet mode coordinate it is
+  `AveragedSpectrum.half_frequency_avg_spectrum`
+  (`theorem/ParametricResonance/AveragedHalfSpectrum.lean`): the same `1/(1 + μ)²` law, exactly.
 * The mode variance `(wᵀ Q w)/(1 − μ²)` of `ModeMeter.mode_statCov` grows like `1/(1 + μ_c)`
   only; concentrated at the half frequency the growth is one order stronger, `1/(1 + μ_c)²`.
 * The growth factor is `1/(1 + μ_c)²` times `wᵀ Q w`: it requires the noise to excite the
