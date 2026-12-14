@@ -36,7 +36,8 @@ Scope.
   contribution of the other multipliers and the cross terms) is not stated here; its averaged
   autocovariance splits into a part geometric with ratio `μ` and a remainder `O(ρᵏ)`
   (`AveragedOutput.avgStateCov_split`), and its half-frequency density is the mode term plus an
-  explicit remainder (`AveragedOutput.half_frequency_output_spectrum`).
+  explicit remainder (`AveragedOutput.half_frequency_output_spectrum`), dominated by the
+  `1/(1 + μ)²` law as `μ → −1` (`AveragedOutput.half_frequency_output_dominance`).
 * Generic mathematics; no model family, no measured record.
 
 Source: wave-14 brief H3, item 2 (wave-13 report G3b, item 1: "the continuous-time, time-averaged
