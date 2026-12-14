@@ -21,8 +21,8 @@ on the unit circle); the difference-type slow flow preserves the definite form
   the resonant terms at first order in `ε` gives, with `β = εκ/4` and the detuning `σ`, the
   rotating-frame slow flows `diffSlow σ β ω₁ ω₂` (`Ω = ω₁ − ω₂ + σ`, unknowns `(a₁, a₂)`) and
   `sumSlow σ β ω₁ ω₂` (`Ω = ω₁ + ω₂ + σ`, unknowns `(a₁, ā₂)`). The averaging step from the
-  oscillators to the slow flows is the classical first-order computation and is not formalized
-  here: the statements are about the slow flows, linear in `ε` through `β`.
+  oscillators to the slow flows is not formalized here: the statements are about the slow
+  flows, linear in `ε` through `β`. At `σ = 0` it is formalized in `CombinationOscillators`.
 * Generic linear-systems mathematics; no model family, no measured record (Rules §2a).
 
 ## Source
@@ -56,10 +56,12 @@ ENTSO-E/WindEurope Technical Group on Forced Oscillations Report (2026) (frequen
   `difference_energy`), while the sum type resonates inside `|σ| < 2|β|/√(ω₁ω₂)`
   (`sum_resonance`). The statement for the full time-periodic system (the multipliers of the
   oscillators stay on the unit circle up to `O(ε²)` near `Ω = ω₁ − ω₂`) needs the averaging
-  theorem from the oscillators to the slow flow and is not formalized. The generic step is in
+  theorem from the oscillators to the slow flow. The generic step is in
   `SemisimpleVerdict` (the Floquet verdict at a semisimple multiplier from the compressed
-  first-order monodromy, `definite_no_first_order_growth`); its instance at these oscillators is
-  still open.
+  first-order monodromy, `definite_no_first_order_growth`); its instance at these oscillators
+  (`σ = 0`) is `CombinationOscillators`: the compressed first-order monodromy is `eT` times
+  `diffSlow 0 (κ/4) ω₁ ω₂` (resp. `sumSlow`), so the full system has no first-order growth at
+  `Ω = ω₁ − ω₂` and grows at first order at `Ω = ω₁ + ω₂`.
 -/
 
 noncomputable section

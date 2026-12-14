@@ -29,12 +29,11 @@ Scope.
   multiplicity; statements for all sufficiently small `ε > 0`.
 * First order only: on the stable side the conclusion is `|μ| − 1 = o(ε)` (the `O(ε²)` term of
   the multipliers is not located), which does not decide stability.
-* Not done: the instance at the two oscillators of `DifferenceCombination`
-  (`q̈ᵢ + ωᵢ² qᵢ + εκ cos(Ωt) qⱼ = 0`, `Ω = ω₁ − ω₂`): the closed form of `e^{TA₀}` for the
-  four-state system, the semisimple double multiplier `e = e^{iω₁T} = e^{iω₂T}` with multiplicity
-  `2` (it needs `2ω₁/Ω ∉ ℤ`) and the computation of `W S₁ V` as `eT` times the slow matrix
-  `diffSlow 0 β ω₁ ω₂` in the frame of `DifferenceCombination` (`β = εκ/4` absorbed in `ε`).
-  With them `definite_no_first_order_growth` gives the verdict of the full system.
+* The instance at the two oscillators of `DifferenceCombination`
+  (`q̈ᵢ + ωᵢ² qᵢ + εκ cos(Ωt) qⱼ = 0`, `Ω = ω₁ ∓ ω₂`, `2ω₁/Ω ∉ ℤ`) is
+  `CombinationOscillators`: `W S₁ V = eT · diffSlow 0 (κ/4) ω₁ ω₂` (resp. `sumSlow`), hence
+  `CombinationOscillators.difference_no_first_order_growth` and
+  `CombinationOscillators.sum_first_order_unstable`.
 * Generic mathematics; no model family.
 
 Source: wave-14 brief H3, item 3 (wave-13 report G3c, item 10); Kato, *Perturbation Theory for
