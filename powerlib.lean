@@ -293,6 +293,7 @@ import theorem.LinearAlgebra.LyapunovODE
 import theorem.LinearAlgebra.Congruence
 import theorem.LinearAlgebra.DefectivePerturbation
 import theorem.LinearAlgebra.SemisimplePerturbation
+import theorem.LinearAlgebra.SimpleEigenvalueDerivative
 import theorem.LinearAlgebra.SpectralGroupCounting
 import theorem.Drives.CascadeControl
 import theorem.Drives.DirectTorqueControl
