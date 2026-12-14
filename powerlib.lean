@@ -1062,6 +1062,7 @@ import theorem.ParametricResonance.CyclicFirstOrder
 import theorem.ParametricResonance.DefectiveRingdown
 import theorem.ParametricResonance.DifferenceCombination
 import theorem.ParametricResonance.EffectiveMatrixScalar
+import theorem.ParametricResonance.EffectiveMatrixSecondCoefficient
 import theorem.ParametricResonance.MarginExponential
 import theorem.ParametricResonance.MarginRateUniform
 import theorem.ParametricResonance.MeissnerTongue

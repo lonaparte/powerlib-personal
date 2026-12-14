@@ -73,6 +73,10 @@ Operators*, Ch. I §5).
 
 Results.
 * `ip`, `iq`, `swapS`, `rowS`, `colS`, `path1`, `pathSq`, `path2` — couplings and paths.
+* `c1_m1`, `c1_p1`, `c1_p3`, `c2_m3`, `c2_m1`, `c2_p1`, `c2_p3`, `c2_p5` — the first- and
+  second-order harmonics `c₁(m)`, `c₂(m)` in resolvent form (used for the second-order
+  coefficient `W₂` of the critical rows in
+  `theorem/ParametricResonance/EffectiveMatrixSecondCoefficient.lean`).
 * `resA2`, `resB2`, `resA3`, `resB3`, `resSecondM`, `resThirdK`, `coeffs_resolvent_form`,
   `secondM_resolvent_form`, `thirdK_resolvent_form` — the recursion in resolvent form.
 * `stab`, `modalRes`, `stab_crit`, `rowS_stab`, `colS_stab`, `toBlocks₂₂_stab`, `res_stab`,
@@ -305,7 +309,9 @@ omit [Fintype Y] in
 @[tmio T, powerlib_foundation] private theorem b1_eq : D.b1 = D.Am iq ip := by
   simp [HData.b1, HData.lin, c0]
 
-@[tmio T, powerlib_foundation] private theorem c1_m1 :
+/-- The first-order harmonic `c₁(−1)` in resolvent form: `p = −(A₋)_pp/(2jν)`, `q = 0`,
+`y = R(−1) (A₋)_{·p}`. -/
+@[tmio T, powerlib_foundation] theorem c1_m1 :
     D.c1 (-1) = Sum.elim ![-(D.Am ip ip * ci D.ν / 2), 0] (D.res (-1) *ᵥ colS D.Am 0) := by
   rw [HData.c1, HData.rhs1, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg, c0_one,
@@ -369,7 +375,9 @@ omit [Fintype Y] [DecidableEq Y] in
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem swap_iq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
 
-@[tmio T, powerlib_foundation] private theorem c1_p1 :
+/-- The first-order harmonic `c₁(1)` in resolvent form: `p = 0`, `q = C_qp/(2jν)`,
+`y = R(1) C_{·p}`. -/
+@[tmio T, powerlib_foundation] theorem c1_p1 :
     D.c1 1 = Sum.elim ![0, D.C iq ip * ci D.ν / 2] (D.res 1 *ᵥ (colS D.C 0)) := by
   rw [HData.c1, HData.rhs1, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg, c0_one,
@@ -382,7 +390,9 @@ omit [Fintype Y] [DecidableEq Y] in
     ring
   · congr 1; simp
 
-@[tmio T, powerlib_foundation] private theorem c1_p3 :
+/-- The first-order harmonic `c₁(3)` in resolvent form: `p = (A₊)_pp/(2jν)`,
+`q = (A₊)_qp/(4jν)`, `y = R(3) (A₊)_{·p}`. -/
+@[tmio T, powerlib_foundation] theorem c1_p3 :
     D.c1 3 = Sum.elim ![D.Ap ip ip * ci D.ν / 2,
         D.Ap iq ip * ci D.ν / 4] (D.res 3 *ᵥ (colS D.Ap 0)) := by
   rw [HData.c1, HData.rhs1, HData.lin]
@@ -437,7 +447,8 @@ omit [Fintype Y] [DecidableEq Y] in
   · rw [star_res_mulVec]; congr 1
     exact star_colS_eq hP _
 
-@[tmio T, powerlib_foundation] private theorem c2_m3
+/-- The second-order harmonic `c₂(−3)` in resolvent form (real harmonic data). -/
+@[tmio T, powerlib_foundation] theorem c2_m3
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     D.c2 (-3) = Sum.elim ![-(path1 D.res (-1) (rowS D.Am 0) (colS D.Am 0) * ci D.ν / 4) +
         D.Am ip ip ^ 2 * ci D.ν ^ 2 / 8 - D.Am ip iq * D.Am iq ip * ci D.ν ^ 2 / 16,
@@ -468,7 +479,9 @@ omit [Fintype Y] [DecidableEq Y] in
     simp only [Matrix.mulVec_zero, zero_smul, smul_zero, star_zero, star_one, add_zero, zero_add,
       sub_zero, zero_sub, mul_zero, mul_one]
 
-@[tmio T, powerlib_foundation] private theorem c2_m1
+/-- The second-order harmonic `c₂(−1)` in resolvent form (real harmonic data); its `q`
+component vanishes. -/
+@[tmio T, powerlib_foundation] theorem c2_m1
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j)) :
     D.c2 (-1) = Sum.elim ![-(path1 D.res (-1) (rowS D.C 0) (colS D.Am 0) * ci D.ν / 2) -
         path1 D.res 1 (rowS D.Am 0) (colS D.C 0) * ci D.ν / 2 -
@@ -499,7 +512,9 @@ omit [Fintype Y] [DecidableEq Y] in
       sub_zero, zero_sub, mul_zero, mul_one]
     module
 
-@[tmio T, powerlib_foundation] private theorem c2_p1
+/-- The second-order harmonic `c₂(1)` in resolvent form (real harmonic data); its `p`
+component vanishes. -/
+@[tmio T, powerlib_foundation] theorem c2_p1
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     D.c2 1 = Sum.elim ![0, path1 D.res (-1) (rowS D.Ap 1) (colS D.Am 0) * ci D.ν / 2 +
         path1 D.res 1 (rowS D.C 1) (colS D.C 0) * ci D.ν / 2 +
@@ -535,7 +550,8 @@ omit [Fintype Y] [DecidableEq Y] in
       sub_zero, zero_sub, mul_zero, mul_one]
     module
 
-@[tmio T, powerlib_foundation] private theorem c2_p3 :
+/-- The second-order harmonic `c₂(3)` in resolvent form. -/
+@[tmio T, powerlib_foundation] theorem c2_p3 :
     D.c2 3 = Sum.elim ![path1 D.res 1 (rowS D.Ap 0) (colS D.C 0) * ci D.ν / 2 +
         path1 D.res 3 (rowS D.C 0) (colS D.Ap 0) * ci D.ν / 2 +
         D.C iq ip * D.Ap ip iq * ci D.ν ^ 2 / 4 + D.C ip iq * D.Ap iq ip * ci D.ν ^ 2 / 8,
@@ -570,6 +586,34 @@ omit [Fintype Y] [DecidableEq Y] in
     simp only [Matrix.mulVec_zero, zero_smul, smul_zero, star_zero, star_one, add_zero, zero_add,
       sub_zero, zero_sub, mul_zero, mul_one]
     module
+
+/-- The second-order harmonic `c₂(5)` in resolvent form: `c₂(5) = solve 5 (A₊ c₁(3))`. -/
+@[tmio T, powerlib_foundation] theorem c2_p5 :
+    D.c2 5 = Sum.elim ![(D.Ap ip ip ^ 2 * ci D.ν / 2 + D.Ap ip iq * D.Ap iq ip * ci D.ν / 4 +
+        path1 D.res 3 (rowS D.Ap 0) (colS D.Ap 0)) * ci D.ν / 4,
+        (D.Ap iq ip * D.Ap ip ip * ci D.ν / 2 + D.Ap iq iq * D.Ap iq ip * ci D.ν / 4 +
+        path1 D.res 3 (rowS D.Ap 1) (colS D.Ap 0)) * ci D.ν / 6] (D.res 5 *ᵥ
+        ((D.Ap ip ip * ci D.ν / 2) • (colS D.Ap 0) + (D.Ap iq ip * ci D.ν / 4) • (colS D.Ap 1) +
+        D.Ap.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (colS D.Ap 0)))) := by
+  have z5 : D.c1 (-5) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z5' : D.c1 5 = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z7 : D.c1 7 = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  rw [HData.c2, HData.rhs2, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
+  simp only [c1_p3, z5, z5', z7, c0_ne (show (5 : ℤ) ≠ 1 by decide),
+    c0_ne (show (-5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
+    solve_elim, a1_eq, b1_eq]
+  refine elim_ext ?_ ?_ ?_
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · congr 1
+    simp only [Matrix.mulVec_zero, zero_smul, smul_zero, star_zero, star_one, add_zero, zero_add,
+      sub_zero, zero_sub, mul_zero, mul_one]
 
 @[tmio T, powerlib_foundation] private theorem a2_eq : D.a2 = resA2 D.ν D.res D.C D.Ap D.Am := by
   rw [HData.a2, HData.lin]
