@@ -1086,6 +1086,7 @@ import theorem.Periodic.FrequencyConversionUniform
 import theorem.Periodic.NeimarkSackerCyclesReturn
 import theorem.Periodic.InvariantSubsystem
 import theorem.Periodic.MarginalCubic
+import theorem.Periodic.ParameterDerivative
 import theorem.PowerSystem.Synchronous.FluxDecayPumpedCases
 import theorem.PowerSystem.Synchronous.OneAxisFieldPumped
 import theorem.PowerSystem.Synchronous.FluxDecayDoublyDegenerate
