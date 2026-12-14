@@ -26,16 +26,14 @@ Scope.
   the critical multiplier `μ_c` is a hypothesis here. `BlockMargin.block_margin` places `μ_c`
   within `Kε²` of `−1 − εTλ₁`, the other cluster multiplier near `−1 − εTλ₂`,
   `λ₁ − λ₂ = 2w(r) > 0`, but that statement does not expose the multiplicity.
-* Not proved: that `m'(ε, r) = −εT w'(r) + O(ε²)` uniformly in `r` (the pointwise form of
-  `MarginRateUniform.averagingN_margin_secant_rate`). By the formula above this needs the
-  eigenvector projection `v w/(w v)` of `μ_c` to be `O(ε)`-close, uniformly in `r`, to the
-  projection on the slow eigenvector of `M_slow(r)` in the critical plane (an eigenvector
-  perturbation bound inside the cluster at `−1`, which has an `O(ε)` gap: proved at the block
-  level in `BlockEigenprojection.block_eigenprojection`), together with `S'_ε = ∂_r S₁ + O(ε)`
-  uniformly (`fullN_duhamel_sub_le`). Not assembled: the instantiation of both for the core
-  (blocks from `BlockAveraging.monodromy_blocks_uniform`, `μ_c` from `BlockMargin.block_margin`,
-  `G = S'_ε`) and the averaging identity `(∂_r S₁)₁₁ = −T ∂_r M_slow(r)`, whose projection on
-  the slow eigenvector is `−T w'(r)`.
+* The comparison `m'(ε, r) = −εT w'(r) + O(ε²)` uniformly in `r` (the pointwise form of
+  `MarginRateUniform.averagingN_margin_secant_rate`) is
+  `MarginDerivativeUniform.fullN_margin_derivative_uniform`: the eigenvector projection of
+  `μ_c` is `O(ε)`-close to the slow eigenprojection of `M_slow(r)`
+  (`BlockEigenprojection.block_eigenprojection`), `S'_ε = ∂_r S₁ + O(ε)`
+  (`fullN_duhamel_sub_le`), and `(∂_r S₁)₁₁ = −T ∂_r M_slow(r)`
+  (`MarginDerivativeUniform.duhamel_unperturbed_toBlocks₁₁`), whose projection on the slow
+  eigenvector is `−T w'(r)`; `μ_c < 0`, its simplicity and `w v ≠ 0` stay hypotheses there.
 
 Source: first-order eigenvalue perturbation (Kato, *Perturbation Theory for Linear Operators*,
 Ch. II §2.2) and the variation-of-constants derivative (Hartman, *Ordinary Differential
@@ -55,7 +53,8 @@ Results.
 Corrections.
 * `MarginRateUniform` ("the pointwise `r`-derivative at fixed `ε` is not proved"): at fixed `ε`
   the exact margin of a simple critical multiplier is differentiable in `r`, with an explicit
-  formula; its `O(ε²)`-uniform comparison with the slow-flow rate remains open.
+  formula; its `O(ε²)`-uniform comparison with the slow-flow rate is
+  `MarginDerivativeUniform.fullN_margin_derivative_uniform`.
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).

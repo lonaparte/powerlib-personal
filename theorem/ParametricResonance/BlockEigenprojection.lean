@@ -40,6 +40,8 @@ and the reduction process); Stewart–Sun, *Matrix Perturbation Theory*, Ch. V;
 
 Results.
 * `block_eigenprojection` — `(w G v)/(w v) = tr(G₁₁(M_s − λ₂ I))/(λ − λ₂) + O(ε)`, uniformly.
+* `abs_trace_proj_le` — the bound `|tr(G(M_s − λ₂ I))/(λ − λ₂)| ≤ 2B + 8B²/g` on the slow
+  eigenprojection.
 
 Corrections.
 None: an extension (the eigenvector companion of `BlockMargin.block_margin`).
@@ -329,8 +331,10 @@ open scoped Matrix.Norms.Operator
     _ = 64 * B ^ 2 * δ * (g * (a * g / 2)) := by ring
     _ ≤ 64 * B ^ 2 * δ * ((2 * lam - (y00 + y11)) * (n00 + n11)) :=
         mul_le_mul_of_nonneg_left hden (by positivity)
-/-- `|tr(G(M_s − λ₂ I))/(λ − λ₂)| ≤ 2B + 8B²/g`. -/
-@[tmio T, powerlib_foundation] private theorem abs_trace_proj_le
+/-- **The slow eigenprojection is bounded.** For real `2 × 2` matrices `G`, `M_s` with entries
+bounded by `B`, `|λ| ≤ B` and gap `2λ − tr M_s ≥ g > 0`:
+`|tr(G(M_s − λ₂ I))/(λ − λ₂)| ≤ 2B + 8B²/g`, `λ₂ = tr M_s − λ`. -/
+@[tmio T, powerlib_foundation] theorem abs_trace_proj_le
     {G Ms : Matrix (Fin 2) (Fin 2) ℝ} {lam B g : ℝ}
     (hG : ∀ i j, |G i j| ≤ B) (hMs : ∀ i j, |Ms i j| ≤ B) (hlam : |lam| ≤ B)
     (hgap : Ms.trace + g ≤ 2 * lam) (hg : 0 < g) :

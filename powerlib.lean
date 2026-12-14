@@ -1054,6 +1054,7 @@ import theorem.ParametricResonance.AveragedHalfSpectrum
 import theorem.ParametricResonance.AveragedOutputCovariance
 import theorem.ParametricResonance.MarginDerivative
 import theorem.ParametricResonance.BlockEigenprojection
+import theorem.ParametricResonance.MarginDerivativeUniform
 import theorem.ParametricResonance.CombinationOscillators
 import theorem.ParametricResonance.CyclicFirstOrder
 import theorem.ParametricResonance.DefectiveRingdown

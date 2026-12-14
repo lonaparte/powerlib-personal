@@ -29,9 +29,9 @@ Scope.
   margin at fixed `ε` for a simple critical multiplier
   (`MarginDerivative.fullN_hasDerivAt_margin`) are in
   `theorem/ParametricResonance/MarginDerivative.lean`; its comparison with the slow-flow rate up
-  to `O(ε²)` uniformly in `r` is not assembled (the `O(ε)` eigenvector bound inside the
-  critical cluster is `BlockEigenprojection.block_eigenprojection`, the `O(ε)` bound on the
-  Duhamel compression `MarginDerivative.fullN_duhamel_sub_le`).
+  to `O(ε²)` uniformly in `r`, `m'(ε, r) = −εT w'(r) + O(ε²)`, is
+  `MarginDerivativeUniform.fullN_margin_derivative_uniform` (for a simple critical multiplier
+  `μ_c < 0` with eigenvectors `w v ≠ 0`).
 
 Source: wave-13 brief, items 4 and 8; `BlockAveraging.monodromy_blocks_of_frame`,
 `BlockAveraging.monodromy_blocks`, `BlockMargin.block_margin`, `MarginRate.averagingN_margin_rate`,
@@ -51,7 +51,8 @@ Corrections.
 * `MarginRate` (only the iterated limit `ε → 0`, then `r → 0`): the `O(ε²)` constant is uniform
   in `r`, and the exact margin at fixed `ε` has the slow-flow rate as its secant rate for
   `ε ≪ |r| ≪ 1`; the pointwise `r`-derivative at fixed `ε` exists for a simple critical
-  multiplier (`MarginDerivative`), its uniform `O(ε²)` comparison remains open.
+  multiplier (`MarginDerivative`), and it equals `−εT w'(r) + O(ε²)` uniformly in `r`
+  (`MarginDerivativeUniform`).
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
