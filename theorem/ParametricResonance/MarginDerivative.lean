@@ -25,7 +25,7 @@ Scope.
 * The core `fullN` at one fixed `ε` with a continuous bounded remainder `R_ε`; the simplicity of
   the critical multiplier `μ_c` is a hypothesis here. `BlockMargin.block_margin` places `μ_c`
   within `Kε²` of `−1 − εTλ₁`, the other cluster multiplier near `−1 − εTλ₂`,
-  `λ₁ − λ₂ = 2w(r) > 0`, but that statement does not expose the multiplicity.
+  `λ₁ − λ₂ = 2w(r) > 0`; that `μ_c` is simple is `MarginDerivativeUniform.block_margin_simple`.
 * The comparison `m'(ε, r) = −εT w'(r) + O(ε²)` uniformly in `r` (the pointwise form of
   `MarginRateUniform.averagingN_margin_secant_rate`) is
   `MarginDerivativeUniform.fullN_margin_derivative_uniform`: the eigenvector projection of
@@ -33,7 +33,8 @@ Scope.
   (`BlockEigenprojection.block_eigenprojection`), `S'_ε = ∂_r S₁ + O(ε)`
   (`fullN_duhamel_sub_le`), and `(∂_r S₁)₁₁ = −T ∂_r M_slow(r)`
   (`MarginDerivativeUniform.duhamel_unperturbed_toBlocks₁₁`), whose projection on the slow
-  eigenvector is `−T w'(r)`; `μ_c < 0`, its simplicity and `w v ≠ 0` stay hypotheses there.
+  eigenvector is `−T w'(r)`; there `μ_c < 0` and its simplicity are derived, eigenvectors
+  `w v ≠ 0` stay hypotheses.
 
 Source: first-order eigenvalue perturbation (Kato, *Perturbation Theory for Linear Operators*,
 Ch. II §2.2) and the variation-of-constants derivative (Hartman, *Ordinary Differential
