@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.TongueRealMultiplier
 import theorem.ParametricResonance.MixedSignature
+import theorem.ParametricResonance.ForcedOrbitCriticalMultipliers
 
 /-! # The smooth-field unstable side of the half-integer signature
 
@@ -27,15 +28,20 @@ Model boundary.
 * The conclusions hold for all small `ε > 0` and every `T`-periodic solution `y` with
   `‖y‖ ≤ cε` (the forced orbit, which exists); `μ`, `v`, the constants and the tube radius
   depend on `ε` and `y`.
-* Not covered: the first-order boundary (`ForcedOrbit.smooth_orbit_boundary_multipliers`, `C⁴`
-  field, scalar cosine drive), where the critical multiplier is `−1 + (Δ/(2σ))ε² + O(ε³)` and is
-  below `−1` for `Δ < 0`; the composition is the same with `smJ` in place of `smJV`.
+* The first-order boundary `|λ₁| = |g/2|` (section `Boundary`): the hypotheses of
+  `ForcedOrbitCritical.smooth_orbit_boundary_multipliers` (`C⁴` field, scalar drive
+  `w₀ + εV̂ cos ωt`, `T = 2π/ω`, `σ = −Re λ₁ > 0`) and `Δ < 0` (`Δ = orbitMixed …`); the critical
+  multiplier `μ_c = −1 + (Δ/(2σ))ε² + O(ε³)` is then real and below `−1`, and the same
+  composition with `smJ` in place of `smJV` gives the growth and the escape. For `Δ > 0` the
+  orbit is stable (`ForcedOrbitSecond.smooth_orbit_boundary_floquet`); `Δ = 0` is not covered.
 
-Source: wave-13 brief, item 9; wave-12 report D8 ("Not done"); IEEE PES TR-110 "Forced
-Oscillations in Power Systems" (2023), §3.2 (start-up of a sub-synchronous half-frequency
-oscillation); ENTSO-E/WindEurope Technical Group on Forced Oscillations Report (2026), §1.1;
-technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2.2; N. G. Chetaev, *The Stability of
-Motion* (1961) (instability theorem); `MixedSignature.halfEnergy_growth_of_real_multiplier`.
+Source: wave-13 brief, item 9; wave-14 brief H3, item 1; wave-12 report D8 ("Not done"); IEEE
+PES TR-110 "Forced Oscillations in Power Systems" (2023), §3.2 (start-up of a sub-synchronous
+half-frequency oscillation); ENTSO-E/WindEurope Technical Group on Forced Oscillations Report
+(2026), §1.1; technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2.2; N. G. Chetaev,
+*The Stability of Motion* (1961) (instability theorem);
+`MixedSignature.halfEnergy_growth_of_real_multiplier`;
+`ForcedOrbitCritical.smooth_orbit_boundary_multipliers`.
 
 Results.
 * `two_point_remainder` — a map with an `K`-Lipschitz derivative on a ball has
@@ -43,6 +49,9 @@ Results.
 * `smooth_orbit_halfEnergy_growth` — inside the tongue: zero half-integer energy on the orbit,
   `≥ c θ² b^{2k}` on nearby solutions along the unstable direction.
 * `smooth_orbit_halfEnergy_escape` — every such solution with `θ ≠ 0` leaves a fixed tube.
+* `smooth_boundary_halfEnergy_growth`, `smooth_boundary_halfEnergy_escape` — the same on the
+  first-order boundary with `Δ < 0`, with the real multiplier `μ < −1`,
+  `|μ − (−1 + (Δ/(2σ))ε²)| ≤ Kε³`.
 
 Corrections.
 None: an extension (the unstable side of `PeriodDoubledRecord.smooth_orbit_halfEnergy_decay`).
@@ -298,5 +307,217 @@ the `η`-tube about `y`. -/
   exact ⟨v, hv, hDv, η, hη, hesc⟩
 
 end Smooth
+
+section Boundary
+
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+open ForcedOrbit (smJ smA1)
+open ForcedOrbitSecond (orbitMixed smH2 smB2)
+
+/-- The data of the unstable side on the first-order boundary: under the hypotheses of
+`ForcedOrbitCritical.smooth_orbit_boundary_multipliers` with `Δ < 0`, for all small `ε > 0` every
+small periodic solution `y` has a continuous periodic variational matrix `smJ`, the two-point
+remainder on a tube, and a real multiplier `μ_c < −1` with
+`|μ_c − (−1 + (Δ/(2σ)) ε²)| ≤ K ε³` in the spectrum of its monodromy. -/
+@[tmio T, powerlib_foundation] private theorem smooth_boundary_data {Y : Type*} [Fintype Y]
+    [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 4 F q0)
+    (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
+    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
+    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
+      (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
+    (A0' : Matrix X X ℝ) {y₂ : ℝ → X → ℝ} (h₂yp : ∀ t, y₂ (t + 2 * Real.pi / ω) = y₂ t)
+    (h₂d : ∀ t, HasDerivAt y₂ (matX F q0 *ᵥ y₂ t + smH2 F q0 Vh ω A0' z t) t)
+    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
+    (hbd : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 =
+      ‖physLeft Q ⬝ᵥ (smA1 F q0 Vh z *ᵥ star (physRight P)) / 2‖ ^ 2)
+    (hΔ : orbitMixed P Q As ω A0' (smA1 F q0 Vh z)
+      (fun t => smDx F q0 (y₂ t) + smB2 F q0 Vh ω z t) < 0) :
+    ∃ c, 0 ≤ c ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧
+        (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) ∧
+      ∃ ρ L K : ℝ, 0 < ρ ∧ 0 ≤ L ∧ 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ,
+        (∀ t, y (t + 2 * Real.pi / ω) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) →
+        Continuous (fun t => smJ F q0 Vh ω A0' ε t (y t)) ∧
+          Function.Periodic (fun t => smJ F q0 Vh ω A0' ε t (y t)) (2 * Real.pi / ω) ∧
+          (∀ t (e e' : X → ℝ), ‖e‖ ≤ ρ → ‖e'‖ ≤ ρ →
+            ‖(F (q0.1 + (y t + e), q0.2 + ε * (Vh * Real.cos (ω * t))) +
+                ε • (A0' *ᵥ (y t + e))) -
+              (F (q0.1 + (y t + e'), q0.2 + ε * (Vh * Real.cos (ω * t))) +
+                ε • (A0' *ᵥ (y t + e'))) -
+              smJ F q0 Vh ω A0' ε t (y t) *ᵥ (e - e')‖ ≤ L * max ‖e‖ ‖e'‖ * ‖e - e'‖) ∧
+          ∃ μ : ℝ, μ < -1 ∧
+            |μ - (-1 + orbitMixed P Q As ω A0' (smA1 F q0 Vh z)
+                (fun t => smDx F q0 (y₂ t) + smB2 F q0 Vh ω z t) /
+              (2 * -(physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re) * ε ^ 2)| ≤
+              K * ε ^ 3 ∧
+            (μ : ℂ) ∈ spectrum ℂ ((Periodic.monodromy (fun t => smJ F q0 Vh ω A0' ε t (y t))
+              (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)) := by
+  obtain ⟨c, hc, hex, r, K, hr, hK, hmul⟩ :=
+    ForcedOrbitCritical.smooth_orbit_boundary_multipliers hF hF0 hω hPQ hQP As hA0 hsr hz A0'
+      h₂yp h₂d hs hbd
+  obtain ⟨K1, ρJ, ε0, KJ, KD, hK1, hρJ, hε0, hKJ, hKD, hNc, hN0, hNL, hDx, hJc, hJ1⟩ :=
+    ForcedOrbit.smooth_estimates (hF.of_le (by norm_num)) hF0 Vh ω A0'
+  obtain ⟨ρ, L, hρ, hL, hrem⟩ := smooth_tube_remainder (c := c)
+    (d := fun t => Vh * Real.cos (ω * t)) (a := |Vh|) (hF.of_le (by norm_num)) (fun t => by
+      rw [Real.norm_eq_abs, abs_mul]
+      exact mul_le_of_le_one_right (abs_nonneg Vh) (Real.abs_cos_le_one _)) A0'
+  obtain ⟨-, hdp, -, -⟩ := ForcedOrbit.cos_drive F q0 Vh hω.ne'
+  set Δ := orbitMixed P Q As ω A0' (smA1 F q0 Vh z)
+    (fun t => smDx F q0 (y₂ t) + smB2 F q0 Vh ω z t) with hΔdef
+  set σ := -(physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re with hσdef
+  have hσ : 0 < σ := by rw [hσdef]; linarith
+  have hk : Δ / (2 * σ) < 0 := div_neg_of_neg_of_pos hΔ (by linarith)
+  refine ⟨c, hc, hex, ρ, L, K, hρ, hL, hK, ?_⟩
+  have hsmall : ∀ᶠ ε in 𝓝[>] (0 : ℝ), K * ε < -(Δ / (2 * σ)) ∧ c * ε < ρJ ∧ ε < ε0 := by
+    refine eventually_nhdsWithin_of_eventually_nhds ?_
+    have t1 : Tendsto (fun ε : ℝ => K * ε) (𝓝 0) (𝓝 0) := by
+      simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_mul K
+    have t2 : Tendsto (fun ε : ℝ => c * ε) (𝓝 0) (𝓝 0) := by
+      simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_mul c
+    exact (t1.eventually (gt_mem_nhds (by linarith))).and
+      ((t2.eventually (gt_mem_nhds hρJ)).and (gt_mem_nhds hε0))
+  filter_upwards [hmul, hrem, hsmall, self_mem_nhdsWithin] with ε hε hεr ⟨h1, h2, h3⟩ hεp y hyp
+    hyb hyd
+  obtain ⟨⟨μc, -, hμc, -, -, hμe, -⟩, -, -⟩ := hε y hyp hyb hyd
+  have hyc : Continuous y := continuous_iff_continuousAt.2 fun t => (hyd t).continuousAt
+  have hJ : Continuous (fun t => smJ F q0 Vh ω A0' ε t (y t)) :=
+    (hJc ε hεp.le h3.le).comp_continuous (continuous_id.prodMk hyc) fun t =>
+      ⟨mem_univ _, mem_closedBall_zero_iff.2 ((hyb t).trans h2.le)⟩
+  refine ⟨hJ, TongueRealMultiplier.smJV_periodic F q0 (d := fun t => Vh * Real.cos (ω * t)) hdp
+    A0' ε hyp, hεr y hyb, μc, ?_, hμe, hμc⟩
+  have hε2 : 0 < ε ^ 2 := pow_pos hεp 2
+  have e1 : K * ε ^ 3 = ε ^ 2 * (K * ε) := by ring
+  have e2 := mul_lt_mul_of_pos_left h1 hε2
+  have e3 := (abs_le.1 hμe).2
+  nlinarith
+
+/-- **Smooth field on the first-order boundary, unstable side: growth of the half-integer
+energy.** Under the hypotheses of `ForcedOrbitCritical.smooth_orbit_boundary_multipliers` (a `C⁴`
+field at an equilibrium, scalar drive `w₀ + εV̂ cos ωt`, `T = 2π/ω`, the first-order boundary
+`|λ₁| = |g/2|`, `σ = −Re λ₁ > 0`) and `Δ < 0` (`Δ = orbitMixed …`, the quantity deciding
+`ForcedOrbitSecond.smooth_orbit_boundary_floquet`), for all small `ε > 0` the forced orbit exists
+and every `T`-periodic solution `y` with `‖y‖ ≤ cε` carries no half-integer content, while the
+variational monodromy along it has a real multiplier `μ < −1`, `|μ − (−1 + (Δ/(2σ)) ε²)| ≤ Kε³`,
+such that for every `0 ≤ b < |μ|` and every start time `s` there are a real eigenvector `v ≠ 0`
+(at `s`), `c', C` and a tube radius `η > 0` with: every solution `x` with `x(s) = y(s) + θv`
+staying in the `η`-tube on `[s, s + (n + 2)T]` has `halfEnergyVec T x s ≤ Cθ²` and
+`c'θ² b^{2k} ≤ halfEnergyVec T x (s + kT)` for `k ≤ n`. -/
+@[tmio T, powerlib_foundation] theorem smooth_boundary_halfEnergy_growth {Y : Type*}
+    [Fintype Y] [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ}
+    (hF : ContDiffAt ℝ 4 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
+    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
+    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
+      (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
+    (A0' : Matrix X X ℝ) {y₂ : ℝ → X → ℝ} (h₂yp : ∀ t, y₂ (t + 2 * Real.pi / ω) = y₂ t)
+    (h₂d : ∀ t, HasDerivAt y₂ (matX F q0 *ᵥ y₂ t + smH2 F q0 Vh ω A0' z t) t)
+    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
+    (hbd : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 =
+      ‖physLeft Q ⬝ᵥ (smA1 F q0 Vh z *ᵥ star (physRight P)) / 2‖ ^ 2)
+    (hΔ : orbitMixed P Q As ω A0' (smA1 F q0 Vh z)
+      (fun t => smDx F q0 (y₂ t) + smB2 F q0 Vh ω z t) < 0) :
+    ∃ c, 0 ≤ c ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧
+        (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) ∧
+      ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ,
+        (∀ t, y (t + 2 * Real.pi / ω) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) →
+        (∀ s, halfEnergyVec (2 * Real.pi / ω) y s = 0) ∧
+        ∃ μ : ℝ, μ < -1 ∧
+          |μ - (-1 + orbitMixed P Q As ω A0' (smA1 F q0 Vh z)
+              (fun t => smDx F q0 (y₂ t) + smB2 F q0 Vh ω z t) /
+            (2 * -(physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re) * ε ^ 2)| ≤
+            K * ε ^ 3 ∧
+          ∀ b : ℝ, 0 ≤ b → b < |μ| → ∀ s : ℝ, ∃ v : X → ℝ, v ≠ 0 ∧
+            Periodic.monodromy (fun t => smJ F q0 Vh ω A0' ε t (y t)) (2 * Real.pi / ω) s *ᵥ v =
+              μ • v ∧
+            ∃ c' C η : ℝ, 0 < c' ∧ 0 ≤ C ∧ 0 < η ∧ ∀ (θ : ℝ) (n : ℕ) (x : ℝ → X → ℝ),
+              x s = y s + θ • v →
+              IsIntegralCurveOn x
+                (fun t v => F (q0.1 + v, q0.2 + ε * (Vh * Real.cos (ω * t))) + ε • (A0' *ᵥ v))
+                (Icc s (s + (n + 2) * (2 * Real.pi / ω))) →
+              (∀ t ∈ Icc s (s + (n + 2) * (2 * Real.pi / ω)), ‖x t - y t‖ ≤ η) →
+              halfEnergyVec (2 * Real.pi / ω) x s ≤ C * θ ^ 2 ∧
+                ∀ k ≤ n, c' * θ ^ 2 * b ^ (2 * k) ≤
+                  halfEnergyVec (2 * Real.pi / ω) x (s + k * (2 * Real.pi / ω)) := by
+  obtain ⟨c, hc, hex, ρ, L, K, hρ, hL, hK, hdat⟩ := smooth_boundary_data hF hF0 hω hPQ hQP As
+    hA0 hsr hz A0' h₂yp h₂d hs hbd hΔ
+  obtain ⟨-, hdp, -, -⟩ := ForcedOrbit.cos_drive F q0 Vh hω.ne'
+  refine ⟨c, hc, hex, K, hK, ?_⟩
+  have hT : 0 < 2 * Real.pi / ω := by positivity
+  filter_upwards [hdat] with ε hε y hyp hyb hyd
+  obtain ⟨hJc, hJp, hR, μ, hμ, hμe, hμs⟩ := hε y hyp hyb hyd
+  have hyc : Continuous y := continuous_iff_continuousAt.2 fun t => (hyd t).continuousAt
+  refine ⟨fun s => (halfEnergy_periodic hT hyc hyp s).1, μ, hμ, hμe, fun b hb hbμ s => ?_⟩
+  obtain ⟨v, hv, hDv, c', C, η, hc', hC, hη, -, hgr⟩ :=
+    MixedSignature.halfEnergy_growth_of_real_multiplier
+      (G := fun t v => F (q0.1 + v, q0.2 + ε * (Vh * Real.cos (ω * t))) + ε • (A0' *ᵥ v)) hT
+      hJc hJp (fun t v => by simp only [hdp t]) hyd hyp hρ hL hR hμs (by linarith) hb hbμ s
+  exact ⟨v, hv, hDv, c', C, η, hc', hC, hη, hgr⟩
+
+/-- **Smooth field on the first-order boundary, unstable side: escape from every
+neighbourhood.** Under the hypotheses of `smooth_boundary_halfEnergy_growth` (`Δ < 0`), for all
+small `ε > 0` and every `T`-periodic solution `y` with `‖y‖ ≤ cε` there are a real multiplier
+`μ < −1` of the variational monodromy and, for every start time `s`, a real eigenvector `v ≠ 0`
+and a tube radius `η > 0` such that every solution started at `y(s) + θv` with `θ ≠ 0` leaves
+the `η`-tube about `y`. -/
+@[tmio T, powerlib_foundation] theorem smooth_boundary_halfEnergy_escape {Y : Type*}
+    [Fintype Y] [DecidableEq Y] {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ}
+    (hF : ContDiffAt ℝ 4 F q0) (hF0 : F q0 = 0) {Vh ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1)
+    (As : Matrix Y Y ℝ) (hA0 : Q * matX F q0 * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As)
+    (hsr : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {z : X → ℂ}
+    (hz : ((ω : ℂ) * I) • z - (matX F q0).map (algebraMap ℝ ℂ) *ᵥ z =
+      (Vh : ℂ) • fun i => ((fderiv ℝ F q0 (0, 1) i : ℝ) : ℂ))
+    (A0' : Matrix X X ℝ) {y₂ : ℝ → X → ℝ} (h₂yp : ∀ t, y₂ (t + 2 * Real.pi / ω) = y₂ t)
+    (h₂d : ∀ t, HasDerivAt y₂ (matX F q0 *ᵥ y₂ t + smH2 F q0 Vh ω A0' z t) t)
+    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
+    (hbd : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 =
+      ‖physLeft Q ⬝ᵥ (smA1 F q0 Vh z *ᵥ star (physRight P)) / 2‖ ^ 2)
+    (hΔ : orbitMixed P Q As ω A0' (smA1 F q0 Vh z)
+      (fun t => smDx F q0 (y₂ t) + smB2 F q0 Vh ω z t) < 0) :
+    ∃ c, 0 ≤ c ∧
+      (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X → ℝ, (∀ t, y (t + 2 * Real.pi / ω) = y t) ∧
+        (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → X → ℝ,
+        (∀ t, y (t + 2 * Real.pi / ω) = y t) → (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (F (q0.1 + y t, q0.2 + ε * (Vh * Real.cos (ω * t))) +
+          ε • (A0' *ᵥ y t)) t) →
+        ∃ μ : ℝ, μ < -1 ∧ ∀ s : ℝ, ∃ v : X → ℝ, v ≠ 0 ∧
+          Periodic.monodromy (fun t => smJ F q0 Vh ω A0' ε t (y t)) (2 * Real.pi / ω) s *ᵥ v =
+            μ • v ∧
+          ∃ η : ℝ, 0 < η ∧ ∀ θ : ℝ, θ ≠ 0 → ∀ x : ℝ → X → ℝ, x s = y s + θ • v →
+            IsIntegralCurveOn x
+              (fun t v => F (q0.1 + v, q0.2 + ε * (Vh * Real.cos (ω * t))) + ε • (A0' *ᵥ v))
+              (Ici s) →
+            ∃ t, s ≤ t ∧ η < ‖x t - y t‖ := by
+  obtain ⟨c, hc, hex, ρ, L, K, hρ, hL, -, hdat⟩ := smooth_boundary_data hF hF0 hω hPQ hQP As
+    hA0 hsr hz A0' h₂yp h₂d hs hbd hΔ
+  obtain ⟨-, hdp, -, -⟩ := ForcedOrbit.cos_drive F q0 Vh hω.ne'
+  refine ⟨c, hc, hex, ?_⟩
+  have hT : 0 < 2 * Real.pi / ω := by positivity
+  filter_upwards [hdat] with ε hε y hyp hyb hyd
+  obtain ⟨hJc, hJp, hR, μ, hμ, -, hμs⟩ := hε y hyp hyb hyd
+  refine ⟨μ, hμ, fun s => ?_⟩
+  have h1 : 1 < |μ| := by rw [abs_of_neg (by linarith)]; linarith
+  obtain ⟨v, hv, hDv, η, hη, -, hesc⟩ := MixedSignature.escape_of_real_multiplier
+    (G := fun t v => F (q0.1 + v, q0.2 + ε * (Vh * Real.cos (ω * t))) + ε • (A0' *ᵥ v)) hT hJc
+    hJp (fun t v => by simp only [hdp t]) hyd hyp hρ hL hR hμs h1 s
+  exact ⟨v, hv, hDv, η, hη, hesc⟩
+
+end Boundary
 
 end powerlib.ParametricResonance.SmoothHalfEnergy
