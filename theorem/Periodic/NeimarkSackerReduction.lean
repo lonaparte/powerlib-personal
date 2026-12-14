@@ -23,7 +23,12 @@ This module builds the reduction, on the model of the one-dimensional reductions
   `x ↦ p + V x + φ(x)` with defect `O(‖x‖^q)`, the restricted map
   `r(x) = A x + W N(V x + y(x))`, `y = φ + O(‖x‖^q)` (`exists_reduced_map_near_candidate_pair`),
   and with an expansion of order `q` of `P`, `r(x) = W(P(p + V x + φ(x)) − p) + O(‖x‖^{q+1})`
-  (`exists_reduced_map_of_candidate_pair_taylor`).
+  (`exists_reduced_map_of_candidate_pair_taylor`). `r` is the map restricted to the invariant
+  surface `x ↦ p + V x + y(x)` (`P(p + V x + y x) = p + V(r x) + y(r x)` near `p`, `y`
+  `1`-Lipschitz, `W ∘ y = 0`), and every orbit of `P` that stays near `p` is shadowed at a
+  geometric rate by the `r`-orbit on the surface from its asymptotic phase
+  (`Map.CenterManifold.norm_iterate_sub_asymptoticPhase_le`); the algebraic rate and the escape
+  time carried over by it are `theorem/Periodic/NeimarkSackerRateReduction.lean`.
 * **The decision.** With `q = 3` the planar polynomial of the restricted map decides through
   `Map.neimarkSacker_planar` (`neimarkSacker_of_candidate`). With the quadratic candidate
   `φ(x) = H(x, x)`, `H(A x, A x) − L H(x, x) = Q P₂(V x, V x)`, the defect is `O(‖x‖³)` and the
@@ -242,7 +247,12 @@ strictly, `W ∘ φ = 0`) describe a candidate surface `x ↦ p + V x + φ(x)` w
 Then there are a map `r : ℝ² → ℝ²` (the map restricted to a centre manifold, in the coordinate
 `W`) and the stable coordinate `y` of that centre manifold, with `y(x) = φ(x) + O(‖x‖^q)` and
 `r(x) = A x + W N(V x + y(x))` near `0` (`N e = P(p + e) − p − M e`), whose local asymptotic
-stability gives that of `P` at `p` and which is Lyapunov stable exactly when `P` is. -/
+stability gives that of `P` at `p` and which is Lyapunov stable exactly when `P` is. Moreover `r`
+**is** the map restricted to the surface `x ↦ p + V x + y(x)` (`y` is `1`-Lipschitz, `W ∘ y = 0`,
+`y(0) = 0`, `r(0) = 0`): on a ball `‖V x + y(x)‖ < ρ`, `P(p + V x + y x) = p + V(r x) + y(r x)`;
+and every orbit of `P` that stays in that ball is shadowed by an orbit of `r` on the surface, from
+its asymptotic phase `ψ(e)` (`‖ψ e‖ ≤ C ‖e‖`):
+`‖Pᵏ(p + e) − p − (V(rᵏ(ψ e)) + y(rᵏ(ψ e)))‖ ≤ C ϑᵏ ‖e‖` with `ϑ < 1`. -/
 @[tmio T, powerlib_foundation] theorem exists_reduced_map_near_candidate_pair {P : ℝⁿ → ℝⁿ}
     {p : ℝⁿ} (hP : HasStrictFDerivAt P M p) (hPp : P p = p) (hMV : ∀ x, M (V x) = V (A x))
     (hWM : ∀ e, W (M e) = A (W e)) (hWV : ∀ x, W (V x) = x) (hAn : ∀ x, ‖A x‖ = ‖x‖)
@@ -255,7 +265,12 @@ stability gives that of `P` at `p` and which is Lyapunov stable exactly when `P`
       (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ q) ∧
       (∀ᶠ x in 𝓝 0, r x = A x + W (nonlin P p M (V x + y x))) ∧
       (Map.LocalAsymptoticStable r 0 → Map.LocalAsymptoticStable P p) ∧
-      (Map.LyapunovStable r 0 ↔ Map.LyapunovStable P p) := by
+      (Map.LyapunovStable r 0 ↔ Map.LyapunovStable P p) ∧
+      LipschitzWith 1 y ∧ (∀ x, W (y x) = 0) ∧ y 0 = 0 ∧ r 0 = 0 ∧
+      ∃ ρ > 0, (∀ x, ‖V x + y x‖ < ρ → P (p + (V x + y x)) = p + (V (r x) + y (r x))) ∧
+        ∃ ψ : ℝⁿ → ℝ², ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ (∀ e, ‖ψ e‖ ≤ C * ‖e‖) ∧
+          ∀ e k, (∀ j < k, ‖P^[j] (p + e) - p‖ < ρ) →
+            ‖P^[k] (p + e) - p - (V (r^[k] (ψ e)) + y (r^[k] (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖ := by
   set Ld := pairDeflate M V W A with hLdef
   obtain ⟨θ, hθ0, hθ1, hθm⟩ := exists_rate hm hLm
   -- the size of the nonlinearities
@@ -402,22 +417,128 @@ stability gives that of `P` at `p` and which is Lyapunov stable exactly when `P`
     fun hr => localAsymptoticStable_of_translate
       (Map.CenterManifold.localAsymptoticStable_of_reduced hB hθ0.le hfl hgl hθ2 hh hh0 hinv
         (pairInv_pairCoord hm θ) hρ₁ hG hr),
-    fun hr => lyapunovStable_of_translate
+    ⟨fun hr => lyapunovStable_of_translate
       (Map.CenterManifold.lyapunovStable_of_reduced hAs hA hB hθ0.le hfl hgl
         (by simpa using hgap) hθ2 hh hh0 hinv (pairInv_pairCoord hm θ) hρ₁ hG hr),
     fun hLS => Map.CenterManifold.lyapunovStable_reduced hh hh0 hinv hgraph hρ₁ hG
-      (lyapunovStable_translate hLS)⟩
-  filter_upwards [hevh] with x hxh
-  have hΨh : pairInv V hm (x, h x) = V x + h x ⟨0, hm⟩ := by rw [pairInv_apply]
-  have hfh : f (x, h x) = W (nonlin P p M (V x + h x ⟨0, hm⟩)) := by
-    simp only [hfdef, pairF, hΨh, hNcN _ hxh]; rfl
-  rw [Map.CenterManifold.reducedMap, hfh]
+      (lyapunovStable_translate hLS)⟩, ?_, fun x => ?_, ?_, ?_, ρ₁, hρ₁,
+    fun x hx => ?_, ?_⟩
+  · filter_upwards [hevh] with x hxh
+    have hΨh : pairInv V hm (x, h x) = V x + h x ⟨0, hm⟩ := by rw [pairInv_apply]
+    have hfh : f (x, h x) = W (nonlin P p M (V x + h x ⟨0, hm⟩)) := by
+      simp only [hfdef, pairF, hΨh, hNcN _ hxh]; rfl
+    rw [Map.CenterManifold.reducedMap, hfh]
+  -- the surface `y` is `1`-Lipschitz and lies in `ker W`
+  · refine LipschitzWith.of_dist_le_mul fun x x' => ?_
+    rw [dist_eq_norm, dist_eq_norm, NNReal.coe_one, one_mul]
+    calc ‖h x ⟨0, hm⟩ - h x' ⟨0, hm⟩‖ = ‖(h x - h x') ⟨0, hm⟩‖ := rfl
+      _ ≤ ‖h x - h x'‖ := norm_le_pi_norm _ _
+      _ ≤ ‖x - x'‖ := by simpa using hh.norm_sub_le x x'
+  · obtain ⟨z, hz⟩ := hhK x
+    show W (h x ⟨0, hm⟩) = 0
+    rw [← hz]
+    show W (orbitEmb m θ Ld (pairProj V W z) ⟨0, hm⟩) = 0
+    rw [orbitEmb_zero]
+    exact (pairProj_spec hWV).1 z
+  · show h 0 ⟨0, hm⟩ = 0
+    rw [show h 0 = 0 from hh0]
+    rfl
+  · show A 0 + f (0, h 0) = 0
+    rw [show h 0 = 0 from hh0, map_zero, zero_add, Prod.mk_zero_zero]
+    exact hf0
+  -- the conjugacy on the surface
+  · have hΨh : Ψ (x, h x) = V x + h x ⟨0, hm⟩ := by rw [hΨ, pairInv_apply]
+    have hΨr : Ψ (Map.CenterManifold.reducedMap A f h x,
+        h (Map.CenterManifold.reducedMap A f h x)) =
+        V (Map.CenterManifold.reducedMap A f h x) +
+          h (Map.CenterManifold.reducedMap A f h x) ⟨0, hm⟩ := by rw [hΨ, pairInv_apply]
+    have h1 : Φ (P (p + Ψ (x, h x)) - p) = (Map.CenterManifold.reducedMap A f h x,
+        h (Map.CenterManifold.reducedMap A f h x)) := by
+      have := hG (Ψ (x, h x)) (by rw [hΨh]; exact hx)
+      rw [hgraph x, Map.CenterManifold.splitMap_graph hinv] at this
+      exact this
+    have h2 : P (p + Ψ (x, h x)) - p = Ψ (Map.CenterManifold.reducedMap A f h x,
+        h (Map.CenterManifold.reducedMap A f h x)) := by
+      rw [← h1, hΨ, pairInv_pairCoord hm θ]
+    show P (p + (V x + h x ⟨0, hm⟩)) = p + (V (Map.CenterManifold.reducedMap A f h x) +
+      h (Map.CenterManifold.reducedMap A f h x) ⟨0, hm⟩)
+    rw [← hΨh, ← hΨr, ← h2]
+    abel
+  -- the asymptotic phase
+  · have hgap1 : θ + 3 * (ε : ℝ) < 1 := by simpa using hgap
+    have hd : 0 < 1 - θ - 3 * (ε : ℝ) := by linarith
+    have hε0 := ε.coe_nonneg
+    have hκ₁0 : 0 ≤ 1 + 2 * (ε : ℝ) / (1 - θ - 3 * ε) := by positivity
+    have hκ₂0 : 0 ≤ 1 + (ε : ℝ) / (1 - θ - 3 * ε) := by positivity
+    have hΦ0 := norm_nonneg Φ
+    have hΨ0 := norm_nonneg Ψ
+    refine ⟨fun e => Map.CenterManifold.asymptoticPhase A B f g h (Φ e),
+      (1 + 2 * ε / (1 - θ - 3 * ε)) * ‖Φ‖ + 2 * ‖Ψ‖ * ((1 + ε / (1 - θ - 3 * ε)) * ‖Φ‖),
+      θ + 2 * ε, by positivity, hθ2, fun e => ?_, fun e k hk => ?_⟩
+    · have h1 : ‖Map.CenterManifold.asymptoticPhase A B f g h (Φ e)‖ ≤
+          (1 + 2 * ε / (1 - θ - 3 * ε)) * ‖Φ e‖ :=
+        Map.CenterManifold.norm_asymptoticPhase_le hAs hA hB hθ0.le hfl hgl
+          (by simpa using hgap) hh hh0 hinv (Φ e)
+      have h2 := mul_le_mul_of_nonneg_left (Φ.le_opNorm e) hκ₁0
+      have h3 : 0 ≤ 2 * ‖Ψ‖ * ((1 + ε / (1 - θ - 3 * ε)) * ‖Φ‖) * ‖e‖ := by positivity
+      show ‖Map.CenterManifold.asymptoticPhase A B f g h (Φ e)‖ ≤ _
+      generalize ‖Map.CenterManifold.asymptoticPhase A B f g h (Φ e)‖ = u at h1 ⊢
+      generalize (1 + 2 * (ε : ℝ) / (1 - θ - 3 * ε)) = κ₁ at h1 h2 ⊢
+      generalize 2 * ‖Ψ‖ * ((1 + ε / (1 - θ - 3 * ε)) * ‖Φ‖) = κ₃ at h3 ⊢
+      calc u ≤ κ₁ * (‖Φ‖ * ‖e‖) := h1.trans h2
+        _ = κ₁ * ‖Φ‖ * ‖e‖ := by ring
+        _ ≤ (κ₁ * ‖Φ‖ + κ₃) * ‖e‖ := by rw [add_mul]; exact le_add_of_nonneg_right h3
+    · have hsmall : ∀ j < k, ‖(fun e => P (p + e) - p)^[j] e‖ < ρ₁ := fun j hj => by
+        rw [iterate_translate]; exact hk j hj
+      have hc := Map.CenterManifold.iterate_conj_of_norm_lt' hG hsmall
+      rw [iterate_translate] at hc
+      have hsh : ‖(Map.CenterManifold.splitMap A B f g)^[k] (Φ e) -
+          (Map.CenterManifold.splitMap A B f g)^[k]
+            (Map.CenterManifold.asymptoticPhase A B f g h (Φ e),
+              h (Map.CenterManifold.asymptoticPhase A B f g h (Φ e)))‖ ≤
+          (1 + ε / (1 - θ - 3 * ε)) * (θ + 2 * ε) ^ k * ‖(Φ e).2 - h (Φ e).1‖ :=
+        Map.CenterManifold.norm_iterate_sub_asymptoticPhase_le hAs hA hB hθ0.le hfl
+          hgl (by simpa using hgap) hh hinv (Φ e) k
+      rw [Map.CenterManifold.splitMap_iterate_graph hinv, ← hc] at hsh
+      generalize hz : (Map.CenterManifold.reducedMap A f h)^[k]
+        (Map.CenterManifold.asymptoticPhase A B f g h (Φ e)) = z at hsh
+      have hΨz : Ψ (z, h z) = V z + h z ⟨0, hm⟩ := by rw [hΨ, pairInv_apply]
+      have he : P^[k] (p + e) - p - (V z + h z ⟨0, hm⟩) =
+          Ψ (Φ (P^[k] (p + e) - p) - (z, h z)) := by
+        rw [map_sub, hΨ, pairInv_pairCoord hm θ, ← hΨ, hΨz]
+      have hq : ‖(Φ e).2 - h (Φ e).1‖ ≤ 2 * (‖Φ‖ * ‖e‖) := by
+        have h1 : ‖h (Φ e).1‖ ≤ ‖(Φ e).1‖ := by
+          have : ‖h (Φ e).1 - h 0‖ ≤ (1 : NNReal) * ‖(Φ e).1 - 0‖ := hh.norm_sub_le (Φ e).1 0
+          rwa [show h 0 = 0 from hh0, sub_zero, sub_zero, NNReal.coe_one, one_mul] at this
+        have h2 := norm_fst_le (Φ e)
+        have h3 := norm_snd_le (Φ e)
+        have h4 := Φ.le_opNorm e
+        calc ‖(Φ e).2 - h (Φ e).1‖ ≤ ‖(Φ e).2‖ + ‖h (Φ e).1‖ := norm_sub_le _ _
+          _ ≤ 2 * (‖Φ‖ * ‖e‖) := by linarith
+      have hϑ : 0 ≤ (θ + 2 * (ε : ℝ)) ^ k := by positivity
+      show ‖P^[k] (p + e) - p - (V z + h z ⟨0, hm⟩)‖ ≤ _
+      rw [he]
+      have hΨb := Ψ.le_opNorm (Φ (P^[k] (p + e) - p) - (z, h z))
+      have k1 := mul_le_mul_of_nonneg_left hsh hΨ0
+      have k2 : ‖Ψ‖ * ((1 + ε / (1 - θ - 3 * ε)) * (θ + 2 * ε) ^ k *
+          ‖(Φ e).2 - h (Φ e).1‖) ≤ ‖Ψ‖ * ((1 + ε / (1 - θ - 3 * ε)) * (θ + 2 * ε) ^ k *
+          (2 * (‖Φ‖ * ‖e‖))) := by gcongr
+      have k3 : 0 ≤ (1 + 2 * ε / (1 - θ - 3 * ε)) * ‖Φ‖ * (θ + 2 * ε) ^ k * ‖e‖ := by
+        positivity
+      refine (hΨb.trans (k1.trans k2)).trans ?_
+      generalize (1 + 2 * (ε : ℝ) / (1 - θ - 3 * ε)) = κ₁ at k3 ⊢
+      generalize (1 + (ε : ℝ) / (1 - θ - 3 * ε)) = κ₂
+      generalize (θ + 2 * (ε : ℝ)) ^ k = t at k3 ⊢
+      calc ‖Ψ‖ * (κ₂ * t * (2 * (‖Φ‖ * ‖e‖))) = 2 * ‖Ψ‖ * (κ₂ * ‖Φ‖) * t * ‖e‖ := by ring
+        _ ≤ (κ₁ * ‖Φ‖ + 2 * ‖Ψ‖ * (κ₂ * ‖Φ‖)) * t * ‖e‖ := by
+          rw [add_mul, add_mul]; exact le_add_of_nonneg_left k3
 
 /-- **The restricted map is the planar map along the candidate.** Under the hypotheses of
 `exists_reduced_map_near_candidate_pair`, let `P` have an expansion of order `q`,
 `‖P(p + e) − p − M e − ∑_{2 ≤ j ≤ q} Pⱼ(e, …, e)‖ ≤ K ‖e‖^{q+1}` on `‖e‖ ≤ ρ₀`. Then the map
 `r` restricted to the centre manifold satisfies `r(x) = W(P(p + V x + φ(x)) − p) + O(‖x‖^{q+1})`
-(`FoldReduction.isBigO_sub_of_taylor_order`). -/
+(`FoldReduction.isBigO_sub_of_taylor_order`); the surface `y`, the conjugacy on it and the
+asymptotic phase are those of `exists_reduced_map_near_candidate_pair`. -/
 @[tmio T, powerlib_foundation] theorem exists_reduced_map_of_candidate_pair_taylor
     {P : ℝⁿ → ℝⁿ} {p : ℝⁿ} (hP : HasStrictFDerivAt P M p) (hPp : P p = p)
     (hMV : ∀ x, M (V x) = V (A x)) (hWM : ∀ e, W (M e) = A (W e)) (hWV : ∀ x, W (V x) = x)
@@ -433,10 +554,16 @@ stability gives that of `P` at `p` and which is Lyapunov stable exactly when `P`
     ∃ r : ℝ² → ℝ²,
       (fun x : ℝ² => r x - W (P (p + (V x + φ x)) - p)) =O[𝓝 0] (fun x => ‖x‖ ^ (q + 1)) ∧
       (Map.LocalAsymptoticStable r 0 → Map.LocalAsymptoticStable P p) ∧
-      (Map.LyapunovStable r 0 ↔ Map.LyapunovStable P p) := by
-  obtain ⟨r, y, hy, hr, hLAS, hLS⟩ :=
+      (Map.LyapunovStable r 0 ↔ Map.LyapunovStable P p) ∧
+      ∃ y : ℝ² → ℝⁿ, (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ q) ∧
+        LipschitzWith 1 y ∧ (∀ x, W (y x) = 0) ∧ y 0 = 0 ∧ r 0 = 0 ∧
+        ∃ ρ > 0, (∀ x, ‖V x + y x‖ < ρ → P (p + (V x + y x)) = p + (V (r x) + y (r x))) ∧
+          ∃ ψ : ℝⁿ → ℝ², ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ (∀ e, ‖ψ e‖ ≤ C * ‖e‖) ∧
+            ∀ e k, (∀ j < k, ‖P^[j] (p + e) - p‖ < ρ) →
+              ‖P^[k] (p + e) - p - (V (r^[k] (ψ e)) + y (r^[k] (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖ := by
+  obtain ⟨r, y, hy, hr, hLAS, hLS, hrest⟩ :=
     exists_reduced_map_near_candidate_pair hP hPp hMV hWM hWV hAn hAs hm hLm hφ hφ0 hWφ hq hD
-  refine ⟨r, ?_, hLAS, hLS⟩
+  refine ⟨r, ?_, hLAS, hLS, y, hy, hrest⟩
   have hTay' : ∀ e, ‖e‖ ≤ ρ₀ → ‖nonlin P p M e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤
       K * ‖e‖ ^ (q + 1) := hTay
   have hg : Tendsto (fun x : ℝ² => ‖x‖) (𝓝 0) (𝓝 0) := tendsto_norm_zero
@@ -500,7 +627,7 @@ to third order: `cplx(W(P(p + V x + φ(x)) − p)) = nsJet μ g (cplx x) + O(‖
     ((conj μ * Map.nsCoeff μ g).re < 0 → Map.LocalAsymptoticStable P p) ∧
       (0 < (conj μ * Map.nsCoeff μ g).re → Map.Unstable P p) := by
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
-  obtain ⟨r, hrO, hLAS, hLS⟩ := exists_reduced_map_of_candidate_pair_taylor (q := 3) hP hPp
+  obtain ⟨r, hrO, hLAS, hLS, -⟩ := exists_reduced_map_of_candidate_pair_taylor (q := 3) hP hPp
     hMV hWM hWV hAn hAs hm hLm hρ₀ hTay hφ hφ0 hWφ (by norm_num) hD
   -- the restricted map in the complex coordinate
   have hc : (fun x : ℝ² => Map.cplx (r x) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0]

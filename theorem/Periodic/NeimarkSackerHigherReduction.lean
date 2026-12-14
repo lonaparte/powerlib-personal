@@ -115,7 +115,7 @@ asymptotically stable, `ρ_j > 0` ⇒ unstable (the restricted map of
         (radialCoeff a N j < 0 → Map.LocalAsymptoticStable P p) ∧
           (0 < radialCoeff a N j → Map.Unstable P p) := by
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
-  obtain ⟨r, hrO, hLAS, hLS⟩ := exists_reduced_map_of_candidate_pair_taylor (q := N) hP hPp
+  obtain ⟨r, hrO, hLAS, hLS, -⟩ := exists_reduced_map_of_candidate_pair_taylor (q := N) hP hPp
     hMV hWM hWV hAn hAs hm hLm hρ₀ hTay hφ hφ0 hWφ hN hD
   have hF : (fun x : ℝ² => Map.cplx (r x) - ev Pf (Map.cplx x)) =O[𝓝 0]
       fun x => ‖x‖ ^ (N + 1) := by
