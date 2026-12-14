@@ -29,8 +29,9 @@ Scope.
   margin at fixed `ε` for a simple critical multiplier
   (`MarginDerivative.fullN_hasDerivAt_margin`) are in
   `theorem/ParametricResonance/MarginDerivative.lean`; its comparison with the slow-flow rate up
-  to `O(ε²)` uniformly in `r` is not proved (it needs an `O(ε)` eigenvector bound inside the
-  critical cluster).
+  to `O(ε²)` uniformly in `r` is not assembled (the `O(ε)` eigenvector bound inside the
+  critical cluster is `BlockEigenprojection.block_eigenprojection`, the `O(ε)` bound on the
+  Duhamel compression `MarginDerivative.fullN_duhamel_sub_le`).
 
 Source: wave-13 brief, items 4 and 8; `BlockAveraging.monodromy_blocks_of_frame`,
 `BlockAveraging.monodromy_blocks`, `BlockMargin.block_margin`, `MarginRate.averagingN_margin_rate`,

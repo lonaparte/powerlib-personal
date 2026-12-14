@@ -30,8 +30,12 @@ Scope.
   `MarginRateUniform.averagingN_margin_secant_rate`). By the formula above this needs the
   eigenvector projection `v w/(w v)` of `μ_c` to be `O(ε)`-close, uniformly in `r`, to the
   projection on the slow eigenvector of `M_slow(r)` in the critical plane (an eigenvector
-  perturbation bound inside the cluster at `−1`, which has an `O(ε)` gap), together with
-  `S'_ε = ∂_r S₁ + O(ε)` uniformly (`fullN_duhamel_sub_le`); the first is not in this file.
+  perturbation bound inside the cluster at `−1`, which has an `O(ε)` gap: proved at the block
+  level in `BlockEigenprojection.block_eigenprojection`), together with `S'_ε = ∂_r S₁ + O(ε)`
+  uniformly (`fullN_duhamel_sub_le`). Not assembled: the instantiation of both for the core
+  (blocks from `BlockAveraging.monodromy_blocks_uniform`, `μ_c` from `BlockMargin.block_margin`,
+  `G = S'_ε`) and the averaging identity `(∂_r S₁)₁₁ = −T ∂_r M_slow(r)`, whose projection on
+  the slow eigenvector is `−T w'(r)`.
 
 Source: first-order eigenvalue perturbation (Kato, *Perturbation Theory for Linear Operators*,
 Ch. II §2.2) and the variation-of-constants derivative (Hartman, *Ordinary Differential
