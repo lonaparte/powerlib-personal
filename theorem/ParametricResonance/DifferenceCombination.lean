@@ -56,7 +56,10 @@ ENTSO-E/WindEurope Technical Group on Forced Oscillations Report (2026) (frequen
   `difference_energy`), while the sum type resonates inside `|σ| < 2|β|/√(ω₁ω₂)`
   (`sum_resonance`). The statement for the full time-periodic system (the multipliers of the
   oscillators stay on the unit circle up to `O(ε²)` near `Ω = ω₁ − ω₂`) needs the averaging
-  theorem from the oscillators to the slow flow and is not formalized.
+  theorem from the oscillators to the slow flow and is not formalized. The generic step is in
+  `SemisimpleVerdict` (the Floquet verdict at a semisimple multiplier from the compressed
+  first-order monodromy, `definite_no_first_order_growth`); its instance at these oscillators is
+  still open.
 -/
 
 noncomputable section

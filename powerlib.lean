@@ -1060,6 +1060,7 @@ import theorem.ParametricResonance.MeissnerTongue
 import theorem.ParametricResonance.ModeMeterSpectrum
 import theorem.ParametricResonance.PrecursorChannelBounds
 import theorem.ParametricResonance.PrecursorChannels
+import theorem.ParametricResonance.SemisimpleVerdict
 import theorem.ParametricResonance.SmoothHalfEnergyGrowth
 import theorem.ParametricResonance.BlockAveragingLeftInverse
 import theorem.ParametricResonance.JordanStableBlock
