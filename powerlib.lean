@@ -1078,6 +1078,7 @@ import theorem.Periodic.BoundaryRateC1
 import theorem.Periodic.BoundaryRateCyclesMultipliers
 import theorem.Periodic.NeimarkSackerResolvent
 import theorem.Periodic.NeimarkSackerHigherReduction
+import theorem.Periodic.NeimarkSackerRateReduction
 import theorem.Periodic.NeimarkSackerCycles
 import theorem.Periodic.StrongResonanceReduction
 import theorem.Periodic.FloquetLyapunov

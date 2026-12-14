@@ -32,7 +32,9 @@ Scope.
   rate would need the local inverse of `F`, not formalized): the escape time replaces it.
 * Not covered: a normal form whose radial coefficients vanish up to the order it resolves, next
   to one with a nonvanishing coefficient of higher index than the first one resolves (the
-  orders are then not comparable); maps on `ℝⁿ` and periodic orbits.
+  orders are then not comparable). The escape time of a map on `ℝⁿ` is carried over through the
+  restricted map in `theorem/Periodic/NeimarkSackerRateReduction.lean`
+  (`NeimarkSackerRateReduction.ns_escape_of_candidate`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker

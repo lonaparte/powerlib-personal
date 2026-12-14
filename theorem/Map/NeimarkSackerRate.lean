@@ -37,9 +37,10 @@ Scope.
 * Only a first **negative** radial coefficient is treated (the unstable case `ρ_M > 0` has no
   forward rate; the backward rate needs the inverse map, not formalized). A positive first
   radial coefficient is unique as well, read off the escape time
-  (`theorem/Map/NeimarkSackerEscape.lean`, `NeimarkSackerEscape.radialCoeff_unique`). No rate
-  for maps on `ℝⁿ` or for periodic orbits (the reduction would carry it over through the
-  restricted map, not formalized).
+  (`theorem/Map/NeimarkSackerEscape.lean`, `NeimarkSackerEscape.radialCoeff_unique`). The rate
+  for maps on `ℝⁿ` and for the Poincaré map of a periodic orbit is carried over through the
+  restricted map in `theorem/Periodic/NeimarkSackerRateReduction.lean`
+  (`NeimarkSackerRateReduction.ns_rate_of_candidate`, `NeimarkSackerRateReduction.ns_rate_of_jet`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker
