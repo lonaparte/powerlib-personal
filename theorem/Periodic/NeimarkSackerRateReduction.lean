@@ -24,7 +24,8 @@ and the asymptotic phase `ψ` with `‖Pᵏ(p + e) − p − (V(rᵏ ψ e) + y(r
 * **The periodic orbit** (`ns_rate_of_jet`): the same rate and dichotomy for a map of `Fin n → ℝ`
   with the hypotheses of `NeimarkSackerHigherReduction.orbit_of_neimarkSacker_higher` on the
   Poincaré map `Π` (the successive returns `Πᵏ ξ` to the section), read on `ℝⁿ` by
-  `NeimarkSackerHigherReduction.euclid_candidate`.
+  `NeimarkSackerHigherReduction.euclid_candidate`; the escape time of the returns at a first
+  positive coefficient likewise (`ns_escape_of_jet`).
 
 Scope.
 * The map semantics on `ℝⁿ = EuclideanSpace ℝ (Fin n)` with the hypotheses of
@@ -37,10 +38,10 @@ Scope.
   planar normal form is written; along the surface `‖Pᵏ(p + e) − p‖` is comparable to it.
 * The periodic orbit is treated at its Poincaré map: the rate is that of the returns to the
   section, `k ‖W(Πᵏ ξ − x_*(0))‖^{2j} → 1/(j |ρ_j|)`; converting it to continuous time (the
-  return times tend to the period) is not done here. The escape time is stated at the map level
-  only. The existence and smoothness of the return map of the flow examples `nsField`
-  (`theorem/Periodic/NeimarkSackerCyclesReturn.lean`) as a function on the section is not
-  formalized.
+  return times tend to the period) is not done here; the escape time is that of the returns
+  (`ns_escape_of_jet`). The return map of the flow examples `nsField` as a function on the
+  section is `NeimarkSackerCyclesReturnMap.nsField_returnMap`; its smoothness (the jet
+  hypotheses here) is not derived for them.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker
@@ -54,7 +55,8 @@ Results.
 * Auxiliary: `tendsto_mul_pow_of_shadow`, `iterate_surface`, `restricted_normalForm`,
   `iterate_euclidMap_sub` (private).
 * **`ns_rate_of_candidate`**, **`ns_escape_of_candidate`** — the map on `ℝⁿ`.
-* **`ns_rate_of_jet`** — the Poincaré map of a periodic orbit, in coordinates `Fin n → ℝ`.
+* **`ns_rate_of_jet`**, **`ns_escape_of_jet`** — the Poincaré map of a periodic orbit, in
+  coordinates `Fin n → ℝ`.
 
 Corrections.
 None: closes the open items named above (the rate and the escape time beyond the plane).
@@ -532,6 +534,93 @@ either converges geometrically or has the same rate (`ns_rate_of_candidate` for
     · right
       refine ht.congr fun k => ?_
       rw [hcoord, hW]
+
+/-- **The escape time along a periodic orbit, at the Poincaré map.** Under the hypotheses of
+`ns_rate_of_jet` on a map `F` of `Fin n → ℝ` (the Poincaré map `Π` of a periodic orbit), the
+normal form `U, a` of `Pf` and an invariant surface `x ↦ p + V x + y(x)` (`y = φ + O(‖x‖^N)`,
+`W ∘ y = 0`) satisfy, at every first positive radial coefficient `ρ_j > 0` (`2j + 1 ≤ N`) and
+for every `0 < ε < 1`: there is `r₀ > 0` such that for every radius `0 < s ≤ r₀` and every
+`0 < ‖x‖ < s` the centre coordinate `w_i = W(Fⁱ(p + V x + y x) − p)` of the returns leaves the
+punctured disc `0 < ‖w‖ < s`; at every exit time `T` the returns stayed on the surface
+(`i ≤ T`) and `V(x)^{−j} − (4/s²)^j ≤ (1 + ε) j ρ_j T`, `(1 − ε) j ρ_j (T − 1) ≤ V(x)^{−j}`
+(`V = NeimarkSackerRate.nfSq U`; `ns_escape_of_candidate` for `FlipOrbit.euclidMap F`,
+`NeimarkSackerHigherReduction.euclid_candidate`). -/
+@[tmio T, powerlib_foundation] theorem ns_escape_of_jet {F : (Fin n → ℝ) → Fin n → ℝ}
+    {p : Fin n → ℝ} {Mm : Matrix (Fin n) (Fin n) ℝ} (hPp : F p = p)
+    (hPD : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap p) {μ : ℂ}
+    (hμ : ‖μ‖ = 1) {N : ℕ} (hN : 1 ≤ N) (hres : ∀ m : ℕ, 1 ≤ m → m ≤ N + 1 → μ ^ m ≠ 1)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, Mm *ᵥ V x = V (Map.rotCLM μ x)) (hWM : ∀ e, W (Mm *ᵥ e) = Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = Mm *ᵥ e - V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖F (p + e) - p - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (N + 1))
+    {φ : ℝ² → (Fin n → ℝ)} (hφ : HasStrictFDerivAt φ (0 : ℝ² →L[ℝ] (Fin n → ℝ)) 0)
+    (hφ0 : φ 0 = 0) (hWφ : ∀ x, W (φ x) = 0)
+    (hD : (fun x : ℝ² => jetPoly Mm Pj N (V x + φ x) - V (W (jetPoly Mm Pj N (V x + φ x))) -
+      φ (W (jetPoly Mm Pj N (V x + φ x)))) =O[𝓝 0] fun x => ‖x‖ ^ N)
+    {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - MvPolynomial.C μ * MvPolynomial.X 0))
+    (hs : (fun x : ℝ² => Map.cplx (W (jetPoly Mm Pj N (V x + φ x))) - ev Pf (Map.cplx x))
+      =O[𝓝 0] fun x => ‖x‖ ^ (N + 1)) :
+    ∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (y : ℝ² → (Fin n → ℝ)),
+      OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
+      (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) ∧
+      (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧ (∀ x, W (y x) = 0) ∧
+      ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a N i = 0) →
+        0 < radialCoeff a N j → ∀ ε : ℝ, 0 < ε → ε < 1 →
+        ∃ r₀ > 0, ∀ s, 0 < s → s ≤ r₀ → ∀ x : ℝ², x ≠ 0 → ‖x‖ < s →
+          (∃ T : ℕ, (∀ i < T, W (F^[i] (p + (V x + y x)) - p) ≠ 0 ∧
+              ‖W (F^[i] (p + (V x + y x)) - p)‖ < s) ∧
+            ¬ (W (F^[T] (p + (V x + y x)) - p) ≠ 0 ∧ ‖W (F^[T] (p + (V x + y x)) - p)‖ < s)) ∧
+          ∀ T : ℕ, (∀ i < T, W (F^[i] (p + (V x + y x)) - p) ≠ 0 ∧
+              ‖W (F^[i] (p + (V x + y x)) - p)‖ < s) →
+            ¬ (W (F^[T] (p + (V x + y x)) - p) ≠ 0 ∧ ‖W (F^[T] (p + (V x + y x)) - p)‖ < s) →
+            (∀ i ≤ T, F^[i] (p + (V x + y x)) - p = V (W (F^[i] (p + (V x + y x)) - p)) +
+              y (W (F^[i] (p + (V x + y x)) - p))) ∧
+            (nfSq U x ^ j)⁻¹ - (4 / s ^ 2) ^ j ≤ (1 + ε) * (j * radialCoeff a N j) * T ∧
+            (1 - ε) * (j * radialCoeff a N j) * (T - 1) ≤ (nfSq U x ^ j)⁻¹ := by
+  obtain ⟨m, ρ, C', hm, hLm, hρ, hP', hPp', hTay', hMV', hWM', hWV', hφE', hφE0, hWφE, hDE,
+    hsE⟩ := euclid_candidate hPp hPD hMV hWM hWV hL hS hρ₀ hTay hφ hφ0 hWφ hD hs
+  obtain ⟨U, a, yE, hU, ha0, haz, hconjP, hyE, hWyE, hv⟩ := ns_escape_of_candidate hμ hN hres
+    hP' hPp' hMV' hWM' hWV' hm hLm hρ hTay' hφE' hφE0 hWφE hDE hPf hsE
+  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (εE : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := ((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  have hWy : ∀ x, W (εE (yE x)) = 0 := fun x => hWyE x
+  have hy : (fun x : ℝ² => εE (yE x) - φ x) =O[𝓝 0] fun x => ‖x‖ ^ N := by
+    refine ((εL.isBigO_comp _ _).trans hyE).congr_left fun x => ?_
+    show εE (yE x - (εE).symm (φ x)) = εE (yE x) - φ x
+    rw [map_sub, ContinuousLinearEquiv.apply_symm_apply]
+  have hsurfE : ∀ x : ℝ², (εE).symm p + ((εS.comp V) x + yE x) =
+      (εE).symm p + (εE).symm (V x + εE (yE x)) := fun x => by
+    show _ + ((εE).symm (V x) + yE x) = _
+    rw [map_add, ContinuousLinearEquiv.symm_apply_apply]
+  have hit : ∀ (z : Fin n → ℝ) k, (euclidMap F)^[k] ((εE).symm p + (εE).symm z) - (εE).symm p =
+      (εE).symm (F^[k] (p + z) - p) := iterate_euclidMap_sub F p
+  have hW : ∀ v : Fin n → ℝ, (W.comp εL) ((εE).symm v) = W v := fun v => by
+    show W (εE ((εE).symm v)) = W v
+    rw [ContinuousLinearEquiv.apply_symm_apply]
+  refine ⟨U, a, fun x => εE (yE x), hU, ha0, haz, hconjP, hy, hWy,
+    fun j hj hjN hρj hpos ε hε hε1 => ?_⟩
+  obtain ⟨r₀, hr₀, hesc⟩ := hv j hj hjN hρj hpos ε hε hε1
+  refine ⟨r₀, hr₀, fun s hs hsr x hx0 hxs => ?_⟩
+  obtain ⟨hex, hbd⟩ := hesc s hs hsr x hx0 hxs
+  have hw : ∀ k, (W.comp εL) ((euclidMap F)^[k] ((εE).symm p + ((εS.comp V) x + yE x)) -
+      (εE).symm p) = W (F^[k] (p + (V x + εE (yE x))) - p) := fun k => by
+    rw [hsurfE, hit, hW]
+  simp only [hw] at hex hbd
+  refine ⟨hex, fun T hT hTn => ?_⟩
+  obtain ⟨h1, b1, b2⟩ := hbd T hT hTn
+  refine ⟨fun i hi => ?_, b1, b2⟩
+  have h := h1 i hi
+  rw [hsurfE, hit] at h
+  have h' := congrArg εE h
+  rw [ContinuousLinearEquiv.apply_symm_apply] at h'
+  beta_reduce
+  conv_lhs => rw [h']
+  show εE ((εE).symm (V (W (F^[i] (p + (V x + εE (yE x))) - p))) +
+    yE (W (F^[i] (p + (V x + εE (yE x))) - p))) = _
+  rw [map_add, ContinuousLinearEquiv.apply_symm_apply]
 
 end OrbitLevel
 
