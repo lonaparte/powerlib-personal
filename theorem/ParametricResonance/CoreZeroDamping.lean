@@ -40,9 +40,9 @@ Scope.
   `ρ(E) < 1`; the cores `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` and the physical systems
   `BlockAveraging.physJ` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`); statements for all
   sufficiently small `ε > 0`.
-* Not covered: `Re a₁ = 0` with `Re a₂ = 0` (the next order). The edge `Re a₁ = 0`,
-  `|a₁| = |b₁|` with `Re a₂ < 0` is decided by `secondM`
-  (`theorem/ParametricResonance/CoreCentreEdge.lean`).
+* Not covered: `Re a₁ = 0` with `Re a₂ = 0` inside the centre (the next order). The edge
+  `Re a₁ = 0`, `|a₁| = |b₁|` with `Re a₂ < 0` is decided by `secondM`, and with `Re a₂ = 0`,
+  `secondM > 0` by `Re a₃` (`theorem/ParametricResonance/CoreCentreEdge.lean`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean` (zero

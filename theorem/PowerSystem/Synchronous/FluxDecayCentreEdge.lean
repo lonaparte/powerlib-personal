@@ -326,7 +326,7 @@ modal data: `a₁ = −jd`, `|b₁| = |c|/4` with `d² = c²/16`, `Re a₂ = r` 
     rw [hb1, ha1, hn]
     exact (sq_eq_sq₀ (by positivity) (abs_nonneg d)).1
       (by rw [div_pow, sq_abs, sq_abs]; linarith)
-  obtain ⟨c1, c2, c3⟩ := CentreEdge.physical_centre_edge (by positivity : (0 : ℝ) < 2 * ν) hPQ
+  obtain ⟨c1, c2, c3, -⟩ := CentreEdge.physical_centre_edge (by positivity : (0 : ℝ) < 2 * ν) hPQ
     hQP _ hA0' A0' A1 (ThreeStateThirdOrder.rho_one hν hl) hre hab
   exact ⟨fun h => c1 (by rw [hm]; exact h),
     fun h hp => c2 (by rw [ha2]; exact h) (by rw [hm]; exact hp),
