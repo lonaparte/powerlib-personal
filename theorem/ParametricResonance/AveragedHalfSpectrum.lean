@@ -33,7 +33,9 @@ Scope.
   approaches at the rate `e^{−β(τ + 2s)}` (`PeriodicSDE.abs_covariance_ltvSol_sub_le`).
 * Only the Floquet mode coordinate is treated, for which the relation is exact. The averaged
   spectrum of an arbitrary fixed output `c · x` near the flip (the mode part plus the
-  contribution of the other multipliers and the cross terms) is not stated here.
+  contribution of the other multipliers and the cross terms) is not stated here; its averaged
+  autocovariance splits into a part geometric with ratio `μ` and a remainder `O(ρᵏ)`
+  (`AveragedOutput.avgStateCov_split`).
 * Generic mathematics; no model family, no measured record.
 
 Source: wave-14 brief H3, item 2 (wave-13 report G3b, item 1: "the continuous-time, time-averaged
