@@ -1,6 +1,7 @@
 import theorem.ParametricResonance.MarginRateUniform
 import theorem.Periodic.ParameterDerivative
 import theorem.LinearAlgebra.SimpleEigenvalueDerivative
+import theorem.ParametricResonance.BlockThirdOrderClosedForm
 
 /-! # The pointwise parameter derivative of the exact margin at fixed `ε`
 
@@ -36,11 +37,11 @@ Source: first-order eigenvalue perturbation (Kato, *Perturbation Theory for Line
 Ch. II §2.2) and the variation-of-constants derivative (Hartman, *Ordinary Differential
 Equations*, Ch. V); wave-14 brief H4, item 3; `MarginRateUniform` (Scope: "the pointwise
 `r`-derivative at fixed `ε` is not proved"); `Periodic.hasDerivAt_transition_param`,
-`Semisimple.hasDerivAt_simple_eigenvalue`, `BlockAveraging.continuous_fullN`.
+`Semisimple.hasDerivAt_simple_eigenvalue`, `BlockAveraging.continuous_fullN`,
+`BlockThirdOrderClosedForm.norm_modN_le`.
 
 Results.
 * `hasDerivAt_margin` — `d/dr (1 − |μ(r)|) = −Re(μ' μ̄)/|μ|` for `μ(r) ≠ 0`.
-* `norm_modReal_le` — `‖Re{A e^{jωt}}‖ ≤ ‖A‖` (entrywise real part of the pump).
 * `hasDerivAt_margin_multiplier` — the margin of a simple multiplier of a parametrized periodic
   system is differentiable, with the Duhamel derivative of the monodromy.
 * `fullN_hasDerivAt_margin` — the same for the `n`-state core at fixed `ε`: `m'(r₀)` is `ε` times
@@ -84,26 +85,6 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
     field_simp
   rw [e2] at hsqrt
   exact hsqrt.const_sub 1
-
-/-- `|Re{c e^{jωt}}| ≤ |c|`. -/
-@[tmio T, powerlib_foundation] private theorem abs_pumpRe_le (c : ℂ) (ω t : ℝ) :
-    |NormalForm.pumpRe c ω t| ≤ ‖c‖ := by
-  have h : (NormalForm.pumpRe c ω t) ^ 2 ≤ ‖c‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply, NormalForm.pumpRe]
-    nlinarith [Real.sin_sq_add_cos_sq (ω * t),
-      sq_nonneg (c.re * Real.sin (ω * t) + c.im * Real.cos (ω * t))]
-  exact abs_le_of_sq_le_sq' h (norm_nonneg _) |> fun h' => abs_le.mpr h'
-
-/-- **The pump term is bounded by its amplitude.** `‖Re{A e^{jωt}}‖ ≤ ‖A‖` (operator `L∞`
-norms; entrywise `|Re{a e^{jωt}}| ≤ |a|`). -/
-@[tmio T, powerlib_foundation] theorem norm_modReal_le (A : Matrix X X ℂ) (ω t : ℝ) :
-    ‖modReal A ω t‖ ≤ ‖A‖ := by
-  have h : ‖modReal A ω t‖₊ ≤ ‖A‖₊ := by
-    rw [Matrix.linfty_opNNNorm_def, Matrix.linfty_opNNNorm_def]
-    refine Finset.sup_mono_fun fun i _ => Finset.sum_le_sum fun j _ => ?_
-    rw [← NNReal.coe_le_coe, coe_nnnorm, coe_nnnorm, Real.norm_eq_abs]
-    exact abs_pumpRe_le (A i j) ω t
-  exact_mod_cast h
 
 /-- The complexification `Φ ↦ Φᶜ` as a continuous `ℝ`-linear map. -/
 @[tmio T, powerlib_foundation] private theorem hasDerivAt_map_algebraMap {F : ℝ → Matrix X X ℝ}
@@ -212,14 +193,14 @@ multiplier in `B(e, ρ)` the margin `1 − |μ(r)|` is differentiable at `r₀` 
       ?_)
     · rw [norm_smul, Real.norm_eq_abs]
       exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans
-        (add_le_add (norm_modReal_le _ ω τ) le_rfl)) (abs_nonneg ε)
+        (add_le_add (BlockThirdOrderClosedForm.norm_modN_le _ ω τ) le_rfl)) (abs_nonneg ε)
     · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg ε)]
       exact mul_le_mul_of_nonneg_left (hRb τ) (sq_nonneg ε)
   have hF'b : ∀ τ, ‖F' τ‖ ≤ |ε| * ‖A'‖ := by
     intro τ
     simp only [hF']
     rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (norm_modReal_le _ ω τ) (abs_nonneg ε)
+    exact mul_le_mul_of_nonneg_left (BlockThirdOrderClosedForm.norm_modN_le _ ω τ) (abs_nonneg ε)
   have hd : ∀ η > 0, ∀ᶠ h in 𝓝 (0 : ℝ), ∀ τ, ‖F (r₀ + h) τ - F r₀ τ - h • F' τ‖ ≤ η * |h| := by
     intro η hη
     have hlo := (hasDerivAt_iff_isLittleO_nhds_zero.mp hAd)
@@ -232,7 +213,7 @@ multiplier in `B(e, ρ)` the margin `1 − |μ(r)|` is differentiable at `r₀` 
       abel
     rw [e1, norm_smul, Real.norm_eq_abs]
     rw [Real.norm_eq_abs] at hh
-    have h2 := (norm_modReal_le (A (r₀ + h) - A r₀ - h • A') ω τ).trans hh
+    have h2 := (BlockThirdOrderClosedForm.norm_modN_le (A (r₀ + h) - A r₀ - h • A') ω τ).trans hh
     calc |ε| * ‖modReal (A (r₀ + h) - A r₀ - h • A') ω τ‖ ≤ |ε| * (η / (|ε| + 1) * |h|) :=
           mul_le_mul_of_nonneg_left h2 (abs_nonneg ε)
       _ ≤ η * |h| := by
