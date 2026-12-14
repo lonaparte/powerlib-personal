@@ -48,9 +48,15 @@ Scope.
   (`Strobo.noiseFamily 0 W` a Gaussian process). The mean `Φ(t, 0) y` decays as `K e^{−βt}`; the
   products carry the extra mean terms of `Isserlis.covariance_mul_mul_add`, and the row sums gain
   `4(KΣ|y_l|)² c e^{βτ}(1 + e^{−βh})/(1 − e^{−βh})`. The bias is measured against the record from
-  rest, `‖R̄_N(y) − R̄_N(0)‖ ≤ K²(Σ|y_l|)² e^{−βτ}/(N(1 − e^{−2βh}))`; the rate of
-  `‖R̄_N − R‖` for the limit `R` itself (the periodic regime) is not treated here. A random
-  initial state with nonzero mean is not treated.
+  rest, `‖R̄_N(y) − R̄_N(0)‖ ≤ K²(Σ|y_l|)² e^{−βτ}/(N(1 − e^{−2βh}))`.
+* Bias against the periodic regime: an initial state `x₀` square integrable and uncorrelated with
+  the noise, with arbitrary mean and covariance `P₀` (no Gaussianity needed for the means). The
+  expected record means are compared with the sampled periodic autocovariance
+  `c_m = (Φ(mh + τ, mh) P̄(mh))_{ab}`, and for `T`-periodic `A` with `T = M h` (an integer
+  number `M` of records per period) with its cyclic limit `R`:
+  `‖R̄_N − R‖ ≤ (K²(Σ|E x₀_l|)² + K³‖P₀ − P̄(0)‖) e^{−βτ}/(N(1 − e^{−2βh})) +
+  M D (2 + 2/‖1 − e^{−iαM}‖)/N`, `D = K³‖B Q Bᵀ‖e^{−βτ}/(2β)`. Sampling steps incommensurate
+  with the period are not treated.
 * Chebyshev-type bounds of order `1/K`, as in `Stochastic.CyclicEstimator`; the constant `c` is
   explicit but not sharp.
 * Generic mathematics; no model family, no measured record.
@@ -89,6 +95,19 @@ Results.
   deviation bound for the uncentred record from `x(0) = y`.
 * `norm_cyclicMean_lagRecord_const_sub_le` — its bias against the record from rest:
   `≤ K²(Σ_l |y_l|)² e^{−βτ}/(N(1 − e^{−2βh}))`.
+* `periodicCyclicLimit`, `norm_cyclicMeanSeq_periodic_sub_le` — the cyclic limit `R` of an
+  `M`-periodic sequence with `|a_m| ≤ D` and the rate `‖R̄_K − R‖ ≤ M D (2 + 2/‖1 − e^{−iαM}‖)/K`.
+* `covariance_stateFrom_of_le` — from a random `x₀` uncorrelated with the noise, `s ≤ t`:
+  `Cov(x_i(t), x_j(s)) = (Φ(t, s) ltvCov(P₀)(s))_{ij}`.
+* `norm_cyclicMean_lagRecord_sub_autoCov_le` — bias against the sampled periodic autocovariance:
+  `‖R̄_N(E Z) − R̄_N(c)‖ ≤ (K²(Σ_l |E x₀_l|)² + K³‖P₀ − P̄(0)‖) e^{−βτ}/(N(1 − e^{−2βh}))`.
+* `norm_cyclicMean_lagRecord_sub_periodicCyclicLimit_le` — the rate `‖R̄_N − R‖` for `T`-periodic
+  `A`, `T = M h`, with the explicit constants above.
+
+Corrections.
+* The earlier version stated that the rate of `‖R̄_N − R‖` against the periodic regime and a
+  random initial state with nonzero mean were not treated; both are now covered
+  (`norm_cyclicMean_lagRecord_sub_periodicCyclicLimit_le`), for steps `h` with `T = M h`.
 -/
 
 noncomputable section
@@ -371,6 +390,118 @@ variable {Ω S : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : S → �
     rw [show -(α * m * Complex.I) = ((-(α * m) : ℝ) : ℂ) * Complex.I by push_cast; ring]
     exact Complex.norm_exp_ofReal_mul_I _
   rw [this, one_mul]
+
+/-- Cyclic means of sequences that differ by at most a geometric sequence: if
+`|a_m − b_m| ≤ C r^m` with `0 ≤ r < 1`, then `‖R̄_N(a) − R̄_N(b)‖ ≤ C/(N(1 − r))`. -/
+@[tmio T, powerlib_foundation] private theorem norm_cyclicMeanSeq_sub_le_geom {a b : ℕ → ℝ}
+    {C r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (hab : ∀ m, |a m - b m| ≤ C * r ^ m) (α : ℝ)
+    (N : ℕ) : ‖Cyclo.cyclicMeanSeq a α N - Cyclo.cyclicMeanSeq b α N‖ ≤ C / (N * (1 - r)) := by
+  have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hab 0)
+  have hgeom : ∑ m ∈ range N, r ^ m ≤ 1 / (1 - r) := by
+    rw [geom_sum_eq hr1.ne, show (r ^ N - 1) / (r - 1) = (1 - r ^ N) / (1 - r) by
+      rw [← neg_sub, ← neg_sub 1, neg_div_neg_eq]]
+    exact div_le_div_of_nonneg_right (by linarith [pow_nonneg hr0 N]) (by linarith)
+  calc _ ≤ (N : ℝ)⁻¹ * ∑ m ∈ range N, |a m - b m| := norm_cyclicMeanSeq_sub_le _ _ α N
+    _ ≤ (N : ℝ)⁻¹ * ∑ m ∈ range N, C * r ^ m := by gcongr with m; exact hab m
+    _ = (N : ℝ)⁻¹ * (C * ∑ m ∈ range N, r ^ m) := by rw [← Finset.mul_sum]
+    _ ≤ (N : ℝ)⁻¹ * (C * (1 / (1 - r))) := by gcongr
+    _ = _ := by simp only [div_eq_mul_inv, mul_inv]; ring
+
+/-- The cyclic limit of an `M`-periodic sequence (`Cyclo.tendsto_cyclicMeanSeq_periodic`): the
+discrete Fourier coefficient `(1/M) Σ_{m<M} a_m e^{−iαm}` when `e^{−iαM} = 1`, else `0`. -/
+def periodicCyclicLimit (a : ℕ → ℝ) (α : ℝ) (M : ℕ) : ℂ :=
+  if Complex.exp (-(α * M * Complex.I)) = 1 then
+    (M : ℂ)⁻¹ * ∑ m ∈ range M, Complex.exp (-(α * m * Complex.I)) * a m else 0
+
+/-- **Rate of the cyclic mean of a periodic sequence.** For an `M`-periodic sequence with
+`|a_m| ≤ D` and `K ≥ 1` samples, `‖R̄_K − R‖ ≤ M D (2 + 2/‖1 − e^{−iαM}‖)/K`, `R` its cyclic
+limit (`periodicCyclicLimit`; the term `2/‖1 − e^{−iαM}‖` is `0` when `e^{−iαM} = 1`). -/
+@[tmio T, powerlib_foundation] theorem norm_cyclicMeanSeq_periodic_sub_le {a : ℕ → ℝ} {M : ℕ}
+    (hM : 0 < M) (hper : ∀ m, a (m + M) = a m) {D : ℝ} (hD : ∀ m, |a m| ≤ D) (α : ℝ) {K : ℕ}
+    (hK : 0 < K) :
+    ‖Cyclo.cyclicMeanSeq a α K - periodicCyclicLimit a α M‖ ≤
+      M * D * (2 + 2 / ‖1 - Complex.exp (-(α * M * Complex.I))‖) / K := by
+  set q := Complex.exp (-(α * M * Complex.I)) with hqdef
+  set b : ℕ → ℂ := fun m => Complex.exp (-(α * m * Complex.I)) * a m with hbdef
+  set S : ℕ → ℂ := fun K => ∑ m ∈ range K, b m with hSdef
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
+  have hexp : ∀ m : ℕ, ‖Complex.exp (-(α * m * Complex.I))‖ = 1 := fun m => by
+    rw [Complex.norm_exp]; simp
+  have hq1 : ‖q‖ = 1 := hexp M
+  have hb : ∀ m, ‖b m‖ ≤ D := fun m => by
+    rw [hbdef, norm_mul, hexp, one_mul, Complex.norm_real, Real.norm_eq_abs]; exact hD m
+  have hbper : ∀ m, b (m + M) = q * b m := fun m => by
+    simp only [hbdef, hqdef]
+    rw [hper, ← mul_assoc, ← Complex.exp_add]
+    congr 2
+    push_cast
+    ring
+  have hSle : ∀ R, ‖S R‖ ≤ R * D := fun R => by
+    refine (norm_sum_le _ _).trans ?_
+    simpa using Finset.sum_le_sum (s := range R) fun m _ => hb m
+  have hNK : ∀ K, S (M + K) = S M + q * S K := fun K => by
+    simp only [hSdef]
+    rw [Finset.sum_range_add, Finset.mul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [add_comm, hbper]
+  have hdec : ∀ Q R, S (M * Q + R) = (∑ j ∈ range Q, q ^ j) * S M + q ^ Q * S R := by
+    intro Q R
+    induction Q with
+    | zero => simp
+    | succ Q ih =>
+      rw [show M * (Q + 1) + R = M + (M * Q + R) by ring, hNK, ih, Finset.sum_range_succ',
+        pow_succ]
+      simp only [pow_zero, pow_succ]
+      rw [← Finset.sum_mul]
+      ring
+  have hK' : (0 : ℝ) < K := by exact_mod_cast hK
+  have hMr : (0 : ℝ) < M := by exact_mod_cast hM
+  obtain ⟨Q, R, hR, hKQR⟩ : ∃ Q R, R < M ∧ K = M * Q + R :=
+    ⟨K / M, K % M, Nat.mod_lt K hM, (Nat.div_add_mod K M).symm⟩
+  have hRM : (R : ℝ) ≤ M := by exact_mod_cast hR.le
+  have hmean : Cyclo.cyclicMeanSeq a α K - periodicCyclicLimit a α M =
+      (K : ℂ)⁻¹ * (S K - K * periodicCyclicLimit a α M) := by
+    rw [Cyclo.cyclicMeanSeq, mul_sub, ← mul_assoc, inv_mul_cancel₀ (by exact_mod_cast hK.ne'),
+      one_mul]
+  rw [hmean, norm_mul, norm_inv, Complex.norm_natCast, inv_mul_eq_div]
+  refine div_le_div_of_nonneg_right ?_ hK'.le
+  have h2 : 0 ≤ 2 / ‖1 - q‖ := by positivity
+  by_cases hq : q = 1
+  · have hL : periodicCyclicLimit a α M = (M : ℂ)⁻¹ * S M := by
+      rw [periodicCyclicLimit, ← hqdef]; simp only [hq, ↓reduceIte, hSdef, hbdef]
+    have hM0 : (M : ℂ) ≠ 0 := by exact_mod_cast hM.ne'
+    have e : S K - K * periodicCyclicLimit a α M = S R - R * ((M : ℂ)⁻¹ * S M) := by
+      rw [hL, hKQR, hdec, hq]
+      simp only [one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one, one_mul]
+      push_cast
+      field_simp
+      ring
+    rw [e]
+    refine (norm_sub_le _ _).trans ?_
+    rw [norm_mul, norm_mul, norm_inv, Complex.norm_natCast, Complex.norm_natCast]
+    have h1 := hSle R
+    have h3 : (M : ℝ)⁻¹ * ‖S M‖ ≤ D := by
+      rw [inv_mul_le_iff₀ hMr]; exact hSle M
+    calc ‖S R‖ + R * ((M : ℝ)⁻¹ * ‖S M‖) ≤ R * D + R * D := by gcongr
+      _ ≤ M * D * 2 := by nlinarith
+      _ ≤ M * D * (2 + 2 / ‖1 - q‖) := by gcongr; linarith
+  · have hL : periodicCyclicLimit a α M = 0 := by
+      rw [periodicCyclicLimit, ← hqdef]; simp only [hq, ↓reduceIte]
+    have hq0 : 0 < ‖1 - q‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hq))
+    have hG : ‖∑ j ∈ range Q, q ^ j‖ ≤ 2 / ‖1 - q‖ := by
+      rw [le_div_iff₀ hq0, ← norm_mul, show (∑ j ∈ range Q, q ^ j) * (1 - q) = 1 - q ^ Q by
+        rw [← neg_sub, mul_neg, geom_sum_mul, neg_sub]]
+      refine (norm_sub_le _ _).trans ?_
+      rw [norm_one, norm_pow, hq1, one_pow]; norm_num
+    rw [hL, mul_zero, sub_zero, hKQR, hdec]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul, norm_mul, norm_pow, hq1, one_pow, one_mul]
+    calc ‖∑ j ∈ range Q, q ^ j‖ * ‖S M‖ + ‖S R‖ ≤ 2 / ‖1 - q‖ * (M * D) + R * D := by
+          gcongr
+          · exact hSle M
+          · exact hSle R
+      _ ≤ M * D * (2 + 2 / ‖1 - q‖) := by nlinarith
 
 /-! ## The state of a linear SDE -/
 
@@ -1029,6 +1160,223 @@ this constant. -/
   obtain ⟨K, β, hβ, hK⟩ := exists_decay hA hP hT hρ
   exact ⟨K, β, hβ, fun x₀ hx₀ hx₀m hx₀W hG h τ hh hτ a b =>
     lagRecord_shortMemory hA hβ hK B hc hm hL2 hQ hmean hx₀ hx₀m hx₀W hG hh hτ a b⟩
+
+/-! ## Bias against the periodic regime -/
+
+/-- The mean of the state: `E x_i(t) = Σ_l Φ(t, 0)_{il} E x₀_l`. -/
+@[tmio T, powerlib_foundation] private theorem integral_stateFrom_eq [IsProbabilityMeasure P]
+    (hA : Continuous A) (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P) (p : ℝ≥0 × Fin n) :
+    P[stateFrom A B x₀ W p] = ∑ l, Periodic.transition A p.1 0 p.2 l * ∫ ω, x₀ ω l ∂P := by
+  have h0 := integral_stateFrom hA B hc hm hL2 hQ hmean (x₀ := fun _ => 0)
+    (fun _ => memLp_const 0) (fun _ => by simp) p
+  change ∫ ω, stateRest A B W p ω ∂P = 0 at h0
+  rw [stateFrom_eq, integral_add ((memLp_free hx₀ p).integrable one_le_two)
+    ((memLp_stateRest hA B hc hm hL2 hQ p).integrable one_le_two), h0, add_zero,
+    integral_finsetSum _ fun l _ => ((hx₀ l).integrable one_le_two).const_mul _]
+  simp [integral_const_mul]
+
+/-- **Covariance of the state from a random initial state.** For an initial state `x₀` that is
+square integrable and uncorrelated with the noise (its mean is arbitrary), for `0 ≤ s ≤ t`:
+`Cov(x_i(t), x_j(s)) = (Φ(t, s) P(s))_{ij}`, where
+`P(s) = Φ(s, 0) P₀ Φ(s, 0)ᵀ + ∫₀ˢ Φ(s, r) B Q Bᵀ Φ(s, r)ᵀ dr` (`LinearAlgebra.ltvCov`) is the
+covariance flow started from `P₀ = initCov x₀ P`. -/
+@[tmio T, powerlib_foundation] theorem covariance_stateFrom_of_le [IsProbabilityMeasure P]
+    (hA : Continuous A) (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P)
+    (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0) {p p' : ℝ≥0 × Fin n}
+    (hle : (p'.1 : ℝ) ≤ p.1) :
+    cov[stateFrom A B x₀ W p, stateFrom A B x₀ W p'; P] =
+      (Periodic.transition A p.1 p'.1 *
+        ltvCov (Periodic.transition A) (fun _ => B * Q * Bᵀ) (initCov x₀ P) 0 p'.1) p.2 p'.2 := by
+  have hΦ := Dynamics.stm_hasDerivAt (X := Fin n) hA
+  have hΦ0 : ∀ s, Periodic.transition A s s = 1 := LinearSystems.stateTransitionMatrix_self
+  set F : ℝ≥0 × Fin n → Ω → ℝ := fun q ω => ∑ l, Periodic.transition A q.1 0 q.2 l * x₀ ω l
+    with hF
+  have hFm : ∀ q, MemLp (F q) 2 P := memLp_free hx₀
+  have hRm : ∀ q, MemLp (stateRest A B W q) 2 P := memLp_stateRest hA B hc hm hL2 hQ
+  have hS : ∀ q, stateFrom A B x₀ W q = F q + stateRest A B W q := fun q => stateFrom_eq B x₀ q
+  have hx : ∀ q q', cov[F q, stateRest A B W q'; P] = 0 := fun q q' => by
+    rw [hF, covariance_fun_sum_left (fun l => (hx₀ l).const_mul _) (hRm q')]
+    refine Finset.sum_eq_zero fun l _ => ?_
+    rw [covariance_const_mul_left, cov_init_stateRest hA B hc hm hL2 hQ hmean hx₀ hx₀W, mul_zero]
+  have eF : cov[F p, F p'; P] = (Periodic.transition A p.1 0 * initCov x₀ P *
+      (Periodic.transition A p'.1 0)ᵀ) p.2 p'.2 := by
+    rw [hF, covariance_fun_sum_fun_sum (fun l => (hx₀ l).const_mul _)
+      (fun l => (hx₀ l).const_mul _)]
+    simp only [covariance_const_mul_left, covariance_const_mul_right, Matrix.mul_apply,
+      Matrix.transpose_apply, initCov, Matrix.of_apply, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun l' _ => ?_
+    ring
+  have eR := covariance_ltvSol_of_le hA hΦ hΦ0 B 0 hc hm hL2 hQ hmean p'.1.2 hle p.2 p'.2
+  change cov[stateRest A B W p, stateRest A B W p'; P] = _ at eR
+  have hL : ltvCov (Periodic.transition A) (fun _ => B * Q * Bᵀ) (initCov x₀ P) 0 p'.1 =
+      Periodic.transition A p'.1 0 * initCov x₀ P * (Periodic.transition A p'.1 0)ᵀ +
+        ltvCov (Periodic.transition A) (fun _ => B * Q * Bᵀ) 0 0 p'.1 := by
+    simp [ltvCov]
+  rw [hS, hS, covariance_add_left (hFm p) (hRm p) ((hFm p').add (hRm p')),
+    covariance_add_right (hFm p) (hFm p') (hRm p'), covariance_add_right (hRm p) (hFm p') (hRm p'),
+    hx, covariance_comm (stateRest A B W p), hx, eF, eR, hL, Matrix.mul_add, Matrix.add_apply,
+    ← Matrix.mul_assoc, ← Matrix.mul_assoc, fund_cocycle hA hΦ hΦ0]
+  simp
+
+/-- **Bias against the periodic regime, from a random initial state.** For an initial state `x₀`
+that is square integrable and uncorrelated with the noise, with arbitrary mean `E x₀` and
+covariance `P₀ = initCov x₀ P`, the expected lag products `E Z_m = E[x_a(mh + τ) x_b(mh)]`
+approach the sampled periodic autocovariance `c_m = (Φ(mh + τ, mh) P̄(mh))_{ab}`
+(`PeriodicSDE.autoCov`, `P̄ = pullbackCov Φ (B Q Bᵀ)`) geometrically,
+`|E Z_m − c_m| ≤ (K²(Σ_l |E x₀_l|)² + K³‖P₀ − P̄(0)‖) e^{−βτ} e^{−2βmh}`: the mean term
+`Φ(t, 0) E x₀` and the covariance gap `Φ(t, 0)(P₀ − P̄(0))Φ(t, 0)ᵀ`
+(`PeriodicCov.norm_ltvCov_sub_pullbackCov_le`) both decay. Hence
+`‖R̄_N(E Z) − R̄_N(c)‖ ≤ (K²(Σ_l |E x₀_l|)² + K³‖P₀ − P̄(0)‖) e^{−βτ}/(N(1 − e^{−2βh}))`
+(`x₀ = 0`: from rest; `x₀ = y`: a deterministic start). -/
+@[tmio T, powerlib_foundation] theorem norm_cyclicMean_lagRecord_sub_autoCov_le
+    [IsProbabilityMeasure P] (hA : Continuous A) {K β : ℝ} (hβ : 0 < β)
+    (hK : ∀ s t, s ≤ t → ‖Periodic.transition A t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P)
+    (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0) {h τ : ℝ} (hh : 0 < h)
+    (hτ : 0 ≤ τ) (a b : Fin n) (α : ℝ) (N : ℕ) :
+    ‖Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B x₀ W h τ a b m]) α N -
+      Cyclo.cyclicMeanSeq (fun m => PeriodicSDE.autoCov (Periodic.transition A) (B * Q * Bᵀ) τ a b
+        (m * h)) α N‖ ≤
+      (K ^ 2 * (∑ l, |∫ ω, x₀ ω l ∂P|) ^ 2 + K ^ 3 * ‖initCov x₀ P -
+        pullbackCov (Periodic.transition A) (fun _ => B * Q * Bᵀ) 0‖) * Real.exp (-(β * τ)) /
+        (N * (1 - Real.exp (-(2 * β * h)))) := by
+  have hΦ := Dynamics.stm_hasDerivAt (X := Fin n) hA
+  have hΦ0 : ∀ s, Periodic.transition A s s = 1 := LinearSystems.stateTransitionMatrix_self
+  have hK0 : 0 ≤ K := by
+    have h := hK 0 0 le_rfl
+    rw [sub_self, mul_zero, neg_zero, Real.exp_zero, mul_one] at h
+    exact (norm_nonneg _).trans h
+  set y : Fin n → ℝ := fun l => ∫ ω, x₀ ω l ∂P with hy
+  set Sy := ∑ l, |y l| with hSy
+  have hS0 : 0 ≤ Sy := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  set D₀ := ‖initCov x₀ P - pullbackCov (Periodic.transition A) (fun _ => B * Q * Bᵀ) 0‖
+    with hD₀
+  set u : ℕ → ℝ≥0 × Fin n := fun m => (⟨m * h + τ, by positivity⟩, a) with hu
+  set v : ℕ → ℝ≥0 × Fin n := fun m => (⟨m * h, by positivity⟩, b) with hv
+  have hSm : ∀ q, MemLp (stateFrom A B x₀ W q) 2 P := fun q => by
+    rw [stateFrom_eq]; exact (memLp_free hx₀ q).add (memLp_stateRest hA B hc hm hL2 hQ q)
+  have hE : ∀ m, P[lagRecord A B x₀ W h τ a b m] =
+      cov[stateFrom A B x₀ W (u m), stateFrom A B x₀ W (v m); P] +
+        P[stateFrom A B x₀ W (u m)] * P[stateFrom A B x₀ W (v m)] := fun m => by
+    rw [covariance_eq_sub (hSm (u m)) (hSm (v m)), sub_add_cancel]
+    rfl
+  have hq1 : Real.exp (-(2 * β * h)) < 1 := Real.exp_lt_one_iff.2 (by nlinarith)
+  have hterm : ∀ m : ℕ, |P[lagRecord A B x₀ W h τ a b m] -
+      PeriodicSDE.autoCov (Periodic.transition A) (B * Q * Bᵀ) τ a b (m * h)| ≤
+      ((K ^ 2 * Sy ^ 2 + K ^ 3 * D₀) * Real.exp (-(β * τ))) * Real.exp (-(2 * β * h)) ^ m := by
+    intro m
+    have hvu : ((v m).1 : ℝ) ≤ (u m).1 := by
+      change (m : ℝ) * h ≤ m * h + τ
+      linarith
+    have hcov : |(Periodic.transition A (m * h + τ) (m * h) *
+        ltvCov (Periodic.transition A) (fun _ => B * Q * Bᵀ) (initCov x₀ P) 0 (m * h)) a b -
+        PeriodicSDE.autoCov (Periodic.transition A) (B * Q * Bᵀ) τ a b (m * h)| ≤
+        K ^ 3 * D₀ * Real.exp (-(β * τ)) * Real.exp (-(2 * β * h)) ^ m := by
+      have h2 := (norm_ltvCov_sub_pullbackCov_le hA continuous_const hΦ hΦ0 hβ hK
+        (q := ‖B * Q * Bᵀ‖) (fun _ => le_rfl) (initCov x₀ P) (t₀ := 0) (t := m * h)
+        (by positivity)).2
+      have h1 := hK (m * h) (m * h + τ) (by linarith)
+      rw [add_sub_cancel_left] at h1
+      rw [PeriodicSDE.autoCov, ← Matrix.sub_apply, ← Matrix.mul_sub]
+      refine (Lyapunov.abs_entry_le_norm _ a b).trans ((norm_mul_le _ _).trans ?_)
+      refine (mul_le_mul h1 h2 (norm_nonneg _) (by positivity)).trans (le_of_eq ?_)
+      rw [← Real.exp_nat_mul, sub_zero, show (m : ℝ) * -(2 * β * h) = -(2 * β * (m * h)) by ring]
+      ring
+    have hmu : |(∑ l, Periodic.transition A (u m).1 0 (u m).2 l * y l) *
+        ∑ l, Periodic.transition A (v m).1 0 (v m).2 l * y l| ≤
+        K ^ 2 * Sy ^ 2 * Real.exp (-(β * τ)) * Real.exp (-(2 * β * h)) ^ m := by
+      rw [abs_mul, ← Real.exp_nat_mul]
+      calc _ ≤ (K * Real.exp (-(β * (m * h + τ))) * Sy) * (K * Real.exp (-(β * (m * h))) * Sy) :=
+            mul_le_mul (abs_free_le hK y (u m)) (abs_free_le hK y (v m)) (abs_nonneg _)
+              (by positivity)
+        _ = K ^ 2 * Sy ^ 2 * Real.exp (-(β * (m * h + τ)) + -(β * (m * h))) := by
+            rw [Real.exp_add]; ring
+        _ = K ^ 2 * Sy ^ 2 * Real.exp (-(β * τ)) * Real.exp (m * -(2 * β * h)) := by
+            rw [mul_assoc (K ^ 2 * Sy ^ 2), ← Real.exp_add]
+            congr 2
+            ring
+    rw [hE m, covariance_stateFrom_of_le hA B hc hm hL2 hQ hmean hx₀ hx₀W hvu,
+      integral_stateFrom_eq hA B hc hm hL2 hQ hmean hx₀,
+      integral_stateFrom_eq hA B hc hm hL2 hQ hmean hx₀]
+    change |(Periodic.transition A (m * h + τ) (m * h) *
+        ltvCov (Periodic.transition A) (fun _ => B * Q * Bᵀ) (initCov x₀ P) 0 (m * h)) a b +
+        (∑ l, Periodic.transition A (u m).1 0 (u m).2 l * y l) *
+          (∑ l, Periodic.transition A (v m).1 0 (v m).2 l * y l) -
+        PeriodicSDE.autoCov (Periodic.transition A) (B * Q * Bᵀ) τ a b (m * h)| ≤ _
+    rw [add_sub_right_comm]
+    refine (abs_add_le _ _).trans ((add_le_add hcov hmu).trans (le_of_eq ?_))
+    ring
+  exact norm_cyclicMeanSeq_sub_le_geom (Real.exp_pos _).le hq1 hterm α N
+
+/-- **Rate of the expected cyclic means against the periodic limit.** Let `A` be continuous and
+`T`-periodic with `T = M h` (`M ≥ 1` records per period), with the decay bound
+`‖Φ(t, s)‖ ≤ K e^{−β(t − s)}`, and let `x₀` be square integrable and uncorrelated with the noise
+(arbitrary mean and covariance `P₀`). The sampled periodic autocovariance
+`c_m = (Φ(mh + τ, mh) P̄(mh))_{ab}` is `M`-periodic with `|c_m| ≤ D = K³‖B Q Bᵀ‖e^{−βτ}/(2β)`,
+and the expected record means converge to its cyclic limit `R = periodicCyclicLimit c α M` (the
+limit of `Cyclo.tendsto_cyclicMeanSeq_periodic`) at the rate, for `N ≥ 1`,
+`‖R̄_N − R‖ ≤ (K²(Σ_l |E x₀_l|)² + K³‖P₀ − P̄(0)‖) e^{−βτ}/(N(1 − e^{−2βh})) +
+M D (2 + 2/‖1 − e^{−iαM}‖)/N` (`norm_cyclicMean_lagRecord_sub_autoCov_le`,
+`norm_cyclicMeanSeq_periodic_sub_le`); both terms are `O(1/N)`, and with `0 < 1 − e^{−2βh} ≤ 1`
+the sum is at most `C/(N(1 − e^{−2βh}))`. -/
+@[tmio T, powerlib_foundation] theorem norm_cyclicMean_lagRecord_sub_periodicCyclicLimit_le
+    [IsProbabilityMeasure P] (hA : Continuous A) {M : ℕ} (hM : 0 < M) {h : ℝ} (hh : 0 < h)
+    (hP : Function.Periodic A (M * h)) {K β : ℝ} (hβ : 0 < β)
+    (hK : ∀ s t, s ≤ t → ‖Periodic.transition A t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω)
+    (hm : ∀ k u, Measurable (W k u)) (hL2 : ∀ k u, MemLp (W k u) 2 P) {Q : Matrix ι ι ℝ}
+    (hQ : ∀ k l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W k u ω * W l v ω ∂P = Q k l * min u v)
+    (hmean : ∀ k u, 0 ≤ u → ∫ ω, W k u ω ∂P = 0) {x₀ : Ω → Fin n → ℝ}
+    (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P)
+    (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0) {τ : ℝ} (hτ : 0 ≤ τ) (a b : Fin n)
+    (α : ℝ) {N : ℕ} (hN : 0 < N) :
+    ‖Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B x₀ W h τ a b m]) α N -
+      periodicCyclicLimit (fun m => PeriodicSDE.autoCov (Periodic.transition A) (B * Q * Bᵀ) τ a b
+        (m * h)) α M‖ ≤
+      (K ^ 2 * (∑ l, |∫ ω, x₀ ω l ∂P|) ^ 2 + K ^ 3 * ‖initCov x₀ P -
+        pullbackCov (Periodic.transition A) (fun _ => B * Q * Bᵀ) 0‖) * Real.exp (-(β * τ)) /
+        (N * (1 - Real.exp (-(2 * β * h)))) +
+      M * (K ^ 3 * ‖B * Q * Bᵀ‖ * Real.exp (-(β * τ)) / (2 * β)) *
+        (2 + 2 / ‖1 - Complex.exp (-(α * M * Complex.I))‖) / N := by
+  have hK0 : 0 ≤ K := by
+    have h := hK 0 0 le_rfl
+    rw [sub_self, mul_zero, neg_zero, Real.exp_zero, mul_one] at h
+    exact (norm_nonneg _).trans h
+  have hper : ∀ s t, s ≤ t → Periodic.transition A (t + M * h) (s + M * h) =
+      Periodic.transition A t s :=
+    PeriodicCov.transition_shift hA hP (by positivity)
+  set c : ℕ → ℝ := fun m => PeriodicSDE.autoCov (Periodic.transition A) (B * Q * Bᵀ) τ a b
+    (m * h) with hcdef
+  have hcper : ∀ m, c (m + M) = c m := fun m => by
+    simp only [hcdef]
+    rw [show ((m + M : ℕ) : ℝ) * h = m * h + M * h by push_cast; ring]
+    exact PeriodicSDE.autoCov_periodic hper (B * Q * Bᵀ) hτ a b (m * h)
+  have hcD : ∀ m, |c m| ≤ K ^ 3 * ‖B * Q * Bᵀ‖ * Real.exp (-(β * τ)) / (2 * β) := fun m => by
+    have h1 := hK (m * h) (m * h + τ) (by linarith)
+    rw [add_sub_cancel_left] at h1
+    have h2 := norm_pullbackCov_le (Q := fun _ => B * Q * Bᵀ) hβ hK (fun _ => le_rfl) (m * h)
+    simp only [hcdef, PeriodicSDE.autoCov]
+    refine (Lyapunov.abs_entry_le_norm _ a b).trans ((norm_mul_le _ _).trans ?_)
+    refine (mul_le_mul h1 h2 (norm_nonneg _) (by positivity)).trans (le_of_eq ?_)
+    ring
+  refine (norm_sub_le_norm_sub_add_norm_sub _ (Cyclo.cyclicMeanSeq c α N) _).trans
+    (add_le_add ?_ ?_)
+  · exact norm_cyclicMean_lagRecord_sub_autoCov_le hA hβ hK B hc hm hL2 hQ hmean hx₀ hx₀W hh hτ
+      a b α N
+  · exact norm_cyclicMeanSeq_periodic_sub_le hM hcper hcD α hN
 
 end SDE
 
