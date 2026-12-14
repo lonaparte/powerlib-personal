@@ -88,7 +88,8 @@ Model boundary.
   stable and not attractive for every `κ`
   (`theorem/PowerSystem/Synchronous/FluxDecayCentreEdge.lean`). On the centre's edge
   `d'² = (η̂ν)²/16`, `d' ≠ 0`, at `s' = 0`, `κ ≠ 0`: attractive exactly when `d' < 0` and `κ < 0`,
-  unstable otherwise (same file). Not covered: the nonlinear pumped machine (treated at no load,
+  unstable otherwise; with `κ = 0`: Lyapunov stable for `d' < 0`, unstable for `d' > 0` (same
+  file). Not covered: the nonlinear pumped machine (treated at no load,
   pumped through the field voltage, in `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
 * The free rotor is the single witness of the inexact instability translation: `K₁ = K₂ = K₄ =
   D = 0`, `κ = 0`, `H = ω₀ = K₃ = T'_{d0} = 1`, `Ω = 1`.

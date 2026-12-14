@@ -35,10 +35,12 @@ Model boundary.
   (`Synchronous.FluxDecayPumped.Model`, `H, ω₀, K₃, T'_{d0}, Ω > 0`), read stroboscopically over
   the pump period (discrete time, no ports).
 * Zero damping `D = 0` and a one-way field coupling `K₂K₄ = 0`; every `K₁`, pump depth and
-  frequency; for the data models every `ε`. Only the attractive sentences are decided: whether
-  the machine is Lyapunov stable (the swing multipliers on the unit circle and semisimple) or
-  unstable (a swing multiplier outside, inside the tongue) depends on `|tr Φ_S(T, 0)|` and is
-  not stated here.
+  frequency; for the data models every `ε`. Only the attractive sentences are decided here:
+  whether the machine is Lyapunov stable (the swing multipliers on the unit circle and
+  semisimple) or unstable (a swing multiplier outside, inside the tongue) depends on
+  `|tr Φ_S(T, 0)|`. On the centre's edge `d'² = (η̂ν)²/16` at `s' = 0`, `κ = 0` it is decided in
+  `theorem/PowerSystem/Synchronous/FluxDecayCentreEdge.lean` (`d' < 0` Lyapunov stable, `d' > 0`
+  unstable); inside the centre and below it, it is not stated.
 * `Re a₂ = 0` with both couplings nonzero (`Driven`, `Converse`: `κ ≠ 0`, `d' = 0`): with
   `η̂ν ≠ 0` it lies below the centre and is first-order unstable
   (`FluxDecayParametric.Driven.firstOrder_unstable`); with `η̂ = 0` it is the degenerate point of
@@ -58,7 +60,8 @@ Results.
 * `swingMatrix`, `swingEmbed`, `swingProj`, `swingProj_mul_swingEmbed` — the swing subsystem.
 * `swing_invariant`, `swing_quotient` — the swing coordinates as an invariant subspace
   (`K₄ = 0`) or a quotient (`K₂ = 0`) at `D = 0`.
-* `decoupled_multiplier` — a Floquet multiplier `|μ| ≥ 1`, no Schur stability.
+* `decoupled_multiplier` — a Floquet multiplier `|μ| ≥ 1` (`|μ| = 1` if non-real), no Schur
+  stability.
 * `driven_sD_kappa_eq_zero_iff`, `converse_sD_coupK_eq_zero_iff` — `s' = 0 ∧ κ = 0` in the
   model data.
 
@@ -121,11 +124,12 @@ def swingProj : Matrix (Fin 2) (Fin 3) ℝ := !![1, 0, 0; 0, 1, 0]
 
 /-- **The undamped machine with a one-way field coupling has a multiplier on or outside the unit
 circle.** For `D = 0` and `K₂K₄ = 0` the swing subsystem has trace zero, so its monodromy has
-determinant one, and one of its multipliers, a multiplier of the machine, has `|μ| ≥ 1`: the
-monodromy is not Schur stable (`Periodic.not_schurStable_of_trace_zero_subsystem`). -/
+determinant one, and one of its multipliers, a multiplier of the machine, has `|μ| ≥ 1`, with
+`|μ| = 1` if it is non-real: the monodromy is not Schur stable
+(`Periodic.not_schurStable_of_trace_zero_subsystem`). -/
 @[tmio M, powerlib_domain] theorem decoupled_multiplier (x : Model) (hD : x.p.D = 0)
     (hK : x.p.K₂ * x.p.K₄ = 0) :
-    (∃ μ ∈ spectrum ℂ (x.monodromy.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖) ∧
+    (∃ μ ∈ spectrum ℂ (x.monodromy.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ ∧ (μ.im ≠ 0 → ‖μ‖ = 1)) ∧
       ¬ LTI.SchurStable x.monodromy := by
   have hSc : Continuous (swingMatrix x) := by
     refine continuous_pi fun i => continuous_pi fun j => ?_

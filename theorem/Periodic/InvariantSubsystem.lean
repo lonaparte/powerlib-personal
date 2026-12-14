@@ -179,13 +179,15 @@ invertible, every Floquet multiplier of `S` over `[0, T]` is one of `A`. -/
 bounded, `T`-periodic (`T > 0`), and contain the `T`-periodic two-state subsystem `S` with
 `tr S(t) ≡ 0` as an invariant subspace (`A E = E S`, `L E = 1`) or as a quotient
 (`R A = S R`, `R E = 1`). Then `det Φ_S(T, 0) = 1` (Liouville), the monodromy of `A` has a
-multiplier with `|μ| ≥ 1`, and it is not Schur stable. -/
+multiplier with `|μ| ≥ 1`, which lies on the unit circle if it is non-real (a multiplier of `S`:
+`|μ|² = det Φ_S`), and it is not Schur stable. -/
 @[tmio T, powerlib_foundation] theorem not_schurStable_of_trace_zero_subsystem {n : ℕ}
     {A : ℝ → Matrix (Fin n) (Fin n) ℝ} {S : ℝ → Matrix (Fin 2) (Fin 2) ℝ} (hA : Continuous A)
     (hS : Continuous S) {T : ℝ} (hT : 0 < T) (hAP : Periodic A T) (hSP : Periodic S T)
     (htr : ∀ t, (S t).trace = 0) {E : Matrix (Fin n) (Fin 2) ℝ} {R : Matrix (Fin 2) (Fin n) ℝ}
     (hsub : ((∀ t, A t * E = E * S t) ∧ R * E = 1) ∨ ((∀ t, R * A t = S t * R) ∧ R * E = 1)) :
-    (∃ μ ∈ spectrum ℂ ((monodromy A T 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖) ∧
+    (∃ μ ∈ spectrum ℂ ((monodromy A T 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ ∧
+        (μ.im ≠ 0 → ‖μ‖ = 1)) ∧
       ¬ LTI.SchurStable (monodromy A T 0) := by
   have hdet : (monodromy S T 0).det = 1 := by
     rw [det_monodromy_of_trace hS hSP htr 0, zero_mul, Real.exp_zero]
@@ -196,7 +198,12 @@ multiplier with `|μ| ≥ 1`, and it is not Schur stable. -/
       exact spectrum_monodromy_subset_of_intertwine hA hM hS hE hRE hT.le hμ
     · obtain ⟨M, hM⟩ := exists_bound_of_periodic hS hSP hT
       exact spectrum_monodromy_subset_of_intertwine_left hA hS hM hR hRE hT.le hμ
-  refine ⟨⟨μ, hμA, h1⟩, fun hs => ?_⟩
+  have hu : μ.im ≠ 0 → ‖μ‖ = 1 := fun him => by
+    have h2 := sq_norm_eq_det_of_im_ne_zero hμ him
+    rw [hdet] at h2
+    have h0 := norm_nonneg μ
+    nlinarith
+  refine ⟨⟨μ, hμA, h1, hu⟩, fun hs => ?_⟩
   obtain ⟨v, hv, hMv⟩ := LTI.mem_spectrum_iff_exists_eigvec.1 hμA
   exact absurd (hs μ v hv hMv) (not_lt.2 h1)
 

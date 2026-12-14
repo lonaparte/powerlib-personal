@@ -42,7 +42,7 @@ case); algebraic and geometric multiplicity (Horn and Johnson, *Matrix Analysis*
 
 Results.
 * `sub_mulVec_eq_zero_of_charpoly` — a simple root of the characteristic polynomial is
-  semisimple.
+  semisimple; `semisimple_conj` — semisimplicity through a similarity.
 * `branch_flat_simple`, `frame_flat_simple` — the flat branch: `−1` simple, the rest inside.
 * `physical_flat_powerBounded` — in physical coordinates: a power-bounded spectrum with the
   multiplier `−1`.
@@ -244,7 +244,7 @@ other eigenvalue strictly inside the unit circle. -/
   exact hε
 
 /-- Semisimplicity passes through a similarity `P N Q` (`Q P = I`). -/
-@[tmio T, powerlib_foundation] private theorem semisimple_conj {Z : Type*} [Fintype Z]
+@[tmio T, powerlib_foundation] theorem semisimple_conj {Z : Type*} [Fintype Z]
     [DecidableEq Z]
     {P : Matrix Z (Fin 2 ⊕ Y) ℂ} {Q : Matrix (Fin 2 ⊕ Y) Z ℂ} (hQP : Q * P = 1)
     {N : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ} (h : ∀ w, N ^ 2 *ᵥ w = 0 → N *ᵥ w = 0) (v : Z → ℂ)

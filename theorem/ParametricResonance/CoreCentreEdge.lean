@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.CoreZeroDamping
+import theorem.ParametricResonance.CriticalBranchFlat
 
 /-! # Zero first-order damping on the centre's edge: the third-order coefficient of `det(I + M)`
 
@@ -16,15 +17,21 @@ to third order (its `O(ε³)` remainder), not its third-order coefficient `G₃`
 
 * Two by two (`edge_jury`): a matrix `P` with `‖P + I + εT M + ε² N‖ ≤ Cε³`, `tr M = det M = 0`:
   `tr N < 0` and `mixedDet(M, N) > 0` make it Schur stable for all small `ε > 0`;
-  `mixedDet(M, N) < 0` gives a real eigenvalue `< −1`.
+  `mixedDet(M, N) < 0` gives a real eigenvalue `< −1`; `mixedDet(M, N) > 0` alone gives
+  `tr² P < 4 det P` (a non-real pair: `tr P + 2 = O(ε²)` while `det(I + P) ≍ ε³`).
 * Blocks (`block_edge`): through the Riccati decoupling (`BlockDecoupling.riccati_eventually`,
   `BlockDecoupling.spectrum_decoupled`, `BlockDecoupling.lower_block_inside`), with
-  `N = taylorN T G₁ G₂ = T G₂` (`taylorN_of_nilpotent`).
+  `N = taylorN T G₁ G₂ = T G₂` (`taylorN_of_nilpotent`). With `mixedDet(G₁, G₂) > 0`, whatever
+  `tr G₂`, the eigenvalues on or outside the unit circle are one simple non-real pair `μ, μ̄`
+  (`BlockDecoupling.charpoly_decoupled_complex`, `FlatBranch.sub_mulVec_eq_zero_of_charpoly`);
+  if one of them is known to have modulus one (a conservative subsystem), the spectrum is power
+  bounded (`powerBoundedSpectrum_of_pair`).
 * Cores (`core_centre_edge`): for `fullN 0 0 ω A_s A₁ B 0 ε` with harmonic data `D`
   (`BlockThirdOrderClosedForm.coreData`), `Re a₁ = 0` and `|b₁| = |a₁|`: `secondM D < 0` gives
   Floquet instability (whatever `Re a₂`), and `Re a₂ < 0` with `secondM D > 0` puts every
   multiplier inside the unit circle, for all small `ε > 0`. With `Re a₂ > 0` the core is unstable
-  (`ZeroDamping.core_zero_damping`).
+  (`ZeroDamping.core_zero_damping`). With `secondM D > 0` alone the multipliers on or outside the
+  unit circle are one simple non-real pair.
 * Physical coordinates (`physical_centre_edge`), through
   `BlockThirdOrderClosedForm.physical_transfer`.
 
@@ -33,8 +40,12 @@ Scope.
   `ρ(E) < 1`; the cores `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` and the physical systems
   `BlockAveraging.physJ` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`); statements for all
   sufficiently small `ε > 0`.
-* Not covered: `secondM D = 0` on the edge, `Re a₂ = 0` with `secondM D > 0`, and `a₁ = b₁ = 0`
-  (then `G₁ = 0` and `secondM D = 0`).
+* Not covered: `secondM D = 0` on the edge, the modulus of the non-real pair for `Re a₂ = 0` with
+  `secondM D > 0` (it is decided at the next order: `|μ|² = det` of the decoupled critical block
+  `= 1 + ε² T tr G₂ + ε³ (tr N₃ + 2T² secondM D) + O(ε⁴)`, `N₃ = taylorN3 T G₁ G₂ G₃`, with the
+  `ε³` coupling corrections of `BlockDecoupling` — not stated here; a conservative subsystem pins
+  it to one, `powerBoundedSpectrum_of_pair`), and `a₁ = b₁ = 0` (then `G₁ = 0` and
+  `secondM D = 0`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean` (the
@@ -47,6 +58,8 @@ matrix (Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic 
 
 Results.
 * `edge_jury` — the two by two decision at a nilpotent first-order block.
+* `powerBoundedSpectrum_of_pair` — one simple non-real pair, one member of modulus one: a
+  power-bounded spectrum.
 * `taylorN_of_nilpotent` — `taylorN T G₁ G₂ = T G₂` for `tr G₁ = det G₁ = 0`.
 * `block_edge` — the block monodromy on the edge.
 * `core_centre_edge`, `physical_centre_edge` — cores and physical coordinates.
@@ -175,7 +188,8 @@ open Boundary (mixedDet)
 /-- **The Jury decision at a nilpotent first-order block.** Let `T > 0`, `C ≥ 0` and
 `tr M = det M = 0`. For all small `ε > 0`, every real `2 × 2` matrix with
 `‖P + I + εT M + ε² N‖ ≤ Cε³` is Schur stable if `tr N < 0` and `mixedDet(M, N) > 0`, and has a
-real eigenvalue `< −1` if `mixedDet(M, N) < 0`: `det(I + P) = ε³ T mixedDet(M, N) + O(ε⁴)`. -/
+real eigenvalue `< −1` if `mixedDet(M, N) < 0`: `det(I + P) = ε³ T mixedDet(M, N) + O(ε⁴)`. If
+`mixedDet(M, N) > 0` it has `tr² P < 4 det P`, a non-real pair (`tr P + 2 = O(ε²)`). -/
 @[tmio T, powerlib_foundation] theorem edge_jury {M N : Matrix (Fin 2) (Fin 2) ℝ} {T C : ℝ}
     (hT : 0 < T) (hC : 0 ≤ C) (htr : M.trace = 0) (hdet : M.det = 0) :
     (N.trace < 0 → 0 < mixedDet M N → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
@@ -183,7 +197,10 @@ real eigenvalue `< −1` if `mixedDet(M, N) < 0`: `det(I + P) = ε³ T mixedDet(
         LTI.SchurStable P) ∧
     (mixedDet M N < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
       ∀ P : Matrix (Fin 2) (Fin 2) ℝ, ‖P + 1 + (ε * T) • M + ε ^ 2 • N‖ ≤ C * ε ^ 3 →
-        ∃ μ ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)), 1 < ‖μ‖) := by
+        ∃ μ ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)), 1 < ‖μ‖) ∧
+    (0 < mixedDet M N → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ P : Matrix (Fin 2) (Fin 2) ℝ, ‖P + 1 + (ε * T) • M + ε ^ 2 • N‖ ≤ C * ε ^ 3 →
+        P.trace ^ 2 < 4 * P.det) := by
   set K₄ := 2 * (‖N‖ + C) ^ 2 + 4 * T * ‖M‖ * C with hK₄
   set K₃ := 2 * C + T * |mixedDet M N| + K₄ with hK₃
   have hK₄0 : 0 ≤ K₄ := by positivity
@@ -191,7 +208,7 @@ real eigenvalue `< −1` if `mixedDet(M, N) < 0`: `det(I + P) = ε³ T mixedDet(
   have hL0 : 0 ≤ 2 * (‖N‖ + C) := by positivity
   have hdet1 : ∀ P : Matrix (Fin 2) (Fin 2) ℝ, (1 + P).det = 1 + P.det + P.trace := fun P => by
     rw [ZeroDamping.det_one_add]; ring
-  refine ⟨fun hN hm => ?_, fun hm => ?_⟩
+  refine ⟨fun hN hm => ?_, fun hm => ?_, fun hm => ?_⟩
   · filter_upwards [eventually_small (neg_pos.2 hN) hK₃0, eventually_small (mul_pos hT hm) hK₄0,
       eventually_small one_pos hL0, self_mem_nhdsWithin] with ε ⟨h1, ha⟩ ⟨_, hb⟩ ⟨_, hc⟩
       (hε : 0 < ε) P hP
@@ -230,6 +247,36 @@ real eigenvalue `< −1` if `mixedDet(M, N) < 0`: `det(I + P) = ε³ T mixedDet(
     obtain ⟨r, hr, hr1⟩ := Periodic.exists_real_eig_of_lt (P := P)
       (by rw [abs_of_neg htneg]; linarith)
     exact ⟨r, hr, by rw [Complex.norm_real, Real.norm_eq_abs]; exact hr1⟩
+  · set a := 2 * C + |N.trace| with ha
+    filter_upwards [eventually_small (mul_pos hT hm) (by positivity : 0 ≤ a ^ 2 / 4 + K₄),
+      self_mem_nhdsWithin] with ε ⟨h1, hb⟩ (hε : 0 < ε) P hP
+    obtain ⟨-, -, ei⟩ := edge_estimates hT.le hC htr hdet hε h1 hP
+    have hε2 : ε ^ 3 ≤ ε ^ 2 := pow_le_pow_of_le_one hε.le h1 (by norm_num)
+    have htrP : P.trace + 2 =
+        (P + 1 + (ε * T) • M + ε ^ 2 • N).trace - ε ^ 2 * N.trace := by
+      rw [Matrix.trace_add, Matrix.trace_add, Matrix.trace_add, Matrix.trace_smul,
+        Matrix.trace_smul, htr, Matrix.trace_one]
+      simp
+    have hZ := Boundary.abs_trace_fin_two_le (P + 1 + (ε * T) • M + ε ^ 2 • N)
+    have hA : |P.trace + 2| ≤ a * ε ^ 2 := by
+      rw [htrP]
+      calc |(P + 1 + (ε * T) • M + ε ^ 2 • N).trace - ε ^ 2 * N.trace|
+          ≤ |(P + 1 + (ε * T) • M + ε ^ 2 • N).trace| + |ε ^ 2 * N.trace| := abs_sub _ _
+        _ ≤ 2 * (C * ε ^ 3) + ε ^ 2 * |N.trace| := by
+            rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ ε ^ 2)]
+            linarith
+        _ ≤ a * ε ^ 2 := by
+            rw [ha]
+            nlinarith [mul_le_mul_of_nonneg_left hε2 hC]
+    have hsq : (P.trace + 2) ^ 2 ≤ (a * ε ^ 2) ^ 2 := by
+      rw [← sq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) hA 2
+    have hlow := (abs_le.1 ei).1
+    rw [hdet1] at hlow
+    have hε3 : 0 < ε ^ 3 := by positivity
+    have hgap : 0 < ε ^ 3 * (T * mixedDet M N - ε * (a ^ 2 / 4 + K₄)) :=
+      mul_pos hε3 (by linarith)
+    nlinarith
 
 /-- A nilpotent first-order block: `tr G₁ = det G₁ = 0` gives `taylorN T G₁ G₂ = T G₂`. -/
 @[tmio T, powerlib_foundation] theorem taylorN_of_nilpotent (T : ℝ)
@@ -243,11 +290,93 @@ real eigenvalue `< −1` if `mixedDet(M, N) < 0`: `det(I + P) = ε³ T mixedDet(
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
+/-- **A decoupled real matrix whose critical block has non-real eigenvalues.** If
+`charpoly Φ = charpoly P · charpoly S` (complexified), `tr P² < 4 det P` and every eigenvalue of
+`S` lies inside the unit circle, then every eigenvalue `μ` of `Φ` with `|μ| ≥ 1` is non-real, the
+only other such eigenvalue is `μ̄`, and `μ` is semisimple (a simple root of `charpoly Φ`). -/
+@[tmio T, powerlib_foundation] private theorem pair_of_split
+    {Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {P : Matrix (Fin 2) (Fin 2) ℝ} {S : Matrix Y Y ℝ}
+    (hcp : (Φ.map (algebraMap ℝ ℂ)).charpoly =
+      (P.map (algebraMap ℝ ℂ)).charpoly * (S.map (algebraMap ℝ ℂ)).charpoly)
+    (hP : P.trace ^ 2 < 4 * P.det)
+    (hS : ∀ μ ∈ spectrum ℂ (S.map (algebraMap ℝ ℂ)), ‖μ‖ < 1) :
+    ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
+      (∀ μ' ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
+      ∀ v : Fin 2 ⊕ Y → ℂ, (Φ.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
+        (Φ.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
+  -- an eigenvalue of `Φ` outside the open unit disc is a root of the critical quadratic
+  have hroot : ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ →
+      μ ^ 2 - (P.trace : ℂ) * μ + (P.det : ℂ) = 0 ∧
+        (S.map (algebraMap ℝ ℂ)).charpoly.eval μ ≠ 0 := by
+    intro μ hμ h1
+    have hSn : (S.map (algebraMap ℝ ℂ)).charpoly.eval μ ≠ 0 := fun h =>
+      absurd (hS μ (Matrix.mem_spectrum_iff_isRoot_charpoly.mpr h)) (not_lt.2 h1)
+    have h := Matrix.mem_spectrum_iff_isRoot_charpoly.mp hμ
+    rw [Polynomial.IsRoot, hcp, Polynomial.eval_mul] at h
+    exact ⟨Periodic.mem_spectrum_iff_root.mp (Matrix.mem_spectrum_iff_isRoot_charpoly.mpr
+      ((mul_eq_zero.mp h).resolve_right hSn)), hSn⟩
+  -- a root of the critical quadratic is non-real, with `2 Re μ = tr P`
+  have hnr : ∀ μ : ℂ, μ ^ 2 - (P.trace : ℂ) * μ + (P.det : ℂ) = 0 →
+      μ.im ≠ 0 ∧ 2 * μ.re = P.trace := by
+    intro μ h
+    have hre := congrArg Complex.re h
+    have hi := congrArg Complex.im h
+    simp [pow_two, Complex.mul_re, Complex.mul_im] at hre hi
+    have him : μ.im ≠ 0 := by
+      intro h0
+      rw [h0] at hre
+      nlinarith [sq_nonneg (2 * μ.re - P.trace)]
+    refine ⟨him, ?_⟩
+    have : μ.im * (2 * μ.re - P.trace) = 0 := by linarith
+    linarith [(mul_eq_zero.mp this).resolve_left him]
+  intro μ hμ h1
+  obtain ⟨hq, hSn⟩ := hroot μ hμ h1
+  obtain ⟨him, hre2⟩ := hnr μ hq
+  refine ⟨him, fun μ' hμ' h1' => ?_, fun v hv => ?_⟩
+  · have hq' := (hroot μ' hμ' h1').1
+    have hfac : (μ' - μ) * (μ' - ((P.trace : ℂ) - μ)) = 0 := by
+      linear_combination hq' - hq
+    rcases mul_eq_zero.mp hfac with h | h
+    · exact Or.inl (sub_eq_zero.mp h)
+    · right
+      rw [sub_eq_zero.mp h]
+      apply Complex.ext
+      · simp; linarith
+      · simp
+  · have hmn : μ * star μ = (P.det : ℂ) := by
+      have hn := Periodic.sq_norm_eq_det_of_im_ne_zero
+        (Periodic.mem_spectrum_iff_root.mpr hq) him
+      rw [show star μ = (starRingEnd ℂ) μ from rfl, Complex.mul_conj,
+        Complex.normSq_eq_norm_sq, hn]
+    have hsum : μ + star μ = (P.trace : ℂ) := by
+      apply Complex.ext
+      · simp; linarith
+      · simp
+    have hPc : (P.map (algebraMap ℝ ℂ)).charpoly =
+        (Polynomial.X - Polynomial.C μ) * (Polynomial.X - Polynomial.C (star μ)) := by
+      rw [Matrix.charpoly_map, Matrix.charpoly_fin_two]
+      have e : (Polynomial.X - Polynomial.C μ) * (Polynomial.X - Polynomial.C (star μ)) =
+          Polynomial.X ^ 2 - Polynomial.C (μ + star μ) * Polynomial.X +
+            Polynomial.C (μ * star μ) := by
+        rw [Polynomial.C_add, Polynomial.C_mul]; ring
+      rw [e, hsum, hmn]
+      simp [Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul]
+    refine FlatBranch.sub_mulVec_eq_zero_of_charpoly
+      (q := (Polynomial.X - Polynomial.C (star μ)) * (S.map (algebraMap ℝ ℂ)).charpoly)
+      (by rw [hcp, hPc, mul_assoc]) ?_ hv
+    rw [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+    refine mul_ne_zero (fun h => him ?_) hSn
+    have := congrArg Complex.im h
+    simp at this
+    linarith
+
 /-- **The block monodromy on the centre's edge.** Let `ρ(E) < 1`, `T > 0`, `C ≥ 0` and
 `tr G₁ = det G₁ = 0`. For all small `ε > 0` and every block matrix with
 `‖P + I + εT G₁ + ε² taylorN T G₁ G₂‖ ≤ Cε³`, `‖Q‖ ≤ Cε²`, `‖R‖ ≤ Cε³`, `‖S − E‖ ≤ Cε`:
-`tr G₂ < 0` and `mixedDet(G₁, G₂) > 0` put every eigenvalue inside the unit circle, and
-`mixedDet(G₁, G₂) < 0` gives an eigenvalue of modulus `> 1`. -/
+`tr G₂ < 0` and `mixedDet(G₁, G₂) > 0` put every eigenvalue inside the unit circle,
+`mixedDet(G₁, G₂) < 0` gives an eigenvalue of modulus `> 1`, and `mixedDet(G₁, G₂) > 0` alone
+makes every eigenvalue `μ` with `|μ| ≥ 1` non-real and semisimple, with `μ̄` the only other
+one. -/
 @[tmio T, powerlib_foundation] theorem block_edge {T : ℝ} (hT : 0 < T)
     {G₁ G₂ : Matrix (Fin 2) (Fin 2) ℝ} (htr : G₁.trace = 0) (hdet : G₁.det = 0)
     {E : Matrix Y Y ℝ} (hρ : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1) {C : ℝ}
@@ -263,7 +392,18 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
         (S : Matrix Y Y ℝ),
       ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂‖ ≤ C * ε ^ 3 → ‖Q‖ ≤ C * ε ^ 2 →
       ‖R‖ ≤ C * ε ^ 3 → ‖S - E‖ ≤ C * ε →
-      ∃ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) := by
+      ∃ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) ∧
+    (0 < mixedDet G₁ G₂ → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ)
+        (S : Matrix Y Y ℝ),
+      ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂‖ ≤ C * ε ^ 3 → ‖Q‖ ≤ C * ε ^ 2 →
+      ‖R‖ ≤ C * ε ^ 3 → ‖S - E‖ ≤ C * ε →
+      ∀ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
+        (∀ μ' ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ →
+          μ' = μ ∨ μ' = star μ) ∧
+        ∀ v : Fin 2 ⊕ Y → ℂ,
+          ((fromBlocks P Q R S).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
+            ((fromBlocks P Q R S).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) := by
   set N := taylorN T G₁ G₂ with hN
   have hNe : N = T • G₂ := taylorN_of_nilpotent T G₂ htr hdet
   have hNtr : N.trace = T * G₂.trace := by rw [hNe, Matrix.trace_smul, smul_eq_mul]
@@ -326,8 +466,8 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
         _ ≤ C * ε + 2 * κ * C ^ 2 * ε := by linarith
         _ = C' * ε := by rw [hC']; ring
   have hmin : 0 < min 1 ε₀ := lt_min one_pos hε₀
-  obtain ⟨st, un⟩ := edge_jury hT hC'0 htr hdet (N := N)
-  refine ⟨fun hneg hpos => ?_, fun hneg => ?_⟩
+  obtain ⟨st, un, pr⟩ := edge_jury hT hC'0 htr hdet (N := N)
+  refine ⟨fun hneg hpos => ?_, fun hneg => ?_, fun hpos => ?_⟩
   · obtain ⟨c, η, -, hc1, hη, hin⟩ := BlockDecoupling.lower_block_inside hρ
     have hst := st (by rw [hNtr]; exact mul_neg_of_pos_of_neg hT hneg)
       (by rw [hNm]; exact mul_pos hT hpos)
@@ -351,14 +491,81 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
     obtain ⟨X, hX, hPX, -⟩ := hdec ε h0 h1.le P Q R S hP hQ hR hS
     obtain ⟨μ, hμ, h1⟩ := hε _ hPX
     exact ⟨μ, by rw [BlockDecoupling.spectrum_decoupled P Q R S hX]; exact Or.inl hμ, h1⟩
+  · obtain ⟨c, η, -, hc1, hη, hin⟩ := BlockDecoupling.lower_block_inside hρ
+    filter_upwards [pr (by rw [hNm]; exact mul_pos hT hpos),
+      Ioo_mem_nhdsGT (lt_min hmin (div_pos hη (by positivity : (0 : ℝ) < C' + 1)))] with ε hε
+      ⟨h0, h1⟩
+    intro P Q R S hP hQ hR hS
+    have hε₁ : ε ≤ min 1 ε₀ := (h1.trans_le (min_le_left _ _)).le
+    have hεη : ε * (C' + 1) < η := by
+      have := h1.trans_le (min_le_right _ _)
+      rwa [lt_div_iff₀ (by positivity)] at this
+    obtain ⟨X, hX, hPX, hSX⟩ := hdec ε h0 hε₁ P Q R S hP hQ hR hS
+    have hSη : ‖S + X * Q - E‖ ≤ η := by nlinarith
+    exact pair_of_split (BlockDecoupling.charpoly_decoupled_complex P Q R S hX) (hε _ hPX)
+      (fun μ hμ => (hin _ hSη μ hμ).trans hc1)
+
+/-- **A simple non-real pair pinned to the unit circle.** Let every eigenvalue `μ` of a real
+matrix `Φ` with `|μ| ≥ 1` be non-real and semisimple, with `μ̄` the only other such eigenvalue
+(the conclusion of `block_edge` for `mixedDet(G₁, G₂) > 0`), and let some eigenvalue `μ₀` with
+`|μ₀| ≥ 1` lie on the unit circle if it is non-real (a multiplier of a conservative two-state
+subsystem, `Periodic.not_schurStable_of_trace_zero_subsystem`). Then `Φ` has a power-bounded
+spectrum and `|μ₀| = 1`. -/
+@[tmio T, powerlib_foundation] theorem powerBoundedSpectrum_of_pair {n : ℕ}
+    {Φ : Matrix (Fin n) (Fin n) ℝ}
+    (h : ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
+      (∀ μ' ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
+      ∀ v : Fin n → ℂ, (Φ.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
+        (Φ.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0)
+    {μ₀ : ℂ} (hμ₀ : μ₀ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ))) (h1 : 1 ≤ ‖μ₀‖)
+    (hu : μ₀.im ≠ 0 → ‖μ₀‖ = 1) :
+    LTI.PowerBoundedSpectrum Φ ∧ ‖μ₀‖ = 1 := by
+  obtain ⟨him, hpair, -⟩ := h μ₀ hμ₀ h1
+  have hn : ‖μ₀‖ = 1 := hu him
+  refine ⟨⟨fun μ hμ => ?_, fun μ hμ hμ1 v hv => (h μ hμ hμ1.ge).2.2 v hv⟩, hn⟩
+  by_contra hc
+  rw [not_le] at hc
+  rcases hpair μ hμ hc.le with rfl | rfl
+  · linarith
+  · rw [norm_star] at hc; linarith
 
 /-! ## Cores and physical coordinates -/
+
+/-- The conclusion of `pair_of_split` (one simple non-real pair on or outside the unit circle)
+passes through a similarity `P Φ Q` (`P Q = Q P = I`). -/
+@[tmio T, powerlib_foundation] private theorem pair_conj {Z : Type*} [Fintype Z] [DecidableEq Z]
+    {P : Matrix Z (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) Z ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (h : ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
+      (∀ μ' ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
+      ∀ v : Fin 2 ⊕ Y → ℂ, (Φ.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
+        (Φ.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) :
+    ∀ μ ∈ spectrum ℂ ((P * Φ * Q).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
+      (∀ μ' ∈ spectrum ℂ ((P * Φ * Q).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ →
+        μ' = μ ∨ μ' = star μ) ∧
+      ∀ v : Z → ℂ, ((P * Φ * Q).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
+        ((P * Φ * Q).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
+  rw [BlockAveraging.spectrum_conj hPQ hQP Φ]
+  intro μ hμ h1
+  obtain ⟨him, hpair, hss⟩ := h μ hμ h1
+  refine ⟨him, hpair, fun v hv => ?_⟩
+  have hQPc : Q.map (algebraMap ℝ ℂ) * P.map (algebraMap ℝ ℂ) = 1 := by
+    rw [← Matrix.map_mul, hQP, Matrix.map_one _ (map_zero _) (map_one _)]
+  have hPQc : P.map (algebraMap ℝ ℂ) * Q.map (algebraMap ℝ ℂ) = 1 := by
+    rw [← Matrix.map_mul, hPQ, Matrix.map_one _ (map_zero _) (map_one _)]
+  have hconj : (P * Φ * Q).map (algebraMap ℝ ℂ) - μ • 1 =
+      P.map (algebraMap ℝ ℂ) * (Φ.map (algebraMap ℝ ℂ) - μ • 1) * Q.map (algebraMap ℝ ℂ) := by
+    rw [Matrix.map_mul, Matrix.map_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
+      Matrix.smul_mul, Matrix.mul_one, hPQc]
+  rw [hconj] at hv ⊢
+  exact FlatBranch.semisimple_conj hQPc hss v hv
 
 /-- **A core on the centre's edge.** For `fullN 0 0 ω A_s A₁ B 0 ε` (`ω > 0`, `T = 2π/ω`,
 `ρ(e^{TA_s}) < 1`) with harmonic data `D = coreData ω A_s A₁ B`, `Re a₁ = 0` and `|b₁| = |a₁|`
 (the first-order slow flow nilpotent): `secondM D < 0` gives Floquet instability, and
 `Re a₂ < 0` with `secondM D > 0` puts every Floquet multiplier inside the unit circle, for all
-small `ε > 0`. -/
+small `ε > 0`; `secondM D > 0` alone makes every multiplier `μ` with `|μ| ≥ 1` non-real and
+semisimple, with `μ̄` the only other one. -/
 @[tmio T, powerlib_foundation] theorem core_centre_edge {ω : ℝ} (hω : 0 < ω) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
@@ -369,7 +576,16 @@ small `ε > 0`. -/
     ((coreData ω As A B).a2.re < 0 → 0 < secondM (coreData ω As A B) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
         (Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) := by
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+    (0 < secondM (coreData ω As A B) → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
+        (∀ μ' ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
+        ∀ v : Fin 2 ⊕ Y → ℂ, ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
+          ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+            (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) := by
   set D := coreData ω As A B with hD
   set T := 2 * Real.pi / ω with hTdef
   have hT : 0 < T := by positivity
@@ -388,11 +604,11 @@ small `ε > 0`. -/
     rw [ThirdOrderIdentification.subG₁, ThirdOrderIdentification.subG₂,
       BlockThirdOrderClosedForm.mixedDet_realify2, secondM]
     ring
-  obtain ⟨hst, hun⟩ := block_edge hT htr hdet (G₂ := subG₂ D)
+  obtain ⟨hst, hun, hpr⟩ := block_edge hT htr hdet (G₂ := subG₂ D)
     (E := BlockAveraging.expS As T) hρ hCb0
   have hconv := ZeroDamping.subbundle_bounds (T := T) hC (subG₁ D)
     (taylorN T (subG₁ D) (subG₂ D)) N₃ Q₂ (BlockAveraging.expS As T) S₁
-  refine ⟨fun hneg => ?_, fun hneg hpos => ?_⟩
+  refine ⟨fun hneg => ?_, fun hneg hpos => ?_, fun hpos => ?_⟩
   · filter_upwards [hun (by rw [hm2]; linarith), hsub, Ioo_mem_nhdsGT one_pos] with
       ε hε hs ⟨h0, h1⟩
     obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, heq, hP, hQ, hR, hS⟩ := hs
@@ -417,6 +633,16 @@ small `ε > 0`. -/
     rw [hm] at hMv
     obtain ⟨hw, hw'⟩ := BlockAveraging.eig_conj hWm hWi hv hMv
     exact hε P Q R S b1 b2 b3 b4 μ (LTI.mem_spectrum_iff_exists_eigvec.mpr ⟨_, hw, hw'⟩)
+  · filter_upwards [hpr (by rw [hm2]; linarith), hsub, Ioo_mem_nhdsGT one_pos] with
+      ε hε hs ⟨h0, h1⟩
+    obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, heq, hP, hQ, hR, hS⟩ := hs
+    obtain ⟨b1, b2, b3, b4⟩ := hconv ε h0 h1.le P Q R S hP hQ hR hS
+    have hm : Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 =
+        Wm * fromBlocks P Q R S * Wi := by
+      rw [← heq, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hWm, Matrix.one_mul, Matrix.mul_assoc,
+        hWm, Matrix.mul_one]
+    rw [hm]
+    exact pair_conj hWm hWi (hε P Q R S b1 b2 b3 b4)
 
 section Physical
 
@@ -426,7 +652,9 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 modal coordinates `P`, `Q = P⁻¹` (`Q A₀c P = diag(complexSymm(0, ω/2), A_s)`,
 `ρ(e^{TA_s}) < 1`) and the harmonic data `D` of the modal core with `Re a₁ = 0` and
 `|b₁| = |a₁|`: `secondM D < 0` gives Floquet instability, and `Re a₂ < 0` with `secondM D > 0`
-puts every Floquet multiplier inside the unit circle, for all small `ε > 0`. -/
+puts every Floquet multiplier inside the unit circle, for all small `ε > 0`; `secondM D > 0`
+alone makes every multiplier `μ` with `|μ| ≥ 1` non-real and semisimple, with `μ̄` the only
+other one. -/
 @[tmio T, powerlib_foundation] theorem physical_centre_edge {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
@@ -447,10 +675,35 @@ puts every Floquet multiplier inside the unit circle, for all small `ε > 0`. -/
         (Q * A0' * P)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
         (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) := by
-  obtain ⟨c1, c2⟩ := core_centre_edge hω As _ _ hρ hre hab
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+    (0 < secondM (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P)) → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
+        (∀ μ' ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
+        ∀ v : X → ℂ, ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
+          ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
+            (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) := by
+  obtain ⟨c1, c2, c3⟩ := core_centre_edge hω As _ _ hρ hre hab
   obtain ⟨t1, t2⟩ := BlockThirdOrderClosedForm.physical_transfer hω hPQ hQP As hA0 A0' A1
-  exact ⟨fun h => t2 (c1 h), fun h hb => t1 (c2 h hb)⟩
+  refine ⟨fun h => t2 (c1 h), fun h hb => t1 (c2 h hb), fun h => ?_⟩
+  have hT : 0 ≤ 2 * Real.pi / ω := by positivity
+  filter_upwards [c3 h] with ε hε
+  have hmono : Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0 =
+      P * Periodic.monodromy (BlockAveraging.fullN 0 0 ω As (Q.map (algebraMap ℝ ℂ) * A1 *
+        P.map (algebraMap ℝ ℂ)) (Q * A0' * P) 0 ε) (2 * Real.pi / ω) 0 * Q := by
+    rw [show BlockAveraging.physJ A0c A0' A1 0 ω ε = fun t => P * BlockAveraging.fullN 0 0 ω As
+        (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) 0 ε t * Q from
+      funext fun t => (by
+        rw [BlockAveraging.physJ_eq hPQ hA0 A0' A1 0 ε t]
+        simp only [show (fun ε t => Q * (0 : ℝ → ℝ → Matrix X X ℝ) ε t * P) = 0 from by
+          funext ε t; simp]), Periodic.monodromy, zero_add,
+      BlockAveraging.transition_conj (BlockAveraging.continuous_fullN _ _ _ _ _ _ 0 _
+          continuous_const) hPQ hQP hT, Periodic.monodromy, zero_add]
+  rw [hmono]
+  exact pair_conj hPQ hQP hε
 
 end Physical
 
