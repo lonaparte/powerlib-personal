@@ -17,14 +17,18 @@ file gives the modal form for every stable block in Jordan form.
 * One resolvent (`path1_jordanRes`): `u R(m) w = ∑_{k<q} ∑ᵢⱼ uᵢ (N^k)ᵢⱼ wⱼ/(jmν − λⱼ)^{k+1}`:
   each Jordan chain adds poles of order up to its length; for `N = 0` (`q = 1`) the diagonal
   sums of `ModalThirdOrder.path1_modalRes`.
+* The square of one resolvent (`jordanRes_sq`, `pathSq_jordanRes`):
+  `u R(m)² w = ∑_{k,l<q} ∑ᵢⱼ uᵢ (N^{k+l})ᵢⱼ wⱼ/(jmν − λⱼ)^{k+l+2}` (`N` commutes with the
+  diagonal resolvent); two resolvents through a stable–stable block (`jordanRes_apply`,
+  `path2_jordanRes`): `u R(m) K R(n) w = ∑ᵢⱼₐᵦ ∑_{k,l<q} uᵢ (N^k)ᵢⱼ Kⱼₐ (N^l)ₐᵦ wᵦ /
+  ((jmν − λⱼ)^{k+1}(jnν − λᵦ)^{l+1})`. With `path1_jordanRes` every term of `resA2 … resB3`
+  is an explicit sum over the modes.
 
 Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite) with a stable block in complex
   Jordan form `V (diag(λ) + N) W`, `W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`,
   `Re λᵢ ≠ 0`; every `m`. The verdicts are those of `ModalThirdOrder.resolvent_third_order`
   (`ρ(e^{TA_s}) < 1`, all small `ε > 0`).
-* The paths through the square of one resolvent and through two resolvents are the same finite
-  sums with the products of the Jordan resolvents (not expanded here).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ModalThirdOrder.lean` (Scope: "Not covered:
@@ -38,6 +42,8 @@ Results.
 * `inv_jordan`, `res_jordan` — the resolvent of a stable block in Jordan form.
 * `coeffs_jordan` — `a₂, b₂, a₃, b₃` with the Jordan resolvents.
 * `path1_jordanRes` — the path through one resolvent as a modal sum with higher-order poles.
+* `jordanRes_apply`, `jordanRes_sq`, `pathSq_jordanRes`, `path2_jordanRes` — the paths through
+  the square of one resolvent and through two resolvents as modal sums.
 
 Corrections.
 None: an extension (defective stable blocks in modal form).
@@ -171,5 +177,66 @@ def jordanRes (ν : ℝ) (lam : Y → ℂ) (N : Matrix Y Y ℂ) (q : ℕ) (m : �
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   simp only [Pi.pow_apply, inv_pow, div_eq_mul_inv]
   ring
+
+/-- **The square of a Jordan resolvent**: if `N` commutes with `diag(λ)`,
+`(∑_{k<q} N^k D^{k+1})² = ∑_{k,l<q} N^{k+l} D^{k+l+2}` with `D = diag((jmν − λᵢ)⁻¹)`. -/
+@[tmio T, powerlib_foundation] theorem jordanRes_sq (ν : ℝ) {lam : Y → ℂ} {N : Matrix Y Y ℂ}
+    (hc : diagonal lam * N = N * diagonal lam) (q : ℕ) (m : ℤ) :
+    jordanRes ν lam N q m * jordanRes ν lam N q m = ∑ k ∈ Finset.range q,
+      ∑ l ∈ Finset.range q, N ^ (k + l) * modalRes ν lam m ^ (k + l + 2) := by
+  have hD : N * modalRes ν lam m = modalRes ν lam m * N :=
+    commute_diagonal_comp hc (fun x => (I * (m : ℂ) * (ν : ℂ) - x)⁻¹)
+  have hp : ∀ a b : ℕ, modalRes ν lam m ^ a * N ^ b = N ^ b * modalRes ν lam m ^ a :=
+    fun a b => ((Commute.pow_pow hD.symm a b)).eq
+  rw [jordanRes, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  calc N ^ k * modalRes ν lam m ^ (k + 1) * (N ^ l * modalRes ν lam m ^ (l + 1))
+      = N ^ k * (modalRes ν lam m ^ (k + 1) * N ^ l) * modalRes ν lam m ^ (l + 1) := by
+        simp only [Matrix.mul_assoc]
+    _ = N ^ (k + l) * modalRes ν lam m ^ (k + l + 2) := by
+        rw [hp, ← Matrix.mul_assoc, ← pow_add, Matrix.mul_assoc, ← pow_add]
+        congr 2; omega
+
+/-- **The square of one resolvent of a Jordan block as a modal sum**:
+`u R(m)² w = ∑_{k,l<q} ∑ᵢ ∑ⱼ uᵢ (N^{k+l})ᵢⱼ wⱼ/(jmν − λⱼ)^{k+l+2}` (`N` commuting with
+`diag(λ)`; for `N = 0`, `q = 1`, the sums of `ModalThirdOrder.pathSq_modalRes`). -/
+@[tmio T, powerlib_foundation] theorem pathSq_jordanRes (ν : ℝ) {lam : Y → ℂ} {N : Matrix Y Y ℂ}
+    (hc : diagonal lam * N = N * diagonal lam) (q : ℕ) (m : ℤ) (u w : Y → ℂ) :
+    pathSq (jordanRes ν lam N q) m u w = ∑ k ∈ Finset.range q, ∑ l ∈ Finset.range q, ∑ i, ∑ j,
+      u i * (N ^ (k + l)) i j * w j / (I * (m : ℂ) * (ν : ℂ) - lam j) ^ (k + l + 2) := by
+  rw [pathSq, Matrix.mulVec_mulVec, jordanRes_sq ν hc]
+  simp only [modalRes, diagonal_pow, Matrix.sum_mulVec, dotProduct_sum]
+  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+  simp only [dotProduct, Matrix.mulVec, Matrix.mul_diagonal, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  simp only [Pi.pow_apply, inv_pow, div_eq_mul_inv]
+  ring
+
+/-- The entries of a Jordan resolvent: `∑_{k<q} (N^k)ᵢⱼ/(jmν − λⱼ)^{k+1}`. -/
+@[tmio T, powerlib_foundation] theorem jordanRes_apply (ν : ℝ) (lam : Y → ℂ) (N : Matrix Y Y ℂ)
+    (q : ℕ) (m : ℤ) (i j : Y) :
+    jordanRes ν lam N q m i j =
+      ∑ k ∈ Finset.range q, (N ^ k) i j / (I * (m : ℂ) * (ν : ℂ) - lam j) ^ (k + 1) := by
+  simp only [jordanRes, modalRes, diagonal_pow, Matrix.sum_apply, Matrix.mul_diagonal,
+    Pi.pow_apply, inv_pow, div_eq_mul_inv]
+
+/-- **Two resolvents of a Jordan block through a stable–stable block as a modal sum**:
+`u R(m) K R(n) w = ∑ᵢ ∑ⱼ ∑ₐ ∑ᵦ ∑_{k,l<q} uᵢ (N^k)ᵢⱼ Kⱼₐ (N^l)ₐᵦ wᵦ/
+((jmν − λⱼ)^{k+1}(jnν − λᵦ)^{l+1})`
+(for `N = 0`, `q = 1`, the sums of `ModalThirdOrder.path2_modalRes`). -/
+@[tmio T, powerlib_foundation] theorem path2_jordanRes (ν : ℝ) (lam : Y → ℂ) (N : Matrix Y Y ℂ)
+    (q : ℕ) (m n : ℤ) (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
+    path2 (jordanRes ν lam N q) m n u K w = ∑ i, ∑ j, ∑ a, ∑ b, ∑ k ∈ Finset.range q,
+      ∑ l ∈ Finset.range q, u i * (N ^ k) i j * K j a * (N ^ l) a b * w b /
+        ((I * (m : ℂ) * (ν : ℂ) - lam j) ^ (k + 1) *
+          (I * (n : ℂ) * (ν : ℂ) - lam b) ^ (l + 1)) := by
+  simp only [path2, dotProduct, Matrix.mulVec, jordanRes_apply, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+  field_simp
 
 end powerlib.ParametricResonance.JordanStableBlock
