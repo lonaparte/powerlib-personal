@@ -1,13 +1,14 @@
 import theorem.ParametricResonance.ThirdOrderIdentification
 import theorem.ParametricResonance.BlockRemainderThird
 
-/-! # Two-state forced orbits at third order: the averaged form of `Δ₃`
+/-! # Two-state and decoupled forced orbits at third order: the averaged form of `Δ₃`
 
 `RemainderThird.frameThirdR` (the quantity `Δ₃ = RemainderThird.physThird …` deciding the forced
 orbit on `Δ = 0`, `ForcedOrbitThird.orbit_boundary_third`) is written with the iterated Picard
 integrals `N₂`, `N₃`, `N₁₁` of the standard form. This file writes the Picard data in averaged
 form, single means of products with near-identity coefficients, and for two states (no stable
-block) gives `Δ` and `Δ₃` as the second- and third-order invariants of the averaged exponent.
+block), or a stable block not coupled to the pair by the first-order data, gives `Δ` and `Δ₃` as
+the second- and third-order invariants of the averaged exponent.
 
 * Picard = averaging (`avgOne`, `primOne`, `intTwo`, `avgTwo`, `primTwo`, `intThree`, `avgThree`,
   `primThree`, `secondPicard_avg`, `thirdPicard_avg`, `picard_avg`, `prim_endpoints`): for
@@ -19,23 +20,39 @@ block) gives `Δ` and `Δ₃` as the second- and third-order invariants of the a
   for every `t` with the boundary terms `U_k(t)` (both sides solve the same linear equation,
   `ż = (εF + ε²G + ε³H) z` against `z = (I + εU₁ + ε²U₂ + ε³U₃) e^{tΛ(ε)} z₀` to third order); at
   `t = T` the near-identity coefficients vanish. No periodicity is needed.
-* Two states (`blk`, `frameThirdR_avg`, `two_state_boundary_avg`): without a stable block the
+* Two states and decoupled first-order data (`blk`, `frameThirdR_avg`, `two_state_boundary_avg`):
+  without a stable block, or for any stable block when the first-order data have no coupling
+  blocks (`F₁₂ ≡ 0`, `F₂₁ ≡ 0`), the
   mean is `F̄₁₁ = Λ₁`, the second-order quantity of `RemainderSecond.frame_boundary_second` is
   `mixedDet(Λ₁, TΛ₂ + (T²/2)Λ₁²)` and `frameThirdR F G H T E = det N + T mixedDet(Λ₁, N₃)`
   (`N = BlockThirdOrderClosedForm.taylorN T Λ₁ Λ₂`, `N₃ = taylorN3 T Λ₁ Λ₂ Λ₃`, the matrices of the
   critical blocks `F₁₁`, `G₁₁`, `H₁₁`); on the boundary `det Λ₁ = 0` the second-order quantity is
   `T mixedDet(Λ₁, Λ₂)` and, where it vanishes, `frameThirdR = T² (det Λ₂ + mixedDet(Λ₁, Λ₃))`.
+  The couplings through `(I + E)⁻¹` in `RemainderThird.effThirdR` then vanish and `E = e^{TA_s}`
+  does not enter.
+* The forced orbit with decoupled first-order data (`critFrame`, `orbitCritOne`, `orbitCrit`,
+  `blk_frameConj`, `Fzc_decoupled`, `physThird_decoupled`): if `Q A₀' P` and `Q A₁ P` have no
+  coupling blocks, then for every stable block `Δ₃ = RemainderThird.physThird … =
+  det N + T mixedDet(Λ₁, N₃)` and, on `det Λ₁ = mixedDet(Λ₁, Λ₂) = 0`,
+  `Δ₃ = T²(det Λ₂ + mixedDet(Λ₁, Λ₃))`, with `Λₖ` the averaged matrices of the rotating-frame
+  critical blocks `R(−ωt/2)(Q Aₖ P)₁₁ R(ωt/2)` (`A₁ = A₀' + Re{A₁ e^{jωt}}`, `A₂ = R₂`,
+  `A₃ = R₃`): free of `e^{TA_s}`, for multi-harmonic second- and third-order data; the stable
+  states enter only through the critical blocks of `Q R₂ P`, `Q R₃ P`.
 
 Scope.
 * Generic: matrix functions on a finite index type (operator `L∞` norm), continuous on `ℝ`,
-  `T ≠ 0`; the two-state statements for block matrices on `Fin 2 ⊕ Y` with `Y` empty (for the
+  `T ≠ 0`; the block statements on `Fin 2 ⊕ Y` with `F₁₂ ≡ 0`, `F₂₁ ≡ 0` (`Y` empty, or any `Y`
+  with decoupled first-order data; for the
   forced orbit: `ForcedOrbitThird.orbit_boundary_third` with two states, where
   `Δ = orbitMixed … = T mixedDet(Λ₁, Λ₂)` and `Δ₃ = physThird … = T²(det Λ₂ + mixedDet(Λ₁, Λ₃))`
   for the rotating-frame data `F₁₁ = R(−ωt/2)(Q A₁ P)₁₁ R(ωt/2)`, …).
-* With a stable block the Picard = averaging identity still holds, but the frame data carry
-  `e^{±tA_s}`; a closed form of `frameThirdR` free of `e^{TA_s}` for general `Y` (the harmonic
-  recursion of `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` with multi-harmonic
-  second- and third-order data) is not derived here.
+* With a stable block coupled to the pair at first order the Picard = averaging identity still
+  holds, but the frame data carry `e^{±tA_s}`; a closed form of `frameThirdR` free of `e^{TA_s}`
+  for coupled first-order data (the harmonic recursion of
+  `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` with multi-harmonic second- and
+  third-order data, identified with `physThird` through
+  `FourthOrderIdentification.coefficients_of_subspace` and
+  `SeriesAllOrders.physSeries_kappa_low`) is not derived here.
 * Generic mathematics; no model family.
 
 Source: the open items of `theorem/ParametricResonance/BlockRemainderThird.lean` (Scope: "a closed
@@ -43,7 +60,7 @@ form of `frameThirdR` free of `e^{TA_s}`") and of
 `theorem/ParametricResonance/ForcedOrbitThirdOrder.lean`; the method of averaging to third order
 for linear periodic systems (near-identity transformations, Nayfeh–Mook, *Nonlinear
 Oscillations*, Ch. 5; Sanders–Verhulst–Murdock, *Averaging Methods in Nonlinear Dynamical
-Systems*, Ch. 2); `RemainderThird.frameThirdR_of_isEmpty`,
+Systems*, Ch. 2); `ThreeStateCore.secondTerm_toBlocks₁₁`, `RemainderSecond.psi_conj_toBlocks₁₁`,
 `BlockThirdOrderClosedForm.taylor_third_reduction`.
 
 Results.
@@ -51,10 +68,13 @@ Results.
   `prim_endpoints`, `secondPicard_avg`, `thirdPicard_avg`, `picard_avg` — the Picard data in
   averaged form; `avg_congr`, `avg_of_prim` — evaluation from the data on `[0, T]` and from
   explicit primitives.
-* `blk`, `frameThirdR_avg`, `two_state_boundary_avg` — two states.
+* `blk`, `frameThirdR_avg`, `two_state_boundary_avg` — two states and decoupled first-order data.
+* `critFrame`, `orbitCritOne`, `orbitCrit`, `blk_frameConj`, `Fzc_decoupled`,
+  `physThird_decoupled` — the forced orbit with first-order data decoupled from the stable block.
 
 Corrections.
-None: an extension (a closed form of the decisive quantities for two states).
+None: an extension (a closed form of the decisive quantities for two states and for stable
+blocks not coupled to the pair at first order).
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
@@ -371,38 +391,56 @@ def blk (F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) : Matrix 
   (F t).toBlocks₁₁
 
 omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem toBlocks₁₁_mul_empty [IsEmpty Y]
-    (A B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+/-- The critical block of a product whose first factor has no `(1,2)` block. -/
+@[tmio T, powerlib_foundation] private theorem toBlocks₁₁_mul_of_zero
+    {A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hA : A.toBlocks₁₂ = 0)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
     (A * B).toBlocks₁₁ = A.toBlocks₁₁ * B.toBlocks₁₁ := by
   ext i j
-  simp [Matrix.toBlocks₁₁, Matrix.mul_apply, Fintype.sum_sum_type]
+  have h : ∀ y, A (Sum.inl i) (Sum.inr y) = 0 := fun y => by
+    simpa [Matrix.toBlocks₁₂] using congrFun (congrFun hA i) y
+  simp [Matrix.toBlocks₁₁, Matrix.mul_apply, Fintype.sum_sum_type, h]
 
 @[tmio T, powerlib_foundation] private theorem toBlocks₁₁_integral
     {f : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hf : Continuous f) (a b : ℝ) :
     (∫ t in a..b, f t).toBlocks₁₁ = ∫ t in a..b, (f t).toBlocks₁₁ :=
   (BlockAveraging.blk11.intervalIntegral_comp_comm (hf.intervalIntegrable a b)).symm
 
-@[tmio T, powerlib_foundation] private theorem secondTerm_blk [IsEmpty Y]
-    {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hF : Continuous F) (t : ℝ) :
-    (secondTerm F t).toBlocks₁₁ = secondTerm (blk F) t := by
-  have hprim : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) :=
-    continuous_primitive hF.intervalIntegrable 0
-  rw [secondTerm, toBlocks₁₁_integral (f := fun r => F r * ∫ u in (0 : ℝ)..r, F u)
-    (hF.mul hprim), secondTerm]
-  refine intervalIntegral.integral_congr fun r _ => ?_
-  simp only [toBlocks₁₁_mul_empty, toBlocks₁₁_integral hF, blk]
+@[tmio T, powerlib_foundation] private theorem toBlocks₂₁_integral_zero
+    {f : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hf : Continuous f)
+    (h21 : ∀ t, (f t).toBlocks₂₁ = 0) (a b : ℝ) : (∫ t in a..b, f t).toBlocks₂₁ = 0 := by
+  have e : (∫ t in a..b, f t).toBlocks₂₁ = ∫ t in a..b, (f t).toBlocks₂₁ :=
+    (ThreeStateCore.blk21.intervalIntegral_comp_comm (hf.intervalIntegrable a b)).symm
+  rw [e]; simp [h21]
 
-@[tmio T, powerlib_foundation] private theorem thirdTerm_blk [IsEmpty Y]
-    {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hF : Continuous F) (t : ℝ) :
+@[tmio T, powerlib_foundation] private theorem toBlocks₁₂_integral_zero
+    {f : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hf : Continuous f)
+    (h12 : ∀ t, (f t).toBlocks₁₂ = 0) (a b : ℝ) : (∫ t in a..b, f t).toBlocks₁₂ = 0 := by
+  have e : (∫ t in a..b, f t).toBlocks₁₂ = ∫ t in a..b, (f t).toBlocks₁₂ :=
+    (ThreeStateCore.blk12.intervalIntegral_comp_comm (hf.intervalIntegrable a b)).symm
+  rw [e]; simp [h12]
+
+@[tmio T, powerlib_foundation] private theorem secondTerm_blk
+    {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hF : Continuous F)
+    (h12 : ∀ t, (F t).toBlocks₁₂ = 0) (t : ℝ) :
+    (secondTerm F t).toBlocks₁₁ = secondTerm (blk F) t := by
+  rw [ThreeStateCore.secondTerm_toBlocks₁₁ hF]
+  simp only [h12, Matrix.zero_mul, intervalIntegral.integral_zero, add_zero]
+  rfl
+
+@[tmio T, powerlib_foundation] private theorem thirdTerm_blk
+    {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hF : Continuous F)
+    (h12 : ∀ t, (F t).toBlocks₁₂ = 0) (t : ℝ) :
     (thirdTerm F t).toBlocks₁₁ = thirdTerm (blk F) t := by
   rw [thirdTerm, toBlocks₁₁_integral (f := fun r => F r * secondTerm F r)
     (hF.mul (ThirdOrder.continuous_secondTerm hF)), thirdTerm]
   refine intervalIntegral.integral_congr fun r _ => ?_
-  simp only [toBlocks₁₁_mul_empty, secondTerm_blk hF, blk]
+  simp only [toBlocks₁₁_mul_of_zero (h12 r), secondTerm_blk hF h12, blk]
 
-@[tmio T, powerlib_foundation] private theorem mixTerm_blk [IsEmpty Y]
+@[tmio T, powerlib_foundation] private theorem mixTerm_blk
     {F G : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hF : Continuous F) (hG : Continuous G)
-    (t : ℝ) : (mixTerm F G t).toBlocks₁₁ = mixTerm (blk F) (blk G) t := by
+    (h12 : ∀ t, (F t).toBlocks₁₂ = 0) (h21 : ∀ t, (F t).toBlocks₂₁ = 0) (t : ℝ) :
+    (mixTerm F G t).toBlocks₁₁ = mixTerm (blk F) (blk G) t := by
   have hpF : Continuous (fun r => ∫ u in (0 : ℝ)..r, F u) :=
     continuous_primitive hF.intervalIntegrable 0
   have hpG : Continuous (fun r => ∫ u in (0 : ℝ)..r, G u) :=
@@ -412,20 +450,31 @@ omit [DecidableEq Y] in
   refine intervalIntegral.integral_congr fun r _ => ?_
   have e : ∀ A B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ, (A + B).toBlocks₁₁ =
       A.toBlocks₁₁ + B.toBlocks₁₁ := fun _ _ => rfl
-  simp only [e, toBlocks₁₁_mul_empty, toBlocks₁₁_integral hF, toBlocks₁₁_integral hG, blk]
+  have e2 : ∀ A B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ, B.toBlocks₂₁ = 0 →
+      (A * B).toBlocks₁₁ = A.toBlocks₁₁ * B.toBlocks₁₁ := fun A B hB => by
+    ext i j
+    have h : ∀ y, B (Sum.inr y) (Sum.inl j) = 0 := fun y => by
+      simpa [Matrix.toBlocks₂₁] using congrFun (congrFun hB y) j
+    simp [Matrix.toBlocks₁₁, Matrix.mul_apply, Fintype.sum_sum_type, h]
+  simp only [e, toBlocks₁₁_mul_of_zero (h12 r), e2 _ _ (toBlocks₂₁_integral_zero hF h21 0 r),
+    toBlocks₁₁_integral hF, toBlocks₁₁_integral hG, blk]
 
-/-- **Two states: the decisive quantities in averaged form.** Without a stable block (`Y` empty),
-for continuous `F`, `G`, `H` and `T ≠ 0`, with the averaged matrices of the critical blocks
-`Λ₁ = avgOne f T`, `Λ₂ = avgTwo f g T`, `Λ₃ = avgThree f g h T` (`f = F₁₁`, `g = G₁₁`,
-`h = H₁₁`): the mean is `F̄₁₁ = Λ₁`, the second-order quantity of
-`RemainderSecond.frame_boundary_second` is `mixedDet(Λ₁, T Λ₂ + (T²/2) Λ₁²)` and the third-order
-quantity is `frameThirdR F G H T E = det N + T mixedDet(Λ₁, N₃)`,
-`N = taylorN T Λ₁ Λ₂ = TΛ₂ + (T²/2)Λ₁²`, `N₃ = taylorN3 T Λ₁ Λ₂ Λ₃`: the invariants of the critical
-exponent `εΛ₁ + ε²Λ₂ + ε³Λ₃` of the averaged system, single means of products with the
-near-identity coefficients `U₁`, `U₂` instead of iterated Picard integrals. -/
-@[tmio T, powerlib_foundation] theorem frameThirdR_avg [IsEmpty Y]
+/-- **The decisive quantities in averaged form, for first-order data decoupled from the stable
+block.** For continuous `F`, `G`, `H` on `Fin 2 ⊕ Y` (any finite `Y`) whose first-order part does
+not couple the critical pair and the stable block (`F₁₂ ≡ 0`, `F₂₁ ≡ 0`; in particular `Y`
+empty), and `T ≠ 0`, with the averaged matrices of the critical blocks `Λ₁ = avgOne f T`,
+`Λ₂ = avgTwo f g T`, `Λ₃ = avgThree f g h T` (`f = F₁₁`, `g = G₁₁`, `h = H₁₁`): the mean is
+`F̄₁₁ = Λ₁`, the second-order quantity of `RemainderSecond.frame_boundary_second` is
+`mixedDet(Λ₁, T Λ₂ + (T²/2) Λ₁²)` and the third-order quantity is
+`frameThirdR F G H T E = det N + T mixedDet(Λ₁, N₃)`,
+`N = taylorN T Λ₁ Λ₂ = TΛ₂ + (T²/2)Λ₁²`, `N₃ = taylorN3 T Λ₁ Λ₂ Λ₃`, for every `E`: the invariants
+of the critical exponent `εΛ₁ + ε²Λ₂ + ε³Λ₃` of the averaged system, single means of products
+with the near-identity coefficients `U₁`, `U₂` instead of iterated Picard integrals. The stable
+block enters only through the critical blocks `G₁₁`, `H₁₁`; `E` does not enter. -/
+@[tmio T, powerlib_foundation] theorem frameThirdR_avg
     {F G H : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hF : Continuous F) (hG : Continuous G)
-    (hH : Continuous H) {T : ℝ} (hT : T ≠ 0) (E : Matrix Y Y ℝ) :
+    (hH : Continuous H) (h12 : ∀ t, (F t).toBlocks₁₂ = 0) (h21 : ∀ t, (F t).toBlocks₂₁ = 0)
+    {T : ℝ} (hT : T ≠ 0) (E : Matrix Y Y ℝ) :
     (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₁ = avgOne (blk F) T ∧
       mixedDet (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₁
           (BlockBoundary.effSecond F T E + (∫ t in (0 : ℝ)..T, G t).toBlocks₁₁) =
@@ -438,8 +487,14 @@ near-identity coefficients `U₁`, `U₂` instead of iterated Picard integrals. 
   have hg : Continuous (blk G) := BlockAveraging.blk11.continuous.comp hG
   have hh : Continuous (blk H) := BlockAveraging.blk11.continuous.comp hH
   obtain ⟨-, h2, h3⟩ := picard_avg hf hg hh hT
-  have hz : ∀ (A : Matrix (Fin 2) Y ℝ) (B : Matrix Y (Fin 2) ℝ), A * B = 0 := fun A B => by
-    ext i j; simp [Matrix.mul_apply]
+  have z12 : (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₂ = 0 := by
+    have e : (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₂ =
+        T⁻¹ • (∫ t in (0 : ℝ)..T, F t).toBlocks₁₂ := rfl
+    rw [e, toBlocks₁₂_integral_zero hF h12, smul_zero]
+  have z21 : (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₂₁ = 0 := by
+    have e : (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₂₁ =
+        T⁻¹ • (∫ t in (0 : ℝ)..T, F t).toBlocks₂₁ := rfl
+    rw [e, toBlocks₂₁_integral_zero hF h21, smul_zero]
   have hM : (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₁ = avgOne (blk F) T := by
     have e : (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₁ =
         T⁻¹ • (∫ t in (0 : ℝ)..T, F t).toBlocks₁₁ := rfl
@@ -449,39 +504,43 @@ near-identity coefficients `U₁`, `U₂` instead of iterated Picard integrals. 
       taylorN T (avgOne (blk F) T) (avgTwo (blk F) (blk G) T) := by
     have e : (secondData F G T).toBlocks₁₁ =
         (secondTerm F T).toBlocks₁₁ + (∫ t in (0 : ℝ)..T, G t).toBlocks₁₁ := rfl
-    rw [e, secondTerm_blk hF, toBlocks₁₁_integral hG, taylorN]
+    rw [e, secondTerm_blk hF h12, toBlocks₁₁_integral hG, taylorN]
     exact h2
   have hN₃ : (thirdData F G H T).toBlocks₁₁ = taylorN3 T (avgOne (blk F) T)
       (avgTwo (blk F) (blk G) T) (avgThree (blk F) (blk G) (blk H) T) := by
     have e : (thirdData F G H T).toBlocks₁₁ = (thirdTerm F T).toBlocks₁₁ +
         (mixTerm F G T).toBlocks₁₁ + (∫ t in (0 : ℝ)..T, H t).toBlocks₁₁ := rfl
-    rw [e, thirdTerm_blk hF, mixTerm_blk hF hG, toBlocks₁₁_integral hH, taylorN3]
+    rw [e, thirdTerm_blk hF h12, mixTerm_blk hF hG h12 h21, toBlocks₁₁_integral hH, taylorN3]
     exact h3
-  refine ⟨hM, ?_, ?_⟩
-  · have e : BlockBoundary.effSecond F T E + (∫ t in (0 : ℝ)..T, G t).toBlocks₁₁ =
-        (secondData F G T).toBlocks₁₁ := by
-      rw [BlockBoundary.effSecond, hz, add_zero]
-      rfl
-    rw [e, hN, hM]
-  · rw [RemainderThird.frameThirdR_of_isEmpty, hN, hN₃, hM]
+  have e : BlockBoundary.effSecond F T E + (∫ t in (0 : ℝ)..T, G t).toBlocks₁₁ =
+      (secondData F G T).toBlocks₁₁ := by
+    rw [BlockBoundary.effSecond, z12, z21]
+    simp only [smul_zero, neg_zero, Matrix.zero_mul, Matrix.mul_zero, add_zero]
+    rfl
+  refine ⟨hM, by rw [e, hN, hM], ?_⟩
+  have h3' : RemainderThird.effThirdR F G H T E = (thirdData F G H T).toBlocks₁₁ := by
+    simp only [RemainderThird.effThirdR, BlockDecoupling.effThird, z12, z21, smul_zero,
+      neg_zero, Matrix.zero_mul, Matrix.mul_zero, add_zero, sub_zero]
+  rw [frameThirdR, h3', e, hN, hN₃, hM]
 
-/-- **Two states on the degenerate boundary.** Under the hypotheses of `frameThirdR_avg`, if the
-averaged critical matrix lies on the first-order boundary (`det Λ₁ = 0`), the second-order quantity
-is `T mixedDet(Λ₁, Λ₂)`; if it vanishes too, the third-order quantity is
-`frameThirdR F G H T E = T² (det Λ₂ + mixedDet(Λ₁, Λ₃))` (`taylor_third_reduction`): the
-quantities `Δ` and `Δ₃` of the forced orbit are, up to the factors `T`, `T²`, the second- and
-third-order invariants of the averaged exponent. -/
-@[tmio T, powerlib_foundation] theorem two_state_boundary_avg [IsEmpty Y]
+/-- **The degenerate boundary, for first-order data decoupled from the stable block.** Under the
+hypotheses of `frameThirdR_avg`, if the averaged critical matrix lies on the first-order
+boundary (`det Λ₁ = 0`), the second-order quantity is `T mixedDet(Λ₁, Λ₂)`; if it vanishes too,
+the third-order quantity is `frameThirdR F G H T E = T² (det Λ₂ + mixedDet(Λ₁, Λ₃))`
+(`taylor_third_reduction`): the quantities `Δ` and `Δ₃` of the forced orbit are, up to the
+factors `T`, `T²`, the second- and third-order invariants of the averaged exponent, for two
+states and for every stable block reached by the first-order data neither from nor to the pair. -/
+@[tmio T, powerlib_foundation] theorem two_state_boundary_avg
     {F G H : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hF : Continuous F) (hG : Continuous G)
-    (hH : Continuous H) {T : ℝ} (hT : T ≠ 0) (E : Matrix Y Y ℝ)
-    (hdet : (avgOne (blk F) T).det = 0) :
+    (hH : Continuous H) (h12 : ∀ t, (F t).toBlocks₁₂ = 0) (h21 : ∀ t, (F t).toBlocks₂₁ = 0)
+    {T : ℝ} (hT : T ≠ 0) (E : Matrix Y Y ℝ) (hdet : (avgOne (blk F) T).det = 0) :
     mixedDet (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₁
         (BlockBoundary.effSecond F T E + (∫ t in (0 : ℝ)..T, G t).toBlocks₁₁) =
       T * mixedDet (avgOne (blk F) T) (avgTwo (blk F) (blk G) T) ∧
       (mixedDet (avgOne (blk F) T) (avgTwo (blk F) (blk G) T) = 0 →
         frameThirdR F G H T E = T ^ 2 * ((avgTwo (blk F) (blk G) T).det +
           mixedDet (avgOne (blk F) T) (avgThree (blk F) (blk G) (blk H) T))) := by
-  obtain ⟨-, h2, h3⟩ := frameThirdR_avg hF hG hH hT E
+  obtain ⟨-, h2, h3⟩ := frameThirdR_avg hF hG hH h12 h21 hT E
   set M := avgOne (blk F) T
   set N := avgTwo (blk F) (blk G) T
   have hd' : M 0 0 * M 1 1 - M 0 1 * M 1 0 = 0 := by rw [← Matrix.det_fin_two]; exact hdet
@@ -494,5 +553,157 @@ third-order invariants of the averaged exponent. -/
     exact (BlockThirdOrderClosedForm.taylor_third_reduction M N _ T hdet hx).2
 
 end TwoState
+
+/-! ## The forced orbit with first-order data decoupled from the stable block -/
+
+section Decoupled
+
+open BlockAveraging (Fzc Psi PsiInv clampT expS)
+open RemainderSecond (frameConj)
+open RemainderThird (physThird)
+open Transform (rot)
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+/-- The critical block of `R` in the rotating frame, `R(−ωt/2) R₁₁(t) R(ωt/2)`, frozen outside
+`[0, T]` (the critical block of `frameConj ω T A_s R`, for every stable block `A_s`). -/
+def critFrame (ω T : ℝ) (R : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) :
+    Matrix (Fin 2) (Fin 2) ℝ :=
+  rot (-(ω * clampT T t / 2)) * (R (clampT T t)).toBlocks₁₁ * rot (ω * clampT T t / 2)
+
+/-- The rotating-frame critical block of the first-order data `A₀' + Re{A₁ e^{jωt}}` of the
+forced orbit in modal coordinates (`T = 2π/ω`). -/
+def orbitCritOne {X : Type*} [Fintype X] (P : Matrix X (Fin 2 ⊕ Y) ℝ)
+    (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (ω : ℝ) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) :
+    ℝ → Matrix (Fin 2) (Fin 2) ℝ :=
+  critFrame ω (2 * Real.pi / ω) fun t =>
+    TwoToOne.modReal (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) ω t + Q * A0' * P
+
+/-- The rotating-frame critical block of higher-order data `R(t)` of the forced orbit in modal
+coordinates (`T = 2π/ω`). -/
+def orbitCrit {X : Type*} [Fintype X] (P : Matrix X (Fin 2 ⊕ Y) ℝ)
+    (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (ω : ℝ) (R : ℝ → Matrix X X ℝ) :
+    ℝ → Matrix (Fin 2) (Fin 2) ℝ :=
+  critFrame ω (2 * Real.pi / ω) fun t => Q * R t * P
+
+/-- The coupling blocks of `Ψ⁻¹ R Ψ`: `R(−ωt/2) R₁₂ e^{tA_s}` and `e^{−tA_s} R₂₁ R(ωt/2)`. -/
+@[tmio T, powerlib_foundation] private theorem psi_conj_coupling (ω : ℝ) (As : Matrix Y Y ℝ)
+    (R : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) :
+    (PsiInv ω As t * R * Psi ω As t).toBlocks₁₂ =
+        rot (-(ω * t / 2)) * R.toBlocks₁₂ * expS As t ∧
+      (PsiInv ω As t * R * Psi ω As t).toBlocks₂₁ =
+        expS As (-t) * R.toBlocks₂₁ * rot (ω * t / 2) := by
+  rw [PsiInv, Psi, ← fromBlocks_toBlocks R, fromBlocks_multiply, fromBlocks_multiply]
+  simp
+
+/-- The critical block of a frame conjugate does not involve the stable block. -/
+@[tmio T, powerlib_foundation] theorem blk_frameConj (ω T : ℝ) (As : Matrix Y Y ℝ)
+    (R : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    blk (frameConj ω T As R) = critFrame ω T R :=
+  funext fun _ => RemainderSecond.psi_conj_toBlocks₁₁ ω As _ _
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem modReal_coupling
+    {A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ} (h12 : A.toBlocks₁₂ = 0) (h21 : A.toBlocks₂₁ = 0)
+    (ω t : ℝ) :
+    (TwoToOne.modReal A ω t).toBlocks₁₂ = 0 ∧ (TwoToOne.modReal A ω t).toBlocks₂₁ = 0 := by
+  constructor
+  · ext i j
+    have := congrFun (congrFun h12 i) j
+    simp only [Matrix.toBlocks₁₂, Matrix.of_apply, Matrix.zero_apply] at this ⊢
+    simp [TwoToOne.modReal, NormalForm.pumpRe, this]
+  · ext i j
+    have := congrFun (congrFun h21 i) j
+    simp only [Matrix.toBlocks₂₁, Matrix.of_apply, Matrix.zero_apply] at this ⊢
+    simp [TwoToOne.modReal, NormalForm.pumpRe, this]
+
+/-- **The standard form with first-order data decoupled from the stable block.** If the
+modulation `A` and the constant part `B` have no coupling blocks, neither has the frozen standard
+form `Fzc 0 0 ω T A_s A B`, and its critical block is the rotating-frame critical block of
+`Re{A e^{jωt}} + B`, for every stable block `A_s`. -/
+@[tmio T, powerlib_foundation] theorem Fzc_decoupled (ω T : ℝ) (As : Matrix Y Y ℝ)
+    {A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ} {B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (hA12 : A.toBlocks₁₂ = 0) (hA21 : A.toBlocks₂₁ = 0) (hB12 : B.toBlocks₁₂ = 0)
+    (hB21 : B.toBlocks₂₁ = 0) :
+    blk (Fzc 0 0 ω T As A B) = critFrame ω T (fun t => TwoToOne.modReal A ω t + B) ∧
+      (∀ t, (Fzc 0 0 ω T As A B t).toBlocks₁₂ = 0) ∧
+      ∀ t, (Fzc 0 0 ω T As A B t).toBlocks₂₁ = 0 := by
+  have hs : (slowFlowMatrix 0 0 0 : Matrix (Fin 2) (Fin 2) ℝ) = 0 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
+  have e : ∀ t, Fzc 0 0 ω T As A B t = fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 +
+      PsiInv ω As (clampT T t) * (TwoToOne.modReal A ω (clampT T t) + B) *
+        Psi ω As (clampT T t) := fun t => rfl
+  have ha : ∀ M N : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ, (M + N).toBlocks₁₁ = M.toBlocks₁₁ +
+      N.toBlocks₁₁ ∧ (M + N).toBlocks₁₂ = M.toBlocks₁₂ + N.toBlocks₁₂ ∧
+      (M + N).toBlocks₂₁ = M.toBlocks₂₁ + N.toBlocks₂₁ := fun _ _ => ⟨rfl, rfl, rfl⟩
+  refine ⟨funext fun t => ?_, fun t => ?_, fun t => ?_⟩
+  · rw [blk, e, (ha _ _).1, RemainderSecond.psi_conj_toBlocks₁₁, hs]
+    simp only [toBlocks_fromBlocks₁₁, zero_add, critFrame]
+  · obtain ⟨m12, -⟩ := modReal_coupling hA12 hA21 ω (clampT T t)
+    rw [e, (ha _ _).2.1, (psi_conj_coupling _ _ _ _).1, (ha _ _).2.1, m12, hB12]
+    simp
+  · obtain ⟨-, m21⟩ := modReal_coupling hA12 hA21 ω (clampT T t)
+    rw [e, (ha _ _).2.2, (psi_conj_coupling _ _ _ _).2, (ha _ _).2.2, m21, hB21]
+    simp
+
+/-- **`Δ₃` of the forced orbit free of `e^{TA_s}` when the first-order data do not couple the
+pair and the stable block.** For the variational matrix
+`A₀c + ε(A₀' + Re{A₁ e^{jωt}}) + ε²R₂(t) + ε³R₃(t) + ⋯` in real modal coordinates (`P`, `Q`,
+any finite stable block `Y`, any `A_s`, `T = 2π/ω`, `R₂`, `R₃` continuous) whose first-order data
+have no coupling blocks (`(Q A₀' P)₁₂ = (Q A₀' P)₂₁ = 0`, the same for `Q A₁ P`), let
+`f = orbitCritOne`, `g = orbitCrit … R₂`, `h = orbitCrit … R₃` be the rotating-frame critical
+blocks and `Λ₁ = avgOne f T`, `Λ₂ = avgTwo f g T`, `Λ₃ = avgThree f g h T` their averaged
+matrices. Then `Δ₃ = RemainderThird.physThird … = det N + T mixedDet(Λ₁, N₃)`
+(`N = taylorN T Λ₁ Λ₂`, `N₃ = taylorN3 T Λ₁ Λ₂ Λ₃`), and on `det Λ₁ = 0`,
+`mixedDet(Λ₁, Λ₂) = 0`: `Δ₃ = T²(det Λ₂ + mixedDet(Λ₁, Λ₃))`. The stable block enters only
+through the critical blocks of `Q R₂ P`, `Q R₃ P` (e.g. the response of the stable states in the
+orbit), never through `e^{TA_s}`. -/
+@[tmio T, powerlib_foundation] theorem physThird_decoupled {X : Type*} [Fintype X]
+    [DecidableEq X] (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ)
+    (As : Matrix Y Y ℝ) {ω : ℝ} (hω : ω ≠ 0) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ)
+    {R₂ R₃ : ℝ → Matrix X X ℝ} (hR₂ : Continuous R₂) (hR₃ : Continuous R₃)
+    (h12 : (Q * A0' * P).toBlocks₁₂ = 0) (h21 : (Q * A0' * P).toBlocks₂₁ = 0)
+    (hc12 : (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)).toBlocks₁₂ = 0)
+    (hc21 : (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)).toBlocks₂₁ = 0) :
+    physThird P Q As ω A0' A1 R₂ R₃ =
+        (taylorN (2 * Real.pi / ω) (avgOne (orbitCritOne P Q ω A0' A1) (2 * Real.pi / ω))
+          (avgTwo (orbitCritOne P Q ω A0' A1) (orbitCrit P Q ω R₂) (2 * Real.pi / ω))).det +
+          2 * Real.pi / ω * mixedDet (avgOne (orbitCritOne P Q ω A0' A1) (2 * Real.pi / ω))
+            (taylorN3 (2 * Real.pi / ω) (avgOne (orbitCritOne P Q ω A0' A1) (2 * Real.pi / ω))
+              (avgTwo (orbitCritOne P Q ω A0' A1) (orbitCrit P Q ω R₂) (2 * Real.pi / ω))
+              (avgThree (orbitCritOne P Q ω A0' A1) (orbitCrit P Q ω R₂) (orbitCrit P Q ω R₃)
+                (2 * Real.pi / ω))) ∧
+      ((avgOne (orbitCritOne P Q ω A0' A1) (2 * Real.pi / ω)).det = 0 →
+        mixedDet (avgOne (orbitCritOne P Q ω A0' A1) (2 * Real.pi / ω))
+          (avgTwo (orbitCritOne P Q ω A0' A1) (orbitCrit P Q ω R₂) (2 * Real.pi / ω)) = 0 →
+        physThird P Q As ω A0' A1 R₂ R₃ = (2 * Real.pi / ω) ^ 2 *
+          ((avgTwo (orbitCritOne P Q ω A0' A1) (orbitCrit P Q ω R₂) (2 * Real.pi / ω)).det +
+            mixedDet (avgOne (orbitCritOne P Q ω A0' A1) (2 * Real.pi / ω))
+              (avgThree (orbitCritOne P Q ω A0' A1) (orbitCrit P Q ω R₂) (orbitCrit P Q ω R₃)
+                (2 * Real.pi / ω)))) := by
+  have hT : 2 * Real.pi / ω ≠ 0 := div_ne_zero (by positivity) hω
+  obtain ⟨hf, h12', h21'⟩ := Fzc_decoupled ω (2 * Real.pi / ω) As hc12 hc21 h12 h21
+  have hF := BlockAveraging.continuous_Fzc 0 0 ω (2 * Real.pi / ω) As
+    (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)
+  have hG := RemainderSecond.continuous_frameConj ω (2 * Real.pi / ω) As
+    (R := fun t => Q * R₂ t * P) (by fun_prop)
+  have hH := RemainderSecond.continuous_frameConj ω (2 * Real.pi / ω) As
+    (R := fun t => Q * R₃ t * P) (by fun_prop)
+  obtain ⟨-, -, h3⟩ := frameThirdR_avg hF hG hH h12' h21' hT (expS As (2 * Real.pi / ω))
+  have e : physThird P Q As ω A0' A1 R₂ R₃ =
+      (taylorN (2 * Real.pi / ω) (avgOne (orbitCritOne P Q ω A0' A1) (2 * Real.pi / ω))
+          (avgTwo (orbitCritOne P Q ω A0' A1) (orbitCrit P Q ω R₂) (2 * Real.pi / ω))).det +
+        2 * Real.pi / ω * mixedDet (avgOne (orbitCritOne P Q ω A0' A1) (2 * Real.pi / ω))
+          (taylorN3 (2 * Real.pi / ω) (avgOne (orbitCritOne P Q ω A0' A1) (2 * Real.pi / ω))
+            (avgTwo (orbitCritOne P Q ω A0' A1) (orbitCrit P Q ω R₂) (2 * Real.pi / ω))
+            (avgThree (orbitCritOne P Q ω A0' A1) (orbitCrit P Q ω R₂) (orbitCrit P Q ω R₃)
+              (2 * Real.pi / ω))) := by
+    rw [physThird, h3, hf, blk_frameConj, blk_frameConj]
+    rfl
+  refine ⟨e, fun hdet hx => ?_⟩
+  rw [e]
+  exact (BlockThirdOrderClosedForm.taylor_third_reduction _ _ _ _ hdet hx).2
+
+end Decoupled
 
 end powerlib.ParametricResonance.TwoStateThird

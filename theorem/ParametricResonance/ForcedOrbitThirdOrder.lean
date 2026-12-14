@@ -56,8 +56,11 @@ Scope.
   `SmoothAllOrders.smooth_orbit_all_orders`); for two states
   `Δ₃ = T²(det Λ₂ + mixedDet(Λ₁, Λ₃))` in averaged form is
   `theorem/ParametricResonance/TwoStateThirdOrder.lean`, and `Δ₃` takes both signs
-  (`theorem/ParametricResonance/TwoStateCounterexample.lean`). Not covered: a closed form of `Δ₃`
-  free of `e^{TA_s}` with a stable block.
+  (`theorem/ParametricResonance/TwoStateCounterexample.lean`); with a stable block that the
+  first-order data do not couple to the pair (`Q A₀' P`, `Q A₁ P` block diagonal) the same
+  averaged form holds for every `Y`, free of `e^{TA_s}` (`TwoStateThird.physThird_decoupled`).
+  Not covered: a closed form of `Δ₃` free of `e^{TA_s}` with a stable block coupled to the pair at
+  first order.
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ForcedOrbitCriticalMultipliers.lean` (Scope:
