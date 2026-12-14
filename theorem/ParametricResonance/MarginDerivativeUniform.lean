@@ -49,7 +49,9 @@ Scope.
 * The sign and the simplicity of the critical multiplier are derived (`block_margin_simple`),
   and so are right and left eigenvectors `v`, `w` with `w v ≠ 0`
   (`Modal.exists_eigenvectors_dotProduct_ne_zero`); no hypothesis is left at `μ_c`.
-* Not proved: continuity of `r ↦ m'(ε, r)` (`C¹` of a simple eigenvalue).
+* Not proved: continuity of `r ↦ m'(ε, r)`. A simple eigenvalue of a family with `C¹` entries
+  is `C¹` (`Semisimple.contDiffAt_simple_eigenvalue`); what is missing is the `C¹` dependence of
+  the monodromy on `r` (only its derivative at each `r` is in `MarginDerivative`).
 
 Source: wave-14 brief H4c; `MarginRateUniform.averagingN_margin_secant_rate` (the secant rate),
 `MarginDerivative.fullN_hasDerivAt_margin`, `MarginDerivative.fullN_duhamel_sub_le`,

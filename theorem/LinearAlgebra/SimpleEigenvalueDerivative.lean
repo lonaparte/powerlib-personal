@@ -1,4 +1,5 @@
 import theorem.LinearAlgebra.SemisimplePerturbation
+import theorem.Modal.Sensitivity
 
 /-! # The derivative of a simple eigenvalue of a differentiable matrix family
 
@@ -15,8 +16,9 @@ Scope.
   simplicity is root multiplicity `1` in the characteristic polynomial; a real parameter.
 * The statement is at the point `r₀`: the eigenvalue near `e` is unique and simple for `r` near
   `r₀`, so the formula applies at every such `r` with eigenvectors at `r` with `w v ≠ 0`; these
-  exist for every simple eigenvalue (`Modal.exists_eigenvectors_dotProduct_ne_zero`). The
-  continuity of `μ'` is not derived here.
+  exist for every simple eigenvalue (`Modal.exists_eigenvectors_dotProduct_ne_zero`). For a
+  family with `C¹` entries every selection is `C¹` (`contDiffAt_simple_eigenvalue`, from the
+  implicit-function branch `Modal.exists_eigenvalue_branch`), so `μ'` is continuous.
 * Generic mathematics; no model family.
 
 Source: first-order perturbation of a simple eigenvalue (Kato, *Perturbation Theory for Linear
@@ -27,6 +29,7 @@ Numer. Math. 6 (1964)); wave-14 brief H4, item 2; `Semisimple.simple_eigenvalue_
 Results.
 * `hasDerivAt_simple_eigenvalue` — a unique simple eigenvalue near `e` for `r` near `r₀`, and
   `μ'(r₀) = (w M' v)/(w v)` for every selection.
+* `contDiffAt_simple_eigenvalue` — for `C¹` entries every selection is `C¹` at `r₀`.
 
 Corrections.
 None: new generic infrastructure.
@@ -185,5 +188,24 @@ is `ρ > 0` such that for all `r` near `r₀` the matrix `M(r)` has exactly one 
         ≤ c / 2 * |r - r₀| + c / 2 * |r - r₀| :=
           (norm_add_le _ _).trans (add_le_add (h1.trans k1) k2)
       _ = c * |r - r₀| := by ring
+
+/-- **A simple eigenvalue of a `C¹` family is `C¹`.** If the entries of `M` are `C¹` at `r₀` and
+`e` is a simple root of `charpoly M(r₀)`, there is `ρ > 0` such that every function `μ` with
+`μ(r)` an eigenvalue of `M(r)` in `B(e, ρ)` for `r` near `r₀` is `C¹` at `r₀` (it agrees near `r₀`
+with the branch of `Modal.exists_eigenvalue_branch`); in particular `μ'` exists near `r₀` and is
+continuous at `r₀`. -/
+@[tmio T, powerlib_foundation] theorem contDiffAt_simple_eigenvalue {M : ℝ → Matrix ι ι ℂ}
+    {r₀ : ℝ} (hM : ∀ i j, ContDiffAt ℝ 1 (fun r => M r i j) r₀) {e : ℂ}
+    (hsimple : (M r₀).charpoly.rootMultiplicity e = 1) :
+    ∃ ρ > 0, ∀ μ : ℝ → ℂ, (∀ᶠ r in 𝓝 r₀, μ r ∈ spectrum ℂ (M r) ∧ μ r ∈ ball e ρ) →
+      ContDiffAt ℝ 1 μ r₀ := by
+  obtain ⟨lam, -, hC, -, huniq⟩ := Modal.exists_eigenvalue_branch hM hsimple
+  rw [nhds_prod_eq] at huniq
+  obtain ⟨pa, hpa, pb, hpb, hab⟩ := Filter.eventually_prod_iff.1 huniq
+  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff.1 hpb
+  refine ⟨ρ, hρ, fun μ hμ => hC.congr_of_eventuallyEq ?_⟩
+  filter_upwards [hμ, hpa] with r hr hra
+  exact ((hab hra (hball (mem_ball.1 hr.2))).1
+    (Matrix.mem_spectrum_iff_isRoot_charpoly.1 hr.1)).symm
 
 end powerlib.LinearAlgebra.Semisimple
