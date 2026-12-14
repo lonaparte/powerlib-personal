@@ -38,7 +38,10 @@ the whole orbit, states its constants, and removes the global Lipschitz bounds.
   (existence, uniform Lipschitz phase, orbital decay; the localization of
   `AndronovWittRate.andronov_witt_rate`). `asymptoticPhase_boundaryRate_local` (sufficiency, `f`
   of class `C¹` with locally Lipschitz `Df`), `norm_sectionMatrix_pow_le_of_decay_local`
-  (necessity, `f` of class `C¹`), `norm_pow_le_iff_multipliers` (the power bound in the
+  (necessity, `f` of class `C¹`), `norm_sectionMatrix_pow_le_of_decay_Icc` (necessity without
+  an existence hypothesis: decay on finite intervals gives existence and the power bound;
+  `decay_localField_Icc` keeps a solution of `f̃` in the ball where `f̃ = f` by a first-exit
+  argument), `norm_pow_le_iff_multipliers` (the power bound in the
   multipliers, locally Lipschitz `Df`), and the criterion `andronov_witt_boundaryRate_local`: for
   `f` of class `C¹` with locally Lipschitz `Df` and `λ > 0` the orbit attracts at the
   rate `λ` (with asymptotic phase, or in orbital distance, the solutions near `x_*(0)` existing)
@@ -58,8 +61,11 @@ Scope.
   `infDist_orbit_boundaryRate`, `boundaryRate_iff_uniform`) assume `f` globally `K`-Lipschitz
   (and, at the boundary, differentiable with Lipschitz derivative). The local forms assume only
   `f` of class `C¹` with locally Lipschitz `Df` (sufficiency, criterion; this covers `C²`) or
-  `C¹` (necessity, rates below `−log ρ/T`); the
-  necessity assumes that the solutions from the ball about `x_*(0)` exist (sufficiency proves it).
+  `C¹` (necessity, rates below `−log ρ/T`). `norm_sectionMatrix_pow_le_of_decay_local` assumes
+  that the solutions from the ball about `x_*(0)` exist (sufficiency proves it);
+  `norm_sectionMatrix_pow_le_of_decay_Icc` assumes instead the decay of the solutions on finite
+  intervals `[0, τ]` and proves existence. The decay of the solutions that exist on `[0, ∞)` alone
+  does not suffice (`theorem/Periodic/BoundaryRateBlowUp.lean`).
 * The constants are explicit for the phase and the rate from `x_*(0)`
   (`asymptoticPhase_boundaryRate_explicit`); the Lipschitz constant of the phase, the uniform
   constants and the localized constants are not (the Lipschitz radius comes from the adapted norm
@@ -83,11 +89,11 @@ Results.
   boundary rate uniformly along the orbit and in orbital distance.
 * `boundaryWeight`, `boundaryRadius`, `boundaryPhaseGain`, `boundaryGain`, `boundaryRadius_pos`,
   `asymptoticPhase_boundaryRate_explicit` — the explicit constants from `x_*(0)`.
-* `exists_lipschitzWith_fderiv_localField`, `uniform_of_localField`, `decay_localField` — the
-  localization.
+* `exists_lipschitzWith_fderiv_localField`, `uniform_of_localField`, `decay_localField`,
+  `decay_localField_Icc` — the localization.
 * `andronov_witt_rate_local` — every rate below `−log ρ/T`, `f` of class `C¹`.
 * `asymptoticPhase_boundaryRate_local`, `norm_sectionMatrix_pow_le_of_decay_local`,
-  `norm_pow_le_iff_multipliers`, **the theorem** `andronov_witt_boundaryRate_local` — the
+  `norm_sectionMatrix_pow_le_of_decay_Icc`, `norm_pow_le_iff_multipliers`, **the theorem** `andronov_witt_boundaryRate_local` — the
   boundary rate for `f` of class `C¹` with locally Lipschitz `Df`.
 
 Corrections.
@@ -832,10 +838,139 @@ and all `k`. -/
   rw [hvar, hfp] at h
   exact ⟨_, h⟩
 
+/-- **Localization of orbital decay on finite intervals.** Let `f̃` be a globally Lipschitz field
+equal to `f` on the ball `‖y‖ ≤ R`, which contains every point within distance `1` of the orbit,
+and `λ ≥ 0`. If every solution `x` of `f` on an interval `[0, τ]` with `‖x(0) − x_*(0)‖ < δ`
+satisfies `dist(x(t), x_*(ℝ)) ≤ C e^{−λt} ‖x(0) − x_*(0)‖` on `[0, τ]`, then every solution `y`
+of `f̃` on `[0, ∞)` from the ball of radius `δ' = min(δ, 1/(|C| + 1))` stays in the ball
+`‖y‖ ≤ R` and satisfies the same bound for all `t ≥ 0`. Proof: at the first time `τ` with
+`dist(y(τ), x_*(ℝ)) ≥ 1`, `y` solves `f` on `[0, t]` for every `t < τ`, so the distance is
+`≤ |C| δ' < 1` there and, by continuity, at `τ`. -/
+@[tmio T, powerlib_foundation] theorem decay_localField_Icc {xs : ℝ → Fin n → ℝ}
+    {fl : (Fin n → ℝ) → Fin n → ℝ} {R : ℝ} (hR1 : ∀ (y : Fin n → ℝ) σ, ‖y - xs σ‖ ≤ 1 → ‖y‖ ≤ R)
+    (hflf : ∀ y : Fin n → ℝ, ‖y‖ ≤ R → fl y = f y) {lam δ C : ℝ} (hlam : 0 ≤ lam) (hδ : 0 < δ)
+    (hdec : ∀ τ : ℝ, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Icc 0 τ) →
+      ‖x 0 - xs 0‖ < δ → ∀ t ∈ Icc 0 τ,
+        Metric.infDist (x t) (range xs) ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs 0‖) :
+    ∃ δ' : ℝ, 0 < δ' ∧ ∀ y : ℝ → Fin n → ℝ, IsIntegralCurveOn y (fun _ => fl) (Ici 0) →
+      ‖y 0 - xs 0‖ < δ' → (∀ t, 0 ≤ t → ‖y t‖ ≤ R) ∧ ∀ t, 0 ≤ t →
+        Metric.infDist (y t) (range xs) ≤ C * Real.exp (-(lam * t)) * ‖y 0 - xs 0‖ := by
+  set δ' := min δ (1 / (|C| + 1)) with hδ'
+  have hδ'0 : 0 < δ' := lt_min hδ (by positivity)
+  have hδ'δ : δ' ≤ δ := min_le_left _ _
+  have hδ'1 : δ' ≤ 1 := (min_le_right _ _).trans
+    (by rw [div_le_one (by positivity)]; linarith [abs_nonneg C])
+  have hδC : |C| * δ' < 1 := by
+    calc |C| * δ' ≤ |C| * (1 / (|C| + 1)) :=
+          mul_le_mul_of_nonneg_left (min_le_right _ _) (abs_nonneg C)
+      _ < 1 := by rw [mul_one_div, div_lt_one (by positivity)]; linarith
+  refine ⟨δ', hδ'0, fun y hy hy0 => ?_⟩
+  set S := range xs with hS
+  set g : ℝ → ℝ := fun t => Metric.infDist (y t) S with hg
+  have hyc : ContinuousOn y (Ici 0) := fun t ht => (hy t ht).continuousWithinAt
+  have hgc : ContinuousOn g (Ici 0) :=
+    (Metric.continuous_infDist_pt S).comp_continuousOn hyc
+  -- a point closer than `1` to the orbit lies in the ball where `f̃ = f`
+  have hball : ∀ t, g t < 1 → ‖y t‖ ≤ R := fun t ht => by
+    obtain ⟨_, ⟨σ, rfl⟩, hσ⟩ := (Metric.infDist_lt_iff (range_nonempty xs)).1 ht
+    rw [dist_eq_norm] at hσ
+    exact hR1 _ σ hσ.le
+  -- on an interval where `y` stays in that ball it solves `f`
+  have hsol : ∀ τ, (∀ u ∈ Icc 0 τ, ‖y u‖ ≤ R) → IsIntegralCurveOn y (fun _ => f) (Icc 0 τ) :=
+    fun τ hR u hu => by
+      have h : HasDerivWithinAt y (fl (y u)) (Ici 0) u := hy u hu.1
+      rw [hflf _ (hR u hu)] at h
+      exact h.mono Icc_subset_Ici_self
+  have hbound : ∀ t, 0 ≤ t → C * Real.exp (-(lam * t)) * ‖y 0 - xs 0‖ ≤ |C| * δ' := fun t ht => by
+    have he : Real.exp (-(lam * t)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith)
+    calc C * Real.exp (-(lam * t)) * ‖y 0 - xs 0‖ ≤ |C| * 1 * δ' :=
+          mul_le_mul (mul_le_mul (le_abs_self C) he (Real.exp_pos _).le (abs_nonneg C))
+            hy0.le (norm_nonneg _) (by positivity)
+      _ = |C| * δ' := by ring
+  -- `y` stays closer than `1` to the orbit
+  have hlt : ∀ t, 0 ≤ t → g t < 1 := by
+    by_contra hcon
+    push Not at hcon
+    set E := Ici (0 : ℝ) ∩ g ⁻¹' Ici 1 with hE
+    have hEc : IsClosed E := hgc.preimage_isClosed_of_isClosed isClosed_Ici isClosed_Ici
+    have hEne : E.Nonempty := by
+      obtain ⟨t, ht, h1⟩ := hcon
+      exact ⟨t, ht, h1⟩
+    have hEb : BddBelow E := ⟨0, fun t ht => ht.1⟩
+    set τ := sInf E with hτ
+    have hτE : τ ∈ E := hEc.csInf_mem hEne hEb
+    have hg0 : g 0 < 1 := by
+      calc g 0 ≤ dist (y 0) (xs 0) := Metric.infDist_le_dist_of_mem (mem_range_self _)
+        _ = ‖y 0 - xs 0‖ := dist_eq_norm _ _
+        _ < 1 := hy0.trans_le hδ'1
+    have hτ0 : 0 < τ := lt_of_le_of_ne hτE.1 fun h => by
+      have h1 : 1 ≤ g τ := hτE.2
+      rw [← h] at h1
+      linarith
+    have hbelow : ∀ u ∈ Ico 0 τ, g u < 1 := fun u hu => by
+      by_contra h
+      exact not_le.2 hu.2 (csInf_le hEb ⟨hu.1, not_lt.1 h⟩)
+    have hleC : ∀ u ∈ Ico 0 τ, g u ≤ |C| * δ' := fun u hu => by
+      have hR : ∀ v ∈ Icc 0 u, ‖y v‖ ≤ R := fun v hv =>
+        hball v (hbelow v ⟨hv.1, hv.2.trans_lt hu.2⟩)
+      exact (hdec u y (hsol u hR) (hy0.trans_le hδ'δ) u ⟨hu.1, le_rfl⟩).trans (hbound u hu.1)
+    have hcl : Icc 0 τ ⊆ Icc 0 τ ∩ g ⁻¹' Iic (|C| * δ') := by
+      intro u hu
+      rw [← closure_Ico hτ0.ne] at hu
+      have hsub : Ico 0 τ ⊆ Icc 0 τ ∩ g ⁻¹' Iic (|C| * δ') :=
+        fun u hu => ⟨Ico_subset_Icc_self hu, hleC u hu⟩
+      exact closure_minimal hsub ((hgc.mono Icc_subset_Ici_self).preimage_isClosed_of_isClosed
+        isClosed_Icc isClosed_Iic) hu
+    have h1 : g τ ≤ |C| * δ' := (hcl ⟨hτ0.le, le_rfl⟩).2
+    have h2 : 1 ≤ g τ := hτE.2
+    linarith
+  have hR : ∀ t, 0 ≤ t → ‖y t‖ ≤ R := fun t ht => hball t (hlt t ht)
+  exact ⟨hR, fun t ht => hdec t y (hsol t fun u hu => hR u hu.1) (hy0.trans_le hδ'δ) t
+    ⟨ht, le_rfl⟩⟩
+
+/-- **Necessity at the boundary rate without assuming existence.** Let `x_*` be a nonconstant
+`T`-periodic orbit of `ẋ = f(x)`, `f` of class `C¹`, `λ ≥ 0`. If every solution `x` on an interval
+`[0, τ]` with `‖x(0) − x_*(0)‖ < δ` satisfies `dist(x(t), x_*(ℝ)) ≤ C e^{−λt} ‖x(0) − x_*(0)‖` on
+`[0, τ]` (no solution is assumed to exist on `[0, ∞)`), then every point of a ball about `x_*(0)`
+starts a solution on `[0, ∞)` and `‖DΠ(p)ᵏ‖ ≤ M₀ e^{−λkT}` for some `M₀` and all `k`. The decay
+cannot be asked of the solutions on `[0, ∞)` only: `theorem/Periodic/BoundaryRateBlowUp.lean`
+(`BoundaryRateBlowUp.not_necessity_without_existence`). -/
+@[tmio T, powerlib_foundation] theorem norm_sectionMatrix_pow_le_of_decay_Icc
+    (hf : ContDiff ℝ 1 f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ}
+    (hT : 0 < T) (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {lam δ C : ℝ} (hlam : 0 ≤ lam)
+    (hδ : 0 < δ)
+    (hdec : ∀ τ : ℝ, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Icc 0 τ) →
+      ‖x 0 - xs 0‖ < δ → ∀ t ∈ Icc 0 τ,
+        Metric.infDist (x t) (range xs) ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs 0‖) :
+    (∃ δ' : ℝ, 0 < δ' ∧ ∀ ξ : Fin n → ℝ, ‖ξ - xs 0‖ < δ' →
+      ∃ x : ℝ → Fin n → ℝ, x 0 = ξ ∧ IsIntegralCurveOn x (fun _ => f) (Ici 0)) ∧
+    ∃ M₀ : ℝ, ∀ k : ℕ,
+      ‖(sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0))) ^ k‖ ≤
+        M₀ * Real.exp (-(lam * T)) ^ k := by
+  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := orbit_localField hf hxs hT hper
+  set fl := LocalField.localField (fun _ => f) R 0 with hfl
+  have hfl1 : ContDiff ℝ 1 fl := LocalField.contDiff_localField (G := fun _ => f) hf
+  have hfp : fl (xs 0) = f (xs 0) := hflf _ (hR1 _ 0 (by simp))
+  have hnel : fl (xs 0) ≠ 0 := by rwa [hfp]
+  obtain ⟨δ', hδ', hloc⟩ := decay_localField_Icc hR1 hflf hlam hδ hdec
+  have hGc : Continuous (uncurry fun _ : ℝ => fl) := hflK.continuous.comp continuous_snd
+  refine ⟨⟨δ', hδ', fun ξ hξ => ?_⟩, ?_⟩
+  · set y := flow (G := fun _ => fl) hGc (fun _ => hflK) 0 ξ
+    have hy : IsIntegralCurveOn y (fun _ => fl) (Ici 0) := flow_solution hGc (fun _ => hflK) 0 ξ
+    have hy0 : y 0 = ξ := flow_start hGc (fun _ => hflK) 0 ξ
+    have hR := (hloc y hy (by rw [hy0]; exact hξ)).1
+    refine ⟨y, hy0, fun t ht => ?_⟩
+    have h : HasDerivWithinAt y (fl (y t)) (Ici 0) t := hy t ht
+    rwa [hflf _ (hR t ht)] at h
+  · have h := fun k => AndronovWittBoundaryRate.norm_sectionMatrix_pow_le_of_decay hfl1 hflK hxsl
+      hT hper hnel hδ' (fun y hy hy0 => (hloc y hy hy0).2) k
+    rw [hvar, hfp] at h
+    exact ⟨_, h⟩
+
 /-- **The power bound in the multipliers.** For a nonconstant `T`-periodic orbit of a field of
-class `C¹` with locally Lipschitz derivative and `λ > 0`, `‖DΠ(p)ᵏ‖ ≤ M₀ e^{−λkT}` for some `M₀` and all `k` exactly
-when `1` is a simple multiplier, every other multiplier has modulus `≤ e^{−λT}`, and those of
-modulus `e^{−λT}` are semisimple (read on the localized field, which has the same monodromy,
+class `C¹` with locally Lipschitz derivative and `λ > 0`, `‖DΠ(p)ᵏ‖ ≤ M₀ e^{−λkT}` for some `M₀`
+and all `k` exactly when `1` is a simple multiplier, every other multiplier has modulus
+`≤ e^{−λT}`, and those of modulus `e^{−λT}` are semisimple (read on the localized field, which has the same monodromy,
 from `AndronovWittBoundaryRate.boundaryRate_iff` and
 `AndronovWittBoundaryRate.andronov_witt_boundaryRate`). -/
 @[tmio T, powerlib_foundation] theorem norm_pow_le_iff_multipliers (hf : ContDiff ℝ 1 f)

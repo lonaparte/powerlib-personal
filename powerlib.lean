@@ -1075,6 +1075,7 @@ import theorem.Periodic.PoincareMapJetFifth
 import theorem.Periodic.DegenerateFlipClosedForm
 import theorem.Periodic.AndronovWittBoundaryRateLocal
 import theorem.Periodic.BoundaryRateC1
+import theorem.Periodic.BoundaryRateBlowUp
 import theorem.Periodic.BoundaryRateCyclesMultipliers
 import theorem.Periodic.NeimarkSackerResolvent
 import theorem.Periodic.NeimarkSackerHigherReduction
