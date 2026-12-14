@@ -1,4 +1,5 @@
 import theorem.Periodic.NeimarkSackerCyclesReturn
+import theorem.Periodic.AndronovWittDegenerateField
 
 /-! # The return map of the flows `nsField` as a function on the section
 
@@ -20,18 +21,27 @@ leaving open that every point of the section starts one. This module closes that
   return time to the section `{arg z₁ = arg z₁(0)}` is exactly `2π` and the return map is
   `Π = Φ(2π, ·)`, with `Z₂(Π ξ) = μ (w + 2πc |w|^{2p} w) + O(|w|^{2p+3})`, `w = Z₂(ξ)`,
   `μ = e^{2πiω}`, one constant `C(c, p)` for all `ω` (`ℓ₁ = 2πc` for `p = 1`).
+* **Smoothness** (`nsField_poincareMap`): the field cut off outside the ball of radius `6`
+  (`LocalField.localField`; smooth and globally Lipschitz) has the Poincaré map `Π̃` of
+  `AndronovWittDegenerateField.exists_jet_poincareMap` at the cycle (fixed point
+  `p = (1, 0, 0, 0)`, strict derivative `sectionMatrix M f̃(p)`, jet expansion of every order `N`
+  with the coefficients `PoincareMapJet.poincareJet`); its section is `{Im z₁ = 0}` near `p`,
+  solutions from it stay in the ball of radius `6` (`norm_le_six_of_solution`), so they solve
+  the cut-off field, and the return time of `Π̃` is `2π` there (`sin τ = 0`, `|τ − 2π| < π`):
+  on the section `Π̃ = Π`, with the expansion of `nsField_return` (`ℓ₁ = 2πc`).
 
 Scope.
 * `ℝ⁴ = Fin 4 → ℝ` (sup norm), solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`); the
   section points with `|z₂|² < 1` (for `c < 0` and `|z₂|² > 1` the transverse radius blows up in
   finite time); `Φ(t, ξ)` is defined by choice from the unique solution.
-* Not done here: the smoothness of `Π` near the cycle and the identification of `Π` with the
-  Poincaré map of `PoincareSection` / the jet of `PoincareMapJet` (the field is not globally
-  Lipschitz; it would be cut off outside a neighbourhood of the cycle,
-  `LocalField.localField`).
+* The smooth Poincaré map is that of the cut-off field (`nsField` is not globally Lipschitz);
+  it agrees with the return map on the section near `p`. Its jet coefficients are those of
+  `PoincareMapJet` (not computed in closed form here); the verdict and rate theorems
+  (`NeimarkSackerRateReduction.ns_rate_of_jet`) are not instantiated for it.
 * Generic mathematics; no model family.
 
-Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poincaré map of
+Source: `LocalField.localField`, `AndronovWittDegenerateField.exists_jet_poincareMap`;
+Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poincaré map of
 a cycle), §4.7; Hirsch, Smale and Devaney, *Differential Equations, Dynamical Systems, and an
 Introduction to Chaos*, Ch. 8; the open item of `theorem/Periodic/NeimarkSackerCyclesReturn.lean`
 (Scope: "the existence of solutions for every initial point of the section is not shown here");
@@ -42,6 +52,8 @@ Results.
 * **`nsField_exists_unique`** — existence and uniqueness from `|z₂|² < 1`.
 * `not_mem_ray_of_lt` — no return to the ray before `2π`.
 * **`nsField_returnMap`** — the return map as the time-`2π` solution map, with its expansion.
+* `norm_le_six_of_solution` (private); **`nsField_poincareMap`** — the smooth Poincaré map of the
+  cut-off field is the return map on the section.
 
 Corrections.
 None: closes the open item named above.
@@ -54,7 +66,8 @@ noncomputable section
 namespace powerlib.Periodic.NeimarkSackerCyclesReturnMap
 
 open Set Function Filter Topology CriticalCycles NeimarkSackerCycles NeimarkSackerCyclesReturn
-  Transform
+  Transform FlowDerivative FlipOrbit PoincareSection PoincareMapJet
+open scoped Matrix
 
 /-- `nsField` is smooth (a polynomial field). -/
 @[tmio T, powerlib_foundation] theorem contDiff_nsField (ω c : ℝ) (p : ℕ) {k : WithTop ℕ∞} :
@@ -216,5 +229,178 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
   have h := not_mem_ray_of_lt (isIntegralCurveOn_pr hI).1 h1' ht0 ht
   simp only [h0] at h
   exact h
+
+/-! ## The Poincaré map of the cut-off field -/
+
+/-- Solutions from `|z₁|² ≤ 5`, `|z₂|² < 1` stay in the ball `‖x‖ ≤ 6`. -/
+@[tmio T, powerlib_foundation] private theorem norm_le_six_of_solution {ω c : ℝ} {p : ℕ}
+    {x : ℝ → Fin 4 → ℝ} (hx : IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0))
+    (h1 : sqr (pr1 (x 0)) ≤ 5) (h2 : sqr (pr2 (x 0)) < 1) : ∀ t, 0 ≤ t → ‖x t‖ ≤ 6 := by
+  obtain ⟨hx1, hx2⟩ := isIntegralCurveOn_pr hx
+  have hb : ∀ z : Fin 2 → ℝ, sqr z ≤ 5 → ‖z‖ ≤ 3 := fun z hz => by
+    have := sq_norm_le_sqr z
+    nlinarith [norm_nonneg z]
+  intro t ht
+  have hs1 : sqr (pr1 (x t)) ≤ 5 := by
+    have h := abs_sqr_sub_one_le_of_solution (fun s => by nlinarith [sq_nonneg (s - 1)]) hx1 t ht
+    have h0 := sqr_nonneg (pr1 (x 0))
+    have : |sqr (pr1 (x 0)) - 1| ≤ 4 := abs_le.2 ⟨by linarith, by linarith⟩
+    linarith [abs_le.1 (h.trans this)]
+  have hs2 : sqr (pr2 (x t)) ≤ 5 := by
+    have h0 := sqr_nonneg (pr2 (x 0))
+    rcases le_or_gt 0 c with hc | hc
+    · have h := lyapunov_le hx2 hasFDerivAt_sqr_sub_one_sq (c' := 2) (fun z _ => by
+        rw [_root_.smul_apply, sqrD_planarField, smul_eq_mul]
+        have h2 := sqr_nonneg z
+        have h3 : 0 ≤ c * sqr z ^ p * sqr z * (sqr z - 1) ^ 2 :=
+          mul_nonneg (mul_nonneg (mul_nonneg hc (pow_nonneg h2 p)) h2) (sq_nonneg _)
+        nlinarith) (by nlinarith) t ht
+      nlinarith
+    · have h := lyapunov_le hx2 hasFDerivAt_sqr (c' := 1) (fun z hz => by
+        rw [sqrD_planarField]
+        have h2 := sqr_nonneg z
+        have h3 : 0 ≤ sqr z ^ p * sqr z * (1 - sqr z) :=
+          mul_nonneg (mul_nonneg (pow_nonneg h2 p) h2) (by linarith)
+        nlinarith) h2 t ht
+      linarith
+  rw [← join_pr (x t)]
+  exact (norm_join_le _ _).trans (by linarith [hb _ hs1, hb _ hs2])
+
+/-- **The Poincaré map of the cycle of `nsField` is its return map** (`p ≥ 1`, `N ≥ 1`). Let
+`f̃ = LocalField.localField nsField 6` be the field cut off outside the ball of radius `6`
+(smooth, globally `K`-Lipschitz, equal to `nsField` on the ball). The Poincaré map
+`Π = PoincareSection.poincareMap` of `AndronovWittDegenerateField.exists_jet_poincareMap` for
+`f̃` at the cycle `nsCycle` (period `2π`, section `{ξ : f̃(p) ⬝ (ξ − p) = 0} = {Im z₁ = 0}` through
+`p = nsCycle 0 = (1, 0, 0, 0)`) has the fixed point `p`, the strict derivative
+`Mm = sectionMatrix M f̃(p)` and the jet expansion of order `N` with the coefficients
+`PoincareMapJet.poincareJet f̃ nsCycle 2π j`; and on the section near `p` (`ξ 1 = 0`) it is the
+return map of `nsField`: `Π ξ = x(2π)` for every solution `x` of `nsField` from `ξ`, and
+`|Z₂(Π ξ) − μ (w + 2πc |w|^{2p} w)| ≤ C |w|^{2p+3}`, `w = Z₂(ξ)`, `μ = e^{2πiω}` (one `C(c, p)`
+for all `ω`; for `p = 1` the first Lyapunov coefficient is `ℓ₁ = 2πc`). -/
+@[tmio T, powerlib_foundation] theorem nsField_poincareMap (c : ℝ) {p : ℕ} (hp : 1 ≤ p) {N : ℕ}
+    (hN : 1 ≤ N) : ∃ C : ℝ, 0 ≤ C ∧ ∀ ω : ℝ, ∃ K : NNReal,
+    ∃ hK : LipschitzWith K (LocalField.localField (fun _ => nsField ω c p) 6 0),
+    ∃ τ : (Fin 4 → ℝ) → ℝ, ∃ r : ℝ, 0 < r ∧
+      poincareMap hK τ (nsCycle 0) = nsCycle 0 ∧
+      HasStrictFDerivAt (poincareMap hK τ)
+        (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix
+          (LocalField.localField (fun _ => nsField ω c p) 6 0) nsCycle) (2 * Real.pi) 0)
+          (LocalField.localField (fun _ => nsField ω c p) 6 0 (nsCycle 0)))).toContinuousLinearMap
+        (nsCycle 0) ∧
+      (∃ C' ρ : ℝ, 0 < ρ ∧ ∀ e : Fin 4 → ℝ, ‖e‖ ≤ ρ →
+        ‖poincareMap hK τ (nsCycle 0 + e) - nsCycle 0 -
+          sectionMatrix (monodromy (variationalMatrix
+            (LocalField.localField (fun _ => nsField ω c p) 6 0) nsCycle) (2 * Real.pi) 0)
+            (LocalField.localField (fun _ => nsField ω c p) 6 0 (nsCycle 0)) *ᵥ e -
+          ∑ j ∈ Finset.Icc 2 N, poincareJet (LocalField.localField (fun _ => nsField ω c p) 6 0)
+            nsCycle (2 * Real.pi) j (fun _ => e)‖ ≤ C' * ‖e‖ ^ (N + 1)) ∧
+      ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 →
+        (∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0) →
+          poincareMap hK τ ξ = x (2 * Real.pi)) ∧
+        poincareMap hK τ ξ 1 = 0 ∧
+        ‖toComplex (pr2 (poincareMap hK τ ξ)) - Complex.exp (2 * Real.pi * ω * Complex.I) *
+            (toComplex (pr2 ξ) + (2 * Real.pi * c * ‖toComplex (pr2 ξ)‖ ^ (2 * p) : ℝ) *
+              toComplex (pr2 ξ))‖ ≤ C * ‖toComplex (pr2 ξ)‖ ^ (2 * p + 3) := by
+  obtain ⟨C, hC, hret⟩ := nsField_return c hp
+  refine ⟨C, hC, fun ω => ?_⟩
+  set f := LocalField.localField (fun _ : ℝ => nsField ω c p) 6 0 with hfdef
+  have hF1 : ContDiff ℝ 1 (nsField ω c p) := contDiff_nsField ω c p
+  have hGd : ∀ (t : ℝ) x, DifferentiableAt ℝ ((fun _ : ℝ => nsField ω c p) t) x :=
+    fun _ x => (hF1.differentiable one_ne_zero) x
+  have hD : Continuous fun q : ℝ × (Fin 4 → ℝ) =>
+      fderiv ℝ ((fun _ : ℝ => nsField ω c p) q.1) q.2 :=
+    (hF1.continuous_fderiv one_ne_zero).comp continuous_snd
+  obtain ⟨K, hK⟩ := LocalField.exists_lipschitzWith_localField hGd hD one_pos
+    (fun _ => rfl : Periodic (fun _ : ℝ => nsField ω c p) 1) 6
+  have hfK : LipschitzWith K f := hK 0
+  have hf : ContDiff ℝ (N + 1) f := by
+    have h := LocalField.contDiff_localField (G := fun _ : ℝ => nsField ω c p) (R := 6) (t := 0)
+      (k := ((N + 1 : ℕ) : ℕ∞)) (contDiff_nsField ω c p)
+    exact_mod_cast h
+  have hcyc : ∀ t, ‖nsCycle t‖ ≤ 6 := fun t => by
+    rw [nsCycle]
+    refine (norm_join_le _ _).trans ?_
+    rw [norm_zero, add_zero]
+    linarith [norm_unitCycle_le t]
+  have hfe : ∀ t, f (nsCycle t) = nsField ω c p (nsCycle t) := fun t =>
+    LocalField.localField_eq (hcyc t)
+  have hxs : ∀ t, HasDerivAt nsCycle (f (nsCycle t)) t := fun t => by
+    rw [hfe]; exact hasDerivAt_nsCycle ω c p t
+  have hp0 : nsCycle 0 = ![1, 0, 0, 0] := by
+    funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join, unitCycle]
+  have hf0 : f (nsCycle 0) = ![0, 1, 0, 0] := by
+    rw [hfe, hp0]
+    funext i
+    fin_cases i <;> simp [nsField, NeimarkSackerCycles.join, planarField, sqr, Transform.J,
+      dotProduct, Fin.sum_univ_two]
+  have hne : f (nsCycle 0) ≠ 0 := by
+    rw [hf0]; intro h; have := congrFun h 1; simp at this
+  obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C', ρ, hρ, hb⟩ :=
+    AndronovWittDegenerateField.exists_jet_poincareMap hf hfK hxs Real.two_pi_pos
+      nsCycle_periodic hne hN
+  refine ⟨K, hfK, τ, min r (1 / 2), lt_min hr (by norm_num), hPp, hPD, ⟨C', ρ, hρ, hb⟩,
+    fun ξ hξ hξ1 => ?_⟩
+  have hξr : ‖ξ - nsCycle 0‖ < r := hξ.trans_le (min_le_left _ _)
+  have hco : ∀ i, |ξ i - nsCycle 0 i| < 1 / 2 := fun i =>
+    (norm_le_pi_norm (ξ - nsCycle 0) i).trans_lt (hξ.trans_le (min_le_right _ _))
+  have h0 := hco 0
+  have h2 := hco 2
+  have h3 := hco 3
+  rw [hp0] at h0 h2 h3
+  simp only [Matrix.cons_val_zero, Matrix.cons_val, sub_zero] at h0 h2 h3
+  obtain ⟨h0a, h0b⟩ := abs_lt.1 h0
+  obtain ⟨h2a, h2b⟩ := abs_lt.1 h2
+  obtain ⟨h3a, h3b⟩ := abs_lt.1 h3
+  have hs1 : sqr (pr1 ξ) = ξ 0 ^ 2 := by simp [sqr, hξ1]
+  have hs2 : sqr (pr2 ξ) = ξ 2 ^ 2 + ξ 3 ^ 2 := by simp [sqr]
+  have h1' : 0 < sqr (pr1 ξ) := by rw [hs1]; nlinarith
+  have h1'' : sqr (pr1 ξ) ≤ 5 := by rw [hs1]; nlinarith
+  have h2' : sqr (pr2 ξ) < 1 := by rw [hs2]; nlinarith
+  obtain ⟨x, hx0, hx, huniq⟩ := nsField_exists_unique ω c p h2'
+  have hbd := norm_le_six_of_solution hx (by rw [hx0]; exact h1'') (by rw [hx0]; exact h2')
+  have hxf : IsIntegralCurveOn x (fun _ => f) (Ici 0) := fun t ht => by
+    show HasDerivWithinAt x (f (x t)) (Ici 0) t
+    rw [hfdef, LocalField.localField_eq (hbd t ht)]
+    exact hx t ht
+  obtain ⟨hτ, hsec1⟩ := hsec ξ hξr
+  have hpi := Real.pi_pos
+  obtain ⟨hτa, hτb⟩ := abs_lt.1 hτ
+  have hτ0 : 0 ≤ τ ξ := by linarith
+  have hPx : poincareMap hfK τ ξ = x (τ ξ) := by
+    rw [← hx0]; exact poincareMap_eq hfK τ hxf (by rwa [hx0])
+  have hP1 : poincareMap hfK τ ξ 1 = 0 := by
+    rw [hf0, hp0] at hsec1
+    simpa [dotProduct, Fin.sum_univ_four] using hsec1
+  -- the return time is `2π`
+  have hx1 := (isIntegralCurveOn_pr hx).1
+  have hg1 : Continuous fun s : ℝ => 1 - s := by fun_prop
+  have h1x : 0 < sqr (pr1 (x 0)) := by rw [hx0]; exact h1'
+  have hZ := toComplex_planar_eq hg1 hx1 h1x hτ0
+  set q := Real.sqrt (sqr (pr1 (x (τ ξ))) / sqr (pr1 (x 0))) with hq
+  have hq0 : 0 < q := Real.sqrt_pos.mpr (div_pos (sqr_pos hg1 hx1 h1x hτ0) h1x)
+  have him := congrArg Complex.im hZ
+  have hZ0 : toComplex (pr1 (x 0)) = (ξ 0 : ℂ) := by
+    apply Complex.ext <;> simp [hx0, hξ1]
+  rw [hZ0, Complex.ofReal_one, one_mul, Complex.exp_mul_I, ← Complex.ofReal_cos,
+    ← Complex.ofReal_sin] at him
+  simp only [Complex.mul_im, Complex.mul_re, Complex.add_re, Complex.add_im, Complex.ofReal_re,
+    Complex.ofReal_im, Complex.I_re, Complex.I_im, toComplex_im] at him
+  have hxt1 : pr1 (x (τ ξ)) 1 = 0 := by rw [pr1_apply, ← hPx]; exact hP1
+  rw [hxt1] at him
+  have hsin : Real.sin (τ ξ) = 0 := by
+    have h : Real.sin (τ ξ) * (q * ξ 0) = 0 := by linarith
+    exact (mul_eq_zero.1 h).resolve_right (mul_pos hq0 (by linarith)).ne'
+  have hτ2 : τ ξ = 2 * Real.pi := by
+    have h := (Real.sin_eq_zero_iff_of_lt_of_lt (x := τ ξ - 2 * Real.pi) (by linarith)
+      (by linarith)).1 (by rw [Real.sin_sub_two_pi, hsin])
+    linarith
+  rw [hτ2] at hPx
+  refine ⟨fun y hy0 hy => ?_, hP1, ?_⟩
+  · rw [hPx]
+    exact (huniq y hy0 hy (mem_Ici.2 (by positivity))).symm
+  · obtain ⟨-, -, h3⟩ := hret ω x hx h1x (by rw [hx0]; exact h2')
+    rw [hPx]
+    rw [hx0] at h3
+    exact h3
 
 end powerlib.Periodic.NeimarkSackerCyclesReturnMap

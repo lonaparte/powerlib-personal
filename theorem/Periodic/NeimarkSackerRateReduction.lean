@@ -40,8 +40,9 @@ Scope.
   section, `k ‖W(Πᵏ ξ − x_*(0))‖^{2j} → 1/(j |ρ_j|)`; converting it to continuous time (the
   return times tend to the period) is not done here; the escape time is that of the returns
   (`ns_escape_of_jet`). The return map of the flow examples `nsField` as a function on the
-  section is `NeimarkSackerCyclesReturnMap.nsField_returnMap`; its smoothness (the jet
-  hypotheses here) is not derived for them.
+  section is `NeimarkSackerCyclesReturnMap.nsField_returnMap`, and on the section it is the
+  smooth Poincaré map of the cut-off field (`NeimarkSackerCyclesReturnMap.nsField_poincareMap`);
+  the remaining hypotheses here (splitting, candidate) are not instantiated for it.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker
