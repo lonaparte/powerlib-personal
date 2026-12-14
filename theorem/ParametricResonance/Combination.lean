@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.ElementDecomposition
+import theorem.Modal.RealForm
 
 /-! # Combination-resonance coupling coefficients `g_lm`, `h_lm`, `h̃_ml` and `K±_lm`
 
@@ -224,13 +225,6 @@ omit [Fintype ι] in
   rw [sumK_smul_matrix, diffK_smul_matrix, Complex.norm_exp_ofReal_mul_I]
   simp
 
-omit [Fintype ι] in
-/-- Conjugation fixes a complexified real matrix. -/
-@[tmio T, powerlib_foundation] private theorem map_conj_complexify (P : Matrix ι ι ℝ) :
-    (Linear.complexify P).map conj = Linear.complexify P := by
-  ext i j
-  simp [Linear.complexify]
-
 /-- `K⁻_lm` does not depend on real linear coordinates: `(P A₁ P⁻¹, u P⁻¹, P r)`. -/
 @[tmio T, powerlib_foundation] theorem diffK_similar [DecidableEq ι] {P : Matrix ι ι ℝ}
     (hP : IsUnit P) (A₁ : Matrix ι ι ℂ) (ul rl um rm : ι → ℂ) :
@@ -242,7 +236,7 @@ omit [Fintype ι] in
     Linear.complexify_mul_eq_one (Matrix.nonsing_inv_mul P ((Matrix.isUnit_iff_isUnit_det P).mp hP))
   have hc : (Linear.complexify P * A₁ * Linear.complexify P⁻¹).map conj =
       Linear.complexify P * A₁.map conj * Linear.complexify P⁻¹ := by
-    rw [Matrix.map_mul, Matrix.map_mul, map_conj_complexify, map_conj_complexify]
+    rw [Matrix.map_mul, Matrix.map_mul, Modal.complexify_map_conj, Modal.complexify_map_conj]
   rw [diffK, diffK, hc, Element.pumpBar_similar hinv, Element.pumpBar_similar hinv]
 
 /-- `K⁺_lm` does not depend on real linear coordinates: `(P A₁ P⁻¹, u P⁻¹, P r)`. -/

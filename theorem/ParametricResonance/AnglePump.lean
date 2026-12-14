@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.CombinationDetuned
 import theorem.ParametricResonance.PortDisturbance
+import theorem.SpecialFunctions.ComplexCoercion
 
 /-! # The grid-angle pump of a grid-synchronized field: forced response, combination resonance
 of the forced orbit, and row shares
@@ -73,8 +74,6 @@ Results.
   (`σ_l`, `σ_m`, `Δ` from `υ_i A₀' ρ_i`, `c₁ = υ₁ A₁ ρ₂`, `c₂ = υ₂ Ā₁ ρ₁`; Hurwitz slow flow:
   stable; a slow-flow root with `Re μ_s > 0`: unstable, with the Floquet eigenvector near
   `w₁ρ₁ + w₂ρ₂`; `CombinationDetuned.eig_detuned_stable`, `eig_detuned_unstable`).
-* `contDiff_ofReal`, `contDiff_re`, `contDiff_im`, `contDiff_conj`, `contDiff_cexp` — complex
-  phasor operations as smooth real maps, registered for `fun_prop`.
 * `rowPart`, `rowPart_eq`, `rowPart_add_compl`, `rowPart_star_add_compl`, `rowShare`,
   `rowShare_add_compl`, `rowPart_eq_rowShare` — row parts and row shares.
 
@@ -100,36 +99,6 @@ open TwoToOne (modReal)
 open Combination (slowMatrix charFun)
 open CombinationAveraging (modalForm)
 open ForcedOrbit (matX smDx smMwV smJV harm DxC ofv fderivWC gridSrc uAng uMag)
-
-/-! ### Complex phasor arithmetic as smooth real maps
-
-The fields of grid-connected converters are written with complex phasors. As maps of real
-variables, `ofReal`, `re`, `im`, conjugation and `exp` are smooth (they are real-linear, or `exp`);
-registered for `fun_prop`. -/
-
-section Smooth
-
-/-- `x ↦ (x : ℂ)` is smooth over `ℝ`. -/
-@[fun_prop, tmio T, powerlib_foundation] theorem contDiff_ofReal {n : WithTop ℕ∞} :
-    ContDiff ℝ n (fun x : ℝ => (x : ℂ)) := Complex.ofRealCLM.contDiff
-
-/-- `Re` is smooth over `ℝ`. -/
-@[fun_prop, tmio T, powerlib_foundation] theorem contDiff_re {n : WithTop ℕ∞} :
-    ContDiff ℝ n (fun z : ℂ => z.re) := Complex.reCLM.contDiff
-
-/-- `Im` is smooth over `ℝ`. -/
-@[fun_prop, tmio T, powerlib_foundation] theorem contDiff_im {n : WithTop ℕ∞} :
-    ContDiff ℝ n (fun z : ℂ => z.im) := Complex.imCLM.contDiff
-
-/-- Conjugation is smooth over `ℝ`. -/
-@[fun_prop, tmio T, powerlib_foundation] theorem contDiff_conj {n : WithTop ℕ∞} :
-    ContDiff ℝ n (fun z : ℂ => starRingEnd ℂ z) := Complex.conjCLE.contDiff
-
-/-- `exp` is smooth over `ℝ`. -/
-@[fun_prop, tmio T, powerlib_foundation] theorem contDiff_cexp {n : WithTop ℕ∞} :
-    ContDiff ℝ n (fun z : ℂ => Complex.exp z) := Complex.contDiff_exp (𝕜 := ℝ)
-
-end Smooth
 
 /-! ### Rotation invariance -/
 
