@@ -45,7 +45,10 @@ Scope.
   growth is of the order `t` as well (`φ(x₂(t)) ~ 1/(at)`), not quantified from above here.
 * With a Lipschitz derivative (fields of class `C²`) the boundary rate is attained at semisimple
   multipliers: `theorem/Periodic/AndronovWittBoundaryRate.lean` and, without a global Lipschitz
-  bound, `AndronovWittBoundaryRateLocal.andronov_witt_boundaryRate_local`.
+  bound, for `f` of class `C¹` with a locally Lipschitz derivative,
+  `AndronovWittBoundaryRateLocal.andronov_witt_boundaryRate_local`. The derivative of `c1Field`
+  is not locally Lipschitz at the plane `z₂ = 0` (`g'(z) + a = a φ + a φ²/(1 + z²)` is of the
+  order `1/log(1/|z|)`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/Periodic/AndronovWittBoundaryRate.lean` (Scope: "For a field

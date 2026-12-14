@@ -29,15 +29,18 @@ the whole orbit, states its constants, and removes the global Lipschitz bounds.
   monodromy. A uniform asymptotic phase of `f̃` is one of `f`, and the solutions of `f` near the
   orbit exist for all forward time: those of `f̃` stay within `C δ < 1` of the orbit, where
   `f̃ = f`, and solutions of `f` are unique. Conversely orbital decay of the solutions of `f` (with
-  existence) is orbital decay of those of `f̃`. For `f` of class `C²` the derivative of `f̃` is of
-  class `C¹` with compact support, hence Lipschitz (`exists_lipschitzWith_fderiv_localField`), so
-  `f̃` satisfies the hypotheses of `theorem/Periodic/AndronovWittBoundaryRate.lean`.
+  existence) is orbital decay of those of `f̃`. For `f` of class `C¹` with `Df` locally Lipschitz
+  (for instance `f` of class `C²`) the derivative `Df̃(x) = Df(ψ_R(x)) Dψ_R(x)` is globally
+  Lipschitz (`exists_lipschitzWith_fderiv_localField`: `Df` is Lipschitz and bounded on the
+  compact range of `ψ_R`, and `ψ_R`, `Dψ_R` are Lipschitz and bounded), so `f̃` satisfies the
+  hypotheses of `theorem/Periodic/AndronovWittBoundaryRate.lean`.
 * **The theorems.** `andronov_witt_rate_local`: every rate `λ < −log ρ/T` for `f` of class `C¹`
   (existence, uniform Lipschitz phase, orbital decay; the localization of
   `AndronovWittRate.andronov_witt_rate`). `asymptoticPhase_boundaryRate_local` (sufficiency, `f`
-  of class `C²`), `norm_sectionMatrix_pow_le_of_decay_local` (necessity, `f` of class `C¹`),
-  `norm_pow_le_iff_multipliers` (the power bound in the multipliers, `C²`), and the criterion
-  `andronov_witt_boundaryRate_local`: for `f` of class `C²` and `λ > 0` the orbit attracts at the
+  of class `C¹` with locally Lipschitz `Df`), `norm_sectionMatrix_pow_le_of_decay_local`
+  (necessity, `f` of class `C¹`), `norm_pow_le_iff_multipliers` (the power bound in the
+  multipliers, locally Lipschitz `Df`), and the criterion `andronov_witt_boundaryRate_local`: for
+  `f` of class `C¹` with locally Lipschitz `Df` and `λ > 0` the orbit attracts at the
   rate `λ` (with asymptotic phase, or in orbital distance, the solutions near `x_*(0)` existing)
   exactly when `1` is simple and the multipliers of modulus `≥ e^{−λT}` other than `1` have
   modulus `e^{−λT}` and are semisimple.
@@ -54,7 +57,8 @@ Scope.
 * The uniform forms (`uniform_of_section`, `asymptoticPhase_boundaryRate`,
   `infDist_orbit_boundaryRate`, `boundaryRate_iff_uniform`) assume `f` globally `K`-Lipschitz
   (and, at the boundary, differentiable with Lipschitz derivative). The local forms assume only
-  `f` of class `C²` (sufficiency, criterion) or `C¹` (necessity, rates below `−log ρ/T`); the
+  `f` of class `C¹` with locally Lipschitz `Df` (sufficiency, criterion; this covers `C²`) or
+  `C¹` (necessity, rates below `−log ρ/T`); the
   necessity assumes that the solutions from the ball about `x_*(0)` exist (sufficiency proves it).
 * The constants are explicit for the phase and the rate from `x_*(0)`
   (`asymptoticPhase_boundaryRate_explicit`); the Lipschitz constant of the phase, the uniform
@@ -84,7 +88,7 @@ Results.
 * `andronov_witt_rate_local` — every rate below `−log ρ/T`, `f` of class `C¹`.
 * `asymptoticPhase_boundaryRate_local`, `norm_sectionMatrix_pow_le_of_decay_local`,
   `norm_pow_le_iff_multipliers`, **the theorem** `andronov_witt_boundaryRate_local` — the
-  boundary rate for `f` of class `C²`.
+  boundary rate for `f` of class `C¹` with locally Lipschitz `Df`.
 
 Corrections.
 None: the extensions that `theorem/Periodic/AndronovWittBoundaryRate.lean` and
@@ -518,29 +522,54 @@ derivative, `V = ‖f(x_*(0))‖`, `W = boundaryWeight`, and let `‖DΠ(p)ᵏ�
 
 /-! ## Fields without a global Lipschitz bound -/
 
-/-- **The localized field of a `C²` field has a Lipschitz derivative.** For `f` of class `C²` the
-localized field `f̃ = f ∘ ψ_R` (`LocalField.localField`) is constant outside the support of the
-bump, so its derivative is of class `C¹` with compact support, hence globally Lipschitz. -/
+/-- **The localized field has a Lipschitz derivative when `Df` is locally Lipschitz.** For `f`
+of class `C¹` with `Df` locally Lipschitz (for instance `f` of class `C²`) the localized field
+`f̃ = f ∘ ψ_R` (`LocalField.localField`) has `Df̃(x) = Df(ψ_R(x)) Dψ_R(x)`: `ψ_R` takes values in
+the compact ball of radius `max R 1 + 1`, where `Df` is Lipschitz and bounded, and `ψ_R`, `Dψ_R`
+are Lipschitz and bounded (smooth with compact support), so `Df̃` is globally Lipschitz. -/
 @[tmio T, powerlib_foundation] theorem exists_lipschitzWith_fderiv_localField
-    (hf : ContDiff ℝ 2 f) (R : ℝ) :
+    (hf : ContDiff ℝ 1 f) (hDf : LocallyLipschitz (fderiv ℝ f)) (R : ℝ) :
     ∃ L : NNReal, LipschitzWith L (fderiv ℝ (LocalField.localField (fun _ => f) R 0)) := by
-  set fl := LocalField.localField (fun _ : ℝ => f) R 0 with hfl
-  have hfl2 : ContDiff ℝ 2 fl := LocalField.contDiff_localField (G := fun _ => f) hf
-  have hd1 : ContDiff ℝ 1 (fderiv ℝ fl) := hfl2.fderiv_right (by norm_num)
+  set ψ := LocalField.cutoff (X := Fin n) R with hψ
+  set B := Metric.closedBall (0 : Fin n → ℝ) (max R 1 + 1) with hB
+  have hψB : ∀ x, ψ x ∈ B := fun x => by
+    rw [hB, Metric.mem_closedBall, dist_zero_right]; exact LocalField.norm_cutoff_le R x
+  have hBc : IsCompact B := isCompact_closedBall _ _
+  obtain ⟨L₁, hL₁⟩ := (hDf.locallyLipschitzOn (s := B)).exists_lipschitzOnWith_of_compact hBc
+  obtain ⟨M₁, hM₁⟩ := hBc.exists_bound_of_continuousOn
+    (hf.continuous_fderiv one_ne_zero).continuousOn
+  obtain ⟨M₃, hM₃⟩ := LocalField.exists_bound_fderiv_cutoff (X := Fin n) R
+  have hcs : HasCompactSupport ψ := (LocalField.bump (X := Fin n) R).hasCompactSupport.smul_right
+  obtain ⟨Lψ, hLψ⟩ :=
+    (LocalField.contDiff_cutoff (X := Fin n) R 1).lipschitzWith_of_hasCompactSupport hcs one_ne_zero
+  obtain ⟨L₃, hL₃⟩ := ((LocalField.contDiff_cutoff (X := Fin n) R 2).fderiv_right
+    (m := 1) (by norm_num)).lipschitzWith_of_hasCompactSupport (hcs.fderiv ℝ) one_ne_zero
   have hGd : ∀ (t : ℝ) x, DifferentiableAt ℝ ((fun _ : ℝ => f) t) x :=
-    fun _ x => (hf.differentiable (by norm_num)) x
-  have hsupp : support (fderiv ℝ fl) ⊆
-      tsupport (fderiv ℝ (LocalField.cutoff (X := Fin n) R)) := by
-    intro x hx
-    apply subset_tsupport
-    intro h0
-    apply hx
-    rw [hfl, LocalField.fderiv_localField hGd R 0 x, h0]
-    exact ContinuousLinearMap.comp_zero _
-  have hcs0 : HasCompactSupport (LocalField.cutoff (X := Fin n) R) :=
-    (LocalField.bump (X := Fin n) R).hasCompactSupport.smul_right
-  have hcs : HasCompactSupport (fderiv ℝ fl) := (hcs0.fderiv ℝ).mono' hsupp
-  exact hd1.lipschitzWith_of_hasCompactSupport hcs (by norm_num)
+    fun _ x => (hf.differentiable one_ne_zero) x
+  have hD := LocalField.fderiv_localField hGd R 0
+  set c := L₁ * Lψ * max M₃ 0 + max M₁ 0 * L₃ with hc
+  refine ⟨c.toNNReal, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
+  rw [dist_eq_norm, hD, hD, Real.coe_toNNReal _ (by positivity)]
+  set A := fderiv ℝ f (ψ x)
+  set A' := fderiv ℝ f (ψ y)
+  set D := fderiv ℝ ψ x
+  set D' := fderiv ℝ ψ y
+  have e : A.comp D - A'.comp D' = (A - A').comp D + A'.comp (D - D') := by
+    rw [ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_sub]; abel
+  have hA : ‖A - A'‖ ≤ L₁ * Lψ * dist x y := by
+    rw [← dist_eq_norm, mul_assoc]
+    refine (hL₁.dist_le_mul _ (hψB x) _ (hψB y)).trans ?_
+    exact mul_le_mul_of_nonneg_left (hLψ.dist_le_mul x y) L₁.2
+  have hD' : ‖D - D'‖ ≤ L₃ * dist x y := by rw [← dist_eq_norm]; exact hL₃.dist_le_mul x y
+  have hAn : ‖A'‖ ≤ max M₁ 0 := (hM₁ _ (hψB y)).trans (le_max_left _ _)
+  have hDn : ‖D‖ ≤ max M₃ 0 := (hM₃ x).trans (le_max_left _ _)
+  rw [e]
+  calc ‖(A - A').comp D + A'.comp (D - D')‖ ≤ ‖A - A'‖ * ‖D‖ + ‖A'‖ * ‖D - D'‖ :=
+        (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opNorm_comp_le _ _)
+          (ContinuousLinearMap.opNorm_comp_le _ _))
+    _ ≤ L₁ * Lψ * dist x y * max M₃ 0 + max M₁ 0 * (L₃ * dist x y) := by
+        gcongr
+    _ = c * dist x y := by rw [hc]; ring
 
 /-- The localized field of a periodic orbit: a radius `R` beyond the tube of radius `1` about the
 orbit, where `f̃ = f`; `f̃` is globally Lipschitz, has `x_*` as a solution and the same
@@ -739,13 +768,15 @@ distance. -/
 
 /-! ## The boundary rate without a global Lipschitz bound -/
 
-/-- **Sufficiency at the boundary rate for a `C²` field without a global Lipschitz bound.** Let
-`x_*` be a `T`-periodic solution of `ẋ = f(x)`, `f` of class `C²`, and let the Poincaré Jacobian
+/-- **Sufficiency at the boundary rate without a global Lipschitz bound.** Let `x_*` be a
+`T`-periodic solution of `ẋ = f(x)`, `f` of class `C¹` with locally Lipschitz derivative (for
+instance `f` of class `C²`), and let the Poincaré Jacobian
 satisfy `‖DΠ(p)ᵏ‖ ≤ M₀ e^{−λkT}`, `λ > 0`. Then every point within `δ` of the orbit starts a
 solution on `[0, ∞)`, the solutions have the asymptotic phase at the rate `λ`, Lipschitz and
 uniform from every point `x_*(σ)`, and the orbit attracts at the rate `λ` in orbital distance. -/
-@[tmio T, powerlib_foundation] theorem asymptoticPhase_boundaryRate_local (hf : ContDiff ℝ 2 f)
-    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+@[tmio T, powerlib_foundation] theorem asymptoticPhase_boundaryRate_local (hf : ContDiff ℝ 1 f)
+    (hDf : LocallyLipschitz (fderiv ℝ f)) {xs : ℝ → Fin n → ℝ}
+    (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) {lam M₀ : ℝ} (hlam : 0 < lam)
     (hpow : ∀ k : ℕ, ‖(sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0))) ^ k‖ ≤
       M₀ * Real.exp (-(lam * T)) ^ k) :
@@ -759,18 +790,17 @@ uniform from every point `x_*(σ)`, and the orbit attracts at the rate `λ` in o
       IsIntegralCurveOn x (fun _ => f) (Ici 0) → Metric.infDist (x 0) (range xs) < δ →
       ∀ t, 0 ≤ t → Metric.infDist (x t) (range xs) ≤
         C * Real.exp (-(lam * t)) * Metric.infDist (x 0) (range xs) := by
-  have hf1 : ContDiff ℝ 1 f := hf.of_le (by norm_num)
-  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := orbit_localField hf1 hxs hT hper
+  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := orbit_localField hf hxs hT hper
   set fl := LocalField.localField (fun _ => f) R 0 with hfl
-  have hfl2 : ContDiff ℝ 2 fl := LocalField.contDiff_localField (G := fun _ => f) hf
-  obtain ⟨L₂', hL₂'⟩ := exists_lipschitzWith_fderiv_localField hf R
+  have hfl1 : ContDiff ℝ 1 fl := LocalField.contDiff_localField (G := fun _ => f) hf
+  obtain ⟨L₂', hL₂'⟩ := exists_lipschitzWith_fderiv_localField hf hDf R
   have hfp : fl (xs 0) = f (xs 0) := hflf _ (hR1 _ 0 (by simp))
   have hpow' : ∀ k : ℕ,
       ‖(sectionMatrix (monodromy (variationalMatrix fl xs) T 0) (fl (xs 0))) ^ k‖ ≤
         M₀ * Real.exp (-(lam * T)) ^ k := by
     rw [hvar, hfp]; exact hpow
-  obtain ⟨hex, hun⟩ := uniform_of_localField hf1 hflK hR1 hflf hlam.le
-    (asymptoticPhase_boundaryRate (hfl2.differentiable (by norm_num)) hflK hL₂' hxsl hT hper hlam
+  obtain ⟨hex, hun⟩ := uniform_of_localField hf hflK hR1 hflf hlam.le
+    (asymptoticPhase_boundaryRate (hfl1.differentiable one_ne_zero) hflK hL₂' hxsl hT hper hlam
       hpow')
   exact ⟨hex, hun, infDist_of_uniform hun⟩
 
@@ -802,14 +832,15 @@ and all `k`. -/
   rw [hvar, hfp] at h
   exact ⟨_, h⟩
 
-/-- **The power bound in the multipliers, for a `C²` field.** For a nonconstant `T`-periodic orbit
-of a field of class `C²` and `λ > 0`, `‖DΠ(p)ᵏ‖ ≤ M₀ e^{−λkT}` for some `M₀` and all `k` exactly
+/-- **The power bound in the multipliers.** For a nonconstant `T`-periodic orbit of a field of
+class `C¹` with locally Lipschitz derivative and `λ > 0`, `‖DΠ(p)ᵏ‖ ≤ M₀ e^{−λkT}` for some `M₀` and all `k` exactly
 when `1` is a simple multiplier, every other multiplier has modulus `≤ e^{−λT}`, and those of
 modulus `e^{−λT}` are semisimple (read on the localized field, which has the same monodromy,
 from `AndronovWittBoundaryRate.boundaryRate_iff` and
 `AndronovWittBoundaryRate.andronov_witt_boundaryRate`). -/
-@[tmio T, powerlib_foundation] theorem norm_pow_le_iff_multipliers (hf : ContDiff ℝ 2 f)
-    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+@[tmio T, powerlib_foundation] theorem norm_pow_le_iff_multipliers (hf : ContDiff ℝ 1 f)
+    (hDf : LocallyLipschitz (fderiv ℝ f)) {xs : ℝ → Fin n → ℝ}
+    (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {lam : ℝ} (hlam : 0 < lam) :
     (∃ M₀ : ℝ, ∀ k : ℕ,
       ‖(sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0))) ^ k‖ ≤
@@ -822,12 +853,11 @@ from `AndronovWittBoundaryRate.boundaryRate_iff` and
             ((monodromy (variationalMatrix f xs) T 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v =
               0 →
             ((monodromy (variationalMatrix f xs) T 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
-  have hf1 : ContDiff ℝ 1 f := hf.of_le (by norm_num)
-  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := orbit_localField hf1 hxs hT hper
+  obtain ⟨R, K', hflK, hR1, hflf, hxsl, hvar⟩ := orbit_localField hf hxs hT hper
   set fl := LocalField.localField (fun _ => f) R 0 with hfl
-  have hfl2 : ContDiff ℝ 2 fl := LocalField.contDiff_localField (G := fun _ => f) hf
-  have hfld : Differentiable ℝ fl := hfl2.differentiable (by norm_num)
-  obtain ⟨L₂', hL₂'⟩ := exists_lipschitzWith_fderiv_localField hf R
+  have hfl1 : ContDiff ℝ 1 fl := LocalField.contDiff_localField (G := fun _ => f) hf
+  have hfld : Differentiable ℝ fl := hfl1.differentiable one_ne_zero
+  obtain ⟨L₂', hL₂'⟩ := exists_lipschitzWith_fderiv_localField hf hDf R
   have hfp : fl (xs 0) = f (xs 0) := hflf _ (hR1 _ 0 (by simp))
   have hnel : fl (xs 0) ≠ 0 := by rwa [hfp]
   have h1 := (AndronovWittBoundaryRate.boundaryRate_iff hfld hflK hL₂' hxsl hT hper hnel hlam).1
@@ -837,8 +867,9 @@ from `AndronovWittBoundaryRate.boundaryRate_iff` and
   rw [hvar] at h2
   exact h1.symm.trans h2
 
-/-- **The Andronov–Witt theorem at every rate for a `C²` field without a global Lipschitz
-bound.** Let `x_*` be a nonconstant `T`-periodic orbit of `ẋ = f(x)`, `f` of class `C²`, and
+/-- **The Andronov–Witt theorem at every rate without a global Lipschitz bound.** Let `x_*` be a
+nonconstant `T`-periodic orbit of `ẋ = f(x)`, `f` of class `C¹` with locally Lipschitz
+derivative (for instance `f` of class `C²`), and
 `λ > 0`. Each of the following is equivalent to: `1` is a simple multiplier, every other
 multiplier has modulus `≤ e^{−λT}`, and those of modulus `e^{−λT}` are semisimple. (a) For some
 `δ > 0`, `C ≥ 0` every point of the ball `‖ξ − x_*(0)‖ < δ` starts a solution on `[0, ∞)`, and
@@ -847,8 +878,9 @@ every such solution has a phase `θ`, `|θ| ≤ C ‖x(0) − x_*(0)‖`, with
 ball starts a solution on `[0, ∞)`, and every such solution has
 `dist(x(t), x_*(ℝ)) ≤ C e^{−λt} ‖x(0) − x_*(0)‖`. At `λ = −log ρ/T` the rate is attained exactly
 when the multipliers of modulus `ρ` are semisimple. -/
-@[tmio T, powerlib_foundation] theorem andronov_witt_boundaryRate_local (hf : ContDiff ℝ 2 f)
-    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+@[tmio T, powerlib_foundation] theorem andronov_witt_boundaryRate_local (hf : ContDiff ℝ 1 f)
+    (hDf : LocallyLipschitz (fderiv ℝ f)) {xs : ℝ → Fin n → ℝ}
+    (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {lam : ℝ} (hlam : 0 < lam) :
     ((∃ δ C : ℝ, 0 < δ ∧ 0 ≤ C ∧ (∀ ξ : Fin n → ℝ, ‖ξ - xs 0‖ < δ →
         ∃ x : ℝ → Fin n → ℝ, x 0 = ξ ∧ IsIntegralCurveOn x (fun _ => f) (Ici 0)) ∧
@@ -876,8 +908,7 @@ when the multipliers of modulus `ρ` are semisimple. -/
             ((monodromy (variationalMatrix f xs) T 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v =
               0 →
             ((monodromy (variationalMatrix f xs) T 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) := by
-  have hf1 : ContDiff ℝ 1 f := hf.of_le (by norm_num)
-  rw [← norm_pow_le_iff_multipliers hf hxs hT hper hne hlam]
+  rw [← norm_pow_le_iff_multipliers hf hDf hxs hT hper hne hlam]
   -- (a) gives (b)
   have hab : (∃ δ C : ℝ, 0 < δ ∧ 0 ≤ C ∧ (∀ ξ : Fin n → ℝ, ‖ξ - xs 0‖ < δ →
         ∃ x : ℝ → Fin n → ℝ, x 0 = ξ ∧ IsIntegralCurveOn x (fun _ => f) (Ici 0)) ∧
@@ -905,7 +936,7 @@ when the multipliers of modulus `ρ` are semisimple. -/
       ∃ M₀ : ℝ, ∀ k : ℕ,
         ‖(sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0))) ^ k‖ ≤
           M₀ * Real.exp (-(lam * T)) ^ k := fun ⟨δ, C, hδ, hex, h⟩ =>
-    norm_sectionMatrix_pow_le_of_decay_local hf1 hxs hT hper hne hlam.le hδ hex h
+    norm_sectionMatrix_pow_le_of_decay_local hf hxs hT hper hne hlam.le hδ hex h
   -- the power bound gives (a)
   have hpa : (∃ M₀ : ℝ, ∀ k : ℕ,
         ‖(sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0))) ^ k‖ ≤
@@ -917,7 +948,7 @@ when the multipliers of modulus `ρ` are semisimple. -/
           ∀ t, 0 ≤ t → ‖x t - xs (t + θ)‖ ≤ C * Real.exp (-(lam * t)) * ‖x 0 - xs 0‖ := by
     rintro ⟨M₀, hM₀⟩
     obtain ⟨⟨δ₁, hδ₁, hex⟩, ⟨δ₂, C, L, hδ₂, hC, hL0, hph⟩, -⟩ :=
-      asymptoticPhase_boundaryRate_local hf hxs hT hper hlam hM₀
+      asymptoticPhase_boundaryRate_local hf hDf hxs hT hper hlam hM₀
     obtain ⟨Θ, hΘ0, hΘL, hΘ⟩ := hph 0
     refine ⟨min δ₁ δ₂, max C L, lt_min hδ₁ hδ₂, le_max_of_le_left hC, fun ξ hξ => ?_,
       fun x hx hx0 => ⟨Θ (x 0), ?_, fun t ht => ?_⟩⟩

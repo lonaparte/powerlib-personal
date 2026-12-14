@@ -62,7 +62,8 @@ Scope.
   is a `C¹`, globally Lipschitz field with simple multipliers that attracts at every rate below `a`
   but not at `a` (for `λ < −log ρ/T` it is `AndronovWittRate.andronov_witt_rate`). Fields without a
   global Lipschitz bound are treated in `theorem/Periodic/AndronovWittBoundaryRateLocal.lean`
-  (`AndronovWittBoundaryRateLocal.andronov_witt_boundaryRate_local`, `f` of class `C²`).
+  (`AndronovWittBoundaryRateLocal.andronov_witt_boundaryRate_local`, `f` of class `C¹` with
+  locally Lipschitz `Df`, for instance `C²`).
 * The rate is measured from `x_*(0)`: solutions with `‖x(0) − x_*(0)‖ < δ`; the phase is a
   Lipschitz function `Θ(x(0))`, `Θ(x_*(0)) = 0` (in the criterion: a phase `θ` of each solution
   with `|θ| ≤ C ‖x(0) − x_*(0)‖`). The uniform version from every point `x_*(σ)` of the orbit and
