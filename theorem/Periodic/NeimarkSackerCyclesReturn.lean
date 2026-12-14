@@ -31,9 +31,11 @@ map uncomputed (Scope: "checked numerically"). This module computes it along eve
 Scope.
 * `ℝ⁴ = Fin 4 → ℝ`, solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`), the planar coordinate
   `Transform.toComplex`; the return map is described along every solution (by the solution's
-  values at `0` and `2π`), not as a function `ℝ² → ℝ²`: the existence of solutions for every
-  initial point of the section is not shown here (`CriticalCycles.exists_solution_planar`
-  covers the neighbourhood of the cycle in each plane), so the verdict theorems of
+  values at `0` and `2π`), not as a function `ℝ² → ℝ²`: the existence and uniqueness of
+  solutions from every section point with `|z₂|² < 1`, the first return time `2π` and the return
+  map as the time-`2π` solution map are
+  `NeimarkSackerCyclesReturnMap.nsField_exists_unique` and
+  `NeimarkSackerCyclesReturnMap.nsField_returnMap`; the verdict theorems of
   `theorem/Map/NeimarkSackerHigher.lean` are not applied to the return map; the expansion above
   is the hypothesis they take, with `U = z`.
 * Generic mathematics; no model family.
