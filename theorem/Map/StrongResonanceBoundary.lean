@@ -42,12 +42,15 @@ Scope.
   is nonresonant at `μ⁴ = 1`) is constructed in `theorem/Map/StrongResonanceNormalForm.lean`
   (`StrongResonanceNormalForm.resonance14_nf14_of_jet`, coefficients
   `StrongResonanceNormalForm.nf14Coeff`, verdict
-  `StrongResonanceNormalForm.resonance14_boundary_of_jet`); `Λ = 0` is not decided; no rates, no
-  invariant circles.
-* Not covered: the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray is then a
-  double zero of the angular flow, the cubic flow has the semidefinite first integral
+  `StrongResonanceNormalForm.resonance14_boundary_of_jet`); `Λ = 0` is not decided (both verdicts
+  occur with the same `nf14`: `StrongResonanceDegenerate.resonance14_boundary_zero_undecided`); no
+  rates, no invariant circles.
+* Not covered: a criterion on the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray
+  is then a double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
-  the fifth-order terms; no verdict and no example pair are proved).
+  the fifth-order terms). A stable and an unstable family with the same `nf14` on that band are
+  `StrongResonanceDegenerate.resonance14_lyapunov_zero_examples`
+  (`theorem/Map/StrongResonanceDegenerate.lean`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35

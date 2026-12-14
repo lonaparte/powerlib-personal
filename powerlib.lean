@@ -996,6 +996,7 @@ import theorem.Map.NeimarkSackerFirstCoeff
 import theorem.Map.NeimarkSackerEscape
 import theorem.Map.StrongResonanceBoundary
 import theorem.Map.StrongResonanceNormalForm
+import theorem.Map.StrongResonanceDegenerate
 import theorem.LinearAlgebra.Complexification
 import theorem.LinearAlgebra.ResolventGrowth
 import theorem.LinearAlgebra.DiscreteLyapunov

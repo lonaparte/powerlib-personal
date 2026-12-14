@@ -39,7 +39,9 @@ the Taylor polynomial `F(z) = μ z + ∑_{2 ≤ j + k ≤ 3} g_{jk} zʲ z̄ᵏ` 
   `ℓ₁ = 0` with `|d| < |c₁|` (`ns_lyapunov_zero_undecided`:
   `z ↦ μ z(1 + j|z|² ∓ |z|⁴)`, `c₁ = jμ`, `d = 0`, for every `|μ| = 1`); `c₁ = d = 0`
   (`Map.ns_coeff_zero_undecided`). With `ℓ₁ = 0` and `|c₁| < |d|`, `resonance14` gives
-  instability. Not decided here and without an example: `ℓ₁ = 0`, `|d| = |c₁| > 0`. The band
+  instability. Not decided here: `ℓ₁ = 0`, `|d| = |c₁| > 0` (a stable and an unstable family
+  with the same normal form of order five:
+  `StrongResonanceDegenerate.resonance14_lyapunov_zero_examples`). The band
   `ℓ₁ < 0`, `|d| = |c₁|` is decided at fifth order by `Re(c̄₁(c₂ − e₁c₁/d − e₀c̄₁/d̄))`
   (`theorem/Map/StrongResonanceBoundary.lean`, `StrongResonanceBoundary.resonance14_boundary`).
 
