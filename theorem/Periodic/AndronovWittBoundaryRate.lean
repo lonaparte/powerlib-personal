@@ -71,9 +71,10 @@ Scope.
   `AndronovWittBoundaryRateLocal.asymptoticPhase_boundaryRate`,
   `AndronovWittBoundaryRateLocal.infDist_orbit_boundaryRate` (criterion
   `AndronovWittBoundaryRateLocal.boundaryRate_iff_uniform`); the constants of sufficiency (radius
-  `min(r/(2M + 1), q(1 − q)/(4c₂M² + 1))`, `r = T/(2(W + 1))`, `c₂` =
-  `AndronovWittQuantitative.curvature`) are stated in
-  `AndronovWittBoundaryRateLocal.asymptoticPhase_boundaryRate_explicit`.
+  `min(r/(2M + 1), q(1 − q)/(4c₃M² + 1))`, `r = T/(2(W + 1))`, `c₃ = c₂ + K W e^{3KT/2}`, `c₂` =
+  `AndronovWittQuantitative.curvature`, and the Lipschitz constant `2MW/(1 − q)` of the phase) are
+  stated in `AndronovWittBoundaryRateLocal.asymptoticPhase_boundaryRate_explicit`, from every point
+  of the orbit in `AndronovWittBoundaryRateLocal.asymptoticPhase_boundaryRate_uniform_explicit`.
 * Generic mathematics; no model family.
 
 Source: A. A. Andronov and A. A. Witt, "Zur Stabilität nach Liapounoff", Phys. Z. Sowjetunion 4
