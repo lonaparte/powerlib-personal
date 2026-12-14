@@ -30,8 +30,8 @@ Scope.
   (`MarginDerivative.fullN_hasDerivAt_margin`) are in
   `theorem/ParametricResonance/MarginDerivative.lean`; its comparison with the slow-flow rate up
   to `O(ε²)` uniformly in `r`, `m'(ε, r) = −εT w'(r) + O(ε²)`, is
-  `MarginDerivativeUniform.fullN_margin_derivative_uniform` (given eigenvectors `w v ≠ 0` of the
-  critical multiplier, which is negative and simple).
+  `MarginDerivativeUniform.fullN_margin_derivative_uniform` (the critical multiplier is negative
+  and simple, with eigenvectors `w v ≠ 0`; no hypothesis at it).
 
 Source: wave-13 brief, items 4 and 8; `BlockAveraging.monodromy_blocks_of_frame`,
 `BlockAveraging.monodromy_blocks`, `BlockMargin.block_margin`, `MarginRate.averagingN_margin_rate`,

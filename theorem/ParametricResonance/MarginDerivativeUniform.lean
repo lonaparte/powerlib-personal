@@ -11,8 +11,8 @@ the `n`-state core (`BlockAveraging.fullN`) only as a secant rate for `ε ≪ |r
 `m'(ε, r) = −ε Re((w S'_ε v)/(w v) μ̄_c)/|μ_c|`. This file compares the two: for the weakened
 core with pump coefficient `c − r c_e` (`A(r)` differentiable, `A'` continuous) there are
 `r₀, ε₀, K` such that for all `|r| ≤ r₀`, `0 < ε ≤ ε₀` a real critical multiplier exists, every
-real critical multiplier `μ_c` is negative and simple, and for eigenvectors `w v ≠ 0` of `μ_c`
-and every selection `μ(r')` of a multiplier near `μ_c`, the margin `1 − |μ(r')|` is
+real critical multiplier `μ_c` is negative and simple, and there is `ρ > 0` such that for
+every selection `μ(r')` of a multiplier near `μ_c`, the margin `1 − |μ(r')|` is
 differentiable at `r` with `|m'(ε, r) − εT Re(c_e conj(c − r c_e))/w(r)| ≤ Kε²`,
 `w(r) = √(|c − r c_e|² − Δ²)`, and
 `T Re(c_e conj(c − r c_e))/w(r) = d/dr[T(α₀ − w(r))] = −T w'(r)`
@@ -46,9 +46,9 @@ Scope.
   `A'` continuous and pump coefficient `c − r c_e`; `|r| ≤ r₀` with `r₀` the neighbourhood of
   `averagingN_margin_expansion_uniform`; one constant `K` for all such `r` and all
   `0 < ε ≤ ε₀`.
-* The sign and the simplicity of the critical multiplier are derived (`block_margin_simple`);
-  the right and left eigenvectors `v`, `w` with `w v ≠ 0` stay hypotheses (that a simple
-  eigenvalue has such eigenvectors is not in the library).
+* The sign and the simplicity of the critical multiplier are derived (`block_margin_simple`),
+  and so are right and left eigenvectors `v`, `w` with `w v ≠ 0`
+  (`Modal.exists_eigenvectors_dotProduct_ne_zero`); no hypothesis is left at `μ_c`.
 * Not proved: continuity of `r ↦ m'(ε, r)` (`C¹` of a simple eigenvalue).
 
 Source: wave-14 brief H4c; `MarginRateUniform.averagingN_margin_secant_rate` (the secant rate),
@@ -70,8 +70,8 @@ Results.
 
 Corrections.
 * `MarginRateUniform`, `MarginDerivative` (Scope: "its comparison with the slow-flow rate up to
-  `O(ε²)` uniformly in `r` is not assembled"): assembled here, given eigenvectors `w v ≠ 0` of
-  the critical multiplier.
+  `O(ε²)` uniformly in `r` is not assembled"): assembled here, with no hypothesis at the
+  critical multiplier.
 * `MarginDerivative` (Scope: `BlockMargin.block_margin` "does not expose the multiplicity"): the
   critical multiplier is simple (`block_margin_simple`).
 
@@ -397,10 +397,10 @@ setting of `MarginRateUniform.averagingN_margin_expansion_uniform` with `A` diff
 the first-order coefficient `T(α₀ − w(r))` has derivative `T Re(c_e conj(c − r c_e))/w(r)`
 (`= −T w'(r)`), and for every `0 < ε ≤ ε₀` the monodromy has a real critical multiplier, every
 real critical multiplier `μ_c` (every multiplier of modulus `≤ |μ_c|`) is negative and a simple
-root of the characteristic polynomial, and for right and left eigenvectors `w v ≠ 0` of `μ_c`
-there is `ρ > 0` such that for every selection `μ(x)` of a
-multiplier in `B(μ_c, ρ)` near `r` the margin `1 − |μ(x)|` has a derivative `m'` at `r` with
-`|m' − εT Re(c_e conj(c − r c_e))/w(r)| ≤ Kε²`. -/
+root of the characteristic polynomial, and there is `ρ > 0` such that for every selection
+`μ(x)` of a multiplier in `B(μ_c, ρ)` near `r` the margin `1 − |μ(x)|` has a derivative `m'`
+at `r` with `|m' − εT Re(c_e conj(c − r c_e))/w(r)| ≤ Kε²` (right and left eigenvectors of `μ_c`
+with `w v ≠ 0` exist by `Modal.exists_eigenvectors_dotProduct_ne_zero`). -/
 @[tmio T, powerlib_foundation] theorem fullN_margin_derivative_uniform {s d ω : ℝ}
     (hω : 0 < ω) (As : Matrix Y Y ℝ) {A A' : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
     (hAd : ∀ r, HasDerivAt A (A' r) r)
@@ -428,11 +428,6 @@ multiplier in `B(μ_c, ρ)` near `r` the margin `1 − |μ(x)|` has a derivative
         (algebraMap ℝ ℂ)), ‖μ‖ ≤ |μc|) →
       μc < 0 ∧ ((monodromy (fullN s d ω As (A r) B Rm ε) (2 * Real.pi / ω) 0).map
         (algebraMap ℝ ℂ)).charpoly.rootMultiplicity (μc : ℂ) = 1 ∧
-      ∀ v w : Fin 2 ⊕ Y → ℂ,
-      (monodromy (fullN s d ω As (A r) B Rm ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v =
-        (μc : ℂ) • v →
-      w ᵥ* (monodromy (fullN s d ω As (A r) B Rm ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) =
-        (μc : ℂ) • w → w ⬝ᵥ v ≠ 0 →
       ∃ ρ > 0, ∀ μ : ℝ → ℂ, (∀ᶠ x in 𝓝 r, μ x ∈ spectrum ℂ
           ((monodromy (fullN s d ω As (A x) B Rm ε) (2 * Real.pi / ω) 0).map
             (algebraMap ℝ ℂ)) ∧ μ x ∈ ball (μc : ℂ) ρ) →
@@ -548,7 +543,8 @@ multiplier in `B(μ_c, ρ)` near `r` the margin `1 − |μ(x)|` has a derivative
   obtain ⟨hμneg, hμloc, hsimple⟩ := huniq μc (hmap ▸ hμc) (hmap ▸ hμmax)
   have hsimple' : ((monodromy (fullN s d ω As (A r) B Rm ε) T 0).map
       (algebraMap ℝ ℂ)).charpoly.rootMultiplicity (μc : ℂ) = 1 := hmap ▸ hsimple
-  refine ⟨hμneg, hsimple', fun v w hv hw hwv => ?_⟩
+  obtain ⟨v, w, hv, hw, hwv⟩ := Modal.exists_eigenvectors_dotProduct_ne_zero hsimple'
+  refine ⟨hμneg, hsimple', ?_⟩
   -- the Duhamel compressions
   set Gε := ∫ τ in (0 : ℝ)..T, transition (fullN s d ω As (A r) B Rm ε) T τ *
     modReal (A' r) ω τ * transition (fullN s d ω As (A r) B Rm ε) τ 0 with hGε

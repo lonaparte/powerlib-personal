@@ -33,8 +33,8 @@ Scope.
   (`BlockEigenprojection.block_eigenprojection`), `S'_ε = ∂_r S₁ + O(ε)`
   (`fullN_duhamel_sub_le`), and `(∂_r S₁)₁₁ = −T ∂_r M_slow(r)`
   (`MarginDerivativeUniform.duhamel_unperturbed_toBlocks₁₁`), whose projection on the slow
-  eigenvector is `−T w'(r)`; there `μ_c < 0` and its simplicity are derived, eigenvectors
-  `w v ≠ 0` stay hypotheses.
+  eigenvector is `−T w'(r)`; there `μ_c < 0`, its simplicity and eigenvectors `w v ≠ 0`
+  (`Modal.exists_eigenvectors_dotProduct_ne_zero`) are derived.
 
 Source: first-order eigenvalue perturbation (Kato, *Perturbation Theory for Linear Operators*,
 Ch. II §2.2) and the variation-of-constants derivative (Hartman, *Ordinary Differential

@@ -51,6 +51,8 @@ Existence of branches:
   `LinearMap.finrank_genEigenspace_le`: `dim ker (A₀ − λ₀)² ≤ rootMultiplicity = 1`).
 * `bordered_injective` — hence the bordered matrix `[[A₀ − λ₀ I, −v₀], [wᵀ, 0]]` is injective
   whenever `wᵀ v₀ ≠ 0`.
+* `exists_eigenvectors_dotProduct_ne_zero` — a simple eigenvalue has right and left eigenvectors
+  `M v = λ₀ v`, `wᵀ M = λ₀ wᵀ` with `wᵀ v ≠ 0` (`v` is not in the range of `M − λ₀`).
 * `exists_eigenvector_branch` — **differentiable eigenvector branch**: for a parameter `p` in a
   real Banach space `E`, entries of `A(p)` `C¹` at `p₀`, `λ₀` a simple eigenvalue of `A(p₀)`
   (root multiplicity one in `charpoly`), `A(p₀) v₀ = λ₀ v₀` and any `w` with `wᵀ v₀ ≠ 0`, there
@@ -319,6 +321,45 @@ the root multiplicity (Mathlib `LinearMap.finrank_genEigenspace_le`), hence is t
   simp only [zero_smul, mulVec_zero, smul_zero, sub_zero, zero_sub, neg_eq_zero,
     smul_eq_zero] at h1
   exact h1.resolve_right hv₀
+
+/-- **A simple eigenvalue has right and left eigenvectors with `wᵀ v ≠ 0`.** If `λ₀` is a root
+of `charpoly M` of multiplicity one, there are `v`, `w` with `M v = λ₀ v`, `wᵀ M = λ₀ wᵀ` and
+`wᵀ v ≠ 0`. A right eigenvector `v ≠ 0` exists since `det(λ₀ I − M) = 0`; it is not in the range
+of `M − λ₀` (no Jordan chain of length two, `eq_smul_of_mulVec_sub_eq_smul`), so a linear
+functional `w` vanishing on that range with `w v ≠ 0` exists (Mathlib
+`Submodule.exists_le_ker_of_notMem`), and vanishing on the range is `wᵀ M = λ₀ wᵀ`. -/
+@[tmio T, powerlib_foundation] theorem exists_eigenvectors_dotProduct_ne_zero
+    {M : Matrix n n ℂ} {lam₀ : ℂ} (hsimple : M.charpoly.rootMultiplicity lam₀ = 1) :
+    ∃ v w : n → ℂ, M *ᵥ v = lam₀ • v ∧ w ᵥ* M = lam₀ • w ∧ w ⬝ᵥ v ≠ 0 := by
+  have hχ0 : M.charpoly ≠ 0 := (Matrix.charpoly_monic _).ne_zero
+  have hz : M.charpoly.eval lam₀ = 0 :=
+    (rootMultiplicity_pos hχ0).mp (by rw [hsimple]; exact one_pos)
+  rw [Matrix.eval_charpoly] at hz
+  obtain ⟨v, hv, hAv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hz
+  have hMv : M *ᵥ v = lam₀ • v := by
+    rw [Matrix.sub_mulVec, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal,
+      Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero] at hAv
+    exact hAv.symm
+  set N : (n → ℂ) →ₗ[ℂ] (n → ℂ) := Matrix.toLin' M - lam₀ • LinearMap.id with hNdef
+  have hN : ∀ x, N x = M *ᵥ x - lam₀ • x := fun x => by simp [N, Matrix.toLin'_apply]
+  have hnot : v ∉ LinearMap.range N := by
+    rintro ⟨x, hx⟩
+    rw [hN] at hx
+    obtain ⟨a, rfl⟩ := eq_smul_of_mulVec_sub_eq_smul hsimple hv hMv (c := 1)
+      (by rw [hx, one_smul])
+    apply hv
+    rw [← hx, mulVec_smul, hMv, smul_comm, sub_self]
+  obtain ⟨f, hfv, hker⟩ := Submodule.exists_le_ker_of_notMem hnot
+  set w : n → ℂ := fun i => f fun j => if i = j then 1 else 0 with hwdef
+  have hwf : ∀ x, w ⬝ᵥ x = f x := fun x => by
+    rw [LinearMap.pi_apply_eq_sum_univ f x, dotProduct]
+    exact Finset.sum_congr rfl fun i _ => by rw [smul_eq_mul, mul_comm]
+  refine ⟨v, w, hMv, ?_, by rwa [hwf]⟩
+  funext j
+  have h := hker (LinearMap.mem_range_self N (Pi.single j 1))
+  rw [LinearMap.mem_ker, hN, map_sub, map_smul, ← hwf, ← hwf, dotProduct_mulVec,
+    dotProduct_single, dotProduct_single, mul_one, mul_one, smul_eq_mul, sub_eq_zero] at h
+  rw [h, Pi.smul_apply, smul_eq_mul]
 
 section Branch
 
