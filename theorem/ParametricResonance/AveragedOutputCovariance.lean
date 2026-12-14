@@ -3,11 +3,13 @@ import theorem.ParametricResonance.AveragedHalfSpectrum
 /-! # The averaged autocovariance of an arbitrary output near a Floquet multiplier
 
 ## Title
-Towards the half-frequency spectrum of a general output `c · x` (the residual of
+The half-frequency spectrum of a general output `c · x` (the residual of
 `AveragedSpectrum.half_frequency_avg_spectrum`, which treats the Floquet mode coordinate only):
 the period-averaged lag autocovariance of the state splits, on every lag cell, into a part that is
 geometric with ratio `μ` from period to period and a remainder bounded by `C ρᵏ` with an explicit
-constant `C`, `ρ` the bound of the other Floquet multipliers.
+constant `C`, `ρ` the bound of the other Floquet multipliers; summed over the lag cells, the
+spectral density of `c · x` at the pump half frequency is a first-cell term plus the mode term
+`−(2/(1 + μ)) ∫₀ᵀ cᵀR̄ₘ(σ)c cos(πσ/T) dσ`, up to `2T |c|² C K'/(1 − ρ)`.
 
 ## Scope
 * Deterministic matrix analysis on `Fin n` (Frobenius norm), the setting of `AveragedSpectrum`:
@@ -16,9 +18,7 @@ constant `C`, `ρ` the bound of the other Floquet multipliers.
   with a right eigenvector `v` of `M = Φ(T, 0)`; the complementary decay
   `‖Mᵏ (I − v wᵀ)‖ ≤ K' ρᵏ` is a hypothesis (it holds with `wᵀv = 1`, `wᵀM = μwᵀ` and any `ρ`
   above the moduli of the other multipliers).
-* Covariance level only. Not done: the spectral step for a general output (the half-frequency
-  density of `c · x` as `2/(1 + μ) ∫₀ᵀ cᵀR̄ₘ(σ)c cos(πσ/T) dσ` plus the spectral weight of the
-  remainder), and a remainder bound uniform as `μ → −1`: the constant `K⁵‖K_c‖/(2β)` contains
+* The remainder bound is not uniform as `μ → −1`: the constant `K⁵‖K_c‖/(2β)` contains
   the bound `K²‖K_c‖/(2β)` of the periodic covariance, which grows as the decay rate `β` of the
   whole system goes to `0`. The mode profile `R̄ₘ` is not reduced to a closed form: unlike the mode
   coordinate, its weight `c · Φ(t + σ, t)Φ(t, 0)v` varies along the period, so the brief's
@@ -27,18 +27,26 @@ constant `C`, `ρ` the bound of the other Floquet multipliers.
 
 ## Source
 Wave-14 brief H3b, item 2 (wave-14 report H3, item 2, "Not covered: an arbitrary fixed output");
+wave-14 brief H3c, item 1 (report H3b, item 2: "the spectral step");
 W. A. Gardner, *Cyclostationarity in Communications and Signal Processing*, IEEE Press (1994);
 S. Bittanti, P. Colaneri, *Periodic Systems: Filtering and Control*, Springer (2009); IEEE PES
 TR-110 "Forced Oscillations in Power Systems" (2023) §3.6 (ambient records); ENTSO-E/WindEurope
 Technical Group on Forced Oscillations Report (2026); `PeriodicCov.norm_pullbackCov_le`,
-`LinearAlgebra.fund_cocycle`.
+`LinearAlgebra.fund_cocycle`, `AveragedSpectrum.integral_Ioi_geometric_approx`,
+`AveragedSpectrum.spectralDensity_abs`.
 
 ## Results
 * `avgStateCov`, `modeStateProfile` — the averaged state autocovariance and the mode profile.
 * `avgStateCov_split` — `‖R̄((k + 1)T + σ) − μᵏ R̄ₘ(σ)‖ ≤ K⁵ ‖K_c‖/(2β) · K' ρᵏ`.
+* `half_frequency_output_spectrum` — `cᵀR̄(|·|)c` is integrable and
+  `S̄(π/T) = 2 ∫₀ᵀ cᵀR̄(σ)c cos(πσ/T) dσ − (2/(1 + μ)) ∫₀ᵀ cᵀR̄ₘ(σ)c cos(πσ/T) dσ + E`,
+  `|E| ≤ 2T · cᵀc · K⁵‖K_c‖/(2β) · K'/(1 − ρ)`.
 
 ## Corrections
-None: an extension (the covariance-level decomposition for an arbitrary output).
+* Wave-14 brief H3c, item 1, wrote the mode term as `(2/(1 + μ)) ∫₀ᵀ cᵀR̄ₘ(σ)c cos(πσ/T) dσ`.
+  On the cell `[(k + 1)T, (k + 2)T)` the weight `cos(πτ/T)` has the sign `(−1)ᵏ⁺¹`, so the cells
+  sum to `−1/(1 + μ)` times the profile integral, and the lag cell `[0, T)` (not covered by the
+  split) enters as its own term `2 ∫₀ᵀ cᵀR̄(σ)c cos(πσ/T) dσ`.
 
 ## Family and connection conclusions
 None: static evidence on linear periodic systems (second moments).
@@ -210,6 +218,150 @@ theorem avgStateCov_split (hA : Continuous A)
   calc T⁻¹ * ‖∫ t in (0 : ℝ)..T, E t‖ ≤ T⁻¹ * (K ^ 5 * ‖Kc‖ / (2 * β) * (K' * ρ ^ k) * T) :=
         mul_le_mul_of_nonneg_left hI (by positivity)
     _ = K ^ 5 * ‖Kc‖ / (2 * β) * (K' * ρ ^ k) := by field_simp
+
+/-! ## The half-frequency spectrum of an output -/
+
+/-- `|cᵀ X v| ≤ |c| ‖X‖ |v|` (Euclidean norms of the vectors, Frobenius norm of `X`). -/
+@[tmio T, powerlib_foundation]
+private theorem abs_dotProduct_mulVec_le_frob (X : Matrix (Fin n) (Fin n) ℝ) (c v : Fin n → ℝ) :
+    |c ⬝ᵥ (X *ᵥ v)| ≤ √(c ⬝ᵥ c) * ‖X‖ * √(v ⬝ᵥ v) := by
+  have he : c ⬝ᵥ (X *ᵥ v) = (replicateRow Unit c * X * replicateCol Unit v) () () := by
+    rw [Matrix.dotProduct_mulVec, ← Matrix.replicateRow_vecMul]
+    simp [Matrix.mul_apply, dotProduct]
+  have hn : ∀ M : Matrix Unit Unit ℝ, |M () ()| = ‖M‖ := fun M => by
+    rw [frobenius_norm_def]
+    simp only [Fintype.sum_unique, Real.norm_eq_abs]
+    rw [← Real.sqrt_eq_rpow, Real.rpow_two, Real.sqrt_sq_eq_abs, abs_abs]
+  have hl : ∀ u : Fin n → ℝ, ‖WithLp.toLp 2 u‖ = √(u ⬝ᵥ u) := fun u => by
+    rw [PiLp.norm_eq_of_L2]
+    congr 1
+    simp [dotProduct, Real.norm_eq_abs, sq]
+  rw [he, hn, ← hl, ← hl, ← frobenius_norm_replicateRow (ι := Unit),
+    ← frobenius_norm_replicateCol (ι := Unit)]
+  exact (frobenius_norm_mul _ _).trans (by gcongr; exact frobenius_norm_mul _ _)
+
+/-- `τ ↦ ∫₀ᵀ Φ(t + τ, t) Y(t) dt` is continuous for continuous `Y`. -/
+@[tmio T, powerlib_foundation]
+private theorem continuous_lagIntegral (hA : Continuous A)
+    (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
+    {Y : ℝ → Matrix (Fin n) (Fin n) ℝ} (hY : Continuous Y) :
+    Continuous fun τ => ∫ t in (0 : ℝ)..T, Φ (t + τ) t * Y t := by
+  have hc1 : Continuous fun z => Φ z 0 :=
+    continuous_iff_continuousAt.2 fun z => (hΦ z 0).continuousAt
+  have e : (fun p : ℝ × ℝ => Φ (p.2 + p.1) p.2 * Y p.2) =
+      fun p => Φ (p.2 + p.1) 0 * Φ 0 p.2 * Y p.2 := funext fun p => by
+    rw [fund_cocycle hA hΦ hΦ0]
+  refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (f := fun τ t => Φ (t + τ) t * Y t) ?_ 0 T
+  show Continuous fun p : ℝ × ℝ => Φ (p.2 + p.1) p.2 * Y p.2
+  rw [e]
+  exact ((hc1.comp (continuous_snd.add continuous_fst)).mul
+    ((fund_continuous_snd hA hΦ hΦ0 0).comp continuous_snd)).mul (hY.comp continuous_snd)
+
+/-- **The half-frequency spectrum of an arbitrary output: the mode term plus an explicit
+remainder.** In the setting of `avgStateCov_split` (`M v = μ v`,
+`‖Mᵏ (I − v wᵀ)‖ ≤ K' ρᵏ`), with `|μ| < 1` and `0 ≤ ρ < 1`, let `y = c · x` be any output and
+`r(τ) = cᵀR̄(τ)c` its period-averaged autocovariance, `r_m(σ) = cᵀR̄ₘ(σ)c`. Then `r(|·|)` is
+integrable and its spectral density at the pump half frequency `π/T` is
+`S̄(π/T) = 2 ∫₀ᵀ r(σ) cos(πσ/T) dσ − (2/(1 + μ)) ∫₀ᵀ r_m(σ) cos(πσ/T) dσ + E`,
+`|E| ≤ 2T · |c|² C K'/(1 − ρ)`, `C = K⁵‖K_c‖/(2β)` the constant of `avgStateCov_split`
+(`|c|² = cᵀc`, `K'/(1 − ρ) = K' ∑ₖ ρᵏ`). The first term is the lag cell `[0, T)`, the second
+the cells `[(k + 1)T, (k + 2)T)` summed geometrically (`cos` alternates, ratio `−μ`). -/
+@[tmio T, powerlib_foundation]
+theorem half_frequency_output_spectrum (hA : Continuous A)
+    (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
+    {K β : ℝ} (hβ : 0 < β) (hK : ∀ s t, s ≤ t → ‖Φ t s‖ ≤ K * Real.exp (-(β * (t - s))))
+    (hT : 0 < T) (hper : ∀ s t, s ≤ t → Φ (t + T) (s + T) = Φ t s)
+    (Kc : Matrix (Fin n) (Fin n) ℝ) {v w : Fin n → ℝ} (hv : Φ T 0 *ᵥ v = μ • v) (hμ : |μ| < 1)
+    {K' ρ : ℝ} (hρ : ∀ k : ℕ, ‖(Φ T 0) ^ k * (1 - vecMulVec v w)‖ ≤ K' * ρ ^ k)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (c : Fin n → ℝ) :
+    Integrable (fun τ => c ⬝ᵥ (avgStateCov Φ Kc T |τ| *ᵥ c)) ∧
+      ‖Stochastic.Periodogram.spectralDensity (fun τ => c ⬝ᵥ (avgStateCov Φ Kc T |τ| *ᵥ c))
+          (Real.pi / T) -
+        (((2 * ∫ σ in (0 : ℝ)..T, c ⬝ᵥ (avgStateCov Φ Kc T σ *ᵥ c) * Real.cos (Real.pi / T * σ))
+          - 2 / (1 + μ) * ∫ σ in (0 : ℝ)..T,
+            c ⬝ᵥ (modeStateProfile Φ Kc T v w σ *ᵥ c) * Real.cos (Real.pi / T * σ) : ℝ) : ℂ)‖ ≤
+      2 * T * ((c ⬝ᵥ c) * (K ^ 5 * ‖Kc‖ / (2 * β)) * K' / (1 - ρ)) := by
+  set r : ℝ → ℝ := fun τ => c ⬝ᵥ (avgStateCov Φ Kc T τ *ᵥ c) with hrdef
+  set rm : ℝ → ℝ := fun σ => c ⬝ᵥ (modeStateProfile Φ Kc T v w σ *ᵥ c) with hrmdef
+  set C := K ^ 5 * ‖Kc‖ / (2 * β) with hC
+  set ω := Real.pi / T with hω
+  have hPc : Continuous (pullbackCov Φ fun _ => Kc) := continuous_iff_continuousAt.2 fun t =>
+    (hasDerivAt_pullbackCov hA continuous_const hΦ hΦ0 hβ hK (q := ‖Kc‖) (fun _ => le_rfl)
+      t).continuousAt
+  have hc1 : Continuous fun z => Φ z 0 :=
+    continuous_iff_continuousAt.2 fun z => (hΦ z 0).continuousAt
+  have hrc : Continuous r := by
+    have h := (continuous_lagIntegral (T := T) hA hΦ hΦ0 hPc).const_smul T⁻¹
+    exact continuous_const.dotProduct (h.matrix_mulVec continuous_const)
+  have hrmc : Continuous rm := by
+    have hY : Continuous fun t => Φ t 0 * vecMulVec v w * Φ T t *
+        pullbackCov Φ (fun _ => Kc) t :=
+      ((hc1.mul continuous_const).mul (fund_continuous_snd hA hΦ hΦ0 T)).mul hPc
+    have h := (continuous_lagIntegral (T := T) hA hΦ hΦ0 hY).const_smul T⁻¹
+    have e : (fun σ => modeStateProfile Φ Kc T v w σ) = fun σ => T⁻¹ • ∫ t in (0 : ℝ)..T,
+        Φ (t + σ) t * (Φ t 0 * vecMulVec v w * Φ T t * pullbackCov Φ (fun _ => Kc) t) :=
+      funext fun σ => by simp only [modeStateProfile, Matrix.mul_assoc]
+    have h' : Continuous fun σ => modeStateProfile Φ Kc T v w σ := by rw [e]; exact h
+    exact continuous_const.dotProduct (h'.matrix_mulVec continuous_const)
+  -- the cell remainder
+  have hD : ∀ (k : ℕ) σ, 0 ≤ σ → |r (T + k * T + σ) - μ ^ k * rm σ| ≤
+      (c ⬝ᵥ c) * C * (K' * ρ ^ k) := fun k σ hσ => by
+    have hs := avgStateCov_split hA hΦ hΦ0 hβ hK hT hper Kc hv hρ k hσ
+    have e : r (T + k * T + σ) - μ ^ k * rm σ = c ⬝ᵥ ((avgStateCov Φ Kc T ((k + 1) * T + σ) -
+        μ ^ k • modeStateProfile Φ Kc T v w σ) *ᵥ c) := by
+      rw [hrdef, hrmdef]; simp only
+      rw [Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub, dotProduct_smul,
+        smul_eq_mul, show T + k * T + σ = (k + 1) * T + σ by ring]
+    rw [e]
+    have hcc : 0 ≤ c ⬝ᵥ c := by simpa using dotProduct_self_star_nonneg c
+    refine (abs_dotProduct_mulVec_le_frob _ c c).trans ?_
+    rw [mul_right_comm, Real.mul_self_sqrt hcc, mul_assoc]
+    exact mul_le_mul_of_nonneg_left hs hcc
+  have hDs : Summable fun k : ℕ => (c ⬝ᵥ c) * C * (K' * ρ ^ k) :=
+    ((summable_geometric_of_lt_one hρ0 hρ1).mul_left K').mul_left _
+  have hDt : ∑' k : ℕ, (c ⬝ᵥ c) * C * (K' * ρ ^ k) = (c ⬝ᵥ c) * C * K' / (1 - ρ) := by
+    rw [tsum_mul_left, tsum_mul_left, tsum_geometric_of_lt_one hρ0 hρ1]; ring
+  have hcell : ∀ {g : ℝ → ℝ}, Continuous g → ∀ k : ℕ,
+      IntegrableOn g (Ico (T + k * T) (T + (k + 1) * T)) := fun hg k =>
+    hg.integrableOn_Icc.mono_set Ico_subset_Icc_self
+  -- integrability of `r`
+  obtain ⟨hrT, -⟩ := AveragedSpectrum.integral_Ioi_geometric_approx hT hμ hrmc T
+    (hcell hrc) hDs (fun k σ h0 _ => hD k σ h0)
+  have hIoc : ∀ {g : ℝ → ℝ}, Continuous g → IntegrableOn g (Ioc 0 T) := fun hg =>
+    hg.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  have hr0 : IntegrableOn r (Ioi 0) := by
+    rw [← Ioc_union_Ioi_eq_Ioi hT.le]; exact (hIoc hrc).union hrT
+  obtain ⟨hRi, hS⟩ := AveragedSpectrum.spectralDensity_abs hr0 ω
+  refine ⟨hRi, ?_⟩
+  -- the cosine-weighted cells
+  have hμ' : |-μ| < 1 := by rwa [abs_neg]
+  have hgc : Continuous fun τ => r τ * Real.cos (ω * τ) := by fun_prop
+  obtain ⟨hfT, hbound⟩ := AveragedSpectrum.integral_Ioi_geometric_approx
+    (f := fun τ => r τ * Real.cos (ω * τ)) (φ := fun σ => -(rm σ * Real.cos (ω * σ))) hT hμ'
+    (by fun_prop) T (hcell hgc) hDs (fun k σ h0 _ => by
+      have e : r (T + k * T + σ) * Real.cos (ω * (T + k * T + σ)) -
+          (-μ) ^ k * -(rm σ * Real.cos (ω * σ)) =
+          (-1) ^ (k + 1) * Real.cos (ω * σ) * (r (T + k * T + σ) - μ ^ k * rm σ) := by
+        rw [show ω * (T + k * T + σ) = ω * σ + ((k + 1 : ℕ) : ℝ) * Real.pi by
+          rw [hω]; push_cast; field_simp; ring, Real.cos_add_nat_mul_pi, neg_pow]
+        ring
+      rw [e, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+      exact (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_cos_le_one _)).trans
+        (hD k σ h0))
+  have hsplit : ∫ x in Ioi 0, r x * Real.cos (ω * x) =
+      (∫ σ in (0 : ℝ)..T, r σ * Real.cos (ω * σ)) + ∫ x in Ioi T, r x * Real.cos (ω * x) := by
+    rw [← Ioc_union_Ioi_eq_Ioi hT.le, setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
+      (hIoc hgc) hfT, intervalIntegral.integral_of_le hT.le]
+  rw [hS, hsplit, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, ← hDt]
+  rw [intervalIntegral.integral_neg, sub_neg_eq_add] at hbound
+  have e : 2 * ((∫ σ in (0 : ℝ)..T, r σ * Real.cos (ω * σ)) +
+      ∫ x in Ioi T, r x * Real.cos (ω * x)) - (2 * (∫ σ in (0 : ℝ)..T,
+        r σ * Real.cos (ω * σ)) - 2 / (1 + μ) * ∫ σ in (0 : ℝ)..T, rm σ * Real.cos (ω * σ)) =
+      2 * ((∫ x in Ioi T, r x * Real.cos (ω * x)) -
+        -(∫ σ in (0 : ℝ)..T, rm σ * Real.cos (ω * σ)) / (1 + μ)) := by ring
+  rw [e, abs_mul, abs_two]
+  linarith
 
 end powerlib.ParametricResonance.AveragedOutput
 
