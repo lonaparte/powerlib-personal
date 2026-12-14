@@ -39,9 +39,11 @@ Scope.
   `nf14` up to `O(‖x‖⁶)`; `U` continuous for the unstable verdict; the map semantics of
   `theorem/Map/Defs.lean`. The near-identity change that brings a map with the Taylor polynomial of
   degree five to `nf14` (every quartic term and every quintic term other than `w³w̄²`, `w w̄⁴`, `w⁵`
-  is nonresonant at `μ⁴ = 1`) is not constructed here, so `c₂, e₁, e₀` are not expressed through the
-  Taylor coefficients `g_{jk}` of `F` (the cubic step is `Map.resonance14`); `Λ = 0` is not
-  decided; no rates, no invariant circles.
+  is nonresonant at `μ⁴ = 1`) is constructed in `theorem/Map/StrongResonanceNormalForm.lean`
+  (`StrongResonanceNormalForm.resonance14_nf14_of_jet`, coefficients
+  `StrongResonanceNormalForm.nf14Coeff`, verdict
+  `StrongResonanceNormalForm.resonance14_boundary_of_jet`); `Λ = 0` is not decided; no rates, no
+  invariant circles.
 * Not covered: the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray is then a
   double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
