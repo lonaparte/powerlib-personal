@@ -105,15 +105,6 @@ characteristic polynomial. -/
     obtain ⟨z, -, rfl⟩ := Multiset.mem_map.1 hx; exact norm_nonneg z) _
     (Multiset.mem_map_of_mem _ hr)
 
-/-- The complexified monodromy is `E + εS₁ + O(ε²)`. -/
-@[tmio T, powerlib_foundation] private theorem map_expansion {M E S : Matrix X X ℝ} (ε : ℝ) :
-    ‖M.map (algebraMap ℝ ℂ) - E.map (algebraMap ℝ ℂ) - (ε : ℂ) • S.map (algebraMap ℝ ℂ)‖ =
-      ‖M - E - ε • S‖ := by
-  rw [← LTI.norm_map_algebraMap]
-  congr 1
-  ext i j
-  simp [Complex.ofReal_mul]
-
 variable {A : Matrix X X ℝ} {A₁ : ℝ → Matrix X X ℝ} {R : ℝ → ℝ → Matrix X X ℝ} {T ε₁ CR : ℝ}
 
 /-- **No first-order growth when the slow flow has no growing exponent.** For
@@ -146,7 +137,10 @@ critical modes, the hypothesis is `Re λ ≤ 0` for every slow exponent `λ`. -/
     (show 0 < η / (Bν ^ 2 + 1) by positivity))] with ε hε ⟨h0, h1⟩
   intro μ hμ hμb
   have hF := hexp ε h0 (h1.le.trans (min_le_left _ _))
-  rw [← map_expansion] at hF
+  have hmap : ∀ M E S : Matrix X X ℝ, ‖M.map (algebraMap ℝ ℂ) - E.map (algebraMap ℝ ℂ) -
+      (ε : ℂ) • S.map (algebraMap ℝ ℂ)‖ = ‖M - E - ε • S‖ := fun M E S => by
+    rw [← LTI.norm_map_algebraMap]; congr 1; ext i j; simp [Complex.ofReal_mul]
+  rw [← hmap] at hF
   obtain ⟨ν, hνσ, hνμ⟩ := hε _ hF μ hμ hμb
   have hνB : ‖ν‖ ≤ Bν := norm_le_of_mem_spectrum N₀ hνσ
   have hεB : ε * Bν ^ 2 ≤ η := by
