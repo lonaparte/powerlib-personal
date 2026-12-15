@@ -30,7 +30,9 @@ verdict.
   `|w⁴ − κ̄|w|⁴|² = 2|w|⁴ S` (`dist4_sq`, `step_stable`). For `Λ < 0` the horn `S ≤ e²|w|⁶` around
   the ray is forward invariant (`S` contracts at the rate `8 ℓ₁ |w|²`, `lin_cub_self`), `V` grows
   by `(2 ℓ₁ Λ/|c₁|²) |w|⁸` in it (`step_unstable`), and points mapped exactly onto the ray exist
-  arbitrarily close to `0` (`exists_ray_point`, intermediate values).
+  arbitrarily close to `0` (`exists_ray_point`, intermediate values). For `Λ > 0` the decay is
+  at least algebraic: `‖Fᵏ y‖⁴ (1 + A k ‖y‖⁴) ≤ B ‖y‖⁴`, i.e. `‖Fᵏ y‖ = O(k^{−1/4})` (`√V`
+  decreases like `t ↦ t − c t³`, `AlgebraicRate.norm_rate_of_lyapunov_pow` with `m = 2`).
 * **Instance** (`r14Example_boundary`): the maps `z ↦ μ(z − z² z̄ + z̄³ + σ z |z|⁴)` have `Λ = −σ`:
   stable for every `σ < 0`, unstable for every `σ > 0`.
 
@@ -43,8 +45,10 @@ Scope.
   (`StrongResonanceNormalForm.resonance14_nf14_of_jet`, coefficients
   `StrongResonanceNormalForm.nf14Coeff`, verdict
   `StrongResonanceNormalForm.resonance14_boundary_of_jet`); `Λ = 0` is not decided (both verdicts
-  occur with the same `nf14`: `StrongResonanceDegenerate.resonance14_boundary_zero_undecided`); no
-  rates, no invariant circles.
+  occur with the same `nf14`: `StrongResonanceDegenerate.resonance14_boundary_zero_undecided`); for
+  `Λ > 0` only the upper rate `O(k^{−1/4})`: no lower bound is proved (off the neutral ray the
+  cubic increment of `V` is of order `|w|⁶`, so a step bound gives at best `‖Fᵏ y‖ ≳ k^{−1/2}`;
+  `k^{−1/4}` from below needs the orbits to approach the neutral ray); no invariant circles.
 * Not covered: a criterion on the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray
   is then a double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
@@ -1005,7 +1009,8 @@ fifth order, as the `1:4` normal form (`nf14`):
 `F(x) = O(‖x‖)`. On the band left open by the cubic normal form — `ℓ₁ = Re(μ̄ c₁) < 0` and
 `|d| = |c₁|` (`Map.resonance14_equal_undecided`) — the decisive quantity is
 `Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀ = Re(c̄₁ (c₂ − e₁ c₁/d − e₀ c̄₁/d̄))`:
-* `Λ > 0` ⇒ `0` is locally asymptotically stable;
+* `Λ > 0` ⇒ `0` is locally asymptotically stable, with the algebraic upper rate: for `‖y‖ < δ`
+  and every `k`, `‖Fᵏ y‖⁴ (1 + A k ‖y‖⁴) ≤ B ‖y‖⁴` (`‖Fᵏ y‖ = O(k^{−1/4})`);
 * `Λ < 0` (and `U` continuous) ⇒ `0` is unstable.
 The averaged cubic flow `ẇ = A|w|²w + B w̄³` (`A = μ̄c₁`, `B = μ̄d`) has a neutral invariant ray
 `A + B e^{−4iφ} = 0`. The quartic form `V = |w|⁴ − Re(γ w⁴)`, `γ = (A − Ā)κ/(2A)`, `κ = −A/B`,
@@ -1020,7 +1025,9 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
     (hD : (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) =O[𝓝 0] fun x => ‖x‖ ^ 6)
     (hFx : F =O[𝓝 0] fun x => ‖x‖)
     (hl : (conj μ * c).re < 0) (hdc : ‖d‖ = ‖c‖) :
-    (0 < r14BoundaryCoeff c d c₂ e₁ e₀ → Map.LocalAsymptoticStable F 0) ∧
+    (0 < r14BoundaryCoeff c d c₂ e₁ e₀ → Map.LocalAsymptoticStable F 0 ∧
+        ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
+          ‖F^[k] y‖ ^ 4 * (1 + A * k * ‖y‖ ^ 4) ≤ B * ‖y‖ ^ 4) ∧
       (r14BoundaryCoeff c d c₂ e₁ e₀ < 0 → Continuous U → Map.Unstable F 0) := by
   -- the parameters of the rotating frame
   have hμc : μ * conj μ = 1 := by
@@ -1143,13 +1150,10 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
         have := hy.le.trans (min_le_right _ _); linarith [hc.2]
       rw [hδ, hVrot]
       exact hst (U y) δ hw hR
-    refine Map.NeimarkSackerHigher.localAsymptoticStable_of_lyapunov_pow
-      (V := fun y => Real.sqrt (quartic γ (U y)))
-      (r := r) (a := Real.sqrt ((1 - g) / 16)) (b := Real.sqrt 32) (c := (-Q / 8) / 2)
-      (L := |L|) (p := 3) (by norm_num) hr0 (Real.sqrt_pos.mpr (by linarith))
-      (by linarith) (fun y hy => ?_) (fun y hy => ?_) (fun y hy => (hpt y hy).2.2)
-      (fun y hy => ?_)
-    · obtain ⟨⟨h1, -⟩, -, -⟩ := hpt y hy
+    have hlowV : ∀ y : ℝ², ‖y‖ < r →
+        Real.sqrt ((1 - g) / 16) * ‖y‖ ^ 2 ≤ Real.sqrt (quartic γ (U y)) := by
+      intro y hy
+      obtain ⟨⟨h1, -⟩, -, -⟩ := hpt y hy
       rw [Real.le_sqrt (by positivity) (hV0 _), mul_pow, Real.sq_sqrt (by linarith)]
       have hU4 : ‖y‖ ^ 4 / 16 ≤ ‖U y‖ ^ 4 := by
         have := pow_le_pow_left₀ (by positivity) h1 4
@@ -1159,7 +1163,9 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
       have := mul_le_mul_of_nonneg_left hU4 (by linarith : (0 : ℝ) ≤ 1 - g)
       calc (1 - g) / 16 * (‖y‖ ^ 2) ^ 2 = (1 - g) * (‖y‖ ^ 4 / 16) := by ring
         _ ≤ quartic γ (U y) := by linarith
-    · obtain ⟨⟨-, h2⟩, -, -⟩ := hpt y hy
+    have hupV : ∀ y : ℝ², ‖y‖ < r → Real.sqrt (quartic γ (U y)) ≤ Real.sqrt 32 * ‖y‖ ^ 2 := by
+      intro y hy
+      obtain ⟨⟨-, h2⟩, -, -⟩ := hpt y hy
       rw [Real.sqrt_le_iff]
       refine ⟨by positivity, ?_⟩
       rw [mul_pow, Real.sq_sqrt (by norm_num)]
@@ -1172,7 +1178,10 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
       have : (1 + g) * (16 * ‖y‖ ^ 4) ≤ 32 * (‖y‖ ^ 2) ^ 2 := by
         nlinarith [pow_nonneg (norm_nonneg y) 4]
       linarith
-    · obtain ⟨-, h3, -⟩ := hpt y hy
+    have hdecV : ∀ y : ℝ², ‖y‖ < r → Real.sqrt (quartic γ (U (F y))) ≤
+        Real.sqrt (quartic γ (U y)) - (-Q / 8) / 2 * Real.sqrt (quartic γ (U y)) ^ 3 := by
+      intro y hy
+      obtain ⟨-, h3, -⟩ := hpt y hy
       set a := Real.sqrt (quartic γ (U y))
       have ha0 : 0 ≤ a := Real.sqrt_nonneg _
       have ha2 : a ^ 2 = quartic γ (U y) := Real.sq_sqrt (hV0 _)
@@ -1193,6 +1202,26 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
       have := sqrt_step4 ha0 (Real.sqrt_nonneg _) hstep'
       show Real.sqrt (quartic γ (U (F y))) ≤ a - (-Q / 8) / 2 * a ^ 3
       linarith
+    have ha0 : 0 < Real.sqrt ((1 - g) / 16) := Real.sqrt_pos.mpr (by linarith)
+    have hc0 : 0 < (-Q / 8) / 2 := by linarith
+    have hLAS : Map.LocalAsymptoticStable F 0 :=
+      Map.NeimarkSackerHigher.localAsymptoticStable_of_lyapunov_pow
+        (V := fun y => Real.sqrt (quartic γ (U y))) (L := |L|) (p := 3) (by norm_num) hr0 ha0
+        hc0 hlowV hupV (fun y hy => (hpt y hy).2.2) hdecV
+    obtain ⟨δ, hδ, hrate⟩ := AlgebraicRate.norm_rate_of_lyapunov_pow (m := 2) hr0 hLAS.1 ha0
+      hc0.le hlowV hupV (fun y hy => by simpa using hdecV y hy)
+    set a₀ := Real.sqrt ((1 - g) / 16) with ha₀
+    refine ⟨hLAS, δ, hδ, 2 * ((-Q / 8) / 2) * a₀ ^ 2, by positivity, 32 / a₀ ^ 2, by positivity,
+      fun y hy k => ?_⟩
+    have h := (hrate y hy k).1
+    have hb : Real.sqrt 32 ^ 2 = 32 := Real.sq_sqrt (by norm_num)
+    rw [hb] at h
+    rw [show 32 / a₀ ^ 2 * ‖y‖ ^ 4 = 32 * ‖y‖ ^ 4 / a₀ ^ 2 by ring,
+      le_div_iff₀ (by positivity)]
+    have e : (2 : ℕ) * ((-Q / 8) / 2) * a₀ ^ 2 * (k : ℝ) * ‖y‖ ^ (2 * 2) =
+        2 * ((-Q / 8) / 2) * a₀ ^ 2 * k * ‖y‖ ^ 4 := by push_cast; ring
+    rw [e] at h
+    nlinarith [h]
   · -- unstable
     have hQpos : 0 < 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 := by
       rw [hQ]
@@ -1317,7 +1346,7 @@ unstable for `σ > 0` (the members `σ = ∓1` are `Map.resonance14_equal_undeci
     rw [mul_neg, mul_comm, hμc]; norm_num
   have hdc : ‖μ‖ = ‖-μ‖ := by rw [norm_neg]
   obtain ⟨hs, hu⟩ := resonance14_boundary hμ h4 hU hD hF hl hdc
-  refine ⟨hΛ, fun h => hs (by rw [hΛ]; linarith), fun h => hu (by rw [hΛ]; linarith) ?_⟩
+  refine ⟨hΛ, fun h => (hs (by rw [hΛ]; linarith)).1, fun h => hu (by rw [hΛ]; linarith) ?_⟩
   unfold Map.cplx; fun_prop
 
 end Verdict

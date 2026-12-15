@@ -33,7 +33,8 @@ Source: the comparison of a slowly contracting map with the scalar map `t ↦ t 
 (e.g. the algebraic decay at a non-hyperbolic fixed point, Kuznetsov, *Elements of Applied
 Bifurcation Theory* (3rd ed.), §9.5); Bernoulli's inequality. Used for the two-sided rate
 `‖Fᵏ y‖ ≍ k^{−1/2}` in the stable case of the resonance `1:4` (`Map.resonance14`,
-`theorem/Map/StrongResonance.lean`).
+`theorem/Map/StrongResonance.lean`) and the upper rate `O(k^{−1/4})` on its band `|d| = |c₁|`
+(`StrongResonanceBoundary.resonance14_boundary`).
 
 Results.
 * `pow_mul_one_add_le_of_step`, `le_pow_mul_one_add_of_step` — one step.

@@ -569,7 +569,7 @@ For a planar map with `cplx (F x) = Pf(cplx x) + O(‖x‖⁶)`, `Pf = μ z + O(
         Map.Unstable F 0) := by
   obtain ⟨hUx, hD, hFx, hUc⟩ := resonance14_nf14_of_jet hμ h4 h2 hPf hF
   obtain ⟨hs, hu⟩ := StrongResonanceBoundary.resonance14_boundary hμ h4 hUx hD hFx hl hdc
-  exact ⟨hs, fun h => hu h hUc⟩
+  exact ⟨fun h => (hs h).1, fun h => hu h hUc⟩
 
 end Verdict
 
