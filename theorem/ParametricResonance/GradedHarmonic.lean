@@ -24,6 +24,10 @@ coordinates.
   M_g(t)` (`modM`): its residual is
   `−∑_{g < N} ∑_{N−g ≤ i ≤ N} ε^{g+1+i} M_g Z_i + ∑_{j ≤ N} ∑_{N+1−j ≤ i ≤ N} ε^{j+i}(a_j Z_i +
   b_j Z̄_i)` (`residualG_eq`), of norm `≤ resConstG N · εᴺ⁺¹` (`norm_residualG_le`).
+* The real subbundle of order `N` (`subXG`, `subGG = ε gG`, `subGG_eq`, `subXG_residual`) for
+  every real system `𝒜(ε, t)` whose complex modal form `modU 𝒜 modV` is `modM N ε t`
+  (`norm_of_modal`, `continuous_of_modal`): `‖Φ X(ε, 0) + X(ε, 0) ypolyS N G T‖ ≤ C εᴺ⁺¹`
+  (`subXG_monodromy`, `ν T = π`) and `X(ε, 0) = [I; 0] + O(ε)` (`subXG_zero`).
 
 Scope.
 * Generic: graded harmonic data on `Fin 2 ⊕ Y` (`Y` finite), finitely many harmonics `|h| ≤ L`
@@ -36,7 +40,9 @@ reduction of a linear periodic system to an invariant (Floquet) subbundle by a n
 harmonic transformation (Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic
 Coefficients*; Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
 `BlockThirdOrderClosedForm.HData.solve_spec`, `BlockAllOrdersHarmonic.evR`,
-`BlockAllOrdersHarmonic.sum_hR_shift`, `BlockAllOrdersHarmonic.hasDerivAt_evR_of_coeff`.
+`BlockAllOrdersHarmonic.sum_hR_shift`, `BlockAllOrdersHarmonic.hasDerivAt_evR_of_coeff`,
+`BlockAllOrdersHarmonic.subXS_monodromy` (the template of `subXG_monodromy`),
+`BlockThirdOrderClosedForm.norm_sub_transition_le`, `LTI.norm_map_algebraMap`.
 
 Results.
 * `GData`, `GData.base`, `GData.linG`, `GData.drive`, `GData.aD`, `GData.bD`, `GData.rhsD`,
@@ -51,6 +57,10 @@ Results.
   `GData.norm_residualG_le`, `GData.abConstG`, `GData.norm_aEG_bEG_le`, `GData.norm_zetaG_le`,
   `GData.zetaG_antiperiodic`, `GData.continuous_modK`, `GData.continuous_zetaG'` — the solution
   of order `N`.
+* `GData.subXG`, `GData.subXG'`, `GData.subGG`, `GData.hasDerivAt_subXG`,
+  `GData.subXG_residual`, `GData.norm_of_modal`, `GData.continuous_of_modal`,
+  `GData.subXG_monodromy`, `GData.subXG_zero`, `GData.gG`, `GData.subGG_eq` — the subbundle of
+  order `N`.
 
 Corrections.
 None: an extension (graded modulation of the harmonic recursion of `BlockAllOrdersHarmonic`).
@@ -647,6 +657,265 @@ omit [Fintype Y] [DecidableEq Y] in
     exact h1.add h2
   exact (continuous_const (y := (ε : ℂ) ^ (k + 1))).smul
     ((continuous_const.matrix_mulVec (hZ (k + 1))).add (hm.sub hs))
+
+
+/-! ## The real subbundle of order `N` and its one-period map -/
+
+/-- The real `n × 2` approximate critical subbundle of order `N`. -/
+def subXG (N : ℕ) (ε t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ := realify (modV *ᵥ G.zetaG N ε t)
+
+/-- Its derivative. -/
+def subXG' (N : ℕ) (ε t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ := realify (modV *ᵥ G.zetaG' N ε t)
+
+/-- The real exponent matrix of order `N`, `realify2 (a(ε), b(ε))`. -/
+def subGG (N : ℕ) (ε : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := realify2 (G.aEG N ε) (G.bEG N ε)
+
+variable {G}
+
+@[tmio T, powerlib_foundation] theorem hasDerivAt_subXG (hν : G.ν ≠ 0)
+    (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * (G.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
+      G.As.map (algebraMap ℝ ℂ)).det) (N : ℕ) (ε t : ℝ) :
+    HasDerivAt (G.subXG N ε) (G.subXG' N ε t) t :=
+  (realV.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_zetaG hν hres N ε t) :)
+
+/-- **The real residual of the subbundle of order `N`** for a real system matrix `M` whose
+complex modal form is `modM N ε t`. -/
+@[tmio T, powerlib_foundation] theorem subXG_residual {N : ℕ} {ε t : ℝ}
+    {M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (hM : modU * M.map (algebraMap ℝ ℂ) * modV = G.modM N ε t) :
+    G.subXG' N ε t - M * G.subXG N ε t + G.subXG N ε t * G.subGG N ε =
+      realify (modV *ᵥ (G.zetaG' N ε t - G.modM N ε t *ᵥ G.zetaG N ε t +
+        G.aEG N ε • G.zetaG N ε t + G.bEG N ε • cj (G.zetaG N ε t))) := by
+  have hF : M.map (algebraMap ℝ ℂ) * modV = modV * G.modM N ε t := by
+    rw [← hM, ← Matrix.mul_assoc, ← Matrix.mul_assoc, modV_mul_modU, Matrix.one_mul]
+  have h1 : M * G.subXG N ε t = realify (modV *ᵥ (G.modM N ε t *ᵥ G.zetaG N ε t)) := by
+    rw [subXG, ← realify_mulVec, Matrix.mulVec_mulVec, hF, ← Matrix.mulVec_mulVec]
+  have h2 : G.subXG N ε t * G.subGG N ε = realify (modV *ᵥ
+      (G.aEG N ε • G.zetaG N ε t + G.bEG N ε • cj (G.zetaG N ε t))) := by
+    rw [subXG, subGG, ← realify_conj, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
+      modV_cj]
+  rw [h1, h2, subXG', ← realify_sub, ← realify_add]
+  congr 1
+  simp only [Matrix.mulVec_add, Matrix.mulVec_sub]
+  abel
+
+/-- A real system matrix with complex modal form `modM N ε t` is bounded for `0 ≤ ε ≤ 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_of_modal {N : ℕ} {ε t : ℝ}
+    {M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (hM : modU * M.map (algebraMap ℝ ℂ) * modV = G.modM N ε t) (hε : 0 ≤ ε) (hε1 : ε ≤ 1) :
+    ‖M‖ ≤ ‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ *
+      (‖G.base.Λ‖ + ∑ g ∈ range N, G.nK g) * ‖(modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ := by
+  have hmap : M.map (algebraMap ℝ ℂ) = modV * G.modM N ε t * modU := by
+    rw [← hM, ← Matrix.mul_assoc, ← Matrix.mul_assoc, modV_mul_modU, Matrix.one_mul,
+      Matrix.mul_assoc, modV_mul_modU, Matrix.mul_one]
+  have hmod : ‖G.modM N ε t‖ ≤ ‖G.base.Λ‖ + ∑ g ∈ range N, G.nK g := by
+    refine (norm_add_le _ _).trans (add_le_add le_rfl ((norm_sum_le _ _).trans
+      (Finset.sum_le_sum fun g _ => ?_)))
+    rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hε hε1)).trans
+      (G.norm_modK_le g t)
+  rw [← LTI.norm_map_algebraMap, hmap]
+  exact (linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right
+    ((linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_left hmod (norm_nonneg _)))
+    (norm_nonneg _))
+
+/-- A real system matrix whose complex modal form is `modM N ε t` is continuous in `t`. -/
+@[tmio T, powerlib_foundation] theorem continuous_of_modal {N : ℕ} {ε : ℝ}
+    {M : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (hM : ∀ t, modU * (M t).map (algebraMap ℝ ℂ) * modV = G.modM N ε t) : Continuous M := by
+  have hmap : ∀ t, (M t).map (algebraMap ℝ ℂ) = modV * G.modM N ε t * modU := fun t => by
+    rw [← hM, ← Matrix.mul_assoc, ← Matrix.mul_assoc, modV_mul_modU, Matrix.one_mul,
+      Matrix.mul_assoc, modV_mul_modU, Matrix.mul_one]
+  have hmM : Continuous (G.modM N ε) := by
+    unfold modM
+    exact continuous_const.add (continuous_finsetSum _ fun g _ =>
+      (continuous_const (y := (ε : ℂ) ^ (g + 1))).smul (G.continuous_modK g))
+  have hc : Continuous fun t => modV * G.modM N ε t * (modU : Matrix (Fin 2 ⊕ Y) _ ℂ) :=
+    (continuous_const.matrix_mul hmM).matrix_mul continuous_const
+  refine continuous_matrix fun i j => ?_
+  have e : (fun t => M t i j) = fun t =>
+      ((modV * G.modM N ε t * modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) i j).re := by
+    funext t; rw [← hmap t]; simp
+  rw [e]
+  exact Complex.continuous_re.comp (hc.matrix_elem i j)
+
+set_option maxHeartbeats 1000000 in
+/-- **The subbundle of order `N` is invariant over one period up to `O(εᴺ⁺¹)`**: for a real
+system `𝒜(ε, t)` whose complex modal form is `modM N ε t` (`modU 𝒜 modV`), `ν T = π`,
+`X₀ = X(ε, 0)` and `G(ε)` (`subXG`, `subGG`), `‖Φ X₀ + X₀ ypolyS N G T‖ ≤ C εᴺ⁺¹` for
+`0 < ε ≤ 1`, `Φ` the monodromy of `𝒜(ε, ·)` (variation of constants along
+`X(ε, t) ypolyS N G t`). -/
+@[tmio T, powerlib_foundation] theorem subXG_monodromy (hν : G.ν ≠ 0)
+    (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * (G.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
+      G.As.map (algebraMap ℝ ℂ)).det) {T : ℝ} (hT : 0 < T) (hνT : G.ν * T = Real.pi) (N : ℕ)
+    {𝒜 : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (h𝒜 : ∀ ε t, modU * (𝒜 ε t).map (algebraMap ℝ ℂ) * modV = G.modM N ε t) :
+    ∃ C, 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ 1 →
+      ‖Periodic.monodromy (𝒜 ε) T 0 * G.subXG N ε 0 +
+        G.subXG N ε 0 * ypolyS N (G.subGG N ε) T‖ ≤ C * ε ^ (N + 1) := by
+  set KV := ‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖
+  set Kz := ∑ k ∈ range (N + 1), G.NZG N k
+  have hKz : 0 ≤ Kz := Finset.sum_nonneg fun k _ => G.NZG_nonneg N k
+  set KX := 2 * (KV * Kz)
+  set KG := 2 * G.abConstG N
+  have hKG : 0 ≤ KG := by
+    simp only [KG, abConstG]
+    exact mul_nonneg zero_le_two (Finset.sum_nonneg fun k _ => by positivity)
+  set KY := Real.exp (T * KG)
+  set Kρ := 2 * (KV * G.resConstG N)
+  set L := KV * (‖G.base.Λ‖ + ∑ g ∈ range N, G.nK g) *
+    ‖(modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖
+  set K := Kρ * KY + T ^ N / N.factorial * (KX * KG ^ (N + 1))
+  have hK : 0 ≤ K := by
+    have := G.resConstG_nonneg N
+    positivity
+  refine ⟨T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ * Real.exp (L * T)) * K,
+    by positivity, fun ε hε hε1 => ?_⟩
+  set Gm := G.subGG N ε with hGdef
+  have hGε : ‖Gm‖ ≤ KG * ε := by
+    refine (norm_realify2_le _ _).trans ?_
+    have := G.norm_aEG_bEG_le N hε.le hε1
+    simp only [KG]; nlinarith
+  have hG1 : ‖Gm‖ ≤ KG := hGε.trans (by nlinarith)
+  have hX : ∀ t, ‖G.subXG N ε t‖ ≤ KX := fun t => by
+    refine (norm_realify_le _).trans ?_
+    have := (linfty_opNorm_mulVec modV (G.zetaG N ε t)).trans
+      (mul_le_mul_of_nonneg_left (G.norm_zetaG_le N hε.le hε1 t) (norm_nonneg _))
+    simp only [KX]; linarith
+  have hY : ∀ t ∈ Icc 0 T, ‖ypolyS N Gm t‖ ≤ KY := fun t ht => by
+    refine (norm_ypolyS_le N Gm ht.1).trans (Real.exp_le_exp.2 ?_)
+    exact mul_le_mul ht.2 hG1 (norm_nonneg _) hT.le
+  set Z : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ := fun t => G.subXG N ε t * ypolyS N Gm t
+    with hZdef
+  set Z' : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ := fun t =>
+    G.subXG' N ε t * ypolyS N Gm t + G.subXG N ε t * ypolyS' N Gm t with hZ'def
+  have hZ : ∀ t, HasDerivAt Z (Z' t) t := fun t => by
+    have h := ContinuousLinearMap.hasDerivAt_of_bilinear (B := mulR)
+      (fun _ => hasDerivAt_subXG hν hres N ε t) (fun _ => hasDerivAt_ypolyS N Gm t)
+    refine h.congr_deriv ?_
+    show G.subXG N ε t * ypolyS' N Gm t + G.subXG' N ε t * ypolyS N Gm t = Z' t
+    rw [hZ'def]; abel_nf
+  have hXc : Continuous (G.subXG N ε) := continuous_iff_continuousAt.2 fun t =>
+    (hasDerivAt_subXG hν hres N ε t).continuousAt
+  have hX'c : Continuous (G.subXG' N ε) := realV.continuous.comp (G.continuous_zetaG' N ε)
+  have hYc : Continuous (ypolyS N Gm) := continuous_iff_continuousAt.2 fun t =>
+    (hasDerivAt_ypolyS N Gm t).continuousAt
+  have hY'c : Continuous (ypolyS' N Gm) := by
+    unfold ypolyS'
+    exact continuous_finsetSum _ fun k _ => (by fun_prop : Continuous fun t : ℝ =>
+      t ^ k / (k.factorial : ℝ)).smul continuous_const
+  have hZ'c : Continuous Z' := (hX'c.matrix_mul hYc).add (hXc.matrix_mul hY'c)
+  have hδ : ∀ t ∈ Icc 0 T, ‖Z' t - 𝒜 ε t * Z t‖ ≤ K * ε ^ (N + 1) := by
+    intro t ht
+    have hcomm := ypolyS_comm N Gm t
+    have e : Z' t - 𝒜 ε t * Z t =
+        (G.subXG' N ε t - 𝒜 ε t * G.subXG N ε t + G.subXG N ε t * Gm) * ypolyS N Gm t +
+        G.subXG N ε t * (ypolyS' N Gm t - ypolyS N Gm t * Gm) := by
+      simp only [hZ'def, hZdef, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc,
+        hcomm]
+      abel
+    rw [e, ypolyS'_sub, subXG_residual (h𝒜 ε t)]
+    have hr1 := (norm_realify_le _).trans (mul_le_mul_of_nonneg_left
+      ((linfty_opNorm_mulVec modV _).trans (mul_le_mul_of_nonneg_left
+        (G.norm_residualG_le N hε.le hε1 t) (norm_nonneg _))) zero_le_two)
+    have hGN : ‖Gm ^ (N + 1)‖ ≤ (KG * ε) ^ (N + 1) :=
+      (norm_pow_le Gm (N + 1)).trans (pow_le_pow_left₀ (norm_nonneg _) hGε _)
+    refine (norm_add_le _ _).trans ?_
+    refine (add_le_add (linfty_opNorm_mul _ _) (linfty_opNorm_mul _ _)).trans ?_
+    have ht0 : (0 : ℝ) ≤ t ^ N / N.factorial := by have := pow_nonneg ht.1 N; positivity
+    have hT0 : (0 : ℝ) ≤ T ^ N / N.factorial := by have := pow_nonneg hT.le N; positivity
+    rw [norm_neg, norm_smul, Real.norm_of_nonneg ht0]
+    have hYt := hY t ht
+    have hXt := hX t
+    have htN : t ^ N / N.factorial ≤ T ^ N / N.factorial :=
+      div_le_div_of_nonneg_right (pow_le_pow_left₀ ht.1 ht.2 N) (by positivity)
+    have hKρ : 0 ≤ Kρ := by have := G.resConstG_nonneg N; positivity
+    have a1 : ‖realify (modV *ᵥ (G.zetaG' N ε t - G.modM N ε t *ᵥ G.zetaG N ε t +
+        G.aEG N ε • G.zetaG N ε t + G.bEG N ε • cj (G.zetaG N ε t)))‖ ≤
+          Kρ * ε ^ (N + 1) := by
+      simp only [Kρ]; linarith
+    have a2 := mul_le_mul a1 hYt (norm_nonneg _) (by positivity)
+    have a3 : ‖G.subXG N ε t‖ * (t ^ N / N.factorial * ‖Gm ^ (N + 1)‖) ≤
+        KX * (T ^ N / N.factorial * (KG * ε) ^ (N + 1)) :=
+      mul_le_mul hXt (mul_le_mul htN hGN (norm_nonneg _) hT0)
+        (mul_nonneg ht0 (norm_nonneg _)) ((norm_nonneg _).trans hXt)
+    have : K * ε ^ (N + 1) =
+        Kρ * ε ^ (N + 1) * KY + KX * (T ^ N / N.factorial * (KG * ε) ^ (N + 1)) := by
+      simp only [K]; ring
+    linarith
+  have hvoc := norm_sub_transition_le (continuous_of_modal (h𝒜 ε))
+    (fun t => norm_of_modal (h𝒜 ε t) hε.le hε1) hZ hZ'c hT.le hδ
+  have hZ0 : Z 0 = G.subXG N ε 0 := by
+    simp [hZdef, ypolyS, Finset.sum_range_succ']
+  have hZT : Z T = -(G.subXG N ε 0 * ypolyS N Gm T) := by
+    simp only [hZdef, subXG]
+    rw [G.zetaG_antiperiodic N hνT, Matrix.mulVec_neg]
+    have : realify (-(modV *ᵥ G.zetaG N ε 0)) = -realify (modV *ᵥ G.zetaG N ε 0) := by
+      ext i j; fin_cases j <;> simp [realify]
+    rw [this, Matrix.neg_mul]
+  rw [hZ0, hZT] at hvoc
+  rw [Periodic.monodromy, zero_add]
+  calc _ = ‖-(G.subXG N ε 0 * ypolyS N Gm T) -
+        Periodic.transition (𝒜 ε) T 0 * G.subXG N ε 0‖ := by
+          rw [← norm_neg]; congr 1; abel
+    _ ≤ _ := hvoc
+    _ = _ := by ring
+
+variable (G)
+
+/-- **The subbundle of order `N` at `t = 0`**: `X(ε, 0) = [I; 0] + O(ε)`. -/
+@[tmio T, powerlib_foundation] theorem subXG_zero (N : ℕ) :
+    ∃ c, 0 ≤ c ∧ ∀ ε, 0 ≤ ε → ε ≤ 1 →
+      ‖G.subXG N ε 0 - Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0‖ ≤ c * ε := by
+  set S := ∑ k ∈ range (N + 1), G.NZG N k
+  have hS : 0 ≤ S := Finset.sum_nonneg fun k _ => G.NZG_nonneg N k
+  refine ⟨2 * (‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ * S), by positivity,
+    fun ε hε hε1 => ?_⟩
+  have h0 : G.ZG N 0 0 = Pi.single (Sum.inl 0) 1 := by
+    rw [ZG, evR, cG_zero, Finset.sum_eq_single (1 : ℤ)]
+    · simp [HData.eh, c0]
+    · intro m _ hm; simp [c0, hm]
+    · intro h
+      have : (0 : ℤ) ≤ 2 * G.L * N := by positivity
+      exact absurd (by simp [hR]; omega) h
+  have e : G.subXG N ε 0 - Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 =
+      realify (modV *ᵥ ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • G.ZG N (k + 1) 0) := by
+    rw [subXG, ← realify_modV_single, ← realify_sub, ← Matrix.mulVec_sub, zetaG,
+      Finset.sum_range_succ', pow_zero, one_smul, h0, add_sub_cancel_right]
+  rw [e]
+  refine (norm_realify_le _).trans ?_
+  have hv : ‖∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • G.ZG N (k + 1) 0‖ ≤ ε * S := by
+    refine (norm_sum_le _ _).trans ?_
+    have hS' : ∑ k ∈ range N, G.NZG N (k + 1) ≤ S := by
+      simp only [S]
+      rw [Finset.sum_range_succ' (fun k => G.NZG N k)]
+      have := G.NZG_nonneg N 0
+      linarith
+    calc ∑ k ∈ range N, ‖(ε : ℂ) ^ (k + 1) • G.ZG N (k + 1) 0‖ ≤
+          ∑ k ∈ range N, ε * G.NZG N (k + 1) := by
+          refine Finset.sum_le_sum fun k _ => ?_
+          rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
+          refine mul_le_mul (by
+            calc ε ^ (k + 1) ≤ ε ^ 1 := pow_le_pow_of_le_one hε hε1 (by omega)
+              _ = ε := pow_one ε) (norm_evR_le G.base _ _ 0) (norm_nonneg _) hε
+      _ = ε * ∑ k ∈ range N, G.NZG N (k + 1) := by rw [Finset.mul_sum]
+      _ ≤ ε * S := mul_le_mul_of_nonneg_left hS' hε
+  have := (linfty_opNorm_mulVec modV _).trans (mul_le_mul_of_nonneg_left hv (norm_nonneg _))
+  nlinarith
+
+/-- The exponent as a polynomial, `G̃(ε) = ∑_{k < N} εᵏ G_{k+1}`, `G_k = realify2 (a_k, b_k)`. -/
+def gG (N : ℕ) (ε : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  ∑ k ∈ range N, ε ^ k • realify2 (G.aG (k + 1)) (G.bG (k + 1))
+
+/-- **The exponent matrix of order `N` is `ε G̃(ε)`.** -/
+@[tmio T, powerlib_foundation] theorem subGG_eq (N : ℕ) (ε : ℝ) :
+    G.subGG N ε = ε • G.gG N ε := by
+  rw [subGG, aEG, bEG, realify2_sum, Finset.sum_range_succ', gG, Finset.smul_sum]
+  have h0 : realify2 ((ε : ℂ) ^ 0 * G.aG 0) ((ε : ℂ) ^ 0 * G.bG 0) = 0 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [realify2, aG, bG, aD, bD]
+  rw [h0, add_zero]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [← Complex.ofReal_pow, realify2_ofReal_mul, smul_smul, pow_succ']
 
 
 end GData
