@@ -29,9 +29,10 @@ arbitrary complex modulation `A`, an arbitrary real constant part `B`, damping `
 Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Fin 1` with one real stable mode, `ν ≠ 0`; the
   verdict for `l < 0`, `ω > 0`, `T = 2π/ω`, and all sufficiently small `ε > 0`.
-* Not covered: larger stable blocks in closed form (the resolvents are matrices,
-  `BlockThirdOrderClosedForm.HData.res`; `FourthOrderIdentification.core_fourth_order_sd` decides
-  them through `a₄`, `b₄` as defined); fifth and higher orders in closed form for one stable
+* Larger stable blocks (matrix resolvents `BlockThirdOrderClosedForm.HData.res`) in resolvent
+  form: `theorem/ParametricResonance/ModalFourthOrder.lean`
+  (`ModalFourthOrder.coeffs4_resolvent_form`, `ModalFourthOrder.resolvent_fourth_order`).
+* Not covered: fifth and higher orders in closed form for one stable
   mode (the same-row core at fifth order: `ThreeStateFifthOrder.sr_harmK4`; every order is
   decided through `AllOrdersIdentification.harmK` and
   `AllOrdersIdentification.core_all_orders_harmonic`, with `a_k`, `b_k` given by the recursion

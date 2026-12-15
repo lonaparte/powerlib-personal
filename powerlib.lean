@@ -1009,6 +1009,7 @@ import theorem.ParametricResonance.TwoStateCounterexample
 import theorem.ParametricResonance.BlockFourthOrderClosedForm
 import theorem.ParametricResonance.FourthOrderIdentification
 import theorem.ParametricResonance.ThreeStateFourthOrder
+import theorem.ParametricResonance.ModalFourthOrder
 import theorem.ParametricResonance.BlockAllOrdersHarmonic
 import theorem.ParametricResonance.AllOrdersIdentification
 import theorem.ParametricResonance.DefectiveMultipliers
