@@ -83,8 +83,8 @@ Results.
   `theorem/ParametricResonance/ModalFourthOrder.lean`).
 * `elim_ext`, `elim_add`, `elim_sub`, `elim_smul`, `zero_elim`, `mulVec_elim`, `cj_elim`,
   `solve_elim`, `c0_one`, `star_colS_eq`, `star_mulVec_map`, `res_map_star`, `star_res_mulVec`,
-  `cj_c1_m1`, `cj_c1_p1`, `cj_c1_p3` — vectors on `Fin 2 ⊕ Y` by parts and their conjugates
-  (used by `ModalFourthOrder`).
+  `cj_c1_m1`, `cj_c1_p1`, `cj_c1_p3`, `res_conj_modal` — vectors on `Fin 2 ⊕ Y` by parts, their
+  conjugates, the resolvents in the eigenbasis (used by `ModalFourthOrder`).
 * `resA2`, `resB2`, `resA3`, `resB3`, `resSecondM`, `resThirdK`, `coeffs_resolvent_form`,
   `secondM_resolvent_form`, `thirdK_resolvent_form` — the recursion in resolvent form.
 * `stab`, `modalRes`, `stab_crit`, `rowS_stab`, `colS_stab`, `toBlocks₂₂_stab`, `res_stab`,
@@ -873,7 +873,9 @@ no `λᵢ` is purely imaginary, then `(jmν − A_s)⁻¹ = V diag((jmν − λ�
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
   rw [div_eq_mul_inv, mul_inv]; ring
 
-@[tmio T, powerlib_foundation] private theorem res_conj_modal (D : HData Y) {V W : Matrix Y Y ℂ}
+/-- The resolvents of a diagonalizable stable block in its eigenbasis:
+`W R(m) V = diag((jmν − λᵢ)⁻¹)`. -/
+@[tmio T, powerlib_foundation] theorem res_conj_modal (D : HData Y) {V W : Matrix Y Y ℂ}
     {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
     (hlam : ∀ i, (lam i).re ≠ 0) : (fun m => W * D.res m * V) = modalRes D.ν lam := by
   funext m

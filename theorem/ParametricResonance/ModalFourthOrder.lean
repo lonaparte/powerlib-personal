@@ -31,19 +31,25 @@ resolvents `(jmν − l)⁻¹` become the matrices `R(m) = (jmν − A_s)⁻¹` 
   through at most three resolvents at `m = −3, −1, 1, 3, 5`; each monomial carries three inverse
   frequencies (`(jν)⁻¹` or a resolvent). Hence `fourthK` in resolvent form (`resFourthK`,
   `fourthK_resolvent_form`), for the block core (`core_fourth_resolvent_form`).
-* Verdict (`resolvent_fourth_order`): for every stable block with `ρ(e^{TA_s}) < 1`, on the
-  first-order boundary of `BlockCoreClosedForm.block_boundary` with
+* Diagonalizable blocks (`res_stab4`, `coeffs4_modal`, `fourthK_modal`, `core_fourth_modal`).
+  The forms are invariant under a change of stable coordinates (`ModalThirdOrder.stab`); for
+  `A_s = V diag(λ₁ … λ_m) W` every word through the diagonal resolvents
+  `ModalThirdOrder.modalRes` is a finite sum over the modes (`pathW_modalRes`:
+  `∑ᵢⱼₗ uᵢKᵢⱼK'ⱼₗwₗ/((jmν − λᵢ)(jnν − λⱼ)(jkν − λₗ))`; `pathW_modalRes_RRKR`,
+  `pathW_modalRes_RKRR`, `pathW_modalRes_RRR`).
+* Verdicts (`resolvent_fourth_order`, `modal_fourth_order`): for every stable block with
+  `ρ(e^{TA_s}) < 1`, on the first-order boundary of `BlockCoreClosedForm.block_boundary` with
   `BlockCoreClosedForm.blockMixed = 0` and `ModalThirdOrder.resThirdK = 0`, `resFourthK > 0`
   gives every Floquet multiplier inside the unit circle and `resFourthK < 0` Floquet
-  instability, for all small `ε > 0`.
+  instability, for all small `ε > 0`; for `A_s = V diag(λ) W`, `Re λᵢ < 0`, with the modal sums.
 
 Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite) with real harmonic data; any
   real `A_s` and any `ν` (Lean's matrix inverse, as in `ModalThirdOrder`); the verdict for
   `ω > 0`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, and all sufficiently small `ε > 0`.
-* Not covered here: the path words as sums over the modes of a diagonalizable or Jordan stable
-  block (the words of `ModalThirdOrder.path2_modalRes` and `JordanStableBlock.path2_jordanRes`
-  extended to three resolvents), and the coefficients beyond fourth order in resolvent form
+* Not covered here: the three-resolvent words for a defective (Jordan) stable block (the
+  analogue of `JordanStableBlock.path2_jordanRes`), and the coefficients beyond fourth order in
+  resolvent form
   (every order is decided through `AllOrdersIdentification.harmK` with `a_k`, `b_k` from the
   recursion `BlockAllOrdersHarmonic.cS`).
 * Generic mathematics; no model family.
@@ -64,7 +70,10 @@ Results.
 * `c3_m3`, `c3_m1`, `c3_p1`, `c3_p3` — the third-order harmonics in resolvent form.
 * `resA4`, `resB4`, `resFourthK`, `coeffs4_resolvent_form`, `fourthK_resolvent_form`,
   `core_fourth_resolvent_form` — the coefficients in resolvent form.
-* `resolvent_fourth_order` — the verdict.
+* `res_stab4`, `coeffs4_modal`, `fourthK_modal`, `core_fourth_modal`, `pathW_modalRes`,
+  `pathW_modalRes_RRKR`, `pathW_modalRes_RKRR`, `pathW_modalRes_RRR` — diagonalizable stable
+  blocks.
+* `resolvent_fourth_order`, `modal_fourth_order` — the verdicts.
 
 Corrections.
 None: an extension (the fourth order of `ModalThirdOrder`, the larger stable blocks of
@@ -1530,5 +1539,170 @@ every Floquet multiplier inside the unit circle, negative gives Floquet instabil
   rwa [core_fourth_resolvent_form s d ω As A B] at h
 
 end ResolventTheorems
+
+/-! ## Diagonalizable stable blocks: sums over the modes -/
+
+section Modal
+
+@[tmio T, powerlib_foundation] private theorem mulVec_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+    (X : Matrix Y Y ℂ) (x : Y → ℂ) : (W * X * V) *ᵥ (W *ᵥ x) = W *ᵥ (X *ᵥ x) := by
+  simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc, hVW, Matrix.mul_one]
+
+@[tmio T, powerlib_foundation] private theorem dot_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+    (u x : Y → ℂ) : (u ᵥ* V) ⬝ᵥ (W *ᵥ x) = u ⬝ᵥ x := by
+  rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hVW, Matrix.one_mulVec]
+
+set_option maxHeartbeats 4000000 in
+/-- **The fourth-order coefficients are invariant under a change of stable coordinates**: for
+`V W = 1`, `resA4`, `resB4` of `(R, C, P, M)` and of `(W R V, stab W V C, stab W V P,
+stab W V M)` agree. -/
+@[tmio T, powerlib_foundation] theorem res_stab4 {V W : Matrix Y Y ℂ} (hVW : V * W = 1) (ν : ℝ)
+    (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    resA4 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) = resA4 ν R C P M ∧
+      resB4 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) = resB4 ν R C P M := by
+  refine ⟨?_, ?_⟩ <;>
+    simp only [resA4, resB4, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab, path1, pathSq,
+      path2, pathW, List.foldr_cons, List.foldr_nil, mulVec_stab hVW, dot_stab hVW]
+
+/-- **The fourth-order coefficients for a diagonalizable stable block, as sums over its
+modes.** For real harmonic data `D` with `A_s = V diag(λ) W` (`W V = 1`, complex `λᵢ`,
+`Re λᵢ ≠ 0`): `a₄`, `b₄` are `resA4`, `resB4` with the diagonal resolvents `modalRes ν λ` and
+the modal matrices in the eigenbasis `stab W V C`, … (every path word is then a finite sum over
+the modes: `pathW_modalRes`, `pathW_modalRes_RRKR`, `pathW_modalRes_RKRR`,
+`pathW_modalRes_RRR`, `ModalThirdOrder.path1_modalRes`, `ModalThirdOrder.pathSq_modalRes`,
+`ModalThirdOrder.path2_modalRes`). -/
+@[tmio T, powerlib_foundation] theorem coeffs4_modal (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    a4 D = resA4 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
+      b4 D = resB4 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) := by
+  obtain ⟨h1, h2⟩ := coeffs4_resolvent_form D hC hP
+  obtain ⟨e1, e2⟩ := res_stab4 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  rw [res_conj_modal D hWV hAs hlam] at e1 e2
+  exact ⟨h1.trans e1.symm, h2.trans e2.symm⟩
+
+/-- **The fourth-order quantity for a diagonalizable stable block** (hypotheses of
+`coeffs4_modal`): `fourthK D` is `resFourthK` of the diagonal resolvents and the modal matrices in
+the eigenbasis. -/
+@[tmio T, powerlib_foundation] theorem fourthK_modal (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    fourthK D = resFourthK D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap)
+      (stab W V D.Am) := by
+  obtain ⟨e2, e3, e4, e5⟩ := res_stab (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  obtain ⟨e6, e7⟩ := res_stab4 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  rw [res_conj_modal D hWV hAs hlam] at e2 e3 e4 e5 e6 e7
+  rw [fourthK_resolvent_form D hC hP, resFourthK, resFourthK, e2, e3, e4, e5, e6, e7, stab_crit,
+    stab_crit]
+
+/-- **The fourth-order quantity of a block core with a diagonalizable stable block, as a sum over
+its modes.** With `A_s = V diag(λ) W` (`W V = 1`, `Re λᵢ ≠ 0`): `fourthK` of the core is
+`resFourthK` of `modalRes (ω/2) λ` and `stab W V (coreC s d B)`, `stab W V (coreP A)`,
+`stab W V (coreP Ā)`. -/
+@[tmio T, powerlib_foundation] theorem core_fourth_modal (s d ω : ℝ) {As : Matrix Y Y ℝ}
+    {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re ≠ 0)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    fourthK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) =
+      resFourthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+        (stab W V (coreP (A.map star))) := by
+  rw [coreData_eq]
+  exact fourthK_modal _ hWV hAs hlam (coreC_star s d B) (coreP_star A)
+
+/-- **The path word `u R(m) K R(n) K' R(k) w` through diagonal resolvents**, a finite sum over
+the modes: `∑ᵢⱼₗ uᵢKᵢⱼK'ⱼₗwₗ/((jmν − λᵢ)(jnν − λⱼ)(jkν − λₗ))`. -/
+@[tmio T, powerlib_foundation] theorem pathW_modalRes (ν : ℝ) (lam : Y → ℂ) (m n k : ℤ)
+    (u : Y → ℂ) (K K' : Matrix Y Y ℂ) (w : Y → ℂ) :
+    pathW u [modalRes ν lam m, K, modalRes ν lam n, K', modalRes ν lam k] w =
+      ∑ i, ∑ j, ∑ l, u i * K i j * K' j l * w l / ((I * (m : ℂ) * (ν : ℂ) - lam i) *
+        (I * (n : ℂ) * (ν : ℂ) - lam j) * (I * (k : ℂ) * (ν : ℂ) - lam l)) := by
+  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
+    funext k; exact mulVec_diagonal f v k
+  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+    Finset.sum_congr rfl fun l _ => ?_
+  rw [div_eq_mul_inv, mul_inv, mul_inv]; ring
+
+/-- **The path word `u R(m)² K R(n) w` through diagonal resolvents**:
+`∑ᵢⱼ uᵢKᵢⱼwⱼ/((jmν − λᵢ)²(jnν − λⱼ))`. -/
+@[tmio T, powerlib_foundation] theorem pathW_modalRes_RRKR (ν : ℝ) (lam : Y → ℂ) (m n : ℤ)
+    (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
+    pathW u [modalRes ν lam m, modalRes ν lam m, K, modalRes ν lam n] w =
+      ∑ i, ∑ j, u i * K i j * w j / ((I * (m : ℂ) * (ν : ℂ) - lam i) ^ 2 *
+        (I * (n : ℂ) * (ν : ℂ) - lam j)) := by
+  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
+    funext k; exact mulVec_diagonal f v k
+  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [div_eq_mul_inv, mul_inv, ← inv_pow]; ring
+
+/-- **The path word `u R(m) K R(n)² w` through diagonal resolvents**:
+`∑ᵢⱼ uᵢKᵢⱼwⱼ/((jmν − λᵢ)(jnν − λⱼ)²)`. -/
+@[tmio T, powerlib_foundation] theorem pathW_modalRes_RKRR (ν : ℝ) (lam : Y → ℂ) (m n : ℤ)
+    (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
+    pathW u [modalRes ν lam m, K, modalRes ν lam n, modalRes ν lam n] w =
+      ∑ i, ∑ j, u i * K i j * w j / ((I * (m : ℂ) * (ν : ℂ) - lam i) *
+        (I * (n : ℂ) * (ν : ℂ) - lam j) ^ 2) := by
+  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
+    funext k; exact mulVec_diagonal f v k
+  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [div_eq_mul_inv, mul_inv, ← inv_pow]; ring
+
+/-- **The path word `u R(m)³ w` through diagonal resolvents**: `∑ᵢ uᵢwᵢ/(jmν − λᵢ)³`. -/
+@[tmio T, powerlib_foundation] theorem pathW_modalRes_RRR (ν : ℝ) (lam : Y → ℂ) (m : ℤ)
+    (u w : Y → ℂ) :
+    pathW u [modalRes ν lam m, modalRes ν lam m, modalRes ν lam m] w =
+      ∑ i, u i * w i / (I * (m : ℂ) * (ν : ℂ) - lam i) ^ 3 := by
+  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
+    funext k; exact mulVec_diagonal f v k
+  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
+  simp only [dotProduct]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [div_eq_mul_inv, ← inv_pow]; ring
+
+/-- **A block core with a diagonalizable stable block on its fourth-order boundary, decided by
+sums over the modes.** For `BlockAveraging.fullN s d ω A_s A B 0 ε` with `A_s = V diag(λ) W`
+(`W V = 1`, `Re λᵢ < 0`), on the first-order boundary `(s − shiftRe B)² + (d − shiftIm B)² =
+|g/2|²`, `s > shiftRe B`, with `BlockCoreClosedForm.blockMixed s d ω A_s A B = 0` and the modal
+`ModalThirdOrder.resThirdK = 0`: the sign of the modal sum
+`resFourthK (ω/2) (modalRes (ω/2) λ) (stab W V (coreC s d B)) (stab W V (coreP A))
+(stab W V (coreP Ā))` decides — positive puts every Floquet multiplier inside the unit circle,
+negative gives Floquet instability, for all small `ε > 0`. -/
+@[tmio T, powerlib_foundation] theorem modal_fourth_order {s d ω : ℝ} (hω : 0 < ω)
+    {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hs : 0 < s - shiftRe B)
+    (hb : (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 =
+      ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hm : BlockCoreClosedForm.blockMixed s d ω As A B = 0)
+    (hk : resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+      (stab W V (coreP (A.map star))) = 0) :
+    (0 < resFourthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B))
+        (stab W V (coreP A)) (stab W V (coreP (A.map star))) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (resFourthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B))
+          (stab W V (coreP A)) (stab W V (coreP (A.map star))) < 0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) := by
+  have hρ := spectralRadius_expS_modal hWV hAs hlam (T := 2 * Real.pi / ω) (by positivity)
+  have hk' : resThirdK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A)
+      (coreP (A.map star)) = 0 := by
+    rw [← (core_resolvent_form s d ω As A B).2,
+      (core_modal s d ω hWV hAs (fun i => (hlam i).ne) A B).2]
+    exact hk
+  have h := resolvent_fourth_order hω As A B hρ hs hb hm hk'
+  rwa [← core_fourth_resolvent_form s d ω As A B,
+    core_fourth_modal s d ω hWV hAs (fun i => (hlam i).ne) A B] at h
+
+end Modal
 
 end powerlib.ParametricResonance.ModalFourthOrder
