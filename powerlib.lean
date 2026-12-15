@@ -1103,6 +1103,7 @@ import theorem.Periodic.FrequencyConversionUniform
 import theorem.Periodic.NeimarkSackerCyclesReturn
 import theorem.Periodic.NeimarkSackerCyclesReturnMap
 import theorem.Periodic.NeimarkSackerCyclesRate
+import theorem.Periodic.ReturnRate
 import theorem.Periodic.InvariantSubsystem
 import theorem.Periodic.MarginalCubic
 import theorem.Periodic.ParameterDerivative
