@@ -71,6 +71,7 @@ Results.
 * `blk`, `frameThirdR_avg`, `two_state_boundary_avg` — two states and decoupled first-order data.
 * `critFrame`, `orbitCritOne`, `orbitCrit`, `blk_frameConj`, `Fzc_decoupled`,
   `physThird_decoupled` — the forced orbit with first-order data decoupled from the stable block.
+* `physThird_eq_thirdK` — vanishing second- and third-order data: `Δ₃ = T² thirdK`.
 
 Corrections.
 None: an extension (a closed form of the decisive quantities for two states and for stable
@@ -703,6 +704,39 @@ orbit), never through `e^{TA_s}`. -/
   refine ⟨e, fun hdet hx => ?_⟩
   rw [e]
   exact (BlockThirdOrderClosedForm.taylor_third_reduction _ _ _ _ hdet hx).2
+
+/-- **Vanishing second- and third-order data: `Δ₃ = T² thirdK`.** For a forced orbit whose
+second- and third-order parts of the variational matrix vanish (`R₂ = R₃ = 0`, e.g. `y₂ = y₃ = 0`
+and a field affine along the first-order displacement), with `ρ(e^{TA_s}) < 1`, on the boundary
+`|a₁| = |b₁|` and `secondM = 0` of the core `D = coreData ω A_s (Q A₁ P) (Q A₀' P)`:
+`RemainderThird.physThird P Q A_s ω A₀' A₁ 0 0 = T² thirdK D` (`T = 2π/ω`;
+`ThirdOrderIdentification.frameThird_eq_thirdK`). -/
+@[tmio T, powerlib_foundation] theorem physThird_eq_thirdK {X : Type*} [Fintype X] [DecidableEq X]
+    (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ) {ω : ℝ}
+    (hω : 0 < ω) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ)
+    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (hb : ‖(BlockThirdOrderClosedForm.coreData ω As
+        (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0)).a1‖ =
+      ‖(BlockThirdOrderClosedForm.coreData ω As
+        (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0)).b1‖)
+    (hm : BlockThirdOrderClosedForm.secondM (BlockThirdOrderClosedForm.coreData ω As
+        (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0)) = 0) :
+    physThird P Q As ω A0' A1 (fun _ => 0) (fun _ => 0) =
+      (2 * Real.pi / ω) ^ 2 * BlockThirdOrderClosedForm.thirdK
+        (BlockThirdOrderClosedForm.coreData ω As
+          (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+          (Q * A0' * P + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0)) := by
+  have h0 : frameConj ω (2 * Real.pi / ω) As (fun t => Q * (fun _ => (0 : Matrix X X ℝ)) t * P) =
+      0 := by
+    funext t
+    simp [frameConj]
+  have z : (0 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ).toBlocks₁₁ = 0 := by ext i j; rfl
+  rw [physThird, h0, ← ThirdOrderIdentification.frameThird_eq_thirdK hω As _ _ hρ hb hm]
+  simp [frameThirdR, BlockThirdOrder.frameThird, RemainderThird.effThirdR,
+    BlockThirdOrder.effThirdFrame, secondData, thirdData, mixTerm, z]
 
 end Decoupled
 
