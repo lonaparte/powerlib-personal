@@ -57,7 +57,9 @@ wave-11 question of this library; `FourthOrderIdentification.coefficients_of_sub
 
 Results.
 * `harmK`, `harmK_eq`, `harmK_low` — the harmonic decisive quantities.
-* `mtc_gS`, `detCoeff_hS`, `tc_det_QS_zero`, `conv_boundary` — the harmonic exponent.
+* `analytic_polyM`, `mtc_polyM`, `mtc_gS`, `analytic_poly`, `detCoeff_congr`,
+  `detCoeff_hS_of_analytic`, `detCoeff_hS`, `tc_det_QS_zero`, `conv_boundary` — the harmonic
+  exponent.
 * `frame_eq_harmonic`, `frame_trace_zero`, `frame_detCoeff_harmonic`, `kappaCoeff_congr`,
   `frameKappa_eq_harmonic` — the identification at every order.
 * `frameKappa_harmonic`, `frameKappa_boundary_iff`, `core_all_orders_harmonic`,
@@ -98,7 +100,8 @@ def harmK (D : HData Y) (k : ℕ) : ℝ :=
   detCoeff (fun j => realify2 (aS D (j + 1)) (bS D (j + 1))) k
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem detCoeff_congr {f f' : ℕ → Matrix (Fin 2) (Fin 2) ℝ}
+/-- `detCoeff f k` depends only on `f 0 … f k`. -/
+@[tmio T, powerlib_foundation] theorem detCoeff_congr {f f' : ℕ → Matrix (Fin 2) (Fin 2) ℝ}
     {k : ℕ} (h : ∀ j ≤ k, f j = f' j) : detCoeff f k = detCoeff f' k := by
   unfold detCoeff
   refine Finset.sum_congr rfl fun i hi => ?_
@@ -166,21 +169,26 @@ section Polynomial
     · rw [tc_id_mul_zero]; simp
     · rw [tc_id_mul (by fun_prop), ih]; simp
 
-@[tmio T, powerlib_foundation] private theorem gS_entry (D : HData Y) (N : ℕ) (i j : Fin 2) :
-    (fun ε => gS D N ε i j) =
-      fun ε => ∑ l ∈ range N, ε ^ l * realify2 (aS D (l + 1)) (bS D (l + 1)) i j := by
-  funext ε; simp [gS, Matrix.sum_apply]
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem polyM_entry (C : ℕ → Matrix (Fin 2) (Fin 2) ℝ)
+    (N : ℕ) (i j : Fin 2) : (fun ε : ℝ => (∑ l ∈ range N, ε ^ l • C l) i j) =
+      fun ε => ∑ l ∈ range N, ε ^ l * C l i j := by
+  funext ε; simp [Matrix.sum_apply]
 
-@[tmio T, powerlib_foundation] private theorem analytic_gS (D : HData Y) (N : ℕ) (i j : Fin 2) :
-    AnalyticAt ℝ (fun ε => gS D N ε i j) 0 := by
-  rw [gS_entry]
+omit [Fintype Y] [DecidableEq Y] in
+/-- The entries of a matrix polynomial `∑_{l < N} εˡ C_l` are analytic. -/
+@[tmio T, powerlib_foundation] theorem analytic_polyM (C : ℕ → Matrix (Fin 2) (Fin 2) ℝ)
+    (N : ℕ) (i j : Fin 2) : AnalyticAt ℝ (fun ε : ℝ => (∑ l ∈ range N, ε ^ l • C l) i j) 0 := by
+  rw [polyM_entry]
   exact Finset.analyticAt_fun_sum _ fun l _ => by fun_prop
 
-/-- The Taylor coefficients of `G̃(ε) = gS D N ε` are `G_{k+1}` for `k < N` and `0` beyond. -/
-@[tmio T, powerlib_foundation] theorem mtc_gS (D : HData Y) (N k : ℕ) :
-    mtc (gS D N) k = if k < N then realify2 (aS D (k + 1)) (bS D (k + 1)) else 0 := by
+omit [Fintype Y] [DecidableEq Y] in
+/-- The Taylor coefficients of a matrix polynomial `∑_{l < N} εˡ C_l` are `C_k` for `k < N` and
+`0` beyond. -/
+@[tmio T, powerlib_foundation] theorem mtc_polyM (C : ℕ → Matrix (Fin 2) (Fin 2) ℝ) (N k : ℕ) :
+    mtc (fun ε : ℝ => ∑ l ∈ range N, ε ^ l • C l) k = if k < N then C k else 0 := by
   ext i j
-  rw [mtc_apply, gS_entry, tc_sum _ (fun l _ => by fun_prop)]
+  rw [mtc_apply, polyM_entry, tc_sum _ (fun l _ => by fun_prop)]
   simp only [tc_pow_mul]
   rw [Finset.sum_ite_eq]
   split_ifs with h1 h2 h2
@@ -188,6 +196,15 @@ section Polynomial
   · exact absurd (Finset.mem_range.mp h1) h2
   · exact absurd (Finset.mem_range.mpr h2) h1
   · rfl
+
+@[tmio T, powerlib_foundation] private theorem analytic_gS (D : HData Y) (N : ℕ) (i j : Fin 2) :
+    AnalyticAt ℝ (fun ε => gS D N ε i j) 0 :=
+  analytic_polyM (fun l => realify2 (aS D (l + 1)) (bS D (l + 1))) N i j
+
+/-- The Taylor coefficients of `G̃(ε) = gS D N ε` are `G_{k+1}` for `k < N` and `0` beyond. -/
+@[tmio T, powerlib_foundation] theorem mtc_gS (D : HData Y) (N k : ℕ) :
+    mtc (gS D N) k = if k < N then realify2 (aS D (k + 1)) (bS D (k + 1)) else 0 :=
+  mtc_polyM (fun l => realify2 (aS D (l + 1)) (bS D (l + 1))) N k
 
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem analytic_pow {f : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
@@ -201,7 +218,8 @@ omit [Fintype Y] [DecidableEq Y] in
     exact analyticAt_mul_entry ih hf i j
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem analytic_poly {f : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
+/-- The entries of `∑_{k < N} c_k εᵏ f(ε)^{e_k}` are analytic when those of `f` are. -/
+@[tmio T, powerlib_foundation] theorem analytic_poly {f : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
     (hf : ∀ i j, AnalyticAt ℝ (fun ε => f ε i j) 0) (N : ℕ) (c : ℕ → ℝ) (e : ℕ → ℕ) :
     ∀ i j, AnalyticAt ℝ (fun ε => (∑ k ∈ range N, c k • (ε ^ k • f ε ^ e k)) i j) 0 := by
   intro i j
@@ -212,28 +230,43 @@ omit [Fintype Y] [DecidableEq Y] in
   exact Finset.analyticAt_fun_sum _ fun k _ =>
     analyticAt_const.mul ((analyticAt_id.pow k).mul (analytic_pow hf (e k) i j))
 
-/-- **The determinant of the harmonic exponent.** For `H(ε) = hS N T G̃(ε) ε` (`I + εH =
-ypolyS N (εG̃) T`) and `k < N`: `detCoeff H k = T² ∑_{i ≤ k} harmK i · q_{k−i}`, `q_j` the Taylor
-coefficients of `det QS N T G̃(ε) ε` (`q₀ = 1`, `tc_det_QS_zero`). -/
-@[tmio T, powerlib_foundation] theorem detCoeff_hS (D : HData Y) (T : ℝ) {N k : ℕ} (hk : k < N) :
-    detCoeff (mtc fun ε => hS N T (gS D N ε) ε) k =
+/-- **The determinant of a harmonic exponent.** For every `g(ε)` with entries analytic at `0`
+and `H(ε) = hS N T g(ε) ε` (`I + εH = ypolyS N (εg) T`):
+`detCoeff H k = T² ∑_{i ≤ k} detCoeff g i · q_{k−i}`, `q_j` the Taylor coefficients of
+`det QS N T g(ε) ε` (`H = T g QS`). -/
+@[tmio T, powerlib_foundation] theorem detCoeff_hS_of_analytic
+    {g : ℝ → Matrix (Fin 2) (Fin 2) ℝ} (hg : ∀ i j, AnalyticAt ℝ (fun ε => g ε i j) 0)
+    (T : ℝ) (N k : ℕ) :
+    detCoeff (mtc fun ε => hS N T (g ε) ε) k =
       T ^ 2 * ∑ i ∈ range (k + 1),
-        harmK D i * tc (fun ε => (QS N T (gS D N ε) ε).det) (k - i) := by
-  have hg := analytic_gS D N
-  have hH : ∀ i j, AnalyticAt ℝ (fun ε => hS N T (gS D N ε) ε i j) 0 := analytic_poly hg N _ _
-  have hQ : ∀ i j, AnalyticAt ℝ (fun ε => QS N T (gS D N ε) ε i j) 0 := analytic_poly hg N _ _
+        detCoeff (mtc g) i * tc (fun ε => (QS N T (g ε) ε).det) (k - i) := by
+  have hH : ∀ i j, AnalyticAt ℝ (fun ε => hS N T (g ε) ε i j) 0 := analytic_poly hg N _ _
+  have hQ : ∀ i j, AnalyticAt ℝ (fun ε => QS N T (g ε) ε i j) 0 := analytic_poly hg N _ _
   obtain ⟨-, -, hHtc⟩ := FourthOrderIdentification.tc_trace_det hH
   obtain ⟨-, hgd, hgtc⟩ := FourthOrderIdentification.tc_trace_det hg
   obtain ⟨-, hQd, -⟩ := FourthOrderIdentification.tc_trace_det hQ
-  have e : (fun ε => (hS N T (gS D N ε) ε).det) =
-      fun ε => T ^ 2 * ((gS D N ε).det * (QS N T (gS D N ε) ε).det) := by
+  have e : (fun ε => (hS N T (g ε) ε).det) =
+      fun ε => T ^ 2 * ((g ε).det * (QS N T (g ε) ε).det) := by
     funext ε
     rw [hS_eq_mul, Matrix.det_smul, Matrix.det_mul, Fintype.card_fin]
   rw [← (hHtc k).2, e, tc_const_mul, tc_mul hgd hQd]
   congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [(hgtc i).2]
+
+/-- **The determinant of the harmonic exponent.** For `H(ε) = hS N T G̃(ε) ε` (`I + εH =
+ypolyS N (εG̃) T`) and `k < N`: `detCoeff H k = T² ∑_{i ≤ k} harmK i · q_{k−i}`, `q_j` the Taylor
+coefficients of `det QS N T G̃(ε) ε` (`q₀ = 1`, `tc_det_QS_zero`; `H = T G̃ Q`,
+`det H = T² det G̃ det Q`). -/
+@[tmio T, powerlib_foundation] theorem detCoeff_hS (D : HData Y) (T : ℝ) {N k : ℕ} (hk : k < N) :
+    detCoeff (mtc fun ε => hS N T (gS D N ε) ε) k =
+      T ^ 2 * ∑ i ∈ range (k + 1),
+        harmK D i * tc (fun ε => (QS N T (gS D N ε) ε).det) (k - i) := by
+  rw [detCoeff_hS_of_analytic (analytic_gS D N)]
+  congr 1
   refine Finset.sum_congr rfl fun i hi => ?_
   have hi' := Finset.mem_range.mp hi
-  rw [(hgtc i).2, harmK]
+  rw [harmK]
   congr 1
   refine detCoeff_congr fun j hj => ?_
   simp [mtc_gS, show j < N by omega]
