@@ -36,12 +36,10 @@ Scope.
 * Planar maps `F : ℝ² → ℝ²` with the expansion `cplx (F x) = Pf(cplx x) + O(‖x‖⁶)` as a hypothesis
   (`Pf` any polynomial in `z, z̄` with linear part `μ z`; its coefficients `Pf.coeff (mono j k)` are
   the Taylor coefficients `g_{jk}`). The coefficients are given by the recursion `nfSeq`, not by
-  expanded closed formulas (those of `c₂, e₁, e₀` have dozens of terms in the `g_{jk}`). That
-  `c₁`, `d` of this construction equal `Map.nsCoeff μ g`, `Map.r14Coeff μ g` of
-  `Map.resonance14` (true, since the resonant cubic terms are unique after the quadratic ones are
-  removed) is not proved here. Maps on `ℝⁿ`: the restriction to a centre manifold of
-  `theorem/Periodic/StrongResonanceReduction.lean` gives the planar expansion only to the order
-  it is stated there (cubic); the fifth-order planar jet of the restricted map is not formalized.
+  expanded closed formulas (those of `c₂, e₁, e₀` have dozens of terms in the `g_{jk}`); the
+  cubic ones are the closed formulas of `Map.resonance14`: `c₁ = Map.nsCoeff μ g`,
+  `d = Map.r14Coeff μ g` (`nf14Coeff_cubic`). Maps on `ℝⁿ` (the restriction to a centre manifold,
+  with the candidate of order five): `theorem/Periodic/StrongResonanceBoundaryReduction.lean`.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §23 (the
@@ -58,6 +56,7 @@ Results.
 * `ordGE_sub_sum_homogeneousComponent`, `ev_homogeneousComponent_eq_zero_of_isBigO` — orders.
 * `nfStep`, `nfSeq`, **`nfSeq_spec`** — the resonant normal form at every order.
 * `resonant_mono_14`, `nf14Coeff`, **`ev_nfSeq_four`** — the normal form `nf14` at `μ = ±i`.
+* **`nf14Coeff_cubic`** — `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`.
 * **`resonance14_nf14_of_jet`**, **`resonance14_boundary_of_jet`** — the conjugacy and the verdict
   from the Taylor polynomial of degree five.
 
@@ -445,6 +444,46 @@ def nf14Coeff (μ : ℂ) (Pf : MvPolynomial (Fin 2) ℂ) (j k : ℕ) : ℂ :=
     hcP 1 4 (by norm_num), hcP 5 0 (by norm_num), StrongResonanceBoundary.nf14, nf14Coeff,
     nf14Coeff, nf14Coeff, nf14Coeff, nf14Coeff]
   ring
+
+/-- **The cubic coefficients of `nf14` in the Taylor coefficients.** For `|μ| = 1`, `μ⁴ = 1`,
+`μ² ≠ 1` and `Pf = μ z + O(|z|²)` with coefficients `gⱼₖ = Pf.coeff (mono j k)`:
+`c₁ = nf14Coeff μ Pf 2 1 = Map.nsCoeff μ g` and `d = nf14Coeff μ Pf 0 3 = Map.r14Coeff μ g`, the
+closed formulas of `Map.resonance14` (`NeimarkSackerFirstCoeff.cubic_normalForm_coeffs`: the
+change `(nfSeq μ Pf 4).1` conjugates `Pf` to `w ↦ μ w + c₁ w² w̄ + d w̄³` up to `O(|z|⁴)`, the
+fifth-order terms of `nf14` being `O(|z|⁵)`). -/
+@[tmio T, powerlib_foundation] theorem nf14Coeff_cubic {μ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
+    (h2 : μ ^ 2 ≠ 1) {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - C μ * X 0)) :
+    nf14Coeff μ Pf 2 1 = Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) ∧
+      nf14Coeff μ Pf 0 3 = Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)) := by
+  obtain ⟨hU, -, hconjP⟩ := nfSeq_spec hPf 4
+  set U := (nfSeq μ Pf 4).1 with hUdef
+  have hU1 : OrdGE 1 U := by
+    have := (ordGE_X 0).add (hU.mono one_le_two)
+    rwa [add_sub_cancel] at this
+  have hz : (fun z : ℂ => z) =O[𝓝 0] fun z => ‖z‖ := (isBigO_refl _ _).norm_right
+  have hwO : (fun z => ev U z) =O[𝓝 0] fun z => ‖z‖ :=
+    (isBigO_ev hU1 hz tendsto_id).congr_right fun z => pow_one _
+  have q1 := Map.isBigO_monomial_conj hwO 3 2 (nf14Coeff μ Pf 3 2)
+  have q2 := Map.isBigO_monomial_conj hwO 1 4 (nf14Coeff μ Pf 1 4)
+  have q3 := Map.isBigO_monomial_conj hwO 5 0 (nf14Coeff μ Pf 5 0)
+  have hq : (fun z => nf14Coeff μ Pf 3 2 * ev U z ^ 3 * conj (ev U z) ^ 2 +
+      nf14Coeff μ Pf 1 4 * ev U z ^ 1 * conj (ev U z) ^ 4 +
+      nf14Coeff μ Pf 5 0 * ev U z ^ 5 * conj (ev U z) ^ 0) =O[𝓝 0] fun z => ‖z‖ ^ 4 :=
+    ((q1.add q2).add q3).trans (Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero
+      (by norm_num : 4 ≤ 5))
+  have hμ1 : μ ≠ 1 := fun h => h2 (by rw [h, one_pow])
+  have hμ3 : μ ^ 3 ≠ 1 := fun h => h2 (by
+    have : μ = 1 := by linear_combination h4 - μ * h
+    rw [this, one_pow])
+  have hconj : (fun z => ev U (ev Pf z) - (μ * ev U z + nf14Coeff μ Pf 2 1 * ev U z ^ 2 *
+      conj (ev U z) + nf14Coeff μ Pf 0 3 * conj (ev U z) ^ 3)) =O[𝓝 0] fun z => ‖z‖ ^ 4 :=
+    by
+    refine ((hconjP.trans (Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero
+      (by norm_num : 4 ≤ 4 + 2))).add hq).congr_left fun z => ?_
+    rw [ev_nfSeq_four hμ h4 h2 hPf, StrongResonanceBoundary.nf14]
+    ring
+  have hc := NeimarkSackerFirstCoeff.cubic_normalForm_coeffs hμ hμ1 hμ3 hPf hU hconj
+  exact ⟨hc.1, hc.2 h4⟩
 
 end Res14
 
