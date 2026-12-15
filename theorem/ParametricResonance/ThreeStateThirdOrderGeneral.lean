@@ -58,8 +58,9 @@ Scope.
   `theorem/ParametricResonance/FourStateThirdOrder.lean`. The identification of `thirdK` with
   `BlockThirdOrder.frameThird`: `ThirdOrderIdentification.frameThird_eq_thirdK`. The fourth order
   in closed form: `theorem/ParametricResonance/ThreeStateFourthOrder.lean`; every order is decided
-  by `AllOrdersIdentification.core_all_orders_harmonic`. Not covered: fifth and higher orders as
-  explicit polynomials in the model parameters.
+  by `AllOrdersIdentification.core_all_orders_harmonic`; the fifth order in closed form:
+  `theorem/ParametricResonance/ThreeStateFifthOrderGeneral.lean`. Not covered: sixth and higher
+  orders as explicit polynomials in the model parameters.
 * Generic mathematics; no model family.
 
 Source: the wave-10 question of this library (the third order of the general three-state core,

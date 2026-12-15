@@ -17,7 +17,8 @@ arbitrary complex modulation `A`, an arbitrary real constant part `B`, damping `
   `b₄` are polynomials (`closedA4`, `closedB4`, 350 and 291 monomials) in the modal entries, the
   critical unit `(jν)⁻¹` and the resolvents `rs ν l m = (jmν − l)⁻¹`; every monomial is a product
   of three of these inverse frequencies (`a₄`: `m = −3, −1, 1, 3, 5`; `b₄`: `m = −3, −1, 1, 3`).
-  The harmonic coefficients `c₂(5)`, `c₃(m)` (`m = −3, −1, 1, 3`) are intermediate (private).
+  The harmonic coefficients `c₂(5)`, `c₃(m)` (`m = −3, −1, 1, 3`) are intermediate (used again
+  at fifth order by `theorem/ParametricResonance/ThreeStateFifthHarmonics.lean`).
   Hence `fourthK` in closed form (`closedFourthK`, `fourthK_closed_form`), and for the general
   core (`core_fourthK`) an explicit rational expression in the entries of `A`, `B`, `l`,
   `ν = ω/2`, `s`, `d`.
@@ -32,9 +33,13 @@ Scope.
 * Larger stable blocks (matrix resolvents `BlockThirdOrderClosedForm.HData.res`) in resolvent
   form: `theorem/ParametricResonance/ModalFourthOrder.lean`
   (`ModalFourthOrder.coeffs4_resolvent_form`, `ModalFourthOrder.resolvent_fourth_order`).
-* Not covered: fifth and higher orders in closed form for one stable
-  mode (the same-row core at fifth order: `ThreeStateFifthOrder.sr_harmK4`; every order is
-  decided through `AllOrdersIdentification.harmK` and
+* The fifth order in closed form for one stable mode: `c₄` in
+  `theorem/ParametricResonance/ThreeStateFifthHarmonics.lean`, `a₅` in
+  `theorem/ParametricResonance/ThreeStateFifthShift.lean`, `b₅`, `harmK 4` and the verdict
+  `ThreeStateFifthOrderGeneral.three_state_fifth_order` in
+  `theorem/ParametricResonance/ThreeStateFifthOrderGeneral.lean` (the same-row core at fifth
+  order: `ThreeStateFifthOrder.sr_harmK4`). Not covered: sixth and higher orders in closed form
+  (every order is decided through `AllOrdersIdentification.harmK` and
   `AllOrdersIdentification.core_all_orders_harmonic`, with `a_k`, `b_k` given by the recursion
   `BlockAllOrdersHarmonic.cS`).
 * Generic mathematics; no model family.
@@ -50,6 +55,8 @@ harmonic recursion (checked by computer algebra outside the library, proved here
 `theorem/ParametricResonance/ThreeStateThirdOrderGeneral.lean`).
 
 Results.
+* `c2_p5`, `cj_c2_m3`, `cj_c2_m1`, `cj_c2_p1`, `cj_c2_p3`, `c3_m3`, `c3_m1`, `c3_p1`, `c3_p3` —
+  the harmonic coefficients `c₂(5)`, `cj c₂(m)`, `c₃(m)` for one real stable mode.
 * `closedA4`, `closedB4`, `closedFourthK`, `coeffs4_closed_form`, `fourthK_closed_form` — the
   recursion in closed form.
 * `core_fourthK` — the general three-state core.
@@ -86,7 +93,8 @@ section Recursion
 
 variable {D : HData (Fin 1)} {l : ℝ}
 
-@[tmio T, powerlib_foundation] private theorem c2_p5 (hAs : D.As = !![l]) (hν : D.ν ≠ 0) :
+/-- The second-order harmonic coefficient at `m = 5` for one real stable mode. -/
+@[tmio T, powerlib_foundation] theorem c2_p5 (hAs : D.As = !![l]) (hν : D.ν ≠ 0) :
     D.c2 5 = Sum.elim ![D.Ap ip ip ^ 2 * ci D.ν ^ 2 / 8 +
       D.Ap ip iq * D.Ap iq ip * ci D.ν ^ 2 / 16 + D.Ap ip iy * D.Ap iy ip * ci D.ν * rs D.ν l 3 / 4,
       D.Ap ip ip * D.Ap iq ip * ci D.ν ^ 2 / 12 + D.Ap iq ip * D.Ap iq iq * ci D.ν ^ 2 / 24 +
@@ -105,7 +113,8 @@ variable {D : HData (Fin 1)} {l : ℝ}
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
 
-@[tmio T, powerlib_foundation] private theorem cj_c2_m3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+/-- The conjugate `cj c₂(−3)` for one real stable mode and real modal data. -/
+@[tmio T, powerlib_foundation] theorem cj_c2_m3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
     (_hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     cj (D.c2 (-3)) = Sum.elim ![-(D.Ap ip ip * D.Ap ip iq * ci D.ν ^ 2 / 4) +
@@ -126,7 +135,8 @@ variable {D : HData (Fin 1)} {l : ℝ}
     simp [cj, star_mul', star_div₀, star_ci, star_rs, star_ofNat, star_neg, star_pow,
       swapPQ, hP, star_Am hP, Sum.map_inl, Sum.map_inr, id_eq, r0, r1]; try ring
 
-@[tmio T, powerlib_foundation] private theorem cj_c2_m1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+/-- The conjugate `cj c₂(−1)` for one real stable mode and real modal data. -/
+@[tmio T, powerlib_foundation] theorem cj_c2_m1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     cj (D.c2 (-1)) = Sum.elim ![0, -(D.C ip iq * D.Ap iq ip * ci D.ν ^ 2 / 4) -
@@ -148,7 +158,8 @@ variable {D : HData (Fin 1)} {l : ℝ}
     simp [cj, star_mul', star_div₀, star_ci, star_rs, star_ofNat, star_neg, star_pow,
       swapPQ, hP, star_Am hP, hC, Sum.map_inl, Sum.map_inr, id_eq, r0, r1]; try ring
 
-@[tmio T, powerlib_foundation] private theorem cj_c2_p1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+/-- The conjugate `cj c₂(1)` for one real stable mode and real modal data. -/
+@[tmio T, powerlib_foundation] theorem cj_c2_p1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     cj (D.c2 (1)) = Sum.elim ![-(D.C ip iq * D.C iq iq * ci D.ν ^ 2 / 4) -
@@ -177,7 +188,8 @@ variable {D : HData (Fin 1)} {l : ℝ}
     simp [cj, star_mul', star_div₀, star_ci, star_rs, star_ofNat, star_neg, star_pow,
       swapPQ, hP, star_Am hP, hC, Sum.map_inl, Sum.map_inr, id_eq, r0, r1]; try ring
 
-@[tmio T, powerlib_foundation] private theorem cj_c2_p3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+/-- The conjugate `cj c₂(3)` for one real stable mode and real modal data. -/
+@[tmio T, powerlib_foundation] theorem cj_c2_p3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     cj (D.c2 (3)) = Sum.elim ![-(D.C iq iq * D.Am ip iq * ci D.ν ^ 2 / 16) +
@@ -205,7 +217,8 @@ variable {D : HData (Fin 1)} {l : ℝ}
       swapPQ, hP, star_Am hP, hC, Sum.map_inl, Sum.map_inr, id_eq, r0, r1]; try ring
 
 set_option maxHeartbeats 4000000 in
-@[tmio T, powerlib_foundation] private theorem c3_m3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+/-- The third-order harmonic coefficient at `m = −3` for one real stable mode. -/
+@[tmio T, powerlib_foundation] theorem c3_m3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     D.c3 (-3) = Sum.elim ![-(D.C iq ip * D.Am ip iq * D.Am iq iq * ci D.ν ^ 3 / 32) -
@@ -302,7 +315,8 @@ set_option maxHeartbeats 4000000 in
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
 
 set_option maxHeartbeats 4000000 in
-@[tmio T, powerlib_foundation] private theorem c3_m1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+/-- The third-order harmonic coefficient at `m = −1` for one real stable mode. -/
+@[tmio T, powerlib_foundation] theorem c3_m1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     D.c3 (-1) = Sum.elim ![-(D.Am ip ip ^ 2 * D.Ap ip ip * ci D.ν ^ 3 / 16) -
@@ -422,7 +436,8 @@ set_option maxHeartbeats 4000000 in
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
 
 set_option maxHeartbeats 4000000 in
-@[tmio T, powerlib_foundation] private theorem c3_p1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+/-- The third-order harmonic coefficient at `m = 1` for one real stable mode. -/
+@[tmio T, powerlib_foundation] theorem c3_p1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     D.c3 (1) = Sum.elim ![0, -(D.C ip iq * D.C iq ip ^ 2 * ci D.ν ^ 3 / 8) +
@@ -562,7 +577,8 @@ set_option maxHeartbeats 4000000 in
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
 
 set_option maxHeartbeats 4000000 in
-@[tmio T, powerlib_foundation] private theorem c3_p3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+/-- The third-order harmonic coefficient at `m = 3` for one real stable mode. -/
+@[tmio T, powerlib_foundation] theorem c3_p3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     D.c3 (3) = Sum.elim ![D.Am ip ip * D.Ap ip ip ^ 2 * ci D.ν ^ 3 / 16 -

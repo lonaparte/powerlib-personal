@@ -1030,6 +1030,9 @@ import theorem.ParametricResonance.SmoothForcedOrbitAllOrders
 import theorem.ParametricResonance.TwoStateConicAllOrders
 import theorem.ParametricResonance.TwoStateReversible
 import theorem.ParametricResonance.ThreeStateFifthOrder
+import theorem.ParametricResonance.ThreeStateFifthHarmonics
+import theorem.ParametricResonance.ThreeStateFifthShift
+import theorem.ParametricResonance.ThreeStateFifthOrderGeneral
 import theorem.ParametricResonance.CombinationSignature
 import theorem.ParametricResonance.CyclicSignature
 import theorem.ParametricResonance.FrequencyLocking

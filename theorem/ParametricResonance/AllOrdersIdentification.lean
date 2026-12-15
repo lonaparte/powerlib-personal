@@ -139,7 +139,7 @@ omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] theorem harmK_low (D : HData Y) :
     harmK D 0 = ‖D.a1‖ ^ 2 - ‖D.b1‖ ^ 2 ∧ harmK D 1 = 2 * secondM D ∧ harmK D 2 = thirdK D ∧
       harmK D 3 = BlockFourthOrderClosedForm.fourthK D := by
-  obtain ⟨-, -, -, a1, a2, a3, a4, b1, b2, b3, b4⟩ := cS_low D
+  obtain ⟨-, -, -, a1, a2, a3, a4, b1, b2, b3, b4, -⟩ := cS_low D
   obtain ⟨d0, d1, d2, d3⟩ := detCoeff_low (fun j => realify2 (aS D (j + 1)) (bS D (j + 1)))
   simp only [zero_add, Nat.reduceAdd] at d0 d1 d2 d3
   refine ⟨?_, ?_, ?_, ?_⟩

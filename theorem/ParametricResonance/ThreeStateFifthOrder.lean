@@ -32,6 +32,10 @@ Scope.
 * Generic mathematics: the same-row core of `ThreeStateThirdOrder` (`Fin 2 ⊕ Fin 1`, one real
   stable mode), `ν > 0`; the boundary identities need `ν ≠ 0` only, the verdict `s > 0`, `l < 0`;
   statements for all sufficiently small `ε > 0`.
+* The general three-state core at fifth order (arbitrary modal data, `harmK 4` in closed form and
+  the verdict on its fourth-order boundary):
+  `theorem/ParametricResonance/ThreeStateFifthOrderGeneral.lean`
+  (`ThreeStateFifthOrderGeneral.three_state_fifth_order`).
 * The intermediate coefficients are private; they are the harmonic recursion evaluated for the
   data (checked by computer algebra outside the library, proved here by `linear_combination`
   modulo `j² = −1`, `ring` and `field_simp`).
