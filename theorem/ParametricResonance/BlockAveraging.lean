@@ -55,7 +55,7 @@ Results.
   (`CombinationAveraging`, `c = e^{jα₁T}`).
 * `block_stable` — eigenvalues of such block matrices with `M_slow` Hurwitz lie inside the unit
   circle: `cluster_stable` at `c = −1` with the resolvent bound `2/(1 − q)` of `‖S‖ ≤ q + O(ε)`
-  (`Criteria.quadratic_roots_re_neg_iff`, `LTI.norm_map_algebraMap`); `stable_part_le`;
+  (`Criteria.quadratic_roots_re_neg_iff`, `LTI.norm_map_algebraMap`);
   `entry_smul_one_add_le` (`‖(νI + TM)ᵢⱼ‖ ≤ ‖ν‖ + T‖M‖`, read by `BlockBoundary`).
 * `block_unstable` — with `det M_slow < 0` there is a real eigenvalue below `−1` (Schur
   complement `schur_estimate`, `opNorm_le_of_mulVec` (any normed field), `inv_norm_le`,
@@ -167,17 +167,6 @@ half plane `Re ν ≤ c`. -/
 /-! ### Block matrices near `diag(−(I + εT M), S)`: stability -/
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
-
-/-- The stable components of an eigenvector with `|μ| ≥ 1` are controlled by the coupling. -/
-@[tmio T, powerlib_foundation] theorem stable_part_le {R : Matrix Y (Fin 2) ℂ} {S : Matrix Y Y ℂ}
-    {vc : Fin 2 → ℂ} {vs : Y → ℂ} {μ : ℂ} {a b : ℝ} (h : R *ᵥ vc + S *ᵥ vs = μ • vs)
-    (hμ : 1 ≤ ‖μ‖) (hR : ‖R‖ ≤ a) (hS : ‖S‖ ≤ b) : (1 - b) * ‖vs‖ ≤ a * ‖vc‖ := by
-  have h1 : ‖μ‖ * ‖vs‖ ≤ a * ‖vc‖ + b * ‖vs‖ := by
-    rw [← norm_smul, ← h]
-    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-    · exact (linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right hR (norm_nonneg _))
-    · exact (linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right hS (norm_nonneg _))
-  nlinarith [norm_nonneg vs]
 
 /-- `|εν − 1| < 1` when `Re ν > c > 0`, `|ν| ≤ L` and `εL² ≤ c`. -/
 @[tmio T, powerlib_foundation] theorem norm_eps_mul_sub_one_lt {ν : ℂ} {ε c L : ℝ} (hε : 0 < ε)

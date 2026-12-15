@@ -50,8 +50,8 @@ Results.
 * `norm_expS_one`, `spectralRadius_expS_fin_one_lt_one`, `modalP`, `modalQ`, `modal_three`,
   `stable_modal_three`, `three_stable`, `three_unstable` — three-state cores from their
   eigen-data; the end-to-end orbit statements from eigen-data are in `ThreeStateOrbit`, and the
-  inclusion half of `spectrum_conj` with only `Q P = I` is `mem_spectrum_conj_of_left_inv`
-  (`BlockAveragingLeftInverse`).
+  inclusion half of `spectrum_conj` with only `Q P = I` is `Periodic.spectrum_subset_of_mul_eq`
+  with `E = P`, `L = Q`, since `(P M Q) P = P M`.
 
 Corrections.
 None: the first-order 2:1 criterion of §2.2 holds for the complete system in physical coordinates,
@@ -373,32 +373,24 @@ section Modal
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
 omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
-/-- Real and imaginary parts of a right eigenvector of `jΩ`: `A x = −Ω y`, `A y = Ω x`. -/
+/-- Real and imaginary parts of a right eigenvector of `jΩ`: `A x = −Ω y`, `A y = Ω x`
+(`Criteria.mulVec_re_im_of_eigenpair` at `μ = jΩ`). -/
 @[tmio T, powerlib_foundation] theorem real_right_eig {A : Matrix X X ℝ} {r : X → ℂ} {Ω : ℝ}
     (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r) :
     A *ᵥ (fun k => (r k).re) = -Ω • (fun k => (r k).im) ∧
       A *ᵥ (fun k => (r k).im) = Ω • (fun k => (r k).re) := by
-  constructor <;> funext i <;> have h := congrFun hr i
-  · have h1 := congrArg Complex.re h
-    simp [Matrix.mulVec, dotProduct, Complex.re_sum] at h1
-    simp [Matrix.mulVec, dotProduct]; linarith
-  · have h1 := congrArg Complex.im h
-    simp [Matrix.mulVec, dotProduct, Complex.im_sum] at h1
-    simp [Matrix.mulVec, dotProduct]; linarith
+  simpa using Criteria.mulVec_re_im_of_eigenpair hr
 
 omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
-/-- Real and imaginary parts of a left eigenvector of `jΩ`: `p A = −Ω q`, `q A = Ω p`. -/
+/-- Real and imaginary parts of a left eigenvector of `jΩ`: `p A = −Ω q`, `q A = Ω p`
+(`Criteria.mulVec_re_im_of_eigenpair` for `Aᵀ` at `μ = jΩ`). -/
 @[tmio T, powerlib_foundation] theorem real_left_eig {A : Matrix X X ℝ} {u : X → ℂ} {Ω : ℝ}
     (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) :
     (fun k => (u k).re) ᵥ* A = -Ω • (fun k => (u k).im) ∧
       (fun k => (u k).im) ᵥ* A = Ω • (fun k => (u k).re) := by
-  constructor <;> funext i <;> have h := congrFun hu i
-  · have h1 := congrArg Complex.re h
-    simp [Matrix.vecMul, dotProduct, Complex.re_sum] at h1
-    simp [Matrix.vecMul, dotProduct]; linarith
-  · have h1 := congrArg Complex.im h
-    simp [Matrix.vecMul, dotProduct, Complex.im_sum] at h1
-    simp [Matrix.vecMul, dotProduct]; linarith
+  have hu' : Aᵀ.map (algebraMap ℝ ℂ) *ᵥ u = ((Ω : ℂ) * I) • u := by
+    rw [Matrix.transpose_map, Matrix.mulVec_transpose, hu]
+  simpa [Matrix.mulVec_transpose] using Criteria.mulVec_re_im_of_eigenpair hu'
 
 omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
 /-- A real right eigenvector of the complexified matrix with a real eigenvalue is a real

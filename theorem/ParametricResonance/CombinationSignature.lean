@@ -58,8 +58,14 @@ Corrections.
   first-order slow flow: `DifferenceCombination.difference_no_resonance` and
   `difference_energy` (definite conserved form `ω₁|a₁|² + ω₂|a₂|²`, imaginary exponents), against
   `sum_resonance` (indefinite form, real exponent for `|σ| < 2|β|/√(ω₁ω₂)`). The averaging step
-  from the time-periodic system to the slow flow (an `O(ε²)` statement for the full multipliers)
-  is not proved.
+  from the time-periodic system to the slow flow is proved elsewhere: to first order for the two
+  oscillators (`CombinationOscillators.difference_no_first_order_growth`,
+  `CombinationOscillators.sum_first_order_unstable`); at Floquet level
+  (`CombinationAveraging.combination_stable`, `CombinationAveraging.combination_unstable`,
+  `CombinationAveraging.krein_diff_stable`, `CombinationAveraging.krein_sum_unstable`); and for the
+  undamped difference resonance with equal Krein signs
+  (`KreinStrongStability.krein_strong_stable`: multipliers on the unit circle). An `O(ε²)`
+  statement for the individual multipliers in the undamped difference case is not proved.
 -/
 
 noncomputable section

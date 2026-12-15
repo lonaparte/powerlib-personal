@@ -222,7 +222,8 @@ def mixedAngle (p : Params) (T : ℝ) (k : ℕ) (a P t : ℝ) : ℝ :=
 @[tmio T, powerlib_foundation] private theorem coeff_cos_int {L : ℝ} (hL : 0 < L) (s m : ℤ) :
     coeff hL (fun t => Real.cos (2 * Real.pi * s * t / L)) m =
       ((if m = s then 1 else 0) + (if m = -s then 1 else 0)) / 2 := by
-  have h := Periodic.Combination.coeff_mul_cos hL (g := fun _ => (1 : ℝ)) continuousOn_const s m
+  have h := SpecialFunctions.PeriodicWaves.coeff_mul_cos hL (g := fun _ => (1 : ℝ))
+    continuousOn_const s m
   simp only [one_mul] at h
   rw [h, coeff_const, coeff_const]
   simp only [sub_eq_zero, add_eq_zero_iff_eq_neg, Complex.ofReal_one]

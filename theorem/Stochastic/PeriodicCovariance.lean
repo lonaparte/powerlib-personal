@@ -46,8 +46,9 @@ Results.
   periodic solutions.
 * `pullbackCov_add_period`, `pullbackCov_posSemidef`, `pullbackCov_strobe` (Stein equation),
   `autoCov_add_period` (`R(t + T + τ, t + T) = R(t + τ, t)`), `pullbackCov_const` (LTI).
-* `periodicCov`, `periodicCov_attracts` — the Floquet case: `T`-periodic, positive semidefinite,
-  unique periodic solution, exponential attraction of every solution.
+* `periodicCov_solution`, `periodicCov`, `periodicCov_attracts` — the Floquet case: `T`-periodic,
+  continuous, unique periodic solution (any continuous periodic intensity), positive semidefinite
+  (for `Q ⪰ 0`), exponential attraction of every solution.
 
 Corrections.
 * "The covariance `P(t)` of the solution is `T`-periodic": only the pullback (periodic-regime)
@@ -414,11 +415,38 @@ Schur-stable monodromy matrix: `‖Φ(t, s)‖ ≤ K e^{−β(t − s)}`, `s ≤
       (hK s t hst i j).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
   rwa [← mul_assoc] at h
 
+/-- **The periodic covariance, without a sign condition on the intensity.** For a continuous
+`T`-periodic `A` (`T > 0`) with Schur-stable monodromy and a continuous `T`-periodic intensity
+`Q` (not necessarily positive semidefinite), the pullback covariance
+`P̄(t) = ∫_{−∞}^t Φ(t, s) Q(s) Φ(t, s)ᵀ ds` is `T`-periodic, continuous, solves
+`Ṗ = A P + P Aᵀ + Q`, and is its only periodic solution. -/
+@[tmio T, powerlib_foundation] theorem periodicCov_solution (hA : Continuous A)
+    (hP : Periodic A T) (hT : 0 < T)
+    (hρ : spectralRadius ℂ ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ)) < 1)
+    {Q : ℝ → Matrix (Fin n) (Fin n) ℝ} (hQ : Continuous Q) (hQper : Periodic Q T) :
+    Periodic (pullbackCov (Periodic.transition A) Q) T ∧
+    Continuous (pullbackCov (Periodic.transition A) Q) ∧
+    (∀ t, HasDerivAt (pullbackCov (Periodic.transition A) Q)
+      (A t * pullbackCov (Periodic.transition A) Q t +
+        pullbackCov (Periodic.transition A) Q t * (A t)ᵀ + Q t) t) ∧
+    ∀ P : ℝ → Matrix (Fin n) (Fin n) ℝ,
+      (∀ t, HasDerivAt P (A t * P t + P t * (A t)ᵀ + Q t) t) → Periodic P T →
+        P = pullbackCov (Periodic.transition A) Q := by
+  obtain ⟨K, β, hβ, hK⟩ := exists_decay hA hP hT hρ
+  obtain ⟨q, hq⟩ := Periodic.exists_bound_of_periodic hQ hQper hT
+  have hΦ := Dynamics.stm_hasDerivAt (X := Fin n) hA
+  have hΦ0 : ∀ s, Periodic.transition A s s = 1 := LinearSystems.stateTransitionMatrix_self
+  have hd := hasDerivAt_pullbackCov hA hQ hΦ hΦ0 hβ hK hq
+  exact ⟨fun t => pullbackCov_add_period (transition_shift hA hP hT) hQper t,
+    continuous_iff_continuousAt.2 fun t => (hd t).continuousAt, hd, fun P hPd hPper =>
+      eq_pullbackCov_of_periodic hA hQ hΦ hΦ0 hβ hK hq hPd hT hPper⟩
+
 /-- **The periodic covariance of a Floquet-stable system.** For a continuous `T`-periodic `A`
 (`T > 0`) with Schur-stable monodromy and a continuous `T`-periodic noise intensity
 `Q(s) ⪰ 0` (for instance `B Bᵀ`), the pullback covariance
 `P̄(t) = ∫_{−∞}^t Φ(t, s) Q(s) Φ(t, s)ᵀ ds` is `T`-periodic, positive semidefinite, solves
-`Ṗ = A P + P Aᵀ + Q`, and is its only periodic solution. -/
+`Ṗ = A P + P Aᵀ + Q`, and is its only periodic solution (`periodicCov_solution` and
+`pullbackCov_posSemidef`). -/
 @[tmio T, powerlib_foundation] theorem periodicCov (hA : Continuous A) (hP : Periodic A T)
     (hT : 0 < T)
     (hρ : spectralRadius ℂ ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ)) < 1)
@@ -432,14 +460,12 @@ Schur-stable monodromy matrix: `‖Φ(t, s)‖ ≤ K e^{−β(t − s)}`, `s ≤
     ∀ P : ℝ → Matrix (Fin n) (Fin n) ℝ,
       (∀ t, HasDerivAt P (A t * P t + P t * (A t)ᵀ + Q t) t) → Periodic P T →
         P = pullbackCov (Periodic.transition A) Q := by
+  obtain ⟨hper, -, hd, huniq⟩ := periodicCov_solution hA hP hT hρ hQ hQper
   obtain ⟨K, β, hβ, hK⟩ := exists_decay hA hP hT hρ
   obtain ⟨q, hq⟩ := Periodic.exists_bound_of_periodic hQ hQper hT
   have hΦ := Dynamics.stm_hasDerivAt (X := Fin n) hA
   have hΦ0 : ∀ s, Periodic.transition A s s = 1 := LinearSystems.stateTransitionMatrix_self
-  refine ⟨fun t => pullbackCov_add_period (transition_shift hA hP hT) hQper t,
-    pullbackCov_posSemidef hA hQ hΦ hΦ0 hβ hK hq hQp,
-    hasDerivAt_pullbackCov hA hQ hΦ hΦ0 hβ hK hq, fun P hPd hPper =>
-      eq_pullbackCov_of_periodic hA hQ hΦ hΦ0 hβ hK hq hPd hT hPper⟩
+  exact ⟨hper, pullbackCov_posSemidef hA hQ hΦ hΦ0 hβ hK hq hQp, hd, huniq⟩
 
 /-- **Every covariance converges exponentially to the periodic one.** Under the hypotheses of
 `periodicCov` there are `K, β > 0` such that every solution `P` of `Ṗ = A P + P Aᵀ + Q` (any

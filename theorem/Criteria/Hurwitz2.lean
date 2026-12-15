@@ -467,10 +467,10 @@ def naturalFrequency (A : Matrix (Fin 2) (Fin 2) ℝ) : ℝ := Real.sqrt A.det
     rw [det_characteristicMatrix_fin_two, sub_eq_add_neg, ← neg_mul, ← Complex.ofReal_neg] at h
     exact H μ h
 
-/-- Cayley–Hamilton for 2×2 matrices. -/
-@[tmio T, powerlib_foundation] theorem sq_eq_trace_smul_sub_det_smul_fin_two
-    (A : Matrix (Fin 2) (Fin 2) ℝ) :
-    A ^ 2 = A.trace • A - A.det • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+/-- Cayley–Hamilton for 2×2 matrices over any commutative ring. -/
+@[tmio T, powerlib_foundation] theorem sq_eq_trace_smul_sub_det_smul_fin_two {R : Type*}
+    [CommRing R] (A : Matrix (Fin 2) (Fin 2) R) :
+    A ^ 2 = A.trace • A - A.det • (1 : Matrix (Fin 2) (Fin 2) R) := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [pow_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.trace_fin_two,

@@ -2,6 +2,7 @@ import theorem.ParametricResonance.CyclicSignature
 import theorem.ParametricResonance.Signature
 import theorem.Periodic.RobustThreshold
 import theorem.Periodic.HarmonicTransfer
+import theorem.Transform.Park
 
 /-! # The first harmonic of the angle variance of a weakly pumped oscillator
 
@@ -11,7 +12,7 @@ for every pump depth that some harmonic `m ≠ 0` of the periodic angle variance
 First harmonic. For `ẍ + d ẋ + k(t) x = noise`, `k(t) = k₀(1 + ε cos Ωt)` (`pump`), `Ω = 2π/T`,
 `k₀, d > 0`, noise `diag(0, σ²)`, the entries `u = P₁₁`, `v = P₁₂ + P₂₁`, `w = P₂₂` of a periodic
 covariance obey `u̇ = v`, `v̇ = 2w − 2ku − dv`, `ẇ = −kv − 2dw + σ²`. Their Fourier coefficients
-(`coeff_deriv`, and `coeff_cos_mul`: the pump couples neighbouring harmonics) satisfy at each
+(`coeff_deriv`, and `coeff_mul_cos`: the pump couples neighbouring harmonics) satisfy at each
 harmonic `n ≠ 0`, `ω = nΩ`, the exact relation
 `D(ω) U_n = −εk₀ ((iω + 2d)(U_{n−1} + U_{n+1}) + V_{n−1} + V_{n+1})` with
 `D(ω) = 4dk₀ − 3dω² + iω(4k₀ + 2d² − ω²)` (`lyapDen`, never `0` for a Hurwitz oscillator), and at
@@ -44,17 +45,17 @@ Communications and Signal Processing*, IEEE Press (1994); S. Bittanti, P. Colane
 Systems: Filtering and Control*, Springer (2009) (periodic Lyapunov equation, harmonic balance).
 
 Results.
-* `coeff_cos_mul` — `c_m(cos(2πt/T) f) = (c_{m−1}(f) + c_{m+1}(f))/2`.
 * `lyapDen_ne_zero` — `D(ω) ≠ 0` for `k₀, d > 0` and every real `ω`.
 * `angleVar_first_harmonic` — `‖c₁(P₁₁) − εa/2‖ ≤ 2 C M ε²` for every periodic covariance with
   entries bounded by `M`; `angleVar_first_harmonic_uniform` — `≤ C' ε²` for all `|ε| ≤ ε₀`.
 * `transition_rotA`, `rotation_lag_autoCov` — the rotating frame at nonzero lag.
 
 Corrections.
-* `CyclicSignature`'s header records the first-order expansion as "checked numerically, not
-  formalized" and the lag-`τ` rotation formula as "not formalized"; both are proved here. The
-  numerical remainder for a pure first-harmonic pump is in fact `O(ε³)` (the `ε²` term of `U₁`
-  vanishes by symmetry); the proved bound is `O(ε²)`.
+* This module adds two closed forms to `CyclicSignature`: the first-order angle harmonic
+  `U₁ = εa/2 + O(ε²)` (`angleVar_first_harmonic`, `angleVar_first_harmonic_uniform`) and the
+  lag-`τ` autocovariance of the rotating frame (`rotation_lag_autoCov`). The proved remainder is
+  `O(ε²)`; numerically, for a pure first-harmonic pump, it is `O(ε³)` (the `ε²` term of `U₁`
+  vanishes by symmetry), which is not proved.
 -/
 
 noncomputable section
@@ -65,34 +66,6 @@ open powerlib.SpecialFunctions.PeriodicWaves powerlib.LTI.HarmonicTransfer
 open powerlib.ParametricResonance.CyclicSignature
 
 variable {T : ℝ}
-
-/-! ## Fourier coefficients: constants and the pump product -/
-
-/-- **Product with the pump.** Multiplying by `cos(2πt/T)` averages the two neighbouring
-coefficients: `c_m(cos(2πt/T) f) = (c_{m−1}(f) + c_{m+1}(f))/2`. -/
-@[tmio T, powerlib_foundation] theorem coeff_cos_mul (hT : 0 < T) {f : ℝ → ℝ}
-    (hf : Continuous f) (m : ℤ) :
-    coeff hT (fun t => Real.cos (2 * Real.pi * t / T) * f t) m =
-      (coeff hT f (m - 1) + coeff hT f (m + 1)) / 2 := by
-  have hT0 : (T : ℂ) ≠ 0 := by exact_mod_cast hT.ne'
-  have hpt : ∀ x : ℝ, cexp (kernelExp T m * x) * ((Real.cos (2 * Real.pi * x / T) * f x : ℝ) : ℂ)
-      = (cexp (kernelExp T (m - 1) * x) * f x + cexp (kernelExp T (m + 1) * x) * f x) / 2 := by
-    intro x
-    have e1 : kernelExp T ((m - 1 : ℤ)) * x =
-        kernelExp T m * x + (2 * Real.pi * x / T : ℂ) * I := by
-      simp only [kernelExp]; push_cast; field_simp; ring
-    have e2 : kernelExp T ((m + 1 : ℤ)) * x =
-        kernelExp T m * x + -(2 * Real.pi * x / T : ℂ) * I := by
-      simp only [kernelExp]; push_cast; field_simp; ring
-    rw [e1, e2, Complex.exp_add, Complex.exp_add]
-    push_cast
-    rw [Complex.cos]
-    ring
-  rw [coeff_eq_integral, coeff_eq_integral, coeff_eq_integral,
-    intervalIntegral.integral_congr (fun x _ => hpt x), intervalIntegral.integral_div,
-    intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  ring
 
 /-! ## The first-order closed form -/
 
@@ -178,6 +151,15 @@ entry equations `u̇ = v`, `v̇ = 2w − 2k u − d v`, `ẇ = −k v − 2d w +
   have hvc : Continuous v := continuous_iff_continuousAt.2 fun t => (hv t).continuousAt
   have hwc : Continuous w := continuous_iff_continuousAt.2 fun t => (hw t).continuousAt
   have hcc : Continuous fun t => Real.cos (2 * Real.pi * t / T) := by fun_prop
+  -- the pump couples neighbouring harmonics (`coeff_mul_cos` with `s = 1`)
+  have hcos : ∀ {f : ℝ → ℝ}, Continuous f → ∀ m : ℤ,
+      coeff hT (fun t => Real.cos (2 * Real.pi * t / T) * f t) m =
+        (coeff hT f (m - 1) + coeff hT f (m + 1)) / 2 := fun {f} hf m => by
+    rw [← coeff_mul_cos hT hf.continuousOn 1 m]
+    congr 1
+    funext t
+    simp only [Int.cast_one, mul_one]
+    ring
   have hker : ∀ m : ℤ, -kernelExp T m = I * ((m * Ω : ℝ) : ℂ) := fun m => by
     simp only [kernelExp, hΩ]; push_cast; field_simp
   -- harmonic balance of the three entry equations
@@ -193,7 +175,7 @@ entry equations `u̇ = v`, `v̇ = 2w − 2k u − d v`, `ẇ = −k v − 2d w +
     rw [← hker, ← hd', hfun, coeff_add hT (by fun_prop) (by fun_prop),
       coeff_add hT (by fun_prop) (by fun_prop), coeff_add hT (by fun_prop) (by fun_prop),
       coeff_const_mul, coeff_const_mul, coeff_const_mul, coeff_const_mul,
-      coeff_cos_mul hT huc]
+      hcos huc]
     push_cast
     ring
   have hW : ∀ m : ℤ, I * ((m * Ω : ℝ) : ℂ) * coeff hT w m = -(k₀ * coeff hT v m) -
@@ -205,7 +187,7 @@ entry equations `u̇ = v`, `v̇ = 2w − 2k u − d v`, `ẇ = −k v − 2d w +
     have hd' := coeff_deriv hT hw (by rw [hfun]; fun_prop) (by simpa using hwp 0) m
     rw [← hker, ← hd', hfun, coeff_add hT (by fun_prop) (by fun_prop),
       coeff_add hT (by fun_prop) (by fun_prop), coeff_add hT (by fun_prop) (by fun_prop),
-      coeff_const_mul, coeff_const_mul, coeff_const_mul, coeff_cos_mul hT hvc, coeff_const]
+      coeff_const_mul, coeff_const_mul, coeff_const_mul, hcos hvc, coeff_const]
     push_cast
     ring
   -- bounds on the coefficients
@@ -352,11 +334,6 @@ section Uniform
 
 open scoped Matrix.Norms.Operator
 
-@[tmio T, powerlib_foundation] private theorem continuous_pumpedA {k₀ ε : ℝ} (d : ℝ) :
-    Continuous (pumpedA (pump k₀ ε T) d) := by
-  refine continuous_pi fun i => continuous_pi fun j => ?_
-  fin_cases i <;> fin_cases j <;> simp [pumpedA, pump] <;> fun_prop
-
 /-- Uniform entry decay of the transition matrix of the weakly pumped oscillator: below the
 robust threshold (`Periodic.Robust.norm_transition_le`) the decay rate does not depend on `ε`. -/
 @[tmio T, powerlib_foundation] private theorem entry_decay {k₀ d : ℝ} (hk : 0 < k₀)
@@ -383,10 +360,8 @@ robust threshold (`Periodic.Robust.norm_transition_le`) the decay rate does not 
     calc k₀ * |ε| * |Real.cos (2 * Real.pi * r / T)| ≤ k₀ * |ε| * 1 :=
           mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (by positivity)
       _ = |ε| * k₀ := by ring
-  have hfun : pumpedA (pump k₀ ε T) d = fun r => A₀ + B r := by
-    funext r
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [hBdef, hA₀, Periodic.oscMatrix, pumpedA]; ring
+  have hfun : pumpedA (pump k₀ ε T) d = fun r => A₀ + B r := funext fun r => by
+    simp [pumpedA_eq_oscMatrix, hBdef]
   have h := Periodic.Robust.norm_transition_le hexp hB hb hst
   rw [← hfun] at h
   have hKb : K * (|ε| * k₀) ≤ α / 2 := by
@@ -426,7 +401,8 @@ covariance flow of the pumped oscillator (in particular the periodic covariance 
   set q := ‖(!![0, 0; 0, σ ^ 2] : Matrix (Fin 2) (Fin 2) ℝ)‖ with hq
   set Mb := (2 * K) ^ 2 * q / (2 * β) with hMb
   refine ⟨ε₀, hε₀, 2 * remConst k₀ d (2 * Real.pi / T) * Mb, fun ε hε P hP hper => ?_⟩
-  have hA := continuous_pumpedA (k₀ := k₀) (ε := ε) (T := T) d
+  have hA := continuous_pumpedA (d := d)
+    (show Continuous (pump k₀ ε T) by unfold pump; fun_prop)
   have hΦ := Dynamics.stm_hasDerivAt (X := Fin 2) hA
   have hΦ0 : ∀ s, Periodic.transition (pumpedA (pump k₀ ε T) d) s s = 1 :=
     LinearSystems.stateTransitionMatrix_self
@@ -454,25 +430,23 @@ open scoped Matrix.Norms.Operator
 
 variable {a T : ℝ} {b θ : ℝ → ℝ}
 
-/-- The rotation matrix `[[cos φ, −sin φ], [sin φ, cos φ]]`. -/
-def rotM (φ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![Real.cos φ, -Real.sin φ; Real.sin φ, Real.cos φ]
-
 /-- **Transition matrix of the rotating frame.** For `A(t) = −a I + b(t) J` with `b` continuous
 and `T`-periodic and `θ` an antiderivative of `b`: `Φ(t, s) = e^{−a(t − s)} R(θ(t) − θ(s))` for
-`s ≤ t`, `R` the rotation matrix. -/
+`s ≤ t`, `R = Transform.rot` the rotation matrix. -/
 @[tmio T, powerlib_foundation] theorem transition_rotA (hb : Continuous b) (hbT : Periodic b T)
     (hT : 0 < T) (hθ : ∀ t, HasDerivAt θ (b t) t) {s t : ℝ} (hst : s ≤ t) :
-    Periodic.transition (rotA a b) t s = Real.exp (-(a * (t - s))) • rotM (θ t - θ s) := by
+    Periodic.transition (rotA a b) t s =
+      Real.exp (-(a * (t - s))) • Transform.rot (θ t - θ s) := by
   have hA := continuous_rotA (a := a) hb
   obtain ⟨M, hM⟩ := Periodic.exists_bound_of_periodic hA (fun t => by
     simp only [rotA, hbT t]) hT
   set J : Matrix (Fin 2) (Fin 2) ℝ := !![0, -1; 1, 0] with hJ
   set f₁ : ℝ → ℝ := fun r => Real.exp (-(a * (r - s))) * Real.cos (θ r - θ s) with hf₁
   set f₂ : ℝ → ℝ := fun r => Real.exp (-(a * (r - s))) * Real.sin (θ r - θ s) with hf₂
-  have hY : ∀ r, Real.exp (-(a * (r - s))) • rotM (θ r - θ s) =
+  have hY : ∀ r, Real.exp (-(a * (r - s))) • Transform.rot (θ r - θ s) =
       f₁ r • (1 : Matrix (Fin 2) (Fin 2) ℝ) + f₂ r • J := fun r => by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [rotM, hf₁, hf₂, hJ]
+    fin_cases i <;> fin_cases j <;> simp [Transform.rot, hf₁, hf₂, hJ]
   have hE : ∀ r, HasDerivAt (fun r => Real.exp (-(a * (r - s)))) (-a * Real.exp (-(a * (r - s))))
       r := fun r => by
     have h1 : HasDerivAt (fun r => -(a * (r - s))) (-a) r := by
@@ -536,7 +510,7 @@ whenever `∫_t^{t+τ} b` does. -/
   unfold Stochastic.PeriodicSDE.autoCov
   rw [← congrFun hconst t, htr, intervalIntegral.integral_interval_sub_left
     (hb.intervalIntegrable _ _) (hb.intervalIntegrable _ _)]
-  simp [rotM, Matrix.mul_apply, Fin.sum_univ_two]
+  simp [Transform.rot, Matrix.mul_apply, Fin.sum_univ_two]
   ring
 
 end RotationCov

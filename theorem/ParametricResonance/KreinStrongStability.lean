@@ -16,7 +16,8 @@ Model boundary.
   `J` at every small `ε` and every `t`: `A_ε(t)ᵀ J + J A_ε(t) = 0` (for `A = JH(t)`, `Jᵀ = −J`,
   `H(t)` symmetric; the paper's undamped network). Krein form `G = −jJ`,
   `s(v) = Re vᴴ G v = Krein.kreinQ J v`.
-* **Algebraic core** (`norm_eq_one_of_form`, `pow_bounded_of_form`, `monodromy_definite`,
+* **Algebraic core** (`norm_eq_one_of_form`, `pow_bounded_of_form`, `monodromy_stable_of_form`,
+  `monodromy_definite`,
   `strong_stable_of_graphs`): any finite state space, any form `G` preserved by `M`; norms are
   the sup norm and the induced operator norm.
 * **Floquet theorem** (`krein_strong_stable`). Modal coordinates `P`, `Q = P⁻¹` as in
@@ -65,8 +66,9 @@ Results.
   `form_diag_of_eig` (`Pᴴ J P` diagonal for eigenvector columns), `kreinQ_add`,
   `kreinQ_pos_of_mem_span` (equal signs: definite on the pair), `kreinQ_neutral` (opposite signs:
   a neutral vector), `kreinQ_star` (`s(r̄) = −s(r)` for real `J`), `kreinQ_eq_form`.
-* **Floquet level.** `monodromy_definite` (on a definite invariant subspace of the monodromy:
-  multipliers on the unit circle, bounded powers).
+* **Floquet level.** `monodromy_stable_of_form` (a conserved real form `G`, any scalar `κ`, on an
+  invariant subspace where `Re vᴴ (κG) v` is definite: multipliers on the unit circle, bounded
+  powers); `monodromy_definite` (its Krein case `κ = −j`).
 * **Two definite graphs.** `mulVec_cograph`, `strong_stable_of_graphs` (the graph and co-graph
   are definite of opposite signs and complementary; all eigenvalues on the unit circle, bounded
   powers), `krein_form_bounds` (`G = diag(s₁, −s₂)` satisfies its hypothesis).
@@ -384,12 +386,38 @@ omit [DecidableEq X] in
         (Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) = (-I) • J.map (algebraMap ℝ ℂ) :=
   map_preserves (transition_preserves hA hH (0 + T) 0)
 
+/-- **Floquet stability from a conserved form.** If `A(t)ᵀ G + G A(t) = 0` for every `t` with a
+real `G`, then for every `κ : ℂ` and every subspace `V` invariant under the monodromy on which the
+form `Re vᴴ (κG) v` is positive definite, every multiplier with an eigenvector in `V` lies on the
+unit circle and the powers of the monodromy are bounded on `V` (`transition_preserves`,
+`norm_eq_one_of_form`, `pow_bounded_of_form`). -/
+@[tmio T, powerlib_foundation] theorem monodromy_stable_of_form {A : ℝ → Matrix X X ℝ}
+    (hA : Continuous A) {G : Matrix X X ℝ} (hH : ∀ t, (A t)ᵀ * G + G * A t = 0) (T : ℝ) (κ : ℂ)
+    {V : Submodule ℂ (X → ℂ)}
+    (hV : ∀ v ∈ V, (Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) *ᵥ v ∈ V)
+    (hpos : ∀ v ∈ V, v ≠ 0 → 0 < (star v ⬝ᵥ ((κ • G.map (algebraMap ℝ ℂ)) *ᵥ v)).re) :
+    (∀ (μ : ℂ) (v : X → ℂ), v ∈ V → v ≠ 0 →
+      (Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ = 1) ∧
+    ∃ K, ∀ (k : ℕ), ∀ v ∈ V,
+      ‖((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) ^ k) *ᵥ v‖ ≤ K * ‖v‖ := by
+  have hM : ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ))ᴴ * (κ • G.map (algebraMap ℝ ℂ)) *
+      (Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) = κ • G.map (algebraMap ℝ ℂ) := by
+    have e : ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ))ᴴ =
+        (Periodic.monodromy A T 0)ᵀ.map (algebraMap ℝ ℂ) := by
+      ext i j; simp [conjTranspose_apply]
+    rw [e, Matrix.mul_smul, Matrix.smul_mul, ← Matrix.map_mul, ← Matrix.map_mul]
+    exact congrArg (fun N => κ • N.map (algebraMap ℝ ℂ)) (transition_preserves hA hH (0 + T) 0)
+  refine ⟨fun μ v hv hv0 hμ => norm_eq_one_of_form hM hμ fun h => ?_,
+    pow_bounded_of_form hM hV hpos⟩
+  have := hpos v hv hv0
+  rw [h, Complex.zero_re] at this
+  exact lt_irrefl _ this
+
 /-- **Krein–Gel'fand–Lidskii, the algebraic core at Floquet level.** For a real Hamiltonian
 system (`A(t)ᵀ J + J A(t) = 0` for every `t`), on every subspace `V` invariant under the
 monodromy on which the Krein form `s(v) = Re(−j vᴴ J v)` is positive definite, every multiplier
 with an eigenvector in `V` lies on the unit circle and the powers of the monodromy are bounded on
-`V` (`transition_preserves`, `norm_eq_one_of_form`, `pow_bounded_of_form`). A negative definite
-`V` is the case `−J`. -/
+`V` (`monodromy_stable_of_form` with `κ = −j`). A negative definite `V` is the case `−J`. -/
 @[tmio T, powerlib_foundation] theorem monodromy_definite {A : ℝ → Matrix X X ℝ}
     (hA : Continuous A) {J : Matrix X X ℝ} (hH : ∀ t, (A t)ᵀ * J + J * A t = 0) (T : ℝ)
     {V : Submodule ℂ (X → ℂ)}
@@ -398,15 +426,8 @@ with an eigenvector in `V` lies on the unit circle and the powers of the monodro
     (∀ (μ : ℂ) (v : X → ℂ), v ∈ V → v ≠ 0 →
       (Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ = 1) ∧
     ∃ K, ∀ (k : ℕ), ∀ v ∈ V,
-      ‖((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) ^ k) *ᵥ v‖ ≤ K * ‖v‖ := by
-  have hM := monodromy_preserves hA hH T
-  simp only [kreinQ_eq_form] at hpos
-  refine ⟨fun μ v hv hv0 hμ => norm_eq_one_of_form hM hμ fun h => ?_,
-    pow_bounded_of_form hM hV hpos⟩
-  have := hpos v hv hv0
-  rw [h, Complex.zero_re] at this
-  exact lt_irrefl _ this
-
+      ‖((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) ^ k) *ᵥ v‖ ≤ K * ‖v‖ :=
+  monodromy_stable_of_form hA hH T (-I) hV (by simpa only [kreinQ_eq_form] using hpos)
 
 /-! ### Two definite invariant graphs: strong stability -/
 

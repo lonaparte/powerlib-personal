@@ -3,6 +3,7 @@ import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import theorem.Attributes
+import theorem.ParametricResonance.CombinationTongue
 
 /-! # Difference-type combinations do not resonate when the energy is definite
 
@@ -38,7 +39,9 @@ ENTSO-E/WindEurope Technical Group on Forced Oscillations Report (2026) (frequen
 * `re_eq_zero_of_eig` — `H > 0`, `Sᴴ H + H S = 0`: every eigenvalue of `S` is imaginary.
 * `norm_eq_one_of_eig` — `H > 0`, `Uᴴ H U = H`: every eigenvalue of `U` has modulus one.
 * `diffSlow`, `sumSlow`, `energyForm` — the two slow flows and the diagonal form
-  `diag(c₁, c₂)`.
+  `diag(c₁, c₂)`; `diffSlow_eq_slowMatrix`, `sumSlow_eq_slowMatrix` — both are undamped instances
+  of the general slow flow `Combination.slowMatrix` with `c₁c₂ = ∓4β²/(ω₁ω₂)`, the undamped
+  setting of `Combination.undamped_re_eq_zero` and `Combination.undamped_unstable_iff_real`.
 * `diffSlow_conserves` — `diffSlowᴴ diag(ω₁, ω₂) + diag(ω₁, ω₂) diffSlow = 0`;
   `sumSlow_conserves` — the same with the indefinite `diag(ω₁, −ω₂)` (Manley–Rowe).
 * `difference_no_resonance` — `ωᵢ > 0`: every exponent of the difference-type slow flow is
@@ -121,6 +124,23 @@ the unknowns `(a₁, ā₂)`: `ȧ₁ = −(iσ/2) a₁ + (iβ/ω₁) ā₂`, `(�
 def sumSlow (σ β ω₁ ω₂ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![-((σ / 2 : ℝ) : ℂ) * I, ((β / ω₁ : ℝ) : ℂ) * I; -(((β / ω₂ : ℝ) : ℂ) * I),
     ((σ / 2 : ℝ) : ℂ) * I]
+
+/-- `diffSlow` is the undamped slow-flow matrix `Combination.slowMatrix` (`σ_l = σ_m = 0`,
+detuning `σ`, `ε = 1`) with `c₁ = 2jβ/ω₁`, `c₂ = 2jβ/ω₂`, so `c₁c₂ = −4β²/(ω₁ω₂) ≤ 0`
+for `ω₁ω₂ > 0`. -/
+@[tmio T, powerlib_foundation] theorem diffSlow_eq_slowMatrix (σ β ω₁ ω₂ : ℝ) :
+    diffSlow σ β ω₁ ω₂ = Combination.slowMatrix 0 0 σ 1 (2 * ((β / ω₁ : ℝ) : ℂ) * I)
+      (2 * ((β / ω₂ : ℝ) : ℂ) * I) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [diffSlow, Combination.slowMatrix] <;> ring
+
+/-- `sumSlow` is the undamped slow-flow matrix `Combination.slowMatrix` (`σ_l = σ_m = 0`,
+detuning `σ`, `ε = 1`) with `c₁ = 2jβ/ω₁`, `c₂ = −2jβ/ω₂`, so `c₁c₂ = 4β²/(ω₁ω₂)`. -/
+@[tmio T, powerlib_foundation] theorem sumSlow_eq_slowMatrix (σ β ω₁ ω₂ : ℝ) :
+    sumSlow σ β ω₁ ω₂ = Combination.slowMatrix 0 0 σ 1 (2 * ((β / ω₁ : ℝ) : ℂ) * I)
+      (-(2 * ((β / ω₂ : ℝ) : ℂ) * I)) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [sumSlow, Combination.slowMatrix] <;> ring
 
 /-- The difference-type slow flow conserves the definite form `ω₁|a₁|² + ω₂|a₂|²`. -/
 @[tmio T, powerlib_foundation] theorem diffSlow_conserves (σ β : ℝ) {ω₁ ω₂ : ℝ} (h₁ : ω₁ ≠ 0)

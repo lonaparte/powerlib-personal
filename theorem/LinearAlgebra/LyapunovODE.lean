@@ -35,6 +35,8 @@ Results.
 * `fund_cocycle`, `fund_mul_inv`, `fund_continuous_snd` — `Φ(t, s) Φ(s, τ) = Φ(t, τ)`,
   `Φ(t, s) Φ(s, t) = I`, continuity in the second argument (derived, not assumed);
   `continuous_fund_mul_mul_transpose` — continuity of the integrand `τ ↦ Φ(t, τ) Q(τ) Φ(t, τ)ᵀ`.
+* `fund_nat_shift`, `fund_nat_mul_pow` — for a `T`-periodic `Φ` (`Φ(t + T, s + T) = Φ(t, s)`):
+  `Φ(t + kT, s + kT) = Φ(t, s)` and `Φ(kT, 0) = Φ(T, 0)ᵏ`.
 * `hasDerivAt_ltvCov`, `ltvCov_self`, `ltvCov_unique` — **variation of constants**:
   `P(t) = Φ(t, t₀) P₀ Φ(t, t₀)ᵀ + ∫_{t₀}^t Φ(t, τ) Q(τ) Φ(t, τ)ᵀ dτ` (`ltvCov`) solves
   `Ṗ = A(t) P + P A(t)ᵀ + Q(t)`, `P(t₀) = P₀`, and is its only differentiable solution (with
@@ -159,6 +161,31 @@ variable {A : ℝ → Matrix (Fin n) (Fin n) ℝ} {Φ : ℝ → ℝ → Matrix (
     rw [Ring.inverse_eq_inv']; exact continuousAt_inv₀ hdet
   exact ContinuousAt.comp (f := fun z => Φ z t) (continuousAt_matrix_inv _ hinv)
     (hΦ τ t).continuousAt
+
+/-- **Shift by whole periods.** If `Φ(t + T, s + T) = Φ(t, s)` for `s ≤ t`, then
+`Φ(t + kT, s + kT) = Φ(t, s)` for every `k : ℕ` and `s ≤ t`. -/
+@[tmio T, powerlib_foundation] theorem fund_nat_shift {T : ℝ}
+    (hper : ∀ s t, s ≤ t → Φ (t + T) (s + T) = Φ t s) (k : ℕ) {s t : ℝ} (hst : s ≤ t) :
+    Φ (t + k * T) (s + k * T) = Φ t s := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h := hper (s + k * T) (t + k * T) (by linarith)
+    rw [show t + ((k + 1 : ℕ) : ℝ) * T = t + k * T + T by push_cast; ring,
+      show s + ((k + 1 : ℕ) : ℝ) * T = s + k * T + T by push_cast; ring, h, ih]
+
+/-- **Powers of the monodromy.** For a fundamental matrix with `Φ(t + T, s + T) = Φ(t, s)`
+(`s ≤ t`, `T ≥ 0`): `Φ(kT, 0) = Φ(T, 0)ᵏ` for every `k : ℕ`. -/
+@[tmio T, powerlib_foundation] theorem fund_nat_mul_pow (hA : Continuous A)
+    (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1) {T : ℝ}
+    (hT : 0 ≤ T) (hper : ∀ s t, s ≤ t → Φ (t + T) (s + T) = Φ t s) (k : ℕ) :
+    Φ (k * T) 0 = Φ T 0 ^ k := by
+  induction k with
+  | zero => simp [hΦ0]
+  | succ j ih =>
+    have h1 := fund_nat_shift hper j (s := 0) (t := T) hT
+    rw [zero_add, show T + j * T = ((j + 1 : ℕ) : ℝ) * T by push_cast; ring] at h1
+    rw [← fund_cocycle hA hΦ hΦ0 _ (j * T) 0, h1, ih, pow_succ']
 
 end Fundamental
 

@@ -17,11 +17,12 @@ For a real eigenvalue `λ` of `M_s` that is the larger, simple one (`2λ ≥ tr 
   `‖M_s‖ ≤ B`, `|λ| ≤ B`, gap `≥ g`, and all blocks with the given constants.
 * `block_margin_two_sided`: if moreover `det M_s > 0 > tr M_s` (stable, outside the tongue), then
   `εT det M_s/|tr M_s| − Kε² ≤ margin(μ_c) ≤ 2εT det M_s/|tr M_s| + Kε²`.
-* `averagingN_margin`: the `n`-state core of `BlockAveraging.averagingN_unstable` outside the
-  tongue, `Δ² < |g/2|² < α₀² + Δ²` (`α₀ = s − a > 0`, `Δ = d − b`): the critical multiplier of the
-  full monodromy satisfies
-  `εT δ/(2α₀) − Kε² ≤ margin(μ_c) ≤ εT δ/α₀ + Kε²`, `δ = α₀² + Δ² − |g/2|²`
-  (`det` of the slow-flow matrix, `T = 2π/ω`).
+* `averagingN_margin_expansion`: the `n`-state core of `BlockAveraging.averagingN_unstable` with
+  real, distinct slow-flow exponents `Δ² < |g/2|²` (`α₀ = s − a`, `Δ = d − b`): the critical
+  multiplier of the full monodromy satisfies `|margin(μ_c) − εT(α₀ − w)| ≤ Kε²`,
+  `w = √(|g/2|² − Δ²)`, `T = 2π/ω`. Outside the tongue, `α₀ > 0` and `|g/2|² < α₀² + Δ²`, this
+  gives `averagingN_margin`: `εT δ/(2α₀) − Kε² ≤ margin(μ_c) ≤ εT δ/α₀ + Kε²`,
+  `δ = α₀² + Δ² − |g/2|²` (`det` of the slow-flow matrix).
 
 The proof decouples `Φ` by the Riccati equation (`BlockDecoupling.riccati_eventually`,
 `BlockDecoupling.spectrum_decoupled`): `σ(Φ) = σ(P − QX) ∪ σ(S + XQ)`. The `2 × 2` block
@@ -51,7 +52,9 @@ Equations with Periodic Coefficients*, Ch. VI; Stewart–Sun, *Matrix Perturbati
 Results.
 * `block_margin` — location of the critical multiplier and of its margin to `O(ε²)`.
 * `block_margin_two_sided` — `margin(μ_c) ≍ εT det M_s` with explicit two-sided constants.
-* `averagingN_margin` — the `n`-state core: `margin(μ_c) ≍ εTδ`, `δ` the distance to the tongue
+* `averagingN_margin_expansion` — the `n`-state core: `|margin(μ_c) − εT(α₀ − w)| ≤ Kε²` for the
+  critical multiplier.
+* `averagingN_margin` — outside the tongue: `margin(μ_c) ≍ εTδ`, `δ` the distance to the tongue
   boundary in the slow-flow parameters.
 
 Corrections.
@@ -445,13 +448,64 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 open TwoToOne (left right)
 open BlockAveraging (expS fullN shiftRe shiftIm)
 
+/-- **The margin of the `n`-state core to first order in `ε`.** In the setting of
+`BlockAveraging.averagingN_unstable`, with `α₀ = s − a`, `Δ = d − b`, `c = g/2` the pump
+coefficient and real, distinct slow-flow exponents `Δ² < |c|²` (inside or outside the tongue),
+`w = √(|c|² − Δ²)`, `T = 2π/ω`: there is `K` such that for all small `ε > 0` the monodromy of
+`fullN` has a real multiplier `μ_c` with every multiplier of modulus `≤ |μ_c|` and
+`|margin(μ_c) − εT(α₀ − w)| ≤ Kε²`. -/
+@[tmio T, powerlib_foundation] theorem averagingN_margin_expansion {s d ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε1 CR : ℝ} (hε1 : 0 < ε1)
+    (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR)
+    (hsplit : (d - shiftIm B) ^ 2 < ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μc : ℝ, (μc : ℂ) ∈ spectrum ℂ
+      ((Periodic.monodromy (fullN s d ω As A B Rm ε) (2 * Real.pi / ω) 0).map
+        (algebraMap ℝ ℂ)) ∧
+      (∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As A B Rm ε) (2 * Real.pi / ω) 0).map
+        (algebraMap ℝ ℂ)), ‖μ‖ ≤ |μc|) ∧
+      |margin μc - ε * (2 * Real.pi / ω * (s - shiftRe B -
+          Real.sqrt (‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2 - (d - shiftIm B) ^ 2)))| ≤
+        K * ε ^ 2 := by
+  set α₀ := s - shiftRe B with hα₀
+  set Δ := d - shiftIm B with hΔ
+  set c := Element.pump A.toBlocks₁₁ left right / 2 with hc
+  set Ms := slowFlowMatrix α₀ Δ c with hMs
+  obtain ⟨C, hC, hblk⟩ := BlockAveraging.monodromy_blocks s d hω As A B Rm hRc hRb
+  have hT : 0 < 2 * Real.pi / ω := by positivity
+  set w := Real.sqrt (‖c‖ ^ 2 - Δ ^ 2) with hw
+  have hw0 : 0 < w := Real.sqrt_pos.mpr (by linarith)
+  have hw2 : w ^ 2 = ‖c‖ ^ 2 - Δ ^ 2 := Real.sq_sqrt (by linarith)
+  have htr : Ms.trace = -2 * α₀ := trace_slowFlowMatrix α₀ Δ c
+  have hdet : Ms.det = α₀ ^ 2 + Δ ^ 2 - ‖c‖ ^ 2 := det_slowFlowMatrix α₀ Δ c
+  obtain ⟨K, hK, h⟩ := block_margin (Y := Y) hT hρ
+    (B := ‖Ms‖ + |-α₀ + w|) (g := 2 * w) (by positivity) (by positivity) hC
+  refine ⟨K, hK, ?_⟩
+  filter_upwards [h, Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hε1] with ε hε ⟨hε0, hεo⟩ ⟨_, hεe⟩
+  obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ := hblk ε hε0 hεo.le hεe.le
+  have hroot : (-α₀ + w) ^ 2 - Ms.trace * (-α₀ + w) + Ms.det = 0 := by
+    rw [htr, hdet]; linear_combination hw2
+  obtain ⟨μc, hμc, hcrit, -, hm⟩ := hε Ms (-α₀ + w)
+    (le_add_of_nonneg_right (abs_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _)) hroot
+    (by rw [htr]; linarith) P Q R S hP hQ hR hS
+  rw [heq]
+  refine ⟨μc, hμc, hcrit, ?_⟩
+  have e : margin μc - ε * (2 * Real.pi / ω * (α₀ - w)) =
+      margin μc + ε * (2 * Real.pi / ω) * (-α₀ + w) := by ring
+  rw [e]
+  exact hm
+
 /-- **The margin of the `n`-state core outside the tongue.** In the setting of
 `BlockAveraging.averagingN_unstable`, write `α₀ = s − a`, `Δ = d − b` (`a, b` the shift of `B`),
 `c = g/2` the pump coefficient, and suppose real, stable, distinct slow-flow exponents:
 `0 < α₀`, `Δ² < |c|² < α₀² + Δ²`. With `δ = α₀² + Δ² − |c|² > 0` (the distance to the tongue
 boundary `|c|² = α₀² + Δ²`) and `T = 2π/ω` there is `K` such that for all small `ε > 0` the
 monodromy of `fullN s d ω A_s A B R ε` has a real multiplier `μ_c` with every multiplier of modulus
-`≤ |μ_c|` and `εTδ/(2α₀) − Kε² ≤ margin(μ_c) ≤ εTδ/α₀ + Kε²`. -/
+`≤ |μ_c|` and `εTδ/(2α₀) − Kε² ≤ margin(μ_c) ≤ εTδ/α₀ + Kε²` (from
+`averagingN_margin_expansion`: `α₀ − w = δ/(α₀ + w)` with `0 < w < α₀`). -/
 @[tmio T, powerlib_foundation] theorem averagingN_margin {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
@@ -473,35 +527,29 @@ monodromy of `fullN s d ω A_s A B R ε` has a real multiplier `μ_c` with every
         margin μc ∧
       margin μc ≤ ε * (2 * Real.pi / ω) * ((s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 -
           ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2) / (s - shiftRe B) + K * ε ^ 2 := by
-  set α₀ := s - shiftRe B with hα₀
-  set Δ := d - shiftIm B with hΔ
-  set c := Element.pump A.toBlocks₁₁ left right / 2 with hc
-  set Ms := slowFlowMatrix α₀ Δ c with hMs
-  obtain ⟨C, hC, hblk⟩ := BlockAveraging.monodromy_blocks s d hω As A B Rm hRc hRb
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  set w := Real.sqrt (‖c‖ ^ 2 - Δ ^ 2) with hw
-  have hw0 : 0 < w := Real.sqrt_pos.mpr (by linarith)
-  have hw2 : w ^ 2 = ‖c‖ ^ 2 - Δ ^ 2 := Real.sq_sqrt (by linarith)
-  have htr : Ms.trace = -2 * α₀ := trace_slowFlowMatrix α₀ Δ c
-  have hdet : Ms.det = α₀ ^ 2 + Δ ^ 2 - ‖c‖ ^ 2 := det_slowFlowMatrix α₀ Δ c
-  obtain ⟨K, hK, h⟩ := block_margin_two_sided (Y := Y) hT hρ
-    (B := ‖Ms‖ + |-α₀ + w|) (g := 2 * w) (by positivity) (by positivity) hC
+  obtain ⟨K, hK, h⟩ := averagingN_margin_expansion hω As A B Rm hε1 hRc hRb hsplit hρ
   refine ⟨K, hK, ?_⟩
-  filter_upwards [h, Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hε1] with ε hε ⟨hε0, hεo⟩ ⟨_, hεe⟩
-  obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ := hblk ε hε0 hεo.le hεe.le
-  have hroot : (-α₀ + w) ^ 2 - Ms.trace * (-α₀ + w) + Ms.det = 0 := by
-    rw [htr, hdet]; linear_combination hw2
-  obtain ⟨μc, hμc, hcrit, hlo, hhi⟩ := hε Ms (-α₀ + w)
-    (le_add_of_nonneg_right (abs_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _)) hroot
-    (by rw [htr]; linarith) (by rw [hdet]; linarith) (by rw [htr]; linarith) P Q R S hP hQ hR hS
-  rw [heq]
-  refine ⟨μc, hμc, hcrit, ?_, ?_⟩
-  · rw [htr, hdet, abs_of_neg (by linarith)] at hlo
-    convert hlo using 3
-    ring
-  · rw [htr, hdet, abs_of_neg (by linarith)] at hhi
-    convert hhi using 2
-    field_simp
+  filter_upwards [h, self_mem_nhdsWithin] with ε hε hε0
+  have hε0 : 0 < ε := hε0
+  obtain ⟨μc, hμc, hcrit, hm⟩ := hε
+  refine ⟨μc, hμc, hcrit, ?_⟩
+  set α₀ := s - shiftRe B
+  set Δ := d - shiftIm B
+  set c := Element.pump A.toBlocks₁₁ left right / 2
+  set T := 2 * Real.pi / ω
+  set w := Real.sqrt (‖c‖ ^ 2 - Δ ^ 2) with hw
+  have hw0 : 0 ≤ w := Real.sqrt_nonneg _
+  have hc2 : ‖c‖ ^ 2 = w ^ 2 + Δ ^ 2 := by rw [hw, Real.sq_sqrt (by linarith)]; ring
+  have hwα : w < α₀ := by nlinarith
+  have hεT : 0 < ε * T := mul_pos hε0 (by positivity)
+  have hm' := abs_le.mp hm
+  have hlo : ε * T * (α₀ ^ 2 + Δ ^ 2 - ‖c‖ ^ 2) / (2 * α₀) ≤ ε * (T * (α₀ - w)) := by
+    rw [div_le_iff₀ (by positivity), hc2]
+    nlinarith [mul_nonneg hεT.le (sq_nonneg (α₀ - w))]
+  have hhi : ε * (T * (α₀ - w)) ≤ ε * T * (α₀ ^ 2 + Δ ^ 2 - ‖c‖ ^ 2) / α₀ := by
+    rw [le_div_iff₀ hα, hc2]
+    nlinarith [mul_nonneg (mul_nonneg hεT.le hw0) (sub_nonneg.2 hwα.le)]
+  constructor <;> linarith [hm'.1, hm'.2]
 
 end Core
 

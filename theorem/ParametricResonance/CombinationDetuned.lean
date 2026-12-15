@@ -431,7 +431,7 @@ eigenvector `P w`, `‖w_rest‖ ≤ C_v ε ‖w_cluster‖` and
 /-! ### Convergence of the unstable Floquet eigenvector (item 3) -/
 
 /-- Cayley–Hamilton for a `2 × 2` matrix with the eigenvalue `λ`: `(S − λ)(S − λ') = 0` with
-`λ' = tr S − λ`. -/
+`λ' = tr S − λ` (`Criteria.sq_eq_trace_smul_sub_det_smul_fin_two`, `det S = λλ'`). -/
 @[tmio T, powerlib_foundation] private theorem sub_mul_sub_trace {S : Matrix (Fin 2) (Fin 2) ℂ}
     {lam : ℂ} (hlam : (S - lam • (1 : Matrix (Fin 2) (Fin 2) ℂ)).det = 0) :
     (S - lam • (1 : Matrix (Fin 2) (Fin 2) ℂ)) *
@@ -440,16 +440,14 @@ eigenvector `P w`, `‖w_rest‖ ≤ C_v ε ‖w_cluster‖` and
   simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one,
     Matrix.one_apply_ne (show (0 : Fin 2) ≠ 1 by decide),
     Matrix.one_apply_ne (show (1 : Fin 2) ≠ 0 by decide), mul_zero, sub_zero] at hlam
-  ext i j
-  fin_cases i <;> fin_cases j
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.trace_fin_two]
-    linear_combination (-1 : ℂ) * hlam
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.trace_fin_two]
-    ring
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.trace_fin_two]
-    ring
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.trace_fin_two]
-    linear_combination (-1 : ℂ) * hlam
+  have hd : S.det = lam * (S.trace - lam) := by
+    rw [Matrix.det_fin_two, Matrix.trace_fin_two]
+    linear_combination hlam
+  have hCH : S * S = S.trace • S - S.det • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+    rw [← sq, Criteria.sq_eq_trace_smul_sub_det_smul_fin_two]
+  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
+    Matrix.mul_one, hCH, hd]
+  module
 
 /-- An approximate eigenvector of a `2 × 2` matrix for a simple eigenvalue `λ` (`λ ≠ λ' = tr S − λ`)
 is close to an exact one: `k = (S − λ') w/(λ − λ')` has `(S − λ) k = 0` and

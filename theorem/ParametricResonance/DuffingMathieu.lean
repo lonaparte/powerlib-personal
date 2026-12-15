@@ -66,10 +66,10 @@ Results.
   solution of `ż = vdpField z t − (j/ν) u(t) e^{−jνt}`.
 * `vdpField_eq` — the harmonic decomposition: the non-rotating part of `vdpField` is exactly
   `ampField (b/2) ((ν² − k₀)/(2ν)) (j k₁/(4ν)) 0 (3γ/(8ν))`, the rest rotates at `2ν`, `4ν`.
-* `integral_exp_harmonic` — a non-zero integer harmonic has zero period mean.
 * `fieldAverage_vdpField`, `averaged_physical` — the exact period average is that cubic
-  amplitude field; for the physical form `σ = ζω₀`, `Δ = (ν² − ω₀²)/(2ν)`, `c = jεω₀²/(4ν)`,
-  `η = 0`, `β = 3γ/(8ν)`.
+  amplitude field (the rotating harmonics have zero period mean,
+  `SpecialFunctions.PeriodicWaves.integral_harm`); for the physical form `σ = ζω₀`,
+  `Δ = (ν² − ω₀²)/(2ν)`, `c = jεω₀²/(4ν)`, `η = 0`, `β = 3γ/(8ν)`.
 * `pos_add`, `vel_eq_pos`, `hasDerivAt_pos`, `hasDerivAt_vel`, `eq_of_pos_eq` — `pos` is the
   real sinusoid `Re(z e^{jνt})` of the phasor `z`: additive, its velocity is the position of
   `jνz`, `ẋ = vel`, `v̇ = −ν² x`, and it determines `z` for `ν ≠ 0`.
@@ -115,6 +115,7 @@ namespace powerlib.ParametricResonance.DuffingMathieu
 
 open Complex Set Filter Topology
 open Saturation (ampField ampSystem)
+open SpecialFunctions.PeriodicWaves (integral_harm)
 
 /-! ## The oscillator and its van der Pol coordinates -/
 
@@ -285,23 +286,6 @@ variable {b k₀ k₁ γ ν : ℝ}
   simp only [I_sq]
   ring
 
-/-- A non-zero integer harmonic `e^{jrs}`, `r = kν`, has zero mean over the period `2π/ν`. -/
-@[tmio T, powerlib_foundation] theorem integral_exp_harmonic (hν : 0 < ν) (k : ℤ)
-    (hk : k ≠ 0) (r : ℝ) (hr : r = k * ν) :
-    ∫ s in (0 : ℝ)..(2 * Real.pi / ν), Complex.exp (((r * s : ℝ) : ℂ) * I) = 0 := by
-  have hc : (r : ℂ) * I ≠ 0 :=
-    mul_ne_zero (by rw [hr]; exact_mod_cast mul_ne_zero (Int.cast_ne_zero.mpr hk) hν.ne') I_ne_zero
-  have e : (fun s : ℝ => Complex.exp (((r * s : ℝ) : ℂ) * I)) =
-      fun s : ℝ => Complex.exp (((r : ℂ) * I) * s) := by
-    funext s; congr 1; push_cast; ring
-  rw [e, integral_exp_mul_complex hc]
-  have h1 : Complex.exp (((r : ℂ) * I) * ((2 * Real.pi / ν : ℝ) : ℂ)) = 1 := by
-    have hν' : (ν : ℂ) ≠ 0 := by exact_mod_cast hν.ne'
-    rw [show ((r : ℂ) * I) * ((2 * Real.pi / ν : ℝ) : ℂ) = k * (2 * Real.pi * I) by
-      rw [hr]; push_cast; field_simp]
-    exact Complex.exp_int_mul_two_pi_mul_I k
-  rw [h1]; simp
-
 /-- **The exact first-order average of the Duffing–Mathieu oscillator.** Over one period
 `T = 2π/ν` of the van der Pol field (KBM's `Averaging.fieldAverage`), the average is exactly the
 cubic amplitude field with `σ = b/2`, `Δ = (ν² − k₀)/(2ν)`, `c = j k₁/(4ν)`, `η = 0`,
@@ -327,9 +311,10 @@ cubic amplitude field with `σ = b/2`, `Δ = (ν² − k₀)/(2ν)`, `c = j k₁
     congr 3 <;> push_cast <;> ring_nf
   have hc : ∀ r : ℝ, Continuous fun s : ℝ => Complex.exp (((r * s : ℝ) : ℂ) * I) :=
     fun r => by fun_prop
-  have i2 := integral_exp_harmonic hν 2 (by norm_num) (2 * ν) (by push_cast; ring)
-  have i2' := integral_exp_harmonic hν (-2) (by norm_num) (-2 * ν) (by push_cast; ring)
-  have i4' := integral_exp_harmonic hν (-4) (by norm_num) (-4 * ν) (by push_cast; ring)
+  have i2 := (integral_harm hν.ne' 2).trans (ite_eq_right (by norm_num))
+  have i2' := (integral_harm hν.ne' (-2)).trans (ite_eq_right (by norm_num))
+  have i4' := (integral_harm hν.ne' (-4)).trans (ite_eq_right (by norm_num))
+  simp only [Int.cast_ofNat, Int.cast_neg] at i2 i2' i4'
   rw [Averaging.fieldAverage, e, intervalIntegral.integral_add, intervalIntegral.integral_add,
     intervalIntegral.integral_add, intervalIntegral.integral_const,
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,

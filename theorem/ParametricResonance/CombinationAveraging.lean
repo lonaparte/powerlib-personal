@@ -1,5 +1,7 @@
 import theorem.ParametricResonance.BlockAveragingPhysical
+import theorem.ParametricResonance.BlockBoundary
 import theorem.ParametricResonance.KreinSelection
+import theorem.SpecialFunctions.PeriodicWaves
 
 /-! # Combination resonance at Floquet level: the sum and difference slow flows
 
@@ -80,8 +82,8 @@ Results.
     eigenvalue is close to `c(1 + εTλ)` (`exists_eig_norm_gt`; `exists_eig_near`, for any size
     `k`: some eigenvalue `z₁` of `A` has `|z − z₁|ᵏ ≤ |det(z − A)|`), and its eigenvector is an
     approximate eigenvector of `S̄` (`residual_of_eig`).
-  * Resolvent bounds: `resolvent_le_of_pow` (`‖E^m‖ < 1` gives a bound outside the unit disc),
-    `resolvent_fromBlocks` (`diag(aI, E)`), `resolvent_perturb`.
+  * Resolvent bounds: `BlockBoundary.norm_le_of_pow_norm_le` (`‖E^m‖ < 1` gives a bound outside
+    the unit disc), `resolvent_fromBlocks` (`diag(aI, E)`), `resolvent_perturb`.
 * **Monodromy in the frame `e^{tA₀}`.** `monodromy_exp_frame`:
   `Φ_ε(T) = e^{TA₀}(I + ε∫₀ᵀ e^{−sA₀}F e^{sA₀}) + O(ε²)` (`Periodic.transition_frame`,
   `Averaging.monodromy_expansion_pert`). Also `exp_fromBlocks_zero`, and the generic lemmas
@@ -105,8 +107,9 @@ Results.
   * `modal_unstable`: `Re λ > 0` gives a multiplier `|μ| > 1` with eigenvector `P w`, where
     `‖w_rest‖ ≤ C_v ε ‖w_cluster‖` and `‖(S̄ − λ)w_cluster‖ ≤ C_v √ε ‖w_cluster‖`.
 * **Single harmonic.**
-  * `integral_harm`, `map_modReal`, `avg_single`, `avg_entry_single` (one entry of the modal
-    average for a single harmonic, any modal index type), `slowAvg_single_apply`.
+  * `map_modReal`, `avg_single`, `avg_entry_single` (one entry of the modal average for a single
+    harmonic, any modal index type, from the orthogonality of the harmonics
+    `SpecialFunctions.PeriodicWaves.integral_harm`), `slowAvg_single_apply`.
   * `slowAvg_single`: `S̄ = slowMatrix σ_l σ_m Δ 1 c₁ c₂ + jφ I`, with `c₁ = (Q A₁ P)₁₂` and
     `c₂ = (Q Ā₁ P)₂₁`.
   * `det_slowMatrix_add`: the eigenvalues are the roots of `charFun`
@@ -175,54 +178,12 @@ open BlockAveraging (expS clampT)
 open TwoToOne (modReal)
 open Combination (slowMatrix charFun sumK diffK)
 open Krein (kreinQ kreinLeft)
+open SpecialFunctions.PeriodicWaves (integral_harm)
 
 /-! ### Block matrices near `diag(c(I + εT S̄), S)`: resolvents and an eigenvalue beyond the
 unit circle -/
 
 variable {Z W : Type*} [Fintype Z] [DecidableEq Z] [Fintype W] [DecidableEq W]
-
-/-- A contracting power `‖E^m‖ < 1` bounds the resolvent of `E` uniformly outside the open unit
-disc: `‖w‖ ≤ K ‖(μ − E) w‖` for `|μ| ≥ 1` (`(μ^m − E^m) = G(μ)(μ − E)`, `Commute.geom_sum₂_mul`).
--/
-@[tmio T, powerlib_foundation] theorem resolvent_le_of_pow {E : Matrix Z Z ℂ} {m : ℕ}
-    (hE : ‖E ^ m‖ < 1) :
-    ∃ K, 0 ≤ K ∧ ∀ μ : ℂ, 1 ≤ ‖μ‖ → ∀ w : Z → ℂ,
-      ‖w‖ ≤ K * ‖(μ • (1 : Matrix Z Z ℂ) - E) *ᵥ w‖ := by
-  set Sg := ∑ i ∈ Finset.range m, ‖E ^ (m - 1 - i)‖ with hSg
-  have hq : 0 < 1 - ‖E ^ m‖ := by linarith
-  have hSg0 : 0 ≤ Sg := Finset.sum_nonneg fun _ _ => norm_nonneg _
-  refine ⟨Sg / (1 - ‖E ^ m‖), by positivity, fun μ hμ w => ?_⟩
-  set x := (μ • (1 : Matrix Z Z ℂ) - E) *ᵥ w with hx
-  set G := ∑ i ∈ Finset.range m, μ ^ i • E ^ (m - 1 - i) with hGdef
-  have hG : G * (μ • (1 : Matrix Z Z ℂ) - E) = μ ^ m • (1 : Matrix Z Z ℂ) - E ^ m := by
-    have h := (Commute.smul_left (Commute.one_left E) μ).geom_sum₂_mul m
-    rw [smul_pow, one_pow] at h
-    rw [← h, hGdef]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [smul_pow, one_pow, smul_one_mul]
-  have hw : μ ^ m • w = E ^ m *ᵥ w + G *ᵥ x := by
-    rw [hx, mulVec_mulVec, hG, sub_mulVec, smul_mulVec, one_mulVec]
-    abel
-  have hGn : ‖G‖ ≤ ‖μ‖ ^ m * Sg := by
-    refine (norm_sum_le _ _).trans ?_
-    rw [hSg, Finset.mul_sum]
-    refine Finset.sum_le_sum fun i hi => ?_
-    rw [norm_smul, norm_pow]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hμ (Finset.mem_range.mp hi).le)
-      (norm_nonneg _)
-  have h1 : ‖μ‖ ^ m * ‖w‖ ≤ ‖E ^ m‖ * ‖w‖ + ‖μ‖ ^ m * Sg * ‖x‖ := by
-    have h := norm_add_le (E ^ m *ᵥ w) (G *ᵥ x)
-    rw [← hw, norm_smul, norm_pow] at h
-    refine h.trans (add_le_add (linfty_opNorm_mulVec _ _) ?_)
-    exact (linfty_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right hGn (norm_nonneg _))
-  have hpow : 1 ≤ ‖μ‖ ^ m := one_le_pow₀ hμ
-  have h2 : ‖E ^ m‖ * ‖w‖ ≤ ‖μ‖ ^ m * (‖E ^ m‖ * ‖w‖) :=
-    le_mul_of_one_le_left (by positivity) hpow
-  rw [div_mul_eq_mul_div, le_div_iff₀ hq]
-  have h3 : ‖μ‖ ^ m * ((1 - ‖E ^ m‖) * ‖w‖) ≤ ‖μ‖ ^ m * (Sg * ‖x‖) := by nlinarith
-  have := le_of_mul_le_mul_left h3 (by positivity)
-  linarith
 
 /-- **Block decoupling.** For `M = [[P, Q], [R, S]]` with `P = cI + O(δ)`, `Q, R = O(δ)`,
 `S = S₀ + O(δ)` and a resolvent bound `K` of `S₀` at `c`, the Riccati equation
@@ -1068,7 +1029,14 @@ omit [DecidableEq X] [Fintype Y] [DecidableEq Y] in
   obtain ⟨m, -, hm⟩ := LTI.exists_pow_norm_lt_one (expS As T) hρ
   have hm' : ‖((expS As T).map (algebraMap ℝ ℂ)) ^ m‖ < 1 := by
     rw [← Matrix.map_pow, LTI.norm_map_algebraMap]; exact hm
-  obtain ⟨KE, hKE, hres⟩ := resolvent_le_of_pow hm'
+  set E := (expS As T).map (algebraMap ℝ ℂ)
+  have hq : 0 < 1 - ‖E ^ m‖ := by linarith
+  have hres : ∀ μ : ℂ, 1 ≤ ‖μ‖ → ∀ w : Y → ℂ, ‖w‖ ≤
+      (∑ j ∈ Finset.range m, ‖E‖ ^ j) / (1 - ‖E ^ m‖) * ‖(μ • (1 : Matrix Y Y ℂ) - E) *ᵥ w‖ :=
+    fun μ hμ w => by
+      have h := BlockBoundary.norm_le_of_pow_norm_le (S := E) (n := m) le_rfl hμ w
+      rw [sub_mulVec, smul_mulVec, one_mulVec, div_mul_eq_mul_div, le_div_iff₀ hq]
+      linarith
   have hr : 0 < ‖c - starRingEnd ℂ c‖ / 2 := by
     have : c - starRingEnd ℂ c ≠ 0 := sub_ne_zero.2 hcc.symm
     positivity
@@ -1224,31 +1192,6 @@ through the non-resonance `c ∉ σ(e^{TA_s})` (`modal_resolvent_at`; implied by
     _ = μ • (P *ᵥ w) := by rw [hw, mulVec_smul]
 
 /-! ### A single harmonic: the slow flow of the sum and difference resonances -/
-
-/-- Orthogonality of the harmonics over a period: `∫₀^{2π/ω} e^{jmωs} ds` is `2π/ω` for `m = 0`
-and `0` otherwise. -/
-@[tmio T, powerlib_foundation] theorem integral_harm {ω : ℝ} (hω : ω ≠ 0) (m : ℤ) :
-    ∫ s in (0 : ℝ)..2 * Real.pi / ω, Complex.exp ((m * ω * s : ℝ) * I) =
-      if m = 0 then ((2 * Real.pi / ω : ℝ) : ℂ) else 0 := by
-  split_ifs with hm
-  · subst hm
-    simp
-  · have hc : ((m * ω : ℝ) : ℂ) * I ≠ 0 := by
-      have : ((m * ω : ℝ) : ℂ) ≠ 0 := by
-        exact_mod_cast mul_ne_zero (Int.cast_ne_zero.mpr hm) hω
-      exact mul_ne_zero this I_ne_zero
-    have h := integral_exp_mul_complex (a := 0) (b := 2 * Real.pi / ω) hc
-    have e : (fun s : ℝ => Complex.exp ((m * ω * s : ℝ) * I)) =
-        fun s : ℝ => Complex.exp (((m * ω : ℝ) : ℂ) * I * s) := by
-      funext s; congr 1; push_cast; ring
-    rw [e, h]
-    have h1 : Complex.exp (((m * ω : ℝ) : ℂ) * I * ((2 * Real.pi / ω : ℝ) : ℂ)) = 1 := by
-      have hω' : (ω : ℂ) ≠ 0 := by exact_mod_cast hω
-      rw [show ((m * ω : ℝ) : ℂ) * I * ((2 * Real.pi / ω : ℝ) : ℂ) = m * (2 * Real.pi * I) by
-        push_cast; field_simp]
-      exact Complex.exp_int_mul_two_pi_mul_I m
-    rw [h1]
-    simp
 
 omit [Fintype X] [DecidableEq X] in
 /-- `Re{A₁ e^{jωt}} = ½(e A₁ + ē Ā₁)` with `e = e^{jωt}`, entrywise. -/

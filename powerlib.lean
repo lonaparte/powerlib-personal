@@ -1101,7 +1101,6 @@ import theorem.ParametricResonance.PrecursorChannelBounds
 import theorem.ParametricResonance.PrecursorChannels
 import theorem.ParametricResonance.SemisimpleVerdict
 import theorem.ParametricResonance.SmoothHalfEnergyGrowth
-import theorem.ParametricResonance.BlockAveragingLeftInverse
 import theorem.ParametricResonance.JordanStableBlock
 import theorem.ParametricResonance.ThreeStateOrbit
 import theorem.Periodic.PoincareMapJetRecursion

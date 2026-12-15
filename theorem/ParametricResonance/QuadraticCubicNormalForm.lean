@@ -108,7 +108,8 @@ noncomputable section
 namespace powerlib.ParametricResonance.QuadraticCubic
 
 open Complex Set
-open DuffingMathieu (pos vel vdp accel vdpField pos_ofReal_mul integral_exp_harmonic)
+open DuffingMathieu (pos vel vdp accel vdpField pos_ofReal_mul)
+open SpecialFunctions.PeriodicWaves (integral_harm)
 open Saturation (ampField)
 
 /-- The rotating phase `e^{jνt}`. -/
@@ -288,9 +289,10 @@ survives: `⟨cubicCorr⟩(z) = −j (5α₂²/(12ν³)) |z|² z`, a pure freque
     simp only [cubicCorr, h2, h2', h4', A, c₂, cm₂, cm₄, κ]
     push_cast
     ring_nf
-  have i2 := integral_exp_harmonic hν 2 (by norm_num) (2 * ν) (by push_cast; ring)
-  have i2' := integral_exp_harmonic hν (-2) (by norm_num) (-2 * ν) (by push_cast; ring)
-  have i4' := integral_exp_harmonic hν (-4) (by norm_num) (-4 * ν) (by push_cast; ring)
+  have i2 := (integral_harm hν.ne' 2).trans (ite_eq_right (by norm_num))
+  have i2' := (integral_harm hν.ne' (-2)).trans (ite_eq_right (by norm_num))
+  have i4' := (integral_harm hν.ne' (-4)).trans (ite_eq_right (by norm_num))
+  simp only [Int.cast_ofNat, Int.cast_neg] at i2 i2' i4'
   rw [Averaging.fieldAverage, e, intervalIntegral.integral_add, intervalIntegral.integral_add,
     intervalIntegral.integral_add, intervalIntegral.integral_const,
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,

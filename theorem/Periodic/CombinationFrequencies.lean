@@ -54,9 +54,10 @@ Results.
 * `windowMean`, `tendsto_windowMean_zero` — a Floquet signal `f(t + T) = u f(t)`, `|u| = 1`, has
   vanishing long-window mean content at every `ν` with `u e^{−iνT} ≠ 1`;
   `windowMean_eq_of_eq_one` — at `u e^{−iνT} = 1` the mean is the one-period mean for every `n ≥ 1`.
-* `coeff_mul_cos`, `coeff_mul_sin` — modulation on a window: multiplying by `cos(2πst/L)`,
-  `sin(2πst/L)` shifts the coefficients by `±s`; `windowMean_mul_cos`, `windowMean_mul_sin` — the
-  same for long-window means and any real `ω`.
+* `windowMean_mul_cos`, `windowMean_mul_sin` — modulation of long-window means: multiplying by
+  `cos ωt`, `sin ωt` (any real `ω`) shifts the mean frequency by `±ω`; the window-coefficient
+  versions are `SpecialFunctions.PeriodicWaves.coeff_mul_cos` and
+  `SpecialFunctions.PeriodicWaves.coeff_mul_sin`.
 * `coeff_window_nat_mul` — a `L`-periodic signal has `c_{Nm}` over `[0, NL]` equal to `c_m` over
   `[0, L]`; a `T`-antiperiodic signal has, over `[0, 2NT]`, coefficients only at `m ≡ N (mod 2N)`
   (`ParametricResonance.Signature.coeff_window_eq_zero_of_antiperiodic`).
@@ -76,7 +77,8 @@ namespace powerlib.Periodic.Combination
 open Set Matrix Function Filter Topology Complex
 open scoped Matrix.Norms.Operator Kronecker
 open powerlib.Periodic
-open powerlib.SpecialFunctions.PeriodicWaves (coeff kernelExp coeff_eq_integral coeff_congr_Icc)
+open powerlib.SpecialFunctions.PeriodicWaves (coeff kernelExp coeff_eq_integral coeff_congr_Icc
+  coeff_mul_cos coeff_mul_sin)
 open Transform (rot)
 
 /-! ## Long-window means of Floquet signals -/
@@ -152,68 +154,6 @@ end Mean
 section Window
 
 variable {L : ℝ}
-
-@[tmio T, powerlib_foundation] private theorem cexp_kernel_add (L : ℝ) (m s : ℤ) (x : ℝ) :
-    cexp (kernelExp L m * x) * cexp (((2 * Real.pi * s * x / L : ℝ) : ℂ) * I) =
-      cexp (kernelExp L (m - s) * x) := by
-  rw [← Complex.exp_add]
-  congr 1
-  simp only [kernelExp]
-  push_cast
-  ring
-
-@[tmio T, powerlib_foundation] private theorem cexp_kernel_sub (L : ℝ) (m s : ℤ) (x : ℝ) :
-    cexp (kernelExp L m * x) * cexp (-(((2 * Real.pi * s * x / L : ℝ) : ℂ) * I)) =
-      cexp (kernelExp L (m + s) * x) := by
-  rw [← Complex.exp_add]
-  congr 1
-  simp only [kernelExp]
-  push_cast
-  ring
-
-/-- **Modulation by a cosine on a window.** For `g` continuous on `[0, L]` and an integer `s`,
-`c_m(g(t) cos(2πst/L)) = (c_{m−s}(g) + c_{m+s}(g)) / 2` over `[0, L]`. -/
-@[tmio T, powerlib_foundation] theorem coeff_mul_cos (hL : 0 < L) {g : ℝ → ℝ}
-    (hg : ContinuousOn g (Icc 0 L)) (s m : ℤ) :
-    coeff hL (fun t => g t * Real.cos (2 * Real.pi * s * t / L)) m =
-      (coeff hL g (m - s) + coeff hL g (m + s)) / 2 := by
-  have hgi : ∀ k : ℤ, IntervalIntegrable (fun x : ℝ => cexp (kernelExp L k * x) * (g x : ℂ))
-      MeasureTheory.volume 0 L := fun k =>
-    ((Continuous.continuousOn (by fun_prop)).mul
-      (Complex.continuous_ofReal.comp_continuousOn hg)).intervalIntegrable_of_Icc hL.le
-  rw [coeff_eq_integral, coeff_eq_integral, coeff_eq_integral,
-    ← mul_add, ← intervalIntegral.integral_add (hgi _) (hgi _)]
-  rw [mul_div_assoc, ← intervalIntegral.integral_div]
-  congr 1
-  refine intervalIntegral.integral_congr fun x _ => ?_
-  rw [← cexp_kernel_add L m s x, ← cexp_kernel_sub L m s x]
-  push_cast
-  rw [Complex.cos]
-  ring_nf
-
-/-- **Modulation by a sine on a window.** For `g` continuous on `[0, L]` and an integer `s`,
-`c_m(g(t) sin(2πst/L)) = (c_{m−s}(g) − c_{m+s}(g)) / (2i)` over `[0, L]`. -/
-@[tmio T, powerlib_foundation] theorem coeff_mul_sin (hL : 0 < L) {g : ℝ → ℝ}
-    (hg : ContinuousOn g (Icc 0 L)) (s m : ℤ) :
-    coeff hL (fun t => g t * Real.sin (2 * Real.pi * s * t / L)) m =
-      (coeff hL g (m - s) - coeff hL g (m + s)) / (2 * I) := by
-  have hgi : ∀ k : ℤ, IntervalIntegrable (fun x : ℝ => cexp (kernelExp L k * x) * (g x : ℂ))
-      MeasureTheory.volume 0 L := fun k =>
-    ((Continuous.continuousOn (by fun_prop)).mul
-      (Complex.continuous_ofReal.comp_continuousOn hg)).intervalIntegrable_of_Icc hL.le
-  rw [coeff_eq_integral, coeff_eq_integral, coeff_eq_integral,
-    ← mul_sub, ← intervalIntegral.integral_sub (hgi _) (hgi _)]
-  rw [mul_div_assoc, ← intervalIntegral.integral_div]
-  congr 1
-  refine intervalIntegral.integral_congr fun x _ => ?_
-  rw [← cexp_kernel_add L m s x, ← cexp_kernel_sub L m s x]
-  push_cast
-  rw [Complex.sin]
-  have hI : (2 * I) ≠ 0 := by simp
-  field_simp
-  ring_nf
-  rw [I_sq]
-  ring
 
 /-- The coefficients over a window depend only on the window length. -/
 @[tmio T, powerlib_foundation] private theorem coeff_length_congr {L₁ L₂ : ℝ} (h : L₁ = L₂)
@@ -421,8 +361,9 @@ frequency `mΩ/(2N)`, `Ω = 2π/T` — every component of the normalized rotated
 * and some component has a nonzero coefficient at an index `2Nk + N + 2p`, the frequency
   `(k + ½)Ω + ω`.
 The proof: `p_{i,0} = q_i cos ωt`, `p_{i,1} = q_i sin ωt` with `q` `T`-antiperiodic
-(`rotated_mode_factor`), modulation shifts the coefficients by `±2p` (`coeff_mul_cos`,
-`coeff_mul_sin`), `q` has coefficients only at `m ≡ N (mod 2N)`
+(`rotated_mode_factor`), modulation shifts the coefficients by `±2p`
+(`SpecialFunctions.PeriodicWaves.coeff_mul_cos`, `SpecialFunctions.PeriodicWaves.coeff_mul_sin`),
+`q` has coefficients only at `m ≡ N (mod 2N)`
 (`ParametricResonance.Signature.coeff_window_eq_zero_of_antiperiodic`), and
 `c_{2Nk+N}(q_i)` over `[0, 2NT]` is the half-integer coefficient `c_{2k+1}(q_i)` over `[0, 2T]`
 (`coeff_window_nat_mul`), nonzero for some `i, k`

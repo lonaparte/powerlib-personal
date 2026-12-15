@@ -47,8 +47,8 @@ its corollary (83)–(84). It restates Chikmagalur & Bamieh, arXiv:2406.11117v1,
 shift `s₂`), formalized in `SecondOrderAveraging`.
 
 Results.
-* Stability from a conserved form: `monodromy_stable_of_form` (`A(t)ᵀG + GA(t) = 0`, `G` positive
-  definite ⇒ multipliers on the unit circle, bounded powers).
+* Stability from a conserved form: `KreinStrongStability.monodromy_stable_of_form`
+  (`A(t)ᵀG + GA(t) = 0`, `G` positive definite ⇒ multipliers on the unit circle, bounded powers).
 * `2 × 2` systems: `offDiag_hamiltonian`, `offDiag_stable` (`[[0, p], [−q, 0]]`, `p, q > 0`),
   `offDiag_unstable` (`p > 0 > q`).
 * Counterexample: definition `twoScaleSys`; `undecided`; `physJ_twoScale`.
@@ -79,39 +79,6 @@ open NetworkOscillator (modMatrix modeVec)
 open Krein (kreinLeft)
 open Element (pump)
 
-section Form
-
-variable {X : Type*} [Fintype X] [DecidableEq X]
-
-/-- **Floquet stability from a conserved positive-definite form.** If `A(t)ᵀ G + G A(t) = 0` for
-a real `G` whose complexification is positive definite, the monodromy preserves `G`, so every
-multiplier lies on the unit circle and the powers of the monodromy are bounded
-(`KreinStrongStability.transition_preserves`, `norm_eq_one_of_form`, `pow_bounded_of_form`). -/
-@[tmio T, powerlib_foundation] theorem monodromy_stable_of_form {A : ℝ → Matrix X X ℝ}
-    (hA : Continuous A) {G : Matrix X X ℝ} (hH : ∀ t, (A t)ᵀ * G + G * A t = 0)
-    (hpos : ∀ v : X → ℂ, v ≠ 0 → 0 < (star v ⬝ᵥ (G.map (algebraMap ℝ ℂ) *ᵥ v)).re) (T : ℝ) :
-    (∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
-      (Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ = 1) ∧
-    ∃ K, ∀ (k : ℕ) (v : X → ℂ),
-      ‖((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) ^ k) *ᵥ v‖ ≤ K * ‖v‖ := by
-  have h := KreinStrongStability.transition_preserves hA hH (0 + T) 0
-  have hM : ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ))ᴴ * G.map (algebraMap ℝ ℂ) *
-      (Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) = G.map (algebraMap ℝ ℂ) := by
-    have e : ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ))ᴴ =
-        (Periodic.monodromy A T 0)ᵀ.map (algebraMap ℝ ℂ) := by
-      ext i j; simp [conjTranspose_apply]
-    rw [e, ← Matrix.map_mul, ← Matrix.map_mul]
-    exact congrArg (fun N => N.map (algebraMap ℝ ℂ)) h
-  obtain ⟨K, hK⟩ := KreinStrongStability.pow_bounded_of_form hM (V := ⊤) (fun _ _ => trivial)
-    (fun v _ hv => hpos v hv)
-  refine ⟨fun μ v hv0 hv => KreinStrongStability.norm_eq_one_of_form hM hv fun h0 => ?_,
-    K, fun k v => hK k v trivial⟩
-  have := hpos v hv0
-  rw [h0, Complex.zero_re] at this
-  exact lt_irrefl _ this
-
-end Form
-
 /-! ### The `2 × 2` systems `[[0, p], [−q, 0]]` -/
 
 /-- `[[0, p], [q, 0]]` with scalar blocks is Hamiltonian for `−J`. -/
@@ -122,7 +89,8 @@ end Form
     simp [Matrix.J, fromBlocks_transpose, fromBlocks_multiply, fromBlocks_neg]
 
 /-- **Stable for `p, q > 0`**: the energy `q y₁² + p y₂²` is conserved, so the multipliers lie on
-the unit circle and the powers of the monodromy are bounded (`monodromy_stable_of_form`). -/
+the unit circle and the powers of the monodromy are bounded
+(`KreinStrongStability.monodromy_stable_of_form` with `κ = 1` on the whole space). -/
 @[tmio T, powerlib_foundation] theorem offDiag_stable {p q : ℝ} (hp : 0 < p) (hq : 0 < q)
     (T : ℝ) :
     (∀ (μ : ℂ) (v : Fin 1 ⊕ Fin 1 → ℂ), v ≠ 0 →
@@ -133,10 +101,13 @@ the unit circle and the powers of the monodromy are bounded (`monodromy_stable_o
       ‖((Periodic.monodromy (fun _ => (fromBlocks 0 (p • 1) (-q • 1) 0 :
         Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)) T 0).map (algebraMap ℝ ℂ) ^ k) *ᵥ v‖ ≤
         K * ‖v‖ := by
-  refine monodromy_stable_of_form continuous_const (G := fromBlocks (q • 1) 0 0 (p • 1))
-    (fun _ => ?_) (fun v hv => ?_) T
-  · ext (i | i) (j | j) <;> simp [fromBlocks_transpose, fromBlocks_multiply]
-  · have h : (star v ⬝ᵥ ((fromBlocks (q • 1) 0 0 (p • 1) :
+  have hH : (fromBlocks 0 (p • 1) (-q • 1) 0 : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)ᵀ *
+      fromBlocks (q • 1) 0 0 (p • 1) +
+      fromBlocks (q • 1) 0 0 (p • 1) * fromBlocks 0 (p • 1) (-q • 1) 0 = 0 := by
+    ext (i | i) (j | j) <;> simp [fromBlocks_transpose, fromBlocks_multiply]
+  have hpos : ∀ v : Fin 1 ⊕ Fin 1 → ℂ, v ≠ 0 → 0 < (star v ⬝ᵥ ((fromBlocks (q • 1) 0 0 (p • 1) :
+      Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ).map (algebraMap ℝ ℂ) *ᵥ v)).re := fun v hv => by
+    have h : (star v ⬝ᵥ ((fromBlocks (q • 1) 0 0 (p • 1) :
         Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ).map (algebraMap ℝ ℂ) *ᵥ v)).re =
         q * ‖v (Sum.inl 0)‖ ^ 2 + p * ‖v (Sum.inr 0)‖ ^ 2 := by
       simp [dotProduct, mulVec, Fintype.sum_sum_type, fromBlocks, Matrix.one_apply,
@@ -153,6 +124,10 @@ the unit circle and the powers of the monodromy are bounded (`monodromy_stable_o
       positivity
     · have := norm_pos_iff.2 h1
       positivity
+  obtain ⟨h1, K, hK⟩ := KreinStrongStability.monodromy_stable_of_form continuous_const
+    (fun _ => hH) T 1 (V := ⊤) (fun _ _ => trivial)
+    (fun v _ hv => by rw [one_smul]; exact hpos v hv)
+  exact ⟨fun μ v hv0 hv => h1 μ v trivial hv0 hv, K, fun k v => hK k v trivial⟩
 
 /-- **Unstable for `p > 0 > q`**: the real eigenvalue `θ = √(−pq) > 0` with eigenvector
 `(1, θ/p)` gives the multiplier `e^{θT} > 1` (`Periodic.monodromy_const_mulVec_eigen`). -/

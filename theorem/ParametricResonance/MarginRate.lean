@@ -8,11 +8,11 @@ import theorem.ParametricResonance.EarlyWarning
 margin, and identify it at exact tuning with the element power `P_e = 2 Re(c_e Ā²)` on the
 critical mode. This file transfers the statement to the monodromy of the full `n`-state core
 `ẋ = (A₀ + εA₁(t) + ε²R)x` of `BlockAveraging` (`fullN`): the margin of its critical Floquet
-multiplier is `εT(α₀ − w) + O(ε²)`, `w = √(|c|² − Δ²)` (`averagingN_margin_expansion`, from
-`BlockMargin.block_margin`), and the first-order coefficient `T(α₀ − w(r))` of the weakened system
-has the slow-flow rate `T Re(c_e c̄)/w` at `r = 0`; at exact tuning `Δ = 0` this rate is
-`T P_e/(2|A|²)` and is positive iff the element injects energy (`averagingN_margin_rate`,
-`averagingN_tuned_margin_rate`).
+multiplier is `εT(α₀ − w) + O(ε²)`, `w = √(|c|² − Δ²)`
+(`BlockMargin.averagingN_margin_expansion`), and the first-order coefficient `T(α₀ − w(r))` of
+the weakened system has the slow-flow rate `T Re(c_e c̄)/w` at `r = 0`; at exact tuning `Δ = 0`
+this rate is `T P_e/(2|A|²)` and is positive iff the element injects energy
+(`averagingN_margin_rate`, `averagingN_tuned_margin_rate`).
 
 Scope.
 * Generic: the `n`-state core of `BlockAveraging.averagingN_unstable` (`fullN`, any continuous
@@ -34,7 +34,6 @@ IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023), §3.3 (energy-bas
 location); Landau–Lifshitz, *Mechanics*, §27.
 
 Results.
-* `averagingN_margin_expansion` — `|margin(μ_c) − εT(α₀ − w)| ≤ Kε²` for the critical multiplier.
 * `slowCoefficient_hasDerivAt` — `d/dr [T(α₀ − √(|c − r c_e|² − Δ²))] = T Re(c_e c̄)/w` at `0`.
 * `averagingN_margin_rate` — both together for a family of weakened cores.
 * `averagingN_tuned_margin_rate` — at `Δ = 0` the rate is `T P_e/(2|A|²)`, positive iff `P_e > 0`.
@@ -57,56 +56,6 @@ open TwoToOne (left right)
 open BlockAveraging (expS fullN shiftRe shiftIm)
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
-
-/-- **The margin of the `n`-state core to first order in `ε`.** In the setting of
-`BlockAveraging.averagingN_unstable`, with `α₀ = s − a`, `Δ = d − b`, `c = g/2` the pump
-coefficient and real, distinct slow-flow exponents `Δ² < |c|²` (inside or outside the tongue),
-`w = √(|c|² − Δ²)`, `T = 2π/ω`: there is `K` such that for all small `ε > 0` the monodromy of
-`fullN` has a real multiplier `μ_c` with every multiplier of modulus `≤ |μ_c|` and
-`|margin(μ_c) − εT(α₀ − w)| ≤ Kε²`. -/
-@[tmio T, powerlib_foundation] theorem averagingN_margin_expansion {s d ω : ℝ} (hω : 0 < ω)
-    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
-    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε1 CR : ℝ} (hε1 : 0 < ε1)
-    (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
-    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR)
-    (hsplit : (d - shiftIm B) ^ 2 < ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
-    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μc : ℝ, (μc : ℂ) ∈ spectrum ℂ
-      ((Periodic.monodromy (fullN s d ω As A B Rm ε) (2 * Real.pi / ω) 0).map
-        (algebraMap ℝ ℂ)) ∧
-      (∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As A B Rm ε) (2 * Real.pi / ω) 0).map
-        (algebraMap ℝ ℂ)), ‖μ‖ ≤ |μc|) ∧
-      |margin μc - ε * (2 * Real.pi / ω * (s - shiftRe B -
-          Real.sqrt (‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2 - (d - shiftIm B) ^ 2)))| ≤
-        K * ε ^ 2 := by
-  set α₀ := s - shiftRe B with hα₀
-  set Δ := d - shiftIm B with hΔ
-  set c := Element.pump A.toBlocks₁₁ left right / 2 with hc
-  set Ms := slowFlowMatrix α₀ Δ c with hMs
-  obtain ⟨C, hC, hblk⟩ := BlockAveraging.monodromy_blocks s d hω As A B Rm hRc hRb
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  set w := Real.sqrt (‖c‖ ^ 2 - Δ ^ 2) with hw
-  have hw0 : 0 < w := Real.sqrt_pos.mpr (by linarith)
-  have hw2 : w ^ 2 = ‖c‖ ^ 2 - Δ ^ 2 := Real.sq_sqrt (by linarith)
-  have htr : Ms.trace = -2 * α₀ := trace_slowFlowMatrix α₀ Δ c
-  have hdet : Ms.det = α₀ ^ 2 + Δ ^ 2 - ‖c‖ ^ 2 := det_slowFlowMatrix α₀ Δ c
-  obtain ⟨K, hK, h⟩ := BlockMargin.block_margin (Y := Y) hT hρ
-    (B := ‖Ms‖ + |-α₀ + w|) (g := 2 * w) (by positivity) (by positivity) hC
-  refine ⟨K, hK, ?_⟩
-  filter_upwards [h, Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hε1] with ε hε ⟨hε0, hεo⟩ ⟨_, hεe⟩
-  obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ := hblk ε hε0 hεo.le hεe.le
-  have hroot : (-α₀ + w) ^ 2 - Ms.trace * (-α₀ + w) + Ms.det = 0 := by
-    rw [htr, hdet]; linear_combination hw2
-  obtain ⟨μc, hμc, hcrit, -, hm⟩ := hε Ms (-α₀ + w)
-    (le_add_of_nonneg_right (abs_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _)) hroot
-    (by rw [htr]; linarith) P Q R S hP hQ hR hS
-  rw [heq]
-  refine ⟨μc, hμc, hcrit, ?_⟩
-  have e : margin μc - ε * (2 * Real.pi / ω * (α₀ - w)) =
-      margin μc + ε * (2 * Real.pi / ω) * (-α₀ + w) := by ring
-  rw [e]
-  exact hm
 
 /-- **The slow-flow rate of the first-order margin coefficient.** For `w > 0`,
 `w² = |c|² − Δ²`: `r ↦ T(α₀ − √(|c − r c_e|² − Δ²))` has derivative `T Re(c_e c̄)/w` at `r = 0`
@@ -175,7 +124,7 @@ coefficient and real, distinct slow-flow exponents `Δ² < |c|²` (inside or out
   have hev := (continuousAt_const (y := (d - shiftIm B) ^ 2)).eventually_lt hcont
     (by simpa using hsplit)
   filter_upwards [hev] with r hr
-  have h := averagingN_margin_expansion (s := s) hω As (A r) B Rm hε1 hRc hRb
+  have h := BlockMargin.averagingN_margin_expansion (s := s) hω As (A r) B Rm hε1 hRc hRb
     (by rw [hpump]; exact hr) hρ
   simpa only [hpump] using h
 

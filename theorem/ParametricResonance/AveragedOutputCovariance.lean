@@ -54,17 +54,6 @@ open scoped Topology Matrix.Norms.Frobenius Interval
 variable {n : ℕ} {A : ℝ → Matrix (Fin n) (Fin n) ℝ} {Φ : ℝ → ℝ → Matrix (Fin n) (Fin n) ℝ}
   {T μ : ℝ}
 
-/-- `Φ(t + kT, s + kT) = Φ(t, s)` for `s ≤ t`. -/
-@[tmio T, powerlib_foundation]
-private theorem fund_shift (hper : ∀ s t, s ≤ t → Φ (t + T) (s + T) = Φ t s) (k : ℕ) {s t : ℝ}
-    (hst : s ≤ t) : Φ (t + k * T) (s + k * T) = Φ t s := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have h := hper (s + k * T) (t + k * T) (by linarith)
-    rw [show t + ((k + 1 : ℕ) : ℝ) * T = t + k * T + T by push_cast; ring,
-      show s + ((k + 1 : ℕ) : ℝ) * T = s + k * T + T by push_cast; ring, h, ih]
-
 /-- **The lag over `k + 1` periods.** For `t, σ ≥ 0`:
 `Φ(t + (k + 1)T + σ, t) = Φ(t + σ, t) Φ(t, 0) Mᵏ Φ(T, t)`, `M = Φ(T, 0)`. -/
 @[tmio T, powerlib_foundation]
@@ -73,23 +62,16 @@ private theorem fund_lag (hA : Continuous A)
     (hT : 0 ≤ T) (hper : ∀ s t, s ≤ t → Φ (t + T) (s + T) = Φ t s) (k : ℕ) {t σ : ℝ}
     (ht : 0 ≤ t) (hσ : 0 ≤ σ) :
     Φ (t + ((k + 1) * T + σ)) t = Φ (t + σ) t * Φ t 0 * (Φ T 0) ^ k * Φ T t := by
-  have hpow : ∀ j : ℕ, Φ (j * T) 0 = (Φ T 0) ^ j := by
-    intro j
-    induction j with
-    | zero => simp [hΦ0]
-    | succ j ih =>
-      have h1 := fund_shift hper j (s := 0) (t := T) hT
-      rw [zero_add, show T + j * T = ((j + 1 : ℕ) : ℝ) * T by push_cast; ring] at h1
-      rw [← fund_cocycle hA hΦ hΦ0 _ (j * T) 0, h1, ih, pow_succ']
+  have hpow := fund_nat_mul_pow hA hΦ hΦ0 hT hper
   have e1 : Φ (t + ((k + 1) * T + σ)) t = Φ (t + σ) t * Φ (t + (k + 1) * T) t := by
-    rw [← fund_shift hper (k + 1) (s := t) (t := t + σ) (by linarith)]
+    rw [← fund_nat_shift hper (k + 1) (s := t) (t := t + σ) (by linarith)]
     push_cast
     rw [show t + σ + (k + 1) * T = t + ((k + 1) * T + σ) by ring, fund_cocycle hA hΦ hΦ0]
   have e2 : Φ (t + (k + 1) * T) T = Φ t 0 * (Φ T 0) ^ k := by
     have hk : (0 : ℝ) ≤ k * T := by positivity
     have h := hper 0 (t + k * T) (by linarith)
     rw [show t + k * T + T = t + (k + 1) * T by ring, zero_add] at h
-    have h2 := fund_shift hper k (s := 0) (t := t) ht
+    have h2 := fund_nat_shift hper k (s := 0) (t := t) ht
     rw [zero_add] at h2
     rw [h, ← fund_cocycle hA hΦ hΦ0 _ (k * T) 0, h2, hpow]
   rw [e1, ← fund_cocycle hA hΦ hΦ0 (t + (k + 1) * T) T t, e2]

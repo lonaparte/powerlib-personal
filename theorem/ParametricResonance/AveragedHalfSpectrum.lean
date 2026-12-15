@@ -239,19 +239,18 @@ def avgModeCov (Φ : ℝ → ℝ → Matrix (Fin n) (Fin n) ℝ) (Kc : Matrix (F
   T⁻¹ * ∫ t in (0 : ℝ)..T, modeVec Φ T μ w (t + τ) ⬝ᵥ
     ((Φ (t + τ) t * pullbackCov Φ (fun _ => Kc) t) *ᵥ modeVec Φ T μ w t)
 
-/-- `wᵀ Φ((k + 1)T, T) = μᵏ wᵀ`. -/
+/-- `wᵀ Φ((k + 1)T, T) = μᵏ wᵀ` (`LinearAlgebra.fund_nat_mul_pow`). -/
 @[tmio T, powerlib_foundation] private theorem vecMul_fund_periods (hA : Continuous A)
     (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
     (hT : 0 ≤ T) (hper : ∀ s t, s ≤ t → Φ (t + T) (s + T) = Φ t s)
     (hw : w ᵥ* Φ T 0 = μ • w) (k : ℕ) : w ᵥ* Φ (T * (k + 1)) T = μ ^ k • w := by
+  have h := hper 0 (k * T) (mul_nonneg (Nat.cast_nonneg k) hT)
+  rw [zero_add] at h
+  rw [show T * ((k : ℝ) + 1) = k * T + T by ring, h, fund_nat_mul_pow hA hΦ hΦ0 hT hper k]
+  clear h
   induction k with
-  | zero => simp [hΦ0]
-  | succ k ih =>
-    have h1 : Φ (T * ((k + 1 : ℕ) + 1)) T = Φ (T * (k + 1)) T * Φ (T + T) T := by
-      rw [← hper T (T * (k + 1)) (by nlinarith), fund_cocycle hA hΦ hΦ0]
-      push_cast; ring_nf
-    have h2 : Φ (T + T) T = Φ T 0 := by simpa using hper 0 T hT
-    rw [h1, h2, ← vecMul_vecMul, ih, smul_vecMul, hw, smul_smul, pow_succ]
+  | zero => simp
+  | succ k ih => rw [pow_succ, ← vecMul_vecMul, ih, smul_vecMul, hw, smul_smul, ← pow_succ]
 
 /-- On the phase cell `[0, T)` the Floquet vector is `μ⁻¹ wᵀ Φ(T, t)`. -/
 @[tmio T, powerlib_foundation] private theorem modeVec_cell (hT : 0 < T) {t : ℝ} (ht0 : 0 ≤ t)

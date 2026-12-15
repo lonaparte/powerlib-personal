@@ -1,4 +1,5 @@
 import theorem.Stochastic.PeriodicSDE
+import theorem.Periodic.TwoStateBoundary
 
 /-! # The cyclic signature of a pumped oscillator in ambient data
 
@@ -63,6 +64,8 @@ Results.
 * `eq_zero_of_periodic` — a periodic solution of `u̇ = −c u` (`c ≠ 0`) vanishes.
 * `pump_const_of_p11_const`, `pump_const_of_p22_const` (scalar entry equations),
   `pump_const_of_angleVar_const`, `pump_const_of_speedVar_const` (matrix form).
+* `pumpedA_eq_oscMatrix` — `pumpedA k d t = Periodic.oscMatrix (d/2) (k t)`;
+  `continuous_pumpedA`, `periodic_pumpedA` — continuity and periodicity of `pumpedA`.
 * `cyclic_signature_angle`, `cyclic_signature_speed` — the detection theorems.
 * `autoCov_lag_zero` — at lag `0` the autocovariance is the pullback covariance.
 * `transition_triA`, `unobservable_pump`, `unobservable_pump_stationary` — the unobservable pump.
@@ -133,6 +136,12 @@ variable {k : ℝ → ℝ} {d σ T : ℝ}
 /-- The pumped damped oscillator `ẍ + d ẋ + k(t) x = noise` in state form,
 `A(t) = [[0, 1], [−k(t), −d]]`. -/
 def pumpedA (k : ℝ → ℝ) (d : ℝ) (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; -k t, -d]
+
+/-- The pumped oscillator matrix is the oscillator matrix `Periodic.oscMatrix` with half damping
+`d/2` and stiffness `k(t)`. -/
+@[tmio T, powerlib_foundation] theorem pumpedA_eq_oscMatrix (k : ℝ → ℝ) (d t : ℝ) :
+    pumpedA k d t = Periodic.oscMatrix (d / 2) (k t) := by
+  simp only [pumpedA, Periodic.oscMatrix, show 2 * (d / 2) = d by ring]
 
 /-- Entries of a differentiable matrix function. -/
 @[tmio T, powerlib_foundation] private theorem hasDerivAt_entry {m : ℕ}
@@ -259,12 +268,14 @@ pump that never vanishes: a constant `(2, 2)` entry forces a constant pump. -/
     (fun t => (entry_odes hPd t).2.1) (fun t => (entry_odes hPd t).2.2)
     (fun t => by simp only [hper t]) hc t
 
-@[tmio T, powerlib_foundation] private theorem continuous_pumpedA (hk : Continuous k) :
+/-- A continuous pump gives a continuous state matrix. -/
+@[tmio T, powerlib_foundation] theorem continuous_pumpedA (hk : Continuous k) :
     Continuous (pumpedA k d) := by
   refine continuous_pi fun i => continuous_pi fun j => ?_
   fin_cases i <;> fin_cases j <;> simp [pumpedA] <;> fun_prop
 
-@[tmio T, powerlib_foundation] private theorem periodic_pumpedA (hkT : Periodic k T) :
+/-- A `T`-periodic pump gives a `T`-periodic state matrix. -/
+@[tmio T, powerlib_foundation] theorem periodic_pumpedA (hkT : Periodic k T) :
     Periodic (pumpedA k d) T := fun t => by simp only [pumpedA, hkT t]
 
 end Detection
@@ -274,25 +285,6 @@ end Detection
 section Regime
 
 variable {n : ℕ} {A : ℝ → Matrix (Fin n) (Fin n) ℝ} {T : ℝ}
-
-/-- For continuous `T`-periodic `A` with Schur-stable monodromy and a constant intensity `K₀`, the
-pullback covariance is `T`-periodic, continuous and solves `Ṗ = A P + P Aᵀ + K₀`. -/
-@[tmio T, powerlib_foundation] private theorem regime (hA : Continuous A) (hP : Periodic A T)
-    (hT : 0 < T)
-    (hρ : spectralRadius ℂ ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ)) < 1)
-    (K₀ : Matrix (Fin n) (Fin n) ℝ) :
-    Periodic (pullbackCov (Periodic.transition A) (fun _ => K₀)) T ∧
-    Continuous (pullbackCov (Periodic.transition A) (fun _ => K₀)) ∧
-    ∀ t, HasDerivAt (pullbackCov (Periodic.transition A) (fun _ => K₀))
-      (A t * pullbackCov (Periodic.transition A) (fun _ => K₀) t +
-        pullbackCov (Periodic.transition A) (fun _ => K₀) t * (A t)ᵀ + K₀) t := by
-  obtain ⟨K, β, hβ, hK⟩ := exists_decay hA hP hT hρ
-  have hΦ := Dynamics.stm_hasDerivAt (X := Fin n) hA
-  have hΦ0 : ∀ s, Periodic.transition A s s = 1 := LinearSystems.stateTransitionMatrix_self
-  have hd := hasDerivAt_pullbackCov hA continuous_const hΦ hΦ0 hβ hK (q := ‖K₀‖)
-    (fun _ => le_rfl)
-  exact ⟨fun t => pullbackCov_add_period (transition_shift hA hP hT) (fun _ => rfl) t,
-    continuous_iff_continuousAt.2 fun t => (hd t).continuousAt, hd⟩
 
 /-- At lag `0` the periodic autocovariance is the pullback covariance itself. -/
 @[tmio T, powerlib_foundation] theorem autoCov_lag_zero (K₀ : Matrix (Fin n) (Fin n) ℝ)
@@ -350,7 +342,8 @@ angle variance `Var x₁(s)` (from any deterministic initial state) converges to
           (Periodic.transition (pumpedA k d)) (fun _ => B * Q * Bᵀ) t 0 0) m)) := by
   have hA := continuous_pumpedA (d := d) hk
   have hP := periodic_pumpedA (d := d) hkT
-  obtain ⟨hPper, hPc, hPd⟩ := regime hA hP hT hρ (B * Q * Bᵀ)
+  obtain ⟨hPper, hPc, hPd, -⟩ := periodicCov_solution hA hP hT hρ
+    (Q := fun _ => B * Q * Bᵀ) continuous_const fun _ => rfl
   set Pb := pullbackCov (Periodic.transition (pumpedA k d)) (fun _ => B * Q * Bᵀ) with hPb
   have hne' : ∃ t, Pb t 0 0 ≠ Pb 0 0 0 := by
     by_contra h
@@ -383,7 +376,8 @@ harmonic `m ≠ 0`, and the cyclic mean at `α = 2πm/T` of the actual `Var x₂
           (Periodic.transition (pumpedA k d)) (fun _ => B * Q * Bᵀ) t 1 1) m)) := by
   have hA := continuous_pumpedA (d := d) hk
   have hP := periodic_pumpedA (d := d) hkT
-  obtain ⟨hPper, hPc, hPd⟩ := regime hA hP hT hρ (B * Q * Bᵀ)
+  obtain ⟨hPper, hPc, hPd, -⟩ := periodicCov_solution hA hP hT hρ
+    (Q := fun _ => B * Q * Bᵀ) continuous_const fun _ => rfl
   set Pb := pullbackCov (Periodic.transition (pumpedA k d)) (fun _ => B * Q * Bᵀ) with hPb
   have hne' : ∃ t, Pb t 1 1 ≠ Pb 0 1 1 := by
     by_contra h
@@ -523,7 +517,8 @@ every cyclic mean at `α ≠ 0` of the actual `Cov(x₁(s + τ), x₁(s))` tends
       (Periodic.transition (triA a b c)) B x₀ (fun l u => W l u ω) s 0; μ]) α) atTop (𝓝 0) := by
   have hA := continuous_triA (a := a) hb hc
   have hP := periodic_triA (a := a) hbT hcT
-  obtain ⟨hPper, -, hPd⟩ := regime hA hP hT hρ (B * Q * Bᵀ)
+  obtain ⟨hPper, -, hPd, -⟩ := periodicCov_solution hA hP hT hρ
+    (Q := fun _ => B * Q * Bᵀ) continuous_const fun _ => rfl
   have hR : ∀ t, autoCov (Periodic.transition (triA a b c)) (B * Q * Bᵀ) τ 0 0 t =
       Real.exp (-(a * τ)) * ((B * Q * Bᵀ) 0 0 / (2 * a)) := fun t =>
     (unobservable_pump ha hb hc hT.ne' (B * Q * Bᵀ) hPd hPper t τ).2

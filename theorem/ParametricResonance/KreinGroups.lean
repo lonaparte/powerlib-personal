@@ -155,16 +155,13 @@ open Krein (kreinQ kreinLeft)
 
 /-! ### Elliptic `2 × 2` blocks -/
 
-/-- Cayley–Hamilton for `2 × 2`: `b (tr b − b) = det b` (`tr b − b = adj b`,
-`Matrix.adjugate_fin_two`, `Matrix.mul_adjugate`). -/
+/-- Cayley–Hamilton for `2 × 2`: `b (tr b − b) = det b`
+(`Criteria.sq_eq_trace_smul_sub_det_smul_fin_two`). -/
 @[tmio T, powerlib_foundation] theorem mul_trace_sub (b : Matrix (Fin 2) (Fin 2) ℂ) :
     b * (b.trace • (1 : Matrix (Fin 2) (Fin 2) ℂ) - b) =
       b.det • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  have h : b.trace • (1 : Matrix (Fin 2) (Fin 2) ℂ) - b = adjugate b := by
-    rw [adjugate_fin_two]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [trace_fin_two]
-  rw [h, mul_adjugate]
+  rw [Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one, ← sq,
+    Criteria.sq_eq_trace_smul_sub_det_smul_fin_two, sub_sub_cancel]
 
 /-- **A `2 × 2` matrix preserving a nondegenerate form.** If `bᴴ g b = g` with `det g ≠ 0`, then
 `|det b| = 1` and `conj(tr b) det b = tr b` (`tr bᴴ = tr b⁻¹ = tr b/det b`). -/
