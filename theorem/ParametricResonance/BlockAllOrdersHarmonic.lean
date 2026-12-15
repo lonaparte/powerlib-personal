@@ -49,7 +49,8 @@ Coefficients*; Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
 Results.
 * `cS`, `aS`, `bS`, `rhsS`, `cS_zero`, `cS_succ`, `cS_eq_zero`, `coeffS`, `coeffS_zero`,
   `cS_low` — the recursion at every order.
-* `hR`, `evR`, `evR_add`, `evR_sub`, `evR_smul`, `evR_sum`, `evR_mulVec`, `evR_lin`, `evR_cj`,
+* `hR`, `sum_hR_shift`, `evR`, `evR_add`, `evR_sub`, `evR_smul`, `evR_sum`, `evR_mulVec`,
+  `evR_lin`, `evR_cj`,
   `hasDerivAt_evR`, `hasDerivAt_evR_of_coeff`, `norm_evR_le`, `evR_antiperiodic`,
   `continuous_evR`, `ode_S`, `ode_S_zero` — harmonic sums and the equations of each order.
 * `ZS`, `zetaS`, `aES`, `bES`, `zetaS'`, `hasDerivAt_zetaS`, `residualS_eq`, `NZ`, `resConstS`,
@@ -58,6 +59,7 @@ Results.
 * `subXS`, `subXS'`, `subGS`, `hasDerivAt_subXS`, `subXS_residual`, `ypolyS`, `ypolyS'`,
   `hasDerivAt_ypolyS`, `ypolyS'_sub`, `ypolyS_comm`, `norm_ypolyS_le`, `subXS_monodromy`,
   `subXS_zero` — the subbundle of order `N`.
+* `realify2_add'`, `realify2_ofReal_mul`, `realify2_sum` — `realify2` is real-linear.
 * `gS`, `subGS_eq`, `hS`, `QS`, `ypolyS_smul`, `hS_eq_mul`, `QS_zero` — the exponent as a
   polynomial in `ε`.
 
@@ -305,7 +307,8 @@ end Low
 def hR (R : ℕ) : Finset ℤ := Finset.Icc (-(R : ℤ)) R
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem sum_hR_shift {V : Type*} [AddCommMonoid V] (R : ℕ)
+/-- Shifting the index of a sum over `|m| ≤ R` whose terms vanish outside the range. -/
+@[tmio T, powerlib_foundation] theorem sum_hR_shift {V : Type*} [AddCommMonoid V] (R : ℕ)
     (F : ℤ → V) (k : ℤ) (hF : ∀ m, F m ≠ 0 → m ∈ hR R ∧ m - k ∈ hR R) :
     ∑ m ∈ hR R, F (m + k) = ∑ m ∈ hR R, F m := by
   have h1 : ∑ᶠ m, F (m + k) = ∑ m ∈ hR R, F (m + k) := by
@@ -1034,17 +1037,20 @@ variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y
 end Basis
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem realify2_add' (a b a' b' : ℂ) :
+/-- `realify2` is additive. -/
+@[tmio T, powerlib_foundation] theorem realify2_add' (a b a' b' : ℂ) :
     realify2 (a + a') (b + b') = realify2 a b + realify2 a' b' := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [realify2] <;> ring
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem realify2_ofReal_mul (r : ℝ) (a b : ℂ) :
+/-- `realify2` commutes with real scalars. -/
+@[tmio T, powerlib_foundation] theorem realify2_ofReal_mul (r : ℝ) (a b : ℂ) :
     realify2 ((r : ℂ) * a) ((r : ℂ) * b) = r • realify2 a b := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [realify2] <;> ring
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem realify2_sum {ι : Type*} (s : Finset ι)
+/-- `realify2` commutes with finite sums. -/
+@[tmio T, powerlib_foundation] theorem realify2_sum {ι : Type*} (s : Finset ι)
     (f g : ι → ℂ) : realify2 (∑ i ∈ s, f i) (∑ i ∈ s, g i) = ∑ i ∈ s, realify2 (f i) (g i) := by
   classical
   induction s using Finset.induction_on with
