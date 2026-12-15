@@ -36,7 +36,9 @@ converter-driven oscillations); the models of `Classification`, `Network.Swing.P
 and `ConverterSignature`.
 
 Results.
-* `swing_margin_budget`, `swing_warning_source` — the swing model.
+* `swing_margin_budget`, `swing_warning_source` — the swing model: the scalar case of
+  `ParametricResonance.EarlyWarning.margin_budget` and `warning_source` (one element
+  `K_s pump`), with the pump work in the form `(K_s/2) ∫ pump' Δδ²` of a returning `C¹` pump.
 * `twoMachine_monitor` — the two-machine network.
 * `gfl_tongue_monitor` — the grid-following converter.
 

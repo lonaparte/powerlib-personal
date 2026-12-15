@@ -25,6 +25,8 @@ Results.
   partners on the real slice); `hasDerivAt_phasor` (`d(a e^{jδ})/dδ = j a e^{jδ}`),
   `hasDerivAt_phasorConj` (`d(a e^{−jδ})/dδ = −j a e^{−jδ}`); `line_phasor`, `line_phasorConj` (the
   same along a line `δ + t z`); `phasor_mul_phasorConj` (`a e^{jδ} · a e^{−jδ} = a²`).
+* `rot_mul_conj` (`e^{js} · conj e^{js} = 1`), `norm_rot` (a rotation `e^{js}` preserves the
+  modulus), for real `s`.
 
 Corrections.
 None.
@@ -108,5 +110,18 @@ def phasorConj (a : ℝ) (δ : ℂ) : ℂ := a * exp (-(δ * I))
   rw [show (a : ℂ) * exp (δ * I) * (a * exp (-(δ * I))) =
     (a : ℂ) ^ 2 * (exp (δ * I) * exp (-(δ * I))) by ring, ← Complex.exp_add]
   simp
+
+/-! ## Rotations -/
+
+/-- `e^{js} \overline{e^{js}} = 1`. -/
+@[tmio T, powerlib_foundation] theorem rot_mul_conj (s : ℝ) :
+    cexp (s * I) * conj (cexp (s * I)) = 1 := by
+  rw [← Complex.exp_conj, ← Complex.exp_add, map_mul, conj_ofReal, conj_I]
+  ring_nf
+  exact Complex.exp_zero
+
+/-- A rotation preserves the modulus. -/
+@[tmio T, powerlib_foundation] theorem norm_rot (z : ℂ) (s : ℝ) : ‖cexp (s * I) * z‖ = ‖z‖ := by
+  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
 
 end powerlib.SpecialFunctions

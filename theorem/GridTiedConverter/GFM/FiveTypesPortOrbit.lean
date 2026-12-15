@@ -1,4 +1,6 @@
 import theorem.GridTiedConverter.GFM.FiveTypesSecondOrder
+import theorem.GridTiedConverter.GFM.DVOCPump
+import theorem.GridTiedConverter.GFL.Parametric.AngleModulation
 import theorem.ParametricResonance.LineOrbit
 
 /-! # The second-order orbit terms of the reduced dVOC and GFL loops
@@ -50,9 +52,10 @@ Source: "五类 GFM + GFL 系统的参数振荡" (GFM_five_types_general_form, 2
 
 Results.
 * dVOC: `DVOC.Params.portField`, `DVOC.Params.rows_eq_portField`,
-  `DVOC.Params.contDiffAt_portField`, `DVOC.Params.hasDerivAt_portField`, `DVOC.Params.portJ`,
-  `DVOC.Params.matX_portField`, `DVOC.Params.jets_portField`, `DVOC.Params.fderiv2_portField`,
-  `DVOC.Params.smDx_portField`, `DVOC.Params.d2J_portField`, `DVOC.Params.det_matX_portField`,
+  `DVOC.Params.contDiffAt_portField`, `DVOC.Params.hasDerivAt_portField`,
+  `DVOC.Params.matX_portField` (the Jacobian is `DVOCCore.jacobian`),
+  `DVOC.Params.jets_portField`, `DVOC.Params.fderiv2_portField`, `DVOC.Params.smDx_portField`,
+  `DVOC.Params.d2J_portField`, `DVOC.Params.det_matX_portField`,
   `DVOC.Params.n2Mean_portField`, `DVOC.Params.modal_portField`, `DVOC.Params.n2_portField`,
   `DVOC.Params.port_example_pos`, `DVOC.Params.port_example_neg`.
 * GFL: `gflField`, `rows_eq_gflField`, `contDiffAt_gflField`, `hasDerivAt_gflField`, `gflJ`,
@@ -60,6 +63,9 @@ Results.
   `d2J_gflField`, `matX_gflField_eq`, `det_matX_gflField`, `gflN2`, `n2Mean_gflField`,
   `gflChi`, `gflDChi`, `gflR`, `gflL`, `modal_gflField`, `n2_gflField`, `gfl_example_pos`,
   `gfl_example_neg`.
+* `afield_eq_gflField`, `jac_eq_gflJ` — the GFL model under grid-angle variation
+  (`GFL.Parametric.AngleModulation.Params.afield`, its Jacobian `jac`) is `gflField` (`gflJ`) at
+  `i_q = 0`, `I_src = v_{d0} i_{d0}`, `i_ff = i_{d0}`, `C₂ = 2C/3`, `U = V₀`, `X = X_g`.
 
 Corrections.
 * Five-types §1.3, conclusion 4, §5 step 2: the printed `ε_F/ε₁` omits the orbit term
@@ -147,21 +153,17 @@ theorem hasDerivAt_portField {P P₁ : ℝ → ℝ} (hP : ∀ x, HasDerivAt P (P
   · show HasDerivAt (fun t : ℝ => q.1 1 + t * u.1 1 - 1) _ 0
     exact ((hl _ _).sub_const 1).congr_deriv (by simp)
 
-/-- The Jacobian `∂ₓF` of the reduced dVOC field at `q` (`v₁ ≠ 0`), `ψ = δ − θ_g`. -/
-def portJ (P P₁ : ℝ → ℝ) (q : (Fin 3 → ℝ) × (Fin 1 → ℝ)) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![-(p.η * P₁ (q.1 0 - q.2 0)), p.η * p.kp1, p.η * p.ki1;
-    -(P₁ (q.1 0 - q.2 0) / (p.C1 * q.1 1)), P (q.1 0 - q.2 0) / (p.C1 * q.1 1 ^ 2), 0;
-    0, 1, 0]
-
-/-- `∂ₓF(q) = portJ q` wherever `v₁ ≠ 0`. -/
+/-- `∂ₓF(q)` wherever `v₁ ≠ 0`: the dVOC core Jacobian `DVOCCore.jacobian` at `P(ψ)`, `P'(ψ)`,
+`v₁`, `ψ = δ − θ_g`. -/
 @[tmio M, powerlib_domain]
 theorem matX_portField {P P₁ : ℝ → ℝ} (hPc : ContDiff ℝ 3 P) (hP : ∀ x, HasDerivAt P (P₁ x) x)
     {q : (Fin 3 → ℝ) × (Fin 1 → ℝ)} (hv : q.1 1 ≠ 0) :
-    matX (p.portField P) q = p.portJ P P₁ q := by
+    matX (p.portField P) q = (⟨p.η, p.C1, p.P0, p.kp1, p.ki1, P⟩ : DVOCCore).jacobian
+      (P (q.1 0 - q.2 0)) (P₁ (q.1 0 - q.2 0)) (q.1 1) := by
   ext i j
   rw [matX_line ((p.contDiffAt_portField hPc hv).differentiableAt (by norm_num))
     ((hasDerivAt_pi.1 (p.hasDerivAt_portField hP q _ hv)) i)]
-  fin_cases i <;> fin_cases j <;> simp [portJ] <;> field_simp
+  fin_cases i <;> fin_cases j <;> simp [DVOCCore.jacobian] <;> field_simp
 
 /-- **Jets of `∂ₓF` along a line through an equilibrium** (`v₁ = 1`, `ψ₀ = δ − θ_g`): with
 `α = u_δ − u_θ`, `β = u_v`, the entries of `s ↦ ∂ₓF(q₀ + s u)` have the first derivatives
@@ -186,7 +188,10 @@ theorem jets_portField {P P₁ P₂ P₃ : ℝ → ℝ} (hPc : ContDiff ℝ 3 P)
       Pi.smul_apply, smul_eq_mul]; rw [← hψ]; ring
   have hvt : ∀ t : ℝ, (q0 + t • u).1 1 = 1 + t * u.1 1 := by intro t; simp [hv]
   have hev : ∀ᶠ t in 𝓝 (0 : ℝ),
-      matX (p.portField P) (q0 + t • u) = p.portJ P P₁ (q0 + t • u) := by
+      matX (p.portField P) (q0 + t • u) =
+        (⟨p.η, p.C1, p.P0, p.kp1, p.ki1, P⟩ : DVOCCore).jacobian
+          (P ((q0 + t • u).1 0 - (q0 + t • u).2 0)) (P₁ ((q0 + t • u).1 0 - (q0 + t • u).2 0))
+          ((q0 + t • u).1 1) := by
     have : ContinuousAt (fun t : ℝ => 1 + t * u.1 1) 0 := by fun_prop
     filter_upwards [this.eventually_ne (by simp : (1 : ℝ) + 0 * u.1 1 ≠ 0)] with t ht
     exact p.matX_portField hPc hP (by rw [hvt]; exact ht)
@@ -203,25 +208,25 @@ theorem jets_portField {P P₁ P₂ P₃ : ℝ → ℝ} (hPc : ContDiff ℝ 3 P)
   have J3 := jet_line hP hP₁ ψ0 α 1 0 β 2
   fin_cases i <;> fin_cases j
   · refine mk (jet_congr (jet_lin J1 J1 (-p.η) 0 0 0) ?_) (by simp) (by simp)
-    filter_upwards [hev] with t ht; rw [ht]; simp only [portJ, hψt, hvt]; simp
+    filter_upwards [hev] with t ht; rw [ht]; simp only [DVOCCore.jacobian, hψt, hvt]; simp
   · refine mk (jet_congr (jet_lin J0 J0 0 0 (p.η * p.kp1) 0) ?_) (by simp) (by simp)
-    filter_upwards [hev] with t ht; rw [ht]; simp [portJ]
+    filter_upwards [hev] with t ht; rw [ht]; simp [DVOCCore.jacobian]
   · refine mk (jet_congr (jet_lin J0 J0 0 0 (p.η * p.ki1) 0) ?_) (by simp) (by simp)
-    filter_upwards [hev] with t ht; rw [ht]; simp [portJ]
+    filter_upwards [hev] with t ht; rw [ht]; simp [DVOCCore.jacobian]
   · refine mk (jet_congr (jet_lin J2 J0 (-1 / p.C1) 0 0 0) ?_) (by simp; ring) (by simp; ring)
     filter_upwards [hev] with t ht
-    rw [ht]; simp only [portJ, hψt, hvt, div_eq_mul_inv, mul_inv, ← inv_pow]; simp; ring
+    rw [ht]; simp only [DVOCCore.jacobian, hψt, hvt, div_eq_mul_inv, mul_inv, ← inv_pow]; simp; ring
   · refine mk (jet_congr (jet_lin J3 J0 (1 / p.C1) 0 0 0) ?_) (by simp; ring) (by simp; ring)
     filter_upwards [hev] with t ht
-    rw [ht]; simp only [portJ, hψt, hvt, div_eq_mul_inv, mul_inv, ← inv_pow]; simp; ring
+    rw [ht]; simp only [DVOCCore.jacobian, hψt, hvt, div_eq_mul_inv, mul_inv, ← inv_pow]; simp; ring
   · refine mk (jet_congr (jet_lin J0 J0 0 0 0 0) ?_) (by simp) (by simp)
-    filter_upwards [hev] with t ht; rw [ht]; simp [portJ]
+    filter_upwards [hev] with t ht; rw [ht]; simp [DVOCCore.jacobian]
   · refine mk (jet_congr (jet_lin J0 J0 0 0 0 0) ?_) (by simp) (by simp)
-    filter_upwards [hev] with t ht; rw [ht]; simp [portJ]
+    filter_upwards [hev] with t ht; rw [ht]; simp [DVOCCore.jacobian]
   · refine mk (jet_congr (jet_lin J0 J0 0 0 1 0) ?_) (by simp) (by simp)
-    filter_upwards [hev] with t ht; rw [ht]; simp [portJ]
+    filter_upwards [hev] with t ht; rw [ht]; simp [DVOCCore.jacobian]
   · refine mk (jet_congr (jet_lin J0 J0 0 0 0 0) ?_) (by simp) (by simp)
-    filter_upwards [hev] with t ht; rw [ht]; simp [portJ]
+    filter_upwards [hev] with t ht; rw [ht]; simp [DVOCCore.jacobian]
 
 /-- **`D²F(q₀)[u, u]` for the reduced dVOC field** at an equilibrium (`v₁ = 1`):
 `(−ηP''α², −(P''α² − 2P'αβ + 2Pβ²)/C₁, 0)`, `α = u_δ − u_θ`, `β = u_v`. -/
@@ -296,7 +301,7 @@ theorem det_matX_portField {P P₁ : ℝ → ℝ} (hPc : ContDiff ℝ 3 P)
     (hP : ∀ x, HasDerivAt P (P₁ x) x) {q0 : (Fin 3 → ℝ) × (Fin 1 → ℝ)} (hv : q0.1 1 = 1) :
     (matX (p.portField P) q0).det = -(p.η * p.ki1 * P₁ (q0.1 0 - q0.2 0)) / p.C1 := by
   rw [p.matX_portField hPc hP (by rw [hv]; norm_num), det_fin_three]
-  simp [portJ, hv]
+  simp [DVOCCore.jacobian, hv]
   ring
 
 /-- **The mean orbit coefficient `N̄₂` of the reduced dVOC loop.** At an equilibrium (`v₁ = 1`,
@@ -332,7 +337,8 @@ theorem n2Mean_portField {P P₁ P₂ P₃ : ℝ → ℝ} (hPc : ContDiff ℝ 3 
     rw [p.matX_portField hPc hP (by rw [hv]; norm_num), h2Mean,
       p.fderiv2_portField hPc hP hP₁ hv hψ, p.fderiv2_portField hPc hP hP₁ hv hψ]
     funext i
-    fin_cases i <;> simp [portJ, mulVec, dotProduct, Fin.sum_univ_three, hv, hψ, pairRe, pairIm]
+    fin_cases i <;>
+      simp [DVOCCore.jacobian, mulVec, dotProduct, Fin.sum_univ_three, hv, hψ, pairRe, pairIm]
     · field_simp
       rw [e₀]
       ring
@@ -376,7 +382,7 @@ theorem modal_portField {P P₁ : ℝ → ℝ} (hPc : ContDiff ℝ 3 P)
       !![-(p.η * p₁), p.η * p.kp1, p.η * p.ki1; -(p₁ / p.C1), p₀ / p.C1, 0; 0, 1, 0] := by
     rw [p.matX_portField hPc hP (by rw [hv]; norm_num)]
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [portJ, hv, hψ, p₀, p₁]
+    fin_cases i <;> fin_cases j <;> simp [DVOCCore.jacobian, hv, hψ, p₀, p₁]
   have hmul : ∀ a : Fin 3 → ℂ, (matX (p.portField P) q0).map (algebraMap ℝ ℂ) *ᵥ a =
       ![-(p.η * p₁) * a 0 + p.η * p.kp1 * a 1 + p.η * p.ki1 * a 2,
         -(p₁ / p.C1) * a 0 + p₀ / p.C1 * a 1, a 1] := by
@@ -663,6 +669,35 @@ theorem matX_gflField (g : PCCPort.Params) (U X : ℝ) {q : (Fin 4 → ℝ) × (
   rw [matX_line ((contDiffAt_gflField g U X hv).differentiableAt (by norm_num))
     ((hasDerivAt_pi.1 (hasDerivAt_gflField g U X q _ hv)) i)]
   fin_cases i <;> fin_cases j <;> simp [gflJ] <;> field_simp <;> ring
+
+/-- **The GFL model under grid-angle variation is the reduced GFL loop**
+(`GFL.Parametric.AngleModulation.Params.afield`) with `i_q = 0`, the constant source current
+`I_src = v_{d0} i_{d0}`, `i_ff = i_{d0}`, `C₂ = 2C/3`, `U = V₀` and `X = X_g`. -/
+@[tmio M, powerlib_domain]
+theorem afield_eq_gflField (a : GFL.Parametric.AngleModulation.Params) (q : (Fin 4 → ℝ) × ℝ) :
+    a.afield q = gflField ⟨a.kp, a.ki, a.kpv, a.kiv, 2 * a.C / 3, a.vd0 * a.id0, a.id0, 0⟩ a.V0
+      a.Xg (q.1, ![q.2]) := by
+  funext i
+  fin_cases i <;>
+    simp only [GFL.Parametric.AngleModulation.Params.afield,
+      GFL.Parametric.AngleModulation.Params.idv, gflField, PCCPort.Params.idRef, Fin.zero_eta,
+      Fin.isValue, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons] <;> ring
+
+/-- Its Jacobian: `jac` of `GFL.Parametric.AngleModulation` at the source-frame state is `gflJ`
+(`afield_eq_gflField`) wherever `v_dc ≠ 0`. -/
+@[tmio M, powerlib_domain]
+theorem jac_eq_gflJ (a : GFL.Parametric.AngleModulation.Params) {q : (Fin 4 → ℝ) × ℝ}
+    (hv : q.1 2 ≠ 0) :
+    a.jac (q.1 - q.2 • Pi.single 0 1) =
+      gflJ ⟨a.kp, a.ki, a.kpv, a.kiv, 2 * a.C / 3, a.vd0 * a.id0, a.id0, 0⟩ a.V0 a.Xg
+        (q.1, ![q.2]) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [GFL.Parametric.AngleModulation.Params.jac, GFL.Parametric.AngleModulation.Params.idv,
+      gflJ, PCCPort.Params.idRef]
+  all_goals field_simp
+  all_goals ring
 
 /-- The first derivatives `D₁` of the entries of `∂ₓF` of the reduced GFL field along a line
 through an equilibrium, in `C = U cos ψ₀`, `S = U sin ψ₀`, `i₀ = i_d(q₀)` and the line's

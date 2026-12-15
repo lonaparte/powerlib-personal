@@ -36,7 +36,9 @@ Results.
 * `energy`, `hasDerivAt_energy` — the power balance `Ė = u δ̇ − D δ̇² + ½ K̇ δ²` along a solution.
 * `energy_balance_interval` — on every interval `[a, b]`:
   `E(b) − E(a) = ∫ u δ̇ − D ∫ δ̇² + ½ ∫ K̇ δ²`.
-* `periodic_of_hasDerivAt` — the derivative of a periodic differentiable function is periodic.
+* `continuous_of_hasDerivAt` — a function with a derivative everywhere is continuous.
+* `floquet_deriv`, `periodic_of_hasDerivAt` — a Floquet relation `f(t + T) = μ f(t)` on `t > a`
+  passes to the derivative; the derivative of a periodic differentiable function is periodic.
 * `energy_balance` — the period energy balance `D ∫₀ᵀ δ̇² = ∫₀ᵀ u δ̇ + ½ ∫₀ᵀ K̇ δ²` of a
   `T`-periodic solution with `T`-periodic `K`.
 * `integral_stiffness_power` — over a period `∫₀ᵀ K δ δ̇ = −½ ∫₀ᵀ K̇ δ²` (the stiffness force does
@@ -86,8 +88,10 @@ def energy (m : ℝ) (K δ δ' : ℝ → ℝ) (t : ℝ) : ℝ := m / 2 * δ' t ^
   push_cast
   ring
 
-@[tmio T, powerlib_foundation] private theorem continuous_of_hasDerivAt {f f' : ℝ → ℝ}
-    (hf : ∀ t, HasDerivAt f (f' t) t) : Continuous f :=
+/-- A function with a derivative everywhere is continuous. -/
+@[tmio T, powerlib_foundation] theorem continuous_of_hasDerivAt {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f f' : ℝ → E} (hf : ∀ t, HasDerivAt f (f' t) t) :
+    Continuous f :=
   continuous_iff_continuousAt.2 fun t => (hf t).continuousAt
 
 /-- The energy balance on an interval: `E(b) − E(a) = ∫ₐᵇ u δ̇ − D ∫ₐᵇ δ̇² + ½ ∫ₐᵇ K̇ δ²`. -/
@@ -116,13 +120,22 @@ def energy (m : ℝ) (K δ δ' : ℝ → ℝ) (t : ℝ) : ℝ := m / 2 * δ' t ^
     funext t; ring
   rw [e3, intervalIntegral.integral_div]
 
+/-- A Floquet relation `f(t + T) = μ f(t)` on `t > a` passes to the derivative. -/
+@[tmio T, powerlib_foundation] theorem floquet_deriv {f f' : ℝ → ℝ} {μ a : ℝ}
+    (hf : ∀ t, HasDerivAt f (f' t) t) (hfl : ∀ t, a < t → f (t + T) = μ * f t) {t : ℝ}
+    (ht : a < t) : f' (t + T) = μ * f' t := by
+  have h1 : HasDerivAt (fun u => f (u + T)) (f' (t + T)) t := (hf (t + T)).comp_add_const t T
+  have h2 : HasDerivAt (fun u => μ * f u) (μ * f' t) t := (hf t).const_mul μ
+  have heq : (fun u => f (u + T)) =ᶠ[nhds t] fun u => μ * f u := by
+    filter_upwards [Ioi_mem_nhds ht] with u hu
+    exact hfl u hu
+  exact h1.unique (h2.congr_of_eventuallyEq heq)
+
 /-- The derivative of a `T`-periodic differentiable function is `T`-periodic. -/
 @[tmio T, powerlib_foundation] theorem periodic_of_hasDerivAt (hδ : ∀ t, HasDerivAt δ (δ' t) t)
-    (hT : Periodic δ T) : Periodic δ' T := by
-  intro t
-  have h := HasDerivAt.comp_add_const t T (hδ (t + T))
-  rw [show (fun s => δ (s + T)) = δ from funext hT] at h
-  exact h.unique (hδ t)
+    (hT : Periodic δ T) : Periodic δ' T := fun t =>
+  (floquet_deriv (μ := 1) (a := t - 1) hδ (fun s _ => (hT s).trans (one_mul _).symm)
+    (sub_one_lt t)).trans (one_mul _)
 
 /-- The period energy balance: for a `T`-periodic solution with `T`-periodic stiffness,
 `D ∫₀ᵀ δ̇² = ∫₀ᵀ u δ̇ + ½ ∫₀ᵀ K̇ δ²`. -/

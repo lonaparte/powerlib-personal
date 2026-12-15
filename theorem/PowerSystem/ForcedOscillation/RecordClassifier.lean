@@ -122,7 +122,7 @@ dropped. -/
   have hform : ∀ t, mixedAngle p T k a 0 t = a * Real.cos ((2 * k + 1) * Real.pi / T * t) :=
     fun t => by simp [mixedAngle]
   refine ⟨⟨δ', δ'', h1, h2, fun t => by
-    simpa [Mechanism.Ks, Mechanism.Pm, PumpFrequency.cosinePower] using h3 t⟩, ?_⟩
+    simpa [Mechanism.Ks, Mechanism.Pm, SpecialFunctions.PeriodicWaves.cosineWave] using h3 t⟩, ?_⟩
   refine principal_complete_antiperiodic (x := mixedAngle p T k a 0) (s := 0) hT.le le_rfl
     (fun t _ => ?_) hN (fun m => by rw [hR, zero_add]) hM hw hJ ?_ hτ hΛ hj hΩ hν htol
   · rw [hform, hform, show (2 * k + 1) * Real.pi / T * (t + T) =

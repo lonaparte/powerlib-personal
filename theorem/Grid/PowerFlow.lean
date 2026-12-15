@@ -24,12 +24,14 @@ Source: work-sync `theory/T-droop-control.md` §1.2, §1.5;
 `theory/T-synchronization-manifold.md` §1.7 and `theory/T-local-frequency.md` §1.2–§1.5.
 
 Results.
-* `powerInjection`: the lossless injections `Pᵢ(θ) = ∑ⱼ bᵢⱼ sin(θᵢ − θⱼ)`; its Jacobian is the
-  weighted Laplacian (`theorem/PowerSystem/Network/WeightedLaplacian.lean`) of the linearization
+* `powerInjection`: the lossless injections `Pᵢ(θ) = ∑ⱼ bᵢⱼ sin(θᵢ − θⱼ)`, linear in the
+  couplings (`powerInjection_sub`); its Jacobian is the weighted Laplacian
+  (`theorem/PowerSystem/Network/WeightedLaplacian.lean`) of the linearization
   weights `flowWeights b θ = bᵢⱼ cos(θᵢ − θⱼ)` (`hasFDerivAt_powerInjection`). Used by the networked
   swing equations (`theorem/PowerSystem/Network/Swing/`) and the frequency divider
   (`theorem/PowerSystem/Network/FrequencyDivider.lean`).
-* `linePower`: the power exported from the source `E ∠ δ` through `Z = R + jX` into `V ∠ 0`;
+* `linePower_RX`, `linePower`: the power exported from the source `E ∠ δ` through `R + jX`
+  (for a branch, `Z(jω) = R + jX`) into `V ∠ 0`;
   its active and reactive parts `lineP`, `lineQ` and their partial derivatives at `δ = 0`,
   `E = V` (`lineP_deriv_delta`, `lineP_deriv_E`, `lineQ_deriv_delta`, `lineQ_deriv_E`).
 * `rotation_diagonalizes`: the rotation `R(β)`, `β = π/2 − θ_l` (`cos θ_l = R/|Z|`,
@@ -59,6 +61,12 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 held constant, are absorbed into `bᵢⱼ = VᵢVⱼ/Xᵢⱼ`). -/
 def powerInjection (b : Matrix ι ι ℝ) (θ : ι → ℝ) (i : ι) : ℝ :=
   ∑ j, b i j * Real.sin (θ i - θ j)
+
+omit [DecidableEq ι] in
+/-- The injections are linear in the couplings: `P(A, θ) − P(B, θ) = P(A − B, θ)`. -/
+@[tmio M, powerlib_domain] theorem powerInjection_sub (A B : Matrix ι ι ℝ) (θ : ι → ℝ) (i : ι) :
+    powerInjection A θ i - powerInjection B θ i = powerInjection (A - B) θ i := by
+  simp only [powerInjection, ← Finset.sum_sub_distrib, Matrix.sub_apply, sub_mul]
 
 /-- Linearization weights `bᵢⱼ cos(θᵢ⁰ - θⱼ⁰)`. -/
 def flowWeights (b : Matrix ι ι ℝ) (θ : ι → ℝ) : Matrix ι ι ℝ :=
@@ -100,20 +108,15 @@ section LinePower
 
 open Complex
 
-/-- Export power from `E ∠ δ` through the branch `Z(jω) = R + jX` into `V ∠ 0`, from
+/-- Export power from `E ∠ δ` through the impedance `R + jX` (`R² + X² ≠ 0`) into `V ∠ 0`, from
 `S̄ = Ē Ī*`. -/
-@[tmio M, powerlib_domain] theorem linePower (E V δ ω : ℝ) (Z : Passive.SeriesRLC)
-    (hZ : Z.absSq ω ≠ 0) :
+@[tmio M, powerlib_domain] theorem linePower_RX (E V δ R X : ℝ) (hZ : R ^ 2 + X ^ 2 ≠ 0) :
     (E : ℂ) * exp (δ * I) *
-        (starRingEnd ℂ) (((E : ℂ) * exp (δ * I) - (V : ℂ)) / Z.impedance (ω * I)) =
-      (((Z.R * (E ^ 2 - E * V * Real.cos δ) + Z.reactance ω * E * V * Real.sin δ) /
-          Z.absSq ω : ℝ) : ℂ) +
-        (((Z.reactance ω * (E ^ 2 - E * V * Real.cos δ) - Z.R * E * V * Real.sin δ) /
-          Z.absSq ω : ℝ) : ℂ) * I := by
-  rw [Passive.SeriesRLC.impedance_jω]
-  simp only [Passive.SeriesRLC.absSq] at hZ ⊢
-  generalize Z.R = R at hZ ⊢
-  generalize Z.reactance ω = X at hZ ⊢
+        (starRingEnd ℂ) (((E : ℂ) * exp (δ * I) - (V : ℂ)) / ((R : ℂ) + (X : ℂ) * I)) =
+      (((R * (E ^ 2 - E * V * Real.cos δ) + X * E * V * Real.sin δ) / (R ^ 2 + X ^ 2) : ℝ) :
+          ℂ) +
+        (((X * (E ^ 2 - E * V * Real.cos δ) - R * E * V * Real.sin δ) / (R ^ 2 + X ^ 2) : ℝ) :
+          ℂ) * I := by
   have hZ' : R * R + X * X ≠ 0 := by simpa [sq] using hZ
   have hsc := Real.sin_sq_add_cos_sq δ
   apply Complex.ext <;>
@@ -125,6 +128,19 @@ open Complex
     field_simp
   · linear_combination (E ^ 2 * R) * hsc
   · linear_combination (E ^ 2 * X) * hsc
+
+/-- Export power from `E ∠ δ` through the branch `Z(jω) = R + jX` into `V ∠ 0`, from
+`S̄ = Ē Ī*` (`linePower_RX` at `R = Z.R`, `X = Z.reactance ω`). -/
+@[tmio M, powerlib_domain] theorem linePower (E V δ ω : ℝ) (Z : Passive.SeriesRLC)
+    (hZ : Z.absSq ω ≠ 0) :
+    (E : ℂ) * exp (δ * I) *
+        (starRingEnd ℂ) (((E : ℂ) * exp (δ * I) - (V : ℂ)) / Z.impedance (ω * I)) =
+      (((Z.R * (E ^ 2 - E * V * Real.cos δ) + Z.reactance ω * E * V * Real.sin δ) /
+          Z.absSq ω : ℝ) : ℂ) +
+        (((Z.reactance ω * (E ^ 2 - E * V * Real.cos δ) - Z.R * E * V * Real.sin δ) /
+          Z.absSq ω : ℝ) : ℂ) * I := by
+  rw [Passive.SeriesRLC.impedance_jω]
+  exact linePower_RX E V δ Z.R (Z.reactance ω) hZ
 
 /-- Active line power `P(δ, E)` through `Z(jω)`. -/
 def lineP (V : ℝ) (Z : Passive.SeriesRLC) (ω δ E : ℝ) : ℝ :=

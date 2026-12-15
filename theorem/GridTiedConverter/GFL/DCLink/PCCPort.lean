@@ -1,5 +1,6 @@
 import theorem.GridTiedConverter.GFL.DCLink.FourState
 import theorem.ParametricResonance.AnglePump
+import theorem.SpecialFunctions.PhasorPair
 
 /-! # The GFL of the five-types document: SRF-PLL, DC-voltage PI and an ideal current loop at a
 network port
@@ -37,8 +38,9 @@ SRF-PLL + 直流电压 PI + 理想电流环) and Appendix B (`frame.py`, `gfl` a
 Results.
 * `Params`, `eAng`, `pllErr`, `Params.idRef`, `Params.cur`, `Params.rows` — the GFL block at a
   port.
-* `shift_apply` (private), `cur_shift`, `rows_shift` — rotating `δ_l` and `u₂` together leaves
-  the rows unchanged; the injected current rotates with `δ_l`.
+* `shift_apply_zero`, `shift_apply_of_ne` — shifting the angle state `0` (of any state vector).
+* `cur_shift`, `rows_shift` — rotating `δ_l` and `u₂` together leaves the rows unchanged
+  (`SpecialFunctions.rot_mul_conj`); the injected current rotates with `δ_l`.
 * `contDiffAt_rows` — smoothness in `(x_l, u₂)` where `v₂ ≠ 0`.
 * `toPLLDC`, `thevenin_frame` (private), `rows_eq_transport` — at a frozen Thevenin source the
   rows are the PLL–DC field in the coordinates `(δ_l − φ, x_p, v₂, −x_dc)`.
@@ -76,6 +78,16 @@ def eAng : Fin 4 → ℝ := Pi.single 0 1
 /-- PLL error `ε = Im{u₂ e^{−jδ}}`: the q component of `u₂` in the frame of the angle `δ`. -/
 def pllErr (δ : ℝ) (u2 : ℂ) : ℝ := (u2 * cexp (-(δ * I))).im
 
+/-- Shifting the angle state `0` by `s`. -/
+@[tmio T, powerlib_foundation] theorem shift_apply_zero {m : ℕ} (x : Fin (m + 1) → ℝ) (s : ℝ) :
+    (x + s • (Pi.single 0 1 : Fin (m + 1) → ℝ)) 0 = x 0 + s := by
+  simp
+
+/-- Shifting the angle state `0` leaves the other states. -/
+@[tmio T, powerlib_foundation] theorem shift_apply_of_ne {m : ℕ} (x : Fin (m + 1) → ℝ) (s : ℝ)
+    {i : Fin (m + 1)} (h : i ≠ 0) : (x + s • (Pi.single 0 1 : Fin (m + 1) → ℝ)) i = x i := by
+  simp [h]
+
 namespace Params
 
 variable (p : Params)
@@ -91,26 +103,22 @@ def rows (xl : Fin 4 → ℝ) (u2 : ℂ) : Fin 4 → ℝ :=
   ![p.kp * pllErr (xl 0) u2 + p.ki * xl 1, pllErr (xl 0) u2,
     (p.Isrc - (u2 * conj (p.cur xl)).re / xl 2) / p.C2, xl 2 - 1]
 
-@[tmio M, powerlib_domain] private theorem shift_apply (xl : Fin 4 → ℝ) (s : ℝ) :
-    (xl + s • eAng) 0 = xl 0 + s ∧ (xl + s • eAng) 1 = xl 1 ∧ (xl + s • eAng) 2 = xl 2 ∧
-      (xl + s • eAng) 3 = xl 3 := by
-  simp [eAng]
-
 /-- The injected current rotates with the PLL angle. -/
 @[tmio M, powerlib_domain] theorem cur_shift (xl : Fin 4 → ℝ) (s : ℝ) :
     p.cur (xl + s • eAng) = cexp (s * I) * p.cur xl := by
-  obtain ⟨h0, -, h2, h3⟩ := shift_apply xl s
+  have h0 : (xl + s • eAng) 0 = xl 0 + s := shift_apply_zero xl s
+  have h2 : (xl + s • eAng) 2 = xl 2 := shift_apply_of_ne xl s (by decide)
+  have h3 : (xl + s • eAng) 3 = xl 3 := shift_apply_of_ne xl s (by decide)
   simp only [cur, idRef, h3, h2, h0, ofReal_add, add_mul, Complex.exp_add]
   ring
 
 /-- Rotating the PLL angle and the port voltage together leaves the rows unchanged. -/
 @[tmio M, powerlib_domain] theorem rows_shift (xl : Fin 4 → ℝ) (u2 : ℂ) (s : ℝ) :
     p.rows (xl + s • eAng) (cexp (s * I) * u2) = p.rows xl u2 := by
-  obtain ⟨h0, h1, h2, -⟩ := shift_apply xl s
-  have hc : cexp (s * I) * conj (cexp (s * I)) = 1 := by
-    rw [← Complex.exp_conj, ← Complex.exp_add, map_mul, conj_ofReal, conj_I]
-    ring_nf
-    exact Complex.exp_zero
+  have h0 : (xl + s • eAng) 0 = xl 0 + s := shift_apply_zero xl s
+  have h1 : (xl + s • eAng) 1 = xl 1 := shift_apply_of_ne xl s (by decide)
+  have h2 : (xl + s • eAng) 2 = xl 2 := shift_apply_of_ne xl s (by decide)
+  have hc := SpecialFunctions.rot_mul_conj s
   have he : pllErr ((xl + s • eAng) 0) (cexp (s * I) * u2) = pllErr (xl 0) u2 := by
     have : cexp (s * I) * cexp (-(s * I)) = 1 := by rw [← Complex.exp_add]; simp
     rw [h0, pllErr, pllErr, ofReal_add, add_mul, neg_add, Complex.exp_add]

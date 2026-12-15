@@ -23,7 +23,8 @@ Scope.
 Source: wave-13 brief, item 5; wave-12 report D8 ("Not done"); Kundur, *Power System Stability
 and Control* (1994), §3.9 (swing equation, constant mechanical power); IEEE PES TR-110 "Forced
 Oscillations in Power Systems" (2023), §3.1; `MixedSignature.halfEnergy_two_periodic`,
-`MixedSignature.halfEnergy_near_halfWave`, `MixedSignature.tendsto_halfEnergy_of_tendsto`.
+`MixedSignature.halfEnergy_near_halfWave`, `MixedSignature.tendsto_halfEnergy_of_tendsto`,
+`MixedSignature.halfEnergy_signature`.
 
 Results.
 * `const_subharmonic_orbit_signature` — the half-integer energy of the rotor angle is constant
@@ -43,8 +44,7 @@ namespace powerlib.Synchronous.ConstantPowerSignature
 
 open Complex Set Filter Topology
 open powerlib.SpecialFunctions.PeriodicWaves (coeff)
-open powerlib.ParametricResonance.MixedSignature (halfEnergy halfEnergy_two_periodic
-  halfEnergy_near_halfWave tendsto_halfEnergy_of_tendsto)
+open powerlib.ParametricResonance.MixedSignature (halfEnergy halfEnergy_signature norm_sqrt_mul)
 open powerlib.Synchronous.OscillationPhasor
 open powerlib.ParametricResonance.DuffingMathieu (vdp exp_shift_of_mul_eq_int_mul_pi)
 open powerlib.ParametricResonance.QuadraticCubic (phase)
@@ -77,10 +77,7 @@ half-integer coefficient, and `δ_ε − y ↛ 0` for every `T`-periodic `y`. -/
   obtain ⟨ε₀, C, r₀, hε₀, hC, -, horb⟩ := const_subharmonic_orbit hν hc hw0 hdet
   refine ⟨ε₀, C, hε₀, hC, fun ε hε hεε₀ p hp hb hd => ?_⟩
   obtain ⟨-, δε, δε', h1, h2, h3, h4, -, -⟩ := horb ε hε hεε₀ p hp hb hd
-  have hT : 0 < Real.pi / ν := div_pos Real.pi_pos hν
   have hδc : Continuous δε := continuous_iff_continuousAt.2 fun t => (h1 t).continuousAt
-  have hp2 : ∀ t, δε (t + 2 * (Real.pi / ν)) = δε t := fun t => by
-    rw [show 2 * (Real.pi / ν) = 2 * Real.pi / ν by ring]; exact (h3 t).1
   -- the operating angle plus the forced response is `π/ν`-periodic
   set X := respConst p δ₀ ν with hX
   have hresp : ∀ t, resp ν X (t + Real.pi / ν) = resp ν X t := fun t => by
@@ -96,29 +93,13 @@ half-integer coefficient, and `δ_ε − y ↛ 0` for every `T`-periodic `y`. -/
         δε t - δ₀ - ε * resp ν X t - √ε * (wstar * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re := by
       rw [mul_assoc, Complex.re_ofReal_mul]; simp only [hg]; ring
     rw [e]; exact h4 t
-  have ha : ‖((√ε : ℝ) : ℂ) * wstar‖ ^ 2 = ε * ‖wstar‖ ^ 2 := by
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow,
-      Real.sq_sqrt hε.le]
-  have hbd := fun s => halfEnergy_near_halfWave hν hδc hgp hdev s
-  obtain ⟨hconst, hpos⟩ := halfEnergy_two_periodic hT hδc hp2
-  refine ⟨δε, δε', h1, h2, fun t => (h3 t).1, hconst, fun s => ?_, fun hsmall s => ?_⟩
+  obtain ⟨hconst, hbd, hpos⟩ := halfEnergy_signature hν hδc (fun t => (h3 t).1) hgp hdev
+  have ha := norm_sqrt_mul hε wstar
+  refine ⟨δε, δε', h1, h2, fun t => (h3 t).1, hconst, fun s => ?_, fun hsmall => ?_⟩
   · rw [ha, mul_pow] at hbd
     exact ⟨by linarith [(hbd s).1], by linarith [(hbd s).2]⟩
-  · have h0 : 0 < halfEnergy (Real.pi / ν) δε 0 := by
-      have := (hbd 0).1
-      rw [ha, mul_pow] at this
-      nlinarith
-    have hne : ∃ t, δε (t + Real.pi / ν) ≠ δε t := by
-      by_contra h
-      push Not at h
-      have : halfEnergy (Real.pi / ν) δε 0 = 0 := by simp [halfEnergy, h]
-      linarith
-    obtain ⟨hp1, hp2'⟩ := hpos hne s
-    refine ⟨hp1, hp2', fun y hy hlim => ?_⟩
-    have ht := tendsto_halfEnergy_of_tendsto hT hy hlim
-    have ht' : Tendsto (fun _ : ℝ => halfEnergy (Real.pi / ν) δε 0) atTop (𝓝 0) :=
-      ht.congr fun r => hconst r
-    have := tendsto_nhds_unique tendsto_const_nhds ht'
-    linarith
+  · refine hpos ?_
+    rw [ha, mul_pow]
+    nlinarith
 
 end powerlib.Synchronous.ConstantPowerSignature

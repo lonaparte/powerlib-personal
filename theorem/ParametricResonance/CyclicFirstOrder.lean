@@ -68,16 +68,6 @@ variable {T : ℝ}
 
 /-! ## Fourier coefficients: constants and the pump product -/
 
-/-- The coefficients of a constant signal: `c₀ = c`, `c_m = 0` for `m ≠ 0`. -/
-@[tmio T, powerlib_foundation] private theorem coeff_const (hT : 0 < T) (c : ℝ) (m : ℤ) :
-    coeff hT (fun _ => c) m = if m = 0 then (c : ℂ) else 0 := by
-  have h := powerlib.Periodic.HarmonicTransfer.fourierCoeffOn_apply hT (X := Unit)
-    (p := fun _ => fun _ => (c : ℂ)) continuous_const m ()
-  rw [powerlib.Periodic.HarmonicTransfer.fourierCoeffOn_const] at h
-  show fourierCoeffOn hT (fun _ => (c : ℂ)) m = _
-  rw [← h]
-  split_ifs <;> rfl
-
 /-- **Product with the pump.** Multiplying by `cos(2πt/T)` averages the two neighbouring
 coefficients: `c_m(cos(2πt/T) f) = (c_{m−1}(f) + c_{m+1}(f))/2`. -/
 @[tmio T, powerlib_foundation] theorem coeff_cos_mul (hT : 0 < T) {f : ℝ → ℝ}

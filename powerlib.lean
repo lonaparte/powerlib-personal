@@ -211,7 +211,6 @@ import theorem.GridTiedConverter.GFL.Parametric.AngleModulationHopf
 import theorem.GridTiedConverter.GFL.Parametric.AngleModulationIndex
 import theorem.GridTiedConverter.GFL.Parametric.GridModulation
 import theorem.GridTiedConverter.GFL.Parametric.PortModulation
-import theorem.GridTiedConverter.GFL.Parametric.AngleModulationResolvent
 import theorem.GridTiedConverter.GFL.PowerLoop.QuasiStatic
 import theorem.GridTiedConverter.GFL.PowerLoop.QuasiStaticFold
 import theorem.GridTiedConverter.GFL.PowerLoop.QuasiStaticFoldHopf

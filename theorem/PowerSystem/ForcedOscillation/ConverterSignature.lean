@@ -11,13 +11,13 @@ base: the grid-following converter with PLL and dc-voltage loop under a grid-ang
 `η̇ = J_p(γ(t)) η`, and the grid-forming droop core (`GFM.DroopPump`), whose variational system
 along a trajectory is `η̇ = J(K(t)) η` with the pumped synchronizing stiffness `K(t) = P'(Ψ(t))`.
 For a tongue multiplier `μ ≤ −1` the variational mode carries half-integer content, and the record
-is classified parametric: it is not reproduced by the stable small-signal model (`A₀`, resp. any
-Hurwitz model) with any `T`-periodic injection.
+is classified parametric: it is not reproduced by any Hurwitz LTI model (for instance the stable
+small-signal model `A₀`) with any `T`-periodic injection.
 
 Model boundary.
 * GFL: the four-state model of `GFL.Parametric.AngleModulation` (`jac` is `J_p`), a continuous
-  `T`-periodic trajectory `γ` with `v_dc ≠ 0` (for instance the forced response `orbit_angle`),
-  `A₀` Hurwitz as in the base's orbit statements.
+  `T`-periodic trajectory `γ` with `v_dc ≠ 0` (for instance the forced response `orbit_angle`,
+  which assumes `A₀` Hurwitz).
 * GFM: the droop core `GFM.DroopCore` with Jacobian `jacobian K 0` (`jacAt`), a continuous
   `T`-periodic stiffness `K(t)`; network dynamics, inner loops and limits excluded as in the base.
 * The real multiplier `μ ≤ −1` with a real eigenvector, a hypothesis of the statements here, holds
@@ -36,7 +36,8 @@ Results.
 * `continuous_gfl_jac` — `t ↦ J_p(γ(t))` is continuous along a continuous trajectory with
   `v_dc ≠ 0`.
 * `gfl_tongue_signature` — GFL tongue mode: nonzero half-integer coefficient, no integer one, not
-  reproduced by `ẋ = A₀ x + B u` with a `T`-periodic `u` and state growth at most `e^{ρt}`.
+  reproduced by any Hurwitz LTI model `ẋ = A' x + B u` (in particular `A₀` when it is Hurwitz)
+  with a `T`-periodic `u` and state growth at most `e^{ρt}`.
 * `droop_tongue_signature` — the same for the droop pump of the GFM droop core and every Hurwitz
   LTI model (in particular the frozen core `J(K₀)`).
 
@@ -81,32 +82,34 @@ variable {T : ℝ}
 variational system `η̇ = J_p(γ(t)) η` have a tongue multiplier `μ ≤ −1` with real eigenvector
 `w ≠ 0`; `ρ = ln(−μ)/T`. Then the variational mode `η(t) = Φ(t, 0) w`
 * has a nonzero half-integer coefficient of `e^{−ρt} η` over `[0, 2T]` and no integer one;
-* is not reproduced by the nominal small-signal model `ẋ = A₀ x + B u`, `η = C x + D u`
-  (`A₀` Hurwitz, as in the base's orbit statements) with any continuous `T`-periodic injection
-  `u` and state growth at most `e^{ρt}`; more generally every LTI explanation has an eigenvalue
-  on `ρ + i(ℤ + ½)Ω` (`CombinationSignature.tongue_signature`). -/
-@[tmio M, powerlib_domain] theorem gfl_tongue_signature {κ : Type*} [Fintype κ]
+* is not reproduced by any LTI model `ẋ = A' x + B u`, `η = C x + D u` with a Hurwitz state
+  matrix `A'` of any dimension (for instance the nominal small-signal model `A₀` when it is
+  Hurwitz, as in the base's orbit statements), a continuous `T`-periodic injection `u` and state
+  growth at most `e^{ρt}`; more generally every LTI explanation has an eigenvalue on
+  `ρ + i(ℤ + ½)Ω` (`CombinationSignature.tongue_signature`). -/
+@[tmio M, powerlib_domain] theorem gfl_tongue_signature {κ : Type*} [Fintype κ] {n : ℕ}
     (p : GFL.Parametric.AngleModulation.Params) {γ : ℝ → Fin 4 → ℝ} (hγ : Continuous γ)
     (hγT : Periodic γ T) (hdc : ∀ t, γ t 2 ≠ 0) (hT : 0 < T) {μ : ℝ} (hμ : μ ≤ -1)
     {w : Fin 4 → ℝ} (hw0 : w ≠ 0)
-    (hw : monodromy (fun t => p.jac (γ t)) T 0 *ᵥ w = μ • w) (hA0 : LinearSystems.IsHurwitz p.A0) :
+    (hw : monodromy (fun t => p.jac (γ t)) T 0 *ᵥ w = μ • w) :
     (∃ (i : Fin 4) (k : ℤ), coeff (mul_pos two_pos hT)
       (fun t => Real.exp (-(Real.log (-μ) / T * t)) *
         (transition (fun t => p.jac (γ t)) t 0 *ᵥ w) i) (2 * k + 1) ≠ 0) ∧
     (∀ (i : Fin 4) (m : ℤ), Even m → coeff (mul_pos two_pos hT)
       (fun t => Real.exp (-(Real.log (-μ) / T * t)) *
         (transition (fun t => p.jac (γ t)) t 0 *ᵥ w) i) m = 0) ∧
-    ∀ (B : Matrix (Fin 4) κ ℝ) (C : Matrix (Fin 4) (Fin 4) ℝ) (D : Matrix (Fin 4) κ ℝ)
-      (x : ℝ → Fin 4 → ℝ) (u : ℝ → κ → ℝ) (K : ℝ), ContinuousOn u (Ici 0) →
+    ∀ (A' : Matrix (Fin n) (Fin n) ℝ), LinearSystems.IsHurwitz A' →
+      ∀ (B : Matrix (Fin n) κ ℝ) (C : Matrix (Fin 4) (Fin n) ℝ) (D : Matrix (Fin 4) κ ℝ)
+      (x : ℝ → Fin n → ℝ) (u : ℝ → κ → ℝ) (K : ℝ), ContinuousOn u (Ici 0) →
       (∀ t, 0 ≤ t → u (t + T) = u t) →
-      (∀ t, 0 ≤ t → HasDerivAt x (p.A0 *ᵥ x t + B *ᵥ u t) t) →
+      (∀ t, 0 ≤ t → HasDerivAt x (A' *ᵥ x t + B *ᵥ u t) t) →
       (∀ t, 0 ≤ t → ‖Real.exp (-(Real.log (-μ) / T * t)) • x t‖ ≤ K) →
       ¬ ∀ t, 0 ≤ t → transition (fun t => p.jac (γ t)) t 0 *ᵥ w = C *ᵥ x t + D *ᵥ u t := by
   have hA := continuous_gfl_jac p hγ hdc
   have hP : Periodic (fun t => p.jac (γ t)) T := fun t => by simp only [hγT t]
   obtain ⟨h₁, h₂, -⟩ := tongue_signature (ι := Fin 4) (κ := κ) hA hP hT hμ hw0 hw
-  exact ⟨h₁, h₂, fun B C D x u K hu huT hx hK =>
-    tongue_not_hurwitz hA hP hT hμ hw0 hw hA0 B C D hu huT hx hK⟩
+  exact ⟨h₁, h₂, fun A' hA' B C D x u K hu huT hx hK =>
+    tongue_not_hurwitz hA hP hT hμ hw0 hw hA' B C D hu huT hx hK⟩
 
 /-! ## Grid-forming converter: droop core with a modulated synchronizing stiffness -/
 

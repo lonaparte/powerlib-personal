@@ -1,4 +1,5 @@
 import theorem.GridTiedConverter.GFM.FiveTypes
+import theorem.GridTiedConverter.GFM.PSCPump
 import theorem.ParametricResonance.LurOrbit
 import theorem.Criteria.Routh3
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -34,9 +35,9 @@ Lur'e fields, are in `FiveTypesPortOrbit`.
   `ṗ_f = ω_f(P(ψ) − p_f)`; droop `k = m_p`, `ω_f = ω_c`, PSC `k = k_psc`;
   `Droop.Params.rows_eq_filterField`, `PSC.Params.rows_eq_filterField`): `χ(s) = s² + ω_f s +
   kω_f p₁`, `ρ = −kω_f/(2λ + ω_f)` and `Re ρ = 0` since a non-real root has `Re λ = −ω_f/2`
-  (`filter_residue`), so `(L N̄₂ R)_mm = ¼|ζ|²(P''' − P''²/p₁) ρ` is purely imaginary:
-  `Re (L N̄₂ R)_mm = 0` for every `P`, `ζ` and parameter set (`filter_n2`). The orbit leaves the
-  tip coefficient of the reduced droop/PSC loops unchanged; it only detunes the mode.
+  (`filter_residue`, `PSCCore.root_re`), so `(L N̄₂ R)_mm = ¼|ζ|²(P''' − P''²/p₁) ρ` is purely
+  imaginary: `Re (L N̄₂ R)_mm = 0` for every `P`, `ζ` and parameter set (`filter_n2`). The orbit
+  leaves the tip coefficient of the reduced droop/PSC loops unchanged; it only detunes the mode.
 * At the script parameters the reduced VSG loop is not the coupled model: with the calibrated
   `D_p = 15.404…` its characteristic polynomial has a root with positive real part
   (`sync_script_unstable`), while the coupled model's mode has `σ = 0.0189`.
@@ -86,8 +87,8 @@ noncomputable section
 
 namespace powerlib.GFM.FiveTypes
 open Matrix Complex
-open powerlib.ParametricResonance.LurOrbit (lurField ell ellC ell_apply residue_lur modal_lur
-  kappa_lur matX_lur tipRatio_lur)
+open powerlib.ParametricResonance.LurOrbit (lurField ell ellC ell_apply residue_lur
+  modal_n2_of_kappa matX_lur tipRatio_lur)
 open powerlib.ParametricResonance.ForcedOrbit (matX n2Mean ofv)
 
 namespace VSG.Params
@@ -287,13 +288,10 @@ theorem sync_n2 (hH : 0 < p.H) (hωb : 0 < p.ωb) (hωc : 0 < p.ωc) {P P₁ P�
     rw [det_matX_sync p hH.ne' hP]
     exact isUnit_iff_ne_zero.2 (div_ne_zero (neg_ne_zero.2 (mul_ne_zero
       (mul_ne_zero hωb.ne' hωc.ne') hp)) (by positivity))
-  have hκ := kappa_lur (A := p.syncA) (f0 := p.syncF0) (b := p.syncB) (c := Pi.single 0 1)
-    (d := ![1]) hP q0 (by funext i; fin_cases i <;> simp [syncA, mulVec, dotProduct,
-      Fin.sum_univ_three]) (by simp [dotProduct, Fin.sum_univ_three]) hp hdet
-  refine ⟨?_, ?_⟩
-  · show (L * (n2Mean (lurField p.syncA p.syncF0 p.syncB (Pi.single 0 1) ![1] P) q0 z
-      w).map (algebraMap ℝ ℂ) * R) m m = _
-    rw [(modal_lur hPc hP hP₁ hP₂ q0 z w L R m m).2, hκ, mul_one_div]
+  refine ⟨modal_n2_of_kappa (A := p.syncA) (f0 := p.syncF0) (b := p.syncB)
+    (c := Pi.single 0 1) (d := ![1]) hPc hP hP₁ hP₂ q0 (by funext i; fin_cases i <;>
+      simp [syncA, mulVec, dotProduct, Fin.sum_univ_three])
+    (by simp [dotProduct, Fin.sum_univ_three]) hp hdet z w L R m m, ?_⟩
   · obtain ⟨-, -, hre⟩ := p.sync_residue hH.ne' hωb.ne' hωc.ne' hP q0 hLR hRL hΛ m hy
     set ρ := (fun k => L m k) ⬝ᵥ ofv p.syncB * (ofv (Pi.single 0 1) ⬝ᵥ fun k => R k m)
     have hpos : 0 < (ρ⁻¹).re := by
@@ -619,14 +617,11 @@ theorem sync_n2 (hC : p.C1 ≠ 0) (hτ : p.τ ≠ 0) (hωb : p.ωb ≠ 0) (hωf 
     rw [det_matX_sync p hP]
     exact isUnit_iff_ne_zero.2 (div_ne_zero (mul_ne_zero (mul_ne_zero hp hωb) hωf)
       (mul_ne_zero hC hτ))
-  have hκ := kappa_lur (A := p.syncA) (f0 := p.syncF0) (b := p.syncB) (c := Pi.single 0 1)
-    (d := ![1]) hP q0 (by funext i; fin_cases i <;> simp [syncA, mulVec, dotProduct,
-      Fin.sum_univ_four]) (by simp [dotProduct, Fin.sum_univ_four]) hp hdet
   obtain ⟨-, hρ⟩ := p.sync_residue hC hτ hωb hωf hP q0 hLR hRL hΛ m hy hQ
-  refine ⟨?_, ?_⟩
-  · show (L * (n2Mean (lurField p.syncA p.syncF0 p.syncB (Pi.single 0 1) ![1] P) q0 z
-      w).map (algebraMap ℝ ℂ) * R) m m = _
-    rw [(modal_lur hPc hP hP₁ hP₂ q0 z w L R m m).2, hκ, mul_one_div]
+  refine ⟨modal_n2_of_kappa (A := p.syncA) (f0 := p.syncF0) (b := p.syncB)
+    (c := Pi.single 0 1) (d := ![1]) hPc hP hP₁ hP₂ q0 (by funext i; fin_cases i <;>
+      simp [syncA, mulVec, dotProduct, Fin.sum_univ_four])
+    (by simp [dotProduct, Fin.sum_univ_four]) hp hdet z w L R m m, ?_⟩
   · rw [← hρ]
     set ρ := (fun k => L m k) ⬝ᵥ ofv p.syncB * (ofv (Pi.single 0 1) ⬝ᵥ fun k => R k m)
     rw [inv_re]
@@ -797,15 +792,14 @@ theorem filter_residue {k ωf Ps : ℝ} (hk : k ≠ 0) (hωf : ωf ≠ 0) {P P�
     linear_combination (mul_eq_zero.1 hkk).resolve_left (mul_ne_zero hk' hωf')
   refine ⟨hchar, hρ, ?_⟩
   have hre : (ρ⁻¹).re = 0 := by
+    have hσ := (⟨k, ωf, Ps, P⟩ : PSCCore).root_re (K := p₁) (s := μ)
+      (by simp only [PSCCore.charPolyEval]; push_cast; linear_combination hchar) hy
     rw [hρ]
     clear_value μ
     obtain ⟨x, y, rfl⟩ : ∃ x y : ℝ, μ = ⟨x, y⟩ := ⟨μ.re, μ.im, rfl⟩
-    have hy : y ≠ 0 := hy
-    have hIm : y * (2 * x + ωf) = 0 := by
-      have := congrArg Complex.im hchar
-      simp [pow_two] at this
-      linear_combination this
-    have hx : 2 * x + ωf = 0 := (mul_eq_zero.1 hIm).resolve_left hy
+    have hx : 2 * x + ωf = 0 := by
+      have h : x = -(ωf / 2) := hσ
+      linarith
     rw [div_re]
     simp [Complex.normSq_apply]
     left
@@ -840,17 +834,14 @@ theorem filter_n2 {k ωf Ps : ℝ} (hk : k ≠ 0) (hωf : ωf ≠ 0) {P P₁ P�
     simp only [Matrix.add_apply, Matrix.smul_apply, vecMulVec_apply]
     simp [filterA]
     exact ⟨hk, hp, hωf⟩
-  have hκ := kappa_lur (A := filterA k ωf) (f0 := ![k * Ps, 0]) (b := ![0, ωf])
-    (c := Pi.single 0 1) (d := ![1]) hP q0 (by funext i; fin_cases i <;> simp [filterA,
-      mulVec, dotProduct]) (by simp [dotProduct]) hp hdet
   obtain ⟨-, hρ, hre⟩ := filter_residue hk hωf hP q0 hLR hRL hΛ m hy
   have hm : (L * (n2Mean (filterField k ωf Ps P) q0 z w).map (algebraMap ℝ ℂ) * R) m m =
       ((‖ellC (Pi.single 0 1) ![1] z w‖ ^ 2 / 4 * (P₃ (ell (Pi.single 0 1) ![1] q0) -
         P₂ (ell (Pi.single 0 1) ![1] q0) ^ 2 / P₁ (ell (Pi.single 0 1) ![1] q0)) : ℝ) : ℂ) *
-        ((fun j => L m j) ⬝ᵥ ofv ![0, ωf] * (ofv (Pi.single 0 1) ⬝ᵥ fun j => R j m)) := by
-    show (L * (n2Mean (lurField (filterA k ωf) ![k * Ps, 0] ![0, ωf] (Pi.single 0 1) ![1] P)
-      q0 z w).map (algebraMap ℝ ℂ) * R) m m = _
-    rw [(modal_lur hPc hP hP₁ hP₂ q0 z w L R m m).2, hκ, mul_one_div]
+        ((fun j => L m j) ⬝ᵥ ofv ![0, ωf] * (ofv (Pi.single 0 1) ⬝ᵥ fun j => R j m)) :=
+    modal_n2_of_kappa (A := filterA k ωf) (f0 := ![k * Ps, 0]) (b := ![0, ωf])
+      (c := Pi.single 0 1) (d := ![1]) hPc hP hP₁ hP₂ q0 (by funext i; fin_cases i <;>
+        simp [filterA, mulVec, dotProduct]) (by simp [dotProduct]) hp hdet z w L R m m
   refine ⟨?_, ?_⟩
   · rw [hm, ← inv_inv ((fun j => L m j) ⬝ᵥ ofv ![0, ωf] * _), hρ, inv_div, neg_div,
       div_neg]

@@ -90,7 +90,7 @@ with all Floquet multipliers inside the unit circle. -/
         ∀ (μ : ℂ) (u : Fin 4 → ℂ), u ≠ 0 →
           (Periodic.monodromy (fun t => smJV (reparam p.gfield Φ) (p.xs, 0) (harm w (2 * Ω)) A0' ε t
             (y t)) (2 * Real.pi / (2 * Ω)) 0).map (algebraMap ℝ ℂ) *ᵥ u = μ • u → ‖μ‖ < 1 := by
-  obtain ⟨hmod, hD2⟩ := p.hopf_modal hsd hΩ hC hki hL hA hB h3 hq
+  obtain ⟨hmod, hD2⟩ := p.hopf_modal hΩ hC hki hL hA hB h3 hq
   exact PortDisturbance.orbit_phasor_port_stable (p.contDiffAt_vfield (by simp [xs]))
     (p.vfield_xs hsd) _ hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
     ((p.matX_vfield_xs hsd) ▸ hmod) (p.hz_vfield hsd hD2 v θ) A0'
@@ -121,7 +121,7 @@ with all Floquet multipliers inside the unit circle. -/
         Periodic.FloquetUnstable
           (fun t => smJV (reparam p.gfield Φ) (p.xs, 0) (harm w (2 * Ω)) A0' ε t (y t))
           (2 * Real.pi / (2 * Ω)) := by
-  obtain ⟨hmod, hD2⟩ := p.hopf_modal hsd hΩ hC hki hL hA hB h3 hq
+  obtain ⟨hmod, hD2⟩ := p.hopf_modal hΩ hC hki hL hA hB h3 hq
   exact PortDisturbance.orbit_phasor_port_unstable (p.contDiffAt_vfield (by simp [xs]))
     (p.vfield_xs hsd) _ hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
     ((p.matX_vfield_xs hsd) ▸ hmod) (p.hz_vfield hsd hD2 v θ) A0'
@@ -150,7 +150,7 @@ stable case the forced orbit is locally exponentially stable. -/
           (p.xs, (0 : W → ℝ)).2 + ε • harm w (2 * Ω) t) + ε • (A0' *ᵥ a)) (Set.Ici s) →
         ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  obtain ⟨hmod, hD2⟩ := p.hopf_modal hsd hΩ hC hki hL hA hB h3 hq
+  obtain ⟨hmod, hD2⟩ := p.hopf_modal hΩ hC hki hL hA hB h3 hq
   exact PortDisturbance.orbit_phasor_port_exp_stable (p.contDiffAt_vfield (by simp [xs]))
     (p.vfield_xs hsd) _ hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ
     ((p.matX_vfield_xs hsd) ▸ hmod) (p.hz_vfield hsd hD2 v θ) A0'

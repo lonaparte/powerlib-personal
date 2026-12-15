@@ -53,45 +53,6 @@ open powerlib.Synchronous.SubharmonicOrbit
 open powerlib.Synchronous.LoadedSubharmonicOrbit
 open powerlib.Synchronous.LoadedSwing (loadedSwing loadedFreqSq)
 
-/-- The half-integer signature of a `2T`-periodic record near a half-frequency wave around a
-`T`-periodic part (`T = π/ν`). -/
-@[tmio M, powerlib_domain] private theorem signature_bundle {ν : ℝ} (hν : 0 < ν) {f g : ℝ → ℝ}
-    (hf : Continuous f) (hp : ∀ t, f (t + 2 * Real.pi / ν) = f t)
-    (hg : ∀ t, g (t + Real.pi / ν) = g t) {a : ℂ} {c : ℝ}
-    (hd : ∀ t, |f t - g t - (a * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re| ≤ c) :
-    (∀ s, halfEnergy (Real.pi / ν) f s = halfEnergy (Real.pi / ν) f 0) ∧
-      (∀ s, ‖a‖ ^ 2 / 4 - c ^ 2 ≤ halfEnergy (Real.pi / ν) f s ∧
-        halfEnergy (Real.pi / ν) f s ≤ ‖a‖ ^ 2 + 2 * c ^ 2) ∧
-      (4 * c ^ 2 < ‖a‖ ^ 2 → ∀ s, 0 < halfEnergy (Real.pi / ν) f s ∧
-        (∃ k : ℤ, coeff (mul_pos two_pos (div_pos Real.pi_pos hν)) (fun t => f (s + t))
-          (2 * k + 1) ≠ 0) ∧
-        ∀ y : ℝ → ℝ, (∀ t, y (t + Real.pi / ν) = y t) →
-          ¬ Tendsto (fun t => f t - y t) atTop (𝓝 0)) := by
-  have hT : 0 < Real.pi / ν := div_pos Real.pi_pos hν
-  have hp2 : ∀ t, f (t + 2 * (Real.pi / ν)) = f t := fun t => by
-    rw [show 2 * (Real.pi / ν) = 2 * Real.pi / ν by ring]; exact hp t
-  obtain ⟨hconst, hpos⟩ := halfEnergy_two_periodic hT hf hp2
-  have hb := fun s => halfEnergy_near_halfWave hν hf hg hd s
-  refine ⟨hconst, hb, fun hc s => ?_⟩
-  have h0 : 0 < halfEnergy (Real.pi / ν) f 0 := by linarith [(hb 0).1]
-  have hne : ∃ t, f (t + Real.pi / ν) ≠ f t := by
-    by_contra h
-    push Not at h
-    have : halfEnergy (Real.pi / ν) f 0 = 0 := by simp [halfEnergy, h]
-    linarith
-  obtain ⟨h1, h2⟩ := hpos hne s
-  refine ⟨h1, h2, fun y hy hlim => ?_⟩
-  have ht := tendsto_halfEnergy_of_tendsto hT hy hlim
-  have ht' : Tendsto (fun _ : ℝ => halfEnergy (Real.pi / ν) f 0) atTop (𝓝 0) :=
-    ht.congr fun r => hconst r
-  have := tendsto_nhds_unique tendsto_const_nhds ht'
-  linarith
-
-@[tmio M, powerlib_domain] private theorem norm_sqrt_mul {ε : ℝ} (hε : 0 < ε) (w : ℂ) :
-    ‖((√ε : ℝ) : ℂ) * w‖ ^ 2 = ε * ‖w‖ ^ 2 := by
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow,
-    Real.sq_sqrt hε.le]
-
 @[tmio M, powerlib_domain] private theorem re_sqrt_mul (ε : ℝ) (w z : ℂ) :
     (((√ε : ℝ) : ℂ) * w * z).re = √ε * (w * z).re := by
   rw [mul_assoc, Complex.re_ofReal_mul]
@@ -120,7 +81,7 @@ half-integer coefficient, and `δ − y ↛ 0` for every `T`-periodic `y`. -/
   refine ⟨ε₀, C, hε₀, hC, fun ε hε hεε₀ p hp hb hd => ?_⟩
   obtain ⟨δ, δ', h1, h2, h3, h4, -, -⟩ := horb ε hε hεε₀ p hp hb hd
   have hδc : Continuous δ := continuous_iff_continuousAt.2 fun t => (h1 t).continuousAt
-  obtain ⟨hc, hbd, hpos⟩ := signature_bundle hν hδc (fun t => (h3 t).1)
+  obtain ⟨hc, hbd, hpos⟩ := halfEnergy_signature hν hδc (fun t => (h3 t).1)
     (g := fun _ => 0) (fun _ => rfl) (a := ((√ε : ℝ) : ℂ) * wstar) (c := C * ε * √ε)
     (fun t => by rw [sub_zero, re_sqrt_mul]; exact h4 t)
   have ha := norm_sqrt_mul hε wstar
@@ -159,7 +120,7 @@ positive, every window has a nonzero half-integer coefficient, and `δ − y ↛
   refine ⟨ε₀, C, hε₀, hC, fun ε hε hεε₀ p hp hb hd => ?_⟩
   obtain ⟨δ, δ', h1, h2, h3, h4, -, -⟩ := horb ε hε hεε₀ p hp hb hd
   have hδc : Continuous δ := continuous_iff_continuousAt.2 fun t => (h1 t).continuousAt
-  obtain ⟨hc, hbd, hpos⟩ := signature_bundle hν hδc (fun t => (h3 t).1)
+  obtain ⟨hc, hbd, hpos⟩ := halfEnergy_signature hν hδc (fun t => (h3 t).1)
     (g := fun _ => δ₀) (fun _ => rfl) (a := ((√ε : ℝ) : ℂ) * wstar) (c := C * ε)
     (fun t => by rw [re_sqrt_mul]; exact h4 t)
   have ha := norm_sqrt_mul hε wstar

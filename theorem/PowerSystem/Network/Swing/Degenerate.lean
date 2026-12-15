@@ -116,20 +116,28 @@ def potential (p : Params n) (θ : Fin (n + 1) → ℝ) : ℝ :=
     ring
   linarith
 
-/-- `∑ₖ ∑ⱼ Bₖⱼ sin(θₖ − θⱼ)(vₖ − vⱼ) = 2 ∑ₖ Pₖ(θ) vₖ`. -/
-@[tmio M, powerlib_domain] theorem sum_sin_mul_sub (p : Params n) (θ v : Fin (n + 1) → ℝ) :
-    ∑ k, ∑ j, p.B k j * Real.sin (θ k - θ j) * (v k - v j) =
-      2 * ∑ k, powerInjection p.B θ k * v k := by
-  have h1 : ∑ k, ∑ j, p.B k j * Real.sin (θ k - θ j) * v j =
-      -∑ k, ∑ j, p.B k j * Real.sin (θ k - θ j) * v k := by
+/-- `∑ₖ ∑ⱼ Aₖⱼ sin(θₖ − θⱼ)(vₖ − vⱼ) = 2 ∑ₖ Pₖ(A, θ) vₖ` for every symmetric matrix `A`. -/
+@[tmio M, powerlib_domain] theorem sum_sin_mul_sub_of_symm
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hA : ∀ i j, A i j = A j i)
+    (θ v : Fin (n + 1) → ℝ) :
+    ∑ k, ∑ j, A k j * Real.sin (θ k - θ j) * (v k - v j) =
+      2 * ∑ k, powerInjection A θ k * v k := by
+  have h1 : ∑ k, ∑ j, A k j * Real.sin (θ k - θ j) * v j =
+      -∑ k, ∑ j, A k j * Real.sin (θ k - θ j) * v k := by
     rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [p.B_symm, show θ j - θ k = -(θ k - θ j) by ring, Real.sin_neg]
+    rw [hA, show θ j - θ k = -(θ k - θ j) by ring, Real.sin_neg]
     ring
   simp only [mul_sub, Finset.sum_sub_distrib, h1, powerInjection, Finset.sum_mul]
   ring
+
+/-- `∑ₖ ∑ⱼ Bₖⱼ sin(θₖ − θⱼ)(vₖ − vⱼ) = 2 ∑ₖ Pₖ(θ) vₖ`. -/
+@[tmio M, powerlib_domain] theorem sum_sin_mul_sub (p : Params n) (θ v : Fin (n + 1) → ℝ) :
+    ∑ k, ∑ j, p.B k j * Real.sin (θ k - θ j) * (v k - v j) =
+      2 * ∑ k, powerInjection p.B θ k * v k :=
+  sum_sin_mul_sub_of_symm p.B_symm θ v
 
 /-- The gradient of the potential: `∂U/∂θₖ = Pₖ(θ) − Pₖ`. -/
 def potentialGrad (p : Params n) (θ : Fin (n + 1) → ℝ) : (Fin (n + 1) → ℝ) →L[ℝ] ℝ :=

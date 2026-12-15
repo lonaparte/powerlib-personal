@@ -81,8 +81,9 @@ coefficient), Appendix A (各类 GFM 的降阶方程), Appendix B (`frame.py`: `
 Results.
 * `gridPhasor`, `Block`, `Coupling`, `gfmPart`, `gflPart`, `i1At`, `u2At`, `coupledField`,
   `angDir` — the coupled field of a GFM block.
-* `rot_mul_conj`, `termPower`, `termPower_rot`, `norm_rot`, `shift_apply_zero`,
-  `shift_apply_of_ne` — rotations of the phasor quantities and of the angle state.
+* `termPower`, `termPower_rot` — the terminal power is invariant under a joint rotation
+  (`SpecialFunctions.rot_mul_conj`, `SpecialFunctions.norm_rot`; the angle-state shifts are
+  `PCCPort.shift_apply_zero`, `PCCPort.shift_apply_of_ne`).
 * `coupledField_shift` — rotation invariance of every coupled field whose block satisfies the
   two rotation conditions; `contDiffAt_coupledField` — smoothness from the block's smoothness and
   `v₂ ≠ 0`.
@@ -119,6 +120,8 @@ namespace powerlib.GFM.FiveTypes
 open Complex ComplexConjugate
 open powerlib.ParametricResonance.ForcedOrbit (uAng)
 open powerlib.GFL.DCLink (PCCPort.Params PCCPort.eAng)
+open powerlib.GFL.DCLink.PCCPort (shift_apply_zero shift_apply_of_ne)
+open powerlib.SpecialFunctions (rot_mul_conj norm_rot)
 
 /-! ### The coupled field of a GFM block, the star network and the GFL -/
 
@@ -167,13 +170,6 @@ def coupledField (B : Block k) (c : Coupling) (q : (Fin k ⊕ Fin 4 → ℝ) × 
 
 /-- The indicator `e_ang` of the absolute angle states of the coupled system. -/
 def angDir (B : Block k) : Fin k ⊕ Fin 4 → ℝ := Sum.elim B.ang PCCPort.eAng
-
-/-- `e^{js} \overline{e^{js}} = 1`. -/
-@[tmio T, powerlib_foundation] theorem rot_mul_conj (s : ℝ) :
-    cexp (s * I) * conj (cexp (s * I)) = 1 := by
-  rw [← Complex.exp_conj, ← Complex.exp_add, map_mul, conj_ofReal, conj_I]
-  ring_nf
-  exact Complex.exp_zero
 
 /-- **Rotation invariance of the coupled field.** If the GFM EMF rotates with its angle states
 and its rows are invariant under the joint rotation of its angles and of `i₁`, the coupled field
@@ -321,20 +317,6 @@ def termPower (Z e1 i1 : ℂ) : ℂ := (e1 - Z * i1) * conj i1
   have h := rot_mul_conj s
   simp only [termPower, map_mul]
   linear_combination ((e1 - Z * i1) * conj i1) * h
-
-/-- A rotation preserves the modulus. -/
-@[tmio T, powerlib_foundation] theorem norm_rot (z : ℂ) (s : ℝ) : ‖cexp (s * I) * z‖ = ‖z‖ := by
-  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
-
-/-- Shifting the angle state `0` by `s`. -/
-@[tmio T, powerlib_foundation] theorem shift_apply_zero {m : ℕ} (x : Fin (m + 1) → ℝ) (s : ℝ) :
-    (x + s • (Pi.single 0 1 : Fin (m + 1) → ℝ)) 0 = x 0 + s := by
-  simp
-
-/-- Shifting the angle state `0` leaves the other states. -/
-@[tmio T, powerlib_foundation] theorem shift_apply_of_ne {m : ℕ} (x : Fin (m + 1) → ℝ) (s : ℝ)
-    {i : Fin (m + 1)} (h : i ≠ 0) : (x + s • (Pi.single 0 1 : Fin (m + 1) → ℝ)) i = x i := by
-  simp [h]
 
 /-! ### Matching -/
 

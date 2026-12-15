@@ -106,7 +106,7 @@ DC current `Re{e₁ī₁}/v₁` with `e₁ = m_a v₁ e^{jθ₁}` splits into th
       (c.net.i1 (p.emf ![x 0, x 1, x 2, x 3, qf]) vg I2)).re =
       p.ma qf ^ 2 * (c.net.i1 1 0 0).re * x 2 ^ 2 +
         p.ma qf * x 2 * (cexp (x 0 * I) * conj (c.net.i1 0 vg I2)).re := by
-    have hr := rot_mul_conj (x 0)
+    have hr := SpecialFunctions.rot_mul_conj (x 0)
     rw [i1_affine, termPower]
     simp only [emf, Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.cons_val_four,
       Matrix.tail_cons, Matrix.head_cons, zero_mul, sub_zero, map_add, map_mul,
@@ -140,9 +140,10 @@ def portPower (c : Coupling) (qf : ℝ) (w : Fin 2 → ℝ) (xl : Fin 4 → ℝ)
     (c.net.i1 (p.emf ![θ, 0, qf]) (gridPhasor w) (c.gfl.cur xl))).re
 
 /-- The droop + LPF data of `DroopVSM`: `K_R = 1/m_p`, `τ_p = 1/ω_c`, `P_ref = P*`, `ω_s = 0`,
-and the frozen power map `portPower`. -/
+and the frozen power map `portPower`: the PSC loop `PSCCore.droopVSM` (`k = m_p`, `ω_f = ω_c`)
+at `θ = 0`. -/
 def toDroopVSM (c : Coupling) (qf : ℝ) (w : Fin 2 → ℝ) (xl : Fin 4 → ℝ) : DroopVSM :=
-  ⟨1 / p.mp, 1 / p.ωc, p.Ps, 0, p.portPower c qf w xl⟩
+  (⟨p.mp, p.ωc, p.Ps, p.portPower c qf w xl⟩ : PSCCore).droopVSM 0
 
 /-- **The `(δ_g, p_f)` rows are the droop + LPF core.** With `q_f`, the grid input and the GFL
 state frozen, the first two rows of the coupled droop field are `DroopVSM.droopField` with
@@ -153,10 +154,9 @@ state frozen, the first two rows of the coupled droop field are `DroopVSM.droopF
       PhasePlane.mk (p.field c (Sum.elim ![δ, pf, qf] xl, w) (Sum.inl 0))
         (p.field c (Sum.elim ![δ, pf, qf] xl, w) (Sum.inl 1)) := by
   rw [DroopVSM.droopField, PhasePlane.mk_eq_iff]
-  simp only [field, coupledField_inl, toDroopVSM, portPower, rows, emf, block,
-    PhasePlane.mk_apply_zero, PhasePlane.mk_apply_one, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_div,
-    div_inv_eq_mul]
+  simp only [field, coupledField_inl, toDroopVSM, PSCCore.droopVSM, sub_zero, portPower, rows,
+    emf, block, PhasePlane.mk_apply_zero, PhasePlane.mk_apply_one, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, div_inv_eq_mul]
   constructor <;> ring
 
 end Droop.Params

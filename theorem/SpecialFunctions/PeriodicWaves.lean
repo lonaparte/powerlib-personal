@@ -48,6 +48,7 @@ Results.
 * `coeff_triangleWave`, `amp_triangleWave_of_odd`, `amp_triangleWave_of_even` —
   `c_n = 2V(1 − (−1)ⁿ)/(π²n²)`, `m_n = 8|V|/(π²n²)` for odd `n`, `0` for even `n`.
 * `coeff_sawtoothWave`, `amp_sawtoothWave` — `c_n = −jV/(nπ)`, `m_n = 2|V|/(nπ)`.
+* `coeff_const` — a constant `c` has `c₀ = c` and no other coefficient.
 * `coeff_cosineWave`, `amp_cosineWave` — `c_{±1} = (V/2)e^{±jφ}`, every other coefficient
   vanishes; `m₁ = |V|`, `m_n = 0` for `n ≥ 2`.
 * `harmonicContent`, `harmonicContent_cosineWave`, `harmonicContent_triangleWave`,
@@ -265,6 +266,15 @@ def cosineWave (V T φ t : ℝ) : ℝ := V * Real.cos (2 * Real.pi * t / T + φ)
   · subst hm; simp [kernelExp]
   · rw [integral_exp_mul_complex (kernelExp_ne_zero hT.ne' hm), exp_kernelExp_period hT.ne']
     simp
+
+/-- The coefficients of a constant signal: `c₀ = c`, `c_n = 0` for `n ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem coeff_const (hT : 0 < T) (c : ℝ) (n : ℤ) :
+    coeff hT (fun _ => c) n = if n = 0 then (c : ℂ) else 0 := by
+  have hT0 : (T : ℂ) ≠ 0 := by exact_mod_cast hT.ne'
+  rw [coeff_eq_integral, intervalIntegral.integral_mul_const, integral_kernel hT]
+  split_ifs
+  · field_simp
+  · simp
 
 @[tmio T, powerlib_foundation] private theorem kernel_mul_cos (V φ : ℝ) (n : ℤ) (x : ℝ) :
     cexp (kernelExp T n * x) * (cosineWave V T φ x : ℂ) =

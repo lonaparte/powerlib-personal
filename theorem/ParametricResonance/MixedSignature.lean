@@ -58,7 +58,9 @@ Results.
   statement: sustained content from starts arbitrarily close to the orbit forces `ρ(M) ≥ 1`.
 * `halfEnergy_two_periodic` — period-doubled records: constant, positive content, a nonzero
   half-integer coefficient in every window; `halfEnergy_near_halfWave` — two-sided bound near a
-  half-frequency wave plus a `T`-periodic part.
+  half-frequency wave plus a `T`-periodic part; `halfEnergy_signature`, `norm_sqrt_mul` — the
+  combined signature of such a record (constant, bounded, positive with a nonzero half-integer
+  coefficient and asymptotic to no `T`-periodic signal once `4c² < ‖a‖²`).
 * `exists_stein_in_interval`, `halfEnergy_growth_of_real_multiplier`,
   `escape_of_real_multiplier` — unstable side along a real multiplier (real eigenvector from
   `Periodic.exists_real_eigvec`).
@@ -475,6 +477,50 @@ out; the half-integer energy measures the period-doubled amplitude alone. -/
   · calc _ ≤ (4 * T)⁻¹ * (8 * (T * ‖a‖ ^ 2 / 2) + (s + T - s) * (8 * c ^ 2)) :=
           mul_le_mul_of_nonneg_left hupp (by positivity)
       _ = ‖a‖ ^ 2 + 2 * c ^ 2 := by field_simp; ring
+
+/-- **The half-integer signature of a record near a half-frequency wave.** A `2T`-periodic
+continuous record `f` (`T = π/ν`) with `|f − g − Re(a e^{iνt})| ≤ c` for a `T`-periodic `g` has
+the same half-integer energy over every window, in `[‖a‖²/4 − c², ‖a‖² + 2c²]`; if
+`4c² < ‖a‖²` it is positive, every window has a nonzero half-integer coefficient and `f − y ↛ 0`
+for every `T`-periodic `y` (`halfEnergy_two_periodic`, `halfEnergy_near_halfWave`,
+`tendsto_halfEnergy_of_tendsto`). -/
+@[tmio T, powerlib_foundation] theorem halfEnergy_signature {ν : ℝ} (hν : 0 < ν) {f g : ℝ → ℝ}
+    (hf : Continuous f) (hp : ∀ t, f (t + 2 * Real.pi / ν) = f t)
+    (hg : ∀ t, g (t + Real.pi / ν) = g t) {a : ℂ} {c : ℝ}
+    (hd : ∀ t, |f t - g t - (a * Complex.exp (((ν * t : ℝ) : ℂ) * I)).re| ≤ c) :
+    (∀ s, halfEnergy (Real.pi / ν) f s = halfEnergy (Real.pi / ν) f 0) ∧
+      (∀ s, ‖a‖ ^ 2 / 4 - c ^ 2 ≤ halfEnergy (Real.pi / ν) f s ∧
+        halfEnergy (Real.pi / ν) f s ≤ ‖a‖ ^ 2 + 2 * c ^ 2) ∧
+      (4 * c ^ 2 < ‖a‖ ^ 2 → ∀ s, 0 < halfEnergy (Real.pi / ν) f s ∧
+        (∃ k : ℤ, coeff (mul_pos two_pos (div_pos Real.pi_pos hν)) (fun t => f (s + t))
+          (2 * k + 1) ≠ 0) ∧
+        ∀ y : ℝ → ℝ, (∀ t, y (t + Real.pi / ν) = y t) →
+          ¬ Tendsto (fun t => f t - y t) atTop (𝓝 0)) := by
+  have hT : 0 < Real.pi / ν := div_pos Real.pi_pos hν
+  have hp2 : ∀ t, f (t + 2 * (Real.pi / ν)) = f t := fun t => by
+    rw [show 2 * (Real.pi / ν) = 2 * Real.pi / ν by ring]; exact hp t
+  obtain ⟨hconst, hpos⟩ := halfEnergy_two_periodic hT hf hp2
+  have hb := fun s => halfEnergy_near_halfWave hν hf hg hd s
+  refine ⟨hconst, hb, fun hc s => ?_⟩
+  have h0 : 0 < halfEnergy (Real.pi / ν) f 0 := by linarith [(hb 0).1]
+  have hne : ∃ t, f (t + Real.pi / ν) ≠ f t := by
+    by_contra h
+    push Not at h
+    have : halfEnergy (Real.pi / ν) f 0 = 0 := by simp [halfEnergy, h]
+    linarith
+  obtain ⟨h1, h2⟩ := hpos hne s
+  refine ⟨h1, h2, fun y hy hlim => ?_⟩
+  have ht := tendsto_halfEnergy_of_tendsto hT hy hlim
+  have ht' : Tendsto (fun _ : ℝ => halfEnergy (Real.pi / ν) f 0) atTop (𝓝 0) :=
+    ht.congr fun r => hconst r
+  have := tendsto_nhds_unique tendsto_const_nhds ht'
+  linarith
+
+/-- `‖√ε w‖² = ε‖w‖²` for `ε > 0`: the energy of a wave of amplitude `√ε w`. -/
+@[tmio T, powerlib_foundation] theorem norm_sqrt_mul {ε : ℝ} (hε : 0 < ε) (w : ℂ) :
+    ‖((√ε : ℝ) : ℂ) * w‖ ^ 2 = ε * ‖w‖ ^ 2 := by
+  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow,
+    Real.sq_sqrt hε.le]
 
 /-- **Growth of half-integer content does not single out a negative multiplier
 (counterexample).** The solution `x = eᵗ` of `ẋ = x` (a `T`-periodic system for every `T`) is a

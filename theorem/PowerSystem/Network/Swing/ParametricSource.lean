@@ -79,8 +79,9 @@ Corrections.
 noncomputable section
 namespace powerlib.Network.Swing.ParametricSource
 
-open powerlib.Grid (powerInjection flowWeights)
+open powerlib.Grid (powerInjection flowWeights powerInjection_sub)
 open powerlib.ParametricResonance.EnergyAttribution
+open powerlib.ParametricResonance.EnergyBalance (continuous_of_hasDerivAt)
 open Matrix Set
 
 variable {n : ℕ}
@@ -104,27 +105,6 @@ def swingEnergy (p : Params n) (θ ω : ℝ → Fin (n + 1) → ℝ) (t : ℝ) :
 def genDEF (Bt : ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (P : Fin (n + 1) → ℝ)
     (θ ω : ℝ → Fin (n + 1) → ℝ) (k : Fin (n + 1)) (t₀ t₁ : ℝ) : ℝ :=
   ∫ t in t₀..t₁, (powerInjection (Bt t) (θ t) k - P k) * ω t k
-
-@[tmio M, powerlib_domain] private theorem sum_sin_mul_sub_of_symm
-    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hA : ∀ i j, A i j = A j i)
-    (θ v : Fin (n + 1) → ℝ) :
-    ∑ k, ∑ j, A k j * Real.sin (θ k - θ j) * (v k - v j) =
-      2 * ∑ k, powerInjection A θ k * v k := by
-  have h1 : ∑ k, ∑ j, A k j * Real.sin (θ k - θ j) * v j =
-      -∑ k, ∑ j, A k j * Real.sin (θ k - θ j) * v k := by
-    rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [hA, show θ j - θ k = -(θ k - θ j) by ring, Real.sin_neg]
-    ring
-  simp only [mul_sub, Finset.sum_sub_distrib, h1, powerInjection, Finset.sum_mul]
-  ring
-
-@[tmio M, powerlib_domain] private theorem powerInjection_sub
-    (A B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (θ : Fin (n + 1) → ℝ) (k : Fin (n + 1)) :
-    powerInjection A θ k - powerInjection B θ k = powerInjection (A - B) θ k := by
-  simp only [powerInjection, ← Finset.sum_sub_distrib, Matrix.sub_apply, sub_mul]
 
 /-- Power balance of the swing network with modulated couplings
 `M_k ω̇_k + D_k ω_k + Σ_j B_kj(t) sin(θ_k − θ_j) = P_k` (symmetric `B(t)`):
@@ -160,10 +140,6 @@ def genDEF (Bt : ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (P : Fin (n + 1
     linear_combination ω t k * heq t k
   rw [Finset.sum_congr rfl fun k _ => hk k, Finset.sum_sub_distrib, Finset.sum_neg_distrib]
   ring
-
-@[tmio T, powerlib_foundation] private theorem continuous_of_hasDerivAt {f f' : ℝ → Fin (n + 1) → ℝ}
-    (hf : ∀ t, HasDerivAt f (f' t) t) : Continuous f :=
-  continuous_iff_continuousAt.2 fun t => (hf t).continuousAt
 
 /-- **Energy balance of a swing network with modulated lines.** On every interval
 `E(t₁) − E(t₀) = −Σ_k D_k ∫ ω_k² + ½ Σ_i Σ_j W_ij` (each line counted from both ends). -/

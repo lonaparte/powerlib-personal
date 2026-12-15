@@ -47,7 +47,8 @@ Results.
   `smDx_lur`, `smMwV_lur`, `d2J_lur`, `re_dotC`, `im_dotC`, `ell_pairRe`, `ell_pairIm`,
   `fderivWC_lur`, `smA1V_lur`, `h2Mean_lur`, `x2Mean_lur`, `n2Mean_lur`.
 * Modal form and residue: `modal_rankOne`, `modal_eig`, `rankOne_residue`, `map_smul_real`,
-  `modal_lur`, `kappa_lur`, `residue_lur`, `norm_dot_conj`, `tipRatio_lur`.
+  `modal_lur`, `kappa_lur`, `modal_n2_of_kappa`, `residue_lur`, `norm_dot_conj`,
+  `tipRatio_lur`.
 
 Corrections.
 * Five-types §1.3, conclusion 4 and §5 step 2: the Floquet ratio `ε_F/ε₁` of the source is
@@ -678,6 +679,23 @@ theorem kappa_lur (hP : ∀ x, HasDerivAt P (P₁ x) x) (q0 : (X → ℝ) × (U 
   have h' : M⁻¹ *ᵥ b = p⁻¹ • c := by
     rw [h, smul_smul, inv_mul_cancel₀ hp, one_smul]
   rw [h', dotProduct_smul, hcc, smul_eq_mul]; simp
+
+/-- **`(L N̄₂ R)_ij` for an angle that enters only through `ψ`.** If `A c = 0`, `c ⬝ c = 1`,
+`p = P'(ψ₀) ≠ 0` and `A₀` is invertible:
+`(L N̄₂ R)_ij = ¼|ζ|²(P'''(ψ₀) − P''(ψ₀)²/p)(L_i ⬝ b)(c ⬝ R_j)` (`modal_lur` with `κ₀ = 1/p`,
+`kappa_lur`). -/
+@[tmio T, powerlib_foundation]
+theorem modal_n2_of_kappa {ι : Type*} [Fintype ι] (hPc : ContDiff ℝ 3 P)
+    (hP : ∀ x, HasDerivAt P (P₁ x) x) (hP₁ : ∀ x, HasDerivAt P₁ (P₂ x) x)
+    (hP₂ : ∀ x, HasDerivAt P₂ (P₃ x) x) (q0 : (X → ℝ) × (U → ℝ)) (hAc : A *ᵥ c = 0)
+    (hcc : c ⬝ᵥ c = 1) (hp : P₁ (ell c d q0) ≠ 0)
+    (hM : IsUnit (matX (lurField A f0 b c d P) q0).det) (z : X → ℂ) (w : U → ℂ)
+    (L : Matrix ι X ℂ) (R : Matrix X ι ℂ) (i j : ι) :
+    (L * (n2Mean (lurField A f0 b c d P) q0 z w).map (algebraMap ℝ ℂ) * R) i j =
+      ((‖ellC c d z w‖ ^ 2 / 4 *
+          (P₃ (ell c d q0) - P₂ (ell c d q0) ^ 2 / P₁ (ell c d q0)) : ℝ) : ℂ) *
+        ((fun k => L i k) ⬝ᵥ ofv b * (ofv c ⬝ᵥ fun k => R k j)) := by
+  rw [(modal_lur hPc hP hP₁ hP₂ q0 z w L R i j).2, kappa_lur hP q0 hAc hcc hp hM, mul_one_div]
 
 /-- **The residue of a Lur'e mode.** For a simple mode `m` of `A₀ = A + P'(ψ₀) b cᵀ` in modal
 coordinates and `u = (λ_m I − A)⁻¹ b`, `u₂ = (λ_m I − A)⁻¹ u` (`λ_m I − A` injective):

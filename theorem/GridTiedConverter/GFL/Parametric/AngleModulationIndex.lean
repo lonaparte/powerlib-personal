@@ -99,9 +99,7 @@ deviation `η = y − w e₁`, plus `εA₀'`. -/
             (p.A0 + ε • TwoToOne.modReal (p.gA1 (p.zc (ω * I))) ω t) *ᵥ ξ‖ ≤
             K * ε ^ 2 * ‖ξ‖ + L * ‖ξ‖ ^ 2 := by
   obtain ⟨c, C, ε1, hc, hC, hε1, H⟩ := p.orbit_angle hs hA hω
-  have hD : p.Dg (ω * I) ≠ 0 := by
-    rw [← p.det_characteristicMatrix_A0 hs]
-    exact Criteria.det_characteristicMatrix_ne_zero_of_isHurwitz hA (by simp)
+  have hD : p.Dg (ω * I) ≠ 0 := p.Dg_ne_of_hurwitz hA ω
   obtain ⟨K, L, r, ε2, hK, hL, hr, hε2, HR⟩ := ForcedOrbit.field_orbit_expansion
     (p.contDiffAt_afield (by simp [xs])) (p.afield_xs hs) hω.ne' (p.hz_afield hs hD) (C := C) hc
   refine ⟨c, K, L, r, min ε1 ε2, hc, hK, hL, hr, lt_min hε1 hε2, fun ε hε hε' => ?_⟩

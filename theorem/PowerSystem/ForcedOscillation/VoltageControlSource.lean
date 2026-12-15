@@ -1,6 +1,7 @@
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import theorem.Attributes
+import theorem.Grid.PowerFlow
 
 /-! # A grid-forming converter whose voltage control pumps the oscillation
 
@@ -37,7 +38,9 @@ item of the wave-12 report D9 (`Network.Swing.ParametricSource`); `GFM.DroopVSM`
 (`vsmField_eq_transport`, `M = τ_p K_R`, `D = K_R`).
 
 Results.
-* `linkPower`, `emfReactive`, `linkEnergy` — `P`, `Q_E`, `U`.
+* `linkPower`, `emfReactive`, `linkEnergy` — `P`, `Q_E`, `U`; `linkPower_eq_lineP`,
+  `emfReactive_eq_lineQ` — `P` and `Q_E` are the line powers `Grid.lineP`, `Grid.lineQ` of the
+  lossless branch `X`.
 * `hasDerivAt_linkEnergy` — `d/dt U(θ, E) = P θ̇ + Q_E Ė/E`.
 * `droop_vsm` — the droop + LPF frequency obeys the VSM equation with `M = τ_p K_R`, `D = K_R`.
 * `energy_balance` — on every interval
@@ -72,6 +75,25 @@ def emfReactive (E θ : ℝ) : ℝ := (E ^ 2 - E * V * Real.cos θ) / X
 
 /-- The energy stored in the link, `U = (E² + V² − 2EV cos θ)/(2X)`. -/
 def linkEnergy (E θ : ℝ) : ℝ := (E ^ 2 + V ^ 2 - 2 * E * V * Real.cos θ) / (2 * X)
+
+/-- `P` is the line power `Grid.lineP` of the lossless branch `X` (`R = 0`, `L = X`, no
+capacitor, at `ω = 1`). -/
+@[tmio M, powerlib_domain] theorem linkPower_eq_lineP (E θ : ℝ) :
+    linkPower X V E θ = Grid.lineP V ⟨0, X, 0⟩ 1 θ E := by
+  rcases eq_or_ne X 0 with hX | hX
+  · subst hX; simp [linkPower, Grid.lineP, Passive.SeriesRLC.reactance, Passive.SeriesRLC.absSq]
+  · simp only [linkPower, Grid.lineP, Passive.SeriesRLC.reactance, Passive.SeriesRLC.absSq]
+    field_simp
+    ring
+
+/-- `Q_E` is the line reactive power `Grid.lineQ` of the lossless branch `X`. -/
+@[tmio M, powerlib_domain] theorem emfReactive_eq_lineQ (E θ : ℝ) :
+    emfReactive X V E θ = Grid.lineQ V ⟨0, X, 0⟩ 1 θ E := by
+  rcases eq_or_ne X 0 with hX | hX
+  · subst hX; simp [emfReactive, Grid.lineQ, Passive.SeriesRLC.reactance, Passive.SeriesRLC.absSq]
+  · simp only [emfReactive, Grid.lineQ, Passive.SeriesRLC.reactance, Passive.SeriesRLC.absSq]
+    field_simp
+    ring
 
 /-- **`dU = P dθ + Q_E d ln E`.** Along differentiable `θ(t)`, `E(t)` with `E(t) ≠ 0`,
 `d/dt U(E, θ) = P θ̇ + Q_E Ė/E`. -/

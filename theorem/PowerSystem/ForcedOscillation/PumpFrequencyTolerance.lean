@@ -68,10 +68,10 @@ Corrections and sharpenings.
 Results.
 * `halfFrequency_const_iff` — a constant-`K_s` model with continuous `T`-periodic `ΔP_m` has a
   nonzero `T`-antiperiodic solution iff `K_d + K_D = 0` and `ω_n = (2k + 1)π/T` for some `k`.
-* `mixedAngle`, `cosinePower`, `forced_mimics` — the undamped natural mode at `(k + ½)Ω` plus the
-  forced response to `P cos Ωt`: a solution of the forced model with constant `K_s`, `2T`-periodic,
-  with window coefficients exactly at `±(2k + 1)` (amplitude `a/2`) and `±2`; `ΔP_m` has
-  coefficients at `±2` only.
+* `mixedAngle`, `forced_mimics` — the undamped natural mode at `(k + ½)Ω` plus the forced
+  response to `P cos Ωt` (`SpecialFunctions.PeriodicWaves.cosineWave P T 0`): a solution of the
+  forced model with constant `K_s`, `2T`-periodic, with window coefficients exactly at
+  `±(2k + 1)` (amplitude `a/2`) and `±2`; `ΔP_m` has coefficients at `±2` only.
 * `damped_natural_tendsto_coeff` — `K_d + K_D > 0`: every window coefficient of a natural
   response tends to `0`.
 * `locking_test` — two experiments with constant `K_s`, sustained lines absent from `ΔP_m`, both
@@ -86,7 +86,8 @@ open Complex Set Function Filter Topology Matrix
 open powerlib.Synchronous.OscillationPhasor powerlib.Synchronous.ParametricSwing
 open powerlib.ForcedOscillation.Classification
 open powerlib.ParametricResonance.HalfFrequencyTolerance (tol Passes fixed_line_separation)
-open powerlib.SpecialFunctions.PeriodicWaves (coeff kernelExp coeff_eq_integral coeff_const_mul)
+open powerlib.SpecialFunctions.PeriodicWaves (coeff kernelExp coeff_eq_integral coeff_const_mul
+  coeff_const cosineWave)
 
 variable {p : Params}
 
@@ -212,42 +213,19 @@ set. -/
 
 /-! ## The mixed witness: an undamped natural mode at `(k + ½)Ω` and a forced line at `Ω` -/
 
-/-- The mechanical power `P cos Ωt`, `Ω = 2π/T`. -/
-def cosinePower (T P t : ℝ) : ℝ := P * Real.cos (2 * Real.pi / T * t)
-
 /-- The mixed angle `a cos((k + ½)Ω t) + b cos Ωt`, `b = P/(K_s − MΩ²)`: the undamped natural
 mode at `(k + ½)Ω` plus the forced response to `P cos Ωt`. -/
 def mixedAngle (p : Params) (T : ℝ) (k : ℕ) (a P t : ℝ) : ℝ :=
   a * Real.cos ((2 * k + 1) * Real.pi / T * t) +
     P / (p.Ks - p.M * (2 * Real.pi / T) ^ 2) * Real.cos (2 * Real.pi / T * t)
 
-@[tmio T, powerlib_foundation] private theorem coeff_one {L : ℝ} (hL : 0 < L) (j : ℤ) :
-    coeff hL (fun _ => (1 : ℝ)) j = if j = 0 then 1 else 0 := by
-  have hL' : (L : ℂ) ≠ 0 := by exact_mod_cast hL.ne'
-  rw [coeff_eq_integral]
-  split_ifs with hj
-  · subst hj
-    simp [kernelExp]
-    field_simp
-  · have hk : kernelExp L j ≠ 0 := by
-      simp only [kernelExp]
-      refine neg_ne_zero.mpr (div_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero
-        (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne')) I_ne_zero) (by exact_mod_cast hj)) hL')
-    simp only [Complex.ofReal_one, mul_one]
-    rw [integral_exp_mul_complex hk]
-    have h1 : cexp (kernelExp L j * L) = 1 := by
-      rw [show kernelExp L j * L = ((-j : ℤ) : ℂ) * (2 * Real.pi * I) by
-        simp only [kernelExp]; push_cast; field_simp]
-      exact Complex.exp_int_mul_two_pi_mul_I _
-    simp [h1]
-
 @[tmio T, powerlib_foundation] private theorem coeff_cos_int {L : ℝ} (hL : 0 < L) (s m : ℤ) :
     coeff hL (fun t => Real.cos (2 * Real.pi * s * t / L)) m =
       ((if m = s then 1 else 0) + (if m = -s then 1 else 0)) / 2 := by
   have h := Periodic.Combination.coeff_mul_cos hL (g := fun _ => (1 : ℝ)) continuousOn_const s m
   simp only [one_mul] at h
-  rw [h, coeff_one, coeff_one]
-  simp only [sub_eq_zero, add_eq_zero_iff_eq_neg]
+  rw [h, coeff_const, coeff_const]
+  simp only [sub_eq_zero, add_eq_zero_iff_eq_neg, Complex.ofReal_one]
 
 /-- **A forced oscillation that mimics a parametric one (`D = 0`).** Let the swing model be
 undamped, `K_d + K_D = 0`, with natural frequency `ω_n = (k + ½)Ω`, `Ω = 2π/T`. For every
@@ -265,14 +243,14 @@ force a parametric mechanism (`Classification.classify_parametric`). -/
     (∃ δ' δ'' : ℝ → ℝ, (∀ t, HasDerivAt (mixedAngle p T k a P) (δ' t) t) ∧
       (∀ t, HasDerivAt δ' (δ'' t) t) ∧
       ∀ t, p.M * δ'' t + p.D * δ' t +
-        (Mechanism.forced (cosinePower T P)).Ks p t * mixedAngle p T k a P t =
-          (Mechanism.forced (cosinePower T P)).Pm t) ∧
-    Periodic (cosinePower T P) T ∧ Periodic (mixedAngle p T k a P) (2 * T) ∧
+        (Mechanism.forced (cosineWave P T 0)).Ks p t * mixedAngle p T k a P t =
+          (Mechanism.forced (cosineWave P T 0)).Pm t) ∧
+    Periodic (cosineWave P T 0) T ∧ Periodic (mixedAngle p T k a P) (2 * T) ∧
     (∀ m : ℤ, coeff (mul_pos two_pos hT) (mixedAngle p T k a P) m =
       a / 2 * ((if m = 2 * k + 1 then 1 else 0) + (if m = -(2 * k + 1) then 1 else 0)) +
       P / (p.Ks - p.M * (2 * Real.pi / T) ^ 2) / 2 *
         ((if m = 2 then 1 else 0) + (if m = -2 then 1 else 0))) ∧
-    ∀ m : ℤ, coeff (mul_pos two_pos hT) (cosinePower T P) m =
+    ∀ m : ℤ, coeff (mul_pos two_pos hT) (cosineWave P T 0) m =
       P / 2 * ((if m = 2 then 1 else 0) + (if m = -2 then 1 else 0)) := by
   have hMpos := hp.M_pos
   set ω := (2 * k + 1) * Real.pi / T with hωdef
@@ -302,6 +280,8 @@ force a parametric mechanism (`Classification.classify_parametric`). -/
   have hbP : b * (p.Ks - p.M * Ω ^ 2) = P := by rw [hb]; field_simp
   have hfun : mixedAngle p T k a P = fun t => a * Real.cos (ω * t) + b * Real.cos (Ω * t) := by
     funext t; simp only [mixedAngle]; rw [← hωdef, ← hΩdef, ← hb]
+  have hcw : cosineWave P T 0 = fun t => P * Real.cos (Ω * t) := by
+    funext t; simp only [cosineWave, add_zero]; rw [hΩdef]; congr 2; ring
   refine ⟨hden, ⟨fun t => -(a * (ω * Real.sin (ω * t))) - b * (Ω * Real.sin (Ω * t)),
     fun t => -(a * (ω * (ω * Real.cos (ω * t)))) - b * (Ω * (Ω * Real.cos (Ω * t))),
     fun t => ?_, fun t => ?_, fun t => ?_⟩, fun t => ?_, fun t => ?_, fun m => ?_, fun m => ?_⟩
@@ -314,11 +294,11 @@ force a parametric mechanism (`Classification.classify_parametric`). -/
     have h2 := (((hasDerivAt_id t).const_mul Ω).sin.const_mul Ω).const_mul b
     simp only [id, mul_one] at h1 h2
     exact (h1.neg.sub h2).congr_deriv (by beta_reduce; ring)
-  · simp only [Mechanism.Ks, Mechanism.Pm, cosinePower, mixedAngle, hD]
+  · simp only [Mechanism.Ks, Mechanism.Pm, hcw, mixedAngle, hD]
     rw [← hωdef, ← hΩdef, ← hb]
     linear_combination (-(a * Real.cos (ω * t))) * hMω + Real.cos (Ω * t) * hbP
-  · simp only [cosinePower]
-    rw [← hΩdef, show Ω * (t + T) = Ω * t + ((1 : ℕ) : ℝ) * (2 * Real.pi) by
+  · simp only [hcw]
+    rw [show Ω * (t + T) = Ω * t + ((1 : ℕ) : ℝ) * (2 * Real.pi) by
       rw [hΩdef]; field_simp; push_cast; ring, Real.cos_add_nat_mul_two_pi]
   · simp only [mixedAngle]
     rw [← hωdef, ← hΩdef, show ω * (t + 2 * T) = ω * t + ((2 * k + 1 : ℕ) : ℝ) * (2 * Real.pi) by
@@ -339,9 +319,9 @@ force a parametric mechanism (`Classification.classify_parametric`). -/
     push_cast
     ring
   · have hL : (0 : ℝ) < 2 * T := mul_pos two_pos hT
-    have e2 : cosinePower T P =
+    have e2 : cosineWave P T 0 =
         fun t => P * Real.cos (2 * Real.pi * ((2 : ℤ) : ℝ) * t / (2 * T)) := by
-      funext t; simp only [cosinePower]; congr 2; push_cast; field_simp
+      funext t; simp only [cosineWave, add_zero]; congr 2; push_cast; ring
     rw [e2, coeff_const_mul, coeff_cos_int]
     ring
 

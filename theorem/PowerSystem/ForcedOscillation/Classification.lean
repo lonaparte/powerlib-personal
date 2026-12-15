@@ -78,8 +78,10 @@ Results.
   model has no nonzero `T`-antiperiodic solution on `[0, ∞)` (harmonic balance on every odd
   harmonic, antiperiodicity on the even ones, Parseval).
 * Rules: `classify_parametric` (rule P: `D ≠ 0`, sustained, a harmonic `m ≠ 0` absent from
-  `ΔP_m` ⇒ parametric with a nonconstant pump), `classify_halfFrequency` (rule P½: `D ≠ 0`,
-  `ΔP_m` `T`-periodic, a nonzero `T`-antiperiodic oscillation ⇒ parametric; `D ≠ 0` is sharp,
+  `ΔP_m` ⇒ parametric with a nonconstant pump), `floquet_halfFrequency_rule` (a nonzero Floquet
+  record `Δδ(t + T) = μ Δδ(t)`, `t ≥ 0`, with `μ < 0` and `D + 2M ln|μ|/T ≠ 0` ⇒ parametric),
+  `classify_halfFrequency` (rule P½, its case `μ = −1`: `D ≠ 0`, `ΔP_m` `T`-periodic, a nonzero
+  `T`-antiperiodic oscillation ⇒ parametric; `D ≠ 0` is sharp,
   `PumpFrequency.halfFrequency_const_iff`),
   `classify_forced` (rule F: `D ≠ 0`, constant `K_s`, sustained ⇒ forced, `∫ ΔP_m Δδ̇ = D ∫ Δδ̇²`,
   every harmonic present in `ΔP_m`), `classify_natural` (rule N: constant `K_s`, a harmonic absent
@@ -198,12 +200,9 @@ has no frequency of its own. -/
 
 @[tmio T, powerlib_foundation] private theorem deriv_antiperiodic {T : ℝ} {δ δ' : ℝ → ℝ}
     (hδ : ∀ t, HasDerivAt δ (δ' t) t) (hanti : ∀ t, 0 ≤ t → δ (t + T) = -δ t) {t : ℝ}
-    (ht : 0 < t) : δ' (t + T) = -δ' t := by
-  have h1 := (hδ (t + T)).comp_add_const t T
-  have hev : (fun s => δ (s + T)) =ᶠ[𝓝 t] fun s => -δ s := by
-    filter_upwards [Ioi_mem_nhds ht] with s hs
-    exact hanti s (le_of_lt hs)
-  exact h1.unique ((hδ t).neg.congr_of_eventuallyEq hev)
+    (ht : 0 < t) : δ' (t + T) = -δ' t :=
+  (ParametricResonance.EnergyBalance.floquet_deriv (μ := -1) hδ
+    (fun s hs => (hanti s hs.le).trans (neg_one_mul _).symm) ht).trans (neg_one_mul _)
 
 /-- **Half-frequency rule (exclusion).** With nonzero damping, a model with constant
 synchronizing coefficient — natural (`ΔP_m = 0`) or forced by a `T`-periodic `ΔP_m` (content at
@@ -309,6 +308,102 @@ parametric, with a synchronizing coefficient that genuinely varies in time. -/
     push Not at h
     exact key (p.Ks * (1 + pump 0)) fun t => by simp only [Mechanism.Ks, h t]
 
+/-- **Rule P½ for Floquet records.** Let `Δδ` be a solution of the swing model (`ΔP_m`
+continuous and `T`-periodic) with `Δδ(t + T) = μ Δδ(t)` for `t ≥ 0`, `μ < 0`, nonzero at some
+`t ≥ 0`, and let `D + 2M ln|μ|/T ≠ 0`. Then the mechanism is parametric with a time-varying
+synchronizing coefficient. (A constant `K_s`, natural or forced, would make `e^{−(ln|μ|/T)t} Δδ`
+a `T`-antiperiodic solution of a constant-coefficient swing equation with damping
+`D + 2M ln|μ|/T ≠ 0`, hence zero: `Classification.halfFrequency_eq_zero_of_const`.) -/
+@[tmio M, powerlib_domain] theorem floquet_halfFrequency_rule (hp : p.Pos) (e : Mechanism)
+    (hPm : Continuous e.Pm) {T : ℝ} (hT : 0 < T) (hPmT : Periodic e.Pm T)
+    {δ δ' δ'' : ℝ → ℝ} (hδ : ∀ t, HasDerivAt δ (δ' t) t) (hδ' : ∀ t, HasDerivAt δ' (δ'' t) t)
+    (heq : ∀ t, p.M * δ'' t + p.D * δ' t + e.Ks p t * δ t = e.Pm t) {μ : ℝ} (hμ : μ < 0)
+    (hfl : ∀ t, 0 ≤ t → δ (t + T) = μ * δ t)
+    (hexc : p.D + 2 * p.M * (Real.log |μ| / T) ≠ 0) (hne : ∃ t, 0 ≤ t ∧ δ t ≠ 0) :
+    ∃ pump : ℝ → ℝ, e = .parametric pump ∧ ∃ t, pump t ≠ pump 0 := by
+  obtain ⟨t₀, ht₀, hne⟩ := hne
+  have hM := hp.M_pos
+  have hω := hp.ω₀
+  set σ := Real.log |μ| / T with hσ
+  have hfl' : ∀ t, 0 < t → δ (t + T) = μ * δ t := fun t ht => hfl t ht.le
+  have hd1 : ∀ t, 0 < t → δ' (t + T) = μ * δ' t := fun t ht =>
+    ParametricResonance.EnergyBalance.floquet_deriv hδ hfl' ht
+  have hd2 : ∀ t, 0 < t → δ'' (t + T) = μ * δ'' t := fun t ht =>
+    ParametricResonance.EnergyBalance.floquet_deriv hδ' hd1 ht
+  have key : ∀ k, (∀ t, e.Ks p t = k) → False := by
+    intro k hk
+    -- the forcing vanishes: `(μ − 1) ΔP_m = 0`
+    have hP0 : ∀ t, 0 < t → e.Pm t = 0 := by
+      intro t ht
+      have h1 := heq (t + T)
+      have h2 := heq t
+      rw [hk, hd2 t ht, hd1 t ht, hfl t ht.le, hPmT t] at h1
+      rw [hk] at h2
+      have h3 : (μ - 1) * e.Pm t = 0 := by linear_combination h1 - μ * h2
+      rcases mul_eq_zero.1 h3 with h | h
+      · linarith
+      · exact h
+    have hP : ∀ t, e.Pm t = 0 := fun t => by
+      obtain ⟨n, hn⟩ := exists_nat_gt (-t / T)
+      rw [← (hPmT.nat_mul n) t]
+      refine hP0 _ ?_
+      rw [div_lt_iff₀ hT] at hn
+      linarith
+    -- the envelope-normalized record solves a constant-coefficient swing equation
+    set z : ℝ → ℝ := fun t => Real.exp (-(σ * t)) * δ t with hz
+    set z' : ℝ → ℝ := fun t => Real.exp (-(σ * t)) * (δ' t - σ * δ t) with hz'
+    set z'' : ℝ → ℝ := fun t =>
+      Real.exp (-(σ * t)) * (δ'' t - 2 * σ * δ' t + σ ^ 2 * δ t) with hz''
+    have he : ∀ t, HasDerivAt (fun t => Real.exp (-(σ * t))) (Real.exp (-(σ * t)) * -σ) t :=
+      fun t => by
+        have := (((hasDerivAt_id t).const_mul σ).neg).exp
+        simpa using this
+    have hzd : ∀ t, HasDerivAt z (z' t) t := fun t => by
+      refine ((he t).mul (hδ t)).congr_deriv ?_
+      simp only [hz']; ring
+    have hzd' : ∀ t, HasDerivAt z' (z'' t) t := fun t => by
+      refine ((he t).mul ((hδ' t).sub ((hδ t).const_mul σ))).congr_deriv ?_
+      simp only [hz'', Pi.sub_apply]; ring
+    obtain ⟨p', hp'⟩ : ∃ p' : Params,
+        p' = ⟨p.H, p.ω₀, p.KD, k + p.D * σ + p.M * σ ^ 2, p.Kd + 2 * p.M * σ * p.ω₀⟩ := ⟨_, rfl⟩
+    have hp'M : p'.M = p.M := by rw [hp']; rfl
+    have hp'K : p'.Ks = k + p.D * σ + p.M * σ ^ 2 := by rw [hp']
+    have hp'D : p'.D = p.D + 2 * p.M * σ := by
+      rw [hp']
+      simp only [Params.D, Params.M]
+      field_simp
+      ring
+    have heqz : ∀ t, p'.M * z'' t + p'.D * z' t + p'.Ks * z t = (fun _ : ℝ => (0 : ℝ)) t := by
+      intro t
+      rw [hp'M, hp'D, hp'K]
+      have h := heq t
+      rw [hk, hP] at h
+      show p.M * z'' t + (p.D + 2 * p.M * σ) * z' t + (k + p.D * σ + p.M * σ ^ 2) * z t = 0
+      simp only [hz, hz', hz'']
+      linear_combination Real.exp (-(σ * t)) * h
+    have habs : 0 < |μ| := abs_pos.mpr hμ.ne
+    have hanti : ∀ t, 0 ≤ t → z (t + T) = -z t := by
+      intro t ht
+      simp only [hz]
+      rw [hfl t ht, show -(σ * (t + T)) = -(σ * t) + -Real.log |μ| by
+        rw [hσ]; field_simp; ring, Real.exp_add, Real.exp_neg (Real.log |μ|),
+        Real.exp_log habs, abs_of_neg hμ]
+      field_simp
+      rw [mul_div_cancel_left₀ _ hμ.ne]
+    have hzero := halfFrequency_eq_zero_of_const (p := p') (by rw [hp'M]; exact hM.ne')
+      (by rw [hp']; exact hω.ne')
+      (by rw [hp'D]; exact hexc) hT continuous_const (fun _ => rfl) hzd hzd' heqz hanti t₀ ht₀
+    simp only [hz] at hzero
+    exact hne ((mul_eq_zero.1 hzero).resolve_left (Real.exp_pos _).ne')
+  cases e with
+  | natural => exact (key p.Ks fun _ => rfl).elim
+  | forced Pm => exact (key p.Ks fun _ => rfl).elim
+  | parametric pump =>
+    refine ⟨pump, rfl, ?_⟩
+    by_contra h
+    push Not at h
+    exact key (p.Ks * (1 + pump 0)) fun t => by simp only [Mechanism.Ks, h t]
+
 /-- **Rule P½ (half-frequency).** Nonzero damping, a mechanical power with content at `Ωℤ`
 only (`T`-periodic, `Ω = 2π/T` the candidate pump frequency), and a nonzero oscillation that is
 `T`-antiperiodic on `[0, ∞)` (content at `(k + ½)Ω` only): the mechanism is parametric with a
@@ -318,25 +413,9 @@ time-varying synchronizing coefficient. -/
     {δ δ' δ'' : ℝ → ℝ} (hδ : ∀ t, HasDerivAt δ (δ' t) t) (hδ' : ∀ t, HasDerivAt δ' (δ'' t) t)
     (heq : ∀ t, p.M * δ'' t + p.D * δ' t + e.Ks p t * δ t = e.Pm t)
     (hanti : ∀ t, 0 ≤ t → δ (t + T) = -δ t) (hne : ∃ t, 0 ≤ t ∧ δ t ≠ 0) :
-    ∃ pump : ℝ → ℝ, e = .parametric pump ∧ ∃ t, pump t ≠ pump 0 := by
-  obtain ⟨t₀, ht₀, hne⟩ := hne
-  have key : ∀ k, (∀ t, e.Ks p t = k) → False := by
-    intro k hk
-    have heq' : ∀ t, ({ p with Ks := k } : Params).M * δ'' t +
-        ({ p with Ks := k } : Params).D * δ' t + ({ p with Ks := k } : Params).Ks * δ t =
-          e.Pm t := fun t => by
-      show p.M * δ'' t + p.D * δ' t + k * δ t = e.Pm t
-      rw [← hk t]; exact heq t
-    exact hne (halfFrequency_eq_zero_of_const (p := { p with Ks := k }) (M_ne_zero (p := p) hp)
-      hp.ω₀.ne' hD hT hPm hPmT hδ hδ' heq' hanti t₀ ht₀)
-  cases e with
-  | natural => exact (key p.Ks fun _ => rfl).elim
-  | forced Pm => exact (key p.Ks fun _ => rfl).elim
-  | parametric pump =>
-    refine ⟨pump, rfl, ?_⟩
-    by_contra h
-    push Not at h
-    exact key (p.Ks * (1 + pump 0)) fun t => by simp only [Mechanism.Ks, h t]
+    ∃ pump : ℝ → ℝ, e = .parametric pump ∧ ∃ t, pump t ≠ pump 0 :=
+  floquet_halfFrequency_rule hp e hPm hT hPmT hδ hδ' heq (μ := -1) (by norm_num)
+    (fun t ht => (hanti t ht).trans (neg_one_mul _).symm) (by simpa using hD) hne
 
 /-- **Rule F (forced).** Nonzero damping, a constant synchronizing coefficient and a sustained
 (nonconstant `L`-periodic) oscillation: the mechanism is forced, the mechanical power supplies

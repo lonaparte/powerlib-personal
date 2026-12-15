@@ -21,9 +21,10 @@ Model boundary.
   carries solutions back to the source's coordinates; `matX_afield` identifies the Jacobians.
 * The model is the library's four-state model `DCLink.FourState` with the IN-positive current
   `−i_{d0}` (`toFourState`, `field_eq_fourState`, `afield_eq_fourState`, `isEq_fourState`): its
-  Jacobian, characteristic quartic, `det A₀` and the Routh necessary condition are taken from
-  there (`A0_eq_fourState`, `jac_eq_fourState`, `det_characteristicMatrix_A0`, `det_neg_A0`,
-  `cos_two_pos_of_hurwitz`); the closed forms below are the source's, in its sign convention.
+  Jacobian, `det A₀` and the Routh necessary condition are taken from there (`A0_eq_fourState`,
+  `jac_eq_fourState`, `det_neg_A0`, `cos_two_pos_of_hurwitz`); the closed forms below are the
+  source's, in its sign convention. The characteristic quartic `det(sI − A₀) = D_GFL(s)` holds
+  for every parameter, without the operating-point hypothesis (`det_characteristicMatrix_A0`).
 * The orbit statements assume `A₀` Hurwitz (`LinearSystems.IsHurwitz`); the drive frequency is
   arbitrary.
 
@@ -44,11 +45,10 @@ Results.
     `DCLink.FourState.jacGen`, whose derivative `DCLink.FourState.hasFDerivAt_field` gives
     `matX_afield`.
 * `Ldc`, `Gam`, `Dg`, `da3`, …, `da0`, `Dg_eq`, `det_characteristicMatrix_A0`, `zc`, `zc_eq`,
-  `zc_eq_inv`, `zc_three`, `zc_two` — the forced response `z⁽¹⁾ = −jω_p(jω_pI − A₀)⁻¹e₁` in closed
-  form (pp. 10, 29); `D_GFL` is the quartic `det(sI − A₀)` of
-  `DCLink.FourState.det_characteristicMatrix_A0_quartic`. Without the operating-point
-  hypothesis: `det_characteristicMatrix_A0_eq_Dg`, `zc_eq_resolvent`
-  (`AngleModulationResolvent`).
+  `zc_eq_inv`, `zc_three`, `zc_two`, `Dg_ne_of_hurwitz` — the forced response
+  `z⁽¹⁾ = −jω_p(jω_pI − A₀)⁻¹e₁` in closed form (pp. 10, 29); `D_GFL` is the quartic
+  `det(sI − A₀)` (cofactor expansion; at the operating point it is
+  `DCLink.FourState.det_characteristicMatrix_A0_quartic`), at every parameter.
 * `fderivW_afield`, `hz_afield`, `harm_add_single`, `orbit_angle` — the periodic response
   `η_p = ε Re{z⁽¹⁾e^{jω_pt}} + O(ε²)`: existence, uniqueness in a ball of radius `cε`, and the
   expansion (pp. 10, 28); `A₀` Hurwitz excludes `D_GFL(jω_p) = 0`
@@ -515,18 +515,17 @@ def da0 : ℝ := p.ki * p.vd0 * (3 * p.vd0 * p.kiv / (2 * p.C)) - p.Gam * p.ki *
   push_cast
   ring
 
-/-- `det(sI − A₀) = D_GFL(s)`: the four-state quartic
-(`DCLink.FourState.det_characteristicMatrix_A0_quartic`) in the source's coefficients. -/
-@[tmio M, powerlib_domain] theorem det_characteristicMatrix_A0
-    (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) (s : ℂ) :
+/-- `det(sI − A₀) = D_GFL(s)` for every parameter: cofactor expansion of `A₀` along the first
+row. -/
+@[tmio M, powerlib_domain] theorem det_characteristicMatrix_A0 (s : ℂ) :
     (Linear.characteristicMatrix p.A0 s).det = p.Dg s := by
-  have h : p.V0 * Real.sin p.δ0 = -(p.toFourState.Xg * p.toFourState.id0) := by
-    simp [toFourState, Passive.SeriesRLC.reactance, hs]
-  rw [p.A0_eq_fourState hs, DCLink.FourState.det_characteristicMatrix_A0_quartic _ h, p.Dg_eq]
-  simp only [DCLink.FourState.a3, DCLink.FourState.a2, DCLink.FourState.a1, DCLink.FourState.a0,
-    DCLink.FourState.twoAlphaCl_eq, DCLink.FourState.omegaClSq_eq, DCLink.FourState.Γc,
-    da3, da2, da1, da0, Gam, A31, toFourState, DCLink.FourState.vd0, vd0,
-    DCLink.FourState.Params.γ, Passive.SeriesRLC.reactance]
+  have a1 : Fin.succAbove (1 : Fin 4) (2 : Fin 3) = 3 := rfl
+  have a2 : Fin.succAbove (2 : Fin 4) (2 : Fin 3) = 3 := rfl
+  have a3 : Fin.succAbove (3 : Fin 4) (2 : Fin 3) = 2 := rfl
+  rw [Linear.characteristicMatrix, Matrix.det_succ_row_zero]
+  simp [Fin.sum_univ_succ, Matrix.det_fin_three, A0, Matrix.submatrix, Matrix.one_apply, a1, a2,
+    a3, Linear.complexify]
+  simp only [Dg, Ldc, Gam, A31]
   push_cast
   ring
 
@@ -543,12 +542,11 @@ def zc (s : ℂ) : Fin 4 → ℂ :=
   fin_cases i <;> simp [zc, A0, mulVec, dotProduct, Fin.sum_univ_four] <;> field_simp <;>
     simp only [Dg, Ldc, Gam, A31] <;> push_cast <;> ring
 
-/-- `z⁽¹⁾ = −s (sI − A₀)⁻¹ e₁`. -/
-@[tmio M, powerlib_domain] theorem zc_eq_inv (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) {s : ℂ}
-    (hD : p.Dg s ≠ 0) :
+/-- `z⁽¹⁾ = −s (sI − A₀)⁻¹ e₁` whenever `D_GFL(s) ≠ 0`. -/
+@[tmio M, powerlib_domain] theorem zc_eq_inv {s : ℂ} (hD : p.Dg s ≠ 0) :
     p.zc s = -s • ((Linear.characteristicMatrix p.A0 s)⁻¹ *ᵥ Pi.single 0 1) := by
   have hu : IsUnit (Linear.characteristicMatrix p.A0 s).det := by
-    rw [p.det_characteristicMatrix_A0 hs]; exact isUnit_iff_ne_zero.2 hD
+    rw [p.det_characteristicMatrix_A0]; exact isUnit_iff_ne_zero.2 hD
   have hM : Linear.characteristicMatrix p.A0 s *ᵥ p.zc s = -s • Pi.single 0 1 := by
     rw [Linear.characteristicMatrix, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
     exact p.zc_eq hD
@@ -613,10 +611,9 @@ def zc (s : ℂ) : Fin 4 → ℂ :=
 
 /-- A Hurwitz `A₀` has no eigenvalue `jω`: `D_GFL(jω) ≠ 0`
 (`Criteria.det_characteristicMatrix_ne_zero_of_isHurwitz`). -/
-@[tmio M, powerlib_domain] private theorem Dg_ne_of_hurwitz
-    (hs : p.V0 * Real.sin p.δ0 = p.Xg * p.id0) (hA : LinearSystems.IsHurwitz p.A0) (ω : ℝ) :
-    p.Dg (ω * I) ≠ 0 := by
-  rw [← p.det_characteristicMatrix_A0 hs]
+@[tmio M, powerlib_domain] theorem Dg_ne_of_hurwitz (hA : LinearSystems.IsHurwitz p.A0)
+    (ω : ℝ) : p.Dg (ω * I) ≠ 0 := by
+  rw [← p.det_characteristicMatrix_A0]
   exact Criteria.det_characteristicMatrix_ne_zero_of_isHurwitz hA (by simp)
 
 @[tmio M, powerlib_domain] theorem harm_add_single (z : Fin 4 → ℂ) (ω t : ℝ) :
@@ -652,7 +649,7 @@ the absolute-angle system in the ball of radius `cε`, unique there; its deviati
   have hA' : LinearSystems.IsHurwitz (matX p.afield (p.xs, 0)) := by
     rw [p.matX_afield_xs hs]; exact hA
   obtain ⟨c, C, ε1, hc, hC, hε1, H⟩ := ParametricResonance.ForcedOrbit.smooth_forced_orbit_hurwitz
-    (p.contDiffAt_afield hq) (p.afield_xs hs) hA' hω (p.hz_afield hs (p.Dg_ne_of_hurwitz hs hA ω))
+    (p.contDiffAt_afield hq) (p.afield_xs hs) hA' hω (p.hz_afield hs (p.Dg_ne_of_hurwitz hA ω))
   have e : ∀ ε t (v : Fin 4 → ℝ), p.afield ((p.xs, (0 : ℝ)).1 + v,
       (p.xs, (0 : ℝ)).2 + ε * (1 * Real.cos (ω * t))) = p.afield (p.xs + v, ε * Real.cos (ω * t)) :=
     fun ε t v => by simp
@@ -816,7 +813,7 @@ def gA1 (z : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   have hq : (p.xs, (0 : ℝ)).1 2 ≠ 0 := by simp [xs]
   obtain ⟨K, ε2, hK, hε2, HJ⟩ := ParametricResonance.ForcedOrbit.jac_orbit_expansion
     (p.contDiffAt_afield hq) (p.afield_xs hs) hω.ne'
-    (p.hz_afield hs (p.Dg_ne_of_hurwitz hs hA ω)) (C := C) hc
+    (p.hz_afield hs (p.Dg_ne_of_hurwitz hA ω)) (C := C) hc
   refine ⟨c, K, min ε1 (min ε2 (1 / (2 * (c + 1)))), hc, hK,
     lt_min hε1 (lt_min hε2 (by positivity)), fun ε hε hε' => ?_⟩
   have hε1' : ε ≤ ε1 := hε'.trans (min_le_left _ _)

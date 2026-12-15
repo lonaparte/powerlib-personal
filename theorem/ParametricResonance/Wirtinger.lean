@@ -206,11 +206,9 @@ bounded by the mean and the harmonic tail,
 
 /-- The derivative of a `T`-antiperiodic differentiable function is `T`-antiperiodic. -/
 @[tmio T, powerlib_foundation] theorem antiperiodic_of_hasDerivAt {δ δ' : ℝ → ℝ}
-    (hδ : ∀ t, HasDerivAt δ (δ' t) t) (hanti : Antiperiodic δ T) : Antiperiodic δ' T := by
-  intro t
-  have h := HasDerivAt.comp_add_const t T (hδ (t + T))
-  rw [show (fun s => δ (s + T)) = fun s => -δ s from funext hanti] at h
-  exact h.unique (hδ t).neg
+    (hδ : ∀ t, HasDerivAt δ (δ' t) t) (hanti : Antiperiodic δ T) : Antiperiodic δ' T := fun t =>
+  (EnergyBalance.floquet_deriv (μ := -1) (a := t - 1) hδ
+    (fun s _ => (hanti s).trans (neg_one_mul _).symm) (sub_one_lt t)).trans (neg_one_mul _)
 
 /-- A continuous `T`-antiperiodic function has zero mean over `[0, 2T]`. -/
 @[tmio T, powerlib_foundation] theorem integral_antiperiodic_eq_zero {δ : ℝ → ℝ}

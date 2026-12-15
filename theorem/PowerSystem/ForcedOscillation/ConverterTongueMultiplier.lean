@@ -39,8 +39,8 @@ Results.
 * `droop_voltage_tongue_mode` — the same for the voltage-modulated droop core.
 
 Corrections.
-* `ConverterSignature` lists the real multiplier `μ ≤ −1` as a hypothesis "not proved here"; it
-  holds (strictly, `μ < −1`) for these converter forced orbits inside the tongue.
+None: an extension (discharges the real-multiplier hypothesis `μ ≤ −1` of `ConverterSignature`,
+strictly `μ < −1`, for these converter forced orbits inside the tongue).
 -/
 
 noncomputable section
@@ -86,7 +86,7 @@ small `ε > 0` the variational matrix along every small periodic solution is con
           ∃ μ : ℝ, μ < -1 ∧ ∃ w' : Fin 4 → ℝ, w' ≠ 0 ∧
             monodromy (fun t => smJV (reparam p.gfield Φ) (p.xs, 0) (harm w (2 * Ω)) A0' ε t
               (y t)) (2 * Real.pi / (2 * Ω)) 0 *ᵥ w' = μ • w' := by
-  obtain ⟨hmod, hD2⟩ := p.hopf_modal hsd hΩ hC hki hL hA hB h3 hq
+  obtain ⟨hmod, hD2⟩ := p.hopf_modal hΩ hC hki hL hA hB h3 hq
   exact TongueRealMultiplier.orbit_phasor_port_real_multiplier
     (p.contDiffAt_vfield (by simp [GFL.Parametric.AngleModulation.Params.xs]))
     (p.vfield_xs hsd) _ hΦ (by rw [hΦ0]; funext k; fin_cases k <;> simp) hvθ hΩ

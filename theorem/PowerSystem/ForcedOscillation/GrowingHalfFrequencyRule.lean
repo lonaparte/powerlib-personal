@@ -28,10 +28,10 @@ and by the misaligned-window leakage bound of `ParametricResonance.RobustHalfFre
 (2026) (growing oscillations in records).
 
 ## Results
-* `floquet_halfFrequency_rule` — a nonzero Floquet record with `μ < 0` and
-  `D + 2M ln|μ|/T ≠ 0` is parametric with a time-varying synchronizing coefficient.
 * `growing_halfFrequency_rule` — with positive damping `D > 0`, every growing or sustained
-  half-integer Floquet record (`μ ≤ −1`) is parametric.
+  half-integer Floquet record (`μ ≤ −1`) is parametric: the Floquet rule
+  `Classification.floquet_halfFrequency_rule` (a nonzero Floquet record with `μ < 0` and
+  `D + 2M ln|μ|/T ≠ 0` is parametric) with `D + 2M ln|μ|/T ≥ D > 0`.
 * `natural_mimics_growing` — the exceptional multiplier is attained: for `2Mσ = −D` and
   `M(ω² + σ²) = K_s` the natural mode `e^{σt} cos ωt` with `T = π/ω` is a Floquet record with
   `μ = −e^{σT}` and `D + 2M ln|μ|/T = 0`; for `D < 0` it grows (`μ < −1`). So `D > 0` cannot be
@@ -67,111 +67,6 @@ open powerlib.ParametricResonance.SampledSignature (samples samples_add_period)
 open powerlib.ParametricResonance.RobustHalfFrequency (recordRms exists_ne_of_lt_norm_wdft)
 
 variable {p : Params}
-
-/-- A Floquet relation on `t > a` passes to the derivative. -/
-@[tmio T, powerlib_foundation] private theorem floquet_deriv {f f' : ℝ → ℝ} {T μ a : ℝ}
-    (hf : ∀ t, HasDerivAt f (f' t) t) (hfl : ∀ t, a < t → f (t + T) = μ * f t) {t : ℝ}
-    (ht : a < t) : f' (t + T) = μ * f' t := by
-  have h1 : HasDerivAt (fun u => f (u + T)) (f' (t + T)) t := (hf (t + T)).comp_add_const t T
-  have h2 : HasDerivAt (fun u => μ * f u) (μ * f' t) t := (hf t).const_mul μ
-  have heq : (fun u => f (u + T)) =ᶠ[𝓝 t] fun u => μ * f u := by
-    filter_upwards [Ioi_mem_nhds ht] with u hu
-    exact hfl u hu
-  exact h1.unique (h2.congr_of_eventuallyEq heq)
-
-/-- **Rule P½ for Floquet records.** Let `Δδ` be a solution of the swing model (`ΔP_m`
-continuous and `T`-periodic) with `Δδ(t + T) = μ Δδ(t)` for `t ≥ 0`, `μ < 0`, nonzero at some
-`t ≥ 0`, and let `D + 2M ln|μ|/T ≠ 0`. Then the mechanism is parametric with a time-varying
-synchronizing coefficient. (A constant `K_s`, natural or forced, would make `e^{−(ln|μ|/T)t} Δδ`
-a `T`-antiperiodic solution of a constant-coefficient swing equation with damping
-`D + 2M ln|μ|/T ≠ 0`, hence zero: `Classification.halfFrequency_eq_zero_of_const`.) -/
-@[tmio M, powerlib_domain] theorem floquet_halfFrequency_rule (hp : p.Pos) (e : Mechanism)
-    (hPm : Continuous e.Pm) {T : ℝ} (hT : 0 < T) (hPmT : Periodic e.Pm T)
-    {δ δ' δ'' : ℝ → ℝ} (hδ : ∀ t, HasDerivAt δ (δ' t) t) (hδ' : ∀ t, HasDerivAt δ' (δ'' t) t)
-    (heq : ∀ t, p.M * δ'' t + p.D * δ' t + e.Ks p t * δ t = e.Pm t) {μ : ℝ} (hμ : μ < 0)
-    (hfl : ∀ t, 0 ≤ t → δ (t + T) = μ * δ t)
-    (hexc : p.D + 2 * p.M * (Real.log |μ| / T) ≠ 0) (hne : ∃ t, 0 ≤ t ∧ δ t ≠ 0) :
-    ∃ pump : ℝ → ℝ, e = .parametric pump ∧ ∃ t, pump t ≠ pump 0 := by
-  obtain ⟨t₀, ht₀, hne⟩ := hne
-  have hM := hp.M_pos
-  have hω := hp.ω₀
-  set σ := Real.log |μ| / T with hσ
-  have hfl' : ∀ t, 0 < t → δ (t + T) = μ * δ t := fun t ht => hfl t ht.le
-  have hd1 : ∀ t, 0 < t → δ' (t + T) = μ * δ' t := fun t ht => floquet_deriv hδ hfl' ht
-  have hd2 : ∀ t, 0 < t → δ'' (t + T) = μ * δ'' t := fun t ht => floquet_deriv hδ' hd1 ht
-  have key : ∀ k, (∀ t, e.Ks p t = k) → False := by
-    intro k hk
-    -- the forcing vanishes: `(μ − 1) ΔP_m = 0`
-    have hP0 : ∀ t, 0 < t → e.Pm t = 0 := by
-      intro t ht
-      have h1 := heq (t + T)
-      have h2 := heq t
-      rw [hk, hd2 t ht, hd1 t ht, hfl t ht.le, hPmT t] at h1
-      rw [hk] at h2
-      have h3 : (μ - 1) * e.Pm t = 0 := by linear_combination h1 - μ * h2
-      rcases mul_eq_zero.1 h3 with h | h
-      · linarith
-      · exact h
-    have hP : ∀ t, e.Pm t = 0 := fun t => by
-      obtain ⟨n, hn⟩ := exists_nat_gt (-t / T)
-      rw [← (hPmT.nat_mul n) t]
-      refine hP0 _ ?_
-      rw [div_lt_iff₀ hT] at hn
-      linarith
-    -- the envelope-normalized record solves a constant-coefficient swing equation
-    set z : ℝ → ℝ := fun t => Real.exp (-(σ * t)) * δ t with hz
-    set z' : ℝ → ℝ := fun t => Real.exp (-(σ * t)) * (δ' t - σ * δ t) with hz'
-    set z'' : ℝ → ℝ := fun t =>
-      Real.exp (-(σ * t)) * (δ'' t - 2 * σ * δ' t + σ ^ 2 * δ t) with hz''
-    have he : ∀ t, HasDerivAt (fun t => Real.exp (-(σ * t))) (Real.exp (-(σ * t)) * -σ) t :=
-      fun t => by
-        have := (((hasDerivAt_id t).const_mul σ).neg).exp
-        simpa using this
-    have hzd : ∀ t, HasDerivAt z (z' t) t := fun t => by
-      refine ((he t).mul (hδ t)).congr_deriv ?_
-      simp only [hz']; ring
-    have hzd' : ∀ t, HasDerivAt z' (z'' t) t := fun t => by
-      refine ((he t).mul ((hδ' t).sub ((hδ t).const_mul σ))).congr_deriv ?_
-      simp only [hz'', Pi.sub_apply]; ring
-    obtain ⟨p', hp'⟩ : ∃ p' : Params,
-        p' = ⟨p.H, p.ω₀, p.KD, k + p.D * σ + p.M * σ ^ 2, p.Kd + 2 * p.M * σ * p.ω₀⟩ := ⟨_, rfl⟩
-    have hp'M : p'.M = p.M := by rw [hp']; rfl
-    have hp'K : p'.Ks = k + p.D * σ + p.M * σ ^ 2 := by rw [hp']
-    have hp'D : p'.D = p.D + 2 * p.M * σ := by
-      rw [hp']
-      simp only [Params.D, Params.M]
-      field_simp
-      ring
-    have heqz : ∀ t, p'.M * z'' t + p'.D * z' t + p'.Ks * z t = (fun _ : ℝ => (0 : ℝ)) t := by
-      intro t
-      rw [hp'M, hp'D, hp'K]
-      have h := heq t
-      rw [hk, hP] at h
-      show p.M * z'' t + (p.D + 2 * p.M * σ) * z' t + (k + p.D * σ + p.M * σ ^ 2) * z t = 0
-      simp only [hz, hz', hz'']
-      linear_combination Real.exp (-(σ * t)) * h
-    have habs : 0 < |μ| := abs_pos.mpr hμ.ne
-    have hanti : ∀ t, 0 ≤ t → z (t + T) = -z t := by
-      intro t ht
-      simp only [hz]
-      rw [hfl t ht, show -(σ * (t + T)) = -(σ * t) + -Real.log |μ| by
-        rw [hσ]; field_simp; ring, Real.exp_add, Real.exp_neg (Real.log |μ|),
-        Real.exp_log habs, abs_of_neg hμ]
-      field_simp
-      rw [mul_div_cancel_left₀ _ hμ.ne]
-    have hzero := halfFrequency_eq_zero_of_const (p := p') (by rw [hp'M]; exact hM.ne')
-      (by rw [hp']; exact hω.ne')
-      (by rw [hp'D]; exact hexc) hT continuous_const (fun _ => rfl) hzd hzd' heqz hanti t₀ ht₀
-    simp only [hz] at hzero
-    exact hne ((mul_eq_zero.1 hzero).resolve_left (Real.exp_pos _).ne')
-  cases e with
-  | natural => exact (key p.Ks fun _ => rfl).elim
-  | forced Pm => exact (key p.Ks fun _ => rfl).elim
-  | parametric pump =>
-    refine ⟨pump, rfl, ?_⟩
-    by_contra h
-    push Not at h
-    exact key (p.Ks * (1 + pump 0)) fun t => by simp only [Mechanism.Ks, h t]
 
 /-- **Growing half-integer records are parametric under positive damping.** With `D > 0`, a
 nonzero solution of the swing model (`ΔP_m` continuous and `T`-periodic) with

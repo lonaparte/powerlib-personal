@@ -21,8 +21,9 @@ All eigen-data are explicit:
   (`Criteria.quartic_hopf_re_neg`, `ForcedOrbit.quartic_hopf_facts`).
 
 Model boundary.
-* The field `afield` of `GFL.Parametric.AngleModulation` at the operating point
-  (`V₀ sin δ₀ = X_g i_{d0}`), in the absolute PLL angle.
+* The matrix `A₀` and the quartic `D_GFL` of `GFL.Parametric.AngleModulation` (the linearization
+  of `afield` at the operating point), for arbitrary real parameters: the spectral statements
+  need no operating-point hypothesis.
 * Explicit conditions:
   * the Hopf conditions `a₁ = a₃Ω²` and `a₀ = (a₂ − Ω²)Ω²`;
   * `a₃ > 0` and `a₂ > Ω²`;
@@ -35,8 +36,8 @@ Results.
 * `gright`, `glv`, `Dgd`, `gleft`, `hasDerivAt_Dg`, `gright_res`, `gright_eig`, `glv_res`,
   `gleft_eig`, `glv_gright`, `gleft_gright` — the eigenvectors and `l r = 1`.
 * `geig_span`, `geig_stable`, `Ldc_ne_of_Dg` — the spectrum at the Hopf point: `jΩ` is
-  geometrically simple and the other modes are stable (`geig_re_neg` in
-  `AngleModulationResolvent` without `V₀ sin δ₀ = X_g i_{d0}`).
+  geometrically simple and the other modes are stable, at every parameter (no operating-point
+  hypothesis).
 * `hopf_modal` — the modal coordinates of `±jΩ` with a contracting stable block
   (`ForcedOrbit.stable_modal_of_hurwitz`) and `D_GFL(2jΩ) ≠ 0`: the modal premise of the
   end-to-end theorems.
@@ -174,13 +175,12 @@ def gleft (s : ℂ) : Fin 4 → ℂ := (s * p.Ldc s / p.Dgd s) • p.glv s
 
 /-- Under the Hopf conditions and `a₃ > 0`, `a₂ > Ω²`, every eigenvalue of `A₀` other than `±jΩ`
 has negative real part: it is a root of `D_GFL` (`Criteria.quartic_hopf_re_neg`). -/
-@[tmio M, powerlib_domain] theorem geig_stable (hsd : p.V0 * Real.sin p.δ0 = p.Xg * p.id0)
-    {Ω : ℝ} (hA : p.da1 = p.da3 * Ω ^ 2) (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3)
-    (hq : 0 < p.da2 - Ω ^ 2) (μ : ℂ) (v : Fin 4 → ℂ) (hv : v ≠ 0)
-    (he : p.A0.map (algebraMap ℝ ℂ) *ᵥ v = μ • v) (h1 : μ ≠ Ω * I) (h2 : μ ≠ -(Ω * I)) :
-    μ.re < 0 := by
+@[tmio M, powerlib_domain] theorem geig_stable {Ω : ℝ} (hA : p.da1 = p.da3 * Ω ^ 2)
+    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) (hq : 0 < p.da2 - Ω ^ 2) (μ : ℂ)
+    (v : Fin 4 → ℂ) (hv : v ≠ 0) (he : p.A0.map (algebraMap ℝ ℂ) *ᵥ v = μ • v) (h1 : μ ≠ Ω * I)
+    (h2 : μ ≠ -(Ω * I)) : μ.re < 0 := by
   have hP : p.Dg μ = 0 := by
-    rw [← p.det_characteristicMatrix_A0 hsd]
+    rw [← p.det_characteristicMatrix_A0]
     exact Criteria.det_characteristicMatrix_eq_zero_of_eigenpair _ hv he
   rw [p.Dg_eq] at hP
   exact Criteria.quartic_hopf_re_neg hA hB h3 hq hP h1 h2
@@ -205,10 +205,9 @@ eigenvectors of `jΩ` with `l r = 1`, the eigenspace is spanned by `r(jΩ)` and 
 eigenvalue has negative real part, so `ForcedOrbit.stable_modal_of_hurwitz` gives modal
 coordinates with a contracting stable block over the pump period; and `D_GFL(2jΩ) ≠ 0`
 (`ForcedOrbit.quartic_hopf_facts`). -/
-@[tmio M, powerlib_domain] theorem hopf_modal (hsd : p.V0 * Real.sin p.δ0 = p.Xg * p.id0)
-    {Ω : ℝ} (hΩ : 0 < Ω) (hC : p.C ≠ 0) (hki : p.ki ≠ 0) (hL : p.Ldc (Ω * I) ≠ 0)
-    (hA : p.da1 = p.da3 * Ω ^ 2) (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3)
-    (hq : 0 < p.da2 - Ω ^ 2) :
+@[tmio M, powerlib_domain] theorem hopf_modal {Ω : ℝ} (hΩ : 0 < Ω) (hC : p.C ≠ 0)
+    (hki : p.ki ≠ 0) (hL : p.Ldc (Ω * I) ≠ 0) (hA : p.da1 = p.da3 * Ω ^ 2)
+    (hB : p.da0 = (p.da2 - Ω ^ 2) * Ω ^ 2) (h3 : 0 < p.da3) (hq : 0 < p.da2 - Ω ^ 2) :
     (∃ (P : Matrix (Fin 4) (Fin 2 ⊕ Fin 2) ℝ) (Q : Matrix (Fin 2 ⊕ Fin 2) (Fin 4) ℝ)
       (As : Matrix (Fin 2) (Fin 2) ℝ), P * Q = 1 ∧ Q * P = 1 ∧
       Q * p.A0 * P = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
@@ -228,7 +227,7 @@ coordinates with a contracting stable block over the pump period; and `D_GFL(2j�
   have hur := p.gleft_gright hC hs hk hL hD hd
   refine ⟨ForcedOrbit.stable_modal_of_hurwitz (m := 2) (by simp) hΩ.ne'
     (p.gright_eig hC hk hL hD) (p.gleft_eig hC hs hL hD) hur (fun v hv => ?_)
-    (fun μ v hv he h1 h2 => p.geig_stable hsd hA hB h3 hq μ v hv he h1 h2) (by positivity),
+    (fun μ v hv he h1 h2 => p.geig_stable hA hB h3 hq μ v hv he h1 h2) (by positivity),
     by push_cast; exact hD2⟩
   obtain ⟨a, ha⟩ : ∃ a : ℂ, v = a • p.gright (Ω * I) := ⟨_, p.geig_span hC hk hL hv⟩
   subst ha

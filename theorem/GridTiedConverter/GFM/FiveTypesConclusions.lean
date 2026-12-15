@@ -1,6 +1,7 @@
 import theorem.GridTiedConverter.GFM.FiveTypesLinks
 import theorem.GridTiedConverter.GFM.PSCPump
 import theorem.Criteria.Hurwitz2
+import theorem.Grid.PowerFlow
 
 /-! # The five GFM + GFL systems: the conclusions, the corrections and the practical procedure
 
@@ -244,13 +245,6 @@ namespace Droop.Params
 
 variable (p : Droop.Params)
 
-/-- The frozen droop rows are the PSC loop of `PSCCore` (`k = m_p`, `ω_f = ω_c`) at `θ = 0`. -/
-@[tmio M, powerlib_domain] private theorem toDroopVSM_eq (c : Coupling) (qf : ℝ)
-    (w : Fin 2 → ℝ) (xl : Fin 4 → ℝ) :
-    p.toDroopVSM c qf w xl =
-      (⟨p.mp, p.ωc, p.Ps, p.portPower c qf w xl⟩ : PSCCore).droopVSM 0 := by
-  simp only [toDroopVSM, PSCCore.droopVSM, one_div, sub_zero]
-
 /-- **Conclusion 1, droop.** The synchronous subsystem of the droop against a stiff grid (the
 `(δ_g, p_f)` rows with `q_f`, the grid input and the GFL state frozen,
 `rows_eq_droopField`) has the Jacobian `[[0, −m_p], [ω_c K, −ω_c]]` (`K = P'(δ_g)`), and every
@@ -263,9 +257,8 @@ synchronous mode can be lightly damped only if `ω_c` is small. -/
       ∀ s : ℂ, (Linear.characteristicMatrix !![0, -p.mp; p.ωc * K, -p.ωc] s).det = 0 →
         s.im ≠ 0 → s.re = -(p.ωc / 2) := by
   set d : PSCCore := ⟨p.mp, p.ωc, p.Ps, p.portPower c qf w xl⟩
-  refine ⟨?_, fun s hs him => d.root_re (by rw [← d.charPoly]; exact hs) him⟩
-  rw [toDroopVSM_eq]
-  exact d.hasFDerivAt_field (θ := 0) (by rw [sub_zero]; exact hP)
+  exact ⟨d.hasFDerivAt_field (θ := 0) (by rw [sub_zero]; exact hP),
+    fun s hs him => d.root_re (by rw [← d.charPoly]; exact hs) him⟩
 
 end Droop.Params
 
@@ -303,49 +296,9 @@ namespace DVOC.Params
 
 variable (p : DVOC.Params)
 
-/-- The power `e₁ ī₁` of an EMF `E e^{jδ}` into a Thevenin network `R + jX` with real source `V`:
-`p = (R(E² − EV cos δ) + XEV sin δ)/(R² + X²)`, `q = (X(E² − EV cos δ) − REV sin δ)/(R² + X²)`. -/
-@[tmio M, powerlib_domain] private theorem termPower_thevenin (E δ V R X : ℝ)
-    (hZ : R ^ 2 + X ^ 2 ≠ 0) :
-    termPower 0 ((E : ℂ) * cexp (δ * I)) (((E : ℂ) * cexp (δ * I) - V) / ((R : ℂ) + X * I)) =
-      (((R * (E ^ 2 - E * V * Real.cos δ) + X * (E * V * Real.sin δ)) / (R ^ 2 + X ^ 2) : ℝ) :
-        ℂ) + ((X * (E ^ 2 - E * V * Real.cos δ) - R * (E * V * Real.sin δ)) /
-          (R ^ 2 + X ^ 2) : ℝ) * I := by
-  have hZ' : (R : ℂ) + X * I ≠ 0 := by
-    intro h
-    have h1 := congrArg Complex.re h
-    have h2 := congrArg Complex.im h
-    simp at h1 h2
-    exact hZ (by rw [h1, h2]; ring)
-  have he : cexp (δ * I) = (Real.cos δ : ℂ) + (Real.sin δ : ℂ) * I := by
-    rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-  have hcs := Real.cos_sq_add_sin_sq δ
-  rw [he, termPower]
-  generalize Real.cos δ = a at *
-  generalize Real.sin δ = b at *
-  set u := (R * (E * a - V) + X * (E * b)) / (R ^ 2 + X ^ 2) with hu
-  set w := (R * (E * b) - X * (E * a - V)) / (R ^ 2 + X ^ 2) with hw
-  have hi : (((E : ℂ) * (a + b * I) - V) / ((R : ℂ) + X * I)) = (u : ℂ) + (w : ℂ) * I := by
-    rw [div_eq_iff hZ']
-    have h1 : u * R - w * X = E * a - V := by rw [hu, hw]; field_simp; ring
-    have h2 : u * X + w * R = E * b := by rw [hu, hw]; field_simp; ring
-    apply Complex.ext <;>
-      simp only [add_re, add_im, mul_re, mul_im, sub_re, sub_im, ofReal_re, ofReal_im, I_re, I_im]
-      <;> linarith
-  rw [hi]
-  have h3 : E * a * u + E * b * w =
-      (R * (E ^ 2 - E * V * a) + X * (E * V * b)) / (R ^ 2 + X ^ 2) := by
-    rw [hu, hw]; field_simp; linear_combination (E ^ 2 * R) * hcs
-  have h4 : E * b * u - E * a * w =
-      (X * (E ^ 2 - E * V * a) - R * (E * V * b)) / (R ^ 2 + X ^ 2) := by
-    rw [hu, hw]; field_simp; linear_combination (E ^ 2 * X) * hcs
-  apply Complex.ext <;>
-    simp only [add_re, add_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, conj_re, conj_im,
-      zero_mul, sub_zero] <;> linarith
-
 /-- The stiff-DC `(δ, E)` rows (`v₁ = 1`) behind a Thevenin network `Z₁ + Z_g = R + jX` with the
 real source `v_g + Z_g I₂ = V`: `η(P₀ + k_{i1}x_I − p/E²)` and `−ηq/E + ηα(1 − E²)E` with
-`p + jq` of `termPower_thevenin`. -/
+`p + jq = e₁ ī₁` the line power `Grid.linePower_RX`. -/
 @[tmio M, powerlib_domain] private theorem stiffDC_rows (c : Coupling) (hZ1 : c.net.Z1 ≠ 0)
     (hZg : c.net.Zg ≠ 0) {R X : ℝ} (hZ : c.net.Z1 + c.net.Zg = R + X * I)
     (hRX : R ^ 2 + X ^ 2 ≠ 0) {V : ℝ} {vg Ic : ℂ} (hU : vg + c.net.Zg * Ic = V) (δ E xI : ℝ) :
@@ -363,7 +316,9 @@ real source `v_g + Z_g I₂ = V`: `η(P₀ + k_{i1}x_I − p/E²)` and `−ηq/E
     simp at h1 h2
     exact hRX (by rw [h1, h2]; ring)
   have he : emf ![δ, E, 1, xI] = (E : ℂ) * cexp (δ * I) := by simp [emf]
-  have hT := termPower_thevenin E δ V R X hRX
+  have hT := Grid.linePower_RX E V δ R X hRX
+  rw [show ∀ e i : ℂ, e * (starRingEnd ℂ) i = termPower 0 e i from fun e i => by
+    rw [termPower, zero_mul, sub_zero]] at hT
   rw [← he, ← hU, ← hZ, ← c.net.i1_thevenin hZ1 hZg hZ0] at hT
   refine ⟨?_, ?_⟩ <;> simp only [rows, Pset, hT, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two, Matrix.cons_val_three, Matrix.tail_cons, Matrix.head_cons, add_re,

@@ -309,15 +309,6 @@ frequency `α` that is not an integer multiple of `Ω = 2π/T`, `(1/L) ∫₀ᴸ
   simp only [Pi.sub_apply]
   ring
 
-/-- The constant signal is periodic with every period; its coefficient of index `0` is itself. -/
-@[tmio T, powerlib_foundation] private theorem coeff_const_zero (hT : 0 < T) (c : ℝ) :
-    coeff hT (fun _ => c) 0 = c := by
-  rw [coeff_eq_integral, kernelExp]
-  simp only [Int.cast_zero, mul_zero, zero_div, neg_zero, zero_mul, Complex.exp_zero, one_mul,
-    intervalIntegral.integral_const, sub_zero, Complex.real_smul]
-  have hT0 : (T : ℂ) ≠ 0 := by exact_mod_cast hT.ne'
-  field_simp
-
 /-- **Stationary signals.** If `f(t) → c`, the cyclic mean at `α = 0` tends to `c` and every cyclic
 mean at `α ≠ 0` tends to `0`. -/
 @[tmio T, powerlib_foundation] theorem tendsto_cyclicMean_of_tendsto {f : ℝ → ℝ}
@@ -331,7 +322,7 @@ mean at `α ≠ 0` tends to `0`. -/
     rw [ite_eq_left_iff.2 fun h => absurd rfl h]
     have h := tendsto_cyclicMean_harmonic one_pos (continuous_const (y := c))
       (fun _ => rfl) 0
-    simp only [Int.cast_zero, mul_zero, zero_div, coeff_const_zero] at h
+    simp only [Int.cast_zero, mul_zero, zero_div, coeff_const, ↓reduceIte] at h
     exact h
   · rw [ite_eq_right_iff.2 fun h => absurd h hα]
     have hT : 0 < Real.pi / |α| := div_pos Real.pi_pos (abs_pos.2 hα)
