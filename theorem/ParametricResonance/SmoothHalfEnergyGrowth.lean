@@ -12,7 +12,7 @@ equation along the forced orbit has a real multiplier `μ < −1`
 (`TongueRealMultiplier.smooth_orbit_real_multiplier_vec`); the field has a Lipschitz derivative on
 a ball (`ForcedOrbit.exists_lipschitz_ball`), hence the two-point remainder
 `‖G(t, y + e) − G(t, y + e') − J(t)(e − e')‖ ≤ L max(‖e‖, ‖e'‖) ‖e − e'‖` on a tube around the
-orbit (`two_point_remainder`); and the Chetaev argument
+orbit (`ForcedOrbit.two_point_remainder`); and the Chetaev argument
 `MixedSignature.halfEnergy_growth_of_real_multiplier` gives: the orbit has zero half-integer
 energy, while every solution started at `y(s) + θv` (`v` the real eigenvector of `μ`) has
 half-integer energy `≥ c θ² b^{2k}` over the window `[s + kT, s + (k + 2)T]` for every
@@ -44,8 +44,6 @@ half-frequency oscillation); ENTSO-E/WindEurope Technical Group on Forced Oscill
 `ForcedOrbitCritical.smooth_orbit_boundary_multipliers`.
 
 Results.
-* `two_point_remainder` — a map with an `K`-Lipschitz derivative on a ball has
-  `‖G(a + h) − G(a + h') − DG(a)(h − h')‖ ≤ K max(‖h‖, ‖h'‖) ‖h − h'‖`.
 * `smooth_orbit_halfEnergy_growth` — inside the tongue: zero half-integer energy on the orbit,
   `≥ c θ² b^{2k}` on nearby solutions along the unstable direction.
 * `smooth_orbit_halfEnergy_escape` — every such solution with `θ ≠ 0` leaves a fixed tube.
@@ -70,35 +68,6 @@ open TwoToOne (modReal)
 open BlockAveraging (expS physLeft physRight)
 open ForcedOrbit (harm smMwV matX DxC smDx smJV matX_mulVec norm_prod_zero)
 open MixedSignature (halfEnergyVec halfEnergy_periodic)
-
-section Lipschitz
-
-variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup V]
-  [NormedSpace ℝ V]
-
-/-- **Two-point Taylor remainder from a Lipschitz derivative.** If `G` has derivative
-`fderiv G` on the closed ball `B(q₀, R)`, `K`-Lipschitz there, and the ball of radius
-`max(‖h‖, ‖h'‖)` about `a` lies in it, then
-`‖G(a + h) − G(a + h') − DG(a)(h − h')‖ ≤ K max(‖h‖, ‖h'‖) ‖h − h'‖`. -/
-@[tmio T, powerlib_foundation] theorem two_point_remainder {G : P → V} {q0 : P} {R K : ℝ}
-    (hK : 0 ≤ K) (hd : ∀ q ∈ closedBall q0 R, HasFDerivAt G (fderiv ℝ G q) q)
-    (hl : ∀ q ∈ closedBall q0 R, ∀ q' ∈ closedBall q0 R,
-      ‖fderiv ℝ G q - fderiv ℝ G q'‖ ≤ K * ‖q - q'‖)
-    {a h h' : P} (hsub : closedBall a (max ‖h‖ ‖h'‖) ⊆ closedBall q0 R) :
-    ‖G (a + h) - G (a + h') - fderiv ℝ G a (h - h')‖ ≤ K * max ‖h‖ ‖h'‖ * ‖h - h'‖ := by
-  set m := max ‖h‖ ‖h'‖ with hm
-  have ha : a ∈ closedBall q0 R := hsub (mem_closedBall_self (le_max_of_le_left (norm_nonneg h)))
-  have hmem : ∀ k : P, ‖k‖ ≤ m → a + k ∈ closedBall a m := fun k hk => by
-    simpa [mem_closedBall, dist_eq_norm] using hk
-  have h1 := (convex_closedBall a m).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-    (f := G) (φ := fderiv ℝ G a) (C := K * m)
-    (fun q hq => (hd q (hsub hq)).hasFDerivWithinAt)
-    (fun q hq => (hl q (hsub hq) a ha).trans
-      (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hq) hK))
-    (hmem h' (le_max_right _ _)) (hmem h (le_max_left _ _))
-  rwa [add_sub_add_left_eq_sub] at h1
-
-end Lipschitz
 
 section Smooth
 
@@ -146,7 +115,7 @@ relative to `J(t) = smJV F q₀ d A₀' ε t (y t)`. -/
     have hmx : max ‖e‖ ‖e'‖ ≤ R / 3 := max_le he he'
     have := norm_sub_le_norm_sub_add_norm_sub q b q0
     linarith
-  have h := two_point_remainder hKL hdR hl hsub
+  have h := ForcedOrbit.two_point_remainder hKL hdR hl hsub
   rw [norm_prod_zero, norm_prod_zero] at h
   have hdiff : ((e, (0 : W)) : (X → ℝ) × W) - (e', 0) = (e - e', 0) := by ext <;> simp
   rw [hdiff, norm_prod_zero] at h

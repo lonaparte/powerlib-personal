@@ -201,20 +201,19 @@ pair, and `A_s = W' A W`, with `A W = W A_s`, `W' W = I`, `u W = 0`, `W' r = 0`
 eigen-data and a basis-free condition on the physical matrix: the spectral radius of
 `e^{TA}(I − Π)` (`Π = [Re r, −Im r][2 Re u; 2 Im u]`, the real projector onto the critical plane)
 below one. -/
-@[tmio T, powerlib_foundation] theorem stable_modal_of_eig {n m : ℕ} (hnm : n = m + 2)
-    {A : Matrix (Fin n) (Fin n) ℝ} {Ω : ℝ} (hΩ : Ω ≠ 0) {r u : Fin n → ℂ}
+@[tmio T, powerlib_foundation] theorem stable_modal_of_eig {m : ℕ} (hm : Fintype.card X = m + 2)
+    {A : Matrix X X ℝ} {Ω : ℝ} (hΩ : Ω ≠ 0) {r u : X → ℂ}
     (hr : A.map (algebraMap ℝ ℂ) *ᵥ r = ((Ω : ℂ) * I) • r)
     (hu : u ᵥ* A.map (algebraMap ℝ ℂ) = ((Ω : ℂ) * I) • u) (hur : u ⬝ᵥ r = 1) (T : ℝ)
     (hsr : spectralRadius ℂ ((expS A T * (1 - critP r * critQ u)).map (algebraMap ℝ ℂ)) < 1) :
-    ∃ (P : Matrix (Fin n) (Fin 2 ⊕ Fin m) ℝ) (Q : Matrix (Fin 2 ⊕ Fin m) (Fin n) ℝ)
+    ∃ (P : Matrix X (Fin 2 ⊕ Fin m) ℝ) (Q : Matrix (Fin 2 ⊕ Fin m) X ℝ)
       (As : Matrix (Fin m) (Fin m) ℝ), P * Q = 1 ∧ Q * P = 1 ∧
       Q * A * P = fromBlocks (Transform.complexSymm 0 Ω) 0 0 As ∧
       BlockAveraging.physLeft Q = u ∧ BlockAveraging.physRight P = r ∧
       spectralRadius ℂ ((expS As T).map (algebraMap ℝ ℂ)) < 1 := by
-  obtain ⟨W, W', hW, hWW, huW, hWr⟩ := exists_stable_basis hΩ hr hu hur (m := m)
-    (by simp [hnm])
+  obtain ⟨W, W', hW, hWW, huW, hWr⟩ := exists_stable_basis hΩ hr hu hur hm
   set As := W' * A * W
-  have e : Fin n ≃ Fin 2 ⊕ Fin m := (finCongr (by omega)).trans finSumFinEquiv.symm
+  have e : X ≃ Fin 2 ⊕ Fin m := Fintype.equivOfCardEq (by simp [hm, add_comm])
   obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := modal_of_basis e hΩ hr hu hur hW hWW huW hWr
   set P := basisP r W with hPd
   set Q := basisQ u W' with hQd
@@ -232,7 +231,7 @@ below one. -/
   have hcompl := expS_compl hPQ hQP As hA0 T hPim
   refine ⟨P, Q, As, hPQ, hQP, hA0, hL, hR, (LTI.spectralRadius_lt_one_iff_eig _).2 ?_⟩
   intro μ w hw heq
-  set v : Fin n → ℂ := P.map (algebraMap ℝ ℂ) *ᵥ Sum.elim (0 : Fin 2 → ℂ) w with hv
+  set v : X → ℂ := P.map (algebraMap ℝ ℂ) *ᵥ Sum.elim (0 : Fin 2 → ℂ) w with hv
   have hQv : Q.map (algebraMap ℝ ℂ) *ᵥ v = Sum.elim (0 : Fin 2 → ℂ) w := by
     rw [hv, Matrix.mulVec_mulVec, ← Matrix.map_mul, hQP, Matrix.map_one _ (map_zero _) (map_one _),
       Matrix.one_mulVec]

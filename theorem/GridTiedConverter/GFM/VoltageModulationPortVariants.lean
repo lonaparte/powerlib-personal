@@ -687,7 +687,7 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
   have hl := c.lag_ne hτ hΩ.ne'
   refine PortDisturbance.orbit_phasor_port_stable (c.contDiff_qfield hP hQ _ _ _).contDiffAt
     (c.qfield_eq_zero P Q δ0 E0 V0) (Pi.single 0 1) hΦ hΦ0 hvθ hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2) (Fintype.card_fin 4) hΩ.ne'
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
     hz A0' hs hg
 
@@ -732,7 +732,7 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
   have hl := c.lag_ne hτ hΩ.ne'
   refine PortDisturbance.orbit_phasor_port_unstable (c.contDiff_qfield hP hQ _ _ _).contDiffAt
     (c.qfield_eq_zero P Q δ0 E0 V0) (Pi.single 0 1) hΦ hΦ0 hvθ hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2) (Fintype.card_fin 4) hΩ.ne'
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
     hz A0' hg
 
@@ -776,7 +776,7 @@ def qG (P Q : (ℝ × ℝ) × ℝ → ℝ) (δ0 E0 V0 : ℝ) : (Fin 4 → ℝ) �
   have hl := c.lag_ne hτ hΩ.ne'
   refine PortDisturbance.orbit_phasor_port_exp_stable (c.contDiff_qfield hP hQ _ _ _).contDiffAt
     (c.qfield_eq_zero P Q δ0 E0 V0) (Pi.single 0 1) hΦ hΦ0 hvθ hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2) (Fintype.card_fin 4) hΩ.ne'
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
     hz A0' hs hg
 

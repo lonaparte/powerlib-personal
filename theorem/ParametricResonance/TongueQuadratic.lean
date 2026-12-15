@@ -32,7 +32,7 @@ Model boundary.
   detuning shift and the mean of the projected `ε²` Jacobian term (`SecondOrderAveraging`
   Corrections), which for a forced orbit is built from the second-order orbit `x₂` and the third
   derivatives of the field (`SecondOrderOrbit`; the threshold end to end for a forced orbit:
-  `SecondOrderOrbitTip.orbit_tip_threshold`). The source's `χ = 0.272`, `ε = 4.02°` against
+  `SecondOrderAveraging.orbit_tip_threshold`). The source's `χ = 0.272`, `ε = 4.02°` against
   Floquet `4.06°` for the dVOC D mode, and the `χ` column of `tab:principal`, are numerical
   evidence.
 

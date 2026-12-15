@@ -64,7 +64,8 @@ Results.
 * `halfEnergy_growth_of_real_multiplier`, `escape_of_real_multiplier` — unstable side along a
   real multiplier (real eigenvector from `Periodic.exists_real_eigvec`, Stein certificate from
   `Map.exists_stein_in_interval`).
-* `exp_halfEnergy_growth`, `mode_energy_split`, `intEnergy_lt_halfEnergy_iff`,
+* `exp_halfEnergy_growth`, `mode_energy_split` (the shift law on the window suffices),
+  `intEnergy_lt_halfEnergy_iff`, `hasSum_sq_coeff_floquet` (the split with growth over `[0, 2T]`),
   `differenced_mode` — the multiplier sign: growth alone does not identify `μ < 0`; the ratio of
   half-integer to integer energy of the differenced record does.
 
@@ -548,17 +549,19 @@ and grows by `e^{2T} = μ²` per period, exactly as for a flip mode. -/
     simp only [e2, intervalIntegral.integral_const_mul]
     ring
 
-/-- **The multiplier sign in the energy split of a real Floquet mode.** If `f(t + T) = μ f(t)`,
-then with `P = (1/(4T)) ∫_s^{s+T} f²` the half-integer energy is `(1 − μ)² P` and the
-integer-frequency energy is `(1 + μ)² P`. -/
-@[tmio T, powerlib_foundation] theorem mode_energy_split {f : ℝ → ℝ} {μ : ℝ}
-    (hf : ∀ t, f (t + T) = μ * f t) (s : ℝ) :
+/-- **The multiplier sign in the energy split of a real Floquet mode.** If `f(t + T) = μ f(t)` on
+the window `[s, s + T]`, then with `P = (1/(4T)) ∫_s^{s+T} f²` the half-integer energy is
+`(1 − μ)² P` and the integer-frequency energy is `(1 + μ)² P`. -/
+@[tmio T, powerlib_foundation] theorem mode_energy_split {f : ℝ → ℝ} {μ s : ℝ}
+    (hf : ∀ t ∈ uIcc s (s + T), f (t + T) = μ * f t) :
     halfEnergy T f s = (1 - μ) ^ 2 * ((4 * T)⁻¹ * ∫ t in s..s + T, f t ^ 2) ∧
       intEnergy T f s = (1 + μ) ^ 2 * ((4 * T)⁻¹ * ∫ t in s..s + T, f t ^ 2) := by
-  have e1 : ∀ t, (f t - f (t + T)) ^ 2 = (1 - μ) ^ 2 * f t ^ 2 := fun t => by rw [hf]; ring
-  have e2 : ∀ t, (f t + f (t + T)) ^ 2 = (1 + μ) ^ 2 * f t ^ 2 := fun t => by rw [hf]; ring
+  have e1 : ∫ t in s..s + T, (f t - f (t + T)) ^ 2 = ∫ t in s..s + T, (1 - μ) ^ 2 * f t ^ 2 :=
+    intervalIntegral.integral_congr fun t ht => by simp only [hf t ht]; ring
+  have e2 : ∫ t in s..s + T, (f t + f (t + T)) ^ 2 = ∫ t in s..s + T, (1 + μ) ^ 2 * f t ^ 2 :=
+    intervalIntegral.integral_congr fun t ht => by simp only [hf t ht]; ring
   unfold halfEnergy intEnergy
-  simp only [e1, e2, intervalIntegral.integral_const_mul]
+  rw [e1, e2, intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
   constructor <;> ring
 
 /-- **Discriminator of the multiplier sign.** For a real Floquet mode `f(t + T) = μ f(t)` with
@@ -566,10 +569,30 @@ integer-frequency energy is `(1 + μ)² P`. -/
 @[tmio T, powerlib_foundation] theorem intEnergy_lt_halfEnergy_iff (hT : 0 < T) {f : ℝ → ℝ}
     {μ : ℝ} (hf : ∀ t, f (t + T) = μ * f t) {s : ℝ} (hP : 0 < ∫ t in s..s + T, f t ^ 2) :
     intEnergy T f s < halfEnergy T f s ↔ μ < 0 := by
-  obtain ⟨h1, h2⟩ := mode_energy_split hf s
+  obtain ⟨h1, h2⟩ := mode_energy_split (s := s) fun t _ => hf t
   have hP' : 0 < (4 * T)⁻¹ * ∫ t in s..s + T, f t ^ 2 := mul_pos (by positivity) hP
   rw [h1, h2, mul_lt_mul_iff_left₀ hP']
   constructor <;> intro h <;> nlinarith
+
+/-- **Fold identity with growth, continuous signals.** For `f` continuous on `[0, 2T]` with
+`f(t + T) = μ f(t)` on `[0, T]` (`μ` real): the half-integer energy over `[0, 2T]` is
+`(1 − μ)² (1/(4T)) ∫₀ᵀ f²` and the integer energy `(1 + μ)² (1/(4T)) ∫₀ᵀ f²`
+(`hasSum_halfEnergy`, `hasSum_intEnergy` at `s = 0` and `mode_energy_split`). -/
+@[tmio T, powerlib_foundation] theorem hasSum_sq_coeff_floquet (hT : 0 < T) {f : ℝ → ℝ}
+    (hf : ContinuousOn f (Icc 0 (2 * T))) {μ : ℝ} (hμ : ∀ t ∈ Icc 0 T, f (t + T) = μ * f t) :
+    HasSum (fun k : ℤ => ‖coeff (mul_pos two_pos hT) f (2 * k + 1)‖ ^ 2)
+        ((1 - μ) ^ 2 * ((4 * T)⁻¹ * ∫ t in (0 : ℝ)..T, f t ^ 2)) ∧
+      HasSum (fun k : ℤ => ‖coeff (mul_pos two_pos hT) f (2 * k)‖ ^ 2)
+        ((1 + μ) ^ 2 * ((4 * T)⁻¹ * ∫ t in (0 : ℝ)..T, f t ^ 2)) := by
+  have hf' : ContinuousOn f (Icc 0 (0 + 2 * T)) := by rwa [zero_add]
+  obtain ⟨e1, e2⟩ := mode_energy_split (T := T) (s := 0) fun t ht =>
+    hμ t (by rwa [zero_add, uIcc_of_le hT.le] at ht)
+  have h1 := hasSum_halfEnergy hT hf'
+  have h2 := hasSum_intEnergy hT hf'
+  rw [e1] at h1
+  rw [e2] at h2
+  simp only [zero_add] at h1 h2
+  exact ⟨h1, h2⟩
 
 /-- **The differenced record isolates the mode.** If `x = y + p` with `y` `T`-periodic (the forced
 orbit) and `p(t + T) = μ p(t)` (a real Floquet mode), the differenced record

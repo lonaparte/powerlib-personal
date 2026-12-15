@@ -54,7 +54,7 @@ Results.
 * Order-`ε²` time scaling: `detunedRem2`, `physJ_detuned2`, `monodromy_detuned2`,
   `detunedRem2_bound` (uniform in the offset and the constant `ε²` term).
 * Pair with vanishing first-order slow flow, uniformly over a compact family: `pair_family`.
-* `2 × 2` second-order slow flows of a pair: `tongueN`, `continuous_tongueN`, `norm_le_of_det`,
+* `2 × 2` second-order slow flows of a pair: `tongueN`, `continuous_tongueN`,
   `tongue_root_unstable`, `tongue_root_re_le`, `tongue_root_im_ge`; multipliers:
   `norm_one_add_lt_one`, `abs_trace_lt_two_of_nonreal`; `eventually_le_of_continuous`.
 * The Mathieu pair: `modalL`, `modalR`, `modalLam`, `modalG`, `mathieuData`, `mathieuData_Mhat`
@@ -288,7 +288,7 @@ within `O(ε³)` of `c(I + Tε²N̂_p)`, and `Z = (c⁻¹C₀⁻¹X(T)C₀ − I
     rw [Data.slow, show e.Mhat = d.Mhat from rfl, hM, smul_zero, zero_add]
   set C₀ := e.nearId ε 0 with hC₀
   have hC0h : ‖C₀ - 1‖ ≤ 1 / 2 := e.nearId_half hε0.le hε1 hWV hεw
-  obtain ⟨-, hinv', hinv, hinvn⟩ := SecondOrderAveraging.near_one hC0h
+  obtain ⟨-, hinv', hinv, hinvn, -⟩ := BlockAveraging.near_one hC0h
   set Q := C₀⁻¹ * X T * C₀ with hQ
   have hTe : (0 : ℝ) < T * ε ^ 2 := by positivity
   have hTe' : ((T * ε ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hTe.ne'
@@ -403,15 +403,6 @@ def tongueN (b c σ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
     one_apply_ne (show (0 : Fin 2) ≠ 1 by decide), one_apply_ne (show (1 : Fin 2) ≠ 0 by decide),
     smul_eq_mul, mul_one, mul_zero]
   ring
-
-/-- A root of `det(y − Z)` is at most `‖Z‖`. -/
-@[tmio T, powerlib_foundation] theorem norm_le_of_det {Z : Matrix (Fin 2) (Fin 2) ℂ}
-    {y : ℂ} (hy : (y • (1 : Matrix (Fin 2) (Fin 2) ℂ) - Z).det = 0) : ‖y‖ ≤ ‖Z‖ := by
-  obtain ⟨u, hu, hZu⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hy
-  rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hZu
-  have h := linfty_opNorm_mulVec Z u
-  rw [← hZu, norm_smul] at h
-  exact le_of_mul_le_mul_right h (norm_pos_iff.2 hu)
 
 /-- **The mean and the discriminant of a perturbed `tongueN`.** If `‖Z − tongueN b c σ‖ ≤ δ ≤ 1`
 and `|b| + |c| + |σ| ≤ B`, then `|m + σ| ≤ δ` and `|D − (c² − b²)| ≤ (4B + 2)δ` (`det_sub_two`). -/
@@ -1050,7 +1041,7 @@ over `K` of `σ̂ − √(max(a₂² − b², 0))`). -/
     have := hκK q hq
     linarith
   have hy' : ‖y‖ ≤ |BN| + 1 := by
-    refine (norm_le_of_det hy).trans ?_
+    refine (SecondOrderAveraging.norm_le_of_det hy).trans ?_
     have h1 : ‖Z‖ ≤ ‖tongueN (q.1 + k) c q.2‖ + |C'| * ε := by
       have := norm_add_le (Z - tongueN (q.1 + k) c q.2) (tongueN (q.1 + k) c q.2)
       rw [sub_add_cancel] at this

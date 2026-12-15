@@ -37,9 +37,12 @@ A. V. Oppenheim, R. W. Schafer, "Discrete-Time Signal Processing", 3rd ed. (2010
 Results.
 * `winVar`, `winVar_nonneg`, `winVar_rect` — the variation constant; `1/M` for the rectangular
   window `w ≡ 1/M`.
-* `norm_sum_range_le_of_antiperiodic`, `norm_sum_mul_le_of_antiperiodic` — bounded partial sums
-  of antiperiodic sequences, and their windowed sums `≤ V(w) Σ_{n<N} |u_n|`.
-* `wdft_eq_sum` — the windowed DFT from sample `0` as a plain sum.
+* `norm_sum_range_le_of_antiperiodic`, `norm_sum_range_le_of_periodic`,
+  `norm_sum_mul_le_of_partial`, `norm_sum_mul_le_of_antiperiodic` — bounded partial sums of
+  antiperiodic and of zero-mean periodic sequences, windowed sums `≤ V(w) B` from partial sums
+  `≤ B`, so `≤ V(w) Σ_{n<N} |u_n|` for antiperiodic `u`.
+* `wdft_eq_sum`, `norm_wdft_le_of_bound` — the windowed DFT from sample `0` as a plain sum;
+  `|y_k| ≤ η` on the window gives `|Σ_{k<M} w_k y_k e^{−iθk}| ≤ (Σ_{k<M} |w_k|) η`.
 * `norm_wdft_periodic_half_le`, `norm_wdft_antiperiodic_int_le` — leakage of periodic content
   into half-integer probes and of antiperiodic content into integer probes, any window length.
 * `norm_dft_periodic_half_le`, `norm_dft_antiperiodic_int_le` — rectangular window: leakage at
@@ -115,12 +118,29 @@ every partial sum satisfies `|Σ_{n<m} u_n| ≤ Σ_{n<N} |u_n|`, whatever `m`: c
   rw [show (∑ n ∈ range m, u n) = S m from rfl, ← hm, hq]
   exact hsmall _ (Nat.mod_lt _ h2N)
 
-/-- **Windowed sums of an antiperiodic sequence** (summation by parts): for `u_{n+N} = −u_n`,
-`|Σ_{n<M} w_n u_n| ≤ V(w) Σ_{n<N} |u_n|` with `V(w)` the total variation `winVar w M`. -/
-@[tmio T, powerlib_foundation] theorem norm_sum_mul_le_of_antiperiodic {N : ℕ} {u : ℕ → ℂ}
-    (hu : ∀ n, u (n + N) = -u n) (w : ℕ → ℂ) (M : ℕ) :
-    ‖∑ n ∈ range M, w n * u n‖ ≤ winVar w M * ∑ n ∈ range N, ‖u n‖ := by
-  have hB := norm_sum_range_le_of_antiperiodic hu
+/-- **Partial sums of a zero-mean periodic sequence stay bounded.** If `u_{n+N} = u_n` and
+`Σ_{n<N} u_n = 0`, every partial sum satisfies `|Σ_{n<m} u_n| ≤ Σ_{n<N} |u_n|`. -/
+@[tmio T, powerlib_foundation] theorem norm_sum_range_le_of_periodic {N : ℕ}
+    (hN : N ≠ 0) {u : ℕ → ℂ} (hu : ∀ n, u (n + N) = u n) (h0 : ∑ n ∈ range N, u n = 0)
+    (m : ℕ) : ‖∑ n ∈ range m, u n‖ ≤ ∑ n ∈ range N, ‖u n‖ := by
+  have hq : ∀ q r, ∑ n ∈ range (N * q + r), u n = ∑ n ∈ range r, u n := by
+    intro q r
+    induction q with
+    | zero => simp
+    | succ q ih =>
+      rw [show N * (q + 1) + r = N + (N * q + r) by ring, sum_range_add, h0, zero_add, ← ih]
+      refine sum_congr rfl fun n _ => ?_
+      rw [add_comm, hu]
+  rw [← Nat.div_add_mod m N, hq]
+  exact (norm_sum_le _ _).trans (sum_le_sum_of_subset_of_nonneg
+    (range_mono (Nat.mod_lt _ (Nat.pos_of_ne_zero hN)).le) fun _ _ _ => norm_nonneg _)
+
+/-- **Windowed sums from bounded partial sums** (summation by parts): if every partial sum
+`|Σ_{n<m} u_n| ≤ B`, then `|Σ_{n<M} w_n u_n| ≤ V(w) B` with `V(w)` the total variation
+`winVar w M`. -/
+@[tmio T, powerlib_foundation] theorem norm_sum_mul_le_of_partial {u : ℕ → ℂ} {B : ℝ}
+    (hB : ∀ m, ‖∑ n ∈ range m, u n‖ ≤ B) (w : ℕ → ℂ) (M : ℕ) :
+    ‖∑ n ∈ range M, w n * u n‖ ≤ winVar w M * B := by
   have h := sum_range_by_parts w u M
   simp only [smul_eq_mul] at h
   rw [h, winVar, add_mul, sum_mul]
@@ -128,6 +148,13 @@ every partial sum satisfies `|Σ_{n<m} u_n| ≤ Σ_{n<N} |u_n|`, whatever `m`: c
   · rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hB M) (norm_nonneg _)
   · refine (norm_sum_le _ _).trans (sum_le_sum fun k _ => ?_)
     rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hB _) (norm_nonneg _)
+
+/-- **Windowed sums of an antiperiodic sequence** (summation by parts): for `u_{n+N} = −u_n`,
+`|Σ_{n<M} w_n u_n| ≤ V(w) Σ_{n<N} |u_n|` with `V(w)` the total variation `winVar w M`. -/
+@[tmio T, powerlib_foundation] theorem norm_sum_mul_le_of_antiperiodic {N : ℕ} {u : ℕ → ℂ}
+    (hu : ∀ n, u (n + N) = -u n) (w : ℕ → ℂ) (M : ℕ) :
+    ‖∑ n ∈ range M, w n * u n‖ ≤ winVar w M * ∑ n ∈ range N, ‖u n‖ :=
+  norm_sum_mul_le_of_partial (norm_sum_range_le_of_antiperiodic hu) w M
 
 /-! ## Periodic and antiperiodic parts seen through misaligned windows -/
 
@@ -137,6 +164,20 @@ every partial sum satisfies `|Σ_{n<m} u_n| ≤ Σ_{n<N} |u_n|`, whatever `m`: c
   simp only [wdft, zero_add]
   refine sum_congr rfl fun n _ => ?_
   push_cast; ring
+
+/-- **Deviation bound of a windowed DFT.** `|y_k| ≤ η` on the window gives
+`|Σ_{k<M} w_k y_k e^{−iθk}| ≤ (Σ_{k<M} |w_k|) η`. -/
+@[tmio T, powerlib_foundation] theorem norm_wdft_le_of_bound (w : ℕ → ℂ) (M : ℕ) (θ : ℝ)
+    {y : ℤ → ℂ} {η : ℝ} (hy : ∀ k : ℕ, k < M → ‖y k‖ ≤ η) :
+    ‖wdft w M θ y 0‖ ≤ (∑ k ∈ Finset.range M, ‖w k‖) * η := by
+  unfold wdft
+  rw [Finset.sum_mul]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k hk => ?_)
+  have he : ‖cexp (-(θ * (((0 : ℤ) + k : ℤ) : ℂ) * I))‖ = 1 := by
+    rw [show -(θ * (((0 : ℤ) + k : ℤ) : ℂ) * I) = ((-(θ * k) : ℝ) : ℂ) * I by push_cast; ring]
+    exact Complex.norm_exp_ofReal_mul_I _
+  rw [norm_mul, norm_mul, he, mul_one, zero_add]
+  exact mul_le_mul_of_nonneg_left (hy k (Finset.mem_range.mp hk)) (norm_nonneg _)
 
 /-- **Leakage of a periodic component into a half-integer probe.** For a record that is
 `N`-periodic (`p_{n+N} = p_n`: a `T`-periodic signal sampled with `h = T/N`), a window `w` of

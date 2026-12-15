@@ -86,7 +86,7 @@ Results.
     `tip_stable2`, `tip_unstable2`; uniformly over a compact `σ₂`-range, threshold `c + O(ε)`:
     `tip_threshold_unif`, `tip_threshold_compact`), for the physical variational matrix
     (`SecondOrderOrbitTip`: `physJ_tip_threshold`, `physJ_tip_threshold_unif`) and end to end
-    for the forced orbit of a smooth field (`SecondOrderOrbitTip.orbit_tip_threshold`, `κ₂` from
+    for the forced orbit of a smooth field (`SecondOrderAveraging.orbit_tip_threshold`, `κ₂` from
     the orbit's `N₂` in closed form, `SecondOrderOrbit.orbitN2_harm`; uniformly over a compact
     family of fields: `orbit_tip_threshold_unif`, `orbit_tip_threshold_compact`), with the
     coefficient corrected (C below);
@@ -115,7 +115,7 @@ Results.
     (`PumpMetrics.cancelIndex_eq_one_iff`) and the corrected threshold (`TongueQuadratic`
     `tipRatio_eq`, `secondOrder_tip`, `tipRatio_lt_one_iff`, `tendsto_tipRatio`; at Floquet level
     `SecondOrderAveraging.Data.tip_threshold`, `tip_threshold_unif`; end to end for a forced
-    orbit `SecondOrderOrbitTip.orbit_tip_threshold`, uniformly over a compact family of fields
+    orbit `SecondOrderAveraging.orbit_tip_threshold`, uniformly over a compact family of fields
     `orbit_tip_threshold_unif`), with C below; the orbit's extra tip term for the additive
     five-types pump, `Re (L N̄₂ R)_mm` (`δ(m) = 0`): P (`LurOrbit`: `orbit_simple_additive`,
     `orbit_tipCoeff_additive`), in closed form and with its sign for the reduced
@@ -156,7 +156,7 @@ Results.
     `2σ/|g|` is `Combination.tipEps_principal` and `slowFlow_threshold_iff`
     (`Element.canonical_threshold_iff`), the correction `secondOrder_tip` (Floquet level:
     `SecondOrderAveraging.Data.tip_threshold`; end to end for a forced orbit, with `c` computed
-    from the orbit data: `SecondOrderOrbitTip.orbit_tip_threshold`; for the additive pump the
+    from the orbit data: `SecondOrderAveraging.orbit_tip_threshold`; for the additive pump the
     orbit adds `Re (L N̄₂ R)_mm`, `LurOrbit.orbit_tipCoeff_additive`, `FiveTypesSecondOrder`,
     `FiveTypesPortOrbit`),
     `C` and `χ` values N.
@@ -217,7 +217,7 @@ Corrections.
   `O(ε)` band around `σ₂ = c` (`tip_threshold_unif`; for the physical variational matrix
   `SecondOrderOrbitTip.physJ_tip_threshold_unif`), and end to end for the forced orbit of a
   smooth field driven by a phasor, with `κ₂` from the orbit's `N₂`
-  (`SecondOrderOrbitTip.orbit_tip_threshold`), also uniformly over a compact family of fields
+  (`SecondOrderAveraging.orbit_tip_threshold`), also uniformly over a compact family of fields
   `F_p` with uniform `C⁴` bounds on a fixed ball (`orbit_tip_threshold_unif`,
   `orbit_tip_threshold_compact`).
 * Conclusion 6 and §4 item 2: a modulated damping alone keeps `K` real (`η ∈ {0, 1}`, possibly

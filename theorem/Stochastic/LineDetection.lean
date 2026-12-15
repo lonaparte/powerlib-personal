@@ -173,25 +173,7 @@ vectors `aₖ` are pairwise orthogonal, the variables `Xₖ = Σₙ aₖₙ wₙ
     (hj : ¬ (M : ℤ) ∣ j) : ∑ k ∈ range M, cexp (2 * Real.pi * I * j * k / M) = 0 := by
   rcases Nat.eq_zero_or_pos M with h0 | hpos
   · subst h0; simp
-  have hM : (M : ℂ) ≠ 0 := by exact_mod_cast hpos.ne'
-  set q := cexp (2 * Real.pi * I * j / M)
-  have hq : q ≠ 1 := by
-    intro h
-    obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp h
-    apply hj
-    refine ⟨n, ?_⟩
-    rw [div_eq_iff hM] at hn
-    have h2 : (2 * Real.pi * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-    have : (j : ℂ) = M * n := mul_left_cancel₀ h2 (by linear_combination hn)
-    exact_mod_cast this
-  have hqM : q ^ M = 1 := by
-    rw [← Complex.exp_nat_mul]
-    have : (M : ℂ) * (2 * Real.pi * I * j / M) = j * (2 * Real.pi * I) := by field_simp
-    rw [this, Complex.exp_int_mul_two_pi_mul_I]
-  have hterm : ∀ k : ℕ, cexp (2 * Real.pi * I * j * k / M) = q ^ k := by
-    intro k; rw [← Complex.exp_nat_mul]; congr 1; ring
-  simp_rw [hterm]
-  rw [geom_sum_eq hq, hqM, sub_self, zero_div]
+  rw [Signal.CrossSpectrum.sum_exp_root hpos.ne', if_neg hj]
 
 @[tmio T, powerlib_foundation] private theorem exp_arg_eq (M : ℕ) (j : ℤ) (k : ℕ) :
     (2 * Real.pi * I * j * k / M : ℂ) = ((2 * Real.pi * j * k / M : ℝ) : ℂ) * I := by

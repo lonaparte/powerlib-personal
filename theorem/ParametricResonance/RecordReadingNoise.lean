@@ -6,7 +6,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 
 /-! # Noise models for the readings of the record classifier
 
-`RecordClassifierNoise.classifyRecord_noise` bounds the probability that white Gaussian sample
+`RecordClassifier.classifyRecord_noise` bounds the probability that white Gaussian sample
 noise changes the verdict of `RecordClassifier.classifyRecord` when the four readings of the record
 (TR-110 slope, pump estimate `Ω̂`, line frequencies `ν̂₁`, `ν̂₂`) are kept at their clean values.
 This module computes the readings FROM THE SAMPLES by estimators (`Readers`), gives concrete
@@ -47,8 +47,9 @@ Signal Processing, Vol. I" (1993) §13 (frequency estimation), P. Stoica, R. Mos
 Analysis of Signals" (2005) §4 (line-spectra recurrences).
 
 Results.
-* `abs_sup'_add_sub_le`, `abs_samplePP_add_sub_le`, `abs_log_sub_log_le`, `olsSlope_add`,
-  `abs_sampledSlope_add_sub_le` — the sampled slope and its deviation bound.
+* `abs_sup'_add_sub_le`, `abs_samplePP_add_sub_le`, `abs_log_sub_log_le`,
+  `abs_sampledSlope_add_sub_le` — the sampled slope and its deviation bound (additivity of the
+  slope in the data: `LTI.StartUp.olsSlope_add`).
 * `lineCos_sinusoid`, `lineFreq_sinusoid` (exactness), `abs_lineCos_add_sub_le`,
   `abs_arccos_sub_le`, `abs_lineFreq_add_sub_le` — the frequency estimator and its deviation bound.
 * `prob_exists_abs_gt_le` (`P(∃ n ∈ W, |e_n| > η) ≤ |W| e^{−η²/(2v)}`),
@@ -160,13 +161,6 @@ def sampledSlope (N P : ℕ) (y : ℤ → ℝ) : ℝ :=
     linarith
   · exact key hx0 hy
 
-/-- The least-squares slope is additive in the data. -/
-@[tmio T, powerlib_foundation] theorem olsSlope_add {ι : Type*} (s : Finset ι) (u z η : ι → ℝ) :
-    olsSlope s u (fun i => z i + η i) = olsSlope s u z + olsSlope s u η := by
-  rw [olsSlope, olsSlope, olsSlope, ← add_div, Finset.expect_add_distrib, ← Finset.sum_add_distrib]
-  congr 1
-  exact Finset.sum_congr rfl fun i _ => by ring
-
 /-- **Deviation of the sampled TR-110 slope.** Clean increments `X_i − X_{i−1} ≥ a` for
 `i = 1, …, P` (`P ≥ 2`), a perturbation `|e_n| ≤ η` of the samples `0, …, (P + 1)N` with
 `8η ≤ a`: the sampled slope moves by at most `(8η/a) √(12/(P² − 1))`. -/
@@ -205,7 +199,7 @@ def sampledSlope (N P : ℕ) (y : ℤ → ℝ) : ℝ :=
   have hsplit : sampledSlope N P (fun n => y n + e n) =
       sampledSlope N P y +
         olsSlope (Finset.Icc 1 P) (fun i : ℕ => (i : ℝ)) (fun i => z' i - z i) := by
-    rw [sampledSlope, sampledSlope, ← olsSlope_add]
+    rw [sampledSlope, sampledSlope, ← LTI.StartUp.olsSlope_add]
     congr 1
     funext i
     simp only [z, z']

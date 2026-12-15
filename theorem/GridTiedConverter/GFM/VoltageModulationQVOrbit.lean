@@ -433,7 +433,7 @@ inside the unit circle. -/
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
     (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0) hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2) (Fintype.card_fin 4) hΩ.ne'
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
     hz A0' hs ?_
   rw [hA1]; exact hg
@@ -482,7 +482,7 @@ parametric instability: `|λ₁| < |g_V/2|` makes the forced orbit Floquet unsta
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
     (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0) hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2) (Fintype.card_fin 4) hΩ.ne'
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
     hz A0' ?_
   rw [hA1]; exact hg
@@ -528,7 +528,7 @@ forced orbit exists and is locally exponentially stable for the nonlinear driven
     (c.forced (2 * Ω * I) Vh)
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
     (c.contDiff_qfield hP hQ _ _ _).contDiffAt (c.qfield_eq_zero P Q δ0 E0 V0) hΩ
-    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne'
+    (hm ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2) (Fintype.card_fin 4) hΩ.ne'
       (c.right_eig hω0 hH hτ hl hF) (c.left_eig hω0 hH hτ hl hF) (c.left_right hω0 hH hl hFd) _ hsr)
     hz A0' hs ?_
   rw [hA1]; exact hg

@@ -43,7 +43,7 @@ Source: "五类 GFM + GFL 系统的参数振荡" (GFM_five_types_general_form, 2
 (`χ = ε₁² Re s₂/σ`), §2 conclusion 4 (`ε = ε₁(√(1 + 4χ) − 1)/(2χ)`), §5 step 2.
 
 Results.
-* The tip roots: `tipCoeff`, `slow_sum_prod`, `small_root`, `continuous_tipCoeff`,
+* The tip roots: `tipCoeff`, `slow_sum_prod`, `small_root`,
   `continuousOn_tipCoeff` (continuous on `tr S₁ ≠ 0`), `exists_lower_unif` (finitely many
   continuous positive functions are `≥ δ > 0` on a compact set), `tipCoeff_sub_smul_one`,
   `slow_roots` (uniform over a compact set of `S₂`), `tip_est`,
@@ -56,7 +56,7 @@ Corrections.
 * Five-types §1.3, conclusion 4 and §5 step 2: the coefficient of `χ` that sets the Floquet
   threshold is `c = σ₂ + Re κ₂` (`Data.tip_threshold`, `Data.tip_threshold_unif`), not `Re s₂`;
   `SecondOrderAveraging` Corrections and `SecondOrderOrbit` give `N̂` for a forced orbit, and
-  `SecondOrderOrbitTip.orbit_tip_threshold` the threshold end to end for a forced orbit.
+  `SecondOrderAveraging.orbit_tip_threshold` the threshold end to end for a forced orbit.
 
 Family and connection conclusions.
 * None: generic statements about a modulated linear system in modal coordinates; no model family.

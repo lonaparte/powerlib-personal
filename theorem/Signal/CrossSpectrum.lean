@@ -56,6 +56,8 @@ Results.
   `CrossSpectrumStatistics.momentIndex_le_one`) equals `1` exactly when `(S_g,s)` is a nonzero
   multiple of `(S_r,s)` (`norm_inner_eq_norm_iff`), so for rank-one channels; and
   `1 − C(x, κx + e) ≤ ‖e‖² / ‖κx + e‖²`.
+* `sum_exp_root`, `sum_norm_sq_dft` — orthogonality of the `K`-th roots of unity; discrete
+  Parseval `Σ_{k<N} |Σ_{n<N} x_n e^{−2πikn/N}|² = N Σ_{n<N} |x_n|²`.
 * `modal_conv`, `dft_twiceRe`, `residue`, `residue_eq_mul`, `dft_rankOne_of_modal` — the modal
   convolution `Σ_m 2 Re(β z^{k−m}) q[m]` of one mode with real noise is `2 Re(β s[k])` with the
   common random sinusoid `s[k] = Σ_m z^{k−m} q[m]`; the channel residue `β_r = (c_r u)(v b)` has
@@ -398,5 +400,92 @@ window, hence `S_g = |β_g/β_r|² S_r` (`crossSpectrumDiff_rankOne`) and `C = 1
       βg / βr * dft N Ω (fun k => ((2 * (βr * s k).re : ℝ) : ℂ)) j := by
   rw [dft_twiceRe, dft_twiceRe, himg, mul_zero, add_zero, mul_zero, add_zero]
   field_simp
+
+/-! ## Roots of unity and the discrete Parseval identity -/
+
+/-- **Orthogonality of the roots of unity.** `Σ_{n<K} e^{2πijn/K} = K` if `K ∣ j` and `0`
+otherwise. -/
+@[tmio T, powerlib_foundation] theorem sum_exp_root {K : ℕ} (hK : K ≠ 0) (j : ℤ) :
+    ∑ n ∈ range K, cexp (2 * Real.pi * I * j * n / K) = if (K : ℤ) ∣ j then (K : ℂ) else 0 := by
+  have hK' : (K : ℂ) ≠ 0 := by exact_mod_cast hK
+  set z : ℂ := cexp (2 * Real.pi * I * j / K) with hzdef
+  have hz : ∀ n : ℕ, cexp (2 * Real.pi * I * j * n / K) = z ^ n := fun n => by
+    rw [hzdef, ← Complex.exp_nat_mul]; congr 1; ring
+  simp_rw [hz]
+  split_ifs with hd
+  · obtain ⟨q, hq⟩ := hd
+    have : z = 1 := by
+      rw [hzdef, show (2 * Real.pi * I * (j : ℂ) / K) = (q : ℂ) * (2 * Real.pi * I) by
+        rw [hq]; push_cast; field_simp]
+      exact Complex.exp_int_mul_two_pi_mul_I q
+    simp [this]
+  · have hz1 : z ≠ 1 := by
+      intro h
+      obtain ⟨q, hq⟩ := Complex.exp_eq_one_iff.mp h
+      apply hd
+      refine ⟨q, ?_⟩
+      have h2 : (2 * Real.pi * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
+      have : (j : ℂ) = K * q := by
+        rw [div_eq_iff hK'] at hq
+        apply mul_left_cancel₀ h2
+        linear_combination hq
+      exact_mod_cast this
+    have hzK : z ^ K = 1 := by
+      rw [hzdef, ← Complex.exp_nat_mul, show (K : ℂ) * (2 * Real.pi * I * j / K) =
+        (j : ℂ) * (2 * Real.pi * I) by field_simp]
+      exact Complex.exp_int_mul_two_pi_mul_I j
+    rw [geom_sum_eq hz1 K, hzK, sub_self, zero_div]
+
+/-- **Discrete Parseval identity.** For the `N`-point DFT `X_k = Σ_{n<N} x_n e^{−2πikn/N}`:
+`Σ_{k<N} |X_k|² = N Σ_{n<N} |x_n|²`. -/
+@[tmio T, powerlib_foundation] theorem sum_norm_sq_dft {N : ℕ} (hN : N ≠ 0) (x : ℕ → ℂ) :
+    ∑ k ∈ range N, ‖∑ n ∈ range N, x n * cexp (-(2 * Real.pi * I * k * n / N))‖ ^ 2 =
+      N * ∑ n ∈ range N, ‖x n‖ ^ 2 := by
+  have hc : ∀ z : ℂ, ((‖z‖ ^ 2 : ℝ) : ℂ) = z * (starRingEnd ℂ) z := fun z => by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  have hconj : ∀ k m : ℕ, (starRingEnd ℂ) (cexp (-(2 * Real.pi * I * k * m / N))) =
+      cexp (2 * Real.pi * I * k * m / N) := fun k m => by
+    rw [← Complex.exp_conj]; congr 1; simp [map_div₀, map_ofNat]; ring
+  have hprod : ∀ k n m : ℕ, cexp (-(2 * Real.pi * I * k * n / N)) *
+      cexp (2 * Real.pi * I * k * m / N) =
+        cexp (2 * Real.pi * I * ((m : ℤ) - n : ℤ) * k / N) := fun k n m => by
+    rw [← Complex.exp_add]; congr 1; push_cast; ring
+  have horth : ∀ n ∈ range N, ∀ m ∈ range N,
+      ∑ k ∈ range N, cexp (2 * Real.pi * I * ((m : ℤ) - n : ℤ) * k / N) =
+        if m = n then (N : ℂ) else 0 := by
+    intro n hn m hm
+    rw [sum_exp_root hN]
+    rw [Finset.mem_range] at hn hm
+    congr 1
+    apply propext
+    constructor
+    · rintro ⟨q, hq⟩
+      have h1 : ((m : ℤ) - n) < N := by omega
+      have h2 : -(N : ℤ) < (m : ℤ) - n := by omega
+      rcases lt_trichotomy q 0 with hq0 | rfl | hq0
+      · nlinarith
+      · omega
+      · nlinarith
+    · rintro rfl; simp
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_mul, Complex.ofReal_sum, Complex.ofReal_sum, Complex.ofReal_natCast]
+  simp_rw [hc, map_sum, map_mul, hconj, sum_mul, mul_sum]
+  calc ∑ k ∈ range N, ∑ n ∈ range N, ∑ m ∈ range N,
+        x n * cexp (-(2 * Real.pi * I * k * n / N)) *
+          ((starRingEnd ℂ) (x m) * cexp (2 * Real.pi * I * k * m / N))
+      = ∑ n ∈ range N, ∑ m ∈ range N, x n * (starRingEnd ℂ) (x m) *
+          ∑ k ∈ range N, cexp (2 * Real.pi * I * ((m : ℤ) - n : ℤ) * k / N) := by
+        rw [sum_comm]
+        refine sum_congr rfl fun n _ => ?_
+        rw [sum_comm]
+        refine sum_congr rfl fun m _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun k _ => ?_
+        rw [← hprod]; ring
+    _ = ∑ n ∈ range N, x n * (starRingEnd ℂ) (x n) * N := by
+        refine sum_congr rfl fun n hn => ?_
+        rw [sum_congr rfl fun m hm => by rw [horth n hn m hm]]
+        simp [hn]
+    _ = _ := sum_congr rfl fun n _ => by ring
 
 end powerlib.Signal.CrossSpectrum

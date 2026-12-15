@@ -71,9 +71,9 @@ IEEE 66 (1978) (windows); A. H. Nayfeh, D. T. Mook, "Nonlinear Oscillations" (19
 Results.
 * `Verdict`, `Record`, `Settings`; stages `halfStat`, `halfLine`, `strobe`, `lock`, `pairTest`;
   the procedure `classifyRecord`; `classifyRecord_table` — the decision table.
-* Stage lemmas: `norm_wdft_le_of_bound` (`|Σ w_k y_k e^{−iθk}| ≤ (Σ|w_k|) η`);
-  `halfLine_eq_true_iff`; `halfLine_sound` (D1: with `Λ ≥ N V(w) rms_N` a pass certifies a record
-  that is not `N`-periodic on the window); `halfStat_periodic` (D2: aligned rectangular window,
+* Stage lemmas (with `Signal.Leakage.norm_wdft_le_of_bound`): `halfLine_eq_true_iff`;
+  `halfLine_sound` (D1: with `Λ ≥ N V(w) rms_N` a pass certifies a record that is not
+  `N`-periodic on the window); `halfStat_periodic` (D2: aligned rectangular window,
   `N`-periodic record, every statistic `0`); `halfLine_false_of_near_periodic` (a record within
   `η` of an `N`-periodic `p` fails above `V(w) Σ_{n<N} |p_n| + (Σ|w|) η`); `halfLine_falseAlarm`
   (`P(pass) = 1 − (1 − e^{−γ})^{|J|} ≤ |J| e^{−γ}` under periodic content plus noise);
@@ -231,20 +231,6 @@ def classifyRecord (c : Settings) (R : Record) : Verdict :=
 
 /-! ## Stage lemmas -/
 
-/-- **Deviation bound of a windowed DFT.** `|y_k| ≤ η` on the window gives
-`|Σ_{k<M} w_k y_k e^{−iθk}| ≤ (Σ_{k<M} |w_k|) η`. -/
-@[tmio T, powerlib_foundation] theorem norm_wdft_le_of_bound (w : ℕ → ℂ) (M : ℕ) (θ : ℝ)
-    {y : ℤ → ℂ} {η : ℝ} (hy : ∀ k : ℕ, k < M → ‖y k‖ ≤ η) :
-    ‖wdft w M θ y 0‖ ≤ (∑ k ∈ Finset.range M, ‖w k‖) * η := by
-  unfold wdft
-  rw [Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k hk => ?_)
-  have he : ‖cexp (-(θ * (((0 : ℤ) + k : ℤ) : ℂ) * I))‖ = 1 := by
-    rw [show -(θ * (((0 : ℤ) + k : ℤ) : ℂ) * I) = ((-(θ * k) : ℝ) : ℂ) * I by push_cast; ring]
-    exact Complex.norm_exp_ofReal_mul_I _
-  rw [norm_mul, norm_mul, he, mul_one, zero_add]
-  exact mul_le_mul_of_nonneg_left (hy k (Finset.mem_range.mp hk)) (norm_nonneg _)
-
 @[tmio T, powerlib_foundation] theorem halfLine_eq_true_iff (c : Settings) (R : Record) :
     halfLine c R = true ↔ ∃ j ∈ c.J, c.Λ < halfStat c R j := by
   simp only [halfLine, decide_eq_true_eq]
@@ -295,7 +281,7 @@ the window: `y_{n+N} ≠ y_n` for some `n + N < M`. -/
     funext n
     ring
   have h1 := norm_wdft_periodic_half_le hN hp c.w R.M j
-  have h2 := norm_wdft_le_of_bound c.w R.M ((2 * j + 1) * Real.pi / R.N)
+  have h2 := Signal.Leakage.norm_wdft_le_of_bound c.w R.M ((2 * j + 1) * Real.pi / R.N)
     (y := fun n => (R.y n : ℂ) - p n) hdev
   push_cast at h1
   have h3 := norm_add_le (wdft c.w R.M ((2 * j + 1) * Real.pi / R.N) p 0)

@@ -38,11 +38,10 @@ single-bin DFT (3-20) of a sampled record and the choice of its bin), §3.1, §3
 half the pump frequency; the half-frequency rule as sharpened in `Classification`);
 A. V. Oppenheim, R. W. Schafer, "Discrete-Time Signal Processing", 3rd ed. (2010), Ch. 4 and
 Ch. 8 (sampling, aliasing, the DFT and its Parseval relation); the continuous fold identity of
-`theorem/ParametricResonance/SubharmonicContent.lean`.
+`theorem/ParametricResonance/SubharmonicContent.lean`; the roots-of-unity orthogonality and the
+discrete Parseval identity `Signal.CrossSpectrum.sum_exp_root`, `sum_norm_sq_dft`.
 
 Results.
-* `sum_exp_root`, `sum_norm_sq_dft` — orthogonality of the `K`-th roots of unity; discrete
-  Parseval `Σ_{k<N} |Σ_{n<N} x_n e^{−2πikn/N}|² = N Σ_{n<N} |x_n|²`.
 * `recordBin`, `recordBin_eq`, `recordBin_fold`, `recordBin_odd`, `recordBin_even` — the bins
   over two pump periods and their fold onto one.
 * `sum_sq_recordBin_odd`, `sum_sq_recordBin_even` — the discrete energy split.
@@ -59,9 +58,9 @@ Results.
   tail `Σ'_{|m|>N} |c_m|`, times the stop-band gain `η` behind an anti-aliasing filter.
 * `odd_record_alias` — counterexample: with `2r + 1` samples per `2T` the `T`-periodic line
   `e^{i(r+1)Ωt}` has the samples of `e^{iΩt/2}` and fills the bin `Ω/2` with amplitude `1`.
-* `floquet_record_energy`, `floquet_record_half_ge`, `hasSum_sq_coeff_floquet` — the split with
-  growth, sampled and continuous: factors `|1 − μ|²` and `|1 + μ|²`, difference
-  `−(Re μ/N) Σ_{n<N} |y_n|²`; for `Re μ ≤ 0` the half-integer energy is at least
+* `floquet_record_energy`, `floquet_record_half_ge` — the split with growth on sampled records
+  (continuous: `MixedSignature.hasSum_sq_coeff_floquet`): factors `|1 − μ|²` and `|1 + μ|²`,
+  difference `−(Re μ/N) Σ_{n<N} |y_n|²`; for `Re μ ≤ 0` the half-integer energy is at least
   `(1/(4N)) Σ_{n<N} |y_n|²`.
 * `antiperiodic_mode_recordBin`, `floquet_mode_record_energy` — sampled Floquet modes: a `μ = −1`
   mode has, in some component, only half-integer bins and a nonzero one; for a real multiplier
@@ -86,95 +85,8 @@ noncomputable section
 namespace powerlib.ParametricResonance.SampledSignature
 
 open Complex Finset Set Function Matrix
-open powerlib.Signal.CrossSpectrum (dft wdft)
+open powerlib.Signal.CrossSpectrum (dft wdft sum_exp_root sum_norm_sq_dft)
 open powerlib.SpecialFunctions.PeriodicWaves (coeff norm_cexp_neg_ofReal_mul_I)
-
-/-! ## Roots of unity and the discrete Parseval identity -/
-
-/-- **Orthogonality of the roots of unity.** `Σ_{n<K} e^{2πijn/K} = K` if `K ∣ j` and `0`
-otherwise. -/
-@[tmio T, powerlib_foundation] theorem sum_exp_root {K : ℕ} (hK : K ≠ 0) (j : ℤ) :
-    ∑ n ∈ range K, cexp (2 * Real.pi * I * j * n / K) = if (K : ℤ) ∣ j then (K : ℂ) else 0 := by
-  have hK' : (K : ℂ) ≠ 0 := by exact_mod_cast hK
-  set z : ℂ := cexp (2 * Real.pi * I * j / K) with hzdef
-  have hz : ∀ n : ℕ, cexp (2 * Real.pi * I * j * n / K) = z ^ n := fun n => by
-    rw [hzdef, ← Complex.exp_nat_mul]; congr 1; ring
-  simp_rw [hz]
-  split_ifs with hd
-  · obtain ⟨q, hq⟩ := hd
-    have : z = 1 := by
-      rw [hzdef, show (2 * Real.pi * I * (j : ℂ) / K) = (q : ℂ) * (2 * Real.pi * I) by
-        rw [hq]; push_cast; field_simp]
-      exact Complex.exp_int_mul_two_pi_mul_I q
-    simp [this]
-  · have hz1 : z ≠ 1 := by
-      intro h
-      obtain ⟨q, hq⟩ := Complex.exp_eq_one_iff.mp h
-      apply hd
-      refine ⟨q, ?_⟩
-      have h2 : (2 * Real.pi * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
-      have : (j : ℂ) = K * q := by
-        rw [div_eq_iff hK'] at hq
-        apply mul_left_cancel₀ h2
-        linear_combination hq
-      exact_mod_cast this
-    have hzK : z ^ K = 1 := by
-      rw [hzdef, ← Complex.exp_nat_mul, show (K : ℂ) * (2 * Real.pi * I * j / K) =
-        (j : ℂ) * (2 * Real.pi * I) by field_simp]
-      exact Complex.exp_int_mul_two_pi_mul_I j
-    rw [geom_sum_eq hz1 K, hzK, sub_self, zero_div]
-
-/-- **Discrete Parseval identity.** For the `N`-point DFT `X_k = Σ_{n<N} x_n e^{−2πikn/N}`:
-`Σ_{k<N} |X_k|² = N Σ_{n<N} |x_n|²`. -/
-@[tmio T, powerlib_foundation] theorem sum_norm_sq_dft {N : ℕ} (hN : N ≠ 0) (x : ℕ → ℂ) :
-    ∑ k ∈ range N, ‖∑ n ∈ range N, x n * cexp (-(2 * Real.pi * I * k * n / N))‖ ^ 2 =
-      N * ∑ n ∈ range N, ‖x n‖ ^ 2 := by
-  have hc : ∀ z : ℂ, ((‖z‖ ^ 2 : ℝ) : ℂ) = z * (starRingEnd ℂ) z := fun z => by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  have hconj : ∀ k m : ℕ, (starRingEnd ℂ) (cexp (-(2 * Real.pi * I * k * m / N))) =
-      cexp (2 * Real.pi * I * k * m / N) := fun k m => by
-    rw [← Complex.exp_conj]; congr 1; simp [map_div₀, map_ofNat]; ring
-  have hprod : ∀ k n m : ℕ, cexp (-(2 * Real.pi * I * k * n / N)) *
-      cexp (2 * Real.pi * I * k * m / N) =
-        cexp (2 * Real.pi * I * ((m : ℤ) - n : ℤ) * k / N) := fun k n m => by
-    rw [← Complex.exp_add]; congr 1; push_cast; ring
-  have horth : ∀ n ∈ range N, ∀ m ∈ range N,
-      ∑ k ∈ range N, cexp (2 * Real.pi * I * ((m : ℤ) - n : ℤ) * k / N) =
-        if m = n then (N : ℂ) else 0 := by
-    intro n hn m hm
-    rw [sum_exp_root hN]
-    rw [Finset.mem_range] at hn hm
-    congr 1
-    apply propext
-    constructor
-    · rintro ⟨q, hq⟩
-      have h1 : ((m : ℤ) - n) < N := by omega
-      have h2 : -(N : ℤ) < (m : ℤ) - n := by omega
-      rcases lt_trichotomy q 0 with hq0 | rfl | hq0
-      · nlinarith
-      · omega
-      · nlinarith
-    · rintro rfl; simp
-  apply Complex.ofReal_injective
-  rw [Complex.ofReal_mul, Complex.ofReal_sum, Complex.ofReal_sum, Complex.ofReal_natCast]
-  simp_rw [hc, map_sum, map_mul, hconj, sum_mul, mul_sum]
-  calc ∑ k ∈ range N, ∑ n ∈ range N, ∑ m ∈ range N,
-        x n * cexp (-(2 * Real.pi * I * k * n / N)) *
-          ((starRingEnd ℂ) (x m) * cexp (2 * Real.pi * I * k * m / N))
-      = ∑ n ∈ range N, ∑ m ∈ range N, x n * (starRingEnd ℂ) (x m) *
-          ∑ k ∈ range N, cexp (2 * Real.pi * I * ((m : ℤ) - n : ℤ) * k / N) := by
-        rw [sum_comm]
-        refine sum_congr rfl fun n _ => ?_
-        rw [sum_comm]
-        refine sum_congr rfl fun m _ => ?_
-        rw [mul_sum]
-        refine sum_congr rfl fun k _ => ?_
-        rw [← hprod]; ring
-    _ = ∑ n ∈ range N, x n * (starRingEnd ℂ) (x n) * N := by
-        refine sum_congr rfl fun n hn => ?_
-        rw [sum_congr rfl fun m hm => by rw [horth n hn m hm]]
-        simp [hn]
-    _ = _ := sum_congr rfl fun n _ => by ring
 
 /-! ## The record bins over two pump periods -/
 
@@ -686,36 +598,6 @@ periodic; and for `Re μ < 0` and a nonzero record it strictly exceeds the integ
       have : 0 < -(μ.re / N) := by rw [neg_pos]; exact div_neg_of_neg_of_pos hlt hN0
       positivity
     linarith
-
-/-- **Fold identity with growth, continuous signals.** For `f` continuous on `[0, 2T]` with
-`f(t + T) = μ f(t)` on `[0, T]` (`μ` real): the half-integer energy over `[0, 2T]` is
-`(1 − μ)² (1/(4T)) ∫₀ᵀ f²` and the integer energy `(1 + μ)² (1/(4T)) ∫₀ᵀ f²`
-(`Subharmonic.hasSum_sq_coeff_odd`, `Subharmonic.hasSum_sq_coeff_even`). -/
-@[tmio T, powerlib_foundation] theorem hasSum_sq_coeff_floquet {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
-    (hf : ContinuousOn f (Icc 0 (2 * T))) {μ : ℝ} (hμ : ∀ t ∈ Icc 0 T, f (t + T) = μ * f t) :
-    HasSum (fun k : ℤ => ‖coeff (mul_pos two_pos hT) f (2 * k + 1)‖ ^ 2)
-        ((1 - μ) ^ 2 * ((4 * T)⁻¹ * ∫ t in (0 : ℝ)..T, f t ^ 2)) ∧
-      HasSum (fun k : ℤ => ‖coeff (mul_pos two_pos hT) f (2 * k)‖ ^ 2)
-        ((1 + μ) ^ 2 * ((4 * T)⁻¹ * ∫ t in (0 : ℝ)..T, f t ^ 2)) := by
-  have e1 : ∫ t in (0 : ℝ)..T, (f t - f (t + T)) ^ 2 =
-      (1 - μ) ^ 2 * ∫ t in (0 : ℝ)..T, f t ^ 2 := by
-    rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr fun t ht => ?_
-    rw [uIcc_of_le hT.le] at ht
-    simp only [hμ t ht]; ring
-  have e2 : ∫ t in (0 : ℝ)..T, (f t + f (t + T)) ^ 2 =
-      (1 + μ) ^ 2 * ∫ t in (0 : ℝ)..T, f t ^ 2 := by
-    rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr fun t ht => ?_
-    rw [uIcc_of_le hT.le] at ht
-    simp only [hμ t ht]; ring
-  refine ⟨?_, ?_⟩
-  · have h := Subharmonic.hasSum_sq_coeff_odd hT hf
-    rw [e1] at h
-    convert h using 1; ring
-  · have h := Subharmonic.hasSum_sq_coeff_even hT hf
-    rw [e2] at h
-    convert h using 1; ring
 
 /-! ## Sampled Floquet modes -/
 

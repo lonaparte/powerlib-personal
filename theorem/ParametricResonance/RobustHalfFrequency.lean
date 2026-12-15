@@ -63,7 +63,8 @@ open Complex Finset
 open powerlib.Signal.Window (winTF wdft_cexp norm_wdft_cexp)
 open powerlib.Signal.CrossSpectrum (wdft dft wdft_add)
 open powerlib.Signal.Leakage (winVar winVar_nonneg wdft_eq_sum norm_wdft_periodic_half_le
-  winVar_rect fejer norm_wdft_lines_le winTF_fejer_zero norm_winTF_fejer_offset_le)
+  winVar_rect fejer norm_wdft_lines_le winTF_fejer_zero norm_winTF_fejer_offset_le
+  norm_sum_mul_le_of_partial norm_sum_range_le_of_periodic)
 open powerlib.ParametricResonance.SampledSignature (recordBin recordBin_odd
   recordBin_odd_eq_zero_iff)
 
@@ -127,32 +128,6 @@ periodicity of the record are assumed; for the rectangular window `w ≡ 1/M` th
   linarith
 
 /-! ## Two-period records: the half-integer bin through a misaligned window -/
-
-@[tmio T, powerlib_foundation] private theorem norm_sum_mul_le_of_partial {u : ℕ → ℂ} {B : ℝ}
-    (hB : ∀ m, ‖∑ n ∈ range m, u n‖ ≤ B) (w : ℕ → ℂ) (M : ℕ) :
-    ‖∑ n ∈ range M, w n * u n‖ ≤ winVar w M * B := by
-  have h := sum_range_by_parts w u M
-  simp only [smul_eq_mul] at h
-  rw [h, winVar, add_mul, sum_mul]
-  refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
-  · rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hB M) (norm_nonneg _)
-  · refine (norm_sum_le _ _).trans (sum_le_sum fun k _ => ?_)
-    rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hB _) (norm_nonneg _)
-
-@[tmio T, powerlib_foundation] private theorem norm_sum_range_le_of_periodic {N : ℕ}
-    (hN : N ≠ 0) {u : ℕ → ℂ} (hu : ∀ n, u (n + N) = u n) (h0 : ∑ n ∈ range N, u n = 0)
-    (m : ℕ) : ‖∑ n ∈ range m, u n‖ ≤ ∑ n ∈ range N, ‖u n‖ := by
-  have hq : ∀ q r, ∑ n ∈ range (N * q + r), u n = ∑ n ∈ range r, u n := by
-    intro q r
-    induction q with
-    | zero => simp
-    | succ q ih =>
-      rw [show N * (q + 1) + r = N + (N * q + r) by ring, sum_range_add, h0, zero_add, ← ih]
-      refine sum_congr rfl fun n _ => ?_
-      rw [add_comm, hu]
-  rw [← Nat.div_add_mod m N, hq]
-  exact (norm_sum_le _ _).trans (sum_le_sum_of_subset_of_nonneg
-    (range_mono (Nat.mod_lt _ (Nat.pos_of_ne_zero hN)).le) fun _ _ _ => norm_nonneg _)
 
 /-- **A misaligned, tapered window reads the half-integer bin of a two-period record.** Let the
 record be `2N`-periodic (`y_{n+2N} = y_n`: a `2T`-periodic signal sampled with `h = T/N`),

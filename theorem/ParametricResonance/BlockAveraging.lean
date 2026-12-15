@@ -59,6 +59,7 @@ Results.
   `entry_smul_one_add_le` (`‖(νI + TM)ᵢⱼ‖ ≤ ‖ν‖ + T‖M‖`, read by `BlockBoundary`).
 * `block_unstable` — with `det M_slow < 0` there is a real eigenvalue below `−1` (Schur
   complement `schur_estimate`, `opNorm_le_of_mulVec` (any normed field), `inv_norm_le`,
+  `near_one` (a matrix within `1/2` of `I`: inverse bounds, any normed field),
   `Averaging.det_add_sub_le`, intermediate values `exists_zero_of_mul_neg`, `continuous_det_sub`,
   `det_sub_same_sign`).
 * `projJ`, `rot_conj`, `integral_rot_conj` — `R(−θ) B R(θ) = C + cos 2θ N + sin 2θ NJ`; over one
@@ -434,6 +435,38 @@ unit circle for all small `ε > 0` (`cluster_stable` with `c = −1`,
     (hK : 0 ≤ K) (h : ∀ v, ‖A *ᵥ v‖ ≤ K * ‖v‖) : ‖A‖ ≤ K := by
   rw [linfty_opNorm_eq_opNorm]
   exact ContinuousLinearMap.opNorm_le_bound _ hK h
+
+/-- A matrix within `1/2` of `I` is invertible (any normed field): `‖z‖ ≤ 2‖A z‖`, `A A⁻¹ = I`,
+`A⁻¹ A = I`, `‖A⁻¹‖ ≤ 2` and `‖A⁻¹ − I‖ ≤ 2‖A − I‖`. -/
+@[tmio T, powerlib_foundation] theorem near_one {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
+    [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {A : Matrix ι ι 𝕜}
+    (hA : ‖A - 1‖ ≤ 1 / 2) :
+    (∀ z, ‖z‖ ≤ 2 * ‖A *ᵥ z‖) ∧ A * A⁻¹ = 1 ∧ A⁻¹ * A = 1 ∧ ‖A⁻¹‖ ≤ 2 ∧
+      ‖A⁻¹ - 1‖ ≤ 2 * ‖A - 1‖ := by
+  have hz : ∀ z, ‖z‖ ≤ 2 * ‖A *ᵥ z‖ := fun z => by
+    have e : z = A *ᵥ z - (A - 1) *ᵥ z := by rw [sub_mulVec, one_mulVec]; abel
+    have h1 : ‖(A - 1) *ᵥ z‖ ≤ ‖z‖ / 2 :=
+      (linfty_opNorm_mulVec _ _).trans (by nlinarith [norm_nonneg z])
+    have h2 := norm_sub_le (A *ᵥ z) ((A - 1) *ᵥ z)
+    rw [← e] at h2
+    linarith
+  have hdet : IsUnit A.det := by
+    rw [isUnit_iff_ne_zero]
+    intro h0
+    obtain ⟨v, hv, hAv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
+    have := hz v
+    rw [hAv, norm_zero, mul_zero] at this
+    exact hv (norm_le_zero_iff.1 this)
+  have h1 : A * A⁻¹ = 1 := mul_nonsing_inv A hdet
+  have h2 : A⁻¹ * A = 1 := nonsing_inv_mul A hdet
+  have hb : ‖A⁻¹‖ ≤ 2 := by
+    refine opNorm_le_of_mulVec (by norm_num) fun v => ?_
+    have := hz (A⁻¹ *ᵥ v)
+    rwa [mulVec_mulVec, h1, one_mulVec] at this
+  refine ⟨hz, h1, h2, hb, ?_⟩
+  have e1 : A⁻¹ - 1 = -(A⁻¹ * (A - 1)) := by rw [Matrix.mul_sub, h2, Matrix.mul_one]; abel
+  rw [e1, norm_neg]
+  exact (linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right hb (norm_nonneg _))
 
 /-- `μ I − S` is invertible with `‖(μ I − S)⁻¹‖ ≤ 1/δ` when `‖S‖ + δ ≤ |μ|`. -/
 @[tmio T, powerlib_foundation] theorem inv_norm_le {S : Matrix Y Y ℝ} {μ δ : ℝ} (hδ : 0 < δ)

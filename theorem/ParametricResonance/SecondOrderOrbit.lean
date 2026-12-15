@@ -72,8 +72,8 @@ Results.
 * Harmonics up to the second: `twoHarmFreq`, `twoHarmCoef`, `map_twoHarm`, `sum_twoHarmFreq`.
 * Taylor expansion to second order: `cubic_remainder_of_ball` (a map with a Lipschitz second
   derivative on a ball agrees with its quadratic Taylor polynomial up to `K‖h‖³`, `K` from the
-  radii and the Lipschitz constant), `cubic_remainder` (its case of a `C³` map), `exists_bound₂`,
-  `norm_taylor2_rest_le`, `taylor2_split`,
+  radii and the Lipschitz constant; `ForcedOrbit.taylor_two` on the smaller ball),
+  `cubic_remainder` (its case of a `C³` map), `norm_taylor2_rest_le`, `taylor2_split`,
   `bilin_cos_sin`.
 * The forced orbit to second order: `orbitH2`, `continuous_orbitH2`, `orbitH2_periodic`,
   `orbit_x2`, `smNV_sub_orbitH2`, `norm_orbitH2_le`, `orbit_second_family` (fields `F_p`,
@@ -362,8 +362,9 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddComm
 
 /-- **The cubic Taylor remainder from ball data.** If `G` is differentiable on the ball of
 radius `R₀` about `q₀` and `DG` has there, on the ball of radius `R₁`, a `K₁`-Lipschitz derivative,
-then `G` agrees with `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K₁‖h‖³` for `‖h‖ ≤ min R₀ R₁`.
-The constant depends on `G` only through `R₀`, `R₁`, `K₁`. -/
+then `G` agrees with `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K₁‖h‖³` for `‖h‖ ≤ min R₀ R₁`
+(`taylor_two` on the ball of radius `min R₀ R₁`). The constant depends on `G` only through `R₀`,
+`R₁`, `K₁`. -/
 @[tmio T, powerlib_foundation] theorem cubic_remainder_of_ball {G : P → V} {q0 : P}
     {R0 R1 K1 : ℝ} (hd0 : ∀ q ∈ closedBall q0 R0, HasFDerivAt G (fderiv ℝ G q) q) (hK1 : 0 ≤ K1)
     (hd1 : ∀ q ∈ closedBall q0 R1, HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) q) q)
@@ -372,52 +373,12 @@ The constant depends on `G` only through `R₀`, `R₁`, `K₁`. -/
     (hh : ‖h‖ ≤ min R0 R1) :
     ‖G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h h‖ ≤
       K1 * ‖h‖ ^ 3 := by
-  set B := fderiv ℝ (fderiv ℝ G) q0 with hB
-  set φ : ℝ → V := fun s => G (q0 + s • h) - s • fderiv ℝ G q0 h - (s ^ 2 / 2) • B h h
-    with hφ
-  set φ' : ℝ → V := fun s => fderiv ℝ G (q0 + s • h) h - fderiv ℝ G q0 h - s • B h h
-    with hφ'
-  have hderiv : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivWithinAt φ (φ' s) (Icc 0 1) s := by
-    intro s hs
-    have hq : q0 + s • h ∈ closedBall q0 R0 := by
-      rw [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hs.1]
-      calc s * ‖h‖ ≤ 1 * ‖h‖ := mul_le_mul_of_nonneg_right hs.2 (norm_nonneg _)
-        _ ≤ R0 := by rw [one_mul]; exact hh.trans (min_le_left _ _)
-    have h1 : HasDerivAt (fun s : ℝ => q0 + s • h) h s := by
-      simpa using ((hasDerivAt_id s).smul_const h).const_add q0
-    have h2 := (hd0 _ hq).comp_hasDerivAt s h1
-    have h3 : HasDerivAt (fun s : ℝ => s ^ 2 / 2) s s := by
-      convert (hasDerivAt_pow 2 s).div_const 2 using 1; ring
-    have h4 := (h2.sub ((hasDerivAt_id s).smul_const (fderiv ℝ G q0 h))).sub
-      (h3.smul_const (B h h))
-    simp only [id, one_smul] at h4
-    exact h4.hasDerivWithinAt
-  have hbound : ∀ s ∈ Ico (0 : ℝ) 1, ‖φ' s‖ ≤ K1 * ‖h‖ ^ 3 := by
-    intro s hs
-    have hsh : ‖s • h‖ ≤ ‖h‖ := by
-      rw [norm_smul, Real.norm_of_nonneg hs.1]
-      exact mul_le_of_le_one_left (norm_nonneg _) hs.2.le
-    have hsub : closedBall q0 ‖s • h‖ ⊆ closedBall q0 R1 :=
-      closedBall_subset_closedBall (hsh.trans (hh.trans (min_le_right _ _)))
-    have hq := quad_remainder hK1 hd1 hl1 hsub
-    have e : φ' s = (fderiv ℝ G (q0 + s • h) - fderiv ℝ G q0 - B (s • h)) h := by
-      simp only [hφ', _root_.sub_apply, map_smul, _root_.smul_apply]
-    rw [e]
-    calc ‖(fderiv ℝ G (q0 + s • h) - fderiv ℝ G q0 - B (s • h)) h‖
-        ≤ ‖fderiv ℝ G (q0 + s • h) - fderiv ℝ G q0 - B (s • h)‖ * ‖h‖ :=
-          ContinuousLinearMap.le_opNorm _ _
-      _ ≤ K1 * ‖s • h‖ ^ 2 * ‖h‖ := mul_le_mul_of_nonneg_right hq (norm_nonneg _)
-      _ ≤ K1 * ‖h‖ ^ 2 * ‖h‖ := by gcongr
-      _ = K1 * ‖h‖ ^ 3 := by ring
-  have hmv := norm_image_sub_le_of_norm_deriv_le_segment' hderiv hbound 1
-    (right_mem_Icc.2 zero_le_one)
-  have e : φ 1 - φ 0 =
-      G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • B h h := by
-    simp only [hφ, one_smul, zero_smul, add_zero, sub_zero]
-    norm_num
-    abel
-  rw [e, sub_zero, mul_one] at hmv
-  exact hmv
+  have h0 : closedBall q0 (min R0 R1) ⊆ closedBall q0 R0 :=
+    closedBall_subset_closedBall (min_le_left _ _)
+  have h1 : closedBall q0 (min R0 R1) ⊆ closedBall q0 R1 :=
+    closedBall_subset_closedBall (min_le_right _ _)
+  exact taylor_two hK1 (fun q hq => hd0 q (h0 hq)) (fun q hq => hd1 q (h1 hq))
+    (fun q hq => hl1 q (h1 hq) q0 (h1 (mem_closedBall_self ((norm_nonneg h).trans hh)))) hh
 
 /-- **The cubic Taylor remainder.** A map that is `C³` at `q₀` agrees with its second-order
 Taylor polynomial `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K‖h‖³` for `‖h‖ ≤ r`. -/
@@ -430,11 +391,6 @@ Taylor polynomial `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K‖h‖³` 
     exists_lipschitz_ball (hG.fderiv_right (m := 2) (by norm_num))
   obtain ⟨R0, K0, hR0, -, hd0, -⟩ := exists_lipschitz_ball (hG.of_le (by norm_num))
   exact ⟨min R0 R1, K1, lt_min hR0 hR1, hK1, cubic_remainder_of_ball hd0 hK1 hd1 hl1⟩
-
-/-- A continuous bilinear map is bounded: `‖B h k‖ ≤ K ‖h‖ ‖k‖` (`K = ‖B‖`). -/
-@[tmio T, powerlib_foundation] theorem exists_bound₂ (B : P →L[ℝ] P →L[ℝ] V) :
-    ∃ K, 0 ≤ K ∧ ∀ h k, ‖B h k‖ ≤ K * ‖h‖ * ‖k‖ :=
-  ⟨‖B‖, B.opNorm_nonneg, B.le_opNorm₂⟩
 
 /-- The cubic Taylor defect at `u + e` plus the cross terms `½(D²G[u, e] + D²G[e, u + e])` is
 at most `K p_h³ + K_B (p_u p_e + p_e p_h)` when `‖u + e‖ ≤ p_h ≤ r`, `‖u‖ ≤ p_u`, `‖e‖ ≤ p_e`. -/

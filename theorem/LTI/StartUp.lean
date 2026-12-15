@@ -60,9 +60,10 @@ Results.
   `E(t) = A e^{σt} + B`: `E(iT) − E((i−1)T) = A(e^{σT} − 1)e^{(i−1)σT}`; positive, with logarithm
   affine in `i` of slope `σT`, both for the natural envelope (3-3) (`A > 0`, `B = 0`, `σ > 0`) and
   the forced envelope (3-5) (`A = −A₃ < 0`, `B = A₃`, `σ < 0`).
-* `olsSlope`, `olsSlope_affine`, `olsSlope_congr`, `sum_sq_sub_expect_pos` — the least-squares
-  slope `Σ(uᵢ − ū)(zᵢ − z̄)/Σ(uᵢ − ū)²` (means `Finset.expect`) of data `zᵢ = z₀ + S uᵢ` is `S`;
-  it depends only on the data on `s`; the abscissae `1, …, N` (`N ≥ 2`) have positive spread.
+* `olsSlope`, `olsSlope_affine`, `olsSlope_congr`, `olsSlope_add`, `sum_sq_sub_expect_pos` — the
+  least-squares slope `Σ(uᵢ − ū)(zᵢ − z̄)/Σ(uᵢ − ū)²` (means `Finset.expect`) of data
+  `zᵢ = z₀ + S uᵢ` is `S`; it depends only on the data on `s` and is additive in the data; the
+  abscissae `1, …, N` (`N ≥ 2`) have positive spread.
 * `slope_floquet`, `slope_natural`, `slope_envelope` — Step 3: the slope of `(i, ln Y_i)`,
   `i = 1..N`, is `ln |q|` for a Floquet start-up with `|q| > 1` (TR-110 cannot tell a parametric
   start-up from a natural one), hence `S = σT` for every nonzero natural start-up with `σ > 0`
@@ -595,6 +596,13 @@ def olsSlope (s : Finset ι) (u z : ι → ℝ) : ℝ :=
   rw [olsSlope, olsSlope, Finset.expect_congr rfl h]
   congr 1
   exact Finset.sum_congr rfl fun i hi => by rw [h i hi]
+
+/-- The least-squares slope is additive in the data. -/
+@[tmio T, powerlib_foundation] theorem olsSlope_add (s : Finset ι) (u z η : ι → ℝ) :
+    olsSlope s u (fun i => z i + η i) = olsSlope s u z + olsSlope s u η := by
+  rw [olsSlope, olsSlope, olsSlope, ← add_div, Finset.expect_add_distrib, ← Finset.sum_add_distrib]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 @[tmio T, powerlib_foundation] private theorem spread_Icc_pos {N : ℕ} (hN : 2 ≤ N) :
     ∑ l ∈ Finset.Icc 1 N, ((l : ℝ) - Finset.expect (Finset.Icc 1 N) (fun l : ℕ => (l : ℝ))) ^ 2

@@ -633,8 +633,8 @@ plane, `T = π/Ω`), stability. -/
   have hz := p.zorb_eq (p.Peq δ0) δ0 Ω Vh hk hD2 h12 h22
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
     (p.contDiff_rfield (p.Peq δ0)).contDiffAt (p.rfield_eq_zero δ0 hZ hZ0) hΩ
-    (ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur _
-      hsr) hz A0' hs ?_
+    (ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2) (Fintype.card_fin 4) hΩ.ne' hr hu
+      hur _ hsr) hz A0' hs ?_
   rw [p.pump_rfield]; exact hg
 
 /-- PSC end-to-end without a stable basis among the hypotheses, parametric instability. -/
@@ -668,8 +668,8 @@ plane, `T = π/Ω`), stability. -/
   have hz := p.zorb_eq (p.Peq δ0) δ0 Ω Vh hk hD2 h12 h22
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
     (p.contDiff_rfield (p.Peq δ0)).contDiffAt (p.rfield_eq_zero δ0 hZ hZ0) hΩ
-    (ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur _
-      hsr) hz A0' ?_
+    (ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2) (Fintype.card_fin 4) hΩ.ne' hr hu
+      hur _ hsr) hz A0' ?_
   rw [p.pump_rfield]; exact hg
 
 end Model

@@ -374,8 +374,8 @@ constructed from the eigenvectors, and the stable part enters through the spectr
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1 := by
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_stable
     (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0) hΩ
-    (d.matX_meq hP hK _ ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2)
-      rfl hΩ.ne' hr hu hur _ hsr)
+    (d.matX_meq hP hK _ ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2)
+      (Fintype.card_fin 4) hΩ.ne' hr hu hur _ hsr)
     (d.zorb_mfield hP hωb hωf hC hτ hK hKV hD2 Vh) A0' hs ?_
   rw [d.pump_mfield hP hKδδ hKδV]; exact hg
 
@@ -408,8 +408,8 @@ instability. -/
           (d.meq ixV δ0 V0, V0) Vh (2 * Ω) A0' ε t (y t)) (2 * Real.pi / (2 * Ω)) := by
   refine ParametricResonance.ForcedOrbit.smooth_orbit_floquet_unstable
     (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0) hΩ
-    (d.matX_meq hP hK _ ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2)
-      rfl hΩ.ne' hr hu hur _ hsr)
+    (d.matX_meq hP hK _ ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2)
+      (Fintype.card_fin 4) hΩ.ne' hr hu hur _ hsr)
     (d.zorb_mfield hP hωb hωf hC hτ hK hKV hD2 Vh) A0' ?_
   rw [d.pump_mfield hP hKδδ hKδV]; exact hg
 

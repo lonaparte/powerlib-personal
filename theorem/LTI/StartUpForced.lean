@@ -59,8 +59,9 @@ Results.
 * `periodPP_increment_ge`, `abs_periodPP_increment_le` — `q (X_{j+1} − X_j) ≤ X_{j+2} − X_{j+1}`
   and `|X_{j+1} − X_j| ≤ 2|q − 1| q^j sup_{[0,T]}|x − w|`.
 * `olsSlope_add_line`, `olsSlope_nonneg_of_monovary`, `olsSlope_sq_le`, `spread_Icc` — the
-  slope of a line plus data `η` is the line's slope plus that of `η` (with `olsSlope_congr` of
-  `theorem/LTI/StartUp.lean`: the slope depends only on the data on `s`); data monovarying with the
+  slope of a line plus data `η` is the line's slope plus that of `η` (`olsSlope_add`,
+  `olsSlope_affine`; with `olsSlope_congr` of `theorem/LTI/StartUp.lean`: the slope depends only
+  on the data on `s`); data monovarying with the
   abscissae have a nonnegative slope (Chebyshev's sum inequality); data in `[lo, hi]` have
   `slope² ≤ #s ((hi − lo)/2)² / Σ(u − ū)²` (Cauchy–Schwarz); `Σ_{i=1}^{N}(i − ī)² = N(N² − 1)/12`.
 * `forced_shift`, `forced_deviation_le` — the exact forced start-up deviates from its steady state
@@ -278,16 +279,7 @@ variable {ι : Type*}
 @[tmio T, powerlib_foundation] theorem olsSlope_add_line {s : Finset ι} {u : ι → ℝ}
     (h : ∑ i ∈ s, (u i - Finset.expect s u) ^ 2 ≠ 0) (z₀ S : ℝ) (η : ι → ℝ) :
     olsSlope s u (fun i => z₀ + S * u i + η i) = S + olsSlope s u η := by
-  rw [olsSlope, olsSlope, num_eq s u _ 0, num_eq s u η 0]
-  have e : ∑ i ∈ s, (u i - Finset.expect s u) * (z₀ + S * u i + η i - 0) =
-      S * ∑ i ∈ s, (u i - Finset.expect s u) ^ 2 +
-        ∑ i ∈ s, (u i - Finset.expect s u) * (η i - 0) := by
-    have h2 : ∀ i ∈ s, (u i - Finset.expect s u) * (z₀ + S * u i + η i - 0) =
-        S * (u i - Finset.expect s u) ^ 2 + (u i - Finset.expect s u) * (η i - 0) +
-          (z₀ + S * Finset.expect s u) * (u i - Finset.expect s u) := fun i _ => by ring
-    rw [Finset.sum_congr rfl h2, Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
-      ← Finset.mul_sum, sum_sub_expect, mul_zero, add_zero]
-  rw [e, add_div, mul_div_assoc, div_self h, mul_one]
+  rw [olsSlope_add s u (fun i => z₀ + S * u i) η, olsSlope_affine h]
 
 /-- Data monovarying with the abscissae have a nonnegative least-squares slope
 (Chebyshev's sum inequality). -/

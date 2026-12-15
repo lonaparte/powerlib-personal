@@ -1329,7 +1329,7 @@ theorem network_tongue_damped {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix 
       have := hκK a ha
       linarith
     have hy' : ‖y‖ ≤ |BN| + 1 := by
-      refine (SecondTongue.norm_le_of_det hy).trans ?_
+      refine (SecondOrderAveraging.norm_le_of_det hy).trans ?_
       have h1 : ‖Z‖ ≤ ‖tongueN (a + k) c σ‖ + |C'| * ε := by
         have := norm_add_le (Z - tongueN (a + k) c σ) (tongueN (a + k) c σ)
         rw [sub_add_cancel] at this
@@ -1687,7 +1687,7 @@ theorem network_tongue_stable {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix 
   set τ : ℝ := T * ε ^ 2 with hτ
   have hτ0 : 0 < τ := by positivity
   have hYi : ∀ y, (y • (1 : Matrix (Fin 2) (Fin 2) ℂ) - Z₁).det = 0 → ‖y‖ ≤ Y0 := fun y hy =>
-    (SecondTongue.norm_le_of_det hy).trans (by
+    (SecondOrderAveraging.norm_le_of_det hy).trans (by
       have := norm_add_le (Z₁ - tongueN b0 c 0) (tongueN b0 c 0)
       rw [sub_add_cancel] at this
       linarith)

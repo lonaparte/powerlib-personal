@@ -34,9 +34,9 @@ first-order forced response):
 On the boundary `|λ₁| = |g/2|`, `Re λ₁ < 0`: `Δ > 0` gives all Floquet multipliers inside the unit
 circle and a locally exponentially stable nonlinear orbit, `Δ < 0` Floquet instability and an
 unstable nonlinear orbit, for all small `ε > 0` (`smooth_orbit_boundary_floquet`,
-`smooth_orbit_boundary`). The estimates are the second-order Taylor bound `taylor_two` along
-lines (no symmetry of the second derivative is used) and the quadratic remainder of the field
-around the orbit (`smooth_orbit_L0`).
+`smooth_orbit_boundary`). The estimates are the second-order Taylor bound
+`ForcedOrbit.taylor_two` along lines (no symmetry of the second derivative is used) and the
+quadratic remainder of the field around the orbit (`smooth_orbit_L0`).
 
 Model boundary.
 * `F : ℝ^X × ℝ → ℝ^X` (finite `X`, sup norms), `ContDiffAt ℝ 4 F q₀` (`C³` for the orbit
@@ -64,7 +64,6 @@ second-order perturbation of a forced periodic orbit and the variational equatio
 `Boundary.forced_threshold_boundary_iff`.
 
 Results.
-* `taylor_two` — `‖G(q₀ + h) − G(q₀) − G'(q₀)h − ½G''(q₀)hh‖ ≤ L‖h‖³`.
 * `smK`, `smH2`, `smB2`, `continuous_smK`, `smK_periodic`, `exists_bound_smK`, `smK_smul`,
   `continuous_smH2`, `continuous_smB2`, `smH2_periodic` — the second-order data of the field.
 * `smooth_h2_bound`, `smooth_B2_bound`, `smooth_jac_lip` — the second-order estimates of the
@@ -92,84 +91,10 @@ open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
 open ForcedOrbit (jacX matX matX_mulVec smDx smM1 smMwV smB smN smJ smJV smDu smA1 smooth_estimates
   smooth_link harm norm_prod_zero continuous_toMatrix exists_minv_of_modal exists_lipschitz_ball
-  quad_remainder smN_rhs)
+  quad_remainder taylor_two smN_rhs)
 open BlockAveraging (expS physJ physLeft physRight)
 open TwoToOne (modReal)
 open Transform (complexSymm)
-
-/-! ## Second-order Taylor bound along a line -/
-
-section Taylor
-
-variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup V]
-  [NormedSpace ℝ V]
-
-/-- **Second-order Taylor bound.** If `G` is differentiable on the ball `‖q − q₀‖ ≤ r` with a
-differentiable derivative whose derivative is Lipschitz at `q₀`
-(`‖G''(q) − G''(q₀)‖ ≤ L ‖q − q₀‖`), then
-`‖G(q₀ + h) − G(q₀) − G'(q₀) h − ½ G''(q₀) h h‖ ≤ L ‖h‖³` for `‖h‖ ≤ r` (mean value inequality for
-`s ↦ G(q₀ + s h) − s G'(q₀) h − (s²/2) G''(q₀) h h` on `[0, 1]`; no symmetry of `G''` is used). -/
-@[tmio T, powerlib_foundation] theorem taylor_two {G : P → V} {q0 : P} {r L : ℝ} (hL0 : 0 ≤ L)
-    (hd : ∀ q ∈ closedBall q0 r, HasFDerivAt G (fderiv ℝ G q) q)
-    (hd2 : ∀ q ∈ closedBall q0 r, HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) q) q)
-    (hL : ∀ q ∈ closedBall q0 r,
-      ‖fderiv ℝ (fderiv ℝ G) q - fderiv ℝ (fderiv ℝ G) q0‖ ≤ L * ‖q - q0‖)
-    {h : P} (hh : ‖h‖ ≤ r) :
-    ‖G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h h‖ ≤
-      L * ‖h‖ ^ 3 := by
-  set D2 := fderiv ℝ (fderiv ℝ G) q0 with hD2
-  set g : ℝ → V := fun s => G (q0 + s • h) - s • fderiv ℝ G q0 h - (s ^ 2 / 2) • D2 h h with hg
-  set g' : ℝ → V := fun s => fderiv ℝ G (q0 + s • h) h - fderiv ℝ G q0 h - s • D2 h h with hg'
-  have hsn : ∀ s ∈ Icc (0 : ℝ) 1, ‖s • h‖ ≤ ‖h‖ := fun s hs => by
-    rw [norm_smul, Real.norm_of_nonneg hs.1]
-    exact mul_le_of_le_one_left (norm_nonneg _) hs.2
-  have hmem : ∀ s ∈ Icc (0 : ℝ) 1, q0 + s • h ∈ closedBall q0 r := fun s hs => by
-    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left]
-    exact (hsn s hs).trans hh
-  have hder : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivWithinAt g (g' s) (Icc 0 1) s := by
-    intro s hs
-    have hline : HasDerivAt (fun s : ℝ => q0 + s • h) h s := by
-      simpa using ((hasDerivAt_id s).smul_const h).const_add q0
-    have h1 := (hd _ (hmem s hs)).comp_hasDerivAt s hline
-    have h2 : HasDerivAt (fun s : ℝ => s • fderiv ℝ G q0 h) (fderiv ℝ G q0 h) s := by
-      simpa using (hasDerivAt_id s).smul_const (fderiv ℝ G q0 h)
-    have h3 : HasDerivAt (fun s : ℝ => (s ^ 2 / 2) • D2 h h) (s • D2 h h) s := by
-      have := ((hasDerivAt_pow 2 s).div_const 2).smul_const (D2 h h)
-      convert this using 1
-      rw [show ((2 : ℕ) : ℝ) * s ^ (2 - 1) / 2 = s by norm_num]
-    exact ((h1.sub h2).sub h3).hasDerivWithinAt
-  have hbound : ∀ s ∈ Ico (0 : ℝ) 1, ‖g' s‖ ≤ L * ‖h‖ ^ 3 := by
-    intro s hs
-    have hs' : s ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self hs
-    have hm : ‖s • h‖ ≤ r := (hsn s hs').trans hh
-    have ht := (convex_closedBall q0 ‖s • h‖).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-      (fun q hq => (hd2 q (closedBall_subset_closedBall hm hq)).hasFDerivWithinAt)
-      (fun q hq => (hL q (closedBall_subset_closedBall hm hq)).trans
-        (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hq) hL0))
-      (mem_closedBall_self (norm_nonneg _))
-      (by rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left] : q0 + s • h ∈ _)
-    rw [add_sub_cancel_left] at ht
-    have e : g' s = (fderiv ℝ G (q0 + s • h) - fderiv ℝ G q0 - D2 (s • h)) h := by
-      simp only [hg', map_smul, _root_.sub_apply, _root_.smul_apply]
-    rw [e]
-    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-    have h0 := norm_nonneg h
-    have hs0 := norm_nonneg (s • h)
-    calc ‖fderiv ℝ G (q0 + s • h) - fderiv ℝ G q0 - D2 (s • h)‖ * ‖h‖ ≤
-          L * ‖s • h‖ * ‖s • h‖ * ‖h‖ := mul_le_mul_of_nonneg_right ht h0
-      _ ≤ L * ‖h‖ * ‖h‖ * ‖h‖ := by
-          have := hsn s hs'
-          gcongr
-      _ = L * ‖h‖ ^ 3 := by ring
-  have hmv := norm_image_sub_le_of_norm_deriv_le_segment_01' hder hbound
-  have e : g 1 - g 0 = G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • D2 h h := by
-    simp only [hg, one_smul, zero_smul, add_zero, one_pow, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow, zero_div, sub_zero]
-    abel
-  rw [← e]
-  exact hmv
-
-end Taylor
 
 /-! ## The second-order data of a smooth field -/
 

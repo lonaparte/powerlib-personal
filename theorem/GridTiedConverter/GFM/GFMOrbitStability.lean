@@ -81,8 +81,8 @@ stable for the nonlinear system (hypotheses of `orbit_voltage_stable_spec`). -/
   have hz := p.zorb_eq (p.Peq δ0) δ0 Ω Vh hk hD2 h12 h22
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
     (p.contDiff_rfield (p.Peq δ0)).contDiffAt (p.rfield_eq_zero δ0 hZ hZ0) hΩ
-    (ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2) rfl hΩ.ne' hr hu hur _
-      hsr) hz A0' hs ?_
+    (ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2) (Fintype.card_fin 4) hΩ.ne' hr hu
+      hur _ hsr) hz A0' hs ?_
   rw [p.pump_rfield]; exact hg
 
 end powerlib.GFM.PSCFull.Model
@@ -226,8 +226,8 @@ variable (d : MatchingCore)
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   refine ParametricResonance.ForcedOrbit.smooth_orbit_exp_stable
     (d.contDiff_mfield hP _).contDiffAt (d.mfield_eq_zero ixV δ0 V0) hΩ
-    (d.matX_meq hP hK _ ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (n := 4) (m := 2)
-      rfl hΩ.ne' hr hu hur _ hsr)
+    (d.matX_meq hP hK _ ▸ ParametricResonance.ForcedOrbit.stable_modal_of_eig (m := 2)
+      (Fintype.card_fin 4) hΩ.ne' hr hu hur _ hsr)
     (d.zorb_mfield hP hωb hωf hC hτ hK hKV hD2 Vh) A0' hs ?_
   rw [d.pump_mfield hP hKδδ hKδV]; exact hg
 

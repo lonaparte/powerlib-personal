@@ -73,7 +73,8 @@ Results.
 * `2 × 2` clusters and estimates (the `2 × 2` root algebra is in `ClusterRoots`):
   `cluster_lower_eps`, `norm_diagonal_mulVec_le`,
   `diag_lower`, `rest_lower`, `sub_fromBlocks_mulVec`, `exists_gap_lt_one`, `exists_gap_ne`,
-  `near_one`, `norm_quadPart_le`, `norm_quadPart_eps`, `norm_root_le`, `pseudo_eig`,
+  `norm_quadPart_le`, `norm_quadPart_eps`, `norm_le_of_det` (a root of `det(y − Z)` is at most
+  `‖Z‖`), `norm_root_le`, `pseudo_eig` (with `BlockAveraging.near_one`),
   `norm_comp_le`, `norm_le_blocks`, `norm_smul_one_apply_le`.
 * Floquet level: `Data.stable2_of`, `Data.unstable2_of`, `Data.modal_stable2`,
   `Data.modal_unstable2`.
@@ -91,9 +92,9 @@ Corrections.
   part, as its comment says) and omits `δ(m) = Σ_{λ_k ≠ λ_m} A'_mk A'_km/(λ_m − λ_k)` from the
   constant coupling `A' = L A₀' R` and the mean `N̄_mm` of the projected `ε²` Jacobian term
   (for a forced orbit `N̄ = L N̄₂ R`, `N₂ = D(∂ₓF)[(x₂, 0)] + ½D²(∂ₓF)[(y_p, d), (y_p, d)]` with the
-  second-order orbit `x₂`: `SecondOrderOrbit.orbitN2`; for a phasor drive in closed form,
-  `N̄₂ = D(∂ₓF)[(−A₀⁻¹h̄₂, 0)] + ¼ Re D²(∂ₓF)[(z, ŵ), (z̄, ŵ̄)]`: `SecondOrderOrbit.n2Mean`,
-  `SecondOrderOrbit.orbit_simple`). At the
+  second-order orbit `x₂`: `ForcedOrbit.orbitN2`; for a phasor drive in closed form,
+  `N̄₂ = D(∂ₓF)[(−A₀⁻¹h̄₂, 0)] + ¼ Re D²(∂ₓF)[(z, ŵ), (z̄, ŵ̄)]`: `ForcedOrbit.n2Mean`,
+  `SecondOrderAveraging.orbit_simple`). At the
   standard principal tip (`SecondOrderTip`: `tipCoeff_std`, conjugate-symmetric `S₂`)
   `Re κ₂ = Re N̂_mm + Re(ḡ N̂_{m m̄})/|g|`; the entry `N̂_{m m̄}` collects the harmonic `+1` of
   `N₂` (`λ_m − λ_m̄ = jω`, `mem_resSet`), which arises only from an odd harmonic of `N` or from a
@@ -1107,30 +1108,6 @@ variable {Z : Type*} [Fintype Z] [DecidableEq Z]
     (diagonal e *ᵥ (X *ᵥ w))
   nlinarith
 
-/-- A matrix within `1/2` of `I` is invertible: `A A⁻¹ = I`, `A⁻¹ A = I`, `‖A⁻¹‖ ≤ 2`, and
-`‖z‖ ≤ 2‖A z‖`. -/
-@[tmio T, powerlib_foundation] theorem near_one {A : Matrix ι ι ℂ} (hA : ‖A - 1‖ ≤ 1 / 2) :
-    (∀ z, ‖z‖ ≤ 2 * ‖A *ᵥ z‖) ∧ A * A⁻¹ = 1 ∧ A⁻¹ * A = 1 ∧ ‖A⁻¹‖ ≤ 2 := by
-  have hz : ∀ z, ‖z‖ ≤ 2 * ‖A *ᵥ z‖ := fun z => by
-    have e : z = A *ᵥ z - (A - 1) *ᵥ z := by rw [sub_mulVec, one_mulVec]; abel
-    have h1 : ‖(A - 1) *ᵥ z‖ ≤ ‖z‖ / 2 :=
-      (linfty_opNorm_mulVec _ _).trans (by nlinarith [norm_nonneg z])
-    have h2 := norm_sub_le (A *ᵥ z) ((A - 1) *ᵥ z)
-    rw [← e] at h2
-    linarith
-  have hdet : IsUnit A.det := by
-    rw [isUnit_iff_ne_zero]
-    intro h0
-    obtain ⟨v, hv, hAv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
-    have := hz v
-    rw [hAv, norm_zero, mul_zero] at this
-    exact hv (norm_le_zero_iff.1 this)
-  have h1 : A * A⁻¹ = 1 := mul_nonsing_inv A hdet
-  refine ⟨hz, h1, nonsing_inv_mul A hdet, ?_⟩
-  refine BlockAveraging.opNorm_le_of_mulVec (by norm_num) fun v => ?_
-  have := hz (A⁻¹ *ᵥ v)
-  rwa [mulVec_mulVec, h1, one_mulVec] at this
-
 omit [Fintype ι] [DecidableEq ι] in
 /-- `‖τB + (τ²/2)B²‖ ≤ |τ|‖B‖ + |τ|²‖B‖²/2`. -/
 @[tmio T, powerlib_foundation] theorem norm_quadPart_le {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -1155,27 +1132,30 @@ omit [Fintype ι] [DecidableEq ι] in
     _ ≤ T * b * ε + ε * (T ^ 2 * b ^ 2 / 2) := by gcongr
     _ = ε * (T * b + T ^ 2 * b ^ 2 / 2) := by ring
 
+/-- A root of `det(y − Z)` is at most `‖Z‖`. -/
+@[tmio T, powerlib_foundation] theorem norm_le_of_det {Z : Matrix ι ι ℂ} {y : ℂ}
+    (hy : (y • (1 : Matrix ι ι ℂ) - Z).det = 0) : ‖y‖ ≤ ‖Z‖ := by
+  obtain ⟨u, hu, hZu⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hy
+  rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hZu
+  have h := linfty_opNorm_mulVec Z u
+  rw [← hZu, norm_smul] at h
+  exact le_of_mul_le_mul_right h (norm_pos_iff.2 hu)
+
 omit [Fintype ι] [DecidableEq ι] in
 /-- An eigenvalue of `B` is at most `‖B‖`: a root of `det(z − B)` has `|ν| ≤ ‖B‖`. -/
 @[tmio T, powerlib_foundation] theorem norm_root_le {B : Matrix (Fin 2) (Fin 2) ℂ} {ν₁ ν₂ : ℂ}
     (h : ∀ z : ℂ, (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) - B).det = (z - ν₁) * (z - ν₂)) :
-    ‖ν₁‖ ≤ ‖B‖ ∧ ‖ν₂‖ ≤ ‖B‖ := by
-  have key : ∀ ν : ℂ, (ν • (1 : Matrix (Fin 2) (Fin 2) ℂ) - B).det = 0 → ‖ν‖ ≤ ‖B‖ :=
-    fun ν hν => by
-      obtain ⟨v, hv, hBv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hν
-      rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hBv
-      have h1 := linfty_opNorm_mulVec B v
-      rw [← hBv, norm_smul] at h1
-      exact le_of_mul_le_mul_right h1 (norm_pos_iff.2 hv)
-  exact ⟨key ν₁ (by rw [h, sub_self, zero_mul]), key ν₂ (by rw [h, sub_self, mul_zero])⟩
+    ‖ν₁‖ ≤ ‖B‖ ∧ ‖ν₂‖ ≤ ‖B‖ :=
+  ⟨norm_le_of_det (by rw [h, sub_self, zero_mul]), norm_le_of_det (by rw [h, sub_self, mul_zero])⟩
 
 /-- The pseudo-eigenvector of the approximate monodromy: an eigenvector `X(T) v = μ v` gives
-`w = C₀⁻¹ v ≠ 0` with `‖(μ − e^{TΛ} p(T)) w‖ ≤ 2 K_m ε³ ‖w‖` (`monodromy_second`, `near_one`). -/
+`w = C₀⁻¹ v ≠ 0` with `‖(μ − e^{TΛ} p(T)) w‖ ≤ 2 K_m ε³ ‖w‖` (`monodromy_second`,
+`BlockAveraging.near_one`). -/
 @[tmio T, powerlib_foundation] theorem pseudo_eig {X D C₀ : Matrix ι ι ℂ} {η : ℝ}
     (hC : ‖C₀ - 1‖ ≤ 1 / 2) (hX : ‖X * C₀ - C₀ * D‖ ≤ η) {μ : ℂ} {v : ι → ℂ} (hv : v ≠ 0)
     (hμv : X *ᵥ v = μ • v) :
     ∃ w : ι → ℂ, w ≠ 0 ∧ C₀ *ᵥ w = v ∧ ‖(μ • (1 : Matrix ι ι ℂ) - D) *ᵥ w‖ ≤ 2 * η * ‖w‖ := by
-  obtain ⟨hz, h1, -, -⟩ := near_one hC
+  obtain ⟨hz, h1, -, -, -⟩ := BlockAveraging.near_one hC
   refine ⟨C₀⁻¹ *ᵥ v, fun h0 => hv ?_, by rw [mulVec_mulVec, h1, one_mulVec], ?_⟩
   · rw [← one_mulVec v, ← h1, ← mulVec_mulVec, h0, mulVec_zero]
   · set w := C₀⁻¹ *ᵥ v
@@ -1470,7 +1450,7 @@ eigenvalue of `X` is one of `P'` or of `S'` (`monodromy_fromBlocks`,
   have hEn0 : 0 ≤ En := norm_nonneg _
   set g := 2 * K + q₀ * (‖c‖ + En) with hg
   have hg0 : 0 ≤ g := by positivity
-  obtain ⟨-, hCC, hCC', hCn⟩ := near_one hC
+  obtain ⟨-, hCC, hCC', hCn, -⟩ := BlockAveraging.near_one hC
   rw [Matrix.mul_assoc (e.nearId ε 0), e.monodromy_fromBlocks hω.ne' hc hnr ε] at hm
   set C₀ := e.nearId ε 0
   set B₁ := (e.slow ε).toBlocks₁₁

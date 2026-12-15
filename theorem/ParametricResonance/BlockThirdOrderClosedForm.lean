@@ -1635,34 +1635,11 @@ end Monodromy
 /-! ## The basis of the subbundle and the third-order block criterion -/
 
 /-- A `2 × 2` matrix within `1/2` of the identity is invertible, `‖X⁻¹‖ ≤ 2`,
-`‖X⁻¹ − I‖ ≤ 2‖X − I‖`. -/
+`‖X⁻¹ − I‖ ≤ 2‖X − I‖` (`BlockAveraging.near_one`). -/
 @[tmio T, powerlib_foundation] theorem inv_near_one {X : Matrix (Fin 2) (Fin 2) ℝ}
     (h : ‖X - 1‖ ≤ 1 / 2) : IsUnit X.det ∧ ‖X⁻¹‖ ≤ 2 ∧ ‖X⁻¹ - 1‖ ≤ 2 * ‖X - 1‖ := by
-  have hdet : IsUnit X.det := by
-    rw [isUnit_iff_ne_zero]
-    intro h0
-    obtain ⟨v, hv, hXv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h0
-    have e : v = -((X - 1) *ᵥ v) := by
-      rw [Matrix.sub_mulVec, hXv, Matrix.one_mulVec]; simp
-    have hn : ‖v‖ ≤ 1 / 2 * ‖v‖ := by
-      calc ‖v‖ = ‖(X - 1) *ᵥ v‖ := by conv_lhs => rw [e]
-                                      rw [norm_neg]
-        _ ≤ ‖X - 1‖ * ‖v‖ := linfty_opNorm_mulVec _ _
-        _ ≤ 1 / 2 * ‖v‖ := mul_le_mul_of_nonneg_right h (norm_nonneg _)
-    have : ‖v‖ = 0 := by linarith [norm_nonneg v]
-    exact hv (norm_eq_zero.mp this)
-  have hinv : X⁻¹ * X = 1 := Matrix.nonsing_inv_mul X hdet
-  have e1 : X⁻¹ - 1 = -(X⁻¹ * (X - 1)) := by rw [Matrix.mul_sub, hinv, Matrix.mul_one]; abel
-  have hb : ‖X⁻¹‖ ≤ 2 := by
-    have : ‖X⁻¹‖ ≤ 1 + ‖X⁻¹‖ * ‖X - 1‖ := by
-      calc ‖X⁻¹‖ = ‖1 + (X⁻¹ - 1)‖ := by rw [add_sub_cancel]
-        _ ≤ ‖(1 : Matrix (Fin 2) (Fin 2) ℝ)‖ + ‖X⁻¹ - 1‖ := norm_add_le _ _
-        _ = 1 + ‖X⁻¹ * (X - 1)‖ := by rw [norm_one, e1, norm_neg]
-        _ ≤ 1 + ‖X⁻¹‖ * ‖X - 1‖ := by gcongr; exact linfty_opNorm_mul _ _
-    nlinarith [norm_nonneg X⁻¹]
-  refine ⟨hdet, hb, ?_⟩
-  rw [e1, norm_neg]
-  exact (linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right hb (norm_nonneg _))
+  obtain ⟨-, h1, -, hb, hc⟩ := BlockAveraging.near_one h
+  exact ⟨Matrix.isUnit_det_of_right_inverse h1, hb, hc⟩
 
 /-- **The third-order reduction of the Taylor coefficients.** With `N = T G₂ + T²M²/2`,
 `N₃ = T G₃ + T²(M G₂ + G₂ M)/2 + T³M³/6` (the `ε²`, `ε³` coefficients of

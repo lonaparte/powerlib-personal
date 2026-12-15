@@ -49,9 +49,10 @@ Results.
   `W' W = I`, `u W = 0`, `W' r = 0`).
 * `norm_expS_one`, `spectralRadius_expS_fin_one_lt_one`, `modalP`, `modalQ`, `modal_three`,
   `stable_modal_three`, `three_stable`, `three_unstable` — three-state cores from their
-  eigen-data; the end-to-end orbit statements from eigen-data are in `ThreeStateOrbit`, and the
-  inclusion half of `spectrum_conj` with only `Q P = I` is `Periodic.spectrum_subset_of_mul_eq`
-  with `E = P`, `L = Q`, since `(P M Q) P = P M`.
+  eigen-data (the end-to-end orbit statements of a three-state model compose `stable_modal_three`
+  with `ForcedOrbit.orbit_floquet_stable` and its smooth and port forms), and the inclusion half
+  of `spectrum_conj` with only `Q P = I` is `Periodic.spectrum_subset_of_mul_eq` with `E = P`,
+  `L = Q`, since `(P M Q) P = P M`.
 
 Corrections.
 None: the first-order 2:1 criterion of §2.2 holds for the complete system in physical coordinates,

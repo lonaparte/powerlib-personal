@@ -53,6 +53,8 @@ Results.
   `fderiv2F_line`, `fderivWC_line`, `x2Mean_eq`.
 * Entries of `∂ₓF`: `matX_apply_eq`, `entryCLM`, `matX_entry`, `differentiableAt_jacX`.
 * Eigenvector form: `modal_quotient`.
+* `smH2_eq_orbitH2` — the scalar-drive forcing `ForcedOrbitSecond.smH2` is
+  `ForcedOrbit.orbitH2` at the drive `V̂ cos ωt`.
 
 Corrections.
 None: an extension of `LurOrbit` (same objects, no structural assumption on `F`).
@@ -352,5 +354,18 @@ theorem modal_quotient {X ι : Type*} [Fintype X] [DecidableEq X] [Fintype ι] [
     refine mul_ne_zero (fun h0 => hl0 ?_) (fun h0 => hr0 ?_)
     · rw [hlL, h0, zero_smul]
     · rw [hrR, h0, zero_smul]
+
+/-! ### The scalar-drive forcing as an orbit forcing -/
+
+/-- The second-order forcing `ForcedOrbitSecond.smH2` of a scalar input driven by `V̂ cos ωt` is
+`ForcedOrbit.orbitH2` for the drive `d(t) = V̂ cos ωt` and the first-order response
+`y_p = Re{z e^{jωt}}`. -/
+@[tmio T, powerlib_foundation]
+theorem smH2_eq_orbitH2 {X : Type*} [Fintype X] [DecidableEq X]
+    (F : (X → ℝ) × ℝ → X → ℝ) (q0 : (X → ℝ) × ℝ)
+    (Vh ω : ℝ) (A0' : Matrix X X ℝ) (z : X → ℂ) :
+    ForcedOrbitSecond.smH2 F q0 Vh ω A0' z =
+      ForcedOrbit.orbitH2 F q0 (fun t => Vh * Real.cos (ω * t)) A0' (ForcedOrbit.harm z ω) :=
+  rfl
 
 end powerlib.ParametricResonance.LineOrbit

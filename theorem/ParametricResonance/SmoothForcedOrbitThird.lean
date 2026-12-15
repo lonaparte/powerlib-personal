@@ -52,7 +52,7 @@ Source: the open item of `theorem/ParametricResonance/ForcedOrbitCriticalMultipl
 boundary: "`Δ = 0` is not decided (it needs the next order)"); third-order perturbation of a
 forced periodic orbit (Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
 `ForcedOrbitThird.orbit_boundary_third`, `ForcedOrbitSecond.smooth_orbit_L0`,
-`ForcedOrbitSecond.taylor_two`, `ForcedOrbit.quad_remainder`,
+`ForcedOrbit.taylor_two`, `ForcedOrbit.quad_remainder`,
 `Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le'`.
 
 Results.
@@ -82,8 +82,8 @@ open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
 open ForcedOrbit (jacX matX matX_mulVec smDx smM1 smMwV smB smN smJ smJV smDu smA1 smooth_estimates
   smooth_link harm norm_prod_zero continuous_toMatrix exists_minv_of_modal exists_lipschitz_ball
-  quad_remainder smN_rhs)
-open ForcedOrbitSecond (taylor_two smK smH2 smB2 smooth_h2_bound smooth_jac_lip continuous_smK
+  quad_remainder taylor_two smN_rhs)
+open ForcedOrbitSecond (smK smH2 smB2 smooth_h2_bound smooth_jac_lip continuous_smK
   smK_periodic smK_smul continuous_smH2 continuous_smB2 smH2_periodic orbitMixed smooth_orbit_L0)
 open BlockAveraging (expS physJ physLeft physRight)
 open TwoToOne (modReal)
@@ -101,7 +101,7 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddComm
 `‖q − q₀‖ ≤ r` and `G'''` is Lipschitz at `q₀` (`‖G'''(q) − G'''(q₀)‖ ≤ L ‖q − q₀‖`), then
 `‖G(q₀ + h) − G(q₀) − G'(q₀) h − ½ G''(q₀) h h − ⅙ G'''(q₀) h h h‖ ≤ L ‖h‖⁴` for `‖h‖ ≤ r` (mean
 value inequality for `s ↦ G(q₀ + s h) − s G'h − (s²/2) G''hh − (s³/6) G'''hhh`, whose derivative is
-bounded by `ForcedOrbitSecond.taylor_two` for `G'`). -/
+bounded by `ForcedOrbit.taylor_two` for `G'`). -/
 @[tmio T, powerlib_foundation] theorem taylor_three {G : P → V} {q0 : P} {r L : ℝ} (hL0 : 0 ≤ L)
     (hd : ∀ q ∈ closedBall q0 r, HasFDerivAt G (fderiv ℝ G q) q)
     (hd2 : ∀ q ∈ closedBall q0 r, HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) q) q)

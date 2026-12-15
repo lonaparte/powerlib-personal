@@ -15,7 +15,8 @@ Model boundary.
 * Modal form: `Λ = diag λ` on any finite `ι`, arbitrary complex `Ã`, `B̃`, `ω ≠ 0`, a resonance set
   `res ⊆ ι × ι` of `e^{jωt}` couplings (the `e^{−jωt}` resonances are its transpose); non-resonance
   `jω − λ_i + λ_j ≠ 0` off `res` and `−jω − λ_i + λ_j ≠ 0` off its transpose. For a variational
-  matrix `A₀ + ε Re{A₁ e^{jωt}}` with `L A₀ R = Λ`, `L R = I` this is `modal_modReal`. A detuning
+  matrix `A₀ + ε Re{A₁ e^{jωt}}` with `L A₀ R = Λ`, `L R = I` this is `Ã = L A₁ R`,
+  `B̃ = L Ā₁ R` (`CombinationAveraging.map_modReal`, `SecondOrderAveraging.physJ_pump`). A detuning
   `εA₀'` and the `ε²` remainder `R_ε(t)` of `BlockAveraging.physJ` are not part of the system.
   They add `εA'`, `A' = L A₀' R`, to the first-order coefficient and, on the diagonal of the
   second-order coefficient, `δ(m) = Σ_{λ_k ≠ λ_m} A'_mk A'_km/(λ_m − λ_k)` and the mean of the
@@ -52,7 +53,6 @@ Results.
 * `second_fourier`, `meanSecond_diag` — `N₂` has the harmonics `0`, `±2ω` and `N̄₂_mm = s₂(m)`.
 * `isUnit_nearId`, `floquet_transfer` — the transformation is invertible for small `ε` and maps
   Floquet solutions to Floquet solutions with the same multiplier.
-* `modal_modReal` — `L Re{A₁ e^{jωt}} R = (Ã e^{jωt} + B̃ e^{−jωt})/2`.
 
 Corrections.
 * None in the formula: `frame.py`'s `s₂` is `N̄₂_mm` (`meanSecond_diag`). Precision added:
@@ -366,30 +366,5 @@ solution `x = (I + εW) y` of `ẋ = (Λ + εM) x`, and a Floquet solution `y(t 
       exact ⟨rfl, rfl⟩
     rw [hμ t, mulVec_smul]
     simp only [nearId, harmonic, (hT t).1, (hT t).2]
-
-omit [DecidableEq ι] in
-/-- **Modal coordinates of the real modulation.** For any `L`, `R`,
-`L Re{A₁ e^{jωt}} R = (Ã e^{jωt} + B̃ e^{−jωt})/2` with `Ã = L A₁ R`, `B̃ = L Ā₁ R`
-(`TwoToOne.modReal`, the modulation of `BlockAveraging.physJ`): the coefficients of `frame.py`. -/
-@[tmio T, powerlib_foundation] theorem modal_modReal (L R : Matrix ι ι ℂ) (A₁ : Matrix ι ι ℂ)
-    (ω t : ℝ) :
-    L * (TwoToOne.modReal A₁ ω t).map (algebraMap ℝ ℂ) * R =
-      harmonic ((1 / 2 : ℂ) • (L * A₁ * R)) ((1 / 2 : ℂ) • (L * A₁.map conj * R)) ω t := by
-  have hM : (TwoToOne.modReal A₁ ω t).map (algebraMap ℝ ℂ) =
-      (1 / 2 : ℂ) • (cexp ((ω * t : ℝ) * I) • A₁ + cexp (-((ω * t : ℝ) * I)) • A₁.map conj) := by
-    ext i j
-    have he : cexp ((ω * t : ℝ) * I) = Real.cos (ω * t) + Real.sin (ω * t) * I := by
-      rw [Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin]
-    have hf : cexp (-((ω * t : ℝ) * I)) = Real.cos (ω * t) - Real.sin (ω * t) * I := by
-      rw [← neg_mul, ← ofReal_neg, Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_neg,
-        Real.sin_neg, ofReal_neg]
-      ring
-    simp only [map_apply, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul, he, hf,
-      TwoToOne.modReal, NormalForm.pumpRe, Complex.coe_algebraMap]
-    apply Complex.ext <;> simp <;> ring
-  rw [hM]
-  simp only [harmonic, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul,
-    smul_add, smul_smul]
-  module
 
 end powerlib.ParametricResonance.SecondOrderShift
