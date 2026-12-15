@@ -82,10 +82,14 @@ Model boundary.
   points are decided in `theorem/PowerSystem/Synchronous/FluxDecayDoublyDegenerate.lean`
   (`κ₄ > 0`: unstable). Zero damping with a one-way field coupling (`D̂ = 0`, `K̂₂K̂₄ = 0`, resp.
   `s' = 0`, `κ = 0`, where `Re a₂ = 0`) never satisfies an attractive sentence, for every `ε`
-  (`theorem/PowerSystem/Synchronous/FluxDecayDecoupled.lean`). Not covered: `s' = 0`, `κ ≠ 0`,
-  `d' = 0`, `η̂ = 0`, and the centre's edge `d'² = (η̂ν)²/16`; the nonlinear pumped machine
-  (treated at no load, pumped through the field voltage, in
-  `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
+  (`theorem/PowerSystem/Synchronous/FluxDecayDecoupled.lean`). At `s' = 0`, `d' = 0` the machine
+  is unstable for `η̂ν ≠ 0` (below the centre,
+  `Synchronous.FluxDecayPumped.driven_mem_den_unstable`) and, without pump (`η̂ = 0`), Lyapunov
+  stable and not attractive for every `κ`
+  (`theorem/PowerSystem/Synchronous/FluxDecayCentreEdge.lean`). On the centre's edge
+  `d'² = (η̂ν)²/16`, `d' ≠ 0`, at `s' = 0`, `κ ≠ 0`: attractive exactly when `d' < 0` and `κ < 0`,
+  unstable otherwise (same file). Not covered: the nonlinear pumped machine (treated at no load,
+  pumped through the field voltage, in `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`).
 * The free rotor is the single witness of the inexact instability translation: `K₁ = K₂ = K₄ =
   D = 0`, `κ = 0`, `H = ω₀ = K₃ = T'_{d0} = 1`, `Ω = 1`.
 
@@ -125,6 +129,8 @@ Family and connection conclusions.
   attractive.
 * `weak_zeroDamping_mem_den_iff`, `driven_zeroDamping_mem_den_iff`,
   `converse_zeroDamping_mem_den_iff`: zero first-order damping as sentences.
+* `decide_of_eventually`: members decided by eventual Schur stability and eventual Floquet
+  instability.
 * `not_exact_unstable` (boundary witness): the instability translation is sound, not exact.
 -/
 
@@ -1128,14 +1134,15 @@ modal data: `a₁ = −jd`, `|b₁| = |c|/4`, `Re a₂ = r` (`ZeroDamping.physic
 
 /-- A family of members decided by eventual Schur stability under `C` and eventual Floquet
 instability under `¬C`. -/
-@[tmio TM, powerlib_domain] private theorem decide_of_eventually
+@[tmio TM, powerlib_domain] theorem decide_of_eventually
     {x : ℝ → FluxDecayPumped.Model} {B : ℝ → ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ : ℝ}
     (hB : ∀ ε t, (x ε).stateMatrix t = B ε t) (hτ : ∀ ε, (x ε).period = τ) {C : Prop}
     (hs : C → ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy (B ε) τ 0))
     (hu : ¬C → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (B ε) τ) {P : Flow.Property}
     (hP : P.Attractive ∨ P = .contractive) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → (x ε ∈ family.den (.flow P) ↔ C) ∧
-      (¬C → x ε ∈ family.den (.flow .unstable)) := by
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      (x ε ∈ family.den (.flow P) ↔ C) ∧ (¬C → x ε ∈ family.den (.flow .unstable))) := by
+  unfold powerlib.TMIO.Statement
   by_cases hC : C
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hs hC)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true

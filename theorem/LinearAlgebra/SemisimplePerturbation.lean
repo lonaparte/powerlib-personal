@@ -46,7 +46,9 @@ Results.
 * `charpoly_eq_mul_of_invariant` — `W U = I`, `F U = U B` ⇒ `charpoly B ∣ charpoly F`.
 * `isUnit_bordered`, `reducedResolvent`, `resolvent_semisimple`, `rootsIn_ball_semisimple`.
 * `exists_invariant`, `semisimple_reduction`.
-* `simple_eigenvalue_perturbation`, `simple_eigenvalue_first_order`.
+* `simple_eigenvalue_perturbation`, `simple_eigenvalue_first_order`; `norm_dot_mulVec_le`
+  (`|l M r| ≤ (Σᵢ|lᵢ|) ‖M‖ ‖r‖`). The derivative of a simple eigenvalue of a differentiable
+  family: `theorem/LinearAlgebra/SimpleEigenvalueDerivative.lean`.
 * `semisimple_first_order`, `semisimple_order_one`, `semisimple_first_order_count`,
   `semisimple_first_order_location`.
 
@@ -563,7 +565,8 @@ one eigenvalue `μ` in `B(e, ρ)`, and `|μ − e − l (F − E) r| ≤ w c₁ 
         mul_le_mul_of_nonneg_left hZ (by positivity)
     _ = _ := by ring
 
-@[tmio T, powerlib_foundation] private theorem norm_dot_mulVec_le (M : Matrix ι ι ℂ) :
+/-- `|l M r| ≤ (Σᵢ |lᵢ|) ‖M‖ ‖r‖` (operator `L∞` norm). -/
+@[tmio T, powerlib_foundation] theorem norm_dot_mulVec_le (M : Matrix ι ι ℂ) :
     ‖l ⬝ᵥ (M *ᵥ r)‖ ≤ (∑ i, ‖l i‖) * ‖M‖ * ‖r‖ := by
   rw [← row_mul_col, norm_unit_entry, ← Matrix.linfty_opNorm_replicateRow l (ι := Unit),
     ← Matrix.linfty_opNorm_replicateCol r (ι := Unit)]

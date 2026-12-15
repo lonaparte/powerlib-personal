@@ -1,0 +1,241 @@
+import theorem.ParametricResonance.MarginRateUniform
+import theorem.Periodic.ParameterDerivative
+import theorem.LinearAlgebra.SimpleEigenvalueDerivative
+import theorem.ParametricResonance.BlockThirdOrderClosedForm
+
+/-! # The pointwise parameter derivative of the exact margin at fixed `ε`
+
+For a periodic linear system `ẋ = A(r, t) x` that depends on a parameter `r`, the monodromy
+`Φ_r(T)` is differentiable in `r` with the Duhamel derivative
+`∂_rΦ = ∫₀ᵀ Φ_r(T, τ) ∂_rA(r, τ) Φ_r(τ, 0) dτ` (`Periodic.hasDerivAt_transition_param`), and a
+simple multiplier `μ(r)` near `e = μ(r₀)` has `μ'(r₀) = (w ∂_rΦ v)/(w v)`
+(`Semisimple.hasDerivAt_simple_eigenvalue`). The margin `1 − |μ|` of a nonzero multiplier is then
+differentiable with `m'(r₀) = −Re(μ'(r₀) ē)/|e|` (`hasDerivAt_margin`; for a real multiplier
+`−sgn(e) Re μ'(r₀)`): `hasDerivAt_margin_multiplier`. For the `n`-state core of
+`MarginRateUniform` (`BlockAveraging.fullN`, pump `A(r)` differentiable in `r`) at a fixed `ε`,
+the derivative of the exact margin of every simple multiplier exists and is `ε` times a Duhamel
+compression: `m'(r₀) = −ε Re((w S'_ε v)/(w v) · ē)/|e|` with
+`S'_ε = ∫₀ᵀ Φ_ε(T, τ) Re{A'(r₀) e^{jωτ}} Φ_ε(τ, 0) dτ` (`fullN_hasDerivAt_margin`).
+
+Scope.
+* Generic: real state matrices on a finite index type with the operator `L∞` norm; the
+  complexified monodromy; a simple multiplier (root multiplicity `1`) with right and left
+  eigenvectors `v`, `w`, `w v ≠ 0`, and `e ≠ 0`; the derivative is at the point `r₀`, for every
+  selection of the multiplier near `e`.
+* The core `fullN` at one fixed `ε` with a continuous bounded remainder `R_ε`; the simplicity of
+  the critical multiplier `μ_c` is a hypothesis here. `BlockMargin.block_margin` places `μ_c`
+  within `Kε²` of `−1 − εTλ₁`, the other cluster multiplier near `−1 − εTλ₂`,
+  `λ₁ − λ₂ = 2w(r) > 0`, but that statement does not expose the multiplicity.
+* Not proved: that `m'(ε, r) = −εT w'(r) + O(ε²)` uniformly in `r` (the pointwise form of
+  `MarginRateUniform.averagingN_margin_secant_rate`). By the formula above this needs the
+  eigenvector projection `v w/(w v)` of `μ_c` to be `O(ε)`-close, uniformly in `r`, to the
+  projection on the slow eigenvector of `M_slow(r)` in the critical plane (an eigenvector
+  perturbation bound inside the cluster at `−1`, which has an `O(ε)` gap), together with
+  `S'_ε = ∂_r S₁ + O(ε)`; the first is not in the library.
+
+Source: first-order eigenvalue perturbation (Kato, *Perturbation Theory for Linear Operators*,
+Ch. II §2.2) and the variation-of-constants derivative (Hartman, *Ordinary Differential
+Equations*, Ch. V); wave-14 brief H4, item 3; `MarginRateUniform` (Scope: "the pointwise
+`r`-derivative at fixed `ε` is not proved"); `Periodic.hasDerivAt_transition_param`,
+`Semisimple.hasDerivAt_simple_eigenvalue`, `BlockAveraging.continuous_fullN`,
+`BlockThirdOrderClosedForm.norm_modN_le`.
+
+Results.
+* `hasDerivAt_margin` — `d/dr (1 − |μ(r)|) = −Re(μ' μ̄)/|μ|` for `μ(r) ≠ 0`.
+* `hasDerivAt_margin_multiplier` — the margin of a simple multiplier of a parametrized periodic
+  system is differentiable, with the Duhamel derivative of the monodromy.
+* `fullN_hasDerivAt_margin` — the same for the `n`-state core at fixed `ε`: `m'(r₀)` is `ε` times
+  the Duhamel compression of `Re{A'(r₀) e^{jωt}}`.
+
+Corrections.
+* `MarginRateUniform` ("the pointwise `r`-derivative at fixed `ε` is not proved"): at fixed `ε`
+  the exact margin of a simple critical multiplier is differentiable in `r`, with an explicit
+  formula; its `O(ε²)`-uniform comparison with the slow-flow rate remains open.
+
+Family and connection conclusions.
+None: static evidence on linear periodic systems (Floquet multipliers).
+-/
+
+noncomputable section
+
+namespace powerlib.ParametricResonance.MarginDerivative
+
+open Complex Matrix Set Filter Topology Metric
+open scoped Matrix.Norms.Operator ComplexConjugate
+open Margin (margin)
+open TwoToOne (modReal)
+open Transform (complexSymm)
+open BlockAveraging (fullN)
+open Periodic (monodromy transition)
+
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+/-- **The derivative of the margin.** If `μ` is differentiable at `r` with `μ(r) ≠ 0`, then
+`r ↦ 1 − |μ(r)|` has derivative `−Re(μ'(r) μ̄(r))/|μ(r)|`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_margin {μ : ℝ → ℂ} {μ' : ℂ} {r : ℝ}
+    (hμ : HasDerivAt μ μ' r) (h0 : μ r ≠ 0) :
+    HasDerivAt (fun r => margin (μ r)) (-((μ' * conj (μ r)).re / ‖μ r‖)) r := by
+  have hsq := hμ.norm_sq
+  have hpos : ‖μ r‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr h0)
+  have hsqrt := hsq.sqrt hpos
+  have e1 : (fun x => √(‖μ x‖ ^ 2)) = fun x => ‖μ x‖ :=
+    funext fun x => Real.sqrt_sq (norm_nonneg _)
+  rw [e1, Real.sqrt_sq (norm_nonneg _), Complex.inner] at hsqrt
+  have e2 : 2 * (μ' * conj (μ r)).re / (2 * ‖μ r‖) = (μ' * conj (μ r)).re / ‖μ r‖ := by
+    field_simp
+  rw [e2] at hsqrt
+  exact hsqrt.const_sub 1
+
+/-- The complexification `Φ ↦ Φᶜ` as a continuous `ℝ`-linear map. -/
+@[tmio T, powerlib_foundation] private theorem hasDerivAt_map_algebraMap {F : ℝ → Matrix X X ℝ}
+    {F' : Matrix X X ℝ} {r : ℝ} (hF : HasDerivAt F F' r) :
+    HasDerivAt (fun r => (F r).map (algebraMap ℝ ℂ)) (F'.map (algebraMap ℝ ℂ)) r := by
+  let L : Matrix X X ℝ →L[ℝ] Matrix X X ℂ :=
+    LinearMap.toContinuousLinearMap ((AlgHom.mapMatrix (Algebra.ofId ℝ ℂ)).toLinearMap)
+  have hL : ∀ N : Matrix X X ℝ, L N = N.map (algebraMap ℝ ℂ) := fun N => rfl
+  have h := L.hasFDerivAt.comp_hasDerivAt r hF
+  simp only [Function.comp_def, hL] at h
+  exact h
+
+/-- **The margin of a simple multiplier of a parametrized periodic system.** Let `A(ρ, ·)` satisfy
+the hypotheses of `Periodic.hasDerivAt_transition_param` at `r₀` (derivative `A'`, uniform in
+time), `T ≥ 0`, and let `e ≠ 0` be a simple eigenvalue of the complexified monodromy
+`Φ_{r₀}(T)ᶜ` with `Φᶜ v = e v`, `w Φᶜ = e w`, `w v ≠ 0`. There is `ρ > 0` such that every
+selection `μ(r)` of a multiplier in `B(e, ρ)` (for `r` near `r₀`) has
+`μ'(r₀) = (w (∂_rΦ)ᶜ v)/(w v)`, `∂_rΦ = ∫₀ᵀ Φ_{r₀}(T, τ) A'(τ) Φ_{r₀}(τ, 0) dτ`, and the margin
+`1 − |μ(r)|` has derivative `−Re(μ'(r₀) ē)/|e|` at `r₀`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_margin_multiplier {A : ℝ → ℝ → Matrix X X ℝ}
+    {A' : ℝ → Matrix X X ℝ} {r₀ M M' T : ℝ} (hT : 0 ≤ T) (hA : ∀ ρ, Continuous (A ρ))
+    (hA' : Continuous A') (hM : ∀ τ, ‖A r₀ τ‖ ≤ M) (hM' : ∀ τ, ‖A' τ‖ ≤ M')
+    (hd : ∀ η > 0, ∀ᶠ h in 𝓝 (0 : ℝ), ∀ τ, ‖A (r₀ + h) τ - A r₀ τ - h • A' τ‖ ≤ η * |h|)
+    {e : ℂ} {v w : X → ℂ} (hv : (monodromy (A r₀) T 0).map (algebraMap ℝ ℂ) *ᵥ v = e • v)
+    (hw : w ᵥ* (monodromy (A r₀) T 0).map (algebraMap ℝ ℂ) = e • w) (hwv : w ⬝ᵥ v ≠ 0)
+    (hsimple : ((monodromy (A r₀) T 0).map (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = 1)
+    (he : e ≠ 0) :
+    ∃ ρ > 0, ∀ μ : ℝ → ℂ, (∀ᶠ r in 𝓝 r₀,
+        μ r ∈ spectrum ℂ ((monodromy (A r) T 0).map (algebraMap ℝ ℂ)) ∧ μ r ∈ ball e ρ) →
+      HasDerivAt μ ((w ⬝ᵥ ((∫ τ in (0 : ℝ)..T, transition (A r₀) T τ * A' τ *
+          transition (A r₀) τ 0).map (algebraMap ℝ ℂ) *ᵥ v)) / (w ⬝ᵥ v)) r₀ ∧
+      HasDerivAt (fun r => margin (μ r))
+        (-(((w ⬝ᵥ ((∫ τ in (0 : ℝ)..T, transition (A r₀) T τ * A' τ *
+          transition (A r₀) τ 0).map (algebraMap ℝ ℂ) *ᵥ v)) / (w ⬝ᵥ v) * conj e).re / ‖e‖))
+        r₀ := by
+  have hΦ : HasDerivAt (fun r => (monodromy (A r) T 0).map (algebraMap ℝ ℂ))
+      ((∫ τ in (0 : ℝ)..T, transition (A r₀) T τ * A' τ *
+        transition (A r₀) τ 0).map (algebraMap ℝ ℂ)) r₀ := by
+    have h := Periodic.hasDerivAt_transition_param hA hA' hM hM' hd hT
+    simp only [monodromy, zero_add]
+    exact hasDerivAt_map_algebraMap h
+  obtain ⟨ρ, hρ, -, hsel⟩ :=
+    LinearAlgebra.Semisimple.hasDerivAt_simple_eigenvalue hΦ hv hw hwv hsimple
+  refine ⟨ρ, hρ, fun μ hμ => ?_⟩
+  obtain ⟨hμ0, hder⟩ := hsel μ hμ
+  refine ⟨hder, ?_⟩
+  have h := hasDerivAt_margin hder (by rw [hμ0]; exact he)
+  rw [hμ0] at h
+  exact h
+
+omit [Fintype X] [DecidableEq X] in
+/-- `Re{(X − Y − hZ) e^{jωt}} = Re{X e^{jωt}} − Re{Y e^{jωt}} − h Re{Z e^{jωt}}`. -/
+@[tmio T, powerlib_foundation] private theorem modReal_sub_sub_smul (X₁ Y₁ Z : Matrix X X ℂ)
+    (h ω t : ℝ) :
+    modReal (X₁ - Y₁ - h • Z) ω t = modReal X₁ ω t - modReal Y₁ ω t - h • modReal Z ω t := by
+  ext i j
+  simp only [modReal, NormalForm.pumpRe, Matrix.sub_apply, Matrix.smul_apply, Complex.sub_re,
+    Complex.sub_im, Complex.real_smul, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
+    Complex.ofReal_im, smul_eq_mul]
+  ring
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+/-- **The exact margin of the `n`-state core at fixed `ε` is differentiable in the pump.** For
+the core `BlockAveraging.fullN` with first-order matrix `A(r)` (pump `Re{A(r) e^{jωt}}`)
+differentiable at `r₀` with derivative `A'`, a fixed `ε`, a continuous remainder `‖R_ε‖ ≤ C_R`,
+`T = 2π/ω`, and a simple nonzero multiplier `e` of the complexified monodromy at `r₀` with
+eigenvectors `v`, `w`, `w v ≠ 0`: there is `ρ > 0` such that for every selection `μ(r)` of a
+multiplier in `B(e, ρ)` the margin `1 − |μ(r)|` is differentiable at `r₀` with
+`m'(r₀) = −ε Re(((w S'ᶜ v)/(w v)) ē)/|e|`,
+`S' = ∫₀ᵀ Φ(T, τ) Re{A' e^{jωτ}} Φ(τ, 0) dτ` (`hasDerivAt_margin_multiplier` with
+`∂_r fullN = ε Re{A' e^{jωt}}`). -/
+@[tmio T, powerlib_foundation] theorem fullN_hasDerivAt_margin {s d ω : ℝ} (As : Matrix Y Y ℝ)
+    {A : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ} {A' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ} {r₀ : ℝ}
+    (hAd : HasDerivAt A A' r₀) (hω : 0 < ω) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε CR : ℝ} (hRc : Continuous (Rm ε))
+    (hRb : ∀ t, ‖Rm ε t‖ ≤ CR) {e : ℂ} {v w : Fin 2 ⊕ Y → ℂ}
+    (hv : (monodromy (fullN s d ω As (A r₀) B Rm ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)
+      *ᵥ v = e • v)
+    (hw : w ᵥ* (monodromy (fullN s d ω As (A r₀) B Rm ε) (2 * Real.pi / ω) 0).map
+      (algebraMap ℝ ℂ) = e • w) (hwv : w ⬝ᵥ v ≠ 0)
+    (hsimple : ((monodromy (fullN s d ω As (A r₀) B Rm ε) (2 * Real.pi / ω) 0).map
+      (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = 1) (he : e ≠ 0) :
+    ∃ ρ > 0, ∀ μ : ℝ → ℂ, (∀ᶠ r in 𝓝 r₀, μ r ∈ spectrum ℂ
+        ((monodromy (fullN s d ω As (A r) B Rm ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)) ∧
+        μ r ∈ ball e ρ) →
+      HasDerivAt (fun r => margin (μ r))
+        (-(((ε : ℂ) * ((w ⬝ᵥ ((∫ τ in (0 : ℝ)..2 * Real.pi / ω,
+          transition (fullN s d ω As (A r₀) B Rm ε) (2 * Real.pi / ω) τ * modReal A' ω τ *
+            transition (fullN s d ω As (A r₀) B Rm ε) τ 0).map (algebraMap ℝ ℂ) *ᵥ v)) /
+              (w ⬝ᵥ v)) * conj e).re / ‖e‖)) r₀ := by
+  set T := 2 * Real.pi / ω with hTdef
+  have hT : 0 ≤ T := by positivity
+  set F : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ := fun r => fullN s d ω As (A r) B Rm ε
+    with hF
+  set F' : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ := fun t => ε • modReal A' ω t with hF'
+  have hFc : ∀ ρ, Continuous (F ρ) := fun ρ => BlockAveraging.continuous_fullN s d ω As (A ρ) B
+    Rm ε hRc
+  have hF'c : Continuous F' := (TwoToOne.continuous_modReal A' ω).const_smul ε
+  set M₀ := ‖fromBlocks (complexSymm (-(ε * s)) (ω / 2 - ε * d)) 0 0 As‖ +
+    |ε| * (‖A r₀‖ + ‖B‖) + ε ^ 2 * CR with hM₀
+  have hFb : ∀ τ, ‖F r₀ τ‖ ≤ M₀ := by
+    intro τ
+    simp only [hF, fullN]
+    refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add le_rfl ?_))
+      ?_)
+    · rw [norm_smul, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans
+        (add_le_add (BlockThirdOrderClosedForm.norm_modN_le _ ω τ) le_rfl)) (abs_nonneg ε)
+    · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg ε)]
+      exact mul_le_mul_of_nonneg_left (hRb τ) (sq_nonneg ε)
+  have hF'b : ∀ τ, ‖F' τ‖ ≤ |ε| * ‖A'‖ := by
+    intro τ
+    simp only [hF']
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (BlockThirdOrderClosedForm.norm_modN_le _ ω τ) (abs_nonneg ε)
+  have hd : ∀ η > 0, ∀ᶠ h in 𝓝 (0 : ℝ), ∀ τ, ‖F (r₀ + h) τ - F r₀ τ - h • F' τ‖ ≤ η * |h| := by
+    intro η hη
+    have hlo := (hasDerivAt_iff_isLittleO_nhds_zero.mp hAd)
+    filter_upwards [Asymptotics.isLittleO_iff.mp hlo (show 0 < η / (|ε| + 1) by positivity)]
+      with h hh τ
+    have e1 : F (r₀ + h) τ - F r₀ τ - h • F' τ =
+        ε • modReal (A (r₀ + h) - A r₀ - h • A') ω τ := by
+      rw [modReal_sub_sub_smul]
+      simp only [hF, hF', fullN, smul_add, smul_sub, smul_smul, mul_comm h ε]
+      abel
+    rw [e1, norm_smul, Real.norm_eq_abs]
+    rw [Real.norm_eq_abs] at hh
+    have h2 := (BlockThirdOrderClosedForm.norm_modN_le (A (r₀ + h) - A r₀ - h • A') ω τ).trans hh
+    calc |ε| * ‖modReal (A (r₀ + h) - A r₀ - h • A') ω τ‖ ≤ |ε| * (η / (|ε| + 1) * |h|) :=
+          mul_le_mul_of_nonneg_left h2 (abs_nonneg ε)
+      _ ≤ η * |h| := by
+          rw [← mul_assoc, mul_div_assoc']
+          refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg h)
+          rw [div_le_iff₀ (by positivity)]
+          nlinarith [abs_nonneg ε]
+  obtain ⟨ρ, hρ, hmain⟩ := hasDerivAt_margin_multiplier (A := F) (A' := F') hT hFc hF'c hFb
+    hF'b hd hv hw hwv hsimple he
+  refine ⟨ρ, hρ, fun μ hμ => ?_⟩
+  refine (hmain μ hμ).2.congr_deriv ?_
+  have e2 : (∫ τ in (0 : ℝ)..T, transition (F r₀) T τ * F' τ * transition (F r₀) τ 0) =
+      ε • ∫ τ in (0 : ℝ)..T, transition (F r₀) T τ * modReal A' ω τ * transition (F r₀) τ 0 := by
+    rw [← intervalIntegral.integral_smul]
+    congr 1
+    funext τ
+    simp only [hF', Matrix.mul_smul, Matrix.smul_mul]
+  rw [e2]
+  congr 3
+  have e3 : ∀ N : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ,
+      (ε • N).map (algebraMap ℝ ℂ) = (ε : ℂ) • N.map (algebraMap ℝ ℂ) := by
+    intro N; ext i j; simp
+  rw [e3, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul, mul_div_assoc]
+
+end powerlib.ParametricResonance.MarginDerivative

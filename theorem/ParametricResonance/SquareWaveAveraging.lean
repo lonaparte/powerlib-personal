@@ -447,8 +447,7 @@ def dutyWave (ε ε' δ T t : ℝ) : ℝ := if Int.fract (t / T) < δ then ε el
 /-- On one period `[0, T)` the duty-`δ` wave is `ε` before `δT` and `−ε'` after. -/
 @[tmio T, powerlib_foundation] theorem dutyWave_of_mem {ε ε' δ T : ℝ} (hT : 0 < T) {t : ℝ}
     (ht : t ∈ Ico 0 T) : dutyWave ε ε' δ T t = if t < δ * T then ε else -ε' := by
-  have hf : Int.fract (t / T) = t / T := by
-    rw [Int.fract_eq_self]; exact ⟨div_nonneg ht.1 hT.le, (div_lt_one hT).mpr ht.2⟩
+  have hf := SpecialFunctions.PeriodicWaves.fract_div_eq hT ht
   have hiff : t / T < δ ↔ t < δ * T := div_lt_iff₀ hT
   simp only [dutyWave, hf]
   by_cases h : t < δ * T

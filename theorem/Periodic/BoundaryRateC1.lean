@@ -17,7 +17,10 @@ gives a `C¹` field whose cycle has simple multipliers (so the multiplier condit
   and `g(z) + a z = a z φ(z)` is only `o(z)`. Along every solution with `z(0) > 0`,
   `e^{at} z(t) ≥ z(0) (1 + a φ(z(0)) t)` (`le_exp_mul_slowField`): with `w = e^{at} z`,
   `ẇ = a φ(z) w`, `w²` does not decrease, so `z(t) ≥ z(0) e^{−at}`, `φ(z(t)) ≥ 1/(c + at)`,
-  `c = 1/φ(z(0))`, and `w/(c + at)` does not decrease.
+  `c = 1/φ(z(0))`, and `w/(c + at)` does not decrease. From above (`exp_mul_slowField_le`, for
+  `φ(z(0)) < 1`): `z` does not increase, `u = log(1/z)` solves `u̇ = a (1 − φ(z)) ≥ κ`,
+  `κ = a (1 − φ(z(0)))`, and `φ(z) ≤ 1/u`, so `φ(z(t)) ≤ 1/(u₀ + κ t)`, `u₀ = log(1/z(0))`, and
+  `e^{at} z(t) ≤ z(0) (1 + κ t/u₀)^{1/(1 − φ(z(0)))}`.
 * **The field and the cycle** (`c1Field`, `c1Cycle`): on `ℝ³`,
   `ż = (z₀ − z₁ − z₀ s, z₀ + z₁ − z₁ s, g(z₂))`, `s = z₀² + z₁²` — the planar cycle of
   `theorem/Periodic/BoundaryRateCycles.lean` times `g` — with the `2π`-periodic orbit
@@ -42,11 +45,16 @@ gives a `C¹` field whose cycle has simple multipliers (so the multiplier condit
 Scope.
 * `ℝ³ = Fin 3 → ℝ` with the sup norm, solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`), orbital
   distance `Metric.infDist` to the range of `γ`; `0 < a ≤ 2` (the radial rate of the planar cycle
-  is `2`). The lower bound on `x₂` is quantitative (linear growth of `e^{at} x₂(t)`); the actual
-  growth is of the order `t` as well (`φ(x₂(t)) ~ 1/(at)`), not quantified from above here.
+  is `2`). The lower bound on `x₂` is quantitative (linear growth of `e^{at} x₂(t)`). From above
+  (`exp_mul_slowField_le`, for `φ(z(0)) < 1`) the growth is at most the power
+  `(1 + κ t/u₀)^{1/(1 − φ(z(0)))}`, `u₀ = log(1/z(0))`, `κ = a (1 − φ(z(0)))`: nearly linear for
+  small `z(0)`. The exact order `t` (`φ(z(t)) ~ 1/(at)`, `e^{at} z(t) ≍ t`) is not proved.
 * With a Lipschitz derivative (fields of class `C²`) the boundary rate is attained at semisimple
   multipliers: `theorem/Periodic/AndronovWittBoundaryRate.lean` and, without a global Lipschitz
-  bound, `AndronovWittBoundaryRateLocal.andronov_witt_boundaryRate_local`.
+  bound, for `f` of class `C¹` with a locally Lipschitz derivative,
+  `AndronovWittBoundaryRateLocal.andronov_witt_boundaryRate_local`. The derivative of `c1Field`
+  is not locally Lipschitz at the plane `z₂ = 0` (`g'(z) + a = a φ + a φ²/(1 + z²)` is of the
+  order `1/log(1/|z|)`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/Periodic/AndronovWittBoundaryRate.lean` (Scope: "For a field
@@ -59,7 +67,8 @@ Andronov, Vitt and Khaikin, *Theory of Oscillators* (the planar cycle in polar f
 Results.
 * `slowRate`, `slowField`, `slowFieldDeriv`, `slowRate_zero`, `slowRate_nonneg`, `slowRate_pos`,
   `hasDerivAt_slowRate`, `tendsto_slowRate_zero`, `continuous_slowRate`, `hasDerivAt_slowField`,
-  `contDiff_slowField`, `log_le_of_le_abs`, `le_exp_mul_slowField` — the scalar field.
+  `contDiff_slowField`, `log_le_of_le_abs`, `le_exp_mul_slowField`, `exp_mul_slowField_le` — the
+  scalar field.
 * `c1Field`, `c1Cycle`, `hasDerivAt_c1Cycle`, `c1Cycle_periodic`, `c1Field_c1Cycle_zero_ne`,
   `contDiff_c1Field`, `c1Jac`, `hasFDerivAt_c1Field`, `variationalMatrix_c1Field`, `c1Fund`,
   `hasDerivAt_c1Fund`, `monodromy_c1Field`, `multipliers_c1Field` — the cycle and its multipliers.
@@ -322,6 +331,136 @@ def slowFieldDeriv (a z : ℝ) : ℝ := -a + a * slowRate z + a * slowRate z ^ 2
     linear_combination (z 0 * a * t) * hrate
   have h4 : z 0 * (1 + a * slowRate (z 0) * t) * c ≤ w t * c := by rw [this]; linarith
   exact le_of_mul_le_mul_right h4 hc0
+
+/-- `φ` does not decrease on `(0, ∞)`. -/
+@[tmio T, powerlib_foundation] private theorem slowRate_le_of_le {y y' : ℝ} (hy : 0 < y)
+    (hle : y ≤ y') : slowRate y ≤ slowRate y' := by
+  have hy' : 0 < y' := hy.trans_le hle
+  have h1 : (y' ^ 2)⁻¹ ≤ (y ^ 2)⁻¹ := inv_anti₀ (by positivity) (pow_le_pow_left₀ hy.le hle 2)
+  have hp : 0 < (y' ^ 2)⁻¹ := inv_pos.2 (pow_pos hy' 2)
+  have hpos : 0 < Real.log (1 + (y' ^ 2)⁻¹) := Real.log_pos (by linarith)
+  have hlog : Real.log (1 + (y' ^ 2)⁻¹) ≤ Real.log (1 + (y ^ 2)⁻¹) :=
+    Real.log_le_log (by linarith) (by linarith)
+  exact div_le_div_of_nonneg_left zero_le_two hpos hlog
+
+/-- `φ(y) ≤ 1/log(1/y)` for `0 < y < 1`. -/
+@[tmio T, powerlib_foundation] private theorem slowRate_le_inv_log {y : ℝ} (hy : 0 < y)
+    (hy1 : y < 1) : slowRate y ≤ (-Real.log y)⁻¹ := by
+  have hl : 0 < -Real.log y := neg_pos.2 (Real.log_neg hy hy1)
+  have hp : 0 < (y ^ 2)⁻¹ := inv_pos.2 (pow_pos hy 2)
+  have hL : 0 < Real.log (1 + (y ^ 2)⁻¹) := Real.log_pos (by linarith)
+  have h2 : 2 * -Real.log y ≤ Real.log (1 + (y ^ 2)⁻¹) := by
+    have e : Real.log ((y ^ 2)⁻¹) = 2 * -Real.log y := by
+      rw [Real.log_inv, Real.log_pow]; push_cast; ring
+    rw [← e]
+    exact Real.log_le_log hp (by linarith)
+  rw [slowRate, show (-Real.log y)⁻¹ = 1 / -Real.log y from inv_eq_one_div _,
+    div_le_div_iff₀ hL hl]
+  linarith
+
+/-- **The slow growth from above.** Along every solution of `ż = −a z (1 − φ(z))` on `[0, ∞)`
+with `z(0) > 0` and `φ(z(0)) < 1` (so `z(0) < 1`), put `u₀ = log(1/z(0))` and
+`κ = a (1 − φ(z(0)))`. Then `φ(z(t)) ≤ 1/(u₀ + κ t)` and
+`e^{at} z(t) ≤ z(0) (1 + κ t/u₀)^{1/(1 − φ(z(0)))}`. Proof: `z` does not increase (`g < 0` on
+`(0, z(0)]`), so `φ(z(t)) ≤ φ(z(0))`; `u = log(1/z)` solves `u̇ = a (1 − φ(z)) ≥ κ`, and
+`φ(z) ≤ 1/u`; `w = e^{at} z` solves `(log w)˙ = a φ(z) ≤ a/(u₀ + κ t)`. With
+`le_exp_mul_slowField` the growth of `e^{at} z(t)` lies between `1 + a φ(z(0)) t` and
+`(1 + κ t/u₀)^{1/(1 − φ(z(0)))}` (times `z(0)`): at least linear, at most a power close to `1`
+for small `z(0)`. -/
+@[tmio T, powerlib_foundation] theorem exp_mul_slowField_le {a : ℝ} (ha : 0 < a) {z : ℝ → ℝ}
+    (hz : ∀ t, 0 ≤ t → HasDerivWithinAt z (slowField a (z t)) (Ici 0) t) (h0 : 0 < z 0)
+    (h1 : slowRate (z 0) < 1) {t : ℝ} (ht : 0 ≤ t) :
+    slowRate (z t) ≤ (-Real.log (z 0) + a * (1 - slowRate (z 0)) * t)⁻¹ ∧
+    Real.exp (a * t) * z t ≤
+      z 0 * (1 + a * (1 - slowRate (z 0)) * t / -Real.log (z 0)) ^ (1 - slowRate (z 0))⁻¹ := by
+  set φ₀ := slowRate (z 0) with hφ₀
+  set κ := a * (1 - φ₀) with hκ
+  have hκ0 : 0 < κ := mul_pos ha (by linarith)
+  -- `z(0) < 1`
+  have hz01 : z 0 < 1 := by
+    by_contra h
+    push Not at h
+    have hp : (z 0 ^ 2)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ h)
+    have hp0 : 0 < (z 0 ^ 2)⁻¹ := inv_pos.2 (pow_pos h0 2)
+    have hL : 0 < Real.log (1 + (z 0 ^ 2)⁻¹) := Real.log_pos (by linarith)
+    have hL2 : Real.log (1 + (z 0 ^ 2)⁻¹) ≤ 1 := by
+      have := Real.log_le_sub_one_of_pos (by linarith : 0 < 1 + (z 0 ^ 2)⁻¹)
+      linarith
+    have : 1 ≤ φ₀ := by
+      rw [hφ₀, slowRate, le_div_iff₀ hL]; linarith
+    linarith
+  set u₀ := -Real.log (z 0) with hu₀
+  have hu₀0 : 0 < u₀ := neg_pos.2 (Real.log_neg h0 hz01)
+  -- `z` stays positive and does not increase
+  have hpos : ∀ s, 0 ≤ s → 0 < z s := fun s hs => by
+    have h := le_exp_mul_slowField ha hz h0 hs
+    have hl : 0 < z 0 * (1 + a * slowRate (z 0) * s) := by
+      have := slowRate_nonneg (z 0); positivity
+    by_contra hc
+    push Not at hc
+    have : Real.exp (a * s) * z s ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le hc
+    linarith
+  have hle : ∀ s, 0 ≤ s → z s ≤ z 0 := fun s hs => by
+    refine image_le_of_deriv_right_lt_deriv_boundary (f' := fun x => slowField a (z x))
+      (B := fun _ => z 0) (B' := fun _ => 0) (a := 0) (b := s)
+      (fun x hx => (hz x hx.1).continuousWithinAt.mono Icc_subset_Ici_self)
+      (fun x hx => (hz x hx.1).mono (Ici_subset_Ici.2 hx.1)) le_rfl
+      (fun x => hasDerivAt_const x _) (fun x _ hx => ?_) ⟨hs, le_rfl⟩
+    rw [slowField, hx]
+    have : 0 < 1 - φ₀ := by linarith
+    have := mul_pos (mul_pos ha h0) this
+    linarith
+  have hφle : ∀ s, 0 ≤ s → slowRate (z s) ≤ φ₀ := fun s hs =>
+    slowRate_le_of_le (hpos s hs) (hle s hs)
+  -- `u = log(1/z)` grows at least like `u₀ + κ t`
+  have hlogd : ∀ s, 0 ≤ s →
+      HasDerivWithinAt (fun s => Real.log (z s)) (-(a * (1 - slowRate (z s)))) (Ici 0) s :=
+    fun s hs => ((hz s hs).log (hpos s hs).ne').congr_deriv (by
+      rw [slowField]; field_simp [(hpos s hs).ne'])
+  have hu : ∀ s, 0 ≤ s → u₀ + κ * s ≤ -Real.log (z s) := fun s hs => by
+    have h := le_of_deriv_nonneg (φ := fun s => -Real.log (z s) - κ * s)
+      (φ' := fun s => a * (φ₀ - slowRate (z s)))
+      (fun r hr => ((hlogd r hr).neg.sub ((hasDerivAt_id r).const_mul κ).hasDerivWithinAt
+        ).congr_deriv (by rw [hκ]; simp; ring))
+      (fun r hr => mul_nonneg ha.le (by linarith [hφle r hr])) hs
+    simp only [mul_zero, sub_zero] at h
+    linarith
+  have hφu : ∀ s, 0 ≤ s → slowRate (z s) ≤ (u₀ + κ * s)⁻¹ := fun s hs => by
+    have hzs1 : z s < 1 := (hle s hs).trans_lt hz01
+    refine (slowRate_le_inv_log (hpos s hs) hzs1).trans ?_
+    exact inv_anti₀ (by positivity) (hu s hs)
+  refine ⟨by have := hφu t ht; rwa [mul_comm κ t, ← mul_comm, hκ] at this, ?_⟩
+  -- `log w` grows at most like `log z(0) + log(1 + κ t/u₀)/(1 − φ₀)`
+  have hB : ∀ s, 0 ≤ s → HasDerivWithinAt (fun s => Real.log (1 + κ / u₀ * s))
+      ((κ / u₀) / (1 + κ / u₀ * s)) (Ici 0) s := fun s hs => by
+    have hpos' : 0 < 1 + κ / u₀ * s := by positivity
+    exact ((((hasDerivAt_id s).const_mul (κ / u₀)).const_add 1).log hpos'.ne').hasDerivWithinAt
+      |>.congr_deriv (by simp)
+  have hχ := le_of_deriv_nonneg
+    (φ := fun s => Real.log (z 0) + (1 - φ₀)⁻¹ * Real.log (1 + κ / u₀ * s) -
+      (a * s + Real.log (z s)))
+    (φ' := fun s => a * ((u₀ + κ * s)⁻¹ - slowRate (z s)))
+    (fun r hr => (((hasDerivWithinAt_const r _ (Real.log (z 0))).add
+      ((hB r hr).const_mul (1 - φ₀)⁻¹)).sub
+      ((((hasDerivAt_id r).const_mul a).hasDerivWithinAt).add (hlogd r hr))).congr_deriv (by
+        have hd : 0 < u₀ + κ * r := by positivity
+        have h1φ : (1 - φ₀) ≠ 0 := by linarith
+        rw [hκ] at hd ⊢
+        field_simp
+        ring))
+    (fun r hr => mul_nonneg ha.le (by linarith [hφu r hr])) ht
+  simp only [mul_zero, add_zero, Real.log_one, sub_self, zero_add] at hχ
+  have hpos' : 0 < 1 + κ / u₀ * t := by positivity
+  have e1 : Real.exp (a * t) * z t = Real.exp (a * t + Real.log (z t)) := by
+    rw [Real.exp_add, Real.exp_log (hpos t ht)]
+  have e2 : z 0 * (1 + a * (1 - φ₀) * t / u₀) ^ (1 - φ₀)⁻¹ =
+      Real.exp (Real.log (z 0) + (1 - φ₀)⁻¹ * Real.log (1 + κ / u₀ * t)) := by
+    rw [Real.exp_add, Real.exp_log h0, Real.rpow_def_of_pos (by rw [← hκ]; positivity)]
+    congr 2
+    rw [mul_comm, hκ]
+    ring_nf
+  rw [e1, e2]
+  exact Real.exp_le_exp.2 (by linarith)
 
 /-! ## The field and the cycle -/
 

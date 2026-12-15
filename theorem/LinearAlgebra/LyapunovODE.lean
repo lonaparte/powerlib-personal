@@ -33,7 +33,8 @@ Results.
 * `hasDerivAt_transpose` — `(f')ᵀ` is the derivative of `t ↦ f(t)ᵀ`.
 * `expFund_hasDerivAt`, `expFund_self` — `e^{(t−s)A}` is a fundamental matrix for constant `A`.
 * `fund_cocycle`, `fund_mul_inv`, `fund_continuous_snd` — `Φ(t, s) Φ(s, τ) = Φ(t, τ)`,
-  `Φ(t, s) Φ(s, t) = I`, continuity in the second argument (derived, not assumed).
+  `Φ(t, s) Φ(s, t) = I`, continuity in the second argument (derived, not assumed);
+  `continuous_fund_mul_mul_transpose` — continuity of the integrand `τ ↦ Φ(t, τ) Q(τ) Φ(t, τ)ᵀ`.
 * `hasDerivAt_ltvCov`, `ltvCov_self`, `ltvCov_unique` — **variation of constants**:
   `P(t) = Φ(t, t₀) P₀ Φ(t, t₀)ᵀ + ∫_{t₀}^t Φ(t, τ) Q(τ) Φ(t, τ)ᵀ dτ` (`ltvCov`) solves
   `Ṗ = A(t) P + P A(t)ᵀ + Q(t)`, `P(t₀) = P₀`, and is its only differentiable solution (with
@@ -184,8 +185,9 @@ private def congrCLM (C : Matrix (Fin n) (Fin n) ℝ) :
 @[tmio T, powerlib_foundation] private lemma congrCLM_apply (C M : Matrix (Fin n) (Fin n) ℝ) :
     congrCLM C M = C * M * Cᵀ := rfl
 
-/-- Continuity of the integrand `τ ↦ Φ(t, τ) Q(τ) Φ(t, τ)ᵀ`. -/
-@[tmio T, powerlib_foundation] private lemma integrand_continuous (hA : Continuous A)
+/-- **Continuity of the variation-of-constants integrand**: for a fundamental matrix `Φ` of
+`ẋ = A(t) x` with `A`, `Q` continuous, `τ ↦ Φ(t, τ) Q(τ) Φ(t, τ)ᵀ` is continuous. -/
+@[tmio T, powerlib_foundation] theorem continuous_fund_mul_mul_transpose (hA : Continuous A)
     (hQ : Continuous Q) (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t)
     (hΦ0 : ∀ s, Φ s s = 1) (t : ℝ) :
     Continuous fun τ => Φ t τ * Q τ * (Φ t τ)ᵀ :=
@@ -200,7 +202,8 @@ private def congrCLM (C : Matrix (Fin n) (Fin n) ℝ) :
     ltvCov Φ Q P₀ t₀ z =
       Φ z t₀ * (P₀ + ∫ τ in t₀..z, Φ t₀ τ * Q τ * (Φ t₀ τ)ᵀ) * (Φ z t₀)ᵀ := by
   have hcomm := (congrCLM (Φ z t₀)).intervalIntegral_comp_comm
-    ((integrand_continuous hA hQ hΦ hΦ0 t₀).intervalIntegrable (μ := MeasureTheory.volume) t₀ z)
+    ((continuous_fund_mul_mul_transpose hA hQ hΦ hΦ0 t₀).intervalIntegrable
+      (μ := MeasureTheory.volume) t₀ z)
   rw [Matrix.mul_add, Matrix.add_mul, ltvCov]
   congr 1
   have hpt : ∫ τ in t₀..z, Φ z τ * Q τ * (Φ z τ)ᵀ =
@@ -229,8 +232,8 @@ matrix `Φ` of `ẋ = A(t) x`, the matrix
       (A t * ltvCov Φ Q P₀ t₀ t + ltvCov Φ Q P₀ t₀ t * (A t)ᵀ + Q t) t := by
   have hW : HasDerivAt (fun z => P₀ + ∫ τ in t₀..z, Φ t₀ τ * Q τ * (Φ t₀ τ)ᵀ)
       (Φ t₀ t * Q t * (Φ t₀ t)ᵀ) t :=
-    (((integrand_continuous hA hQ hΦ hΦ0 t₀).integral_hasStrictDerivAt t₀ t).hasDerivAt).const_add
-      P₀
+    (((continuous_fund_mul_mul_transpose hA hQ hΦ hΦ0 t₀).integral_hasStrictDerivAt t₀
+      t).hasDerivAt).const_add P₀
   have h := ((hΦ t t₀).mul hW).mul (hasDerivAt_transpose (hΦ t t₀))
   have hfun : ltvCov Φ Q P₀ t₀ = fun z =>
       Φ z t₀ * (P₀ + ∫ τ in t₀..z, Φ t₀ τ * Q τ * (Φ t₀ τ)ᵀ) * (Φ z t₀)ᵀ :=
@@ -279,7 +282,7 @@ matrix `Φ` of `ẋ = A(t) x`, the matrix
     (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t)
     (hΦ0 : ∀ s, Φ s s = 1) {P₀ : Matrix (Fin n) (Fin n) ℝ} (hP₀ : P₀.PosSemidef)
     (hQp : ∀ τ, (Q τ).PosSemidef) {t₀ t : ℝ} (ht : t₀ ≤ t) : (ltvCov Φ Q P₀ t₀ t).PosSemidef := by
-  have hint := (integrand_continuous hA hQ hΦ hΦ0 t).intervalIntegrable
+  have hint := (continuous_fund_mul_mul_transpose hA hQ hΦ hΦ0 t).intervalIntegrable
     (μ := MeasureTheory.volume) t₀ t
   have hpsd : ∀ τ, (Φ t τ * Q τ * (Φ t τ)ᵀ).PosSemidef := fun τ =>
     posSemidef_congr (hQp τ) (Φ t τ)

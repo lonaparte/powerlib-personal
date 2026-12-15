@@ -33,6 +33,8 @@ Oscillations in Power Systems" (2023) §2.1 and §3.6.1, eq. (3-33).
 Results.
 * `exists_map_eq_gaussianReal_of_tendsto` — an a.s. limit of real Gaussians is `N(m, v)`.
 * `hasGaussianLaw_of_tendsto` — the same for random vectors.
+* `hasLaw_gaussianReal_of_tendsto` — with converging parameters `m_n → m`, `v_n → v` the real
+  limit law is `N(m, v)`.
 * `hasGaussianLaw_of_mem_span` — finitely many elements of the span of a Gaussian process are
   jointly Gaussian; `isGaussianProcess_of_tendsto_span` — a.s. limits of such elements form a
   Gaussian process; `hasGaussianLaw_of_tendsto_span` — the one-variable case.
@@ -208,6 +210,27 @@ converge by the convergence of the characteristic functions. -/
   change φ t = _
   rw [h1, hψa, ← Complex.exp_add]
   ring_nf
+
+/-- **Identified Gaussian limits.** If `Y_n → Z` almost surely, `law(Y_n) = N(m_n, v_n)`,
+`m_n → m` and `v_n → v`, then `law(Z) = N(m, v)` (the characteristic functions converge). -/
+@[tmio T, powerlib_foundation] theorem hasLaw_gaussianReal_of_tendsto [IsProbabilityMeasure P]
+    {Y : ℕ → Ω → ℝ} {Z : Ω → ℝ} {m : ℕ → ℝ} {v : ℕ → ℝ≥0} {m₀ : ℝ} {v₀ : ℝ≥0}
+    (hY : ∀ n, HasLaw (Y n) (gaussianReal (m n) (v n)) P) (hZ : AEMeasurable Z P)
+    (hlim : ∀ᵐ ω ∂P, Tendsto (fun n => Y n ω) atTop (𝓝 (Z ω)))
+    (hm : Tendsto m atTop (𝓝 m₀)) (hv : Tendsto v atTop (𝓝 v₀)) :
+    HasLaw Z (gaussianReal m₀ v₀) P := by
+  have : IsProbabilityMeasure (P.map Z) := (Measure.isProbabilityMeasure_map_iff hZ).2 inferInstance
+  refine ⟨hZ, Measure.ext_of_charFun (funext fun t => ?_)⟩
+  have h := tendsto_charFun_map (fun n => (hY n).aemeasurable) hZ hlim t
+  simp only [fun n => (hY n).map_eq, charFun_gaussianReal] at h
+  rw [charFun_gaussianReal]
+  refine tendsto_nhds_unique h ?_
+  have hv' : Tendsto (fun n => ((v n : ℝ) : ℂ)) atTop (𝓝 ((v₀ : ℝ) : ℂ)) :=
+    (Complex.continuous_ofReal.tendsto _).comp ((NNReal.continuous_coe.tendsto _).comp hv)
+  have hm' : Tendsto (fun n => ((m n : ℝ) : ℂ)) atTop (𝓝 ((m₀ : ℝ) : ℂ)) :=
+    (Complex.continuous_ofReal.tendsto _).comp hm
+  exact (Complex.continuous_exp.tendsto _).comp
+    (((hm'.const_mul (t : ℂ)).mul_const I).sub ((hv'.mul_const ((t : ℂ) ^ 2)).div_const 2))
 
 /-- **Closure of Gaussian laws under almost-sure limits** (vector form): if `X_n → Z` almost
 surely in a finite-dimensional (more generally Borel, normed) space and every `X_n` has a

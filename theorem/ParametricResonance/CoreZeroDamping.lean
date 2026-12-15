@@ -40,8 +40,9 @@ Scope.
   `ρ(E) < 1`; the cores `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` and the physical systems
   `BlockAveraging.physJ` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`); statements for all
   sufficiently small `ε > 0`.
-* Not covered: `Re a₁ = 0` with `Re a₂ = 0` (the next order), and `Re a₁ = 0`, `|a₁| = |b₁|`
-  with `Re a₂ < 0`.
+* Not covered: `Re a₁ = 0` with `Re a₂ = 0` (the next order). The edge `Re a₁ = 0`,
+  `|a₁| = |b₁|` with `Re a₂ < 0` is decided by `secondM`
+  (`theorem/ParametricResonance/CoreCentreEdge.lean`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean` (zero
@@ -56,6 +57,8 @@ Results.
 * `trace_taylorN_add` — a two by two estimate.
 * `add_fromBlocks_slowFlow_zero` — the zero slow-flow block is the zero block.
 * `block_centre` — the block monodromy at zero first-order trace.
+* `subbundle_bounds` — the estimates of `ThirdOrderIdentification.subbundle_blocks` in the form of
+  `block_centre`.
 * `core_zero_damping`, `physical_zero_damping` — cores and physical coordinates.
 * `three_state_data`, `three_state_re_a2`, `three_state_first_order` — three-state cores in
   closed form.
@@ -357,6 +360,61 @@ eigenvalue has modulus `> 1`; if `tr G₂ < 0` and `det G₁ > 0`, every eigenva
         linarith
       exact (hin _ hS'η μ hμ).trans hc1
 
+/-- The block estimates of `ThirdOrderIdentification.subbundle_blocks` in the form of
+`block_centre`: from `‖P + I + εT G₁ + ε² N + ε³ N₃‖ ≤ Cε⁴`, `‖Q − ε² Q₂‖ ≤ Cε³`, `‖R‖ ≤ Cε³`
+and `‖S − E − ε S₁‖ ≤ Cε²` (`0 < ε ≤ 1`): `‖P + I + εT G₁ + ε² N‖ ≤ C_b ε³`, `‖Q‖ ≤ C_b ε²`,
+`‖R‖ ≤ C_b ε³`, `‖S − E‖ ≤ C_b ε` with `C_b = C + ‖N₃‖ + ‖Q₂‖ + ‖S₁‖`. -/
+@[tmio T, powerlib_foundation] theorem subbundle_bounds {T C : ℝ} (hC : 0 ≤ C)
+    (G₁ N N₃ : Matrix (Fin 2) (Fin 2) ℝ) (Q₂ : Matrix (Fin 2) Y ℝ) (E S₁ : Matrix Y Y ℝ) :
+    ∀ ε, 0 < ε → ε ≤ 1 → ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ)
+      (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
+      ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • N + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 →
+      ‖Q - ε ^ 2 • Q₂‖ ≤ C * ε ^ 3 → ‖R‖ ≤ C * ε ^ 3 → ‖S - E - ε • S₁‖ ≤ C * ε ^ 2 →
+      ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • N‖ ≤ (C + ‖N₃‖ + ‖Q₂‖ + ‖S₁‖) * ε ^ 3 ∧
+        ‖Q‖ ≤ (C + ‖N₃‖ + ‖Q₂‖ + ‖S₁‖) * ε ^ 2 ∧ ‖R‖ ≤ (C + ‖N₃‖ + ‖Q₂‖ + ‖S₁‖) * ε ^ 3 ∧
+        ‖S - E‖ ≤ (C + ‖N₃‖ + ‖Q₂‖ + ‖S₁‖) * ε := by
+  set Cb := C + ‖N₃‖ + ‖Q₂‖ + ‖S₁‖ with hCb
+  intro ε hε hε1 P Q R S hP hQ hR hS
+  have hε2 : ε ^ 2 ≤ ε := by
+    have := pow_le_pow_of_le_one hε.le hε1 (by norm_num : 1 ≤ 2); simpa using this
+  have hε3 : ε ^ 3 ≤ ε ^ 2 := pow_le_pow_of_le_one hε.le hε1 (by norm_num)
+  have hε4 : ε ^ 4 ≤ ε ^ 3 := pow_le_pow_of_le_one hε.le hε1 (by norm_num)
+  have n3 : ‖ε ^ 3 • N₃‖ = ε ^ 3 * ‖N₃‖ := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+  have n2 : ‖ε ^ 2 • Q₂‖ = ε ^ 2 * ‖Q₂‖ := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+  have n1 : ‖ε • S₁‖ = ε * ‖S₁‖ := by
+    rw [norm_smul, Real.norm_of_nonneg hε.le]
+  have hC4 : C * ε ^ 4 ≤ C * ε ^ 3 := mul_le_mul_of_nonneg_left hε4 hC
+  have hC3 : C * ε ^ 3 ≤ C * ε ^ 2 := mul_le_mul_of_nonneg_left hε3 hC
+  have hC2 : C * ε ^ 2 ≤ C * ε := mul_le_mul_of_nonneg_left hε2 hC
+  have hp3 : 0 ≤ (‖Q₂‖ + ‖S₁‖) * ε ^ 3 := by positivity
+  have hp2 : 0 ≤ (‖N₃‖ + ‖S₁‖) * ε ^ 2 := by positivity
+  have hp1 : 0 ≤ (‖N₃‖ + ‖Q₂‖) * ε := by positivity
+  have hp3' : 0 ≤ (‖N₃‖ + ‖Q₂‖ + ‖S₁‖) * ε ^ 3 := by positivity
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have e : P + 1 + (ε * T) • G₁ + ε ^ 2 • N =
+        (P + 1 + (ε * T) • G₁ + ε ^ 2 • N + ε ^ 3 • N₃) -
+          ε ^ 3 • N₃ := by abel
+    have h := norm_sub_le (P + 1 + (ε * T) • G₁ +
+      ε ^ 2 • N + ε ^ 3 • N₃) (ε ^ 3 • N₃)
+    rw [← e, n3] at h
+    have : Cb * ε ^ 3 = C * ε ^ 3 + ‖N₃‖ * ε ^ 3 + (‖Q₂‖ + ‖S₁‖) * ε ^ 3 := by rw [hCb]; ring
+    nlinarith
+  · have e : Q = (Q - ε ^ 2 • Q₂) + ε ^ 2 • Q₂ := by abel
+    have h := norm_add_le (Q - ε ^ 2 • Q₂) (ε ^ 2 • Q₂)
+    rw [← e, n2] at h
+    have : Cb * ε ^ 2 = C * ε ^ 2 + ‖Q₂‖ * ε ^ 2 + (‖N₃‖ + ‖S₁‖) * ε ^ 2 := by rw [hCb]; ring
+    nlinarith
+  · have : Cb * ε ^ 3 = C * ε ^ 3 + (‖N₃‖ + ‖Q₂‖ + ‖S₁‖) * ε ^ 3 := by rw [hCb]; ring
+    linarith
+  · have e : S - E = (S - E - ε • S₁) + ε • S₁ := by
+      abel
+    have h := norm_add_le (S - E - ε • S₁) (ε • S₁)
+    rw [← e, n1] at h
+    have : Cb * ε = C * ε + ‖S₁‖ * ε + (‖N₃‖ + ‖Q₂‖) * ε := by rw [hCb]; ring
+    nlinarith
+
 /-! ## Cores and physical coordinates -/
 
 /-- **A core at zero first-order damping.** For `fullN 0 0 ω A_s A₁ B 0 ε` (`ω > 0`,
@@ -389,54 +447,8 @@ flow a centre) puts every Floquet multiplier inside the unit circle, for all sma
     rw [ThirdOrderIdentification.subG₁, BlockThirdOrderClosedForm.det_realify2]
   obtain ⟨hun, hst⟩ := block_centre hT htr (E := BlockAveraging.expS As T) hρ hCb0
     (G₂ := subG₂ D)
-  -- the block estimates of `subbundle_blocks` in the form of `block_centre`
-  have hconv : ∀ ε, 0 < ε → ε ≤ 1 → ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ)
-      (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
-      ‖P + 1 + (ε * T) • subG₁ D + ε ^ 2 • taylorN T (subG₁ D) (subG₂ D) + ε ^ 3 • N₃‖ ≤
-        C * ε ^ 4 → ‖Q - ε ^ 2 • Q₂‖ ≤ C * ε ^ 3 → ‖R‖ ≤ C * ε ^ 3 →
-      ‖S - BlockAveraging.expS As T - ε • S₁‖ ≤ C * ε ^ 2 →
-      ‖P + 1 + (ε * T) • subG₁ D + ε ^ 2 • taylorN T (subG₁ D) (subG₂ D)‖ ≤ Cb * ε ^ 3 ∧
-        ‖Q‖ ≤ Cb * ε ^ 2 ∧ ‖R‖ ≤ Cb * ε ^ 3 ∧ ‖S - BlockAveraging.expS As T‖ ≤ Cb * ε := by
-    intro ε hε hε1 P Q R S hP hQ hR hS
-    have hε2 : ε ^ 2 ≤ ε := by
-      have := pow_le_pow_of_le_one hε.le hε1 (by norm_num : 1 ≤ 2); simpa using this
-    have hε3 : ε ^ 3 ≤ ε ^ 2 := pow_le_pow_of_le_one hε.le hε1 (by norm_num)
-    have hε4 : ε ^ 4 ≤ ε ^ 3 := pow_le_pow_of_le_one hε.le hε1 (by norm_num)
-    have n3 : ‖ε ^ 3 • N₃‖ = ε ^ 3 * ‖N₃‖ := by
-      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-    have n2 : ‖ε ^ 2 • Q₂‖ = ε ^ 2 * ‖Q₂‖ := by
-      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-    have n1 : ‖ε • S₁‖ = ε * ‖S₁‖ := by
-      rw [norm_smul, Real.norm_of_nonneg hε.le]
-    have hC4 : C * ε ^ 4 ≤ C * ε ^ 3 := mul_le_mul_of_nonneg_left hε4 hC
-    have hC3 : C * ε ^ 3 ≤ C * ε ^ 2 := mul_le_mul_of_nonneg_left hε3 hC
-    have hC2 : C * ε ^ 2 ≤ C * ε := mul_le_mul_of_nonneg_left hε2 hC
-    have hp3 : 0 ≤ (‖Q₂‖ + ‖S₁‖) * ε ^ 3 := by positivity
-    have hp2 : 0 ≤ (‖N₃‖ + ‖S₁‖) * ε ^ 2 := by positivity
-    have hp1 : 0 ≤ (‖N₃‖ + ‖Q₂‖) * ε := by positivity
-    have hp3' : 0 ≤ (‖N₃‖ + ‖Q₂‖ + ‖S₁‖) * ε ^ 3 := by positivity
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · have e : P + 1 + (ε * T) • subG₁ D + ε ^ 2 • taylorN T (subG₁ D) (subG₂ D) =
-          (P + 1 + (ε * T) • subG₁ D + ε ^ 2 • taylorN T (subG₁ D) (subG₂ D) + ε ^ 3 • N₃) -
-            ε ^ 3 • N₃ := by abel
-      have h := norm_sub_le (P + 1 + (ε * T) • subG₁ D +
-        ε ^ 2 • taylorN T (subG₁ D) (subG₂ D) + ε ^ 3 • N₃) (ε ^ 3 • N₃)
-      rw [← e, n3] at h
-      have : Cb * ε ^ 3 = C * ε ^ 3 + ‖N₃‖ * ε ^ 3 + (‖Q₂‖ + ‖S₁‖) * ε ^ 3 := by rw [hCb]; ring
-      nlinarith
-    · have e : Q = (Q - ε ^ 2 • Q₂) + ε ^ 2 • Q₂ := by abel
-      have h := norm_add_le (Q - ε ^ 2 • Q₂) (ε ^ 2 • Q₂)
-      rw [← e, n2] at h
-      have : Cb * ε ^ 2 = C * ε ^ 2 + ‖Q₂‖ * ε ^ 2 + (‖N₃‖ + ‖S₁‖) * ε ^ 2 := by rw [hCb]; ring
-      nlinarith
-    · have : Cb * ε ^ 3 = C * ε ^ 3 + (‖N₃‖ + ‖Q₂‖ + ‖S₁‖) * ε ^ 3 := by rw [hCb]; ring
-      linarith
-    · have e : S - BlockAveraging.expS As T = (S - BlockAveraging.expS As T - ε • S₁) + ε • S₁ := by
-        abel
-      have h := norm_add_le (S - BlockAveraging.expS As T - ε • S₁) (ε • S₁)
-      rw [← e, n1] at h
-      have : Cb * ε = C * ε + ‖S₁‖ * ε + (‖N₃‖ + ‖Q₂‖) * ε := by rw [hCb]; ring
-      nlinarith
+  have hconv := subbundle_bounds (T := T) hC (subG₁ D) (taylorN T (subG₁ D) (subG₂ D)) N₃ Q₂
+    (BlockAveraging.expS As T) S₁
   refine ⟨fun hpos => ?_, fun hneg hab => ?_⟩
   · have h2 : 0 < (subG₂ D).trace := by rw [htr2]; linarith
     filter_upwards [hun h2, hsub, Ioo_mem_nhdsGT one_pos] with ε hε hs ⟨h0, h1⟩

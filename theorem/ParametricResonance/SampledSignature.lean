@@ -87,7 +87,7 @@ namespace powerlib.ParametricResonance.SampledSignature
 
 open Complex Finset Set Function Matrix
 open powerlib.Signal.CrossSpectrum (dft wdft)
-open powerlib.SpecialFunctions.PeriodicWaves (coeff)
+open powerlib.SpecialFunctions.PeriodicWaves (coeff norm_cexp_neg_ofReal_mul_I)
 
 /-! ## Roots of unity and the discrete Parseval identity -/
 
@@ -240,10 +240,6 @@ def recordBin (N : ℕ) (y : ℤ → ℂ) (m : ℤ) : ℂ := dft (2 * N) (Real.p
   congr 2
   push_cast; ring
 
-@[tmio T, powerlib_foundation] private theorem norm_exp_neg_mul_I (x : ℝ) :
-    ‖cexp (-((x : ℂ) * I))‖ = 1 := by
-  rw [show -((x : ℂ) * I) = ((-x : ℝ) : ℂ) * I by push_cast; ring, Complex.norm_exp_ofReal_mul_I]
-
 /-- **Half-integer energy of a record = energy of its antiperiodic part.**
 `Σ_{k<N} |c_{2k+1}|² = (1/(4N)) Σ_{n<N} |y_n − y_{n+N}|²`. -/
 @[tmio T, powerlib_foundation] theorem sum_sq_recordBin_odd {N : ℕ} (hN : N ≠ 0) (y : ℤ → ℂ) :
@@ -254,7 +250,7 @@ def recordBin (N : ℕ) (y : ℤ → ℂ) (m : ℤ) : ℂ := dft (2 * N) (Real.p
   have hx : ∀ n : ℕ, ‖(y n - y (n + N)) * cexp (-(Real.pi * I * n / N))‖ = ‖y n - y (n + N)‖ :=
     fun n => by
       rw [norm_mul, show -(Real.pi * I * n / N) = -(((Real.pi * n / N : ℝ) : ℂ) * I) by
-        push_cast; ring, norm_exp_neg_mul_I, mul_one]
+        push_cast; ring, norm_cexp_neg_ofReal_mul_I, mul_one]
   simp only [hx] at h
   have hk : ∀ k : ℕ, ‖recordBin N y (2 * (k : ℤ) + 1)‖ ^ 2 = (4 * N ^ 2 : ℝ)⁻¹ *
       ‖∑ n ∈ range N, (y n - y (n + N)) * cexp (-(Real.pi * I * n / N)) *

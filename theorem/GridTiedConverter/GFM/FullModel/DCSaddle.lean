@@ -579,8 +579,11 @@ def dcFamily : Family DCModel Spectral.Requirement 16 0 :=
   Spectral.mem_den_flow_iff_shift (f := fun m : DCModel => m.q.field) (pt := DCModel.point)
     (Spectral.localFamily_isAutonomous _ _ _)
 
-@[tmio TM, powerlib_domain] private theorem dc_unstable_of_saddle {m : DCModel}
-    (h : m.Saddle) : connection% (m ∈ dcFamily.den (.flow .unstable)) := by
+/-- The DC variant at a balanced quasi-steady point with a negative reduced determinant
+`K_idc ω_f ω_q dcSlope/(M C_dc v_ref) < 0` is unstable, for every choice of the AC controller
+gains and of the droop gain: `det J = det fastBlock · det J_red < 0` in dimension 16. -/
+@[tmio TM, powerlib_domain] theorem dcFamily_mem_den_unstable (m : DCModel) (h : m.Saddle) :
+    connection% (m ∈ dcFamily.den (.flow .unstable)) := by
   unfold powerlib.TMIO.Statement
   obtain ⟨hLf, hCf, hLg, hKic, hKiv, hZt, hM, hωq, hCdc, hvref, hωf, hP, hQ, hB, hs⟩ := h
   exact dc_mem_den_flow.mpr
@@ -592,14 +595,8 @@ requirement, and the saddle condition proves instability. -/
     connection% (∀ P, dcFamily.chain P ≤ dcFamily.semantics P) := by
   unfold powerlib.TMIO.Statement
   refine Spectral.local_chain_le_semantics (fun m h => h.elim) (fun m h => ?_)
-  exact (Flow.Property.holds_shift_iff .unstable).mpr (dc_mem_den_flow.mp (dc_unstable_of_saddle h))
-
-/-- The DC variant at a balanced quasi-steady point with a negative reduced determinant
-`K_idc ω_f ω_q dcSlope/(M C_dc v_ref) < 0` is unstable, for every choice of the AC controller
-gains and of the droop gain: `det J = det fastBlock · det J_red < 0` in dimension 16. -/
-@[tmio TM, powerlib_domain] theorem dcFamily_mem_den_unstable (m : DCModel) (h : m.Saddle) :
-    connection% (m ∈ dcFamily.den (.flow .unstable)) :=
-  dc_unstable_of_saddle h
+  exact (Flow.Property.holds_shift_iff .unstable).mpr
+    (dc_mem_den_flow.mp (dcFamily_mem_den_unstable m h))
 
 /-- **Local exponential stability needs a positive reduced determinant** (boundary included):
 at a quasi-steady point with `P_br = P_dc` and the nondegeneracy conditions of `DCModel.Saddle`, a
@@ -631,7 +628,7 @@ gain. -/
     (hs : m.q.bridgeSlope m.δ m.q.E0 < 0) :
     connection% (m ∈ dcFamily.den (.flow .unstable)) := by
   have hE : m.q.emf m.Qf = m.q.E0 := by simp [Params.emf, hnq]
-  refine dc_unstable_of_saddle ⟨hLf, hCf, hLg, hKic, hKiv, hZt, hM.ne', hωq.ne', hCdc.ne',
+  refine dcFamily_mem_den_unstable m ⟨hLf, hCf, hLg, hKic, hKiv, hZt, hM.ne', hωq.ne', hCdc.ne',
     hvref.ne', hωf.ne', by rw [hE]; exact hP, by rw [hE]; exact hQ, by rw [hE]; exact hB, ?_⟩
   rw [m.q.dcSlope_of_nq_eq_zero hnq]
   have h1 : 0 < m.q.Kidc * m.q.ωf * m.q.ωq := by positivity

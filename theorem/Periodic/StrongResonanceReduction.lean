@@ -225,7 +225,7 @@ polynomial `σ` as its jet of order three (no non-resonance is used). -/
       (Map.LyapunovStable r 0 ↔ Map.LyapunovStable P p) := by
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
   obtain ⟨hD, hs⟩ := candidate_jet hMV hWM hWV hρ₀ hTay hWH hH
-  obtain ⟨r, hrO, hLAS, hLS⟩ := exists_reduced_map_of_candidate_pair_taylor (q := 3) hP hPp
+  obtain ⟨r, hrO, hLAS, hLS, -⟩ := exists_reduced_map_of_candidate_pair_taylor (q := 3) hP hPp
     hMV hWM hWV hAn hAs hm hLm hρ₀ hTay (hasStrictFDerivAt_diag H) (by simp) hWH
     (by norm_num) hD
   have hcpx : ∀ {f : ℝ² → ℝ²} {k : ℕ}, f =O[𝓝 0] (fun x => ‖x‖ ^ k) →
@@ -401,7 +401,7 @@ restricted map is `A x + W P₂(V x, V x) + O(‖x‖³)` (`Map.resonance13_unst
     refine (((pairProj V W).isBigO_comp _ _).trans hN2).congr_left fun x => ?_
     simp only [add_zero, sub_zero]
     rw [hPe, map_add, hMV, (pairProj_spec hWV).2, zero_add]
-  obtain ⟨r, hrO, -, hLS⟩ := exists_reduced_map_of_candidate_pair_taylor (q := 2) hP hPp
+  obtain ⟨r, hrO, -, hLS, -⟩ := exists_reduced_map_of_candidate_pair_taylor (q := 2) hP hPp
     hMV hWM hWV hAn hAs hm hLm hρ₀ hTay (hasStrictFDerivAt_const (0 : ℝⁿ) (0 : ℝ²))
     rfl (fun _ => map_zero W) (by norm_num) hD
   have hcpx : ∀ {f : ℝ² → ℝ²} {k : ℕ}, f =O[𝓝 0] (fun x => ‖x‖ ^ k) →

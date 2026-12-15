@@ -20,7 +20,8 @@ Scope.
 * Mathlib pre-Brownian motions (`IsPreBrownianReal`) live on `ℝ≥0`; they are read on `ℝ` as
   `W_j(u) = β_j(max u 0)` (`Real.toNNReal`), which is all the stroboscopic chain uses (`u ≥ 0`).
   The existence of such channels (a construction of Brownian motion) is not part of this
-  module.
+  module; it is `Schauder.isBrownianReal_brownianFamily` and `Schauder.iIndepFun_brownianFamily`
+  (`theorem/Stochastic/BrownianConstruction.lean`).
 * Generic mathematics; no model.
 
 Source: the ambient excitation of IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023)

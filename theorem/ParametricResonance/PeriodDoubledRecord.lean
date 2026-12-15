@@ -34,8 +34,9 @@ Scope.
 * The smooth-field unstable side (inside the tongue) is `SmoothHalfEnergyGrowth`
   (`smooth_orbit_halfEnergy_growth`, `smooth_orbit_halfEnergy_escape`: the two-point remainder
   from `SmoothForcedOrbit.exists_lipschitz_ball` with
-  `MixedSignature.halfEnergy_growth_of_real_multiplier`); the boundary multiplier of
-  `ForcedOrbit.smooth_orbit_boundary_multipliers` is not composed.
+  `MixedSignature.halfEnergy_growth_of_real_multiplier`); on the first-order boundary with
+  `Δ < 0` (the multiplier of `ForcedOrbitCritical.smooth_orbit_boundary_multipliers`) it is
+  `SmoothHalfEnergy.smooth_boundary_halfEnergy_growth`, `smooth_boundary_halfEnergy_escape`.
 
 Source: wave-13 brief, item 5; wave-12 report D8 ("Not done"); IEEE PES TR-110 "Forced
 Oscillations in Power Systems" (2023), §3.2 (start-up classification); ENTSO-E/WindEurope

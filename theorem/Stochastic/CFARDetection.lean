@@ -16,8 +16,8 @@ Scope.
 * Record `y = x + w` on the window `0, …, M − 1`, `w` i.i.d. `N(0, v)`, `v ≠ 0` (unknown to the
   test), test bin `m none` and `L ≥ 1` reference bins `m (some r)`, all distinct in `(0, M/2)`;
   the deterministic part `x` has no content at the reference bins (any content at the test bin).
-  Reference bins contaminated by other lines, coloured noise and unknown bin positions are not
-  treated.
+  Reference bins contaminated by other lines and unknown bin positions are not treated; coloured
+  noise: `ColouredDetection.cfar_coloured_falseAlarm_le`, `cfar_coloured_miss_le`.
 * Generic mathematics; no model.
 
 Source: S. M. Kay, "Fundamentals of Statistical Signal Processing, Vol. II" (1998) §7.6

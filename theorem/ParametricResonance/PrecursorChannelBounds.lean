@@ -46,16 +46,12 @@ namespace powerlib.ParametricResonance.PrecursorChannelBounds
 open Set Matrix Function Complex
 open powerlib.Periodic (monodromy transition)
 open powerlib.Periodic.HarmonicTransfer
+open powerlib.SpecialFunctions.PeriodicWaves (norm_cexp_neg_ofReal_mul_I)
 open powerlib.ParametricResonance.PrecursorChannels (floquetHarmonic fourierCoeffOn_free
   emp_channel_decomposition)
 open scoped Matrix.Norms.Operator
 
 variable {X : Type*} [Fintype X] [DecidableEq X] {A : ℝ → Matrix X X ℝ} {T : ℝ}
-
-@[tmio T, powerlib_foundation] private theorem norm_cexp_neg (ω t : ℝ) :
-    ‖cexp (-(↑(ω * t) * I))‖ = 1 := by
-  rw [show -(↑(ω * t) * I) = ↑(-(ω * t)) * I by push_cast; ring]
-  exact Complex.norm_exp_ofReal_mul_I _
 
 /-- **The Floquet harmonics are bounded by the transition bound**: `‖𝓜_k y‖ ≤ K ‖y‖` when
 `‖Φ(t, 0)‖ ≤ K` on `[0, T]`. -/
@@ -64,7 +60,7 @@ variable {X : Type*} [Fintype X] [DecidableEq X] {A : ℝ → Matrix X X ℝ} {T
     (k : ℤ) (y : X → ℂ) : ‖floquetHarmonic hT A ω k *ᵥ y‖ ≤ K * ‖y‖ := by
   rw [← fourierCoeffOn_free hT hA ω y k]
   refine norm_fourierCoeffOn_le hT (fun t ht => ?_) k
-  rw [norm_smul, norm_cexp_neg, one_mul]
+  rw [norm_smul, norm_cexp_neg_ofReal_mul_I, one_mul]
   refine (Matrix.linfty_opNorm_mulVec _ _).trans ?_
   rw [LTI.norm_map_algebraMap]
   exact mul_le_mul_of_nonneg_right (hK t ht.1 ht.2) (norm_nonneg _)
@@ -112,7 +108,7 @@ for `‖Φ(t, s)‖ ≤ K` on `0 ≤ s ≤ t ≤ T` and `‖b‖ ≤ C`. -/
     conv_lhs => rw [hrep]
     rw [cresponse, cresponse_self]
     abel
-  rw [norm_smul, norm_cexp_neg, one_mul, hxt]
+  rw [norm_smul, norm_cexp_neg_ofReal_mul_I, one_mul, hxt]
   exact (norm_integral_le hK hC ht.1 ht.2).trans
     (mul_le_mul_of_nonneg_left ht.2 (mul_nonneg hK0 hC0))
 

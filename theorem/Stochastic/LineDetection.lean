@@ -27,7 +27,9 @@ Scope.
 * Noise: `M` independent `N(0, v)` samples (`iIndepFun`, `HasLaw … (gaussianReal 0 v)`) on an
   arbitrary probability space; bins `0 < m < M/2` of the real record (the real-valued bins `0`
   and `M/2` have a `χ²₁` law and are excluded; a negative-frequency bin is the conjugate of a
-  positive one and carries no new information). `v ≠ 0` wherever a law is used.
+  positive one and carries no new information). `v ≠ 0` wherever a law is used. Arbitrary
+  windows and probes off the Fourier grid (leakage, non-circular noise statistic):
+  `theorem/Stochastic/WindowedDetection.lean`.
 * The deterministic part `x` is arbitrary: H0 is `Y_m(x) = 0` at the tested bins, H1 any `Y_m(x)`
   (exact `P_D` through `|Y_m(x)|`). Thresholds are `γv` (known variance); `cfar_falseAlarm` is the
   exact test for unknown `v`.

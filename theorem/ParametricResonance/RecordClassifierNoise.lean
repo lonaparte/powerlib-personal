@@ -29,8 +29,13 @@ Model boundary.
   frequencies `R.ν₁`, `R.ν₂` are fields of `Record` delivered by estimators that the library does
   not model; the noisy record keeps the clean readings, so the locking stage `lock`, the pair
   stage `pairTest` and the TR-110 verdict below "parametric" are unchanged by construction. Their
-  sensitivity to noise (slope regression, frequency estimation) is not bounded here.
-* Other windows and non-white or non-Gaussian noise are not treated.
+  sensitivity to noise (slope regression, frequency estimation) is not bounded here; readings
+  computed from the samples by estimators (the sampled TR-110 slope, the recurrence frequency
+  estimator, any reader with a deviation bound) are treated in
+  `theorem/ParametricResonance/RecordReadingNoise.lean` (`classifyRecord_noise_readings`).
+* Other windows: `theorem/ParametricResonance/HalfLineWindow.lean` (`classifyRecord_noise_window`,
+  leakage of the forced content carried through the false alarm and detection bounds).
+  Non-white or non-Gaussian noise is not treated here.
 
 Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.2 (start-up slope
 method), §3.4–§3.5 (spectral detection of oscillations in noisy measurements); ENTSO-E/WindEurope

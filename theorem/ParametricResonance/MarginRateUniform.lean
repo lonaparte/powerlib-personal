@@ -22,12 +22,15 @@ Scope.
   matrices `A(r)` continuous in `r` (so that `{A(r) : |r| ≤ r₀}` is compact).
 * The exact margin at fixed `ε` is `1 − |μ_c|` for any critical multiplier `μ_c` (real, of
   maximal modulus); the statements hold for every choice of critical multipliers.
-* What is proved is a secant rate in the regime `ε ≤ κ|r|`, `|r| ≤ ρ`. The derivative in `r` of
-  the exact margin at fixed `ε` is not proved: the uniform `O(ε²)` bound does not control the
-  `r`-derivative of the remainder; that needs the differentiability of the monodromy in `r`
-  (Duhamel formula for `∂_r Φ`), the simplicity of `μ_c` (implicit function theorem on the
-  characteristic polynomial) and an `O(ε²)` block bound for `∂_r Φ`, none of which is in the
-  library.
+* What is proved is a secant rate in the regime `ε ≤ κ|r|`, `|r| ≤ ρ`. The uniform `O(ε²)`
+  bound does not control the `r`-derivative of the remainder. The Duhamel derivative of the
+  monodromy (`Periodic.hasDerivAt_transition_param`), the derivative of a simple multiplier
+  (`Semisimple.hasDerivAt_simple_eigenvalue`) and the resulting pointwise derivative of the exact
+  margin at fixed `ε` for a simple critical multiplier
+  (`MarginDerivative.fullN_hasDerivAt_margin`) are in
+  `theorem/ParametricResonance/MarginDerivative.lean`; its comparison with the slow-flow rate up
+  to `O(ε²)` uniformly in `r` is not proved (it needs an `O(ε)` eigenvector bound inside the
+  critical cluster).
 
 Source: wave-13 brief, items 4 and 8; `BlockAveraging.monodromy_blocks_of_frame`,
 `BlockAveraging.monodromy_blocks`, `BlockMargin.block_margin`, `MarginRate.averagingN_margin_rate`,
@@ -46,7 +49,8 @@ Results.
 Corrections.
 * `MarginRate` (only the iterated limit `ε → 0`, then `r → 0`): the `O(ε²)` constant is uniform
   in `r`, and the exact margin at fixed `ε` has the slow-flow rate as its secant rate for
-  `ε ≪ |r| ≪ 1`; only the pointwise `r`-derivative at fixed `ε` remains open.
+  `ε ≪ |r| ≪ 1`; the pointwise `r`-derivative at fixed `ε` exists for a simple critical
+  multiplier (`MarginDerivative`), its uniform `O(ε²)` comparison remains open.
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).

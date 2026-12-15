@@ -31,8 +31,9 @@ ENTSO-E/WindEurope TG FO Report (2026), forced oscillations and half-frequency p
 * The uniform-in-`ε` form of `FrequencyConversion.conversion_first_order` is
   `Periodic.FrequencyConversionUniform.conversion_first_order_uniform`; the noise version (the
   half-frequency spectrum of the stroboscopic mode coordinate growing like `1/|1 + μ_c|²`) is
-  `ModeMeterSpectrum.half_frequency_spectrum`. The continuous-time averaged spectrum is not
-  formalized.
+  `ModeMeterSpectrum.half_frequency_spectrum`; the continuous-time period-averaged spectrum of
+  the Floquet mode coordinate (exact, `(2/(π(1 + μ)²)) ∫₀ᵀ g sin(πt/T)`) is
+  `AveragedSpectrum.half_frequency_avg_spectrum`.
 -/
 
 noncomputable section

@@ -50,8 +50,9 @@ expansion is not decided").
 Results.
 * `neimarkSacker_higher_of_candidate` — the map on `ℝⁿ`.
 * `jetMap` (the Taylor polynomial `M e + ∑_{2 ≤ j ≤ N} Pⱼ(e, …, e)` of a map on a normed space),
-  `jetPoly` (`jetMap` of a matrix), `jetPoly_apply`, `orbit_of_neimarkSacker_higher` — the
-  periodic orbit from its Poincaré map.
+  `jetPoly` (`jetMap` of a matrix), `jetPoly_apply`, `euclid_candidate` (the hypotheses on a map
+  of `Fin n → ℝ` read on `ℝⁿ`), `orbit_of_neimarkSacker_higher` — the periodic orbit from its
+  Poincaré map.
 * `orbit_of_neimarkSacker_higher_field` — from a field of class `C^{N+1}`.
 
 Corrections.
@@ -85,6 +86,7 @@ def jetMap (M : E →L[ℝ] E) (Pj : FormalMultilinearSeries ℝ E E) (N : ℕ) 
   M e + ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)
 
 end JetMap
+local notation "εE" => EuclideanSpace.equiv (Fin n) ℝ
 
 /-! ## A fixed point of a map on `ℝⁿ` -/
 
@@ -129,7 +131,7 @@ asymptotically stable, `ρ_j > 0` ⇒ unstable (the restricted map of
         (radialCoeff a N j < 0 → Map.LocalAsymptoticStable P p) ∧
           (0 < radialCoeff a N j → Map.Unstable P p) := by
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
-  obtain ⟨r, hrO, hLAS, hLS⟩ := exists_reduced_map_of_candidate_pair_taylor (q := N) hP hPp
+  obtain ⟨r, hrO, hLAS, hLS, -⟩ := exists_reduced_map_of_candidate_pair_taylor (q := N) hP hPp
     hMV hWM hWV hAn hAs hm hLm hρ₀ hTay hφ hφ0 hWφ hN hD
   have hF : (fun x : ℝ² => Map.cplx (r x) - ev Pf (Map.cplx x)) =O[𝓝 0]
       fun x => ‖x‖ ^ (N + 1) := by
@@ -165,6 +167,179 @@ abbrev jetPoly (Mm : Matrix (Fin n) (Fin n) ℝ)
     (Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)) (N : ℕ) (e : Fin n → ℝ) :
     jetPoly Mm Pj N e = Mm *ᵥ e + ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e) :=
   rfl
+
+/-- **A map of `Fin n → ℝ` read on `ℝⁿ`.** The hypotheses of `orbit_of_neimarkSacker_higher` on a
+map `F` of `Fin n → ℝ` (a Poincaré map in coordinates) give, through `ε = EuclideanSpace.equiv`,
+those of `neimarkSacker_higher_of_candidate` for `euclidMap F` at `ε⁻¹ p` with `ε⁻¹ ∘ V`, `W ∘ ε`,
+`ε⁻¹ ∘ φ`: a power of the deflated map of norm below one, the expansion of order `N`, the
+splitting, the candidate, its defect `O(‖x‖^N)` and the planar expansion `O(‖x‖^{N+1})`. -/
+@[tmio T, powerlib_foundation] theorem euclid_candidate {F : (Fin n → ℝ) → Fin n → ℝ}
+    {p : Fin n → ℝ} {Mm : Matrix (Fin n) (Fin n) ℝ} (hPp : F p = p)
+    (hPD : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap p) {μ : ℂ} {N : ℕ}
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, Mm *ᵥ V x = V (Map.rotCLM μ x)) (hWM : ∀ e, W (Mm *ᵥ e) = Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = Mm *ᵥ e - V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {C ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖F (p + e) - p - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (N + 1))
+    {φ : ℝ² → (Fin n → ℝ)} (hφ : HasStrictFDerivAt φ (0 : ℝ² →L[ℝ] (Fin n → ℝ)) 0)
+    (hφ0 : φ 0 = 0) (hWφ : ∀ x, W (φ x) = 0)
+    (hD : (fun x : ℝ² => jetPoly Mm Pj N (V x + φ x) - V (W (jetPoly Mm Pj N (V x + φ x))) -
+      φ (W (jetPoly Mm Pj N (V x + φ x)))) =O[𝓝 0] fun x => ‖x‖ ^ N)
+    {Pf : MvPolynomial (Fin 2) ℂ}
+    (hs : (fun x : ℝ² => Map.cplx (W (jetPoly Mm Pj N (V x + φ x))) - ev Pf (Map.cplx x))
+      =O[𝓝 0] fun x => ‖x‖ ^ (N + 1)) :
+    ∃ (m : ℕ) (ρ C' : ℝ), 0 < m ∧
+      ‖pairDeflate (Linear.op Mm) (((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V)
+        (W.comp (εE : ℝⁿ →L[ℝ] (Fin n → ℝ))) (Map.rotCLM μ) ^ m‖ < 1 ∧ 0 < ρ ∧
+      HasStrictFDerivAt (euclidMap F) (Linear.op Mm) ((εE).symm p) ∧
+      euclidMap F ((εE).symm p) = (εE).symm p ∧
+      (∀ e, ‖e‖ ≤ ρ → ‖euclidMap F ((εE).symm p + e) - (εE).symm p - Linear.op Mm e -
+        ∑ j ∈ Finset.Icc 2 N, conjSeries (εE).symm Pj j (fun _ => e)‖ ≤ C' * ‖e‖ ^ (N + 1)) ∧
+      (∀ x, Linear.op Mm ((((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V) x) =
+        (((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V) (Map.rotCLM μ x)) ∧
+      (∀ e, (W.comp (εE : ℝⁿ →L[ℝ] (Fin n → ℝ))) (Linear.op Mm e) =
+        Map.rotCLM μ ((W.comp (εE : ℝⁿ →L[ℝ] (Fin n → ℝ))) e)) ∧
+      (∀ x, (W.comp (εE : ℝⁿ →L[ℝ] (Fin n → ℝ)))
+        ((((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V) x) = x) ∧
+      HasStrictFDerivAt (fun x => (εE).symm (φ x)) (0 : ℝ² →L[ℝ] ℝⁿ) 0 ∧
+      (fun x => (εE).symm (φ x)) 0 = 0 ∧
+      (∀ x, (W.comp (εE : ℝⁿ →L[ℝ] (Fin n → ℝ))) ((fun x => (εE).symm (φ x)) x) = 0) ∧
+      (fun x : ℝ² => pairProj (((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V)
+          (W.comp (εE : ℝⁿ →L[ℝ] (Fin n → ℝ)))
+          (euclidMap F ((εE).symm p + ((((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V) x +
+            (fun x => (εE).symm (φ x)) x)) - (εE).symm p) -
+        (fun x => (εE).symm (φ x)) ((W.comp (εE : ℝⁿ →L[ℝ] (Fin n → ℝ)))
+          (euclidMap F ((εE).symm p + ((((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V) x +
+            (fun x => (εE).symm (φ x)) x)) - (εE).symm p))) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧
+      (fun x : ℝ² => Map.cplx ((W.comp (εE : ℝⁿ →L[ℝ] (Fin n → ℝ)))
+          (euclidMap F ((εE).symm p + ((((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V) x +
+            (fun x => (εE).symm (φ x)) x)) - (εE).symm p)) - ev Pf (Map.cplx x)) =O[𝓝 0]
+        (fun x => ‖x‖ ^ (N + 1)) := by
+  obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ :=
+    NeimarkSackerReduction.euclidMap_expansion hPD hPp hρ₀ hTay
+  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
+  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  set A := Map.rotCLM μ with hA
+  set VE : ℝ² →L[ℝ] ℝⁿ := εS.comp V with hVE
+  set WE : ℝⁿ →L[ℝ] ℝ² := W.comp εL with hWE
+  set φE : ℝ² → ℝⁿ := fun x => ε.symm (φ x) with hφE
+  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
+  have hVEa : ∀ x, VE x = ε.symm (V x) := fun x => rfl
+  have hWEa : ∀ y, WE y = W (ε y) := fun y => rfl
+  have hMV' : ∀ x, Linear.op Mm (VE x) = VE (A x) := fun x => by
+    rw [hop, hVEa, ContinuousLinearEquiv.apply_symm_apply, hMV]; rfl
+  have hWM' : ∀ e, WE (Linear.op Mm e) = A (WE e) := fun e => by
+    rw [hWEa, hop, ContinuousLinearEquiv.apply_symm_apply, hWM]; rfl
+  have hWV' : ∀ x, WE (VE x) = x := fun x => by
+    rw [hWEa, hVEa, ContinuousLinearEquiv.apply_symm_apply, hWV]
+  have hLop : Linear.op Lm = pairDeflate (Linear.op Mm) VE WE A := by
+    ext1 y
+    rw [pairDeflate_apply, hop, hVEa, hWEa]
+    show ε.symm (Lm *ᵥ ε y) = _
+    rw [hL, map_sub]
+  obtain ⟨m, hm, hLm⟩ := Map.exists_pow_norm_toEuclideanCLM_lt_one hS
+  rw [hLop] at hLm
+  -- the candidate on `ℝⁿ`
+  have hφE' : HasStrictFDerivAt φE (0 : ℝ² →L[ℝ] ℝⁿ) 0 := by
+    have h := (ε.symm.hasStrictFDerivAt (x := φ 0)).comp (0 : ℝ²) hφ
+    simpa [hφE] using h
+  have hφE0 : φE 0 = 0 := by simp [hφE, hφ0]
+  have hWφE : ∀ x, WE (φE x) = 0 := fun x => by
+    rw [hWEa, hφE]; simp only [ContinuousLinearEquiv.apply_symm_apply]; exact hWφ x
+  -- the Poincaré map along the candidate, read on `Fin n → ℝ`
+  have hPME : ∀ x, euclidMap F (ε.symm p + (VE x + φE x)) - ε.symm p =
+      ε.symm (F (p + (V x + φ x)) - p) := fun x => by
+    show ε.symm (F (ε (ε.symm p + (VE x + φE x)))) - ε.symm p = _
+    rw [hVEa, hφE, map_add, map_add, ContinuousLinearEquiv.apply_symm_apply,
+      ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply, map_sub]
+  -- the remainder of the jet along the candidate
+  set Rm : ℝ² → (Fin n → ℝ) := fun x => F (p + (V x + φ x)) - p - jetPoly Mm Pj N (V x + φ x)
+    with hRm
+  have hx : (fun x : ℝ² => x) =O[𝓝 0] fun x => ‖x‖ := (isBigO_refl _ _).norm_right
+  have hφO : φ =O[𝓝 0] fun x => ‖x‖ := by
+    have h1 := hφ.hasFDerivAt.isLittleO
+    have h2 : φ =O[𝓝 0] fun x : ℝ² => x := by
+      refine (h1.isBigO.congr_left fun x => ?_).congr_right fun x => ?_ <;> simp [hφ0]
+    exact h2.norm_right
+  have hγ : (fun x : ℝ² => V x + φ x) =O[𝓝 0] fun x => ‖x‖ :=
+    ((V.isBigO_comp _ _).trans hx).add hφO
+  have hRO : Rm =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) := by
+    have hT' : ∀ e, ‖e‖ ≤ ρ₀ → ‖(fun e => F (p + e) - p - Mm *ᵥ e) e -
+        ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (N + 1) := fun e he => hTay e he
+    have := FoldReduction.isBigO_taylor_order hρ₀ hT' tendsto_norm_zero hγ
+    refine this.congr_left fun x => ?_
+    simp only [hRm, jetPoly_apply]
+    abel
+  -- `φ` is Lipschitz near `0`
+  obtain ⟨Kφ, sφ, hsφ, hLip⟩ := hφ.exists_lipschitzOnWith
+  have hJ0 : Tendsto (fun x : ℝ² => W (jetPoly Mm Pj N (V x + φ x))) (𝓝 0) (𝓝 0) := by
+    have hc : Continuous fun e : Fin n → ℝ => W (jetPoly Mm Pj N e) := by
+      simp only [jetPoly_apply]
+      fun_prop
+    have h0 : W (jetPoly Mm Pj N 0) = 0 := by
+      rw [jetPoly_apply, Matrix.mulVec_zero, zero_add, Finset.sum_eq_zero, map_zero]
+      intro j hj
+      have hj2 : 0 < j := by have := (Finset.mem_Icc.mp hj).1; omega
+      exact (Pj j).map_coord_zero (⟨0, hj2⟩ : Fin j) rfl
+    have hγ0 : Tendsto (fun x : ℝ² => V x + φ x) (𝓝 0) (𝓝 0) :=
+      hγ.trans_tendsto tendsto_norm_zero
+    have := (hc.tendsto 0).comp hγ0
+    rw [h0] at this
+    exact this
+  have hWR0 : Tendsto (fun x : ℝ² => W (Rm x)) (𝓝 0) (𝓝 0) := by
+    have := (W.isBigO_comp _ _).trans hRO |>.trans_tendsto
+      (by simpa using (tendsto_norm_zero (E := ℝ²)).pow (N + 1))
+    exact this
+  have hφdiff : (fun x : ℝ² => φ (W (F (p + (V x + φ x)) - p)) -
+      φ (W (jetPoly Mm Pj N (V x + φ x)))) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) := by
+    have hev : ∀ᶠ x in 𝓝 (0 : ℝ²), W (jetPoly Mm Pj N (V x + φ x)) ∈ sφ ∧
+        W (jetPoly Mm Pj N (V x + φ x)) + W (Rm x) ∈ sφ := by
+      have h1 := hJ0 hsφ
+      have h2 := (hJ0.add hWR0) (by simpa using hsφ)
+      filter_upwards [h1, h2] with x hx1 hx2
+      exact ⟨hx1, by simpa using hx2⟩
+    refine (IsBigO.of_bound Kφ ?_).trans ((W.isBigO_comp _ _).trans hRO)
+    filter_upwards [hev] with x hx
+    have he : W (F (p + (V x + φ x)) - p) = W (jetPoly Mm Pj N (V x + φ x)) + W (Rm x) := by
+      rw [← map_add]; congr 1; simp only [hRm]; abel
+    rw [he]
+    have := hLip.norm_sub_le hx.2 hx.1
+    rw [add_sub_cancel_left] at this
+    simpa using this
+  -- the defect of `Π` along the candidate
+  have hDPM : (fun x : ℝ² => (F (p + (V x + φ x)) - p) - V (W (F (p + (V x + φ x)) - p)) -
+      φ (W (F (p + (V x + φ x)) - p))) =O[𝓝 0] fun x => ‖x‖ ^ N := by
+    have h1 : (fun x : ℝ² => Rm x - V (W (Rm x))) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) :=
+      hRO.sub ((V.isBigO_comp _ _).trans ((W.isBigO_comp _ _).trans hRO))
+    have h2 := (h1.sub hφdiff).trans (Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero
+      (Nat.le_succ N))
+    refine (hD.add h2).congr_left fun x => ?_
+    have he : F (p + (V x + φ x)) - p = jetPoly Mm Pj N (V x + φ x) + Rm x := by
+      simp only [hRm]; abel
+    rw [he, map_add, map_add]
+    abel
+  have hDE : (fun x : ℝ² => pairProj VE WE (euclidMap F (ε.symm p + (VE x + φE x)) - ε.symm p) -
+      φE (WE (euclidMap F (ε.symm p + (VE x + φE x)) - ε.symm p))) =O[𝓝 0]
+      fun x => ‖x‖ ^ N := by
+    refine ((εS.isBigO_comp _ _).trans hDPM).congr_left fun x => ?_
+    rw [hPME, pairProj_apply, hWEa, hVEa, hφE]
+    simp only [ContinuousLinearEquiv.apply_symm_apply, map_sub, hεS]
+    rfl
+  have hsE : (fun x : ℝ² => Map.cplx (WE (euclidMap F (ε.symm p + (VE x + φE x)) - ε.symm p)) -
+      ev Pf (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) := by
+    have h1 : (fun x : ℝ² => Map.cplx (W (Rm x))) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) :=
+      (IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [Map.norm_cplx, one_mul])).trans
+        ((W.isBigO_comp _ _).trans hRO)
+    refine (hs.add h1).congr_left fun x => ?_
+    rw [hPME, hWEa, ContinuousLinearEquiv.apply_symm_apply]
+    have he : F (p + (V x + φ x)) - p = jetPoly Mm Pj N (V x + φ x) + Rm x := by
+      simp only [hRm]; abel
+    rw [he, map_add, Map.cplx_add]
+    ring
+  exact ⟨m, ρ, C', hm, hLm, hρ, hP', hPp', hTay', hMV', hWM', hWV', hφE', hφE0, hWφE, hDE, hsE⟩
 
 /-- **A complex pair of critical multipliers of a periodic orbit at every order.** Let `x_*`,
 `τ` and the Poincaré map `Π` be as in `AndronovWittDegenerate.orbit_of_neimarkSacker` (`Π` on
@@ -213,130 +388,8 @@ orbit: for `2j + 1 ≤ N` with `ρ₁ = … = ρ_{j−1} = 0`, `ρ_j < 0` ⇒ or
         (0 < radialCoeff a N j →
           ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
             ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
-  set PM := poincareMap hfK τ with hPM
-  set p := xs 0 with hp
-  obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ :=
-    NeimarkSackerReduction.euclidMap_expansion hPD hPp hρ₀ hTay
-  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
-  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
-  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
-  set A := Map.rotCLM μ with hA
-  set VE : ℝ² →L[ℝ] ℝⁿ := εS.comp V with hVE
-  set WE : ℝⁿ →L[ℝ] ℝ² := W.comp εL with hWE
-  set φE : ℝ² → ℝⁿ := fun x => ε.symm (φ x) with hφE
-  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
-  have hVEa : ∀ x, VE x = ε.symm (V x) := fun x => rfl
-  have hWEa : ∀ y, WE y = W (ε y) := fun y => rfl
-  have hMV' : ∀ x, Linear.op Mm (VE x) = VE (A x) := fun x => by
-    rw [hop, hVEa, ContinuousLinearEquiv.apply_symm_apply, hMV]; rfl
-  have hWM' : ∀ e, WE (Linear.op Mm e) = A (WE e) := fun e => by
-    rw [hWEa, hop, ContinuousLinearEquiv.apply_symm_apply, hWM]; rfl
-  have hWV' : ∀ x, WE (VE x) = x := fun x => by
-    rw [hWEa, hVEa, ContinuousLinearEquiv.apply_symm_apply, hWV]
-  have hLop : Linear.op Lm = pairDeflate (Linear.op Mm) VE WE A := by
-    ext1 y
-    rw [pairDeflate_apply, hop, hVEa, hWEa]
-    show ε.symm (Lm *ᵥ ε y) = _
-    rw [hL, map_sub]
-  obtain ⟨m, hm, hLm⟩ := Map.exists_pow_norm_toEuclideanCLM_lt_one hS
-  rw [hLop] at hLm
-  -- the candidate on `ℝⁿ`
-  have hφE' : HasStrictFDerivAt φE (0 : ℝ² →L[ℝ] ℝⁿ) 0 := by
-    have h := (ε.symm.hasStrictFDerivAt (x := φ 0)).comp (0 : ℝ²) hφ
-    simpa [hφE] using h
-  have hφE0 : φE 0 = 0 := by simp [hφE, hφ0]
-  have hWφE : ∀ x, WE (φE x) = 0 := fun x => by
-    rw [hWEa, hφE]; simp only [ContinuousLinearEquiv.apply_symm_apply]; exact hWφ x
-  -- the Poincaré map along the candidate, read on `Fin n → ℝ`
-  have hPME : ∀ x, euclidMap PM (ε.symm p + (VE x + φE x)) - ε.symm p =
-      ε.symm (PM (p + (V x + φ x)) - p) := fun x => by
-    show ε.symm (PM (ε (ε.symm p + (VE x + φE x)))) - ε.symm p = _
-    rw [hVEa, hφE, map_add, map_add, ContinuousLinearEquiv.apply_symm_apply,
-      ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply, map_sub]
-  -- the remainder of the jet along the candidate
-  set Rm : ℝ² → (Fin n → ℝ) := fun x => PM (p + (V x + φ x)) - p - jetPoly Mm Pj N (V x + φ x)
-    with hRm
-  have hx : (fun x : ℝ² => x) =O[𝓝 0] fun x => ‖x‖ := (isBigO_refl _ _).norm_right
-  have hφO : φ =O[𝓝 0] fun x => ‖x‖ := by
-    have h1 := hφ.hasFDerivAt.isLittleO
-    have h2 : φ =O[𝓝 0] fun x : ℝ² => x := by
-      refine (h1.isBigO.congr_left fun x => ?_).congr_right fun x => ?_ <;> simp [hφ0]
-    exact h2.norm_right
-  have hγ : (fun x : ℝ² => V x + φ x) =O[𝓝 0] fun x => ‖x‖ :=
-    ((V.isBigO_comp _ _).trans hx).add hφO
-  have hRO : Rm =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) := by
-    have hT' : ∀ e, ‖e‖ ≤ ρ₀ → ‖(fun e => PM (p + e) - p - Mm *ᵥ e) e -
-        ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)‖ ≤ C * ‖e‖ ^ (N + 1) := fun e he => hTay e he
-    have := FoldReduction.isBigO_taylor_order hρ₀ hT' tendsto_norm_zero hγ
-    refine this.congr_left fun x => ?_
-    simp only [hRm, jetPoly_apply]
-    abel
-  -- `φ` is Lipschitz near `0`
-  obtain ⟨Kφ, sφ, hsφ, hLip⟩ := hφ.exists_lipschitzOnWith
-  have hJ0 : Tendsto (fun x : ℝ² => W (jetPoly Mm Pj N (V x + φ x))) (𝓝 0) (𝓝 0) := by
-    have hc : Continuous fun e : Fin n → ℝ => W (jetPoly Mm Pj N e) := by
-      simp only [jetPoly_apply]
-      fun_prop
-    have h0 : W (jetPoly Mm Pj N 0) = 0 := by
-      rw [jetPoly_apply, Matrix.mulVec_zero, zero_add, Finset.sum_eq_zero, map_zero]
-      intro j hj
-      have hj2 : 0 < j := by have := (Finset.mem_Icc.mp hj).1; omega
-      exact (Pj j).map_coord_zero (⟨0, hj2⟩ : Fin j) rfl
-    have hγ0 : Tendsto (fun x : ℝ² => V x + φ x) (𝓝 0) (𝓝 0) :=
-      hγ.trans_tendsto tendsto_norm_zero
-    have := (hc.tendsto 0).comp hγ0
-    rw [h0] at this
-    exact this
-  have hWR0 : Tendsto (fun x : ℝ² => W (Rm x)) (𝓝 0) (𝓝 0) := by
-    have := (W.isBigO_comp _ _).trans hRO |>.trans_tendsto
-      (by simpa using (tendsto_norm_zero (E := ℝ²)).pow (N + 1))
-    exact this
-  have hφdiff : (fun x : ℝ² => φ (W (PM (p + (V x + φ x)) - p)) -
-      φ (W (jetPoly Mm Pj N (V x + φ x)))) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) := by
-    have hev : ∀ᶠ x in 𝓝 (0 : ℝ²), W (jetPoly Mm Pj N (V x + φ x)) ∈ sφ ∧
-        W (jetPoly Mm Pj N (V x + φ x)) + W (Rm x) ∈ sφ := by
-      have h1 := hJ0 hsφ
-      have h2 := (hJ0.add hWR0) (by simpa using hsφ)
-      filter_upwards [h1, h2] with x hx1 hx2
-      exact ⟨hx1, by simpa using hx2⟩
-    refine (IsBigO.of_bound Kφ ?_).trans ((W.isBigO_comp _ _).trans hRO)
-    filter_upwards [hev] with x hx
-    have he : W (PM (p + (V x + φ x)) - p) = W (jetPoly Mm Pj N (V x + φ x)) + W (Rm x) := by
-      rw [← map_add]; congr 1; simp only [hRm]; abel
-    rw [he]
-    have := hLip.norm_sub_le hx.2 hx.1
-    rw [add_sub_cancel_left] at this
-    simpa using this
-  -- the defect of `Π` along the candidate
-  have hDPM : (fun x : ℝ² => (PM (p + (V x + φ x)) - p) - V (W (PM (p + (V x + φ x)) - p)) -
-      φ (W (PM (p + (V x + φ x)) - p))) =O[𝓝 0] fun x => ‖x‖ ^ N := by
-    have h1 : (fun x : ℝ² => Rm x - V (W (Rm x))) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) :=
-      hRO.sub ((V.isBigO_comp _ _).trans ((W.isBigO_comp _ _).trans hRO))
-    have h2 := (h1.sub hφdiff).trans (Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero
-      (Nat.le_succ N))
-    refine (hD.add h2).congr_left fun x => ?_
-    have he : PM (p + (V x + φ x)) - p = jetPoly Mm Pj N (V x + φ x) + Rm x := by
-      simp only [hRm]; abel
-    rw [he, map_add, map_add]
-    abel
-  have hDE : (fun x : ℝ² => pairProj VE WE (euclidMap PM (ε.symm p + (VE x + φE x)) - ε.symm p) -
-      φE (WE (euclidMap PM (ε.symm p + (VE x + φE x)) - ε.symm p))) =O[𝓝 0]
-      fun x => ‖x‖ ^ N := by
-    refine ((εS.isBigO_comp _ _).trans hDPM).congr_left fun x => ?_
-    rw [hPME, pairProj_apply, hWEa, hVEa, hφE]
-    simp only [ContinuousLinearEquiv.apply_symm_apply, map_sub, hεS]
-    rfl
-  have hsE : (fun x : ℝ² => Map.cplx (WE (euclidMap PM (ε.symm p + (VE x + φE x)) - ε.symm p)) -
-      ev Pf (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) := by
-    have h1 : (fun x : ℝ² => Map.cplx (W (Rm x))) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) :=
-      (IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [Map.norm_cplx, one_mul])).trans
-        ((W.isBigO_comp _ _).trans hRO)
-    refine (hs.add h1).congr_left fun x => ?_
-    rw [hPME, hWEa, ContinuousLinearEquiv.apply_symm_apply]
-    have he : PM (p + (V x + φ x)) - p = jetPoly Mm Pj N (V x + φ x) + Rm x := by
-      simp only [hRm]; abel
-    rw [he, map_add, Map.cplx_add]
-    ring
+  obtain ⟨m, ρ, C', hm, hLm, hρ, hP', hPp', hTay', hMV', hWM', hWV', hφE', hφE0, hWφE, hDE,
+    hsE⟩ := euclid_candidate hPp hPD hMV hWM hWV hL hS hρ₀ hTay hφ hφ0 hWφ hD hs
   obtain ⟨U, a, hU, ha0, haz, hconj, hv⟩ := neimarkSacker_higher_of_candidate hμ hN hres hP'
     hPp' hMV' hWM' hWV' hm hLm hρ hTay' hφE' hφE0 hWφE hDE hPf hsE
   refine ⟨U, a, hU, ha0, haz, hconj, fun j hj hjN hρ' => ⟨fun h => ?_, fun h => ?_⟩⟩

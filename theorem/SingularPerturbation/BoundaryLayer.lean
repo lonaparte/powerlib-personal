@@ -209,21 +209,6 @@ space with a continuous Hurwitz linearization (the certificates of
   obtain ⟨lo, hlo, hi, hhi, Pb, hPb, hcert⟩ := exists_uniform_dissipation hA hH
   exact boundaryLayer_uniform_exponentialStability_of_certificates hlo hhi hPb hcert hlin
 
-/-- `‖v‖² ≤ |v|²` (sup norm; the converse bound `dotProduct_self_le_card_mul_norm_sq` is in
-`theorem/SingularPerturbation/SupNorm.lean`). -/
-@[tmio T, powerlib_foundation] theorem norm_sq_le_dotProduct_self (v : Fin m → ℝ) : ‖v‖ ^ 2 ≤ v ⬝ᵥ v := by
-  have hs : ‖v‖ ≤ Real.sqrt (v ⬝ᵥ v) := by
-    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i => ?_
-    rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs]
-    apply Real.sqrt_le_sqrt
-    have : v i ^ 2 = v i * v i := sq _
-    rw [this]
-    exact Finset.single_le_sum (f := fun j => v j * v j) (fun j _ => mul_self_nonneg _)
-      (Finset.mem_univ i)
-  have h0 := norm_nonneg v
-  calc ‖v‖ ^ 2 ≤ Real.sqrt (v ⬝ᵥ v) ^ 2 := pow_le_pow_left₀ h0 hs 2
-    _ = v ⬝ᵥ v := Real.sq_sqrt (dotProduct_self_nonneg' v)
-
 /-- The uniform linearization hypothesis of `boundaryLayer_uniform_exponentialStability` follows
 from a Jacobian `J p z = ∂g/∂z (p, z)` that is uniformly continuous at the equilibrium. -/
 @[tmio T, powerlib_foundation] theorem uniform_linearization_of_jacobian {X : Type*}

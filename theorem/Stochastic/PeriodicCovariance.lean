@@ -143,12 +143,6 @@ variable {A Q : ℝ → Matrix (Fin n) (Fin n) ℝ} {Φ : ℝ → ℝ → Matrix
         rw [mul_pow, ← Real.exp_nat_mul, mul_assoc, mul_assoc, ← Real.exp_add]
         ring_nf
 
-/-- Continuity of the integrand in the integration variable. -/
-@[tmio T, powerlib_foundation] private theorem continuous_integrand (hA : Continuous A)
-    (hQ : Continuous Q) (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t)
-    (hΦ0 : ∀ s, Φ s s = 1) (t : ℝ) : Continuous fun s => Φ t s * Q s * (Φ t s)ᵀ :=
-  ((fund_continuous_snd hA hΦ hΦ0 t).mul hQ).mul (fund_continuous_snd hA hΦ hΦ0 t).matrix_transpose
-
 @[tmio T, powerlib_foundation] private theorem integrableOn_integrand (hA : Continuous A)
     (hQ : Continuous Q) (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t)
     (hΦ0 : ∀ s, Φ s s = 1) (hβ : 0 < β)
@@ -158,7 +152,7 @@ variable {A Q : ℝ → Matrix (Fin n) (Fin n) ℝ} {Φ : ℝ → ℝ → Matrix
       (Iic t) := (integrableOn_exp_mul_Iic (by positivity) t).const_mul _
   have : TopologicalSpace.PseudoMetrizableSpace (Matrix (Fin n) (Fin n) ℝ) :=
     inferInstanceAs (TopologicalSpace.PseudoMetrizableSpace (Fin n → Fin n → ℝ))
-  refine hg.mono' (continuous_integrand hA hQ hΦ hΦ0 t).aestronglyMeasurable ?_
+  refine hg.mono' (continuous_fund_mul_mul_transpose hA hQ hΦ hΦ0 t).aestronglyMeasurable ?_
   exact (ae_restrict_iff' measurableSet_Iic).2 (Eventually.of_forall fun s hs =>
     norm_integrand_le hK hq hs)
 

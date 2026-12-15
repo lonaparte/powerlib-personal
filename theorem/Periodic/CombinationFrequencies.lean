@@ -76,7 +76,7 @@ namespace powerlib.Periodic.Combination
 open Set Matrix Function Filter Topology Complex
 open scoped Matrix.Norms.Operator Kronecker
 open powerlib.Periodic
-open powerlib.SpecialFunctions.PeriodicWaves (coeff kernelExp coeff_eq_integral)
+open powerlib.SpecialFunctions.PeriodicWaves (coeff kernelExp coeff_eq_integral coeff_congr_Icc)
 open Transform (rot)
 
 /-! ## Long-window means of Floquet signals -/
@@ -219,15 +219,6 @@ variable {L : ℝ}
 @[tmio T, powerlib_foundation] private theorem coeff_length_congr {L₁ L₂ : ℝ} (h : L₁ = L₂)
     (h₁ : 0 < L₁) (h₂ : 0 < L₂) (g : ℝ → ℝ) (m : ℤ) : coeff h₁ g m = coeff h₂ g m := by
   subst h; rfl
-
-/-- The coefficients over `[0, L]` depend only on the values on `[0, L]`. -/
-@[tmio T, powerlib_foundation] private theorem coeff_congr_Icc (hL : 0 < L) {g h : ℝ → ℝ}
-    (hgh : ∀ t ∈ Icc 0 L, g t = h t) (m : ℤ) : coeff hL g m = coeff hL h m := by
-  rw [coeff_eq_integral, coeff_eq_integral]
-  congr 1
-  refine intervalIntegral.integral_congr fun x hx => ?_
-  rw [uIcc_of_le hL.le] at hx
-  simp only [hgh x hx]
 
 /-- **Period multiples.** A continuous signal with `g(t + L) = g(t)` (`t ≥ 0`) has, over the
 window `[0, NL]`, the coefficient `c_{Nm}` equal to the coefficient `c_m` over `[0, L]`
@@ -473,14 +464,14 @@ The proof: `p_{i,0} = q_i cos ωt`, `p_{i,1} = q_i sin ωt` with `q` `T`-antiper
   have hcos : ∀ i m, coeff hL (fun t => Real.exp (-(ρ * t)) * rotatedMode A ω w t (i, 0)) m =
       (coeff hL (q i) (m - 2 * p) + coeff hL (q i) (m + 2 * p)) / 2 := by
     intro i m
-    rw [coeff_congr_Icc hL (h := fun t => q i t * Real.cos (2 * Real.pi * ((2 * p : ℤ) : ℝ) * t /
+    rw [coeff_congr_Icc hL (g := fun t => q i t * Real.cos (2 * Real.pi * ((2 * p : ℤ) : ℝ) * t /
       (2 * N * T))) (fun t ht => by
         rw [(rotated_mode_factor hA hP hT hμ hw ω ht.1 i).1, hωt])]
     exact coeff_mul_cos hL (hqc i).continuousOn _ m
   have hsin : ∀ i m, coeff hL (fun t => Real.exp (-(ρ * t)) * rotatedMode A ω w t (i, 1)) m =
       (coeff hL (q i) (m - 2 * p) - coeff hL (q i) (m + 2 * p)) / (2 * I) := by
     intro i m
-    rw [coeff_congr_Icc hL (h := fun t => q i t * Real.sin (2 * Real.pi * ((2 * p : ℤ) : ℝ) * t /
+    rw [coeff_congr_Icc hL (g := fun t => q i t * Real.sin (2 * Real.pi * ((2 * p : ℤ) : ℝ) * t /
       (2 * N * T))) (fun t ht => by
         rw [(rotated_mode_factor hA hP hT hμ hw ω ht.1 i).2.1, hωt])]
     exact coeff_mul_sin hL (hqc i).continuousOn _ m
@@ -687,7 +678,7 @@ constant on them (`windowMean_eq_of_eq_one`). -/
       ring
     rw [hcomb, windowMean_eq_of_eq_one hT (hqcC i) (hqa i) hone hn,
       ← windowMean_eq_of_eq_one hT (hqcC i) (hqa i) hone two_pos,
-      coeff_congr_Icc (mul_pos two_pos hT) (h := q i) (fun t ht => hqform i t ht.1),
+      coeff_congr_Icc (mul_pos two_pos hT) (g := q i) (fun t ht => hqform i t ht.1),
       coeff_eq_integral, windowMean]
     congr 1
     · push_cast; ring
@@ -701,7 +692,7 @@ constant on them (`windowMean_eq_of_eq_one`). -/
       hmono (s := 0) le_rfl
     simp only [zero_add] at hij
     refine ⟨i, j, ?_⟩
-    rwa [coeff_congr_Icc (mul_pos two_pos hT) (h := q i) (fun t ht => hqform i t ht.1)]
+    rwa [coeff_congr_Icc (mul_pos two_pos hT) (g := q i) (fun t ht => hqform i t ht.1)]
 
 end Position
 
