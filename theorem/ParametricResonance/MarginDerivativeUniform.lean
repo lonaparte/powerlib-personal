@@ -58,10 +58,10 @@ Scope.
 Source: wave-14 briefs H4c and H5c (item 3); `MarginRateUniform.averagingN_margin_secant_rate`
 (the secant rate), `MarginDerivative.fullN_hasDerivAt_margin`,
 `MarginDerivative.fullN_duhamel_sub_le`, `BlockEigenprojection.block_eigenprojection`,
-`BlockMargin.block_margin`, `ClusterMultiplicity.block_cluster_simple` (the same decoupling argument on the boundary);
-Kato, *Perturbation Theory for Linear Operators*, Ch. II §2 (derivative of a simple
-eigenvalue); J. A. Sanders, F. Verhulst, J. Murdock, *Averaging Methods in Nonlinear
-Dynamical Systems* (2007), ch. 2.
+`BlockMargin.block_margin`, `ClusterMultiplicity.block_cluster_simple` (the same decoupling
+argument on the boundary); Kato, *Perturbation Theory for Linear Operators*, Ch. II §2
+(derivative of a simple eigenvalue); J. A. Sanders, F. Verhulst, J. Murdock, *Averaging Methods
+in Nonlinear Dynamical Systems* (2007), ch. 2.
 
 Results.
 * `duhamel_unperturbed_toBlocks₁₁` — `(∫₀ᵀ Φ₀(T, τ) Re{A' e^{jωτ}} Φ₀(τ, 0) dτ)₁₁ =

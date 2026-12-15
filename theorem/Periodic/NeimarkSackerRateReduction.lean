@@ -39,11 +39,12 @@ Scope.
 * The periodic orbit is treated at its Poincaré map: the rate is that of the returns to the
   section, `k ‖W(Πᵏ ξ − x_*(0))‖^{2j} → 1/(j |ρ_j|)`; its conversion to continuous time
   (bounded flight times, Grönwall) is `ReturnRate.rate_between_returns`; the escape time is that
-  of the returns (`ns_escape_of_jet`). The return map of the flow examples `nsField` as a function on the
-  section is `NeimarkSackerCyclesReturnMap.nsField_returnMap`, and on the section it is the
-  smooth Poincaré map of the cut-off field (`NeimarkSackerCyclesReturnMap.nsField_poincareMap`);
-  the remaining hypotheses here (splitting, candidate) are discharged for it, for `p = 1`, in
-  `NeimarkSackerCyclesRate.nsField_rate` (rate `1/(4π|c|)`, `ℓ₁ = 2πc`).
+  of the returns (`ns_escape_of_jet`). The return map of the flow examples `nsField` as a
+  function on the section is `NeimarkSackerCyclesReturnMap.nsField_returnMap`, and on the
+  section it is the smooth Poincaré map of the cut-off field
+  (`NeimarkSackerCyclesReturnMap.nsField_poincareMap`); the remaining hypotheses here (splitting,
+  candidate) are discharged for it, for `p = 1`, in `NeimarkSackerCyclesRate.nsField_rate`
+  (rate `1/(4π|c|)`, `ℓ₁ = 2πc`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker
