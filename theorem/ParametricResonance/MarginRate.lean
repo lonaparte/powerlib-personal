@@ -59,37 +59,14 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 /-- **The slow-flow rate of the first-order margin coefficient.** For `w > 0`,
 `w² = |c|² − Δ²`: `r ↦ T(α₀ − √(|c − r c_e|² − Δ²))` has derivative `T Re(c_e c̄)/w` at `r = 0`
-(weakening an element with `Re(c_e c̄) > 0` increases the margin to first order). -/
+(weakening an element with `Re(c_e c̄) > 0` increases the margin to first order;
+`EarlyWarning.sqrt_gap_hasDerivAt`). -/
 @[tmio T, powerlib_foundation] theorem slowCoefficient_hasDerivAt {α₀ Δ T w : ℝ} {c cₑ : ℂ}
     (hw : 0 < w) (hw2 : w ^ 2 = ‖c‖ ^ 2 - Δ ^ 2) :
     HasDerivAt (fun r : ℝ => T * (α₀ - Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2)))
-      (T * ((cₑ * (starRingEnd ℂ) c).re / w)) 0 := by
-  set q := (cₑ * (starRingEnd ℂ) c).re with hq'
-  have hsq : ∀ r : ℝ, ‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2 =
-      (‖c‖ ^ 2 - Δ ^ 2) + r * (-2 * q) + r ^ 2 * ‖cₑ‖ ^ 2 := by
-    intro r
-    simp only [hq', ← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.sub_re,
-      Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.conj_re, Complex.conj_im]
-    ring
-  have h1 : HasDerivAt (fun r : ℝ => r * (-2 * q)) (1 * (-2 * q)) 0 :=
-    (hasDerivAt_id (0 : ℝ)).mul_const (-2 * q)
-  have h2 : HasDerivAt (fun r : ℝ => r ^ 2 * ‖cₑ‖ ^ 2) 0 0 := by
-    simpa using (hasDerivAt_pow 2 (0 : ℝ)).mul_const (‖cₑ‖ ^ 2)
-  have hqd : HasDerivAt (fun r : ℝ => ‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2) (-2 * q) 0 := by
-    have := (h1.const_add (‖c‖ ^ 2 - Δ ^ 2)).add h2
-    convert this using 1
-    · funext r
-      simp only [Pi.add_apply]
-      exact hsq r
-    · ring
-  have hq0 : ‖c - ((0 : ℝ) : ℂ) * cₑ‖ ^ 2 - Δ ^ 2 = w ^ 2 := by
-    simp [hw2]
-  have hsqrt := hqd.sqrt (by rw [hq0]; positivity)
-  rw [hq0, Real.sqrt_sq hw.le] at hsqrt
-  have hfin := (hsqrt.const_sub α₀).const_mul T
-  convert hfin using 1
-  field_simp
+      (T * ((cₑ * (starRingEnd ℂ) c).re / w)) 0 :=
+  (((EarlyWarning.sqrt_gap_hasDerivAt (gₑ := cₑ) hw hw2).const_sub α₀).const_mul T).congr_deriv
+    (by ring)
 
 /-- **The margin rate of a weakened core.** Let `A(r)` be a family of first-order matrices of the
 `n`-state core whose pump coefficient is `c − r c_e` (weakening the element `c_e` by `r`), with
@@ -139,16 +116,10 @@ critical mode, and this rate is positive iff `P_e > 0`. -/
     HasDerivAt (fun r : ℝ => T * (α₀ - Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - 0 ^ 2)))
         (T * (elementPower cₑ Ac / (2 * ‖Ac‖ ^ 2))) 0 ∧
       (0 < elementPower cₑ Ac ↔ 0 < T * (elementPower cₑ Ac / (2 * ‖Ac‖ ^ 2))) := by
-  have hcpos : 0 < ‖c‖ := norm_pos_iff.2 hc
   have hApos : 0 < ‖Ac‖ := norm_pos_iff.2 hAc0
-  have hP := EarlyWarning.elementPower_critical hc hAc cₑ
-  have hval : elementPower cₑ Ac / (2 * ‖Ac‖ ^ 2) = (cₑ * (starRingEnd ℂ) c).re / ‖c‖ := by
-    rw [hP]
-    field_simp
-    ring
   refine ⟨?_, ?_⟩
-  · rw [hval]
-    exact slowCoefficient_hasDerivAt hcpos (by ring)
+  · rw [EarlyWarning.elementPower_div_critical hc hAc0 hAc]
+    exact slowCoefficient_hasDerivAt (norm_pos_iff.2 hc) (by ring)
   · have hc' : 0 < T / (2 * ‖Ac‖ ^ 2) := by positivity
     rw [show T * (elementPower cₑ Ac / (2 * ‖Ac‖ ^ 2)) =
       T / (2 * ‖Ac‖ ^ 2) * elementPower cₑ Ac by ring]

@@ -54,11 +54,9 @@ Results.
   `p = v_lᵀ P v_m`, `δ = v_lᵀ D v_m`: `K⁺ = (p² + Ω_lΩ_m δ² + j p δ (Ω_l − Ω_m))/(4Ω_lΩ_m)`,
   `K⁻ = (Ω_lΩ_m δ² − p² − j p δ (Ω_l + Ω_m))/(4Ω_lΩ_m)`); `efficiency_damped`
   (`0 < η(K⁺) < 1 ↔ p δ (Ω_l − Ω_m) ≠ 0`, `0 < η(K⁻) < 1 ↔ p δ (Ω_l + Ω_m) ≠ 0`).
-* Dissipation inside `A₀`: `det_bordered_ne_zero` (`det(A − λ + r k) ≠ 0` at a simple
-  eigenvalue with `k A = λ k`, `k r = 1`); `left_eq_bordered` (exact identity
-  `u = k (A − λ + r k)⁻¹` for a left eigenvector with `u r = 1`); `tendsto_left_eig` (left
-  eigenvectors normalized against `r(t) → r₀` converge to `k` when `A(t) → A₀`, `λ(t) → λ₀`);
-  `tendsto_kreinLeft` (the limit at `A₀ = J H` is the Krein row);
+* Dissipation inside `A₀`: `tendsto_kreinLeft` (the true left eigenvectors converge to the Krein
+  row at `A₀ = J H`, by the bordered-matrix lemmas `Modal.det_bordered_ne_zero`,
+  `Modal.left_eq_bordered`, `Modal.tendsto_left_eig`);
   `tendsto_sumK_diffK_dissipative` (`A(t) = (J − R(t)) H`, `R → 0`, `A₁ = J P̂ + D̂(t)`,
   `D̂ → 0`: `K⁺ → |r_lᵀ P̄̂ r_m|²/(s_l s_m)`, `K⁻ → −|r_lᴴ P̂ r_m|²/(s_l s_m)`).
 * `dissipative_counterexample` — Hamiltonian `A₀`, equal Krein signs, one node modulated in
@@ -179,71 +177,6 @@ section Limit
 
 open Filter Topology
 
-/-- **The rank-one bordered matrix of a simple eigenvalue is invertible.** If `k A = λ k`,
-`k r = 1` and every eigenvector of `A` at `λ` is a multiple of `r`, then
-`det(A − λ I + r k) ≠ 0`. -/
-@[tmio T, powerlib_foundation] theorem det_bordered_ne_zero [DecidableEq ι] {A : Matrix ι ι ℂ}
-    {lam : ℂ} {r k : ι → ℂ} (hk : k ᵥ* A = lam • k) (hkr : k ⬝ᵥ r = 1)
-    (hsimple : ∀ v, A *ᵥ v = lam • v → ∃ c : ℂ, v = c • r) :
-    (A - lam • 1 + vecMulVec r k).det ≠ 0 := by
-  rw [Ne, ← Matrix.exists_mulVec_eq_zero_iff]
-  rintro ⟨v, hv0, hv⟩
-  have hMv : (A - lam • 1 + vecMulVec r k) *ᵥ v = A *ᵥ v - lam • v + (k ⬝ᵥ v) • r := by
-    rw [add_mulVec, sub_mulVec, smul_mulVec, one_mulVec, vecMulVec_mulVec]
-    simp
-  have hkv : k ⬝ᵥ v = 0 := by
-    have h := congrArg (k ⬝ᵥ ·) hMv
-    simp only [hv, dotProduct_zero, dotProduct_add, dotProduct_sub, dotProduct_smul,
-      dotProduct_mulVec, hk, smul_dotProduct, hkr, smul_eq_mul] at h
-    linear_combination -h
-  rw [hMv, hkv, zero_smul, add_zero, sub_eq_zero] at hv
-  obtain ⟨c, rfl⟩ := hsimple v hv
-  rw [dotProduct_smul, hkr, smul_eq_mul, mul_one] at hkv
-  exact hv0 (by rw [hkv, zero_smul])
-
-/-- **The true left eigenvector as a bordered inverse** (exact identity). If `u A = λ u` and
-`u r = 1`, then `u (A − λ I + r k) = k` for every row `k`, so `u = k (A − λ I + r k)⁻¹`
-whenever the bordered matrix is invertible. -/
-@[tmio T, powerlib_foundation] theorem left_eq_bordered [DecidableEq ι] {A : Matrix ι ι ℂ}
-    {lam : ℂ} {r u : ι → ℂ} (hu : u ᵥ* A = lam • u) (hur : u ⬝ᵥ r = 1) (k : ι → ℂ)
-    (hdet : (A - lam • 1 + vecMulVec r k).det ≠ 0) :
-    u = k ᵥ* (A - lam • 1 + vecMulVec r k)⁻¹ := by
-  have huM : u ᵥ* (A - lam • 1 + vecMulVec r k) = k := by
-    rw [vecMul_add, vecMul_sub, vecMul_smul, vecMul_one, hu, sub_self, zero_add,
-      vecMul_vecMulVec, hur, one_smul]
-  set M := A - lam • 1 + vecMulVec r k
-  rw [← huM, vecMul_vecMul, mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hdet), vecMul_one]
-
-/-- **Left eigenvectors converge at a simple eigenvalue.** Let `A(t) → A₀`, `λ(t) → λ₀`,
-`r(t) → r₀`, and let `u(t)` be left eigenvectors, `u(t) A(t) = λ(t) u(t)`, normalized by
-`u(t) r(t) = 1`. If `k A₀ = λ₀ k`, `k r₀ = 1` and every eigenvector of `A₀` at `λ₀` is a
-multiple of `r₀`, then `u(t) → k`. -/
-@[tmio T, powerlib_foundation] theorem tendsto_left_eig [DecidableEq ι] {α : Type*}
-    {l : Filter α} {A : α → Matrix ι ι ℂ} {A₀ : Matrix ι ι ℂ} {lam : α → ℂ} {lam₀ : ℂ}
-    {r u : α → ι → ℂ} {r₀ k : ι → ℂ} (hA : Tendsto A l (𝓝 A₀))
-    (hlam : Tendsto lam l (𝓝 lam₀)) (hr : Tendsto r l (𝓝 r₀))
-    (hu : ∀ᶠ t in l, u t ᵥ* A t = lam t • u t ∧ u t ⬝ᵥ r t = 1)
-    (hk : k ᵥ* A₀ = lam₀ • k) (hkr : k ⬝ᵥ r₀ = 1)
-    (hsimple : ∀ v, A₀ *ᵥ v = lam₀ • v → ∃ c : ℂ, v = c • r₀) :
-    Tendsto u l (𝓝 k) := by
-  set M : α → Matrix ι ι ℂ := fun t => A t - lam t • 1 + vecMulVec (r t) k
-  set M₀ := A₀ - lam₀ • (1 : Matrix ι ι ℂ) + vecMulVec r₀ k
-  have hM : Tendsto M l (𝓝 M₀) :=
-    (hA.sub (hlam.smul_const 1)).add
-      (((continuous_id.matrix_vecMulVec continuous_const).tendsto r₀).comp hr)
-  have h0 : M₀.det ≠ 0 := det_bordered_ne_zero hk hkr hsimple
-  have hinv : Tendsto (fun t => (M t)⁻¹) l (𝓝 M₀⁻¹) :=
-    (continuousAt_matrix_inv M₀ (by rw [Ring.inverse_eq_inv']; exact continuousAt_inv₀ h0)
-      ).tendsto.comp hM
-  have hdet : ∀ᶠ t in l, (M t).det ≠ 0 :=
-    ((continuous_id.matrix_det.tendsto M₀).comp hM).eventually_ne h0
-  have hlim : Tendsto (fun t => k ᵥ* (M t)⁻¹) l (𝓝 (k ᵥ* M₀⁻¹)) :=
-    ((continuous_const.matrix_vecMul continuous_id).tendsto _).comp hinv
-  rw [← left_eq_bordered hk hkr k h0] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [hu, hdet] with t ht hdt
-  exact (left_eq_bordered ht.1 ht.2 k hdt).symm
-
 /-- The true left eigenvectors of `A(t) → J H` at a simple eigenvalue `jΩ` converge to the
 Krein row `kreinLeft J r₀`. -/
 @[tmio T, powerlib_foundation] theorem tendsto_kreinLeft [DecidableEq ι] {J H : Matrix ι ι ℂ}
@@ -254,7 +187,7 @@ Krein row `kreinLeft J r₀`. -/
     (hA : Tendsto A l (𝓝 (J * H))) (hlam : Tendsto lam l (𝓝 ((Ω : ℂ) * I)))
     (hr : Tendsto r l (𝓝 r₀)) (hu : ∀ᶠ t in l, u t ᵥ* A t = lam t • u t ∧ u t ⬝ᵥ r t = 1) :
     Tendsto u l (𝓝 (kreinLeft J r₀)) :=
-  tendsto_left_eig hA hlam hr hu (Krein.vecMul_kreinLeft hJ hJJ hH hr₀)
+  Modal.tendsto_left_eig hA hlam hr hu (Krein.vecMul_kreinLeft hJ hJJ hH hr₀)
     (Krein.kreinLeft_dotProduct hJ hs) hsimple
 
 /-- `K±` are continuous in the modulation and the four mode vectors. -/
@@ -325,26 +258,6 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 def dampedMatrix (P D : Matrix n n ℂ) : Matrix (n ⊕ n) (n ⊕ n) ℂ :=
   modMatrix P + fromBlocks 0 0 0 (-D)
 
-/-- The modulated damping `−diag(0, D)` is `J [[0, D], [0, 0]]` (a non-symmetric `P̂`). -/
-@[tmio T, powerlib_foundation] private theorem damping_eq (D : Matrix n n ℂ) :
-    (fromBlocks 0 0 0 (-D) : Matrix (n ⊕ n) (n ⊕ n) ℂ) = -J n ℂ * fromBlocks 0 D 0 0 := by
-  rw [NetworkOscillator.negJ_eq, fromBlocks_multiply]
-  simp
-
-/-- The damping part of a coefficient of the network modes: `lᴴ (−diag(0, D)) [x; y] =
-(j/(2Ω)) vᴴ D y`. -/
-@[tmio T, powerlib_foundation] private theorem pumpBar_damping {Ω : ℝ} {v : n → ℂ}
-    (hv : star v ⬝ᵥ v = 1) (D : Matrix n n ℂ) (x y : n → ℂ) :
-    pumpBar (fromBlocks 0 0 0 (-D)) (kreinLeft (-J n ℂ) (modeVec Ω v)) (Sum.elim x y) =
-      I / (2 * Ω) * (star v ⬝ᵥ (D *ᵥ y)) := by
-  have hJJ : -J n ℂ * -J n ℂ = -1 := by rw [neg_mul_neg, J_squared]
-  rw [damping_eq, Krein.pumpBar_kreinLeft hJJ, NetworkOscillator.kreinQ_modeVec Ω hv,
-    fromBlocks_mulVec, modeVec, Function.star_sumElim, sumElim_dotProduct_sumElim]
-  simp only [Matrix.zero_mulVec, add_zero, zero_add, dotProduct_zero, Sum.elim_comp_inr]
-  rw [mul_inv, Complex.inv_I]
-  push_cast
-  ring
-
 /-- **Modulated stiffness and damping of the network oscillator.** For
 `φ̈ + (D₀ + ε Re{D e^{jωt}}) φ̇ + (L + ε Re{P e^{jωt}}) φ = 0`, `A₁ = J diag(P, 0) − diag(0, D)`,
 and the modes `r = [v; jΩ v]` (`‖v‖ = 1`) of the undamped `A₀`:
@@ -364,37 +277,13 @@ closed forms of `NetworkOscillator.pump_modeVec`. -/
     simp
   refine ⟨?_, ?_⟩
   · rw [dampedMatrix, pump_eq, pumpBar_add, ← pump_eq,
-      (NetworkOscillator.pump_modeVec hvl P Ωm vm).1, hstar, pumpBar_damping hvl, mulVec_smul,
-      dotProduct_smul, smul_eq_mul]
+      (NetworkOscillator.pump_modeVec hvl P Ωm vm).1, hstar,
+      NetworkOscillator.pumpBar_damping hvl, mulVec_smul, dotProduct_smul, smul_eq_mul]
     linear_combination (-(Ωm / (2 * Ωl) * (star vl ⬝ᵥ (D *ᵥ star vm)))) * I_sq
   · rw [dampedMatrix, pumpBar_add, (NetworkOscillator.pump_modeVec hvl P Ωm vm).2,
       show modeVec Ωm vm = Sum.elim vm (((Ωm : ℂ) * I) • vm) from rfl,
-      pumpBar_damping hvl, mulVec_smul, dotProduct_smul, smul_eq_mul]
+      NetworkOscillator.pumpBar_damping hvl, mulVec_smul, dotProduct_smul, smul_eq_mul]
     linear_combination (Ωm / (2 * Ωl) * (star vl ⬝ᵥ (D *ᵥ vm))) * I_sq
-
-omit [Fintype n] [DecidableEq n] in
-/-- A real vector is fixed by `star`. -/
-@[tmio T, powerlib_foundation] private theorem star_ofReal_comp (x : n → ℝ) :
-    star (ofReal ∘ x) = ofReal ∘ x := by
-  funext i
-  simp
-
-omit [DecidableEq n] in
-/-- The complexified real form `xᵀ M y`. -/
-@[tmio T, powerlib_foundation] private theorem ofReal_form (M : Matrix n n ℝ) (x y : n → ℝ) :
-    (ofReal ∘ x) ⬝ᵥ (Linear.complexify M *ᵥ (ofReal ∘ y)) = ((x ⬝ᵥ (M *ᵥ y) : ℝ) : ℂ) := by
-  rw [show ((x ⬝ᵥ (M *ᵥ y) : ℝ) : ℂ) = ofRealHom (x ⬝ᵥ (M *ᵥ y)) from rfl,
-    RingHom.map_dotProduct]
-  congr 1
-  funext i
-  exact (RingHom.map_mulVec ofRealHom M y i).symm
-
-omit [DecidableEq n] in
-/-- A real unit vector is a complex unit vector. -/
-@[tmio T, powerlib_foundation] private theorem star_ofReal_dot {x : n → ℝ} (hx : x ⬝ᵥ x = 1) :
-    star (ofReal ∘ x) ⬝ᵥ (ofReal ∘ x) = 1 := by
-  rw [star_ofReal_comp, show (ofReal ∘ x) ⬝ᵥ (ofReal ∘ x) = ofRealHom (x ⬝ᵥ x) from
-    (RingHom.map_dotProduct ofRealHom x x).symm, hx, map_one]
 
 /-- Real data are conjugation-invariant. -/
 @[tmio T, powerlib_foundation] private theorem dampedMatrix_map_conj (P D : Matrix n n ℝ) :
@@ -422,11 +311,11 @@ when `Ω_l = Ω_m`). -/
         (kreinLeft (-J n ℂ) (modeVec Ωl (ofReal ∘ xl))) (modeVec Ωl (ofReal ∘ xl))
         (kreinLeft (-J n ℂ) (modeVec Ωm (ofReal ∘ xm))) (modeVec Ωm (ofReal ∘ xm)) =
         (Ωl * Ωm * δ ^ 2 - p ^ 2 - p * δ * (Ωl + Ωm) * I) / (4 * Ωl * Ωm) := by
-  have hl := pump_damped_modeVec (Ωl := Ωl) (star_ofReal_dot hxl) (Linear.complexify P)
+  have hl := pump_damped_modeVec (Ωl := Ωl) (Linear.star_ofReal_dot hxl) (Linear.complexify P)
     (Linear.complexify D) Ωm (ofReal ∘ xm)
-  have hm := pump_damped_modeVec (Ωl := Ωm) (star_ofReal_dot hxm) (Linear.complexify P)
+  have hm := pump_damped_modeVec (Ωl := Ωm) (Linear.star_ofReal_dot hxm) (Linear.complexify P)
     (Linear.complexify D) Ωl (ofReal ∘ xl)
-  simp only [star_ofReal_comp, ofReal_form,
+  simp only [Linear.star_ofReal_comp, Linear.ofReal_form,
     (show P.IsSymm from hP).dotProduct_mulVec_comm (x := xm) (y := xl),
     (show D.IsSymm from hD).dotProduct_mulVec_comm (x := xm) (y := xl), hp, hδ] at hl hm
   have hΩl' : (Ωl : ℂ) ≠ 0 := ofReal_ne_zero.mpr hΩl
@@ -532,9 +421,9 @@ rule), with `p = 0` (damping only) `K⁺ = K⁻ = 36/625`. -/
       ((2 : ℝ) : ℂ) ^ 2 • (ofReal ∘ ![(4 / 5 : ℝ), -3 / 5]) := by
     ext i
     fin_cases i <;> simp [Linear.complexify, mulVec, dotProduct, Fin.sum_univ_two] <;> norm_num
-  obtain ⟨hl1, hn1, -⟩ := NetworkOscillator.kreinLeft_modeVec hL (star_ofReal_dot hx1) hL1 1
+  obtain ⟨hl1, hn1, -⟩ := NetworkOscillator.kreinLeft_modeVec hL (Linear.star_ofReal_dot hx1) hL1 1
     (ofReal ∘ ![3 / 5, 4 / 5])
-  obtain ⟨hl2, hn2, -⟩ := NetworkOscillator.kreinLeft_modeVec hL (star_ofReal_dot hx2) hL2 2
+  obtain ⟨hl2, hn2, -⟩ := NetworkOscillator.kreinLeft_modeVec hL (Linear.star_ofReal_dot hx2) hL2 2
     (ofReal ∘ ![4 / 5, -3 / 5])
   have hp : ![(3 / 5 : ℝ), 4 / 5] ⬝ᵥ (!![1, 0; 0, 0] *ᵥ ![4 / 5, -3 / 5]) = 12 / 25 := by
     simp [dotProduct, mulVec, Fin.sum_univ_two]
@@ -556,13 +445,13 @@ rule), with `p = 0` (damping only) `K⁺ = K⁻ = 36/625`. -/
     NetworkOscillator.stateMatrix_mulVec_modeVec hL2, hl1, hl2, ?_, ?_, ?_, ?_, hKv, hDv, ?_,
     (PumpMetrics.efficiency_mem_Ioo_iff _).mpr hDi,
     fun ε hε Δ => Combination.undamped_unstable_of_im_ne_zero hε hDi Δ⟩
-  · rw [hn1, star_ofReal_dot hx1]
+  · rw [hn1, Linear.star_ofReal_dot hx1]
     norm_num
-  · rw [hn2, star_ofReal_dot hx2]
+  · rw [hn2, Linear.star_ofReal_dot hx2]
     norm_num
-  · rw [NetworkOscillator.kreinQ_modeVec 1 (star_ofReal_dot hx1)]
+  · rw [NetworkOscillator.kreinQ_modeVec 1 (Linear.star_ofReal_dot hx1)]
     norm_num
-  · rw [NetworkOscillator.kreinQ_modeVec 2 (star_ofReal_dot hx2)]
+  · rw [NetworkOscillator.kreinQ_modeVec 2 (Linear.star_ofReal_dot hx2)]
     norm_num
   · rw [PumpMetrics.efficiency_mem_Ioo_iff, hKv]
     norm_num

@@ -2,6 +2,7 @@ import theorem.ParametricResonance.BlockAveragingPhysical
 import theorem.ParametricResonance.BlockBoundary
 import theorem.ParametricResonance.KreinSelection
 import theorem.SpecialFunctions.PeriodicWaves
+import theorem.LinearAlgebra.EigenPerturbation
 
 /-! # Combination resonance at Floquet level: the sum and difference slow flows
 
@@ -78,10 +79,10 @@ Results.
   * `cluster_unstable`: instability with the eigenvector. A Riccati decoupling `exists_riccati`
     (Banach fixed point) makes the graph of `Y` invariant (`mulVec_graph`) and lifts an
     eigenvector of the `2 × 2` block (`mulVec_of_riccati`); every eigenvalue of the whole matrix
-    is one of `P + QY` or of `S − YQ` (`riccati_eig_cases`). Some
-    eigenvalue is close to `c(1 + εTλ)` (`exists_eig_norm_gt`; `exists_eig_near`, for any size
-    `k`: some eigenvalue `z₁` of `A` has `|z − z₁|ᵏ ≤ |det(z − A)|`), and its eigenvector is an
-    approximate eigenvector of `S̄` (`residual_of_eig`).
+    is one of `P + QY` or of `S − YQ` (`riccati_eig_cases`). Some eigenvalue is close to
+    `c(1 + εTλ)` (`exists_eig_norm_gt`; `LinearAlgebra.EigenPerturbation.exists_eig_near`, for
+    any size `k`: some eigenvalue `z₁` of `A` has `|z − z₁|ᵏ ≤ |det(z − A)|`), and its
+    eigenvector is an approximate eigenvector of `S̄` (`residual_of_eig`).
   * Resolvent bounds: `BlockBoundary.norm_le_of_pow_norm_le` (`‖E^m‖ < 1` gives a bound outside
     the unit disc), `resolvent_fromBlocks` (`diag(aI, E)`), `resolvent_perturb`.
 * **Monodromy in the frame `e^{tA₀}`.** `monodromy_exp_frame`:
@@ -354,50 +355,10 @@ or of `S − Y Q`: with `u = w₂ − Y w₁`, `(S − Y Q) u = μ u`, and `u = 
       smul_sub]
     abel
 
-omit [Fintype Z] [DecidableEq Z] [Fintype W] [DecidableEq W] in
-/-- `aᵏ ≤ |∏ (z − r)|` over a multiset of `k` points `r`, each at distance `≥ a ≥ 0` from `z`. -/
-@[tmio T, powerlib_foundation] private theorem pow_le_norm_prod (s : Multiset ℂ) (z : ℂ) {a : ℝ}
-    (ha : 0 ≤ a) (h : ∀ r ∈ s, a ≤ ‖z - r‖) :
-    a ^ Multiset.card s ≤ ‖(s.map (fun r => z - r)).prod‖ := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons r s ih =>
-    rw [Multiset.card_cons, Multiset.map_cons, Multiset.prod_cons, norm_mul, pow_succ, mul_comm]
-    exact mul_le_mul (h r (Multiset.mem_cons_self r s))
-      (ih fun x hx => h x (Multiset.mem_cons_of_mem hx)) (by positivity) (norm_nonneg _)
-
-omit [Fintype Z] [DecidableEq Z] in
-/-- Some eigenvalue `z₁` of a square matrix `A` of size `k ≥ 1` satisfies
-`|z − z₁|ᵏ ≤ |det(z − A)|`: the characteristic polynomial splits over `ℂ`, and `z₁` is its root
-nearest to `z`. -/
-@[tmio T, powerlib_foundation] theorem exists_eig_near [Nonempty W] (A : Matrix W W ℂ) (z : ℂ) :
-    ∃ z₁ : ℂ, (z₁ • (1 : Matrix W W ℂ) - A).det = 0 ∧
-      ‖z - z₁‖ ^ Fintype.card W ≤ ‖(z • (1 : Matrix W W ℂ) - A).det‖ := by
-  have hev : ∀ x : ℂ, (x • (1 : Matrix W W ℂ) - A).det = A.charpoly.eval x := fun x => by
-    rw [eval_charpoly, smul_one_eq_diagonal]; rfl
-  have hprod : A.charpoly =
-      (A.charpoly.roots.map fun r => Polynomial.X - Polynomial.C r).prod :=
-    (IsAlgClosed.splits A.charpoly).eq_prod_roots_of_monic A.charpoly_monic
-  have hcard : Multiset.card A.charpoly.roots = Fintype.card W := by
-    rw [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree_eq_dim]
-  have hne : A.charpoly.roots.toFinset.Nonempty := by
-    rw [Multiset.toFinset_nonempty]
-    intro h
-    rw [h, Multiset.card_zero] at hcard
-    exact Fintype.card_ne_zero hcard.symm
-  obtain ⟨z₁, hz₁, hmin⟩ := A.charpoly.roots.toFinset.exists_min_image (fun r => ‖z - r‖) hne
-  rw [Multiset.mem_toFinset] at hz₁
-  refine ⟨z₁, by rw [hev]; exact Polynomial.isRoot_of_mem_roots hz₁, ?_⟩
-  rw [hev, hprod, Polynomial.eval_multiset_prod, Multiset.map_map, ← hcard]
-  have : (fun r => Polynomial.eval z (Polynomial.X - Polynomial.C r)) = fun r => z - r := by
-    funext r; simp
-  rw [Function.comp_def, this]
-  exact pow_le_norm_prod _ z (norm_nonneg _) fun r hr => hmin r (Multiset.mem_toFinset.2 hr)
-
 /-- A `2 × 2` matrix `c(I + εT M) + O(ε²)` (`|c| = 1`) has an eigenvalue `z₁` of modulus `> 1`
-when `M` has an eigenvalue `λ` with `Re λ > 0` and `ε` is small: `exists_eig_near` at
-`z = c(1 + εTλ)`, where `det(z − P) = O(ε³)` (`Averaging.det_add_sub_le`), so
-`|z − z₁|² = O(ε³)`. -/
+when `M` has an eigenvalue `λ` with `Re λ > 0` and `ε` is small:
+`LinearAlgebra.EigenPerturbation.exists_eig_near` at `z = c(1 + εTλ)`, where
+`det(z − P) = O(ε³)` (`Averaging.det_add_sub_le`), so `|z − z₁|² = O(ε³)`. -/
 @[tmio T, powerlib_foundation] theorem exists_eig_norm_gt {T ε G1 : ℝ} (hT : 0 < T)
     (hε : 0 < ε) (hε1 : ε ≤ 1) {Sl : Matrix (Fin 2) (Fin 2) ℂ} {lam c : ℂ}
     (hlam : (lam • (1 : Matrix (Fin 2) (Fin 2) ℂ) - Sl).det = 0) (hre : 0 < lam.re)
@@ -447,7 +408,7 @@ when `M` has an eigenvalue `λ` with `Re λ > 0` and `ε` is small: `exists_eig_
         4 * a0 * G1 * ε ^ 3 + 2 * G1 ^ 2 * ε ^ 4 := by ring
       _ ≤ 4 * a0 * G1 * ε ^ 3 + 2 * G1 ^ 2 * ε ^ 3 := by linarith only [h5]
       _ = (4 * a0 * G1 + 2 * G1 ^ 2) * ε ^ 3 := by ring
-  obtain ⟨z1, hz1, hzz⟩ := exists_eig_near P z
+  obtain ⟨z1, hz1, hzz⟩ := LinearAlgebra.EigenPerturbation.exists_eig_near P z
   rw [Fintype.card_fin] at hzz
   have hlt : ‖z - z1‖ < ε * T * lam.re := by
     have h1 : ‖z - z1‖ ^ 2 < (ε * T * lam.re) ^ 2 := by

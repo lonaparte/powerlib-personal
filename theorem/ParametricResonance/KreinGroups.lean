@@ -1,6 +1,6 @@
 import theorem.ParametricResonance.KreinStrongStability
 import theorem.ParametricResonance.CombinationDetuned
-import theorem.ParametricResonance.EigenPerturbation
+import theorem.LinearAlgebra.EigenPerturbation
 
 /-! # Strong stability with several multiplier groups; the paper's Theorem 1 outside the tongue
 
@@ -80,7 +80,7 @@ It restates at Floquet level Chikmagalur & Bamieh, arXiv:2406.11117v1: Theorem 1
 (30)), §I-A (the generator is Hamiltonian), Appendix A (eqs. (73)–(75) and (79)–(82)).
 
 Results.
-* **Elliptic `2 × 2` blocks.** `mul_trace_sub`, `trace_det_of_form` (`bᴴ g b = g` ⇒ `|det b| = 1`,
+* **Elliptic `2 × 2` blocks.** `trace_det_of_form` (`bᴴ g b = g` ⇒ `|det b| = 1`,
   `tr b = conj(tr b) det b`), `exists_roots_of_elliptic`, `pow_eq_interp`,
   `pow_bounded_elliptic` (`|tr b| < 2` ⇒ bounded powers), `disc_mul_conj`, `norm_trace_lt_two`
   (`b = c(I + εS) + O(ε²)` with `Re disc S < 0` ⇒ `|tr b| < 2` for small `ε`),
@@ -91,16 +91,16 @@ Results.
   `re_star_diagonal`, `graph_form_bound`, `submatrix_diagonal_sum`, `form_submatrix`,
   `pow_mulVec_graph`, `pow_bounded_near_class` (each basis vector is near a vector of bounded
   orbit; the third alternative, simple imaginary roots of an indefinite group of any size, uses
-  `EigenPerturbation.pow_bounded_of_simple`), `classes_pow_bounded` (bounded powers),
+  `LinearAlgebra.EigenPerturbation.pow_bounded_of_simple`), `classes_pow_bounded` (bounded powers),
   `norm_eq_one_of_pow_bounded` (the reflection argument); `graph_near_single` (a basis vector of
   a block with bounded powers on an invariant graph is near a vector of bounded orbit),
   `pow_bounded_of_near_basis` (bounded orbits near every basis vector ⇒ bounded powers; both
   factored out of `pow_bounded_near_class` and `classes_pow_bounded`).
-* **An indefinite `2 × 2` group with separated multipliers.** `eig_reflect` (`MᴴGM = G`: the
-  reflection `(μ̄)⁻¹` of an eigenvalue is an eigenvalue), `pair_block_bounded` (a pair block on an
-  invariant graph whose two eigenvalues have imaginary parts of opposite sign, are not
-  eigenvalues of the remaining block, and are closed under reflection has bounded powers; used for
-  the second tongue in a network, `NetworkSecondTongue.network_tongue_stable`).
+* **An indefinite `2 × 2` group with separated multipliers.** `pair_block_bounded` (a pair block
+  on an invariant graph whose two eigenvalues have imaginary parts of opposite sign, are not
+  eigenvalues of the remaining block, and are closed under the reflection `μ ↦ (μ̄)⁻¹` of
+  `LinearAlgebra.EigenPerturbation.inv_conj_eig_of_form` has bounded powers; used for the second
+  tongue in a network, `NetworkSecondTongue.network_tongue_stable`).
 * **Floquet level.** `diag_modal_expS`, `diag_modal_average_apply`, `modal_monodromy_near` (the
   monodromy in modal coordinates is `diag(λ)(I + εN) + O(ε²)`), `floquet_classes_stable` (three
   alternatives per group), `krein_strong_stable_modes` (all groups definite:
@@ -118,8 +118,9 @@ Results.
     and `avg_entry_single`, from which `modal_expS`, `modal_average` and `slowAvg_single_apply`
     are now derived;
   * `sum_coeff_eq`, `diff_coeff_eq` at any pair of indices.
-  In `KreinStrongStability`, `norm_star_dotProduct_le`, `sq_norm_le_sum`, `re_star_mul` and
-  `weighted_sq_bounds` are public. In `NetworkOscillator`, `negJ_map_conj` is public.
+  In `KreinStrongStability`, `norm_star_dotProduct_le`, `re_star_mul` and `weighted_sq_bounds`
+  are public; `sq_norm_le_sum` is now `SingularPerturbation.sq_norm_le_sum` (any normed group).
+  In `NetworkOscillator`, `negJ_map_conj` is public.
   In this file, for the third alternative and for `KreinGroupsDamped`: the group hypotheses of
   `pow_bounded_near_class`, `classes_pow_bounded`, `floquet_classes_stable` and
   `detuned_classes_stable` gained the simple-imaginary alternative; `modal_monodromy_near`,
@@ -155,14 +156,6 @@ open Krein (kreinQ kreinLeft)
 
 /-! ### Elliptic `2 × 2` blocks -/
 
-/-- Cayley–Hamilton for `2 × 2`: `b (tr b − b) = det b`
-(`Criteria.sq_eq_trace_smul_sub_det_smul_fin_two`). -/
-@[tmio T, powerlib_foundation] theorem mul_trace_sub (b : Matrix (Fin 2) (Fin 2) ℂ) :
-    b * (b.trace • (1 : Matrix (Fin 2) (Fin 2) ℂ) - b) =
-      b.det • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  rw [Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one, ← sq,
-    Criteria.sq_eq_trace_smul_sub_det_smul_fin_two, sub_sub_cancel]
-
 /-- **A `2 × 2` matrix preserving a nondegenerate form.** If `bᴴ g b = g` with `det g ≠ 0`, then
 `|det b| = 1` and `conj(tr b) det b = tr b` (`tr bᴴ = tr b⁻¹ = tr b/det b`). -/
 @[tmio T, powerlib_foundation] theorem trace_det_of_form {b g : Matrix (Fin 2) (Fin 2) ℂ}
@@ -186,8 +179,9 @@ open Krein (kreinQ kreinLeft)
   have h2 : b.det • (bᴴ * g) = b.trace • g - g * b := by
     have h : bᴴ * g * b * (b.trace • (1 : Matrix (Fin 2) (Fin 2) ℂ) - b) =
         g * (b.trace • (1 : Matrix (Fin 2) (Fin 2) ℂ) - b) := by rw [hb]
-    rw [Matrix.mul_assoc, mul_trace_sub, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one,
-      Matrix.mul_smul, Matrix.mul_one] at h
+    rw [Matrix.mul_assoc, Matrix.mul_sub b, Matrix.mul_smul, Matrix.mul_one, ← sq,
+      Criteria.sq_eq_trace_smul_sub_det_smul_fin_two, sub_sub_cancel, Matrix.mul_sub,
+      Matrix.mul_smul, Matrix.mul_one, Matrix.mul_smul, Matrix.mul_one] at h
     exact h
   have hA : (g⁻¹ * (bᴴ * g)).trace = star b.trace := by
     rw [Matrix.trace_mul_comm, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hgu, Matrix.mul_one,
@@ -257,11 +251,7 @@ distinct and of modulus one: with `w² = δ`, `t/w` is real in `(−2, 2)`. -/
       z₂ ^ n • (b - z₁ • (1 : Matrix (Fin 2) (Fin 2) ℂ))) := by
   have hz : z₁ - z₂ ≠ 0 := sub_ne_zero.2 hne
   have hch : b * b = (z₁ + z₂) • b - (z₁ * z₂) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-    have h := mul_trace_sub b
-    rw [hs, hp]
-    rw [Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one] at h
-    rw [← h]
-    abel
+    rw [hs, hp, ← sq, Criteria.sq_eq_trace_smul_sub_det_smul_fin_two]
   induction n with
   | zero =>
     rw [pow_zero, pow_zero, pow_zero, one_smul, one_smul, sub_sub_sub_cancel_left, ← sub_smul,
@@ -596,7 +586,7 @@ omit [Fintype ι] [DecidableEq ι] in
   rw [e1, Complex.add_re, re_star_diagonal, re_star_diagonal]
   set u := Y *ᵥ w
   have h1 : a * ‖w‖ ^ 2 ≤ ∑ i, dW i * ‖w i‖ ^ 2 :=
-    (mul_le_mul_of_nonneg_left (KreinStrongStability.sq_norm_le_sum w) ha).trans
+    (mul_le_mul_of_nonneg_left (SingularPerturbation.sq_norm_le_sum w) ha).trans
       (by rw [Finset.mul_sum]; exact Finset.sum_le_sum fun i _ =>
         mul_le_mul_of_nonneg_right (hW i) (sq_nonneg _))
   have h2 : -(Fintype.card Z * B * ‖u‖ ^ 2) ≤ ∑ i, dZ i * ‖u i‖ ^ 2 := by
@@ -709,9 +699,10 @@ with `‖g − e_{i₀}‖ ≤ η` whose orbit `M_ε^k g` is bounded. `g` lies o
 class (`exists_class_riccati`), on which `M_ε` acts as `b = P + Q Y`; `b` preserves the
 pulled-back form (`riccati_form`). In the first case the form is definite (`graph_form_bound`,
 `pow_bounded_of_form`). In the other two it is nondegenerate
-(`EigenPerturbation.det_diagonal_add_ne_zero`) and `‖b − λ(I + εN_WW)‖ = O(ε²)`; then `|tr b| < 2`
-for a pair (`norm_trace_lt_two`, `pow_bounded_elliptic`), and simple imaginary roots keep every
-eigenvalue of `b` simple and unimodular (`EigenPerturbation.pow_bounded_of_simple`). -/
+(`LinearAlgebra.EigenPerturbation.det_diagonal_add_ne_zero`) and `‖b − λ(I + εN_WW)‖ = O(ε²)`;
+then `|tr b| < 2` for a pair (`norm_trace_lt_two`, `pow_bounded_elliptic`), and simple imaginary
+roots keep every eigenvalue of `b` simple and unimodular
+(`LinearAlgebra.EigenPerturbation.pow_bounded_of_simple`). -/
 @[tmio T, powerlib_foundation] theorem pow_bounded_near_class {lam : ι → ℂ}
     (hlam : ∀ i, ‖lam i‖ = 1) {s : ι → ℝ}
     (hs : ∀ i, s i ≠ 0) {N : Matrix ι ι ℂ} {M : ℝ → Matrix ι ι ℂ} {C ε1 : ℝ} (hε1 : 0 < ε1)
@@ -845,7 +836,8 @@ eigenvalue of `b` simple and unimodular (`EigenPerturbation.pow_bounded_of_simpl
             rw [submatrix_pow_equiv, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
           rw [hbk]
           exact (BlockAveraging.norm_submatrix_le _ _ fe.symm.toEmbedding).trans (hCb k)
-        · exact EigenPerturbation.pow_bounded_of_simple hνi hνr hνd (hlam i₀) (K + K ^ 2)
+        · exact LinearAlgebra.EigenPerturbation.pow_bounded_of_simple hνi hνr hνd (hlam i₀)
+            (K + K ^ 2)
       set c2 := (Fintype.card {j // ¬p j} : ℝ) * B * K ^ 2 with hc2
       have hc20 : 0 ≤ c2 := by positivity
       filter_upwards [Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hε1, hbdd,
@@ -883,7 +875,8 @@ eigenvalue of `b` simple and unimodular (`EigenPerturbation.pow_bounded_of_simpl
             (Fintype.card {j // ¬p j} : ℝ) * B * (K ^ 2 * ε) := by gcongr
           _ = c2 * ε := by rw [hc2]; ring
       have hg : ((diagonal fun w => ((1 * s (e (Sum.inl w)) : ℝ) : ℂ)) + Yᴴ * D2 * Y).det ≠ 0 := by
-        refine EigenPerturbation.det_diagonal_add_ne_zero (m := |s i₁|) (fun w => ?_) hE ?_
+        refine LinearAlgebra.EigenPerturbation.det_diagonal_add_ne_zero (m := |s i₁|)
+          (fun w => ?_) hE ?_
         · rw [Complex.norm_real, Real.norm_eq_abs, one_mul]; exact hi₁ _ (Finset.mem_univ _)
         · rw [lt_div_iff₀ (by positivity)] at hεd
           nlinarith [mul_nonneg (Nat.cast_nonneg (Fintype.card {j // p j}) : (0 : ℝ) ≤ _) hc20]
@@ -1072,43 +1065,12 @@ symmetric under `μ ↦ 1/μ̄`). -/
     nlinarith [pow_nonneg (norm_nonneg μ) k]
   exact le_antisymm hle hge
 
-/-- **The reflection of an eigenvalue.** If `M` preserves a nondegenerate form
-(`Mᴴ G M = G`, `det G ≠ 0`) and `M v = μ v`, `v ≠ 0`, then `1/μ̄` is an eigenvalue of `M`:
-`Mᴴ (G v) = μ⁻¹ G v`. -/
-@[tmio T, powerlib_foundation] theorem eig_reflect {M G : Matrix ι ι ℂ} (hM : Mᴴ * G * M = G)
-    (hG : G.det ≠ 0) {μ : ℂ} {v : ι → ℂ} (hv : v ≠ 0) (h : M *ᵥ v = μ • v) :
-    ∃ u : ι → ℂ, u ≠ 0 ∧ M *ᵥ u = (star μ)⁻¹ • u := by
-  have hGinj : Function.Injective G.mulVec := Matrix.mulVec_injective_iff_isUnit.2
-    ((Matrix.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hG))
-  have hGv : G *ᵥ v ≠ 0 := fun h0 => hv (hGinj (h0.trans (mulVec_zero _).symm))
-  have h1 : μ • (Mᴴ *ᵥ (G *ᵥ v)) = G *ᵥ v := by
-    calc μ • (Mᴴ *ᵥ (G *ᵥ v)) = Mᴴ *ᵥ (G *ᵥ (M *ᵥ v)) := by rw [h, mulVec_smul, mulVec_smul]
-      _ = (Mᴴ * G * M) *ᵥ v := by simp only [mulVec_mulVec, Matrix.mul_assoc]
-      _ = G *ᵥ v := by rw [hM]
-  have hμ : μ ≠ 0 := by
-    rintro rfl
-    rw [zero_smul] at h1
-    exact hGv h1.symm
-  have h2 : Mᴴ *ᵥ (G *ᵥ v) = μ⁻¹ • (G *ᵥ v) := by
-    calc Mᴴ *ᵥ (G *ᵥ v) = μ⁻¹ • (μ • (Mᴴ *ᵥ (G *ᵥ v))) := by
-          rw [smul_smul, inv_mul_cancel₀ hμ, one_smul]
-      _ = μ⁻¹ • (G *ᵥ v) := by rw [h1]
-  have hd : (μ⁻¹ • (1 : Matrix ι ι ℂ) - Mᴴ).det = 0 :=
-    Matrix.exists_mulVec_eq_zero_iff.1 ⟨G *ᵥ v, hGv, by
-      rw [sub_mulVec, smul_mulVec, one_mulVec, h2, sub_self]⟩
-  have e : μ⁻¹ • (1 : Matrix ι ι ℂ) - Mᴴ = ((star μ)⁻¹ • (1 : Matrix ι ι ℂ) - M)ᴴ := by
-    rw [conjTranspose_sub, conjTranspose_smul, conjTranspose_one, star_inv₀, star_star]
-  rw [e, det_conjTranspose] at hd
-  obtain ⟨u, hu, hMu⟩ := Matrix.exists_mulVec_eq_zero_iff.2 (star_eq_zero.1 hd)
-  refine ⟨u, hu, ?_⟩
-  rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hMu
-  exact hMu.symm
-
 /-- **A pair block with two separated eigenvalues has bounded powers.** Let
 `M = [[P, Q], [R, S]]` (`P` of size `2`) preserve a nondegenerate form, with an invariant graph `Y`
 (`R + S Y = Y (P + Q Y)`), and let `μ₁`, `μ₂` be eigenvalues of `M` with `Im μ₁ · Im μ₂ < 0` that
-are not eigenvalues of `S − Y Q`, and whose reflections `1/μ̄ᵢ` (`eig_reflect`), when eigenvalues of
-`M`, are `μ₁` or `μ₂`. Then `b = P + Q Y` has the eigenvalues `μ₁ ≠ μ₂`
+are not eigenvalues of `S − Y Q`, and whose reflections `1/μ̄ᵢ`
+(`LinearAlgebra.EigenPerturbation.inv_conj_eig_of_form`), when eigenvalues of `M`, are `μ₁` or
+`μ₂`. Then `b = P + Q Y` has the eigenvalues `μ₁ ≠ μ₂`
 (`CombinationAveraging.riccati_eig_cases`), both of modulus one (`1/μ̄ᵢ = μⱼ` with `j ≠ i` would
 give `Im μ₁ · Im μ₂ ≥ 0`), and bounded powers (`pow_bounded_of_roots`). -/
 @[tmio T, powerlib_foundation] theorem pair_block_bounded {Z : Type*} [Fintype Z] [DecidableEq Z]
@@ -1138,7 +1100,7 @@ give `Im μ₁ · Im μ₂ ≥ 0`), and bounded powers (`pow_bounded_of_roots`).
   have hunit : ∀ μ μ', (∃ v, v ≠ 0 ∧ fromBlocks Pb Qb Rb Sb *ᵥ v = μ • v) →
       ((μ = μ₁ ∧ μ' = μ₂) ∨ (μ = μ₂ ∧ μ' = μ₁)) → ‖μ‖ = 1 := by
     rintro μ μ' ⟨v, hv, hMv⟩ hμ
-    obtain ⟨u, hu, hMu⟩ := eig_reflect hM hG hv hMv
+    obtain ⟨u, hu, hMu⟩ := (LinearAlgebra.EigenPerturbation.inv_conj_eig_of_form hM hG hv hMv).2
     have hμ0 : μ ≠ 0 := by
       rintro rfl
       rcases hμ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp at him
@@ -1316,7 +1278,7 @@ estimate is `modal_monodromy_near`. -/
     intro ε hε hε'
     have hRε := hRc ε hε (hε'.trans (min_le_right _ _))
     have hAc : Continuous fun t => A0 + ε • F t + ε ^ 2 • Rm ε t := by fun_prop
-    have hΦG := KreinStrongStability.monodromy_preserves hAc
+    have hΦG := Periodic.monodromy_preserves hAc
       (hH ε hε (hε'.trans (min_le_right _ _))) T
     set Φ := (Periodic.monodromy (fun t => A0 + ε • F t + ε ^ 2 • Rm ε t) T 0).map
       (algebraMap ℝ ℂ)

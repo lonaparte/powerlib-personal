@@ -21,8 +21,13 @@ for every stable block, where the scalar resolvents `(jmν − l)⁻¹` become t
   `a₂ = (C_pq C_qp/2 + M_pq P_qp/4)/(jν) + C_p· R(1) C_·p + P_p· R(−1) M_·p + M_p· R(3) P_·p`
   and `b₂ = C_qp (M_qq − M_pp)/(2jν) + C_q· R(−1) M_·p + M_q· R(1) C_·p`. Hence `secondM`,
   `thirdK` (`resSecondM`, `resThirdK`, `secondM_resolvent_form`, `thirdK_resolvent_form`).
-* Diagonalizable blocks (`coeffs_modal`, `secondM_thirdK_modal`). The forms are invariant under a
-  change of stable coordinates (`stab W V X = diag(1, W) X diag(1, V)`, `res_stab`). For
+* Jordan and diagonalizable blocks (`coeffs_jordan`, `coeffs_modal`, `secondM_thirdK_modal`).
+  The forms are invariant under a change of stable coordinates
+  (`stab W V X = diag(1, W) X diag(1, V)`, `res_stab`). If `A_s = V (diag(λ) + N) W` (`W V = 1`)
+  with `N` nilpotent (`N^q = 0`) and commuting with `diag(λ)` (e.g. the Jordan form) and no `λᵢ`
+  purely imaginary, then `(jmν − A_s)⁻¹ = V (∑_{k<q} N^k diag((jmν − λᵢ)^{−(k+1)})) W`
+  (`jordanRes`, `inv_jordan`, `res_jordan`): the Neumann series of `(D − N)⁻¹` terminates, and
+  `u R(m) w = ∑_{k<q} ∑ᵢⱼ uᵢ (N^k)ᵢⱼ wⱼ/(jmν − λⱼ)^{k+1}` (`path1_jordanRes`). For
   `A_s = V diag(λ₁ … λ_m) W` (`W V = 1`, complex `λᵢ`, `Re λᵢ ≠ 0`) the resolvents are
   `V diag((jmν − λᵢ)⁻¹) W` (`res_modal`), so in the eigenbasis (rows `X_{a,·} V`, columns
   `W X_{·,a}`, blocks `W X₂₂ V`: `rowS_stab`, `colS_stab`, `toBlocks₂₂_stab`) every path is a
@@ -53,8 +58,10 @@ Scope.
 * `Y = Fin 1` is `ThreeStateThirdOrderGeneral.coeffs_closed_form` (`R(m) = rs ν l m`); two stable
   modes (two real modes, one complex pair in real form) are evaluated in
   `theorem/ParametricResonance/FourStateThirdOrder.lean`.
-* Defective stable blocks in Jordan form (resolvents with poles up to the chain lengths):
-  `theorem/ParametricResonance/JordanStableBlock.lean` (`JordanStableBlock.coeffs_jordan`).
+* Defective stable blocks in complex Jordan form `V (diag(λ) + N) W`, `W V = 1`, `N^q = 0`,
+  `diag(λ) N = N diag(λ)`, `Re λᵢ ≠ 0` (resolvents with poles up to the chain lengths,
+  `coeffs_jordan`); the paths through the square of one resolvent and through two resolvents
+  are the same finite sums with the products of the Jordan resolvents (not expanded here).
   Not covered: the coefficients beyond third order (decided in Picard form by
   `BlockAllOrders.core_all_orders`).
 * Generic mathematics; no model family.
@@ -69,15 +76,17 @@ blocks, left open in `theorem/ParametricResonance/ThreeStateThirdOrderGeneral.le
 `theorem/ParametricResonance/BlockCoreClosedForm.lean`); normal forms of linear periodic systems
 by harmonic balance and the spectral resolution of the resolvent (Yakubovich–Starzhinskii,
 *Linear Differential Equations with Periodic Coefficients*; Kato, *Perturbation Theory for Linear
-Operators*, Ch. I §5).
+Operators*, Ch. I §5, and §5.3 for the resolvent of a Jordan block).
 
 Results.
 * `ip`, `iq`, `swapS`, `rowS`, `colS`, `path1`, `pathSq`, `path2` — couplings and paths.
 * `resA2`, `resB2`, `resA3`, `resB3`, `resSecondM`, `resThirdK`, `coeffs_resolvent_form`,
   `secondM_resolvent_form`, `thirdK_resolvent_form` — the recursion in resolvent form.
+* `jordanRes`, `inv_jordan`, `res_jordan`, `coeffs_jordan`, `path1_jordanRes`,
+  `jordanRes_zero_one` — stable blocks in Jordan form.
 * `stab`, `modalRes`, `stab_crit`, `rowS_stab`, `colS_stab`, `toBlocks₂₂_stab`, `res_stab`,
   `res_modal`, `path1_modalRes`, `pathSq_modalRes`, `path2_modalRes`, `coeffs_modal`,
-  `secondM_thirdK_modal` — diagonalizable stable blocks.
+  `secondM_thirdK_modal` — diagonalizable stable blocks (the case `N = 0`, `q = 1`).
 * `coreC`, `coreP`, `coreData_eq`, `coreC_star`, `coreP_star`, `resolvents`,
   `core_resolvent_form`, `core_modal`, `spectralRadius_expS_modal` — block cores.
 * `resolvent_third_order`, `modal_third_order`, `physical_modal_third_order`,
@@ -744,34 +753,139 @@ resolvent forms of `(R, C, P, M)` and of `(W R V, stab W V C, stab W V P, stab W
     simp only [resA2, resB2, resA3, resB3, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
       path1_stab hVW, pathSq_stab hVW, path2_stab hVW]
 
+/-- The Jordan resolvents `∑_{k<q} N^k diag((jmν − λᵢ)⁻¹)^{k+1}`. -/
+def jordanRes (ν : ℝ) (lam : Y → ℂ) (N : Matrix Y Y ℂ) (q : ℕ) (m : ℤ) : Matrix Y Y ℂ :=
+  ∑ k ∈ Finset.range q, N ^ k * modalRes ν lam m ^ (k + 1)
+
+/-- A matrix commuting with `diag(λ)` commutes with `diag(f ∘ λ)` for every `f`. -/
+@[tmio T, powerlib_foundation] private theorem commute_diagonal_comp {lam : Y → ℂ}
+    {N : Matrix Y Y ℂ} (hc : diagonal lam * N = N * diagonal lam) (f : ℂ → ℂ) :
+    N * diagonal (fun i => f (lam i)) = diagonal (fun i => f (lam i)) * N := by
+  ext i j
+  have h := congrFun (congrFun hc i) j
+  simp only [diagonal_mul, mul_diagonal] at h ⊢
+  by_cases hN : N i j = 0
+  · simp [hN]
+  · have : lam i = lam j := by
+      have h' : N i j * (lam i - lam j) = 0 := by linear_combination h
+      exact sub_eq_zero.1 ((mul_eq_zero.1 h').resolve_left hN)
+    rw [this, mul_comm]
+
+/-- **The inverse of `D − N`.** If `Dinv D = 1`, `N^q = 0` and `N` commutes with `Dinv`, then
+`(∑_{k<q} N^k Dinv^{k+1}) (D − N) = 1`. -/
+@[tmio T, powerlib_foundation] theorem inv_jordan {D Dinv N : Matrix Y Y ℂ} (hD : Dinv * D = 1)
+    (hc : N * Dinv = Dinv * N) {q : ℕ} (hN : N ^ q = 0) :
+    (∑ k ∈ Finset.range q, N ^ k * Dinv ^ (k + 1)) * (D - N) = 1 := by
+  have hcp : ∀ k, Dinv ^ k * N = N * Dinv ^ k := fun k => ((Commute.pow_left hc.symm k)).eq
+  have hterm : ∀ k, N ^ k * Dinv ^ (k + 1) * (D - N) =
+      N ^ k * Dinv ^ k - N ^ (k + 1) * Dinv ^ (k + 1) := by
+    intro k
+    have h1 : N ^ k * Dinv ^ (k + 1) * D = N ^ k * Dinv ^ k := by
+      rw [pow_succ, Matrix.mul_assoc (N ^ k), Matrix.mul_assoc (Dinv ^ k), hD, Matrix.mul_one]
+    have h2 : N ^ k * Dinv ^ (k + 1) * N = N ^ (k + 1) * Dinv ^ (k + 1) := by
+      rw [Matrix.mul_assoc, hcp (k + 1), ← Matrix.mul_assoc, ← pow_succ]
+    rw [Matrix.mul_sub, h1, h2]
+  rw [Finset.sum_mul]
+  simp only [hterm]
+  rw [Finset.sum_range_sub' (fun k => N ^ k * Dinv ^ k) q]
+  simp [hN]
+
+/-- **The resolvent of a stable block in Jordan form.** If `A_s = V (diag(λ) + N) W` (`W V = 1`),
+`N^q = 0`, `diag(λ) N = N diag(λ)` and no `λᵢ` is purely imaginary, then
+`(jmν − A_s)⁻¹ = V jordanRes W` for every `m`. -/
+@[tmio T, powerlib_foundation] theorem res_jordan (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
+    (hAs : D.As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
+    (m : ℤ) : D.res m = V * jordanRes D.ν lam N q m * W := by
+  have hVW : V * W = 1 := mul_eq_one_comm.mp hWV
+  set z : ℂ := I * (m : ℂ) * (D.ν : ℂ) with hz
+  have hne : ∀ i, z - lam i ≠ 0 := by
+    intro i h
+    have := congrArg Complex.re h
+    simp [hz] at this
+    exact hlam i (by linarith)
+  set Dz : Matrix Y Y ℂ := diagonal fun i => z - lam i with hDz
+  have hS : z • (1 : Matrix Y Y ℂ) - D.As.map (algebraMap ℝ ℂ) = V * (Dz - N) * W := by
+    rw [hAs, show Dz - N = z • (1 : Matrix Y Y ℂ) - (diagonal lam + N) by
+      rw [hDz]
+      ext i j; by_cases h : i = j
+      · subst h; simp; ring
+      · simp [h]]
+    rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hVW]
+  have hmod : modalRes D.ν lam m = diagonal fun i => (fun x => (z - x)⁻¹) (lam i) := rfl
+  have hinv : modalRes D.ν lam m * Dz = 1 := by
+    rw [modalRes, hDz, diagonal_mul_diagonal, ← diagonal_one]
+    congr 1; funext i; exact inv_mul_cancel₀ (hne i)
+  have hcomm : N * modalRes D.ν lam m = modalRes D.ν lam m * N := by
+    rw [hmod]; exact commute_diagonal_comp hc (fun x => (z - x)⁻¹)
+  have hJ := inv_jordan hinv hcomm hN
+  rw [HData.res, hS]
+  refine Matrix.inv_eq_left_inv ?_
+  calc V * jordanRes D.ν lam N q m * W * (V * (Dz - N) * W)
+      = V * (jordanRes D.ν lam N q m * (W * V) * (Dz - N)) * W := by
+        simp only [Matrix.mul_assoc]
+    _ = 1 := by rw [hWV, Matrix.mul_one, jordanRes, hJ, Matrix.mul_one, hVW]
+
+@[tmio T, powerlib_foundation] private theorem res_conj_jordan (D : HData Y)
+    {V W : Matrix Y Y ℂ} {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
+    (hAs : D.As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0) :
+    (fun m => W * D.res m * V) = jordanRes D.ν lam N q := by
+  funext m
+  rw [res_jordan D hWV hAs hlam hc hN m, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hWV,
+    Matrix.one_mul, Matrix.mul_assoc, hWV, Matrix.mul_one]
+
+/-- **The harmonic coefficients for a stable block in Jordan form.** For real harmonic data `D`
+(hypotheses of `coeffs_resolvent_form`) with `A_s = V (diag(λ) + N) W`
+(`W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`, `Re λᵢ ≠ 0`): `a₂, b₂, a₃, b₃` are
+`resA2 … resB3` with the Jordan resolvents `jordanRes ν λ N q` and the modal matrices
+`stab W V C`, … (sums over the modes with poles of order up to the chain lengths,
+`path1_jordanRes`). -/
+@[tmio T, powerlib_foundation] theorem coeffs_jordan (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
+    (hAs : D.As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    D.a2 = resA2 D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
+      D.b2 = resB2 D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
+      D.a3 = resA3 D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
+      D.b3 = resB3 D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap)
+        (stab W V D.Am) := by
+  obtain ⟨-, -, h2, h3, h4, h5⟩ := coeffs_resolvent_form D hC hP
+  obtain ⟨e2, e3, e4, e5⟩ := res_stab (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  rw [res_conj_jordan D hWV hAs hlam hc hN] at e2 e3 e4 e5
+  exact ⟨h2.trans e2.symm, h3.trans e3.symm, h4.trans e4.symm, h5.trans e5.symm⟩
+
+/-- **One resolvent of a Jordan block as a modal sum**:
+`u R(m) w = ∑_{k<q} ∑ᵢ ∑ⱼ uᵢ (N^k)ᵢⱼ wⱼ/(jmν − λⱼ)^{k+1}`. -/
+@[tmio T, powerlib_foundation] theorem path1_jordanRes (ν : ℝ) (lam : Y → ℂ) (N : Matrix Y Y ℂ)
+    (q : ℕ) (m : ℤ) (u w : Y → ℂ) :
+    path1 (jordanRes ν lam N q) m u w = ∑ k ∈ Finset.range q, ∑ i, ∑ j,
+      u i * (N ^ k) i j * w j / (I * (m : ℂ) * (ν : ℂ) - lam j) ^ (k + 1) := by
+  simp only [path1, jordanRes, modalRes, diagonal_pow, Matrix.sum_mulVec, dotProduct_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  simp only [dotProduct, Matrix.mulVec, Matrix.mul_diagonal, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  simp only [Pi.pow_apply, inv_pow, div_eq_mul_inv]
+  ring
+
+/-- Without nilpotent part the Jordan resolvents are the diagonal ones:
+`jordanRes ν λ 0 1 = modalRes ν λ`. -/
+@[tmio T, powerlib_foundation] theorem jordanRes_zero_one (ν : ℝ) (lam : Y → ℂ) :
+    jordanRes ν lam 0 1 = modalRes ν lam := by
+  funext m
+  simp [jordanRes]
+
 /-- **The resolvents of a diagonalizable stable block**: if `A_s = V diag(λ) W` (`W V = 1`) and
-no `λᵢ` is purely imaginary, then `(jmν − A_s)⁻¹ = V diag((jmν − λᵢ)⁻¹) W` for every `m`. -/
+no `λᵢ` is purely imaginary, then `(jmν − A_s)⁻¹ = V diag((jmν − λᵢ)⁻¹) W` for every `m`
+(`res_jordan` with `N = 0`, `q = 1`). -/
 @[tmio T, powerlib_foundation] theorem res_modal (D : HData Y) {V W : Matrix Y Y ℂ} {lam : Y → ℂ}
     (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
     (hlam : ∀ i, (lam i).re ≠ 0) (m : ℤ) : D.res m = V * modalRes D.ν lam m * W := by
-  have hVW : V * W = 1 := mul_eq_one_comm.mp hWV
-  have hne : ∀ i, I * (m : ℂ) * (D.ν : ℂ) - lam i ≠ 0 := by
-    intro i h
-    have := congrArg Complex.re h
-    simp at this
-    exact hlam i (by linarith)
-  have hS : (I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) - D.As.map (algebraMap ℝ ℂ) =
-      V * diagonal (fun i => I * (m : ℂ) * (D.ν : ℂ) - lam i) * W := by
-    rw [hAs, show diagonal (fun i => I * (m : ℂ) * (D.ν : ℂ) - lam i) =
-      (I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) - diagonal lam by
-        ext i j; by_cases h : i = j
-        · subst h; simp
-        · simp [h]]
-    rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hVW]
-  rw [HData.res, hS]
-  refine Matrix.inv_eq_left_inv ?_
-  have hd : modalRes D.ν lam m * diagonal (fun i => I * (m : ℂ) * (D.ν : ℂ) - lam i) = 1 := by
-    rw [modalRes, diagonal_mul_diagonal, ← diagonal_one]
-    congr 1; funext i; exact inv_mul_cancel₀ (hne i)
-  calc V * modalRes D.ν lam m * W * (V * diagonal (fun i => I * (m : ℂ) * (D.ν : ℂ) - lam i) * W)
-      = V * (modalRes D.ν lam m * (W * V) * diagonal (fun i => I * (m : ℂ) * (D.ν : ℂ) - lam i))
-        * W := by simp only [Matrix.mul_assoc]
-    _ = 1 := by rw [hWV, Matrix.mul_one, hd, Matrix.mul_one, hVW]
+  rw [← jordanRes_zero_one]
+  exact res_jordan D hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) m
 
 /-- One mode at a time: the path through one resolvent in the eigenbasis is
 `∑ᵢ uᵢ wᵢ/(jmν − λᵢ)`. -/
@@ -806,16 +920,16 @@ no `λᵢ` is purely imaginary, then `(jmν − A_s)⁻¹ = V diag((jmν − λ�
 @[tmio T, powerlib_foundation] private theorem res_conj_modal (D : HData Y) {V W : Matrix Y Y ℂ}
     {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
     (hlam : ∀ i, (lam i).re ≠ 0) : (fun m => W * D.res m * V) = modalRes D.ν lam := by
-  funext m
-  rw [res_modal D hWV hAs hlam m, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hWV, Matrix.one_mul,
-    Matrix.mul_assoc, hWV, Matrix.mul_one]
+  rw [← jordanRes_zero_one]
+  exact res_conj_jordan D hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0)
 
 /-- **The harmonic coefficients for a diagonalizable stable block, as sums over its modes.** For
 real harmonic data `D` (hypotheses of `coeffs_resolvent_form`) with `A_s = V diag(λ) W`
 (`W V = 1`, complex `λᵢ`, `Re λᵢ ≠ 0`): `a₂`, `b₂`, `a₃`, `b₃` are `resA2` … `resB3` with the
 diagonal resolvents `modalRes ν λ` and the modal matrices in the eigenbasis `stab W V C`, … —
 finite sums over the modes of rational functions of `λᵢ`, `ν` and the modal entries
-(`path1_modalRes`, `pathSq_modalRes`, `path2_modalRes`). -/
+(`path1_modalRes`, `pathSq_modalRes`, `path2_modalRes`); `coeffs_jordan` with `N = 0`,
+`q = 1`. -/
 @[tmio T, powerlib_foundation] theorem coeffs_modal (D : HData Y) {V W : Matrix Y Y ℂ}
     {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
     (hlam : ∀ i, (lam i).re ≠ 0) (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
@@ -824,10 +938,8 @@ finite sums over the modes of rational functions of `λᵢ`, `ν` and the modal 
       D.b2 = resB2 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
       D.a3 = resA3 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
       D.b3 = resB3 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) := by
-  obtain ⟨-, -, h2, h3, h4, h5⟩ := coeffs_resolvent_form D hC hP
-  obtain ⟨e2, e3, e4, e5⟩ := res_stab (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
-  rw [res_conj_modal D hWV hAs hlam] at e2 e3 e4 e5
-  exact ⟨h2.trans e2.symm, h3.trans e3.symm, h4.trans e4.symm, h5.trans e5.symm⟩
+  rw [← jordanRes_zero_one]
+  exact coeffs_jordan D hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) hC hP
 
 /-- **The second- and third-order quantities for a diagonalizable stable block** (hypotheses of
 `coeffs_modal`): `secondM D` and `thirdK D` are `resSecondM`, `resThirdK` of the diagonal

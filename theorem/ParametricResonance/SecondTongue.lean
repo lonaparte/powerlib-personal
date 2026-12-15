@@ -32,7 +32,7 @@ Model boundary.
   undamped stable case), which has to stay away from the boundary `b² + σ̂² = a₂²` (respectively
   `|b| = a₂`); the width "`2a₂ε² + o(ε²)`" is uniform in that sense.
 * Undamped stability is the Hamiltonian kind: the monodromy is real with determinant one
-  (`KreinStrongStability.transition_preserves`), a non-real multiplier forces `|tr| < 2`
+  (`Periodic.transition_preserves`), a non-real multiplier forces `|tr| < 2`
   (`abs_trace_lt_two_of_nonreal`), and `KreinGroups.pow_bounded_elliptic` gives bounded powers.
   Damped stability is `|μ| < 1` for every multiplier (asymptotic stability).
 * The boundaries `b² + σ̂² = a₂²` and (undamped) `|b| = a₂`: `N̂` has a double root, which the
@@ -801,7 +801,7 @@ off-diagonal damping entries `σ̂` are not resonant. -/
 /-- **A non-real multiplier makes the undamped Mathieu monodromy elliptic.** If the monodromy of
 the undamped system has an eigenvalue `μ` with `Im μ ≠ 0`, then every multiplier lies on the
 unit circle and the powers of the monodromy are bounded: the monodromy is real with
-determinant one (Hamiltonian, `KreinStrongStability.transition_preserves`), so its trace is in
+determinant one (Hamiltonian, `Periodic.transition_preserves`), so its trace is in
 `(−2, 2)` (`abs_trace_lt_two_of_nonreal`, `KreinGroups.pow_bounded_elliptic`,
 `KreinGroups.norm_eq_one_of_pow_bounded`). -/
 @[tmio T, powerlib_foundation] private theorem mathieu_elliptic (Ω p ω ε T : ℝ) {μ : ℂ}
@@ -822,13 +822,13 @@ determinant one (Hamiltonian, `KreinStrongStability.transition_preserves`), so i
   set Mo := Periodic.monodromy A T 0 with hMo
   have hdet : Mo.det = 1 := by
     apply det_eq_one_of_form
-    have := KreinStrongStability.transition_preserves hAc hH (0 + T) 0
+    have := Periodic.transition_preserves hAc hH (0 + T) 0
     simpa [hMo, Periodic.monodromy] using this
   have htr := abs_trace_lt_two_of_nonreal hdet hv hMv him
   set g : Matrix (Fin 2) (Fin 2) ℂ := (-I) • (!![0, 1; -1, 0] : Matrix (Fin 2) (Fin 2) ℝ).map
     (algebraMap ℝ ℂ) with hg
   have hb : (Mo.map (algebraMap ℝ ℂ))ᴴ * g * Mo.map (algebraMap ℝ ℂ) = g :=
-    KreinStrongStability.monodromy_preserves hAc hH T
+    Periodic.monodromy_preserves hAc hH T
   have hg0 : g.det ≠ 0 := by
     rw [hg, det_fin_two]
     simp

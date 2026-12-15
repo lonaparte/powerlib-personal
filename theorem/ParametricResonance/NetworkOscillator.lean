@@ -88,7 +88,9 @@ Results.
   (`l_mᴴ = r_mᴴ J/(2jΩ_m)` is a left eigenvector, `l_mᴴ r_n = (Ω_m + Ω_n)/(2Ω_m) v_mᴴ v_n`,
   `l_mᴴ r̄_n = (Ω_m − Ω_n)/(2Ω_m) v_mᴴ v̄_n`); `pump_modeVec` (`g_lm = (j/(2Ω_l)) v_lᴴ P v̄_m`,
   `h_lm = (j/(2Ω_l)) v_lᴴ P v_m`); `sumK_modeVec` (`K⁺_lm = |v_lᵀ P̄ v_m|²/(4Ω_lΩ_m)`,
-  `K⁻_lm = −|v_lᴴ P v_m|²/(4Ω_lΩ_m)`); `diffK_eq_neg_sumK` (`K⁻ = −K⁺` for real `P`, `v_l`).
+  `K⁻_lm = −|v_lᴴ P v_m|²/(4Ω_lΩ_m)`); `diffK_eq_neg_sumK` (`K⁻ = −K⁺` for real `P`, `v_l`);
+  `damping_eq` (`−diag(0, D) = J [[0, D], [0, 0]]`), `pumpBar_damping` (a modulated damping
+  `D`: `l_vᴴ (−diag(0, D)) [x; y] = (j/(2Ω)) vᴴ D y`).
 * `cor:thm1`: `sum_tongue` — along `Δ = a ε` the sum-type slow flow is unstable iff
   `|a| < a_lm = |v_lᵀ P̄ v_m|/(2√(Ω_lΩ_m))`. `cor:diff`: `diff_no_tongue`. `cor:full`:
   `full_pump` (`g_lm = (jΩ_m²/(2Ω_l)) v_lᴴ v̄_m`, `h_lm = (jΩ_m²/(2Ω_l)) v_lᴴ v_m`),
@@ -304,6 +306,26 @@ every mode with `Ω > 0` has the same Krein sign. -/
     ring
   rw [kreinQ, h, show -I * (((2 * Ω : ℝ) : ℂ) * I) = ((2 * Ω : ℝ) : ℂ) by
     linear_combination (-((2 * Ω : ℝ) : ℂ)) * I_sq, ofReal_re]
+
+/-- The modulated damping `−diag(0, D)` is `J [[0, D], [0, 0]]` (a non-symmetric `P̂`). -/
+@[tmio T, powerlib_foundation] theorem damping_eq (D : Matrix n n ℂ) :
+    (fromBlocks 0 0 0 (-D) : Matrix (n ⊕ n) (n ⊕ n) ℂ) = -J n ℂ * fromBlocks 0 D 0 0 := by
+  rw [negJ_eq, fromBlocks_multiply]
+  simp
+
+/-- The damping part of a coefficient of the network modes: `lᴴ (−diag(0, D)) [x; y] =
+(j/(2Ω)) vᴴ D y`. -/
+@[tmio T, powerlib_foundation] theorem pumpBar_damping {Ω : ℝ} {v : n → ℂ}
+    (hv : star v ⬝ᵥ v = 1) (D : Matrix n n ℂ) (x y : n → ℂ) :
+    pumpBar (fromBlocks 0 0 0 (-D)) (kreinLeft (-J n ℂ) (modeVec Ω v)) (Sum.elim x y) =
+      I / (2 * Ω) * (star v ⬝ᵥ (D *ᵥ y)) := by
+  have hJJ : -J n ℂ * -J n ℂ = -1 := by rw [neg_mul_neg, J_squared]
+  rw [damping_eq, Krein.pumpBar_kreinLeft hJJ, kreinQ_modeVec Ω hv,
+    fromBlocks_mulVec, modeVec, Function.star_sumElim, sumElim_dotProduct_sumElim]
+  simp only [Matrix.zero_mulVec, add_zero, zero_add, dotProduct_zero, Sum.elim_comp_inr]
+  rw [mul_inv, Complex.inv_I]
+  push_cast
+  ring
 
 /-- `−(j s)⁻¹ = j/(2Ω)` at `s = 2Ω`. -/
 @[tmio T, powerlib_foundation] private theorem neg_inv_I_mul (Ω : ℝ) :

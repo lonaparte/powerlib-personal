@@ -426,11 +426,7 @@ theorem difference_no_first_order_growth {ω₁ ω₂ κ : ℝ} (h₂ : 0 < ω�
   set T := 2 * π / (ω₁ - ω₂) with hTdef
   have hee : star e * e = 1 := by
     rw [Complex.star_def, Complex.conj_mul', he]; simp
-  have hH : (DifferenceCombination.energyForm ω₁ ω₂).PosDef := by
-    unfold DifferenceCombination.energyForm
-    rw [posDef_diagonal_iff]
-    intro i
-    fin_cases i <;> simpa using Complex.zero_lt_real.mpr ‹_›
+  have hH := DifferenceCombination.energyForm_posDef h₁ h₂
   have hS : (star e • (pairW ω₁ ω₂ * (firstTerm (pairA ω₁ ω₂) (pairA₁ κ (ω₁ - ω₂)) T).map
       (algebraMap ℝ ℂ) * pairV ω₁ ω₂))ᴴ * DifferenceCombination.energyForm ω₁ ω₂ +
       DifferenceCombination.energyForm ω₁ ω₂ * (star e • (pairW ω₁ ω₂ * (firstTerm (pairA ω₁ ω₂)

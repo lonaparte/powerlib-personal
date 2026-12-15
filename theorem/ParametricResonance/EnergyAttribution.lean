@@ -398,32 +398,6 @@ parameters are constant on the window, `Σ_{e ∉ C} W_e = ∫ ẋᵀDẋ`. -/
       rw [work_const_floquet hx hvc (hC e he) hx₁, hμ, sub_self, mul_zero, zero_mul, neg_zero],
     add_zero]
 
-/-- **Source attribution.** On a sustained oscillation (a period of a periodic or antiperiodic
-solution) with positive dissipation, some element injects positive energy, and every such element
-is modulated on the window. -/
-@[tmio T, powerlib_foundation] theorem exists_modulated_source
-    {M D K₀ : Matrix (Fin n) (Fin n) ℝ} {b : ι → Fin n → ℝ} {p : ι → ℝ → ℝ}
-    {x v a : ℝ → Fin n → ℝ} (hM : Mᵀ = M) (hK₀ : K₀ᵀ = K₀) (hx : ∀ t, HasDerivAt x (v t) t)
-    (hv : ∀ t, HasDerivAt v (a t) t) (hp : ∀ e, Continuous (p e))
-    (heq : ∀ t, M *ᵥ a t + D *ᵥ v t + stiffness K₀ b p t *ᵥ x t = 0) {μ t₀ t₁ : ℝ}
-    (hμ : μ ^ 2 = 1) (hx₁ : x t₁ = μ • x t₀) (hv₁ : v t₁ = μ • v t₀)
-    (hdiss : 0 < dissipation D v t₀ t₁) :
-    ∃ e, 0 < work (p e) (b e) x v t₀ t₁ ∧ ∃ t ∈ uIcc t₀ t₁, p e t ≠ p e t₀ := by
-  have hvc : Continuous v := continuous_iff_continuousAt.2 fun t => (hv t).continuousAt
-  by_contra h
-  push Not at h
-  have hle : ∀ e, work (p e) (b e) x v t₀ t₁ ≤ 0 := by
-    intro e
-    by_contra hpos
-    push Not at hpos
-    have hW := modulated_of_work_ne_zero hx hvc (by rw [sq_dotProduct_smul hx₁, hμ, one_mul])
-      hpos.ne'
-    obtain ⟨t, ht, hne⟩ := hW
-    exact hne (h e hpos t ht)
-  have := Finset.sum_nonpos fun e (_ : e ∈ Finset.univ) => hle e
-  rw [sum_work_eq_dissipation hM hK₀ hx hv hp heq hμ hx₁ hv₁] at this
-  linarith
-
 /-- **Source attribution, forced and parametric sources together.** With port inputs `u`, over a
 period of a periodic or antiperiodic solution with positive dissipation, either some port `k`
 supplies positive energy `∫ u_k ẋ_k > 0`, or some element injects positive energy and is
@@ -459,6 +433,20 @@ modulated on the window. -/
   have h2 := Finset.sum_nonpos fun k (_ : k ∈ Finset.univ) => hk k
   rw [← hsup] at h2
   linarith
+
+/-- **Source attribution.** On a sustained oscillation (a period of a periodic or antiperiodic
+solution) with positive dissipation, some element injects positive energy, and every such element
+is modulated on the window: `exists_source` with `u = 0`. -/
+@[tmio T, powerlib_foundation] theorem exists_modulated_source
+    {M D K₀ : Matrix (Fin n) (Fin n) ℝ} {b : ι → Fin n → ℝ} {p : ι → ℝ → ℝ}
+    {x v a : ℝ → Fin n → ℝ} (hM : Mᵀ = M) (hK₀ : K₀ᵀ = K₀) (hx : ∀ t, HasDerivAt x (v t) t)
+    (hv : ∀ t, HasDerivAt v (a t) t) (hp : ∀ e, Continuous (p e))
+    (heq : ∀ t, M *ᵥ a t + D *ᵥ v t + stiffness K₀ b p t *ᵥ x t = 0) {μ t₀ t₁ : ℝ}
+    (hμ : μ ^ 2 = 1) (hx₁ : x t₁ = μ • x t₀) (hv₁ : v t₁ = μ • v t₀)
+    (hdiss : 0 < dissipation D v t₀ t₁) :
+    ∃ e, 0 < work (p e) (b e) x v t₀ t₁ ∧ ∃ t ∈ uIcc t₀ t₁, p e t ≠ p e t₀ :=
+  (exists_source (u := fun _ => 0) hM hK₀ hx hv hp continuous_const heq hμ hx₁ hv₁
+    hdiss).resolve_left (by simp)
 
 /-- **Growing Floquet mode.** On a window with `x(t₁) = μ x(t₀)`, `ẋ(t₁) = μ ẋ(t₀)`, `μ² ≥ 1`,
 nonnegative parameters at `t₀` and a positive energy deficit `∫ ẋᵀDẋ + (μ² − 1) E(t₀) > 0`, some

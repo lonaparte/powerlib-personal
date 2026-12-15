@@ -193,7 +193,8 @@ on the window; if every tested statistic of the clean record is farther than `η
 
 /-- **Noise bound for the record classifier on any window.** As `classifyRecord_noise`, with any
 window `w` and length `M` for the half-line stage:
-`P(classifyRecord(y + e) ≠ classifyRecord(y)) ≤ 3 e^{−η_s²/(2v)} + 2|J| e^{−η_h²/(4v‖w‖²)}`. -/
+`P(classifyRecord(y + e) ≠ classifyRecord(y)) ≤ 3 e^{−η_s²/(2v)} + 2|J| e^{−η_h²/(4v‖w‖²)}`
+(`classifyRecord_noise_of_halfLine` with `halfLine_noise_window`). -/
 @[tmio T, powerlib_foundation] theorem classifyRecord_noise_window (c : Settings) (R : Record)
     {e : ℤ → S → ℝ} {v : ℝ≥0} (hv : v ≠ 0) (hind : iIndepFun (fun j : Fin R.M => e j) P)
     (hlaw : ∀ n : ℤ, HasLaw (e n) (gaussianReal 0 v) P) {Y ηs ηh : ℝ} (hηs : 0 ≤ ηs)
@@ -204,41 +205,8 @@ window `w` and length `M` for the half-line stage:
     (hmh : strobe c R = .parametric → ∀ j ∈ c.J, ηh < |halfStat c R j - c.Λ|) :
     P.real {ω | classifyRecord c { R with y := fun n => R.y n + e n ω } ≠ classifyRecord c R} ≤
       3 * Real.exp (-(ηs ^ 2 / (2 * v))) + 2 * c.J.card *
-        Real.exp (-(ηh ^ 2 / (4 * v * ∑ k ∈ Finset.range R.M, ‖c.w k‖ ^ 2))) := by
-  have : IsProbabilityMeasure P := (hlaw 0).isProbabilityMeasure
-  have hS := strobe_noise c R hv hlaw hηs hY₀ hY₁ hY₂ hms
-  have hpos : 0 ≤ 2 * (c.J.card : ℝ) *
-      Real.exp (-(ηh ^ 2 / (4 * v * ∑ k ∈ Finset.range R.M, ‖c.w k‖ ^ 2))) := by positivity
-  have hstage : ∀ {R' : Record}, R'.N = R.N → R'.M = R.M → R'.slope = R.slope →
-      R'.Ωh = R.Ωh → R'.ν₁ = R.ν₁ → R'.ν₂ = R.ν₂ → strobe c R' = strobe c R →
-      (strobe c R = .parametric → halfLine c R' = halfLine c R) →
-      classifyRecord c R' = classifyRecord c R := by
-    intro R' _ _ _ hΩ h1 h2 hs hh
-    have hl : lock c R' = lock c R := by unfold lock; rw [hΩ, h1]
-    have hp : pairTest c R' = pairTest c R := by simp only [pairTest, hΩ, h1, h2]
-    unfold classifyRecord
-    rw [hs, hl, hp]
-    by_cases h : strobe c R = .parametric
-    · rw [hh h]
-    · simp only [h, ↓reduceIte]
-  by_cases hpar : strobe c R = .parametric
-  · have hH := halfLine_noise_window c R hv hind (fun j => hlaw j) hηh (hmh hpar)
-    have hsub : {ω | classifyRecord c { R with y := fun n => R.y n + e n ω } ≠
-        classifyRecord c R} ⊆
-        {ω | strobe c { R with y := fun n => R.y n + e n ω } ≠ strobe c R} ∪
-          {ω | halfLine c { R with y := fun n => R.y n + e n ω } ≠ halfLine c R} := by
-      intro ω hω
-      by_contra hc
-      simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hc
-      exact hω (hstage rfl rfl rfl rfl rfl rfl hc.1 (fun _ => hc.2))
-    exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans (by linarith))
-  · have hsub : {ω | classifyRecord c { R with y := fun n => R.y n + e n ω } ≠
-        classifyRecord c R} ⊆
-        {ω | strobe c { R with y := fun n => R.y n + e n ω } ≠ strobe c R} := by
-      intro ω hω
-      by_contra hc
-      simp only [Set.mem_ofPred_eq, not_not] at hc
-      exact hω (hstage rfl rfl rfl rfl rfl rfl hc (fun h => absurd h hpar))
-    exact (measureReal_mono hsub).trans (by linarith)
+        Real.exp (-(ηh ^ 2 / (4 * v * ∑ k ∈ Finset.range R.M, ‖c.w k‖ ^ 2))) :=
+  classifyRecord_noise_of_halfLine c R hv hlaw hηs (by positivity) hY₀ hY₁ hY₂ hms fun hpar =>
+    halfLine_noise_window c R hv hind (fun j => hlaw j) hηh (hmh hpar)
 
 end powerlib.ParametricResonance.RecordClassifier

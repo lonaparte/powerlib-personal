@@ -301,6 +301,7 @@ import theorem.LinearAlgebra.DefectivePerturbation
 import theorem.LinearAlgebra.SemisimplePerturbation
 import theorem.LinearAlgebra.SimpleEigenvalueDerivative
 import theorem.LinearAlgebra.SpectralGroupCounting
+import theorem.LinearAlgebra.EigenPerturbation
 import theorem.Drives.CascadeControl
 import theorem.Drives.DirectTorqueControl
 import theorem.Drives.InductionMachine
@@ -470,7 +471,6 @@ import theorem.ParametricResonance.NetworkConclusions
 import theorem.ParametricResonance.CombinationAveraging
 import theorem.ParametricResonance.CombinationDetuned
 import theorem.ParametricResonance.KreinStrongStability
-import theorem.ParametricResonance.EigenPerturbation
 import theorem.ParametricResonance.KreinGroups
 import theorem.ParametricResonance.KreinGroupsDamped
 import theorem.ParametricResonance.AveragingUndecided
@@ -1101,7 +1101,6 @@ import theorem.ParametricResonance.PrecursorChannelBounds
 import theorem.ParametricResonance.PrecursorChannels
 import theorem.ParametricResonance.SemisimpleVerdict
 import theorem.ParametricResonance.SmoothHalfEnergyGrowth
-import theorem.ParametricResonance.JordanStableBlock
 import theorem.ParametricResonance.ThreeStateOrbit
 import theorem.Periodic.PoincareMapJetRecursion
 import theorem.Periodic.PoincareMapJetFourth

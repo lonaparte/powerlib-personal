@@ -30,7 +30,9 @@ Results.
   adjugate), `characteristicMatrix_reindex`, `transferOf_reindex`;
   complexification of matrix operations (`complexify_mul`, `complexify_neg`, `complexify_sub`,
   `complexify_zero`, `complexify_fromRows`, `complexify_fromCols`, `complexify_fromBlocks`,
-  `complexify_mul_eq_one`, `inv_conj`).
+  `complexify_mul_eq_one`, `inv_conj`); complexified real vectors
+  (`star_ofReal_comp`; `ofReal_form`: `x̂ᵀ M̂ ŷ = xᵀ M y`; `star_ofReal_dot`: a real unit vector
+  is a complex unit vector).
 * Coordinate changes: `Plant.changeCoordinates` (`x' = T x`, `x = S x'`),
   `characteristicMatrix_conj`, `isHurwitz_conj`, `transfer_changeCoordinates`. Behaviour under
   linear conjugation is the transport law of `theorem/Dynamics/Transport.lean`, which reads every
@@ -227,6 +229,30 @@ arbitrary finite state index. -/
 @[tmio T, powerlib_foundation] theorem complexify_mul_eq_one {a b : Type*} [Fintype b] [DecidableEq a]
     {T : Matrix a b ℝ} {S : Matrix b a ℝ} (h : T * S = 1) : complexify T * complexify S = 1 := by
   rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
+
+/-- A real vector is fixed by `star` after complexification. -/
+@[tmio T, powerlib_foundation] theorem star_ofReal_comp {a : Type*} (x : a → ℝ) :
+    star (Complex.ofReal ∘ x) = Complex.ofReal ∘ x := by
+  funext i
+  simp
+
+/-- The complexified real form `xᵀ M y`. -/
+@[tmio T, powerlib_foundation] theorem ofReal_form {a : Type*} [Fintype a] (M : Matrix a a ℝ)
+    (x y : a → ℝ) :
+    (Complex.ofReal ∘ x) ⬝ᵥ (complexify M *ᵥ (Complex.ofReal ∘ y)) =
+      ((x ⬝ᵥ (M *ᵥ y) : ℝ) : ℂ) := by
+  rw [show ((x ⬝ᵥ (M *ᵥ y) : ℝ) : ℂ) = Complex.ofRealHom (x ⬝ᵥ (M *ᵥ y)) from rfl,
+    RingHom.map_dotProduct]
+  congr 1
+  funext i
+  exact (RingHom.map_mulVec Complex.ofRealHom M y i).symm
+
+/-- A real unit vector is a complex unit vector. -/
+@[tmio T, powerlib_foundation] theorem star_ofReal_dot {a : Type*} [Fintype a] {x : a → ℝ}
+    (hx : x ⬝ᵥ x = 1) : star (Complex.ofReal ∘ x) ⬝ᵥ (Complex.ofReal ∘ x) = 1 := by
+  rw [star_ofReal_comp, show (Complex.ofReal ∘ x) ⬝ᵥ (Complex.ofReal ∘ x) =
+    Complex.ofRealHom (x ⬝ᵥ x) from (RingHom.map_dotProduct Complex.ofRealHom x x).symm, hx,
+    map_one]
 
 @[tmio T, powerlib_foundation] theorem inv_conj {n' : ℕ} {T : Matrix (Fin n') (Fin n) ℂ}
     {S : Matrix (Fin n) (Fin n') ℂ} (hTS : T * S = 1) (hST : S * T = 1)

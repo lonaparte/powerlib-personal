@@ -57,7 +57,8 @@ Results.
   `𝒦 = QQᴴ/(4Ω_lΩ_m)`); `cluster_tongue_paper` (along `Δ = s ε` unstable iff
   `|s| < a_lm = ‖Q‖₂/(2√(Ω_lΩ_m))`); `norm_cluster_eq` (`‖V_m* P V_l‖₂ = ‖Q‖₂` for real `V_m`
   and Hermitian `P`); `cluster_norm_counterexample`; `norm_vecMulVec` (`‖x yᵀ‖₂ = ‖x‖ ‖y‖`, the
-  rank-one cluster matrices of a single modulated edge).
+  rank-one cluster matrices of a single modulated edge); `norm_mul_conjTranspose`
+  (`‖Q Qᴴ‖₂ = ‖Q‖₂²`).
 * `𝒦 ⪰ 0` is `(eig_smul_mul_conjTranspose _ Q).1` with `c = 1/(4Ω_lΩ_m)`; its largest eigenvalue
   `‖Q‖₂²/(4Ω_lΩ_m)` is the third part.
 
@@ -342,7 +343,7 @@ eigenvalue with `Re μ > 0` iff the scalar equation of some eigenvalue `κ` of `
 open scoped Matrix.Norms.L2Operator ComplexOrder
 
 /-- `‖Q Qᴴ‖₂ = ‖Q‖₂²`. -/
-@[tmio T, powerlib_foundation] private theorem norm_mul_conjTranspose (Q : Matrix a b ℂ) :
+@[tmio T, powerlib_foundation] theorem norm_mul_conjTranspose (Q : Matrix a b ℂ) :
     ‖Q * Qᴴ‖ = ‖Q‖ ^ 2 := by
   have := l2_opNorm_conjTranspose_mul_self Qᴴ
   rw [conjTranspose_conjTranspose, l2_opNorm_conjTranspose] at this

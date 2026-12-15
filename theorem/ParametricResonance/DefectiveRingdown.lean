@@ -177,18 +177,15 @@ estimator converges to the defective multiplier: `y_{k+1}/y_k → μ`. -/
     module
 
 /-- A `2 × 2` matrix with trace `2μ` and determinant `μ²` (a double eigenvalue `μ`) satisfies
-`(M − μI)² = 0` (Cayley–Hamilton). -/
+`(M − μI)² = 0` (Cayley–Hamilton, `Criteria.sq_eq_trace_smul_sub_det_smul_fin_two`). -/
 @[tmio T, powerlib_foundation] theorem sq_sub_eq_zero_fin_two {R : Type*} [CommRing R]
     {M : Matrix (Fin 2) (Fin 2) R} {μ : R} (htr : M.trace = 2 * μ) (hdet : M.det = μ ^ 2) :
     (M - μ • 1) ^ 2 = 0 := by
-  rw [Matrix.trace_fin_two] at htr
-  rw [Matrix.det_fin_two] at hdet
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [sq, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply]
-  · linear_combination M 0 0 * htr - hdet
-  · linear_combination M 0 1 * htr
-  · linear_combination M 1 0 * htr
-  · linear_combination M 1 1 * htr - hdet
+  have h := Criteria.sq_eq_trace_smul_sub_det_smul_fin_two M
+  rw [htr, hdet, sq] at h
+  rw [sq, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, h]
+  simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_smul]
+  module
 
 /-! ## Ringdown of a periodic system with a defective double multiplier -/
 

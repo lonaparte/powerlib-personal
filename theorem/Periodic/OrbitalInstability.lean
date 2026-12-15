@@ -80,17 +80,11 @@ section Bounds
 
 variable {X : Type*} [Fintype X]
 
-/-- `|u ⬝ v| ≤ |X| ‖u‖ ‖v‖` for the sup norm. -/
+/-- `|u ⬝ v| ≤ |X| ‖u‖ ‖v‖` for the sup norm (`SingularPerturbation.norm_dotProduct_le`). -/
 @[tmio T, powerlib_foundation] theorem abs_dotProduct_le_card (u v : X → ℝ) :
     |u ⬝ᵥ v| ≤ Fintype.card X * ‖u‖ * ‖v‖ := by
-  unfold dotProduct
-  calc |∑ i, u i * v i| ≤ ∑ i, |u i * v i| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _i : X, ‖u‖ * ‖v‖ := Finset.sum_le_sum fun i _ => by
-        rw [abs_mul, ← Real.norm_eq_abs, ← Real.norm_eq_abs]
-        exact mul_le_mul (norm_le_pi_norm u i) (norm_le_pi_norm v i) (norm_nonneg _)
-          (norm_nonneg _)
-    _ = Fintype.card X * ‖u‖ * ‖v‖ := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_assoc]
+  rw [mul_assoc, ← Real.norm_eq_abs]
+  exact SingularPerturbation.norm_dotProduct_le u v
 
 @[tmio T, powerlib_foundation] theorem gronwallBound_zero_one_nonneg {K x : ℝ} (hK : 0 ≤ K)
     (hx : 0 ≤ x) : 0 ≤ gronwallBound 0 K 1 x := by

@@ -1260,11 +1260,12 @@ omit [NeZero N] in
 
 omit [NeZero N] in
 open scoped Matrix.Norms.L2Operator in
-/-- A matrix with `V Vᴴ = I` (orthonormal rows) has spectral norm at most `1`. -/
+/-- A matrix with `V Vᴴ = I` (orthonormal rows) has spectral norm at most `1`
+(`ModeCluster.norm_mul_conjTranspose`). -/
 @[tmio T, powerlib_foundation] private theorem norm_le_one_of_mul {k : ℕ}
     {V : Matrix (Fin k) (Fin N) ℂ} (h1 : V * Vᴴ = 1) : ‖V‖ ≤ 1 := by
-  have h2 := l2_opNorm_conjTranspose_mul_self Vᴴ
-  rw [conjTranspose_conjTranspose, l2_opNorm_conjTranspose, h1] at h2
+  have h2 := ModeCluster.norm_mul_conjTranspose V
+  rw [h1] at h2
   have h3 : ‖(1 : Matrix (Fin k) (Fin k) ℂ)‖ ≤ 1 := by
     rw [← diagonal_one, l2_opNorm_diagonal]
     exact pi_norm_le_iff_of_nonneg zero_le_one |>.2 fun _ => by simp

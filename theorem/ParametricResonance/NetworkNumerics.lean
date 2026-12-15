@@ -324,19 +324,6 @@ printed precision. -/
   simp [dotProduct, mulVec, Fin.sum_univ_three]
   ring
 
-/-- A real unit vector is a complex unit vector. -/
-@[tmio T, powerlib_foundation] private theorem star_ofReal_dot {v : Fin 3 → ℝ} (hv : v ⬝ᵥ v = 1) :
-    star (fun i => (v i : ℂ)) ⬝ᵥ (fun i => (v i : ℂ)) = 1 ∧
-      star (fun i => (v i : ℂ)) = fun i => (v i : ℂ) := by
-  have hst : star (fun i => (v i : ℂ)) = fun i => (v i : ℂ) := by
-    funext i; simp
-  refine ⟨?_, hst⟩
-  rw [hst]
-  have h : (v 0 * v 0 + v 1 * v 1 + v 2 * v 2 : ℝ) = 1 := by
-    simpa [dotProduct, Fin.sum_univ_three] using hv
-  simp only [dotProduct, Fin.sum_univ_three]
-  exact_mod_cast h
-
 /-- For real unit vectors, the sum coefficient of the modulated edge `(1, 2)` is
 `((v₀ − v₁)(w₀ − w₁))²/(4ΩlΩm)` (`NetworkOscillator.sumK_modeVec`, `edge_dot`). -/
 @[tmio T, powerlib_foundation] private theorem edge_sumK {v w : Fin 3 → ℝ} (hv : v ⬝ᵥ v = 1)
@@ -348,7 +335,8 @@ printed precision. -/
   have hE : (!![1, -1, 0; -1, 1, 0; 0, 0, 0] : Matrix (Fin 3) (Fin 3) ℂ)ᵀ =
       !![1, -1, 0; -1, 1, 0; 0, 0, 0] := by
     ext i j; fin_cases i <;> fin_cases j <;> rfl
-  rw [(NetworkOscillator.sumK_modeVec hE (star_ofReal_dot hv).1 (star_ofReal_dot hw).1).1,
+  rw [(NetworkOscillator.sumK_modeVec hE (vl := fun i => (v i : ℂ)) (vm := fun i => (w i : ℂ))
+      (Linear.star_ofReal_dot hv) (Linear.star_ofReal_dot hw)).1,
     edge_dot, Complex.norm_real, Real.norm_eq_abs, sq_abs]
 
 /-- The difference coefficient of the modulated edge `(1, 2)` for real unit vectors is `−K⁺`
@@ -365,8 +353,9 @@ printed precision. -/
   have hEr : (!![1, -1, 0; -1, 1, 0; 0, 0, 0] : Matrix (Fin 3) (Fin 3) ℂ).map (starRingEnd ℂ) =
       !![1, -1, 0; -1, 1, 0; 0, 0, 0] := by
     ext i j; fin_cases i <;> fin_cases j <;> simp
-  rw [NetworkOscillator.diffK_eq_neg_sumK hE hEr (star_ofReal_dot hv).1 (star_ofReal_dot hw).1
-    (star_ofReal_dot hv).2, edge_sumK hv hw]
+  rw [NetworkOscillator.diffK_eq_neg_sumK hE hEr (vl := fun i => (v i : ℂ))
+    (vm := fun i => (w i : ℂ)) (Linear.star_ofReal_dot hv) (Linear.star_ofReal_dot hw)
+    (Linear.star_ofReal_comp v), edge_sumK hv hw]
   push_cast
   ring
 

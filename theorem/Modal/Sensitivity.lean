@@ -51,6 +51,10 @@ Existence of branches:
   `LinearMap.finrank_genEigenspace_le`: `dim ker (A₀ − λ₀)² ≤ rootMultiplicity = 1`).
 * `bordered_injective` — hence the bordered matrix `[[A₀ − λ₀ I, −v₀], [wᵀ, 0]]` is injective
   whenever `wᵀ v₀ ≠ 0`.
+* `det_bordered_ne_zero`, `left_eq_bordered`, `tendsto_left_eig` — the rank-one bordered matrix
+  `A − λ I + r k` of a geometrically simple eigenvalue (`k A = λ k`, `k r = 1`) is invertible;
+  a left eigenvector with `u r = 1` is `u = k (A − λ I + r k)⁻¹`, so left eigenvectors
+  normalized against `r(t) → r₀` converge to `k` when `A(t) → A₀`, `λ(t) → λ₀`.
 * `exists_eigenvector_branch` — **differentiable eigenvector branch**: for a parameter `p` in a
   real Banach space `E`, entries of `A(p)` `C¹` at `p₀`, `λ₀` a simple eigenvalue of `A(p₀)`
   (root multiplicity one in `charpoly`), `A(p₀) v₀ = λ₀ v₀` and any `w` with `wᵀ v₀ ≠ 0`, there
@@ -319,6 +323,71 @@ the root multiplicity (Mathlib `LinearMap.finrank_genEigenspace_le`), hence is t
   simp only [zero_smul, mulVec_zero, smul_zero, sub_zero, zero_sub, neg_eq_zero,
     smul_eq_zero] at h1
   exact h1.resolve_right hv₀
+
+/-- **The rank-one bordered matrix of a simple eigenvalue is invertible.** If `k A = λ k`,
+`k r = 1` and every eigenvector of `A` at `λ` is a multiple of `r`, then
+`det(A − λ I + r k) ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem det_bordered_ne_zero {A : Matrix n n ℂ}
+    {lam : ℂ} {r k : n → ℂ} (hk : k ᵥ* A = lam • k) (hkr : k ⬝ᵥ r = 1)
+    (hsimple : ∀ v, A *ᵥ v = lam • v → ∃ c : ℂ, v = c • r) :
+    (A - lam • 1 + vecMulVec r k).det ≠ 0 := by
+  rw [Ne, ← Matrix.exists_mulVec_eq_zero_iff]
+  rintro ⟨v, hv0, hv⟩
+  have hMv : (A - lam • 1 + vecMulVec r k) *ᵥ v = A *ᵥ v - lam • v + (k ⬝ᵥ v) • r := by
+    rw [add_mulVec, sub_mulVec, smul_mulVec, one_mulVec, vecMulVec_mulVec]
+    simp
+  have hkv : k ⬝ᵥ v = 0 := by
+    have h := congrArg (k ⬝ᵥ ·) hMv
+    simp only [hv, dotProduct_zero, dotProduct_add, dotProduct_sub, dotProduct_smul,
+      dotProduct_mulVec, hk, smul_dotProduct, hkr, smul_eq_mul] at h
+    linear_combination -h
+  rw [hMv, hkv, zero_smul, add_zero, sub_eq_zero] at hv
+  obtain ⟨c, rfl⟩ := hsimple v hv
+  rw [dotProduct_smul, hkr, smul_eq_mul, mul_one] at hkv
+  exact hv0 (by rw [hkv, zero_smul])
+
+/-- **The true left eigenvector as a bordered inverse** (exact identity). If `u A = λ u` and
+`u r = 1`, then `u (A − λ I + r k) = k` for every row `k`, so `u = k (A − λ I + r k)⁻¹`
+whenever the bordered matrix is invertible. -/
+@[tmio T, powerlib_foundation] theorem left_eq_bordered {A : Matrix n n ℂ}
+    {lam : ℂ} {r u : n → ℂ} (hu : u ᵥ* A = lam • u) (hur : u ⬝ᵥ r = 1) (k : n → ℂ)
+    (hdet : (A - lam • 1 + vecMulVec r k).det ≠ 0) :
+    u = k ᵥ* (A - lam • 1 + vecMulVec r k)⁻¹ := by
+  have huM : u ᵥ* (A - lam • 1 + vecMulVec r k) = k := by
+    rw [vecMul_add, vecMul_sub, vecMul_smul, vecMul_one, hu, sub_self, zero_add,
+      vecMul_vecMulVec, hur, one_smul]
+  set M := A - lam • 1 + vecMulVec r k
+  rw [← huM, vecMul_vecMul, mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hdet), vecMul_one]
+
+/-- **Left eigenvectors converge at a simple eigenvalue.** Let `A(t) → A₀`, `λ(t) → λ₀`,
+`r(t) → r₀`, and let `u(t)` be left eigenvectors, `u(t) A(t) = λ(t) u(t)`, normalized by
+`u(t) r(t) = 1`. If `k A₀ = λ₀ k`, `k r₀ = 1` and every eigenvector of `A₀` at `λ₀` is a
+multiple of `r₀`, then `u(t) → k`. -/
+@[tmio T, powerlib_foundation] theorem tendsto_left_eig {α : Type*}
+    {l : Filter α} {A : α → Matrix n n ℂ} {A₀ : Matrix n n ℂ} {lam : α → ℂ} {lam₀ : ℂ}
+    {r u : α → n → ℂ} {r₀ k : n → ℂ} (hA : Tendsto A l (𝓝 A₀))
+    (hlam : Tendsto lam l (𝓝 lam₀)) (hr : Tendsto r l (𝓝 r₀))
+    (hu : ∀ᶠ t in l, u t ᵥ* A t = lam t • u t ∧ u t ⬝ᵥ r t = 1)
+    (hk : k ᵥ* A₀ = lam₀ • k) (hkr : k ⬝ᵥ r₀ = 1)
+    (hsimple : ∀ v, A₀ *ᵥ v = lam₀ • v → ∃ c : ℂ, v = c • r₀) :
+    Tendsto u l (𝓝 k) := by
+  set M : α → Matrix n n ℂ := fun t => A t - lam t • 1 + vecMulVec (r t) k
+  set M₀ := A₀ - lam₀ • (1 : Matrix n n ℂ) + vecMulVec r₀ k
+  have hM : Tendsto M l (𝓝 M₀) :=
+    (hA.sub (hlam.smul_const 1)).add
+      (((continuous_id.matrix_vecMulVec continuous_const).tendsto r₀).comp hr)
+  have h0 : M₀.det ≠ 0 := det_bordered_ne_zero hk hkr hsimple
+  have hinv : Tendsto (fun t => (M t)⁻¹) l (𝓝 M₀⁻¹) :=
+    (continuousAt_matrix_inv M₀ (by rw [Ring.inverse_eq_inv']; exact continuousAt_inv₀ h0)
+      ).tendsto.comp hM
+  have hdet : ∀ᶠ t in l, (M t).det ≠ 0 :=
+    ((continuous_id.matrix_det.tendsto M₀).comp hM).eventually_ne h0
+  have hlim : Tendsto (fun t => k ᵥ* (M t)⁻¹) l (𝓝 (k ᵥ* M₀⁻¹)) :=
+    ((continuous_const.matrix_vecMul continuous_id).tendsto _).comp hinv
+  rw [← left_eq_bordered hk hkr k h0] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [hu, hdet] with t ht hdt
+  exact (left_eq_bordered ht.1 ht.2 k hdt).symm
 
 section Branch
 

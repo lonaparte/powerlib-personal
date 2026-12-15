@@ -120,7 +120,7 @@ every eigenvalue of the block `N_gg` of the class `g = {j : λ_j = λ_{i₀}}` h
 For all small `ε > 0`, every eigenvalue `μ` of `M_ε` with an eigenvector `v` whose largest entry is
 at `i₀` has `|μ| < 1`. Route: `ν = (μ/λ_{i₀} − 1)/ε`; the entries of `v` outside the class are
 `O(ε)`; if `Re ν ≥ 0`, the block equation `(ν − N_gg) v_g = O(ε)` contradicts a resolvent bound
-on a compact half-disc (`EigenPerturbation.resolvent_bound_of_compact`). -/
+on a compact half-disc (`LinearAlgebra.EigenPerturbation.resolvent_bound_of_compact`). -/
 @[tmio T, powerlib_foundation]
 theorem norm_lt_one_near_class {lam : ι → ℂ} (hlam : ∀ i, ‖lam i‖ = 1) {N : Matrix ι ι ℂ}
     {M : ℝ → Matrix ι ι ℂ} {C ε1 : ℝ} (hε1 : 0 < ε1)
@@ -131,13 +131,13 @@ theorem norm_lt_one_near_class {lam : ι → ℂ} (hlam : ∀ i, ‖lam i‖ = 1
       M ε *ᵥ v = μ • v → ‖μ‖ < 1 := by
   set c := lam i₀ with hc
   have hcn : ‖c‖ = 1 := hlam i₀
-  obtain ⟨δ, hδ, hsep⟩ := EigenPerturbation.exists_sep lam
+  obtain ⟨δ, hδ, hsep⟩ := LinearAlgebra.EigenPerturbation.exists_sep lam
   set C1 := |C| + ‖N‖ with hC1
   have hC10 : 0 ≤ C1 := by positivity
   set Kc : Set ℂ := Metric.closedBall 0 (C1 + 1) ∩ {ν | 0 ≤ ν.re} with hKc
   have hKcc : IsCompact Kc :=
     (isCompact_closedBall 0 _).inter_right (isClosed_le continuous_const Complex.continuous_re)
-  obtain ⟨B, hB0, hB⟩ := EigenPerturbation.resolvent_bound_of_compact hKcc
+  obtain ⟨B, hB0, hB⟩ := LinearAlgebra.EigenPerturbation.resolvent_bound_of_compact hKcc
     (fun ν hν h0 => absurd (hH ν h0) (not_lt.2 hν.2))
   set C2 := |C| + Fintype.card ι * ‖N‖ * (2 * C1 / δ) with hC2
   have hC20 : 0 ≤ C2 := by positivity
@@ -339,8 +339,8 @@ theorem classes_hurwitz {lam : ι → ℂ} (hlam : ∀ i, ‖lam i‖ = 1) {N : 
 the class of `λ_{i₀}` has an eigenvalue `ν` with `Re ν > 0`, then for all small `ε > 0` `M_ε` has
 an eigenvalue `|μ| > 1`. The class restriction of the Riccati graph
 (`KreinGroups.exists_class_riccati`) is `λ_{i₀}(I + εN_gg) + O(ε²)`, and it has an eigenvalue
-`λ_{i₀}(1 + εx)` with `|x − ν| < Re ν/2` (`EigenPerturbation.exists_eig_near_root`). The other
-multipliers need only differ from `λ_{i₀}`; no Hamiltonian structure is used. -/
+`λ_{i₀}(1 + εx)` with `|x − ν| < Re ν/2` (`LinearAlgebra.EigenPerturbation.exists_eig_near_root`).
+The other multipliers need only differ from `λ_{i₀}`; no Hamiltonian structure is used. -/
 @[tmio T, powerlib_foundation]
 theorem class_unstable {lam : ι → ℂ} (hlam : ∀ i, ‖lam i‖ = 1) {N : Matrix ι ι ℂ}
     {M : ℝ → Matrix ι ι ℂ} {C ε1 : ℝ} (hε1 : 0 < ε1)
@@ -353,7 +353,8 @@ theorem class_unstable {lam : ι → ℂ} (hlam : ∀ i, ‖lam i‖ = 1) {N : M
   set e : {j // p j} ⊕ {j // ¬p j} ≃ ι := Equiv.sumCompl p with he
   obtain ⟨K, hK0, hev⟩ := KreinGroups.exists_class_riccati hlam hε1 hM e (fun w => w.2)
     (fun z => z.2)
-  have hnear := EigenPerturbation.exists_eig_near_root hν (hlam i₀) (K + K ^ 2) (half_pos hre)
+  have hnear := LinearAlgebra.EigenPerturbation.exists_eig_near_root hν (hlam i₀) (K + K ^ 2)
+    (half_pos hre)
   filter_upwards [hev, hnear, Ioo_mem_nhdsGT one_pos] with ε hdata hx ⟨hε0, _⟩
   obtain ⟨Pb, Qb, Rb, Sb, Y, heq, hY, hYn, hQn, hPn⟩ := hdata
   have hbn : ‖(Pb + Qb * Y) - lam i₀ • (1 + (ε : ℂ) • N.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl))‖ ≤
@@ -760,32 +761,23 @@ theorem physJ_damped (L Dh : Matrix n n ℝ) (A1 : Matrix (n ⊕ n) (n ⊕ n) �
   simp
 
 /-- The damping coefficient of the paper's modes: for `r = [v; jΩv]` (`star v ⬝ᵥ v = 1`) and its
-Krein row, `l_vᴴ diag(0, −D̂) [w; jΩw] = −vᴴD̂w/2` (`Krein.pumpBar_kreinLeft`). -/
+Krein row, `l_vᴴ diag(0, −D̂) [w; jΩw] = −vᴴD̂w/2` (`NetworkOscillator.pumpBar_damping`). -/
 @[tmio T, powerlib_foundation]
 theorem damping_modeVec {Ω : ℝ} (hΩ : Ω ≠ 0) {v : n → ℂ} (hv : star v ⬝ᵥ v = 1) (w : n → ℂ)
     (Dh : Matrix n n ℝ) :
     kreinLeft (-Matrix.J n ℂ) (modeVec Ω v) ⬝ᵥ
       ((fromBlocks 0 0 0 (-Dh) : Matrix (n ⊕ n) (n ⊕ n) ℝ).map (algebraMap ℝ ℂ) *ᵥ
         modeVec Ω w) = -(star v ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ w)) / 2 := by
-  have hJJ : (-Matrix.J n ℂ) * (-Matrix.J n ℂ) = -1 := by rw [neg_mul_neg, Matrix.J_squared]
   have hA : (fromBlocks 0 0 0 (-Dh) : Matrix (n ⊕ n) (n ⊕ n) ℝ).map (algebraMap ℝ ℂ) =
-      -Matrix.J n ℂ * fromBlocks 0 (Dh.map (algebraMap ℝ ℂ)) 0 0 := by
-    rw [NetworkOscillator.negJ_eq, fromBlocks_multiply, fromBlocks_map]
-    simp [Matrix.map_neg]
-  have h := Krein.pumpBar_kreinLeft hJJ (fromBlocks 0 (Dh.map (algebraMap ℝ ℂ)) 0 0)
-    (modeVec Ω v) (modeVec Ω w)
-  rw [Element.pumpBar, ← hA, NetworkOscillator.kreinQ_modeVec Ω hv] at h
-  rw [h]
-  have h2 : star (modeVec Ω v) ⬝ᵥ (fromBlocks 0 (Dh.map (algebraMap ℝ ℂ)) 0 0 *ᵥ modeVec Ω w) =
-      (Ω : ℂ) * I * (star v ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ w)) := by
-    rw [NetworkOscillator.modeVec, NetworkOscillator.modeVec, fromBlocks_mulVec,
-      Function.star_sumElim, sumElim_dotProduct_sumElim]
-    simp [mulVec_smul, dotProduct_smul]
-  rw [h2]
+      fromBlocks 0 0 0 (-Dh.map (algebraMap ℝ ℂ)) := by
+    rw [fromBlocks_map]; simp [Matrix.map_neg]
+  have h := NetworkOscillator.pumpBar_damping (Ω := Ω) hv (Dh.map (algebraMap ℝ ℂ)) w
+    (((Ω : ℂ) * I) • w)
+  rw [Element.pumpBar, ← hA, mulVec_smul, dotProduct_smul, smul_eq_mul] at h
+  rw [show modeVec Ω w = Sum.elim w (((Ω : ℂ) * I) • w) from rfl, h]
   have hΩ' : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
   field_simp
-  push_cast
-  ring_nf
+  linear_combination (star v ⬝ᵥ (Dh.map (algebraMap ℝ ℂ) *ᵥ w)) * I_sq
 
 omit [DecidableEq n] in
 /-- For real vectors `v_k`, `v_k'` and real `D̂`, `v_kᴴD̂v_k'` is real. -/

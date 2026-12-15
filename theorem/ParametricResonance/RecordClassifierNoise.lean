@@ -50,6 +50,10 @@ Results.
 * `strobe_noise` — `P(strobe(y + e) ≠ strobe(y)) ≤ 3 e^{−η²/(2v)}` under that margin.
 * `halfLine_noise` — `P(halfLine(y + e) ≠ halfLine(y)) ≤ |J| e^{−Mη²/v}` when every tested
   statistic of the clean record is farther than `η` from `Λ`.
+* `classifyRecord_eq_of_stages` — equal stage verdicts give equal record verdicts;
+  `classifyRecord_noise_of_halfLine` — `P(classifyRecord(y + e) ≠ classifyRecord(y)) ≤
+  3 e^{−η_s²/(2v)} + B` for any bound `B` of the half-line change, needed only when the clean
+  stroboscopic verdict is "parametric".
 * `classifyRecord_noise` — `P(classifyRecord(y + e) ≠ classifyRecord(y)) ≤ 3 e^{−η_s²/(2v)} +
   |J| e^{−Mη_h²/v}`; the half-line margin is needed only when the clean stroboscopic verdict is
   "parametric".
@@ -256,7 +260,7 @@ statistic of the clean record is farther than `η ≥ 0` from the threshold,
 
 /-- Two records with the same stage verdicts (the half-line verdict only where the stroboscopic
 stage says "parametric") receive the same verdict. -/
-@[tmio T, powerlib_foundation] private theorem classifyRecord_eq_of_stages {c : Settings}
+@[tmio T, powerlib_foundation] theorem classifyRecord_eq_of_stages {c : Settings}
     {R R' : Record} (hs : strobe c R' = strobe c R)
     (hh : strobe c R = .parametric → halfLine c R' = halfLine c R) (hl : lock c R' = lock c R)
     (hp : pairTest c R' = pairTest c R) : classifyRecord c R' = classifyRecord c R := by
@@ -266,29 +270,28 @@ stage says "parametric") receive the same verdict. -/
   · rw [hh h]
   · simp only [h, ↓reduceIte]
 
-/-- **Noise bound for the record classifier.** Record `y + e`, `e_n ~ N(0, v)` for every `n`,
-independent on the window (aligned rectangular window `M = 2LN`, tested bins `2j + 1 < N`); the
-readings (TR-110 slope, `Ω̂`, `ν̂₁`, `ν̂₂`) are those of the clean record. If the clean
-stroboscopic samples are bounded by `Y` and decided with margin, `2Yη_s + η_s² < strobeSlack`,
-and, when the clean stroboscopic verdict is "parametric", every tested half-integer statistic is
-farther than `η_h` from `Λ`, then
-`P(classifyRecord(y + e) ≠ classifyRecord(y)) ≤ 3 e^{−η_s²/(2v)} + |J| e^{−Mη_h²/v}`. -/
-@[tmio T, powerlib_foundation] theorem classifyRecord_noise (c : Settings) (R : Record) {L : ℕ}
-    (hM : R.M = 2 * L * R.N) (hL : 0 < L) (hw : c.w = fun _ => (1 / R.M : ℂ))
-    (hJN : ∀ j ∈ c.J, 2 * j + 1 < R.N) {e : ℤ → S → ℝ} {v : ℝ≥0} (hv : v ≠ 0)
-    (hind : iIndepFun (fun j : Fin R.M => e j) P)
-    (hlaw : ∀ n : ℤ, HasLaw (e n) (gaussianReal 0 v) P) {Y ηs ηh : ℝ} (hηs : 0 ≤ ηs)
-    (hηh : 0 ≤ ηh) (hY₀ : |R.y (c.k * R.N)| ≤ Y) (hY₁ : |R.y ((c.k + 1) * R.N)| ≤ Y)
+/-- **Noise bound for the record classifier, any half-line bound.** Record `y + e`,
+`e_n ~ N(0, v)` for every `n`; the readings (TR-110 slope, `Ω̂`, `ν̂₁`, `ν̂₂`) are those of the
+clean record. If the clean stroboscopic samples are bounded by `Y` and decided with margin,
+`2Yη_s + η_s² < strobeSlack`, and, when the clean stroboscopic verdict is "parametric", the
+half-line verdict changes with probability at most `B ≥ 0`, then
+`P(classifyRecord(y + e) ≠ classifyRecord(y)) ≤ 3 e^{−η_s²/(2v)} + B`
+(`strobe_noise`, `classifyRecord_eq_of_stages`). -/
+@[tmio T, powerlib_foundation] theorem classifyRecord_noise_of_halfLine (c : Settings)
+    (R : Record) {e : ℤ → S → ℝ} {v : ℝ≥0} (hv : v ≠ 0)
+    (hlaw : ∀ n : ℤ, HasLaw (e n) (gaussianReal 0 v) P) {Y ηs B : ℝ} (hηs : 0 ≤ ηs) (hB : 0 ≤ B)
+    (hY₀ : |R.y (c.k * R.N)| ≤ Y) (hY₁ : |R.y ((c.k + 1) * R.N)| ≤ Y)
     (hY₂ : |R.y ((c.k + 2) * R.N)| ≤ Y)
     (hms : 2 * Y * ηs + ηs ^ 2 < strobeSlack c.τ (R.y (c.k * R.N)) (R.y ((c.k + 1) * R.N))
       (R.y ((c.k + 2) * R.N)))
-    (hmh : strobe c R = .parametric → ∀ j ∈ c.J, ηh < |halfStat c R j - c.Λ|) :
+    (hH : strobe c R = .parametric →
+      P.real {ω | halfLine c { R with y := fun n => R.y n + e n ω } ≠ halfLine c R} ≤ B) :
     P.real {ω | classifyRecord c { R with y := fun n => R.y n + e n ω } ≠ classifyRecord c R} ≤
-      3 * Real.exp (-(ηs ^ 2 / (2 * v))) + c.J.card * Real.exp (-(R.M * ηh ^ 2 / v)) := by
+      3 * Real.exp (-(ηs ^ 2 / (2 * v))) + B := by
   have : IsProbabilityMeasure P := (hlaw 0).isProbabilityMeasure
   have hS := strobe_noise c R hv hlaw hηs hY₀ hY₁ hY₂ hms
   by_cases hpar : strobe c R = .parametric
-  · have hH := halfLine_noise c R hM hL hw hJN hv hind (fun j => hlaw j) hηh (hmh hpar)
+  · have hH := hH hpar
     have hsub : {ω | classifyRecord c { R with y := fun n => R.y n + e n ω } ≠
         classifyRecord c R} ⊆
         {ω | strobe c { R with y := fun n => R.y n + e n ω } ≠ strobe c R} ∪
@@ -305,7 +308,29 @@ farther than `η_h` from `Λ`, then
       by_contra hc
       simp only [Set.mem_ofPred_eq, not_not] at hc
       exact hω (classifyRecord_eq_of_stages hc (fun h => absurd h hpar) rfl rfl)
-    have : 0 ≤ (c.J.card : ℝ) * Real.exp (-(R.M * ηh ^ 2 / v)) := by positivity
     exact (measureReal_mono hsub).trans (by linarith)
+
+/-- **Noise bound for the record classifier.** Record `y + e`, `e_n ~ N(0, v)` for every `n`,
+independent on the window (aligned rectangular window `M = 2LN`, tested bins `2j + 1 < N`); the
+readings (TR-110 slope, `Ω̂`, `ν̂₁`, `ν̂₂`) are those of the clean record. If the clean
+stroboscopic samples are bounded by `Y` and decided with margin, `2Yη_s + η_s² < strobeSlack`,
+and, when the clean stroboscopic verdict is "parametric", every tested half-integer statistic is
+farther than `η_h` from `Λ`, then
+`P(classifyRecord(y + e) ≠ classifyRecord(y)) ≤ 3 e^{−η_s²/(2v)} + |J| e^{−Mη_h²/v}`
+(`classifyRecord_noise_of_halfLine` with `halfLine_noise`). -/
+@[tmio T, powerlib_foundation] theorem classifyRecord_noise (c : Settings) (R : Record) {L : ℕ}
+    (hM : R.M = 2 * L * R.N) (hL : 0 < L) (hw : c.w = fun _ => (1 / R.M : ℂ))
+    (hJN : ∀ j ∈ c.J, 2 * j + 1 < R.N) {e : ℤ → S → ℝ} {v : ℝ≥0} (hv : v ≠ 0)
+    (hind : iIndepFun (fun j : Fin R.M => e j) P)
+    (hlaw : ∀ n : ℤ, HasLaw (e n) (gaussianReal 0 v) P) {Y ηs ηh : ℝ} (hηs : 0 ≤ ηs)
+    (hηh : 0 ≤ ηh) (hY₀ : |R.y (c.k * R.N)| ≤ Y) (hY₁ : |R.y ((c.k + 1) * R.N)| ≤ Y)
+    (hY₂ : |R.y ((c.k + 2) * R.N)| ≤ Y)
+    (hms : 2 * Y * ηs + ηs ^ 2 < strobeSlack c.τ (R.y (c.k * R.N)) (R.y ((c.k + 1) * R.N))
+      (R.y ((c.k + 2) * R.N)))
+    (hmh : strobe c R = .parametric → ∀ j ∈ c.J, ηh < |halfStat c R j - c.Λ|) :
+    P.real {ω | classifyRecord c { R with y := fun n => R.y n + e n ω } ≠ classifyRecord c R} ≤
+    3 * Real.exp (-(ηs ^ 2 / (2 * v))) + c.J.card * Real.exp (-(R.M * ηh ^ 2 / v)) :=
+  classifyRecord_noise_of_halfLine c R hv hlaw hηs (by positivity) hY₀ hY₁ hY₂ hms fun hpar =>
+    halfLine_noise c R hM hL hw hJN hv hind (fun j => hlaw j) hηh (hmh hpar)
 
 end powerlib.ParametricResonance.RecordClassifier

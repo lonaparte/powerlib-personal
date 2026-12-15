@@ -25,9 +25,10 @@ Model boundary.
   spanned by the two colliding modes and their conjugates (a Hamiltonian system with two degrees
   of freedom, e.g. two network modes alone). Collision `c = e^{jα₁T} = e^{jα₂T}` with `c ≠ c̄`.
   The Krein form in modal coordinates is definite on the pair and of the opposite sign on the
-  conjugate pair (hypothesis `hG`); `krein_strong_stable_diag` takes it as
+  conjugate pair (hypothesis `hG`); `krein_form_bounds` gives it for
   `Pᴴ G P = diag(s₁, −s₂)`, `s₁, s₂ ≥ a > 0`, which `form_diag_of_eig` gives for eigenvector
-  columns with equal positive Krein signs. The conclusion holds for `ε ∈ (0, ε₀)` with `ε₀`
+  columns with equal positive Krein signs (that diagonal case is also the two-group case of
+  `KreinGroups.krein_strong_stable_modes`). The conclusion holds for `ε ∈ (0, ε₀)` with `ε₀`
   depending on the data (`F` contains the detuning and the modulation amplitude); no hypothesis on
   the slow flow is used.
 * **More modes** (the paper's `n`-node network): proved in `KreinGroups`.
@@ -56,12 +57,13 @@ It restates Chikmagalur & Bamieh, arXiv:2406.11117v1: §I-A (the generator is Ha
 Appendix A (the difference type, eqs. (73)–(75), and the remark on Krein–Gel'fand–Lidskii).
 
 Results.
-* **Form preservation.** `transition_preserves` (`Φ(t, s)ᵀ J Φ(t, s) = J` for a Hamiltonian
-  `A(t)`), `map_preserves`, `monodromy_preserves` (`Φᴴ (−jJ) Φ = −jJ`).
+* **Form preservation** (in `Periodic.Transition`). `Periodic.transition_preserves`
+  (`Φ(t, s)ᵀ J Φ(t, s) = J` for a Hamiltonian `A(t)`), `Periodic.map_preserves`,
+  `Periodic.monodromy_preserves` (`Φᴴ (−jJ) Φ = −jJ`).
 * **Algebraic core.** `norm_eq_one_of_form` (a non-neutral eigenvector has `|μ| = 1`),
   `exists_coercive`, `pow_bounded_of_form` (bounded powers on a definite invariant subspace).
 * **Norm and form estimates** (shared with `KreinGroups`). `norm_star_dotProduct_le`,
-  `sq_norm_le_sum`, `re_star_mul`, `weighted_sq_bounds`.
+  `re_star_mul`, `weighted_sq_bounds` (with `SingularPerturbation.sq_norm_le_sum`).
 * **The Krein form on modes.** `krein_orthogonal` (`r'ᴴ J r = 0` if `λ + λ̄' ≠ 0`),
   `form_diag_of_eig` (`Pᴴ J P` diagonal for eigenvector columns), `kreinQ_add`,
   `kreinQ_pos_of_mem_span` (equal signs: definite on the pair), `kreinQ_neutral` (opposite signs:
@@ -72,9 +74,8 @@ Results.
 * **Two definite graphs.** `mulVec_cograph`, `strong_stable_of_graphs` (the graph and co-graph
   are definite of opposite signs and complementary; all eigenvalues on the unit circle, bounded
   powers), `krein_form_bounds` (`G = diag(s₁, −s₂)` satisfies its hypothesis).
-* **Floquet level, the undamped difference resonance.** `krein_strong_stable`,
-  `krein_strong_stable_diag`: for all small `ε > 0` every multiplier lies on the unit circle and
-  the powers of the monodromy are bounded.
+* **Floquet level, the undamped difference resonance.** `krein_strong_stable`: for all small
+  `ε > 0` every multiplier lies on the unit circle and the powers of the monodromy are bounded.
 
 Corrections.
 None: "差频不会共振" holds at Floquet level also without damping. Precisions:
@@ -100,35 +101,6 @@ open BlockAveraging (expS)
 open CombinationAveraging (modalForm slowAvg)
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
-
-/-- **Form preservation.** If every `A(t)` is Hamiltonian for the real form `J`
-(`A(t)ᵀ J + J A(t) = 0`), the state-transition matrix preserves it: `Φ(t, s)ᵀ J Φ(t, s) = J`
-(`d/dt (Φᵀ J Φ) = Φᵀ (Aᵀ J + J A) Φ = 0`). -/
-@[tmio T, powerlib_foundation] theorem transition_preserves {A : ℝ → Matrix X X ℝ}
-    (hA : Continuous A) {J : Matrix X X ℝ} (hH : ∀ t, (A t)ᵀ * J + J * A t = 0) (t s : ℝ) :
-    (Periodic.transition A t s)ᵀ * J * Periodic.transition A t s = J := by
-  set L : Matrix X X ℝ →L[ℝ] Matrix X X ℝ :=
-    LinearMap.toContinuousLinearMap (Matrix.transposeLinearEquiv X X ℝ ℝ).toLinearMap with hL
-  set f : ℝ → Matrix X X ℝ := fun z =>
-    (Periodic.transition A z s)ᵀ * J * Periodic.transition A z s with hf
-  have hd : ∀ z, HasDerivAt f 0 z := by
-    intro z
-    have h1 := Dynamics.stm_hasDerivAt hA z s
-    have h2 : HasDerivAt (fun w => (Periodic.transition A w s)ᵀ)
-        ((A z * Periodic.transition A z s)ᵀ) z :=
-      L.hasFDerivAt.comp_hasDerivAt z h1
-    have h3 : HasDerivAt f ((A z * Periodic.transition A z s)ᵀ * J * Periodic.transition A z s +
-        (Periodic.transition A z s)ᵀ * J * (A z * Periodic.transition A z s)) z :=
-      (h2.mul_const J).mul h1
-    refine h3.congr_deriv ?_
-    simp only [transpose_mul, Matrix.mul_assoc]
-    rw [← Matrix.mul_add, ← Matrix.mul_assoc (A z)ᵀ, ← Matrix.mul_assoc J, ← Matrix.add_mul, hH,
-      Matrix.zero_mul, Matrix.mul_zero]
-  have hc := is_const_of_deriv_eq_zero (fun z => (hd z).differentiableAt)
-    (fun z => (hd z).deriv) t s
-  simp only [hf] at hc
-  rw [hc]
-  simp [Periodic.transition, LinearSystems.stateTransitionMatrix_self]
 
 omit [DecidableEq X] in
 /-- `(M v)ᴴ G (M v) = vᴴ (Mᴴ G M) v`. -/
@@ -196,16 +168,13 @@ coercive there: `Re vᴴ G v ≥ c ‖v‖²` with `c > 0` (minimum on the compa
       _ = f v := by field_simp
 
 omit [DecidableEq X] in
-/-- `|vᴴ w| ≤ n ‖v‖ ‖w‖` in the sup norm, `n = card X`. -/
+/-- `|vᴴ w| ≤ n ‖v‖ ‖w‖` in the sup norm, `n = card X` (`SingularPerturbation.norm_dotProduct_le`
+with `‖v̄‖ ≤ ‖v‖`). -/
 @[tmio T, powerlib_foundation] theorem norm_star_dotProduct_le (v w : X → ℂ) :
     ‖star v ⬝ᵥ w‖ ≤ Fintype.card X * (‖v‖ * ‖w‖) := by
-  unfold dotProduct
-  calc ‖∑ i, star v i * w i‖ ≤ ∑ i, ‖star v i * w i‖ := norm_sum_le _ _
-    _ ≤ ∑ _i : X, ‖v‖ * ‖w‖ := Finset.sum_le_sum fun i _ => by
-        rw [norm_mul, Pi.star_apply, norm_star]
-        exact mul_le_mul (norm_le_pi_norm v i) (norm_le_pi_norm w i) (norm_nonneg _)
-          (norm_nonneg _)
-    _ = _ := by simp
+  have hv : ‖star v‖ ≤ ‖v‖ := (pi_norm_le_iff_of_nonneg (norm_nonneg v)).2 fun i => by
+    rw [Pi.star_apply, norm_star]; exact norm_le_pi_norm v i
+  exact (SingularPerturbation.norm_dotProduct_le (star v) w).trans (by gcongr)
 
 /-- **Bounded powers.** If `M` preserves the form `G` and leaves invariant a subspace `V` on which
 `G` is positive definite, the powers of `M` are bounded on `V`:
@@ -365,32 +334,16 @@ omit [DecidableEq X] in
 /-! ### Floquet level: definite invariant subspaces of the monodromy -/
 
 omit [DecidableEq X] in
-/-- The complexified real form-preserving `Φ` preserves `G = −j J`: `Φᴴ (−jJ) Φ = −jJ`. -/
-@[tmio T, powerlib_foundation] theorem map_preserves {Φ J : Matrix X X ℝ} (h : Φᵀ * J * Φ = J) :
-    (Φ.map (algebraMap ℝ ℂ))ᴴ * ((-I) • J.map (algebraMap ℝ ℂ)) * Φ.map (algebraMap ℝ ℂ) =
-      (-I) • J.map (algebraMap ℝ ℂ) := by
-  have e : (Φ.map (algebraMap ℝ ℂ))ᴴ = Φᵀ.map (algebraMap ℝ ℂ) := by
-    ext i j; simp [conjTranspose_apply]
-  rw [e, Matrix.mul_smul, Matrix.smul_mul, ← Matrix.map_mul, ← Matrix.map_mul, h]
-
-omit [DecidableEq X] in
 /-- `s(v) = Re vᴴ (−jJ) v`. -/
 @[tmio T, powerlib_foundation] theorem kreinQ_eq_form (J : Matrix X X ℂ) (v : X → ℂ) :
     kreinQ J v = (star v ⬝ᵥ (((-I) • J) *ᵥ v)).re := by
   rw [kreinQ, smul_mulVec, dotProduct_smul, smul_eq_mul]
 
-/-- The complexified monodromy of a real Hamiltonian system preserves `G = −jJ`. -/
-@[tmio T, powerlib_foundation] theorem monodromy_preserves {A : ℝ → Matrix X X ℝ}
-    (hA : Continuous A) {J : Matrix X X ℝ} (hH : ∀ t, (A t)ᵀ * J + J * A t = 0) (T : ℝ) :
-    ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ))ᴴ * ((-I) • J.map (algebraMap ℝ ℂ)) *
-        (Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) = (-I) • J.map (algebraMap ℝ ℂ) :=
-  map_preserves (transition_preserves hA hH (0 + T) 0)
-
 /-- **Floquet stability from a conserved form.** If `A(t)ᵀ G + G A(t) = 0` for every `t` with a
 real `G`, then for every `κ : ℂ` and every subspace `V` invariant under the monodromy on which the
 form `Re vᴴ (κG) v` is positive definite, every multiplier with an eigenvector in `V` lies on the
-unit circle and the powers of the monodromy are bounded on `V` (`transition_preserves`,
-`norm_eq_one_of_form`, `pow_bounded_of_form`). -/
+unit circle and the powers of the monodromy are bounded on `V` (`Periodic.transition_preserves`,
+`Periodic.map_preserves`, `norm_eq_one_of_form`, `pow_bounded_of_form`). -/
 @[tmio T, powerlib_foundation] theorem monodromy_stable_of_form {A : ℝ → Matrix X X ℝ}
     (hA : Continuous A) {G : Matrix X X ℝ} (hH : ∀ t, (A t)ᵀ * G + G * A t = 0) (T : ℝ) (κ : ℂ)
     {V : Submodule ℂ (X → ℂ)}
@@ -401,12 +354,8 @@ unit circle and the powers of the monodromy are bounded on `V` (`transition_pres
     ∃ K, ∀ (k : ℕ), ∀ v ∈ V,
       ‖((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) ^ k) *ᵥ v‖ ≤ K * ‖v‖ := by
   have hM : ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ))ᴴ * (κ • G.map (algebraMap ℝ ℂ)) *
-      (Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) = κ • G.map (algebraMap ℝ ℂ) := by
-    have e : ((Periodic.monodromy A T 0).map (algebraMap ℝ ℂ))ᴴ =
-        (Periodic.monodromy A T 0)ᵀ.map (algebraMap ℝ ℂ) := by
-      ext i j; simp [conjTranspose_apply]
-    rw [e, Matrix.mul_smul, Matrix.smul_mul, ← Matrix.map_mul, ← Matrix.map_mul]
-    exact congrArg (fun N => κ • N.map (algebraMap ℝ ℂ)) (transition_preserves hA hH (0 + T) 0)
+      (Periodic.monodromy A T 0).map (algebraMap ℝ ℂ) = κ • G.map (algebraMap ℝ ℂ) :=
+    Periodic.map_preserves (Periodic.transition_preserves hA hH (0 + T) 0) κ
   refine ⟨fun μ v hv hv0 hμ => norm_eq_one_of_form hM hμ fun h => ?_,
     pow_bounded_of_form hM hV hpos⟩
   have := hpos v hv hv0
@@ -608,17 +557,6 @@ the second, together they span `W ⊕ Z`, every eigenvalue of `M` has modulus `1
       _ ≤ (max K₁ 0 * ‖Ψ₁‖ + max K₂ 0 * ‖Ψ₂‖) * (KΨ * ‖v‖) := mul_le_mul_of_nonneg_left hx hc
       _ = _ := by ring
 
-omit [DecidableEq W] in
-/-- `‖w‖² ≤ Σ_i |w_i|²` in the sup norm. -/
-@[tmio T, powerlib_foundation] theorem sq_norm_le_sum (w : W → ℂ) :
-    ‖w‖ ^ 2 ≤ ∑ i, ‖w i‖ ^ 2 := by
-  have hs : 0 ≤ ∑ i, ‖w i‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have h : ‖w‖ ≤ √(∑ i, ‖w i‖ ^ 2) := (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i =>
-    (le_abs_self _).trans (Real.abs_le_sqrt (Finset.single_le_sum
-      (f := fun i => ‖w i‖ ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ i)))
-  calc ‖w‖ ^ 2 ≤ √(∑ i, ‖w i‖ ^ 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-    _ = _ := Real.sq_sqrt hs
-
 /-- `Re(x̄ (s x)) = s |x|²` for real `s`. -/
 @[tmio T, powerlib_foundation] theorem re_star_mul (s : ℝ) (x : ℂ) :
     (star x * ((s : ℂ) * x)).re = s * ‖x‖ ^ 2 := by
@@ -632,7 +570,8 @@ omit [DecidableEq W] in
     a * ‖w‖ ^ 2 ≤ ∑ i, s i * ‖w i‖ ^ 2 ∧
       ∑ i, s i * ‖w i‖ ^ 2 ≤ Fintype.card W * b * ‖w‖ ^ 2 := by
   constructor
-  · calc a * ‖w‖ ^ 2 ≤ a * ∑ i, ‖w i‖ ^ 2 := mul_le_mul_of_nonneg_left (sq_norm_le_sum w) ha
+  · calc a * ‖w‖ ^ 2 ≤ a * ∑ i, ‖w i‖ ^ 2 :=
+        mul_le_mul_of_nonneg_left (SingularPerturbation.sq_norm_le_sum w) ha
       _ = ∑ i, a * ‖w i‖ ^ 2 := Finset.mul_sum _ _ _
       _ ≤ _ := Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (h i).1 (sq_nonneg _)
   · calc ∑ i, s i * ‖w i‖ ^ 2 ≤ ∑ _i : W, b * ‖w‖ ^ 2 := Finset.sum_le_sum fun i _ =>
@@ -791,7 +730,7 @@ the slow flow. The two invariant graphs are the Riccati graphs of `modal_blocks`
   set Gc := (-I) • J.map (algebraMap ℝ ℂ) with hGc
   have hRε := hRc ε hε0 hεe.le
   have hAc : Continuous fun t => A0 + ε • F t + ε ^ 2 • Rm ε t := by fun_prop
-  have hΦG : Φᴴ * Gc * Φ = Gc := monodromy_preserves hAc (hH ε hε0 hεe.le) T
+  have hΦG : Φᴴ * Gc * Φ = Gc := Periodic.monodromy_preserves hAc (hH ε hε0 hεe.le) T
   have hM' : (fromBlocks Pb Qb Rb Sb)ᴴ * (Pᴴ * Gc * P) * fromBlocks Pb Qb Rb Sb =
       Pᴴ * Gc * P := by
     rw [← heq]
@@ -825,36 +764,6 @@ the slow flow. The two invariant graphs are the Riccati graphs of `modal_blocks`
           gcongr
           exact linfty_opNorm_mulVec _ _
       _ = _ := by ring
-
-/-- `krein_strong_stable` with the Krein form diagonal in the modal coordinates:
-`Pᴴ (−jJ) P = diag(s₁, −s₂)` with `a ≤ s₁, s₂ ≤ b`, `a > 0`. For the difference resonance,
-columns `r_l, r_m | r̄_l, r̄_m` of `P`, the entries off the diagonal vanish by `krein_orthogonal`
-(eigenvalues `±jα₁`, `±jα₂` with `α₁ ≠ α₂`, `α₁ + α₂ ≠ 0`, `α_i ≠ 0`), `s₁` are the Krein
-quantities `s_l`, `s_m` and `s₂` those of `r̄_l, r̄_m` negated (`kreinQ_star`), so the hypothesis
-is that the two colliding modes have equal positive Krein signs (for equal negative signs, replace
-`J` by `−J`). -/
-@[tmio T, powerlib_foundation] theorem krein_strong_stable_diag [IsEmpty Y]
-    {P : Matrix X (Fin 2 ⊕ (Fin 2 ⊕ Y)) ℂ} {Q : Matrix (Fin 2 ⊕ (Fin 2 ⊕ Y)) X ℂ}
-    (hPQ : P * Q = 1) (hQP : Q * P = 1) {A0 : Matrix X X ℝ} {α : Fin 2 → ℝ} {As : Matrix Y Y ℝ}
-    (hA : Q * A0.map (algebraMap ℝ ℂ) * P = modalForm α As) {F : ℝ → Matrix X X ℝ}
-    (hF : Continuous F) {Rm : ℝ → ℝ → Matrix X X ℝ} {T ε1 CR : ℝ} (hT : 0 < T) (hε1 : 0 < ε1)
-    (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
-    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) {c : ℂ}
-    (hc : ∀ i, Complex.exp ((α i * T : ℝ) * I) = c) (hcc : starRingEnd ℂ c ≠ c)
-    {J : Matrix X X ℝ} (hH : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, (A0 + ε • F t + ε ^ 2 • Rm ε t)ᵀ * J +
-      J * (A0 + ε • F t + ε ^ 2 • Rm ε t) = 0)
-    {s₁ : Fin 2 → ℝ} {s₂ : Fin 2 ⊕ Y → ℝ} {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b)
-    (h1 : ∀ i, a ≤ s₁ i ∧ s₁ i ≤ b) (h2 : ∀ j, a ≤ s₂ j ∧ s₂ j ≤ b)
-    (hPGP : Pᴴ * ((-I) • J.map (algebraMap ℝ ℂ)) * P =
-      fromBlocks (diagonal fun i => (s₁ i : ℂ)) 0 0 (diagonal fun j => ((-s₂ j : ℝ) : ℂ))) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      (∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 → (Periodic.monodromy (fun t => A0 + ε • F t +
-          ε ^ 2 • Rm ε t) T 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ = 1) ∧
-      ∃ K, ∀ (k : ℕ) (v : X → ℂ), ‖((Periodic.monodromy (fun t => A0 + ε • F t +
-          ε ^ 2 • Rm ε t) T 0).map (algebraMap ℝ ℂ) ^ k) *ᵥ v‖ ≤ K * ‖v‖ :=
-  krein_strong_stable hPQ hQP hA hF hT hε1 hRc hRb hc hcc hH
-    (b := ((Fintype.card (Fin 2) : ℝ) + Fintype.card (Fin 2 ⊕ Y)) * b) ha (by positivity)
-    fun w z => by rw [hPGP]; exact krein_form_bounds ha.le hb h1 h2 w z
 
 end Floquet
 

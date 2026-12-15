@@ -37,9 +37,11 @@ ENTSO-E/WindEurope Technical Group on Forced Oscillations Report (2026) (frequen
 
 ## Results
 * `re_eq_zero_of_eig` — `H > 0`, `Sᴴ H + H S = 0`: every eigenvalue of `S` is imaginary.
-* `norm_eq_one_of_eig` — `H > 0`, `Uᴴ H U = H`: every eigenvalue of `U` has modulus one.
+* The map version (`Uᴴ H U = H`: every eigenvalue of `U` has modulus one) is
+  `KreinStrongStability.norm_eq_one_of_form`, which needs only `vᴴ H v ≠ 0`.
 * `diffSlow`, `sumSlow`, `energyForm` — the two slow flows and the diagonal form
-  `diag(c₁, c₂)`; `diffSlow_eq_slowMatrix`, `sumSlow_eq_slowMatrix` — both are undamped instances
+  `diag(c₁, c₂)` (`energyForm_posDef`: positive definite for `c₁, c₂ > 0`);
+  `diffSlow_eq_slowMatrix`, `sumSlow_eq_slowMatrix` — both are undamped instances
   of the general slow flow `Combination.slowMatrix` with `c₁c₂ = ∓4β²/(ω₁ω₂)`, the undamped
   setting of `Combination.undamped_re_eq_zero` and `Combination.undamped_unstable_iff_real`.
 * `diffSlow_conserves` — `diffSlowᴴ diag(ω₁, ω₂) + diag(ω₁, ω₂) diffSlow = 0`;
@@ -92,24 +94,6 @@ variable {X : Type*} [Fintype X]
   have h3 := congrArg Complex.re h2
   simp only [Complex.add_re, Complex.star_def, Complex.conj_re, Complex.zero_re] at h3
   linarith
-
-/-- **Definite preserved form: multipliers on the unit circle.** If `H` is Hermitian positive
-definite and `Uᴴ H U = H`, every eigenvalue `μ` of `U` has `|μ| = 1`. -/
-@[tmio T, powerlib_foundation] theorem norm_eq_one_of_eig {H U : Matrix X X ℂ} (hH : H.PosDef)
-    (hU : Uᴴ * H * U = H) {μ : ℂ} {v : X → ℂ} (hv : v ≠ 0) (hUv : U *ᵥ v = μ • v) :
-    ‖μ‖ = 1 := by
-  set q := star v ⬝ᵥ (H *ᵥ v) with hq
-  have hpos : 0 < q := hH.dotProduct_mulVec_pos hv
-  have h0 : star v ⬝ᵥ ((Uᴴ * H * U) *ᵥ v) = q := by rw [hU]
-  rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec (star v) Uᴴ, ← star_mulVec, hUv,
-    mulVec_smul, dotProduct_smul, star_smul, smul_dotProduct, ← hq] at h0
-  simp only [smul_eq_mul, Complex.star_def] at h0
-  have h1 : (conj μ * μ - 1) * q = 0 := by linear_combination h0
-  have h2 : conj μ * μ = 1 := sub_eq_zero.1 ((mul_eq_zero.1 h1).resolve_right hpos.ne')
-  rw [Complex.conj_mul'] at h2
-  have h3 : ‖μ‖ ^ 2 = 1 := by exact_mod_cast h2
-  have := norm_nonneg μ
-  nlinarith
 
 /-- The diagonal form `diag(c₁, c₂)` on `ℂ²`. -/
 def energyForm (c₁ c₂ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := diagonal ![(c₁ : ℂ), (c₂ : ℂ)]
@@ -167,7 +151,8 @@ detuning `σ`, `ε = 1`) with `c₁ = 2jβ/ω₁`, `c₂ = −2jβ/ω₂`, so `c
       map_ofNat] <;>
     field_simp <;> ring
 
-@[tmio T, powerlib_foundation] private theorem energyForm_posDef {c₁ c₂ : ℝ} (h₁ : 0 < c₁)
+/-- `diag(c₁, c₂)` is positive definite for `c₁, c₂ > 0`. -/
+@[tmio T, powerlib_foundation] theorem energyForm_posDef {c₁ c₂ : ℝ} (h₁ : 0 < c₁)
     (h₂ : 0 < c₂) : (energyForm c₁ c₂).PosDef := by
   unfold energyForm
   rw [posDef_diagonal_iff]

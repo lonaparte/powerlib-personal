@@ -38,7 +38,7 @@ Model boundary.
   `ε₀` for a compact set `K` of detunings `a` away from the boundary; the undamped stable statement
   is pointwise in `a` (its `ε₀` depends on `a`).
 * Undamped stability is the Hamiltonian kind: the monodromy preserves the Krein form
-  `diag(±2Ω_k)` (`KreinStrongStability.monodromy_preserves`); the other modes are definite
+  `diag(±2Ω_k)` (`Periodic.monodromy_preserves`); the other modes are definite
   singleton classes (`KreinGroups.pow_bounded_near_class`); the pair is an indefinite class whose
   two multipliers `1 + Tε²y₁,₂` have imaginary parts of opposite sign and are separated from the
   rest (`KreinGroups.pair_block_bounded`); the two give bounded powers
@@ -1428,7 +1428,7 @@ private theorem net_form {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix n n �
   set Pe := P.submatrix id (pairEquiv m)
   have hRL : Pe * Qe = 1 := by
     rw [← submatrix_mul _ _ _ _ _ (pairEquiv m).bijective, hPQ, submatrix_id_id]
-  have hΦ : Φᴴ * G0 * Φ = G0 := KreinStrongStability.monodromy_preserves
+  have hΦ : Φᴴ * G0 * Φ = G0 := Periodic.monodromy_preserves
     (CombinationDetuned.continuous_physJ _ _ _ _ continuous_const)
     (KreinGroups.network_hamiltonian hL hP ω ε) T
   have hSe : Peᴴ * G0 * Pe = diagonal (fun x => ((Sum.elim (fun k => 2 * Ω k)

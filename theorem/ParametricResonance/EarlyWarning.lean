@@ -63,8 +63,9 @@ Results.
   `monitor_ringdown`, `monitor_yw`.
 * `precursors_flip`, `tendsto_mode_variance_flip`.
 * `margin_budget`, `warning_source`.
-* `elementPower`, `slowFlow_power`, `elementPower_critical`, `margin_sensitivity`,
-  `tuned_sensitivity`, `detuned_counterexample`.
+* `elementPower`, `slowFlow_power`, `elementPower_critical`, `sqrt_gap_hasDerivAt` (the rate
+  `−Re(g_e ḡ)/w` of the weakened gap `√(|g − s g_e|² − Δ²)`), `margin_sensitivity`,
+  `elementPower_div_critical`, `tuned_sensitivity`, `detuned_counterexample`.
 
 Corrections.
 * A damping alarm "warn when the estimated damping of a mode is below a threshold" (the mode-meter
@@ -436,15 +437,12 @@ flow, `−(α₀ + iΔ)A + gĀ = (w − α₀)A` (the critical mode has `w² = |
   rw [elementPower, eq_div_iff hg2.ne']
   linear_combination 2 * hre
 
-/-- **First-order sensitivity of the flip margin to weakening an element.** Let `w > 0`,
-`w² = |g|² − Δ²`. Weakening the element `g_e`, `g ↦ g − s g_e`, changes the flip margin
-`1 − e^{(√(|g − s g_e|² − Δ²) − α₀)T}` of the normal form (`Margin.nf_flip_margin`) at `s = 0` at
-the rate `T e^{(w − α₀)T} Re(g_e ḡ)/w`. -/
-@[tmio T, powerlib_foundation] theorem margin_sensitivity {α₀ Δ T w : ℝ} {g gₑ : ℂ}
-    (hw : 0 < w) (hw2 : w ^ 2 = ‖g‖ ^ 2 - Δ ^ 2) :
-    HasDerivAt
-      (fun s : ℝ => 1 - Real.exp ((Real.sqrt (‖g - (s : ℂ) * gₑ‖ ^ 2 - Δ ^ 2) - α₀) * T))
-      (T * Real.exp ((w - α₀) * T) * ((gₑ * (starRingEnd ℂ) g).re / w)) 0 := by
+/-- **The rate of the weakened gap.** For `w > 0`, `w² = |g|² − Δ²`, weakening the element
+`g_e`, `g ↦ g − s g_e`, moves `√(|g − s g_e|² − Δ²)` at `s = 0` at the rate `−Re(g_e ḡ)/w`. -/
+@[tmio T, powerlib_foundation] theorem sqrt_gap_hasDerivAt {Δ w : ℝ} {g gₑ : ℂ} (hw : 0 < w)
+    (hw2 : w ^ 2 = ‖g‖ ^ 2 - Δ ^ 2) :
+    HasDerivAt (fun s : ℝ => Real.sqrt (‖g - (s : ℂ) * gₑ‖ ^ 2 - Δ ^ 2))
+      (-((gₑ * (starRingEnd ℂ) g).re / w)) 0 := by
   set r := (gₑ * (starRingEnd ℂ) g).re with hr
   have hsq : ∀ s : ℝ, ‖g - (s : ℂ) * gₑ‖ ^ 2 - Δ ^ 2 =
       (‖g‖ ^ 2 - Δ ^ 2) + s * (-2 * r) + s ^ 2 * ‖gₑ‖ ^ 2 := by
@@ -468,11 +466,36 @@ the rate `T e^{(w − α₀)T} Re(g_e ḡ)/w`. -/
     simp [hw2]
   have hsqrt := hq.sqrt (by rw [hq0]; positivity)
   rw [hq0, Real.sqrt_sq hw.le] at hsqrt
-  have hfin := (((hsqrt.sub_const α₀).mul_const T).exp).const_sub 1
+  refine hsqrt.congr_deriv ?_
+  field_simp
+
+/-- **First-order sensitivity of the flip margin to weakening an element.** Let `w > 0`,
+`w² = |g|² − Δ²`. Weakening the element `g_e`, `g ↦ g − s g_e`, changes the flip margin
+`1 − e^{(√(|g − s g_e|² − Δ²) − α₀)T}` of the normal form (`Margin.nf_flip_margin`) at `s = 0` at
+the rate `T e^{(w − α₀)T} Re(g_e ḡ)/w` (`sqrt_gap_hasDerivAt`). -/
+@[tmio T, powerlib_foundation] theorem margin_sensitivity {α₀ Δ T w : ℝ} {g gₑ : ℂ}
+    (hw : 0 < w) (hw2 : w ^ 2 = ‖g‖ ^ 2 - Δ ^ 2) :
+    HasDerivAt
+      (fun s : ℝ => 1 - Real.exp ((Real.sqrt (‖g - (s : ℂ) * gₑ‖ ^ 2 - Δ ^ 2) - α₀) * T))
+      (T * Real.exp ((w - α₀) * T) * ((gₑ * (starRingEnd ℂ) g).re / w)) 0 := by
+  have hfin :=
+    ((((sqrt_gap_hasDerivAt (gₑ := gₑ) hw hw2).sub_const α₀).mul_const T).exp).const_sub 1
   convert hfin using 1
-  · simp only [Complex.ofReal_zero, zero_mul, sub_zero] at hq0 ⊢
-    rw [show ‖g‖ ^ 2 - Δ ^ 2 = w ^ 2 by linarith, Real.sqrt_sq hw.le]
-    field_simp
+  simp only [Complex.ofReal_zero, zero_mul, sub_zero]
+  rw [show ‖g‖ ^ 2 - Δ ^ 2 = w ^ 2 by linarith, Real.sqrt_sq hw.le]
+  ring
+
+/-- **The element power over the mode energy at exact tuning.** At `Δ = 0`, on a critical mode
+`A ≠ 0` (`−α₀ A + gĀ = (|g| − α₀) A`, `g ≠ 0`): `P_e/(2|A|²) = Re(g_e ḡ)/|g|`
+(`elementPower_critical`). -/
+@[tmio T, powerlib_foundation] theorem elementPower_div_critical {α₀ : ℝ} {g A : ℂ} (hg : g ≠ 0)
+    (hA0 : A ≠ 0) (hA : slowFlowField α₀ 0 g A = ((‖g‖ - α₀ : ℝ) : ℂ) * A) (gₑ : ℂ) :
+    elementPower gₑ A / (2 * ‖A‖ ^ 2) = (gₑ * (starRingEnd ℂ) g).re / ‖g‖ := by
+  have hgpos : 0 < ‖g‖ := norm_pos_iff.2 hg
+  have hApos : 0 < ‖A‖ := norm_pos_iff.2 hA0
+  rw [elementPower_critical hg hA gₑ]
+  field_simp
+  ring
 
 /-- **At exact tuning the element power is the margin sensitivity.** At `Δ = 0`, on a critical
 mode `A ≠ 0` (`−α₀ A + gĀ = (|g| − α₀) A`, `g ≠ 0`), weakening the element `g_e` changes the flip
@@ -484,14 +507,8 @@ margin increases to first order iff the element injects energy, `P_e > 0`. -/
         (T * Real.exp ((‖g‖ - α₀) * T) * (elementPower gₑ A / (2 * ‖A‖ ^ 2))) 0 ∧
       (0 < elementPower gₑ A ↔
         0 < T * Real.exp ((‖g‖ - α₀) * T) * (elementPower gₑ A / (2 * ‖A‖ ^ 2))) := by
-  have hgpos : 0 < ‖g‖ := norm_pos_iff.2 hg
   have hApos : 0 < ‖A‖ := norm_pos_iff.2 hA0
-  have hP := elementPower_critical hg hA gₑ
-  have hval : elementPower gₑ A / (2 * ‖A‖ ^ 2) = (gₑ * (starRingEnd ℂ) g).re / ‖g‖ := by
-    rw [hP]
-    field_simp
-    ring
-  have hS := margin_sensitivity (α₀ := α₀) (Δ := 0) (T := T) (gₑ := gₑ) hgpos
+  have hS := margin_sensitivity (α₀ := α₀) (Δ := 0) (T := T) (gₑ := gₑ) (norm_pos_iff.2 hg)
     (by ring)
   have hf : (fun s : ℝ => 1 - Real.exp ((Real.sqrt (‖g - (s : ℂ) * gₑ‖ ^ 2 - 0 ^ 2) - α₀) * T)) =
       fun s : ℝ => 1 - Real.exp ((‖g - (s : ℂ) * gₑ‖ - α₀) * T) := by
@@ -499,7 +516,7 @@ margin increases to first order iff the element injects energy, `P_e > 0`. -/
     rw [show ‖g - (s : ℂ) * gₑ‖ ^ 2 - (0 : ℝ) ^ 2 = ‖g - (s : ℂ) * gₑ‖ ^ 2 by ring,
       Real.sqrt_sq (norm_nonneg _)]
   rw [hf] at hS
-  refine ⟨by rw [hval]; exact hS, ?_⟩
+  refine ⟨by rw [elementPower_div_critical hg hA0 hA]; exact hS, ?_⟩
   have hc : 0 < T * Real.exp ((‖g‖ - α₀) * T) / (2 * ‖A‖ ^ 2) := by positivity
   rw [show T * Real.exp ((‖g‖ - α₀) * T) * (elementPower gₑ A / (2 * ‖A‖ ^ 2)) =
     T * Real.exp ((‖g‖ - α₀) * T) / (2 * ‖A‖ ^ 2) * elementPower gₑ A by ring]

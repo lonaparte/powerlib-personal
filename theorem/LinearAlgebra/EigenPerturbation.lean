@@ -1,9 +1,10 @@
-import theorem.ParametricResonance.CombinationAveraging
+import theorem.LinearAlgebra.SpectralGroupCounting
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 
 /-! # Eigenvalues of `c(I + εS) + O(ε²)`: perturbation, reflection and bounded powers
 
-Generic matrix lemmas for the multiplier groups of `KreinGroups` and `KreinGroupsDamped`. A block
+Generic matrix lemmas, used for the multiplier groups of `ParametricResonance.KreinGroups` and
+`ParametricResonance.KreinGroupsDamped`. A block
 `b = c(I + εS) + O(ε²)` (`|c| = 1`) of a monodromy matrix restricted to one group of equal
 unperturbed multipliers `c` has, for each eigenvalue `ν` of the first-order average `S`, an
 eigenvalue `c(1 + εx)` with `x → ν`. If `b` preserves a nondegenerate form and `S` has simple,
@@ -14,6 +15,8 @@ Scope.
   (`Matrix.Norms.Operator`). `ε → 0⁺` along `𝓝[>] 0`, with `c`, `S`, `K` fixed.
 * `pow_bounded_of_simple` needs `|W|` distinct eigenvalues of `S` (all simple), each with
   `Re ν = 0`; repeated eigenvalues of `S` are not covered.
+* Generic linear algebra (moved here from `theorem/ParametricResonance/EigenPerturbation.lean`);
+  no model family.
 
 Source: "网络振子参数共振的通用形式表述" (network_paper_general_form, 2026-12-05), §5
 (`lem:krein`, `prop:krein`: Krein signs, the reflection `μ ↦ 1/μ̄` of a symplectic monodromy) and
@@ -22,8 +25,11 @@ Chikmagalur & Bamieh, arXiv:2406.11117v1, §III (Theorem 1, eqs. (14), (30)) and
 
 Results.
 * `exists_sep`: a positive lower bound for the distinct values of a finite family.
+* `exists_eig_near`: some eigenvalue `z₁` of a square matrix `A` of size `k ≥ 1` has
+  `|z − z₁|ᵏ ≤ |det(z − A)|` (moved here from `ParametricResonance.CombinationAveraging`).
 * `exists_eig_near_root`: eigenvalues of `c(I + εS) + O(ε²)` near `c(1 + εν)`, `ν ∈ σ(S)`
-  (`CombinationAveraging.exists_eig_near`).
+  (`exists_eig_near`; the elementary case `E = cI` of
+  `LinearAlgebra.Semisimple.semisimple_first_order_count`, which also counts them).
 * `inv_conj_eig_of_form`: `bᴴ g b = g`, `det g ≠ 0`: `μ ∈ σ(b)` gives `μ ≠ 0`, `1/μ̄ ∈ σ(b)`.
 * `eig_basis`: `|W|` distinct eigenvalues are all of them, and on the unit circle give bounded
   powers.
@@ -32,7 +38,7 @@ Results.
 * `det_diagonal_add_ne_zero`: a diagonal matrix with `|d_w| ≥ m` plus entries `≤ e`,
   `|W| e < m`, is invertible.
 * `resolvent_bound_of_compact`: a uniform bound `‖w‖ ≤ B‖(ν − S)w‖` on a compact set free of
-  eigenvalues.
+  eigenvalues (`SpectralCount.exists_resolvent_bound` in vector form).
 
 Corrections.
 None: generic lemmas; they make no claim of the source.
@@ -42,7 +48,7 @@ None: matrix analysis (foundation); no model family and no connection.
 -/
 
 noncomputable section
-namespace powerlib.ParametricResonance.EigenPerturbation
+namespace powerlib.LinearAlgebra.EigenPerturbation
 open Complex Matrix Filter Topology Set
 open scoped Matrix.Norms.Operator
 
@@ -59,10 +65,48 @@ theorem exists_sep (f : W → ℂ) : ∃ d : ℝ, 0 < d ∧ ∀ w w', f w ≠ f 
       fun w w' h => hmin (w, w') (Finset.mem_filter.2 ⟨by simp, h⟩)⟩
   · exact ⟨1, one_pos, fun w w' h => absurd ⟨(w, w'), Finset.mem_filter.2 ⟨by simp, h⟩⟩ hne⟩
 
+/-- `aᵏ ≤ |∏ (z − r)|` over a multiset of `k` points `r`, each at distance `≥ a ≥ 0` from `z`. -/
+@[tmio T, powerlib_foundation] private theorem pow_le_norm_prod (s : Multiset ℂ) (z : ℂ) {a : ℝ}
+    (ha : 0 ≤ a) (h : ∀ r ∈ s, a ≤ ‖z - r‖) :
+    a ^ Multiset.card s ≤ ‖(s.map (fun r => z - r)).prod‖ := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons r s ih =>
+    rw [Multiset.card_cons, Multiset.map_cons, Multiset.prod_cons, norm_mul, pow_succ, mul_comm]
+    exact mul_le_mul (h r (Multiset.mem_cons_self r s))
+      (ih fun x hx => h x (Multiset.mem_cons_of_mem hx)) (by positivity) (norm_nonneg _)
+
+/-- Some eigenvalue `z₁` of a square matrix `A` of size `k ≥ 1` satisfies
+`|z − z₁|ᵏ ≤ |det(z − A)|`: the characteristic polynomial splits over `ℂ`, and `z₁` is its root
+nearest to `z`. -/
+@[tmio T, powerlib_foundation] theorem exists_eig_near [Nonempty W] (A : Matrix W W ℂ) (z : ℂ) :
+    ∃ z₁ : ℂ, (z₁ • (1 : Matrix W W ℂ) - A).det = 0 ∧
+      ‖z - z₁‖ ^ Fintype.card W ≤ ‖(z • (1 : Matrix W W ℂ) - A).det‖ := by
+  have hev : ∀ x : ℂ, (x • (1 : Matrix W W ℂ) - A).det = A.charpoly.eval x := fun x => by
+    rw [eval_charpoly, smul_one_eq_diagonal]; rfl
+  have hprod : A.charpoly =
+      (A.charpoly.roots.map fun r => Polynomial.X - Polynomial.C r).prod :=
+    (IsAlgClosed.splits A.charpoly).eq_prod_roots_of_monic A.charpoly_monic
+  have hcard : Multiset.card A.charpoly.roots = Fintype.card W := by
+    rw [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree_eq_dim]
+  have hne : A.charpoly.roots.toFinset.Nonempty := by
+    rw [Multiset.toFinset_nonempty]
+    intro h
+    rw [h, Multiset.card_zero] at hcard
+    exact Fintype.card_ne_zero hcard.symm
+  obtain ⟨z₁, hz₁, hmin⟩ := A.charpoly.roots.toFinset.exists_min_image (fun r => ‖z - r‖) hne
+  rw [Multiset.mem_toFinset] at hz₁
+  refine ⟨z₁, by rw [hev]; exact Polynomial.isRoot_of_mem_roots hz₁, ?_⟩
+  rw [hev, hprod, Polynomial.eval_multiset_prod, Multiset.map_map, ← hcard]
+  have : (fun r => Polynomial.eval z (Polynomial.X - Polynomial.C r)) = fun r => z - r := by
+    funext r; simp
+  rw [Function.comp_def, this]
+  exact pow_le_norm_prod _ z (norm_nonneg _) fun r hr => hmin r (Multiset.mem_toFinset.2 hr)
+
 /-- **Eigenvalues of `c(I + εS) + O(ε²)` follow those of `S`.** If `ν` is an eigenvalue of `S` and
 `|c| = 1`, then for all small `ε > 0` every `b` with `‖b − c(I + εS)‖ ≤ Kε²` has an eigenvalue
 `c(1 + εx)` with `|x − ν| < η`. `det(c(1 + εν) − b) = (cε)ᵏ det(ν − S − E)` with `‖E‖ ≤ |K|ε`,
-and `CombinationAveraging.exists_eig_near` (`k = |W|`) gives the eigenvalue. -/
+and `exists_eig_near` (`k = |W|`) gives the eigenvalue. -/
 @[tmio T, powerlib_foundation] theorem exists_eig_near_root {S : Matrix W W ℂ} {ν : ℂ}
     (hν : (ν • (1 : Matrix W W ℂ) - S).det = 0) {c : ℂ} (hc : ‖c‖ = 1) (K : ℝ) {η : ℝ}
     (hη : 0 < η) :
@@ -98,7 +142,7 @@ and `CombinationAveraging.exists_eig_near` (`k = |W|`) gives the eigenvalue. -/
     have h1 := hball E (by rwa [dist_zero_right])
     simp only [sub_zero, hν, dist_zero_right] at h1
     exact mul_lt_mul_of_pos_left h1 (by positivity)
-  obtain ⟨z₁, hz₁, hle⟩ := CombinationAveraging.exists_eig_near b z
+  obtain ⟨z₁, hz₁, hle⟩ := exists_eig_near b z
   have hlt : ‖z - z₁‖ < ε * η :=
     lt_of_pow_lt_pow_left₀ (Fintype.card W) (by positivity) (hle.trans_lt hdet)
   refine ⟨(c⁻¹ * z₁ - 1) / ε, ?_, ?_⟩
@@ -339,27 +383,21 @@ entry of `E` is at most `e` with `|W| e < m`, then `det(diag d + E) ≠ 0` (Gers
 
 /-- **A uniform resolvent bound on a compact set.** If `ν − S` is invertible for every `ν` in a
 compact set `K`, then `‖w‖ ≤ B ‖(ν − S) w‖` for all `ν ∈ K` and all `w`
-(continuity of the inverse, `continuousAt_matrix_inv`). -/
+(`SpectralCount.exists_resolvent_bound`). -/
 @[tmio T, powerlib_foundation]
 theorem resolvent_bound_of_compact {S : Matrix W W ℂ} {Ks : Set ℂ} (hK : IsCompact Ks)
     (h : ∀ ν ∈ Ks, (ν • (1 : Matrix W W ℂ) - S).det ≠ 0) :
     ∃ B, 0 ≤ B ∧ ∀ ν ∈ Ks, ∀ w : W → ℂ, ‖w‖ ≤ B * ‖(ν • (1 : Matrix W W ℂ) - S) *ᵥ w‖ := by
-  have hA : Continuous fun ν : ℂ => ν • (1 : Matrix W W ℂ) - S := by fun_prop
-  have hc : ContinuousOn (fun ν : ℂ => (ν • (1 : Matrix W W ℂ) - S)⁻¹) Ks := by
-    intro ν hν
-    refine ContinuousAt.continuousWithinAt ?_
-    have h1 : ContinuousAt Inv.inv (ν • (1 : Matrix W W ℂ) - S) :=
-      continuousAt_matrix_inv _ (by rw [Ring.inverse_eq_inv']; exact continuousAt_inv₀ (h ν hν))
-    exact ContinuousAt.comp (g := Inv.inv) (f := fun ν : ℂ => ν • (1 : Matrix W W ℂ) - S) h1
-      hA.continuousAt
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hc
-  refine ⟨max B 0, le_max_right _ _, fun ν hν w => ?_⟩
-  have hu : IsUnit (ν • (1 : Matrix W W ℂ) - S).det := isUnit_iff_ne_zero.2 (h ν hν)
+  obtain ⟨B, hB0, hB⟩ := SpectralCount.exists_resolvent_bound S hK fun ν hν hs => h ν hν (by
+    have hr := Matrix.mem_spectrum_iff_isRoot_charpoly.1 hs
+    rwa [Polynomial.IsRoot, Matrix.eval_charpoly, Matrix.scalar_apply,
+      ← Matrix.smul_one_eq_diagonal] at hr)
+  refine ⟨B, hB0, fun ν hν w => ?_⟩
+  obtain ⟨hu, hn⟩ := hB ν hν
   calc ‖w‖ = ‖(ν • (1 : Matrix W W ℂ) - S)⁻¹ *ᵥ ((ν • (1 : Matrix W W ℂ) - S) *ᵥ w)‖ := by
-        rw [mulVec_mulVec, nonsing_inv_mul _ hu, one_mulVec]
+        rw [mulVec_mulVec, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 hu), one_mulVec]
     _ ≤ ‖(ν • (1 : Matrix W W ℂ) - S)⁻¹‖ * ‖(ν • (1 : Matrix W W ℂ) - S) *ᵥ w‖ :=
         linfty_opNorm_mulVec _ _
-    _ ≤ max B 0 * ‖(ν • (1 : Matrix W W ℂ) - S) *ᵥ w‖ :=
-        mul_le_mul_of_nonneg_right ((hB ν hν).trans (le_max_left _ _)) (norm_nonneg _)
+    _ ≤ B * ‖(ν • (1 : Matrix W W ℂ) - S) *ᵥ w‖ := mul_le_mul_of_nonneg_right hn (norm_nonneg _)
 
-end powerlib.ParametricResonance.EigenPerturbation
+end powerlib.LinearAlgebra.EigenPerturbation

@@ -45,6 +45,9 @@ Results.
 * `charpoly_monodromy`, `spectrum_monodromy` — the characteristic polynomial and the complex
   spectrum (Floquet multipliers) of `M_s` do not depend on the initial time `s`
   (`M_0 = Q P`, `M_s = P Q` with `P = Φ(s, 0)`, `Q = Φ(T, s)`).
+* `transition_preserves`, `map_preserves`, `monodromy_preserves` — a Hamiltonian `A(t)`
+  (`A(t)ᵀ J + J A(t) = 0`) gives `Φ(t, s)ᵀ J Φ(t, s) = J`; complexified, `Φᴴ (κJ) Φ = κJ` for
+  every `κ ∈ ℂ`, in particular the Krein form `−jJ` for the monodromy.
 -/
 
 noncomputable section
@@ -235,5 +238,52 @@ depend on the initial time. -/
   ext z
   rw [Matrix.mem_spectrum_iff_isRoot_charpoly, Matrix.mem_spectrum_iff_isRoot_charpoly,
     Matrix.charpoly_map, Matrix.charpoly_map, charpoly_monodromy hA hM hT hP s]
+
+/-! ## Form preservation -/
+
+/-- **Form preservation.** If every `A(t)` is Hamiltonian for the real form `J`
+(`A(t)ᵀ J + J A(t) = 0`), the state-transition matrix preserves it: `Φ(t, s)ᵀ J Φ(t, s) = J`
+(`d/dt (Φᵀ J Φ) = Φᵀ (Aᵀ J + J A) Φ = 0`). -/
+@[tmio T, powerlib_foundation] theorem transition_preserves (hA : Continuous A)
+    {J : Matrix X X ℝ} (hH : ∀ t, (A t)ᵀ * J + J * A t = 0) (t s : ℝ) :
+    (transition A t s)ᵀ * J * transition A t s = J := by
+  set L : Matrix X X ℝ →L[ℝ] Matrix X X ℝ :=
+    LinearMap.toContinuousLinearMap (Matrix.transposeLinearEquiv X X ℝ ℝ).toLinearMap with hL
+  set f : ℝ → Matrix X X ℝ := fun z => (transition A z s)ᵀ * J * transition A z s with hf
+  have hd : ∀ z, HasDerivAt f 0 z := by
+    intro z
+    have h1 := Dynamics.stm_hasDerivAt hA z s
+    have h2 : HasDerivAt (fun w => (transition A w s)ᵀ) ((A z * transition A z s)ᵀ) z :=
+      L.hasFDerivAt.comp_hasDerivAt z h1
+    have h3 : HasDerivAt f ((A z * transition A z s)ᵀ * J * transition A z s +
+        (transition A z s)ᵀ * J * (A z * transition A z s)) z :=
+      (h2.mul_const J).mul h1
+    refine h3.congr_deriv ?_
+    simp only [transpose_mul, Matrix.mul_assoc]
+    rw [← Matrix.mul_add, ← Matrix.mul_assoc (A z)ᵀ, ← Matrix.mul_assoc J, ← Matrix.add_mul, hH,
+      Matrix.zero_mul, Matrix.mul_zero]
+  have hc := is_const_of_deriv_eq_zero (fun z => (hd z).differentiableAt)
+    (fun z => (hd z).deriv) t s
+  simp only [hf] at hc
+  rw [hc]
+  simp [transition, LinearSystems.stateTransitionMatrix_self]
+
+omit [DecidableEq X] in
+/-- A real `Φ` preserving the real form `J` (`Φᵀ J Φ = J`), complexified, preserves every complex
+multiple `κJ`: `Φᴴ (κJ) Φ = κJ` (the Krein form `−jJ` is `κ = −j`). -/
+@[tmio T, powerlib_foundation] theorem map_preserves {Φ J : Matrix X X ℝ} (h : Φᵀ * J * Φ = J)
+    (κ : ℂ) :
+    (Φ.map (algebraMap ℝ ℂ))ᴴ * (κ • J.map (algebraMap ℝ ℂ)) * Φ.map (algebraMap ℝ ℂ) =
+      κ • J.map (algebraMap ℝ ℂ) := by
+  have e : (Φ.map (algebraMap ℝ ℂ))ᴴ = Φᵀ.map (algebraMap ℝ ℂ) := by
+    ext i j; simp [conjTranspose_apply]
+  rw [e, Matrix.mul_smul, Matrix.smul_mul, ← Matrix.map_mul, ← Matrix.map_mul, h]
+
+/-- The complexified monodromy of a real Hamiltonian system preserves `G = −jJ`. -/
+@[tmio T, powerlib_foundation] theorem monodromy_preserves (hA : Continuous A) {J : Matrix X X ℝ}
+    (hH : ∀ t, (A t)ᵀ * J + J * A t = 0) (T : ℝ) :
+    ((monodromy A T 0).map (algebraMap ℝ ℂ))ᴴ * ((-Complex.I) • J.map (algebraMap ℝ ℂ)) *
+        (monodromy A T 0).map (algebraMap ℝ ℂ) = (-Complex.I) • J.map (algebraMap ℝ ℂ) :=
+  map_preserves (transition_preserves hA hH (0 + T) 0) _
 
 end powerlib.Periodic

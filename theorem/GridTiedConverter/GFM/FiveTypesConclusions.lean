@@ -137,7 +137,7 @@ Results.
     `DissipativeModulation.sumK_diffK_damped`, `DissipativeModulation.efficiency_damped`), for
     dissipation inside `A₀ = (J − R)H` as a limit (`K± →` Krein value as `R → 0`, `D̂ → 0`:
     `DissipativeModulation.tendsto_sumK_diffK_dissipative`, exact bordered identity
-    `DissipativeModulation.left_eq_bordered`), and for
+    `Modal.left_eq_bordered`), and for
     the modulated elements of the dVOC core: only `(δ, δ)`, `(v_dc, δ)`, `(v_dc, v_dc)`
     (`DVOCCore.jacAt_const`, `DVOCCore.modulation_eq`); the shares 99%, 75%, `3.5|g|` and the
     `(v₁, v₁)`-zeroing experiment N.

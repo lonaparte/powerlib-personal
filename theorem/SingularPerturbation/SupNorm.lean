@@ -13,7 +13,8 @@ at most `m` times it.
 
 Scope.
 * Real vectors `v : Fin m → ℝ`, any `m` (the lower bound for `v : X → ℝ`, any finite index type
-  `X`); `‖·‖` is the default sup norm of the product space.
+  `X`; `sq_norm_le_sum` and `norm_dotProduct_le` for vectors in any normed group, resp. normed
+  ring); `‖·‖` is the default sup norm of the product space.
 * No definitions, models or dynamics: an inequality between two norms on `ℝᵐ`, kept in a module
   with no library imports so that low modules can use it.
 
@@ -23,9 +24,14 @@ work-sync theory/T-tikhonov.md §1.2) and by the action bound of the gradient-pa
 of `theorem/Stochastic/LargeDeviations.lean` (theory/T-large-deviations.md).
 
 Results.
+* `sq_norm_le_sum` — `‖w‖² ≤ Σᵢ ‖wᵢ‖²` for vectors in any normed group (moved here from
+  `ParametricResonance.KreinStrongStability`, generalized from `ℂ`).
 * `norm_sq_le_dotProduct_self` — `‖v‖² ≤ v ⬝ᵥ v` on any finite index type (moved here from
   `theorem/SingularPerturbation/BoundaryLayer.lean` under its name and generalized from `Fin m`,
   so that the Floquet instability modules use it too).
+* `norm_dotProduct_le` — `‖v ⬝ᵥ w‖ ≤ |X| ‖v‖ ‖w‖` over any normed ring (its instances
+  `KreinStrongStability.norm_star_dotProduct_le` over `ℂ` and `Periodic.abs_dotProduct_le_card`
+  over `ℝ`).
 * `dotProduct_self_le_card_mul_norm_sq` — `v ⬝ᵥ v ≤ m ‖v‖²` (moved here from
   `theorem/SingularPerturbation/BoundaryLayer.lean`, which imports this module, under its name).
 
@@ -38,20 +44,31 @@ open Matrix
 
 variable {m : ℕ}
 
+/-- `‖w‖² ≤ Σᵢ ‖wᵢ‖²` for the sup norm, on any finite index type and any normed group. -/
+@[tmio T, powerlib_foundation] theorem sq_norm_le_sum {X : Type*} [Fintype X] {E : Type*}
+    [SeminormedAddCommGroup E] (w : X → E) : ‖w‖ ^ 2 ≤ ∑ i, ‖w i‖ ^ 2 := by
+  have hs : 0 ≤ ∑ i, ‖w i‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have h : ‖w‖ ≤ √(∑ i, ‖w i‖ ^ 2) := (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i =>
+    (le_abs_self _).trans (Real.abs_le_sqrt (Finset.single_le_sum
+      (f := fun i => ‖w i‖ ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ i)))
+  calc ‖w‖ ^ 2 ≤ √(∑ i, ‖w i‖ ^ 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+    _ = _ := Real.sq_sqrt hs
+
 /-- `‖v‖² ≤ |v|²` for the sup norm, on any finite index type (the converse bound on `Fin m` is
-`dotProduct_self_le_card_mul_norm_sq`). -/
+`dotProduct_self_le_card_mul_norm_sq`; `sq_norm_le_sum`). -/
 @[tmio T, powerlib_foundation] theorem norm_sq_le_dotProduct_self {X : Type*} [Fintype X]
-    (v : X → ℝ) : ‖v‖ ^ 2 ≤ v ⬝ᵥ v := by
-  have hs : ‖v‖ ≤ Real.sqrt (v ⬝ᵥ v) := by
-    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun i => ?_
-    rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs]
-    apply Real.sqrt_le_sqrt
-    have : v i ^ 2 = v i * v i := sq _
-    rw [this]
-    exact Finset.single_le_sum (f := fun j => v j * v j) (fun j _ => mul_self_nonneg _)
-      (Finset.mem_univ i)
-  calc ‖v‖ ^ 2 ≤ Real.sqrt (v ⬝ᵥ v) ^ 2 := pow_le_pow_left₀ (norm_nonneg v) hs 2
-    _ = v ⬝ᵥ v := Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg (v i))
+    (v : X → ℝ) : ‖v‖ ^ 2 ≤ v ⬝ᵥ v :=
+  (sq_norm_le_sum v).trans_eq
+    (Finset.sum_congr rfl fun i _ => by rw [Real.norm_eq_abs, sq_abs, sq])
+
+/-- `‖v ⬝ᵥ w‖ ≤ |X| ‖v‖ ‖w‖` for the sup norm, over any normed ring. -/
+@[tmio T, powerlib_foundation] theorem norm_dotProduct_le {X : Type*} [Fintype X] {R : Type*}
+    [SeminormedRing R] (v w : X → R) : ‖v ⬝ᵥ w‖ ≤ Fintype.card X * (‖v‖ * ‖w‖) := by
+  unfold dotProduct
+  calc ‖∑ i, v i * w i‖ ≤ ∑ i, ‖v i * w i‖ := norm_sum_le _ _
+    _ ≤ ∑ _i : X, ‖v‖ * ‖w‖ := Finset.sum_le_sum fun i _ => (norm_mul_le _ _).trans
+        (mul_le_mul (norm_le_pi_norm v i) (norm_le_pi_norm w i) (norm_nonneg _) (norm_nonneg _))
+    _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 /-- `|v|² ≤ m ‖v‖²` (sup norm). -/
 @[tmio T, powerlib_foundation] theorem dotProduct_self_le_card_mul_norm_sq (v : Fin m → ℝ) :
