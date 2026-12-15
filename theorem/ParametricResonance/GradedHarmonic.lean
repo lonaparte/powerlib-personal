@@ -19,6 +19,11 @@ coordinates.
   `|m| ≤ 2Ln + 1` (`cG_eq_zero`). `solve`, the resolvents `(jmν − A_s)⁻¹` and `Λ` are those of
   `BlockThirdOrderClosedForm.HData` (`GData.base`).
 * Harmonic sums and the equations of each order (`modK`, `evR_linG`, `ode_G`, `ode_G_zero`).
+* The graded solution of order `N`, `Z = ∑_{k ≤ N} εᵏ Z_k`, `a(ε) = ∑ εᵏ a_k`, `b(ε) = ∑ εᵏ b_k`
+  (`zetaG`, `aEG`, `bEG`, `hasDerivAt_zetaG`) for the system `M(ε, t) = Λ + ∑_{g < N} ε^{g+1}
+  M_g(t)` (`modM`): its residual is
+  `−∑_{g < N} ∑_{N−g ≤ i ≤ N} ε^{g+1+i} M_g Z_i + ∑_{j ≤ N} ∑_{N+1−j ≤ i ≤ N} ε^{j+i}(a_j Z_i +
+  b_j Z̄_i)` (`residualG_eq`), of norm `≤ resConstG N · εᴺ⁺¹` (`norm_residualG_le`).
 
 Scope.
 * Generic: graded harmonic data on `Fin 2 ⊕ Y` (`Y` finite), finitely many harmonics `|h| ≤ L`
@@ -40,6 +45,12 @@ Results.
   the graded recursion.
 * `GData.modK`, `GData.evR_linG`, `GData.ode_G`, `GData.ode_G_zero` — harmonic sums and the
   equations of each order.
+* `GData.ZG`, `GData.zetaG`, `GData.aEG`, `GData.bEG`, `GData.modM`, `GData.zetaG'`,
+  `GData.hasDerivAt_zetaG`, `GData.residualG_eq`, `GData.nK`, `GData.NZG`, `GData.resConstG`,
+  `GData.norm_modK_le`, `GData.nK_nonneg`, `GData.NZG_nonneg`, `GData.resConstG_nonneg`,
+  `GData.norm_residualG_le`, `GData.abConstG`, `GData.norm_aEG_bEG_le`, `GData.norm_zetaG_le`,
+  `GData.zetaG_antiperiodic`, `GData.continuous_modK`, `GData.continuous_zetaG'` — the solution
+  of order `N`.
 
 Corrections.
 None: an extension (graded modulation of the harmonic recursion of `BlockAllOrdersHarmonic`).
@@ -340,6 +351,303 @@ omit [DecidableEq Y] in
   have h := hasDerivAt_evR_of_coeff G.base R (r := 0) (fun m => coeffG_zero (G := G) m) t
   have e : evR G.base R 0 t = 0 := by simp [evR]
   rwa [e, add_zero] at h
+
+/-! ## The graded solution of order `N` -/
+
+/-- The harmonic sum `Z_k` in the construction of order `N` (range `2LN + 1`). -/
+def ZG (N k : ℕ) (t : ℝ) : Fin 2 ⊕ Y → ℂ := evR G.base (2 * G.L * N + 1) (G.cG k) t
+
+/-- The approximate Floquet solution of order `N`, `Z = ∑_{k ≤ N} εᵏ Z_k`. -/
+def zetaG (N : ℕ) (ε t : ℝ) : Fin 2 ⊕ Y → ℂ := ∑ k ∈ range (N + 1), (ε : ℂ) ^ k • G.ZG N k t
+
+/-- The exponent coefficient `a(ε) = ∑_{k ≤ N} εᵏ a_k`. -/
+def aEG (N : ℕ) (ε : ℝ) : ℂ := ∑ k ∈ range (N + 1), (ε : ℂ) ^ k * G.aG k
+
+/-- The conjugate coefficient `b(ε) = ∑_{k ≤ N} εᵏ b_k`. -/
+def bEG (N : ℕ) (ε : ℝ) : ℂ := ∑ k ∈ range (N + 1), (ε : ℂ) ^ k * G.bG k
+
+/-- The graded system matrix of order `N` in complex modal coordinates,
+`Λ + ∑_{g < N} ε^{g+1} M_g(t)`. -/
+def modM (N : ℕ) (ε t : ℝ) : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ :=
+  G.base.Λ + ∑ g ∈ range N, (ε : ℂ) ^ (g + 1) • G.modK g t
+
+/-- The derivative of `zetaG`. -/
+def zetaG' (N : ℕ) (ε t : ℝ) : Fin 2 ⊕ Y → ℂ :=
+  G.base.Λ *ᵥ G.ZG N 0 t + ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • (G.base.Λ *ᵥ G.ZG N (k + 1) t +
+    (∑ g ∈ range (k + 1), G.modK g t *ᵥ G.ZG N (k - g) t - ∑ j ∈ range (k + 2),
+      (G.aG j • G.ZG N (k + 1 - j) t + G.bG j • cj (G.ZG N (k + 1 - j) t))))
+
+variable {G}
+
+@[tmio T, powerlib_foundation] theorem hasDerivAt_zetaG (hν : G.ν ≠ 0)
+    (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * (G.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
+      G.As.map (algebraMap ℝ ℂ)).det) (N : ℕ) (ε t : ℝ) :
+    HasDerivAt (G.zetaG N ε) (G.zetaG' N ε t) t := by
+  have e : G.zetaG N ε =
+      fun t => G.ZG N 0 t + ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • G.ZG N (k + 1) t := by
+    funext t'; rw [zetaG, Finset.sum_range_succ', pow_zero, one_smul, add_comm]
+  rw [e]
+  have hs := HasDerivAt.sum (u := range N)
+    (A := fun k t => (ε : ℂ) ^ (k + 1) • G.ZG N (k + 1) t)
+    (A' := fun k => (ε : ℂ) ^ (k + 1) • (G.base.Λ *ᵥ G.ZG N (k + 1) t +
+      (∑ g ∈ range (k + 1), G.modK g t *ᵥ G.ZG N (k - g) t - ∑ j ∈ range (k + 2),
+        (G.aG j • G.ZG N (k + 1 - j) t + G.bG j • cj (G.ZG N (k + 1 - j) t)))))
+    (fun k hk => (G.ode_G hν hres k (R := 2 * G.L * N + 1) (by
+      have := Finset.mem_range.mp hk
+      have := Nat.mul_le_mul_left (2 * G.L) (show k + 1 ≤ N by omega)
+      omega) t).const_smul ((ε : ℂ) ^ (k + 1)))
+  convert (G.ode_G_zero (2 * G.L * N + 1) t).add hs using 1
+  · funext t'; simp [Finset.sum_apply, ZG]
+  · rfl
+
+variable (G)
+
+/-- **The residual of the graded solution of order `N` is of order `N + 1`**:
+`Z' − M(ε, t)Z + a(ε)Z + b(ε)Z̄ = −∑_{g < N} ∑_{N − g ≤ i ≤ N} ε^{g+1+i} M_g(t) Z_i +
+∑_{j ≤ N} ∑_{N + 1 − j ≤ i ≤ N} ε^{j+i} (a_j Z_i + b_j Z̄_i)`. -/
+@[tmio T, powerlib_foundation] theorem residualG_eq (N : ℕ) (ε t : ℝ) :
+    G.zetaG' N ε t - G.modM N ε t *ᵥ G.zetaG N ε t + G.aEG N ε • G.zetaG N ε t +
+        G.bEG N ε • cj (G.zetaG N ε t) =
+      -(∑ g ∈ range N, ∑ i ∈ range (N + 1) \ range (N - g),
+          (ε : ℂ) ^ (g + 1 + i) • (G.modK g t *ᵥ G.ZG N i t)) +
+        ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1) \ range (N + 1 - j),
+          (ε : ℂ) ^ (j + i) • (G.aG j • G.ZG N i t + G.bG j • cj (G.ZG N i t)) := by
+  set Z : ℕ → Fin 2 ⊕ Y → ℂ := fun k => G.ZG N k t with hZ
+  set w : ℕ → ℕ → Fin 2 ⊕ Y → ℂ := fun j i => G.aG j • Z i + G.bG j • cj (Z i) with hw
+  set v : ℕ → ℕ → Fin 2 ⊕ Y → ℂ := fun g i => G.modK g t *ᵥ Z i with hv
+  have hw0 : w 0 0 = 0 := by simp [hw, aG, bG, aD, bD]
+  -- the linear part
+  have hlin : G.modM N ε t *ᵥ G.zetaG N ε t =
+      (G.base.Λ *ᵥ Z 0 + ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • (G.base.Λ *ᵥ Z (k + 1))) +
+        ∑ g ∈ range N, ∑ i ∈ range (N + 1), (ε : ℂ) ^ (g + 1 + i) • v g i := by
+    have e1 : G.base.Λ *ᵥ G.zetaG N ε t =
+        G.base.Λ *ᵥ Z 0 + ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • (G.base.Λ *ᵥ Z (k + 1)) := by
+      rw [zetaG, Matrix.mulVec_sum, Finset.sum_range_succ', add_comm]
+      simp [Matrix.mulVec_smul, hZ]
+    have e2 : (∑ g ∈ range N, (ε : ℂ) ^ (g + 1) • G.modK g t) *ᵥ G.zetaG N ε t =
+        ∑ g ∈ range N, ∑ i ∈ range (N + 1), (ε : ℂ) ^ (g + 1 + i) • v g i := by
+      rw [Matrix.sum_mulVec]
+      refine Finset.sum_congr rfl fun g _ => ?_
+      rw [zetaG, Matrix.mulVec_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      simp only [Matrix.smul_mulVec, Matrix.mulVec_smul, smul_smul, ← pow_add, hv, hZ]
+      rw [Nat.add_comm i (g + 1)]
+    rw [modM, Matrix.add_mulVec, e1, e2]
+  -- the exponent part
+  have hexp : G.aEG N ε • G.zetaG N ε t + G.bEG N ε • cj (G.zetaG N ε t) =
+      ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1), (ε : ℂ) ^ (j + i) • w j i := by
+    rw [zetaG, cj_sum, aEG, bEG, Finset.sum_smul, Finset.sum_smul, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [hw, hZ, cj_ofReal_pow_smul, smul_add, smul_smul, pow_add]
+    congr 1 <;> ring_nf
+  -- the convolutions in `zetaG'`
+  have hconvM : ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ g ∈ range (k + 1), v g (k - g) =
+      ∑ g ∈ range N, ∑ i ∈ range (N - g), (ε : ℂ) ^ (g + 1 + i) • v g i := by
+    have h1 : ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ g ∈ range (k + 1), v g (k - g) =
+        ∑ k ∈ range N, ∑ g ∈ range (k + 1), (ε : ℂ) ^ (g + 1 + (k - g)) • v g (k - g) := by
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [Finset.smul_sum]
+      refine Finset.sum_congr rfl fun g hg => ?_
+      have := Finset.mem_range.mp hg
+      rw [show g + 1 + (k - g) = k + 1 by omega]
+    rw [h1, Finset.sum_range_diag_flip N fun g i => (ε : ℂ) ^ (g + 1 + i) • v g i]
+  have hconv : ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ j ∈ range (k + 2), w j (k + 1 - j) =
+      ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1 - j), (ε : ℂ) ^ (j + i) • w j i := by
+    have h1 : ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ j ∈ range (k + 2), w j (k + 1 - j) =
+        ∑ k ∈ range (N + 1), ∑ j ∈ range (k + 1), (ε : ℂ) ^ (j + (k - j)) • w j (k - j) := by
+      rw [Finset.sum_range_succ' _ N]
+      simp only [Finset.sum_range_one, Nat.sub_zero, pow_zero, Nat.zero_add, one_smul, hw0,
+        add_zero]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [Finset.smul_sum]
+      refine Finset.sum_congr rfl fun j hj => ?_
+      have := Finset.mem_range.mp hj
+      rw [show j + (k + 1 - j) = k + 1 by omega]
+    rw [h1, Finset.sum_range_diag_flip (N + 1) fun j i => (ε : ℂ) ^ (j + i) • w j i]
+  have hsplit : ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1), (ε : ℂ) ^ (j + i) • w j i =
+      ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1) \ range (N + 1 - j), (ε : ℂ) ^ (j + i) • w j i +
+        ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1 - j), (ε : ℂ) ^ (j + i) • w j i := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    exact (Finset.sum_sdiff (Finset.range_mono (Nat.sub_le _ _))).symm
+  have hsplitM : ∑ g ∈ range N, ∑ i ∈ range (N + 1), (ε : ℂ) ^ (g + 1 + i) • v g i =
+      ∑ g ∈ range N, ∑ i ∈ range (N + 1) \ range (N - g), (ε : ℂ) ^ (g + 1 + i) • v g i +
+        ∑ g ∈ range N, ∑ i ∈ range (N - g), (ε : ℂ) ^ (g + 1 + i) • v g i := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun g _ => ?_
+    exact (Finset.sum_sdiff (Finset.range_mono (by omega))).symm
+  have hd : G.zetaG' N ε t = G.base.Λ *ᵥ Z 0 +
+      ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • (G.base.Λ *ᵥ Z (k + 1)) +
+      ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ g ∈ range (k + 1), v g (k - g) -
+      ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ j ∈ range (k + 2), w j (k + 1 - j) := by
+    simp only [zetaG', hw, hZ, hv, smul_add, smul_sub, Finset.sum_add_distrib,
+      Finset.sum_sub_distrib]
+    abel
+  rw [add_assoc, hexp, hd, hlin, hconvM, hconv, hsplit, hsplitM]
+  simp only [hv, hw, hZ]
+  abel
+
+/-! ### The bound of the residual -/
+
+/-- The bound `∑_{|h| ≤ L} ‖K_{g,h}‖` of the grade `g`. -/
+def nK (g : ℕ) : ℝ := ∑ h ∈ hR G.L, ‖G.K g h‖
+
+/-- `∑_{|m| ≤ 2LN+1} ‖c_i(m)‖`. -/
+def NZG (N i : ℕ) : ℝ := ∑ m ∈ hR (2 * G.L * N + 1), ‖G.cG i m‖
+
+/-- The constant of the residual bound of order `N`. -/
+def resConstG (N : ℕ) : ℝ :=
+  ∑ g ∈ range N, ∑ i ∈ range (N + 1), G.nK g * G.NZG N i +
+    ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1), (‖G.aG j‖ + ‖G.bG j‖) * G.NZG N i
+
+@[tmio T, powerlib_foundation] theorem norm_modK_le (g : ℕ) (t : ℝ) :
+    ‖G.modK g t‖ ≤ G.nK g := by
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun h _ => ?_)
+  rw [norm_smul, G.base.norm_eh, one_mul]
+
+@[tmio T, powerlib_foundation] theorem nK_nonneg (g : ℕ) : 0 ≤ G.nK g :=
+  Finset.sum_nonneg fun _ _ => norm_nonneg _
+
+@[tmio T, powerlib_foundation] theorem NZG_nonneg (N i : ℕ) : 0 ≤ G.NZG N i :=
+  Finset.sum_nonneg fun _ _ => norm_nonneg _
+
+@[tmio T, powerlib_foundation] theorem resConstG_nonneg (N : ℕ) : 0 ≤ G.resConstG N := by
+  have h1 : 0 ≤ ∑ g ∈ range N, ∑ i ∈ range (N + 1), G.nK g * G.NZG N i :=
+    Finset.sum_nonneg fun g _ => Finset.sum_nonneg fun i _ =>
+      mul_nonneg (G.nK_nonneg g) (G.NZG_nonneg N i)
+  have h2 : 0 ≤ ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1), (‖G.aG j‖ + ‖G.bG j‖) * G.NZG N i :=
+    Finset.sum_nonneg fun j _ => Finset.sum_nonneg fun i _ => by
+      have := G.NZG_nonneg N i; positivity
+  unfold resConstG
+  positivity
+
+/-- **The residual bound of order `N`**:
+`‖Z' − M(ε, t)Z + a(ε)Z + b(ε)Z̄‖ ≤ resConstG N · εᴺ⁺¹` for `0 ≤ ε ≤ 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_residualG_le (N : ℕ) {ε : ℝ} (hε : 0 ≤ ε)
+    (hε1 : ε ≤ 1) (t : ℝ) :
+    ‖G.zetaG' N ε t - G.modM N ε t *ᵥ G.zetaG N ε t + G.aEG N ε • G.zetaG N ε t +
+        G.bEG N ε • cj (G.zetaG N ε t)‖ ≤ G.resConstG N * ε ^ (N + 1) := by
+  rw [residualG_eq]
+  have hZ : ∀ i, ‖G.ZG N i t‖ ≤ G.NZG N i := fun i => norm_evR_le G.base _ _ t
+  refine (norm_add_le _ _).trans ?_
+  have t1 : ‖-(∑ g ∈ range N, ∑ i ∈ range (N + 1) \ range (N - g),
+      (ε : ℂ) ^ (g + 1 + i) • (G.modK g t *ᵥ G.ZG N i t))‖ ≤
+      ε ^ (N + 1) * ∑ g ∈ range N, ∑ i ∈ range (N + 1), G.nK g * G.NZG N i := by
+    rw [norm_neg]
+    refine (norm_sum_le _ _).trans ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun g hg => ?_
+    refine (norm_sum_le _ _).trans ?_
+    rw [Finset.mul_sum]
+    refine (Finset.sum_le_sum fun i hi => ?_).trans
+      (Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset fun i _ _ => by
+        have := G.NZG_nonneg N i; have := G.nK_nonneg g; positivity)
+    have hi' : N + 1 ≤ g + 1 + i := by
+      rw [Finset.mem_sdiff, Finset.mem_range, Finset.mem_range] at hi
+      have := Finset.mem_range.mp hg
+      omega
+    rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
+    have hp : ε ^ (g + 1 + i) ≤ ε ^ (N + 1) := pow_le_pow_of_le_one hε hε1 hi'
+    have hv : ‖G.modK g t *ᵥ G.ZG N i t‖ ≤ G.nK g * G.NZG N i :=
+      (linfty_opNorm_mulVec _ _).trans (mul_le_mul (G.norm_modK_le g t) (hZ i) (norm_nonneg _)
+        (G.nK_nonneg g))
+    exact mul_le_mul hp hv (norm_nonneg _) (by positivity)
+  have t2 : ‖∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1) \ range (N + 1 - j),
+      (ε : ℂ) ^ (j + i) • (G.aG j • G.ZG N i t + G.bG j • cj (G.ZG N i t))‖ ≤
+      ε ^ (N + 1) * ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1),
+        (‖G.aG j‖ + ‖G.bG j‖) * G.NZG N i := by
+    refine (norm_sum_le _ _).trans ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun j hj => ?_
+    refine (norm_sum_le _ _).trans ?_
+    rw [Finset.mul_sum]
+    refine (Finset.sum_le_sum fun i hi => ?_).trans
+      (Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset fun i _ _ => by
+        have := G.NZG_nonneg N i; positivity)
+    have hi' : N + 1 ≤ j + i := by
+      rw [Finset.mem_sdiff, Finset.mem_range, Finset.mem_range] at hi
+      have := Finset.mem_range.mp hj
+      omega
+    rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
+    have hp : ε ^ (j + i) ≤ ε ^ (N + 1) := pow_le_pow_of_le_one hε hε1 hi'
+    have hw : ‖G.aG j • G.ZG N i t + G.bG j • cj (G.ZG N i t)‖ ≤
+        (‖G.aG j‖ + ‖G.bG j‖) * G.NZG N i := by
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_smul, norm_smul, add_mul]
+      exact add_le_add (mul_le_mul_of_nonneg_left (hZ i) (norm_nonneg _))
+        (mul_le_mul_of_nonneg_left ((norm_cj_le _).trans (hZ i)) (norm_nonneg _))
+    exact mul_le_mul hp hw (norm_nonneg _) (by positivity)
+  calc _ ≤ ε ^ (N + 1) * ∑ g ∈ range N, ∑ i ∈ range (N + 1), G.nK g * G.NZG N i +
+        ε ^ (N + 1) * ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1),
+          (‖G.aG j‖ + ‖G.bG j‖) * G.NZG N i := add_le_add t1 t2
+    _ = G.resConstG N * ε ^ (N + 1) := by rw [resConstG]; ring
+
+/-- The bound of `‖a(ε)‖ + ‖b(ε)‖` per unit `ε` at order `N`. -/
+def abConstG (N : ℕ) : ℝ := ∑ k ∈ range (N + 1), (‖G.aG k‖ + ‖G.bG k‖)
+
+@[tmio T, powerlib_foundation] theorem norm_aEG_bEG_le (N : ℕ) {ε : ℝ} (hε : 0 ≤ ε)
+    (hε1 : ε ≤ 1) : ‖G.aEG N ε‖ + ‖G.bEG N ε‖ ≤ G.abConstG N * ε := by
+  have hk : ∀ k (z : ℂ), (k = 0 → z = 0) → ‖(ε : ℂ) ^ k * z‖ ≤ ε * ‖z‖ := by
+    intro k z hz
+    rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
+    rcases k with _ | k
+    · simp [hz rfl]
+    · exact mul_le_mul_of_nonneg_right (by
+        calc ε ^ (k + 1) ≤ ε ^ 1 := pow_le_pow_of_le_one hε hε1 (by omega)
+          _ = ε := pow_one ε) (norm_nonneg _)
+  have ha : ‖G.aEG N ε‖ ≤ ∑ k ∈ range (N + 1), ε * ‖G.aG k‖ :=
+    (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => hk k _ (fun h => by
+      subst h; rfl))
+  have hb : ‖G.bEG N ε‖ ≤ ∑ k ∈ range (N + 1), ε * ‖G.bG k‖ :=
+    (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => hk k _ (fun h => by
+      subst h; rfl))
+  calc _ ≤ ∑ k ∈ range (N + 1), ε * ‖G.aG k‖ + ∑ k ∈ range (N + 1), ε * ‖G.bG k‖ :=
+        add_le_add ha hb
+    _ = G.abConstG N * ε := by
+        rw [abConstG, Finset.sum_mul, ← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun k _ => by ring
+
+@[tmio T, powerlib_foundation] theorem norm_zetaG_le (N : ℕ) {ε : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1)
+    (t : ℝ) : ‖G.zetaG N ε t‖ ≤ ∑ k ∈ range (N + 1), G.NZG N k := by
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+  rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
+  exact (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ hε hε1)).trans
+    (norm_evR_le G.base _ _ t)
+
+@[tmio T, powerlib_foundation] theorem zetaG_antiperiodic (N : ℕ) {T : ℝ}
+    (hT : G.ν * T = Real.pi) (ε : ℝ) : G.zetaG N ε T = -G.zetaG N ε 0 := by
+  rw [zetaG, zetaG, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [ZG, ZG, evR_antiperiodic G.base _ (fun m h => by
+    by_contra ho; exact h (G.cG_eq_zero k m (Or.inl ho))) hT, smul_neg]
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] theorem continuous_modK (g : ℕ) : Continuous (G.modK g) := by
+  have he : ∀ m : ℤ, Continuous (G.base.eh m) := fun m => by unfold HData.eh; fun_prop
+  exact continuous_finsetSum _ fun h _ => (he _).smul continuous_const
+
+@[tmio T, powerlib_foundation] theorem continuous_zetaG' (N : ℕ) (ε : ℝ) :
+    Continuous (G.zetaG' N ε) := by
+  have hZ : ∀ k, Continuous (G.ZG N k) := fun k => continuous_evR G.base _ _
+  have hcj : Continuous (cj : (Fin 2 ⊕ Y → ℂ) → (Fin 2 ⊕ Y → ℂ)) :=
+    continuous_pi fun i => (continuous_apply _).star
+  unfold zetaG'
+  refine (continuous_const.matrix_mulVec (hZ 0)).add (continuous_finsetSum _ fun k _ => ?_)
+  have hm : Continuous fun t => ∑ g ∈ range (k + 1), G.modK g t *ᵥ G.ZG N (k - g) t :=
+    continuous_finsetSum _ fun g _ => (G.continuous_modK g).matrix_mulVec (hZ _)
+  have hs : Continuous fun t => ∑ j ∈ range (k + 2), (G.aG j • G.ZG N (k + 1 - j) t +
+      G.bG j • cj (G.ZG N (k + 1 - j) t)) := by
+    refine continuous_finsetSum _ fun j _ => ?_
+    have h1 : Continuous fun t => G.aG j • G.ZG N (k + 1 - j) t :=
+      (continuous_const (y := G.aG j)).smul (hZ _)
+    have h2 : Continuous fun t => G.bG j • cj (G.ZG N (k + 1 - j) t) :=
+      (continuous_const (y := G.bG j)).smul (hcj.comp (hZ _))
+    exact h1.add h2
+  exact (continuous_const (y := (ε : ℂ) ^ (k + 1))).smul
+    ((continuous_const.matrix_mulVec (hZ (k + 1))).add (hm.sub hs))
+
 
 end GData
 
