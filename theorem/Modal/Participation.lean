@@ -35,6 +35,10 @@ Results.
   PFs sum to `1` over a partition of the states.
 * `norm_pf_eq`, `geomPF_nonneg`, `geomPF_le_one` — geometric PF (§1.10):
   `|p_{ki}| = ‖v_i‖ ‖ψ_i‖ g_{ki}` with `0 ≤ g_{ki} ≤ 1`.
+* `modal_eig`, `eigvec_eq_of_modal` — for `L A R = diag λ` with `L R = I`, `R L = I`, the rows
+  of `L` and columns of `R` are left and right eigenvectors with `L_m ⬝ R_m = 1`, and for a
+  simple `λ_m` every eigenvector is a multiple of them (`R L = I` suffices); `Wt_mul_mul_V`,
+  `left_eigvec_eq`, `right_eigvec_eq` — the `ModalBasis` instance (`L = Wᵀ`, `R = V`).
 * `residue_eq_zero_iff` — for a simple eigenvalue, the SISO residue `(c v_i)(ψ_iᵀ b)` vanishes
   iff the mode is uncontrollable from `b` or unobservable from `c` in the PBH (Hautus)
   eigenvector sense (§2.5).
@@ -46,6 +50,84 @@ open Matrix
 open scoped BigOperators
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-! ## Modal decompositions `L A R = diag λ` -/
+
+section LR
+
+variable {X ι : Type*} [Fintype X] [DecidableEq X] [Fintype ι] [DecidableEq ι]
+  {L : Matrix ι X ℂ} {R : Matrix X ι ℂ} {A : Matrix X X ℂ} {lam : ι → ℂ}
+
+/-- The rows of `L` and the columns of `R` of a modal decomposition `L A R = diag λ`,
+`L R = I`, `R L = I` are left and right eigenvectors with `L_m ⬝ R_m = 1`. -/
+@[tmio T, powerlib_foundation] theorem modal_eig (hLR : L * R = 1) (hRL : R * L = 1)
+    (hΛ : L * A * R = diagonal lam) (m : ι) :
+    A *ᵥ (fun k => R k m) = lam m • (fun k => R k m) ∧
+      (fun k => L m k) ᵥ* A = lam m • (fun k => L m k) ∧
+      (fun k => L m k) ⬝ᵥ (fun k => R k m) = 1 := by
+  have hAR : A * R = R * diagonal lam := by
+    rw [← hΛ, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hRL, Matrix.one_mul]
+  have hLA : L * A = diagonal lam * L := by
+    rw [← hΛ, Matrix.mul_assoc _ R L, hRL, Matrix.mul_one]
+  refine ⟨?_, ?_, ?_⟩
+  · funext k
+    have h := congrFun (congrFun hAR k) m
+    rw [Matrix.mul_apply, mul_diagonal] at h
+    simpa [mulVec, dotProduct, mul_comm] using h
+  · funext k
+    have h := congrFun (congrFun hLA m) k
+    rw [Matrix.mul_apply, diagonal_mul] at h
+    simpa [vecMul, dotProduct] using h
+  · have h := congrFun (congrFun hLR m) m
+    simpa [Matrix.mul_apply, dotProduct] using h
+
+/-- **The eigenvectors of a simple eigenvalue in modal coordinates.** For `L A R = diag λ`,
+`R L = I` and a simple `λ_m` (`λ_k ≠ λ_m` for `k ≠ m`), every right eigenvector `r` of `λ_m` is
+`(L r)_m R_m` and every left eigenvector `l` is `(l R)_m L_m`. -/
+@[tmio T, powerlib_foundation] theorem eigvec_eq_of_modal (hRL : R * L = 1)
+    (hΛ : L * A * R = diagonal lam) {m : ι} (hs : ∀ k, k ≠ m → lam k ≠ lam m) :
+    (∀ r : X → ℂ, A *ᵥ r = lam m • r → r = (L *ᵥ r) m • fun k => R k m) ∧
+      ∀ l : X → ℂ, l ᵥ* A = lam m • l → l = (l ᵥ* R) m • fun k => L m k := by
+  refine ⟨fun r hr => ?_, fun l hl => ?_⟩
+  · -- `L r` is supported on `m`
+    have hc : ∀ k, k ≠ m → (L *ᵥ r) k = 0 := by
+      intro k hk
+      have h1 : (L * A * R) *ᵥ (L *ᵥ r) = lam m • (L *ᵥ r) := by
+        rw [mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, hRL, Matrix.mul_one,
+          ← mulVec_mulVec, hr, mulVec_smul]
+      rw [hΛ] at h1
+      have h2 := congrFun h1 k
+      rw [mulVec_diagonal] at h2
+      simp only [Pi.smul_apply, smul_eq_mul] at h2
+      have h3 : (lam k - lam m) * (L *ᵥ r) k = 0 := by linear_combination h2
+      exact (mul_eq_zero.1 h3).resolve_left (sub_ne_zero.2 (hs k hk))
+    have e : r = R *ᵥ (L *ᵥ r) := by rw [mulVec_mulVec, hRL, one_mulVec]
+    conv_lhs => rw [e]
+    generalize L *ᵥ r = v at hc ⊢
+    funext k
+    simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul]
+    rw [Finset.sum_eq_single m (fun b _ hb => by rw [hc b hb, mul_zero]) (by simp)]
+    ring
+  · -- `l R` is supported on `m`
+    have hd : ∀ k, k ≠ m → (l ᵥ* R) k = 0 := by
+      intro k hk
+      have h1 : (l ᵥ* R) ᵥ* (L * A * R) = lam m • (l ᵥ* R) := by
+        rw [vecMul_vecMul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hRL, Matrix.one_mul,
+          ← vecMul_vecMul, hl, smul_vecMul]
+      rw [hΛ] at h1
+      have h2 := congrFun h1 k
+      rw [vecMul_diagonal] at h2
+      simp only [Pi.smul_apply, smul_eq_mul] at h2
+      have h3 : (lam k - lam m) * (l ᵥ* R) k = 0 := by linear_combination h2
+      exact (mul_eq_zero.1 h3).resolve_left (sub_ne_zero.2 (hs k hk))
+    have e : l = (l ᵥ* R) ᵥ* L := by rw [vecMul_vecMul, hRL, vecMul_one]
+    conv_lhs => rw [e]
+    generalize l ᵥ* R = v at hd ⊢
+    funext k
+    simp only [vecMul, dotProduct, Pi.smul_apply, smul_eq_mul]
+    rw [Finset.sum_eq_single m (fun b _ hb => by rw [hd b hb, zero_mul]) (by simp)]
+
+end LR
 
 /-- Biorthonormal right/left eigenvector data of a diagonalisable complex matrix. -/
 structure ModalBasis (A : Matrix n n ℂ) where
@@ -258,46 +340,23 @@ omit [DecidableEq n] in
 
 /-! ## Residue zero ⇔ uncontrollable or unobservable mode (§2.5) -/
 
-/-- For a simple eigenvalue, every left eigenvector is a multiple of `ψ_i`. -/
-@[tmio T, powerlib_foundation] theorem left_eigvec_eq {i : n} (hsimple : ∀ j, j ≠ i → mb.eig j ≠ mb.eig i)
-    {w : n → ℂ} (hw : vecMul w A = mb.eig i • w) : w = (w ⬝ᵥ mb.v i) • mb.ψ i := by
-  have hzero : ∀ j, j ≠ i → w ⬝ᵥ mb.v j = 0 := by
-    intro j hj
-    have h1 : w ⬝ᵥ (A *ᵥ mb.v j) = mb.eig j * (w ⬝ᵥ mb.v j) := by
-      rw [mb.mulVec_v, dotProduct_smul, smul_eq_mul]
-    have h2 : w ⬝ᵥ (A *ᵥ mb.v j) = mb.eig i * (w ⬝ᵥ mb.v j) := by
-      rw [Matrix.dotProduct_mulVec, hw, smul_dotProduct, smul_eq_mul]
-    have h3 : (mb.eig j - mb.eig i) * (w ⬝ᵥ mb.v j) = 0 := by linear_combination h2 - h1
-    exact (mul_eq_zero.1 h3).resolve_left (sub_ne_zero.2 (hsimple j hj))
-  have hw' : w = vecMul (vecMul w mb.V) mb.Wᵀ := by
-    rw [vecMul_vecMul, mb.V_mul_Wt, vecMul_one]
-  ext k
-  conv_lhs => rw [hw']
-  change ∑ j, vecMul w mb.V j * mb.Wᵀ j k = _
-  rw [Finset.sum_eq_single i (fun j _ hj => by
-    rw [show vecMul w mb.V j = w ⬝ᵥ mb.v j from rfl, hzero j hj, zero_mul]) (by simp)]
-  rfl
+/-- `Wᵀ A V = diag λ`: the modal data as a decomposition `L A R = diag λ`. -/
+@[tmio T, powerlib_foundation] theorem Wt_mul_mul_V : mb.Wᵀ * A * mb.V = diagonal mb.eig := by
+  rw [mb.left, Matrix.mul_assoc, mb.biorth, Matrix.mul_one]
 
-/-- For a simple eigenvalue, every right eigenvector is a multiple of `v_i`. -/
-@[tmio T, powerlib_foundation] theorem right_eigvec_eq {i : n} (hsimple : ∀ j, j ≠ i → mb.eig j ≠ mb.eig i)
-    {x : n → ℂ} (hx : A *ᵥ x = mb.eig i • x) : x = (mb.ψ i ⬝ᵥ x) • mb.v i := by
-  have hzero : ∀ j, j ≠ i → mb.ψ j ⬝ᵥ x = 0 := by
-    intro j hj
-    have h1 : mb.ψ j ⬝ᵥ (A *ᵥ x) = mb.eig i * (mb.ψ j ⬝ᵥ x) := by
-      rw [hx, dotProduct_smul, smul_eq_mul]
-    have h2 : mb.ψ j ⬝ᵥ (A *ᵥ x) = mb.eig j * (mb.ψ j ⬝ᵥ x) := by
-      rw [Matrix.dotProduct_mulVec, mb.vecMul_ψ, smul_dotProduct, smul_eq_mul]
-    have h3 : (mb.eig j - mb.eig i) * (mb.ψ j ⬝ᵥ x) = 0 := by linear_combination h1 - h2
-    exact (mul_eq_zero.1 h3).resolve_left (sub_ne_zero.2 (hsimple j hj))
-  have hx' : x = mb.V *ᵥ (mb.Wᵀ *ᵥ x) := by
-    rw [Matrix.mulVec_mulVec, mb.V_mul_Wt, Matrix.one_mulVec]
-  ext k
-  conv_lhs => rw [hx']
-  change ∑ j, mb.V k j * (mb.Wᵀ *ᵥ x) j = _
-  rw [Finset.sum_eq_single i (fun j _ hj => by
-    rw [show (mb.Wᵀ *ᵥ x) j = mb.ψ j ⬝ᵥ x from rfl, hzero j hj, mul_zero]) (by simp)]
-  change mb.V k i * (mb.ψ i ⬝ᵥ x) = (mb.ψ i ⬝ᵥ x) * mb.V k i
-  ring
+/-- For a simple eigenvalue, every left eigenvector is a multiple of `ψ_i`
+(`eigvec_eq_of_modal`). -/
+@[tmio T, powerlib_foundation] theorem left_eigvec_eq {i : n}
+    (hsimple : ∀ j, j ≠ i → mb.eig j ≠ mb.eig i) {w : n → ℂ} (hw : vecMul w A = mb.eig i • w) :
+    w = (w ⬝ᵥ mb.v i) • mb.ψ i :=
+  (eigvec_eq_of_modal mb.V_mul_Wt mb.Wt_mul_mul_V hsimple).2 w hw
+
+/-- For a simple eigenvalue, every right eigenvector is a multiple of `v_i`
+(`eigvec_eq_of_modal`). -/
+@[tmio T, powerlib_foundation] theorem right_eigvec_eq {i : n}
+    (hsimple : ∀ j, j ≠ i → mb.eig j ≠ mb.eig i) {x : n → ℂ} (hx : A *ᵥ x = mb.eig i • x) :
+    x = (mb.ψ i ⬝ᵥ x) • mb.v i :=
+  (eigvec_eq_of_modal mb.V_mul_Wt mb.Wt_mul_mul_V hsimple).1 x hx
 
 /-- PBH form of a vanishing modal residue: for a simple eigenvalue `λ_i`, the SISO residue
 `(c v_i)(ψ_iᵀ b)` is zero iff some left eigenvector of `λ_i` is orthogonal to `b`

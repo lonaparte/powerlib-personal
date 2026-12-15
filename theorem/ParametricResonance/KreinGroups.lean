@@ -1647,7 +1647,8 @@ omit [Fintype n] in
 
 /-- **The pumped network is Hamiltonian.** For `Lᵀ = L`, `Pᵀ = P` the matrix
 `A₀ + ε Re{A₁ e^{jωt}}` of `φ̈ + (L + εP cos ωt)φ = 0` (`A₁ = modMatrix P`) satisfies
-`Aᵀ J + J A = 0`, `J = −Matrix.J`, for every pump frequency `ω`, `ε` and `t`. -/
+`Aᵀ J + J A = 0`, `J = −Matrix.J`, for every pump frequency `ω`, `ε` and `t`
+(`NetworkOscillator.stateMatrix_hamiltonian` for `L + ε P cos ωt`). -/
 @[tmio T, powerlib_foundation] theorem network_hamiltonian {L : Matrix n n ℝ} (hL : Lᵀ = L)
     {Pm : Matrix n n ℂ} (hP : Pmᵀ = Pm) (ω ε t : ℝ) :
     (physJ (stateMatrix L 0) 0 (modMatrix Pm) (fun _ _ => 0) ω ε t)ᵀ * -Matrix.J n ℝ +
@@ -1668,9 +1669,12 @@ omit [Fintype n] in
     abel
   have hK : (L + ε • modReal Pm ω t)ᵀ = L + ε • modReal Pm ω t := by
     rw [transpose_add, transpose_smul, hL, hS]
-  rw [hM, NetworkOscillator.negJ_eq, fromBlocks_transpose, fromBlocks_multiply,
-    fromBlocks_multiply, fromBlocks_add, transpose_neg, hK]
-  simp
+  have hA : fromBlocks 0 1 (-(L + ε • modReal Pm ω t)) 0 =
+      stateMatrix (L + ε • modReal Pm ω t) 0 := by
+    rw [NetworkOscillator.stateMatrix_eq, neg_zero]
+  rw [hM, hA]
+  exact (NetworkOscillator.stateMatrix_hamiltonian hK (P := (0 : Matrix n n ℂ))
+    (transpose_zero)).1
 
 /-- Equal multipliers `e^{jxT} = e^{jyT}` iff `e^{j(x − y)T} = 1`. -/
 @[tmio T, powerlib_foundation] theorem exp_eq_iff (T x y : ℝ) :

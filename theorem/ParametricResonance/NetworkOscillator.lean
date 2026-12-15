@@ -84,11 +84,13 @@ Results.
   `(μ² + μ D + L) x = 0`); `generalForm_eq` (`A₀ + (ε/2)(e A₁ + ē Ā₁)` is the state matrix of
   `L + ε Re(e) P`: the same `ε` on both sides).
 * Lemma `lem:paper` and `tab:dict`: `stateMatrix_mulVec_modeVec` (`A₀ r = jΩ r`);
-  `kreinQ_modeVec` (`s = 2Ω`, hence (H4): equal Krein signs for `Ω > 0`); `kreinLeft_modeVec`
-  (`l_mᴴ = r_mᴴ J/(2jΩ_m)` is a left eigenvector, `l_mᴴ r_n = (Ω_m + Ω_n)/(2Ω_m) v_mᴴ v_n`,
-  `l_mᴴ r̄_n = (Ω_m − Ω_n)/(2Ω_m) v_mᴴ v̄_n`); `pump_modeVec` (`g_lm = (j/(2Ω_l)) v_lᴴ P v̄_m`,
-  `h_lm = (j/(2Ω_l)) v_lᴴ P v_m`); `sumK_modeVec` (`K⁺_lm = |v_lᵀ P̄ v_m|²/(4Ω_lΩ_m)`,
-  `K⁻_lm = −|v_lᴴ P v_m|²/(4Ω_lΩ_m)`); `diffK_eq_neg_sumK` (`K⁻ = −K⁺` for real `P`, `v_l`);
+  `kreinQ_modeVec` (`s = 2Ω`, hence (H4): equal Krein signs for `Ω > 0`);
+  `kreinLeft_modeVec_dotProduct` (`l_mᴴ [x; y] = (2jΩ_m)⁻¹ (jΩ_m v_mᴴx + v_mᴴy)`);
+  `kreinLeft_modeVec` (`l_mᴴ = r_mᴴ J/(2jΩ_m)` is a left eigenvector,
+  `l_mᴴ r_n = (Ω_m + Ω_n)/(2Ω_m) v_mᴴ v_n`, `l_mᴴ r̄_n = (Ω_m − Ω_n)/(2Ω_m) v_mᴴ v̄_n`);
+  `pump_modeVec` (`g_lm = (j/(2Ω_l)) v_lᴴ P v̄_m`, `h_lm = (j/(2Ω_l)) v_lᴴ P v_m`);
+  `sumK_modeVec` (`K⁺_lm = |v_lᵀ P̄ v_m|²/(4Ω_lΩ_m)`, `K⁻_lm = −|v_lᴴ P v_m|²/(4Ω_lΩ_m)`);
+  `diffK_eq_neg_sumK` (`K⁻ = −K⁺` for real `P`, `v_l`);
   `damping_eq` (`−diag(0, D) = J [[0, D], [0, 0]]`), `pumpBar_damping` (a modulated damping
   `D`: `l_vᴴ (−diag(0, D)) [x; y] = (j/(2Ω)) vᴴ D y`).
 * `cor:thm1`: `sum_tongue` — along `Δ = a ε` the sum-type slow flow is unstable iff
@@ -334,6 +336,15 @@ every mode with `Ω > 0` has the same Krein sign. -/
   push_cast
   ring
 
+/-- The Krein row `l_mᴴ = r_mᴴ J/(2jΩ_m)` of the mode `r_m = [v_m; jΩ_m v_m]` (`‖v_m‖ = 1`) read
+against `[x; y]`: `l_mᴴ [x; y] = (2jΩ_m)⁻¹ (jΩ_m v_mᴴx + v_mᴴy)` (any `Ω_m`). -/
+@[tmio T, powerlib_foundation] theorem kreinLeft_modeVec_dotProduct {Ωm : ℝ} {vm : n → ℂ}
+    (hvm : star vm ⬝ᵥ vm = 1) (x y : n → ℂ) :
+    kreinLeft (-J n ℂ) (modeVec Ωm vm) ⬝ᵥ Sum.elim x y =
+      (I * ((2 * Ωm : ℝ) : ℂ))⁻¹ * ((Ωm : ℂ) * I * (star vm ⬝ᵥ x) + star vm ⬝ᵥ y) := by
+  rw [kreinLeft, kreinQ_modeVec Ωm hvm, smul_dotProduct, ← dotProduct_mulVec,
+    star_modeVec_dotProduct_negJ, smul_eq_mul]
+
 /-- Lemma `lem:paper`, left eigenvectors and their normalization (table `tab:dict`): for
 `r_m = [v_m; jΩ_m v_m]` with `‖v_m‖ = 1` and `L` symmetric with `L v_m = Ω_m² v_m`, the row
 `l_mᴴ = r_mᴴ J/(2jΩ_m)` (`kreinLeft`, `kreinQ_modeVec`) is a left eigenvector of `A₀` for `jΩ_m`,
@@ -350,11 +361,7 @@ orthonormal real eigenbasis (the paper's orthogonal `V`) this is `l_mᴴ r_n = �
         (Ωm + Ωn) / (2 * Ωm) * (star vm ⬝ᵥ vn) ∧
       kreinLeft (-J n ℂ) (modeVec Ωm vm) ⬝ᵥ star (modeVec Ωn vn) =
         (Ωm - Ωn) / (2 * Ωm) * (star vm ⬝ᵥ star vn) := by
-  have hrow : ∀ x y : n → ℂ, kreinLeft (-J n ℂ) (modeVec Ωm vm) ⬝ᵥ Sum.elim x y =
-      (I * ((2 * Ωm : ℝ) : ℂ))⁻¹ * ((Ωm : ℂ) * I * (star vm ⬝ᵥ x) + star vm ⬝ᵥ y) := by
-    intro x y
-    rw [kreinLeft, kreinQ_modeVec Ωm hvm, smul_dotProduct, ← dotProduct_mulVec,
-      star_modeVec_dotProduct_negJ, smul_eq_mul]
+  have hrow := kreinLeft_modeVec_dotProduct (Ωm := Ωm) hvm
   have hc : ∀ a b x : ℂ, (I * ((2 * Ωm : ℝ) : ℂ))⁻¹ * (a * I * x + b * I * x) =
       (a + b) / (2 * Ωm) * x := by
     intro a b x

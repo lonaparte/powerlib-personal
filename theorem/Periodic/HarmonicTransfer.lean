@@ -53,8 +53,10 @@ Results.
 * `twisted_not_unique`, `not_exists_twisted`, `free_twisted_unique_iff` — at a multiplier no
   twisted solution is unique (free mode `Φ(t, 0) v`), and none exists when a left eigenvector `w`
   (`wᵀ M = z wᵀ`) has `wᵀ ∫₀ᵀ Φ(T, s) f(s) ds ≠ 0` (resonance).
-* `fourierCoeffOn_deriv`, `fourierCoeffOn_const`, `fourierCoeffOn_sum`, `norm_fourierCoeffOn_le` —
-  vector Fourier coefficients over one period: derivative rule, constants, linearity, sup bound.
+* `fourierCoeffOn_map_clm`, `fourierCoeffOn_apply`, `fourierCoeffOn_deriv`,
+  `fourierCoeffOn_const`, `fourierCoeffOn_sum`, `norm_fourierCoeffOn_le` — vector Fourier
+  coefficients over one period: continuous linear maps and evaluation commute with them,
+  derivative rule, constants, linearity, sup bound.
 * `emp_existsUnique`, `empProfile_periodic` — the EMP steady state: for `det(e^{iωT} I − M) ≠ 0`,
   exactly one global solution `x = e^{iωt} p`, `p` `T`-periodic, with the closed form of `p(0)`.
 * `emp_unique_iff` — every input `e^{iωt} B ū` has exactly one EMP response iff
@@ -472,21 +474,30 @@ omit [Fintype X] [DecidableEq X] in
     Continuous fun x : ℝ => fourier k (x : AddCircle T) :=
   (fourier k).continuous.comp (AddCircle.continuous_mk' T)
 
+omit [Fintype X] [DecidableEq X] in
+/-- **Continuous linear maps commute with the Fourier coefficient over `[0, T]`:**
+`c_k(t ↦ L p(t)) = L c_k(p)` for a continuous signal `p`. -/
+@[tmio T, powerlib_foundation] theorem fourierCoeffOn_map_clm (hT : 0 < T) {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [CompleteSpace F] (L : E →L[ℂ] F) {p : ℝ → E} (hp : Continuous p)
+    (k : ℤ) : fourierCoeffOn hT (fun t => L (p t)) k = L (fourierCoeffOn hT p k) := by
+  have hint : IntervalIntegrable (fun x : ℝ => fourier (-k) (x : AddCircle (T - 0)) • p x)
+      MeasureTheory.volume 0 T :=
+    ((continuous_fourier_coe _ _).smul hp).intervalIntegrable 0 T
+  rw [fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral, L.map_smul_of_tower,
+    ← L.intervalIntegral_comp_comm hint]
+  congr 2
+  funext x
+  rw [L.map_smul]
+
 omit [DecidableEq X] in
 /-- Evaluation commutes with the Fourier coefficient over `[0, T]` of a continuous vector
 signal. -/
 @[tmio T, powerlib_foundation] theorem fourierCoeffOn_apply (hT : 0 < T) {p : ℝ → X → ℂ}
     (hp : Continuous p) (k : ℤ) (i : X) :
-    fourierCoeffOn hT p k i = fourierCoeffOn hT (fun t => p t i) k := by
-  rw [fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral, Pi.smul_apply]
-  congr 1
-  have hint : IntervalIntegrable (fun x : ℝ => fourier (-k) (x : AddCircle (T - 0)) • p x)
-      MeasureTheory.volume 0 T :=
-    ((continuous_fourier_coe _ _).smul hp).intervalIntegrable 0 T
-  have h := (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : X => ℂ) i).intervalIntegral_comp_comm
-    hint
-  simp only [ContinuousLinearMap.proj_apply, Pi.smul_apply] at h
-  exact h.symm
+    fourierCoeffOn hT p k i = fourierCoeffOn hT (fun t => p t i) k :=
+  (fourierCoeffOn_map_clm hT (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : X => ℂ) i) hp
+    k).symm
 
 omit [DecidableEq X] in
 /-- **Periodic integration by parts.** For a `C¹` signal with `p(T) = p(0)`:

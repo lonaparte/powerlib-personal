@@ -56,8 +56,8 @@ Results.
   bounded by `2 ‖G‖ ‖g − P g‖`; two-sided bounds.
 * `emp_modal`, `emp_modal_le`, `emp_precursor_bounds` — the same for the EMP steady state of a
   periodic system (unique existence included).
-* `det_characteristicMatrix_neg_one`, `one_add_trace_add_det_eq`, `half_frequency_two_state`,
-  `half_frequency_gain_two_state` — two-state systems at `ωT = π`: `d x(0) = (M − (1 + tr M) I) g`,
+* `one_add_trace_add_det_eq`, `half_frequency_two_state`, `half_frequency_gain_two_state` —
+  two-state systems at `ωT = π`: `d x(0) = (M − (1 + tr M) I) g`,
   `‖x(0)‖ = ‖n‖/|d|` for `d ≠ 0`, no EMP response for `d = 0`, `n ≠ 0`.
 * `nf_flip_distance`, `nf_flip_distance_bounds`, `nf_half_frequency_precursor` — resonant normal
   form: `d = (1 − e^{(w − σ)T})(1 − e^{−(w + σ)T})`, `T² e^{−2σT} δ ≤ d ≤ T² δ`, and
@@ -195,32 +195,6 @@ the response along the eigenprojection is the forcing component divided by `z �
 
 variable [DecidableEq m]
 
-@[tmio T, powerlib_foundation] private theorem reduced_mul {E : Matrix ι ι ℂ} {e : ℂ}
-    {V : Matrix ι m ℂ} {W : Matrix m ι ℂ} (hEV : E * V = e • V) (hWE : W * E = e • W)
-    (hWV : W * V = 1) (hmult : E.charpoly.rootMultiplicity e = Fintype.card m) :
-    LinearAlgebra.Semisimple.reducedResolvent E e V W * (E - e • (1 : Matrix ι ι ℂ)) =
-      1 - V * W := by
-  set A := E - e • (1 : Matrix ι ι ℂ) + V * W with hA
-  have hdet : IsUnit A.det :=
-    (Matrix.isUnit_iff_isUnit_det _).mp (LinearAlgebra.Semisimple.isUnit_bordered hEV hWE hWV hmult)
-  have hAV : A * V = V := by
-    rw [hA, Matrix.add_mul, Matrix.sub_mul, hEV, Matrix.smul_mul, Matrix.one_mul,
-      Matrix.mul_assoc, hWV, Matrix.mul_one]
-    abel
-  have hWA : W * A = W := by
-    rw [hA, Matrix.mul_add, Matrix.mul_sub, hWE, Matrix.mul_smul, Matrix.mul_one,
-      ← Matrix.mul_assoc, hWV, Matrix.one_mul]
-    abel
-  have hAiV : A⁻¹ * V = V := by
-    conv_lhs => rw [← hAV]
-    rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hdet, Matrix.one_mul]
-  have e1 : E - e • (1 : Matrix ι ι ℂ) = A - V * W := by rw [hA]; abel
-  rw [LinearAlgebra.Semisimple.reducedResolvent, ← hA, e1, Matrix.sub_mul, Matrix.mul_sub,
-    Matrix.mul_sub, Matrix.nonsing_inv_mul _ hdet, ← Matrix.mul_assoc A⁻¹ V W, hAiV,
-    Matrix.mul_assoc V W A, hWA, Matrix.mul_assoc V W (V * W), ← Matrix.mul_assoc W V W, hWV,
-    Matrix.one_mul]
-  abel
-
 /-- **The non-modal part of the response is bounded.** Let `e` be a semisimple eigenvalue of `E`
 of multiplicity `m` with right and left eigenbases `E V = e V`, `W E = e W`, `W V = I`
 (eigenprojection `P = V W`) and reduced resolvent `G` (`LinearAlgebra.Semisimple.reducedResolvent`).
@@ -269,7 +243,7 @@ For `z ≠ e` with `|z − e| ‖G‖ ≤ 1/2`, `zI − E` is invertible and
     rw [sub_smul]; abel
   have hGz : G * (z • (1 : Matrix ι ι ℂ) - E) = (z - e) • G - (1 - V * W) := by
     rw [hzE, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_one, hG,
-      reduced_mul hEV hWE hWV hmult]
+      (LinearAlgebra.Semisimple.reduced_props hEV hWE hWV hmult).2.2.2]
   have hGh : G *ᵥ h = (z - e) • (G *ᵥ y) - y := by
     rw [← hRy, Matrix.mulVec_mulVec, hGz, Matrix.sub_mulVec, Matrix.smul_mulVec,
       Matrix.sub_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec, hWy, Matrix.mulVec_zero,
@@ -421,17 +395,14 @@ variable {A : ℝ → Matrix (Fin 2) (Fin 2) ℝ} {T : ℝ}
     (Linear.complexify M - ((1 + M.trace : ℝ) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ)) *
         Linear.characteristicMatrix M (-1) =
       ((1 + M.trace + M.det : ℝ) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Linear.characteristicMatrix, Matrix.mul_apply, Fin.sum_univ_two, Matrix.trace_fin_two,
-      Matrix.det_fin_two, Matrix.one_apply] <;> ring
-
-/-- `det(−I − M) = 1 + tr M + det M = det(I + M)` for a real `2 × 2` matrix. -/
-@[tmio T, powerlib_foundation] theorem det_characteristicMatrix_neg_one
-    (M : Matrix (Fin 2) (Fin 2) ℝ) :
-    (Linear.characteristicMatrix M (-1)).det = ((1 + M.trace + M.det : ℝ) : ℂ) := by
-  simp [Linear.characteristicMatrix, Matrix.det_fin_two, Matrix.trace_fin_two]
-  ring
+  have hCH := Criteria.sq_eq_trace_smul_sub_det_smul_fin_two (Linear.complexify M)
+  have ht : (Linear.complexify M).trace = (M.trace : ℂ) := by simp [Matrix.trace_fin_two]
+  have hd : (Linear.complexify M).det = (M.det : ℂ) := by simp [Matrix.det_fin_two]
+  rw [ht, hd, pow_two] at hCH
+  simp only [Linear.characteristicMatrix, Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul,
+    Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, hCH]
+  push_cast
+  module
 
 /-- **The flip distance is the product over the multipliers.** If `μ ≠ 0` is a Floquet multiplier
 of a real `2 × 2` matrix `M` (the other one is `det M/μ`), then
@@ -439,15 +410,7 @@ of a real `2 × 2` matrix `M` (the other one is `det M/μ`), then
 @[tmio T, powerlib_foundation] theorem one_add_trace_add_det_eq (M : Matrix (Fin 2) (Fin 2) ℝ)
     {μ : ℂ} (hμ : μ ∈ spectrum ℂ (Linear.complexify M)) (hμ0 : μ ≠ 0) :
     ((1 + M.trace + M.det : ℝ) : ℂ) = (1 + μ) * (1 + (M.det : ℂ) / μ) := by
-  have hdet : (Linear.characteristicMatrix M μ).det = 0 := by
-    by_contra h
-    apply spectrum.mem_iff.mp hμ
-    rw [Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det]
-    exact isUnit_iff_ne_zero.mpr h
-  have hq : μ ^ 2 - (M.trace : ℂ) * μ + (M.det : ℂ) = 0 := by
-    rw [← hdet]
-    simp [Linear.characteristicMatrix, Matrix.det_fin_two, Matrix.trace_fin_two]
-    ring
+  have hq := Periodic.mem_spectrum_iff_root.mp hμ
   field_simp
   push_cast
   linear_combination (-1 : ℂ) * hq
@@ -507,7 +470,9 @@ hypotheses of `half_frequency_two_state`, with `d = 1 + tr M + det M` and
   have hz : cexp (↑(ω * T) * I) = -1 := by rw [hω, Complex.exp_pi_mul_I]
   refine ⟨fun hd => ?_, fun hd hn ⟨x, hx, hper⟩ => ?_⟩
   · have hdet : (Linear.characteristicMatrix (monodromy A T 0) (cexp (↑(ω * T) * I))).det ≠ 0 := by
-      rw [hz, det_characteristicMatrix_neg_one]
+      rw [hz, Criteria.det_characteristicMatrix_fin_two,
+        show ∀ t d : ℝ, (-1 : ℂ) ^ 2 - (t : ℂ) * -1 + d = ((1 + t + d : ℝ) : ℂ) from
+          fun t d => by push_cast; ring]
       exact_mod_cast hd
     obtain ⟨x, hx, hxu⟩ := emp_existsUnique hA hP hb hbP hdet
     refine ⟨x, ⟨hx.1, ?_⟩, fun y hy => hxu y ⟨hy.1, ?_⟩⟩

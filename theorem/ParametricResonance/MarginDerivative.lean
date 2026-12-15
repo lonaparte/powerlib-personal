@@ -27,7 +27,7 @@ Scope.
   within `Kε²` of `−1 − εTλ₁`, the other cluster multiplier near `−1 − εTλ₂`,
   `λ₁ − λ₂ = 2w(r) > 0`, but that statement does not expose the multiplicity.
 * Not proved: that `m'(ε, r) = −εT w'(r) + O(ε²)` uniformly in `r` (the pointwise form of
-  `MarginRateUniform.averagingN_margin_secant_rate`). By the formula above this needs the
+  `MarginRate.averagingN_margin_secant_rate`). By the formula above this needs the
   eigenvector projection `v w/(w v)` of `μ_c` to be `O(ε)`-close, uniformly in `r`, to the
   projection on the slow eigenvector of `M_slow(r)` in the critical plane (an eigenvector
   perturbation bound inside the cluster at `−1`, which has an `O(ε)` gap), together with
@@ -234,8 +234,8 @@ multiplier in `B(e, ρ)` the margin `1 − |μ(r)|` is differentiable at `r₀` 
   rw [e2]
   congr 3
   have e3 : ∀ N : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ,
-      (ε • N).map (algebraMap ℝ ℂ) = (ε : ℂ) • N.map (algebraMap ℝ ℂ) := by
-    intro N; ext i j; simp
+      (ε • N).map (algebraMap ℝ ℂ) = (ε : ℂ) • N.map (algebraMap ℝ ℂ) :=
+    Linear.complexify_smul ε
   rw [e3, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul, mul_div_assoc]
 
 end powerlib.ParametricResonance.MarginDerivative

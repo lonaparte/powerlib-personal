@@ -61,9 +61,9 @@ Results.
   half-frequency wave plus a `T`-periodic part; `halfEnergy_signature`, `norm_sqrt_mul` — the
   combined signature of such a record (constant, bounded, positive with a nonzero half-integer
   coefficient and asymptotic to no `T`-periodic signal once `4c² < ‖a‖²`).
-* `exists_stein_in_interval`, `halfEnergy_growth_of_real_multiplier`,
-  `escape_of_real_multiplier` — unstable side along a real multiplier (real eigenvector from
-  `Periodic.exists_real_eigvec`).
+* `halfEnergy_growth_of_real_multiplier`, `escape_of_real_multiplier` — unstable side along a
+  real multiplier (real eigenvector from `Periodic.exists_real_eigvec`, Stein certificate from
+  `Map.exists_stein_in_interval`).
 * `exp_halfEnergy_growth`, `mode_energy_split`, `intEnergy_lt_halfEnergy_iff`,
   `differenced_mode` — the multiplier sign: growth alone does not identify `μ < 0`; the ratio of
   half-integer to integer energy of the differenced record does.
@@ -589,28 +589,6 @@ section Instability
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-/-- **Stein certificate with the rate in a prescribed interval.** For a real matrix `D` and
-`0 ≤ b < c` there are `a ∈ (b, c)` and `H` with `Dᵀ H D − a² H = I`: `a` avoids the finitely many
-values `√(Re(ξν))` over pairs of eigenvalues, so the Stein operator is invertible
-(`Map.steinOp_injective`). -/
-@[tmio T, powerlib_foundation] theorem exists_stein_in_interval (D : Matrix X X ℝ) {b c : ℝ}
-    (hb : 0 ≤ b) (hbc : b < c) :
-    ∃ (a : ℝ) (H : Matrix X X ℝ), b < a ∧ a < c ∧ Dᵀ * H * D - a ^ 2 • H = 1 := by
-  set Tm : Module.End ℂ (X → ℂ) := (D.map (algebraMap ℝ ℂ)).mulVecLin with hTdef
-  set S : Set ℝ := (fun z : ℂ × ℂ => Real.sqrt ((z.1 * z.2).re)) ''
-    (spectrum ℂ Tm ×ˢ spectrum ℂ Tm) with hSdef
-  have hS : S.Finite := (Tm.finite_spectrum.prod Tm.finite_spectrum).image _
-  obtain ⟨a, ⟨hba, hac⟩, haS⟩ := (Set.Ioo_infinite hbc).exists_notMem_finite hS
-  have hres : ∀ ξ ν, Tm.HasEigenvalue ξ → Tm.HasEigenvalue ν → ξ * ν ≠ ((a ^ 2 : ℝ) : ℂ) := by
-    intro ξ ν hξ hν heq
-    apply haS
-    refine ⟨(ξ, ν), ⟨hξ.mem_spectrum, hν.mem_spectrum⟩, ?_⟩
-    show Real.sqrt ((ξ * ν).re) = a
-    rw [heq, Complex.ofReal_re, Real.sqrt_sq (by linarith)]
-  obtain ⟨H, hH⟩ :=
-    LinearMap.injective_iff_surjective.mp (powerlib.Map.steinOp_injective D (a ^ 2) hres) 1
-  exact ⟨a, H, hba, hac, hH⟩
-
 /-- One interval of a solution of `ḋ = J(t) d + r`, `‖r‖ ≤ κ ‖d‖`: Grönwall growth
 `‖d(t)‖ ≤ ‖d(τ)‖ e^{(M+κ)(t−τ)}` and the distance `κ e^{(M+κ)h} g(h) ‖d(τ)‖` from the linear
 prediction `Φ(τ + h, τ) d(τ)` (`g` the Grönwall factor of `‖J‖ ≤ M`). -/
@@ -775,7 +753,7 @@ omit [DecidableEq X] in
         a ^ 2 * (z ⬝ᵥ (H *ᵥ z)) ≤ (D *ᵥ z + r) ⬝ᵥ (H *ᵥ (D *ᵥ z + r))) ∧
       (∀ σ, 0 ≤ σ → σ ≤ σ₀ → ∀ (θ : ℝ) (q : X → ℝ), ‖q‖ ≤ σ * |θ| * ‖v‖ →
         θ ^ 2 * P / 2 ≤ ((θ * (1 - μ)) • v + q) ⬝ᵥ (H *ᵥ ((θ * (1 - μ)) • v + q))) := by
-  obtain ⟨a, H, hba, haμ, hst⟩ := exists_stein_in_interval D hb hbμ
+  obtain ⟨a, H, hba, haμ, -, hst⟩ := powerlib.Map.exists_stein_in_interval D hb hbμ
   have ha0 : 0 < a := by linarith
   obtain ⟨Q, hQ⟩ : ∃ Q, Q = (Fintype.card X : ℝ) * ‖H‖ := ⟨_, rfl⟩
   have hQ0 : 0 ≤ Q := by rw [hQ]; positivity

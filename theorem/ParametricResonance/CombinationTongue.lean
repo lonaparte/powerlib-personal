@@ -55,7 +55,8 @@ Results.
   root with positive real part exists iff the radicand is off `(−∞, 0]`), `undamped_unstable_iff`
   (unstable iff `ε²K − Δ² ∉ (−∞, 0]`), `undamped_unstable_iff_real` (real `K`: unstable iff
   `|Δ| < |ε| √K`; for `K ≤ 0` never), `undamped_re_eq_zero` (real `K ≤ 0`: every root has
-  `Re μ = 0`), `undamped_unstable_of_im_ne_zero` (non-real `K`, `ε ≠ 0`: unstable for every `Δ`).
+  `Re μ = 0`), `unstable_im_eq_zero` (real `K`: an unstable root is real),
+  `undamped_unstable_of_im_ne_zero` (non-real `K`, `ε ≠ 0`: unstable for every `Δ`).
 * (c) Damped: `charFun_hurwitz_iff_disc` — Hurwitz iff `σ_l + σ_m > 0` and
   `(|w| + Re w)/2 < σ̄²` (`(|w| + Re w)/2 = (Re w^{1/2})²`); `charFun_hurwitz_iff_boundary` —
   Hurwitz iff `σ_l + σ_m > 0` and `Re k < L`, `L = σ_lσ_m + Δ²/4 − ((Im k + dΔ/2)/(σ_l + σ_m))²`
@@ -419,6 +420,16 @@ def boundaryLHS (σl σm Δ : ℝ) (k : ℂ) : ℝ :=
   rw [h0] at hre
   have : 0 < μ.re * μ.re := mul_self_pos.mpr hne
   nlinarith [sq_nonneg ε, sq_nonneg Δ]
+
+/-- In the undamped slow flow with real `K` an unstable root is real: `Re μ > 0 ⇒ Im μ = 0`. -/
+@[tmio T, powerlib_foundation] theorem unstable_im_eq_zero {Δ ε κ : ℝ} {μ : ℂ}
+    (h : charFun 0 0 Δ (((ε ^ 2 / 4 : ℝ) : ℂ) * κ) μ = 0) (hre : 0 < μ.re) : μ.im = 0 := by
+  rw [charFun_undamped_iff] at h
+  have him := congrArg Complex.im h
+  simp only [sq, mul_im] at him
+  norm_num at him
+  have h2 : μ.re * μ.im = 0 := by linear_combination him / 2
+  exact (mul_eq_zero.mp h2).resolve_left hre.ne'
 
 /-- (b) Undamped, non-real `K`: unstable for every `ε ≠ 0` and every `Δ`. -/
 @[tmio T, powerlib_foundation] theorem undamped_unstable_of_im_ne_zero {ε : ℝ} (hε : ε ≠ 0)

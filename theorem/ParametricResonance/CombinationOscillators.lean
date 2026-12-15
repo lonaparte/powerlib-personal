@@ -257,8 +257,8 @@ private theorem pairW_firstTerm {l₁ l₂ Ω κ : ℝ} (h₁ : l₁ ≠ 0) (h�
       { toFun := fun M => (pairW l₁ l₂ * M.map (algebraMap ℝ ℂ) * pairV l₁ l₂) i j
         map_add' := fun M N => by simp [Matrix.map_add, Matrix.mul_add, Matrix.add_mul]
         map_smul' := fun c M => by
-          have : (c • M).map (algebraMap ℝ ℂ) = (c : ℂ) • M.map (algebraMap ℝ ℂ) := by
-            ext; simp
+          have : (c • M).map (algebraMap ℝ ℂ) = (c : ℂ) • M.map (algebraMap ℝ ℂ) :=
+            Linear.complexify_smul c M
           rw [this, Matrix.mul_smul, Matrix.smul_mul]; simp [Complex.real_smul] }
     have hc : Continuous fun s => expS A (T - s) * A₁ s * expS A s :=
       (((BlockAveraging.continuous_expS A).comp (continuous_const.sub continuous_id)).mul

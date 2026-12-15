@@ -283,10 +283,6 @@ def plant (m : Plant n p) (T S : Matrix (Fin n) (Fin n) ℝ) (w : ℝ)
     (Su Ty : Matrix (Fin p) (Fin p) ℝ) : Plant n p :=
   ⟨rebaseMatrix T S w m.A, w⁻¹ • (T * m.B * Su), Ty * m.C * S, Ty * m.D * Su⟩
 
-@[tmio T, powerlib_foundation] private lemma complexify_smul (c : ℝ) {m' n' : Type*} (M : Matrix m' n' ℝ) :
-    complexify (c • M) = (c : ℂ) • complexify M := by
-  ext i j; simp
-
 /-- Reversing the output sign of a plant (`LTI.negOutput`, read with the output as a port current
 the `Y^IN = −Y^OUT` translation) is the change of output basis `−1` with unit time base; its
 transfer matrix is `transfer_rebase` at this basis. -/

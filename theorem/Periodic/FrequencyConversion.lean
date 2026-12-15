@@ -33,7 +33,7 @@ harmonic forced response); ENTSO-E/WindEurope Technical Group on Forced Oscillat
 
 Results.
 * `fourierCoeffOn_add`, `fourierCoeffOn_mulVec` — additivity and matrix linearity of the
-  Fourier coefficients of continuous vector signals.
+  Fourier coefficients of continuous vector signals (`HarmonicTransfer.fourierCoeffOn_map_clm`).
 * `harmonic_balance` — `(i(ω + kΩ) I − A₀) c_k(p) = c_k(b) + c_k(A₁ p)` for every EMP response
   and every `k` (exact, any pump amplitude).
 * `norm_emp_le` — `‖x(t)‖ ≤ K K_R K C T + K C T` on `[0, T]` for every EMP response to
@@ -73,18 +73,8 @@ omit [DecidableEq X] in
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] theorem fourierCoeffOn_mulVec (hT : 0 < T) {Y : Type*}
     [Fintype Y] (N : Matrix Y X ℂ) {p : ℝ → X → ℂ} (hp : Continuous p) (k : ℤ) :
-    fourierCoeffOn hT (fun t => N *ᵥ p t) k = N *ᵥ fourierCoeffOn hT p k := by
-  have hf : Continuous fun x : ℝ => (fourier (-k) (x : AddCircle (T - 0)) : ℂ) :=
-    (fourier (-k)).continuous.comp (AddCircle.continuous_mk' _)
-  set L : (X → ℂ) →L[ℂ] (Y → ℂ) := LinearMap.toContinuousLinearMap (Matrix.mulVecLin N) with hL
-  have hLv : ∀ v, L v = N *ᵥ v := fun v => rfl
-  have hc := L.intervalIntegral_comp_comm (μ := MeasureTheory.volume) (a := 0) (b := T)
-    (f := fun x => (fourier (-k) (x : AddCircle (T - 0)) : ℂ) • p x)
-    ((hf.smul hp).intervalIntegrable 0 T)
-  rw [fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral, ← hLv, L.map_smul_of_tower, ← hc]
-  congr 2
-  funext x
-  rw [L.map_smul, hLv]
+    fourierCoeffOn hT (fun t => N *ᵥ p t) k = N *ᵥ fourierCoeffOn hT p k :=
+  fourierCoeffOn_map_clm hT (LinearMap.toContinuousLinearMap (Matrix.mulVecLin N)) hp k
 
 /-! ## Harmonic balance -/
 

@@ -44,11 +44,11 @@ Model boundary.
 
 Source: "五类 GFM + GFL 系统的参数振荡" (GFM_five_types_general_form, 2026-12-05) §1.3 (the LTP
 `A₀ + ε Re{A₁e^{jωt}}`, "LTP 不含非线性轨迹带来的 A₂ 项"), §2 conclusion 4, §5 step 2; the orbit
-coefficient `N̄₂` of `SecondOrderOrbit.n2Mean`.
+coefficient `N̄₂` of `ForcedOrbit.n2Mean`.
 
 Results.
 * Jets of one-variable functions: `jet_line`, `jet_lin`, `jet_congr`.
-* Derivatives along lines: `hasDerivAt_line`, `fderiv_line` (the real-valued case of
+* Derivatives along lines: `hasDerivAt_line` (first derivatives through a functional:
   `PolynomialField.fderiv_line`), `fderiv2_line`, `matX_line`, `smDx_line`, `d2J_line`,
   `fderiv2F_line`, `fderivWC_line`, `x2Mean_eq`.
 * Entries of `∂ₓF`: `matX_apply_eq`, `entryCLM`, `matX_entry`, `differentiableAt_jacX`.
@@ -163,14 +163,6 @@ theorem hasDerivAt_line {J : E → G} {q0 : E} (hJ : DifferentiableAt ℝ J q0) 
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const u).const_add q0
   exact hJ.hasFDerivAt.comp_hasDerivAt_of_eq 0 hl (by simp)
 
-/-- **A first derivative along a line**, read through a functional `Φ` (the real-valued case of
-`PolynomialField.fderiv_line`). -/
-@[tmio T, powerlib_foundation]
-theorem fderiv_line {J : E → G} {q0 : E} (hJ : DifferentiableAt ℝ J q0) (Φ : G →L[ℝ] ℝ)
-    {u : E} {g₁ : ℝ} (hg : HasDerivAt (fun t : ℝ => Φ (J (q0 + t • u))) g₁ 0) :
-    Φ (fderiv ℝ J q0 u) = g₁ :=
-  PolynomialField.fderiv_line hJ Φ u hg
-
 /-- **A second derivative along a line.** For `J` `C²` at `q₀`, a functional `Φ` and the
 line function `φ(t) = Φ(J(q₀ + t u))` with the derivative `g` near `0` and `g'(0) = g₂`:
 `Φ(D²J(q₀)[u, u]) = g₂`. -/
@@ -220,7 +212,7 @@ theorem matX_line {q : (X → ℝ) × (U → ℝ)} (hF : DifferentiableAt ℝ F 
     (h : HasDerivAt (fun t : ℝ => F (q + t • ((Pi.single j 1, 0) : (X → ℝ) × (U → ℝ))) i) d 0) :
     matX F q i j = d := by
   rw [matX_apply_eq]
-  exact fderiv_line hF (ContinuousLinearMap.proj i) h
+  exact PolynomialField.fderiv_line hF (ContinuousLinearMap.proj i) _ h
 
 /-- The functional `M ↦ (M e_j)_i` on linear maps of `ℝ^X`. -/
 def entryCLM (i j : X) : ((X → ℝ) →L[ℝ] (X → ℝ)) →L[ℝ] ℝ :=
@@ -252,7 +244,7 @@ theorem smDx_line {q0 : (X → ℝ) × (U → ℝ)} (hF : ContDiffAt ℝ 2 F q0)
   ext i j
   have h := hD i j
   simp only [matX_entry] at h
-  have e := fderiv_line (differentiableAt_jacX hF) (entryCLM i j) h
+  have e := PolynomialField.fderiv_line (differentiableAt_jacX hF) (entryCLM i j) _ h
   rw [← e]
   show LinearMap.toMatrix' ((fderiv ℝ (jacX F) q0 (y, 0) : (X → ℝ) →L[ℝ] (X → ℝ)) :
     (X → ℝ) →ₗ[ℝ] (X → ℝ)) i j = _
@@ -339,49 +331,9 @@ theorem modal_quotient {X ι : Type*} [Fintype X] [DecidableEq X] [Fintype ι] [
     (hΛ : L * A * R = diagonal lam) {m : ι} (hs : ∀ k, k ≠ m → lam k ≠ lam m) {l r : X → ℂ}
     (hr : A *ᵥ r = lam m • r) (hl : l ᵥ* A = lam m • l) (M : Matrix X X ℂ) :
     (L * M * R) m m * (l ⬝ᵥ r) = l ⬝ᵥ (M *ᵥ r) ∧ (l ≠ 0 → r ≠ 0 → l ⬝ᵥ r ≠ 0) := by
-  -- `L r` and `l R` are supported on `m`
-  have hc : ∀ k, k ≠ m → (L *ᵥ r) k = 0 := by
-    intro k hk
-    have h1 : (L * A * R) *ᵥ (L *ᵥ r) = lam m • (L *ᵥ r) := by
-      rw [mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, hRL, Matrix.mul_one,
-        ← mulVec_mulVec, hr, mulVec_smul]
-    rw [hΛ] at h1
-    have h2 := congrFun h1 k
-    rw [mulVec_diagonal] at h2
-    simp only [Pi.smul_apply, smul_eq_mul] at h2
-    have h3 : (lam k - lam m) * (L *ᵥ r) k = 0 := by linear_combination h2
-    exact (mul_eq_zero.1 h3).resolve_left (sub_ne_zero.2 (hs k hk))
-  have hd : ∀ k, k ≠ m → (l ᵥ* R) k = 0 := by
-    intro k hk
-    have h1 : (l ᵥ* R) ᵥ* (L * A * R) = lam m • (l ᵥ* R) := by
-      rw [vecMul_vecMul, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hRL, Matrix.one_mul,
-        ← vecMul_vecMul, hl, smul_vecMul]
-    rw [hΛ] at h1
-    have h2 := congrFun h1 k
-    rw [vecMul_diagonal] at h2
-    simp only [Pi.smul_apply, smul_eq_mul] at h2
-    have h3 : (lam k - lam m) * (l ᵥ* R) k = 0 := by linear_combination h2
-    exact (mul_eq_zero.1 h3).resolve_left (sub_ne_zero.2 (hs k hk))
-  have hrR : r = (L *ᵥ r) m • fun k => R k m := by
-    have e : r = R *ᵥ (L *ᵥ r) := by rw [mulVec_mulVec, hRL, one_mulVec]
-    conv_lhs => rw [e]
-    have hc' := hc
-    generalize L *ᵥ r = v at hc' ⊢
-    funext k
-    simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul]
-    rw [Finset.sum_eq_single m (fun b _ hb => by rw [hc' b hb, mul_zero]) (by simp)]
-    ring
-  have hlL : l = (l ᵥ* R) m • fun k => L m k := by
-    have e : l = (l ᵥ* R) ᵥ* L := by rw [vecMul_vecMul, hRL, vecMul_one]
-    conv_lhs => rw [e]
-    have hd' := hd
-    generalize l ᵥ* R = v at hd' ⊢
-    funext k
-    simp only [vecMul, dotProduct, Pi.smul_apply, smul_eq_mul]
-    rw [Finset.sum_eq_single m (fun b _ hb => by rw [hd' b hb, zero_mul]) (by simp)]
-  have hLRm : (fun k => L m k) ⬝ᵥ (fun k => R k m) = 1 := by
-    have h := congrFun (congrFun hLR m) m
-    simpa [Matrix.mul_apply, dotProduct] using h
+  have hrR := (Modal.eigvec_eq_of_modal hRL hΛ hs).1 r hr
+  have hlL := (Modal.eigvec_eq_of_modal hRL hΛ hs).2 l hl
+  have hLRm := (Modal.modal_eig hLR hRL hΛ m).2.2
   obtain ⟨a, ha⟩ : ∃ a, a = (l ᵥ* R) m := ⟨_, rfl⟩
   obtain ⟨b, hb⟩ : ∃ b, b = (L *ᵥ r) m := ⟨_, rfl⟩
   rw [← ha] at hlL

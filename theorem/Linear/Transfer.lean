@@ -29,8 +29,8 @@ Results.
   constructions), `transfer_eq_transferOf`, `transferOf_eq_adjugate` (`G(s)` through the
   adjugate), `characteristicMatrix_reindex`, `transferOf_reindex`;
   complexification of matrix operations (`complexify_mul`, `complexify_neg`, `complexify_sub`,
-  `complexify_zero`, `complexify_fromRows`, `complexify_fromCols`, `complexify_fromBlocks`,
-  `complexify_mul_eq_one`, `inv_conj`); complexified real vectors
+  `complexify_smul`, `complexify_zero`, `complexify_fromRows`, `complexify_fromCols`,
+  `complexify_fromBlocks`, `complexify_mul_eq_one`, `inv_conj`); complexified real vectors
   (`star_ofReal_comp`; `ofReal_form`: `x̂ᵀ M̂ ŷ = xᵀ M y`; `star_ofReal_dot`: a real unit vector
   is a complex unit vector).
 * Coordinate changes: `Plant.changeCoordinates` (`x' = T x`, `x = S x'`),
@@ -207,6 +207,10 @@ arbitrary finite state index. -/
 @[tmio T, powerlib_foundation] theorem complexify_sub {a b : Type*} (M N : Matrix a b ℝ) :
     complexify (M - N) = complexify M - complexify N :=
   Matrix.map_sub _ (fun x y => map_sub _ x y) M N
+
+@[tmio T, powerlib_foundation] theorem complexify_smul {a b : Type*} (s : ℝ) (M : Matrix a b ℝ) :
+    complexify (s • M) = (s : ℂ) • complexify M := by
+  ext i j; simp
 
 @[tmio T, simp, powerlib_foundation] theorem complexify_zero {a b : Type*} :
     complexify (0 : Matrix a b ℝ) = 0 :=

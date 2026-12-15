@@ -32,7 +32,7 @@ record statistic is a function of `m` up to explicit constants:
   `μ̂_N` and is consistent (`ywMargin_deviation_le`, `tendstoInMeasure_ywMargin`), for the mode
   coordinate of any stroboscopic chain whose projected innovations satisfy the moment
   hypotheses; for Gaussian innovations the bound is exponential, `3 e^{−cNδ²}`, for every `μ`
-  (`MarginExponential.ywMargin_deviation_le_uniform`);
+  (`Margin.ywMargin_deviation_le_uniform`);
 * combination: intervals `[ℓ_i, u_i] ∋ m` from several estimators combine into
   `[max ℓ_i, min u_i] ∋ m`, and the probability that the combined interval misses `m` is at most
   the sum of the individual miss probabilities (`combined_mem`, `combined_miss_le`);

@@ -20,9 +20,11 @@ For a real eigenvalue `λ` of `M_s` that is the larger, simple one (`2λ ≥ tr 
 * `averagingN_margin_expansion`: the `n`-state core of `BlockAveraging.averagingN_unstable` with
   real, distinct slow-flow exponents `Δ² < |g/2|²` (`α₀ = s − a`, `Δ = d − b`): the critical
   multiplier of the full monodromy satisfies `|margin(μ_c) − εT(α₀ − w)| ≤ Kε²`,
-  `w = √(|g/2|² − Δ²)`, `T = 2π/ω`. Outside the tongue, `α₀ > 0` and `|g/2|² < α₀² + Δ²`, this
-  gives `averagingN_margin`: `εT δ/(2α₀) − Kε² ≤ margin(μ_c) ≤ εT δ/α₀ + Kε²`,
-  `δ = α₀² + Δ² − |g/2|²` (`det` of the slow-flow matrix).
+  `w = √(|g/2|² − Δ²)`, `T = 2π/ω`; with one `K` for a continuous family `A(r)` of weakened
+  cores, pump `c − r c_e`, and all `|r| ≤ r₀` (`averagingN_margin_expansion_uniform`). Outside
+  the tongue, `α₀ > 0` and `|g/2|² < α₀² + Δ²`, this gives `averagingN_margin`:
+  `εT δ/(2α₀) − Kε² ≤ margin(μ_c) ≤ εT δ/α₀ + Kε²`, `δ = α₀² + Δ² − |g/2|²`
+  (`det` of the slow-flow matrix).
 
 The proof decouples `Φ` by the Riccati equation (`BlockDecoupling.riccati_eventually`,
 `BlockDecoupling.spectrum_decoupled`): `σ(Φ) = σ(P − QX) ∪ σ(S + XQ)`. The `2 × 2` block
@@ -52,8 +54,11 @@ Equations with Periodic Coefficients*, Ch. VI; Stewart–Sun, *Matrix Perturbati
 Results.
 * `block_margin` — location of the critical multiplier and of its margin to `O(ε²)`.
 * `block_margin_two_sided` — `margin(μ_c) ≍ εT det M_s` with explicit two-sided constants.
+* `averagingN_margin_expansion_uniform` — a weakened core `A(r)` (pump `c − r c_e`, `A`
+  continuous): `|margin(μ_c) − εT(α₀ − w(r))| ≤ Kε²` for all `|r| ≤ r₀`, `0 < ε ≤ ε₀`
+  (`BlockAveraging.monodromy_blocks_uniform`).
 * `averagingN_margin_expansion` — the `n`-state core: `|margin(μ_c) − εT(α₀ − w)| ≤ Kε²` for the
-  critical multiplier.
+  critical multiplier (the case `r = 0`, `c_e = 0`).
 * `averagingN_margin` — outside the tongue: `margin(μ_c) ≍ εTδ`, `δ` the distance to the tongue
   boundary in the slow-flow parameters.
 
@@ -448,6 +453,107 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 open TwoToOne (left right)
 open BlockAveraging (expS fullN shiftRe shiftIm)
 
+/-- **The margin expansion of a weakened core, uniform in the weakening.** In the setting of
+`averagingN_margin_expansion`, with the first-order matrices `A(r)` continuous in `r` and pump
+coefficient `c − r c_e`, `Δ² < |c|²`: there are `r₀, ε₀ > 0` and `K` such that for all
+`|r| ≤ r₀` and `0 < ε ≤ ε₀` the monodromy of the core has a real critical multiplier `μ_c`
+(every multiplier of modulus `≤ |μ_c|`) with `|margin(μ_c) − εT(α₀ − w(r))| ≤ Kε²`,
+`w(r) = √(|c − r c_e|² − Δ²)`, `T = 2π/ω`. -/
+@[tmio T, powerlib_foundation] theorem averagingN_margin_expansion_uniform {s d ω : ℝ}
+    (hω : 0 < ω) (As : Matrix Y Y ℝ) (A : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (hA : Continuous A) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε1 CR : ℝ} (hε1 : 0 < ε1)
+    (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) {c cₑ : ℂ}
+    (hpump : ∀ r : ℝ, Element.pump (A r).toBlocks₁₁ left right / 2 = c - (r : ℂ) * cₑ)
+    (hsplit : (d - shiftIm B) ^ 2 < ‖c‖ ^ 2)
+    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
+    ∃ r₀ > 0, ∃ ε₀ > 0, ∃ K, 0 ≤ K ∧ ∀ r, |r| ≤ r₀ → ∀ ε, 0 < ε → ε ≤ ε₀ →
+      ∃ μc : ℝ, (μc : ℂ) ∈ spectrum ℂ
+        ((Periodic.monodromy (fullN s d ω As (A r) B Rm ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ)) ∧
+      (∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As (A r) B Rm ε) (2 * Real.pi / ω)
+        0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ |μc|) ∧
+      |margin μc - ε * (2 * Real.pi / ω * (s - shiftRe B -
+          Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - (d - shiftIm B) ^ 2)))| ≤ K * ε ^ 2 := by
+  set α₀ := s - shiftRe B with hα₀
+  set Δ := d - shiftIm B with hΔ
+  set T := 2 * Real.pi / ω with hTdef
+  have hT : 0 < T := by positivity
+  -- a neighbourhood of `r = 0` on which the slow exponents stay separated by `γ`
+  set γ := ‖c‖ - |Δ| with hγ
+  have hγ0 : 0 < γ := by
+    have h1 : |Δ| < ‖c‖ := by
+      rw [← abs_norm]; exact sq_lt_sq.1 hsplit
+    linarith
+  set r₀ := γ / (2 * (‖cₑ‖ + 1)) with hr₀
+  have hr₀0 : 0 < r₀ := by positivity
+  have hwr : ∀ r : ℝ, |r| ≤ r₀ → γ ^ 2 / 4 ≤ ‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2 := by
+    intro r hr
+    have h1 : |r| * ‖cₑ‖ ≤ γ / 2 := by
+      calc |r| * ‖cₑ‖ ≤ r₀ * (‖cₑ‖ + 1) :=
+            mul_le_mul hr (by linarith) (norm_nonneg _) hr₀0.le
+        _ = γ / 2 := by rw [hr₀]; field_simp
+    have h2 : ‖c‖ - |r| * ‖cₑ‖ ≤ ‖c - (r : ℂ) * cₑ‖ := by
+      have := norm_sub_norm_le c ((r : ℂ) * cₑ)
+      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs] at this
+      linarith
+    have h3 : |Δ| + γ / 2 ≤ ‖c - (r : ℂ) * cₑ‖ := by linarith
+    have h4 : (|Δ| + γ / 2) ^ 2 ≤ ‖c - (r : ℂ) * cₑ‖ ^ 2 :=
+      pow_le_pow_left₀ (by positivity) h3 2
+    have h5 : Δ ^ 2 = |Δ| ^ 2 := (sq_abs Δ).symm
+    nlinarith [abs_nonneg Δ]
+  -- the slow matrices and exponents are bounded on `[−r₀, r₀]`
+  have hMc : Continuous fun r : ℝ => slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ) := by
+    refine continuous_pi fun i => continuous_pi fun j => ?_
+    fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix] <;> fun_prop
+  have hfc : Continuous fun r : ℝ => ‖slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)‖ +
+      |-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2)| := by
+    refine hMc.norm.add ?_
+    fun_prop
+  obtain ⟨Bd, hBd⟩ := (isCompact_Icc (a := -r₀) (b := r₀)).exists_bound_of_continuousOn
+    hfc.continuousOn
+  set Bm := max Bd 0 with hBm
+  have hBm0 : 0 ≤ Bm := le_max_right _ _
+  have hbnd : ∀ r : ℝ, |r| ≤ r₀ → ‖slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)‖ ≤ Bm ∧
+      |-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2)| ≤ Bm := by
+    intro r hr
+    have h := (hBd r (abs_le.1 hr)).trans (le_max_left Bd 0)
+    rw [Real.norm_of_nonneg (by positivity)] at h
+    exact ⟨by linarith [abs_nonneg (-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2))],
+      by linarith [norm_nonneg (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ))]⟩
+  -- uniform block estimates over the compact set `A([−r₀, r₀])`
+  obtain ⟨C, hC, hblk⟩ := BlockAveraging.monodromy_blocks_uniform s d hω As
+    ((isCompact_Icc (a := -r₀) (b := r₀)).image hA) B Rm hRc hRb
+  obtain ⟨K, hK, h⟩ := block_margin (Y := Y) hT hρ (B := Bm) (g := γ) hBm0 hγ0 hC
+  obtain ⟨u, hu0, hu⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    ((h.and (Ioo_mem_nhdsGT one_pos)).and (Ioo_mem_nhdsGT hε1))
+  have hu0' : (0 : ℝ) < u := hu0
+  refine ⟨r₀, hr₀0, u / 2, by positivity, K, hK, fun r hr ε hε hεu => ?_⟩
+  obtain ⟨⟨hε', ⟨_, hεo⟩⟩, ⟨_, hεe⟩⟩ := hu ⟨hε, by linarith⟩
+  obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ :=
+    hblk (A r) ⟨r, abs_le.1 hr, rfl⟩ ε hε hεo.le hεe.le
+  rw [hpump] at hP
+  set w := Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2) with hw
+  have hw2 : w ^ 2 = ‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2 :=
+    Real.sq_sqrt (by nlinarith [hwr r hr])
+  have hwγ : γ / 2 ≤ w := by
+    rw [hw]
+    refine Real.le_sqrt_of_sq_le ?_
+    nlinarith [hwr r hr]
+  have htr := trace_slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)
+  have hdet := det_slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)
+  have hroot : (-α₀ + w) ^ 2 - (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)).trace * (-α₀ + w) +
+      (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)).det = 0 := by
+    rw [htr, hdet]; linear_combination hw2
+  obtain ⟨μc, hμc, hcrit, -, hm⟩ := hε' (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)) (-α₀ + w)
+    (hbnd r hr).1 (hbnd r hr).2 hroot (by rw [htr]; linarith) P Q R S hP hQ hR hS
+  rw [heq]
+  refine ⟨μc, hμc, hcrit, ?_⟩
+  have e : margin μc - ε * (T * (α₀ - w)) = margin μc + ε * T * (-α₀ + w) := by ring
+  rw [e]
+  exact hm
+
 /-- **The margin of the `n`-state core to first order in `ε`.** In the setting of
 `BlockAveraging.averagingN_unstable`, with `α₀ = s − a`, `Δ = d − b`, `c = g/2` the pump
 coefficient and real, distinct slow-flow exponents `Δ² < |c|²` (inside or outside the tongue),
@@ -470,33 +576,12 @@ coefficient and real, distinct slow-flow exponents `Δ² < |c|²` (inside or out
       |margin μc - ε * (2 * Real.pi / ω * (s - shiftRe B -
           Real.sqrt (‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2 - (d - shiftIm B) ^ 2)))| ≤
         K * ε ^ 2 := by
-  set α₀ := s - shiftRe B with hα₀
-  set Δ := d - shiftIm B with hΔ
-  set c := Element.pump A.toBlocks₁₁ left right / 2 with hc
-  set Ms := slowFlowMatrix α₀ Δ c with hMs
-  obtain ⟨C, hC, hblk⟩ := BlockAveraging.monodromy_blocks s d hω As A B Rm hRc hRb
-  have hT : 0 < 2 * Real.pi / ω := by positivity
-  set w := Real.sqrt (‖c‖ ^ 2 - Δ ^ 2) with hw
-  have hw0 : 0 < w := Real.sqrt_pos.mpr (by linarith)
-  have hw2 : w ^ 2 = ‖c‖ ^ 2 - Δ ^ 2 := Real.sq_sqrt (by linarith)
-  have htr : Ms.trace = -2 * α₀ := trace_slowFlowMatrix α₀ Δ c
-  have hdet : Ms.det = α₀ ^ 2 + Δ ^ 2 - ‖c‖ ^ 2 := det_slowFlowMatrix α₀ Δ c
-  obtain ⟨K, hK, h⟩ := block_margin (Y := Y) hT hρ
-    (B := ‖Ms‖ + |-α₀ + w|) (g := 2 * w) (by positivity) (by positivity) hC
+  obtain ⟨r₀, hr₀, ε₀, hε₀, K, hK, h⟩ := averagingN_margin_expansion_uniform hω As (fun _ => A)
+    continuous_const B Rm hε1 hRc hRb (c := Element.pump A.toBlocks₁₁ left right / 2) (cₑ := 0)
+    (fun _ => by simp) hsplit hρ
   refine ⟨K, hK, ?_⟩
-  filter_upwards [h, Ioo_mem_nhdsGT one_pos, Ioo_mem_nhdsGT hε1] with ε hε ⟨hε0, hεo⟩ ⟨_, hεe⟩
-  obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ := hblk ε hε0 hεo.le hεe.le
-  have hroot : (-α₀ + w) ^ 2 - Ms.trace * (-α₀ + w) + Ms.det = 0 := by
-    rw [htr, hdet]; linear_combination hw2
-  obtain ⟨μc, hμc, hcrit, -, hm⟩ := hε Ms (-α₀ + w)
-    (le_add_of_nonneg_right (abs_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _)) hroot
-    (by rw [htr]; linarith) P Q R S hP hQ hR hS
-  rw [heq]
-  refine ⟨μc, hμc, hcrit, ?_⟩
-  have e : margin μc - ε * (2 * Real.pi / ω * (α₀ - w)) =
-      margin μc + ε * (2 * Real.pi / ω) * (-α₀ + w) := by ring
-  rw [e]
-  exact hm
+  filter_upwards [Ioc_mem_nhdsGT hε₀] with ε ⟨hε0, hεε₀⟩
+  simpa using h 0 (by simpa using hr₀.le) ε hε0 hεε₀
 
 /-- **The margin of the `n`-state core outside the tongue.** In the setting of
 `BlockAveraging.averagingN_unstable`, write `α₀ = s − a`, `Δ = d − b` (`a, b` the shift of `B`),

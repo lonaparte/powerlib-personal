@@ -814,8 +814,8 @@ omit [DecidableEq X] [DecidableEq Y] in
     { toFun := fun M => (Q * M.map (algebraMap ℝ ℂ) * P) a b
       map_add' := fun M N => by simp [Matrix.map_add, Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun r M => by
-        have : (r • M).map (algebraMap ℝ ℂ) = (r : ℂ) • M.map (algebraMap ℝ ℂ) := by
-          ext; simp
+        have : (r • M).map (algebraMap ℝ ℂ) = (r : ℂ) • M.map (algebraMap ℝ ℂ) :=
+          Linear.complexify_smul r M
         simp only [RingHom.id_apply]
         rw [this, Matrix.mul_smul, Matrix.smul_mul, Matrix.smul_apply, smul_eq_mul,
           Complex.real_smul] }

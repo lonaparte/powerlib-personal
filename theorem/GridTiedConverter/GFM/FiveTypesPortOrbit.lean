@@ -85,7 +85,7 @@ noncomputable section
 namespace powerlib.GFM.FiveTypes
 open Matrix Complex Filter Topology ComplexConjugate
 open powerlib.GFL.DCLink (PCCPort.Params PCCPort.pllErr)
-open powerlib.ParametricResonance.LurOrbit (modal_eig)
+open powerlib.Modal (modal_eig)
 open powerlib.ParametricResonance.LineOrbit (jet_line jet_lin jet_congr matX_line smDx_line
   d2J_line fderiv2F_line x2Mean_eq modal_quotient)
 open powerlib.ParametricResonance.ForcedOrbit (matX n2Mean x2Mean h2Mean smDx d2J pairRe pairIm

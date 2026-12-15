@@ -63,6 +63,11 @@ Corrections and sharpenings.
 Results.
 * `mul_trace_pos` — a real eigenvalue `r` of a real `2 × 2` matrix with `det > 0` has
   `r · tr > 0`.
+* `exists_neg_real_eig_of_tongue` — `det P > 0`, `tr P < −(1 + det P)`: a real eigenvalue
+  `r < −1` with a real eigenvector.
+* `locked_of_floquet_step` — a signal with `y(t + T) = r y(t)`, `r < 0`, `y(0) ≠ 0`, normalized
+  by `e^{(ln |r|/T) t}`, has over every window `[s, s + 2T]` no content at `kΩ` and nonzero
+  content at some `(k + ½)Ω`.
 * `principal_tongue_locked` — in the principal tongue there is `r < −1` with a real mode whose
   normalized form has, over every window `[s, s + 2T]`, no content at `kΩ` and nonzero content
   at some `(k + ½)Ω`.
@@ -112,16 +117,80 @@ multiplier is negative, in the harmonic tongue `tr M > 1 + det M` positive. -/
     Complex.ofReal_im, mul_zero, sub_zero, Complex.zero_re] at h
   nlinarith [mul_self_nonneg r]
 
-/-- A real Floquet mode at the multiples of the period: `M w = r w` gives `Φ(nT, 0) w = rⁿ w`. -/
-@[tmio T, powerlib_foundation] private theorem transition_nat_mul_mulVec {A : ℝ → Matrix X X ℝ}
-    (hA : Continuous A) (hP : Periodic A T) (hT : 0 < T) {r : ℝ} {w : X → ℝ}
-    (hw : monodromy A T 0 *ᵥ w = r • w) (n : ℕ) :
-    transition A (n * T) 0 *ᵥ w = r ^ n • w := by
-  induction n with
-  | zero => simp [LinearSystems.stateTransitionMatrix_self]
-  | succ n ih =>
-    rw [show ((n + 1 : ℕ) : ℝ) * T = n * T + T by push_cast; ring,
-      real_mode_add_period hA hP hT hw, ih, smul_smul, pow_succ, mul_comm]
+/-- **The principal tongue has a real multiplier below `−1` with a real eigenvector.** A real
+`2 × 2` matrix with `det P > 0` and `tr P < −(1 + det P)` has a real eigenvalue `r < −1`
+(`mul_trace_pos`: negative) and a real eigenvector `w ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem exists_neg_real_eig_of_tongue
+    {P : Matrix (Fin 2) (Fin 2) ℝ} (h0 : 0 < P.det) (htr : P.trace < -(1 + P.det)) :
+    ∃ r : ℝ, r < -1 ∧ (r : ℂ) ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)) ∧
+      ∃ w : Fin 2 → ℝ, w ≠ 0 ∧ P *ᵥ w = r • w := by
+  have hlt : 1 + P.det < |P.trace| := by
+    rw [abs_of_neg (by linarith)]; linarith
+  obtain ⟨r, hr, hr1⟩ := exists_real_eig_of_lt hlt
+  have hsign := mul_trace_pos h0 hr
+  have hrneg : r < 0 := by
+    by_contra h
+    push Not at h
+    nlinarith
+  obtain ⟨w, hw0, hw⟩ := exists_real_eigvec hr
+  exact ⟨r, by rw [abs_of_neg hrneg] at hr1; linarith, hr, w, hw0, hw⟩
+
+/-- **A Floquet signal with a negative multiplier is locked.** If `y` is continuous on `[0, ∞)`,
+`y(t + T) = r y(t)` for `t ≥ 0` with `r < 0`, and `y(0) ≠ 0`, then over every window
+`[s, s + 2T]`, `s ≥ 0`, the normalized signal `p_i(t) = e^{−(ln |r|/T)(s + t)} y_i(s + t)` has no
+coefficient at the integer multiples `kΩ` in any component and a nonzero coefficient at some
+half-integer frequency `(k + ½)Ω` in some component. -/
+@[tmio T, powerlib_foundation] theorem locked_of_floquet_step {Y : Type*} {y : ℝ → Y → ℝ}
+    (hT : 0 < T) (hcont : ContinuousOn y (Ici 0)) {r : ℝ} (hrneg : r < 0)
+    (hstep : ∀ t, 0 ≤ t → y (t + T) = r • y t) (hy0 : y 0 ≠ 0) {s : ℝ} (hs : 0 ≤ s) :
+    (∀ (i : Y) (k : ℤ), coeff (mul_pos two_pos hT)
+        (fun t => Real.exp (-(Real.log |r| / T * (s + t))) * y (s + t) i) (2 * k) = 0) ∧
+      ∃ (i : Y) (k : ℤ), coeff (mul_pos two_pos hT)
+        (fun t => Real.exp (-(Real.log |r| / T * (s + t))) * y (s + t) i) (2 * k + 1) ≠ 0 := by
+  have habs : 0 < |r| := abs_pos.mpr hrneg.ne
+  have hpow : ∀ n : ℕ, y (n * T) = r ^ n • y 0 := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [show ((n + 1 : ℕ) : ℝ) * T = n * T + T by push_cast; ring,
+        hstep _ (mul_nonneg (Nat.cast_nonneg n) hT.le), ih, smul_smul, pow_succ, mul_comm]
+  -- the normalized component signals
+  have hg : ∀ i : Y, ContinuousOn
+      (fun t => Real.exp (-(Real.log |r| / T * (s + t))) * y (s + t) i) (Ici 0) := by
+    intro i
+    refine (Continuous.continuousOn (by fun_prop)).mul ?_
+    refine (continuous_apply i).comp_continuousOn (hcont.comp
+      (continuous_const.add continuous_id).continuousOn fun t ht => ?_)
+    exact show (0 : ℝ) ≤ s + t from add_nonneg hs ht
+  have hanti : ∀ i : Y, ∀ t, 0 ≤ t →
+      Real.exp (-(Real.log |r| / T * (s + (t + T)))) * y (s + (t + T)) i =
+        -(Real.exp (-(Real.log |r| / T * (s + t))) * y (s + t) i) := by
+    intro i t ht
+    rw [show s + (t + T) = (s + t) + T by ring, hstep _ (by linarith), Pi.smul_apply,
+      smul_eq_mul, show -(Real.log |r| / T * (s + t + T)) =
+        -(Real.log |r| / T * (s + t)) + -Real.log |r| by field_simp; ring, Real.exp_add,
+      Real.exp_neg (Real.log |r|), Real.exp_log habs, abs_of_neg hrneg]
+    field_simp
+    rw [mul_div_cancel_left₀ _ hrneg.ne]
+  refine ⟨fun i k => Signature.coeff_eq_zero_of_antiperiodic hT (hg i) (hanti i)
+    ⟨k, by ring⟩, ?_⟩
+  obtain ⟨i, hi⟩ : ∃ i, y 0 i ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hy0 (funext h)
+  refine ⟨i, (Subharmonic.antiperiodic_ne_zero_iff hT ((hg i).mono Icc_subset_Ici_self)
+    fun t ht => hanti i t ht.1).mp ?_⟩
+  have hn1 : s ≤ (⌈s / T⌉₊ : ℝ) * T := by
+    have := Nat.le_ceil (s / T)
+    rwa [div_le_iff₀ hT] at this
+  have hn2 : (⌈s / T⌉₊ : ℝ) * T < s + T := by
+    have := Nat.ceil_lt_add_one (div_nonneg hs hT.le)
+    rw [← sub_lt_iff_lt_add, lt_div_iff₀ hT] at this
+    linarith
+  refine ⟨⌈s / T⌉₊ * T - s, ⟨by linarith, by linarith⟩, ?_⟩
+  rw [show s + (⌈s / T⌉₊ * T - s) = ⌈s / T⌉₊ * T by ring, hpow, Pi.smul_apply, smul_eq_mul]
+  exact mul_ne_zero (Real.exp_pos _).ne' (mul_ne_zero (pow_ne_zero _ (by linarith)) hi)
 
 variable {A : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
 
@@ -144,49 +213,13 @@ frequencies are exactly `(k + ½)Ω`, for every pump period `T` in the tongue: n
           Real.exp (-(Real.log |r| / T * (s + t))) * (transition A (s + t) 0 *ᵥ w) i)
             (2 * k + 1) ≠ 0 := by
   have h0 : 0 < (monodromy A T 0).det := by rw [det_monodromy hA hP 0]; exact Real.exp_pos _
-  have hlt : 1 + (monodromy A T 0).det < |(monodromy A T 0).trace| := by
-    rw [abs_of_neg (by linarith)]; linarith
-  obtain ⟨r, hr, hr1⟩ := exists_real_eig_of_lt hlt
-  have hsign := mul_trace_pos h0 hr
-  have hrneg : r < 0 := by
-    by_contra h
-    push Not at h
-    nlinarith
-  have hr' : r < -1 := by rw [abs_of_neg hrneg] at hr1; linarith
-  obtain ⟨w, hw0, hw⟩ := exists_real_eigvec hr
-  refine ⟨r, hr', hr, w, hw0, hw, fun s hs => ⟨fun i k => ?_, ?_⟩⟩
-  · exact (real_mode_coeff hA hP hT hrneg.ne hw hs i).2 hrneg ⟨k, by ring⟩
-  obtain ⟨i, hi⟩ : ∃ i, w i ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hw0 (funext h)
-  refine ⟨i, ?_⟩
+  obtain ⟨r, hr', hr, w, hw0, hw⟩ := exists_neg_real_eig_of_tongue h0 htr
   have hΦ : Continuous fun t => transition A t 0 :=
     continuous_iff_continuousAt.2 fun t => (Dynamics.stm_hasDerivAt hA t 0).continuousAt
-  have hfc : Continuous fun t =>
-      Real.exp (-(Real.log |r| / T * (s + t))) * (transition A (s + t) 0 *ᵥ w) i :=
-    (by fun_prop : Continuous fun t => Real.exp (-(Real.log |r| / T * (s + t)))).mul
-      ((continuous_apply i).comp
-        ((hΦ.comp (continuous_const.add continuous_id)).matrix_mulVec continuous_const))
-  have hanti : ∀ t ∈ Icc 0 T,
-      Real.exp (-(Real.log |r| / T * (s + (t + T)))) * (transition A (s + (t + T)) 0 *ᵥ w) i =
-        -(Real.exp (-(Real.log |r| / T * (s + t))) * (transition A (s + t) 0 *ᵥ w) i) := by
-    intro t ht
-    rw [show s + (t + T) = (s + t) + T by ring,
-      real_mode_envelope hA hP hT hrneg.ne hw (by linarith [ht.1]) i, abs_of_neg hrneg, div_neg,
-      div_self hrneg.ne, neg_one_mul]
-  refine (Subharmonic.antiperiodic_ne_zero_iff hT hfc.continuousOn hanti).mp ?_
-  have hn1 : s ≤ (⌈s / T⌉₊ : ℝ) * T := by
-    have := Nat.le_ceil (s / T)
-    rwa [div_le_iff₀ hT] at this
-  have hn2 : (⌈s / T⌉₊ : ℝ) * T < s + T := by
-    have := Nat.ceil_lt_add_one (div_nonneg hs hT.le)
-    rw [← sub_lt_iff_lt_add, lt_div_iff₀ hT] at this
-    linarith
-  refine ⟨⌈s / T⌉₊ * T - s, ⟨by linarith, by linarith⟩, ?_⟩
-  rw [show s + (⌈s / T⌉₊ * T - s) = ⌈s / T⌉₊ * T by ring,
-    transition_nat_mul_mulVec hA hP hT hw, Pi.smul_apply, smul_eq_mul]
-  exact mul_ne_zero (Real.exp_pos _).ne' (mul_ne_zero (pow_ne_zero _ (by linarith)) hi)
+  refine ⟨r, hr', hr, w, hw0, hw, fun s hs => locked_of_floquet_step
+    (y := fun t => transition A t 0 *ᵥ w) hT (hΦ.matrix_mulVec continuous_const).continuousOn
+    (by linarith) (fun t _ => real_mode_add_period hA hP hT hw t) ?_ hs⟩
+  simpa [LinearSystems.stateTransitionMatrix_self] using hw0
 
 end Tongue
 

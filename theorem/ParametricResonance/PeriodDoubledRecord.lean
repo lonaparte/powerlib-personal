@@ -10,9 +10,9 @@ classifier `classifyRecord` returns the principal parametric verdict on a Floque
 neither: it is `2T`-periodic, `x = p + h` with `p` `T`-periodic and `h` `T`-antiperiodic. This
 file proves:
 
-* `halfLine_of_diff` — the half-line test passes on any record whose differenced samples carry
-  energy `Σ_{n<N} (y_n − y_{n+N})² > 4N²Λ²` (aligned rectangular window `M = 2N`, all bins);
-  the differenced record is `2h`, the half-integer part.
+* `RecordClassifier.halfLine_of_diff` — the half-line test passes on any record whose
+  differenced samples carry energy `Σ_{n<N} (y_n − y_{n+N})² > 4N²Λ²` (aligned rectangular
+  window `M = 2N`, all bins); the differenced record is `2h`, the half-integer part.
 * `principal_complete_two_periodic` — completeness at level L0: a record of a `2T`-periodic
   signal is classified principal parametric under explicit record hypotheses: stroboscopic samples
   of opposite sign, `x(s + kT) x(s + (k+1)T) < 0`, with `|x₁² − x₀²| ≤ τ x₁²`, the half-line
@@ -33,7 +33,7 @@ Scope.
   pump period `T = 2π/(2Ω)`).
 * The smooth-field unstable side (inside the tongue) is `SmoothHalfEnergyGrowth`
   (`smooth_orbit_halfEnergy_growth`, `smooth_orbit_halfEnergy_escape`: the two-point remainder
-  from `SmoothForcedOrbit.exists_lipschitz_ball` with
+  from `ForcedOrbit.exists_lipschitz_ball` with
   `MixedSignature.halfEnergy_growth_of_real_multiplier`); on the first-order boundary with
   `Δ < 0` (the multiplier of `ForcedOrbitCritical.smooth_orbit_boundary_multipliers`) it is
   `SmoothHalfEnergy.smooth_boundary_halfEnergy_growth`, `smooth_boundary_halfEnergy_escape`.
@@ -45,7 +45,7 @@ Technical Group on Forced Oscillations Report (2026), §1.1; `RecordClassifier.p
 `ForcedOrbit.smooth_orbit_exp_stable_vec`.
 
 Results.
-* `halfLine_of_diff`, `principal_complete_two_periodic`, `two_periodic_same_sign`.
+* `principal_complete_two_periodic`, `two_periodic_same_sign`.
 * `smooth_orbit_halfEnergy_decay`.
 
 Corrections.
@@ -53,7 +53,8 @@ Corrections.
   three samples one period apart, `x₀, x₁, x₀`, and confirms "parametric" only when
   `x₀ x₁ < 0`. A `2T`-periodic record whose `T`-periodic part dominates at the strobe phase
   (`x₀ x₁ > 0`) is not classified principal even with large half-integer content
-  (`two_periodic_same_sign`); the half-line test alone (`halfLine_of_diff`) detects it.
+  (`two_periodic_same_sign`); the half-line test alone (`RecordClassifier.halfLine_of_diff`)
+  detects it.
 
 Family and connection conclusions.
 None: static evidence on records and periodically forced ODEs.
@@ -64,50 +65,13 @@ namespace powerlib.ParametricResonance.PeriodDoubledRecord
 
 open Complex Matrix Set Filter Topology
 open scoped Matrix.Norms.Operator
-open powerlib.Signal.CrossSpectrum (dft)
-open powerlib.ParametricResonance.SampledSignature (recordBin sum_sq_recordBin_odd)
 open powerlib.ParametricResonance.RecordClassifier (Record Settings Verdict classifyRecord
-  halfLine halfStat strobe halfLine_eq_true_iff classifyRecord_table lock_complete)
+  strobe classifyRecord_table lock_complete halfLine_of_diff)
 open powerlib.ParametricResonance.HalfFrequencyTolerance (tol)
 open powerlib.ParametricResonance.MixedSignature (halfEnergyVec halfEnergy_periodic
   halfEnergyVec_le_of_decay)
 
 /-! ## The record classifier on a `2T`-periodic record -/
-
-/-- **The half-line test on the differenced record.** With the aligned rectangular window
-`M = 2N`, all bins `j < N` tested and `4N²Λ² < Σ_{n<N} (y_n − y_{n+N})²`, the half-line test
-passes. -/
-@[tmio T, powerlib_foundation] theorem halfLine_of_diff {c : Settings} {R : Record}
-    (hN : R.N ≠ 0) (hM : R.M = 2 * R.N) (hw : c.w = fun _ => (1 / R.M : ℂ))
-    (hJ : ∀ j < R.N, j ∈ c.J)
-    (hΛ : 4 * R.N ^ 2 * c.Λ ^ 2 <
-      ∑ n ∈ Finset.range R.N, (R.y n - R.y ((n : ℤ) + R.N)) ^ 2) :
-    halfLine c R = true := by
-  rw [halfLine_eq_true_iff]
-  have hN' : (0 : ℝ) < R.N := by exact_mod_cast Nat.pos_of_ne_zero hN
-  have hsum := sum_sq_recordBin_odd hN (fun n => (R.y n : ℂ))
-  have hdiff : ∀ n : ℕ, ‖(R.y n : ℂ) - (R.y ((n : ℤ) + R.N) : ℂ)‖ ^ 2 =
-      (R.y n - R.y ((n : ℤ) + R.N)) ^ 2 := by
-    intro n
-    rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, sq_abs]
-  simp only [hdiff] at hsum
-  obtain ⟨i, hi, hle⟩ := Finset.exists_le_of_sum_le (s := Finset.range R.N)
-    (Finset.nonempty_range_iff.2 hN)
-    (f := fun _ => (∑ n ∈ Finset.range R.N, (R.y n - R.y ((n : ℤ) + R.N)) ^ 2) / (4 * R.N ^ 2))
-    (g := fun k : ℕ => ‖recordBin R.N (fun n => (R.y n : ℂ)) (2 * (k : ℤ) + 1)‖ ^ 2) (by
-      rw [hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-      apply le_of_eq
-      field_simp)
-  refine ⟨i, hJ i (Finset.mem_range.1 hi), ?_⟩
-  have hstat : halfStat c R i = ‖recordBin R.N (fun n => (R.y n : ℂ)) (2 * i + 1)‖ := by
-    rw [halfStat, hw, ← dft, recordBin, hM, show (2 * (i : ℝ) + 1) * Real.pi / R.N =
-      Real.pi * ((2 * (i : ℤ) + 1 : ℤ) : ℝ) / R.N by push_cast; ring]
-  rw [hstat]
-  rcases lt_or_ge c.Λ 0 with hneg | hnn
-  · exact hneg.trans_le (norm_nonneg _)
-  · refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (lt_of_lt_of_le ?_ hle)
-    rw [lt_div_iff₀ (by positivity)]
-    linarith
 
 /-- The three stroboscopic samples of a `2T`-periodic record are `x₀, x₁, x₀`, and the
 stroboscopic stage is "parametric" exactly when `x₀ x₁ < 0` and `|x₁² − x₀²| ≤ τ x₁²`. -/

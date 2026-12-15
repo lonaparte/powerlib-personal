@@ -18,7 +18,8 @@ The pair block is (`netData_Nhat_pair`)
 `p_kl = v_kᵀPv_l`, `d_kl = v_kᵀD̂v_l`. The term `l = m` is the Mathieu value
 (`p_mm²/(12Ω_m³)`, `p_mm²/(8Ω_m³)`); every other mode `l` adds its second-order coupling through
 `l`. On the other modes the real part of `N̂` is `−d_zz/2` (`netData_Nhat_rest`), and `N̂`
-vanishes between modes with different multipliers (`Nhat_eq_zero`). In `ω_p` the tongue is
+vanishes between modes with different multipliers
+(`SecondOrderAveraging.secular_apply_eq_zero`). In `ω_p` the tongue is
 `Ω_m − ε²s(m) ± ε²√(a₂(m)² − (d_mm/2)²)`.
 
 Model boundary.
@@ -64,8 +65,7 @@ Results.
 * The network frame: `kreinLeft_dotProduct`, `star_kreinLeft_dotProduct`, `frame_entry`; the
   pair and the rest: `Rest`, `pairEquiv`; couplings: `coupling`, `coupling_eq`, `coupling_comm`;
   `lN` (the modal eigenvalues `±jΩ_k`); `secondShift`, `secondHalfWidth`; the modal data
-  `netData`; the second-order slow flow: `netData_Nhat_pair`, `netData_Nhat_rest`,
-  `Nhat_eq_zero`.
+  `netData`; the second-order slow flow: `netData_Nhat_pair`, `netData_Nhat_rest`.
 * The reduction: `network_pair` (the pair matrix `Z₁` near `tongueN(a + s(m), a₂(m), d_mm/2)`, the
   rest matrix `Z₂` near `N̂₂₂`, every multiplier from one of them; uniform over a compact `K`).
 * Floquet level: `network_tongue_unstable` (inside the tongue, uniform over `K`),
@@ -149,7 +149,7 @@ the exact error of reading `A ≈ q` as `A = I + τ Z`. -/
 
 /-- **A cluster of equal multipliers with vanishing first-order slow flow, uniformly over a compact
 family, and the rest of the modes.** Let `d` be a modal system on `κ ⊕ Z` (`ω > 0`,
-`T = 2π/ω`) whose cluster modes share the multiplier `e^{Tλ_{inl i}} = c`, `|c| = 1`, the rest
+`T = 2π/ω`) whose cluster modes share the multiplier `e^{Tλ_{inl i}} = c`, `c ≠ 0`, the rest
 `e^{Tλ_{inr z}} ≠ c`, with `M̂ = 0`, and let the second-order coefficients `n_b(p)` depend
 continuously on `p` in a compact `S`. There are `C'` and `ε₀ > 0` such that for `p ∈ S`,
 `0 < ε ≤ ε₀`, every remainder `‖R‖ ≤ C_R` and every fundamental matrix `X`, two matrices `Z₁`,
@@ -159,7 +159,7 @@ multiplier is one of these or an eigenvalue of `E(I + Tε²Z₂)`, `E = diag(e^{
 separation of the cluster roots is only `O(ε²)` (`Data.cluster_reduce`, with
 `Z₁ = (c⁻¹P' − I)/(Tε²)`, `Z₂ = (E⁻¹S' − I)/(Tε²)`). -/
 @[tmio T, powerlib_foundation] theorem cluster_family (d : Data (κ ⊕ Z) α β) (hω : 0 < d.ω)
-    {c : ℂ} (hc1 : ‖c‖ = 1) (hc : ∀ i, cexp ((2 * Real.pi / d.ω : ℝ) * d.lam (Sum.inl i)) = c)
+    {c : ℂ} (hc0 : c ≠ 0) (hc : ∀ i, cexp ((2 * Real.pi / d.ω : ℝ) * d.lam (Sum.inl i)) = c)
     (hnr : ∀ z, cexp ((2 * Real.pi / d.ω : ℝ) * d.lam (Sum.inr z)) ≠ c) (hM : d.Mhat = 0)
     {P : Type*} [TopologicalSpace P] {n : P → β → Matrix (κ ⊕ Z) (κ ⊕ Z) ℂ}
     (hn : ∀ b ∈ d.K₂, Continuous fun p => n p b) {S : Set P} (hS : IsCompact S) (CR : ℝ) :
@@ -209,7 +209,8 @@ separation of the cluster roots is only `O(ε²)` (`Data.cluster_reduce`, with
   set q₀ := T * b + T ^ 2 * b ^ 2 / 2 with hq₀
   set G := 2 * K + q₀ * (‖c‖ + ‖E‖) with hG
   have hG0 : 0 ≤ G := by positivity
-  refine ⟨4 * K / T * (1 + ‖Ei‖) + T / 2 * b ^ 2, min 1 (min (1 / (2 * w0 + 2)) (d₀ / (6 * G + 1))),
+  refine ⟨4 * K / T * (‖c‖⁻¹ + 1 + ‖Ei‖) + T / 2 * b ^ 2,
+    min 1 (min (1 / (2 * w0 + 2)) (d₀ / (6 * G + 1))),
     lt_min one_pos (lt_min (by positivity) (by positivity)),
     fun p hp ε hε0 hεδ R hR X hX0 hX => ?_⟩
   set e := d.withN (n p) with he
@@ -256,7 +257,6 @@ separation of the cluster roots is only `O(ε²)` (`Data.cluster_reduce`, with
     rw [hslow]; rfl
   rw [hb1] at hP'
   rw [hb2] at hS'
-  have hc0 : c ≠ 0 := fun h => by rw [h, norm_zero] at hc1; exact zero_ne_one hc1
   have hTe : (0 : ℝ) < T * ε ^ 2 := by positivity
   have hTe' : ((T * ε ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hTe.ne'
   set τ : ℂ := ((T * ε ^ 2 : ℝ) : ℂ) with hτ
@@ -283,14 +283,17 @@ separation of the cluster roots is only `O(ε²)` (`Data.cluster_reduce`, with
     rw [← hZ₁, e2] at e1
     rw [e1]
     refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul, hτn, norm_inv, hc1, inv_one, one_mul]
+    rw [norm_smul, norm_smul, hτn, norm_inv, mul_left_comm (T * ε ^ 2)⁻¹]
     have h1 := mul_le_mul_of_nonneg_left hP' (inv_nonneg.2 hTe.le)
     rw [hlin] at h1
+    have h1' := mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 (norm_nonneg c))
     have h2 := norm_half_sq N.toBlocks₁₁ hT0 hε0 hε1
       ((BlockAveraging.norm_toBlocks_le N).1.trans hNb)
     have h3 : 0 ≤ 4 * K / T * ‖Ei‖ * ε := by positivity
-    have e3 : (4 * K / T * (1 + ‖Ei‖) + T / 2 * b ^ 2) * ε =
-        4 * K / T * ε + 4 * K / T * ‖Ei‖ * ε + T / 2 * b ^ 2 * ε := by ring
+    have h3' : 0 ≤ 4 * K / T * ε := by positivity
+    have e3 : (4 * K / T * (‖c‖⁻¹ + 1 + ‖Ei‖) + T / 2 * b ^ 2) * ε =
+        ‖c‖⁻¹ * (4 * K / T * ε) + 4 * K / T * ε + 4 * K / T * ‖Ei‖ * ε +
+          T / 2 * b ^ 2 * ε := by ring
     rw [e3]
     linarith
   · -- `Z₂` is within `C' ε` of `N̂₂₂`
@@ -313,8 +316,10 @@ separation of the cluster roots is only `O(ε²)` (`Data.cluster_reduce`, with
     have h2 := norm_half_sq N.toBlocks₂₂ hT0 hε0 hε1
       ((BlockAveraging.norm_toBlocks_le N).2.2.2.trans hNb)
     have h3 : 0 ≤ 4 * K / T * ε := by positivity
-    have e3 : (4 * K / T * (1 + ‖Ei‖) + T / 2 * b ^ 2) * ε =
-        4 * K / T * ε + ‖Ei‖ * (4 * K / T * ε) + T / 2 * b ^ 2 * ε := by ring
+    have h3' : 0 ≤ ‖c‖⁻¹ * (4 * K / T * ε) := by positivity
+    have e3 : (4 * K / T * (‖c‖⁻¹ + 1 + ‖Ei‖) + T / 2 * b ^ 2) * ε =
+        ‖c‖⁻¹ * (4 * K / T * ε) + 4 * K / T * ε + ‖Ei‖ * (4 * K / T * ε) +
+          T / 2 * b ^ 2 * ε := by ring
     rw [e3]
     linarith
   · -- a root of `Z₁` gives a multiplier
@@ -465,17 +470,12 @@ open TwoToOne (modReal)
 
 /-- The Krein row `l_kᴴ = r_kᴴ J/(2jΩ_k)` of the mode `r_k = [v_k; jΩ_k v_k]` (`‖v_k‖ = 1`) read
 against `[x; y]`: `l_kᴴ [x; y] = v_kᴴx/2 − (j/(2Ω_k)) v_kᴴy`
-(`NetworkOscillator.kreinQ_modeVec`). -/
+(`NetworkOscillator.kreinLeft_modeVec_dotProduct` for `Ω_k ≠ 0`). -/
 @[tmio T, powerlib_foundation] theorem kreinLeft_dotProduct {Ω : ℝ} (hΩ : Ω ≠ 0) {v : n → ℂ}
     (hv : star v ⬝ᵥ v = 1) (x y : n → ℂ) :
     kreinLeft (-J n ℂ) (modeVec Ω v) ⬝ᵥ Sum.elim x y =
       (star v ⬝ᵥ x) / 2 - I / (2 * Ω) * (star v ⬝ᵥ y) := by
-  rw [kreinLeft, NetworkOscillator.kreinQ_modeVec Ω hv, smul_dotProduct, ← dotProduct_mulVec,
-    NetworkOscillator.negJ_eq, fromBlocks_mulVec, modeVec, Function.star_sumElim,
-    Sum.elim_comp_inl, Sum.elim_comp_inr, sumElim_dotProduct_sumElim]
-  simp only [Matrix.zero_mulVec, Matrix.one_mulVec, zero_add, add_zero, Matrix.neg_mulVec,
-    star_smul, smul_dotProduct, dotProduct_neg, smul_eq_mul, Complex.star_def, map_mul,
-    Complex.conj_ofReal, Complex.conj_I]
+  rw [NetworkOscillator.kreinLeft_modeVec_dotProduct hv]
   have hΩ' : (Ω : ℂ) ≠ 0 := by exact_mod_cast hΩ
   rw [mul_inv, Complex.inv_I]
   push_cast
@@ -958,13 +958,6 @@ flow at a mode `z ≠ m, m̄` is `−d_zz/2`. -/
   rw [e, Complex.add_re, Complex.add_re, re_s2_eq_zero, zero_add]
   simp [lN]
 
-/-- The second-order slow flow vanishes between two modes with different multipliers. -/
-@[tmio T, powerlib_foundation]
-theorem Nhat_eq_zero {ι α β : Type*} [Fintype ι] [DecidableEq ι] (d : Data ι α β) (hω : d.ω ≠ 0)
-    {i j : ι} (h : cexp ((2 * Real.pi / d.ω : ℝ) * d.lam i) ≠
-      cexp ((2 * Real.pi / d.ω : ℝ) * d.lam j)) : d.Nhat i j = 0 :=
-  SecondOrderAveraging.secular_apply_eq_zero _ _ _ hω h
-
 /-- `netData` at detuning `a` is `netData` at detuning `0` with its constant term replaced. -/
 @[tmio T, powerlib_foundation]
 private theorem netData_withN (L : Matrix n n ℝ) (Pm : Matrix n n ℂ) (Dh : Matrix n n ℝ) (Ω : n → ℝ)
@@ -1086,7 +1079,7 @@ theorem network_pair {L : Matrix n n ℝ} {Pm : Matrix n n ℂ} (hP : Pmᵀ = Pm
   have hM : d.Mhat = 0 := by
     rw [hd, netData_eq hPr Dh hΩ hvv hvr hPl hPr' hQl hQr]
     exact pump_Mhat_eq_zero _ _ _ _ _ _ _ fun k l => net_h1 hΩ hN1 _ _
-  obtain ⟨C', ε₀, hε₀, hCl⟩ := cluster_family d hω (by simp) hc hnr hM hn hK (‖Qe‖ * C2 * ‖Pe‖)
+  obtain ⟨C', ε₀, hε₀, hCl⟩ := cluster_family d hω one_ne_zero hc hnr hM hn hK (‖Qe‖ * C2 * ‖Pe‖)
   refine ⟨C', min ε₀ ε2, lt_min hε₀ hε2, fun a ha ε hε0 hεε => ?_⟩
   have hεa : ε ≤ ε₀ := hεε.trans (min_le_left _ _)
   have hεb : ε ≤ ε2 := hεε.trans (min_le_right _ _)
@@ -1345,9 +1338,10 @@ theorem network_tongue_damped {L : Matrix n n ℝ} (hL : Lᵀ = L) {Pm : Matrix 
     exact SecondTongue.norm_one_add_lt_one hτ hre' hy' (by linarith)
   · -- the other modes
     set N₂ := (netData L Pm Dh Ω P Q m a).Nhat.toBlocks₂₂ with hN₂
-    have hND : ∀ z z', z ≠ z' → N₂ z z' = 0 := fun z z' h =>
-      Nhat_eq_zero (netData L Pm Dh Ω P Q m a) (i := Sum.inr z) (j := Sum.inr z') (hΩ m).ne'
-        (rest_mult_ne hN3 h)
+    have hND : ∀ z z', z ≠ z' → N₂ z z' = 0 := fun z z' h => by
+      show (netData L Pm Dh Ω P Q m a).Nhat (Sum.inr z) (Sum.inr z') = 0
+      exact SecondOrderAveraging.secular_apply_eq_zero (lam := (netData L Pm Dh Ω P Q m a).lam)
+        _ _ _ (hΩ m).ne' (rest_mult_ne hN3 h)
     set τ : ℂ := ((T * ε ^ 2 : ℝ) : ℂ) with hτc
     set Ez : Rest m → ℂ := fun z => cexp ((T : ℂ) * lN Ω z.1) with hEz
     set dz : Rest m → ℂ := fun z => Ez z * (1 + τ * N₂ z z) with hdz

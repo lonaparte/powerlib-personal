@@ -54,18 +54,14 @@ def floquetHarmonic (hT : 0 < T) (A : ℝ → Matrix X X ℝ) (ω : ℝ) (k : �
   fourierCoeffOn hT (fun t => cexp (-(↑(ω * t) * I)) • Linear.complexify (transition A t 0)) k
 
 @[tmio T, powerlib_foundation] private theorem continuous_ctransition (hA : Continuous A) :
-    Continuous fun t => Linear.complexify (transition A t 0) := by
-  have h : Continuous fun t => transition A t 0 :=
-    continuous_iff_continuousAt.2 fun t => (Dynamics.stm_hasDerivAt hA t 0).continuousAt
-  exact h.matrix_map Complex.continuous_ofReal
+    Continuous fun t => Linear.complexify (transition A t 0) :=
+  (Averaging.continuous_transition hA).matrix_map Complex.continuous_ofReal
 
 /-- The channel `k` of the free part: `c_k(t ↦ e^{−iωt} Φ(t, 0) x₀) = 𝓜_k x₀`. -/
 @[tmio T, powerlib_foundation] theorem fourierCoeffOn_free (hT : 0 < T) (hA : Continuous A)
     (ω : ℝ) (x₀ : X → ℂ) (k : ℤ) :
     fourierCoeffOn hT (fun t => cexp (-(↑(ω * t) * I)) •
       (Linear.complexify (transition A t 0) *ᵥ x₀)) k = floquetHarmonic hT A ω k *ᵥ x₀ := by
-  have hf : Continuous fun x : ℝ => (fourier (-k) (x : AddCircle (T - 0)) : ℂ) :=
-    (fourier (-k)).continuous.comp (AddCircle.continuous_mk' _)
   have hF : Continuous fun t => cexp (-(↑(ω * t) * I)) • Linear.complexify (transition A t 0) :=
     (Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp
       (continuous_const.mul continuous_id)).mul continuous_const).neg).smul
@@ -74,20 +70,11 @@ def floquetHarmonic (hT : 0 < T) (A : ℝ → Matrix X X ℝ) (ω : ℝ) (k : �
     LinearMap.toContinuousLinearMap
       { toFun := fun N => N *ᵥ x₀
         map_add' := fun N N' => Matrix.add_mulVec N N' x₀
-        map_smul' := fun c N => Matrix.smul_mulVec c N x₀ } with hL
-  have hLv : ∀ N, L N = N *ᵥ x₀ := fun N => rfl
-  have hc := L.intervalIntegral_comp_comm (μ := MeasureTheory.volume) (a := 0) (b := T)
-    (f := fun x => (fourier (-k) (x : AddCircle (T - 0)) : ℂ) •
-      (cexp (-(↑(ω * x) * I)) • Linear.complexify (transition A x 0)))
-    ((hf.smul hF).intervalIntegrable 0 T)
-  rw [floquetHarmonic, fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral, ← hLv,
-    L.map_smul_of_tower]
+        map_smul' := fun c N => Matrix.smul_mulVec c N x₀ }
+  refine Eq.trans ?_ (fourierCoeffOn_map_clm hT L hF k)
   congr 1
-  refine Eq.trans ?_ hc
-  congr 1
-  funext x
-  refine Eq.trans ?_ (hLv _).symm
-  rw [Matrix.smul_mulVec, Matrix.smul_mulVec]
+  funext t
+  exact (Matrix.smul_mulVec _ _ _).symm
 
 /-- **Channel decomposition of every EMP response.** Let `x` be a global solution of
 `ẋ = A(t) x + e^{iωt} b(t)` with `T`-periodic profile `p(t) = e^{−iωt} x(t)`, `z = e^{iωT}`, `μ`

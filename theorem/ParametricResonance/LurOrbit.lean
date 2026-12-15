@@ -2,7 +2,7 @@ import theorem.ParametricResonance.SecondOrderOrbitTip
 
 /-! # The second-order orbit coefficient for an additive pump and for a Lur'e field
 
-`SecondOrderOrbit.orbit_simple` gives the second-order coefficient of a simple mode of the
+`SecondOrderAveraging.orbit_simple` gives the second-order coefficient of a simple mode of the
 variational equation along a forced orbit, `ν₂ = s₂(m) + δ(m) + (L N̄₂ R)_mm`. This module
 evaluates it for the two structures of the five-types document.
 
@@ -44,10 +44,10 @@ Results.
 * Lur'e field (`LurOrbit`): `ell_apply`, `linA_apply`, `hasFDerivAt_P_ell`, `hasFDerivAt_lur`,
   `fderiv_lur`, `hasFDerivAt_fderiv_lur`, `jacX_lur`, `hasFDerivAt_jacX_lur`, `fderiv_jacX_lur`,
   `contDiff_lur`, `fderiv_fderiv_jacX_lur`, `toMatrix_rankX`, `matX_lur`, `fderiv2_lur`,
-  `smDx_lur`, `smMwV_lur`, `d2J_lur`, `re_dotC`, `im_dotC`, `ell_pairRe`, `ell_pairIm`,
-  `fderivWC_lur`, `smA1V_lur`, `h2Mean_lur`, `x2Mean_lur`, `n2Mean_lur`.
-* Modal form and residue: `modal_rankOne`, `modal_eig`, `rankOne_residue`, `map_smul_real`,
-  `modal_lur`, `kappa_lur`, `modal_n2_of_kappa`, `residue_lur`, `norm_dot_conj`,
+  `smDx_lur`, `smMwV_lur`, `d2J_lur`, `re_ofv_dotProduct`, `im_ofv_dotProduct`, `ell_pairRe`,
+  `ell_pairIm`, `fderivWC_lur`, `smA1V_lur`, `h2Mean_lur`, `x2Mean_lur`, `n2Mean_lur`.
+* Modal form and residue: `modal_rankOne`, `rankOne_residue`, `modal_lur`
+  (`Linear.complexify_smul`), `kappa_lur`, `modal_n2_of_kappa`, `residue_lur`, `norm_dot_conj`,
   `tipRatio_lur`.
 
 Corrections.
@@ -461,48 +461,47 @@ theorem d2J_lur (hPc : ContDiff ℝ 3 P) (hP : ∀ x, HasDerivAt P (P₁ x) x)
   simp [toMatrix_rankX, mul_assoc]
 
 
-/-- `c ⬝ z` for a real `c` and a complex `z`. -/
-def dotC {Y : Type*} [Fintype Y] (c : Y → ℝ) (z : Y → ℂ) : ℂ := ∑ i, (c i : ℂ) * z i
+omit [Fintype X] in
+/-- `Re (c ⬝ z) = c ⬝ Re z` for a real `c`. -/
+@[tmio T, powerlib_foundation]
+theorem re_ofv_dotProduct {Y : Type*} [Fintype Y] (c : Y → ℝ) (z : Y → ℂ) :
+    (ofv c ⬝ᵥ z).re = c ⬝ᵥ fun i => (z i).re := by
+  simp [ofv, dotProduct, Complex.re_sum]
 
 omit [Fintype X] in
-/-- `Re (c ⬝ z) = c ⬝ Re z`. -/
+/-- `Im (c ⬝ z) = c ⬝ Im z` for a real `c`. -/
 @[tmio T, powerlib_foundation]
-theorem re_dotC {Y : Type*} [Fintype Y] (c : Y → ℝ) (z : Y → ℂ) :
-    (dotC c z).re = c ⬝ᵥ fun i => (z i).re := by
-  simp [dotC, dotProduct, Complex.re_sum]
-
-omit [Fintype X] in
-/-- `Im (c ⬝ z) = c ⬝ Im z`. -/
-@[tmio T, powerlib_foundation]
-theorem im_dotC {Y : Type*} [Fintype Y] (c : Y → ℝ) (z : Y → ℂ) :
-    (dotC c z).im = c ⬝ᵥ fun i => (z i).im := by
-  simp [dotC, dotProduct, Complex.im_sum]
+theorem im_ofv_dotProduct {Y : Type*} [Fintype Y] (c : Y → ℝ) (z : Y → ℂ) :
+    (ofv c ⬝ᵥ z).im = c ⬝ᵥ fun i => (z i).im := by
+  simp [ofv, dotProduct, Complex.im_sum]
 
 /-- The complex relative-angle amplitude `c ⬝ z − d ⬝ ŵ`. -/
-def ellC (c : X → ℝ) (d : U → ℝ) (z : X → ℂ) (w : U → ℂ) : ℂ := dotC c z - dotC d w
+def ellC (c : X → ℝ) (d : U → ℝ) (z : X → ℂ) (w : U → ℂ) : ℂ := ofv c ⬝ᵥ z - ofv d ⬝ᵥ w
 
 omit [DecidableEq X] in
 /-- `ψ(Re(z, ŵ)) = Re ζ`. -/
 @[tmio T, powerlib_foundation]
 theorem ell_pairRe (c : X → ℝ) (d : U → ℝ) (z : X → ℂ) (w : U → ℂ) :
     ell c d (pairRe z w) = (ellC c d z w).re := by
-  simp [ell_apply, pairRe, ellC, re_dotC]
+  simp [ell_apply, pairRe, ellC, re_ofv_dotProduct]
 
 omit [DecidableEq X] in
 /-- `ψ(Im(z, ŵ)) = Im ζ`. -/
 @[tmio T, powerlib_foundation]
 theorem ell_pairIm (c : X → ℝ) (d : U → ℝ) (z : X → ℂ) (w : U → ℂ) :
     ell c d (pairIm z w) = (ellC c d z w).im := by
-  simp [ell_apply, pairIm, ellC, im_dotC]
+  simp [ell_apply, pairIm, ellC, im_ofv_dotProduct]
 
 /-- The drive vector `∂_wF ŵ = −P'(ψ₀)(d ⬝ ŵ) b`. -/
 @[tmio T, powerlib_foundation]
 theorem fderivWC_lur (hP : ∀ x, HasDerivAt P (P₁ x) x) (q0 : (X → ℝ) × (U → ℝ)) (w : U → ℂ) :
-    fderivWC (lurField A f0 b c d P) q0 w = (-((P₁ (ell c d q0) : ℂ) * dotC d w)) • ofv b := by
+    fderivWC (lurField A f0 b c d P) q0 w = (-((P₁ (ell c d q0) : ℂ) * (ofv d ⬝ᵥ w))) • ofv b := by
   funext i
   simp only [fderivWC, ForcedOrbit.linCV, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.inr_apply, fderiv_lur hP]
-  apply Complex.ext <;> simp [linA_apply, ell_apply, ofv, re_dotC, im_dotC] <;> ring
+  have hb : ofv b i = (b i : ℂ) := rfl
+  apply Complex.ext <;> simp [linA_apply, ell_apply, hb, re_ofv_dotProduct, im_ofv_dotProduct] <;>
+    ring
 
 /-- **The first-order pump of a Lur'e field:** `A₁ = P''(ψ₀) ζ b cᵀ`, `ζ = c ⬝ z − d ⬝ ŵ`. -/
 @[tmio T, powerlib_foundation]
@@ -512,7 +511,7 @@ theorem smA1V_lur (hP : ∀ x, HasDerivAt P (P₁ x) x) (hP₁ : ∀ x, HasDeriv
       ((P₂ (ell c d q0) : ℂ) * ellC c d z w) • (vecMulVec b c).map (algebraMap ℝ ℂ) := by
   ext i j
   simp only [smA1V, DxC, Matrix.add_apply, smDx_lur hP hP₁, smMwV_lur hP hP₁]
-  apply Complex.ext <;> simp [ellC, re_dotC, im_dotC] <;> ring
+  apply Complex.ext <;> simp [ellC, re_ofv_dotProduct, im_ofv_dotProduct] <;> ring
 
 /-- The mean second-order forcing `h̄₂ = ¼ P''(ψ₀)|ζ|² b`. -/
 @[tmio T, powerlib_foundation]
@@ -564,31 +563,6 @@ theorem modal_rankOne {ι : Type*} [Fintype ι] (L : Matrix ι X ℂ) (R : Matri
   refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
   push_cast; ring
 
-/-- The rows of `L` and the columns of `R` of a modal decomposition `L A R = diag λ`,
-`L R = I`, `R L = I` are left and right eigenvectors with `L_m ⬝ R_m = 1`. -/
-@[tmio T, powerlib_foundation]
-theorem modal_eig {ι : Type*} [Fintype ι] [DecidableEq ι] {L : Matrix ι X ℂ} {R : Matrix X ι ℂ}
-    {A : Matrix X X ℂ} {lam : ι → ℂ} (hLR : L * R = 1) (hRL : R * L = 1)
-    (hΛ : L * A * R = diagonal lam) (m : ι) :
-    A *ᵥ (fun k => R k m) = lam m • (fun k => R k m) ∧
-      (fun k => L m k) ᵥ* A = lam m • (fun k => L m k) ∧
-      (fun k => L m k) ⬝ᵥ (fun k => R k m) = 1 := by
-  have hAR : A * R = R * diagonal lam := by
-    rw [← hΛ, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hRL, Matrix.one_mul]
-  have hLA : L * A = diagonal lam * L := by
-    rw [← hΛ, Matrix.mul_assoc _ R L, hRL, Matrix.mul_one]
-  refine ⟨?_, ?_, ?_⟩
-  · funext k
-    have h := congrFun (congrFun hAR k) m
-    rw [Matrix.mul_apply, mul_diagonal] at h
-    simpa [mulVec, dotProduct, mul_comm] using h
-  · funext k
-    have h := congrFun (congrFun hLA m) k
-    rw [Matrix.mul_apply, diagonal_mul] at h
-    simpa [vecMul, dotProduct] using h
-  · have h := congrFun (congrFun hLR m) m
-    simpa [Matrix.mul_apply, dotProduct] using h
-
 omit [DecidableEq X] in
 /-- **The residue of a rank-one closed loop.** Let `A₀ = A + p b cᵀ` have the right and left
 eigenvectors `r`, `l` at `μ` with `l ⬝ r = 1`, let `μI − A` be injective and
@@ -637,13 +611,6 @@ theorem rankOne_residue {A : Matrix X X ℂ} {b c l r u u₂ : X → ℂ} {p μ 
   exact sub_eq_zero.1 ((mul_eq_zero.1 h3).resolve_left hcr)
 
 
-omit [Fintype X] [DecidableEq X] in
-/-- The complexification of `s • M`. -/
-@[tmio T, powerlib_foundation]
-theorem map_smul_real (s : ℝ) (M : Matrix X X ℝ) :
-    (s • M).map (algebraMap ℝ ℂ) = (s : ℂ) • M.map (algebraMap ℝ ℂ) := by
-  ext i j; simp
-
 /-- **The Lur'e coefficients in modal coordinates.** With `ζ = c ⬝ z − d ⬝ ŵ`,
 `κ₀ = c ⬝ A₀⁻¹ b` and `ψ₀ = ψ(q₀)`: `(L A₁ R)_ij = P''(ψ₀) ζ (L_i ⬝ b)(c ⬝ R_j)` and
 `(L N̄₂ R)_ij = ¼|ζ|²(P'''(ψ₀) − P''(ψ₀)² κ₀)(L_i ⬝ b)(c ⬝ R_j)`. -/
@@ -660,7 +627,7 @@ theorem modal_lur {ι : Type*} [Fintype ι] (hPc : ContDiff ℝ 3 P)
           (c ⬝ᵥ ((matX (lurField A f0 b c d P) q0)⁻¹ *ᵥ b))) : ℝ) : ℂ) *
           ((fun k => L i k) ⬝ᵥ ofv b * (ofv c ⬝ᵥ fun k => R k j)) :=
   ⟨by rw [smA1V_lur hP hP₁, modal_rankOne],
-    by rw [n2Mean_lur hPc hP hP₁ hP₂, map_smul_real, modal_rankOne]⟩
+    by rw [n2Mean_lur hPc hP hP₁ hP₂]; simp only [Linear.complexify_smul]; rw [modal_rankOne]⟩
 
 /-- **`κ₀` for an angle that enters only through `ψ`.** If `A c = 0`, `c ⬝ c = 1` and
 `p = P'(ψ₀) ≠ 0`, then `A₀ c = p b` and `κ₀ = c ⬝ A₀⁻¹ b = 1/p`. -/
@@ -700,7 +667,7 @@ theorem modal_n2_of_kappa {ι : Type*} [Fintype ι] (hPc : ContDiff ℝ 3 P)
 /-- **The residue of a Lur'e mode.** For a simple mode `m` of `A₀ = A + P'(ψ₀) b cᵀ` in modal
 coordinates and `u = (λ_m I − A)⁻¹ b`, `u₂ = (λ_m I − A)⁻¹ u` (`λ_m I − A` injective):
 `P'(ψ₀)(c ⬝ u) = 1` and `P'(ψ₀)² ρ_m (c ⬝ u₂) = 1`, `ρ_m = (L_m ⬝ b)(c ⬝ R_m)`
-(`rankOne_residue`, `modal_eig`). -/
+(`rankOne_residue`, `Modal.modal_eig`). -/
 @[tmio T, powerlib_foundation]
 theorem residue_lur {ι : Type*} [Fintype ι] [DecidableEq ι] (hP : ∀ x, HasDerivAt P (P₁ x) x)
     (q0 : (X → ℝ) × (U → ℝ)) {L : Matrix ι X ℂ} {R : Matrix X ι ℂ} {lam : ι → ℂ}
@@ -711,7 +678,7 @@ theorem residue_lur {ι : Type*} [Fintype ι] [DecidableEq ι] (hP : ∀ x, HasD
     (hinj : ∀ v, lam m • v - A.map (algebraMap ℝ ℂ) *ᵥ v = 0 → v = 0) :
     (P₁ (ell c d q0) : ℂ) * (ofv c ⬝ᵥ u) = 1 ∧ (P₁ (ell c d q0) : ℂ) ^ 2 *
       ((fun k => L m k) ⬝ᵥ ofv b * (ofv c ⬝ᵥ fun k => R k m)) * (ofv c ⬝ᵥ u₂) = 1 := by
-  obtain ⟨hr, hl, hlr⟩ := modal_eig hLR hRL hΛ m
+  obtain ⟨hr, hl, hlr⟩ := Modal.modal_eig hLR hRL hΛ m
   have hM : (matX (lurField A f0 b c d P) q0).map (algebraMap ℝ ℂ) =
       A.map (algebraMap ℝ ℂ) + (P₁ (ell c d q0) : ℂ) • vecMulVec (ofv b) (ofv c) := by
     rw [matX_lur hP]; ext i j; simp [ofv, vecMulVec_apply]

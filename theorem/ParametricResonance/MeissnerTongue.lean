@@ -32,7 +32,8 @@ Report (2026) (oscillations that follow the operating-point periodicity).
 * `tongue_locked` — for every pump period with `τ(T) < −2 cosh(cT)` there is a multiplier
   `r < −1` with a real eigenvector `w`; a solution through `w` exists, and every solution through
   `w`, with the envelope `|r|^{t/T}` removed, has over every window `[s, s + 2T]` no content at
-  `kΩ` and some nonzero content at a half-integer frequency `(k + ½)Ω`.
+  `kΩ` and some nonzero content at a half-integer frequency `(k + ½)Ω`
+  (`FrequencyLocking.exists_neg_real_eig_of_tongue`, `FrequencyLocking.locked_of_floquet_step`).
 * `tongue_interval` — the tongue condition at `Ω₀` holds on an open interval `|Ω − Ω₀| < δ`.
 * `tongue_interval_locked` — locking for every pump frequency of that interval.
 * `centre_interval_locked` — above the exact centre threshold
@@ -90,67 +91,15 @@ frequency `(k + ½)Ω`. -/
     rw [hM, trace_meissnerMonodromy hν₁ hν₂ h₁ h₂, ← hM, hdet, Periodic.one_add_exp_eq]
     have he := Real.exp_pos (-(c * T))
     nlinarith
-  have hlt : 1 + M.det < |M.trace| := by
-    rw [abs_of_neg (by linarith)]; linarith
-  obtain ⟨r, hr, hr1⟩ := Periodic.exists_real_eig_of_lt hlt
-  have hsign := FrequencyLocking.mul_trace_pos h0 hr
-  have hrneg : r < 0 := by
-    by_contra h
-    push Not at h
-    nlinarith
-  have hr' : r < -1 := by rw [abs_of_neg hrneg] at hr1; linarith
-  obtain ⟨w, hw0, hw⟩ := Periodic.exists_real_eigvec hr
+  obtain ⟨r, hr', hr, w, hw0, hw⟩ := FrequencyLocking.exists_neg_real_eig_of_tongue h0 htr
   obtain ⟨hfc, hfd, hf0⟩ := flow_solution (c := c) (ω₀ := ω₀) (ε := ε) hT w
   refine ⟨r, hr', hr, w, hw0, hw, ⟨_, hfc, hfd, hf0⟩, fun y hcont hy hy0 s hs => ?_⟩
   -- the Floquet law `y(t + T) = r y(t)`
   have hstep : ∀ t, 0 ≤ t → y (t + T) = r • y t := fun t ht => by
     rw [solution_add_period hT hcont hy ht, hy0, ← hM, hw, Matrix.mulVec_smul,
       solution_eq_flow hT hcont hy ht, hy0]
-  have hpow : ∀ n : ℕ, M ^ n *ᵥ w = r ^ n • w := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', ← Matrix.mulVec_mulVec, ih, Matrix.mulVec_smul, hw, smul_smul, pow_succ,
-        mul_comm]
-  have habs : 0 < |r| := abs_pos.mpr hrneg.ne
-  -- the normalized component signals
-  have hg : ∀ i : Fin 2, ContinuousOn
-      (fun t => Real.exp (-(Real.log |r| / T * (s + t))) * y (s + t) i) (Ici 0) := by
-    intro i
-    refine (Continuous.continuousOn (by fun_prop)).mul ?_
-    refine (continuous_apply i).comp_continuousOn (hcont.comp
-      (continuous_const.add continuous_id).continuousOn fun t ht => ?_)
-    exact show (0 : ℝ) ≤ s + t from add_nonneg hs ht
-  have hanti : ∀ i : Fin 2, ∀ t, 0 ≤ t →
-      Real.exp (-(Real.log |r| / T * (s + (t + T)))) * y (s + (t + T)) i =
-        -(Real.exp (-(Real.log |r| / T * (s + t))) * y (s + t) i) := by
-    intro i t ht
-    rw [show s + (t + T) = (s + t) + T by ring, hstep _ (by linarith), Pi.smul_apply,
-      smul_eq_mul, show -(Real.log |r| / T * (s + t + T)) =
-        -(Real.log |r| / T * (s + t)) + -Real.log |r| by field_simp; ring, Real.exp_add,
-      Real.exp_neg (Real.log |r|), Real.exp_log habs, abs_of_neg hrneg]
-    field_simp
-    rw [mul_div_cancel_left₀ _ hrneg.ne]
-  refine ⟨fun i k => Signature.coeff_eq_zero_of_antiperiodic hT (hg i) (hanti i)
-    ⟨k, by ring⟩, ?_⟩
-  obtain ⟨i, hi⟩ : ∃ i, w i ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hw0 (funext h)
-  refine ⟨i, (Subharmonic.antiperiodic_ne_zero_iff hT ((hg i).mono Icc_subset_Ici_self)
-    fun t ht => hanti i t ht.1).mp ?_⟩
-  have hn1 : s ≤ (⌈s / T⌉₊ : ℝ) * T := by
-    have := Nat.le_ceil (s / T)
-    rwa [div_le_iff₀ hT] at this
-  have hn2 : (⌈s / T⌉₊ : ℝ) * T < s + T := by
-    have := Nat.ceil_lt_add_one (div_nonneg hs hT.le)
-    rw [← sub_lt_iff_lt_add, lt_div_iff₀ hT] at this
-    linarith
-  refine ⟨⌈s / T⌉₊ * T - s, ⟨by linarith, by linarith⟩, ?_⟩
-  rw [show s + (⌈s / T⌉₊ * T - s) = ⌈s / T⌉₊ * T by ring, solution_nat_mul hT hcont hy, hy0,
-    ← hM, hpow, Pi.smul_apply, smul_eq_mul]
-  exact mul_ne_zero (Real.exp_pos _).ne' (mul_ne_zero (pow_ne_zero _ (by linarith)) hi)
+  exact FrequencyLocking.locked_of_floquet_step hT hcont (by linarith) hstep
+    (by rw [hy0]; exact hw0) hs
 
 /-- **The tongue contains an interval of pump frequencies.** If the tongue condition
 `τ(2π/Ω₀) < −2 cosh(2πc/Ω₀)` holds at a pump frequency `Ω₀ > 0`, it holds for every pump

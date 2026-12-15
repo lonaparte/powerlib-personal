@@ -167,8 +167,8 @@ omit [DecidableEq ι] in
       map_add' := fun M N => by
         simp only [Matrix.map_add _ (map_add _), Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun c M => by
-        have e : (c • M).map (algebraMap ℝ ℂ) = (c : ℂ) • M.map (algebraMap ℝ ℂ) := by
-          ext i j; simp
+        have e : (c • M).map (algebraMap ℝ ℂ) = (c : ℂ) • M.map (algebraMap ℝ ℂ) :=
+          Linear.complexify_smul c M
         simp only [e, Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
         exact Complex.coe_smul c _ }
   have h := (LinearMap.toContinuousLinearMap T).hasFDerivAt.comp_hasDerivAt t hΦ

@@ -51,13 +51,13 @@ Corrections and sharpenings.
   mode (`modeVariance_rate_bounds`).
 
 Results.
-* `vecMul_pow_of_left_eig`, `mode_step` (`ℓ ⬝ (M v + w) = μ ℓ ⬝ v + ℓ ⬝ w`), `mode_conj`,
-  `mode_lag` (`ℓᵀ Mʲ S ℓ = μʲ ℓᵀ S ℓ`), `mode_stein` (`(1 − μ²) ℓᵀ S ℓ = ℓᵀ Q ℓ`),
+* `vecMul_pow_of_left_eig` (any commutative ring), `mode_step`
+  (`ℓ ⬝ (M v + w) = μ ℓ ⬝ v + ℓ ⬝ w`), `mode_conj`, `mode_lag` (`ℓᵀ Mʲ S ℓ = μʲ ℓᵀ S ℓ`),
+  `mode_stein` (`(1 − μ²) ℓᵀ S ℓ = ℓᵀ Q ℓ`),
   `abs_lt_one_of_left_eig`, `mode_statCov` (`ℓᵀ Σ ℓ = ℓᵀ Q ℓ / (1 − μ²)`), `mode_statCov_lag`,
   `mode_autocorr` (lag-`j` autocorrelation `μʲ`).
-* Complex pair: `vecMul_pow_of_left_eig_complex`, `mode_stein_complex`
-  (`(1 − |μ|²) ℓᵀ S ℓ̄ = ℓᵀ Q ℓ̄`), `mode_lag_complex`, `norm_lt_one_of_left_eig_complex`,
-  `mode_statCov_complex`.
+* Complex pair: `mode_stein_complex` (`(1 − |μ|²) ℓᵀ S ℓ̄ = ℓᵀ Q ℓ̄`), `mode_lag_complex`,
+  `norm_lt_one_of_left_eig_complex`, `mode_statCov_complex`.
 * Boundary signatures: `mode_lag_one_neg_iff` (flip versus fold), `modeVariance_bounds`
   (`q/(2(1 − |μ|)) ≤ q/(1 − μ²) ≤ q/(1 − |μ|)`), `modeVariance_rate_bounds`
   (`|μ| = e^{−σT}`: `q/(2σT) ≤ q/(1 − μ²) ≤ q/(2σT) + q`), `tendsto_modeVariance_flip`,
@@ -75,19 +75,30 @@ open scoped Topology
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-/-! ## A real multiplier: the mode coordinate and its second moments -/
-
-section Real
-
-variable {M S Q : Matrix X X ℝ} {ℓ : X → ℝ} {μ : ℝ}
-
-/-- `ℓᵀ M = μ ℓᵀ` ⇒ `ℓᵀ Mʲ = μʲ ℓᵀ`. -/
-@[tmio T, powerlib_foundation] theorem vecMul_pow_of_left_eig (hℓ : ℓ ᵥ* M = μ • ℓ) (j : ℕ) :
+/-- `ℓᵀ M = μ ℓᵀ` ⇒ `ℓᵀ Mʲ = μʲ ℓᵀ`, over any commutative ring (the left-eigenvector mirror of
+`Linear.mulVec_pow_of_eigen`). -/
+@[tmio T, powerlib_foundation] theorem vecMul_pow_of_left_eig {R : Type*} [CommRing R]
+    {M : Matrix X X R} {ℓ : X → R} {μ : R} (hℓ : ℓ ᵥ* M = μ • ℓ) (j : ℕ) :
     ℓ ᵥ* M ^ j = μ ^ j • ℓ := by
   induction j with
   | zero => simp
   | succ j ih =>
     rw [pow_succ, ← Matrix.vecMul_vecMul, ih, Matrix.smul_vecMul, hℓ, smul_smul, pow_succ]
+
+/-- A complex left eigenvalue of a real matrix with `ρ(M) < 1` lies in the open unit disk. -/
+@[tmio T, powerlib_foundation] theorem norm_lt_one_of_left_eig_complex {M : Matrix X X ℝ}
+    {ℓ : X → ℂ} {μ : ℂ} (hM : spectralRadius ℂ (M.map (algebraMap ℝ ℂ)) < 1) (hℓ0 : ℓ ≠ 0)
+    (hℓ : ℓ ᵥ* M.map (algebraMap ℝ ℂ) = μ • ℓ) : ‖μ‖ < 1 := by
+  have hMt : spectralRadius ℂ ((M.map (algebraMap ℝ ℂ))ᵀ) < 1 := by
+    rw [Matrix.spectralRadius_transpose]; exact hM
+  refine (LTI.spectralRadius_lt_one_iff_eig _).1 hMt μ ℓ hℓ0 ?_
+  rw [Matrix.mulVec_transpose, hℓ]
+
+/-! ## A real multiplier: the mode coordinate and its second moments -/
+
+section Real
+
+variable {M S Q : Matrix X X ℝ} {ℓ : X → ℝ} {μ : ℝ}
 
 omit [DecidableEq X] in
 /-- **The mode coordinate is a scalar AR(1)**: for a left eigenvector `ℓᵀ M = μ ℓᵀ`,
@@ -120,30 +131,19 @@ omit [DecidableEq X] in
   simp only [Matrix.add_mulVec, dotProduct_add, mode_conj hℓ] at h
   linarith
 
-/-- A real left eigenvalue of a matrix with `ρ(M) < 1` lies in `(−1, 1)`. -/
+/-- A real left eigenvalue of a matrix with `ρ(M) < 1` lies in `(−1, 1)`
+(`norm_lt_one_of_left_eig_complex`). -/
 @[tmio T, powerlib_foundation] theorem abs_lt_one_of_left_eig
     (hM : spectralRadius ℂ (M.map (algebraMap ℝ ℂ)) < 1) (hℓ0 : ℓ ≠ 0)
     (hℓ : ℓ ᵥ* M = μ • ℓ) : |μ| < 1 := by
-  have hMt : spectralRadius ℂ ((Mᵀ).map (algebraMap ℝ ℂ)) < 1 := by
-    rw [Matrix.transpose_map, Matrix.spectralRadius_transpose]; exact hM
-  set v : X → ℂ := fun i => (ℓ i : ℂ) with hv
-  have hv0 : v ≠ 0 := by
-    intro h
-    apply hℓ0
+  have hv0 : (fun i => (ℓ i : ℂ)) ≠ 0 := fun h => hℓ0 (funext fun i => by
+    simpa using congrFun h i)
+  have hv : (fun i => (ℓ i : ℂ)) ᵥ* M.map (algebraMap ℝ ℂ) = (μ : ℂ) • fun i => (ℓ i : ℂ) := by
     funext i
-    have := congrFun h i
-    simpa [hv] using this
-  have hMv : (Mᵀ).map (algebraMap ℝ ℂ) *ᵥ v = (μ : ℂ) • v := by
-    funext i
-    have h := congrFun hℓ i
-    simp only [Matrix.vecMul, dotProduct, Pi.smul_apply, smul_eq_mul] at h
-    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Matrix.transpose_apply, hv,
-      Pi.smul_apply, smul_eq_mul, Complex.coe_algebraMap]
-    rw [← Complex.ofReal_mul, ← h]
-    push_cast
-    exact Finset.sum_congr rfl fun r _ => mul_comm _ _
-  have h := (LTI.spectralRadius_lt_one_iff_eig _).1 hMt (μ : ℂ) v hv0 hMv
-  simpa [Complex.norm_real] using h
+    have h := (algebraMap ℝ ℂ).map_vecMul M ℓ i
+    rw [hℓ] at h
+    simpa [Function.comp_def] using h.symm
+  simpa [Complex.norm_real] using norm_lt_one_of_left_eig_complex hM hv0 hv
 
 /-- **The stationary mode variance**: for `ρ(M) < 1` and `ℓᵀ M = μ ℓᵀ`,
 `ℓᵀ Σ ℓ = ℓᵀ Q ℓ / (1 − μ²)` with `Σ = Σ_j Mʲ Q (Mʲ)ᵀ` (`LinearAlgebra.statCov`). -/
@@ -196,15 +196,6 @@ omit [DecidableEq X] in
     (M.map (algebraMap ℝ ℂ))ᵀ *ᵥ star ℓ = star μ • star ℓ := by
   rw [← conjTranspose_map_ofReal, ← Matrix.star_vecMul, hℓ, star_smul]
 
-/-- `ℓᵀ Mʲ = μʲ ℓᵀ` (complex left eigenvector of a real matrix). -/
-@[tmio T, powerlib_foundation] theorem vecMul_pow_of_left_eig_complex
-    (hℓ : ℓ ᵥ* M.map (algebraMap ℝ ℂ) = μ • ℓ) (j : ℕ) :
-    ℓ ᵥ* (M.map (algebraMap ℝ ℂ)) ^ j = μ ^ j • ℓ := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [pow_succ, ← Matrix.vecMul_vecMul, ih, Matrix.smul_vecMul, hℓ, smul_smul, pow_succ]
-
 /-- **The Hermitian mode variance from the Stein equation**: if `M S Mᵀ + Q = S` (real) and
 `ℓᵀ M = μ ℓᵀ` with `μ ∈ ℂ`, then `(1 − |μ|²) ℓᵀ S ℓ̄ = ℓᵀ Q ℓ̄`. -/
 @[tmio T, powerlib_foundation] theorem mode_stein_complex
@@ -231,17 +222,8 @@ by `arg μ` and contracts by `|μ|` per period. -/
     (hℓ : ℓ ᵥ* M.map (algebraMap ℝ ℂ) = μ • ℓ) (S : Matrix X X ℝ) (j : ℕ) :
     ℓ ⬝ᵥ (((M.map (algebraMap ℝ ℂ)) ^ j * S.map (algebraMap ℝ ℂ)) *ᵥ star ℓ) =
       μ ^ j * (ℓ ⬝ᵥ (S.map (algebraMap ℝ ℂ) *ᵥ star ℓ)) := by
-  rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, vecMul_pow_of_left_eig_complex hℓ,
+  rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, vecMul_pow_of_left_eig hℓ,
     smul_dotProduct, smul_eq_mul]
-
-/-- A complex left eigenvalue of a real matrix with `ρ(M) < 1` lies in the open unit disk. -/
-@[tmio T, powerlib_foundation] theorem norm_lt_one_of_left_eig_complex
-    (hM : spectralRadius ℂ (M.map (algebraMap ℝ ℂ)) < 1) (hℓ0 : ℓ ≠ 0)
-    (hℓ : ℓ ᵥ* M.map (algebraMap ℝ ℂ) = μ • ℓ) : ‖μ‖ < 1 := by
-  have hMt : spectralRadius ℂ ((M.map (algebraMap ℝ ℂ))ᵀ) < 1 := by
-    rw [Matrix.spectralRadius_transpose]; exact hM
-  refine (LTI.spectralRadius_lt_one_iff_eig _).1 hMt μ ℓ hℓ0 ?_
-  rw [Matrix.mulVec_transpose, hℓ]
 
 /-- **The stationary Hermitian mode variance**: for `ρ(M) < 1`, `ℓᵀ M = μ ℓᵀ` (`μ ∈ ℂ`),
 `ℓᵀ Σ ℓ̄ = ℓᵀ Q ℓ̄ / (1 − |μ|²)`. -/

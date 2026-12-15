@@ -94,7 +94,9 @@ Results.
   TR-110 verdicts on a non-parametric stroboscopic pattern, pair test failed);
   `floquet_negative_verdict` (a Floquet record with `q < 0` is never natural, forced or
   combination).
-* Completeness: `principal_complete` (Floquet record `y_{n+N} = q y_n`, `q < 0`),
+* Completeness: `halfLine_of_diff` (the half-line test passes when the differenced record
+  carries energy `Σ_{n<N} (y_n − y_{n+N})² > 4N²Λ²`), `principal_complete` (Floquet record
+  `y_{n+N} = q y_n`, `q < 0`),
   `principal_complete_antiperiodic`, `principal_complete_mode` (observed LTP mode with `μ < 0`);
   `natural_complete` (sine with `τ < sin²(ωT)`); `forced_complete`, `forced_complete_startUp`
   (TR-110's exact forced start-up); `combination_complete` (rotating samples and a base-band pair).
@@ -805,6 +807,41 @@ If the stroboscopic samples are exactly geometric with ratio `q < 0` (a Floquet 
   refine hx _ (add_nonneg hs (mul_nonneg ?_ (div_nonneg hT (Nat.cast_nonneg _))))
   exact_mod_cast Nat.zero_le n
 
+/-- **The half-line test on the differenced record.** With the aligned rectangular window
+`M = 2N`, all bins `j < N` tested and `4N²Λ² < Σ_{n<N} (y_n − y_{n+N})²`, the half-line test
+passes. -/
+@[tmio T, powerlib_foundation] theorem halfLine_of_diff {c : Settings} {R : Record}
+    (hN : R.N ≠ 0) (hM : R.M = 2 * R.N) (hw : c.w = fun _ => (1 / R.M : ℂ))
+    (hJ : ∀ j < R.N, j ∈ c.J)
+    (hΛ : 4 * R.N ^ 2 * c.Λ ^ 2 <
+      ∑ n ∈ Finset.range R.N, (R.y n - R.y ((n : ℤ) + R.N)) ^ 2) :
+    halfLine c R = true := by
+  rw [halfLine_eq_true_iff]
+  have hN' : (0 : ℝ) < R.N := by exact_mod_cast Nat.pos_of_ne_zero hN
+  have hsum := sum_sq_recordBin_odd hN (fun n => (R.y n : ℂ))
+  have hdiff : ∀ n : ℕ, ‖(R.y n : ℂ) - (R.y ((n : ℤ) + R.N) : ℂ)‖ ^ 2 =
+      (R.y n - R.y ((n : ℤ) + R.N)) ^ 2 := by
+    intro n
+    rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  simp only [hdiff] at hsum
+  obtain ⟨i, hi, hle⟩ := Finset.exists_le_of_sum_le (s := Finset.range R.N)
+    (Finset.nonempty_range_iff.2 hN)
+    (f := fun _ => (∑ n ∈ Finset.range R.N, (R.y n - R.y ((n : ℤ) + R.N)) ^ 2) / (4 * R.N ^ 2))
+    (g := fun k : ℕ => ‖recordBin R.N (fun n => (R.y n : ℂ)) (2 * (k : ℤ) + 1)‖ ^ 2) (by
+      rw [hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+      apply le_of_eq
+      field_simp)
+  refine ⟨i, hJ i (Finset.mem_range.1 hi), ?_⟩
+  have hstat : halfStat c R i = ‖recordBin R.N (fun n => (R.y n : ℂ)) (2 * i + 1)‖ := by
+    rw [halfStat, hw, ← dft, recordBin, hM, show (2 * (i : ℝ) + 1) * Real.pi / R.N =
+      Real.pi * ((2 * (i : ℤ) + 1 : ℤ) : ℝ) / R.N by push_cast; ring]
+  rw [hstat]
+  rcases lt_or_ge c.Λ 0 with hneg | hnn
+  · exact hneg.trans_le (norm_nonneg _)
+  · refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (lt_of_lt_of_le ?_ hle)
+    rw [lt_div_iff₀ (by positivity)]
+    linarith
+
 /-- **Principal verdict, completeness on a Floquet record (D1, D3, D7).** A record with
 `y_{n+N} = q y_n`, `q < 0` (the observed mode of a negative multiplier), a nonzero stroboscopic
 sample, the aligned rectangular window `M = 2N` with all bins tested, a threshold below the
@@ -826,32 +863,11 @@ not undecided. -/
     rw [show (c.k : ℤ) * R.N + R.N = (c.k + 1) * R.N by ring] at e1
     rw [show ((c.k : ℤ) + 1) * R.N + R.N = (c.k + 2) * R.N by ring] at e2
     exact (Ringdown.classifyStrobe_geometric e1 e2 h0 hτ _ _).1.2 hq
-  · rw [halfLine_eq_true_iff]
-    have hN' : (0 : ℝ) < R.N := by exact_mod_cast Nat.pos_of_ne_zero hN
-    have hsum := sum_sq_recordBin_odd hN (fun n => (R.y n : ℂ))
-    have hdiff : ∀ n : ℕ, ‖(R.y n : ℂ) - (R.y ((n : ℤ) + R.N) : ℂ)‖ ^ 2 =
-        (1 - q) ^ 2 * R.y n ^ 2 := by
-      intro n
-      rw [hy n, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, sq_abs]
-      ring
-    simp only [hdiff] at hsum
-    obtain ⟨i, hi, hle⟩ := Finset.exists_le_of_sum_le (s := Finset.range R.N)
-      (Finset.nonempty_range_iff.2 hN)
-      (f := fun _ => (1 - q) ^ 2 * (∑ n ∈ Finset.range R.N, R.y n ^ 2) / (4 * R.N ^ 2))
-      (g := fun k : ℕ => ‖recordBin R.N (fun n => (R.y n : ℂ)) (2 * (k : ℤ) + 1)‖ ^ 2) (by
-        rw [hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← Finset.mul_sum]
-        apply le_of_eq
-        field_simp)
-    refine ⟨i, hJ i (Finset.mem_range.1 hi), ?_⟩
-    have hstat : halfStat c R i = ‖recordBin R.N (fun n => (R.y n : ℂ)) (2 * i + 1)‖ := by
-      rw [halfStat, hw, ← dft, recordBin, hM, show (2 * (i : ℝ) + 1) * Real.pi / R.N =
-        Real.pi * ((2 * (i : ℤ) + 1 : ℤ) : ℝ) / R.N by push_cast; ring]
-    rw [hstat]
-    rcases lt_or_ge c.Λ 0 with hneg | hnn
-    · exact hneg.trans_le (norm_nonneg _)
-    · refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (lt_of_lt_of_le ?_ hle)
-      rw [lt_div_iff₀ (by positivity)]
-      linarith
+  · refine halfLine_of_diff hN hM hw hJ ?_
+    have hdiff : ∀ n ∈ Finset.range R.N, (R.y n - R.y ((n : ℤ) + R.N)) ^ 2 =
+        (1 - q) ^ 2 * R.y n ^ 2 := fun n _ => by rw [hy n]; ring
+    rw [Finset.sum_congr rfl hdiff, ← Finset.mul_sum]
+    exact hΛ
 
 /-- **Principal verdict, completeness on a `T`-antiperiodic record.** (A general `2T`-periodic
 record: `PeriodDoubledRecord.principal_complete_two_periodic`.) A record of a

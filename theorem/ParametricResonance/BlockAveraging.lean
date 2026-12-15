@@ -70,7 +70,8 @@ Results.
   form `ż = ε(F_z(t) + εG_z(t)) z` (`Fz`, `Gz`, `psi_frame`); on `[0, T]` the transition matrix is
   `Ψ(t)` times that of the standard form frozen outside `[0, T]` (`clampT`, `Fzc`, `Gzc`, the
   continuity and bounds `continuous_psi`, `continuous_expS`, `continuous_psiInv`,
-  `continuous_Fz`, `continuous_Fzc`, `continuous_Gzc`, `continuous_fullN`, `exists_bound_Fzc`,
+  `continuous_Fz`, `continuous_Fzc`, `continuous_Gzc`, `continuous_fullN`,
+  `exists_bound_Fzc_uniform` (one bound over a compact set of `A₁`), `exists_bound_Fzc`,
   `exists_bound_psi`, `bound_Gzc`, `Gzc_zero`; `transition_fullN`, by `Periodic.transition_frame`).
 * Average: the critical block of `(1/T)∫₀ᵀ F_z` is the slow-flow matrix
   `M_slow(s − a, d − b, g/2)` (`blk11`, `Fz_toBlocks₁₁`, `average_toBlocks₁₁`, `norm_average_le`;
@@ -78,8 +79,10 @@ Results.
 * `monodromy_blocks_of_frame` — for any continuous bounded standard form `ε(F + εG_ε)` whose frame
   maps the monodromy to `diag(−I, E)` times its own, the monodromy is `[[P, Q], [R, S]]` with
   `P = −(I + εT F̄₁₁) + O(ε²)`, `Q, R = O(ε)`, `S = E + O(ε)` (`Averaging.monodromy_expansion_pert`,
-  `norm_submatrix_le`, `norm_toBlocks_le`, for matrices over any seminormed group);
-  `monodromy_blocks` — the instance for `fullN`, `E = e^{TA_s}`; `monodromy_fullB_frame` —
+  `norm_submatrix_le`, `norm_toBlocks_le`, for matrices over any seminormed group), from
+  `monodromy_blocks_of_frame_uniform` (one constant for an indexed family with common bounds and
+  common `E`); `monodromy_blocks` — the instance for `fullN`, `E = e^{TA_s}`, from
+  `monodromy_blocks_uniform` (one constant for all `A₁` in a compact set); `monodromy_fullB_frame` —
   without remainder the monodromy of `fullN s d ω A_s A₁ B 0 ε` is exactly `diag(−I, e^{TA_s})`
   times that of `ż = εF_z(t) z`, in blocks.
 * `averagingN_stable`, `averagingN_unstable` — `s − a > 0`, `|g/2|² < (s − a)² + (d − b)²` give
@@ -1220,12 +1223,32 @@ omit [Fintype Y] [DecidableEq Y] in
   (continuous_const.add (((TwoToOne.continuous_modReal A ω).add continuous_const).const_smul ε)).add
     (hRc.const_smul (ε ^ 2))
 
+/-- **The standard form is bounded uniformly over a compact set of first-order matrices.** -/
+@[tmio T, powerlib_foundation] theorem exists_bound_Fzc_uniform (s d ω : ℝ) {T : ℝ} (hT : 0 ≤ T)
+    (As : Matrix Y Y ℝ) {𝒦 : Set (Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)} (h𝒦 : IsCompact 𝒦)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    ∃ M, 0 ≤ M ∧ ∀ A ∈ 𝒦, ∀ t, ‖Fzc s d ω T As A B t‖ ≤ M := by
+  have hmod : Continuous fun x : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ × ℝ => modReal x.1 ω x.2 := by
+    refine continuous_pi fun i => continuous_pi fun j => ?_
+    simp only [TwoToOne.modReal, NormalForm.pumpRe]
+    have h : Continuous fun x : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ × ℝ => x.1 i j :=
+      (continuous_apply_apply i j).comp continuous_fst
+    fun_prop
+  have hcont : Continuous fun x : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ × ℝ =>
+      Fz s d ω As x.1 B x.2 := by
+    unfold Fz
+    exact continuous_const.add ((((continuous_psiInv ω As).comp continuous_snd).mul
+      (hmod.add continuous_const)).mul ((continuous_psi ω As).comp continuous_snd))
+  obtain ⟨M, hM⟩ := (h𝒦.prod (isCompact_Icc (a := (0 : ℝ)) (b := T))).exists_bound_of_continuousOn
+    hcont.continuousOn
+  exact ⟨max M 0, le_max_right _ _, fun A hA t =>
+    (hM (A, clampT T t) ⟨hA, clampT_mem hT t⟩).trans (le_max_left _ _)⟩
+
 @[tmio T, powerlib_foundation] theorem exists_bound_Fzc (s d ω : ℝ) {T : ℝ} (hT : 0 ≤ T)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) : ∃ M, 0 ≤ M ∧ ∀ t, ‖Fzc s d ω T As A B t‖ ≤ M := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
-    (continuous_Fz s d ω As A B).continuousOn
-  exact ⟨max M 0, le_max_right _ _, fun t => (hM _ (clampT_mem hT t)).trans (le_max_left _ _)⟩
+  obtain ⟨M, hM0, hM⟩ := exists_bound_Fzc_uniform s d ω hT As (isCompact_singleton (x := A)) B
+  exact ⟨M, hM0, hM A rfl⟩
 
 /-- On `[0, T]` the frame and its inverse are bounded. -/
 @[tmio T, powerlib_foundation] theorem exists_bound_psi (ω : ℝ) (As : Matrix Y Y ℝ) (T : ℝ) :
@@ -1374,28 +1397,26 @@ damping and detuning shifted by the first-order eigenvalue shift `a + jb` of `B`
   calc T⁻¹ * ‖∫ t in (0 : ℝ)..T, F t‖ ≤ T⁻¹ * (M * T) := by gcongr
     _ = M := by field_simp
 
-/-- Block estimates of the monodromy from a frame change: if on `[0, T]` the monodromy of `A_ε` is
-`diag(−I, E)` times that of a standard form `ε(F + εG_ε)` (`F` continuous with `‖F‖ ≤ M`, `G_ε`
-continuous with `‖G_ε‖ ≤ M_G` for `0 < ε ≤ ε₁`) and the average of `F` has critical block
-`M_s`, then `Φ_{A_ε}(T) = [[P, Q], [R, S]]` with `P = −(I + εT M_s) + O(ε²)`, `Q, R = O(ε)`,
-`S = E + O(ε)` (`Averaging.monodromy_expansion_pert`). -/
-@[tmio T, powerlib_foundation] theorem monodromy_blocks_of_frame
-    {A : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
-    {G : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {T M MG ε1 : ℝ} (hT : 0 < T)
-    (hF : Continuous F) (hM0 : 0 ≤ M) (hM : ∀ t, ‖F t‖ ≤ M) (hMG0 : 0 ≤ MG)
-    (hG : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (G ε) ∧ ∀ t, ‖G ε t‖ ≤ MG)
-    {Ms : Matrix (Fin 2) (Fin 2) ℝ} (h11 : (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₁ = Ms)
-    (E : Matrix Y Y ℝ)
-    (hframe : ∀ ε, 0 < ε → ε ≤ ε1 → Periodic.monodromy (A ε) T 0 =
-      fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • (F t + ε • G ε t)) T 0) :
-    ∃ C, 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ 1 → ε ≤ ε1 → ∃ (P : Matrix (Fin 2) (Fin 2) ℝ)
+/-- **Block estimates of the monodromy from a frame change, uniform over a family.** For a family
+`p ↦ (A_p, F_p, G_p, M_{s,p})` with the hypotheses of `monodromy_blocks_of_frame` and common
+bounds `‖F_p‖ ≤ M`, `‖G_{p,ε}‖ ≤ M_G` and a common `E`, one constant `C` gives, for every `p` and
+`0 < ε ≤ min(1, ε₁)`, `Φ_{A_p,ε}(T) = [[P, Q], [R, S]]` with `‖P + I + εT M_{s,p}‖ ≤ Cε²`,
+`‖Q‖, ‖R‖ ≤ Cε`, `‖S − E‖ ≤ Cε`. -/
+@[tmio T, powerlib_foundation] theorem monodromy_blocks_of_frame_uniform {ι : Type*}
+    {A : ι → ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {F : ι → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {G : ι → ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {T M MG ε1 : ℝ} (hT : 0 < T)
+    (hF : ∀ p, Continuous (F p)) (hM0 : 0 ≤ M) (hM : ∀ p t, ‖F p t‖ ≤ M) (hMG0 : 0 ≤ MG)
+    (hG : ∀ p ε, 0 < ε → ε ≤ ε1 → Continuous (G p ε) ∧ ∀ t, ‖G p ε t‖ ≤ MG)
+    {Ms : ι → Matrix (Fin 2) (Fin 2) ℝ}
+    (h11 : ∀ p, (T⁻¹ • ∫ t in (0 : ℝ)..T, F p t).toBlocks₁₁ = Ms p) (E : Matrix Y Y ℝ)
+    (hframe : ∀ p ε, 0 < ε → ε ≤ ε1 → Periodic.monodromy (A p ε) T 0 =
+      fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • (F p t + ε • G p ε t)) T 0) :
+    ∃ C, 0 ≤ C ∧ ∀ p ε, 0 < ε → ε ≤ 1 → ε ≤ ε1 → ∃ (P : Matrix (Fin 2) (Fin 2) ℝ)
       (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
-      Periodic.monodromy (A ε) T 0 = fromBlocks P Q R S ∧ ‖P + 1 + (ε * T) • Ms‖ ≤ C * ε ^ 2 ∧
+      Periodic.monodromy (A p ε) T 0 = fromBlocks P Q R S ∧
+      ‖P + 1 + (ε * T) • Ms p‖ ≤ C * ε ^ 2 ∧
       ‖Q‖ ≤ C * ε ∧ ‖R‖ ≤ C * ε ∧ ‖S - E‖ ≤ C * ε := by
-  set Fbar := T⁻¹ • ∫ t in (0 : ℝ)..T, F t with hFbar
-  have havg : ∫ t in (0 : ℝ)..T, F t = T • Fbar := by
-    rw [hFbar, smul_smul, mul_inv_cancel₀ hT.ne', one_smul]
-  have hFb : ‖Fbar‖ ≤ M := norm_average_le hT hM
   set K := (M + MG) * T * ((M + MG) * T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ *
     Real.exp ((M + MG) * T))) + T * MG with hK
   have hK0 : 0 ≤ K := by rw [hK]; positivity
@@ -1406,19 +1427,25 @@ continuous with `‖G_ε‖ ≤ M_G` for `0 < ε ≤ ε₁`) and the average of 
   have hCC : C0 ≤ C0 * (1 + e) := le_mul_of_one_le_right hC00 (by linarith)
   have hCe : e * C0 ≤ C0 * (1 + e) := by
     rw [mul_comm e C0]; exact mul_le_mul_of_nonneg_left (by linarith) hC00
-  refine ⟨C0 * (1 + e), by positivity, fun ε hε hε1 hεε1 => ?_⟩
-  obtain ⟨hGc, hGb⟩ := hG ε hε hεε1
-  have hexp := Averaging.monodromy_expansion_pert hF hGc hM hGb hM0 hMG0 hT.le havg hε.le hε1
-  set Φz := Periodic.monodromy (fun t => ε • (F t + ε • G ε t)) T 0 with hΦz
+  refine ⟨C0 * (1 + e), by positivity, fun p ε hε hε1 hεε1 => ?_⟩
+  set Fbar := T⁻¹ • ∫ t in (0 : ℝ)..T, F p t with hFbar
+  have havg : ∫ t in (0 : ℝ)..T, F p t = T • Fbar := by
+    rw [hFbar, smul_smul, mul_inv_cancel₀ hT.ne', one_smul]
+  have hFb : ‖Fbar‖ ≤ M := norm_average_le hT (hM p)
+  have h11p : Fbar.toBlocks₁₁ = Ms p := h11 p
+  obtain ⟨hGc, hGb⟩ := hG p ε hε hεε1
+  have hexp := Averaging.monodromy_expansion_pert (hF p) hGc (hM p) hGb hM0 hMG0 hT.le havg hε.le
+    hε1
+  set Φz := Periodic.monodromy (fun t => ε • (F p t + ε • G p ε t)) T 0 with hΦz
   set R2 := Φz - 1 - (ε * T) • Fbar with hR2
   have hR2n : ‖R2‖ ≤ K * ε ^ 2 := by
     rw [hR2, hΦz]
     refine hexp.trans (le_of_eq ?_)
     rw [hK]; ring
   have hΦzR : Φz = 1 + (ε * T) • Fbar + R2 := by rw [hR2]; abel
-  have hmono : Periodic.monodromy (A ε) T 0 = fromBlocks (-Φz.toBlocks₁₁)
+  have hmono : Periodic.monodromy (A p ε) T 0 = fromBlocks (-Φz.toBlocks₁₁)
       (-Φz.toBlocks₁₂) (E * Φz.toBlocks₂₁) (E * Φz.toBlocks₂₂) := by
-    rw [hframe ε hε hεε1, ← hΦz]
+    rw [hframe p ε hε hεε1, ← hΦz]
     conv_lhs => rw [← fromBlocks_toBlocks Φz]
     rw [fromBlocks_multiply]
     simp
@@ -1431,8 +1458,8 @@ continuous with `‖G_ε‖ ≤ M_G` for `0 < ε ≤ ε₁`) and the average of 
     rw [hΦzR]; ext i j; simp [Matrix.toBlocks₂₁]
   have h22 : Φz.toBlocks₂₂ = 1 + ((ε * T) • Fbar.toBlocks₂₂ + R2.toBlocks₂₂) := by
     rw [hΦzR]; ext i j; simp [Matrix.toBlocks₂₂, Matrix.one_apply, add_assoc]
-  have h11' : -Φz.toBlocks₁₁ + 1 + (ε * T) • Ms = -R2.toBlocks₁₁ := by
-    rw [hΦzR, ← h11]
+  have h11' : -Φz.toBlocks₁₁ + 1 + (ε * T) • Ms p = -R2.toBlocks₁₁ := by
+    rw [hΦzR, ← h11p]
     ext i j; simp [Matrix.toBlocks₁₁, Matrix.one_apply]; ring
   have hblk : ∀ (Fb Rb : ℝ), Fb ≤ M → Rb ≤ K * ε ^ 2 → ε * T * Fb + Rb ≤ (T * M + K) * ε := by
     intro Fb Rb hFb' hRb
@@ -1477,6 +1504,61 @@ continuous with `‖G_ε‖ ≤ M_G` for `0 < ε ≤ ε₁`) and the average of 
   · rw [h21]; exact hoff _ _ (f21.trans hFb) (b21.trans hR2n)
   · rw [h22, Matrix.mul_add, Matrix.mul_one, add_sub_cancel_left]; exact hdiag
 
+/-- Block estimates of the monodromy from a frame change: if on `[0, T]` the monodromy of `A_ε` is
+`diag(−I, E)` times that of a standard form `ε(F + εG_ε)` (`F` continuous with `‖F‖ ≤ M`, `G_ε`
+continuous with `‖G_ε‖ ≤ M_G` for `0 < ε ≤ ε₁`) and the average of `F` has critical block
+`M_s`, then `Φ_{A_ε}(T) = [[P, Q], [R, S]]` with `P = −(I + εT M_s) + O(ε²)`, `Q, R = O(ε)`,
+`S = E + O(ε)` (`Averaging.monodromy_expansion_pert`). -/
+@[tmio T, powerlib_foundation] theorem monodromy_blocks_of_frame
+    {A : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {F : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    {G : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {T M MG ε1 : ℝ} (hT : 0 < T)
+    (hF : Continuous F) (hM0 : 0 ≤ M) (hM : ∀ t, ‖F t‖ ≤ M) (hMG0 : 0 ≤ MG)
+    (hG : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (G ε) ∧ ∀ t, ‖G ε t‖ ≤ MG)
+    {Ms : Matrix (Fin 2) (Fin 2) ℝ} (h11 : (T⁻¹ • ∫ t in (0 : ℝ)..T, F t).toBlocks₁₁ = Ms)
+    (E : Matrix Y Y ℝ)
+    (hframe : ∀ ε, 0 < ε → ε ≤ ε1 → Periodic.monodromy (A ε) T 0 =
+      fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • (F t + ε • G ε t)) T 0) :
+    ∃ C, 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ 1 → ε ≤ ε1 → ∃ (P : Matrix (Fin 2) (Fin 2) ℝ)
+      (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
+      Periodic.monodromy (A ε) T 0 = fromBlocks P Q R S ∧ ‖P + 1 + (ε * T) • Ms‖ ≤ C * ε ^ 2 ∧
+      ‖Q‖ ≤ C * ε ∧ ‖R‖ ≤ C * ε ∧ ‖S - E‖ ≤ C * ε := by
+  obtain ⟨C, hC, h⟩ := monodromy_blocks_of_frame_uniform (ι := Unit) (A := fun _ => A)
+    (F := fun _ => F) (G := fun _ => G) (Ms := fun _ => Ms) hT (fun _ => hF) hM0 (fun _ => hM)
+    hMG0 (fun _ => hG) (fun _ => h11) E (fun _ => hframe)
+  exact ⟨C, hC, h ()⟩
+
+/-- **The block estimates of the monodromy, uniform over a compact set of first-order
+matrices.** In the setting of `monodromy_blocks`, for every compact set `𝒦` of complex
+first-order matrices `A₁` there is one `C` such that for every `A₁ ∈ 𝒦` and
+`0 < ε ≤ min(1, ε₁)`: `Φ(T) = [[P, Q], [R, S]]` with `‖P + I + εT M_slow(A₁)‖ ≤ Cε²`,
+`‖Q‖, ‖R‖ ≤ Cε`, `‖S − e^{TA_s}‖ ≤ Cε`, `T = 2π/ω`. -/
+@[tmio T, powerlib_foundation] theorem monodromy_blocks_uniform (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) {𝒦 : Set (Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)} (h𝒦 : IsCompact 𝒦)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    {ε1 CR : ℝ} (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) :
+    ∃ C, 0 ≤ C ∧ ∀ A ∈ 𝒦, ∀ ε, 0 < ε → ε ≤ 1 → ε ≤ ε1 → ∃ (P : Matrix (Fin 2) (Fin 2) ℝ)
+      (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ) (S : Matrix Y Y ℝ),
+      Periodic.monodromy (fullN s d ω As A B Rm ε) (2 * Real.pi / ω) 0 = fromBlocks P Q R S ∧
+      ‖P + 1 + (ε * (2 * Real.pi / ω)) • slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
+          (Element.pump A.toBlocks₁₁ left right / 2)‖ ≤ C * ε ^ 2 ∧
+      ‖Q‖ ≤ C * ε ∧ ‖R‖ ≤ C * ε ∧ ‖S - expS As (2 * Real.pi / ω)‖ ≤ C * ε := by
+  set T := 2 * Real.pi / ω with hTdef
+  have hT : 0 < T := by positivity
+  obtain ⟨M, hM0, hM⟩ := exists_bound_Fzc_uniform s d ω hT.le As h𝒦 B
+  obtain ⟨CP, hCP0, hCP⟩ := exists_bound_psi ω As T
+  have hpsiT : Psi ω As T = fromBlocks (-1) 0 0 (expS As T) := psi_period hω.ne' As
+  obtain ⟨C, hC, h⟩ := monodromy_blocks_of_frame_uniform (ι := 𝒦)
+    (A := fun p ε => fullN s d ω As p.1 B Rm ε) (F := fun p => Fzc s d ω T As p.1 B)
+    (G := fun _ => Gzc ω T As Rm) hT (fun p => continuous_Fzc s d ω T As p.1 B) hM0
+    (fun p t => hM p.1 p.2 t) (MG := CP * max CR 0 * CP) (by positivity)
+    (fun p ε hε hεε1 => ⟨continuous_Gzc ω T As Rm ε (hRc ε hε hεε1), fun t =>
+      bound_Gzc ω As Rm hT.le hCP (fun t => (hRb ε hε hεε1 t).trans (le_max_left _ _)) t⟩)
+    (fun p => average_toBlocks₁₁ s d hω As p.1 B) (expS As T) (fun p ε hε hεε1 => by
+      simp only [Periodic.monodromy, zero_add]
+      rw [transition_fullN s d ω hT.le As p.1 B Rm ε (hRc ε hε hεε1), hpsiT])
+  exact ⟨C, hC, fun A hA => h ⟨A, hA⟩⟩
+
 /-- The monodromy of the full system in blocks: `P = −(I + εT M_slow) + O(ε²)`, `Q, R = O(ε)`,
 `S = e^{TA_s} + O(ε)`, `T = 2π/ω`, `M_slow = M_slow(s − a, d − b, g/2)`, for a remainder `R_ε`
 continuous and bounded by `C_R` for `0 < ε ≤ ε₁`. -/
@@ -1491,18 +1573,9 @@ continuous and bounded by `C_R` for `0 < ε ≤ ε₁`. -/
       ‖P + 1 + (ε * (2 * Real.pi / ω)) • slowFlowMatrix (s - shiftRe B) (d - shiftIm B)
           (Element.pump A.toBlocks₁₁ left right / 2)‖ ≤ C * ε ^ 2 ∧
       ‖Q‖ ≤ C * ε ∧ ‖R‖ ≤ C * ε ∧ ‖S - expS As (2 * Real.pi / ω)‖ ≤ C * ε := by
-  set T := 2 * Real.pi / ω with hTdef
-  have hT : 0 < T := by positivity
-  obtain ⟨M, hM0, hM⟩ := exists_bound_Fzc s d ω hT.le As A B
-  obtain ⟨CP, hCP0, hCP⟩ := exists_bound_psi ω As T
-  have hpsiT : Psi ω As T = fromBlocks (-1) 0 0 (expS As T) := psi_period hω.ne' As
-  refine monodromy_blocks_of_frame (G := Gzc ω T As Rm) hT (continuous_Fzc s d ω T As A B) hM0 hM
-    (MG := CP * max CR 0 * CP) (by positivity)
-    (fun ε hε hεε1 => ⟨continuous_Gzc ω T As Rm ε (hRc ε hε hεε1), fun t =>
-      bound_Gzc ω As Rm hT.le hCP (fun t => (hRb ε hε hεε1 t).trans (le_max_left _ _)) t⟩)
-    (average_toBlocks₁₁ s d hω As A B) (expS As T) fun ε hε hεε1 => ?_
-  simp only [Periodic.monodromy, zero_add]
-  rw [transition_fullN s d ω hT.le As A B Rm ε (hRc ε hε hεε1), hpsiT]
+  obtain ⟨C, hC, h⟩ := monodromy_blocks_uniform s d hω As (isCompact_singleton (x := A)) B Rm hRc
+    hRb
+  exact ⟨C, hC, h A rfl⟩
 
 /-- **The monodromy of a first-order-shifted core in its frame**:
 `Φ = diag(−I, e^{TA_s}) Φ_z(T)`, `Φ_z` the transition matrix of `ż = ε F_z(t) z` with the clamped

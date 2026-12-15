@@ -46,8 +46,8 @@ Results.
   `ω_p = Ω_l + Ω_m + Δ` exactly (the slow-flow solution `e^{μt}(α, β)` mapped through the frame),
   and `a_l(t) = e^{Re μ t} α e^{jν₁t}`, `ā_m(t) = e^{Re μ t} β e^{−jν₂t}` with
   `ν₁ = Ω_l + Δ/2 + Im μ`, `ν₂ = Ω_m + Δ/2 − Im μ`, so `ν₁ + ν₂ = Ω_l + Ω_m + Δ = ω_p`;
-  `unstable_im_eq_zero` — for the undamped flow with real `K` (the paper's case) an unstable
-  root has `Im μ = 0`, so `ν₁ = Ω_l + Δ/2`, `ν₂ = Ω_m + Δ/2` as written in the source.
+  `Combination.unstable_im_eq_zero` — for the undamped flow with real `K` (the paper's case) an
+  unstable root has `Im μ = 0`, so `ν₁ = Ω_l + Δ/2`, `ν₂ = Ω_m + Δ/2` as written in the source.
 * Table `tab:concl`, row by row (general-form statement; condition for the paper's version):
   - "临界频率是两个自然频率之和": frame `Combination.sum_frame_iff`; tongue only for `K⁺ ≠ 0`
     (`Combination.undamped_unstable_iff`, `Combination.charFun_hurwitz_of_norm_add_re_eq_zero`);
@@ -113,8 +113,8 @@ Corrections.
 * §9 omits `Im μ`: the leading term is `Re{α r_l e^{jν₁t} + β r̄_m e^{−jν₂t}} e^{Re μ t}` with
   `ν₁ = Ω_l + Δ/2 + Im μ`, `ν₂ = Ω_m + Δ/2 − Im μ` (`unstable_mode`); the source's
   `Ω_l + Δ/2`, `Ω_m + Δ/2` are exact when `Im μ = 0`, in particular for the undamped flow with
-  real `K` (`unstable_im_eq_zero`), but with damping `σ_l ≠ σ_m` or complex `K` both frequencies
-  shift by `± Im μ`. The conclusion "frequencies summing to `ω_p`" holds in all cases.
+  real `K` (`Combination.unstable_im_eq_zero`), but with damping `σ_l ≠ σ_m` or complex `K` both
+  frequencies shift by `± Im μ`. The conclusion "frequencies summing to `ω_p`" holds in all cases.
 * (G2) holds as stated; precision: it is an identity of the state matrices at each time
   (`e = e^{jωt}`), and the coefficient of the `k`-th harmonic resonance is `K⁺` of `A₁^{(k)}`,
   `|2f_k|²` times that of `J P̂`.
@@ -237,15 +237,5 @@ its frequency content is `e^{Re μ t} e^{jν₁t}`, `e^{Re μ t} e^{−jν₂t}`
       conv_lhs => rw [hμ]
       push_cast
       ring
-
-/-- In the undamped slow flow with real `K` an unstable root is real: `Re μ > 0 ⇒ Im μ = 0`. -/
-@[tmio T, powerlib_foundation] theorem unstable_im_eq_zero {Δ ε κ : ℝ} {μ : ℂ}
-    (h : charFun 0 0 Δ (((ε ^ 2 / 4 : ℝ) : ℂ) * κ) μ = 0) (hre : 0 < μ.re) : μ.im = 0 := by
-  rw [Combination.charFun_undamped_iff] at h
-  have him := congrArg Complex.im h
-  simp only [sq, mul_im] at him
-  norm_num at him
-  have h2 : μ.re * μ.im = 0 := by linear_combination him / 2
-  exact (mul_eq_zero.mp h2).resolve_left hre.ne'
 
 end powerlib.ParametricResonance.NetworkConclusions

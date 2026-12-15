@@ -44,7 +44,8 @@ subspaces as graphs, `Z ↦ G(Z W Δ (V + Z) − Δ(V + Z))`); the Weinstein–A
 
 Results.
 * `charpoly_eq_mul_of_invariant` — `W U = I`, `F U = U B` ⇒ `charpoly B ∣ charpoly F`.
-* `isUnit_bordered`, `reducedResolvent`, `resolvent_semisimple`, `rootsIn_ball_semisimple`.
+* `isUnit_bordered`, `reducedResolvent`, `reduced_props`, `resolvent_semisimple`,
+  `rootsIn_ball_semisimple`.
 * `exists_invariant`, `semisimple_reduction`.
 * `simple_eigenvalue_perturbation`, `simple_eigenvalue_first_order`; `norm_dot_mulVec_le`
   (`|l M r| ≤ (Σᵢ|lᵢ|) ‖M‖ ‖r‖`). The derivative of a simple eigenvalue of a differentiable
@@ -189,11 +190,15 @@ def reducedResolvent (E : Matrix ι ι ℂ) (e : ℂ) (V : Matrix ι m ℂ) (W :
     Matrix ι ι ℂ :=
   (E - e • (1 : Matrix ι ι ℂ) + V * W)⁻¹ - V * W
 
-@[tmio T, powerlib_foundation] private theorem reduced_props (hEV : E * V = e • V)
+/-- **The reduced resolvent inverts `E − eI` off the eigenspace.** For a semisimple eigenvalue
+`e` with `E V = e V`, `W E = e W`, `W V = I`: `G V = 0`, `W G = 0` and
+`(E − eI) G = G (E − eI) = I − V W`, `G = reducedResolvent E e V W`. -/
+@[tmio T, powerlib_foundation] theorem reduced_props (hEV : E * V = e • V)
     (hWE : W * E = e • W) (hWV : W * V = 1)
     (hmult : E.charpoly.rootMultiplicity e = Fintype.card m) :
     reducedResolvent E e V W * V = 0 ∧ W * reducedResolvent E e V W = 0 ∧
-      (E - e • (1 : Matrix ι ι ℂ)) * reducedResolvent E e V W = 1 - V * W := by
+      (E - e • (1 : Matrix ι ι ℂ)) * reducedResolvent E e V W = 1 - V * W ∧
+      reducedResolvent E e V W * (E - e • (1 : Matrix ι ι ℂ)) = 1 - V * W := by
   set A := E - e • (1 : Matrix ι ι ℂ) + V * W with hA
   have hAu := isUnit_bordered hEV hWE hWV hmult
   have hdet : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det _).mp hAu
@@ -211,17 +216,21 @@ def reducedResolvent (E : Matrix ι ι ℂ) (e : ℂ) (V : Matrix ι m ℂ) (W :
   have hWAi : W * A⁻¹ = W := by
     conv_lhs => rw [← hWA]
     rw [Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hdet, Matrix.mul_one]
-  refine ⟨?_, ?_, ?_⟩
+  have e1 : E - e • (1 : Matrix ι ι ℂ) = A - V * W := by rw [hA]; abel
+  refine ⟨?_, ?_, ?_, ?_⟩
   · rw [reducedResolvent, ← hA, Matrix.sub_mul, hAiV, Matrix.mul_assoc, hWV, Matrix.mul_one,
       sub_self]
   · rw [reducedResolvent, ← hA, Matrix.mul_sub, hWAi, ← Matrix.mul_assoc, hWV, Matrix.one_mul,
       sub_self]
-  · have e1 : E - e • (1 : Matrix ι ι ℂ) = A - V * W := by rw [hA]; abel
-    have hEeV : (E - e • (1 : Matrix ι ι ℂ)) * V = 0 := by
+  · have hEeV : (E - e • (1 : Matrix ι ι ℂ)) * V = 0 := by
       rw [Matrix.sub_mul, hEV, Matrix.smul_mul, Matrix.one_mul, sub_self]
     rw [reducedResolvent, ← hA, Matrix.mul_sub, ← Matrix.mul_assoc _ V W, hEeV, Matrix.zero_mul,
       sub_zero, e1, Matrix.sub_mul, Matrix.mul_nonsing_inv _ hdet, Matrix.mul_assoc V W,
       hWAi]
+  · rw [reducedResolvent, ← hA, e1, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub,
+      Matrix.nonsing_inv_mul _ hdet, ← Matrix.mul_assoc A⁻¹ V W, hAiV, Matrix.mul_assoc V W A, hWA,
+      Matrix.mul_assoc V W (V * W), ← Matrix.mul_assoc W V W, hWV, Matrix.one_mul]
+    abel
 
 /-- **The resolvent near a semisimple eigenvalue.** For `z ≠ e` with `|z − e| ‖G‖ ≤ 1/2`
 (`G = reducedResolvent E e V W`), `zI − E` is invertible and
@@ -233,7 +242,7 @@ def reducedResolvent (E : Matrix ι ι ℂ) (e : ℂ) (V : Matrix ι m ℂ) (W :
     IsUnit (z • (1 : Matrix ι ι ℂ) - E) ∧
       ‖(z • (1 : Matrix ι ι ℂ) - E)⁻¹‖ ≤ ‖V * W‖ / ‖z - e‖ + 2 * ‖reducedResolvent E e V W‖ := by
   set G := reducedResolvent E e V W with hG
-  obtain ⟨hGV, hWG, hEG⟩ := reduced_props hEV hWE hWV hmult
+  obtain ⟨hGV, hWG, hEG, -⟩ := reduced_props hEV hWE hWV hmult
   rw [← hG] at hGV hWG hEG
   have hze : z - e ≠ 0 := sub_ne_zero.mpr hz
   have hsmall : ‖(z - e) • G‖ < 1 := by
@@ -321,7 +330,7 @@ contraction `Z ↦ G (Z W Δ (V + Z) − Δ (V + Z))` (constant `1/2`, `Δ = F �
       ‖Z‖ ≤ ‖reducedResolvent E e V W‖ * (‖W‖ + 1) * (‖V‖ + 1) * ‖F - E‖ ∧ W * Z = 0 ∧
       F * (V + Z) = (V + Z) * (e • (1 : Matrix m m ℂ) + W * (F - E) * (V + Z)) := by
   set G := reducedResolvent E e V W with hG
-  obtain ⟨hGV, hWG, hEG⟩ := reduced_props hEV hWE hWV hmult
+  obtain ⟨hGV, hWG, hEG, -⟩ := reduced_props hEV hWE hWV hmult
   rw [← hG] at hGV hWG hEG
   set Δ := F - E with hΔ
   set c₀ := ‖G‖ * (‖W‖ + 1) * (‖V‖ + 1) with hc₀

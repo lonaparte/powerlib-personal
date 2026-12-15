@@ -45,11 +45,13 @@ Results.
   vanishes when no product of two eigenvalues of `T` equals `c`, the multiplicative counterpart
   of LeanForControl's `MatrixAlgebra.bilinear_eq_zero_of_no_resonance`); `Map.steinOp`,
   `Map.steinOp_injective`, `Map.dotProduct_mulVec_conj`, `Map.mulVec_re_im`,
-  `Map.exists_stein_certificate` (a real `D` with a complex eigenvalue `|μ| > 1` has `a > 1`, a
-  symmetric `H` and `w` with `Dᵀ H D − a² H = I`, `wᵀ H w > 0`); `Map.unstable_of_eigenvalue`
-  (a map differentiable at a fixed point whose Jacobian has one complex eigenvalue `|μ| > 1` is
-  unstable; no spectral splitting); `Map.unstable_of_inverse_schurStable` (a Jacobian with a
-  Schur stable left inverse, `n > 0`). `Map.unstable_op_of_eigenvalue` is the linear case.
+  `Map.exists_stein_in_interval` (for `0 ≤ b < c` a rate `a ∈ (b, c)` and a symmetric `H` with
+  `Dᵀ H D − a² H = I`), `Map.exists_stein_certificate` (a real `D` with a complex eigenvalue
+  `|μ| > 1` has `a > 1`, a symmetric `H` and `w` with `Dᵀ H D − a² H = I`, `wᵀ H w > 0`);
+  `Map.unstable_of_eigenvalue` (a map differentiable at a fixed point whose Jacobian has one
+  complex eigenvalue `|μ| > 1` is unstable; no spectral splitting);
+  `Map.unstable_of_inverse_schurStable` (a Jacobian with a Schur stable left inverse, `n > 0`).
+  `Map.unstable_op_of_eigenvalue` is the linear case.
 * Families: `Family.IsAutonomousMap.den_schurStable`: in a family of linear maps the attractive
   sentences and sampled contraction denote the members with a Schur matrix (the discrete
   counterpart of `Family.IsLinear.den_hurwitz`).
@@ -263,22 +265,18 @@ omit [DecidableEq X] in
       D *ᵥ (fun i => (z i).im) = (fun i => ((D.map (algebraMap ℝ ℂ) *ᵥ z) i).im) := by
   constructor <;> funext i <;> simp [Matrix.mulVec, dotProduct, Complex.re_sum, Complex.im_sum]
 
-/-- **Discrete Lyapunov (Stein) certificate of an expanding multiplier.** A real matrix `D` with a
-complex eigenvalue `|μ| > 1` admits `a > 1`, a symmetric `H` and a direction `w` with
-`Dᵀ H D − a² H = I` and `wᵀ H w > 0`: along `e ↦ D e` the form `V(e) = eᵀ H e` obeys
-`V(D e) = a² V(e) + |e|²`. The factor `a ∈ (1, |μ|)` avoids the finitely many products of two
-eigenvalues (no resonance), so the Stein operator is invertible; symmetry follows from uniqueness,
-and the real or imaginary part of an eigenvector of `μ` gives `w`. -/
-@[tmio T, powerlib_foundation] theorem exists_stein_certificate (D : Matrix X X ℝ) {μ : ℂ}
-    (hμ : μ ∈ spectrum ℂ (D.map (algebraMap ℝ ℂ))) (h1 : 1 < ‖μ‖) :
-    ∃ (a : ℝ) (H : Matrix X X ℝ) (w : X → ℝ), 1 < a ∧ Hᵀ = H ∧
-      Dᵀ * H * D - a ^ 2 • H = 1 ∧ 0 < w ⬝ᵥ (H *ᵥ w) := by
-  obtain ⟨v, hv, hDv⟩ := LTI.mem_spectrum_iff_exists_eigvec.1 hμ
+/-- **Stein certificate with the rate in a prescribed interval.** For a real matrix `D` and
+`0 ≤ b < c` there are `a ∈ (b, c)` and a symmetric `H` with `Dᵀ H D − a² H = I`: `a` avoids the
+finitely many values `√(Re(ξν))` over pairs of eigenvalues, so the Stein operator is invertible
+(`steinOp_injective`), and symmetry follows from uniqueness. -/
+@[tmio T, powerlib_foundation] theorem exists_stein_in_interval (D : Matrix X X ℝ) {b c : ℝ}
+    (hb : 0 ≤ b) (hbc : b < c) :
+    ∃ (a : ℝ) (H : Matrix X X ℝ), b < a ∧ a < c ∧ Hᵀ = H ∧ Dᵀ * H * D - a ^ 2 • H = 1 := by
   set T : Module.End ℂ (X → ℂ) := (D.map (algebraMap ℝ ℂ)).mulVecLin with hTdef
   set S : Set ℝ := (fun z : ℂ × ℂ => Real.sqrt ((z.1 * z.2).re)) ''
     (spectrum ℂ T ×ˢ spectrum ℂ T) with hSdef
   have hS : S.Finite := (T.finite_spectrum.prod T.finite_spectrum).image _
-  obtain ⟨a, ⟨ha1, haμ⟩, haS⟩ := (Set.Ioo_infinite h1).exists_notMem_finite hS
+  obtain ⟨a, ⟨hba, hac⟩, haS⟩ := (Set.Ioo_infinite hbc).exists_notMem_finite hS
   have hres : ∀ ξ ν, T.HasEigenvalue ξ → T.HasEigenvalue ν → ξ * ν ≠ ((a ^ 2 : ℝ) : ℂ) := by
     intro ξ ν hξ hν heq
     apply haS
@@ -294,7 +292,19 @@ and the real or imaginary part of an eigenvector of `μ` gives `w`. -/
       Matrix.transpose_transpose, Matrix.transpose_smul, Matrix.transpose_one] at h
     show Dᵀ * Hᵀ * D - a ^ 2 • Hᵀ = 1
     rw [← h, Matrix.mul_assoc]
-  have hsym : Hᵀ = H := hinj (hHt.trans hH.symm)
+  exact ⟨a, H, hba, hac, hinj (hHt.trans hH.symm), hst⟩
+
+/-- **Discrete Lyapunov (Stein) certificate of an expanding multiplier.** A real matrix `D` with a
+complex eigenvalue `|μ| > 1` admits `a > 1`, a symmetric `H` and a direction `w` with
+`Dᵀ H D − a² H = I` and `wᵀ H w > 0`: along `e ↦ D e` the form `V(e) = eᵀ H e` obeys
+`V(D e) = a² V(e) + |e|²`. The factor `a ∈ (1, |μ|)` and `H` come from
+`exists_stein_in_interval`, and the real or imaginary part of an eigenvector of `μ` gives `w`. -/
+@[tmio T, powerlib_foundation] theorem exists_stein_certificate (D : Matrix X X ℝ) {μ : ℂ}
+    (hμ : μ ∈ spectrum ℂ (D.map (algebraMap ℝ ℂ))) (h1 : 1 < ‖μ‖) :
+    ∃ (a : ℝ) (H : Matrix X X ℝ) (w : X → ℝ), 1 < a ∧ Hᵀ = H ∧
+      Dᵀ * H * D - a ^ 2 • H = 1 ∧ 0 < w ⬝ᵥ (H *ᵥ w) := by
+  obtain ⟨v, hv, hDv⟩ := LTI.mem_spectrum_iff_exists_eigvec.1 hμ
+  obtain ⟨a, H, ha1, haμ, hsym, hst⟩ := exists_stein_in_interval D zero_le_one h1
   set q : (X → ℝ) → ℝ := fun z => z ⬝ᵥ (H *ᵥ z) with hqdef
   have hq : ∀ z, q (D *ᵥ z) = a ^ 2 * q z + z ⬝ᵥ z := by
     intro z
