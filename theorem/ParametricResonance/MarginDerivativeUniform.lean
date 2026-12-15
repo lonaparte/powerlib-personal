@@ -49,14 +49,16 @@ Scope.
 * The sign and the simplicity of the critical multiplier are derived (`block_margin_simple`),
   and so are right and left eigenvectors `v`, `w` with `w v ≠ 0`
   (`Modal.exists_eigenvectors_dotProduct_ne_zero`); no hypothesis is left at `μ_c`.
-* Not proved: continuity of `r ↦ m'(ε, r)`. A simple eigenvalue of a family with `C¹` entries
-  is `C¹` (`Semisimple.contDiffAt_simple_eigenvalue`); what is missing is the `C¹` dependence of
-  the monodromy on `r` (only its derivative at each `r` is in `MarginDerivative`).
+* Continuity of `r ↦ m'(ε, r)`: the monodromy is `C¹` in `r` (`fullN_contDiff_monodromy`,
+  `Periodic.contDiff_transition_param`), so a simple nonzero multiplier and its margin are `C¹`
+  (`fullN_contDiffAt_margin`, `Semisimple.contDiffAt_simple_eigenvalue`); in particular the
+  margin of every selection of `μ_c` in `fullN_margin_derivative_uniform` is `C¹` at `r`, so its
+  derivative `m'(ε, ·)` exists near `r` and is continuous at `r`.
 
-Source: wave-14 brief H4c; `MarginRateUniform.averagingN_margin_secant_rate` (the secant rate),
-`MarginDerivative.fullN_hasDerivAt_margin`, `MarginDerivative.fullN_duhamel_sub_le`,
-`BlockEigenprojection.block_eigenprojection`, `BlockMargin.block_margin`,
-`ClusterMultiplicity.block_cluster_simple` (the same decoupling argument on the boundary);
+Source: wave-14 briefs H4c and H5c (item 3); `MarginRateUniform.averagingN_margin_secant_rate`
+(the secant rate), `MarginDerivative.fullN_hasDerivAt_margin`,
+`MarginDerivative.fullN_duhamel_sub_le`, `BlockEigenprojection.block_eigenprojection`,
+`BlockMargin.block_margin`, `ClusterMultiplicity.block_cluster_simple` (the same decoupling argument on the boundary);
 Kato, *Perturbation Theory for Linear Operators*, Ch. II §2 (derivative of a simple
 eigenvalue); J. A. Sanders, F. Verhulst, J. Murdock, *Averaging Methods in Nonlinear
 Dynamical Systems* (2007), ch. 2.
@@ -68,7 +70,11 @@ Results.
   eigenprojection formula.
 * `block_margin_simple` — the critical multiplier of `BlockMargin.block_margin` is the only real
   multiplier of maximal modulus, negative and simple.
-* `fullN_margin_derivative_uniform` — `m'(ε, r) = −εT w'(r) + O(ε²)`, uniformly for `|r| ≤ r₀`.
+* `fullN_contDiff_monodromy` — the monodromy of the core is `C¹` in the pump parameter.
+* `fullN_contDiffAt_margin` — a simple nonzero multiplier and its margin are `C¹`; `m'` is
+  continuous.
+* `fullN_margin_derivative_uniform` — `m'(ε, r) = −εT w'(r) + O(ε²)`, uniformly for `|r| ≤ r₀`,
+  with the margin `C¹` at `r`.
 
 Corrections.
 * `MarginRateUniform`, `MarginDerivative` (Scope: "its comparison with the slow-flow rate up to
@@ -391,6 +397,124 @@ negative roots `μ_c < tr(P − Q X) − μ_c`, the other factor no root of modu
     ← Polynomial.count_roots, hroots]
   simp [hzz'.ne]
 
+/-- **The monodromy of the core is `C¹` in the pump parameter.** For `A` differentiable with
+`A'` continuous, a fixed `ε`, a continuous remainder `‖R_ε‖ ≤ C_R` and `T ≥ 0`,
+`r ↦ Φ_r(T) = monodromy (fullN s d ω A_s (A r) B R ε) T 0` is `C¹`
+(`Periodic.contDiff_transition_param` with `∂_r fullN = ε Re{A'(r) e^{jωt}}`, uniform in `t`
+by `BlockThirdOrderClosedForm.norm_modN_le`). -/
+@[tmio T, powerlib_foundation] theorem fullN_contDiff_monodromy (s d ω : ℝ) (As : Matrix Y Y ℝ)
+    {A A' : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ} (hAd : ∀ r, HasDerivAt A (A' r) r)
+    (hA' : Continuous A') (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε CR : ℝ} (hRc : Continuous (Rm ε))
+    (hRb : ∀ t, ‖Rm ε t‖ ≤ CR) {T : ℝ} (hT : 0 ≤ T) :
+    ContDiff ℝ 1 (fun r => monodromy (fullN s d ω As (A r) B Rm ε) T 0) := by
+  set F : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ := fun r => fullN s d ω As (A r) B Rm ε
+    with hF
+  set F' : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ := fun r t => ε • modReal (A' r) ω t
+    with hF'
+  have hFc : ∀ ρ, Continuous (F ρ) := fun ρ =>
+    BlockAveraging.continuous_fullN s d ω As (A ρ) B Rm ε hRc
+  have hF'c : ∀ ρ, Continuous (F' ρ) := fun ρ =>
+    (TwoToOne.continuous_modReal (A' ρ) ω).const_smul ε
+  have hFb : ∀ ρ, ∃ M, ∀ τ, ‖F ρ τ‖ ≤ M := fun ρ => by
+    refine ⟨‖fromBlocks (complexSymm (-(ε * s)) (ω / 2 - ε * d)) 0 0 As‖ +
+      |ε| * (‖A ρ‖ + ‖B‖) + ε ^ 2 * CR, fun τ => ?_⟩
+    simp only [hF, fullN]
+    refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add le_rfl ?_))
+      ?_)
+    · rw [norm_smul, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans
+        (add_le_add (BlockThirdOrderClosedForm.norm_modN_le _ ω τ) le_rfl)) (abs_nonneg ε)
+    · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg ε)]
+      exact mul_le_mul_of_nonneg_left (hRb τ) (sq_nonneg ε)
+  have hmod : ∀ (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) τ, ‖ε • modReal X ω τ‖ ≤ |ε| * ‖X‖ :=
+    fun X τ => by
+      rw [norm_smul, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left (BlockThirdOrderClosedForm.norm_modN_le _ ω τ)
+        (abs_nonneg ε)
+  have hF'b : ∀ ρ, ∃ M', ∀ τ, ‖F' ρ τ‖ ≤ M' := fun ρ => ⟨|ε| * ‖A' ρ‖, hmod (A' ρ)⟩
+  have hd : ∀ ρ, ∀ η > 0, ∀ᶠ h in 𝓝 (0 : ℝ), ∀ τ,
+      ‖F (ρ + h) τ - F ρ τ - h • F' ρ τ‖ ≤ η * |h| := by
+    intro ρ η hη
+    have hlo := hasDerivAt_iff_isLittleO_nhds_zero.mp (hAd ρ)
+    filter_upwards [Asymptotics.isLittleO_iff.mp hlo (show 0 < η / (|ε| + 1) by positivity)]
+      with h hh τ
+    have e1 : F (ρ + h) τ - F ρ τ - h • F' ρ τ =
+        ε • modReal (A (ρ + h) - A ρ - h • A' ρ) ω τ := by
+      rw [MarginDerivative.modReal_sub_sub_smul]
+      simp only [hF, hF', fullN, smul_add, smul_sub, smul_smul, mul_comm h ε]
+      abel
+    rw [e1]
+    rw [Real.norm_eq_abs] at hh
+    calc ‖ε • modReal (A (ρ + h) - A ρ - h • A' ρ) ω τ‖ ≤ |ε| * (η / (|ε| + 1) * |h|) :=
+          (hmod _ τ).trans (mul_le_mul_of_nonneg_left hh (abs_nonneg ε))
+      _ ≤ η * |h| := by
+          rw [← mul_assoc, mul_div_assoc']
+          refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg h)
+          rw [div_le_iff₀ (by positivity)]
+          nlinarith [abs_nonneg ε]
+  have hc : ∀ ρ, ∀ η > 0, ∀ᶠ ρ' in 𝓝 ρ, ∀ τ, ‖F' ρ' τ - F' ρ τ‖ ≤ η := by
+    intro ρ η hη
+    filter_upwards [Metric.tendsto_nhds.1 (hA'.tendsto ρ) (η / (|ε| + 1)) (by positivity)]
+      with ρ' hρ' τ
+    have e1 : F' ρ' τ - F' ρ τ = ε • modReal (A' ρ' - A' ρ - (0 : ℝ) • A' ρ) ω τ := by
+      rw [MarginDerivative.modReal_sub_sub_smul]
+      simp only [hF', zero_smul, sub_zero, smul_sub]
+    rw [e1, zero_smul, sub_zero]
+    rw [dist_eq_norm] at hρ'
+    calc ‖ε • modReal (A' ρ' - A' ρ) ω τ‖ ≤ |ε| * (η / (|ε| + 1)) :=
+          (hmod _ τ).trans (mul_le_mul_of_nonneg_left hρ'.le (abs_nonneg ε))
+      _ ≤ η := by
+          rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+          nlinarith [abs_nonneg ε]
+  have h := Periodic.contDiff_transition_param hFc hF'c hFb hF'b hd hc hT
+  simpa only [monodromy, zero_add] using h
+
+/-- **The margin of a simple multiplier of the core is `C¹` in the pump parameter.** In the
+setting of `fullN_contDiff_monodromy`, let `e ≠ 0` be a simple root of the characteristic
+polynomial of the complexified monodromy at `r₀`. There is `ρ > 0` such that every selection
+`μ(r)` of a multiplier in `B(e, ρ)` near `r₀` is `C¹` at `r₀`, and so is its margin `1 − |μ(r)|`:
+`m'(r) = d/dr (1 − |μ(r)|)` exists near `r₀` and is continuous at `r₀`
+(`Semisimple.contDiffAt_simple_eigenvalue` on the `C¹` entries of the monodromy). -/
+@[tmio T, powerlib_foundation] theorem fullN_contDiffAt_margin (s d ω : ℝ) (As : Matrix Y Y ℝ)
+    {A A' : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ} (hAd : ∀ r, HasDerivAt A (A' r) r)
+    (hA' : Continuous A') (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε CR : ℝ} (hRc : Continuous (Rm ε))
+    (hRb : ∀ t, ‖Rm ε t‖ ≤ CR) {T : ℝ} (hT : 0 ≤ T) {r₀ : ℝ} {e : ℂ}
+    (hsimple : ((monodromy (fullN s d ω As (A r₀) B Rm ε) T 0).map
+      (algebraMap ℝ ℂ)).charpoly.rootMultiplicity e = 1) (he : e ≠ 0) :
+    ∃ ρ > 0, ∀ μ : ℝ → ℂ, (∀ᶠ r in 𝓝 r₀, μ r ∈ spectrum ℂ
+        ((monodromy (fullN s d ω As (A r) B Rm ε) T 0).map (algebraMap ℝ ℂ)) ∧
+        μ r ∈ ball e ρ) →
+      ContDiffAt ℝ 1 μ r₀ ∧ ContDiffAt ℝ 1 (fun r => margin (μ r)) r₀ ∧
+      ∃ m' : ℝ → ℝ, ContinuousAt m' r₀ ∧
+        ∀ᶠ r in 𝓝 r₀, HasDerivAt (fun x => margin (μ x)) (m' r) r := by
+  have hΦ := fullN_contDiff_monodromy s d ω As hAd hA' B Rm hRc hRb hT
+  have hent : ∀ i j, ContDiffAt ℝ 1 (fun r => ((monodromy (fullN s d ω As (A r) B Rm ε) T 0).map
+      (algebraMap ℝ ℂ)) i j) r₀ := fun i j => by
+    let E : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ →L[ℝ] ℝ :=
+      LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ ℝ i j)
+    have h := (Complex.ofRealCLM.contDiff.comp (E.contDiff.comp hΦ)).contDiffAt (x := r₀)
+    exact h.congr_of_eventuallyEq (Eventually.of_forall fun r => rfl)
+  obtain ⟨ρ, hρ, hsel⟩ := LinearAlgebra.Semisimple.contDiffAt_simple_eigenvalue hent hsimple
+  refine ⟨min ρ (‖e‖ / 2), lt_min hρ (by positivity), fun μ hμ => ?_⟩
+  have hμC : ContDiffAt ℝ 1 μ r₀ := hsel μ (hμ.mono fun r hr =>
+    ⟨hr.1, ball_subset_ball (min_le_left _ _) hr.2⟩)
+  have hμ0 : μ r₀ ≠ 0 := by
+    intro h0
+    have h := (hμ.self_of_nhds).2
+    rw [h0, mem_ball, dist_zero_left] at h
+    have : ‖e‖ / 2 < ‖e‖ := half_lt_self (norm_pos_iff.2 he)
+    linarith [min_le_right ρ (‖e‖ / 2)]
+  have hmC : ContDiffAt ℝ 1 (fun r => margin (μ r)) r₀ := by
+    have h := (contDiffAt_const (c := (1 : ℝ))).sub ((contDiffAt_norm ℝ hμ0).comp r₀ hμC)
+    simpa [margin, Function.comp_def] using h
+  refine ⟨hμC, hmC, ?_⟩
+  obtain ⟨f', u, hu, hf'c, hf'⟩ := contDiffAt_one_iff.1 hmC
+  refine ⟨fun r => f' r 1, (hf'c.continuousAt hu).clm_apply continuousAt_const, ?_⟩
+  filter_upwards [hu] with r hr
+  exact (hf' r hr).hasDerivAt
+
 set_option maxHeartbeats 1600000 in
 /-- **The margin rate of the full core at fixed `ε` is the slow-flow rate, uniformly.** In the
 setting of `MarginRateUniform.averagingN_margin_expansion_uniform` with `A` differentiable
@@ -400,9 +524,10 @@ the first-order coefficient `T(α₀ − w(r))` has derivative `T Re(c_e conj(c 
 (`= −T w'(r)`), and for every `0 < ε ≤ ε₀` the monodromy has a real critical multiplier, every
 real critical multiplier `μ_c` (every multiplier of modulus `≤ |μ_c|`) is negative and a simple
 root of the characteristic polynomial, and there is `ρ > 0` such that for every selection
-`μ(x)` of a multiplier in `B(μ_c, ρ)` near `r` the margin `1 − |μ(x)|` has a derivative `m'`
-at `r` with `|m' − εT Re(c_e conj(c − r c_e))/w(r)| ≤ Kε²` (right and left eigenvectors of `μ_c`
-with `w v ≠ 0` exist by `Modal.exists_eigenvectors_dotProduct_ne_zero`). -/
+`μ(x)` of a multiplier in `B(μ_c, ρ)` near `r` the margin `1 − |μ(x)|` is `C¹` at `r`
+(`fullN_contDiffAt_margin`: `m'(ε, ·)` is continuous at `r`) and has a derivative `m'` at `r`
+with `|m' − εT Re(c_e conj(c − r c_e))/w(r)| ≤ Kε²` (right and left eigenvectors of `μ_c` with
+`w v ≠ 0` exist by `Modal.exists_eigenvectors_dotProduct_ne_zero`). -/
 @[tmio T, powerlib_foundation] theorem fullN_margin_derivative_uniform {s d ω : ℝ}
     (hω : 0 < ω) (As : Matrix Y Y ℝ) {A A' : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
     (hAd : ∀ r, HasDerivAt A (A' r) r)
@@ -433,6 +558,7 @@ with `w v ≠ 0` exist by `Modal.exists_eigenvectors_dotProduct_ne_zero`). -/
       ∃ ρ > 0, ∀ μ : ℝ → ℂ, (∀ᶠ x in 𝓝 r, μ x ∈ spectrum ℂ
           ((monodromy (fullN s d ω As (A x) B Rm ε) (2 * Real.pi / ω) 0).map
             (algebraMap ℝ ℂ)) ∧ μ x ∈ ball (μc : ℂ) ρ) →
+        ContDiffAt ℝ 1 (fun x => margin (μ x)) r ∧
         ∃ m' : ℝ, HasDerivAt (fun x => margin (μ x)) m' r ∧
           |m' - ε * (2 * Real.pi / ω * ((cₑ * conj (c - (r : ℂ) * cₑ)).re /
             Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - (d - shiftIm B) ^ 2)))| ≤ K * ε ^ 2 := by
@@ -597,7 +723,11 @@ with `w v ≠ 0` exist by `Modal.exists_eigenvectors_dotProduct_ne_zero`). -/
   -- the derivative
   obtain ⟨ρ, hρ0, hder⟩ := fullN_hasDerivAt_margin As (hAd r) hω B Rm (hRc ε hε hεe.le)
     (hRb ε hε hεe.le) hv hw hwv hsimple' (by exact_mod_cast hμneg.ne)
-  refine ⟨ρ, hρ0, fun μ hμ => ⟨_, hder μ hμ, ?_⟩⟩
+  obtain ⟨ρ₂, hρ₂, hC1⟩ := fullN_contDiffAt_margin s d ω As hAd hA' B Rm (hRc ε hε hεe.le)
+    (hRb ε hε hεe.le) hT.le hsimple' (by exact_mod_cast hμneg.ne)
+  refine ⟨min ρ ρ₂, lt_min hρ0 hρ₂, fun μ hμ => ⟨(hC1 μ (hμ.mono fun x hx =>
+    ⟨hx.1, ball_subset_ball (min_le_right _ _) hx.2⟩)).2.1, _, hder μ (hμ.mono fun x hx =>
+    ⟨hx.1, ball_subset_ball (min_le_left _ _) hx.2⟩), ?_⟩⟩
   set Xc := w ⬝ᵥ (Gε.map (algebraMap ℝ ℂ) *ᵥ v) / (w ⬝ᵥ v) with hXc
   have hval : -(((ε : ℂ) * Xc * conj (μc : ℂ)).re / ‖(μc : ℂ)‖) = ε * Xc.re := by
     rw [Complex.conj_ofReal, Complex.norm_real, Real.norm_eq_abs, abs_of_neg hμneg]

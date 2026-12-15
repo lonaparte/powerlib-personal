@@ -50,6 +50,7 @@ Results.
 * `fullN_hasDerivAt_margin` — the same for the `n`-state core at fixed `ε`: `m'(r₀)` is `ε` times
   the Duhamel compression of `Re{A'(r₀) e^{jωt}}`.
 * `fullN_duhamel_sub_le` — that compression is `∂_r S₁ + O(ε)`, uniformly over bounded `A₁`, `A'`.
+* `modReal_sub_sub_smul` — `Re{· e^{jωt}}` is linear (used for `∂_r fullN = ε Re{A' e^{jωt}}`).
 
 Corrections.
 * `MarginRateUniform` ("the pointwise `r`-derivative at fixed `ε` is not proved"): at fixed `ε`
@@ -142,7 +143,7 @@ selection `μ(r)` of a multiplier in `B(e, ρ)` (for `r` near `r₀`) has
 
 omit [Fintype X] [DecidableEq X] in
 /-- `Re{(X − Y − hZ) e^{jωt}} = Re{X e^{jωt}} − Re{Y e^{jωt}} − h Re{Z e^{jωt}}`. -/
-@[tmio T, powerlib_foundation] private theorem modReal_sub_sub_smul (X₁ Y₁ Z : Matrix X X ℂ)
+@[tmio T, powerlib_foundation] theorem modReal_sub_sub_smul (X₁ Y₁ Z : Matrix X X ℂ)
     (h ω t : ℝ) :
     modReal (X₁ - Y₁ - h • Z) ω t = modReal X₁ ω t - modReal Y₁ ω t - h • modReal Z ω t := by
   ext i j
