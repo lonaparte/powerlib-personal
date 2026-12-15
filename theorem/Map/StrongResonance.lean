@@ -1,4 +1,5 @@
 import theorem.Map.NeimarkSacker
+import theorem.Map.AlgebraicRate
 
 /-! # Strong resonances `1:3` and `1:4` of a planar map
 
@@ -28,6 +29,10 @@ the Taylor polynomial `F(z) = μ z + ∑_{2 ≤ j + k ≤ 3} g_{jk} zʲ z̄ᵏ` 
   `4|w|⁶ ℓ₁ (1 − |d|²/|c₁|²) + O(|w|⁷)`; the Chetaev function for `|c₁| < |d|` is
   `Re(conj(μ̄d) w⁴)`, increment `≥ 4|w|⁶|d|(|d| − |c₁|) + O(|w|⁷)`. The weaker conditions
   `ℓ₁ + |d| < 0` (stable) and `ℓ₁ − |d| > 0` (unstable) follow (`resonance14_of_lyapunovCoeff`).
+  In the stable case the decay is algebraic and two-sided, `‖Fᵏ y‖² ≍ ‖y‖²/(1 + k‖y‖²)` (so
+  `‖Fᵏ y‖ ≍ k^{−1/2}` for each `y ≠ 0`): the square root `V` of the quartic form obeys
+  `V − D V² ≤ V ∘ F ≤ V − c V²`, compared with `t ↦ t − c t²` by
+  `AlgebraicRate.norm_rate_of_lyapunov_pow`.
 * **`1:4`, `ℓ₁ > 0`, every `d`** (`resonance14_unstable_of_pos`): unstable, also on the band
   `|d| = |c₁|`. For `|c₁| ≤ |d|` the Chetaev function `Re(conj(μ̄d) w⁴) + (ℓ₁/2)|w|⁴` grows by at
   least `ℓ₁²|w|⁶ + O(|w|⁷)` where it is positive (the growing invariant ray of the averaged flow
@@ -48,8 +53,9 @@ the Taylor polynomial `F(z) = μ z + ∑_{2 ≤ j + k ≤ 3} g_{jk} zʲ z̄ᵏ` 
 Scope.
 * Maps `F : ℝ² → ℝ²` read in the complex coordinate `cplx` (an isometry), the expansion an
   explicit hypothesis on a ball (`K ‖x‖³` for `resonance13_unstable`, `K ‖x‖⁴` otherwise), the
-  map semantics of `theorem/Map/Defs.lean`; only the verdicts are proved (no rates, no invariant
-  sets, no bifurcation under a parameter).
+  map semantics of `theorem/Map/Defs.lean`; the verdicts are proved, and a rate only in the
+  stable case `|d| < |c₁|`, `ℓ₁ < 0` of `1:4` (`resonance14`; none for `resonance13_cubic`,
+  `resonance14_of_lyapunovCoeff`), no invariant sets, no bifurcation under a parameter.
 * The reduction of a fixed point of a map on `ℝⁿ` to this planar map is
   `theorem/Periodic/StrongResonanceReduction.lean`.
 * Generic; nothing here describes a physical system (foundation).
@@ -690,14 +696,19 @@ set_option maxHeartbeats 4000000 in
 /-- **The verdicts of the resonant cubic normal form.** Let `U(x) = cplx x + O(‖x‖²)` be a
 coordinate in which the planar map `F` reads `U(F x) = μ U + c U² Ū + d Ū³ + O(‖x‖⁴)`
 (`|μ| = 1`, `d = 0` or `μ⁴ = 1`). Then `|d| < |c|` and `Re(μ̄c) < 0` give local asymptotic
-stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instability. -/
+stability with the two-sided rate `‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²`,
+`‖y‖² ≤ B ‖Fᵏ y‖² (1 + B k ‖y‖²)`, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|`
+instability. -/
 @[tmio T, powerlib_foundation] private theorem cubic_core {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
     {μ c d : ℂ} (hμc : μ * conj μ = 1) (hd : d = 0 ∨ μ ^ 4 = 1)
     (hUx : (fun x => U x - cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2)
     (hD : (fun x => U (F x) - (μ * U x + c * U x ^ 2 * conj (U x) + d * conj (U x) ^ 3))
       =O[𝓝 0] fun x => ‖x‖ ^ 4)
     (hFx : (fun x => cplx (F x)) =O[𝓝 0] fun x => ‖x‖) :
-    (‖d‖ < ‖c‖ → (conj μ * c).re < 0 → LocalAsymptoticStable F 0) ∧
+    (‖d‖ < ‖c‖ → (conj μ * c).re < 0 → LocalAsymptoticStable F 0 ∧
+        ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
+          ‖F^[k] y‖ ^ 2 * (1 + A * k * ‖y‖ ^ 2) ≤ B * ‖y‖ ^ 2 ∧
+          ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) ∧
       (‖d‖ < ‖c‖ → 0 < (conj μ * c).re → Unstable F 0) ∧
       (‖c‖ < ‖d‖ → Unstable F 0) ∧
       (0 < (conj μ * c).re → ‖c‖ ≤ ‖d‖ → Unstable F 0) := by
@@ -873,22 +884,29 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
       have : 0 ≤ 1 - ‖γ‖ := by linarith
       positivity) (hVlow z)
     have hpt : ∀ y : ℝ², ‖y‖ < r → (‖y‖ / 2 ≤ ‖U y‖ ∧ ‖U y‖ ≤ 2 * ‖y‖) ∧
-        V₄ (F y) ≤ V₄ y - (-κ / 128) * ‖y‖ ^ 6 ∧ ‖F y‖ ≤ C₃ * ‖y‖ := by
+        V₄ (F y) ≤ V₄ y - (-κ / 128) * ‖y‖ ^ 6 ∧ ‖F y‖ ≤ C₃ * ‖y‖ ∧
+        V₄ y - 65 * (-κ) * ‖y‖ ^ 6 ≤ V₄ (F y) := by
       intro y hy
       obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hball (show dist y 0 < r by rwa [dist_zero_right])
       simp only [hN, Real.norm_eq_abs, abs_pow, abs_norm] at h1 h2 h3
-      refine ⟨⟨h1, h2⟩, ?_, h4⟩
-      have hU6 : ‖y‖ ^ 6 / 64 ≤ ‖U y‖ ^ 6 := by
-        have := pow_le_pow_left₀ (by positivity) h1 6
-        calc ‖y‖ ^ 6 / 64 = (‖y‖ / 2) ^ 6 := by ring
-          _ ≤ ‖U y‖ ^ 6 := this
-      have := (abs_le.mp h3).2
-      nlinarith [mul_le_mul_of_nonneg_left hU6 (by linarith : (0 : ℝ) ≤ -κ)]
-    refine localAsymptoticStable_of_sq_lyapunov (V := fun x => Real.sqrt (V₄ x)) (r := r)
-      (a := Real.sqrt ((1 - ‖γ‖) / 16)) (b := σ) (c := κ' / 2) (L := C₃) hr
-      (Real.sqrt_pos.mpr (by linarith)) (by positivity) (fun y hy => ?_) (fun y hy => ?_)
-      (fun y hy => (hpt y hy).2.2) (fun y hy => ?_)
-    · obtain ⟨⟨h1, -⟩, -, -⟩ := hpt y hy
+      refine ⟨⟨h1, h2⟩, ?_, h4, ?_⟩
+      · have hU6 : ‖y‖ ^ 6 / 64 ≤ ‖U y‖ ^ 6 := by
+          have := pow_le_pow_left₀ (by positivity) h1 6
+          calc ‖y‖ ^ 6 / 64 = (‖y‖ / 2) ^ 6 := by ring
+            _ ≤ ‖U y‖ ^ 6 := this
+        have := (abs_le.mp h3).2
+        nlinarith [mul_le_mul_of_nonneg_left hU6 (by linarith : (0 : ℝ) ≤ -κ)]
+      · have hU6 : ‖U y‖ ^ 6 ≤ 64 * ‖y‖ ^ 6 := by
+          have := pow_le_pow_left₀ (norm_nonneg _) h2 6
+          calc ‖U y‖ ^ 6 ≤ (2 * ‖y‖) ^ 6 := this
+            _ = 64 * ‖y‖ ^ 6 := by ring
+        have := (abs_le.mp h3).1
+        nlinarith [mul_le_mul_of_nonneg_left hU6 (by linarith : (0 : ℝ) ≤ -κ),
+          pow_nonneg (norm_nonneg y) 6]
+    have hlowV : ∀ y : ℝ², ‖y‖ < r →
+        Real.sqrt ((1 - ‖γ‖) / 16) * ‖y‖ ^ 2 ≤ Real.sqrt (V₄ y) := by
+      intro y hy
+      obtain ⟨⟨h1, -⟩, -, -⟩ := hpt y hy
       rw [Real.le_sqrt (by positivity) (hV0 y), mul_pow, Real.sq_sqrt (by linarith)]
       have hU4 : ‖y‖ ^ 4 / 16 ≤ ‖U y‖ ^ 4 := by
         have := pow_le_pow_left₀ (by positivity) h1 4
@@ -896,7 +914,9 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
           _ ≤ ‖U y‖ ^ 4 := this
       have := hVlow y
       nlinarith [mul_le_mul_of_nonneg_left hU4 (by linarith : (0 : ℝ) ≤ 1 - ‖γ‖)]
-    · obtain ⟨⟨-, h2⟩, -, -⟩ := hpt y hy
+    have hupV : ∀ y : ℝ², ‖y‖ < r → Real.sqrt (V₄ y) ≤ σ * ‖y‖ ^ 2 := by
+      intro y hy
+      obtain ⟨⟨-, h2⟩, -, -⟩ := hpt y hy
       rw [Real.sqrt_le_iff]
       refine ⟨by positivity, ?_⟩
       rw [mul_pow, hσ, Real.sq_sqrt (by positivity)]
@@ -907,7 +927,10 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
       have := hVup y
       nlinarith [mul_le_mul_of_nonneg_left hU4 (by positivity : (0 : ℝ) ≤ 1 + ‖γ‖),
         (by positivity : (0 : ℝ) ≤ ‖y‖ ^ 2)]
-    · obtain ⟨⟨-, h2⟩, h3, -⟩ := hpt y hy
+    have hdecV : ∀ y : ℝ², ‖y‖ < r →
+        Real.sqrt (V₄ (F y)) ≤ Real.sqrt (V₄ y) - κ' / 2 * Real.sqrt (V₄ y) ^ 2 := by
+      intro y hy
+      obtain ⟨⟨-, h2⟩, h3, -⟩ := hpt y hy
       set a := Real.sqrt (V₄ y) with ha
       have ha0 : 0 ≤ a := Real.sqrt_nonneg _
       have ha2 : a ^ 2 = V₄ y := Real.sq_sqrt (hV0 y)
@@ -946,6 +969,88 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
           nlinarith [pow_pos hapos 2]
         nlinarith [sq_nonneg a]
       exact sr_sqrt_step ha0 (Real.sqrt_nonneg _) hκa hstep
+    have ha₀0 : 0 < Real.sqrt ((1 - ‖γ‖) / 16) := Real.sqrt_pos.mpr (by linarith)
+    have hLAS : LocalAsymptoticStable F 0 := localAsymptoticStable_of_sq_lyapunov
+      (V := fun x => Real.sqrt (V₄ x)) (r := r) (a := Real.sqrt ((1 - ‖γ‖) / 16)) (b := σ)
+      (c := κ' / 2) (L := C₃) hr ha₀0 (by positivity) hlowV hupV (fun y hy => (hpt y hy).2.2.1)
+      hdecV
+    -- the lower step of `√V₄`: `√V₄(F z) ≥ √V₄(z) − D V₄(z)`
+    set a₀ := Real.sqrt ((1 - ‖γ‖) / 16) with ha₀
+    set D := 65 * (-κ) / a₀ ^ 3 with hD
+    have hD0 : 0 ≤ D := div_nonneg (by linarith) (by positivity)
+    have hincV : ∀ z : ℝ², ‖z‖ < r →
+        Real.sqrt (V₄ z) - D * Real.sqrt (V₄ z) ^ 2 ≤ Real.sqrt (V₄ (F z)) := by
+      intro z hz
+      obtain ⟨-, -, -, h5⟩ := hpt z hz
+      have hv0 : 0 ≤ Real.sqrt (V₄ z) := Real.sqrt_nonneg _
+      have hv2 : Real.sqrt (V₄ z) ^ 2 = V₄ z := Real.sq_sqrt (hV0 z)
+      have hz6 : 65 * (-κ) * ‖z‖ ^ 6 ≤ D * Real.sqrt (V₄ z) ^ 3 := by
+        have h3 : (a₀ * ‖z‖ ^ 2) ^ 3 ≤ Real.sqrt (V₄ z) ^ 3 :=
+          pow_le_pow_left₀ (by positivity) (hlowV z hz) 3
+        rw [hD, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+        have e : (a₀ * ‖z‖ ^ 2) ^ 3 = a₀ ^ 3 * ‖z‖ ^ 6 := by ring
+        rw [e] at h3
+        nlinarith [mul_le_mul_of_nonneg_left h3 (by linarith : (0 : ℝ) ≤ 65 * (-κ))]
+      have hF2 : Real.sqrt (V₄ z) ^ 2 - D * Real.sqrt (V₄ z) ^ 3 ≤ V₄ (F z) := by
+        rw [hv2]; linarith
+      rcases le_or_gt (Real.sqrt (V₄ z) - D * Real.sqrt (V₄ z) ^ 2) 0 with hneg | hpos
+      · exact hneg.trans (Real.sqrt_nonneg _)
+      · rw [Real.le_sqrt hpos.le (hV0 (F z))]
+        have hDv : D * Real.sqrt (V₄ z) ≤ 1 := by
+          by_contra hcon
+          push Not at hcon
+          nlinarith [mul_le_mul_of_nonneg_left hcon.le hv0]
+        have h6 : 0 ≤ D * Real.sqrt (V₄ z) ^ 3 * (1 - D * Real.sqrt (V₄ z)) :=
+          mul_nonneg (by positivity) (by linarith)
+        nlinarith [h6]
+    obtain ⟨δ, hδ, hrate⟩ := AlgebraicRate.norm_rate_of_lyapunov_pow (m := 1) hr hLAS.1 ha₀0
+      (by positivity : (0 : ℝ) ≤ κ' / 2) hlowV hupV (fun y hy => by simpa using hdecV y hy)
+    refine ⟨hLAS, min (min δ 1) (1 / (2 * (D * σ + 1))), by positivity, κ' / 2 * a₀,
+      by positivity, σ / a₀ + 2 * D * σ + 1, by positivity, fun y hy k => ?_⟩
+    have hyδ : ‖y‖ < δ := lt_of_lt_of_le hy ((min_le_left _ _).trans (min_le_left _ _))
+    have hy1 : ‖y‖ ≤ 1 := hy.le.trans ((min_le_left _ _).trans (min_le_right _ _))
+    have hyD : ‖y‖ ≤ 1 / (2 * (D * σ + 1)) := hy.le.trans (min_le_right _ _)
+    obtain ⟨hU, hL⟩ := hrate y hyδ k
+    have hsm : ((1 : ℕ) : ℝ) * D * (σ * ‖y‖ ^ 2) ^ 1 ≤ 1 / 2 := by
+      have h1 : ‖y‖ ^ 2 ≤ ‖y‖ := by nlinarith [norm_nonneg y]
+      have h2 : D * σ * ‖y‖ ≤ 1 / 2 := by
+        rw [le_div_iff₀ (by positivity)] at hyD
+        nlinarith [norm_nonneg y, mul_nonneg hD0 hσ0.le]
+      have h3 : D * σ * ‖y‖ ^ 2 ≤ D * σ * ‖y‖ :=
+        mul_le_mul_of_nonneg_left h1 (mul_nonneg hD0 hσ0.le)
+      simp only [Nat.cast_one, one_mul, pow_one]
+      linarith [show D * (σ * ‖y‖ ^ 2) = D * σ * ‖y‖ ^ 2 by ring]
+    have hL' := hL D hD0 le_rfl (fun z hz => by simpa using hincV z hz) hsm
+    simp only [pow_one, Nat.cast_one, one_mul, mul_one] at hU hL'
+    have hx0 : 0 ≤ ‖F^[k] y‖ ^ 2 := by positivity
+    have hy0 : 0 ≤ ‖y‖ ^ 2 := by positivity
+    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    have hB1 : σ / a₀ ≤ σ / a₀ + 2 * D * σ + 1 := by nlinarith [mul_nonneg hD0 hσ0.le]
+    have hσa : 0 ≤ σ / a₀ := by positivity
+    constructor
+    · have h1 : ‖F^[k] y‖ ^ 2 * (1 + κ' / 2 * a₀ * k * ‖y‖ ^ 2) ≤ σ / a₀ * ‖y‖ ^ 2 := by
+        rw [show σ / a₀ * ‖y‖ ^ 2 = σ * ‖y‖ ^ 2 / a₀ by ring, le_div_iff₀ ha₀0]
+        nlinarith [hU]
+      nlinarith [mul_le_mul_of_nonneg_right hB1 hy0]
+    · have h1 : ‖y‖ ^ 2 ≤ σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) := by
+        rw [show σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) =
+          σ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) / a₀ by ring,
+          le_div_iff₀ ha₀0]
+        nlinarith [hL']
+      have h2 : 1 + 2 * D * σ * k * ‖y‖ ^ 2 ≤ 1 + (σ / a₀ + 2 * D * σ + 1) * k * ‖y‖ ^ 2 := by
+        have : 2 * D * σ ≤ σ / a₀ + 2 * D * σ + 1 := by linarith
+        nlinarith [mul_le_mul_of_nonneg_right this (mul_nonneg hk0 hy0)]
+      have h3 : σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) ≤
+          (σ / a₀ + 2 * D * σ + 1) * ‖F^[k] y‖ ^ 2 *
+            (1 + (σ / a₀ + 2 * D * σ + 1) * k * ‖y‖ ^ 2) := by
+        have hp : 0 ≤ ‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2) := by positivity
+        calc σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2))
+            ≤ (σ / a₀ + 2 * D * σ + 1) * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) :=
+              mul_le_mul_of_nonneg_right hB1 hp
+          _ ≤ (σ / a₀ + 2 * D * σ + 1) * (‖F^[k] y‖ ^ 2 *
+              (1 + (σ / a₀ + 2 * D * σ + 1) * k * ‖y‖ ^ 2)) := by gcongr
+          _ = _ := by ring
+      linarith
   · -- unstable: `V₄` grows like `+c V₄²`
     have hcpos : 0 < ‖c‖ := lt_of_le_of_lt (norm_nonneg d) hdc
     have hγ1 : ‖γ‖ < 1 := by rw [hγn hcpos, div_lt_one hcpos]; exact hdc
@@ -1345,7 +1450,10 @@ set_option maxHeartbeats 2000000 in
       2 * conj μ * h 0 2 * conj (g 2 0) - d)
     (Ec : g 2 1 - 2 * μ * h 2 0 * g 1 1 - μ * h 1 1 * conj (g 1 1) - conj μ * h 1 1 * g 2 0 -
       2 * conj μ * h 0 2 * conj (g 0 2) = c) :
-    (‖d‖ < ‖c‖ → (conj μ * c).re < 0 → LocalAsymptoticStable F 0) ∧
+    (‖d‖ < ‖c‖ → (conj μ * c).re < 0 → LocalAsymptoticStable F 0 ∧
+        ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
+          ‖F^[k] y‖ ^ 2 * (1 + A * k * ‖y‖ ^ 2) ≤ B * ‖y‖ ^ 2 ∧
+          ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) ∧
       (‖d‖ < ‖c‖ → 0 < (conj μ * c).re → Unstable F 0) ∧
       (‖c‖ < ‖d‖ → Unstable F 0) ∧
       (0 < (conj μ * c).re → ‖c‖ ≤ ‖d‖ → Unstable F 0) := by
@@ -1392,7 +1500,9 @@ removes every quadratic and every nonresonant cubic term and leaves
 resonant: `μ̄³ = μ`). With `ℓ₁ = Re(μ̄ c₁)`:
 * `|d| < |c₁|` and `ℓ₁ < 0` ⇒ `0` is locally asymptotically stable (the quartic Lyapunov function
   `|w|⁴ − Re(γ w⁴)`, `γ = conj(μ̄d)/(μ̄c₁)`, `|γ| < 1`, decreases by
-  `4|w|⁶ |ℓ₁| (1 − |d|²/|c₁|²) + O(|w|⁷)`);
+  `4|w|⁶ |ℓ₁| (1 − |d|²/|c₁|²) + O(|w|⁷)`), with the two-sided algebraic rate: for `‖y‖ < δ`
+  and every `k`, `‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²` and `‖y‖² ≤ B ‖Fᵏ y‖² (1 + B k ‖y‖²)`, so
+  `‖Fᵏ y‖ ≍ k^{−1/2}` (`AlgebraicRate.norm_rate_of_lyapunov_pow` with `m = 1`);
 * `|d| < |c₁|` and `ℓ₁ > 0` ⇒ unstable (the same function grows);
 * `|c₁| < |d|` ⇒ unstable (`Re(conj(μ̄d) w⁴)` grows by at least `4|w|⁶|d|(|d| − |c₁|)`, and is
   positive on four sectors). -/
@@ -1400,7 +1510,9 @@ resonant: `μ̄³ = μ`). With `ℓ₁ = Re(μ̄ c₁)`:
     (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1) {g : ℕ → ℕ → ℂ} {K ρ : ℝ} (hρ : 0 < ρ)
     (hF : ∀ x : ℝ², ‖x‖ ≤ ρ → ‖cplx (F x) - nsJet μ g (cplx x)‖ ≤ K * ‖x‖ ^ 4) :
     (‖r14Coeff μ g‖ < ‖nsCoeff μ g‖ → (conj μ * nsCoeff μ g).re < 0 →
-        LocalAsymptoticStable F 0) ∧
+        LocalAsymptoticStable F 0 ∧ ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
+          ‖F^[k] y‖ ^ 2 * (1 + A * k * ‖y‖ ^ 2) ≤ B * ‖y‖ ^ 2 ∧
+            ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) ∧
       (‖r14Coeff μ g‖ < ‖nsCoeff μ g‖ → 0 < (conj μ * nsCoeff μ g).re → Unstable F 0) ∧
       (‖nsCoeff μ g‖ < ‖r14Coeff μ g‖ → Unstable F 0) := by
   have hμc : μ * conj μ = 1 := by
@@ -1458,7 +1570,7 @@ unstable (`|Re(μ̄ c₁)| ≤ |c₁|`, so these imply the conditions of `resona
     have := Complex.abs_re_le_norm (conj μ * nsCoeff μ g)
     rwa [norm_mul, Complex.norm_conj, hμ, one_mul] at this
   have hd := norm_nonneg (r14Coeff μ g)
-  refine ⟨fun h => hs ?_ (by linarith), fun h => hu ?_ (by linarith)⟩
+  refine ⟨fun h => (hs ?_ (by linarith)).1, fun h => hu ?_ (by linarith)⟩
   · have := (abs_le.mp hre).1; linarith
   · have := (abs_le.mp hre).2; linarith
 
@@ -1491,7 +1603,7 @@ and `Re(μ̄ c₁) < 0` ⇒ locally asymptotically stable, `> 0` ⇒ unstable. -
     fun l hl hl0 => by
       rw [norm_zero, norm_pos_iff]
       rintro h0; rw [h0, mul_zero, Complex.zero_re] at hl; exact hl0 hl
-  exact ⟨fun hl => hs (hc _ rfl hl.ne) hl, fun hl => hu (hc _ rfl hl.ne') hl⟩
+  exact ⟨fun hl => (hs (hc _ rfl hl.ne) hl).1, fun hl => hu (hc _ rfl hl.ne') hl⟩
 
 end Cubic
 

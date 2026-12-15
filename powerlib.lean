@@ -990,6 +990,7 @@ import theorem.GridTiedConverter.GFM.VoltageModulationLossless
 import theorem.Map.ExactRateCounterexample
 import theorem.Map.NeimarkSackerHigher
 import theorem.Map.FlatFold
+import theorem.Map.AlgebraicRate
 import theorem.Map.StrongResonance
 import theorem.Map.NeimarkSackerRate
 import theorem.Map.NeimarkSackerFirstCoeff

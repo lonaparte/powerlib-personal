@@ -274,7 +274,7 @@ instability (`Map.resonance14`, `Map.resonance14_unstable_of_pos` for the restri
   obtain ⟨r, C, ρ, hρ, hF, hLAS, hLS⟩ :=
     reduced_planar hμ hP hPp hMV hWM hWV hm hLm hρ₀ hTay hWH hH hσ
   obtain ⟨h1, -, h3⟩ := Map.resonance14 hμ h4 h2 hρ hF
-  exact ⟨fun a b => hLAS (h1 a b),
+  exact ⟨fun a b => hLAS (h1 a b).1,
     fun a hP' => Map.resonance14_unstable_of_pos hμ h4 h2 hρ hF a (hLS.mpr hP'),
     fun a hP' => h3 a (hLS.mpr hP')⟩
 
