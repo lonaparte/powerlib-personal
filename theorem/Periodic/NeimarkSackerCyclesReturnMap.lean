@@ -36,8 +36,9 @@ Scope.
   finite time); `Φ(t, ξ)` is defined by choice from the unique solution.
 * The smooth Poincaré map is that of the cut-off field (`nsField` is not globally Lipschitz);
   it agrees with the return map on the section near `p`. Its jet coefficients are those of
-  `PoincareMapJet` (not computed in closed form here); the verdict and rate theorems
-  (`NeimarkSackerRateReduction.ns_rate_of_jet`) are not instantiated for it.
+  `PoincareMapJet` (not computed in closed form here); the rate and escape theorems
+  (`NeimarkSackerRateReduction.ns_rate_of_jet`, `ns_escape_of_jet`) are instantiated for it,
+  for `p = 1`, in `NeimarkSackerCyclesRate.nsField_rate`.
 * Generic mathematics; no model family.
 
 Source: `LocalField.localField`, `AndronovWittDegenerateField.exists_jet_poincareMap`;
