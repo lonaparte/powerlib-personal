@@ -39,7 +39,9 @@ Analysis*, Ch. VIII); `ForcedOrbit.matX_mulVec`, `HasFDerivAt.hasLineDerivAt`,
 
 Results.
 * `polyField`, `symC`, `contDiff_polyField`, `polyField_zero`.
-* `fderiv_line` — derivatives along lines, after a continuous linear map.
+* `fderiv_line` — derivatives along lines, after a continuous linear map;
+  `fderiv_of_affine_line` — the second and third derivatives along a line on which the map is
+  affine vanish.
 * `fderiv_polyField`, `fderiv2_polyField`, `fderiv3_polyField`, `fderiv4_polyField` — the
   derivatives of `F` at every point; `fderiv_jacX_polyField`, `fderiv2_jacX_polyField`,
   `fderiv3_jacX_polyField` — those of `∂ₓF`.
@@ -85,6 +87,33 @@ derivative `w` at `0` (`Λ` continuous linear), then `Λ(G'(q) h) = w`. -/
 @[tmio T, powerlib_foundation] private theorem hasDerivAt_affine (a b : U) :
     HasDerivAt (fun s : ℝ => a + s • b) b 0 := by
   simpa using ((hasDerivAt_id (0 : ℝ)).smul_const b).const_add a
+
+/-- **Higher derivatives along an affine line vanish.** If `G` is `C³` and affine on the line
+`q + s h` (`G(q + s h) = a + s b` for all `s`), then `G'(q + s h) h = b`,
+`G''(q + s h)[h, h] = 0` and `G'''(q + s h)[h, h, h] = 0` at every point of the line. -/
+@[tmio T, powerlib_foundation] theorem fderiv_of_affine_line {G : P → U} (hG : ContDiff ℝ 3 G)
+    {q h : P} {a b : U} (hl : ∀ s : ℝ, G (q + s • h) = a + s • b) (s : ℝ) :
+    fderiv ℝ G (q + s • h) h = b ∧ fderiv ℝ (fderiv ℝ G) (q + s • h) h h = 0 ∧
+      fderiv ℝ (fderiv ℝ (fderiv ℝ G)) (q + s • h) h h h = 0 := by
+  have hd1 : ContDiff ℝ 2 (fderiv ℝ G) := hG.fderiv_right (by norm_num)
+  have hd2 : ContDiff ℝ 1 (fderiv ℝ (fderiv ℝ G)) := hd1.fderiv_right (by norm_num)
+  have e : ∀ r u : ℝ, q + r • h + u • h = q + (r + u) • h := fun r u => by
+    rw [add_smul, add_assoc]
+  have h1 : ∀ r : ℝ, fderiv ℝ G (q + r • h) h = b := fun r => by
+    refine (fderiv_line ((hG.differentiable (by norm_num)) _) (ContinuousLinearMap.id ℝ U) h
+      ?_).trans rfl
+    have hc : HasDerivAt (fun u : ℝ => a + (r + u) • b) b 0 := by
+      simpa using (((hasDerivAt_id (0 : ℝ)).const_add r).smul_const b).const_add a
+    simpa only [ContinuousLinearMap.id_apply, e, hl] using hc
+  have h2 : ∀ r : ℝ, fderiv ℝ (fderiv ℝ G) (q + r • h) h h = 0 := fun r => by
+    refine fderiv_line ((hd1.differentiable (by norm_num)) _)
+      (ContinuousLinearMap.apply ℝ U h) h ?_
+    simpa only [ContinuousLinearMap.apply_apply, e, h1] using hasDerivAt_const (0 : ℝ) b
+  refine ⟨h1 s, h2 s, ?_⟩
+  refine fderiv_line ((hd2.differentiable (by norm_num)) _)
+    ((ContinuousLinearMap.apply ℝ U h).comp (ContinuousLinearMap.apply ℝ (P →L[ℝ] U) h)) h ?_
+  simpa only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.apply_apply, e, h2] using hasDerivAt_const (0 : ℝ) (0 : U)
 
 end Line
 

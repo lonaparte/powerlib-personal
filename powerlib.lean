@@ -1104,3 +1104,4 @@ import theorem.PowerSystem.Synchronous.SubharmonicSignature
 import theorem.PowerSystem.Synchronous.ConstantPowerSubharmonicSignature
 import theorem.PowerSystem.Synchronous.FluxDecayDecoupled
 import theorem.PowerSystem.Synchronous.FluxDecayCentreEdge
+import theorem.PowerSystem.Synchronous.OneAxisFieldThreshold

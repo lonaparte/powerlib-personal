@@ -49,9 +49,11 @@ Model boundary.
   `E_fd0` the field EMF there (`Efd0`); `H, ω₀, T'_{d0}, V, ν > 0`, `X'_d + X_e`, `X_q + X_e`,
   `X_d + X_e > 0`. Pump `E_fd0 + εV̂ cos 2νt` at exactly twice the swing frequency; statements
   for all sufficiently small `ε > 0`, solutions near the forced orbit (deviation coordinates).
-* Not covered: the threshold itself (`(ω₀VV̂)² = Θ`), `D̂ = 0` below it (a centre at first order),
-  a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the swing pair
-  through the forced response), AVR, PSS, saturation, damper windings.
+* The threshold itself (`(ω₀VV̂)² = Θ`, `D̂ > 0`) is decided at second order in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldThreshold.lean` (`NoLoad.orbit_at_threshold`).
+  Not covered: `D̂ = 0` below it (a centre at first order), a loaded machine (`δ₀ ≠ 0`, where
+  `K₂, K₄ ≠ 0` and the pump also reaches the swing pair through the forced response), AVR, PSS,
+  saturation, damper windings.
 
 Source: the nonlinear item of `theorem/PowerSystem/Synchronous/FluxDecayPumped.lean` and
 `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean` (Model boundary: "the nonlinear
@@ -71,6 +73,7 @@ Results.
   `OneAxis.Machine.linParams`; at no load the critical matrix of `Weak` with `K̂₂ = K̂₄ = 0`);
   `fderivW_point`, `smDx_point`, `smM1_point`, `smA1_point` — the derivatives at the operating
   point; `forced_response`, `pump_eq`, `norm_pump_sq` — the forced response and the pump.
+* `instance_data`, `shift_norm_sq`, `den_pos` — the modal data, `|λ₁|²` against the threshold.
 * `orbit_exp_stable`, `orbit_unstable` — the nonlinear forced orbit below and above the
   threshold.
 
@@ -397,7 +400,7 @@ modulating `K₁` and the angle response `z₀` modulating `K₂`, `K₄`. -/
 
 /-- The modal data of the instance: real modal coordinates of `∂ₓF(x₀, w₀)` from
 `FluxDecayParametric.Weak.modal`, the stable field pole, the forced response. -/
-@[tmio M, powerlib_domain] private theorem instance_data (hH : 0 < m.H) (hω : 0 < m.ω₀)
+@[tmio M, powerlib_domain] theorem instance_data (hH : 0 < m.H) (hω : 0 < m.ω₀)
     (hT : 0 < m.Td0) (hV : 0 < m.V) (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe)
     (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν) :
     ContDiffAt ℝ 3 m.field m.point ∧
@@ -423,7 +426,7 @@ modulating `K₁` and the angle response `z₀` modulating `K₂`, `K₄`. -/
   rfl
 
 /-- `|λ₁|² = (D̂/(4H))² + (d̂ν)² = Θ/(64H²ν²(X_d + X_e)²(1 + 4ν²τ²))`. -/
-@[tmio M, powerlib_domain] private theorem shift_norm_sq (hH : 0 < m.H) (hω : 0 < m.ω₀)
+@[tmio M, powerlib_domain] theorem shift_norm_sq (hH : 0 < m.H) (hω : 0 < m.ω₀)
     (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν) :
     ‖m.weak.leftVec ⬝ᵥ (m.weak.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ m.weak.rightVec)‖ ^ 2 =
       m.threshold /
@@ -439,7 +442,7 @@ modulating `K₁` and the angle response `z₀` modulating `K₂`, `K₄`. -/
   ring
 
 /-- The denominator of `|g/2|²` and `|λ₁|²` is positive. -/
-@[tmio M, powerlib_domain] private theorem den_pos (hH : 0 < m.H) (hd : 0 < m.Xd + m.Xe)
+@[tmio M, powerlib_domain] theorem den_pos (hH : 0 < m.H) (hd : 0 < m.Xd + m.Xe)
     (hν : 0 < m.ν) :
     0 < 64 * m.H ^ 2 * m.ν ^ 2 * (m.Xd + m.Xe) ^ 2 * (1 + 4 * m.ν ^ 2 * m.tau ^ 2) :=
   mul_pos (mul_pos (mul_pos (mul_pos (by norm_num) (pow_pos hH 2)) (pow_pos hν 2))
