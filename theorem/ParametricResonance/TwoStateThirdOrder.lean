@@ -52,7 +52,10 @@ Scope.
   `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` with multi-harmonic second- and
   third-order data, identified with `physThird` through
   `FourthOrderIdentification.coefficients_of_subspace` and
-  `SeriesAllOrders.physSeries_kappa_low`) is not derived here.
+  `SeriesAllOrders.physSeries_kappa_low`) is not derived here; it is
+  `CoupledThirdOrder.coupled_third_order`
+  (`theorem/ParametricResonance/CoupledThirdOrder.lean`), for trigonometric-polynomial
+  remainders.
 * Generic mathematics; no model family.
 
 Source: the open items of `theorem/ParametricResonance/BlockRemainderThird.lean` (Scope: "a closed

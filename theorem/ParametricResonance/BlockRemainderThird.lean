@@ -52,7 +52,9 @@ Scope.
   the pair by `F` (for `G = H = 0` and the cores of `BlockAveraging` the harmonic criterion of
   `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` decides the same multipliers; for
   two states, and for any stable block with `F₁₂ ≡ F₂₁ ≡ 0`, the averaged form is
-  `TwoStateThird.frameThirdR_avg`, `theorem/ParametricResonance/TwoStateThirdOrder.lean`); points
+  `TwoStateThird.frameThirdR_avg`, `theorem/ParametricResonance/TwoStateThirdOrder.lean`; for
+  coupled first-order data and trigonometric-polynomial remainders, the physical `Δ₃` is
+  `CoupledThirdOrder.coupled_third_order`); points
   where `frameThirdR` vanishes as well are decided at every order for power series in `ε` in
   `theorem/ParametricResonance/ForcedOrbitAllOrders.lean`.
 * Generic mathematics; no model family.
