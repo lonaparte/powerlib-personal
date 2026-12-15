@@ -179,8 +179,7 @@ initial state `x₀` independent of them, the initial state and the innovations
     iIndepFun (initInnov x₀ fun k ω => stroboNoise A B T (fun j u => β j u.toNNReal ω) k) P := by
   have : IsProbabilityMeasure P := hx₀.isProbabilityMeasure
   exact iIndepFun_initInnov (W := fun j u => β j u.toNNReal) (Qw := 1) hA B hT
-    (Wiener.isBrownianType_brownian hβ (fun j l hjl s t =>
-      (hind.indepFun hjl).comp (measurable_pi_apply s) (measurable_pi_apply t)) hβc hβm)
+    (Wiener.isBrownianType_brownian_of_iIndepFun hβ hind hβc hβm)
     (isGaussianProcess_noiseFamily_preBrownian hβ hind hx₀ hx₀β)
     (fun i j u _ => integral_mul_preBrownian hβ hx₀ hx₀β i j u)
 

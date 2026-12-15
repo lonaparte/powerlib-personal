@@ -50,10 +50,6 @@ Corrections.
   `tendsto_stroboscopic_moment` needs `ρ(M) < 1`.
 
 Results.
-* `hasDerivAt_transition_right` — the adjoint equation `∂_s Φ(t, s) = −Φ(t, s) A(s)`;
-  `continuous_transition_right`, `hasDerivAt_transition_right_mulVec`,
-  `contDiff_transition_right_mulVec`, `contDiff_transition_right_mul_apply` (the noise kernel is
-  `C¹`).
 * `stroboNoise` (`ξ_k`), `wienerIntegral_kernel`, `stroboNoise_eq` (closed form),
   `stroboscopic_step` — **exact sampling** `x((k + 1)T) = M x(kT) + ξ_k`.
 * `stroboCov` (`Q`), `stroboNoise_apply`, `measurable_stroboNoise`, `memLp_stroboNoise`,
@@ -75,80 +71,13 @@ namespace powerlib.Stochastic.Strobo
 
 open MeasureTheory ProbabilityTheory Set Matrix Function Filter
 open scoped Topology Matrix.Norms.Operator
-open powerlib.Periodic (transition monodromy)
+open powerlib.Periodic (transition monodromy hasDerivAt_transition_right
+  continuous_transition_right hasDerivAt_transition_right_mulVec contDiff_transition_right_mulVec
+  contDiff_transition_right_mul_apply)
 open powerlib.Stochastic.Wiener (wienerIntegral)
 
 variable {X ι : Type*} [Fintype X] [DecidableEq X]
 variable {A : ℝ → Matrix X X ℝ}
-
-/-! ## The state-transition matrix in its second argument -/
-
-/-- `Φ(t, z) = Φ(z, t)⁻¹`, written with `Ring.inverse`. -/
-@[tmio T, powerlib_foundation] private theorem transition_eq_ringInverse (hA : Continuous A)
-    (t z : ℝ) :
-    IsUnit (transition A z t) ∧ transition A t z = Ring.inverse (transition A z t) := by
-  obtain ⟨N, hN⟩ := (isCompact_uIcc : IsCompact (uIcc t z)).exists_bound_of_continuousOn
-    hA.continuousOn
-  obtain ⟨hu, h⟩ := LinearSystems.stateTransitionMatrix_inv hA (t := z) (τ := t) hN
-  rw [Matrix.nonsing_inv_eq_ringInverse] at h
-  exact ⟨hu, h.symm⟩
-
-/-- **The adjoint equation**: `∂_s Φ(t, s) = −Φ(t, s) A(s)` at every `s`, for continuous `A`. -/
-@[tmio T, powerlib_foundation] theorem hasDerivAt_transition_right (hA : Continuous A)
-    (t s : ℝ) :
-    HasDerivAt (fun z => transition A t z) (-(transition A t s * A s)) s := by
-  obtain ⟨hu, hs⟩ := transition_eq_ringInverse hA t s
-  have hfun : (fun z => transition A t z) = fun z => Ring.inverse (transition A z t) :=
-    funext fun z => (transition_eq_ringInverse hA t z).2
-  have hd := (hasFDerivAt_ringInverse (𝕜 := ℝ) hu.unit).comp_hasDerivAt s
-    (Dynamics.stm_hasDerivAt hA s t)
-  have hinv : ((hu.unit⁻¹ : (Matrix X X ℝ)ˣ) : Matrix X X ℝ) = transition A t s := by
-    rw [hs, ← Ring.inverse_unit hu.unit, IsUnit.unit_spec]
-  have hmul : transition A s t * transition A t s = 1 := by
-    rw [hs]; exact Ring.mul_inverse_cancel _ hu
-  rw [hfun]
-  refine hd.congr_deriv ?_
-  rw [_root_.neg_apply, ContinuousLinearMap.mulLeftRight_apply, hinv]
-  show -(transition A t s * (A s * transition A s t) * transition A t s) = _
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, hmul, Matrix.mul_one]
-
-/-- `s ↦ Φ(t, s)` is continuous. -/
-@[tmio T, powerlib_foundation] theorem continuous_transition_right (hA : Continuous A) (t : ℝ) :
-    Continuous fun z => transition A t z :=
-  continuous_iff_continuousAt.2 fun s => (hasDerivAt_transition_right hA t s).continuousAt
-
-/-- `∂_s (Φ(t, s) v) = −Φ(t, s) A(s) v`. -/
-@[tmio T, powerlib_foundation] theorem hasDerivAt_transition_right_mulVec (hA : Continuous A)
-    (t : ℝ) (v : X → ℝ) (s : ℝ) :
-    HasDerivAt (fun z => transition A t z *ᵥ v) (-((transition A t s * A s) *ᵥ v)) s := by
-  set L : Matrix X X ℝ →L[ℝ] (X → ℝ) :=
-    LinearMap.toContinuousLinearMap ((Matrix.mulVecBilin ℝ ℝ).flip v) with hL
-  have hL_apply : ∀ N : Matrix X X ℝ, L N = N *ᵥ v := fun N => rfl
-  have h := L.hasFDerivAt.comp_hasDerivAt s (hasDerivAt_transition_right hA t s)
-  convert h using 1
-  · funext q
-    exact (hL_apply _).symm
-  · exact (Matrix.neg_mulVec _ _).symm
-
-/-- The noise kernel `s ↦ Φ(t, s) v` is `C¹`. -/
-@[tmio T, powerlib_foundation] theorem contDiff_transition_right_mulVec (hA : Continuous A)
-    (t : ℝ) (v : X → ℝ) : ContDiff ℝ 1 fun z => transition A t z *ᵥ v := by
-  rw [contDiff_one_iff_deriv]
-  refine ⟨fun s => (hasDerivAt_transition_right_mulVec hA t v s).differentiableAt, ?_⟩
-  have hd : deriv (fun z => transition A t z *ᵥ v) = fun s => -((transition A t s * A s) *ᵥ v) :=
-    funext fun s => (hasDerivAt_transition_right_mulVec hA t v s).deriv
-  rw [hd]
-  exact (((continuous_transition_right hA t).matrix_mul hA).matrix_mulVec continuous_const).neg
-
-/-- The entries `s ↦ (Φ(t, s) B)_{ij}` of the noise kernel are `C¹`. -/
-@[tmio T, powerlib_foundation] theorem contDiff_transition_right_mul_apply (hA : Continuous A)
-    (t : ℝ) (B : Matrix X ι ℝ) (i : X) (j : ι) :
-    ContDiff ℝ 1 fun z => (transition A t z * B) i j := by
-  have h := contDiff_pi.1 (contDiff_transition_right_mulVec hA t (Bᵀ j)) i
-  have e : (fun z => (transition A t z * B) i j) = fun z => (transition A t z *ᵥ Bᵀ j) i :=
-    funext fun z => by simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
-  rw [e]
-  exact h
 
 /-! ## The pathwise stroboscopic step -/
 
@@ -343,40 +272,6 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : ι → �
   {Qw : Matrix ι ι ℝ}
 
 omit [Fintype ι] in
-/-- `E[(W_j(p) − W_j(q))(W_l(r) − W_l(t))] = (Q_w)_{jl} (p∧r − p∧t − q∧r + q∧t)`. -/
-@[tmio T, powerlib_foundation] private theorem integral_incr_mul_incr
-    (hL2 : ∀ j u, MemLp (W j u) 2 P)
-    (hQ : ∀ j l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W j u ω * W l v ω ∂P = Qw j l * min u v)
-    (j l : ι) {p q r t : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (hr : 0 ≤ r) (ht : 0 ≤ t) :
-    ∫ ω, (W j p ω - W j q ω) * (W l r ω - W l t ω) ∂P =
-      Qw j l * (min p r - min p t - min q r + min q t) := by
-  have e : ∀ ω, (W j p ω - W j q ω) * (W l r ω - W l t ω) =
-      (W j p ω * W l r ω - W j p ω * W l t ω) - (W j q ω * W l r ω - W j q ω * W l t ω) :=
-    fun ω => by ring
-  simp_rw [e]
-  have i1 : Integrable (fun ω => W j p ω * W l r ω) P := (hL2 j p).integrable_mul (hL2 l r)
-  have i2 : Integrable (fun ω => W j p ω * W l t ω) P := (hL2 j p).integrable_mul (hL2 l t)
-  have i3 : Integrable (fun ω => W j q ω * W l r ω) P := (hL2 j q).integrable_mul (hL2 l r)
-  have i4 : Integrable (fun ω => W j q ω * W l t ω) P := (hL2 j q).integrable_mul (hL2 l t)
-  have i12 : Integrable (fun ω => W j p ω * W l r ω - W j p ω * W l t ω) P := i1.sub i2
-  have i34 : Integrable (fun ω => W j q ω * W l r ω - W j q ω * W l t ω) P := i3.sub i4
-  rw [integral_sub i12 i34, integral_sub i1 i2, integral_sub i3 i4,
-    hQ j l p r hp hr, hQ j l p t hp ht, hQ j l q r hq hr, hQ j l q t hq ht]
-  ring
-
-omit [Fintype ι] in
-/-- The increments over a period after `a ≥ 0` have the same second moments:
-`E[ŵ_j(u) ŵ_l(v)] = (Q_w)_{jl} min(u, v)`. -/
-@[tmio T, powerlib_foundation] private theorem integral_shift_mul_shift
-    (hL2 : ∀ j u, MemLp (W j u) 2 P)
-    (hQ : ∀ j l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W j u ω * W l v ω ∂P = Qw j l * min u v)
-    {a : ℝ} (ha : 0 ≤ a) (j l : ι) (u v : ℝ) (hu : 0 ≤ u) (hv : 0 ≤ v) :
-    ∫ ω, (W j (a + u) ω - W j a ω) * (W l (a + v) ω - W l a ω) ∂P = Qw j l * min u v := by
-  rw [integral_incr_mul_incr hL2 hQ j l (by linarith) ha (by linarith) ha, min_add_add_left,
-    min_eq_right (by linarith : a ≤ a + u), min_eq_left (by linarith : a ≤ a + v), min_self]
-  ring
-
-omit [Fintype ι] in
 /-- Increments over disjoint periods are uncorrelated. -/
 @[tmio T, powerlib_foundation] private theorem integral_shift_mul_shift_of_le
     (hL2 : ∀ j u, MemLp (W j u) 2 P)
@@ -384,7 +279,7 @@ omit [Fintype ι] in
     {a b d : ℝ} (ha : 0 ≤ a) (hab : a + d ≤ b) (j l : ι) {u v : ℝ} (hu : u ∈ Icc 0 d)
     (hv : 0 ≤ v) :
     ∫ ω, (W j (a + u) ω - W j a ω) * (W l (b + v) ω - W l b ω) ∂P = 0 := by
-  rw [integral_incr_mul_incr hL2 hQ j l (by linarith [hu.1]) ha (by linarith [hu.1, hu.2])
+  rw [Wiener.integral_incr_mul_incr hL2 hQ j l (by linarith [hu.1]) ha (by linarith [hu.1, hu.2])
       (by linarith [hu.1, hu.2]),
     min_eq_left (by linarith [hu.2] : a + u ≤ b + v), min_eq_left (by linarith [hu.2] : a + u ≤ b),
     min_eq_left (by linarith [hu.1, hu.2] : a ≤ b + v),
@@ -428,39 +323,13 @@ uncorrelated are uncorrelated. -/
 
 variable [IsProbabilityMeasure P]
 
-omit [Fintype ι] [IsProbabilityMeasure P] in
-/-- The increments `ŵ_j(u) = W_j(a + u) − W_j(a)` inherit continuity, measurability and square
-integrability. -/
-@[tmio T, powerlib_foundation] private theorem shift_regular
-    (hc : ∀ j ω, Continuous fun u => W j u ω) (hm : ∀ j u, Measurable (W j u))
-    (hL2 : ∀ j u, MemLp (W j u) 2 P) (a : ℝ) :
-    (∀ j ω, Continuous fun u => W j (a + u) ω - W j a ω) ∧
-      (∀ j u, Measurable fun ω => W j (a + u) ω - W j a ω) ∧
-      (∀ j u, MemLp (fun ω => W j (a + u) ω - W j a ω) 2 P) :=
-  ⟨fun j ω => ((hc j ω).comp (continuous_const.add continuous_id)).sub continuous_const,
-    fun j _ => (hm j _).sub (hm j _), fun j _ => (hL2 j _).sub (hL2 j _)⟩
-
-omit [Fintype ι] in
-/-- The increments `ŵ_j(u) = W_j(a + u) − W_j(a)` after `a ≥ 0` of noise of Brownian type are
-noise of Brownian type with the same covariance. -/
-@[tmio T, powerlib_foundation] private theorem shift_brownian (hB : Wiener.IsBrownianType W Qw P)
-    {a : ℝ} (ha : 0 ≤ a) :
-    Wiener.IsBrownianType (fun j u ω => W j (a + u) ω - W j a ω) Qw P where
-  continuous := (shift_regular hB.continuous hB.measurable hB.memLp a).1
-  measurable := (shift_regular hB.continuous hB.measurable hB.memLp a).2.1
-  memLp := (shift_regular hB.continuous hB.measurable hB.memLp a).2.2
-  integral_mul := integral_shift_mul_shift hB.memLp hB.integral_mul ha
-  integral_eq_zero j u hu := by
-    rw [integral_sub ((hB.memLp j _).integrable one_le_two) ((hB.memLp j _).integrable one_le_two),
-      hB.integral_eq_zero j _ (by linarith), hB.integral_eq_zero j _ ha, sub_zero]
-
 /-- The components of the innovations are square integrable. -/
 @[tmio T, powerlib_foundation] theorem memLp_stroboNoise (hA : Continuous A) (B : Matrix X ι ℝ)
     {T : ℝ} (hT : 0 ≤ T) (hB : Wiener.IsBrownianType W Qw P)
     (k : ℕ) (i : X) :
     MemLp (fun ω => stroboNoise A B T (fun j u => W j u ω) k i) 2 P := by
   have ha : (0 : ℝ) ≤ k * T := by positivity
-  obtain ⟨hcS, hmS, hL2S⟩ := shift_regular hB.continuous hB.measurable hB.memLp (k * T)
+  obtain ⟨hcS, hmS, hL2S, -, -⟩ := hB.shift ha
   have e : (fun ω => stroboNoise A B T (fun j u => W j u ω) k i) = fun ω =>
       ∑ j, wienerIntegral (fun s => (transition A T s * B) i j)
         (fun u => W j (k * T + u) ω - W j (k * T) ω) T :=
@@ -469,7 +338,7 @@ noise of Brownian type with the same covariance. -/
   exact memLp_finsetSum _ fun j _ =>
     Wiener.memLp_wienerIntegral (W := fun u ω => W j (k * T + u) ω - W j (k * T) ω) (hcS j)
       (hmS j) (hL2S j) hT
-      ((shift_brownian hB ha).sqMoment_le j T) _
+      ((hB.shift ha).sqMoment_le j T) _
       (contDiff_transition_right_mul_apply hA T B i j)
 
 omit [IsProbabilityMeasure P] in
@@ -497,12 +366,12 @@ then `E[Y (ξ_k)_i] = 0`. -/
     (k : ℕ) (i : X) :
     ∫ ω, Y ω * stroboNoise A B T (fun j u => W j u ω) k i ∂P = 0 := by
   have ha : (0 : ℝ) ≤ k * T := by positivity
-  obtain ⟨hcS, hmS, hL2S⟩ := shift_regular hB.continuous hB.measurable hB.memLp (k * T)
+  obtain ⟨hcS, hmS, hL2S, -, -⟩ := hB.shift ha
   have hmem : ∀ j, MemLp (fun ω => wienerIntegral (fun s => (transition A T s * B) i j)
       (fun u => W j (k * T + u) ω - W j (k * T) ω) T) 2 P := fun j =>
     Wiener.memLp_wienerIntegral (W := fun u ω => W j (k * T + u) ω - W j (k * T) ω) (hcS j)
       (hmS j) (hL2S j) hT
-      ((shift_brownian hB ha).sqMoment_le j T) _
+      ((hB.shift ha).sqMoment_le j T) _
       (contDiff_transition_right_mul_apply hA T B i j)
   have e : (fun ω => Y ω * stroboNoise A B T (fun j u => W j u ω) k i) = fun ω =>
       ∑ j, Y ω * wienerIntegral (fun s => (transition A T s * B) i j)
@@ -515,7 +384,7 @@ then `E[Y (ξ_k)_i] = 0`. -/
   refine Finset.sum_eq_zero fun j _ => ?_
   rw [Wiener.integral_mul_wienerIntegral (W := fun u ω => W j (k * T + u) ω - W j (k * T) ω)
     (hcS j) (hmS j) (hL2S j) hT
-    ((shift_brownian hB ha).sqMoment_le j T) (contDiff_transition_right_mul_apply hA T B i j) hY]
+    ((hB.shift ha).sqMoment_le j T) (contDiff_transition_right_mul_apply hA T B i j) hY]
   have hpath : ∀ u ∈ uIcc 0 T,
       (fun u => ∫ ω, Y ω * (W j (k * T + u) ω - W j (k * T) ω) ∂P) u = (fun _ => (0 : ℝ)) u := by
     intro u hu
@@ -545,14 +414,14 @@ then `E[Y (ξ_k)_i] = 0`. -/
     ∫ ω, stroboNoise A B T (fun j u => W j u ω) k i *
       stroboNoise A B T (fun j u => W j u ω) k l ∂P = stroboCov A B Qw T i l := by
   have ha : (0 : ℝ) ≤ k * T := by positivity
-  obtain ⟨hcS, hmS, hL2S⟩ := shift_regular hB.continuous hB.measurable hB.memLp (k * T)
+  obtain ⟨hcS, hmS, hL2S, -, -⟩ := hB.shift ha
   have hG : ∀ i j, ContDiff ℝ 1 fun s => (transition A T s * B) i j :=
     contDiff_transition_right_mul_apply hA T B
   have hmem : ∀ i j, MemLp (fun ω => wienerIntegral (fun s => (transition A T s * B) i j)
       (fun u => W j (k * T + u) ω - W j (k * T) ω) T) 2 P := fun i j =>
     Wiener.memLp_wienerIntegral (W := fun u ω => W j (k * T + u) ω - W j (k * T) ω) (hcS j)
       (hmS j) (hL2S j) hT
-      ((shift_brownian hB ha).sqMoment_le j T) _
+      ((hB.shift ha).sqMoment_le j T) _
       (hG i j)
   have e : (fun ω => stroboNoise A B T (fun j u => W j u ω) k i *
       stroboNoise A B T (fun j u => W j u ω) k l) = fun ω =>
@@ -595,7 +464,7 @@ then `E[Y (ξ_k)_i] = 0`. -/
   · exact (hmem i j).integrable_mul (hmem l j')
   refine Finset.sum_congr rfl fun j' _ => ?_
   have h := Wiener.integral_wienerIntegral_mul
-    (shift_brownian hB ha) (hG i j) (hG l j')
+    (hB.shift ha) (hG i j) (hG l j')
     j j' hT hT
   rw [min_self] at h
   exact h
@@ -616,18 +485,16 @@ then `E[Y (ξ_k)_i] = 0`. -/
     have hab : (k : ℝ) * T + T ≤ m * T := by
       have : (k : ℝ) + 1 ≤ m := by exact_mod_cast hkm
       nlinarith
-    obtain ⟨hcS, hmS, hL2S⟩ := shift_regular hB.continuous hB.measurable hB.memLp (k * T)
-    obtain ⟨hcS', hmS', hL2S'⟩ := shift_regular hB.continuous hB.measurable hB.memLp (m * T)
+    obtain ⟨hcS, hmS, hL2S, -, -⟩ := hB.shift ha
+    obtain ⟨hcS', hmS', hL2S', -, -⟩ := hB.shift hb
     have hG : ∀ i j, ContDiff ℝ 1 fun s => (transition A T s * B) i j :=
       contDiff_transition_right_mul_apply hA T B
     have hmem : ∀ (a : ℝ), 0 ≤ a → ∀ i j, MemLp (fun ω => wienerIntegral
         (fun s => (transition A T s * B) i j) (fun u => W j (a + u) ω - W j a ω) T) 2 P :=
       fun a ha i j =>
         Wiener.memLp_wienerIntegral (W := fun u ω => W j (a + u) ω - W j a ω)
-          ((shift_regular hB.continuous hB.measurable hB.memLp a).1 j)
-            ((shift_regular hB.continuous hB.measurable hB.memLp a).2.1 j)
-          ((shift_regular hB.continuous hB.measurable hB.memLp a).2.2 j) hT
-          ((shift_brownian hB ha).sqMoment_le j T) _ (hG i j)
+          ((hB.shift ha).continuous j) ((hB.shift ha).measurable j) ((hB.shift ha).memLp j) hT
+          ((hB.shift ha).sqMoment_le j T) _ (hG i j)
     have e : (fun ω => stroboNoise A B T (fun j u => W j u ω) k i *
         stroboNoise A B T (fun j u => W j u ω) m l) = fun ω =>
         ∑ j, ∑ j', wienerIntegral (fun s => (transition A T s * B) i j)
@@ -648,8 +515,8 @@ then `E[Y (ξ_k)_i] = 0`. -/
     exact integral_wienerIntegral_mul_eq_zero (U := fun u ω => W j (k * T + u) ω - W j (k * T) ω)
       (V := fun u ω => W j' (m * T + u) ω - W j' (m * T) ω) (hcS j) (hmS j) (hL2S j) (hcS' j')
       (hmS' j') (hL2S' j') hT hT
-      ((shift_brownian hB ha).sqMoment_le j T)
-      ((shift_brownian hB hb).sqMoment_le j' T) (hG i j) (hG l j')
+      ((hB.shift ha).sqMoment_le j T)
+      ((hB.shift hb).sqMoment_le j' T) (hG i j) (hG l j')
       fun u hu v hv => integral_shift_mul_shift_of_le hB.memLp hB.integral_mul ha hab j j' hu hv.1
   rcases lt_or_gt_of_ne hkm with h | h
   · exact key k m h i l

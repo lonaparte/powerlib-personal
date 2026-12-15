@@ -52,7 +52,7 @@ namespace powerlib.Stochastic.Strobo
 
 open MeasureTheory ProbabilityTheory Set Matrix Filter Finset
 open scoped Topology
-open powerlib.Periodic (transition monodromy)
+open powerlib.Periodic (transition monodromy contDiff_transition_right_mul_apply)
 open powerlib.Stochastic.Wiener (wienerIntegral)
 
 variable {X ι : Type*} [Fintype X] [DecidableEq X] [Fintype ι]
@@ -88,26 +88,14 @@ values** (Riemann sums of the Wiener integrals over the period). -/
     ∃ f : ℕ → Ω → ℝ, (∀ n, f n ∈ Submodule.span ℝ (Set.range (noiseFamily x₀ W))) ∧
       ∀ ω, Tendsto (fun n => f n ω) atTop
         (𝓝 (stroboNoise A B T (fun j u => W j u ω) k i)) := by
-  set g : ι → ℝ → ℝ := fun j s => (transition A T s * B) i j with hg
-  set D : ι → ℝ → Ω → ℝ := fun j u ω => W j (k * T + u) ω - W j (k * T) ω with hD
-  refine ⟨fun n => ∑ j, (g j T • D j T - g j 0 • D j 0 - ∑ r ∈ range n,
-    (T / n * deriv (g j) (r * (T / n))) • D j (r * (T / n))), fun n => ?_, fun ω => ?_⟩
-  · refine Submodule.sum_mem _ fun j _ => Submodule.sub_mem _ (Submodule.sub_mem _
-      (Submodule.smul_mem _ _ (mem_span_noise x₀ W j _ _))
-      (Submodule.smul_mem _ _ (mem_span_noise x₀ W j _ _))) (Submodule.sum_mem _ fun r _ =>
-        Submodule.smul_mem _ _ (mem_span_noise x₀ W j _ _))
-  · rw [stroboNoise_apply hA B T (fun j => hc j ω) k i]
-    simp only [Finset.sum_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    refine tendsto_finsetSum _ fun j _ => ?_
-    have hcont : Continuous fun u => W j (k * T + u) ω - W j (k * T) ω :=
-      ((hc j ω).comp (continuous_const.add continuous_id)).sub continuous_const
-    have h := Wiener.tendsto_wienerIntegral_riemann
-      (contDiff_transition_right_mul_apply hA T B i j) hcont hT
-    refine h.congr fun n => ?_
-    simp only [hD, hg]
-    congr 1
-    · ring
-    · exact Finset.sum_congr rfl fun r _ => by ring
+  obtain ⟨f, hf, hlim⟩ := Wiener.exists_tendsto_span_wienerIntegral
+    (S := Submodule.span ℝ (Set.range (noiseFamily x₀ W)))
+    (g := fun j s => (transition A T s * B) i j)
+    (fun j => contDiff_transition_right_mul_apply hA T B i j)
+    (D := fun j u ω => W j (k * T + u) ω - W j (k * T) ω)
+    (fun j ω => ((hc j ω).comp (continuous_const.add continuous_id)).sub continuous_const)
+    (fun j u => mem_span_noise x₀ W j _ _) hT
+  exact ⟨f, hf, fun ω => by rw [stroboNoise_apply hA B T (fun j => hc j ω) k i]; exact hlim ω⟩
 
 /-- **The initial state and the innovations are jointly Gaussian.** If the initial state and the
 noise values form a Gaussian process (`noiseFamily`; e.g. a Gaussian `x₀` independent of

@@ -44,7 +44,8 @@ TR-110 "Forced Oscillations in Power Systems" (2023) §3.5 (spectral detection i
 ENTSO-E/WindEurope Technical Group on Forced Oscillations, Report (2026) (ambient records).
 
 Results.
-* `linCoeff`, `wdft_linear_noise` — the bin as a linear form of the white samples.
+* `linCoeff`, `wdft_linear_noise` — the bin as a linear form of the white samples;
+  `linCoeff_id`, `sum_norm_linCoeff_id` — white noise is `g = δ`, with bin energy `‖w‖²`.
 * `prob_norm_wdft_linear_gt_le`, `prob_norm_wdft_linear_add_gt_le`,
   `prob_norm_wdft_linear_add_le_le` — tail, false alarm and miss probability with leakage in
   linearly coloured Gaussian noise.
@@ -93,6 +94,28 @@ def linCoeff {L : ℕ} (w : ℕ → ℂ) (M : ℕ) (θ : ℝ) (g : ℕ → Fin L
   refine Finset.sum_congr rfl fun m _ => ?_
   ring
 
+/-- **White noise is the colouring `g = δ`**: its bin coefficients are the windowed DFT
+kernel, `c_m = w_m e^{−iθm}`. -/
+@[tmio T, powerlib_foundation] theorem linCoeff_id {M : ℕ} (w : ℕ → ℂ) (θ : ℝ) (m : Fin M) :
+    linCoeff w M θ (fun n k => if n = (k : ℕ) then 1 else 0) m =
+      w m * cexp (-(θ * ((m : ℕ) : ℂ) * I)) := by
+  rw [linCoeff, Finset.sum_eq_single (m : ℕ) (fun b _ hb => by simp [hb])
+    (fun h => absurd (Finset.mem_range.2 m.isLt) h)]
+  simp
+
+/-- For `g = δ` the bin energy is the window energy: `Σ_m |c_m|² = Σ_{k<M} |w_k|²`, so the
+coloured tails at `g = δ` are the white tails of `WindowedDetection` (`prob_norm_wdft_gt_le`,
+`prob_norm_wdft_add_gt_le`, `prob_norm_wdft_add_le_le`). -/
+@[tmio T, powerlib_foundation] theorem sum_norm_linCoeff_id {M : ℕ} (w : ℕ → ℂ) (θ : ℝ) :
+    ∑ m : Fin M, ‖linCoeff w M θ (fun n k => if n = (k : ℕ) then 1 else 0) m‖ ^ 2 =
+      ∑ k ∈ range M, ‖w k‖ ^ 2 := by
+  have hc : ∀ m : Fin M, ‖linCoeff w M θ (fun n k => if n = (k : ℕ) then 1 else 0) m‖ =
+      ‖w m‖ := fun m => by
+    rw [linCoeff_id, norm_mul, show -(θ * ((m : ℕ) : ℂ) * I) = ((-(θ * (m : ℕ)) : ℝ) : ℂ) * I by
+      push_cast; ring, Complex.norm_exp_ofReal_mul_I, mul_one]
+  simp only [hc]
+  exact Fin.sum_univ_eq_sum_range (fun k => ‖w k‖ ^ 2) M
+
 /-- **Tail of the bin in linearly coloured Gaussian noise.** `e_n = Σ_m g_{nm} ξ_m`, independent
 `ξ_m ~ N(0, v)`, `v ≠ 0`, `s ≥ Σ_m |c_m|²` with the bin coefficients `c = linCoeff`, `r ≥ 0`:
 `P(|W(e)| > r) ≤ 2 e^{−r²/(4vs)}`. -/
@@ -124,17 +147,18 @@ def linCoeff {L : ℕ} (w : ℕ → ℂ) (M : ℕ) (θ : ℝ) (g : ℕ → Fin L
   linarith
 
 /-- **Miss probability with leakage in coloured noise**: content `x` with `|W(x)| ≥ a > Λ`:
-`P(|W(x + e)| ≤ Λ) ≤ 2 e^{−(a − Λ − ε)²/(4vs)}` for every `0 < ε < a − Λ`. -/
+`P(|W(x + e)| ≤ Λ) ≤ 2 e^{−(a − Λ)²/(4vs)}` (`prob_le_le_of_lt_le`). -/
 @[tmio T, powerlib_foundation] theorem prob_norm_wdft_linear_add_le_le {L M : ℕ}
     {ξ : Fin L → Ω → ℝ} {v : ℝ≥0} (hv : v ≠ 0) (hind : iIndepFun ξ P)
     (hlaw : ∀ m, HasLaw (ξ m) (gaussianReal 0 v) P) (w : ℕ → ℂ) (θ : ℝ) (g : ℕ → Fin L → ℝ)
-    (x : ℤ → ℂ) {s a Λ ε : ℝ} (hs : ∑ m, ‖linCoeff w M θ g m‖ ^ 2 ≤ s)
-    (hx : a ≤ ‖wdft w M θ x 0‖) (hε : 0 < ε) (hεa : ε < a - Λ) :
+    (x : ℤ → ℂ) {s a Λ : ℝ} (hs : ∑ m, ‖linCoeff w M θ g m‖ ^ 2 ≤ s)
+    (hx : a ≤ ‖wdft w M θ x 0‖) (hΛ : Λ < a) :
     P.real {ω | ‖wdft w M θ (fun n => x n + ((∑ m, g n.toNat m * ξ m ω : ℝ) : ℂ)) 0‖ ≤ Λ} ≤
-      2 * Real.exp (-((a - Λ - ε) ^ 2 / (4 * v * s))) := by
+      2 * Real.exp (-((a - Λ) ^ 2 / (4 * v * s))) := by
   have : IsProbabilityMeasure P := hind.isProbabilityMeasure
-  refine (measureReal_mono (fun ω hω => ?_) (measure_ne_top _ _)).trans
-    (prob_norm_wdft_linear_gt_le hv hind hlaw w θ g hs (r := a - Λ - ε) (by linarith))
+  refine (measureReal_mono (fun ω hω => ?_) (measure_ne_top _ _)).trans (prob_le_le_of_lt_le
+    (Y := fun ω => ‖wdft w M θ (fun n => ((∑ m, g n.toNat m * ξ m ω : ℝ) : ℂ)) 0‖)
+    (by linarith) fun r hr _ => prob_norm_wdft_linear_gt_le hv hind hlaw w θ g hs hr)
   simp only [Set.mem_ofPred_eq] at hω ⊢
   rw [wdft_add] at hω
   have := norm_sub_le (wdft w M θ x 0 +
@@ -650,22 +674,22 @@ and unequal (no Erlang/F law); the bound tends to `0` as `c → ∞` with `a ~ �
   linarith
 
 /-- **CFAR miss probability in coloured noise.** Test-bin content `|W_0(x)| ≥ b`, reference
-leakage `|W_r(x)| ≤ ℓ_r ≤ β`, levels with `c β² ≤ a²`, `0 ≤ a`, `0 < ε < b − a`:
-`P(miss) ≤ 2 e^{−(b−a−ε)²/(4 v s_0)} + Σ_r 2 e^{−(β−ℓ_r)²/(4 v s_r)}` with the bin energies
+leakage `|W_r(x)| ≤ ℓ_r ≤ β`, levels with `c β² ≤ a²`, `0 ≤ a < b`:
+`P(miss) ≤ 2 e^{−(b−a)²/(4 v s_0)} + Σ_r 2 e^{−(β−ℓ_r)²/(4 v s_r)}` with the bin energies
 `s_j ≥ Σ_m |c^j_m|²` (for FIR noise `s_j ≈ |H(θ_j)|²‖w‖²`, `abs_sum_norm_linCoeff_fir_sub_le`). -/
 @[tmio T, powerlib_foundation] theorem cfar_coloured_miss_le [Nonempty R] {L M : ℕ}
     {ξ : Fin L → Ω → ℝ} {v : ℝ≥0} (hv : v ≠ 0) (hind : iIndepFun ξ P)
     (hlaw : ∀ m, HasLaw (ξ m) (gaussianReal 0 v) P)
     (w : ℕ → ℂ) (θ : Option R → ℝ) (g : ℕ → Fin L → ℝ) (x : ℤ → ℂ) {c : ℝ} (hc : 0 < c)
-    {s : Option R → ℝ} {ℓ : R → ℝ} {a b β ε : ℝ}
+    {s : Option R → ℝ} {ℓ : R → ℝ} {a b β : ℝ}
     (hs : ∀ j, ∑ m, ‖linCoeff w M (θ j) g m‖ ^ 2 ≤ s j)
-    (hx : b ≤ ‖wdft w M (θ none) x 0‖) (hε : 0 < ε) (hεa : ε < b - a) (ha : 0 ≤ a)
+    (hx : b ≤ ‖wdft w M (θ none) x 0‖) (hab : a < b) (ha : 0 ≤ a)
     (hxr : ∀ r, ‖wdft w M (θ (some r)) x 0‖ ≤ ℓ r) (hℓ : ∀ r, ℓ r ≤ β) (hβ : c * β ^ 2 ≤ a ^ 2) :
     P.real {ω | ¬ c * ∑ r, ‖wdft w M (θ (some r))
         (fun n => x n + ((∑ m, g n.toNat m * ξ m ω : ℝ) : ℂ)) 0‖ ^ 2 <
       (Fintype.card R : ℝ) *
         ‖wdft w M (θ none) (fun n => x n + ((∑ m, g n.toNat m * ξ m ω : ℝ) : ℂ)) 0‖ ^ 2}
-      ≤ 2 * Real.exp (-((b - a - ε) ^ 2 / (4 * v * s none))) +
+      ≤ 2 * Real.exp (-((b - a) ^ 2 / (4 * v * s none))) +
         ∑ r, 2 * Real.exp (-((β - ℓ r) ^ 2 / (4 * v * s (some r)))) := by
   have : IsProbabilityMeasure P := hind.isProbabilityMeasure
   set y : Ω → ℤ → ℂ := fun ω n => x n + ((∑ m, g n.toNat m * ξ m ω : ℝ) : ℂ) with hy
@@ -693,7 +717,7 @@ leakage `|W_r(x)| ≤ ℓ_r ≤ β`, levels with `c β² ≤ a²`, `0 ≤ a`, `0
     nlinarith
   refine (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans ?_)
   gcongr
-  · exact prob_norm_wdft_linear_add_le_le hv hind hlaw w (θ none) g x (hs none) hx hε hεa
+  · exact prob_norm_wdft_linear_add_le_le hv hind hlaw w (θ none) g x (hs none) hx hab
   · refine (measureReal_iUnion_fintype_le _).trans (sum_le_sum fun r _ => ?_)
     exact prob_norm_wdft_linear_add_gt_le hv hind hlaw w (θ (some r)) g x (hs (some r))
       (hxr r) (hℓ r)

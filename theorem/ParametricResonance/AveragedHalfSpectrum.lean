@@ -26,8 +26,9 @@ Scope.
 * Deterministic matrix analysis on `Fin n`: an abstract fundamental matrix `Φ` of `ẋ = A(t) x`
   (`A` continuous) with `‖Φ(t, s)‖ ≤ K e^{−β(t − s)}` (Frobenius norm) and
   `Φ(t + T, s + T) = Φ(t, s)` (for `Periodic.transition A` with Schur-stable monodromy these are
-  `PeriodicCov.exists_decay`, `PeriodicCov.transition_shift`); constant noise intensity
-  `K_c = B Q_w Bᵀ`; a real multiplier `0 < |μ| < 1` with a left eigenvector `w` of `Φ(T, 0)`.
+  `PeriodicCov.exists_decay`, `Periodic.transition_add_period_of_periodic`); constant noise
+  intensity `K_c = B Q_w Bᵀ`; a real multiplier `0 < |μ| < 1` with a left eigenvector `w` of
+  `Φ(T, 0)`.
 * Stochastic meaning (not restated here): `Φ(t + τ, t) P̄(t)` is the periodic-regime
   autocovariance of the pathwise solution, which the covariance from any initial state
   approaches at the rate `e^{−β(τ + 2s)}` (`PeriodicSDE.abs_covariance_ltvSol_sub_le`).

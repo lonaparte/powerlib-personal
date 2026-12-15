@@ -180,20 +180,13 @@ omit [Fintype X] [DecidableEq X] in
 @[tmio T, powerlib_foundation] private theorem imVecCLM_apply (v : X → ℂ) :
     imVecCLM v = imVec v := rfl
 
-@[tmio T, powerlib_foundation] private theorem continuousOn_transition_snd (hA : Continuous A)
-    (t t₁ : ℝ) : ContinuousOn (fun τ => transition A t τ) (uIcc t t₁) := by
-  obtain ⟨C, hC⟩ := (isCompact_uIcc (a := t) (b := t₁)).exists_bound_of_continuousOn
-    hA.continuousOn
-  exact LinearSystems.continuousOn_stateTransitionMatrix_snd hA hC
-
 /-- The integrand `τ ↦ Φ(t, τ) f(τ)` of the complex variation-of-constants formula is interval
 integrable for continuous `A`, `f`. -/
 @[tmio T, powerlib_foundation] theorem intervalIntegrable_ctransition (hA : Continuous A)
     {f : ℝ → X → ℂ} (hf : Continuous f) (t₀ t : ℝ) :
     IntervalIntegrable (fun τ => Linear.complexify (transition A t τ) *ᵥ f τ)
       MeasureTheory.volume t₀ t := by
-  have h1 := continuousOn_transition_snd hA t t₀
-  rw [uIcc_comm] at h1
+  have h1 := (continuous_transition_right hA t).continuousOn (s := uIcc t₀ t)
   refine ContinuousOn.intervalIntegrable ?_
   rw [continuousOn_pi]
   intro i

@@ -30,7 +30,8 @@ path); the ambient-noise setting of IEEE PES TR-110 "Forced Oscillations in Powe
 §2.1, eqs. (2-12), (2-14), and §3.6.1, eq. (3-33).
 
 Results.
-* `indepFun_brownianFamily` — distinct members of the family are independent at all times.
+* `indepFun_brownianFamily` — distinct members of the family are independent at all times;
+  `isBrownianType_brownianFamily` — the family is noise of Brownian type with `Q = 1`.
 * `covariance_wienerIntegral_brownianFamily` — the Wiener isometry
   `Cov(∫₀ᵗ f dB_k, ∫₀ˢ g dB_l) = δ_kl ∫₀^{min(t, s)} f g` for the constructed noise.
 * `sdeSol_brownianFamily`, `tendsto_covariance_sdeSol_brownianFamily` — mean, covariance
@@ -51,7 +52,7 @@ namespace powerlib.Stochastic.Schauder
 
 open MeasureTheory ProbabilityTheory Filter Matrix NormedSpace
 open scoped NNReal Topology
-open powerlib.Stochastic.Wiener (wienerIntegral covariance_wienerIntegral_brownian)
+open powerlib.Stochastic.Wiener (wienerIntegral)
 open powerlib.Stochastic.LinearSDE (sdeSol detSol gramian sdeSol_brownian
   tendsto_covariance_sdeSol_brownian)
 
@@ -64,6 +65,13 @@ variable {ι : Type*}
       (Measure.infinitePi fun _ : ι => coeffLaw) :=
   (iIndepFun_brownianFamily.indepFun hkl).comp (measurable_pi_apply s) (measurable_pi_apply t)
 
+/-- **The constructed family is noise of Brownian type** with `Q = 1`. -/
+@[tmio T, powerlib_foundation] theorem isBrownianType_brownianFamily [DecidableEq ι] :
+    Wiener.IsBrownianType (fun k (u : ℝ) ω => brownianFamily k u.toNNReal ω) 1
+      (Measure.infinitePi fun _ : ι => coeffLaw) :=
+  Wiener.isBrownianType_brownian_of_iIndepFun (fun k => (isBrownianReal_brownianFamily k).1)
+    iIndepFun_brownianFamily continuous_brownianFamily measurable_brownianFamily
+
 /-- **Wiener isometry for the constructed Brownian motions**: for `C¹` integrands `f, g` and
 `t, s ≥ 0`, `Cov(∫₀ᵗ f dβ_k, ∫₀ˢ g dβ_l) = δ_kl ∫₀^{min(t, s)} f(r) g(r) dr`. -/
 @[tmio T, powerlib_foundation] theorem covariance_wienerIntegral_brownianFamily [DecidableEq ι]
@@ -73,9 +81,7 @@ variable {ι : Type*}
       fun ω => wienerIntegral g (fun u => brownianFamily l u.toNNReal ω) s;
       Measure.infinitePi fun _ : ι => coeffLaw] =
       (1 : Matrix ι ι ℝ) k l * ∫ r in (0 : ℝ)..min t s, f r * g r :=
-  covariance_wienerIntegral_brownian (fun k => (isBrownianReal_brownianFamily k).1)
-    (fun _ _ hkl s t => indepFun_brownianFamily hkl s t) continuous_brownianFamily
-    measurable_brownianFamily hf hg k l ht hs
+  Wiener.covariance_wienerIntegral isBrownianType_brownianFamily hf hg k l ht hs
 
 /-- **The linear SDE driven by the constructed noise**: for `0 ≤ s ≤ t`, deterministic `x₀`, `f`,
 `E x(t) = e^{tA}x₀ + ∫₀ᵗ e^{(t−s)A} f(s) ds` and `Cov(x_i(t), x_j(s)) = (e^{(t−s)A} Σ(s))_{ij}`

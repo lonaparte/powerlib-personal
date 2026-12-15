@@ -1,4 +1,3 @@
-import theorem.Stochastic.StroboscopicChain
 import theorem.Periodic.Persistence
 
 /-! # The parameter derivative of the transition matrix (Duhamel formula)
@@ -27,7 +26,7 @@ Source: the variation-of-constants formula and differentiable dependence of solu
 ODEs on parameters (Hartman, *Ordinary Differential Equations*, Ch. V, Thm. 3.1; Coddington–
 Levinson, *Theory of Ordinary Differential Equations*, Ch. 1, §7); wave-14 brief H4, item 1;
 `theorem/ParametricResonance/MarginRateUniform.lean` (Scope: "the Duhamel formula for `∂_r Φ` …
-is not in the library"); `Strobo.hasDerivAt_transition_right`, `Dynamics.stm_hasDerivAt`,
+is not in the library"); `Periodic.hasDerivAt_transition_right`, `Dynamics.stm_hasDerivAt`,
 `Periodic.norm_transition_le`, `Periodic.norm_transition_sub_le`.
 
 Results.
@@ -58,11 +57,11 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
   have hcA : Continuous fun τ => transition A τ s :=
     continuous_iff_continuousAt.2 fun τ => (Dynamics.stm_hasDerivAt hA τ s).continuousAt
   have hcB : Continuous fun τ => transition B t τ :=
-    Stochastic.Strobo.continuous_transition_right hB t
+    continuous_transition_right hB t
   have hg : ∀ τ ∈ uIcc s t, HasDerivAt (fun τ => transition B t τ * transition A τ s)
       (-(transition B t τ * (B τ - A τ) * transition A τ s)) τ := by
     intro τ _
-    have h := (Stochastic.Strobo.hasDerivAt_transition_right hB t τ).mul
+    have h := (hasDerivAt_transition_right hB t τ).mul
       (Dynamics.stm_hasDerivAt hA τ s)
     refine h.congr_deriv ?_
     simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, Matrix.neg_mul]
@@ -160,9 +159,9 @@ Then for `s ≤ t` the map `ρ ↦ Φ_ρ(t, s)` is differentiable at `r` with
   have hcA : Continuous fun τ => transition A0 τ s :=
     continuous_iff_continuousAt.2 fun τ => (Dynamics.stm_hasDerivAt (hA r) τ s).continuousAt
   have hcB : Continuous fun τ => transition B t τ :=
-    Stochastic.Strobo.continuous_transition_right (hA (r + h)) t
+    continuous_transition_right (hA (r + h)) t
   have hcA' : Continuous fun τ => transition A0 t τ :=
-    Stochastic.Strobo.continuous_transition_right (hA r) t
+    continuous_transition_right (hA r) t
   show ‖transition B t s - transition A0 t s -
       h • ∫ τ in s..t, transition A0 t τ * A' τ * transition A0 τ s‖ ≤ c * ‖h‖
   rw [transition_sub_eq_integral (hA r) (hA (r + h)), ← intervalIntegral.integral_smul,
@@ -327,7 +326,7 @@ continuous in `ρ` uniformly in time, then `ρ ↦ Φ_ρ(t, s)` is `C¹` for `s 
       _ ≤ κ * (L * I1 * Real.exp ((Kb + Kb) * L)) := by gcongr
   have hcont : ∀ ρ₁, Continuous fun τ =>
       transition (A ρ₁) t τ * A' ρ₁ τ * transition (A ρ₁) τ s := fun ρ₁ =>
-    ((Stochastic.Strobo.continuous_transition_right (hA ρ₁) t).mul (hA' ρ₁)).mul
+    ((continuous_transition_right (hA ρ₁) t).mul (hA' ρ₁)).mul
       (continuous_iff_continuousAt.2 fun τ =>
         (Dynamics.stm_hasDerivAt (hA ρ₁) τ s).continuousAt)
   rw [dist_eq_norm, hDdef]

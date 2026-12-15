@@ -42,7 +42,8 @@ Results.
 * `prob_abs_sum_mul_gt_le`, `prob_norm_sum_mul_gt_le` — tails of real and complex linear forms.
 * `prob_norm_wdft_gt_le` — the windowed DFT of white noise, any window and frequency.
 * `prob_norm_wdft_add_gt_le` — false alarm with leakage; `prob_norm_wdft_add_le_le` — miss
-  probability with leakage.
+  probability with leakage; `prob_le_le_of_lt_le` — a tail bound `2 e^{−r²/c}` on the open
+  events `{Y > r}`, `r < d`, holds on the closed event `{Y ≥ d}`.
 
 Corrections.
 None: an extension of the white-noise bin laws of `LineDetection` to non-aligned windows.
@@ -181,6 +182,26 @@ leakage of the content into the probe, e.g. `Leakage.norm_wdft_periodic_half_le`
   · have : IsProbabilityMeasure P := hind.isProbabilityMeasure
     exact measure_ne_top _ _
 
+/-- **Closing a strict tail bound.** If `P(r < Y) ≤ 2 e^{−r²/c}` for every `0 ≤ r < d`
+(`d > 0`), the closed event obeys the same bound at `d`: `P(d ≤ Y) ≤ 2 e^{−d²/c}` (`r ↑ d`). -/
+@[tmio T, powerlib_foundation] theorem prob_le_le_of_lt_le [IsFiniteMeasure P] {Y : Ω → ℝ}
+    {c d : ℝ} (hd : 0 < d)
+    (h : ∀ r, 0 ≤ r → r < d → P.real {ω | r < Y ω} ≤ 2 * Real.exp (-(r ^ 2 / c))) :
+    P.real {ω | d ≤ Y ω} ≤ 2 * Real.exp (-(d ^ 2 / c)) := by
+  have hmono : ∀ ε ∈ Set.Ioo (0 : ℝ) d,
+      P.real {ω | d ≤ Y ω} ≤ 2 * Real.exp (-((d - ε) ^ 2 / c)) := by
+    intro ε hε
+    refine (measureReal_mono (fun ω hω => ?_) (measure_ne_top _ _)).trans
+      (h (d - ε) (by linarith [hε.2]) (by linarith [hε.1]))
+    simp only [Set.mem_ofPred_eq] at hω ⊢
+    linarith [hε.1]
+  have hcont : Filter.Tendsto (fun ε : ℝ => 2 * Real.exp (-((d - ε) ^ 2 / c)))
+      (nhdsWithin 0 (Set.Ioo 0 d)) (nhds (2 * Real.exp (-((d - 0) ^ 2 / c)))) :=
+    (Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds
+  rw [sub_zero] at hcont
+  have hne : (nhdsWithin (0 : ℝ) (Set.Ioo 0 d)).NeBot := left_nhdsWithin_Ioo_neBot hd
+  exact ge_of_tendsto hcont (eventually_nhdsWithin_of_forall hmono)
+
 /-- **Detection with leakage.** Content `x` whose windowed DFT at `θ` is at least `a` (a line at
 the probe minus the leakage of the remaining content, `Leakage.norm_wdft_lines_le`), threshold
 `Λ ≤ a`: the miss probability is `P(|W(x + e)| ≤ Λ) ≤ 2 e^{−(a − Λ)²/(4v‖w‖²)}`. -/
@@ -200,24 +221,8 @@ the probe minus the leakage of the remaining content, `Leakage.norm_wdft_lines_l
     have := norm_sub_norm_le (wdft w M θ x 0) (-wdft w M θ (fun n => (e n ω : ℂ)) 0)
     rw [sub_neg_eq_add, norm_neg] at this
     linarith
-  refine (measureReal_mono hsub (measure_ne_top _ _)).trans ?_
-  -- the closed event is controlled by the open events at the levels `a − Λ − ε`, `ε ↓ 0`
-  have hpos : 0 < a - Λ := by linarith
-  have hmono : ∀ ε ∈ Set.Ioo (0 : ℝ) (a - Λ),
-      P.real {ω | a - Λ ≤ ‖wdft w M θ (fun n => (e n ω : ℂ)) 0‖} ≤
-        2 * Real.exp (-((a - Λ - ε) ^ 2 / (4 * v * ∑ k ∈ range M, ‖w k‖ ^ 2))) := by
-    intro ε hε
-    refine (measureReal_mono (fun ω hω => ?_) (measure_ne_top _ _)).trans
-      (prob_norm_wdft_gt_le hv hind hlaw w θ (r := a - Λ - ε) (by linarith [hε.2]))
-    simp only [Set.mem_ofPred_eq] at hω ⊢
-    linarith [hε.1]
-  have hcont : Filter.Tendsto (fun ε : ℝ =>
-      2 * Real.exp (-((a - Λ - ε) ^ 2 / (4 * v * ∑ k ∈ range M, ‖w k‖ ^ 2))))
-      (nhdsWithin 0 (Set.Ioo 0 (a - Λ)))
-      (nhds (2 * Real.exp (-((a - Λ - 0) ^ 2 / (4 * v * ∑ k ∈ range M, ‖w k‖ ^ 2))))) :=
-    (Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds
-  rw [sub_zero] at hcont
-  have hne : (nhdsWithin (0 : ℝ) (Set.Ioo 0 (a - Λ))).NeBot := left_nhdsWithin_Ioo_neBot hpos
-  exact ge_of_tendsto hcont (eventually_nhdsWithin_of_forall hmono)
+  exact (measureReal_mono hsub (measure_ne_top _ _)).trans (prob_le_le_of_lt_le
+    (Y := fun ω => ‖wdft w M θ (fun n => (e n ω : ℂ)) 0‖) (by linarith)
+    fun r hr _ => prob_norm_wdft_gt_le hv hind hlaw w θ hr)
 
 end powerlib.Stochastic.LineDetection

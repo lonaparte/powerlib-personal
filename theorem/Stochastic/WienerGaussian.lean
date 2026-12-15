@@ -40,6 +40,8 @@ Results.
   Gaussian process; `hasGaussianLaw_of_tendsto_span` — the one-variable case.
 * `tendsto_wienerIntegral_riemann` — `∫₀ᵗ g dp` is the limit of
   `p(t) g(t) − p(0) g(0) − Σ_{i<m} (t/m) p(it/m) g'(it/m)`.
+* `exists_tendsto_span_wienerIntegral` — `Σ_j ∫₀ᵗ g_j dD_j` is an everywhere limit of elements
+  of any submodule containing the values of the paths `D_j`.
 -/
 
 noncomputable section
@@ -314,5 +316,27 @@ values of the path. -/
   have hc : Continuous fun u => p u * deriv g u := hp.mul (hg.continuous_deriv le_rfl)
   have h := (Ito.tendsto_riemann_sum hc ht).const_sub (p t * g t - p 0 * g 0)
   simpa only [wienerIntegral, smul_eq_mul] using h
+
+/-- **Wiener integrals are limits in the span of the path values.** For `C¹` kernels `g_j`,
+processes `D_j` with continuous paths whose values `D_j(u)` all lie in a submodule `S` of
+`Ω → ℝ`, and `t ≥ 0`, there are `f_n ∈ S` (Riemann sums, `tendsto_wienerIntegral_riemann`) with
+`f_n(ω) → Σ_j ∫₀ᵗ g_j dD_j(ω)` for every `ω`. -/
+@[tmio T, powerlib_foundation] theorem exists_tendsto_span_wienerIntegral {ι : Type*}
+    [Fintype ι] {S : Submodule ℝ (Ω → ℝ)} {g : ι → ℝ → ℝ} (hg : ∀ j, ContDiff ℝ 1 (g j))
+    {D : ι → ℝ → Ω → ℝ} (hc : ∀ j ω, Continuous fun u => D j u ω) (hS : ∀ j u, D j u ∈ S)
+    {t : ℝ} (ht : 0 ≤ t) :
+    ∃ f : ℕ → Ω → ℝ, (∀ n, f n ∈ S) ∧ ∀ ω, Tendsto (fun n => f n ω) atTop
+      (𝓝 (∑ j, wienerIntegral (g j) (fun u => D j u ω) t)) := by
+  refine ⟨fun n => ∑ j, (g j t • D j t - g j 0 • D j 0 - ∑ r ∈ Finset.range n,
+    (t / n * deriv (g j) (r * (t / n))) • D j (r * (t / n))), fun n => ?_, fun ω => ?_⟩
+  · exact Submodule.sum_mem _ fun j _ => Submodule.sub_mem _ (Submodule.sub_mem _
+      (Submodule.smul_mem _ _ (hS _ _)) (Submodule.smul_mem _ _ (hS _ _)))
+      (Submodule.sum_mem _ fun r _ => Submodule.smul_mem _ _ (hS _ _))
+  · simp only [Finset.sum_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    refine tendsto_finsetSum _ fun j _ => ?_
+    refine (tendsto_wienerIntegral_riemann (hg j) (hc j ω) ht).congr fun n => ?_
+    congr 1
+    · ring
+    · exact Finset.sum_congr rfl fun r _ => by ring
 
 end powerlib.Stochastic.Wiener

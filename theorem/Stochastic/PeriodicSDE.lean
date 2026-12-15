@@ -39,7 +39,6 @@ periodically time-varying system driven by white noise has a cyclostationary out
 Bittanti, P. Colaneri, *Periodic Systems: Filtering and Control*, Springer (2009).
 
 Results.
-* `hasDerivAt_fund_snd` — `∂ₛΦ(t, s) = −Φ(t, s) A(s)`.
 * `ltvSol`, `integral_ltvSol`, `covariance_ltvSol`, `covariance_ltvSol_of_le` — mean and
   covariance of the pathwise solution.
 * `autoCov`, `continuous_fund_diag`, `continuous_autoCov`, `autoCov_periodic`.
@@ -70,57 +69,6 @@ attribute [local instance] powerlib.LinearAlgebra.frobeniusENormedAddMonoid
 variable {n : ℕ} {ι : Type*} [Fintype ι]
   {A : ℝ → Matrix (Fin n) (Fin n) ℝ} {Φ : ℝ → ℝ → Matrix (Fin n) (Fin n) ℝ}
 
-/-! ## The fundamental matrix in its second argument -/
-
-/-- **Backward derivative of a fundamental matrix**: `∂_s Φ(t, s) = −Φ(t, s) A(s)`. -/
-@[tmio T, powerlib_foundation] theorem hasDerivAt_fund_snd (hA : Continuous A)
-    (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
-    (t r : ℝ) : HasDerivAt (fun z => Φ t z) (-(Φ t r * A r)) r := by
-  have h1 : HasDerivAt (fun z => Φ r z) (-A r) r := by
-    refine hasDerivAt_iff_tendsto_slope.2 ?_
-    have hc : Tendsto (fun z => Φ r z) (𝓝[≠] r) (𝓝 1) := by
-      have := (fund_continuous_snd hA hΦ hΦ0 r).tendsto r
-      rw [hΦ0] at this
-      exact this.mono_left nhdsWithin_le_nhds
-    have hs := hasDerivAt_iff_tendsto_slope.1 (hΦ r r)
-    rw [hΦ0, Matrix.mul_one] at hs
-    have hlim := (hc.mul hs).neg
-    rw [Matrix.one_mul] at hlim
-    refine hlim.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with z _
-    simp only [slope_def_module, hΦ0]
-    rw [Matrix.mul_smul, Matrix.mul_sub, fund_mul_inv hA hΦ hΦ0 r z, Matrix.mul_one, ← smul_neg,
-      neg_sub]
-  have h2 := h1.const_mul (Φ t r)
-  have e : (fun z => Φ t z) = fun z => Φ t r * Φ r z :=
-    funext fun z => (fund_cocycle hA hΦ hΦ0 t r z).symm
-  rw [e, ← Matrix.mul_neg]
-  exact h2
-
-omit [Fintype ι] in
-/-- The entries of `s ↦ Φ(t, s) B` are `C¹`. -/
-@[tmio T, powerlib_foundation] private theorem contDiff_fund_entry (hA : Continuous A)
-    (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
-    (B : Matrix (Fin n) ι ℝ) (t : ℝ) (k : ι) (i : Fin n) :
-    ContDiff ℝ 1 (fun s => (Φ t s * B) i k) := by
-  have hd : ∀ s, HasDerivAt (fun s => (Φ t s * B) i k) (-(Φ t s * A s * B) i k) s := by
-    intro s
-    let L : Matrix (Fin n) (Fin n) ℝ →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
-      { toFun := fun M => (M * B) i k
-        map_add' := fun M N => by simp [Matrix.add_mul]
-        map_smul' := fun c M => by simp }
-    have := L.hasFDerivAt.comp_hasDerivAt s (hasDerivAt_fund_snd hA hΦ hΦ0 t s)
-    convert! this using 1
-    change -(Φ t s * A s * B) i k = ((-(Φ t s * A s)) * B) i k
-    rw [Matrix.neg_mul, Matrix.neg_apply]
-  rw [contDiff_one_iff_deriv]
-  refine ⟨fun s => (hd s).differentiableAt, ?_⟩
-  have hderiv : deriv (fun s => (Φ t s * B) i k) = fun s => -(Φ t s * A s * B) i k :=
-    funext fun s => (hd s).deriv
-  rw [hderiv]
-  exact ((((fund_continuous_snd hA hΦ hΦ0 t).matrix_mul hA).matrix_mul
-    (continuous_const (y := B))).matrix_elem i k).neg
-
 /-! ## The pathwise solution -/
 
 /-- **Pathwise solution** of `dx = A(t) x dt + B dw` from `x(0) = x₀`, written with a fundamental
@@ -143,13 +91,14 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbability
     ∫ ω, ltvSol Φ B x₀ (fun k u => W k u ω) t i ∂P = (Φ t 0 *ᵥ x₀) i := by
   have hint : ∀ k, Integrable (fun ω => wienerIntegral (fun r => (Φ t r * B) i k)
       (fun u => W k u ω) t) P := fun k =>
-    (hB.memLp_wienerIntegral k ht (contDiff_fund_entry hA hΦ hΦ0 B t k i)).integrable one_le_two
+    (hB.memLp_wienerIntegral k ht (contDiff_fund_snd_mul_apply hA hΦ hΦ0 t B i k)).integrable
+      one_le_two
   simp only [ltvSol]
   rw [integral_add (integrable_const _) (integrable_finsetSum _ fun k _ => hint k),
     integral_finsetSum _ fun k _ => hint k]
   simp only [integral_const, probReal_univ, one_smul]
   rw [Finset.sum_eq_zero fun k _ => hB.integral_wienerIntegral k ht
-      (contDiff_fund_entry hA hΦ hΦ0 B t k i), add_zero]
+      (contDiff_fund_snd_mul_apply hA hΦ hΦ0 t B i k), add_zero]
 
 /-- **Covariance** of the pathwise solution: for `t, s ≥ 0`,
 `Cov(x_i(t), x_j(s)) = ∫₀^{min(t,s)} (Φ(t, r) B Q Bᵀ Φ(s, r)ᵀ)_{ij} dr`. -/
@@ -163,15 +112,15 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbability
       ∫ r in (0 : ℝ)..min t s, (Φ t r * B * Q * Bᵀ * (Φ s r)ᵀ) i j := by
   have hI : ∀ {τ : ℝ}, 0 ≤ τ → ∀ (m : Fin n) k, MemLp (fun ω => wienerIntegral
       (fun r => (Φ τ r * B) m k) (fun u => W k u ω) τ) 2 P := fun hτ m k =>
-    hB.memLp_wienerIntegral k hτ (contDiff_fund_entry hA hΦ hΦ0 B _ k m)
+    hB.memLp_wienerIntegral k hτ (contDiff_fund_snd_mul_apply hA hΦ hΦ0 _ B m k)
   simp only [ltvSol]
   rw [covariance_const_add_left ((memLp_finsetSum _ fun k _ => hI ht i k).integrable one_le_two),
     covariance_const_add_right ((memLp_finsetSum _ fun k _ => hI hs j k).integrable one_le_two),
     covariance_fun_sum_fun_sum (hI ht i) (hI hs j)]
-  simp_rw [covariance_wienerIntegral hB (contDiff_fund_entry hA hΦ hΦ0 B t _ i)
-    (contDiff_fund_entry hA hΦ hΦ0 B s _ j) _ _ ht hs]
+  simp_rw [covariance_wienerIntegral hB (contDiff_fund_snd_mul_apply hA hΦ hΦ0 t B i _)
+    (contDiff_fund_snd_mul_apply hA hΦ hΦ0 s B j _) _ _ ht hs]
   have hcont : ∀ (τ : ℝ) (m : Fin n) (k : ι), Continuous fun r => (Φ τ r * B) m k :=
-    fun τ m k => (contDiff_fund_entry hA hΦ hΦ0 B τ k m).continuous
+    fun τ m k => (contDiff_fund_snd_mul_apply hA hΦ hΦ0 τ B m k).continuous
   have hint : ∀ k l, IntervalIntegrable (fun r => (Φ t r * B) i k * (Φ s r * B) j l) volume 0
       (min t s) := fun k l => ((hcont t i k).mul (hcont s j l)).intervalIntegrable _ _
   simp_rw [← intervalIntegral.integral_const_mul]
@@ -413,7 +362,7 @@ means converge to the Fourier coefficients of `R` at `α = 2πk/T` and to `0` of
   obtain ⟨K, β, hβ, hK⟩ := exists_decay hA hP hT hρ
   have hΦ := Dynamics.stm_hasDerivAt (X := Fin n) hA
   have hΦ0 : ∀ s, Periodic.transition A s s = 1 := LinearSystems.stateTransitionMatrix_self
-  have hper := transition_shift hA hP hT
+  have hper := Periodic.transition_add_period_of_periodic hA hP hT
   obtain ⟨h4, h5⟩ := tendsto_cyclicMean_ltvSol hA hΦ hΦ0 hβ hK hT hper B x₀ hB
     hτ i j
   refine ⟨continuous_autoCov hA hΦ hΦ0 hβ hK _ τ i j, autoCov_periodic hper _ hτ i j, ?_, h4, h5⟩

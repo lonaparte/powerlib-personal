@@ -1,6 +1,7 @@
 import dependencies.Mathlib
 import theorem.Attributes
 import theorem.Signal.CrossSpectrum
+import theorem.Stochastic.CFARLaws
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gamma
 import Mathlib.Probability.Moments.Covariance
@@ -38,7 +39,7 @@ Scope.
   its level among all tests of the bin) is `theorem/Stochastic/LineDetectionOptimality.lean`.
 * Generic mathematics: no model family, no measured record. The subharmonic (half-integer bin)
   specialisation is `theorem/ParametricResonance/HalfLineTest.lean`. The chi-square Chernoff
-  bound `Stochastic.GaussianLDP.gaussLaw_sq_ge_le` is an inequality; here the exact law is used.
+  bound `Stochastic.LDP.gaussLaw_sq_ge_le` is an inequality; here the exact law is used.
 
 Source: S. M. Kay, *Fundamentals of Statistical Signal Processing, Vol. II: Detection Theory*
 (1998), §2.2 (chi-square and Rician laws), §7.6 (sinusoid detection, unknown phase, `I₀`
@@ -68,6 +69,7 @@ Results.
   only; `detectProb s t a = P((a + X)² + Y² > t)`.
 * `periodogram_detectProb` — exact single-bin `P_D = detectProb (v/(2M)) (γv/M) |Y_m(x)|`;
   `detectProb_zero` (`= e^{−t/(2s)}`), `detectProb_mono` (increasing in `a ≥ 0`),
+  `prob_abs_gt_le` (two-sided Gaussian tail `P(|X| > η) ≤ e^{−η²/(2v)}`, `X ~ N(0, v)`),
   `detectProb_ge` (`≥ 1 − e^{−(a − √t)²/(2s)}`), `tendsto_detectProb_atTop` (`→ 1` as `M → ∞`);
   `max_periodogram_detect_ge`, `sum_periodogram_detect_ge` — multi-bin detection bounds.
 * `phaseAvgLR_eq`, `phaseAvgLR_lt_iff` — `Λ(z) = e^{−A²/(2s)} (1/2π)∫₀^{2π} cosh((A|z|/s) cos ϑ)`
@@ -169,12 +171,6 @@ vectors `aₖ` are pairwise orthogonal, the variables `Xₖ = Σₙ aₖₙ wₙ
 
 /-! ## Orthogonality of the DFT rows -/
 
-@[tmio T, powerlib_foundation] private theorem sum_exp_eq_zero {M : ℕ} (j : ℤ)
-    (hj : ¬ (M : ℤ) ∣ j) : ∑ k ∈ range M, cexp (2 * Real.pi * I * j * k / M) = 0 := by
-  rcases Nat.eq_zero_or_pos M with h0 | hpos
-  · subst h0; simp
-  rw [Signal.CrossSpectrum.sum_exp_root hpos.ne', if_neg hj]
-
 @[tmio T, powerlib_foundation] private theorem exp_arg_eq (M : ℕ) (j : ℤ) (k : ℕ) :
     (2 * Real.pi * I * j * k / M : ℂ) = ((2 * Real.pi * j * k / M : ℝ) : ℂ) * I := by
   push_cast; ring
@@ -182,7 +178,10 @@ vectors `aₖ` are pairwise orthogonal, the variables `Xₖ = Σₙ aₖₙ wₙ
 /-- `Σ_{k<M} cos(2πjk/M) = 0` unless `M ∣ j`. -/
 @[tmio T, powerlib_foundation] theorem sum_cos_eq_zero {M : ℕ} (j : ℤ) (hj : ¬ (M : ℤ) ∣ j) :
     ∑ k ∈ range M, Real.cos (2 * Real.pi * j * k / M) = 0 := by
-  have h := congrArg Complex.re (sum_exp_eq_zero j hj)
+  rcases Nat.eq_zero_or_pos M with h0 | hpos
+  · subst h0; simp
+  have h := congrArg Complex.re (Signal.CrossSpectrum.sum_exp_root hpos.ne' j)
+  simp only [hj, ↓reduceIte] at h
   simp only [Complex.re_sum, Complex.zero_re, exp_arg_eq, Complex.exp_ofReal_mul_I_re] at h
   exact h
 
@@ -198,7 +197,10 @@ vectors `aₖ` are pairwise orthogonal, the variables `Xₖ = Σₙ aₖₙ wₙ
       rw [show 2 * Real.pi * ((M * n : ℤ) : ℝ) * k / M = ((2 * (n * k) : ℤ) : ℝ) * Real.pi by
         push_cast; field_simp]
       exact Real.sin_int_mul_pi _
-  · have h := congrArg Complex.im (sum_exp_eq_zero j hj)
+  · rcases Nat.eq_zero_or_pos M with h0 | hpos
+    · subst h0; simp
+    have h := congrArg Complex.im (Signal.CrossSpectrum.sum_exp_root hpos.ne' j)
+    simp only [hj, ↓reduceIte] at h
     simp only [Complex.im_sum, Complex.zero_im, exp_arg_eq, Complex.exp_ofReal_mul_I_im] at h
     exact h
 
@@ -415,179 +417,36 @@ circular complex Gaussian: `Re W_j`, `Im W_j` are independent `N(0, v/(2M))`, i.
 
 /-! ## The chi-square law -/
 
-@[tmio T, powerlib_foundation] private theorem pi_gaussianReal_eq {ι : Type*} [Fintype ι]
-    {s : ℝ≥0} (hs : s ≠ 0) :
-    Measure.pi (fun _ : ι => gaussianReal 0 s) =
-      volume.withDensity (fun x => ∏ i, gaussianPDF 0 s (x i)) := by
-  refine Measure.pi_eq (μ := fun _ : ι => gaussianReal 0 s) fun S hS => ?_
-  symm
-  rw [withDensity_apply _ (MeasurableSet.univ_pi hS),
-    ← lintegral_indicator (MeasurableSet.univ_pi hS)]
-  have hind : ∀ x : ι → ℝ, (Set.univ.pi S).indicator (fun x => ∏ i, gaussianPDF 0 s (x i)) x =
-      ENNReal.ofReal (∏ i, (S i).indicator (gaussianPDFReal 0 s) (x i)) := by
-    intro x
-    rw [ENNReal.ofReal_prod_of_nonneg (fun i _ => Set.indicator_nonneg
-      (fun y _ => gaussianPDFReal_nonneg 0 s y) _)]
-    by_cases hx : x ∈ Set.univ.pi S
-    · rw [Set.indicator_of_mem hx]
-      refine Finset.prod_congr rfl fun i _ => ?_
-      rw [Set.indicator_of_mem (hx i (Set.mem_univ i)), gaussianPDF]
-    · rw [Set.indicator_of_notMem hx]
-      simp only [Set.mem_pi, Set.mem_univ, true_implies, not_forall] at hx
-      obtain ⟨i, hi⟩ := hx
-      exact (Finset.prod_eq_zero (Finset.mem_univ i) (by
-        rw [Set.indicator_of_notMem hi, ENNReal.ofReal_zero])).symm
-  have hint : ∀ i, Integrable ((S i).indicator (gaussianPDFReal 0 s)) volume :=
-    fun i => (integrable_gaussianPDFReal 0 s).indicator (hS i)
-  simp_rw [hind]
-  rw [← ofReal_integral_eq_lintegral_ofReal]
-  · rw [volume_pi, integral_fintype_prod_eq_prod, ENNReal.ofReal_prod_of_nonneg]
-    · refine Finset.prod_congr rfl fun i _ => ?_
-      rw [gaussianReal_apply 0 hs, ← lintegral_indicator (hS i),
-        ofReal_integral_eq_lintegral_ofReal (hint i) (ae_of_all _ fun y =>
-          Set.indicator_nonneg (fun y _ => gaussianPDFReal_nonneg 0 s y) _)]
-      congr 1; funext y
-      by_cases hy : y ∈ S i
-      · simp [Set.indicator_of_mem hy, gaussianPDF]
-      · simp [Set.indicator_of_notMem hy]
-    · exact fun i _ => integral_nonneg fun y =>
-        Set.indicator_nonneg (fun y _ => gaussianPDFReal_nonneg 0 s y) _
-  · rw [volume_pi]; exact Integrable.fintype_prod hint
-  · exact ae_of_all _ fun x => Finset.prod_nonneg fun i _ =>
-      Set.indicator_nonneg (fun y _ => gaussianPDFReal_nonneg 0 s y) _
-
-@[tmio T, powerlib_foundation] private theorem pi_gauss_real {ι : Type*} [Fintype ι] {s : ℝ≥0}
-    (hs : s ≠ 0) (t : ℝ) :
-    (Measure.pi (fun _ : ι => gaussianReal 0 s)).real {x | ∑ i, x i ^ 2 ≤ t} =
-      ∫ x : ι → ℝ, (if ∑ i, x i ^ 2 ≤ t then (√(2 * Real.pi * s))⁻¹ ^ Fintype.card ι *
-        Real.exp (-(∑ i, x i ^ 2) / (2 * s)) else 0) := by
-  have hA : MeasurableSet {x : ι → ℝ | ∑ i, x i ^ 2 ≤ t} :=
-    measurableSet_le (by fun_prop) measurable_const
-  rw [pi_gaussianReal_eq hs, measureReal_def, withDensity_apply _ hA,
-    ← lintegral_indicator hA]
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x => by
-      split_ifs <;> positivity) (by
-      refine Measurable.aestronglyMeasurable ?_
-      exact Measurable.ite hA (by fun_prop) measurable_const)]
-  congr 1
-  refine lintegral_congr fun x => ?_
-  by_cases hx : x ∈ {x : ι → ℝ | ∑ i, x i ^ 2 ≤ t}
-  · rw [Set.indicator_of_mem hx]
-    simp only [Set.mem_ofPred_eq] at hx
-    simp only [hx, ↓reduceIte, gaussianPDF]
-    rw [← ENNReal.ofReal_prod_of_nonneg (fun i _ => gaussianPDFReal_nonneg 0 s _)]
-    congr 1
-    simp only [gaussianPDFReal, sub_zero, Finset.prod_mul_distrib, Finset.prod_const,
-      Finset.card_univ]
-    rw [← Real.exp_sum, neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
-    congr 2
-    refine Finset.sum_congr rfl fun i _ => by ring
-  · rw [Set.indicator_of_notMem hx]
-    simp only [Set.mem_ofPred_eq] at hx
-    simp only [hx, ↓reduceIte, ENNReal.ofReal_zero]
-
-@[tmio T, powerlib_foundation] private theorem integral_pi_radial {ι : Type*} [Fintype ι]
-    [Nonempty ι] (F : ℝ → ℝ) :
-    ∫ x : ι → ℝ, F (∑ i, x i ^ 2) = Fintype.card ι *
-      (volume : Measure (EuclideanSpace ℝ ι)).real (Metric.ball 0 1) *
-        ∫ r in Set.Ioi (0 : ℝ), r ^ (Fintype.card ι - 1) * F (r ^ 2) := by
-  have h1 := ((EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp ι).symm).integral_comp'
-    (fun y : EuclideanSpace ℝ ι => F (‖y‖ ^ 2))
-  have h2 : ∀ x : ι → ℝ, ‖(MeasurableEquiv.toLp 2 (ι → ℝ)).symm.symm x‖ ^ 2 = ∑ i, x i ^ 2 := by
-    intro x
-    rw [EuclideanSpace.real_norm_sq_eq]
-    rfl
-  simp_rw [h2] at h1
-  rw [h1, integral_fun_norm_addHaar volume (fun r => F (r ^ 2)), finrank_euclideanSpace,
-    nsmul_eq_mul, smul_eq_mul, mul_assoc]
-  rfl
-
-@[tmio T, powerlib_foundation] private theorem chi_const {n : ℕ} (hn : 0 < n) {s : ℝ} (hs : 0 < s) :
-    n * (√Real.pi ^ n / Real.Gamma (n / 2 + 1)) * (√(2 * Real.pi * s))⁻¹ ^ n =
-      2 * (1 / (2 * s)) ^ ((n : ℝ) / 2) / Real.Gamma (n / 2) := by
-  have hn2 : (n : ℝ) / 2 ≠ 0 := by positivity
-  have hG : Real.Gamma (n / 2) ≠ 0 := (Real.Gamma_pos_of_pos (by positivity)).ne'
-  rw [Real.Gamma_add_one hn2]
-  have hp : (√Real.pi) ^ n * (√(2 * Real.pi * s))⁻¹ ^ n = (1 / (2 * s)) ^ ((n : ℝ) / 2) := by
-    rw [← mul_pow, show √Real.pi * (√(2 * Real.pi * s))⁻¹ = √(1 / (2 * s)) by
-      rw [← Real.sqrt_inv, ← Real.sqrt_mul Real.pi_pos.le]; congr 1; field_simp,
-      Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-    congr 1; ring
-  rw [show (n : ℝ) * (√Real.pi ^ n / ((n / 2) * Real.Gamma (n / 2))) * (√(2 * Real.pi * s))⁻¹ ^ n
-    = 2 * ((√Real.pi) ^ n * (√(2 * Real.pi * s))⁻¹ ^ n) / Real.Gamma (n / 2) by
-      field_simp, hp]
-
-@[tmio T, powerlib_foundation] private theorem rpow_aux {n : ℕ} (hn : 0 < n) {r : ℝ} (hr : 0 < r) :
-    |(2 : ℝ)| * r ^ ((2 : ℝ) - 1) * (r ^ (2 : ℝ)) ^ ((n : ℝ) / 2 - 1) = 2 * r ^ (n - 1) := by
-  calc |(2 : ℝ)| * r ^ ((2 : ℝ) - 1) * (r ^ (2 : ℝ)) ^ ((n : ℝ) / 2 - 1)
-      = 2 * (r ^ (1 : ℝ) * r ^ (2 * ((n : ℝ) / 2 - 1))) := by
-        rw [abs_two, ← Real.rpow_mul hr.le]; norm_num; ring
-    _ = 2 * r ^ ((1 : ℝ) + 2 * ((n : ℝ) / 2 - 1)) := by rw [Real.rpow_add hr]
-    _ = 2 * r ^ (((n - 1 : ℕ)) : ℝ) := by congr 2; rw [Nat.cast_sub hn]; push_cast; ring
-    _ = 2 * r ^ (n - 1) := by rw [Real.rpow_natCast]
-
 /-- **Chi-square law (product form).** Under the product of `n` copies of `N(0, s)`, `s ≠ 0`, the
-squared norm `Σ xᵢ²` has the gamma law of shape `n/2` and rate `1/(2s)` (`s χ²ₙ`). -/
+squared norm `Σ xᵢ²` has the gamma law of shape `n/2` and rate `1/(2s)` (`s χ²ₙ`): the central case
+`m = 0` of the noncentral law `CFARLaws.map_normSq_stdGaussian` on `EuclideanSpace ℝ ι`. -/
 @[tmio T, powerlib_foundation] theorem map_pi_gaussianReal_sum_sq {ι : Type*} [Fintype ι]
     [Nonempty ι] {s : ℝ≥0} (hs : s ≠ 0) :
     (Measure.pi fun _ : ι => gaussianReal 0 s).map (fun x => ∑ i, x i ^ 2) =
       gammaMeasure ((Fintype.card ι : ℝ) / 2) (1 / (2 * (s : ℝ))) := by
-  set n := Fintype.card ι with hn_def
-  have hn : 0 < n := Fintype.card_pos
   have hs' : (0 : ℝ) < s := lt_of_le_of_ne s.2 (by exact_mod_cast hs.symm)
-  have ha : (0 : ℝ) < (n : ℝ) / 2 := by positivity
-  have hb : (0 : ℝ) < 1 / (2 * (s : ℝ)) := by positivity
-  have hq : Measurable (fun x : ι → ℝ => ∑ i, x i ^ 2) := by fun_prop
-  have := isProbabilityMeasure_gammaMeasure ha hb
-  refine Measure.ext_of_Iic _ _ fun t => ?_
-  rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _),
-    ← measureReal_def, ← measureReal_def, map_measureReal_apply hq measurableSet_Iic,
-    ← cdf_eq_real, cdf_gammaMeasure_eq_integral ha hb]
-  have hpre : (fun x : ι → ℝ => ∑ i, x i ^ 2) ⁻¹' Set.Iic t = {x | ∑ i, x i ^ 2 ≤ t} := rfl
-  rw [hpre, pi_gauss_real hs t]
-  set c : ℝ := (√(2 * Real.pi * s))⁻¹ ^ n with hc
-  set F : ℝ → ℝ := fun u => if u ≤ t then c * Real.exp (-u / (2 * s)) else 0 with hF
-  have hV : (volume : Measure (EuclideanSpace ℝ ι)).real (Metric.ball 0 1) =
-      √Real.pi ^ n / Real.Gamma (n / 2 + 1) := by
-    rw [measureReal_def, EuclideanSpace.volume_ball, ENNReal.ofReal_one, one_pow, one_mul,
-      ENNReal.toReal_ofReal (by positivity)]
-  rw [show (∫ x : ι → ℝ, (if ∑ i, x i ^ 2 ≤ t then c * Real.exp (-(∑ i, x i ^ 2) / (2 * s))
-      else 0)) = ∫ x : ι → ℝ, F (∑ i, x i ^ 2) from rfl, integral_pi_radial F, hV,
-    ← integral_const_mul]
-  -- gamma side
-  set G : ℝ → ℝ := (Set.Iic t).indicator (gammaPDFReal ((n : ℝ) / 2) (1 / (2 * (s : ℝ)))) with hG
-  have h1 : ∫ x in Set.Iic t, gammaPDFReal ((n : ℝ) / 2) (1 / (2 * (s : ℝ))) x =
-      ∫ x in Set.Ioi 0, G x := by
-    rw [← integral_indicator measurableSet_Iic, ← integral_indicator measurableSet_Ioi]
-    refine integral_congr_ae ?_
-    filter_upwards [Measure.ae_ne volume 0] with x hx
-    rcases lt_or_gt_of_ne hx with h | h
-    · rw [Set.indicator_of_notMem (show x ∉ Set.Ioi 0 from not_lt.mpr h.le)]
-      by_cases hxt : x ∈ Set.Iic t
-      · rw [Set.indicator_of_mem hxt, gammaPDFReal, ite_eq_right (not_le.mpr h)]
-      · rw [Set.indicator_of_notMem hxt]
-    · rw [Set.indicator_of_mem (show x ∈ Set.Ioi 0 from h)]
-  rw [h1, ← integral_comp_rpow_Ioi G two_ne_zero]
-  refine setIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
-  have hr : 0 < r := hr
-  have hr2 : (0 : ℝ) ≤ r ^ (2 : ℝ) := by positivity
-  have key := rpow_aux hn hr
-  have hk := chi_const hn hs'
-  have hE : Real.exp (-(1 / (2 * (s : ℝ)) * r ^ (2 : ℝ))) = Real.exp (-r ^ 2 / (2 * s)) := by
-    rw [Real.rpow_two]; congr 1; field_simp
-  simp only [hG, hF, smul_eq_mul, ← hn_def]
-  by_cases hrt : r ^ 2 ≤ t
-  · have hrt' : r ^ (2 : ℝ) ∈ Set.Iic t := by rw [Real.rpow_two]; exact hrt
-    rw [Set.indicator_of_mem hrt', gammaPDFReal]
-    simp only [hrt, hr2, ↓reduceIte]
-    rw [hE]
-    linear_combination (r ^ (n - 1) * Real.exp (-r ^ 2 / (2 * s))) * hk -
-      ((1 / (2 * (s : ℝ))) ^ ((n : ℝ) / 2) / Real.Gamma (n / 2) *
-        Real.exp (-r ^ 2 / (2 * s))) * key
-  · have hrt' : r ^ (2 : ℝ) ∉ Set.Iic t := by rw [Real.rpow_two]; exact hrt
-    rw [Set.indicator_of_notMem hrt']
-    simp only [hrt, ↓reduceIte]
-    ring
+  set σ : ℝ := √(s : ℝ) with hσ
+  have hσ0 : σ ≠ 0 := (Real.sqrt_pos.2 hs').ne'
+  have hσ2 : σ ^ 2 = s := Real.sq_sqrt hs'.le
+  have hpi : Measure.pi (fun _ : ι => gaussianReal 0 s) =
+      (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun x i => σ * x i) := by
+    rw [Measure.pi_map_pi fun _ => (measurable_const_mul σ).aemeasurable]
+    congr 1
+    funext i
+    rw [gaussianReal_map_const_mul, mul_zero]
+    congr 1
+    ext
+    simp [hσ2]
+  have hf : (fun x : ι → ℝ => ∑ i, x i ^ 2) ∘ (fun x i => σ * x i) =
+      (fun z : EuclideanSpace ℝ ι => ‖(0 : EuclideanSpace ℝ ι) + σ • z‖ ^ 2) ∘
+        WithLp.toLp 2 := by
+    funext x
+    simp only [Function.comp_apply, zero_add, EuclideanSpace.real_norm_sq_eq,
+      PiLp.smul_apply, smul_eq_mul]
+  rw [hpi, Measure.map_map (by fun_prop) (by fun_prop), hf,
+    ← Measure.map_map (by fun_prop) (by fun_prop), map_pi_eq_stdGaussian,
+    CFARLaws.map_normSq_stdGaussian 0 hσ0, norm_zero, finrank_euclideanSpace, hσ2,
+    show (0 : ℝ) ^ 2 / (2 * (s : ℝ)) = 0 by simp, CFARLaws.ncGamma_zero]
 
 /-- **Chi-square law.** If `X₁, …, Xₙ` are independent `N(0, s)`, `s ≠ 0`, then `Σ Xᵢ²` has
 the gamma law of shape `n/2` and rate `1/(2s)`. -/
@@ -982,6 +841,29 @@ if `(X, Y) ~ N(0, s) ⊗ N(0, s)` then `P(|c + (X + iY)|² > t) = P_D(s, t, |c|)
     mul_one]
   congr 1; field_simp
 
+/-- **Two-sided Gaussian tail.** If `X ~ N(0, v)`, `v ≠ 0`, then
+`P(|X| > η) ≤ e^{−η²/(2v)}` for `η ≥ 0` (one coordinate of a circular pair: the bound is the
+exponential law `detectProb_zero` of `X² + Y²`). -/
+@[tmio T, powerlib_foundation] theorem prob_abs_gt_le {X : Ω → ℝ} {v : ℝ≥0} (hv : v ≠ 0)
+    (hX : HasLaw X (gaussianReal 0 v) P) {η : ℝ} (hη : 0 ≤ η) :
+    P.real {ω | η < |X ω|} ≤ Real.exp (-(η ^ 2 / (2 * v))) := by
+  set ν := gaussianReal 0 v
+  have hA : MeasurableSet {x : ℝ | η < |x|} := measurableSet_lt measurable_const (by fun_prop)
+  rw [hX.measureReal_eq (p := fun x => η < |x|) hA]
+  have hsub : {x : ℝ | η < |x|} ×ˢ (Set.univ : Set ℝ) ⊆
+      {p : ℝ × ℝ | η ^ 2 < (0 + p.1) ^ 2 + p.2 ^ 2} := by
+    rintro ⟨a, b⟩ ⟨ha, -⟩
+    simp only [Set.mem_ofPred_eq, zero_add] at ha ⊢
+    have h1 : η ^ 2 < |a| ^ 2 := by gcongr
+    rw [sq_abs] at h1
+    nlinarith [sq_nonneg b]
+  have hprod : ν.real {x : ℝ | η < |x|} =
+      (ν.prod ν).real ({x : ℝ | η < |x|} ×ˢ (Set.univ : Set ℝ)) := by
+    rw [measureReal_def, measureReal_def, Measure.prod_prod, measure_univ, mul_one]
+  rw [hprod]
+  refine (measureReal_mono hsub).trans_eq ?_
+  rw [← detectProb, detectProb_zero hv (sq_nonneg η)]
+
 /-- `P_D ≤ 1` (a probability). -/
 @[tmio T, powerlib_foundation] theorem detectProb_le_one (s : ℝ≥0)
     (t a : ℝ) : detectProb s t a ≤ 1 := measureReal_le_one
@@ -1076,21 +958,6 @@ for `0 ≤ a ≤ b`. -/
   rw [← measureReal_def, ← measureReal_def] at this
   linarith
 
-/-- Gaussian lower-tail (Chernoff) bound: `N(0, s)(−∞, −δ] ≤ e^{−δ²/(2s)}` for `δ ≥ 0`. -/
-@[tmio T, powerlib_foundation] private theorem gaussianReal_real_Iic_neg_le {s : ℝ≥0} (hs : s ≠ 0)
-    {δ : ℝ} (hδ : 0 ≤ δ) :
-    (gaussianReal 0 s).real (Set.Iic (-δ)) ≤ Real.exp (-(δ ^ 2 / (2 * s))) := by
-  have hs' : (0 : ℝ) < s := lt_of_le_of_ne s.2 (by exact_mod_cast hs.symm)
-  have h := measure_le_le_exp_mul_mgf (μ := gaussianReal 0 s) (X := id) (t := -(δ / s)) (-δ)
-    (by have : 0 ≤ δ / s := by positivity
-        linarith) (integrable_exp_mul_gaussianReal _)
-  rw [mgf_id_gaussianReal] at h
-  have e : Real.exp (- -(δ / s) * -δ) * Real.exp (0 * -(δ / s) + s * (-(δ / s)) ^ 2 / 2) =
-      Real.exp (-(δ ^ 2 / (2 * s))) := by
-    rw [← Real.exp_add]; congr 1; field_simp; ring
-  rw [e] at h
-  exact h
-
 /-- **Closed lower bound for `P_D`** (Gaussian tail): for `a ≥ √t`,
 `P_D(s, t, a) ≥ 1 − e^{−(a − √t)²/(2s)}`. -/
 @[tmio T, powerlib_foundation] theorem detectProb_ge {s : ℝ≥0} (hs : s ≠ 0) {t a : ℝ}
@@ -1115,7 +982,19 @@ for `0 ≤ a ≤ b`. -/
       {p : ℝ × ℝ | (a + p.1) ^ 2 + p.2 ^ 2 ≤ t}ᶜ := by
     ext p; simp
   rw [detectProb, hC, probReal_compl_eq_one_sub hm]
-  have := gaussianReal_real_Iic_neg_le hs (show 0 ≤ a - √t by linarith)
+  have hsub' : Set.Iic (-(a - √t)) ⊆ {x : ℝ | a - √t < |x|} ∪ {-(a - √t)} := by
+    intro x hx
+    rcases (Set.mem_Iic.1 hx).lt_or_eq with h | h
+    · left
+      simp only [Set.mem_ofPred_eq]
+      rw [abs_of_neg (by linarith)]
+      linarith
+    · exact Or.inr h
+  have h0 : ν {-(a - √t)} = 0 := gaussianReal_absolutelyContinuous 0 hs Real.volume_singleton
+  have := (measureReal_mono hsub' (measure_ne_top ν _)).trans (measureReal_union_le _ _)
+  rw [measureReal_def ν {-(a - √t)}, h0, ENNReal.toReal_zero, add_zero] at this
+  have htail : ν.real {x : ℝ | a - √t < |x|} ≤ Real.exp (-((a - √t) ^ 2 / (2 * s))) :=
+    prob_abs_gt_le hs (HasLaw.id (μ := ν)) (show 0 ≤ a - √t by linarith)
   linarith
 
 /-- **Consistency: `P_D → 1` as the record grows.** For a fixed line amplitude `a > 0` at the bin,

@@ -1,6 +1,7 @@
 import dependencies.Mathlib
 import theorem.Attributes
 import theorem.Estimation.YuleWalkerSelfNormalized
+import theorem.Stochastic.GaussianLDP
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.Complex.ExponentialBounds
 
@@ -35,7 +36,8 @@ Oscillations Report (2026).
 
 Results.
 * `integral_exp_neg_mul_add_sq_gaussianReal` — `E e^{−θ(b + X)²} = (1 + 2θq)^{−1/2}
-  e^{−θb²/(1 + 2θq)}`, `X ~ N(0, q)`, `θ ≥ 0` (the shifted Gaussian integral).
+  e^{−θb²/(1 + 2θq)}`, `X ~ N(0, q)`, `θ ≥ 0` (the shifted Gaussian integral, from
+  `Stochastic.LDP.integral_exp_mul_add_sq_gaussianReal`).
 * `lintegral_exp_neg_energy_le` — `E e^{−θ Σ_{k<n} z_{k+1}²} ≤ (1 + 2θq)^{−n/2}`.
 * `measure_energy_le_le` — `P(Σ_{k<n} z_{k+1}² ≤ (1 − η) n q) ≤ e^{n(η + log(1 − η))/2}`.
 * `measure_abs_ywEst_sub_ge_le_exp` — the unconditional bound in `η`.
@@ -54,34 +56,20 @@ namespace powerlib.Estimation.YuleWalker
 open MeasureTheory ProbabilityTheory Real Filter Finset
 open scoped NNReal ENNReal
 
-/-- **The shifted Gaussian integral.** For `X ~ N(0, q)`, `q ≠ 0`, `θ ≥ 0` and every shift `b`:
-`E e^{−θ(b + X)²} = (1 + 2θq)^{−1/2} e^{−θb²/(1 + 2θq)}`. -/
+/-- **The shifted Gaussian integral.** For `X ~ N(0, q)`, `θ ≥ 0` and every shift `b`:
+`E e^{−θ(b + X)²} = (1 + 2θq)^{−1/2} e^{−θb²/(1 + 2θq)}` (the case `t = −θ` of
+`Stochastic.LDP.integral_exp_mul_add_sq_gaussianReal`). -/
 @[tmio T, powerlib_foundation] theorem integral_exp_neg_mul_add_sq_gaussianReal {q : ℝ≥0}
-    (hq : q ≠ 0) {θ : ℝ} (hθ : 0 ≤ θ) (b : ℝ) :
+    {θ : ℝ} (hθ : 0 ≤ θ) (b : ℝ) :
     ∫ x, exp (-(θ * (b + x) ^ 2)) ∂gaussianReal 0 q =
       (√(1 + 2 * θ * q))⁻¹ * exp (-(θ * b ^ 2 / (1 + 2 * θ * q))) := by
-  have hq0 : (0 : ℝ) < q := lt_of_le_of_ne q.2 (by exact_mod_cast hq.symm)
-  set s : ℝ := 1 + 2 * θ * q with hsdef
-  have hs : 0 < s := by positivity
-  set a : ℝ := s / (2 * q) with hadef
-  have ha : 0 < a := by positivity
-  rw [integral_gaussianReal_eq_integral_smul hq]
-  have e : ∀ x : ℝ, gaussianPDFReal 0 q x • exp (-(θ * (b + x) ^ 2)) =
-      ((√(2 * π * q))⁻¹ * exp (-(θ * b ^ 2 / s))) * exp (-a * (x + θ * b / a) ^ 2) := by
-    intro x
-    rw [gaussianPDFReal, smul_eq_mul, mul_assoc, ← exp_add, mul_assoc _ (exp _), ← exp_add]
-    congr 2
-    rw [hadef, hsdef]
-    field_simp
-    ring
-  simp_rw [e]
-  rw [integral_const_mul, integral_add_right_eq_self (fun x => exp (-a * x ^ 2)),
-    integral_gaussian]
-  have h1 : π / a = 2 * π * q / s := by rw [hadef]; field_simp
-  have h2 : 0 < √(2 * π * q) := Real.sqrt_pos.mpr (by positivity)
-  have h3 : 0 < √s := Real.sqrt_pos.mpr hs
-  rw [h1, Real.sqrt_div (by positivity)]
-  field_simp
+  have hs : 0 < 1 + 2 * θ * q := by positivity
+  have e : 1 - 2 * (q : ℝ) * -θ = 1 + 2 * θ * q := by ring
+  have h := Stochastic.LDP.integral_exp_mul_add_sq_gaussianReal q b (t := -θ) (by
+    rw [mul_neg]; nlinarith [q.2])
+  rw [e] at h
+  simp only [neg_mul] at h
+  rw [h, one_div, Real.inv_rpow hs.le, ← Real.sqrt_eq_rpow, neg_div]
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
   {μ : ℝ} {ε : ℕ → Ω → ℝ} {q : ℝ≥0}
@@ -144,7 +132,7 @@ innovations `ε_k` (`ε_0 = z_0` arbitrary, `ε_{k+1} ~ N(0, q)`, `q ≠ 0`), `z
         ENNReal.ofReal (exp (-(θ * v.1))) * ENNReal.ofReal r := by
       intro v
       rw [hlaw n]
-      have hval := integral_exp_neg_mul_add_sq_gaussianReal hq hθ (μ * v.2)
+      have hval := integral_exp_neg_mul_add_sq_gaussianReal (q := q) hθ (μ * v.2)
       have hint : Integrable (fun t => exp (-(θ * (μ * v.2 + t) ^ 2))) (gaussianReal 0 q) := by
         refine Integrable.of_integral_ne_zero ?_
         rw [hval]

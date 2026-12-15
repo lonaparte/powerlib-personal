@@ -36,8 +36,9 @@ noise-driven state-space model of IEEE PES TR-110 "Forced Oscillations in Power 
 Forced Oscillations Report (2026) on ambient (noise-driven) records.
 
 Results.
-* `exists_entry_decay`, `transition_shift`, `exists_decay` — Floquet entry and Frobenius bounds
-  `≤ K e^{−β(t − s)}` and shift invariance `Φ(t + T, s + T) = Φ(t, s)`; `norm_le_of_abs_entry_le`.
+* `exists_entry_decay`, `exists_decay` — Floquet entry and Frobenius bounds
+  `≤ K e^{−β(t − s)}`; `norm_le_of_abs_entry_le`. Shift invariance `Φ(t + T, s + T) = Φ(t, s)` is
+  `Periodic.transition_add_period_of_periodic`.
 * `pullbackCov` with `norm_pullbackCov_le` (`‖P̄‖ ≤ K² q/(2β)`), `pullbackCov_eq_ltvCov`,
   `hasDerivAt_pullbackCov` (`Ṗ̄ = A P̄ + P̄ Aᵀ + Q`).
 * `norm_ltvCov_sub_pullbackCov_le` — `ltvCov(P₀)(t) − P̄(t) = Φ(t, t₀)(P₀ − P̄(t₀))Φ(t, t₀)ᵀ`,
@@ -83,13 +84,6 @@ transition matrix decay uniformly: `|Φ(t, s)_{ij}| ≤ K e^{−β(t − s)}` fo
   obtain ⟨K, β, hβ, hK⟩ :=
     Periodic.uniformlyExponentiallyStable_of_spectralRadius_lt_one hA hP hT hρ
   exact ⟨K, β, hβ, fun s t hst i j => (LTI.abs_entry_le_norm _ i j).trans (hK s t hst)⟩
-
-/-- The transition matrix of a `T`-periodic `A` is invariant under the shift by a period. -/
-@[tmio T, powerlib_foundation] theorem transition_shift (hA : Continuous A) (hP : Periodic A T)
-    (hT : 0 < T) (s t : ℝ) (hst : s ≤ t) :
-    Periodic.transition A (t + T) (s + T) = Periodic.transition A t s := by
-  obtain ⟨M, hM⟩ := Periodic.exists_bound_of_periodic hA hP hT
-  exact Periodic.transition_add_period hA hM hP hst
 
 end Entry
 
@@ -437,7 +431,8 @@ Schur-stable monodromy matrix: `‖Φ(t, s)‖ ≤ K e^{−β(t − s)}`, `s ≤
   have hΦ := Dynamics.stm_hasDerivAt (X := Fin n) hA
   have hΦ0 : ∀ s, Periodic.transition A s s = 1 := LinearSystems.stateTransitionMatrix_self
   have hd := hasDerivAt_pullbackCov hA hQ hΦ hΦ0 hβ hK hq
-  exact ⟨fun t => pullbackCov_add_period (transition_shift hA hP hT) hQper t,
+  exact ⟨fun t => pullbackCov_add_period
+    (Periodic.transition_add_period_of_periodic hA hP hT) hQper t,
     continuous_iff_continuousAt.2 fun t => (hd t).continuousAt, hd, fun P hPd hPper =>
       eq_pullbackCov_of_periodic hA hQ hΦ hΦ0 hβ hK hq hPd hT hPper⟩
 

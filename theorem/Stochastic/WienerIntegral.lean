@@ -60,12 +60,15 @@ Results.
   `IsBrownianType.sqMoment_le` (second moments bounded on `(0, t]`),
   `IsBrownianType.memLp_wienerIntegral`, `IsBrownianType.integral_wienerIntegral`,
   `IsBrownianType.integral_mul_wienerIntegral` (the three moment laws above for its components),
-  `IsBrownianType.component` (a component of standard noise as one-channel noise).
+  `IsBrownianType.component` (a component of standard noise as one-channel noise),
+  `IsBrownianType.shift` (the increments `W(a + ·) − W(a)` after `a ≥ 0` are of Brownian type
+  with the same covariance; second moments of increments: `integral_incr_mul_incr`).
 * `integral_wienerIntegral_mul` — **Wiener isometry**
   `E[∫₀ᵗ f dW_k ∫₀ˢ g dW_l] = Q_kl ∫₀^{min(t, s)} f g`; `covariance_wienerIntegral` — the same
   for the covariance.
 * `isBrownianType_brownian` — pairwise independent pre-Brownian motions are of Brownian type
-  with `Q = 1` (`E[B_k(u) B_l(v)] = δ_kl min(u, v)`); `covariance_wienerIntegral_brownian` — the
+  with `Q = 1` (`E[B_k(u) B_l(v)] = δ_kl min(u, v)`); `isBrownianType_brownian_of_iIndepFun` —
+  the same for mutually independent paths; `covariance_wienerIntegral_brownian` — the
   isometry for Brownian motion, `Cov(∫₀ᵗ f dB_k, ∫₀ˢ g dB_l) = δ_kl ∫₀^{min(t, s)} f g`.
 -/
 
@@ -473,9 +476,62 @@ is square integrable. -/
     rw [uIcc_of_le ht] at hu; simp [hmean u hu.1]]
   simp [wienerIntegral]
 
+section Increments
+
+variable {ι : Type*} {W : ι → ℝ → Ω → ℝ} {Q : Matrix ι ι ℝ}
+
+omit [IsProbabilityMeasure P] in
+/-- `E[(W_j(p) − W_j(q))(W_l(r) − W_l(t))] = Q_{jl} (p∧r − p∧t − q∧r + q∧t)`. -/
+@[tmio T, powerlib_foundation] theorem integral_incr_mul_incr
+    (hL2 : ∀ j u, MemLp (W j u) 2 P)
+    (hQ : ∀ j l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W j u ω * W l v ω ∂P = Q j l * min u v)
+    (j l : ι) {p q r t : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) (hr : 0 ≤ r) (ht : 0 ≤ t) :
+    ∫ ω, (W j p ω - W j q ω) * (W l r ω - W l t ω) ∂P =
+      Q j l * (min p r - min p t - min q r + min q t) := by
+  have e : ∀ ω, (W j p ω - W j q ω) * (W l r ω - W l t ω) =
+      (W j p ω * W l r ω - W j p ω * W l t ω) - (W j q ω * W l r ω - W j q ω * W l t ω) :=
+    fun ω => by ring
+  simp_rw [e]
+  have i1 : Integrable (fun ω => W j p ω * W l r ω) P := (hL2 j p).integrable_mul (hL2 l r)
+  have i2 : Integrable (fun ω => W j p ω * W l t ω) P := (hL2 j p).integrable_mul (hL2 l t)
+  have i3 : Integrable (fun ω => W j q ω * W l r ω) P := (hL2 j q).integrable_mul (hL2 l r)
+  have i4 : Integrable (fun ω => W j q ω * W l t ω) P := (hL2 j q).integrable_mul (hL2 l t)
+  have i12 : Integrable (fun ω => W j p ω * W l r ω - W j p ω * W l t ω) P := i1.sub i2
+  have i34 : Integrable (fun ω => W j q ω * W l r ω - W j q ω * W l t ω) P := i3.sub i4
+  rw [integral_sub i12 i34, integral_sub i1 i2, integral_sub i3 i4,
+    hQ j l p r hp hr, hQ j l p t hp ht, hQ j l q r hq hr, hQ j l q t hq ht]
+  ring
+
+omit [IsProbabilityMeasure P] in
+/-- The increments `ŵ_j(u) = W_j(a + u) − W_j(a)` after `a ≥ 0` have the same second moments:
+`E[ŵ_j(u) ŵ_l(v)] = Q_{jl} min(u, v)`. -/
+@[tmio T, powerlib_foundation] private theorem integral_shift_mul_shift
+    (hL2 : ∀ j u, MemLp (W j u) 2 P)
+    (hQ : ∀ j l u v, 0 ≤ u → 0 ≤ v → ∫ ω, W j u ω * W l v ω ∂P = Q j l * min u v)
+    {a : ℝ} (ha : 0 ≤ a) (j l : ι) (u v : ℝ) (hu : 0 ≤ u) (hv : 0 ≤ v) :
+    ∫ ω, (W j (a + u) ω - W j a ω) * (W l (a + v) ω - W l a ω) ∂P = Q j l * min u v := by
+  rw [integral_incr_mul_incr hL2 hQ j l (by linarith) ha (by linarith) ha, min_add_add_left,
+    min_eq_right (by linarith : a ≤ a + u), min_eq_left (by linarith : a ≤ a + v), min_self]
+  ring
+
+end Increments
+
 namespace IsBrownianType
 
 variable {ι : Type*} {W : ι → ℝ → Ω → ℝ} {Q : Matrix ι ι ℝ}
+
+/-- **Increments of Brownian-type noise are Brownian-type**: after `a ≥ 0`, the increments
+`ŵ_j(u) = W_j(a + u) − W_j(a)` are noise of Brownian type with the same covariance. -/
+@[tmio T, powerlib_foundation] theorem shift (hB : IsBrownianType W Q P) {a : ℝ} (ha : 0 ≤ a) :
+    IsBrownianType (fun j u ω => W j (a + u) ω - W j a ω) Q P where
+  continuous j ω := ((hB.continuous j ω).comp (continuous_const.add continuous_id)).sub
+    continuous_const
+  measurable j _ := (hB.measurable j _).sub (hB.measurable j _)
+  memLp j _ := (hB.memLp j _).sub (hB.memLp j _)
+  integral_mul := integral_shift_mul_shift hB.memLp hB.integral_mul ha
+  integral_eq_zero j u hu := by
+    rw [integral_sub ((hB.memLp j _).integrable one_le_two) ((hB.memLp j _).integrable one_le_two),
+      hB.integral_eq_zero j _ (by linarith), hB.integral_eq_zero j _ ha, sub_zero]
 
 omit [IsProbabilityMeasure P] in
 /-- Bounded second moments on `(0, t]`: `E[W_k(u)²] = Q_kk u ≤ |Q_kk| t`. -/
@@ -609,6 +665,16 @@ independent across components and read on `ℝ` through `u ↦ B_k(max u 0)`, ar
           ((hB k).aemeasurable _).aestronglyMeasurable
           ((hB l).aemeasurable _).aestronglyMeasurable,
         (hB k).integral_eval, zero_mul]
+
+/-- **Mutually independent Brownian motions are noise of Brownian type with `Q = 1`**: the
+form of `isBrownianType_brownian` for mutually independent paths. -/
+@[tmio T, powerlib_foundation] theorem isBrownianType_brownian_of_iIndepFun {ι : Type*}
+    [DecidableEq ι] {B : ι → ℝ≥0 → Ω → ℝ} (hB : ∀ k, IsPreBrownianReal (B k) P)
+    (hind : iIndepFun (fun k ω t => B k t ω) P) (hc : ∀ k ω, Continuous fun t => B k t ω)
+    (hm : ∀ k t, Measurable (B k t)) :
+    IsBrownianType (fun k (u : ℝ) ω => B k u.toNNReal ω) 1 P :=
+  isBrownianType_brownian hB (fun _ _ hkl s t =>
+    (hind.indepFun hkl).comp (measurable_pi_apply s) (measurable_pi_apply t)) hc hm
 
 /-- **Wiener isometry for Brownian motion.** For pairwise independent pre-Brownian motions with
 continuous paths and measurable marginals, `C¹` integrands `f, g` and `t, s ≥ 0`,

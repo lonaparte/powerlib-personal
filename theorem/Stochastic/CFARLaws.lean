@@ -1,12 +1,13 @@
 import theorem.Attributes
 import theorem.Stochastic.CFARInvariance
+import theorem.Stochastic.GaussianLDP
 import Mathlib.Probability.Distributions.Gamma
 import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Moments.ComplexMGF
 
 /-! # Exact laws of the CFAR statistic and its uniformly most powerful invariant test
 
-`Stochastic.CFARInvariance.cfar_ump_invariant` proves that the CFAR threshold test `1{T > t₀}`,
+`Stochastic.NeymanPearson.cfar_ump_invariant` proves that the CFAR threshold test `1{T > t₀}`,
 `T = ‖y₀‖²/‖y₁‖²`, is most powerful among scale- and rotation-invariant tests once the law of
 `T` has densities with a monotone likelihood ratio. This module derives those densities for
 Gaussian observations and discharges the hypotheses:
@@ -52,8 +53,8 @@ Results.
   (`r > 0`) are equal.
 * `lintegral_exp_mul_gammaMeasure`, `lintegral_exp_mul_ncGamma`, `isProbabilityMeasure_ncGamma`,
   `ncGamma_zero` — moment generating functions of the gamma and noncentral gamma laws.
-* `lintegral_exp_mul_sq_gaussianReal`, `lintegral_exp_mul_normSq_stdGaussian`,
-  `map_normSq_stdGaussian` — the noncentral chi-square law of `‖m + σZ‖²`.
+* `lintegral_exp_mul_normSq_stdGaussian`, `map_normSq_stdGaussian` — the noncentral chi-square
+  law of `‖m + σZ‖²` (from the one-square integral `LDP.lintegral_exp_mul_sq_gaussianReal`).
 * `map_div_prod_gammaMeasure` — the beta-prime law of a ratio of independent gamma variables;
   `betaPrimePDFReal_add_nat` — `g_{a+k,b}(u) = g_{a,b}(u) c_k (u/(1 + u))^k`.
 * `map_div_prod_ncGamma` — the noncentral `F` (Poisson mixture of beta-prime) law; `cfarLR_zero`,
@@ -208,50 +209,6 @@ theorem isProbabilityMeasure_ncGamma {a r δ : ℝ} (ha : 0 < a) (hr : 0 < r) (h
   exact this
 
 
-/-- **One noncentral square**: `E e^{t(c + σY)²} = (1 − 2σ²t)^{−1/2} e^{tc²/(1 − 2σ²t)}` for
-`Y ~ N(0, 1)` and `2σ²t < 1`. -/
-@[tmio T, powerlib_foundation]
-theorem lintegral_exp_mul_sq_gaussianReal (c σ : ℝ) {t : ℝ} (ht : 2 * σ ^ 2 * t < 1) :
-    ∫⁻ y, ENNReal.ofReal (Real.exp (t * (c + σ * y) ^ 2)) ∂gaussianReal 0 1 =
-      ENNReal.ofReal ((1 / (1 - 2 * σ ^ 2 * t)) ^ (1 / 2 : ℝ) *
-        Real.exp (t * c ^ 2 / (1 - 2 * σ ^ 2 * t))) := by
-  have hw : 0 < 1 - 2 * σ ^ 2 * t := by linarith
-  have hw' : 1 - 2 * σ ^ 2 * t ≠ 0 := hw.ne'
-  set b := (1 - 2 * σ ^ 2 * t) / 2 with hb_def
-  have hb : 0 < b := by positivity
-  set y₀ := 2 * t * σ * c / (1 - 2 * σ ^ 2 * t) with hy₀
-  set K := (√(2 * Real.pi))⁻¹ * Real.exp (t * c ^ 2 / (1 - 2 * σ ^ 2 * t)) with hK
-  rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
-    lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF 0 1) (by fun_prop)]
-  have hpt : ∀ y, gaussianPDF 0 1 y * ENNReal.ofReal (Real.exp (t * (c + σ * y) ^ 2)) =
-      ENNReal.ofReal K * ENNReal.ofReal (Real.exp (-b * (y - y₀) ^ 2)) := fun y => by
-    rw [gaussianPDF, ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _),
-      ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    rw [gaussianPDFReal, hK, NNReal.coe_one, mul_one, mul_assoc, mul_assoc, ← Real.exp_add,
-      ← Real.exp_add]
-    congr 2
-    rw [hb_def, hy₀]
-    generalize hw2 : 1 - 2 * σ ^ 2 * t = w at hw' ⊢
-    field_simp
-    subst hw2
-    ring
-  simp only [Pi.mul_apply, hpt]
-  rw [lintegral_const_mul _ (by fun_prop),
-    lintegral_sub_right_eq_self (fun y => ENNReal.ofReal (Real.exp (-b * y ^ 2))) y₀,
-    ← ofReal_integral_eq_lintegral_ofReal (integrable_exp_neg_mul_sq hb)
-      (ae_of_all _ fun _ => (Real.exp_pos _).le), integral_gaussian,
-    ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  have h2 : √(2 * Real.pi) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
-  rw [hK, hb_def, ← Real.sqrt_eq_rpow,
-    show Real.pi / ((1 - 2 * σ ^ 2 * t) / 2) = (2 * Real.pi) * (1 / (1 - 2 * σ ^ 2 * t)) by
-      field_simp,
-    Real.sqrt_mul (show (0 : ℝ) ≤ 2 * Real.pi by positivity) (1 / (1 - 2 * σ ^ 2 * t)),
-    show ∀ a b c : ℝ, a⁻¹ * b * (a * c) = (a⁻¹ * a) * (c * b) from fun a b c => by ring,
-    inv_mul_cancel₀ h2, one_mul]
-
-
 @[tmio T, powerlib_foundation]
 private theorem integrable_of_lintegral_ofReal_ne_top {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {f : α → ℝ} (hf : AEStronglyMeasurable f μ) (h0 : ∀ x, 0 ≤ f x)
@@ -284,7 +241,7 @@ theorem lintegral_exp_mul_normSq_stdGaussian (m : E) (σ : ℝ) {t : ℝ} (ht : 
       b.orthonormal.inner_right_fintype]
   have h1 : ∀ i, ∫⁻ y, ENNReal.ofReal (f i y) ∂gaussianReal 0 1 =
       ENNReal.ofReal ((1 / w) ^ (1 / 2 : ℝ) * Real.exp (t * inner ℝ (b i) m ^ 2 / w)) :=
-    fun i => lintegral_exp_mul_sq_gaussianReal _ σ ht
+    fun i => LDP.lintegral_exp_mul_sq_gaussianReal _ σ ht
   have hint : ∀ i, Integrable (f i) (gaussianReal 0 1) := fun i =>
     integrable_of_lintegral_ofReal_ne_top (by fun_prop) (fun _ => (Real.exp_pos _).le)
       (by rw [h1 i]; exact ENNReal.ofReal_ne_top)
@@ -709,7 +666,7 @@ Gaussian observations `cfarGaussLaw σ m` (noise level `σ ≠ 0` unknown, signa
 threshold `t₀ ≥ 0`: every measurable test `0 ≤ φ ≤ 1` invariant under common scaling and separate
 rotations of the two blocks, whose size under `m = 0` is at most that of `1{T > t₀}`, has power at
 most that of `1{T > t₀}` under `m`. The density and monotone-likelihood-ratio hypotheses of
-`CFARInvariance.cfar_ump_invariant` are discharged by `map_cfarRatio_cfarGaussLaw` and
+`NeymanPearson.cfar_ump_invariant` are discharged by `map_cfarRatio_cfarGaussLaw` and
 `strictMonoOn_cfarLR`. -/
 @[tmio T, powerlib_foundation]
 theorem cfar_ump_invariant_gaussian [Nontrivial E₀] [Nontrivial E₁] {σ : ℝ} (hσ : σ ≠ 0)

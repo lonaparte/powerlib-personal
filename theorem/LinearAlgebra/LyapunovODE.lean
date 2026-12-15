@@ -11,7 +11,8 @@ variation-of-constants solution of the differential Lyapunov equation, proved on
 covariance modules (`Stochastic/LyapunovCovariance`, `Estimation/KalmanLTV`).
 
 Scope.
-* Generic linear algebra / matrix ODE; no model. Matrices are real `n × n`, coefficients
+* Generic linear algebra / matrix ODE; no model. Matrices are real `n × n` (the laws of a
+  fundamental matrix: `X × X` for any finite index type `X`), coefficients
   `A(t), Q(t)` are continuous in `t ∈ ℝ`; norms are Frobenius norms (with
   `LinearAlgebra.frobeniusENormedAddMonoid` enabled locally,
   `theorem/LinearAlgebra/Frobenius.lean`).
@@ -34,6 +35,8 @@ Results.
 * `expFund_hasDerivAt`, `expFund_self` — `e^{(t−s)A}` is a fundamental matrix for constant `A`.
 * `fund_cocycle`, `fund_mul_inv`, `fund_continuous_snd` — `Φ(t, s) Φ(s, τ) = Φ(t, τ)`,
   `Φ(t, s) Φ(s, t) = I`, continuity in the second argument (derived, not assumed);
+  `hasDerivAt_fund_snd` — the adjoint equation `∂ₛΦ(t, s) = −Φ(t, s) A(s)`;
+  `contDiff_fund_snd_mul_apply` — the entries of `s ↦ Φ(t, s) B` are `C¹`;
   `continuous_fund_mul_mul_transpose` — continuity of the integrand `τ ↦ Φ(t, τ) Q(τ) Φ(t, τ)ᵀ`.
 * `fund_nat_shift`, `fund_nat_mul_pow` — for a `T`-periodic `Φ` (`Φ(t + T, s + T) = Φ(t, s)`):
   `Φ(t + kT, s + kT) = Φ(t, s)` and `Φ(kT, 0) = Φ(T, 0)ᵏ`.
@@ -121,7 +124,8 @@ private def transposeCLM : Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (
 
 section Fundamental
 
-variable {A : ℝ → Matrix (Fin n) (Fin n) ℝ} {Φ : ℝ → ℝ → Matrix (Fin n) (Fin n) ℝ}
+variable {X : Type*} [Fintype X] [DecidableEq X]
+  {A : ℝ → Matrix X X ℝ} {Φ : ℝ → ℝ → Matrix X X ℝ}
 
 /-- **Cocycle (semigroup) property** of a fundamental matrix: for continuous `A`,
 `Φ(t, s) Φ(s, τ) = Φ(t, τ)` for all `t, s, τ`. -/
@@ -162,6 +166,56 @@ variable {A : ℝ → Matrix (Fin n) (Fin n) ℝ} {Φ : ℝ → ℝ → Matrix (
   exact ContinuousAt.comp (f := fun z => Φ z t) (continuousAt_matrix_inv _ hinv)
     (hΦ τ t).continuousAt
 
+/-- **Backward derivative of a fundamental matrix** (the adjoint equation):
+`∂_s Φ(t, s) = −Φ(t, s) A(s)`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_fund_snd (hA : Continuous A)
+    (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
+    (t r : ℝ) : HasDerivAt (fun z => Φ t z) (-(Φ t r * A r)) r := by
+  have h1 : HasDerivAt (fun z => Φ r z) (-A r) r := by
+    refine hasDerivAt_iff_tendsto_slope.2 ?_
+    have hc : Tendsto (fun z => Φ r z) (𝓝[≠] r) (𝓝 1) := by
+      have := (fund_continuous_snd hA hΦ hΦ0 r).tendsto r
+      rw [hΦ0] at this
+      exact this.mono_left nhdsWithin_le_nhds
+    have hs := hasDerivAt_iff_tendsto_slope.1 (hΦ r r)
+    rw [hΦ0, Matrix.mul_one] at hs
+    have hlim := (hc.mul hs).neg
+    rw [Matrix.one_mul] at hlim
+    refine hlim.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with z _
+    simp only [slope_def_module, hΦ0]
+    rw [Matrix.mul_smul, Matrix.mul_sub, fund_mul_inv hA hΦ hΦ0 r z, Matrix.mul_one, ← smul_neg,
+      neg_sub]
+  have h2 := h1.const_mul (Φ t r)
+  have e : (fun z => Φ t z) = fun z => Φ t r * Φ r z :=
+    funext fun z => (fund_cocycle hA hΦ hΦ0 t r z).symm
+  rw [e, ← Matrix.mul_neg]
+  exact h2
+
+/-- The entries of `s ↦ Φ(t, s) B` (the noise kernel of `dx = A(t) x dt + B dw`) are `C¹`. -/
+@[tmio T, powerlib_foundation] theorem contDiff_fund_snd_mul_apply {ι : Type*}
+    (hA : Continuous A) (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t)
+    (hΦ0 : ∀ s, Φ s s = 1) (t : ℝ) (B : Matrix X ι ℝ) (i : X) (k : ι) :
+    ContDiff ℝ 1 (fun s => (Φ t s * B) i k) := by
+  have hd : ∀ s, HasDerivAt (fun s => (Φ t s * B) i k) (-(Φ t s * A s * B) i k) s := by
+    intro s
+    let L : Matrix X X ℝ →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
+      { toFun := fun M => (M * B) i k
+        map_add' := fun M N => by simp [Matrix.add_mul]
+        map_smul' := fun c M => by simp }
+    have := L.hasFDerivAt.comp_hasDerivAt s (hasDerivAt_fund_snd hA hΦ hΦ0 t s)
+    convert! this using 1
+    change -(Φ t s * A s * B) i k = ((-(Φ t s * A s)) * B) i k
+    rw [Matrix.neg_mul, Matrix.neg_apply]
+  rw [contDiff_one_iff_deriv]
+  refine ⟨fun s => (hd s).differentiableAt, ?_⟩
+  have hderiv : deriv (fun s => (Φ t s * B) i k) = fun s => -(Φ t s * A s * B) i k :=
+    funext fun s => (hd s).deriv
+  rw [hderiv]
+  exact ((((fund_continuous_snd hA hΦ hΦ0 t).matrix_mul hA).matrix_mul
+    (continuous_const (y := B))).matrix_elem i k).neg
+
+omit [Fintype X] [DecidableEq X] in
 /-- **Shift by whole periods.** If `Φ(t + T, s + T) = Φ(t, s)` for `s ≤ t`, then
 `Φ(t + kT, s + kT) = Φ(t, s)` for every `k : ℕ` and `s ≤ t`. -/
 @[tmio T, powerlib_foundation] theorem fund_nat_shift {T : ℝ}

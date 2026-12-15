@@ -47,7 +47,11 @@ Results.
   a nonzero coefficient at some harmonic `k ≠ 0`, reached by the cyclic means.
 * `tendsto_seq_average_of_twisted`, `tendsto_cyclicMeanSeq_periodic`,
   `tendsto_cyclicMeanSeq_of_tendsto_zero`, `tendsto_cyclicMeanSeq_of_tendsto_sub` — the sampled
-  counterparts.
+  counterparts; `periodicCyclicLimit` (the limit for an `N`-periodic sequence: its discrete
+  Fourier coefficient on the grid `e^{−iαN} = 1`, else `0`).
+* `norm_cyclicMeanSeq_sub_le`, `norm_cyclicMeanSeq_periodic_sub_le` — `‖R̄_N(a) − R̄_N(b)‖ ≤
+  (1/N) Σ_{m<N} |a_m − b_m|`; the rate `‖R̄_K − R‖ ≤ M D (2 + 2/‖1 − e^{−iαM}‖)/K` for an
+  `M`-periodic sequence with `|a_m| ≤ D`.
 
 Corrections.
 * "The cyclic correlation `R^α` exists": for an arbitrary statistic the limit need not exist;
@@ -518,14 +522,123 @@ when `q ≠ 1`. -/
       exact (norm_sub_le _ _).trans (by linarith [hwin K])
     exact tendsto_seq_inv_mul_of_bounded hbd
 
+/-- The cyclic limit of an `M`-periodic sequence (`tendsto_cyclicMeanSeq_periodic`): the
+discrete Fourier coefficient `(1/M) Σ_{m<M} a_m e^{−iαm}` when `e^{−iαM} = 1`, else `0`. -/
+def periodicCyclicLimit (a : ℕ → ℝ) (α : ℝ) (M : ℕ) : ℂ :=
+  if Complex.exp (-(α * M * Complex.I)) = 1 then
+    (M : ℂ)⁻¹ * ∑ m ∈ Finset.range M, Complex.exp (-(α * m * Complex.I)) * a m else 0
+
+/-- `‖(1/N) Σ_{m<N} e^{−iαm} a_m − (1/N) Σ_{m<N} e^{−iαm} b_m‖ ≤ (1/N) Σ_{m<N} |a_m − b_m|`. -/
+@[tmio T, powerlib_foundation] theorem norm_cyclicMeanSeq_sub_le (a b : ℕ → ℝ) (α : ℝ) (N : ℕ) :
+    ‖cyclicMeanSeq a α N - cyclicMeanSeq b α N‖ ≤
+      (N : ℝ)⁻¹ * ∑ m ∈ Finset.range N, |a m - b m| := by
+  unfold cyclicMeanSeq
+  rw [← mul_sub, ← Finset.sum_sub_distrib, norm_mul, norm_inv, Complex.norm_natCast]
+  refine mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans (Finset.sum_le_sum fun m _ => ?_))
+    (by positivity)
+  rw [← mul_sub, norm_mul, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+  have : ‖Complex.exp (-(α * m * Complex.I))‖ = 1 := by
+    rw [show -(α * m * Complex.I) = ((-(α * m) : ℝ) : ℂ) * Complex.I by push_cast; ring]
+    exact Complex.norm_exp_ofReal_mul_I _
+  rw [this, one_mul]
+
+/-- **Rate of the cyclic mean of a periodic sequence.** For an `M`-periodic sequence with
+`|a_m| ≤ D` and `K ≥ 1` samples, `‖R̄_K − R‖ ≤ M D (2 + 2/‖1 − e^{−iαM}‖)/K`, `R` its cyclic
+limit (`periodicCyclicLimit`; the term `2/‖1 − e^{−iαM}‖` is `0` when `e^{−iαM} = 1`). -/
+@[tmio T, powerlib_foundation] theorem norm_cyclicMeanSeq_periodic_sub_le {a : ℕ → ℝ} {M : ℕ}
+    (hM : 0 < M) (hper : ∀ m, a (m + M) = a m) {D : ℝ} (hD : ∀ m, |a m| ≤ D) (α : ℝ) {K : ℕ}
+    (hK : 0 < K) :
+    ‖cyclicMeanSeq a α K - periodicCyclicLimit a α M‖ ≤
+      M * D * (2 + 2 / ‖1 - Complex.exp (-(α * M * Complex.I))‖) / K := by
+  set q := Complex.exp (-(α * M * Complex.I)) with hqdef
+  set b : ℕ → ℂ := fun m => Complex.exp (-(α * m * Complex.I)) * a m with hbdef
+  set S : ℕ → ℂ := fun K => ∑ m ∈ Finset.range K, b m with hSdef
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
+  have hexp : ∀ m : ℕ, ‖Complex.exp (-(α * m * Complex.I))‖ = 1 := fun m => by
+    rw [Complex.norm_exp]; simp
+  have hq1 : ‖q‖ = 1 := hexp M
+  have hb : ∀ m, ‖b m‖ ≤ D := fun m => by
+    rw [hbdef, norm_mul, hexp, one_mul, Complex.norm_real, Real.norm_eq_abs]; exact hD m
+  have hbper : ∀ m, b (m + M) = q * b m := fun m => by
+    simp only [hbdef, hqdef]
+    rw [hper, ← mul_assoc, ← Complex.exp_add]
+    congr 2
+    push_cast
+    ring
+  have hSle : ∀ R, ‖S R‖ ≤ R * D := fun R => by
+    refine (norm_sum_le _ _).trans ?_
+    simpa using Finset.sum_le_sum (s := Finset.range R) fun m _ => hb m
+  have hNK : ∀ K, S (M + K) = S M + q * S K := fun K => by
+    simp only [hSdef]
+    rw [Finset.sum_range_add, Finset.mul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [add_comm, hbper]
+  have hdec : ∀ Q R, S (M * Q + R) = (∑ j ∈ Finset.range Q, q ^ j) * S M + q ^ Q * S R := by
+    intro Q R
+    induction Q with
+    | zero => simp
+    | succ Q ih =>
+      rw [show M * (Q + 1) + R = M + (M * Q + R) by ring, hNK, ih, Finset.sum_range_succ',
+        pow_succ]
+      simp only [pow_zero, pow_succ]
+      rw [← Finset.sum_mul]
+      ring
+  have hK' : (0 : ℝ) < K := by exact_mod_cast hK
+  have hMr : (0 : ℝ) < M := by exact_mod_cast hM
+  obtain ⟨Q, R, hR, hKQR⟩ : ∃ Q R, R < M ∧ K = M * Q + R :=
+    ⟨K / M, K % M, Nat.mod_lt K hM, (Nat.div_add_mod K M).symm⟩
+  have hRM : (R : ℝ) ≤ M := by exact_mod_cast hR.le
+  have hmean : cyclicMeanSeq a α K - periodicCyclicLimit a α M =
+      (K : ℂ)⁻¹ * (S K - K * periodicCyclicLimit a α M) := by
+    rw [cyclicMeanSeq, mul_sub, ← mul_assoc, inv_mul_cancel₀ (by exact_mod_cast hK.ne'),
+      one_mul]
+  rw [hmean, norm_mul, norm_inv, Complex.norm_natCast, inv_mul_eq_div]
+  refine div_le_div_of_nonneg_right ?_ hK'.le
+  have h2 : 0 ≤ 2 / ‖1 - q‖ := by positivity
+  by_cases hq : q = 1
+  · have hL : periodicCyclicLimit a α M = (M : ℂ)⁻¹ * S M := by
+      rw [periodicCyclicLimit, ← hqdef]; simp only [hq, ↓reduceIte, hSdef, hbdef]
+    have hM0 : (M : ℂ) ≠ 0 := by exact_mod_cast hM.ne'
+    have e : S K - K * periodicCyclicLimit a α M = S R - R * ((M : ℂ)⁻¹ * S M) := by
+      rw [hL, hKQR, hdec, hq]
+      simp only [one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one, one_mul]
+      push_cast
+      field_simp
+      ring
+    rw [e]
+    refine (norm_sub_le _ _).trans ?_
+    rw [norm_mul, norm_mul, norm_inv, Complex.norm_natCast, Complex.norm_natCast]
+    have h1 := hSle R
+    have h3 : (M : ℝ)⁻¹ * ‖S M‖ ≤ D := by
+      rw [inv_mul_le_iff₀ hMr]; exact hSle M
+    calc ‖S R‖ + R * ((M : ℝ)⁻¹ * ‖S M‖) ≤ R * D + R * D := by gcongr
+      _ ≤ M * D * 2 := by nlinarith
+      _ ≤ M * D * (2 + 2 / ‖1 - q‖) := by gcongr; linarith
+  · have hL : periodicCyclicLimit a α M = 0 := by
+      rw [periodicCyclicLimit, ← hqdef]; simp only [hq, ↓reduceIte]
+    have hq0 : 0 < ‖1 - q‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hq))
+    have hG : ‖∑ j ∈ Finset.range Q, q ^ j‖ ≤ 2 / ‖1 - q‖ := by
+      rw [le_div_iff₀ hq0, ← norm_mul, show (∑ j ∈ Finset.range Q, q ^ j) * (1 - q) = 1 - q ^ Q by
+        rw [← neg_sub, mul_neg, geom_sum_mul, neg_sub]]
+      refine (norm_sub_le _ _).trans ?_
+      rw [norm_one, norm_pow, hq1, one_pow]; norm_num
+    rw [hL, mul_zero, sub_zero, hKQR, hdec]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul, norm_mul, norm_pow, hq1, one_pow, one_mul]
+    calc ‖∑ j ∈ Finset.range Q, q ^ j‖ * ‖S M‖ + ‖S R‖ ≤ 2 / ‖1 - q‖ * (M * D) + R * D := by
+          gcongr
+          · exact hSle M
+          · exact hSle R
+      _ ≤ M * D * (2 + 2 / ‖1 - q‖) := by nlinarith
+
 /-- **Cyclic means of an `N`-periodic sequence**: at `α` with `e^{−iαN} = 1` (`α ∈ (2π/N) ℤ`) the
 limit is the discrete Fourier coefficient `(1/N) Σ_{m<N} a_m e^{−iαm}`; at every other `α` it is
 `0`. -/
 @[tmio T, powerlib_foundation] theorem tendsto_cyclicMeanSeq_periodic {a : ℕ → ℝ} {N : ℕ}
     (hN : 0 < N) (hper : ∀ m, a (m + N) = a m) (α : ℝ) :
-    Tendsto (cyclicMeanSeq a α) atTop
-      (𝓝 (if cexp (-(α * N * I)) = 1 then
-        (N : ℂ)⁻¹ * ∑ m ∈ Finset.range N, cexp (-(α * m * I)) * a m else 0)) := by
+    Tendsto (cyclicMeanSeq a α) atTop (𝓝 (periodicCyclicLimit a α N)) := by
+  unfold periodicCyclicLimit
   refine tendsto_seq_average_of_twisted hN (q := cexp (-(α * N * I))) ?_ fun m => ?_
   · rw [Complex.norm_exp]; simp
   · rw [hper, ← mul_assoc, ← Complex.exp_add]

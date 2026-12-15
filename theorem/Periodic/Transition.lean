@@ -2,6 +2,7 @@ import dependencies.Mathlib
 import dependencies.LeanForControl
 import theorem.Attributes
 import theorem.Dynamics.VariationOfConstants
+import theorem.LinearAlgebra.LyapunovODE
 
 /-! # Periodic linear time-varying systems: transition and monodromy matrices
 
@@ -39,12 +40,18 @@ Results.
   `Φ_A(T, 0) = Ψ(T) Φ_F(T, 0)`.
 * `norm_transition_le` — `‖Φ(t, s)‖ ≤ ‖I‖ e^{M (t - s)}` (Peano–Baker term bounds).
 * `transition_add_period` — `Φ(t + T, s + T) = Φ(t, s)` for a `T`-periodic `A` (any real
-  period).
+  period); `transition_add_period_of_periodic` — the same for continuous `A`, `T > 0`, with the
+  bound discharged by periodicity.
 * `monodromy`, `transition_add_nat_mul_period`, `monodromy_add_int_mul` —
   `monodromy A T s = Φ(s + T, s)`; `Φ(s + nT, s) = M_s^n`; `M_{s + kT} = M_s`.
 * `charpoly_monodromy`, `spectrum_monodromy` — the characteristic polynomial and the complex
   spectrum (Floquet multipliers) of `M_s` do not depend on the initial time `s`
   (`M_0 = Q P`, `M_s = P Q` with `P = Φ(s, 0)`, `Q = Φ(T, s)`).
+* `hasDerivAt_transition_right` — the adjoint equation `∂_s Φ(t, s) = −Φ(t, s) A(s)`;
+  `continuous_transition_right`, `hasDerivAt_transition_right_mulVec`,
+  `contDiff_transition_right_mulVec`, `contDiff_transition_right_mul_apply` (the noise kernel
+  `s ↦ Φ(t, s) B` is `C¹`); from the fundamental-matrix laws of
+  `theorem/LinearAlgebra/LyapunovODE.lean`.
 * `transition_preserves`, `map_preserves`, `monodromy_preserves` — a Hamiltonian `A(t)`
   (`A(t)ᵀ J + J A(t) = 0`) gives `Φ(t, s)ᵀ J Φ(t, s) = J`; complexified, `Φᴴ (κJ) Φ = κJ` for
   every `κ ∈ ℂ`, in particular the Krein form `−jJ` for the monodromy.
@@ -158,6 +165,14 @@ exponential series (LeanForControl `norm_peanoBakerTerm_le`). -/
       simpa only [matField, hP r] using
         ((Dynamics.stm_hasDerivAt hA (r + T) (s + T)).comp_add_const r T).hasDerivWithinAt
   simpa [LinearSystems.stateTransitionMatrix_self] using transition_unique hA hM hY t hst
+
+/-- `Φ(t + T, s + T) = Φ(t, s)` for a continuous `T`-periodic state matrix, `T > 0` (the bound
+of `transition_add_period` follows from periodicity, `exists_bound_of_periodic`). -/
+@[tmio T, powerlib_foundation] theorem transition_add_period_of_periodic (hA : Continuous A)
+    {T : ℝ} (hP : Periodic A T) (hT : 0 < T) (s t : ℝ) (hst : s ≤ t) :
+    transition A (t + T) (s + T) = transition A t s := by
+  obtain ⟨M, hM⟩ := exists_bound_of_periodic hA hP hT
+  exact transition_add_period hA hM hP hst
 
 @[tmio T, powerlib_foundation] theorem monodromy_add_period (hA : Continuous A) (hM : ∀ t, ‖A t‖ ≤ M)
     {T c : ℝ} (hT : 0 ≤ T) (hP : Periodic A c) (s : ℝ) :
@@ -285,5 +300,52 @@ multiple `κJ`: `Φᴴ (κJ) Φ = κJ` (the Krein form `−jJ` is `κ = −j`). 
     ((monodromy A T 0).map (algebraMap ℝ ℂ))ᴴ * ((-Complex.I) • J.map (algebraMap ℝ ℂ)) *
         (monodromy A T 0).map (algebraMap ℝ ℂ) = (-Complex.I) • J.map (algebraMap ℝ ℂ) :=
   map_preserves (transition_preserves hA hH (0 + T) 0) _
+
+/-! ## The transition matrix in its second argument -/
+
+/-- **The adjoint equation**: `∂_s Φ(t, s) = −Φ(t, s) A(s)` at every `s`, for continuous `A`
+(`LinearAlgebra.hasDerivAt_fund_snd` for the Peano–Baker matrix). -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_transition_right (hA : Continuous A)
+    (t s : ℝ) :
+    HasDerivAt (fun z => transition A t z) (-(transition A t s * A s)) s :=
+  LinearAlgebra.hasDerivAt_fund_snd hA (Dynamics.stm_hasDerivAt hA)
+    LinearSystems.stateTransitionMatrix_self t s
+
+/-- `s ↦ Φ(t, s)` is continuous. -/
+@[tmio T, powerlib_foundation] theorem continuous_transition_right (hA : Continuous A) (t : ℝ) :
+    Continuous fun z => transition A t z :=
+  LinearAlgebra.fund_continuous_snd hA (Dynamics.stm_hasDerivAt hA)
+    LinearSystems.stateTransitionMatrix_self t
+
+/-- `∂_s (Φ(t, s) v) = −Φ(t, s) A(s) v`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_transition_right_mulVec (hA : Continuous A)
+    (t : ℝ) (v : X → ℝ) (s : ℝ) :
+    HasDerivAt (fun z => transition A t z *ᵥ v) (-((transition A t s * A s) *ᵥ v)) s := by
+  set L : Matrix X X ℝ →L[ℝ] (X → ℝ) :=
+    LinearMap.toContinuousLinearMap ((Matrix.mulVecBilin ℝ ℝ).flip v) with hL
+  have hL_apply : ∀ N : Matrix X X ℝ, L N = N *ᵥ v := fun N => rfl
+  have h := L.hasFDerivAt.comp_hasDerivAt s (hasDerivAt_transition_right hA t s)
+  convert h using 1
+  · funext q
+    exact (hL_apply _).symm
+  · exact (Matrix.neg_mulVec _ _).symm
+
+/-- The noise kernel `s ↦ Φ(t, s) v` is `C¹`. -/
+@[tmio T, powerlib_foundation] theorem contDiff_transition_right_mulVec (hA : Continuous A)
+    (t : ℝ) (v : X → ℝ) : ContDiff ℝ 1 fun z => transition A t z *ᵥ v := by
+  rw [contDiff_one_iff_deriv]
+  refine ⟨fun s => (hasDerivAt_transition_right_mulVec hA t v s).differentiableAt, ?_⟩
+  have hd : deriv (fun z => transition A t z *ᵥ v) = fun s => -((transition A t s * A s) *ᵥ v) :=
+    funext fun s => (hasDerivAt_transition_right_mulVec hA t v s).deriv
+  rw [hd]
+  exact (((continuous_transition_right hA t).matrix_mul hA).matrix_mulVec continuous_const).neg
+
+/-- The entries `s ↦ (Φ(t, s) B)_{ij}` of the noise kernel are `C¹`
+(`LinearAlgebra.contDiff_fund_snd_mul_apply` for the Peano–Baker matrix). -/
+@[tmio T, powerlib_foundation] theorem contDiff_transition_right_mul_apply {ι : Type*}
+    (hA : Continuous A) (t : ℝ) (B : Matrix X ι ℝ) (i : X) (j : ι) :
+    ContDiff ℝ 1 fun z => (transition A t z * B) i j :=
+  LinearAlgebra.contDiff_fund_snd_mul_apply hA (Dynamics.stm_hasDerivAt hA)
+    LinearSystems.stateTransitionMatrix_self t B i j
 
 end powerlib.Periodic

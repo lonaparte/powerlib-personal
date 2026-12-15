@@ -580,7 +580,7 @@ and a left eigenvector `ℓ ≠ 0`, `ℓᵀ M = μ ℓᵀ`: with the projected o
   have hΦ0 : ∀ s, transition A s s = 1 := LinearSystems.stateTransitionMatrix_self
   have hs := Stochastic.PeriodicCov.pullbackCov_strobe hA hQ hΦ hΦ0 hβ hK hqb hT.le 0
   rw [Stochastic.PeriodicCov.pullbackCov_add_period
-    (Stochastic.PeriodicCov.transition_shift hA hP hT) hQper] at hs
+    (Periodic.transition_add_period_of_periodic hA hP hT) hQper] at hs
   simp only [zero_add] at hs
   have hM : monodromy A T 0 = transition A T 0 := by rw [monodromy, zero_add]
   rw [hM] at hℓ hρ

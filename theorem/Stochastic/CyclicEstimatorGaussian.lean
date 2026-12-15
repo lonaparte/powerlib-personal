@@ -88,15 +88,12 @@ Results.
 * `abs_cov_lagProduct_add_le`, `rowSum_cov_lagProduct_add_le` — uncentred lag products
   `(μ + X)(μ + X)` with `|μ| ≤ μ₀`: `|Cov(Z_m, Z_n)| ≤ 2c² q^{|m − n|} + 4μ₀² c e^{β|τ|}
   q'^{|m − n|}` (`q' = e^{−βh}`) and the corresponding row sums.
-* `norm_cyclicMeanSeq_sub_le` — `‖R̄_N(a) − R̄_N(b)‖ ≤ (1/N) Σ_{m<N} |a_m − b_m|`.
 * `integral_stateFrom_const`, `abs_integral_stateFrom_const_le` — from `x(0) = y`:
   `E x(t) = Φ(t, 0) y`, `|E x_i(t)| ≤ K e^{−βt} Σ_l |y_l|`.
 * `lagRecord_shortMemory_const`, `cyclicEst_dev_le_lagRecord_const` — short memory and the
   deviation bound for the uncentred record from `x(0) = y`.
 * `norm_cyclicMean_lagRecord_const_sub_le` — its bias against the record from rest:
   `≤ K²(Σ_l |y_l|)² e^{−βτ}/(N(1 − e^{−2βh}))`.
-* `periodicCyclicLimit`, `norm_cyclicMeanSeq_periodic_sub_le` — the cyclic limit `R` of an
-  `M`-periodic sequence with `|a_m| ≤ D` and the rate `‖R̄_K − R‖ ≤ M D (2 + 2/‖1 − e^{−iαM}‖)/K`.
 * `covariance_stateFrom_of_le` — from a random `x₀` uncorrelated with the noise, `s ≤ t`:
   `Cov(x_i(t), x_j(s)) = (Φ(t, s) ltvCov(P₀)(s))_{ij}`.
 * `norm_cyclicMean_lagRecord_sub_autoCov_le` — bias against the sampled periodic autocovariance:
@@ -377,20 +374,6 @@ variable {Ω S : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : S → �
             (by positivity))
     _ = _ := by ring
 
-/-- `‖(1/N) Σ_{m<N} e^{−iαm} a_m − (1/N) Σ_{m<N} e^{−iαm} b_m‖ ≤ (1/N) Σ_{m<N} |a_m − b_m|`. -/
-@[tmio T, powerlib_foundation] theorem norm_cyclicMeanSeq_sub_le (a b : ℕ → ℝ) (α : ℝ) (N : ℕ) :
-    ‖Cyclo.cyclicMeanSeq a α N - Cyclo.cyclicMeanSeq b α N‖ ≤
-      (N : ℝ)⁻¹ * ∑ m ∈ range N, |a m - b m| := by
-  unfold Cyclo.cyclicMeanSeq
-  rw [← mul_sub, ← Finset.sum_sub_distrib, norm_mul, norm_inv, Complex.norm_natCast]
-  refine mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans (Finset.sum_le_sum fun m _ => ?_))
-    (by positivity)
-  rw [← mul_sub, norm_mul, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
-  have : ‖Complex.exp (-(α * m * Complex.I))‖ = 1 := by
-    rw [show -(α * m * Complex.I) = ((-(α * m) : ℝ) : ℂ) * Complex.I by push_cast; ring]
-    exact Complex.norm_exp_ofReal_mul_I _
-  rw [this, one_mul]
-
 /-- Cyclic means of sequences that differ by at most a geometric sequence: if
 `|a_m − b_m| ≤ C r^m` with `0 ≤ r < 1`, then `‖R̄_N(a) − R̄_N(b)‖ ≤ C/(N(1 − r))`. -/
 @[tmio T, powerlib_foundation] private theorem norm_cyclicMeanSeq_sub_le_geom {a b : ℕ → ℝ}
@@ -401,107 +384,11 @@ variable {Ω S : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : S → �
     rw [geom_sum_eq hr1.ne, show (r ^ N - 1) / (r - 1) = (1 - r ^ N) / (1 - r) by
       rw [← neg_sub, ← neg_sub 1, neg_div_neg_eq]]
     exact div_le_div_of_nonneg_right (by linarith [pow_nonneg hr0 N]) (by linarith)
-  calc _ ≤ (N : ℝ)⁻¹ * ∑ m ∈ range N, |a m - b m| := norm_cyclicMeanSeq_sub_le _ _ α N
+  calc _ ≤ (N : ℝ)⁻¹ * ∑ m ∈ range N, |a m - b m| := Cyclo.norm_cyclicMeanSeq_sub_le _ _ α N
     _ ≤ (N : ℝ)⁻¹ * ∑ m ∈ range N, C * r ^ m := by gcongr with m; exact hab m
     _ = (N : ℝ)⁻¹ * (C * ∑ m ∈ range N, r ^ m) := by rw [← Finset.mul_sum]
     _ ≤ (N : ℝ)⁻¹ * (C * (1 / (1 - r))) := by gcongr
     _ = _ := by simp only [div_eq_mul_inv, mul_inv]; ring
-
-/-- The cyclic limit of an `M`-periodic sequence (`Cyclo.tendsto_cyclicMeanSeq_periodic`): the
-discrete Fourier coefficient `(1/M) Σ_{m<M} a_m e^{−iαm}` when `e^{−iαM} = 1`, else `0`. -/
-def periodicCyclicLimit (a : ℕ → ℝ) (α : ℝ) (M : ℕ) : ℂ :=
-  if Complex.exp (-(α * M * Complex.I)) = 1 then
-    (M : ℂ)⁻¹ * ∑ m ∈ range M, Complex.exp (-(α * m * Complex.I)) * a m else 0
-
-/-- **Rate of the cyclic mean of a periodic sequence.** For an `M`-periodic sequence with
-`|a_m| ≤ D` and `K ≥ 1` samples, `‖R̄_K − R‖ ≤ M D (2 + 2/‖1 − e^{−iαM}‖)/K`, `R` its cyclic
-limit (`periodicCyclicLimit`; the term `2/‖1 − e^{−iαM}‖` is `0` when `e^{−iαM} = 1`). -/
-@[tmio T, powerlib_foundation] theorem norm_cyclicMeanSeq_periodic_sub_le {a : ℕ → ℝ} {M : ℕ}
-    (hM : 0 < M) (hper : ∀ m, a (m + M) = a m) {D : ℝ} (hD : ∀ m, |a m| ≤ D) (α : ℝ) {K : ℕ}
-    (hK : 0 < K) :
-    ‖Cyclo.cyclicMeanSeq a α K - periodicCyclicLimit a α M‖ ≤
-      M * D * (2 + 2 / ‖1 - Complex.exp (-(α * M * Complex.I))‖) / K := by
-  set q := Complex.exp (-(α * M * Complex.I)) with hqdef
-  set b : ℕ → ℂ := fun m => Complex.exp (-(α * m * Complex.I)) * a m with hbdef
-  set S : ℕ → ℂ := fun K => ∑ m ∈ range K, b m with hSdef
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have hexp : ∀ m : ℕ, ‖Complex.exp (-(α * m * Complex.I))‖ = 1 := fun m => by
-    rw [Complex.norm_exp]; simp
-  have hq1 : ‖q‖ = 1 := hexp M
-  have hb : ∀ m, ‖b m‖ ≤ D := fun m => by
-    rw [hbdef, norm_mul, hexp, one_mul, Complex.norm_real, Real.norm_eq_abs]; exact hD m
-  have hbper : ∀ m, b (m + M) = q * b m := fun m => by
-    simp only [hbdef, hqdef]
-    rw [hper, ← mul_assoc, ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
-  have hSle : ∀ R, ‖S R‖ ≤ R * D := fun R => by
-    refine (norm_sum_le _ _).trans ?_
-    simpa using Finset.sum_le_sum (s := range R) fun m _ => hb m
-  have hNK : ∀ K, S (M + K) = S M + q * S K := fun K => by
-    simp only [hSdef]
-    rw [Finset.sum_range_add, Finset.mul_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun m _ => ?_
-    rw [add_comm, hbper]
-  have hdec : ∀ Q R, S (M * Q + R) = (∑ j ∈ range Q, q ^ j) * S M + q ^ Q * S R := by
-    intro Q R
-    induction Q with
-    | zero => simp
-    | succ Q ih =>
-      rw [show M * (Q + 1) + R = M + (M * Q + R) by ring, hNK, ih, Finset.sum_range_succ',
-        pow_succ]
-      simp only [pow_zero, pow_succ]
-      rw [← Finset.sum_mul]
-      ring
-  have hK' : (0 : ℝ) < K := by exact_mod_cast hK
-  have hMr : (0 : ℝ) < M := by exact_mod_cast hM
-  obtain ⟨Q, R, hR, hKQR⟩ : ∃ Q R, R < M ∧ K = M * Q + R :=
-    ⟨K / M, K % M, Nat.mod_lt K hM, (Nat.div_add_mod K M).symm⟩
-  have hRM : (R : ℝ) ≤ M := by exact_mod_cast hR.le
-  have hmean : Cyclo.cyclicMeanSeq a α K - periodicCyclicLimit a α M =
-      (K : ℂ)⁻¹ * (S K - K * periodicCyclicLimit a α M) := by
-    rw [Cyclo.cyclicMeanSeq, mul_sub, ← mul_assoc, inv_mul_cancel₀ (by exact_mod_cast hK.ne'),
-      one_mul]
-  rw [hmean, norm_mul, norm_inv, Complex.norm_natCast, inv_mul_eq_div]
-  refine div_le_div_of_nonneg_right ?_ hK'.le
-  have h2 : 0 ≤ 2 / ‖1 - q‖ := by positivity
-  by_cases hq : q = 1
-  · have hL : periodicCyclicLimit a α M = (M : ℂ)⁻¹ * S M := by
-      rw [periodicCyclicLimit, ← hqdef]; simp only [hq, ↓reduceIte, hSdef, hbdef]
-    have hM0 : (M : ℂ) ≠ 0 := by exact_mod_cast hM.ne'
-    have e : S K - K * periodicCyclicLimit a α M = S R - R * ((M : ℂ)⁻¹ * S M) := by
-      rw [hL, hKQR, hdec, hq]
-      simp only [one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one, one_mul]
-      push_cast
-      field_simp
-      ring
-    rw [e]
-    refine (norm_sub_le _ _).trans ?_
-    rw [norm_mul, norm_mul, norm_inv, Complex.norm_natCast, Complex.norm_natCast]
-    have h1 := hSle R
-    have h3 : (M : ℝ)⁻¹ * ‖S M‖ ≤ D := by
-      rw [inv_mul_le_iff₀ hMr]; exact hSle M
-    calc ‖S R‖ + R * ((M : ℝ)⁻¹ * ‖S M‖) ≤ R * D + R * D := by gcongr
-      _ ≤ M * D * 2 := by nlinarith
-      _ ≤ M * D * (2 + 2 / ‖1 - q‖) := by gcongr; linarith
-  · have hL : periodicCyclicLimit a α M = 0 := by
-      rw [periodicCyclicLimit, ← hqdef]; simp only [hq, ↓reduceIte]
-    have hq0 : 0 < ‖1 - q‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hq))
-    have hG : ‖∑ j ∈ range Q, q ^ j‖ ≤ 2 / ‖1 - q‖ := by
-      rw [le_div_iff₀ hq0, ← norm_mul, show (∑ j ∈ range Q, q ^ j) * (1 - q) = 1 - q ^ Q by
-        rw [← neg_sub, mul_neg, geom_sum_mul, neg_sub]]
-      refine (norm_sub_le _ _).trans ?_
-      rw [norm_one, norm_pow, hq1, one_pow]; norm_num
-    rw [hL, mul_zero, sub_zero, hKQR, hdec]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_mul, norm_mul, norm_pow, hq1, one_pow, one_mul]
-    calc ‖∑ j ∈ range Q, q ^ j‖ * ‖S M‖ + ‖S R‖ ≤ 2 / ‖1 - q‖ * (M * D) + R * D := by
-          gcongr
-          · exact hSle M
-          · exact hSle R
-      _ ≤ M * D * (2 + 2 / ‖1 - q‖) := by nlinarith
 
 /-! ## The state of a linear SDE -/
 
@@ -633,25 +520,12 @@ noise values (Riemann sums of its Wiener integrals). -/
     (B : Matrix (Fin n) ι ℝ) (hc : ∀ k ω, Continuous fun u => W k u ω) (p : ℝ≥0 × Fin n) :
     ∃ f : ℕ → Ω → ℝ, (∀ N, f N ∈ Submodule.span ℝ (Set.range fun q : ι × ℝ => W q.1 q.2)) ∧
       ∀ ω, Tendsto (fun N => f N ω) atTop (𝓝 (stateRest A B W p ω)) := by
-  obtain ⟨⟨t, ht⟩, i⟩ := p
-  set G : ι × ℝ → Ω → ℝ := fun q => W q.1 q.2 with hGdef
-  have hmem : ∀ (k : ι) (u c : ℝ), c • G (k, u) ∈ Submodule.span ℝ (Set.range G) :=
-    fun k u c => Submodule.smul_mem _ c (Submodule.subset_span ⟨(k, u), rfl⟩)
-  set g : ι → ℝ → ℝ := fun k r => (Periodic.transition A t r * B) i k with hgdef
-  refine ⟨fun N => ∑ k, ((g k t) • G (k, t) - (g k 0) • G (k, 0) - ∑ r ∈ range N,
-    (t / N * deriv (g k) (r * (t / N))) • G (k, r * (t / N))), fun N => ?_, fun ω => ?_⟩
-  · exact Submodule.sum_mem _ fun k _ => Submodule.sub_mem _ (Submodule.sub_mem _
-      (hmem _ _ _) (hmem _ _ _)) (Submodule.sum_mem _ fun r _ => hmem _ _ _)
-  · rw [stateRest_eq]
-    simp only [Finset.sum_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hGdef]
-    refine tendsto_finsetSum _ fun k _ => ?_
-    have h := Wiener.tendsto_wienerIntegral_riemann
-      (Strobo.contDiff_transition_right_mul_apply hA t B i k) (hc k ω) ht
-    refine h.congr fun N => ?_
-    simp only [hgdef]
-    congr 1
-    · ring
-    · exact Finset.sum_congr rfl fun r _ => by ring
+  obtain ⟨f, hf, hlim⟩ := Wiener.exists_tendsto_span_wienerIntegral
+    (S := Submodule.span ℝ (Set.range fun q : ι × ℝ => W q.1 q.2))
+    (g := fun k r => (Periodic.transition A p.1 r * B) p.2 k)
+    (fun k => Periodic.contDiff_transition_right_mul_apply hA _ B _ k) hc
+    (fun k u => Submodule.subset_span ⟨(k, u), rfl⟩) p.1.2
+  exact ⟨f, hf, fun ω => by rw [stateRest_eq]; exact hlim ω⟩
 
 /-- **The state of a linear SDE with jointly Gaussian initial state and noise is a Gaussian
 process.** If `x₀` and the noise values form a Gaussian process (`Strobo.noiseFamily x₀ W`; e.g.
@@ -673,7 +547,7 @@ values (`Wiener.isGaussianProcess_of_tendsto_span`). -/
     refine AEMeasurable.add (Finset.aemeasurable_fun_sum _ fun l _ =>
       (hG.aemeasurable (Sum.inl l)).const_mul _) (Measurable.aemeasurable ?_)
     exact Finset.measurable_sum _ fun k _ => Wiener.measurable_wienerIntegral (hc k) (hm k)
-      (Strobo.contDiff_transition_right_mul_apply hA _ B _ k) _
+      (Periodic.contDiff_transition_right_mul_apply hA _ B _ k) _
   · obtain ⟨f, hf, hlim⟩ := exists_tendsto_span_stateRest hA B hc p
     refine ⟨fun N => ∑ l, Periodic.transition A p.1 0 p.2 l • Strobo.noiseFamily x₀ W
       (Sum.inl l) + f N, fun N => Submodule.add_mem _ (Submodule.sum_mem _ fun l _ =>
@@ -697,7 +571,7 @@ omit [Fintype ι] in
     (p : ℝ≥0 × Fin n) : MemLp (stateRest A B W p) 2 P := by
   rw [stateRest_eq]
   exact memLp_finsetSum _ fun k _ =>
-    hB.memLp_wienerIntegral k p.1.2 (Strobo.contDiff_transition_right_mul_apply hA _ B _ k)
+    hB.memLp_wienerIntegral k p.1.2 (Periodic.contDiff_transition_right_mul_apply hA _ B _ k)
 
 /-- An initial state uncorrelated with the noise is uncorrelated with the response from rest. -/
 @[tmio T, powerlib_foundation] private theorem cov_init_stateRest [IsProbabilityMeasure P]
@@ -706,7 +580,7 @@ omit [Fintype ι] in
     (hx₀ : ∀ l, MemLp (fun ω => x₀ ω l) 2 P)
     (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0) (l : Fin n) (p : ℝ≥0 × Fin n) :
     cov[fun ω => x₀ ω l, stateRest A B W p; P] = 0 := by
-  have hg := fun k => Strobo.contDiff_transition_right_mul_apply hA (p.1 : ℝ) B p.2 k
+  have hg := fun k => Periodic.contDiff_transition_right_mul_apply hA (p.1 : ℝ) B p.2 k
   have hw := fun k => hB.memLp_wienerIntegral k p.1.2 (hg k)
   have e := covariance_fun_sum_right (μ := P) hw (hx₀ l)
   beta_reduce at e
@@ -1077,7 +951,7 @@ geometrically; so the cyclic means of the expected records differ by
           congr 2
           ring
   calc _ ≤ (N : ℝ)⁻¹ * ∑ m ∈ range N, |P[lagRecord A B (fun _ => y) W h τ a b m] -
-        P[lagRecord A B (fun _ => 0) W h τ a b m]| := norm_cyclicMeanSeq_sub_le _ _ α N
+        P[lagRecord A B (fun _ => 0) W h τ a b m]| := Cyclo.norm_cyclicMeanSeq_sub_le _ _ α N
     _ ≤ (N : ℝ)⁻¹ * ∑ m ∈ range N,
         K ^ 2 * Sy ^ 2 * Real.exp (-(β * τ)) * Real.exp (-(2 * β * h)) ^ m := by
         gcongr with m
@@ -1291,12 +1165,12 @@ approach the sampled periodic autocovariance `c_m = (Φ(mh + τ, mh) P̄(mh))_{a
 `‖Φ(t, s)‖ ≤ K e^{−β(t − s)}`, and let `x₀` be square integrable and uncorrelated with the noise
 (arbitrary mean and covariance `P₀`). The sampled periodic autocovariance
 `c_m = (Φ(mh + τ, mh) P̄(mh))_{ab}` is `M`-periodic with `|c_m| ≤ D = K³‖B Q Bᵀ‖e^{−βτ}/(2β)`,
-and the expected record means converge to its cyclic limit `R = periodicCyclicLimit c α M` (the
-limit of `Cyclo.tendsto_cyclicMeanSeq_periodic`) at the rate, for `N ≥ 1`,
+and the expected record means converge to its cyclic limit `R = Cyclo.periodicCyclicLimit c α M`
+(the limit of `Cyclo.tendsto_cyclicMeanSeq_periodic`) at the rate, for `N ≥ 1`,
 `‖R̄_N − R‖ ≤ (K²(Σ_l |E x₀_l|)² + K³‖P₀ − P̄(0)‖) e^{−βτ}/(N(1 − e^{−2βh})) +
 M D (2 + 2/‖1 − e^{−iαM}‖)/N` (`norm_cyclicMean_lagRecord_sub_autoCov_le`,
-`norm_cyclicMeanSeq_periodic_sub_le`); both terms are `O(1/N)`, and with `0 < 1 − e^{−2βh} ≤ 1`
-the sum is at most `C/(N(1 − e^{−2βh}))`. -/
+`Cyclo.norm_cyclicMeanSeq_periodic_sub_le`); both terms are `O(1/N)`, and with
+`0 < 1 − e^{−2βh} ≤ 1` the sum is at most `C/(N(1 − e^{−2βh}))`. -/
 @[tmio T, powerlib_foundation] theorem norm_cyclicMean_lagRecord_sub_periodicCyclicLimit_le
     [IsProbabilityMeasure P] (hA : Continuous A) {M : ℕ} (hM : 0 < M) {h : ℝ} (hh : 0 < h)
     (hP : Function.Periodic A (M * h)) {K β : ℝ} (hβ : 0 < β)
@@ -1307,8 +1181,8 @@ the sum is at most `C/(N(1 − e^{−2βh}))`. -/
     (hx₀W : ∀ l k u, 0 ≤ u → ∫ ω, x₀ ω l * W k u ω ∂P = 0) {τ : ℝ} (hτ : 0 ≤ τ) (a b : Fin n)
     (α : ℝ) {N : ℕ} (hN : 0 < N) :
     ‖Cyclo.cyclicMeanSeq (fun m => P[lagRecord A B x₀ W h τ a b m]) α N -
-      periodicCyclicLimit (fun m => PeriodicSDE.autoCov (Periodic.transition A) (B * Q * Bᵀ) τ a b
-        (m * h)) α M‖ ≤
+      Cyclo.periodicCyclicLimit (fun m => PeriodicSDE.autoCov (Periodic.transition A)
+        (B * Q * Bᵀ) τ a b (m * h)) α M‖ ≤
       (K ^ 2 * (∑ l, |∫ ω, x₀ ω l ∂P|) ^ 2 + K ^ 3 * ‖initCov x₀ P -
         pullbackCov (Periodic.transition A) (fun _ => B * Q * Bᵀ) 0‖) * Real.exp (-(β * τ)) /
         (N * (1 - Real.exp (-(2 * β * h)))) +
@@ -1320,7 +1194,7 @@ the sum is at most `C/(N(1 − e^{−2βh}))`. -/
     exact (norm_nonneg _).trans h
   have hper : ∀ s t, s ≤ t → Periodic.transition A (t + M * h) (s + M * h) =
       Periodic.transition A t s :=
-    PeriodicCov.transition_shift hA hP (by positivity)
+    Periodic.transition_add_period_of_periodic hA hP (by positivity)
   set c : ℕ → ℝ := fun m => PeriodicSDE.autoCov (Periodic.transition A) (B * Q * Bᵀ) τ a b
     (m * h) with hcdef
   have hcper : ∀ m, c (m + M) = c m := fun m => by
@@ -1339,7 +1213,7 @@ the sum is at most `C/(N(1 − e^{−2βh}))`. -/
     (add_le_add ?_ ?_)
   · exact norm_cyclicMean_lagRecord_sub_autoCov_le hA hβ hK B hB hx₀ hx₀W hh hτ
       a b α N
-  · exact norm_cyclicMeanSeq_periodic_sub_le hM hcper hcD α hN
+  · exact Cyclo.norm_cyclicMeanSeq_periodic_sub_le hM hcper hcD α hN
 
 end SDE
 

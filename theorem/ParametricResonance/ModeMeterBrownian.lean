@@ -73,8 +73,7 @@ samples `z_k = ℓ ⬝ x(kT)` converges in probability to `μ`. -/
       (fun _ => μ) := by
   have : IsProbabilityMeasure P := hx0.isProbabilityMeasure
   exact tendstoInMeasure_ywEst_stroboscopic (W := fun j u => β j u.toNNReal) hA hP hT B
-    (Stochastic.Wiener.isBrownianType_brownian hβ (fun j l hjl s t =>
-      (hind.indepFun hjl).comp (measurable_pi_apply s) (measurable_pi_apply t)) hβc hβm)
+    (Stochastic.Wiener.isBrownianType_brownian_of_iIndepFun hβ hind hβc hβm)
     hxc hsol hx0m
     (isGaussianProcess_noiseFamily_preBrownian hβ hind hx0 hx0β)
     (fun i j u _ => integral_mul_preBrownian hβ hx0 hx0β i j u) hℓ hμ hq

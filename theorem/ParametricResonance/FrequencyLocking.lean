@@ -3,6 +3,7 @@ import theorem.Periodic.CombinationFrequencies
 import theorem.ParametricResonance.SubharmonicContent
 import theorem.Periodic.LTI
 import theorem.LTI.HarmonicTransfer
+import theorem.Stochastic.Cyclostationary
 
 /-! # Frequency locking: the pump-frequency signature of a parametric oscillation
 
@@ -82,6 +83,8 @@ Results.
   periodic input shows a half-integer line form a finite set.
 * `line_of_re` — the lines of `Re f`, `f(t + T) = u f(t)`, `|u| = 1`, satisfy `e^{iνT} ∈ {u, ū}`.
 * `unlocked_of_im_ne_zero` — `Im u ≠ 0`: no line at `mπ/T`.
+* `cyclicMean_nat_mul_eq_windowMean` — over whole periods the cyclic mean
+  `Stochastic.Cyclo.cyclicMean` is the window mean `windowMean`.
 * `periodic_line` — every line of a continuous `T`-periodic real signal lies on `Ωℤ` (the input
   record's lines are harmonics `KΩ`).
 * `pair_sum` — two lines of two signals with the same multiplier, `ν₁ − ν₂ ∉ Ωℤ`, satisfy
@@ -709,21 +712,34 @@ locked lattice: a mode of a non-real multiplier has no line at `kΩ` nor at `(k 
   · exact exists_int_of_exp_eq_one hT (by rw [hsum, e1, e2, mul_comm, huc])
   · exact (hsame _ hconj0 e1 e2).elim
 
+/-- **Bridge to the cyclic means.** Over whole periods, the cyclic mean of a real signal is its
+window mean: `Cyclo.cyclicMean f α (nT) = windowMean T f α n`. -/
+@[tmio T, powerlib_foundation] theorem cyclicMean_nat_mul_eq_windowMean (f : ℝ → ℝ) (α : ℝ)
+    (n : ℕ) :
+    Stochastic.Cyclo.cyclicMean f α (n * T) = windowMean T (fun t => (f t : ℂ)) α n := by
+  simp only [Stochastic.Cyclo.cyclicMean, windowMean]
+  congr 1
+  · push_cast; rw [one_div]
+  · congr 1; funext t; congr 2; ring
+
 /-- **The lines of a periodic record lie on `Ωℤ`.** Every line `ν` of a continuous `T`-periodic
 real signal (the mechanical-power record, or the forced part of a response) — its long-window
 mean content at `ν` does not tend to `0` — is an integer multiple of `Ω = 2π/T`: a line read in
-the input record is a harmonic `KΩ`, from which `Ω` is estimated. -/
+the input record is a harmonic `KΩ`, from which `Ω` is estimated (`Cyclo.tendsto_cyclicMean_off`
+along the windows `L = nT`). -/
 @[tmio T, powerlib_foundation] theorem periodic_line (hT : 0 < T) {g : ℝ → ℝ}
     (hg : Continuous g) (hgT : Periodic g T) {ν : ℝ}
     (hν : ¬ Tendsto (windowMean T (fun t => (g t : ℂ)) ν) atTop (𝓝 0)) :
     ∃ n : ℤ, ν = n * (2 * Real.pi / T) := by
-  have hf : ContinuousOn (fun t => (g t : ℂ)) (Ici 0) :=
-    (Complex.continuous_ofReal.comp hg).continuousOn
-  have hν' : ¬ Tendsto (windowMean T (fun t => (((g t : ℂ)).re : ℂ)) ν) atTop (𝓝 0) := by
-    simpa only [Complex.ofReal_re] using hν
-  rcases line_of_re hT hf (u := 1) (by simp) (fun t _ => by rw [hgT t, one_mul]) hν' with h | h
-  · exact exists_int_of_exp_eq_one hT h
-  · exact exists_int_of_exp_eq_one hT (by rw [h, map_one])
+  by_contra h
+  push Not at h
+  refine hν ?_
+  have hoff := Stochastic.Cyclo.tendsto_cyclicMean_off hT hg hgT (α := ν) fun k => by
+    have hk := h k
+    rwa [show (k : ℝ) * (2 * Real.pi / T) = 2 * Real.pi * k / T by ring] at hk
+  have hL : Tendsto (fun n : ℕ => (n : ℝ) * T) atTop atTop :=
+    tendsto_natCast_atTop_atTop.atTop_mul_const hT
+  exact (hoff.comp hL).congr fun n => cyclicMean_nat_mul_eq_windowMean g ν n
 
 variable {X : Type*} [Fintype X] [DecidableEq X] {A : ℝ → Matrix X X ℝ}
 

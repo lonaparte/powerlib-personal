@@ -24,6 +24,9 @@ Ex. 2.2.29 / Thm 2.2.30 (Gaussian vectors, rate `|x|²/2` at speed `ε`) and the
 (Schilder) through finite-dimensional projections; work-sync theory/T-large-deviations.md.
 
 Results.
+* `lintegral_exp_mul_sq_gaussianReal`, `integral_exp_mul_add_sq_gaussianReal` — the shifted
+  Gaussian quadratic exponential `E e^{t(c + X)²} = (1 − 2qt)^{−1/2} e^{tc²/(1 − 2qt)}`,
+  `X ~ N(0, q)`, `2qt < 1` (lower-integral and Bochner forms).
 * `gaussLaw`, `gaussRate`; `integral_exp_mul_sq_gaussianReal`
   (`E exp((1 − δ) Y²/(2ε)) = δ^{−1/2}` for `Y ~ N(0, ε)`);
   `gaussLaw_sq_ge_le` (chi-square Chernoff bound
@@ -51,28 +54,84 @@ instance (d : ℕ) (ε : ℝ) : IsProbabilityMeasure (gaussLaw d ε) := by
 
 /-! ## One-dimensional Gaussian estimates -/
 
-/-- `E exp((1 − δ) Y²/(2ε)) = δ^{−1/2}` for `Y ~ N(0, ε)`, `ε, δ > 0`. -/
+/-- **One noncentral square**: `E e^{t(c + σY)²} = (1 − 2σ²t)^{−1/2} e^{tc²/(1 − 2σ²t)}` for
+`Y ~ N(0, 1)` and `2σ²t < 1`. -/
+@[tmio T, powerlib_foundation]
+theorem lintegral_exp_mul_sq_gaussianReal (c σ : ℝ) {t : ℝ} (ht : 2 * σ ^ 2 * t < 1) :
+    ∫⁻ y, ENNReal.ofReal (Real.exp (t * (c + σ * y) ^ 2)) ∂gaussianReal 0 1 =
+      ENNReal.ofReal ((1 / (1 - 2 * σ ^ 2 * t)) ^ (1 / 2 : ℝ) *
+        Real.exp (t * c ^ 2 / (1 - 2 * σ ^ 2 * t))) := by
+  have hw : 0 < 1 - 2 * σ ^ 2 * t := by linarith
+  have hw' : 1 - 2 * σ ^ 2 * t ≠ 0 := hw.ne'
+  set b := (1 - 2 * σ ^ 2 * t) / 2 with hb_def
+  have hb : 0 < b := by positivity
+  set y₀ := 2 * t * σ * c / (1 - 2 * σ ^ 2 * t) with hy₀
+  set K := (√(2 * Real.pi))⁻¹ * Real.exp (t * c ^ 2 / (1 - 2 * σ ^ 2 * t)) with hK
+  rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
+    lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF 0 1) (by fun_prop)]
+  have hpt : ∀ y, gaussianPDF 0 1 y * ENNReal.ofReal (Real.exp (t * (c + σ * y) ^ 2)) =
+      ENNReal.ofReal K * ENNReal.ofReal (Real.exp (-b * (y - y₀) ^ 2)) := fun y => by
+    rw [gaussianPDF, ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _),
+      ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    rw [gaussianPDFReal, hK, NNReal.coe_one, mul_one, mul_assoc, mul_assoc, ← Real.exp_add,
+      ← Real.exp_add]
+    congr 2
+    rw [hb_def, hy₀]
+    generalize hw2 : 1 - 2 * σ ^ 2 * t = w at hw' ⊢
+    field_simp
+    subst hw2
+    ring
+  simp only [Pi.mul_apply, hpt]
+  rw [lintegral_const_mul _ (by fun_prop),
+    lintegral_sub_right_eq_self (fun y => ENNReal.ofReal (Real.exp (-b * y ^ 2))) y₀,
+    ← ofReal_integral_eq_lintegral_ofReal (integrable_exp_neg_mul_sq hb)
+      (ae_of_all _ fun _ => (Real.exp_pos _).le), integral_gaussian,
+    ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  have h2 : √(2 * Real.pi) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
+  rw [hK, hb_def, ← Real.sqrt_eq_rpow,
+    show Real.pi / ((1 - 2 * σ ^ 2 * t) / 2) = (2 * Real.pi) * (1 / (1 - 2 * σ ^ 2 * t)) by
+      field_simp,
+    Real.sqrt_mul (show (0 : ℝ) ≤ 2 * Real.pi by positivity) (1 / (1 - 2 * σ ^ 2 * t)),
+    show ∀ a b c : ℝ, a⁻¹ * b * (a * c) = (a⁻¹ * a) * (c * b) from fun a b c => by ring,
+    inv_mul_cancel₀ h2, one_mul]
+
+/-- **Shifted Gaussian quadratic exponential (Bochner form).** For `X ~ N(0, q)` and `2qt < 1`
+(either sign of `t`, any shift `c`): `E e^{t(c + X)²} = (1 − 2qt)^{−1/2} e^{tc²/(1 − 2qt)}`
+(`lintegral_exp_mul_sq_gaussianReal` with `X = √q Y`). -/
+@[tmio T, powerlib_foundation] theorem integral_exp_mul_add_sq_gaussianReal (q : ℝ≥0) (c : ℝ)
+    {t : ℝ} (ht : 2 * q * t < 1) :
+    ∫ x, Real.exp (t * (c + x) ^ 2) ∂gaussianReal 0 q =
+      (1 / (1 - 2 * q * t)) ^ (1 / 2 : ℝ) * Real.exp (t * c ^ 2 / (1 - 2 * q * t)) := by
+  set σ : ℝ := √(q : ℝ) with hσ
+  have hσ2 : σ ^ 2 = q := Real.sq_sqrt q.2
+  have hmap : (gaussianReal 0 1).map (σ * ·) = gaussianReal 0 q := by
+    rw [gaussianReal_map_const_mul, mul_zero]
+    congr 1
+    ext
+    simp [hσ2]
+  have hl := lintegral_exp_mul_sq_gaussianReal c σ (t := t) (by rwa [hσ2])
+  rw [hσ2] at hl
+  have hw : 0 < 1 - 2 * (q : ℝ) * t := by linarith
+  rw [← hmap, integral_map (by fun_prop) (by fun_prop),
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ => (Real.exp_pos _).le)
+      (by fun_prop), hl,
+    ENNReal.toReal_ofReal (mul_nonneg (Real.rpow_nonneg (by positivity) _) (Real.exp_pos _).le)]
+
+/-- `E exp((1 − δ) Y²/(2ε)) = δ^{−1/2}` for `Y ~ N(0, ε)`, `ε, δ > 0` (the case `c = 0`,
+`t = (1 − δ)/(2ε)` of `integral_exp_mul_add_sq_gaussianReal`). -/
 @[tmio T, powerlib_foundation] theorem integral_exp_mul_sq_gaussianReal {ε δ : ℝ} (hε : 0 < ε)
     (hδ : 0 < δ) :
     ∫ y, Real.exp ((1 - δ) / (2 * ε) * y ^ 2) ∂(gaussianReal 0 (Real.toNNReal ε)) = (√δ)⁻¹ := by
-  have hv : Real.toNNReal ε ≠ 0 := by simpa using hε
   have hv' : ((Real.toNNReal ε : ℝ≥0) : ℝ) = ε := Real.coe_toNNReal _ hε.le
-  rw [integral_gaussianReal_eq_integral_smul hv]
-  have e : ∀ y : ℝ, gaussianPDFReal 0 (Real.toNNReal ε) y •
-      Real.exp ((1 - δ) / (2 * ε) * y ^ 2) =
-      (√(2 * π * ε))⁻¹ * Real.exp (-(δ / (2 * ε)) * y ^ 2) := by
-    intro y
-    rw [gaussianPDFReal, hv', smul_eq_mul, mul_assoc, ← Real.exp_add]
-    congr 2
-    field_simp
-    ring
-  simp_rw [e]
-  rw [integral_const_mul, integral_gaussian]
-  have h1 : π / (δ / (2 * ε)) = 2 * π * ε / δ := by field_simp
-  have h2 : 0 < √(2 * π * ε) := Real.sqrt_pos.mpr (by positivity)
-  have h3 : 0 < √δ := Real.sqrt_pos.mpr hδ
-  rw [h1, Real.sqrt_div (by positivity)]
-  field_simp
+  have e : 2 * ((Real.toNNReal ε : ℝ≥0) : ℝ) * ((1 - δ) / (2 * ε)) = 1 - δ := by
+    rw [hv']; field_simp
+  have h := integral_exp_mul_add_sq_gaussianReal (Real.toNNReal ε) 0 (t := (1 - δ) / (2 * ε))
+    (by rw [e]; linarith)
+  simp only [zero_add, e, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
+    zero_div, Real.exp_zero, mul_one, sub_sub_cancel] at h
+  rw [h, one_div, Real.inv_rpow hδ.le, ← Real.sqrt_eq_rpow]
 
 /-- **Chi-square Chernoff bound**: `P(|√ε Z|² ≥ 2a) ≤ e^{−(1−δ)a/ε} δ^{−d/2}` for
 `0 < δ ≤ 1`. -/

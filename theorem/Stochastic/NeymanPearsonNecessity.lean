@@ -24,7 +24,7 @@ Scope.
   powerful test of exact size `α` exists (`exists_most_powerful_level`).
 * Not done here: the UMP-invariant optimality of the unknown-variance CFAR test
   (`LineDetection.cfar_falseAlarm`): the invariance reduction to the maximal invariant is
-  `CFARInvariance.cfar_ump_invariant`; the density of the `F` statistic under the alternative
+  `NeymanPearson.cfar_ump_invariant`; the density of the `F` statistic under the alternative
   (non-central) is not in the library; several bins with product densities are the case `α = Π_j α_j` of this lemma (the
   most powerful test thresholds `Π_j f₁ⱼ/f₀ⱼ`, for the line problem `Σ_j log I₀(A|z_j|/s)`, not
   the energy sum).
@@ -100,31 +100,6 @@ def npTest (f₀ f₁ : α → ℝ) (c : ℝ) (γ : α → ℝ) : α → ℝ := 
   (((measurable_const : Measurable (1 : α → ℝ)).indicator hset)).add
     (hγ.mul ((measurable_const : Measurable (1 : α → ℝ)).indicator heq))
 
-/-- The integral identity behind the lemma:
-`∫ (φ* − φ)(f₁ − c f₀) = (∫ φ* f₁ − ∫ φ f₁) − c (∫ φ* f₀ − ∫ φ f₀)`, with the integrability
-of the four products. -/
-@[tmio T, powerlib_foundation] private theorem integral_np_identity {f₀ f₁ φ ψ : α → ℝ} {c : ℝ}
-    (hf₀ : Integrable f₀ ν) (hf₁ : Integrable f₁ ν) (hψm : AEStronglyMeasurable ψ ν)
-    (hψ : ∀ x, ‖ψ x‖ ≤ 1) (hφm : AEStronglyMeasurable φ ν) (hφ : ∀ x, ‖φ x‖ ≤ 1) :
-    Integrable (fun x => (ψ x - φ x) * (f₁ x - c * f₀ x)) ν ∧
-    ∫ x, (ψ x - φ x) * (f₁ x - c * f₀ x) ∂ν =
-      ((∫ x, ψ x * f₁ x ∂ν) - ∫ x, φ x * f₁ x ∂ν) -
-        c * ((∫ x, ψ x * f₀ x ∂ν) - ∫ x, φ x * f₀ x ∂ν) := by
-  have iT₀ : Integrable (fun x => ψ x * f₀ x) ν :=
-    hf₀.bdd_mul hψm (Filter.Eventually.of_forall hψ)
-  have iT₁ : Integrable (fun x => ψ x * f₁ x) ν :=
-    hf₁.bdd_mul hψm (Filter.Eventually.of_forall hψ)
-  have iφ₀ : Integrable (fun x => φ x * f₀ x) ν :=
-    hf₀.bdd_mul hφm (Filter.Eventually.of_forall hφ)
-  have iφ₁ : Integrable (fun x => φ x * f₁ x) ν :=
-    hf₁.bdd_mul hφm (Filter.Eventually.of_forall hφ)
-  have e : (fun x => (ψ x - φ x) * (f₁ x - c * f₀ x)) = fun x =>
-      (ψ x * f₁ x - φ x * f₁ x) - c * (ψ x * f₀ x - φ x * f₀ x) := funext fun x => by ring
-  have i1 : Integrable (fun x => ψ x * f₁ x - φ x * f₁ x) ν := iT₁.sub iφ₁
-  have i0 : Integrable (fun x => c * (ψ x * f₀ x - φ x * f₀ x)) ν := (iT₀.sub iφ₀).const_mul c
-  refine ⟨e ▸ i1.sub i0, ?_⟩
-  rw [e, integral_sub i1 i0, integral_const_mul, integral_sub iT₁ iφ₁, integral_sub iT₀ iφ₀]
-
 /-- **Neyman–Pearson, randomized boundary.** Integrable densities `f₀`, `f₁`, `c ≥ 0`,
 measurable likelihood-ratio regions, a measurable randomization `0 ≤ γ ≤ 1`: every test
 `0 ≤ φ ≤ 1` with `∫ φ f₀ ≤ ∫ φ* f₀` has `∫ φ f₁ ≤ ∫ φ* f₁`, `φ* = npTest f₀ f₁ c γ`. -/
@@ -134,17 +109,9 @@ measurable likelihood-ratio regions, a measurable randomization `0 ≤ γ ≤ 1`
     (hγ : ∀ x, 0 ≤ γ x ∧ γ x ≤ 1) (hf₀ : Integrable f₀ ν) (hf₁ : Integrable f₁ ν) (hc : 0 ≤ c)
     {φ : α → ℝ} (hφm : AEStronglyMeasurable φ ν) (hφ : ∀ x, 0 ≤ φ x ∧ φ x ≤ 1)
     (hsize : ∫ x, φ x * f₀ x ∂ν ≤ ∫ x, npTest f₀ f₁ c γ x * f₀ x ∂ν) :
-    ∫ x, φ x * f₁ x ∂ν ≤ ∫ x, npTest f₀ f₁ c γ x * f₁ x ∂ν := by
-  have hb : ∀ {ψ : α → ℝ}, (∀ x, 0 ≤ ψ x ∧ ψ x ≤ 1) → ∀ x, ‖ψ x‖ ≤ 1 := fun h x => by
-    rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith [(h x).1, (h x).2]
-  obtain ⟨-, hid⟩ := integral_np_identity (c := c) hf₀ hf₁
-    (measurable_npTest hset heq hγm).aestronglyMeasurable (hb (npTest_bounds hγ)) hφm (hb hφ)
-  have hpos : 0 ≤ ∫ x, (npTest f₀ f₁ c γ x - φ x) * (f₁ x - c * f₀ x) ∂ν :=
-    integral_nonneg fun x => npTest_pointwise f₀ f₁ c γ hφ x
-  rw [hid] at hpos
-  have : 0 ≤ c * ((∫ x, npTest f₀ f₁ c γ x * f₀ x ∂ν) - ∫ x, φ x * f₀ x ∂ν) :=
-    mul_nonneg hc (by linarith)
-  linarith
+    ∫ x, φ x * f₁ x ∂ν ≤ ∫ x, npTest f₀ f₁ c γ x * f₁ x ∂ν :=
+  integral_mul_le_of_pointwise hf₀ hf₁ hc (measurable_npTest hset heq hγm).aestronglyMeasurable
+    (npTest_bounds hγ) hφm hφ (npTest_pointwise f₀ f₁ c γ hφ) hsize
 
 /-- **Size of a constant randomization**: `∫ φ*_γ f₀ = ∫ 1{f₁ > c f₀} f₀ + γ ∫_{f₁ = c f₀} f₀`. -/
 @[tmio T, powerlib_foundation] theorem integral_npTest_const {f₀ f₁ : α → ℝ} {c : ℝ}
@@ -203,10 +170,8 @@ the size of `φ*`) agrees with `φ*` almost everywhere off the boundary `{f₁ =
     (hpow : ∫ x, npTest f₀ f₁ c γ x * f₁ x ∂ν ≤ ∫ x, φ x * f₁ x ∂ν) :
     (∀ᵐ x ∂ν, f₁ x ≠ c * f₀ x → φ x = npTest f₀ f₁ c γ x) ∧
       c * ((∫ x, npTest f₀ f₁ c γ x * f₀ x ∂ν) - ∫ x, φ x * f₀ x ∂ν) = 0 := by
-  have hb : ∀ {ψ : α → ℝ}, (∀ x, 0 ≤ ψ x ∧ ψ x ≤ 1) → ∀ x, ‖ψ x‖ ≤ 1 := fun h x => by
-    rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith [(h x).1, (h x).2]
   obtain ⟨hint, hid⟩ := integral_np_identity (c := c) hf₀ hf₁
-    (measurable_npTest hset heq hγm).aestronglyMeasurable (hb (npTest_bounds hγ)) hφm (hb hφ)
+    (measurable_npTest hset heq hγm).aestronglyMeasurable (npTest_bounds hγ) hφm hφ
   have hpos : ∀ x, 0 ≤ (npTest f₀ f₁ c γ x - φ x) * (f₁ x - c * f₀ x) :=
     fun x => npTest_pointwise f₀ f₁ c γ hφ x
   have hcs : 0 ≤ c * ((∫ x, npTest f₀ f₁ c γ x * f₀ x ∂ν) - ∫ x, φ x * f₀ x ∂ν) :=

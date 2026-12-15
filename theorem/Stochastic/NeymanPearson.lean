@@ -28,6 +28,9 @@ Systems" (2023) §3.
 
 Results.
 * `lrTest` — the likelihood-ratio test `1{f₁ > c f₀}`.
+* `integral_np_identity`, `integral_mul_le_of_pointwise` — `∫ (ψ − φ)(f₁ − c f₀) =
+  (∫ ψ f₁ − ∫ φ f₁) − c (∫ ψ f₀ − ∫ φ f₀)`; a test `0 ≤ ψ ≤ 1` with `(ψ − φ)(f₁ − c f₀) ≥ 0`
+  pointwise is at least as powerful as every `φ` of no larger size.
 * `integral_mul_le_lrTest` — **the Neyman–Pearson lemma**.
 * `integral_mul_le_threshold` — threshold tests on a statistic with a monotone likelihood ratio
   are most powerful at their level.
@@ -65,6 +68,50 @@ def lrTest (f₀ f₁ : α → ℝ) (c : ℝ) : α → ℝ :=
     push Not at h
     exact mul_nonneg_of_nonpos_of_nonpos (by linarith [(hφ x).1]) (by linarith)
 
+/-- The integral identity behind the lemma: for tests `0 ≤ ψ, φ ≤ 1`,
+`∫ (ψ − φ)(f₁ − c f₀) = (∫ ψ f₁ − ∫ φ f₁) − c (∫ ψ f₀ − ∫ φ f₀)`, with the integrability
+of the integrand. -/
+@[tmio T, powerlib_foundation] theorem integral_np_identity {f₀ f₁ φ ψ : α → ℝ} {c : ℝ}
+    (hf₀ : Integrable f₀ ν) (hf₁ : Integrable f₁ ν) (hψm : AEStronglyMeasurable ψ ν)
+    (hψ : ∀ x, 0 ≤ ψ x ∧ ψ x ≤ 1) (hφm : AEStronglyMeasurable φ ν)
+    (hφ : ∀ x, 0 ≤ φ x ∧ φ x ≤ 1) :
+    Integrable (fun x => (ψ x - φ x) * (f₁ x - c * f₀ x)) ν ∧
+    ∫ x, (ψ x - φ x) * (f₁ x - c * f₀ x) ∂ν =
+      ((∫ x, ψ x * f₁ x ∂ν) - ∫ x, φ x * f₁ x ∂ν) -
+        c * ((∫ x, ψ x * f₀ x ∂ν) - ∫ x, φ x * f₀ x ∂ν) := by
+  have hb : ∀ {θ : α → ℝ}, (∀ x, 0 ≤ θ x ∧ θ x ≤ 1) → ∀ x, ‖θ x‖ ≤ 1 := fun h x => by
+    rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith [(h x).1, (h x).2]
+  have iT₀ : Integrable (fun x => ψ x * f₀ x) ν :=
+    hf₀.bdd_mul hψm (Filter.Eventually.of_forall (hb hψ))
+  have iT₁ : Integrable (fun x => ψ x * f₁ x) ν :=
+    hf₁.bdd_mul hψm (Filter.Eventually.of_forall (hb hψ))
+  have iφ₀ : Integrable (fun x => φ x * f₀ x) ν :=
+    hf₀.bdd_mul hφm (Filter.Eventually.of_forall (hb hφ))
+  have iφ₁ : Integrable (fun x => φ x * f₁ x) ν :=
+    hf₁.bdd_mul hφm (Filter.Eventually.of_forall (hb hφ))
+  have e : (fun x => (ψ x - φ x) * (f₁ x - c * f₀ x)) = fun x =>
+      (ψ x * f₁ x - φ x * f₁ x) - c * (ψ x * f₀ x - φ x * f₀ x) := funext fun x => by ring
+  have i1 : Integrable (fun x => ψ x * f₁ x - φ x * f₁ x) ν := iT₁.sub iφ₁
+  have i0 : Integrable (fun x => c * (ψ x * f₀ x - φ x * f₀ x)) ν := (iT₀.sub iφ₀).const_mul c
+  refine ⟨e ▸ i1.sub i0, ?_⟩
+  rw [e, integral_sub i1 i0, integral_const_mul, integral_sub iT₁ iφ₁, integral_sub iT₀ iφ₀]
+
+/-- **Most powerful by pointwise domination.** For integrable densities `f₀`, `f₁`, `c ≥ 0` and
+tests `0 ≤ ψ, φ ≤ 1` with `(ψ − φ)(f₁ − c f₀) ≥ 0` pointwise: if `∫ φ f₀ ≤ ∫ ψ f₀`, then
+`∫ φ f₁ ≤ ∫ ψ f₁`. -/
+@[tmio T, powerlib_foundation] theorem integral_mul_le_of_pointwise {f₀ f₁ ψ φ : α → ℝ} {c : ℝ}
+    (hf₀ : Integrable f₀ ν) (hf₁ : Integrable f₁ ν) (hc : 0 ≤ c)
+    (hψm : AEStronglyMeasurable ψ ν) (hψ : ∀ x, 0 ≤ ψ x ∧ ψ x ≤ 1)
+    (hφm : AEStronglyMeasurable φ ν) (hφ : ∀ x, 0 ≤ φ x ∧ φ x ≤ 1)
+    (hpt : ∀ x, 0 ≤ (ψ x - φ x) * (f₁ x - c * f₀ x))
+    (hsize : ∫ x, φ x * f₀ x ∂ν ≤ ∫ x, ψ x * f₀ x ∂ν) :
+    ∫ x, φ x * f₁ x ∂ν ≤ ∫ x, ψ x * f₁ x ∂ν := by
+  obtain ⟨-, hid⟩ := integral_np_identity (c := c) hf₀ hf₁ hψm hψ hφm hφ
+  have hpos : 0 ≤ ∫ x, (ψ x - φ x) * (f₁ x - c * f₀ x) ∂ν := integral_nonneg hpt
+  rw [hid] at hpos
+  have : 0 ≤ c * ((∫ x, ψ x * f₀ x ∂ν) - ∫ x, φ x * f₀ x ∂ν) := mul_nonneg hc (by linarith)
+  linarith
+
 /-- **The Neyman–Pearson lemma.** Let `f₀`, `f₁` be integrable densities (with respect to a
 common measure `ν`) of the null and the alternative, `c ≥ 0`, and `φ* = 1{f₁ > c f₀}` the
 likelihood-ratio test. Every (randomized) test `0 ≤ φ ≤ 1` whose size does not exceed that of
@@ -74,38 +121,11 @@ likelihood-ratio test. Every (randomized) test `0 ≤ φ ≤ 1` whose size does 
     (hf₁ : Integrable f₁ ν) (hc : 0 ≤ c) {φ : α → ℝ}
     (hφm : AEStronglyMeasurable φ ν) (hφ : ∀ x, 0 ≤ φ x ∧ φ x ≤ 1)
     (hsize : ∫ x, φ x * f₀ x ∂ν ≤ ∫ x, lrTest f₀ f₁ c x * f₀ x ∂ν) :
-    ∫ x, φ x * f₁ x ∂ν ≤ ∫ x, lrTest f₀ f₁ c x * f₁ x ∂ν := by
-  have hTm : AEStronglyMeasurable (lrTest f₀ f₁ c) ν :=
+    ∫ x, φ x * f₁ x ∂ν ≤ ∫ x, lrTest f₀ f₁ c x * f₁ x ∂ν :=
+  integral_mul_le_of_pointwise hf₀ hf₁ hc
     ((measurable_const : Measurable (1 : α → ℝ)).indicator hset).aestronglyMeasurable
-  have hTb : ∀ x, ‖lrTest f₀ f₁ c x‖ ≤ 1 := fun x => by
-    rcases lrTest_mem f₀ f₁ c x with h | h <;> simp [h]
-  have hφb : ∀ x, ‖φ x‖ ≤ 1 := fun x => by
-    rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith [(hφ x).1, (hφ x).2]
-  have iT₀ : Integrable (fun x => lrTest f₀ f₁ c x * f₀ x) ν :=
-    hf₀.bdd_mul hTm (Filter.Eventually.of_forall hTb)
-  have iT₁ : Integrable (fun x => lrTest f₀ f₁ c x * f₁ x) ν :=
-    hf₁.bdd_mul hTm (Filter.Eventually.of_forall hTb)
-  have iφ₀ : Integrable (fun x => φ x * f₀ x) ν :=
-    hf₀.bdd_mul hφm (Filter.Eventually.of_forall hφb)
-  have iφ₁ : Integrable (fun x => φ x * f₁ x) ν :=
-    hf₁.bdd_mul hφm (Filter.Eventually.of_forall hφb)
-  have hpos : 0 ≤ ∫ x, (lrTest f₀ f₁ c x - φ x) * (f₁ x - c * f₀ x) ∂ν :=
-    integral_nonneg fun x => lrTest_pointwise f₀ f₁ c hφ x
-  have hexp : ∫ x, (lrTest f₀ f₁ c x - φ x) * (f₁ x - c * f₀ x) ∂ν =
-      ((∫ x, lrTest f₀ f₁ c x * f₁ x ∂ν) - ∫ x, φ x * f₁ x ∂ν) -
-        c * ((∫ x, lrTest f₀ f₁ c x * f₀ x ∂ν) - ∫ x, φ x * f₀ x ∂ν) := by
-    have e : (fun x => (lrTest f₀ f₁ c x - φ x) * (f₁ x - c * f₀ x)) = fun x =>
-        (lrTest f₀ f₁ c x * f₁ x - φ x * f₁ x) -
-          c * (lrTest f₀ f₁ c x * f₀ x - φ x * f₀ x) := funext fun x => by ring
-    have i1 : Integrable (fun x => lrTest f₀ f₁ c x * f₁ x - φ x * f₁ x) ν := iT₁.sub iφ₁
-    have i0 : Integrable (fun x => c * (lrTest f₀ f₁ c x * f₀ x - φ x * f₀ x)) ν :=
-      (iT₀.sub iφ₀).const_mul c
-    rw [e, integral_sub i1 i0, integral_const_mul,
-      integral_sub iT₁ iφ₁, integral_sub iT₀ iφ₀]
-  rw [hexp] at hpos
-  have : 0 ≤ c * ((∫ x, lrTest f₀ f₁ c x * f₀ x ∂ν) - ∫ x, φ x * f₀ x ∂ν) :=
-    mul_nonneg hc (by linarith)
-  linarith
+    (fun x => by rcases lrTest_mem f₀ f₁ c x with h | h <;> simp [h]) hφm hφ
+    (lrTest_pointwise f₀ f₁ c hφ) hsize
 
 /-- **Most powerful threshold tests under a monotone likelihood ratio.** If the rejection region
 `{T > t}` of a statistic `T` is a likelihood-ratio region `{f₁ > c f₀}` (`c ≥ 0`; e.g. the
