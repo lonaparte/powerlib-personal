@@ -1095,6 +1095,7 @@ import theorem.Periodic.NeimarkSackerCycles
 import theorem.Periodic.StrongResonanceReduction
 import theorem.Periodic.FloquetLyapunov
 import theorem.Periodic.NeimarkSackerJetCandidate
+import theorem.Periodic.StrongResonanceBoundaryReduction
 import theorem.Periodic.FrequencyConversion
 import theorem.Periodic.HarmonicTransfer
 import theorem.Periodic.FrequencyConversionUniform

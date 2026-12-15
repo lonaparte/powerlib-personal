@@ -70,7 +70,8 @@ Results.
 * The complex expansion: `coordPoly`, `ev_coordPoly`, `ordGE_coordPoly`, `ordGE_prod`,
   `multilinPoly`, `multilin_diag_eq_sum`, `cplx_smul`, `cplx_sum`, `ev_multilinPoly`,
   `ordGE_multilinPoly`, **`exists_cplx_expansion`**.
-* The Taylor polynomial: `jetMap`, `jetMap_zero`, `analyticAt_jetMap`, `hasFDerivAt_jetMap`.
+* The Taylor polynomial: `jetMap`, `jetMap_zero`, `analyticAt_jetMap`, `hasFDerivAt_jetMap`,
+  `candidate_of_jetMap` (the defect and the planar expansion of `T` hold for the map).
 * **The verdicts**: `exists_neimarkSacker_higher`, `orbit_of_neimarkSacker_higher_constructed`,
   `orbit_of_neimarkSacker_higher_field_constructed`.
 
@@ -751,6 +752,79 @@ variable {M : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
   {V : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin n)}
   {W : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin 2)}
 
+/-- **From the Taylor polynomial to the map.** Let `P` have the expansion of order `N` at its
+fixed point `p` with Taylor polynomial `T = jetMap M Pj N`, `W M = A W`, `W V = I`
+(`A = rotCLM μ`), and `φ = pairJetGraph H N`. If the defect of `T` along `x ↦ V x + φ x` is
+`O(‖x‖^N)` and the planar polynomial `W T(V x + φ x)` has the complex expansion `Pf` to order `N`,
+then the same holds for `P`: the defect `Q(P(p + V x + φ x) − p) − φ(W(P(p + V x + φ x) − p))` is
+`O(‖x‖^N)` and `cplx(W(P(p + V x + φ x) − p)) = Pf(cplx x) + O(‖x‖^{N+1})` (the remainder
+`P − p − T` is `O(‖x‖^{N+1})` along the candidate). -/
+@[tmio T, powerlib_foundation] theorem candidate_of_jetMap {P : ℝⁿ → ℝⁿ} {p : ℝⁿ} {μ : ℂ}
+    (hWM : ∀ e, W (M e) = Map.rotCLM μ (W e)) (hWV : ∀ x, W (V x) = x)
+    {Pj : FormalMultilinearSeries ℝ ℝⁿ ℝⁿ} {N : ℕ} {K ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖P (p + e) - p - M e - ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)‖ ≤
+      K * ‖e‖ ^ (N + 1))
+    (H : (j : ℕ) → ContinuousMultilinearMap ℝ (fun _ : Fin j => ℝ²) ℝⁿ)
+    (hD : (fun x : ℝ² => jetMap M Pj N (V x + pairJetGraph H N x) -
+        V (W (jetMap M Pj N (V x + pairJetGraph H N x))) -
+        pairJetGraph H N (W (jetMap M Pj N (V x + pairJetGraph H N x)))) =O[𝓝 0]
+          (fun x => ‖x‖ ^ N))
+    {Pf : MvPolynomial (Fin 2) ℂ}
+    (hs : (fun x : ℝ² => Map.cplx (W (jetMap M Pj N (V x + pairJetGraph H N x))) -
+          ev Pf (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1)) :
+    (fun x : ℝ² => pairProj V W (P (p + (V x + pairJetGraph H N x)) - p) -
+      pairJetGraph H N (W (P (p + (V x + pairJetGraph H N x)) - p))) =O[𝓝 0]
+        (fun x => ‖x‖ ^ N) ∧
+    (fun x : ℝ² => Map.cplx (W (P (p + (V x + pairJetGraph H N x)) - p)) -
+      ev Pf (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) := by
+  set T := jetMap M Pj N with hTdef
+  have hT := analyticAt_jetMap M Pj N 0
+  have hT0 := jetMap_zero M Pj N
+  have hTM := hasFDerivAt_jetMap M Pj N
+  obtain ⟨hσa, hσ0, -⟩ := planar_along_candidate hT hT0 hTM hWM hWV H N
+  set φ := pairJetGraph H N with hφdef
+  -- the map and its Taylor polynomial along the candidate
+  have hx : (fun x : ℝ² => x) =O[𝓝 0] fun x => ‖x‖ := (isBigO_refl _ _).norm_right
+  have hγ : (fun x : ℝ² => V x + φ x) =O[𝓝 0] fun x => ‖x‖ :=
+    ((V.isBigO_comp _ _).trans hx).add ((isBigO_pairJetGraph H N).trans
+      (FlipReduction.isBigO_norm_pow_of_le (by norm_num)) |>.congr_right fun x => pow_one _)
+  have hT' : ∀ e, ‖e‖ ≤ ρ₀ → ‖(fun e => P (p + e) - p - M e) e -
+      ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)‖ ≤ K * ‖e‖ ^ (N + 1) := fun e he => hTay e he
+  have hR : (fun x : ℝ² => (P (p + (V x + φ x)) - p) - T (V x + φ x)) =O[𝓝 0]
+      fun x => ‖x‖ ^ (N + 1) :=
+    (FoldReduction.isBigO_taylor_order hρ₀ hT' tendsto_norm_zero hγ).congr_left fun x => by
+      simp only [hTdef, jetMap]; abel
+  have hWR := (W.isBigO_comp _ _).trans hR
+  have hβ0 : Tendsto (fun x : ℝ² => W (T (V x + φ x))) (𝓝 0) (𝓝 0) := by
+    have := hσa.continuousAt.tendsto
+    rwa [hσ0] at this
+  have htn : Tendsto (fun x : ℝ² => ‖x‖ ^ (N + 1)) (𝓝 0) (𝓝 0) := by
+    simpa using (tendsto_norm_zero (E := ℝ²)).pow (N + 1)
+  have hα0 : Tendsto (fun x : ℝ² => W (P (p + (V x + φ x)) - p)) (𝓝 0) (𝓝 0) := by
+    have h := hβ0.add (hWR.trans_tendsto htn)
+    rw [add_zero] at h
+    refine h.congr fun x => ?_
+    rw [← map_add]; congr 1; abel
+  have hφd := (isBigO_analytic_sub_norm (analyticAt_pairJetGraph H N 0) hα0 hβ0).trans
+    ((hWR.norm_left).congr_left fun x => by rw [← map_sub])
+  have hDP : (fun x : ℝ² => pairProj V W (P (p + (V x + φ x)) - p) -
+      φ (W (P (p + (V x + φ x)) - p))) =O[𝓝 0] fun x => ‖x‖ ^ N := by
+    have h1 := (hR.sub ((V.isBigO_comp _ _).trans hWR)).sub hφd
+    refine (hD.add (h1.trans (FlipReduction.isBigO_norm_pow_of_le (Nat.le_succ N)))).congr_left
+      fun x => ?_
+    simp only [pairProj_apply, map_sub]
+    abel
+  have hsP : (fun x : ℝ² => Map.cplx (W (P (p + (V x + φ x)) - p)) - ev Pf (Map.cplx x)) =O[𝓝 0]
+      fun x => ‖x‖ ^ (N + 1) := by
+    have h1 : (fun x : ℝ² => Map.cplx (W ((P (p + (V x + φ x)) - p) - T (V x + φ x)))) =O[𝓝 0]
+        fun x => ‖x‖ ^ (N + 1) :=
+      (IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [Map.norm_cplx, one_mul])).trans
+        hWR
+    refine (hs.add h1).congr_left fun x => ?_
+    rw [map_sub, Map.cplx_sub]
+    ring
+  exact ⟨hDP, hsP⟩
+
 /-- **A pair of critical multipliers of a map on `ℝⁿ` at every order, with the candidate
 constructed.** Under the hypotheses of
 `NeimarkSackerHigherReduction.neimarkSacker_higher_of_candidate` without the candidate and the
@@ -800,47 +874,7 @@ every such `Pf` the first nonvanishing radial coefficient of its normal form dec
     (pow_norm_small hLm) N
   obtain ⟨hσa, hσ0, hσd⟩ := planar_along_candidate hT hT0 hTM hWM hWV H N
   refine ⟨H, hWH, hD, exists_cplx_expansion hσa hσ0 hσd hN, fun Pf hPf hs => ?_⟩
-  set φ := pairJetGraph H N with hφdef
-  -- the map and its Taylor polynomial along the candidate
-  have hx : (fun x : ℝ² => x) =O[𝓝 0] fun x => ‖x‖ := (isBigO_refl _ _).norm_right
-  have hγ : (fun x : ℝ² => V x + φ x) =O[𝓝 0] fun x => ‖x‖ :=
-    ((V.isBigO_comp _ _).trans hx).add ((isBigO_pairJetGraph H N).trans
-      (FlipReduction.isBigO_norm_pow_of_le (by norm_num)) |>.congr_right fun x => pow_one _)
-  have hT' : ∀ e, ‖e‖ ≤ ρ₀ → ‖(fun e => P (p + e) - p - M e) e -
-      ∑ j ∈ Finset.Icc 2 N, Pj j (fun _ => e)‖ ≤ K * ‖e‖ ^ (N + 1) := fun e he => hTay e he
-  have hR : (fun x : ℝ² => (P (p + (V x + φ x)) - p) - T (V x + φ x)) =O[𝓝 0]
-      fun x => ‖x‖ ^ (N + 1) :=
-    (FoldReduction.isBigO_taylor_order hρ₀ hT' tendsto_norm_zero hγ).congr_left fun x => by
-      simp only [hTdef, jetMap]; abel
-  have hWR := (W.isBigO_comp _ _).trans hR
-  have hβ0 : Tendsto (fun x : ℝ² => W (T (V x + φ x))) (𝓝 0) (𝓝 0) := by
-    have := hσa.continuousAt.tendsto
-    rwa [hσ0] at this
-  have htn : Tendsto (fun x : ℝ² => ‖x‖ ^ (N + 1)) (𝓝 0) (𝓝 0) := by
-    simpa using (tendsto_norm_zero (E := ℝ²)).pow (N + 1)
-  have hα0 : Tendsto (fun x : ℝ² => W (P (p + (V x + φ x)) - p)) (𝓝 0) (𝓝 0) := by
-    have h := hβ0.add (hWR.trans_tendsto htn)
-    rw [add_zero] at h
-    refine h.congr fun x => ?_
-    rw [← map_add]; congr 1; abel
-  have hφd := (isBigO_analytic_sub_norm (analyticAt_pairJetGraph H N 0) hα0 hβ0).trans
-    ((hWR.norm_left).congr_left fun x => by rw [← map_sub])
-  have hDP : (fun x : ℝ² => pairProj V W (P (p + (V x + φ x)) - p) -
-      φ (W (P (p + (V x + φ x)) - p))) =O[𝓝 0] fun x => ‖x‖ ^ N := by
-    have h1 := (hR.sub ((V.isBigO_comp _ _).trans hWR)).sub hφd
-    refine (hD.add (h1.trans (FlipReduction.isBigO_norm_pow_of_le (Nat.le_succ N)))).congr_left
-      fun x => ?_
-    simp only [pairJetDefect, pairProj_apply, map_sub]
-    abel
-  have hsP : (fun x : ℝ² => Map.cplx (W (P (p + (V x + φ x)) - p)) - ev Pf (Map.cplx x)) =O[𝓝 0]
-      fun x => ‖x‖ ^ (N + 1) := by
-    have h1 : (fun x : ℝ² => Map.cplx (W ((P (p + (V x + φ x)) - p) - T (V x + φ x)))) =O[𝓝 0]
-        fun x => ‖x‖ ^ (N + 1) :=
-      (IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [Map.norm_cplx, one_mul])).trans
-        hWR
-    refine (hs.add h1).congr_left fun x => ?_
-    rw [map_sub, Map.cplx_sub]
-    ring
+  obtain ⟨hDP, hsP⟩ := candidate_of_jetMap hWM hWV hρ₀ hTay H hD hs
   exact NeimarkSackerHigherReduction.neimarkSacker_higher_of_candidate hμ hN hres hP hPp hMV hWM
     hWV hm hLm hρ₀ hTay (hasStrictFDerivAt_pairJetGraph H N) (pairJetGraph_zero H N)
     (W_pairJetGraph H N hWH) hDP hPf hsP

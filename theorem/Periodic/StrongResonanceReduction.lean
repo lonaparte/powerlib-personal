@@ -41,7 +41,9 @@ Scope.
 * `H` exists by `NeimarkSackerReduction.exists_bilin_homological` (no non-resonance), as in
   `AndronovWittDegenerate.orbit_of_neimarkSacker`; only the verdicts are transferred. At `1:4`
   the cases `ℓ₁ < 0`, `|d| = |c₁| > 0` and `ℓ₁ = 0`, `|d| ≤ |c₁|` are not decided by the cubic
-  jet (`Map.resonance14_equal_undecided`, `Map.ns_lyapunov_zero_undecided`).
+  jet (`Map.resonance14_equal_undecided`, `Map.ns_lyapunov_zero_undecided`); the fifth-order
+  verdict on the band `ℓ₁ < 0`, `|d| = |c₁|` for a map on `ℝⁿ` (candidate of order five, planar
+  jet of degree five) is `theorem/Periodic/StrongResonanceBoundaryReduction.lean`.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35;
