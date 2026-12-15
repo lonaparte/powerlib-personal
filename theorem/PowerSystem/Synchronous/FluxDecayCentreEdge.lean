@@ -84,7 +84,7 @@ noncomputable section
 namespace powerlib.Synchronous.FluxDecayCentreEdge
 
 open Matrix TMIO Filter Topology Complex
-open powerlib.Synchronous.FluxDecayParametric (Params Weak Driven)
+open powerlib.Synchronous.FluxDecayParametric (Params Limit Weak Driven)
 open powerlib.Synchronous.FluxDecayConverse (Converse)
 open powerlib.Synchronous.FluxDecay (coeff3 coeff2 coeff1 coeff0 routhQuantity)
 open powerlib.Synchronous.FluxDecayPumped (family Model drivenPumped conversePumped)
@@ -208,7 +208,7 @@ the machine is unstable (`Synchronous.FluxDecayPumped.driven_mem_den_unstable`).
   have hz : f.Dh - 4 * f.H * f.ν ^ 2 * f.dh * (f.K₃ * f.Td0) = 0 := by
     have e : f.Dh - 4 * f.H * f.ν ^ 2 * f.dh * (f.K₃ * f.Td0) =
         4 * f.H * (f.sD - f.ν * f.tau * f.dD) := by
-      simp only [Driven.sD, Driven.dD, Driven.tau, Driven.mden]
+      simp only [Driven.sD, Driven.dD, Limit.tau, Limit.mden]
       field_simp
       ring
     rw [e, hs, hd]; ring
@@ -216,11 +216,11 @@ the machine is unstable (`Synchronous.FluxDecayPumped.driven_mem_den_unstable`).
     rw [FluxDecay.driven_routhQuantity f hω.ne', hs]
     linear_combination (ε * ε * f.Dh * (f.K₃ * f.Td0)) * hz
   have hpos := eventually_coeffs_pos (fun ε => f.params ε)
-    (by simp only [coeff2, Driven.params]; fun_prop)
-    (by simp only [coeff1, Driven.params]; fun_prop)
+    (by simp only [coeff2, Driven.params, Limit.K1]; fun_prop)
+    (by simp only [coeff1, Driven.params, Limit.K1]; fun_prop)
     (by simp [coeff2, Driven.params]; positivity)
     (by
-      simp [coeff1, Driven.params]
+      simp [coeff1, Driven.params, Limit.K1]
       field_simp
       positivity)
   refine exists_forall_of_eventually_nhdsGT_zero ?_
@@ -244,7 +244,7 @@ the unpumped converse machine has a vanishing Routh quantity for every `ε`: for
   have hz : f.Dh - 4 * f.H * f.ν ^ 2 * f.dh * (f.K₃ * f.Td0) = 0 := by
     have e : f.Dh - 4 * f.H * f.ν ^ 2 * f.dh * (f.K₃ * f.Td0) =
         4 * f.H * (f.sD - f.ν * f.tau * f.dD) := by
-      simp only [Converse.sD, Converse.dD, Converse.tau, Converse.mden]
+      simp only [Converse.sD, Converse.dD, Limit.tau, Limit.mden]
       field_simp
       ring
     rw [e, hs, hd]; ring
@@ -252,11 +252,11 @@ the unpumped converse machine has a vanishing Routh quantity for every `ε`: for
     rw [FluxDecay.converse_routhQuantity f hω.ne', hs]
     linear_combination (ε * ε * f.Dh * (f.K₃ * f.Td0)) * hz
   have hpos := eventually_coeffs_pos (fun ε => f.params ε)
-    (by simp only [coeff2, Converse.params]; fun_prop)
-    (by simp only [coeff1, Converse.params]; fun_prop)
+    (by simp only [coeff2, Converse.params, Limit.K1]; fun_prop)
+    (by simp only [coeff1, Converse.params, Limit.K1]; fun_prop)
     (by simp [coeff2, Converse.params]; positivity)
     (by
-      simp [coeff1, Converse.params]
+      simp [coeff1, Converse.params, Limit.K1]
       field_simp
       positivity)
   refine exists_forall_of_eventually_nhdsGT_zero ?_
@@ -319,16 +319,16 @@ block `M` of the monodromy is `T² mixedDet(G₁, G₂) = 2T² secondM`, `T = π
     (he : f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) :
     secondM (coreData (2 * f.ν) !![f.fieldPole]
       ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-        (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)) =
+        (modalP f.rightVec Limit.fieldVec).map (algebraMap ℝ ℂ))
+      (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Limit.fieldVec)) =
       -(f.dD * (f.ηh * f.ν) ^ 2 / (64 * f.ν)) := by
   have hl : f.fieldPole < 0 := by
-    rw [Driven.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+    rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   have hω2 : (0 : ℝ) < 2 * f.ν := by positivity
   have h := ThirdOrderIdentification.blockMixed_eq_secondM (s := 0) (d := 0) hω2
     !![f.fieldPole] ((modalQ f.leftVec f.fieldLeft).map (algebraMap ℝ ℂ) * f.pumpMatrix *
-      (modalP f.rightVec Weak.fieldVec).map (algebraMap ℝ ℂ))
-    (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Weak.fieldVec)
+      (modalP f.rightVec Limit.fieldVec).map (algebraMap ℝ ℂ))
+    (modalQ f.leftVec f.fieldLeft * f.shiftMatrix * modalP f.rightVec Limit.fieldVec)
     (ThreeStateThirdOrder.rho_one hν hl)
   rw [add_fromBlocks_slowFlow_zero, f.modalB_eq hν.ne' hω hH.ne', f.modalA_eq hν.ne' hω,
     BlockCoreClosedForm.sameRow_blockMixed _ _ _ _ _ _ _ hν, hs] at h
@@ -352,7 +352,7 @@ terms tie; the Floquet multipliers of the machine are decided for all small `ε 
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) := by
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν.ne' hω hτ
   have hl : f.fieldPole < 0 := by
-    rw [Driven.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+    rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   obtain ⟨ha2, ha1, hb1⟩ := FluxDecayPumpedCases.driven_zeroDamping_data f hH hω hν hτ hs
   obtain ⟨c1, c2⟩ := edge_of_data hν hl hPQ hQP hQAP ha2 ha1 hb1 (by rw [he, mul_pow])
     (driven_edge_secondM f hH hω hν hτ hs he)
@@ -401,8 +401,7 @@ sentence (`theorem/PowerSystem/Synchronous/FluxDecayDecoupled.lean`). -/
   obtain ⟨z1, -⟩ := FluxDecayPumpedCases.driven_zeroDamping_floquet f hH hω.ne' hν hτ hs
   refine FluxDecayPumpedCases.decide_of_eventually (x := drivenPumped f hH hω hK hT hν)
     (B := fun ε t => (f.machine ε t).stateMatrix)
-    (fun ε t => congrArg Params.stateMatrix
-      (FluxDecayPumped.drivenPumped_machine f hH hω hK hT hν ε t))
+    (fun _ _ => rfl)
     (fun _ => rfl) (fun h => e2 h.1 h.2) (fun h => ?_) hP
   rcases lt_or_gt_of_ne hd with hneg | hpos
   · exact z1 (mul_neg_of_pos_of_neg (lt_of_le_of_ne (not_lt.1 fun hk => h ⟨hneg, hk⟩)
@@ -421,17 +420,17 @@ variable (f : Converse)
     (hν : 0 < f.ν) (hτ : 0 < f.K₃ * f.Td0) (hs : f.sD = 0)
     (he : f.dD ^ 2 = (f.ηh * f.ν) ^ 2 / 16) :
     secondM (coreData (2 * f.ν) !![f.fieldPole]
-      ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+      ((modalQ f.leftVec Limit.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
         (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
-      (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)) =
+      (modalQ f.leftVec Limit.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)) =
       -(f.dD * (f.ηh * f.ν) ^ 2 / (64 * f.ν)) := by
   have hl : f.fieldPole < 0 := by
-    rw [Converse.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+    rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   have hω2 : (0 : ℝ) < 2 * f.ν := by positivity
   have h := ThirdOrderIdentification.blockMixed_eq_secondM (s := 0) (d := 0) hω2
-    !![f.fieldPole] ((modalQ f.leftVec Weak.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
+    !![f.fieldPole] ((modalQ f.leftVec Limit.fieldVec).map (algebraMap ℝ ℂ) * f.pumpMatrix *
       (modalP f.rightVec f.fieldRight).map (algebraMap ℝ ℂ))
-    (modalQ f.leftVec Weak.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)
+    (modalQ f.leftVec Limit.fieldVec * f.shiftMatrix * modalP f.rightVec f.fieldRight)
     (ThreeStateThirdOrder.rho_one hν hl)
   rw [add_fromBlocks_slowFlow_zero, f.blockMixed_eq hν hω hH.ne' hτ, hs] at h
   have hz : (0 : ℝ) ^ 2 + f.dD ^ 2 - (f.ηh * f.ν) ^ 2 / 16 = 0 := by rw [he]; ring
@@ -453,7 +452,7 @@ circle. -/
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) := by
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν.ne' hω hH.ne' hτ
   have hl : f.fieldPole < 0 := by
-    rw [Converse.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
+    rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
   obtain ⟨ha2, ha1, hb1⟩ := FluxDecayPumpedCases.converse_zeroDamping_data f hH hω hν hτ hs
   obtain ⟨c1, c2⟩ := edge_of_data hν hl hPQ hQP hQAP ha2 ha1 hb1 (by rw [he, mul_pow])
     (converse_edge_secondM f hH hω hν hτ hs he)
@@ -500,8 +499,7 @@ and `κ < 0`, and it is unstable otherwise (`converse_edge_floquet`; for `κd' <
   obtain ⟨z1, -⟩ := FluxDecayPumpedCases.converse_zeroDamping_floquet f hH hω.ne' hν hτ hs
   refine FluxDecayPumpedCases.decide_of_eventually (x := conversePumped f hH hω hK hT hν)
     (B := fun ε t => (f.machine ε t).stateMatrix)
-    (fun ε t => congrArg Params.stateMatrix
-      (FluxDecayPumped.conversePumped_machine f hH hω hK hT hν ε t))
+    (fun _ _ => rfl)
     (fun _ => rfl) (fun h => e2 h.1 h.2) (fun h => ?_) hP
   rcases lt_or_gt_of_ne hd with hneg | hpos
   · exact z1 (mul_neg_of_pos_of_neg (lt_of_le_of_ne (not_lt.1 fun hk => h ⟨hneg, hk⟩)

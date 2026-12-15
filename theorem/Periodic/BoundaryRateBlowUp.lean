@@ -260,7 +260,7 @@ def blowFund (t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
     monodromy (variationalMatrix blowField c1Cycle) (2 * Real.pi) 0 =
       diagonal ![1, 1, Real.exp (2 * Real.pi)] := by
   have hA : variationalMatrix blowField c1Cycle = fun _ => blowJac := funext fun t => by
-    rw [variationalMatrix, (hasFDerivAt_blowField t).fderiv]
+    rw [variationalMatrix, jacobianAlong, (hasFDerivAt_blowField t).fderiv]
     exact LinearMap.toMatrix'_toLin' _
   have hAc : Continuous fun _ : ℝ => blowJac := continuous_const
   have hAp : Periodic (fun _ : ℝ => blowJac) (2 * Real.pi) := fun _ => rfl

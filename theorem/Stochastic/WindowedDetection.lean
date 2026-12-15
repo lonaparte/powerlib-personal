@@ -54,7 +54,7 @@ namespace powerlib.Stochastic.LineDetection
 
 open MeasureTheory ProbabilityTheory Complex Finset
 open scoped NNReal
-open powerlib.Signal.Window (wdft wdft_add)
+open powerlib.Signal.CrossSpectrum (wdft wdft_add)
 open powerlib.Signal.Leakage (wdft_eq_sum)
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}

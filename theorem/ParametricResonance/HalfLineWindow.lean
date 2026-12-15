@@ -54,7 +54,7 @@ namespace powerlib.ParametricResonance.RecordClassifier
 
 open MeasureTheory ProbabilityTheory Complex
 open scoped NNReal
-open powerlib.Signal.Window (wdft wdft_add)
+open powerlib.Signal.CrossSpectrum (wdft wdft_add)
 open powerlib.Signal.Leakage (winVar norm_wdft_periodic_half_le)
 open powerlib.Stochastic.LineDetection (prob_norm_wdft_gt_le prob_norm_wdft_add_gt_le
   prob_norm_wdft_add_le_le)

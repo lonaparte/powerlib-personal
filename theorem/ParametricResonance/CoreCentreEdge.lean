@@ -134,7 +134,8 @@ open Boundary (mixedDet)
       _ = (2 * (‖N‖ + C) ^ 2 + 4 * T * ‖M‖ * C) * ε ^ 4 := by ring
   have hP' : P = -(1 + Y) := by rw [hYdef]; abel
   have hdetP : P.det = 1 + Y.det + Y.trace := by
-    rw [hP', Matrix.det_neg, Fintype.card_fin, ZeroDamping.det_one_add]
+    rw [hP', Matrix.det_neg, Fintype.card_fin, ← one_smul ℝ (1 : Matrix (Fin 2) (Fin 2) ℝ),
+      Averaging.det_smul_one_add]
     ring
   have htrP : P.trace = -2 - Y.trace := by
     rw [hP', Matrix.trace_neg, Matrix.trace_add, Matrix.trace_one, Fintype.card_fin]; ring
@@ -190,7 +191,7 @@ real eigenvalue `< −1` if `mixedDet(M, N) < 0`: `det(I + P) = ε³ T mixedDet(
   have hK₃0 : 0 ≤ K₃ := by positivity
   have hL0 : 0 ≤ 2 * (‖N‖ + C) := by positivity
   have hdet1 : ∀ P : Matrix (Fin 2) (Fin 2) ℝ, (1 + P).det = 1 + P.det + P.trace := fun P => by
-    rw [ZeroDamping.det_one_add]; ring
+    rw [← one_smul ℝ (1 : Matrix (Fin 2) (Fin 2) ℝ), Averaging.det_smul_one_add]; ring
   refine ⟨fun hN hm => ?_, fun hm => ?_⟩
   · filter_upwards [eventually_small (neg_pos.2 hN) hK₃0, eventually_small (mul_pos hT hm) hK₄0,
       eventually_small one_pos hL0, self_mem_nhdsWithin] with ε ⟨h1, ha⟩ ⟨_, hb⟩ ⟨_, hc⟩
