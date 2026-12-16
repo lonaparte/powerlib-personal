@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.CoreZeroDamping
 import theorem.ParametricResonance.CriticalBranchFlat
+import theorem.ParametricResonance.FourthOrderIdentification
 
 /-! # Zero first-order damping on the centre's edge: the third-order coefficient of `det(I + M)`
 
@@ -39,6 +40,16 @@ to third order (its `O(ε³)` remainder), not its third-order coefficient `G₃`
   to `O(ε⁴)`; the Riccati solution is `X = O(ε³)`, so the coupling enters only at `ε⁵`). Since
   `G₁² = 0`, `k = T tr G₃ = 2T Re a₃`: `Re a₃ < 0` puts every multiplier inside the unit circle,
   `Re a₃ > 0` gives Floquet instability.
+* The modulus at every order (`pair_branch`, generic for analytic block families): with the
+  effective matrix `F(ε)` of `CriticalBranch.effective_family` (critical block `−(I + εF)`) and
+  the Taylor coefficients `τₖ`, `δₖ` of `tr F`, `det F`, `τ₀ = δ₀ = 0 < δ₁` give a non-real pair
+  of squared modulus `det(I + εF) = 1 + ∑ₖ (τₖ + δₖ₋₁) εᵏ⁺¹`, decided by the first nonzero
+  `τₖ + δₖ₋₁`. For the cores (part 4 of `core_centre_edge` and of `physical_centre_edge`) the
+  coefficients are harmonic below order four (`FourthOrderIdentification.coefficients_of_subspace`,
+  `FourthOrderIdentification.mtc_hpoly`), and on `Re a₂ = Re a₃ = 0`, `secondM D > 0` the first
+  candidate is `τ₃ + δ₂ = T tr G₄ = 2T Re a₄` (`a₄ = BlockFourthOrderClosedForm.a4 D`):
+  `Re a₄ < 0` puts every multiplier inside the unit circle, `Re a₄ > 0` gives Floquet
+  instability.
 * The void second-order test (`edge_jury_fourth`, `block_edge_fourth`, part 5 of
   `core_centre_edge` and of `physical_centre_edge`): for `secondM D = 0` (`mixedDet(G₁, G₂) = 0`)
   the critical block to `O(ε⁴)` gives `det(I + M) = ε⁴ K + O(ε⁵)`,
@@ -56,9 +67,10 @@ Scope.
   `ρ(E) < 1`; the cores `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` and the physical systems
   `BlockAveraging.physJ` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`); statements for all
   sufficiently small `ε > 0`.
-* Not covered: `Re a₂ = Re a₃ = 0` with `secondM D > 0` (the modulus of the pair is then decided
-  at `ε⁴`, by `a₄`); `secondM D = 0` with `Re a₂ = 0` (then `det M − 1 = O(ε³)`) or with
-  `thirdK D = 0`; `a₁ = b₁ = 0` (then `G₁ = 0` and `secondM D = 0`).
+* Not covered: `Re a₂ = Re a₃ = Re a₄ = 0` with `secondM D > 0` (`pair_branch` applies at every
+  order, but its coefficients are identified with the harmonic recursion here only below order
+  four); `secondM D = 0` with `Re a₂ = 0` (then `det M − 1 = O(ε³)`) or with `thirdK D = 0`;
+  `a₁ = b₁ = 0` (then `G₁ = 0` and `secondM D = 0`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean` (the
@@ -67,9 +79,11 @@ centre's edge `d'² = (η̂ν)²/16` at zero first-order damping) and of
 `Re a₂ < 0`"); `ThirdOrderIdentification.subbundle_blocks`, `BlockDecoupling.riccati_eventually`,
 `Periodic.schurStable_iff_abs_trace_lt`, `Periodic.exists_real_eig_of_lt`,
 `Boundary.det_add_fin_two`, `Boundary.abs_mixedDet_le`, `ThirdOrder.det_expansion_four`,
-`BlockThirdOrderClosedForm.taylor_third_reduction`, `Averaging.schurStable_of_jury`; the Jury
-conditions of a real `2 × 2`
-matrix (Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic Coefficients*).
+`BlockThirdOrderClosedForm.taylor_third_reduction`, `Averaging.schurStable_of_jury`,
+`CriticalBranch.effective_family`, `CriticalBranch.eventually_pos_of_tc`,
+`FourthOrderIdentification.coefficients_of_subspace`, `FourthOrderIdentification.mtc_hpoly`;
+the Jury conditions of a real `2 × 2` matrix (Yakubovich–Starzhinskii, *Linear Differential
+Equations with Periodic Coefficients*).
 
 Results.
 * `edge_jury` — the two by two decision at a nilpotent first-order block.
@@ -78,6 +92,8 @@ Results.
 * `taylorN_of_nilpotent` — `taylorN T G₁ G₂ = T G₂` for `tr G₁ = det G₁ = 0`.
 * `edge_jury_third`, `block_edge_third` — the next order for `tr G₂ = 0`, `mixedDet(G₁, G₂) > 0`.
 * `edge_jury_fourth`, `block_edge_fourth` — the fourth order for `mixedDet(G₁, G₂) = 0`.
+* `pair_branch` — a non-real critical pair of an analytic block family, decided by its modulus at
+  every order.
 * `block_edge` — the block monodromy on the edge.
 * `core_centre_edge`, `physical_centre_edge` — cores and physical coordinates.
 
@@ -1035,6 +1051,196 @@ spectrum and `|μ₀| = 1`. -/
   · linarith
   · rw [norm_star] at hc; linarith
 
+/-! ## A non-real pair at every order (analytic families) -/
+
+open CriticalBranch (tc mtc effCoeff detCoeff) in
+/-- **A non-real critical pair, decided by its modulus at every order.** Let `Φ(ε)` on
+`Fin 2 ⊕ Y` have entries analytic at `0`, `Φ(0) = diag(−I, E)`, `ρ(E) < 1`, and let `τₖ`, `δₖ`
+be the Taylor coefficients of the trace and the determinant of the effective matrix
+(`effCoeff (mtc Φ)`, `CriticalBranch.effective_family`: the decoupled critical block is
+`−(I + εF(ε))`), with `τ₀ = δ₀ = 0` and `δ₁ > 0`. Then the critical block has a non-real pair
+(`tr² − 4 det = ε²(τ² − 4δ) = −4δ₁ε³ + O(ε⁴)`) of squared modulus
+`det(I + εF) = 1 + ∑ₖ (τₖ + δₖ₋₁) εᵏ⁺¹`; if `τⱼ + δⱼ₋₁ = 0` for `1 ≤ j < k`, then
+`τₖ + δₖ₋₁ < 0` puts every eigenvalue of `Φ(ε)` inside the unit circle and `τₖ + δₖ₋₁ > 0` gives
+one of modulus `> 1`, for all small `ε > 0`. -/
+@[tmio T, powerlib_foundation] theorem pair_branch
+    {Φ : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {E : Matrix Y Y ℝ}
+    (hΦ : ∀ i j, AnalyticAt ℝ (fun ε => Φ ε i j) 0) (h0 : Φ 0 = fromBlocks (-1) 0 0 E)
+    (hρ : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1)
+    (hτ0 : (effCoeff (mtc Φ) 0).trace = 0) (hδ0 : detCoeff (effCoeff (mtc Φ)) 0 = 0)
+    (hδ1 : 0 < detCoeff (effCoeff (mtc Φ)) 1) {k : ℕ} (hk1 : 1 ≤ k)
+    (hk : ∀ j, 1 ≤ j → j < k →
+      (effCoeff (mtc Φ) j).trace + detCoeff (effCoeff (mtc Φ)) (j - 1) = 0) :
+    ((effCoeff (mtc Φ) k).trace + detCoeff (effCoeff (mtc Φ)) (k - 1) < 0 →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ μ ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), ‖μ‖ < 1) ∧
+    (0 < (effCoeff (mtc Φ) k).trace + detCoeff (effCoeff (mtc Φ)) (k - 1) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) := by
+  obtain ⟨-, -, -, -, hE, -⟩ :=
+    BlockDecoupling.riccati_eventually (Z := Fin 2) hρ le_rfl le_rfl le_rfl le_rfl
+  obtain ⟨X, F, -, hFa, hric, hCF, hFc, hS'c, hS'0⟩ := CriticalBranch.effective_family hΦ h0 hE
+  obtain ⟨hτa, hδa, hcoef⟩ := FourthOrderIdentification.tc_trace_det hFa
+  have hFc' : mtc F = effCoeff (mtc Φ) := funext hFc
+  set τ : ℝ → ℝ := fun ε => (F ε).trace with hτdef
+  set δ : ℝ → ℝ := fun ε => (F ε).det with hδdef
+  have hτc : ∀ j, tc τ j = (effCoeff (mtc Φ) j).trace := fun j => by
+    rw [(hcoef j).1, hFc']
+  have hδc : ∀ j, tc δ j = detCoeff (effCoeff (mtc Φ)) j := fun j => by
+    rw [(hcoef j).2, hFc']
+  -- the squared modulus `det(I + εF) − 1 = ε m(ε)` and the discriminant `−ε² w(ε)`
+  set m : ℝ → ℝ := fun ε => τ ε + ε * δ ε with hmdef
+  have hma : AnalyticAt ℝ m 0 := hτa.add (analyticAt_id.mul hδa)
+  have hmc : ∀ j, 1 ≤ j → tc m j = (effCoeff (mtc Φ) j).trace +
+      detCoeff (effCoeff (mtc Φ)) (j - 1) := by
+    intro j hj
+    obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+    rw [hmdef, CriticalBranch.tc_add (f := τ) (g := fun ε => ε * δ ε) hτa
+      (analyticAt_id.mul hδa), CriticalBranch.tc_id_mul hδa, hτc, hδc, Nat.add_sub_cancel]
+  have hm0 : tc m 0 = 0 := by
+    rw [hmdef, CriticalBranch.tc_add (f := τ) (g := fun ε => ε * δ ε) hτa
+      (analyticAt_id.mul hδa), CriticalBranch.tc_id_mul_zero, hτc, hτ0, add_zero]
+  have hmlow : ∀ j < k, tc m j = 0 := fun j hj => by
+    rcases Nat.eq_zero_or_pos j with rfl | hj0
+    · exact hm0
+    · rw [hmc j hj0]; exact hk j hj0 hj
+  set w : ℝ → ℝ := fun ε => 4 * δ ε - τ ε * τ ε with hwdef
+  have hwa : AnalyticAt ℝ w 0 := (analyticAt_const.mul hδa).sub (hτa.mul hτa)
+  have hw : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < w ε := by
+    refine CriticalBranch.eventually_pos_of_tc hwa (k := 1) (fun j hj => ?_) ?_
+    · obtain rfl : j = 0 := by omega
+      rw [hwdef, CriticalBranch.tc_sub (f := fun ε => 4 * δ ε) (g := fun ε => τ ε * τ ε)
+        (analyticAt_const.mul hδa) (hτa.mul hτa), CriticalBranch.tc_const_mul,
+        CriticalBranch.tc_mul (f := τ) (g := τ) hτa hτa, hδc, hδ0]
+      simp [hτc, hτ0]
+    · rw [hwdef, CriticalBranch.tc_sub (f := fun ε => 4 * δ ε) (g := fun ε => τ ε * τ ε)
+        (analyticAt_const.mul hδa) (hτa.mul hτa), CriticalBranch.tc_const_mul,
+        CriticalBranch.tc_mul (f := τ) (g := τ) hτa hτa, hδc]
+      simp [Finset.sum_range_succ, hτc, hτ0]
+      linarith
+  -- the lower block stays inside, the Riccati equation holds
+  obtain ⟨c, η, -, hc1, hη, hin⟩ := BlockDecoupling.lower_block_inside hρ
+  have hSn : ∀ᶠ ε in 𝓝 (0 : ℝ),
+      ‖(Φ ε).toBlocks₂₂ + X ε * (Φ ε).toBlocks₁₂ - E‖ ≤ η := by
+    have h := hS'c.eventually (Metric.closedBall_mem_nhds _ hη)
+    filter_upwards [h] with ε hε
+    rw [dist_eq_norm, hS'0] at hε
+    exact hε
+  -- the critical block `C = −(I + εF)`
+  have hC : ∀ ε, ((Φ ε).toBlocks₁₁ - (Φ ε).toBlocks₁₂ * X ε).det = 1 + ε * m ε ∧
+      ((Φ ε).toBlocks₁₁ - (Φ ε).toBlocks₁₂ * X ε).trace = -2 - ε * τ ε := fun ε => by
+    rw [hCF ε, hmdef, hτdef, hδdef]
+    constructor
+    · simp [Matrix.det_fin_two, Matrix.trace_fin_two]; ring
+    · simp [Matrix.trace_fin_two]; ring
+  have hspec : ∀ ε, (Φ ε).toBlocks₂₂ * X ε - X ε * (Φ ε).toBlocks₁₁ =
+      (Φ ε).toBlocks₂₁ - X ε * (Φ ε).toBlocks₁₂ * X ε →
+      spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)) =
+        spectrum ℂ (((Φ ε).toBlocks₁₁ - (Φ ε).toBlocks₁₂ * X ε).map (algebraMap ℝ ℂ)) ∪
+          spectrum ℂ (((Φ ε).toBlocks₂₂ + X ε * (Φ ε).toBlocks₁₂).map (algebraMap ℝ ℂ)) :=
+    fun ε h => by
+      conv_lhs => rw [← Matrix.fromBlocks_toBlocks (Φ ε)]
+      exact BlockDecoupling.spectrum_decoupled _ _ _ _ h
+  refine ⟨fun hneg => ?_, fun hpos => ?_⟩
+  · have hmn := CriticalBranch.eventually_neg_of_tc hma hmlow (by rw [hmc k hk1]; exact hneg)
+    filter_upwards [hmn, hw, nhdsWithin_le_nhds hric, nhdsWithin_le_nhds hSn,
+      self_mem_nhdsWithin] with ε hm hwε hr hs (hε : 0 < ε) μ hμ
+    rw [hspec ε hr] at hμ
+    rcases hμ with hμ | hμ
+    · obtain ⟨hd, ht⟩ := hC ε
+      set Cm := (Φ ε).toBlocks₁₁ - (Φ ε).toBlocks₁₂ * X ε
+      have hdlt : Cm.det < 1 := by rw [hd]; nlinarith
+      have hdisc : Cm.trace ^ 2 < 4 * Cm.det := by
+        rw [hd, ht]
+        have : 0 < ε ^ 2 * w ε := by positivity
+        simp only [hwdef, hmdef] at this ⊢
+        nlinarith
+      have hstab : LTI.SchurStable Cm := by
+        rw [Periodic.schurStable_iff_abs_trace_lt hdlt]
+        have hd0 : 0 < 1 + Cm.det := by have := sq_nonneg Cm.trace; linarith
+        have hsq : Cm.trace ^ 2 < (1 + Cm.det) ^ 2 := by
+          have := sq_nonneg (1 - Cm.det)
+          have e : (1 + Cm.det) ^ 2 = 4 * Cm.det + (1 - Cm.det) ^ 2 := by ring
+          linarith
+        exact abs_lt_of_sq_lt_sq hsq hd0.le
+      obtain ⟨v, hv, hMv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp hμ
+      exact hstab μ v hv hMv
+    · exact (hin _ hs μ hμ).trans hc1
+  · have hmp := CriticalBranch.eventually_pos_of_tc hma hmlow (by rw [hmc k hk1]; exact hpos)
+    filter_upwards [hmp, hw, nhdsWithin_le_nhds hric, self_mem_nhdsWithin] with
+      ε hm hwε hr (hε : 0 < ε)
+    obtain ⟨hd, ht⟩ := hC ε
+    set Cm := (Φ ε).toBlocks₁₁ - (Φ ε).toBlocks₁₂ * X ε
+    have hdgt : 1 < Cm.det := by rw [hd]; nlinarith
+    have hdisc : Cm.trace ^ 2 < 4 * Cm.det := by
+      rw [hd, ht]
+      have : 0 < ε ^ 2 * w ε := by positivity
+      simp only [hwdef, hmdef] at this ⊢
+      nlinarith
+    set t := Cm.trace with htdef
+    have hs : 0 ≤ Cm.det - t ^ 2 / 4 := by linarith
+    set s := Real.sqrt (Cm.det - t ^ 2 / 4) with hsdef
+    have hs2 : s ^ 2 = Cm.det - t ^ 2 / 4 := Real.sq_sqrt hs
+    have hmem : (⟨t / 2, s⟩ : ℂ) ∈ spectrum ℂ (Cm.map (algebraMap ℝ ℂ)) := by
+      refine Periodic.mem_spectrum_iff_root.2 ?_
+      apply Complex.ext <;> simp [pow_two, Complex.mul_re, Complex.mul_im, ← htdef] <;> nlinarith
+    refine ⟨⟨t / 2, s⟩, ?_, ?_⟩
+    · rw [hspec ε hr]
+      exact Or.inl hmem
+    · by_contra hle
+      rw [not_lt] at hle
+      have h2 : ‖(⟨t / 2, s⟩ : ℂ)‖ ^ 2 ≤ 1 := by
+        have := pow_le_pow_left₀ (norm_nonneg _) hle 2
+        simpa using this
+      rw [Complex.sq_norm, Complex.normSq_mk] at h2
+      have e : s * s = s ^ 2 := by ring
+      linarith
+
+/-- At a nilpotent first-order block with traceless second order the fourth-order modulus
+quantity is `T tr G₄`: `tr(taylorN4 T G₁ G₂ G₃ G₄) + det(taylorN T G₁ G₂) +
+T mixedDet(G₁, taylorN3 T G₁ G₂ G₃) = T tr G₄`. -/
+@[tmio T, powerlib_foundation] private theorem trace_taylorN4_of_nilpotent (T : ℝ)
+    {G₁ G₂ : Matrix (Fin 2) (Fin 2) ℝ} (G₃ G₄ : Matrix (Fin 2) (Fin 2) ℝ) (htr : G₁.trace = 0)
+    (hdet : G₁.det = 0) (htr2 : G₂.trace = 0) :
+    (BlockFourthOrderClosedForm.taylorN4 T G₁ G₂ G₃ G₄).trace + (taylorN T G₁ G₂).det +
+      T * mixedDet G₁ (BlockThirdOrderClosedForm.taylorN3 T G₁ G₂ G₃) = T * G₄.trace := by
+  have h := Criteria.sq_eq_trace_smul_sub_det_smul_fin_two G₁
+  rw [htr, hdet, zero_smul, zero_smul, sub_zero, sq] at h
+  have h2 := Criteria.sq_eq_trace_smul_sub_det_smul_fin_two G₂
+  rw [htr2, zero_smul, zero_sub, sq] at h2
+  have t2 : (G₂ * G₂).trace = -(2 * G₂.det) := by
+    rw [h2, Matrix.trace_neg, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin,
+      smul_eq_mul]
+    norm_num
+    ring
+  have hc : (G₁ * G₂ * G₁).trace = 0 := by
+    rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, h, Matrix.zero_mul, Matrix.trace_zero]
+  have h3 : (G₂ * G₁ * G₁).trace = 0 := by
+    rw [Matrix.mul_assoc, h, Matrix.mul_zero, Matrix.trace_zero]
+  have h4 : (G₁ * G₁ * G₁ * G₁).trace = 0 := by
+    rw [h, Matrix.zero_mul, Matrix.zero_mul, Matrix.trace_zero]
+  have h5 : (G₁ * G₁ * G₂).trace = 0 := by rw [h, Matrix.zero_mul, Matrix.trace_zero]
+  have h6 : (G₁ * (G₁ * G₂)).trace = 0 := by
+    rw [← Matrix.mul_assoc]; exact h5
+  have h7 : (G₁ * (G₂ * G₁)).trace = 0 := by
+    rw [← Matrix.mul_assoc]; exact hc
+  have h8 : (G₁ * (G₁ * G₁ * G₁)).trace = 0 := by
+    rw [h, Matrix.zero_mul, Matrix.mul_zero, Matrix.trace_zero]
+  have e4 : (BlockFourthOrderClosedForm.taylorN4 T G₁ G₂ G₃ G₄).trace = T * G₄.trace +
+      T ^ 2 / 2 * ((G₁ * G₃).trace + (G₂ * G₂).trace + (G₃ * G₁).trace) +
+      T ^ 3 / 6 * ((G₁ * G₁ * G₂).trace + (G₁ * G₂ * G₁).trace + (G₂ * G₁ * G₁).trace) +
+      T ^ 4 / 24 * (G₁ * G₁ * G₁ * G₁).trace := by
+    simp only [BlockFourthOrderClosedForm.taylorN4, Matrix.trace_add, Matrix.trace_smul,
+      smul_eq_mul]
+  have eN : (taylorN T G₁ G₂).det = T ^ 2 * G₂.det := by
+    rw [taylorN_of_nilpotent T G₂ htr hdet, Matrix.det_smul, Fintype.card_fin]
+  have e3 : mixedDet G₁ (BlockThirdOrderClosedForm.taylorN3 T G₁ G₂ G₃) =
+      -(T * (G₁ * G₃).trace) := by
+    simp only [BlockThirdOrderClosedForm.taylorN3, Boundary.mixedDet, htr, zero_mul,
+      zero_sub, Matrix.mul_add, Matrix.mul_smul, Matrix.trace_add, Matrix.trace_smul,
+      smul_eq_mul, h6, h7, h8]
+    ring
+  rw [e4, eN, e3, t2, hc, h3, h4, h5, Matrix.trace_mul_comm G₃ G₁]
+  ring
+
 /-! ## Cores and physical coordinates -/
 
 /-- The conclusion of `pair_of_split` (one simple non-real pair on or outside the unit circle)
@@ -1073,7 +1279,9 @@ passes through a similarity `P Φ Q` (`P Q = Q P = I`). -/
 small `ε > 0`; `secondM D > 0` alone makes every multiplier `μ` with `|μ| ≥ 1` non-real and
 semisimple, with `μ̄` the only other one; for `Re a₂ = 0` and `secondM D > 0`, `Re a₃ < 0` puts
 every multiplier inside the unit circle and `Re a₃ > 0` gives Floquet instability
-(`block_edge_third`: the `ε³` coefficient of `|μ|²` is `2T Re a₃`); for `secondM D = 0`,
+(`block_edge_third`: the `ε³` coefficient of `|μ|²` is `2T Re a₃`), and for `Re a₃ = 0` too
+the sign of `Re a₄` decides the same way (`pair_branch`: the `ε⁴` coefficient of `|μ|²` is
+`2T Re a₄`, `a₄ = BlockFourthOrderClosedForm.a4 D`); for `secondM D = 0`,
 `Re a₂ < 0` with `thirdK D > 0` puts every multiplier inside the unit circle and `thirdK D < 0`
 gives Floquet instability (`block_edge_fourth`: `det(I + M) = ε⁴ T² thirdK + O(ε⁵)`). -/
 @[tmio T, powerlib_foundation] theorem core_centre_edge {ω : ℝ} (hω : 0 < ω) (As : Matrix Y Y ℝ)
@@ -1102,7 +1310,15 @@ gives Floquet instability (`block_edge_fourth`: `det(I + M) = ε⁴ T² thirdK +
           (Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω) 0).map
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (0 < (coreData ω As A B).a3.re → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-        Periodic.FloquetUnstable (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω))) ∧
+        Periodic.FloquetUnstable (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω)) ∧
+      ((coreData ω As A B).a3.re = 0 →
+        ((BlockFourthOrderClosedForm.a4 (coreData ω As A B)).re < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+            (Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω)
+              0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+        (0 < (BlockFourthOrderClosedForm.a4 (coreData ω As A B)).re → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+            (2 * Real.pi / ω)))) ∧
     (secondM (coreData ω As A B) = 0 →
       ((coreData ω As A B).a2.re < 0 → 0 < thirdK (coreData ω As A B) →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
@@ -1184,7 +1400,7 @@ gives Floquet instability (`block_edge_fourth`: `det(I + M) = ε⁴ T² thirdK +
       ring
     obtain ⟨st3, un3⟩ := block_edge_third hT htr hdet (by rw [htr2, ha2, mul_zero])
       (by rw [hm2]; linarith) (N₃ := N₃) (E := BlockAveraging.expS As T) hρ hCb0
-    refine ⟨fun hneg => ?_, fun hpos3 => ?_⟩
+    refine ⟨fun hneg => ?_, fun hpos3 => ?_, fun ha3 => ?_⟩
     · filter_upwards [st3 (by rw [hk]; nlinarith), hsub, Ioo_mem_nhdsGT one_pos] with
         ε hε hs ⟨h0, h1⟩
       obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, heq, hP, hQ, hR, hS⟩ := hs
@@ -1210,6 +1426,96 @@ gives Floquet instability (`block_edge_fourth`: `det(I + M) = ε⁴ T² thirdK +
           Matrix.mul_assoc, hWm, Matrix.mul_one]
       rw [hm]
       exact (Set.ext_iff.1 (BlockAveraging.spectrum_conj hWm hWi _) _).2 hμ
+    · -- `Re a₃ = 0`: the squared modulus `1 + 2T Re a₄ ε⁴ + O(ε⁵)` (`pair_branch`)
+      obtain ⟨MF, -, hM⟩ := BlockAveraging.exists_bound_Fzc 0 0 ω hT.le As A B
+      set F := BlockAveraging.Fzc 0 0 ω T As A B with hF
+      obtain ⟨hΨ, hmtc, hΨ0⟩ := BlockAllOrders.frame_family hM hT.le (BlockAveraging.expS As T)
+      have hmono : ∀ ε, fromBlocks (-1) 0 0 (BlockAveraging.expS As T) *
+          Periodic.monodromy (fun t => ε • F t) T 0 =
+          Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 := fun ε =>
+        FourthOrderIdentification.frame_eq_monodromy 0 0 hω As A B ε
+      set G₄ := realify2 (BlockFourthOrderClosedForm.a4 D) (BlockFourthOrderClosedForm.b4 D)
+        with hG₄
+      obtain ⟨hHa, e0, e1, e2, e3⟩ :=
+        FourthOrderIdentification.mtc_hpoly T (subG₁ D) (subG₂ D)
+          (ThirdOrderIdentification.subG₃ D) G₄
+      obtain ⟨C₅, -, hsub4⟩ := BlockFourthOrderClosedForm.subX4_monodromy As A B hω hρ
+      obtain ⟨cX, -, hX0⟩ := BlockFourthOrderClosedForm.subX4_zero As A B (ω := ω)
+      have hinv : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          ‖fromBlocks (-1) 0 0 (BlockAveraging.expS As T) *
+              Periodic.monodromy (fun t => ε • F t) T 0 *
+              BlockFourthOrderClosedForm.subX4 ω As A B ε 0 +
+            BlockFourthOrderClosedForm.subX4 ω As A B ε 0 *
+              (1 + ε • BlockFourthOrderClosedForm.hpoly T (BlockFourthOrderClosedForm.gpoly
+                (subG₁ D) (subG₂ D) (ThirdOrderIdentification.subG₃ D) G₄ ε) ε)‖ ≤
+            C₅ * ε ^ (4 + 1) := by
+        filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
+        obtain ⟨hε0, hε1⟩ := hε
+        rw [hmono ε, ← BlockFourthOrderClosedForm.ypoly4_smul]
+        have e : BlockFourthOrderClosedForm.subG4 ω As A B ε =
+            ε • BlockFourthOrderClosedForm.gpoly (subG₁ D) (subG₂ D)
+              (ThirdOrderIdentification.subG₃ D) G₄ ε :=
+          BlockFourthOrderClosedForm.subG4_eq ω As A B ε
+        rw [← e]
+        exact hsub4 ε hε0 hε1.le
+      have hX : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ‖BlockFourthOrderClosedForm.subX4 ω As A B ε 0 -
+          Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0‖ ≤ cX * ε := by
+        filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
+        exact hX0 ε hε.1.le hε.2.le
+      have hco := fun (j : ℕ) (hj : j < 4) =>
+        FourthOrderIdentification.coefficients_of_subspace hΨ hΨ0 hρ hHa hX hinv hj
+      obtain ⟨d0, d1, d2, -⟩ := CriticalBranch.detCoeff_low (CriticalBranch.mtc fun ε =>
+        BlockFourthOrderClosedForm.hpoly T (BlockFourthOrderClosedForm.gpoly (subG₁ D) (subG₂ D)
+          (ThirdOrderIdentification.subG₃ D) G₄ ε) ε)
+      have hNe : taylorN T (subG₁ D) (subG₂ D) = T • subG₂ D := taylorN_of_nilpotent T _ htr hdet
+      have hτ0 := (hco 0 (by norm_num)).1
+      have hδ0 := (hco 0 (by norm_num)).2
+      have hτ1 := (hco 1 (by norm_num)).1
+      have hδ1 := (hco 1 (by norm_num)).2
+      have hτ2 := (hco 2 (by norm_num)).1
+      have hδ2 := (hco 2 (by norm_num)).2
+      have hτ3 := (hco 3 (by norm_num)).1
+      rw [e0, Matrix.trace_smul, htr, smul_zero] at hτ0
+      rw [d0, e0, Matrix.det_smul, hdet, mul_zero] at hδ0
+      rw [d1, e0, e1, hNe, Boundary.mixedDet_smul_left, Boundary.mixedDet_smul_right, hm2] at hδ1
+      rw [e1, hNe, Matrix.trace_smul, htr2, ha2, mul_zero, smul_zero] at hτ1
+      rw [e2] at hτ2
+      rw [d2, e0, e1, e2, Boundary.mixedDet_smul_left] at hδ2
+      rw [e3] at hτ3
+      have hk3 : (BlockFourthOrderClosedForm.taylorN4 T (subG₁ D) (subG₂ D)
+          (ThirdOrderIdentification.subG₃ D) G₄).trace + (taylorN T (subG₁ D) (subG₂ D)).det +
+          T * mixedDet (subG₁ D) (BlockThirdOrderClosedForm.taylorN3 T (subG₁ D) (subG₂ D)
+            (ThirdOrderIdentification.subG₃ D)) = 2 * T * (BlockFourthOrderClosedForm.a4 D).re := by
+        rw [trace_taylorN4_of_nilpotent T _ _ htr hdet (by rw [htr2, ha2, mul_zero]), hG₄,
+          BlockThirdOrderClosedForm.trace_realify2]
+        ring
+      have hk2 : (BlockThirdOrderClosedForm.taylorN3 T (subG₁ D) (subG₂ D)
+          (ThirdOrderIdentification.subG₃ D)).trace + T ^ 2 * mixedDet (subG₁ D) (subG₂ D) = 0 := by
+        rw [trace_taylorN3_of_nilpotent T _ _ htr hdet, ThirdOrderIdentification.subG₃,
+          BlockThirdOrderClosedForm.trace_realify2, ha3]
+        ring
+      obtain ⟨pst, pun⟩ := pair_branch hΨ hΨ0 hρ hτ0 hδ0
+        (by rw [hδ1]; exact mul_pos hT (mul_pos hT (by linarith))) (k := 3) (by norm_num)
+        (fun j hj1 hj3 => by
+          interval_cases j
+          · rw [hτ1, Nat.sub_self, hδ0, add_zero]
+          · rw [hτ2, show 2 - 1 = 1 from rfl, hδ1]
+            rw [hm2] at hk2
+            linear_combination hk2)
+      refine ⟨fun hneg4 => ?_, fun hpos4 => ?_⟩
+      · have h := pst (by
+          rw [hτ3, show 3 - 1 = 2 from rfl, hδ2, ← add_assoc, hk3]
+          exact mul_neg_of_pos_of_neg (by positivity) hneg4)
+        filter_upwards [h] with ε hε
+        intro μ v hv hMv
+        rw [hmono ε] at hε
+        exact hε μ (LTI.mem_spectrum_iff_exists_eigvec.mpr ⟨v, hv, hMv⟩)
+      · have h := pun (by
+          rw [hτ3, show 3 - 1 = 2 from rfl, hδ2, ← add_assoc, hk3]
+          exact mul_pos (by positivity) hpos4)
+        filter_upwards [h] with ε hε
+        rw [hmono ε] at hε
+        exact hε
   · -- `secondM = 0`: the fourth order, `det(I + M) = ε⁴ T² thirdK + O(ε⁵)`
     have hm0 : mixedDet (subG₁ D) (subG₂ D) = 0 := by rw [hm2, hsm, mul_zero]
     have hK : (taylorN T (subG₁ D) (subG₂ D)).det + T * mixedDet (subG₁ D) N₃ =
@@ -1262,7 +1568,8 @@ modal coordinates `P`, `Q = P⁻¹` (`Q A₀c P = diag(complexSymm(0, ω/2), A_s
 puts every Floquet multiplier inside the unit circle, for all small `ε > 0`; `secondM D > 0`
 alone makes every multiplier `μ` with `|μ| ≥ 1` non-real and semisimple, with `μ̄` the only
 other one; for `Re a₂ = 0` and `secondM D > 0` the sign of `Re a₃` decides (`< 0`: every
-multiplier inside, `> 0`: Floquet instability); for `secondM D = 0` and `Re a₂ < 0` the sign of
+multiplier inside, `> 0`: Floquet instability), and for `Re a₃ = 0` too that of `Re a₄`; for
+`secondM D = 0` and `Re a₂ < 0` the sign of
 `thirdK D` decides (`> 0`: every multiplier inside; `< 0`, whatever `Re a₂`: Floquet
 instability). -/
 @[tmio T, powerlib_foundation] theorem physical_centre_edge {ω : ℝ} (hω : 0 < ω)
@@ -1306,7 +1613,18 @@ instability). -/
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (0 < (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
           (Q * A0' * P)).a3.re → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω))) ∧
+        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) ∧
+      ((coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+          (Q * A0' * P)).a3.re = 0 →
+        ((BlockFourthOrderClosedForm.a4 (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 *
+            P.map (algebraMap ℝ ℂ)) (Q * A0' * P))).re < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+            (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)
+              0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+        (0 < (BlockFourthOrderClosedForm.a4 (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 *
+            P.map (algebraMap ℝ ℂ)) (Q * A0' * P))).re → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε)
+            (2 * Real.pi / ω)))) ∧
     (secondM (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
         (Q * A0' * P)) = 0 →
       ((coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
@@ -1321,7 +1639,9 @@ instability). -/
   obtain ⟨c1, c2, c3, c4, c5⟩ := core_centre_edge hω As _ _ hρ hre hab
   obtain ⟨t1, t2⟩ := BlockThirdOrderClosedForm.physical_transfer hω hPQ hQP As hA0 A0' A1
   refine ⟨fun h => t2 (c1 h), fun h hb => t1 (c2 h hb), fun h => ?_,
-    fun h2 hb => ⟨fun h3 => t1 ((c4 h2 hb).1 h3), fun h3 => t2 ((c4 h2 hb).2 h3)⟩,
+    fun h2 hb => ⟨fun h3 => t1 ((c4 h2 hb).1 h3), fun h3 => t2 ((c4 h2 hb).2.1 h3),
+      fun h3 => ⟨fun h4 => t1 (((c4 h2 hb).2.2 h3).1 h4),
+        fun h4 => t2 (((c4 h2 hb).2.2 h3).2 h4)⟩⟩,
     fun hs => ⟨fun h2 h3 => t1 ((c5 hs).1 h2 h3), fun h3 => t2 ((c5 hs).2 h3)⟩⟩
   have hT : 0 ≤ 2 * Real.pi / ω := by positivity
   filter_upwards [c3 h] with ε hε
