@@ -39,6 +39,15 @@ to third order (its `O(ε³)` remainder), not its third-order coefficient `G₃`
   to `O(ε⁴)`; the Riccati solution is `X = O(ε³)`, so the coupling enters only at `ε⁵`). Since
   `G₁² = 0`, `k = T tr G₃ = 2T Re a₃`: `Re a₃ < 0` puts every multiplier inside the unit circle,
   `Re a₃ > 0` gives Floquet instability.
+* The void second-order test (`edge_jury_fourth`, `block_edge_fourth`, part 5 of
+  `core_centre_edge` and of `physical_centre_edge`): for `secondM D = 0` (`mixedDet(G₁, G₂) = 0`)
+  the critical block to `O(ε⁴)` gives `det(I + M) = ε⁴ K + O(ε⁵)`,
+  `K = det N + T mixedDet(G₁, N₃)` (`ThirdOrder.det_expansion_four`; the Riccati coupling enters
+  only at `ε⁵`), and `K = T² thirdK D` with `thirdK = |a₂|² − |b₂|² + 2 Re(a₁ā₃ − b₁b̄₃)`
+  (`BlockThirdOrderClosedForm.taylor_third_reduction`). The discriminant
+  `(tr P + 2)² − 4 det(I + P)` is `O(ε⁴)` in both terms, so the pair near `−1` may be real; the
+  Jury conditions decide directly: `Re a₂ < 0` with `thirdK D > 0` puts every multiplier inside
+  the unit circle, `thirdK D < 0` gives a real multiplier `< −1` (Floquet instability).
 * Physical coordinates (`physical_centre_edge`), through
   `BlockThirdOrderClosedForm.physical_transfer`.
 
@@ -47,9 +56,9 @@ Scope.
   `ρ(E) < 1`; the cores `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` and the physical systems
   `BlockAveraging.physJ` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`); statements for all
   sufficiently small `ε > 0`.
-* Not covered: `secondM D = 0` on the edge (then `det(I + M) = O(ε⁴)` and the `ε⁴` coefficient,
-  which involves `G₃`, decides); `Re a₂ = Re a₃ = 0` with `secondM D > 0` (the modulus of the pair
-  is then decided at `ε⁴`, by `a₄`); `a₁ = b₁ = 0` (then `G₁ = 0` and `secondM D = 0`).
+* Not covered: `Re a₂ = Re a₃ = 0` with `secondM D > 0` (the modulus of the pair is then decided
+  at `ε⁴`, by `a₄`); `secondM D = 0` with `Re a₂ = 0` (then `det M − 1 = O(ε³)`) or with
+  `thirdK D = 0`; `a₁ = b₁ = 0` (then `G₁ = 0` and `secondM D = 0`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean` (the
@@ -57,7 +66,9 @@ centre's edge `d'² = (η̂ν)²/16` at zero first-order damping) and of
 `theorem/ParametricResonance/CoreZeroDamping.lean` (Scope: "`Re a₁ = 0`, `|a₁| = |b₁|` with
 `Re a₂ < 0`"); `ThirdOrderIdentification.subbundle_blocks`, `BlockDecoupling.riccati_eventually`,
 `Periodic.schurStable_iff_abs_trace_lt`, `Periodic.exists_real_eig_of_lt`,
-`Boundary.det_add_fin_two`, `Boundary.abs_mixedDet_le`; the Jury conditions of a real `2 × 2`
+`Boundary.det_add_fin_two`, `Boundary.abs_mixedDet_le`, `ThirdOrder.det_expansion_four`,
+`BlockThirdOrderClosedForm.taylor_third_reduction`, `Averaging.schurStable_of_jury`; the Jury
+conditions of a real `2 × 2`
 matrix (Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic Coefficients*).
 
 Results.
@@ -66,13 +77,16 @@ Results.
   power-bounded spectrum.
 * `taylorN_of_nilpotent` — `taylorN T G₁ G₂ = T G₂` for `tr G₁ = det G₁ = 0`.
 * `edge_jury_third`, `block_edge_third` — the next order for `tr G₂ = 0`, `mixedDet(G₁, G₂) > 0`.
+* `edge_jury_fourth`, `block_edge_fourth` — the fourth order for `mixedDet(G₁, G₂) = 0`.
 * `block_edge` — the block monodromy on the edge.
 * `core_centre_edge`, `physical_centre_edge` — cores and physical coordinates.
 
 Corrections.
 * The decision on the edge needs no third-order harmonic coefficient: the sign of `secondM`, a
   second-order quantity, decides (the `ε³` coefficient of `det(I + M)` is `T² mixedDet(G₁, G₂)`).
-  Only for `Re a₂ = 0`, `secondM > 0` does the third-order damping `Re a₃` enter.
+  Only for `Re a₂ = 0`, `secondM > 0` does the third-order damping `Re a₃` enter, and only for
+  `secondM = 0` does `thirdK` (the same quantity as off the edge,
+  `BlockThirdOrderClosedForm.core_third_order`) decide.
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
@@ -83,7 +97,7 @@ namespace powerlib.ParametricResonance.CentreEdge
 
 open Complex Matrix Filter Topology Set
 open scoped Matrix.Norms.Operator
-open BlockThirdOrderClosedForm (coreData taylorN realify2 secondM)
+open BlockThirdOrderClosedForm (coreData taylorN realify2 secondM thirdK)
 open ThirdOrderIdentification (subG₁ subG₂)
 open Boundary (mixedDet)
 
@@ -411,6 +425,100 @@ eigenvalues (`edge_jury`) with `|μ|² = det P = 1 + ε³ k + O(ε⁴)`, `k = tr
       have e : s * s = s ^ 2 := by ring
       linarith
 
+/-- **The fourth order at a nilpotent first-order block with `mixedDet(M, N) = 0`.** Let
+`T > 0`, `C ≥ 0`, `tr M = det M = 0` and `mixedDet(M, N) = 0`. For all small `ε > 0` every real
+`2 × 2` matrix with `‖P + I + εT M + ε² N + ε³ N₃‖ ≤ Cε⁴` has
+`det(I + P) = ε⁴ K + O(ε⁵)`, `K = det N + T mixedDet(M, N₃)` (`ThirdOrder.det_expansion_four`):
+`tr N < 0` and `K > 0` make it Schur stable, and `K < 0` gives a real eigenvalue `< −1`. The
+discriminant `tr² P − 4 det P = (tr P + 2)² − 4 det(I + P)` has no fixed sign at this order (both
+terms are `O(ε⁴)`): the pair near `−1` may be real, and the Jury conditions decide directly. -/
+@[tmio T, powerlib_foundation] theorem edge_jury_fourth {M N N₃ : Matrix (Fin 2) (Fin 2) ℝ}
+    {T C : ℝ} (hT : 0 < T) (hC : 0 ≤ C) (htr : M.trace = 0) (hdet : M.det = 0)
+    (hm : mixedDet M N = 0) :
+    (N.trace < 0 → 0 < N.det + T * mixedDet M N₃ → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ P : Matrix (Fin 2) (Fin 2) ℝ,
+        ‖P + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 → LTI.SchurStable P) ∧
+    (N.det + T * mixedDet M N₃ < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ P : Matrix (Fin 2) (Fin 2) ℝ,
+        ‖P + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 →
+          ∃ μ ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)), 1 < ‖μ‖) := by
+  set K := N.det + T * mixedDet M N₃ with hK
+  set C₅ := 2 * (‖N₃‖ + C) ^ 2 + 4 * ‖N‖ * (‖N₃‖ + C) + 4 * T * ‖M‖ * C with hC₅
+  have hC₅0 : 0 ≤ C₅ := by positivity
+  set C₃ := C + ‖N₃‖ with hC₃
+  have hC₃0 : 0 ≤ C₃ := by positivity
+  set K₃ := 2 * C₃ + T * |mixedDet M N| + (2 * (‖N‖ + C₃) ^ 2 + 4 * T * ‖M‖ * C₃) with hK₃
+  have hK₃0 : 0 ≤ K₃ := by positivity
+  have hL0 : 0 ≤ 2 * (‖N‖ + C₃) := by positivity
+  -- the third-order remainder implies the second-order one
+  have h3 : ∀ ε, 0 < ε → ε ≤ 1 → ∀ P : Matrix (Fin 2) (Fin 2) ℝ,
+      ‖P + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 →
+      ‖P + 1 + (ε * T) • M + ε ^ 2 • N‖ ≤ C₃ * ε ^ 3 := by
+    intro ε hε h1 P hP
+    have hε4 : ε ^ 4 ≤ ε ^ 3 := pow_le_pow_of_le_one hε.le h1 (by norm_num)
+    have e : P + 1 + (ε * T) • M + ε ^ 2 • N =
+        (P + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃) - ε ^ 3 • N₃ := by abel
+    rw [e]
+    calc ‖(P + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃) - ε ^ 3 • N₃‖
+        ≤ ‖P + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃‖ + ‖ε ^ 3 • N₃‖ := norm_sub_le _ _
+      _ ≤ C * ε ^ 4 + ε ^ 3 * ‖N₃‖ := by
+          rw [norm_smul, Real.norm_of_nonneg (by positivity)]; linarith
+      _ ≤ C₃ * ε ^ 3 := by rw [hC₃]; nlinarith [mul_le_mul_of_nonneg_left hε4 hC]
+  -- `det(I + P) = ε⁴ K + O(ε⁵)`
+  have h4 : ∀ ε, 0 < ε → ε ≤ 1 → ∀ P : Matrix (Fin 2) (Fin 2) ℝ,
+      ‖P + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 →
+      |(1 + P).det - K * ε ^ 4| ≤ C₅ * ε ^ 5 := by
+    intro ε hε h1 P hP
+    set R := -(P + 1 + (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃) with hR
+    have hRb : ‖R‖ ≤ C * ε ^ 4 := by rw [hR, norm_neg]; exact hP
+    have h := ThirdOrder.det_expansion_four (M := M) (N₂ := N) (N₃ := N₃) hT.le hC hε.le h1 hRb
+    have e : (ε * T) • M + ε ^ 2 • N + ε ^ 3 • N₃ + R = -(1 + P) := by rw [hR]; abel
+    have hd : (-(1 + P)).det = (1 + P).det := by
+      rw [Matrix.det_neg, Fintype.card_fin]; norm_num
+    rw [e, hd, hdet, hm] at h
+    have e2 : T ^ 2 * 0 * ε ^ 2 + T * 0 * ε ^ 3 + K * ε ^ 4 = K * ε ^ 4 := by ring
+    rwa [e2] at h
+  have hdet1 : ∀ P : Matrix (Fin 2) (Fin 2) ℝ, (1 + P).det = 1 + P.det + P.trace := fun P => by
+    rw [ZeroDamping.det_one_add]; ring
+  refine ⟨fun hN hKp => ?_, fun hKn => ?_⟩
+  · filter_upwards [eventually_small (neg_pos.2 hN) hK₃0, eventually_small hKp hC₅0,
+      eventually_small one_pos hL0, self_mem_nhdsWithin] with ε ⟨h1, ha⟩ ⟨_, hb⟩ ⟨_, hc⟩
+      (hε : 0 < ε) P hP
+    obtain ⟨et, ed, -⟩ := edge_estimates hT.le hC₃0 htr hdet hε h1 (h3 ε hε h1 P hP)
+    have hε2 : 0 < ε ^ 2 := by positivity
+    have hε4 : 0 < ε ^ 4 := by positivity
+    have hdlt : P.det < 1 := by
+      have := (abs_le.1 ed).2
+      have : ε ^ 2 * N.trace + K₃ * ε ^ 3 < 0 := by
+        have : ε ^ 2 * (N.trace + ε * K₃) < 0 := mul_neg_of_pos_of_neg hε2 (by linarith)
+        nlinarith
+      linarith
+    have htneg : P.trace < 0 := by
+      have := (abs_le.1 et).2
+      linarith
+    have hipos : 0 < (1 + P).det := by
+      have := (abs_le.1 (h4 ε hε h1 P hP)).1
+      have : 0 < ε ^ 4 * (K - ε * C₅) := mul_pos hε4 (by linarith)
+      nlinarith
+    have e1 : (1 - P).det = (1 + P).det - 2 * P.trace := by
+      simp [Matrix.det_fin_two, Matrix.trace_fin_two]; ring
+    exact Averaging.schurStable_of_jury hdlt (by rw [e1]; linarith) hipos
+  · filter_upwards [eventually_small (neg_pos.2 hKn) hC₅0, eventually_small one_pos hL0,
+      self_mem_nhdsWithin] with ε ⟨h1, hb⟩ ⟨_, hc⟩ (hε : 0 < ε) P hP
+    obtain ⟨et, -, -⟩ := edge_estimates hT.le hC₃0 htr hdet hε h1 (h3 ε hε h1 P hP)
+    have hε4 : 0 < ε ^ 4 := by positivity
+    have htneg : P.trace < 0 := by
+      have := (abs_le.1 et).2
+      linarith
+    have hineg : (1 + P).det < 0 := by
+      have := (abs_le.1 (h4 ε hε h1 P hP)).2
+      have : ε ^ 4 * (K + ε * C₅) < 0 := mul_neg_of_pos_of_neg hε4 (by linarith)
+      nlinarith
+    rw [hdet1] at hineg
+    obtain ⟨r, hr, hr1⟩ := Periodic.exists_real_eig_of_lt (P := P)
+      (by rw [abs_of_neg htneg]; linarith)
+    exact ⟨r, hr, by rw [Complex.norm_real, Real.norm_eq_abs]; exact hr1⟩
+
 /-- A nilpotent first-order block: `tr G₁ = det G₁ = 0` gives `taylorN T G₁ G₂ = T G₂`. -/
 @[tmio T, powerlib_foundation] theorem taylorN_of_nilpotent (T : ℝ)
     {G₁ : Matrix (Fin 2) (Fin 2) ℝ} (G₂ : Matrix (Fin 2) (Fin 2) ℝ) (htr : G₁.trace = 0)
@@ -654,36 +762,24 @@ one. -/
       (fun μ hμ => (hin _ hSη μ hμ).trans hc1)
 
 set_option maxHeartbeats 1000000 in
-/-- **The block monodromy on the centre's edge at the next order.** Let `ρ(E) < 1`, `T > 0`,
-`C ≥ 0`, `tr G₁ = det G₁ = 0`, `tr G₂ = 0` and `mixedDet(G₁, G₂) > 0`. For all small `ε > 0`
-and every block matrix with `‖P + I + εT G₁ + ε² taylorN T G₁ G₂ + ε³ N₃‖ ≤ Cε⁴`,
-`‖Q‖ ≤ Cε²`, `‖R‖ ≤ Cε³`, `‖S − E‖ ≤ Cε`: `k = tr N₃ + T² mixedDet(G₁, G₂) < 0` puts every
-eigenvalue inside the unit circle, and `k > 0` gives an eigenvalue of modulus `> 1`
-(`edge_jury_third`; the Riccati solution is `X = O(ε³)`, so the coupling moves the critical
-block only by `QX = O(ε⁵)`). -/
-@[tmio T, powerlib_foundation] theorem block_edge_third {T : ℝ} (hT : 0 < T)
-    {G₁ G₂ N₃ : Matrix (Fin 2) (Fin 2) ℝ} (htr : G₁.trace = 0) (hdet : G₁.det = 0)
-    (htr2 : G₂.trace = 0) (hm : 0 < mixedDet G₁ G₂) {E : Matrix Y Y ℝ}
+/-- **The Riccati decoupling at the next order.** Let `ρ(E) < 1`, `T ≥ 0`, `C ≥ 0`. There are
+`C' ≥ 0` and `e₁ > 0` such that for `0 < ε ≤ e₁` every block matrix with
+`‖P + I + εT G₁ + ε² N + ε³ N₃‖ ≤ Cε⁴`, `‖Q‖ ≤ Cε²`, `‖R‖ ≤ Cε³`, `‖S − E‖ ≤ Cε` has a Riccati
+solution `S X − X P = R − X Q X` with `‖P − QX + I + εT G₁ + ε² N + ε³ N₃‖ ≤ C'ε⁴` and
+`‖S + XQ − E‖ ≤ C'ε`: the solution is `X = O(ε³)` (bootstrapped through
+`(I + S)X = R − XQX + X(I + P)`), so the coupling moves the critical block only by
+`QX = O(ε⁵)`. -/
+@[tmio T, powerlib_foundation] private theorem decouple_third {T : ℝ} (hT : 0 ≤ T)
+    {G₁ N N₃ : Matrix (Fin 2) (Fin 2) ℝ} {E : Matrix Y Y ℝ}
     (hρ : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1) {C : ℝ} (hC : 0 ≤ C) :
-    (N₃.trace + T ^ 2 * mixedDet G₁ G₂ < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+    ∃ C' e₁ : ℝ, 0 ≤ C' ∧ 0 < e₁ ∧ ∀ ε, 0 < ε → ε ≤ e₁ →
       ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ)
         (S : Matrix Y Y ℝ),
-      ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂ + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 →
-      ‖Q‖ ≤ C * ε ^ 2 → ‖R‖ ≤ C * ε ^ 3 → ‖S - E‖ ≤ C * ε →
-      ∀ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), ‖μ‖ < 1) ∧
-    (0 < N₃.trace + T ^ 2 * mixedDet G₁ G₂ → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ)
-        (S : Matrix Y Y ℝ),
-      ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂ + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 →
-      ‖Q‖ ≤ C * ε ^ 2 → ‖R‖ ≤ C * ε ^ 3 → ‖S - E‖ ≤ C * ε →
-      ∃ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) := by
-  set N := taylorN T G₁ G₂ with hN
-  have hNe : N = T • G₂ := taylorN_of_nilpotent T G₂ htr hdet
-  have hNtr : N.trace = 0 := by rw [hNe, Matrix.trace_smul, htr2, smul_zero]
-  have hNm : mixedDet G₁ N = T * mixedDet G₁ G₂ := by
-    rw [hNe, Boundary.mixedDet_smul_right]
-  have hk : N₃.trace + T * mixedDet G₁ N = N₃.trace + T ^ 2 * mixedDet G₁ G₂ := by
-    rw [hNm]; ring
+      ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • N + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 → ‖Q‖ ≤ C * ε ^ 2 →
+      ‖R‖ ≤ C * ε ^ 3 → ‖S - E‖ ≤ C * ε →
+      ∃ X : Matrix Y (Fin 2) ℝ, S * X - X * P = R - X * Q * X ∧
+        ‖(P - Q * X) + 1 + (ε * T) • G₁ + ε ^ 2 • N + ε ^ 3 • N₃‖ ≤ C' * ε ^ 4 ∧
+        ‖S + X * Q - E‖ ≤ C' * ε := by
   set a := C + T * ‖G₁‖ + ‖N‖ + ‖N₃‖ with ha
   have ha0 : 0 ≤ a := by positivity
   obtain ⟨κ, ε₀, hκ, hε₀, -, hric⟩ := BlockDecoupling.riccati_eventually (Z := Fin 2) hρ
@@ -799,6 +895,40 @@ block only by `QX = O(ε⁵)`). -/
       calc ‖(S - E) + X * Q‖ ≤ ‖S - E‖ + ‖X * Q‖ := norm_add_le _ _
         _ ≤ C * ε + 2 * κ * C ^ 2 * ε := add_le_add hS hXQ
         _ = C' * ε := by rw [hC']; ring
+  exact ⟨C', e₁, hC'0, he₁0, hdec⟩
+
+/-- **The block monodromy on the centre's edge at the next order.** Let `ρ(E) < 1`, `T > 0`,
+`C ≥ 0`, `tr G₁ = det G₁ = 0`, `tr G₂ = 0` and `mixedDet(G₁, G₂) > 0`. For all small `ε > 0`
+and every block matrix with `‖P + I + εT G₁ + ε² taylorN T G₁ G₂ + ε³ N₃‖ ≤ Cε⁴`,
+`‖Q‖ ≤ Cε²`, `‖R‖ ≤ Cε³`, `‖S − E‖ ≤ Cε`: `k = tr N₃ + T² mixedDet(G₁, G₂) < 0` puts every
+eigenvalue inside the unit circle, and `k > 0` gives an eigenvalue of modulus `> 1`
+(`edge_jury_third`; the Riccati solution is `X = O(ε³)`, so the coupling moves the critical
+block only by `QX = O(ε⁵)`). -/
+@[tmio T, powerlib_foundation] theorem block_edge_third {T : ℝ} (hT : 0 < T)
+    {G₁ G₂ N₃ : Matrix (Fin 2) (Fin 2) ℝ} (htr : G₁.trace = 0) (hdet : G₁.det = 0)
+    (htr2 : G₂.trace = 0) (hm : 0 < mixedDet G₁ G₂) {E : Matrix Y Y ℝ}
+    (hρ : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1) {C : ℝ} (hC : 0 ≤ C) :
+    (N₃.trace + T ^ 2 * mixedDet G₁ G₂ < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ)
+        (S : Matrix Y Y ℝ),
+      ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂ + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 →
+      ‖Q‖ ≤ C * ε ^ 2 → ‖R‖ ≤ C * ε ^ 3 → ‖S - E‖ ≤ C * ε →
+      ∀ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), ‖μ‖ < 1) ∧
+    (0 < N₃.trace + T ^ 2 * mixedDet G₁ G₂ → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ)
+        (S : Matrix Y Y ℝ),
+      ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂ + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 →
+      ‖Q‖ ≤ C * ε ^ 2 → ‖R‖ ≤ C * ε ^ 3 → ‖S - E‖ ≤ C * ε →
+      ∃ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) := by
+  set N := taylorN T G₁ G₂ with hN
+  have hNe : N = T • G₂ := taylorN_of_nilpotent T G₂ htr hdet
+  have hNtr : N.trace = 0 := by rw [hNe, Matrix.trace_smul, htr2, smul_zero]
+  have hNm : mixedDet G₁ N = T * mixedDet G₁ G₂ := by
+    rw [hNe, Boundary.mixedDet_smul_right]
+  have hk : N₃.trace + T * mixedDet G₁ N = N₃.trace + T ^ 2 * mixedDet G₁ G₂ := by
+    rw [hNm]; ring
+  obtain ⟨C', e₁, hC'0, he₁0, hdec⟩ := decouple_third hT.le hρ hC (G₁ := G₁) (N := N)
+    (N₃ := N₃)
   obtain ⟨st, un⟩ := edge_jury_third hT hC'0 htr hdet hNtr (N₃ := N₃)
     (by rw [hNm]; exact mul_pos hT hm)
   refine ⟨fun hneg => ?_, fun hpos => ?_⟩
@@ -819,6 +949,63 @@ block only by `QX = O(ε⁵)`). -/
     · have hSη : ‖S + X * Q - E‖ ≤ η := by nlinarith
       exact (hin _ hSη μ hμ).trans hc1
   · filter_upwards [un (by rw [hk]; exact hpos), Ioo_mem_nhdsGT he₁0] with ε hε ⟨h0, h1⟩
+    intro P Q R S hP hQ hR hS
+    obtain ⟨X, hX, hPX, -⟩ := hdec ε h0 h1.le P Q R S hP hQ hR hS
+    obtain ⟨μ, hμ, h1⟩ := hε _ hPX
+    exact ⟨μ, by rw [BlockDecoupling.spectrum_decoupled P Q R S hX]; exact Or.inl hμ, h1⟩
+
+/-- **The block monodromy on the centre's edge where the second-order test is void.** Let
+`ρ(E) < 1`, `T > 0`, `C ≥ 0`, `tr G₁ = det G₁ = 0` and `mixedDet(G₁, G₂) = 0`. For all small
+`ε > 0` and every block matrix with `‖P + I + εT G₁ + ε² taylorN T G₁ G₂ + ε³ N₃‖ ≤ Cε⁴`,
+`‖Q‖ ≤ Cε²`, `‖R‖ ≤ Cε³`, `‖S − E‖ ≤ Cε`, with `K = det(taylorN T G₁ G₂) + T mixedDet(G₁, N₃)`:
+`tr G₂ < 0` and `K > 0` put every eigenvalue inside the unit circle, and `K < 0` gives an
+eigenvalue of modulus `> 1` (`edge_jury_fourth` on the decoupled critical block `P − QX`, which
+keeps the expansion to `O(ε⁴)`). The eigenvalues near `−1` may be a real pair here, so the
+decision goes through the Jury conditions and `BlockDecoupling.spectrum_decoupled`, not through
+a non-real pair. -/
+@[tmio T, powerlib_foundation] theorem block_edge_fourth {T : ℝ} (hT : 0 < T)
+    {G₁ G₂ N₃ : Matrix (Fin 2) (Fin 2) ℝ} (htr : G₁.trace = 0) (hdet : G₁.det = 0)
+    (hm : mixedDet G₁ G₂ = 0) {E : Matrix Y Y ℝ}
+    (hρ : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1) {C : ℝ} (hC : 0 ≤ C) :
+    (G₂.trace < 0 → 0 < (taylorN T G₁ G₂).det + T * mixedDet G₁ N₃ →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ)
+        (S : Matrix Y Y ℝ),
+      ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂ + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 →
+      ‖Q‖ ≤ C * ε ^ 2 → ‖R‖ ≤ C * ε ^ 3 → ‖S - E‖ ≤ C * ε →
+      ∀ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), ‖μ‖ < 1) ∧
+    ((taylorN T G₁ G₂).det + T * mixedDet G₁ N₃ < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      ∀ (P : Matrix (Fin 2) (Fin 2) ℝ) (Q : Matrix (Fin 2) Y ℝ) (R : Matrix Y (Fin 2) ℝ)
+        (S : Matrix Y Y ℝ),
+      ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂ + ε ^ 3 • N₃‖ ≤ C * ε ^ 4 →
+      ‖Q‖ ≤ C * ε ^ 2 → ‖R‖ ≤ C * ε ^ 3 → ‖S - E‖ ≤ C * ε →
+      ∃ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), 1 < ‖μ‖) := by
+  set N := taylorN T G₁ G₂ with hN
+  have hNe : N = T • G₂ := taylorN_of_nilpotent T G₂ htr hdet
+  have hNm : mixedDet G₁ N = 0 := by rw [hNe, Boundary.mixedDet_smul_right, hm, mul_zero]
+  obtain ⟨C', e₁, hC'0, he₁0, hdec⟩ := decouple_third hT.le hρ hC (G₁ := G₁) (N := N)
+    (N₃ := N₃)
+  obtain ⟨st, un⟩ := edge_jury_fourth hT hC'0 htr hdet hNm (N₃ := N₃)
+  refine ⟨fun hneg hpos => ?_, fun hneg => ?_⟩
+  · have hNtr : N.trace < 0 := by
+      rw [hNe, Matrix.trace_smul, smul_eq_mul]; exact mul_neg_of_pos_of_neg hT hneg
+    obtain ⟨c, η, -, hc1, hη, hin⟩ := BlockDecoupling.lower_block_inside hρ
+    filter_upwards [st hNtr hpos,
+      Ioo_mem_nhdsGT (lt_min he₁0 (div_pos hη (by positivity : (0 : ℝ) < C' + 1)))] with ε hε
+      ⟨h0, h1⟩
+    intro P Q R S hP hQ hR hS μ hμ
+    have hε₁ : ε ≤ e₁ := (h1.trans_le (min_le_left _ _)).le
+    have hεη : ε * (C' + 1) < η := by
+      have := h1.trans_le (min_le_right _ _)
+      rwa [lt_div_iff₀ (by positivity)] at this
+    obtain ⟨X, hX, hPX, hSX⟩ := hdec ε h0 hε₁ P Q R S hP hQ hR hS
+    rw [BlockDecoupling.spectrum_decoupled P Q R S hX] at hμ
+    rcases hμ with hμ | hμ
+    · obtain ⟨v, hv, hMv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp hμ
+      exact hε _ hPX μ v hv hMv
+    · have hSη : ‖S + X * Q - E‖ ≤ η := by nlinarith
+      exact (hin _ hSη μ hμ).trans hc1
+  · filter_upwards [un hneg, Ioo_mem_nhdsGT he₁0] with ε hε ⟨h0, h1⟩
     intro P Q R S hP hQ hR hS
     obtain ⟨X, hX, hPX, -⟩ := hdec ε h0 h1.le P Q R S hP hQ hR hS
     obtain ⟨μ, hμ, h1⟩ := hε _ hPX
@@ -886,7 +1073,9 @@ passes through a similarity `P Φ Q` (`P Q = Q P = I`). -/
 small `ε > 0`; `secondM D > 0` alone makes every multiplier `μ` with `|μ| ≥ 1` non-real and
 semisimple, with `μ̄` the only other one; for `Re a₂ = 0` and `secondM D > 0`, `Re a₃ < 0` puts
 every multiplier inside the unit circle and `Re a₃ > 0` gives Floquet instability
-(`block_edge_third`: the `ε³` coefficient of `|μ|²` is `2T Re a₃`). -/
+(`block_edge_third`: the `ε³` coefficient of `|μ|²` is `2T Re a₃`); for `secondM D = 0`,
+`Re a₂ < 0` with `thirdK D > 0` puts every multiplier inside the unit circle and `thirdK D < 0`
+gives Floquet instability (`block_edge_fourth`: `det(I + M) = ε⁴ T² thirdK + O(ε⁵)`). -/
 @[tmio T, powerlib_foundation] theorem core_centre_edge {ω : ℝ} (hω : 0 < ω) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
@@ -913,6 +1102,13 @@ every multiplier inside the unit circle and `Re a₃ > 0` gives Floquet instabil
           (Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω) 0).map
             (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (0 < (coreData ω As A B).a3.re → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+        Periodic.FloquetUnstable (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω))) ∧
+    (secondM (coreData ω As A B) = 0 →
+      ((coreData ω As A B).a2.re < 0 → 0 < thirdK (coreData ω As A B) →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+          (Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω) 0).map
+            (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (thirdK (coreData ω As A B) < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
         Periodic.FloquetUnstable (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω))) := by
   set D := coreData ω As A B with hD
   set T := 2 * Real.pi / ω with hTdef
@@ -936,7 +1132,17 @@ every multiplier inside the unit circle and `Re a₃ > 0` gives Floquet instabil
     (E := BlockAveraging.expS As T) hρ hCb0
   have hconv := ZeroDamping.subbundle_bounds (T := T) hC (subG₁ D)
     (taylorN T (subG₁ D) (subG₂ D)) N₃ Q₂ (BlockAveraging.expS As T) S₁
-  refine ⟨fun hneg => ?_, fun hneg hpos => ?_, fun hpos => ?_, fun ha2 hpos => ?_⟩
+  have hconv4 : ∀ ε, 0 < ε → ε ≤ 1 → ∀ (P : Matrix (Fin 2) (Fin 2) ℝ),
+      ‖P + 1 + (ε * T) • subG₁ D + ε ^ 2 • taylorN T (subG₁ D) (subG₂ D) + ε ^ 3 • N₃‖ ≤
+        C * ε ^ 4 →
+      ‖P + 1 + (ε * T) • subG₁ D + ε ^ 2 • taylorN T (subG₁ D) (subG₂ D) + ε ^ 3 • N₃‖ ≤
+        Cb * ε ^ 4 := by
+    intro ε hε _ P hP
+    have hCC : C ≤ Cb := by
+      rw [hCb]; linarith [norm_nonneg N₃, norm_nonneg Q₂, norm_nonneg S₁]
+    exact hP.trans (mul_le_mul_of_nonneg_right hCC (by positivity))
+  refine ⟨fun hneg => ?_, fun hneg hpos => ?_, fun hpos => ?_, fun ha2 hpos => ?_,
+    fun hsm => ?_⟩
   · filter_upwards [hun (by rw [hm2]; linarith), hsub, Ioo_mem_nhdsGT one_pos] with
       ε hε hs ⟨h0, h1⟩
     obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, heq, hP, hQ, hR, hS⟩ := hs
@@ -978,15 +1184,6 @@ every multiplier inside the unit circle and `Re a₃ > 0` gives Floquet instabil
       ring
     obtain ⟨st3, un3⟩ := block_edge_third hT htr hdet (by rw [htr2, ha2, mul_zero])
       (by rw [hm2]; linarith) (N₃ := N₃) (E := BlockAveraging.expS As T) hρ hCb0
-    have hconv4 : ∀ ε, 0 < ε → ε ≤ 1 → ∀ (P : Matrix (Fin 2) (Fin 2) ℝ),
-        ‖P + 1 + (ε * T) • subG₁ D + ε ^ 2 • taylorN T (subG₁ D) (subG₂ D) + ε ^ 3 • N₃‖ ≤
-          C * ε ^ 4 →
-        ‖P + 1 + (ε * T) • subG₁ D + ε ^ 2 • taylorN T (subG₁ D) (subG₂ D) + ε ^ 3 • N₃‖ ≤
-          Cb * ε ^ 4 := by
-      intro ε hε _ P hP
-      have hCC : C ≤ Cb := by
-        rw [hCb]; linarith [norm_nonneg N₃, norm_nonneg Q₂, norm_nonneg S₁]
-      exact hP.trans (mul_le_mul_of_nonneg_right hCC (by positivity))
     refine ⟨fun hneg => ?_, fun hpos3 => ?_⟩
     · filter_upwards [st3 (by rw [hk]; nlinarith), hsub, Ioo_mem_nhdsGT one_pos] with
         ε hε hs ⟨h0, h1⟩
@@ -1013,6 +1210,46 @@ every multiplier inside the unit circle and `Re a₃ > 0` gives Floquet instabil
           Matrix.mul_assoc, hWm, Matrix.mul_one]
       rw [hm]
       exact (Set.ext_iff.1 (BlockAveraging.spectrum_conj hWm hWi _) _).2 hμ
+  · -- `secondM = 0`: the fourth order, `det(I + M) = ε⁴ T² thirdK + O(ε⁵)`
+    have hm0 : mixedDet (subG₁ D) (subG₂ D) = 0 := by rw [hm2, hsm, mul_zero]
+    have hK : (taylorN T (subG₁ D) (subG₂ D)).det + T * mixedDet (subG₁ D) N₃ =
+        T ^ 2 * thirdK D := by
+      rw [hN₃, taylorN, BlockThirdOrderClosedForm.taylorN3,
+        (BlockThirdOrderClosedForm.taylor_third_reduction _ _ _ T hdet hm0).2,
+        ThirdOrderIdentification.subG₂, ThirdOrderIdentification.subG₁,
+        ThirdOrderIdentification.subG₃, BlockThirdOrderClosedForm.det_realify2,
+        BlockThirdOrderClosedForm.mixedDet_realify2, thirdK]
+      ring
+    obtain ⟨st4, un4⟩ := block_edge_fourth hT htr hdet hm0 (N₃ := N₃)
+      (E := BlockAveraging.expS As T) hρ hCb0
+    refine ⟨fun hneg hpos4 => ?_, fun hneg4 => ?_⟩
+    · filter_upwards [st4 (by rw [htr2]; linarith)
+        (by rw [hK]; exact mul_pos (by positivity) hpos4), hsub,
+        Ioo_mem_nhdsGT one_pos] with ε hε hs ⟨h0, h1⟩
+      obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, heq, hP, hQ, hR, hS⟩ := hs
+      obtain ⟨-, b2, b3, b4⟩ := hconv ε h0 h1.le P Q R S hP hQ hR hS
+      intro μ v hv hMv
+      have hm : Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 =
+          Wm * fromBlocks P Q R S * Wi := by
+        rw [← heq, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hWm, Matrix.one_mul,
+          Matrix.mul_assoc, hWm, Matrix.mul_one]
+      rw [hm] at hMv
+      obtain ⟨hw, hw'⟩ := BlockAveraging.eig_conj hWm hWi hv hMv
+      exact hε P Q R S (hconv4 ε h0 h1.le P hP) b2 b3 b4 μ
+        (LTI.mem_spectrum_iff_exists_eigvec.mpr ⟨_, hw, hw'⟩)
+    · filter_upwards [un4 (by rw [hK]; exact mul_neg_of_pos_of_neg (by positivity) hneg4), hsub,
+        Ioo_mem_nhdsGT one_pos] with
+        ε hε hs ⟨h0, h1⟩
+      obtain ⟨Wm, Wi, P, Q, R, S, hWi, hWm, heq, hP, hQ, hR, hS⟩ := hs
+      obtain ⟨-, b2, b3, b4⟩ := hconv ε h0 h1.le P Q R S hP hQ hR hS
+      obtain ⟨μ, hμ, h1⟩ := hε P Q R S (hconv4 ε h0 h1.le P hP) b2 b3 b4
+      refine ⟨μ, ?_, h1⟩
+      have hm : Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 =
+          Wm * fromBlocks P Q R S * Wi := by
+        rw [← heq, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hWm, Matrix.one_mul,
+          Matrix.mul_assoc, hWm, Matrix.mul_one]
+      rw [hm]
+      exact (Set.ext_iff.1 (BlockAveraging.spectrum_conj hWm hWi _) _).2 hμ
 
 section Physical
 
@@ -1025,7 +1262,9 @@ modal coordinates `P`, `Q = P⁻¹` (`Q A₀c P = diag(complexSymm(0, ω/2), A_s
 puts every Floquet multiplier inside the unit circle, for all small `ε > 0`; `secondM D > 0`
 alone makes every multiplier `μ` with `|μ| ≥ 1` non-real and semisimple, with `μ̄` the only
 other one; for `Re a₂ = 0` and `secondM D > 0` the sign of `Re a₃` decides (`< 0`: every
-multiplier inside, `> 0`: Floquet instability). -/
+multiplier inside, `> 0`: Floquet instability); for `secondM D = 0` and `Re a₂ < 0` the sign of
+`thirdK D` decides (`> 0`: every multiplier inside; `< 0`, whatever `Re a₂`: Floquet
+instability). -/
 @[tmio T, powerlib_foundation] theorem physical_centre_edge {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
@@ -1067,11 +1306,23 @@ multiplier inside, `> 0`: Floquet instability). -/
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
       (0 < (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
           (Q * A0' * P)).a3.re → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω))) ∧
+    (secondM (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+        (Q * A0' * P)) = 0 →
+      ((coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+          (Q * A0' * P)).a2.re < 0 →
+        0 < thirdK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+          (Q * A0' * P)) → ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (thirdK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
+          (Q * A0' * P)) < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
         Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω))) := by
-  obtain ⟨c1, c2, c3, c4⟩ := core_centre_edge hω As _ _ hρ hre hab
+  obtain ⟨c1, c2, c3, c4, c5⟩ := core_centre_edge hω As _ _ hρ hre hab
   obtain ⟨t1, t2⟩ := BlockThirdOrderClosedForm.physical_transfer hω hPQ hQP As hA0 A0' A1
   refine ⟨fun h => t2 (c1 h), fun h hb => t1 (c2 h hb), fun h => ?_,
-    fun h2 hb => ⟨fun h3 => t1 ((c4 h2 hb).1 h3), fun h3 => t2 ((c4 h2 hb).2 h3)⟩⟩
+    fun h2 hb => ⟨fun h3 => t1 ((c4 h2 hb).1 h3), fun h3 => t2 ((c4 h2 hb).2 h3)⟩,
+    fun hs => ⟨fun h2 h3 => t1 ((c5 hs).1 h2 h3), fun h3 => t2 ((c5 hs).2 h3)⟩⟩
   have hT : 0 ≤ 2 * Real.pi / ω := by positivity
   filter_upwards [c3 h] with ε hε
   have hmono : Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0 =
