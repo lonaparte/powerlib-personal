@@ -17,7 +17,8 @@ the first-order data `A₀'`, `A₁`, grades 1 and 2 the remainders) gives
   standard form; the first-order boundary is `harmG 0 = 0`);
 * on `harmG 0 = harmG 1 = 0` and `Re a₁ ≠ 0`:
   `Δ₃ = T² harmG 2 = T²(det G₂ + mixedDet(G₁, G₃))`, `G_k = realify2 (a_k, b_k)`
-  (`coupled_third_order`, `harmG_low`).
+  (`coupled_third_order`; `harmG` at every order as determinants:
+  `CoupledAllOrders.harmG_pairs`).
 
 `e^{TA_s}` does not enter: the stable block enters only through the resolvents
 `(jmν − A_s)⁻¹` of the recursion, for every coupling of the stable block at first order.
@@ -35,8 +36,9 @@ Scope.
   `R_k(t) = ∑_{|h| ≤ L} e^{jhωt} R̂_{k,h}` (`L ≥ 1`).
 * Only `Δ₃` (order three, residual `O(ε⁴)`) is identified here; every order `k ≤ N` for `N`
   remainder grades with finitely many harmonics: `CoupledAllOrders.coupled_kappa`,
-  `CoupledAllOrders.physical_coupled_all_orders`. Infinite remainder series (in `ε` or in the
-  harmonics) need a truncation, which is not done.
+  `CoupledAllOrders.physical_coupled_all_orders` (also for infinitely many grades `ε² ∑ₙ εⁿ Rₙ`);
+  infinitely many harmonics as limits of truncations: `CoupledAllOrders.coupled_kappa_limit`,
+  `CoupledAllOrders.coupled_kappa_continuous`, `CoupledAllOrders.physical_coupled_limit`.
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/TwoStateThirdOrder.lean` (Scope: first-order
@@ -51,7 +53,7 @@ data that couple the stable block to the pair), the wave-14 question of this lib
 Results.
 * `grade0`, `coupledData`, `modK_coupled_zero`, `eh_coupled`, `modal_coupled` — the graded data
   of a block core with remainders.
-* `ser2`, `tsum_ser2`, `norm_le_of_trig`, `physCoupled`, `harmG`, `harmG_low` — physical data.
+* `ser2`, `tsum_ser2`, `norm_le_of_trig`, `physCoupled`, `harmG` — physical data.
 * `coupled_third_order` — `Δ₃` in harmonic closed form.
 
 Corrections.
@@ -203,16 +205,6 @@ def physCoupled (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ
 def harmG (G : GData Y) (k : ℕ) : ℝ :=
   detCoeff (fun j => realify2 (G.aG (j + 1)) (G.bG (j + 1))) k
 
-/-- `harmG 0 = |a₁|² − |b₁|²`, `harmG 1 = mixedDet(G₁, G₂)`,
-`harmG 2 = det G₂ + mixedDet(G₁, G₃)`. -/
-@[tmio T, powerlib_foundation] theorem harmG_low (G : GData Y) :
-    harmG G 0 = ‖G.aG 1‖ ^ 2 - ‖G.bG 1‖ ^ 2 ∧
-      harmG G 1 = mixedDet (realify2 (G.aG 1) (G.bG 1)) (realify2 (G.aG 2) (G.bG 2)) ∧
-      harmG G 2 = (realify2 (G.aG 2) (G.bG 2)).det +
-        mixedDet (realify2 (G.aG 1) (G.bG 1)) (realify2 (G.aG 3) (G.bG 3)) := by
-  obtain ⟨d0, d1, d2, -⟩ := detCoeff_low (fun j => realify2 (G.aG (j + 1)) (G.bG (j + 1)))
-  exact ⟨by rw [harmG, d0, BlockThirdOrderClosedForm.det_realify2], d1, d2⟩
-
 /-! ## `Δ₃` in harmonic closed form -/
 
 /-- **`Δ₃` with a coupled stable block, in harmonic closed form.** Let the variational matrix be
@@ -224,7 +216,8 @@ the graded recursion `G = physCoupled P Q A_s ω A₀' A₁ L R̂₂ R̂₃` (`a
 * `tr F̄₁₁ = 2 Re a₁` and `det F̄₁₁ = harmG G 0 = |a₁|² − |b₁|²`;
 * if `harmG G 0 = 0` (the first-order boundary), `harmG G 1 = 0` and `Re a₁ ≠ 0`, then
   `Δ₃ = physThird P Q A_s ω A₀' A₁ R₂ R₃ = T² harmG G 2 = T²(det G₂ + mixedDet(G₁, G₃))`
-  (`harmG_low`), for every first-order coupling of the stable block to the pair. -/
+  (`CoupledAllOrders.harmG_pairs` at `m = 1`, with `BlockThirdOrderClosedForm.det_realify2`),
+  for every first-order coupling of the stable block to the pair. -/
 @[tmio T, powerlib_foundation] theorem coupled_third_order {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)

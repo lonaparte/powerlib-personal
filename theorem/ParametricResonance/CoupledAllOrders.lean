@@ -19,7 +19,7 @@ approximations.
   `CoupledThirdOrder.coupledData`, `CoupledThirdOrder.modal_coupled`).
 * `physCoupledN`: the graded data of a forced orbit (modal harmonics `modU Q R̂_{n,h} P modV`).
 * `detCoeff_pairs`, `harmG_pairs`: the harmonic decisive quantities as determinants at every
-  order (the analogue of `CoupledThirdOrder.harmG_low`):
+  order (for `k ≤ 2` the forms used by `CoupledThirdOrder.coupled_third_order`):
   `harmG G (2m) = |a_{m+1}|² − |b_{m+1}|² + ∑_{i<m} mixedDet(G_{i+1}, G_{2m−i+1})`,
   `harmG G (2m+1) = ∑_{i ≤ m} mixedDet(G_{i+1}, G_{2m+2−i})`, `G_j = realify2(a_j, b_j)`; so
   `Δ₄ = T² harmG G 3 = T²(mixedDet(G₁, G₄) + mixedDet(G₂, G₃))`,
@@ -268,10 +268,12 @@ omit [Fintype X] [DecidableEq X] in
     rw [Finset.sum_congr rfl fun i hi =>
       hpair (2 * m + 1) i (by have := Finset.mem_range.mp hi; omega), Finset.sum_add_distrib]
 
-/-- **The harmonic decisive quantities as determinants at every order** (`harmG_low` for
-`k ≤ 2`): with `G_j = realify2(a_j, b_j)` (`a_j = G.aG j`, `b_j = G.bG j`),
+/-- **The harmonic decisive quantities as determinants at every order**: with
+`G_j = realify2(a_j, b_j)` (`a_j = G.aG j`, `b_j = G.bG j`),
 `harmG G (2m) = |a_{m+1}|² − |b_{m+1}|² + ∑_{i<m} mixedDet(G_{i+1}, G_{2m−i+1})` and
-`harmG G (2m+1) = ∑_{i ≤ m} mixedDet(G_{i+1}, G_{2m+1−i+1})`; e.g.
+`harmG G (2m+1) = ∑_{i ≤ m} mixedDet(G_{i+1}, G_{2m+1−i+1})`; e.g. `harmG G 0 = |a₁|² − |b₁|²`,
+`harmG G 1 = mixedDet(G₁, G₂)`, `harmG G 2 = det G₂ + mixedDet(G₁, G₃)`
+(`BlockThirdOrderClosedForm.det_realify2`; the forms of `CoupledThirdOrder.coupled_third_order`),
 `harmG G 3 = mixedDet(G₁, G₄) + mixedDet(G₂, G₃)` (the `Δ₄` of the coupled case),
 `harmG G 4 = det G₃ + mixedDet(G₁, G₅) + mixedDet(G₂, G₄)`, and
 `mixedDet(realify2(a, b), realify2(a', b')) = 2 Re(a ā') − 2 Re(b b̄')`
