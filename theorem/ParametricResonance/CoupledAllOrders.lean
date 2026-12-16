@@ -17,6 +17,12 @@ approximations.
   whose modal form is the graded system matrix of order `N + 1` (the `N`-grade version of
   `CoupledThirdOrder.coupledData`, `CoupledThirdOrder.modal_coupled`).
 * `physCoupledN`: the graded data of a forced orbit (modal harmonics `modU Q R̂_{n,h} P modV`).
+* `detCoeff_pairs`, `harmG_pairs`: the harmonic decisive quantities as determinants at every
+  order (the analogue of `CoupledThirdOrder.harmG_low`):
+  `harmG G (2m) = |a_{m+1}|² − |b_{m+1}|² + ∑_{i<m} mixedDet(G_{i+1}, G_{2m−i+1})`,
+  `harmG G (2m+1) = ∑_{i ≤ m} mixedDet(G_{i+1}, G_{2m+2−i})`, `G_j = realify2(a_j, b_j)`; so
+  `Δ₄ = T² harmG G 3 = T²(mixedDet(G₁, G₄) + mixedDet(G₂, G₃))`,
+  `harmG G 4 = det G₃ + mixedDet(G₁, G₅) + mixedDet(G₂, G₄)`.
 * `coupled_kappa_eq_harmonic`: for every `k ≤ N`, with no boundary hypothesis, `κₖ` is
   `kappaCoeff` of the traces and `detCoeff` of the harmonic exponent `hS (N + 1) T G̃(ε) ε`
   (the coupled analogue of `AllOrdersIdentification.frameKappa_eq_harmonic`); the grades
@@ -71,13 +77,15 @@ this library; `CoupledThirdOrder.coupled_third_order`, `CoupledThirdOrder.modal_
 `CriticalBranch.kappaCoeff_vanish_iff`, `CriticalBranch.kappaCoeff_eq_of_vanish`,
 `FourthOrderIdentification.coefficients_of_subspace`,
 `AllOrdersIdentification.detCoeff_hS_of_analytic`, `AllOrdersIdentification.mtc_polyM`,
-`AllOrdersIdentification.kappaCoeff_congr`, `GradedHarmonic.GData.subXG_monodromy`,
+`AllOrdersIdentification.kappaCoeff_congr`, `CriticalBranch.detCoeff_low`,
+`BlockThirdOrderClosedForm.det_realify2`, `GradedHarmonic.GData.subXG_monodromy`,
 `GradedHarmonic.GData.subXG_zero`, `SeriesContinuity.physSeries_kappa_congr`,
 `SeriesContinuity.tendsto_physSeries_kappa`; Fejér means and absolutely convergent Fourier
 series (Katznelson, *An Introduction to Harmonic Analysis*, Ch. I).
 
 Results.
 * `coupledDataN`, `modal_coupledN`, `physCoupledN` — the graded data with `N` remainder grades.
+* `detCoeff_pairs`, `harmG_pairs` — `harmG G k` as determinants at every order.
 * `coupled_kappa_eq_harmonic` — `κₖ` is the `κₖ` of the harmonic exponent (`k ≤ N`).
 * `coupled_kappa` — the critical exponent at every order `k ≤ N` in harmonic closed form.
 * `physical_coupled_all_orders` — the verdict at every order `k ≤ N`.
@@ -106,6 +114,7 @@ open GradedHarmonic
 open SeriesAllOrders
 open BlockAveraging (fullN Fzc physJ expS physLeft physRight)
 open CoupledThirdOrder (grade0 coupledData eh_coupled modK_coupled_zero norm_le_of_trig harmG)
+open Boundary (mixedDet)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
@@ -195,6 +204,66 @@ omit [Fintype X] [DecidableEq X] in
     ∑' n, ε ^ n • R n t = ∑ n ∈ range N, ε ^ n • R n t :=
   tsum_eq_sum (s := range N) fun n hn => by
     rw [hRN n (by simpa using hn), Pi.zero_apply, smul_zero]
+
+/-! ## The harmonic decisive quantities as determinants at every order -/
+
+/-- **`detCoeff` by pairs**: the `εᵏ` coefficient of `det(∑ⱼ εʲ fⱼ)` pairs `fᵢ` with `f_{k−i}`:
+`δ₂ₘ = det f_m + ∑_{i<m} mixedDet(fᵢ, f_{2m−i})` and
+`δ₂ₘ₊₁ = ∑_{i ≤ m} mixedDet(fᵢ, f_{2m+1−i})` (`CriticalBranch.detCoeff_low` for `k ≤ 3`). -/
+@[tmio T, powerlib_foundation] theorem detCoeff_pairs (f : ℕ → Matrix (Fin 2) (Fin 2) ℝ)
+    (m : ℕ) :
+    detCoeff f (2 * m) = (f m).det + ∑ i ∈ range m, mixedDet (f i) (f (2 * m - i)) ∧
+      detCoeff f (2 * m + 1) = ∑ i ∈ range (m + 1), mixedDet (f i) (f (2 * m + 1 - i)) := by
+  have hpair : ∀ k i, i ≤ k → mixedDet (f i) (f (k - i)) =
+      (f i 0 0 * f (k - i) 1 1 - f i 0 1 * f (k - i) 1 0) +
+        (f (k - i) 0 0 * f (k - (k - i)) 1 1 - f (k - i) 0 1 * f (k - (k - i)) 1 0) := by
+    intro k i hi
+    rw [show k - (k - i) = i by omega]
+    simp only [mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two]
+    ring
+  constructor
+  · rw [detCoeff, show 2 * m + 1 = m + (m + 1) by ring, Finset.sum_range_add,
+      Finset.sum_range_succ', Matrix.det_fin_two]
+    rw [show ∑ x ∈ range m, (f (m + (x + 1)) 0 0 * f (2 * m - (m + (x + 1))) 1 1 -
+        f (m + (x + 1)) 0 1 * f (2 * m - (m + (x + 1))) 1 0) =
+        ∑ x ∈ range m, (f (2 * m - x) 0 0 * f (2 * m - (2 * m - x)) 1 1 -
+        f (2 * m - x) 0 1 * f (2 * m - (2 * m - x)) 1 0) by
+      rw [← Finset.sum_range_reflect]
+      refine Finset.sum_congr rfl fun x hx => ?_
+      have := Finset.mem_range.mp hx
+      rw [show m + (m - 1 - x + 1) = 2 * m - x by omega]]
+    rw [Finset.sum_congr rfl fun i hi => hpair (2 * m) i (by have := Finset.mem_range.mp hi; omega),
+      Finset.sum_add_distrib, show 2 * m - (m + 0) = m by omega, add_zero]
+    ring
+  · rw [detCoeff, show 2 * m + 1 + 1 = (m + 1) + (m + 1) by ring, Finset.sum_range_add]
+    rw [show ∑ x ∈ range (m + 1), (f (m + 1 + x) 0 0 * f (2 * m + 1 - (m + 1 + x)) 1 1 -
+        f (m + 1 + x) 0 1 * f (2 * m + 1 - (m + 1 + x)) 1 0) =
+        ∑ x ∈ range (m + 1), (f (2 * m + 1 - x) 0 0 * f (2 * m + 1 - (2 * m + 1 - x)) 1 1 -
+        f (2 * m + 1 - x) 0 1 * f (2 * m + 1 - (2 * m + 1 - x)) 1 0) by
+      rw [← Finset.sum_range_reflect]
+      refine Finset.sum_congr rfl fun x hx => ?_
+      have := Finset.mem_range.mp hx
+      rw [show m + 1 + (m + 1 - 1 - x) = 2 * m + 1 - x by omega]]
+    rw [Finset.sum_congr rfl fun i hi =>
+      hpair (2 * m + 1) i (by have := Finset.mem_range.mp hi; omega), Finset.sum_add_distrib]
+
+/-- **The harmonic decisive quantities as determinants at every order** (`harmG_low` for
+`k ≤ 2`): with `G_j = realify2(a_j, b_j)` (`a_j = G.aG j`, `b_j = G.bG j`),
+`harmG G (2m) = |a_{m+1}|² − |b_{m+1}|² + ∑_{i<m} mixedDet(G_{i+1}, G_{2m−i+1})` and
+`harmG G (2m+1) = ∑_{i ≤ m} mixedDet(G_{i+1}, G_{2m+1−i+1})`; e.g.
+`harmG G 3 = mixedDet(G₁, G₄) + mixedDet(G₂, G₃)` (the `Δ₄` of the coupled case),
+`harmG G 4 = det G₃ + mixedDet(G₁, G₅) + mixedDet(G₂, G₄)`, and
+`mixedDet(realify2(a, b), realify2(a', b')) = 2 Re(a ā') − 2 Re(b b̄')`
+(`BlockThirdOrderClosedForm.mixedDet_realify2`). -/
+@[tmio T, powerlib_foundation] theorem harmG_pairs (G : GData Y) (m : ℕ) :
+    harmG G (2 * m) = ‖G.aG (m + 1)‖ ^ 2 - ‖G.bG (m + 1)‖ ^ 2 +
+        ∑ i ∈ range m, mixedDet (realify2 (G.aG (i + 1)) (G.bG (i + 1)))
+          (realify2 (G.aG (2 * m - i + 1)) (G.bG (2 * m - i + 1))) ∧
+      harmG G (2 * m + 1) = ∑ i ∈ range (m + 1),
+        mixedDet (realify2 (G.aG (i + 1)) (G.bG (i + 1)))
+          (realify2 (G.aG (2 * m + 1 - i + 1)) (G.bG (2 * m + 1 - i + 1))) := by
+  obtain ⟨h0, h1⟩ := detCoeff_pairs (fun j => realify2 (G.aG (j + 1)) (G.bG (j + 1))) m
+  exact ⟨by rw [harmG, h0, BlockThirdOrderClosedForm.det_realify2], h1⟩
 
 /-! ## The critical exponent at every order -/
 
