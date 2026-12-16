@@ -33,7 +33,10 @@ Scope.
   `W(x(t_k) − p)`, which is comparable on the invariant surface. For the flow `nsField` the
   comparison is made on the invariant plane and, off it, through the geometric attraction of
   the returns to the surface (`ns_rate_of_jet`), and the theorem is applied in
-  `NeimarkSackerCyclesRate.nsField_rate` (`c < 0`).
+  `NeimarkSackerCyclesRate.nsField_rate` (`c < 0`). At the strong resonances the rate of the
+  returns is two-sided from the invariant surface of the Poincaré map, and the theorem is applied
+  in `StrongResonanceReduction.flow_rate_of_poincareMap` and
+  `StrongResonanceReduction.flow_rate_of_surface`.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Hirsch, Smale and Devaney, *Differential Equations, Dynamical Systems, and an Introduction
