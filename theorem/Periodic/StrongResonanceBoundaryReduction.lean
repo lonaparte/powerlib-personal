@@ -194,7 +194,7 @@ and `Λ < 0` ⇒ `p` is unstable
   rw [← hd] at hdc ⊢
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_jet hμ h4 h2 hPf hF hl hdc
   refine ⟨fun h => ?_, fun h hP' => hun h (hLS.mpr hP')⟩
-  obtain ⟨hr, ⟨δ, hδ, A, hA, B, hB, hrB⟩, hsec⟩ := hst h
+  obtain ⟨hr, ⟨δ, hδ, A, hA, B, hB, hrB⟩, hsec, -⟩ := hst h
   have hP' := hLAS hr
   refine ⟨hP', (hrate hP'.1 4 (by norm_num)).1 ⟨δ, hδ, A, hA, B, hB, fun x hx k => (hrB x hx k).1⟩,
     y, hy, hWy, ⟨ρ', hρ', fun x hx => ?_⟩,

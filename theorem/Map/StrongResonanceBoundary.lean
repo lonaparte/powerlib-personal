@@ -42,7 +42,11 @@ verdict.
   `λ S < quartic η` around the fast ray `‖y‖⁴ ≤ B ‖Fᵏ y‖⁴ (1 + B k ‖y‖⁴)`, i.e.
   `‖Fᵏ y‖ ≍ k^{−1/4}`. On a ball only `‖Fᵏ y‖ ≳ k^{−1/2}` holds, and it is sharp: the diagonal of
   `Map.r14Example μ σ` (`σ ≤ 0`) is the fast ray and decays like `k^{−1/2}`
-  (`r14Example_fast_ray`), so no uniform lower bound `k^{−1/4}` exists.
+  (`r14Example_fast_ray`), so no uniform lower bound `k^{−1/4}` exists. Conversely, in the closed
+  sector `quartic η ≤ λ S` the cubic increment of `V` is `≤ −(8|ℓ₁|/(1 + λ)) |w|² V`
+  (`step_fast`), so the orbits that stay in it decay like `k^{−1/2}`:
+  `‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²` (`rate_in_fast_sector`). Every orbit either stays in that
+  sector (rate `k^{−1/2}`) or leaves it at some `k₀` (then the rate is `k^{−1/4}` from `F^{k₀} y`).
 * **Instance** (`r14Example_boundary`): the maps `z ↦ μ(z − z² z̄ + z̄³ + σ z |z|⁴)` have `Λ = −σ`:
   stable for every `σ < 0`, unstable for every `σ > 0`.
 
@@ -57,10 +61,11 @@ Scope.
   `StrongResonanceNormalForm.resonance14_boundary_of_jet`); `Λ = 0` is not decided (both verdicts
   occur with the same `nf14`: `StrongResonanceDegenerate.resonance14_boundary_zero_undecided`); for
   `Λ > 0` the rates `k^{−1/2} ≲ ‖Fᵏ y‖ ≲ k^{−1/4}` on a ball and `‖Fᵏ y‖ ≳ k^{−1/4}` off every
-  sector around the fast ray (`resonance14_boundary`); a lower bound `k^{−1/4}` uniform on a ball
-  is false (`r14Example_fast_ray`). Not proved for general `F`: an invariant curve tangent to the
-  fast ray (its orbits would decay like `k^{−1/2}`), and the non-uniform bound
-  `liminf k^{1/4} ‖Fᵏ y‖ > 0` for the orbits off it; no invariant circles.
+  sector around the fast ray, `‖Fᵏ y‖ ≲ k^{−1/2}` for the orbits that stay in such a sector
+  (`resonance14_boundary`); a lower bound `k^{−1/4}` uniform on a ball is false
+  (`r14Example_fast_ray`). Not proved for general `F`: an invariant curve tangent to the fast ray
+  (the set of orbits that stay in every sector around it), its uniqueness, and the non-uniform
+  bound `liminf k^{1/4} ‖Fᵏ y‖ > 0` for the orbits off it; no invariant circles.
 * Not covered: a criterion on the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray
   is then a double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
@@ -931,6 +936,118 @@ fifth-order defect off the neutral ray (`amgm_dist`). -/
   have hS'' := mul_le_mul_of_nonneg_left hS' hθS
   linarith
 
+set_option maxHeartbeats 1000000 in
+/-- **The step in a sector around the fast ray.** In the setting of `step_bounds` with
+`Re(A) < 0`, `‖γ‖ < 1` and `λ > 0`, there are `r₁ ∈ (0, 1]` and `c > 0` such that, for `|w| ≤ r₁`
+in the closed sector `2 V − S ≤ λ S` around the fast ray (`V = quartic γ`, `S = quartic κ`),
+`V(w + δ) ≤ V(w) − c |w|² V(w)`: the cubic increment `4 Re(A) |w|² S` of `V` (`lin_cub`) is
+`≤ −(8 |Re A|/(1 + λ)) |w|² V` there, and the fifth-order defect is absorbed (`amgm_dist`). -/
+@[tmio T, powerlib_foundation] private theorem step_fast (hA : A.re < 0)
+    (hk : κ * conj κ = 1) (hγ : 2 * A * γ = (A - conj A) * κ) (hγn : ‖γ‖ < 1) {K : ℝ}
+    (hK : 0 ≤ K) {lam : ℝ} (hlam : 0 < lam) :
+    ∃ r₁ > 0, r₁ ≤ 1 ∧ ∃ c > 0, ∀ w δ : ℂ, ‖w‖ ≤ r₁ →
+      ‖δ - cub A κ w - quint p q s w‖ ≤ K * ‖w‖ ^ 6 →
+      2 * quartic γ w - quartic κ w ≤ lam * quartic κ w →
+      quartic γ (w + δ) ≤ quartic γ w - c * ‖w‖ ^ 2 * quartic γ w := by
+  set Q := 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 with hQdef
+  set t := -A.re with ht
+  have ht0 : 0 < t := by linarith
+  have hA0 : A ≠ 0 := fun h => by rw [h, Complex.zero_re] at hA; exact lt_irrefl _ hA
+  set P := ‖p‖ + ‖q‖ + ‖s‖ with hP
+  set M := 4 * (‖p‖ + ‖q‖ + 3 * ‖s‖) with hM
+  have hP0 : 0 ≤ P := by positivity
+  set a := ‖A‖ with ha
+  set g := ‖γ‖ with hg
+  have hg1 : 0 < 1 - g := by linarith
+  set C₀ := M ^ 2 / (2 * t) + 8 * K + 44 * (P + K) ^ 2 + |Q| with hC₀
+  have hC₀0 : 0 ≤ C₀ := by positivity
+  set c := 2 * t / (1 + lam) with hc
+  have hc0 : 0 < c := by positivity
+  refine ⟨min (min 1 (1 / (2 * a + P + K + 1))) (min (t / (88 * a ^ 2 + 1))
+      (c * (1 - g) / (C₀ + 1))), lt_min (lt_min one_pos (by positivity))
+      (lt_min (by positivity) (by positivity)),
+    (min_le_left _ _).trans (min_le_left _ _), c, hc0, fun w δ hw hR hsec => ?_⟩
+  set r := ‖w‖ with hr
+  have hr0 : 0 ≤ r := norm_nonneg _
+  have hr1 : r ≤ 1 := hw.trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hr2 : r ≤ 1 / (2 * a + P + K + 1) := hw.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hr3 : r ≤ t / (88 * a ^ 2 + 1) := hw.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hr4 : r ≤ c * (1 - g) / (C₀ + 1) := hw.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hsq : r ^ 2 ≤ r := by nlinarith
+  have hsmall : r ^ 2 * (2 * a + P + K) ≤ 1 := by
+    rw [le_div_iff₀ (by positivity)] at hr2
+    have : r ^ 2 * (2 * a + P + K) ≤ r * (2 * a + P + K + 1) := by
+      have : 0 ≤ 2 * a + P + K := by positivity
+      nlinarith
+    linarith
+  obtain ⟨hV, -, -⟩ := step_bounds hA0 hk hγ hγn.le hK (w := w) (δ := δ) hr1 hsmall hR
+  rw [← hQdef, ← hr, ← ha] at hV
+  set S := quartic κ w with hS
+  set V := quartic γ w with hVdef
+  set D := dist4 κ w with hD
+  have hS0 : 0 ≤ S := by
+    have := (quartic_bounds (γ := κ) w).1
+    have hκn : ‖κ‖ = 1 := by
+      have h1 : ‖κ‖ ^ 2 = 1 := by
+        rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+      nlinarith [norm_nonneg κ]
+    rw [hκn, sub_self, zero_mul] at this; exact this
+  have hVlow : (1 - g) * r ^ 4 ≤ V := (quartic_bounds (γ := γ) w).1
+  have hD2 : D ^ 2 = 2 * r ^ 4 * S := dist4_sq hk w
+  have hMD := amgm_dist (M := M) ht0 hr0 hD2
+  have h88 : 88 * a ^ 2 * r ^ 2 ≤ t := by
+    rw [le_div_iff₀ (by positivity)] at hr3
+    have h1 := mul_le_mul_of_nonneg_left hsq (by positivity : (0 : ℝ) ≤ 88 * a ^ 2)
+    have : 88 * a ^ 2 * r ^ 2 ≤ r * (88 * a ^ 2 + 1) := by linarith
+    linarith
+  have hS1 : 88 * a ^ 2 * r ^ 4 * S ≤ t * r ^ 2 * S := by
+    have := mul_le_mul_of_nonneg_right h88 (by positivity : 0 ≤ r ^ 2 * S)
+    linarith
+  have hr8 : r ^ 9 ≤ r ^ 8 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+  have hr10 : r ^ 10 ≤ r ^ 8 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+  have hr12 : r ^ 12 ≤ r ^ 8 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+  have hVb : quartic γ (w + δ) ≤ V - 2 * t * r ^ 2 * S + C₀ * r ^ 8 := by
+    have hV' := (abs_le.mp hV).2
+    have e1 : M ^ 2 * r ^ 10 / (2 * t) ≤ M ^ 2 / (2 * t) * r ^ 8 := by
+      rw [div_mul_eq_mul_div _ _ (r ^ 8)]
+      exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hr10 (sq_nonneg _))
+        (by linarith)
+    have e3 : 8 * K * r ^ 9 ≤ 8 * K * r ^ 8 := mul_le_mul_of_nonneg_left hr8 (by positivity)
+    have e4 : 44 * (P + K) ^ 2 * r ^ 12 ≤ 44 * (P + K) ^ 2 * r ^ 8 :=
+      mul_le_mul_of_nonneg_left hr12 (by positivity)
+    have hQa : Q * r ^ 8 ≤ |Q| * r ^ 8 :=
+      mul_le_mul_of_nonneg_right (le_abs_self Q) (by positivity)
+    have hAre : A.re = -t := by rw [ht]; ring
+    rw [hAre] at hV'
+    have e5 : 4 * (‖p‖ + ‖q‖ + 3 * ‖s‖) * r ^ 4 * D = M * r ^ 4 * D := by rw [hM]
+    have e6 : 22 * r ^ 2 * (4 * a ^ 2 * r ^ 2 * S + 2 * (P + K) ^ 2 * r ^ 10) =
+        88 * a ^ 2 * r ^ 4 * S + 44 * (P + K) ^ 2 * r ^ 12 := by ring
+    have e7 : C₀ * r ^ 8 = M ^ 2 / (2 * t) * r ^ 8 + 8 * K * r ^ 8 + 44 * (P + K) ^ 2 * r ^ 8 +
+        |Q| * r ^ 8 := by rw [hC₀]; ring
+    linarith
+  have hSV : 2 * V ≤ (1 + lam) * S := by linarith
+  have h1 : 2 * c * r ^ 2 * V ≤ 2 * t * r ^ 2 * S := by
+    have hl1 : 0 < 1 + lam := by linarith
+    have e : 2 * c * r ^ 2 * V = (2 * t * r ^ 2 / (1 + lam)) * (2 * V) := by
+      rw [hc]; field_simp
+    have e' : (2 * t * r ^ 2 / (1 + lam)) * ((1 + lam) * S) = 2 * t * r ^ 2 * S := by
+      field_simp
+    rw [e, ← e']
+    exact mul_le_mul_of_nonneg_left hSV (by positivity)
+  have h2 : C₀ * r ^ 8 ≤ c * r ^ 2 * V := by
+    have k1 : C₀ * r ^ 2 ≤ c * (1 - g) := by
+      rw [le_div_iff₀ (by positivity)] at hr4
+      have : C₀ * r ^ 2 ≤ C₀ * r := mul_le_mul_of_nonneg_left hsq hC₀0
+      nlinarith
+    have k3 : (C₀ * r ^ 2) * (r ^ 2 * r ^ 4) ≤ c * (1 - g) * (r ^ 2 * r ^ 4) :=
+      mul_le_mul_of_nonneg_right k1 (by positivity)
+    have k5 : c * r ^ 2 * ((1 - g) * r ^ 4) ≤ c * r ^ 2 * V :=
+      mul_le_mul_of_nonneg_left hVlow (by positivity)
+    have k2 : C₀ * r ^ 8 = (C₀ * r ^ 2) * (r ^ 2 * r ^ 4) := by ring
+    have k4 : c * (1 - g) * (r ^ 2 * r ^ 4) = c * r ^ 2 * ((1 - g) * r ^ 4) := by ring
+    linarith
+  linarith
+
 end Step
 
 /-! ## Points on the neutral ray -/
@@ -1385,6 +1502,134 @@ Lyapunov stable), for every `λ > 0` the orbits starting in the sector `λ S ≤
     _ ≤ B' * ‖F^[k] y‖ ^ 4 * (1 + B' * k * ‖y‖ ^ 4) :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h512 (by positivity)) hc1
 
+set_option maxHeartbeats 2000000 in
+/-- **The upper rate in the sector around the fast ray.** In the rotating frame of
+`resonance14_boundary` (as in `rate_off_fast_ray`), for every `λ > 0` the orbits that stay in the
+closed sector `2 V − S ≤ λ S` around the fast ray (`V = quartic γ`, `S = quartic κ`) satisfy
+`‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²`: there `V ∘ F ≤ V − c |w|² V` (`step_fast`), so
+`v = √V ≍ |w|²` decreases by `(c/4) v²` per step (`AlgebraicRate.pow_iterate_upper`, `m = 1`). -/
+@[tmio T, powerlib_foundation] private theorem rate_in_fast_sector {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
+    {μ A κ γ p q s : ℂ} {K r₀ : ℝ} (hl : A.re < 0) (hk : κ * conj κ = 1)
+    (hγ : 2 * A * γ = (A - conj A) * κ) (hγn : ‖γ‖ < 1) (hK : 0 ≤ K) (hr₀ : 0 < r₀)
+    (hLS : Map.LyapunovStable F 0)
+    (hloc : ∀ x : ℝ², ‖x‖ < r₀ → ‖x‖ / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * ‖x‖)
+    (hstep : ∀ x : ℝ², ‖x‖ < r₀ → ∃ δ : ℂ, U (F x) = μ * (U x + δ) ∧
+      ‖δ - cub A κ (U x) - quint p q s (U x)‖ ≤ K * ‖U x‖ ^ 6)
+    (hVrot : ∀ g z : ℂ, quartic g (μ * z) = quartic g z) {lam : ℝ} (hlam : 0 < lam) :
+    ∃ δ' > 0, ∃ A' > 0, ∃ B' > 0, ∀ y : ℝ², ‖y‖ < δ' →
+      (∀ j : ℕ, 2 * quartic γ (U (F^[j] y)) - quartic κ (U (F^[j] y)) ≤
+        lam * quartic κ (U (F^[j] y))) → ∀ k : ℕ,
+        ‖F^[k] y‖ ^ 2 * (1 + A' * k * ‖y‖ ^ 2) ≤ B' * ‖y‖ ^ 2 := by
+  set g := ‖γ‖ with hg
+  have hg1 : 0 < 1 - g := by linarith
+  have hg0 : 0 ≤ g := norm_nonneg _
+  obtain ⟨r₁, hr₁, -, c, hc, hst⟩ := step_fast (p := p) (q := q) (s := s) hl hk hγ hγn hK hlam
+  set ρ := min r₀ (r₁ / 2) with hρ
+  have hρ0 : 0 < ρ := lt_min hr₀ (half_pos hr₁)
+  have hV0 : ∀ z : ℂ, 0 ≤ quartic γ z := fun z =>
+    le_trans (mul_nonneg hg1.le (by positivity)) (quartic_bounds (γ := γ) z).1
+  obtain ⟨δL, hδL, hball⟩ := hLS ρ hρ0
+  refine ⟨min δL ρ, lt_min hδL hρ0, c * (1 - g) / 16, by positivity, 32 / (1 - g),
+    by positivity, fun y hy hsec k => ?_⟩
+  have hin : ∀ j, ‖F^[j] y‖ < ρ := fun j => by
+    simpa using hball y (by simpa using hy.trans_le (min_le_left _ _)) j
+  set v : ℕ → ℝ := fun j => Real.sqrt (quartic γ (U (F^[j] y))) with hvdef
+  have hv0 : ∀ j, 0 ≤ v j := fun j => Real.sqrt_nonneg _
+  -- `(1 − g) |w|² ≤ √V ≤ 2 |w|²`
+  have hvb : ∀ j, (1 - g) * ‖U (F^[j] y)‖ ^ 2 ≤ v j ∧ v j ≤ 2 * ‖U (F^[j] y)‖ ^ 2 := by
+    intro j
+    set w := U (F^[j] y)
+    have h1 := (quartic_bounds (γ := γ) w).1
+    have h2 := (quartic_bounds (γ := γ) w).2
+    rw [← hg] at h1 h2
+    have hw4 : 0 ≤ ‖w‖ ^ 4 := by positivity
+    constructor
+    · rw [Real.le_sqrt (by positivity) (hV0 _)]
+      have : (1 - g) ^ 2 * ‖w‖ ^ 4 ≤ (1 - g) * ‖w‖ ^ 4 :=
+        mul_le_mul_of_nonneg_right (by nlinarith) hw4
+      calc ((1 - g) * ‖w‖ ^ 2) ^ 2 = (1 - g) ^ 2 * ‖w‖ ^ 4 := by ring
+        _ ≤ _ := by linarith
+    · calc v j ≤ Real.sqrt ((2 * ‖w‖ ^ 2) ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
+        _ = _ := Real.sqrt_sq (by positivity)
+  -- the step of `√V` in the sector (`step_fast`)
+  have hstepv : ∀ j, v (j + 1) ≤ v j - c / 4 * v j ^ 2 := by
+    intro j
+    have hz := hin j
+    have hz0 : ‖F^[j] y‖ < r₀ := hz.trans_le (min_le_left _ _)
+    obtain ⟨δ, hδ, hR⟩ := hstep _ hz0
+    have hw : ‖U (F^[j] y)‖ ≤ r₁ := by
+      have h1 := (hloc _ hz0).2
+      have h2 : ‖F^[j] y‖ < r₁ / 2 := hz.trans_le (min_le_right _ _)
+      linarith
+    have hdec := hst _ δ hw hR (hsec j)
+    have hVn : quartic γ (U (F^[j + 1] y)) ≤ quartic γ (U (F^[j] y)) -
+        c * ‖U (F^[j] y)‖ ^ 2 * quartic γ (U (F^[j] y)) := by
+      rw [Function.iterate_succ_apply', hδ, hVrot]; exact hdec
+    have hwa := (hvb j).2
+    set a := v j with ha
+    set b := v (j + 1) with hb
+    have ha2 : a ^ 2 = quartic γ (U (F^[j] y)) := Real.sq_sqrt (hV0 _)
+    have hb2 : b ^ 2 = quartic γ (U (F^[j + 1] y)) := Real.sq_sqrt (hV0 _)
+    have ha0 : 0 ≤ a := hv0 j
+    have hb0 : 0 ≤ b := hv0 (j + 1)
+    have hb3 : b ^ 2 ≤ a ^ 2 - c / 2 * a ^ 3 := by
+      have : c / 2 * a ^ 3 ≤ c * ‖U (F^[j] y)‖ ^ 2 * quartic γ (U (F^[j] y)) := by
+        rw [← ha2]
+        have := mul_le_mul_of_nonneg_left hwa (by positivity : 0 ≤ c * a ^ 2)
+        nlinarith
+      linarith
+    rcases ha0.eq_or_lt with h0 | hpos
+    · rw [← h0] at hb3 ⊢
+      have : b ^ 2 ≤ 0 := by simpa using hb3
+      nlinarith
+    · have h1 : c / 2 * a ≤ 1 := by
+        have : c / 2 * a ^ 3 ≤ a ^ 2 := by nlinarith [sq_nonneg b]
+        have h2 : 0 < a ^ 2 := by positivity
+        nlinarith
+      have h0 : 0 ≤ a - c / 4 * a ^ 2 := by nlinarith
+      refine (pow_le_pow_iff_left₀ hb0 h0 two_ne_zero).mp ?_
+      nlinarith [sq_nonneg (c / 4 * a ^ 2)]
+  have hu := AlgebraicRate.pow_iterate_upper (m := 1) (v := v) (c := c / 4) hv0 (by positivity)
+    (fun j => by rw [show (1 + 1 : ℕ) = 2 from rfl]; exact hstepv j) k
+  simp only [pow_one, Nat.cast_one, one_mul] at hu
+  -- back to the norm
+  have hy0 : ‖y‖ < r₀ := (hin 0).trans_le (min_le_left _ _)
+  have hyU := hloc y hy0
+  have hkU := hloc _ ((hin k).trans_le (min_le_left _ _))
+  have hv0l : (1 - g) * (‖y‖ ^ 2 / 4) ≤ v 0 := by
+    refine le_trans ?_ (hvb 0).1
+    have : ‖y‖ ^ 2 / 4 ≤ ‖U (F^[0] y)‖ ^ 2 := by
+      have := pow_le_pow_left₀ (by positivity) hyU.1 2
+      calc ‖y‖ ^ 2 / 4 = (‖y‖ / 2) ^ 2 := by ring
+        _ ≤ _ := this
+    exact mul_le_mul_of_nonneg_left this hg1.le
+  have hv0u : v 0 ≤ 8 * ‖y‖ ^ 2 := by
+    refine (hvb 0).2.trans ?_
+    have := pow_le_pow_left₀ (norm_nonneg _) hyU.2 2
+    change 2 * ‖U y‖ ^ 2 ≤ 8 * ‖y‖ ^ 2
+    nlinarith
+  have hvk : (1 - g) * (‖F^[k] y‖ ^ 2 / 4) ≤ v k := by
+    refine le_trans ?_ (hvb k).1
+    have : ‖F^[k] y‖ ^ 2 / 4 ≤ ‖U (F^[k] y)‖ ^ 2 := by
+      have := pow_le_pow_left₀ (by positivity) hkU.1 2
+      calc ‖F^[k] y‖ ^ 2 / 4 = (‖F^[k] y‖ / 2) ^ 2 := by ring
+        _ ≤ _ := this
+    exact mul_le_mul_of_nonneg_left this hg1.le
+  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  have hf : 1 + c * (1 - g) / 16 * k * ‖y‖ ^ 2 ≤ 1 + c / 4 * k * v 0 := by
+    have := mul_le_mul_of_nonneg_left hv0l (by positivity : (0 : ℝ) ≤ c / 4 * k)
+    nlinarith
+  have h1 : (1 - g) / 4 * (‖F^[k] y‖ ^ 2 * (1 + c * (1 - g) / 16 * k * ‖y‖ ^ 2)) ≤
+      8 * ‖y‖ ^ 2 := by
+    calc (1 - g) / 4 * (‖F^[k] y‖ ^ 2 * (1 + c * (1 - g) / 16 * k * ‖y‖ ^ 2))
+        = ((1 - g) * (‖F^[k] y‖ ^ 2 / 4)) * (1 + c * (1 - g) / 16 * k * ‖y‖ ^ 2) := by ring
+      _ ≤ v k * (1 + c / 4 * k * v 0) := mul_le_mul hvk hf (by positivity) (hv0 k)
+      _ ≤ v 0 := hu
+      _ ≤ 8 * ‖y‖ ^ 2 := hv0u
+  have e : 32 / (1 - g) * ‖y‖ ^ 2 = 32 * ‖y‖ ^ 2 / (1 - g) := by ring
+  rw [e, le_div_iff₀ hg1]
+  nlinarith
+
 set_option maxHeartbeats 4000000 in
 /-- **The strong resonance `1:4` on the band `|d| = |c₁|`: the fifth-order verdict.** Let
 `F : ℝ² → ℝ²` and a coordinate `U : ℝ² → ℂ` with `U(x) = cplx x + O(‖x‖²)` in which `F` reads, to
@@ -1399,7 +1644,9 @@ fifth order, as the `1:4` normal form (`nf14`):
   `√V − D V ≤ √V ∘ F`; `AlgebraicRate.norm_rate_of_lyapunov_pow` with `m = 1`; sharp:
   `r14Example_fast_ray`), and, for every `λ > 0`, off the sector
   `λ S ≥ quartic (μ² c̄₁/d)` around the fast ray (`S = quartic (−c₁/d)`),
-  `‖y‖⁴ ≤ B ‖Fᵏ y‖⁴ (1 + B k ‖y‖⁴)` (`‖Fᵏ y‖ ≳ k^{−1/4}`, `rate_off_fast_ray`);
+  `‖y‖⁴ ≤ B ‖Fᵏ y‖⁴ (1 + B k ‖y‖⁴)` (`‖Fᵏ y‖ ≳ k^{−1/4}`, `rate_off_fast_ray`), while the orbits
+  that stay in the sector (`quartic (μ² c̄₁/d) (U (Fʲ y)) ≤ λ S (U (Fʲ y))` for every `j`) satisfy
+  `‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²` (`‖Fᵏ y‖ = O(k^{−1/2})`, `rate_in_fast_sector`);
 * `Λ < 0` (and `U` continuous) ⇒ `0` is unstable.
 The averaged cubic flow `ẇ = A|w|²w + B w̄³` (`A = μ̄c₁`, `B = μ̄d`) has a neutral invariant ray
 `A + B e^{−4iφ} = 0`. The quartic form `V = |w|⁴ − Re(γ w⁴)`, `γ = (A − Ā)κ/(2A)`, `κ = −A/B`,
@@ -1418,9 +1665,13 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
         (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
           ‖F^[k] y‖ ^ 4 * (1 + A * k * ‖y‖ ^ 4) ≤ B * ‖y‖ ^ 4 ∧
             ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) ∧
-        ∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ →
+        (∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ →
           lam * quartic (-c / d) (U y) ≤ quartic (μ ^ 2 * conj c / d) (U y) → ∀ k : ℕ,
             ‖y‖ ^ 4 ≤ B * ‖F^[k] y‖ ^ 4 * (1 + B * k * ‖y‖ ^ 4)) ∧
+        ∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ →
+          (∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+            lam * quartic (-c / d) (U (F^[j] y))) → ∀ k : ℕ,
+            ‖F^[k] y‖ ^ 2 * (1 + A * k * ‖y‖ ^ 2) ≤ B * ‖y‖ ^ 2) ∧
       (r14BoundaryCoeff c d c₂ e₁ e₀ < 0 → Continuous U → Map.Unstable F 0) := by
   -- the parameters of the rotating frame
   have hμc : μ * conj μ = 1 := by
@@ -1705,11 +1956,7 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
         simp only [zero_mul, sub_zero]
         linarith)
     -- the lower rate `k^{−1/4}` off the fast ray (`rate_off_fast_ray`)
-    have hsector : ∀ lam > 0, ∃ δ' > 0, ∃ B' > 0, ∀ y : ℝ², ‖y‖ < δ' →
-        lam * quartic κ (U y) ≤ quartic (μ ^ 2 * conj c / d) (U y) → ∀ k : ℕ,
-          ‖y‖ ^ 4 ≤ B' * ‖F^[k] y‖ ^ 4 * (1 + B' * k * ‖y‖ ^ 4) := by
-      intro lam hlam
-      have hη : ∀ z : ℂ, quartic (μ ^ 2 * conj c / d) z = 2 * quartic γ z - quartic κ z := by
+    have hη : ∀ z : ℂ, quartic (μ ^ 2 * conj c / d) z = 2 * quartic γ z - quartic κ z := by
         intro z
         have e : μ ^ 2 * conj c / d = 2 * γ - κ := by
           have hAc : conj A = μ * conj c := by rw [hAdef, map_mul, Complex.conj_conj]
@@ -1722,14 +1969,28 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
         have : ((2 * γ - κ) * z ^ 4).re = 2 * (γ * z ^ 4).re - (κ * z ^ 4).re := by
           rw [sub_mul, Complex.sub_re, mul_assoc]; simp
         linarith
+    have hsector : ∀ lam > 0, ∃ δ' > 0, ∃ B' > 0, ∀ y : ℝ², ‖y‖ < δ' →
+        lam * quartic κ (U y) ≤ quartic (μ ^ 2 * conj c / d) (U y) → ∀ k : ℕ,
+          ‖y‖ ^ 4 ≤ B' * ‖F^[k] y‖ ^ 4 * (1 + B' * k * ‖y‖ ^ 4) := by
+      intro lam hlam
       obtain ⟨δ', hδ', B', hB', h⟩ := rate_off_fast_ray (p := p) (q := q) (s := s) hl hk hγ hγn
         hK0 hr₀0 hLAS.1 (fun x hx => (hloc x hx).1) hstep hVrot hlam
       exact ⟨δ', hδ', B', hB', fun y hy hsec => h y hy (by rw [← hη]; exact hsec)⟩
+    -- the upper rate `k^{−1/2}` in the sector around the fast ray (`rate_in_fast_sector`)
+    have hfast : ∀ lam > 0, ∃ δ' > 0, ∃ A' > 0, ∃ B' > 0, ∀ y : ℝ², ‖y‖ < δ' →
+        (∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+          lam * quartic κ (U (F^[j] y))) → ∀ k : ℕ,
+          ‖F^[k] y‖ ^ 2 * (1 + A' * k * ‖y‖ ^ 2) ≤ B' * ‖y‖ ^ 2 := by
+      intro lam hlam
+      obtain ⟨δ', hδ', A', hA', B', hB', h⟩ := rate_in_fast_sector (p := p) (q := q) (s := s)
+        hl hk hγ hγn hK0 hr₀0 hLAS.1 (fun x hx => (hloc x hx).1) hstep hVrot hlam
+      exact ⟨δ', hδ', A', hA', B', hB', fun y hy hsec => h y hy (fun j => by
+        rw [← hη]; exact hsec j)⟩
     set σ := Real.sqrt 32 with hσ
     have hσ0 : 0 < σ := by positivity
     refine ⟨hLAS, ⟨min (min δ δ₂) (min 1 (1 / (2 * (D * σ + 1)))), by positivity,
       2 * ((-Q / 8) / 2) * a₀ ^ 2, by positivity, 32 / a₀ ^ 2 + σ / a₀ + 2 * D * σ,
-      by positivity, fun y hy k => ⟨?_, ?_⟩⟩, hsector⟩
+      by positivity, fun y hy k => ⟨?_, ?_⟩⟩, hsector, hfast⟩
     · have hyδ : ‖y‖ < δ := lt_of_lt_of_le hy ((min_le_left _ _).trans (min_le_left _ _))
       have h := (hrate y hyδ k).1
       have hb : Real.sqrt 32 ^ 2 = 32 := Real.sq_sqrt (by norm_num)
