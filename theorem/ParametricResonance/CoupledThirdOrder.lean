@@ -33,8 +33,10 @@ Scope.
   `T = 2π/ω`, `ω > 0`; first-order data `A₀'`, `A₁` arbitrary (in particular coupling the stable
   block to the pair); continuous remainders `R₂`, `R₃` given by finitely many harmonics
   `R_k(t) = ∑_{|h| ≤ L} e^{jhωt} R̂_{k,h}` (`L ≥ 1`).
-* Only `Δ₃` (order three, residual `O(ε⁴)`) is identified here; higher orders need the
-  truncation of an infinite remainder series, which is not done.
+* Only `Δ₃` (order three, residual `O(ε⁴)`) is identified here; every order `k ≤ N` for `N`
+  remainder grades with finitely many harmonics: `CoupledAllOrders.coupled_kappa`,
+  `CoupledAllOrders.physical_coupled_all_orders`. Infinite remainder series (in `ε` or in the
+  harmonics) need a truncation, which is not done.
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/TwoStateThirdOrder.lean` (Scope: first-order
@@ -213,7 +215,6 @@ def harmG (G : GData Y) (k : ℕ) : ℝ :=
 
 /-! ## `Δ₃` in harmonic closed form -/
 
-set_option maxHeartbeats 4000000 in
 /-- **`Δ₃` with a coupled stable block, in harmonic closed form.** Let the variational matrix be
 `A₀c + ε(A₀' + Re{A₁ e^{jωt}}) + ε²R₂(t) + ε³R₃(t)` with real modal coordinates
 `Q A₀c P = diag(complexSymm(0, ω/2), A_s)`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, and continuous

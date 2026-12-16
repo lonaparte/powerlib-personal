@@ -1015,6 +1015,7 @@ import theorem.ParametricResonance.BlockAllOrdersHarmonic
 import theorem.ParametricResonance.AllOrdersIdentification
 import theorem.ParametricResonance.GradedHarmonic
 import theorem.ParametricResonance.CoupledThirdOrder
+import theorem.ParametricResonance.CoupledAllOrders
 import theorem.ParametricResonance.DefectiveMultipliers
 import theorem.ParametricResonance.ForcedOrbitMultiplierRates
 import theorem.ParametricResonance.EffectiveMatrixIdentification
