@@ -16,8 +16,8 @@ map alone, so two normal forms give the same index and the same coefficient.
 * **The exit time of a decreasing quantity** (`exit_time`): if `|P(F x) − P(x) + c| ≤ ε c` on
   `S`, `P ≥ 0` on `S`, `P(F x) ≤ B` when `x ∈ S`, `F x ∉ S`, then every orbit starting in `S`
   leaves `S`, and its exit time `T` obeys `P(x) − B ≤ (1 + ε) c T`, `(1 − ε) c (T − 1) ≤ P(x)`.
-* **The step law for `ρ_M ≠ 0`** (`tendsto_nfSq_inv_pow_of_ne`):
-  `V(F x)^{−M} − V(x)^{−M} → −M ρ_M` as `x → 0`, `x ≠ 0` (the base proves the case `ρ_M < 0`).
+* **The step law for `ρ_M ≠ 0`** (`NeimarkSackerRate.tendsto_nfSq_inv_pow`):
+  `V(F x)^{−M} − V(x)^{−M} → −M ρ_M` as `x → 0`, `x ≠ 0`.
 * **The escape bounds** (`escape_bounds`) for `ρ_M > 0`, for every ball radius `r ≤ r₀(ε)`.
 * **Uniqueness** (`radialCoeff_unique_of_pos`): two normal forms of the same map with positive
   first nonvanishing radial coefficients have the same index and the same coefficient; with
@@ -38,13 +38,13 @@ Scope.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker
-normal form and its radial map); Iooss, *Bifurcation of Maps and Applications* (1979); the open
-item of `theorem/Map/NeimarkSackerRate.lean` (Scope: "The uniqueness of a positive first radial
-coefficient is not shown").
+normal form and its radial map); Iooss, *Bifurcation of Maps and Applications* (1979); the former
+open item of `theorem/Map/NeimarkSackerRate.lean` (the uniqueness of a positive first radial
+coefficient, now closed here).
 
 Results.
 * The exit time: **`exit_time`**.
-* The positive case: `tendsto_nfSq_inv_pow_of_ne`, **`escape_bounds`**.
+* The positive case: **`escape_bounds`**.
 * Uniqueness: **`radialCoeff_unique_of_pos`**, **`radialCoeff_unique`**.
 
 Corrections.
@@ -119,72 +119,6 @@ section Escape
 
 variable {F : ℝ² → ℝ²} {μ : ℂ} {U : MvPolynomial (Fin 2) ℂ} {a : ℕ → ℂ} {K N M : ℕ}
 
-/-- **The inverse power moves by `−M ρ_M` per step** for every `ρ_M ≠ 0`:
-`V(F x)^{−M} − V(x)^{−M} → −M ρ_M` as `x → 0`, `x ≠ 0` (`V = nfSq U`); the base proves the
-case `ρ_M < 0` (`NeimarkSackerRate.tendsto_nfSq_inv_pow`). -/
-@[tmio T, powerlib_foundation] theorem tendsto_nfSq_inv_pow_of_ne (hμ : ‖μ‖ = 1)
-    (hU : OrdGE 2 (U - X 0)) (ha0 : a 0 = μ)
-    (hconj : (fun x : ℝ² => ev U (Map.cplx (F x)) - ev (nfPoly a K) (ev U (Map.cplx x)))
-      =O[𝓝 0] fun x => ‖x‖ ^ (N + 1))
-    (hM : 1 ≤ M) (hMN : 2 * M + 1 ≤ N) (hρ : ∀ m, 1 ≤ m → m < M → radialCoeff a K m = 0)
-    (hne : radialCoeff a K M ≠ 0) :
-    Tendsto (fun x => (nfSq U (F x) ^ M)⁻¹ - (nfSq U x ^ M)⁻¹) (𝓝[≠] 0)
-      (𝓝 (M * -radialCoeff a K M)) := by
-  have hstep := nfSq_step hμ hU ha0 hconj hM hMN hρ hne
-  set ρ := radialCoeff a K M with hρdef
-  set V : ℝ² → ℝ := nfSq U with hVdef
-  have hVpos : ∀ᶠ x in 𝓝[≠] (0 : ℝ²), 0 < V x := by
-    filter_upwards [nhdsWithin_le_nhds (nfSq_bounds hU), self_mem_nhdsWithin] with x hx hx0
-    have : 0 < ‖x‖ := norm_pos_iff.mpr hx0
-    nlinarith [hx.1]
-  have hV0 : Tendsto V (𝓝[≠] 0) (𝓝 0) := by
-    have h1 := (nfSq_sub hU).trans_tendsto (by
-      simpa using (tendsto_norm_zero (E := ℝ²)).pow 3 : Tendsto (fun x : ℝ² => ‖x‖ ^ 3)
-        (𝓝 0) (𝓝 0))
-    have h2 := h1.add ((tendsto_norm_zero (E := ℝ²)).pow 2)
-    simp only [sub_add_cancel, zero_add, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow] at h2
-    exact h2.mono_left nhdsWithin_le_nhds
-  set s : ℝ² → ℝ := fun x => (V (F x) - V x) / V x with hs
-  have hsV : Tendsto (fun x => s x / V x ^ M) (𝓝[≠] 0) (𝓝 ρ) := by
-    have h1 := (hstep.mono (nhdsWithin_le_nhds (s := {0}ᶜ))).tendsto_div_nhds_zero
-    have h2 := h1.add (tendsto_const_nhds (x := ρ))
-    rw [zero_add] at h2
-    refine h2.congr' ?_
-    filter_upwards [hVpos] with x hx
-    simp only [hs]
-    field_simp
-    ring
-  have hs0 : Tendsto s (𝓝[≠] 0) (𝓝 0) := by
-    have := hsV.mul (hV0.pow M)
-    rw [zero_pow (by omega), mul_zero] at this
-    refine this.congr' ?_
-    filter_upwards [hVpos] with x hx
-    field_simp
-  have hd : HasDerivAt (fun t : ℝ => ((1 + t) ^ M)⁻¹) (-(M : ℝ)) 0 := by
-    have h1 : HasDerivAt (fun t : ℝ => (1 + t) ^ M) ((M : ℝ) * (1 + 0) ^ (M - 1) * 1) 0 :=
-      ((hasDerivAt_id' (0 : ℝ)).const_add 1).fun_pow M
-    have h2 := h1.fun_inv (by norm_num)
-    convert h2 using 1
-    simp
-  have hEs := hd.isLittleO.comp_tendsto hs0
-  have hsO : s =O[𝓝[≠] 0] fun x => V x ^ M := by
-    have h1 : (fun x => s x / V x ^ M) =O[𝓝[≠] 0] fun _ => (1 : ℝ) := hsV.isBigO_one ℝ
-    refine (h1.mul (isBigO_refl (fun x => V x ^ M) _)).congr' ?_ ?_
-    · filter_upwards [hVpos] with x hx
-      field_simp
-    · exact Eventually.of_forall fun x => one_mul _
-  have hEV := (hEs.trans_isBigO (hsO.congr_left fun x => by simp)).tendsto_div_nhds_zero
-  have hlim := (hsV.const_mul (-(M : ℝ))).add hEV
-  simp only [add_zero] at hlim
-  rw [show (M : ℝ) * -ρ = -(M : ℝ) * ρ by ring]
-  refine hlim.congr' ?_
-  filter_upwards [hVpos] with x hx
-  have hFx : V (F x) = V x * (1 + s x) := by simp only [hs]; field_simp; ring
-  simp only [Function.comp_apply, smul_eq_mul, hFx, mul_pow, mul_inv]
-  field_simp
-  ring
-
 /-- **The escape bounds at a positive first radial coefficient.** Under the hypotheses of
 `Map.NeimarkSackerHigher.neimarkSacker_of_normalForm` with `ρ_M > 0`, for every `0 < ε < 1`
 there is `r₀ > 0` such that for every radius `0 < r ≤ r₀` and every `0 < ‖x‖ < r` the orbit of
@@ -208,7 +142,7 @@ there is `r₀ > 0` such that for every radius `0 < r ≤ r₀` and every `0 < �
     have : (0 : ℝ) < M := by exact_mod_cast hM
     positivity
   -- the step law on a punctured ball
-  have ht := tendsto_nfSq_inv_pow_of_ne hμ hU ha0 hconj hM hMN hρ hpos.ne'
+  have ht := tendsto_nfSq_inv_pow hμ hU ha0 hconj hM hMN hρ hpos.ne'
   have h1 := ht.eventually (Metric.ball_mem_nhds _ (by positivity : 0 < ε * c))
   rw [eventually_nhdsWithin_iff, Metric.eventually_nhds_iff] at h1
   obtain ⟨r₁, hr₁, hr₁b⟩ := h1

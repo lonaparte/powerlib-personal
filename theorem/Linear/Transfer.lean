@@ -32,7 +32,8 @@ Results.
   `complexify_smul`, `complexify_zero`, `complexify_fromRows`, `complexify_fromCols`,
   `complexify_fromBlocks`, `complexify_mul_eq_one`, `inv_conj`); complexified real vectors
   (`star_ofReal_comp`; `ofReal_form`: `x̂ᵀ M̂ ŷ = xᵀ M y`; `star_ofReal_dot`: a real unit vector
-  is a complex unit vector).
+  is a complex unit vector); `complexify_mulVec_re`, `complexify_mulVec_im` (a real matrix
+  commutes with the real and imaginary parts of a complex vector).
 * Coordinate changes: `Plant.changeCoordinates` (`x' = T x`, `x = S x'`),
   `characteristicMatrix_conj`, `isHurwitz_conj`, `transfer_changeCoordinates`. Behaviour under
   linear conjugation is the transport law of `theorem/Dynamics/Transport.lean`, which reads every
@@ -233,6 +234,20 @@ arbitrary finite state index. -/
 @[tmio T, powerlib_foundation] theorem complexify_mul_eq_one {a b : Type*} [Fintype b] [DecidableEq a]
     {T : Matrix a b ℝ} {S : Matrix b a ℝ} (h : T * S = 1) : complexify T * complexify S = 1 := by
   rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
+
+/-- A real matrix commutes with the real part of a complex vector. -/
+@[tmio T, powerlib_foundation] theorem complexify_mulVec_re {a b : Type*} [Fintype b]
+    (M : Matrix a b ℝ) (v : b → ℂ) :
+    (fun i => ((complexify M *ᵥ v) i).re) = M *ᵥ fun i => (v i).re := by
+  funext i
+  simp [Matrix.mulVec, dotProduct, Complex.re_sum]
+
+/-- A real matrix commutes with the imaginary part of a complex vector. -/
+@[tmio T, powerlib_foundation] theorem complexify_mulVec_im {a b : Type*} [Fintype b]
+    (M : Matrix a b ℝ) (v : b → ℂ) :
+    (fun i => ((complexify M *ᵥ v) i).im) = M *ᵥ fun i => (v i).im := by
+  funext i
+  simp [Matrix.mulVec, dotProduct, Complex.im_sum]
 
 /-- A real vector is fixed by `star` after complexification. -/
 @[tmio T, powerlib_foundation] theorem star_ofReal_comp {a : Type*} (x : a → ℝ) :

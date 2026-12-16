@@ -39,9 +39,9 @@ Scope.
   `AndronovWittBoundaryRateLocal.norm_sectionMatrix_pow_le_of_decay_Icc`.
 * Generic mathematics; no model family.
 
-Source: the open item of `theorem/Periodic/AndronovWittBoundaryRateLocal.lean` (Scope, before
-`norm_sectionMatrix_pow_le_of_decay_Icc`: "the necessity assumes that the solutions from the ball
-about `x_*(0)` exist"); the blow-up of
+Source: the open item of `theorem/Periodic/AndronovWittBoundaryRateLocal.lean` (Scope:
+`norm_sectionMatrix_pow_le_of_decay_local` assumes that the solutions from the ball about `x_*(0)`
+exist); the blow-up of
 `ż = z + z³` (Hartman, *Ordinary Differential Equations*, Ch. II, maximal solutions);
 Coddington and Levinson, *Theory of Ordinary Differential Equations*, Ch. 13 §2.
 

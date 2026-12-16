@@ -34,13 +34,15 @@ oscillations), §3.4–§3.5 (harmonics of the steady state); ENTSO-E/WindEurope
 Forced Oscillations, Report (2026) (converter-dominated systems as multi-state plants); harmonic
 balance of LTI plants (Chen, *Linear System Theory and Design*, frequency response); the window
 statements `Periodic.Combination.tendsto_windowMean_zero`, `windowMean_eq_of_eq_one`,
+`windowMean_deriv`, `windowMean_antiperiodic`,
 `ParametricResonance.Signature.integral_floquet`, `Subharmonic.antiperiodic_ne_zero_iff`,
 `Subharmonic.coeff_odd_eq_zero_iff`, `LTI.HarmonicTransfer.coeffVec_eq`.
 
 Results.
-* `meanVec`, `meanVec_mulVec_add`, `windowMean_deriv`, `meanVec_balance` — linearity, integration
-  by parts and the finite-window harmonic balance; `tendsto_boundary` — the boundary term of a
-  bounded state tends to `0`; `tendsto_char_mulVec_meanVec` — `(iνI − A) X_n → 0`.
+* `meanVec`, `meanVec_mulVec_add`, `meanVec_balance` — linearity and the finite-window harmonic
+  balance (integration by parts: `Periodic.Combination.windowMean_deriv`); `tendsto_boundary` —
+  the boundary term of a bounded state tends to `0`; `tendsto_char_mulVec_meanVec` —
+  `(iνI − A) X_n → 0`.
 * `tendsto_meanVec_output` — no mode at `iν`, no content at `ν` in the state or any output.
 * `det_eq_zero_of_line` (rules P and N): an LTI explanation of a line absent from the input has
   `det(iνI − A) = 0`; `timeVarying_of_line` — with `det(iνI − A(0)) ≠ 0` the model is
@@ -48,9 +50,6 @@ Results.
 * `rotation_mode` — counterexample without the eigenvalue condition: the rotation
   `A = [[0, −ν], [ν, 0]]`, zero input, bounded state `(cos νt, sin νt)`, mean content `1/2` at `ν`,
   `T = π/ν`-antiperiodic, `det(iνI − A) = 0`.
-* `tendsto_windowMean_zero_of_norm_le` — neutral or decaying Floquet signals (`|r| ≤ 1`) have no
-  mean content off `r e^{−iνT} = 1`; `windowMean_antiperiodic` — the mean content of an
-  antiperiodic signal at `(k + ½)Ω` is its coefficient `c_{2k+1}` over `[0, 2T]`.
 * `det_eq_zero_of_halfInteger` (rule P½): an LTI explanation, with state growth at most `e^{ρt}`,
   of a nonzero record `y(t + T) = −e^{ρT} y(t)` with `T`-periodic input has an eigenvalue on
   `ρ + i(ℤ + ½)Ω`; `timeVarying_of_halfInteger` — otherwise the model is time-varying;
@@ -69,7 +68,9 @@ noncomputable section
 namespace powerlib.LTI.FrequencyExclusion
 
 open Complex Matrix Set Filter Topology Function
-open powerlib.Periodic.Combination (windowMean tendsto_windowMean_zero windowMean_eq_of_eq_one)
+open powerlib.Periodic.Combination (windowMean tendsto_windowMean_zero windowMean_eq_of_eq_one
+  windowMean_add windowMean_const_mul windowMean_sum windowMean_congr windowMean_deriv
+  cexp_halfInteger windowMean_antiperiodic)
 open powerlib.SpecialFunctions.PeriodicWaves (coeff kernelExp coeff_eq_integral)
 
 variable {T : ℝ}
@@ -80,56 +81,6 @@ variable {T : ℝ}
 at the frequency `ν` over `n` windows of length `T`. -/
 def meanVec (T : ℝ) {ι : Type*} (x : ℝ → ι → ℝ) (ν : ℝ) (n : ℕ) : ι → ℂ :=
   fun i => windowMean T (fun t => (x t i : ℂ)) ν n
-
-@[tmio T, powerlib_foundation] private theorem intervalIntegrable_kernel {f : ℝ → ℂ}
-    (hf : ContinuousOn f (Ici 0)) (ν : ℝ) {L : ℝ} (hL : 0 ≤ L) :
-    IntervalIntegrable (fun x : ℝ => cexp (-(ν * I) * x) * f x) MeasureTheory.volume 0 L := by
-  apply ContinuousOn.intervalIntegrable
-  refine ContinuousOn.mul (Continuous.continuousOn (by fun_prop)) (hf.mono ?_)
-  intro x hx
-  rw [uIcc_of_le hL] at hx
-  exact hx.1
-
-/-- The mean content is additive on signals continuous on `[0, ∞)`. -/
-@[tmio T, powerlib_foundation] theorem windowMean_add (hT : 0 ≤ T) {f g : ℝ → ℂ}
-    (hf : ContinuousOn f (Ici 0)) (hg : ContinuousOn g (Ici 0)) (ν : ℝ) (n : ℕ) :
-    windowMean T (fun t => f t + g t) ν n = windowMean T f ν n + windowMean T g ν n := by
-  have hL : (0 : ℝ) ≤ n * T := mul_nonneg (Nat.cast_nonneg n) hT
-  unfold windowMean
-  rw [← mul_add, ← intervalIntegral.integral_add (intervalIntegrable_kernel hf ν hL)
-    (intervalIntegrable_kernel hg ν hL)]
-  congr 1
-  refine intervalIntegral.integral_congr fun x _ => ?_
-  simp only
-  ring
-
-/-- The mean content is homogeneous. -/
-@[tmio T, powerlib_foundation] theorem windowMean_const_mul (f : ℝ → ℂ) (c : ℂ) (ν : ℝ)
-    (n : ℕ) : windowMean T (fun t => c * f t) ν n = c * windowMean T f ν n := by
-  unfold windowMean
-  rw [show (fun x : ℝ => cexp (-(ν * I) * x) * (c * f x)) =
-      fun x : ℝ => c * (cexp (-(ν * I) * x) * f x) from funext fun x => by ring,
-    intervalIntegral.integral_const_mul]
-  ring
-
-@[tmio T, powerlib_foundation] private theorem windowMean_sum (hT : 0 ≤ T) {ι : Type*}
-    (s : Finset ι) {f : ι → ℝ → ℂ} (hf : ∀ j, ContinuousOn (f j) (Ici 0)) (ν : ℝ) (n : ℕ) :
-    windowMean T (fun t => ∑ j ∈ s, f j t) ν n = ∑ j ∈ s, windowMean T (f j) ν n := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [windowMean]
-  | insert a s ha ih =>
-    simp only [Finset.sum_insert ha]
-    rw [windowMean_add hT (hf a) (continuousOn_finsetSum _ fun j _ => hf j), ih]
-
-/-- The mean content depends only on the signal on `[0, ∞)`. -/
-@[tmio T, powerlib_foundation] theorem windowMean_congr (hT : 0 ≤ T) {f g : ℝ → ℂ}
-    (h : ∀ t, 0 ≤ t → f t = g t) (ν : ℝ) (n : ℕ) : windowMean T f ν n = windowMean T g ν n := by
-  unfold windowMean
-  congr 1
-  refine intervalIntegral.integral_congr fun x hx => ?_
-  rw [uIcc_of_le (mul_nonneg (Nat.cast_nonneg n) hT)] at hx
-  simp only [h x hx.1]
 
 /-- **Linearity.** For `y = P x + Q u` (`x`, `u` continuous on `[0, ∞)`):
 `meanVec y = P meanVec x + Q meanVec u`. -/
@@ -161,54 +112,6 @@ def meanVec (T : ℝ) {ι : Type*} (x : ℝ → ι → ℝ) (ν : ℝ) (n : ℕ)
   simp only [windowMean_const_mul, Pi.add_apply, Matrix.mulVec, dotProduct, Linear.complexify,
     Matrix.map_apply, Complex.coe_algebraMap, meanVec]
 
-/-- **Integration by parts over `n` windows.** For `g` differentiable on `[0, ∞)` with a derivative
-continuous there, `meanContent(ġ) = (e^{−iνnT} g(nT) − g(0))/(nT) + iν meanContent(g)`. -/
-@[tmio T, powerlib_foundation] theorem windowMean_deriv (hT : 0 < T) {g g' : ℝ → ℂ}
-    (hg : ∀ t, 0 ≤ t → HasDerivAt g (g' t) t) (hg' : ContinuousOn g' (Ici 0)) (ν : ℝ) {n : ℕ}
-    (hn : 0 < n) :
-    windowMean T g' ν n =
-      (cexp (-(ν * I) * ((n * T : ℝ) : ℂ)) * g (n * T) - g 0) / (n * T) +
-        ν * I * windowMean T g ν n := by
-  have hL : (0 : ℝ) < n * T := mul_pos (Nat.cast_pos.mpr hn) hT
-  have hgc : ContinuousOn g (Ici 0) := fun t ht => (hg t ht).continuousAt.continuousWithinAt
-  have he : ∀ t : ℝ, HasDerivAt (fun x : ℝ => cexp (-(ν * I) * x))
-      (cexp (-(ν * I) * t) * (-(ν * I))) t := fun t => by
-    have h1 : HasDerivAt (fun x : ℝ => -(ν * I) * (x : ℂ)) (-(ν * I) * 1) t :=
-      (hasDerivAt_id t).ofReal_comp.const_mul _
-    rw [mul_one] at h1
-    exact h1.cexp
-  have hd : ∀ x ∈ uIcc (0 : ℝ) (n * T), HasDerivAt (fun x : ℝ => cexp (-(ν * I) * x) * g x)
-      (cexp (-(ν * I) * x) * (-(ν * I)) * g x + cexp (-(ν * I) * x) * g' x) x := by
-    intro x hx
-    rw [uIcc_of_le hL.le] at hx
-    exact (he x).mul (hg x hx.1)
-  have hint : IntervalIntegrable (fun x : ℝ =>
-      cexp (-(ν * I) * x) * (-(ν * I)) * g x + cexp (-(ν * I) * x) * g' x)
-      MeasureTheory.volume 0 (n * T) := by
-    have h1 := (intervalIntegrable_kernel hgc ν hL.le).const_mul (-(ν * I))
-    have h2 := intervalIntegrable_kernel hg' ν hL.le
-    refine (h1.add h2).congr fun x _ => ?_
-    ring
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hd hint
-  rw [intervalIntegral.integral_add ((intervalIntegrable_kernel hgc ν hL.le).const_mul (-(ν * I))
-      |>.congr fun x _ => by ring) (intervalIntegrable_kernel hg' ν hL.le)]
-    at hftc
-  have hmul : ∫ x in (0 : ℝ)..n * T, cexp (-(ν * I) * x) * (-(ν * I)) * g x =
-      -(ν * I) * ∫ x in (0 : ℝ)..n * T, cexp (-(ν * I) * x) * g x := by
-    rw [← intervalIntegral.integral_const_mul]
-    exact intervalIntegral.integral_congr fun x _ => by ring
-  rw [hmul] at hftc
-  have hL' : ((n : ℂ) * T) ≠ 0 := by exact_mod_cast hL.ne'
-  unfold windowMean
-  simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, one_mul] at hftc
-  generalize (∫ x in (0 : ℝ)..n * T, cexp (-(ν * I) * x) * g x) = I1 at hftc ⊢
-  generalize (∫ x in (0 : ℝ)..n * T, cexp (-(ν * I) * x) * g' x) = I2 at hftc ⊢
-  generalize cexp (-(ν * I) * ((n * T : ℝ) : ℂ)) * g (n * T) = E at hftc ⊢
-  linear_combination (1 / ((n : ℂ) * T)) * hftc
-
-/-- The complexification `x ↦ (x_i : ℂ)` of a real vector. -/
-abbrev cvec {ι : Type*} (v : ι → ℝ) : ι → ℂ := fun i => (v i : ℂ)
-
 variable {ι κ o : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
 
 /-- **Harmonic balance over a finite window.** For every solution of `ẋ = A x + B u` on
@@ -220,8 +123,8 @@ variable {ι κ o : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
     (hx : ∀ t, 0 ≤ t → HasDerivAt x (A *ᵥ x t + B *ᵥ u t) t) (ν : ℝ) {n : ℕ} (hn : 0 < n) :
     Linear.characteristicMatrix A (ν * I) *ᵥ meanVec T x ν n =
       Linear.complexify B *ᵥ meanVec T u ν n -
-        (1 / (n * T) : ℂ) • (cexp (-(ν * I) * ((n * T : ℝ) : ℂ)) • cvec (x (n * T)) -
-          cvec (x 0)) := by
+        (1 / (n * T) : ℂ) • (cexp (-(ν * I) * ((n * T : ℝ) : ℂ)) • (Complex.ofReal ∘ x (n * T)) -
+          (Complex.ofReal ∘ x 0)) := by
   have hxc : ContinuousOn x (Ici 0) := fun t ht => (hx t ht).continuousAt.continuousWithinAt
   have hlin := meanVec_mulVec_add hT.le A B hxc hu ν n
   have hL : (0 : ℝ) < n * T := mul_pos (Nat.cast_pos.mpr hn) hT
@@ -239,55 +142,12 @@ variable {ι κ o : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   simp only [meanVec] at hli
   rw [hd] at hli
   simp only [Linear.characteristicMatrix, Matrix.sub_mulVec, Matrix.smul_mulVec,
-    Matrix.one_mulVec, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.add_apply, cvec, meanVec]
+    Matrix.one_mulVec, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.add_apply,
+    Function.comp_apply, meanVec]
     at hli ⊢
   field_simp
   field_simp at hli
   linear_combination hli
-
-
-/-- **Mean content of a neutral or decaying Floquet signal.** A continuous signal with
-`f(t + T) = r f(t)` (`t ≥ 0`, `|r| ≤ 1`) has `windowMean T f ν n → 0` at every frequency with
-`r e^{−iνT} ≠ 1`. The case `|r| = 1` is `Periodic.Combination.tendsto_windowMean_zero`; the
-same geometric-sum bound `|Σ_{j<n} qʲ| ≤ 2 / |q − 1|` holds for `|q| ≤ 1`. -/
-@[tmio T, powerlib_foundation] theorem tendsto_windowMean_zero_of_norm_le (hT : 0 < T)
-    {f : ℝ → ℂ} (hf : ContinuousOn f (Ici 0)) {r : ℂ} (hr : ‖r‖ ≤ 1)
-    (hfr : ∀ t, 0 ≤ t → f (t + T) = r * f t) {ν : ℝ} (hne : r * cexp (-(ν * I) * T) ≠ 1) :
-    Tendsto (windowMean T f ν) atTop (𝓝 0) := by
-  set q := r * cexp (-(ν * I) * T) with hq
-  have hq1 : ‖q‖ ≤ 1 := by
-    rw [hq, norm_mul, Complex.norm_exp]
-    simpa using hr
-  have hqne : q - 1 ≠ 0 := sub_ne_zero.mpr hne
-  set I₁ := ∫ x in (0 : ℝ)..T, cexp (-(ν * I) * x) * f x
-  set K := 2 / ‖q - 1‖ * ‖I₁‖ / T with hK
-  have hbound : ∀ n : ℕ, ‖windowMean T f ν n‖ ≤ K / n := by
-    intro n
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp [windowMean]
-    have hnT : (0 : ℝ) < n * T := mul_pos (Nat.cast_pos.mpr hn) hT
-    rw [windowMean, ParametricResonance.Signature.integral_floquet hT.le hf hfr _ n, ← hq,
-      geom_sum_eq hne]
-    have hgeom : ‖(q ^ n - 1) / (q - 1)‖ ≤ 2 / ‖q - 1‖ := by
-      rw [norm_div]
-      gcongr
-      calc ‖q ^ n - 1‖ ≤ ‖q ^ n‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
-        _ ≤ 1 + 1 := by
-          rw [norm_pow, norm_one]
-          gcongr
-          exact pow_le_one₀ (norm_nonneg _) hq1
-        _ = 2 := by norm_num
-    rw [norm_mul, norm_mul]
-    have h1 : ‖(1 / (n * T) : ℂ)‖ = 1 / (n * T) := by
-      rw [norm_div, norm_one]
-      congr 1
-      rw [show ((n : ℂ) * T) = ((n * T : ℝ) : ℂ) by push_cast; ring, Complex.norm_real,
-        Real.norm_eq_abs, abs_of_pos hnT]
-    rw [h1, hK]
-    calc 1 / (n * T) * (‖(q ^ n - 1) / (q - 1)‖ * ‖I₁‖) ≤ 1 / (n * T) * (2 / ‖q - 1‖ * ‖I₁‖) := by
-          gcongr
-      _ = 2 / ‖q - 1‖ * ‖I₁‖ / T / n := by field_simp
-  exact squeeze_zero_norm hbound (tendsto_const_div_atTop_nhds_zero_nat K)
 
 omit [DecidableEq ι] in
 /-- **The boundary term of a bounded state vanishes.** If `‖x(t)‖ ≤ K` for `t ≥ 0`, the boundary
@@ -295,11 +155,11 @@ term `(e^{−iνnT} x(nT) − x(0))/(nT)` of `meanVec_balance` is at most `2K/(n
 @[tmio T, powerlib_foundation] theorem tendsto_boundary (hT : 0 < T) {x : ℝ → ι → ℝ} {K : ℝ}
     (hK : ∀ t, 0 ≤ t → ‖x t‖ ≤ K) (ν : ℝ) :
     Tendsto (fun n : ℕ => (1 / (n * T) : ℂ) • (cexp (-(ν * I) * ((n * T : ℝ) : ℂ)) •
-      cvec (x (n * T)) - cvec (x 0))) atTop (𝓝 0) := by
+      (Complex.ofReal ∘ x (n * T)) - (Complex.ofReal ∘ x 0))) atTop (𝓝 0) := by
   rw [tendsto_pi_nhds]
   intro i
   have hb : ∀ n : ℕ, ‖((1 / (n * T) : ℂ) • (cexp (-(ν * I) * ((n * T : ℝ) : ℂ)) •
-      cvec (x (n * T)) - cvec (x 0))) i‖ ≤ 2 * K / T / n := by
+      (Complex.ofReal ∘ x (n * T)) - (Complex.ofReal ∘ x 0))) i‖ ≤ 2 * K / T / n := by
     intro n
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp
@@ -308,7 +168,7 @@ term `(e^{−iνnT} x(nT) − x(0))/(nT)` of `meanVec_balance` is at most `2K/(n
       (norm_le_pi_norm (x t) i).trans (hK t ht)
     have hexp : ‖cexp (-(ν * I) * ((n * T : ℝ) : ℂ))‖ = 1 := by
       rw [Complex.norm_exp]; simp
-    simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, cvec, norm_mul]
+    simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, Function.comp_apply, norm_mul]
     have h1 : ‖(1 / (n * T) : ℂ)‖ = 1 / (n * T) := by
       rw [norm_div, norm_one]
       congr 1
@@ -415,7 +275,6 @@ eigenvalue at `iν`, then the model is time-varying on `[0, ∞)`. -/
   · rw [← (hc t ht).1, ← (hc t ht).2.1]; exact hx t ht
   · rw [← (hc t ht).2.2.1, ← (hc t ht).2.2.2]; exact hy t ht
 
-
 /-! ## The eigenvalue condition cannot be dropped -/
 
 /-- **Counterexample: a natural mode at the line.** The undriven rotation `ẋ = A x`,
@@ -499,38 +358,6 @@ with an eigenvalue at `iν` (rule P needs `det(iνI − A) ≠ 0`), and a `(k + 
 
 /-! ## Rule P½ for every LTI plant -/
 
-@[tmio T, powerlib_foundation] private theorem cexp_halfInteger (hT : 0 < T) (k : ℤ) :
-    cexp (-((((2 * k + 1) * Real.pi / T : ℝ) : ℂ) * I) * T) = -1 := by
-  have hT0 : (T : ℂ) ≠ 0 := by exact_mod_cast hT.ne'
-  rw [show -((((2 * k + 1) * Real.pi / T : ℝ) : ℂ) * I) * (T : ℂ) =
-      ((-k - 1 : ℤ) : ℂ) * (2 * Real.pi * I) + Real.pi * I by push_cast; field_simp; ring,
-    Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, Complex.exp_pi_mul_I]
-  ring
-
-/-- **Long-window means of an antiperiodic signal are its half-integer coefficients.** A
-continuous `g` with `g(t + T) = −g(t)` (`t ≥ 0`) has, at `ν = (2k + 1)π/T = (k + ½)Ω` and for every
-`n ≥ 1`, the mean content `windowMean T g ν n = c_{2k+1}(g)` over `[0, 2T]`. -/
-@[tmio T, powerlib_foundation] theorem windowMean_antiperiodic (hT : 0 < T) {g : ℝ → ℝ}
-    (hg : ContinuousOn g (Ici 0)) (ha : ∀ t, 0 ≤ t → g (t + T) = -g t) (k : ℤ) {n : ℕ}
-    (hn : 0 < n) :
-    windowMean T (fun t => (g t : ℂ)) ((2 * k + 1) * Real.pi / T) n =
-      coeff (mul_pos two_pos hT) g (2 * k + 1) := by
-  have hgc : ContinuousOn (fun t => (g t : ℂ)) (Ici 0) :=
-    Complex.continuous_ofReal.comp_continuousOn hg
-  have hga : ∀ t, 0 ≤ t → ((g (t + T) : ℝ) : ℂ) = -1 * (g t : ℂ) := fun t ht => by
-    rw [ha t ht]; push_cast; ring
-  have hone : (-1 : ℂ) * cexp (-((((2 * k + 1) * Real.pi / T : ℝ) : ℂ) * I) * T) = 1 := by
-    rw [cexp_halfInteger hT k]; ring
-  rw [windowMean_eq_of_eq_one hT hgc hga hone hn,
-    ← windowMean_eq_of_eq_one hT hgc hga hone two_pos, coeff_eq_integral, windowMean]
-  congr 1
-  · push_cast; ring
-  · refine intervalIntegral.integral_congr fun x _ => ?_
-    congr 2
-    simp only [kernelExp]
-    push_cast
-    field_simp
-
 @[tmio T, powerlib_foundation] private theorem characteristicMatrix_sub_smul (A : Matrix ι ι ℝ)
     (ρ : ℝ) (s : ℂ) :
     Linear.characteristicMatrix (A - ρ • 1) s = Linear.characteristicMatrix A (ρ + s) := by
@@ -539,7 +366,6 @@ continuous `g` with `g(t + T) = −g(t)` (`t ≥ 0`) has, at `ν = (2k + 1)π/T 
     Matrix.one_apply, Matrix.map_apply, smul_eq_mul]
   split_ifs <;> simp
   ring
-
 
 /-- **Rule P½ for every LTI plant (growing or sustained record).** Let a record `(u, y)` with a
 `T`-periodic input (`u(t + T) = u(t)`, `t ≥ 0`) and an output that is nonzero on `[0, 2T]` and
@@ -551,7 +377,7 @@ some `k`. The normalized signals `e^{−ρt}(x, u, y)` obey the model `A − ρI
 output is antiperiodic, so it has a nonzero half-integer coefficient
 (`Subharmonic.antiperiodic_ne_zero_iff`), i.e. a persistent mean content at some `(k + ½)Ω`
 (`windowMean_antiperiodic`), while the normalized input has none there
-(`tendsto_windowMean_zero_of_norm_le`); rule P (`det_eq_zero_of_line`) does the rest. -/
+(`Periodic.Combination.tendsto_windowMean_zero`); rule P (`det_eq_zero_of_line`) does the rest. -/
 @[tmio T, powerlib_foundation] theorem det_eq_zero_of_halfInteger [Fintype o] (hT : 0 < T)
     {ρ : ℝ} (hρ : 0 ≤ ρ) {A : Matrix ι ι ℝ} {B : Matrix ι κ ℝ} {C : Matrix o ι ℝ}
     {D : Matrix o κ ℝ} {x : ℝ → ι → ℝ} {u : ℝ → κ → ℝ} {y : ℝ → o → ℝ}
@@ -626,7 +452,7 @@ output is antiperiodic, so it has a nonzero half-integer coefficient
     have hr : ‖((Real.exp (-(ρ * T)) : ℝ) : ℂ)‖ ≤ 1 := by
       rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
       exact Real.exp_le_one_iff.mpr (by nlinarith)
-    refine tendsto_windowMean_zero_of_norm_le hT
+    refine tendsto_windowMean_zero hT
       (Complex.continuous_ofReal.comp_continuousOn ((continuous_apply l).comp_continuousOn husc))
       hr (fun t ht => ?_) ?_
     · simp only [Function.comp_apply, hus, he, Pi.smul_apply, smul_eq_mul, huT t ht]

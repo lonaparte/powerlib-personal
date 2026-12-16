@@ -34,7 +34,8 @@ Results.
 * `mem_spectrum_iff_root` — `μ` is a multiplier iff `μ² − tr μ + det = 0`.
 * `sq_norm_eq_det_of_im_ne_zero` — a non-real multiplier has `|μ|² = det`.
 * `exists_real_eig_of_le`, `exists_real_eig_of_lt` — `|tr| ≥ 1 + det` (resp. `>`) gives a real
-  multiplier with `|μ| ≥ 1` (resp. `> 1`).
+  multiplier with `|μ| ≥ 1` (resp. `> 1`); `elliptic_spectrum`, `elliptic_exists_eig` — for
+  `det = 1`, `|tr| < 2` the multipliers are non-real on the unit circle, and one exists.
 * `norm_le_one_of_abs_trace_le` — for `0 < det ≤ 1`, `|tr| ≤ 1 + det` puts every multiplier in
   the closed unit disk.
 * `exists_one_lt_norm_iff` — for `0 < det ≤ 1`: a multiplier outside the unit circle iff
@@ -160,6 +161,41 @@ variable {P : Matrix (Fin 2) (Fin 2) ℝ}
   have h2 : 0 ≤ 1 - (|P.trace| - |r|) := by linarith
   have : (1 - |r|) * (1 - (|P.trace| - |r|)) = 1 - |P.trace| + P.det := by linarith
   nlinarith [mul_nonneg h1 h2]
+
+/-- An elliptic `2 × 2` matrix (`det P = 1`, `|tr P| < 2`): every eigenvalue is non-real and on
+the unit circle. -/
+@[tmio T, powerlib_foundation] theorem elliptic_spectrum (hdet : P.det = 1) (htr : |P.trace| < 2)
+    {μ : ℂ} (hμ : μ ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ))) : ‖μ‖ = 1 ∧ μ.im ≠ 0 := by
+  have hτ : P.trace ^ 2 < 4 := by
+    have := abs_lt.mp htr
+    nlinarith
+  have him : μ.im ≠ 0 := by
+    intro h
+    have hroot := mem_spectrum_iff_root.mp hμ
+    have hre := congrArg Complex.re hroot
+    simp [pow_two, Complex.mul_re, h] at hre
+    nlinarith [sq_nonneg (2 * μ.re - P.trace)]
+  refine ⟨?_, him⟩
+  have h := sq_norm_eq_det_of_im_ne_zero hμ him
+  rw [hdet] at h
+  have h0 := norm_nonneg μ
+  nlinarith [sq_nonneg (‖μ‖ - 1)]
+
+/-- An elliptic `2 × 2` matrix has an eigenvalue: `μ = (tr P + j√(4 − tr² P))/2`. -/
+@[tmio T, powerlib_foundation] theorem elliptic_exists_eig (hdet : P.det = 1)
+    (htr : |P.trace| < 2) : ∃ μ : ℂ, μ ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)) := by
+  have hτ : P.trace ^ 2 < 4 := by
+    have := abs_lt.mp htr
+    nlinarith
+  set y := √(4 - P.trace ^ 2) with hy
+  have hy2 : y ^ 2 = 4 - P.trace ^ 2 := Real.sq_sqrt (by linarith)
+  refine ⟨⟨P.trace / 2, y / 2⟩, mem_spectrum_iff_root.mpr ?_⟩
+  rw [hdet]
+  apply Complex.ext
+  · simp [pow_two]
+    nlinarith
+  · simp [pow_two]
+    ring
 
 /-- For `0 < det ≤ 1`, `|tr| ≤ 1 + det` keeps every multiplier in the closed unit disk. -/
 @[tmio T, powerlib_foundation] theorem norm_le_one_of_abs_trace_le (h0 : 0 < P.det)

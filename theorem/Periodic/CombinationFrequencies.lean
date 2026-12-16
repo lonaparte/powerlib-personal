@@ -51,9 +51,14 @@ and the natural frequencies; the rotated system and its multipliers
 `theorem/ParametricResonance/SubharmonicContent.lean`.
 
 Results.
-* `windowMean`, `tendsto_windowMean_zero` — a Floquet signal `f(t + T) = u f(t)`, `|u| = 1`, has
+* `windowMean`, `tendsto_windowMean_zero` — a Floquet signal `f(t + T) = u f(t)`, `|u| ≤ 1`, has
   vanishing long-window mean content at every `ν` with `u e^{−iνT} ≠ 1`;
   `windowMean_eq_of_eq_one` — at `u e^{−iνT} = 1` the mean is the one-period mean for every `n ≥ 1`.
+* The calculus of long-window means: `windowMean_add`, `windowMean_const_mul`, `windowMean_sum`,
+  `windowMean_congr_kernel`, `windowMean_congr` (linearity, congruence on `[0, ∞)`);
+  `windowMean_deriv` (integration by parts over `n` windows); `cexp_halfInteger`,
+  `windowMean_antiperiodic` — the mean content of an antiperiodic signal at `(k + ½)Ω` is its
+  coefficient `c_{2k+1}` over `[0, 2T]`.
 * `windowMean_mul_cos`, `windowMean_mul_sin` — modulation of long-window means: multiplying by
   `cos ωt`, `sin ωt` (any real `ω`) shifts the mean frequency by `±ω`; the window-coefficient
   versions are `SpecialFunctions.PeriodicWaves.coeff_mul_cos` and
@@ -92,19 +97,77 @@ over `n` periods. -/
 def windowMean (T : ℝ) (f : ℝ → ℂ) (ν : ℝ) (n : ℕ) : ℂ :=
   (1 / (n * T) : ℂ) * ∫ x in (0 : ℝ)..n * T, cexp (-(ν * I) * x) * f x
 
+@[tmio T, powerlib_foundation] private theorem intervalIntegrable_kernel {f : ℝ → ℂ}
+    (hf : ContinuousOn f (Ici 0)) (ν : ℝ) {L : ℝ} (hL : 0 ≤ L) :
+    IntervalIntegrable (fun x : ℝ => cexp (-(ν * I) * x) * f x) MeasureTheory.volume 0 L := by
+  apply ContinuousOn.intervalIntegrable
+  refine ContinuousOn.mul (Continuous.continuousOn (by fun_prop)) (hf.mono ?_)
+  intro x hx
+  rw [uIcc_of_le hL] at hx
+  exact hx.1
+
+/-- The mean content is additive on signals continuous on `[0, ∞)`. -/
+@[tmio T, powerlib_foundation] theorem windowMean_add (hT : 0 ≤ T) {f g : ℝ → ℂ}
+    (hf : ContinuousOn f (Ici 0)) (hg : ContinuousOn g (Ici 0)) (ν : ℝ) (n : ℕ) :
+    windowMean T (fun t => f t + g t) ν n = windowMean T f ν n + windowMean T g ν n := by
+  have hL : (0 : ℝ) ≤ n * T := mul_nonneg (Nat.cast_nonneg n) hT
+  unfold windowMean
+  rw [← mul_add, ← intervalIntegral.integral_add (intervalIntegrable_kernel hf ν hL)
+    (intervalIntegrable_kernel hg ν hL)]
+  congr 1
+  refine intervalIntegral.integral_congr fun x _ => ?_
+  simp only
+  ring
+
+/-- The mean content is homogeneous. -/
+@[tmio T, powerlib_foundation] theorem windowMean_const_mul (f : ℝ → ℂ) (c : ℂ) (ν : ℝ)
+    (n : ℕ) : windowMean T (fun t => c * f t) ν n = c * windowMean T f ν n := by
+  unfold windowMean
+  rw [show (fun x : ℝ => cexp (-(ν * I) * x) * (c * f x)) =
+      fun x : ℝ => c * (cexp (-(ν * I) * x) * f x) from funext fun x => by ring,
+    intervalIntegral.integral_const_mul]
+  ring
+
+/-- The mean content of a finite sum. -/
+@[tmio T, powerlib_foundation] theorem windowMean_sum (hT : 0 ≤ T) {ι : Type*}
+    (s : Finset ι) {f : ι → ℝ → ℂ} (hf : ∀ j, ContinuousOn (f j) (Ici 0)) (ν : ℝ) (n : ℕ) :
+    windowMean T (fun t => ∑ j ∈ s, f j t) ν n = ∑ j ∈ s, windowMean T (f j) ν n := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [windowMean]
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha]
+    rw [windowMean_add hT (hf a) (continuousOn_finsetSum _ fun j _ => hf j), ih]
+
+/-- The mean content depends only on the modulated signal `e^{−iνt} f(t)` on `[0, ∞)`: the
+kernel frequency and the signal may change together. -/
+@[tmio T, powerlib_foundation] theorem windowMean_congr_kernel (hT : 0 ≤ T) {f g : ℝ → ℂ}
+    {ν ν' : ℝ} (h : ∀ t : ℝ, 0 ≤ t → cexp (-(ν * I) * t) * f t = cexp (-(ν' * I) * t) * g t)
+    (n : ℕ) : windowMean T f ν n = windowMean T g ν' n := by
+  unfold windowMean
+  congr 1
+  refine intervalIntegral.integral_congr fun x hx => ?_
+  rw [uIcc_of_le (mul_nonneg (Nat.cast_nonneg n) hT)] at hx
+  exact h x hx.1
+
+/-- The mean content depends only on the signal on `[0, ∞)`. -/
+@[tmio T, powerlib_foundation] theorem windowMean_congr (hT : 0 ≤ T) {f g : ℝ → ℂ}
+    (h : ∀ t, 0 ≤ t → f t = g t) (ν : ℝ) (n : ℕ) : windowMean T f ν n = windowMean T g ν n :=
+  windowMean_congr_kernel hT (fun t ht => by rw [h t ht]) n
+
 /-- **Mean content off the Floquet frequencies vanishes.** A continuous signal with
-`f(t + T) = u f(t)` (`t ≥ 0`, `|u| = 1`) has `windowMean T f ν n → 0` at every frequency with
-`u e^{−iνT} ≠ 1`: the window integral is `(Σ_{j<n} rʲ) ∫₀ᵀ e^{−iνt} f` with `r = u e^{−iνT}`,
-`|r| = 1`, `r ≠ 1`, and `|Σ_{j<n} rʲ| = |rⁿ − 1| / |r − 1| ≤ 2 / |r − 1|`
+`f(t + T) = u f(t)` (`t ≥ 0`, `|u| ≤ 1`: neutral or decaying) has `windowMean T f ν n → 0` at
+every frequency with `u e^{−iνT} ≠ 1`: the window integral is `(Σ_{j<n} rʲ) ∫₀ᵀ e^{−iνt} f` with
+`r = u e^{−iνT}`, `|r| ≤ 1`, `r ≠ 1`, and `|Σ_{j<n} rʲ| = |rⁿ − 1| / |r − 1| ≤ 2 / |r − 1|`
 (`ParametricResonance.Signature.integral_floquet`). -/
 @[tmio T, powerlib_foundation] theorem tendsto_windowMean_zero (hT : 0 < T) {f : ℝ → ℂ}
-    (hf : ContinuousOn f (Ici 0)) {u : ℂ} (hu : ‖u‖ = 1)
+    (hf : ContinuousOn f (Ici 0)) {u : ℂ} (hu : ‖u‖ ≤ 1)
     (hfu : ∀ t, 0 ≤ t → f (t + T) = u * f t) {ν : ℝ} (hne : u * cexp (-(ν * I) * T) ≠ 1) :
     Tendsto (windowMean T f ν) atTop (𝓝 0) := by
   set r := u * cexp (-(ν * I) * T) with hr
-  have hr1 : ‖r‖ = 1 := by
-    rw [hr, norm_mul, hu, one_mul, Complex.norm_exp]
-    simp
+  have hr1 : ‖r‖ ≤ 1 := by
+    rw [hr, norm_mul, Complex.norm_exp]
+    simpa using hu
   have hrne : r - 1 ≠ 0 := sub_ne_zero.mpr hne
   set I₁ := ∫ x in (0 : ℝ)..T, cexp (-(ν * I) * x) * f x
   set C := 2 / ‖r - 1‖ * ‖I₁‖ / T with hC
@@ -119,7 +182,11 @@ def windowMean (T : ℝ) (f : ℝ → ℂ) (ν : ℝ) (n : ℕ) : ℂ :=
       rw [norm_div]
       gcongr
       calc ‖r ^ n - 1‖ ≤ ‖r ^ n‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
-        _ = 2 := by rw [norm_pow, hr1, one_pow, norm_one]; norm_num
+        _ ≤ 1 + 1 := by
+          rw [norm_pow, norm_one]
+          gcongr
+          exact pow_le_one₀ (norm_nonneg _) hr1
+        _ = 2 := by norm_num
     rw [norm_mul, norm_mul]
     have h1 : ‖(1 / (n * T) : ℂ)‖ = 1 / (n * T) := by
       rw [norm_div, norm_one]
@@ -130,8 +197,7 @@ def windowMean (T : ℝ) (f : ℝ → ℂ) (ν : ℝ) (n : ℕ) : ℂ :=
     calc 1 / (n * T) * (‖(r ^ n - 1) / (r - 1)‖ * ‖I₁‖) ≤ 1 / (n * T) * (2 / ‖r - 1‖ * ‖I₁‖) := by
           gcongr
       _ = 2 / ‖r - 1‖ * ‖I₁‖ / T / n := by field_simp
-  refine squeeze_zero_norm hbound ?_
-  exact tendsto_const_div_atTop_nhds_zero_nat C
+  exact squeeze_zero_norm hbound (tendsto_const_div_atTop_nhds_zero_nat C)
 
 /-- **Mean content at a Floquet frequency.** If `u e^{−iνT} = 1` the window integral over `n`
 periods is `n` times the one-period integral, so `windowMean T f ν n = windowMean T f ν 1` for
@@ -146,6 +212,84 @@ every `n ≥ 1`. -/
   simp only [one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one, Nat.cast_one,
     one_mul]
   field_simp
+
+/-- **Integration by parts over `n` windows.** For `g` differentiable on `[0, ∞)` with a derivative
+continuous there, `meanContent(ġ) = (e^{−iνnT} g(nT) − g(0))/(nT) + iν meanContent(g)`. -/
+@[tmio T, powerlib_foundation] theorem windowMean_deriv (hT : 0 < T) {g g' : ℝ → ℂ}
+    (hg : ∀ t, 0 ≤ t → HasDerivAt g (g' t) t) (hg' : ContinuousOn g' (Ici 0)) (ν : ℝ) {n : ℕ}
+    (hn : 0 < n) :
+    windowMean T g' ν n =
+      (cexp (-(ν * I) * ((n * T : ℝ) : ℂ)) * g (n * T) - g 0) / (n * T) +
+        ν * I * windowMean T g ν n := by
+  have hL : (0 : ℝ) < n * T := mul_pos (Nat.cast_pos.mpr hn) hT
+  have hgc : ContinuousOn g (Ici 0) := fun t ht => (hg t ht).continuousAt.continuousWithinAt
+  have he : ∀ t : ℝ, HasDerivAt (fun x : ℝ => cexp (-(ν * I) * x))
+      (cexp (-(ν * I) * t) * (-(ν * I))) t := fun t => by
+    have h1 : HasDerivAt (fun x : ℝ => -(ν * I) * (x : ℂ)) (-(ν * I) * 1) t :=
+      (hasDerivAt_id t).ofReal_comp.const_mul _
+    rw [mul_one] at h1
+    exact h1.cexp
+  have hd : ∀ x ∈ uIcc (0 : ℝ) (n * T), HasDerivAt (fun x : ℝ => cexp (-(ν * I) * x) * g x)
+      (cexp (-(ν * I) * x) * (-(ν * I)) * g x + cexp (-(ν * I) * x) * g' x) x := by
+    intro x hx
+    rw [uIcc_of_le hL.le] at hx
+    exact (he x).mul (hg x hx.1)
+  have hint : IntervalIntegrable (fun x : ℝ =>
+      cexp (-(ν * I) * x) * (-(ν * I)) * g x + cexp (-(ν * I) * x) * g' x)
+      MeasureTheory.volume 0 (n * T) := by
+    have h1 := (intervalIntegrable_kernel hgc ν hL.le).const_mul (-(ν * I))
+    have h2 := intervalIntegrable_kernel hg' ν hL.le
+    refine (h1.add h2).congr fun x _ => ?_
+    ring
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hd hint
+  rw [intervalIntegral.integral_add ((intervalIntegrable_kernel hgc ν hL.le).const_mul (-(ν * I))
+      |>.congr fun x _ => by ring) (intervalIntegrable_kernel hg' ν hL.le)]
+    at hftc
+  have hmul : ∫ x in (0 : ℝ)..n * T, cexp (-(ν * I) * x) * (-(ν * I)) * g x =
+      -(ν * I) * ∫ x in (0 : ℝ)..n * T, cexp (-(ν * I) * x) * g x := by
+    rw [← intervalIntegral.integral_const_mul]
+    exact intervalIntegral.integral_congr fun x _ => by ring
+  rw [hmul] at hftc
+  have hL' : ((n : ℂ) * T) ≠ 0 := by exact_mod_cast hL.ne'
+  unfold windowMean
+  simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, one_mul] at hftc
+  generalize (∫ x in (0 : ℝ)..n * T, cexp (-(ν * I) * x) * g x) = I1 at hftc ⊢
+  generalize (∫ x in (0 : ℝ)..n * T, cexp (-(ν * I) * x) * g' x) = I2 at hftc ⊢
+  generalize cexp (-(ν * I) * ((n * T : ℝ) : ℂ)) * g (n * T) = E at hftc ⊢
+  linear_combination (1 / ((n : ℂ) * T)) * hftc
+
+/-- `e^{−i(k + ½)Ω T} = −1` (`Ω = 2π/T`). -/
+@[tmio T, powerlib_foundation] theorem cexp_halfInteger (hT : 0 < T) (k : ℤ) :
+    cexp (-((((2 * k + 1) * Real.pi / T : ℝ) : ℂ) * I) * T) = -1 := by
+  have hT0 : (T : ℂ) ≠ 0 := by exact_mod_cast hT.ne'
+  rw [show -((((2 * k + 1) * Real.pi / T : ℝ) : ℂ) * I) * (T : ℂ) =
+      ((-k - 1 : ℤ) : ℂ) * (2 * Real.pi * I) + Real.pi * I by push_cast; field_simp; ring,
+    Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, Complex.exp_pi_mul_I]
+  ring
+
+/-- **Long-window means of an antiperiodic signal are its half-integer coefficients.** A
+continuous `g` with `g(t + T) = −g(t)` (`t ≥ 0`) has, at `ν = (2k + 1)π/T = (k + ½)Ω` and for every
+`n ≥ 1`, the mean content `windowMean T g ν n = c_{2k+1}(g)` over `[0, 2T]`. -/
+@[tmio T, powerlib_foundation] theorem windowMean_antiperiodic (hT : 0 < T) {g : ℝ → ℝ}
+    (hg : ContinuousOn g (Ici 0)) (ha : ∀ t, 0 ≤ t → g (t + T) = -g t) (k : ℤ) {n : ℕ}
+    (hn : 0 < n) :
+    windowMean T (fun t => (g t : ℂ)) ((2 * k + 1) * Real.pi / T) n =
+      coeff (mul_pos two_pos hT) g (2 * k + 1) := by
+  have hgc : ContinuousOn (fun t => (g t : ℂ)) (Ici 0) :=
+    Complex.continuous_ofReal.comp_continuousOn hg
+  have hga : ∀ t, 0 ≤ t → ((g (t + T) : ℝ) : ℂ) = -1 * (g t : ℂ) := fun t ht => by
+    rw [ha t ht]; push_cast; ring
+  have hone : (-1 : ℂ) * cexp (-((((2 * k + 1) * Real.pi / T : ℝ) : ℂ) * I) * T) = 1 := by
+    rw [cexp_halfInteger hT k]; ring
+  rw [windowMean_eq_of_eq_one hT hgc hga hone hn,
+    ← windowMean_eq_of_eq_one hT hgc hga hone two_pos, coeff_eq_integral, windowMean]
+  congr 1
+  · push_cast; ring
+  · refine intervalIntegral.integral_congr fun x _ => ?_
+    congr 2
+    simp only [kernelExp]
+    push_cast
+    field_simp
 
 end Mean
 
@@ -467,16 +611,6 @@ The proof: `p_{i,0} = q_i cos ωt`, `p_{i,1} = q_i sin ωt` with `q` `T`-antiper
     linear_combination hsum / 2
   · exact ⟨(i, 0), j, h0⟩
 
-@[tmio T, powerlib_foundation] private theorem windowMean_congr {T : ℝ} (hT : 0 ≤ T)
-    {f g : ℝ → ℂ} {ν ν' : ℝ}
-    (h : ∀ t : ℝ, 0 ≤ t → cexp (-(ν * I) * t) * f t = cexp (-(ν' * I) * t) * g t) (n : ℕ) :
-    windowMean T f ν n = windowMean T g ν' n := by
-  unfold windowMean
-  congr 1
-  refine intervalIntegral.integral_congr fun x hx => ?_
-  rw [uIcc_of_le (mul_nonneg (Nat.cast_nonneg n) hT)] at hx
-  exact h x hx.1
-
 @[tmio T, powerlib_foundation] private theorem sin_eq_zero_of_cexp_eq_neg_one {θ : ℝ}
     (h : cexp (θ * I) = -1) : Real.sin θ = 0 := by
   have := Complex.exp_ofReal_mul_I_im θ
@@ -531,7 +665,7 @@ constant on them (`windowMean_eq_of_eq_one`). -/
   have hq0 : ∀ i (lam : ℝ), cexp ((-(lam * T) : ℝ) * I) ≠ -1 →
       Tendsto (windowMean T (fun t => ((q i t : ℝ) : ℂ)) lam) atTop (𝓝 0) := by
     intro i lam hlam
-    refine tendsto_windowMean_zero hT (hqcC i) hnorm (hqa i) fun h => hlam ?_
+    refine tendsto_windowMean_zero hT (hqcC i) hnorm.le (hqa i) fun h => hlam ?_
     have e : cexp (-(↑lam * I) * ↑T) = cexp ((-(lam * T) : ℝ) * I) := by
       congr 1; push_cast; ring
     rw [e] at h
@@ -555,7 +689,7 @@ constant on them (`windowMean_eq_of_eq_one`). -/
     · have e : windowMean T (fun t => ((Real.exp (-(ρ * t)) * rotatedMode A ω w t (i, 0) : ℝ) : ℂ))
           ν = windowMean T (fun t => ((q i t * Real.cos (ω * t) : ℝ) : ℂ)) ν := by
         funext n
-        exact windowMean_congr hT.le (fun t ht => by rw [(hfac i t ht).1]) n
+        exact windowMean_congr_kernel hT.le (fun t ht => by rw [(hfac i t ht).1]) n
       simp only [Fin.zero_eta, Fin.isValue]
       rw [e]
       have := (t₁.add t₂).div_const 2
@@ -565,7 +699,7 @@ constant on them (`windowMean_eq_of_eq_one`). -/
     · have e : windowMean T (fun t => ((Real.exp (-(ρ * t)) * rotatedMode A ω w t (i, 1) : ℝ) : ℂ))
           ν = windowMean T (fun t => ((q i t * Real.sin (ω * t) : ℝ) : ℂ)) ν := by
         funext n
-        exact windowMean_congr hT.le (fun t ht => by rw [(hfac i t ht).2]) n
+        exact windowMean_congr_kernel hT.le (fun t ht => by rw [(hfac i t ht).2]) n
       simp only [Fin.mk_one, Fin.isValue]
       rw [e]
       have := (t₁.sub t₂).div_const (2 * I)
@@ -603,7 +737,7 @@ constant on them (`windowMean_eq_of_eq_one`). -/
           ((Real.exp (-(ρ * t)) * rotatedMode A ω w t (i, 0) : ℝ) : ℂ) +
             I * ((Real.exp (-(ρ * t)) * rotatedMode A ω w t (i, 1) : ℝ) : ℂ)) (lam + ω) n =
         windowMean T (fun t => ((q i t : ℝ) : ℂ)) lam n := by
-      refine windowMean_congr hT.le (fun t ht => ?_) n
+      refine windowMean_congr_kernel hT.le (fun t ht => ?_) n
       rw [(hfac i t ht).1, (hfac i t ht).2]
       push_cast
       rw [show -((↑lam + ↑ω) * I) * (t : ℂ) = -(↑lam * I) * ↑t + -(↑ω * ↑t * I) by ring,

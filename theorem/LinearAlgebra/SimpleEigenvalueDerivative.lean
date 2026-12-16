@@ -16,6 +16,9 @@ Scope.
 * The statement is at the point `r₀`: the eigenvalue near `e` is unique and simple for `r` near
   `r₀`, so the formula applies at every such `r` once eigenvectors at `r` with `w v ≠ 0` are
   given; their existence for a simple eigenvalue and the continuity of `μ'` are not derived here.
+  The existence of a `C¹` branch for `C¹` entries is `Modal.exists_eigenvalue_branch`;
+  with the formula above: `Modal.hasDerivAt_eigenvalue_branch`
+  (`theorem/Modal/Sensitivity.lean`).
 * Generic mathematics; no model family.
 
 Source: first-order perturbation of a simple eigenvalue (Kato, *Perturbation Theory for Linear

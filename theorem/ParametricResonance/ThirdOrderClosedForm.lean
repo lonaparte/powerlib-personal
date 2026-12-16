@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.ThirdOrderBoundary
 import theorem.Periodic.Shift
+import theorem.Periodic.InvariantSubsystem
 
 /-! # The undetuned 2:1 boundary at third order in closed form
 
@@ -560,29 +561,6 @@ the same `(g, g', b)` have the same Floquet multipliers for every `ε`. -/
 
 /-! ## The half-period symmetry of the undetuned system -/
 
-/-- A constant similarity `P Q = Q P = 1` conjugates the transition matrix of a `2 × 2`
-system. -/
-@[tmio T, powerlib_foundation] private theorem transition_conj₂
-    {F : ℝ → Matrix (Fin 2) (Fin 2) ℝ} (hF : Continuous F) {B : ℝ} (hB : ∀ t, ‖F t‖ ≤ B)
-    {P Q : Matrix (Fin 2) (Fin 2) ℝ} (hPQ : P * Q = 1) (hQP : Q * P = 1) {t : ℝ} (ht : 0 ≤ t) :
-    Periodic.transition (fun r => P * F r * Q) t 0 = P * Periodic.transition F t 0 * Q := by
-  have hY : IsIntegralCurveOn (fun r => P * Periodic.transition F r 0 * Q)
-      (Periodic.matField (fun r => P * F r * Q)) (Ici 0) := by
-    intro r _
-    have h := ((hasDerivAt_const r P).mul (Dynamics.stm_hasDerivAt hF r 0)).mul
-      (hasDerivAt_const r Q)
-    refine (h.congr_deriv ?_).hasDerivWithinAt
-    simp only [Periodic.matField, Periodic.transition, zero_mul, zero_add, mul_zero, add_zero,
-      Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc Q P, hQP, Matrix.one_mul]
-  have h := Periodic.transition_unique (A := fun r => P * F r * Q) (M := ‖P‖ * B * ‖Q‖)
-    ((continuous_const.mul hF).mul continuous_const)
-    (fun r => (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ((norm_mul_le _ _).trans
-      (mul_le_mul_of_nonneg_left (hB r) (norm_nonneg _))) (norm_nonneg _))) hY t ht
-  simp only [Periodic.transition, LinearSystems.stateTransitionMatrix_self, Matrix.mul_one, hPQ]
-    at h ⊢
-  exact h.symm
-
 /-- **The half-period shift of the undamped, undetuned rotating-frame matrix is a Transform.J-turn
 conjugation:** `F₀(t + T/2) = J F₀(t) J` for `F₀ = TwoToOne.stdForm 0 0 ω A`; the commuting
 (`I`, `J`) part, carried by the fundamental only, changes sign and the reflection (`E₁`, `E₂`)
@@ -631,7 +609,15 @@ part — mean and second harmonic — is kept. -/
   have e1 : Periodic.monodromy (fun t => (-ε) • stdForm 0 0 ω A (t + T / 2)) T 0 =
       Transform.J * Periodic.monodromy (fun t => ε • stdForm 0 0 ω A t) T 0 * -Transform.J := by
     rw [hfun, Periodic.monodromy, Periodic.monodromy, zero_add]
-    exact transition_conj₂ (hc ε) (hb ε) hJJ hJJ' hT.le
+    have hi := Periodic.mul_transition_of_intertwine
+      (A := fun r => Transform.J * (ε • stdForm 0 0 ω A r) * -Transform.J)
+      ((continuous_const.mul (hc ε)).mul continuous_const) (hc ε) (hb ε) (R := -Transform.J)
+      (fun r => by simp only [← Matrix.mul_assoc, hJJ', Matrix.one_mul]) hT.le
+    calc Periodic.transition (fun r => Transform.J * (ε • stdForm 0 0 ω A r) * -Transform.J) T 0
+        = Transform.J * -Transform.J * Periodic.transition
+            (fun r => Transform.J * (ε • stdForm 0 0 ω A r) * -Transform.J) T 0 := by
+          rw [hJJ, Matrix.one_mul]
+      _ = _ := by rw [Matrix.mul_assoc, hi, Matrix.mul_assoc]
   have e2 := Periodic.monodromy_shift (A := fun t => (-ε) • stdForm 0 0 ω A t) (hc (-ε))
     (hb (-ε)) (T / 2) hT.le 0
   rw [zero_add] at e2

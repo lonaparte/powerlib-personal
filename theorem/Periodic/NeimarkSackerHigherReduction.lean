@@ -219,6 +219,7 @@ splitting, the candidate, its defect `O(‖x‖^N)` and the planar expansion `O(
         (fun x => ‖x‖ ^ (N + 1)) := by
   obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ :=
     NeimarkSackerReduction.euclidMap_expansion hPD hPp hρ₀ hTay
+  obtain ⟨-, ⟨m, hm, hLm⟩, hMV', hWM', hWV'⟩ := euclid_splitting hMV hWM hWV hL hS
   set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
   set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
   set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
@@ -226,22 +227,8 @@ splitting, the candidate, its defect `O(‖x‖^N)` and the planar expansion `O(
   set VE : ℝ² →L[ℝ] ℝⁿ := εS.comp V with hVE
   set WE : ℝⁿ →L[ℝ] ℝ² := W.comp εL with hWE
   set φE : ℝ² → ℝⁿ := fun x => ε.symm (φ x) with hφE
-  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
   have hVEa : ∀ x, VE x = ε.symm (V x) := fun x => rfl
   have hWEa : ∀ y, WE y = W (ε y) := fun y => rfl
-  have hMV' : ∀ x, Linear.op Mm (VE x) = VE (A x) := fun x => by
-    rw [hop, hVEa, ContinuousLinearEquiv.apply_symm_apply, hMV]; rfl
-  have hWM' : ∀ e, WE (Linear.op Mm e) = A (WE e) := fun e => by
-    rw [hWEa, hop, ContinuousLinearEquiv.apply_symm_apply, hWM]; rfl
-  have hWV' : ∀ x, WE (VE x) = x := fun x => by
-    rw [hWEa, hVEa, ContinuousLinearEquiv.apply_symm_apply, hWV]
-  have hLop : Linear.op Lm = pairDeflate (Linear.op Mm) VE WE A := by
-    ext1 y
-    rw [pairDeflate_apply, hop, hVEa, hWEa]
-    show ε.symm (Lm *ᵥ ε y) = _
-    rw [hL, map_sub]
-  obtain ⟨m, hm, hLm⟩ := Map.exists_pow_norm_toEuclideanCLM_lt_one hS
-  rw [hLop] at hLm
   -- the candidate on `ℝⁿ`
   have hφE' : HasStrictFDerivAt φE (0 : ℝ² →L[ℝ] ℝⁿ) 0 := by
     have h := (ε.symm.hasStrictFDerivAt (x := φ 0)).comp (0 : ℝ²) hφ

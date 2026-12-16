@@ -477,6 +477,8 @@ V x)`, and the planar jet `hσ`) give the same data for `euclidMap F` on `ℝⁿ
           fun x => ‖x‖ ^ 4 := by
   obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ :=
     NeimarkSackerReduction.euclidMap_expansion hF hFp hρ₀ hTay
+  obtain ⟨hLop, ⟨m, hm, hLm⟩, hMV', hWM', hWV'⟩ :=
+    NeimarkSackerReduction.euclid_splitting hMV hWM hWV hL hS
   set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
   set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
   set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
@@ -486,7 +488,6 @@ V x)`, and the planar jet `hσ`) give the same data for `euclidMap F` on `ℝⁿ
   set HE : ℝ² →L[ℝ] ℝ² →L[ℝ] ℝⁿ :=
     (ContinuousLinearMap.compL ℝ ℝ² (Fin n → ℝ) ℝⁿ εS).comp H with hHE
   set PjE := conjSeries ε.symm Pj with hPjE
-  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
   have hVEa : ∀ x, VE x = ε.symm (V x) := fun x => rfl
   have hWEa : ∀ y, WE y = W (ε y) := fun y => rfl
   have hHEa : ∀ x y, HE x y = ε.symm (H x y) := fun x y => by simp [hHE, hεS]
@@ -494,19 +495,6 @@ V x)`, and the planar jet `hσ`) give the same data for `euclidMap F` on `ℝⁿ
     fun j z => by
       rw [hPjE, conjSeries_apply, ContinuousLinearEquiv.symm_symm,
         ContinuousLinearEquiv.apply_symm_apply]
-  have hMV' : ∀ x, Linear.op Mm (VE x) = VE (A x) := fun x => by
-    rw [hop, hVEa, ContinuousLinearEquiv.apply_symm_apply, hMV]; rfl
-  have hWM' : ∀ e, WE (Linear.op Mm e) = A (WE e) := fun e => by
-    rw [hWEa, hop, ContinuousLinearEquiv.apply_symm_apply, hWM]; rfl
-  have hWV' : ∀ x, WE (VE x) = x := fun x => by
-    rw [hWEa, hVEa, ContinuousLinearEquiv.apply_symm_apply, hWV]
-  have hLop : Linear.op Lm = NeimarkSackerReduction.pairDeflate (Linear.op Mm) VE WE A := by
-    ext1 y
-    rw [NeimarkSackerReduction.pairDeflate_apply, hop, hVEa, hWEa]
-    show ε.symm (Lm *ᵥ ε y) = _
-    rw [hL, map_sub]
-  obtain ⟨m, hm, hLm⟩ := Map.exists_pow_norm_toEuclideanCLM_lt_one hS
-  rw [hLop] at hLm
   have hWH' : ∀ x, WE (HE x x) = 0 := fun x => by
     rw [hWEa, hHEa, ContinuousLinearEquiv.apply_symm_apply, hWH]
   have hH' : ∀ x, HE (A x) (A x) - NeimarkSackerReduction.pairDeflate (Linear.op Mm) VE WE A
@@ -807,6 +795,8 @@ order with `g₀₂ ≠ 0`, the orbit is orbitally unstable (`resonance13_unstab
       ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs) := by
   obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ :=
     NeimarkSackerReduction.euclidMap_expansion hPD hPp hρ₀ hTay
+  obtain ⟨-, ⟨m, hm, hLm⟩, hMV', hWM', hWV'⟩ :=
+    NeimarkSackerReduction.euclid_splitting hMV hWM hWV hL hS
   set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
   set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
   set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
@@ -814,26 +804,12 @@ order with `g₀₂ ≠ 0`, the orbit is orbitally unstable (`resonance13_unstab
   set VE : ℝ² →L[ℝ] ℝⁿ := εS.comp V with hVE
   set WE : ℝⁿ →L[ℝ] ℝ² := W.comp εL with hWE
   set PjE := conjSeries ε.symm Pj with hPjE
-  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
   have hVEa : ∀ x, VE x = ε.symm (V x) := fun x => rfl
   have hWEa : ∀ y, WE y = W (ε y) := fun y => rfl
   have hPjEa : ∀ j (z : Fin n → ℝ), PjE j (fun _ => ε.symm z) = ε.symm (Pj j (fun _ => z)) :=
     fun j z => by
       rw [hPjE, conjSeries_apply, ContinuousLinearEquiv.symm_symm,
         ContinuousLinearEquiv.apply_symm_apply]
-  have hMV' : ∀ x, Linear.op Mm (VE x) = VE (A x) := fun x => by
-    rw [hop, hVEa, ContinuousLinearEquiv.apply_symm_apply, hMV]; rfl
-  have hWM' : ∀ e, WE (Linear.op Mm e) = A (WE e) := fun e => by
-    rw [hWEa, hop, ContinuousLinearEquiv.apply_symm_apply, hWM]; rfl
-  have hWV' : ∀ x, WE (VE x) = x := fun x => by
-    rw [hWEa, hVEa, ContinuousLinearEquiv.apply_symm_apply, hWV]
-  have hLop : Linear.op Lm = NeimarkSackerReduction.pairDeflate (Linear.op Mm) VE WE A := by
-    ext1 y
-    rw [NeimarkSackerReduction.pairDeflate_apply, hop, hVEa, hWEa]
-    show ε.symm (Lm *ᵥ ε y) = _
-    rw [hL, map_sub]
-  obtain ⟨m, hm, hLm⟩ := Map.exists_pow_norm_toEuclideanCLM_lt_one hS
-  rw [hLop] at hLm
   have hσ' : (fun x : ℝ² => Map.cplx (A x + WE (PjE 2 (fun _ => VE x))) -
       Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 3 := by
     refine hσ.congr_left fun x => ?_

@@ -1,5 +1,6 @@
 import theorem.Map.Linearization
 import theorem.Family.Basic
+import theorem.Linear.Transfer
 
 /-! # Linear maps: the attractive sentences are Schur stability (foundation)
 
@@ -44,7 +45,7 @@ Results.
   `Map.bilin_eq_zero_of_no_mul_resonance` (a bilinear form with `B(T x, T y) = c B(x, y)`
   vanishes when no product of two eigenvalues of `T` equals `c`, the multiplicative counterpart
   of LeanForControl's `MatrixAlgebra.bilinear_eq_zero_of_no_resonance`); `Map.steinOp`,
-  `Map.steinOp_injective`, `Map.dotProduct_mulVec_conj`, `Map.mulVec_re_im`,
+  `Map.steinOp_injective`, `Map.dotProduct_mulVec_conj`,
   `Map.exists_stein_in_interval` (for `0 ≤ b < c` a rate `a ∈ (b, c)` and a symmetric `H` with
   `Dᵀ H D − a² H = I`), `Map.exists_stein_certificate` (a real `D` with a complex eigenvalue
   `|μ| > 1` has `a > 1`, a symmetric `H` and `w` with `Dᵀ H D − a² H = I`, `wᵀ H w > 0`);
@@ -258,13 +259,6 @@ omit [DecidableEq X] in
     rw [← hHC, hHC0, Matrix.map_zero _ (map_zero _)]
   exact Matrix.map_injective Complex.ofReal_injective h0
 
-omit [DecidableEq X] in
-/-- A real matrix commutes with the real and imaginary parts of a complex vector. -/
-@[tmio T, powerlib_foundation] theorem mulVec_re_im (D : Matrix X X ℝ) (z : X → ℂ) :
-    D *ᵥ (fun i => (z i).re) = (fun i => ((D.map (algebraMap ℝ ℂ) *ᵥ z) i).re) ∧
-      D *ᵥ (fun i => (z i).im) = (fun i => ((D.map (algebraMap ℝ ℂ) *ᵥ z) i).im) := by
-  constructor <;> funext i <;> simp [Matrix.mulVec, dotProduct, Complex.re_sum, Complex.im_sum]
-
 /-- **Stein certificate with the rate in a prescribed interval.** For a real matrix `D` and
 `0 ≤ b < c` there are `a ∈ (b, c)` and a symmetric `H` with `Dᵀ H D − a² H = I`: `a` avoids the
 finitely many values `√(Re(ξν))` over pairs of eigenvalues, so the Stein operator is invertible
@@ -318,9 +312,9 @@ complex eigenvalue `|μ| > 1` admits `a > 1`, a symmetric `H` and a direction `w
   set x : X → ℝ := fun i => (v i).re with hx
   set y : X → ℝ := fun i => (v i).im with hy
   have hDx : D *ᵥ x = μ.re • x - μ.im • y := by
-    rw [(mulVec_re_im D v).1, hDv]; funext i; simp [x, y, Complex.mul_re]
+    rw [← Linear.complexify_mulVec_re D v, hDv]; funext i; simp [x, y, Complex.mul_re]
   have hDy : D *ᵥ y = μ.im • x + μ.re • y := by
-    rw [(mulVec_re_im D v).2, hDv]; funext i; simp [x, y, Complex.mul_im]; ring
+    rw [← Linear.complexify_mulVec_im D v, hDv]; funext i; simp [x, y, Complex.mul_im]; ring
   have hrot : q (μ.re • x - μ.im • y) + q (μ.im • x + μ.re • y) =
       (μ.re ^ 2 + μ.im ^ 2) * (q x + q y) := by
     simp only [hqdef, Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, dotProduct_add,

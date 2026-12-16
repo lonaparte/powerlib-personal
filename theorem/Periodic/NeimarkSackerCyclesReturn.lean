@@ -41,8 +41,8 @@ Scope.
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poincaré map of
 a cycle), §4.7 (the Neimark–Sacker normal form and `ℓ₁`); Hirsch, Smale and Devaney,
 *Differential Equations, Dynamical Systems, and an Introduction to Chaos*, Ch. 8 (planar systems
-in polar coordinates); the open item of `theorem/Periodic/NeimarkSackerCycles.lean` (Scope: "The
-Lyapunov coefficient of the return map is not computed formally").
+in polar coordinates); the former open item of `theorem/Periodic/NeimarkSackerCycles.lean` (the
+Lyapunov coefficient of the return map, now computed here).
 
 Results.
 * Planar fields: `toComplex_planarField`, `sq_norm_toComplex`, `sqr_exp_bounds`, `sqr_pos`,
@@ -261,14 +261,6 @@ squared radius stays `≤ 2` (for `c ≥ 0` it moves towards `1`, for `c < 0` it
       nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ -c) h2]) h1 t ht
     linarith
 
-/-- `|a^n − b^n| ≤ n M^{n−1} |a − b|` for `0 ≤ a, b ≤ M`. -/
-@[tmio T, powerlib_foundation] private theorem abs_pow_sub_pow_le_of_le {a b M : ℝ} (n : ℕ)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (haM : a ≤ M) (hbM : b ≤ M) :
-    |a ^ n - b ^ n| ≤ |a - b| * n * M ^ (n - 1) := by
-  refine (abs_pow_sub_pow_le a b n).trans (mul_le_mul_of_nonneg_left
-    (pow_le_pow_left₀ (le_max_of_le_left (abs_nonneg a))
-      (max_le (by rwa [abs_of_nonneg ha]) (by rwa [abs_of_nonneg hb])) _) (by positivity))
-
 /-- **The transverse radial law over one period.** There is `C = C(c, p)` such that every solution
 of `ż₂ = ω J z₂ + c s^p (1 − s) z₂` with `s(0) < 1` satisfies
 `|s(2π) − s(0) − 4πc s(0)^{p+1}| ≤ C s(0)^{p+2}` (`s = |z₂|²`, `p ≥ 1`). -/
@@ -362,8 +354,11 @@ of `ż₂ = ω J z₂ + c s^p (1 − s) z₂` with `s(0) < 1` satisfies
           2 * c * ((st ^ (p + 1) - s₀ ^ (p + 1)) - (st ^ (p + 2) - s₀ ^ (p + 2))) := by
         rw [hh₀]; ring
       rw [Real.norm_eq_abs, e, abs_mul, abs_mul, abs_two]
-      have k1 := abs_pow_sub_pow_le_of_le (p + 1) hst h0 hstE hEs
-      have k2 := abs_pow_sub_pow_le_of_le (p + 2) hst h0 hstE hEs
+      have hpow : ∀ n : ℕ, |st ^ n - s₀ ^ n| ≤ |st - s₀| * n * (E * s₀) ^ (n - 1) := fun n =>
+        (LinearAlgebra.norm_pow_sub_pow_le ((Real.norm_of_nonneg hst).trans_le hstE)
+          ((Real.norm_of_nonneg h0).trans_le hEs) n).trans_eq (by rw [Real.norm_eq_abs]; ring)
+      have k1 := hpow (p + 1)
+      have k2 := hpow (p + 2)
       simp only [Nat.add_sub_cancel, show p + 2 - 1 = p + 1 by omega] at k1 k2
       have hsp : s₀ ^ (p + 1) * (E * s₀) ^ p ≤ E ^ p * s₀ ^ (p + 2) := by
         rw [mul_pow]

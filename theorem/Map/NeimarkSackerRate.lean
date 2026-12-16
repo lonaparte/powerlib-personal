@@ -10,7 +10,7 @@ proves the rate. With `V(x) = |U(cplx x)|²` in the normal-form coordinate (`nfS
 * **The radial law** (`nfSq_step`): `V(F x) = V(x) + ρ_M V(x)^{M+1} + o(V(x)^{M+1})`, and
   `V(x) = ‖x‖² + O(‖x‖³)` (`nfSq_sub`, `nfSq_bounds`).
 * **The inverse power advances by `M |ρ_M|`** (`tendsto_nfSq_inv_pow`):
-  `V(F x)^{−M} − V(x)^{−M} → M |ρ_M|` as `x → 0`, `x ≠ 0`.
+  `V(F x)^{−M} − V(x)^{−M} → M |ρ_M|` as `x → 0`, `x ≠ 0` (for every `ρ_M ≠ 0`: `→ −M ρ_M`).
 * **Two-sided bounds** (`ns_rate`): for every `0 < ε < 1` and every orbit starting at
   `0 < ‖x‖ < δ(ε)`, `V(x)^{−M} + (1 − ε) M |ρ_M| k ≤ V(Fᵏ x)^{−M} ≤ V(x)^{−M} + (1 + ε) M |ρ_M| k`
   (by induction, `inv_pow_iterate`); in particular `|w_k|^{2M} ≤ 1/((1 − ε) M |ρ_M| k)`
@@ -45,9 +45,8 @@ Scope.
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker
 normal form, the radial map `ρ ↦ ρ(1 + d ρ² + …)`); Iooss, *Bifurcation of Maps and
-Applications* (1979); the open items of `theorem/Map/NeimarkSacker.lean` (Scope: "no rate (it is
-algebraic, `|w|² ~ 1/(2|ℓ₁| k)`, checked numerically, not formalized)", "exponential stability
-is not excluded formally here").
+Applications* (1979); the former open items of `theorem/Map/NeimarkSacker.lean` (the algebraic
+rate `|w|² ~ 1/(2|ℓ₁| k)` and the exclusion of exponential stability, now closed here).
 
 Results.
 * The radial law: `nfSq`, `nfSq_sub`, `nfSq_bounds`, `nfSq_step`, `tendsto_nfSq_inv_pow`.
@@ -217,18 +216,18 @@ near-identity `U`, so `V(x) − ‖x‖² = O(‖x‖³)`. -/
   exact (hD.trans_isLittleO (isLittleO_norm_pow_norm_pow (E' := ℝ²) (by omega))).trans_isBigO
     hlow
 
-/-- **The inverse power advances by `M |ρ_M|` per step.** Under the hypotheses of `nfSq_step`
-with `ρ_M < 0`: `V(F x)^{−M} − V(x)^{−M} → M |ρ_M|` as `x → 0`, `x ≠ 0`
+/-- **The inverse power moves by `−M ρ_M` per step.** Under the hypotheses of `nfSq_step`
+(`ρ_M ≠ 0`): `V(F x)^{−M} − V(x)^{−M} → −M ρ_M` as `x → 0`, `x ≠ 0` (`= M |ρ_M|` for `ρ_M < 0`)
 (`V(F x) = V(1 + s)`, `s = ρ_M V^M + o(V^M)`, and `(1 + s)^{−M} = 1 − M s + o(s)`). -/
 @[tmio T, powerlib_foundation] theorem tendsto_nfSq_inv_pow (hμ : ‖μ‖ = 1)
     (hU : OrdGE 2 (U - X 0)) (ha0 : a 0 = μ)
     (hconj : (fun x : ℝ² => ev U (Map.cplx (F x)) - ev (nfPoly a K) (ev U (Map.cplx x)))
       =O[𝓝 0] fun x => ‖x‖ ^ (N + 1))
     (hM : 1 ≤ M) (hMN : 2 * M + 1 ≤ N) (hρ : ∀ m, 1 ≤ m → m < M → radialCoeff a K m = 0)
-    (hneg : radialCoeff a K M < 0) :
+    (hne : radialCoeff a K M ≠ 0) :
     Tendsto (fun x => (nfSq U (F x) ^ M)⁻¹ - (nfSq U x ^ M)⁻¹) (𝓝[≠] 0)
       (𝓝 (M * -radialCoeff a K M)) := by
-  have hstep := nfSq_step hμ hU ha0 hconj hM hMN hρ hneg.ne
+  have hstep := nfSq_step hμ hU ha0 hconj hM hMN hρ hne
   set ρ := radialCoeff a K M with hρdef
   set V : ℝ² → ℝ := nfSq U with hVdef
   -- `V > 0` on a punctured neighbourhood
@@ -333,7 +332,7 @@ variable {F : ℝ² → ℝ²} {μ : ℂ} {U : MvPolynomial (Fin 2) ℂ} {a : �
     have : (0 : ℝ) < M := by exact_mod_cast hM
     rw [hc]; nlinarith
   set V : ℝ² → ℝ := nfSq U with hVdef
-  have hT := tendsto_nfSq_inv_pow hμ hU ha0 hconj hM hMN hρ hneg
+  have hT := tendsto_nfSq_inv_pow hμ hU ha0 hconj hM hMN hρ hneg.ne
   have hev1 : ∀ᶠ x in 𝓝[≠] (0 : ℝ²), |(V (F x) ^ M)⁻¹ - (V x ^ M)⁻¹ - c| ≤ ε * c := by
     filter_upwards [hT.eventually (Metric.closedBall_mem_nhds c (by positivity : 0 < ε * c))]
       with x hx

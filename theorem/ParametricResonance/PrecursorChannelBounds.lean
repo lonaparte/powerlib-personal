@@ -65,29 +65,12 @@ variable {X : Type*} [Fintype X] [DecidableEq X] {A : ℝ → Matrix X X ℝ} {T
   rw [LTI.norm_map_algebraMap]
   exact mul_le_mul_of_nonneg_right (hK t ht.1 ht.2) (norm_nonneg _)
 
-@[tmio T, powerlib_foundation] private theorem norm_integral_le {b : ℝ → X → ℂ} {ω K C : ℝ}
-    (hK : ∀ s t, 0 ≤ s → s ≤ t → t ≤ T → ‖transition A t s‖ ≤ K) (hC : ∀ t, ‖b t‖ ≤ C)
-    {τ : ℝ} (hτ0 : 0 ≤ τ) (hτT : τ ≤ T) :
-    ‖∫ s in (0 : ℝ)..τ, Linear.complexify (transition A τ s) *ᵥ empInput ω b s‖ ≤ K * C * τ := by
-  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0 0 le_rfl le_rfl (hτ0.trans hτT))
-  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := τ) (C := K * C)
-    (f := fun s => Linear.complexify (transition A τ s) *ᵥ empInput ω b s) (fun s hs => by
-      rw [uIoc_of_le hτ0] at hs
-      calc ‖Linear.complexify (transition A τ s) *ᵥ empInput ω b s‖ ≤
-            ‖Linear.complexify (transition A τ s)‖ * ‖empInput ω b s‖ :=
-            Matrix.linfty_opNorm_mulVec _ _
-        _ ≤ K * C := by
-          rw [LTI.norm_map_algebraMap, empInput, norm_smul, Complex.norm_exp_ofReal_mul_I,
-            one_mul]
-          exact mul_le_mul (hK s τ hs.1.le hs.2 hτT) (hC s) (norm_nonneg _) hK0)
-  rwa [sub_zero, abs_of_nonneg hτ0] at h
-
 /-- **The one-period forcing vector is at most `K C T`**: `‖∫₀ᵀ Φ(T, s) e^{iωs} b(s) ds‖ ≤ K C T`
 for `‖Φ(t, s)‖ ≤ K` on `0 ≤ s ≤ t ≤ T` and `‖b‖ ≤ C`. -/
 @[tmio T, powerlib_foundation] theorem norm_cperiodForcing_le (hT : 0 ≤ T) {b : ℝ → X → ℂ}
     {ω K C : ℝ} (hK : ∀ s t, 0 ≤ s → s ≤ t → t ≤ T → ‖transition A t s‖ ≤ K)
     (hC : ∀ t, ‖b t‖ ≤ C) : ‖cperiodForcing A (empInput ω b) T‖ ≤ K * C * T :=
-  norm_integral_le hK hC hT le_rfl
+  Periodic.FrequencyConversion.norm_integral_empInput_le hK hC hT le_rfl
 
 /-- **The forced part of an EMP profile is bounded.** Every global solution of
 `ẋ = A(t) x + e^{iωt} b(t)` has `‖e^{−iωt}(x(t) − Φ(t, 0) x(0))‖ ≤ K C T` on `[0, T]` when
@@ -109,7 +92,7 @@ for `‖Φ(t, s)‖ ≤ K` on `0 ≤ s ≤ t ≤ T` and `‖b‖ ≤ C`. -/
     rw [cresponse, cresponse_self]
     abel
   rw [norm_smul, norm_cexp_neg_ofReal_mul_I, one_mul, hxt]
-  exact (norm_integral_le hK hC ht.1 ht.2).trans
+  exact (Periodic.FrequencyConversion.norm_integral_empInput_le hK hC ht.1 ht.2).trans
     (mul_le_mul_of_nonneg_left ht.2 (mul_nonneg hK0 hC0))
 
 variable {m : Type*} [Fintype m] [DecidableEq m]

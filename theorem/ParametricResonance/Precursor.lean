@@ -370,8 +370,8 @@ exists and is unique, and its initial value `x(0) = p(0)` satisfies
   obtain ⟨x, hx, hxu⟩ := emp_existsUnique hA hP hb hbP hdet
   refine ⟨⟨x, hx.1, fun y hy => hxu y ⟨hy, ?_⟩⟩, ?_⟩
   · have := hxu y
-    have hy0 := eq_twistedResponse hA hP (continuous_empInput hb ω) (empInput_add_period hbP ω)
-      hdet hy.1 ((twisted_iff_periodic ω y).mpr hy.2)
+    have hy0 := eq_twistedResponse hA (continuous_empInput hb ω) hdet hy.1
+      ((twisted_iff_periodic ω y).mpr hy.2)
     rw [hy0, twistedResponse_zero]
     rfl
   have h0 : empResponse A T ω b 0 = (cexp (↑(ω * T) * I) • (1 : Matrix X X ℂ) -
@@ -479,8 +479,8 @@ hypotheses of `half_frequency_two_state`, with `d = 1 + tr M + det M` and
     · have h := half_frequency_two_state hA hP hb hbP hω hx.1.1 hx.1.2
       rw [← h, norm_smul, Complex.norm_real, Real.norm_eq_abs]
       field_simp
-    · have hy0 := eq_twistedResponse hA hP (continuous_empInput hb ω)
-        (empInput_add_period hbP ω) hdet hy.1.1 ((twisted_iff_periodic ω y).mpr hy.1.2)
+    · have hy0 := eq_twistedResponse hA (continuous_empInput hb ω) hdet hy.1.1
+        ((twisted_iff_periodic ω y).mpr hy.1.2)
       rw [hy0, twistedResponse_zero]
       rfl
   · have h := half_frequency_two_state hA hP hb hbP hω hx hper

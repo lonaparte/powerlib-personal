@@ -49,14 +49,17 @@ Results.
   `x(t + T) = z x(t)` iff `(zI − M) x(0) = ∫₀ᵀ Φ(T, s) f(s) ds`; such a solution exists iff the
   forcing vector lies in the range of `zI − M`.
 * `twisted_existsUnique`, `eq_twistedResponse` — if `det(zI − M) ≠ 0`, exactly one such solution,
-  `twistedResponse`, with `x(0) = (zI − M)⁻¹ ∫₀ᵀ Φ(T, s) f(s) ds`.
+  `twistedResponse`, with `x(0) = (zI − M)⁻¹ ∫₀ᵀ Φ(T, s) f(s) ds` (uniqueness needs no
+  periodicity: `characteristicMatrix_mulVec_of_twisted`, from `x(T) = z x(0)` alone);
+  `cperiodForcing_ofReal` — for a real input the forcing vector is the real
+  `Periodic.periodForcing` of `theorem/Periodic/ForcedRegime.lean`.
 * `twisted_not_unique`, `not_exists_twisted`, `free_twisted_unique_iff` — at a multiplier no
   twisted solution is unique (free mode `Φ(t, 0) v`), and none exists when a left eigenvector `w`
   (`wᵀ M = z wᵀ`) has `wᵀ ∫₀ᵀ Φ(T, s) f(s) ds ≠ 0` (resonance).
 * `fourierCoeffOn_map_clm`, `fourierCoeffOn_apply`, `fourierCoeffOn_deriv`,
-  `fourierCoeffOn_const`, `fourierCoeffOn_sum`, `norm_fourierCoeffOn_le` — vector Fourier
-  coefficients over one period: continuous linear maps and evaluation commute with them,
-  derivative rule, constants, linearity, sup bound.
+  `fourierCoeffOn_const`, `fourierCoeffOn_sum`, `fourierCoeffOn_add`, `fourierCoeffOn_mulVec`,
+  `norm_fourierCoeffOn_le` — vector Fourier coefficients over one period: continuous linear maps
+  and evaluation commute with them, derivative rule, constants, linearity, sup bound.
 * `emp_existsUnique`, `empProfile_periodic` — the EMP steady state: for `det(e^{iωT} I − M) ≠ 0`,
   exactly one global solution `x = e^{iωt} p`, `p` `T`-periodic, with the closed form of `p(0)`.
 * `emp_unique_iff` — every input `e^{iωt} B ū` has exactly one EMP response iff
@@ -100,14 +103,12 @@ def reVec (v : X → ℂ) : X → ℝ := fun i => (v i).re
 def imVec (v : X → ℂ) : X → ℝ := fun i => (v i).im
 
 @[tmio T, powerlib_foundation] theorem reVec_complexify_mulVec (N : Matrix X X ℝ) (v : X → ℂ) :
-    reVec (Linear.complexify N *ᵥ v) = N *ᵥ reVec v := by
-  funext i
-  simp [reVec, Matrix.mulVec, dotProduct, Complex.re_sum, Linear.complexify]
+    reVec (Linear.complexify N *ᵥ v) = N *ᵥ reVec v :=
+  Linear.complexify_mulVec_re N v
 
 @[tmio T, powerlib_foundation] theorem imVec_complexify_mulVec (N : Matrix X X ℝ) (v : X → ℂ) :
-    imVec (Linear.complexify N *ᵥ v) = N *ᵥ imVec v := by
-  funext i
-  simp [imVec, Matrix.mulVec, dotProduct, Complex.im_sum, Linear.complexify]
+    imVec (Linear.complexify N *ᵥ v) = N *ᵥ imVec v :=
+  Linear.complexify_mulVec_im N v
 
 omit [Fintype X] in
 /-- A complex vector is recovered from its real and imaginary parts. -/
@@ -284,6 +285,38 @@ def twistedResponse (A : ℝ → Matrix X X ℝ) (f : ℝ → X → ℂ) (T : �
     cresponse A f 0 x₀ T = Linear.complexify (monodromy A T 0) *ᵥ x₀ + cperiodForcing A f T := by
   rw [cresponse, cperiodForcing, monodromy, zero_add]
 
+/-- **The initial state of a twisted solution.** A global solution of `ẋ = A(t) x + f(t)` with
+`x(T) = z x(0)` has `(zI − M) x(0) = ∫₀ᵀ Φ(T, s) f(s) ds`, `M = Φ(T, 0)` (no periodicity of `A`
+or `f` is used). -/
+@[tmio T, powerlib_foundation] theorem characteristicMatrix_mulVec_of_twisted (hA : Continuous A)
+    {f : ℝ → X → ℂ} (hf : Continuous f) {z : ℂ} {x : ℝ → X → ℂ}
+    (hx : ∀ t, HasDerivAt x (Linear.complexify (A t) *ᵥ x t + f t) t) (hxz : x T = z • x 0) :
+    Linear.characteristicMatrix (monodromy A T 0) z *ᵥ x 0 = cperiodForcing A f T := by
+  have hxT : x T = Linear.complexify (monodromy A T 0) *ᵥ x 0 + cperiodForcing A f T := by
+    rw [← cresponse_period]
+    exact congrFun (cforced_eq_cresponse hA hf hx 0) T
+  rw [hxT] at hxz
+  rw [Linear.characteristicMatrix, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
+    ← hxz]
+  abel
+
+/-- The complex forcing vector of a real input is the complexified real one:
+`∫₀ᵀ Φ(T, s) f̂(s) ds = (Periodic.periodForcing A f T)^`, `f̂ = ofReal ∘ f` (the bridge to the
+real Floquet–Green response of `theorem/Periodic/ForcedRegime.lean`). -/
+@[tmio T, powerlib_foundation] theorem cperiodForcing_ofReal (hA : Continuous A) {f : ℝ → X → ℝ}
+    (hf : Continuous f) (T : ℝ) :
+    cperiodForcing A (fun t => Complex.ofReal ∘ f t) T = Complex.ofReal ∘ periodForcing A f T := by
+  have hint : IntervalIntegrable (fun s => transition A T s *ᵥ f s) MeasureTheory.volume 0 T :=
+    ((continuous_transition_right hA T).matrix_mulVec hf).intervalIntegrable 0 T
+  set L : (X → ℝ) →L[ℝ] (X → ℂ) :=
+    ContinuousLinearMap.pi fun i => Complex.ofRealCLM.comp (ContinuousLinearMap.proj i) with hL
+  have hLa : ∀ v, L v = Complex.ofReal ∘ v := fun v => rfl
+  rw [cperiodForcing, periodForcing, ← hLa, ← L.intervalIntegral_comp_comm hint]
+  refine intervalIntegral.integral_congr fun s _ => ?_
+  funext i
+  simp only [hLa, Function.comp_apply, Matrix.mulVec, dotProduct, Linear.complexify,
+    Matrix.map_apply, Complex.coe_algebraMap, Complex.ofReal_sum, Complex.ofReal_mul]
+
 /-- **The twisted-periodic condition.** Let the input satisfy `f(t + T) = z f(t)`. A global
 solution of `ẋ = A(t) x + f(t)` satisfies `x(t + T) = z x(t)` for every `t` iff its initial
 state solves `(zI − M) x(0) = ∫₀ᵀ Φ(T, s) f(s) ds`, `M = Φ(T, 0)`. -/
@@ -297,11 +330,7 @@ state solves `(zI − M) x(0) = ∫₀ᵀ Φ(T, s) f(s) ds`, `M = Φ(T, 0)`. -/
     exact congrFun (cforced_eq_cresponse hA hf hx 0) T
   constructor
   · intro h
-    have h0 := h 0
-    rw [zero_add, hxT] at h0
-    rw [Linear.characteristicMatrix, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
-      ← h0]
-    abel
+    exact characteristicMatrix_mulVec_of_twisted hA hf hx (by simpa using h 0)
   · intro h
     have hzf : Continuous fun t => z • f t := hf.const_smul z
     have hy : ∀ t, HasDerivAt (fun t => x (t + T))
@@ -362,13 +391,13 @@ state solves `(zI − M) x(0) = ∫₀ᵀ Φ(T, s) f(s) ds`, `M = Φ(T, 0)`. -/
     Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hdet), Matrix.one_mulVec]
 
 /-- If `z` is not a Floquet multiplier, every twisted-periodic global solution is
-`twistedResponse`. -/
-@[tmio T, powerlib_foundation] theorem eq_twistedResponse (hA : Continuous A) (hP : Periodic A T)
-    {f : ℝ → X → ℂ} (hf : Continuous f) {z : ℂ} (hfz : ∀ t, f (t + T) = z • f t)
+`twistedResponse` (no periodicity of `A` or `f` is used). -/
+@[tmio T, powerlib_foundation] theorem eq_twistedResponse (hA : Continuous A)
+    {f : ℝ → X → ℂ} (hf : Continuous f) {z : ℂ}
     (hdet : (Linear.characteristicMatrix (monodromy A T 0) z).det ≠ 0) {x : ℝ → X → ℂ}
     (hx : ∀ t, HasDerivAt x (Linear.complexify (A t) *ᵥ x t + f t) t)
     (htw : ∀ t, x (t + T) = z • x t) : x = twistedResponse A f T z := by
-  have h := (twisted_iff hA hP hf hfz hx).mp htw
+  have h := characteristicMatrix_mulVec_of_twisted hA hf hx (by simpa using htw 0)
   refine cforced_eq_of_eq hA hf hx (hasDerivAt_twistedResponse hA hf T z) (t₀ := 0) ?_
   rw [twistedResponse_zero, ← h, Matrix.mulVec_mulVec,
     Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hdet), Matrix.one_mulVec]
@@ -386,7 +415,7 @@ global solution with `x(t + T) = z x(t)` for all `t`, and
       x 0 = (Linear.characteristicMatrix (monodromy A T 0) z)⁻¹ *ᵥ cperiodForcing A f T :=
   ⟨twistedResponse A f T z, ⟨⟨hasDerivAt_twistedResponse hA hf T z,
       twistedResponse_add_period hA hP hf hfz hdet⟩, twistedResponse_zero A f T z⟩,
-    fun _ hy => eq_twistedResponse hA hP hf hfz hdet hy.1.1 hy.1.2⟩
+    fun _ hy => eq_twistedResponse hA hf hdet hy.1.1 hy.1.2⟩
 
 @[tmio T, powerlib_foundation] private theorem cperiodForcing_zero (A : ℝ → Matrix X X ℝ)
     (T : ℝ) : cperiodForcing A (fun _ => 0) T = 0 := by
@@ -457,8 +486,8 @@ multiplier. -/
     have hx' : ∀ t, HasDerivAt x
         (Linear.complexify (A t) *ᵥ x t + (fun _ : ℝ => (0 : X → ℂ)) t) t :=
       fun t => by simpa using hx t
-    rw [eq_twistedResponse hA hP continuous_const hz hdet hx' htw,
-      ← eq_twistedResponse hA hP continuous_const hz hdet hd0 hz]
+    rw [eq_twistedResponse hA continuous_const hdet hx' htw,
+      ← eq_twistedResponse hA continuous_const hdet hd0 hz]
 
 /-! ## Fourier coefficients of vector signals over one period -/
 
@@ -499,25 +528,12 @@ omit [DecidableEq X] in
     (hp : ∀ t, HasDerivAt p (p' t) t) (hp' : Continuous p') (hper : p T = p 0) (k : ℤ) :
     fourierCoeffOn hT p' k = (2 * Real.pi * k / T * I : ℂ) • fourierCoeffOn hT p k := by
   have hpc : Continuous p := continuous_iff_continuousAt.mpr fun t => (hp t).continuousAt
-  by_cases hk : k = 0
-  · subst hk
-    rw [fourierCoeffOn_eq_integral]
-    simp only [neg_zero, fourier_zero, one_smul, Int.cast_zero, mul_zero, zero_div, zero_mul,
-      zero_smul]
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hp x)
-      (hp'.intervalIntegrable 0 T), hper, sub_self, smul_zero]
-  · funext i
-    rw [fourierCoeffOn_apply hT hp' k i, Pi.smul_apply, fourierCoeffOn_apply hT hpc k i,
-      smul_eq_mul]
-    have h := fourierCoeffOn_of_hasDerivAt hT hk (f := fun t => p t i) (f' := fun t => p' t i)
-      (fun x _ => hasDerivAt_pi.mp (hp x) i)
-      (((continuous_apply i).comp hp').intervalIntegrable 0 T)
-    simp only [hper, sub_self, mul_zero, zero_sub, Complex.ofReal_zero, sub_zero] at h
-    rw [h]
-    have hT0 : (T : ℂ) ≠ 0 := by exact_mod_cast hT.ne'
-    have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_pos.ne'
-    have hk' : (k : ℂ) ≠ 0 := by exact_mod_cast hk
-    field_simp
+  funext i
+  rw [fourierCoeffOn_apply hT hp' k i, Pi.smul_apply, fourierCoeffOn_apply hT hpc k i,
+    smul_eq_mul, LTI.HarmonicTransfer.fourierCoeffOn_deriv_eq hT
+      (fun t => hasDerivAt_pi.mp (hp t) i) ((continuous_apply i).comp hp') (congrFun hper i) k,
+    SpecialFunctions.PeriodicWaves.kernelExp]
+  ring
 
 omit [DecidableEq X] in
 @[tmio T, powerlib_foundation] private theorem fourierCoeffOn_zero_fun (hT : 0 < T) (k : ℤ) :
@@ -559,6 +575,27 @@ omit [DecidableEq X] in
   rw [intervalIntegral.integral_finsetSum hint, Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [intervalIntegral.integral_smul, smul_comm]
+
+omit [DecidableEq X] in
+/-- Additivity of the Fourier coefficients on continuous signals. -/
+@[tmio T, powerlib_foundation] theorem fourierCoeffOn_add (hT : 0 < T) {p q : ℝ → X → ℂ}
+    (hp : Continuous p) (hq : Continuous q) (k : ℤ) :
+    fourierCoeffOn hT (fun t => p t + q t) k = fourierCoeffOn hT p k + fourierCoeffOn hT q k := by
+  have hf : Continuous fun x : ℝ => (fourier (-k) (x : AddCircle (T - 0)) : ℂ) :=
+    (fourier (-k)).continuous.comp (AddCircle.continuous_mk' _)
+  rw [fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral,
+    ← smul_add]
+  congr 1
+  simp only [smul_add]
+  exact intervalIntegral.integral_add ((hf.smul hp).intervalIntegrable 0 T)
+    ((hf.smul hq).intervalIntegrable 0 T)
+
+omit [DecidableEq X] in
+/-- A complex matrix commutes with the Fourier coefficients of a continuous signal. -/
+@[tmio T, powerlib_foundation] theorem fourierCoeffOn_mulVec (hT : 0 < T) {Y : Type*}
+    [Fintype Y] (N : Matrix Y X ℂ) {p : ℝ → X → ℂ} (hp : Continuous p) (k : ℤ) :
+    fourierCoeffOn hT (fun t => N *ᵥ p t) k = N *ᵥ fourierCoeffOn hT p k :=
+  fourierCoeffOn_map_clm hT (LinearMap.toContinuousLinearMap (Matrix.mulVecLin N)) hp k
 
 omit [DecidableEq X] in
 /-- `‖c_k(p)‖ ≤ C` when `‖p(t)‖ ≤ C` on `[0, T]`. -/
@@ -662,7 +699,7 @@ exactly one global solution of the form `x(t) = e^{iωt} p(t)` with `p` `T`-peri
   refine ⟨empResponse A T ω b, ⟨⟨hasDerivAt_empResponse hA hb T ω,
       (twisted_iff_periodic ω _).mp (twistedResponse_add_period hA hP hf hfz hdet)⟩,
       twistedResponse_zero _ _ _ _⟩, fun y hy => ?_⟩
-  exact eq_twistedResponse hA hP hf hfz hdet hy.1.1 ((twisted_iff_periodic ω y).mpr hy.1.2)
+  exact eq_twistedResponse hA hf hdet hy.1.1 ((twisted_iff_periodic ω y).mpr hy.1.2)
 
 @[tmio T, powerlib_foundation] theorem empProfile_periodic (hA : Continuous A) (hP : Periodic A T)
     {b : ℝ → X → ℂ} (hb : Continuous b) (hbP : Periodic b T) {ω : ℝ}
@@ -694,8 +731,8 @@ multiplier a response may still exist — e.g. for `ū = 0` — but it is never 
   · intro hdet u
     obtain ⟨x, hx, hu⟩ := emp_existsUnique hA hP (b := fun _ => Linear.complexify B *ᵥ u)
       continuous_const (fun _ => rfl) hdet
-    exact ⟨x, hx.1, fun y hy => hu y ⟨hy, (eq_twistedResponse hA hP
-      (continuous_empInput continuous_const ω) (empInput_add_period (fun _ => rfl) ω) hdet hy.1
+    exact ⟨x, hx.1, fun y hy => hu y ⟨hy, (eq_twistedResponse hA
+      (continuous_empInput continuous_const ω) hdet hy.1
       ((twisted_iff_periodic ω y).mpr hy.2)).symm ▸ twistedResponse_zero _ _ _ _⟩⟩
 
 /-! ## The harmonic transfer function -/
@@ -723,8 +760,8 @@ omit [Fintype X] [DecidableEq X] in
     (u : U → ℂ) :
     empResponse A T ω (fun _ => Linear.complexify B *ᵥ u) =
       fun t => ∑ j, u j • empResponse A T ω (fun _ => Linear.complexify B *ᵥ Pi.single j 1) t := by
-  refine (eq_twistedResponse hA hP (continuous_empInput continuous_const ω)
-    (empInput_add_period (fun _ => rfl) ω) hdet (fun t => ?_) (fun t => ?_)).symm
+  refine (eq_twistedResponse hA (continuous_empInput continuous_const ω) hdet (fun t => ?_)
+    (fun t => ?_)).symm
   · have h := HasDerivAt.fun_sum (u := Finset.univ) fun j _ =>
       (hasDerivAt_empResponse hA (b := fun _ => Linear.complexify B *ᵥ Pi.single j 1)
         continuous_const T ω t).const_smul (u j)
@@ -792,8 +829,7 @@ omit [DecidableEq U] in
     rw [← hcv, Linear.characteristicMatrix, Matrix.sub_mulVec, Matrix.smul_mulVec,
       Matrix.one_mulVec]
     abel
-  refine (eq_twistedResponse continuous_const (fun _ => rfl)
-    (continuous_empInput continuous_const ω) (empInput_add_period (fun _ => rfl) ω) hdet
+  refine (eq_twistedResponse continuous_const (continuous_empInput continuous_const ω) hdet
     (fun t => ?_) (fun t => ?_)).symm
   · have he : HasDerivAt (fun t : ℝ => cexp (↑(ω * t) * I)) (cexp (↑(ω * t) * I) * (↑ω * I)) t := by
       have h1 : HasDerivAt (fun t : ℝ => (↑(ω * t) : ℂ) * I) (↑ω * I) t := by

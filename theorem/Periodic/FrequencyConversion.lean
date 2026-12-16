@@ -32,12 +32,11 @@ harmonic forced response); ENTSO-E/WindEurope Technical Group on Forced Oscillat
 `f ± f_pump`).
 
 Results.
-* `fourierCoeffOn_add`, `fourierCoeffOn_mulVec` — additivity and matrix linearity of the
-  Fourier coefficients of continuous vector signals (`HarmonicTransfer.fourierCoeffOn_map_clm`).
-* `harmonic_balance` — `(i(ω + kΩ) I − A₀) c_k(p) = c_k(b) + c_k(A₁ p)` for every EMP response
-  and every `k` (exact, any pump amplitude).
-* `norm_emp_le` — `‖x(t)‖ ≤ K K_R K C T + K C T` on `[0, T]` for every EMP response to
-  `e^{iωt} c(t)`, `‖c‖ ≤ C`.
+* `harmonic_balance` — `(i(ω + kΩ) I − A₀) c_k(p) = c_k(b) + c_k(A₁ p)` for every solution with
+  `p(T) = p(0)` (in particular every EMP response) and every `k` (exact, any pump amplitude).
+* `norm_integral_empInput_le` — `‖∫₀^τ Φ(τ, s) e^{iωs} b(s) ds‖ ≤ K C τ`; `norm_emp_le` —
+  `‖x(t)‖ ≤ K K_R K C T + K C T` on `[0, T]` for every EMP response to `e^{iωt} c(t)`,
+  `‖c‖ ≤ C`.
 * `conversion_first_order` — for `A = A₀ + ε A₁`, `k ≠ 0`: `‖c_k(p) − ε (i(ω + kΩ) I −
   A₀)⁻¹ c_k(A₁) p₀‖ ≤ ε² ‖(i(ω + kΩ) I − A₀)⁻¹‖ L₁² ‖p₀‖ K T (K K_R + 1)`, `p₀ = (iωI − A₀)⁻¹ v`.
 
@@ -55,27 +54,6 @@ open powerlib.Periodic.HarmonicTransfer
 
 variable {X : Type*} [Fintype X] [DecidableEq X] {T : ℝ}
 
-/-! ## Linearity of the Fourier coefficients of continuous vector signals -/
-
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] theorem fourierCoeffOn_add (hT : 0 < T) {p q : ℝ → X → ℂ}
-    (hp : Continuous p) (hq : Continuous q) (k : ℤ) :
-    fourierCoeffOn hT (fun t => p t + q t) k = fourierCoeffOn hT p k + fourierCoeffOn hT q k := by
-  have hf : Continuous fun x : ℝ => (fourier (-k) (x : AddCircle (T - 0)) : ℂ) :=
-    (fourier (-k)).continuous.comp (AddCircle.continuous_mk' _)
-  rw [fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral,
-    ← smul_add]
-  congr 1
-  simp only [smul_add]
-  exact intervalIntegral.integral_add ((hf.smul hp).intervalIntegrable 0 T)
-    ((hf.smul hq).intervalIntegrable 0 T)
-
-omit [DecidableEq X] in
-@[tmio T, powerlib_foundation] theorem fourierCoeffOn_mulVec (hT : 0 < T) {Y : Type*}
-    [Fintype Y] (N : Matrix Y X ℂ) {p : ℝ → X → ℂ} (hp : Continuous p) (k : ℤ) :
-    fourierCoeffOn hT (fun t => N *ᵥ p t) k = N *ᵥ fourierCoeffOn hT p k :=
-  fourierCoeffOn_map_clm hT (LinearMap.toContinuousLinearMap (Matrix.mulVecLin N)) hp k
-
 /-! ## Harmonic balance -/
 
 omit [DecidableEq X] in
@@ -88,7 +66,8 @@ omit [DecidableEq X] in
 
 /-- **Harmonic balance of an EMP response.** Split the state matrix as `A(t) = A₀ + A₁(t)` with
 `A₀` constant and `A₁` continuous. Every global solution `x = e^{iωt} p` of
-`ẋ = A(t) x + e^{iωt} b(t)` with `p` `T`-periodic (`b` continuous) has, for every `k ∈ ℤ`,
+`ẋ = A(t) x + e^{iωt} b(t)` with `p(T) = p(0)` (`b` continuous; no periodicity of `A₁`, `b` or
+`p` is used) has, for every `k ∈ ℤ`,
 `(i(ω + kΩ) I − A₀) c_k(p) = c_k(b) + c_k(A₁ p)`, `Ω = 2π/T`: the harmonic `k` of the
 response is driven by the harmonic `k` of the input and by the pump `A₁` acting on the other
 harmonics. -/
@@ -97,7 +76,7 @@ harmonics. -/
     {x : ℝ → X → ℂ}
     (hx : ∀ t, HasDerivAt x
       (Linear.complexify (A₀ + A₁ t) *ᵥ x t + cexp (↑(ω * t) * I) • b t) t)
-    (hper : Periodic (fun t => cexp (-(↑(ω * t) * I)) • x t) T) (k : ℤ) :
+    (hper : cexp (-(↑(ω * T) * I)) • x T = x 0) (k : ℤ) :
     Linear.characteristicMatrix A₀ (↑(ω + 2 * Real.pi * k / T) * I) *ᵥ
         fourierCoeffOn hT (fun t => cexp (-(↑(ω * t) * I)) • x t) k =
       fourierCoeffOn hT b k +
@@ -129,7 +108,10 @@ harmonics. -/
   have hc12 : Continuous fun t => Linear.complexify A₀ *ᵥ p t - (↑ω * I : ℂ) • p t := hc1.sub hc2
   have hc3 : Continuous fun t => Linear.complexify (A₁ t) *ᵥ p t + b t := hA₁p.add hb
   have hp'c : Continuous p' := hc12.add hc3
-  have hperT : p T = p 0 := by simpa using hper 0
+  have hperT : p T = p 0 := by
+    simp only [hpdef]
+    rw [hper]
+    simp
   have hd := fourierCoeffOn_deriv hT hp hp'c hperT k
   have e1 := fourierCoeffOn_add hT hc12 hc3 k
   have e2 := fourierCoeffOn_add hT hA₁p hb k
@@ -151,6 +133,26 @@ section Bound
 
 variable {A : ℝ → Matrix X X ℝ}
 
+/-- **The forced integral of an EMP input is at most `K C τ`**:
+`‖∫₀^τ Φ(τ, s) e^{iωs} b(s) ds‖ ≤ K C τ` for `0 ≤ τ ≤ T` when `‖Φ(t, s)‖ ≤ K` on
+`0 ≤ s ≤ t ≤ T` and `‖b‖ ≤ C`. -/
+@[tmio T, powerlib_foundation] theorem norm_integral_empInput_le {b : ℝ → X → ℂ} {ω K C : ℝ}
+    (hK : ∀ s t, 0 ≤ s → s ≤ t → t ≤ T → ‖transition A t s‖ ≤ K) (hC : ∀ t, ‖b t‖ ≤ C)
+    {τ : ℝ} (hτ0 : 0 ≤ τ) (hτT : τ ≤ T) :
+    ‖∫ s in (0 : ℝ)..τ, Linear.complexify (transition A τ s) *ᵥ empInput ω b s‖ ≤ K * C * τ := by
+  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0 0 le_rfl le_rfl (hτ0.trans hτT))
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := τ) (C := K * C)
+    (f := fun s => Linear.complexify (transition A τ s) *ᵥ empInput ω b s) (fun s hs => by
+      rw [uIoc_of_le hτ0] at hs
+      calc ‖Linear.complexify (transition A τ s) *ᵥ empInput ω b s‖ ≤
+            ‖Linear.complexify (transition A τ s)‖ * ‖empInput ω b s‖ :=
+            Matrix.linfty_opNorm_mulVec _ _
+        _ ≤ K * C := by
+          rw [LTI.norm_map_algebraMap, empInput, norm_smul, Complex.norm_exp_ofReal_mul_I,
+            one_mul]
+          exact mul_le_mul (hK s τ hs.1.le hs.2 hτT) (hC s) (norm_nonneg _) hK0)
+  rwa [sub_zero, abs_of_nonneg hτ0] at h
+
 /-- **Sup bound for an EMP response.** Let `‖Φ(t, s)‖ ≤ K` for `0 ≤ s ≤ t ≤ T`, `‖c(t)‖ ≤ C`
 for all `t`, `det(e^{iωT} I − M) ≠ 0` and `‖(e^{iωT} I − M)⁻¹‖ ≤ K_R`. Every EMP response
 `x = e^{iωt} p` to `e^{iωt} c(t)` (`c` continuous, `T`-periodic) satisfies
@@ -169,19 +171,8 @@ for all `t`, `det(e^{iωT} I − M) ≠ 0` and `‖(e^{iωT} I − M)⁻¹‖ �
   have hKR0 : 0 ≤ KR := (norm_nonneg _).trans hKR
   have hf := continuous_empInput hc ω
   have hint : ∀ τ, 0 ≤ τ → τ ≤ T → ‖∫ s in (0 : ℝ)..τ,
-      Linear.complexify (transition A τ s) *ᵥ empInput ω c s‖ ≤ K * C * τ := by
-    intro τ hτ0 hτT
-    have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := τ) (C := K * C)
-      (f := fun s => Linear.complexify (transition A τ s) *ᵥ empInput ω c s) (fun s hs => by
-        rw [uIoc_of_le hτ0] at hs
-        calc ‖Linear.complexify (transition A τ s) *ᵥ empInput ω c s‖ ≤
-              ‖Linear.complexify (transition A τ s)‖ * ‖empInput ω c s‖ :=
-              Matrix.linfty_opNorm_mulVec _ _
-          _ ≤ K * C := by
-            rw [LTI.norm_map_algebraMap, empInput, norm_smul, Complex.norm_exp_ofReal_mul_I,
-              one_mul]
-            exact mul_le_mul (hK s τ hs.1.le hs.2 hτT) (hC s) (norm_nonneg _) hK0)
-    rwa [sub_zero, abs_of_nonneg hτ0] at h
+      Linear.complexify (transition A τ s) *ᵥ empInput ω c s‖ ≤ K * C * τ := fun τ hτ0 hτT =>
+    norm_integral_empInput_le hK hC hτ0 hτT
   have htw := (twisted_iff hA hP hf (empInput_add_period hcP ω) (x := x) hx).mp
     ((twisted_iff_periodic ω x).mpr hper)
   have hx0 : x 0 = (Linear.characteristicMatrix (monodromy A T 0) (cexp (↑(ω * T) * I)))⁻¹ *ᵥ
@@ -249,7 +240,8 @@ response, and let the pumped system have `‖Φ(t, s)‖ ≤ K` (`0 ≤ s ≤ t 
   have hAεP : Periodic (fun t => A₀ + ε • A₁ t) T := fun t => by simp only [hA₁P t]
   -- harmonic balance for the pumped system
   have hb := harmonic_balance hT A₀ (A₁ := fun t => ε • A₁ t) (hA₁.const_smul ε)
-    (b := fun _ => v) continuous_const hx hper k
+    (b := fun _ => v) continuous_const hx
+    (by have h := hper 0; simp only [hpdef, zero_add] at h; simpa using h) k
   rw [fourierCoeffOn_const] at hb
   simp only [hk, ↓reduceIte, zero_add] at hb
   have hcp : fourierCoeffOn hT p k = Nk⁻¹ *ᵥ

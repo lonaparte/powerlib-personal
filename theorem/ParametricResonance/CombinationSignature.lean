@@ -73,9 +73,10 @@ namespace powerlib.ParametricResonance.CombinationSignature
 
 open Complex Matrix Set Filter Topology Function ComplexConjugate
 open powerlib.Periodic (monodromy transition)
-open powerlib.Periodic.Combination (windowMean tendsto_windowMean_zero normalized_mode)
+open powerlib.Periodic.Combination (windowMean tendsto_windowMean_zero normalized_mode
+  windowMean_add windowMean_const_mul windowMean_congr)
 open powerlib.SpecialFunctions.PeriodicWaves (coeff coeff_eq_integral kernelExp coeff_congr_Icc)
-open powerlib.LTI.FrequencyExclusion (meanVec windowMean_add windowMean_const_mul windowMean_congr)
+open powerlib.LTI.FrequencyExclusion (meanVec)
 
 variable {T : ℝ}
 
@@ -108,8 +109,8 @@ vanishes at every `ν` with `u e^{−iνT} ≠ 1` and `ū e^{−iνT} ≠ 1`: th
     Tendsto (windowMean T (fun t => (g t : ℂ)) ν) atTop (𝓝 0) := by
   have hzc : ContinuousOn (fun t => conj (z t)) (Ici 0) :=
     Complex.continuous_conj.comp_continuousOn hz
-  have t₁ := tendsto_windowMean_zero hT hz hu hzu h₁
-  have t₂ := tendsto_windowMean_zero hT hzc (by rw [Complex.norm_conj]; exact hu)
+  have t₁ := tendsto_windowMean_zero hT hz hu.le hzu h₁
+  have t₂ := tendsto_windowMean_zero hT hzc (by rw [Complex.norm_conj]; exact hu.le)
     (fun t ht => by rw [hzu t ht, map_mul]) h₂
   have h := (t₁.add t₂).div_const 2
   rw [add_zero, zero_div] at h

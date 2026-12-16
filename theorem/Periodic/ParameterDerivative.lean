@@ -25,9 +25,9 @@ Scope.
 Source: the variation-of-constants formula and differentiable dependence of solutions of linear
 ODEs on parameters (Hartman, *Ordinary Differential Equations*, Ch. V, Thm. 3.1; Coddington–
 Levinson, *Theory of Ordinary Differential Equations*, Ch. 1, §7); wave-14 brief H4, item 1;
-`theorem/ParametricResonance/MarginRateUniform.lean` (Scope: "the Duhamel formula for `∂_r Φ` …
-is not in the library"); `Periodic.hasDerivAt_transition_right`, `Dynamics.stm_hasDerivAt`,
-`Periodic.norm_transition_le`, `Periodic.norm_transition_sub_le`.
+the former open item of `theorem/ParametricResonance/MarginRateUniform.lean` (the Duhamel
+formula for `∂_r Φ`, now closed here); `Periodic.hasDerivAt_transition_right`,
+`Dynamics.stm_hasDerivAt`, `Periodic.norm_transition_le`, `Periodic.norm_transition_sub_le`.
 
 Results.
 * `transition_sub_eq_integral` — the Duhamel identity for two continuous state matrices.

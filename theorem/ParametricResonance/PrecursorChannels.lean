@@ -116,7 +116,7 @@ a multiplier with left eigenvectors `W` (`W M = μW`), `V` any matrix (the proje
     simp only [cperiodForcing, empInput]
     rw [← hmodal, smul_smul, inv_mul_cancel₀ (sub_ne_zero.2 hz),
       one_smul]
-  rw [hsplit, Periodic.FrequencyConversion.fourierCoeffOn_add hT h1c h2c, fourierCoeffOn_free hT hA]
+  rw [hsplit, Periodic.HarmonicTransfer.fourierCoeffOn_add hT h1c h2c, fourierCoeffOn_free hT hA]
   congr 1
   have hx0 : x 0 = V *ᵥ (W *ᵥ x 0) + (x 0 - (V * W) *ᵥ x 0) := by
     rw [Matrix.mulVec_mulVec]; abel

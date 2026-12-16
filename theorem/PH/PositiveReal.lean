@@ -115,11 +115,7 @@ index type) has nonpositive real part. -/
   have hQt : Qᵀ = Q := hQ.isHermitian.isSymm
   refine Criteria.re_nonpos_of_lyapunov hQt (fun w hw => by
     simpa only [star_trivial] using hQ.dotProduct_mulVec_pos hw) (fun w => ?_) hv heig
-  have hJz : (Q *ᵥ w) ⬝ᵥ (J *ᵥ (Q *ᵥ w)) = 0 := by
-    have h : (Q *ᵥ w) ⬝ᵥ (J *ᵥ (Q *ᵥ w)) = -((Q *ᵥ w) ⬝ᵥ (J *ᵥ (Q *ᵥ w))) := by
-      conv_lhs => rw [dotProduct_mulVec, ← mulVec_transpose, hJ, neg_mulVec, neg_dotProduct,
-        dotProduct_comm]
-    linarith
+  have hJz := dotProduct_mulVec_self_eq_zero_of_skew hJ (Q *ᵥ w)
   have hRz := hR.dotProduct_mulVec_nonneg (Q *ᵥ w)
   rw [star_trivial] at hRz
   rw [linearStateMatrix, ← mulVec_mulVec, dotProduct_mulVec w Q, ← mulVec_transpose, hQt,

@@ -77,7 +77,8 @@ Results.
 * **The decisions**: `neimarkSacker_of_candidate`, `neimarkSacker_of_jet`.
 * **The candidate exists**: `pow_norm_small`, `exists_bilin_homological`; the decision with the
   candidate constructed, `exists_neimarkSacker`.
-* Maps of `Fin n → ℝ` (a Poincaré map in coordinates) read on `ℝⁿ`: `euclidMap_expansion` (fixed
+* Maps of `Fin n → ℝ` (a Poincaré map in coordinates) read on `ℝⁿ`: `euclid_splitting` (the
+  splitting and its deflated map), `euclidMap_expansion` (fixed
   point, strict derivative and expansion of `FlipOrbit.euclidMap F`), `pow_toLin_norm_small`
   (the powers of a Schur stable matrix on `Fin n → ℝ` become arbitrarily small).
 
@@ -900,6 +901,50 @@ section Coords
 
 open FlipOrbit FoldReduction
 open scoped Matrix Matrix.Norms.Operator
+
+/-- **A splitting read on `ℝⁿ`.** A splitting `Mm V = V A`, `W Mm = A W`, `W V = I` of a matrix
+on `Fin n → ℝ` with Schur stable deflation `Lm = Mm − V A W` gives, through
+`ε = EuclideanSpace.equiv`, the splitting `ε⁻¹ ∘ V`, `W ∘ ε` of `Linear.op Mm` on `ℝⁿ`: its
+deflated map is `Linear.op Lm`, and a power of it has norm below one. -/
+@[tmio T, powerlib_foundation] theorem euclid_splitting {Mm Lm : Matrix (Fin n) (Fin n) ℝ}
+    {A : ℝ² →L[ℝ] ℝ²} {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, Mm *ᵥ V x = V (A x)) (hWM : ∀ e, W (Mm *ᵥ e) = A (W e))
+    (hWV : ∀ x, W (V x) = x) (hL : ∀ e, Lm *ᵥ e = Mm *ᵥ e - V (A (W e)))
+    (hS : LTI.SchurStable Lm) :
+    Linear.op Lm = pairDeflate (Linear.op Mm)
+        (((EuclideanSpace.equiv (Fin n) ℝ).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V)
+        (W.comp ((EuclideanSpace.equiv (Fin n) ℝ) : ℝⁿ →L[ℝ] (Fin n → ℝ))) A ∧
+      (∃ m : ℕ, 0 < m ∧ ‖pairDeflate (Linear.op Mm)
+        (((EuclideanSpace.equiv (Fin n) ℝ).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V)
+        (W.comp ((EuclideanSpace.equiv (Fin n) ℝ) : ℝⁿ →L[ℝ] (Fin n → ℝ))) A ^ m‖ < 1) ∧
+      (∀ x, Linear.op Mm ((((EuclideanSpace.equiv (Fin n) ℝ).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp
+        V) x) = (((EuclideanSpace.equiv (Fin n) ℝ).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V) (A x)) ∧
+      (∀ e, (W.comp ((EuclideanSpace.equiv (Fin n) ℝ) : ℝⁿ →L[ℝ] (Fin n → ℝ))) (Linear.op Mm e) =
+        A ((W.comp ((EuclideanSpace.equiv (Fin n) ℝ) : ℝⁿ →L[ℝ] (Fin n → ℝ))) e)) ∧
+      (∀ x, (W.comp ((EuclideanSpace.equiv (Fin n) ℝ) : ℝⁿ →L[ℝ] (Fin n → ℝ)))
+        ((((EuclideanSpace.equiv (Fin n) ℝ).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V) x) = x) := by
+  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
+  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  set VE : ℝ² →L[ℝ] ℝⁿ := εS.comp V with hVE
+  set WE : ℝⁿ →L[ℝ] ℝ² := W.comp εL with hWE
+  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
+  have hVEa : ∀ x, VE x = ε.symm (V x) := fun x => rfl
+  have hWEa : ∀ y, WE y = W (ε y) := fun y => rfl
+  have hMV' : ∀ x, Linear.op Mm (VE x) = VE (A x) := fun x => by
+    rw [hop, hVEa, ContinuousLinearEquiv.apply_symm_apply, hMV]; rfl
+  have hWM' : ∀ e, WE (Linear.op Mm e) = A (WE e) := fun e => by
+    rw [hWEa, hop, ContinuousLinearEquiv.apply_symm_apply, hWM]; rfl
+  have hWV' : ∀ x, WE (VE x) = x := fun x => by
+    rw [hWEa, hVEa, ContinuousLinearEquiv.apply_symm_apply, hWV]
+  have hLop : Linear.op Lm = pairDeflate (Linear.op Mm) VE WE A := by
+    ext1 y
+    rw [pairDeflate_apply, hop, hVEa, hWEa]
+    show ε.symm (Lm *ᵥ ε y) = _
+    rw [hL, map_sub]
+  obtain ⟨m, hm, hLm⟩ := Map.exists_pow_norm_toEuclideanCLM_lt_one hS
+  rw [hLop] at hLm
+  exact ⟨hLop, ⟨m, hm, hLm⟩, hMV', hWM', hWV'⟩
 
 /-- **The map data read on `ℝⁿ`.** For a map `F` of `Fin n → ℝ` with fixed point `p`, strict
 derivative `Mm` and an expansion of order `q`, the map `FlipOrbit.euclidMap F` on `ℝⁿ` has the

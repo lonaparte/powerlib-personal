@@ -977,21 +977,6 @@ slope `Im A/Re A` of the centre direction of the blown-up flow). -/
 def r14BoundaryCoeff (c d c₂ e₁ e₀ : ℂ) : ℝ :=
   (conj c * (c₂ - e₁ * c / d - e₀ * conj c / conj d)).re
 
-/-- `b ≤ a − (κ/2) a³` from `b² ≤ a² − κ a⁴` (`a, b ≥ 0`). -/
-@[tmio T, powerlib_foundation] private theorem sqrt_step4 {a b κ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (h : b ^ 2 ≤ a ^ 2 - κ * a ^ 4) : b ≤ a - κ / 2 * a ^ 3 := by
-  rcases ha.eq_or_lt with h0 | hpos
-  · rw [← h0] at h ⊢
-    have : b ^ 2 ≤ 0 := by simpa using h
-    nlinarith
-  · have h1 : κ * a ^ 2 ≤ 1 := by
-      have : κ * a ^ 4 ≤ a ^ 2 := by nlinarith [sq_nonneg b]
-      have h2 : 0 < a ^ 2 := by positivity
-      nlinarith
-    have h0 : 0 ≤ a - κ / 2 * a ^ 3 := by nlinarith
-    refine (pow_le_pow_iff_left₀ hb h0 two_ne_zero).mp ?_
-    nlinarith [sq_nonneg (κ * a ^ 3)]
-
 set_option maxHeartbeats 4000000 in
 /-- **The strong resonance `1:4` on the band `|d| = |c₁|`: the fifth-order verdict.** Let
 `F : ℝ² → ℝ²` and a coordinate `U : ℝ² → ℂ` with `U(x) = cplx x + O(‖x‖²)` in which `F` reads, to
@@ -1185,7 +1170,7 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
         rw [hb2, ha2]
         have : (-Q / 8) * a ^ 4 ≤ (-Q / 2) * ‖U y‖ ^ 8 := by nlinarith
         linarith
-      have := sqrt_step4 ha0 (Real.sqrt_nonneg _) hstep'
+      have := le_sub_of_sq_le_sub_pow 2 ha0 (Real.sqrt_nonneg _) hstep'
       show Real.sqrt (quartic γ (U (F y))) ≤ a - (-Q / 8) / 2 * a ^ 3
       linarith
   · -- unstable

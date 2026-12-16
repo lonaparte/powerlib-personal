@@ -634,11 +634,12 @@ tend to `0` — then `e^{iνT} = u` or `e^{iνT} = ū`: the lines lie on `±θ/T
       rw [← Complex.exp_add, show -(ν * I) * T + ν * T * I = 0 by ring, Complex.exp_zero]
     calc cexp (ν * T * I) = (w * cexp (-(ν * I) * T)) * cexp (ν * T * I) := by rw [h1, one_mul]
       _ = w := by rw [mul_assoc, e, mul_one]
-  have h1 := tendsto_windowMean_zero hT hf hu hfu (hinv u h.1)
+  have h1 := tendsto_windowMean_zero hT hf hu.le hfu (hinv u h.1)
   have hc : ContinuousOn (fun t => (starRingEnd ℂ) (f t)) (Ici 0) :=
     Complex.continuous_conj.comp_continuousOn hf
   have h2 := tendsto_windowMean_zero hT hc (u := (starRingEnd ℂ) u)
-    (by rw [Complex.norm_conj, hu]) (fun t ht => by rw [hfu t ht, map_mul]) (hinv _ h.2)
+    (by rw [Complex.norm_conj]; exact hu.le) (fun t ht => by rw [hfu t ht, map_mul])
+    (hinv _ h.2)
   apply hν
   have h3 := (h1.add h2).div_const 2
   simp only [add_zero, zero_div] at h3

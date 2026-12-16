@@ -3,6 +3,7 @@ import theorem.NormalForm.Hypersurfaces
 import Mathlib.Analysis.Calculus.ImplicitContDiff
 import Mathlib.Analysis.Calculus.ImplicitFunction.Bivariate
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import theorem.LinearAlgebra.SimpleEigenvalueDerivative
 
 /-! # Sensitivity of a simple eigenpair: eigenvalue and eigenvector derivatives
 
@@ -71,6 +72,9 @@ Existence of branches:
   derivatives `v'`, `λ'` at `α₀`; along it `A' v₀ + A₀ v' = λ' v₀ + λ₀ v'`, `wᵀ v' = 0`, and
   `λ' (uᵀ v₀) = uᵀ A' v₀` for **every** left eigenvector `uᵀ A₀ = λ₀ uᵀ` (the given-branch
   lemmas above).
+* `hasDerivAt_eigenvalue_branch` — for `A` differentiable at `α₀` with `C¹` entries, the `C¹`
+  eigenvalue branch through a simple `λ₀` has `λ' = (wᵀ A' v)/(wᵀ v)` for right and left
+  eigenvectors `v`, `w` (`LinearAlgebra.Semisimple.hasDerivAt_simple_eigenvalue`).
 * `eigenpair_deriv_of_simple`, `eigenvalue_deriv_of_simple` — **unconditional** versions of
   `eigenvalue_deriv_of_eventually` / `eigenvector_deriv_of_eventually`: for `A(α)` with `C¹`
   entries, a modal basis at `α₀` and a simple `λᵢ`, there is a branch with `ψᵢᵀ v(α) ≡ 1`,
@@ -582,6 +586,32 @@ modal basis of `A(α₀)` and a simple eigenvalue `λᵢ`, there is an eigenvalu
   have := h.2
   rw [h0, dotProduct_zero] at this
   exact zero_ne_one this
+
+open scoped Matrix.Norms.Operator in
+/-- **The `C¹` eigenvalue branch has the first-order derivative** (the bridge between
+`exists_eigenvalue_branch` and `LinearAlgebra.Semisimple.hasDerivAt_simple_eigenvalue`). If
+`A` is differentiable at `α₀` with derivative `A'` and has `C¹` entries there, and `λ₀` is a
+simple eigenvalue of `A(α₀)` with `A(α₀) v = λ₀ v`, `wᵀ A(α₀) = λ₀ wᵀ`, `wᵀ v ≠ 0`, then there is
+a `C¹` eigenvalue branch through `λ₀`, and it has `λ'(α₀) = (wᵀ A' v)/(wᵀ v)`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_eigenvalue_branch {lam₀ : ℂ} {v w : n → ℂ}
+    (hM : HasDerivAt A A' α₀) (hA : ∀ k l, ContDiffAt ℝ 1 (fun α => A α k l) α₀)
+    (hsimple : (A α₀).charpoly.rootMultiplicity lam₀ = 1) (hv : A α₀ *ᵥ v = lam₀ • v)
+    (hw : w ᵥ* A α₀ = lam₀ • w) (hwv : w ⬝ᵥ v ≠ 0) :
+    ∃ lam : ℝ → ℂ, lam α₀ = lam₀ ∧ ContDiffAt ℝ 1 lam α₀ ∧
+      (∀ᶠ α in 𝓝 α₀, lam α ∈ spectrum ℂ (A α)) ∧
+      HasDerivAt lam ((w ⬝ᵥ (A' *ᵥ v)) / (w ⬝ᵥ v)) α₀ := by
+  obtain ⟨lam, h0, hC, hev, -⟩ := exists_eigenvalue_branch (E := ℝ) hA hsimple
+  obtain ⟨ρ, hρ, -, hder⟩ :=
+    LinearAlgebra.Semisimple.hasDerivAt_simple_eigenvalue hM hv hw hwv hsimple
+  have hspec : ∀ᶠ α in 𝓝 α₀, lam α ∈ spectrum ℂ (A α) := by
+    filter_upwards [hev] with α ⟨u, hu, hAu⟩
+    rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum]
+    exact Module.End.hasEigenvalue_of_hasEigenvector
+      ⟨Module.End.mem_eigenspace_iff.mpr (by simpa [Matrix.toLin'_apply] using hAu), hu⟩
+  have hball : ∀ᶠ α in 𝓝 α₀, lam α ∈ Metric.ball lam₀ ρ := by
+    rw [← h0]
+    exact hC.continuousAt (Metric.ball_mem_nhds _ hρ)
+  exact ⟨lam, h0, hC, hspec, (hder lam (hspec.and hball)).2⟩
 
 end OneParameter
 

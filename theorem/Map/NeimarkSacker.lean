@@ -69,7 +69,9 @@ Results.
 * `localAsymptoticStable_of_lyapunov_pow`: a Lyapunov function `V ≍ ‖y‖²` with
   `V(F y) ≤ V(y) − c V(y)^p` (`p ≥ 1`) gives local asymptotic stability.
 * `isBigO_pow_of_isBigO_one`, `isBigO_nsJet_sub` (`J(u) − μ u = O(g²)`), `exists_re_mul_pow_pos`
-  (points with `Re(β Uᵏ) > 0` arbitrarily close to `0`): the tools of the cubic normal form.
+  (points with `Re(β Uᵏ) > 0` arbitrarily close to `0`), `le_sub_of_sq_le_sub_pow` (the
+  square-root step `b² ≤ a² − κ a^{k+2} ⇒ b ≤ a − (κ/2) a^{k+1}`): the tools of the cubic normal
+  form.
 * `resonant_planar`: a planar map in the cubic normal form `w ↦ μ w + c w² w̄ + d w̄³ + O(|w|⁴)`
   (`d = 0`, or `μ⁴ = 1`): `|d| < |c|` with `Re(μ̄ c) < 0` ⇒ locally asymptotically stable,
   `|d| < |c|` with `Re(μ̄ c) > 0` ⇒ unstable, `|c| < |d|` ⇒ unstable (also used at the strong
@@ -801,13 +803,35 @@ variable {Z : Type*} {l : Filter Z}
   rw [e, Complex.add_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul, hre1, hre2]
   ring
 
-/-- `b ≤ a − (κ/2) a²` from `b² ≤ a² − κ a³` (`a, b ≥ 0`, `κ a ≤ 2`). -/
-@[tmio T, powerlib_foundation] private theorem sr_sqrt_step {a b κ : ℝ} (ha : 0 ≤ a)
-    (hb : 0 ≤ b) (hκa : κ * a ≤ 2) (h : b ^ 2 ≤ a ^ 2 - κ * a ^ 3) :
-    b ≤ a - κ / 2 * a ^ 2 := by
-  have h0 : 0 ≤ a - κ / 2 * a ^ 2 := by nlinarith
-  have h1 : b ^ 2 ≤ (a - κ / 2 * a ^ 2) ^ 2 := by nlinarith [sq_nonneg (κ * a ^ 2)]
-  exact (pow_le_pow_iff_left₀ hb h0 two_ne_zero).mp h1
+/-- **A square-root step.** For `a, b ≥ 0` and any `k`: `b² ≤ a² − κ a^{k+2}` gives
+`b ≤ a − (κ/2) a^{k+1}` (`(a − (κ/2) a^{k+1})² = a² − κ a^{k+2} + (κ a^{k+1})²/4`; the
+hypothesis forces `κ aᵏ ≤ 1`, so the right side is nonnegative). -/
+@[tmio T, powerlib_foundation] theorem le_sub_of_sq_le_sub_pow {a b κ : ℝ} (k : ℕ)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (h : b ^ 2 ≤ a ^ 2 - κ * a ^ (k + 2)) :
+    b ≤ a - κ / 2 * a ^ (k + 1) := by
+  rcases ha.eq_or_lt with h0 | hpos
+  · subst h0
+    have h' : b ^ 2 ≤ 0 := by simpa using h
+    have hb0 : b = 0 := by nlinarith
+    rw [hb0, zero_pow (Nat.succ_ne_zero k)]
+    simp
+  · have h2 : 0 < a ^ 2 := by positivity
+    have h1 : κ * a ^ k ≤ 1 := by
+      have h3 : (κ * a ^ k) * a ^ 2 ≤ 1 * a ^ 2 := by
+        have e : κ * a ^ (k + 2) = (κ * a ^ k) * a ^ 2 := by ring
+        nlinarith [sq_nonneg b]
+      exact le_of_mul_le_mul_right h3 h2
+    have h0 : 0 ≤ a - κ / 2 * a ^ (k + 1) := by
+      have e : κ / 2 * a ^ (k + 1) = (κ * a ^ k) * a / 2 := by ring
+      have := mul_le_mul_of_nonneg_right h1 hpos.le
+      rw [e]
+      linarith
+    refine (pow_le_pow_iff_left₀ hb h0 two_ne_zero).mp ?_
+    have e : (a - κ / 2 * a ^ (k + 1)) ^ 2 =
+        a ^ 2 - κ * a ^ (k + 2) + (κ * a ^ (k + 1)) ^ 2 / 4 := by ring
+    rw [e]
+    have := sq_nonneg (κ * a ^ (k + 1))
+    linarith
 
 set_option maxHeartbeats 4000000 in
 /-- **The verdicts of the resonant cubic normal form.** Let `U(x) = cplx x + O(‖x‖²)` be a
@@ -1057,18 +1081,7 @@ stability, `|d| < |c|` and `Re(μ̄c) > 0` instability, and `|c| < |d|` instabil
           _ = (-κ / 128) * ‖y‖ ^ 6 := by field_simp
       have hstep : Real.sqrt (V₄ (F y)) ^ 2 ≤ a ^ 2 - κ' * a ^ 3 := by
         rw [hb2, ha2]; linarith
-      have hκa : κ' * a ≤ 2 := by
-        have h0 : 0 ≤ a ^ 2 - κ' * a ^ 3 := le_trans (sq_nonneg _) hstep
-        by_contra hcon
-        push Not at hcon
-        have : 2 * a ^ 2 < κ' * a ^ 3 := by
-          have hapos : 0 < a := by
-            rcases ha0.lt_or_eq with h | h
-            · exact h
-            · rw [← h, mul_zero] at hcon; linarith
-          nlinarith [pow_pos hapos 2]
-        nlinarith [sq_nonneg a]
-      exact sr_sqrt_step ha0 (Real.sqrt_nonneg _) hκa hstep
+      exact le_sub_of_sq_le_sub_pow 1 ha0 (Real.sqrt_nonneg _) hstep
   · -- unstable: `V₄` grows like `+c V₄²`
     have hcpos : 0 < ‖c‖ := lt_of_le_of_lt (norm_nonneg d) hdc
     have hγ1 : ‖γ‖ < 1 := by rw [hγn hcpos, div_lt_one hcpos]; exact hdc

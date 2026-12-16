@@ -43,8 +43,11 @@ of a fixed point at the exact rate of its linearization); the open item of
 `theorem/Periodic/AndronovWittRate.lean` (Scope: the rate `−log ρ/T` is not decided).
 
 Results.
-* `iterate_sub_eq_add_sum` — variation of constants.
+* `eq_pow_mulVec_add_sum`, `iterate_sub_eq_add_sum` — variation of constants.
 * `norm_iterate_sub_le_of_norm_pow_le` — sufficiency, with explicit `δ` and gain `2M`.
+* `iterate_sub_iterate_eq_add_sum`, `norm_iterate_sub_iterate_le_of_norm_pow_le` — the two-point
+  forms: for `F p = p` and a two-point remainder `‖F ξ − F ξ' − D (ξ − ξ')‖ ≤ c s ‖ξ − ξ'‖`, the
+  differences contract, `‖Fᵏ ξ − Fᵏ ξ'‖ ≤ 2M ρᵏ ‖ξ − ξ'‖`.
 * `norm_pow_le_of_norm_iterate_le` — necessity, through the derivative `Dᵏ` of `Fᵏ`.
 * `hasFDerivAt_of_norm_sub_le_sq` — a quadratic remainder gives the derivative.
 * **The theorem** `exists_norm_iterate_le_iff` (with `‖Dᵏ‖ ≤ M ρᵏ`),
@@ -63,27 +66,32 @@ open scoped Matrix.Norms.Operator
 
 variable {n : ℕ}
 
+/-- **Variation of constants for a linear recursion.** If `u_{j+1} = D u_j + r_j` for every `j`,
+then `u_k = Dᵏ u_0 + Σ_{j<k} D^{k−1−j} r_j`. -/
+@[tmio T, powerlib_foundation] theorem eq_pow_mulVec_add_sum (D : Matrix (Fin n) (Fin n) ℝ)
+    {u r : ℕ → Fin n → ℝ} (h : ∀ j, u (j + 1) = D *ᵥ u j + r j) (k : ℕ) :
+    u k = D ^ k *ᵥ u 0 + ∑ j ∈ Finset.range k, D ^ (k - 1 - j) *ᵥ r j := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [h k, ih, Finset.sum_range_succ, show k + 1 - 1 - k = 0 by omega, pow_zero,
+      Matrix.one_mulVec, Matrix.mulVec_add, Matrix.mulVec_mulVec, ← pow_succ', Matrix.mulVec_sum,
+      add_assoc]
+    congr 2
+    refine Finset.sum_congr rfl fun j hj => ?_
+    rw [Matrix.mulVec_mulVec, ← pow_succ']
+    congr 2
+    have := Finset.mem_range.1 hj
+    omega
+
 /-- **Variation of constants for a map.** For every `F`, `p`, `D`,
 `Fᵏ(ξ) − p = Dᵏ (ξ − p) + Σ_{j<k} D^{k−1−j} (F(Fʲ ξ) − p − D (Fʲ ξ − p))`. -/
 @[tmio T, powerlib_foundation] theorem iterate_sub_eq_add_sum (F : (Fin n → ℝ) → Fin n → ℝ)
     (p : Fin n → ℝ) (D : Matrix (Fin n) (Fin n) ℝ) (ξ : Fin n → ℝ) (k : ℕ) :
     F^[k] ξ - p = D ^ k *ᵥ (ξ - p) + ∑ j ∈ Finset.range k,
-      D ^ (k - 1 - j) *ᵥ (F (F^[j] ξ) - p - D *ᵥ (F^[j] ξ - p)) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Finset.sum_range_succ,
-      show k + 1 - 1 - k = 0 by omega, pow_zero, Matrix.one_mulVec]
-    have hsum : ∑ j ∈ Finset.range k, D ^ (k + 1 - 1 - j) *ᵥ (F (F^[j] ξ) - p - D *ᵥ (F^[j] ξ - p))
-        = D *ᵥ ∑ j ∈ Finset.range k, D ^ (k - 1 - j) *ᵥ (F (F^[j] ξ) - p - D *ᵥ (F^[j] ξ - p)) := by
-      rw [Matrix.mulVec_sum]
-      refine Finset.sum_congr rfl fun j hj => ?_
-      rw [Matrix.mulVec_mulVec, ← pow_succ']
-      congr 2
-      have := Finset.mem_range.1 hj
-      omega
-    rw [hsum, pow_succ', ← Matrix.mulVec_mulVec, ← add_assoc, ← Matrix.mulVec_add, ← ih]
-    abel
+      D ^ (k - 1 - j) *ᵥ (F (F^[j] ξ) - p - D *ᵥ (F^[j] ξ - p)) :=
+  eq_pow_mulVec_add_sum D (u := fun j => F^[j] ξ - p)
+    (fun j => by simp only [Function.iterate_succ_apply']; abel) k
 
 /-- **Decay at the rate `ρ` of a power-bounded linear part.** Let `F` have the quadratic
 remainder `‖F ξ − p − D (ξ − p)‖ ≤ c ‖ξ − p‖²` on `‖ξ − p‖ ≤ r`, and let `‖Dᵏ‖ ≤ M ρᵏ` for all
@@ -160,6 +168,103 @@ satisfies `‖Fᵏ ξ − p‖ ≤ 2M ρᵏ ‖ξ − p‖` for all `k`. -/
         (F (F^[j] ξ) - p - D *ᵥ (F^[j] ξ - p))‖
       ≤ ‖D ^ k *ᵥ (ξ - p)‖ + ‖∑ j ∈ Finset.range k, D ^ (k - 1 - j) *ᵥ
         (F (F^[j] ξ) - p - D *ᵥ (F^[j] ξ - p))‖ := norm_add_le _ _
+    _ ≤ M * ρ ^ k * d + M * ρ ^ k * d := by
+        refine add_le_add ((Matrix.linfty_opNorm_mulVec _ _).trans ?_) (hsum.trans hnl)
+        exact mul_le_mul_of_nonneg_right (hpow k) hd0
+    _ = 2 * M * ρ ^ k * d := by ring
+
+/-- **Variation of constants for the differences of a map.** For every `F`, `D`,
+`Fᵏ(ξ) − Fᵏ(ξ') = Dᵏ (ξ − ξ') + Σ_{j<k} D^{k−1−j} (F(Fʲ ξ) − F(Fʲ ξ') − D (Fʲ ξ − Fʲ ξ'))`. -/
+@[tmio T, powerlib_foundation] theorem iterate_sub_iterate_eq_add_sum
+    (F : (Fin n → ℝ) → Fin n → ℝ) (D : Matrix (Fin n) (Fin n) ℝ) (ξ ξ' : Fin n → ℝ) (k : ℕ) :
+    F^[k] ξ - F^[k] ξ' = D ^ k *ᵥ (ξ - ξ') + ∑ j ∈ Finset.range k,
+      D ^ (k - 1 - j) *ᵥ (F (F^[j] ξ) - F (F^[j] ξ') - D *ᵥ (F^[j] ξ - F^[j] ξ')) :=
+  eq_pow_mulVec_add_sum D (u := fun j => F^[j] ξ - F^[j] ξ')
+    (fun j => by simp only [Function.iterate_succ_apply']; abel) k
+
+/-- **Contraction of differences at the rate `ρ` of a power-bounded linear part.** Let `F(p) = p`
+and let `F` have the two-point remainder `‖F ξ − F ξ' − D (ξ − ξ')‖ ≤ c s ‖ξ − ξ'‖` for
+`‖ξ − p‖, ‖ξ' − p‖ ≤ s ≤ r`, and let `‖Dᵏ‖ ≤ M ρᵏ` for all `k`, `0 < ρ < 1`, `M ≥ 0`. If
+`2Mδ ≤ r` and `4cM²δ ≤ ρ (1 − ρ)`, any `ξ, ξ'` with `‖ξ − p‖, ‖ξ' − p‖ ≤ δ` satisfy
+`‖Fᵏ ξ − Fᵏ ξ'‖ ≤ 2M ρᵏ ‖ξ − ξ'‖` for all `k` (the two-point form of
+`Map.norm_iterate_sub_le_of_norm_pow_le`). -/
+@[tmio T, powerlib_foundation] theorem norm_iterate_sub_iterate_le_of_norm_pow_le
+    {F : (Fin n → ℝ) → Fin n → ℝ} {p : Fin n → ℝ} {D : Matrix (Fin n) (Fin n) ℝ}
+    {r c M ρ δ : ℝ} (hc : 0 ≤ c) (hFp : F p = p)
+    (hrem : ∀ ξ ξ' s, ‖ξ - p‖ ≤ s → ‖ξ' - p‖ ≤ s → s ≤ r →
+      ‖F ξ - F ξ' - D *ᵥ (ξ - ξ')‖ ≤ c * s * ‖ξ - ξ'‖)
+    (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (hM : 0 ≤ M) (hpow : ∀ k : ℕ, ‖D ^ k‖ ≤ M * ρ ^ k)
+    (hδr : 2 * M * δ ≤ r) (hδc : 4 * c * M ^ 2 * δ ≤ ρ * (1 - ρ)) {ξ ξ' : Fin n → ℝ}
+    (hξ : ‖ξ - p‖ ≤ δ) (hξ' : ‖ξ' - p‖ ≤ δ) (k : ℕ) :
+    ‖F^[k] ξ - F^[k] ξ'‖ ≤ 2 * M * ρ ^ k * ‖ξ - ξ'‖ := by
+  have hrem₁ : ∀ ζ, ‖ζ - p‖ ≤ r → ‖F ζ - p - D *ᵥ (ζ - p)‖ ≤ c * ‖ζ - p‖ ^ 2 := fun ζ hζ => by
+    have h := hrem ζ p ‖ζ - p‖ le_rfl (by simp) hζ
+    rw [hFp] at h
+    exact h.trans_eq (by ring)
+  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans hξ
+  have horb : ∀ ζ, ‖ζ - p‖ ≤ δ → ∀ j : ℕ, ‖F^[j] ζ - p‖ ≤ 2 * M * ρ ^ j * δ := fun ζ hζ j =>
+    (norm_iterate_sub_le_of_norm_pow_le hc hrem₁ hρ0 hρ1 hM hpow hδr hδc hζ j).trans
+      (mul_le_mul_of_nonneg_left hζ (by positivity))
+  set d := ‖ξ - ξ'‖ with hd
+  have hd0 : 0 ≤ d := norm_nonneg _
+  have h1ρ : 0 < 1 - ρ := sub_pos.2 hρ1
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+  have hR : ∀ j ∈ Finset.range k,
+      ‖F (F^[j] ξ) - F (F^[j] ξ') - D *ᵥ (F^[j] ξ - F^[j] ξ')‖ ≤
+        c * (2 * M * ρ ^ j * δ) * (2 * M * ρ ^ j * d) := fun j hj => by
+    have hjk := ih j (Finset.mem_range.1 hj)
+    have hρj : ρ ^ j ≤ 1 := pow_le_one₀ hρ0.le hρ1.le
+    have hs : 2 * M * ρ ^ j * δ ≤ r := by
+      refine le_trans ?_ hδr
+      have : 2 * M * ρ ^ j ≤ 2 * M := by nlinarith
+      nlinarith
+    refine (hrem _ _ _ (horb ξ hξ j) (horb ξ' hξ' j) hs).trans ?_
+    exact mul_le_mul_of_nonneg_left hjk (mul_nonneg hc (by positivity))
+  set S := ∑ j ∈ Finset.range k, ρ ^ (k - 1 - j) * (ρ ^ j) ^ 2 with hS
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun j _ => by positivity
+  have hρS : ρ * S ≤ ρ ^ k / (1 - ρ) := by
+    have e : ρ * S = ρ ^ k * ∑ j ∈ Finset.range k, ρ ^ j := by
+      rw [hS, Finset.mul_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j hj => ?_
+      have hj := Finset.mem_range.1 hj
+      rw [← pow_mul, ← mul_assoc, ← pow_succ', ← pow_add, ← pow_add]
+      congr 1
+      omega
+    rw [e, div_eq_mul_inv]
+    refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hρ0.le k)
+    rw [← tsum_geometric_of_lt_one hρ0.le hρ1]
+    exact Summable.sum_le_tsum _ (fun j _ => pow_nonneg hρ0.le j)
+      (summable_geometric_of_lt_one hρ0.le hρ1)
+  have hsum : ‖∑ j ∈ Finset.range k, D ^ (k - 1 - j) *ᵥ
+      (F (F^[j] ξ) - F (F^[j] ξ') - D *ᵥ (F^[j] ξ - F^[j] ξ'))‖ ≤
+        4 * c * M ^ 3 * δ * d * S := by
+    refine (norm_sum_le _ _).trans ?_
+    rw [hS, Finset.mul_sum]
+    refine Finset.sum_le_sum fun j hj => ?_
+    refine (Matrix.linfty_opNorm_mulVec _ _).trans ?_
+    calc ‖D ^ (k - 1 - j)‖ * ‖F (F^[j] ξ) - F (F^[j] ξ') - D *ᵥ (F^[j] ξ - F^[j] ξ')‖
+        ≤ (M * ρ ^ (k - 1 - j)) * (c * (2 * M * ρ ^ j * δ) * (2 * M * ρ ^ j * d)) :=
+          mul_le_mul (hpow _) (hR j hj) (norm_nonneg _) (by positivity)
+      _ = 4 * c * M ^ 3 * δ * d * (ρ ^ (k - 1 - j) * (ρ ^ j) ^ 2) := by ring
+  have hnl : 4 * c * M ^ 3 * δ * d * S ≤ M * ρ ^ k * d := by
+    have hpos : 0 < ρ * (1 - ρ) := mul_pos hρ0 h1ρ
+    have h1 : (1 - ρ) * (ρ * S) ≤ ρ ^ k := by
+      have := mul_le_mul_of_nonneg_left hρS h1ρ.le
+      rwa [mul_div_cancel₀ _ h1ρ.ne'] at this
+    have h3 : (4 * c * M ^ 3 * δ * d * S) * (ρ * (1 - ρ)) ≤
+        (M * ρ ^ k * d) * (ρ * (1 - ρ)) := by
+      calc (4 * c * M ^ 3 * δ * d * S) * (ρ * (1 - ρ))
+          = (4 * c * M ^ 3 * δ * d) * ((1 - ρ) * (ρ * S)) := by ring
+        _ ≤ (4 * c * M ^ 3 * δ * d) * ρ ^ k := mul_le_mul_of_nonneg_left h1 (by positivity)
+        _ = (4 * c * M ^ 2 * δ) * (M * ρ ^ k * d) := by ring
+        _ ≤ (ρ * (1 - ρ)) * (M * ρ ^ k * d) :=
+            mul_le_mul_of_nonneg_right hδc (by positivity)
+        _ = (M * ρ ^ k * d) * (ρ * (1 - ρ)) := by ring
+    exact le_of_mul_le_mul_right h3 hpos
+  rw [iterate_sub_iterate_eq_add_sum F D ξ ξ' k]
+  calc _ ≤ ‖D ^ k *ᵥ (ξ - ξ')‖ + ‖∑ j ∈ Finset.range k, D ^ (k - 1 - j) *ᵥ
+        (F (F^[j] ξ) - F (F^[j] ξ') - D *ᵥ (F^[j] ξ - F^[j] ξ'))‖ := norm_add_le _ _
     _ ≤ M * ρ ^ k * d + M * ρ ^ k * d := by
         refine add_le_add ((Matrix.linfty_opNorm_mulVec _ _).trans ?_) (hsum.trans hnl)
         exact mul_le_mul_of_nonneg_right (hpow k) hd0

@@ -162,18 +162,8 @@ invertible, every Floquet multiplier of `S` over `[0, T]` is one of `A`. -/
   rcases le_or_gt 2 |P.trace| with hle | hlt
   · obtain ⟨r, hr, hr1⟩ := exists_real_eig_of_le (P := P) (by rw [h]; norm_num; exact hle)
     exact ⟨r, hr, by rwa [Complex.norm_real, Real.norm_eq_abs]⟩
-  · set τ := P.trace with hτ
-    have hs : 0 ≤ 1 - τ ^ 2 / 4 := by
-      have := abs_lt.1 hlt
-      nlinarith
-    set s := Real.sqrt (1 - τ ^ 2 / 4) with hsdef
-    have hs2 : s ^ 2 = 1 - τ ^ 2 / 4 := Real.sq_sqrt hs
-    refine ⟨⟨τ / 2, s⟩, mem_spectrum_iff_root.2 ?_, ?_⟩
-    · rw [h]
-      apply Complex.ext <;> simp [pow_two, Complex.mul_re, Complex.mul_im, ← hτ] <;> nlinarith
-    · rw [Complex.norm_def, Complex.normSq_mk]
-      have : τ / 2 * (τ / 2) + s * s = 1 := by nlinarith
-      rw [this, Real.sqrt_one]
+  · obtain ⟨μ, hμ⟩ := elliptic_exists_eig h hlt
+    exact ⟨μ, hμ, (elliptic_spectrum h hlt hμ).1.ge⟩
 
 /-- **A conservative two-state subsystem excludes asymptotic stability.** Let `A` be continuous,
 bounded, `T`-periodic (`T > 0`), and contain the `T`-periodic two-state subsystem `S` with

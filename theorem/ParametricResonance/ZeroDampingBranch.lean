@@ -38,8 +38,9 @@ asymptotic stability, and instability exactly on the saddle side (and on the bou
 the classical transition curves `δ = 1/4 ± ε'/2 − ε'²/8 + O(ε'³)` (`ω = 1`, `δ = Ω²`, `ε' = εaΩ`).
 
 Scope.
-* Generic: real `2 × 2` matrices with `det P = 1` (`elliptic_pow_bounds`, `elliptic_spectrum`,
-  `exists_eig_lt_neg_one`); continuous `T`-periodic `A(t)` on `ℝ²` with the transition matrix of
+* Generic: real `2 × 2` matrices with `det P = 1` (`elliptic_pow_bounds`,
+  `exists_eig_lt_neg_one`; the spectrum `Periodic.elliptic_spectrum`); continuous `T`-periodic
+  `A(t)` on `ℝ²` with the transition matrix of
   `theorem/Periodic/Transition.lean` (`elliptic_monodromy`; vectors carry the sup norm);
   families `P(ε) = I + εT M + ε² N + O(ε³)` on `(0, 1]` of determinant one
   (`conservative_trace_bound`, `conservative_jury`).
@@ -60,8 +61,7 @@ Oscillations*, Ch. 5); `Periodic.exists_real_eig_of_lt`, `Periodic.mem_spectrum_
 
 Results.
 * `areaForm_mulVec` — `q(v) = v₀(Pv)₁ − v₁(Pv)₀` satisfies `q(Pv) = det P · q(v)`;
-  `elliptic_pow_bounds` — `det P = 1`, `|tr P| < 2`: `m|v|² ≤ |Pⁿv|² ≤ K|v|²`;
-  `elliptic_spectrum` — the eigenvalues are non-real with `|μ| = 1`.
+  `elliptic_pow_bounds` — `det P = 1`, `|tr P| < 2`: `m|v|² ≤ |Pⁿv|² ≤ K|v|²`.
 * `elliptic_monodromy` — elliptic monodromy: multipliers on the unit circle, not Schur stable, not
   Floquet unstable, `‖Φ(t, 0) v‖ ≤ K‖v‖` for `t ≥ 0`, `‖Φ(nT, 0) v‖ ≥ c‖v‖`.
 * `conservative_trace_bound` — `|tr P − 2 + ε²T² det M + ε³T mixedDet(M, N)| ≤ C'ε⁴` for families
@@ -214,41 +214,6 @@ discriminant is `(tr P)² − 4 det P < 0`. -/
       rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h1 2
     linarith
 
-/-- An elliptic `2 × 2` matrix (`det P = 1`, `|tr P| < 2`): every eigenvalue is non-real and on
-the unit circle. -/
-@[tmio T, powerlib_foundation] theorem elliptic_spectrum (hdet : P.det = 1) (htr : |P.trace| < 2)
-    {μ : ℂ} (hμ : μ ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ))) : ‖μ‖ = 1 ∧ μ.im ≠ 0 := by
-  have hτ : P.trace ^ 2 < 4 := by
-    have := abs_lt.mp htr
-    nlinarith
-  have him : μ.im ≠ 0 := by
-    intro h
-    have hroot := Periodic.mem_spectrum_iff_root.mp hμ
-    have hre := congrArg Complex.re hroot
-    simp [pow_two, Complex.mul_re, h] at hre
-    nlinarith [sq_nonneg (2 * μ.re - P.trace)]
-  refine ⟨?_, him⟩
-  have h := Periodic.sq_norm_eq_det_of_im_ne_zero hμ him
-  rw [hdet] at h
-  have h0 := norm_nonneg μ
-  nlinarith [sq_nonneg (‖μ‖ - 1)]
-
-/-- An elliptic `2 × 2` matrix has an eigenvalue: `μ = (tr P + j√(4 − tr² P))/2`. -/
-@[tmio T, powerlib_foundation] private theorem elliptic_exists_eig (hdet : P.det = 1)
-    (htr : |P.trace| < 2) : ∃ μ : ℂ, μ ∈ spectrum ℂ (P.map (algebraMap ℝ ℂ)) := by
-  have hτ : P.trace ^ 2 < 4 := by
-    have := abs_lt.mp htr
-    nlinarith
-  set y := √(4 - P.trace ^ 2) with hy
-  have hy2 : y ^ 2 = 4 - P.trace ^ 2 := Real.sq_sqrt (by linarith)
-  refine ⟨⟨P.trace / 2, y / 2⟩, Periodic.mem_spectrum_iff_root.mpr ?_⟩
-  rw [hdet]
-  apply Complex.ext
-  · simp [pow_two]
-    nlinarith
-  · simp [pow_two]
-    ring
-
 /-- **Elliptic monodromy: bounded, non-decaying solutions.** For a continuous `T`-periodic
 `A(t)` on `ℝ²` whose monodromy matrix has `det M = 1` and `|tr M| < 2`: every Floquet multiplier
 is non-real with `|μ| = 1`; the monodromy is not Schur stable and the system is not Floquet
@@ -263,7 +228,7 @@ solution decays (`‖Φ(nT, 0) v‖ ≥ c ‖v‖`). -/
       ∃ c > 0, ∀ (n : ℕ) (v : Fin 2 → ℝ), c * ‖v‖ ≤ ‖Periodic.transition A (n * T) 0 *ᵥ v‖ := by
   set Mo := Periodic.monodromy A T 0 with hMo
   have hspec := fun μ (hμ : μ ∈ spectrum ℂ (Mo.map (algebraMap ℝ ℂ))) =>
-    elliptic_spectrum hdet htr hμ
+    Periodic.elliptic_spectrum hdet htr hμ
   obtain ⟨m, K, hm, hK, hbd⟩ := elliptic_pow_bounds hdet htr
   obtain ⟨B, hB⟩ := Periodic.exists_bound_of_periodic hA hP hT
   -- powers of the monodromy in the sup norm
@@ -299,7 +264,7 @@ solution decays (`‖Φ(nT, 0) v‖ ≥ c ‖v‖`). -/
         Matrix.mul_assoc, ← pow_succ]
   refine ⟨hspec, ?_, ?_, ?_, ?_⟩
   · intro hS
-    obtain ⟨μ, hμ⟩ := elliptic_exists_eig hdet htr
+    obtain ⟨μ, hμ⟩ := Periodic.elliptic_exists_eig hdet htr
     obtain ⟨v, hv, hμv⟩ := LTI.mem_spectrum_iff_exists_eigvec.mp hμ
     have := hS μ v hv hμv
     rw [(hspec μ hμ).1] at this

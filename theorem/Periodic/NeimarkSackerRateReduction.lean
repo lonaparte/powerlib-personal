@@ -45,10 +45,10 @@ Scope.
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker
 normal form), §5.4 (the restricted map on the centre manifold); Carr, *Applications of Centre
-Manifold Theory* (1981), Ch. 2 (the reduction principle and the asymptotic phase); the open items
-of `theorem/Map/NeimarkSackerRate.lean` and `theorem/Map/NeimarkSackerEscape.lean` (Scope: no rate
-for maps on `ℝⁿ` or for periodic orbits; "the reduction would carry it over through the
-restricted map, not formalized").
+Manifold Theory* (1981), Ch. 2 (the reduction principle and the asymptotic phase); the former open
+items of `theorem/Map/NeimarkSackerRate.lean` and `theorem/Map/NeimarkSackerEscape.lean` (the rate
+and the escape time for maps on `ℝⁿ` and for periodic orbits through the restricted map, now
+closed here).
 
 Results.
 * Auxiliary: `tendsto_mul_pow_of_shadow`, `iterate_surface`, `restricted_normalForm`,

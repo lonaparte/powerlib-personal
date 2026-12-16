@@ -31,8 +31,9 @@ forced response `c_r (jmω₀I − A)⁻¹ b₁ A_m` of each harmonic).
 Results.
 * `coeff_add`, `coeff_sum`, `coeffVec_mulVec_add` — linearity of the coefficients of continuous
   signals; for `y = P x + Q u`, `c_m(y) = P c_m(x) + Q c_m(u)`.
-* `coeff_deriv` — integration by parts over a period (`fourierCoeffOn_of_hasDerivAt`): if
-  `g(T) = g(0)`, then `c_m(ġ) = j m ω₀ c_m(g)`.
+* `fourierCoeffOn_deriv_eq`, `coeff_deriv` — integration by parts over a period
+  (`fourierCoeffOn_of_hasDerivAt`): if `g(T) = g(0)`, then `c_m(ġ) = j m ω₀ c_m(g)` (complex, and
+  real signals).
 * `characteristicMatrix_mulVec_coeffVec` — every solution with `x(T) = x(0)` satisfies
   `(j m ω₀ I − A) c_m(x) = B c_m(u)` for every harmonic `m ∈ ℤ`.
 * `coeffVec_eq`, `coeffVec_output` — if `j m ω₀` is not an eigenvalue of `A`:
@@ -107,29 +108,35 @@ def coeffVec (hT : 0 < T) {ι : Type*} (x : ℝ → ι → ℝ) (m : ℤ) : ι �
       (continuous_finsetSum _ fun k _ => (huk k).const_mul _),
     coeff_sum hT _ _ hxj, coeff_sum hT _ _ huk]
 
+/-- Integration by parts over a period for a complex signal: if `g(T) = g(0)` then
+`c_m(ġ) = j m ω₀ c_m(g)` (`−κ_m = j m (2π/T)`). -/
+@[tmio T, powerlib_foundation] theorem fourierCoeffOn_deriv_eq (hT : 0 < T) {g g' : ℝ → ℂ}
+    (hg : ∀ t, HasDerivAt g (g' t) t) (hg' : Continuous g') (hper : g T = g 0) (m : ℤ) :
+    fourierCoeffOn hT g' m = -kernelExp T m * fourierCoeffOn hT g m := by
+  have hT0 : (T : ℂ) ≠ 0 := by exact_mod_cast hT.ne'
+  by_cases hm : m = 0
+  · subst hm
+    have hk : kernelExp T 0 = 0 := by simp [kernelExp]
+    rw [hk, neg_zero, zero_mul, fourierCoeffOn_eq_integral]
+    simp only [neg_zero, fourier_zero, one_smul]
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hg x)
+      (hg'.intervalIntegrable 0 T), hper, sub_self, smul_zero]
+  · have h := fourierCoeffOn_of_hasDerivAt hT hm (f := g) (f' := g') (fun x _ => hg x)
+      (hg'.intervalIntegrable 0 T)
+    have hm' : (m : ℂ) ≠ 0 := by exact_mod_cast hm
+    simp only [hper, sub_self, mul_zero, zero_sub, Complex.ofReal_zero, sub_zero] at h
+    rw [h, kernelExp]
+    have := Real.pi_pos.ne'
+    have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast this
+    field_simp
+
 /-- Integration by parts over a period: if `g(T) = g(0)` then `c_m(ġ) = j m ω₀ c_m(g)`
 (`−κ_m = j m (2π/T)`). -/
 @[tmio T, powerlib_foundation] theorem coeff_deriv (hT : 0 < T) {g g' : ℝ → ℝ}
     (hg : ∀ t, HasDerivAt g (g' t) t) (hg' : Continuous g') (hper : g T = g 0) (m : ℤ) :
-    coeff hT g' m = -kernelExp T m * coeff hT g m := by
-  have hT0 : (T : ℂ) ≠ 0 := by exact_mod_cast hT.ne'
-  by_cases hm : m = 0
-  · subst hm
-    rw [coeff_eq_integral]
-    have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hg x)
-      (hg'.intervalIntegrable 0 T)
-    simp only [kernelExp, Int.cast_zero, mul_zero, zero_div, neg_zero, zero_mul,
-      Complex.exp_zero, one_mul]
-    rw [intervalIntegral.integral_ofReal, hint, hper, sub_self, Complex.ofReal_zero, mul_zero]
-  · have h := fourierCoeffOn_of_hasDerivAt hT hm (f := fun t => (g t : ℂ))
-      (f' := fun t => (g' t : ℂ)) (fun x _ => (hg x).ofReal_comp)
-      ((Complex.continuous_ofReal.comp hg').intervalIntegrable 0 T)
-    have hm' : (m : ℂ) ≠ 0 := by exact_mod_cast hm
-    simp only [hper, sub_self, mul_zero, zero_sub, Complex.ofReal_zero, sub_zero] at h
-    rw [coeff, coeff, h, kernelExp]
-    have := Real.pi_pos.ne'
-    have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast this
-    field_simp
+    coeff hT g' m = -kernelExp T m * coeff hT g m :=
+  fourierCoeffOn_deriv_eq hT (g := fun t => (g t : ℂ)) (fun t => (hg t).ofReal_comp)
+    (Complex.continuous_ofReal.comp hg') (congrArg Complex.ofReal hper) m
 
 /-! ## The harmonic balance of a periodic solution -/
 

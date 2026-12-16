@@ -255,14 +255,6 @@ fast block at its angle. -/
 
 /-! ### Smoothness of the field and of the quasi-steady graph -/
 
-@[tmio T, powerlib_foundation] private theorem contDiff_re {f : State 13 → ℂ}
-    (hf : ContDiff ℝ 1 f) : ContDiff ℝ 1 fun x => (f x).re :=
-  Complex.reCLM.contDiff.comp hf
-
-@[tmio T, powerlib_foundation] private theorem contDiff_im {f : State 13 → ℂ}
-    (hf : ContDiff ℝ 1 f) : ContDiff ℝ 1 fun x => (f x).im :=
-  Complex.imCLM.contDiff.comp hf
-
 /-- The 13-state field is `C¹`. -/
 @[tmio M, powerlib_domain] theorem contDiff_field : ContDiff ℝ 1 p.field := by
   have h0 : ContDiff ℝ 1 p.convRow := by
@@ -281,16 +273,16 @@ fast block at its angle. -/
   rw [contDiff_euclidean]
   intro i
   fin_cases i
-  · exact contDiff_re h0
-  · exact contDiff_im h0
-  · exact contDiff_re h1
-  · exact contDiff_im h1
-  · exact contDiff_re h2
-  · exact contDiff_im h2
-  · exact contDiff_re h3
-  · exact contDiff_im h3
-  · exact contDiff_re h4
-  · exact contDiff_im h4
+  · exact SpecialFunctions.contDiff_re.comp h0
+  · exact SpecialFunctions.contDiff_im.comp h0
+  · exact SpecialFunctions.contDiff_re.comp h1
+  · exact SpecialFunctions.contDiff_im.comp h1
+  · exact SpecialFunctions.contDiff_re.comp h2
+  · exact SpecialFunctions.contDiff_im.comp h2
+  · exact SpecialFunctions.contDiff_re.comp h3
+  · exact SpecialFunctions.contDiff_im.comp h3
+  · exact SpecialFunctions.contDiff_re.comp h4
+  · exact SpecialFunctions.contDiff_im.comp h4
   · exact Dynamics.contDiff_coord 11
   · show ContDiff ℝ 1 fun x : State 13 => (p.Pref - Pe x - p.D * x 11) / p.M
     simp only [Pe, Transform.pq, Matrix.cons_val_zero, Matrix.cons_val_one]; fun_prop
@@ -299,14 +291,6 @@ fast block at its angle. -/
 
 /-- The quasi-steady graph `(δ, Δω, Q_f) ↦ qssState δ Δω Q_f`. -/
 def graph (s : State 3) : State 13 := p.qssState (s 0) (s 1) (s 2)
-
-@[tmio T, powerlib_foundation] private theorem contDiff_re3 {f : State 3 → ℂ}
-    (hf : ContDiff ℝ 1 f) : ContDiff ℝ 1 fun x => (f x).re :=
-  Complex.reCLM.contDiff.comp hf
-
-@[tmio T, powerlib_foundation] private theorem contDiff_im3 {f : State 3 → ℂ}
-    (hf : ContDiff ℝ 1 f) : ContDiff ℝ 1 fun x => (f x).im :=
-  Complex.imCLM.contDiff.comp hf
 
 /-- The quasi-steady graph is `C¹`. -/
 @[tmio M, powerlib_domain] theorem contDiff_graph : ContDiff ℝ 1 p.graph := by
@@ -323,16 +307,16 @@ def graph (s : State 3) : State 13 := p.qssState (s 0) (s 1) (s 2)
   rw [contDiff_euclidean]
   intro i
   fin_cases i
-  · exact contDiff_re3 hi
-  · exact contDiff_im3 hi
-  · exact contDiff_re3 hv
-  · exact contDiff_im3 hv
-  · exact contDiff_re3 hg
-  · exact contDiff_im3 hg
-  · exact contDiff_re3 hξ
-  · exact contDiff_im3 hξ
-  · exact contDiff_re3 hζ
-  · exact contDiff_im3 hζ
+  · exact SpecialFunctions.contDiff_re.comp hi
+  · exact SpecialFunctions.contDiff_im.comp hi
+  · exact SpecialFunctions.contDiff_re.comp hv
+  · exact SpecialFunctions.contDiff_im.comp hv
+  · exact SpecialFunctions.contDiff_re.comp hg
+  · exact SpecialFunctions.contDiff_im.comp hg
+  · exact SpecialFunctions.contDiff_re.comp hξ
+  · exact SpecialFunctions.contDiff_im.comp hξ
+  · exact SpecialFunctions.contDiff_re.comp hζ
+  · exact SpecialFunctions.contDiff_im.comp hζ
   · exact Dynamics.contDiff_coord 0
   · exact Dynamics.contDiff_coord 1
   · exact Dynamics.contDiff_coord 2

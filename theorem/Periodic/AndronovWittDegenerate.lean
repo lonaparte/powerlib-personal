@@ -564,6 +564,8 @@ local asymptotic stability of `euclidMap F` at `p`, `> 0` instability. -/
         ((EuclideanSpace.equiv (Fin n) ℝ).symm p)) := by
   obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ :=
     NeimarkSackerReduction.euclidMap_expansion hF hFp hρ₀ hTay
+  obtain ⟨hLop, ⟨m, hm, hLm⟩, hMV', hWM', hWV'⟩ :=
+    NeimarkSackerReduction.euclid_splitting hMV hWM hWV hL hS
   set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
   set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
   set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
@@ -573,7 +575,6 @@ local asymptotic stability of `euclidMap F` at `p`, `> 0` instability. -/
   set HE : ℝ² →L[ℝ] ℝ² →L[ℝ] ℝⁿ :=
     (ContinuousLinearMap.compL ℝ ℝ² (Fin n → ℝ) ℝⁿ εS).comp H with hHE
   set PjE := conjSeries ε.symm Pj with hPjE
-  have hop : ∀ y, Linear.op Mm y = ε.symm (Mm *ᵥ ε y) := fun y => rfl
   have hVEa : ∀ x, VE x = ε.symm (V x) := fun x => rfl
   have hWEa : ∀ y, WE y = W (ε y) := fun y => rfl
   have hHEa : ∀ x y, HE x y = ε.symm (H x y) := fun x y => by simp [hHE, hεS]
@@ -581,19 +582,6 @@ local asymptotic stability of `euclidMap F` at `p`, `> 0` instability. -/
     fun j z => by
       rw [hPjE, conjSeries_apply, ContinuousLinearEquiv.symm_symm,
         ContinuousLinearEquiv.apply_symm_apply]
-  have hMV' : ∀ x, Linear.op Mm (VE x) = VE (A x) := fun x => by
-    rw [hop, hVEa, ContinuousLinearEquiv.apply_symm_apply, hMV]; rfl
-  have hWM' : ∀ e, WE (Linear.op Mm e) = A (WE e) := fun e => by
-    rw [hWEa, hop, ContinuousLinearEquiv.apply_symm_apply, hWM]; rfl
-  have hWV' : ∀ x, WE (VE x) = x := fun x => by
-    rw [hWEa, hVEa, ContinuousLinearEquiv.apply_symm_apply, hWV]
-  have hLop : Linear.op Lm = NeimarkSackerReduction.pairDeflate (Linear.op Mm) VE WE A := by
-    ext1 y
-    rw [NeimarkSackerReduction.pairDeflate_apply, hop, hVEa, hWEa]
-    show ε.symm (Lm *ᵥ ε y) = _
-    rw [hL, map_sub]
-  obtain ⟨m, hm, hLm⟩ := Map.exists_pow_norm_toEuclideanCLM_lt_one hS
-  rw [hLop] at hLm
   have hWH' : ∀ x, WE (HE x x) = 0 := fun x => by
     rw [hWEa, hHEa, ContinuousLinearEquiv.apply_symm_apply, hWH]
   have hH' : ∀ x, HE (A x) (A x) - NeimarkSackerReduction.pairDeflate (Linear.op Mm) VE WE A
