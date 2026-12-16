@@ -38,7 +38,7 @@ Scope.
   it agrees with the return map on the section near `p`. Its jet coefficients are those of
   `PoincareMapJet` (not computed in closed form here); the rate and escape theorems
   (`NeimarkSackerRateReduction.ns_rate_of_jet`, `ns_escape_of_jet`) are instantiated for it,
-  for `p = 1`, in `NeimarkSackerCyclesRate.nsField_rate`.
+  for every `p ≥ 1`, in `NeimarkSackerCyclesRate.nsField_rate`.
 * Generic mathematics; no model family.
 
 Source: `LocalField.localField`, `AndronovWittDegenerateField.exists_jet_poincareMap`;

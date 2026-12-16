@@ -34,6 +34,11 @@ Scope.
   of order `N`, a candidate of order `N` and the planar expansion `Pf` as hypotheses; they are
   constructed in `theorem/Periodic/NeimarkSackerJetCandidate.lean`). `y` is the surface of the
   restricted map built there (a centre manifold of a cut-off map), not a canonical one.
+* The normal form is supplied by the caller: the theorems assert that `Pf` has one
+  (`Map.NeimarkSackerHigher.exists_normalForm`) and give the rate and the escape time for every
+  normal form `U, a, K` of `Pf`, so a caller who knows one in closed form (e.g. `Pf` itself already
+  resonant, `U = z`) reads its radial coefficients directly, without comparing them with those
+  of another normal form (`Map.NeimarkSackerEscape.radialCoeff_unique`).
 * The rate is stated for the centre coordinate `W(Pᵏ(p + e) − p)`, the coordinate in which the
   planar normal form is written; along the surface `‖Pᵏ(p + e) − p‖` is comparable to it.
 * The periodic orbit is treated at its Poincaré map: the rate is that of the returns to the
@@ -43,8 +48,8 @@ Scope.
   function on the section is `NeimarkSackerCyclesReturnMap.nsField_returnMap`, and on the
   section it is the smooth Poincaré map of the cut-off field
   (`NeimarkSackerCyclesReturnMap.nsField_poincareMap`); the remaining hypotheses here (splitting,
-  candidate) are discharged for it, for `p = 1`, in `NeimarkSackerCyclesRate.nsField_rate`
-  (rate `1/(4π|c|)`, `ℓ₁ = 2πc`).
+  candidate) are discharged for it, for every `p ≥ 1`, in `NeimarkSackerCyclesRate.nsField_rate`
+  (`ρ_p = 4πc`, rate `1/(4πp|c|)`; `ℓ₁ = 2πc` for `p = 1`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7 (the Neimark–Sacker
@@ -153,8 +158,9 @@ variable {M : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
   {V : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin n)}
   {W : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin 2)}
 
-/-- The restricted map of `exists_reduced_map_of_candidate_pair_taylor` with the normal form of its
-expansion: the common first part of the rate and the escape theorems. -/
+/-- The restricted map `r` of `exists_reduced_map_of_candidate_pair_taylor` with its planar
+expansion `cplx(r x) = Pf(cplx x) + O(‖x‖^{N+1})` and the existence of a normal form of `Pf`: the
+common first part of the rate and the escape theorems. -/
 @[tmio T, powerlib_foundation] private theorem restricted_normalForm {P : ℝⁿ → ℝⁿ}
     {p : ℝⁿ} {μ : ℂ} (hμ : ‖μ‖ = 1) {N : ℕ} (hN : 1 ≤ N)
     (hres : ∀ m : ℕ, 1 ≤ m → m ≤ N + 1 → μ ^ m ≠ 1)
@@ -171,12 +177,11 @@ expansion: the common first part of the rate and the escape theorems. -/
     {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - MvPolynomial.C μ * MvPolynomial.X 0))
     (hs : (fun x : ℝ² => Map.cplx (W (P (p + (V x + φ x)) - p)) - ev Pf (Map.cplx x)) =O[𝓝 0]
       fun x => ‖x‖ ^ (N + 1)) :
-    ∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (r : ℝ² → ℝ²) (y : ℝ² → ℝⁿ),
-      OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
-      (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) ∧
-      r =O[𝓝 0] (fun x => ‖x‖) ∧
-      (fun x : ℝ² => ev U (Map.cplx (r x)) - ev (nfPoly a N) (ev U (Map.cplx x))) =O[𝓝 0]
-        (fun x => ‖x‖ ^ (N + 1)) ∧
+    ∃ (r : ℝ² → ℝ²) (y : ℝ² → ℝⁿ),
+      (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ),
+        OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
+        (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1))) ∧
+      (fun x : ℝ² => Map.cplx (r x) - ev Pf (Map.cplx x)) =O[𝓝 0] (fun x => ‖x‖ ^ (N + 1)) ∧
       (Map.LocalAsymptoticStable r 0 → Map.LocalAsymptoticStable P p) ∧
       (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧ (∀ x, W (y x) = 0) ∧
       r 0 = 0 ∧ y 0 = 0 ∧
@@ -201,9 +206,8 @@ expansion: the common first part of the rate and the escape theorems. -/
   have hconjP : (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0]
       fun z => ‖z‖ ^ (N + 1) := by
     simp_rw [hid]; exact isBigO_ev hR hz tendsto_id
-  obtain ⟨hstep, hconj⟩ := conj_of_expansion hPf hF hU hconjP
   have hVn := norm_nonneg V
-  refine ⟨U, a, r, y, hU, ha0, haz, hconjP, hstep, hconj, hLAS, hy, hWy, hr0, hy0,
+  refine ⟨r, y, ⟨U, a, hU, ha0, haz, hconjP⟩, hF, hLAS, hy, hWy, hr0, hy0,
     ρ / (‖V‖ + 1), by positivity, ρ, hρ, fun z hz => ?_, hcj, hph⟩
   have hyz : ‖y z‖ ≤ ‖z‖ := by
     have : ‖y z - y 0‖ ≤ (1 : NNReal) * ‖z - 0‖ := hyL.norm_sub_le z 0
@@ -217,10 +221,12 @@ expansion: the common first part of the rate and the escape theorems. -/
   exact h1.trans_lt h2
 
 /-- **The algebraic rate of a map on `ℝⁿ` at a first negative radial coefficient.** Under the
-hypotheses of `NeimarkSackerHigherReduction.neimarkSacker_higher_of_candidate`, the normal form
-`U, a` of the planar expansion `Pf` and the invariant surface `x ↦ p + V x + y(x)`
-(`y = φ + O(‖x‖^N)`, `W ∘ y = 0`) of the restricted map satisfy: at every first negative radial
-coefficient `ρ_j < 0` (`2j + 1 ≤ N`, `ρ₁ = … = ρ_{j−1} = 0`) there is `δ > 0` such that
+hypotheses of `NeimarkSackerHigherReduction.neimarkSacker_higher_of_candidate`, the planar
+expansion `Pf` has a normal form, and the invariant surface `x ↦ p + V x + y(x)`
+(`y = φ + O(‖x‖^N)`, `W ∘ y = 0`) of the restricted map satisfies, for **every** normal form
+`U, a, K` of `Pf` supplied by the caller (`U − z` of order two, `a₀ = μ`,
+`U ∘ Pf − nfPoly a K ∘ U = O(|z|^{N+1})`), at every first negative radial coefficient
+`ρ_j = radialCoeff a K j < 0` (`2j + 1 ≤ N`, `ρ₁ = … = ρ_{j−1} = 0`): there is `δ > 0` such that
 * every orbit starting on the surface at `0 < ‖x‖ < δ` stays on it, and its centre coordinate
   `w_k = W(Pᵏ(p + V x + y x) − p)` obeys `k ‖w_k‖^{2j} → 1/(j |ρ_j|)`;
 * every orbit starting at `‖e‖ < δ` either converges geometrically,
@@ -243,25 +249,30 @@ coefficient `ρ_j < 0` (`2j + 1 ≤ N`, `ρ₁ = … = ρ_{j−1} = 0`) there is
     {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - MvPolynomial.C μ * MvPolynomial.X 0))
     (hs : (fun x : ℝ² => Map.cplx (W (P (p + (V x + φ x)) - p)) - ev Pf (Map.cplx x)) =O[𝓝 0]
       fun x => ‖x‖ ^ (N + 1)) :
-    ∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (y : ℝ² → ℝⁿ),
-      OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
-      (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) ∧
+    ∃ y : ℝ² → ℝⁿ,
       (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧ (∀ x, W (y x) = 0) ∧
-      ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a N i = 0) →
-        radialCoeff a N j < 0 → ∃ δ > 0,
+      (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ),
+        OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
+        (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1))) ∧
+      ∀ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (K : ℕ), OrdGE 2 (U - MvPolynomial.X 0) →
+        a 0 = μ →
+        (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) →
+      ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a K i = 0) →
+        radialCoeff a K j < 0 → ∃ δ > 0,
           (∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
             (∀ k, P^[k] (p + (V x + y x)) - p = V (W (P^[k] (p + (V x + y x)) - p)) +
               y (W (P^[k] (p + (V x + y x)) - p))) ∧
             Tendsto (fun k : ℕ => (k : ℝ) * ‖W (P^[k] (p + (V x + y x)) - p)‖ ^ (2 * j))
-              atTop (𝓝 (1 / (j * -radialCoeff a N j)))) ∧
+              atTop (𝓝 (1 / (j * -radialCoeff a K j)))) ∧
           ∀ e : ℝⁿ, ‖e‖ < δ →
             (∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ k, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k) ∨
             Tendsto (fun k : ℕ => (k : ℝ) * ‖W (P^[k] (p + e) - p)‖ ^ (2 * j)) atTop
-              (𝓝 (1 / (j * -radialCoeff a N j))) := by
-  obtain ⟨U, a, r, y, hU, ha0, haz, hconjP, hstep, hconj, hLAS, hy, hWy, hr0, hy0, δ₃, hδ₃, ρ,
-    hρ, hδρ, hcj, ψ, C, ϑ, hϑ0, hϑ1, hψ, hsh⟩ := restricted_normalForm hμ hN hres hP hPp hMV hWM
-    hWV hm hLm hρ₀ hTay hφ hφ0 hWφ hD hPf hs
-  refine ⟨U, a, y, hU, ha0, haz, hconjP, hy, hWy, fun j hj hjN hρj hneg => ?_⟩
+              (𝓝 (1 / (j * -radialCoeff a K j))) := by
+  obtain ⟨r, y, hNF, hF, hLAS, hy, hWy, hr0, hy0, δ₃, hδ₃, ρ, hρ, hδρ, hcj, ψ, C, ϑ, hϑ0, hϑ1,
+    hψ, hsh⟩ := restricted_normalForm hμ hN hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay hφ hφ0 hWφ hD
+    hPf hs
+  refine ⟨y, hy, hWy, hNF, fun U a K hU ha0 hconjP j hj hjN hρj hneg => ?_⟩
+  obtain ⟨hstep, hconj⟩ := conj_of_expansion hPf hF hU hconjP
   have hrLAS := (neimarkSacker_of_normalForm hμ hU ha0 hstep hconj hj hjN hρj).1 hneg
   have hPLS := (hLAS hrLAS).1
   obtain ⟨δa, hδa, hra⟩ := hrLAS.1 δ₃ hδ₃
@@ -324,8 +335,9 @@ coefficient `ρ_j < 0` (`2j + 1 ≤ N`, `ρ₁ = … = ρ_{j−1} = 0`) there is
           _ = ‖W‖ * (C * ‖e‖) * ϑ ^ k := by ring
 
 /-- **The escape time of a map on `ℝⁿ` at a first positive radial coefficient.** Under the
-hypotheses of `NeimarkSackerHigherReduction.neimarkSacker_higher_of_candidate`, with the normal
-form `U, a` of `Pf` and the invariant surface `x ↦ p + V x + y(x)` of the restricted map: at every
+hypotheses of `NeimarkSackerHigherReduction.neimarkSacker_higher_of_candidate`, `Pf` has a normal
+form, and for the invariant surface `x ↦ p + V x + y(x)` of the restricted map and **every** normal
+form `U, a, K` of `Pf` supplied by the caller (as in `ns_rate_of_candidate`): at every
 first positive radial coefficient `ρ_j > 0` (`2j + 1 ≤ N`, `ρ₁ = … = ρ_{j−1} = 0`) and for every
 `0 < ε < 1` there is `r₀ > 0` such that for every radius `0 < s ≤ r₀` and every `0 < ‖x‖ < s` the
 centre coordinate `w_i = W(Pⁱ(p + V x + y x) − p)` of the orbit leaves the punctured disc
@@ -350,12 +362,16 @@ map). -/
     {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - MvPolynomial.C μ * MvPolynomial.X 0))
     (hs : (fun x : ℝ² => Map.cplx (W (P (p + (V x + φ x)) - p)) - ev Pf (Map.cplx x)) =O[𝓝 0]
       fun x => ‖x‖ ^ (N + 1)) :
-    ∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (y : ℝ² → ℝⁿ),
-      OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
-      (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) ∧
+    ∃ y : ℝ² → ℝⁿ,
       (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧ (∀ x, W (y x) = 0) ∧
-      ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a N i = 0) →
-        0 < radialCoeff a N j → ∀ ε : ℝ, 0 < ε → ε < 1 →
+      (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ),
+        OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
+        (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1))) ∧
+      ∀ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (K : ℕ), OrdGE 2 (U - MvPolynomial.X 0) →
+        a 0 = μ →
+        (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) →
+      ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a K i = 0) →
+        0 < radialCoeff a K j → ∀ ε : ℝ, 0 < ε → ε < 1 →
         ∃ r₀ > 0, ∀ s, 0 < s → s ≤ r₀ → ∀ x : ℝ², x ≠ 0 → ‖x‖ < s →
           (∃ T : ℕ, (∀ i < T, W (P^[i] (p + (V x + y x)) - p) ≠ 0 ∧
               ‖W (P^[i] (p + (V x + y x)) - p)‖ < s) ∧
@@ -365,12 +381,12 @@ map). -/
             ¬ (W (P^[T] (p + (V x + y x)) - p) ≠ 0 ∧ ‖W (P^[T] (p + (V x + y x)) - p)‖ < s) →
             (∀ i ≤ T, P^[i] (p + (V x + y x)) - p = V (W (P^[i] (p + (V x + y x)) - p)) +
               y (W (P^[i] (p + (V x + y x)) - p))) ∧
-            (nfSq U x ^ j)⁻¹ - (4 / s ^ 2) ^ j ≤ (1 + ε) * (j * radialCoeff a N j) * T ∧
-            (1 - ε) * (j * radialCoeff a N j) * (T - 1) ≤ (nfSq U x ^ j)⁻¹ := by
-  obtain ⟨U, a, r, y, hU, ha0, haz, hconjP, hstep, hconj, -, hy, hWy, -, -, δ₃, hδ₃, ρ,
-    -, hδρ, hcj, -⟩ := restricted_normalForm hμ hN hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay hφ hφ0
-    hWφ hD hPf hs
-  refine ⟨U, a, y, hU, ha0, haz, hconjP, hy, hWy, fun j hj hjN hρj hpos ε hε hε1 => ?_⟩
+            (nfSq U x ^ j)⁻¹ - (4 / s ^ 2) ^ j ≤ (1 + ε) * (j * radialCoeff a K j) * T ∧
+            (1 - ε) * (j * radialCoeff a K j) * (T - 1) ≤ (nfSq U x ^ j)⁻¹ := by
+  obtain ⟨r, y, hNF, hF, -, hy, hWy, -, -, δ₃, hδ₃, ρ, -, hδρ, hcj, -⟩ := restricted_normalForm
+    hμ hN hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay hφ hφ0 hWφ hD hPf hs
+  refine ⟨y, hy, hWy, hNF, fun U a K hU ha0 hconjP j hj hjN hρj hpos ε hε hε1 => ?_⟩
+  obtain ⟨hstep, hconj⟩ := conj_of_expansion hPf hF hU hconjP
   obtain ⟨r₀, hr₀, hesc⟩ := escape_bounds hμ hU ha0 hstep hconj hj hjN hρj hpos hε hε1
   refine ⟨min r₀ δ₃, lt_min hr₀ hδ₃, fun s hs hsr x hx0 hxs => ?_⟩
   have hsδ : s ≤ δ₃ := hsr.trans (min_le_right _ _)
@@ -434,9 +450,10 @@ local notation "εE" => EuclideanSpace.equiv (Fin n) ℝ
 on the Poincaré map `Π` (`F p = p`, `DF(p) = Mm`, the centre plane split off by `V`, `W` with
 `A = rotCLM μ`, `|μ| = 1`, `μᵐ ≠ 1` for `1 ≤ m ≤ N + 1`, `Lm = Mm − V A W` Schur stable, the
 expansion of order `N`, a candidate `φ` with defect `O(‖x‖^N)` for the Taylor polynomial, the
-planar expansion `Pf`). Then the normal form `U, a` of `Pf` and an invariant surface
-`x ↦ p + V x + y(x)` (`y = φ + O(‖x‖^N)`, `W ∘ y = 0`) satisfy, at every first negative radial
-coefficient `ρ_j < 0` (`2j + 1 ≤ N`): there is `δ > 0` such that the successive returns
+planar expansion `Pf`). Then `Pf` has a normal form, and an invariant surface
+`x ↦ p + V x + y(x)` (`y = φ + O(‖x‖^N)`, `W ∘ y = 0`) satisfies, for every normal form
+`U, a, K` of `Pf` supplied by the caller, at every first negative radial coefficient
+`ρ_j < 0` (`2j + 1 ≤ N`): there is `δ > 0` such that the successive returns
 `Fᵏ(p + V x + y x)` from the surface at `0 < ‖x‖ < δ` stay on it with
 `k ‖W(Fᵏ(p + V x + y x) − p)‖^{2j} → 1/(j |ρ_j|)`, and every return sequence from `‖e‖ < δ`
 either converges geometrically or has the same rate (`ns_rate_of_candidate` for
@@ -459,25 +476,29 @@ either converges geometrically or has the same rate (`ns_rate_of_candidate` for
     {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - MvPolynomial.C μ * MvPolynomial.X 0))
     (hs : (fun x : ℝ² => Map.cplx (W (jetPoly Mm Pj N (V x + φ x))) - ev Pf (Map.cplx x))
       =O[𝓝 0] fun x => ‖x‖ ^ (N + 1)) :
-    ∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (y : ℝ² → (Fin n → ℝ)),
-      OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
-      (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) ∧
+    ∃ y : ℝ² → (Fin n → ℝ),
       (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧ (∀ x, W (y x) = 0) ∧
-      ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a N i = 0) →
-        radialCoeff a N j < 0 → ∃ δ > 0,
+      (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ),
+        OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
+        (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1))) ∧
+      ∀ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (K : ℕ), OrdGE 2 (U - MvPolynomial.X 0) →
+        a 0 = μ →
+        (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) →
+      ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a K i = 0) →
+        radialCoeff a K j < 0 → ∃ δ > 0,
           (∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
             (∀ k, F^[k] (p + (V x + y x)) - p = V (W (F^[k] (p + (V x + y x)) - p)) +
               y (W (F^[k] (p + (V x + y x)) - p))) ∧
             Tendsto (fun k : ℕ => (k : ℝ) * ‖W (F^[k] (p + (V x + y x)) - p)‖ ^ (2 * j))
-              atTop (𝓝 (1 / (j * -radialCoeff a N j)))) ∧
+              atTop (𝓝 (1 / (j * -radialCoeff a K j)))) ∧
           ∀ e : Fin n → ℝ, ‖e‖ < δ →
             (∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ k, ‖F^[k] (p + e) - p‖ ≤ C * ϑ ^ k) ∨
             Tendsto (fun k : ℕ => (k : ℝ) * ‖W (F^[k] (p + e) - p)‖ ^ (2 * j)) atTop
-              (𝓝 (1 / (j * -radialCoeff a N j))) := by
+              (𝓝 (1 / (j * -radialCoeff a K j))) := by
   obtain ⟨m, ρ, C', hm, hLm, hρ, hP', hPp', hTay', hMV', hWM', hWV', hφE', hφE0, hWφE, hDE,
     hsE⟩ := euclid_candidate hPp hPD hMV hWM hWV hL hS hρ₀ hTay hφ hφ0 hWφ hD hs
-  obtain ⟨U, a, yE, hU, ha0, haz, hconjP, hyE, hWyE, hv⟩ := ns_rate_of_candidate hμ hN hres hP'
-    hPp' hMV' hWM' hWV' hm hLm hρ hTay' hφE' hφE0 hWφE hDE hPf hsE
+  obtain ⟨yE, hyE, hWyE, hNF, hv⟩ := ns_rate_of_candidate hμ hN hres hP' hPp' hMV' hWM' hWV' hm
+    hLm hρ hTay' hφE' hφE0 hWφE hDE hPf hsE
   set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (εE : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
   set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := ((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
   have hWy : ∀ x, W (εE (yE x)) = 0 := fun x => hWyE x
@@ -495,9 +516,8 @@ either converges geometrically or has the same rate (`ns_rate_of_candidate` for
   have hW : ∀ v : Fin n → ℝ, (W.comp εL) ((εE).symm v) = W v := fun v => by
     show W (εE ((εE).symm v)) = W v
     rw [ContinuousLinearEquiv.apply_symm_apply]
-  refine ⟨U, a, fun x => εE (yE x), hU, ha0, haz, hconjP, hy, hWy,
-    fun j hj hjN hρj hneg => ?_⟩
-  obtain ⟨δ, hδ, hsurf, hdich⟩ := hv j hj hjN hρj hneg
+  refine ⟨fun x => εE (yE x), hy, hWy, hNF, fun U a K hU ha0 hconjP j hj hjN hρj hneg => ?_⟩
+  obtain ⟨δ, hδ, hsurf, hdich⟩ := hv U a K hU ha0 hconjP j hj hjN hρj hneg
   have hεS1 : 0 < ‖εS‖ + 1 := by positivity
   refine ⟨min δ (δ / (‖εS‖ + 1)), lt_min hδ (div_pos hδ hεS1), fun x hx0 hx => ?_,
     fun e he => ?_⟩
@@ -539,9 +559,10 @@ either converges geometrically or has the same rate (`ns_rate_of_candidate` for
       rw [hcoord, hW]
 
 /-- **The escape time along a periodic orbit, at the Poincaré map.** Under the hypotheses of
-`ns_rate_of_jet` on a map `F` of `Fin n → ℝ` (the Poincaré map `Π` of a periodic orbit), the
-normal form `U, a` of `Pf` and an invariant surface `x ↦ p + V x + y(x)` (`y = φ + O(‖x‖^N)`,
-`W ∘ y = 0`) satisfy, at every first positive radial coefficient `ρ_j > 0` (`2j + 1 ≤ N`) and
+`ns_rate_of_jet` on a map `F` of `Fin n → ℝ` (the Poincaré map `Π` of a periodic orbit), `Pf`
+has a normal form, and an invariant surface `x ↦ p + V x + y(x)` (`y = φ + O(‖x‖^N)`,
+`W ∘ y = 0`) satisfies, for every normal form `U, a, K` of `Pf` supplied by the caller, at every
+first positive radial coefficient `ρ_j > 0` (`2j + 1 ≤ N`) and
 for every `0 < ε < 1`: there is `r₀ > 0` such that for every radius `0 < s ≤ r₀` and every
 `0 < ‖x‖ < s` the centre coordinate `w_i = W(Fⁱ(p + V x + y x) − p)` of the returns leaves the
 punctured disc `0 < ‖w‖ < s`; at every exit time `T` the returns stayed on the surface
@@ -566,12 +587,16 @@ punctured disc `0 < ‖w‖ < s`; at every exit time `T` the returns stayed on t
     {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - MvPolynomial.C μ * MvPolynomial.X 0))
     (hs : (fun x : ℝ² => Map.cplx (W (jetPoly Mm Pj N (V x + φ x))) - ev Pf (Map.cplx x))
       =O[𝓝 0] fun x => ‖x‖ ^ (N + 1)) :
-    ∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (y : ℝ² → (Fin n → ℝ)),
-      OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
-      (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) ∧
+    ∃ y : ℝ² → (Fin n → ℝ),
       (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧ (∀ x, W (y x) = 0) ∧
-      ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a N i = 0) →
-        0 < radialCoeff a N j → ∀ ε : ℝ, 0 < ε → ε < 1 →
+      (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ),
+        OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
+        (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1))) ∧
+      ∀ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (K : ℕ), OrdGE 2 (U - MvPolynomial.X 0) →
+        a 0 = μ →
+        (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) →
+      ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a K i = 0) →
+        0 < radialCoeff a K j → ∀ ε : ℝ, 0 < ε → ε < 1 →
         ∃ r₀ > 0, ∀ s, 0 < s → s ≤ r₀ → ∀ x : ℝ², x ≠ 0 → ‖x‖ < s →
           (∃ T : ℕ, (∀ i < T, W (F^[i] (p + (V x + y x)) - p) ≠ 0 ∧
               ‖W (F^[i] (p + (V x + y x)) - p)‖ < s) ∧
@@ -581,12 +606,12 @@ punctured disc `0 < ‖w‖ < s`; at every exit time `T` the returns stayed on t
             ¬ (W (F^[T] (p + (V x + y x)) - p) ≠ 0 ∧ ‖W (F^[T] (p + (V x + y x)) - p)‖ < s) →
             (∀ i ≤ T, F^[i] (p + (V x + y x)) - p = V (W (F^[i] (p + (V x + y x)) - p)) +
               y (W (F^[i] (p + (V x + y x)) - p))) ∧
-            (nfSq U x ^ j)⁻¹ - (4 / s ^ 2) ^ j ≤ (1 + ε) * (j * radialCoeff a N j) * T ∧
-            (1 - ε) * (j * radialCoeff a N j) * (T - 1) ≤ (nfSq U x ^ j)⁻¹ := by
+            (nfSq U x ^ j)⁻¹ - (4 / s ^ 2) ^ j ≤ (1 + ε) * (j * radialCoeff a K j) * T ∧
+            (1 - ε) * (j * radialCoeff a K j) * (T - 1) ≤ (nfSq U x ^ j)⁻¹ := by
   obtain ⟨m, ρ, C', hm, hLm, hρ, hP', hPp', hTay', hMV', hWM', hWV', hφE', hφE0, hWφE, hDE,
     hsE⟩ := euclid_candidate hPp hPD hMV hWM hWV hL hS hρ₀ hTay hφ hφ0 hWφ hD hs
-  obtain ⟨U, a, yE, hU, ha0, haz, hconjP, hyE, hWyE, hv⟩ := ns_escape_of_candidate hμ hN hres
-    hP' hPp' hMV' hWM' hWV' hm hLm hρ hTay' hφE' hφE0 hWφE hDE hPf hsE
+  obtain ⟨yE, hyE, hWyE, hNF, hv⟩ := ns_escape_of_candidate hμ hN hres hP' hPp' hMV' hWM' hWV'
+    hm hLm hρ hTay' hφE' hφE0 hWφE hDE hPf hsE
   set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (εE : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
   set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := ((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
   have hWy : ∀ x, W (εE (yE x)) = 0 := fun x => hWyE x
@@ -603,9 +628,9 @@ punctured disc `0 < ‖w‖ < s`; at every exit time `T` the returns stayed on t
   have hW : ∀ v : Fin n → ℝ, (W.comp εL) ((εE).symm v) = W v := fun v => by
     show W (εE ((εE).symm v)) = W v
     rw [ContinuousLinearEquiv.apply_symm_apply]
-  refine ⟨U, a, fun x => εE (yE x), hU, ha0, haz, hconjP, hy, hWy,
-    fun j hj hjN hρj hpos ε hε hε1 => ?_⟩
-  obtain ⟨r₀, hr₀, hesc⟩ := hv j hj hjN hρj hpos ε hε hε1
+  refine ⟨fun x => εE (yE x), hy, hWy, hNF,
+    fun U a K hU ha0 hconjP j hj hjN hρj hpos ε hε hε1 => ?_⟩
+  obtain ⟨r₀, hr₀, hesc⟩ := hv U a K hU ha0 hconjP j hj hjN hρj hpos ε hε hε1
   refine ⟨r₀, hr₀, fun s hs hsr x hx0 hxs => ?_⟩
   obtain ⟨hex, hbd⟩ := hesc s hs hsr x hx0 hxs
   have hw : ∀ k, (W.comp εL) ((euclidMap F)^[k] ((εE).symm p + ((εS.comp V) x + yE x)) -
