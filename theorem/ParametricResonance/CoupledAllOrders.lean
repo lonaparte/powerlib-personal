@@ -73,10 +73,9 @@ Scope.
   Fourier partial sums (`coupled_kappa_fourier`). Not covered: Fejér's theorem itself (that the
   Fejér means are such approximants); the approximants of `coupled_kappa_continuous` exist but
   are not given by a formula.
-* No finite truncation is exact in general (a remark, not a theorem of this file): `κ₁`, `κ₂`
-  involve `a₁ … a₃`, in which only `|h| ≤ 2` enter, but `κₖ` for `k ≥ 3` involves `a₄`, in which
-  every harmonic `R̂_{0,h}` enters through `R̂_{0,h} (j(1 + 2h)ν − ·)⁻¹ R̂_{0,−h}`; from `k = 3` on
-  `κₖ` is in general only a limit of truncations.
+* Not covered: whether a fixed finite truncation `|h| ≤ H` of remainders with infinitely many
+  harmonics already gives `κₖ` exactly; the results above identify `κₖ` as a limit of
+  truncations, which needs no such claim.
 * Generic mathematics; no model family.
 
 Source: the open items of `theorem/ParametricResonance/CoupledThirdOrder.lean` (Scope: "Only `Δ₃`
@@ -106,8 +105,7 @@ Results.
 
 Corrections.
 None: an extension (`CoupledThirdOrder.coupled_third_order` beyond order three, to infinitely
-many grades and harmonics). The finite-truncation form of the question is sharpened: exact
-for `k ≤ 2`, a limit for `k ≥ 3` (Scope).
+many grades and harmonics).
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems and periodically forced ODEs (Floquet
@@ -569,8 +567,7 @@ Fejér means of continuous `Rₙ`, or the Fourier partial sums when `∑_h ‖R�
 traces and `detCoeff` of `hS (N + 1) T G̃ₘ(ε) ε`) converges to the `κₖ` of the remainders `R`
 (`coupled_kappa_eq_harmonic`, `SeriesContinuity.tendsto_physSeries_kappa`): the graded harmonic
 recursion computes `κₖ` for every bounded remainder in the limit, and the sign of the first
-nonvanishing `κₖ` decides (`SeriesAllOrders.physical_series_all_orders`). It does not in general
-at a finite truncation: `κₖ` (`k ≥ 3`) depends on all harmonics of `R₀`. -/
+nonvanishing `κₖ` decides (`SeriesAllOrders.physical_series_all_orders`). -/
 @[tmio T, powerlib_foundation] theorem coupled_kappa_limit {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
