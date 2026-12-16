@@ -35,8 +35,9 @@ so the every-order verdicts hold with the candidate constructed.
   `orbit_of_neimarkSacker_higher_constructed` (a periodic orbit, the Taylor polynomial
   `jetPoly Mm Π N` of its Poincaré map), `orbit_of_neimarkSacker_higher_field_constructed` (from
   a field of class `C^{N+1}`): the candidate and `Pf` exist, and for every `Pf` with the
-  expansion property the first nonvanishing radial coefficient `ρ_j` (`2j + 1 ≤ N`) of its normal
-  form decides, `ρ_j < 0` stable and attracting, `ρ_j > 0` unstable. The non-resonance
+  expansion property the first nonvanishing radial coefficient `ρ_j` (`2j + 1 ≤ N`) of every
+  normal form of it supplied by the caller (one exists) decides, `ρ_j < 0` stable and attracting,
+  `ρ_j > 0` unstable. The non-resonance
   `μᵐ ≠ 1`, `m ≤ N + 1`, enters only through the planar normal form
   (`Map.NeimarkSackerHigher.exists_normalForm`).
 
@@ -834,8 +835,9 @@ Taylor polynomial `T = jetMap M Pj N`): there are `j`-linear `Hⱼ` (`W Hⱼ = 0
 candidate `φ = ∑_{2 ≤ j ≤ N−1} Hⱼ(x, …, x)` solves the homological equations, the defect of `T`
 along it being `O(‖x‖^N)` (`exists_pairJetCandidate`); the planar polynomial `W T(V x + φ x)`
 has a complex expansion `Pf = μ z + O(|z|²)` to order `N` (`exists_cplx_expansion`); and for
-every such `Pf` the first nonvanishing radial coefficient of its normal form decides `P`:
-`ρ_j < 0` ⇒ locally asymptotically stable, `ρ_j > 0` ⇒ unstable (`2j + 1 ≤ N`). -/
+every such `Pf` has a normal form, and the first nonvanishing radial coefficient of every
+normal form `U, a, K` of `Pf` supplied by the caller decides `P`: `ρ_j < 0` ⇒ locally
+asymptotically stable, `ρ_j > 0` ⇒ unstable (`2j + 1 ≤ N`). -/
 @[tmio T, powerlib_foundation] theorem exists_neimarkSacker_higher {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
     {μ : ℂ} (hμ : ‖μ‖ = 1) {N : ℕ} (hN : 1 ≤ N)
     (hres : ∀ m : ℕ, 1 ≤ m → m ≤ N + 1 → μ ^ m ≠ 1)
@@ -857,13 +859,16 @@ every such `Pf` the first nonvanishing radial coefficient of its normal form dec
       ∀ Pf : MvPolynomial (Fin 2) ℂ, OrdGE 2 (Pf - C μ * X 0) →
         (fun x : ℝ² => Map.cplx (W (jetMap M Pj N (V x + pairJetGraph H N x))) -
           ev Pf (Map.cplx x)) =O[𝓝 0] (fun x => ‖x‖ ^ (N + 1)) →
-        ∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ), OrdGE 2 (U - X 0) ∧ a 0 = μ ∧
+        (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ), OrdGE 2 (U - X 0) ∧ a 0 = μ ∧
           (∀ k, N ≤ 2 * k → a k = 0) ∧
           (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0]
-            (fun z => ‖z‖ ^ (N + 1)) ∧
-          ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a N i = 0) →
-            (radialCoeff a N j < 0 → Map.LocalAsymptoticStable P p) ∧
-              (0 < radialCoeff a N j → Map.Unstable P p) := by
+            (fun z => ‖z‖ ^ (N + 1))) ∧
+        ∀ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (K : ℕ), OrdGE 2 (U - X 0) → a 0 = μ →
+          (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0]
+            (fun z => ‖z‖ ^ (N + 1)) →
+          ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a K i = 0) →
+            (radialCoeff a K j < 0 → Map.LocalAsymptoticStable P p) ∧
+              (0 < radialCoeff a K j → Map.Unstable P p) := by
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
   set A := Map.rotCLM μ with hA
   set T := jetMap M Pj N with hTdef
@@ -900,8 +905,9 @@ stable, the expansion of order `N` of `Π` with Taylor polynomial `T = jetPoly M
 are `j`-linear `Hⱼ` (`W Hⱼ = 0`) whose candidate `φ = ∑_{2 ≤ j ≤ N−1} Hⱼ(x, …, x)` has defect
 `O(‖x‖^N)` for `T`, the planar polynomial `W T(V x + φ x)` has a complex expansion
 `Pf = μ z + O(|z|²)` to order `N`, and for every such `Pf` the first nonvanishing radial
-coefficient `ρ_j` (`2j + 1 ≤ N`) of its normal form decides the orbit: `ρ_j < 0` ⇒ orbitally
-stable and attracting, `ρ_j > 0` ⇒ orbitally unstable. -/
+coefficient `ρ_j` (`2j + 1 ≤ N`) of every normal form of `Pf` supplied by the caller (one
+exists) decides the orbit: `ρ_j < 0` ⇒ orbitally stable and attracting, `ρ_j > 0` ⇒ orbitally
+unstable. -/
 @[tmio T, powerlib_foundation] theorem orbit_of_neimarkSacker_higher_constructed
     (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
     {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ}
@@ -930,19 +936,22 @@ stable and attracting, `ρ_j > 0` ⇒ orbitally unstable. -/
       ∀ Pf : MvPolynomial (Fin 2) ℂ, OrdGE 2 (Pf - MvPolynomial.C μ * MvPolynomial.X 0) →
         (fun x : ℝ² => Map.cplx (W (jetPoly Mm Pj N (V x + pairJetGraph H N x))) -
           ev Pf (Map.cplx x)) =O[𝓝 0] (fun x => ‖x‖ ^ (N + 1)) →
-        ∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ), OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧
+        (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ), OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧
           (∀ k, N ≤ 2 * k → a k = 0) ∧
           (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0]
-            (fun z => ‖z‖ ^ (N + 1)) ∧
-          ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a N i = 0) →
-            (radialCoeff a N j < 0 →
+            (fun z => ‖z‖ ^ (N + 1))) ∧
+        ∀ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (K : ℕ), OrdGE 2 (U - MvPolynomial.X 0) →
+          a 0 = μ → (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0]
+            (fun z => ‖z‖ ^ (N + 1)) →
+          ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a K i = 0) →
+            (radialCoeff a K j < 0 →
               (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
                 Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
                   Metric.infDist (x t) (range xs) < ε) ∧
               ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
                 Metric.infDist (x 0) (range xs) < c →
                   Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
-            (0 < radialCoeff a N j →
+            (0 < radialCoeff a K j →
               ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
                 ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   obtain ⟨hAn, hAs⟩ := NeimarkSackerReduction.rotCLM_spec hμ
@@ -969,8 +978,8 @@ stable and attracting, `ρ_j > 0` ⇒ orbitally unstable. -/
 constructed.** `orbit_of_neimarkSacker_higher_constructed` for `f` of class `C^{N+1}`,
 `Mm = sectionMatrix M f(p)` (`M` the monodromy) and `Πⱼ = PoincareMapJet.poincareJet f x_* T j`
 (`AndronovWittDegenerateField.exists_jet_poincareMap`): the candidate `φ` and the complex
-expansion `Pf` exist, and the first nonvanishing radial coefficient of the normal form of any such
-`Pf` decides the orbit. -/
+expansion `Pf` exist, and the first nonvanishing radial coefficient of every normal form
+(supplied by the caller) of any such `Pf` decides the orbit. -/
 @[tmio T, powerlib_foundation] theorem orbit_of_neimarkSacker_higher_field_constructed {N : ℕ}
     (hf : ContDiff ℝ (N + 1) f) (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ}
     (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T) (hper : Periodic xs T)
@@ -1002,19 +1011,22 @@ expansion `Pf` exist, and the first nonvanishing radial coefficient of the norma
         (fun x : ℝ² => Map.cplx (W (jetPoly (sectionMatrix (monodromy (variationalMatrix f xs)
           T 0) (f (xs 0))) (poincareJet f xs T) N (V x + pairJetGraph H N x))) -
             ev Pf (Map.cplx x)) =O[𝓝 0] (fun x => ‖x‖ ^ (N + 1)) →
-        ∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ), OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧
+        (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ), OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧
           (∀ k, N ≤ 2 * k → a k = 0) ∧
           (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0]
-            (fun z => ‖z‖ ^ (N + 1)) ∧
-          ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a N i = 0) →
-            (radialCoeff a N j < 0 →
+            (fun z => ‖z‖ ^ (N + 1))) ∧
+        ∀ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (K : ℕ), OrdGE 2 (U - MvPolynomial.X 0) →
+          a 0 = μ → (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0]
+            (fun z => ‖z‖ ^ (N + 1)) →
+          ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a K i = 0) →
+            (radialCoeff a K j < 0 →
               (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
                 Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
                   Metric.infDist (x t) (range xs) < ε) ∧
               ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
                 Metric.infDist (x 0) (range xs) < c →
                   Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
-            (0 < radialCoeff a N j →
+            (0 < radialCoeff a K j →
               ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
                 ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hρ, hTay⟩ :=
