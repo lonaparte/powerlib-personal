@@ -22,6 +22,10 @@ Lyapunov stability. This module transfers the **algebraic rate**.
   `Q x`: the orbit stays on the surface (`Pᵏ(p + V x + y x) = p + V rᵏ x + y(rᵏ x)`) and
   `‖x‖ ≤ (‖W‖ + 1) ‖V x + y x‖ ≤ (‖W‖ + 1)(‖V‖ + 1) ‖x‖` (`W V = I`, `W y = 0`, `y` 1-Lipschitz
   with `y 0 = 0`).
+* **Upper rate, on the surface, for the orbits that keep a condition** (`rate_of_reduced`, third
+  part): if `‖rᵏ x‖^q (1 + A k ‖x‖^q) ≤ B ‖x‖^q` for `‖x‖ < δ` whose `r`-orbit satisfies `Q`,
+  then `‖Pᵏ(p + V x + y x) − p‖^q (1 + A' k ‖V x + y x‖^q) ≤ B' ‖V x + y x‖^q` for `‖x‖ < δ'`
+  with `Q (W(Pʲ(p + V x + y x) − p))` for every `j` (on the surface `W(Pʲ(…) − p) = rʲ x`).
 
 Scope.
 * Maps of `ℝⁿ = EuclideanSpace ℝ (Fin n)` with the semantics of `theorem/Map/Defs.lean`; the
@@ -38,8 +42,8 @@ Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §5.4; the open i
 `theorem/Periodic/StrongResonanceReduction.lean` (only the verdicts are transferred).
 
 Results.
-* **`rate_of_reduced`** — the upper rate for every orbit near `p` and the lower rate on the
-  invariant surface.
+* **`rate_of_reduced`** — the upper rate for every orbit near `p`, the lower rate on the
+  invariant surface, and the upper rate on it for the orbits that keep a condition.
 
 Corrections.
 None: an extension (rates through the centre-manifold reduction).
@@ -92,7 +96,12 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
 * for every condition `Q` on the planar coordinate: if `‖x‖^q ≤ B ‖rᵏ x‖^q (1 + B k ‖x‖^q)` for
   `‖x‖ < δ` with `Q x`, then there are `δ', B' > 0` with
   `‖V x + y x‖^q ≤ B' ‖Pᵏ(p + V x + y x) − p‖^q (1 + B' k ‖V x + y x‖^q)` for `‖x‖ < δ'` with
-  `Q x` (`Q` always true: the whole surface; a sector of starting points otherwise). -/
+  `Q x` (`Q` always true: the whole surface; a sector of starting points otherwise);
+* for every condition `Q` on the planar coordinate: if `‖rᵏ x‖^q (1 + A k ‖x‖^q) ≤ B ‖x‖^q` for
+  `‖x‖ < δ` whose `r`-orbit satisfies `Q`, then there are `δ', A', B' > 0` with
+  `‖Pᵏ(p + V x + y x) − p‖^q (1 + A' k ‖V x + y x‖^q) ≤ B' ‖V x + y x‖^q` for `‖x‖ < δ'` whose
+  `P`-orbit satisfies `Q (W (Pʲ(p + V x + y x) − p))` for every `j` (the orbits that stay in a
+  sector). -/
 @[tmio T, powerlib_foundation] theorem rate_of_reduced {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
     {r : ℝ² → ℝ²} {V : ℝ² →L[ℝ] ℝⁿ} {W : ℝⁿ →L[ℝ] ℝ²} {y : ℝ² → ℝⁿ}
     (hWV : ∀ x, W (V x) = x) (hWy : ∀ x, W (y x) = 0) (hy : LipschitzWith 1 y) (hy0 : y 0 = 0)
@@ -106,11 +115,17 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
         ‖r^[k] x‖ ^ q * (1 + A * k * ‖x‖ ^ q) ≤ B * ‖x‖ ^ q) →
       ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
         ‖P^[k] (p + e) - p‖ ^ q * (1 + A * k * ‖e‖ ^ q) ≤ B * ‖e‖ ^ q) ∧
-    ∀ Q : ℝ² → Prop, ((∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → Q x → ∀ k : ℕ,
+    (∀ Q : ℝ² → Prop, ((∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → Q x → ∀ k : ℕ,
         ‖x‖ ^ q ≤ B * ‖r^[k] x‖ ^ q * (1 + B * k * ‖x‖ ^ q)) →
       ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → Q x → ∀ k : ℕ,
         ‖V x + y x‖ ^ q ≤
-          B * ‖P^[k] (p + (V x + y x)) - p‖ ^ q * (1 + B * k * ‖V x + y x‖ ^ q)) := by
+          B * ‖P^[k] (p + (V x + y x)) - p‖ ^ q * (1 + B * k * ‖V x + y x‖ ^ q))) ∧
+    ∀ Q : ℝ² → Prop, ((∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+        (∀ j : ℕ, Q (r^[j] x)) → ∀ k : ℕ, ‖r^[k] x‖ ^ q * (1 + A * k * ‖x‖ ^ q) ≤ B * ‖x‖ ^ q) →
+      ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+        (∀ j : ℕ, Q (W (P^[j] (p + (V x + y x)) - p))) → ∀ k : ℕ,
+          ‖P^[k] (p + (V x + y x)) - p‖ ^ q * (1 + A * k * ‖V x + y x‖ ^ q) ≤
+            B * ‖V x + y x‖ ^ q) := by
   have hyn : ∀ x, ‖y x‖ ≤ ‖x‖ := fun x => by
     have := hy.dist_le_mul x 0
     simpa [hy0, dist_eq_norm] using this
@@ -131,7 +146,18 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
   obtain ⟨δ₁, hδ₁, hLSδ⟩ := hLS ρ hρ
   have hstay : ∀ e : ℝⁿ, ‖e‖ < δ₁ → ∀ j, ‖P^[j] (p + e) - p‖ < ρ := fun e he j =>
     hLSδ (p + e) (by rwa [add_sub_cancel_left]) j
-  refine ⟨fun ⟨δ, hδ, A, hA, B, hB, hr⟩ => ?_, fun Q ⟨δ, hδ, B, hB, hr⟩ => ?_⟩
+  have hsurf' : ∀ x, ‖V x + y x‖ < δ₁ → ∀ j,
+      P^[j] (p + (V x + y x)) = p + (V (r^[j] x) + y (r^[j] x)) := by
+    intro x hx₁ j
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      have hj := hstay (V x + y x) hx₁ j
+      rw [ih, add_sub_cancel_left] at hj
+      rw [Function.iterate_succ_apply', ih, hconj _ hj, Function.iterate_succ_apply']
+  have hWs : ∀ z, W (V z + y z) = z := fun z => by rw [map_add, hWV, hWy, add_zero]
+  refine ⟨fun ⟨δ, hδ, A, hA, B, hB, hr⟩ => ?_, fun Q ⟨δ, hδ, B, hB, hr⟩ => ?_,
+    fun Q ⟨δ, hδ, A, hA, B, hB, hr⟩ => ?_⟩
   · set C₁ := max C 1 with hC₁def
     have hC₁ : 1 ≤ C₁ := le_max_right _ _
     have hψ₁ : ∀ e, ‖ψ e‖ ≤ C₁ * ‖e‖ := fun e =>
@@ -245,14 +271,7 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
         _ < L * (δ₁ / L) := mul_lt_mul_of_pos_left (hx.trans_le (min_le_right _ _))
             (by linarith)
         _ = δ₁ := by field_simp
-    have hsurf : ∀ j, P^[j] (p + (V x + y x)) = p + (V (r^[j] x) + y (r^[j] x)) := by
-      intro j
-      induction j with
-      | zero => simp
-      | succ j ih =>
-        have hj := hstay (V x + y x) hx₁ j
-        rw [ih, add_sub_cancel_left] at hj
-        rw [Function.iterate_succ_apply', ih, hconj _ hj, Function.iterate_succ_apply']
+    have hsurf := hsurf' x hx₁
     set X := ‖P^[k] (p + (V x + y x)) - p‖ with hXdef
     set Z := ‖V x + y x‖ with hZdef
     set u := r^[k] x with hudef
@@ -284,5 +303,47 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
           have : L ^ q * B * M ^ q ≤ B' := le_max_left _ _
           have : 0 ≤ X ^ q * (1 + B' * k * Z ^ q) := by positivity
           nlinarith
+  · set δ' := min δ (δ₁ / L) with hδ'def
+    have hδ' : 0 < δ' := lt_min hδ (div_pos hδ₁ (by linarith))
+    have hLq : 0 < L ^ q := pow_pos (by linarith) q
+    have hMq : 0 < M ^ q := pow_pos (by linarith) q
+    refine ⟨δ', hδ', A / L ^ q, div_pos hA hLq, L ^ q * B * M ^ q, by positivity,
+      fun x hx hQ k => ?_⟩
+    have hxδ : ‖x‖ < δ := hx.trans_le (min_le_left _ _)
+    have hx₁ : ‖V x + y x‖ < δ₁ := by
+      calc ‖V x + y x‖ ≤ L * ‖x‖ := hL x
+        _ < L * (δ₁ / L) := mul_lt_mul_of_pos_left (hx.trans_le (min_le_right _ _))
+            (by linarith)
+        _ = δ₁ := by field_simp
+    have hsurf := hsurf' x hx₁
+    have hQr : ∀ j, Q (r^[j] x) := fun j => by
+      have := hQ j
+      rwa [hsurf, add_sub_cancel_left, hWs] at this
+    set Z := ‖V x + y x‖ with hZdef
+    set u := r^[k] x with hudef
+    have hX : ‖P^[k] (p + (V x + y x)) - p‖ ≤ L * ‖u‖ := by
+      rw [hsurf, add_sub_cancel_left]; exact hL u
+    have hr' := hr x hxδ hQr k
+    have hXq : ‖P^[k] (p + (V x + y x)) - p‖ ^ q ≤ L ^ q * ‖u‖ ^ q := by
+      rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) hX q
+    have hZx : Z ^ q ≤ L ^ q * ‖x‖ ^ q := by
+      rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hL x) q
+    have hxq : ‖x‖ ^ q ≤ M ^ q * Z ^ q := by
+      rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hM x) q
+    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    have hfac : 1 + A / L ^ q * k * Z ^ q ≤ 1 + A * k * ‖x‖ ^ q := by
+      have h1 : A / L ^ q * Z ^ q ≤ A * ‖x‖ ^ q := by
+        rw [div_mul_eq_mul_div, div_le_iff₀ hLq]
+        have := mul_le_mul_of_nonneg_left hZx hA.le
+        linarith
+      have := mul_le_mul_of_nonneg_left h1 hk0
+      nlinarith
+    calc ‖P^[k] (p + (V x + y x)) - p‖ ^ q * (1 + A / L ^ q * k * Z ^ q)
+        ≤ L ^ q * ‖u‖ ^ q * (1 + A * k * ‖x‖ ^ q) := by
+          gcongr
+      _ = L ^ q * (‖u‖ ^ q * (1 + A * k * ‖x‖ ^ q)) := by ring
+      _ ≤ L ^ q * (B * ‖x‖ ^ q) := mul_le_mul_of_nonneg_left hr' hLq.le
+      _ ≤ L ^ q * (B * (M ^ q * Z ^ q)) := by gcongr
+      _ = L ^ q * B * M ^ q * Z ^ q := by ring
 
 end powerlib.Periodic.ReducedMapRate

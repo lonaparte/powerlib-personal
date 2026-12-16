@@ -35,7 +35,10 @@ planar map up to `O(‖x‖⁶)`.
   normal-form coordinate `U = ev (nfSeq μ Pf 4).1 ∘ cplx` of the restricted map:
   `λ · quartic (−c₁/d) (U x) ≤ quartic (μ² c̄₁/d) (U x)` (the sector rate of
   `StrongResonanceBoundary.resonance14_boundary`, transferred along the surface by
-  `ReducedMapRate.rate_of_reduced`); `Λ < 0` ⇒ unstable.
+  `ReducedMapRate.rate_of_reduced`), while the starts on the surface whose returns stay in the
+  closed sector (`quartic (μ² c̄₁/d) (U (W(Pʲ(p + V x + y x) − p))) ≤ λ · quartic (−c₁/d) (…)`
+  for every `j`) decay like `k^{−1/2}`:
+  `‖Pᵏ(p + V x + y x) − p‖² (1 + A k ‖V x + y x‖²) ≤ B ‖V x + y x‖²`; `Λ < 0` ⇒ unstable.
 * **With the candidate constructed** (`exists_resonance14_boundary`): the polynomial candidate
   `φ = ∑_{2 ≤ j ≤ 4} Hⱼ(x, …, x)` of `NeimarkSackerJetCandidate.exists_pairJetCandidate` (no
   non-resonance is needed for it) and a complex expansion `Pf` of the planar Taylor polynomial
@@ -74,7 +77,9 @@ Scope.
   `StrongResonanceBoundary.r14Example_fast_ray`); `orbit_of_resonance14_boundary_field` states
   the verdicts only (its Poincaré map is internal). In continuous time: the two-sided rate
   `k^{−1/4}` for the starts on the surface off a sector around the fast ray only (on the surface
-  inside the sectors only `‖Πᵏ − p‖ ≳ k^{−1/2}` is known, against the upper `k^{−1/4}`).
+  inside the sectors only `‖Πᵏ − p‖ ≳ k^{−1/2}` is known, against the upper `k^{−1/4}`). The
+  upper rate `k^{−1/2}` of the orbits that stay in a sector around the fast ray is stated on
+  `ℝⁿ` (`resonance14_boundary_of_candidate`, `exists_resonance14_boundary`), not at the orbit.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35;
@@ -129,7 +134,10 @@ is locally asymptotically stable, with `‖Pᵏ(p + e) − p‖⁴ (1 + A k ‖e
 and, for every `λ > 0` and the `x` with `λ · quartic (−c₁/d) (U x) ≤ quartic (μ² c̄₁/d) (U x)`
 (off the sector around the fast ray in the normal-form coordinate `U = ev (nfSeq μ Pf 4).1 ∘ cplx`
 of `StrongResonanceNormalForm.resonance14_boundary_of_jet`),
-`‖V x + y x‖⁴ ≤ B ‖Pᵏ(p + V x + y x) − p‖⁴ (1 + B k ‖V x + y x‖⁴)` (`≳ k^{−1/4}`),
+`‖V x + y x‖⁴ ≤ B ‖Pᵏ(p + V x + y x) − p‖⁴ (1 + B k ‖V x + y x‖⁴)` (`≳ k^{−1/4}`), while for the
+`x` whose returns stay in the closed sector
+(`quartic (μ² c̄₁/d) (U (W(Pʲ(p + V x + y x) − p))) ≤ λ · quartic (−c₁/d) (U (…))` for every `j`)
+`‖Pᵏ(p + V x + y x) − p‖² (1 + A k ‖V x + y x‖²) ≤ B ‖V x + y x‖²` (`O(k^{−1/2})`),
 and `Λ < 0` ⇒ `p` is unstable
 (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`; the restricted map of
 `exists_reduced_map_of_candidate_pair_taylor` and
@@ -166,7 +174,7 @@ and `Λ < 0` ⇒ `p` is unstable
             (∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
               ‖V x + y x‖ ^ 2 ≤
                 B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
-            ∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
               lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
@@ -175,6 +183,15 @@ and `Λ < 0` ⇒ `p` is unstable
                   (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
                 ‖V x + y x‖ ^ 4 ≤
                   B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 * (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
+            ∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+              (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
+                lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) → ∀ k : ℕ,
+                ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + A * k * ‖V x + y x‖ ^ 2) ≤
+                  B * ‖V x + y x‖ ^ 2) ∧
       (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
         (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
         (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 → Map.Unstable P p) := by
@@ -194,13 +211,19 @@ and `Λ < 0` ⇒ `p` is unstable
   rw [← hd] at hdc ⊢
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_jet hμ h4 h2 hPf hF hl hdc
   refine ⟨fun h => ?_, fun h hP' => hun h (hLS.mpr hP')⟩
-  obtain ⟨hr, ⟨δ, hδ, A, hA, B, hB, hrB⟩, hsec, -⟩ := hst h
+  obtain ⟨hr, ⟨δ, hδ, A, hA, B, hB, hrB⟩, hsec, hfast⟩ := hst h
   have hP' := hLAS hr
   refine ⟨hP', (hrate hP'.1 4 (by norm_num)).1 ⟨δ, hδ, A, hA, B, hB, fun x hx k => (hrB x hx k).1⟩,
     y, hy, hWy, ⟨ρ', hρ', fun x hx => ?_⟩,
     (hrate hP'.1 2 (by norm_num)).2 ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩,
     fun lam hlam => (ReducedMapRate.rate_of_reduced hWV hWy hyL hy0 hρ' hcj hϑ0 hϑ1 hψ hsh hP'.1
-      (by norm_num : 0 < 4)).2 _ (hsec lam hlam)⟩
+      (by norm_num : 0 < 4)).2.1 _ (hsec lam hlam),
+    fun lam hlam => (ReducedMapRate.rate_of_reduced hWV hWy hyL hy0 hρ' hcj hϑ0 hϑ1 hψ hsh hP'.1
+      (by norm_num : 0 < 2)).2.2
+        (fun z => quartic (μ ^ 2 * conj (nf14Coeff μ Pf 2 1) / nf14Coeff μ Pf 0 3)
+          (ev (nfSeq μ Pf 4).1 (Map.cplx z)) ≤
+          lam * quartic (-nf14Coeff μ Pf 2 1 / nf14Coeff μ Pf 0 3)
+            (ev (nfSeq μ Pf 4).1 (Map.cplx z))) (hfast lam hlam)⟩
   have hW' : W (P (p + (V x + y x)) - p) = r x := by
     rw [hcj x hx, add_sub_cancel_left, map_add, hWV, hWy, add_zero]
   rw [hW']
@@ -253,7 +276,7 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
                 (∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
                   ‖V x + y x‖ ^ 2 ≤
                     B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
-                ∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+                (∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
                   lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
                       Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                       (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
@@ -262,6 +285,15 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
                       (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
                     ‖V x + y x‖ ^ 4 ≤
                       B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 * (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
+                ∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+                  (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                      Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                      (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
+                    lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                      Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                      (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) → ∀ k : ℕ,
+                    ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + A * k * ‖V x + y x‖ ^ 2) ≤
+                      B * ‖V x + y x‖ ^ 2) ∧
           (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
             (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
             (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 → Map.Unstable P p) := by
@@ -389,7 +421,7 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_candidate hμ h4 h2 hP' hPp' hMV' hWM' hWV' hm hLm
     hρ hTay' hφE' hφE0 hWφE hDE hPf hsE hl hdc
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · obtain ⟨hmap, hup, yE, hyE, hWyE, hinvE, ⟨δ, hδ, B, hB, hloE⟩, hsecE⟩ := hst h
+  · obtain ⟨hmap, hup, yE, hyE, hWyE, hinvE, ⟨δ, hδ, B, hB, hloE⟩, hsecE, -⟩ := hst h
     obtain ⟨hyF, hinvF⟩ := StrongResonanceReduction.surface_of_euclidMap
       (F := poincareMap hfK τ) (p := xs 0) (V := V) (W := W) (φ := φ) hyE hinvE
     obtain ⟨δ', hδ', B', hB', hlo⟩ := StrongResonanceReduction.lower_rate_of_euclidMap
