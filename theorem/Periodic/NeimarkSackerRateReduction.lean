@@ -17,7 +17,10 @@ and the asymptotic phase `ψ` with `‖Pᵏ(p + e) − p − (V(rᵏ ψ e) + y(r
   their centre coordinate `w_k = W(Pᵏ(p + V x + y x) − p)` has the rate of the planar normal
   form; every orbit starting near `p` either converges geometrically (its phase is `0`: the strong
   stable fibre of `p`) or has the same rate (`tendsto_mul_pow_of_shadow`: geometric shadowing does
-  not change an algebraic rate).
+  not change an algebraic rate); `p` is Lyapunov stable, and every orbit near `p` approaches the
+  surface geometrically in its own centre coordinate,
+  `‖Pᵏ(p + e) − p − (V w_k + y(w_k))‖ ≤ C ϑᵏ ‖e‖` (`y` is `1`-Lipschitz), so its full deviation
+  is comparable to `‖w_k‖` once the algebraic part dominates.
 * **The escape time on `ℝⁿ`** (`ns_escape_of_candidate`): at `ρ_j > 0`, the centre coordinate of
   an orbit starting on the surface leaves every small punctured disc, on the surface, with the
   exit-time bounds of `Map.NeimarkSackerEscape.escape_bounds`.
@@ -40,12 +43,15 @@ Scope.
   resonant, `U = z`) reads its radial coefficients directly, without comparing them with those
   of another normal form (`Map.NeimarkSackerEscape.radialCoeff_unique`).
 * The rate is stated for the centre coordinate `W(Pᵏ(p + e) − p)`, the coordinate in which the
-  planar normal form is written; along the surface `‖Pᵏ(p + e) − p‖` is comparable to it.
+  planar normal form is written; along the surface `‖Pᵏ(p + e) − p‖` is comparable to it, and
+  off it the geometric attraction to the surface (in the centre coordinate of the orbit itself)
+  gives the comparison.
 * The periodic orbit is treated at its Poincaré map: the rate is that of the returns to the
   section, `k ‖W(Πᵏ ξ − x_*(0))‖^{2j} → 1/(j |ρ_j|)`; its conversion to continuous time
   (bounded flight times, Grönwall) is `ReturnRate.rate_between_returns` (applied to `nsField` in
-  `NeimarkSackerCyclesRate.nsField_rate`); the escape time is that
-  of the returns (`ns_escape_of_jet`). The return map of the flow examples `nsField` as a
+  `NeimarkSackerCyclesRate.nsField_rate`, from every start near the cycle); the escape time is
+  that of the returns (`ns_escape_of_jet`; in continuous time for `nsField` in
+  `NeimarkSackerCyclesRate.nsField_rate`). The return map of the flow examples `nsField` as a
   function on the section is `NeimarkSackerCyclesReturnMap.nsField_returnMap`, and on the
   section it is the smooth Poincaré map of the cut-off field
   (`NeimarkSackerCyclesReturnMap.nsField_poincareMap`); the remaining hypotheses here (splitting,
@@ -185,7 +191,7 @@ common first part of the rate and the escape theorems. -/
       (fun x : ℝ² => Map.cplx (r x) - ev Pf (Map.cplx x)) =O[𝓝 0] (fun x => ‖x‖ ^ (N + 1)) ∧
       (Map.LocalAsymptoticStable r 0 → Map.LocalAsymptoticStable P p) ∧
       (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧ (∀ x, W (y x) = 0) ∧
-      r 0 = 0 ∧ y 0 = 0 ∧
+      LipschitzWith 1 y ∧ r 0 = 0 ∧ y 0 = 0 ∧
       ∃ δ₃ > 0, ∃ ρ > 0, (∀ z : ℝ², ‖z‖ < δ₃ → ‖V z + y z‖ < ρ) ∧
         (∀ x, ‖V x + y x‖ < ρ → P (p + (V x + y x)) = p + (V (r x) + y (r x))) ∧
         ∃ ψ : ℝⁿ → ℝ², ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ (∀ e, ‖ψ e‖ ≤ C * ‖e‖) ∧
@@ -208,7 +214,7 @@ common first part of the rate and the escape theorems. -/
       fun z => ‖z‖ ^ (N + 1) := by
     simp_rw [hid]; exact isBigO_ev hR hz tendsto_id
   have hVn := norm_nonneg V
-  refine ⟨r, y, ⟨U, a, hU, ha0, haz, hconjP⟩, hF, hLAS, hy, hWy, hr0, hy0,
+  refine ⟨r, y, ⟨U, a, hU, ha0, haz, hconjP⟩, hF, hLAS, hy, hWy, hyL, hr0, hy0,
     ρ / (‖V‖ + 1), by positivity, ρ, hρ, fun z hz => ?_, hcj, hph⟩
   have hyz : ‖y z‖ ≤ ‖z‖ := by
     have : ‖y z - y 0‖ ≤ (1 : NNReal) * ‖z - 0‖ := hyL.norm_sub_le z 0
@@ -233,7 +239,10 @@ expansion `Pf` has a normal form, and the invariant surface `x ↦ p + V x + y(x
 * every orbit starting at `‖e‖ < δ` either converges geometrically,
   `‖Pᵏ(p + e) − p‖ ≤ C ϑᵏ` (`ϑ < 1`: the strong stable fibre of `p`), or has the same algebraic
   rate `k ‖W(Pᵏ(p + e) − p)‖^{2j} → 1/(j |ρ_j|)` (it shadows the surface orbit of its
-  asymptotic phase at a geometric rate). -/
+  asymptotic phase at a geometric rate);
+* `p` is Lyapunov stable (`Map.LyapunovStable`), and every orbit starting at `‖e‖ < δ`
+  approaches the surface geometrically in its own centre coordinate `w_k = W(Pᵏ(p + e) − p)`:
+  `‖Pᵏ(p + e) − p − (V w_k + y(w_k))‖ ≤ C ϑᵏ ‖e‖`, one `C`, `ϑ < 1` for all `e`. -/
 @[tmio T, powerlib_foundation] theorem ns_rate_of_candidate {P : ℝⁿ → ℝⁿ}
     {p : ℝⁿ} {μ : ℂ} (hμ : ‖μ‖ = 1) {N : ℕ} (hN : 1 ≤ N)
     (hres : ∀ m : ℕ, 1 ≤ m → m ≤ N + 1 → μ ^ m ≠ 1)
@@ -265,13 +274,17 @@ expansion `Pf` has a normal form, and the invariant surface `x ↦ p + V x + y(x
               y (W (P^[k] (p + (V x + y x)) - p))) ∧
             Tendsto (fun k : ℕ => (k : ℝ) * ‖W (P^[k] (p + (V x + y x)) - p)‖ ^ (2 * j))
               atTop (𝓝 (1 / (j * -radialCoeff a K j)))) ∧
+          Map.LyapunovStable P p ∧
+          (∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k,
+            ‖P^[k] (p + e) - p - (V (W (P^[k] (p + e) - p)) + y (W (P^[k] (p + e) - p)))‖ ≤
+              C * ϑ ^ k * ‖e‖) ∧
           ∀ e : ℝⁿ, ‖e‖ < δ →
             (∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ k, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k) ∨
             Tendsto (fun k : ℕ => (k : ℝ) * ‖W (P^[k] (p + e) - p)‖ ^ (2 * j)) atTop
               (𝓝 (1 / (j * -radialCoeff a K j))) := by
-  obtain ⟨r, y, hNF, hF, hLAS, hy, hWy, hr0, hy0, δ₃, hδ₃, ρ, hρ, hδρ, hcj, ψ, C, ϑ, hϑ0, hϑ1,
-    hψ, hsh⟩ := restricted_normalForm hμ hN hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay hφ hφ0 hWφ hD
-    hPf hs
+  obtain ⟨r, y, hNF, hF, hLAS, hy, hWy, hyL, hr0, hy0, δ₃, hδ₃, ρ, hρ, hδρ, hcj, ψ, C, ϑ, hϑ0,
+    hϑ1, hψ, hsh⟩ := restricted_normalForm hμ hN hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay hφ hφ0
+    hWφ hD hPf hs
   refine ⟨y, hy, hWy, hNF, fun U a K hU ha0 hconjP j hj hjN hρj hneg => ?_⟩
   obtain ⟨hstep, hconj⟩ := conj_of_expansion hPf hF hU hconjP
   have hrLAS := (neimarkSacker_of_normalForm hμ hU ha0 hstep hconj hj hjN hρj).1 hneg
@@ -294,13 +307,40 @@ expansion `Pf` has a normal form, and the invariant surface `x ↦ p + V x + y(x
     refine ⟨h1, ?_⟩
     rw [h1, map_add, hWV, hWy, add_zero]
   refine ⟨min δ₀ (min δb (δ₀ / (|C| + 1))), lt_min hδ₀0 (lt_min hδb (div_pos hδ₀0 hC1)),
-    fun x hx0 hx => ?_, fun e he => ?_⟩
+    fun x hx0 hx => ?_, hPLS, ⟨(1 + ‖V‖ * ‖W‖ + ‖W‖) * C, ϑ, hϑ0, hϑ1, fun e he k => ?_⟩,
+    fun e he => ?_⟩
   · have hxa : ‖x‖ < δa := hx.trans_le ((min_le_left _ _).trans (min_le_left _ _))
     have hx2 : ‖x‖ < δ₂ := hx.trans_le ((min_le_left _ _).trans (min_le_right _ _))
     refine ⟨fun k => ?_, ?_⟩
     · rw [(hsurf x hxa k).2]; exact (hsurf x hxa k).1
     · refine (ht x hx0 hx2).2.congr fun k => ?_
       rw [(hsurf x hxa k).2]
+  · -- every orbit near `p` approaches the surface at a geometric rate
+    have heb : ‖e‖ < δb := he.trans_le ((min_le_right _ _).trans (min_le_left _ _))
+    have hd := hsh e k fun i _ => hPb (p + e) (by rwa [add_sub_cancel_left]) i
+    set D := P^[k] (p + e) - p
+    set v := r^[k] (ψ e)
+    set d := D - (V v + y v) with hd'
+    have hWD : W D = v + W d := by
+      have hDd : D = d + (V v + y v) := by rw [hd']; abel
+      rw [hDd, map_add, map_add, hWV, hWy]; abel
+    have hid : D - (V (W D) + y (W D)) = d - V (W d) + (y v - y (W D)) := by
+      rw [hd', show V (W D) = V v + V (W (D - (V v + y v))) by rw [hWD, map_add]]; abel
+    have hy1 : ‖y v - y (W D)‖ ≤ ‖W‖ * ‖d‖ := by
+      have h := hyL.norm_sub_le v (W D)
+      have hvW : v - W D = -W d := by rw [hWD]; abel
+      rw [NNReal.coe_one, one_mul, hvW, norm_neg] at h
+      exact h.trans (W.le_opNorm d)
+    have hVW : ‖V (W d)‖ ≤ ‖V‖ * ‖W‖ * ‖d‖ :=
+      (V.le_opNorm _).trans (by
+        rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (W.le_opNorm d) (norm_nonneg _))
+    rw [hid]
+    calc ‖d - V (W d) + (y v - y (W D))‖ ≤ ‖d‖ + ‖V‖ * ‖W‖ * ‖d‖ + ‖W‖ * ‖d‖ :=
+          (norm_add_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (by linarith)) hy1)
+      _ = (1 + ‖V‖ * ‖W‖ + ‖W‖) * ‖d‖ := by ring
+      _ ≤ (1 + ‖V‖ * ‖W‖ + ‖W‖) * (C * ϑ ^ k * ‖e‖) :=
+          mul_le_mul_of_nonneg_left hd (by positivity)
+      _ = (1 + ‖V‖ * ‖W‖ + ‖W‖) * C * ϑ ^ k * ‖e‖ := by ring
   · have heb : ‖e‖ < δb := he.trans_le ((min_le_right _ _).trans (min_le_left _ _))
     have hec : ‖e‖ < δ₀ / (|C| + 1) := he.trans_le ((min_le_right _ _).trans (min_le_right _ _))
     have hball : ∀ k, ‖P^[k] (p + e) - p‖ < ρ := fun k =>
@@ -384,7 +424,7 @@ map). -/
               y (W (P^[i] (p + (V x + y x)) - p))) ∧
             (nfSq U x ^ j)⁻¹ - (4 / s ^ 2) ^ j ≤ (1 + ε) * (j * radialCoeff a K j) * T ∧
             (1 - ε) * (j * radialCoeff a K j) * (T - 1) ≤ (nfSq U x ^ j)⁻¹ := by
-  obtain ⟨r, y, hNF, hF, -, hy, hWy, -, -, δ₃, hδ₃, ρ, -, hδρ, hcj, -⟩ := restricted_normalForm
+  obtain ⟨r, y, hNF, hF, -, hy, hWy, -, -, -, δ₃, hδ₃, ρ, -, hδρ, hcj, -⟩ := restricted_normalForm
     hμ hN hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay hφ hφ0 hWφ hD hPf hs
   refine ⟨y, hy, hWy, hNF, fun U a K hU ha0 hconjP j hj hjN hρj hpos ε hε hε1 => ?_⟩
   obtain ⟨hstep, hconj⟩ := conj_of_expansion hPf hF hU hconjP
@@ -457,8 +497,11 @@ planar expansion `Pf`). Then `Pf` has a normal form, and an invariant surface
 `ρ_j < 0` (`2j + 1 ≤ N`): there is `δ > 0` such that the successive returns
 `Fᵏ(p + V x + y x)` from the surface at `0 < ‖x‖ < δ` stay on it with
 `k ‖W(Fᵏ(p + V x + y x) − p)‖^{2j} → 1/(j |ρ_j|)`, and every return sequence from `‖e‖ < δ`
-either converges geometrically or has the same rate (`ns_rate_of_candidate` for
-`FlipOrbit.euclidMap F`, `NeimarkSackerHigherReduction.euclid_candidate`). -/
+either converges geometrically or has the same rate; the returns are Lyapunov stable (every
+`ε > 0` has an `η > 0` with `‖Fᵏ(p + e) − p‖ < ε` for all `k` once `‖e‖ < η`), and approach
+the surface geometrically, `‖Fᵏ(p + e) − p − (V w_k + y(w_k))‖ ≤ C ϑᵏ ‖e‖`,
+`w_k = W(Fᵏ(p + e) − p)` (`ns_rate_of_candidate` for `FlipOrbit.euclidMap F`,
+`NeimarkSackerHigherReduction.euclid_candidate`). -/
 @[tmio T, powerlib_foundation] theorem ns_rate_of_jet {F : (Fin n → ℝ) → Fin n → ℝ}
     {p : Fin n → ℝ} {Mm : Matrix (Fin n) (Fin n) ℝ} (hPp : F p = p)
     (hPD : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap p) {μ : ℂ}
@@ -492,6 +535,10 @@ either converges geometrically or has the same rate (`ns_rate_of_candidate` for
               y (W (F^[k] (p + (V x + y x)) - p))) ∧
             Tendsto (fun k : ℕ => (k : ℝ) * ‖W (F^[k] (p + (V x + y x)) - p)‖ ^ (2 * j))
               atTop (𝓝 (1 / (j * -radialCoeff a K j)))) ∧
+          (∀ ε > 0, ∃ η > 0, ∀ e : Fin n → ℝ, ‖e‖ < η → ∀ k, ‖F^[k] (p + e) - p‖ < ε) ∧
+          (∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k,
+            ‖F^[k] (p + e) - p - (V (W (F^[k] (p + e) - p)) + y (W (F^[k] (p + e) - p)))‖ ≤
+              C * ϑ ^ k * ‖e‖) ∧
           ∀ e : Fin n → ℝ, ‖e‖ < δ →
             (∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ k, ‖F^[k] (p + e) - p‖ ≤ C * ϑ ^ k) ∨
             Tendsto (fun k : ℕ => (k : ℝ) * ‖W (F^[k] (p + e) - p)‖ ^ (2 * j)) atTop
@@ -518,10 +565,20 @@ either converges geometrically or has the same rate (`ns_rate_of_candidate` for
     show W (εE ((εE).symm v)) = W v
     rw [ContinuousLinearEquiv.apply_symm_apply]
   refine ⟨fun x => εE (yE x), hy, hWy, hNF, fun U a K hU ha0 hconjP j hj hjN hρj hneg => ?_⟩
-  obtain ⟨δ, hδ, hsurf, hdich⟩ := hv U a K hU ha0 hconjP j hj hjN hρj hneg
+  obtain ⟨δ, hδ, hsurf, hLS, ⟨Cs, ϑs, hϑs0, hϑs1, hS⟩, hdich⟩ :=
+    hv U a K hU ha0 hconjP j hj hjN hρj hneg
   have hεS1 : 0 < ‖εS‖ + 1 := by positivity
+  have hεL1 : 0 < ‖εL‖ + 1 := by positivity
+  have hLe : ∀ v : Fin n → ℝ, ‖v‖ ≤ ‖εL‖ * ‖(εE).symm v‖ := fun v => by
+    have := εL.le_opNorm ((εE).symm v)
+    rwa [show εL ((εE).symm v) = v from ContinuousLinearEquiv.apply_symm_apply _ _] at this
+  have hsm : ∀ η > 0, ∀ e : Fin n → ℝ, ‖e‖ < η / (‖εS‖ + 1) → ‖(εE).symm e‖ < η :=
+    fun η _ e he => by
+      have h1 : ‖(εE).symm e‖ ≤ ‖εS‖ * ‖e‖ := εS.le_opNorm e
+      rw [lt_div_iff₀ hεS1] at he
+      nlinarith [norm_nonneg e, norm_nonneg εS]
   refine ⟨min δ (δ / (‖εS‖ + 1)), lt_min hδ (div_pos hδ hεS1), fun x hx0 hx => ?_,
-    fun e he => ?_⟩
+    fun ε hε => ?_, ⟨‖εL‖ * |Cs| * ‖εS‖, ϑs, hϑs0, hϑs1, fun e he k => ?_⟩, fun e he => ?_⟩
   · obtain ⟨h1, h2⟩ := hsurf x hx0 (hx.trans_le (min_le_left _ _))
     have hw : ∀ k, (W.comp εL) ((euclidMap F)^[k] ((εE).symm p + ((εS.comp V) x + yE x)) -
         (εE).symm p) = W (F^[k] (p + (V x + εE (yE x))) - p) := fun k => by
@@ -536,6 +593,34 @@ either converges geometrically or has the same rate (`ns_rate_of_candidate` for
     show εE ((εE).symm (V (W (F^[k] (p + (V x + εE (yE x))) - p))) +
       yE (W (F^[k] (p + (V x + εE (yE x))) - p))) = _
     rw [map_add, ContinuousLinearEquiv.apply_symm_apply]
+  · -- Lyapunov stability, read on `Fin n → ℝ`
+    obtain ⟨η, hη, hst⟩ := hLS (ε / (‖εL‖ + 1)) (div_pos hε hεL1)
+    refine ⟨η / (‖εS‖ + 1), div_pos hη hεS1, fun e he k => ?_⟩
+    have h := hst ((εE).symm p + (εE).symm e) (by rw [add_sub_cancel_left]; exact hsm η hη e he) k
+    rw [hit] at h
+    calc ‖F^[k] (p + e) - p‖ ≤ ‖εL‖ * ‖(εE).symm (F^[k] (p + e) - p)‖ := hLe _
+      _ ≤ ‖εL‖ * (ε / (‖εL‖ + 1)) := mul_le_mul_of_nonneg_left h.le (norm_nonneg _)
+      _ < ε := by
+          rw [← mul_div_assoc, div_lt_iff₀ hεL1]; nlinarith [norm_nonneg εL]
+  · -- the geometric attraction to the surface, read on `Fin n → ℝ`
+    have h := hS _ (hsm δ hδ e (he.trans_le (min_le_right _ _))) k
+    rw [hit, hW] at h
+    have e1 : (εE).symm (F^[k] (p + e) - p) - ((εS.comp V) (W (F^[k] (p + e) - p)) +
+        yE (W (F^[k] (p + e) - p))) = (εE).symm (F^[k] (p + e) - p -
+          (V (W (F^[k] (p + e) - p)) + εE (yE (W (F^[k] (p + e) - p))))) := by
+      rw [map_sub (εE).symm (F^[k] (p + e) - p), map_add (εE).symm,
+        ContinuousLinearEquiv.symm_apply_apply]
+      rfl
+    rw [e1] at h
+    show ‖F^[k] (p + e) - p - (V (W (F^[k] (p + e) - p)) + εE (yE (W (F^[k] (p + e) - p))))‖ ≤ _
+    calc _ ≤ ‖εL‖ * ‖(εE).symm (F^[k] (p + e) - p -
+          (V (W (F^[k] (p + e) - p)) + εE (yE (W (F^[k] (p + e) - p)))))‖ := hLe _
+      _ ≤ ‖εL‖ * (|Cs| * ϑs ^ k * (‖εS‖ * ‖e‖)) := by
+          refine mul_le_mul_of_nonneg_left (h.trans ?_) (norm_nonneg _)
+          exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self Cs)
+            (pow_nonneg hϑs0 k)) (norm_nonneg _)).trans
+            (mul_le_mul_of_nonneg_left (εS.le_opNorm e) (by positivity))
+      _ = ‖εL‖ * |Cs| * ‖εS‖ * ϑs ^ k * ‖e‖ := by ring
   · have heE : ‖(εE).symm e‖ < δ := by
       have h1 : ‖(εE).symm e‖ ≤ ‖εS‖ * ‖e‖ := εS.le_opNorm e
       have h2 : ‖e‖ < δ / (‖εS‖ + 1) := he.trans_le (min_le_right _ _)

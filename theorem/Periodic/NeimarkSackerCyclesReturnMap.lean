@@ -28,7 +28,8 @@ leaving open that every point of the section starts one. This module closes that
   with the coefficients `PoincareMapJet.poincareJet`); its section is `{Im z₁ = 0}` near `p`,
   solutions from it stay in the ball of radius `6` (`norm_le_six_of_solution`), so they solve
   the cut-off field, and the return time of `Π̃` is `2π` there (`sin τ = 0`, `|τ − 2π| < π`):
-  on the section `Π̃ = Π`, with the expansion of `nsField_return` (`ℓ₁ = 2πc`).
+  on the section `Π̃ = Π`, with the expansion of `nsField_return` (`ℓ₁ = 2πc`); off the section
+  near `p`, `|τ − 2π| < π` and `Π̃` maps into the section.
 
 Scope.
 * `ℝ⁴ = Fin 4 → ℝ` (sup norm), solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`); the
@@ -274,10 +275,12 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
 `f̃` at the cycle `nsCycle` (period `2π`, section `{ξ : f̃(p) ⬝ (ξ − p) = 0} = {Im z₁ = 0}` through
 `p = nsCycle 0 = (1, 0, 0, 0)`) has the fixed point `p`, the strict derivative
 `Mm = sectionMatrix M f̃(p)` and the jet expansion of order `N` with the coefficients
-`PoincareMapJet.poincareJet f̃ nsCycle 2π j`; and on the section near `p` (`ξ 1 = 0`) it is the
-return map of `nsField`: `Π ξ = x(2π)` for every solution `x` of `nsField` from `ξ`, and
-`|Z₂(Π ξ) − μ (w + 2πc |w|^{2p} w)| ≤ C |w|^{2p+3}`, `w = Z₂(ξ)`, `μ = e^{2πiω}` (one `C(c, p)`
-for all `ω`; for `p = 1` the first Lyapunov coefficient is `ℓ₁ = 2πc`); its return time there is
+`PoincareMapJet.poincareJet f̃ nsCycle 2π j`; near `p` (off the section too) its return time
+satisfies `|τ ξ − 2π| < π` and `Π ξ` lies on the section; and on the section near `p`
+(`ξ 1 = 0`) it is the return map of `nsField`: `Π ξ = x(2π)` for every solution `x` of
+`nsField` from `ξ`, and `|Z₂(Π ξ) − μ (w + 2πc |w|^{2p} w)| ≤ C |w|^{2p+3}`, `w = Z₂(ξ)`,
+`μ = e^{2πiω}` (one `C(c, p)` for all `ω`; for `p = 1` the first Lyapunov coefficient is
+`ℓ₁ = 2πc`); its return time there is
 `τ ξ = 2π`, so `Π ξ = x(2π)` also for every solution `x` of the cut-off field from `ξ`
 (`PoincareSection.poincareMap_eq`). -/
 @[tmio T, powerlib_foundation] theorem nsField_poincareMap (c : ℝ) {p : ℕ} (hp : 1 ≤ p) {N : ℕ}
@@ -297,10 +300,11 @@ for all `ω`; for `p = 1` the first Lyapunov coefficient is `ℓ₁ = 2πc`); it
             (LocalField.localField (fun _ => nsField ω c p) 6 0 (nsCycle 0)) *ᵥ e -
           ∑ j ∈ Finset.Icc 2 N, poincareJet (LocalField.localField (fun _ => nsField ω c p) 6 0)
             nsCycle (2 * Real.pi) j (fun _ => e)‖ ≤ C' * ‖e‖ ^ (N + 1)) ∧
+      (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
+        |τ ξ - 2 * Real.pi| < Real.pi ∧ poincareMap hK τ ξ 1 = 0) ∧
       ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 →
         (∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0) →
           poincareMap hK τ ξ = x (2 * Real.pi)) ∧
-        poincareMap hK τ ξ 1 = 0 ∧
         ‖toComplex (pr2 (poincareMap hK τ ξ)) - Complex.exp (2 * Real.pi * ω * Complex.I) *
             (toComplex (pr2 ξ) + (2 * Real.pi * c * ‖toComplex (pr2 ξ)‖ ^ (2 * p) : ℝ) *
               toComplex (pr2 ξ))‖ ≤ C * ‖toComplex (pr2 ξ)‖ ^ (2 * p + 3) ∧
@@ -342,8 +346,13 @@ for all `ω`; for `p = 1` the first Lyapunov coefficient is `ℓ₁ = 2πc`); it
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C', ρ, hρ, hb⟩ :=
     AndronovWittDegenerateField.exists_jet_poincareMap hf hfK hxs Real.two_pi_pos
       nsCycle_periodic hne hN
+  have hP1 : ∀ ξ, ‖ξ - nsCycle 0‖ < r → poincareMap hfK τ ξ 1 = 0 := fun ξ hξ => by
+    have h := (hsec ξ hξ).2
+    rw [hf0, hp0] at h
+    simpa [dotProduct, Fin.sum_univ_four] using h
   refine ⟨K, hfK, τ, min r (1 / 2), lt_min hr (by norm_num), hPp, hPD, ⟨C', ρ, hρ, hb⟩,
-    fun ξ hξ hξ1 => ?_⟩
+    fun ξ hξ => ⟨(hsec ξ (hξ.trans_le (min_le_left _ _))).1.trans_le (by linarith),
+      hP1 ξ (hξ.trans_le (min_le_left _ _))⟩, fun ξ hξ hξ1 => ?_⟩
   have hξr : ‖ξ - nsCycle 0‖ < r := hξ.trans_le (min_le_left _ _)
   have hco : ∀ i, |ξ i - nsCycle 0 i| < 1 / 2 := fun i =>
     (norm_le_pi_norm (ξ - nsCycle 0) i).trans_lt (hξ.trans_le (min_le_right _ _))
@@ -366,15 +375,13 @@ for all `ω`; for `p = 1` the first Lyapunov coefficient is `ℓ₁ = 2πc`); it
     show HasDerivWithinAt x (f (x t)) (Ici 0) t
     rw [hfdef, LocalField.localField_eq (hbd t ht)]
     exact hx t ht
-  obtain ⟨hτ, hsec1⟩ := hsec ξ hξr
+  obtain ⟨hτ, -⟩ := hsec ξ hξr
   have hpi := Real.pi_pos
   obtain ⟨hτa, hτb⟩ := abs_lt.1 hτ
   have hτ0 : 0 ≤ τ ξ := by linarith
   have hPx : poincareMap hfK τ ξ = x (τ ξ) := by
     rw [← hx0]; exact poincareMap_eq hfK τ hxf (by rwa [hx0])
-  have hP1 : poincareMap hfK τ ξ 1 = 0 := by
-    rw [hf0, hp0] at hsec1
-    simpa [dotProduct, Fin.sum_univ_four] using hsec1
+  have hP1 : poincareMap hfK τ ξ 1 = 0 := hP1 ξ hξr
   -- the return time is `2π`
   have hx1 := (isIntegralCurveOn_pr hx).1
   have hg1 : Continuous fun s : ℝ => 1 - s := by fun_prop
@@ -399,7 +406,7 @@ for all `ω`; for `p = 1` the first Lyapunov coefficient is `ℓ₁ = 2πc`); it
       (by linarith)).1 (by rw [Real.sin_sub_two_pi, hsin])
     linarith
   rw [hτ2] at hPx
-  refine ⟨fun y hy0 hy => ?_, hP1, ?_⟩
+  refine ⟨fun y hy0 hy => ?_, ?_⟩
   · rw [hPx]
     exact (huniq y hy0 hy (mem_Ici.2 (by positivity))).symm
   · obtain ⟨-, -, h3⟩ := hret ω x hx h1x (by rw [hx0]; exact h2')

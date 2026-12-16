@@ -31,7 +31,8 @@ Scope.
 * The rate of the returns is assumed for the full deviation `‖x(t_k) − x_*(0)‖`; the returns of
   `NeimarkSackerRateReduction.ns_rate_of_jet` give it for the transverse coordinate
   `W(x(t_k) − p)`, which is comparable on the invariant surface. For the flow `nsField` the
-  comparison is made on the invariant plane and the theorem is applied in
+  comparison is made on the invariant plane and, off it, through the geometric attraction of
+  the returns to the surface (`ns_rate_of_jet`), and the theorem is applied in
   `NeimarkSackerCyclesRate.nsField_rate` (`c < 0`).
 * Generic; nothing here describes a physical system (foundation).
 
