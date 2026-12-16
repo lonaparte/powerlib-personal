@@ -17,7 +17,10 @@ included):
 * the forced response at `2jν`: `(2jνI − A) z = (0, 0, V)` for
   `z = V (w c, 2jν c, 2jν(2jν − b) − w a)/p(2jν)`, `p(2jν) = −3ν²(2jν + σ)` (`hopf_forced`);
 * a perturbation of the `(1, 1)` entry acts on the pair through `u₁ r₁ = (jν − e)/(2(jν + σ))`
-  (`hopf_damping`).
+  (`hopf_damping`);
+* the resolvent by the adjugate: `(sI − A) x = v` for `x = adj(sI − A) v / p(s)` whenever
+  `p(s) = det(sI − A) ≠ 0` (`hopf_res`), and at a Hopf point `p(s) = (s² + ν²)(s + σ)`
+  (`hopfChar_eq`).
 With `σ > 0` the real modal coordinates follow from `BlockAveraging.modal_three` and
 `BlockAveraging.stable_modal_three`.
 
@@ -35,6 +38,8 @@ Results.
   and its closed-form eigen-data and forced response.
 * `hopf_eigen` — the eigen-equations and normalizations; `hopf_forced` — the forced response;
   `hopf_damping` — the action of the `(1, 1)` entry on the pair.
+* `hopfChar`, `hopfRes`, `hopf_res`, `hopfChar_eq` — the characteristic polynomial and the
+  resolvent.
 
 Corrections.
 None.
@@ -200,6 +205,46 @@ def hopfForced (w a b c e ν : ℝ) (V : ℂ) : Fin 3 → ℂ :=
   ring_nf
   rw [Complex.I_sq]
   ring
+
+/-- The characteristic polynomial `p(s) = det(sI − A) = s(s − b)(s − e) − w a(s − e) − w c d`. -/
+def hopfChar (w a b c d e : ℝ) (s : ℂ) : ℂ :=
+  s * (s - b) * (s - e) - (w : ℂ) * a * (s - e) - (w : ℂ) * c * d
+
+/-- The resolvent `(sI − A)⁻¹ v = adj(sI − A) v / p(s)` of the Hopf core. -/
+def hopfRes (w a b c d e : ℝ) (s : ℂ) (v : Fin 3 → ℂ) : Fin 3 → ℂ :=
+  (hopfChar w a b c d e s)⁻¹ •
+    ![(s - b) * (s - e) * v 0 + (w : ℂ) * (s - e) * v 1 + (w : ℂ) * c * v 2,
+      ((a : ℂ) * (s - e) + (c : ℂ) * d) * v 0 + s * (s - e) * v 1 + s * c * v 2,
+      (d : ℂ) * (s - b) * v 0 + (w : ℂ) * d * v 1 + (s * (s - b) - (w : ℂ) * a) * v 2]
+
+/-- **The resolvent of the Hopf core**: `(sI − A) hopfRes s v = v` whenever `p(s) ≠ 0`. -/
+@[tmio T, powerlib_foundation] theorem hopf_res {w a b c d e : ℝ} {s : ℂ}
+    (hp : hopfChar w a b c d e s ≠ 0) (v : Fin 3 → ℂ) :
+    s • hopfRes w a b c d e s v - (hopfMat w a b c d e).map (algebraMap ℝ ℂ) *ᵥ
+      hopfRes w a b c d e s v = v := by
+  set X : Fin 3 → ℂ :=
+    ![(s - b) * (s - e) * v 0 + (w : ℂ) * (s - e) * v 1 + (w : ℂ) * c * v 2,
+      ((a : ℂ) * (s - e) + (c : ℂ) * d) * v 0 + s * (s - e) * v 1 + s * c * v 2,
+      (d : ℂ) * (s - b) * v 0 + (w : ℂ) * d * v 1 + (s * (s - b) - (w : ℂ) * a) * v 2] with hX
+  have key : s • X - (hopfMat w a b c d e).map (algebraMap ℝ ℂ) *ᵥ X =
+      hopfChar w a b c d e s • v := by
+    funext i
+    fin_cases i <;>
+      simp [hX, hopfMat, hopfChar, Matrix.mulVec, dotProduct, Fin.sum_univ_three] <;> ring
+  rw [hopfRes, Matrix.mulVec_smul, smul_comm, ← smul_sub, key, smul_smul, inv_mul_cancel₀ hp,
+    one_smul]
+
+/-- **At a Hopf point the characteristic polynomial factors**: with `ν² = b e − w a`,
+`w(a e − c d) = −(b + e)ν²`, `p(s) = (s² + ν²)(s − (b + e))`. -/
+@[tmio T, powerlib_foundation] theorem hopfChar_eq {w a b c d e ν : ℝ}
+    (h1 : ν ^ 2 = b * e - w * a) (h2 : w * (a * e - c * d) = -(b + e) * ν ^ 2) (s : ℂ) :
+    hopfChar w a b c d e s = (s ^ 2 + (ν : ℂ) ^ 2) * (s - (b + e)) := by
+  have h1c : (w : ℂ) * a = b * e - (ν : ℂ) ^ 2 := by
+    have := congrArg (fun x : ℝ => (x : ℂ)) h1; push_cast at this; linear_combination this
+  have h2c : (w : ℂ) * (a * e - c * d) = -(b + e) * (ν : ℂ) ^ 2 := by
+    have := congrArg (fun x : ℝ => (x : ℂ)) h2; push_cast at this; linear_combination this
+  rw [hopfChar]
+  linear_combination (-(s : ℂ)) * h1c + h2c
 
 end HopfThree
 end powerlib.ParametricResonance
