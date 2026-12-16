@@ -1,7 +1,7 @@
 import theorem.Periodic.NeimarkSackerJetCandidate
 import theorem.Map.StrongResonanceNormalForm
 
-/-! # Strong resonance `1:4` on the band `|d| = |c₁|` for a map on `ℝⁿ`
+/-! # Strong resonance `1:4` on the band `|d| = |c₁|` for a map on `ℝⁿ` and a periodic orbit
 
 `theorem/Map/StrongResonanceNormalForm.lean` decides the band `ℓ₁ < 0`, `|d| = |c₁|` of the
 strong resonance `1:4` for a planar map from its Taylor polynomial `Pf` of degree five
@@ -31,17 +31,25 @@ planar map up to `O(‖x‖⁶)`.
   `W T(V x + φ x)` (`T = jetMap M Pj 5`) exist, and every such `Pf` decides `P` as above
   (`NeimarkSackerJetCandidate.candidate_of_jetMap` reads the hypotheses on `T` as hypotheses on
   `P`).
+* **A periodic orbit** (`orbit_of_resonance14_boundary`, with the candidate and `Pf` given for
+  the Taylor polynomial `T = jetPoly Mm Π 5` of the Poincaré map `Π` read on `Fin n → ℝ`;
+  `orbit_of_resonance14_boundary_constructed`, with them constructed): the same verdict for the
+  orbit, `Λ > 0` ⇒ orbitally stable and attracting, `Λ < 0` ⇒ orbitally unstable
+  (`NeimarkSackerHigherReduction.euclid_candidate`,
+  `AndronovWittCritical.orbit_stable_of_poincareMap`, `orbit_attracts_of_poincareMap`,
+  `orbit_unstable_of_poincareMap`); from a field of class `C⁶`
+  (`orbit_of_resonance14_boundary_field`, `Mm = sectionMatrix M f(p)`,
+  `Πⱼ = PoincareMapJet.poincareJet f x_* T j`).
 
 Scope.
 * The map semantics on `ℝⁿ = EuclideanSpace ℝ (Fin n)`; the expansion of order five of `P` at
   `p` is a hypothesis; the spectral hypothesis is the splitting `(V, W)` with `A = rotCLM μ` and
   the deflated map of norm below one after some power.
-* Periodic orbits (the Poincaré map read on `Fin n → ℝ`, as in
-  `NeimarkSackerHigherReduction.orbit_of_neimarkSacker_higher`) are not treated here; the
-  conversion would be `NeimarkSackerHigherReduction.euclid_candidate` and
-  `AndronovWittCritical.orbit_stable_of_poincareMap`, `orbit_attracts_of_poincareMap`,
-  `orbit_unstable_of_poincareMap`. `Λ = 0` and the band `ℓ₁ = 0` are not decided (as in the plane:
-  `theorem/Map/StrongResonanceDegenerate.lean`).
+* Periodic orbits: the expansion of order five of the Poincaré map `Π` is a hypothesis in
+  `orbit_of_resonance14_boundary`, `orbit_of_resonance14_boundary_constructed`, and is derived
+  from a field of class `C⁶` in `orbit_of_resonance14_boundary_field`
+  (`AndronovWittDegenerateField.exists_jet_poincareMap`). `Λ = 0` and the band `ℓ₁ = 0` are not
+  decided (as in the plane: `theorem/Map/StrongResonanceDegenerate.lean`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35;
@@ -52,12 +60,14 @@ planar jet of the restricted map is not formalized").
 Results.
 * **`resonance14_boundary_of_candidate`** — the map on `ℝⁿ`, candidate and `Pf` given.
 * **`exists_resonance14_boundary`** — the map on `ℝⁿ`, candidate and `Pf` constructed.
+* **`orbit_of_resonance14_boundary`**, **`orbit_of_resonance14_boundary_constructed`**,
+  **`orbit_of_resonance14_boundary_field`** — the periodic orbit through its Poincaré map.
 
 Corrections.
 None: an extension (the band `|d| = |c₁|` on `ℝⁿ`).
 
 Family and connection conclusions.
-None: static evidence on maps.
+None: static evidence on maps and on autonomous ODEs (orbital stability of a periodic orbit).
 -/
 
 noncomputable section
@@ -181,5 +191,211 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
   exact resonance14_boundary_of_candidate hμ h4 h2 hP hPp hMV hWM hWV hm hLm hρ₀ hTay
     (hasStrictFDerivAt_pairJetGraph H 5) (pairJetGraph_zero H 5) (W_pairJetGraph H 5 hWH) hDP hPf
     hsP hl hdc
+
+/-! ## A periodic orbit on the band `|d| = |c₁|` -/
+
+section Orbit
+
+open Set Matrix Function PoincareSection AndronovWittCritical NeimarkSackerHigherReduction
+open PoincareMapJet FlowDerivative
+
+variable {f : (Fin n → ℝ) → Fin n → ℝ} {K : NNReal}
+
+/-- **A periodic orbit at the strong resonance `1:4` on the band `|d| = |c₁|`.** Let `x_*`, `τ`
+and the Poincaré map `Π` be as in `StrongResonanceReduction.orbit_of_resonance14_of_candidate`
+(`Π` on the section, `f(p) ≠ 0`, `p = x_*(0)`), `DΠ(p) = Mm` with the pair `μ, μ̄ = ±i`
+(`|μ| = 1`, `μ⁴ = 1`, `μ² ≠ 1`) split off by `V`, `W` (`A = Map.rotCLM μ`, `Lm = Mm − V A W`
+Schur stable), the expansion of order five of `Π` (a **hypothesis**) with Taylor polynomial
+`T = jetPoly Mm Π 5`, a candidate `φ` (`φ(0) = 0`, `Dφ(0) = 0`, `W φ = 0`) whose defect for `T`
+is `O(‖x‖⁵)`, and `Pf = μ z + O(|z|²)` with `cplx(W T(V x + φ x)) = Pf(cplx x) + O(‖x‖⁶)`.
+With `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g` (`gⱼₖ = Pf.coeff (mono j k)`),
+`ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable and attracting, `Λ < 0` ⇒
+orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
+`NeimarkSackerHigherReduction.euclid_candidate` and `resonance14_boundary_of_candidate`). -/
+@[tmio T, powerlib_foundation] theorem orbit_of_resonance14_boundary (hfK : LipschitzWith K f)
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
+    (hsT : s ≤ T / 2)
+    (hsec : ∀ ξ, ‖ξ - xs 0‖ < r →
+      |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0)
+    (hPp : poincareMap hfK τ (xs 0) = xs 0) {Mm : Matrix (Fin n) (Fin n) ℝ}
+    (hPD : HasStrictFDerivAt (poincareMap hfK τ) (Matrix.toLin' Mm).toContinuousLinearMap (xs 0))
+    {μ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, Mm *ᵥ V x = V (Map.rotCLM μ x)) (hWM : ∀ e, W (Mm *ᵥ e) = Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = Mm *ᵥ e - V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {Cp ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖poincareMap hfK τ (xs 0 + e) - xs 0 - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 5, Pj j (fun _ => e)‖ ≤ Cp * ‖e‖ ^ 6)
+    {φ : ℝ² → (Fin n → ℝ)} (hφ : HasStrictFDerivAt φ (0 : ℝ² →L[ℝ] (Fin n → ℝ)) 0)
+    (hφ0 : φ 0 = 0) (hWφ : ∀ x, W (φ x) = 0)
+    (hD : (fun x : ℝ² => jetPoly Mm Pj 5 (V x + φ x) - V (W (jetPoly Mm Pj 5 (V x + φ x))) -
+      φ (W (jetPoly Mm Pj 5 (V x + φ x)))) =O[𝓝 0] fun x => ‖x‖ ^ 5)
+    {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - C μ * X 0))
+    (hs : (fun x : ℝ² => Map.cplx (W (jetPoly Mm Pj 5 (V x + φ x))) - ev Pf (Map.cplx x))
+      =O[𝓝 0] fun x => ‖x‖ ^ 6)
+    (hl : (conj μ * Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))).re < 0)
+    (hdc : ‖Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))‖ =
+      ‖Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))‖) :
+    (0 < r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
+        (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
+        (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) →
+      (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+        Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
+          Metric.infDist (x t) (range xs) < ε) ∧
+      ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+        Metric.infDist (x 0) (range xs) < c →
+          Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+      (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
+        (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
+        (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 →
+      ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
+        ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
+  obtain ⟨m, ρ, C', hm, hLm, hρ, hP', hPp', hTay', hMV', hWM', hWV', hφE', hφE0, hWφE, hDE,
+    hsE⟩ := euclid_candidate (N := 5) hPp hPD hMV hWM hWV hL hS hρ₀ hTay hφ hφ0 hWφ hD hs
+  obtain ⟨hst, hun⟩ := resonance14_boundary_of_candidate hμ h4 h2 hP' hPp' hMV' hWM' hWV' hm hLm
+    hρ hTay' hφE' hφE0 hWφE hDE hPf hsE hl hdc
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have hmap := hst h
+    exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
+      hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
+        hmap⟩
+  · exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
+      (hun h)
+
+/-- **A periodic orbit at the strong resonance `1:4` on the band `|d| = |c₁|`, with the
+candidate constructed.** Under the hypotheses of `orbit_of_resonance14_boundary` without `φ`
+and `Pf`: there are `j`-linear `Hⱼ` (`W Hⱼ = 0`) whose candidate `φ = pairJetGraph H 5` has
+defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
+(`NeimarkSackerJetCandidate.exists_pairJetCandidate`, no non-resonance), the planar polynomial
+`W T(V x + φ x)` has a complex expansion `Pf = μ z + O(|z|²)` to order five, and for every such
+`Pf` with `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable and attracting,
+`Λ < 0` ⇒ orbitally unstable. -/
+@[tmio T, powerlib_foundation] theorem orbit_of_resonance14_boundary_constructed
+    (hfK : LipschitzWith K f)
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
+    (hsT : s ≤ T / 2)
+    (hsec : ∀ ξ, ‖ξ - xs 0‖ < r →
+      |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0)
+    (hPp : poincareMap hfK τ (xs 0) = xs 0) {Mm : Matrix (Fin n) (Fin n) ℝ}
+    (hPD : HasStrictFDerivAt (poincareMap hfK τ) (Matrix.toLin' Mm).toContinuousLinearMap (xs 0))
+    {μ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, Mm *ᵥ V x = V (Map.rotCLM μ x)) (hWM : ∀ e, W (Mm *ᵥ e) = Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = Mm *ᵥ e - V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm)
+    {Pj : FormalMultilinearSeries ℝ (Fin n → ℝ) (Fin n → ℝ)} {Cp ρ₀ : ℝ} (hρ₀ : 0 < ρ₀)
+    (hTay : ∀ e, ‖e‖ ≤ ρ₀ → ‖poincareMap hfK τ (xs 0 + e) - xs 0 - Mm *ᵥ e -
+      ∑ j ∈ Finset.Icc 2 5, Pj j (fun _ => e)‖ ≤ Cp * ‖e‖ ^ 6) :
+    ∃ H : (j : ℕ) → ContinuousMultilinearMap ℝ (fun _ : Fin j => ℝ²) (Fin n → ℝ),
+      (∀ j v, W (H j v) = 0) ∧
+      (fun x : ℝ² => jetPoly Mm Pj 5 (V x + pairJetGraph H 5 x) -
+        V (W (jetPoly Mm Pj 5 (V x + pairJetGraph H 5 x))) -
+        pairJetGraph H 5 (W (jetPoly Mm Pj 5 (V x + pairJetGraph H 5 x)))) =O[𝓝 0]
+          (fun x => ‖x‖ ^ 5) ∧
+      (∃ Pf : MvPolynomial (Fin 2) ℂ, OrdGE 2 (Pf - C μ * X 0) ∧
+        (fun x : ℝ² => Map.cplx (W (jetPoly Mm Pj 5 (V x + pairJetGraph H 5 x))) -
+          ev Pf (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 6) ∧
+      ∀ Pf : MvPolynomial (Fin 2) ℂ, OrdGE 2 (Pf - C μ * X 0) →
+        (fun x : ℝ² => Map.cplx (W (jetPoly Mm Pj 5 (V x + pairJetGraph H 5 x))) -
+          ev Pf (Map.cplx x)) =O[𝓝 0] (fun x => ‖x‖ ^ 6) →
+        (conj μ * Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))).re < 0 →
+        ‖Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))‖ =
+          ‖Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))‖ →
+        (0 < r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
+            (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
+            (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) →
+          (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
+              Metric.infDist (x t) (range xs) < ε) ∧
+          ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < c →
+              Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+          (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
+            (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
+            (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 →
+          ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
+            ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
+  obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
+  set Mc := (Matrix.toLin' Mm).toContinuousLinearMap with hMc
+  have hLc : Mc - V.comp ((Map.rotCLM μ).comp W) = (Matrix.toLin' Lm).toContinuousLinearMap := by
+    ext1 e
+    exact (hL e).symm
+  have hsmall : ∀ δ > 0, ∃ k : ℕ, ‖(Mc - V.comp ((Map.rotCLM μ).comp W)) ^ k‖ < δ := by
+    rw [hLc]; exact pow_toLin_norm_small hS
+  have hTa := analyticAt_jetMap Mc Pj 5 0
+  have hT0 := jetMap_zero Mc Pj 5
+  have hTM := hasFDerivAt_jetMap Mc Pj 5
+  obtain ⟨H, hWH, hD⟩ := exists_pairJetCandidate hTa hT0 hTM hMV hWM hWV hAn hAs hsmall 5
+  obtain ⟨hσa, hσ0, hσd⟩ := planar_along_candidate hTa hT0 hTM hWM hWV H 5
+  refine ⟨H, hWH, hD, exists_cplx_expansion hσa hσ0 hσd (by norm_num),
+    fun Pf hPf hs hl hdc => ?_⟩
+  exact orbit_of_resonance14_boundary hfK hxs hT hper hne hr hsT hsec hPp hPD hμ h4 h2 hMV hWM
+    hWV hL hS hρ₀ hTay (hasStrictFDerivAt_pairJetGraph H 5) (pairJetGraph_zero H 5)
+    (W_pairJetGraph H 5 hWH) hD hPf hs hl hdc
+
+/-- **A periodic orbit at the strong resonance `1:4` on the band `|d| = |c₁|`, from the field.**
+`orbit_of_resonance14_boundary_constructed` for `f` of class `C⁶`, `Mm = sectionMatrix M f(p)`
+(`M` the monodromy) and `Πⱼ = PoincareMapJet.poincareJet f x_* T j`: the expansion of order five
+of the Poincaré map is derived from the field
+(`AndronovWittDegenerateField.exists_jet_poincareMap`), the candidate and `Pf` exist, and for
+every such `Pf` with `ℓ₁ < 0`, `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable and attracting, `Λ < 0`
+⇒ orbitally unstable. -/
+@[tmio T, powerlib_foundation] theorem orbit_of_resonance14_boundary_field
+    (hf : ContDiff ℝ (5 + 1) f) (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ}
+    (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T) (hper : Periodic xs T)
+    (hne : f (xs 0) ≠ 0) {μ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    (hMV : ∀ x, sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ V x =
+      V (Map.rotCLM μ x))
+    (hWM : ∀ e, W (sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e) =
+      Map.rotCLM μ (W e))
+    (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
+    (hL : ∀ e, Lm *ᵥ e = sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
+      V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm) :
+    ∃ H : (j : ℕ) → ContinuousMultilinearMap ℝ (fun _ : Fin j => ℝ²) (Fin n → ℝ),
+      (∀ j v, W (H j v) = 0) ∧
+      (fun x : ℝ² =>
+        jetPoly (sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)))
+          (poincareJet f xs T) 5 (V x + pairJetGraph H 5 x) -
+        V (W (jetPoly (sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)))
+          (poincareJet f xs T) 5 (V x + pairJetGraph H 5 x))) -
+        pairJetGraph H 5 (W (jetPoly (sectionMatrix (monodromy (variationalMatrix f xs) T 0)
+          (f (xs 0))) (poincareJet f xs T) 5 (V x + pairJetGraph H 5 x)))) =O[𝓝 0]
+            (fun x => ‖x‖ ^ 5) ∧
+      (∃ Pf : MvPolynomial (Fin 2) ℂ, OrdGE 2 (Pf - C μ * X 0) ∧
+        (fun x : ℝ² => Map.cplx (W (jetPoly (sectionMatrix (monodromy (variationalMatrix f xs)
+          T 0) (f (xs 0))) (poincareJet f xs T) 5 (V x + pairJetGraph H 5 x))) -
+            ev Pf (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 6) ∧
+      ∀ Pf : MvPolynomial (Fin 2) ℂ, OrdGE 2 (Pf - C μ * X 0) →
+        (fun x : ℝ² => Map.cplx (W (jetPoly (sectionMatrix (monodromy (variationalMatrix f xs)
+          T 0) (f (xs 0))) (poincareJet f xs T) 5 (V x + pairJetGraph H 5 x))) -
+            ev Pf (Map.cplx x)) =O[𝓝 0] (fun x => ‖x‖ ^ 6) →
+        (conj μ * Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))).re < 0 →
+        ‖Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))‖ =
+          ‖Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))‖ →
+        (0 < r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
+            (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
+            (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) →
+          (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
+              Metric.infDist (x t) (range xs) < ε) ∧
+          ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+            Metric.infDist (x 0) (range xs) < c →
+              Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+          (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
+            (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
+            (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 →
+          ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
+            ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
+  obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, Cp, ρ, hρ, hTay⟩ :=
+    AndronovWittDegenerateField.exists_jet_poincareMap (N := 5) hf hfK hxs hT hper hne
+      (by norm_num)
+  exact orbit_of_resonance14_boundary_constructed hfK hxs hT hper hne hr hsT hsec hPp hPD hμ h4
+    h2 hMV hWM hWV hL hS hρ hTay
+
+end Orbit
 
 end powerlib.Periodic.StrongResonanceBoundaryReduction
