@@ -1,5 +1,6 @@
 import theorem.Periodic.NeimarkSackerJetCandidate
 import theorem.Map.StrongResonanceNormalForm
+import theorem.Periodic.StrongResonanceReduction
 
 /-! # Strong resonance `1:4` on the band `|d| = |c₁|` for a map on `ℝⁿ` and a periodic orbit
 
@@ -39,7 +40,9 @@ planar map up to `O(‖x‖⁶)`.
 * **A periodic orbit** (`orbit_of_resonance14_boundary`, with the candidate and `Pf` given for
   the Taylor polynomial `T = jetPoly Mm Π 5` of the Poincaré map `Π` read on `Fin n → ℝ`;
   `orbit_of_resonance14_boundary_constructed`, with them constructed): the same verdict for the
-  orbit, `Λ > 0` ⇒ orbitally stable and attracting, `Λ < 0` ⇒ orbitally unstable
+  orbit, `Λ > 0` ⇒ orbitally stable and attracting, with the return rate
+  `‖Πᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴` (`O(k^{−1/4})`,
+  `StrongResonanceReduction.rate_of_euclidMap`), `Λ < 0` ⇒ orbitally unstable
   (`NeimarkSackerHigherReduction.euclid_candidate`,
   `AndronovWittCritical.orbit_stable_of_poincareMap`, `orbit_attracts_of_poincareMap`,
   `orbit_unstable_of_poincareMap`); from a field of class `C⁶`
@@ -54,7 +57,9 @@ Scope.
   `orbit_of_resonance14_boundary`, `orbit_of_resonance14_boundary_constructed`, and is derived
   from a field of class `C⁶` in `orbit_of_resonance14_boundary_field`
   (`AndronovWittDegenerateField.exists_jet_poincareMap`). `Λ = 0` and the band `ℓ₁ = 0` are not
-  decided (as in the plane: `theorem/Map/StrongResonanceDegenerate.lean`).
+  decided (as in the plane: `theorem/Map/StrongResonanceDegenerate.lean`). At the orbit: no
+  lower rate of the returns (only on the invariant surface of the map on `ℝⁿ`; uniform `k^{−1/4}`
+  is false: `StrongResonanceBoundary.r14Example_fast_ray`) and no rate in continuous time.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35;
@@ -250,7 +255,8 @@ Schur stable), the expansion of order five of `Π` (a **hypothesis**) with Taylo
 `T = jetPoly Mm Π 5`, a candidate `φ` (`φ(0) = 0`, `Dφ(0) = 0`, `W φ = 0`) whose defect for `T`
 is `O(‖x‖⁵)`, and `Pf = μ z + O(|z|²)` with `cplx(W T(V x + φ x)) = Pf(cplx x) + O(‖x‖⁶)`.
 With `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g` (`gⱼₖ = Pf.coeff (mono j k)`),
-`ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable and attracting, `Λ < 0` ⇒
+`ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable and attracting (returns
+`‖Πᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴`, `StrongResonanceReduction.rate_of_euclidMap`), `Λ < 0` ⇒
 orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
 `NeimarkSackerHigherReduction.euclid_candidate` and `resonance14_boundary_of_candidate`). -/
 @[tmio T, powerlib_foundation] theorem orbit_of_resonance14_boundary (hfK : LipschitzWith K f)
@@ -285,9 +291,12 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
       (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
         Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
           Metric.infDist (x t) (range xs) < ε) ∧
-      ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+      (∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
         Metric.infDist (x 0) (range xs) < c →
           Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+      ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
+        ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
+          B * ‖e‖ ^ 4) ∧
       (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
         (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
         (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 →
@@ -301,7 +310,7 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
   · have hmap := (hst h).1
     exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
-        hmap⟩
+        hmap, StrongResonanceReduction.rate_of_euclidMap (hst h).2.1⟩
   · exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
       (hun h)
 
@@ -351,9 +360,12 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
           (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
               Metric.infDist (x t) (range xs) < ε) ∧
-          ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+          (∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < c →
               Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+          ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
+            ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
+              B * ‖e‖ ^ 4) ∧
           (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
             (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
             (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 →
@@ -434,8 +446,10 @@ every such `Pf` with `ℓ₁ < 0`, `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, Cp, ρ, hρ, hTay⟩ :=
     AndronovWittDegenerateField.exists_jet_poincareMap (N := 5) hf hfK hxs hT hper hne
       (by norm_num)
-  exact orbit_of_resonance14_boundary_constructed hfK hxs hT hper hne hr hsT hsec hPp hPD hμ h4
-    h2 hMV hWM hWV hL hS hρ hTay
+  obtain ⟨H, hWH, hD, hPf, hv⟩ := orbit_of_resonance14_boundary_constructed hfK hxs hT hper hne
+    hr hsT hsec hPp hPD hμ h4 h2 hMV hWM hWV hL hS hρ hTay
+  exact ⟨H, hWH, hD, hPf, fun Pf a b c d => ⟨fun h => ⟨((hv Pf a b c d).1 h).1,
+    ((hv Pf a b c d).1 h).2.1⟩, (hv Pf a b c d).2⟩⟩
 
 end Orbit
 
