@@ -35,7 +35,8 @@ for every stable block in Jordan form.
   modal matrices in the Jordan basis.
 * Contraction (`eig_jordan`, `spectralRadius_expS_jordan`): every eigenvalue of
   `V (diag(λ) + N) W` is some `λᵢ`, so `Re λᵢ < 0` gives `ρ(e^{TA_s}) < 1` for `T > 0`.
-* Verdicts (`jordan_third_order`, `jordan_fourth_order`): on the first-order boundary with
+* Verdicts (`jordan_third_order`, `jordan_fourth_order`, in physical coordinates
+  `physical_jordan_fourth_order`): on the first-order boundary with
   `blockMixed = 0`, the sign of the Jordan-form `resThirdK` decides; if it vanishes, the sign of
   the Jordan-form `resFourthK` decides (inside the unit circle / Floquet unstable, small `ε > 0`).
 
@@ -68,7 +69,7 @@ Results.
 * `secondM_thirdK_jordan`, `coeffs4_jordan`, `fourthK_jordan`, `core_jordan` — the second-,
   third- and fourth-order quantities with the Jordan resolvents.
 * `eig_jordan`, `spectralRadius_expS_jordan` — contraction of a Jordan block with `Re λᵢ < 0`.
-* `jordan_third_order`, `jordan_fourth_order` — the verdicts.
+* `jordan_third_order`, `jordan_fourth_order`, `physical_jordan_fourth_order` — the verdicts.
 
 Corrections.
 None: an extension (defective stable blocks in modal form).
@@ -648,5 +649,49 @@ instability, for all small `ε > 0`. -/
     exact hk
   have h := resolvent_fourth_order hω As A B hρ hs hb hm hk'
   rwa [← core_fourth_resolvent_form s d ω As A B, hJ.2.2] at h
+
+/-- **The fourth-order verdict in physical coordinates for a stable block in Jordan form.** Let
+`Q A₀c P = diag(complexSymm(0, ω/2), A_s)` (`P Q = Q P = 1`), `A_s = V (diag(λ) + N) W`
+(`W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`, `Re λᵢ < 0`), `A = Q A₁ P`, `B = Q A₀' P`, on the
+first-order boundary `shiftRe B² + shiftIm B² = |g/2|²`, `shiftRe B < 0`, with
+`blockMixed 0 0 ω A_s A B = 0` and the Jordan-form
+`resThirdK (ω/2) (jordanRes (ω/2) λ N q) (stab W V (coreC 0 0 B)) (stab W V (coreP A))
+(stab W V (coreP Ā)) = 0`. Then the Jordan-form `resFourthK` of the same data `> 0` puts every
+Floquet multiplier of `A₀c + ε(A₀' + Re{A₁ e^{jωt}})` inside the unit circle and `< 0` gives
+Floquet instability, for all small `ε > 0` (`ModalFourthOrder.physical_resolvent_fourth_order`,
+`spectralRadius_expS_jordan`, `core_jordan`). -/
+@[tmio T, powerlib_foundation] theorem physical_jordan_fourth_order {X : Type*} [Fintype X]
+    [DecidableEq X] {ω : ℝ} (hω : 0 < ω) {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
+    (hlam : ∀ i, (lam i).re < 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ}
+    (hA0 : Q * A0c * P = fromBlocks (Transform.complexSymm 0 (ω / 2)) 0 0 As)
+    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) {A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    {B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (hA : Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ) = A) (hB : Q * A0' * P = B)
+    (hs : shiftRe B < 0)
+    (hb : shiftRe B ^ 2 + shiftIm B ^ 2 = ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hm : BlockCoreClosedForm.blockMixed 0 0 ω As A B = 0)
+    (hk : resThirdK (ω / 2) (jordanRes (ω / 2) lam N q) (stab W V (coreC 0 0 B))
+      (stab W V (coreP A)) (stab W V (coreP (A.map star))) = 0) :
+    (0 < resFourthK (ω / 2) (jordanRes (ω / 2) lam N q) (stab W V (coreC 0 0 B))
+        (stab W V (coreP A)) (stab W V (coreP (A.map star))) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (resFourthK (ω / 2) (jordanRes (ω / 2) lam N q) (stab W V (coreC 0 0 B))
+          (stab W V (coreP A)) (stab W V (coreP (A.map star))) < 0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) := by
+  have hρ := spectralRadius_expS_jordan hWV hAs hlam hc hN (T := 2 * Real.pi / ω) (by positivity)
+  have hJ := core_jordan 0 0 ω hWV hAs (fun i => (hlam i).ne) hc hN A B
+  have hk' : resThirdK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
+      (coreP (A.map star)) = 0 := by
+    rw [← (core_resolvent_form 0 0 ω As A B).2, hJ.2.1]
+    exact hk
+  have h := physical_resolvent_fourth_order hω hPQ hQP As hA0 A0' A1 hA hB hρ hs hb hm hk'
+  rwa [← core_fourth_resolvent_form 0 0 ω As A B, hJ.2.2] at h
 
 end powerlib.ParametricResonance.JordanStableBlock

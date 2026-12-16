@@ -37,19 +37,22 @@ resolvents `(jmν − l)⁻¹` become the matrices `R(m) = (jmν − A_s)⁻¹` 
   `ModalThirdOrder.modalRes` is a finite sum over the modes (`pathW_modalRes`:
   `∑ᵢⱼₗ uᵢKᵢⱼK'ⱼₗwₗ/((jmν − λᵢ)(jnν − λⱼ)(jkν − λₗ))`; `pathW_modalRes_RRKR`,
   `pathW_modalRes_RKRR`, `pathW_modalRes_RRR`).
-* Verdicts (`resolvent_fourth_order`, `modal_fourth_order`): for every stable block with
+* Verdicts (`resolvent_fourth_order`, `modal_fourth_order`, and in physical coordinates
+  `physical_resolvent_fourth_order`, `physical_modal_fourth_order`): for every stable block with
   `ρ(e^{TA_s}) < 1`, on the first-order boundary of `BlockCoreClosedForm.block_boundary` with
   `BlockCoreClosedForm.blockMixed = 0` and `ModalThirdOrder.resThirdK = 0`, `resFourthK > 0`
   gives every Floquet multiplier inside the unit circle and `resFourthK < 0` Floquet
   instability, for all small `ε > 0`; for `A_s = V diag(λ) W`, `Re λᵢ < 0`, with the modal sums.
+  In physical coordinates (`Q A₀c P = diag(complexSymm(0, ω/2), A_s)`, `A = Q A₁ P`,
+  `B = Q A₀' P`, `s = d = 0`) the same signs decide for `A₀c + ε(A₀' + Re{A₁ e^{jωt}})`.
 
 Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite) with real harmonic data; any
   real `A_s` and any `ν` (Lean's matrix inverse, as in `ModalThirdOrder`); the verdict for
   `ω > 0`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, and all sufficiently small `ε > 0`.
-* Not covered here: the three-resolvent words for a defective (Jordan) stable block (the
-  analogue of `JordanStableBlock.path2_jordanRes`), and the coefficients beyond fourth order in
-  resolvent form
+* Defective (Jordan) stable blocks: `JordanStableBlock` (`pathW_jordanRes`, …,
+  `jordan_fourth_order`, `physical_jordan_fourth_order`).
+* Not covered here: the coefficients beyond fourth order in resolvent form
   (every order is decided through `AllOrdersIdentification.harmK` with `a_k`, `b_k` from the
   recursion `BlockAllOrdersHarmonic.cS`).
 * Generic mathematics; no model family.
@@ -74,6 +77,8 @@ Results.
   `pathW_modalRes_RRKR`, `pathW_modalRes_RKRR`, `pathW_modalRes_RRR` — diagonalizable stable
   blocks.
 * `resolvent_fourth_order`, `modal_fourth_order` — the verdicts.
+* `physical_resolvent_fourth_order`, `physical_modal_fourth_order` — the verdicts in physical
+  coordinates.
 
 Corrections.
 None: an extension (the fourth order of `ModalThirdOrder`, the larger stable blocks of
@@ -1704,5 +1709,96 @@ negative gives Floquet instability, for all small `ε > 0`. -/
     core_fourth_modal s d ω hWV hAs (fun i => (hlam i).ne) A B] at h
 
 end Modal
+
+/-! ## Physical coordinates -/
+
+section Physical
+
+open Transform (complexSymm)
+
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+/-- **The fourth-order verdict in physical coordinates, in resolvent form for every stable
+block.** Let `Q A₀c P = diag(complexSymm(0, ω/2), A_s)` (`P Q = Q P = 1`, `ρ(e^{TA_s}) < 1`,
+`T = 2π/ω`), `A = Q A₁ P`, `B = Q A₀' P` (the modal modulation and constant part), on the
+first-order boundary `shiftRe B² + shiftIm B² = |g/2|²`, `shiftRe B < 0` (`g = u A₁₁ r̄`), with
+`BlockCoreClosedForm.blockMixed 0 0 ω A_s A B = 0` and
+`ModalThirdOrder.resThirdK (ω/2) R (coreC 0 0 B) (coreP A) (coreP Ā) = 0` (`R` the resolvents
+of `A_s`). Then `resFourthK (ω/2) R (coreC 0 0 B) (coreP A) (coreP Ā) > 0` puts every Floquet
+multiplier of `A₀c + ε(A₀' + Re{A₁ e^{jωt}})` inside the unit circle and `< 0` gives Floquet
+instability, for all small `ε > 0` (`resolvent_fourth_order`,
+`BlockThirdOrderClosedForm.physical_transfer`). -/
+@[tmio T, powerlib_foundation] theorem physical_resolvent_fourth_order {ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) {A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    {B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (hA : Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ) = A) (hB : Q * A0' * P = B)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (hs : shiftRe B < 0)
+    (hb : shiftRe B ^ 2 + shiftIm B ^ 2 = ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hm : BlockCoreClosedForm.blockMixed 0 0 ω As A B = 0)
+    (hk : resThirdK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
+      (coreP (A.map star)) = 0) :
+    (0 < resFourthK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
+        (coreP (A.map star)) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (resFourthK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
+          (coreP (A.map star)) < 0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) := by
+  have h := resolvent_fourth_order (s := 0) (d := 0) hω As A B hρ (by linarith)
+    (by rw [zero_sub, zero_sub, neg_sq, neg_sq]; exact hb) hm hk
+  subst hA hB
+  obtain ⟨t1, t2⟩ := BlockThirdOrderClosedForm.physical_transfer hω hPQ hQP As hA0 A0' A1
+  exact ⟨fun hp => t1 (h.1 hp), fun hn => t2 (h.2 hn)⟩
+
+/-- **The fourth-order verdict in physical coordinates for a diagonalizable stable block**, the
+fourth-order analogue of `ModalThirdOrder.physical_modal_third_order`. Let
+`Q A₀c P = diag(complexSymm(0, ω/2), A_s)` (`P Q = Q P = 1`), `A_s = V diag(λ) W` (`W V = 1`,
+`Re λᵢ < 0`), `A = Q A₁ P`, `B = Q A₀' P`, on the first-order boundary
+`shiftRe B² + shiftIm B² = |g/2|²`, `shiftRe B < 0`, with `blockMixed 0 0 ω A_s A B = 0` and the
+modal `resThirdK (ω/2) (modalRes (ω/2) λ) (stab W V (coreC 0 0 B)) (stab W V (coreP A))
+(stab W V (coreP Ā)) = 0`. Then the modal sum
+`resFourthK (ω/2) (modalRes (ω/2) λ) (stab W V (coreC 0 0 B)) (stab W V (coreP A))
+(stab W V (coreP Ā)) > 0` puts every Floquet multiplier of `A₀c + ε(A₀' + Re{A₁ e^{jωt}})`
+inside the unit circle and `< 0` gives Floquet instability, for all small `ε > 0`. -/
+@[tmio T, powerlib_foundation] theorem physical_modal_fourth_order {ω : ℝ} (hω : 0 < ω)
+    {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ}
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) {A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    {B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (hA : Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ) = A) (hB : Q * A0' * P = B)
+    (hs : shiftRe B < 0)
+    (hb : shiftRe B ^ 2 + shiftIm B ^ 2 = ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hm : BlockCoreClosedForm.blockMixed 0 0 ω As A B = 0)
+    (hk : resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B)) (stab W V (coreP A))
+      (stab W V (coreP (A.map star))) = 0) :
+    (0 < resFourthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B))
+        (stab W V (coreP A)) (stab W V (coreP (A.map star))) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (resFourthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B))
+          (stab W V (coreP A)) (stab W V (coreP (A.map star))) < 0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) := by
+  have hρ := spectralRadius_expS_modal hWV hAs hlam (T := 2 * Real.pi / ω) (by positivity)
+  have hk' : resThirdK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
+      (coreP (A.map star)) = 0 := by
+    rw [← (core_resolvent_form 0 0 ω As A B).2,
+      (core_modal 0 0 ω hWV hAs (fun i => (hlam i).ne) A B).2]
+    exact hk
+  have h := physical_resolvent_fourth_order hω hPQ hQP As hA0 A0' A1 hA hB hρ hs hb hm hk'
+  rwa [← core_fourth_resolvent_form 0 0 ω As A B,
+    core_fourth_modal 0 0 ω hWV hAs (fun i => (hlam i).ne) A B] at h
+
+end Physical
 
 end powerlib.ParametricResonance.ModalFourthOrder
