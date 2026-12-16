@@ -31,7 +31,10 @@ planar step does. This file replaces that step by `theorem/Map/StrongResonance.l
   `orbit_of_resonance14_of_candidate`, `orbit_of_resonance13_cubic_of_candidate`) and
   `orbit_unstable_of_resonance13`; in the stable cases the returns satisfy
   `‖Πᵏ(p + e) − p‖² (1 + A k ‖e‖²) ≤ B ‖e‖²` (`‖Πᵏ(p + e) − p‖ = O(k^{−1/2})`), the rate of the
-  map on `ℝⁿ` read on `Fin n → ℝ` (`rate_of_euclidMap`).
+  map on `ℝⁿ` read on `Fin n → ℝ` (`rate_of_euclidMap`), and on the invariant surface
+  `x ↦ p + V x + y(x)` of `Π` (`y − H(x, x) = O(‖x‖³)`, `W y = 0`) the lower bound
+  `‖V x + y x‖² ≤ B ‖Πᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)`, so the returns from the
+  surface are `≍ k^{−1/2}` (`surface_of_euclidMap`, `lower_rate_of_euclidMap`).
 
 Scope.
 * As in `theorem/Periodic/NeimarkSackerReduction.lean` and
@@ -44,10 +47,11 @@ Scope.
 * `H` exists by `NeimarkSackerReduction.exists_bilin_homological` (no non-resonance), as in
   `AndronovWittDegenerate.orbit_of_neimarkSacker`. On `ℝⁿ` the verdicts and, in the stable
   cases, the algebraic rates are transferred (`ReducedMapRate.rate_of_reduced`); at the periodic
-  orbit the verdicts and the upper rate of the returns (`rate_of_euclidMap`); not stated: the
-  lower rate of the returns on the invariant surface and a rate in continuous time
-  (`ReturnRate.rate_between_returns` needs the two-sided rate at the returns, solutions on all of
-  `ℝ` and flight times read off `τ` along the orbit). At `1:4`
+  orbit the verdicts, the upper rate of the returns (`rate_of_euclidMap`) and their lower rate
+  on the invariant surface of `Π` (`lower_rate_of_euclidMap`); off the surface there is no lower
+  rate in general (an orbit on the strong stable fibre converges geometrically). Not stated: a
+  rate in continuous time (`ReturnRate.rate_between_returns` needs the two-sided rate at the
+  returns, solutions on all of `ℝ` and flight times read off `τ` along the orbit). At `1:4`
   the cases `ℓ₁ < 0`, `|d| = |c₁| > 0` and `ℓ₁ = 0`, `|d| ≤ |c₁|` are not decided by the cubic
   jet (`Map.resonance14_equal_undecided`, `Map.ns_lyapunov_zero_undecided`); the fifth-order
   verdict on the band `ℓ₁ < 0`, `|d| = |c₁|` for a map on `ℝⁿ` (candidate of order five, planar
@@ -67,7 +71,8 @@ Results.
 * `candidate_jet`, `exists_candidate` — the restricted map along the quadratic candidate.
 * `resonance14_of_jet`, `exists_resonance14`, `resonance13_cubic_of_jet`,
   `resonance13_unstable_of_jet` — the fixed point on `ℝⁿ`.
-* `rate_of_euclidMap` — a rate of `FlipOrbit.euclidMap F` read for `F`.
+* `rate_of_euclidMap`, `surface_of_euclidMap`, `lower_rate_of_euclidMap` — a rate, an invariant
+  surface and a lower rate along it of `FlipOrbit.euclidMap F` read for `F`.
 * `orbit_of_resonance14_of_candidate`, `orbit_of_resonance13_cubic_of_candidate`,
   `orbit_of_resonance14`, `orbit_of_resonance13_cubic`, `orbit_unstable_of_resonance13` — the
   periodic orbit.
@@ -515,7 +520,8 @@ set_option maxHeartbeats 1000000 in
 /-- **The splitting and the candidate read on `ℝⁿ`.** The data of `resonance14_of_jet` in the
 coordinates `Fin n → ℝ` (`Mm V = V A`, `W Mm = A W`, `W V = I`, `Lm = Mm − V A W` Schur stable,
 the expansion of order three, `H` with `W H(x, x) = 0` and `H(A x, A x) − Lm H(x, x) = Q Π₂(V x,
-V x)`, and the planar jet `hσ`) give the same data for `euclidMap F` on `ℝⁿ`. -/
+V x)`, and the planar jet `hσ`) give the same data for `euclidMap F` on `ℝⁿ`, with
+`V_E = ε⁻¹ ∘ V`, `W_E = W ∘ ε`, `H_E = ε⁻¹ ∘ H` (`ε = EuclideanSpace.equiv`). -/
 @[tmio T, powerlib_foundation] private theorem euclid_data {F : (Fin n → ℝ) → Fin n → ℝ}
     {p : Fin n → ℝ} {Mm : Matrix (Fin n) (Fin n) ℝ}
     (hF : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap p) (hFp : F p = p)
@@ -549,7 +555,10 @@ V x)`, and the planar jet `hσ`) give the same data for `euclidMap F` on `ℝⁿ
           pairProj VE WE (PjE 2 (fun _ => VE x))) ∧
       (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + WE (PjE 2 (fun _ => VE x + HE x x) +
         PjE 3 (fun _ => VE x + HE x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0]
-          fun x => ‖x‖ ^ 4 := by
+          (fun x => ‖x‖ ^ 4) ∧
+      VE = (((EuclideanSpace.equiv (Fin n) ℝ).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ).comp V) ∧
+      WE = W.comp ((EuclideanSpace.equiv (Fin n) ℝ : ℝⁿ →L[ℝ] (Fin n → ℝ))) ∧
+      ∀ x y, HE x y = (EuclideanSpace.equiv (Fin n) ℝ).symm (H x y) := by
   obtain ⟨ρ, C', hρ, hP', hPp', hTay'⟩ :=
     NeimarkSackerReduction.euclidMap_expansion hF hFp hρ₀ hTay
   set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
@@ -597,7 +606,7 @@ V x)`, and the planar jet `hσ`) give the same data for `euclidMap F` on `ℝⁿ
     have e1 : VE x + HE x x = ε.symm (V x + H x x) := by rw [hVEa, hHEa, map_add]
     rw [e1, hPjEa, hPjEa, ← map_add, hWEa, ContinuousLinearEquiv.apply_symm_apply]
   exact ⟨VE, WE, HE, PjE, m, ρ, C', hρ, hP', hPp', hMV', hWM', hWV', hm, hLm, hTay', hWH', hH',
-    hσ'⟩
+    hσ', hVE, hWE, hHEa⟩
 
 /-- **A rate of `euclidMap F` read for `F`.** If the iterates of `FlipOrbit.euclidMap F` (the map
 `F` of `Fin n → ℝ` read on `ℝⁿ`) satisfy `‖Pᵏ(p + e) − p‖^q (1 + A k ‖e‖^q) ≤ B ‖e‖^q` near the
@@ -655,6 +664,115 @@ constants (the two norms are equivalent; `FlipOrbit.iterate_euclidMap`). -/
     _ ≤ a ^ q * (B * (b ^ q * ‖e‖ ^ q)) := by gcongr
     _ = a ^ q * B * b ^ q * ‖e‖ ^ q := by ring
 
+local notation "εE" => EuclideanSpace.equiv (Fin n) ℝ
+
+/-- **An invariant surface of `euclidMap F` read for `F`.** If the surface
+`x ↦ ε⁻¹ p + ε⁻¹ V x + y(x)` of `FlipOrbit.euclidMap F` (`ε = EuclideanSpace.equiv`) is close to
+`ε⁻¹ ∘ φ` and invariant near `ε⁻¹ p` (`P(ε⁻¹ p + ε⁻¹ V x + y x) = ε⁻¹ p + ε⁻¹ V w + y w`,
+`w = W(ε(P(…) − ε⁻¹ p))`), then `ε ∘ y` is as close to `φ` and the surface
+`x ↦ p + V x + ε(y x)` of `F` on `Fin n → ℝ` is invariant near `p` in the same sense. -/
+@[tmio T, powerlib_foundation] theorem surface_of_euclidMap {F : (Fin n → ℝ) → Fin n → ℝ}
+    {p : Fin n → ℝ} {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²}
+    {φ : ℝ² → Fin n → ℝ} {N : ℕ} {y : ℝ² → ℝⁿ}
+    (hy : (fun x => y x - (εE).symm (φ x)) =O[𝓝 0] fun x => ‖x‖ ^ N)
+    (hinv : ∃ ρ > 0, ∀ x, ‖(εE).symm (V x) + y x‖ < ρ →
+      euclidMap F ((εE).symm p + ((εE).symm (V x) + y x)) = (εE).symm p +
+        ((εE).symm (V (W (εE (euclidMap F ((εE).symm p + ((εE).symm (V x) + y x)) -
+          (εE).symm p)))) +
+        y (W (εE (euclidMap F ((εE).symm p + ((εE).symm (V x) + y x)) - (εE).symm p))))) :
+    (fun x => εE (y x) - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧
+      ∃ ρ > 0, ∀ x, ‖V x + εE (y x)‖ < ρ →
+        F (p + (V x + εE (y x))) = p + (V (W (F (p + (V x + εE (y x))) - p)) +
+          εE (y (W (F (p + (V x + εE (y x))) - p)))) := by
+  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
+  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  obtain ⟨ρ, hρ, hcj⟩ := hinv
+  set b := ‖εS‖ + 1 with hb
+  have hb0 : 0 < b := by positivity
+  have hεb : ∀ v : Fin n → ℝ, ‖ε.symm v‖ ≤ b * ‖v‖ := fun v =>
+    (εS.le_opNorm v).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
+  refine ⟨((εL.isBigO_comp _ _).trans hy).congr_left fun x => ?_, ρ / b, div_pos hρ hb0,
+    fun x hx => ?_⟩
+  · show ε (y x - ε.symm (φ x)) = ε (y x) - φ x
+    rw [map_sub, ContinuousLinearEquiv.apply_symm_apply]
+  · set z := V x + ε (y x) with hzdef
+    have hz : ε.symm z = ε.symm (V x) + y x := by
+      rw [hzdef, map_add, ContinuousLinearEquiv.symm_apply_apply]
+    have hxρ : ‖ε.symm (V x) + y x‖ < ρ := by
+      rw [← hz]
+      calc ‖ε.symm z‖ ≤ b * ‖z‖ := hεb z
+        _ < b * (ρ / b) := mul_lt_mul_of_pos_left hx hb0
+        _ = ρ := by field_simp
+    have hE : euclidMap F (ε.symm p + (ε.symm (V x) + y x)) = ε.symm (F (p + z)) := by
+      rw [← hz, ← map_add]
+      show ε.symm (F (ε (ε.symm (p + z)))) = _
+      rw [ContinuousLinearEquiv.apply_symm_apply]
+    have h := hcj x hxρ
+    have hw : ε (ε.symm (F (p + z)) - ε.symm p) = F (p + z) - p := by
+      rw [← map_sub, ContinuousLinearEquiv.apply_symm_apply]
+    rw [hE, hw] at h
+    have h' := congrArg ε h
+    rwa [ContinuousLinearEquiv.apply_symm_apply, map_add, map_add,
+      ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply] at h'
+
+/-- **A lower rate along a surface of `euclidMap F` read for `F`.** If the returns of
+`FlipOrbit.euclidMap F` from the surface `x ↦ ε⁻¹ p + ε⁻¹ V x + y(x)` satisfy
+`‖ε⁻¹ V x + y x‖^q ≤ B ‖Pᵏ(ε⁻¹ p + ε⁻¹ V x + y x) − ε⁻¹ p‖^q (1 + B k ‖ε⁻¹ V x + y x‖^q)` for
+`‖x‖ < δ` with `Q x`, then the iterates of `F` from `x ↦ p + V x + ε(y x)` satisfy the same bound
+for `‖x‖ < δ` with `Q x`, with another constant (the two norms are equivalent). -/
+@[tmio T, powerlib_foundation] theorem lower_rate_of_euclidMap {F : (Fin n → ℝ) → Fin n → ℝ}
+    {p : Fin n → ℝ} {V : ℝ² →L[ℝ] (Fin n → ℝ)} {y : ℝ² → ℝⁿ} {q : ℕ} {Q : ℝ² → Prop}
+    (h : ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → Q x → ∀ k : ℕ,
+      ‖(εE).symm (V x) + y x‖ ^ q ≤
+        B * ‖(euclidMap F)^[k] ((εE).symm p + ((εE).symm (V x) + y x)) - (εE).symm p‖ ^ q *
+          (1 + B * k * ‖(εE).symm (V x) + y x‖ ^ q)) :
+    ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → Q x → ∀ k : ℕ,
+      ‖V x + εE (y x)‖ ^ q ≤
+        B * ‖F^[k] (p + (V x + εE (y x))) - p‖ ^ q * (1 + B * k * ‖V x + εE (y x)‖ ^ q) := by
+  obtain ⟨δ, hδ, B, hB, hr⟩ := h
+  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
+  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  set a := ‖εL‖ + 1 with ha
+  set b := ‖εS‖ + 1 with hb
+  have ha0 : 0 < a := by positivity
+  have hb0 : 0 < b := by positivity
+  have hεa : ∀ z : ℝⁿ, ‖ε z‖ ≤ a * ‖z‖ := fun z =>
+    (εL.le_opNorm z).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
+  have hεb : ∀ v : Fin n → ℝ, ‖ε.symm v‖ ≤ b * ‖v‖ := fun v =>
+    (εS.le_opNorm v).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
+  set B' := max (a ^ q * B * b ^ q) (B * b ^ q) with hB'
+  have hbq : 0 < b ^ q := pow_pos hb0 q
+  refine ⟨δ, hδ, B', lt_max_of_lt_right (mul_pos hB hbq), fun x hx hQ k => ?_⟩
+  set z := V x + ε (y x) with hzdef
+  have hz : ε.symm z = ε.symm (V x) + y x := by
+    rw [hzdef, map_add, ContinuousLinearEquiv.symm_apply_apply]
+  have hit : (euclidMap F)^[k] (ε.symm p + ε.symm z) - ε.symm p = ε.symm (F^[k] (p + z) - p) := by
+    rw [iterate_euclidMap, ← map_add, ContinuousLinearEquiv.apply_symm_apply, map_sub]
+  have hr' := hr x hx hQ k
+  rw [← hz, hit] at hr'
+  have hzZ : ‖z‖ ≤ a * ‖ε.symm z‖ := by
+    have := hεa (ε.symm z); rwa [ContinuousLinearEquiv.apply_symm_apply] at this
+  have h1 : ‖z‖ ^ q ≤ a ^ q * ‖ε.symm z‖ ^ q := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) hzZ q
+  have h2 : ‖ε.symm (F^[k] (p + z) - p)‖ ^ q ≤ b ^ q * ‖F^[k] (p + z) - p‖ ^ q := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hεb _) q
+  have h3 : ‖ε.symm z‖ ^ q ≤ b ^ q * ‖z‖ ^ q := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hεb _) q
+  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  calc ‖z‖ ^ q ≤ a ^ q * ‖ε.symm z‖ ^ q := h1
+    _ ≤ a ^ q * (B * ‖ε.symm (F^[k] (p + z) - p)‖ ^ q * (1 + B * k * ‖ε.symm z‖ ^ q)) :=
+        mul_le_mul_of_nonneg_left hr' (by positivity)
+    _ ≤ a ^ q * (B * (b ^ q * ‖F^[k] (p + z) - p‖ ^ q) * (1 + B * k * (b ^ q * ‖z‖ ^ q))) := by
+        gcongr
+    _ = (a ^ q * B * b ^ q) * ‖F^[k] (p + z) - p‖ ^ q * (1 + (B * b ^ q) * k * ‖z‖ ^ q) := by
+        ring
+    _ ≤ B' * ‖F^[k] (p + z) - p‖ ^ q * (1 + B' * k * ‖z‖ ^ q) := by
+        have e1 : a ^ q * B * b ^ q ≤ B' := le_max_left _ _
+        have e2 : B * b ^ q ≤ B' := le_max_right _ _
+        gcongr
+
 /-- **A periodic orbit at the strong resonance `1:4`.** Let `x_*`, `τ` and the Poincaré map `Π`
 be as in `AndronovWittDegenerate.orbit_unstable_of_neimarkSacker` (`Π` on the section, `f(p) ≠ 0`,
 `p = x_*(0)`), with `DΠ(p) = Mm` having the pair `μ, μ̄ = ±i` (`|μ| = 1`, `μ⁴ = 1`, `μ² ≠ 1`) split
@@ -663,7 +781,10 @@ off by `V`, `W` (`A = Map.rotCLM μ`), the rest of the spectrum inside the unit 
 candidate `H` and the third-order complex Taylor coefficients `g` of the planar polynomial
 `A x + W(Π₂(γ, γ) + Π₃(γ, γ, γ))`, `γ = V x + H(x, x)`. With `c₁ = Map.nsCoeff μ g`,
 `d = Map.r14Coeff μ g`: `|d| < |c₁|`, `Re(μ̄ c₁) < 0` ⇒ orbitally stable and attracting, with the
-return rate `‖Πᵏ(p + e) − p‖² (1 + A k ‖e‖²) ≤ B ‖e‖²` for `‖e‖ < δ` (`rate_of_euclidMap`);
+return rate `‖Πᵏ(p + e) − p‖² (1 + A k ‖e‖²) ≤ B ‖e‖²` for `‖e‖ < δ` (`rate_of_euclidMap`) and,
+on an invariant surface `x ↦ p + V x + y(x)` of `Π` (`y − H(x, x) = O(‖x‖³)`, `W y = 0`), the
+lower bound `‖V x + y x‖² ≤ B ‖Πᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)`
+(`surface_of_euclidMap`, `lower_rate_of_euclidMap`);
 `Re(μ̄ c₁) > 0` ⇒ orbitally unstable (every `d`); `|c₁| < |d|` ⇒ orbitally unstable. -/
 @[tmio T, powerlib_foundation] theorem orbit_of_resonance14_of_candidate (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
@@ -694,9 +815,17 @@ return rate `‖Πᵏ(p + e) − p‖² (1 + A k ‖e‖²) ≤ B ‖e‖²` for
       (∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
         Metric.infDist (x 0) (range xs) < c →
           Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
-      ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
+      (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
         ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2 * (1 + A * k * ‖e‖ ^ 2) ≤
           B * ‖e‖ ^ 2) ∧
+      ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - H x x) =O[𝓝 0] (fun x => ‖x‖ ^ 3) ∧
+        (∀ x, W (y x) = 0) ∧
+        (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
+          xs 0 + (V (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)) +
+            y (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)))) ∧
+        ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+          ‖V x + y x‖ ^ 2 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
+            (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
     (0 < (conj μ * Map.nsCoeff μ g).re →
       ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
         ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) ∧
@@ -704,14 +833,19 @@ return rate `‖Πᵏ(p + e) − p‖² (1 + A k ‖e‖²) ≤ B ‖e‖²` for
       ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
         ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   obtain ⟨VE, WE, HE, PjE, m, ρ, C', hρ, hP', hPp', hMV', hWM', hWV', hm, hLm, hTay', hWH',
-    hH', hσ'⟩ := euclid_data hPD hPp hMV hWM hWV hL hS hρ₀ hTay hWH hH hσ
+    hH', hσ', rfl, rfl, hHEa⟩ := euclid_data hPD hPp hMV hWM hWV hL hS hρ₀ hTay hWH hH hσ
   obtain ⟨hst, hun1, hun2⟩ :=
     resonance14_of_jet hμ h4 h2 hP' hPp' hMV' hWM' hWV' hm hLm hρ hTay' hWH' hH' hσ'
   refine ⟨fun a b => ?_, fun a => ?_, fun a => ?_⟩
-  · have hmap := (hst a b).1
+  · obtain ⟨hmap, hup, yE, hyE, hWyE, hinvE, δ, hδ, B, hB, hloE⟩ := hst a b
+    obtain ⟨hyF, hinvF⟩ := surface_of_euclidMap (F := poincareMap hfK τ) (p := xs 0) (V := V)
+      (W := W) (φ := fun x => H x x) (hyE.congr_left fun x => by rw [hHEa]) hinvE
+    obtain ⟨δ', hδ', B', hB', hlo⟩ := lower_rate_of_euclidMap (F := poincareMap hfK τ)
+      (p := xs 0) (V := V) (Q := fun _ => True) ⟨δ, hδ, B, hB, fun x hx _ => hloE x hx⟩
     exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
-      hmap, rate_of_euclidMap (hst a b).2.1⟩
+      hmap, rate_of_euclidMap hup, fun x => εE (yE x), hyF, hWyE, hinvF, δ', hδ', B', hB',
+      fun x hx => hlo x hx trivial⟩
   · exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
       (hun1 a)
   · exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
@@ -720,8 +854,9 @@ return rate `‖Πᵏ(p + e) − p‖² (1 + A k ‖e‖²) ≤ B ‖e‖²` for
 /-- **A periodic orbit at the strong resonance `1:3` without `z̄²`.** In the setting of
 `orbit_of_resonance14_of_candidate` with `μ³ = 1`, `μ ≠ 1` in place of `μ⁴ = 1`, `μ² ≠ 1`, and
 `g₀₂ = 0`:
-`Re(μ̄ c₁) < 0` ⇒ orbitally stable and attracting (with the return rate of
-`orbit_of_resonance14_of_candidate`), `> 0` ⇒ orbitally unstable. -/
+`Re(μ̄ c₁) < 0` ⇒ orbitally stable and attracting (with the return rates of
+`orbit_of_resonance14_of_candidate`: upper for every return sequence, lower on the invariant
+surface), `> 0` ⇒ orbitally unstable. -/
 @[tmio T, powerlib_foundation] theorem orbit_of_resonance13_cubic_of_candidate
     (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
@@ -753,21 +888,34 @@ return rate `‖Πᵏ(p + e) − p‖² (1 + A k ‖e‖²) ≤ B ‖e‖²` for
       (∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
         Metric.infDist (x 0) (range xs) < c →
           Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
-      ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
+      (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
         ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2 * (1 + A * k * ‖e‖ ^ 2) ≤
           B * ‖e‖ ^ 2) ∧
+      ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - H x x) =O[𝓝 0] (fun x => ‖x‖ ^ 3) ∧
+        (∀ x, W (y x) = 0) ∧
+        (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
+          xs 0 + (V (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)) +
+            y (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)))) ∧
+        ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+          ‖V x + y x‖ ^ 2 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
+            (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
     (0 < (conj μ * Map.nsCoeff μ g).re →
       ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
         ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   obtain ⟨VE, WE, HE, PjE, m, ρ, C', hρ, hP', hPp', hMV', hWM', hWV', hm, hLm, hTay', hWH',
-    hH', hσ'⟩ := euclid_data hPD hPp hMV hWM hWV hL hS hρ₀ hTay hWH hH hσ
+    hH', hσ', rfl, rfl, hHEa⟩ := euclid_data hPD hPp hMV hWM hWV hL hS hρ₀ hTay hWH hH hσ
   obtain ⟨hst, hun⟩ :=
     resonance13_cubic_of_jet hμ h3 h1 hP' hPp' hMV' hWM' hWV' hm hLm hρ hTay' hWH' hH' hσ' hb
   refine ⟨fun a => ?_, fun a => ?_⟩
-  · have hmap := (hst a).1
+  · obtain ⟨hmap, hup, yE, hyE, hWyE, hinvE, δ, hδ, B, hB, hloE⟩ := hst a
+    obtain ⟨hyF, hinvF⟩ := surface_of_euclidMap (F := poincareMap hfK τ) (p := xs 0) (V := V)
+      (W := W) (φ := fun x => H x x) (hyE.congr_left fun x => by rw [hHEa]) hinvE
+    obtain ⟨δ', hδ', B', hB', hlo⟩ := lower_rate_of_euclidMap (F := poincareMap hfK τ)
+      (p := xs 0) (V := V) (Q := fun _ => True) ⟨δ, hδ, B, hB, fun x hx _ => hloE x hx⟩
     exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
-      hmap, rate_of_euclidMap (hst a).2.1⟩
+      hmap, rate_of_euclidMap hup, fun x => εE (yE x), hyF, hWyE, hinvF, δ', hδ', B', hB',
+      fun x hx => hlo x hx trivial⟩
   · exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
       (hun a)
 
@@ -777,7 +925,8 @@ there is a bilinear `H` (`W H(x, x) = 0`) solving `H(A x, A x) − Lm H(x, x) = 
 (`NeimarkSackerReduction.exists_bilin_homological`; no non-resonance is needed), and for it,
 with `g` the third-order complex Taylor coefficients of the planar polynomial
 `A x + W(Π₂(γ, γ) + Π₃(γ, γ, γ))`, `γ = V x + H(x, x)`: `|d| < |c₁|`, `Re(μ̄ c₁) < 0` ⇒
-orbitally stable and attracting; `Re(μ̄ c₁) > 0` ⇒ orbitally unstable; `|c₁| < |d|` ⇒ orbitally
+orbitally stable and attracting (with the return rates of `orbit_of_resonance14_of_candidate`);
+`Re(μ̄ c₁) > 0` ⇒ orbitally unstable; `|c₁| < |d|` ⇒ orbitally
 unstable (`c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`). -/
 @[tmio T, powerlib_foundation] theorem orbit_of_resonance14 (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
@@ -809,9 +958,17 @@ unstable (`c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`). -/
           (∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < c →
               Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
-          ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
+          (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
             ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2 * (1 + A * k * ‖e‖ ^ 2) ≤
               B * ‖e‖ ^ 2) ∧
+          ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - H x x) =O[𝓝 0] (fun x => ‖x‖ ^ 3) ∧
+            (∀ x, W (y x) = 0) ∧
+            (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
+              xs 0 + (V (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)) +
+                y (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)))) ∧
+            ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖V x + y x‖ ^ 2 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
+                (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
         (0 < (conj μ * Map.nsCoeff μ g).re →
           ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
             ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) ∧
@@ -851,7 +1008,8 @@ unstable (`c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`). -/
 /-- **A periodic orbit at the strong resonance `1:3` without `z̄²`, with the quadratic candidate
 constructed.** Under the hypotheses of `orbit_of_resonance13_cubic_of_candidate` without `H`,
 `g`: there is `H` as in `orbit_of_resonance14`, and for it, if `g₀₂ = 0`, `Re(μ̄ c₁) < 0` ⇒
-orbitally stable and attracting, `> 0` ⇒ orbitally unstable. -/
+orbitally stable and attracting (with the return rates of `orbit_of_resonance14_of_candidate`),
+`> 0` ⇒ orbitally unstable. -/
 @[tmio T, powerlib_foundation] theorem orbit_of_resonance13_cubic (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
@@ -883,9 +1041,17 @@ orbitally stable and attracting, `> 0` ⇒ orbitally unstable. -/
           (∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < c →
               Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
-          ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
+          (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
             ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2 * (1 + A * k * ‖e‖ ^ 2) ≤
               B * ‖e‖ ^ 2) ∧
+          ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - H x x) =O[𝓝 0] (fun x => ‖x‖ ^ 3) ∧
+            (∀ x, W (y x) = 0) ∧
+            (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
+              xs 0 + (V (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)) +
+                y (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)))) ∧
+            ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖V x + y x‖ ^ 2 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
+                (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
         (0 < (conj μ * Map.nsCoeff μ g).re →
           ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
             ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by

@@ -47,7 +47,11 @@ planar map up to `O(‖x‖⁶)`.
   `orbit_of_resonance14_boundary_constructed`, with them constructed): the same verdict for the
   orbit, `Λ > 0` ⇒ orbitally stable and attracting, with the return rate
   `‖Πᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴` (`O(k^{−1/4})`,
-  `StrongResonanceReduction.rate_of_euclidMap`), `Λ < 0` ⇒ orbitally unstable
+  `StrongResonanceReduction.rate_of_euclidMap`) and, on an invariant surface `x ↦ p + V x + y(x)`
+  of `Π` (`y − φ = O(‖x‖⁵)`, `W y = 0`), the lower rates of the map on `ℝⁿ` read on
+  `Fin n → ℝ`: `≳ k^{−1/2}` from every point of the surface and `≳ k^{−1/4}` off every sector
+  around the fast ray (`StrongResonanceReduction.surface_of_euclidMap`,
+  `StrongResonanceReduction.lower_rate_of_euclidMap`), `Λ < 0` ⇒ orbitally unstable
   (`NeimarkSackerHigherReduction.euclid_candidate`,
   `AndronovWittCritical.orbit_stable_of_poincareMap`, `orbit_attracts_of_poincareMap`,
   `orbit_unstable_of_poincareMap`); from a field of class `C⁶`
@@ -62,9 +66,11 @@ Scope.
   `orbit_of_resonance14_boundary`, `orbit_of_resonance14_boundary_constructed`, and is derived
   from a field of class `C⁶` in `orbit_of_resonance14_boundary_field`
   (`AndronovWittDegenerateField.exists_jet_poincareMap`). `Λ = 0` and the band `ℓ₁ = 0` are not
-  decided (as in the plane: `theorem/Map/StrongResonanceDegenerate.lean`). At the orbit: no
-  lower rate of the returns (only on the invariant surface of the map on `ℝⁿ`; uniform `k^{−1/4}`
-  is false: `StrongResonanceBoundary.r14Example_fast_ray`) and no rate in continuous time.
+  decided (as in the plane: `theorem/Map/StrongResonanceDegenerate.lean`). At the orbit: the
+  lower rates of the returns hold on the invariant surface of `Π` only (off it an orbit on the
+  strong stable fibre converges geometrically; uniform `k^{−1/4}` is false even on the surface:
+  `StrongResonanceBoundary.r14Example_fast_ray`); `orbit_of_resonance14_boundary_field` states
+  the verdicts only (its Poincaré map is internal); no rate in continuous time.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35;
@@ -99,6 +105,7 @@ variable {n : ℕ}
 
 local notation "ℝⁿ" => EuclideanSpace ℝ (Fin n)
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+local notation "εE" => EuclideanSpace.equiv (Fin n) ℝ
 
 variable {M : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
   {V : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin n)}
@@ -285,7 +292,11 @@ Schur stable), the expansion of order five of `Π` (a **hypothesis**) with Taylo
 is `O(‖x‖⁵)`, and `Pf = μ z + O(|z|²)` with `cplx(W T(V x + φ x)) = Pf(cplx x) + O(‖x‖⁶)`.
 With `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g` (`gⱼₖ = Pf.coeff (mono j k)`),
 `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable and attracting (returns
-`‖Πᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴`, `StrongResonanceReduction.rate_of_euclidMap`), `Λ < 0` ⇒
+`‖Πᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴`, `StrongResonanceReduction.rate_of_euclidMap`; on an
+invariant surface `x ↦ p + V x + y(x)` of `Π`, `y − φ = O(‖x‖⁵)`, `W y = 0`, the lower bounds
+`‖V x + y x‖² ≤ B ‖Πᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)` and, for every `λ > 0` and
+`λ · quartic (−c₁/d) (U x) ≤ quartic (μ² c̄₁/d) (U x)` (`U = ev (nfSeq μ Pf 4).1 ∘ cplx`),
+`‖V x + y x‖⁴ ≤ B ‖Πᵏ(p + V x + y x) − p‖⁴ (1 + B k ‖V x + y x‖⁴)`), `Λ < 0` ⇒
 orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
 `NeimarkSackerHigherReduction.euclid_candidate` and `resonance14_boundary_of_candidate`). -/
 @[tmio T, powerlib_foundation] theorem orbit_of_resonance14_boundary (hfK : LipschitzWith K f)
@@ -323,9 +334,26 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
       (∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
         Metric.infDist (x 0) (range xs) < c →
           Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
-      ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
+      (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
         ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
           B * ‖e‖ ^ 4) ∧
+      ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
+        (∀ x, W (y x) = 0) ∧
+        (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
+          xs 0 + (V (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)) +
+            y (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)))) ∧
+        (∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+          ‖V x + y x‖ ^ 2 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
+            (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
+        ∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+          lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+              Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+              (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
+            quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+              (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
+            ‖V x + y x‖ ^ 4 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 4 *
+              (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
       (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
         (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
         (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 →
@@ -336,10 +364,18 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_candidate hμ h4 h2 hP' hPp' hMV' hWM' hWV' hm hLm
     hρ hTay' hφE' hφE0 hWφE hDE hPf hsE hl hdc
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · have hmap := (hst h).1
+  · obtain ⟨hmap, hup, yE, hyE, hWyE, hinvE, ⟨δ, hδ, B, hB, hloE⟩, hsecE⟩ := hst h
+    obtain ⟨hyF, hinvF⟩ := StrongResonanceReduction.surface_of_euclidMap
+      (F := poincareMap hfK τ) (p := xs 0) (V := V) (W := W) (φ := φ) hyE hinvE
+    obtain ⟨δ', hδ', B', hB', hlo⟩ := StrongResonanceReduction.lower_rate_of_euclidMap
+      (F := poincareMap hfK τ) (p := xs 0) (V := V) (Q := fun _ => True)
+      ⟨δ, hδ, B, hB, fun x hx _ => hloE x hx⟩
     exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
-        hmap, StrongResonanceReduction.rate_of_euclidMap (hst h).2.1⟩
+        hmap, StrongResonanceReduction.rate_of_euclidMap hup, fun x => εE (yE x), hyF, hWyE,
+      hinvF, ⟨δ', hδ', B', hB', fun x hx => hlo x hx trivial⟩, fun lam hlam =>
+        StrongResonanceReduction.lower_rate_of_euclidMap (F := poincareMap hfK τ) (p := xs 0)
+          (V := V) (hsecE lam hlam)⟩
   · exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
       (hun h)
 
@@ -349,8 +385,8 @@ and `Pf`: there are `j`-linear `Hⱼ` (`W Hⱼ = 0`) whose candidate `φ = pairJ
 defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
 (`NeimarkSackerJetCandidate.exists_pairJetCandidate`, no non-resonance), the planar polynomial
 `W T(V x + φ x)` has a complex expansion `Pf = μ z + O(|z|²)` to order five, and for every such
-`Pf` with `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable and attracting,
-`Λ < 0` ⇒ orbitally unstable. -/
+`Pf` with `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable and attracting
+(with the return rates of `orbit_of_resonance14_boundary`), `Λ < 0` ⇒ orbitally unstable. -/
 @[tmio T, powerlib_foundation] theorem orbit_of_resonance14_boundary_constructed
     (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
@@ -392,9 +428,26 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
           (∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < c →
               Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
-          ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
+          (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
             ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
               B * ‖e‖ ^ 4) ∧
+          ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - pairJetGraph H 5 x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
+            (∀ x, W (y x) = 0) ∧
+            (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
+              xs 0 + (V (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)) +
+                y (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)))) ∧
+            (∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖V x + y x‖ ^ 2 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
+                (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
+            ∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+              lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
+                quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                    Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
+                ‖V x + y x‖ ^ 4 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 4 *
+                  (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
           (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
             (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
             (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 →
