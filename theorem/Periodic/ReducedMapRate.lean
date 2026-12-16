@@ -16,9 +16,10 @@ Lyapunov stability. This module transfers the **algebraic rate**.
   O(k^{−1/q})` uniformly near `p`). The shadowed orbit starts at `ψ e`, `‖ψ e‖ ≤ C ‖e‖`, and
   `t ↦ B t/(1 + A k t)` is increasing; the shadowing error is absorbed by `k ϑᵏ ≤ 1/(1 − ϑ)`.
 * **Lower rate, on the surface** (`rate_of_reduced`, second part): if
-  `‖x‖^q ≤ B ‖rᵏ x‖^q (1 + B k ‖x‖^q)` for `‖x‖ < δ`, then
-  `‖V x + y x‖^q ≤ B' ‖Pᵏ(p + V x + y x) − p‖^q (1 + B' k ‖V x + y x‖^q)` for `‖x‖ < δ'`: the
-  orbit stays on the surface (`Pᵏ(p + V x + y x) = p + V rᵏ x + y(rᵏ x)`) and
+  `‖x‖^q ≤ B ‖rᵏ x‖^q (1 + B k ‖x‖^q)` for `‖x‖ < δ` satisfying a condition `Q x` (every `x`, or
+  a sector of starting points), then
+  `‖V x + y x‖^q ≤ B' ‖Pᵏ(p + V x + y x) − p‖^q (1 + B' k ‖V x + y x‖^q)` for `‖x‖ < δ'` with
+  `Q x`: the orbit stays on the surface (`Pᵏ(p + V x + y x) = p + V rᵏ x + y(rᵏ x)`) and
   `‖x‖ ≤ (‖W‖ + 1) ‖V x + y x‖ ≤ (‖W‖ + 1)(‖V‖ + 1) ‖x‖` (`W V = I`, `W y = 0`, `y` 1-Lipschitz
   with `y 0 = 0`).
 
@@ -88,8 +89,10 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
 (`0 ≤ ϑ < 1`), and let `p` be Lyapunov stable for `P`. For `q > 0`:
 * if `‖rᵏ x‖^q (1 + A k ‖x‖^q) ≤ B ‖x‖^q` for `‖x‖ < δ`, then there are `δ', A', B' > 0` with
   `‖Pᵏ(p + e) − p‖^q (1 + A' k ‖e‖^q) ≤ B' ‖e‖^q` for `‖e‖ < δ'` and every `k`;
-* if `‖x‖^q ≤ B ‖rᵏ x‖^q (1 + B k ‖x‖^q)` for `‖x‖ < δ`, then there are `δ', B' > 0` with
-  `‖V x + y x‖^q ≤ B' ‖Pᵏ(p + V x + y x) − p‖^q (1 + B' k ‖V x + y x‖^q)` for `‖x‖ < δ'`. -/
+* for every condition `Q` on the planar coordinate: if `‖x‖^q ≤ B ‖rᵏ x‖^q (1 + B k ‖x‖^q)` for
+  `‖x‖ < δ` with `Q x`, then there are `δ', B' > 0` with
+  `‖V x + y x‖^q ≤ B' ‖Pᵏ(p + V x + y x) − p‖^q (1 + B' k ‖V x + y x‖^q)` for `‖x‖ < δ'` with
+  `Q x` (`Q` always true: the whole surface; a sector of starting points otherwise). -/
 @[tmio T, powerlib_foundation] theorem rate_of_reduced {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
     {r : ℝ² → ℝ²} {V : ℝ² →L[ℝ] ℝⁿ} {W : ℝⁿ →L[ℝ] ℝ²} {y : ℝ² → ℝⁿ}
     (hWV : ∀ x, W (V x) = x) (hWy : ∀ x, W (y x) = 0) (hy : LipschitzWith 1 y) (hy0 : y 0 = 0)
@@ -103,9 +106,9 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
         ‖r^[k] x‖ ^ q * (1 + A * k * ‖x‖ ^ q) ≤ B * ‖x‖ ^ q) →
       ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
         ‖P^[k] (p + e) - p‖ ^ q * (1 + A * k * ‖e‖ ^ q) ≤ B * ‖e‖ ^ q) ∧
-    ((∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+    ∀ Q : ℝ² → Prop, ((∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → Q x → ∀ k : ℕ,
         ‖x‖ ^ q ≤ B * ‖r^[k] x‖ ^ q * (1 + B * k * ‖x‖ ^ q)) →
-      ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+      ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → Q x → ∀ k : ℕ,
         ‖V x + y x‖ ^ q ≤
           B * ‖P^[k] (p + (V x + y x)) - p‖ ^ q * (1 + B * k * ‖V x + y x‖ ^ q)) := by
   have hyn : ∀ x, ‖y x‖ ≤ ‖x‖ := fun x => by
@@ -128,7 +131,7 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
   obtain ⟨δ₁, hδ₁, hLSδ⟩ := hLS ρ hρ
   have hstay : ∀ e : ℝⁿ, ‖e‖ < δ₁ → ∀ j, ‖P^[j] (p + e) - p‖ < ρ := fun e he j =>
     hLSδ (p + e) (by rwa [add_sub_cancel_left]) j
-  refine ⟨fun ⟨δ, hδ, A, hA, B, hB, hr⟩ => ?_, fun ⟨δ, hδ, B, hB, hr⟩ => ?_⟩
+  refine ⟨fun ⟨δ, hδ, A, hA, B, hB, hr⟩ => ?_, fun Q ⟨δ, hδ, B, hB, hr⟩ => ?_⟩
   · set C₁ := max C 1 with hC₁def
     have hC₁ : 1 ≤ C₁ := le_max_right _ _
     have hψ₁ : ∀ e, ‖ψ e‖ ≤ C₁ * ‖e‖ := fun e =>
@@ -235,7 +238,7 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
     have hLq : 0 < L ^ q := pow_pos (by linarith) q
     have hMq : 0 < M ^ q := pow_pos (by linarith) q
     have hB'pos : 0 < B' := lt_max_of_lt_right (mul_pos hB hMq)
-    refine ⟨δ', hδ', B', hB'pos, fun x hx k => ?_⟩
+    refine ⟨δ', hδ', B', hB'pos, fun x hx hQ k => ?_⟩
     have hxδ : ‖x‖ < δ := hx.trans_le (min_le_left _ _)
     have hx₁ : ‖V x + y x‖ < δ₁ := by
       calc ‖V x + y x‖ ≤ L * ‖x‖ := hL x
@@ -256,7 +259,7 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
     have hXu : ‖u‖ ≤ M * X := by
       rw [hXdef, hsurf, add_sub_cancel_left]
       exact hM u
-    have hr' := hr x hxδ k
+    have hr' := hr x hxδ hQ k
     have hxM : ‖x‖ ≤ M * Z := hM x
     have hZx : Z ^ q ≤ L ^ q * ‖x‖ ^ q := by
       rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hL x) q

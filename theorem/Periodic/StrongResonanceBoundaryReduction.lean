@@ -29,8 +29,13 @@ planar map up to `O(‖x‖⁶)`.
   planar rate of `StrongResonanceBoundary.resonance14_boundary` transferred by
   `ReducedMapRate.rate_of_reduced`, part of the reduction package) and, on the invariant surface
   `x ↦ p + V x + y(x)` (`y − φ = O(‖x‖⁵)`), the lower rate
-  `‖V x + y x‖² ≤ B ‖Pᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)` (`≳ k^{−1/2}`), `Λ < 0` ⇒
-  unstable.
+  `‖V x + y x‖² ≤ B ‖Pᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)` (`≳ k^{−1/2}`), and, for
+  every `λ > 0`, `‖V x + y x‖⁴ ≤ B ‖Pᵏ(p + V x + y x) − p‖⁴ (1 + B k ‖V x + y x‖⁴)`
+  (`≳ k^{−1/4}`) for the `x` off the sector around the fast ray, read in the constructed
+  normal-form coordinate `U = ev (nfSeq μ Pf 4).1 ∘ cplx` of the restricted map:
+  `λ · quartic (−c₁/d) (U x) ≤ quartic (μ² c̄₁/d) (U x)` (the sector rate of
+  `StrongResonanceBoundary.resonance14_boundary`, transferred along the surface by
+  `ReducedMapRate.rate_of_reduced`); `Λ < 0` ⇒ unstable.
 * **With the candidate constructed** (`exists_resonance14_boundary`): the polynomial candidate
   `φ = ∑_{2 ≤ j ≤ 4} Hⱼ(x, …, x)` of `NeimarkSackerJetCandidate.exists_pairJetCandidate` (no
   non-resonance is needed for it) and a complex expansion `Pf` of the planar Taylor polynomial
@@ -109,7 +114,11 @@ below one), the expansion of order five of `P`, a candidate `x ↦ p + V x + φ(
 `nf14Coeff μ Pf 3 2`, `1 4`, `5 0`: if `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`, then `Λ > 0` ⇒ `p`
 is locally asymptotically stable, with `‖Pᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴` for `‖e‖ < δ`
 (`O(k^{−1/4})`) and, on the invariant surface `x ↦ p + V x + y(x)` (`y − φ = O(‖x‖⁵)`,
-`W y = 0`), `‖V x + y x‖² ≤ B ‖Pᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)` (`≳ k^{−1/2}`),
+`W y = 0`), `‖V x + y x‖² ≤ B ‖Pᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)` (`≳ k^{−1/2}`)
+and, for every `λ > 0` and the `x` with `λ · quartic (−c₁/d) (U x) ≤ quartic (μ² c̄₁/d) (U x)`
+(off the sector around the fast ray in the normal-form coordinate `U = ev (nfSeq μ Pf 4).1 ∘ cplx`
+of `StrongResonanceNormalForm.resonance14_boundary_of_jet`),
+`‖V x + y x‖⁴ ≤ B ‖Pᵏ(p + V x + y x) − p‖⁴ (1 + B k ‖V x + y x‖⁴)` (`≳ k^{−1/4}`),
 and `Λ < 0` ⇒ `p` is unstable
 (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`; the restricted map of
 `exists_reduced_map_of_candidate_pair_taylor` and
@@ -143,15 +152,24 @@ and `Λ < 0` ⇒ `p` is unstable
             (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ →
               P (p + (V x + y x)) =
                 p + (V (W (P (p + (V x + y x)) - p)) + y (W (P (p + (V x + y x)) - p)))) ∧
-            ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+            (∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
               ‖V x + y x‖ ^ 2 ≤
                 B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
+            ∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+              lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
+                quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
+                ‖V x + y x‖ ^ 4 ≤
+                  B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 * (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
       (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
         (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
         (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 → Map.Unstable P p) := by
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
-  obtain ⟨r, hrO, hLAS, hLS, y, hy, -, hWy, -, -, hrate, ρ', hρ', hcj, -⟩ :=
-    exists_reduced_map_of_candidate_pair_taylor (q := 5) hP hPp
+  obtain ⟨r, hrO, hLAS, hLS, y, hy, hyL, hWy, hy0, -, hrate, ρ', hρ', hcj, ψ, C, ϑ, hϑ0, hϑ1,
+    hψ, hsh⟩ := exists_reduced_map_of_candidate_pair_taylor (q := 5) hP hPp
     hMV hWM hWV hAn hAs hm hLm hρ₀ hTay hφ hφ0 hWφ (by norm_num) hD
   have hF : (fun x : ℝ² => Map.cplx (r x) - ev Pf (Map.cplx x)) =O[𝓝 0]
       fun x => ‖x‖ ^ 6 := by
@@ -165,11 +183,13 @@ and `Λ < 0` ⇒ `p` is unstable
   rw [← hd] at hdc ⊢
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_jet hμ h4 h2 hPf hF hl hdc
   refine ⟨fun h => ?_, fun h hP' => hun h (hLS.mpr hP')⟩
-  obtain ⟨hr, δ, hδ, A, hA, B, hB, hrB⟩ := hst h
+  obtain ⟨hr, ⟨δ, hδ, A, hA, B, hB, hrB⟩, hsec⟩ := hst h
   have hP' := hLAS hr
   refine ⟨hP', (hrate hP'.1 4 (by norm_num)).1 ⟨δ, hδ, A, hA, B, hB, fun x hx k => (hrB x hx k).1⟩,
     y, hy, hWy, ⟨ρ', hρ', fun x hx => ?_⟩,
-    (hrate hP'.1 2 (by norm_num)).2 ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩⟩
+    (hrate hP'.1 2 (by norm_num)).2 ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩,
+    fun lam hlam => (ReducedMapRate.rate_of_reduced hWV hWy hyL hy0 hρ' hcj hϑ0 hϑ1 hψ hsh hP'.1
+      (by norm_num : 0 < 4)).2 _ (hsec lam hlam)⟩
   have hW' : W (P (p + (V x + y x)) - p) = r x := by
     rw [hcj x hx, add_sub_cancel_left, map_add, hWV, hWy, add_zero]
   rw [hW']
@@ -219,9 +239,18 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
                 (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ →
                   P (p + (V x + y x)) =
                     p + (V (W (P (p + (V x + y x)) - p)) + y (W (P (p + (V x + y x)) - p)))) ∧
-                ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+                (∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
                   ‖V x + y x‖ ^ 2 ≤
                     B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
+                ∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+                  lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                      Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                      (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
+                    quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                      Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                      (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
+                    ‖V x + y x‖ ^ 4 ≤
+                      B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 * (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
           (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
             (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
             (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 → Map.Unstable P p) := by

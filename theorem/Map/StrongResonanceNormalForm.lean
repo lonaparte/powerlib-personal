@@ -31,7 +31,9 @@ conjugacy from the Taylor polynomial of degree five and gives the coefficients
   conjugate to `nf14` up to `O(‖x‖⁶)` by the polynomial change `U = ev (nfSeq μ Pf 4).1 ∘ cplx`
   (`U − cplx = O(‖x‖²)`, continuous), and `StrongResonanceBoundary.resonance14_boundary` applies:
   `ℓ₁ = Re(μ̄ c₁) < 0`, `|d| = |c₁|`, `Λ > 0` ⇒ locally asymptotically stable with
-  `k^{−1/2} ≲ ‖Fᵏ y‖ ≲ k^{−1/4}`, `Λ < 0` ⇒ unstable.
+  `k^{−1/2} ≲ ‖Fᵏ y‖ ≲ k^{−1/4}`, and `‖Fᵏ y‖ ≳ k^{−1/4}` off every sector
+  `λ · quartic (−c₁/d) (U y) > quartic (μ² c̄₁/d) (U y)` around the fast ray (read in `U`),
+  `Λ < 0` ⇒ unstable.
 
 Scope.
 * Planar maps `F : ℝ² → ℝ²` with the expansion `cplx (F x) = Pf(cplx x) + O(‖x‖⁶)` as a hypothesis
@@ -555,7 +557,10 @@ For a planar map with `cplx (F x) = Pf(cplx x) + O(‖x‖⁶)`, `Pf = μ z + O(
 `e₁ = nf14Coeff μ Pf 1 4`, `e₀ = nf14Coeff μ Pf 5 0`: if `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`, then
 `Λ = Re(c̄₁ (c₂ − e₁ c₁/d − e₀ c̄₁/d̄)) > 0` ⇒ `0` is locally asymptotically stable, with the upper
 rate `‖Fᵏ y‖⁴ (1 + A k ‖y‖⁴) ≤ B ‖y‖⁴` and the lower rate `‖y‖² ≤ B ‖Fᵏ y‖² (1 + B k ‖y‖²)`
-for `‖y‖ < δ` (`k^{−1/2} ≲ ‖Fᵏ y‖ ≲ k^{−1/4}`), and `Λ < 0` ⇒ `0` is
+for `‖y‖ < δ` (`k^{−1/2} ≲ ‖Fᵏ y‖ ≲ k^{−1/4}`), and, for every `λ > 0`, the lower rate
+`‖y‖⁴ ≤ B ‖Fᵏ y‖⁴ (1 + B k ‖y‖⁴)` (`‖Fᵏ y‖ ≳ k^{−1/4}`) for the `y` off the sector around the fast
+ray read in the constructed coordinate `U = ev (nfSeq μ Pf 4).1 ∘ cplx`:
+`λ · quartic (−c₁/d) (U y) ≤ quartic (μ² c̄₁/d) (U y)`; `Λ < 0` ⇒ `0` is
 unstable (`StrongResonanceBoundary.resonance14_boundary` through `resonance14_nf14_of_jet`). -/
 @[tmio T, powerlib_foundation] theorem resonance14_boundary_of_jet {F : ℝ² → ℝ²} {μ : ℂ}
     (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1) {Pf : MvPolynomial (Fin 2) ℂ}
@@ -565,15 +570,23 @@ unstable (`StrongResonanceBoundary.resonance14_boundary` through `resonance14_nf
     (hdc : ‖nf14Coeff μ Pf 0 3‖ = ‖nf14Coeff μ Pf 2 1‖) :
     (0 < StrongResonanceBoundary.r14BoundaryCoeff (nf14Coeff μ Pf 2 1) (nf14Coeff μ Pf 0 3)
         (nf14Coeff μ Pf 3 2) (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) →
-        Map.LocalAsymptoticStable F 0 ∧ ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
-          ‖F^[k] y‖ ^ 4 * (1 + A * k * ‖y‖ ^ 4) ≤ B * ‖y‖ ^ 4 ∧
-            ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) ∧
+        Map.LocalAsymptoticStable F 0 ∧
+          (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
+            ‖F^[k] y‖ ^ 4 * (1 + A * k * ‖y‖ ^ 4) ≤ B * ‖y‖ ^ 4 ∧
+              ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) ∧
+          ∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ →
+            lam * StrongResonanceBoundary.quartic (-nf14Coeff μ Pf 2 1 / nf14Coeff μ Pf 0 3)
+                (ev (nfSeq μ Pf 4).1 (Map.cplx y)) ≤
+              StrongResonanceBoundary.quartic
+                (μ ^ 2 * conj (nf14Coeff μ Pf 2 1) / nf14Coeff μ Pf 0 3)
+                (ev (nfSeq μ Pf 4).1 (Map.cplx y)) → ∀ k : ℕ,
+              ‖y‖ ^ 4 ≤ B * ‖F^[k] y‖ ^ 4 * (1 + B * k * ‖y‖ ^ 4)) ∧
       (StrongResonanceBoundary.r14BoundaryCoeff (nf14Coeff μ Pf 2 1) (nf14Coeff μ Pf 0 3)
         (nf14Coeff μ Pf 3 2) (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 →
         Map.Unstable F 0) := by
   obtain ⟨hUx, hD, hFx, hUc⟩ := resonance14_nf14_of_jet hμ h4 h2 hPf hF
   obtain ⟨hs, hu⟩ := StrongResonanceBoundary.resonance14_boundary hμ h4 hUx hD hFx hl hdc
-  exact ⟨fun h => ⟨(hs h).1, (hs h).2.1⟩, fun h => hu h hUc⟩
+  exact ⟨hs, fun h => hu h hUc⟩
 
 end Verdict
 

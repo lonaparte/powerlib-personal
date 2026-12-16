@@ -582,8 +582,13 @@ a lower rate `‖x‖^q' ≤ B ‖rᵏ x‖^q' (1 + B k ‖x‖^q')` the same fo
     hsh⟩ :=
     exists_reduced_map_near_candidate_pair hP hPp hMV hWM hWV hAn hAs hm hLm hφ hφ0 hWφ hq hD
   refine ⟨r, ?_, hLAS, hLS, y, hy, hyL, hWy, hy0, hr0,
-    fun hLS' q' hq' => ReducedMapRate.rate_of_reduced hWV hWy hyL hy0 hρ hcj hϑ0 hϑ1 hψ hsh hLS'
-      hq', ρ, hρ, hcj, ψ, C, ϑ, hϑ0, hϑ1, hψ, hsh⟩
+    fun hLS' q' hq' => ?_, ρ, hρ, hcj, ψ, C, ϑ, hϑ0, hϑ1, hψ, hsh⟩
+  rotate_left
+  · have hrr := ReducedMapRate.rate_of_reduced hWV hWy hyL hy0 hρ hcj hϑ0 hϑ1 hψ hsh hLS' hq'
+    refine ⟨hrr.1, fun ⟨δ, hδ, B, hB, hlo⟩ => ?_⟩
+    obtain ⟨δ', hδ', B', hB', h'⟩ :=
+      hrr.2 (fun _ => True) ⟨δ, hδ, B, hB, fun x hx _ => hlo x hx⟩
+    exact ⟨δ', hδ', B', hB', fun x hx => h' x hx trivial⟩
   have hTay' : ∀ e, ‖e‖ ≤ ρ₀ → ‖nonlin P p M e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤
       K * ‖e‖ ^ (q + 1) := hTay
   have hg : Tendsto (fun x : ℝ² => ‖x‖) (𝓝 0) (𝓝 0) := tendsto_norm_zero
