@@ -1,6 +1,7 @@
 import theorem.ParametricResonance.CoupledThirdOrder
 import theorem.ParametricResonance.SeriesContinuity
 import Mathlib.Order.Filter.AtTopBot.Interval
+import Mathlib.Analysis.Fourier.AddCircle
 
 /-! # A coupled stable block at every order: the critical exponent in harmonic closed form
 
@@ -44,6 +45,12 @@ approximations.
   (`SeriesContinuity.tendsto_physSeries_kappa`).
 * `coupled_kappa_fourier`: absolutely summable Fourier coefficients (`∑_h ‖R̂_{n,h}‖ < ∞`, e.g.
   `C¹` remainders): the harmonic `κₖ` of the truncation `|h| ≤ H + 1` converges to `κₖ`.
+* `exists_trig_sym`, `exists_trig_approx`: a continuous `T`-periodic real (matrix) function is a
+  uniform limit of real trigonometric polynomials (Stone–Weierstrass on the circle, Mathlib's
+  `span_fourier_closure_eq_top`).
+* `coupled_kappa_continuous`: every continuous `T`-periodic remainder, with no further
+  hypothesis: there are real trigonometric polynomials within `1/(m + 1)` of `Rₙ` whose harmonic
+  `κₖ` converge to `κₖ` (`coupled_kappa_limit` applied to `exists_trig_approx`).
 
 `e^{TA_s}` does not enter: the stable block enters only through the resolvents
 `(jmν − A_s)⁻¹` of the recursion. The proof is that of `CoupledThirdOrder.coupled_third_order`
@@ -60,9 +67,12 @@ Scope.
   `Rₙ`; closed forms for the first `N` grades with finitely many harmonics
   `Rₙ(t) = ∑_{|h| ≤ L} e^{jhωt} R̂_{n,h}` (`L ≥ 1`), limits for bounded remainders with infinitely
   many harmonics; orders `k ≤ N`.
-* Not covered: Fejér's theorem itself (uniform convergence of the Fejér means of a continuous
-  periodic matrix function) is not proved here; `coupled_kappa_limit` takes the convergence as
-  a hypothesis, and `coupled_kappa_fourier` proves it for absolutely summable coefficients.
+* The approximation hypothesis of `coupled_kappa_limit` is discharged for every continuous
+  `T`-periodic remainder by `coupled_kappa_continuous` (uniform approximation by
+  Stone–Weierstrass, `exists_trig_approx`), and for absolutely summable coefficients by the
+  Fourier partial sums (`coupled_kappa_fourier`). Not covered: Fejér's theorem itself (that the
+  Fejér means are such approximants); the approximants of `coupled_kappa_continuous` exist but
+  are not given by a formula.
 * No finite truncation is exact in general (a remark, not a theorem of this file): `κ₁`, `κ₂`
   involve `a₁ … a₃`, in which only `|h| ≤ 2` enter, but `κₖ` for `k ≥ 3` involves `a₄`, in which
   every harmonic `R̂_{0,h}` enters through `R̂_{0,h} (j(1 + 2h)ν − ·)⁻¹ R̂_{0,−h}`; from `k = 3` on
@@ -80,8 +90,9 @@ this library; `CoupledThirdOrder.coupled_third_order`, `CoupledThirdOrder.modal_
 `AllOrdersIdentification.kappaCoeff_congr`, `CriticalBranch.detCoeff_low`,
 `BlockThirdOrderClosedForm.det_realify2`, `GradedHarmonic.GData.subXG_monodromy`,
 `GradedHarmonic.GData.subXG_zero`, `SeriesContinuity.physSeries_kappa_congr`,
-`SeriesContinuity.tendsto_physSeries_kappa`; Fejér means and absolutely convergent Fourier
-series (Katznelson, *An Introduction to Harmonic Analysis*, Ch. I).
+`SeriesContinuity.tendsto_physSeries_kappa`; Mathlib's `span_fourier_closure_eq_top`
+(Stone–Weierstrass on `AddCircle T`); Fejér means and absolutely convergent Fourier series
+(Katznelson, *An Introduction to Harmonic Analysis*, Ch. I).
 
 Results.
 * `coupledDataN`, `modal_coupledN`, `physCoupledN` — the graded data with `N` remainder grades.
@@ -90,6 +101,8 @@ Results.
 * `coupled_kappa` — the critical exponent at every order `k ≤ N` in harmonic closed form.
 * `physical_coupled_all_orders` — the verdict at every order `k ≤ N`.
 * `coupled_kappa_limit`, `coupled_kappa_fourier` — remainders with infinitely many harmonics.
+* `exists_trig_sym`, `exists_trig_approx` — uniform trigonometric approximation.
+* `coupled_kappa_continuous` — every continuous periodic remainder, in the limit.
 
 Corrections.
 None: an extension (`CoupledThirdOrder.coupled_third_order` beyond order three, to infinitely
@@ -662,5 +675,235 @@ arbitrary. Then for `k ≤ N` the harmonic `κₖ` of the truncation `|h| ≤ H 
     exact ((continuous_id.matrix_map Complex.continuous_re).tendsto _).comp hS
   exact coupled_kappa_limit hω hPQ hQP As hA0 A0' A1 hρ R (Lm := fun H => H + 1)
     (fun H => by omega) hRmc (Rhm := fun _ => Rh) (fun H n hn t => hreal n hn H t) hb hl hk
+
+/-- The conjugate of a trigonometric polynomial `∑_{|h| ≤ L} e^{jhωt} c_h` is the trigonometric
+polynomial with coefficients `conj c_{−h}`. -/
+@[tmio T, powerlib_foundation] private theorem conj_sum_sym {ω : ℝ} {c : ℤ → ℂ} (L : ℕ) (t : ℝ) :
+    starRingEnd ℂ (∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * c h) =
+      ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * starRingEnd ℂ (c (-h)) := by
+  simp only [map_sum, map_mul, ← Complex.exp_conj]
+  refine Finset.sum_nbij' (fun m => -m) (fun m => -m) ?_ ?_ ?_ ?_ ?_
+  · intro m hm; simp only [hR, Finset.mem_Icc] at hm ⊢; omega
+  · intro m hm; simp only [hR, Finset.mem_Icc] at hm ⊢; omega
+  · intro m _; simp
+  · intro m _; simp
+  · intro m _
+    simp only [neg_neg, Complex.conj_I, Complex.conj_ofReal, map_intCast]
+    congr 2
+    push_cast
+    ring
+
+/-- **Continuous periodic functions are uniform limits of real trigonometric polynomials**
+(Stone–Weierstrass on the circle, Mathlib's `span_fourier_closure_eq_top`). For a continuous
+real `f` of period `T = 2π/ω` and `δ > 0` there are `L` and coefficients `c_h`, zero for
+`|h| > L`, with `c_{−h} = conj c_h` (so the polynomial is real) and
+`|f(t) − ∑_{|h| ≤ L} e^{jhωt} c_h| ≤ δ` for every `t`. -/
+@[tmio T, powerlib_foundation] theorem exists_trig_sym {ω : ℝ} (hω : 0 < ω) {f : ℝ → ℝ}
+    (hfc : Continuous f)
+    (hfp : Function.Periodic f (2 * Real.pi / ω)) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ L : ℕ, ∃ c : ℤ → ℂ, (∀ h, h ∉ hR L → c h = 0) ∧
+      (∀ h, c (-h) = starRingEnd ℂ (c h)) ∧
+      ∀ t, ‖(f t : ℂ) - ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * c h‖ ≤ δ := by
+  have : Fact (0 < 2 * Real.pi / ω) := ⟨by positivity⟩
+  set F : C(AddCircle (2 * Real.pi / ω), ℂ) :=
+    ⟨fun x => hfp.lift x, continuous_coinduced_dom.2 (Complex.continuous_ofReal.comp hfc)⟩
+    with hF
+  have hmem : F ∈ (Submodule.span ℂ (range (@fourier (2 * Real.pi / ω)))).topologicalClosure := by
+    rw [span_fourier_closure_eq_top]; trivial
+  rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Metric.mem_closure_iff] at hmem
+  obtain ⟨b, hb, hd⟩ := hmem δ hδ
+  obtain ⟨c0, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hb
+  set L := c0.support.sup Int.natAbs with hL
+  have hsupp : ∀ h, h ∉ hR L → c0 h = 0 := fun h hh => by
+    by_contra hne
+    have := Finset.le_sup (f := Int.natAbs) (Finsupp.mem_support_iff.2 hne)
+    simp only [hR, Finset.mem_Icc, not_and_or, not_le] at hh
+    omega
+  have hev : ∀ t : ℝ, (c0.sum fun i a => a • fourier i) (t : AddCircle (2 * Real.pi / ω)) =
+      ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * c0 h := by
+    intro t
+    rw [Finsupp.sum_of_support_subset c0 (s := hR L) (fun h hh => by
+      by_contra hn; exact Finsupp.mem_support_iff.1 hh (hsupp h hn)) (fun i a => a • fourier i)
+      (fun _ _ => zero_smul _ _)]
+    rw [ContinuousMap.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun h _ => ?_
+    rw [ContinuousMap.smul_apply, fourier_coe_apply, smul_eq_mul, mul_comm]
+    congr 1
+    have hω' : (ω : ℂ) ≠ 0 := by exact_mod_cast hω.ne'
+    have hπ : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+    push_cast
+    field_simp
+  refine ⟨L, fun h => (c0 h + starRingEnd ℂ (c0 (-h))) / 2, fun h hh => ?_, fun h => ?_,
+    fun t => ?_⟩
+  · simp only
+    rw [hsupp h hh, hsupp (-h) (by simp only [hR, Finset.mem_Icc] at hh ⊢; omega)]; simp
+  · simp only [neg_neg, map_div₀, map_add, Complex.conj_conj, map_ofNat]; ring
+  · have e1 := ContinuousMap.dist_apply_le_dist (f := F) (g := c0.sum fun i a => a • fourier i)
+      (t : AddCircle (2 * Real.pi / ω))
+    rw [hev t, dist_eq_norm] at e1
+    have e2 : F (t : AddCircle (2 * Real.pi / ω)) = (f t : ℂ) := rfl
+    rw [e2] at e1
+    set S := ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * c0 h
+    have e3 : ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) *
+        ((c0 h + starRingEnd ℂ (c0 (-h))) / 2) = (S + starRingEnd ℂ S) / 2 := by
+      rw [conj_sum_sym, ← Finset.sum_add_distrib, Finset.sum_div]
+      refine Finset.sum_congr rfl fun h _ => by ring
+    rw [e3]
+    have e4 : (f t : ℂ) - (S + starRingEnd ℂ S) / 2 = (((f t : ℂ) - S).re : ℂ) := by
+      apply Complex.ext <;> simp
+    rw [e4, Complex.norm_real, Real.norm_eq_abs]
+    exact (Complex.abs_re_le_norm _).trans (e1.trans hd.le)
+
+/-- **Matrix version of `exists_trig_sym`**: a continuous `T`-periodic real matrix function `f`
+(`T = 2π/ω`) is within `δ` (operator `L∞` norm), uniformly in `t`, of a trigonometric
+polynomial `∑_{|h| ≤ L} e^{jhωt} F_h` with `F_h = 0` for `|h| > L` and `F_{−h} = conj F_h`
+(entrywise `exists_trig_sym`). -/
+@[tmio T, powerlib_foundation] theorem exists_trig_approx {ω : ℝ} (hω : 0 < ω)
+    {f : ℝ → Matrix X X ℝ} (hfc : Continuous f)
+    (hfp : Function.Periodic f (2 * Real.pi / ω)) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ L : ℕ, ∃ F : ℤ → Matrix X X ℂ, (∀ h, h ∉ hR L → F h = 0) ∧
+      (∀ h, F (-h) = (F h).map (starRingEnd ℂ)) ∧
+      ∀ t, ‖(f t).map (algebraMap ℝ ℂ) -
+        ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • F h‖ ≤ δ := by
+  have hδ' : 0 < δ / (Fintype.card X + 1) := by positivity
+  have hex : ∀ p : X × X, ∃ L : ℕ, ∃ c : ℤ → ℂ, (∀ h, h ∉ hR L → c h = 0) ∧
+      (∀ h, c (-h) = starRingEnd ℂ (c h)) ∧
+      ∀ t, ‖(f t p.1 p.2 : ℂ) -
+        ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * c h‖ ≤
+          δ / (Fintype.card X + 1) := fun p =>
+    exists_trig_sym hω (hfc.matrix_elem p.1 p.2)
+      (fun t => congrArg (fun M : Matrix X X ℝ => M p.1 p.2) (hfp t)) hδ'
+  choose Lp c hz hs hb using hex
+  set L := Finset.univ.sup Lp with hL
+  have hsub : ∀ p, hR (Lp p) ⊆ hR L := fun p h hh => by
+    have := Finset.le_sup (f := Lp) (Finset.mem_univ p)
+    simp only [hR, Finset.mem_Icc] at hh ⊢
+    omega
+  have hzL : ∀ p h, h ∉ hR L → c p h = 0 := fun p h hh => hz p h (fun h' => hh (hsub p h'))
+  refine ⟨L, fun h => Matrix.of fun i j => c (i, j) h, fun h hh => ?_, fun h => ?_, fun t => ?_⟩
+  · ext i j
+    simp [hzL (i, j) h hh]
+  · ext i j
+    simp [hs (i, j) h]
+  · set M : Matrix X X ℂ := (f t).map (algebraMap ℝ ℂ) - ∑ h ∈ hR L,
+        Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • Matrix.of (fun i j => c (i, j) h) with hM
+    have hent : ∀ i j, ‖M i j‖ ≤ δ / (Fintype.card X + 1) := fun i j => by
+      have e : ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * c (i, j) h =
+          ∑ h ∈ hR (Lp (i, j)), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * c (i, j) h :=
+        (Finset.sum_subset (hsub (i, j)) fun h _ hh => by rw [hz (i, j) h hh, mul_zero]).symm
+      have := hb (i, j) t
+      rw [← e] at this
+      simpa [hM, Matrix.sum_apply] using this
+    have hrow : ∀ i, ((∑ j, ‖M i j‖₊ : NNReal) : ℝ) ≤ δ := fun i => by
+      push_cast
+      refine (Finset.sum_le_card_nsmul _ _ _ fun j _ => hent i j).trans ?_
+      rw [Finset.card_univ, nsmul_eq_mul, mul_div_assoc', div_le_iff₀ (by positivity)]
+      nlinarith
+    rw [Matrix.linfty_opNorm_def]
+    exact_mod_cast Finset.sup_le (α := NNReal) (a := ⟨δ, hδ.le⟩) fun i _ => by
+      exact_mod_cast hrow i
+
+/-- **Continuous periodic remainders: the critical exponent is a limit of harmonic exponents,
+with no approximation hypothesis.** Under the hypotheses of `coupled_kappa_limit` on the pair and
+the stable block, let the remainder grades `Rₙ` (`n < N`) be continuous and `T`-periodic
+(`T = 2π/ω`) and the later grades arbitrary. Then there are orders `Lₘ ≥ 1` and harmonics
+`R̂ᵐ_{n,h}` with `R̂ᵐ_{n,−h} = conj R̂ᵐ_{n,h}` such that
+`‖Rₙ(t) − ∑_{|h| ≤ Lₘ} e^{jhωt} R̂ᵐ_{n,h}‖ ≤ 1/(m + 1)` for all `t` and `n < N`, and for every
+`k ≤ N` the harmonic `κₖ` of `Gₘ = physCoupledN P Q A_s ω A₀' A₁ Lₘ R̂ᵐ` converges to the
+`κₖ` of `R` (`exists_trig_approx`, `coupled_kappa_limit`). So the graded harmonic recursion
+computes every `κₖ` of every continuous periodic remainder, in the limit. -/
+@[tmio T, powerlib_foundation] theorem coupled_kappa_continuous {ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ)
+    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {N : ℕ}
+    {R : ℕ → ℝ → Matrix X X ℝ} (hRc : ∀ n < N, Continuous (R n))
+    (hRp : ∀ n < N, Function.Periodic (R n) (2 * Real.pi / ω)) :
+    ∃ Lm : ℕ → ℕ, ∃ Rhm : ℕ → ℕ → ℤ → Matrix X X ℂ, (∀ m, 1 ≤ Lm m) ∧
+      (∀ m n h, Rhm m n (-h) = (Rhm m n h).map (starRingEnd ℂ)) ∧
+      (∀ m, ∀ n < N, ∀ t, ‖(R n t).map (algebraMap ℝ ℂ) -
+        ∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • Rhm m n h‖ ≤
+          1 / (m + 1)) ∧
+      ∀ k ≤ N, Tendsto (fun m => kappaCoeff (fun j => (mtc (fun ε => hS (N + 1)
+          (2 * Real.pi / ω) ((physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).gG (N + 1) ε) ε)
+            j).trace)
+        (detCoeff (mtc (fun ε => hS (N + 1) (2 * Real.pi / ω)
+          ((physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).gG (N + 1) ε) ε))) k) atTop
+      (𝓝 (seriesKappa (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω)
+        (expS As (2 * Real.pi / ω)) k)) := by
+  -- the approximations, grade by grade
+  have hex : ∀ m n : ℕ, ∃ L : ℕ, ∃ F : ℤ → Matrix X X ℂ, (∀ h, h ∉ hR L → F h = 0) ∧
+      (∀ h, F (-h) = (F h).map (starRingEnd ℂ)) ∧
+      (n < N → ∀ t, ‖(R n t).map (algebraMap ℝ ℂ) -
+        ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • F h‖ ≤ 1 / (m + 1)) := by
+    intro m n
+    by_cases hn : n < N
+    · obtain ⟨L, F, h1, h2, h3⟩ := exists_trig_approx hω (hRc n hn) (hRp n hn)
+        (δ := 1 / (m + 1)) (by positivity)
+      exact ⟨L, F, h1, h2, fun _ => h3⟩
+    · exact ⟨0, 0, fun _ _ => rfl, fun _ => by simp, fun h => absurd h hn⟩
+  choose Ln F hz hs hb using hex
+  set Lm : ℕ → ℕ := fun m => (range N).sup (Ln m) + 1 with hLm
+  have hsub : ∀ m, ∀ n < N, hR (Ln m n) ⊆ hR (Lm m) := fun m n hn h hh => by
+    have := Finset.le_sup (f := Ln m) (Finset.mem_range.2 hn)
+    simp only [hLm, hR, Finset.mem_Icc] at hh ⊢
+    omega
+  have hpad : ∀ m, ∀ n < N, ∀ t : ℝ,
+      ∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • F m n h =
+        ∑ h ∈ hR (Ln m n), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • F m n h :=
+    fun m n hn t => (Finset.sum_subset (hsub m n hn) fun h _ hh => by
+      rw [hz m n h hh, smul_zero]).symm
+  -- the real approximants
+  set Rm : ℕ → ℕ → ℝ → Matrix X X ℝ := fun m n t =>
+    (∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • F m n h).map Complex.re
+    with hRm
+  have hreal : ∀ m n t, (Rm m n t).map (algebraMap ℝ ℂ) =
+      ∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • F m n h := by
+    intro m n t
+    ext i j
+    simp only [hRm, Matrix.map_apply, Complex.coe_algebraMap, Matrix.sum_apply,
+      Matrix.smul_apply, smul_eq_mul]
+    refine Complex.conj_eq_iff_re.1 ?_
+    rw [conj_sum_sym]
+    refine Finset.sum_congr rfl fun h _ => ?_
+    rw [hs m n h, Matrix.map_apply, Complex.conj_conj]
+  have hRmc : ∀ m n, Continuous (Rm m n) := fun m n => by
+    refine Continuous.matrix_map ?_ Complex.continuous_re
+    refine continuous_finsetSum _ fun h _ => ?_
+    exact (Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)).smul
+      continuous_const
+  have hdist : ∀ m, ∀ n < N, ∀ t, ‖Rm m n t - R n t‖ ≤ 1 / (m + 1) := fun m n hn t => by
+    rw [← LTI.norm_map_algebraMap, Matrix.map_sub _ (map_sub (algebraMap ℝ ℂ)), hreal,
+      hpad m n hn, norm_sub_rev]
+    exact hb m n hn t
+  -- a uniform bound on `[0, T]`
+  have hC : ∀ n, ∃ C : ℝ, n < N → ∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖R n t‖ ≤ C := fun n => by
+    by_cases hn : n < N
+    · obtain ⟨C, hC⟩ := IsCompact.exists_bound_of_continuousOn
+        (isCompact_Icc (a := (0 : ℝ)) (b := 2 * Real.pi / ω)) (hRc n hn).continuousOn
+      exact ⟨C, fun _ => hC⟩
+    · exact ⟨0, fun h => absurd h hn⟩
+  choose C hC using hC
+  have hbd : ∀ m, ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω),
+      ‖Rm m n t‖ ≤ ∑ n ∈ range N, |C n| + 1 := fun m n hn t ht => by
+    have h1 : ‖Rm m n t‖ ≤ ‖R n t‖ + 1 / (m + 1) := by
+      have := norm_sub_norm_le (Rm m n t) (R n t)
+      linarith [hdist m n hn t]
+    have h2 : 1 / ((m : ℝ) + 1) ≤ 1 := by
+      rw [div_le_one (by positivity)]; linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
+    have h3 : |C n| ≤ ∑ n ∈ range N, |C n| :=
+      Finset.single_le_sum (f := fun n => |C n|) (fun _ _ => abs_nonneg _) (Finset.mem_range.2 hn)
+    linarith [hC n hn t ht, le_abs_self (C n)]
+  have hl : ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω),
+      Tendsto (fun m => Rm m n t) atTop (𝓝 (R n t)) := fun n hn t _ => by
+    refine tendsto_iff_norm_sub_tendsto_zero.2 ?_
+    exact squeeze_zero (fun _ => norm_nonneg _) (fun m => hdist m n hn t)
+      tendsto_one_div_add_atTop_nhds_zero_nat
+  refine ⟨Lm, F, fun m => Nat.le_add_left 1 _, hs,
+    fun m n hn t => by rw [hpad m n hn t]; exact hb m n hn t,
+    fun k hk => ?_⟩
+  exact coupled_kappa_limit hω hPQ hQP As hA0 A0' A1 hρ R (Lm := Lm) (fun m => Nat.le_add_left 1 _)
+    hRmc (Rhm := F) (fun m n _ t => hreal m n t) hbd hl hk
 
 end powerlib.ParametricResonance.CoupledAllOrders
