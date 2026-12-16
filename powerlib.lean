@@ -505,6 +505,7 @@ import theorem.Periodic.PoincareMapJetClosedForm
 import theorem.Periodic.AndronovWittDegenerate
 import theorem.Periodic.AndronovWittDegenerateField
 import theorem.Periodic.DegenerateFoldReduction
+import theorem.Periodic.ReducedMapRate
 import theorem.Periodic.NeimarkSackerReduction
 import theorem.PhasePlane.Adler
 import theorem.PhasePlane.Classification

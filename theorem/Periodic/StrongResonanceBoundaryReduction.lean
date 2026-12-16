@@ -23,8 +23,10 @@ planar map up to `O(‖x‖⁶)`.
   are the closed formulas `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g` of `Map.resonance14`
   (`StrongResonanceNormalForm.nf14Coeff_cubic`, `gⱼₖ = Pf.coeff (mono j k)`); the fifth-order
   ones are `nf14Coeff μ Pf 3 2`, `1 4`, `5 0`: `ℓ₁ = Re(μ̄ c₁) < 0`, `|d| = |c₁|`,
-  `Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀ > 0` ⇒ `p` locally asymptotically stable, `Λ < 0` ⇒
-  unstable.
+  `Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀ > 0` ⇒ `p` locally asymptotically stable, with the upper
+  rate `‖Pᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴` for every orbit near `p` (`O(k^{−1/4})`; the
+  planar rate of `StrongResonanceBoundary.resonance14_boundary` transferred by
+  `ReducedMapRate.rate_of_reduced`, part of the reduction package), `Λ < 0` ⇒ unstable.
 * **With the candidate constructed** (`exists_resonance14_boundary`): the polynomial candidate
   `φ = ∑_{2 ≤ j ≤ 4} Hⱼ(x, …, x)` of `NeimarkSackerJetCandidate.exists_pairJetCandidate` (no
   non-resonance is needed for it) and a complex expansion `Pf` of the planar Taylor polynomial
@@ -97,7 +99,8 @@ below one), the expansion of order five of `P`, a candidate `x ↦ p + V x + φ(
 `cplx(W(P(p + V x + φ x) − p)) = Pf(cplx x) + O(‖x‖⁶)` (`Pf = μ z + O(|z|²)`, coefficients
 `gⱼₖ`). With `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g` and the fifth-order coefficients
 `nf14Coeff μ Pf 3 2`, `1 4`, `5 0`: if `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`, then `Λ > 0` ⇒ `p`
-is locally asymptotically stable and `Λ < 0` ⇒ `p` is unstable
+is locally asymptotically stable, with `‖Pᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴` for `‖e‖ < δ`
+(`O(k^{−1/4})`), and `Λ < 0` ⇒ `p` is unstable
 (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`; the restricted map of
 `exists_reduced_map_of_candidate_pair_taylor` and
 `StrongResonanceNormalForm.resonance14_boundary_of_jet`). -/
@@ -121,12 +124,15 @@ is locally asymptotically stable and `Λ < 0` ⇒ `p` is unstable
       ‖Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))‖) :
     (0 < r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
         (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
-        (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) → Map.LocalAsymptoticStable P p) ∧
+        (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) → Map.LocalAsymptoticStable P p ∧
+        ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
+          ‖P^[k] (p + e) - p‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤ B * ‖e‖ ^ 4) ∧
       (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
         (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
         (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 → Map.Unstable P p) := by
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
-  obtain ⟨r, hrO, hLAS, hLS, -⟩ := exists_reduced_map_of_candidate_pair_taylor (q := 5) hP hPp
+  obtain ⟨r, hrO, hLAS, hLS, y, -, -, -, -, -, hrate, -⟩ :=
+    exists_reduced_map_of_candidate_pair_taylor (q := 5) hP hPp
     hMV hWM hWV hAn hAs hm hLm hρ₀ hTay hφ hφ0 hWφ (by norm_num) hD
   have hF : (fun x : ℝ² => Map.cplx (r x) - ev Pf (Map.cplx x)) =O[𝓝 0]
       fun x => ‖x‖ ^ 6 := by
@@ -139,7 +145,10 @@ is locally asymptotically stable and `Λ < 0` ⇒ `p` is unstable
   rw [← hc] at hl hdc ⊢
   rw [← hd] at hdc ⊢
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_jet hμ h4 h2 hPf hF hl hdc
-  exact ⟨fun h => hLAS (hst h), fun h hP' => hun h (hLS.mpr hP')⟩
+  refine ⟨fun h => ?_, fun h hP' => hun h (hLS.mpr hP')⟩
+  obtain ⟨hr, hrB⟩ := hst h
+  have hP' := hLAS hr
+  exact ⟨hP', (hrate hP'.1 4 (by norm_num)).1 hrB⟩
 
 /-- **The strong resonance `1:4` of a map on `ℝⁿ` on the band `|d| = |c₁|`, with the candidate
 constructed.** Under the hypotheses of `resonance14_boundary_of_candidate` without the candidate
@@ -149,7 +158,8 @@ and the planar expansion (Taylor polynomial `T = jetMap M Pj 5`): there are `j`-
 a complex expansion `Pf = μ z + O(|z|²)` to order five
 (`NeimarkSackerJetCandidate.exists_cplx_expansion`), and for every such `Pf`, with
 `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`, `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`:
-`Λ > 0` ⇒ `p` locally asymptotically stable, `Λ < 0` ⇒ unstable. -/
+`Λ > 0` ⇒ `p` locally asymptotically stable (with the upper rate `O(k^{−1/4})` of
+`resonance14_boundary_of_candidate`), `Λ < 0` ⇒ unstable. -/
 @[tmio T, powerlib_foundation] theorem exists_resonance14_boundary {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
     {μ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1)
     (hP : HasStrictFDerivAt P M p) (hPp : P p = p) (hMV : ∀ x, M (V x) = V (Map.rotCLM μ x))
@@ -175,7 +185,9 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
           ‖Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))‖ →
         (0 < r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
             (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
-            (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) → Map.LocalAsymptoticStable P p) ∧
+            (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) → Map.LocalAsymptoticStable P p ∧
+            ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
+              ‖P^[k] (p + e) - p‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤ B * ‖e‖ ^ 4) ∧
           (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
             (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
             (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 → Map.Unstable P p) := by
@@ -257,7 +269,7 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_candidate hμ h4 h2 hP' hPp' hMV' hWM' hWV' hm hLm
     hρ hTay' hφE' hφE0 hWφE hDE hPf hsE hl hdc
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · have hmap := hst h
+  · have hmap := (hst h).1
     exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
         hmap⟩

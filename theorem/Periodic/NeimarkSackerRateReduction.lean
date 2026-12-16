@@ -186,7 +186,7 @@ expansion: the common first part of the rate and the escape theorems. -/
           ∀ e k, (∀ j < k, ‖P^[j] (p + e) - p‖ < ρ) →
             ‖P^[k] (p + e) - p - (V (r^[k] (ψ e)) + y (r^[k] (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖ := by
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
-  obtain ⟨r, hrO, hLAS, -, y, hy, hyL, hWy, hy0, hr0, ρ, hρ, hcj, hph⟩ :=
+  obtain ⟨r, hrO, hLAS, -, y, hy, hyL, hWy, hy0, hr0, -, ρ, hρ, hcj, hph⟩ :=
     exists_reduced_map_of_candidate_pair_taylor (q := N) hP hPp hMV hWM hWV hAn hAs hm hLm hρ₀
       hTay hφ hφ0 hWφ hN hD
   have hF : (fun x : ℝ² => Map.cplx (r x) - ev Pf (Map.cplx x)) =O[𝓝 0]

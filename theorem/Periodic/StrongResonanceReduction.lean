@@ -15,7 +15,8 @@ planar step does. This file replaces that step by `theorem/Map/StrongResonance.l
   polynomial `σ(x) = A x + W(P₂(γ, γ) + P₃(γ, γ, γ))`, `γ = V x + H(x, x)`, as its jet of order
   three (`candidate_jet`; the steps of `NeimarkSackerReduction.neimarkSacker_of_jet`, stated
   once); `Map.resonance14` and `Map.resonance14_unstable_of_pos` (`resonance14_of_jet`, with `H`
-  constructed `exists_resonance14`, `exists_candidate`: `|d| < |c₁|`, `ℓ₁ < 0` ⇒ stable;
+  constructed `exists_resonance14`, `exists_candidate`: `|d| < |c₁|`, `ℓ₁ < 0` ⇒ stable, with
+  `‖Pᵏ(p + e) − p‖ = O(k^{−1/2})` for every orbit and `≍ k^{−1/2}` on the invariant surface;
   `ℓ₁ > 0` ⇒ unstable for every `d`; `|c₁| < |d|` ⇒ unstable) and `Map.resonance13_cubic`
   (`resonance13_cubic_of_jet`) then decide `p`.
   At `1:3` with `g₀₂ ≠ 0` the expansion of order two suffices and no candidate is needed: the
@@ -39,7 +40,9 @@ Scope.
   spectrum inside the unit circle; the complex coefficients `g` are those of the planar
   polynomial `σ` (in `Map.cplx`).
 * `H` exists by `NeimarkSackerReduction.exists_bilin_homological` (no non-resonance), as in
-  `AndronovWittDegenerate.orbit_of_neimarkSacker`; only the verdicts are transferred. At `1:4`
+  `AndronovWittDegenerate.orbit_of_neimarkSacker`. On `ℝⁿ` the verdicts and, in the stable
+  cases, the algebraic rates are transferred (`ReducedMapRate.rate_of_reduced`); at the periodic
+  orbit only the verdicts (the rate of the returns is not stated). At `1:4`
   the cases `ℓ₁ < 0`, `|d| = |c₁| > 0` and `ℓ₁ = 0`, `|d| ≤ |c₁|` are not decided by the cubic
   jet (`Map.resonance14_equal_undecided`, `Map.ns_lyapunov_zero_undecided`); the fifth-order
   verdict on the band `ℓ₁ < 0`, `|d| = |c₁|` for a map on `ℝⁿ` (candidate of order five, planar
@@ -224,10 +227,24 @@ polynomial `σ` as its jet of order three (no non-resonance is used). -/
     ∃ (r : ℝ² → ℝ²) (C ρ : ℝ), 0 < ρ ∧
       (∀ x, ‖x‖ ≤ ρ → ‖Map.cplx (r x) - Map.nsJet μ g (Map.cplx x)‖ ≤ C * ‖x‖ ^ 4) ∧
       (Map.LocalAsymptoticStable r 0 → Map.LocalAsymptoticStable P p) ∧
-      (Map.LyapunovStable r 0 ↔ Map.LyapunovStable P p) := by
+      (Map.LyapunovStable r 0 ↔ Map.LyapunovStable P p) ∧
+      ∃ y : ℝ² → ℝⁿ, (fun x => y x - H x x) =O[𝓝 0] (fun x => ‖x‖ ^ 3) ∧ (∀ x, W (y x) = 0) ∧
+        (∃ ρ' > 0, ∀ x, ‖V x + y x‖ < ρ' → P (p + (V x + y x)) =
+          p + (V (W (P (p + (V x + y x)) - p)) + y (W (P (p + (V x + y x)) - p)))) ∧
+        (Map.LyapunovStable P p →
+          ((∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖r^[k] x‖ ^ 2 * (1 + A * k * ‖x‖ ^ 2) ≤ B * ‖x‖ ^ 2) →
+            ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
+              ‖P^[k] (p + e) - p‖ ^ 2 * (1 + A * k * ‖e‖ ^ 2) ≤ B * ‖e‖ ^ 2) ∧
+          ((∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖x‖ ^ 2 ≤ B * ‖r^[k] x‖ ^ 2 * (1 + B * k * ‖x‖ ^ 2)) →
+            ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖V x + y x‖ ^ 2 ≤
+                B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + B * k * ‖V x + y x‖ ^ 2))) := by
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
   obtain ⟨hD, hs⟩ := candidate_jet hMV hWM hWV hρ₀ hTay hWH hH
-  obtain ⟨r, hrO, hLAS, hLS, -⟩ := exists_reduced_map_of_candidate_pair_taylor (q := 3) hP hPp
+  obtain ⟨r, hrO, hLAS, hLS, y, hy, -, hWy, -, -, hrate, ρ', hρ', hcj, -⟩ :=
+    exists_reduced_map_of_candidate_pair_taylor (q := 3) hP hPp
     hMV hWM hWV hAn hAs hm hLm hρ₀ hTay (hasStrictFDerivAt_diag H) (by simp) hWH
     (by norm_num) hD
   have hcpx : ∀ {f : ℝ² → ℝ²} {k : ℕ}, f =O[𝓝 0] (fun x => ‖x‖ ^ k) →
@@ -240,9 +257,14 @@ polynomial `σ` as its jet of order three (no non-resonance is used). -/
     ring
   obtain ⟨C, hC⟩ := hc.bound
   obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff.mp hC
-  refine ⟨r, C, ρ / 2, half_pos hρ, fun x hx => ?_, hLAS, hLS⟩
-  have := hball (show dist x 0 < ρ by rw [dist_zero_right]; linarith [half_lt_self hρ])
-  rwa [norm_pow, norm_norm] at this
+  refine ⟨r, C, ρ / 2, half_pos hρ, fun x hx => ?_, hLAS, hLS, y, hy, hWy,
+    ⟨ρ', hρ', fun x hx => ?_⟩, fun h => hrate h 2 (by norm_num)⟩
+  · have := hball (show dist x 0 < ρ by rw [dist_zero_right]; linarith [half_lt_self hρ])
+    rwa [norm_pow, norm_norm] at this
+  · have hW' : W (P (p + (V x + y x)) - p) = r x := by
+      rw [hcj x hx, add_sub_cancel_left, map_add, hWV, hWy, add_zero]
+    rw [hW']
+    exact hcj x hx
 
 /-- **The strong resonance `1:4` of a map on `ℝⁿ`.** In the setting of
 `NeimarkSackerReduction.neimarkSacker_of_jet` with `μ = ±i` (`|μ| = 1`, `μ⁴ = 1`, `μ² ≠ 1`) in
@@ -252,7 +274,14 @@ expansion of order three, the quadratic candidate `H`, and `g` the complex Taylo
 to third order of the planar polynomial `A x + W(P₂(γ, γ) + P₃(γ, γ, γ))`, `γ = V x + H(x, x)`):
 with `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`, `|d| < |c₁|` and `Re(μ̄ c₁) < 0` give local
 asymptotic stability of `p`, `Re(μ̄ c₁) > 0` instability (for every `d`), `|c₁| < |d|`
-instability (`Map.resonance14`, `Map.resonance14_unstable_of_pos` for the restricted map). -/
+instability (`Map.resonance14`, `Map.resonance14_unstable_of_pos` for the restricted map). In the
+stable case the algebraic rate of `Map.resonance14` transfers through the reduction
+(`NeimarkSackerReduction.exists_reduced_map_of_candidate_pair_taylor`,
+`ReducedMapRate.rate_of_reduced`): `‖Pᵏ(p + e) − p‖² (1 + A k ‖e‖²) ≤ B ‖e‖²` for `‖e‖ < δ`
+(every orbit, `O(k^{−1/2})`), and on the invariant surface `x ↦ p + V x + y(x)`
+(`y − H(x, x) = O(‖x‖³)`, `W y = 0`) the lower bound
+`‖V x + y x‖² ≤ B ‖Pᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)`, so
+`‖Pᵏ(p + V x + y x) − p‖ ≍ k^{−1/2}` there. -/
 @[tmio T, powerlib_foundation] theorem resonance14_of_jet {P : ℝⁿ → ℝⁿ} {p : ℝⁿ} {μ : ℂ}
     (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1) (hP : HasStrictFDerivAt P M p)
     (hPp : P p = p) (hMV : ∀ x, M (V x) = V (Map.rotCLM μ x))
@@ -268,19 +297,33 @@ instability (`Map.resonance14`, `Map.resonance14_unstable_of_pos` for the restri
     (hσ : (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (Pj 2 (fun _ => V x + H x x) +
       Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 4) :
     (‖Map.r14Coeff μ g‖ < ‖Map.nsCoeff μ g‖ → (conj μ * Map.nsCoeff μ g).re < 0 →
-        Map.LocalAsymptoticStable P p) ∧
+        Map.LocalAsymptoticStable P p ∧
+          (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
+            ‖P^[k] (p + e) - p‖ ^ 2 * (1 + A * k * ‖e‖ ^ 2) ≤ B * ‖e‖ ^ 2) ∧
+          ∃ y : ℝ² → ℝⁿ, (fun x => y x - H x x) =O[𝓝 0] (fun x => ‖x‖ ^ 3) ∧ (∀ x, W (y x) = 0) ∧
+            (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → P (p + (V x + y x)) =
+              p + (V (W (P (p + (V x + y x)) - p)) + y (W (P (p + (V x + y x)) - p)))) ∧
+            ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖V x + y x‖ ^ 2 ≤
+                B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
       (0 < (conj μ * Map.nsCoeff μ g).re → Map.Unstable P p) ∧
       (‖Map.nsCoeff μ g‖ < ‖Map.r14Coeff μ g‖ → Map.Unstable P p) := by
-  obtain ⟨r, C, ρ, hρ, hF, hLAS, hLS⟩ :=
+  obtain ⟨r, C, ρ, hρ, hF, hLAS, hLS, y, hy, hWy, hinv, hrate⟩ :=
     reduced_planar hμ hP hPp hMV hWM hWV hm hLm hρ₀ hTay hWH hH hσ
   obtain ⟨h1, -, h3⟩ := Map.resonance14 hμ h4 h2 hρ hF
-  exact ⟨fun a b => hLAS (h1 a b).1,
+  refine ⟨fun a b => ?_,
     fun a hP' => Map.resonance14_unstable_of_pos hμ h4 h2 hρ hF a (hLS.mpr hP'),
     fun a hP' => h3 a (hLS.mpr hP')⟩
+  obtain ⟨hr, δ, hδ, A, hA, B, hB, hrB⟩ := h1 a b
+  have hP' := hLAS hr
+  obtain ⟨hup, hlo⟩ := hrate hP'.1
+  exact ⟨hP', hup ⟨δ, hδ, A, hA, B, hB, fun x hx k => (hrB x hx k).1⟩, y, hy, hWy, hinv,
+    hlo ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩⟩
 
 /-- **The strong resonance `1:3` without `z̄²` of a map on `ℝⁿ`.** In the setting of
 `resonance14_of_jet` with `μ³ = 1`, `μ ≠ 1` in place of `μ⁴ = 1`, `μ² ≠ 1`, and `g₀₂ = 0`:
-`Re(μ̄ c₁) < 0` gives local asymptotic stability of `p`, `> 0` instability
+`Re(μ̄ c₁) < 0` gives local asymptotic stability of `p`, with the algebraic rates of
+`resonance14_of_jet` (upper for every orbit, lower on the invariant surface), `> 0` instability
 (`Map.resonance13_cubic` for the restricted map). -/
 @[tmio T, powerlib_foundation] theorem resonance13_cubic_of_jet {P : ℝⁿ → ℝⁿ} {p : ℝⁿ} {μ : ℂ}
     (hμ : ‖μ‖ = 1) (h3 : μ ^ 3 = 1) (h1 : μ ≠ 1) (hP : HasStrictFDerivAt P M p)
@@ -297,12 +340,26 @@ instability (`Map.resonance14`, `Map.resonance14_unstable_of_pos` for the restri
     (hσ : (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (Pj 2 (fun _ => V x + H x x) +
       Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 4)
     (hb : g 0 2 = 0) :
-    ((conj μ * Map.nsCoeff μ g).re < 0 → Map.LocalAsymptoticStable P p) ∧
+    ((conj μ * Map.nsCoeff μ g).re < 0 →
+        Map.LocalAsymptoticStable P p ∧
+          (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
+            ‖P^[k] (p + e) - p‖ ^ 2 * (1 + A * k * ‖e‖ ^ 2) ≤ B * ‖e‖ ^ 2) ∧
+          ∃ y : ℝ² → ℝⁿ, (fun x => y x - H x x) =O[𝓝 0] (fun x => ‖x‖ ^ 3) ∧ (∀ x, W (y x) = 0) ∧
+            (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → P (p + (V x + y x)) =
+              p + (V (W (P (p + (V x + y x)) - p)) + y (W (P (p + (V x + y x)) - p)))) ∧
+            ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖V x + y x‖ ^ 2 ≤
+                B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
       (0 < (conj μ * Map.nsCoeff μ g).re → Map.Unstable P p) := by
-  obtain ⟨r, C, ρ, hρ, hF, hLAS, hLS⟩ :=
+  obtain ⟨r, C, ρ, hρ, hF, hLAS, hLS, y, hy, hWy, hinv, hrate⟩ :=
     reduced_planar hμ hP hPp hMV hWM hWV hm hLm hρ₀ hTay hWH hH hσ
   obtain ⟨hs, hu⟩ := Map.resonance13_cubic hμ h3 h1 hρ hF hb
-  exact ⟨fun a => hLAS (hs a).1, fun a hP' => hu a (hLS.mpr hP')⟩
+  refine ⟨fun a => ?_, fun a hP' => hu a (hLS.mpr hP')⟩
+  obtain ⟨hr, δ, hδ, A, hA, B, hB, hrB⟩ := hs a
+  have hP' := hLAS hr
+  obtain ⟨hup, hlo⟩ := hrate hP'.1
+  exact ⟨hP', hup ⟨δ, hδ, A, hA, B, hB, fun x hx k => (hrB x hx k).1⟩, y, hy, hWy, hinv,
+    hlo ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩⟩
 
 /-- **The quadratic candidate exists at every resonance.** Under the splitting hypotheses (no
 non-resonance): there is a bilinear `H` with `W H(x, x) = 0` and
@@ -335,7 +392,8 @@ non-resonance): there is a bilinear `H` with `W H(x, x) = 0` and
 /-- **The strong resonance `1:4` of a map on `ℝⁿ`, with the candidate constructed.** Under the
 hypotheses of `resonance14_of_jet` without `H`: there is `H` (`exists_candidate`), and for it,
 with `g` the third-order complex Taylor coefficients of the planar polynomial
-`A x + W(P₂(γ, γ) + P₃(γ, γ, γ))`, Arnold's conditions decide `p`. -/
+`A x + W(P₂(γ, γ) + P₃(γ, γ, γ))`, Arnold's conditions decide `p` (with the algebraic rates of
+`resonance14_of_jet` in the stable case). -/
 @[tmio T, powerlib_foundation] theorem exists_resonance14 {P : ℝⁿ → ℝⁿ} {p : ℝⁿ} {μ : ℂ}
     (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1) (hP : HasStrictFDerivAt P M p)
     (hPp : P p = p) (hMV : ∀ x, M (V x) = V (Map.rotCLM μ x))
@@ -351,7 +409,16 @@ with `g` the third-order complex Taylor coefficients of the planar polynomial
           Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0]
             (fun x => ‖x‖ ^ 4) →
         (‖Map.r14Coeff μ g‖ < ‖Map.nsCoeff μ g‖ → (conj μ * Map.nsCoeff μ g).re < 0 →
-            Map.LocalAsymptoticStable P p) ∧
+            Map.LocalAsymptoticStable P p ∧
+              (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
+                ‖P^[k] (p + e) - p‖ ^ 2 * (1 + A * k * ‖e‖ ^ 2) ≤ B * ‖e‖ ^ 2) ∧
+              ∃ y : ℝ² → ℝⁿ, (fun x => y x - H x x) =O[𝓝 0] (fun x => ‖x‖ ^ 3) ∧
+                (∀ x, W (y x) = 0) ∧
+                (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → P (p + (V x + y x)) =
+                  p + (V (W (P (p + (V x + y x)) - p)) + y (W (P (p + (V x + y x)) - p)))) ∧
+                ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+                  ‖V x + y x‖ ^ 2 ≤
+                    B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
           (0 < (conj μ * Map.nsCoeff μ g).re → Map.Unstable P p) ∧
           (‖Map.nsCoeff μ g‖ < ‖Map.r14Coeff μ g‖ → Map.Unstable P p) := by
   obtain ⟨H, hWH, hH⟩ := exists_candidate hμ hMV hWM hWV hLm Pj
@@ -575,7 +642,7 @@ candidate `H` and the third-order complex Taylor coefficients `g` of the planar 
   obtain ⟨hst, hun1, hun2⟩ :=
     resonance14_of_jet hμ h4 h2 hP' hPp' hMV' hWM' hWV' hm hLm hρ hTay' hWH' hH' hσ'
   refine ⟨fun a b => ?_, fun a => ?_, fun a => ?_⟩
-  · have hmap := hst a b
+  · have hmap := (hst a b).1
     exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap⟩
@@ -627,7 +694,7 @@ candidate `H` and the third-order complex Taylor coefficients `g` of the planar 
   obtain ⟨hst, hun⟩ :=
     resonance13_cubic_of_jet hμ h3 h1 hP' hPp' hMV' hWM' hWV' hm hLm hρ hTay' hWH' hH' hσ' hb
   refine ⟨fun a => ?_, fun a => ?_⟩
-  · have hmap := hst a
+  · have hmap := (hst a).1
     exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap⟩
