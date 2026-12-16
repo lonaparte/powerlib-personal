@@ -277,7 +277,9 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
 `PoincareMapJet.poincareJet f̃ nsCycle 2π j`; and on the section near `p` (`ξ 1 = 0`) it is the
 return map of `nsField`: `Π ξ = x(2π)` for every solution `x` of `nsField` from `ξ`, and
 `|Z₂(Π ξ) − μ (w + 2πc |w|^{2p} w)| ≤ C |w|^{2p+3}`, `w = Z₂(ξ)`, `μ = e^{2πiω}` (one `C(c, p)`
-for all `ω`; for `p = 1` the first Lyapunov coefficient is `ℓ₁ = 2πc`). -/
+for all `ω`; for `p = 1` the first Lyapunov coefficient is `ℓ₁ = 2πc`); its return time there is
+`τ ξ = 2π`, so `Π ξ = x(2π)` also for every solution `x` of the cut-off field from `ξ`
+(`PoincareSection.poincareMap_eq`). -/
 @[tmio T, powerlib_foundation] theorem nsField_poincareMap (c : ℝ) {p : ℕ} (hp : 1 ≤ p) {N : ℕ}
     (hN : 1 ≤ N) : ∃ C : ℝ, 0 ≤ C ∧ ∀ ω : ℝ, ∃ K : NNReal,
     ∃ hK : LipschitzWith K (LocalField.localField (fun _ => nsField ω c p) 6 0),
@@ -301,7 +303,8 @@ for all `ω`; for `p = 1` the first Lyapunov coefficient is `ℓ₁ = 2πc`). -/
         poincareMap hK τ ξ 1 = 0 ∧
         ‖toComplex (pr2 (poincareMap hK τ ξ)) - Complex.exp (2 * Real.pi * ω * Complex.I) *
             (toComplex (pr2 ξ) + (2 * Real.pi * c * ‖toComplex (pr2 ξ)‖ ^ (2 * p) : ℝ) *
-              toComplex (pr2 ξ))‖ ≤ C * ‖toComplex (pr2 ξ)‖ ^ (2 * p + 3) := by
+              toComplex (pr2 ξ))‖ ≤ C * ‖toComplex (pr2 ξ)‖ ^ (2 * p + 3) ∧
+        τ ξ = 2 * Real.pi := by
   obtain ⟨C, hC, hret⟩ := nsField_return c hp
   refine ⟨C, hC, fun ω => ?_⟩
   set f := LocalField.localField (fun _ : ℝ => nsField ω c p) 6 0 with hfdef
@@ -402,6 +405,6 @@ for all `ω`; for `p = 1` the first Lyapunov coefficient is `ℓ₁ = 2πc`). -/
   · obtain ⟨-, -, h3⟩ := hret ω x hx h1x (by rw [hx0]; exact h2')
     rw [hPx]
     rw [hx0] at h3
-    exact h3
+    exact ⟨h3, hτ2⟩
 
 end powerlib.Periodic.NeimarkSackerCyclesReturnMap

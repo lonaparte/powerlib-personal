@@ -43,7 +43,8 @@ Scope.
   planar normal form is written; along the surface `‖Pᵏ(p + e) − p‖` is comparable to it.
 * The periodic orbit is treated at its Poincaré map: the rate is that of the returns to the
   section, `k ‖W(Πᵏ ξ − x_*(0))‖^{2j} → 1/(j |ρ_j|)`; its conversion to continuous time
-  (bounded flight times, Grönwall) is `ReturnRate.rate_between_returns`; the escape time is that
+  (bounded flight times, Grönwall) is `ReturnRate.rate_between_returns` (applied to `nsField` in
+  `NeimarkSackerCyclesRate.nsField_rate`); the escape time is that
   of the returns (`ns_escape_of_jet`). The return map of the flow examples `nsField` as a
   function on the section is `NeimarkSackerCyclesReturnMap.nsField_returnMap`, and on the
   section it is the smooth Poincaré map of the cut-off field
