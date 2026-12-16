@@ -26,7 +26,10 @@ planar map up to `O(‖x‖⁶)`.
   `Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀ > 0` ⇒ `p` locally asymptotically stable, with the upper
   rate `‖Pᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴` for every orbit near `p` (`O(k^{−1/4})`; the
   planar rate of `StrongResonanceBoundary.resonance14_boundary` transferred by
-  `ReducedMapRate.rate_of_reduced`, part of the reduction package), `Λ < 0` ⇒ unstable.
+  `ReducedMapRate.rate_of_reduced`, part of the reduction package) and, on the invariant surface
+  `x ↦ p + V x + y(x)` (`y − φ = O(‖x‖⁵)`), the lower rate
+  `‖V x + y x‖² ≤ B ‖Pᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)` (`≳ k^{−1/2}`), `Λ < 0` ⇒
+  unstable.
 * **With the candidate constructed** (`exists_resonance14_boundary`): the polynomial candidate
   `φ = ∑_{2 ≤ j ≤ 4} Hⱼ(x, …, x)` of `NeimarkSackerJetCandidate.exists_pairJetCandidate` (no
   non-resonance is needed for it) and a complex expansion `Pf` of the planar Taylor polynomial
@@ -100,7 +103,9 @@ below one), the expansion of order five of `P`, a candidate `x ↦ p + V x + φ(
 `gⱼₖ`). With `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g` and the fifth-order coefficients
 `nf14Coeff μ Pf 3 2`, `1 4`, `5 0`: if `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`, then `Λ > 0` ⇒ `p`
 is locally asymptotically stable, with `‖Pᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴` for `‖e‖ < δ`
-(`O(k^{−1/4})`), and `Λ < 0` ⇒ `p` is unstable
+(`O(k^{−1/4})`) and, on the invariant surface `x ↦ p + V x + y(x)` (`y − φ = O(‖x‖⁵)`,
+`W y = 0`), `‖V x + y x‖² ≤ B ‖Pᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)` (`≳ k^{−1/2}`),
+and `Λ < 0` ⇒ `p` is unstable
 (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`; the restricted map of
 `exists_reduced_map_of_candidate_pair_taylor` and
 `StrongResonanceNormalForm.resonance14_boundary_of_jet`). -/
@@ -124,14 +129,23 @@ is locally asymptotically stable, with `‖Pᵏ(p + e) − p‖⁴ (1 + A k ‖e
       ‖Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))‖) :
     (0 < r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
         (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
-        (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) → Map.LocalAsymptoticStable P p ∧
-        ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
-          ‖P^[k] (p + e) - p‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤ B * ‖e‖ ^ 4) ∧
+        (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) →
+        Map.LocalAsymptoticStable P p ∧
+          (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
+            ‖P^[k] (p + e) - p‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤ B * ‖e‖ ^ 4) ∧
+          ∃ y : ℝ² → ℝⁿ, (fun x => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
+            (∀ x, W (y x) = 0) ∧
+            (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ →
+              P (p + (V x + y x)) =
+                p + (V (W (P (p + (V x + y x)) - p)) + y (W (P (p + (V x + y x)) - p)))) ∧
+            ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖V x + y x‖ ^ 2 ≤
+                B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
       (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
         (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
         (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 → Map.Unstable P p) := by
   obtain ⟨hAn, hAs⟩ := rotCLM_spec hμ
-  obtain ⟨r, hrO, hLAS, hLS, y, -, -, -, -, -, hrate, -⟩ :=
+  obtain ⟨r, hrO, hLAS, hLS, y, hy, -, hWy, -, -, hrate, ρ', hρ', hcj, -⟩ :=
     exists_reduced_map_of_candidate_pair_taylor (q := 5) hP hPp
     hMV hWM hWV hAn hAs hm hLm hρ₀ hTay hφ hφ0 hWφ (by norm_num) hD
   have hF : (fun x : ℝ² => Map.cplx (r x) - ev Pf (Map.cplx x)) =O[𝓝 0]
@@ -146,9 +160,15 @@ is locally asymptotically stable, with `‖Pᵏ(p + e) − p‖⁴ (1 + A k ‖e
   rw [← hd] at hdc ⊢
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_jet hμ h4 h2 hPf hF hl hdc
   refine ⟨fun h => ?_, fun h hP' => hun h (hLS.mpr hP')⟩
-  obtain ⟨hr, hrB⟩ := hst h
+  obtain ⟨hr, δ, hδ, A, hA, B, hB, hrB⟩ := hst h
   have hP' := hLAS hr
-  exact ⟨hP', (hrate hP'.1 4 (by norm_num)).1 hrB⟩
+  refine ⟨hP', (hrate hP'.1 4 (by norm_num)).1 ⟨δ, hδ, A, hA, B, hB, fun x hx k => (hrB x hx k).1⟩,
+    y, hy, hWy, ⟨ρ', hρ', fun x hx => ?_⟩,
+    (hrate hP'.1 2 (by norm_num)).2 ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩⟩
+  have hW' : W (P (p + (V x + y x)) - p) = r x := by
+    rw [hcj x hx, add_sub_cancel_left, map_add, hWV, hWy, add_zero]
+  rw [hW']
+  exact hcj x hx
 
 /-- **The strong resonance `1:4` of a map on `ℝⁿ` on the band `|d| = |c₁|`, with the candidate
 constructed.** Under the hypotheses of `resonance14_boundary_of_candidate` without the candidate
@@ -158,7 +178,7 @@ and the planar expansion (Taylor polynomial `T = jetMap M Pj 5`): there are `j`-
 a complex expansion `Pf = μ z + O(|z|²)` to order five
 (`NeimarkSackerJetCandidate.exists_cplx_expansion`), and for every such `Pf`, with
 `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`, `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`:
-`Λ > 0` ⇒ `p` locally asymptotically stable (with the upper rate `O(k^{−1/4})` of
+`Λ > 0` ⇒ `p` locally asymptotically stable (with the rates of
 `resonance14_boundary_of_candidate`), `Λ < 0` ⇒ unstable. -/
 @[tmio T, powerlib_foundation] theorem exists_resonance14_boundary {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
     {μ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1)
@@ -185,9 +205,18 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
           ‖Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))‖ →
         (0 < r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
             (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
-            (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) → Map.LocalAsymptoticStable P p ∧
-            ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
-              ‖P^[k] (p + e) - p‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤ B * ‖e‖ ^ 4) ∧
+            (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) →
+            Map.LocalAsymptoticStable P p ∧
+              (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
+                ‖P^[k] (p + e) - p‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤ B * ‖e‖ ^ 4) ∧
+              ∃ y : ℝ² → ℝⁿ, (fun x => y x - pairJetGraph H 5 x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
+                (∀ x, W (y x) = 0) ∧
+                (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ →
+                  P (p + (V x + y x)) =
+                    p + (V (W (P (p + (V x + y x)) - p)) + y (W (P (p + (V x + y x)) - p)))) ∧
+                ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+                  ‖V x + y x‖ ^ 2 ≤
+                    B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
           (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
             (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
             (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 → Map.Unstable P p) := by

@@ -46,9 +46,11 @@ Scope.
   `StrongResonanceNormalForm.nf14Coeff`, verdict
   `StrongResonanceNormalForm.resonance14_boundary_of_jet`); `Λ = 0` is not decided (both verdicts
   occur with the same `nf14`: `StrongResonanceDegenerate.resonance14_boundary_zero_undecided`); for
-  `Λ > 0` only the upper rate `O(k^{−1/4})`: no lower bound is proved (off the neutral ray the
-  cubic increment of `V` is of order `|w|⁶`, so a step bound gives at best `‖Fᵏ y‖ ≳ k^{−1/2}`;
-  `k^{−1/4}` from below needs the orbits to approach the neutral ray); no invariant circles.
+  `Λ > 0` the rates `k^{−1/2} ≲ ‖Fᵏ y‖ ≲ k^{−1/4}` (`resonance14_boundary`): the lower bound is
+  the one a step bound gives (off the neutral ray the cubic increment of `V` is of order `|w|⁶`);
+  the matching lower bound `k^{−1/4}` needs the orbits to approach the neutral ray (the distance
+  `S` to it contracts by `1 + 8 Re(A)|w|²` per step up to `O(|w|⁶ √S + |w|⁹)`, but along the
+  transient `V` may lose a fixed fraction), which is not proved; no invariant circles.
 * Not covered: a criterion on the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray
   is then a double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
@@ -1009,8 +1011,10 @@ fifth order, as the `1:4` normal form (`nf14`):
 `F(x) = O(‖x‖)`. On the band left open by the cubic normal form — `ℓ₁ = Re(μ̄ c₁) < 0` and
 `|d| = |c₁|` (`Map.resonance14_equal_undecided`) — the decisive quantity is
 `Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀ = Re(c̄₁ (c₂ − e₁ c₁/d − e₀ c̄₁/d̄))`:
-* `Λ > 0` ⇒ `0` is locally asymptotically stable, with the algebraic upper rate: for `‖y‖ < δ`
-  and every `k`, `‖Fᵏ y‖⁴ (1 + A k ‖y‖⁴) ≤ B ‖y‖⁴` (`‖Fᵏ y‖ = O(k^{−1/4})`);
+* `Λ > 0` ⇒ `0` is locally asymptotically stable, with algebraic rates: for `‖y‖ < δ` and every
+  `k`, `‖Fᵏ y‖⁴ (1 + A k ‖y‖⁴) ≤ B ‖y‖⁴` (`‖Fᵏ y‖ = O(k^{−1/4})`) and
+  `‖y‖² ≤ B ‖Fᵏ y‖² (1 + B k ‖y‖²)` (`‖Fᵏ y‖ ≳ k^{−1/2}`: the increment of `V` is `O(|w|⁶)`, so
+  `√V − D V ≤ √V ∘ F`; `AlgebraicRate.norm_rate_of_lyapunov_pow` with `m = 1`);
 * `Λ < 0` (and `U` continuous) ⇒ `0` is unstable.
 The averaged cubic flow `ẇ = A|w|²w + B w̄³` (`A = μ̄c₁`, `B = μ̄d`) has a neutral invariant ray
 `A + B e^{−4iφ} = 0`. The quartic form `V = |w|⁴ − Re(γ w⁴)`, `γ = (A − Ā)κ/(2A)`, `κ = −A/B`,
@@ -1027,7 +1031,8 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
     (hl : (conj μ * c).re < 0) (hdc : ‖d‖ = ‖c‖) :
     (0 < r14BoundaryCoeff c d c₂ e₁ e₀ → Map.LocalAsymptoticStable F 0 ∧
         ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
-          ‖F^[k] y‖ ^ 4 * (1 + A * k * ‖y‖ ^ 4) ≤ B * ‖y‖ ^ 4) ∧
+          ‖F^[k] y‖ ^ 4 * (1 + A * k * ‖y‖ ^ 4) ≤ B * ‖y‖ ^ 4 ∧
+            ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) ∧
       (r14BoundaryCoeff c d c₂ e₁ e₀ < 0 → Continuous U → Map.Unstable F 0) := by
   -- the parameters of the rotating frame
   have hμc : μ * conj μ = 1 := by
@@ -1211,17 +1216,174 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
     obtain ⟨δ, hδ, hrate⟩ := AlgebraicRate.norm_rate_of_lyapunov_pow (m := 2) hr0 hLAS.1 ha0
       hc0.le hlowV hupV (fun y hy => by simpa using hdecV y hy)
     set a₀ := Real.sqrt ((1 - g) / 16) with ha₀
-    refine ⟨hLAS, δ, hδ, 2 * ((-Q / 8) / 2) * a₀ ^ 2, by positivity, 32 / a₀ ^ 2, by positivity,
-      fun y hy k => ?_⟩
-    have h := (hrate y hy k).1
-    have hb : Real.sqrt 32 ^ 2 = 32 := Real.sq_sqrt (by norm_num)
-    rw [hb] at h
-    rw [show 32 / a₀ ^ 2 * ‖y‖ ^ 4 = 32 * ‖y‖ ^ 4 / a₀ ^ 2 by ring,
-      le_div_iff₀ (by positivity)]
-    have e : (2 : ℕ) * ((-Q / 8) / 2) * a₀ ^ 2 * (k : ℝ) * ‖y‖ ^ (2 * 2) =
-        2 * ((-Q / 8) / 2) * a₀ ^ 2 * k * ‖y‖ ^ 4 := by push_cast; ring
-    rw [e] at h
-    nlinarith [h]
+    -- the lower step of `√V`: `√V(F z) ≥ √V(z) − D V(z)` (the increment of `V` is `O(|w|⁶)`)
+    set G := 2 * ‖A‖ + (‖p‖ + ‖q‖ + ‖s‖) + K with hG
+    have hG0 : 0 ≤ G := by positivity
+    set H := 8 * G + 22 * G ^ 2 with hH
+    have hH0 : 0 ≤ H := by positivity
+    set r₂ := min r (1 / (2 * (G + 1))) with hr₂
+    have hr₂0 : 0 < r₂ := lt_min hr0 (by positivity)
+    have hqlow : ∀ z : ℝ², ‖z‖ < r₂ →
+        quartic γ (U z) - H * ‖U z‖ ^ 6 ≤ quartic γ (U (F z)) := by
+      intro z hz
+      have hzr : ‖z‖ < r := hz.trans_le (min_le_left _ _)
+      have hz0 : ‖z‖ < r₀ := hzr.trans_le (min_le_left _ _)
+      obtain ⟨⟨-, hc2⟩, -, -, -⟩ := hloc z hz0
+      obtain ⟨δ', hδ', hR⟩ := hstep z hz0
+      set w := U z with hw
+      have hzG : ‖z‖ * (2 * (G + 1)) ≤ 1 := by
+        have := hz.le.trans (min_le_right _ _)
+        rwa [le_div_iff₀ (by positivity)] at this
+      have hwG : ‖w‖ * (G + 1) ≤ 1 := by nlinarith [norm_nonneg w]
+      have hw1 : ‖w‖ ≤ 1 := by nlinarith [norm_nonneg w]
+      have hwG2 : G * ‖w‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg w]
+      have hδn : ‖δ'‖ ≤ G * ‖w‖ ^ 3 := by
+        have h1 := norm_cub_le (A := A) hk w
+        have h2 := norm_quint_le (p := p) (q := q) (s := s) w
+        have h3 : ‖δ'‖ ≤ ‖δ' - cub A κ w - quint p q s w‖ + ‖cub A κ w‖ +
+            ‖quint p q s w‖ := by
+          calc ‖δ'‖ = ‖(δ' - cub A κ w - quint p q s w) + cub A κ w + quint p q s w‖ := by
+                congr 1; ring
+            _ ≤ _ := norm_add₃_le
+        have h5 : ‖w‖ ^ 5 ≤ ‖w‖ ^ 3 := pow_le_pow_of_le_one (norm_nonneg _) hw1 (by norm_num)
+        have h6 : ‖w‖ ^ 6 ≤ ‖w‖ ^ 3 := pow_le_pow_of_le_one (norm_nonneg _) hw1 (by norm_num)
+        have hK' : K * ‖w‖ ^ 6 ≤ K * ‖w‖ ^ 3 := mul_le_mul_of_nonneg_left h6 hK0
+        have hP' : (‖p‖ + ‖q‖ + ‖s‖) * ‖w‖ ^ 5 ≤ (‖p‖ + ‖q‖ + ‖s‖) * ‖w‖ ^ 3 :=
+          mul_le_mul_of_nonneg_left h5 (by positivity)
+        rw [hG]; nlinarith
+      have hδw : ‖δ'‖ ≤ ‖w‖ := by
+        have : G * ‖w‖ ^ 3 ≤ ‖w‖ := by nlinarith [norm_nonneg w]
+        linarith
+      have hexp := quartic_expand (γ := γ) hγn.le hδw
+      have hlin := quarticLin_le (γ := γ) (w := w) (δ := δ') hγn.le
+      have h8 : 8 * ‖w‖ ^ 3 * ‖δ'‖ ≤ 8 * G * ‖w‖ ^ 6 := by
+        have := mul_le_mul_of_nonneg_left hδn (by positivity : (0 : ℝ) ≤ 8 * ‖w‖ ^ 3)
+        nlinarith
+      have h22 : 22 * ‖w‖ ^ 2 * ‖δ'‖ ^ 2 ≤ 22 * G ^ 2 * ‖w‖ ^ 6 := by
+        have hsq : ‖δ'‖ ^ 2 ≤ (G * ‖w‖ ^ 3) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hδn 2
+        have h86 : ‖w‖ ^ 8 ≤ ‖w‖ ^ 6 := pow_le_pow_of_le_one (norm_nonneg _) hw1 (by norm_num)
+        have := mul_le_mul_of_nonneg_left hsq (by positivity : (0 : ℝ) ≤ 22 * ‖w‖ ^ 2)
+        have h' : 22 * ‖w‖ ^ 2 * (G * ‖w‖ ^ 3) ^ 2 = 22 * G ^ 2 * ‖w‖ ^ 8 := by ring
+        have := mul_le_mul_of_nonneg_left h86 (by positivity : (0 : ℝ) ≤ 22 * G ^ 2)
+        linarith
+      rw [hδ', hVrot]
+      rw [hH]
+      have := (abs_le.mp hexp).1
+      have := (abs_le.mp hlin).1
+      nlinarith
+    set D := 64 * H / a₀ ^ 3 with hDdef
+    have hD0 : 0 ≤ D := by positivity
+    have hincV : ∀ z : ℝ², ‖z‖ < r₂ →
+        Real.sqrt (quartic γ (U z)) - D * Real.sqrt (quartic γ (U z)) ^ 2 ≤
+          Real.sqrt (quartic γ (U (F z))) := by
+      intro z hz
+      have hzr : ‖z‖ < r := hz.trans_le (min_le_left _ _)
+      obtain ⟨⟨-, hc2⟩, -, -⟩ := hpt z hzr
+      have hv0 : 0 ≤ Real.sqrt (quartic γ (U z)) := Real.sqrt_nonneg _
+      have hv2 : Real.sqrt (quartic γ (U z)) ^ 2 = quartic γ (U z) := Real.sq_sqrt (hV0 _)
+      have hz6 : H * ‖U z‖ ^ 6 ≤ D * Real.sqrt (quartic γ (U z)) ^ 3 := by
+        have h3 : (a₀ * ‖z‖ ^ 2) ^ 3 ≤ Real.sqrt (quartic γ (U z)) ^ 3 :=
+          pow_le_pow_left₀ (by positivity) (hlowV z hzr) 3
+        have hU6 : ‖U z‖ ^ 6 ≤ 64 * ‖z‖ ^ 6 := by
+          have := pow_le_pow_left₀ (norm_nonneg _) hc2 6
+          calc ‖U z‖ ^ 6 ≤ (2 * ‖z‖) ^ 6 := this
+            _ = 64 * ‖z‖ ^ 6 := by ring
+        rw [hDdef, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+        have e : (a₀ * ‖z‖ ^ 2) ^ 3 = a₀ ^ 3 * ‖z‖ ^ 6 := by ring
+        rw [e] at h3
+        have := mul_le_mul_of_nonneg_left hU6 hH0
+        have := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 64 * H)
+        nlinarith [pow_pos (show (0 : ℝ) < a₀ by positivity) 3]
+      have hF2 : Real.sqrt (quartic γ (U z)) ^ 2 - D * Real.sqrt (quartic γ (U z)) ^ 3 ≤
+          quartic γ (U (F z)) := by
+        rw [hv2]; linarith [hqlow z hz]
+      rcases le_or_gt (Real.sqrt (quartic γ (U z)) - D * Real.sqrt (quartic γ (U z)) ^ 2) 0 with
+        hneg | hpos
+      · exact hneg.trans (Real.sqrt_nonneg _)
+      · rw [Real.le_sqrt hpos.le (hV0 _)]
+        have hDv : D * Real.sqrt (quartic γ (U z)) ≤ 1 := by
+          by_contra hcon
+          push Not at hcon
+          nlinarith [mul_le_mul_of_nonneg_left hcon.le hv0]
+        have h6 : 0 ≤ D * Real.sqrt (quartic γ (U z)) ^ 3 *
+            (1 - D * Real.sqrt (quartic γ (U z))) := mul_nonneg (by positivity) (by linarith)
+        nlinarith [h6]
+    obtain ⟨δ₂, hδ₂, hrate₂⟩ := AlgebraicRate.norm_rate_of_lyapunov_pow (m := 1) hr₂0 hLAS.1
+      ha0 le_rfl (fun y hy => hlowV y (hy.trans_le (min_le_left _ _)))
+      (fun y hy => hupV y (hy.trans_le (min_le_left _ _)))
+      (fun y hy => by
+        have h := hdecV y (hy.trans_le (min_le_left _ _))
+        have : 0 ≤ (-Q / 8) / 2 * Real.sqrt (quartic γ (U y)) ^ 3 := by positivity
+        simp only [zero_mul, sub_zero]
+        linarith)
+    set σ := Real.sqrt 32 with hσ
+    have hσ0 : 0 < σ := by positivity
+    refine ⟨hLAS, min (min δ δ₂) (min 1 (1 / (2 * (D * σ + 1)))), by positivity,
+      2 * ((-Q / 8) / 2) * a₀ ^ 2, by positivity, 32 / a₀ ^ 2 + σ / a₀ + 2 * D * σ,
+      by positivity, fun y hy k => ⟨?_, ?_⟩⟩
+    · have hyδ : ‖y‖ < δ := lt_of_lt_of_le hy ((min_le_left _ _).trans (min_le_left _ _))
+      have h := (hrate y hyδ k).1
+      have hb : Real.sqrt 32 ^ 2 = 32 := Real.sq_sqrt (by norm_num)
+      rw [hb] at h
+      have hold : ‖F^[k] y‖ ^ 4 * (1 + 2 * ((-Q / 8) / 2) * a₀ ^ 2 * k * ‖y‖ ^ 4) ≤
+          32 / a₀ ^ 2 * ‖y‖ ^ 4 := by
+        rw [show 32 / a₀ ^ 2 * ‖y‖ ^ 4 = 32 * ‖y‖ ^ 4 / a₀ ^ 2 by ring,
+          le_div_iff₀ (by positivity)]
+        have e : (2 : ℕ) * ((-Q / 8) / 2) * a₀ ^ 2 * (k : ℝ) * ‖y‖ ^ (2 * 2) =
+            2 * ((-Q / 8) / 2) * a₀ ^ 2 * k * ‖y‖ ^ 4 := by push_cast; ring
+        rw [e] at h
+        nlinarith [h]
+      have hB1 : 32 / a₀ ^ 2 ≤ 32 / a₀ ^ 2 + σ / a₀ + 2 * D * σ := by
+        have : 0 ≤ σ / a₀ := by positivity
+        have : 0 ≤ 2 * D * σ := by positivity
+        linarith
+      nlinarith [mul_le_mul_of_nonneg_right hB1 (by positivity : (0 : ℝ) ≤ ‖y‖ ^ 4)]
+    · have hyδ : ‖y‖ < δ₂ := lt_of_lt_of_le hy ((min_le_left _ _).trans (min_le_right _ _))
+      have hy1 : ‖y‖ ≤ 1 := hy.le.trans ((min_le_right _ _).trans (min_le_left _ _))
+      have hyD : ‖y‖ ≤ 1 / (2 * (D * σ + 1)) :=
+        hy.le.trans ((min_le_right _ _).trans (min_le_right _ _))
+      have hsm : ((1 : ℕ) : ℝ) * D * (σ * ‖y‖ ^ 2) ^ 1 ≤ 1 / 2 := by
+        have h1 : ‖y‖ ^ 2 ≤ ‖y‖ := by nlinarith [norm_nonneg y]
+        have h2 : D * σ * ‖y‖ ≤ 1 / 2 := by
+          rw [le_div_iff₀ (by positivity)] at hyD
+          nlinarith [norm_nonneg y, mul_nonneg hD0 hσ0.le]
+        have h3 : D * σ * ‖y‖ ^ 2 ≤ D * σ * ‖y‖ :=
+          mul_le_mul_of_nonneg_left h1 (mul_nonneg hD0 hσ0.le)
+        simp only [Nat.cast_one, one_mul, pow_one]
+        linarith [show D * (σ * ‖y‖ ^ 2) = D * σ * ‖y‖ ^ 2 by ring]
+      have hL' := (hrate₂ y hyδ k).2 D hD0 le_rfl
+        (fun z hz => by simpa using hincV z hz) hsm
+      simp only [pow_one, Nat.cast_one, mul_one] at hL'
+      have hx0 : 0 ≤ ‖F^[k] y‖ ^ 2 := by positivity
+      have hy0 : 0 ≤ ‖y‖ ^ 2 := by positivity
+      have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+      set B := 32 / a₀ ^ 2 + σ / a₀ + 2 * D * σ with hB
+      have hB1 : σ / a₀ ≤ B := by
+        have : 0 ≤ 32 / a₀ ^ 2 := by positivity
+        have : 0 ≤ 2 * D * σ := by positivity
+        linarith
+      have hB2 : 2 * D * σ ≤ B := by
+        have : 0 ≤ 32 / a₀ ^ 2 := by positivity
+        have : 0 ≤ σ / a₀ := by positivity
+        linarith
+      have h1 : ‖y‖ ^ 2 ≤ σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) := by
+        rw [show σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) =
+          σ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) / a₀ by ring,
+          le_div_iff₀ ha0]
+        nlinarith [hL']
+      have h2 : σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) ≤
+          B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2) := by
+        have hfac : 1 + 2 * D * σ * k * ‖y‖ ^ 2 ≤ 1 + B * k * ‖y‖ ^ 2 := by
+          have := mul_le_mul_of_nonneg_right hB2 (mul_nonneg hk0 hy0)
+          nlinarith
+        have hpos : 0 ≤ 1 + 2 * D * σ * k * ‖y‖ ^ 2 := by positivity
+        calc σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2))
+            ≤ B * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) :=
+              mul_le_mul_of_nonneg_right hB1 (by positivity)
+          _ ≤ B * (‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) :=
+              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hfac hx0) (by positivity)
+          _ = B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2) := by ring
+      linarith
   · -- unstable
     have hQpos : 0 < 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 := by
       rw [hQ]
