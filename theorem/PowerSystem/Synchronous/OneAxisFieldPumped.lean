@@ -51,9 +51,10 @@ Model boundary.
   for all sufficiently small `ε > 0`, solutions near the forced orbit (deviation coordinates).
 * The threshold itself (`(ω₀VV̂)² = Θ`, `D̂ > 0`) is decided at second order in
   `theorem/PowerSystem/Synchronous/OneAxisFieldThreshold.lean` (`NoLoad.orbit_at_threshold`).
-  Not covered: `D̂ = 0` below it (a centre at first order), a loaded machine (`δ₀ ≠ 0`, where
-  `K₂, K₄ ≠ 0` and the pump also reaches the swing pair through the forced response), AVR, PSS,
-  saturation, damper windings.
+  The loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the swing pair
+  through the forced response) is treated at its Hopf damping `D₀` in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoaded.lean`. Not covered: `D̂ = 0` below it (a
+  centre at first order), AVR, PSS, saturation, damper windings.
 
 Source: the nonlinear item of `theorem/PowerSystem/Synchronous/FluxDecayPumped.lean` and
 `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean` (Model boundary: "the nonlinear
