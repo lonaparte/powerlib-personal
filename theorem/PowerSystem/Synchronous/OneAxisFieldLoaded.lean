@@ -87,7 +87,7 @@ Results.
 * `Loaded.dxMat`, `Loaded.K1δδ`, `Loaded.K1δE`, `Loaded.K4δδ`, `Loaded.hZero`, `Loaded.hTwo`,
   `Loaded.res`, `Loaded.w0`, `Loaded.w1`, `Loaded.w2`, `Loaded.y2`, `Loaded.R2` — the
   second-order data.
-* `matX_field`, `matX_point`, `fderivW_field`, `fderivW_point`, `smDx_field`, `smDx_point`,
+* `matX_field`, `matX_point`, `fderivW_field`, `smDx_field`, `smDx_point`,
   `smM1_field`, `smM1_point`, `smA1_point` — the derivatives at every point and at the loaded
   operating point; `eigen_data`, `forced_response` — the modal data and the forced response;
   `shift_eq`, `shift_norm_sq` — `λ₁`, its real part and its modulus.
@@ -308,26 +308,6 @@ damping `D₀` at `(δ, E'_q)` (`OneAxis.Machine.hasFDerivAt_field`). -/
     simp [point, FluxDecayParametric.Params.stateMatrix, OneAxis.Machine.linParams, hopfMat,
       K1, K2, K3, K4, base]
 
-/-- The input direction `∂_wF(x₀, w₀) = (0, 0, 1/T'_{d0})`. -/
-@[tmio M, powerlib_domain] theorem fderivW_point (ha : m.Xd' + m.Xe ≠ 0)
-    (hq : m.Xq + m.Xe ≠ 0) :
-    fderiv ℝ m.field m.point (0, 1) = ![0, 0, 1 / m.Td0] := by
-  refine ForcedOrbit.fderivW_of_line
-    ((m.contDiff_field ha hq (n := 1)).differentiable (by norm_num) _) ?_
-  have e : (fun s : ℝ => m.field (m.point.1, m.point.2 + s)) =
-      fun s => ![0, 0, s * (1 / m.Td0)] := by
-    funext s
-    rw [m.field_apply]
-    funext i
-    fin_cases i <;> simp [point, Tm0, Efd0]
-    ring
-  rw [e]
-  refine hasDerivAt_pi.2 fun i => ?_
-  fin_cases i
-  · exact hasDerivAt_const _ _
-  · exact hasDerivAt_const _ _
-  · simpa using (hasDerivAt_id (0 : ℝ)).mul_const (1 / m.Td0)
-
 /-- The matrix `D_x(∂ₓF) y` of the one-axis field at the angle `δ` and the flux `E`. -/
 def dxMat (δ E : ℝ) (y : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   !![0, 0, 0;
@@ -491,7 +471,7 @@ field flux and, through `K₂`, the angle and the speed. -/
   have hK : m.K3 ≠ 0 := by
     simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
   obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
-  rw [m.matX_point ha.ne' hq.ne' hH.ne' hT.ne', m.fderivW_point ha.ne' hq.ne', z,
+  rw [m.matX_point ha.ne' hq.ne' hH.ne' hT.ne', m.fderivW_field ha.ne' hq.ne' m.point, z,
     HopfThree.hopf_forced hν.ne' h1 h2]
   funext i
   fin_cases i <;> simp [div_eq_mul_inv]
