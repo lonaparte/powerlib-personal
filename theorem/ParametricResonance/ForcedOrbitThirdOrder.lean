@@ -59,8 +59,12 @@ Scope.
   (`theorem/ParametricResonance/TwoStateCounterexample.lean`); with a stable block that the
   first-order data do not couple to the pair (`Q A₀' P`, `Q A₁ P` block diagonal) the same
   averaged form holds for every `Y`, free of `e^{TA_s}` (`TwoStateThird.physThird_decoupled`).
-  Not covered: a closed form of `Δ₃` free of `e^{TA_s}` with a stable block coupled to the pair at
-  first order.
+  With a stable block coupled to the pair at first order, `Δ₃` free of `e^{TA_s}` is
+  `CoupledThirdOrder.coupled_third_order` (`Δ₃ = T² harmG G 2`, trigonometric-polynomial
+  remainders, `theorem/ParametricResonance/CoupledThirdOrder.lean`); every order is
+  `CoupledAllOrders.coupled_kappa` and `CoupledAllOrders.physical_coupled_all_orders`, and
+  remainders with infinitely many harmonics are `CoupledAllOrders.coupled_kappa_limit`
+  (`theorem/ParametricResonance/CoupledAllOrders.lean`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ForcedOrbitCriticalMultipliers.lean` (Scope:
