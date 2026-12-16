@@ -51,6 +51,11 @@ approximations.
 * `coupled_kappa_continuous`: every continuous `T`-periodic remainder, with no further
   hypothesis: there are real trigonometric polynomials within `1/(m + 1)` of `Rₙ` whose harmonic
   `κₖ` converge to `κₖ` (`coupled_kappa_limit` applied to `exists_trig_approx`).
+* `aG_one_physCoupledN`: `a₁ = (modU Q A₀' P modV)_{pp}` for every truncation and remainder.
+* `coupled_harmG_limit`, `physical_coupled_limit`: the verdict for remainders with infinitely
+  many harmonics in terms of `lim harmG Gₘ k`: if `harmG Gₘ i = 0` (`i < k`) along the
+  approximation, then `κⱼ = 0` (`j < k`), `harmG Gₘ k → 2 Re a₁ κₖ/T`, and the sign of the limit
+  decides.
 
 `e^{TA_s}` does not enter: the stable block enters only through the resolvents
 `(jmν − A_s)⁻¹` of the recursion. The proof is that of `CoupledThirdOrder.coupled_third_order`
@@ -73,6 +78,9 @@ Scope.
   Fourier partial sums (`coupled_kappa_fourier`). Not covered: Fejér's theorem itself (that the
   Fejér means are such approximants); the approximants of `coupled_kappa_continuous` exist but
   are not given by a formula.
+* Not covered: the verdict in terms of `lim harmG Gₘ k` when the lower `harmG Gₘ i` (`i < k`)
+  only tend to `0` instead of vanishing along the approximation; it would need bounds on
+  `aG`, `bG` of `Gₘ` uniform in `m` (`coupled_harmG_limit` assumes the vanishing).
 * Not covered: whether a fixed finite truncation `|h| ≤ H` of remainders with infinitely many
   harmonics already gives `κₖ` exactly; the results above identify `κₖ` as a limit of
   truncations, which needs no such claim.
@@ -102,6 +110,8 @@ Results.
 * `coupled_kappa_limit`, `coupled_kappa_fourier` — remainders with infinitely many harmonics.
 * `exists_trig_sym`, `exists_trig_approx` — uniform trigonometric approximation.
 * `coupled_kappa_continuous` — every continuous periodic remainder, in the limit.
+* `aG_one_physCoupledN` — `a₁` does not depend on the remainders.
+* `coupled_harmG_limit`, `physical_coupled_limit` — the verdict through `lim harmG Gₘ k`.
 
 Corrections.
 None: an extension (`CoupledThirdOrder.coupled_third_order` beyond order three, to infinitely
@@ -119,7 +129,7 @@ open Matrix Complex Set Filter Topology Finset
 open scoped Matrix.Norms.Operator
 open Transform (complexSymm)
 open CriticalBranch
-open BlockThirdOrderClosedForm (HData coreData realify2 modU modV)
+open BlockThirdOrderClosedForm (HData coreData realify2 modU modV c0)
 open BlockAllOrdersHarmonic (hR hS QS ypolyS_smul hS_eq_mul QS_zero)
 open GradedHarmonic
 open SeriesAllOrders
@@ -902,5 +912,134 @@ computes every `κₖ` of every continuous periodic remainder, in the limit. -/
     fun k hk => ?_⟩
   exact coupled_kappa_limit hω hPQ hQP As hA0 A0' A1 hρ R (Lm := Lm) (fun m => Nat.le_add_left 1 _)
     hRmc (Rhm := F) (fun m n _ t => hreal m n t) hbd hl hk
+
+omit [DecidableEq X] in
+/-- **`a₁` does not depend on the remainders**: for every harmonic order `L` and remainder data
+`R̂`, the first shift coefficient of `physCoupledN` is the critical entry
+`(modU Q A₀' P modV)_{pp}` of the constant first-order part (only `h = 0` of grade 0 meets
+`c₀`). -/
+@[tmio T, powerlib_foundation] theorem aG_one_physCoupledN (P : Matrix X (Fin 2 ⊕ Y) ℝ)
+    (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ) (ω : ℝ) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) (L : ℕ) (Rh : ℕ → ℤ → Matrix X X ℂ) :
+    (physCoupledN P Q As ω A0' A1 L Rh).aG 1 =
+      (modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+        (Sum.inl 0) (Sum.inl 0) := by
+  simp only [GData.aG, GData.aD, GData.drive, GData.linG]
+  rw [Finset.sum_range_one, Nat.sub_zero, GData.cG_zero]
+  rw [Finset.sum_apply, Finset.sum_eq_single (0 : ℤ)]
+  · simp [physCoupledN, coupledDataN, grade0, coreData, c0,
+      Matrix.mulVec_single]
+  · intro h _ hh
+    have : (1 : ℤ) - 2 * h ≠ 1 := by omega
+    simp [c0, this]
+  · intro h; exact absurd (by simp [hR]) h
+
+/-- **Continuous remainders: the critical exponent as the limit of the harmonic decisive
+quantity.** Under the hypotheses of `coupled_kappa_limit` (approximations `Rᵐₙ` of `Rₙ` by
+trigonometric polynomials, bounded and convergent on `[0, T]`, `Gₘ = physCoupledN … Lₘ R̂ᵐ`),
+let `1 ≤ k ≤ N`, `Re a₁ ≠ 0` (`a₁ = (modU Q A₀' P modV)_{pp}`, the same for every `m`,
+`aG_one_physCoupledN`), and let the lower decisive quantities vanish along the approximation:
+`harmG Gₘ i = 0` for `i < k` and all large `m`. Then `κⱼ = 0` for `j < k`, and `harmG Gₘ k`
+converges, to `2 Re a₁ κₖ/T`: `κₖ = T lim harmG Gₘ k/(2 Re a₁)` (`coupled_kappa` for each
+approximation, `coupled_kappa_limit`). -/
+@[tmio T, powerlib_foundation] theorem coupled_harmG_limit {ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ)
+    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {N : ℕ}
+    (R : ℕ → ℝ → Matrix X X ℝ) {Lm : ℕ → ℕ} (hL : ∀ m, 1 ≤ Lm m)
+    {Rm : ℕ → ℕ → ℝ → Matrix X X ℝ} (hRmc : ∀ m n, Continuous (Rm m n))
+    {Rhm : ℕ → ℕ → ℤ → Matrix X X ℂ}
+    (hRhm : ∀ m, ∀ n < N, ∀ t, (Rm m n t).map (algebraMap ℝ ℂ) =
+      ∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • Rhm m n h)
+    {B : ℝ} (hb : ∀ m, ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖Rm m n t‖ ≤ B)
+    (hl : ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω),
+      Tendsto (fun m => Rm m n t) atTop (𝓝 (R n t)))
+    {k : ℕ} (hk1 : 1 ≤ k) (hkN : k ≤ N)
+    (ha : ((modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV :
+      Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0)).re ≠ 0)
+    (hK : ∀ᶠ m in atTop, ∀ i < k, harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) i = 0) :
+    (∀ j < k, seriesKappa (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω)
+      (expS As (2 * Real.pi / ω)) j = 0) ∧
+    Tendsto (fun m => harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) k) atTop
+      (𝓝 (2 * ((modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV :
+        Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0)).re /
+          (2 * Real.pi / ω) * seriesKappa (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω)
+            (expS As (2 * Real.pi / ω)) k)) := by
+  have hT : 0 < 2 * Real.pi / ω := by positivity
+  set a : ℝ := ((modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV :
+    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0)).re with hadef
+  -- the critical exponent of each approximation, harmonic and in closed form
+  have hlim : ∀ j ≤ N, Tendsto (fun m => seriesKappa (physSeries P Q As ω A0' A1 (Rm m))
+      (2 * Real.pi / ω) (expS As (2 * Real.pi / ω)) j) atTop
+      (𝓝 (seriesKappa (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω)
+        (expS As (2 * Real.pi / ω)) j)) := fun j hj =>
+    (coupled_kappa_limit hω hPQ hQP As hA0 A0' A1 hρ R hL hRmc hRhm hb hl hj).congr fun m =>
+      (coupled_kappa_eq_harmonic hω hPQ hQP As hA0 A0' A1 hρ (hL m) (hRmc m) (hRhm m) hj).symm
+  have hcl : ∀ᶠ m in atTop,
+      (∀ j < k, seriesKappa (physSeries P Q As ω A0' A1 (Rm m)) (2 * Real.pi / ω)
+        (expS As (2 * Real.pi / ω)) j = 0) ∧
+      seriesKappa (physSeries P Q As ω A0' A1 (Rm m)) (2 * Real.pi / ω)
+        (expS As (2 * Real.pi / ω)) k =
+        2 * Real.pi / ω * harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) k / (2 * a) :=
+    hK.mono fun m hm => by
+      have ha' : ((physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).aG 1).re ≠ 0 := by
+        rw [aG_one_physCoupledN]; exact ha
+      have := coupled_kappa hω hPQ hQP As hA0 A0' A1 hρ (hL m) (hRmc m) (hRhm m) hk1 hkN ha' hm
+      rw [aG_one_physCoupledN] at this
+      exact this
+  refine ⟨fun j hj => tendsto_nhds_unique (hlim j (by omega)) ?_, ?_⟩
+  · exact tendsto_const_nhds.congr' (hcl.mono fun m hm => (hm.1 j hj).symm)
+  · have h2 := (hlim k hkN).const_mul (2 * a / (2 * Real.pi / ω))
+    refine h2.congr' (hcl.mono fun m hm => ?_)
+    rw [hm.2]
+    field_simp
+
+/-- **A forced orbit with continuous remainders, decided by the limit of `harmG`.** Under the
+hypotheses of `coupled_harmG_limit` and of `physical_coupled_all_orders` on the remainders
+(continuous, `‖Rₙ(t)‖ ≤ C rⁿ`) and on the first-order boundary (`|λ₁| = |g/2|`, `Re λ₁ < 0`,
+`Re a₁ < 0`): `harmG Gₘ k` converges to some `g`; `g > 0` puts every Floquet multiplier of
+`A₀c + ε(A₀' + Re{A₁ e^{jωt}}) + ε² ∑ₙ εⁿ Rₙ(t)` inside the unit circle and `g < 0` gives Floquet
+instability, for all small `ε > 0` (`coupled_harmG_limit`,
+`SeriesAllOrders.physical_series_all_orders`). -/
+@[tmio T, powerlib_foundation] theorem physical_coupled_limit {ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ)
+    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {N : ℕ}
+    {R : ℕ → ℝ → Matrix X X ℝ} (hRc : ∀ n, Continuous (R n)) {C r : ℝ} (hr : 0 ≤ r)
+    (hRb : ∀ n t, ‖R n t‖ ≤ C * r ^ n) {Lm : ℕ → ℕ} (hL : ∀ m, 1 ≤ Lm m)
+    {Rm : ℕ → ℕ → ℝ → Matrix X X ℝ} (hRmc : ∀ m n, Continuous (Rm m n))
+    {Rhm : ℕ → ℕ → ℤ → Matrix X X ℂ}
+    (hRhm : ∀ m, ∀ n < N, ∀ t, (Rm m n t).map (algebraMap ℝ ℂ) =
+      ∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • Rhm m n h)
+    {B : ℝ} (hbd : ∀ m, ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖Rm m n t‖ ≤ B)
+    (hl : ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω),
+      Tendsto (fun m => Rm m n t) atTop (𝓝 (R n t)))
+    (hs : (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).re < 0)
+    (hb : ‖physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)‖ ^ 2 =
+      ‖physLeft Q ⬝ᵥ (A1 *ᵥ star (physRight P)) / 2‖ ^ 2)
+    {k : ℕ} (hk1 : 1 ≤ k) (hkN : k ≤ N)
+    (ha : ((modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV :
+      Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0)).re < 0)
+    (hK : ∀ᶠ m in atTop, ∀ i < k, harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) i = 0) :
+    ∃ g : ℝ, Tendsto (fun m => harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) k) atTop
+      (𝓝 g) ∧
+    (0 < g → ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (physJ A0c A0' A1 (fun ε t => ∑' n, ε ^ n • R n t) ω ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+    (g < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
+        (physJ A0c A0' A1 (fun ε t => ∑' n, ε ^ n • R n t) ω ε) (2 * Real.pi / ω)) := by
+  have hT : 0 < 2 * Real.pi / ω := by positivity
+  obtain ⟨hk0, hlim⟩ := coupled_harmG_limit hω hPQ hQP As hA0 A0' A1 hρ R hL hRmc hRhm hbd hl
+    hk1 hkN ha.ne hK
+  have hv := physical_series_all_orders hω hPQ hQP As hA0 A0' A1 hRc hr hRb hs hb hρ hk0
+  have hc : 2 * ((modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV :
+      Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0)).re / (2 * Real.pi / ω) ≤ 0 :=
+    div_nonpos_of_nonpos_of_nonneg (by linarith) hT.le
+  exact ⟨_, hlim, fun hpos => hv.1 (neg_of_mul_pos_right hpos hc),
+    fun hneg => hv.2 (pos_of_mul_neg_right hneg hc)⟩
 
 end powerlib.ParametricResonance.CoupledAllOrders
