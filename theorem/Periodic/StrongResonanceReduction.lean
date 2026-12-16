@@ -302,7 +302,7 @@ instability (`Map.resonance14`, `Map.resonance14_unstable_of_pos` for the restri
   obtain ⟨r, C, ρ, hρ, hF, hLAS, hLS⟩ :=
     reduced_planar hμ hP hPp hMV hWM hWV hm hLm hρ₀ hTay hWH hH hσ
   obtain ⟨hs, hu⟩ := Map.resonance13_cubic hμ h3 h1 hρ hF hb
-  exact ⟨fun a => hLAS (hs a), fun a hP' => hu a (hLS.mpr hP')⟩
+  exact ⟨fun a => hLAS (hs a).1, fun a hP' => hu a (hLS.mpr hP')⟩
 
 /-- **The quadratic candidate exists at every resonance.** Under the splitting hypotheses (no
 non-resonance): there is a bilinear `H` with `W H(x, x) = 0` and
