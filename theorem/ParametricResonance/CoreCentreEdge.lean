@@ -31,7 +31,8 @@ to third order (its `O(ε³)` remainder), not its third-order coefficient `G₃`
 * Cores (`core_centre_edge`): for `fullN 0 0 ω A_s A₁ B 0 ε` with harmonic data `D`
   (`BlockThirdOrderClosedForm.coreData`), `Re a₁ = 0` and `|b₁| = |a₁|`: `secondM D < 0` gives
   Floquet instability (whatever `Re a₂`), and `Re a₂ < 0` with `secondM D > 0` puts every
-  multiplier inside the unit circle, for all small `ε > 0`. With `Re a₂ > 0` the core is unstable
+  multiplier inside the unit circle, for all small `ε > 0`. With `Re a₂ > 0`, and at every order
+  with `Re a₂ = … = Re a_k = 0 < Re a_{k+1}`, the core is unstable
   (`ZeroDamping.core_zero_damping`). With `secondM D > 0` alone the multipliers on or outside the
   unit circle are one simple non-real pair. At every order the first nonzero
   `harmK D n < 0` (`AllOrdersIdentification.harmK`) gives Floquet instability (part 6,
@@ -51,10 +52,10 @@ to third order (its `O(ε³)` remainder), not its third-order coefficient `G₃`
   `δ₀ = … = δₙ₋₁ = 0 > δₙ` gives a real multiplier `< −1` (`real_branch`:
   `det(I + C) = ε² det F < 0` for the critical block `C`). For the cores (parts 4 and 6 of
   `core_centre_edge` and of `physical_centre_edge`) the coefficients are harmonic at every order
-  (`AllOrdersIdentification.frame_eq_harmonic`), and
-  `τₖ + δₖ₋₁ = 2T Re a_{k+1}` once `Re a₁ = … = Re a_k = 0` (`modulus_coeff_harmonic`: the
-  harmonic exponent `I + εH = ypolyS (k+1) (εG̃) T` has `det(I + εH) = e^{εT tr G̃} + O(εᵏ⁺²)`,
-  `det_ypolyS_sub_exp`, Jacobi's formula), while `δₙ = T² harmK D n` on the harmonic
+  (`AllOrdersIdentification.frame_eq_harmonic`), and `τₖ + δₖ₋₁ = 2T Re a_{k+1}` once
+  `Re a₁ = … = Re a_k = 0` (`ZeroDamping.modulus_coeff_harmonic`: the harmonic exponent
+  `I + εH = ypolyS (k+1) (εG̃) T` has `det(I + εH) = e^{εT tr G̃} + O(εᵏ⁺²)`,
+  `ZeroDamping.det_ypolyS_sub_exp`, Jacobi's formula), while `δₙ = T² harmK D n` on the harmonic
   boundaries (`AllOrdersIdentification.frame_detCoeff_harmonic`; `harmK D 1 = 2 secondM D`,
   `harmK D 2 = thirdK D`, `harmK D 3 = fourthK D`). So with `harmK D 1 = … = harmK D (n−1) = 0
   < harmK D n` (`n = 1`: `secondM D > 0`; `n = 2`: `secondM D = 0 < thirdK D`; …) and
@@ -80,9 +81,10 @@ Scope.
   sufficiently small `ε > 0`.
 * Not covered: `Re aₖ = 0` for every `k ≥ 2` with `secondM D > 0` (no order decides); the
   first nonzero `harmK D n > 0`, `n ≥ 2`, with some `Re a_{j+1} ≠ 0`, `2j ≤ n`, beyond the Jury
-  case `n = 2`, `Re a₂ < 0` (part 5); `harmK D n = 0` for every `n`; `a₁ = b₁ = 0` (then
-  `G₁ = 0`, the pair is not split at first order: the first-order block results would need an
-  `O(ε^{3/2})` remainder).
+  case `n = 2`, `Re a₂ < 0` (part 5); `harmK D n = 0` for every `n`. The degenerate edge
+  `a₁ = b₁ = 0` (`G₁ = 0`) is included: there `secondM D = 0` and
+  `thirdK D = |a₂|² − |b₂|² = det G₂`, so `G₂` decides as `G₁` does at first order (part 5,
+  `ZeroDamping.core_zero_damping` for `Re a₂ > 0`), with the higher orders of parts 4 and 6.
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/PowerSystem/Synchronous/FluxDecayPumpedCases.lean` (the
@@ -108,8 +110,6 @@ Results.
 * `pair_branch` — a non-real critical pair of an analytic block family, decided by its modulus at
   every order.
 * `real_branch` — a real critical multiplier `< −1` from the first nonzero `δₙ < 0`.
-* `det_ypolyS_sub_exp` — Liouville's formula for the Taylor polynomial of `e^{TεG}`.
-* `modulus_coeff_harmonic` — the squared modulus of the harmonic pair at every order.
 * `block_edge` — the block monodromy on the edge.
 * `core_centre_edge`, `physical_centre_edge` — cores and physical coordinates.
 
@@ -1247,176 +1247,6 @@ of modulus `> 1` for all small `ε > 0` (the critical block `C = −(I + εF)` h
   · rw [hsp]; exact Or.inl hr'
   · rwa [Complex.norm_real, Real.norm_eq_abs]
 
-/-! ## The squared modulus of the harmonic pair at every order -/
-
-open BlockAllOrdersHarmonic (ypolyS ypolyS' hasDerivAt_ypolyS ypolyS'_sub) in
-/-- **Liouville's formula for the Taylor polynomial of `e^{TεG}`.** For a continuous
-`g : ℝ → Mat₂(ℝ)`, `T ≥ 0` and every `N` there is `K` with
-`|det ypolyS N (εg(ε)) T − e^{T tr(εg(ε))}| ≤ K εᴺ⁺¹` for `0 ≤ ε ≤ 1`
-(`ψ(t) = det Y(t) e^{−t tr M}`, `Y = ypolyS N M t`, has `ψ' = −(tᴺ/N!) tr(adj Y Mᴺ⁺¹) e^{−t tr M}`:
-Jacobi's formula `Periodic.hasDerivAt_det` with `Ẏ = Y M − (tᴺ/N!) Mᴺ⁺¹`). -/
-@[tmio T, powerlib_foundation] theorem det_ypolyS_sub_exp {g : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
-    (hg : Continuous g) {T : ℝ} (hT : 0 ≤ T) (N : ℕ) :
-    ∃ K, ∀ ε ∈ Icc (0 : ℝ) 1,
-      |(ypolyS N (ε • g ε) T).det - Real.exp (T * (ε • g ε).trace)| ≤ K * ε ^ (N + 1) := by
-  set r : ℝ × ℝ → ℝ := fun p => p.1 ^ N / N.factorial *
-      (adjugate (ypolyS N (p.2 • g p.2) p.1) * g p.2 ^ (N + 1)).trace *
-      Real.exp (-(p.1 * (p.2 • g p.2).trace)) with hr
-  have hMc : Continuous fun p : ℝ × ℝ => p.2 • g p.2 :=
-    continuous_snd.smul (hg.comp continuous_snd)
-  have hYc : Continuous fun p : ℝ × ℝ => ypolyS N (p.2 • g p.2) p.1 := by
-    unfold ypolyS
-    exact continuous_finsetSum _ fun k _ =>
-      ((continuous_fst.pow k).div_const _).smul (hMc.pow k)
-  have hrc : Continuous r :=
-    (((continuous_fst.pow N).div_const _).mul
-      (hYc.matrix_adjugate.mul ((hg.comp continuous_snd).pow (N + 1))).matrix_trace).mul
-      (continuous_fst.mul hMc.matrix_trace).neg.rexp
-  obtain ⟨B, hB⟩ := (isCompact_Icc.prod isCompact_Icc :
-    IsCompact (Icc 0 T ×ˢ Icc (0 : ℝ) 1)).exists_bound_of_continuousOn hrc.continuousOn
-  have hec : Continuous fun ε : ℝ => Real.exp (T * (ε • g ε).trace) :=
-    (continuous_const.mul (continuous_id.smul hg).matrix_trace).rexp
-  obtain ⟨B2, hB2⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    hec.continuousOn
-  refine ⟨B2 * (B * T), fun ε hε => ?_⟩
-  set M := ε • g ε with hM
-  set ψ : ℝ → ℝ := fun t => (ypolyS N M t).det * Real.exp (-(t * M.trace)) with hψdef
-  have hψ : ∀ t, HasDerivAt ψ (-(ε ^ (N + 1) * r (t, ε))) t := by
-    intro t
-    have h1 := Periodic.hasDerivAt_det (hasDerivAt_ypolyS N M t)
-    have h2 : HasDerivAt (fun t => Real.exp (-(t * M.trace)))
-        (Real.exp (-(t * M.trace)) * (-(1 * M.trace))) t :=
-      ((hasDerivAt_id t).mul_const M.trace).neg.exp
-    refine (h1.mul h2).congr_deriv ?_
-    have e : ypolyS' N M t = ypolyS N M t * M - (t ^ N / N.factorial) • M ^ (N + 1) := by
-      have := ypolyS'_sub N M t; rw [sub_eq_iff_eq_add] at this; rw [this]; abel
-    rw [e, Matrix.mul_sub, ← Matrix.mul_assoc, Matrix.adjugate_mul, Matrix.mul_smul,
-      Matrix.trace_sub, Matrix.smul_mul, Matrix.trace_smul, Matrix.trace_smul, Matrix.one_mul,
-      hM, smul_pow, Matrix.mul_smul, Matrix.trace_smul, hr]
-    simp only [smul_eq_mul, Matrix.trace_smul, Matrix.mul_smul]
-    ring
-  have hmvt := norm_image_sub_le_of_norm_deriv_le_segment' (f := ψ) (a := 0) (b := T)
-    (C := ε ^ (N + 1) * B) (fun t _ => (hψ t).hasDerivWithinAt) (fun t ht => by
-      rw [norm_neg, norm_mul, Real.norm_of_nonneg (pow_nonneg hε.1 _)]
-      exact mul_le_mul_of_nonneg_left (hB (t, ε) ⟨Ico_subset_Icc_self ht, hε⟩)
-        (pow_nonneg hε.1 _)) T ⟨hT, le_rfl⟩
-  have hψ0 : ψ 0 = 1 := by simp [hψdef, ypolyS, Finset.sum_range_succ']
-  have hψT : (ypolyS N M T).det = Real.exp (T * M.trace) * ψ T := by
-    rw [hψdef]; dsimp only
-    rw [mul_comm, mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
-  rw [hψT, ← mul_sub_one, abs_mul]
-  rw [hψ0, Real.norm_eq_abs, sub_zero] at hmvt
-  have hb2 := hB2 ε hε
-  rw [Real.norm_eq_abs] at hb2
-  calc |Real.exp (T * M.trace)| * |ψ T - 1| ≤ B2 * (ε ^ (N + 1) * B * T) :=
-        mul_le_mul hb2 hmvt (abs_nonneg _) ((abs_nonneg _).trans hb2)
-    _ = B2 * (B * T) * ε ^ (N + 1) := by ring
-
-open BlockAllOrdersHarmonic (aS bS gS hS ypolyS ypolyS_smul) in
-open CriticalBranch (tc mtc detCoeff) in
-/-- **The squared modulus of the harmonic pair at every order.** For harmonic data `D`, `T ≥ 0`,
-`k ≥ 1` and `Re a₁ = … = Re a_k = 0`, the harmonic exponent `H(ε) = hS (k+1) T G̃(ε) ε`
-(`I + εH = ypolyS (k+1) (εG̃) T`, `BlockAllOrdersHarmonic.ypolyS_smul`) has
-`τⱼ + δⱼ₋₁ = 0` for `1 ≤ j < k` and `τₖ + δₖ₋₁ = 2T Re a_{k+1}`, `τⱼ`, `δⱼ` the Taylor
-coefficients of `tr H` and `det H`: `det(I + εH) = 1 + ε(tr H + ε det H)` is
-`e^{εT tr G̃(ε)} + O(εᵏ⁺²) = 1 + 2T Re a_{k+1} εᵏ⁺¹ + O(εᵏ⁺²)` (`det_ypolyS_sub_exp`,
-`tr G̃(ε) = 2 ∑ⱼ Re a_{j+1} εʲ`). -/
-@[tmio T, powerlib_foundation] theorem modulus_coeff_harmonic
-    (D : BlockThirdOrderClosedForm.HData Y) {T : ℝ} (hT : 0 ≤ T) {k : ℕ} (hk1 : 1 ≤ k)
-    (hre : ∀ j, 1 ≤ j → j ≤ k → (aS D j).re = 0) :
-    (∀ j, 1 ≤ j → j < k →
-      (mtc (fun ε => hS (k + 1) T (gS D (k + 1) ε) ε) j).trace +
-        detCoeff (mtc (fun ε => hS (k + 1) T (gS D (k + 1) ε) ε)) (j - 1) = 0) ∧
-    (mtc (fun ε => hS (k + 1) T (gS D (k + 1) ε) ε) k).trace +
-        detCoeff (mtc (fun ε => hS (k + 1) T (gS D (k + 1) ε) ε)) (k - 1) =
-      2 * T * (aS D (k + 1)).re := by
-  set N := k + 1 with hNdef
-  set H := fun ε => hS N T (gS D N ε) ε with hHdef
-  have hga : ∀ i j, AnalyticAt ℝ (fun ε => gS D N ε i j) 0 := fun i j =>
-    AllOrdersIdentification.analytic_polyM (fun l => realify2 (aS D (l + 1)) (bS D (l + 1))) N i j
-  have hHa : ∀ i j, AnalyticAt ℝ (fun ε => H ε i j) 0 :=
-    AllOrdersIdentification.analytic_poly hga N _ _
-  obtain ⟨hτa, hδa, hcoef⟩ := FourthOrderIdentification.tc_trace_det hHa
-  set m : ℝ → ℝ := fun ε => (H ε).trace + ε * (H ε).det with hmdef
-  have hma : AnalyticAt ℝ m 0 := hτa.add (analyticAt_id.mul hδa)
-  have hmc : ∀ j, 1 ≤ j → tc m j = (mtc H j).trace + detCoeff (mtc H) (j - 1) := by
-    intro j hj
-    obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-    rw [hmdef, CriticalBranch.tc_add (f := fun ε => (H ε).trace) (g := fun ε => ε * (H ε).det)
-      hτa (analyticAt_id.mul hδa), CriticalBranch.tc_id_mul hδa, (hcoef _).1, (hcoef _).2,
-      Nat.add_sub_cancel]
-  set c := 2 * T * (aS D (k + 1)).re with hc
-  have htrg : ∀ ε, (gS D N ε).trace = ε ^ k * (2 * (aS D (k + 1)).re) := by
-    intro ε
-    rw [gS, Matrix.trace_sum, Finset.sum_range_succ, Finset.sum_eq_zero]
-    · rw [Matrix.trace_smul, BlockThirdOrderClosedForm.trace_realify2, smul_eq_mul, zero_add]
-    · intro l hl
-      have := Finset.mem_range.mp hl
-      rw [Matrix.trace_smul, BlockThirdOrderClosedForm.trace_realify2,
-        hre (l + 1) (by omega) (by omega)]
-      simp
-  have hgc : Continuous (gS D N) := by
-    show Continuous fun ε => ∑ l ∈ Finset.range N, ε ^ l • realify2 (aS D (l + 1)) (bS D (l + 1))
-    exact continuous_finsetSum _ fun l _ => (continuous_pow l).smul continuous_const
-  obtain ⟨K1, hK1⟩ := det_ypolyS_sub_exp hgc hT N
-  have hbound : ∀ᶠ ε in 𝓝[>] (0 : ℝ), |m ε - c * ε ^ k| ≤ (K1 + c ^ 2) * ε ^ (k + 1) := by
-    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < min 1 (1 / (|c| + 1)) by positivity)] with
-      ε ⟨h0, h1⟩
-    have hε1 : ε ≤ 1 := h1.le.trans (min_le_left _ _)
-    have hεc : ε * (|c| + 1) ≤ 1 := by
-      have := h1.le.trans (min_le_right _ _)
-      rwa [le_div_iff₀ (by positivity)] at this
-    have hdet : (ypolyS N (ε • gS D N ε) T).det = 1 + ε * m ε := by
-      rw [ypolyS_smul, Matrix.det_fin_two, hmdef, hHdef]
-      simp only [Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply, smul_eq_mul,
-        Matrix.trace_fin_two, Matrix.det_fin_two]
-      simp only [Matrix.one_apply, Fin.isValue, one_ne_zero, zero_ne_one, ite_false]
-      ring
-    have hx : T * (ε • gS D N ε).trace = c * ε ^ (k + 1) := by
-      rw [Matrix.trace_smul, htrg, smul_eq_mul, hc]; ring
-    have h1' := hK1 ε ⟨h0.le, hε1⟩
-    rw [hdet, hx] at h1'
-    have hpow : ε ^ (k + 1) ≤ ε := pow_le_of_le_one h0.le hε1 (by omega)
-    have hxa : |c * ε ^ (k + 1)| ≤ 1 := by
-      rw [abs_mul, abs_pow, abs_of_pos h0]
-      nlinarith [abs_nonneg c]
-    have h2 := Real.abs_exp_sub_one_sub_id_le hxa
-    have h4 : (c * ε ^ (k + 1)) ^ 2 ≤ c ^ 2 * ε ^ (N + 1) := by
-      rw [mul_pow, ← pow_mul]
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one h0.le hε1 (by omega)) (sq_nonneg c)
-    have h3 : |ε * (m ε - c * ε ^ k)| ≤ (K1 + c ^ 2) * ε ^ (N + 1) := by
-      have e : ε * (m ε - c * ε ^ k) = ((1 + ε * m ε) - Real.exp (c * ε ^ (k + 1))) +
-          (Real.exp (c * ε ^ (k + 1)) - 1 - c * ε ^ (k + 1)) := by ring
-      rw [e]
-      refine (abs_add_le _ _).trans ?_
-      linarith
-    rw [abs_mul, abs_of_pos h0, hNdef, pow_succ _ (k + 1), mul_comm ε, ← mul_assoc] at h3
-    exact le_of_mul_le_mul_right h3 h0
-  have hca : AnalyticAt ℝ (fun ε : ℝ => c * ε ^ k) 0 := by fun_prop
-  have hz := fun j (hj : j < k + 1) =>
-    FourthOrderIdentification.tc_eq_zero_of_abs_le (f := fun ε => m ε - c * ε ^ k)
-      (hma.sub hca) hbound hj
-  have hmono : ∀ n j, tc (fun ε : ℝ => c * ε ^ n) j = if j = n then c else 0 := by
-    intro n
-    induction n with
-    | zero => intro j; simp only [pow_zero, mul_one]; rw [CriticalBranch.tc_const]
-    | succ n ih =>
-      intro j
-      have e : (fun ε : ℝ => c * ε ^ (n + 1)) = fun ε => ε * (c * ε ^ n) := by
-        funext ε; ring
-      rw [e]
-      cases j with
-      | zero => rw [CriticalBranch.tc_id_mul_zero]; simp
-      | succ j => rw [CriticalBranch.tc_id_mul (by fun_prop), ih]; simp
-  have hmj : ∀ j ≤ k, tc m j = if j = k then c else 0 := by
-    intro j hj
-    have := hz j (by omega)
-    rw [CriticalBranch.tc_sub hma hca, hmono] at this
-    exact sub_eq_zero.mp this
-  refine ⟨fun j hj1 hjk => ?_, ?_⟩
-  · rw [← hmc j hj1, hmj j hjk.le]; simp [hjk.ne]
-  · rw [← hmc k hk1, hmj k le_rfl]; simp
-
 /-! ## Cores and physical coordinates -/
 
 /-- The conclusion of `pair_of_split` (one simple non-real pair on or outside the unit circle)
@@ -1458,7 +1288,7 @@ semisimple, with `μ̄` the only other one; at every order, for
 `harmK D 2 = thirdK D`, `AllOrdersIdentification.harmK_low`) and `Re a₂ = … = Re a_k = 0` with
 `2k > n` (`a_j = BlockAllOrdersHarmonic.aS D j`), `Re a_{k+1} < 0` puts every multiplier inside
 the unit circle and `Re a_{k+1} > 0` gives Floquet instability (`pair_branch`,
-`modulus_coeff_harmonic`: the `εᵏ⁺¹` coefficient of `|μ|²` is `2T Re a_{k+1}`); for
+`ZeroDamping.modulus_coeff_harmonic`: the `εᵏ⁺¹` coefficient of `|μ|²` is `2T Re a_{k+1}`); for
 `secondM D = 0`,
 `Re a₂ < 0` with `thirdK D > 0` puts every multiplier inside the unit circle and `thirdK D < 0`
 gives Floquet instability (`block_edge_fourth`: `det(I + M) = ε⁴ T² thirdK + O(ε⁵)`); at every
@@ -1582,14 +1412,11 @@ order, `harmK D 1 = … = harmK D (n−1) = 0 > harmK D n` gives Floquet instabi
     have hφ : CriticalBranch.mtc (fun ε => fromBlocks (-1) 0 0 (BlockAveraging.expS As T) *
         Periodic.monodromy (fun t => ε • F t) T 0) =
         BlockAllOrders.frameCoeff F T (BlockAveraging.expS As T) := funext hmtc
-    have hs0 : slowFlowMatrix 0 0 0 = 0 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
-    have hB0 : B + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = B := by
-      rw [hs0, Matrix.fromBlocks_zero, add_zero]
+    have hB0 := ZeroDamping.add_fromBlocks_slowFlow_zero B
     have hid := fun j (hj : j < k + 1) =>
       AllOrdersIdentification.frame_eq_harmonic (s := 0) (d := 0) hω As A B hρ (k + 1) hj
     simp only [hB0, ← hD, ← hTdef, ← hF] at hid
-    obtain ⟨hlow, htop⟩ := modulus_coeff_harmonic D hT.le hk1 fun j hj1 hjk => by
+    obtain ⟨hlow, htop⟩ := ZeroDamping.modulus_coeff_harmonic D hT.le hk1 fun j hj1 hjk => by
       rcases Nat.lt_or_ge j 2 with hj | hj
       · obtain rfl : j = 1 := by omega
         rw [(BlockAllOrdersHarmonic.cS_low D).2.2.2.1, hre]
@@ -1689,10 +1516,7 @@ order, `harmK D 1 = … = harmK D (n−1) = 0 > harmK D n` gives Floquet instabi
     have hφ : CriticalBranch.mtc (fun ε => fromBlocks (-1) 0 0 (BlockAveraging.expS As T) *
         Periodic.monodromy (fun t => ε • F t) T 0) =
         BlockAllOrders.frameCoeff F T (BlockAveraging.expS As T) := funext hmtc
-    have hs0 : slowFlowMatrix 0 0 0 = 0 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
-    have hB0 : B + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = B := by
-      rw [hs0, Matrix.fromBlocks_zero, add_zero]
+    have hB0 := ZeroDamping.add_fromBlocks_slowFlow_zero B
     obtain ⟨h0, -, -, -⟩ := AllOrdersIdentification.harmK_low D
     have hKall : ∀ i < n, harmK D i = 0 := fun i hi => by
       rcases Nat.eq_zero_or_pos i with rfl | hi1

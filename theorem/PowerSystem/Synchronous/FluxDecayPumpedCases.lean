@@ -1173,7 +1173,9 @@ modal data: `a₁ = −jd`, `|b₁| = |c|/4`, `Re a₂ = r` (`ZeroDamping.physic
       (Q * A0' * P)).a1.re = 0 := by rw [ha1]
   obtain ⟨c1, c2⟩ := ZeroDamping.physical_zero_damping (by positivity : (0 : ℝ) < 2 * ν) hPQ
     hQP _ hA0' A0' A1 (ThreeStateThirdOrder.rho_one hν hl) hre
-  refine ⟨fun h => c1 (by rw [ha2]; exact h), fun h hc => c2 (by rw [ha2]; exact h) ?_⟩
+  refine ⟨fun h => c1 1 le_rfl (fun j h2 h1 => absurd (h2.trans h1) (by norm_num))
+    (by rw [show (1 : ℕ) + 1 = 2 from rfl, (BlockAllOrdersHarmonic.cS_low _).2.2.2.2.1, ha2]
+        exact h), fun h hc => c2 (by rw [ha2]; exact h) ?_⟩
   rw [hb1, ha1]
   have hn : ‖(⟨0, -d⟩ : ℂ)‖ = |d| := by
     rw [show (⟨0, -d⟩ : ℂ) = ((-d : ℝ) : ℂ) * I from by apply Complex.ext <;> simp]
