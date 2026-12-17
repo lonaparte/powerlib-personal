@@ -729,14 +729,17 @@ section Recursion
 variable (D : HData Y)
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem star_rowS_eq
+/-- Conjugation of a critical row of the stable couplings, for real harmonic data:
+`conj X_{a,·} = X'_{ā,·}`. -/
+@[tmio T, powerlib_foundation] theorem star_rowS_eq
     {X X' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
     (h : ∀ i j, star (X i j) = X' (swapS i) (swapS j)) (a : Fin 2) :
     star (rowS X a) = rowS X' (Fin.rev a) := by
   funext y; exact h _ _
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem toBlocks₂₂_map_star
+/-- Conjugation of the stable–stable block, for real harmonic data: `conj X₂₂ = X'₂₂`. -/
+@[tmio T, powerlib_foundation] theorem toBlocks₂₂_map_star
     {X X' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
     (h : ∀ i j, star (X i j) = X' (swapS i) (swapS j)) :
     X.toBlocks₂₂.map star = X'.toBlocks₂₂ := by
