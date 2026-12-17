@@ -18,6 +18,9 @@ to continuous time.
   `A ≤ s d(s)^m ≤ B` for large `k` (`A > 0`), and the distance of `x(s)` to the orbit
   `x_*(ℝ)` is at most `d(s)`: the algebraic rate `‖x(t_k) − p‖ ≍ k^{−1/m}` of the returns becomes
   `d(s) ≍ s^{−1/m}` in continuous time, and `dist(x(s), x_*(ℝ)) = O(s^{−1/m})`.
+* **Geometric returns** (`geom_between_returns`): if `‖x(t_k) − x_*(0)‖ ≤ C ϑᵏ` (`ϑ < 1`) and
+  the flight times are at most `T`, then `d(s)` and `dist(x(s), x_*(ℝ))` are `O(e^{−λ s})`,
+  `λ > 0`, between the returns.
 
 Scope.
 * A globally Lipschitz autonomous field on a normed space and solutions on all of `ℝ` (as the
@@ -43,11 +46,12 @@ Source: Hirsch, Smale and Devaney, *Differential Equations, Dynamical Systems, a
 to Chaos*, §17.3 (Grönwall's inequality) and Ch. 10 (Poincaré maps); Mathlib
 `dist_le_of_trajectories_ODE`; the open item of `theorem/Periodic/NeimarkSackerRateReduction.lean`
 (Scope: "converting it to continuous time (the return times tend to the period) is not done
-here"); wave-14 brief H5c, item 2.
+here"); wave-14 briefs H5c, item 2, and H5f, item 1 (geometric returns).
 
 Results.
 * `norm_sub_le_exp_of_hasDerivAt` — the two-sided Grönwall bound.
 * **`rate_between_returns`** — the algebraic rate of the returns in continuous time.
+* **`geom_between_returns`** — geometric convergence of the returns in continuous time.
 
 Corrections.
 None: closes the open item named above.
@@ -187,5 +191,68 @@ deviation `d(s) = ‖x(s) − x_*(s − t_k)‖` from the orbit re-phased at the
     calc s * Metric.infDist (x s) (range xs) ^ m ≤ s * d ^ m :=
           mul_le_mul_of_nonneg_left (pow_le_pow_left₀ Metric.infDist_nonneg hinf m) hs0
       _ ≤ B := hupper
+
+/-- **Geometric convergence of the returns in continuous time.** Let `x`, `x_*` be solutions on
+`ℝ` of `ż = f(z)` (`f` `K`-Lipschitz) and `t_k` return times with flight times
+`t_{k+1} − t_k ≤ T` (`T > 0`). If `‖x(t_k) − x_*(0)‖ ≤ C ϑᵏ` (`0 ≤ ϑ < 1`), there are `C'` and
+`λ > 0` such that for every `k` and `s ∈ [t_k, t_{k+1}]` the deviation from the re-phased orbit
+and the distance to the orbit decay exponentially in `s`:
+`‖x(s) − x_*(s − t_k)‖ ≤ C' e^{−λ s}` and `dist(x(s), x_*(ℝ)) ≤ C' e^{−λ s}`. -/
+@[tmio T, powerlib_foundation] theorem geom_between_returns {f : E → E} {K : NNReal}
+    (hf : LipschitzWith K f) {x xs : ℝ → E} (hx : ∀ t, HasDerivAt x (f (x t)) t)
+    (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {t : ℕ → ℝ} {T : ℝ} (hT : 0 < T)
+    (hfl : ∀ k, t (k + 1) - t k ≤ T) {C ϑ : ℝ} (hϑ0 : 0 ≤ ϑ) (hϑ1 : ϑ < 1)
+    (hgeo : ∀ k, ‖x (t k) - xs 0‖ ≤ C * ϑ ^ k) :
+    ∃ C' l : ℝ, 0 < l ∧ ∀ k : ℕ, ∀ s ∈ Icc (t k) (t (k + 1)),
+      ‖x s - xs (s - t k)‖ ≤ C' * Real.exp (-(l * s)) ∧
+      Metric.infDist (x s) (range xs) ≤ C' * Real.exp (-(l * s)) := by
+  set θ := max ϑ (1 / 2) with hθ
+  have hθ0 : 0 < θ := lt_max_of_lt_right (by norm_num)
+  have hθ1 : θ < 1 := max_lt hϑ1 (by norm_num)
+  have hlog : Real.log θ < 0 := Real.log_neg hθ0 hθ1
+  set l := -Real.log θ / T with hl
+  have hl0 : 0 < l := div_pos (by linarith) hT
+  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hgeo 0)
+  have hup : ∀ k : ℕ, t k ≤ t 0 + k * T := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih => push_cast; linarith [hfl k]
+  refine ⟨Real.exp (K * T) * C * Real.exp (l * (t 0 + T)), l, hl0, fun k s hs => ?_⟩
+  have hxs' : ∀ u, HasDerivAt (fun u => xs (u - t k)) (f (xs (u - t k))) u := fun u => by
+    have := (hxs (u - t k)).scomp u ((hasDerivAt_id u).sub_const (t k))
+    simpa [Function.comp_def] using this
+  obtain ⟨hd1, -⟩ := norm_sub_le_exp_of_hasDerivAt hf hs.1 hx hxs'
+  simp only [sub_self] at hd1
+  have hfk : s - t k ≤ T := by linarith [hs.2, hfl k]
+  have hexp : Real.exp (K * (s - t k)) ≤ Real.exp (K * T) :=
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hfk K.2)
+  -- `ϑᵏ ≤ θᵏ = e^{k log θ} ≤ e^{−l (s − t₀ − T)}`
+  have hpow : ϑ ^ k ≤ Real.exp (l * (t 0 + T)) * Real.exp (-(l * s)) := by
+    have h1 : ϑ ^ k ≤ θ ^ k := pow_le_pow_left₀ hϑ0 (le_max_left _ _) k
+    have h2 : θ ^ k = Real.exp (k * Real.log θ) := by
+      rw [← Real.rpow_natCast, Real.rpow_def_of_pos hθ0, mul_comm]
+    have hks : s - t 0 - T ≤ k * T := by
+      have h := hup (k + 1)
+      push_cast at h
+      linarith [hs.2]
+    have h3 : (k : ℝ) * Real.log θ ≤ l * (t 0 + T) + -(l * s) := by
+      have : -(l * (s - t 0 - T)) = (s - t 0 - T) / T * Real.log θ := by
+        rw [hl]; field_simp
+      have h4 : (s - t 0 - T) / T ≤ k := by rw [div_le_iff₀ hT]; exact hks
+      nlinarith [mul_le_mul_of_nonpos_right h4 hlog.le]
+    rw [← Real.exp_add]
+    exact h1.trans (h2 ▸ Real.exp_le_exp.2 h3)
+  have hmain : ‖x s - xs (s - t k)‖ ≤
+      Real.exp (K * T) * C * Real.exp (l * (t 0 + T)) * Real.exp (-(l * s)) := by
+    calc ‖x s - xs (s - t k)‖ ≤ Real.exp (K * (s - t k)) * ‖x (t k) - xs 0‖ := hd1
+      _ ≤ Real.exp (K * T) * (C * ϑ ^ k) :=
+          mul_le_mul hexp (hgeo k) (norm_nonneg _) (Real.exp_pos _).le
+      _ ≤ Real.exp (K * T) * (C * (Real.exp (l * (t 0 + T)) * Real.exp (-(l * s)))) := by
+          gcongr
+      _ = _ := by ring
+  refine ⟨hmain, le_trans ?_ hmain⟩
+  rw [← dist_eq_norm]
+  exact Metric.infDist_le_dist_of_mem (mem_range_self _)
 
 end powerlib.Periodic.ReturnRate

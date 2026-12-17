@@ -44,7 +44,9 @@ the planar expansion supplied by the caller. This module discharges them for eve
   the surface geometrically, so the full deviation is comparable to the transverse coordinate
   once the algebraic part dominates (`rate_full_of_surface`), and `ReturnRate` gives the
   continuous-time rate (`flow_rate_of_returns`) — for every start `p₀ + e` with the rate, in
-  particular for the starts `p₀ + V x + y x` on the surface.
+  particular for the starts `p₀ + V x + y x` on the surface; the starts of the geometric branch
+  converge to the re-phased cycle exponentially in continuous time
+  (`ReturnRate.geom_between_returns`), so both branches of the dichotomy hold in continuous time.
 * **The escape in continuous time** (`nsField_rate`, `c > 0`): before the exit the returns are
   on the surface with a small transverse coordinate, hence in the ball where `Π` is the flow at
   `τ` (`escape_flow`); the exit is read at `t_e = τ(ξ) + 2π(T − 1)`, `|τ(ξ) − 2π| < π`, and the
@@ -67,7 +69,7 @@ Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7, §
 of `theorem/Periodic/NeimarkSackerCyclesReturnMap.lean` (Scope: "the verdict and rate theorems
 (`NeimarkSackerRateReduction.ns_rate_of_jet`) are not instantiated for it"); wave-14 briefs H5c,
 item 1 (`p = 1`), and H5d, items 1 (`p ≥ 2`) and 2 (continuous time); H5e, items 1 (continuous
-time off the plane) and 2.
+time off the plane) and 2; H5f, item 1 (the geometric branch in continuous time).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -78,7 +80,8 @@ Results.
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_rate`** — the rate (`c < 0`) and the escape time (`c > 0`) of the returns; the rate
   between the returns, in continuous time, from every start near `p₀` with the rate and on the
-  invariant plane (`c < 0`); the escape time in continuous time (`c > 0`).
+  invariant plane (`c < 0`); exponential convergence in continuous time from every start whose
+  returns converge geometrically (`c < 0`); the escape time in continuous time (`c > 0`).
 
 Corrections.
 None.
@@ -387,7 +390,9 @@ the returns `Πᵏ(p₀ + e)` stay in a ball where `‖y w‖ ≤ c ‖w‖` and
 `p₀ + V w + y(w)` geometrically. Then every solution `X` on `ℝ` from `p₀ + e` has
 `Πᵏ⁺¹(p₀ + e) = X(τ(p₀ + e) + 2πk)`, and a rate `k ‖W(Πᵏ(p₀ + e) − p₀)‖^m → L > 0` gives
 `A ≤ s ‖X(s) − x_*(s − t_k)‖^m ≤ B` and `s dist(X(s), x_*(ℝ))^m ≤ B` on `[t_k, t_{k+1}]`,
-`t_k = τ(p₀ + e) + 2πk`, `x_* = nsCycle` (`ReturnRate.rate_between_returns`). -/
+`t_k = τ(p₀ + e) + 2πk`, `x_* = nsCycle` (`ReturnRate.rate_between_returns`); geometric returns
+`‖Πᵏ(p₀ + e) − p₀‖ ≤ C ϑᵏ` give `‖X(s) − x_*(s − t_k)‖, dist(X(s), x_*(ℝ)) ≤ C' e^{−λ s}` there
+(`ReturnRate.geom_between_returns`). -/
 @[tmio T, powerlib_foundation] private theorem flow_rate_of_returns
     {f : (Fin 4 → ℝ) → Fin 4 → ℝ} {K : NNReal} (hK : LipschitzWith K f) {τ : (Fin 4 → ℝ) → ℝ}
     {r : ℝ}
@@ -404,6 +409,12 @@ the returns `Πᵏ(p₀ + e)` stay in a ball where `‖y w‖ ≤ c ‖w‖` and
     {m : ℕ} (hm : 0 < m) {L : ℝ} (hL : 0 < L) :
     (∀ k : ℕ, (poincareMap hK τ)^[k + 1] (nsCycle 0 + e) =
       X (τ (nsCycle 0 + e) + 2 * Real.pi * k)) ∧
+    (∀ Cg ϑg : ℝ, 0 ≤ ϑg → ϑg < 1 →
+      (∀ k, ‖(poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0‖ ≤ Cg * ϑg ^ k) →
+      ∃ C' l : ℝ, 0 < l ∧ ∀ k : ℕ, ∀ s ∈ Icc (τ (nsCycle 0 + e) + 2 * Real.pi * k)
+          (τ (nsCycle 0 + e) + 2 * Real.pi * (k + 1)),
+        ‖X s - nsCycle (s - (τ (nsCycle 0 + e) + 2 * Real.pi * k))‖ ≤ C' * Real.exp (-(l * s)) ∧
+        Metric.infDist (X s) (range nsCycle) ≤ C' * Real.exp (-(l * s))) ∧
     (Tendsto (fun k : ℕ => (k : ℝ) *
         ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0)‖ ^ m) atTop (𝓝 L) →
       ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
@@ -418,7 +429,13 @@ the returns `Πᵏ(p₀ + e)` stay in a ball where `‖y w‖ ≤ c ‖w‖` and
     have h := iterate_eq_flow hK hoff hsec hX (n := k + 1) (fun i _ => by
       rw [hX0]; exact (hsm i).trans_le (min_le_left _ _)) k (Nat.lt_succ_self k)
     rwa [hX0] at h
-  refine ⟨hXk, fun htk => ?_⟩
+  refine ⟨hXk, fun Cg ϑg hg0 hg1 hg => ?_, fun htk => ?_⟩
+  · obtain ⟨C', l, hl, h⟩ := ReturnRate.geom_between_returns hK hX hxs
+      (t := fun k : ℕ => τ (nsCycle 0 + e) + 2 * Real.pi * k) Real.two_pi_pos
+      (fun k => by push_cast; linarith) (C := Cg * ϑg) hg0 hg1 (fun k => by
+        rw [← hXk k]
+        exact (hg (k + 1)).trans_eq (by ring))
+    exact ⟨C', l, hl, fun k s hs => h k s (by simpa [Nat.cast_succ] using hs)⟩
   have hsmall : ∀ k, ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0)‖ < m₀ := by
     intro k
     have h1 := (hsm k).trans_le (min_le_right _ _)
@@ -554,7 +571,10 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   `B` and all large `k`, on `[t_k, t_{k+1}]` (`t_k = τ(p₀ + e) + 2πk`):
   `A ≤ s ‖X(s) − x_*(s − t_k)‖^{2p} ≤ B`, `s dist(X(s), x_*(ℝ))^{2p} ≤ B` — in particular for the
   starts `e = V x + y x` on the surface (`ns_rate_of_jet`: Lyapunov stability and the geometric
-  attraction to the surface; `flow_rate_of_returns`);
+  attraction to the surface; `flow_rate_of_returns`); if instead the returns converge
+  geometrically, `‖Πᵏ(p₀ + e) − p₀‖ ≤ C ϑᵏ`, then `‖X(s) − x_*(s − t_k)‖ ≤ C' e^{−λ s}` and
+  `dist(X(s), x_*(ℝ)) ≤ C' e^{−λ s}` on `[t_k, t_{k+1}]`, `λ > 0`
+  (`ReturnRate.geom_between_returns`);
 * `c > 0`: for every `0 < ε < 1` there is `r₀` such that for `0 < s ≤ r₀`, `0 < ‖x‖ < s`, the
   transverse coordinate of the returns of `p₀ + V x + y x` leaves the punctured disc of radius
   `s`, on the surface, and every exit time `T` satisfies
@@ -606,6 +626,13 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
             (∀ k : ℕ, ‖(poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0‖ < r) ∧
             (∀ k : ℕ, (poincareMap hK τ)^[k + 1] (nsCycle 0 + e) =
               X (τ (nsCycle 0 + e) + 2 * Real.pi * k)) ∧
+            (∀ Cg ϑg : ℝ, 0 ≤ ϑg → ϑg < 1 →
+              (∀ k, ‖(poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0‖ ≤ Cg * ϑg ^ k) →
+              ∃ C' l : ℝ, 0 < l ∧ ∀ k : ℕ, ∀ s ∈ Icc (τ (nsCycle 0 + e) + 2 * Real.pi * k)
+                  (τ (nsCycle 0 + e) + 2 * Real.pi * (k + 1)),
+                ‖X s - nsCycle (s - (τ (nsCycle 0 + e) + 2 * Real.pi * k))‖ ≤
+                  C' * Real.exp (-(l * s)) ∧
+                Metric.infDist (X s) (range nsCycle) ≤ C' * Real.exp (-(l * s))) ∧
             (Tendsto (fun k : ℕ => (k : ℝ) *
               ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0)‖ ^ (2 * p)) atTop
               (𝓝 (1 / (p * -(4 * Real.pi * c)))) →
@@ -977,10 +1004,10 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   have hsm := hLSη e (he.trans_le (min_le_right _ _))
   have hL0 : 0 < 1 / ((p : ℝ) * -(4 * Real.pi * c)) := one_div_pos.mpr
     (mul_pos (by exact_mod_cast hp) (by nlinarith [Real.pi_pos]))
-  obtain ⟨hXk, hrate⟩ := flow_rate_of_returns hK (r := r₁)
+  obtain ⟨hXk, hgeo, hrate⟩ := flow_rate_of_returns hK (r := r₁)
     (fun ξ hξ => hoff ξ (hξ.trans_le (min_le_left _ _)))
     (fun ξ hξ hξ1 => (hsec ξ (hξ.trans_le (min_le_left _ _)) hξ1).2.2) hxs hyw hϑ0 hϑ1 hsm
     (hS e (he.trans_le (min_le_left _ _))) hX hX0 (by omega : 0 < 2 * p) hL0
-  exact ⟨fun k => (hsm k).trans_le (min_le_left _ _), hXk, hrate⟩
+  exact ⟨fun k => (hsm k).trans_le (min_le_left _ _), hXk, hgeo, hrate⟩
 
 end powerlib.Periodic.NeimarkSackerCyclesRate
