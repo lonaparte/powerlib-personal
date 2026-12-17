@@ -41,7 +41,12 @@ planar map up to `O(‖x‖⁶)`.
   `‖Pᵏ(p + V x + y x) − p‖² (1 + A k ‖V x + y x‖²) ≤ B ‖V x + y x‖²`; off the surface every
   start `p + e` near `p` converges geometrically (`‖Pᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖`) or has
   `a ≤ k ‖Pᵏ(p + e) − p‖²` for large `k` (`ReducedMapRate.dichotomy_of_reduced`, the asymptotic
-  phase); `Λ < 0` ⇒ unstable.
+  phase); on the surface every start either has returns that stay in a closed sector around the
+  fast ray or keeps `a ≤ k ‖Pᵏ(p + V x + y x) − p‖⁴` for large `k`, and
+  `liminf k^{1/4} ‖Pᵏ(p + V x + y x) − p‖ > 0` holds exactly when the returns are not eventually
+  in every closed sector, the others being `≍ k^{−1/2}`
+  (`StrongResonanceBoundary.resonance14_boundary_dichotomy` read along the surface by
+  `ReducedMapRate.surface_orbit_of_reduced`); `Λ < 0` ⇒ unstable.
 * **With the candidate constructed** (`exists_resonance14_boundary`): the polynomial candidate
   `φ = ∑_{2 ≤ j ≤ 4} Hⱼ(x, …, x)` of `NeimarkSackerJetCandidate.exists_pairJetCandidate` (no
   non-resonance is needed for it) and a complex expansion `Pf` of the planar Taylor polynomial
@@ -89,11 +94,14 @@ Scope.
   `k^{−1/4}` for the starts on the surface off a sector around the fast ray, and the two-sided
   rate `k^{−1/2}` for the starts on the surface whose returns stay in a closed sector around the
   fast ray. A start on the surface whose returns leave the closed sector at some return falls
-  under the dichotomy of `StrongResonanceBoundary.resonance14_boundary` from that return on; this
-  is stated for the map, not in continuous time. Starts off the invariant surface have no
-  continuous-time rate here: their lower rate `≳ k^{−1/2}` (when they do not converge
-  geometrically) and the upper rate `k^{−1/4}` have different exponents, and which sector of
-  the surface they shadow is decided by the asymptotic phase, which is not exposed.
+  under the dichotomy of `StrongResonanceBoundary.resonance14_boundary_dichotomy` from that
+  return on; this is stated for the map on `ℝⁿ` (`resonance14_boundary_of_candidate`,
+  `exists_resonance14_boundary`), not yet for the returns on `Fin n → ℝ` nor in continuous
+  time. Starts off the invariant surface have no continuous-time rate here: their lower rate
+  `≳ k^{−1/2}` (when they do not converge geometrically) and the upper rate `k^{−1/4}` have
+  different exponents, and which sector of the surface they shadow is decided by the asymptotic
+  phase (`ReducedMapRate.dichotomy_of_reduced`: geometric iff `ψ e = 0`), which the theorems
+  here do not expose.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35;
@@ -153,7 +161,13 @@ of `StrongResonanceNormalForm.resonance14_boundary_of_jet`),
 (`quartic (μ² c̄₁/d) (U (W(Pʲ(p + V x + y x) − p))) ≤ λ · quartic (−c₁/d) (U (…))` for every `j`)
 `‖Pᵏ(p + V x + y x) − p‖² (1 + A k ‖V x + y x‖²) ≤ B ‖V x + y x‖²` (`O(k^{−1/2})`), and
 every `‖e‖ < δ` converges geometrically, `‖Pᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖`, or has
-`a ≤ k ‖Pᵏ(p + e) − p‖²` for large `k` (`ReducedMapRate.dichotomy_of_reduced`);
+`a ≤ k ‖Pᵏ(p + e) − p‖²` for large `k` (`ReducedMapRate.dichotomy_of_reduced`); on the surface,
+for every `λ > 0`, every small `x` either has returns that stay in the closed sector or has
+`a ≤ k ‖Pᵏ(p + V x + y x) − p‖⁴` for large `k`
+(`StrongResonanceBoundary.resonance14_boundary_dichotomy` read along the surface by
+`ReducedMapRate.surface_orbit_of_reduced`), and exactly the `x` whose
+returns are eventually in every closed sector have no such `a`; those have
+`k ‖Pᵏ(p + V x + y x) − p‖² ≤ b` for large `k` (so `≍ k^{−1/2}` with the lower rate above);
 `Λ < 0` ⇒ `p` is unstable
 (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`; the restricted map of
 `exists_reduced_map_of_candidate_pair_taylor` and
@@ -202,7 +216,7 @@ every `‖e‖ < δ` converges geometrically, `‖Pᵏ(p + e) − p‖ ≤ C ϑ�
                   (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
                 ‖V x + y x‖ ^ 4 ≤
                   B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 * (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
-            ∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
               (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
@@ -211,6 +225,31 @@ every `‖e‖ < δ` converges geometrically, `‖Pᵏ(p + e) − p‖ ≤ C ϑ�
                   (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) → ∀ k : ℕ,
                 ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + A * k * ‖V x + y x‖ ^ 2) ≤
                   B * ‖V x + y x‖ ^ 2) ∧
+            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+              (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
+                lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) ∨
+              ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) ∧
+            ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+              ((∀ lam > 0, ∀ᶠ j : ℕ in atTop,
+                  quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
+                lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) ↔
+                ¬ ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) ∧
+              ((∀ lam > 0, ∀ᶠ j : ℕ in atTop,
+                  quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
+                lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) →
+                ∃ b, ∀ᶠ k : ℕ in atTop, k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 ≤ b)) ∧
       (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
         (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
         (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 → Map.Unstable P p) := by
@@ -232,6 +271,15 @@ every `‖e‖ < δ` converges geometrically, `‖Pᵏ(p + e) − p‖ ≤ C ϑ�
   refine ⟨fun h => ?_, fun h hP' => hun h (hLS.mpr hP')⟩
   obtain ⟨hr, ⟨δ, hδ, A, hA, B, hB, hrB⟩, hsec, hfast⟩ := hst h
   have hP' := hLAS hr
+  obtain ⟨hUx, hDn, hFx, -⟩ := resonance14_nf14_of_jet hμ h4 h2 hPf hF
+  obtain ⟨hdich, δc, hδc, ac, hac, hchar⟩ :=
+    resonance14_boundary_dichotomy hμ h4 hUx hDn hFx hl hdc h
+  obtain ⟨δo, hδo, horb⟩ :=
+    ReducedMapRate.surface_orbit_of_reduced hWV hWy hyL hy0 hρ' hcj hP'.1
+  set Mw := ‖W‖ + 1 with hMw
+  set Lv := ‖V‖ + 1 with hLv
+  have hMw0 : 0 < Mw := by positivity
+  have hLv0 : 0 < Lv := by positivity
   obtain ⟨δd, hδd, ad, had, hdi'⟩ := ReducedMapRate.dichotomy_of_reduced hWV hWy hy0 hρ' hcj
     hϑ0 hϑ1 hψ hsh hP'.1 (by norm_num : 0 < 2) ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩
   have hdi : ∀ e : ℝⁿ, ‖e‖ < δd → (∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∨
@@ -247,11 +295,65 @@ every `‖e‖ < δ` converges geometrically, `‖Pᵏ(p + e) − p‖ ≤ C ϑ�
         (fun z => quartic (μ ^ 2 * conj (nf14Coeff μ Pf 2 1) / nf14Coeff μ Pf 0 3)
           (ev (nfSeq μ Pf 4).1 (Map.cplx z)) ≤
           lam * quartic (-nf14Coeff μ Pf 2 1 / nf14Coeff μ Pf 0 3)
-            (ev (nfSeq μ Pf 4).1 (Map.cplx z))) (hfast lam hlam)⟩
-  have hW' : W (P (p + (V x + y x)) - p) = r x := by
-    rw [hcj x hx, add_sub_cancel_left, map_add, hWV, hWy, add_zero]
-  rw [hW']
-  exact hcj x hx
+            (ev (nfSeq μ Pf 4).1 (Map.cplx z))) (hfast lam hlam), fun lam hlam => ?_, ?_⟩
+  · have hW' : W (P (p + (V x + y x)) - p) = r x := by
+      rw [hcj x hx, add_sub_cancel_left, map_add, hWV, hWy, add_zero]
+    rw [hW']
+    exact hcj x hx
+  -- the planar dichotomy read on the surface
+  · obtain ⟨δp, hδp, hd⟩ := hdich lam hlam
+    refine ⟨min δp δo, lt_min hδp hδo, fun x hx => ?_⟩
+    have ho := horb x (hx.trans_le (min_le_right _ _))
+    rcases hd x (hx.trans_le (min_le_left _ _)) with hs | ⟨a, ha, hlo⟩
+    · left
+      intro j
+      rw [(ho j).1]
+      exact hs j
+    · right
+      refine ⟨a / Mw ^ 4, div_pos ha (pow_pos hMw0 4), hlo.mono fun k hk => ?_⟩
+      rw [div_le_iff₀ (pow_pos hMw0 4)]
+      have h1 : ‖r^[k] x‖ ^ 4 ≤ Mw ^ 4 * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 := by
+        rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (ho k).2.1 4
+      calc a ≤ k * ‖r^[k] x‖ ^ 4 := hk
+        _ ≤ k * (Mw ^ 4 * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) :=
+            mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg k)
+        _ = k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 * Mw ^ 4 := by ring
+  -- the exact rate of every orbit on the surface
+  · refine ⟨min δc δo, lt_min hδc hδo, fun x hx => ?_⟩
+    have ho := horb x (hx.trans_le (min_le_right _ _))
+    obtain ⟨hiff, hb, -⟩ := hchar x (hx.trans_le (min_le_left _ _))
+    have hW : ∀ j, W (P^[j] (p + (V x + y x)) - p) = r^[j] x := fun j => (ho j).1
+    simp only [hW]
+    have hlim : (∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) ↔
+        ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖r^[k] x‖ ^ 4 := by
+      constructor
+      · rintro ⟨a, ha, hl⟩
+        refine ⟨a / Lv ^ 4, div_pos ha (pow_pos hLv0 4), hl.mono fun k hk => ?_⟩
+        rw [div_le_iff₀ (pow_pos hLv0 4)]
+        have h1 : ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 ≤ Lv ^ 4 * ‖r^[k] x‖ ^ 4 := by
+          rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (ho k).2.2 4
+        calc a ≤ k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 := hk
+          _ ≤ k * (Lv ^ 4 * ‖r^[k] x‖ ^ 4) := mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg k)
+          _ = k * ‖r^[k] x‖ ^ 4 * Lv ^ 4 := by ring
+      · rintro ⟨a, ha, hl⟩
+        refine ⟨a / Mw ^ 4, div_pos ha (pow_pos hMw0 4), hl.mono fun k hk => ?_⟩
+        rw [div_le_iff₀ (pow_pos hMw0 4)]
+        have h1 : ‖r^[k] x‖ ^ 4 ≤ Mw ^ 4 * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 := by
+          rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (ho k).2.1 4
+        calc a ≤ k * ‖r^[k] x‖ ^ 4 := hk
+          _ ≤ k * (Mw ^ 4 * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) :=
+              mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg k)
+          _ = k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 * Mw ^ 4 := by ring
+    rw [hlim]
+    refine ⟨hiff, fun hev => ?_⟩
+    obtain ⟨b, hb'⟩ := hb hev
+    refine ⟨Lv ^ 2 * b, hb'.mono fun k hk => ?_⟩
+    have h1 : ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 ≤ Lv ^ 2 * ‖r^[k] x‖ ^ 2 := by
+      rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (ho k).2.2 2
+    calc (k : ℝ) * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 ≤ k * (Lv ^ 2 * ‖r^[k] x‖ ^ 2) :=
+          mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg k)
+      _ = Lv ^ 2 * (k * ‖r^[k] x‖ ^ 2) := by ring
+      _ ≤ Lv ^ 2 * b := mul_le_mul_of_nonneg_left hk (by positivity)
 
 /-- **The strong resonance `1:4` of a map on `ℝⁿ` on the band `|d| = |c₁|`, with the candidate
 constructed.** Under the hypotheses of `resonance14_boundary_of_candidate` without the candidate
@@ -312,7 +414,7 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
                       (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
                     ‖V x + y x‖ ^ 4 ≤
                       B * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 * (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
-                ∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+                (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
                   (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
                       Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                       (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
@@ -321,6 +423,31 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
                       (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) → ∀ k : ℕ,
                     ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + A * k * ‖V x + y x‖ ^ 2) ≤
                       B * ‖V x + y x‖ ^ 2) ∧
+                (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+                  (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                      Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                      (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
+                    lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                      Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                      (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) ∨
+                  ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) ∧
+                ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+                  ((∀ lam > 0, ∀ᶠ j : ℕ in atTop,
+                      quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                      Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                      (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
+                    lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                      Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                      (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) ↔
+                    ¬ ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) ∧
+                  ((∀ lam > 0, ∀ᶠ j : ℕ in atTop,
+                      quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                      Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                      (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
+                    lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                      Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                      (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) →
+                    ∃ b, ∀ᶠ k : ℕ in atTop, k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 ≤ b)) ∧
           (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
             (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
             (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 → Map.Unstable P p) := by
@@ -491,7 +618,7 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_candidate hμ h4 h2 hP' hPp' hMV' hWM' hWV' hm hLm
     hρ hTay' hφE' hφE0 hWφE hDE hPf hsE hl hdc
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · obtain ⟨hmap, hup, hdiE, yE, hyE, hWyE, hinvE, ⟨δ, hδ, B, hB, hloE⟩, hsecE, hfastE⟩ :=
+  · obtain ⟨hmap, hup, hdiE, yE, hyE, hWyE, hinvE, ⟨δ, hδ, B, hB, hloE⟩, hsecE, hfastE, -, -⟩ :=
       hst h
     obtain ⟨hyF, hinvF⟩ := StrongResonanceReduction.surface_of_euclidMap
       (F := poincareMap hfK τ) (p := xs 0) (V := V) (W := W) (φ := φ) hyE hinvE
