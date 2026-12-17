@@ -68,7 +68,8 @@ the planar expansion supplied by the caller. This module discharges them for eve
   `|z₁(t) − e^{i(t + ψ)}|² ≤ (|z₁(0)|^{−2} − 1)² max(1, |z₁(0)|²)² e^{−4t}`, and
   `t ‖X(t) − nsCycle(t + ψ)‖₂^{2p} → 1/(2p|c|)` in the Euclidean norm `‖·‖₂` of `ℝ⁴`
   (`EuclideanSpace.equiv`); for the cut-off solutions on `ℝ` of `nsField_transverse_flow` the same
-  limit is a conjunct of that theorem.
+  limit is a conjunct of that theorem. In the sup norm (`ω ≠ 0`) there is no limit, also off the
+  plane: `limsup t ‖X(t) − nsCycle(t + ψ)‖^{2p} = 1/(2p|c|)`, `liminf = 1/(2p|c|)/2^p`.
 * **The escape in continuous time** (`nsField_rate`, `c > 0`): before the exit the returns are
   on the surface with a small transverse coordinate, hence in the ball where `Π` is the flow at
   `τ` (`escape_flow`); the exit is read at `t_e = τ(ξ) + 2π(T − 1)`, `|τ(ξ) − 2π| < π`, and the
@@ -93,8 +94,10 @@ Scope.
   The limit of `s ‖X(s) − x_*(s − t_k)‖^{2p}` in the sup norm of `ℝ⁴` does not exist in general:
   on the plane `X(s) − x_*(s − 2πk) = (0, 0, z₂(s))` and `z₂` turns with the speed `ω ≠ 0`, so
   `‖z₂‖_∞ = |z₂| max(|cos φ|, |sin φ|)` oscillates between `|z₂|/√2` and `|z₂|`
-  (`nsField_plane_deviation`, for every start on the plane); in the Euclidean norm the limit
-  exists.
+  (`nsField_plane_deviation`, for every start on the plane); off the plane the `z₁`-part decays
+  like `e^{−2t}`, and for every start with `z₁(0) ≠ 0` the `limsup` and `liminf` of
+  `t ‖X(t) − nsCycle(t + arg Z₁(0))‖^{2p}` are `1/(2p|c|)` and `1/(2p|c|)/2^p`
+  (`nsField_euclid_deviation`); in the Euclidean norm the limit exists.
   Off the plane the first flight time is `τ(p₀ + e) = 2π − arg(1 + e₀ + i e₁)`.
 * The invariance of the first nonvanishing radial coefficient across normal forms
   (`Map.NeimarkSackerEscape.radialCoeff_unique`) is not used: the theorems of
@@ -110,7 +113,8 @@ escape between the returns, general starts) and 3 (the exact limit, the first fl
 H5g, items 2 (the first exit time `t*` as an infimum) and 3 (the sup-norm counterexample, the
 exact limit in the Euclidean norm); H5h, item 1 (the Euclidean limit for every `z₁(0) ≠ 0`, for
 cut-off solutions on `ℝ`, in the `EuclideanSpace` norm) and 2 (the first exit time of the
-surface starts in continuous time, `t* ≤ t_e < t* + 3π`).
+surface starts in continuous time, `t* ≤ t_e < t* + 3π`) and 3 (the sup-norm `liminf`/`limsup`
+off the plane).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -118,7 +122,7 @@ Results.
   `nsW_nsV`, `nsDeflated_mulVec`, `schurStable_nsDeflated`, `nsCoeffs_zero`, `ev_nsCoeffs`,
   `radPoly_two_terms`, `radialCoeff_nsCoeffs`, `iterate_eq_flow`, `rate_full_of_surface`,
   `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `escape_flow`, `planar_polar`,
-  `exit_of_returns`
+  `exit_of_returns`, `exists_angle_seq`, `limsup_liminf_of_envelope`
   (private).
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_transverse_flow`** — the transverse coordinate in continuous time: the exact limit
@@ -128,7 +132,8 @@ Results.
   Euclidean norm and its non-existence in the sup norm (`liminf`/`limsup` ratio `2^{−p}`).
 * **`nsField_euclid_deviation`** — from every start with `z₁(0) ≠ 0` (`c < 0`), the logistic law
   of `|z₁|²` and the exact limit `t ‖X(t) − nsCycle(t + arg Z₁(0))‖₂^{2p} → 1/(2p|c|)` in the
-  Euclidean norm.
+  Euclidean norm; in the sup norm (`ω ≠ 0`) the `limsup` `1/(2p|c|)`, the `liminf`
+  `1/(2p|c|)/2^p`, and no limit.
 * **`nsField_rate`** — the rate (`c < 0`) and the escape time (`c > 0`) of the returns; the rate
   between the returns, in continuous time, from every start near `p₀` with the rate and on the
   invariant plane (`c < 0`); exponential convergence in continuous time from every start whose
@@ -710,6 +715,55 @@ coordinate at the last return (`flight_bounds`): on the first flight `[0, τ(ξ)
     simpa [toComplex] using this
 
 
+/-- Times at which the angle `ωt + φ` (`ω ≠ 0`) is `α` modulo `2π`, tending to `∞`. -/
+@[tmio T, powerlib_foundation] private theorem exists_angle_seq {ω : ℝ} (hω : ω ≠ 0) (φ α : ℝ) :
+    ∃ u : ℕ → ℝ, Tendsto u atTop atTop ∧
+      ∀ n, Real.cos (ω * u n + φ) = Real.cos α ∧ Real.sin (ω * u n + φ) = Real.sin α := by
+  rcases hω.lt_or_gt with hneg | hpos
+  · refine ⟨fun n => (-(2 * Real.pi) / ω) * n + (α - φ) / ω,
+      tendsto_atTop_add_const_right _ _ (tendsto_natCast_atTop_atTop.const_mul_atTop
+        (div_pos_of_neg_of_neg (by linarith [Real.pi_pos]) hneg)), fun n => ?_⟩
+    have e : ω * ((-(2 * Real.pi) / ω) * n + (α - φ) / ω) + φ = α - n * (2 * Real.pi) := by
+      field_simp; ring
+    rw [e, Real.cos_sub_nat_mul_two_pi, Real.sin_sub_nat_mul_two_pi]
+    exact ⟨rfl, rfl⟩
+  · refine ⟨fun n => (2 * Real.pi / ω) * n + (α - φ) / ω,
+      tendsto_atTop_add_const_right _ _ (tendsto_natCast_atTop_atTop.const_mul_atTop
+        (div_pos Real.two_pi_pos hpos)), fun n => ?_⟩
+    have e : ω * ((2 * Real.pi / ω) * n + (α - φ) / ω) + φ = α + n * (2 * Real.pi) := by
+      field_simp; ring
+    rw [e, Real.cos_add_nat_mul_two_pi, Real.sin_add_nat_mul_two_pi]
+    exact ⟨rfl, rfl⟩
+
+/-- **`limsup` and `liminf` by envelopes and subsequences.** If `l ≤ f ≤ U` eventually,
+`l → a`, `U → b`, and `f` tends to `b` along `u_n → ∞` and to `a` along `v_n → ∞`, then
+`limsup f = b` and `liminf f = a`. -/
+@[tmio T, powerlib_foundation] private theorem limsup_liminf_of_envelope {f l U : ℝ → ℝ} {a b : ℝ}
+    (hl : Tendsto l atTop (𝓝 a)) (hU : Tendsto U atTop (𝓝 b))
+    (hlf : ∀ᶠ t in atTop, l t ≤ f t) (hfU : ∀ᶠ t in atTop, f t ≤ U t)
+    {u v : ℕ → ℝ} (hu : Tendsto u atTop atTop) (hv : Tendsto v atTop atTop)
+    (hfu : Tendsto (f ∘ u) atTop (𝓝 b)) (hfv : Tendsto (f ∘ v) atTop (𝓝 a)) :
+    limsup f atTop = b ∧ liminf f atTop = a := by
+  have hbU : IsBoundedUnder (· ≤ ·) atTop f := hU.isBoundedUnder_le.mono_le hfU
+  have hbL : IsBoundedUnder (· ≥ ·) atTop f := hl.isBoundedUnder_ge.mono_ge hlf
+  constructor
+  · refine le_antisymm ((limsup_le_limsup hfU hbL.isCoboundedUnder_le
+      hU.isBoundedUnder_le).trans hU.limsup_eq.le) ?_
+    by_contra h
+    have h := not_le.1 h
+    have hd : limsup f atTop < (limsup f atTop + b) / 2 := by linarith
+    have hfr : ∃ᶠ t in atTop, (limsup f atTop + b) / 2 ≤ f t :=
+      hu.frequently ((hfu.eventually (eventually_ge_nhds (by linarith))).frequently)
+    exact absurd (le_limsup_of_frequently_le hfr hbU) (not_le.2 hd)
+  · refine le_antisymm ?_ (hl.liminf_eq.ge.trans (liminf_le_liminf hlf hl.isBoundedUnder_ge
+      hbU.isCoboundedUnder_ge))
+    by_contra h
+    have h := not_le.1 h
+    have hd : (liminf f atTop + a) / 2 < liminf f atTop := by linarith
+    have hfr : ∃ᶠ t in atTop, f t ≤ (liminf f atTop + a) / 2 :=
+      hv.frequently ((hfv.eventually (eventually_le_nhds (by linarith))).frequently)
+    exact absurd (liminf_le_of_frequently_le hfr hbL) (not_le.2 hd)
+
 /-- **The exact limit of the full deviation in the Euclidean norm**, `p ≥ 1`, `c < 0`, from every
 start with `z₁(0) ≠ 0` and `0 < ‖W X(0)‖ < 1`, on or off the invariant plane (`z₁ = 0` is
 invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased cycle is
@@ -722,7 +776,14 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
   of `z₂` is `z₂(t)`;
 * in the Euclidean norm `‖·‖₂` of `ℝ⁴` (`EuclideanSpace.equiv`),
   `t ‖X(t) − nsCycle(t + ψ)‖₂^{2p} → 1/(2p|c|)`: the `z₁`-part is `O(e^{−4t})`, the `z₂`-part is
-  `|z₂|² ~ (2p|c| t)^{−1/p}` (`NeimarkSackerCyclesReturn.tendsto_mul_sqr_pow`). -/
+  `|z₂|² ~ (2p|c| t)^{−1/p}` (`NeimarkSackerCyclesReturn.tendsto_mul_sqr_pow`);
+* **in the sup norm** `‖·‖` of `ℝ⁴` there is no limit (`ω ≠ 0`): `‖W X(t)‖^{2p}/2^p ≤
+  ‖X(t) − nsCycle(t + ψ)‖^{2p} ≤ ‖X(t) − nsCycle(t + ψ)‖₂^{2p}`, and `z₂` turns with the speed
+  `ω` (`z₂(t) = |z₂(t)| (cos(ωt + φ), sin(ωt + φ))`, `φ = arg Z₂(0)`), so along the times of
+  angle `0` and `π/4` the sup norm is `|z₂|` and `|z₂|/√2` up to the `z₁`-part:
+  `limsup t ‖X(t) − nsCycle(t + ψ)‖^{2p} = 1/(2p|c|)`,
+  `liminf t ‖X(t) − nsCycle(t + ψ)‖^{2p} = 1/(2p|c|)/2^p`
+  (`exists_angle_seq`, `limsup_liminf_of_envelope`; on the plane, `nsField_plane_deviation`). -/
 @[tmio T, powerlib_foundation] theorem nsField_euclid_deviation (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
     (hc : c < 0)
     {X : ℝ → Fin 4 → ℝ} (hX : IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0))
@@ -731,10 +792,22 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
       (sqr (pr1 (X t)))⁻¹ - 1 = ((sqr (pr1 (X 0)))⁻¹ - 1) * Real.exp (-(2 * t)) ∧
       sqr (pr1 (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0)))))) ≤
         ((sqr (pr1 (X 0)))⁻¹ - 1) ^ 2 * max 1 (sqr (pr1 (X 0))) ^ 2 * Real.exp (-(4 * t)) ∧
-      pr2 (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))) = pr2 (X t)) ∧
+      pr2 (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))) = pr2 (X t) ∧
+      ‖nsW (X t)‖ ^ (2 * p) / 2 ^ p ≤
+        ‖X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))‖ ^ (2 * p) ∧
+      ‖X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))‖ ^ (2 * p) ≤
+        ‖(EuclideanSpace.equiv (Fin 4) ℝ).symm
+          (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0)))))‖ ^ (2 * p)) ∧
     Tendsto (fun t => t * ‖(EuclideanSpace.equiv (Fin 4) ℝ).symm
         (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0)))))‖ ^ (2 * p)) atTop
-      (𝓝 (1 / (p * -(2 * c)))) := by
+      (𝓝 (1 / (p * -(2 * c)))) ∧
+    (ω ≠ 0 →
+      limsup (fun t => t * ‖X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))‖ ^ (2 * p))
+        atTop = 1 / (p * -(2 * c)) ∧
+      liminf (fun t => t * ‖X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))‖ ^ (2 * p))
+        atTop = 1 / (p * -(2 * c)) / 2 ^ p ∧
+      ¬ ∃ L, Tendsto (fun t => t *
+        ‖X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))‖ ^ (2 * p)) atTop (𝓝 L)) := by
   set ψ := Complex.arg (toComplex (pr1 (X 0))) with hψ
   set s₀ := sqr (pr1 (X 0)) with hs₀
   set L := 1 / ((p : ℝ) * -(2 * c)) with hL
@@ -746,6 +819,21 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
     rw [pow_mul, EuclideanSpace.norm_sq_eq, Fin.sum_univ_four]
     simp [sqr, sq_abs]
     ring
+  have hsup : ∀ v : Fin 4 → ℝ, ‖v‖ ^ 2 ≤ sqr (pr1 v) + sqr (pr2 v) := fun v => by
+    have hmax : ‖v‖ ≤ max ‖pr1 v‖ ‖pr2 v‖ :=
+      (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => by
+        fin_cases i
+        · exact le_max_of_le_left (by simpa using norm_le_pi_norm (pr1 v) 0)
+        · exact le_max_of_le_left (by simpa using norm_le_pi_norm (pr1 v) 1)
+        · exact le_max_of_le_right (by simpa using norm_le_pi_norm (pr2 v) 0)
+        · exact le_max_of_le_right (by simpa using norm_le_pi_norm (pr2 v) 1)
+    have h1 := sq_norm_le_sqr (pr1 v)
+    have h2 := sq_norm_le_sqr (pr2 v)
+    rcases le_total ‖pr1 v‖ ‖pr2 v‖ with h | h
+    · rw [max_eq_right h] at hmax
+      nlinarith [norm_nonneg v, norm_nonneg (pr1 v)]
+    · rw [max_eq_left h] at hmax
+      nlinarith [norm_nonneg v, norm_nonneg (pr2 v)]
   have hs0 : 0 < sqr (pr2 (X 0)) := by rw [← hn]; positivity
   have hs1 : sqr (pr2 (X 0)) < 1 := by rw [← hn]; nlinarith
   obtain ⟨hy1, hy2⟩ := isIntegralCurveOn_pr hX
@@ -870,7 +958,124 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
     refine h.congr' (Eventually.of_forall fun t => ?_)
     simp only [hE, hdev2, one_mul]
     ring
-  exact ⟨fun t ht => ⟨hlog t ht, (hdevq t ht).trans (hdecay t ht), hdev2 t⟩, hEuc⟩
+  -- the sup norm between `|z₂|/√2` and the Euclidean norm
+  have hlow : ∀ t, ‖nsW (X t)‖ ^ (2 * p) / 2 ^ p ≤ ‖X t - nsCycle (t + ψ)‖ ^ (2 * p) := by
+    intro t
+    have h3 := sqr_le (pr2 (X t))
+    have h4 : ‖pr2 (X t)‖ ≤ ‖X t - nsCycle (t + ψ)‖ := by
+      rw [← hdev2 t]; exact norm_pr2_le _
+    rw [pow_mul, pow_mul, hn, ← div_pow]
+    refine pow_le_pow_left₀ (by have := sqr_nonneg (pr2 (X t)); positivity) ?_ p
+    nlinarith [pow_le_pow_left₀ (norm_nonneg _) h4 2]
+  have hup : ∀ t, ‖X t - nsCycle (t + ψ)‖ ^ (2 * p) ≤
+      ‖(EuclideanSpace.equiv (Fin 4) ℝ).symm (X t - nsCycle (t + ψ))‖ ^ (2 * p) := fun t => by
+    rw [hE, pow_mul]
+    exact pow_le_pow_left₀ (sq_nonneg _) (hsup _) p
+  refine ⟨fun t ht => ⟨hlog t ht, (hdevq t ht).trans (hdecay t ht), hdev2 t, hlow t, hup t⟩,
+    hEuc, fun hω => ?_⟩
+  -- the sup norm along the times of angle `0` and `π/4` of `z₂`
+  set φ := Complex.arg (toComplex (pr2 (X 0))) with hφ
+  have hpr2 : ∀ t, 0 ≤ t → pr2 (X t) =
+      ![Real.sqrt (sqr (pr2 (X t))) * Real.cos (ω * t + φ),
+        Real.sqrt (sqr (pr2 (X t))) * Real.sin (ω * t + φ)] := fun t ht =>
+    planar_polar (by fun_prop) hy2 hs0 ht
+  have hnorm : ∀ a b : ℝ, ‖(![a, b] : Fin 2 → ℝ)‖ = max |a| |b| := fun a b => le_antisymm
+    ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => by
+      fin_cases i <;> simp)
+    (max_le (by simpa using norm_le_pi_norm (![a, b] : Fin 2 → ℝ) 0)
+      (by simpa using norm_le_pi_norm (![a, b] : Fin 2 → ℝ) 1))
+  have hsq : ∀ t, Real.sqrt (sqr (pr2 (X t))) ^ 2 = sqr (pr2 (X t)) := fun t =>
+    Real.sq_sqrt (sqr_nonneg _)
+  -- at a time where `‖z₂‖_∞² = κ |z₂|²`, the sup norm is squeezed
+  have hsqz : ∀ κ t, 0 ≤ t → ‖pr2 (X t)‖ ^ 2 = κ * sqr (pr2 (X t)) →
+      t * (κ * sqr (pr2 (X t))) ^ p ≤ t * ‖X t - nsCycle (t + ψ)‖ ^ (2 * p) ∧
+      t * ‖X t - nsCycle (t + ψ)‖ ^ (2 * p) ≤
+        t * (sqr (pr1 (X t - nsCycle (t + ψ))) + κ * sqr (pr2 (X t))) ^ p := by
+    intro κ t ht hκ
+    have h4 : ‖pr2 (X t)‖ ≤ ‖X t - nsCycle (t + ψ)‖ := by
+      rw [← hdev2 t]; exact norm_pr2_le _
+    have hκ0 : 0 ≤ κ * sqr (pr2 (X t)) := by rw [← hκ]; positivity
+    rw [pow_mul]
+    constructor
+    · refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hκ0 ?_ p) ht
+      rw [← hκ]; exact pow_le_pow_left₀ (norm_nonneg _) h4 2
+    · refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (sq_nonneg _) ?_ p) ht
+      set v := X t - nsCycle (t + ψ)
+      have hmax : ‖v‖ ≤ max ‖pr1 v‖ ‖pr2 v‖ :=
+        (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => by
+          fin_cases i
+          · exact le_max_of_le_left (by simpa using norm_le_pi_norm (pr1 v) 0)
+          · exact le_max_of_le_left (by simpa using norm_le_pi_norm (pr1 v) 1)
+          · exact le_max_of_le_right (by simpa using norm_le_pi_norm (pr2 v) 0)
+          · exact le_max_of_le_right (by simpa using norm_le_pi_norm (pr2 v) 1)
+      have h1 := sq_norm_le_sqr (pr1 v)
+      have h5 : ‖pr2 v‖ ^ 2 = κ * sqr (pr2 (X t)) := by rw [hdev2 t]; exact hκ
+      have h6 := sqr_nonneg (pr1 v)
+      rcases le_total ‖pr1 v‖ ‖pr2 v‖ with h | h
+      · rw [max_eq_right h] at hmax
+        nlinarith [norm_nonneg v, norm_nonneg (pr1 v), pow_le_pow_left₀ (norm_nonneg v) hmax 2]
+      · rw [max_eq_left h] at hmax
+        nlinarith [norm_nonneg v, norm_nonneg (pr2 v), pow_le_pow_left₀ (norm_nonneg v) hmax 2]
+  obtain ⟨u, hu, hcu⟩ := exists_angle_seq hω φ 0
+  obtain ⟨v, hv, hcv⟩ := exists_angle_seq hω φ (Real.pi / 4)
+  have hU : Tendsto (fun n => u n * ‖X (u n) - nsCycle (u n + ψ)‖ ^ (2 * p)) atTop (𝓝 L) := by
+    have hlo := hlim.comp hu
+    have hhi := (hlim.add (hdiff 1 zero_le_one le_rfl)).comp hu
+    rw [add_zero] at hhi
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_ <;>
+    filter_upwards [hu.eventually (eventually_ge_atTop 0)] with n hn <;>
+    have hk : ‖pr2 (X (u n))‖ ^ 2 = 1 * sqr (pr2 (X (u n))) := by
+      conv_lhs => rw [hpr2 _ hn]
+      rw [hnorm, (hcu n).1, (hcu n).2, Real.cos_zero, Real.sin_zero,
+        mul_one, mul_zero, abs_zero, max_eq_left (abs_nonneg _),
+        abs_of_nonneg (Real.sqrt_nonneg _), hsq, one_mul]
+    · have := (hsqz 1 (u n) hn hk).1
+      simpa only [Function.comp_apply, one_mul] using this
+    · have := (hsqz 1 (u n) hn hk).2
+      simp only [Function.comp_apply, one_mul] at this ⊢
+      linarith
+  have hV : Tendsto (fun n => v n * ‖X (v n) - nsCycle (v n + ψ)‖ ^ (2 * p)) atTop
+      (𝓝 (L / 2 ^ p)) := by
+    have hlo := (hlim.comp hv).div_const (2 ^ p)
+    have hhi := ((hlim.div_const (2 ^ p)).add (hdiff (1 / 2) (by norm_num) (by norm_num))).comp hv
+    rw [add_zero] at hhi
+    have hk : ∀ n, 0 ≤ v n → ‖pr2 (X (v n))‖ ^ 2 = 1 / 2 * sqr (pr2 (X (v n))) := by
+      intro n hn
+      conv_lhs => rw [hpr2 _ hn]
+      rw [hnorm, (hcv n).1, (hcv n).2, Real.cos_pi_div_four,
+        Real.sin_pi_div_four, max_self, abs_of_nonneg (by positivity), mul_pow, hsq,
+        div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+      ring
+    have he : ∀ t, t * sqr (pr2 (X t)) ^ p / 2 ^ p = t * (1 / 2 * sqr (pr2 (X t))) ^ p :=
+      fun t => by rw [mul_pow, one_div_pow]; ring
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_ <;>
+    filter_upwards [hv.eventually (eventually_ge_atTop 0)] with n hn
+    · simp only [Function.comp_apply, he]
+      exact (hsqz _ (v n) hn (hk n hn)).1
+    · have := (hsqz _ (v n) hn (hk n hn)).2
+      simp only [Function.comp_apply, he] at this ⊢
+      linarith
+  have hlo : Tendsto (fun t => t * sqr (pr2 (X t)) ^ p / 2 ^ p) atTop (𝓝 (L / 2 ^ p)) :=
+    hlim.div_const _
+  have hlowE : ∀ᶠ t in atTop,
+      t * sqr (pr2 (X t)) ^ p / 2 ^ p ≤ t * ‖X t - nsCycle (t + ψ)‖ ^ (2 * p) := by
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    have := hlow t
+    rw [pow_mul, hn] at this
+    rw [mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left this ht
+  obtain ⟨hls, hli⟩ := limsup_liminf_of_envelope hlo hEuc hlowE
+    ((eventually_ge_atTop 0).mono fun t ht => mul_le_mul_of_nonneg_left (hup t) ht)
+    hu hv hU hV
+  have hL0 : 0 < L := one_div_pos.2 (mul_pos (by exact_mod_cast hp) (by linarith))
+  refine ⟨hls, hli, fun ⟨M, hM⟩ => ?_⟩
+  have e1 := hM.limsup_eq
+  have e2 := hM.liminf_eq
+  rw [hls] at e1
+  rw [hli] at e2
+  have h2p : (1 : ℝ) < 2 ^ p := one_lt_pow₀ (by norm_num) (by omega)
+  have := div_lt_self hL0 h2p
+  linarith
 
 /-- **The transverse coordinate in continuous time**, `p ≥ 1`. Let `X` be a solution on `ℝ` of
 `nsField ω c p` cut off outside the ball of radius `6`, with `|z₁(0)|² ≤ 5` and
@@ -938,7 +1143,7 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
     rw [← hn] at this
     exact norm_pos_iff.2 fun h => by rw [h] at this; simp at this
   refine ⟨hbd, fun hc => ?_, fun hc => ⟨fun a b ha hab ha1 => ?_, fun ρ hρ0 hρ1 => ?_⟩⟩
-  · refine ⟨?_, fun hz => (nsField_euclid_deviation ω c hp hc hXn hz h0 h2).2⟩
+  · refine ⟨?_, fun hz => (nsField_euclid_deviation ω c hp hc hXn hz h0 h2).2.1⟩
     simp_rw [hnp]
     exact tendsto_mul_sqr_pow hp hc hy hs0 hs1
   · -- `(|z₂|² − 1)²` does not increase from `a` on (`c ≥ 0`), so `|z₂|` does not decrease below `1`
@@ -1671,25 +1876,7 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
       ![Real.sqrt (sqr (pr2 (X t))) * Real.cos (ω * t + φ),
         Real.sqrt (sqr (pr2 (X t))) * Real.sin (ω * t + φ)] := fun t ht =>
     planar_polar hg hy2 hs0 ht
-  -- times at which the angle `ωt + φ` is `α` modulo `2π`
-  have hseq : ∀ α : ℝ, ∃ u : ℕ → ℝ, Tendsto u atTop atTop ∧
-      ∀ n, Real.cos (ω * u n + φ) = Real.cos α ∧ Real.sin (ω * u n + φ) = Real.sin α := by
-    intro α
-    rcases hω.lt_or_gt with hneg | hpos
-    · refine ⟨fun n => (-(2 * Real.pi) / ω) * n + (α - φ) / ω,
-        tendsto_atTop_add_const_right _ _ (tendsto_natCast_atTop_atTop.const_mul_atTop
-          (div_pos_of_neg_of_neg (by linarith [Real.pi_pos]) hneg)), fun n => ?_⟩
-      have e : ω * ((-(2 * Real.pi) / ω) * n + (α - φ) / ω) + φ = α - n * (2 * Real.pi) := by
-        field_simp; ring
-      rw [e, Real.cos_sub_nat_mul_two_pi, Real.sin_sub_nat_mul_two_pi]
-      exact ⟨rfl, rfl⟩
-    · refine ⟨fun n => (2 * Real.pi / ω) * n + (α - φ) / ω,
-        tendsto_atTop_add_const_right _ _ (tendsto_natCast_atTop_atTop.const_mul_atTop
-          (div_pos Real.two_pi_pos hpos)), fun n => ?_⟩
-      have e : ω * ((2 * Real.pi / ω) * n + (α - φ) / ω) + φ = α + n * (2 * Real.pi) := by
-        field_simp; ring
-      rw [e, Real.cos_add_nat_mul_two_pi, Real.sin_add_nat_mul_two_pi]
-      exact ⟨rfl, rfl⟩
+  have hseq := exists_angle_seq hω φ
   have hnorm : ∀ a b : ℝ, ‖(![a, b] : Fin 2 → ℝ)‖ = max |a| |b| := fun a b => le_antisymm
     ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => by
       fin_cases i <;> simp)
