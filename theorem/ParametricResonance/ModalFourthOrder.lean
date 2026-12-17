@@ -52,7 +52,9 @@ Scope.
   `ω > 0`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, and all sufficiently small `ε > 0`.
 * Defective (Jordan) stable blocks: `JordanStableBlock` (`pathW_jordanRes`, …,
   `jordan_fourth_order`, `physical_jordan_fourth_order`).
-* Not covered here: the coefficients beyond fourth order in resolvent form
+* Fifth order in resolvent form: `ModalFifthOrder` (`resA5`, `resB5`, `resFifthK`,
+  `resolvent_fifth_order`, `physical_resolvent_fifth_order`).
+* Not covered here: the coefficients beyond fifth order in resolvent form
   (every order is decided through `AllOrdersIdentification.harmK` with `a_k`, `b_k` from the
   recursion `BlockAllOrdersHarmonic.cS`).
 * Generic mathematics; no model family.
@@ -69,6 +71,7 @@ the library, proved here by `ring` and `module`); `ModalThirdOrder.coeffs_resolv
 
 Results.
 * `pathW` — path words through the stable block.
+* `star_rowS_eq`, `toBlocks₂₂_map_star` — conjugation of the stable couplings and block.
 * `cj_c2_m3`, `cj_c2_m1`, `cj_c2_p1`, `cj_c2_p3` — conjugates of the second-order harmonics.
 * `c3_m3`, `c3_m1`, `c3_p1`, `c3_p3` — the third-order harmonics in resolvent form.
 * `resA4`, `resB4`, `resFourthK`, `coeffs4_resolvent_form`, `fourthK_resolvent_form`,
