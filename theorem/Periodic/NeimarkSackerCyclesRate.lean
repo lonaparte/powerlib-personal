@@ -57,6 +57,10 @@ the planar expansion supplied by the caller. This module discharges them for eve
   from every start (not only on the surface), the first exit time
   `t* = inf {t ≥ 0 | ‖W X(t)‖ = ρ}` exists (`‖W X(t*)‖ = ρ`, `‖W X‖ < ρ` on `[0, t*)`) and lies in
   `[(‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc), (‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc(1 − ρ²))]`.
+* **The deviation on the invariant plane** (`nsField_plane_deviation`, `c < 0`, `ω ≠ 0`): from
+  `z₁(0) = (1, 0)` the deviation `X(t) − x_*(t − 2πk)` is `(0, 0, z₂(t))`; its Euclidean norm has
+  the exact limit `t ‖·‖^{2p} → 1/(2p|c|)`, its sup norm (= the orbital distance) has none: the
+  `liminf` and `limsup` of `t ‖·‖_∞^{2p}` are `1/(2p|c| 2^p)` and `1/(2p|c|)`.
 * **The escape in continuous time** (`nsField_rate`, `c > 0`): before the exit the returns are
   on the surface with a small transverse coordinate, hence in the ball where `Π` is the flow at
   `τ` (`escape_flow`); the exit is read at `t_e = τ(ξ) + 2π(T − 1)`, `|τ(ξ) − 2π| < π`, and the
@@ -74,7 +78,9 @@ Scope.
   that of the transverse coordinate, `t ‖W X(t)‖^{2p} → 1/(2p|c|)` (`nsField_transverse_flow`).
   The limit of `s ‖X(s) − x_*(s − t_k)‖^{2p}` in the sup norm of `ℝ⁴` does not exist in general:
   on the plane `X(s) − x_*(s − 2πk) = (0, 0, z₂(s))` and `z₂` turns with the speed `ω ≠ 0`, so
-  `‖z₂‖_∞ = |z₂| max(|cos φ|, |sin φ|)` oscillates between `|z₂|/√2` and `|z₂|` (not formalized).
+  `‖z₂‖_∞ = |z₂| max(|cos φ|, |sin φ|)` oscillates between `|z₂|/√2` and `|z₂|`
+  (`nsField_plane_deviation`, for every start on the plane); in the Euclidean norm the limit
+  exists there. Off the plane the exact limit is proved for the transverse coordinate only.
   Off the plane the first flight time is `τ(p₀ + e) = 2π − arg(1 + e₀ + i e₁)`.
 * The invariance of the first nonvanishing radial coefficient across normal forms
   (`Map.NeimarkSackerEscape.radialCoeff_unique`) is not used: the theorems of
@@ -87,7 +93,7 @@ of `theorem/Periodic/NeimarkSackerCyclesReturnMap.lean` (Scope: "the verdict and
 item 1 (`p = 1`), and H5d, items 1 (`p ≥ 2`) and 2 (continuous time); H5e, items 1 (continuous
 time off the plane) and 2; H5f, items 1 (the geometric branch in continuous time) and 2 (the
 escape between the returns, general starts) and 3 (the exact limit, the first flight time);
-H5g, item 2 (the first exit time `t*` as an infimum).
+H5g, items 2 (the first exit time `t*` as an infimum) and 3 (the sup-norm counterexample).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -98,6 +104,8 @@ Results.
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_transverse_flow`** — the transverse coordinate in continuous time: the exact limit
   (`c < 0`) and the first exit time `t*` from every start, with two-sided bounds (`c > 0`).
+* **`nsField_plane_deviation`** — on the invariant plane, the exact limit of the deviation in the
+  Euclidean norm and its non-existence in the sup norm (`liminf`/`limsup` ratio `2^{−p}`).
 * **`nsField_rate`** — the rate (`c < 0`) and the escape time (`c > 0`) of the returns; the rate
   between the returns, in continuous time, from every start near `p₀` with the rate and on the
   invariant plane (`c < 0`); exponential convergence in continuous time from every start whose
@@ -1240,5 +1248,200 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   · rcases hσ.2.lt_or_eq with h | h
     · exact (hbelow σ ⟨hσ.1, h⟩).le
     · rw [h, hmem.2]
+
+/-- **The deviation on the invariant plane: no limit in the sup norm**, `p ≥ 1`, `c < 0`,
+`ω ≠ 0`. Let `X` be a solution on `[0, ∞)` of `nsField ω c p` from the invariant plane
+(`z₁(0) = (1, 0)`) with `0 < ‖W X(0)‖ < 1`. Then `z₁(t) = (cos t, sin t)`, so the returns are at
+`t_k = 2πk`, `x_*(t − t_k) = nsCycle t`, and for `t ≥ 0`:
+* the deviation is transverse, `X(t) − nsCycle(t) = (0, 0, z₂(t))`, its sup norm is the orbital
+  distance `infDist(X(t), range nsCycle)`, and its Euclidean norm is `‖W X(t)‖`;
+* `|z₂|^{2p}/2^p ≤ ‖X(t) − nsCycle(t)‖_∞^{2p} ≤ |z₂|^{2p}` (`|z₂| = ‖W(X(t) − nsCycle(t))‖`);
+* **in the Euclidean norm the limit exists**: `t ‖W(X(t) − nsCycle(t))‖^{2p} → 1/(2p|c|)`;
+* **in the sup norm it does not**: `z₂(t) = |z₂(t)| (cos(ωt + φ), sin(ωt + φ))`, `φ = arg Z₂(0)`
+  (`NeimarkSackerCyclesReturn.toComplex_planar_eq`), so along times `u_n → ∞` with
+  `ωu_n + φ ∈ 2πℤ`, `u_n ‖X(u_n) − nsCycle(u_n)‖^{2p} → 1/(2p|c|)`, and along times `v_n → ∞`
+  with `ωv_n + φ ∈ π/4 + 2πℤ`, `v_n ‖X(v_n) − nsCycle(v_n)‖^{2p} → 1/(2p|c|)/2^p`: the
+  `liminf` and `limsup` of `t ‖X(t) − nsCycle(t)‖^{2p}` are `1/(2p|c| 2^p)` and `1/(2p|c|)`. -/
+@[tmio T, powerlib_foundation] theorem nsField_plane_deviation (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
+    (hω : ω ≠ 0) (hc : c < 0)
+    {X : ℝ → Fin 4 → ℝ} (hX : IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0))
+    (h1 : pr1 (X 0) = unitCycle 0) (h0 : 0 < ‖nsW (X 0)‖) (h2 : ‖nsW (X 0)‖ < 1) :
+    (∀ t, 0 ≤ t → X t - nsCycle t = join 0 (pr2 (X t)) ∧
+      ‖X t - nsCycle t‖ = Metric.infDist (X t) (range nsCycle) ∧
+      ‖nsW (X t - nsCycle t)‖ = ‖nsW (X t)‖ ∧
+      ‖nsW (X t - nsCycle t)‖ ^ (2 * p) / 2 ^ p ≤ ‖X t - nsCycle t‖ ^ (2 * p) ∧
+      ‖X t - nsCycle t‖ ^ (2 * p) ≤ ‖nsW (X t - nsCycle t)‖ ^ (2 * p)) ∧
+    Tendsto (fun t => t * ‖nsW (X t - nsCycle t)‖ ^ (2 * p)) atTop
+      (𝓝 (1 / (p * -(2 * c)))) ∧
+    (∃ u : ℕ → ℝ, Tendsto u atTop atTop ∧
+      Tendsto (fun n => u n * ‖X (u n) - nsCycle (u n)‖ ^ (2 * p)) atTop
+        (𝓝 (1 / (p * -(2 * c))))) ∧
+    (∃ u : ℕ → ℝ, Tendsto u atTop atTop ∧
+      Tendsto (fun n => u n * ‖X (u n) - nsCycle (u n)‖ ^ (2 * p)) atTop
+        (𝓝 (1 / (p * -(2 * c)) / 2 ^ p))) ∧
+    ¬ ∃ L, Tendsto (fun t => t * ‖X t - nsCycle t‖ ^ (2 * p)) atTop (𝓝 L) := by
+  have hn : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ 2 = sqr (pr2 v) := fun v => by
+    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp [nsW, sqr, sq_abs]
+  have hnp : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ (2 * p) = sqr (pr2 v) ^ p := fun v => by
+    rw [pow_mul, hn]
+  have hs0 : 0 < sqr (pr2 (X 0)) := by rw [← hn]; positivity
+  have hs1 : sqr (pr2 (X 0)) < 1 := by rw [← hn]; nlinarith
+  obtain ⟨hy1, hy2⟩ := isIntegralCurveOn_pr hX
+  have hg : Continuous (fun s : ℝ => c * s ^ p * (1 - s)) := by fun_prop
+  -- `z₁` stays on the cycle: `z₁(t) = (cos t, sin t)`
+  have hpr1 : ∀ t, 0 ≤ t → pr1 (X t) = unitCycle t := by
+    intro t ht
+    have hsq : sqr (pr1 (X t)) = 1 := by
+      have h := abs_sqr_sub_one_le_of_solution (fun s => by nlinarith [sq_nonneg (s - 1)]) hy1 t ht
+      simp only [h1, sqr_unitCycle, sub_self, abs_zero] at h
+      linarith [abs_nonpos_iff.1 h]
+    have h := toComplex_planar_eq (by fun_prop) hy1 (by simp [h1, sqr_unitCycle]) ht
+    simp only [hsq, h1, sqr_unitCycle, div_one, Real.sqrt_one, Complex.ofReal_one, mul_one,
+      Complex.ofReal_one, one_mul] at h
+    have h' : toComplex (pr1 (X t)) = Complex.exp (t * Complex.I) := by
+      rw [h]; simp only [unitCycle, toComplex]; norm_num
+      exact Complex.ext (by simp) (by simp)
+    funext i; fin_cases i
+    · have := congrArg Complex.re h'
+      simpa [toComplex, unitCycle, Complex.exp_ofReal_mul_I_re] using this
+    · have := congrArg Complex.im h'
+      simpa [toComplex, unitCycle, Complex.exp_ofReal_mul_I_im] using this
+  -- the deviation is the transverse coordinate
+  have hdev : ∀ t, 0 ≤ t → X t - nsCycle t = join 0 (pr2 (X t)) := fun t ht => by
+    conv_lhs => rw [← join_pr (X t), hpr1 t ht, nsCycle]
+    funext i; fin_cases i <;> simp [NeimarkSackerCycles.join]
+  have hjn : ∀ b : Fin 2 → ℝ, ‖join 0 b‖ = ‖b‖ := fun b => le_antisymm
+    ((norm_join_le 0 b).trans (by simp)) (by simpa [pr2_join] using norm_pr2_le (join 0 b))
+  have hinf : ∀ t, 0 ≤ t → ‖X t - nsCycle t‖ = Metric.infDist (X t) (range nsCycle) :=
+    fun t ht => by
+      rw [hdev t ht, hjn]
+      refine le_antisymm (norm_pr2_le_infDist _) ((infDist_le _).trans ?_)
+      rw [hpr1 t ht, Metric.infDist_zero_of_mem (mem_range_self t), zero_add]
+  have hW : ∀ t, 0 ≤ t → nsW (X t - nsCycle t) = nsW (X t) := fun t ht => by
+    rw [map_sub, sub_eq_self]
+    simp [nsW, nsCycle, pr2_join]
+  have hlim := tendsto_mul_sqr_pow hp hc hy2 hs0 hs1
+  -- `z₂(t) = √s(t) (cos(ωt + φ), sin(ωt + φ))`, `φ = arg Z₂(0)`
+  set φ := Complex.arg (toComplex (pr2 (X 0))) with hφ
+  have hpr2 : ∀ t, 0 ≤ t → pr2 (X t) =
+      ![Real.sqrt (sqr (pr2 (X t))) * Real.cos (ω * t + φ),
+        Real.sqrt (sqr (pr2 (X t))) * Real.sin (ω * t + φ)] := by
+    intro t ht
+    have h := toComplex_planar_eq hg hy2 hs0 ht
+    have hZ0 : toComplex (pr2 (X 0)) =
+        (Real.sqrt (sqr (pr2 (X 0))) : ℂ) * Complex.exp (φ * Complex.I) := by
+      have h3 := Complex.norm_mul_exp_arg_mul_I (toComplex (pr2 (X 0)))
+      have h4 : ‖toComplex (pr2 (X 0))‖ = Real.sqrt (sqr (pr2 (X 0))) := by
+        rw [← sq_norm_toComplex, Real.sqrt_sq (norm_nonneg _)]
+      rw [h4] at h3
+      exact h3.symm
+    have hZ : toComplex (pr2 (X t)) =
+        (Real.sqrt (sqr (pr2 (X t))) : ℂ) * Complex.exp (((ω * t + φ : ℝ) : ℂ) * Complex.I) := by
+      rw [h, hZ0, Real.sqrt_div' _ hs0.le]
+      have hq : (Real.sqrt (sqr (pr2 (X 0))) : ℂ) ≠ 0 := by
+        exact_mod_cast (Real.sqrt_pos.2 hs0).ne'
+      have he : Complex.exp (((ω * t + φ : ℝ) : ℂ) * Complex.I) =
+          Complex.exp ((ω : ℂ) * t * Complex.I) * Complex.exp (φ * Complex.I) := by
+        rw [← Complex.exp_add]; push_cast; ring_nf
+      rw [he]; push_cast; field_simp
+    funext i; fin_cases i
+    · have := congrArg Complex.re hZ
+      rw [Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re] at this
+      simpa [toComplex] using this
+    · have := congrArg Complex.im hZ
+      rw [Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im] at this
+      simpa [toComplex] using this
+  -- times at which the angle `ωt + φ` is `α` modulo `2π`
+  have hseq : ∀ α : ℝ, ∃ u : ℕ → ℝ, Tendsto u atTop atTop ∧
+      ∀ n, Real.cos (ω * u n + φ) = Real.cos α ∧ Real.sin (ω * u n + φ) = Real.sin α := by
+    intro α
+    rcases hω.lt_or_gt with hneg | hpos
+    · refine ⟨fun n => (-(2 * Real.pi) / ω) * n + (α - φ) / ω,
+        tendsto_atTop_add_const_right _ _ (tendsto_natCast_atTop_atTop.const_mul_atTop
+          (div_pos_of_neg_of_neg (by linarith [Real.pi_pos]) hneg)), fun n => ?_⟩
+      have e : ω * ((-(2 * Real.pi) / ω) * n + (α - φ) / ω) + φ = α - n * (2 * Real.pi) := by
+        field_simp; ring
+      rw [e, Real.cos_sub_nat_mul_two_pi, Real.sin_sub_nat_mul_two_pi]
+      exact ⟨rfl, rfl⟩
+    · refine ⟨fun n => (2 * Real.pi / ω) * n + (α - φ) / ω,
+        tendsto_atTop_add_const_right _ _ (tendsto_natCast_atTop_atTop.const_mul_atTop
+          (div_pos Real.two_pi_pos hpos)), fun n => ?_⟩
+      have e : ω * ((2 * Real.pi / ω) * n + (α - φ) / ω) + φ = α + n * (2 * Real.pi) := by
+        field_simp; ring
+      rw [e, Real.cos_add_nat_mul_two_pi, Real.sin_add_nat_mul_two_pi]
+      exact ⟨rfl, rfl⟩
+  have hnorm : ∀ a b : ℝ, ‖(![a, b] : Fin 2 → ℝ)‖ = max |a| |b| := fun a b => le_antisymm
+    ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => by
+      fin_cases i <;> simp)
+    (max_le (by simpa using norm_le_pi_norm (![a, b] : Fin 2 → ℝ) 0)
+      (by simpa using norm_le_pi_norm (![a, b] : Fin 2 → ℝ) 1))
+  have hsq : ∀ t, Real.sqrt (sqr (pr2 (X t))) ^ 2 = sqr (pr2 (X t)) := fun t =>
+    Real.sq_sqrt (sqr_nonneg _)
+  have hnX : ∀ t, 0 ≤ t → ‖X t - nsCycle t‖ = max
+      |Real.sqrt (sqr (pr2 (X t))) * Real.cos (ω * t + φ)|
+      |Real.sqrt (sqr (pr2 (X t))) * Real.sin (ω * t + φ)| := fun t ht => by
+    rw [hdev t ht, hjn, ← hnorm, ← hpr2 t ht]
+  -- the sup norm between `|z₂|/√2` and `|z₂|`
+  have hcomp : ∀ t, 0 ≤ t →
+      ‖nsW (X t - nsCycle t)‖ ^ (2 * p) / 2 ^ p ≤ ‖X t - nsCycle t‖ ^ (2 * p) ∧
+      ‖X t - nsCycle t‖ ^ (2 * p) ≤ ‖nsW (X t - nsCycle t)‖ ^ (2 * p) := fun t ht => by
+    rw [hW t ht, hnp, pow_mul, hnX t ht]
+    set r := Real.sqrt (sqr (pr2 (X t)))
+    set θ := ω * t + φ
+    have hr : 0 ≤ r := Real.sqrt_nonneg _
+    set m := max |r * Real.cos θ| |r * Real.sin θ|
+    have hm1 : |r * Real.cos θ| ≤ m := le_max_left _ _
+    have hm2 : |r * Real.sin θ| ≤ m := le_max_right _ _
+    have hcs := Real.cos_sq_add_sin_sq θ
+    rw [← hsq t]
+    constructor
+    · rw [← div_pow]
+      refine pow_le_pow_left₀ (by positivity) ?_ p
+      have h1 := mul_self_le_mul_self (abs_nonneg _) hm1
+      have h2 := mul_self_le_mul_self (abs_nonneg _) hm2
+      rw [abs_mul_abs_self] at h1 h2
+      nlinarith
+    · refine pow_le_pow_left₀ (sq_nonneg _) ?_ p
+      have hm : m ≤ r := max_le (by
+          rw [abs_mul, abs_of_nonneg hr]
+          exact mul_le_of_le_one_right hr (Real.abs_cos_le_one θ)) (by
+          rw [abs_mul, abs_of_nonneg hr]
+          exact mul_le_of_le_one_right hr (Real.abs_sin_le_one θ))
+      exact pow_le_pow_left₀ ((abs_nonneg _).trans hm1) hm 2
+  obtain ⟨u, hu, hcu⟩ := hseq 0
+  obtain ⟨v, hv, hcv⟩ := hseq (Real.pi / 4)
+  have hU : Tendsto (fun n => u n * ‖X (u n) - nsCycle (u n)‖ ^ (2 * p)) atTop
+      (𝓝 (1 / (p * -(2 * c)))) := by
+    refine (hlim.comp hu).congr' ?_
+    filter_upwards [hu.eventually (eventually_ge_atTop 0)] with n hn
+    simp only [Function.comp_apply]
+    rw [hnX _ hn, (hcu n).1, (hcu n).2, Real.cos_zero, Real.sin_zero,
+      mul_one, mul_zero, abs_zero, max_eq_left (abs_nonneg _),
+      abs_of_nonneg (Real.sqrt_nonneg _), pow_mul, hsq]
+  have hV : Tendsto (fun n => v n * ‖X (v n) - nsCycle (v n)‖ ^ (2 * p)) atTop
+      (𝓝 (1 / (p * -(2 * c)) / 2 ^ p)) := by
+    refine ((hlim.comp hv).div_const (2 ^ p)).congr' ?_
+    filter_upwards [hv.eventually (eventually_ge_atTop 0)] with n hn
+    simp only [Function.comp_apply]
+    rw [hnX _ hn, (hcv n).1, (hcv n).2, Real.cos_pi_div_four,
+      Real.sin_pi_div_four, max_self, abs_of_nonneg (by positivity), pow_mul, mul_pow, hsq,
+      div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+    rw [show (2 : ℝ) / 2 ^ 2 = 1 / 2 by norm_num, mul_one_div, div_pow, mul_div_assoc]
+  have hL0 : 0 < 1 / ((p : ℝ) * -(2 * c)) :=
+    one_div_pos.2 (mul_pos (by exact_mod_cast hp) (by linarith))
+  refine ⟨fun t ht => ⟨hdev t ht, hinf t ht, by rw [hW t ht], hcomp t ht⟩, hlim.congr' ?_,
+    ⟨u, hu, hU⟩, ⟨v, hv, hV⟩, ?_⟩
+  · filter_upwards [eventually_ge_atTop 0] with t ht
+    rw [hW t ht, hnp]
+  · rintro ⟨L, hL⟩
+    have e1 := tendsto_nhds_unique (hL.comp hu) hU
+    have e2 := tendsto_nhds_unique (hL.comp hv) hV
+    rw [e1] at e2
+    have h2p : (2 : ℝ) ≤ 2 ^ p := by
+      calc (2 : ℝ) = 2 ^ 1 := (pow_one 2).symm
+        _ ≤ 2 ^ p := pow_le_pow_right₀ (by norm_num) hp
+    rw [eq_div_iff (by positivity)] at e2
+    nlinarith
 
 end powerlib.Periodic.NeimarkSackerCyclesRate
