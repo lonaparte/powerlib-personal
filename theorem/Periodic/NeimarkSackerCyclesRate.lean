@@ -51,7 +51,9 @@ the planar expansion supplied by the caller. This module discharges them for eve
   on the surface with a small transverse coordinate, hence in the ball where `Π` is the flow at
   `τ` (`escape_flow`); the exit is read at `t_e = τ(ξ) + 2π(T − 1)`, `|τ(ξ) − 2π| < π`, and the
   bounds in returns become `‖x‖^{−2p} − (4/s²)^p ≤ (1 + ε) 2pc (t_e + π)`,
-  `(1 − ε) 2pc (t_e − 3π) ≤ ‖x‖^{−2p}`: `t_e ≈ 1/(2pc ‖x‖^{2p})`.
+  `(1 − ε) 2pc (t_e − 3π) ≤ ‖x‖^{−2p}`: `t_e ≈ 1/(2pc ‖x‖^{2p})`; between the returns before
+  the exit, `‖X(u) − x_*(u − t_i)‖` is comparable (one factor `G = e^{3πK}(‖V‖ + |c| + 1)(‖W‖ + 1)`)
+  to the transverse coordinate `‖W(Πⁱ⁺¹ ξ − p₀)‖ < s` of the last return (`flight_bounds`).
 
 Scope.
 * The discrete rate is that of the returns to the section, in the transverse coordinate
@@ -69,19 +71,21 @@ Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §4.7, §
 of `theorem/Periodic/NeimarkSackerCyclesReturnMap.lean` (Scope: "the verdict and rate theorems
 (`NeimarkSackerRateReduction.ns_rate_of_jet`) are not instantiated for it"); wave-14 briefs H5c,
 item 1 (`p = 1`), and H5d, items 1 (`p ≥ 2`) and 2 (continuous time); H5e, items 1 (continuous
-time off the plane) and 2; H5f, item 1 (the geometric branch in continuous time).
+time off the plane) and 2; H5f, items 1 (the geometric branch in continuous time) and 2 (the
+escape between the returns).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
 * `nsV_apply`, `cplx_nsW`, `exp_two_pi_mul_I`, `nsSectionMatrix_nsV`, `nsW_nsSectionMatrix`,
   `nsW_nsV`, `nsDeflated_mulVec`, `schurStable_nsDeflated`, `nsCoeffs_zero`, `ev_nsCoeffs`,
   `radPoly_two_terms`, `radialCoeff_nsCoeffs`, `iterate_eq_flow`, `rate_full_of_surface`,
-  `flow_rate_of_returns`, `small_of_isBigO`, `escape_flow` (private).
+  `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `escape_flow` (private).
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_rate`** — the rate (`c < 0`) and the escape time (`c > 0`) of the returns; the rate
   between the returns, in continuous time, from every start near `p₀` with the rate and on the
   invariant plane (`c < 0`); exponential convergence in continuous time from every start whose
-  returns converge geometrically (`c < 0`); the escape time in continuous time (`c > 0`).
+  returns converge geometrically (`c < 0`); the escape time in continuous time and the deviation
+  from the cycle between the returns before the exit (`c > 0`).
 
 Corrections.
 None.
@@ -482,13 +486,61 @@ the returns `Πᵏ(p₀ + e)` stay in a ball where `‖y w‖ ≤ c ‖w‖` and
   exact h.trans ((mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity)).trans
     (mul_le_mul_of_nonneg_left h1 (abs_nonneg _)))
 
+/-- **One flight against the re-phased cycle.** If `X(a) − p₀ = V w + y w` with `W ∘ y = 0` and
+`‖y w‖ ≤ c ‖w‖`, then for `a ≤ u ≤ a + 3π` the deviation `‖X(u) − x_*(u − a)‖` from the cycle
+re-phased at `a` is comparable to `‖w‖`, with the factor
+`G = e^{3πK} (‖V‖ + |c| + 1) (‖W‖ + 1)` (`ReturnRate.norm_sub_le_exp_of_hasDerivAt`). -/
+@[tmio T, powerlib_foundation] private theorem flight_bounds {f : (Fin 4 → ℝ) → Fin 4 → ℝ}
+    {K : NNReal} (hK : LipschitzWith K f) (hxs : ∀ t, HasDerivAt nsCycle (f (nsCycle t)) t)
+    {X : ℝ → Fin 4 → ℝ} (hX : ∀ t, HasDerivAt X (f (X t)) t) {y : ℝ² → Fin 4 → ℝ}
+    (hWy : ∀ x, nsW (y x) = 0) {cy : ℝ} {w : ℝ²} (hyw : ‖y w‖ ≤ cy * ‖w‖) {a u : ℝ}
+    (hau : a ≤ u) (hu : u - a ≤ 3 * Real.pi) (ha : X a - nsCycle 0 = nsV w + y w) :
+    ‖w‖ ≤ Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + |cy| + 1) * (‖nsW‖ + 1) *
+        ‖X u - nsCycle (u - a)‖ ∧
+      ‖X u - nsCycle (u - a)‖ ≤
+        Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + |cy| + 1) * (‖nsW‖ + 1) * ‖w‖ := by
+  have hxs' : ∀ v, HasDerivAt (fun v => nsCycle (v - a)) (f (nsCycle (v - a))) v := fun v => by
+    have := (hxs (v - a)).scomp v ((hasDerivAt_id v).sub_const a)
+    simpa [Function.comp_def] using this
+  obtain ⟨h1, h2⟩ := ReturnRate.norm_sub_le_exp_of_hasDerivAt hK hau hX hxs'
+  simp only [sub_self] at h1 h2
+  rw [ha] at h1 h2
+  have hE : Real.exp (K * (u - a)) ≤ Real.exp (K * (3 * Real.pi)) :=
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hu K.2)
+  have hup : ‖nsV w + y w‖ ≤ (‖nsV‖ + |cy| + 1) * ‖w‖ := by
+    have h3 := nsV.le_opNorm w
+    have h4 : cy * ‖w‖ ≤ |cy| * ‖w‖ := mul_le_mul_of_nonneg_right (le_abs_self _) (norm_nonneg _)
+    nlinarith [norm_add_le (nsV w) (y w), norm_nonneg w]
+  have hlo : ‖w‖ ≤ ‖nsW‖ * ‖nsV w + y w‖ := by
+    have h3 := nsW.le_opNorm (nsV w + y w)
+    rwa [map_add, nsW_nsV, hWy, add_zero] at h3
+  set D := ‖X u - nsCycle (u - a)‖ with hD
+  set E := Real.exp (K * (3 * Real.pi)) with hEdef
+  have hD0 : 0 ≤ D := norm_nonneg _
+  have hE0 : 0 < E := Real.exp_pos _
+  have hA : 1 ≤ ‖nsV‖ + |cy| + 1 := by linarith [norm_nonneg nsV, abs_nonneg cy]
+  have hW0 := norm_nonneg nsW
+  constructor
+  · have h4 : ‖nsV w + y w‖ ≤ E * D := h2.trans (mul_le_mul_of_nonneg_right hE hD0)
+    have h5 : ‖w‖ ≤ (‖nsW‖ + 1) * (E * D) :=
+      hlo.trans (mul_le_mul (by linarith) h4 (norm_nonneg _) (by linarith))
+    have h6 : 0 ≤ (‖nsW‖ + 1) * (E * D) := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left hA h6]
+  · have h4 : D ≤ E * ((‖nsV‖ + |cy| + 1) * ‖w‖) :=
+      h1.trans (mul_le_mul hE hup (norm_nonneg _) hE0.le)
+    have h6 : 0 ≤ E * ((‖nsV‖ + |cy| + 1) * ‖w‖) := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left (by linarith : (1 : ℝ) ≤ ‖nsW‖ + 1) h6]
+
 /-- **The escape in continuous time.** Under the conclusions of `nsField_poincareMap` (as in
 `iterate_eq_flow`), let the returns of `ξ = p₀ + V x + y x` stay on the surface up to an exit
 time `T` of the transverse coordinate from the punctured disc of radius `s`, with
 `‖y w‖ ≤ c ‖w‖` for `‖w‖ < s` and `s (‖V‖ + |c| + 1) ≤ r`. Then `T > 0`, `|τ(ξ) − 2π| < π`, every
 solution `X` on `ℝ` from `ξ` has `Πⁱ⁺¹ ξ = X(τ(ξ) + 2πi)` for `i < T` (the exit is read at
 `t_e = τ(ξ) + 2π(T − 1)`), and the exit-time bounds in returns become
-`A − Q ≤ (1 + ε) 2pc (t_e + π)`, `(1 − ε) 2pc (t_e − 3π) ≤ A` in continuous time. -/
+`A − Q ≤ (1 + ε) 2pc (t_e + π)`, `(1 − ε) 2pc (t_e − 3π) ≤ A` in continuous time; between the
+returns before the exit the deviation from the re-phased cycle is comparable to the transverse
+coordinate at the last return (`flight_bounds`): on the first flight `[0, τ(ξ)]` to `‖x‖`, on
+`[t_i, t_{i+1}]` (`i + 1 < T`, `t_i = τ(ξ) + 2πi`) to `‖W(Πⁱ⁺¹ ξ − p₀)‖ < s`. -/
 @[tmio T, powerlib_foundation] private theorem escape_flow {f : (Fin 4 → ℝ) → Fin 4 → ℝ}
     {K : NNReal} (hK : LipschitzWith K f) {τ : (Fin 4 → ℝ) → ℝ} {r : ℝ}
     (hoff : ∀ ξ, ‖ξ - nsCycle 0‖ < r → |τ ξ - 2 * Real.pi| < Real.pi ∧ poincareMap hK τ ξ 1 = 0)
@@ -504,6 +556,7 @@ solution `X` on `ℝ` from `ξ` has `Πⁱ⁺¹ ξ = X(τ(ξ) + 2πi)` for `i < 
     (hsurf : ∀ i ≤ T, (poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0 =
       nsV (nsW ((poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)) +
       y (nsW ((poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)))
+    (hxc : ∀ t, HasDerivAt nsCycle (f (nsCycle t)) t)
     {X : ℝ → Fin 4 → ℝ} (hX : ∀ t, HasDerivAt X (f (X t)) t)
     (hX0 : X 0 = nsCycle 0 + (nsV x + y x)) {p : ℕ} {c ε A Q : ℝ} (hc : 0 < c) (hε0 : 0 < ε)
     (hε1 : ε < 1)
@@ -515,7 +568,20 @@ solution `X` on `ℝ` from `ξ` has `Πⁱ⁺¹ ξ = X(τ(ξ) + 2πi)` for `i < 
       A - Q ≤ (1 + ε) * (p * (2 * c)) *
         (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) + Real.pi) ∧
       (1 - ε) * (p * (2 * c)) *
-        (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) - 3 * Real.pi) ≤ A := by
+        (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) - 3 * Real.pi) ≤ A ∧
+      (∀ u ∈ Icc 0 (τ (nsCycle 0 + (nsV x + y x))),
+        ‖x‖ ≤ Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + |cy| + 1) * (‖nsW‖ + 1) *
+          ‖X u - nsCycle u‖ ∧
+        ‖X u - nsCycle u‖ ≤
+          Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + |cy| + 1) * (‖nsW‖ + 1) * ‖x‖) ∧
+      ∀ i : ℕ, i + 1 < T → ∀ u ∈ Icc (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * i)
+          (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (i + 1)),
+        ‖nsW ((poincareMap hK τ)^[i + 1] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)‖ ≤
+          Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + |cy| + 1) * (‖nsW‖ + 1) *
+            ‖X u - nsCycle (u - (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * i))‖ ∧
+        ‖X u - nsCycle (u - (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * i))‖ ≤
+          Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + |cy| + 1) * (‖nsW‖ + 1) *
+            ‖nsW ((poincareMap hK τ)^[i + 1] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)‖ := by
   set ξ := nsCycle 0 + (nsV x + y x) with hξ
   have hT0 : 0 < T := Nat.pos_of_ne_zero fun h0 => hTn (by
     subst h0
@@ -542,7 +608,15 @@ solution `X` on `ℝ` from `ξ` has `Πⁱ⁺¹ ξ = X(τ(ξ) + 2πi)` for `i < 
   have hκ : (0 : ℝ) ≤ p * (2 * c) := mul_nonneg (Nat.cast_nonneg p) (by linarith)
   have hk1 : 0 ≤ (1 + ε) * (p * (2 * c)) := mul_nonneg (by linarith) hκ
   have hk2 : 0 ≤ (1 - ε) * (p * (2 * c)) := mul_nonneg (by linarith) hκ
-  refine ⟨hT0, hτ, hXk, ?_, ?_⟩
+  refine ⟨hT0, hτ, hXk, ?_, ?_, fun u hu => ?_, fun i hi u hu => ?_⟩
+  rotate_left 2
+  · have h := flight_bounds hK hxc hX hWy (hy x hxs) hu.1 (by linarith [hu.2])
+      (by rw [hX0, hξ]; abel)
+    simpa using h
+  · have hw := (hT (i + 1) hi).2
+    refine flight_bounds hK hxc hX hWy (hy _ hw) hu.1 (by push_cast at hu ⊢; linarith [hu.2]) ?_
+    rw [← hXk i (by omega)]
+    exact hsurf (i + 1) hi.le
   · have h := mul_le_mul_of_nonneg_left (show 2 * Real.pi * T ≤
       τ ξ + 2 * Real.pi * (T - 1) + Real.pi by linarith) hk1
     have e1 : (1 + ε) * (p * (2 * c)) * (2 * Real.pi * T) =
@@ -582,7 +656,10 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   time, `T > 0` and every solution `X` on `ℝ` of the cut-off field from `ξ = p₀ + V x + y x` has
   `Πⁱ⁺¹ ξ = X(τ(ξ) + 2πi)` for `i < T` (`|τ(ξ) − 2π| < π`), and the exit, read at
   `t_e = τ(ξ) + 2π(T − 1)`, satisfies `‖x‖^{−2p} − (4/s²)^p ≤ (1 + ε) 2pc (t_e + π)`,
-  `(1 − ε) 2pc (t_e − 3π) ≤ ‖x‖^{−2p}` (`escape_flow`);
+  `(1 − ε) 2pc (t_e − 3π) ≤ ‖x‖^{−2p}` (`escape_flow`); before the exit the solution stays
+  near the cycle: with one `G > 0`, `‖x‖ / G ≤ ‖X(u) − x_*(u)‖ ≤ G ‖x‖` on `[0, τ(ξ)]` and
+  `‖w_{i+1}‖ / G ≤ ‖X(u) − x_*(u − t_i)‖ ≤ G ‖w_{i+1}‖` on `[t_i, t_{i+1}]`, `i + 1 < T`,
+  `t_i = τ(ξ) + 2πi`, `w_j = W(Πʲ ξ − p₀)`, `‖w_j‖ < s` (`flight_bounds`);
 * `c < 0`, **on the invariant plane and in continuous time**: there is `δ > 0` such that for
   `0 < ‖x‖ < δ` the returns of `p₀ + V x` stay on the plane with the same rate, and every
   solution `X` on `ℝ` of the cut-off field from `p₀ + V x` has `Πᵏ(p₀ + V x) = X(2πk)` and, for
@@ -643,7 +720,7 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
                 s * ‖X s - nsCycle (s - (τ (nsCycle 0 + e) + 2 * Real.pi * k))‖ ^ (2 * p) ≤ B ∧
                 s * Metric.infDist (X s) (range nsCycle) ^ (2 * p) ≤ B)) ∧
       (0 < c → ∃ y : ℝ² → (Fin 4 → ℝ), y =O[𝓝 0] (fun x => ‖x‖ ^ (2 * p + 1)) ∧
-        (∀ x, nsW (y x) = 0) ∧
+        (∀ x, nsW (y x) = 0) ∧ ∃ G : ℝ, 0 < G ∧
         ∀ ε : ℝ, 0 < ε → ε < 1 → ∃ r₀ > 0, ∀ s, 0 < s → s ≤ r₀ → ∀ x : ℝ², x ≠ 0 → ‖x‖ < s →
           (∃ T : ℕ,
             (∀ i < T, nsW ((poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0) ≠ 0 ∧
@@ -670,7 +747,16 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
                 (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) + Real.pi) ∧
               (1 - ε) * (p * (2 * c)) *
                 (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) - 3 * Real.pi) ≤
-                (‖x‖ ^ (2 * p))⁻¹) ∧
+                (‖x‖ ^ (2 * p))⁻¹ ∧
+              (∀ u ∈ Icc 0 (τ (nsCycle 0 + (nsV x + y x))),
+                ‖x‖ ≤ G * ‖X u - nsCycle u‖ ∧ ‖X u - nsCycle u‖ ≤ G * ‖x‖) ∧
+              ∀ i : ℕ, i + 1 < T → ∀ u ∈ Icc (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * i)
+                  (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (i + 1)),
+                ‖nsW ((poincareMap hK τ)^[i + 1] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)‖ ≤
+                  G * ‖X u - nsCycle (u - (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * i))‖ ∧
+                ‖X u - nsCycle (u - (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * i))‖ ≤
+                  G * ‖nsW ((poincareMap hK τ)^[i + 1] (nsCycle 0 + (nsV x + y x)) -
+                    nsCycle 0)‖) ∧
       (c < 0 → ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
         (∀ k, (poincareMap hK τ)^[k] (nsCycle 0 + nsV x) =
           nsCycle 0 + nsV (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + nsV x) - nsCycle 0))) ∧
@@ -857,18 +943,19 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
       schurStable_nsDeflated hρ hb hφ rfl (fun _ => map_zero nsW) hD hPf hs
     have hy' : y =O[𝓝 0] (fun x : ℝ² => ‖x‖ ^ (2 * p + 1)) := hy.congr_left fun x => sub_zero _
     obtain ⟨m₀, hm₀, cy, hyw⟩ := small_of_isBigO hy'
-    refine ⟨y, hy', hWy, fun ε hε0 hε1 => ?_⟩
+    refine ⟨y, hy', hWy, Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + |cy| + 1) * (‖nsW‖ + 1),
+      by positivity, fun ε hε0 hε1 => ?_⟩
     obtain ⟨r₀, hr₀, he⟩ := hv (MvPolynomial.X 0) a N hU ha0 hconjP p hp le_rfl hρ0
       (by rw [hρp]; nlinarith [Real.pi_pos]) ε hε0 hε1
     have hd : 0 < ‖nsV‖ + |cy| + 1 := by positivity
     refine ⟨min r₀ (min m₀ (r₁ / (‖nsV‖ + |cy| + 1))), lt_min hr₀ (lt_min hm₀ (div_pos hr₁0 hd)),
-      fun s hs0 hsr x hx0 hxs => ?_⟩
+      fun s hs0 hsr x hx0 hxS => ?_⟩
     have hsr₀ : s ≤ r₀ := hsr.trans (min_le_left _ _)
     have hsm : s ≤ m₀ := hsr.trans ((min_le_right _ _).trans (min_le_left _ _))
     have hsr₁ : s * (‖nsV‖ + |cy| + 1) ≤ r₁ :=
       (le_div_iff₀ hd).1 (hsr.trans ((min_le_right _ _).trans (min_le_right _ _)))
-    refine ⟨(he s hs0 hsr₀ x hx0 hxs).1, fun T hT hTn => ?_⟩
-    have h := (he s hs0 hsr₀ x hx0 hxs).2 T hT hTn
+    refine ⟨(he s hs0 hsr₀ x hx0 hxS).1, fun T hT hTn => ?_⟩
+    have h := (he s hs0 hsr₀ x hx0 hxS).2 T hT hTn
     have hsq : nfSq (MvPolynomial.X 0) x ^ p = ‖x‖ ^ (2 * p) := by
       rw [nfSq, ev_X0, Map.norm_cplx, pow_mul]
     rw [hsq, hρp] at h
@@ -876,7 +963,8 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
     exact ⟨hsurfT, hb1, hb2, fun X hX hX0 => escape_flow hK (r := r₁)
       (fun ξ hξ => hoff ξ (hξ.trans_le (min_le_left _ _)))
       (fun ξ hξ hξ1 => (hsec ξ (hξ.trans_le (min_le_left _ _)) hξ1).2.2) hWy
-      (fun w hw => hyw w (hw.trans_le hsm)) hsr₁ hx0 hxs hT hTn hsurfT hX hX0 hc hε0 hε1 hb1 hb2⟩
+      (fun w hw => hyw w (hw.trans_le hsm)) hsr₁ hx0 hxS hT hTn hsurfT hxs hX hX0 hc hε0 hε1
+      hb1 hb2⟩
   · -- the plane itself: the planar return map `Fp` and the flow between returns
     set Fp : ℝ² → ℝ² := fun x => nsW (F (nsCycle 0 + nsV x) - nsCycle 0) with hFpdef
     have hWp : nsW (nsCycle 0) = 0 := by ext i; fin_cases i <;> simp [nsW, hp0]
