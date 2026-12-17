@@ -46,9 +46,9 @@ to third order (its `O(ε³)` remainder), not its third-order coefficient `G₃`
   `Re a₃ > 0` gives Floquet instability.
 * The modulus at every order (`ZeroDamping.pair_branch`, generic for analytic block families):
   with the effective matrix `F(ε)` of `CriticalBranch.effective_family` (critical block
-  `−(I + εF)`) and the Taylor coefficients `τₖ`, `δₖ` of `tr F`, `det F`, `δ₀ = … = δₙ₋₁ = 0 < δₙ` with `τⱼ = 0`
-  for `2j ≤ n` give a non-real pair of squared modulus
-  `det(I + εF) = 1 + ∑ₖ (τₖ + δₖ₋₁) εᵏ⁺¹`, decided by the first nonzero `τₖ + δₖ₋₁`;
+  `−(I + εF)`) and the Taylor coefficients `τₖ`, `δₖ` of `tr F`, `det F`, `τ₀ = 0` and
+  `δ₀ = … = δₙ₋₁ = 0 < δₙ` give `1 + det C − |tr C| = ε² det F > 0` (Jury), so the pair, real or
+  not, is decided by `det C = 1 + ∑ₖ (τₖ + δₖ₋₁) εᵏ⁺¹`, i.e. by the first nonzero `τₖ + δₖ₋₁`;
   `δ₀ = … = δₙ₋₁ = 0 > δₙ` gives a real multiplier `< −1` (`real_branch`:
   `det(I + C) = ε² det F < 0` for the critical block `C`). For the cores (parts 4 and 6 of
   `core_centre_edge` and of `physical_centre_edge`) the coefficients are harmonic at every order
@@ -59,7 +59,7 @@ to third order (its `O(ε³)` remainder), not its third-order coefficient `G₃`
   boundaries (`AllOrdersIdentification.frame_detCoeff_harmonic`; `harmK D 1 = 2 secondM D`,
   `harmK D 2 = thirdK D`, `harmK D 3 = fourthK D`). So with `harmK D 1 = … = harmK D (n−1) = 0
   < harmK D n` (`n = 1`: `secondM D > 0`; `n = 2`: `secondM D = 0 < thirdK D`; …) and
-  `Re a₂ = … = Re a_k = 0`, `2k > n`, the sign of `Re a_{k+1}` (`aS D (k+1)`; `a₃ = D.a3`,
+  `Re a₂ = … = Re a_k = 0`, `k ≥ 1`, the sign of `Re a_{k+1}` (`aS D (k+1)`; `a₃ = D.a3`,
   `a₄ = BlockFourthOrderClosedForm.a4 D`, `BlockAllOrdersHarmonic.cS_low`) decides: `< 0` puts
   every multiplier inside the unit circle, `> 0` gives Floquet instability.
 * The void second-order test (`edge_jury_fourth`, `block_edge_fourth`, part 5 of
@@ -79,9 +79,8 @@ Scope.
   `ρ(E) < 1`; the cores `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` and the physical systems
   `BlockAveraging.physJ` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`); statements for all
   sufficiently small `ε > 0`.
-* Not covered: `Re aₖ = 0` for every `k ≥ 2` with `secondM D > 0` (no order decides); the
-  first nonzero `harmK D n > 0`, `n ≥ 2`, with some `Re a_{j+1} ≠ 0`, `2j ≤ n`, beyond the Jury
-  case `n = 2`, `Re a₂ < 0` (part 5); `harmK D n = 0` for every `n`. The degenerate edge
+* Not covered: `Re aₖ = 0` for every `k ≥ 2` with some `harmK D n > 0` first (no order
+  decides); `harmK D n = 0` for every `n`. The degenerate edge
   `a₁ = b₁ = 0` (`G₁ = 0`) is included: there `secondM D = 0` and
   `thirdK D = |a₂|² − |b₂|² = det G₂`, so `G₂` decides as `G₁` does at first order (part 5,
   `ZeroDamping.core_zero_damping` for `Re a₂ > 0`), with the higher orders of parts 4 and 6.
@@ -1137,7 +1136,7 @@ small `ε > 0`; `secondM D > 0` alone makes every multiplier `μ` with `|μ| ≥
 semisimple, with `μ̄` the only other one; at every order, for
 `harmK D 1 = … = harmK D (n−1) = 0 < harmK D n` (`n ≥ 1`; `harmK D 1 = 2 secondM D`,
 `harmK D 2 = thirdK D`, `AllOrdersIdentification.harmK_low`) and `Re a₂ = … = Re a_k = 0` with
-`2k > n` (`a_j = BlockAllOrdersHarmonic.aS D j`), `Re a_{k+1} < 0` puts every multiplier inside
+`k ≥ 1` (`a_j = BlockAllOrdersHarmonic.aS D j`), `Re a_{k+1} < 0` puts every multiplier inside
 the unit circle and `Re a_{k+1} > 0` gives Floquet instability (`ZeroDamping.pair_branch`,
 `ZeroDamping.modulus_coeff_harmonic`: the `εᵏ⁺¹` coefficient of `|μ|²` is `2T Re a_{k+1}`); for
 `secondM D = 0`,
@@ -1166,7 +1165,7 @@ order, `harmK D 1 = … = harmK D (n−1) = 0 > harmK D n` gives Floquet instabi
           ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
             (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) ∧
     (∀ n, 1 ≤ n → (∀ i, 1 ≤ i → i < n → harmK (coreData ω As A B) i = 0) →
-      0 < harmK (coreData ω As A B) n → ∀ k, n < 2 * k →
+      0 < harmK (coreData ω As A B) n → ∀ k, 1 ≤ k →
       (∀ j, 2 ≤ j → j ≤ k → (aS (coreData ω As A B) j).re = 0) →
       ((aS (coreData ω As A B) (k + 1)).re < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
         ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
@@ -1215,7 +1214,7 @@ order, `harmK D 1 = … = harmK D (n−1) = 0 > harmK D n` gives Floquet instabi
     have hCC : C ≤ Cb := by
       rw [hCb]; linarith [norm_nonneg N₃, norm_nonneg Q₂, norm_nonneg S₁]
     exact hP.trans (mul_le_mul_of_nonneg_right hCC (by positivity))
-  refine ⟨fun hneg => ?_, fun hneg hpos => ?_, fun hpos => ?_, fun n hn hK hpos k hnk hrek => ?_,
+  refine ⟨fun hneg => ?_, fun hneg hpos => ?_, fun hpos => ?_, fun n hn hK hpos k hk1 hrek => ?_,
     fun hsm => ?_, fun n hK hneg => ?_⟩
   · filter_upwards [hun (by rw [hm2]; linarith), hsub, Ioo_mem_nhdsGT one_pos] with
       ε hε hs ⟨h0, h1⟩
@@ -1252,7 +1251,6 @@ order, `harmK D 1 = … = harmK D (n−1) = 0 > harmK D n` gives Floquet instabi
     rw [hm]
     exact pair_conj hWm hWi (hε P Q R S b1 b2 b3 b4)
   · -- every order: the squared modulus `1 + 2T Re a_{k+1} εᵏ⁺¹ + O(εᵏ⁺²)` (`pair_branch`)
-    have hk1 : 1 ≤ k := by omega
     obtain ⟨MF, -, hM⟩ := BlockAveraging.exists_bound_Fzc 0 0 ω hT.le As A B
     set F := BlockAveraging.Fzc 0 0 ω T As A B with hF
     obtain ⟨hΨ, hmtc, hΨ0⟩ := BlockAllOrders.frame_family hM hT.le (BlockAveraging.expS As T)
@@ -1288,14 +1286,7 @@ order, `harmK D 1 = … = harmK D (n−1) = 0 > harmK D n` gives Floquet instabi
     simp only [hB0, ← hD, ← hTdef, ← hF] at hiff hlast
     have hδ := hiff.mp hKall
     have hδn := hlast hKall
-    obtain ⟨pst, pun⟩ := ZeroDamping.pair_branch hΨ hΨ0 hρ (n := n)
-      (fun j hj => by
-        rcases Nat.eq_zero_or_pos j with rfl | hj1
-        · exact hτ0
-        · have h := hlow j hj1 (by omega)
-          rw [← (hid j (by omega)).1, ← (hid (j - 1) (by omega)).2, hδ (j - 1) (by omega),
-            add_zero] at h
-          rw [hφ]; exact h)
+    obtain ⟨pst, pun⟩ := ZeroDamping.pair_branch hΨ hΨ0 hρ hτ0 (n := n)
       (fun j hj => by rw [hφ]; exact hδ j hj)
       (by rw [hφ, hδn]; exact mul_pos (by positivity) hpos) hk1
       (fun j hj1 hjk => by
@@ -1392,7 +1383,7 @@ modal coordinates `P`, `Q = P⁻¹` (`Q A₀c P = diag(complexSymm(0, ω/2), A_s
 puts every Floquet multiplier inside the unit circle, for all small `ε > 0`; `secondM D > 0`
 alone makes every multiplier `μ` with `|μ| ≥ 1` non-real and semisimple, with `μ̄` the only
 other one; for `harmK D 1 = … = harmK D (n−1) = 0 < harmK D n` (`n ≥ 1`) and
-`Re a₂ = … = Re a_k = 0` with `2k > n` the sign of `Re a_{k+1}` decides (`< 0`: every
+`Re a₂ = … = Re a_k = 0` with `k ≥ 1` the sign of `Re a_{k+1}` decides (`< 0`: every
 multiplier inside, `> 0`: Floquet instability); for
 `secondM D = 0` and `Re a₂ < 0` the sign of
 `thirdK D` decides (`> 0`: every multiplier inside; `< 0`, whatever `Re a₂`: Floquet
@@ -1431,7 +1422,7 @@ instability); `harmK D 1 = … = harmK D (n−1) = 0 > harmK D n` gives Floquet 
     (∀ n, 1 ≤ n → (∀ i, 1 ≤ i → i < n → harmK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 *
         P.map (algebraMap ℝ ℂ)) (Q * A0' * P)) i = 0) →
       0 < harmK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
-        (Q * A0' * P)) n → ∀ k, n < 2 * k →
+        (Q * A0' * P)) n → ∀ k, 1 ≤ k →
       (∀ j, 2 ≤ j → j ≤ k → (aS (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 *
         P.map (algebraMap ℝ ℂ)) (Q * A0' * P)) j).re = 0) →
       ((aS (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
