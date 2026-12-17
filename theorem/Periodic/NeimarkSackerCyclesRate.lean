@@ -61,6 +61,10 @@ the planar expansion supplied by the caller. This module discharges them for eve
   `z₁(0) = (1, 0)` the deviation `X(t) − x_*(t − 2πk)` is `(0, 0, z₂(t))`; its Euclidean norm has
   the exact limit `t ‖·‖^{2p} → 1/(2p|c|)`, its sup norm (= the orbital distance) has none: the
   `liminf` and `limsup` of `t ‖·‖_∞^{2p}` are `1/(2p|c| 2^p)` and `1/(2p|c|)`.
+* **The full deviation in the Euclidean norm** (`nsField_euclid_deviation`, `c < 0`): from every
+  start with `| |z₁(0)|² − 1 | < 1/2`, `0 < ‖W X(0)‖ < 1`, `z₁(t) = |z₁(t)| e^{i(t + ψ)}`
+  (`ψ = arg Z₁(0)`), `|z₁(t) − e^{i(t + ψ)}|² ≤ (|z₁(0)|² − 1)² e^{−t}`, and
+  `t |X(t) − nsCycle(t + ψ)|^{2p} → 1/(2p|c|)` in the Euclidean norm of `ℝ⁴`.
 * **The escape in continuous time** (`nsField_rate`, `c > 0`): before the exit the returns are
   on the surface with a small transverse coordinate, hence in the ball where `Π` is the flow at
   `τ` (`escape_flow`); the exit is read at `t_e = τ(ξ) + 2π(T − 1)`, `|τ(ξ) − 2π| < π`, and the
@@ -73,14 +77,16 @@ Scope.
 * The discrete rate is that of the returns to the section, in the transverse coordinate
   `W = (ξ₂, ξ₃)`; the surface `y` of the general clauses is the one built by
   `NeimarkSackerJetCandidate` (`y = O(‖x‖^{2p+1})`); the invariant plane itself is treated in the
-  last clause (`c < 0`, starts on the plane). For the full deviation continuous time gives
-  two-sided bounds only (the factors `e^{±2pK·2π}` of `ReturnRate` are lost); the exact limit is
-  that of the transverse coordinate, `t ‖W X(t)‖^{2p} → 1/(2p|c|)` (`nsField_transverse_flow`).
+  last clause (`c < 0`, starts on the plane). For the full deviation in the sup norm `ReturnRate`
+  gives two-sided bounds only (the factors `e^{±2pK·2π}` are lost); the exact limits are those of
+  the transverse coordinate, `t ‖W X(t)‖^{2p} → 1/(2p|c|)` (`nsField_transverse_flow`), and of the
+  full deviation from the re-phased cycle in the Euclidean norm of `ℝ⁴`, with the same constant
+  (`nsField_euclid_deviation`, every start with `| |z₁(0)|² − 1 | < 1/2`).
   The limit of `s ‖X(s) − x_*(s − t_k)‖^{2p}` in the sup norm of `ℝ⁴` does not exist in general:
   on the plane `X(s) − x_*(s − 2πk) = (0, 0, z₂(s))` and `z₂` turns with the speed `ω ≠ 0`, so
   `‖z₂‖_∞ = |z₂| max(|cos φ|, |sin φ|)` oscillates between `|z₂|/√2` and `|z₂|`
   (`nsField_plane_deviation`, for every start on the plane); in the Euclidean norm the limit
-  exists there. Off the plane the exact limit is proved for the transverse coordinate only.
+  exists.
   Off the plane the first flight time is `τ(p₀ + e) = 2π − arg(1 + e₀ + i e₁)`.
 * The invariance of the first nonvanishing radial coefficient across normal forms
   (`Map.NeimarkSackerEscape.radialCoeff_unique`) is not used: the theorems of
@@ -93,19 +99,23 @@ of `theorem/Periodic/NeimarkSackerCyclesReturnMap.lean` (Scope: "the verdict and
 item 1 (`p = 1`), and H5d, items 1 (`p ≥ 2`) and 2 (continuous time); H5e, items 1 (continuous
 time off the plane) and 2; H5f, items 1 (the geometric branch in continuous time) and 2 (the
 escape between the returns, general starts) and 3 (the exact limit, the first flight time);
-H5g, items 2 (the first exit time `t*` as an infimum) and 3 (the sup-norm counterexample).
+H5g, items 2 (the first exit time `t*` as an infimum) and 3 (the sup-norm counterexample, the
+exact limit in the Euclidean norm).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
 * `nsV_apply`, `cplx_nsW`, `exp_two_pi_mul_I`, `nsSectionMatrix_nsV`, `nsW_nsSectionMatrix`,
   `nsW_nsV`, `nsDeflated_mulVec`, `schurStable_nsDeflated`, `nsCoeffs_zero`, `ev_nsCoeffs`,
   `radPoly_two_terms`, `radialCoeff_nsCoeffs`, `iterate_eq_flow`, `rate_full_of_surface`,
-  `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `escape_flow` (private).
+  `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `escape_flow`, `planar_polar`
+  (private).
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_transverse_flow`** — the transverse coordinate in continuous time: the exact limit
   (`c < 0`) and the first exit time `t*` from every start, with two-sided bounds (`c > 0`).
 * **`nsField_plane_deviation`** — on the invariant plane, the exact limit of the deviation in the
   Euclidean norm and its non-existence in the sup norm (`liminf`/`limsup` ratio `2^{−p}`).
+* **`nsField_euclid_deviation`** — from every start near the cycle (`c < 0`), the exact limit
+  `t |X(t) − nsCycle(t + arg Z₁(0))|^{2p} → 1/(2p|c|)` in the Euclidean norm.
 * **`nsField_rate`** — the rate (`c < 0`) and the escape time (`c > 0`) of the returns; the rate
   between the returns, in continuous time, from every start near `p₀` with the rate and on the
   invariant plane (`c < 0`); exponential convergence in continuous time from every start whose
@@ -1249,6 +1259,38 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
     · exact (hbelow σ ⟨hσ.1, h⟩).le
     · rw [h, hmem.2]
 
+/-- The polar form of a solution of `ż = ω J z + g(|z|²) z` (`g` continuous, `z(0) ≠ 0`):
+`z(t) = |z(t)| (cos(ωt + φ), sin(ωt + φ))`, `φ = arg Z(0)`
+(`NeimarkSackerCyclesReturn.toComplex_planar_eq`). -/
+@[tmio T, powerlib_foundation] private theorem planar_polar {ω : ℝ} {g : ℝ → ℝ}
+    {y : ℝ → Fin 2 → ℝ} (hg : Continuous g)
+    (hy : IsIntegralCurveOn y (fun _ => planarField (fun _ => ω) g) (Ici 0))
+    (h0 : 0 < sqr (y 0)) {t : ℝ} (ht : 0 ≤ t) :
+    y t = ![Real.sqrt (sqr (y t)) * Real.cos (ω * t + Complex.arg (toComplex (y 0))),
+      Real.sqrt (sqr (y t)) * Real.sin (ω * t + Complex.arg (toComplex (y 0)))] := by
+  set φ := Complex.arg (toComplex (y 0))
+  have h := toComplex_planar_eq hg hy h0 ht
+  have hZ0 : toComplex (y 0) = (Real.sqrt (sqr (y 0)) : ℂ) * Complex.exp (φ * Complex.I) := by
+    have h3 := Complex.norm_mul_exp_arg_mul_I (toComplex (y 0))
+    rw [← sq_norm_toComplex, Real.sqrt_sq (norm_nonneg _)]
+    exact h3.symm
+  have hZ : toComplex (y t) =
+      (Real.sqrt (sqr (y t)) : ℂ) * Complex.exp (((ω * t + φ : ℝ) : ℂ) * Complex.I) := by
+    rw [h, hZ0, Real.sqrt_div' _ h0.le]
+    have hq : (Real.sqrt (sqr (y 0)) : ℂ) ≠ 0 := by
+      exact_mod_cast (Real.sqrt_pos.2 h0).ne'
+    have he : Complex.exp (((ω * t + φ : ℝ) : ℂ) * Complex.I) =
+        Complex.exp ((ω : ℂ) * t * Complex.I) * Complex.exp (φ * Complex.I) := by
+      rw [← Complex.exp_add]; push_cast; ring_nf
+    rw [he]; push_cast; field_simp
+  funext i; fin_cases i
+  · have := congrArg Complex.re hZ
+    rw [Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re] at this
+    simpa [toComplex] using this
+  · have := congrArg Complex.im hZ
+    rw [Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im] at this
+    simpa [toComplex] using this
+
 /-- **The deviation on the invariant plane: no limit in the sup norm**, `p ≥ 1`, `c < 0`,
 `ω ≠ 0`. Let `X` be a solution on `[0, ∞)` of `nsField ω c p` from the invariant plane
 (`z₁(0) = (1, 0)`) with `0 < ‖W X(0)‖ < 1`. Then `z₁(t) = (cos t, sin t)`, so the returns are at
@@ -1326,32 +1368,8 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   set φ := Complex.arg (toComplex (pr2 (X 0))) with hφ
   have hpr2 : ∀ t, 0 ≤ t → pr2 (X t) =
       ![Real.sqrt (sqr (pr2 (X t))) * Real.cos (ω * t + φ),
-        Real.sqrt (sqr (pr2 (X t))) * Real.sin (ω * t + φ)] := by
-    intro t ht
-    have h := toComplex_planar_eq hg hy2 hs0 ht
-    have hZ0 : toComplex (pr2 (X 0)) =
-        (Real.sqrt (sqr (pr2 (X 0))) : ℂ) * Complex.exp (φ * Complex.I) := by
-      have h3 := Complex.norm_mul_exp_arg_mul_I (toComplex (pr2 (X 0)))
-      have h4 : ‖toComplex (pr2 (X 0))‖ = Real.sqrt (sqr (pr2 (X 0))) := by
-        rw [← sq_norm_toComplex, Real.sqrt_sq (norm_nonneg _)]
-      rw [h4] at h3
-      exact h3.symm
-    have hZ : toComplex (pr2 (X t)) =
-        (Real.sqrt (sqr (pr2 (X t))) : ℂ) * Complex.exp (((ω * t + φ : ℝ) : ℂ) * Complex.I) := by
-      rw [h, hZ0, Real.sqrt_div' _ hs0.le]
-      have hq : (Real.sqrt (sqr (pr2 (X 0))) : ℂ) ≠ 0 := by
-        exact_mod_cast (Real.sqrt_pos.2 hs0).ne'
-      have he : Complex.exp (((ω * t + φ : ℝ) : ℂ) * Complex.I) =
-          Complex.exp ((ω : ℂ) * t * Complex.I) * Complex.exp (φ * Complex.I) := by
-        rw [← Complex.exp_add]; push_cast; ring_nf
-      rw [he]; push_cast; field_simp
-    funext i; fin_cases i
-    · have := congrArg Complex.re hZ
-      rw [Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re] at this
-      simpa [toComplex] using this
-    · have := congrArg Complex.im hZ
-      rw [Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im] at this
-      simpa [toComplex] using this
+        Real.sqrt (sqr (pr2 (X t))) * Real.sin (ω * t + φ)] := fun t ht =>
+    planar_polar hg hy2 hs0 ht
   -- times at which the angle `ωt + φ` is `α` modulo `2π`
   have hseq : ∀ α : ℝ, ∃ u : ℕ → ℝ, Tendsto u atTop atTop ∧
       ∀ n, Real.cos (ω * u n + φ) = Real.cos α ∧ Real.sin (ω * u n + φ) = Real.sin α := by
@@ -1443,5 +1461,131 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
         _ ≤ 2 ^ p := pow_le_pow_right₀ (by norm_num) hp
     rw [eq_div_iff (by positivity)] at e2
     nlinarith
+
+/-- **The exact limit of the full deviation in the Euclidean norm**, `p ≥ 1`, `c < 0`, from every
+start `| |z₁(0)|² − 1 | < 1/2`, `0 < ‖W X(0)‖ < 1` (on or off the invariant plane). Let
+`ψ = arg Z₁(0)`; the re-phased cycle is `nsCycle(t + ψ)` (`= x_*(t − t_k)` for
+`t_k = τ + 2πk`, `τ = 2π − ψ` the first flight time near `p₀`, `nsField_poincareMap`). Then
+`z₁(t) = |z₁(t)| e^{i(t + ψ)}`, and for `t ≥ 0`
+* the deviation of `z₁` decays exponentially: `|z₁(t) − e^{i(t + ψ)}|² ≤ (|z₁(0)|² − 1)² e^{−t}`
+  (`d/dt ((|z₁|² − 1)² e^t) = (|z₁|² − 1)² (1 − 4|z₁|²) e^t ≤ 0`), and the deviation of `z₂` is
+  `z₂(t)`;
+* the squared Euclidean norm of the deviation, `|e|² = |z₁-part|² + |z₂-part|²`, satisfies
+  `t |X(t) − nsCycle(t + ψ)|^{2p} → 1/(2p|c|)`: the `z₁`-part is `O(e^{−t})`, the `z₂`-part is
+  `|z₂|² ~ (2p|c| t)^{−1/p}` (`NeimarkSackerCyclesReturn.tendsto_mul_sqr_pow`). -/
+@[tmio T, powerlib_foundation] theorem nsField_euclid_deviation (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
+    (hc : c < 0)
+    {X : ℝ → Fin 4 → ℝ} (hX : IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0))
+    (h1 : |sqr (pr1 (X 0)) - 1| < 1 / 2) (h0 : 0 < ‖nsW (X 0)‖) (h2 : ‖nsW (X 0)‖ < 1) :
+    (∀ t, 0 ≤ t →
+      sqr (pr1 (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0)))))) ≤
+        (sqr (pr1 (X 0)) - 1) ^ 2 * Real.exp (-t) ∧
+      pr2 (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))) = pr2 (X t)) ∧
+    Tendsto (fun t => t * (sqr (pr1 (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0)))))) +
+        sqr (pr2 (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))))) ^ p) atTop
+      (𝓝 (1 / (p * -(2 * c)))) := by
+  set ψ := Complex.arg (toComplex (pr1 (X 0))) with hψ
+  have hn : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ 2 = sqr (pr2 v) := fun v => by
+    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp [nsW, sqr, sq_abs]
+  have hs0 : 0 < sqr (pr2 (X 0)) := by rw [← hn]; positivity
+  have hs1 : sqr (pr2 (X 0)) < 1 := by rw [← hn]; nlinarith
+  obtain ⟨hy1, hy2⟩ := isIntegralCurveOn_pr hX
+  -- `s₁ = |z₁|²` stays in `(1/2, 3/2)` and `(s₁ − 1)² ≤ (s₁(0) − 1)² e^{−t}`
+  have hug : ∀ s : ℝ, (s - 1) * (1 - s) ≤ 0 := fun s => by nlinarith [sq_nonneg (s - 1)]
+  have hband : ∀ t, 0 ≤ t → |sqr (pr1 (X t)) - 1| < 1 / 2 := fun t ht =>
+    (abs_sqr_sub_one_le_of_solution hug hy1 t ht).trans_lt h1
+  have hs10 : 0 < sqr (pr1 (X 0)) := by have := abs_lt.1 h1; linarith
+  have hdecay : ∀ t, 0 ≤ t → (sqr (pr1 (X t)) - 1) ^ 2 ≤
+      (sqr (pr1 (X 0)) - 1) ^ 2 * Real.exp (-t) := by
+    intro t ht
+    set s : ℝ → ℝ := fun r => sqr (pr1 (X r)) with hs
+    have hd : ∀ σ, 0 ≤ σ → HasDerivWithinAt (fun r => (s r - 1) ^ 2 * Real.exp r)
+        (Real.exp σ * (s σ - 1) ^ 2 * (1 - 4 * s σ)) (Ici 0) σ := by
+      intro σ hσ
+      have h := (((hasDerivWithinAt_sqr hy1 hσ).sub_const 1).pow 2).mul
+        (Real.hasDerivAt_exp σ).hasDerivWithinAt
+      convert h using 1
+      simp only [hs, Pi.pow_apply]
+      ring
+    have hcont : ContinuousOn (fun r => (s r - 1) ^ 2 * Real.exp r) (Icc 0 t) := fun σ hσ =>
+      (hd σ hσ.1).continuousWithinAt.mono Icc_subset_Ici_self
+    have hanti := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 t) hcont
+      (fun σ hσ => by
+        rw [interior_Icc] at hσ ⊢
+        exact (hd σ hσ.1.le).mono (Ioo_subset_Icc_self.trans Icc_subset_Ici_self))
+      (fun σ hσ => by
+        rw [interior_Icc] at hσ
+        have := abs_lt.1 (hband σ hσ.1.le)
+        have h4 : 0 ≤ Real.exp σ * (s σ - 1) ^ 2 := by positivity
+        nlinarith)
+    have h := hanti ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩ ht
+    simp only [Real.exp_zero, mul_one] at h
+    have he : Real.exp t * Real.exp (-t) = 1 := by rw [← Real.exp_add]; simp
+    calc (s t - 1) ^ 2 = (s t - 1) ^ 2 * Real.exp t * Real.exp (-t) := by
+          rw [mul_assoc, he, mul_one]
+      _ ≤ (s 0 - 1) ^ 2 * Real.exp (-t) :=
+          mul_le_mul_of_nonneg_right h (Real.exp_pos _).le
+  -- `z₁(t) = √s₁(t) (cos(t + ψ), sin(t + ψ))`: the deviation of `z₁` is `(√s₁ − 1) e^{i(t + ψ)}`
+  have hdev1 : ∀ t, 0 ≤ t → sqr (pr1 (X t - nsCycle (t + ψ))) ≤
+      (sqr (pr1 (X 0)) - 1) ^ 2 * Real.exp (-t) := by
+    intro t ht
+    have hpol := planar_polar (by fun_prop) hy1 hs10 ht
+    rw [map_sub, nsCycle, pr1_join, hpol]
+    have hsq := Real.sq_sqrt (sqr_nonneg (pr1 (X t)))
+    have hq := Real.sqrt_nonneg (sqr (pr1 (X t)))
+    have e : ∀ q θ : ℝ, sqr (![q * Real.cos θ, q * Real.sin θ] - unitCycle θ) = (q - 1) ^ 2 :=
+      fun q θ => by
+        simp only [sqr, unitCycle, Pi.sub_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+        linear_combination (q - 1) ^ 2 * Real.cos_sq_add_sin_sq θ
+    simp only [one_mul]
+    rw [e]
+    refine le_trans ?_ (hdecay t ht)
+    generalize Real.sqrt (sqr (pr1 (X t))) = q at hsq hq ⊢
+    have h3 : sqr (pr1 (X t)) - 1 = (q - 1) * (q + 1) := by linear_combination -hsq
+    rw [h3, mul_pow]
+    nlinarith [sq_nonneg (q - 1)]
+  have hdev2 : ∀ t, pr2 (X t - nsCycle (t + ψ)) = pr2 (X t) := fun t => by
+    rw [map_sub, nsCycle, pr2_join, sub_zero]
+  refine ⟨fun t ht => ⟨hdev1 t ht, hdev2 t⟩, ?_⟩
+  simp_rw [hdev2]
+  -- the `z₁`-part decays exponentially, the `z₂`-part algebraically
+  have hlim := tendsto_mul_sqr_pow hp hc hy2 hs0 hs1
+  have hle := sqr_le_of_nonpos hc.le hy2 hs1
+  set K := (sqr (pr1 (X 0)) - 1) ^ 2 * p * 2 ^ (p - 1) with hK
+  have hK0 : (sqr (pr1 (X 0)) - 1) ^ 2 < 1 := by
+    have := abs_lt.1 h1; nlinarith
+  have hdiff : Tendsto (fun t => t * (sqr (pr1 (X t - nsCycle (t + ψ))) + sqr (pr2 (X t))) ^ p -
+      t * sqr (pr2 (X t)) ^ p) atTop (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ (by
+      simpa using (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).const_mul K)
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    set b := sqr (pr1 (X t - nsCycle (t + ψ)))
+    set a := sqr (pr2 (X t))
+    have hb0 : 0 ≤ b := sqr_nonneg _
+    have ha0 : 0 ≤ a := sqr_nonneg _
+    have hbt := hdev1 t ht
+    have hex : Real.exp (-t) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+    have hb1 : b ≤ 1 := hbt.trans
+      (by nlinarith [Real.exp_pos (-t), sq_nonneg (sqr (pr1 (X 0)) - 1)])
+    have ha1 : a ≤ 1 := (hle t ht).trans hs1.le
+    have hpow := abs_pow_sub_pow_le (b + a) a p
+    have hM : max |b + a| |a| ^ (p - 1) ≤ 2 ^ (p - 1) := pow_le_pow_left₀ (by positivity)
+      (max_le (by rw [abs_of_nonneg (by positivity)]; linarith)
+        (by rw [abs_of_nonneg ha0]; linarith)) _
+    rw [add_sub_cancel_right, abs_of_nonneg hb0] at hpow
+    rw [Real.norm_eq_abs, ← mul_sub, abs_mul, abs_of_nonneg ht]
+    have hp0 : (0 : ℝ) ≤ p := Nat.cast_nonneg p
+    calc t * |(b + a) ^ p - a ^ p| ≤ t * (b * p * 2 ^ (p - 1)) := by
+          refine mul_le_mul_of_nonneg_left (hpow.trans ?_) ht
+          exact mul_le_mul_of_nonneg_left hM (by positivity)
+      _ ≤ t * ((sqr (pr1 (X 0)) - 1) ^ 2 * Real.exp (-t) * p * 2 ^ (p - 1)) := by
+          refine mul_le_mul_of_nonneg_left ?_ ht
+          gcongr
+      _ = K * (t * Real.exp (-t)) := by rw [hK]; ring
+  have h := hlim.add hdiff
+  rw [add_zero] at h
+  refine h.congr' (Eventually.of_forall fun t => ?_)
+  ring
 
 end powerlib.Periodic.NeimarkSackerCyclesRate
