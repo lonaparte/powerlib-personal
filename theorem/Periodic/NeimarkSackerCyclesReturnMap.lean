@@ -29,7 +29,11 @@ leaving open that every point of the section starts one. This module closes that
   solutions from it stay in the ball of radius `6` (`norm_le_six_of_solution`), so they solve
   the cut-off field, and the return time of `Π̃` is `2π` there (`sin τ = 0`, `|τ − 2π| < π`):
   on the section `Π̃ = Π`, with the expansion of `nsField_return` (`ℓ₁ = 2πc`); off the section
-  near `p`, `|τ − 2π| < π` and `Π̃` maps into the section.
+  near `p`, `|τ − 2π| < π` and `Π̃` maps into the section, and the first return time is exactly
+  `τ(ξ) = 2π − arg Z₁(ξ)` (`Z₁` turns with unit speed), so `|τ(ξ) − 2π| ≤ π ‖ξ − p‖`
+  (`returnTime_eq_arg`, Jordan's inequality).
+* **Cut-off solutions** (`isIntegralCurveOn_of_cutoff`): a solution on `ℝ` of the cut-off field
+  from `|z₁|² ≤ 5`, `|z₂|² < 1` stays in the ball of radius `6` on `[0, ∞)` and solves `nsField`.
 
 Scope.
 * `ℝ⁴ = Fin 4 → ℝ` (sup norm), solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`); the
@@ -47,15 +51,16 @@ Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poinca
 a cycle), §4.7; Hirsch, Smale and Devaney, *Differential Equations, Dynamical Systems, and an
 Introduction to Chaos*, Ch. 8; the open item of `theorem/Periodic/NeimarkSackerCyclesReturn.lean`
 (Scope: "the existence of solutions for every initial point of the section is not shown here");
-wave-14 brief H5b, item 1.
+wave-14 briefs H5b, item 1, and H5f, item 3 (the first return time off the section).
 
 Results.
 * `contDiff_nsField`; `exists_solution_pr1`, `exists_solution_pr2` (private).
 * **`nsField_exists_unique`** — existence and uniqueness from `|z₂|² < 1`.
 * `not_mem_ray_of_lt` — no return to the ray before `2π`.
 * **`nsField_returnMap`** — the return map as the time-`2π` solution map, with its expansion.
-* `norm_le_six_of_solution` (private); **`nsField_poincareMap`** — the smooth Poincaré map of the
-  cut-off field is the return map on the section.
+* `norm_le_six_of_solution`, `returnTime_eq_arg` (private); `isIntegralCurveOn_of_cutoff`;
+  **`nsField_poincareMap`** — the smooth Poincaré map of the cut-off field is the return map on
+  the section, with the first return time `2π − arg Z₁` off it.
 
 Corrections.
 None: closes the open item named above.
@@ -268,6 +273,165 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
   rw [← join_pr (x t)]
   exact (norm_join_le _ _).trans (by linarith [hb _ hs1, hb _ hs2])
 
+/-- **Solutions of the cut-off field are solutions of `nsField`.** A solution `X` on `ℝ` of the
+field cut off outside the ball of radius `6` with `|z₁(0)|² ≤ 5`, `|z₂(0)|² < 1` stays in that
+ball on `[0, ∞)` and solves `nsField ω c p` there (uniqueness for the smooth cut-off field and
+`norm_le_six_of_solution`). -/
+@[tmio T, powerlib_foundation] theorem isIntegralCurveOn_of_cutoff (ω c : ℝ) (p : ℕ)
+    {X : ℝ → Fin 4 → ℝ}
+    (hX : ∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t)
+    (h1 : sqr (pr1 (X 0)) ≤ 5) (h2 : sqr (pr2 (X 0)) < 1) :
+    (∀ t, 0 ≤ t → ‖X t‖ ≤ 6) ∧ IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0) := by
+  set f := LocalField.localField (fun _ : ℝ => nsField ω c p) 6 0 with hfdef
+  obtain ⟨x, hx0, hx, -⟩ := nsField_exists_unique ω c p h2
+  have hbd := norm_le_six_of_solution hx (by rw [hx0]; exact h1) (by rw [hx0]; exact h2)
+  have hf1 : ContDiff ℝ 1 f := LocalField.contDiff_localField (contDiff_nsField ω c p)
+  have hGd : ∀ (t : ℝ) (z : Fin 4 → ℝ), DifferentiableAt ℝ ((fun _ : ℝ => f) t) z :=
+    fun _ z => (hf1.differentiable one_ne_zero) z
+  have hD : Continuous fun q : ℝ × (Fin 4 → ℝ) => fderiv ℝ ((fun _ : ℝ => f) q.1) q.2 :=
+    (hf1.continuous_fderiv one_ne_zero).comp continuous_snd
+  have hxf : ∀ b, IsIntegralCurveOn x (fun _ => f) (Icc 0 b) := fun b t ht => by
+    show HasDerivWithinAt x (f (x t)) (Icc 0 b) t
+    rw [hfdef, LocalField.localField_eq (hbd t ht.1)]
+    exact (hx t ht.1).mono Icc_subset_Ici_self
+  have hXf : ∀ b, IsIntegralCurveOn X (fun _ => f) (Icc 0 b) := fun b t _ =>
+    (hX t).hasDerivWithinAt
+  have heq : ∀ t, 0 ≤ t → X t = x t := fun t ht =>
+    LocalField.eqOn_of_isIntegralCurveOn_Icc_of_fderiv hGd hD (hXf t) (hxf t) hx0.symm ⟨ht, le_rfl⟩
+  have hb : ∀ t, 0 ≤ t → ‖X t‖ ≤ 6 := fun t ht => by rw [heq t ht]; exact hbd t ht
+  refine ⟨hb, LocalField.isIntegralCurveOn_of_localField (fun t _ => (hX t).hasDerivWithinAt)
+    fun t ht => hb t ht⟩
+
+/-- **The first return time off the section.** For the Poincaré map `Π` of the cut-off field
+(return time `τ`), a point `ξ` within `1/2` of `p₀ = (1, 0, 0, 0)` with `|τ ξ − 2π| < π`,
+`(Π ξ)₁ = 0` and `Π ξ` within `1/2` of `p₀` returns at `τ ξ = 2π − arg Z₁(ξ)` (`Z₁` turns with
+unit speed, `NeimarkSackerCyclesReturn.toComplex_planar_eq`), so `|τ ξ − 2π| ≤ π ‖ξ − p₀‖`
+(Jordan's inequality). -/
+@[tmio T, powerlib_foundation] private theorem returnTime_eq_arg {ω c : ℝ} {p : ℕ} {K : NNReal}
+    (hK : LipschitzWith K (LocalField.localField (fun _ => nsField ω c p) 6 0))
+    {τ : (Fin 4 → ℝ) → ℝ} {ξ : Fin 4 → ℝ} (hξ : ‖ξ - nsCycle 0‖ < 1 / 2)
+    (hτ : |τ ξ - 2 * Real.pi| < Real.pi) (hP1 : poincareMap hK τ ξ 1 = 0)
+    (hP0 : ‖poincareMap hK τ ξ - nsCycle 0‖ < 1 / 2) :
+    τ ξ = 2 * Real.pi - Complex.arg (toComplex (pr1 ξ)) ∧
+      |τ ξ - 2 * Real.pi| ≤ Real.pi * ‖ξ - nsCycle 0‖ := by
+  set f := LocalField.localField (fun _ : ℝ => nsField ω c p) 6 0 with hfdef
+  have hp0 : nsCycle 0 = ![1, 0, 0, 0] := by
+    funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join, unitCycle]
+  have hco : ∀ i, |ξ i - nsCycle 0 i| < 1 / 2 := fun i =>
+    (norm_le_pi_norm (ξ - nsCycle 0) i).trans_lt hξ
+  have h0 := hco 0
+  have h1 := hco 1
+  have h2 := hco 2
+  have h3 := hco 3
+  rw [hp0] at h0 h1 h2 h3
+  simp only [Matrix.cons_val_zero, Matrix.cons_val, sub_zero] at h0 h1 h2 h3
+  obtain ⟨h0a, h0b⟩ := abs_lt.1 h0
+  obtain ⟨h1a, h1b⟩ := abs_lt.1 h1
+  obtain ⟨h2a, h2b⟩ := abs_lt.1 h2
+  obtain ⟨h3a, h3b⟩ := abs_lt.1 h3
+  have hs1 : sqr (pr1 ξ) = ξ 0 ^ 2 + ξ 1 ^ 2 := by simp [sqr]
+  have hs2 : sqr (pr2 ξ) = ξ 2 ^ 2 + ξ 3 ^ 2 := by simp [sqr]
+  have h1' : 0 < sqr (pr1 ξ) := by rw [hs1]; nlinarith
+  have h1'' : sqr (pr1 ξ) ≤ 5 := by rw [hs1]; nlinarith
+  have h2' : sqr (pr2 ξ) < 1 := by rw [hs2]; nlinarith
+  obtain ⟨x, hx0, hx, -⟩ := nsField_exists_unique ω c p h2'
+  have hbd := norm_le_six_of_solution hx (by rw [hx0]; exact h1'') (by rw [hx0]; exact h2')
+  have hxf : IsIntegralCurveOn x (fun _ => f) (Ici 0) := fun t ht => by
+    show HasDerivWithinAt x (f (x t)) (Ici 0) t
+    rw [hfdef, LocalField.localField_eq (hbd t ht)]
+    exact hx t ht
+  have hpi := Real.pi_pos
+  obtain ⟨hτa, hτb⟩ := abs_lt.1 hτ
+  have hτ0 : 0 ≤ τ ξ := by linarith
+  have hPx : poincareMap hK τ ξ = x (τ ξ) := by
+    rw [← hx0]; exact poincareMap_eq hK τ hxf (by rwa [hx0])
+  have hPn0 : 1 / 2 < x (τ ξ) 0 := by
+    have h := (norm_le_pi_norm (poincareMap hK τ ξ - nsCycle 0) 0).trans_lt hP0
+    rw [Pi.sub_apply, hp0, Real.norm_eq_abs, hPx] at h
+    simp only [Matrix.cons_val_zero] at h
+    linarith [(abs_lt.1 h).1]
+  have hPn1 : x (τ ξ) 1 = 0 := by rw [← hPx]; exact hP1
+  have hx1 := (isIntegralCurveOn_pr hx).1
+  have hg1 : Continuous fun s : ℝ => 1 - s := by fun_prop
+  have h1x : 0 < sqr (pr1 (x 0)) := by rw [hx0]; exact h1'
+  have hZ := toComplex_planar_eq hg1 hx1 h1x hτ0
+  simp only [Complex.ofReal_one, one_mul] at hZ
+  set q := Real.sqrt (sqr (pr1 (x (τ ξ))) / sqr (pr1 (x 0))) with hq
+  have hq0 : 0 < q := Real.sqrt_pos.mpr (div_pos (sqr_pos hg1 hx1 h1x hτ0) h1x)
+  set z := toComplex (pr1 ξ) with hz
+  set θ := Complex.arg z with hθ
+  have hzre : z.re = ξ 0 := by simp [hz]
+  have hzim : z.im = ξ 1 := by simp [hz]
+  have hzn : 1 / 2 < ‖z‖ := by
+    have h := Complex.abs_re_le_norm z
+    rw [hzre, abs_of_pos (by linarith)] at h
+    linarith
+  have hz0 : toComplex (pr1 (x 0)) = (‖z‖ : ℂ) * Complex.exp (θ * Complex.I) := by
+    rw [hx0]; exact (Complex.norm_mul_exp_arg_mul_I z).symm
+  have key : toComplex (pr1 (x (τ ξ))) =
+      ((q * ‖z‖ : ℝ) : ℂ) * Complex.exp (((τ ξ + θ : ℝ) : ℂ) * Complex.I) := by
+    rw [hZ, hz0, show (((τ ξ + θ : ℝ) : ℂ) * Complex.I) = (τ ξ : ℂ) * Complex.I + θ * Complex.I
+      by push_cast; ring, Complex.exp_add]
+    push_cast
+    ring
+  have hre := congrArg Complex.re key
+  have him := congrArg Complex.im key
+  rw [Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re, toComplex_re, pr1_apply] at hre
+  rw [Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im, toComplex_im, pr1_apply] at him
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hre him
+  rw [hPn1] at him
+  have hqz : 0 < q * ‖z‖ := mul_pos hq0 (by linarith)
+  have hsin : Real.sin (τ ξ + θ - 2 * Real.pi) = 0 := by
+    rw [Real.sin_sub_two_pi]
+    exact (mul_eq_zero.1 him.symm).resolve_left hqz.ne'
+  have hcos : 0 < Real.cos (τ ξ + θ - 2 * Real.pi) := by
+    rw [Real.cos_sub_two_pi]
+    by_contra hc
+    push Not at hc
+    have := mul_nonpos_of_nonneg_of_nonpos hqz.le hc
+    linarith
+  have hθb : |θ| < Real.pi / 2 :=
+    Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl (by rw [hzre]; linarith))
+  obtain ⟨hθa, hθb'⟩ := abs_lt.1 hθb
+  have hφa : -(Real.pi / 2) < τ ξ + θ - 2 * Real.pi := by
+    by_contra hc
+    push Not at hc
+    have := Real.cos_nonpos_of_pi_div_two_le_of_le (x := -(τ ξ + θ - 2 * Real.pi))
+      (by linarith) (by linarith)
+    rw [Real.cos_neg] at this
+    linarith
+  have hφb : τ ξ + θ - 2 * Real.pi < Real.pi / 2 := by
+    by_contra hc
+    push Not at hc
+    have := Real.cos_nonpos_of_pi_div_two_le_of_le (x := τ ξ + θ - 2 * Real.pi) hc
+      (by linarith)
+    linarith
+  have hφ0 := (Real.sin_eq_zero_iff_of_lt_of_lt (by linarith) (by linarith)).1 hsin
+  have hτeq : τ ξ = 2 * Real.pi - θ := by linarith
+  refine ⟨hτeq, ?_⟩
+  -- `|arg z| ≤ (π/2) |Im z| / |z| ≤ π ‖ξ − p₀‖` (Jordan's inequality)
+  rw [hτeq, show 2 * Real.pi - θ - 2 * Real.pi = -θ by ring, abs_neg]
+  have hsθ : Real.sin |θ| ≤ |ξ 1| / ‖z‖ := by
+    have e : |Real.sin θ| = |ξ 1| / ‖z‖ := by
+      rw [hθ, Complex.sin_arg, abs_div, abs_norm, hzim]
+    rw [← e]
+    rcases le_or_gt 0 θ with h | h
+    · rw [abs_of_nonneg h]; exact le_abs_self _
+    · rw [abs_of_neg h, Real.sin_neg]; exact neg_le_abs _
+  have hJ := (Real.mul_le_sin (abs_nonneg θ) hθb.le).trans hsθ
+  rw [le_div_iff₀ (by linarith)] at hJ
+  have hA : 0 ≤ 2 / Real.pi * |θ| := by positivity
+  have h4 : |θ| / Real.pi ≤ |ξ 1| := by
+    have h5 : 2 / Real.pi * |θ| * (1 / 2) ≤ 2 / Real.pi * |θ| * ‖z‖ :=
+      mul_le_mul_of_nonneg_left hzn.le hA
+    have e : 2 / Real.pi * |θ| * (1 / 2) = |θ| / Real.pi := by field_simp
+    linarith
+  have he1 : |ξ 1| ≤ ‖ξ - nsCycle 0‖ := by
+    calc |ξ 1| = ‖(ξ - nsCycle 0) 1‖ := by simp [hp0]
+      _ ≤ ‖ξ - nsCycle 0‖ := norm_le_pi_norm _ 1
+  rw [div_le_iff₀ hpi] at h4
+  nlinarith
+
 /-- **The Poincaré map of the cycle of `nsField` is its return map** (`p ≥ 1`, `N ≥ 1`). Let
 `f̃ = LocalField.localField nsField 6` be the field cut off outside the ball of radius `6`
 (smooth, globally `K`-Lipschitz, equal to `nsField` on the ball). The Poincaré map
@@ -276,7 +440,8 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
 `p = nsCycle 0 = (1, 0, 0, 0)`) has the fixed point `p`, the strict derivative
 `Mm = sectionMatrix M f̃(p)` and the jet expansion of order `N` with the coefficients
 `PoincareMapJet.poincareJet f̃ nsCycle 2π j`; near `p` (off the section too) its return time
-satisfies `|τ ξ − 2π| < π` and `Π ξ` lies on the section; and on the section near `p`
+satisfies `|τ ξ − 2π| < π` and `Π ξ` lies on the section, with `τ ξ = 2π − arg Z₁(ξ)` and
+`|τ ξ − 2π| ≤ π ‖ξ − p‖` (`returnTime_eq_arg`); and on the section near `p`
 (`ξ 1 = 0`) it is the return map of `nsField`: `Π ξ = x(2π)` for every solution `x` of
 `nsField` from `ξ`, and `|Z₂(Π ξ) − μ (w + 2πc |w|^{2p} w)| ≤ C |w|^{2p+3}`, `w = Z₂(ξ)`,
 `μ = e^{2πiω}` (one `C(c, p)` for all `ω`; for `p = 1` the first Lyapunov coefficient is
@@ -302,6 +467,9 @@ satisfies `|τ ξ − 2π| < π` and `Π ξ` lies on the section; and on the sec
             nsCycle (2 * Real.pi) j (fun _ => e)‖ ≤ C' * ‖e‖ ^ (N + 1)) ∧
       (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
         |τ ξ - 2 * Real.pi| < Real.pi ∧ poincareMap hK τ ξ 1 = 0) ∧
+      (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
+        τ ξ = 2 * Real.pi - Complex.arg (toComplex (pr1 ξ)) ∧
+          |τ ξ - 2 * Real.pi| ≤ Real.pi * ‖ξ - nsCycle 0‖) ∧
       ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 →
         (∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0) →
           poincareMap hK τ ξ = x (2 * Real.pi)) ∧
@@ -350,12 +518,24 @@ satisfies `|τ ξ − 2π| < π` and `Π ξ` lies on the section; and on the sec
     have h := (hsec ξ hξ).2
     rw [hf0, hp0] at h
     simpa [dotProduct, Fin.sum_univ_four] using h
-  refine ⟨K, hfK, τ, min r (1 / 2), lt_min hr (by norm_num), hPp, hPD, ⟨C', ρ, hρ, hb⟩,
-    fun ξ hξ => ⟨(hsec ξ (hξ.trans_le (min_le_left _ _))).1.trans_le (by linarith),
-      hP1 ξ (hξ.trans_le (min_le_left _ _))⟩, fun ξ hξ hξ1 => ?_⟩
+  -- off the section: the first return time is `2π − arg Z₁(ξ)` (`Z₁` turns with unit speed)
+  obtain ⟨r₂, hr₂, hPc⟩ := Metric.continuousAt_iff.1 hPD.continuousAt (1 / 2) (by norm_num)
+  have hτarg : ∀ ξ, ‖ξ - nsCycle 0‖ < min r (min (1 / 2) r₂) →
+      τ ξ = 2 * Real.pi - Complex.arg (toComplex (pr1 ξ)) ∧
+        |τ ξ - 2 * Real.pi| ≤ Real.pi * ‖ξ - nsCycle 0‖ := fun ξ hξ => by
+    have hξr : ‖ξ - nsCycle 0‖ < r := hξ.trans_le (min_le_left _ _)
+    have h2 := hPc (show dist ξ (nsCycle 0) < r₂ by
+      rw [dist_eq_norm]; exact hξ.trans_le ((min_le_right _ _).trans (min_le_right _ _)))
+    rw [hPp, dist_eq_norm] at h2
+    exact returnTime_eq_arg hfK (hξ.trans_le ((min_le_right _ _).trans (min_le_left _ _)))
+      ((hsec ξ hξr).1.trans_le (by linarith)) (hP1 ξ hξr) h2
+  refine ⟨K, hfK, τ, min r (min (1 / 2) r₂), lt_min hr (lt_min (by norm_num) hr₂), hPp, hPD,
+    ⟨C', ρ, hρ, hb⟩, fun ξ hξ => ⟨(hsec ξ (hξ.trans_le (min_le_left _ _))).1.trans_le
+      (by linarith), hP1 ξ (hξ.trans_le (min_le_left _ _))⟩, hτarg, fun ξ hξ hξ1 => ?_⟩
   have hξr : ‖ξ - nsCycle 0‖ < r := hξ.trans_le (min_le_left _ _)
   have hco : ∀ i, |ξ i - nsCycle 0 i| < 1 / 2 := fun i =>
-    (norm_le_pi_norm (ξ - nsCycle 0) i).trans_lt (hξ.trans_le (min_le_right _ _))
+    (norm_le_pi_norm (ξ - nsCycle 0) i).trans_lt
+      (hξ.trans_le ((min_le_right _ _).trans (min_le_left _ _)))
   have h0 := hco 0
   have h2 := hco 2
   have h3 := hco 3

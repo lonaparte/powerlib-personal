@@ -47,6 +47,15 @@ the planar expansion supplied by the caller. This module discharges them for eve
   particular for the starts `p₀ + V x + y x` on the surface; the starts of the geometric branch
   converge to the re-phased cycle exponentially in continuous time
   (`ReturnRate.geom_between_returns`), so both branches of the dichotomy hold in continuous time.
+* **The first flight time** (`nsField_rate`, section conjunct): `τ(ξ) = 2π − arg Z₁(ξ)` near
+  `p₀`, so `τ(p₀ + e) = 2π + O(‖e‖)`, `|τ(p₀ + e) − 2π| ≤ π ‖e‖`
+  (`nsField_poincareMap`).
+* **The exact limit in continuous time** (`nsField_transverse_flow`): every cut-off solution
+  from `|z₁|² ≤ 5`, `0 < ‖W X(0)‖ < 1` solves `nsField` on `[0, ∞)`, and
+  `d/dt ‖W X‖^{−2p} = −2pc + 2pc ‖W X‖²`: for `c < 0`, `t ‖W X(t)‖^{2p} → 1/(2p|c|)` exactly
+  (with `t = 2πk` this is the rate `k ‖w_k‖^{2p} → 1/(4πp|c|)` of the returns); for `c > 0`,
+  from every start (not only on the surface), the exit time from the disc `‖W X‖ < ρ` lies in
+  `[(‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc), (‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc(1 − ρ²))]`.
 * **The escape in continuous time** (`nsField_rate`, `c > 0`): before the exit the returns are
   on the surface with a small transverse coordinate, hence in the ball where `Π` is the flow at
   `τ` (`escape_flow`); the exit is read at `t_e = τ(ξ) + 2π(T − 1)`, `|τ(ξ) − 2π| < π`, and the
@@ -59,9 +68,13 @@ Scope.
 * The discrete rate is that of the returns to the section, in the transverse coordinate
   `W = (ξ₂, ξ₃)`; the surface `y` of the general clauses is the one built by
   `NeimarkSackerJetCandidate` (`y = O(‖x‖^{2p+1})`); the invariant plane itself is treated in the
-  last clause (`c < 0`, starts on the plane). Continuous time gives two-sided bounds only (the
-  factors `e^{±2pK·2π}` of `ReturnRate` are lost), not the limit of `s ‖X(s) − x_*‖^{2p}`; off
-  the plane the first flight time is `τ(p₀ + e) ∈ (π, 3π)`, not `2π`, and is not computed.
+  last clause (`c < 0`, starts on the plane). For the full deviation continuous time gives
+  two-sided bounds only (the factors `e^{±2pK·2π}` of `ReturnRate` are lost); the exact limit is
+  that of the transverse coordinate, `t ‖W X(t)‖^{2p} → 1/(2p|c|)` (`nsField_transverse_flow`).
+  The limit of `s ‖X(s) − x_*(s − t_k)‖^{2p}` in the sup norm of `ℝ⁴` does not exist in general:
+  on the plane `X(s) − x_*(s − 2πk) = (0, 0, z₂(s))` and `z₂` turns with the speed `ω ≠ 0`, so
+  `‖z₂‖_∞ = |z₂| max(|cos φ|, |sin φ|)` oscillates between `|z₂|/√2` and `|z₂|` (not formalized).
+  Off the plane the first flight time is `τ(p₀ + e) = 2π − arg(1 + e₀ + i e₁)`.
 * The invariance of the first nonvanishing radial coefficient across normal forms
   (`Map.NeimarkSackerEscape.radialCoeff_unique`) is not used: the theorems of
   `NeimarkSackerRateReduction` take the normal form from the caller, here `U = z`.
@@ -72,7 +85,7 @@ of `theorem/Periodic/NeimarkSackerCyclesReturnMap.lean` (Scope: "the verdict and
 (`NeimarkSackerRateReduction.ns_rate_of_jet`) are not instantiated for it"); wave-14 briefs H5c,
 item 1 (`p = 1`), and H5d, items 1 (`p ≥ 2`) and 2 (continuous time); H5e, items 1 (continuous
 time off the plane) and 2; H5f, items 1 (the geometric branch in continuous time) and 2 (the
-escape between the returns).
+escape between the returns, general starts) and 3 (the exact limit, the first flight time).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -81,6 +94,8 @@ Results.
   `radPoly_two_terms`, `radialCoeff_nsCoeffs`, `iterate_eq_flow`, `rate_full_of_surface`,
   `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `escape_flow` (private).
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
+* **`nsField_transverse_flow`** — the transverse coordinate in continuous time: the exact limit
+  (`c < 0`) and the escape time from every start (`c > 0`).
 * **`nsField_rate`** — the rate (`c < 0`) and the escape time (`c > 0`) of the returns; the rate
   between the returns, in continuous time, from every start near `p₀` with the rate and on the
   invariant plane (`c < 0`); exponential convergence in continuous time from every start whose
@@ -614,7 +629,7 @@ coordinate at the last return (`flight_bounds`): on the first flight `[0, τ(ξ)
       (by rw [hX0, hξ]; abel)
     simpa using h
   · have hw := (hT (i + 1) hi).2
-    refine flight_bounds hK hxc hX hWy (hy _ hw) hu.1 (by push_cast at hu ⊢; linarith [hu.2]) ?_
+    refine flight_bounds hK hxc hX hWy (hy _ hw) hu.1 (by linarith [hu.2]) ?_
     rw [← hXk i (by omega)]
     exact hsurf (i + 1) hi.le
   · have h := mul_le_mul_of_nonneg_left (show 2 * Real.pi * T ≤
@@ -633,7 +648,8 @@ set_option maxHeartbeats 400000 in
 `μ = e^{2πiω}` with `μᵐ ≠ 1` for `1 ≤ m ≤ 2p + 2`. The cut-off field has a Poincaré map `Π`
 (`nsField_poincareMap`) with `Π(p₀) = p₀`, `p₀ = (1, 0, 0, 0)`, Jacobian `nsSectionMatrix ω`,
 equal near `p₀` on the section `{ξ₁ = 0}` to the time-`2π` map of `nsField` (near `p₀` off the
-section, `|τ − 2π| < π` and `Π` maps into the section), and leaving the plane `p₀ + V x`
+section, `|τ − 2π| < π`, `Π` maps into the section and `τ(ξ) = 2π − arg Z₁(ξ)`, so
+`|τ(ξ) − 2π| ≤ π ‖ξ − p₀‖`), and leaving the plane `p₀ + V x`
 invariant. Its planar expansion `μ w (1 + 2πc |w|^{2p})` is already in normal
 form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc` (`ℓ₁ = 2πc` for `p = 1`):
 * `c < 0`: there are a surface `y = O(‖x‖^{2p+1})` (`W ∘ y = 0`) and `δ > 0` such that the
@@ -677,6 +693,9 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
         (Matrix.toLin' (nsSectionMatrix ω)).toContinuousLinearMap (nsCycle 0) ∧
       (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
         |τ ξ - 2 * Real.pi| < Real.pi ∧ poincareMap hK τ ξ 1 = 0) ∧
+      (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
+        τ ξ = 2 * Real.pi - Complex.arg (toComplex (pr1 ξ)) ∧
+          |τ ξ - 2 * Real.pi| ≤ Real.pi * ‖ξ - nsCycle 0‖) ∧
       (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 →
         ∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0) →
           poincareMap hK τ ξ = x (2 * Real.pi)) ∧
@@ -775,7 +794,7 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   set μ := Complex.exp (2 * Real.pi * ω * Complex.I) with hμdef
   set N := 2 * p + 1 with hNdef
   obtain ⟨C, hC, hPm⟩ := nsField_poincareMap c hp (N := N) (by omega)
-  obtain ⟨K, hK, τ, r, hr, hPp, hPD, ⟨C', ρ, hρ, hb⟩, hoff, hsec⟩ := hPm ω
+  obtain ⟨K, hK, τ, r, hr, hPp, hPD, ⟨C', ρ, hρ, hb⟩, hoff, harg, hsec⟩ := hPm ω
   rw [nsSectionMatrix_eq ω c hp] at hPD hb
   set F := poincareMap hK τ with hFdef
   have hp0 : nsCycle 0 = ![1, 0, 0, 0] := by
@@ -934,6 +953,7 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
       (LocalField.localField (fun _ => nsField ω c p) 6 0 (nsCycle t)) t := fun t => by
     rw [LocalField.localField_eq (hcyc t)]; exact hasDerivAt_nsCycle ω c p t
   refine ⟨K, hK, τ, r₁, hr₁0, hPp, hPD, fun ξ hξ => hoff ξ (hξ.trans_le (min_le_left _ _)),
+    fun ξ hξ => harg ξ (hξ.trans_le (min_le_left _ _)),
     fun ξ hξ hξ1 => (hsec ξ (hξ.trans_le (min_le_left _ _)) hξ1).1, fun x hx => ?_, fun hc => ?_,
     fun hc => ?_, fun hc => ?_⟩
   · exact hplane x ((hVn x).trans_lt hx)
@@ -1097,5 +1117,76 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
     (fun ξ hξ hξ1 => (hsec ξ (hξ.trans_le (min_le_left _ _)) hξ1).2.2) hxs hyw hϑ0 hϑ1 hsm
     (hS e (he.trans_le (min_le_left _ _))) hX hX0 (by omega : 0 < 2 * p) hL0
   exact ⟨fun k => (hsm k).trans_le (min_le_left _ _), hXk, hgeo, hrate⟩
+
+/-- **The transverse coordinate in continuous time**, `p ≥ 1`. Let `X` be a solution on `ℝ` of
+`nsField ω c p` cut off outside the ball of radius `6`, with `|z₁(0)|² ≤ 5` and
+`0 < ‖W X(0)‖ < 1` (`W = nsW`, the Euclidean norm of `z₂`; for instance `X(0) = p₀ + e`,
+`‖e‖ < 1/2`, `W e ≠ 0`). It solves `nsField` on `[0, ∞)`
+(`NeimarkSackerCyclesReturnMap.isIntegralCurveOn_of_cutoff`), and its transverse coordinate obeys
+`d/dt ‖W X‖^{−2p} = −2pc + 2pc ‖W X‖²` (`NeimarkSackerCyclesReturn.inv_sqr_pow_bounds`):
+* while `a ≤ c ‖W X‖² ≤ b` on `[0, t]`,
+  `‖W X(0)‖^{−2p} − 2pc t + 2pa t ≤ ‖W X(t)‖^{−2p} ≤ ‖W X(0)‖^{−2p} − 2pc t + 2pb t`;
+* `c < 0`, **the exact limit**: `t ‖W X(t)‖^{2p} → 1/(2p|c|)`
+  (`NeimarkSackerCyclesReturn.tendsto_mul_sqr_pow`);
+* `c > 0`, **the escape time from every start**: for `0 < ρ < 1`, `‖W X(t)‖ < ρ` as long as
+  `2pc t < ‖W X(0)‖^{−2p} − ρ^{−2p}`, and if `‖W X‖ ≤ ρ` on `[0, t]` then
+  `2pc (1 − ρ²) t ≤ ‖W X(0)‖^{−2p} − ρ^{−2p}`: the exit time from the disc `‖W X‖ < ρ` lies in
+  `[(‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc), (‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc(1 − ρ²))]`. -/
+@[tmio T, powerlib_foundation] theorem nsField_transverse_flow (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
+    {X : ℝ → Fin 4 → ℝ}
+    (hX : ∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t)
+    (h1 : sqr (pr1 (X 0)) ≤ 5) (h0 : 0 < ‖nsW (X 0)‖) (h2 : ‖nsW (X 0)‖ < 1) :
+    (∀ t a b : ℝ, 0 ≤ t → (∀ σ ∈ Icc 0 t, a ≤ c * ‖nsW (X σ)‖ ^ 2 ∧ c * ‖nsW (X σ)‖ ^ 2 ≤ b) →
+      (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - p * (2 * c) * t + p * (2 * a) * t ≤
+          (‖nsW (X t)‖ ^ (2 * p))⁻¹ ∧
+        (‖nsW (X t)‖ ^ (2 * p))⁻¹ ≤
+          (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - p * (2 * c) * t + p * (2 * b) * t) ∧
+    (c < 0 → Tendsto (fun t => t * ‖nsW (X t)‖ ^ (2 * p)) atTop (𝓝 (1 / (p * -(2 * c))))) ∧
+    (0 < c → ∀ ρ : ℝ, 0 < ρ → ρ < 1 →
+      (∀ t, 0 ≤ t → p * (2 * c) * t < (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹ →
+        ‖nsW (X t)‖ < ρ) ∧
+      ∀ t, 0 ≤ t → (∀ σ ∈ Icc 0 t, ‖nsW (X σ)‖ ≤ ρ) →
+        p * (2 * c) * (1 - ρ ^ 2) * t ≤ (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹) := by
+  have hn : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ 2 = sqr (pr2 v) := fun v => by
+    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp [nsW, sqr, sq_abs]
+  have hnp : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ (2 * p) = sqr (pr2 v) ^ p := fun v => by
+    rw [pow_mul, hn]
+  have hs0 : 0 < sqr (pr2 (X 0)) := by rw [← hn]; positivity
+  have hs1 : sqr (pr2 (X 0)) < 1 := by rw [← hn]; nlinarith
+  obtain ⟨-, hXn⟩ := isIntegralCurveOn_of_cutoff ω c p hX h1 hs1
+  have hy := (isIntegralCurveOn_pr hXn).2
+  have hg : Continuous (fun s : ℝ => c * s ^ p * (1 - s)) := by fun_prop
+  have hbd : ∀ t a b : ℝ, 0 ≤ t →
+      (∀ σ ∈ Icc 0 t, a ≤ c * ‖nsW (X σ)‖ ^ 2 ∧ c * ‖nsW (X σ)‖ ^ 2 ≤ b) →
+      (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - p * (2 * c) * t + p * (2 * a) * t ≤
+          (‖nsW (X t)‖ ^ (2 * p))⁻¹ ∧
+        (‖nsW (X t)‖ ^ (2 * p))⁻¹ ≤
+          (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - p * (2 * c) * t + p * (2 * b) * t := by
+    intro t a b ht hab
+    rw [hnp, hnp]
+    exact inv_sqr_pow_bounds hy hs0 ht fun σ hσ => by rw [← hn]; exact hab σ hσ
+  have hpos : ∀ t, 0 ≤ t → 0 < ‖nsW (X t)‖ := fun t ht => by
+    have := sqr_pos hg hy hs0 ht
+    rw [← hn] at this
+    exact norm_pos_iff.2 fun h => by rw [h] at this; simp at this
+  refine ⟨hbd, fun hc => ?_, fun hc ρ hρ0 hρ1 => ⟨fun t ht hlt => ?_, fun t ht hρ => ?_⟩⟩
+  · simp_rw [hnp]
+    exact tendsto_mul_sqr_pow hp hc hy hs0 hs1
+  · have h := (hbd t 0 (c * 2) ht fun σ hσ => ⟨by positivity, by
+      have h3 := sqr_le_two hy hs1 hσ.1
+      rw [← hn] at h3
+      exact mul_le_mul_of_nonneg_left h3 hc.le⟩).1
+    have h4 : (ρ ^ (2 * p))⁻¹ < (‖nsW (X t)‖ ^ (2 * p))⁻¹ := by
+      simp only [mul_zero] at h
+      linarith
+    rw [inv_lt_inv₀ (by positivity) (pow_pos (hpos t ht) _)] at h4
+    exact (pow_lt_pow_iff_left₀ (norm_nonneg _) hρ0.le (by omega)).1 h4
+  · have h := (hbd t 0 (c * ρ ^ 2) ht fun σ hσ => ⟨by positivity,
+      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hρ σ hσ) 2) hc.le⟩).2
+    have h4 : (ρ ^ (2 * p))⁻¹ ≤ (‖nsW (X t)‖ ^ (2 * p))⁻¹ := by
+      rw [inv_le_inv₀ (pow_pos hρ0 _) (pow_pos (hpos t ht) _)]
+      exact pow_le_pow_left₀ (norm_nonneg _) (hρ t ⟨ht, le_rfl⟩) _
+    nlinarith
 
 end powerlib.Periodic.NeimarkSackerCyclesRate
