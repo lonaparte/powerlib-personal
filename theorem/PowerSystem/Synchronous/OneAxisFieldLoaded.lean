@@ -61,7 +61,12 @@ With the pump `g = u A₁ r̄` (`pump`), for all small `ε > 0` the forced orbit
     (9ν² + σ²)(D̂/(2H))² + (V̂/T'_{d0})² ω₀² P` with `P = thresholdPoly` a polynomial in
     `ω₀, K₂/(2H), 1/τ, σ, ν` and the slopes and curvatures `K₁δ/(2H)`, `K₁E/(2H)`,
     `K₄δ/T'_{d0}`, `K₁δE/(2H)`, `K₄δδ/T'_{d0}` (the curvature `K₁δδ` drops out); the
-    denominator is positive, so the verdict is the sign of `N`.
+    denominator is positive, so the verdict is the sign of `N`;
+  - the pump modulus in closed form (`pump_norm_sq`): `|g|² = (V̂/T'_{d0})² ω₀² M /
+    (36 ν⁶ (ν² + σ²)(4ν² + σ²))` with `M = pumpPoly` a quadratic form in `K₁δ/(2H)`, `K₁E/(2H)`,
+    `K₄δ/T'_{d0}`; on the threshold this eliminates `D̂` and `V̂`:
+    `N = (V̂/T'_{d0})² ω₀² S`, `S = thresholdSign = 6σ(σ − 1/τ)(ν² − 3σ²)(4ν² + σ²)(9ν² + σ²) M
+    + P`, and the verdict is the sign of `S` (`thresholdMixed_eq`, `orbit_at_threshold`).
 At no load (`δ₀ = 0`, `D₀ = 0`) the pair and the pump are those of `OneAxisFieldPumped`
 (`σ = 1/τ`, `|λ₁| = D̂/(4H)`).
 
@@ -78,8 +83,9 @@ Model boundary.
 * Statements for all sufficiently small `ε > 0`, solutions near the forced orbit (deviation
   coordinates). `Φ` is expanded in the Heffron-Phillips data `K₁, …, K₄`, their slopes and
   curvatures, `H`, `T'_{d0}`, `D̂`, `V̂`, `σ`, `ν` (`thresholdMixed_eq`), not further in
-  `(X_d, X'_d, X_q, X_e, V, δ₀, E₀)`; on the threshold `V̂` is not eliminated through `|g|²`.
-  Not covered: `N = 0` (third order), detuning, AVR, PSS, saturation.
+  `(X_d, X'_d, X_q, X_e, V, δ₀, E₀)`; on the threshold `D̂` and `V̂` are eliminated through
+  `|g|²` (`pump_norm_sq`), leaving `S`.
+  Not covered: `S = 0` (third order), detuning, AVR, PSS, saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the
@@ -103,7 +109,7 @@ Results.
 * `Loaded.dxMat`, `Loaded.K1δδ`, `Loaded.K1δE`, `Loaded.K4δδ`, `Loaded.hZero`, `Loaded.hTwo`,
   `Loaded.res`, `Loaded.w0`, `Loaded.w1`, `Loaded.w2`, `Loaded.y2`, `Loaded.R2`, `Loaded.R2c`,
   `Loaded.R2f`, `Loaded.R2s`, `Loaded.thresholdMixed`, `Loaded.thresholdPoly`,
-  `Loaded.thresholdNum` — the second-order data.
+  `Loaded.thresholdNum`, `Loaded.pumpPoly`, `Loaded.thresholdSign` — the second-order data.
 * `matX_field`, `matX_point`, `fderivW_field`, `smDx_field`, `smDx_point`,
   `smM1_field`, `smM1_point`, `smA1_point` — the derivatives at every point and at the loaded
   operating point; `eigen_data`, `forced_response` — the modal data and the forced response;
@@ -111,7 +117,8 @@ Results.
 * `fderiv2_point`, `smH2_point`, `smH0_point`, `smH2c_point`, `smB2_point`,
   `second_order_response`, `R2_eq`, `R2_harmonic`, `shift_dot` — the second-order data in closed
   form; `orbitMixed_eq` — the decisive quantity `Δ = (π/ν) Φ` on the threshold;
-  `thresholdMixed_eq` — `Φ` as one real rational expression with sign numerator `N`.
+  `thresholdMixed_eq` — `Φ` as one real rational expression with sign numerator `N`, and
+  `N = (V̂/T'_{d0})² ω₀² S` on the threshold; `pump_norm_sq` — `|g|²` in closed form.
 * `orbit_exp_stable`, `orbit_unstable`, `orbit_at_threshold` — the nonlinear forced orbit below,
   above and on the threshold.
 
@@ -1100,6 +1107,117 @@ def thresholdMixed : ℝ :=
   · simp only [Fin.isValue, Matrix.cons_val, mul_zero, zero_add]
     rw [hwd, hwa]; push_cast; ring
 
+/-- The quadratic form `M` of the pump modulus (`pump_norm_sq`) in the slopes `α`, `β`, `γ` of
+the pump. -/
+def pumpPoly (w c e s ν α β γ : ℝ) : ℝ :=
+  α ^ 2 * (c ^ 2 * w ^ 2 * (e ^ 2 + ν ^ 2)) +
+    α * β * (2 * c * w * (2 * e ^ 4 + 2 * e ^ 3 * s - e ^ 2 * ν ^ 2 + 2 * e * ν ^ 2 * s -
+      3 * ν ^ 4)) + α * γ * (-2 * c ^ 3 * e * w ^ 2) +
+    β ^ 2 * ((e ^ 2 + ν ^ 2) * (4 * e ^ 4 + 8 * e ^ 3 * s - 11 * e ^ 2 * ν ^ 2 + 4 * e ^ 2 * s ^ 2 -
+      10 * e * ν ^ 2 * s + 9 * ν ^ 4 + ν ^ 2 * s ^ 2)) +
+    β * γ * (-2 * c ^ 2 * w * (2 * e ^ 3 + 2 * e ^ 2 * s - 2 * e * ν ^ 2 + ν ^ 2 * s)) +
+    γ ^ 2 * (c ^ 4 * w ^ 2)
+
+/-- The pump `g = u A₁ r̄` of the closed-form modal data (`hopf_closed`) has
+`|g|² = V² w² M / (36 ν⁶ (ν² + s²)(4ν² + s²))`, `M = pumpPoly`. -/
+@[tmio T, powerlib_foundation] private theorem pump_closed {w c e s ν V α β γ : ℝ}
+    (hw : w ≠ 0) (hc : c ≠ 0) (hν : 0 < ν) (hs : 0 < s)
+    {u r : Fin 3 → ℂ} {A1 : Matrix (Fin 3) (Fin 3) ℂ}
+    (hu : u = ![((-e/(2*w*(ν^2 + s^2)) : ℝ) : ℂ) + ((-(e*s + ν^2 + s^2)/(2*ν*w*(ν^2 + s^2)) : ℝ) :
+      ℂ) * I, ((-1/(2*(ν^2 + s^2)) : ℝ) : ℂ) + ((-s/(2*ν*(ν^2 + s^2)) : ℝ) : ℂ) * I, ((-c*(-e +
+      s)/(2*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) + ((c*(e*s + ν^2)/(2*ν*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ)
+      : ℂ) * I])
+    (hr : r = ![((-e*w : ℝ) : ℂ) + ((ν*w : ℝ) : ℂ) * I, ((-ν^2 : ℝ) : ℂ) + ((-e*ν : ℝ) : ℂ) * I,
+      ((-(e + s)*(e^2 + ν^2)/c : ℝ) : ℂ)])
+    (hA1 : A1 = !![0, 0, 0; -((α : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I) + (β : ℂ) * (((-V*(e^2*s + 4*e*ν^2 + e*s^2 +
+      ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2 + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I)), 0, -((β : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((2*V*c*w/(3*ν*(4*ν^2
+      + s^2)) : ℝ) : ℂ) * I)); -((γ : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I)), 0, 0]) :
+    ‖u ⬝ᵥ (A1 *ᵥ star r)‖ ^ 2 = V ^ 2 * w ^ 2 * pumpPoly w c e s ν α β γ /
+      (36 * ν ^ 6 * (ν ^ 2 + s ^ 2) * (4 * ν ^ 2 + s ^ 2)) := by
+  have hν0 : ν ≠ 0 := hν.ne'
+  have h1 : ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h2 : 4 * ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h3 : e ^ 2 + ν ^ 2 ≠ 0 := by positivity
+  have hg : u ⬝ᵥ (A1 *ᵥ star r) = ((-V*w*(-3*α*c*e^3*s*w - 2*α*c*e^2*ν^2*w + α*c*e^2*s^2*w -
+      3*α*c*e*ν^2*s*w - 2*α*c*ν^4*w + α*c*ν^2*s^2*w - 6*β*e^5*s - 6*β*e^4*ν^2 - 3*β*e^4*s^2 +
+      3*β*e^3*s^3 - 3*β*e^2*ν^2*s^2 + 6*β*e*ν^4*s + 3*β*e*ν^2*s^3 + 6*β*ν^6 + 3*c^2*e^2*γ*s*w +
+      4*c^2*e*γ*ν^2*w - 2*c^2*e*γ*s^2*w - 3*c^2*γ*ν^2*s*w)/(6*ν^2*(e^2 + ν^2)*(ν^2 + s^2)*(4*ν^2 +
+      s^2)) : ℝ) : ℂ) + ((V*w*(-2*α*c*e^3*ν^2*w + α*c*e^3*s^2*w + 3*α*c*e^2*ν^2*s*w - 2*α*c*e*ν^4*w
+      + α*c*e*ν^2*s^2*w + 3*α*c*ν^4*s*w - 4*β*e^5*ν^2 + 2*β*e^5*s^2 + 5*β*e^4*ν^2*s + 2*β*e^4*s^3 +
+      4*β*e^3*ν^4 + 7*β*e^3*ν^2*s^2 - 2*β*e^2*ν^4*s + β*e^2*ν^2*s^3 + 8*β*e*ν^6 + 5*β*e*ν^4*s^2 -
+      7*β*ν^6*s - β*ν^4*s^3 + 2*c^2*e^2*γ*ν^2*w - c^2*e^2*γ*s^2*w - 6*c^2*e*γ*ν^2*s*w -
+      2*c^2*γ*ν^4*w + c^2*γ*ν^2*s^2*w)/(6*ν^3*(e^2 + ν^2)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) * I
+      := by
+    rw [hu, hA1, hr]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  rw [hg, Complex.sq_norm, Complex.normSq_add_mul_I, pumpPoly]
+  field_simp
+  ring
+/-- **The pump modulus in closed form.** At the Hopf point the pump `g = u A₁ r̄` has
+`|g|² = (V̂/T'_{d0})² ω₀² M / (36 ν⁶ (ν² + σ²)(4ν² + σ²))` with `M = pumpPoly` a quadratic form
+in the slopes `K₁δ/(2H)`, `K₁E/(2H)`, `K₄δ/T'_{d0}` with coefficients in `ω₀, K₂/(2H), 1/τ, σ, ν`.
+So the threshold `|g/2|² = |λ₁|²` reads
+`(V̂/T'_{d0})² ω₀² M = 36 ν⁶ (4ν² + σ²)(1/τ² + ν²)(D̂/(2H))²` (`shift_norm_sq`). -/
+@[tmio M, powerlib_domain] theorem pump_norm_sq (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
+    (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) :
+    ‖m.pump‖ ^ 2 = (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * pumpPoly m.ω₀ (-m.K2 / (2 * m.H))
+      (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H)) (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) /
+      (36 * m.ν ^ 6 * (m.ν ^ 2 + m.sigma ^ 2) * (4 * m.ν ^ 2 + m.sigma ^ 2)) := by
+  have hK : m.K3 ≠ 0 := by
+    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
+  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
+    simp only [sigma, tau]; ring
+  have hes : -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 := by
+    rw [show -1 / (m.K3 * m.Td0) + m.sigma = m.D0 / (2 * m.H) by simp only [sigma, tau]; ring]
+    exact div_ne_zero hD0 (by positivity)
+  rw [hb] at h1 h2
+  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
+      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
+  have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
+      -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) := by
+    linear_combination (-1 / (m.K3 * m.Td0)) * hA - h2
+  rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
+  set e := -1 / (m.K3 * m.Td0) with he
+  set c := -m.K2 / (2 * m.H) with hcd
+  set V := m.Vh / m.Td0 with hV
+  set α := m.K1δ / (2 * m.H) with hα
+  set β := m.K1E / (2 * m.H) with hβ'
+  set γ := m.K4δ / m.Td0 with hγ'
+  set w := m.ω₀ with hw
+  set s := m.sigma with hs
+  set ν := m.ν with hνd
+  obtain ⟨hc, hr, hu, -, -, hz⟩ := hopf_closed hω.ne' hν hσ hes hA hD V
+  have hu' : m.leftVec = ![((-e/(2*w*(ν^2 + s^2)) : ℝ) : ℂ) + ((-(e*s + ν^2 + s^2)/(2*ν*w*(ν^2 +
+      s^2)) : ℝ) : ℂ) * I, ((-1/(2*(ν^2 + s^2)) : ℝ) : ℂ) + ((-s/(2*ν*(ν^2 + s^2)) : ℝ) : ℂ) * I,
+      ((-c*(-e + s)/(2*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) + ((c*(e*s + ν^2)/(2*ν*(e^2 + ν^2)*(ν^2 +
+      s^2)) : ℝ) : ℂ) * I] := by
+    simp only [leftVec]; rw [hb]; exact hu
+  have hz' : m.z = ![((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I, ((-4*V*c/(3*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*c*s/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I,
+      ((-V*(e^2*s + 4*e*ν^2 + e*s^2 + ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2
+      + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I] := by
+    simp only [z]; rw [hb]; exact hz
+  have hA1 : m.pumpMatrix = !![0, 0, 0; -((α : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I) + (β : ℂ) * (((-V*(e^2*s + 4*e*ν^2 + e*s^2 +
+      ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2 + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I)), 0, -((β : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((2*V*c*w/(3*ν*(4*ν^2
+      + s^2)) : ℝ) : ℂ) * I)); -((γ : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I)), 0, 0] := by
+    simp only [pumpMatrix, hz']
+    ext i j; fin_cases i <;> fin_cases j <;> simp [hα, hβ', hγ']
+    all_goals ring
+  exact pump_closed hω.ne' hc hν hσ hu' hr hA1
+
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 20000 in
 /-- The fourth-order numerator `P` of the threshold quantity (`thresholdMixed_eq`). -/
@@ -1616,13 +1734,29 @@ def thresholdNum : ℝ :=
       m.ν (m.K1δ / (2 * m.H)) (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δE / (2 * m.H))
       (m.K4δδ / m.Td0)
 
+/-- The sign of the decisive quantity on the threshold, free of `D̂` and `V̂`
+(`thresholdMixed_eq`): `S = 6σ(σ − 1/τ)(ν² − 3σ²)(4ν² + σ²)(9ν² + σ²) M + P` with
+`M = pumpPoly ω₀ (−K₂/(2H)) (−1/τ) σ ν (K₁δ/(2H)) (K₁E/(2H)) (K₄δ/T'_{d0})` (`pump_norm_sq`) and
+`P = thresholdPoly ω₀ (−K₂/(2H)) (−1/τ) σ ν (K₁δ/(2H)) (K₁E/(2H)) (K₄δ/T'_{d0}) (K₁δE/(2H))
+(K₄δδ/T'_{d0})`. -/
+def thresholdSign : ℝ :=
+  6 * m.sigma * (-1 / m.tau + m.sigma) * (m.ν ^ 2 - 3 * m.sigma ^ 2) *
+      (4 * m.ν ^ 2 + m.sigma ^ 2) * (9 * m.ν ^ 2 + m.sigma ^ 2) *
+      pumpPoly m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
+        (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) +
+    thresholdPoly m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
+      (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δE / (2 * m.H)) (m.K4δδ / m.Td0)
+
 /-- **The decisive second-order quantity on the threshold is one real rational expression in
 the machine parameters.** At the Hopf point, with `c = D̂/(2H)`,
 `Φ = c N / (1728 ν⁶ σ (ν² + σ²)³ (4ν² + σ²)² (9ν² + σ²))`, `N = thresholdNum`: the resolvents of
 `hopfChar = (s² + ν²)(s + σ)` at `0`, `2jν`, `4jν` and of the field pole at `−σ ∓ jν`, `−σ − 3jν`
 are cleared, the modal vectors, `z`, `w₀`, `w₁` are substituted (`hopf_closed`,
 `hopfRes_closed`), and the curvature `K₁δδ = ∂²K₁/∂δ²` and the harmonic `R2s` drop out. The
-denominator is positive, so for `D̂ > 0` the sign of `Φ` is the sign of the polynomial `N`. -/
+denominator is positive, so for `D̂ > 0` the sign of `Φ` is the sign of the polynomial `N`. On the
+threshold `|g/2|² = |λ₁|²` the closed form of `|g|²` (`pump_norm_sq`) eliminates `D̂`:
+`N = (V̂/T'_{d0})² ω₀² S` with `S = thresholdSign`
+`= 6σ(σ − 1/τ)(ν² − 3σ²)(4ν² + σ²)(9ν² + σ²) M + P`. -/
 @[tmio M, powerlib_domain] theorem thresholdMixed_eq (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
     (hD0 : m.D0 ≠ 0)
@@ -1631,15 +1765,33 @@ denominator is positive, so for `D̂ > 0` the sign of `Φ` is the sign of the po
     (hσ : 0 < m.sigma) :
     m.thresholdMixed = m.Dh / (2 * m.H) * m.thresholdNum /
       (1728 * m.ν ^ 6 * m.sigma * (m.ν ^ 2 + m.sigma ^ 2) ^ 3 * (4 * m.ν ^ 2 + m.sigma ^ 2) ^ 2 *
-        (9 * m.ν ^ 2 + m.sigma ^ 2)) := by
-  rw [m.thresholdMixed_two hH hT ha hd hω hν hD0 hβ hγ hσ, thresholdNum]
+        (9 * m.ν ^ 2 + m.sigma ^ 2)) ∧
+    (‖m.pump / 2‖ ^ 2 =
+      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) →
+      m.thresholdNum = (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * m.thresholdSign) := by
   have hν0 : m.ν ≠ 0 := hν.ne'
   have hs0 : m.sigma ≠ 0 := hσ.ne'
   have h1 : m.ν ^ 2 + m.sigma ^ 2 ≠ 0 := by positivity
   have h2 : 4 * m.ν ^ 2 + m.sigma ^ 2 ≠ 0 := by positivity
   have h3 : 9 * m.ν ^ 2 + m.sigma ^ 2 ≠ 0 := by positivity
-  field_simp
-  ring
+  refine ⟨?_, fun hthr => ?_⟩
+  · rw [m.thresholdMixed_two hH hT ha hd hω hν hD0 hβ hγ hσ, thresholdNum]
+    field_simp
+    ring
+  rw [norm_div, div_pow, m.pump_norm_sq hH hT ha hd hω hν hD0 hβ hγ hσ] at hthr
+  have hH0 : m.H ≠ 0 := hH.ne'
+  have key : (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * pumpPoly m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau)
+      m.sigma m.ν (m.K1δ / (2 * m.H)) (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) =
+      36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * ((-1 / m.tau) ^ 2 + m.ν ^ 2) *
+        (m.Dh / (2 * m.H)) ^ 2 := by
+    have h4 : (‖(2 : ℂ)‖ : ℝ) = 2 := by simp
+    rw [h4, div_div, div_eq_iff (by positivity)] at hthr
+    rw [hthr]
+    field_simp
+    ring
+  rw [thresholdNum, thresholdSign]
+  linear_combination -6 * m.sigma * (-1 / m.tau + m.sigma) * (m.ν ^ 2 - 3 * m.sigma ^ 2) *
+      (4 * m.ν ^ 2 + m.sigma ^ 2) * (9 * m.ν ^ 2 + m.sigma ^ 2) * key
 
 /-- **On the threshold the nonlinear forced orbit is decided at second order, with the
 second-order data in closed form.** At the Hopf point, for `D̂ > 0` and `|g/2|² = |λ₁|²`: the
@@ -1649,8 +1801,10 @@ variational matrix is `A₂ = R2` (`R2_eq`), and the decisive quantity
 `Δ = orbitMixed P Q (−σ) 2ν A₀' A₁ A₂` of the machine's modal coordinates
 `P = [Re r, −Im r, r₃]`, `Q = [2 Re u; 2 Im u; u₃]` is `(π/ν) Φ` with the closed form
 `Φ = thresholdMixed` (`orbitMixed_eq`), and `Φ` has the sign of `N = thresholdNum`
-(`thresholdMixed_eq`): `N > 0` gives for all small `ε > 0` a locally exponentially stable
-forced orbit, `N < 0` an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`). -/
+(`thresholdMixed_eq`); on the threshold `N = (V̂/T'_{d0})² ω₀² S` with `V̂ ≠ 0`, so `Φ` has the
+sign of `S = thresholdSign = 6σ(σ − 1/τ)(ν² − 3σ²)(4ν² + σ²)(9ν² + σ²) M + P`, free of `D̂` and
+`V̂` (`pump_norm_sq`): `S > 0` gives for all small `ε > 0` a locally exponentially stable
+forced orbit, `S < 0` an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`). -/
 @[tmio M, powerlib_domain] theorem orbit_at_threshold (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
     (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
@@ -1666,7 +1820,7 @@ forced orbit, `N < 0` an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`
       (∀ t, HasDerivAt y₂ (matX m.field m.point *ᵥ y₂ t +
         smH2 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z t) t) → y₂ = m.y2) ∧
     ∃ c, 0 ≤ c ∧
-      (0 < m.thresholdNum →
+      (0 < m.thresholdSign →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
           (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -1677,7 +1831,7 @@ forced orbit, `N < 0` an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`
               (Ici s) →
             ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
               ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖) ∧
-      (m.thresholdNum < 0 →
+      (m.thresholdSign < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
           (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -1723,13 +1877,26 @@ forced orbit, `N < 0` an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`
   rw [hR2, hE] at h
   have hT2 : 0 < 2 * Real.pi / (2 * m.ν) := by positivity
   obtain ⟨c, hc, h1, h2⟩ := h
-  have hN := m.thresholdMixed_eq hH hT ha hd hω hν hD0 hβ hγ hσ
+  obtain ⟨hN, hNS⟩ := m.thresholdMixed_eq hH hT ha hd hω hν hD0 hβ hγ hσ
   have hden : 0 < 1728 * m.ν ^ 6 * m.sigma * (m.ν ^ 2 + m.sigma ^ 2) ^ 3 *
       (4 * m.ν ^ 2 + m.sigma ^ 2) ^ 2 * (9 * m.ν ^ 2 + m.sigma ^ 2) := by positivity
   have hk : 0 < m.Dh / (2 * m.H) := by positivity
+  have hV : 0 < (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 := by
+    rcases (by positivity : (0 : ℝ) ≤ (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2).lt_or_eq with h0 | h0
+    · exact h0
+    · exfalso
+      have hp := m.pump_norm_sq hH hT ha hd hω hν hD0 hβ hγ hσ
+      rw [← h0, zero_mul, zero_div] at hp
+      have hl : 0 < m.Dh / (4 * m.H) := by positivity
+      have hpos : 0 < (m.Dh / (4 * m.H)) ^ 2 *
+          ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by positivity
+      rw [← hthr, norm_div, div_pow, hp, zero_div] at hpos
+      exact lt_irrefl _ hpos
+  rw [hNS hthr] at hN
   refine ⟨c, hc, fun hp => h1 (mul_pos hT2 ?_), fun hn => h2 (mul_neg_of_pos_of_neg hT2 ?_)⟩
-  · rw [hN]; exact div_pos (mul_pos hk hp) hden
-  · rw [hN]; exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hk hn) hden
+  · rw [hN]; exact div_pos (mul_pos hk (mul_pos hV hp)) hden
+  · rw [hN]; exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hk (mul_neg_of_pos_of_neg hV hn))
+      hden
 
 end Loaded
 
