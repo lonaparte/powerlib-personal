@@ -232,8 +232,11 @@ every `‖e‖ < δ` converges geometrically, `‖Pᵏ(p + e) − p‖ ≤ C ϑ�
   refine ⟨fun h => ?_, fun h hP' => hun h (hLS.mpr hP')⟩
   obtain ⟨hr, ⟨δ, hδ, A, hA, B, hB, hrB⟩, hsec, hfast⟩ := hst h
   have hP' := hLAS hr
-  obtain ⟨δd, hδd, hdi⟩ := ReducedMapRate.dichotomy_of_reduced hWV hWy hy0 hρ' hcj hϑ0 hϑ1 hψ
-    hsh hP'.1 (by norm_num : 0 < 2) ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩
+  obtain ⟨δd, hδd, ad, had, hdi'⟩ := ReducedMapRate.dichotomy_of_reduced hWV hWy hy0 hρ' hcj
+    hϑ0 hϑ1 hψ hsh hP'.1 (by norm_num : 0 < 2) ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩
+  have hdi : ∀ e : ℝⁿ, ‖e‖ < δd → (∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∨
+      ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ 2 :=
+    fun e he => (hdi' e he).1.imp id fun h => ⟨ad, had, h⟩
   refine ⟨hP', (hrate hP'.1 4 (by norm_num)).1 ⟨δ, hδ, A, hA, B, hB, fun x hx k => (hrB x hx k).1⟩,
     ⟨δd, hδd, C, ϑ, hϑ0, hϑ1, hdi⟩, y, hy, hWy, ⟨ρ', hρ', fun x hx => ?_⟩,
     (hrate hP'.1 2 (by norm_num)).2 ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩,

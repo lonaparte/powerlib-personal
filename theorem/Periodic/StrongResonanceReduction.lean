@@ -301,9 +301,9 @@ polynomial `σ` as its jet of order three (no non-resonance is used). -/
   refine ⟨r, C, ρ / 2, half_pos hρ, fun x hx => ?_, hLAS, hLS, y, hy, hWy,
     ⟨ρ', hρ', fun x hx => ?_⟩, fun h => ⟨(hrate h 2 (by norm_num)).1,
       (hrate h 2 (by norm_num)).2, fun hlo => by
-        obtain ⟨δ, hδ, hdi⟩ := ReducedMapRate.dichotomy_of_reduced hWV hWy hy0 hρ' hcj hϑ0 hϑ1
-          hψ hsh h (by norm_num : 0 < 2) hlo
-        exact ⟨δ, hδ, Cs, ϑ, hϑ0, hϑ1, hdi⟩⟩⟩
+        obtain ⟨δ, hδ, a, ha, hdi⟩ := ReducedMapRate.dichotomy_of_reduced hWV hWy hy0 hρ' hcj
+          hϑ0 hϑ1 hψ hsh h (by norm_num : 0 < 2) hlo
+        exact ⟨δ, hδ, Cs, ϑ, hϑ0, hϑ1, fun e he => (hdi e he).1.imp id fun h => ⟨a, ha, h⟩⟩⟩⟩
   · have := hball (show dist x 0 < ρ by rw [dist_zero_right]; linarith [half_lt_self hρ])
     rwa [norm_pow, norm_norm] at this
   · have hW' : W (P (p + (V x + y x)) - p) = r x := by

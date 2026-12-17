@@ -31,16 +31,20 @@ Lyapunov stability. This module transfers the **algebraic rate**.
   geometrically, `‖Pᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖` (asymptotic phase `ψ e = 0`, the strong stable
   fibre), or has `a ≤ k ‖Pᵏ(p + e) − p‖^q` for all large `k` (`ψ e ≠ 0`: the shadowed surface
   orbit keeps `k ‖rᵏ(ψ e)‖^q ≥ 1/(2B²)` and `k (ϑ^q)ᵏ → 0` makes the shadowing error at most
-  half of it); with the upper rate of the first part this is the two-sided rate.
+  half of it); with the upper rate of the first part this is the two-sided rate. The branches
+  exclude each other, so each is characterized by the phase: geometric iff `ψ e = 0`; the
+  constant `a` is the same for every start.
 
 Scope.
 * Maps of `ℝⁿ = EuclideanSpace ℝ (Fin n)` with the semantics of `theorem/Map/Defs.lean`; the
   conjugacy on the surface, the shadowing estimate and Lyapunov stability are hypotheses (the
   conclusions of `NeimarkSackerReduction.exists_reduced_map_of_candidate_pair_taylor`, and the
   reduction principle).
-* Off the surface there is no lower bound uniform in `e`: an orbit on the strong stable fibre of
-  `p` (`ψ e = 0`) converges geometrically, and the constant `a` of the lower rate of the other
-  orbits depends on `e` (`dichotomy_of_reduced`).
+* Off the surface there is no lower bound `‖e‖^q ≤ B ‖Pᵏ(p + e) − p‖^q (1 + B k ‖e‖^q)` uniform
+  in `e`: an orbit on the strong stable fibre of `p` (`ψ e = 0`) converges geometrically. The
+  constant of the eventual lower rate of the other orbits is uniform,
+  `a = 1/(2B²(2(‖W‖ + 1))^q)` (`dichotomy_of_reduced`); only the index from which it holds
+  depends on the start (through `‖ψ e‖` and `‖e‖`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Carr, *Applications of Centre Manifold Theory* (1981), Ch. 2 (asymptotic phase:
@@ -53,6 +57,8 @@ Results.
   invariant surface, and the upper rate on it for the orbits that keep a condition.
 * **`dichotomy_of_reduced`** — every orbit near `p` converges geometrically or keeps the lower
   rate (through the asymptotic phase).
+* **`surface_orbit_of_reduced`** — the orbits on the surface read by `W` as `r`-orbits, with
+  comparable norms.
 
 Corrections.
 None: an extension (rates through the centre-manifold reduction).
@@ -355,15 +361,68 @@ stays in the `ρ`-ball shadow the orbit of `r` from `ψ e` (`‖ψ e‖ ≤ C �
       _ ≤ L ^ q * (B * (M ^ q * Z ^ q)) := by gcongr
       _ = L ^ q * B * M ^ q * Z ^ q := by ring
 
+/-- **The orbits on the surface.** In the setting of `rate_of_reduced` (conjugacy
+`P(p + V x + y x) = p + V(r x) + y(r x)` for `‖V x + y x‖ < ρ`, `W V = I`, `W y = 0`, `y`
+1-Lipschitz with `y 0 = 0`, `p` Lyapunov stable for `P`) there is `δ > 0` such that for every
+`‖x‖ < δ` and every `j` the `P`-orbit from `p + V x + y x` stays on the surface and is read by
+`W`: `W(Pʲ(p + V x + y x) − p) = rʲ x`, with
+`‖rʲ x‖ ≤ (‖W‖ + 1) ‖Pʲ(p + V x + y x) − p‖ ≤ (‖W‖ + 1)(‖V‖ + 1) ‖rʲ x‖`. Every property of the
+`r`-orbits stated through `‖rᵏ x‖` and a condition on `rʲ x` is thereby a property of the
+`P`-orbits on the surface. -/
+@[tmio T, powerlib_foundation] theorem surface_orbit_of_reduced {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
+    {r : ℝ² → ℝ²} {V : ℝ² →L[ℝ] ℝⁿ} {W : ℝⁿ →L[ℝ] ℝ²} {y : ℝ² → ℝⁿ}
+    (hWV : ∀ x, W (V x) = x) (hWy : ∀ x, W (y x) = 0) (hy : LipschitzWith 1 y) (hy0 : y 0 = 0)
+    {ρ : ℝ} (hρ : 0 < ρ)
+    (hconj : ∀ x, ‖V x + y x‖ < ρ → P (p + (V x + y x)) = p + (V (r x) + y (r x)))
+    (hLS : Map.LyapunovStable P p) :
+    ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ j : ℕ,
+      W (P^[j] (p + (V x + y x)) - p) = r^[j] x ∧
+        ‖r^[j] x‖ ≤ (‖W‖ + 1) * ‖P^[j] (p + (V x + y x)) - p‖ ∧
+        ‖P^[j] (p + (V x + y x)) - p‖ ≤ (‖V‖ + 1) * ‖r^[j] x‖ := by
+  have hyn : ∀ x, ‖y x‖ ≤ ‖x‖ := fun x => by
+    have := hy.dist_le_mul x 0
+    simpa [hy0, dist_eq_norm] using this
+  set L := ‖V‖ + 1 with hLdef
+  have hL1 : 1 ≤ L := by simp only [hLdef]; linarith [norm_nonneg V]
+  have hL : ∀ x, ‖V x + y x‖ ≤ L * ‖x‖ := fun x => by
+    calc ‖V x + y x‖ ≤ ‖V x‖ + ‖y x‖ := norm_add_le _ _
+      _ ≤ ‖V‖ * ‖x‖ + ‖x‖ := add_le_add (V.le_opNorm x) (hyn x)
+      _ = L * ‖x‖ := by rw [hLdef]; ring
+  have hWs : ∀ z, W (V z + y z) = z := fun z => by rw [map_add, hWV, hWy, add_zero]
+  have hM : ∀ x, ‖x‖ ≤ (‖W‖ + 1) * ‖V x + y x‖ := fun x => by
+    calc ‖x‖ = ‖W (V x + y x)‖ := by rw [hWs]
+      _ ≤ ‖W‖ * ‖V x + y x‖ := W.le_opNorm _
+      _ ≤ (‖W‖ + 1) * ‖V x + y x‖ := by nlinarith [norm_nonneg (V x + y x)]
+  obtain ⟨δ₁, hδ₁, hLSδ⟩ := hLS ρ hρ
+  refine ⟨δ₁ / L, div_pos hδ₁ (by linarith), fun x hx => ?_⟩
+  have hx₁ : ‖V x + y x‖ < δ₁ := by
+    calc ‖V x + y x‖ ≤ L * ‖x‖ := hL x
+      _ < L * (δ₁ / L) := mul_lt_mul_of_pos_left hx (by linarith)
+      _ = δ₁ := by field_simp
+  have hsurf : ∀ j, P^[j] (p + (V x + y x)) = p + (V (r^[j] x) + y (r^[j] x)) := by
+    intro j
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      have hj := hLSδ (p + (V x + y x)) (by rwa [add_sub_cancel_left]) j
+      rw [ih, add_sub_cancel_left] at hj
+      rw [Function.iterate_succ_apply', ih, hconj _ hj, Function.iterate_succ_apply']
+  intro j
+  rw [hsurf, add_sub_cancel_left]
+  exact ⟨hWs _, hM _, hL _⟩
+
 /-- **Every orbit near `p` converges geometrically or keeps the lower rate (asymptotic phase).**
 In the setting of `rate_of_reduced` (conjugacy on the surface `x ↦ p + V x + y(x)`, shadowing
 `‖Pᵏ(p + e) − p − (V rᵏ(ψ e) + y(rᵏ(ψ e)))‖ ≤ C ϑᵏ ‖e‖`, `LyapunovStable P p`), if the reduced
 map has the lower rate `‖x‖^q ≤ B ‖rᵏ x‖^q (1 + B k ‖x‖^q)` for `‖x‖ < δ`, then there is
-`δ' > 0` such that every `‖e‖ < δ'` either converges geometrically,
+`δ' > 0` and `a > 0` (`a = 1/(2B²(2(‖W‖ + 1))^q)`, the same for every start) such that every
+`‖e‖ < δ'` either converges geometrically,
 `‖Pᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖` for every `k` (the shadowed start is `ψ e = 0`: the strong stable
-fibre), or keeps the lower rate, `a ≤ k ‖Pᵏ(p + e) − p‖^q` for all large `k` with some `a > 0`
+fibre), or keeps the lower rate, `a ≤ k ‖Pᵏ(p + e) − p‖^q` for all large `k`
 (`ψ e ≠ 0`: the surface orbit from `ψ e` has `k ‖rᵏ(ψ e)‖^q ≥ 1/(2B²)` for large `k`, and
-`k (ϑ^q)ᵏ → 0` makes the shadowing error at most half of it). -/
+`k (ϑ^q)ᵏ → 0` makes the shadowing error at most half of it). The asymptotic phase decides the
+branch, and the branches exclude each other (`k (C ϑᵏ ‖e‖)^q → 0`): the start converges
+geometrically iff `ψ e = 0`, and keeps the lower rate iff `ψ e ≠ 0`. -/
 @[tmio T, powerlib_foundation] theorem dichotomy_of_reduced {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
     {r : ℝ² → ℝ²} {V : ℝ² →L[ℝ] ℝⁿ} {W : ℝⁿ →L[ℝ] ℝ²} {y : ℝ² → ℝⁿ}
     (hWV : ∀ x, W (V x) = x) (hWy : ∀ x, W (y x) = 0) (hy0 : y 0 = 0)
@@ -375,9 +434,11 @@ fibre), or keeps the lower rate, `a ≤ k ‖Pᵏ(p + e) − p‖^q` for all lar
     (hLS : Map.LyapunovStable P p) {q : ℕ} (hq : 0 < q)
     (hlo : ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
       ‖x‖ ^ q ≤ B * ‖r^[k] x‖ ^ q * (1 + B * k * ‖x‖ ^ q)) :
-    ∃ δ > 0, ∀ e : ℝⁿ, ‖e‖ < δ →
-      (∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∨
-        ∃ a > 0, ∀ᶠ k : ℕ in Filter.atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ q := by
+    ∃ δ > 0, ∃ a > 0, ∀ e : ℝⁿ, ‖e‖ < δ →
+      ((∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∨
+        ∀ᶠ k : ℕ in Filter.atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ q) ∧
+      (ψ e = 0 ↔ ∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∧
+      (ψ e ≠ 0 ↔ ∀ᶠ k : ℕ in Filter.atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ q) := by
   obtain ⟨δ, hδ, B, hB, hr⟩ := hlo
   set M := ‖W‖ + 1 with hMdef
   have hM0 : 0 < M := by simp only [hMdef]; linarith [norm_nonneg W]
@@ -405,8 +466,12 @@ fibre), or keeps the lower rate, `a ≤ k ‖Pᵏ(p + e) − p‖^q` for all lar
   set C₁ := max C 1 with hC₁def
   have hψ₁ : ∀ e, ‖ψ e‖ ≤ C₁ * ‖e‖ := fun e =>
     (hψ e).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg e))
+  set a₀ := 1 / (2 * B ^ 2) with ha₀
+  have ha₀0 : 0 < a₀ := by positivity
+  set a := a₀ / (2 * M) ^ q with hadef
+  have ha : 0 < a := div_pos ha₀0 (pow_pos (by positivity) q)
   refine ⟨min δ₁ (δ / C₁), lt_min hδ₁ (div_pos hδ (lt_of_lt_of_le one_pos (le_max_right _ _))),
-    fun e he => ?_⟩
+    a, ha, fun e he => ?_⟩
   have heδ₁ : ‖e‖ < δ₁ := he.trans_le (min_le_left _ _)
   have hψδ : ‖ψ e‖ < δ := by
     have h1 : ‖e‖ < δ / C₁ := he.trans_le (min_le_right _ _)
@@ -416,83 +481,98 @@ fibre), or keeps the lower rate, `a ≤ k ‖Pᵏ(p + e) − p‖^q` for all lar
       _ = δ := by field_simp
   have hsh' : ∀ k, ‖P^[k] (p + e) - p - (V (r^[k] (ψ e)) + y (r^[k] (ψ e)))‖ ≤
       C * ϑ ^ k * ‖e‖ := fun k => hsh e k (fun j _ => hstay e heδ₁ j)
-  by_cases hx0 : ψ e = 0
-  · left
-    intro k
+  have hgeo0 : ψ e = 0 → ∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖ := fun hx0 k => by
     have h := hsh' k
     rwa [hx0, Function.iterate_fixed hr0, map_zero, hy0, add_zero, sub_zero] at h
-  right
-  set x₀ := ψ e with hx₀
-  set Z := ‖x₀‖ ^ q with hZ
-  have hZ0 : 0 < Z := pow_pos (norm_pos_iff.2 hx0) q
-  set a₀ := 1 / (2 * B ^ 2) with ha₀
-  have ha₀0 : 0 < a₀ := by positivity
-  set a := a₀ / (2 * M) ^ q with hadef
-  have ha : 0 < a := div_pos ha₀0 (pow_pos (by positivity) q)
-  -- the shadowing error is eventually small
-  have hgeo : Filter.Tendsto (fun k : ℕ => (k : ℝ) * (ϑ ^ q) ^ k) Filter.atTop (nhds 0) :=
-    tendsto_self_mul_const_pow_of_lt_one (pow_nonneg hϑ0 q) (pow_lt_one₀ hϑ0 hϑ1 hq.ne')
-  set G := |C * ‖e‖| ^ q + 1 with hG
-  have hG0 : 0 < G := by positivity
-  have hev := (hgeo.eventually (gt_mem_nhds (div_pos ha hG0)))
-  refine ⟨a, ha, ?_⟩
-  filter_upwards [hev, Filter.eventually_ge_atTop (max 1 ⌈1 / (B * Z)⌉₊)] with k hk hk1
-  have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast (le_max_left _ _).trans hk1
-  have hk0 : (0 : ℝ) < k := by linarith
-  -- the surface orbit: `k ‖s_k‖^q ≥ a₀ / M^q`
-  set u := r^[k] x₀ with hu
-  set sk := V u + y u with hsk
-  have hlow := hr x₀ hψδ k
-  have hBk : 1 ≤ B * k * Z := by
-    have h1 : 1 / (B * Z) ≤ k :=
-      (Nat.le_ceil _).trans (by exact_mod_cast (le_max_right _ _).trans hk1)
-    rw [div_le_iff₀ (mul_pos hB hZ0)] at h1
+  -- the two alternatives exclude each other: `k (C ϑᵏ ‖e‖)^q → 0`
+  have hexcl : ¬ ((∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∧
+      ∀ᶠ k : ℕ in Filter.atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ q) := by
+    rintro ⟨hg, hl⟩
+    have hgeo : Filter.Tendsto (fun k : ℕ => (|C| * ‖e‖) ^ q * ((k : ℝ) * (ϑ ^ q) ^ k))
+        Filter.atTop (nhds 0) := by
+      simpa using (tendsto_self_mul_const_pow_of_lt_one (pow_nonneg hϑ0 q)
+        (pow_lt_one₀ hϑ0 hϑ1 hq.ne')).const_mul ((|C| * ‖e‖) ^ q)
+    obtain ⟨k, hk1, hk2⟩ := (hl.and (hgeo.eventually (gt_mem_nhds ha))).exists
+    have hn : ‖P^[k] (p + e) - p‖ ≤ |C| * ‖e‖ * ϑ ^ k :=
+      (hg k).trans (by
+        have := mul_le_mul_of_nonneg_right (le_abs_self C) (pow_nonneg hϑ0 k)
+        nlinarith [norm_nonneg e])
+    have h3 : (k : ℝ) * ‖P^[k] (p + e) - p‖ ^ q ≤ (|C| * ‖e‖) ^ q * ((k : ℝ) * (ϑ ^ q) ^ k) := by
+      calc (k : ℝ) * ‖P^[k] (p + e) - p‖ ^ q ≤ k * (|C| * ‖e‖ * ϑ ^ k) ^ q := by gcongr
+        _ = (|C| * ‖e‖) ^ q * ((k : ℝ) * (ϑ ^ q) ^ k) := by
+            rw [mul_pow, ← pow_mul, mul_comm k q, pow_mul]; ring
     linarith
-  have hku : a₀ ≤ k * ‖u‖ ^ q := by
-    have h2 : Z ≤ B * ‖u‖ ^ q * (2 * (B * k * Z)) :=
-      hlow.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
-    rw [ha₀, div_le_iff₀ (by positivity)]
-    have h4 : Z * 1 ≤ Z * (k * ‖u‖ ^ q * (2 * B ^ 2)) := by nlinarith
-    exact le_of_mul_le_mul_left h4 hZ0
-  have hus : ‖u‖ ^ q ≤ M ^ q * ‖sk‖ ^ q := by
-    rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hM u) q
-  have hks : a₀ ≤ M ^ q * (k * ‖sk‖ ^ q) := by
-    calc a₀ ≤ k * ‖u‖ ^ q := hku
-      _ ≤ k * (M ^ q * ‖sk‖ ^ q) := mul_le_mul_of_nonneg_left hus hk0.le
-      _ = M ^ q * (k * ‖sk‖ ^ q) := by ring
-  -- the error `g = C ϑᵏ ‖e‖` is at most `‖s_k‖ / 2`
-  set g := C * ϑ ^ k * ‖e‖ with hg
-  have hg0 : 0 ≤ g := (norm_nonneg _).trans (hsh' k)
-  have hkg : k * g ^ q ≤ k * (‖sk‖ / 2) ^ q := by
-    have e1 : (k : ℝ) * g ^ q = (C * ‖e‖) ^ q * (k * (ϑ ^ q) ^ k) := by
-      rw [hg]; ring
-    have e2 : (C * ‖e‖) ^ q * (k * (ϑ ^ q) ^ k) ≤ G * (a / G) := by
-      have hk' : (k : ℝ) * (ϑ ^ q) ^ k ≤ a / G := hk.le
-      have : 0 ≤ (k : ℝ) * (ϑ ^ q) ^ k := by positivity
-      have : (C * ‖e‖) ^ q ≤ G := by
-        rw [hG, ← abs_pow]; linarith [le_abs_self ((C * ‖e‖) ^ q)]
-      calc (C * ‖e‖) ^ q * (k * (ϑ ^ q) ^ k) ≤ G * (k * (ϑ ^ q) ^ k) :=
-            mul_le_mul_of_nonneg_right this (by positivity)
-        _ ≤ G * (a / G) := mul_le_mul_of_nonneg_left hk' hG0.le
-    have e3 : G * (a / G) = a := by field_simp
-    have e4 : a ≤ k * (‖sk‖ / 2) ^ q := by
-      have h2q : (0 : ℝ) < (2 * M) ^ q := pow_pos (by positivity) q
-      rw [hadef, div_le_iff₀ h2q]
-      calc a₀ ≤ M ^ q * (k * ‖sk‖ ^ q) := hks
-        _ = k * (‖sk‖ / 2) ^ q * (2 * M) ^ q := by
-            rw [div_pow, mul_pow]; field_simp
-    linarith
-  have hgs : g ≤ ‖sk‖ / 2 := by
-    have := le_of_mul_le_mul_left hkg hk0
-    exact (pow_le_pow_iff_left₀ hg0 (by positivity) hq.ne').1 this
-  have hPk : ‖sk‖ / 2 ≤ ‖P^[k] (p + e) - p‖ := by
-    have h1 := norm_sub_norm_le sk (P^[k] (p + e) - p)
-    have h2 : ‖sk - (P^[k] (p + e) - p)‖ ≤ g := by
-      rw [norm_sub_rev]; exact hsh' k
-    linarith
-  calc a = a₀ / (2 * M) ^ q := rfl
-    _ ≤ M ^ q * (k * ‖sk‖ ^ q) / (2 * M) ^ q := by gcongr
-    _ = k * (‖sk‖ / 2) ^ q := by rw [div_pow, mul_pow]; field_simp
-    _ ≤ k * ‖P^[k] (p + e) - p‖ ^ q := by gcongr
+  have hlow0 : ψ e ≠ 0 → ∀ᶠ k : ℕ in Filter.atTop,
+      a ≤ k * ‖P^[k] (p + e) - p‖ ^ q := by
+    intro hx0
+    set x₀ := ψ e with hx₀
+    set Z := ‖x₀‖ ^ q with hZ
+    have hZ0 : 0 < Z := pow_pos (norm_pos_iff.2 hx0) q
+    -- the shadowing error is eventually small
+    have hgeo : Filter.Tendsto (fun k : ℕ => (k : ℝ) * (ϑ ^ q) ^ k) Filter.atTop (nhds 0) :=
+      tendsto_self_mul_const_pow_of_lt_one (pow_nonneg hϑ0 q) (pow_lt_one₀ hϑ0 hϑ1 hq.ne')
+    set G := |C * ‖e‖| ^ q + 1 with hG
+    have hG0 : 0 < G := by positivity
+    have hev := (hgeo.eventually (gt_mem_nhds (div_pos ha hG0)))
+    filter_upwards [hev, Filter.eventually_ge_atTop (max 1 ⌈1 / (B * Z)⌉₊)] with k hk hk1
+    have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast (le_max_left _ _).trans hk1
+    have hk0 : (0 : ℝ) < k := by linarith
+    -- the surface orbit: `k ‖s_k‖^q ≥ a₀ / M^q`
+    set u := r^[k] x₀ with hu
+    set sk := V u + y u with hsk
+    have hlow := hr x₀ hψδ k
+    have hBk : 1 ≤ B * k * Z := by
+      have h1 : 1 / (B * Z) ≤ k :=
+        (Nat.le_ceil _).trans (by exact_mod_cast (le_max_right _ _).trans hk1)
+      rw [div_le_iff₀ (mul_pos hB hZ0)] at h1
+      linarith
+    have hku : a₀ ≤ k * ‖u‖ ^ q := by
+      have h2 : Z ≤ B * ‖u‖ ^ q * (2 * (B * k * Z)) :=
+        hlow.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
+      rw [ha₀, div_le_iff₀ (by positivity)]
+      have h4 : Z * 1 ≤ Z * (k * ‖u‖ ^ q * (2 * B ^ 2)) := by nlinarith
+      exact le_of_mul_le_mul_left h4 hZ0
+    have hus : ‖u‖ ^ q ≤ M ^ q * ‖sk‖ ^ q := by
+      rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hM u) q
+    have hks : a₀ ≤ M ^ q * (k * ‖sk‖ ^ q) := by
+      calc a₀ ≤ k * ‖u‖ ^ q := hku
+        _ ≤ k * (M ^ q * ‖sk‖ ^ q) := mul_le_mul_of_nonneg_left hus hk0.le
+        _ = M ^ q * (k * ‖sk‖ ^ q) := by ring
+    -- the error `g = C ϑᵏ ‖e‖` is at most `‖s_k‖ / 2`
+    set g := C * ϑ ^ k * ‖e‖ with hg
+    have hg0 : 0 ≤ g := (norm_nonneg _).trans (hsh' k)
+    have hkg : k * g ^ q ≤ k * (‖sk‖ / 2) ^ q := by
+      have e1 : (k : ℝ) * g ^ q = (C * ‖e‖) ^ q * (k * (ϑ ^ q) ^ k) := by
+        rw [hg]; ring
+      have e2 : (C * ‖e‖) ^ q * (k * (ϑ ^ q) ^ k) ≤ G * (a / G) := by
+        have hk' : (k : ℝ) * (ϑ ^ q) ^ k ≤ a / G := hk.le
+        have : 0 ≤ (k : ℝ) * (ϑ ^ q) ^ k := by positivity
+        have : (C * ‖e‖) ^ q ≤ G := by
+          rw [hG, ← abs_pow]; linarith [le_abs_self ((C * ‖e‖) ^ q)]
+        calc (C * ‖e‖) ^ q * (k * (ϑ ^ q) ^ k) ≤ G * (k * (ϑ ^ q) ^ k) :=
+              mul_le_mul_of_nonneg_right this (by positivity)
+          _ ≤ G * (a / G) := mul_le_mul_of_nonneg_left hk' hG0.le
+      have e3 : G * (a / G) = a := by field_simp
+      have e4 : a ≤ k * (‖sk‖ / 2) ^ q := by
+        have h2q : (0 : ℝ) < (2 * M) ^ q := pow_pos (by positivity) q
+        rw [hadef, div_le_iff₀ h2q]
+        calc a₀ ≤ M ^ q * (k * ‖sk‖ ^ q) := hks
+          _ = k * (‖sk‖ / 2) ^ q * (2 * M) ^ q := by
+              rw [div_pow, mul_pow]; field_simp
+      linarith
+    have hgs : g ≤ ‖sk‖ / 2 := by
+      have := le_of_mul_le_mul_left hkg hk0
+      exact (pow_le_pow_iff_left₀ hg0 (by positivity) hq.ne').1 this
+    have hPk : ‖sk‖ / 2 ≤ ‖P^[k] (p + e) - p‖ := by
+      have h1 := norm_sub_norm_le sk (P^[k] (p + e) - p)
+      have h2 : ‖sk - (P^[k] (p + e) - p)‖ ≤ g := by
+        rw [norm_sub_rev]; exact hsh' k
+      linarith
+    calc a = a₀ / (2 * M) ^ q := rfl
+      _ ≤ M ^ q * (k * ‖sk‖ ^ q) / (2 * M) ^ q := by gcongr
+      _ = k * (‖sk‖ / 2) ^ q := by rw [div_pow, mul_pow]; field_simp
+      _ ≤ k * ‖P^[k] (p + e) - p‖ ^ q := by gcongr
+  exact ⟨(em (ψ e = 0)).imp hgeo0 hlow0, ⟨hgeo0, fun hg => by_contra fun hx0 =>
+    hexcl ⟨hg, hlow0 hx0⟩⟩, ⟨hlow0, fun hl hx0 => hexcl ⟨hgeo0 hx0, hl⟩⟩⟩
 
 end powerlib.Periodic.ReducedMapRate
