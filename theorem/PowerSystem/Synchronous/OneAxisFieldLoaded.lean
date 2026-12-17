@@ -66,7 +66,12 @@ With the pump `g = u A₁ r̄` (`pump`), for all small `ε > 0` the forced orbit
     (36 ν⁶ (ν² + σ²)(4ν² + σ²))` with `M = pumpPoly` a quadratic form in `K₁δ/(2H)`, `K₁E/(2H)`,
     `K₄δ/T'_{d0}`; on the threshold this eliminates `D̂` and `V̂`:
     `N = (V̂/T'_{d0})² ω₀² S`, `S = thresholdSign = 6σ(σ − 1/τ)(ν² − 3σ²)(4ν² + σ²)(9ν² + σ²) M
-    + P`, and the verdict is the sign of `S` (`thresholdMixed_eq`, `orbit_at_threshold`).
+    + P` (`thresholdMixed_eq`);
+  - the sign in the machine data (`thresholdSign_eq`): the one-axis slopes satisfy
+    `K₁δE = −K₂`, `K₄δδ = −K₄`, `K₁E = K₂ cot δ₀`, `K₄δ = K₄ cot δ₀`, and with the Hopf condition
+    `S = (K₂/(2H))² (D₀/(2H)) (1/τ² + ν²)(ν² + σ²)² Q`, `Q = thresholdQuad` the quadratic
+    `machineQuad (−1/τ) σ ν x t` in `x = ω₀K₁δ/(2H)`, `t = cot δ₀`; the verdict on the threshold
+    is the sign of `D₀ Q` (`orbit_at_threshold`).
 At no load (`δ₀ = 0`, `D₀ = 0`) the pair and the pump are those of `OneAxisFieldPumped`
 (`σ = 1/τ`, `|λ₁| = D̂/(4H)`).
 
@@ -84,8 +89,11 @@ Model boundary.
   coordinates). `Φ` is expanded in the Heffron-Phillips data `K₁, …, K₄`, their slopes and
   curvatures, `H`, `T'_{d0}`, `D̂`, `V̂`, `σ`, `ν` (`thresholdMixed_eq`), not further in
   `(X_d, X'_d, X_q, X_e, V, δ₀, E₀)`; on the threshold `D̂` and `V̂` are eliminated through
-  `|g|²` (`pump_norm_sq`), leaving `S`.
-  Not covered: `S = 0` (third order), detuning, AVR, PSS, saturation.
+  `|g|²` (`pump_norm_sq`), leaving `S`, and `S` reduces to `D₀ Q` with `Q` explicit in
+  `1/τ = (X_d + X_e)/((X'_d + X_e)T'_{d0})`, `σ`, `ν`, `ω₀K₁δ/(2H)` and `cot δ₀`
+  (`thresholdSign_eq`); `σ` and `ν` are kept as the Hopf data (`σ = 1/τ + D₀/(2H)`,
+  `ν² = ω₀K₁/(2H) + D₀/(2Hτ)`), and the sign of `Q` is not decided (it takes both signs).
+  Not covered: `Q = 0` (third order), detuning, AVR, PSS, saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the
@@ -109,7 +117,8 @@ Results.
 * `Loaded.dxMat`, `Loaded.K1δδ`, `Loaded.K1δE`, `Loaded.K4δδ`, `Loaded.hZero`, `Loaded.hTwo`,
   `Loaded.res`, `Loaded.w0`, `Loaded.w1`, `Loaded.w2`, `Loaded.y2`, `Loaded.R2`, `Loaded.R2c`,
   `Loaded.R2f`, `Loaded.R2s`, `Loaded.thresholdMixed`, `Loaded.thresholdPoly`,
-  `Loaded.thresholdNum`, `Loaded.pumpPoly`, `Loaded.thresholdSign` — the second-order data.
+  `Loaded.thresholdNum`, `Loaded.pumpPoly`, `Loaded.thresholdSign`, `Loaded.machineQuad`,
+  `Loaded.thresholdQuad` — the second-order data.
 * `matX_field`, `matX_point`, `fderivW_field`, `smDx_field`, `smDx_point`,
   `smM1_field`, `smM1_point`, `smA1_point` — the derivatives at every point and at the loaded
   operating point; `eigen_data`, `forced_response` — the modal data and the forced response;
@@ -118,7 +127,8 @@ Results.
   `second_order_response`, `R2_eq`, `R2_harmonic`, `shift_dot` — the second-order data in closed
   form; `orbitMixed_eq` — the decisive quantity `Δ = (π/ν) Φ` on the threshold;
   `thresholdMixed_eq` — `Φ` as one real rational expression with sign numerator `N`, and
-  `N = (V̂/T'_{d0})² ω₀² S` on the threshold; `pump_norm_sq` — `|g|²` in closed form.
+  `N = (V̂/T'_{d0})² ω₀² S` on the threshold; `pump_norm_sq` — `|g|²` in closed form;
+  `thresholdSign_eq` — `S` in the machine data, `S ∝ D₀ Q`.
 * `orbit_exp_stable`, `orbit_unstable`, `orbit_at_threshold` — the nonlinear forced orbit below,
   above and on the threshold.
 
@@ -1793,6 +1803,91 @@ threshold `|g/2|² = |λ₁|²` the closed form of `|g|²` (`pump_norm_sq`) elim
   linear_combination -6 * m.sigma * (-1 / m.tau + m.sigma) * (m.ν ^ 2 - 3 * m.sigma ^ 2) *
       (4 * m.ν ^ 2 + m.sigma ^ 2) * (9 * m.ν ^ 2 + m.sigma ^ 2) * key
 
+/-- The quadratic `Q` of the loaded threshold (`thresholdSign_eq`) in the pump slope
+`x = ω₀K₁δ/(2H)` and `t = cot δ₀`, with coefficients in `e = −1/τ`, `s = σ`, `ν`. -/
+def machineQuad (e s ν x t : ℝ) : ℝ :=
+  s * (324 * ν ^ 2 + 41 * s ^ 2) * x ^ 2 -
+    6 * (324 * e ^ 2 * ν ^ 2 * s + 41 * e ^ 2 * s ^ 3 + 288 * e * ν ^ 4 + 412 * e * ν ^ 2 * s ^ 2 +
+      45 * e * s ^ 4 - 276 * ν ^ 4 * s - 29 * ν ^ 2 * s ^ 3) * x * t +
+    (2916 * e ^ 4 * ν ^ 2 * s + 369 * e ^ 4 * s ^ 3 + 5184 * e ^ 3 * ν ^ 4 +
+      7416 * e ^ 3 * ν ^ 2 * s ^ 2 + 810 * e ^ 3 * s ^ 4 + 936 * e ^ 2 * ν ^ 4 * s +
+      3998 * e ^ 2 * ν ^ 2 * s ^ 3 + 441 * e ^ 2 * s ^ 5 - 8640 * e * ν ^ 6 -
+      5592 * e * ν ^ 4 * s ^ 2 - 458 * e * ν ^ 2 * s ^ 4 + 900 * ν ^ 6 * s + 969 * ν ^ 4 * s ^ 3 +
+      116 * ν ^ 2 * s ^ 5) * t ^ 2 +
+    48 * ν ^ 2 * s * (4 * ν ^ 2 + s ^ 2) * (9 * ν ^ 2 + s ^ 2)
+
+set_option maxRecDepth 20000 in
+/-- The threshold sign polynomial `S` factors once the machine identities of the slopes hold:
+`β = −ct`, `γ = −dt`, `β₂ = c`, `γ₂ = d` and `w c d = −(e + s)(e² + ν²)`. -/
+@[tmio T, powerlib_foundation] private theorem sign_core {w c e s ν α β γ β₂ γ₂ t d : ℝ}
+    (hD : w * c * d = -(e + s) * (e ^ 2 + ν ^ 2)) (hβ : β = -c * t) (hγ : γ = -d * t)
+    (hβ₂ : β₂ = c) (hγ₂ : γ₂ = d) :
+    6 * s * (e + s) * (ν ^ 2 - 3 * s ^ 2) * (4 * ν ^ 2 + s ^ 2) * (9 * ν ^ 2 + s ^ 2) *
+        pumpPoly w c e s ν α β γ + thresholdPoly w c e s ν α β γ β₂ γ₂ =
+      c ^ 2 * (e + s) * (e ^ 2 + ν ^ 2) * (ν ^ 2 + s ^ 2) ^ 2 * machineQuad e s ν (w * α) t := by
+  rw [hβ, hγ, hβ₂, hγ₂]
+  rw [pumpPoly, thresholdPoly, machineQuad]
+  linear_combination (-c^2*(ν^2 + s^2)^2*(-648*α*e^2*ν^2*s*t*w - 82*α*e^2*s^3*t*w -
+      864*α*e*ν^4*t*w - 912*α*e*ν^2*s^2*t*w - 94*α*e*s^4*t*w - 144*α*ν^4*s*t*w - 36*α*ν^2*s^3*t*w -
+      324*c*d*e*ν^2*s*t^2*w - 41*c*d*e*s^3*t^2*w - 864*c*d*ν^4*t^2*w - 588*c*d*ν^2*s^2*t^2*w -
+      53*c*d*s^4*t^2*w + 1620*e^4*ν^2*s*t^2 + 205*e^4*s^3*t^2 + 3456*e^3*ν^4*t^2 +
+      4296*e^3*ν^2*s^2*t^2 + 458*e^3*s^4*t^2 + 2628*e^2*ν^4*s*t^2 + 2589*e^2*ν^2*s^3*t^2 +
+      253*e^2*s^5*t^2 - 3456*e*ν^6*t^2 - 912*e*ν^4*s^2*t^2 - 12*e*ν^2*s^4*t^2 + 144*ν^6*s*t^2 +
+      864*ν^6*s + 864*ν^4*s^3*t^2 + 312*ν^4*s^3 + 87*ν^2*s^5*t^2 + 24*ν^2*s^5)) * hD
+
+/-- The quadratic of the loaded threshold, `Q = machineQuad (−1/τ) σ ν (ω₀K₁δ/(2H)) (cot δ₀)`, in
+the machine data: `K₁δ = ∂K₁/∂δ`, `cot δ₀ = cos δ₀/sin δ₀`, `τ = K₃T'_{d0}`, `σ`, `ν`
+(`thresholdSign_eq`). -/
+def thresholdQuad : ℝ :=
+  machineQuad (-1 / m.tau) m.sigma m.ν (m.ω₀ * (m.K1δ / (2 * m.H)))
+    (Real.cos m.δ0 / Real.sin m.δ0)
+
+/-- **The threshold sign in the machine data.** At the Hopf point `K₂ ≠ 0` and
+`S = (K₂/(2H))² (D₀/(2H)) (1/τ² + ν²)(ν² + σ²)² Q`, `Q = thresholdQuad`: the slopes and
+curvatures of the one-axis machine satisfy `K₁δE = −K₂`, `K₄δδ = −K₄`, `K₁E = K₂ cot δ₀`,
+`K₄δ = K₄ cot δ₀`, and with the Hopf condition `ω₀K₂K₄/(2HT'_{d0}) = (σ − 1/τ)(1/τ² + ν²)` the
+`D̂`- and `V̂`-free sign polynomial `S` of `thresholdMixed_eq` collapses to the quadratic `Q` in
+`(ω₀K₁δ/(2H), cot δ₀)` (`sign_core`). So on the threshold the verdict is the sign of `D₀ Q`. -/
+@[tmio M, powerlib_domain] theorem thresholdSign_eq (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2) :
+    m.K2 ≠ 0 ∧ m.thresholdSign = (m.K2 / (2 * m.H)) ^ 2 * (m.D0 / (2 * m.H)) *
+      (1 / m.tau ^ 2 + m.ν ^ 2) * (m.ν ^ 2 + m.sigma ^ 2) ^ 2 * m.thresholdQuad := by
+  have hK : m.K3 ≠ 0 := by
+    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
+  have hes : -1 / m.tau + m.sigma = m.D0 / (2 * m.H) := by simp only [sigma]; ring
+  have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
+      -(-1 / m.tau + m.sigma) * ((-1 / m.tau) ^ 2 + m.ν ^ 2) := by
+    simp only [tau, sigma] at h1 h2 ⊢
+    linear_combination (-1 / (m.K3 * m.Td0)) * h1 - h2
+  have hK2 : m.K2 ≠ 0 := by
+    intro h0
+    rw [h0, hes] at hD
+    have : 0 < (-1 / m.tau) ^ 2 + m.ν ^ 2 := by positivity
+    have hD2 : m.D0 / (2 * m.H) ≠ 0 := div_ne_zero hD0 (by positivity)
+    have := mul_ne_zero (neg_ne_zero.2 hD2) this.ne'
+    apply this; rw [← hD]; ring
+  have hs : Real.sin m.δ0 ≠ 0 := by
+    intro h0; apply hK2; simp [K2, base, OneAxis.Machine.K₂, h0]
+  have hV : m.V ≠ 0 := by
+    intro h0; apply hK2; simp [K2, base, OneAxis.Machine.K₂, h0]
+  refine ⟨hK2, ?_⟩
+  have hcore := sign_core (w := m.ω₀) (c := -m.K2 / (2 * m.H)) (e := -1 / m.tau) (s := m.sigma)
+    (ν := m.ν) (α := m.K1δ / (2 * m.H)) (β := m.K1E / (2 * m.H)) (γ := m.K4δ / m.Td0)
+    (β₂ := m.K1δE / (2 * m.H)) (γ₂ := m.K4δδ / m.Td0) (t := Real.cos m.δ0 / Real.sin m.δ0)
+    (d := -m.K4 / m.Td0) hD ?_ ?_ ?_ ?_
+  · rw [thresholdSign, thresholdQuad, hcore, hes]
+    have : (1 / m.tau ^ 2 + m.ν ^ 2) = ((-1 / m.tau) ^ 2 + m.ν ^ 2) := by ring
+    rw [this]; ring
+  · simp only [K1E, K2, base, OneAxis.Machine.K₂]
+    field_simp
+  · simp only [K4δ, K4, base, OneAxis.Machine.K₄]
+    field_simp
+  · simp only [K1δE, K2, base, OneAxis.Machine.K₂]
+  · simp only [K4δδ, K4, base, OneAxis.Machine.K₄]
+
 /-- **On the threshold the nonlinear forced orbit is decided at second order, with the
 second-order data in closed form.** At the Hopf point, for `D̂ > 0` and `|g/2|² = |λ₁|²`: the
 second-order response is `y₂ = w₀ + Re{w₁ e^{2jνt}} + Re{w₂ e^{4jνt}}` (`second_order_response`;
@@ -1803,8 +1898,11 @@ variational matrix is `A₂ = R2` (`R2_eq`), and the decisive quantity
 `Φ = thresholdMixed` (`orbitMixed_eq`), and `Φ` has the sign of `N = thresholdNum`
 (`thresholdMixed_eq`); on the threshold `N = (V̂/T'_{d0})² ω₀² S` with `V̂ ≠ 0`, so `Φ` has the
 sign of `S = thresholdSign = 6σ(σ − 1/τ)(ν² − 3σ²)(4ν² + σ²)(9ν² + σ²) M + P`, free of `D̂` and
-`V̂` (`pump_norm_sq`): `S > 0` gives for all small `ε > 0` a locally exponentially stable
-forced orbit, `S < 0` an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`). -/
+`V̂` (`pump_norm_sq`); in the machine data `S = (K₂/(2H))² (D₀/(2H)) (1/τ² + ν²)(ν² + σ²)² Q`
+with the quadratic `Q = thresholdQuad` in `(ω₀K₁δ/(2H), cot δ₀)` (`thresholdSign_eq`):
+`D₀ Q > 0` gives for all small `ε > 0` a locally exponentially stable forced orbit, `D₀ Q < 0`
+an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`); for the generic `D₀ < 0` the
+orbit on the threshold is stable exactly when `Q < 0`. -/
 @[tmio M, powerlib_domain] theorem orbit_at_threshold (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
     (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
@@ -1820,7 +1918,7 @@ forced orbit, `S < 0` an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`
       (∀ t, HasDerivAt y₂ (matX m.field m.point *ᵥ y₂ t +
         smH2 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z t) t) → y₂ = m.y2) ∧
     ∃ c, 0 ≤ c ∧
-      (0 < m.thresholdSign →
+      (0 < m.D0 * m.thresholdQuad →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
           (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -1831,7 +1929,7 @@ forced orbit, `S < 0` an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`
               (Ici s) →
             ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
               ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖) ∧
-      (m.thresholdSign < 0 →
+      (m.D0 * m.thresholdQuad < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
           (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -1892,11 +1990,23 @@ forced orbit, `S < 0` an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`
           ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by positivity
       rw [← hthr, norm_div, div_pow, hp, zero_div] at hpos
       exact lt_irrefl _ hpos
-  rw [hNS hthr] at hN
+  obtain ⟨hK2, hS⟩ := m.thresholdSign_eq hH hT ha hd hν hD0 hβ hγ
+  have hk2 : 0 < (m.K2 / (2 * m.H)) ^ 2 :=
+    lt_of_le_of_ne (sq_nonneg _) (Ne.symm (pow_ne_zero 2 (div_ne_zero hK2 (by positivity))))
+  have hc2 : 0 < 1 / m.tau ^ 2 + m.ν ^ 2 := by positivity
+  have hc3 : 0 < (m.ν ^ 2 + m.sigma ^ 2) ^ 2 := by positivity
+  have hF : 0 < (m.K2 / (2 * m.H)) ^ 2 * (1 / m.tau ^ 2 + m.ν ^ 2) *
+      (m.ν ^ 2 + m.sigma ^ 2) ^ 2 / (2 * m.H) :=
+    div_pos (mul_pos (mul_pos hk2 hc2) hc3) (by positivity)
+  have hSF : m.thresholdSign = (m.K2 / (2 * m.H)) ^ 2 * (1 / m.tau ^ 2 + m.ν ^ 2) *
+      (m.ν ^ 2 + m.sigma ^ 2) ^ 2 / (2 * m.H) * (m.D0 * m.thresholdQuad) := by
+    rw [hS]; ring
+  rw [hNS hthr, hSF] at hN
   refine ⟨c, hc, fun hp => h1 (mul_pos hT2 ?_), fun hn => h2 (mul_neg_of_pos_of_neg hT2 ?_)⟩
-  · rw [hN]; exact div_pos (mul_pos hk (mul_pos hV hp)) hden
-  · rw [hN]; exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hk (mul_neg_of_pos_of_neg hV hn))
-      hden
+  · rw [hN]; exact div_pos (mul_pos hk (mul_pos hV (mul_pos hF hp))) hden
+  · rw [hN]
+    exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hk
+      (mul_neg_of_pos_of_neg hV (mul_neg_of_pos_of_neg hF hn))) hden
 
 end Loaded
 
