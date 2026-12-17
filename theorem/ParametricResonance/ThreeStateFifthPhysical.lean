@@ -24,8 +24,11 @@ Scope.
 * Generic mathematics: the general three-state core (one real stable mode `l < 0`), `ω > 0`,
   `T = 2π/ω`, all sufficiently small `ε > 0`; physical systems with real modal coordinates
   `P Q = Q P = 1` on any finite state space `X`.
-* Not covered: larger stable blocks at fifth order in closed or resolvent form, and sixth and
-  higher orders in closed form (decided by `AllOrdersIdentification.core_all_orders_harmonic`).
+* Larger stable blocks at fifth order in resolvent form: `ModalFifthOrder`
+  (`resolvent_fifth_order`, `resolvent_fifth_kappa`, `resolvent_fifth_multiplier`,
+  `physical_resolvent_fifth_order`).
+* Not covered: sixth and higher orders in closed form (decided by
+  `AllOrdersIdentification.core_all_orders_harmonic`).
 * Generic mathematics; no model family.
 
 Source: the open items of `theorem/ParametricResonance/ThreeStateFifthOrderGeneral.lean` (wave 14:

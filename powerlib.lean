@@ -1039,6 +1039,9 @@ import theorem.ParametricResonance.ThreeStateFifthShift
 import theorem.ParametricResonance.ThreeStateFifthOrderGeneral
 import theorem.ParametricResonance.ThreeStateFifthPhysical
 import theorem.ParametricResonance.ModalFifthThirdHarmonics
+import theorem.ParametricResonance.ModalFifthHarmonicsNeg
+import theorem.ParametricResonance.ModalFifthHarmonicsPos
+import theorem.ParametricResonance.ModalFifthOrder
 import theorem.ParametricResonance.CombinationSignature
 import theorem.ParametricResonance.CyclicSignature
 import theorem.ParametricResonance.FrequencyLocking
