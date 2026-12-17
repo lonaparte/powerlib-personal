@@ -92,9 +92,10 @@ Results.
 * `resonance14_of_jet`, `exists_resonance14`, `resonance13_cubic_of_jet`,
   `resonance13_unstable_of_jet` — the fixed point on `ℝⁿ`.
 * `rate_of_euclidMap`, `surface_of_euclidMap`, `lower_rate_of_euclidMap`,
-  `upper_rate_of_euclidMap`, `dichotomy_of_euclidMap` — a rate, an invariant surface, a lower
-  rate and an upper rate (for the orbits that keep a condition) along it, and the dichotomy off
-  it, of `FlipOrbit.euclidMap F` read for `F`.
+  `upper_rate_of_euclidMap`, `dichotomy_of_euclidMap`, `surface_dichotomy_of_euclidMap` — a
+  rate, an invariant surface, a lower rate and an upper rate (for the orbits that keep a
+  condition) along it, the dichotomy off it and the dichotomy along it (keep a condition or the
+  lower rate), of `FlipOrbit.euclidMap F` read for `F`.
 * `flow_rate_of_poincareMap`, `flow_rate_of_surface`, `flow_dichotomy_of_poincareMap` — the
   return rates in continuous time.
 * `orbit_of_resonance14_of_candidate`, `orbit_of_resonance13_cubic_of_candidate`,
@@ -890,6 +891,54 @@ equivalent; the orbits correspond by `FlipOrbit.iterate_euclidMap`, so the condi
     _ ≤ a ^ q * (B * ‖Z‖ ^ q) := mul_le_mul_of_nonneg_left hr' (by positivity)
     _ ≤ a ^ q * (B * (b ^ q * ‖z‖ ^ q)) := by gcongr
     _ = a ^ q * B * b ^ q * ‖z‖ ^ q := by ring
+
+/-- **A dichotomy along a surface of `euclidMap F` read for `F`.** If every start
+`ε⁻¹ p + ε⁻¹ V x + y(x)`, `‖x‖ < δ`, of `FlipOrbit.euclidMap F` (`ε = EuclideanSpace.equiv`)
+either keeps a condition, `Q (W (ε (Pʲ(…) − ε⁻¹ p)))` for every `j`, or keeps the lower rate
+`a ≤ k ‖Pᵏ(…) − ε⁻¹ p‖^q` for all large `k`, then every start `p + V x + ε(y x)`, `‖x‖ < δ`, of
+`F` keeps `Q (W (Fʲ(p + V x + ε(y x)) − p))` for every `j` or has `a' ≤ k ‖Fᵏ(…) − p‖^q` for
+all large `k` (the orbits correspond by `FlipOrbit.iterate_euclidMap`, the norms are
+equivalent). -/
+@[tmio T, powerlib_foundation] theorem surface_dichotomy_of_euclidMap
+    {F : (Fin n → ℝ) → Fin n → ℝ} {p : Fin n → ℝ} {V : ℝ² →L[ℝ] (Fin n → ℝ)}
+    {W : (Fin n → ℝ) →L[ℝ] ℝ²} {y : ℝ² → ℝⁿ} {q : ℕ} {Q : ℝ² → Prop}
+    (h : ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+      (∀ j : ℕ, Q (W (εE ((euclidMap F)^[j] ((εE).symm p + ((εE).symm (V x) + y x)) -
+        (εE).symm p)))) ∨
+      ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+        a ≤ k * ‖(euclidMap F)^[k] ((εE).symm p + ((εE).symm (V x) + y x)) - (εE).symm p‖ ^ q) :
+    ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+      (∀ j : ℕ, Q (W (F^[j] (p + (V x + εE (y x))) - p))) ∨
+      ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] (p + (V x + εE (y x))) - p‖ ^ q := by
+  obtain ⟨δ, hδ, hr⟩ := h
+  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  set b := ‖εS‖ + 1 with hb
+  have hb0 : 0 < b := by positivity
+  have hεb : ∀ v : Fin n → ℝ, ‖ε.symm v‖ ≤ b * ‖v‖ := fun v =>
+    (εS.le_opNorm v).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
+  refine ⟨δ, hδ, fun x hx => ?_⟩
+  set z := V x + ε (y x) with hzdef
+  have hz : ε.symm z = ε.symm (V x) + y x := by
+    rw [hzdef, map_add, ContinuousLinearEquiv.symm_apply_apply]
+  have hit : ∀ k, (euclidMap F)^[k] (ε.symm p + ε.symm z) - ε.symm p =
+      ε.symm (F^[k] (p + z) - p) := fun k => by
+    rw [iterate_euclidMap, ← map_add, ContinuousLinearEquiv.apply_symm_apply, map_sub]
+  rcases hr x hx with hQ | ⟨a, ha, hl⟩
+  · left
+    intro j
+    have := hQ j
+    rwa [← hz, hit, ContinuousLinearEquiv.apply_symm_apply] at this
+  · right
+    refine ⟨a / b ^ q, div_pos ha (pow_pos hb0 q), hl.mono fun k hk => ?_⟩
+    rw [← hz, hit] at hk
+    rw [div_le_iff₀ (pow_pos hb0 q)]
+    have h1 : ‖ε.symm (F^[k] (p + z) - p)‖ ^ q ≤ b ^ q * ‖F^[k] (p + z) - p‖ ^ q := by
+      rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hεb _) q
+    calc a ≤ k * ‖ε.symm (F^[k] (p + z) - p)‖ ^ q := hk
+      _ ≤ k * (b ^ q * ‖F^[k] (p + z) - p‖ ^ q) :=
+          mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg k)
+      _ = k * ‖F^[k] (p + z) - p‖ ^ q * b ^ q := by ring
 
 /-- **The dichotomy of the asymptotic phase of `euclidMap F` read for `F`.** If every start
 `ε⁻¹ p + e`, `‖e‖ < δ`, of `FlipOrbit.euclidMap F` (`ε = EuclideanSpace.equiv`) either converges
