@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.ForcedOrbitSecond
 import theorem.ParametricResonance.BlockCoreClosedForm
+import theorem.SpecialFunctions.Elementary
 
 /-! # The second-order decisive quantity of a forced orbit in closed form
 
@@ -282,25 +283,12 @@ omit [DecidableEq X] in
   simp [Matrix.mul_apply]
   field_simp
 
-@[tmio T, powerlib_foundation] private theorem sub_mul_I_ne (l c : ℝ) (hc : c ≠ 0) :
-    (l : ℂ) - (c : ℂ) * I ≠ 0 := by
-  intro h
-  have := congrArg Complex.im h
-  simp at this
-  exact hc this
-
 @[tmio T, powerlib_foundation] private theorem skew_eq (Y : Matrix (Fin 2) (Fin 2) ℂ) :
     Y 1 0 - Y 0 1 = -I * (left ⬝ᵥ (Y *ᵥ right) - star left ⬝ᵥ (Y *ᵥ star right)) := by
   simp [left, right, dotProduct, Matrix.mulVec, Fin.sum_univ_two, map_ofNat]
   ring_nf
   rw [I_sq]
   ring
-
-@[tmio T, powerlib_foundation] private theorem antiShift_dot (B : Matrix (Fin 2) (Fin 2) ℝ) :
-    BlockCoreClosedForm.antiShift B = left ⬝ᵥ (B.map (algebraMap ℝ ℂ) *ᵥ star right) := by
-  apply Complex.ext <;>
-    simp [BlockCoreClosedForm.antiShift, left, right, dotProduct, Matrix.mulVec,
-      Fin.sum_univ_two] <;> ring
 
 set_option maxHeartbeats 1000000 in
 omit [DecidableEq X] in
@@ -374,14 +362,14 @@ coordinates `P`, `Q` with one real stable pole `l` (`A_s = [l]`, `ρ(e^{T l}) < 
     rw [← map_star_conj]; rfl
   have h1 : ∀ (x y : Fin 1 → ℂ) (c : ℂ), x ⬝ᵥ (!![c] *ᵥ y) = x 0 * c * y 0 := by
     intro x y c; simp [dotProduct, Matrix.mulVec]; ring
-  have hne1 := sub_mul_I_ne l (ω / 2) (by positivity)
+  have hne1 := SpecialFunctions.sub_mul_I_ne_zero (x := l) (y := ω / 2) (by positivity)
   have hne2 : (l : ℂ) - -(((ω / 2 : ℝ) : ℂ) * I) ≠ 0 := by
     rw [sub_neg_eq_add]
     intro h
     have := congrArg Complex.im h
     simp at this
     linarith
-  have hne3 := sub_mul_I_ne l (3 * ω / 2) (by positivity)
+  have hne3 := SpecialFunctions.sub_mul_I_ne_zero (x := l) (y := 3 * ω / 2) (by positivity)
   have hcP := BlockCoreClosedForm.projC_couplingP hω !![l] (Q.map (algebraMap ℝ ℂ) * A1
       * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) hρ
   have hcN := BlockCoreClosedForm.antiShift_couplingN hω !![l] (Q.map (algebraMap ℝ ℂ) * A1
@@ -404,7 +392,12 @@ coordinates `P`, `Q` with one real stable pole `l` (`A_s = [l]`, `ρ(e^{T l}) < 
     BlockAveraging.pump_conj P Q A1
   have hn : BlockCoreClosedForm.antiShift (Q * A0' * P).toBlocks₁₁ =
       physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ star (physRight P)) := by
-    rw [antiShift_dot, hB11, dot_block₁₁, hu', hrs]
+    have hB : ∀ B : Matrix (Fin 2) (Fin 2) ℝ, BlockCoreClosedForm.antiShift B =
+        left ⬝ᵥ (B.map (algebraMap ℝ ℂ) *ᵥ star right) := fun B => by
+      apply Complex.ext <;>
+        simp [BlockCoreClosedForm.antiShift, left, right, dotProduct, Matrix.mulVec,
+          Fin.sum_univ_two] <;> ring
+    rw [hB, hB11, dot_block₁₁, hu', hrs]
   have hlam := BlockAveraging.shift_conj P Q A0'
   have him : shiftIm (Q * A0' * P) =
       (physLeft Q ⬝ᵥ (A0'.map (algebraMap ℝ ℂ) *ᵥ physRight P)).im := by rw [hlam]; simp
