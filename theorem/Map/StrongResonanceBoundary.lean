@@ -46,7 +46,9 @@ verdict.
   sector `quartic η ≤ λ S` the cubic increment of `V` is `≤ −(8|ℓ₁|/(1 + λ)) |w|² V`
   (`step_fast`), so the orbits that stay in it decay like `k^{−1/2}`:
   `‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²` (`rate_in_fast_sector`). Every orbit either stays in that
-  sector (rate `k^{−1/2}`) or leaves it at some `k₀` (then the rate is `k^{−1/4}` from `F^{k₀} y`).
+  sector (rate `k^{−1/2}`) or leaves it at some `k₀` (then the rate is `k^{−1/4}` from `F^{k₀} y`,
+  so `a ≤ k ‖Fᵏ y‖⁴` for all large `k`: `liminf k^{1/4} ‖Fᵏ y‖ > 0`;
+  `resonance14_boundary_dichotomy`).
 * **Instance** (`r14Example_boundary`): the maps `z ↦ μ(z − z² z̄ + z̄³ + σ z |z|⁴)` have `Λ = −σ`:
   stable for every `σ < 0`, unstable for every `σ > 0`.
 
@@ -63,9 +65,11 @@ Scope.
   `Λ > 0` the rates `k^{−1/2} ≲ ‖Fᵏ y‖ ≲ k^{−1/4}` on a ball and `‖Fᵏ y‖ ≳ k^{−1/4}` off every
   sector around the fast ray, `‖Fᵏ y‖ ≲ k^{−1/2}` for the orbits that stay in such a sector
   (`resonance14_boundary`); a lower bound `k^{−1/4}` uniform on a ball is false
-  (`r14Example_fast_ray`). Not proved for general `F`: an invariant curve tangent to the fast ray
-  (the set of orbits that stay in every sector around it), its uniqueness, and the non-uniform
-  bound `liminf k^{1/4} ‖Fᵏ y‖ > 0` for the orbits off it; no invariant circles.
+  (`r14Example_fast_ray`); every orbit that leaves a closed sector around the fast ray has
+  `liminf k^{1/4} ‖Fᵏ y‖ > 0` (`resonance14_boundary_dichotomy`). Not proved for general `F`:
+  that the set of starts whose orbits stay in every sector around the fast ray is an invariant
+  curve tangent to it (existence of such orbits other than `0`, uniqueness, regularity; such
+  orbits are `≍ k^{−1/2}` by the two bounds above); no invariant circles.
 * Not covered: a criterion on the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray
   is then a double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
@@ -84,6 +88,8 @@ tools `Map.NeimarkSackerHigher.localAsymptoticStable_of_lyapunov_pow`,
 Results.
 * `quartic`, `quarticLin`, `cub`, `quint`, `dist4`, `nf14` — the forms and the normal form.
 * **`r14BoundaryCoeff`**, **`resonance14_boundary`** — the decisive quantity and the verdict.
+* **`resonance14_boundary_dichotomy`** — every orbit stays in a closed sector around the fast ray
+  or has `liminf k^{1/4} ‖Fᵏ y‖ > 0`.
 * **`r14Example_boundary`** — the family `Map.r14Example` decided for every `σ ≠ 0`.
 * **`r14Example_fast_ray`** — its fast ray decays like `k^{−1/2}`: no uniform lower rate
   `k^{−1/4}`.
@@ -2125,6 +2131,72 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
       have : 0 < (1 - g) * ‖U y‖ ^ 4 :=
         mul_pos (by linarith) (pow_pos (norm_pos_iff.mpr hU0) 4)
       linarith
+
+/-- **Every orbit on the band, `Λ > 0`: it stays in the sector around the fast ray, or it keeps
+the rate `k^{−1/4}`.** In the setting of `resonance14_boundary` with `Λ > 0`: for every `λ > 0`
+there is `δ > 0` such that every `‖y‖ < δ` either stays in the closed sector around the fast ray,
+`quartic (μ² c̄₁/d) (U (Fʲ y)) ≤ λ · quartic (−c₁/d) (U (Fʲ y))` for every `j` (then
+`‖Fᵏ y‖ = O(k^{−1/2})` by `resonance14_boundary`), or has `a ≤ k ‖Fᵏ y‖⁴` for all large `k` with
+some `a > 0`, i.e. `liminf k^{1/4} ‖Fᵏ y‖ > 0`. The orbit stays in the ball of the off-sector
+rate (Lyapunov stability); at the first `j₀` outside the sector `z = F^{j₀} y ≠ 0`
+(`U 0 = 0`), and the off-sector lower rate of `resonance14_boundary` from `z` gives
+`k ‖Fᵏ y‖⁴ ≥ 1/(2B²)` for `k ≥ j₀ + 1/(B ‖z‖⁴)`. -/
+@[tmio T, powerlib_foundation] theorem resonance14_boundary_dichotomy {F : ℝ² → ℝ²}
+    {U : ℝ² → ℂ} {μ c d c₂ e₁ e₀ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
+    (hUx : (fun x => U x - Map.cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2)
+    (hD : (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) =O[𝓝 0] fun x => ‖x‖ ^ 6)
+    (hFx : F =O[𝓝 0] fun x => ‖x‖)
+    (hl : (conj μ * c).re < 0) (hdc : ‖d‖ = ‖c‖) (hΛ : 0 < r14BoundaryCoeff c d c₂ e₁ e₀) :
+    ∀ lam > 0, ∃ δ > 0, ∀ y : ℝ², ‖y‖ < δ →
+      (∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+        lam * quartic (-c / d) (U (F^[j] y))) ∨
+      ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 4 := by
+  intro lam hlam
+  obtain ⟨hLAS, -, hsec, -⟩ := (resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ
+  obtain ⟨δs, hδs, B, hB, hoff⟩ := hsec lam hlam
+  obtain ⟨δ, hδ, hstay⟩ := hLAS.1 δs hδs
+  have hU0 : U 0 = 0 := by
+    obtain ⟨C, hC⟩ := hUx.bound
+    have hc0 : Map.cplx 0 = 0 := by rw [← norm_eq_zero, Map.norm_cplx, norm_zero]
+    have h0 := hC.self_of_nhds
+    rw [hc0, sub_zero, norm_zero, zero_pow (by norm_num), norm_zero, mul_zero] at h0
+    exact norm_le_zero_iff.1 h0
+  refine ⟨δ, hδ, fun y hy => ?_⟩
+  by_cases hin : ∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+      lam * quartic (-c / d) (U (F^[j] y))
+  · exact Or.inl hin
+  right
+  obtain ⟨j₀, hj₀⟩ := not_forall.1 hin
+  rw [not_le] at hj₀
+  set z := F^[j₀] y with hz
+  have hzδ : ‖z‖ < δs := by
+    have := hstay y (by rwa [sub_zero]) j₀
+    rwa [sub_zero] at this
+  have hz0 : z ≠ 0 := by
+    intro h0
+    rw [h0, hU0] at hj₀
+    simp [quartic] at hj₀
+  have hZ : 0 < ‖z‖ ^ 4 := pow_pos (norm_pos_iff.2 hz0) 4
+  refine ⟨1 / (2 * B ^ 2), by positivity, ?_⟩
+  filter_upwards [eventually_ge_atTop (j₀ + ⌈1 / (B * ‖z‖ ^ 4)⌉₊)] with k hk
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (le_trans (Nat.le_add_right _ _) hk)
+  have hm : ⌈1 / (B * ‖z‖ ^ 4)⌉₊ ≤ m := by omega
+  have hFk : F^[j₀ + m] y = F^[m] z := by
+    rw [hz, add_comm, Function.iterate_add_apply]
+  rw [hFk]
+  have hlow := hoff z hzδ (le_of_lt hj₀) m
+  have hBm : 1 ≤ B * m * ‖z‖ ^ 4 := by
+    have h1 : 1 / (B * ‖z‖ ^ 4) ≤ m := (Nat.le_ceil _).trans (by exact_mod_cast hm)
+    rw [div_le_iff₀ (mul_pos hB hZ)] at h1
+    linarith
+  have h2 : ‖z‖ ^ 4 ≤ B * ‖F^[m] z‖ ^ 4 * (2 * (B * m * ‖z‖ ^ 4)) :=
+    hlow.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
+  have hmk : (m : ℝ) ≤ ((j₀ + m : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left m j₀
+  have h3 : 1 / (2 * B ^ 2) ≤ m * ‖F^[m] z‖ ^ 4 := by
+    rw [div_le_iff₀ (by positivity)]
+    have h4 : ‖z‖ ^ 4 * 1 ≤ ‖z‖ ^ 4 * (m * ‖F^[m] z‖ ^ 4 * (2 * B ^ 2)) := by nlinarith
+    exact le_of_mul_le_mul_left h4 hZ
+  exact h3.trans (mul_le_mul_of_nonneg_right hmk (by positivity))
 
 /-- **The family `r14Example` on the whole band.** For `μ = ±i` and every real `σ ≠ 0` the maps
 `z ↦ μ (z − z² z̄ + z̄³ + σ z |z|⁴)` (`Map.r14Example`) are exactly the normal form `nf14` with
