@@ -54,7 +54,14 @@ With the pump `g = u A₁ r̄` (`pump`), for all small `ε > 0` the forced orbit
     matrix `A₁`, `D̂/(2H)`, the field-pole resolvents `(−σ ∓ jν)⁻¹`, `(−σ − 3jν)⁻¹` and the
     harmonics `R2c` (from `w₀`, `|z₀|²`, `Re(z₀z̄₂)`) and `R2f` (from `w₁`) of `A₂`
     (`OrbitMixedClosedForm.orbitMixed_harmonic`, `OrbitMixedClosedForm.blockMixed_one`); the
-    second harmonic `R2s` (from `w₂`) does not enter, and the verdict is the sign of `Φ`.
+    second harmonic `R2s` (from `w₂`) does not enter, and the verdict is the sign of `Φ`;
+  - `Φ` as one real rational expression (`thresholdMixed_eq`): with `hopfChar = (s² + ν²)(s + σ)`
+    the resolvents are cleared and `Φ = (D̂/(2H)) N / (1728 ν⁶ σ (ν² + σ²)³ (4ν² + σ²)²
+    (9ν² + σ²))`, `N = thresholdNum = 216 ν⁶ σ (σ − 1/τ)(1/τ² + ν²)(ν² − 3σ²)(4ν² + σ²)²
+    (9ν² + σ²)(D̂/(2H))² + (V̂/T'_{d0})² ω₀² P` with `P = thresholdPoly` a polynomial in
+    `ω₀, K₂/(2H), 1/τ, σ, ν` and the slopes and curvatures `K₁δ/(2H)`, `K₁E/(2H)`,
+    `K₄δ/T'_{d0}`, `K₁δE/(2H)`, `K₄δδ/T'_{d0}` (the curvature `K₁δδ` drops out); the
+    denominator is positive, so the verdict is the sign of `N`.
 At no load (`δ₀ = 0`, `D₀ = 0`) the pair and the pump are those of `OneAxisFieldPumped`
 (`σ = 1/τ`, `|λ₁| = D̂/(4H)`).
 
@@ -69,10 +76,10 @@ Model boundary.
   (at `D₀ = 0` the Hopf conditions force `K₂K₄ = 0`, the decoupled case of `OneAxisFieldPumped`);
   `H, ω₀, T'_{d0}, ν > 0`, `X'_d + X_e`, `X_q + X_e`, `X_d + X_e > 0`.
 * Statements for all sufficiently small `ε > 0`, solutions near the forced orbit (deviation
-  coordinates). `Φ` is written through the closed-form modal vectors, `z`, `w₀`, `w₁` and the
-  pump matrix; it is not expanded into one rational function of `(H, D₀, ω₀, T'_{d0}, X_d, X'_d,
-  X_q, X_e, V, δ₀, E₀, ν, D̂, V̂)`. Not covered: the sign of `Φ` itself (`Φ = 0` needs third
-  order), detuning, AVR, PSS, saturation.
+  coordinates). `Φ` is expanded in the Heffron-Phillips data `K₁, …, K₄`, their slopes and
+  curvatures, `H`, `T'_{d0}`, `D̂`, `V̂`, `σ`, `ν` (`thresholdMixed_eq`), not further in
+  `(X_d, X'_d, X_q, X_e, V, δ₀, E₀)`; on the threshold `V̂` is not eliminated through `|g|²`.
+  Not covered: `N = 0` (third order), detuning, AVR, PSS, saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the
@@ -95,14 +102,16 @@ Results.
   `contDiff_field`, `field_point`.
 * `Loaded.dxMat`, `Loaded.K1δδ`, `Loaded.K1δE`, `Loaded.K4δδ`, `Loaded.hZero`, `Loaded.hTwo`,
   `Loaded.res`, `Loaded.w0`, `Loaded.w1`, `Loaded.w2`, `Loaded.y2`, `Loaded.R2`, `Loaded.R2c`,
-  `Loaded.R2f`, `Loaded.R2s`, `Loaded.thresholdMixed` — the second-order data.
+  `Loaded.R2f`, `Loaded.R2s`, `Loaded.thresholdMixed`, `Loaded.thresholdPoly`,
+  `Loaded.thresholdNum` — the second-order data.
 * `matX_field`, `matX_point`, `fderivW_field`, `smDx_field`, `smDx_point`,
   `smM1_field`, `smM1_point`, `smA1_point` — the derivatives at every point and at the loaded
   operating point; `eigen_data`, `forced_response` — the modal data and the forced response;
   `shift_eq`, `shift_norm_sq` — `λ₁`, its real part and its modulus.
 * `fderiv2_point`, `smH2_point`, `smH0_point`, `smH2c_point`, `smB2_point`,
   `second_order_response`, `R2_eq`, `R2_harmonic`, `shift_dot` — the second-order data in closed
-  form; `orbitMixed_eq` — the decisive quantity `Δ = (π/ν) Φ` on the threshold.
+  form; `orbitMixed_eq` — the decisive quantity `Δ = (π/ν) Φ` on the threshold;
+  `thresholdMixed_eq` — `Φ` as one real rational expression with sign numerator `N`.
 * `orbit_exp_stable`, `orbit_unstable`, `orbit_at_threshold` — the nonlinear forced orbit below,
   above and on the threshold.
 
@@ -1020,6 +1029,618 @@ def thresholdMixed : ℝ :=
   rw [hg, hthr, sub_self, mul_zero, zero_add, thresholdMixed]
   simp only [shift_dot, Pi.star_apply]
 
+@[tmio T, powerlib_foundation] private theorem hopf_closed {w a c d e s ν : ℝ} (hw : w ≠ 0)
+    (hν : 0 < ν) (hs : 0 < s) (hes : e + s ≠ 0) (ha : w * a = (-s - e) * e - ν ^ 2)
+    (hd : w * c * d = -(e + s) * (e ^ 2 + ν ^ 2)) (V : ℝ) :
+    c ≠ 0 ∧
+    hopfRight w d e ν = ![((-e*w : ℝ) : ℂ) + ((ν*w : ℝ) : ℂ) * I, ((-ν^2 : ℝ) : ℂ) + ((-e*ν : ℝ) :
+      ℂ) * I, ((-(e + s)*(e^2 + ν^2)/c : ℝ) : ℂ)] ∧
+    hopfLeft w (-s - e) c e ν = ![((-e/(2*w*(ν^2 + s^2)) : ℝ) : ℂ) + ((-(e*s + ν^2 +
+      s^2)/(2*ν*w*(ν^2 + s^2)) : ℝ) : ℂ) * I, ((-1/(2*(ν^2 + s^2)) : ℝ) : ℂ) + ((-s/(2*ν*(ν^2 +
+      s^2)) : ℝ) : ℂ) * I, ((-c*(-e + s)/(2*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) + ((c*(e*s +
+      ν^2)/(2*ν*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) * I] ∧
+    hopfFieldRight w (-s - e) d e = ![-w*(e + s), s*(e + s), -(e + s)*(e^2 + ν^2)/c] ∧
+    hopfFieldLeft w (-s - e) c e ν = ![e/(w*(ν^2 + s^2)), 1/(ν^2 + s^2), -c/((e + s)*(ν^2 + s^2))] ∧
+    hopfForced w a (-s - e) c e ν (V : ℂ) = ![((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I, ((-4*V*c/(3*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((-2*V*c*s/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I, ((-V*(e^2*s + 4*e*ν^2 + e*s^2 +
+      ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2 + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I] := by
+  have hν0 : ν ≠ 0 := hν.ne'
+  have he2 : e ^ 2 + ν ^ 2 ≠ 0 := by positivity
+  have hc : c ≠ 0 := by
+    rintro rfl
+    have : -(e + s) * (e ^ 2 + ν ^ 2) = 0 := by rw [← hd]; ring
+    exact mul_ne_zero (neg_ne_zero.2 hes) he2 this
+  have hd' : d = -(e + s) * (e ^ 2 + ν ^ 2) / (w * c) := by field_simp; linarith
+  have ha' : a = ((-s - e) * e - ν ^ 2) / w := by field_simp; linarith
+  subst hd' ha'
+  have hn : ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h4 : 4 * ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have hes' : -e - s ≠ 0 := by intro h; apply hes; linarith
+  refine ⟨hc, ?_, ?_, ?_, ?_, ?_⟩
+  · funext k; fin_cases k
+    · apply Complex.ext
+      · simp [hopfRight]; ring
+      · simp [hopfRight]; ring
+    · apply Complex.ext
+      · simp [hopfRight, pow_two]
+      · simp [hopfRight, pow_two]; ring
+    · simp only [hopfRight, Fin.reduceFinMk, Matrix.cons_val]
+      rw [← Complex.ofReal_mul]; congr 1; field_simp
+  · funext k; fin_cases k <;> apply Complex.ext <;>
+      simp [hopfLeft, Complex.div_re, Complex.div_im, Complex.inv_re, Complex.inv_im,
+        Complex.normSq, pow_two] <;> field_simp <;> ring
+  · funext k; fin_cases k <;> simp [hopfFieldRight] <;> field_simp <;> ring
+  · have hb : -s - e ≠ 0 := by intro h; apply hes; linarith
+    funext k; fin_cases k <;> simp [hopfFieldLeft] <;> field_simp <;> ring
+  · funext k; fin_cases k <;> apply Complex.ext <;>
+      simp [hopfForced, Complex.div_re, Complex.div_im, Complex.normSq, pow_two] <;>
+        field_simp <;> ring
+
+@[tmio T, powerlib_foundation] private theorem hopfRes_closed {w a c d e s ν : ℝ}
+    (hc : c ≠ 0) (ha : w * a = (-s - e) * e - ν ^ 2)
+    (hd : w * c * d = -(e + s) * (e ^ 2 + ν ^ 2)) (S : ℂ) (v : Fin 3 → ℂ) (hv : v 0 = 0) :
+    hopfRes w a (-s - e) c d e S v 0 =
+        ((S ^ 2 + (ν : ℂ) ^ 2) * (S + s))⁻¹ * ((w : ℂ) * (S - e) * v 1 + (w : ℂ) * c * v 2) ∧
+      hopfRes w a (-s - e) c d e S v 2 = ((S ^ 2 + (ν : ℂ) ^ 2) * (S + s))⁻¹ *
+        (((-(e + s) * (e ^ 2 + ν ^ 2) / c : ℝ) : ℂ) * v 1 +
+          (S * (S + s + e) - (((-s - e) * e - ν ^ 2 : ℝ) : ℂ)) * v 2) := by
+  have h1 : ν ^ 2 = (-s - e) * e - w * a := by linarith
+  have h2 : w * (a * e - c * d) = -((-s - e) + e) * ν ^ 2 := by linear_combination e * ha - hd
+  have hp : HopfThree.hopfChar w a (-s - e) c d e S = (S ^ 2 + (ν : ℂ) ^ 2) * (S + s) := by
+    rw [HopfThree.hopfChar_eq h1 h2]; push_cast; ring
+  have hwd : ((w * d : ℝ) : ℂ) = ((-(e + s) * (e ^ 2 + ν ^ 2) / c : ℝ) : ℂ) := by
+    congr 1; field_simp; linarith
+  have hwa : ((w * a : ℝ) : ℂ) = (((-s - e) * e - ν ^ 2 : ℝ) : ℂ) := by rw [ha]
+  push_cast at hwd hwa
+  simp only [hopfRes, hp, Pi.smul_apply, smul_eq_mul, hv]
+  constructor
+  · simp
+  · simp only [Fin.isValue, Matrix.cons_val, mul_zero, zero_add]
+    rw [hwd, hwa]; push_cast; ring
+
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 20000 in
+/-- The fourth-order numerator `P` of the threshold quantity (`thresholdMixed_eq`). -/
+def thresholdPoly (w c e s ν α β γ β₂ γ₂ : ℝ) : ℝ :=
+  α^2 * (c^2*s*w^2*(e + s)*(e^2 + ν^2)*(108*ν^6 + 1259*ν^4*s^2 + 634*ν^2*s^4 + 59*s^6)) + α*β *
+    (2*c*w*(e + s)*(e^2 + ν^2)*(216*e^2*ν^6*s + 2518*e^2*ν^4*s^3 + 1268*e^2*ν^2*s^5 + 118*e^2*s^7 +
+    432*e*ν^8 + 1212*e*ν^6*s^2 + 3220*e*ν^4*s^4 + 1412*e*ν^2*s^6 + 124*e*s^8 - 252*ν^8*s -
+    3615*ν^6*s^3 - 1794*ν^4*s^5 - 159*ν^2*s^7)) + α*γ * (-2*c^3*w^2*(108*e^2*ν^6*s +
+    1259*e^2*ν^4*s^3 + 634*e^2*ν^2*s^5 + 59*e^2*s^7 + 432*e*ν^8 + 1104*e*ν^6*s^2 + 1961*e*ν^4*s^4 +
+    778*e*ν^2*s^6 + 65*e*s^8 + 72*ν^8*s + 162*ν^6*s^3 + 108*ν^4*s^5 + 18*ν^2*s^7)) + β^2 * ((e +
+    s)*(e^2 + ν^2)*(432*e^4*ν^6*s + 5036*e^4*ν^4*s^3 + 2536*e^4*ν^2*s^5 + 236*e^4*s^7 + 1728*e^3*ν^8
+    + 4848*e^3*ν^6*s^2 + 12880*e^3*ν^4*s^4 + 5648*e^3*ν^2*s^6 + 496*e^3*s^8 + 684*e^2*ν^8*s -
+    9109*e^2*ν^6*s^3 + 1086*e^2*ν^4*s^5 + 2499*e^2*ν^2*s^7 + 260*e^2*s^9 - 5184*e*ν^10 -
+    12888*e*ν^8*s^2 - 20690*e*ν^6*s^4 - 7852*e*ν^4*s^6 - 626*e*ν^2*s^8 - 1188*ν^10*s + 6531*ν^8*s^3
+    + 3617*ν^6*s^5 + 553*ν^4*s^7 + 47*ν^2*s^9)) + β*γ * (-2*c^2*w*(216*e^4*ν^6*s + 2518*e^4*ν^4*s^3
+    + 1268*e^4*ν^2*s^5 + 118*e^4*s^7 + 1296*e^3*ν^8 + 3420*e^3*ν^6*s^2 + 7142*e^3*ν^4*s^4 +
+    2968*e^3*ν^2*s^6 + 254*e^3*s^8 + 1152*e^2*ν^8*s + 848*e^2*ν^6*s^3 + 3464*e^2*ν^4*s^5 +
+    1600*e^2*ν^2*s^7 + 136*e^2*s^9 - 2160*e*ν^10 - 5016*e*ν^8*s^2 - 4607*e*ν^6*s^4 - 1246*e*ν^4*s^6
+    - 71*e*ν^2*s^8 - 360*ν^10*s - 798*ν^8*s^3 + 503*ν^6*s^5 + 400*ν^4*s^7 + 35*ν^2*s^9)) + γ^2 *
+    (c^4*w^2*(108*e*ν^6*s + 1259*e*ν^4*s^3 + 634*e*ν^2*s^5 + 59*e*s^7 + 864*ν^8 + 2100*ν^6*s^2 +
+    2663*ν^4*s^4 + 922*ν^2*s^6 + 71*s^8)) + β₂ * (24*c*ν^2*s*(e + s)*(e^2 + ν^2)*(ν^2 +
+    s^2)^2*(4*ν^2 + s^2)*(9*ν^2 + s^2)) + γ₂ * (-24*c^3*ν^2*s*w*(ν^2 + s^2)^2*(4*ν^2 + s^2)*(9*ν^2 +
+    s^2))
+
+set_option maxHeartbeats 64000000 in
+set_option maxRecDepth 20000 in
+/-- The decisive quantity in closed form for the closed-form modal data of the Hopf core
+(`hopf_closed`), the pump matrix, `A₂`'s harmonics `R2c`, `R2f`: a sum of six real rational
+terms, combined over one denominator. -/
+@[tmio T, powerlib_foundation] private theorem threshold_core {w c e s ν k V α β γ α₂ β₂ γ₂ : ℝ}
+    (hw : w ≠ 0) (hc : c ≠ 0) (hν : 0 < ν) (hs : 0 < s) (hes : e + s ≠ 0)
+    {u r : Fin 3 → ℂ} {p l : Fin 3 → ℝ}
+    {A1 R2f : Matrix (Fin 3) (Fin 3) ℂ} {R2c : Matrix (Fin 3) (Fin 3) ℝ}
+    (hu : u = ![((-e/(2*w*(ν^2 + s^2)) : ℝ) : ℂ) + ((-(e*s + ν^2 + s^2)/(2*ν*w*(ν^2 + s^2)) : ℝ) :
+      ℂ) * I, ((-1/(2*(ν^2 + s^2)) : ℝ) : ℂ) + ((-s/(2*ν*(ν^2 + s^2)) : ℝ) : ℂ) * I, ((-c*(-e +
+      s)/(2*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) + ((c*(e*s + ν^2)/(2*ν*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ)
+      : ℂ) * I])
+    (hr : r = ![((-e*w : ℝ) : ℂ) + ((ν*w : ℝ) : ℂ) * I, ((-ν^2 : ℝ) : ℂ) + ((-e*ν : ℝ) : ℂ) * I,
+      ((-(e + s)*(e^2 + ν^2)/c : ℝ) : ℂ)])
+    (hp : p = ![-w*(e + s), s*(e + s), -(e + s)*(e^2 + ν^2)/c])
+    (hl : l = ![e/(w*(ν^2 + s^2)), 1/(ν^2 + s^2), -c/((e + s)*(ν^2 + s^2))])
+    (hA1 : A1 = !![0, 0, 0; -((α : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I) + (β : ℂ) * (((-V*(e^2*s + 4*e*ν^2 + e*s^2 +
+      ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2 + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I)), 0, -((β : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((2*V*c*w/(3*ν*(4*ν^2
+      + s^2)) : ℝ) : ℂ) * I)); -((γ : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I)), 0, 0])
+    (hR2c : R2c = !![0, 0, 0; -V^2*w*(α^2*c^2*e*w^2 + 3*α*β*c*e^3*w + 3*α*β*c*e^2*s*w -
+      5*α*β*c*e*ν^2*w + α*β*c*ν^2*s*w - α*c^3*γ*w^2 + α₂*c^2*ν^2*s*w + 2*β^2*e^5 + 4*β^2*e^4*s -
+      4*β^2*e^3*ν^2 + 2*β^2*e^3*s^2 - 2*β^2*e^2*ν^2*s - 6*β^2*e*ν^4 + 2*β^2*e*ν^2*s^2 - 6*β^2*ν^4*s
+      - β*c^2*e^2*γ*w - β*c^2*e*γ*s*w - β*c^2*γ*ν^2*w + 2*β₂*c*e^2*ν^2*s + 2*β₂*c*e*ν^2*s^2 -
+      6*β₂*c*ν^4*s)/(36*ν^6*s*(4*ν^2 + s^2)), 0, -V^2*c*w^2*(α*β*c*e*w + 2*β^2*e^3 + 2*β^2*e^2*s -
+      6*β^2*e*ν^2 - β*c^2*γ*w + β₂*c*ν^2*s)/(36*ν^6*s*(4*ν^2 + s^2)); -V^2*c*w^2*(α*c*e*γ*w +
+      2*β*e^3*γ + 2*β*e^2*γ*s - 6*β*e*γ*ν^2 - c^2*γ^2*w + c*γ₂*ν^2*s)/(36*ν^6*s*(4*ν^2 + s^2)), 0,
+      0])
+    (hR2f : R2f = !![0, 0, 0; ((-4*V*k*(2*α*c*e*s*w - 4*α*c*ν^2*w + α*c*s^2*w + 2*β*e^3*s +
+      2*β*e^2*s^2 + 2*β*e*ν^2*s + 2*β*ν^2*s^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) : ℂ) +
+      ((-2*V*k*(-4*α*c*e*ν^2*w + α*c*e*s^2*w - 8*α*c*ν^2*s*w - 4*β*e^3*ν^2 + β*e^3*s^2 -
+      4*β*e^2*ν^2*s + β*e^2*s^3 - 4*β*e*ν^4 + β*e*ν^2*s^2 - 4*β*ν^4*s + β*ν^2*s^3)/(9*ν^3*(4*ν^2 +
+      s^2)^2) : ℝ) : ℂ) * I, 0, ((-4*V*β*c*k*w*(2*e*s - 4*ν^2 + s^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) :
+      ℂ) + ((-2*V*β*c*k*w*(-4*e*ν^2 + e*s^2 - 8*ν^2*s)/(9*ν^3*(4*ν^2 + s^2)^2) : ℝ) : ℂ) * I;
+      ((-4*V*c*γ*k*w*(2*e*s - 4*ν^2 + s^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) : ℂ) +
+      ((-2*V*c*γ*k*w*(-4*e*ν^2 + e*s^2 - 8*ν^2*s)/(9*ν^3*(4*ν^2 + s^2)^2) : ℝ) : ℂ) * I, 0, 0]) :
+    -(-((k : ℝ) : ℂ) * (u 1 * r 1)).im * ‖star u ⬝ᵥ (A1 *ᵥ r)‖ ^ 2 / (4 * (2 * ν)) + 2 / (2 * ν) *
+      ((I * star (u ⬝ᵥ (A1 *ᵥ r) - star u ⬝ᵥ (A1 *ᵥ star r)) / 2 * ((u ⬝ᵥ (A1 *ᵥ star r)) / 2) *
+      star (-((k : ℝ) : ℂ) * (u 1 * star (r 1)))).re + -(-((k : ℝ) : ℂ) * (u 1 * r 1)).im * ‖-((k :
+      ℝ) : ℂ) * (u 1 * star (r 1))‖ ^ 2) + 2 * (-star (-((k : ℝ) : ℂ) * (u 1 * r 1)) * (-((k : ℝ) :
+      ℂ) * (u 1 * (p 1 : ℂ)) * ((-s : ℝ) - ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * (-((k : ℝ) : ℂ) * ((l 1 :
+      ℂ) * r 1)) + 1 / 4 * ((u ⬝ᵥ (A1 *ᵥ fun i => (p i : ℂ))) * ((-s : ℝ) + ((2 * ν / 2 : ℝ) : ℂ) *
+      I)⁻¹ * ((fun j => (l j : ℂ)) ⬝ᵥ (A1.map star *ᵥ r))) + 1 / 4 * ((u ⬝ᵥ (A1.map star *ᵥ fun i =>
+      (p i : ℂ))) * ((-s : ℝ) - ((3 * (2 * ν) / 2 : ℝ) : ℂ) * I)⁻¹ * ((fun j => (l j : ℂ)) ⬝ᵥ (A1 *ᵥ
+      r))))).re + 2 * ((u ⬝ᵥ (A1 *ᵥ star r)) / 2 * star (1 / 2 * (-((k : ℝ) : ℂ) * (u 1 * (p 1 : ℂ))
+      * ((-s : ℝ) - ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * ((fun j => (l j : ℂ)) ⬝ᵥ (A1 *ᵥ star r))) + 1 / 2
+      * ((u ⬝ᵥ (A1 *ᵥ fun i => (p i : ℂ))) * ((-s : ℝ) + ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * (-((k : ℝ) :
+      ℂ) * ((l 1 : ℂ) * star (r 1)))))).re + 2 * (star (-((k : ℝ) : ℂ) * (u 1 * r 1)) * (u ⬝ᵥ
+      (R2c.map (algebraMap ℝ ℂ) *ᵥ r))).re - ((u ⬝ᵥ (A1 *ᵥ star r)) / 2 * star (u ⬝ᵥ (R2f *ᵥ star
+      r))).re = k ^ 3 * (e + s) * (e ^ 2 + ν ^ 2) * (ν ^ 2 - 3 * s ^ 2) / (8 * (ν ^ 2 + s ^ 2) ^ 3)
+      + k * V ^ 2 * w ^ 2 * thresholdPoly w c e s ν α β γ β₂ γ₂ / (1728 * ν ^ 6 * s * (ν ^ 2 + s ^
+      2) ^ 3 * (4 * ν ^ 2 + s ^ 2) ^ 2 * (9 * ν ^ 2 + s ^ 2)) := by
+  have hν0 : ν ≠ 0 := hν.ne'
+  have hs0 : s ≠ 0 := hs.ne'
+  have h1 : ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h2 : 4 * ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h3 : e ^ 2 + ν ^ 2 ≠ 0 := by positivity
+  have hQ1 : star u ⬝ᵥ (A1 *ᵥ r) = ((V*w*(-α*c*e^3*s*w - 2*α*c*e^2*ν^2*w - α*c*e^2*s^2*w -
+      α*c*e*ν^2*s*w - 2*α*c*ν^4*w - α*c*ν^2*s^2*w - 2*β*e^5*s + 2*β*e^4*ν^2 - β*e^4*s^2 + β*e^3*s^3
+      + 8*β*e^2*ν^4 - β*e^2*ν^2*s^2 + 2*β*e*ν^4*s + β*e*ν^2*s^3 + 6*β*ν^6 + c^2*e^2*γ*s*w +
+      4*c^2*e*γ*ν^2*w + 2*c^2*e*γ*s^2*w - c^2*γ*ν^2*s*w)/(6*ν^2*(e^2 + ν^2)*(ν^2 + s^2)*(4*ν^2 +
+      s^2)) : ℝ) : ℂ) + ((-V*w*(2*α*c*e^3*ν^2*w + α*c*e^3*s^2*w - α*c*e^2*ν^2*s*w + 2*α*c*e*ν^4*w +
+      α*c*e*ν^2*s^2*w - α*c*ν^4*s*w + 4*β*e^5*ν^2 + 2*β*e^5*s^2 + 5*β*e^4*ν^2*s + 2*β*e^4*s^3 +
+      4*β*e^3*ν^4 + 3*β*e^3*ν^2*s^2 + 14*β*e^2*ν^4*s + 5*β*e^2*ν^2*s^3 + β*e*ν^4*s^2 + 9*β*ν^6*s +
+      3*β*ν^4*s^3 - 2*c^2*e^2*γ*ν^2*w - c^2*e^2*γ*s^2*w + 2*c^2*e*γ*ν^2*s*w + 2*c^2*γ*ν^4*w +
+      c^2*γ*ν^2*s^2*w)/(6*ν^3*(e^2 + ν^2)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) * I := by
+    rw [hu, hA1, hr]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have hQ3 : star u ⬝ᵥ (A1 *ᵥ star r) = ((V*w*(-α*c*e*s*w + 2*α*c*ν^2*w + α*c*s^2*w - 2*β*e^3*s +
+      6*β*e^2*ν^2 + β*e^2*s^2 + 10*β*e*ν^2*s + 3*β*e*s^3 - 6*β*ν^4 - 2*β*ν^2*s^2 +
+      c^2*γ*s*w)/(6*ν^2*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-V*w*(2*α*c*e*ν^2*w + α*c*e*s^2*w +
+      α*c*ν^2*s*w + 4*β*e^3*ν^2 + 2*β*e^3*s^2 + 7*β*e^2*ν^2*s + 2*β*e^2*s^3 - 8*β*e*ν^4 -
+      β*e*ν^2*s^2 - 5*β*ν^4*s - β*ν^2*s^3 - 2*c^2*γ*ν^2*w - c^2*γ*s^2*w)/(6*ν^3*(ν^2 + s^2)*(4*ν^2 +
+      s^2)) : ℝ) : ℂ) * I := by
+    rw [hu, hA1, hr]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have hQ2 : u ⬝ᵥ (A1 *ᵥ r) = ((-V*w*(-3*α*c*e*s*w + 2*α*c*ν^2*w - α*c*s^2*w - 6*β*e^3*s -
+      2*β*e^2*ν^2 - 5*β*e^2*s^2 - 2*β*e*ν^2*s + β*e*s^3 - 6*β*ν^4 - 6*β*ν^2*s^2 +
+      3*c^2*γ*s*w)/(6*ν^2*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((V*w*(-2*α*c*e*ν^2*w + α*c*e*s^2*w
+      - 3*α*c*ν^2*s*w - 4*β*e^3*ν^2 + 2*β*e^3*s^2 - β*e^2*ν^2*s + 2*β*e^2*s^3 + 3*β*e*ν^2*s^2 +
+      3*β*ν^4*s + 3*β*ν^2*s^3 + 2*c^2*γ*ν^2*w - c^2*γ*s^2*w)/(6*ν^3*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I := by
+    rw [hu, hA1, hr]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have hg : u ⬝ᵥ (A1 *ᵥ star r) = ((-V*w*(-3*α*c*e^3*s*w - 2*α*c*e^2*ν^2*w + α*c*e^2*s^2*w -
+      3*α*c*e*ν^2*s*w - 2*α*c*ν^4*w + α*c*ν^2*s^2*w - 6*β*e^5*s - 6*β*e^4*ν^2 - 3*β*e^4*s^2 +
+      3*β*e^3*s^3 - 3*β*e^2*ν^2*s^2 + 6*β*e*ν^4*s + 3*β*e*ν^2*s^3 + 6*β*ν^6 + 3*c^2*e^2*γ*s*w +
+      4*c^2*e*γ*ν^2*w - 2*c^2*e*γ*s^2*w - 3*c^2*γ*ν^2*s*w)/(6*ν^2*(e^2 + ν^2)*(ν^2 + s^2)*(4*ν^2 +
+      s^2)) : ℝ) : ℂ) + ((V*w*(-2*α*c*e^3*ν^2*w + α*c*e^3*s^2*w + 3*α*c*e^2*ν^2*s*w - 2*α*c*e*ν^4*w
+      + α*c*e*ν^2*s^2*w + 3*α*c*ν^4*s*w - 4*β*e^5*ν^2 + 2*β*e^5*s^2 + 5*β*e^4*ν^2*s + 2*β*e^4*s^3 +
+      4*β*e^3*ν^4 + 7*β*e^3*ν^2*s^2 - 2*β*e^2*ν^4*s + β*e^2*ν^2*s^3 + 8*β*e*ν^6 + 5*β*e*ν^4*s^2 -
+      7*β*ν^6*s - β*ν^4*s^3 + 2*c^2*e^2*γ*ν^2*w - c^2*e^2*γ*s^2*w - 6*c^2*e*γ*ν^2*s*w -
+      2*c^2*γ*ν^4*w + c^2*γ*ν^2*s^2*w)/(6*ν^3*(e^2 + ν^2)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) * I
+      := by
+    rw [hu, hA1, hr]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have huAp : u ⬝ᵥ (A1 *ᵥ fun i => (p i : ℂ)) = ((-V*w*(e + s)*(-3*α*c*e^2*s*w - 3*α*c*ν^2*s*w -
+      6*β*e^4*s - 4*β*e^3*ν^2 - β*e^3*s^2 - 4*β*e^2*ν^2*s + 2*β*e^2*s^3 - 4*β*e*ν^4 - β*e*ν^2*s^2 +
+      2*β*ν^4*s + 2*β*ν^2*s^3 + 3*c^2*e*γ*s*w + 2*c^2*γ*ν^2*w - c^2*γ*s^2*w)/(6*ν^2*(e^2 + ν^2)*(ν^2
+      + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((V*w*(e + s)*(-2*α*c*e^2*ν^2*w + α*c*e^2*s^2*w -
+      2*α*c*ν^4*w + α*c*ν^2*s^2*w - 4*β*e^4*ν^2 + 2*β*e^4*s^2 + 4*β*e^3*ν^2*s + β*e^3*s^3 +
+      6*β*e^2*ν^2*s^2 + 4*β*e*ν^4*s + β*e*ν^2*s^3 + 4*β*ν^6 + 4*β*ν^4*s^2 + 2*c^2*e*γ*ν^2*w -
+      c^2*e*γ*s^2*w - 3*c^2*γ*ν^2*s*w)/(6*ν^3*(e^2 + ν^2)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) * I
+      := by
+    rw [hu, hA1, hp]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have hlAbr : (fun j => (l j : ℂ)) ⬝ᵥ (A1.map star *ᵥ r) = ((-V*w*(α*c*e^2*s*w + 2*α*c*e*ν^2*w +
+      α*c*e*s^2*w + 2*α*c*ν^2*s*w + 2*β*e^4*s + 6*β*e^3*ν^2 + 4*β*e^3*s^2 + 8*β*e^2*ν^2*s +
+      2*β*e^2*s^3 - 6*β*e*ν^4 + β*e*ν^2*s^2 - 6*β*ν^4*s - β*ν^2*s^3 - c^2*e*γ*s*w -
+      2*c^2*γ*ν^2*w)/(3*ν^2*(e + s)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((V*w*(-2*α*c*e^2*w -
+      α*c*e*s*w + α*c*s^2*w - 4*β*e^4 - 5*β*e^3*s + 8*β*e^2*ν^2 + 2*β*e^2*s^2 + 7*β*e*ν^2*s +
+      3*β*e*s^3 - β*ν^2*s^2 + 2*c^2*e*γ*w - c^2*γ*s*w)/(3*ν*(e + s)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I := by
+    rw [hl, hA1, hr]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have huAbp : u ⬝ᵥ (A1.map star *ᵥ fun i => (p i : ℂ)) = ((V*w*(e + s)*(-α*c*e^2*s*w - α*c*ν^2*s*w
+      - 2*β*e^4*s + 4*β*e^3*ν^2 + β*e^3*s^2 + 4*β*e^2*ν^2*s + 2*β*e^2*s^3 + 4*β*e*ν^4 + β*e*ν^2*s^2
+      + 6*β*ν^4*s + 2*β*ν^2*s^3 + c^2*e*γ*s*w + 2*c^2*γ*ν^2*w + c^2*γ*s^2*w)/(6*ν^2*(e^2 + ν^2)*(ν^2
+      + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((V*w*(e + s)*(2*α*c*e^2*ν^2*w + α*c*e^2*s^2*w + 2*α*c*ν^4*w
+      + α*c*ν^2*s^2*w + 4*β*e^4*ν^2 + 2*β*e^4*s^2 + 4*β*e^3*ν^2*s + β*e^3*s^3 + 2*β*e^2*ν^2*s^2 +
+      4*β*e*ν^4*s + β*e*ν^2*s^3 - 4*β*ν^6 - 2*c^2*e*γ*ν^2*w - c^2*e*γ*s^2*w +
+      c^2*γ*ν^2*s*w)/(6*ν^3*(e^2 + ν^2)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) * I := by
+    rw [hu, hA1, hp]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have hlAr : (fun j => (l j : ℂ)) ⬝ᵥ (A1 *ᵥ r) = ((-V*w*(α*c*e^2*s*w - 2*α*c*e*ν^2*w + α*c*e*s^2*w
+      - 2*α*c*ν^2*s*w + 2*β*e^4*s + 2*β*e^3*ν^2 + 4*β*e^3*s^2 + 4*β*e^2*ν^2*s + 2*β*e^2*s^3 +
+      6*β*e*ν^4 + 5*β*e*ν^2*s^2 + 6*β*ν^4*s + 3*β*ν^2*s^3 - c^2*e*γ*s*w + 2*c^2*γ*ν^2*w)/(3*ν^2*(e +
+      s)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-V*w*(-2*α*c*e^2*w - 3*α*c*e*s*w - α*c*s^2*w -
+      4*β*e^4 - 7*β*e^3*s - 2*β*e^2*s^2 - 3*β*e*ν^2*s + β*e*s^3 - 3*β*ν^2*s^2 + 2*c^2*e*γ*w +
+      c^2*γ*s*w)/(3*ν*(e + s)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) * I := by
+    rw [hl, hA1, hr]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have hlArb : (fun j => (l j : ℂ)) ⬝ᵥ (A1 *ᵥ star r) = ((-V*w*(α*c*e^2*s*w + 2*α*c*e*ν^2*w +
+      α*c*e*s^2*w + 2*α*c*ν^2*s*w + 2*β*e^4*s + 6*β*e^3*ν^2 + 4*β*e^3*s^2 + 8*β*e^2*ν^2*s +
+      2*β*e^2*s^3 - 6*β*e*ν^4 + β*e*ν^2*s^2 - 6*β*ν^4*s - β*ν^2*s^3 - c^2*e*γ*s*w -
+      2*c^2*γ*ν^2*w)/(3*ν^2*(e + s)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-V*w*(-2*α*c*e^2*w -
+      α*c*e*s*w + α*c*s^2*w - 4*β*e^4 - 5*β*e^3*s + 8*β*e^2*ν^2 + 2*β*e^2*s^2 + 7*β*e*ν^2*s +
+      3*β*e*s^3 - β*ν^2*s^2 + 2*c^2*e*γ*w - c^2*γ*s*w)/(3*ν*(e + s)*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I := by
+    rw [hl, hA1, hr]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have huR2cr : u ⬝ᵥ (R2c.map (algebraMap ℝ ℂ) *ᵥ r) = ((-V^2*w^2*(α^2*c^2*e^2*w^2 + α^2*c^2*e*s*w^2
+      + 4*α*β*c*e^4*w + 7*α*β*c*e^3*s*w - 4*α*β*c*e^2*ν^2*w + 3*α*β*c*e^2*s^2*w - 3*α*β*c*e*ν^2*s*w
+      + α*β*c*ν^2*s^2*w - 2*α*c^3*e*γ*w^2 - α*c^3*γ*s*w^2 + α₂*c^2*e*ν^2*s*w + α₂*c^2*ν^2*s^2*w +
+      4*β^2*e^6 + 10*β^2*e^5*s - 8*β^2*e^4*ν^2 + 8*β^2*e^4*s^2 - 8*β^2*e^3*ν^2*s + 2*β^2*e^3*s^3 -
+      12*β^2*e^2*ν^4 + 2*β^2*e^2*ν^2*s^2 - 18*β^2*e*ν^4*s + 2*β^2*e*ν^2*s^3 - 6*β^2*ν^4*s^2 -
+      4*β*c^2*e^3*γ*w - 5*β*c^2*e^2*γ*s*w + 4*β*c^2*e*γ*ν^2*w - β*c^2*e*γ*s^2*w - 2*β*c^2*γ*ν^2*s*w
+      + 3*β₂*c*e^3*ν^2*s + 5*β₂*c*e^2*ν^2*s^2 - 5*β₂*c*e*ν^4*s + 2*β₂*c*e*ν^2*s^3 - 5*β₂*c*ν^4*s^2 +
+      c^4*γ^2*w^2 - c^3*γ₂*ν^2*s*w)/(72*ν^6*s*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((-V^2*w^2*(α^2*c^2*e^2*s*w^2 - α^2*c^2*e*ν^2*w^2 + 4*α*β*c*e^4*s*w - 3*α*β*c*e^3*ν^2*w +
+      4*α*β*c*e^3*s^2*w - 7*α*β*c*e^2*ν^2*s*w + 5*α*β*c*e*ν^4*w + 2*α*β*c*e*ν^2*s^2*w -
+      α*β*c*ν^4*s*w - 2*α*c^3*e*γ*s*w^2 + α*c^3*γ*ν^2*w^2 + α₂*c^2*e*ν^2*s^2*w - α₂*c^2*ν^4*s*w +
+      4*β^2*e^6*s - 2*β^2*e^5*ν^2 + 8*β^2*e^5*s^2 - 12*β^2*e^4*ν^2*s + 4*β^2*e^4*s^3 + 4*β^2*e^3*ν^4
+      - 6*β^2*e^3*ν^2*s^2 - 10*β^2*e^2*ν^4*s + 4*β^2*e^2*ν^2*s^3 + 6*β^2*e*ν^6 - 14*β^2*e*ν^4*s^2 +
+      6*β^2*ν^6*s - 4*β*c^2*e^3*γ*s*w + β*c^2*e^2*γ*ν^2*w - 4*β*c^2*e^2*γ*s^2*w +
+      5*β*c^2*e*γ*ν^2*s*w + β*c^2*γ*ν^4*w - β*c^2*γ*ν^2*s^2*w + 3*β₂*c*e^3*ν^2*s^2 -
+      2*β₂*c*e^2*ν^4*s + 3*β₂*c*e^2*ν^2*s^3 - 7*β₂*c*e*ν^4*s^2 + 6*β₂*c*ν^6*s + β₂*c*ν^4*s^3 +
+      c^4*γ^2*s*w^2 - c^3*γ₂*ν^2*s^2*w)/(72*ν^7*s*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) * I := by
+    rw [hu, hR2c, hr]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have huR2frb : u ⬝ᵥ (R2f *ᵥ star r) = ((V*k*w*(-8*α*c*e^4*ν^2*s*w + α*c*e^4*s^3*w +
+      4*α*c*e^3*ν^4*w - 5*α*c*e^3*ν^2*s^2*w - 24*α*c*e^2*ν^4*s*w + 3*α*c*e^2*ν^2*s^3*w +
+      4*α*c*e*ν^6*w - 5*α*c*e*ν^4*s^2*w - 16*α*c*ν^6*s*w + 2*α*c*ν^4*s^3*w - 16*β*e^6*ν^2*s +
+      2*β*e^6*s^3 + 4*β*e^5*ν^4 - 21*β*e^5*ν^2*s^2 + 2*β*e^5*s^4 - 28*β*e^4*ν^4*s - β*e^4*ν^2*s^3 +
+      8*β*e^3*ν^6 - 42*β*e^3*ν^4*s^2 + 4*β*e^3*ν^2*s^4 - 8*β*e^2*ν^6*s - 8*β*e^2*ν^4*s^3 + 4*β*e*ν^8
+      - 21*β*e*ν^6*s^2 + 2*β*e*ν^4*s^4 + 4*β*ν^8*s - 5*β*ν^6*s^3 + 8*c^2*e^3*γ*ν^2*s*w -
+      c^2*e^3*γ*s^3*w + 24*c^2*e*γ*ν^4*s*w - 3*c^2*e*γ*ν^2*s^3*w + 8*c^2*γ*ν^6*w -
+      10*c^2*γ*ν^4*s^2*w)/(9*ν^4*(e^2 + ν^2)*(ν^2 + s^2)*(4*ν^2 + s^2)^2) : ℝ) : ℂ) +
+      ((-V*k*w*(-4*α*c*e^4*ν^2*w + 5*α*c*e^4*s^2*w - 8*α*c*e^3*ν^2*s*w + α*c*e^3*s^3*w -
+      12*α*c*e^2*ν^4*w + 15*α*c*e^2*ν^2*s^2*w - 8*α*c*e*ν^4*s*w + α*c*e*ν^2*s^3*w - 8*α*c*ν^6*w +
+      10*α*c*ν^4*s^2*w - 8*β*e^6*ν^2 + 10*β*e^6*s^2 - 16*β*e^5*ν^2*s + 11*β*e^5*s^3 - 16*β*e^4*ν^4 +
+      12*β*e^4*ν^2*s^2 + β*e^4*s^4 - 32*β*e^3*ν^4*s + 22*β*e^3*ν^2*s^3 - 8*β*e^2*ν^6 -
+      6*β*e^2*ν^4*s^2 + 2*β*e^2*ν^2*s^4 - 16*β*e*ν^6*s + 11*β*e*ν^4*s^3 - 8*β*ν^6*s^2 + β*ν^4*s^4 +
+      4*c^2*e^3*γ*ν^2*w - 5*c^2*e^3*γ*s^2*w + 12*c^2*e*γ*ν^4*w - 15*c^2*e*γ*ν^2*s^2*w -
+      16*c^2*γ*ν^4*s*w + 2*c^2*γ*ν^2*s^3*w)/(9*ν^3*(e^2 + ν^2)*(ν^2 + s^2)*(4*ν^2 + s^2)^2) : ℝ) :
+      ℂ) * I := by
+    rw [hu, hR2f, hr]
+    apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
+      -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+  have e1 : -(-((k : ℝ) : ℂ) * (u 1 * r 1)).im * ‖star u ⬝ᵥ (A1 *ᵥ r)‖ ^ 2 / (4 * (2 * ν)) =
+      V^2*k*w^2*(e + s)*(α^2*c^2*e^2*w^2 + α^2*c^2*ν^2*w^2 + 4*α*β*c*e^4*w + 4*α*β*c*e^3*s*w -
+      2*α*β*c*e^2*ν^2*w + 4*α*β*c*e*ν^2*s*w - 6*α*β*c*ν^4*w - 2*α*c^3*e*γ*w^2 + 4*β^2*e^6 +
+      8*β^2*e^5*s + β^2*e^4*ν^2 + 4*β^2*e^4*s^2 + 14*β^2*e^3*ν^2*s + 6*β^2*e^2*ν^4 +
+      13*β^2*e^2*ν^2*s^2 + 6*β^2*e*ν^4*s + 9*β^2*ν^6 + 9*β^2*ν^4*s^2 - 4*β*c^2*e^3*γ*w -
+      4*β*c^2*e^2*γ*s*w + 12*β*c^2*e*γ*ν^2*w + 6*β*c^2*γ*ν^2*s*w + c^4*γ^2*w^2)/(576*ν^6*(ν^2 +
+      s^2)^2*(4*ν^2 + s^2)) := by
+    rw [hQ1]
+    simp only [Complex.sq_norm, Complex.normSq_apply]
+    simp only [hu, hr]
+    simp [-Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
+        -Complex.ofReal_sub, -Complex.ofReal_pow, -Complex.ofReal_inv]
+    field_simp
+    ring
+  have e2 : 2 / (2 * ν) * ((I * star (u ⬝ᵥ (A1 *ᵥ r) - star u ⬝ᵥ (A1 *ᵥ star r)) / 2 * ((u ⬝ᵥ (A1 *ᵥ
+      star r)) / 2) * star (-((k : ℝ) : ℂ) * (u 1 * star (r 1)))).re + -(-((k : ℝ) : ℂ) * (u 1 * r
+      1)).im * ‖-((k : ℝ) : ℂ) * (u 1 * star (r 1))‖ ^ 2) = -k*(V^2*α*β*c*e^4*s*w^3 -
+      V^2*α*β*c*e^3*ν^2*w^3 + V^2*α*β*c*e^3*s^2*w^3 - V^2*α*β*c*e*ν^4*w^3 + V^2*α*β*c*e*ν^2*s^2*w^3
+      - V^2*α*β*c*ν^4*s*w^3 + V^2*α*c^3*e*γ*s*w^4 - V^2*α*c^3*γ*ν^2*w^4 + 2*V^2*β^2*e^6*s*w^2 -
+      3*V^2*β^2*e^5*ν^2*w^2 + 4*V^2*β^2*e^5*s^2*w^2 - 8*V^2*β^2*e^4*ν^2*s*w^2 +
+      2*V^2*β^2*e^4*s^3*w^2 - 4*V^2*β^2*e^3*ν^2*s^2*w^2 - 7*V^2*β^2*e^2*ν^4*s*w^2 +
+      V^2*β^2*e^2*ν^2*s^3*w^2 + 3*V^2*β^2*e*ν^6*w^2 - 8*V^2*β^2*e*ν^4*s^2*w^2 + 3*V^2*β^2*ν^6*s*w^2
+      - V^2*β^2*ν^4*s^3*w^2 + V^2*β*c^2*e^3*γ*s*w^3 + V^2*β*c^2*e^2*γ*ν^2*w^3 +
+      V^2*β*c^2*e^2*γ*s^2*w^3 + 3*V^2*β*c^2*γ*ν^4*w^3 + 2*V^2*β*c^2*γ*ν^2*s^2*w^3 -
+      V^2*c^4*γ^2*s*w^4 - 72*e^3*k^2*ν^8 - 18*e^3*k^2*ν^6*s^2 - 72*e^2*k^2*ν^8*s -
+      18*e^2*k^2*ν^6*s^3 - 72*e*k^2*ν^10 - 18*e*k^2*ν^8*s^2 - 72*k^2*ν^10*s -
+      18*k^2*ν^8*s^3)/(144*ν^6*(ν^2 + s^2)^2*(4*ν^2 + s^2)) := by
+    rw [hQ3, hQ2, hg]
+    simp only [Complex.sq_norm, Complex.normSq_apply]
+    simp only [hu, hr]
+    simp [-Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
+        -Complex.ofReal_sub, -Complex.ofReal_pow, -Complex.ofReal_inv]
+    field_simp
+    ring
+  have e3 : 2 * (-star (-((k : ℝ) : ℂ) * (u 1 * r 1)) * (-((k : ℝ) : ℂ) * (u 1 * (p 1 : ℂ)) * ((-s :
+      ℝ) - ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * (-((k : ℝ) : ℂ) * ((l 1 : ℂ) * r 1)) + 1 / 4 * ((u ⬝ᵥ (A1
+      *ᵥ fun i => (p i : ℂ))) * ((-s : ℝ) + ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * ((fun j => (l j : ℂ)) ⬝ᵥ
+      (A1.map star *ᵥ r))) + 1 / 4 * ((u ⬝ᵥ (A1.map star *ᵥ fun i => (p i : ℂ))) * ((-s : ℝ) - ((3 *
+      (2 * ν) / 2 : ℝ) : ℂ) * I)⁻¹ * ((fun j => (l j : ℂ)) ⬝ᵥ (A1 *ᵥ r))))).re =
+      -k*(-3*V^2*α^2*c^2*e^3*ν^2*w^4 + V^2*α^2*c^2*e^3*s^2*w^4 - 3*V^2*α^2*c^2*e^2*ν^2*s*w^4 +
+      V^2*α^2*c^2*e^2*s^3*w^4 - 3*V^2*α^2*c^2*e*ν^4*w^4 + V^2*α^2*c^2*e*ν^2*s^2*w^4 -
+      3*V^2*α^2*c^2*ν^4*s*w^4 + V^2*α^2*c^2*ν^2*s^3*w^4 - 12*V^2*α*β*c*e^5*ν^2*w^3 +
+      4*V^2*α*β*c*e^5*s^2*w^3 - 26*V^2*α*β*c*e^4*ν^2*s*w^3 + 6*V^2*α*β*c*e^4*s^3*w^3 +
+      3*V^2*α*β*c*e^3*ν^4*w^3 - 20*V^2*α*β*c*e^3*ν^2*s^2*w^3 + V^2*α*β*c*e^3*s^4*w^3 -
+      11*V^2*α*β*c*e^2*ν^4*s*w^3 - 4*V^2*α*β*c*e^2*ν^2*s^3*w^3 - V^2*α*β*c*e^2*s^5*w^3 +
+      15*V^2*α*β*c*e*ν^6*w^3 - 24*V^2*α*β*c*e*ν^4*s^2*w^3 + V^2*α*β*c*e*ν^2*s^4*w^3 +
+      15*V^2*α*β*c*ν^6*s*w^3 - 10*V^2*α*β*c*ν^4*s^3*w^3 - V^2*α*β*c*ν^2*s^5*w^3 +
+      6*V^2*α*c^3*e^2*γ*ν^2*w^4 - 2*V^2*α*c^3*e^2*γ*s^2*w^4 + 8*V^2*α*c^3*e*γ*ν^2*s*w^4 +
+      3*V^2*α*c^3*γ*ν^4*w^4 + 4*V^2*α*c^3*γ*ν^2*s^2*w^4 + V^2*α*c^3*γ*s^4*w^4 -
+      12*V^2*β^2*e^7*ν^2*w^2 + 4*V^2*β^2*e^7*s^2*w^2 - 40*V^2*β^2*e^6*ν^2*s*w^2 +
+      8*V^2*β^2*e^6*s^3*w^2 + 18*V^2*β^2*e^5*ν^4*w^2 - 55*V^2*β^2*e^5*ν^2*s^2*w^2 +
+      3*V^2*β^2*e^5*s^4*w^2 + 29*V^2*β^2*e^4*ν^4*s*w^2 - 25*V^2*β^2*e^4*ν^2*s^3*w^2 -
+      2*V^2*β^2*e^4*s^5*w^2 + 12*V^2*β^2*e^3*ν^6*w^2 + 4*V^2*β^2*e^3*ν^4*s^2*w^2 +
+      11*V^2*β^2*e^3*ν^2*s^4*w^2 - V^2*β^2*e^3*s^6*w^2 + 51*V^2*β^2*e^2*ν^6*s*w^2 -
+      9*V^2*β^2*e^2*ν^4*s^3*w^2 + 8*V^2*β^2*e^2*ν^2*s^5*w^2 - 18*V^2*β^2*e*ν^8*w^2 +
+      63*V^2*β^2*e*ν^6*s^2*w^2 + 8*V^2*β^2*e*ν^4*s^4*w^2 - V^2*β^2*e*ν^2*s^6*w^2 -
+      18*V^2*β^2*ν^8*s*w^2 + 24*V^2*β^2*ν^6*s^3*w^2 + 10*V^2*β^2*ν^4*s^5*w^2 +
+      12*V^2*β*c^2*e^4*γ*ν^2*w^3 - 4*V^2*β*c^2*e^4*γ*s^2*w^3 + 30*V^2*β*c^2*e^3*γ*ν^2*s*w^3 -
+      2*V^2*β*c^2*e^3*γ*s^3*w^3 + 36*V^2*β*c^2*e^2*γ*ν^2*s^2*w^3 + 4*V^2*β*c^2*e^2*γ*s^4*w^3 +
+      5*V^2*β*c^2*e*γ*ν^4*s*w^3 + 16*V^2*β*c^2*e*γ*ν^2*s^3*w^3 + 3*V^2*β*c^2*e*γ*s^5*w^3 -
+      6*V^2*β*c^2*γ*ν^6*w^3 + 4*V^2*β*c^2*γ*ν^4*s^2*w^3 + 2*V^2*β*c^2*γ*ν^2*s^4*w^3 -
+      3*V^2*c^4*e*γ^2*ν^2*w^4 + V^2*c^4*e*γ^2*s^2*w^4 - 5*V^2*c^4*γ^2*ν^2*s*w^4 -
+      V^2*c^4*γ^2*s^3*w^4 + 648*e^3*k^2*ν^8*s^2 + 234*e^3*k^2*ν^6*s^4 + 18*e^3*k^2*ν^4*s^6 +
+      648*e^2*k^2*ν^8*s^3 + 234*e^2*k^2*ν^6*s^5 + 18*e^2*k^2*ν^4*s^7 + 648*e*k^2*ν^10*s^2 +
+      234*e*k^2*ν^8*s^4 + 18*e*k^2*ν^6*s^6 + 648*k^2*ν^10*s^3 + 234*k^2*ν^8*s^5 +
+      18*k^2*ν^6*s^7)/(36*ν^4*(ν^2 + s^2)^3*(4*ν^2 + s^2)*(9*ν^2 + s^2)) := by
+    rw [huAp, hlAbr, huAbp, hlAr]
+    simp only [hu, hr, hp, hl]
+    simp [Complex.inv_re, Complex.inv_im, Complex.normSq_apply, -Complex.ofReal_div,
+        -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+        -Complex.ofReal_pow, -Complex.ofReal_inv]
+    field_simp
+    ring
+  have e4 : 2 * ((u ⬝ᵥ (A1 *ᵥ star r)) / 2 * star (1 / 2 * (-((k : ℝ) : ℂ) * (u 1 * (p 1 : ℂ)) *
+      ((-s : ℝ) - ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * ((fun j => (l j : ℂ)) ⬝ᵥ (A1 *ᵥ star r))) + 1 / 2 *
+      ((u ⬝ᵥ (A1 *ᵥ fun i => (p i : ℂ))) * ((-s : ℝ) + ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * (-((k : ℝ) :
+      ℂ) * ((l 1 : ℂ) * star (r 1)))))).re = V^2*k*w^2*(-α^2*c^2*e^3*ν^2*w^2 + α^2*c^2*e^3*s^2*w^2 -
+      α^2*c^2*e^2*ν^2*s*w^2 + α^2*c^2*e^2*s^3*w^2 - α^2*c^2*e*ν^4*w^2 + α^2*c^2*e*ν^2*s^2*w^2 -
+      α^2*c^2*ν^4*s*w^2 + α^2*c^2*ν^2*s^3*w^2 - 4*α*β*c*e^5*ν^2*w + 4*α*β*c*e^5*s^2*w -
+      8*α*β*c*e^4*ν^2*s*w + 8*α*β*c*e^4*s^3*w + α*β*c*e^3*ν^4*w - 7*α*β*c*e^3*ν^2*s^2*w +
+      4*α*β*c*e^3*s^4*w - 3*α*β*c*e^2*ν^4*s*w + α*β*c*e^2*ν^2*s^3*w + 5*α*β*c*e*ν^6*w -
+      11*α*β*c*e*ν^4*s^2*w + 4*α*β*c*e*ν^2*s^4*w + 5*α*β*c*ν^6*s*w - 7*α*β*c*ν^4*s^3*w +
+      2*α*c^3*e^2*γ*ν^2*w^2 - 2*α*c^3*e^2*γ*s^2*w^2 + 3*α*c^3*e*γ*ν^2*s*w^2 - α*c^3*e*γ*s^3*w^2 -
+      4*β^2*e^7*ν^2 + 4*β^2*e^7*s^2 - 12*β^2*e^6*ν^2*s + 12*β^2*e^6*s^3 + 4*β^2*e^5*ν^4 -
+      22*β^2*e^5*ν^2*s^2 + 12*β^2*e^5*s^4 + 3*β^2*e^4*ν^4*s - 19*β^2*e^4*ν^2*s^3 + 4*β^2*e^4*s^5 +
+      2*β^2*e^3*ν^6 - 8*β^2*e^3*ν^4*s^2 + 9*β^2*e^2*ν^6*s - 20*β^2*e^2*ν^4*s^3 + 5*β^2*e^2*ν^2*s^5 -
+      6*β^2*e*ν^8 + 18*β^2*e*ν^6*s^2 - 12*β^2*e*ν^4*s^4 - 6*β^2*ν^8*s + 11*β^2*ν^6*s^3 + β^2*ν^4*s^5
+      + 4*β*c^2*e^4*γ*ν^2*w - 4*β*c^2*e^4*γ*s^2*w + 10*β*c^2*e^3*γ*ν^2*s*w - 6*β*c^2*e^3*γ*s^3*w -
+      2*β*c^2*e^2*γ*ν^4*w + 12*β*c^2*e^2*γ*ν^2*s^2*w - 2*β*c^2*e^2*γ*s^4*w - 2*β*c^2*e*γ*ν^4*s*w +
+      2*β*c^2*e*γ*ν^2*s^3*w + 3*β*c^2*γ*ν^4*s^2*w - β*c^2*γ*ν^2*s^4*w - c^4*e*γ^2*ν^2*w^2 +
+      c^4*e*γ^2*s^2*w^2 - 2*c^4*γ^2*ν^2*s*w^2)/(72*ν^6*(ν^2 + s^2)^3*(4*ν^2 + s^2)) := by
+    rw [hg, huAp, hlArb]
+    simp only [hu, hr, hp, hl]
+    simp [Complex.inv_re, Complex.inv_im, Complex.normSq_apply, -Complex.ofReal_div,
+        -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+        -Complex.ofReal_pow, -Complex.ofReal_inv]
+    field_simp
+    ring
+  have e5 : 2 * (star (-((k : ℝ) : ℂ) * (u 1 * r 1)) * (u ⬝ᵥ (R2c.map (algebraMap ℝ ℂ) *ᵥ r))).re =
+      V^2*k*w^2*(α*β*c*e^4*w + α*β*c*e^3*s*w + α*β*c*e^2*ν^2*w + α*β*c*e*ν^2*s*w - α*c^3*e*γ*w^2 +
+      2*β^2*e^6 + 4*β^2*e^5*s - 4*β^2*e^4*ν^2 + 2*β^2*e^4*s^2 - 2*β^2*e^3*ν^2*s - 6*β^2*e^2*ν^4 +
+      2*β^2*e^2*ν^2*s^2 - 6*β^2*e*ν^4*s - 3*β*c^2*e^3*γ*w - 3*β*c^2*e^2*γ*s*w + 5*β*c^2*e*γ*ν^2*w -
+      β*c^2*γ*ν^2*s*w + β₂*c*e^3*ν^2*s + β₂*c*e^2*ν^2*s^2 + β₂*c*e*ν^4*s + β₂*c*ν^4*s^2 +
+      c^4*γ^2*w^2 - c^3*γ₂*ν^2*s*w)/(72*ν^6*s*(ν^2 + s^2)*(4*ν^2 + s^2)) := by
+    rw [huR2cr]
+    simp only [hu, hr]
+    simp [-Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
+        -Complex.ofReal_sub, -Complex.ofReal_pow, -Complex.ofReal_inv]
+    field_simp
+    ring
+  have e6 : ((u ⬝ᵥ (A1 *ᵥ star r)) / 2 * star (u ⬝ᵥ (R2f *ᵥ star r))).re =
+      -V^2*k*w^2*(2*α^2*c^2*e^3*w^2 + 2*α^2*c^2*e^2*s*w^2 + 2*α^2*c^2*e*ν^2*w^2 +
+      2*α^2*c^2*ν^2*s*w^2 + 8*α*β*c*e^5*w + 16*α*β*c*e^4*s*w - 4*α*β*c*e^3*ν^2*w + 8*α*β*c*e^3*s^2*w
+      + 4*α*β*c*e^2*ν^2*s*w - 12*α*β*c*e*ν^4*w + 8*α*β*c*e*ν^2*s^2*w - 12*α*β*c*ν^4*s*w -
+      4*α*c^3*e^2*γ*w^2 - 4*α*c^3*e*γ*s*w^2 + 8*β^2*e^7 + 24*β^2*e^6*s - 14*β^2*e^5*ν^2 +
+      24*β^2*e^5*s^2 - 18*β^2*e^4*ν^2*s + 8*β^2*e^4*s^3 - 16*β^2*e^3*ν^4 + 3*β^2*e^3*ν^2*s^2 -
+      36*β^2*e^2*ν^4*s + 7*β^2*e^2*ν^2*s^3 + 6*β^2*e*ν^6 - 21*β^2*e*ν^4*s^2 + 6*β^2*ν^6*s -
+      β^2*ν^4*s^3 - 8*β*c^2*e^4*γ*w - 16*β*c^2*e^3*γ*s*w + 8*β*c^2*e^2*γ*ν^2*w - 8*β*c^2*e^2*γ*s^2*w
+      + 4*β*c^2*e*γ*ν^2*s*w + 12*β*c^2*γ*ν^4*w - β*c^2*γ*ν^2*s^2*w + 2*c^4*e*γ^2*w^2 +
+      2*c^4*γ^2*s*w^2)/(108*ν^6*(ν^2 + s^2)*(4*ν^2 + s^2)^2) := by
+    rw [hg, huR2frb]
+    simp [-Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
+        -Complex.ofReal_sub, -Complex.ofReal_pow, -Complex.ofReal_inv]
+    field_simp
+    ring
+  rw [e1, e2, e3, e4, e5, e6, thresholdPoly]
+  field_simp
+  ring
+
+set_option maxHeartbeats 4000000 in
+/-- `thresholdMixed` as two real rational terms (`threshold_core` with the closed-form modal
+data `hopf_closed`, `hopfRes_closed`). -/
+@[tmio M, powerlib_domain] private theorem thresholdMixed_two (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) :
+    m.thresholdMixed = (m.Dh / (2 * m.H)) ^ 3 * (-1 / m.tau + m.sigma) * ((-1 / m.tau) ^ 2 + m.ν ^
+      2) * (m.ν ^ 2 - 3 * m.sigma ^ 2) / (8 * (m.ν ^ 2 + m.sigma ^ 2) ^ 3) + m.Dh / (2 * m.H) *
+      (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * thresholdPoly m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma
+      m.ν (m.K1δ / (2 * m.H)) (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δE / (2 * m.H)) (m.K4δδ /
+      m.Td0) / (1728 * m.ν ^ 6 * m.sigma * (m.ν ^ 2 + m.sigma ^ 2) ^ 3 * (4 * m.ν ^ 2 + m.sigma ^ 2)
+      ^ 2 * (9 * m.ν ^ 2 + m.sigma ^ 2)) := by
+  have hK : m.K3 ≠ 0 := by
+    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
+  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
+    simp only [sigma, tau]; ring
+  have hes : -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 := by
+    rw [show -1 / (m.K3 * m.Td0) + m.sigma = m.D0 / (2 * m.H) by simp only [sigma, tau]; ring]
+    exact div_ne_zero hD0 (by positivity)
+  rw [hb] at h1 h2
+  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
+      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
+  have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
+      -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) := by
+    linear_combination (-1 / (m.K3 * m.Td0)) * hA - h2
+  rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
+  set e := -1 / (m.K3 * m.Td0) with he
+  set c := -m.K2 / (2 * m.H) with hcd
+  set k := m.Dh / (2 * m.H) with hk
+  set V := m.Vh / m.Td0 with hV
+  set α := m.K1δ / (2 * m.H) with hα
+  set β := m.K1E / (2 * m.H) with hβ'
+  set γ := m.K4δ / m.Td0 with hγ'
+  set α₂ := m.K1δδ / (2 * m.H) with hα₂
+  set β₂ := m.K1δE / (2 * m.H) with hβ₂
+  set γ₂ := m.K4δδ / m.Td0 with hγ₂
+  set w := m.ω₀ with hw
+  set s := m.sigma with hs
+  set ν := m.ν with hνd
+  obtain ⟨hc, hr, hu, hp, hl, hz⟩ := hopf_closed hω.ne' hν hσ hes hA hD V
+  have hres := hopfRes_closed hc hA hD
+  have hH2 : (2 * m.H) ≠ 0 := by positivity
+  have hν0 : ν ≠ 0 := hν.ne'
+  have hs0 : s ≠ 0 := hσ.ne'
+  have hn : ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h4 : 4 * ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have he2 : e ^ 2 + ν ^ 2 ≠ 0 := by positivity
+  have hu' : m.leftVec = ![((-e/(2*w*(ν^2 + s^2)) : ℝ) : ℂ) + ((-(e*s + ν^2 + s^2)/(2*ν*w*(ν^2 +
+      s^2)) : ℝ) : ℂ) * I, ((-1/(2*(ν^2 + s^2)) : ℝ) : ℂ) + ((-s/(2*ν*(ν^2 + s^2)) : ℝ) : ℂ) * I,
+      ((-c*(-e + s)/(2*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) + ((c*(e*s + ν^2)/(2*ν*(e^2 + ν^2)*(ν^2 +
+      s^2)) : ℝ) : ℂ) * I] := by
+    simp only [leftVec]; rw [hb]; exact hu
+  have hp' : m.fieldRight = ![-w*(e + s), s*(e + s), -(e + s)*(e^2 + ν^2)/c] := by
+    simp only [fieldRight]; rw [hb]; exact hp
+  have hl' : m.fieldLeft = ![e/(w*(ν^2 + s^2)), 1/(ν^2 + s^2), -c/((e + s)*(ν^2 + s^2))] := by
+    simp only [fieldLeft]; rw [hb]; exact hl
+  have hz' : m.z = ![((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I, ((-4*V*c/(3*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*c*s/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I,
+      ((-V*(e^2*s + 4*e*ν^2 + e*s^2 + ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2
+      + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I] := by
+    simp only [z]; rw [hb]; exact hz
+  have hr' : m.rightVec = ![((-e*w : ℝ) : ℂ) + ((ν*w : ℝ) : ℂ) * I, ((-ν^2 : ℝ) : ℂ) + ((-e*ν : ℝ) :
+      ℂ) * I, ((-(e + s)*(e^2 + ν^2)/c : ℝ) : ℂ)] := hr
+  have hA1 : m.pumpMatrix = !![0, 0, 0; -((α : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I) + (β : ℂ) * (((-V*(e^2*s + 4*e*ν^2 + e*s^2 +
+      ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2 + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I)), 0, -((β : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((2*V*c*w/(3*ν*(4*ν^2
+      + s^2)) : ℝ) : ℂ) * I)); -((γ : ℂ) * (((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I)), 0, 0] := by
+    simp only [pumpMatrix, hz']
+    ext i j; fin_cases i <;> fin_cases j <;> simp [hα, hβ', hγ']
+    all_goals ring
+  have hK1δ : m.K1δ = 2 * m.H * α := by rw [hα]; field_simp
+  have hK1E : m.K1E = 2 * m.H * β := by rw [hβ']; field_simp
+  have hK4δ : m.K4δ = m.Td0 * γ := by rw [hγ']; field_simp
+  have hK1δδ : m.K1δδ = 2 * m.H * α₂ := by rw [hα₂]; field_simp
+  have hK1δE : m.K1δE = 2 * m.H * β₂ := by rw [hβ₂]; field_simp
+  have hK4δδ : m.K4δδ = m.Td0 * γ₂ := by rw [hγ₂]; field_simp
+  have hDh : m.Dh = 2 * m.H * k := by rw [hk]; field_simp
+  have hVh : m.Vh = m.Td0 * V := by rw [hV]; field_simp
+  have hv0 : (fun j => ((m.hZero m.z j : ℝ) : ℂ)) 0 = 0 := by simp [hZero]
+  have hw00 : m.w0 0 = V^2*c*w^2*(α*c*e*w + 2*β*e^3 + 2*β*e^2*s - 6*β*e*ν^2 -
+      c^2*γ*w)/(36*ν^6*s*(4*ν^2 + s^2)) := by
+    simp only [w0, res]; rw [hb, (hres 0 _ hv0).1]
+    simp [hZero, hz', Complex.inv_re, Complex.normSq_apply, hK1δ, hK1E, hK4δ, ← Complex.ofReal_pow,
+      -Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
+        -Complex.ofReal_sub, -Complex.ofReal_inv]
+    field_simp; ring
+  have hw02 : m.w0 2 = V^2*w*(α*c*e^3*w + α*c*e^2*s*w + α*c*e*ν^2*w + α*c*ν^2*s*w + 2*β*e^5 +
+      4*β*e^4*s - 4*β*e^3*ν^2 + 2*β*e^3*s^2 - 2*β*e^2*ν^2*s - 6*β*e*ν^4 + 2*β*e*ν^2*s^2 - 6*β*ν^4*s
+      - c^2*e^2*γ*w - c^2*e*γ*s*w - c^2*γ*ν^2*w)/(36*ν^6*s*(4*ν^2 + s^2)) := by
+    simp only [w0, res]; rw [hb, (hres 0 _ hv0).2]
+    simp [hZero, hz', Complex.inv_re, Complex.normSq_apply, hK1δ, hK1E, hK4δ, ← Complex.ofReal_pow,
+      -Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
+        -Complex.ofReal_sub, -Complex.ofReal_inv]
+    field_simp; ring
+  have hR2c : m.R2c = !![0, 0, 0; -V^2*w*(α^2*c^2*e*w^2 + 3*α*β*c*e^3*w + 3*α*β*c*e^2*s*w -
+      5*α*β*c*e*ν^2*w + α*β*c*ν^2*s*w - α*c^3*γ*w^2 + α₂*c^2*ν^2*s*w + 2*β^2*e^5 + 4*β^2*e^4*s -
+      4*β^2*e^3*ν^2 + 2*β^2*e^3*s^2 - 2*β^2*e^2*ν^2*s - 6*β^2*e*ν^4 + 2*β^2*e*ν^2*s^2 - 6*β^2*ν^4*s
+      - β*c^2*e^2*γ*w - β*c^2*e*γ*s*w - β*c^2*γ*ν^2*w + 2*β₂*c*e^2*ν^2*s + 2*β₂*c*e*ν^2*s^2 -
+      6*β₂*c*ν^4*s)/(36*ν^6*s*(4*ν^2 + s^2)), 0, -V^2*c*w^2*(α*β*c*e*w + 2*β^2*e^3 + 2*β^2*e^2*s -
+      6*β^2*e*ν^2 - β*c^2*γ*w + β₂*c*ν^2*s)/(36*ν^6*s*(4*ν^2 + s^2)); -V^2*c*w^2*(α*c*e*γ*w +
+      2*β*e^3*γ + 2*β*e^2*γ*s - 6*β*e*γ*ν^2 - c^2*γ^2*w + c*γ₂*ν^2*s)/(36*ν^6*s*(4*ν^2 + s^2)), 0,
+      0] := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [R2c, hw00, hw02, hz', hK1δδ, hK1δE, hK4δδ, hK1δ, hK1E, hK4δ, -Complex.ofReal_div,
+        -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+        -Complex.ofReal_inv] <;> field_simp <;>
+        ring
+  have hS : ((((2 * ν : ℝ) : ℂ) * I) ^ 2 + (ν : ℂ) ^ 2) * (((2 * ν : ℝ) : ℂ) * I + (s : ℂ)) =
+      ((-3 * ν ^ 2 : ℝ) : ℂ) * ((s : ℂ) + ((2 * ν : ℝ) : ℂ) * I) := by
+    push_cast; linear_combination (8 * (ν : ℂ) ^ 3 * I + 4 * (ν : ℂ) ^ 2 * s) * Complex.I_sq
+  have hv1 : (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ m.z) 0 = 0 := by
+    simp [shiftMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  have hw10 : m.w1 0 = ((4*V*c*k*w*(2*e*s - 4*ν^2 + s^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) : ℂ) +
+      ((2*V*c*k*w*(-4*e*ν^2 + e*s^2 - 8*ν^2*s)/(9*ν^3*(4*ν^2 + s^2)^2) : ℝ) : ℂ) * I := by
+    simp only [w1, res]; rw [hb, (hres _ _ hv1).1, hS]
+    apply Complex.ext <;>
+      simp [shiftMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_three, hz', Complex.inv_re,
+        Complex.inv_im, Complex.normSq_apply, hDh, ← hνd, -Complex.ofReal_div,
+        -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+        -Complex.ofReal_inv] <;> field_simp <;> ring
+  have hw12 : m.w1 2 = ((8*V*k*s*(e + s)*(e^2 + ν^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) : ℂ) + ((2*V*k*(e
+      + s)*(e^2 + ν^2)*(-2*ν + s)*(2*ν + s)/(9*ν^3*(4*ν^2 + s^2)^2) : ℝ) : ℂ) * I := by
+    simp only [w1, res]; rw [hb, (hres _ _ hv1).2, hS]
+    apply Complex.ext <;>
+      simp [shiftMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_three, hz', Complex.inv_re,
+        Complex.inv_im, Complex.normSq_apply, hDh, ← hνd, -Complex.ofReal_div,
+        -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+        -Complex.ofReal_inv] <;> field_simp <;> ring
+  have hR2f : m.R2f = !![0, 0, 0; ((-4*V*k*(2*α*c*e*s*w - 4*α*c*ν^2*w + α*c*s^2*w + 2*β*e^3*s +
+      2*β*e^2*s^2 + 2*β*e*ν^2*s + 2*β*ν^2*s^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) : ℂ) +
+      ((-2*V*k*(-4*α*c*e*ν^2*w + α*c*e*s^2*w - 8*α*c*ν^2*s*w - 4*β*e^3*ν^2 + β*e^3*s^2 -
+      4*β*e^2*ν^2*s + β*e^2*s^3 - 4*β*e*ν^4 + β*e*ν^2*s^2 - 4*β*ν^4*s + β*ν^2*s^3)/(9*ν^3*(4*ν^2 +
+      s^2)^2) : ℝ) : ℂ) * I, 0, ((-4*V*β*c*k*w*(2*e*s - 4*ν^2 + s^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) :
+      ℂ) + ((-2*V*β*c*k*w*(-4*e*ν^2 + e*s^2 - 8*ν^2*s)/(9*ν^3*(4*ν^2 + s^2)^2) : ℝ) : ℂ) * I;
+      ((-4*V*c*γ*k*w*(2*e*s - 4*ν^2 + s^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) : ℂ) +
+      ((-2*V*c*γ*k*w*(-4*e*ν^2 + e*s^2 - 8*ν^2*s)/(9*ν^3*(4*ν^2 + s^2)^2) : ℝ) : ℂ) * I, 0, 0] := by
+    ext i j; fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+      simp [R2f, hw10, hw12, hK1δ, hK1E, hK4δ, -Complex.ofReal_div, -Complex.ofReal_neg,
+        -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
+        -Complex.ofReal_inv] <;> field_simp <;> ring
+  exact threshold_core hω.ne' hc hν hσ hes hu' hr' hp' hl' hA1 hR2c hR2f
+
+/-- The numerator of the decisive quantity on the threshold (`thresholdMixed_eq`):
+`N = 216 ν⁶ σ (σ − 1/τ)(1/τ² + ν²)(ν² − 3σ²)(4ν² + σ²)²(9ν² + σ²) (D̂/(2H))²
+  + (V̂/T'_{d0})² ω₀² P` with `P = thresholdPoly ω₀ (−K₂/(2H)) (−1/τ) σ ν (K₁δ/(2H)) (K₁E/(2H))
+(K₄δ/T'_{d0}) (K₁δE/(2H)) (K₄δδ/T'_{d0})`. -/
+def thresholdNum : ℝ :=
+  216 * m.ν ^ 6 * m.sigma * (-1 / m.tau + m.sigma) * ((-1 / m.tau) ^ 2 + m.ν ^ 2) *
+      (m.ν ^ 2 - 3 * m.sigma ^ 2) * (4 * m.ν ^ 2 + m.sigma ^ 2) ^ 2 * (9 * m.ν ^ 2 + m.sigma ^ 2) *
+      (m.Dh / (2 * m.H)) ^ 2 +
+    (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * thresholdPoly m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma
+      m.ν (m.K1δ / (2 * m.H)) (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δE / (2 * m.H))
+      (m.K4δδ / m.Td0)
+
+/-- **The decisive second-order quantity on the threshold is one real rational expression in
+the machine parameters.** At the Hopf point, with `c = D̂/(2H)`,
+`Φ = c N / (1728 ν⁶ σ (ν² + σ²)³ (4ν² + σ²)² (9ν² + σ²))`, `N = thresholdNum`: the resolvents of
+`hopfChar = (s² + ν²)(s + σ)` at `0`, `2jν`, `4jν` and of the field pole at `−σ ∓ jν`, `−σ − 3jν`
+are cleared, the modal vectors, `z`, `w₀`, `w₁` are substituted (`hopf_closed`,
+`hopfRes_closed`), and the curvature `K₁δδ = ∂²K₁/∂δ²` and the harmonic `R2s` drop out. The
+denominator is positive, so for `D̂ > 0` the sign of `Φ` is the sign of the polynomial `N`. -/
+@[tmio M, powerlib_domain] theorem thresholdMixed_eq (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
+    (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) :
+    m.thresholdMixed = m.Dh / (2 * m.H) * m.thresholdNum /
+      (1728 * m.ν ^ 6 * m.sigma * (m.ν ^ 2 + m.sigma ^ 2) ^ 3 * (4 * m.ν ^ 2 + m.sigma ^ 2) ^ 2 *
+        (9 * m.ν ^ 2 + m.sigma ^ 2)) := by
+  rw [m.thresholdMixed_two hH hT ha hd hω hν hD0 hβ hγ hσ, thresholdNum]
+  have hν0 : m.ν ≠ 0 := hν.ne'
+  have hs0 : m.sigma ≠ 0 := hσ.ne'
+  have h1 : m.ν ^ 2 + m.sigma ^ 2 ≠ 0 := by positivity
+  have h2 : 4 * m.ν ^ 2 + m.sigma ^ 2 ≠ 0 := by positivity
+  have h3 : 9 * m.ν ^ 2 + m.sigma ^ 2 ≠ 0 := by positivity
+  field_simp
+  ring
+
 /-- **On the threshold the nonlinear forced orbit is decided at second order, with the
 second-order data in closed form.** At the Hopf point, for `D̂ > 0` and `|g/2|² = |λ₁|²`: the
 second-order response is `y₂ = w₀ + Re{w₁ e^{2jνt}} + Re{w₂ e^{4jνt}}` (`second_order_response`;
@@ -1027,9 +1648,9 @@ it is the only `π/ν`-periodic solution of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂`
 variational matrix is `A₂ = R2` (`R2_eq`), and the decisive quantity
 `Δ = orbitMixed P Q (−σ) 2ν A₀' A₁ A₂` of the machine's modal coordinates
 `P = [Re r, −Im r, r₃]`, `Q = [2 Re u; 2 Im u; u₃]` is `(π/ν) Φ` with the closed form
-`Φ = thresholdMixed` (`orbitMixed_eq`): `Φ > 0` gives for all small `ε > 0` a locally
-exponentially stable forced orbit, `Φ < 0` an unstable one
-(`ForcedOrbitSecond.smooth_orbit_boundary`). -/
+`Φ = thresholdMixed` (`orbitMixed_eq`), and `Φ` has the sign of `N = thresholdNum`
+(`thresholdMixed_eq`): `N > 0` gives for all small `ε > 0` a locally exponentially stable
+forced orbit, `N < 0` an unstable one (`ForcedOrbitSecond.smooth_orbit_boundary`). -/
 @[tmio M, powerlib_domain] theorem orbit_at_threshold (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
     (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
@@ -1045,7 +1666,7 @@ exponentially stable forced orbit, `Φ < 0` an unstable one
       (∀ t, HasDerivAt y₂ (matX m.field m.point *ᵥ y₂ t +
         smH2 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z t) t) → y₂ = m.y2) ∧
     ∃ c, 0 ≤ c ∧
-      (0 < m.thresholdMixed →
+      (0 < m.thresholdNum →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
           (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -1056,7 +1677,7 @@ exponentially stable forced orbit, `Φ < 0` an unstable one
               (Ici s) →
             ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
               ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖) ∧
-      (m.thresholdMixed < 0 →
+      (m.thresholdNum < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
           (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -1102,7 +1723,13 @@ exponentially stable forced orbit, `Φ < 0` an unstable one
   rw [hR2, hE] at h
   have hT2 : 0 < 2 * Real.pi / (2 * m.ν) := by positivity
   obtain ⟨c, hc, h1, h2⟩ := h
-  exact ⟨c, hc, fun hp => h1 (mul_pos hT2 hp), fun hn => h2 (mul_neg_of_pos_of_neg hT2 hn)⟩
+  have hN := m.thresholdMixed_eq hH hT ha hd hω hν hD0 hβ hγ hσ
+  have hden : 0 < 1728 * m.ν ^ 6 * m.sigma * (m.ν ^ 2 + m.sigma ^ 2) ^ 3 *
+      (4 * m.ν ^ 2 + m.sigma ^ 2) ^ 2 * (9 * m.ν ^ 2 + m.sigma ^ 2) := by positivity
+  have hk : 0 < m.Dh / (2 * m.H) := by positivity
+  refine ⟨c, hc, fun hp => h1 (mul_pos hT2 ?_), fun hn => h2 (mul_neg_of_pos_of_neg hT2 ?_)⟩
+  · rw [hN]; exact div_pos (mul_pos hk hp) hden
+  · rw [hN]; exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hk hn) hden
 
 end Loaded
 
