@@ -38,7 +38,10 @@ planar map up to `O(‖x‖⁶)`.
   `ReducedMapRate.rate_of_reduced`), while the starts on the surface whose returns stay in the
   closed sector (`quartic (μ² c̄₁/d) (U (W(Pʲ(p + V x + y x) − p))) ≤ λ · quartic (−c₁/d) (…)`
   for every `j`) decay like `k^{−1/2}`:
-  `‖Pᵏ(p + V x + y x) − p‖² (1 + A k ‖V x + y x‖²) ≤ B ‖V x + y x‖²`; `Λ < 0` ⇒ unstable.
+  `‖Pᵏ(p + V x + y x) − p‖² (1 + A k ‖V x + y x‖²) ≤ B ‖V x + y x‖²`; off the surface every
+  start `p + e` near `p` converges geometrically (`‖Pᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖`) or has
+  `a ≤ k ‖Pᵏ(p + e) − p‖²` for large `k` (`ReducedMapRate.dichotomy_of_reduced`, the asymptotic
+  phase); `Λ < 0` ⇒ unstable.
 * **With the candidate constructed** (`exists_resonance14_boundary`): the polynomial candidate
   `φ = ∑_{2 ≤ j ≤ 4} Hⱼ(x, …, x)` of `NeimarkSackerJetCandidate.exists_pairJetCandidate` (no
   non-resonance is needed for it) and a complex expansion `Pf` of the planar Taylor polynomial
@@ -54,7 +57,9 @@ planar map up to `O(‖x‖⁶)`.
   of `Π` (`y − φ = O(‖x‖⁵)`, `W y = 0`), the lower rates of the map on `ℝⁿ` read on
   `Fin n → ℝ`: `≳ k^{−1/2}` from every point of the surface and `≳ k^{−1/4}` off every sector
   around the fast ray (`StrongResonanceReduction.surface_of_euclidMap`,
-  `StrongResonanceReduction.lower_rate_of_euclidMap`), and off every such sector the two-sided
+  `StrongResonanceReduction.lower_rate_of_euclidMap`), off the surface the dichotomy of every
+  start (geometric convergence or `≳ k^{−1/2}`, `StrongResonanceReduction.dichotomy_of_euclidMap`),
+  and off every sector around the fast ray the two-sided
   rate `σ ‖X σ − x_*(σ − t_k)‖⁴ ≍ 1` in continuous time for the solutions on `ℝ` from the
   surface (`StrongResonanceReduction.flow_rate_of_surface`); the starts on the surface whose
   returns stay in a closed sector around the fast ray have `‖Πᵏ(p + V x + y x) − p‖ = O(k^{−1/2})`
@@ -77,15 +82,18 @@ Scope.
   from a field of class `C⁶` in `orbit_of_resonance14_boundary_field`
   (`AndronovWittDegenerateField.exists_jet_poincareMap`). `Λ = 0` and the band `ℓ₁ = 0` are not
   decided (as in the plane: `theorem/Map/StrongResonanceDegenerate.lean`). At the orbit: the
-  lower rates of the returns hold on the invariant surface of `Π` only (off it an orbit on the
-  strong stable fibre converges geometrically; uniform `k^{−1/4}` is false even on the surface:
-  `StrongResonanceBoundary.r14Example_fast_ray`). In continuous time: the two-sided rate
+  lower rates of the returns hold on the invariant surface of `Π` uniformly (off it only per
+  start: an orbit on the strong stable fibre converges geometrically, the others keep
+  `≳ k^{−1/2}` with a constant depending on the start; uniform `k^{−1/4}` is false even on the
+  surface: `StrongResonanceBoundary.r14Example_fast_ray`). In continuous time: the two-sided rate
   `k^{−1/4}` for the starts on the surface off a sector around the fast ray, and the two-sided
   rate `k^{−1/2}` for the starts on the surface whose returns stay in a closed sector around the
   fast ray. A start on the surface whose returns leave the closed sector at some return falls
   under the dichotomy of `StrongResonanceBoundary.resonance14_boundary` from that return on; this
   is stated for the map, not in continuous time. Starts off the invariant surface have no
-  continuous-time rate here.
+  continuous-time rate here: their lower rate `≳ k^{−1/2}` (when they do not converge
+  geometrically) and the upper rate `k^{−1/4}` have different exponents, and which sector of
+  the surface they shadow is decided by the asymptotic phase, which is not exposed.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35;
@@ -143,8 +151,10 @@ of `StrongResonanceNormalForm.resonance14_boundary_of_jet`),
 `‖V x + y x‖⁴ ≤ B ‖Pᵏ(p + V x + y x) − p‖⁴ (1 + B k ‖V x + y x‖⁴)` (`≳ k^{−1/4}`), while for the
 `x` whose returns stay in the closed sector
 (`quartic (μ² c̄₁/d) (U (W(Pʲ(p + V x + y x) − p))) ≤ λ · quartic (−c₁/d) (U (…))` for every `j`)
-`‖Pᵏ(p + V x + y x) − p‖² (1 + A k ‖V x + y x‖²) ≤ B ‖V x + y x‖²` (`O(k^{−1/2})`),
-and `Λ < 0` ⇒ `p` is unstable
+`‖Pᵏ(p + V x + y x) − p‖² (1 + A k ‖V x + y x‖²) ≤ B ‖V x + y x‖²` (`O(k^{−1/2})`), and
+every `‖e‖ < δ` converges geometrically, `‖Pᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖`, or has
+`a ≤ k ‖Pᵏ(p + e) − p‖²` for large `k` (`ReducedMapRate.dichotomy_of_reduced`);
+`Λ < 0` ⇒ `p` is unstable
 (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`; the restricted map of
 `exists_reduced_map_of_candidate_pair_taylor` and
 `StrongResonanceNormalForm.resonance14_boundary_of_jet`). -/
@@ -172,6 +182,9 @@ and `Λ < 0` ⇒ `p` is unstable
         Map.LocalAsymptoticStable P p ∧
           (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
             ‖P^[k] (p + e) - p‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤ B * ‖e‖ ^ 4) ∧
+          (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : ℝⁿ, ‖e‖ < δ →
+            (∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∨
+              ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ 2) ∧
           ∃ y : ℝ² → ℝⁿ, (fun x => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
             (∀ x, W (y x) = 0) ∧
             (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ →
@@ -219,8 +232,10 @@ and `Λ < 0` ⇒ `p` is unstable
   refine ⟨fun h => ?_, fun h hP' => hun h (hLS.mpr hP')⟩
   obtain ⟨hr, ⟨δ, hδ, A, hA, B, hB, hrB⟩, hsec, hfast⟩ := hst h
   have hP' := hLAS hr
+  obtain ⟨δd, hδd, hdi⟩ := ReducedMapRate.dichotomy_of_reduced hWV hWy hy0 hρ' hcj hϑ0 hϑ1 hψ
+    hsh hP'.1 (by norm_num : 0 < 2) ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩
   refine ⟨hP', (hrate hP'.1 4 (by norm_num)).1 ⟨δ, hδ, A, hA, B, hB, fun x hx k => (hrB x hx k).1⟩,
-    y, hy, hWy, ⟨ρ', hρ', fun x hx => ?_⟩,
+    ⟨δd, hδd, C, ϑ, hϑ0, hϑ1, hdi⟩, y, hy, hWy, ⟨ρ', hρ', fun x hx => ?_⟩,
     (hrate hP'.1 2 (by norm_num)).2 ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩,
     fun lam hlam => (ReducedMapRate.rate_of_reduced hWV hWy hyL hy0 hρ' hcj hϑ0 hϑ1 hψ hsh hP'.1
       (by norm_num : 0 < 4)).2.1 _ (hsec lam hlam),
@@ -274,6 +289,9 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
             Map.LocalAsymptoticStable P p ∧
               (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
                 ‖P^[k] (p + e) - p‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤ B * ‖e‖ ^ 4) ∧
+              (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : ℝⁿ, ‖e‖ < δ →
+                (∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∨
+                  ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ 2) ∧
               ∃ y : ℝ² → ℝⁿ, (fun x => y x - pairJetGraph H 5 x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
                 (∀ x, W (y x) = 0) ∧
                 (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ →
@@ -334,7 +352,9 @@ Schur stable), the expansion of order five of `Π` (a **hypothesis**) with Taylo
 is `O(‖x‖⁵)`, and `Pf = μ z + O(|z|²)` with `cplx(W T(V x + φ x)) = Pf(cplx x) + O(‖x‖⁶)`.
 With `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g` (`gⱼₖ = Pf.coeff (mono j k)`),
 `ℓ₁ = Re(μ̄ c₁) < 0` and `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable and attracting (returns
-`‖Πᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴`, `StrongResonanceReduction.rate_of_euclidMap`; on an
+`‖Πᵏ(p + e) − p‖⁴ (1 + A k ‖e‖⁴) ≤ B ‖e‖⁴`, `StrongResonanceReduction.rate_of_euclidMap`; every
+`‖e‖ < δ` has `‖Πᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖` or `a ≤ k ‖Πᵏ(p + e) − p‖²` for large `k`,
+`StrongResonanceReduction.dichotomy_of_euclidMap`; on an
 invariant surface `x ↦ p + V x + y(x)` of `Π`, `y − φ = O(‖x‖⁵)`, `W y = 0`, the lower bounds
 `‖V x + y x‖² ≤ B ‖Πᵏ(p + V x + y x) − p‖² (1 + B k ‖V x + y x‖²)` and, for every `λ > 0` and
 `λ · quartic (−c₁/d) (U x) ≤ quartic (μ² c̄₁/d) (U x)` (`U = ev (nfSeq μ Pf 4).1 ∘ cplx`),
@@ -387,6 +407,9 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
       (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
         ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
           B * ‖e‖ ^ 4) ∧
+      (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : Fin n → ℝ, ‖e‖ < δ →
+        (∀ k : ℕ, ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖) ∨
+          ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2) ∧
       ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
         (∀ x, W (y x) = 0) ∧
         (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
@@ -465,7 +488,8 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_candidate hμ h4 h2 hP' hPp' hMV' hWM' hWV' hm hLm
     hρ hTay' hφE' hφE0 hWφE hDE hPf hsE hl hdc
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · obtain ⟨hmap, hup, yE, hyE, hWyE, hinvE, ⟨δ, hδ, B, hB, hloE⟩, hsecE, hfastE⟩ := hst h
+  · obtain ⟨hmap, hup, hdiE, yE, hyE, hWyE, hinvE, ⟨δ, hδ, B, hB, hloE⟩, hsecE, hfastE⟩ :=
+      hst h
     obtain ⟨hyF, hinvF⟩ := StrongResonanceReduction.surface_of_euclidMap
       (F := poincareMap hfK τ) (p := xs 0) (V := V) (W := W) (φ := φ) hyE hinvE
     obtain ⟨δ', hδ', B', hB', hlo⟩ := StrongResonanceReduction.lower_rate_of_euclidMap
@@ -486,7 +510,8 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
         (V := V) (W := W) (q := 2) (Q := Qf lam) (hfastE lam hlam)
     refine ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
-        hmap, hupF, fun x => εE (yE x), hyF, hWyE,
+        hmap, hupF, StrongResonanceReduction.dichotomy_of_euclidMap hdiE, fun x => εE (yE x),
+      hyF, hWyE,
       hinvF, ⟨δ', hδ', B', hB', fun x hx => hlo x hx trivial⟩, fun lam hlam =>
         StrongResonanceReduction.lower_rate_of_euclidMap (F := poincareMap hfK τ) (p := xs 0)
           (V := V) (hsecE lam hlam), fun lam hlam =>
@@ -561,6 +586,9 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
           (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
             ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
               B * ‖e‖ ^ 4) ∧
+          (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : Fin n → ℝ, ‖e‖ < δ →
+            (∀ k : ℕ, ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖) ∨
+              ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2) ∧
           ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - pairJetGraph H 5 x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
             (∀ x, W (y x) = 0) ∧
             (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
@@ -720,6 +748,9 @@ rates of the solutions from the surface with the return times `t_k = ∑_{j<k} �
           (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
             ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
               B * ‖e‖ ^ 4) ∧
+          (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : Fin n → ℝ, ‖e‖ < δ →
+            (∀ k : ℕ, ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖) ∨
+              ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2) ∧
           ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - pairJetGraph H 5 x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
             (∀ x, W (y x) = 0) ∧
             (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
