@@ -54,7 +54,8 @@ the planar expansion supplied by the caller. This module discharges them for eve
   from `|z₁|² ≤ 5`, `0 < ‖W X(0)‖ < 1` solves `nsField` on `[0, ∞)`, and
   `d/dt ‖W X‖^{−2p} = −2pc + 2pc ‖W X‖²`: for `c < 0`, `t ‖W X(t)‖^{2p} → 1/(2p|c|)` exactly
   (with `t = 2πk` this is the rate `k ‖w_k‖^{2p} → 1/(4πp|c|)` of the returns); for `c > 0`,
-  from every start (not only on the surface), the exit time from the disc `‖W X‖ < ρ` lies in
+  from every start (not only on the surface), the first exit time
+  `t* = inf {t ≥ 0 | ‖W X(t)‖ = ρ}` exists (`‖W X(t*)‖ = ρ`, `‖W X‖ < ρ` on `[0, t*)`) and lies in
   `[(‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc), (‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc(1 − ρ²))]`.
 * **The escape in continuous time** (`nsField_rate`, `c > 0`): before the exit the returns are
   on the surface with a small transverse coordinate, hence in the ball where `Π` is the flow at
@@ -85,7 +86,8 @@ of `theorem/Periodic/NeimarkSackerCyclesReturnMap.lean` (Scope: "the verdict and
 (`NeimarkSackerRateReduction.ns_rate_of_jet`) are not instantiated for it"); wave-14 briefs H5c,
 item 1 (`p = 1`), and H5d, items 1 (`p ≥ 2`) and 2 (continuous time); H5e, items 1 (continuous
 time off the plane) and 2; H5f, items 1 (the geometric branch in continuous time) and 2 (the
-escape between the returns, general starts) and 3 (the exact limit, the first flight time).
+escape between the returns, general starts) and 3 (the exact limit, the first flight time);
+H5g, item 2 (the first exit time `t*` as an infimum).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -95,7 +97,7 @@ Results.
   `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `escape_flow` (private).
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_transverse_flow`** — the transverse coordinate in continuous time: the exact limit
-  (`c < 0`) and the escape time from every start (`c > 0`).
+  (`c < 0`) and the first exit time `t*` from every start, with two-sided bounds (`c > 0`).
 * **`nsField_rate`** — the rate (`c < 0`) and the escape time (`c > 0`) of the returns; the rate
   between the returns, in continuous time, from every start near `p₀` with the rate and on the
   invariant plane (`c < 0`); exponential convergence in continuous time from every start whose
@@ -1130,8 +1132,9 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   (`NeimarkSackerCyclesReturn.tendsto_mul_sqr_pow`);
 * `c > 0`, **the escape time from every start**: for `0 < ρ < 1`, `‖W X(t)‖ < ρ` as long as
   `2pc t < ‖W X(0)‖^{−2p} − ρ^{−2p}`, and if `‖W X‖ ≤ ρ` on `[0, t]` then
-  `2pc (1 − ρ²) t ≤ ‖W X(0)‖^{−2p} − ρ^{−2p}`: the exit time from the disc `‖W X‖ < ρ` lies in
-  `[(‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc), (‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc(1 − ρ²))]`. -/
+  `2pc (1 − ρ²) t ≤ ‖W X(0)‖^{−2p} − ρ^{−2p}`; if `‖W X(0)‖ < ρ`, **the first exit time**
+  `t* = sInf {t ≥ 0 | ‖W X(t)‖ = ρ}` is attained (`‖W X(t*)‖ = ρ`, `‖W X‖ < ρ` on `[0, t*)`) and
+  `(‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc) ≤ t* ≤ (‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc(1 − ρ²))`. -/
 @[tmio T, powerlib_foundation] theorem nsField_transverse_flow (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
     {X : ℝ → Fin 4 → ℝ}
     (hX : ∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t)
@@ -1145,8 +1148,12 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
     (0 < c → ∀ ρ : ℝ, 0 < ρ → ρ < 1 →
       (∀ t, 0 ≤ t → p * (2 * c) * t < (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹ →
         ‖nsW (X t)‖ < ρ) ∧
-      ∀ t, 0 ≤ t → (∀ σ ∈ Icc 0 t, ‖nsW (X σ)‖ ≤ ρ) →
-        p * (2 * c) * (1 - ρ ^ 2) * t ≤ (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹) := by
+      (∀ t, 0 ≤ t → (∀ σ ∈ Icc 0 t, ‖nsW (X σ)‖ ≤ ρ) →
+        p * (2 * c) * (1 - ρ ^ 2) * t ≤ (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹) ∧
+      (‖nsW (X 0)‖ < ρ → ∃ tₑ, tₑ = sInf {t | 0 ≤ t ∧ ‖nsW (X t)‖ = ρ} ∧ 0 < tₑ ∧
+        ‖nsW (X tₑ)‖ = ρ ∧ (∀ t ∈ Ico 0 tₑ, ‖nsW (X t)‖ < ρ) ∧
+        (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹ ≤ p * (2 * c) * tₑ ∧
+        p * (2 * c) * (1 - ρ ^ 2) * tₑ ≤ (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹)) := by
   have hn : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ 2 = sqr (pr2 v) := fun v => by
     rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
     simp [nsW, sqr, sq_abs]
@@ -1170,10 +1177,13 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
     have := sqr_pos hg hy hs0 ht
     rw [← hn] at this
     exact norm_pos_iff.2 fun h => by rw [h] at this; simp at this
-  refine ⟨hbd, fun hc => ?_, fun hc ρ hρ0 hρ1 => ⟨fun t ht hlt => ?_, fun t ht hρ => ?_⟩⟩
+  refine ⟨hbd, fun hc => ?_, fun hc ρ hρ0 hρ1 => ?_⟩
   · simp_rw [hnp]
     exact tendsto_mul_sqr_pow hp hc hy hs0 hs1
-  · have h := (hbd t 0 (c * 2) ht fun σ hσ => ⟨by positivity, by
+  set D := (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹ with hD
+  have hA : ∀ t, 0 ≤ t → p * (2 * c) * t < D → ‖nsW (X t)‖ < ρ := by
+    intro t ht hlt
+    have h := (hbd t 0 (c * 2) ht fun σ hσ => ⟨by positivity, by
       have h3 := sqr_le_two hy hs1 hσ.1
       rw [← hn] at h3
       exact mul_le_mul_of_nonneg_left h3 hc.le⟩).1
@@ -1182,11 +1192,53 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
       linarith
     rw [inv_lt_inv₀ (by positivity) (pow_pos (hpos t ht) _)] at h4
     exact (pow_lt_pow_iff_left₀ (norm_nonneg _) hρ0.le (by omega)).1 h4
-  · have h := (hbd t 0 (c * ρ ^ 2) ht fun σ hσ => ⟨by positivity,
+  have hB : ∀ t, 0 ≤ t → (∀ σ ∈ Icc 0 t, ‖nsW (X σ)‖ ≤ ρ) → p * (2 * c) * (1 - ρ ^ 2) * t ≤ D := by
+    intro t ht hρ
+    have h := (hbd t 0 (c * ρ ^ 2) ht fun σ hσ => ⟨by positivity,
       mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hρ σ hσ) 2) hc.le⟩).2
     have h4 : (ρ ^ (2 * p))⁻¹ ≤ (‖nsW (X t)‖ ^ (2 * p))⁻¹ := by
       rw [inv_le_inv₀ (pow_pos hρ0 _) (pow_pos (hpos t ht) _)]
       exact pow_le_pow_left₀ (norm_nonneg _) (hρ t ⟨ht, le_rfl⟩) _
     nlinarith
+  refine ⟨hA, hB, fun hlt => ?_⟩
+  -- the first exit time from the disc `‖W X‖ < ρ`
+  have hf : Continuous fun t => ‖nsW (X t)‖ :=
+    (nsW.continuous.comp (continuous_iff_continuousAt.2 fun t => (hX t).continuousAt)).norm
+  set S := {t : ℝ | 0 ≤ t ∧ ‖nsW (X t)‖ = ρ} with hS
+  -- every time with `‖W X‖ ≥ ρ` is preceded by a time of `S`
+  have hivt : ∀ t, 0 ≤ t → ρ ≤ ‖nsW (X t)‖ → ∃ t' ∈ S, t' ≤ t := by
+    intro t ht hge
+    obtain ⟨t', ht', he⟩ := intermediate_value_Icc ht hf.continuousOn ⟨hlt.le, hge⟩
+    exact ⟨t', ⟨ht'.1, he⟩, ht'.2⟩
+  have hp2 : 0 < p * (2 * c) * (1 - ρ ^ 2) := mul_pos (mul_pos (by exact_mod_cast hp) (by
+    linarith)) (by nlinarith)
+  have hne : S.Nonempty := by
+    set T := D / (p * (2 * c) * (1 - ρ ^ 2)) + 1 with hT
+    have hD0 : 0 < D := by
+      rw [hD, sub_pos, inv_lt_inv₀ (pow_pos hρ0 _) (pow_pos h0 _)]
+      exact pow_lt_pow_left₀ hlt (norm_nonneg _) (by omega)
+    have hT0 : 0 ≤ T := by positivity
+    by_contra hS0
+    have hle : ∀ σ ∈ Icc 0 T, ‖nsW (X σ)‖ ≤ ρ := fun σ hσ => by
+      by_contra hgt
+      obtain ⟨t', ht', -⟩ := hivt σ hσ.1 (not_le.1 hgt).le
+      exact hS0 ⟨t', ht'⟩
+    have h := hB T hT0 hle
+    rw [hT, mul_add, mul_div_cancel₀ _ hp2.ne'] at h
+    linarith
+  have hcl : IsClosed S := isClosed_Ici.inter (isClosed_eq hf continuous_const)
+  have hmem : sInf S ∈ S := hcl.csInf_mem hne ⟨0, fun t ht => ht.1⟩
+  have hbelow : ∀ t ∈ Ico 0 (sInf S), ‖nsW (X t)‖ < ρ := fun t ht => by
+    by_contra hge
+    obtain ⟨t', ht', ht't⟩ := hivt t ht.1 (not_lt.1 hge)
+    exact absurd ((csInf_le ⟨0, fun t ht => ht.1⟩ ht').trans ht't) (not_le.2 ht.2)
+  have hpos' : 0 < sInf S := lt_of_le_of_ne hmem.1 fun h => by
+    have := hmem.2; rw [← h] at this; linarith
+  refine ⟨sInf S, rfl, hpos', hmem.2, hbelow, ?_, hB _ hmem.1 fun σ hσ => ?_⟩
+  · by_contra hgt
+    exact absurd (hA _ hmem.1 (not_le.1 hgt)) (by rw [hmem.2]; exact lt_irrefl ρ)
+  · rcases hσ.2.lt_or_eq with h | h
+    · exact (hbelow σ ⟨hσ.1, h⟩).le
+    · rw [h, hmem.2]
 
 end powerlib.Periodic.NeimarkSackerCyclesRate
