@@ -65,7 +65,8 @@ planar map up to `O(‖x‖⁶)`.
   `AndronovWittCritical.orbit_stable_of_poincareMap`, `orbit_attracts_of_poincareMap`,
   `orbit_unstable_of_poincareMap`); from a field of class `C⁶`
   (`orbit_of_resonance14_boundary_field`, `Mm = sectionMatrix M f(p)`,
-  `Πⱼ = PoincareMapJet.poincareJet f x_* T j`).
+  `Πⱼ = PoincareMapJet.poincareJet f x_* T j`), with the return time `τ` and the Poincaré map
+  exposed and all the rates above for them.
 
 Scope.
 * The map semantics on `ℝⁿ = EuclideanSpace ℝ (Fin n)`; the expansion of order five of `P` at
@@ -78,13 +79,13 @@ Scope.
   decided (as in the plane: `theorem/Map/StrongResonanceDegenerate.lean`). At the orbit: the
   lower rates of the returns hold on the invariant surface of `Π` only (off it an orbit on the
   strong stable fibre converges geometrically; uniform `k^{−1/4}` is false even on the surface:
-  `StrongResonanceBoundary.r14Example_fast_ray`); `orbit_of_resonance14_boundary_field` states
-  the verdicts only (its Poincaré map is internal). In continuous time: the two-sided rate
+  `StrongResonanceBoundary.r14Example_fast_ray`). In continuous time: the two-sided rate
   `k^{−1/4}` for the starts on the surface off a sector around the fast ray, and the two-sided
   rate `k^{−1/2}` for the starts on the surface whose returns stay in a closed sector around the
-  fast ray; a start on the surface that enters every sector only eventually is covered from the
-  return at which it leaves it (the dichotomy of `StrongResonanceBoundary.resonance14_boundary`)
-  only through the map, not in this continuous-time statement.
+  fast ray. A start on the surface whose returns leave the closed sector at some return falls
+  under the dichotomy of `StrongResonanceBoundary.resonance14_boundary` from that return on; this
+  is stated for the map, not in continuous time. Starts off the invariant surface have no
+  continuous-time rate here.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35;
@@ -653,11 +654,17 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
 
 /-- **A periodic orbit at the strong resonance `1:4` on the band `|d| = |c₁|`, from the field.**
 `orbit_of_resonance14_boundary_constructed` for `f` of class `C⁶`, `Mm = sectionMatrix M f(p)`
-(`M` the monodromy) and `Πⱼ = PoincareMapJet.poincareJet f x_* T j`: the expansion of order five
-of the Poincaré map is derived from the field
-(`AndronovWittDegenerateField.exists_jet_poincareMap`), the candidate and `Pf` exist, and for
-every such `Pf` with `ℓ₁ < 0`, `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable and attracting, `Λ < 0`
-⇒ orbitally unstable. -/
+(`M` the monodromy) and `Πⱼ = PoincareMapJet.poincareJet f x_* T j`: there are a return time `τ`
+and a radius `r` with `|τ ξ − T| < s ≤ T/2` and `Π ξ` on the section for `‖ξ − p‖ < r`, `Π p = p`,
+`DΠ(p) = Mm` and the expansion of order five of the Poincaré map `Π = poincareMap τ`
+(`AndronovWittDegenerateField.exists_jet_poincareMap`, exposed so that the rates can be stated),
+the candidate and `Pf` exist, and for every such `Pf` with `ℓ₁ < 0`, `|d| = |c₁|`: `Λ > 0` ⇒
+orbitally stable and attracting, with all the rates of `orbit_of_resonance14_boundary` for this
+`Π` and `τ` (the returns `O(k^{−1/4})`; on the invariant surface of `Π` the lower rates
+`≳ k^{−1/2}` and, off every sector around the fast ray, `≳ k^{−1/4}`; `O(k^{−1/2})` for the starts
+whose returns stay in a closed sector around the fast ray; and the two-sided continuous-time
+rates of the solutions from the surface with the return times `t_k = ∑_{j<k} τ(Πʲ(X 0))`),
+`Λ < 0` ⇒ orbitally unstable. -/
 @[tmio T, powerlib_foundation] theorem orbit_of_resonance14_boundary_field
     (hf : ContDiff ℝ (5 + 1) f) (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ}
     (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T) (hper : Periodic xs T)
@@ -670,6 +677,16 @@ every such `Pf` with `ℓ₁ < 0`, `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable
     (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
     (hL : ∀ e, Lm *ᵥ e = sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
       V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm) :
+    ∃ τ : (Fin n → ℝ) → ℝ, ∃ r s : ℝ, 0 < r ∧ s ≤ T / 2 ∧
+    (∀ ξ, ‖ξ - xs 0‖ < r → |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0) ∧
+    poincareMap hfK τ (xs 0) = xs 0 ∧
+    HasStrictFDerivAt (poincareMap hfK τ)
+      (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs) T 0)
+        (f (xs 0)))).toContinuousLinearMap (xs 0) ∧
+    (∃ Cp ρ : ℝ, 0 < ρ ∧ ∀ e : Fin n → ℝ, ‖e‖ ≤ ρ →
+      ‖poincareMap hfK τ (xs 0 + e) - xs 0 -
+        sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
+        ∑ j ∈ Finset.Icc 2 5, poincareJet f xs T j (fun _ => e)‖ ≤ Cp * ‖e‖ ^ 6) ∧
     ∃ H : (j : ℕ) → ContinuousMultilinearMap ℝ (fun _ : Fin j => ℝ²) (Fin n → ℝ),
       (∀ j v, W (H j v) = 0) ∧
       (fun x : ℝ² =>
@@ -697,9 +714,80 @@ every such `Pf` with `ℓ₁ < 0`, `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable
           (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
               Metric.infDist (x t) (range xs) < ε) ∧
-          ∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
+          (∃ c > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < c →
               Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
+          (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
+            ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
+              B * ‖e‖ ^ 4) ∧
+          ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - pairJetGraph H 5 x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
+            (∀ x, W (y x) = 0) ∧
+            (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
+              xs 0 + (V (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)) +
+                y (W (poincareMap hfK τ (xs 0 + (V x + y x)) - xs 0)))) ∧
+            (∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖V x + y x‖ ^ 2 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
+                (1 + B * k * ‖V x + y x‖ ^ 2)) ∧
+            (∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+              lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
+                quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                    Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
+                ‖V x + y x‖ ^ 4 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 4 *
+                  (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
+            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+              lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
+                quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                    Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ X : ℝ → Fin n → ℝ,
+              (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
+              (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
+                X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
+              ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+                ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
+                    (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
+                  A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
+                    τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ 4 ∧
+                  σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
+                    τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ 4 ≤ B ∧
+                  σ * Metric.infDist (X σ) (range xs) ^ 4 ≤ B) ∧
+            (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ →
+              (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1
+                    (Map.cplx (W ((poincareMap hfK τ)^[j] (xs 0 + (V x + y x)) - xs 0)))) ≤
+                lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1
+                    (Map.cplx (W ((poincareMap hfK τ)^[j] (xs 0 + (V x + y x)) - xs 0))))) →
+              ∀ k : ℕ,
+              ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
+                (1 + A * k * ‖V x + y x‖ ^ 2) ≤ B * ‖V x + y x‖ ^ 2) ∧
+            ∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+              (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1
+                    (Map.cplx (W ((poincareMap hfK τ)^[j] (xs 0 + (V x + y x)) - xs 0)))) ≤
+                lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                  Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                  (ev (nfSeq μ Pf 4).1
+                    (Map.cplx (W ((poincareMap hfK τ)^[j] (xs 0 + (V x + y x)) - xs 0))))) →
+              ∀ X : ℝ → Fin n → ℝ,
+              (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
+              (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
+                X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
+              ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+                ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
+                    (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
+                  A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
+                    τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ 2 ∧
+                  σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
+                    τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ 2 ≤ B ∧
+                  σ * Metric.infDist (X σ) (range xs) ^ 2 ≤ B) ∧
           (r14BoundaryCoeff (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)))
             (Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) (nf14Coeff μ Pf 3 2)
             (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 →
@@ -708,10 +796,9 @@ every such `Pf` with `ℓ₁ < 0`, `|d| = |c₁|`: `Λ > 0` ⇒ orbitally stable
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, Cp, ρ, hρ, hTay⟩ :=
     AndronovWittDegenerateField.exists_jet_poincareMap (N := 5) hf hfK hxs hT hper hne
       (by norm_num)
-  obtain ⟨H, hWH, hD, hPf, hv⟩ := orbit_of_resonance14_boundary_constructed hfK hxs hT hper hne
-    hr hsT hsec hPp hPD hμ h4 h2 hMV hWM hWV hL hS hρ hTay
-  exact ⟨H, hWH, hD, hPf, fun Pf a b c d => ⟨fun h => ⟨((hv Pf a b c d).1 h).1,
-    ((hv Pf a b c d).1 h).2.1⟩, (hv Pf a b c d).2⟩⟩
+  exact ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, ⟨Cp, ρ, hρ, hTay⟩,
+    orbit_of_resonance14_boundary_constructed hfK hxs hT hper hne hr hsT hsec hPp hPD hμ h4 h2
+      hMV hWM hWV hL hS hρ hTay⟩
 
 end Orbit
 
