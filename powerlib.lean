@@ -1121,3 +1121,4 @@ import theorem.PowerSystem.Synchronous.FluxDecayCentreEdge
 import theorem.PowerSystem.Synchronous.OneAxisFieldThreshold
 import theorem.ParametricResonance.HopfThreeState
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoaded
+import theorem.ParametricResonance.OrbitMixedClosedForm

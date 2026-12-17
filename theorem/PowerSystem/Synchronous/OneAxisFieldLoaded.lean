@@ -2,6 +2,7 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldPumped
 import theorem.ParametricResonance.HopfThreeState
 import theorem.ParametricResonance.ThreeStateOrbit
 import theorem.ParametricResonance.PolynomialFieldJets
+import theorem.ParametricResonance.OrbitMixedClosedForm
 
 /-! # The nonlinear loaded one-axis machine at its Hopf damping, pumped through its field voltage
 
@@ -34,8 +35,8 @@ With the pump `g = u A₁ r̄` (`pump`), for all small `ε > 0` the forced orbit
 * `|λ₁|² < |g/2|²` or `D̂ < 0`: it is Floquet unstable and unstable for the nonlinear machine
   (`orbit_unstable`);
 * on the boundary `|g/2|² = |λ₁|²`, `D̂ > 0`: its stability is decided by the sign of the
-  second-order quantity `Δ = orbitMixed P Q (−σ) 2ν A₀' A₁ A₂` of the machine's modal data
-  (`orbit_at_threshold`), with the second-order data in closed form:
+  second-order quantity `Δ = orbitMixed P Q (−σ) 2ν A₀' A₁ A₂` of the machine's modal data,
+  `Δ = (π/ν) Φ` (`orbit_at_threshold`), with the second-order data in closed form:
   - the jets at `δ₀ ≠ 0`: `D²F(q₀)[a, c] = D_x(∂ₓF)(q₀) a_x c_x` (`fderiv2_point`), so
     `h₂ = (0, −(K₁δ k₀² + 2K₁E k₀k₂)/(4H) − D̂k₁/(2H), −K₄δ k₀²/(2T'_{d0}))` (`smH2_point`), and
     `B₂ = ½ D²(∂ₓF)(q₀)[k, k]` has the rows `0`, `(−(K₁δδ k₀² + 2K₁δE k₀k₂)/(4H), 0,
@@ -46,7 +47,14 @@ With the pump `g = u A₁ r̄` (`pump`), for all small `ε > 0` the forced orbit
     `w₁ = (2jν − ∂ₓF(q₀))⁻¹ A₀'z`, `w₂ = (4jν − ∂ₓF(q₀))⁻¹ h₂ᶜ` through the adjugate resolvent
     `HopfThree.hopfRes` (`smH0_point`, `smH2c_point`, `second_order_response`), the only
     periodic second-order response;
-  - `A₂ = D_x(∂ₓF)(q₀) y₂ + B₂ = R2` (`R2_eq`).
+  - `A₂ = D_x(∂ₓF)(q₀) y₂ + B₂ = R2` (`R2_eq`), with the harmonics
+    `R2 = R2c + Re{R2f e^{2jνt}} + Re{R2s e^{4jνt}}` (`R2_harmonic`);
+  - the decisive quantity in closed form (`orbitMixed_eq`): `Δ = (π/ν) Φ` with
+    `Φ = thresholdMixed`, a finite expression in the modal vectors `u`, `r`, `p`, `ℓ`, the pump
+    matrix `A₁`, `D̂/(2H)`, the field-pole resolvents `(−σ ∓ jν)⁻¹`, `(−σ − 3jν)⁻¹` and the
+    harmonics `R2c` (from `w₀`, `|z₀|²`, `Re(z₀z̄₂)`) and `R2f` (from `w₁`) of `A₂`
+    (`OrbitMixedClosedForm.orbitMixed_harmonic`, `OrbitMixedClosedForm.blockMixed_one`); the
+    second harmonic `R2s` (from `w₂`) does not enter, and the verdict is the sign of `Φ`.
 At no load (`δ₀ = 0`, `D₀ = 0`) the pair and the pump are those of `OneAxisFieldPumped`
 (`σ = 1/τ`, `|λ₁| = D̂/(4H)`).
 
@@ -61,10 +69,10 @@ Model boundary.
   (at `D₀ = 0` the Hopf conditions force `K₂K₄ = 0`, the decoupled case of `OneAxisFieldPumped`);
   `H, ω₀, T'_{d0}, ν > 0`, `X'_d + X_e`, `X_q + X_e`, `X_d + X_e > 0`.
 * Statements for all sufficiently small `ε > 0`, solutions near the forced orbit (deviation
-  coordinates). Not covered: `Δ` as one rational expression in the machine parameters (the
-  closed forms of `effSecond` through `BlockCoreClosedForm.mixedDet_effSecond` with the nonzero
-  couplings `couplingP`, `couplingN` of `Q A₁ P`, `Q A₀' P`, and of the critical integral of
-  `Q R2 P` are not evaluated), detuning, AVR, PSS, saturation.
+  coordinates). `Φ` is written through the closed-form modal vectors, `z`, `w₀`, `w₁` and the
+  pump matrix; it is not expanded into one rational function of `(H, D₀, ω₀, T'_{d0}, X_d, X'_d,
+  X_q, X_e, V, δ₀, E₀, ν, D̂, V̂)`. Not covered: the sign of `Φ` itself (`Φ = 0` needs third
+  order), detuning, AVR, PSS, saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the
@@ -73,6 +81,7 @@ swing pair through the forced response)"); `HopfThree.hopf_eigen`, `HopfThree.ho
 `ForcedOrbit.smooth_orbit_floquet_three_unstable`,
 `NegativeDamping.smooth_orbit_floquet_unstable_damping`, `ForcedOrbitSecond.smooth_orbit_L0`,
 `ForcedOrbitSecond.smooth_orbit_boundary`, `ForcedOrbitSecond.second_response_harmonic`,
+`OrbitMixedClosedForm.orbitMixed_harmonic`, `OrbitMixedClosedForm.blockMixed_one`,
 `HopfThree.hopf_res`, `PolynomialField.fderiv2_of_input_const`,
 `PolynomialField.toMatrix_fderiv2_jacX_of_line`; P. Kundur, *Power System Stability and Control*
 (1994) §12.3; F. P. deMello, C. Concordia, IEEE Trans. PAS-88 (1969).
@@ -85,14 +94,15 @@ Results.
   `Loaded.pumpMatrix`, `Loaded.pump` — the instance; `field_apply`, `field_add_shift_eq`,
   `contDiff_field`, `field_point`.
 * `Loaded.dxMat`, `Loaded.K1δδ`, `Loaded.K1δE`, `Loaded.K4δδ`, `Loaded.hZero`, `Loaded.hTwo`,
-  `Loaded.res`, `Loaded.w0`, `Loaded.w1`, `Loaded.w2`, `Loaded.y2`, `Loaded.R2` — the
-  second-order data.
+  `Loaded.res`, `Loaded.w0`, `Loaded.w1`, `Loaded.w2`, `Loaded.y2`, `Loaded.R2`, `Loaded.R2c`,
+  `Loaded.R2f`, `Loaded.R2s`, `Loaded.thresholdMixed` — the second-order data.
 * `matX_field`, `matX_point`, `fderivW_field`, `smDx_field`, `smDx_point`,
   `smM1_field`, `smM1_point`, `smA1_point` — the derivatives at every point and at the loaded
   operating point; `eigen_data`, `forced_response` — the modal data and the forced response;
   `shift_eq`, `shift_norm_sq` — `λ₁`, its real part and its modulus.
 * `fderiv2_point`, `smH2_point`, `smH0_point`, `smH2c_point`, `smB2_point`,
-  `second_order_response`, `R2_eq` — the second-order data in closed form.
+  `second_order_response`, `R2_eq`, `R2_harmonic`, `shift_dot` — the second-order data in closed
+  form; `orbitMixed_eq` — the decisive quantity `Δ = (π/ν) Φ` on the threshold.
 * `orbit_exp_stable`, `orbit_unstable`, `orbit_at_threshold` — the nonlinear forced orbit below,
   above and on the threshold.
 
@@ -111,6 +121,7 @@ namespace powerlib.Synchronous.OneAxisFieldPumped
 open Complex Matrix Filter Topology Set
 open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (matX smDx smM1 smA1 smJ DxC harm)
+open powerlib.ParametricResonance.TwoToOne (modReal)
 open powerlib.ParametricResonance.ForcedOrbitSecond (smH2 smB2 orbitMixed)
 open powerlib.ParametricResonance.BlockAveraging (physLeft physRight modalP modalQ expS)
 open powerlib.ParametricResonance.HopfThree (hopfMat hopfRes hopfRight hopfLeft hopfFieldRight
@@ -878,6 +889,52 @@ def R2 (t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
       -(m.K1E / (2 * m.H) * m.y2 t 0) - m.K1δE * harm m.z (2 * m.ν) t 0 ^ 2 / (4 * m.H);
     -(m.K4δ / m.Td0 * m.y2 t 0) - m.K4δδ * harm m.z (2 * m.ν) t 0 ^ 2 / (2 * m.Td0), 0, 0]
 
+/-- The constant part of `A₂ = R2`: the rows `0`,
+`(−(K₁δ w₀,₀ + K₁E w₀,₂)/(2H) − (K₁δδ|z₀|² + 2K₁δE Re(z₀z̄₂))/(8H), 0,
+  −K₁E w₀,₀/(2H) − K₁δE|z₀|²/(8H))`, `(−K₄δ w₀,₀/T'_{d0} − K₄δδ|z₀|²/(4T'_{d0}), 0, 0)`. -/
+def R2c : Matrix (Fin 3) (Fin 3) ℝ :=
+  !![0, 0, 0;
+    -((m.K1δ * m.w0 0 + m.K1E * m.w0 2) / (2 * m.H)) -
+      (m.K1δδ * ((m.z 0).re ^ 2 + (m.z 0).im ^ 2) +
+        2 * m.K1δE * ((m.z 0).re * (m.z 2).re + (m.z 0).im * (m.z 2).im)) / (8 * m.H), 0,
+      -(m.K1E * m.w0 0 / (2 * m.H)) - m.K1δE * ((m.z 0).re ^ 2 + (m.z 0).im ^ 2) / (8 * m.H);
+    -(m.K4δ * m.w0 0 / m.Td0) - m.K4δδ * ((m.z 0).re ^ 2 + (m.z 0).im ^ 2) / (4 * m.Td0), 0, 0]
+
+/-- The fundamental (`e^{2jνt}`) amplitude of `A₂ = R2`: `D_x(∂ₓF)(q₀) w₁`. -/
+def R2f : Matrix (Fin 3) (Fin 3) ℂ :=
+  !![0, 0, 0;
+    ((-(m.K1δ / (2 * m.H)) : ℝ) : ℂ) * m.w1 0 + ((-(m.K1E / (2 * m.H)) : ℝ) : ℂ) * m.w1 2, 0,
+      ((-(m.K1E / (2 * m.H)) : ℝ) : ℂ) * m.w1 0;
+    ((-(m.K4δ / m.Td0) : ℝ) : ℂ) * m.w1 0, 0, 0]
+
+/-- The second-harmonic (`e^{4jνt}`) amplitude of `A₂ = R2`. -/
+def R2s : Matrix (Fin 3) (Fin 3) ℂ :=
+  !![0, 0, 0;
+    ((-(m.K1δ / (2 * m.H)) : ℝ) : ℂ) * m.w2 0 + ((-(m.K1E / (2 * m.H)) : ℝ) : ℂ) * m.w2 2 +
+      ((-(m.K1δδ / (8 * m.H)) : ℝ) : ℂ) * m.z 0 ^ 2 +
+      ((-(m.K1δE / (4 * m.H)) : ℝ) : ℂ) * (m.z 0 * m.z 2), 0,
+      ((-(m.K1E / (2 * m.H)) : ℝ) : ℂ) * m.w2 0 + ((-(m.K1δE / (8 * m.H)) : ℝ) : ℂ) * m.z 0 ^ 2;
+    ((-(m.K4δ / m.Td0) : ℝ) : ℂ) * m.w2 0 + ((-(m.K4δδ / (4 * m.Td0)) : ℝ) : ℂ) * m.z 0 ^ 2, 0,
+      0]
+
+/-- **The harmonics of `A₂`**: `R2(t) = R2c + Re{R2f e^{2jνt}} + Re{R2s e^{4jνt}}`. -/
+@[tmio M, powerlib_domain] theorem R2_harmonic (t : ℝ) :
+    m.R2 t = m.R2c + modReal m.R2f (2 * m.ν) t + modReal m.R2s (2 * (2 * m.ν)) t := by
+  have hc : Real.cos (2 * (2 * m.ν) * t) = 2 * Real.cos (2 * m.ν * t) ^ 2 - 1 := by
+    rw [show 2 * (2 * m.ν) * t = 2 * (2 * m.ν * t) by ring, Real.cos_two_mul]
+  have hs : Real.sin (2 * (2 * m.ν) * t) = 2 * Real.sin (2 * m.ν * t) * Real.cos (2 * m.ν * t) := by
+    rw [show 2 * (2 * m.ν) * t = 2 * (2 * m.ν * t) by ring, Real.sin_two_mul]
+  have hsc := Real.sin_sq_add_cos_sq (2 * m.ν * t)
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [R2, R2c, R2f, R2s, modReal, NormalForm.pumpRe, y2, harm, Complex.mul_re,
+      Complex.mul_im, pow_two, hc, hs, -Complex.ofReal_div, -Complex.ofReal_neg,
+      -Complex.ofReal_mul]
+  · linear_combination (-(m.K1δδ * (m.z 0).im ^ 2 + 2 * m.K1δE * (m.z 0).im * (m.z 2).im) /
+      (4 * m.H)) * hsc
+  · linear_combination (-(m.K1δE * (m.z 0).im ^ 2) / (4 * m.H)) * hsc
+  · linear_combination (-(m.K4δδ * (m.z 0).im ^ 2) / (2 * m.Td0)) * hsc
+
 /-- `A₂ = D_x(∂ₓF)(q₀) y₂ + B₂` in closed form (`smDx_point`, `smB2_point`). -/
 @[tmio M, powerlib_domain] theorem R2_eq (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
     (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) (t : ℝ) :
@@ -886,14 +943,92 @@ def R2 (t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   ext i j
   fin_cases i <;> fin_cases j <;> simp [R2] <;> ring
 
+/-- The residual damping in a bilinear form: `v A₀' x = −(D̂/(2H)) v₁ x₁`. -/
+@[tmio M, powerlib_domain] theorem shift_dot (v x : Fin 3 → ℂ) :
+    v ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ x) =
+      -((m.Dh / (2 * m.H) : ℝ) : ℂ) * (v 1 * x 1) := by
+  simp [shiftMatrix, dotProduct, Matrix.mulVec, Fin.sum_univ_three]
+  ring
+
+/-- **The decisive second-order quantity on the threshold in closed form.** With the modal
+vectors `u = leftVec`, `r = rightVec`, `p = fieldRight`, `ℓ = fieldLeft`, the pump matrix
+`A₁ = pumpMatrix`, the damping `c = D̂/(2H)`, `λ₁ = −c u₁r₁`, `n = −c u₁r̄₁`, `g = u A₁ r̄`
+(`pump`), and the field pole `−σ`:
+`Φ = −Im λ₁ |ū A₁ r|²/(8ν) + (1/ν)(Re(κ (g/2) n̄) − Im λ₁ |n|²)`
+`  + 2 Re(−λ̄₁ [c² u₁p₁ ℓ₁r₁/(−σ − jν) + ¼ (u A₁ p)(ℓ Ā₁ r)/(−σ + jν)`
+`      + ¼ (u Ā₁ p)(ℓ A₁ r)/(−σ − 3jν)])`
+`  + 2 Re((g/2) conj[−½ c u₁p₁ (ℓ A₁ r̄)/(−σ − jν) − ½ c (u A₁ p) ℓ₁r̄₁/(−σ + jν)])`
+`  + 2 Re(λ̄₁ u R2c r) − Re((g/2) conj(u R2f r̄))`,
+`κ = j conj(u A₁ r − ū A₁ r̄)/2`. Its sign decides the forced orbit on the threshold
+(`orbitMixed_eq`, `orbit_at_threshold`). -/
+def thresholdMixed : ℝ :=
+  -(-((m.Dh / (2 * m.H) : ℝ) : ℂ) * (m.leftVec 1 * m.rightVec 1)).im *
+      ‖star m.leftVec ⬝ᵥ (m.pumpMatrix *ᵥ m.rightVec)‖ ^ 2 / (4 * (2 * m.ν)) +
+    2 / (2 * m.ν) * ((I * star (m.leftVec ⬝ᵥ (m.pumpMatrix *ᵥ m.rightVec) -
+          star m.leftVec ⬝ᵥ (m.pumpMatrix *ᵥ star m.rightVec)) / 2 * (m.pump / 2) *
+        star (-((m.Dh / (2 * m.H) : ℝ) : ℂ) * (m.leftVec 1 * star (m.rightVec 1)))).re +
+      -(-((m.Dh / (2 * m.H) : ℝ) : ℂ) * (m.leftVec 1 * m.rightVec 1)).im *
+        ‖-((m.Dh / (2 * m.H) : ℝ) : ℂ) * (m.leftVec 1 * star (m.rightVec 1))‖ ^ 2) +
+    2 * (-star (-((m.Dh / (2 * m.H) : ℝ) : ℂ) * (m.leftVec 1 * m.rightVec 1)) *
+      (-((m.Dh / (2 * m.H) : ℝ) : ℂ) * (m.leftVec 1 * (m.fieldRight 1 : ℂ)) *
+          ((-m.sigma : ℝ) - ((2 * m.ν / 2 : ℝ) : ℂ) * I)⁻¹ *
+          (-((m.Dh / (2 * m.H) : ℝ) : ℂ) * ((m.fieldLeft 1 : ℂ) * m.rightVec 1)) +
+        1 / 4 * ((m.leftVec ⬝ᵥ (m.pumpMatrix *ᵥ fun i => (m.fieldRight i : ℂ))) *
+          ((-m.sigma : ℝ) + ((2 * m.ν / 2 : ℝ) : ℂ) * I)⁻¹ *
+          ((fun j => (m.fieldLeft j : ℂ)) ⬝ᵥ (m.pumpMatrix.map star *ᵥ m.rightVec))) +
+        1 / 4 * ((m.leftVec ⬝ᵥ (m.pumpMatrix.map star *ᵥ fun i => (m.fieldRight i : ℂ))) *
+          ((-m.sigma : ℝ) - ((3 * (2 * m.ν) / 2 : ℝ) : ℂ) * I)⁻¹ *
+          ((fun j => (m.fieldLeft j : ℂ)) ⬝ᵥ (m.pumpMatrix *ᵥ m.rightVec))))).re +
+    2 * (m.pump / 2 *
+      star (1 / 2 * (-((m.Dh / (2 * m.H) : ℝ) : ℂ) * (m.leftVec 1 * (m.fieldRight 1 : ℂ)) *
+          ((-m.sigma : ℝ) - ((2 * m.ν / 2 : ℝ) : ℂ) * I)⁻¹ *
+          ((fun j => (m.fieldLeft j : ℂ)) ⬝ᵥ (m.pumpMatrix *ᵥ star m.rightVec))) +
+        1 / 2 * ((m.leftVec ⬝ᵥ (m.pumpMatrix *ᵥ fun i => (m.fieldRight i : ℂ))) *
+          ((-m.sigma : ℝ) + ((2 * m.ν / 2 : ℝ) : ℂ) * I)⁻¹ *
+          (-((m.Dh / (2 * m.H) : ℝ) : ℂ) * ((m.fieldLeft 1 : ℂ) * star (m.rightVec 1)))))).re +
+    2 * (star (-((m.Dh / (2 * m.H) : ℝ) : ℂ) * (m.leftVec 1 * m.rightVec 1)) *
+      (m.leftVec ⬝ᵥ (m.R2c.map (algebraMap ℝ ℂ) *ᵥ m.rightVec))).re -
+    (m.pump / 2 * star (m.leftVec ⬝ᵥ (m.R2f *ᵥ star m.rightVec))).re
+
+/-- **The decisive second-order quantity on the threshold**: at the Hopf point, on
+`|g/2|² = |λ₁|²`, `orbitMixed P Q (−σ) 2ν A₀' A₁ A₂ = (π/ν) Φ` with `Φ = thresholdMixed`
+(`OrbitMixedClosedForm.orbitMixed_harmonic`, `OrbitMixedClosedForm.blockMixed_one`,
+`R2_harmonic`). -/
+@[tmio M, powerlib_domain] theorem orbitMixed_eq (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma)
+    (hthr : ‖m.pump / 2‖ ^ 2 =
+      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))) :
+    orbitMixed (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft)
+        !![-m.sigma] (2 * m.ν) m.shiftMatrix m.pumpMatrix m.R2 =
+      2 * Real.pi / (2 * m.ν) * m.thresholdMixed := by
+  obtain ⟨-, -, -, hsr, hL, hR⟩ := m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
+  obtain ⟨-, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
+  have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
+  have hR2 : m.R2 = fun t => m.R2c + modReal m.R2f (2 * m.ν) t +
+      modReal m.R2s (2 * (2 * m.ν)) t := funext m.R2_harmonic
+  have hp : (fun i => ((modalP m.rightVec m.fieldRight) i (Sum.inr 0) : ℂ)) =
+      fun i => (m.fieldRight i : ℂ) := rfl
+  have hl : (fun j => ((modalQ m.leftVec m.fieldLeft) (Sum.inr 0) j : ℂ)) =
+      fun j => (m.fieldLeft j : ℂ) := rfl
+  rw [hR2, OrbitMixedClosedForm.orbitMixed_harmonic hω2 _ _ _ hsr,
+    OrbitMixedClosedForm.blockMixed_one hω2 _ _ hsr, hp, hl, hL, hR, hnorm]
+  have hg : m.leftVec ⬝ᵥ (m.pumpMatrix *ᵥ star m.rightVec) = m.pump := rfl
+  rw [hg, hthr, sub_self, mul_zero, zero_add, thresholdMixed]
+  simp only [shift_dot, Pi.star_apply]
+
 /-- **On the threshold the nonlinear forced orbit is decided at second order, with the
 second-order data in closed form.** At the Hopf point, for `D̂ > 0` and `|g/2|² = |λ₁|²`: the
 second-order response is `y₂ = w₀ + Re{w₁ e^{2jνt}} + Re{w₂ e^{4jνt}}` (`second_order_response`;
 it is the only `π/ν`-periodic solution of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂`), the second-order part of the
-variational matrix is `A₂ = R2` (`R2_eq`), and with
+variational matrix is `A₂ = R2` (`R2_eq`), and the decisive quantity
 `Δ = orbitMixed P Q (−σ) 2ν A₀' A₁ A₂` of the machine's modal coordinates
-`P = [Re r, −Im r, r₃]`, `Q = [2 Re u; 2 Im u; u₃]`: `Δ > 0` gives for all small `ε > 0` a
-locally exponentially stable forced orbit, `Δ < 0` an unstable one
+`P = [Re r, −Im r, r₃]`, `Q = [2 Re u; 2 Im u; u₃]` is `(π/ν) Φ` with the closed form
+`Φ = thresholdMixed` (`orbitMixed_eq`): `Φ > 0` gives for all small `ε > 0` a locally
+exponentially stable forced orbit, `Φ < 0` an unstable one
 (`ForcedOrbitSecond.smooth_orbit_boundary`). -/
 @[tmio M, powerlib_domain] theorem orbit_at_threshold (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
@@ -910,8 +1045,7 @@ locally exponentially stable forced orbit, `Δ < 0` an unstable one
       (∀ t, HasDerivAt y₂ (matX m.field m.point *ᵥ y₂ t +
         smH2 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z t) t) → y₂ = m.y2) ∧
     ∃ c, 0 ≤ c ∧
-      (0 < orbitMixed (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft)
-          !![-m.sigma] (2 * m.ν) m.shiftMatrix m.pumpMatrix m.R2 →
+      (0 < m.thresholdMixed →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
           (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -922,8 +1056,7 @@ locally exponentially stable forced orbit, `Δ < 0` an unstable one
               (Ici s) →
             ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
               ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖) ∧
-      (orbitMixed (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft)
-          !![-m.sigma] (2 * m.ν) m.shiftMatrix m.pumpMatrix m.R2 < 0 →
+      (m.thresholdMixed < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
           (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
           (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -962,8 +1095,14 @@ locally exponentially stable forced orbit, `Δ < 0` an unstable one
   have hR2 : (fun t => smDx m.field m.point (m.y2 t) +
       smB2 m.field m.point m.Vh (2 * m.ν) m.z t) = m.R2 :=
     funext (m.R2_eq ha.ne' hq.ne' hH.ne' hT.ne')
-  rw [hA1, hR2] at h
-  exact h
+  have hE : orbitMixed (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft)
+      !![-m.sigma] (2 * m.ν) m.shiftMatrix (smA1 m.field m.point m.Vh m.z) m.R2 =
+      2 * Real.pi / (2 * m.ν) * m.thresholdMixed := by
+    rw [hA1]; exact m.orbitMixed_eq hH hT ha hq hd hω hν hD0 hβ hγ hσ hthr
+  rw [hR2, hE] at h
+  have hT2 : 0 < 2 * Real.pi / (2 * m.ν) := by positivity
+  obtain ⟨c, hc, h1, h2⟩ := h
+  exact ⟨c, hc, fun hp => h1 (mul_pos hT2 hp), fun hn => h2 (mul_neg_of_pos_of_neg hT2 hn)⟩
 
 end Loaded
 
