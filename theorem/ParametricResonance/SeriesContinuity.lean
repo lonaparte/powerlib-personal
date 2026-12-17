@@ -17,7 +17,8 @@ argument needs.
 * Continuity (`tendsto_seriesCoeff`, `tendsto_effCoeff`, `tendsto_kappaCoeff`,
   `tendsto_seriesKappa`, `tendsto_physSeries_kappa`): if `Fᵐⱼ(t) → Fⱼ(t)` for every `t ∈ [0, T]`
   with a bound uniform in `m` and `t` (dominated convergence; uniform convergence is not
-  needed) and `Fᵐ₀ = F₀`, then `κₖ(Fᵐ) → κₖ(F)`; in physical coordinates it suffices that
+  needed) and `Fᵐ₀ = F₀`, then `κₖ(Fᵐ) → κₖ(F)`, together with the trace and determinant
+  coefficients `τₖ`, `δₖ` of the effective matrix; in physical coordinates it suffices that
   `Rᵐₙ → Rₙ` boundedly and pointwise on `[0, T]` for `n < k`. Trigonometric approximations of
   continuous remainders (Fejér means, Fourier partial sums of absolutely summable series)
   are of this kind.
@@ -261,15 +262,20 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 /-- **The critical exponent depends continuously on the coefficients.** Let `Fᵐⱼ`, `Fⱼ` be
 continuous, `Fᵐ₀ = F₀`, `‖Fᵐⱼ(t)‖ ≤ B` for `j ≤ K`, `t ∈ [0, T]` (uniformly in `m`), and
-`Fᵐⱼ(t) → Fⱼ(t)` for `j ≤ K`, `t ∈ [0, T]`. Then `κₖ(Fᵐ) → κₖ(F)` for `k ≤ K`
-(`tendsto_seriesCoeff`, `tendsto_effCoeff`, `tendsto_kappaCoeff`). -/
+`Fᵐⱼ(t) → Fⱼ(t)` for `j ≤ K`, `t ∈ [0, T]`. Then for `k ≤ K` the trace and determinant
+coefficients `τₖ = tr Fₖ`, `δₖ = detCoeff F k` of the effective matrix converge, and so does
+`κₖ(Fᵐ) → κₖ(F)` (`tendsto_seriesCoeff`, `tendsto_effCoeff`, `tendsto_kappaCoeff`). -/
 @[tmio T, powerlib_foundation] theorem tendsto_seriesKappa {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] {Fm : ι → ℕ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
     {F : ℕ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (hFm : ∀ i j, Continuous (Fm i j))
     {T B : ℝ} (hT : 0 ≤ T) (E : Matrix Y Y ℝ) {K : ℕ} (h0 : ∀ i, Fm i 0 = F 0)
     (hb : ∀ i, ∀ j ≤ K, ∀ t ∈ Icc 0 T, ‖Fm i j t‖ ≤ B)
     (hl : ∀ j ≤ K, ∀ t ∈ Icc 0 T, Tendsto (fun i => Fm i j t) l (𝓝 (F j t))) :
-    ∀ k ≤ K, Tendsto (fun i => seriesKappa (Fm i) T E k) l (𝓝 (seriesKappa F T E k)) := by
+    ∀ k ≤ K, Tendsto (fun i => seriesKappa (Fm i) T E k) l (𝓝 (seriesKappa F T E k)) ∧
+      Tendsto (fun i => (effCoeff (seriesFrameCoeff (Fm i) T E) k).trace) l
+        (𝓝 (effCoeff (seriesFrameCoeff F T E) k).trace) ∧
+      Tendsto (fun i => detCoeff (effCoeff (seriesFrameCoeff (Fm i) T E)) k) l
+        (𝓝 (detCoeff (effCoeff (seriesFrameCoeff F T E)) k)) := by
   have hZ := tendsto_seriesCoeff hFm (K := K + 1) (fun i j hj => hb i j (by omega))
     (fun j hj => hl j (by omega))
   have hTm : T ∈ Icc 0 T := ⟨hT, le_rfl⟩
@@ -288,24 +294,29 @@ continuous, `Fᵐ₀ = F₀`, `‖Fᵐⱼ(t)‖ ≤ B` for `j ≤ K`, `t ∈ [0,
   have en : ∀ {f : ι → Matrix (Fin 2) (Fin 2) ℝ} {M : Matrix (Fin 2) (Fin 2) ℝ},
       Tendsto f l (𝓝 M) → ∀ x y : Fin 2, Tendsto (fun i => f i x y) l (𝓝 (M x y)) :=
     fun h x y => ((continuous_id.matrix_elem x y).tendsto _).comp h
-  unfold seriesKappa
-  refine tendsto_kappaCoeff
-    (τm := fun i k => (effCoeff (seriesFrameCoeff (Fm i) T E) k).trace)
-    (δm := fun i => detCoeff (effCoeff (seriesFrameCoeff (Fm i) T E))) (fun i => ?_)
-    (fun j hj => ?_) (fun j hj => ?_)
-  · have e := effCoeff_congr (m := 0) (φ := seriesFrameCoeff (Fm i) T E)
-      (φ' := seriesFrameCoeff F T E) fun n hn => by
-        rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
-        · exact hφ0 i
-        · exact hφ1 i
-    simp only [e]
-  · exact ((continuous_id.matrix_trace).tendsto _).comp (he j hj)
-  · simp only [detCoeff]
+  have hτ : ∀ j ≤ K, Tendsto (fun i => (effCoeff (seriesFrameCoeff (Fm i) T E) j).trace) l
+      (𝓝 (effCoeff (seriesFrameCoeff F T E) j).trace) := fun j hj =>
+    ((continuous_id.matrix_trace).tendsto _).comp (he j hj)
+  have hδ : ∀ j ≤ K, Tendsto (fun i => detCoeff (effCoeff (seriesFrameCoeff (Fm i) T E)) j) l
+      (𝓝 (detCoeff (effCoeff (seriesFrameCoeff F T E)) j)) := fun j hj => by
+    simp only [detCoeff]
     refine tendsto_finsetSum _ fun a ha => ?_
     have ha' := Finset.mem_range.mp ha
     have h1 := he a (by omega)
     have h2 := he (j - a) (by omega)
     exact ((en h1 0 0).mul (en h2 1 1)).sub ((en h1 0 1).mul (en h2 1 0))
+  refine fun k hk => ⟨?_, hτ k hk, hδ k hk⟩
+  unfold seriesKappa
+  refine tendsto_kappaCoeff
+    (τm := fun i k => (effCoeff (seriesFrameCoeff (Fm i) T E) k).trace)
+    (δm := fun i => detCoeff (effCoeff (seriesFrameCoeff (Fm i) T E))) (fun i => ?_)
+    hτ hδ k hk
+  have e := effCoeff_congr (m := 0) (φ := seriesFrameCoeff (Fm i) T E)
+    (φ' := seriesFrameCoeff F T E) fun n hn => by
+      rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
+      · exact hφ0 i
+      · exact hφ1 i
+  simp only [e]
 
 end Kappa
 
@@ -335,7 +346,8 @@ infinite remainder series and its truncation `∑_{n<k} εⁿ Rₙ` (`seriesKapp
 Let `Rᵐₙ` be continuous with `‖Rᵐₙ(t)‖ ≤ B` and `Rᵐₙ(t) → Rₙ(t)` for `n < K`,
 `t ∈ [0, T]`, `T = 2π/ω`, `ω > 0` (bounded pointwise convergence; e.g. uniform convergence of
 trigonometric approximations). Then for `k ≤ K` the coefficients
-`κₖ = seriesKappa (physSeries P Q A_s ω A₀' A₁ Rᵐ) T E k` converge to those of `R`
+`κₖ = seriesKappa (physSeries P Q A_s ω A₀' A₁ Rᵐ) T E k` converge to those of `R`, and so do
+the trace and determinant coefficients `τₖ`, `δₖ` of the effective matrix
 (`tendsto_seriesKappa`; `F₀ = Fzc …` does not depend on the remainders). -/
 @[tmio T, powerlib_foundation] theorem tendsto_physSeries_kappa {ω : ℝ} (hω : 0 < ω)
     (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)
@@ -347,7 +359,13 @@ trigonometric approximations). Then for `k ≤ K` the coefficients
     (E : Matrix Y Y ℝ) :
     ∀ k ≤ K, Tendsto (fun i => seriesKappa (physSeries P Q As ω A0' A1 (Rm i))
       (2 * Real.pi / ω) E k) l (𝓝 (seriesKappa (physSeries P Q As ω A0' A1 R)
-        (2 * Real.pi / ω) E k)) := by
+        (2 * Real.pi / ω) E k)) ∧
+      Tendsto (fun i => (effCoeff (seriesFrameCoeff (physSeries P Q As ω A0' A1 (Rm i))
+        (2 * Real.pi / ω) E) k).trace) l (𝓝 (effCoeff (seriesFrameCoeff
+          (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω) E) k).trace) ∧
+      Tendsto (fun i => detCoeff (effCoeff (seriesFrameCoeff (physSeries P Q As ω A0' A1 (Rm i))
+        (2 * Real.pi / ω) E)) k) l (𝓝 (detCoeff (effCoeff (seriesFrameCoeff
+          (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω) E)) k)) := by
   set T := 2 * Real.pi / ω with hTdef
   have hT : 0 < T := by positivity
   obtain ⟨MF, -, hMF⟩ := BlockAveraging.exists_bound_Fzc 0 0 ω hT.le As

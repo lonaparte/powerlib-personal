@@ -54,8 +54,12 @@ approximations.
 * `aG_one_physCoupledN`, `bG_one_physCoupledN`: `a₁ = (modU Q A₀' P modV)_{pp}` and
   `b₁ = (modU (Ā/2) modV)_{qp}` (`A = Q A₁ P`) for every truncation and remainder, so
   `harmG G 0 = |a₁|² − |b₁|²` does not depend on them.
+* `coupled_harmG_tendsto`: along every such approximation `harmG Gₘ j` and `Re a_{j+1}`
+  converge (`j ≤ N`), with no further hypothesis: the trace and determinant coefficients of
+  `H = hS (N + 1) T G̃ ε` converge, and `T G̃ ≡ log(I + εH)/ε` modulo `ε^{N+1}` together with
+  Cayley–Hamilton for `2 × 2` matrices gives `tr G̃`, `det G̃` as polynomials in them.
 * `coupled_harmG_limit`, `physical_coupled_limit`: the verdict for remainders with infinitely
-  many harmonics in terms of `lim harmG Gₘ k`: if `harmG Gₘ i = 0` (`i < k`) along the
+  many harmonics in terms of `lim harmG Gₘ k`: if `harmG Gₘ i → 0` (`i < k`) along the
   approximation, then `κⱼ = 0` (`j < k`), `harmG Gₘ k → 2 Re a₁ κₖ/T`, and the sign of the limit
   decides.
 
@@ -80,9 +84,10 @@ Scope.
   Fourier partial sums (`coupled_kappa_fourier`). Not covered: Fejér's theorem itself (that the
   Fejér means are such approximants); the approximants of `coupled_kappa_continuous` exist but
   are not given by a formula.
-* Not covered: the verdict in terms of `lim harmG Gₘ k` when the lower `harmG Gₘ i` (`i < k`)
-  only tend to `0` instead of vanishing along the approximation; it would need bounds on
-  `aG`, `bG` of `Gₘ` uniform in `m` (`coupled_harmG_limit` assumes the vanishing).
+* The verdict in terms of `lim harmG Gₘ k` needs no bound on the individual harmonic
+  coefficients: `2 Re a_{j+1}` and `harmG Gₘ j` (`j ≤ N`) converge because they are polynomials
+  in the coefficients of `τ`, `δ`, which converge (`coupled_harmG_tendsto`). Not covered:
+  convergence of `Im aG Gₘ j` and of `bG Gₘ j` themselves (`j ≥ 2`).
 * Not covered: whether a fixed finite truncation `|h| ≤ H` of remainders with infinitely many
   harmonics already gives `κₖ` exactly; the results above identify `κₖ` as a limit of
   truncations, which needs no such claim.
@@ -100,7 +105,8 @@ this library; `CoupledThirdOrder.coupled_third_order`, `CoupledThirdOrder.modal_
 `BlockThirdOrderClosedForm.det_realify2`, `GradedHarmonic.GData.subXG_monodromy`,
 `GradedHarmonic.GData.subXG_zero`, `SeriesContinuity.physSeries_kappa_congr`,
 `SeriesContinuity.tendsto_physSeries_kappa`; Mathlib's `span_fourier_closure_eq_top`
-(Stone–Weierstrass on `AddCircle T`); Fejér means and absolutely convergent Fourier series
+(Stone–Weierstrass on `AddCircle T`) and `Matrix.aeval_eq_aeval_mod_charpoly`
+(Cayley–Hamilton); Fejér means and absolutely convergent Fourier series
 (Katznelson, *An Introduction to Harmonic Analysis*, Ch. I).
 
 Results.
@@ -113,6 +119,7 @@ Results.
 * `exists_trig_sym`, `exists_trig_approx` — uniform trigonometric approximation.
 * `coupled_kappa_continuous` — every continuous periodic remainder, in the limit.
 * `aG_one_physCoupledN`, `bG_one_physCoupledN` — `a₁`, `b₁` do not depend on the remainders.
+* `coupled_harmG_tendsto` — `harmG Gₘ j` and `Re a_{j+1}` converge along every approximation.
 * `coupled_harmG_limit`, `physical_coupled_limit` — the verdict through `lim harmG Gₘ k`.
 
 Corrections.
@@ -603,8 +610,8 @@ nonvanishing `κₖ` decides (`SeriesAllOrders.physical_series_all_orders`). -/
           ((physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).gG (N + 1) ε) ε))) k) atTop
       (𝓝 (seriesKappa (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω)
         (expS As (2 * Real.pi / ω)) k)) :=
-  (SeriesContinuity.tendsto_physSeries_kappa hω P Q As A0' A1 hRmc hb hl _ k hk).congr fun m =>
-    coupled_kappa_eq_harmonic hω hPQ hQP As hA0 A0' A1 hρ (hL m) (hRmc m) (hRhm m) hk
+  (SeriesContinuity.tendsto_physSeries_kappa hω P Q As A0' A1 hRmc hb hl _ k hk).1.congr
+    fun m => coupled_kappa_eq_harmonic hω hPQ hQP As hA0 A0' A1 hρ (hL m) (hRmc m) (hRhm m) hk
 
 /-- **Remainders with absolutely summable Fourier series: the truncated harmonic recursion
 converges.** Under the hypotheses of `coupled_kappa_limit` on the pair and the stable block, let
@@ -959,14 +966,598 @@ every truncation and remainder. -/
     simp [c0, this]
   · intro h; exact absurd (by simp [hR, physCoupledN, coupledDataN]; omega) h
 
+/-! ## The harmonic decisive quantities of trigonometric approximations converge -/
+
+section PolyInv
+open Polynomial
+
+/-- The truncated `log ∘ exp = id`: with `E = ∑_{k<n} x^{k+1}/(k+1)!` and
+`ℓ = ∑_{k<n} (−1)^k x^{k+1}/(k+1)`, `x^{n+1} ∣ ℓ(E(x)) − x`. -/
+@[tmio T, powerlib_foundation] private theorem log_exp_trunc (n : ℕ) :
+    (Polynomial.X : (Polynomial ℝ)) ^ (n + 1) ∣
+      (∑ k ∈ range n, C ((-1) ^ k / (k + 1 : ℝ)) * Polynomial.X ^ (k + 1)).comp
+        (∑ k ∈ range n, C (1 / ((k + 1).factorial : ℝ)) * Polynomial.X ^ (k + 1)) -
+          Polynomial.X := by
+  set E : (Polynomial ℝ) :=
+    ∑ k ∈ range n, C (1 / ((k + 1).factorial : ℝ)) * Polynomial.X ^ (k + 1) with hE
+  set l : (Polynomial ℝ) :=
+    ∑ k ∈ range n, C ((-1) ^ k / (k + 1 : ℝ)) * Polynomial.X ^ (k + 1) with hl
+  have hdl : derivative l = ∑ k ∈ range n, (-Polynomial.X) ^ k := by
+    rw [hl, derivative_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [derivative_C_mul_X_pow, Nat.add_sub_cancel,
+      show (-Polynomial.X : (Polynomial ℝ)) ^ k = C ((-1) ^ k) * Polynomial.X ^ k by
+        rw [neg_pow, C_pow, C_neg, C_1]]
+    congr 1
+    push_cast
+    field_simp
+  have hdE : derivative E = 1 + E - C (1 / (n.factorial : ℝ)) * Polynomial.X ^ n := by
+    rw [hE, derivative_sum]
+    have h1 : ∀ k ∈ range n, derivative (C (1 / ((k + 1).factorial : ℝ)) * Polynomial.X ^ (k + 1)) =
+        C (1 / (k.factorial : ℝ)) * Polynomial.X ^ k := fun k _ => by
+      rw [derivative_C_mul_X_pow, Nat.add_sub_cancel]
+      congr 2
+      rw [Nat.factorial_succ]
+      push_cast
+      field_simp
+    rw [Finset.sum_congr rfl h1, eq_sub_iff_add_eq, ← Finset.sum_range_succ (fun k =>
+      C (1 / (k.factorial : ℝ)) * Polynomial.X ^ k), Finset.sum_range_succ']
+    simp [add_comm]
+  have hXE : Polynomial.X ∣ E := by
+    rw [hE]
+    exact Finset.dvd_sum fun k _ =>
+      Dvd.dvd.mul_left (dvd_pow_self Polynomial.X (Nat.succ_ne_zero k)) _
+  have hgeom : (1 + E) * ∑ k ∈ range n, (-E) ^ k = 1 - (-E) ^ n := by
+    have := mul_neg_geom_sum (-E) n
+    rwa [sub_neg_eq_add] at this
+  have hd : Polynomial.X ^ n ∣ derivative (l.comp E - Polynomial.X) := by
+    rw [derivative_sub, derivative_comp, derivative_X, hdl, hdE]
+    have e : (∑ k ∈ range n, (-Polynomial.X : (Polynomial ℝ)) ^ k).comp E =
+        ∑ k ∈ range n, (-E) ^ k := by
+      simp [Polynomial.sum_comp, neg_comp]
+    rw [e]
+    have e2 : (1 + E - C (1 / (n.factorial : ℝ)) * Polynomial.X ^ n) * ∑ k ∈ range n, (-E) ^ k - 1 =
+        -(-E) ^ n - Polynomial.X ^ n * (C (1 / (n.factorial : ℝ)) * ∑ k ∈ range n, (-E) ^ k) := by
+      rw [sub_mul, hgeom]; ring
+    rw [e2]
+    refine dvd_sub (dvd_neg.mpr ?_) (dvd_mul_right _ _)
+    rw [neg_pow]
+    exact Dvd.dvd.mul_left (pow_dvd_pow_of_dvd hXE n) _
+  rw [X_pow_dvd_iff]
+  intro d hd'
+  rcases d with _ | d
+  · rw [coeff_zero_eq_eval_zero, eval_sub, eval_comp, eval_X]
+    have hE0 : E.eval 0 = 0 := by
+      rw [← coeff_zero_eq_eval_zero]; exact (X_dvd_iff.mp hXE)
+    rw [hE0, hl, eval_finsetSum]
+    simp
+  · have := (X_pow_dvd_iff.mp hd) d (by omega)
+    rw [coeff_derivative] at this
+    exact (mul_eq_zero.mp this).resolve_right (by positivity)
+
+
+/-- **Cayley–Hamilton for `2 × 2` matrices**: the trace and determinant of `p(M)` depend only
+on the trace and determinant of `M`. -/
+@[tmio T, powerlib_foundation] private theorem trace_det_aeval
+    {R : Type*} [CommRing R] [Nontrivial R]
+    {M M' : Matrix (Fin 2) (Fin 2) R} (ht : M.trace = M'.trace) (hd : M.det = M'.det)
+    (p : (Polynomial R)) :
+    (aeval M p).trace = (aeval M' p).trace ∧ (aeval M p).det = (aeval M' p).det := by
+  have hc : M.charpoly = M'.charpoly := by
+    rw [charpoly_fin_two, charpoly_fin_two, ht, hd]
+  rw [aeval_eq_aeval_mod_charpoly M p, aeval_eq_aeval_mod_charpoly M' p, ← hc]
+  set r := p %ₘ M.charpoly
+  have hr : r.natDegree ≤ 1 := by
+    have h : r.natDegree < M.charpoly.natDegree := natDegree_modByMonic_lt p (charpoly_monic M) (by
+      intro h1
+      have := charpoly_natDegree_eq_dim M
+      rw [h1, natDegree_one] at this
+      simp at this)
+    rw [charpoly_natDegree_eq_dim, Fintype.card_fin] at h
+    omega
+  rw [eq_X_add_C_of_natDegree_le_one hr]
+  simp only [map_add, map_mul, aeval_C, aeval_X, Algebra.algebraMap_eq_smul_one]
+  constructor
+  · simp only [trace_add, trace_smul, smul_eq_mul, Matrix.smul_mul, Matrix.one_mul, ht]
+  · have key : ∀ A : Matrix (Fin 2) (Fin 2) R, ∀ a b : R,
+        (a • (1 : Matrix (Fin 2) (Fin 2) R) * A + b • 1).det =
+          b ^ 2 + a * b * A.trace + a ^ 2 * A.det := fun A a b => by
+      simp [det_fin_two, trace_fin_two, one_apply]; ring
+    rw [key, key, ht, hd]
+
+/-- The truncated logarithm of the polynomial harmonic exponent: for
+`H = ∑_{k<n} T^{k+1} εᵏ g^{k+1}/(k+1)!`, `∑_{k<n} (−1)^k εᵏ H^{k+1}/(k+1) ≡ T g` modulo `εⁿ`. -/
+@[tmio T, powerlib_foundation] private theorem log_hP
+    (n : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) :
+    ∃ W : Matrix (Fin 2) (Fin 2) (Polynomial ℝ),
+      ∑ k ∈ range n, (C ((-1) ^ k / (k + 1 : ℝ)) * Polynomial.X ^ k) •
+        (∑ k ∈ range n, (C (T ^ (k + 1) / ((k + 1).factorial : ℝ)) * Polynomial.X ^ k) •
+          g ^ (k + 1)) ^
+          (k + 1) = C T • g + (Polynomial.X ^ n : (Polynomial ℝ)) • W := by
+  obtain ⟨q, hq⟩ := log_exp_trunc n
+  set Y0 : Matrix (Fin 2) (Fin 2) (Polynomial ℝ) := (C T * Polynomial.X) • g with hY0
+  set H :=
+    ∑ k ∈ range n, (C (T ^ (k + 1) / ((k + 1).factorial : ℝ)) * Polynomial.X ^ k) • g ^ (k + 1)
+    with hH
+  have hsm : ∀ (c : ℝ) (M : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)), c • M = C c • M := fun c M => by
+    ext i j; simp [Matrix.smul_apply, Polynomial.smul_eq_C_mul]
+  have hE : aeval Y0 (∑ k ∈ range n, C (1 / ((k + 1).factorial : ℝ)) * Polynomial.X ^ (k + 1)) =
+      (Polynomial.X : (Polynomial ℝ)) • H := by
+    rw [hH, map_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [map_mul, aeval_C, map_pow, aeval_X, Algebra.algebraMap_eq_smul_one, hY0, _root_.smul_pow,
+      hsm, smul_mul_assoc, Matrix.one_mul, smul_smul, smul_smul, mul_pow, ← C_pow]
+    congr 1
+    rw [show T ^ (k + 1) / ((k + 1).factorial : ℝ) = 1 / ((k + 1).factorial : ℝ) * T ^ (k + 1)
+      by ring, C_mul, pow_succ Polynomial.X k]
+    ring
+  clear_value H
+  have hL : aeval ((Polynomial.X : (Polynomial ℝ)) • H)
+      (∑ k ∈ range n, C ((-1) ^ k / (k + 1 : ℝ)) * Polynomial.X ^ (k + 1) : (Polynomial ℝ)) =
+      (Polynomial.X : (Polynomial ℝ)) •
+        (∑ k ∈ range n, (C ((-1) ^ k / (k + 1 : ℝ)) * Polynomial.X ^ k) • H ^ (k + 1) :
+        Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) := by
+    rw [map_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [map_mul, aeval_C, map_pow, aeval_X, Algebra.algebraMap_eq_smul_one, _root_.smul_pow,
+      hsm, smul_mul_assoc, Matrix.one_mul, smul_smul, smul_smul,
+      pow_succ (Polynomial.X : (Polynomial ℝ)) k]
+    congr 1
+    ring
+  have h := congrArg (aeval Y0) hq
+  rw [map_sub, aeval_comp, hE, hL, aeval_X, map_mul, map_pow, aeval_X, hY0, _root_.smul_pow,
+    smul_mul_assoc] at h
+  refine ⟨(C T ^ (n + 1)) • (g ^ (n + 1) * aeval ((C T * Polynomial.X) • g) q), ?_⟩
+  rw [← sub_eq_iff_eq_add']
+  refine Matrix.ext fun i j => ?_
+  have hij := congrFun (congrFun h i) j
+  simp only [Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply] at hij ⊢
+  refine mul_left_cancel₀ (X_ne_zero : (Polynomial.X : (Polynomial ℝ)) ≠ 0) ?_
+  linear_combination hij
+
+/-- Coefficientwise convergence up to order `K` is preserved by products. -/
+@[tmio T, powerlib_foundation] private theorem conv_mul
+    {ι : Type*} {l : Filter ι} {p q : ι → Polynomial ℝ} {p0 q0 : Polynomial ℝ}
+    {K : ℕ} (hp : ∀ j ≤ K, Tendsto (fun i => (p i).coeff j) l (𝓝 (p0.coeff j)))
+    (hq : ∀ j ≤ K, Tendsto (fun i => (q i).coeff j) l (𝓝 (q0.coeff j))) :
+    ∀ j ≤ K, Tendsto (fun i => (p i * q i).coeff j) l (𝓝 ((p0 * q0).coeff j)) := by
+  intro j hj
+  simp only [Polynomial.coeff_mul]
+  refine tendsto_finsetSum _ fun x hx => ?_
+  have h1 := Finset.mem_antidiagonal.mp hx
+  exact (hp x.1 (by omega)).mul (hq x.2 (by omega))
+
+/-- Entrywise and coefficientwise convergence up to order `K` is preserved by products of
+`2 × 2` polynomial matrices. -/
+@[tmio T, powerlib_foundation] private theorem conv_mmul
+    {ι : Type*} {l : Filter ι} {A B : ι → Matrix (Fin 2) (Fin 2) (Polynomial ℝ)}
+    {A0 B0 : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)} {K : ℕ}
+    (hA : ∀ a b, ∀ j ≤ K, Tendsto (fun i => (A i a b).coeff j) l (𝓝 ((A0 a b).coeff j)))
+    (hB : ∀ a b, ∀ j ≤ K, Tendsto (fun i => (B i a b).coeff j) l (𝓝 ((B0 a b).coeff j))) :
+    ∀ a b, ∀ j ≤ K, Tendsto (fun i => ((A i * B i) a b).coeff j) l
+      (𝓝 (((A0 * B0) a b).coeff j)) := by
+  intro a b j hj
+  simp only [Matrix.mul_apply, Polynomial.finsetSum_coeff]
+  exact tendsto_finsetSum _ fun c _ => conv_mul (hA a c) (hB c b) j hj
+
+/-- … and by fixed polynomial expressions `∑_k c_k A^{e_k}`. -/
+@[tmio T, powerlib_foundation] private theorem conv_poly
+    {ι : Type*} {l : Filter ι} {A : ι → Matrix (Fin 2) (Fin 2) (Polynomial ℝ)}
+    {A0 : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)} {K : ℕ}
+    (hA : ∀ a b, ∀ j ≤ K, Tendsto (fun i => (A i a b).coeff j) l (𝓝 ((A0 a b).coeff j)))
+    (c : ℕ → Polynomial ℝ) (e : ℕ → ℕ) (n : ℕ) :
+    ∀ a b, ∀ j ≤ K, Tendsto (fun i => ((∑ k ∈ range n, c k • A i ^ e k) a b).coeff j) l
+      (𝓝 (((∑ k ∈ range n, c k • A0 ^ e k) a b).coeff j)) := by
+  have hpow : ∀ p : ℕ, ∀ a b, ∀ j ≤ K, Tendsto (fun i => ((A i ^ p) a b).coeff j) l
+      (𝓝 (((A0 ^ p) a b).coeff j)) := by
+    intro p
+    induction p with
+    | zero => intro a b j _; simp only [pow_zero]; exact tendsto_const_nhds
+    | succ p ih => simp only [pow_succ]; exact conv_mmul ih hA
+  intro a b j hj
+  simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Polynomial.finsetSum_coeff]
+  exact tendsto_finsetSum _ fun k _ =>
+    conv_mul (fun j _ => tendsto_const_nhds) (hpow (e k) a b) j hj
+
+/-- … and passes to the trace and the determinant. -/
+@[tmio T, powerlib_foundation] private theorem conv_trace_det {ι : Type*} {l : Filter ι}
+    {A : ι → Matrix (Fin 2) (Fin 2) (Polynomial ℝ)}
+    {A0 : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)} {K : ℕ}
+    (hA : ∀ a b, ∀ j ≤ K, Tendsto (fun i => (A i a b).coeff j) l (𝓝 ((A0 a b).coeff j))) :
+    ∀ j ≤ K, Tendsto (fun i => (A i).trace.coeff j) l (𝓝 (A0.trace.coeff j)) ∧
+      Tendsto (fun i => (A i).det.coeff j) l (𝓝 (A0.det.coeff j)) := by
+  intro j hj
+  simp only [Matrix.trace_fin_two, Matrix.det_fin_two, Polynomial.coeff_add,
+    Polynomial.coeff_sub]
+  exact ⟨(hA 0 0 j hj).add (hA 1 1 j hj),
+    (conv_mul (hA 0 0) (hA 1 1) j hj).sub (conv_mul (hA 0 1) (hA 1 0) j hj)⟩
+
+/-- `detCoeff` of the coefficients of a polynomial matrix is the coefficient of its
+determinant. -/
+@[tmio T, powerlib_foundation] private theorem detCoeff_map
+    (M : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) (k : ℕ) :
+    detCoeff (fun i => M.map fun p => p.coeff i) k = M.det.coeff k := by
+  rw [Matrix.det_fin_two, Polynomial.coeff_sub, Polynomial.coeff_mul, Polynomial.coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, ← Finset.sum_sub_distrib, detCoeff]
+  rfl
+
+/-- The Taylor coefficients of a polynomial matrix are its coefficients. -/
+@[tmio T, powerlib_foundation] private theorem mtc_map_eval
+    (M : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) (j : ℕ) :
+    mtc (fun ε => M.map (eval ε)) j = M.map fun p => p.coeff j := by
+  set D := ∑ a, ∑ b, (M a b).natDegree + j + 1 with hD
+  have hdeg : ∀ a b, (M a b).natDegree < D := fun a b => by
+    have h1 : (M a b).natDegree ≤ ∑ b, (M a b).natDegree :=
+      Finset.single_le_sum (f := fun b => (M a b).natDegree) (fun _ _ => Nat.zero_le _)
+        (Finset.mem_univ b)
+    have h2 : ∑ b, (M a b).natDegree ≤ ∑ a, ∑ b, (M a b).natDegree :=
+      Finset.single_le_sum (f := fun a => ∑ b, (M a b).natDegree) (fun _ _ => Nat.zero_le _)
+        (Finset.mem_univ a)
+    omega
+  have e : (fun ε : ℝ => M.map (eval ε)) =
+      fun ε => ∑ l ∈ range D, ε ^ l • M.map fun p => p.coeff l := by
+    funext ε
+    ext a b
+    rw [Matrix.map_apply, Polynomial.eval_eq_sum_range' (hdeg a b), Matrix.sum_apply]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    simp only [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul]
+    ring
+  rw [e, AllOrdersIdentification.mtc_polyM]
+  simp only [show j < D by omega, ite_true]
+
+
+
+/-- `trace_det_aeval` for the sums `∑_k c_k M^{e_k}`. -/
+@[tmio T, powerlib_foundation] private theorem trace_det_sum {R : Type*} [CommRing R] [Nontrivial R]
+    {M M' : Matrix (Fin 2) (Fin 2) R} (ht : M.trace = M'.trace) (hd : M.det = M'.det)
+    (c : ℕ → R) (e : ℕ → ℕ) (n : ℕ) :
+    (∑ k ∈ range n, c k • M ^ e k).trace = (∑ k ∈ range n, c k • M' ^ e k).trace ∧
+      (∑ k ∈ range n, c k • M ^ e k).det = (∑ k ∈ range n, c k • M' ^ e k).det := by
+  have h : ∀ A : Matrix (Fin 2) (Fin 2) R, ∑ k ∈ range n, c k • A ^ e k =
+      Polynomial.aeval A (∑ k ∈ range n, Polynomial.C (c k) * Polynomial.X ^ e k) := by
+    intro A
+    simp only [map_sum, map_mul, Polynomial.aeval_C, map_pow, Polynomial.aeval_X,
+      Algebra.smul_def]
+  rw [h, h]
+  exact trace_det_aeval ht hd _
+
+/-- The exponent polynomial `G̃ = ∑_{i ≤ N} εⁱ realify2 (a_{i+1}, b_{i+1})` as a polynomial
+matrix. -/
+private def polyG (G : GData Y) (N : ℕ) : Matrix (Fin 2) (Fin 2) (Polynomial ℝ) :=
+  ∑ i ∈ range (N + 1), (Polynomial.X ^ i : Polynomial ℝ) •
+    (realify2 (G.aG (i + 1)) (G.bG (i + 1))).map Polynomial.C
+
+/-- `hS (N + 1) T g ε` as a polynomial matrix in `ε`. -/
+private def polyH (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) :
+    Matrix (Fin 2) (Fin 2) (Polynomial ℝ) :=
+  ∑ k ∈ range (N + 1), (Polynomial.C (T ^ (k + 1) / ((k + 1).factorial : ℝ)) *
+    Polynomial.X ^ k) • g ^ (k + 1)
+
+/-- `QS (N + 1) T g ε` as a polynomial matrix in `ε`. -/
+private def polyQ (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) :
+    Matrix (Fin 2) (Fin 2) (Polynomial ℝ) :=
+  ∑ k ∈ range (N + 1), (Polynomial.C (T ^ k / ((k + 1).factorial : ℝ)) *
+    Polynomial.X ^ k) • g ^ k
+
+/-- `polyG` evaluates to the exponent polynomial `G.gG (N + 1) ε`. -/
+@[tmio T, powerlib_foundation] private theorem polyG_eval (G : GData Y) (N : ℕ) (ε : ℝ) :
+    (polyG G N).map (Polynomial.eval ε) = G.gG (N + 1) ε := by
+  ext a b
+  simp [polyG, GData.gG, Matrix.sum_apply, Polynomial.eval_finsetSum]
+  exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
+
+/-- `polyH` evaluates to `hS`. -/
+@[tmio T, powerlib_foundation] private theorem polyH_eval
+    (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) (ε : ℝ) :
+    (polyH N T g).map (Polynomial.eval ε) = hS (N + 1) T (g.map (Polynomial.eval ε)) ε := by
+  have e : ∀ M : Matrix (Fin 2) (Fin 2) (Polynomial ℝ), M.map (Polynomial.eval ε) =
+      (Polynomial.evalRingHom ε).mapMatrix M := fun M => rfl
+  rw [e, e, polyH, hS, map_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [smul_smul, ← map_pow]
+  ext a b
+  simp [Matrix.smul_apply]
+
+/-- The coefficients of `polyG` are the `realify2 (a_{l+1}, b_{l+1})`, `l ≤ N`. -/
+@[tmio T, powerlib_foundation] private theorem polyG_coeff (G : GData Y) (N l : ℕ) :
+    (polyG G N).map (fun p => p.coeff l) =
+      if l < N + 1 then realify2 (G.aG (l + 1)) (G.bG (l + 1)) else 0 := by
+  ext a b
+  simp only [polyG, Matrix.map_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
+    Polynomial.finsetSum_coeff, Polynomial.coeff_X_pow_mul', Polynomial.coeff_C]
+  split_ifs with h
+  · rw [Finset.sum_eq_single l]
+    · simp
+    · intro i _ hi
+      by_cases hil : i ≤ l
+      · simp [hil, show l - i ≠ 0 by omega]
+      · simp [hil]
+    · intro hl; exact absurd (Finset.mem_range.mpr h) hl
+  · rw [Matrix.zero_apply]
+    refine Finset.sum_eq_zero fun i hi => ?_
+    have := Finset.mem_range.mp hi
+    simp [show l - i ≠ 0 by omega]
+
+/-- The factorization `polyH = T g polyQ` (`BlockAllOrdersHarmonic.hS_eq_mul`). -/
+@[tmio T, powerlib_foundation] private theorem polyH_eq
+    (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) :
+    polyH N T g = Polynomial.C T • (g * polyQ N T g) := by
+  rw [polyH, polyQ, Matrix.mul_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Matrix.mul_smul, smul_smul, ← pow_succ']
+  congr 1
+  rw [pow_succ, show T ^ k * T / ((k + 1).factorial : ℝ) = T * (T ^ k / ((k + 1).factorial : ℝ))
+    by ring, Polynomial.C_mul]
+  ring
+
+/-- `det polyQ` has constant coefficient `1` (`BlockAllOrdersHarmonic.QS_zero`). -/
+@[tmio T, powerlib_foundation] private theorem polyQ_det_zero
+    (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) :
+    (polyQ N T g).det.coeff 0 = 1 := by
+  rw [Polynomial.coeff_zero_eq_eval_zero, ← Polynomial.coe_evalRingHom, RingHom.map_det]
+  have : (Polynomial.evalRingHom 0).mapMatrix (polyQ N T g) = 1 := by
+    rw [polyQ, map_sum, Finset.sum_eq_single 0]
+    · ext a b; by_cases h : a = b <;> simp [Matrix.one_apply, h]
+    · intro k _ hk
+      ext a b
+      simp [Matrix.smul_apply, zero_pow hk]
+    · intro h; exact absurd (Finset.mem_range.mpr (Nat.succ_pos N)) h
+  rw [this, Matrix.det_one]
+
+/-- The coefficients of the truncation `∑_{i ≤ N} cᵢ xⁱ`. -/
+@[tmio T, powerlib_foundation] private theorem coeff_trunc (c : ℕ → ℝ) (N j : ℕ) (hj : j ≤ N) :
+    (∑ i ∈ range (N + 1), Polynomial.C (c i) * Polynomial.X ^ i).coeff j = c j := by
+  simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+  rw [Finset.sum_ite_eq]
+  simp [show j < N + 1 by omega]
+
+/-- `det (A + c W) ≡ det A` modulo `c`. -/
+@[tmio T, powerlib_foundation] private theorem det_add_smul
+    (A W : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) (c : Polynomial ℝ) :
+    ∃ r, (A + c • W).det = A.det + c * r :=
+  ⟨A 0 0 * W 1 1 + W 0 0 * A 1 1 - A 0 1 * W 1 0 - W 0 1 * A 1 0 +
+    c * (W 0 0 * W 1 1 - W 0 1 * W 1 0), by simp [Matrix.det_fin_two]; ring⟩
+
+/-- **Convergence of the harmonic coefficients from that of `τ`, `δ`.** If the trace and
+determinant coefficients `τⱼ`, `δⱼ` (`j ≤ N`) of the harmonic exponents
+`hS (N + 1) T G̃ₘ(ε) ε` converge, then so do `2 Re a_{j+1}` and `harmG Gₘ j` (to `sⱼ`, `dⱼ`), and
+`δⱼ = T² ∑_{i ≤ j} dᵢ q_{j−i}` with `q₀ = 1` (`q` the limit coefficients of `det QS`). -/
+@[tmio T, powerlib_foundation] private theorem harm_conv
+    {G : ℕ → GData Y} {N : ℕ} {T : ℝ} (hT : T ≠ 0) {τ δ : ℕ → ℝ}
+    (hτ : ∀ j ≤ N, Tendsto (fun m =>
+      (mtc (fun ε => hS (N + 1) T ((G m).gG (N + 1) ε) ε) j).trace) atTop (𝓝 (τ j)))
+    (hδ : ∀ j ≤ N, Tendsto (fun m =>
+      detCoeff (mtc (fun ε => hS (N + 1) T ((G m).gG (N + 1) ε) ε)) j) atTop (𝓝 (δ j))) :
+    ∃ s d q : ℕ → ℝ, (∀ j ≤ N, Tendsto (fun m => 2 * ((G m).aG (j + 1)).re) atTop (𝓝 (s j))) ∧
+      (∀ j ≤ N, Tendsto (fun m => harmG (G m) j) atTop (𝓝 (d j))) ∧ q 0 = 1 ∧
+      ∀ j ≤ N, δ j = T ^ 2 * ∑ i ∈ range (j + 1), d i * q (j - i) := by
+  set g := fun m => polyG (G m) N with hg
+  set H := fun m => polyH N T (g m) with hH
+  have hmtc : ∀ m j, mtc (fun ε => hS (N + 1) T ((G m).gG (N + 1) ε) ε) j =
+      (H m).map fun p => p.coeff j := fun m j => by
+    rw [← mtc_map_eval]
+    congr 1
+    funext ε
+    rw [hH, polyH_eval, hg, polyG_eval]
+  -- the coefficients of `g` are those of the recursion
+  have hgc : ∀ m, ∀ j ≤ N, (g m).trace.coeff j = 2 * ((G m).aG (j + 1)).re ∧
+      (g m).det.coeff j = harmG (G m) j := fun m j hj => by
+    have e := polyG_coeff (G m) N j
+    simp only [show j < N + 1 by omega, ↓reduceIte] at e
+    refine ⟨?_, ?_⟩
+    · rw [← BlockThirdOrderClosedForm.trace_realify2 _ ((G m).bG (j + 1)), ← e]
+      simp [Matrix.trace_fin_two]
+      rfl
+    · rw [← detCoeff_map, harmG]
+      refine AllOrdersIdentification.detCoeff_congr fun i hi => ?_
+      rw [polyG_coeff]
+      simp only [show i < N + 1 by omega, ↓reduceIte]
+  -- the limits of the trace and determinant of `H` as polynomials
+  set τP := ∑ i ∈ range (N + 1), Polynomial.C (τ i) * Polynomial.X ^ i
+  set δP := ∑ i ∈ range (N + 1), Polynomial.C (δ i) * Polynomial.X ^ i
+  have hτP : ∀ j ≤ N, Tendsto (fun m => (H m).trace.coeff j) atTop (𝓝 (τP.coeff j)) :=
+    fun j hj => by
+      rw [coeff_trunc _ _ _ hj]
+      refine (hτ j hj).congr fun m => ?_
+      rw [hmtc]; simp [Matrix.trace_fin_two]
+  have hδP : ∀ j ≤ N, Tendsto (fun m => (H m).det.coeff j) atTop (𝓝 (δP.coeff j)) :=
+    fun j hj => by
+      rw [coeff_trunc _ _ _ hj]
+      refine (hδ j hj).congr fun m => ?_
+      rw [show (mtc fun ε => hS (N + 1) T ((G m).gG (N + 1) ε) ε) =
+        fun i => (H m).map fun p => p.coeff i from funext (hmtc m), detCoeff_map]
+  -- companion matrices with the same trace and determinant
+  have hcomp : ∀ {p d : ℕ → Polynomial ℝ} {p0 d0 : Polynomial ℝ},
+      (∀ j ≤ N, Tendsto (fun i => (p i).coeff j) atTop (𝓝 (p0.coeff j))) →
+      (∀ j ≤ N, Tendsto (fun i => (d i).coeff j) atTop (𝓝 (d0.coeff j))) →
+      ∀ a b, ∀ j ≤ N, Tendsto (fun i => ((!![0, -d i; 1, p i] :
+        Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) a b).coeff j) atTop
+          (𝓝 (((!![0, -d0; 1, p0] : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) a b).coeff j)) := by
+    intro p d p0 d0 hp hd a b j hj
+    fin_cases a <;> fin_cases b
+    · exact tendsto_const_nhds
+    · simpa using (hd j hj).neg
+    · exact tendsto_const_nhds
+    · simpa using hp j hj
+  -- the logarithm: `T g ≡ L(H) mod X^{N+1}`, and `L(H)` has the trace and determinant of
+  -- `L` of the companion matrix of `H`
+  set L := fun M : Matrix (Fin 2) (Fin 2) (Polynomial ℝ) => ∑ k ∈ range (N + 1),
+    (Polynomial.C ((-1) ^ k / (k + 1 : ℝ)) * Polynomial.X ^ k) • M ^ (k + 1) with hL
+  have hLc := conv_trace_det (conv_poly (hcomp hτP hδP)
+    (fun k => Polynomial.C ((-1) ^ k / (k + 1 : ℝ)) * Polynomial.X ^ k) (fun k => k + 1) (N + 1))
+  have hLm : ∀ m, (L (H m)).trace = (L !![0, -(H m).det; 1, (H m).trace]).trace ∧
+      (L (H m)).det = (L !![0, -(H m).det; 1, (H m).trace]).det := fun m =>
+    trace_det_sum (by simp [Matrix.trace_fin_two]) (by simp [Matrix.det_fin_two]) _ _ _
+  have hLg : ∀ m, ∀ j ≤ N, (L (H m)).trace.coeff j = T * (g m).trace.coeff j ∧
+      (L (H m)).det.coeff j = T ^ 2 * (g m).det.coeff j := fun m j hj => by
+    obtain ⟨W, hW⟩ := log_hP (N + 1) T (g m)
+    obtain ⟨r, hr⟩ := det_add_smul (Polynomial.C T • g m) W (Polynomial.X ^ (N + 1))
+    have hW' : L (H m) = Polynomial.C T • g m + (Polynomial.X ^ (N + 1) : Polynomial ℝ) • W :=
+      hW
+    refine ⟨?_, ?_⟩
+    · rw [hW', Matrix.trace_add, Matrix.trace_smul, Matrix.trace_smul, smul_eq_mul,
+        smul_eq_mul, Polynomial.coeff_add, Polynomial.coeff_C_mul,
+        Polynomial.coeff_X_pow_mul']
+      simp only [show ¬(N + 1 ≤ j) by omega, ↓reduceIte, add_zero]
+    · rw [hW', hr, Matrix.det_smul, Fintype.card_fin, ← Polynomial.C_pow, Polynomial.coeff_add,
+        Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
+      simp only [show ¬(N + 1 ≤ j) by omega, ↓reduceIte, add_zero]
+  set s : ℕ → ℝ := fun j => (L !![0, -δP; 1, τP]).trace.coeff j / T with hs
+  set d : ℕ → ℝ := fun j => (L !![0, -δP; 1, τP]).det.coeff j / T ^ 2 with hd
+  have hsc : ∀ j ≤ N, Tendsto (fun m => (g m).trace.coeff j) atTop (𝓝 (s j)) := fun j hj =>
+    ((hLc j hj).1.div_const T).congr fun m => by
+      rw [← (hLm m).1, (hLg m j hj).1, mul_div_cancel_left₀ _ hT]
+  have hdc : ∀ j ≤ N, Tendsto (fun m => (g m).det.coeff j) atTop (𝓝 (d j)) := fun j hj =>
+    ((hLc j hj).2.div_const (T ^ 2)).congr fun m => by
+      rw [← (hLm m).2, (hLg m j hj).2, mul_div_cancel_left₀ _ (pow_ne_zero 2 hT)]
+  -- the factor `QS`, through the companion matrix of `g`
+  set sP := ∑ i ∈ range (N + 1), Polynomial.C (s i) * Polynomial.X ^ i
+  set dP := ∑ i ∈ range (N + 1), Polynomial.C (d i) * Polynomial.X ^ i
+  have hQc := conv_trace_det (conv_poly (hcomp (p0 := sP) (d0 := dP)
+    (fun j hj => by rw [coeff_trunc _ _ _ hj]; exact hsc j hj)
+    (fun j hj => by rw [coeff_trunc _ _ _ hj]; exact hdc j hj))
+    (fun k => Polynomial.C (T ^ k / ((k + 1).factorial : ℝ)) * Polynomial.X ^ k) (fun k => k)
+    (N + 1))
+  set q : ℕ → ℝ := fun j => (polyQ N T !![0, -dP; 1, sP]).det.coeff j with hq
+  have hqc : ∀ j ≤ N, Tendsto (fun m => (polyQ N T (g m)).det.coeff j) atTop (𝓝 (q j)) :=
+    fun j hj => (hQc j hj).2.congr fun m => by
+      rw [show (polyQ N T (g m)).det = (polyQ N T !![0, -(g m).det; 1, (g m).trace]).det from
+        (trace_det_sum (by simp [Matrix.trace_fin_two]) (by simp [Matrix.det_fin_two]) _
+          (fun k => k) (N + 1)).2]
+      rfl
+  -- `det H = T² det g det QS`
+  have hδm : ∀ m j, (H m).det.coeff j =
+      T ^ 2 * ∑ i ∈ range (j + 1), (g m).det.coeff i * (polyQ N T (g m)).det.coeff (j - i) :=
+    fun m j => by
+      rw [hH]
+      dsimp only
+      rw [polyH_eq, Matrix.det_smul, Matrix.det_mul, Fintype.card_fin, ← Polynomial.C_pow,
+        Polynomial.coeff_C_mul, Polynomial.coeff_mul,
+        Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine ⟨s, d, q, fun j hj => (hsc j hj).congr fun m => (hgc m j hj).1,
+    fun j hj => (hdc j hj).congr fun m => (hgc m j hj).2, polyQ_det_zero N T _,
+    fun j hj => ?_⟩
+  have h1 := hδP j hj
+  rw [coeff_trunc _ _ _ hj] at h1
+  refine tendsto_nhds_unique h1 ?_
+  simp only [hδm]
+  refine tendsto_const_nhds.mul (tendsto_finsetSum _ fun i hi => ?_)
+  have := Finset.mem_range.mp hi
+  exact (hdc i (by omega)).mul (hqc (j - i) (by omega))
+
+
+end PolyInv
+
+/-- The approximations of `coupled_kappa_limit` in polynomial form: the trace and determinant
+coefficients `τ`, `δ` of the critical exponent of `R` (truncated to the grades `n < N`), and
+limits `s`, `d`, `q` of `2 Re a_{j+1}`, `harmG Gₘ j` and of the coefficients of `det QS`, with
+`κₖ = kappaCoeff τ δ k`, `τ₀ = 2T Re a₁` and `δⱼ = T² ∑ᵢ dᵢ q_{j−i}` (`harm_conv`). -/
+@[tmio T, powerlib_foundation] private theorem coupled_conv {ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ)
+    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {N : ℕ}
+    (R : ℕ → ℝ → Matrix X X ℝ) {Lm : ℕ → ℕ} (hL : ∀ m, 1 ≤ Lm m)
+    {Rm : ℕ → ℕ → ℝ → Matrix X X ℝ} (hRmc : ∀ m n, Continuous (Rm m n))
+    {Rhm : ℕ → ℕ → ℤ → Matrix X X ℂ}
+    (hRhm : ∀ m, ∀ n < N, ∀ t, (Rm m n t).map (algebraMap ℝ ℂ) =
+      ∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • Rhm m n h)
+    {B : ℝ} (hb : ∀ m, ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖Rm m n t‖ ≤ B)
+    (hl : ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω),
+      Tendsto (fun m => Rm m n t) atTop (𝓝 (R n t))) :
+    ∃ τ δ s d q : ℕ → ℝ, (∀ k ≤ N, seriesKappa (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω)
+        (expS As (2 * Real.pi / ω)) k = kappaCoeff τ δ k) ∧
+      τ 0 = 2 * Real.pi / ω * (2 * ((modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV :
+        Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0)).re) ∧
+      (∀ j ≤ N, Tendsto (fun m => 2 * ((physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).aG
+        (j + 1)).re) atTop (𝓝 (s j))) ∧
+      (∀ j ≤ N, Tendsto (fun m => harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) j) atTop
+        (𝓝 (d j))) ∧ q 0 = 1 ∧
+      ∀ j ≤ N, δ j = (2 * Real.pi / ω) ^ 2 * ∑ i ∈ range (j + 1), d i * q (j - i) := by
+  have hT : 0 < 2 * Real.pi / ω := by positivity
+  set G := fun m => physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m) with hG
+  set E := expS As (2 * Real.pi / ω) with hE
+  -- the grades `n ≥ N` set to `0`
+  set R' : ℕ → ℝ → Matrix X X ℝ := fun n => if n < N then R n else 0 with hR'
+  set Rm' : ℕ → ℕ → ℝ → Matrix X X ℝ := fun m n => if n < N then Rm m n else 0 with hRm'
+  have hRm'c : ∀ m n, Continuous (Rm' m n) := fun m n => by
+    by_cases hn : n < N
+    · simp only [hRm', hn, ↓reduceIte]; exact hRmc m n
+    · simp only [hRm', hn, ↓reduceIte]; exact continuous_const
+  have hfr := SeriesContinuity.tendsto_physSeries_kappa hω P Q As A0' A1 (Rm := Rm') (R := R')
+    (l := atTop) hRm'c (B := B) (K := N)
+    (fun m n hn t ht => by simp only [hRm', hn, ↓reduceIte]; exact hb m n hn t ht)
+    (fun n hn t ht => by simp only [hRm', hR', hn, ↓reduceIte]; exact hl n hn t ht) E
+  have hcmp := fun m j (hj : j ≤ N) =>
+    coupled_cmp hω hPQ hQP As hA0 A0' A1 hρ (N := N) (R := Rm' m) (Rh := Rhm m) (hL m)
+      (hRm'c m) (fun n hn => by simp only [hRm', show ¬n < N by omega, ↓reduceIte])
+      (fun n hn t => by simp only [hRm', hn, ↓reduceIte]; exact hRhm m n hn t) j (by omega)
+  set τ := fun j => (effCoeff (seriesFrameCoeff (physSeries P Q As ω A0' A1 R')
+    (2 * Real.pi / ω) E) j).trace with hτ
+  set δ := detCoeff (effCoeff (seriesFrameCoeff (physSeries P Q As ω A0' A1 R')
+    (2 * Real.pi / ω) E)) with hδ
+  have hτm : ∀ j ≤ N, Tendsto (fun m => (mtc (fun ε => hS (N + 1) (2 * Real.pi / ω)
+      ((G m).gG (N + 1) ε) ε) j).trace) atTop (𝓝 (τ j)) := fun j hj =>
+    (hfr j hj).2.1.congr fun m => (hcmp m j hj).1
+  have hδm : ∀ j ≤ N, Tendsto (fun m => detCoeff (mtc (fun ε => hS (N + 1) (2 * Real.pi / ω)
+      ((G m).gG (N + 1) ε) ε)) j) atTop (𝓝 (δ j)) := fun j hj =>
+    (hfr j hj).2.2.congr fun m => (hcmp m j hj).2
+  obtain ⟨s, d, q, hs, hd, hq0, hrel⟩ := harm_conv hT.ne' hτm hδm
+  refine ⟨τ, δ, s, d, q, fun k hk => ?_, ?_, hs, hd, hq0, hrel⟩
+  · rw [SeriesContinuity.physSeries_kappa_congr P Q As ω A0' A1 (R' := R') (fun j hj => by
+      simp only [hR', show j < N by omega, ↓reduceIte])]
+    rfl
+  · refine tendsto_nhds_unique (hτm 0 (Nat.zero_le _)) (tendsto_const_nhds.congr fun m => ?_)
+    rw [mtc_zero, hS_eq_mul, QS_zero (by omega), Matrix.mul_one, Matrix.trace_smul, smul_eq_mul,
+      ← aG_one_physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m),
+      ← BlockThirdOrderClosedForm.trace_realify2 _ ((G m).bG 1)]
+    congr 2
+    simp [GData.gG, Finset.sum_range_succ']
+    rfl
+
+/-- **The harmonic decisive quantities of trigonometric approximations converge.** Under the
+hypotheses of `coupled_kappa_limit` (approximations `Rᵐₙ` of the remainders `Rₙ`, `n < N`, by
+trigonometric polynomials, bounded and convergent on `[0, T]`, `Gₘ = physCoupledN … Lₘ R̂ᵐ`), for
+every `j ≤ N` both `harmG Gₘ j` and `Re aG Gₘ (j + 1)` converge, with no boundary hypothesis
+and no bound on the individual harmonic coefficients. The trace and determinant coefficients
+`τ`, `δ` of the harmonic exponent `H = hS (N + 1) T G̃ ε` converge (they are those of the frame
+family, `SeriesContinuity.tendsto_physSeries_kappa`), and `T G̃ ≡ log(I + εH)/ε` modulo `ε^{N+1}`
+(the truncated `log ∘ exp = id`) gives `tr G̃` and `det G̃` as polynomials in the coefficients of
+`τ`, `δ`, by Cayley–Hamilton for `2 × 2` matrices. -/
+@[tmio T, powerlib_foundation] theorem coupled_harmG_tendsto {ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ)
+    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) {N : ℕ}
+    (R : ℕ → ℝ → Matrix X X ℝ) {Lm : ℕ → ℕ} (hL : ∀ m, 1 ≤ Lm m)
+    {Rm : ℕ → ℕ → ℝ → Matrix X X ℝ} (hRmc : ∀ m n, Continuous (Rm m n))
+    {Rhm : ℕ → ℕ → ℤ → Matrix X X ℂ}
+    (hRhm : ∀ m, ∀ n < N, ∀ t, (Rm m n t).map (algebraMap ℝ ℂ) =
+      ∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • Rhm m n h)
+    {B : ℝ} (hb : ∀ m, ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖Rm m n t‖ ≤ B)
+    (hl : ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω),
+      Tendsto (fun m => Rm m n t) atTop (𝓝 (R n t))) {j : ℕ} (hj : j ≤ N) :
+    (∃ g, Tendsto (fun m => harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) j) atTop
+      (𝓝 g)) ∧
+    ∃ a, Tendsto (fun m => ((physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).aG (j + 1)).re) atTop
+      (𝓝 a) := by
+  obtain ⟨-, -, s, d, -, -, -, hs, hd, -, -⟩ :=
+    coupled_conv hω hPQ hQP As hA0 A0' A1 hρ R hL hRmc hRhm hb hl
+  exact ⟨⟨d j, hd j hj⟩, ⟨s j / 2, ((hs j hj).div_const 2).congr fun m => by ring⟩⟩
+
 /-- **Continuous remainders: the critical exponent as the limit of the harmonic decisive
 quantity.** Under the hypotheses of `coupled_kappa_limit` (approximations `Rᵐₙ` of `Rₙ` by
 trigonometric polynomials, bounded and convergent on `[0, T]`, `Gₘ = physCoupledN … Lₘ R̂ᵐ`),
 let `1 ≤ k ≤ N`, `Re a₁ ≠ 0` (`a₁ = (modU Q A₀' P modV)_{pp}`, the same for every `m`,
-`aG_one_physCoupledN`), and let the lower decisive quantities vanish along the approximation:
-`harmG Gₘ i = 0` for `i < k` and all large `m`. Then `κⱼ = 0` for `j < k`, and `harmG Gₘ k`
-converges, to `2 Re a₁ κₖ/T`: `κₖ = T lim harmG Gₘ k/(2 Re a₁)` (`coupled_kappa` for each
-approximation, `coupled_kappa_limit`). -/
+`aG_one_physCoupledN`), and let the lower decisive quantities tend to `0` along the
+approximation: `harmG Gₘ i → 0` for `i < k` (they converge in any case,
+`coupled_harmG_tendsto`). Then `κⱼ = 0` for `j < k`, and `harmG Gₘ k` converges, to
+`2 Re a₁ κₖ/T`: `κₖ = T lim harmG Gₘ k/(2 Re a₁)`. The proof passes to the limit in
+`δⱼ = T² ∑ᵢ harmG Gₘ i · qₘ(j − i)` (`qₘ` the coefficients of `det QS`, which converge too) and
+uses `CriticalBranch.kappaCoeff_vanish_iff` for the limit coefficients. -/
 @[tmio T, powerlib_foundation] theorem coupled_harmG_limit {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
@@ -984,7 +1575,8 @@ approximation, `coupled_kappa_limit`). -/
     {k : ℕ} (hk1 : 1 ≤ k) (hkN : k ≤ N)
     (ha : ((modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV :
       Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0)).re ≠ 0)
-    (hK : ∀ᶠ m in atTop, ∀ i < k, harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) i = 0) :
+    (hK : ∀ i < k, Tendsto (fun m => harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) i)
+      atTop (𝓝 0)) :
     (∀ j < k, seriesKappa (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω)
       (expS As (2 * Real.pi / ω)) j = 0) ∧
     Tendsto (fun m => harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) k) atTop
@@ -993,33 +1585,22 @@ approximation, `coupled_kappa_limit`). -/
           (2 * Real.pi / ω) * seriesKappa (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω)
             (expS As (2 * Real.pi / ω)) k)) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  set a : ℝ := ((modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV :
-    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0)).re with hadef
-  -- the critical exponent of each approximation, harmonic and in closed form
-  have hlim : ∀ j ≤ N, Tendsto (fun m => seriesKappa (physSeries P Q As ω A0' A1 (Rm m))
-      (2 * Real.pi / ω) (expS As (2 * Real.pi / ω)) j) atTop
-      (𝓝 (seriesKappa (physSeries P Q As ω A0' A1 R) (2 * Real.pi / ω)
-        (expS As (2 * Real.pi / ω)) j)) := fun j hj =>
-    (coupled_kappa_limit hω hPQ hQP As hA0 A0' A1 hρ R hL hRmc hRhm hb hl hj).congr fun m =>
-      (coupled_kappa_eq_harmonic hω hPQ hQP As hA0 A0' A1 hρ (hL m) (hRmc m) (hRhm m) hj).symm
-  have hcl : ∀ᶠ m in atTop,
-      (∀ j < k, seriesKappa (physSeries P Q As ω A0' A1 (Rm m)) (2 * Real.pi / ω)
-        (expS As (2 * Real.pi / ω)) j = 0) ∧
-      seriesKappa (physSeries P Q As ω A0' A1 (Rm m)) (2 * Real.pi / ω)
-        (expS As (2 * Real.pi / ω)) k =
-        2 * Real.pi / ω * harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) k / (2 * a) :=
-    hK.mono fun m hm => by
-      have ha' : ((physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).aG 1).re ≠ 0 := by
-        rw [aG_one_physCoupledN]; exact ha
-      have := coupled_kappa hω hPQ hQP As hA0 A0' A1 hρ (hL m) (hRmc m) (hRhm m) hk1 hkN ha' hm
-      rw [aG_one_physCoupledN] at this
-      exact this
-  refine ⟨fun j hj => tendsto_nhds_unique (hlim j (by omega)) ?_, ?_⟩
-  · exact tendsto_const_nhds.congr' (hcl.mono fun m hm => (hm.1 j hj).symm)
-  · have h2 := (hlim k hkN).const_mul (2 * a / (2 * Real.pi / ω))
-    refine h2.congr' (hcl.mono fun m hm => ?_)
-    rw [hm.2]
-    field_simp
+  obtain ⟨τ, δ, -, d, q, hκ, hτ0, -, hd, hq0, hrel⟩ :=
+    coupled_conv hω hPQ hQP As hA0 A0' A1 hρ R hL hRmc hRhm hb hl
+  have hd0 : ∀ i < k, d i = 0 := fun i hi => tendsto_nhds_unique (hd i (by omega)) (hK i hi)
+  have hτ0' : τ 0 ≠ 0 := by
+    rw [hτ0]; exact mul_ne_zero hT.ne' (mul_ne_zero two_ne_zero ha)
+  have hδ : ∀ j < k, 1 ≤ j → δ j = 0 := fun j hj _ => by
+    rw [hrel j (by omega), Finset.sum_eq_zero fun i hi => by
+      rw [hd0 i (by have := Finset.mem_range.mp hi; omega), zero_mul], mul_zero]
+  have hv := (kappaCoeff_vanish_iff τ δ hτ0' k).mpr hδ
+  have hδk : δ k = (2 * Real.pi / ω) ^ 2 * d k := by
+    rw [hrel k hkN, Finset.sum_range_succ, Finset.sum_eq_zero fun i hi => by
+      rw [hd0 i (Finset.mem_range.mp hi), zero_mul], zero_add, Nat.sub_self, hq0, mul_one]
+  refine ⟨fun j hj => (hκ j (by omega)).trans (hv j hj), ?_⟩
+  convert hd k hkN using 2
+  rw [hκ k hkN, kappaCoeff_eq_of_vanish _ _ hk1 hv, hδk, hτ0]
+  field_simp
 
 /-- **A forced orbit with continuous remainders, decided by the limit of `harmG`.** Under the
 hypotheses of `coupled_harmG_limit` and of `physical_coupled_all_orders` on the remainders
@@ -1049,7 +1630,8 @@ instability, for all small `ε > 0` (`coupled_harmG_limit`,
     {k : ℕ} (hk1 : 1 ≤ k) (hkN : k ≤ N)
     (ha : ((modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV :
       Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0)).re < 0)
-    (hK : ∀ᶠ m in atTop, ∀ i < k, harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) i = 0) :
+    (hK : ∀ i < k, Tendsto (fun m => harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) i)
+      atTop (𝓝 0)) :
     ∃ g : ℝ, Tendsto (fun m => harmG (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)) k) atTop
       (𝓝 g) ∧
     (0 < g → ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
