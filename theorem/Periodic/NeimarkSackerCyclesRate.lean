@@ -35,7 +35,7 @@ the planar expansion supplied by the caller. This module discharges them for eve
   map `w ↦ W(Π(p₀ + V w) − p₀)` has the normal form `U = z` directly, so the returns from the
   invariant plane itself have the rate; the return time is `2π` there
   (`nsField_poincareMap`), so the returns are the flow at `2πk`, and the full deviation
-  `‖Πᵏ − p₀‖ ≍ ‖W(Πᵏ − p₀)‖` goes through `ReturnRate.rate_between_returns`:
+  `‖Πᵏ − p₀‖ ≍ ‖W(Πᵏ − p₀)‖` goes through `ReturnRate.rate_between_returns` (`plane_flow`):
   `s ‖X(s) − x_*(s − 2πk)‖^{2p} ≍ 1` between the returns.
 * **Continuous time off the plane** (`nsField_rate`, `c < 0`, general clause): near `p₀` the
   return time is `|τ − 2π| < π` and `Π` maps into the section, where `τ = 2π`
@@ -114,7 +114,8 @@ H5g, items 2 (the first exit time `t*` as an infimum) and 3 (the sup-norm counte
 exact limit in the Euclidean norm); H5h, item 1 (the Euclidean limit for every `z₁(0) ≠ 0`, for
 cut-off solutions on `ℝ`, in the `EuclideanSpace` norm) and 2 (the first exit time of the
 surface starts in continuous time, `t* ≤ t_e < t* + 3π`) and 3 (the sup-norm `liminf`/`limsup`
-off the plane).
+off the plane) and 4 (the plane clause of `nsField_rate` in continuous time moved to
+`plane_flow`, so `nsField_rate` builds within the default heartbeat limit).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -122,7 +123,7 @@ Results.
   `nsW_nsV`, `nsDeflated_mulVec`, `schurStable_nsDeflated`, `nsCoeffs_zero`, `ev_nsCoeffs`,
   `radPoly_two_terms`, `radialCoeff_nsCoeffs`, `iterate_eq_flow`, `rate_full_of_surface`,
   `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `escape_flow`, `planar_polar`,
-  `exit_of_returns`, `exists_angle_seq`, `limsup_liminf_of_envelope`
+  `exit_of_returns`, `exists_angle_seq`, `limsup_liminf_of_envelope`, `plane_flow`
   (private).
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_transverse_flow`** — the transverse coordinate in continuous time: the exact limit
@@ -1309,7 +1310,89 @@ punctured disc at `i = T`. Then the first exit time `t*` of `‖W X‖` from the
       have := hprev _ (add_nonneg (by linarith) (by positivity)) h2
       push_cast; linarith
 
-set_option maxHeartbeats 400000 in
+/-- **The plane in continuous time.** If the returns `Πᵏ ξ = p₀ + V xₖ` stay on the plane in the
+ball where the return time to the section is `2π`, and `k ‖xₖ‖^{2p} → L > 0`, then every solution
+`X` on `ℝ` from `ξ` has `Πᵏ ξ = X(2πk)`, and for some `A > 0`, `B` and all large `k`,
+`A ≤ s ‖X(s) − x_*(s − 2πk)‖^{2p} ≤ B` and `s dist(X(s), x_*(ℝ))^{2p} ≤ B` on
+`[2πk, 2π(k + 1)]` (`ReturnRate.rate_between_returns`). -/
+@[tmio T, powerlib_foundation] private theorem plane_flow {f : (Fin 4 → ℝ) → Fin 4 → ℝ}
+    {K : NNReal} (hK : LipschitzWith K f) {τ : (Fin 4 → ℝ) → ℝ} {r : ℝ}
+    (hsec : ∀ ξ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 → τ ξ = 2 * Real.pi)
+    (hxs : ∀ t, HasDerivAt nsCycle (f (nsCycle t)) t) {xk : ℕ → ℝ²} {ξ : Fin 4 → ℝ}
+    (horb : ∀ k, (poincareMap hK τ)^[k] ξ = nsCycle 0 + nsV (xk k))
+    (hsmall : ∀ k, ‖nsV (xk k)‖ < r) {p : ℕ} {L : ℝ} (hL0 : 0 < L)
+    (htk : Tendsto (fun k : ℕ => (k : ℝ) * ‖xk k‖ ^ (2 * p)) atTop (𝓝 L))
+    {X : ℝ → Fin 4 → ℝ} (hX : ∀ t, HasDerivAt X (f (X t)) t) (hX0 : X 0 = ξ) :
+    (∀ k : ℕ, (poincareMap hK τ)^[k] ξ = X (2 * Real.pi * k)) ∧
+    ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+      ∀ s ∈ Icc (2 * Real.pi * k) (2 * Real.pi * (k + 1)),
+        A ≤ s * ‖X s - nsCycle (s - 2 * Real.pi * k)‖ ^ (2 * p) ∧
+        s * ‖X s - nsCycle (s - 2 * Real.pi * k)‖ ^ (2 * p) ≤ B ∧
+        s * Metric.infDist (X s) (range nsCycle) ^ (2 * p) ≤ B := by
+  set F := poincareMap hK τ with hFdef
+  have hp0 : nsCycle 0 = ![1, 0, 0, 0] := by
+    funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join, unitCycle]
+  have hVn : ∀ x : ℝ², ‖nsV x‖ ≤ ‖x‖ := fun x => by
+    refine (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun i => ?_
+    have h0 := PiLp.norm_apply_le x 0
+    have h1 := PiLp.norm_apply_le x 1
+    fin_cases i <;> simp [nsV_apply] <;> assumption
+  -- the returns are the flow at the times `2πk`
+  have hXk : ∀ k : ℕ, F^[k] ξ = X (2 * Real.pi * k) := by
+    intro k
+    induction k with
+    | zero => rw [Function.iterate_zero_apply, Nat.cast_zero, mul_zero, hX0]
+    | succ k ih =>
+      set η := X (2 * Real.pi * k) with hη
+      have hηr : ‖η - nsCycle 0‖ < r := by
+        rw [← ih, horb, add_sub_cancel_left]; exact hsmall k
+      have hη1 : η 1 = 0 := by rw [← ih, horb]; simp [hp0, nsV_apply]
+      have hτη := hsec η hηr hη1
+      have hint : IsIntegralCurveOn (fun t => X (2 * Real.pi * k + t))
+          (fun _ => f) (Ici 0) :=
+        fun t _ => ((hX (2 * Real.pi * k + t)).comp_const_add _ _).hasDerivWithinAt
+      have h := poincareMap_eq hK τ hint (by
+        simp only [add_zero]; rw [← hη, hτη]; positivity)
+      simp only [add_zero] at h
+      rw [Function.iterate_succ_apply', ih]
+      calc F η = X (2 * Real.pi * k + τ η) := h
+        _ = X (2 * Real.pi * ((k + 1 : ℕ) : ℝ)) := by rw [hτη]; congr 1; push_cast; ring
+  refine ⟨hXk, ?_⟩
+  -- the rate of the full deviation at the returns
+  set G := ‖nsW‖ ^ (2 * p) + 1 with hG
+  have hG0 : 0 < G := by positivity
+  have hrate : ∀ᶠ k : ℕ in atTop,
+      L / 2 / G ≤ k * ‖X (2 * Real.pi * k) - nsCycle 0‖ ^ (2 * p) ∧
+        (k : ℝ) * ‖X (2 * Real.pi * k) - nsCycle 0‖ ^ (2 * p) ≤ 2 * L := by
+    filter_upwards [htk.eventually (Ioo_mem_nhds (by linarith : L / 2 < L)
+      (by linarith : L < 2 * L))] with k hk
+    rw [← hXk, horb, add_sub_cancel_left]
+    have hk' : L / 2 < k * ‖xk k‖ ^ (2 * p) ∧ (k : ℝ) * ‖xk k‖ ^ (2 * p) < 2 * L := by
+      simpa only [Set.mem_Ioo] using hk
+    set w := xk k
+    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    have hup : ‖nsV w‖ ^ (2 * p) ≤ ‖w‖ ^ (2 * p) :=
+      pow_le_pow_left₀ (norm_nonneg _) (hVn w) _
+    have hlo : ‖w‖ ^ (2 * p) ≤ G * ‖nsV w‖ ^ (2 * p) := by
+      have h1 : ‖w‖ ≤ ‖nsW‖ * ‖nsV w‖ := by
+        have := nsW.le_opNorm (nsV w); rwa [nsW_nsV] at this
+      calc ‖w‖ ^ (2 * p) ≤ (‖nsW‖ * ‖nsV w‖) ^ (2 * p) :=
+            pow_le_pow_left₀ (norm_nonneg _) h1 _
+        _ = ‖nsW‖ ^ (2 * p) * ‖nsV w‖ ^ (2 * p) := mul_pow _ _ _
+        _ ≤ G * ‖nsV w‖ ^ (2 * p) :=
+            mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+    refine ⟨?_, ?_⟩
+    · rw [div_le_iff₀ hG0]
+      nlinarith [hk'.1, mul_le_mul_of_nonneg_left hlo hk0]
+    · nlinarith [hk'.2, mul_le_mul_of_nonneg_left hup hk0]
+  obtain ⟨A, B, hA, hev'⟩ := ReturnRate.rate_between_returns hK hX hxs
+    (t := fun k : ℕ => 2 * Real.pi * k) Real.two_pi_pos (fun k => by
+      have e : 2 * Real.pi * ((k + 1 : ℕ) : ℝ) - 2 * Real.pi * k = 2 * Real.pi := by
+        push_cast; ring
+      exact ⟨e.ge, e.le⟩) (by positivity) hrate
+  refine ⟨A, B, hA, hev'.mono fun k hk s hs => hk s ?_⟩
+  simpa [Nat.cast_succ] using hs
+
 /-- **The rate and the escape time at the cycles of `nsField ω c p`**, `p ≥ 1`. Let
 `μ = e^{2πiω}` with `μᵐ ≠ 1` for `1 ≤ m ≤ 2p + 2`. The cut-off field has a Poincaré map `Π`
 (`nsField_poincareMap`) with `Π(p₀) = p₀`, `p₀ = (1, 0, 0, 0)`, Jacobian `nsSectionMatrix ω`,
@@ -1714,66 +1797,10 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
       rw [hρp]
     have htk := (ht x hx0 (hx.trans_le (min_le_right _ _))).2
     rw [hL] at htk
-    refine ⟨fun k => by rw [hWk]; exact horb k, htk.congr fun k => by rw [hWk], fun X hX hX0 => ?_⟩
-    -- the returns are the flow at the times `2πk`
-    have hXk : ∀ k : ℕ, F^[k] ξ = X (2 * Real.pi * k) := by
-      intro k
-      induction k with
-      | zero => rw [Function.iterate_zero_apply, Nat.cast_zero, mul_zero, hX0]
-      | succ k ih =>
-        set η := X (2 * Real.pi * k) with hη
-        have hηr : ‖η - nsCycle 0‖ < r := by
-          rw [← ih, horb, add_sub_cancel_left]; exact (hsmall k).trans_le (min_le_left _ _)
-        have hη1 : η 1 = 0 := by rw [← ih, horb]; simp [hp0, nsV_apply]
-        have hτη := (hsec η hηr hη1).2.2
-        have hint : IsIntegralCurveOn (fun t => X (2 * Real.pi * k + t))
-            (fun _ => LocalField.localField (fun _ => nsField ω c p) 6 0) (Ici 0) :=
-          fun t _ => ((hX (2 * Real.pi * k + t)).comp_const_add _ _).hasDerivWithinAt
-        have h := poincareMap_eq hK τ hint (by
-          simp only [add_zero]; rw [← hη, hτη]; positivity)
-        simp only [add_zero] at h
-        rw [Function.iterate_succ_apply', ih]
-        calc F η = X (2 * Real.pi * k + τ η) := h
-          _ = X (2 * Real.pi * ((k + 1 : ℕ) : ℝ)) := by rw [hτη]; congr 1; push_cast; ring
-    refine ⟨hXk, ?_⟩
-    -- the rate of the full deviation at the returns
-    set L := 1 / ((p : ℝ) * -(4 * Real.pi * c)) with hLdef
-    have hp' : (0 : ℝ) < p := by exact_mod_cast hp
-    have hL0 : 0 < L := by
-      rw [hLdef]; exact one_div_pos.mpr (mul_pos hp' (by nlinarith [Real.pi_pos]))
-    set G := ‖nsW‖ ^ (2 * p) + 1 with hG
-    have hG0 : 0 < G := by positivity
-    have hrate : ∀ᶠ k : ℕ in atTop,
-        L / 2 / G ≤ k * ‖X (2 * Real.pi * k) - nsCycle 0‖ ^ (2 * p) ∧
-          (k : ℝ) * ‖X (2 * Real.pi * k) - nsCycle 0‖ ^ (2 * p) ≤ 2 * L := by
-      filter_upwards [htk.eventually (Ioo_mem_nhds (by linarith : L / 2 < L)
-        (by linarith : L < 2 * L))] with k hk
-      rw [← hXk, horb, add_sub_cancel_left]
-      have hk' : L / 2 < k * ‖Fp^[k] x‖ ^ (2 * p) ∧ (k : ℝ) * ‖Fp^[k] x‖ ^ (2 * p) < 2 * L := by
-        simpa only [hWk, Set.mem_Ioo] using hk
-      set w := Fp^[k] x
-      have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-      have hup : ‖nsV w‖ ^ (2 * p) ≤ ‖w‖ ^ (2 * p) :=
-        pow_le_pow_left₀ (norm_nonneg _) (hVn w) _
-      have hlo : ‖w‖ ^ (2 * p) ≤ G * ‖nsV w‖ ^ (2 * p) := by
-        have h1 : ‖w‖ ≤ ‖nsW‖ * ‖nsV w‖ := by
-          have := nsW.le_opNorm (nsV w); rwa [nsW_nsV] at this
-        calc ‖w‖ ^ (2 * p) ≤ (‖nsW‖ * ‖nsV w‖) ^ (2 * p) :=
-              pow_le_pow_left₀ (norm_nonneg _) h1 _
-          _ = ‖nsW‖ ^ (2 * p) * ‖nsV w‖ ^ (2 * p) := mul_pow _ _ _
-          _ ≤ G * ‖nsV w‖ ^ (2 * p) :=
-              mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-      refine ⟨?_, ?_⟩
-      · rw [div_le_iff₀ hG0]
-        nlinarith [hk'.1, mul_le_mul_of_nonneg_left hlo hk0]
-      · nlinarith [hk'.2, mul_le_mul_of_nonneg_left hup hk0]
-    obtain ⟨A, B, hA, hev'⟩ := ReturnRate.rate_between_returns hK hX hxs
-      (t := fun k : ℕ => 2 * Real.pi * k) Real.two_pi_pos (fun k => by
-        have e : 2 * Real.pi * ((k + 1 : ℕ) : ℝ) - 2 * Real.pi * k = 2 * Real.pi := by
-          push_cast; ring
-        exact ⟨e.ge, e.le⟩) (by positivity) hrate
-    refine ⟨A, B, hA, hev'.mono fun k hk s hs => hk s ?_⟩
-    simpa [Nat.cast_succ] using hs
+    refine ⟨fun k => by rw [hWk]; exact horb k, htk.congr fun k => by rw [hWk], fun X hX hX0 =>
+      plane_flow hK (r := r) (fun ξ hξ hξ1 => (hsec ξ hξ hξ1).2.2) hxs horb
+        (fun k => (hsmall k).trans_le (min_le_left _ _))
+        (one_div_pos.mpr (mul_pos (by exact_mod_cast hp) (by nlinarith [Real.pi_pos]))) htk hX hX0⟩
   obtain ⟨y, hy, hWy, -, hv⟩ := ns_rate_of_jet hPp hPD hμ (N := N) (by omega) hres
     (nsSectionMatrix_nsV ω) (nsW_nsSectionMatrix ω) nsW_nsV (nsDeflated_mulVec ω)
     schurStable_nsDeflated hρ hb hφ rfl (fun _ => map_zero nsW) hD hPf hs
