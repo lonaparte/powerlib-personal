@@ -51,7 +51,9 @@ approximations.
 * `coupled_kappa_continuous`: every continuous `T`-periodic remainder, with no further
   hypothesis: there are real trigonometric polynomials within `1/(m + 1)` of `Rₙ` whose harmonic
   `κₖ` converge to `κₖ` (`coupled_kappa_limit` applied to `exists_trig_approx`).
-* `aG_one_physCoupledN`: `a₁ = (modU Q A₀' P modV)_{pp}` for every truncation and remainder.
+* `aG_one_physCoupledN`, `bG_one_physCoupledN`: `a₁ = (modU Q A₀' P modV)_{pp}` and
+  `b₁ = (modU (Ā/2) modV)_{qp}` (`A = Q A₁ P`) for every truncation and remainder, so
+  `harmG G 0 = |a₁|² − |b₁|²` does not depend on them.
 * `coupled_harmG_limit`, `physical_coupled_limit`: the verdict for remainders with infinitely
   many harmonics in terms of `lim harmG Gₘ k`: if `harmG Gₘ i = 0` (`i < k`) along the
   approximation, then `κⱼ = 0` (`j < k`), `harmG Gₘ k → 2 Re a₁ κₖ/T`, and the sign of the limit
@@ -110,7 +112,7 @@ Results.
 * `coupled_kappa_limit`, `coupled_kappa_fourier` — remainders with infinitely many harmonics.
 * `exists_trig_sym`, `exists_trig_approx` — uniform trigonometric approximation.
 * `coupled_kappa_continuous` — every continuous periodic remainder, in the limit.
-* `aG_one_physCoupledN` — `a₁` does not depend on the remainders.
+* `aG_one_physCoupledN`, `bG_one_physCoupledN` — `a₁`, `b₁` do not depend on the remainders.
 * `coupled_harmG_limit`, `physical_coupled_limit` — the verdict through `lim harmG Gₘ k`.
 
 Corrections.
@@ -935,6 +937,27 @@ omit [DecidableEq X] in
     have : (1 : ℤ) - 2 * h ≠ 1 := by omega
     simp [c0, this]
   · intro h; exact absurd (by simp [hR]) h
+
+omit [DecidableEq X] in
+/-- **`b₁` does not depend on the remainders**: for every harmonic order `L ≥ 1` and remainder
+data `R̂`, the first pump coefficient of `physCoupledN` is the entry
+`(modU (Ā/2) modV)_{qp}` of the first-order harmonic `e^{−jωt}` (`A = Q A₁ P`; only `h = −1` of
+grade 0 meets `c₀`). With `aG_one_physCoupledN`, `harmG G 0 = |a₁|² − |b₁|²` is the same for
+every truncation and remainder. -/
+@[tmio T, powerlib_foundation] theorem bG_one_physCoupledN (P : Matrix X (Fin 2 ⊕ Y) ℝ)
+    (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ) (ω : ℝ) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) {L : ℕ} (hL : 1 ≤ L) (Rh : ℕ → ℤ → Matrix X X ℂ) :
+    (physCoupledN P Q As ω A0' A1 L Rh).bG 1 =
+      (modU * ((1 / 2 : ℂ) • (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)).map star) *
+        modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 1) (Sum.inl 0) := by
+  simp only [GData.bG, GData.bD, GData.drive, GData.linG]
+  rw [Finset.sum_range_one, Nat.sub_zero, GData.cG_zero]
+  rw [Finset.sum_apply, Finset.sum_eq_single (-1 : ℤ)]
+  · simp [physCoupledN, coupledDataN, grade0, coreData, c0, Matrix.mulVec_single]
+  · intro h _ hh
+    have : (-1 : ℤ) - 2 * h ≠ 1 := by omega
+    simp [c0, this]
+  · intro h; exact absurd (by simp [hR, physCoupledN, coupledDataN]; omega) h
 
 /-- **Continuous remainders: the critical exponent as the limit of the harmonic decisive
 quantity.** Under the hypotheses of `coupled_kappa_limit` (approximations `Rᵐₙ` of `Rₙ` by
