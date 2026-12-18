@@ -21,6 +21,8 @@ checks them against each other in Lean.
 
 Scope.
 * Generic mathematics: one real stable mode, `ν ≠ 0`, real harmonic data.
+* Third and fourth order: `ModalFourthOneMode.resThirdK_one_mode`,
+  `ModalFourthOneMode.resFourthK_one_mode`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (a cross-check of the two fifth-order evaluations,
