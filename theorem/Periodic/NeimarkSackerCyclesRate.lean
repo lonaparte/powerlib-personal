@@ -51,7 +51,7 @@ the planar expansion supplied by the caller. This module discharges them for eve
   `p₀`, so `τ(p₀ + e) = 2π + O(‖e‖)`, `|τ(p₀ + e) − 2π| ≤ π ‖e‖`
   (`nsField_poincareMap`).
 * **The exact limit in continuous time** (`nsField_transverse_flow`): every cut-off solution
-  from `|z₁|² ≤ 5`, `0 < ‖W X(0)‖ < 1` solves `nsField` on `[0, ∞)`, and
+  from `|z₁|² ≤ 36`, `0 < ‖W X(0)‖ < 1` solves `nsField` on `[0, ∞)`, and
   `d/dt ‖W X‖^{−2p} = −2pc + 2pc ‖W X‖²`: for `c < 0`, `t ‖W X(t)‖^{2p} → 1/(2p|c|)` exactly
   (with `t = 2πk` this is the rate `k ‖w_k‖^{2p} → 1/(4πp|c|)` of the returns); for `c > 0`,
   from every start (not only on the surface), the first exit time
@@ -69,8 +69,9 @@ the planar expansion supplied by the caller. This module discharges them for eve
   `|z₁(t)|^{−2} − 1 = (|z₁(0)|^{−2} − 1) e^{−2t}`, `z₁(t) = |z₁(t)| e^{i(t + ψ)}` (`ψ = arg Z₁(0)`),
   `|z₁(t) − e^{i(t + ψ)}|² ≤ (|z₁(0)|^{−2} − 1)² max(1, |z₁(0)|²)² e^{−4t}`, and
   `t ‖X(t) − nsCycle(t + ψ)‖₂^{2p} → 1/(2p|c|)` in the Euclidean norm `‖·‖₂` of `ℝ⁴`
-  (`EuclideanSpace.equiv`); for the cut-off solutions on `ℝ` of `nsField_transverse_flow` the same
-  limit is a conjunct of that theorem. In the sup norm (`ω ≠ 0`) there is no limit, also off the
+  (`EuclideanSpace.equiv`); for the cut-off solutions on `ℝ` of `nsField_transverse_flow`
+  (`|z₁(0)|² ≤ 36`) the same limit, and the `limsup`/`liminf` below, are conjuncts of that
+  theorem. In the sup norm (`ω ≠ 0`) there is no limit, also off the
   plane: `limsup t ‖X(t) − nsCycle(t + ψ)‖^{2p} = 1/(2p|c|)`, `liminf = 1/(2p|c|)/2^p`; the
   orbital distance `infDist(X(t), range nsCycle)`, which off the plane differs from that sup norm,
   has the same `limsup` and `liminf` (it lies between `‖z₂‖_∞` and the sup norm of the
@@ -124,7 +125,8 @@ surface starts in continuous time, `t* ≤ t_e < t* + 3π`) and 3 (the sup-norm 
 off the plane) and 4 (the plane clause of `nsField_rate` in continuous time moved to
 `plane_flow`, so `nsField_rate` builds within the default heartbeat limit); H5i, item 1 (the
 invariance of `‖W X‖ < 1`, so the monotonicity for `c > 0` needs no hypothesis) and 2 (the
-`limsup`/`liminf` of the orbital distance off the plane).
+`limsup`/`liminf` of the orbital distance off the plane) and 3 (the sup-norm and orbital-distance
+`limsup`/`liminf` for the cut-off solutions on `ℝ`, from `|z₁(0)|² ≤ 36` instead of `≤ 5`).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -137,7 +139,8 @@ Results.
   (private).
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_transverse_flow`** — the transverse coordinate in continuous time: the exact limit
-  (`c < 0`, also for the full deviation in the Euclidean norm) and the first exit time `t*` from
+  (`c < 0`, also for the full deviation in the Euclidean norm; `limsup`/`liminf` in the sup norm
+  and of the orbital distance) and the first exit time `t*` from
   every start, with two-sided bounds; `0 < ‖W X‖ < 1` for all times and the monotonicity of
   `‖W X‖` (`c > 0`).
 * **`nsField_plane_deviation`** — on the invariant plane, the exact limit of the deviation in the
@@ -1205,9 +1208,11 @@ the Grönwall weight gives `(s − 1)² e^{2Kt}` non-decreasing for `K = 2|c| 2^
   nlinarith
 
 /-- **The transverse coordinate in continuous time**, `p ≥ 1`. Let `X` be a solution on `ℝ` of
-`nsField ω c p` cut off outside the ball of radius `6`, with `|z₁(0)|² ≤ 5` and
+`nsField ω c p` cut off outside the ball of radius `6`, with `|z₁(0)|² ≤ 36` and
 `0 < ‖W X(0)‖ < 1` (`W = nsW`, the Euclidean norm of `z₂`; for instance `X(0) = p₀ + e`,
-`‖e‖ < 1/2`, `W e ≠ 0`). It solves `nsField` on `[0, ∞)`
+`‖e‖ < 1/2`, `W e ≠ 0`; `36` is the largest bound on `|z₁(0)|²` alone that keeps the solution of
+`nsField` in the closed ball of radius `6` of the sup norm, where the cut-off is the identity, for
+every phase of `z₁(0)`). It solves `nsField` on `[0, ∞)`
 (`NeimarkSackerCyclesReturnMap.isIntegralCurveOn_of_cutoff`), and its transverse coordinate obeys
 `d/dt ‖W X‖^{−2p} = −2pc + 2pc ‖W X‖²` (`NeimarkSackerCyclesReturn.inv_sqr_pow_bounds`):
 * for every `c` the unit circle is not crossed: `0 < ‖W X(t)‖ < 1` for all `t ≥ 0`
@@ -1217,7 +1222,10 @@ the Grönwall weight gives `(s − 1)² e^{2Kt}` non-decreasing for `K = 2|c| 2^
 * `c < 0`, **the exact limit**: `t ‖W X(t)‖^{2p} → 1/(2p|c|)`
   (`NeimarkSackerCyclesReturn.tendsto_mul_sqr_pow`), and if `z₁(0) ≠ 0`, for the full deviation
   from the re-phased cycle in the Euclidean norm `‖·‖₂` of `ℝ⁴`,
-  `t ‖X(t) − nsCycle(t + arg Z₁(0))‖₂^{2p} → 1/(2p|c|)` (`nsField_euclid_deviation`);
+  `t ‖X(t) − nsCycle(t + arg Z₁(0))‖₂^{2p} → 1/(2p|c|)` (`nsField_euclid_deviation`), and if
+  moreover `ω ≠ 0`, in the sup norm and for the orbital distance there is no limit:
+  `limsup t ‖X(t) − nsCycle(t + arg Z₁(0))‖^{2p} = limsup t infDist(X(t), range nsCycle)^{2p}
+  = 1/(2p|c|)` and the two `liminf` are `1/(2p|c|)/2^p`;
 * `c > 0`, **the escape time from every start**: for `0 < ρ < 1`, `‖W X(t)‖ < ρ` as long as
   `2pc t < ‖W X(0)‖^{−2p} − ρ^{−2p}`, and if `‖W X‖ ≤ ρ` on `[0, t]` then
   `2pc (1 − ρ²) t ≤ ‖W X(0)‖^{−2p} − ρ^{−2p}`; if `‖W X(0)‖ < ρ`, **the first exit time**
@@ -1228,7 +1236,7 @@ the Grönwall weight gives `(s − 1)² e^{2Kt}` non-decreasing for `K = 2|c| 2^
 @[tmio T, powerlib_foundation] theorem nsField_transverse_flow (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
     {X : ℝ → Fin 4 → ℝ}
     (hX : ∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t)
-    (h1 : sqr (pr1 (X 0)) ≤ 5) (h0 : 0 < ‖nsW (X 0)‖) (h2 : ‖nsW (X 0)‖ < 1) :
+    (h1 : sqr (pr1 (X 0)) ≤ 36) (h0 : 0 < ‖nsW (X 0)‖) (h2 : ‖nsW (X 0)‖ < 1) :
     (∀ t a b : ℝ, 0 ≤ t → (∀ σ ∈ Icc 0 t, a ≤ c * ‖nsW (X σ)‖ ^ 2 ∧ c * ‖nsW (X σ)‖ ^ 2 ≤ b) →
       (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - p * (2 * c) * t + p * (2 * a) * t ≤
           (‖nsW (X t)‖ ^ (2 * p))⁻¹ ∧
@@ -1238,7 +1246,16 @@ the Grönwall weight gives `(s − 1)² e^{2Kt}` non-decreasing for `K = 2|c| 2^
     (c < 0 → Tendsto (fun t => t * ‖nsW (X t)‖ ^ (2 * p)) atTop (𝓝 (1 / (p * -(2 * c)))) ∧
       (0 < sqr (pr1 (X 0)) → Tendsto (fun t => t * ‖(EuclideanSpace.equiv (Fin 4) ℝ).symm
         (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0)))))‖ ^ (2 * p)) atTop
-        (𝓝 (1 / (p * -(2 * c)))))) ∧
+        (𝓝 (1 / (p * -(2 * c)))) ∧
+      (ω ≠ 0 →
+        limsup (fun t => t * ‖X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))‖ ^ (2 * p))
+          atTop = 1 / (p * -(2 * c)) ∧
+        liminf (fun t => t * ‖X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))‖ ^ (2 * p))
+          atTop = 1 / (p * -(2 * c)) / 2 ^ p ∧
+        limsup (fun t => t * Metric.infDist (X t) (range nsCycle) ^ (2 * p)) atTop =
+          1 / (p * -(2 * c)) ∧
+        liminf (fun t => t * Metric.infDist (X t) (range nsCycle) ^ (2 * p)) atTop =
+          1 / (p * -(2 * c)) / 2 ^ p))) ∧
     (0 < c → (∀ a b : ℝ, 0 ≤ a → a ≤ b → ‖nsW (X a)‖ ≤ ‖nsW (X b)‖) ∧
       ∀ ρ : ℝ, 0 < ρ → ρ < 1 →
       (∀ t, 0 ≤ t → p * (2 * c) * t < (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹ →
@@ -1278,7 +1295,9 @@ the Grönwall weight gives `(s − 1)² e^{2Kt}` non-decreasing for `K = 2|c| 2^
     nlinarith [norm_nonneg (nsW (X t))]
   refine ⟨hbd, fun t ht => ⟨hpos t ht, hlt1 t ht⟩, fun hc => ?_,
     fun hc => ⟨fun a b ha hab => ?_, fun ρ hρ0 hρ1 => ?_⟩⟩
-  · refine ⟨?_, fun hz => (nsField_euclid_deviation ω c hp hc hXn hz h0 h2).2.1⟩
+  · refine ⟨?_, fun hz => ⟨(nsField_euclid_deviation ω c hp hc hXn hz h0 h2).2.1, fun hω => by
+      obtain ⟨e1, e2, -, e4, e5, -⟩ := (nsField_euclid_deviation ω c hp hc hXn hz h0 h2).2.2 hω
+      exact ⟨e1, e2, e4, e5⟩⟩⟩
     simp_rw [hnp]
     exact tendsto_mul_sqr_pow hp hc hy hs0 hs1
   · -- `(|z₂|² − 1)²` does not increase from `a` on (`c ≥ 0`), and `|z₂| < 1`: `|z₂|` grows
@@ -1411,7 +1430,8 @@ punctured disc at `i = T`. Then the first exit time `t*` of `‖W X‖` from the
     simp only [sqr, pr1_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [h0, h1']
     nlinarith
-  obtain ⟨hmono, hρ⟩ := (nsField_transverse_flow ω c hp hX h1 (by rw [hξx]; exact hxp)
+  obtain ⟨hmono, hρ⟩ := (nsField_transverse_flow ω c hp hX (h1.trans (by norm_num))
+    (by rw [hξx]; exact hxp)
     (by rw [hξx]; exact hxs.trans hs1)).2.2.2 hc
   obtain ⟨tₑ, htₑ, htₑ0, htₑs, hbelow, hlo, hhi⟩ :=
     (hρ s hs0 hs1).2.2 (by rw [hξx]; exact hxs)

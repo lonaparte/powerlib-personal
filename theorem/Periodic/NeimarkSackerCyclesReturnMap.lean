@@ -33,7 +33,9 @@ leaving open that every point of the section starts one. This module closes that
   `τ(ξ) = 2π − arg Z₁(ξ)` (`Z₁` turns with unit speed), so `|τ(ξ) − 2π| ≤ π ‖ξ − p‖`
   (`returnTime_eq_arg`, Jordan's inequality).
 * **Cut-off solutions** (`isIntegralCurveOn_of_cutoff`): a solution on `ℝ` of the cut-off field
-  from `|z₁|² ≤ 5`, `|z₂|² < 1` stays in the ball of radius `6` on `[0, ∞)` and solves `nsField`.
+  from `|z₁|² ≤ 36`, `|z₂|² < 1` stays in the ball of radius `6` (sup norm) on `[0, ∞)` and
+  solves `nsField`; `36` is the largest bound on `|z₁(0)|²` alone for which this holds for every
+  phase of `z₁(0)` (from `z₁(0) = (r, 0)`, `r > 6`, the start is outside the ball).
 
 Scope.
 * `ℝ⁴ = Fin 4 → ℝ` (sup norm), solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`); the
@@ -51,7 +53,8 @@ Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poinca
 a cycle), §4.7; Hirsch, Smale and Devaney, *Differential Equations, Dynamical Systems, and an
 Introduction to Chaos*, Ch. 8; the open item of `theorem/Periodic/NeimarkSackerCyclesReturn.lean`
 (Scope: "the existence of solutions for every initial point of the section is not shown here");
-wave-14 briefs H5b, item 1, and H5f, item 3 (the first return time off the section).
+wave-14 briefs H5b, item 1, and H5f, item 3 (the first return time off the section), and H5i,
+item 3 (cut-off solutions from `|z₁|² ≤ 36` instead of `≤ 5`).
 
 Results.
 * `contDiff_nsField`; `exists_solution_pr1`, `exists_solution_pr2` (private).
@@ -239,19 +242,20 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
 
 /-! ## The Poincaré map of the cut-off field -/
 
-/-- Solutions from `|z₁|² ≤ 5`, `|z₂|² < 1` stay in the ball `‖x‖ ≤ 6`. -/
+/-- Solutions from `|z₁|² ≤ 36`, `|z₂|² < 1` stay in the ball `‖x‖ ≤ 6` (sup norm):
+`| |z₁|² − 1 |` does not increase, so `|z₁(t)|² ≤ 36`, and `|z₂(t)|² ≤ 5`. -/
 @[tmio T, powerlib_foundation] private theorem norm_le_six_of_solution {ω c : ℝ} {p : ℕ}
     {x : ℝ → Fin 4 → ℝ} (hx : IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0))
-    (h1 : sqr (pr1 (x 0)) ≤ 5) (h2 : sqr (pr2 (x 0)) < 1) : ∀ t, 0 ≤ t → ‖x t‖ ≤ 6 := by
+    (h1 : sqr (pr1 (x 0)) ≤ 36) (h2 : sqr (pr2 (x 0)) < 1) : ∀ t, 0 ≤ t → ‖x t‖ ≤ 6 := by
   obtain ⟨hx1, hx2⟩ := isIntegralCurveOn_pr hx
-  have hb : ∀ z : Fin 2 → ℝ, sqr z ≤ 5 → ‖z‖ ≤ 3 := fun z hz => by
+  have hb : ∀ z : Fin 2 → ℝ, sqr z ≤ 36 → ‖z‖ ≤ 6 := fun z hz => by
     have := sq_norm_le_sqr z
     nlinarith [norm_nonneg z]
   intro t ht
-  have hs1 : sqr (pr1 (x t)) ≤ 5 := by
+  have hs1 : sqr (pr1 (x t)) ≤ 36 := by
     have h := abs_sqr_sub_one_le_of_solution (fun s => by nlinarith [sq_nonneg (s - 1)]) hx1 t ht
     have h0 := sqr_nonneg (pr1 (x 0))
-    have : |sqr (pr1 (x 0)) - 1| ≤ 4 := abs_le.2 ⟨by linarith, by linarith⟩
+    have : |sqr (pr1 (x 0)) - 1| ≤ 35 := abs_le.2 ⟨by linarith, by linarith⟩
     linarith [abs_le.1 (h.trans this)]
   have hs2 : sqr (pr2 (x t)) ≤ 5 := by
     have h0 := sqr_nonneg (pr2 (x 0))
@@ -270,17 +274,24 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
           mul_nonneg (mul_nonneg (pow_nonneg h2 p) h2) (by linarith)
         nlinarith) h2 t ht
       linarith
+  have ha := hb _ hs1
+  have hb2 := hb _ (by linarith)
   rw [← join_pr (x t)]
-  exact (norm_join_le _ _).trans (by linarith [hb _ hs1, hb _ hs2])
+  refine (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i => ?_
+  fin_cases i
+  · exact (norm_le_pi_norm (pr1 (x t)) 0).trans ha
+  · exact (norm_le_pi_norm (pr1 (x t)) 1).trans ha
+  · exact (norm_le_pi_norm (pr2 (x t)) 0).trans hb2
+  · exact (norm_le_pi_norm (pr2 (x t)) 1).trans hb2
 
 /-- **Solutions of the cut-off field are solutions of `nsField`.** A solution `X` on `ℝ` of the
-field cut off outside the ball of radius `6` with `|z₁(0)|² ≤ 5`, `|z₂(0)|² < 1` stays in that
+field cut off outside the ball of radius `6` with `|z₁(0)|² ≤ 36`, `|z₂(0)|² < 1` stays in that
 ball on `[0, ∞)` and solves `nsField ω c p` there (uniqueness for the smooth cut-off field and
 `norm_le_six_of_solution`). -/
 @[tmio T, powerlib_foundation] theorem isIntegralCurveOn_of_cutoff (ω c : ℝ) (p : ℕ)
     {X : ℝ → Fin 4 → ℝ}
     (hX : ∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t)
-    (h1 : sqr (pr1 (X 0)) ≤ 5) (h2 : sqr (pr2 (X 0)) < 1) :
+    (h1 : sqr (pr1 (X 0)) ≤ 36) (h2 : sqr (pr2 (X 0)) < 1) :
     (∀ t, 0 ≤ t → ‖X t‖ ≤ 6) ∧ IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0) := by
   set f := LocalField.localField (fun _ : ℝ => nsField ω c p) 6 0 with hfdef
   obtain ⟨x, hx0, hx, -⟩ := nsField_exists_unique ω c p h2
@@ -332,7 +343,7 @@ unit speed, `NeimarkSackerCyclesReturn.toComplex_planar_eq`), so `|τ ξ − 2π
   have hs1 : sqr (pr1 ξ) = ξ 0 ^ 2 + ξ 1 ^ 2 := by simp [sqr]
   have hs2 : sqr (pr2 ξ) = ξ 2 ^ 2 + ξ 3 ^ 2 := by simp [sqr]
   have h1' : 0 < sqr (pr1 ξ) := by rw [hs1]; nlinarith
-  have h1'' : sqr (pr1 ξ) ≤ 5 := by rw [hs1]; nlinarith
+  have h1'' : sqr (pr1 ξ) ≤ 36 := by rw [hs1]; nlinarith
   have h2' : sqr (pr2 ξ) < 1 := by rw [hs2]; nlinarith
   obtain ⟨x, hx0, hx, -⟩ := nsField_exists_unique ω c p h2'
   have hbd := norm_le_six_of_solution hx (by rw [hx0]; exact h1'') (by rw [hx0]; exact h2')
@@ -547,7 +558,7 @@ satisfies `|τ ξ − 2π| < π` and `Π ξ` lies on the section, with `τ ξ = 
   have hs1 : sqr (pr1 ξ) = ξ 0 ^ 2 := by simp [sqr, hξ1]
   have hs2 : sqr (pr2 ξ) = ξ 2 ^ 2 + ξ 3 ^ 2 := by simp [sqr]
   have h1' : 0 < sqr (pr1 ξ) := by rw [hs1]; nlinarith
-  have h1'' : sqr (pr1 ξ) ≤ 5 := by rw [hs1]; nlinarith
+  have h1'' : sqr (pr1 ξ) ≤ 36 := by rw [hs1]; nlinarith
   have h2' : sqr (pr2 ξ) < 1 := by rw [hs2]; nlinarith
   obtain ⟨x, hx0, hx, huniq⟩ := nsField_exists_unique ω c p h2'
   have hbd := norm_le_six_of_solution hx (by rw [hx0]; exact h1'') (by rw [hx0]; exact h2')
