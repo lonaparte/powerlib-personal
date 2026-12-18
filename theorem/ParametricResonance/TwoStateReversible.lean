@@ -46,6 +46,7 @@ Methods in the Theory of ODEs*, §4; Lamb–Roberts, Physica D 112 (1998));
 
 Results.
 * `refl` — the reflection `S = diag(1, −1)`.
+* `matX_cexField` — the Jacobian of the field in coordinates.
 * `two_state_reversible` — `2κ₃ + κ₁² = 0` for every `(b, d)`.
 * `two_state_kappa_three` — `κ₃ = 0` for every `(b, d)`.
 * `two_state_conic_kappa_four` — on the conic `κ₀ = ⋯ = κ₃ = 0`.
@@ -202,8 +203,9 @@ def refl : Matrix X₂ X₂ ℝ := fromBlocks !![1, 0; 0, -1] 0 0 0
   · refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_
     rw [Real.norm_eq_abs, ← refl_apply_abs, ← Real.norm_eq_abs]; exact norm_le_pi_norm _ i
 
-/-- The Jacobian of the field in coordinates. -/
-@[tmio T, powerlib_foundation] private theorem matX_cexField (b d : ℝ) (q : (X₂ → ℝ) × ℝ) :
+/-- The Jacobian of the field in coordinates: `∂ₓF(z, w) = (0, −1; 1 + 2z₀ + 3b z₀² − d z₁²,
+−2d z₀ z₁)`. -/
+@[tmio T, powerlib_foundation] theorem matX_cexField (b d : ℝ) (q : (X₂ → ℝ) × ℝ) :
     matX (cexField b d) q = fromBlocks !![0, -1; 1 + 2 * q.1 (Sum.inl 0) +
       3 * b * q.1 (Sum.inl 0) ^ 2 - d * q.1 (Sum.inl 1) ^ 2,
       -(2 * d * q.1 (Sum.inl 0) * q.1 (Sum.inl 1))] 0 0 0 := by

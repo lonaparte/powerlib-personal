@@ -1036,6 +1036,7 @@ import theorem.ParametricResonance.TwoStateConicAllOrders
 import theorem.ParametricResonance.TwoStateReversible
 import theorem.ParametricResonance.TwoStateOrbitSixth
 import theorem.ParametricResonance.JacobianCoeffApprox
+import theorem.ParametricResonance.TwoStateJacobianSixth
 import theorem.ParametricResonance.ThreeStateFifthOrder
 import theorem.ParametricResonance.ThreeStateFifthHarmonics
 import theorem.ParametricResonance.ThreeStateFifthShift
