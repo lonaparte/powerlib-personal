@@ -86,8 +86,10 @@ Scope.
   are not given by a formula.
 * The verdict in terms of `lim harmG Gₘ k` needs no bound on the individual harmonic
   coefficients: `2 Re a_{j+1}` and `harmG Gₘ j` (`j ≤ N`) converge because they are polynomials
-  in the coefficients of `τ`, `δ`, which converge (`coupled_harmG_tendsto`). Not covered:
-  convergence of `Im aG Gₘ j` and of `bG Gₘ j` themselves (`j ≥ 2`).
+  in the coefficients of `τ`, `δ`, which converge (`coupled_harmG_tendsto`). At `j = 2`, `aG Gₘ 2`
+  and `bG Gₘ 2` themselves converge, with explicit limits
+  (`CoupledSecondCoeffs.coupled_two_tendsto`). Not covered: convergence of `Im aG Gₘ j` and of
+  `bG Gₘ j` themselves for `j ≥ 3`.
 * Not covered: whether a fixed finite truncation `|h| ≤ H` of remainders with infinitely many
   harmonics already gives `κₖ` exactly; the results above identify `κₖ` as a limit of
   truncations, which needs no such claim.

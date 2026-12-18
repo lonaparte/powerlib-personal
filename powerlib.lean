@@ -1020,6 +1020,7 @@ import theorem.ParametricResonance.GradedHarmonic
 import theorem.ParametricResonance.CoupledThirdOrder
 import theorem.ParametricResonance.SeriesContinuity
 import theorem.ParametricResonance.CoupledAllOrders
+import theorem.ParametricResonance.CoupledSecondCoeffs
 import theorem.ParametricResonance.DefectiveMultipliers
 import theorem.ParametricResonance.ForcedOrbitMultiplierRates
 import theorem.ParametricResonance.EffectiveMatrixIdentification
