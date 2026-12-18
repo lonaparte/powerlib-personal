@@ -24,8 +24,9 @@ are the Jordan resolvents
 * Verdicts (`jordan_fifth_order`, in physical coordinates `physical_jordan_fifth_order`): on the
   first-order boundary with `blockMixed = 0` and the Jordan-form `resThirdK = resFourthK = 0`, the
   sign of the Jordan-form `resFifthK` decides (inside the unit circle / Floquet unstable, all
-  small `ε > 0`); in physical coordinates also the critical multiplier
-  `−1 − (T resFifthK/(2 shiftRe B)) ε⁵ + O(ε⁶)`.
+  small `ε > 0`); the same sum gives the frame exponent `κ₄ = T resFifthK/(2(shiftRe B − s))`
+  and the critical multiplier `−1 − (T resFifthK/(2(shiftRe B − s))) ε⁵ + O(ε⁶)`, in physical
+  coordinates `−1 − (T resFifthK/(2 shiftRe B)) ε⁵ + O(ε⁶)`.
 
 Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite) with a stable block in complex
@@ -38,7 +39,8 @@ open in `theorem/ParametricResonance/ModalFifthOrder.lean`, Scope);
 `JordanStableBlock.jordanRes_cube`, `JordanStableBlock.pow_mul_pow`,
 `JordanStableBlock.res_conj_jordan`, `JordanStableBlock.core_jordan`,
 `JordanStableBlock.spectralRadius_expS_jordan`, `ModalFifthModes.res_stab5`,
-`ModalFifthOrder.resolvent_fifth_order`, `ModalFifthOrder.physical_resolvent_fifth_order`
+`ModalFifthOrder.resolvent_fifth_order`, `ModalFifthOrder.resolvent_fifth_kappa`,
+`ModalFifthOrder.resolvent_fifth_multiplier`, `ModalFifthOrder.physical_resolvent_fifth_order`
 (`theorem/ParametricResonance/JordanStableBlock.lean`,
 `theorem/ParametricResonance/ModalFifthModes.lean`,
 `theorem/ParametricResonance/ModalFifthOrder.lean`); the resolvent of a Jordan block (Kato,
@@ -51,7 +53,8 @@ Results.
   `pathW_jordanRes_RRRKR`, `pathW_jordanRes_RRRR` — the four-resolvent words as modal sums.
 * `coeffs5_jordan`, `fifthK_jordan`, `core_fifth_jordan` — the fifth-order coefficients and
   quantity with the Jordan resolvents.
-* `jordan_fifth_order`, `physical_jordan_fifth_order` — the verdicts.
+* `jordan_fifth_order`, `physical_jordan_fifth_order` — the verdicts, `κ₄` and the critical
+  multiplier.
 
 Corrections.
 None: an extension (the fifth order of `JordanStableBlock`).
@@ -69,7 +72,8 @@ open BlockAllOrdersHarmonic (aS bS)
 open AllOrdersIdentification (harmK)
 open ModalFourthOrder (pathW resFourthK res_stab4 core_fourth_resolvent_form)
 open ModalFifthOrder (resA5 resB5 resFifthK coeffs5_resolvent_form fifthK_resolvent_form
-  core_fifth_resolvent_form resolvent_fifth_order physical_resolvent_fifth_order)
+  core_fifth_resolvent_form resolvent_fifth_order resolvent_fifth_kappa resolvent_fifth_multiplier
+  physical_resolvent_fifth_order)
 open ModalFifthModes (res_stab5)
 open JordanStableBlock (jordanRes jordanRes_sq jordanRes_cube pow_mul_pow res_conj_jordan
   core_jordan spectralRadius_expS_jordan)
@@ -391,7 +395,11 @@ the sign of `resFifthK` at the same data — a finite sum over the modes (`pathW
 `pathW_jordanRes_RKRRR`, `pathW_jordanRes_RRKRR`, `pathW_jordanRes_RRRKR`, `pathW_jordanRes_RRRR`,
 …) —
 decides: positive puts every Floquet multiplier inside the unit circle, negative gives Floquet
-instability, for all small `ε > 0`. -/
+instability, for all small `ε > 0`. The size of the effect is the same Jordan-form sum: the frame
+exponents `κ_j` vanish for `j < 4`, `κ₄ = T resFifthK/(2(shiftRe B − s))` (`T = 2π/ω`), and there
+is `K ≥ 0` such that for all small `ε > 0` the monodromy has a real eigenvalue within `K ε⁶` of
+`−1 − (T resFifthK/(2(shiftRe B − s))) ε⁵` (`ModalFifthOrder.resolvent_fifth_kappa`,
+`ModalFifthOrder.resolvent_fifth_multiplier`, `core_fifth_jordan`). -/
 @[tmio T, powerlib_foundation] theorem jordan_fifth_order {s d ω : ℝ} (hω : 0 < ω)
     {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ}
     (hWV : W * V = 1) (hAs : As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
@@ -413,7 +421,20 @@ instability, for all small `ε > 0`. -/
       (resFifthK (ω / 2) (jordanRes (ω / 2) lam N q) (stab W V (coreC s d B))
           (stab W V (coreP A)) (stab W V (coreP (A.map star))) < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) := by
+          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) ∧
+      (∀ j < 4, BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
+        (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) j = 0) ∧
+      BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
+          (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) 4 =
+        2 * Real.pi / ω * resFifthK (ω / 2) (jordanRes (ω / 2) lam N q) (stab W V (coreC s d B))
+          (stab W V (coreP A)) (stab W V (coreP (A.map star))) / (2 * (shiftRe B - s)) ∧
+      ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
+        (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) -
+          Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).det =
+            0 ∧
+        |μ - (-1 - 2 * Real.pi / ω * resFifthK (ω / 2) (jordanRes (ω / 2) lam N q)
+            (stab W V (coreC s d B)) (stab W V (coreP A)) (stab W V (coreP (A.map star))) /
+            (2 * (shiftRe B - s)) * ε ^ 5)| ≤ K * ε ^ 6 := by
   have hρ := spectralRadius_expS_jordan hWV hAs hlam hc hN (T := 2 * Real.pi / ω) (by positivity)
   have hl : ∀ i, (lam i).re ≠ 0 := fun i => (hlam i).ne
   have hJ := core_jordan s d ω hWV hAs hl hc hN A B
@@ -426,7 +447,11 @@ instability, for all small `ε > 0`. -/
     rw [← core_fourth_resolvent_form s d ω As A B, hJ.2.2]
     exact hk4
   have h := resolvent_fifth_order hω As A B hρ hs hb hm hk' hk4'
-  rwa [← core_fifth_resolvent_form s d ω As A B, core_fifth_jordan s d ω hWV hAs hl hc hN A B] at h
+  have hκ := resolvent_fifth_kappa hω As A B hρ hs hb hm hk' hk4'
+  have hμ := resolvent_fifth_multiplier hω As A B hρ hs hb hm hk' hk4'
+  rw [← core_fifth_resolvent_form s d ω As A B,
+    core_fifth_jordan s d ω hWV hAs hl hc hN A B] at h hκ hμ
+  exact ⟨h.1, h.2, hκ.1, hκ.2, hμ⟩
 
 /-- **The fifth-order verdict and critical multiplier in physical coordinates for a stable block
 in Jordan form.** Let `Q A₀c P = diag(complexSymm(0, ω/2), A_s)` (`P Q = Q P = 1`),

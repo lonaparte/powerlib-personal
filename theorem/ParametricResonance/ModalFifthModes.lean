@@ -19,16 +19,18 @@ form for a diagonalizable `A_s = V diag(λ) W`, as `ModalFourthOrder` does at fo
   `pathW_modalRes_RKRKRR`, `pathW_modalRes_RKRRKR`, `pathW_modalRes_RRKRKR`, `pathW_modalRes_RKRRR`,
   `pathW_modalRes_RRKRR`, `pathW_modalRes_RRRKR`, `pathW_modalRes_RRRR`): the eight word shapes of
   `resA5`, `resB5` through four resolvents (runs `R(m)^r` of equal resolvents separated by
-  stable–stable blocks), with the poles `(jmν − λᵢ)^r`. The words through at most three resolvents are
-  `ModalThirdOrder.path1_modalRes`, `pathSq_modalRes`, `path2_modalRes` and
+  stable–stable blocks), with the poles `(jmν − λᵢ)^r`. The words through at most three
+  resolvents are `ModalThirdOrder.path1_modalRes`, `pathSq_modalRes`, `path2_modalRes` and
   `ModalFourthOrder.pathW_modalRes`, `pathW_modalRes_RRKR`, `pathW_modalRes_RKRR`,
   `pathW_modalRes_RRR`.
 * Verdicts (`modal_fifth_order`, in physical coordinates `physical_modal_fifth_order`): for
   `A_s = V diag(λ) W`, `Re λᵢ < 0`, on the first-order boundary with
   `BlockCoreClosedForm.blockMixed = 0` and the modal `ModalThirdOrder.resThirdK = 0`,
   `ModalFourthOrder.resFourthK = 0`, the sign of the modal sum `resFifthK` decides (inside the
-  unit circle / Floquet unstable, all small `ε > 0`); in physical coordinates also the critical
-  multiplier `−1 − (T resFifthK/(2 shiftRe B)) ε⁵ + O(ε⁶)`.
+  unit circle / Floquet unstable, all small `ε > 0`); the same modal sum gives the frame exponent
+  `κ₄ = T resFifthK/(2(shiftRe B − s))` and the critical multiplier
+  `−1 − (T resFifthK/(2(shiftRe B − s))) ε⁵ + O(ε⁶)`, in physical coordinates
+  `−1 − (T resFifthK/(2 shiftRe B)) ε⁵ + O(ε⁶)`.
 
 Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite) with real harmonic data;
@@ -39,7 +41,9 @@ Scope.
 
 Source: the wave-14 question of this library (the explicit mode sums at fifth order, left open in
 `theorem/ParametricResonance/ModalFifthOrder.lean`, Scope);
-`ModalFifthOrder.coeffs5_resolvent_form`, `ModalFifthOrder.fifthK_resolvent_form`, `ModalFifthOrder.core_fifth_resolvent_form`,
+`ModalFifthOrder.coeffs5_resolvent_form`, `ModalFifthOrder.fifthK_resolvent_form`,
+`ModalFifthOrder.core_fifth_resolvent_form`, `ModalFifthOrder.resolvent_fifth_kappa`,
+`ModalFifthOrder.resolvent_fifth_multiplier`,
 `ModalFifthOrder.resolvent_fifth_order`, `ModalFifthOrder.physical_resolvent_fifth_order`,
 `ModalFourthOrder.res_stab4`, `ModalFourthOrder.mulVec_stab`, `ModalFourthOrder.dot_stab`,
 `ModalThirdOrder.res_conj_modal`, `ModalThirdOrder.spectralRadius_expS_modal`
@@ -56,7 +60,8 @@ Results.
 * `pathW_modalRes_RKRKRKR`, `pathW_modalRes_RKRKRR`, `pathW_modalRes_RKRRKR`,
   `pathW_modalRes_RRKRKR`, `pathW_modalRes_RKRRR`, `pathW_modalRes_RRKRR`, `pathW_modalRes_RRRKR`,
   `pathW_modalRes_RRRR` — the four-resolvent words as sums over the modes.
-* `modal_fifth_order`, `physical_modal_fifth_order` — the verdicts.
+* `modal_fifth_order`, `physical_modal_fifth_order` — the verdicts, `κ₄` and the critical
+  multiplier.
 
 Corrections.
 None: an extension (the modal sums of `ModalFifthOrder`).
@@ -78,7 +83,8 @@ open ModalFourthOrder (pathW resFourthK res_stab4 mulVec_stab dot_stab core_four
 open ModalFifthHarmonicsNeg (resC4m3 resC4m1)
 open ModalFifthHarmonicsPos (resC4p1 resC4p3)
 open ModalFifthOrder (resA5 resB5 resFifthK coeffs5_resolvent_form fifthK_resolvent_form
-  core_fifth_resolvent_form resolvent_fifth_order physical_resolvent_fifth_order)
+  core_fifth_resolvent_form resolvent_fifth_order resolvent_fifth_kappa resolvent_fifth_multiplier
+  physical_resolvent_fifth_order)
 open BlockAveraging (shiftRe shiftIm)
 open TwoToOne (left right)
 
@@ -377,7 +383,12 @@ sums over the modes.** For `BlockAveraging.fullN s d ω A_s A B 0 ε` with `A_s 
 `ModalThirdOrder.resThirdK = 0`, `ModalFourthOrder.resFourthK = 0` at
 `(ω/2, modalRes (ω/2) λ, stab W V (coreC s d B), stab W V (coreP A), stab W V (coreP Ā))`: the
 sign of the modal sum `resFifthK` at the same data decides — positive puts every Floquet
-multiplier inside the unit circle, negative gives Floquet instability, for all small `ε > 0`. -/
+multiplier inside the unit circle, negative gives Floquet instability, for all small `ε > 0`.
+The size of the effect is the same modal sum: the frame exponents `κ_j` vanish for `j < 4`,
+`κ₄ = T resFifthK/(2(shiftRe B − s))` (`T = 2π/ω`), and there is `K ≥ 0` such that for all small
+`ε > 0` the monodromy has a real eigenvalue within `K ε⁶` of
+`−1 − (T resFifthK/(2(shiftRe B − s))) ε⁵` (`ModalFifthOrder.resolvent_fifth_kappa`,
+`ModalFifthOrder.resolvent_fifth_multiplier`, `core_fifth_modal`). -/
 @[tmio T, powerlib_foundation] theorem modal_fifth_order {s d ω : ℝ} (hω : 0 < ω)
     {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
     (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0)
@@ -398,7 +409,20 @@ multiplier inside the unit circle, negative gives Floquet instability, for all s
       (resFifthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B))
           (stab W V (coreP A)) (stab W V (coreP (A.map star))) < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) := by
+          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) ∧
+      (∀ j < 4, BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
+        (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) j = 0) ∧
+      BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
+          (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) 4 =
+        2 * Real.pi / ω * resFifthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B))
+          (stab W V (coreP A)) (stab W V (coreP (A.map star))) / (2 * (shiftRe B - s)) ∧
+      ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
+        (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) -
+          Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).det =
+            0 ∧
+        |μ - (-1 - 2 * Real.pi / ω * resFifthK (ω / 2) (modalRes (ω / 2) lam)
+            (stab W V (coreC s d B)) (stab W V (coreP A)) (stab W V (coreP (A.map star))) /
+            (2 * (shiftRe B - s)) * ε ^ 5)| ≤ K * ε ^ 6 := by
   have hρ := spectralRadius_expS_modal hWV hAs hlam (T := 2 * Real.pi / ω) (by positivity)
   have hl : ∀ i, (lam i).re ≠ 0 := fun i => (hlam i).ne
   have hk' : resThirdK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A)
@@ -410,7 +434,10 @@ multiplier inside the unit circle, negative gives Floquet instability, for all s
     rw [← core_fourth_resolvent_form s d ω As A B, core_fourth_modal s d ω hWV hAs hl A B]
     exact hk4
   have h := resolvent_fifth_order hω As A B hρ hs hb hm hk' hk4'
-  rwa [← core_fifth_resolvent_form s d ω As A B, core_fifth_modal s d ω hWV hAs hl A B] at h
+  have hκ := resolvent_fifth_kappa hω As A B hρ hs hb hm hk' hk4'
+  have hμ := resolvent_fifth_multiplier hω As A B hρ hs hb hm hk' hk4'
+  rw [← core_fifth_resolvent_form s d ω As A B, core_fifth_modal s d ω hWV hAs hl A B] at h hκ hμ
+  exact ⟨h.1, h.2, hκ.1, hκ.2, hμ⟩
 
 end Modal
 
