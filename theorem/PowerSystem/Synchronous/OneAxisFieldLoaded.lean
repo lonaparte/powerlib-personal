@@ -34,6 +34,10 @@ With the pump `g = u A₁ r̄` (`pump`), for all small `ε > 0` the forced orbit
   (`orbit_exp_stable`);
 * `|λ₁|² < |g/2|²` or `D̂ < 0`: it is Floquet unstable and unstable for the nonlinear machine
   (`orbit_unstable`);
+* the three theorems state the threshold in closed form: `|g/2|² − |λ₁|²` is a positive factor
+  times `(V̂/T'_{d0})² ω₀² (K₂/(2H))² W − 36 ν⁶ (4ν² + σ²)(D̂/(2H))²`,
+  `W = (ω₀K₁δ/(2H) − 3 cot δ₀ (1/τ² − σ/τ − ν²))² + 4ν²(D₀/(2H))² cot²δ₀`
+  (`pump_norm_sq`, `thresholdSign_eq`, `shift_norm_sq`);
 * on the boundary `|g/2|² = |λ₁|²`, `D̂ > 0`: its stability is decided by the sign of the
   second-order quantity `Δ = orbitMixed P Q (−σ) 2ν A₀' A₁ A₂` of the machine's modal data,
   `Δ = (π/ν) Φ` (`orbit_at_threshold`), with the second-order data in closed form:
@@ -803,109 +807,6 @@ with `w₀ = −∂ₓF(q₀)⁻¹ hZero`, `w₁ = (2jνI − ∂ₓF(q₀))⁻�
   obtain ⟨hQP, hPQ, hA0, hL, hR⟩ := BlockAveraging.modal_three hν.ne' hr hu hur hr3 hu3 hur3
   refine ⟨hQP, hPQ, ?_, ThreeStateThirdOrder.rho_one hν (neg_lt_zero.2 hσ), hL, hR⟩
   rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]
-
-/-- **Below the threshold the nonlinear forced orbit is locally exponentially stable.** At the
-Hopf point, for `D̂ > 0` and `|g/2|² < |λ₁|² = (D̂/(4H))²(1/τ² + ν²)/(σ² + ν²)`, for all small
-`ε > 0` the driven loaded machine has a periodic solution `y` (deviation from the operating
-point, period `π/ν`, `‖y‖ ≤ cε`), and every solution starting close to it converges to it
-exponentially (`ForcedOrbit.smooth_orbit_exp_three_stable`). -/
-@[tmio M, powerlib_domain] theorem orbit_exp_stable (hH : 0 < m.H) (hT : 0 < m.Td0)
-    (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
-    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
-    (hσ : 0 < m.sigma) (hD : 0 < m.Dh)
-    (hthr : ‖m.pump / 2‖ ^ 2 <
-      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))) :
-    ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
-      (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-      (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
-        m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) ∧
-      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 3 → ℝ),
-        IsIntegralCurveOn x (fun t v => m.field (m.point.1 + v,
-          m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ v))
-          (Ici s) →
-        ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
-          ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
-  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := m.eigen_data hH hT ha hq hd hω hν hD0 hβ hγ
-  obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
-  refine ForcedOrbit.smooth_orbit_exp_three_stable
-    (m.contDiff_field ha.ne' hq.ne').contDiffAt m.field_point hν (neg_lt_zero.2 hσ) hr hu hur
-    hr3 hu3 hur3 (m.forced_response hH hT ha hq hd hν hβ hγ) _ ?_ ?_
-  · rw [hre]
-    have : 0 < (m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2) := by positivity
-    have : 0 < m.Dh / (4 * m.H) := by positivity
-    nlinarith
-  · rw [hnorm, m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne']
-    exact hthr
-
-/-- **Above the threshold, or with negative residual damping, the nonlinear forced orbit is
-unstable.** At the Hopf point, for `|λ₁|² < |g/2|²` (parametric resonance) or `D̂ < 0`, for all
-small `ε > 0` the driven loaded machine has a periodic solution `y` with `‖y‖ ≤ cε`, and every such
-solution has a Floquet multiplier outside the unit circle and is unstable: from every initial time
-solutions starting arbitrarily close to it leave a fixed neighbourhood
-(`ForcedOrbit.smooth_orbit_floquet_three_unstable`,
-`NegativeDamping.smooth_orbit_floquet_unstable_damping`, `ForcedOrbitSecond.smooth_orbit_L0`). -/
-@[tmio M, powerlib_domain] theorem orbit_unstable (hH : 0 < m.H) (hT : 0 < m.Td0)
-    (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
-    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
-    (hσ : 0 < m.sigma)
-    (h : (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) <
-      ‖m.pump / 2‖ ^ 2 ∨ m.Dh < 0) :
-    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
-        (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-        ∀ t, HasDerivAt y (m.field (m.point.1 + y t,
-          m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) →
-        (∀ t, ‖y t‖ ≤ c * ε) →
-        (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
-          m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJ m.field m.point m.Vh (2 * m.ν)
-          m.shiftMatrix ε t (y t)) (2 * Real.pi / (2 * m.ν)) ∧
-        ∀ s, ∃ η, 0 < η ∧ ∀ δ, 0 < δ → ∃ (x : ℝ → Fin 3 → ℝ) (t : ℝ), s ≤ t ∧
-          IsIntegralCurveOn x (fun t v => m.field (m.point.1 + v,
-            m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ v))
-            (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖ := by
-  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := m.eigen_data hH hT ha hq hd hω hν hD0 hβ hγ
-  obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
-  have hF := (m.contDiff_field ha.ne' hq.ne' (n := 3)).contDiffAt (x := m.point)
-  have hz := m.forced_response hH hT ha hq hd hν hβ hγ
-  have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
-  have hfl : ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
-        (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
-        ∀ t, HasDerivAt y (m.field (m.point.1 + y t,
-          m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) ∧
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) →
-        (∀ t, ‖y t‖ ≤ c * ε) →
-        (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
-          m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) →
-        Periodic.FloquetUnstable (fun t => smJ m.field m.point m.Vh (2 * m.ν)
-          m.shiftMatrix ε t (y t)) (2 * Real.pi / (2 * m.ν)) := by
-    rcases h with hthr | hD
-    · refine ForcedOrbit.smooth_orbit_floquet_three_unstable hF m.field_point hν
-        (neg_lt_zero.2 hσ) hr hu hur hr3 hu3 hur3 hz _ ?_
-      rw [hnorm, m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne']
-      exact hthr
-    · obtain ⟨hPQ, hQP, hA0, hsr, hL, hR⟩ :=
-        m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
-      refine NegativeDamping.smooth_orbit_floquet_unstable_damping hF m.field_point hω2 hQP hPQ _
-        hA0 hsr hz _ ?_
-      rw [hL, hR, hre]
-      have : 0 < (m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2) := by positivity
-      have : m.Dh / (4 * m.H) < 0 := div_neg_of_neg_of_pos hD (by positivity)
-      nlinarith
-  obtain ⟨c, hc, hex, hun⟩ := hfl
-  refine ⟨c, hc, hex, ?_⟩
-  filter_upwards [hun, ForcedOrbitSecond.smooth_orbit_L0 hF m.field_point m.Vh hω2
-    m.shiftMatrix c] with ε h1 h2
-  intro y hp hb hy
-  exact ⟨h1 y hp hb hy, (h2 y hp hb hy).2 (h1 y hp hb hy)⟩
 
 /-- The second-order part of the variational matrix along the forced orbit,
 `A₂(t) = D_x(∂ₓF)(q₀) y₂(t) + ½ D²(∂ₓF)(q₀)[k(t), k(t)]` with `k = Re{z e^{2jνt}}`. -/
@@ -1919,8 +1820,164 @@ so the threshold `|g/2|² = |λ₁|²` reads `(V̂/T'_{d0})² ω₀² (K₂/(2H)
   · rw [hpump, hes]
     ring
 
+/-- The threshold in closed form: `|g/2|² − |λ₁|²` is the positive factor
+`(1/τ² + ν²)/(144 ν⁶ (ν² + σ²)(4ν² + σ²))` times
+`(V̂/T'_{d0})² ω₀² (K₂/(2H))² ((ω₀K₁δ/(2H) − 3 cot δ₀ (1/τ² − σ/τ − ν²))² +
+4ν²(D₀/(2H))² cot²δ₀) − 36 ν⁶ (4ν² + σ²)(D̂/(2H))²` (`pump_norm_sq`, `thresholdSign_eq`,
+`shift_norm_sq`). -/
+@[tmio M, powerlib_domain] private theorem threshold_gap (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
+    (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) :
+    ‖m.pump / 2‖ ^ 2 -
+        (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) =
+      (1 / m.tau ^ 2 + m.ν ^ 2) /
+          (144 * m.ν ^ 6 * (m.ν ^ 2 + m.sigma ^ 2) * (4 * m.ν ^ 2 + m.sigma ^ 2)) *
+        ((m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
+            ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
+              (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
+              4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) -
+          36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2) := by
+  have hτ : 0 < m.tau := by
+    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  obtain ⟨-, -, hM⟩ := m.thresholdSign_eq hH hT ha hd hν hD0 hβ hγ
+  have h2 : (‖(2 : ℂ)‖ : ℝ) = 2 := by simp
+  rw [norm_div, div_pow, m.pump_norm_sq hH hT ha hd hω hν hD0 hβ hγ hσ, hM, h2]
+  have hν0 : m.ν ≠ 0 := hν.ne'
+  have hH0 : m.H ≠ 0 := hH.ne'
+  have h1 : m.ν ^ 2 + m.sigma ^ 2 ≠ 0 := by positivity
+  have h3 : m.sigma ^ 2 + m.ν ^ 2 ≠ 0 := by positivity
+  field_simp
+  ring
+
+/-- **Below the threshold the nonlinear forced orbit is locally exponentially stable.** At the
+Hopf point, for `D̂ > 0` below the threshold in closed form,
+`(V̂/T'_{d0})² ω₀² (K₂/(2H))² W < 36 ν⁶ (4ν² + σ²)(D̂/(2H))²` with
+`W = (ω₀K₁δ/(2H) − 3 cot δ₀ (1/τ² − σ/τ − ν²))² + 4ν²(D₀/(2H))² cot²δ₀` (equivalent to
+`|g/2|² < |λ₁|² = (D̂/(4H))²(1/τ² + ν²)/(σ² + ν²)` by `pump_norm_sq`, `thresholdSign_eq` and
+`shift_norm_sq`), for all small `ε > 0` the driven loaded machine has a periodic solution `y`
+(deviation from the operating point, period `π/ν`, `‖y‖ ≤ cε`), and every solution starting
+close to it converges to it exponentially (`ForcedOrbit.smooth_orbit_exp_three_stable`). -/
+@[tmio M, powerlib_domain] theorem orbit_exp_stable (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) (hD : 0 < m.Dh)
+    (hthr : (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
+        ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
+          (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
+          4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) <
+      36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2) :
+    ∃ c, 0 ≤ c ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
+      (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+      (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
+        m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) ∧
+      ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 3 → ℝ),
+        IsIntegralCurveOn x (fun t v => m.field (m.point.1 + v,
+          m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ v))
+          (Ici s) →
+        ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
+          ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
+  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := m.eigen_data hH hT ha hq hd hω hν hD0 hβ hγ
+  obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
+  have hτ : 0 < m.tau := by
+    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  refine ForcedOrbit.smooth_orbit_exp_three_stable
+    (m.contDiff_field ha.ne' hq.ne').contDiffAt m.field_point hν (neg_lt_zero.2 hσ) hr hu hur
+    hr3 hu3 hur3 (m.forced_response hH hT ha hq hd hν hβ hγ) _ ?_ ?_
+  · rw [hre]
+    have : 0 < (m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2) := by positivity
+    have : 0 < m.Dh / (4 * m.H) := by positivity
+    nlinarith
+  · have hlt : ‖m.pump / 2‖ ^ 2 <
+        (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by
+      rw [← sub_neg, m.threshold_gap hH hT ha hd hω hν hD0 hβ hγ hσ]
+      exact mul_neg_of_pos_of_neg (by positivity) (sub_neg.2 hthr)
+    rw [hnorm, m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne']
+    exact hlt
+
+/-- **Above the threshold, or with negative residual damping, the nonlinear forced orbit is
+unstable.** At the Hopf point, above the threshold in closed form,
+`36 ν⁶ (4ν² + σ²)(D̂/(2H))² < (V̂/T'_{d0})² ω₀² (K₂/(2H))² W` with `W` as in `orbit_exp_stable`
+(equivalently `|λ₁|² < |g/2|²`, parametric resonance), or `D̂ < 0`, for all
+small `ε > 0` the driven loaded machine has a periodic solution `y` with `‖y‖ ≤ cε`, and every such
+solution has a Floquet multiplier outside the unit circle and is unstable: from every initial time
+solutions starting arbitrarily close to it leave a fixed neighbourhood
+(`ForcedOrbit.smooth_orbit_floquet_three_unstable`,
+`NegativeDamping.smooth_orbit_floquet_unstable_damping`, `ForcedOrbitSecond.smooth_orbit_L0`). -/
+@[tmio M, powerlib_domain] theorem orbit_unstable (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma)
+    (h : 36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2 <
+      (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
+        ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
+          (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
+          4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) ∨ m.Dh < 0) :
+    ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
+        (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (m.field (m.point.1 + y t,
+          m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) →
+        (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
+          m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) →
+        Periodic.FloquetUnstable (fun t => smJ m.field m.point m.Vh (2 * m.ν)
+          m.shiftMatrix ε t (y t)) (2 * Real.pi / (2 * m.ν)) ∧
+        ∀ s, ∃ η, 0 < η ∧ ∀ δ, 0 < δ → ∃ (x : ℝ → Fin 3 → ℝ) (t : ℝ), s ≤ t ∧
+          IsIntegralCurveOn x (fun t v => m.field (m.point.1 + v,
+            m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ v))
+            (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖ := by
+  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := m.eigen_data hH hT ha hq hd hω hν hD0 hβ hγ
+  obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
+  have hF := (m.contDiff_field ha.ne' hq.ne' (n := 3)).contDiffAt (x := m.point)
+  have hz := m.forced_response hH hT ha hq hd hν hβ hγ
+  have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
+  have hτ : 0 < m.tau := by
+    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  have hfl : ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
+        (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+        ∀ t, HasDerivAt y (m.field (m.point.1 + y t,
+          m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) ∧
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ, (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) →
+        (∀ t, ‖y t‖ ≤ c * ε) →
+        (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
+          m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) →
+        Periodic.FloquetUnstable (fun t => smJ m.field m.point m.Vh (2 * m.ν)
+          m.shiftMatrix ε t (y t)) (2 * Real.pi / (2 * m.ν)) := by
+    rcases h with hthr | hD
+    · refine ForcedOrbit.smooth_orbit_floquet_three_unstable hF m.field_point hν
+        (neg_lt_zero.2 hσ) hr hu hur hr3 hu3 hur3 hz _ ?_
+      have hlt : (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) <
+          ‖m.pump / 2‖ ^ 2 := by
+        rw [← sub_pos, m.threshold_gap hH hT ha hd hω hν hD0 hβ hγ hσ]
+        exact mul_pos (by positivity) (sub_pos.2 hthr)
+      rw [hnorm, m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne']
+      exact hlt
+    · obtain ⟨hPQ, hQP, hA0, hsr, hL, hR⟩ :=
+        m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
+      refine NegativeDamping.smooth_orbit_floquet_unstable_damping hF m.field_point hω2 hQP hPQ _
+        hA0 hsr hz _ ?_
+      rw [hL, hR, hre]
+      have : 0 < (m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2) := by positivity
+      have : m.Dh / (4 * m.H) < 0 := div_neg_of_neg_of_pos hD (by positivity)
+      nlinarith
+  obtain ⟨c, hc, hex, hun⟩ := hfl
+  refine ⟨c, hc, hex, ?_⟩
+  filter_upwards [hun, ForcedOrbitSecond.smooth_orbit_L0 hF m.field_point m.Vh hω2
+    m.shiftMatrix c] with ε h1 h2
+  intro y hp hb hy
+  exact ⟨h1 y hp hb hy, (h2 y hp hb hy).2 (h1 y hp hb hy)⟩
+
 /-- **On the threshold the nonlinear forced orbit is decided at second order, with the
-second-order data in closed form.** At the Hopf point, for `D̂ > 0` and `|g/2|² = |λ₁|²`: the
+second-order data in closed form.** At the Hopf point, for `D̂ > 0` on the threshold in closed
+form, `(V̂/T'_{d0})² ω₀² (K₂/(2H))² W = 36 ν⁶ (4ν² + σ²)(D̂/(2H))²` with `W` as in
+`orbit_exp_stable` (equivalently `|g/2|² = |λ₁|²`): the
 second-order response is `y₂ = w₀ + Re{w₁ e^{2jνt}} + Re{w₂ e^{4jνt}}` (`second_order_response`;
 it is the only `π/ν`-periodic solution of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂`), the second-order part of the
 variational matrix is `A₂ = R2` (`R2_eq`), and the decisive quantity
@@ -1940,8 +1997,11 @@ orbit on the threshold is stable exactly when `Q < 0`. -/
     (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
     (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
     (hσ : 0 < m.sigma) (hD : 0 < m.Dh)
-    (hthr : ‖m.pump / 2‖ ^ 2 =
-      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))) :
+    (hthr' : (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
+        ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
+          (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
+          4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) =
+      36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2) :
     (∀ t, m.y2 (t + 2 * Real.pi / (2 * m.ν)) = m.y2 t) ∧
     (∀ t, HasDerivAt m.y2 (matX m.field m.point *ᵥ m.y2 t +
         smH2 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z t) t) ∧
@@ -1975,6 +2035,10 @@ orbit on the threshold is stable exactly when `Q < 0`. -/
   have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
   have hτ : 0 < m.tau := by
     simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  have hthr : ‖m.pump / 2‖ ^ 2 =
+      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by
+    rw [← sub_eq_zero, m.threshold_gap hH hT ha hd hω hν hD0 hβ hγ hσ, hthr', sub_self,
+      mul_zero]
   have hA1 := m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne' m.z
   obtain ⟨Minv, hML, hMR⟩ := ForcedOrbit.exists_minv_of_modal hω2 hQP hPQ _ hA0 hsr
   obtain ⟨-, -, huniq⟩ := ForcedOrbitSecond.second_response (F := m.field) (q0 := m.point)
