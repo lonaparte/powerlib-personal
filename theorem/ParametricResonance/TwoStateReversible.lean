@@ -30,10 +30,14 @@ Scope.
   `SmoothAllOrders.jacobian_series_unique`).
 * Only the order `ε⁴` of `μ_c(ε) μ_c(−ε) = 1` is extracted (`2κ₃ + κ₁² = 0`); the higher orders
   (`2κ₅ + 2κ₁κ₃ − κ₂² = 0`, …) follow from the same identity and are not stated. `κ₄` is not in
-  closed form here. By exact computer algebra (a research note, wave 13: harmonic balance of the
-  orbit to `ε⁶`, Picard series of the monodromy) `κ₄ = −1346088576661π/3372171264000 ≈ −1.254`
-  at the degenerate point of `TwoStateCounterexample.two_state_degenerate`, and on the conic
-  (`u = 3b − 4d`) `κ₄` changes sign once, at `u ≈ 1.203`: stable below, unstable above.
+  closed form here; it is in `theorem/ParametricResonance/TwoStateKappaFour.lean`
+  (`TwoStateKappaFour.two_state_kappa_four_closed`, `κ₄ = π cexQ4(b, d)/4644864000`): on the
+  conic its sign decides (`TwoStateKappaFour.two_state_conic_kappa_four_sign`), and at the
+  degenerate point of `TwoStateCounterexample.two_state_degenerate`
+  `κ₄ = −1346088576661π/3372171264000 < 0`, stable
+  (`TwoStateKappaFour.two_state_degenerate_stable`).
+  Numerically (a research note, wave 13) `κ₄` changes sign once on the conic, at
+  `u = 3b − 4d ≈ 1.203`: stable below, unstable above.
 
 Source: the open item of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "the
 vanishing of `κ₃` is structural"); reversible systems (Arnold, *Geometrical
@@ -635,7 +639,7 @@ end Family
 (`TwoStateConicAllOrders.two_state_conic_all_orders`) also `κ₃ = 0` (`two_state_reversible`):
 `κ₀ = κ₁ = κ₂ = κ₃ = 0`, and the first nonvanishing `κₖ`, `k ≥ 4`, decides the forced orbit for
 all small `ε > 0` (`κₖ < 0` locally exponentially stable, `κₖ > 0` unstable from every initial
-time; numerically `κ₄ ≈ −1.254 < 0` at the degenerate point, a research note). -/
+time; `κ₄` in closed form: `TwoStateKappaFour.two_state_conic_kappa_four_sign`). -/
 @[tmio T, powerlib_foundation] theorem two_state_conic_kappa_four {b d : ℝ}
     (h : cexDelta3 b d = 0) :
     ∃ R : ℕ → ℝ → Matrix X₂ X₂ ℝ,

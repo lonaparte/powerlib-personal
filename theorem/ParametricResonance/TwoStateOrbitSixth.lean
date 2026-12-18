@@ -22,10 +22,9 @@ Scope.
 * With `y₁`, `y₂`, `y₃` of `TwoStateCounterexample` the truncation `∑ₖ₌₁⁶ εᵏ yₖ` solves the forced
   system up to `O(ε⁷)`. The generic step from such a truncation to the coefficients `R₀, …, R₄` of
   the variational matrix is `JacobianApprox.jacobian_coeff_approx`
-  (`SmoothAllOrders.jacobian_coeff_low` stops at `R₁`); its instance for this family (the
-  residual and the variational matrix along the truncation), the closed forms of `R₂`, `R₃`, `R₄`
-  and the Picard coefficients of `SeriesAllOrders.seriesKappa` up to `κ₄` are not derived here;
-  `κ₄` is not in closed form.
+  (`SmoothAllOrders.jacobian_coeff_low` stops at `R₁`); its instance for this family (the closed
+  forms of `R₀, …, R₄`) is `TwoStateJacobianSixth.two_state_jacobian_coeffs`, and `κ₄` in closed
+  form is `TwoStateKappaFour.two_state_kappa_four_closed`; neither is derived here.
 
 Source: the open item of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "`κₖ` for
 `k ≥ 3` is not reduced to closed form here") and of
