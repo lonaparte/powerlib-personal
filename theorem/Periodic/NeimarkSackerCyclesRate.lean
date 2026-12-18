@@ -71,7 +71,10 @@ the planar expansion supplied by the caller. This module discharges them for eve
   `t ‖X(t) − nsCycle(t + ψ)‖₂^{2p} → 1/(2p|c|)` in the Euclidean norm `‖·‖₂` of `ℝ⁴`
   (`EuclideanSpace.equiv`); for the cut-off solutions on `ℝ` of `nsField_transverse_flow` the same
   limit is a conjunct of that theorem. In the sup norm (`ω ≠ 0`) there is no limit, also off the
-  plane: `limsup t ‖X(t) − nsCycle(t + ψ)‖^{2p} = 1/(2p|c|)`, `liminf = 1/(2p|c|)/2^p`.
+  plane: `limsup t ‖X(t) − nsCycle(t + ψ)‖^{2p} = 1/(2p|c|)`, `liminf = 1/(2p|c|)/2^p`; the
+  orbital distance `infDist(X(t), range nsCycle)`, which off the plane differs from that sup norm,
+  has the same `limsup` and `liminf` (it lies between `‖z₂‖_∞` and the sup norm of the
+  deviation).
 * **The escape in continuous time** (`nsField_rate`, `c > 0`): before the exit the returns are
   on the surface with a small transverse coordinate, hence in the ball where `Π` is the flow at
   `τ` (`escape_flow`); the exit is read at `t_e = τ(ξ) + 2π(T − 1)`, `|τ(ξ) − 2π| < π`, and the
@@ -99,7 +102,9 @@ Scope.
   (`nsField_plane_deviation`, for every start on the plane); off the plane the `z₁`-part decays
   like `e^{−2t}`, and for every start with `z₁(0) ≠ 0` the `limsup` and `liminf` of
   `t ‖X(t) − nsCycle(t + arg Z₁(0))‖^{2p}` are `1/(2p|c|)` and `1/(2p|c|)/2^p`
-  (`nsField_euclid_deviation`); in the Euclidean norm the limit exists.
+  (`nsField_euclid_deviation`), and so are those of the orbital distance
+  `t infDist(X(t), range nsCycle)^{2p}` (it is squeezed between `t ‖z₂‖_∞^{2p}` and the sup norm
+  of the deviation); in the Euclidean norm the limit exists.
   Off the plane the first flight time is `τ(p₀ + e) = 2π − arg(1 + e₀ + i e₁)`.
 * The invariance of the first nonvanishing radial coefficient across normal forms
   (`Map.NeimarkSackerEscape.radialCoeff_unique`) is not used: the theorems of
@@ -118,7 +123,8 @@ cut-off solutions on `ℝ`, in the `EuclideanSpace` norm) and 2 (the first exit 
 surface starts in continuous time, `t* ≤ t_e < t* + 3π`) and 3 (the sup-norm `liminf`/`limsup`
 off the plane) and 4 (the plane clause of `nsField_rate` in continuous time moved to
 `plane_flow`, so `nsField_rate` builds within the default heartbeat limit); H5i, item 1 (the
-invariance of `‖W X‖ < 1`, so the monotonicity for `c > 0` needs no hypothesis).
+invariance of `‖W X‖ < 1`, so the monotonicity for `c > 0` needs no hypothesis) and 2 (the
+`limsup`/`liminf` of the orbital distance off the plane).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -139,7 +145,7 @@ Results.
 * **`nsField_euclid_deviation`** — from every start with `z₁(0) ≠ 0` (`c < 0`), the logistic law
   of `|z₁|²` and the exact limit `t ‖X(t) − nsCycle(t + arg Z₁(0))‖₂^{2p} → 1/(2p|c|)` in the
   Euclidean norm; in the sup norm (`ω ≠ 0`) the `limsup` `1/(2p|c|)`, the `liminf`
-  `1/(2p|c|)/2^p`, and no limit.
+  `1/(2p|c|)/2^p`, and no limit, for the deviation and for the orbital distance.
 * **`nsField_rate`** — the rate (`c < 0`) and the escape time (`c > 0`) of the returns; the rate
   between the returns, in continuous time, from every start near `p₀` with the rate and on the
   invariant plane (`c < 0`); exponential convergence in continuous time from every start whose
@@ -789,7 +795,12 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
   angle `0` and `π/4` the sup norm is `|z₂|` and `|z₂|/√2` up to the `z₁`-part:
   `limsup t ‖X(t) − nsCycle(t + ψ)‖^{2p} = 1/(2p|c|)`,
   `liminf t ‖X(t) − nsCycle(t + ψ)‖^{2p} = 1/(2p|c|)/2^p`
-  (`exists_angle_seq`, `limsup_liminf_of_envelope`; on the plane, `nsField_plane_deviation`). -/
+  (`exists_angle_seq`, `limsup_liminf_of_envelope`; on the plane, `nsField_plane_deviation`);
+* **the orbital distance** `infDist(X(t), range nsCycle)` (sup norm) is not the sup norm of the
+  deviation off the plane, but lies between `‖z₂(t)‖_∞` (`norm_pr2_le_infDist`) and
+  `‖X(t) − nsCycle(t + ψ)‖`, so along the same times it is squeezed in the same way and
+  `limsup t infDist(X(t), range nsCycle)^{2p} = 1/(2p|c|)`,
+  `liminf t infDist(X(t), range nsCycle)^{2p} = 1/(2p|c|)/2^p`, with no limit (`ω ≠ 0`). -/
 @[tmio T, powerlib_foundation] theorem nsField_euclid_deviation (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
     (hc : c < 0)
     {X : ℝ → Fin 4 → ℝ} (hX : IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0))
@@ -812,8 +823,14 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
         atTop = 1 / (p * -(2 * c)) ∧
       liminf (fun t => t * ‖X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))‖ ^ (2 * p))
         atTop = 1 / (p * -(2 * c)) / 2 ^ p ∧
-      ¬ ∃ L, Tendsto (fun t => t *
-        ‖X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))‖ ^ (2 * p)) atTop (𝓝 L)) := by
+      (¬ ∃ L, Tendsto (fun t => t *
+        ‖X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0))))‖ ^ (2 * p)) atTop (𝓝 L)) ∧
+      limsup (fun t => t * Metric.infDist (X t) (range nsCycle) ^ (2 * p)) atTop =
+        1 / (p * -(2 * c)) ∧
+      liminf (fun t => t * Metric.infDist (X t) (range nsCycle) ^ (2 * p)) atTop =
+        1 / (p * -(2 * c)) / 2 ^ p ∧
+      ¬ ∃ L, Tendsto (fun t => t * Metric.infDist (X t) (range nsCycle) ^ (2 * p)) atTop
+        (𝓝 L)) := by
   set ψ := Complex.arg (toComplex (pr1 (X 0))) with hψ
   set s₀ := sqr (pr1 (X 0)) with hs₀
   set L := 1 / ((p : ℝ) * -(2 * c)) with hL
@@ -965,14 +982,14 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
     simp only [hE, hdev2, one_mul]
     ring
   -- the sup norm between `|z₂|/√2` and the Euclidean norm
-  have hlow : ∀ t, ‖nsW (X t)‖ ^ (2 * p) / 2 ^ p ≤ ‖X t - nsCycle (t + ψ)‖ ^ (2 * p) := by
-    intro t
+  have hlowG : ∀ t d, ‖pr2 (X t)‖ ≤ d → ‖nsW (X t)‖ ^ (2 * p) / 2 ^ p ≤ d ^ (2 * p) := by
+    intro t d h4
     have h3 := sqr_le (pr2 (X t))
-    have h4 : ‖pr2 (X t)‖ ≤ ‖X t - nsCycle (t + ψ)‖ := by
-      rw [← hdev2 t]; exact norm_pr2_le _
     rw [pow_mul, pow_mul, hn, ← div_pow]
     refine pow_le_pow_left₀ (by have := sqr_nonneg (pr2 (X t)); positivity) ?_ p
     nlinarith [pow_le_pow_left₀ (norm_nonneg _) h4 2]
+  have hlow : ∀ t, ‖nsW (X t)‖ ^ (2 * p) / 2 ^ p ≤ ‖X t - nsCycle (t + ψ)‖ ^ (2 * p) :=
+    fun t => hlowG t _ (by rw [← hdev2 t]; exact norm_pr2_le _)
   have hup : ∀ t, ‖X t - nsCycle (t + ψ)‖ ^ (2 * p) ≤
       ‖(EuclideanSpace.equiv (Fin 4) ℝ).symm (X t - nsCycle (t + ψ))‖ ^ (2 * p) := fun t => by
     rw [hE, pow_mul]
@@ -1024,36 +1041,38 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
         nlinarith [norm_nonneg v, norm_nonneg (pr2 v), pow_le_pow_left₀ (norm_nonneg v) hmax 2]
   obtain ⟨u, hu, hcu⟩ := exists_angle_seq hω φ 0
   obtain ⟨v, hv, hcv⟩ := exists_angle_seq hω φ (Real.pi / 4)
+  have hku : ∀ n, 0 ≤ u n → ‖pr2 (X (u n))‖ ^ 2 = 1 * sqr (pr2 (X (u n))) := by
+    intro n hn
+    conv_lhs => rw [hpr2 _ hn]
+    rw [hnorm, (hcu n).1, (hcu n).2, Real.cos_zero, Real.sin_zero,
+      mul_one, mul_zero, abs_zero, max_eq_left (abs_nonneg _),
+      abs_of_nonneg (Real.sqrt_nonneg _), hsq, one_mul]
   have hU : Tendsto (fun n => u n * ‖X (u n) - nsCycle (u n + ψ)‖ ^ (2 * p)) atTop (𝓝 L) := by
     have hlo := hlim.comp hu
     have hhi := (hlim.add (hdiff 1 zero_le_one le_rfl)).comp hu
     rw [add_zero] at hhi
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_ <;>
     filter_upwards [hu.eventually (eventually_ge_atTop 0)] with n hn <;>
-    have hk : ‖pr2 (X (u n))‖ ^ 2 = 1 * sqr (pr2 (X (u n))) := by
-      conv_lhs => rw [hpr2 _ hn]
-      rw [hnorm, (hcu n).1, (hcu n).2, Real.cos_zero, Real.sin_zero,
-        mul_one, mul_zero, abs_zero, max_eq_left (abs_nonneg _),
-        abs_of_nonneg (Real.sqrt_nonneg _), hsq, one_mul]
+    have hk := hku n hn
     · have := (hsqz 1 (u n) hn hk).1
       simpa only [Function.comp_apply, one_mul] using this
     · have := (hsqz 1 (u n) hn hk).2
       simp only [Function.comp_apply, one_mul] at this ⊢
       linarith
+  have hk : ∀ n, 0 ≤ v n → ‖pr2 (X (v n))‖ ^ 2 = 1 / 2 * sqr (pr2 (X (v n))) := by
+    intro n hn
+    conv_lhs => rw [hpr2 _ hn]
+    rw [hnorm, (hcv n).1, (hcv n).2, Real.cos_pi_div_four,
+      Real.sin_pi_div_four, max_self, abs_of_nonneg (by positivity), mul_pow, hsq,
+      div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+    ring
+  have he : ∀ t, t * sqr (pr2 (X t)) ^ p / 2 ^ p = t * (1 / 2 * sqr (pr2 (X t))) ^ p :=
+    fun t => by rw [mul_pow, one_div_pow]; ring
   have hV : Tendsto (fun n => v n * ‖X (v n) - nsCycle (v n + ψ)‖ ^ (2 * p)) atTop
       (𝓝 (L / 2 ^ p)) := by
     have hlo := (hlim.comp hv).div_const (2 ^ p)
     have hhi := ((hlim.div_const (2 ^ p)).add (hdiff (1 / 2) (by norm_num) (by norm_num))).comp hv
     rw [add_zero] at hhi
-    have hk : ∀ n, 0 ≤ v n → ‖pr2 (X (v n))‖ ^ 2 = 1 / 2 * sqr (pr2 (X (v n))) := by
-      intro n hn
-      conv_lhs => rw [hpr2 _ hn]
-      rw [hnorm, (hcv n).1, (hcv n).2, Real.cos_pi_div_four,
-        Real.sin_pi_div_four, max_self, abs_of_nonneg (by positivity), mul_pow, hsq,
-        div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-      ring
-    have he : ∀ t, t * sqr (pr2 (X t)) ^ p / 2 ^ p = t * (1 / 2 * sqr (pr2 (X t))) ^ p :=
-      fun t => by rw [mul_pow, one_div_pow]; ring
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi ?_ ?_ <;>
     filter_upwards [hv.eventually (eventually_ge_atTop 0)] with n hn
     · simp only [Function.comp_apply, he]
@@ -1073,15 +1092,57 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
   obtain ⟨hls, hli⟩ := limsup_liminf_of_envelope hlo hEuc hlowE
     ((eventually_ge_atTop 0).mono fun t ht => mul_le_mul_of_nonneg_left (hup t) ht)
     hu hv hU hV
+  -- the orbital distance lies between `‖z₂‖_∞` and the sup norm of the deviation
+  have hd1 : ∀ t, ‖pr2 (X t)‖ ≤ Metric.infDist (X t) (range nsCycle) := fun t =>
+    norm_pr2_le_infDist _
+  have hd2 : ∀ t, Metric.infDist (X t) (range nsCycle) ≤ ‖X t - nsCycle (t + ψ)‖ := fun t => by
+    rw [← dist_eq_norm]; exact Metric.infDist_le_dist_of_mem (mem_range_self _)
+  have hd1p : ∀ t, 0 ≤ t → t * (‖pr2 (X t)‖ ^ 2) ^ p ≤
+      t * Metric.infDist (X t) (range nsCycle) ^ (2 * p) := fun t ht => by
+    rw [pow_mul]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (sq_nonneg _)
+      (pow_le_pow_left₀ (norm_nonneg _) (hd1 t) 2) p) ht
+  have hd2p : ∀ t, 0 ≤ t → t * Metric.infDist (X t) (range nsCycle) ^ (2 * p) ≤
+      t * ‖X t - nsCycle (t + ψ)‖ ^ (2 * p) := fun t ht =>
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ Metric.infDist_nonneg (hd2 t) _) ht
+  have hDU : Tendsto (fun n => u n * Metric.infDist (X (u n)) (range nsCycle) ^ (2 * p)) atTop
+      (𝓝 L) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hlim.comp hu) hU ?_ ?_ <;>
+    filter_upwards [hu.eventually (eventually_ge_atTop 0)] with n hn
+    · have := hd1p _ hn
+      rw [hku n hn, one_mul] at this
+      exact this
+    · exact hd2p _ hn
+  have hDV : Tendsto (fun n => v n * Metric.infDist (X (v n)) (range nsCycle) ^ (2 * p)) atTop
+      (𝓝 (L / 2 ^ p)) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' ((hlim.comp hv).div_const (2 ^ p)) hV ?_
+      ?_ <;> filter_upwards [hv.eventually (eventually_ge_atTop 0)] with n hn
+    · have := hd1p _ hn
+      rw [hk n hn, ← he] at this
+      exact this
+    · exact hd2p _ hn
+  have hlowD : ∀ᶠ t in atTop,
+      t * sqr (pr2 (X t)) ^ p / 2 ^ p ≤ t * Metric.infDist (X t) (range nsCycle) ^ (2 * p) := by
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    have := hlowG t _ (hd1 t)
+    rw [pow_mul, hn] at this
+    rw [mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left this ht
+  obtain ⟨hlsD, hliD⟩ := limsup_liminf_of_envelope hlo hEuc hlowD
+    ((eventually_ge_atTop 0).mono fun t ht => (hd2p t ht).trans
+      (mul_le_mul_of_nonneg_left (hup t) ht)) hu hv hDU hDV
   have hL0 : 0 < L := one_div_pos.2 (mul_pos (by exact_mod_cast hp) (by linarith))
-  refine ⟨hls, hli, fun ⟨M, hM⟩ => ?_⟩
-  have e1 := hM.limsup_eq
-  have e2 := hM.liminf_eq
-  rw [hls] at e1
-  rw [hli] at e2
-  have h2p : (1 : ℝ) < 2 ^ p := one_lt_pow₀ (by norm_num) (by omega)
-  have := div_lt_self hL0 h2p
-  linarith
+  have hnolim : ∀ F : ℝ → ℝ, limsup F atTop = L → liminf F atTop = L / 2 ^ p →
+      ¬ ∃ M, Tendsto F atTop (𝓝 M) := by
+    rintro F hls hli ⟨M, hM⟩
+    have e1 := hM.limsup_eq
+    have e2 := hM.liminf_eq
+    rw [hls] at e1
+    rw [hli] at e2
+    have h2p : (1 : ℝ) < 2 ^ p := one_lt_pow₀ (by norm_num) (by omega)
+    have := div_lt_self hL0 h2p
+    linarith
+  exact ⟨hls, hli, hnolim _ hls hli, hlsD, hliD, hnolim _ hlsD hliD⟩
 
 /-- **The unit circle is not crossed** along `ż = ω J z + c s^p (1 − s) z` (any `c`): from
 `s(0) < 1`, `s(t) < 1` for all `t ≥ 0` (`s = |z|²`). With `u = 1 − s`, `u̇ = −2c s^{p+1} u`, so
