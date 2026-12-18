@@ -75,7 +75,11 @@ Scope.
   general `F`: that `𝓕` contains points other than `0` and is a curve tangent to the fast ray
   (existence, uniqueness, regularity; the hypotheses control `F` only to `O(‖x‖⁶)` in value, not
   in derivative, so a graph-transform argument is not available from them); no invariant
-  circles.
+  circles. The topological part of an existence argument (an arc of starts whose orbits leave
+  the sector through two disjoint exit sets contains a start that stays) is
+  `Map.Wazewski.exists_stay_of_exits`; the exit sets here would be the sign classes of `Re u`,
+  `Im u` (rotating-frame coordinate `u`) in the off-sector region on either side of one sector,
+  whose forward invariance is not formalized.
 * Not covered: a criterion on the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray
   is then a double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
