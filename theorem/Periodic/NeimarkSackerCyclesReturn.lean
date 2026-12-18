@@ -27,6 +27,9 @@ map uncomputed (Scope: "checked numerically"). This module computes it along eve
   cubic coefficient vanishes (`ℓ₁ = 0`) and the quintic one is `2πc μ`, the second radial
   coefficient of `Map.NeimarkSackerHigher.radialCoeff` being `ρ₂ = 4πc` (the radial law
   `|P(w)|² = |w|² + 4πc |w|^{2p+2} + O(|w|^{2p+4})`, `sqr_two_pi`).
+* **The unit circle is not crossed** (`sqr_le_two`, `sqr_lt_one`): along the transverse equation
+  from `|z₂|² < 1`, `|z₂|² ≤ 2` and, for every `c`, `|z₂|² < 1` for all `t ≥ 0` (Grönwall on
+  `(|z₂|² − 1)² e^{2Kt}`).
 * **The transverse law in continuous time** (`inv_sqr_pow_bounds`, `tendsto_mul_sqr_pow`):
   `d/dt s₂^{−p} = −2pc + 2pc s₂`, so `s₂^{−p}` lies between `s₂(0)^{−p} − 2pct + 2p a t` and
   `s₂(0)^{−p} − 2pct + 2p b t` while `a ≤ c s₂ ≤ b`; for `c < 0` and `0 < s₂(0) < 1` the exact
@@ -50,12 +53,13 @@ a cycle), §4.7 (the Neimark–Sacker normal form and `ℓ₁`); Hirsch, Smale a
 *Differential Equations, Dynamical Systems, and an Introduction to Chaos*, Ch. 8 (planar systems
 in polar coordinates); the open item of `theorem/Periodic/NeimarkSackerCycles.lean` (Scope: "The
 Lyapunov coefficient of the return map is not computed formally"; "The algebraic rate
-`|z₂(t)|² ~ 1/(2|c| p t)^{1/p}` of the flow is not formalized"); wave-14 brief H5f, item 3.
+`|z₂(t)|² ~ 1/(2|c| p t)^{1/p}` of the flow is not formalized"); wave-14 brief H5f, item 3, and
+H5j, item 3 (`sqr_lt_one`, the invariance of `|z₂|² < 1` for every `c`, beside `sqr_le_two`).
 
 Results.
 * Planar fields: `toComplex_planarField`, `sq_norm_toComplex`, `sqr_exp_bounds`, `sqr_pos`,
   `hasDerivWithinAt_frame`, **`toComplex_planar_eq`**.
-* The transverse radial law: `sqr_le_two`, **`sqr_two_pi`**, `inv_sqr_pow_bounds`,
+* The transverse radial law: `sqr_le_two`, `sqr_lt_one`, **`sqr_two_pi`**, `inv_sqr_pow_bounds`,
   **`tendsto_mul_sqr_pow`**.
 * The return map: **`nsField_return`**.
 
@@ -269,6 +273,65 @@ squared radius stays `≤ 2` (for `c ≥ 0` it moves towards `1`, for `c < 0` it
         mul_nonneg (mul_nonneg this h0) (by linarith : (0 : ℝ) ≤ 1 - sqr z)
       nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ -c) h2]) h1 t ht
     linarith
+
+/-- **The unit circle is not crossed** along `ż = ω J z + c s^p (1 − s) z` (any `c`): from
+`s(0) < 1`, `s(t) < 1` for all `t ≥ 0` (`s = |z|²`). With `u = 1 − s`, `u̇ = −2c s^{p+1} u`, so
+the Grönwall weight gives `(s − 1)² e^{2Kt}` non-decreasing for `K = 2|c| 2^{p+1}`
+(`s ≤ 2`, `sqr_le_two`), hence `s ≠ 1`. -/
+@[tmio T, powerlib_foundation] theorem sqr_lt_one {c : ℝ} {p : ℕ}
+    (hy : IsIntegralCurveOn y
+      (fun _ => planarField (fun _ => ω) (fun s => c * s ^ p * (1 - s))) (Ici 0))
+    (h1 : sqr (y 0) < 1) {t : ℝ} (ht : 0 ≤ t) : sqr (y t) < 1 := by
+  have hs : ∀ r, 0 ≤ r → HasDerivWithinAt (fun r => sqr (y r))
+      (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) (Ici r) r := fun r hr =>
+    (hasDerivWithinAt_sqr hy hr).mono (Ici_subset_Ici.2 hr)
+  have hcs : ContinuousOn (fun r => sqr (y r)) (Icc 0 t) := fun r hr =>
+    (hasDerivWithinAt_sqr hy hr.1).continuousWithinAt.mono Icc_subset_Ici_self
+  set K := 2 * |c| * 2 ^ (p + 1) with hK
+  -- `(s − 1)² e^{2Kt}` does not decrease (`|2c s^{p+1}| ≤ K` for `0 ≤ s ≤ 2`)
+  have hne : ∀ r ∈ Icc 0 t, (sqr (y 0) - 1) ^ 2 ≤ (sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r) := by
+    intro r hr
+    have h := image_le_of_deriv_right_le_deriv_boundary (a := 0) (b := t)
+      (f := fun r => -((sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r)))
+      (f' := fun r => -(2 * (sqr (y r) - 1) *
+        (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) * Real.exp (2 * K * r) +
+        (sqr (y r) - 1) ^ 2 * (Real.exp (2 * K * r) * (2 * K))))
+      (((hcs.sub continuousOn_const).pow 2).mul
+        (Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn).neg
+      (fun r hr => by
+        have h := ((((hs r hr.1).sub_const 1).pow 2).mul ((Real.hasDerivAt_exp _).comp r
+          ((hasDerivAt_id r).const_mul (2 * K))).hasDerivWithinAt).neg
+        convert h using 1
+        · funext x; simp only [Pi.neg_apply, Pi.mul_apply, Pi.pow_apply, Function.comp, id]
+        · simp only [Function.comp, id, Pi.pow_apply]; push_cast; ring)
+      (B := fun _ => -(sqr (y 0) - 1) ^ 2) (B' := fun _ => 0) (by simp) continuousOn_const
+      (fun _ _ => hasDerivWithinAt_const _ _ _)
+      (fun r hr => by
+        have h0 := sqr_nonneg (y r)
+        have h2 := sqr_le_two hy h1 hr.1
+        have hpw : sqr (y r) ^ (p + 1) ≤ 2 ^ (p + 1) := pow_le_pow_left₀ h0 h2 _
+        have hc2 : 2 * c * sqr (y r) ^ (p + 1) ≤ K := by
+          rw [hK]
+          have := pow_nonneg h0 (p + 1)
+          nlinarith [le_abs_self c, abs_nonneg c, neg_abs_le c]
+        have h3 := Real.exp_pos (2 * K * r)
+        have e : 2 * (sqr (y r) - 1) *
+            (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) * Real.exp (2 * K * r) +
+            (sqr (y r) - 1) ^ 2 * (Real.exp (2 * K * r) * (2 * K)) =
+            2 * ((sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r)) *
+              (K - 2 * c * sqr (y r) ^ (p + 1)) := by ring
+        rw [e]
+        have := mul_nonneg (mul_nonneg (sq_nonneg (sqr (y r) - 1)) h3.le) (sub_nonneg.2 hc2)
+        linarith) hr
+    simp only [neg_le_neg_iff] at h
+    linarith
+  by_contra hge
+  obtain ⟨r, hr, hr1⟩ := intermediate_value_Icc ht hcs ⟨h1.le, not_lt.1 hge⟩
+  have := hne r hr
+  simp only at hr1
+  rw [hr1, sub_self] at this
+  simp at this
+  nlinarith
 
 /-- `|a^n − b^n| ≤ n M^{n−1} |a − b|` for `0 ≤ a, b ≤ M`. -/
 @[tmio T, powerlib_foundation] private theorem abs_pow_sub_pow_le_of_le {a b M : ℝ} (n : ℕ)

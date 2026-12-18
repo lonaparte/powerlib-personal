@@ -59,8 +59,8 @@ the planar expansion supplied by the caller. This module discharges them for eve
   `t* = inf {t ≥ 0 | ‖W X(t)‖ = ρ}` exists (`‖W X(t*)‖ = ρ`, `‖W X‖ < ρ` on `[0, t*)`) and lies in
   `[(‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc), (‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc(1 − ρ²))]`; for every `c`
   the unit circle `‖W X‖ = 1` is not crossed (`0 < ‖W X(t)‖ < 1`, Grönwall on `1 − ‖W X‖²`,
-  `sqr_lt_one`), so for `c > 0` `‖W X‖` does not decrease and the solution does not re-enter
-  the disc after `t*`.
+  `NeimarkSackerCyclesReturn.sqr_lt_one`), so for `c > 0` `‖W X‖` does not decrease and the
+  solution does not re-enter the disc after `t*`.
 * **The deviation on the invariant plane** (`nsField_plane_deviation`, `c < 0`, `ω ≠ 0`): from
   `z₁(0) = (1, 0)` the deviation `X(t) − x_*(t − 2πk)` is `(0, 0, z₂(t))`; its Euclidean norm has
   the exact limit `t ‖·‖^{2p} → 1/(2p|c|)`, its sup norm (= the orbital distance) has none: the
@@ -134,7 +134,8 @@ invariance of `‖W X‖ < 1`, so the monotonicity for `c > 0` needs no hypothes
 `limsup`/`liminf` for the cut-off solutions on `ℝ`, from `|z₁(0)|² ≤ 36` instead of `≤ 5`) and 4
 (`t_e < t* + 2π` for `T ≥ 2`); H5j, item 1 (the cut-off solutions from every start in the ball,
 `‖z₁(0)‖ ≤ 6` in the sup norm, a phase-dependent condition on `|z₁(0)|² ≤ 72`) and 2 (the lag
-`t_e < t* + max(2π, τ(ξ))` for every `T`, with its lower bound for `T = 1`).
+`t_e < t* + max(2π, τ(ξ))` for every `T`, with its lower bound for `T = 1`) and 3 (`sqr_lt_one`
+moved to `NeimarkSackerCyclesReturn`, public).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -142,8 +143,7 @@ Results.
   `nsW_nsV`, `nsDeflated_mulVec`, `schurStable_nsDeflated`, `nsCoeffs_zero`, `ev_nsCoeffs`,
   `radPoly_two_terms`, `radialCoeff_nsCoeffs`, `iterate_eq_flow`, `rate_full_of_surface`,
   `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `escape_flow`, `planar_polar`,
-  `exit_of_returns`, `exists_angle_seq`, `limsup_liminf_of_envelope`, `plane_flow`,
-  `sqr_lt_one`
+  `exit_of_returns`, `exists_angle_seq`, `limsup_liminf_of_envelope`, `plane_flow`
   (private).
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_transverse_flow`** — the transverse coordinate in continuous time: the exact limit
@@ -1155,66 +1155,6 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
     linarith
   exact ⟨hls, hli, hnolim _ hls hli, hlsD, hliD, hnolim _ hlsD hliD⟩
 
-/-- **The unit circle is not crossed** along `ż = ω J z + c s^p (1 − s) z` (any `c`): from
-`s(0) < 1`, `s(t) < 1` for all `t ≥ 0` (`s = |z|²`). With `u = 1 − s`, `u̇ = −2c s^{p+1} u`, so
-the Grönwall weight gives `(s − 1)² e^{2Kt}` non-decreasing for `K = 2|c| 2^{p+1}`
-(`s ≤ 2`, `NeimarkSackerCyclesReturn.sqr_le_two`), hence `s ≠ 1`. -/
-@[tmio T, powerlib_foundation] private theorem sqr_lt_one {ω c : ℝ} {p : ℕ}
-    {y : ℝ → Fin 2 → ℝ}
-    (hy : IsIntegralCurveOn y
-      (fun _ => planarField (fun _ => ω) (fun s => c * s ^ p * (1 - s))) (Ici 0))
-    (h1 : sqr (y 0) < 1) {t : ℝ} (ht : 0 ≤ t) : sqr (y t) < 1 := by
-  have hs : ∀ r, 0 ≤ r → HasDerivWithinAt (fun r => sqr (y r))
-      (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) (Ici r) r := fun r hr =>
-    (hasDerivWithinAt_sqr hy hr).mono (Ici_subset_Ici.2 hr)
-  have hcs : ContinuousOn (fun r => sqr (y r)) (Icc 0 t) := fun r hr =>
-    (hasDerivWithinAt_sqr hy hr.1).continuousWithinAt.mono Icc_subset_Ici_self
-  set K := 2 * |c| * 2 ^ (p + 1) with hK
-  -- `(s − 1)² e^{2Kt}` does not decrease (`|2c s^{p+1}| ≤ K` for `0 ≤ s ≤ 2`)
-  have hne : ∀ r ∈ Icc 0 t, (sqr (y 0) - 1) ^ 2 ≤ (sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r) := by
-    intro r hr
-    have h := image_le_of_deriv_right_le_deriv_boundary (a := 0) (b := t)
-      (f := fun r => -((sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r)))
-      (f' := fun r => -(2 * (sqr (y r) - 1) *
-        (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) * Real.exp (2 * K * r) +
-        (sqr (y r) - 1) ^ 2 * (Real.exp (2 * K * r) * (2 * K))))
-      (((hcs.sub continuousOn_const).pow 2).mul
-        (Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn).neg
-      (fun r hr => by
-        have h := ((((hs r hr.1).sub_const 1).pow 2).mul ((Real.hasDerivAt_exp _).comp r
-          ((hasDerivAt_id r).const_mul (2 * K))).hasDerivWithinAt).neg
-        convert h using 1
-        · funext x; simp only [Pi.neg_apply, Pi.mul_apply, Pi.pow_apply, Function.comp, id]
-        · simp only [Function.comp, id, Pi.pow_apply]; push_cast; ring)
-      (B := fun _ => -(sqr (y 0) - 1) ^ 2) (B' := fun _ => 0) (by simp) continuousOn_const
-      (fun _ _ => hasDerivWithinAt_const _ _ _)
-      (fun r hr => by
-        have h0 := sqr_nonneg (y r)
-        have h2 := sqr_le_two hy h1 hr.1
-        have hpw : sqr (y r) ^ (p + 1) ≤ 2 ^ (p + 1) := pow_le_pow_left₀ h0 h2 _
-        have hc2 : 2 * c * sqr (y r) ^ (p + 1) ≤ K := by
-          rw [hK]
-          have := pow_nonneg h0 (p + 1)
-          nlinarith [le_abs_self c, abs_nonneg c, neg_abs_le c]
-        have h3 := Real.exp_pos (2 * K * r)
-        have e : 2 * (sqr (y r) - 1) *
-            (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) * Real.exp (2 * K * r) +
-            (sqr (y r) - 1) ^ 2 * (Real.exp (2 * K * r) * (2 * K)) =
-            2 * ((sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r)) *
-              (K - 2 * c * sqr (y r) ^ (p + 1)) := by ring
-        rw [e]
-        have := mul_nonneg (mul_nonneg (sq_nonneg (sqr (y r) - 1)) h3.le) (sub_nonneg.2 hc2)
-        linarith) hr
-    simp only [neg_le_neg_iff] at h
-    linarith
-  by_contra hge
-  obtain ⟨r, hr, hr1⟩ := intermediate_value_Icc ht hcs ⟨h1.le, not_lt.1 hge⟩
-  have := hne r hr
-  simp only at hr1
-  rw [hr1, sub_self] at this
-  simp at this
-  nlinarith
-
 /-- **The transverse coordinate in continuous time**, `p ≥ 1`. Let `X` be a solution on `ℝ` of
 `nsField ω c p` cut off outside the ball of radius `6`, with `‖z₁(0)‖ ≤ 6` (sup norm) and
 `0 < ‖W X(0)‖ < 1` (`W = nsW`, the Euclidean norm of `z₂`; for instance `X(0) = p₀ + e`,
@@ -1224,7 +1164,8 @@ identity). It solves `nsField` on `[0, ∞)`
 (`NeimarkSackerCyclesReturnMap.isIntegralCurveOn_of_cutoff`), and its transverse coordinate obeys
 `d/dt ‖W X‖^{−2p} = −2pc + 2pc ‖W X‖²` (`NeimarkSackerCyclesReturn.inv_sqr_pow_bounds`):
 * for every `c` the unit circle is not crossed: `0 < ‖W X(t)‖ < 1` for all `t ≥ 0`
-  (`u = 1 − ‖W X‖²` has `u̇ = −2c ‖W X‖^{2p+2} u`, Grönwall, `sqr_lt_one`);
+  (`u = 1 − ‖W X‖²` has `u̇ = −2c ‖W X‖^{2p+2} u`, Grönwall,
+  `NeimarkSackerCyclesReturn.sqr_lt_one`);
 * while `a ≤ c ‖W X‖² ≤ b` on `[0, t]`,
   `‖W X(0)‖^{−2p} − 2pc t + 2pa t ≤ ‖W X(t)‖^{−2p} ≤ ‖W X(0)‖^{−2p} − 2pc t + 2pb t`;
 * `c < 0`, **the exact limit**: `t ‖W X(t)‖^{2p} → 1/(2p|c|)`
