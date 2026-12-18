@@ -86,10 +86,12 @@ the planar expansion supplied by the caller. This module discharges them for eve
   to the transverse coordinate `‖W(Πⁱ⁺¹ ξ − p₀)‖ < s` of the last return (`flight_bounds`); the
   first exit time `t*` of `‖W X‖` from the disc of radius `s` (`nsField_transverse_flow`) has
   `(‖x‖^{−2p} − s^{−2p})/(2pc) ≤ t* ≤ (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))`, with no `ε`, and the
-  exit read at the returns lags it by less than `3π`: `t* ≤ t_e < t* + 3π`, and by less than
-  `2π` once the exit is not at the first return (`T ≥ 2`): `t_e < t* + 2π`, since the previous
-  return `t_e − 2π` is still in the disc (`exit_of_returns`, `‖W X‖` does not decrease for
-  `c > 0`); for `T = 1`, `t_e = τ(ξ) ∈ (π, 3π)` and only `0 < t*` is known.
+  exit read at the returns lags it by less than `max(2π, τ(ξ)) ≤ 2π + π ‖V x + y x‖`:
+  `t* ≤ t_e < t* + max(2π, τ(ξ))`; by less than `2π` once the exit is not at the first return
+  (`T ≥ 2`), since the previous return `t_e − 2π` is still in the disc (`exit_of_returns`,
+  `‖W X‖` does not decrease for `c > 0`); for `T = 1`, `t_e = τ(ξ) = 2π − arg Z₁(ξ)` and
+  `0 < t*`, and the lag is at least `τ(ξ) − (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))`: it exceeds `2π`
+  when `−arg Z₁(ξ)` exceeds the upper bound of `t*`, so `2π` cannot replace `max(2π, τ(ξ))`.
 
 Scope.
 * The discrete rate is that of the returns to the section, in the transverse coordinate
@@ -131,7 +133,8 @@ invariance of `‖W X‖ < 1`, so the monotonicity for `c > 0` needs no hypothes
 `limsup`/`liminf` of the orbital distance off the plane) and 3 (the sup-norm and orbital-distance
 `limsup`/`liminf` for the cut-off solutions on `ℝ`, from `|z₁(0)|² ≤ 36` instead of `≤ 5`) and 4
 (`t_e < t* + 2π` for `T ≥ 2`); H5j, item 1 (the cut-off solutions from every start in the ball,
-`‖z₁(0)‖ ≤ 6` in the sup norm, a phase-dependent condition on `|z₁(0)|² ≤ 72`).
+`‖z₁(0)‖ ≤ 6` in the sup norm, a phase-dependent condition on `|z₁(0)|² ≤ 72`) and 2 (the lag
+`t_e < t* + max(2π, τ(ξ))` for every `T`, with its lower bound for `T = 1`).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -1386,10 +1389,14 @@ identity). It solves `nsField` on `[0, ∞)`
 (`W ∘ y = 0`, `‖y x‖ ≤ c_y ‖x‖`, `s (‖V‖ + |c_y| + 1) ≤ 1/2`, `0 < ‖x‖`, `s < 1`), let the
 returns `Πⁱ ξ` of a cut-off solution `X` from `ξ` be `X(τ₀ + 2πi)` (`Πⁱ⁺¹ ξ`, `i < T`,
 `|τ₀ − 2π| < π`), with transverse coordinate in the disc of radius `s` for `i < T` and out of the
-punctured disc at `i = T`. Then the first exit time `t*` of `‖W X‖` from the disc of radius `s`
-(`nsField_transverse_flow`) exists, has its two-sided bounds, and
-`t* ≤ τ₀ + 2π(T − 1) < t* + 3π`: the exit read at the returns lags `t*` by less than `3π`, and
-by less than `2π` if `T ≥ 2` (the previous return `τ₀ + 2π(T − 2)` lies before `t*`). -/
+punctured disc at `i = T`. Then `‖V x + y x‖ < s (‖V‖ + |c_y| + 1)`, the first exit time `t*` of
+`‖W X‖` from the disc of radius `s` (`nsField_transverse_flow`) exists, has its two-sided bounds,
+and
+`t* ≤ t_e < t* + max(2π, τ₀)` for `t_e = τ₀ + 2π(T − 1)`: the exit read at the returns lags `t*`
+by less than `2π` if `T ≥ 2` (the previous return `τ₀ + 2π(T − 2)` lies before `t*`) and by
+less than `τ₀` if `T = 1` (`t* > 0`); for `T = 1` the lag is at least
+`τ₀ − (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))`, so it exceeds `2π` when `τ₀` exceeds `2π` by more
+than the upper bound of `t*`. -/
 @[tmio T, powerlib_foundation] private theorem exit_of_returns {ω c : ℝ} {p : ℕ} (hp : 1 ≤ p)
     (hc : 0 < c) {y : ℝ² → Fin 4 → ℝ} (hWy : ∀ x, nsW (y x) = 0) {x : ℝ²} {cy s τ₀ : ℝ}
     (hx0 : x ≠ 0) (hyx : ‖y x‖ ≤ cy * ‖x‖) (hsr : s * (‖nsV‖ + |cy| + 1) ≤ 1 / 2) (hs1 : s < 1)
@@ -1402,12 +1409,16 @@ by less than `2π` if `T ≥ 2` (the previous return `τ₀ + 2π(T − 2)` lies
     (hX : ∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t)
     (hX0 : X 0 = nsCycle 0 + (nsV x + y x))
     (hXk : ∀ i < T, F^[i + 1] (nsCycle 0 + (nsV x + y x)) = X (τ₀ + 2 * Real.pi * i)) :
+    ‖nsV x + y x‖ < s * (‖nsV‖ + |cy| + 1) ∧
     ∃ tₑ, tₑ = sInf {t | 0 ≤ t ∧ ‖nsW (X t)‖ = s} ∧ 0 < tₑ ∧ ‖nsW (X tₑ)‖ = s ∧
       (∀ t ∈ Ico 0 tₑ, ‖nsW (X t)‖ < s) ∧
       (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (2 * c) * tₑ ∧
       p * (2 * c) * (1 - s ^ 2) * tₑ ≤ (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
-      tₑ ≤ τ₀ + 2 * Real.pi * (T - 1) ∧ τ₀ + 2 * Real.pi * (T - 1) < tₑ + 3 * Real.pi ∧
-      (2 ≤ T → τ₀ + 2 * Real.pi * (T - 1) < tₑ + 2 * Real.pi) := by
+      tₑ ≤ τ₀ + 2 * Real.pi * (T - 1) ∧
+      τ₀ + 2 * Real.pi * (T - 1) < tₑ + max (2 * Real.pi) τ₀ ∧
+      (2 ≤ T → τ₀ + 2 * Real.pi * (T - 1) < tₑ + 2 * Real.pi) ∧
+      (T = 1 → τ₀ - ((‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹) / (p * (2 * c) * (1 - s ^ 2)) ≤
+        τ₀ + 2 * Real.pi * (T - 1) - tₑ) := by
   set ξ := nsCycle 0 + (nsV x + y x) with hξ
   have hW0 : nsW (nsCycle 0) = 0 := by
     ext i; fin_cases i <;> simp [nsW, nsCycle, NeimarkSackerCycles.join]
@@ -1418,13 +1429,14 @@ by less than `2π` if `T ≥ 2` (the previous return `τ₀ + 2π(T − 2)` lies
     have := (hT 0 hT0).2; rwa [Function.iterate_zero_apply, ← hX0, hξx] at this
   have hxp : 0 < ‖x‖ := norm_pos_iff.2 hx0
   have hs0 : 0 < s := hxp.trans hxs
-  -- `|z₁(0)|² ≤ 5`: `‖V x + y x‖ < 1/2`
-  have he : ‖nsV x + y x‖ < 1 / 2 := by
+  -- `|z₁(0)|² ≤ 5`: `‖V x + y x‖ < s (‖V‖ + |c_y| + 1) ≤ 1/2`
+  have he' : ‖nsV x + y x‖ < s * (‖nsV‖ + |cy| + 1) := by
     have h3 := nsV.le_opNorm x
     have h4 : cy * ‖x‖ ≤ |cy| * ‖x‖ := mul_le_mul_of_nonneg_right (le_abs_self _) hxp.le
     have h5 : (‖nsV‖ + |cy|) * ‖x‖ ≤ (‖nsV‖ + |cy|) * s :=
       mul_le_mul_of_nonneg_left hxs.le (by positivity)
     nlinarith [norm_add_le (nsV x) (y x)]
+  have he : ‖nsV x + y x‖ < 1 / 2 := he'.trans_le hsr
   have h1 : sqr (pr1 (X 0)) ≤ 5 := by
     have e0 := abs_lt.1 (((Real.norm_eq_abs _).symm.trans_le
       (norm_le_pi_norm (nsV x + y x) 0)).trans_lt he)
@@ -1447,13 +1459,13 @@ by less than `2π` if `T ≥ 2` (the previous return `τ₀ + 2π(T − 2)` lies
     (hρ s hs0 hs1).2.2 (by rw [hξx]; exact hxs)
   rw [hξx] at hlo hhi
   have hτ0 : Real.pi < τ₀ := by linarith [(abs_lt.1 hτ).1]
-  have hτ3 : τ₀ < 3 * Real.pi := by linarith [(abs_lt.1 hτ).2]
+  have hpi := Real.pi_pos
   have hpos : ∀ t, 0 ≤ t → 0 < ‖nsW (X t)‖ := fun t ht => lt_of_lt_of_le (by rwa [hξx])
     (hmono 0 t le_rfl ht)
   obtain ⟨k, rfl⟩ : ∃ k, T = k + 1 := ⟨T - 1, by omega⟩
   have hk : ((k + 1 : ℕ) : ℝ) - 1 = k := by push_cast; ring
   rw [hk]
-  refine ⟨tₑ, htₑ, htₑ0, htₑs, hbelow, hlo, hhi, ?_, ?_⟩
+  refine ⟨he', tₑ, htₑ, htₑ0, htₑs, hbelow, hlo, hhi, ?_, ?_⟩
   · -- the exit at the returns is not before `t*`
     by_contra h
     have hte : 0 ≤ τ₀ + 2 * Real.pi * k := add_nonneg (by linarith) (by positivity)
@@ -1467,13 +1479,21 @@ by less than `2π` if `T ≥ 2` (the previous return `τ₀ + 2π(T − 2)` lies
       have := hmono tₑ θ htₑ0.le (not_lt.1 h)
       rw [htₑs] at this; linarith
     rcases k with _ | k
-    · have := hprev 0 le_rfl (by rw [hξx]; exact hxs)
-      exact ⟨by push_cast; linarith, fun h2 => by omega⟩
+    · -- `T = 1`: `t_e = τ₀` and `0 < t* ≤ (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))`
+      have := hprev 0 le_rfl (by rw [hξx]; exact hxs)
+      have hd : 0 < (p : ℝ) * (2 * c) * (1 - s ^ 2) :=
+        mul_pos (mul_pos (by exact_mod_cast (by omega : 0 < p)) (by linarith)) (by nlinarith)
+      have hup : tₑ ≤ ((‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹) / (p * (2 * c) * (1 - s ^ 2)) :=
+        (le_div_iff₀ hd).2 (by linarith)
+      refine ⟨by push_cast; linarith [le_max_right (2 * Real.pi) τ₀], fun h2 => by omega,
+        fun _ => ?_⟩
+      push_cast; linarith
     · -- `T ≥ 2`: the previous return is at `t_e − 2π`, before `t*`
       have h2 := (hT (k + 1) (by omega)).2
       rw [hXk k (by omega)] at h2
       have := hprev _ (add_nonneg (by linarith) (by positivity)) h2
-      exact ⟨by push_cast; linarith, fun _ => by push_cast; linarith⟩
+      exact ⟨by push_cast; linarith [le_max_left (2 * Real.pi) τ₀],
+        fun _ => by push_cast; linarith, fun h => by omega⟩
 
 /-- **The plane in continuous time.** If the returns `Πᵏ ξ = p₀ + V xₖ` stay on the plane in the
 ball where the return time to the section is `2π`, and `k ‖xₖ‖^{2p} → L > 0`, then every solution
@@ -1592,7 +1612,9 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   `t_i = τ(ξ) + 2πi`, `w_j = W(Πʲ ξ − p₀)`, `‖w_j‖ < s` (`flight_bounds`); **the first exit
   time** `t* = inf {t ≥ 0 | ‖W X(t)‖ = s}` from the disc of radius `s` is attained,
   `‖W X‖ < s` on `[0, t*)`, `(‖x‖^{−2p} − s^{−2p})/(2pc) ≤ t* ≤ (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))`
-  (`nsField_transverse_flow`), and `t* ≤ t_e < t* + 3π`, `t_e < t* + 2π` if `T ≥ 2`
+  (`nsField_transverse_flow`), and `t* ≤ t_e < t* + max(2π, τ(ξ))`,
+  `max(2π, τ(ξ)) ≤ 2π + π ‖V x + y x‖` (`τ(ξ) = 2π − arg Z₁(ξ)`), `t_e < t* + 2π` if `T ≥ 2`,
+  and for `T = 1` the lag `t_e − t*` is at least `τ(ξ) − (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))`
   (`exit_of_returns`);
 * `c < 0`, **on the invariant plane and in continuous time**: there is `δ > 0` such that for
   `0 < ‖x‖ < δ` the returns of `p₀ + V x` stay on the plane with the same rate, and every
@@ -1690,9 +1712,15 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
                 (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (2 * c) * tₑ ∧
                 p * (2 * c) * (1 - s ^ 2) * tₑ ≤ (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
                 tₑ ≤ τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) ∧
-                τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) < tₑ + 3 * Real.pi ∧
+                τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) <
+                  tₑ + max (2 * Real.pi) (τ (nsCycle 0 + (nsV x + y x))) ∧
+                max (2 * Real.pi) (τ (nsCycle 0 + (nsV x + y x))) ≤
+                  2 * Real.pi + Real.pi * ‖nsV x + y x‖ ∧
                 (2 ≤ T →
-                  τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) < tₑ + 2 * Real.pi)) ∧
+                  τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) < tₑ + 2 * Real.pi) ∧
+                (T = 1 → τ (nsCycle 0 + (nsV x + y x)) -
+                    ((‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹) / (p * (2 * c) * (1 - s ^ 2)) ≤
+                  τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * (T - 1) - tₑ)) ∧
               (∀ u ∈ Icc 0 (τ (nsCycle 0 + (nsV x + y x))),
                 ‖x‖ ≤ G * ‖X u - nsCycle u‖ ∧ ‖X u - nsCycle u‖ ≤ G * ‖x‖) ∧
               ∀ i : ℕ, i + 1 < T → ∀ u ∈ Icc (τ (nsCycle 0 + (nsV x + y x)) + 2 * Real.pi * i)
@@ -1913,8 +1941,16 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
       (fun ξ hξ hξ1 => (hsec ξ (hξ.trans_le (min_le_left _ _)) hξ1).2.2) hWy
       (fun w hw => hyw w (hw.trans_le hsm)) hsr₁ hx0 hxS hT hTn hsurfT hxs hX hX0 hc hε0 hε1
       hb1 hb2
-    exact ⟨e1, e2, e3, e4, e5, exit_of_returns hp hc hWy hx0 (hyw x (hxS.trans_le hsm)) hs12
-      (by nlinarith [norm_nonneg nsV, abs_nonneg cy]) e1 e2 hT hTn hX hX0 e3, e6, e7⟩
+    obtain ⟨hball, tₑ, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10⟩ := exit_of_returns hp hc hWy hx0
+      (hyw x (hxS.trans_le hsm)) hs12 (by nlinarith [norm_nonneg nsV, abs_nonneg cy]) e1 e2 hT
+      hTn hX hX0 e3
+    -- `τ(ξ) = 2π − arg Z₁(ξ) ≤ 2π + π ‖ξ − p₀‖`
+    have hτξ := (harg (nsCycle 0 + (nsV x + y x)) (by
+      rw [add_sub_cancel_left]; exact (hball.trans_le hsr₁).trans_le (min_le_left _ _))).2
+    rw [add_sub_cancel_left] at hτξ
+    exact ⟨e1, e2, e3, e4, e5, ⟨tₑ, q1, q2, q3, q4, q5, q6, q7, q8,
+      max_le (le_add_of_nonneg_right (mul_nonneg Real.pi_pos.le (norm_nonneg _)))
+        (sub_le_iff_le_add'.1 (abs_le.1 hτξ).2), q9, q10⟩, e6, e7⟩
   · -- the plane itself: the planar return map `Fp` and the flow between returns
     set Fp : ℝ² → ℝ² := fun x => nsW (F (nsCycle 0 + nsV x) - nsCycle 0) with hFpdef
     have hWp : nsW (nsCycle 0) = 0 := by ext i; fin_cases i <;> simp [nsW, hp0]
