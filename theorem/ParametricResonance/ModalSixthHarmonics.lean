@@ -25,8 +25,10 @@ third-order inputs they need beyond `ModalFifthThirdHarmonics`.
 Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite), any real `A_s` and any `ν`
   (Lean's matrix inverse, as in `ModalThirdOrder`), real harmonic data.
-* Not covered: the fifth-order harmonics `c₅(m)` (about 10⁴ monomials each at `m = ±1, ±3`),
-  `a₆`, `b₆` and the sixth-order verdict in resolvent form.
+* Used by `theorem/ParametricResonance/ModalSixthOrder.lean` (`c₅(m)`, `m = ±1, ±3`, `a₆`, `b₆`
+  and the sixth-order verdict in resolvent form).
+* Not covered: `c₅(m)` as expanded sums of path words (about 10⁴ monomials each at
+  `m = ±1, ±3`).
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the sixth order of block cores with larger stable
