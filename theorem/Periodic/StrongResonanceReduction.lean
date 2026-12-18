@@ -55,7 +55,10 @@ planar step does. This file replaces that step by `theorem/Map/StrongResonance.l
   condition or has the two-sided rate (`flow_dichotomy_of_surface`), and when a condition
   characterizes the starts without the slow lower rate at `q` and gives them an eventual upper
   rate at `q'`, every start on the surface has the two-sided rate at `q'` (the condition, `x ≠ 0`)
-  or at `q` (not the condition) (`flow_char_of_surface`).
+  or at `q` (not the condition) (`flow_char_of_surface`); a start `p + e` off the surface that is
+  shadowed by the point `p + V(ψ e) + y(ψ e)` of the surface (the asymptotic phase, read on
+  `Fin n → ℝ` by `shadow_of_euclidMap`) has the rate of that point: exponential (`ψ e = 0`), or
+  the two-sided rate at `q'` or at `q` (`flow_char_of_shadow`).
 
 Scope.
 * As in `theorem/Periodic/NeimarkSackerReduction.lean` and
@@ -98,13 +101,15 @@ Results.
   `resonance13_unstable_of_jet` — the fixed point on `ℝⁿ`.
 * `rate_of_euclidMap`, `surface_of_euclidMap`, `lower_rate_of_euclidMap`,
   `upper_rate_of_euclidMap`, `dichotomy_of_euclidMap`, `surface_dichotomy_of_euclidMap`,
-  `surface_char_of_euclidMap` — a rate, an invariant surface, a lower rate and an upper rate
-  (for the orbits that keep a condition) along it, the dichotomy off it, the dichotomy along it
-  (keep a condition or the lower rate) and an exact-rate characterization along it (a condition
-  on the centre coordinates of the orbit ⟺ no eventual lower rate, and then an eventual upper
-  rate), of `FlipOrbit.euclidMap F` read for `F`.
+  `surface_char_of_euclidMap`, `shadow_of_euclidMap` — a rate, an invariant surface, a lower
+  rate and an upper rate (for the orbits that keep a condition) along it, the dichotomy off it,
+  the dichotomy along it (keep a condition or the lower rate), an exact-rate characterization
+  along it (a condition on the centre coordinates of the orbit ⟺ no eventual lower rate, and
+  then an eventual upper rate) and the shadowing by the asymptotic phase, of
+  `FlipOrbit.euclidMap F` read for `F`.
 * `flow_rate_of_poincareMap`, `flow_rate_of_surface`, `flow_dichotomy_of_poincareMap`,
-  `flow_dichotomy_of_surface`, `flow_char_of_surface` — the return rates in continuous time.
+  `flow_dichotomy_of_surface`, `flow_char_of_surface`, `flow_char_of_shadow` — the return rates
+  in continuous time.
 * `orbit_of_resonance14_of_candidate`, `orbit_of_resonance13_cubic_of_candidate`,
   `orbit_of_resonance14`, `orbit_of_resonance13_cubic`, `orbit_unstable_of_resonance13` — the
   periodic orbit.
@@ -1024,6 +1029,67 @@ centre coordinates agree; the norms are equivalent, so the eventual bounds trans
     _ = a ^ q' * (k * ‖ε.symm (F^[k] (p + z) - p)‖ ^ q') := by ring
     _ ≤ a ^ q' * b' := mul_le_mul_of_nonneg_left hk (by positivity)
 
+/-- **The shadowing of the asymptotic phase of `euclidMap F` read for `F`.** If every start
+`ε⁻¹ p + e`, `‖e‖ < δ`, of `FlipOrbit.euclidMap F` (`ε = EuclideanSpace.equiv`) is shadowed by
+the start `ε⁻¹ p + ε⁻¹ V(ψ e) + y(ψ e)` of a surface, `‖Pᵏ(ε⁻¹ p + e) − Pᵏ(…)‖ ≤ C ϑᵏ ‖e‖`, with
+`‖ψ e‖ ≤ C ‖e‖`, then every start `p + e` of `F` on `Fin n → ℝ`, `‖e‖ < δ'`, is shadowed by
+`p + V(ψ(ε⁻¹ e)) + ε(y(ψ(ε⁻¹ e)))`, with another constant `C'` and the same `ϑ` (the orbits
+correspond by `FlipOrbit.iterate_euclidMap`, the norms are equivalent). -/
+@[tmio T, powerlib_foundation] theorem shadow_of_euclidMap {F : (Fin n → ℝ) → Fin n → ℝ}
+    {p : Fin n → ℝ} {V : ℝ² →L[ℝ] (Fin n → ℝ)} {y : ℝ² → ℝⁿ} {ψ : ℝⁿ → ℝ²} {C ϑ : ℝ}
+    (hϑ0 : 0 ≤ ϑ)
+    (h : ∃ δ > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ‖ψ e‖ ≤ C * ‖e‖ ∧ ∀ k : ℕ,
+      ‖(euclidMap F)^[k] ((εE).symm p + e) -
+        (euclidMap F)^[k] ((εE).symm p + ((εE).symm (V (ψ e)) + y (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖) :
+    ∃ δ > 0, ∃ C' : ℝ, ∀ e : Fin n → ℝ, ‖e‖ < δ → ‖ψ ((εE).symm e)‖ ≤ C' * ‖e‖ ∧ ∀ k : ℕ,
+      ‖F^[k] (p + e) - F^[k] (p + (V (ψ ((εE).symm e)) + εE (y (ψ ((εE).symm e)))))‖ ≤
+        C' * ϑ ^ k * ‖e‖ := by
+  obtain ⟨δ, hδ, hr⟩ := h
+  set ε := EuclideanSpace.equiv (Fin n) ℝ with hε
+  set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (ε : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
+  set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := (ε.symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
+  set a := ‖εL‖ + 1 with ha
+  set b := ‖εS‖ + 1 with hb
+  have ha1 : 1 ≤ a := by linarith [norm_nonneg εL]
+  have hb0 : 0 < b := by positivity
+  have hεa : ∀ z : ℝⁿ, ‖ε z‖ ≤ a * ‖z‖ := fun z =>
+    (εL.le_opNorm z).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
+  have hεb : ∀ v : Fin n → ℝ, ‖ε.symm v‖ ≤ b * ‖v‖ := fun v =>
+    (εS.le_opNorm v).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _))
+  have hit : ∀ k (z : Fin n → ℝ), (euclidMap F)^[k] (ε.symm p + ε.symm z) =
+      ε.symm (F^[k] (p + z)) := fun k z => by
+    rw [iterate_euclidMap, ← map_add, ContinuousLinearEquiv.apply_symm_apply]
+  refine ⟨δ / b, div_pos hδ hb0, a * |C| * b, fun e he => ?_⟩
+  have hEδ : ‖ε.symm e‖ < δ := by
+    have := hεb e
+    rw [lt_div_iff₀ hb0] at he
+    linarith [mul_comm b ‖e‖]
+  obtain ⟨hψ, hsh⟩ := hr (ε.symm e) hEδ
+  have hCb : |C| * ‖ε.symm e‖ ≤ |C| * (b * ‖e‖) :=
+    mul_le_mul_of_nonneg_left (hεb e) (abs_nonneg C)
+  refine ⟨?_, fun k => ?_⟩
+  · calc ‖ψ (ε.symm e)‖ ≤ C * ‖ε.symm e‖ := hψ
+      _ ≤ |C| * ‖ε.symm e‖ := mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _)
+      _ ≤ |C| * (b * ‖e‖) := hCb
+      _ = 1 * |C| * b * ‖e‖ := by ring
+      _ ≤ a * |C| * b * ‖e‖ := by gcongr
+  · set x := ψ (ε.symm e) with hx
+    have hz : ε.symm (V x) + y x = ε.symm (V x + ε (y x)) := by
+      rw [map_add, ContinuousLinearEquiv.symm_apply_apply]
+    have h2 := hsh k
+    rw [hz, hit, hit, ← map_sub] at h2
+    have hϑk : 0 ≤ ϑ ^ k := pow_nonneg hϑ0 k
+    calc ‖F^[k] (p + e) - F^[k] (p + (V x + ε (y x)))‖ =
+        ‖ε (ε.symm (F^[k] (p + e) - F^[k] (p + (V x + ε (y x)))))‖ := by
+          rw [ContinuousLinearEquiv.apply_symm_apply]
+      _ ≤ a * ‖ε.symm (F^[k] (p + e) - F^[k] (p + (V x + ε (y x))))‖ := hεa _
+      _ ≤ a * (C * ϑ ^ k * ‖ε.symm e‖) := mul_le_mul_of_nonneg_left h2 (by linarith)
+      _ ≤ a * (|C| * ϑ ^ k * (b * ‖e‖)) := by
+          gcongr
+          · exact le_abs_self C
+          · exact hεb e
+      _ = a * |C| * b * ϑ ^ k * ‖e‖ := by ring
+
 /-- **The dichotomy of the asymptotic phase of `euclidMap F` read for `F`.** If every start
 `ε⁻¹ p + e`, `‖e‖ < δ`, of `FlipOrbit.euclidMap F` (`ε = EuclideanSpace.equiv`) either converges
 geometrically, `‖Pᵏ(ε⁻¹ p + e) − ε⁻¹ p‖ ≤ C ϑᵏ ‖e‖`, or keeps the lower rate
@@ -1499,6 +1565,195 @@ such that every solution `X` on `ℝ` from `p + V x + y x`, `‖x‖ < δ'`, pas
     (pow_pos (norm_pos_iff.2 hne) q') hBl (fun k => by positivity)
     (hloF x (hx.trans_le ((min_le_left _ _).trans (min_le_right _ _))))
   exact hgen q' _ b (by positivity) ((hl.and hb).mono fun k hk => ⟨hk.1, hk.2⟩)
+
+/-- A shadowed sequence keeps an eventual two-sided rate: if `‖u_k − v_k‖ ≤ c ϑᵏ` (`0 ≤ ϑ < 1`)
+and `a ≤ k ‖v_k‖^m ≤ b` for all large `k` (`a > 0`, `m > 0`), then
+`a / 2^m ≤ k ‖u_k‖^m ≤ 2^m b` for all large `k` (`k (ϑ^m)ᵏ → 0`, so the error is eventually at
+most half of `‖v_k‖`). -/
+@[tmio T, powerlib_foundation] private theorem rate_of_shadow {u v : ℕ → Fin n → ℝ} {c ϑ : ℝ}
+    (hϑ0 : 0 ≤ ϑ) (hϑ1 : ϑ < 1) (hsh : ∀ k, ‖u k - v k‖ ≤ c * ϑ ^ k) {m : ℕ} (hm : 0 < m)
+    {a b : ℝ} (ha : 0 < a)
+    (hab : ∀ᶠ k : ℕ in atTop, a ≤ k * ‖v k‖ ^ m ∧ (k : ℝ) * ‖v k‖ ^ m ≤ b) :
+    ∀ᶠ k : ℕ in atTop, a / 2 ^ m ≤ k * ‖u k‖ ^ m ∧ (k : ℝ) * ‖u k‖ ^ m ≤ 2 ^ m * b := by
+  have ht : Tendsto (fun k : ℕ => (2 * |c|) ^ m * ((k : ℝ) * (ϑ ^ m) ^ k)) atTop (𝓝 0) := by
+    simpa using (tendsto_self_mul_const_pow_of_lt_one (pow_nonneg hϑ0 m)
+      (pow_lt_one₀ hϑ0 hϑ1 hm.ne')).const_mul ((2 * |c|) ^ m)
+  filter_upwards [hab, ht.eventually (gt_mem_nhds ha)] with k hk hs
+  have hk0 : (0 : ℝ) < k := by
+    rcases (Nat.cast_nonneg (α := ℝ) k).eq_or_lt with h | h
+    · have := hk.1
+      rw [← h, zero_mul] at this
+      linarith
+    · exact h
+  have hsmall : 2 * (|c| * ϑ ^ k) < ‖v k‖ := by
+    have hpow : (ϑ ^ k) ^ m = (ϑ ^ m) ^ k := by rw [← pow_mul, ← pow_mul, mul_comm]
+    have h1 : (k : ℝ) * (2 * (|c| * ϑ ^ k)) ^ m < k * ‖v k‖ ^ m := by
+      calc (k : ℝ) * (2 * (|c| * ϑ ^ k)) ^ m = (2 * |c|) ^ m * (k * (ϑ ^ m) ^ k) := by
+            rw [mul_pow, mul_pow, hpow, mul_pow]; ring
+        _ < a := hs
+        _ ≤ k * ‖v k‖ ^ m := hk.1
+    have h2 := lt_of_mul_lt_mul_left h1 hk0.le
+    exact (pow_lt_pow_iff_left₀ (by positivity) (norm_nonneg _) hm.ne').1 h2
+  have hd : ‖u k - v k‖ ≤ |c| * ϑ ^ k :=
+    (hsh k).trans (mul_le_mul_of_nonneg_right (le_abs_self c) (pow_nonneg hϑ0 k))
+  have hlo : ‖v k‖ / 2 ≤ ‖u k‖ := by
+    have := norm_sub_norm_le (v k) (u k)
+    rw [norm_sub_rev] at this
+    linarith
+  have hhi : ‖u k‖ ≤ 2 * ‖v k‖ := by
+    have : ‖u k‖ ≤ ‖u k - v k‖ + ‖v k‖ := by
+      simpa using norm_add_le (u k - v k) (v k)
+    linarith
+  constructor
+  · have h1 : (‖v k‖ / 2) ^ m ≤ ‖u k‖ ^ m := pow_le_pow_left₀ (by positivity) hlo m
+    rw [div_pow] at h1
+    rw [div_le_iff₀ (by positivity)]
+    calc a ≤ k * ‖v k‖ ^ m := hk.1
+      _ = k * (‖v k‖ ^ m / 2 ^ m) * 2 ^ m := by field_simp
+      _ ≤ k * ‖u k‖ ^ m * 2 ^ m := by gcongr
+  · have h1 : ‖u k‖ ^ m ≤ (2 * ‖v k‖) ^ m := pow_le_pow_left₀ (norm_nonneg _) hhi m
+    rw [mul_pow] at h1
+    calc (k : ℝ) * ‖u k‖ ^ m ≤ k * (2 ^ m * ‖v k‖ ^ m) := mul_le_mul_of_nonneg_left h1 hk0.le
+      _ = 2 ^ m * (k * ‖v k‖ ^ m) := by ring
+      _ ≤ 2 ^ m * b := mul_le_mul_of_nonneg_left hk.2 (by positivity)
+
+/-- **The exact-rate classification off an invariant surface in continuous time (asymptotic
+phase).** In the setting of `flow_char_of_surface` (`Π p = p`, `y 0 = 0`; the uniform upper rate
+at `q`, the lower rate at `q'` on the surface, and a condition `Q` that characterizes the
+starts on the surface without the slow lower rate at `q` and gives them an eventual upper rate
+at `q'`), let every start `p + e`, `‖e‖ < δ`, be shadowed by the start `p + V(ψ e) + y(ψ e)` of
+the surface: `‖ψ e‖ ≤ C ‖e‖` and `‖Πᵏ(p + e) − Πᵏ(p + V(ψ e) + y(ψ e))‖ ≤ C ϑᵏ ‖e‖`
+(`0 ≤ ϑ < 1`). Then there is `δ' > 0` such that every solution `X` on `ℝ` from `p + e`,
+`‖e‖ < δ'`, passes the returns at `t_k = ∑_{j<k} τ(Πʲ(X 0))` and
+* `ψ e = 0`: `‖X σ − x_*(σ − t_k)‖ ≤ C' e^{−l σ}` and `dist(X σ, x_*(ℝ)) ≤ C' e^{−l σ}` on
+  `[t_k, t_{k+1}]` for every `k` (`l > 0`);
+* `Q (ψ e)`, `ψ e ≠ 0`: `A ≤ σ ‖X σ − x_*(σ − t_k)‖^{q'} ≤ B` and
+  `σ · dist(X σ, x_*(ℝ))^{q'} ≤ B` on `[t_k, t_{k+1}]` for all large `k`;
+* not `Q (ψ e)`: the same with the exponent `q`
+(the eventual two-sided rate of the returns from the surface start `ψ e` carries over to `p + e`
+because the shadowing error decays geometrically; `flow_rate_of_poincareMap`). -/
+@[tmio T, powerlib_foundation] theorem flow_char_of_shadow (hfK : LipschitzWith K f)
+    {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
+    {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r) (hsT : s ≤ T / 2)
+    (hsec : ∀ ξ, ‖ξ - xs 0‖ < r → |τ ξ - T| < s) (hPp : poincareMap hfK τ (xs 0) = xs 0)
+    {V : ℝ² →L[ℝ] (Fin n → ℝ)} {W : (Fin n → ℝ) →L[ℝ] ℝ²} (hWV : ∀ x, W (V x) = x)
+    {y φ : ℝ² → Fin n → ℝ} (hWy : ∀ x, W (y x) = 0) (hy0 : y 0 = 0) {N : ℕ} (hN : 0 < N)
+    (hyφ : (fun x => y x - φ x) =O[𝓝 0] fun x => ‖x‖ ^ N) (hφ : Tendsto φ (𝓝 0) (𝓝 0))
+    {q q' : ℕ} (hq : 0 < q) (hq' : 0 < q') {Q : ℝ² → Prop}
+    (hup : ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
+      ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ q * (1 + A * k * ‖e‖ ^ q) ≤ B * ‖e‖ ^ q)
+    (hlo : ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+      ‖V x + y x‖ ^ q' ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ q' *
+        (1 + B * k * ‖V x + y x‖ ^ q'))
+    (hch : ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+      (Q x ↔ ¬ ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+        a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ q) ∧
+      (Q x → ∃ b, ∀ᶠ k : ℕ in atTop,
+        k * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ q' ≤ b))
+    {ψ : (Fin n → ℝ) → ℝ²} {C ϑ : ℝ} (hϑ0 : 0 ≤ ϑ) (hϑ1 : ϑ < 1)
+    (hsh : ∃ δ > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ‖ψ e‖ ≤ C * ‖e‖ ∧ ∀ k : ℕ,
+      ‖(poincareMap hfK τ)^[k] (xs 0 + e) -
+        (poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖) :
+    ∃ δ > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ X : ℝ → Fin n → ℝ,
+      (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + e →
+      (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
+        X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
+      (ψ e = 0 → ∃ C' l : ℝ, 0 < l ∧ ∀ k : ℕ,
+        ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
+            (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
+          ‖X σ - xs (σ - ∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))‖ ≤
+            C' * Real.exp (-(l * σ)) ∧
+          Metric.infDist (X σ) (range xs) ≤ C' * Real.exp (-(l * σ))) ∧
+      (Q (ψ e) → ψ e ≠ 0 → ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+        ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
+            (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
+          A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ q' ∧
+          σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ q' ≤ B ∧
+          σ * Metric.infDist (X σ) (range xs) ^ q' ≤ B) ∧
+      (¬ Q (ψ e) → ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+        ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
+            (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
+          A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ q ∧
+          σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ q ≤ B ∧
+          σ * Metric.infDist (X σ) (range xs) ^ q ≤ B) := by
+  obtain ⟨δu, hδu, Au, hAu, Bu, hBu, hupF⟩ := hup
+  obtain ⟨δl, hδl, Bl, hBl, hloF⟩ := hlo
+  obtain ⟨δc, hδc, hchF⟩ := hch
+  obtain ⟨δs, hδs, hshF⟩ := hsh
+  obtain ⟨ε, hε, hball⟩ := small_on_surface (V := V) hN hyφ hφ hδu
+  have hC₁ : 0 < |C| + 1 := by positivity
+  have hm : 0 < min (min ε δl) δc := lt_min (lt_min hε hδl) hδc
+  have hB1 : 0 < Bu + 1 := by linarith
+  refine ⟨min (min δs δu) (min (r / (Bu + 1)) (min (min ε δl) δc / (|C| + 1))),
+    lt_min (lt_min hδs hδu) (lt_min (div_pos hr hB1) (div_pos hm hC₁)),
+    fun e he X hX hX0 => ?_⟩
+  have hes : ‖e‖ < δs := he.trans_le ((min_le_left _ _).trans (min_le_left _ _))
+  have heu : ‖e‖ < δu := he.trans_le ((min_le_left _ _).trans (min_le_right _ _))
+  have her : (Bu + 1) * ‖e‖ < r := by
+    have := he.trans_le ((min_le_right _ _).trans (min_le_left _ _))
+    rw [lt_div_iff₀ hB1] at this
+    linarith
+  obtain ⟨hψe, hshk⟩ := hshF e hes
+  have hxm : ‖ψ e‖ < min (min ε δl) δc := by
+    have := he.trans_le ((min_le_right _ _).trans (min_le_right _ _))
+    rw [lt_div_iff₀ hC₁] at this
+    calc ‖ψ e‖ ≤ C * ‖e‖ := hψe
+      _ ≤ (|C| + 1) * ‖e‖ :=
+          mul_le_mul_of_nonneg_right (by linarith [le_abs_self C]) (norm_nonneg e)
+      _ < _ := by linarith
+  have hzu := hball _ (hxm.trans_le ((min_le_left _ _).trans (min_le_left _ _)))
+  obtain ⟨hret, hgeo, -, hgen⟩ := flow_rate_of_poincareMap hfK hxs hT hr hsT hsec hq hAu
+    (hupF e heu) her hX hX0
+  obtain ⟨hiff, hfast⟩ := hchF _ (hxm.trans_le (min_le_right _ _))
+  have hsh' : ∀ k : ℕ, ‖((poincareMap hfK τ)^[k] (xs 0 + e) - xs 0) -
+      ((poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0)‖ ≤ C * ‖e‖ * ϑ ^ k :=
+    fun k => by
+    rw [sub_sub_sub_cancel_right]
+    calc _ ≤ C * ϑ ^ k * ‖e‖ := hshk k
+      _ = C * ‖e‖ * ϑ ^ k := by ring
+  rw [hX0]
+  refine ⟨hret, fun h0 => ?_, fun hQ hx0 => ?_, fun hQ => ?_⟩
+  -- the strong stable fibre: geometric convergence
+  · refine hgeo (C * ‖e‖) ϑ hϑ0 hϑ1 fun k => ?_
+    have h1 := hshk k
+    rw [h0, map_zero, hy0, add_zero, add_zero, Function.iterate_fixed hPp] at h1
+    calc _ ≤ C * ϑ ^ k * ‖e‖ := h1
+      _ = C * ‖e‖ * ϑ ^ k := by ring
+  -- the shadowed start keeps the condition: the two-sided rate at `q'`
+  · have hne : V (ψ e) + y (ψ e) ≠ 0 := fun h => hx0 (by
+      have := congrArg W h
+      rwa [map_add, hWV, hWy, add_zero, map_zero] at this)
+    obtain ⟨b, hb⟩ := hfast hQ
+    have hl := lower_of_bound (u := fun k =>
+      ‖(poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0‖ ^ q')
+      (pow_pos (norm_pos_iff.2 hne) q') hBl (fun k => by positivity)
+      (hloF _ (hxm.trans_le ((min_le_left _ _).trans (min_le_right _ _))))
+    exact hgen q' _ _ (by positivity) (rate_of_shadow hϑ0 hϑ1 hsh' hq' (by positivity)
+      ((hl.and hb).mono fun k hk => ⟨hk.1, hk.2⟩))
+  -- otherwise: the two-sided rate at `q`
+  · obtain ⟨a, ha, hlo'⟩ : ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+        a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0‖ ^ q :=
+      not_not.1 fun h => hQ (hiff.2 h)
+    have hb : ∀ k : ℕ, (k : ℝ) *
+        ‖(poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0‖ ^ q ≤ Bu / Au :=
+      fun k => by
+      rw [le_div_iff₀ hAu]
+      have h0 : 0 ≤ ‖(poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0‖ ^ q := by
+        positivity
+      have h1 := hupF _ hzu k
+      have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+      rcases (pow_nonneg (norm_nonneg (V (ψ e) + y (ψ e))) q).eq_or_lt with hZ | hZ
+      · rw [← hZ] at h1
+        have h2 : ‖(poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0‖ ^ q = 0 := by
+          nlinarith
+        rw [h2]
+        linarith
+      · have h3 : ‖V (ψ e) + y (ψ e)‖ ^ q *
+            (k * ‖(poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0‖ ^ q * Au) ≤
+            ‖V (ψ e) + y (ψ e)‖ ^ q * Bu := by nlinarith
+        exact le_of_mul_le_mul_left h3 hZ
+    exact hgen q _ _ (by positivity) (rate_of_shadow hϑ0 hϑ1 hsh' hq ha
+      ((hlo'.and (Eventually.of_forall hb)).mono fun k hk => ⟨hk.1, hk.2⟩))
 
 /-- **A periodic orbit at the strong resonance `1:4`.** Let `x_*`, `τ` and the Poincaré map `Π`
 be as in `AndronovWittDegenerate.orbit_unstable_of_neimarkSacker` (`Π` on the section, `f(p) ≠ 0`,
