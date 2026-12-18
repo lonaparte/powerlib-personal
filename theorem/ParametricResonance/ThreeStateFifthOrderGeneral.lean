@@ -37,9 +37,10 @@ Scope.
   doubly degenerate set: `ThreeStateFifthOrder.sr_harmK4`, `ThreeStateFifthOrder.sr_fifth_order`;
   both sides of `sr_harmK4` are `harmK 4` of the same data, so it is the value of `closedFifthK`
   at those data (not restated here).
-* Not covered: larger stable blocks at fifth order (resolvent form: the fourth order is
-  `ModalFourthOrder.coeffs4_resolvent_form`), and sixth and higher orders in closed form (decided
-  by `AllOrdersIdentification.core_all_orders_harmonic` through `BlockAllOrdersHarmonic.cS`).
+* Larger stable blocks at fifth order in resolvent form:
+  `ModalFifthOrder.resolvent_fifth_order`.
+* Not covered: sixth and higher orders in closed form (decided by
+  `AllOrdersIdentification.core_all_orders_harmonic` through `BlockAllOrdersHarmonic.cS`).
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the fifth order of the general three-state core,
