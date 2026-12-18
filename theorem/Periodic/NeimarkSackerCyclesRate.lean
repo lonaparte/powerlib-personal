@@ -51,7 +51,8 @@ the planar expansion supplied by the caller. This module discharges them for eve
   `p₀`, so `τ(p₀ + e) = 2π + O(‖e‖)`, `|τ(p₀ + e) − 2π| ≤ π ‖e‖`
   (`nsField_poincareMap`).
 * **The exact limit in continuous time** (`nsField_transverse_flow`): every cut-off solution
-  from `|z₁|² ≤ 36`, `0 < ‖W X(0)‖ < 1` solves `nsField` on `[0, ∞)`, and
+  from `‖z₁‖ ≤ 6` (sup norm; for instance `|z₁|² ≤ 36`), `0 < ‖W X(0)‖ < 1` solves `nsField` on
+  `[0, ∞)`, and
   `d/dt ‖W X‖^{−2p} = −2pc + 2pc ‖W X‖²`: for `c < 0`, `t ‖W X(t)‖^{2p} → 1/(2p|c|)` exactly
   (with `t = 2πk` this is the rate `k ‖w_k‖^{2p} → 1/(4πp|c|)` of the returns); for `c > 0`,
   from every start (not only on the surface), the first exit time
@@ -70,7 +71,7 @@ the planar expansion supplied by the caller. This module discharges them for eve
   `|z₁(t) − e^{i(t + ψ)}|² ≤ (|z₁(0)|^{−2} − 1)² max(1, |z₁(0)|²)² e^{−4t}`, and
   `t ‖X(t) − nsCycle(t + ψ)‖₂^{2p} → 1/(2p|c|)` in the Euclidean norm `‖·‖₂` of `ℝ⁴`
   (`EuclideanSpace.equiv`); for the cut-off solutions on `ℝ` of `nsField_transverse_flow`
-  (`|z₁(0)|² ≤ 36`) the same limit, and the `limsup`/`liminf` below, are conjuncts of that
+  (`‖z₁(0)‖ ≤ 6`) the same limit, and the `limsup`/`liminf` below, are conjuncts of that
   theorem. In the sup norm (`ω ≠ 0`) there is no limit, also off the
   plane: `limsup t ‖X(t) − nsCycle(t + ψ)‖^{2p} = 1/(2p|c|)`, `liminf = 1/(2p|c|)/2^p`; the
   orbital distance `infDist(X(t), range nsCycle)`, which off the plane differs from that sup norm,
@@ -129,7 +130,8 @@ off the plane) and 4 (the plane clause of `nsField_rate` in continuous time move
 invariance of `‖W X‖ < 1`, so the monotonicity for `c > 0` needs no hypothesis) and 2 (the
 `limsup`/`liminf` of the orbital distance off the plane) and 3 (the sup-norm and orbital-distance
 `limsup`/`liminf` for the cut-off solutions on `ℝ`, from `|z₁(0)|² ≤ 36` instead of `≤ 5`) and 4
-(`t_e < t* + 2π` for `T ≥ 2`).
+(`t_e < t* + 2π` for `T ≥ 2`); H5j, item 1 (the cut-off solutions from every start in the ball,
+`‖z₁(0)‖ ≤ 6` in the sup norm, a phase-dependent condition on `|z₁(0)|² ≤ 72`).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -1211,11 +1213,11 @@ the Grönwall weight gives `(s − 1)² e^{2Kt}` non-decreasing for `K = 2|c| 2^
   nlinarith
 
 /-- **The transverse coordinate in continuous time**, `p ≥ 1`. Let `X` be a solution on `ℝ` of
-`nsField ω c p` cut off outside the ball of radius `6`, with `|z₁(0)|² ≤ 36` and
+`nsField ω c p` cut off outside the ball of radius `6`, with `‖z₁(0)‖ ≤ 6` (sup norm) and
 `0 < ‖W X(0)‖ < 1` (`W = nsW`, the Euclidean norm of `z₂`; for instance `X(0) = p₀ + e`,
-`‖e‖ < 1/2`, `W e ≠ 0`; `36` is the largest bound on `|z₁(0)|²` alone that keeps the solution of
-`nsField` in the closed ball of radius `6` of the sup norm, where the cut-off is the identity, for
-every phase of `z₁(0)`). It solves `nsField` on `[0, ∞)`
+`‖e‖ < 1/2`, `W e ≠ 0`, or any `|z₁(0)|² ≤ 36`; `‖z₁(0)‖ ≤ 6` says exactly that the solution
+starts, hence stays, in the closed ball of radius `6` of the sup norm, where the cut-off is the
+identity). It solves `nsField` on `[0, ∞)`
 (`NeimarkSackerCyclesReturnMap.isIntegralCurveOn_of_cutoff`), and its transverse coordinate obeys
 `d/dt ‖W X‖^{−2p} = −2pc + 2pc ‖W X‖²` (`NeimarkSackerCyclesReturn.inv_sqr_pow_bounds`):
 * for every `c` the unit circle is not crossed: `0 < ‖W X(t)‖ < 1` for all `t ≥ 0`
@@ -1239,7 +1241,7 @@ every phase of `z₁(0)`). It solves `nsField` on `[0, ∞)`
 @[tmio T, powerlib_foundation] theorem nsField_transverse_flow (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
     {X : ℝ → Fin 4 → ℝ}
     (hX : ∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t)
-    (h1 : sqr (pr1 (X 0)) ≤ 36) (h0 : 0 < ‖nsW (X 0)‖) (h2 : ‖nsW (X 0)‖ < 1) :
+    (h1 : ‖pr1 (X 0)‖ ≤ 6) (h0 : 0 < ‖nsW (X 0)‖) (h2 : ‖nsW (X 0)‖ < 1) :
     (∀ t a b : ℝ, 0 ≤ t → (∀ σ ∈ Icc 0 t, a ≤ c * ‖nsW (X σ)‖ ^ 2 ∧ c * ‖nsW (X σ)‖ ^ 2 ≤ b) →
       (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - p * (2 * c) * t + p * (2 * a) * t ≤
           (‖nsW (X t)‖ ^ (2 * p))⁻¹ ∧
@@ -1276,7 +1278,7 @@ every phase of `z₁(0)`). It solves `nsField` on `[0, ∞)`
     rw [pow_mul, hn]
   have hs0 : 0 < sqr (pr2 (X 0)) := by rw [← hn]; positivity
   have hs1 : sqr (pr2 (X 0)) < 1 := by rw [← hn]; nlinarith
-  obtain ⟨-, hXn⟩ := isIntegralCurveOn_of_cutoff ω c p hX h1 hs1
+  have hXn := (isIntegralCurveOn_of_cutoff ω c p hX hs1).2.2.2.2 h1
   have hy := (isIntegralCurveOn_pr hXn).2
   have hg : Continuous (fun s : ℝ => c * s ^ p * (1 - s)) := by fun_prop
   have hbd : ∀ t a b : ℝ, 0 ≤ t →
@@ -1435,7 +1437,10 @@ by less than `2π` if `T ≥ 2` (the previous return `τ₀ + 2π(T − 2)` lies
     simp only [sqr, pr1_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [h0, h1']
     nlinarith
-  obtain ⟨hmono, hρ⟩ := (nsField_transverse_flow ω c hp hX (h1.trans (by norm_num))
+  have h1n : ‖pr1 (X 0)‖ ≤ 6 :=
+    (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num : (0 : ℝ) ≤ 6) two_ne_zero).1
+      ((sq_norm_le_sqr _).trans (h1.trans (by norm_num)))
+  obtain ⟨hmono, hρ⟩ := (nsField_transverse_flow ω c hp hX h1n
     (by rw [hξx]; exact hxp)
     (by rw [hξx]; exact hxs.trans hs1)).2.2.2 hc
   obtain ⟨tₑ, htₑ, htₑ0, htₑs, hbelow, hlo, hhi⟩ :=

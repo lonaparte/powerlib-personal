@@ -33,9 +33,12 @@ leaving open that every point of the section starts one. This module closes that
   `τ(ξ) = 2π − arg Z₁(ξ)` (`Z₁` turns with unit speed), so `|τ(ξ) − 2π| ≤ π ‖ξ − p‖`
   (`returnTime_eq_arg`, Jordan's inequality).
 * **Cut-off solutions** (`isIntegralCurveOn_of_cutoff`): a solution on `ℝ` of the cut-off field
-  from `|z₁|² ≤ 36`, `|z₂|² < 1` stays in the ball of radius `6` (sup norm) on `[0, ∞)` and
-  solves `nsField`; `36` is the largest bound on `|z₁(0)|²` alone for which this holds for every
-  phase of `z₁(0)` (from `z₁(0) = (r, 0)`, `r > 6`, the start is outside the ball).
+  with `|z₂(0)|² < 1` stays in the ball of radius `6` (sup norm) on `[0, ∞)` iff it starts in it,
+  `‖z₁(0)‖ ≤ 6`, and then solves `nsField`: every square `‖z₁‖ ≤ a` with `4a²(a² − 1) > 1` is
+  invariant for `ż₁ = J z₁ + (1 − |z₁|²) z₁` (`norm_le_of_planar_unit`; on a side the outward
+  speed is negative whatever the phase). In polar form, with `ψ = arg Z₁(0)`, the condition is
+  `|z₁(0)|² cos² ψ ≤ 36`, `|z₁(0)|² sin² ψ ≤ 36`: every phase if `|z₁(0)|² ≤ 36`, none if
+  `|z₁(0)|² > 72`, and in between the phases near the diagonals.
 
 Scope.
 * `ℝ⁴ = Fin 4 → ℝ` (sup norm), solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`); the
@@ -54,14 +57,16 @@ a cycle), §4.7; Hirsch, Smale and Devaney, *Differential Equations, Dynamical S
 Introduction to Chaos*, Ch. 8; the open item of `theorem/Periodic/NeimarkSackerCyclesReturn.lean`
 (Scope: "the existence of solutions for every initial point of the section is not shown here");
 wave-14 briefs H5b, item 1, and H5f, item 3 (the first return time off the section), and H5i,
-item 3 (cut-off solutions from `|z₁|² ≤ 36` instead of `≤ 5`).
+item 3 (cut-off solutions from `|z₁|² ≤ 36` instead of `≤ 5`), and H5j, item 1 (the
+phase-dependent characterisation: every start in the ball, `‖z₁(0)‖ ≤ 6`).
 
 Results.
 * `contDiff_nsField`; `exists_solution_pr1`, `exists_solution_pr2` (private).
 * **`nsField_exists_unique`** — existence and uniqueness from `|z₂|² < 1`.
 * `not_mem_ray_of_lt` — no return to the ray before `2π`.
 * **`nsField_returnMap`** — the return map as the time-`2π` solution map, with its expansion.
-* `norm_le_six_of_solution`, `returnTime_eq_arg` (private); `isIntegralCurveOn_of_cutoff`;
+* `norm_le_of_planar_unit` — invariant squares of the `z₁`-plane.
+* `norm_le_six_of_solution`, `returnTime_eq_arg` (private); `isIntegralCurveOn_of_cutoff` (iff);
   **`nsField_poincareMap`** — the smooth Poincaré map of the cut-off field is the return map on
   the section, with the first return time `2π − arg Z₁` off it.
 
@@ -242,21 +247,76 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
 
 /-! ## The Poincaré map of the cut-off field -/
 
-/-- Solutions from `|z₁|² ≤ 36`, `|z₂|² < 1` stay in the ball `‖x‖ ≤ 6` (sup norm):
-`| |z₁|² − 1 |` does not increase, so `|z₁(t)|² ≤ 36`, and `|z₂(t)|² ≤ 5`. -/
+/-- **Invariant squares of the `z₁`-plane.** For `ż = J z + (1 − |z|²) z`, every square
+`‖z‖ ≤ a` of the sup norm with `a > 0`, `4a²(a² − 1) > 1` (for instance `a = 6`) is forward
+invariant: on the side `σ z_i = a` (`σ = ±1`) the outward speed is
+`−σ z_j' + a(1 − a² − z_j²) < 0` (`z_j' = ±z_j` the other coordinate), whatever the phase. -/
+@[tmio T, powerlib_foundation] theorem norm_le_of_planar_unit {a : ℝ} (ha : 0 < a)
+    (ha' : 1 < 4 * a ^ 2 * (a ^ 2 - 1)) {y : ℝ → Fin 2 → ℝ}
+    (hy : IsIntegralCurveOn y (fun _ => planarField (fun _ => 1) (fun s => 1 - s)) (Ici 0))
+    (h0 : ‖y 0‖ ≤ a) : ∀ t, 0 ≤ t → ‖y t‖ ≤ a := by
+  have key : ∀ (i : Fin 2) (σ : ℝ), σ ^ 2 = 1 → ∀ t, 0 ≤ t → σ * y t i ≤ a := by
+    intro i σ hσ t ht
+    have hd : ∀ s ∈ Ico 0 t, HasDerivWithinAt (fun s => σ * y s i)
+        (σ * planarField (fun _ => 1) (fun s => 1 - s) (y s) i) (Ici s) s := fun s hs =>
+      ((hasDerivWithinAt_pi.1 ((hy s hs.1).mono (Ici_subset_Ici.2 hs.1))) i).const_mul σ
+    refine image_le_of_deriv_right_lt_deriv_boundary' (f := fun s => σ * y s i)
+      (B := fun _ => a) (B' := fun _ => 0) (fun s hs => ?_) hd ?_ continuousOn_const
+      (fun _ _ => hasDerivWithinAt_const _ _ _) (fun s _ hs => ?_) ⟨ht, le_rfl⟩
+    · exact (((continuous_apply i).continuousWithinAt.comp
+        ((hy s hs.1).continuousWithinAt.mono Icc_subset_Ici_self) (mapsTo_univ _ _)).const_mul σ)
+    · have h1 : |y 0 i| ≤ a := (norm_le_pi_norm (y 0) i).trans h0
+      have h2 : σ * y 0 i ≤ |σ * y 0 i| := le_abs_self _
+      rw [abs_mul, show |σ| = 1 by nlinarith [abs_nonneg σ, sq_abs σ]] at h2
+      linarith
+    · fin_cases i
+      · simp only [Fin.zero_eta, Fin.isValue] at hs ⊢
+        rw [planarField_apply_zero]
+        simp only [sqr]
+        have hz : y s 0 ^ 2 = a ^ 2 := by nlinarith
+        have hw : (σ * y s 1) ^ 2 = y s 1 ^ 2 := by rw [mul_pow, hσ, one_mul]
+        rw [hz]
+        have e : σ * (1 * -y s 1 + (1 - (a ^ 2 + y s 1 ^ 2)) * y s 0) =
+            -(σ * y s 1) + (1 - a ^ 2 - (σ * y s 1) ^ 2) * a := by
+          linear_combination (1 - a ^ 2 - y s 1 ^ 2) * hs + a * hw
+        rw [e]
+        have h4 : 0 < 4 * a * (a * (σ * y s 1) ^ 2 + σ * y s 1 + a * (a ^ 2 - 1)) := by
+          nlinarith [sq_nonneg (2 * a * (σ * y s 1) + 1)]
+        have h5 : 0 < a * (σ * y s 1) ^ 2 + σ * y s 1 + a * (a ^ 2 - 1) := by
+          by_contra h; push Not at h; nlinarith
+        nlinarith
+      · simp only [Fin.mk_one, Fin.isValue] at hs ⊢
+        rw [planarField_apply_one]
+        simp only [sqr]
+        have hz : y s 1 ^ 2 = a ^ 2 := by nlinarith
+        have hw : (σ * y s 0) ^ 2 = y s 0 ^ 2 := by rw [mul_pow, hσ, one_mul]
+        rw [hz]
+        have e : σ * (1 * y s 0 + (1 - (y s 0 ^ 2 + a ^ 2)) * y s 1) =
+            σ * y s 0 + (1 - a ^ 2 - (σ * y s 0) ^ 2) * a := by
+          linear_combination (1 - a ^ 2 - y s 0 ^ 2) * hs + a * hw
+        rw [e]
+        have h4 : 0 < 4 * a * (a * (σ * y s 0) ^ 2 - σ * y s 0 + a * (a ^ 2 - 1)) := by
+          nlinarith [sq_nonneg (2 * a * (σ * y s 0) - 1)]
+        have h5 : 0 < a * (σ * y s 0) ^ 2 - σ * y s 0 + a * (a ^ 2 - 1) := by
+          by_contra h; push Not at h; nlinarith
+        nlinarith
+  intro t ht
+  refine (pi_norm_le_iff_of_nonneg ha.le).2 fun i => ?_
+  rw [Real.norm_eq_abs, abs_le]
+  have h1 := key i 1 (by norm_num) t ht
+  have h2 := key i (-1) (by norm_num) t ht
+  constructor <;> linarith
+
+/-- Solutions from `‖z₁‖ ≤ 6` (sup norm), `|z₂|² < 1` stay in the ball `‖x‖ ≤ 6` (sup norm):
+the square `‖z₁‖ ≤ 6` is invariant (`norm_le_of_planar_unit`), and `|z₂(t)|² ≤ 5`. -/
 @[tmio T, powerlib_foundation] private theorem norm_le_six_of_solution {ω c : ℝ} {p : ℕ}
     {x : ℝ → Fin 4 → ℝ} (hx : IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0))
-    (h1 : sqr (pr1 (x 0)) ≤ 36) (h2 : sqr (pr2 (x 0)) < 1) : ∀ t, 0 ≤ t → ‖x t‖ ≤ 6 := by
+    (h1 : ‖pr1 (x 0)‖ ≤ 6) (h2 : sqr (pr2 (x 0)) < 1) : ∀ t, 0 ≤ t → ‖x t‖ ≤ 6 := by
   obtain ⟨hx1, hx2⟩ := isIntegralCurveOn_pr hx
   have hb : ∀ z : Fin 2 → ℝ, sqr z ≤ 36 → ‖z‖ ≤ 6 := fun z hz => by
     have := sq_norm_le_sqr z
     nlinarith [norm_nonneg z]
   intro t ht
-  have hs1 : sqr (pr1 (x t)) ≤ 36 := by
-    have h := abs_sqr_sub_one_le_of_solution (fun s => by nlinarith [sq_nonneg (s - 1)]) hx1 t ht
-    have h0 := sqr_nonneg (pr1 (x 0))
-    have : |sqr (pr1 (x 0)) - 1| ≤ 35 := abs_le.2 ⟨by linarith, by linarith⟩
-    linarith [abs_le.1 (h.trans this)]
   have hs2 : sqr (pr2 (x t)) ≤ 5 := by
     have h0 := sqr_nonneg (pr2 (x 0))
     rcases le_or_gt 0 c with hc | hc
@@ -274,7 +334,7 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
           mul_nonneg (mul_nonneg (pow_nonneg h2 p) h2) (by linarith)
         nlinarith) h2 t ht
       linarith
-  have ha := hb _ hs1
+  have ha := norm_le_of_planar_unit (by norm_num) (by norm_num) hx1 h1 t ht
   have hb2 := hb _ (by linarith)
   rw [← join_pr (x t)]
   refine (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i => ?_
@@ -284,34 +344,77 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
   · exact (norm_le_pi_norm (pr2 (x t)) 0).trans hb2
   · exact (norm_le_pi_norm (pr2 (x t)) 1).trans hb2
 
-/-- **Solutions of the cut-off field are solutions of `nsField`.** A solution `X` on `ℝ` of the
-field cut off outside the ball of radius `6` with `|z₁(0)|² ≤ 36`, `|z₂(0)|² < 1` stays in that
-ball on `[0, ∞)` and solves `nsField ω c p` there (uniqueness for the smooth cut-off field and
-`norm_le_six_of_solution`). -/
+/-- **Which cut-off solutions solve `nsField`.** Let `X` be a solution on `ℝ` of the field cut
+off outside the ball of radius `6` (sup norm) with `|z₂(0)|² < 1`, and `ψ = arg Z₁(0)`. Then
+* `X` stays in that ball on `[0, ∞)` **iff** it starts there, i.e. iff `‖z₁(0)‖ ≤ 6` (sup norm):
+  the square `‖z₁‖ ≤ 6` is invariant (`norm_le_of_planar_unit`) and `|z₂(t)|² ≤ 5`;
+* in polar form this is the **phase-dependent** condition `|z₁(0)|² cos² ψ ≤ 36` and
+  `|z₁(0)|² sin² ψ ≤ 36`: it holds for every phase if `|z₁(0)|² ≤ 36`, for no phase if
+  `|z₁(0)|² > 72`, and for `36 < |z₁(0)|² ≤ 72` exactly when `|cos ψ|, |sin ψ| ≤ 6/|z₁(0)|`,
+  i.e. when `ψ` is within `π/4 − arccos (6/|z₁(0)|)` of a diagonal `π/4 + kπ/2`;
+* if it holds, `X` solves `nsField ω c p` on `[0, ∞)` (uniqueness for the smooth cut-off field
+  and `norm_le_six_of_solution`). Outside the ball the cut-off field depends on the bump, and
+  a start outside the ball is not in it at `t = 0`. -/
 @[tmio T, powerlib_foundation] theorem isIntegralCurveOn_of_cutoff (ω c : ℝ) (p : ℕ)
     {X : ℝ → Fin 4 → ℝ}
     (hX : ∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t)
-    (h1 : sqr (pr1 (X 0)) ≤ 36) (h2 : sqr (pr2 (X 0)) < 1) :
-    (∀ t, 0 ≤ t → ‖X t‖ ≤ 6) ∧ IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0) := by
+    (h2 : sqr (pr2 (X 0)) < 1) :
+    ((∀ t, 0 ≤ t → ‖X t‖ ≤ 6) ↔ ‖pr1 (X 0)‖ ≤ 6) ∧
+    (‖pr1 (X 0)‖ ≤ 6 ↔
+      sqr (pr1 (X 0)) * Real.cos (Complex.arg (toComplex (pr1 (X 0)))) ^ 2 ≤ 36 ∧
+      sqr (pr1 (X 0)) * Real.sin (Complex.arg (toComplex (pr1 (X 0)))) ^ 2 ≤ 36) ∧
+    (sqr (pr1 (X 0)) ≤ 36 → ‖pr1 (X 0)‖ ≤ 6) ∧ (‖pr1 (X 0)‖ ≤ 6 → sqr (pr1 (X 0)) ≤ 72) ∧
+    (‖pr1 (X 0)‖ ≤ 6 → IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0)) := by
   set f := LocalField.localField (fun _ : ℝ => nsField ω c p) 6 0 with hfdef
-  obtain ⟨x, hx0, hx, -⟩ := nsField_exists_unique ω c p h2
-  have hbd := norm_le_six_of_solution hx (by rw [hx0]; exact h1) (by rw [hx0]; exact h2)
-  have hf1 : ContDiff ℝ 1 f := LocalField.contDiff_localField (contDiff_nsField ω c p)
-  have hGd : ∀ (t : ℝ) (z : Fin 4 → ℝ), DifferentiableAt ℝ ((fun _ : ℝ => f) t) z :=
-    fun _ z => (hf1.differentiable one_ne_zero) z
-  have hD : Continuous fun q : ℝ × (Fin 4 → ℝ) => fderiv ℝ ((fun _ : ℝ => f) q.1) q.2 :=
-    (hf1.continuous_fderiv one_ne_zero).comp continuous_snd
-  have hxf : ∀ b, IsIntegralCurveOn x (fun _ => f) (Icc 0 b) := fun b t ht => by
-    show HasDerivWithinAt x (f (x t)) (Icc 0 b) t
-    rw [hfdef, LocalField.localField_eq (hbd t ht.1)]
-    exact (hx t ht.1).mono Icc_subset_Ici_self
-  have hXf : ∀ b, IsIntegralCurveOn X (fun _ => f) (Icc 0 b) := fun b t _ =>
-    (hX t).hasDerivWithinAt
-  have heq : ∀ t, 0 ≤ t → X t = x t := fun t ht =>
-    LocalField.eqOn_of_isIntegralCurveOn_Icc_of_fderiv hGd hD (hXf t) (hxf t) hx0.symm ⟨ht, le_rfl⟩
-  have hb : ∀ t, 0 ≤ t → ‖X t‖ ≤ 6 := fun t ht => by rw [heq t ht]; exact hbd t ht
-  refine ⟨hb, LocalField.isIntegralCurveOn_of_localField (fun t _ => (hX t).hasDerivWithinAt)
-    fun t ht => hb t ht⟩
+  have hmain : ‖pr1 (X 0)‖ ≤ 6 →
+      (∀ t, 0 ≤ t → ‖X t‖ ≤ 6) ∧ IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0) := by
+    intro h1
+    obtain ⟨x, hx0, hx, -⟩ := nsField_exists_unique ω c p h2
+    have hbd := norm_le_six_of_solution hx (by rw [hx0]; exact h1) (by rw [hx0]; exact h2)
+    have hf1 : ContDiff ℝ 1 f := LocalField.contDiff_localField (contDiff_nsField ω c p)
+    have hGd : ∀ (t : ℝ) (z : Fin 4 → ℝ), DifferentiableAt ℝ ((fun _ : ℝ => f) t) z :=
+      fun _ z => (hf1.differentiable one_ne_zero) z
+    have hD : Continuous fun q : ℝ × (Fin 4 → ℝ) => fderiv ℝ ((fun _ : ℝ => f) q.1) q.2 :=
+      (hf1.continuous_fderiv one_ne_zero).comp continuous_snd
+    have hxf : ∀ b, IsIntegralCurveOn x (fun _ => f) (Icc 0 b) := fun b t ht => by
+      show HasDerivWithinAt x (f (x t)) (Icc 0 b) t
+      rw [hfdef, LocalField.localField_eq (hbd t ht.1)]
+      exact (hx t ht.1).mono Icc_subset_Ici_self
+    have hXf : ∀ b, IsIntegralCurveOn X (fun _ => f) (Icc 0 b) := fun b t _ =>
+      (hX t).hasDerivWithinAt
+    have heq : ∀ t, 0 ≤ t → X t = x t := fun t ht =>
+      LocalField.eqOn_of_isIntegralCurveOn_Icc_of_fderiv hGd hD (hXf t) (hxf t) hx0.symm
+        ⟨ht, le_rfl⟩
+    have hb : ∀ t, 0 ≤ t → ‖X t‖ ≤ 6 := fun t ht => by rw [heq t ht]; exact hbd t ht
+    exact ⟨hb, LocalField.isIntegralCurveOn_of_localField (fun t _ => (hX t).hasDerivWithinAt)
+      fun t ht => hb t ht⟩
+  -- the phase form: `|z|² cos² (arg Z) = z₀²`, `|z|² sin² (arg Z) = z₁²`
+  have hph : ∀ z : Fin 2 → ℝ, ‖z‖ ≤ 6 ↔
+      sqr z * Real.cos (Complex.arg (toComplex z)) ^ 2 ≤ 36 ∧
+      sqr z * Real.sin (Complex.arg (toComplex z)) ^ 2 ≤ 36 := fun z => by
+    have hc : sqr z * Real.cos (Complex.arg (toComplex z)) ^ 2 = z 0 ^ 2 := by
+      rw [← sq_norm_toComplex, ← mul_pow, Complex.norm_mul_cos_arg, toComplex_re]
+    have hs : sqr z * Real.sin (Complex.arg (toComplex z)) ^ 2 = z 1 ^ 2 := by
+      rw [← sq_norm_toComplex, ← mul_pow, Complex.norm_mul_sin_arg, toComplex_im]
+    have e : ∀ u : ℝ, ‖u‖ ≤ 6 ↔ u ^ 2 ≤ 36 := fun u => by
+      rw [Real.norm_eq_abs, ← sq_le_sq₀ (abs_nonneg u) (by norm_num), sq_abs]; norm_num
+    rw [hc, hs, pi_norm_le_iff_of_nonneg (by norm_num), Fin.forall_fin_two, e, e]
+  have hsq : sqr (pr1 (X 0)) = X 0 0 ^ 2 + X 0 1 ^ 2 := by simp [sqr]
+  have hco : ‖pr1 (X 0)‖ ≤ 6 ↔ X 0 0 ^ 2 ≤ 36 ∧ X 0 1 ^ 2 ≤ 36 := by
+    have e : ∀ u : ℝ, ‖u‖ ≤ 6 ↔ u ^ 2 ≤ 36 := fun u => by
+      rw [Real.norm_eq_abs, ← sq_le_sq₀ (abs_nonneg u) (by norm_num), sq_abs]; norm_num
+    rw [pi_norm_le_iff_of_nonneg (by norm_num), Fin.forall_fin_two, e, e]
+    simp
+  refine ⟨⟨fun h => ?_, fun h => (hmain h).1⟩, hph _, fun h => ?_, fun h => ?_,
+    fun h => (hmain h).2⟩
+  rotate_left
+  · rw [hsq] at h
+    exact hco.2 ⟨by nlinarith [sq_nonneg (X 0 1)], by nlinarith [sq_nonneg (X 0 0)]⟩
+  · rw [hsq]; have := hco.1 h; linarith
+  have h0 := h 0 le_rfl
+  refine (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i => ?_
+  rw [pr1_apply]
+  exact (norm_le_pi_norm (X 0) _).trans h0
 
 /-- **The first return time off the section.** For the Poincaré map `Π` of the cut-off field
 (return time `τ`), a point `ξ` within `1/2` of `p₀ = (1, 0, 0, 0)` with `|τ ξ − 2π| < π`,
@@ -346,7 +449,10 @@ unit speed, `NeimarkSackerCyclesReturn.toComplex_planar_eq`), so `|τ ξ − 2π
   have h1'' : sqr (pr1 ξ) ≤ 36 := by rw [hs1]; nlinarith
   have h2' : sqr (pr2 ξ) < 1 := by rw [hs2]; nlinarith
   obtain ⟨x, hx0, hx, -⟩ := nsField_exists_unique ω c p h2'
-  have hbd := norm_le_six_of_solution hx (by rw [hx0]; exact h1'') (by rw [hx0]; exact h2')
+  have hbd := norm_le_six_of_solution hx (by
+    rw [hx0]
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num : (0 : ℝ) ≤ 6) two_ne_zero).1
+      ((sq_norm_le_sqr _).trans (h1''.trans (by norm_num)))) (by rw [hx0]; exact h2')
   have hxf : IsIntegralCurveOn x (fun _ => f) (Ici 0) := fun t ht => by
     show HasDerivWithinAt x (f (x t)) (Ici 0) t
     rw [hfdef, LocalField.localField_eq (hbd t ht)]
@@ -561,7 +667,10 @@ satisfies `|τ ξ − 2π| < π` and `Π ξ` lies on the section, with `τ ξ = 
   have h1'' : sqr (pr1 ξ) ≤ 36 := by rw [hs1]; nlinarith
   have h2' : sqr (pr2 ξ) < 1 := by rw [hs2]; nlinarith
   obtain ⟨x, hx0, hx, huniq⟩ := nsField_exists_unique ω c p h2'
-  have hbd := norm_le_six_of_solution hx (by rw [hx0]; exact h1'') (by rw [hx0]; exact h2')
+  have hbd := norm_le_six_of_solution hx (by
+    rw [hx0]
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num : (0 : ℝ) ≤ 6) two_ne_zero).1
+      ((sq_norm_le_sqr _).trans (h1''.trans (by norm_num)))) (by rw [hx0]; exact h2')
   have hxf : IsIntegralCurveOn x (fun _ => f) (Ici 0) := fun t ht => by
     show HasDerivWithinAt x (f (x t)) (Ici 0) t
     rw [hfdef, LocalField.localField_eq (hbd t ht)]
