@@ -44,9 +44,11 @@ Scope.
 * `resA5`, `resB5` are stated as pair projections of the fourth-order harmonics, not as one
   expanded sum of path words; the expansion is a distribution of `mulVec` and `dotProduct` over
   the sums of `resC4m3` … `resC4p3`.
-* Not covered: explicit sums over the modes of a diagonalizable or Jordan block at fifth order
-  (the forms hold for every `A_s`); sixth and higher orders in resolvent form (every order is
-  decided through `AllOrdersIdentification.harmK` with `a_k`, `b_k` from the recursion
+* Explicit sums over the modes at fifth order: `ModalFifthModes` (diagonalizable blocks,
+  `ModalFifthModes.modal_fifth_order`) and `JordanFifthOrder` (Jordan blocks,
+  `JordanFifthOrder.jordan_fifth_order`).
+* Not covered: sixth and higher orders in resolvent form (every order is decided through
+  `AllOrdersIdentification.harmK` with `a_k`, `b_k` from the recursion
   `BlockAllOrdersHarmonic.cS`).
 * Generic mathematics; no model family.
 

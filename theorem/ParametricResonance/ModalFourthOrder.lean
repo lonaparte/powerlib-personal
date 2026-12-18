@@ -53,7 +53,8 @@ Scope.
 * Defective (Jordan) stable blocks: `JordanStableBlock` (`pathW_jordanRes`, …,
   `jordan_fourth_order`, `physical_jordan_fourth_order`).
 * Fifth order in resolvent form: `ModalFifthOrder` (`resA5`, `resB5`, `resFifthK`,
-  `resolvent_fifth_order`, `physical_resolvent_fifth_order`).
+  `resolvent_fifth_order`, `physical_resolvent_fifth_order`). Its sums over the modes:
+  `ModalFifthModes`, `JordanFifthOrder`.
 * Not covered here: the coefficients beyond fifth order in resolvent form
   (every order is decided through `AllOrdersIdentification.harmK` with `a_k`, `b_k` from the
   recursion `BlockAllOrdersHarmonic.cS`).
@@ -76,6 +77,7 @@ Results.
 * `c3_m3`, `c3_m1`, `c3_p1`, `c3_p3` — the third-order harmonics in resolvent form.
 * `resA4`, `resB4`, `resFourthK`, `coeffs4_resolvent_form`, `fourthK_resolvent_form`,
   `core_fourth_resolvent_form` — the coefficients in resolvent form.
+* `mulVec_stab`, `dot_stab` — vectors and couplings in the eigenbasis.
 * `res_stab4`, `coeffs4_modal`, `fourthK_modal`, `core_fourth_modal`, `pathW_modalRes`,
   `pathW_modalRes_RRKR`, `pathW_modalRes_RKRR`, `pathW_modalRes_RRR` — diagonalizable stable
   blocks.
@@ -1555,11 +1557,15 @@ end ResolventTheorems
 
 section Modal
 
-@[tmio T, powerlib_foundation] private theorem mulVec_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+/-- A stable–stable matrix in the eigenbasis acting on a vector in the eigenbasis (`V W = 1`):
+`(W X V)(W x) = W (X x)`. -/
+@[tmio T, powerlib_foundation] theorem mulVec_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
     (X : Matrix Y Y ℂ) (x : Y → ℂ) : (W * X * V) *ᵥ (W *ᵥ x) = W *ᵥ (X *ᵥ x) := by
   simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc, hVW, Matrix.mul_one]
 
-@[tmio T, powerlib_foundation] private theorem dot_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+/-- A coupling row in the eigenbasis against a vector in the eigenbasis (`V W = 1`):
+`(u V) ⬝ (W x) = u ⬝ x`. -/
+@[tmio T, powerlib_foundation] theorem dot_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
     (u x : Y → ℂ) : (u ᵥ* V) ⬝ᵥ (W *ᵥ x) = u ⬝ᵥ x := by
   rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hVW, Matrix.one_mulVec]
 

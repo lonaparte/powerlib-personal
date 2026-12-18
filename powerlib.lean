@@ -1042,6 +1042,7 @@ import theorem.ParametricResonance.ModalFifthThirdHarmonics
 import theorem.ParametricResonance.ModalFifthHarmonicsNeg
 import theorem.ParametricResonance.ModalFifthHarmonicsPos
 import theorem.ParametricResonance.ModalFifthOrder
+import theorem.ParametricResonance.ModalFifthModes
 import theorem.ParametricResonance.CombinationSignature
 import theorem.ParametricResonance.CyclicSignature
 import theorem.ParametricResonance.FrequencyLocking
@@ -1088,6 +1089,7 @@ import theorem.ParametricResonance.SemisimpleVerdict
 import theorem.ParametricResonance.SmoothHalfEnergyGrowth
 import theorem.ParametricResonance.BlockAveragingLeftInverse
 import theorem.ParametricResonance.JordanStableBlock
+import theorem.ParametricResonance.JordanFifthOrder
 import theorem.ParametricResonance.ThreeStateOrbit
 import theorem.Periodic.PoincareMapJetRecursion
 import theorem.Periodic.PoincareMapJetFourth

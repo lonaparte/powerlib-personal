@@ -45,6 +45,7 @@ Scope.
   Jordan form `V (diag(λ) + N) W`, `W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`,
   `Re λᵢ ≠ 0`; every `m`. The verdicts (`Re λᵢ < 0`, `ω > 0`, all small `ε > 0`) are those of
   `ModalThirdOrder.resolvent_third_order` and `ModalFourthOrder.resolvent_fourth_order`.
+* Fifth order in Jordan form: `JordanFifthOrder` (`JordanFifthOrder.jordan_fifth_order`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/ModalThirdOrder.lean` (Scope: "Not covered:
@@ -64,6 +65,7 @@ Results.
 * `jordanRes_apply`, `jordanRes_sq`, `pathSq_jordanRes`, `path2_jordanRes` — the paths through
   the square of one resolvent and through two resolvents as modal sums.
 * `res_conj_jordan` — the Jordan resolvents in the Jordan basis.
+* `pow_mul_pow` — products of powers of `N` and of the diagonal resolvent combine.
 * `jordanRes_cube`, `pathW_jordanRes`, `pathW_jordanRes_RRKR`, `pathW_jordanRes_RKRR`,
   `pathW_jordanRes_RRR` — the three-resolvent words as modal sums.
 * `secondM_thirdK_jordan`, `coeffs4_jordan`, `fourthK_jordan`, `core_jordan` — the second-,
@@ -274,7 +276,7 @@ def jordanRes (ν : ℝ) (lam : Y → ℂ) (N : Matrix Y Y ℂ) (q : ℕ) (m : �
 
 /-- Products of the powers of `N` and of the diagonal resolvent combine:
 `N^a D^b N^c D^d = N^{a+c} D^{b+d}` when `N` commutes with `diag(λ)`. -/
-@[tmio T, powerlib_foundation] private theorem pow_mul_pow (ν : ℝ) {lam : Y → ℂ}
+@[tmio T, powerlib_foundation] theorem pow_mul_pow (ν : ℝ) {lam : Y → ℂ}
     {N : Matrix Y Y ℂ} (hc : diagonal lam * N = N * diagonal lam) (m : ℤ) (a b c d : ℕ) :
     N ^ a * modalRes ν lam m ^ b * (N ^ c * modalRes ν lam m ^ d) =
       N ^ (a + c) * modalRes ν lam m ^ (b + d) := by
