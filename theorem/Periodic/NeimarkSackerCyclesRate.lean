@@ -56,8 +56,10 @@ the planar expansion supplied by the caller. This module discharges them for eve
   (with `t = 2πk` this is the rate `k ‖w_k‖^{2p} → 1/(4πp|c|)` of the returns); for `c > 0`,
   from every start (not only on the surface), the first exit time
   `t* = inf {t ≥ 0 | ‖W X(t)‖ = ρ}` exists (`‖W X(t*)‖ = ρ`, `‖W X‖ < ρ` on `[0, t*)`) and lies in
-  `[(‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc), (‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc(1 − ρ²))]`; `‖W X‖` does
-  not decrease below `1`, so the solution does not re-enter the disc after `t*`.
+  `[(‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc), (‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc(1 − ρ²))]`; for every `c`
+  the unit circle `‖W X‖ = 1` is not crossed (`0 < ‖W X(t)‖ < 1`, Grönwall on `1 − ‖W X‖²`,
+  `sqr_lt_one`), so for `c > 0` `‖W X‖` does not decrease and the solution does not re-enter
+  the disc after `t*`.
 * **The deviation on the invariant plane** (`nsField_plane_deviation`, `c < 0`, `ω ≠ 0`): from
   `z₁(0) = (1, 0)` the deviation `X(t) − x_*(t − 2πk)` is `(0, 0, z₂(t))`; its Euclidean norm has
   the exact limit `t ‖·‖^{2p} → 1/(2p|c|)`, its sup norm (= the orbital distance) has none: the
@@ -80,7 +82,7 @@ the planar expansion supplied by the caller. This module discharges them for eve
   first exit time `t*` of `‖W X‖` from the disc of radius `s` (`nsField_transverse_flow`) has
   `(‖x‖^{−2p} − s^{−2p})/(2pc) ≤ t* ≤ (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))`, with no `ε`, and the
   exit read at the returns lags it by less than `3π`: `t* ≤ t_e < t* + 3π` (`exit_of_returns`,
-  `‖W X‖` does not decrease below `1` for `c > 0`).
+  `‖W X‖` does not decrease for `c > 0`).
 
 Scope.
 * The discrete rate is that of the returns to the section, in the transverse coordinate
@@ -115,7 +117,8 @@ exact limit in the Euclidean norm); H5h, item 1 (the Euclidean limit for every `
 cut-off solutions on `ℝ`, in the `EuclideanSpace` norm) and 2 (the first exit time of the
 surface starts in continuous time, `t* ≤ t_e < t* + 3π`) and 3 (the sup-norm `liminf`/`limsup`
 off the plane) and 4 (the plane clause of `nsField_rate` in continuous time moved to
-`plane_flow`, so `nsField_rate` builds within the default heartbeat limit).
+`plane_flow`, so `nsField_rate` builds within the default heartbeat limit); H5i, item 1 (the
+invariance of `‖W X‖ < 1`, so the monotonicity for `c > 0` needs no hypothesis).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -123,12 +126,14 @@ Results.
   `nsW_nsV`, `nsDeflated_mulVec`, `schurStable_nsDeflated`, `nsCoeffs_zero`, `ev_nsCoeffs`,
   `radPoly_two_terms`, `radialCoeff_nsCoeffs`, `iterate_eq_flow`, `rate_full_of_surface`,
   `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `escape_flow`, `planar_polar`,
-  `exit_of_returns`, `exists_angle_seq`, `limsup_liminf_of_envelope`, `plane_flow`
+  `exit_of_returns`, `exists_angle_seq`, `limsup_liminf_of_envelope`, `plane_flow`,
+  `sqr_lt_one`
   (private).
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_transverse_flow`** — the transverse coordinate in continuous time: the exact limit
   (`c < 0`, also for the full deviation in the Euclidean norm) and the first exit time `t*` from
-  every start, with two-sided bounds, and the monotonicity of `‖W X‖` below `1` (`c > 0`).
+  every start, with two-sided bounds; `0 < ‖W X‖ < 1` for all times and the monotonicity of
+  `‖W X‖` (`c > 0`).
 * **`nsField_plane_deviation`** — on the invariant plane, the exact limit of the deviation in the
   Euclidean norm and its non-existence in the sup norm (`liminf`/`limsup` ratio `2^{−p}`).
 * **`nsField_euclid_deviation`** — from every start with `z₁(0) ≠ 0` (`c < 0`), the logistic law
@@ -1078,12 +1083,74 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
   have := div_lt_self hL0 h2p
   linarith
 
+/-- **The unit circle is not crossed** along `ż = ω J z + c s^p (1 − s) z` (any `c`): from
+`s(0) < 1`, `s(t) < 1` for all `t ≥ 0` (`s = |z|²`). With `u = 1 − s`, `u̇ = −2c s^{p+1} u`, so
+the Grönwall weight gives `(s − 1)² e^{2Kt}` non-decreasing for `K = 2|c| 2^{p+1}`
+(`s ≤ 2`, `NeimarkSackerCyclesReturn.sqr_le_two`), hence `s ≠ 1`. -/
+@[tmio T, powerlib_foundation] private theorem sqr_lt_one {ω c : ℝ} {p : ℕ}
+    {y : ℝ → Fin 2 → ℝ}
+    (hy : IsIntegralCurveOn y
+      (fun _ => planarField (fun _ => ω) (fun s => c * s ^ p * (1 - s))) (Ici 0))
+    (h1 : sqr (y 0) < 1) {t : ℝ} (ht : 0 ≤ t) : sqr (y t) < 1 := by
+  have hs : ∀ r, 0 ≤ r → HasDerivWithinAt (fun r => sqr (y r))
+      (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) (Ici r) r := fun r hr =>
+    (hasDerivWithinAt_sqr hy hr).mono (Ici_subset_Ici.2 hr)
+  have hcs : ContinuousOn (fun r => sqr (y r)) (Icc 0 t) := fun r hr =>
+    (hasDerivWithinAt_sqr hy hr.1).continuousWithinAt.mono Icc_subset_Ici_self
+  set K := 2 * |c| * 2 ^ (p + 1) with hK
+  -- `(s − 1)² e^{2Kt}` does not decrease (`|2c s^{p+1}| ≤ K` for `0 ≤ s ≤ 2`)
+  have hne : ∀ r ∈ Icc 0 t, (sqr (y 0) - 1) ^ 2 ≤ (sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r) := by
+    intro r hr
+    have h := image_le_of_deriv_right_le_deriv_boundary (a := 0) (b := t)
+      (f := fun r => -((sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r)))
+      (f' := fun r => -(2 * (sqr (y r) - 1) *
+        (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) * Real.exp (2 * K * r) +
+        (sqr (y r) - 1) ^ 2 * (Real.exp (2 * K * r) * (2 * K))))
+      (((hcs.sub continuousOn_const).pow 2).mul
+        (Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn).neg
+      (fun r hr => by
+        have h := ((((hs r hr.1).sub_const 1).pow 2).mul ((Real.hasDerivAt_exp _).comp r
+          ((hasDerivAt_id r).const_mul (2 * K))).hasDerivWithinAt).neg
+        convert h using 1
+        · funext x; simp only [Pi.neg_apply, Pi.mul_apply, Pi.pow_apply, Function.comp, id]
+        · simp only [Function.comp, id, Pi.pow_apply]; push_cast; ring)
+      (B := fun _ => -(sqr (y 0) - 1) ^ 2) (B' := fun _ => 0) (by simp) continuousOn_const
+      (fun _ _ => hasDerivWithinAt_const _ _ _)
+      (fun r hr => by
+        have h0 := sqr_nonneg (y r)
+        have h2 := sqr_le_two hy h1 hr.1
+        have hpw : sqr (y r) ^ (p + 1) ≤ 2 ^ (p + 1) := pow_le_pow_left₀ h0 h2 _
+        have hc2 : 2 * c * sqr (y r) ^ (p + 1) ≤ K := by
+          rw [hK]
+          have := pow_nonneg h0 (p + 1)
+          nlinarith [le_abs_self c, abs_nonneg c, neg_abs_le c]
+        have h3 := Real.exp_pos (2 * K * r)
+        have e : 2 * (sqr (y r) - 1) *
+            (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) * Real.exp (2 * K * r) +
+            (sqr (y r) - 1) ^ 2 * (Real.exp (2 * K * r) * (2 * K)) =
+            2 * ((sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r)) *
+              (K - 2 * c * sqr (y r) ^ (p + 1)) := by ring
+        rw [e]
+        have := mul_nonneg (mul_nonneg (sq_nonneg (sqr (y r) - 1)) h3.le) (sub_nonneg.2 hc2)
+        linarith) hr
+    simp only [neg_le_neg_iff] at h
+    linarith
+  by_contra hge
+  obtain ⟨r, hr, hr1⟩ := intermediate_value_Icc ht hcs ⟨h1.le, not_lt.1 hge⟩
+  have := hne r hr
+  simp only at hr1
+  rw [hr1, sub_self] at this
+  simp at this
+  nlinarith
+
 /-- **The transverse coordinate in continuous time**, `p ≥ 1`. Let `X` be a solution on `ℝ` of
 `nsField ω c p` cut off outside the ball of radius `6`, with `|z₁(0)|² ≤ 5` and
 `0 < ‖W X(0)‖ < 1` (`W = nsW`, the Euclidean norm of `z₂`; for instance `X(0) = p₀ + e`,
 `‖e‖ < 1/2`, `W e ≠ 0`). It solves `nsField` on `[0, ∞)`
 (`NeimarkSackerCyclesReturnMap.isIntegralCurveOn_of_cutoff`), and its transverse coordinate obeys
 `d/dt ‖W X‖^{−2p} = −2pc + 2pc ‖W X‖²` (`NeimarkSackerCyclesReturn.inv_sqr_pow_bounds`):
+* for every `c` the unit circle is not crossed: `0 < ‖W X(t)‖ < 1` for all `t ≥ 0`
+  (`u = 1 − ‖W X‖²` has `u̇ = −2c ‖W X‖^{2p+2} u`, Grönwall, `sqr_lt_one`);
 * while `a ≤ c ‖W X‖² ≤ b` on `[0, t]`,
   `‖W X(0)‖^{−2p} − 2pc t + 2pa t ≤ ‖W X(t)‖^{−2p} ≤ ‖W X(0)‖^{−2p} − 2pc t + 2pb t`;
 * `c < 0`, **the exact limit**: `t ‖W X(t)‖^{2p} → 1/(2p|c|)`
@@ -1095,8 +1162,8 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
   `2pc (1 − ρ²) t ≤ ‖W X(0)‖^{−2p} − ρ^{−2p}`; if `‖W X(0)‖ < ρ`, **the first exit time**
   `t* = sInf {t ≥ 0 | ‖W X(t)‖ = ρ}` is attained (`‖W X(t*)‖ = ρ`, `‖W X‖ < ρ` on `[0, t*)`) and
   `(‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc) ≤ t* ≤ (‖W X(0)‖^{−2p} − ρ^{−2p})/(2pc(1 − ρ²))`; and
-  `‖W X‖` does not decrease below `1`: `‖W X(b)‖ ≥ ‖W X(a)‖` for `0 ≤ a ≤ b`, `‖W X(a)‖ ≤ 1`
-  (`(|z₂|² − 1)²` does not increase, `CriticalCycles.lyapunov_le`), so `‖W X‖ ≥ ρ` after `t*`. -/
+  `‖W X‖` does not decrease: `‖W X(a)‖ ≤ ‖W X(b)‖` for `0 ≤ a ≤ b` (`(|z₂|² − 1)²` does not
+  increase, `CriticalCycles.lyapunov_le`, and `‖W X‖ < 1`), so `‖W X‖ ≥ ρ` after `t*`. -/
 @[tmio T, powerlib_foundation] theorem nsField_transverse_flow (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
     {X : ℝ → Fin 4 → ℝ}
     (hX : ∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t)
@@ -1106,11 +1173,12 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
           (‖nsW (X t)‖ ^ (2 * p))⁻¹ ∧
         (‖nsW (X t)‖ ^ (2 * p))⁻¹ ≤
           (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - p * (2 * c) * t + p * (2 * b) * t) ∧
+    (∀ t, 0 ≤ t → 0 < ‖nsW (X t)‖ ∧ ‖nsW (X t)‖ < 1) ∧
     (c < 0 → Tendsto (fun t => t * ‖nsW (X t)‖ ^ (2 * p)) atTop (𝓝 (1 / (p * -(2 * c)))) ∧
       (0 < sqr (pr1 (X 0)) → Tendsto (fun t => t * ‖(EuclideanSpace.equiv (Fin 4) ℝ).symm
         (X t - nsCycle (t + Complex.arg (toComplex (pr1 (X 0)))))‖ ^ (2 * p)) atTop
         (𝓝 (1 / (p * -(2 * c)))))) ∧
-    (0 < c → (∀ a b : ℝ, 0 ≤ a → a ≤ b → ‖nsW (X a)‖ ≤ 1 → ‖nsW (X a)‖ ≤ ‖nsW (X b)‖) ∧
+    (0 < c → (∀ a b : ℝ, 0 ≤ a → a ≤ b → ‖nsW (X a)‖ ≤ ‖nsW (X b)‖) ∧
       ∀ ρ : ℝ, 0 < ρ → ρ < 1 →
       (∀ t, 0 ≤ t → p * (2 * c) * t < (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹ →
         ‖nsW (X t)‖ < ρ) ∧
@@ -1143,11 +1211,16 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
     have := sqr_pos hg hy hs0 ht
     rw [← hn] at this
     exact norm_pos_iff.2 fun h => by rw [h] at this; simp at this
-  refine ⟨hbd, fun hc => ?_, fun hc => ⟨fun a b ha hab ha1 => ?_, fun ρ hρ0 hρ1 => ?_⟩⟩
+  have hlt1 : ∀ t, 0 ≤ t → ‖nsW (X t)‖ < 1 := fun t ht => by
+    have h := sqr_lt_one hy hs1 ht
+    rw [← hn] at h
+    nlinarith [norm_nonneg (nsW (X t))]
+  refine ⟨hbd, fun t ht => ⟨hpos t ht, hlt1 t ht⟩, fun hc => ?_,
+    fun hc => ⟨fun a b ha hab => ?_, fun ρ hρ0 hρ1 => ?_⟩⟩
   · refine ⟨?_, fun hz => (nsField_euclid_deviation ω c hp hc hXn hz h0 h2).2.1⟩
     simp_rw [hnp]
     exact tendsto_mul_sqr_pow hp hc hy hs0 hs1
-  · -- `(|z₂|² − 1)²` does not increase from `a` on (`c ≥ 0`), so `|z₂|` does not decrease below `1`
+  · -- `(|z₂|² − 1)²` does not increase from `a` on (`c ≥ 0`), and `|z₂| < 1`: `|z₂|` grows
     have h := lyapunov_le (isIntegralCurveOn_tail hy ha) hasFDerivAt_sqr_sub_one_sq
       (c' := (sqr (pr2 (X (0 + a))) - 1) ^ 2 + 1) (fun z _ => by
         rw [_root_.smul_apply, sqrD_planarField, smul_eq_mul]
@@ -1157,7 +1230,7 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
         nlinarith [this]) (by linarith) (b - a) (by linarith)
     simp only [sub_add_cancel, zero_add] at h
     have hsa : sqr (pr2 (X a)) ≤ 1 := by
-      rw [← hn]; nlinarith [norm_nonneg (nsW (X a))]
+      rw [← hn]; nlinarith [norm_nonneg (nsW (X a)), hlt1 a ha]
     have hsb : sqr (pr2 (X a)) ≤ sqr (pr2 (X b)) := by
       by_contra hlt
       nlinarith [not_le.1 hlt]
@@ -1278,14 +1351,14 @@ punctured disc at `i = T`. Then the first exit time `t*` of `‖W X‖` from the
     rw [h0, h1']
     nlinarith
   obtain ⟨hmono, hρ⟩ := (nsField_transverse_flow ω c hp hX h1 (by rw [hξx]; exact hxp)
-    (by rw [hξx]; exact hxs.trans hs1)).2.2 hc
+    (by rw [hξx]; exact hxs.trans hs1)).2.2.2 hc
   obtain ⟨tₑ, htₑ, htₑ0, htₑs, hbelow, hlo, hhi⟩ :=
     (hρ s hs0 hs1).2.2 (by rw [hξx]; exact hxs)
   rw [hξx] at hlo hhi
   have hτ0 : Real.pi < τ₀ := by linarith [(abs_lt.1 hτ).1]
   have hτ3 : τ₀ < 3 * Real.pi := by linarith [(abs_lt.1 hτ).2]
   have hpos : ∀ t, 0 ≤ t → 0 < ‖nsW (X t)‖ := fun t ht => lt_of_lt_of_le (by rwa [hξx])
-    (hmono 0 t le_rfl ht (by rw [hξx]; exact (hxs.trans hs1).le))
+    (hmono 0 t le_rfl ht)
   obtain ⟨k, rfl⟩ : ∃ k, T = k + 1 := ⟨T - 1, by omega⟩
   have hk : ((k + 1 : ℕ) : ℝ) - 1 = k := by push_cast; ring
   rw [hk]
@@ -1300,7 +1373,7 @@ punctured disc at `i = T`. Then the first exit time `t*` of `‖W X‖` from the
   · -- the previous return is before `t*`, as `‖W X‖` does not decrease after `t*`
     have hprev : ∀ θ, 0 ≤ θ → ‖nsW (X θ)‖ < s → θ < tₑ := fun θ hθ hθs => by
       by_contra h
-      have := hmono tₑ θ htₑ0.le (not_lt.1 h) (by rw [htₑs]; exact hs1.le)
+      have := hmono tₑ θ htₑ0.le (not_lt.1 h)
       rw [htₑs] at this; linarith
     rcases k with _ | k
     · have := hprev 0 le_rfl (by rw [hξx]; exact hxs)
