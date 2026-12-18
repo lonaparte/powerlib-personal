@@ -41,9 +41,10 @@ Scope.
   real `A_s` and any `ν` (Lean's matrix inverse, as in `ModalThirdOrder`); the verdicts for
   `ω > 0`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, and all sufficiently small `ε > 0`; physical systems with
   real modal coordinates `P Q = Q P = 1` on any finite state space `X`.
-* `resA5`, `resB5` are stated as pair projections of the fourth-order harmonics, not as one
-  expanded sum of path words; the expansion is a distribution of `mulVec` and `dotProduct` over
-  the sums of `resC4m3` … `resC4p3`.
+* `resA5`, `resB5` are stated as pair projections of the fourth-order harmonics; as one expanded
+  sum of path words: `ModalFifthExpandedA.resA5_expanded`, `ModalFifthExpandedB.resB5_expanded`.
+* At one real stable mode `resFifthK` is `ThreeStateFifthOrderGeneral.closedFifthK`:
+  `ModalFifthOneMode.resFifthK_one_mode`.
 * Explicit sums over the modes at fifth order: `ModalFifthModes` (diagonalizable blocks,
   `ModalFifthModes.modal_fifth_order`) and `JordanFifthOrder` (Jordan blocks,
   `JordanFifthOrder.jordan_fifth_order`).
