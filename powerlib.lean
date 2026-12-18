@@ -1053,6 +1053,7 @@ import theorem.ParametricResonance.ModalFifthModes
 import theorem.ParametricResonance.ModalFifthOneMode
 import theorem.ParametricResonance.ModalFifthExpandedA
 import theorem.ParametricResonance.ModalFifthExpandedB
+import theorem.ParametricResonance.ModalSixthHarmonics
 import theorem.ParametricResonance.CombinationSignature
 import theorem.ParametricResonance.CyclicSignature
 import theorem.ParametricResonance.FrequencyLocking
