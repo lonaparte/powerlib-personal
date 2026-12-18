@@ -1053,6 +1053,8 @@ import theorem.ParametricResonance.ModalFifthModes
 import theorem.ParametricResonance.ModalFifthOneMode
 import theorem.ParametricResonance.ModalFifthExpandedA
 import theorem.ParametricResonance.ModalFifthExpandedB
+import theorem.ParametricResonance.ModalFifthMergedA
+import theorem.ParametricResonance.ModalFifthMergedB
 import theorem.ParametricResonance.ModalSixthHarmonics
 import theorem.ParametricResonance.ModalSixthOrder
 import theorem.ParametricResonance.CombinationSignature

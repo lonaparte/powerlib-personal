@@ -19,6 +19,7 @@ inverse frequencies.
 Scope.
 * Generic mathematics: any finite `Y`, any `ν`, any family of matrices `R(m)` and modal
   matrices `C`, `P`, `M` (an identity of polynomials in non-commuting path words).
+* With like terms combined across the three parts: `ModalFifthMergedA.resA5_merged`.
 * The other coefficient `b₅`: `ModalFifthExpandedB` (`resB5x`, `resB5_expanded`).
 * Generic mathematics; no model family.
 

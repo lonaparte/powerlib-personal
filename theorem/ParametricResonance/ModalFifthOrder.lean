@@ -42,13 +42,16 @@ Scope.
   `ω > 0`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, and all sufficiently small `ε > 0`; physical systems with
   real modal coordinates `P Q = Q P = 1` on any finite state space `X`.
 * `resA5`, `resB5` are stated as pair projections of the fourth-order harmonics; as one expanded
-  sum of path words: `ModalFifthExpandedA.resA5_expanded`, `ModalFifthExpandedB.resB5_expanded`.
+  sum of path words: `ModalFifthExpandedA.resA5_expanded`, `ModalFifthExpandedB.resB5_expanded`
+  (three parts), with like terms combined: `ModalFifthMergedA.resA5_merged`,
+  `ModalFifthMergedB.resB5_merged`.
 * At one real stable mode `resFifthK` is `ThreeStateFifthOrderGeneral.closedFifthK`:
   `ModalFifthOneMode.resFifthK_one_mode`.
 * Explicit sums over the modes at fifth order: `ModalFifthModes` (diagonalizable blocks,
   `ModalFifthModes.modal_fifth_order`) and `JordanFifthOrder` (Jordan blocks,
   `JordanFifthOrder.jordan_fifth_order`).
-* Not covered: sixth and higher orders in resolvent form (every order is decided through
+* Sixth order in resolvent form: `ModalSixthOrder` (`ModalSixthOrder.resolvent_sixth_order`).
+* Not covered: seventh and higher orders in resolvent form (every order is decided through
   `AllOrdersIdentification.harmK` with `a_k`, `b_k` from the recursion
   `BlockAllOrdersHarmonic.cS`).
 * Generic mathematics; no model family.
