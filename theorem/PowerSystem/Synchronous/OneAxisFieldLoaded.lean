@@ -75,7 +75,9 @@ With the pump `g = u A₁ r̄` (`pump`), for all small `ε > 0` the forced orbit
     `K₁δE = −K₂`, `K₄δδ = −K₄`, `K₁E = K₂ cot δ₀`, `K₄δ = K₄ cot δ₀`, and with the Hopf condition
     `S = (K₂/(2H))² (D₀/(2H)) (1/τ² + ν²)(ν² + σ²)² Q`, `Q = thresholdQuad` the quadratic
     `machineQuad (−1/τ) σ ν x t` in `x = ω₀K₁δ/(2H)`, `t = cot δ₀`; the verdict on the threshold
-    is the sign of `D₀ Q` (`orbit_at_threshold`); in the same data
+    is the sign of `D₀ Q` (`orbit_at_threshold`), and `4aQ = (2ax + bt)² − ((b² − 4ac)t² − 4aq)`
+    with `a`, `q > 0` (`machineQuad_sign`) places the sign of `Q` in the plane `(x, t)`; in the
+    same data
     `M = (K₂/(2H))² (1/τ² + ν²) ((ω₀K₁δ/(2H) − 3 cot δ₀ (1/τ² − σ/τ − ν²))² +
     4ν²(D₀/(2H))² cot²δ₀)`, a sum of two squares, which places the threshold itself.
 At no load (`δ₀ = 0`, `D₀ = 0`) the pair and the pump are those of `OneAxisFieldPumped`
@@ -98,7 +100,10 @@ Model boundary.
   `|g|²` (`pump_norm_sq`), leaving `S`, and `S` reduces to `D₀ Q` with `Q` explicit in
   `1/τ = (X_d + X_e)/((X'_d + X_e)T'_{d0})`, `σ`, `ν`, `ω₀K₁δ/(2H)` and `cot δ₀`
   (`thresholdSign_eq`); `σ` and `ν` are kept as the Hopf data (`σ = 1/τ + D₀/(2H)`,
-  `ν² = ω₀K₁/(2H) + D₀/(2Hτ)`), and the sign of `Q` is not decided (it takes both signs).
+  `ν² = ω₀K₁/(2H) + D₀/(2Hτ)`). `Q` takes both signs; its sign is decided in the plane
+  `(x, t) = (ω₀K₁δ/(2H), cot δ₀)` by `machineQuad_sign`: `Q < 0` exactly where
+  `(2a x + b t)² < (b² − 4ac) t² − 4aq` (between the branches of the hyperbola `Q = 0` when
+  `b² > 4ac`), and `Q > 0` for every `x` where `(b² − 4ac) t² < 4aq` (e.g. `δ₀ = π/2`).
   Not covered: `Q = 0` (third order), detuning, AVR, PSS, saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
@@ -124,7 +129,8 @@ Results.
   `Loaded.res`, `Loaded.w0`, `Loaded.w1`, `Loaded.w2`, `Loaded.y2`, `Loaded.R2`, `Loaded.R2c`,
   `Loaded.R2f`, `Loaded.R2s`, `Loaded.thresholdMixed`, `Loaded.thresholdPoly`,
   `Loaded.thresholdNum`, `Loaded.pumpPoly`, `Loaded.thresholdSign`, `Loaded.machineQuad`,
-  `Loaded.thresholdQuad` — the second-order data.
+  `Loaded.quadXX`, `Loaded.quadXT`, `Loaded.quadTT`, `Loaded.quadOne`, `Loaded.thresholdQuad` —
+  the second-order data.
 * `matX_field`, `matX_point`, `fderivW_field`, `smDx_field`, `smDx_point`,
   `smM1_field`, `smM1_point`, `smA1_point` — the derivatives at every point and at the loaded
   operating point; `eigen_data`, `forced_response` — the modal data and the forced response;
@@ -134,7 +140,8 @@ Results.
   form; `orbitMixed_eq` — the decisive quantity `Δ = (π/ν) Φ` on the threshold;
   `thresholdMixed_eq` — `Φ` as one real rational expression with sign numerator `N`, and
   `N = (V̂/T'_{d0})² ω₀² S` on the threshold; `pump_norm_sq` — `|g|²` in closed form;
-  `thresholdSign_eq` — `S` in the machine data, `S ∝ D₀ Q`, and `M` as a sum of two squares.
+  `thresholdSign_eq` — `S` in the machine data, `S ∝ D₀ Q`, and `M` as a sum of two squares;
+  `machineQuad_sign` — the sign of `Q` in the plane `(ω₀K₁δ/(2H), cot δ₀)`.
 * `orbit_exp_stable`, `orbit_unstable`, `orbit_at_threshold` — the nonlinear forced orbit below,
   above and on the threshold.
 
@@ -1718,6 +1725,77 @@ def machineQuad (e s ν x t : ℝ) : ℝ :=
       5592 * e * ν ^ 4 * s ^ 2 - 458 * e * ν ^ 2 * s ^ 4 + 900 * ν ^ 6 * s + 969 * ν ^ 4 * s ^ 3 +
       116 * ν ^ 2 * s ^ 5) * t ^ 2 +
     48 * ν ^ 2 * s * (4 * ν ^ 2 + s ^ 2) * (9 * ν ^ 2 + s ^ 2)
+
+/-- The coefficient of `x²` in `machineQuad`: `s(324ν² + 41s²)`. -/
+def quadXX (s ν : ℝ) : ℝ := s * (324 * ν ^ 2 + 41 * s ^ 2)
+
+/-- The coefficient of `x t` in `machineQuad`. -/
+def quadXT (e s ν : ℝ) : ℝ :=
+  -6 * (324 * e ^ 2 * ν ^ 2 * s + 41 * e ^ 2 * s ^ 3 + 288 * e * ν ^ 4 + 412 * e * ν ^ 2 * s ^ 2 +
+    45 * e * s ^ 4 - 276 * ν ^ 4 * s - 29 * ν ^ 2 * s ^ 3)
+
+/-- The coefficient of `t²` in `machineQuad`. -/
+def quadTT (e s ν : ℝ) : ℝ :=
+  2916 * e ^ 4 * ν ^ 2 * s + 369 * e ^ 4 * s ^ 3 + 5184 * e ^ 3 * ν ^ 4 +
+    7416 * e ^ 3 * ν ^ 2 * s ^ 2 + 810 * e ^ 3 * s ^ 4 + 936 * e ^ 2 * ν ^ 4 * s +
+    3998 * e ^ 2 * ν ^ 2 * s ^ 3 + 441 * e ^ 2 * s ^ 5 - 8640 * e * ν ^ 6 -
+    5592 * e * ν ^ 4 * s ^ 2 - 458 * e * ν ^ 2 * s ^ 4 + 900 * ν ^ 6 * s + 969 * ν ^ 4 * s ^ 3 +
+    116 * ν ^ 2 * s ^ 5
+
+/-- The constant term of `machineQuad`: `48ν²s(4ν² + s²)(9ν² + s²)`. -/
+def quadOne (s ν : ℝ) : ℝ := 48 * ν ^ 2 * s * (4 * ν ^ 2 + s ^ 2) * (9 * ν ^ 2 + s ^ 2)
+
+/-- **The sign of the threshold quadratic `Q` in the plane `(x, t)`.** With
+`Q = a x² + b x t + c t² + q` (`quadXX`, `quadXT`, `quadTT`, `quadOne`), for `s > 0`, `ν ≠ 0`:
+`a > 0`, `q > 0` and `4a Q = (2a x + b t)² − ((b² − 4ac) t² − 4aq)`. Hence `Q < 0` exactly where
+`(2a x + b t)² < (b² − 4ac) t² − 4aq` (for `b² > 4ac` the region between the two branches of the
+hyperbola `Q = 0`, empty for `b² ≤ 4ac`), `Q = 0` exactly where equality holds, `Q > 0` elsewhere;
+in particular `Q > 0` for every `x` when `(b² − 4ac) t² < 4aq` (e.g. `t = 0`). -/
+@[tmio T, powerlib_foundation] theorem machineQuad_sign {e s ν : ℝ} (hs : 0 < s) (hν : ν ≠ 0)
+    (x t : ℝ) :
+    0 < quadXX s ν ∧ 0 < quadOne s ν ∧
+    machineQuad e s ν x t = quadXX s ν * x ^ 2 + quadXT e s ν * x * t + quadTT e s ν * t ^ 2 +
+      quadOne s ν ∧
+    4 * quadXX s ν * machineQuad e s ν x t = (2 * quadXX s ν * x + quadXT e s ν * t) ^ 2 -
+      ((quadXT e s ν ^ 2 - 4 * quadXX s ν * quadTT e s ν) * t ^ 2 - 4 * quadXX s ν * quadOne s ν) ∧
+    (machineQuad e s ν x t < 0 ↔ (2 * quadXX s ν * x + quadXT e s ν * t) ^ 2 <
+      (quadXT e s ν ^ 2 - 4 * quadXX s ν * quadTT e s ν) * t ^ 2 - 4 * quadXX s ν * quadOne s ν) ∧
+    (machineQuad e s ν x t = 0 ↔ (2 * quadXX s ν * x + quadXT e s ν * t) ^ 2 =
+      (quadXT e s ν ^ 2 - 4 * quadXX s ν * quadTT e s ν) * t ^ 2 - 4 * quadXX s ν * quadOne s ν) ∧
+    ((quadXT e s ν ^ 2 - 4 * quadXX s ν * quadTT e s ν) * t ^ 2 < 4 * quadXX s ν * quadOne s ν →
+      0 < machineQuad e s ν x t) := by
+  have ha : 0 < quadXX s ν := by unfold quadXX; positivity
+  have hq : 0 < quadOne s ν := by
+    have : 0 < ν ^ 2 := by positivity
+    unfold quadOne; positivity
+  have hexp : machineQuad e s ν x t = quadXX s ν * x ^ 2 + quadXT e s ν * x * t +
+      quadTT e s ν * t ^ 2 + quadOne s ν := by
+    simp only [machineQuad, quadXX, quadXT, quadTT, quadOne]; ring
+  have hid : 4 * quadXX s ν * machineQuad e s ν x t = (2 * quadXX s ν * x + quadXT e s ν * t) ^ 2 -
+      ((quadXT e s ν ^ 2 - 4 * quadXX s ν * quadTT e s ν) * t ^ 2 -
+        4 * quadXX s ν * quadOne s ν) := by
+    rw [hexp]; ring
+  have h4 : 0 < 4 * quadXX s ν := by positivity
+  refine ⟨ha, hq, hexp, hid, ?_, ?_, fun h => ?_⟩
+  · constructor
+    · intro h
+      have h' := mul_neg_of_pos_of_neg h4 h
+      rw [hid] at h'
+      linarith
+    · intro h
+      have h' : 4 * quadXX s ν * machineQuad e s ν x t < 0 := by rw [hid]; linarith
+      exact neg_of_mul_neg_right h' h4.le
+  · constructor
+    · intro h
+      have h' := hid
+      rw [h, mul_zero] at h'
+      linarith
+    · intro h
+      have h' : 4 * quadXX s ν * machineQuad e s ν x t = 0 := by rw [hid]; linarith
+      exact (mul_eq_zero.1 h').resolve_left h4.ne'
+  · have : 0 < 4 * quadXX s ν * machineQuad e s ν x t := by
+      rw [hid]; nlinarith [sq_nonneg (2 * quadXX s ν * x + quadXT e s ν * t)]
+    exact pos_of_mul_pos_right this h4.le
 
 set_option maxRecDepth 20000 in
 /-- The threshold sign polynomial `S` factors once the machine identities of the slopes hold:
