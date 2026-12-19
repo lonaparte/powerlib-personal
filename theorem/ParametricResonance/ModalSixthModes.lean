@@ -39,10 +39,13 @@ Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite) with a stable block
   `V diag(λ) W` or `V (diag(λ) + N) W` (`W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`,
   `Re λᵢ ≠ 0`; the verdicts: `Re λᵢ < 0`, `ω > 0`, all small `ε > 0`), real harmonic data.
-* The modal form is `resSixthK` evaluated at diagonal (Jordan) resolvents. Not covered: the
-  sixth-order words written out as explicit sums over the modes (as
-  `ModalFifthModes.pathW_modalRes_RKRKRKR`, … do at fifth order); `ModalSixthOrder` keeps the
-  last solve and the products undistributed.
+* The modal form is `resSixthK` evaluated at diagonal (Jordan) resolvents; `ModalSixthOrder`
+  keeps the last solve and the products undistributed. The words of every length as explicit
+  sums over the modes (the five-resolvent words of the sixth order included) and the solve at
+  diagonal and Jordan resolvents are in `ModalWordSums` (`ModalWordSums.pathW_modalRes_runWord`,
+  `ModalWordSums.pathW_jordanRes_runWord`, `ModalWordSums.solveR_modalRes`,
+  `ModalWordSums.solveR_jordanRes`), so `a₆`, `b₆` are nested finite sums over the modes. Not
+  covered: `a₆`, `b₆` written out monomial by monomial.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the modal and Jordan sums at sixth order, left open

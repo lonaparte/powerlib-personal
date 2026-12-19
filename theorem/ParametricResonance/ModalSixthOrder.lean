@@ -46,7 +46,8 @@ Scope.
   real modal coordinates `P Q = Q P = 1` on any finite state space `X`.
 * Not covered: `c₅`, `a₆`, `b₆` as expanded sums of path words (about 10⁴ monomials for each
   `c₅(m)` and 2.6–2.9 · 10⁴ for `a₆`, `b₆`), and orders beyond six. The modal and Jordan forms
-  (diagonal or Jordan resolvents, `Γ = W V̄`) are in `ModalSixthModes`.
+  (diagonal or Jordan resolvents, `Γ = W V̄`) are in `ModalSixthModes`; the mode sums of every
+  path word and of `solveR` are in `ModalWordSums`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the sixth order of block cores with larger stable
