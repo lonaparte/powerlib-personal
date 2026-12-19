@@ -87,10 +87,14 @@ Scope.
   the set of starts whose orbits stay in one closed sector, so it is tangent at `0` to the fast
   ray (third part); for `F` and `U` continuous, `𝓕` meets every segment `r ζ (1 + iτ)`,
   `|τ| ≤ 1`, across each of the four fast half-rays `ℝ₊ ζ` at every small distance `r` (fourth
-  part; Ważewski). Not proved for general `F`: that `𝓕` is a single curve (one point on each
-  such segment) and its regularity: uniqueness needs the angular expansion of the difference of
-  two orbits in the sector, i.e. derivative (Lipschitz) control of the remainder, while the
-  hypotheses control `F` only to `O(‖x‖⁶)` in value; no invariant circles.
+  part; Ważewski). Not proved from these hypotheses alone: that `𝓕` is a single curve (one point
+  on each such segment): uniqueness needs the angular expansion of the difference of two orbits
+  in the sector, i.e. derivative (Lipschitz) control of the remainder, while the hypotheses
+  control `F` only to `O(‖x‖⁶)` in value. Under Lipschitz bounds of the remainders
+  (`U ∘ F − nf14 ∘ U` with constant `O(‖x‖⁵)`, `U − cplx` with constant `O(‖x‖)`), `𝓕` meets each
+  segment in exactly one point `r ζ (1 + iφ(r))`, `φ` continuous
+  (`StrongResonanceFastCurve.resonance14_fast_curve`, `theorem/Map/StrongResonanceFastCurve.lean`);
+  its Lipschitz regularity is not proved. No invariant circles.
 * Not covered: a criterion on the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray
   is then a double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
