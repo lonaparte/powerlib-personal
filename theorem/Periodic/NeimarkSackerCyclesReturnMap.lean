@@ -34,11 +34,12 @@ leaving open that every point of the section starts one. This module closes that
   (`returnTime_eq_arg`, Jordan's inequality).
 * **Cut-off solutions** (`isIntegralCurveOn_of_cutoff`): a solution on `ℝ` of the cut-off field
   with `|z₂(0)|² < 1` stays in the ball of radius `6` (sup norm) on `[0, ∞)` iff it starts in it,
-  `‖z₁(0)‖ ≤ 6`, and then solves `nsField`: every square `‖z₁‖ ≤ a` with `4a²(a² − 1) > 1` is
-  invariant for `ż₁ = J z₁ + (1 − |z₁|²) z₁` (`norm_le_of_planar_unit`; on a side the outward
-  speed is negative whatever the phase). In polar form, with `ψ = arg Z₁(0)`, the condition is
-  `|z₁(0)|² cos² ψ ≤ 36`, `|z₁(0)|² sin² ψ ≤ 36`: every phase if `|z₁(0)|² ≤ 36`, none if
-  `|z₁(0)|² > 72`, and for `|z₁(0)|² > 36` exactly the phases within
+  `‖z₁(0)‖ ≤ 6`, and then solves `nsField`: a square `‖z₁‖ ≤ a` is invariant for
+  `ż₁ = J z₁ + (1 − |z₁|²) z₁` iff `4a²(a² − 1) ≥ 1` (`norm_le_of_planar_unit`; above the
+  threshold the outward speed on a side is negative whatever the phase, below it a point of a
+  side has a positive outward speed and its solution leaves at once). In polar form, with
+  `ψ = arg Z₁(0)`, the condition is `|z₁(0)|² cos² ψ ≤ 36`, `|z₁(0)|² sin² ψ ≤ 36`: every phase
+  if `|z₁(0)|² ≤ 36`, none if `|z₁(0)|² > 72`, and for `|z₁(0)|² > 36` exactly the phases within
   `π/4 − arccos (6/|z₁(0)|)` of a diagonal `π/4 + kπ/2` (`norm_le_iff_window`).
 
 Scope.
@@ -60,14 +61,16 @@ Introduction to Chaos*, Ch. 8; the open item of `theorem/Periodic/NeimarkSackerC
 wave-14 briefs H5b, item 1, and H5f, item 3 (the first return time off the section), and H5i,
 item 3 (cut-off solutions from `|z₁|² ≤ 36` instead of `≤ 5`), and H5j, item 1 (the
 phase-dependent characterisation: every start in the ball, `‖z₁(0)‖ ≤ 6`), and H5k, item 2 (the
-diagonal window stated in the theorem).
+diagonal window stated in the theorem) and 3 (the exact threshold `4a²(a² − 1) ≥ 1` of the
+invariant squares).
 
 Results.
 * `contDiff_nsField`; `exists_solution_pr1`, `exists_solution_pr2` (private).
 * **`nsField_exists_unique`** — existence and uniqueness from `|z₂|² < 1`.
 * `not_mem_ray_of_lt` — no return to the ray before `2π`.
 * **`nsField_returnMap`** — the return map as the time-`2π` solution map, with its expansion.
-* `norm_le_of_planar_unit` — invariant squares of the `z₁`-plane.
+* `norm_le_of_planar_unit` — the invariant squares of the `z₁`-plane, with the exact threshold
+  `4a²(a² − 1) ≥ 1`.
 * `norm_le_six_of_solution`, `norm_le_iff_window`, `returnTime_eq_arg` (private);
   `isIntegralCurveOn_of_cutoff` (iff, with the diagonal window);
   **`nsField_poincareMap`** — the smooth Poincaré map of the cut-off field is the return map on
@@ -250,65 +253,136 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
 
 /-! ## The Poincaré map of the cut-off field -/
 
-/-- **Invariant squares of the `z₁`-plane.** For `ż = J z + (1 − |z|²) z`, every square
-`‖z‖ ≤ a` of the sup norm with `a > 0`, `4a²(a² − 1) > 1` (for instance `a = 6`) is forward
-invariant: on the side `σ z_i = a` (`σ = ±1`) the outward speed is
-`−σ z_j' + a(1 − a² − z_j²) < 0` (`z_j' = ±z_j` the other coordinate), whatever the phase. -/
-@[tmio T, powerlib_foundation] theorem norm_le_of_planar_unit {a : ℝ} (ha : 0 < a)
-    (ha' : 1 < 4 * a ^ 2 * (a ^ 2 - 1)) {y : ℝ → Fin 2 → ℝ}
-    (hy : IsIntegralCurveOn y (fun _ => planarField (fun _ => 1) (fun s => 1 - s)) (Ici 0))
-    (h0 : ‖y 0‖ ≤ a) : ∀ t, 0 ≤ t → ‖y t‖ ≤ a := by
-  have key : ∀ (i : Fin 2) (σ : ℝ), σ ^ 2 = 1 → ∀ t, 0 ≤ t → σ * y t i ≤ a := by
-    intro i σ hσ t ht
-    have hd : ∀ s ∈ Ico 0 t, HasDerivWithinAt (fun s => σ * y s i)
-        (σ * planarField (fun _ => 1) (fun s => 1 - s) (y s) i) (Ici s) s := fun s hs =>
-      ((hasDerivWithinAt_pi.1 ((hy s hs.1).mono (Ici_subset_Ici.2 hs.1))) i).const_mul σ
-    refine image_le_of_deriv_right_lt_deriv_boundary' (f := fun s => σ * y s i)
-      (B := fun _ => a) (B' := fun _ => 0) (fun s hs => ?_) hd ?_ continuousOn_const
-      (fun _ _ => hasDerivWithinAt_const _ _ _) (fun s _ hs => ?_) ⟨ht, le_rfl⟩
-    · exact (((continuous_apply i).continuousWithinAt.comp
-        ((hy s hs.1).continuousWithinAt.mono Icc_subset_Ici_self) (mapsTo_univ _ _)).const_mul σ)
-    · have h1 : |y 0 i| ≤ a := (norm_le_pi_norm (y 0) i).trans h0
-      have h2 : σ * y 0 i ≤ |σ * y 0 i| := le_abs_self _
-      rw [abs_mul, show |σ| = 1 by nlinarith [abs_nonneg σ, sq_abs σ]] at h2
-      linarith
-    · fin_cases i
-      · simp only [Fin.zero_eta, Fin.isValue] at hs ⊢
-        rw [planarField_apply_zero]
-        simp only [sqr]
-        have hz : y s 0 ^ 2 = a ^ 2 := by nlinarith
-        have hw : (σ * y s 1) ^ 2 = y s 1 ^ 2 := by rw [mul_pow, hσ, one_mul]
-        rw [hz]
-        have e : σ * (1 * -y s 1 + (1 - (a ^ 2 + y s 1 ^ 2)) * y s 0) =
-            -(σ * y s 1) + (1 - a ^ 2 - (σ * y s 1) ^ 2) * a := by
-          linear_combination (1 - a ^ 2 - y s 1 ^ 2) * hs + a * hw
-        rw [e]
-        have h4 : 0 < 4 * a * (a * (σ * y s 1) ^ 2 + σ * y s 1 + a * (a ^ 2 - 1)) := by
-          nlinarith [sq_nonneg (2 * a * (σ * y s 1) + 1)]
-        have h5 : 0 < a * (σ * y s 1) ^ 2 + σ * y s 1 + a * (a ^ 2 - 1) := by
-          by_contra h; push Not at h; nlinarith
-        nlinarith
-      · simp only [Fin.mk_one, Fin.isValue] at hs ⊢
-        rw [planarField_apply_one]
-        simp only [sqr]
-        have hz : y s 1 ^ 2 = a ^ 2 := by nlinarith
-        have hw : (σ * y s 0) ^ 2 = y s 0 ^ 2 := by rw [mul_pow, hσ, one_mul]
-        rw [hz]
-        have e : σ * (1 * y s 0 + (1 - (y s 0 ^ 2 + a ^ 2)) * y s 1) =
-            σ * y s 0 + (1 - a ^ 2 - (σ * y s 0) ^ 2) * a := by
-          linear_combination (1 - a ^ 2 - y s 0 ^ 2) * hs + a * hw
-        rw [e]
-        have h4 : 0 < 4 * a * (a * (σ * y s 0) ^ 2 - σ * y s 0 + a * (a ^ 2 - 1)) := by
-          nlinarith [sq_nonneg (2 * a * (σ * y s 0) - 1)]
-        have h5 : 0 < a * (σ * y s 0) ^ 2 - σ * y s 0 + a * (a ^ 2 - 1) := by
-          by_contra h; push Not at h; nlinarith
-        nlinarith
-  intro t ht
-  refine (pi_norm_le_iff_of_nonneg ha.le).2 fun i => ?_
-  rw [Real.norm_eq_abs, abs_le]
-  have h1 := key i 1 (by norm_num) t ht
-  have h2 := key i (-1) (by norm_num) t ht
-  constructor <;> linarith
+/-- **Invariant squares of the `z₁`-plane, with the exact threshold.** For
+`ż = J z + (1 − |z|²) z` and `a > 0`, the square `‖z‖ ≤ a` of the sup norm is forward invariant
+**iff** `4a²(a² − 1) ≥ 1`, i.e. `a² ≥ (1 + √2)/2` (for instance `a = 6`):
+* if `4a²(a² − 1) > 1`, on the side `σ z_i = a` (`σ = ±1`) the outward speed is
+  `−σ z_j' + a(1 − a² − z_j²) < 0` (`z_j' = ±z_j` the other coordinate), whatever the phase, since
+  `4a(a w² ± w + a(a² − 1)) = (2aw ± 1)² − 1 + 4a²(a² − 1)`; at `4a²(a² − 1) = 1` the square is
+  the intersection of the invariant squares of side `b > a`;
+* if `4a²(a² − 1) < 1`, the point `q = (a, w)` on the side `q_0 = a` (`w = −a` for `a < 1`,
+  `w = −1/(2a)` for `a ≥ 1`, `‖q‖ = a`) has the outward speed `2a(1 − a²)`, resp.
+  `(1 − 4a²(a² − 1))/(4a)`, which is positive, so every solution from `q` leaves the square at
+  once: `‖y(t)‖ > a` for all small `t > 0`; and `q` starts a solution
+  (`exists_solution_pr1`). -/
+@[tmio T, powerlib_foundation] theorem norm_le_of_planar_unit {a : ℝ} (ha : 0 < a) :
+    ((∀ y : ℝ → Fin 2 → ℝ,
+      IsIntegralCurveOn y (fun _ => planarField (fun _ => 1) (fun s => 1 - s)) (Ici 0) →
+      ‖y 0‖ ≤ a → ∀ t, 0 ≤ t → ‖y t‖ ≤ a) ↔ 1 ≤ 4 * a ^ 2 * (a ^ 2 - 1)) ∧
+    (4 * a ^ 2 * (a ^ 2 - 1) < 1 → ∃ z₀ : Fin 2 → ℝ, ‖z₀‖ = a ∧ ∀ y : ℝ → Fin 2 → ℝ,
+      IsIntegralCurveOn y (fun _ => planarField (fun _ => 1) (fun s => 1 - s)) (Ici 0) →
+      y 0 = z₀ → ∀ᶠ t in 𝓝[>] 0, a < ‖y t‖) := by
+  -- above the threshold: the outward speed is negative on every side
+  have strict : ∀ a : ℝ, 0 < a → 1 < 4 * a ^ 2 * (a ^ 2 - 1) → ∀ y : ℝ → Fin 2 → ℝ,
+      IsIntegralCurveOn y (fun _ => planarField (fun _ => 1) (fun s => 1 - s)) (Ici 0) →
+      ‖y 0‖ ≤ a → ∀ t, 0 ≤ t → ‖y t‖ ≤ a := by
+    intro a ha ha' y hy h0
+    have key : ∀ (i : Fin 2) (σ : ℝ), σ ^ 2 = 1 → ∀ t, 0 ≤ t → σ * y t i ≤ a := by
+      intro i σ hσ t ht
+      have hd : ∀ s ∈ Ico 0 t, HasDerivWithinAt (fun s => σ * y s i)
+          (σ * planarField (fun _ => 1) (fun s => 1 - s) (y s) i) (Ici s) s := fun s hs =>
+        ((hasDerivWithinAt_pi.1 ((hy s hs.1).mono (Ici_subset_Ici.2 hs.1))) i).const_mul σ
+      refine image_le_of_deriv_right_lt_deriv_boundary' (f := fun s => σ * y s i)
+        (B := fun _ => a) (B' := fun _ => 0) (fun s hs => ?_) hd ?_ continuousOn_const
+        (fun _ _ => hasDerivWithinAt_const _ _ _) (fun s _ hs => ?_) ⟨ht, le_rfl⟩
+      · exact (((continuous_apply i).continuousWithinAt.comp
+          ((hy s hs.1).continuousWithinAt.mono Icc_subset_Ici_self) (mapsTo_univ _ _)).const_mul σ)
+      · have h1 : |y 0 i| ≤ a := (norm_le_pi_norm (y 0) i).trans h0
+        have h2 : σ * y 0 i ≤ |σ * y 0 i| := le_abs_self _
+        rw [abs_mul, show |σ| = 1 by nlinarith [abs_nonneg σ, sq_abs σ]] at h2
+        linarith
+      · fin_cases i
+        · simp only [Fin.zero_eta, Fin.isValue] at hs ⊢
+          rw [planarField_apply_zero]
+          simp only [sqr]
+          have hz : y s 0 ^ 2 = a ^ 2 := by nlinarith
+          have hw : (σ * y s 1) ^ 2 = y s 1 ^ 2 := by rw [mul_pow, hσ, one_mul]
+          rw [hz]
+          have e : σ * (1 * -y s 1 + (1 - (a ^ 2 + y s 1 ^ 2)) * y s 0) =
+              -(σ * y s 1) + (1 - a ^ 2 - (σ * y s 1) ^ 2) * a := by
+            linear_combination (1 - a ^ 2 - y s 1 ^ 2) * hs + a * hw
+          rw [e]
+          have h4 : 0 < 4 * a * (a * (σ * y s 1) ^ 2 + σ * y s 1 + a * (a ^ 2 - 1)) := by
+            nlinarith [sq_nonneg (2 * a * (σ * y s 1) + 1)]
+          have h5 : 0 < a * (σ * y s 1) ^ 2 + σ * y s 1 + a * (a ^ 2 - 1) := by
+            by_contra h; push Not at h; nlinarith
+          nlinarith
+        · simp only [Fin.mk_one, Fin.isValue] at hs ⊢
+          rw [planarField_apply_one]
+          simp only [sqr]
+          have hz : y s 1 ^ 2 = a ^ 2 := by nlinarith
+          have hw : (σ * y s 0) ^ 2 = y s 0 ^ 2 := by rw [mul_pow, hσ, one_mul]
+          rw [hz]
+          have e : σ * (1 * y s 0 + (1 - (y s 0 ^ 2 + a ^ 2)) * y s 1) =
+              σ * y s 0 + (1 - a ^ 2 - (σ * y s 0) ^ 2) * a := by
+            linear_combination (1 - a ^ 2 - y s 0 ^ 2) * hs + a * hw
+          rw [e]
+          have h4 : 0 < 4 * a * (a * (σ * y s 0) ^ 2 - σ * y s 0 + a * (a ^ 2 - 1)) := by
+            nlinarith [sq_nonneg (2 * a * (σ * y s 0) - 1)]
+          have h5 : 0 < a * (σ * y s 0) ^ 2 - σ * y s 0 + a * (a ^ 2 - 1) := by
+            by_contra h; push Not at h; nlinarith
+          nlinarith
+    intro t ht
+    refine (pi_norm_le_iff_of_nonneg ha.le).2 fun i => ?_
+    rw [Real.norm_eq_abs, abs_le]
+    have h1 := key i 1 (by norm_num) t ht
+    have h2 := key i (-1) (by norm_num) t ht
+    constructor <;> linarith
+
+  -- below the threshold: a point of the side `z₀ = a` with positive outward speed
+  have leave : 4 * a ^ 2 * (a ^ 2 - 1) < 1 → ∃ z₀ : Fin 2 → ℝ, ‖z₀‖ = a ∧
+      ∀ y : ℝ → Fin 2 → ℝ,
+      IsIntegralCurveOn y (fun _ => planarField (fun _ => 1) (fun s => 1 - s)) (Ici 0) →
+      y 0 = z₀ → ∀ᶠ t in 𝓝[>] 0, a < ‖y t‖ := by
+    intro hlt
+    obtain ⟨w, hw, hv⟩ : ∃ w : ℝ, |w| ≤ a ∧ 0 < 1 * -w + (1 - (a ^ 2 + w ^ 2)) * a := by
+      by_cases h1 : a < 1
+      · refine ⟨-a, by rw [abs_neg, abs_of_pos ha], ?_⟩
+        nlinarith [mul_pos ha ha]
+      · push Not at h1
+        refine ⟨-(1 / (2 * a)), ?_, ?_⟩
+        · rw [abs_neg, abs_of_pos (by positivity), div_le_iff₀ (by positivity)]; nlinarith
+        · have e : 1 * -(-(1 / (2 * a))) + (1 - (a ^ 2 + (-(1 / (2 * a))) ^ 2)) * a =
+              (1 - 4 * a ^ 2 * (a ^ 2 - 1)) / (4 * a) := by field_simp; ring
+          rw [e]; exact div_pos (by linarith) (by positivity)
+    refine ⟨![a, w], le_antisymm ?_ ?_, fun y hy hy0 => ?_⟩
+    · refine (pi_norm_le_iff_of_nonneg ha.le).2 fun i => ?_
+      fin_cases i
+      · simp [abs_of_pos ha]
+      · simpa using hw
+    · have := norm_le_pi_norm (![a, w] : Fin 2 → ℝ) 0
+      simpa [abs_of_pos ha] using this
+    have hd := (hasDerivWithinAt_pi.1 (hy 0 (Set.mem_Ici.2 le_rfl))) 0
+    rw [hy0] at hd
+    simp only [planarField_apply_zero, sqr, Matrix.cons_val_zero, Matrix.cons_val_one] at hd
+    have hs := hasDerivWithinAt_iff_tendsto_slope.1 hd
+    have e : Ici (0 : ℝ) \ {0} = Ioi 0 := by
+      ext t
+      simp only [Set.mem_sdiff, mem_Ici, mem_singleton_iff, mem_Ioi]
+      exact ⟨fun h => lt_of_le_of_ne h.1 (Ne.symm h.2), fun h => ⟨h.le, h.ne'⟩⟩
+    rw [e] at hs
+    filter_upwards [hs.eventually (lt_mem_nhds hv), self_mem_nhdsWithin] with t ht ht0
+    rw [slope_def_field, hy0, sub_zero] at ht
+    have hpos : 0 < y t 0 - a := by
+      have := mul_pos ht (show (0 : ℝ) < t from ht0)
+      rwa [div_mul_cancel₀ _ (ne_of_gt ht0)] at this
+    have h3 : y t 0 ≤ ‖y t‖ := (le_abs_self _).trans (norm_le_pi_norm (y t) 0)
+    linarith
+  refine ⟨⟨fun hinv => ?_, fun h1 => ?_⟩, leave⟩
+  · by_contra hlt
+    push Not at hlt
+    obtain ⟨z₀, hz₀, hleave⟩ := leave hlt
+    obtain ⟨y, hy0, hy⟩ := exists_solution_pr1 z₀
+    obtain ⟨t, hta, ht⟩ := ((hleave y hy hy0).and self_mem_nhdsWithin).exists
+    have := hinv y hy (by rw [hy0, hz₀]) t (le_of_lt ht)
+    linarith
+  · intro y hy h0 t ht
+    have ha1 : 1 < a ^ 2 := by
+      by_contra h; push Not at h; nlinarith [sq_nonneg a]
+    refine le_of_forall_gt_imp_ge_of_dense fun b hb =>
+      strict b (ha.trans hb) ?_ y hy (h0.trans hb.le) t ht
+    have hab : a ^ 2 < b ^ 2 := pow_lt_pow_left₀ hb ha.le two_ne_zero
+    nlinarith [mul_pos (sub_pos.2 hab) (show 0 < b ^ 2 + a ^ 2 - 1 by linarith)]
 
 /-- Solutions from `‖z₁‖ ≤ 6` (sup norm), `|z₂|² < 1` stay in the ball `‖x‖ ≤ 6` (sup norm):
 the square `‖z₁‖ ≤ 6` is invariant (`norm_le_of_planar_unit`), and `|z₂(t)|² ≤ 5`. -/
@@ -337,7 +411,7 @@ the square `‖z₁‖ ≤ 6` is invariant (`norm_le_of_planar_unit`), and `|z�
           mul_nonneg (mul_nonneg (pow_nonneg h2 p) h2) (by linarith)
         nlinarith) h2 t ht
       linarith
-  have ha := norm_le_of_planar_unit (by norm_num) (by norm_num) hx1 h1 t ht
+  have ha := (norm_le_of_planar_unit (a := 6) (by norm_num)).1.2 (by norm_num) _ hx1 h1 t ht
   have hb2 := hb _ (by linarith)
   rw [← join_pr (x t)]
   refine (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i => ?_
