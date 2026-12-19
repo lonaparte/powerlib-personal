@@ -1256,7 +1256,7 @@ identity). It solves `nsField` on `[0, ∞)`
     rw [pow_mul, hn]
   have hs0 : 0 < sqr (pr2 (X 0)) := by rw [← hn]; positivity
   have hs1 : sqr (pr2 (X 0)) < 1 := by rw [← hn]; nlinarith
-  have hXn := (isIntegralCurveOn_of_cutoff ω c p hX hs1).2.2.2.2 h1
+  have hXn := (isIntegralCurveOn_of_cutoff ω c p hX hs1).2.2.2.2.2 h1
   have hy := (isIntegralCurveOn_pr hXn).2
   have hg : Continuous (fun s : ℝ => c * s ^ p * (1 - s)) := by fun_prop
   have hbd : ∀ t a b : ℝ, 0 ≤ t →

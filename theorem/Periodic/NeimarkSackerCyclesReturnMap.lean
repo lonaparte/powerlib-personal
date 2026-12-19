@@ -38,7 +38,8 @@ leaving open that every point of the section starts one. This module closes that
   invariant for `ż₁ = J z₁ + (1 − |z₁|²) z₁` (`norm_le_of_planar_unit`; on a side the outward
   speed is negative whatever the phase). In polar form, with `ψ = arg Z₁(0)`, the condition is
   `|z₁(0)|² cos² ψ ≤ 36`, `|z₁(0)|² sin² ψ ≤ 36`: every phase if `|z₁(0)|² ≤ 36`, none if
-  `|z₁(0)|² > 72`, and in between the phases near the diagonals.
+  `|z₁(0)|² > 72`, and for `|z₁(0)|² > 36` exactly the phases within
+  `π/4 − arccos (6/|z₁(0)|)` of a diagonal `π/4 + kπ/2` (`norm_le_iff_window`).
 
 Scope.
 * `ℝ⁴ = Fin 4 → ℝ` (sup norm), solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`); the
@@ -58,7 +59,8 @@ Introduction to Chaos*, Ch. 8; the open item of `theorem/Periodic/NeimarkSackerC
 (Scope: "the existence of solutions for every initial point of the section is not shown here");
 wave-14 briefs H5b, item 1, and H5f, item 3 (the first return time off the section), and H5i,
 item 3 (cut-off solutions from `|z₁|² ≤ 36` instead of `≤ 5`), and H5j, item 1 (the
-phase-dependent characterisation: every start in the ball, `‖z₁(0)‖ ≤ 6`).
+phase-dependent characterisation: every start in the ball, `‖z₁(0)‖ ≤ 6`), and H5k, item 2 (the
+diagonal window stated in the theorem).
 
 Results.
 * `contDiff_nsField`; `exists_solution_pr1`, `exists_solution_pr2` (private).
@@ -66,7 +68,8 @@ Results.
 * `not_mem_ray_of_lt` — no return to the ray before `2π`.
 * **`nsField_returnMap`** — the return map as the time-`2π` solution map, with its expansion.
 * `norm_le_of_planar_unit` — invariant squares of the `z₁`-plane.
-* `norm_le_six_of_solution`, `returnTime_eq_arg` (private); `isIntegralCurveOn_of_cutoff` (iff);
+* `norm_le_six_of_solution`, `norm_le_iff_window`, `returnTime_eq_arg` (private);
+  `isIntegralCurveOn_of_cutoff` (iff, with the diagonal window);
   **`nsField_poincareMap`** — the smooth Poincaré map of the cut-off field is the return map on
   the section, with the first return time `2π − arg Z₁` off it.
 
@@ -344,14 +347,108 @@ the square `‖z₁‖ ≤ 6` is invariant (`norm_le_of_planar_unit`), and `|z�
   · exact (norm_le_pi_norm (pr2 (x t)) 0).trans hb2
   · exact (norm_le_pi_norm (pr2 (x t)) 1).trans hb2
 
+/-- **The sup-norm ball in polar form.** For `z ∈ ℝ²` with `|z| > a > 0` and `ψ = arg Z`:
+`‖z‖ ≤ a` (sup norm) iff `ψ` is within `π/4 − arccos (a/|z|)` of a diagonal `π/4 + kπ/2`
+(`‖z‖ ≤ a` iff `|cos 2ψ| ≤ 2a²/|z|² − 1 = cos 2θ`, `θ = arccos (a/|z|)`, and `|cos x| ≤ cos β`,
+`0 ≤ β ≤ π`, iff `x` is within `π/2 − β` of a zero `π/2 + kπ` of `cos`). -/
+@[tmio T, powerlib_foundation] private theorem norm_le_iff_window (z : Fin 2 → ℝ) {a : ℝ}
+    (ha : 0 < a) (hz : a ^ 2 < sqr z) :
+    ‖z‖ ≤ a ↔ ∃ k : ℤ, |Complex.arg (toComplex z) - (Real.pi / 4 + k * (Real.pi / 2))| ≤
+      Real.pi / 4 - Real.arccos (a / Real.sqrt (sqr z)) := by
+  -- `|cos x| ≤ cos β` iff `x` is within `π/2 − β` of a zero `π/2 + kπ` of `cos` (`0 ≤ β ≤ π`)
+  have key : ∀ x β : ℝ, 0 ≤ β → β ≤ Real.pi → (|Real.cos x| ≤ Real.cos β ↔
+      ∃ k : ℤ, |x - (Real.pi / 2 + k * Real.pi)| ≤ Real.pi / 2 - β) := by
+    intro x β hβ0 hβπ
+    have hpi := Real.pi_pos
+    have hcs : ∀ k : ℤ, |Real.cos x| = |Real.sin (x - (Real.pi / 2 + k * Real.pi))| := fun k => by
+      have e : x = (x - (Real.pi / 2 + k * Real.pi) + Real.pi / 2) + k * Real.pi := by ring
+      conv_lhs => rw [e]
+      rw [Real.cos_add_int_mul_pi, Real.cos_add_pi_div_two, abs_mul, abs_neg,
+        abs_neg_one_zpow, one_mul]
+    have hcb : Real.cos β = Real.sin (Real.pi / 2 - β) := (Real.sin_pi_div_two_sub β).symm
+    constructor
+    · intro h
+      refine ⟨⌊x / Real.pi⌋, ?_⟩
+      set φ := x - (Real.pi / 2 + ⌊x / Real.pi⌋ * Real.pi) with hφ
+      have hf1 : (⌊x / Real.pi⌋ : ℝ) ≤ x / Real.pi := Int.floor_le _
+      have hf2 : x / Real.pi < ⌊x / Real.pi⌋ + 1 := Int.lt_floor_add_one _
+      rw [le_div_iff₀ hpi] at hf1
+      rw [div_lt_iff₀ hpi] at hf2
+      have hφ1 : -(Real.pi / 2) ≤ φ := by rw [hφ]; linarith
+      have hφ2 : φ < Real.pi / 2 := by rw [hφ]; linarith
+      rw [hcs ⌊x / Real.pi⌋, hcb] at h
+      rw [abs_le]
+      constructor
+      · by_contra hlt
+        push Not at hlt
+        have := Real.sin_lt_sin_of_lt_of_le_pi_div_two hφ1 (by linarith) hlt
+        rw [Real.sin_neg] at this
+        have := neg_abs_le (Real.sin φ)
+        linarith
+      · by_contra hlt
+        push Not at hlt
+        have := Real.sin_lt_sin_of_lt_of_le_pi_div_two (by linarith) hφ2.le hlt
+        have := le_abs_self (Real.sin φ)
+        linarith
+    · rintro ⟨k, hk⟩
+      rw [hcs k, hcb, abs_le]
+      obtain ⟨h1, h2⟩ := abs_le.1 hk
+      constructor
+      · have := Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) h1
+        rw [Real.sin_neg] at this; linarith
+      · exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) h2
+  set ψ := Complex.arg (toComplex z) with hψ
+  set R := Real.sqrt (sqr z) with hR
+  have hsq0 := sqr_nonneg z
+  have hR2 : R ^ 2 = sqr z := Real.sq_sqrt hsq0
+  have hRn : ‖toComplex z‖ = R := by
+    rw [hR, ← sq_norm_toComplex, Real.sqrt_sq (norm_nonneg _)]
+  have ha2 : a < R := by
+    rw [hR]; exact Real.lt_sqrt_of_sq_lt hz
+  have hR0 : 0 < R := ha.trans ha2
+  have hc : R * Real.cos ψ = z 0 := by rw [← hRn, Complex.norm_mul_cos_arg, toComplex_re]
+  have hs : R * Real.sin ψ = z 1 := by rw [← hRn, Complex.norm_mul_sin_arg, toComplex_im]
+  set θ := Real.arccos (a / R) with hθ
+  have haR : 0 < a / R := div_pos ha hR0
+  have haR1 : a / R < 1 := (div_lt_one hR0).2 ha2
+  have hcθ : Real.cos θ = a / R := Real.cos_arccos (by linarith) haR1.le
+  have hθ0 : 0 ≤ θ := Real.arccos_nonneg _
+  have hθπ : θ ≤ Real.pi / 2 := Real.arccos_le_pi_div_two.2 haR.le
+  have hc2 : Real.cos (2 * θ) = 2 * (a / R) ^ 2 - 1 := by rw [Real.cos_two_mul, hcθ]
+  have e : ∀ u : ℝ, ‖u‖ ≤ a ↔ u ^ 2 ≤ a ^ 2 := fun u => by
+    rw [Real.norm_eq_abs, ← sq_le_sq₀ (abs_nonneg u) ha.le, sq_abs]
+  -- `‖z‖ ≤ a` iff `|cos 2ψ| ≤ 2 a²/R² − 1 = cos 2θ`
+  have hiff : ‖z‖ ≤ a ↔ |Real.cos (2 * ψ)| ≤ Real.cos (2 * θ) := by
+    rw [pi_norm_le_iff_of_nonneg ha.le, Fin.forall_fin_two, e, e, ← hc, ← hs, hc2, abs_le,
+      Real.cos_two_mul]
+    have hsin : Real.sin ψ ^ 2 = 1 - Real.cos ψ ^ 2 := by rw [← Real.sin_sq_add_cos_sq ψ]; ring
+    rw [mul_pow, mul_pow, hsin, div_pow]
+    have hR2' : 0 < R ^ 2 := by positivity
+    set C := Real.cos ψ ^ 2
+    have h1 : R ^ 2 * C ≤ a ^ 2 ↔ 2 * C - 1 ≤ 2 * (a ^ 2 / R ^ 2) - 1 := by
+      rw [show (2 * C - 1 ≤ 2 * (a ^ 2 / R ^ 2) - 1) ↔ C ≤ a ^ 2 / R ^ 2 from
+        ⟨fun h => by linarith, fun h => by linarith⟩, le_div_iff₀ hR2', mul_comm]
+    have h2 : R ^ 2 * (1 - C) ≤ a ^ 2 ↔ -(2 * (a ^ 2 / R ^ 2) - 1) ≤ 2 * C - 1 := by
+      rw [show (-(2 * (a ^ 2 / R ^ 2) - 1) ≤ 2 * C - 1) ↔ 1 - C ≤ a ^ 2 / R ^ 2 from
+        ⟨fun h => by linarith, fun h => by linarith⟩, le_div_iff₀ hR2', mul_comm]
+    rw [h1, h2]
+    exact and_comm
+  rw [hiff, key _ _ (by linarith) (by linarith)]
+  refine exists_congr fun k => ?_
+  have e2 : 2 * ψ - (Real.pi / 2 + k * Real.pi) = 2 * (ψ - (Real.pi / 4 + k * (Real.pi / 2))) := by
+    ring
+  rw [e2, abs_mul, abs_two]
+  constructor <;> intro h <;> linarith
+
 /-- **Which cut-off solutions solve `nsField`.** Let `X` be a solution on `ℝ` of the field cut
 off outside the ball of radius `6` (sup norm) with `|z₂(0)|² < 1`, and `ψ = arg Z₁(0)`. Then
 * `X` stays in that ball on `[0, ∞)` **iff** it starts there, i.e. iff `‖z₁(0)‖ ≤ 6` (sup norm):
   the square `‖z₁‖ ≤ 6` is invariant (`norm_le_of_planar_unit`) and `|z₂(t)|² ≤ 5`;
 * in polar form this is the **phase-dependent** condition `|z₁(0)|² cos² ψ ≤ 36` and
   `|z₁(0)|² sin² ψ ≤ 36`: it holds for every phase if `|z₁(0)|² ≤ 36`, for no phase if
-  `|z₁(0)|² > 72`, and for `36 < |z₁(0)|² ≤ 72` exactly when `|cos ψ|, |sin ψ| ≤ 6/|z₁(0)|`,
-  i.e. when `ψ` is within `π/4 − arccos (6/|z₁(0)|)` of a diagonal `π/4 + kπ/2`;
+  `|z₁(0)|² > 72`, and for `36 < |z₁(0)|² ≤ 72` exactly when `|cos ψ|, |sin ψ| ≤ 6/|z₁(0)|`;
+* for `|z₁(0)|² > 36` it is the **diagonal window** `|ψ − (π/4 + kπ/2)| ≤ π/4 − arccos (6/|z₁(0)|)`
+  for some `k ∈ ℤ` (`norm_le_iff_window`; the window is empty for `|z₁(0)|² > 72`);
 * if it holds, `X` solves `nsField ω c p` on `[0, ∞)` (uniqueness for the smooth cut-off field
   and `norm_le_six_of_solution`). Outside the ball the cut-off field depends on the bump, and
   a start outside the ball is not in it at `t = 0`. -/
@@ -363,6 +460,9 @@ off outside the ball of radius `6` (sup norm) with `|z₂(0)|² < 1`, and `ψ = 
     (‖pr1 (X 0)‖ ≤ 6 ↔
       sqr (pr1 (X 0)) * Real.cos (Complex.arg (toComplex (pr1 (X 0)))) ^ 2 ≤ 36 ∧
       sqr (pr1 (X 0)) * Real.sin (Complex.arg (toComplex (pr1 (X 0)))) ^ 2 ≤ 36) ∧
+    (36 < sqr (pr1 (X 0)) → (‖pr1 (X 0)‖ ≤ 6 ↔ ∃ k : ℤ,
+      |Complex.arg (toComplex (pr1 (X 0))) - (Real.pi / 4 + k * (Real.pi / 2))| ≤
+        Real.pi / 4 - Real.arccos (6 / Real.sqrt (sqr (pr1 (X 0)))))) ∧
     (sqr (pr1 (X 0)) ≤ 36 → ‖pr1 (X 0)‖ ≤ 6) ∧ (‖pr1 (X 0)‖ ≤ 6 → sqr (pr1 (X 0)) ≤ 72) ∧
     (‖pr1 (X 0)‖ ≤ 6 → IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0)) := by
   set f := LocalField.localField (fun _ : ℝ => nsField ω c p) 6 0 with hfdef
@@ -405,7 +505,8 @@ off outside the ball of radius `6` (sup norm) with `|z₂(0)|² < 1`, and `ψ = 
       rw [Real.norm_eq_abs, ← sq_le_sq₀ (abs_nonneg u) (by norm_num), sq_abs]; norm_num
     rw [pi_norm_le_iff_of_nonneg (by norm_num), Fin.forall_fin_two, e, e]
     simp
-  refine ⟨⟨fun h => ?_, fun h => (hmain h).1⟩, hph _, fun h => ?_, fun h => ?_,
+  refine ⟨⟨fun h => ?_, fun h => (hmain h).1⟩, hph _,
+    fun h => norm_le_iff_window _ (by norm_num) (by norm_num [h]), fun h => ?_, fun h => ?_,
     fun h => (hmain h).2⟩
   rotate_left
   · rw [hsq] at h
