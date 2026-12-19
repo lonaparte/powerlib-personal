@@ -37,8 +37,10 @@ Scope.
   near `0`: `‖(U ∘ F − nf14 ∘ U)(x') − (U ∘ F − nf14 ∘ U)(x)‖ ≤ K max(‖x‖, ‖x'‖)⁵ ‖U x' − U x‖` and
   `‖(U − cplx)(x') − (U − cplx)(x)‖ ≤ K max(‖x‖, ‖x'‖) ‖x' − x‖`. Both hold when `F` and `U` are
   `C¹` with these remainders of order six and two at the level of the derivative (e.g. smooth `F`
-  and the polynomial `U` of `theorem/Map/StrongResonanceNormalForm.lean`), but they are hypotheses
-  here, not derived from the jet. The curve is continuous; its Lipschitz or `C¹` regularity and
+  and the polynomial `U` of `theorem/Map/StrongResonanceNormalForm.lean`): `lipschitz_of_fderiv`
+  derives both from `‖D(U ∘ F − nf14 ∘ U)(z)‖ ≤ K ‖z‖⁵` and `‖D(U − cplx)(z)‖ ≤ K ‖z‖` near `0`
+  (mean value inequality). These derivative bounds are hypotheses; they are not derived from a
+  jet of `F` here. The curve is continuous; its Lipschitz or `C¹` regularity and
   its tangency rate are not proved. No invariant circles.
 * Generic; nothing here describes a physical system (foundation).
 
@@ -55,6 +57,8 @@ Results.
   `transversal_geom`, `transversal_unique` — the transversal (private).
 * **`resonance14_fast_curve`** — `𝓕` meets each segment across a fast half-ray in exactly one
   point `φ r`, `φ` continuous.
+* `lipschitz_of_fderiv` — its two Lipschitz hypotheses from derivative bounds of the remainders
+  (`mvt_ball`, private).
 
 Corrections.
 None: an extension of `theorem/Map/StrongResonanceBoundary.lean` under extra hypotheses.
@@ -1728,7 +1732,8 @@ Uniqueness comes from the separation of two orbits in the sector: the coordinate
 a cone `|Re D| ≲ |Im D|`, and `|Im D| / Re z` grows like `1 + |Re A| ∑ Re zₙ = ∞`
 (the lower rate `‖Fᵏ y‖² ≳ 1/k` of the second part), against the sector bound. Continuity:
 the graph of `φ` is closed (near `0`, `𝓕` is cut out by countably many closed conditions, third
-part) and `[-1, 1]` is compact. -/
+part) and `[-1, 1]` is compact. The two Lipschitz hypotheses follow from derivative bounds of the
+remainders (`lipschitz_of_fderiv`). -/
 @[tmio T, powerlib_foundation] theorem resonance14_fast_curve {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
     {μ c d c₂ e₁ e₀ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
     (hUx : (fun x => U x - Map.cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2)
@@ -1835,6 +1840,78 @@ part) and `[-1, 1]` is compact. -/
     rw [eq_comm, ← hφiff r r.2 τ τ.2, hiff _ (hyδ r r.2 τ τ.2)]
     simp only [sub_nonpos]
   exact continuous_subtype_val.comp hcont
+
+/-- The mean value inequality on the ball of radius `max ‖x‖ ‖x'‖` (it contains the segment):
+if `‖Dg(z)‖ ≤ K ‖z‖^N` for `‖z‖ < ρ`, then `‖g x' − g x‖ ≤ |K| max(‖x‖, ‖x'‖)^N ‖x' − x‖` for
+`‖x‖, ‖x'‖ < ρ`. -/
+@[tmio T, powerlib_foundation] private theorem mvt_ball {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ² → E} {ρ K : ℝ} {N : ℕ}
+    (hg : ∀ z : ℝ², ‖z‖ < ρ → DifferentiableAt ℝ g z ∧ ‖fderiv ℝ g z‖ ≤ K * ‖z‖ ^ N)
+    {x x' : ℝ²} (hx : ‖x‖ < ρ) (hx' : ‖x'‖ < ρ) :
+    ‖g x' - g x‖ ≤ |K| * max ‖x‖ ‖x'‖ ^ N * ‖x' - x‖ := by
+  have hm : max ‖x‖ ‖x'‖ < ρ := max_lt hx hx'
+  refine (convex_closedBall (0 : ℝ²) (max ‖x‖ ‖x'‖)).norm_image_sub_le_of_norm_fderiv_le
+    (fun z hz => (hg z ((mem_closedBall_zero_iff.1 hz).trans_lt hm)).1) (fun z hz => ?_)
+    (mem_closedBall_zero_iff.2 (le_max_left _ _)) (mem_closedBall_zero_iff.2 (le_max_right _ _))
+  have hzm : ‖z‖ ≤ max ‖x‖ ‖x'‖ := mem_closedBall_zero_iff.1 hz
+  calc ‖fderiv ℝ g z‖ ≤ K * ‖z‖ ^ N := (hg z (hzm.trans_lt hm)).2
+    _ ≤ |K| * ‖z‖ ^ N := mul_le_mul_of_nonneg_right (le_abs_self K) (by positivity)
+    _ ≤ |K| * max ‖x‖ ‖x'‖ ^ N := by gcongr
+
+/-- **The Lipschitz hypotheses of `resonance14_fast_curve` from derivative bounds.** Let
+`U − cplx` be differentiable near `0` with `‖D(U − cplx)(z)‖ ≤ K₁ ‖z‖`, and the remainder
+`R = U ∘ F − nf14 ∘ U` differentiable near `0` with `‖DR(z)‖ ≤ K₂ ‖z‖⁵` (e.g. `F` and `U` of
+class `C⁶` with `U ∘ F − nf14 ∘ U = O(‖x‖⁶)` and `U − cplx = O(‖x‖²)` as jets). Then both
+Lipschitz hypotheses of `resonance14_fast_curve` hold:
+`‖R x' − R x‖ ≤ K max(‖x‖, ‖x'‖)⁵ ‖U x' − U x‖` and
+`‖(U − cplx)(x') − (U − cplx)(x)‖ ≤ K max(‖x‖, ‖x'‖) ‖x' − x‖` near `0` (the mean value
+inequality on the ball of radius `max(‖x‖, ‖x'‖)`; for the first, `‖x' − x‖ ≤ 2 ‖U x' − U x‖`
+once `K₁ max(‖x‖, ‖x'‖) ≤ 1/2`, since `cplx` is an isometry). -/
+@[tmio T, powerlib_foundation] theorem lipschitz_of_fderiv {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
+    {μ c d c₂ e₁ e₀ : ℂ}
+    (hUd : ∃ K ρ : ℝ, 0 < ρ ∧ ∀ z : ℝ², ‖z‖ < ρ →
+      DifferentiableAt ℝ (fun x => U x - Map.cplx x) z ∧
+      ‖fderiv ℝ (fun x => U x - Map.cplx x) z‖ ≤ K * ‖z‖)
+    (hDd : ∃ K ρ : ℝ, 0 < ρ ∧ ∀ z : ℝ², ‖z‖ < ρ →
+      DifferentiableAt ℝ (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) z ∧
+      ‖fderiv ℝ (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) z‖ ≤ K * ‖z‖ ^ 5) :
+    (∃ K ρ : ℝ, 0 < ρ ∧ ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
+      ‖(U (F x') - nf14 μ c d c₂ e₁ e₀ (U x')) - (U (F x) - nf14 μ c d c₂ e₁ e₀ (U x))‖ ≤
+        K * max ‖x‖ ‖x'‖ ^ 5 * ‖U x' - U x‖) ∧
+    (∃ K ρ : ℝ, 0 < ρ ∧ ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
+      ‖(U x' - Map.cplx x') - (U x - Map.cplx x)‖ ≤ K * max ‖x‖ ‖x'‖ * ‖x' - x‖) := by
+  obtain ⟨K₁, ρ₁, hρ₁, h₁⟩ := hUd
+  obtain ⟨K₂, ρ₂, hρ₂, h₂⟩ := hDd
+  have h₁' : ∀ z : ℝ², ‖z‖ < ρ₁ → DifferentiableAt ℝ (fun x => U x - Map.cplx x) z ∧
+      ‖fderiv ℝ (fun x => U x - Map.cplx x) z‖ ≤ K₁ * ‖z‖ ^ 1 := fun z hz => by
+    rw [pow_one]; exact h₁ z hz
+  have hUL : ∀ x x' : ℝ², ‖x‖ < ρ₁ → ‖x'‖ < ρ₁ →
+      ‖(U x' - Map.cplx x') - (U x - Map.cplx x)‖ ≤ |K₁| * max ‖x‖ ‖x'‖ * ‖x' - x‖ :=
+    fun x x' hx hx' => (mvt_ball h₁' hx hx').trans_eq (by rw [pow_one])
+  refine ⟨⟨2 * |K₂|, min (min ρ₁ ρ₂) (1 / (2 * |K₁| + 1)), by positivity,
+    fun x x' hx hx' => ?_⟩, ⟨|K₁|, ρ₁, hρ₁, hUL⟩⟩
+  have hx1 : ‖x‖ < ρ₁ := hx.trans_le ((min_le_left _ _).trans (min_le_left _ _))
+  have hx1' : ‖x'‖ < ρ₁ := hx'.trans_le ((min_le_left _ _).trans (min_le_left _ _))
+  have hx2 : ‖x‖ < ρ₂ := hx.trans_le ((min_le_left _ _).trans (min_le_right _ _))
+  have hx2' : ‖x'‖ < ρ₂ := hx'.trans_le ((min_le_left _ _).trans (min_le_right _ _))
+  have hm : max ‖x‖ ‖x'‖ < 1 / (2 * |K₁| + 1) :=
+    max_lt (hx.trans_le (min_le_right _ _)) (hx'.trans_le (min_le_right _ _))
+  have hKm : |K₁| * max ‖x‖ ‖x'‖ ≤ 1 / 2 := by
+    rw [lt_div_iff₀ (by positivity)] at hm
+    nlinarith [abs_nonneg K₁, le_max_left ‖x‖ ‖x'‖, norm_nonneg x]
+  have hsep : ‖x' - x‖ ≤ 2 * ‖U x' - U x‖ := by
+    have h3 := hUL x x' hx1 hx1'
+    have h4 : ‖x' - x‖ ≤ ‖U x' - U x‖ + |K₁| * max ‖x‖ ‖x'‖ * ‖x' - x‖ :=
+      calc ‖x' - x‖ = ‖(U x' - U x) - ((U x' - Map.cplx x') - (U x - Map.cplx x))‖ := by
+            rw [← Map.norm_cplx, Map.cplx_sub]; congr 1; ring
+        _ ≤ ‖U x' - U x‖ + ‖(U x' - Map.cplx x') - (U x - Map.cplx x)‖ := norm_sub_le _ _
+        _ ≤ _ := by linarith
+    have h5 : |K₁| * max ‖x‖ ‖x'‖ * ‖x' - x‖ ≤ 1 / 2 * ‖x' - x‖ :=
+      mul_le_mul_of_nonneg_right hKm (norm_nonneg _)
+    linarith
+  calc _ ≤ |K₂| * max ‖x‖ ‖x'‖ ^ 5 * ‖x' - x‖ := mvt_ball h₂ hx2 hx2'
+    _ ≤ |K₂| * max ‖x‖ ‖x'‖ ^ 5 * (2 * ‖U x' - U x‖) := by gcongr
+    _ = 2 * |K₂| * max ‖x‖ ‖x'‖ ^ 5 * ‖U x' - U x‖ := by ring
 
 end Curve
 
