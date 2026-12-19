@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.SaturatedAmplitude
 import theorem.Averaging.KBM
+import theorem.Dynamics.GlobalSolution
 
 /-! # The Duffing–Mathieu oscillator: first-order averaging to the cubic amplitude equation
 
@@ -28,7 +29,7 @@ Scope.
   oscillator to the averaged equation is proved on bounded sets: KBM (`Averaging.kbm_first_order`)
   needs a global Lipschitz bound, so the field is read through the clamp `clampC` onto a square
   containing the averaged solution with margin one (`cutField`, `cutField_hyp`); global solutions
-  of the clamped fields (`exists_global_solution`) and uniqueness (Mathlib's
+  of the clamped fields (`Dynamics.exists_global_solution`) and uniqueness (Mathlib's
   `ODE_solution_unique_of_mem_Icc_right`) transfer the estimate to every solution of the
   unclamped field on `[0, L/ε]` (`averaging_valid`, `oscillator_averaging`). Only averaged
   solutions that stay in a disc `|z̄| ≤ R` up to `L/ε` are covered (e.g. a phase-locked state),
@@ -43,7 +44,9 @@ Source: first-order averaging of the parametrically excited Duffing oscillator (
 the method of averaging, the frequency–response equation and its stability; Landau–Lifshitz,
 *Mechanics* §27, §29); the KBM theorem `Averaging.kbm_first_order` and its average
 `Averaging.fieldAverage` (work-sync theory/T-averaging-method.md §1.1–1.3); the cubic amplitude
-equation `Saturation.ampField`.
+equation `Saturation.ampField`; global solutions of the clamped fields from
+`theorem/Dynamics/GlobalSolution.lean` (`Dynamics.exists_global_solution`, moved there from this
+module in wave 14, H5m).
 
 Sharpenings.
 * `theorem/Averaging/KBM.lean` lists the domain-restricted KBM theorem (averaged solution in a
@@ -89,8 +92,6 @@ Results.
   is `lipConst`-Lipschitz on discs, vanishes at `0`, is continuous and `2π/ν`-periodic.
 * `cutField`, `cutField_hyp`, `lipConst`, `kbmConst` — the clamped field satisfies the hypotheses
   of `Averaging.kbm_first_order`; its error constant.
-* `exists_global_solution` — a continuous field, Lipschitz in the state uniformly in time, has a
-  solution on all of `ℝ` from every initial state.
 * `averaging_valid` — **rigorous first-order averaging on a bounded set**: every solution of the
   standard form `ż = ε vdpField … z t` stays within `kbmConst · ε` of the averaged solution on
   `[0, L/ε]` while the latter stays in `|z̄| ≤ R` (`kbmConst · ε ≤ 1`).
@@ -705,58 +706,6 @@ def clampC (ρ : ℝ) (z : ℂ) : ℂ := ⟨max (-ρ) (min ρ z.re), max (-ρ) (
     _ = (|ν ^ 2 - k₀| + |k₁| + ν * |b| + 3 * |γ| * r ^ 2) * ‖z - w‖ := by ring
 
 
-/-! ### Global solutions of a globally Lipschitz field -/
-
-/-- **Global solutions.** A continuous field `f(t, x)` that is `K`-Lipschitz in `x` uniformly in
-`t` has, from every initial state, a solution defined for all `t ∈ ℝ` (LeanForControl's
-`exists_isIntegralCurveOn_Ici` forward, and for the reversed field backward). -/
-@[tmio T, powerlib_foundation] theorem exists_global_solution {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E → E} {K : NNReal}
-    (hc : Continuous (Function.uncurry f)) (hl : ∀ t, LipschitzWith K (f t)) (x₀ : E) :
-    ∃ x : ℝ → E, x 0 = x₀ ∧ ∀ t, HasDerivAt x (f t (x t)) t := by
-  obtain ⟨α, hα0, hα, -⟩ := exists_isIntegralCurveOn_Ici hc hl 0 x₀
-  have hgc : Continuous (Function.uncurry fun s x => -f (-s) x) :=
-    (hc.comp (continuous_fst.neg.prodMk continuous_snd)).neg
-  have hgl : ∀ s, LipschitzWith K (fun x => -f (-s) x) := fun s => (hl (-s)).neg
-  obtain ⟨β, hβ0, hβ, -⟩ := exists_isIntegralCurveOn_Ici hgc hgl 0 x₀
-  set x : ℝ → E := fun t => if 0 ≤ t then α t else β (-t) with hx
-  have hxα : EqOn x α (Ici 0) := fun s hs => by simp [hx, mem_Ici.mp hs]
-  have hxβ : EqOn x (fun s => β (-s)) (Iic 0) := by
-    intro s hs
-    rcases (mem_Iic.mp hs).lt_or_eq with h | h
-    · simp [hx, not_le.mpr h]
-    · subst h; simp [hx, hα0, hβ0]
-  -- the backward solution read forward in time
-  have hback : ∀ s ∈ Iic (0 : ℝ),
-      HasDerivWithinAt (fun s => β (-s)) (f s (β (-s))) (Iic 0) s := by
-    intro s hs
-    have h1 := hβ (-s) (by simpa using hs)
-    have h2 := h1.scomp s (hasDerivAt_neg s).hasDerivWithinAt
-      (fun u hu => by simpa using (mem_Iic.mp hu))
-    simpa [Function.comp_def] using h2
-  refine ⟨x, by simp [hx, hα0], fun t => ?_⟩
-  rcases lt_trichotomy t 0 with ht | rfl | ht
-  · have h := (hback t ht.le).hasDerivAt (Iic_mem_nhds ht)
-    have heq : x =ᶠ[𝓝 t] fun s => β (-s) :=
-      Filter.eventuallyEq_of_mem (Iio_mem_nhds ht) fun s hs => by
-        simp [hx, not_le.mpr (mem_Iio.mp hs)]
-    rw [show x t = β (-t) by simp [hx, not_le.mpr ht]]
-    exact h.congr_of_eventuallyEq heq
-  · have hr : HasDerivWithinAt x (f 0 (x 0)) (Ici 0) 0 := by
-      have := (hα 0 self_mem_Ici).congr hxα (hxα self_mem_Ici)
-      rwa [show α 0 = x 0 from (hxα self_mem_Ici).symm] at this
-    have hl' : HasDerivWithinAt x (f 0 (x 0)) (Iic 0) 0 := by
-      have := (hback 0 self_mem_Iic).congr hxβ (hxβ self_mem_Iic)
-      rwa [show β (-0) = x 0 from (hxβ self_mem_Iic).symm] at this
-    have := hl'.union hr
-    rwa [Iic_union_Ici, hasDerivWithinAt_univ] at this
-  · have h := (hα t ht.le).hasDerivAt (Ici_mem_nhds ht)
-    have heq : x =ᶠ[𝓝 t] α :=
-      Filter.eventuallyEq_of_mem (Ioi_mem_nhds ht) fun s hs => by
-        simp [hx, le_of_lt (mem_Ioi.mp hs)]
-    rw [show x t = α t by simp [hx, ht.le]]
-    exact h.congr_of_eventuallyEq heq
-
 /-! ### The cut-off field and the KBM hypotheses -/
 
 /-- The Lipschitz constant `(|ν² − k₀| + |k₁| + ν|b| + 3|γ|r²)/ν` of the van der Pol field on the
@@ -855,8 +804,9 @@ cubic amplitude equation `z̄̇ = ε ampField (b/2) ((ν² − k₀)/(2ν)) (jk�
 `[0, L/ε]` and stay in the disc `|z̄| ≤ R`. Then every solution `z` of the standard form on
 `[0, L/ε]` with `z(0) = z̄(0)` stays within `C ε` of `z̄` there, `C = kbmConst b k₀ k₁ γ ν R L`,
 as soon as `C ε ≤ 1`. (KBM's `Averaging.kbm_first_order` applied to the field clamped to the
-square of half-side `R + 1`, `cutField`, with global solutions from `exists_global_solution` and
-uniqueness from Mathlib's `ODE_solution_unique_of_mem_Icc_right`.) -/
+square of half-side `R + 1`, `cutField`, with global solutions from
+`Dynamics.exists_global_solution` and uniqueness from Mathlib's
+`ODE_solution_unique_of_mem_Icc_right`.) -/
 @[tmio T, powerlib_foundation] theorem averaging_valid (hν : 0 < ν) {R L ε : ℝ} (hR : 0 ≤ R)
     (hL : 0 ≤ L) (hε : 0 < ε) {z zbar : ℝ → ℂ}
     (hz : ∀ t ∈ Icc 0 (L / ε),
@@ -883,14 +833,14 @@ uniqueness from Mathlib's `ODE_solution_unique_of_mem_Icc_right`.) -/
   have hcontf : Continuous (Function.uncurry fun (t : ℝ) (x : ℂ) =>
       ε • cutField b k₀ k₁ γ ν (R + 1) x t) :=
     (hf.2.2.1.comp (continuous_snd.prodMk continuous_fst)).const_smul ε
-  obtain ⟨w, hw0, hw⟩ := exists_global_solution hcontf hlipf (z 0)
+  obtain ⟨w, hw0, hw⟩ := Dynamics.exists_global_solution hcontf hlipf 0 (z 0)
   have hlipa : ∀ t : ℝ, LipschitzWith (Real.toNNReal (ε * lipConst b k₀ k₁ γ ν (2 * (R + 1))))
       fun x => ε • Averaging.fieldAverage (cutField b k₀ k₁ γ ν (R + 1)) (2 * Real.pi / ν) x :=
     fun _ => lipschitzWith_smul hε.le hℓ fun x y => Averaging.fieldAverage_lipschitz hf x y
   have hconta : Continuous (Function.uncurry fun (_ : ℝ) (x : ℂ) =>
       ε • Averaging.fieldAverage (cutField b k₀ k₁ γ ν (R + 1)) (2 * Real.pi / ν) x) :=
     ((Averaging.fieldAverage_continuous hf).comp continuous_snd).const_smul ε
-  obtain ⟨wbar, hwbar0, hwbar⟩ := exists_global_solution hconta hlipa (zbar 0)
+  obtain ⟨wbar, hwbar0, hwbar⟩ := Dynamics.exists_global_solution hconta hlipa 0 (zbar 0)
   -- KBM for the cut-off system
   have hk := Averaging.kbm_first_order hf hε hL hw hwbar (by rw [hw0, hwbar0, h0])
   -- the averaged solution is the cut-off averaged solution on the window

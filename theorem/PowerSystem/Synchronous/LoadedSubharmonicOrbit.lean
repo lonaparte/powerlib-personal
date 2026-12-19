@@ -539,17 +539,15 @@ def remLip (p : Params) (δ₀ ε m : ℝ) : ℝ :=
     ∃ δ δ' : ℝ → ℝ, δ τ = a ∧ δ' τ = a' ∧ (∀ t, HasDerivAt δ (δ' t) t) ∧
       ∀ t, HasDerivAt δ' ((loadedSwing p δ₀ ε Ω t).accel (δ t) (δ' t)) t := by
   have hc : Continuous (Function.uncurry fun (s : ℝ) (q : ℝ × ℝ) =>
-      (q.2, (loadedSwing p δ₀ ε Ω (s + τ)).accel q.1 q.2)) := by
+      (q.2, (loadedSwing p δ₀ ε Ω s).accel q.1 q.2)) := by
     simp only [SwingParams.accel, SwingParams.Pe, loadedSwing, modKs]
     fun_prop
-  obtain ⟨q, hq0, hq⟩ := DuffingMathieu.exists_global_solution hc
-    (fun s => loaded_field_lipschitz hp δ₀ ε Ω (s + τ)) (a, a')
-  refine ⟨fun t => (q (t - τ)).1, fun t => (q (t - τ)).2, by simp [hq0], by simp [hq0],
-    fun t => ?_, fun t => ?_⟩
-  · have h := (hasFDerivAt_fst.comp_hasDerivAt (t - τ) (hq (t - τ))).comp_sub_const t τ
-    simpa using h
-  · have h := (hasFDerivAt_snd.comp_hasDerivAt (t - τ) (hq (t - τ))).comp_sub_const t τ
-    simpa [sub_add_cancel] using h
+  obtain ⟨q, hq0, hq⟩ := Dynamics.exists_global_solution hc
+    (fun s => loaded_field_lipschitz hp δ₀ ε Ω s) τ (a, a')
+  refine ⟨fun t => (q t).1, fun t => (q t).2, by simp [hq0], by simp [hq0], fun t => ?_,
+    fun t => ?_⟩
+  · exact hasFDerivAt_fst.comp_hasDerivAt t (hq t)
+  · exact hasFDerivAt_snd.comp_hasDerivAt t (hq t)
 
 /-- **Uniqueness for the loaded swing model on an interval.** -/
 @[tmio M, powerlib_domain] theorem loaded_unique_Icc (hp : p.Pos) {δ₀ ε Ω τ T₁ : ℝ}
@@ -1275,18 +1273,9 @@ def Wmap (α₂ ν ε ρc : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
 @[tmio M, powerlib_domain] theorem exists_clamped_solution (hp : p.Pos) {δ₀ b d ν ε ρc : ℝ}
     (hν : 0 < ν) (hc : 0 < Real.cos δ₀) (hε : 0 < ε) (hε1 : ε ≤ 1)
     (hd : loadedFreqSq p δ₀ = ν ^ 2 - ε * d) (hρc : 0 ≤ ρc) (τ : ℝ) (w₀ : ℂ) :
-    ∃ w : ℝ → ℂ, w τ = w₀ ∧ ∀ t, HasDerivAt w (clampField p δ₀ b d ν ε ρc t (w t)) t := by
-  have hcont :
-      Continuous (Function.uncurry fun s (y : ℂ) => clampField p δ₀ b d ν ε ρc (s + τ) y) :=
-    ((continuous_clampField (p := p) δ₀ b d ν ε ρc).comp
-      ((continuous_fst.add (continuous_const (y := τ))).prodMk continuous_snd)).congr
-        (fun q => rfl)
-  obtain ⟨y, hy0, hy⟩ := DuffingMathieu.exists_global_solution hcont
-    (fun s => clampField_lipschitz hp hν hc hε hε1 hd hρc (s + τ)) w₀
-  refine ⟨fun t => y (t - τ), by simp [hy0], fun t => ?_⟩
-  have h := (hy (t - τ)).comp_sub_const t τ
-  rw [sub_add_cancel] at h
-  exact h
+    ∃ w : ℝ → ℂ, w τ = w₀ ∧ ∀ t, HasDerivAt w (clampField p δ₀ b d ν ε ρc t (w t)) t :=
+  Dynamics.exists_global_solution (continuous_clampField (p := p) δ₀ b d ν ε ρc)
+    (fun s => clampField_lipschitz hp hν hc hε hε1 hd hρc s) τ w₀
 
 /-- The clamped scaled field is `2π/ν`-periodic in time. -/
 @[tmio M, powerlib_domain] theorem clampField_periodic {δ₀ b d ν ε ρc : ℝ} (hν : 0 < ν)

@@ -354,18 +354,9 @@ oscillator** (the converse of `hasDerivAt_inputAmp`): at a time where `ẇ = inp
     (hA2 : |α₂| ≤ A2) (hA3 : |α₃| ≤ A3) (hK0 : |k₁| ≤ K0) (hlu : 0 ≤ lu)
     (hUl : ∀ w w' t, ‖w‖ ≤ 2 * ρc → ‖w'‖ ≤ 2 * ρc → ‖U w t - U w' t‖ ≤ ε ^ 2 * lu * ‖w - w'‖)
     (hUc : Continuous fun q : ℝ × ℂ => U q.2 q.1) (τ : ℝ) (w₀ : ℂ) :
-    ∃ w : ℝ → ℂ, w τ = w₀ ∧ ∀ t, HasDerivAt w (inputClamp b d k₁ α₂ α₃ ν ε ρc U t (w t)) t := by
-  have hcont :
-      Continuous (Function.uncurry fun s (y : ℂ) => inputClamp b d k₁ α₂ α₃ ν ε ρc U (s + τ) y) :=
-    ((continuous_inputClamp b d k₁ α₂ α₃ ν ε ρc hUc).comp
-      ((continuous_fst.add (continuous_const (y := τ))).prodMk continuous_snd)).congr
-        (fun q => rfl)
-  obtain ⟨y, hy0, hy⟩ := DuffingMathieu.exists_global_solution hcont
-    (fun s => inputClamp_lipschitz hν hε hε1 hρc hA2 hA3 hK0 hlu hUl (s + τ)) w₀
-  refine ⟨fun t => y (t - τ), by simp [hy0], fun t => ?_⟩
-  have h := (hy (t - τ)).comp_sub_const t τ
-  rw [sub_add_cancel] at h
-  exact h
+    ∃ w : ℝ → ℂ, w τ = w₀ ∧ ∀ t, HasDerivAt w (inputClamp b d k₁ α₂ α₃ ν ε ρc U t (w t)) t :=
+  Dynamics.exists_global_solution (continuous_inputClamp b d k₁ α₂ α₃ ν ε ρc hUc)
+    (fun s => inputClamp_lipschitz hν hε hε1 hρc hA2 hA3 hK0 hlu hUl s) τ w₀
 
 /-- Clamped solutions with an input are unique. -/
 @[tmio T, powerlib_foundation] theorem inputClamp_unique (hν : 0 < ν) {ρc A2 A3 K0 lu : ℝ}

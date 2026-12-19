@@ -958,18 +958,6 @@ swing model itself, not of an averaged equation (`scaled_orbit`, `swing_orbit_of
 
 /-! ## Stability of the subharmonic orbit in the swing model -/
 
-/-- Solutions of a globally Lipschitz field exist from every initial time. -/
-@[tmio T, powerlib_foundation] private theorem exists_solution_from {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {v : ℝ → E → E} {K : NNReal}
-    (hc : Continuous (Function.uncurry v)) (hl : ∀ t, LipschitzWith K (v t)) (τ : ℝ) (x₀ : E) :
-    ∃ x : ℝ → E, x τ = x₀ ∧ ∀ t, HasDerivAt x (v t (x t)) t := by
-  have hc' : Continuous (Function.uncurry fun s y => v (s + τ) y) :=
-    hc.comp ((continuous_fst.add continuous_const).prodMk continuous_snd)
-  obtain ⟨y, hy0, hy⟩ := DuffingMathieu.exists_global_solution hc' (fun s => hl (s + τ)) x₀
-  refine ⟨fun t => y (t - τ), by simp [hy0], fun t => ?_⟩
-  have h := (hy (t - τ)).comp_sub_const t τ
-  simpa [sub_add_cancel] using h
-
 /-- The swing field `(δ, δ̇) ↦ (δ̇, accel)` is globally Lipschitz (sup norm on `ℝ × ℝ`). -/
 @[tmio M, powerlib_domain] theorem swing_field_lipschitz (hp : p.Pos) (ε Ω t : ℝ) :
     LipschitzWith (Real.toNNReal (1 + (|2 * p.dampingRatio * natFreq p| +
@@ -1061,8 +1049,8 @@ angle and speed at `τ` agree on `[τ, T₁]` (the field is globally Lipschitz).
       simp only [Function.uncurry, ParametricSaturation.accel_eq hp]
     rw [e]
     fun_prop
-  obtain ⟨q, hq0, hq⟩ := DuffingMathieu.exists_global_solution hc
-    (fun t => swing_field_lipschitz hp ε Ω t) (a, a')
+  obtain ⟨q, hq0, hq⟩ := Dynamics.exists_global_solution hc
+    (fun t => swing_field_lipschitz hp ε Ω t) 0 (a, a')
   refine ⟨fun t => (q t).1, fun t => (q t).2, by simp [hq0], by simp [hq0], fun t => ?_,
     fun t => ?_⟩
   · exact (hasFDerivAt_fst.comp_hasDerivAt t (hq t))
@@ -1231,7 +1219,7 @@ the swing model whose phase-plane deviation `‖vdp ν τ (δ − δ_ε) (δ̇ �
   have hex : ∀ τ (y₀ : ℝ²), ∃ x : ℝ → ℝ², x τ = y₀ ∧
       ∀ t, HasDerivAt x (ε • realField (limitCut b d ν ρc) (x t) t +
         ε ^ 2 • realField (rCut (natFreq p) ν d ε ρc) (x t) t) t := fun τ y₀ =>
-    exists_solution_from (Averaging.full_field_continuous hf.2.2.1 hr.2.2.1 ε)
+    Dynamics.exists_global_solution (Averaging.full_field_continuous hf.2.2.1 hr.2.2.1 ε)
       (fun t => Averaging.field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hf.2.1 hr.2.1 hε.le t) τ y₀
   exact transfer_stable hp hν hε hb hd hK'.le hβ.le hin hex
     (fun x hx τ hτ => hstab' x x₂ hx hx₂ hz τ (hτ.trans (min_le_left _ _))) hδ hδ' hτ ht

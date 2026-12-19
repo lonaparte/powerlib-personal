@@ -213,7 +213,7 @@ let `x` solve `ẋ = ε f(x, t) + q(t)` there with `x(0) = x̄(0)` and `‖q(t)�
   have hconta : Continuous (Function.uncurry fun (_ : ℝ) (y : E) => ε • fieldAverage g T y) :=
     ((fieldAverage_continuous hg).comp continuous_snd).const_smul ε
   obtain ⟨xg, hxg0, hxg⟩ :=
-    ParametricResonance.DuffingMathieu.exists_global_solution hconta hlipa (xbar 0)
+    Dynamics.exists_global_solution hconta hlipa 0 (xbar 0)
   have hE : EqOn xbar xg (Icc 0 b) := by
     refine ODE_solution_unique_of_mem_Icc_right (v := fun _ y => ε • fieldAverage g T y)
       (s := fun _ => univ) (fun t _ => (hlipa t).lipschitzOnWith)

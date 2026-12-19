@@ -291,9 +291,9 @@ one of them; solutions exist from every initial state and drift by at most `Dε`
     refine ⟨i.1, i.2.1, i.2.2, ?_, hi⟩
     rw [hxw i.1 i.2]
     exact hzi
-  · exact DuffingMathieu.exists_global_solution
+  · exact Dynamics.exists_global_solution
       (Averaging.full_field_continuous hf.2.2.1 hr.2.2.1 ε)
-      (fun t => Averaging.field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hℓ0 hℓr0 hε.le t) y₀
+      (fun t => Averaging.field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hℓ0 hℓr0 hε.le t) 0 y₀
   · have h := Averaging.solution_drift_le hf.2.2.2.2.2 hr.2.2.2.2.2 hε.le hε1 hz ht.1
     calc ‖z t - z 0‖ ≤ ε * (M + Mr) * (t - 0) := h
       _ ≤ ε * (M + Mr) * T := by gcongr; linarith [ht.2]

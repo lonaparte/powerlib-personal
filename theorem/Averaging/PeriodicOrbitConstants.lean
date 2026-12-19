@@ -652,9 +652,9 @@ of `z(0)` starts a solution that reaches the distance `r₁/2` from `z`. -/
   have hMr : 0 ≤ Mr := (norm_nonneg _).trans (hr.2.2.2.2.2 ystar 0)
   have hsol : ∀ y : ℝⁿ, ∃ x : ℝ → ℝⁿ, x 0 = y ∧
       ∀ t, HasDerivAt x (ε • f (x t) t + ε ^ 2 • r (x t) t) t := fun y =>
-    ParametricResonance.DuffingMathieu.exists_global_solution
+    Dynamics.exists_global_solution
       (full_field_continuous hf.2.2.1 hr.2.2.1 ε)
-      (fun t => field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hf.2.1 hr.2.1 hε.le t) y
+      (fun t => field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hf.2.1 hr.2.1 hε.le t) 0 y
   choose X hX0 hX using hsol
   have hηκ : 2 * ε ^ 2 * stroboLip ℓ ℓr L₂ M Mr T ≤ κ * (ε * T) := by
     have := mul_le_mul_of_nonneg_left hεL hε.le

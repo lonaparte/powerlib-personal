@@ -15,7 +15,7 @@ radius `R`. These hypotheses are discharged here.
   global solution never meets the clamp before the escape time).
 * The oscillator: the polynomial field read through a clip `[−ρ, ρ]` of the position
   (`cutOsc`) is globally Lipschitz (`lipschitzWith_cutOsc`), so it has a global solution
-  (`DuffingMathieu.exists_global_solution`); for `ρ = 2(R + 1)` the clip is inactive while the
+  (`Dynamics.exists_global_solution`); for `ρ = 2(R + 1)` the clip is inactive while the
   scaled amplitude is in the disc `2(R + 1)`, so this solution solves the true oscillator with an
   input that equals `u` there, and the a-priori bound of `ComplexPump.second_order_from` keeps it
   in that disc on `[0, L/ε]`. Every solution on `[0, L/ε]` from the same initial state is this
@@ -40,7 +40,7 @@ Source: the failure of first-order averaging `FirstOrderFails.first_order_fails`
 (`theorem/ParametricResonance/FirstOrderAveragingFails.lean`); the a-priori bound of
 second-order averaging `ComplexPump.second_order_from`
 (`theorem/ParametricResonance/ComplexPumpAveraging.lean`); the clamp and the global solutions
-`DuffingMathieu.clampC`, `DuffingMathieu.exists_global_solution`; Mathlib's
+`DuffingMathieu.clampC`, `Dynamics.exists_global_solution`; Mathlib's
 `norm_image_sub_le_of_norm_deriv_le_segment'` and `ODE_solution_unique_of_mem_Icc_right`;
 existence on bounded sets by a cut-off (Hale, *Ordinary Differential Equations*, Ch. I;
 Sanders–Verhulst–Murdock, *Averaging Methods in Nonlinear Dynamical Systems*, Ch. 2).
@@ -127,7 +127,7 @@ open disc: `|W(t)| < R` on `[0, T]`. In the slow time `εT = L` this is the esca
 `|W₀| + εT M < R` (`M = ampBound σ Δ |c| β R`, `ε, R ≥ 0`) the cubic amplitude equation
 `Ẇ = ε ampField σ Δ c 0 β W` has a solution on `[0, T]`, and it stays in the open disc of radius
 `R` (the field clamped onto the square of half-side `R`, `DuffingMathieu.clampC`, is globally
-Lipschitz; its global solution, `DuffingMathieu.exists_global_solution`, never meets the clamp
+Lipschitz; its global solution, `Dynamics.exists_global_solution`, never meets the clamp
 before the escape time, `norm_lt_of_speed`). -/
 @[tmio T, powerlib_foundation] theorem exists_averaged_solution {ε T R : ℝ} (hε : 0 ≤ ε)
     (hR : 0 ≤ R) {W₀ : ℂ} (h0 : ‖W₀‖ + ε * T * ampBound σ Δ ‖c‖ β R < R) :
@@ -149,7 +149,7 @@ before the escape time, `norm_lt_of_speed`). -/
       (mul_le_mul_of_nonneg_left (DuffingMathieu.norm_clampC_sub_le R V V') hℓ)
   have hcont : Continuous (Function.uncurry fun (_ : ℝ) (V : ℂ) => g V) :=
     hlip.continuous.comp continuous_snd
-  obtain ⟨W, hW0, hW⟩ := DuffingMathieu.exists_global_solution hcont (fun _ => hlip) W₀
+  obtain ⟨W, hW0, hW⟩ := Dynamics.exists_global_solution hcont (fun _ => hlip) 0 W₀
   have hin : ∀ t ∈ Icc 0 T, ‖W t‖ < R := by
     refine norm_lt_of_speed (W' := fun t => g (W t)) (fun t _ => (hW t).hasDerivWithinAt)
       (fun t _ ht => ?_) (mul_nonneg hε hM)
@@ -349,9 +349,9 @@ all of `ℝ`) and on the averaged solutions (in the disc) discharged. -/
   have hb₂ : ∀ t ∈ Icc 0 (L / ε), ‖W₂ t‖ ≤ R := fun t ht =>
     (norm_lt_of_escape hε.le hR hW₂ (by rw [hnc, hεT]; exact hesc₂) t ht).le
   -- the global solution of the cut-off oscillator
-  obtain ⟨P, hP0, hP⟩ := DuffingMathieu.exists_global_solution
+  obtain ⟨P, hP0, hP⟩ := Dynamics.exists_global_solution
     (f := cutOsc (ε * b) (ν ^ 2 - ε * d) (ε * k₁) α₂ α₃ ν ρ u) (continuous_cutOsc huc)
-    (lipschitzWith_cutOsc hρ0) (x₀, v₀)
+    (lipschitzWith_cutOsc hρ0) 0 (x₀, v₀)
   set xg : ℝ → ℝ := fun t => (P t).1 with hxg
   set vg : ℝ → ℝ := fun t => (P t).2 with hvg
   have hxgd : ∀ t, HasDerivAt xg (vg t) t := fun t => hasDerivAt_fst' (hP t)

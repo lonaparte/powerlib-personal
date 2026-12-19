@@ -532,7 +532,7 @@ and `‖x(0) − y*‖ ≤ r₀` (`exists_periodic_point_perturbed` with `Q y t 
     ODE_solution_unique_univ (v := v) (s := fun _ => univ) (fun t => (hvl t).lipschitzOnWith)
       (fun t => ⟨hx t, mem_univ _⟩) (fun t => ⟨hz t, mem_univ _⟩) h
   have hsol : ∀ y : E, ∃ x : ℝ → E, x 0 = y ∧ ∀ t, HasDerivAt x (v t (x t)) t := fun y =>
-    ParametricResonance.DuffingMathieu.exists_global_solution hvc hvl y
+    Dynamics.exists_global_solution hvc hvl 0 y
   choose X hX0 hX using hsol
   obtain ⟨yε, hyεb, hper0, hun⟩ := exists_periodic_point_perturbed hf hρ hL₂ hD hDl hDc h0 hA
     hAB hBA hr₀ hr₀ρ hr₀L hε hε1 hηε hεη hℓr hMr hερ hηL hηC (X := X)

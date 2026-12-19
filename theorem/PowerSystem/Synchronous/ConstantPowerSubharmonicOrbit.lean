@@ -327,17 +327,15 @@ field by the state-independent forcing `ε f₀ cos Ωt` (`ConstantPower.accel_e
     ∃ δ δ' : ℝ → ℝ, δ τ = a ∧ δ' τ = a' ∧ (∀ t, HasDerivAt δ (δ' t) t) ∧
       ∀ t, HasDerivAt δ' ((constSwing p δ₀ ε Ω t).accel (δ t) (δ' t)) t := by
   have hc : Continuous (Function.uncurry fun (s : ℝ) (q : ℝ × ℝ) =>
-      (q.2, (constSwing p δ₀ ε Ω (s + τ)).accel q.1 q.2)) := by
+      (q.2, (constSwing p δ₀ ε Ω s).accel q.1 q.2)) := by
     simp only [SwingParams.accel, SwingParams.Pe, constSwing, modKs]
     fun_prop
-  obtain ⟨q, hq0, hq⟩ := DuffingMathieu.exists_global_solution hc
-    (fun s => const_field_lipschitz hp δ₀ ε Ω (s + τ)) (a, a')
-  refine ⟨fun t => (q (t - τ)).1, fun t => (q (t - τ)).2, by simp [hq0], by simp [hq0],
-    fun t => ?_, fun t => ?_⟩
-  · have h := (hasFDerivAt_fst.comp_hasDerivAt (t - τ) (hq (t - τ))).comp_sub_const t τ
-    simpa using h
-  · have h := (hasFDerivAt_snd.comp_hasDerivAt (t - τ) (hq (t - τ))).comp_sub_const t τ
-    simpa [sub_add_cancel] using h
+  obtain ⟨q, hq0, hq⟩ := Dynamics.exists_global_solution hc
+    (fun s => const_field_lipschitz hp δ₀ ε Ω s) τ (a, a')
+  refine ⟨fun t => (q t).1, fun t => (q t).2, by simp [hq0], by simp [hq0], fun t => ?_,
+    fun t => ?_⟩
+  · exact hasFDerivAt_fst.comp_hasDerivAt t (hq t)
+  · exact hasFDerivAt_snd.comp_hasDerivAt t (hq t)
 
 /-- **Uniqueness for the constant-power swing on an interval.** -/
 @[tmio M, powerlib_domain] theorem const_unique_Icc (hp : p.Pos) {δ₀ ε Ω τ T₁ : ℝ}
