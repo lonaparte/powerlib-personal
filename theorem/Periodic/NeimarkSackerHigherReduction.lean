@@ -349,8 +349,9 @@ candidate `φ` (`φ(0) = 0`, `Dφ(0) = 0`, `W φ = 0`) whose defect for `T`,
 `Q T(V x + φ x) − φ(W T(V x + φ x))`, is `O(‖x‖^N)`, and a polynomial `Pf = μ z + O(|z|²)` with
 `cplx (W T(V x + φ x)) = Pf(cplx x) + O(‖x‖^{N+1})`. Then `Pf` has a normal form, and every
 normal form `U, a, K` of `Pf` supplied by the caller decides the orbit: for `2j + 1 ≤ N` with
-`ρ₁ = … = ρ_{j−1} = 0`, `ρ_j < 0` ⇒ orbitally stable and attracting, `ρ_j > 0` ⇒ orbitally
-unstable. -/
+`ρ₁ = … = ρ_{j−1} = 0`, `ρ_j < 0` ⇒ `Π` locally asymptotically stable at `p` and the orbit
+orbitally stable and attracting, `ρ_j > 0` ⇒ `Π` unstable at `p` and the orbit orbitally
+unstable (`Π` read on `ℝⁿ` by `euclidMap`). -/
 @[tmio T, powerlib_foundation] theorem orbit_of_neimarkSacker_higher (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
@@ -382,6 +383,8 @@ unstable. -/
       (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) →
       ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a K i = 0) →
         (radialCoeff a K j < 0 →
+          Map.LocalAsymptoticStable (euclidMap (poincareMap hfK τ))
+            ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
           (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
               Metric.infDist (x t) (range xs) < ε) ∧
@@ -389,6 +392,8 @@ unstable. -/
             Metric.infDist (x 0) (range xs) < c →
               Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
         (0 < radialCoeff a K j →
+          Map.Unstable (euclidMap (poincareMap hfK τ))
+            ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
           ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
             ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   obtain ⟨m, ρ, C', hm, hLm, hρ, hP', hPp', hTay', hMV', hWM', hWV', hφE', hφE0, hWφE, hDE,
@@ -397,19 +402,21 @@ unstable. -/
     hPp' hMV' hWM' hWV' hm hLm hρ hTay' hφE' hφE0 hWφE hDE hPf hsE
   refine ⟨hNF, fun U a K hU ha0 hconj j hj hjN hρ' => ⟨fun h => ?_, fun h => ?_⟩⟩
   · have hmap := (hv U a K hU ha0 hconj j hj hjN hρ').1 h
-    exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
+    exact ⟨hmap, orbit_stable_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
       hmap.1, orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1)
         hmap⟩
-  · exact orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
-      ((hv U a K hU ha0 hconj j hj hjN hρ').2 h)
+  · exact ⟨(hv U a K hU ha0 hconj j hj hjN hρ').2 h, orbit_unstable_of_poincareMap hfK hxs hT
+      hper hne hr hsT hsec hPp hPD.hasFDerivAt ((hv U a K hU ha0 hconj j hj hjN hρ').2 h)⟩
 
 /-- **A complex pair of critical multipliers at every order, from the field.**
 `orbit_of_neimarkSacker_higher` for `f` of class `C^{N+1}`, `Mm = sectionMatrix M f(p)`
 (`M` the monodromy) and `Πⱼ = PoincareMapJet.poincareJet f x_* T j`: the expansion of the
-Poincaré map is derived from the field (`AndronovWittDegenerateField.exists_jet_poincareMap`),
-and for a candidate `φ` with defect `O(‖x‖^N)` for the Taylor polynomial and the complex
-expansion `Pf` of the planar map along it, the first nonvanishing radial coefficient of every
-normal form of `Pf` supplied by the caller decides the orbit. -/
+Poincaré map is derived from the field (`AndronovWittDegenerateField.exists_jet_poincareMap`;
+the return time `τ`, the section property, `Π p = p`, `DΠ(p) = Mm` and the expansion of
+`Π = poincareMap τ` are exposed, so that the verdicts on `Π` can be stated), and for a
+candidate `φ` with defect `O(‖x‖^N)` for the Taylor polynomial and the complex expansion `Pf` of
+the planar map along it, the first nonvanishing radial coefficient of every
+normal form of `Pf` supplied by the caller decides `Π` at `p` and the orbit. -/
 @[tmio T, powerlib_foundation] theorem orbit_of_neimarkSacker_higher_field {N : ℕ}
     (hf : ContDiff ℝ (N + 1) f) (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ}
     (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T) (hper : Periodic xs T)
@@ -436,6 +443,16 @@ normal form of `Pf` supplied by the caller decides the orbit. -/
     (hs : (fun x : ℝ² => Map.cplx (W (jetPoly (sectionMatrix (monodromy (variationalMatrix f xs)
       T 0) (f (xs 0))) (poincareJet f xs T) N (V x + φ x))) - ev Pf (Map.cplx x))
         =O[𝓝 0] fun x => ‖x‖ ^ (N + 1)) :
+    ∃ τ : (Fin n → ℝ) → ℝ, ∃ r s : ℝ, 0 < r ∧ s ≤ T / 2 ∧
+    (∀ ξ, ‖ξ - xs 0‖ < r → |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0) ∧
+    poincareMap hfK τ (xs 0) = xs 0 ∧
+    HasStrictFDerivAt (poincareMap hfK τ)
+      (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs) T 0)
+        (f (xs 0)))).toContinuousLinearMap (xs 0) ∧
+    (∃ Cp ρ : ℝ, 0 < ρ ∧ ∀ e : Fin n → ℝ, ‖e‖ ≤ ρ →
+      ‖poincareMap hfK τ (xs 0 + e) - xs 0 -
+        sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
+        ∑ j ∈ Finset.Icc 2 N, poincareJet f xs T j (fun _ => e)‖ ≤ Cp * ‖e‖ ^ (N + 1)) ∧
     (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ), OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧
       (∀ k, N ≤ 2 * k → a k = 0) ∧
       (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1))) ∧
@@ -444,6 +461,8 @@ normal form of `Pf` supplied by the caller decides the orbit. -/
       (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) →
       ∀ j : ℕ, 1 ≤ j → 2 * j + 1 ≤ N → (∀ i, 1 ≤ i → i < j → radialCoeff a K i = 0) →
         (radialCoeff a K j < 0 →
+          Map.LocalAsymptoticStable (euclidMap (poincareMap hfK τ))
+            ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
           (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
               Metric.infDist (x t) (range xs) < ε) ∧
@@ -451,10 +470,13 @@ normal form of `Pf` supplied by the caller decides the orbit. -/
             Metric.infDist (x 0) (range xs) < c →
               Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
         (0 < radialCoeff a K j →
+          Map.Unstable (euclidMap (poincareMap hfK τ))
+            ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
           ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
             ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hρ, hTay⟩ :=
     AndronovWittDegenerateField.exists_jet_poincareMap (N := N) hf hfK hxs hT hper hne hN
+  refine ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, ⟨C, ρ, hρ, hTay⟩, ?_⟩
   exact orbit_of_neimarkSacker_higher hfK hxs hT hper hne hr hsT hsec hPp hPD hμ hN hres hMV hWM
     hWV hL hS hρ hTay hφ hφ0 hWφ hD hPf hs
 
