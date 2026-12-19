@@ -30,13 +30,17 @@ remainder.
   bounded on `[0, T]` and converges pointwise there to `Rₙ(t)`, then for every `j ≤ 3`,
   `a_j(Gₘ)` and `b_j(Gₘ)` converge to `a_j`, `b_j` of `physCoupledN … 2 R̂` with the Fourier
   coefficients `R̂_{n,h} = fourierHat ω Rₙ h` of the limits.
+* `coupled_bounded_tendsto`: approximants of bounded harmonic order `1 ≤ Lₘ ≤ L̄` of the first
+  `N` remainder grades. Then every `a_j(Gₘ)`, `b_j(Gₘ)`, `j ≤ N + 1`, converges to `a_j`, `b_j`
+  of `physCoupledN … L̄ R̂` with the Fourier coefficients `R̂_{n,h} = fourierHat ω Rₙ h`.
 
 Scope.
 * Generic mathematics; no model family.
 * Orders two and three. `CoupledAllOrders.coupled_harmG_tendsto` gives convergence of
   `harmG Gₘ j` and `Re a_{j+1}(Gₘ)` for every `j ≤ N`; the complex `a_j`, `b_j` themselves are
-  covered here for `j ≤ 3` (`j = 1`: constant), with explicit limits. Not covered: `Im a_j(Gₘ)`,
-  `b_j(Gₘ)` for `j ≥ 4` and unbounded `Lₘ`. From `j = 4` on they contain sums
+  covered here for `j ≤ 3` (`j = 1`: constant), with explicit limits, and for every `j` when the
+  harmonic order `Lₘ` of the approximants is bounded. Not covered: `Im a_j(Gₘ)`, `b_j(Gₘ)` for
+  `j ≥ 4` and unbounded `Lₘ`. From `j = 4` on they contain sums
   `∑_{|h| ≤ L} R̂_{0,h} (…) R̂_{0,−h}` over all harmonics, so no fixed truncation gives them;
   convergence would need `ℓ²` estimates (Bessel's inequality for the approximants and the decay
   `1/|m|` of the harmonic solve).
@@ -58,6 +62,7 @@ Results.
 * `coeffs_three_physCoupledN` — `a_j`, `b_j` (`j ≤ 3`) through the harmonics `|h| ≤ 2` only.
 * `fourierHat` — the Fourier coefficients of a real matrix function (definition).
 * `coupled_three_tendsto` — `a_j(Gₘ)`, `b_j(Gₘ)` (`j ≤ 3`) converge, with explicit limits.
+* `coupled_bounded_tendsto` — bounded harmonic order: every `a_j(Gₘ)`, `b_j(Gₘ)` converges.
 -/
 
 noncomputable section
@@ -199,13 +204,13 @@ of the entries. -/
       push_cast; field_simp
     rw [e, Complex.exp_int_mul_two_pi_mul_I]; simp
 
-/-- **Fourier coefficients of a trigonometric polynomial**: for `|k| ≤ L`,
-`∫₀ᵀ e^{−jkωt} ∑_{|h| ≤ L} e^{jhωt} aₕ dt = T a_k`, `T = 2π/ω`. -/
+/-- **Fourier coefficients of a trigonometric polynomial**:
+`∫₀ᵀ e^{−jkωt} ∑_{|h| ≤ L} e^{jhωt} aₕ dt = T a_k` for `|k| ≤ L` and `0` otherwise, `T = 2π/ω`. -/
 @[tmio T, powerlib_foundation] private theorem integral_coeff {ω : ℝ} (hω : 0 < ω) {L : ℕ}
-    (a : ℤ → ℂ) {k : ℤ} (hk : k ∈ hR L) :
+    (a : ℤ → ℂ) (k : ℤ) :
     ∫ t in (0 : ℝ)..2 * Real.pi / ω, Complex.exp (-(I * (k : ℂ) * (ω : ℂ) * (t : ℂ))) *
       ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * a h =
-      ((2 * Real.pi / ω : ℝ) : ℂ) * a k := by
+      ((2 * Real.pi / ω : ℝ) : ℂ) * if k ∈ hR L then a k else 0 := by
   have e : ∀ t : ℝ, Complex.exp (-(I * (k : ℂ) * (ω : ℂ) * (t : ℂ))) *
       ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * a h =
       ∑ h ∈ hR L, a h * Complex.exp (I * ((h - k : ℤ) : ℂ) * (ω : ℂ) * (t : ℂ)) := by
@@ -220,8 +225,11 @@ of the entries. -/
     Continuous fun t : ℝ => a h * Complex.exp (I * ((h - k : ℤ) : ℂ) * (ω : ℂ) * (t : ℂ)))
       |>.intervalIntegrable _ _]
   simp_rw [intervalIntegral.integral_const_mul, integral_exp_int hω, sub_eq_zero]
-  rw [Finset.sum_eq_single k (fun h _ hh => by simp [hh]) (fun h => absurd hk h)]
-  simp [mul_comm]
+  split_ifs with hk
+  · rw [Finset.sum_eq_single k (fun h _ hh => by simp [hh]) (fun h => absurd hk h)]
+    simp [mul_comm]
+  · rw [Finset.sum_eq_zero fun h hh => by simp [show h ≠ k from fun e => hk (e ▸ hh)]]
+    simp
 
 /-- **Fourier coefficients of convergent approximants converge**: if
 `Rᵐ(t) = ∑_{|h| ≤ Lₘ} e^{jhωt} R̂ᵐ_h` is bounded on `[0, T]` and converges pointwise there to
@@ -252,7 +260,7 @@ of the entries. -/
         Φ ((Rm m t).map (algebraMap ℝ ℂ)) := by
     intro m
     simp_rw [hexp m]
-    rw [integral_coeff hω _ (hk m), ← mul_assoc, hTc, one_mul]
+    rw [integral_coeff hω _ k, ite_eq_left (hk m), ← mul_assoc, hTc, one_mul]
   have hΦc : Continuous fun M : Matrix X X ℝ => Φ (M.map (algebraMap ℝ ℂ)) := by
     rw [hΦ]
     exact ((continuous_const.matrix_mul ((continuous_const.matrix_mul
@@ -534,16 +542,16 @@ def fourierHat (ω : ℝ) (R : ℝ → Matrix X X ℝ) (h : ℤ) : Matrix X X �
 
 /-- **The harmonics of convergent trigonometric approximants converge to the Fourier
 coefficients**: if `Rᵐ(t) = ∑_{|h| ≤ Lₘ} e^{jhωt} R̂ᵐ_h` is bounded on `[0, T]` and converges
-pointwise there to `R(t)`, and `|k| ≤ Lₘ` for every `m`, then `R̂ᵐ_k → fourierHat ω R k`. -/
+pointwise there to `R(t)`, then for every `k` the harmonic `R̂ᵐ_k` (`0` if `|k| > Lₘ`) tends to
+`fourierHat ω R k`. -/
 @[tmio T, powerlib_foundation] private theorem fourierHat_tendsto {ω : ℝ} (hω : 0 < ω)
     (R : ℝ → Matrix X X ℝ) {Lm : ℕ → ℕ} {Rm : ℕ → ℝ → Matrix X X ℝ}
     {Rhm : ℕ → ℤ → Matrix X X ℂ}
     (hRhm : ∀ m t, (Rm m t).map (algebraMap ℝ ℂ) =
       ∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • Rhm m h)
     {B : ℝ} (hb : ∀ m, ∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖Rm m t‖ ≤ B)
-    (hl : ∀ t ∈ Icc 0 (2 * Real.pi / ω), Tendsto (fun m => Rm m t) atTop (𝓝 (R t)))
-    {k : ℤ} (hk : ∀ m, k ∈ hR (Lm m)) :
-    Tendsto (fun m => Rhm m k) atTop (𝓝 (fourierHat ω R k)) := by
+    (hl : ∀ t ∈ Icc 0 (2 * Real.pi / ω), Tendsto (fun m => Rm m t) atTop (𝓝 (R t))) (k : ℤ) :
+    Tendsto (fun m => if k ∈ hR (Lm m) then Rhm m k else 0) atTop (𝓝 (fourierHat ω R k)) := by
   have hT : 0 < 2 * Real.pi / ω := div_pos (by positivity) hω
   have hTc : ((ω / (2 * Real.pi) : ℝ) : ℂ) * ((2 * Real.pi / ω : ℝ) : ℂ) = 1 := by
     rw [← Complex.ofReal_mul, div_mul_div_comm, mul_comm ω, div_self (by positivity),
@@ -554,12 +562,13 @@ pointwise there to `R(t)`, and `|k| ≤ Lₘ` for every `m`, then `R̂ᵐ_k → 
     intro m t
     have := congrFun (congrFun (hRhm m t) i) j
     simpa [Matrix.sum_apply, Matrix.smul_apply] using this
-  have hc : ∀ m, Rhm m k i j = ((ω / (2 * Real.pi) : ℝ) : ℂ) *
-      ∫ t in (0 : ℝ)..2 * Real.pi / ω, Complex.exp (-(I * (k : ℂ) * (ω : ℂ) * (t : ℂ))) *
-        ((Rm m t i j : ℝ) : ℂ) := by
+  have hc : ∀ m, (if k ∈ hR (Lm m) then Rhm m k else 0) i j =
+      ((ω / (2 * Real.pi) : ℝ) : ℂ) * ∫ t in (0 : ℝ)..2 * Real.pi / ω,
+        Complex.exp (-(I * (k : ℂ) * (ω : ℂ) * (t : ℂ))) * ((Rm m t i j : ℝ) : ℂ) := by
     intro m
     simp_rw [hexp m]
-    rw [integral_coeff hω (fun h => Rhm m h i j) (hk m), ← mul_assoc, hTc, one_mul]
+    rw [integral_coeff hω (fun h => Rhm m h i j) k, ← mul_assoc, hTc, one_mul]
+    split_ifs <;> rfl
   simp only [fourierHat, Matrix.of_apply]
   refine (Tendsto.const_mul _ ?_).congr fun m => (hc m).symm
   refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ => B) ?_ ?_
@@ -578,6 +587,24 @@ pointwise there to `R(t)`, and `|k| ≤ Lₘ` for every `m`, then `R̂ᵐ_k → 
     have h1 : Tendsto (fun m => Rm m t i j) atTop (𝓝 (R t i j)) :=
       tendsto_pi_nhds.1 (tendsto_pi_nhds.1 (hl t (Ioc_subset_Icc_self ht)) i) j
     exact ((Complex.continuous_ofReal.tendsto _).comp h1).const_mul _
+
+omit [DecidableEq X] in
+/-- The coefficients `a_j`, `b_j` of `physCoupledN … L R̂` are continuous in the remainder
+harmonics `R̂`. -/
+@[tmio T, powerlib_foundation] private theorem continuous_phys (P : Matrix X (Fin 2 ⊕ Y) ℝ)
+    (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ) (ω : ℝ) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) (L j : ℕ) :
+    (Continuous fun Rh => (physCoupledN P Q As ω A0' A1 L Rh).aG j) ∧
+      Continuous fun Rh => (physCoupledN P Q As ω A0' A1 L Rh).bG j := by
+  refine (continuous_cG (fun Rh => physCoupledN P Q As ω A0' A1 L Rh)
+    (physCoupledN P Q As ω A0' A1 L 0) (fun _ => by simp only [GData.base, physCoupledN,
+      coupledDataN]) (fun _ => by simp only [physCoupledN, coupledDataN]) fun g h => ?_).2 j
+  simp only [physCoupledN, coupledDataN]
+  split_ifs
+  · exact continuous_const
+  · exact (continuous_const.matrix_mul ((continuous_const.matrix_mul
+      ((continuous_apply h).comp (continuous_apply (g - 1)))).matrix_mul
+        continuous_const)).matrix_mul continuous_const
 
 /-- **The coefficients up to third order converge, with explicit limits.** Let `Rᵐₙ(t) =
 ∑_{|h| ≤ Lₘ} e^{jhωt} R̂ᵐ_{n,h}` (`Lₘ ≥ 2`) approximate the first two remainder grades `Rₙ`
@@ -613,30 +640,102 @@ remainder harmonics `R̂_{n,h} = fourierHat ω Rₙ h` are the Fourier coefficie
     refine Finset.sum_congr rfl fun h hh => ?_
     split_ifs with h0 h1
     all_goals first | exact absurd ⟨by omega, hh⟩ h1 | rfl
-  have hcont := (continuous_cG G (G 0) (fun _ => by simp only [G, GData.base, physCoupledN,
-    coupledDataN]) (fun _ => by simp only [G, physCoupledN, coupledDataN]) fun g h => ?_).2 j
-  · have hlim : Tendsto (fun m => tr (Rhm m)) atTop (𝓝 (tr fun n => fourierHat ω (R n))) := by
-      refine tendsto_pi_nhds.2 fun n => tendsto_pi_nhds.2 fun h => ?_
-      simp only [tr]
-      split_ifs with hnh
-      · exact fourierHat_tendsto hω (R n) (hRhm · n hnh.1) (hb · n hnh.1) (hl n hnh.1)
-          fun m => by
-            have := hnh.2; have := hL m
-            simp only [hR, Finset.mem_Icc] at *; omega
-      · exact tendsto_const_nhds
-    have e := fun {L : ℕ} => @coeffs_three_physCoupledN X Y _ _ _ P Q As ω A0' A1 L
-    refine ⟨?_, ?_⟩
-    · rw [(htr _).1]
-      exact ((hcont.1.tendsto _).comp hlim).congr fun m =>
-        ((e (hL m) (Rhm m) j hj).1.trans (htr _).1).symm
-    · rw [(htr _).2]
-      exact ((hcont.2.tendsto _).comp hlim).congr fun m =>
-        ((e (hL m) (Rhm m) j hj).2.trans (htr _).2).symm
-  · simp only [G, physCoupledN, coupledDataN]
-    split_ifs
-    · exact continuous_const
-    · exact (continuous_const.matrix_mul ((continuous_const.matrix_mul
-        ((continuous_apply h).comp (continuous_apply (g - 1)))).matrix_mul
-          continuous_const)).matrix_mul continuous_const
+  have hcont := continuous_phys (Y := Y) P Q As ω A0' A1 2 j
+  have hlim : Tendsto (fun m => tr (Rhm m)) atTop (𝓝 (tr fun n => fourierHat ω (R n))) := by
+    refine tendsto_pi_nhds.2 fun n => tendsto_pi_nhds.2 fun h => ?_
+    simp only [tr]
+    split_ifs with hnh
+    · refine (fourierHat_tendsto hω (R n) (hRhm · n hnh.1) (hb · n hnh.1) (hl n hnh.1)
+        h).congr fun m => ite_eq_left ?_
+      have := hnh.2; have := hL m
+      simp only [hR, Finset.mem_Icc] at *; omega
+    · exact tendsto_const_nhds
+  have e := fun {L : ℕ} => @coeffs_three_physCoupledN X Y _ _ _ P Q As ω A0' A1 L
+  refine ⟨?_, ?_⟩
+  · rw [(htr _).1]
+    exact ((hcont.1.tendsto _).comp hlim).congr fun m =>
+      ((e (hL m) (Rhm m) j hj).1.trans (htr _).1).symm
+  · rw [(htr _).2]
+    exact ((hcont.2.tendsto _).comp hlim).congr fun m =>
+      ((e (hL m) (Rhm m) j hj).2.trans (htr _).2).symm
+
+omit [DecidableEq X] in
+/-- **Every coefficient through a larger harmonic order**: for `1 ≤ L ≤ L'` and `j ≤ N + 1`,
+`a_j`, `b_j` of `physCoupledN … L R̂` are those of `physCoupledN … L'` with the remainder
+harmonics `R̂_{n,h}` of `n < N`, `|h| ≤ L`, and `0` otherwise. -/
+@[tmio T, powerlib_foundation] private theorem coeffs_extend (P : Matrix X (Fin 2 ⊕ Y) ℝ)
+    (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ) (ω : ℝ) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) {N L L' : ℕ} (hL : 1 ≤ L) (hLL : L ≤ L') (Rh : ℕ → ℤ → Matrix X X ℂ)
+    {j : ℕ} (hj : j ≤ N + 1) :
+    (physCoupledN P Q As ω A0' A1 L Rh).aG j = (physCoupledN P Q As ω A0' A1 L'
+      fun n h => if n < N ∧ h ∈ hR L then Rh n h else 0).aG j ∧
+    (physCoupledN P Q As ω A0' A1 L Rh).bG j = (physCoupledN P Q As ω A0' A1 L'
+      fun n h => if n < N ∧ h ∈ hR L then Rh n h else 0).bG j := by
+  refine (cG_congr (by simp only [physCoupledN, coupledDataN])
+    (by simp only [physCoupledN, coupledDataN]) (n := N) fun g hg => ?_).2 j hj
+  funext c m
+  simp only [GData.linG, physCoupledN, coupledDataN]
+  refine (Finset.sum_congr rfl fun h hh => ?_).trans
+    (Finset.sum_subset (fun h hh => ?_) (fun h _ hh => ?_))
+  · by_cases h0 : g = 0
+    · rw [ite_eq_left h0, ite_eq_left h0]
+    · rw [ite_eq_right h0, ite_eq_right h0, ite_eq_left ⟨by omega, hh⟩]
+  · simp only [hR, Finset.mem_Icc] at hh ⊢; omega
+  · by_cases h0 : g = 0
+    · have e1 : h ≠ 0 := fun e => hh (by simp [hR, e])
+      have e2 : h ≠ 1 := fun e => hh (by simp [hR, e]; omega)
+      have e3 : h ≠ -1 := fun e => hh (by simp [hR, e]; omega)
+      simp [h0, grade0, e1, e2, e3]
+    · rw [ite_eq_right h0, ite_eq_right fun c => hh c.2]
+      simp
+
+/-- **Bounded harmonic order: every coefficient converges, with explicit limits.** Let
+`Rᵐₙ(t) = ∑_{|h| ≤ Lₘ} e^{jhωt} R̂ᵐ_{n,h}` (`1 ≤ Lₘ ≤ L̄`) approximate the first `N` remainder
+grades `Rₙ` (`n < N`): bounded on `[0, T]`, `T = 2π/ω`, and convergent pointwise there to
+`Rₙ(t)`. Then for every `j ≤ N + 1`, `a_j(Gₘ)` and `b_j(Gₘ)` of
+`Gₘ = physCoupledN P Q A_s ω A₀' A₁ Lₘ R̂ᵐ` (any higher grades) converge to `a_j`, `b_j` of
+`physCoupledN … L̄ R̂` with the Fourier coefficients `R̂_{n,h} = fourierHat ω Rₙ h` of the
+limits. -/
+@[tmio T, powerlib_foundation] theorem coupled_bounded_tendsto {ω : ℝ} (hω : 0 < ω)
+    (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)
+    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) {N : ℕ} (R : ℕ → ℝ → Matrix X X ℝ) {Lm : ℕ → ℕ}
+    {Lb : ℕ} (hL : ∀ m, 1 ≤ Lm m) (hLb : ∀ m, Lm m ≤ Lb) {Rm : ℕ → ℕ → ℝ → Matrix X X ℝ}
+    {Rhm : ℕ → ℕ → ℤ → Matrix X X ℂ}
+    (hRhm : ∀ m, ∀ n < N, ∀ t, (Rm m n t).map (algebraMap ℝ ℂ) =
+      ∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • Rhm m n h)
+    {B : ℝ} (hb : ∀ m, ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖Rm m n t‖ ≤ B)
+    (hl : ∀ n < N, ∀ t ∈ Icc 0 (2 * Real.pi / ω),
+      Tendsto (fun m => Rm m n t) atTop (𝓝 (R n t))) :
+    ∀ j ≤ N + 1, Tendsto (fun m => (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).aG j) atTop
+      (𝓝 ((physCoupledN P Q As ω A0' A1 Lb fun n => fourierHat ω (R n)).aG j)) ∧
+      Tendsto (fun m => (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).bG j) atTop
+        (𝓝 ((physCoupledN P Q As ω A0' A1 Lb fun n => fourierHat ω (R n)).bG j)) := by
+  intro j hj
+  have hLb1 : 1 ≤ Lb := (hL 0).trans (hLb 0)
+  let ext : ℕ → (ℕ → ℤ → Matrix X X ℂ) → ℕ → ℤ → Matrix X X ℂ := fun L Rh n h =>
+    if n < N ∧ h ∈ hR L then Rh n h else 0
+  have e := fun {L : ℕ} (h1 : 1 ≤ L) (h2 : L ≤ Lb) Rh =>
+    coeffs_extend (Y := Y) P Q As ω A0' A1 (N := N) h1 h2 Rh hj
+  have hcont := continuous_phys (Y := Y) P Q As ω A0' A1 Lb j
+  have hlim : Tendsto (fun m => ext (Lm m) (Rhm m)) atTop
+      (𝓝 (ext Lb fun n => fourierHat ω (R n))) := by
+    refine tendsto_pi_nhds.2 fun n => tendsto_pi_nhds.2 fun h => ?_
+    simp only [ext]
+    by_cases hnh : n < N ∧ h ∈ hR Lb
+    · rw [ite_eq_left hnh]
+      refine (fourierHat_tendsto hω (R n) (hRhm · n hnh.1) (hb · n hnh.1) (hl n hnh.1)
+        h).congr fun m => ?_
+      by_cases hm : h ∈ hR (Lm m)
+      · rw [ite_eq_left hm, ite_eq_left ⟨hnh.1, hm⟩]
+      · rw [ite_eq_right hm, ite_eq_right fun c => hm c.2]
+    · rw [ite_eq_right hnh]
+      refine tendsto_const_nhds.congr fun m => (ite_eq_right fun c => hnh ⟨c.1, ?_⟩).symm
+      have := c.2; have := hLb m
+      simp only [hR, Finset.mem_Icc] at *; omega
+  refine ⟨?_, ?_⟩
+  · rw [(e hLb1 le_rfl _).1]
+    exact ((hcont.1.tendsto _).comp hlim).congr fun m => (e (hL m) (hLb m) (Rhm m)).1.symm
+  · rw [(e hLb1 le_rfl _).2]
+    exact ((hcont.2.tendsto _).comp hlim).congr fun m => (e (hL m) (hLb m) (Rhm m)).2.symm
 
 end powerlib.ParametricResonance.CoupledSecondCoeffs
