@@ -95,13 +95,16 @@ planar return map directly):
   exit read at the returns lags it by less than `2π` for every exit index `T`, also `T = 1`:
   `t* ≤ 2πT < t* + 2π`, i.e. `T = ⌈t*/(2π)⌉` (`plane_escape`, `exit_of_returns` with `y = 0`,
   `τ₀ = 2π`: the previous return is still in the disc, and `‖W X‖` does not decrease for
-  `c > 0`); between the returns before the exit, `‖X(u) − x_*(u − t_i)‖` is comparable (one
-  factor `G = e^{3πK}(‖V‖ + 1)(‖W‖ + 1)`) to the transverse coordinate `‖W(Πⁱ⁺¹ ξ − p₀)‖ < s` of
-  the last return (`flight_bounds`). For a surface `y` other than the plane, starting at
-  `ξ = p₀ + V x + y x` with `τ(ξ) = 2π − arg Z₁(ξ)`, the exit read at
-  `t_e = τ(ξ) + 2π(T − 1)` lags `t*` by less than `max(2π, τ(ξ))`, and for `T = 1` by at least
-  `τ(ξ) − (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))` (`exit_of_returns`), so `2π` is not a bound for
-  general surfaces; on the plane `τ(ξ) = 2π`.
+  `c > 0`); read at the exit index, the bounds of `t*` are discrete escape-time bounds without
+  `ε`: `‖x‖^{−2p} − s^{−2p} ≤ 4πpc T` and `4πpc (1 − s²)(T − 1) < ‖x‖^{−2p} − s^{−2p}` (they
+  imply the `ε` bounds for `s² ≤ ε`, as `(4/s²)^p ≥ s^{−2p}`); between the returns before the
+  exit, `‖X(u) − x_*(u − t_i)‖` is comparable (one factor `G = e^{3πK}(‖V‖ + 1)(‖W‖ + 1)`) to
+  the transverse coordinate `‖W(Πⁱ⁺¹ ξ − p₀)‖ < s` of the last return (`flight_bounds`). For
+  a start `ξ = p₀ + V x + y x` off the plane (`W ∘ y = 0`), `τ(ξ) = 2π − arg Z₁(ξ)`, the exit
+  read at `t_e = τ(ξ) + 2π(T − 1)` lags `t*` by less than `max(2π, τ(ξ))`, and for `T = 1` by
+  at least `τ(ξ) − (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))` (`exit_of_returns`), so `2π` would fail
+  at a `T = 1` start with `−arg Z₁(ξ)` above the upper bound of `t*`; on the plane `τ(ξ) = 2π`.
+
 Scope.
 * The discrete rate is that of the returns to the section, in the transverse coordinate
   `W = (ξ₂, ξ₃)`; the surface `y` of the general `c < 0` clause is the one built by
@@ -155,7 +158,8 @@ asymptotics being those of `nsField_euclid_deviation` with `ψ = 0`, which now a
 explicit subsequences); H5k, item 1 (`T = 1` starts with a lag above `2π`: not decided on the
 existential surface; on the invariant plane the exit index is `⌈t*/(2π)⌉` for every `T`); H5l,
 item 1 (the `c > 0` clause stated on the invariant plane, an admissible surface, so the lag is
-below `2π` for every `T` on the surface of the clause).
+below `2π` for every `T` on the surface of the clause) and 2 (the discrete escape-time bounds
+on the plane without `ε`, from the bounds of `t*` and `T = ⌈t*/(2π)⌉`).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -1472,9 +1476,10 @@ up to the exit they stay on the plane, so `Q₁ T`, `Q₂ T` hold for the exits 
 `τ(p₀ + V x) = 2π`, and every solution `X` on `ℝ` of the cut-off field from `p₀ + V x` has
 `Πⁱ(p₀ + V x) = X(2πi)` up to `T`, the first exit time `t*` of `‖W X‖` from the disc
 (`nsField_transverse_flow`) satisfies `t* ≤ 2πT < t* + 2π`, i.e. `T = ⌈t*/(2π)⌉`, for every
-`T`, also `T = 1` (`exit_of_returns` with `y = 0`, `τ₀ = 2π`), and between the returns
-before the exit the deviation from the re-phased cycle is comparable to the transverse
-coordinate of the last return (`flight_bounds`, `G = e^{3πK} (‖V‖ + 1) (‖W‖ + 1)`). -/
+`T`, also `T = 1` (`exit_of_returns` with `y = 0`, `τ₀ = 2π`), so its two bounds give
+`‖x‖^{−2p} − s^{−2p} ≤ 4πpc T` and `4πpc (1 − s²)(T − 1) < ‖x‖^{−2p} − s^{−2p}`, and
+between the returns before the exit the deviation from the re-phased cycle is comparable to the
+transverse coordinate of the last return (`flight_bounds`, `G = e^{3πK} (‖V‖ + 1) (‖W‖ + 1)`). -/
 @[tmio T, powerlib_foundation] private theorem plane_escape {ω c : ℝ} {p : ℕ} (hp : 1 ≤ p)
     (hc : 0 < c) {K : NNReal}
     (hK : LipschitzWith K (LocalField.localField (fun _ => nsField ω c p) 6 0))
@@ -1521,7 +1526,10 @@ coordinate of the last return (`flight_bounds`, `G = e^{3πK} (‖V‖ + 1) (‖
           (∀ t ∈ Ico 0 tₑ, ‖nsW (X t)‖ < s) ∧
           (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (2 * c) * tₑ ∧
           p * (2 * c) * (1 - s ^ 2) * tₑ ≤ (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
-          tₑ ≤ 2 * Real.pi * T ∧ 2 * Real.pi * T < tₑ + 2 * Real.pi) ∧
+          tₑ ≤ 2 * Real.pi * T ∧ 2 * Real.pi * T < tₑ + 2 * Real.pi ∧
+          T = ⌈tₑ / (2 * Real.pi)⌉₊ ∧
+          (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (4 * Real.pi * c) * T ∧
+          p * (4 * Real.pi * c) * (1 - s ^ 2) * (T - 1) < (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹) ∧
         (∀ u ∈ Icc 0 (2 * Real.pi),
           ‖x‖ ≤ Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) * ‖X u - nsCycle u‖ ∧
           ‖X u - nsCycle u‖ ≤ Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) * ‖x‖) ∧
@@ -1627,9 +1635,27 @@ coordinate of the last return (`flight_bounds`, `G = e^{3πK} (‖V‖ + 1) (‖
       rw [hsub, hXi (i + 1) (by omega)]
       congr 1; push_cast; ring)
   rw [max_self] at q8
-  have e : 2 * Real.pi + 2 * Real.pi * ((T : ℝ) - 1) = 2 * Real.pi * T := by ring
+  have hlo : tₑ ≤ 2 * Real.pi * T := by linarith
+  have hhi : 2 * Real.pi * T < tₑ + 2 * Real.pi := by linarith
+  -- `T = ⌈t*/(2π)⌉`, and the bounds of `t*` read at the exit index, without `ε`
+  have hceil : T = ⌈tₑ / (2 * Real.pi)⌉₊ := by
+    refine ((Nat.ceil_eq_iff hT0.ne').2 ⟨?_, ?_⟩).symm
+    · rw [Nat.cast_sub (by omega : 1 ≤ T), Nat.cast_one, lt_div_iff₀ Real.two_pi_pos]
+      linarith
+    · rw [div_le_iff₀ Real.two_pi_pos]; linarith
+  have hκ : (0 : ℝ) ≤ p * (2 * c) := by positivity
+  have hκ' : (0 : ℝ) < p * (2 * c) * (1 - s ^ 2) :=
+    mul_pos (mul_pos (by exact_mod_cast (by omega : 0 < p)) (by linarith))
+      (sub_pos.2 (pow_lt_one₀ hs0.le hs1 two_ne_zero))
+  have hd1 : (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (4 * Real.pi * c) * T := by
+    have h := mul_le_mul_of_nonneg_left hlo hκ
+    linarith
+  have hd2 : p * (4 * Real.pi * c) * (1 - s ^ 2) * (T - 1) <
+      (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ := by
+    have h := mul_lt_mul_of_pos_left (show 2 * Real.pi * ((T : ℝ) - 1) < tₑ by linarith) hκ'
+    linarith
   have hWy : ∀ w : ℝ², nsW ((fun _ : ℝ² => (0 : Fin 4 → ℝ)) w) = 0 := fun _ => map_zero nsW
-  refine ⟨hT0, hτξ, hXi, ⟨tₑ, q1, q2, q3, q4, q5, q6, by linarith, by linarith⟩,
+  refine ⟨hT0, hτξ, hXi, ⟨tₑ, q1, q2, q3, q4, q5, q6, hlo, hhi, hceil, hd1, hd2⟩,
     fun u hu => ?_, fun i hi u hu => ?_⟩
   · have h := flight_bounds hK hxc hX hWy hy hu.1 (by linarith [hu.2, Real.pi_pos])
       (by rw [hX0, hξ]; simp)
@@ -1674,7 +1700,9 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   the disc of radius `s` is attained, `‖W X‖ < s` on `[0, t*)`,
   `(‖x‖^{−2p} − s^{−2p})/(2pc) ≤ t* ≤ (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))`
   (`nsField_transverse_flow`), and `t* ≤ 2πT < t* + 2π`: the exit read at the returns lags `t*`
-  by less than `2π` for every `T`, also `T = 1` (`plane_escape`); before the exit the solution
+  by less than `2π` for every `T`, also `T = 1`, so `T = ⌈t*/(2π)⌉` and, without `ε`,
+  `‖x‖^{−2p} − s^{−2p} ≤ 4πpc T`, `4πpc (1 − s²)(T − 1) < ‖x‖^{−2p} − s^{−2p}`
+  (`plane_escape`); before the exit the solution
   stays near the cycle: with one `G > 0`, `‖x‖ ≤ G ‖X(u) − x_*(u)‖ ≤ G² ‖x‖` on `[0, 2π]` and
   `‖w_{i+1}‖ ≤ G ‖X(u) − x_*(u − t_i)‖ ≤ G² ‖w_{i+1}‖` on `[t_i, t_i + 2π]`, `i + 1 < T`,
   `t_i = 2π(i + 1)`, `w_j = W(Πʲ ξ − p₀)`, `‖w_j‖ < s` (`flight_bounds`);
@@ -1765,7 +1793,11 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
                 (∀ t ∈ Ico 0 tₑ, ‖nsW (X t)‖ < s) ∧
                 (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (2 * c) * tₑ ∧
                 p * (2 * c) * (1 - s ^ 2) * tₑ ≤ (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
-                tₑ ≤ 2 * Real.pi * T ∧ 2 * Real.pi * T < tₑ + 2 * Real.pi) ∧
+                tₑ ≤ 2 * Real.pi * T ∧ 2 * Real.pi * T < tₑ + 2 * Real.pi ∧
+                T = ⌈tₑ / (2 * Real.pi)⌉₊ ∧
+                (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (4 * Real.pi * c) * T ∧
+                p * (4 * Real.pi * c) * (1 - s ^ 2) * (T - 1) <
+                  (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹) ∧
               (∀ u ∈ Icc 0 (2 * Real.pi),
                 ‖x‖ ≤ G * ‖X u - nsCycle u‖ ∧ ‖X u - nsCycle u‖ ≤ G * ‖x‖) ∧
               ∀ i : ℕ, i + 1 < T → ∀ u ∈ Icc (2 * Real.pi * (i + 1)) (2 * Real.pi * (i + 2)),
