@@ -41,7 +41,8 @@ Scope.
   covered here for `j ≤ 3` (`j = 1`: constant), with explicit limits, and for every `j` when the
   harmonic order `Lₘ` of the approximants is bounded. Not covered: `Im a_j(Gₘ)`, `b_j(Gₘ)` for
   `j ≥ 4` and unbounded `Lₘ`. From `j = 4` on they contain sums
-  `∑_{|h| ≤ L} R̂_{0,h} (…) R̂_{0,−h}` over all harmonics, so no fixed truncation gives them;
+  `∑_{|h| ≤ L} R̂_{0,h} (…) R̂_{0,−h}` over all harmonics, so no fixed truncation gives them
+  (`CoupledKappaTruncation.truncation_witness`);
   convergence would need `ℓ²` estimates (Bessel's inequality for the approximants and the decay
   `1/|m|` of the harmonic solve).
 
@@ -431,7 +432,7 @@ coefficient `a_j`, `b_j` is continuous in `z`. -/
       (continuous_apply _).comp (hdr j (fun i _ => hc i) (-1))⟩
 
 /-- The right-hand side of order two of the graded recursion. -/
-@[tmio T, powerlib_foundation] private theorem rhsG_one (G : GData Y) (m : ℤ) :
+@[tmio T, powerlib_foundation] theorem rhsG_one (G : GData Y) (m : ℤ) :
     G.rhsG 1 m = G.linG 0 (G.cG 1) m + G.linG 1 (G.cG 0) m - (G.aG 1 • G.cG 1 m +
       G.bG 1 • cj (G.cG 1 (-m)) + (G.aG 2 • G.cG 0 m + G.bG 2 • cj (G.cG 0 (-m)))) := by
   simp only [GData.rhsG, GData.rhsD, GData.drive, Finset.sum_range_succ, Finset.sum_range_zero,
@@ -440,7 +441,7 @@ coefficient `a_j`, `b_j` is continuous in `z`. -/
 
 omit [DecidableEq Y] in
 /-- The forcing of order two of a coefficient sequence. -/
-@[tmio T, powerlib_foundation] private theorem drive_two (G : GData Y)
+@[tmio T, powerlib_foundation] theorem drive_two (G : GData Y)
     (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (m : ℤ) :
     G.drive c 2 m = G.linG 0 (c 2) m + G.linG 1 (c 1) m + G.linG 2 (c 0) m := by
   simp only [GData.drive, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]

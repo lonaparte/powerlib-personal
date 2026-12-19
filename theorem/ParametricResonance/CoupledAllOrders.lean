@@ -88,11 +88,13 @@ Scope.
   coefficients: `2 Re a_{j+1}` and `harmG Gₘ j` (`j ≤ N`) converge because they are polynomials
   in the coefficients of `τ`, `δ`, which converge (`coupled_harmG_tendsto`). At `j = 2`, `aG Gₘ 2`
   and `bG Gₘ 2` themselves converge, with explicit limits
-  (`CoupledSecondCoeffs.coupled_two_tendsto`). Not covered: convergence of `Im aG Gₘ j` and of
-  `bG Gₘ j` themselves for `j ≥ 3`.
-* Not covered: whether a fixed finite truncation `|h| ≤ H` of remainders with infinitely many
-  harmonics already gives `κₖ` exactly; the results above identify `κₖ` as a limit of
-  truncations, which needs no such claim.
+  (`CoupledSecondCoeffs.coupled_two_tendsto`); at `j = 3`, and at every `j` when the harmonic
+  order of the approximants is bounded, likewise (`CoupledSecondCoeffs.coupled_three_tendsto`,
+  `CoupledSecondCoeffs.coupled_bounded_tendsto`). Not covered: `Im aG Gₘ j`, `bG Gₘ j` for
+  `j ≥ 4` and unbounded harmonic order.
+* A fixed finite truncation `|h| ≤ L` of the remainders does not give `harmG 3` exactly in
+  general: `CoupledKappaTruncation.truncation_witness` has `harmG 3 = 8/((H−1)ω)` for `L ≥ H`
+  and `0` for `L < H`. The results above identify `κₖ` as a limit of truncations.
 * Generic mathematics; no model family.
 
 Source: the open items of `theorem/ParametricResonance/CoupledThirdOrder.lean` (Scope: "Only `Δ₃`
