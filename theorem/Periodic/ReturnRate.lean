@@ -15,9 +15,10 @@ to continuous time.
   and `t_k` return times with flight times `τ ≤ t_{k+1} − t_k ≤ T` (`τ > 0`). If
   `a ≤ k ‖x(t_k) − x_*(0)‖^m ≤ b` for large `k` (`a > 0`), then the deviation from the
   re-phased orbit, `d(s) = ‖x(s) − x_*(s − t_k)‖` for `s ∈ [t_k, t_{k+1}]`, satisfies
-  `A ≤ s d(s)^m ≤ B` for large `k` (`A > 0`), and the distance of `x(s)` to the orbit
-  `x_*(ℝ)` is at most `d(s)`: the algebraic rate `‖x(t_k) − p‖ ≍ k^{−1/m}` of the returns becomes
-  `d(s) ≍ s^{−1/m}` in continuous time, and `dist(x(s), x_*(ℝ)) = O(s^{−1/m})`.
+  `A ≤ s d(s)^m ≤ B` for large `k`, with `A = (τ/2) a e^{−m K T} > 0` and
+  `B = (|t_0| + 2T) e^{m K T} b` (uniform when `a`, `b` are), and the distance of `x(s)` to the
+  orbit `x_*(ℝ)` is at most `d(s)`: the algebraic rate `‖x(t_k) − p‖ ≍ k^{−1/m}` of the returns
+  becomes `d(s) ≍ s^{−1/m}` in continuous time, and `dist(x(s), x_*(ℝ)) = O(s^{−1/m})`.
 * **Geometric returns** (`geom_between_returns`): if `‖x(t_k) − x_*(0)‖ ≤ C ϑᵏ` (`ϑ < 1`) and
   the flight times are at most `T`, then `d(s)` and `dist(x(s), x_*(ℝ))` are `O(e^{−λ s})`,
   `λ > 0`, between the returns.
@@ -101,18 +102,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- **The algebraic rate of the returns in continuous time.** Let `x`, `x_*` be solutions on `ℝ`
 of `ż = f(z)` (`f` `K`-Lipschitz) and `t_k` return times with flight times
 `τ ≤ t_{k+1} − t_k ≤ T`, `τ > 0`. If `a ≤ k ‖x(t_k) − x_*(0)‖^m ≤ b` for all large `k`
-(`a > 0`), there are `A > 0` and `B` such that for all large `k` and `s ∈ [t_k, t_{k+1}]` the
-deviation `d(s) = ‖x(s) − x_*(s − t_k)‖` from the orbit re-phased at the last return satisfies
-`A ≤ s d(s)^m ≤ B`, and `s · dist(x(s), x_*(ℝ))^m ≤ B`. -/
+(`a > 0`), then for all large `k` and `s ∈ [t_k, t_{k+1}]` the deviation
+`d(s) = ‖x(s) − x_*(s − t_k)‖` from the orbit re-phased at the last return satisfies
+`A ≤ s d(s)^m ≤ B`, and `s · dist(x(s), x_*(ℝ))^m ≤ B`, with the explicit constants
+`A = (τ/2) a e^{−m K T}` and `B = (|t_0| + 2T) e^{m K T} b`: they depend only on `a`, `b`, the
+flight-time bounds, `t_0`, `K` and `m`, so constants of the returns that are uniform over a set
+of starts stay uniform in continuous time (only the threshold in `k` depends on the start). -/
 @[tmio T, powerlib_foundation] theorem rate_between_returns {f : E → E} {K : NNReal}
     (hf : LipschitzWith K f) {x xs : ℝ → E} (hx : ∀ t, HasDerivAt x (f (x t)) t)
     (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {t : ℕ → ℝ} {τ T : ℝ} (hτ : 0 < τ)
     (hfl : ∀ k, τ ≤ t (k + 1) - t k ∧ t (k + 1) - t k ≤ T) {m : ℕ} {a b : ℝ} (ha : 0 < a)
     (hrate : ∀ᶠ k : ℕ in atTop,
       a ≤ k * ‖x (t k) - xs 0‖ ^ m ∧ (k : ℝ) * ‖x (t k) - xs 0‖ ^ m ≤ b) :
-    ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop, ∀ s ∈ Icc (t k) (t (k + 1)),
-      A ≤ s * ‖x s - xs (s - t k)‖ ^ m ∧ s * ‖x s - xs (s - t k)‖ ^ m ≤ B ∧
-      s * Metric.infDist (x s) (range xs) ^ m ≤ B := by
+    ∀ᶠ k : ℕ in atTop, ∀ s ∈ Icc (t k) (t (k + 1)),
+      τ / 2 * (a / Real.exp (K * T) ^ m) ≤ s * ‖x s - xs (s - t k)‖ ^ m ∧
+      s * ‖x s - xs (s - t k)‖ ^ m ≤ (|t 0| + 2 * T) * (Real.exp (K * T) ^ m * b) ∧
+      s * Metric.infDist (x s) (range xs) ^ m ≤ (|t 0| + 2 * T) * (Real.exp (K * T) ^ m * b) := by
   have hT : τ ≤ T := (hfl 0).1.trans (hfl 0).2
   have hT0 : 0 ≤ T := hτ.le.trans hT
   set G := Real.exp (K * T) ^ m with hG
@@ -134,7 +139,6 @@ deviation `d(s) = ‖x(s) − x_*(s − t_k)‖` from the orbit re-phased at the
     exact ha.le.trans (hk.1.trans hk.2)
   set A := τ / 2 * (a / G) with hA
   set B := (|t 0| + 2 * T) * (G * b) with hB
-  refine ⟨A, B, by positivity, ?_⟩
   filter_upwards [hrate, eventually_ge_atTop 1,
     eventually_ge_atTop (⌈2 * |t 0| / τ⌉₊)] with k hk hk1 hk2 s hs
   set e := ‖x (t k) - xs 0‖ with he

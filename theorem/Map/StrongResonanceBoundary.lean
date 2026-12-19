@@ -51,7 +51,8 @@ verdict.
   so `a ≤ k ‖Fᵏ y‖⁴` for all large `k`: `liminf k^{1/4} ‖Fᵏ y‖ > 0`;
   `resonance14_boundary_dichotomy`). Exactly the orbits that are eventually in every closed
   sector around the fast ray have `liminf k^{1/4} ‖Fᵏ y‖ = 0`, and they are `≍ k^{−1/2}`:
-  `a ≤ k ‖Fᵏ y‖² ≤ b` for large `k` (`resonance14_boundary_dichotomy`, second part).
+  `a ≤ k ‖Fᵏ y‖² ≤ b` for large `k` (`resonance14_boundary_dichotomy`, second part; `a`, `b` and
+  the lower constant of the others are uniform on a ball, the thresholds in `k` are not).
 * **Starts that stay near the fast ray exist** (`exists_stay_fast_sector`, Ważewski). In the
   coordinate `z = ξ w²` (`ξ² = μ² c̄₁/d`) the fast ray is `Im z = 0`, `2 V − S = 2 (Im z)²` and
   `|A|² S = 2 (Re (A z))²` (`fast_coord`), so in the closed off-sector region `λ S ≤ 2 V − S` one
@@ -2716,20 +2717,26 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
 the rate `k^{−1/4}`.** In the setting of `resonance14_boundary` with `Λ > 0`: for every `λ > 0`
 there is `δ > 0` such that every `‖y‖ < δ` either stays in the closed sector around the fast ray,
 `quartic (μ² c̄₁/d) (U (Fʲ y)) ≤ λ · quartic (−c₁/d) (U (Fʲ y))` for every `j` (then
-`‖Fᵏ y‖ = O(k^{−1/2})` by `resonance14_boundary`), or has `a ≤ k ‖Fᵏ y‖⁴` for all large `k` with
-some `a > 0`, i.e. `liminf k^{1/4} ‖Fᵏ y‖ > 0`. The orbit stays in the ball of the off-sector
+`‖Fᵏ y‖ = O(k^{−1/2})` by `resonance14_boundary`), or has `a ≤ k ‖Fᵏ y‖⁴` for all large `k`,
+i.e. `liminf k^{1/4} ‖Fᵏ y‖ > 0`, with `a > 0` uniform on the ball (`a = 1/(2B²)`; only the
+threshold depends on `y`, and it cannot be uniform:
+`AlgebraicRate.tendsto_threshold_of_lower_rate`). The orbit stays in the ball of the off-sector
 rate (Lyapunov stability); at the first `j₀` outside the sector `z = F^{j₀} y ≠ 0`
 (`U 0 = 0`), and the off-sector lower rate of `resonance14_boundary` from `z` gives
 `k ‖Fᵏ y‖⁴ ≥ 1/(2B²)` for `k ≥ j₀ + 1/(B ‖z‖⁴)`.
 
-Second part, **the exact rate of every orbit**: there are `δ, a > 0` such that for every
+Second part, **the exact rate of every orbit**: there are `δ, a > 0` and `b` such that for every
 `‖y‖ < δ`, with `FAST(y)` = "for every `λ > 0` the orbit is eventually in the closed sector
 `quartic (μ² c̄₁/d) ≤ λ · quartic (−c₁/d)`":
 * `FAST(y)` ⟺ there is no `a' > 0` with `a' ≤ k ‖Fᵏ y‖⁴` for all large `k`, i.e.
   `liminf k^{1/4} ‖Fᵏ y‖ > 0` exactly for the orbits that are not eventually in every sector;
-* `FAST(y)` ⇒ `k ‖Fᵏ y‖² ≤ b` for large `k` (the tail from a return into the ball of the
-  fast-sector rate of `resonance14_boundary` with `λ = 1`), and, for `y ≠ 0`,
-  `a ≤ k ‖Fᵏ y‖²` for large `k` (the ball-wide lower rate): `‖Fᵏ y‖ ≍ k^{−1/2}`.
+* `FAST(y)` ⇒ `k ‖Fᵏ y‖² ≤ b` for every `k` (by the third part `FAST(y)` means that the orbit
+  stays in the sector of width `1` from time `0`, and the fast-sector rate of
+  `resonance14_boundary` with `λ = 1` gives `b = B/A`), and, for `y ≠ 0`, `a ≤ k ‖Fᵏ y‖²` for
+  large `k` (the ball-wide lower rate): `‖Fᵏ y‖ ≍ k^{−1/2}`;
+* not `FAST(y)` ⇒ `a ≤ k ‖Fᵏ y‖⁴` for large `k` (the orbit leaves the sector of width `1`, and
+  the first part applies with its uniform constant).
+The constants `a`, `b` do not depend on `y`; the thresholds in `k` do.
 An orbit that is not eventually in the sector for some `λ` is outside it at some `j` with
 `F^j y` already in the ball of the first part for that `λ` (local asymptotic stability), so the
 first part applies to `F^j y`.
@@ -2752,18 +2759,21 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
     (hD : (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) =O[𝓝 0] fun x => ‖x‖ ^ 6)
     (hFx : F =O[𝓝 0] fun x => ‖x‖)
     (hl : (conj μ * c).re < 0) (hdc : ‖d‖ = ‖c‖) (hΛ : 0 < r14BoundaryCoeff c d c₂ e₁ e₀) :
-    (∀ lam > 0, ∃ δ > 0, ∀ y : ℝ², ‖y‖ < δ →
+    (∀ lam > 0, ∃ δ > 0, ∃ a > 0, ∀ y : ℝ², ‖y‖ < δ →
       (∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
         lam * quartic (-c / d) (U (F^[j] y))) ∨
-      ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 4) ∧
-    (∃ δ > 0, ∃ a > 0, ∀ y : ℝ², ‖y‖ < δ →
+      ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 4) ∧
+    (∃ δ > 0, ∃ a > 0, ∃ b : ℝ, ∀ y : ℝ², ‖y‖ < δ →
       ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
           lam * quartic (-c / d) (U (F^[j] y))) ↔
         ¬ ∃ a' > 0, ∀ᶠ k : ℕ in atTop, a' ≤ k * ‖F^[k] y‖ ^ 4) ∧
       ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
           lam * quartic (-c / d) (U (F^[j] y))) →
-        ∃ b, ∀ᶠ k : ℕ in atTop, k * ‖F^[k] y‖ ^ 2 ≤ b) ∧
-      (y ≠ 0 → ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 2)) ∧
+        ∀ k : ℕ, k * ‖F^[k] y‖ ^ 2 ≤ b) ∧
+      (y ≠ 0 → ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 2) ∧
+      (¬ (∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+          lam * quartic (-c / d) (U (F^[j] y))) →
+        ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 4)) ∧
     (∀ lam > 0, ∃ δ > 0, ∀ y : ℝ², ‖y‖ < δ →
       ((∀ lam' > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
           lam' * quartic (-c / d) (U (F^[j] y))) ↔
@@ -2775,10 +2785,10 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
             (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I))))) ≤
           lam * quartic (-c / d)
             (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)))))) := by
-  have hdich : ∀ lam > 0, ∃ δ > 0, ∀ y : ℝ², ‖y‖ < δ →
+  have hdich : ∀ lam > 0, ∃ δ > 0, ∃ a > 0, ∀ y : ℝ², ‖y‖ < δ →
       (∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
         lam * quartic (-c / d) (U (F^[j] y))) ∨
-      ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 4 := by
+      ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 4 := by
     intro lam hlam
     obtain ⟨hLAS, -, hsec, -⟩ := (resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ
     obtain ⟨δs, hδs, B, hB, hoff⟩ := hsec lam hlam
@@ -2789,7 +2799,7 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
       have h0 := hC.self_of_nhds
       rw [hc0, sub_zero, norm_zero, zero_pow (by norm_num), norm_zero, mul_zero] at h0
       exact norm_le_zero_iff.1 h0
-    refine ⟨δ, hδ, fun y hy => ?_⟩
+    refine ⟨δ, hδ, 1 / (2 * B ^ 2), by positivity, fun y hy => ?_⟩
     by_cases hin : ∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
         lam * quartic (-c / d) (U (F^[j] y))
     · exact Or.inl hin
@@ -2805,7 +2815,6 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
       rw [h0, hU0] at hj₀
       simp [quartic] at hj₀
     have hZ : 0 < ‖z‖ ^ 4 := pow_pos (norm_pos_iff.2 hz0) 4
-    refine ⟨1 / (2 * B ^ 2), by positivity, ?_⟩
     filter_upwards [eventually_ge_atTop (j₀ + ⌈1 / (B * ‖z‖ ^ 4)⌉₊)] with k hk
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (le_trans (Nat.le_add_right _ _) hk)
     have hm : ⌈1 / (B * ‖z‖ ^ 4)⌉₊ ≤ m := by omega
@@ -2900,9 +2909,9 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
       push Not at hev
       obtain ⟨lam, hlam, hnot⟩ := hev
       apply hno
-      obtain ⟨δl, hδl, hd⟩ := hdich lam hlam
+      obtain ⟨δl, hδl, a', ha', hd⟩ := hdich lam hlam
       obtain ⟨j, hj1, hj2⟩ := (hnot.and_eventually (hsmall δl hδl)).exists
-      rcases hd (F^[j] y) hj2 with h | ⟨a', ha', hlow⟩
+      rcases hd (F^[j] y) hj2 with h | hlow
       · exact absurd (h 0) (not_le.2 (by simpa using hj1))
       refine ⟨a', ha', ?_⟩
       obtain ⟨N, hN⟩ := eventually_atTop.1 hlow
@@ -2933,7 +2942,7 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
           lam * quartic (-c / d) (U (F^[j] y))) := by
     intro lam hlam
     obtain ⟨δc, hδc, _a, _ha, hchar⟩ := hpart2
-    obtain ⟨δd, hδd, hd⟩ := hdich lam hlam
+    obtain ⟨δd, hδd, ad, had, hd⟩ := hdich lam hlam
     obtain ⟨-, -, -, hfast, -⟩ := (resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ
     obtain ⟨δ1, hδ1, A1, hA1, B1, hB1, hf1⟩ := hfast lam hlam
     have hF0 : F 0 = 0 := by
@@ -2944,7 +2953,7 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
     · have hyc : ‖y‖ < δc := hy.trans_le (min_le_left _ _)
       rcases hd y (hy.trans_le ((min_le_right _ _).trans (min_le_left _ _))) with h | h
       · exact h
-      · exact absurd h ((hchar y hyc).1.1 hev)
+      · exact absurd ⟨ad, had, h⟩ ((hchar y hyc).1.1 hev)
     have hyc : ‖y‖ < δc := hy.trans_le (min_le_left _ _)
     have hy1 : ‖y‖ < δ1 := hy.trans_le ((min_le_right _ _).trans (min_le_right _ _))
     refine (hchar y hyc).1.2 ?_
@@ -2970,7 +2979,50 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
       have : (k : ℝ) * (k * ‖F^[k] y‖ ^ 4) = (k * ‖F^[k] y‖ ^ 2) ^ 2 := by ring
       rw [this]; exact pow_le_pow_left₀ h0 (hb k) 2
     nlinarith [Nat.cast_nonneg (α := ℝ) k]
-  refine ⟨hdich, hpart2, hlocc, fun hFc hUc => ?_⟩
+  -- the second part with constants uniform on the ball
+  have hpart2' : ∃ δ > 0, ∃ a > 0, ∃ b : ℝ, ∀ y : ℝ², ‖y‖ < δ →
+      ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+          lam * quartic (-c / d) (U (F^[j] y))) ↔
+        ¬ ∃ a' > 0, ∀ᶠ k : ℕ in atTop, a' ≤ k * ‖F^[k] y‖ ^ 4) ∧
+      ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+          lam * quartic (-c / d) (U (F^[j] y))) →
+        ∀ k : ℕ, k * ‖F^[k] y‖ ^ 2 ≤ b) ∧
+      (y ≠ 0 → ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 2) ∧
+      (¬ (∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+          lam * quartic (-c / d) (U (F^[j] y))) →
+        ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 4) := by
+    obtain ⟨δc, hδc, ac, hac, hchar⟩ := hpart2
+    obtain ⟨δ₁, hδ₁, hl1⟩ := hlocc 1 one_pos
+    obtain ⟨δd, hδd, ad, had, hd⟩ := hdich 1 one_pos
+    obtain ⟨-, -, -, hfast, -⟩ := (resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ
+    obtain ⟨δf, hδf, Af, hAf, Bf, hBf, hf⟩ := hfast 1 one_pos
+    have hF0 : F 0 = 0 := by
+      obtain ⟨C, hC⟩ := hFx.bound
+      simpa using hC.self_of_nhds
+    refine ⟨min (min δc δ₁) (min δd δf), lt_min (lt_min hδc hδ₁) (lt_min hδd hδf),
+      min ac ad, lt_min hac had, Bf / Af, fun y hy => ?_⟩
+    have hyc : ‖y‖ < δc := hy.trans_le ((min_le_left _ _).trans (min_le_left _ _))
+    have hy1 : ‖y‖ < δ₁ := hy.trans_le ((min_le_left _ _).trans (min_le_right _ _))
+    have hyd : ‖y‖ < δd := hy.trans_le ((min_le_right _ _).trans (min_le_left _ _))
+    have hyf : ‖y‖ < δf := hy.trans_le ((min_le_right _ _).trans (min_le_right _ _))
+    obtain ⟨hiff, -, hlow2⟩ := hchar y hyc
+    refine ⟨hiff, fun hev k => ?_, fun hy0 => (hlow2 hy0).mono fun k hk =>
+      (min_le_left _ _).trans hk, fun hno => ?_⟩
+    · have hin := (hl1 y hy1).1 hev
+      by_cases hy0 : y = 0
+      · have h0 : 0 ≤ Bf / Af := by positivity
+        rw [hy0, Function.iterate_fixed hF0 k, norm_zero]
+        simpa using h0
+      have hY : 0 < ‖y‖ ^ 2 := pow_pos (norm_pos_iff.2 hy0) 2
+      have h1 := hf y hyf hin k
+      have h2 : ‖y‖ ^ 2 * (Af * (k * ‖F^[k] y‖ ^ 2)) ≤ ‖y‖ ^ 2 * Bf := by
+        nlinarith [sq_nonneg ‖F^[k] y‖]
+      rw [le_div_iff₀ hAf]
+      linarith [le_of_mul_le_mul_left h2 hY]
+    · rcases hd y hyd with h | h
+      · exact absurd ((hl1 y hy1).2 h) hno
+      · exact h.mono fun k hk => (min_le_right _ _).trans hk
+  refine ⟨hdich, hpart2', hlocc, fun hFc hUc => ?_⟩
   -- the starts of `exists_stay_fast_sector` for `λ = 1` are in `𝓕`
   obtain ⟨-, -, -, -, hex⟩ := (resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ
   obtain ⟨r₁, hr₁, hr⟩ := hex hFc hUc 1 one_pos

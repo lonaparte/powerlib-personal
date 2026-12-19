@@ -1495,7 +1495,7 @@ order `‖x‖` — there is `r₁ > 0` such that for every fast half-ray `ℝ�
   have hlam1 : lam ≤ 1 / 2 := by
     have : sg ^ 2 ≤ 1 := by nlinarith
     rw [hlam]; linarith
-  obtain ⟨-, ⟨δ₂, hδ₂, a₂, ha₂, hpart2⟩, hpart3, -⟩ :=
+  obtain ⟨-, ⟨δ₂, hδ₂, a₂, ha₂, _b₂, hpart2⟩, hpart3, -⟩ :=
     resonance14_boundary_dichotomy hμ h4 hUx hD hFx hl hdc hΛ
   obtain ⟨δ₃, hδ₃, hfast⟩ := hpart3 lam hlam0
   have hLAS := ((resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ).1
@@ -1602,7 +1602,7 @@ order `‖x‖` — there is `r₁ > 0` such that for every fast half-ray `ℝ�
       b ≤ n * ‖conj μ ^ n * U (F^[n] z)‖ ^ 2 := by
     intro z hz hz0
     refine ⟨a₂ / 4, by positivity, ?_⟩
-    filter_upwards [(hpart2 z (hz.trans_lt hr2)).2.2 hz0] with n hn
+    filter_upwards [(hpart2 z (hz.trans_lt hr2)).2.2.1 hz0] with n hn
     obtain ⟨h1, -, -⟩ := hball' z (hyL z hz) n
     rw [hvn]
     have h2 := (hloc _ h1).1.1

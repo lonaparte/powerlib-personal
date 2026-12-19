@@ -565,13 +565,13 @@ the returns `Πᵏ(p₀ + e)` stay in a ball where `‖y w‖ ≤ c ‖w‖` and
       a ≤ k * ‖X (τ (nsCycle 0 + e) + 2 * Real.pi * k) - nsCycle 0‖ ^ m ∧
         (k : ℝ) * ‖X (τ (nsCycle 0 + e) + 2 * Real.pi * k) - nsCycle 0‖ ^ m ≤ b :=
     hrate.mono fun k hk => by rw [← hXk]; exact hk
-  obtain ⟨A, B, hA, hev'⟩ := ReturnRate.rate_between_returns hK hX hxs
+  have hev' := ReturnRate.rate_between_returns hK hX hxs
     (t := fun k : ℕ => τ (nsCycle 0 + e) + 2 * Real.pi * k) Real.two_pi_pos (fun k => by
       have e : τ (nsCycle 0 + e) + 2 * Real.pi * ((k + 1 : ℕ) : ℝ) -
           (τ (nsCycle 0 + e) + 2 * Real.pi * k) = 2 * Real.pi := by
         push_cast; ring
       exact ⟨e.ge, e.le⟩) ha hrate'
-  refine ⟨A, B, hA, hev'.mono fun k hk s hs => hk s ?_⟩
+  refine ⟨_, _, by positivity, hev'.mono fun k hk s hs => hk s ?_⟩
   simpa [Nat.cast_succ] using hs
 
 /-- A map `y = O(‖x‖^{k+1})` at `0` is bounded by `c ‖w‖` on a ball around `0`. -/
@@ -1459,12 +1459,12 @@ ball where the return time to the section is `2π`, and `k ‖xₖ‖^{2p} → L
     · rw [div_le_iff₀ hG0]
       nlinarith [hk'.1, mul_le_mul_of_nonneg_left hlo hk0]
     · nlinarith [hk'.2, mul_le_mul_of_nonneg_left hup hk0]
-  obtain ⟨A, B, hA, hev'⟩ := ReturnRate.rate_between_returns hK hX hxs
+  have hev' := ReturnRate.rate_between_returns hK hX hxs
     (t := fun k : ℕ => 2 * Real.pi * k) Real.two_pi_pos (fun k => by
       have e : 2 * Real.pi * ((k + 1 : ℕ) : ℝ) - 2 * Real.pi * k = 2 * Real.pi := by
         push_cast; ring
       exact ⟨e.ge, e.le⟩) (by positivity) hrate
-  refine ⟨A, B, hA, hev'.mono fun k hk s hs => hk s ?_⟩
+  refine ⟨_, _, by positivity, hev'.mono fun k hk s hs => hk s ?_⟩
   simpa [Nat.cast_succ] using hs
 
 /-- **The escape on the invariant plane** (`c > 0`). Let the return time be `2π` on the section
