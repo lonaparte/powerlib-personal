@@ -106,7 +106,9 @@ Model boundary.
   `|g|²` (`pump_norm_sq`), leaving `S`, and `S` reduces to `D₀ Q` with `Q` explicit in
   `1/τ = (X_d + X_e)/((X'_d + X_e)T'_{d0})`, `σ`, `ν`, `ω₀K₁δ/(2H)` and `cot δ₀`
   (`thresholdSign_eq`); `σ` and `ν` are kept as the Hopf data (`σ = 1/τ + D₀/(2H)`,
-  `ν² = ω₀K₁/(2H) + D₀/(2Hτ)`). `Q` takes both signs; its sign is decided in the plane
+  `ν² = ω₀K₁/(2H) + D₀/(2Hτ)`; eliminated with `D₀` implicit in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedRaw.lean`: `(1/τ)² Q = A + B D₀/(2H)`,
+  `Loaded.thresholdQuad_raw`). `Q` takes both signs; its sign is decided in the plane
   `(x, t) = (ω₀K₁δ/(2H), cot δ₀)` by `machineQuad_sign`: `Q < 0` exactly where
   `(2a x + b t)² < (b² − 4ac) t² − 4aq` (between the branches of the hyperbola `Q = 0` when
   `b² > 4ac`), and `Q > 0` for every `x` where `(b² − 4ac) t² < 4aq` (e.g. `δ₀ = π/2`).
