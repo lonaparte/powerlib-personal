@@ -1149,5 +1149,6 @@ import theorem.ParametricResonance.HopfThreeState
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoaded
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedRaw
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedAllOrders
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedThird
 import theorem.ParametricResonance.OrbitMixedClosedForm
 import theorem.Dynamics.GlobalSolution

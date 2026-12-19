@@ -28,12 +28,16 @@ Scope.
   `D̂ > 0`, the threshold in closed form), and `Q = thresholdQuad = 0`.
 * The coefficients `Rₙ`, and with them every `κₖ`, are determined by the field
   (`SmoothAllOrders.jacobian_series_unique`); `κₖ` for `k ≥ 3` is not reduced to closed form, and
-  neither is `Δ₃` (the third-order jets of the machine, `y₃` by harmonic balance).
+  neither is `Δ₃` (`y₃` by harmonic balance, the third-order part `B₃` of the Jacobian); the
+  third-order jets of the field entering `h₃` are in closed form in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (`Loaded.fderiv3_point`,
+  `Loaded.smH3_point`).
 * Conclusions for all sufficiently small `ε > 0`; constants and radii are existential.
 
 Source: the open items of `theorem/PowerSystem/Synchronous/OneAxisFieldLoaded.lean` (Model
 boundary: "Not covered: `Δ₃` in closed form, `Q = Δ₃ = 0`");
-`SmoothAllOrders.smooth_orbit_all_orders`, `SmoothAllOrders.analytic_kappa_low`, `Loaded.orbit_at_threshold_third`, `Loaded.eigen_data`,
+`SmoothAllOrders.smooth_orbit_all_orders`, `SmoothAllOrders.analytic_kappa_low`,
+`Loaded.orbit_at_threshold_third`, `Loaded.eigen_data`,
 `BlockAveraging.modal_three`, `Loaded.pump_norm_sq`, `Loaded.thresholdSign_eq`.
 
 Results.
