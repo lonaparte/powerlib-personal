@@ -113,8 +113,11 @@ Model boundary.
   `(2a x + b t)² < (b² − 4ac) t² − 4aq` (between the branches of the hyperbola `Q = 0` when
   `b² > 4ac`), and `Q > 0` for every `x` where `(b² − 4ac) t² < 4aq` (e.g. `δ₀ = π/2`).
   On `Q = 0` the verdict is the sign of the third-order quantity `Δ₃`
-  (`orbit_at_threshold_third`), which is not reduced to closed form in the machine data.
-  Not covered: `Δ₃` in closed form, `Q = Δ₃ = 0`, detuning, AVR, PSS, saturation.
+  (`orbit_at_threshold_third`), which is not reduced to closed form in the machine data;
+  `Q = 0` at every order and the doubly degenerate case `Q = Δ₃ = 0` (decided by the first
+  nonvanishing coefficient `κₖ`, `k ≥ 3`, of the critical exponent) are in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedAllOrders.lean`.
+  Not covered: `Δ₃` and `κₖ` (`k ≥ 3`) in closed form, detuning, AVR, PSS, saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the
