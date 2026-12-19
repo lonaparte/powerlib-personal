@@ -101,9 +101,10 @@ planar return map directly):
   imply the `ε` bounds for `s² ≤ ε`, as `(4/s²)^p ≥ s^{−2p}`); they do not depend on a
   solution and are stated next to the `ε` bounds, read off the solution on `ℝ` from
   `p₀ + V x` (`Dynamics.exists_global_solution`: the cut-off field is globally Lipschitz);
-  between the returns before the
-  exit, `‖X(u) − x_*(u − t_i)‖` is comparable (one factor `G = e^{3πK}(‖V‖ + 1)(‖W‖ + 1)`) to
-  the transverse coordinate `‖W(Πⁱ⁺¹ ξ − p₀)‖ < s` of the last return (`flight_bounds`). For
+  between the returns before the exit, `‖X(u) − x_*(u)‖` (`x_* = nsCycle`, `2π`-periodic, so on
+  the plane the re-phased cycle `x_*(u − 2πi)` is the cycle itself) is comparable (one factor
+  `G = e^{3πK}(‖V‖ + 1)(‖W‖ + 1)`) to the transverse coordinate `‖W(Πⁱ ξ − p₀)‖ < s` of the last
+  return, on `[2πi, 2π(i + 1)]`, `i < T` (`flight_bounds`). For
   a start `ξ = p₀ + V x + y x` off the plane (`W ∘ y = 0`), `τ(ξ) = 2π − arg Z₁(ξ)`, the exit
   read at `t_e = τ(ξ) + 2π(T − 1)` lags `t*` by less than `max(2π, τ(ξ))`, and for `T = 1` by
   at least `τ(ξ) − (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))` (`exit_of_returns`), so `2π` would fail
@@ -165,7 +166,8 @@ item 1 (the `c > 0` clause stated on the invariant plane, an admissible surface,
 below `2π` for every `T` on the surface of the clause) and 2 (the discrete escape-time bounds
 on the plane without `ε`, from the bounds of `t*` and `T = ⌈t*/(2π)⌉`); H5m, item 1 (those
 bounds, `T > 0` and `τ = 2π` stated without a solution `X`, by the two-sided global existence
-`Dynamics.exists_global_solution`).
+`Dynamics.exists_global_solution`) and 2 (the flight bounds on the plane against `nsCycle u`
+itself, one clause for every return `i < T`).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -1487,8 +1489,10 @@ up to the exit they stay on the plane, so `Q₁ T`, `Q₂ T` hold for the exits 
 `‖x‖^{−2p} − s^{−2p} ≤ 4πpc T` and `4πpc (1 − s²)(T − 1) < ‖x‖^{−2p} − s^{−2p}`, stated
 without `X` (a solution on `ℝ` exists, `Dynamics.exists_global_solution`, the cut-off field
 being globally Lipschitz), as are `T > 0` and `τ(p₀ + V x) = 2π`; and between the returns
-before the exit the deviation from the re-phased cycle is comparable to the transverse coordinate
-of the last return (`flight_bounds`, `G = e^{3πK} (‖V‖ + 1) (‖W‖ + 1)`). -/
+before the exit the deviation from the cycle, `‖X(u) − x_*(u)‖` on `[2πi, 2π(i + 1)]`, `i < T`
+(the re-phased cycle `x_*(u − 2πi)` is `x_*(u)`, `x_*` being `2π`-periodic), is comparable to
+the transverse coordinate `‖W(Πⁱ(p₀ + V x) − p₀)‖` of the last return (`flight_bounds`,
+`G = e^{3πK} (‖V‖ + 1) (‖W‖ + 1)`). -/
 @[tmio T, powerlib_foundation] private theorem plane_escape {ω c : ℝ} {p : ℕ} (hp : 1 ≤ p)
     (hc : 0 < c) {K : NNReal}
     (hK : LipschitzWith K (LocalField.localField (fun _ => nsField ω c p) 6 0))
@@ -1538,16 +1542,12 @@ of the last return (`flight_bounds`, `G = e^{3πK} (‖V‖ + 1) (‖W‖ + 1)`)
           p * (2 * c) * (1 - s ^ 2) * tₑ ≤ (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
           tₑ ≤ 2 * Real.pi * T ∧ 2 * Real.pi * T < tₑ + 2 * Real.pi ∧
           T = ⌈tₑ / (2 * Real.pi)⌉₊) ∧
-        (∀ u ∈ Icc 0 (2 * Real.pi),
-          ‖x‖ ≤ Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) * ‖X u - nsCycle u‖ ∧
-          ‖X u - nsCycle u‖ ≤ Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) * ‖x‖) ∧
-        ∀ i : ℕ, i + 1 < T → ∀ u ∈ Icc (2 * Real.pi * (i + 1)) (2 * Real.pi * (i + 2)),
-          ‖nsW ((poincareMap hK τ)^[i + 1] (nsCycle 0 + nsV x) - nsCycle 0)‖ ≤
+        ∀ i < T, ∀ u ∈ Icc (2 * Real.pi * i) (2 * Real.pi * (i + 1)),
+          ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖ ≤
+            Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) * ‖X u - nsCycle u‖ ∧
+          ‖X u - nsCycle u‖ ≤
             Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) *
-              ‖X u - nsCycle (u - 2 * Real.pi * (i + 1))‖ ∧
-          ‖X u - nsCycle (u - 2 * Real.pi * (i + 1))‖ ≤
-            Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) *
-              ‖nsW ((poincareMap hK τ)^[i + 1] (nsCycle 0 + nsV x) - nsCycle 0)‖ := by
+              ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖ := by
   set F := poincareMap hK τ with hFdef
   set Fp : ℝ² → ℝ² := fun w => nsW (F (nsCycle 0 + nsV w) - nsCycle 0) with hFpdef
   set ξ := nsCycle 0 + nsV x with hξ
@@ -1623,16 +1623,11 @@ of the last return (`flight_bounds`, `G = e^{3πK} (‖V‖ + 1) (‖W‖ + 1)`)
         p * (2 * c) * (1 - s ^ 2) * tₑ ≤ (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
         tₑ ≤ 2 * Real.pi * T ∧ 2 * Real.pi * T < tₑ + 2 * Real.pi ∧
         T = ⌈tₑ / (2 * Real.pi)⌉₊) ∧
-      (∀ u ∈ Icc 0 (2 * Real.pi),
-        ‖x‖ ≤ Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) * ‖X u - nsCycle u‖ ∧
-        ‖X u - nsCycle u‖ ≤ Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) * ‖x‖) ∧
-      ∀ i : ℕ, i + 1 < T → ∀ u ∈ Icc (2 * Real.pi * (i + 1)) (2 * Real.pi * (i + 2)),
-        ‖nsW (F^[i + 1] ξ - nsCycle 0)‖ ≤
-          Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) *
-            ‖X u - nsCycle (u - 2 * Real.pi * (i + 1))‖ ∧
-        ‖X u - nsCycle (u - 2 * Real.pi * (i + 1))‖ ≤
-          Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) *
-            ‖nsW (F^[i + 1] ξ - nsCycle 0)‖ by
+      ∀ i < T, ∀ u ∈ Icc (2 * Real.pi * i) (2 * Real.pi * (i + 1)),
+        ‖nsW (F^[i] ξ - nsCycle 0)‖ ≤
+          Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) * ‖X u - nsCycle u‖ ∧
+        ‖X u - nsCycle u‖ ≤
+          Real.exp (K * (3 * Real.pi)) * (‖nsV‖ + 1) * (‖nsW‖ + 1) * ‖nsW (F^[i] ξ - nsCycle 0)‖ by
     -- the exact discrete bounds do not depend on the solution: one exists on `ℝ`
     obtain ⟨X₀, hX₀0, hX₀⟩ := Dynamics.exists_global_solution
       (f := fun _ => LocalField.localField (fun _ => nsField ω c p) 6 0)
@@ -1695,17 +1690,17 @@ of the last return (`flight_bounds`, `G = e^{3πK} (‖V‖ + 1) (‖W‖ + 1)`)
     linarith
   have hWy : ∀ w : ℝ², nsW ((fun _ : ℝ² => (0 : Fin 4 → ℝ)) w) = 0 := fun _ => map_zero nsW
   refine ⟨⟨hd1, hd2⟩, hXi, ⟨tₑ, q1, q2, q3, q4, q5, q6, hlo, hhi, hceil⟩,
-    fun u hu => ?_, fun i hi u hu => ?_⟩
-  · have h := flight_bounds hK hxc hX hWy hy hu.1 (by linarith [hu.2, Real.pi_pos])
-      (by rw [hX0, hξ]; simp)
-    simpa using h
-  · have hXi' : F^[i + 1] ξ = X (2 * Real.pi * (i + 1)) := by
-      rw [hXi (i + 1) hi.le]; push_cast; ring_nf
-    have h := flight_bounds hK hxc hX hWy (w := nsW (F^[i + 1] ξ - nsCycle 0)) (cy := 0)
-      (by simp) hu.1 (by linarith [hu.2, Real.pi_pos]) (by
-        rw [← hXi']; conv_lhs => rw [hpl (i + 1) hi.le]
-        simp)
-    simpa using h
+    fun i hi u hu => ?_⟩
+  -- the flight from the `i`-th return, against the cycle itself (`2π`-periodic)
+  have hper : nsCycle (u - 2 * Real.pi * i) = nsCycle u := by
+    rw [show u - 2 * Real.pi * i = u - i * (2 * Real.pi) by ring]
+    exact (nsCycle_periodic.nat_mul i).sub_eq u
+  have h := flight_bounds hK hxc hX hWy (w := nsW (F^[i] ξ - nsCycle 0)) (cy := 0)
+    (by simp) hu.1 (by linarith [hu.2, Real.pi_pos]) (by
+      rw [← hXi i hi.le]; conv_lhs => rw [hpl i hi.le]
+      simp)
+  rw [hper] at h
+  simpa using h
 
 /-- **The rate and the escape time at the cycles of `nsField ω c p`**, `p ≥ 1`. Let
 `μ = e^{2πiω}` with `μᵐ ≠ 1` for `1 ≤ m ≤ 2p + 2`. The cut-off field has a Poincaré map `Π`
@@ -1744,9 +1739,9 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   (`nsField_transverse_flow`), and `t* ≤ 2πT < t* + 2π`: the exit read at the returns lags `t*`
   by less than `2π` for every `T`, also `T = 1`, so `T = ⌈t*/(2π)⌉` (`plane_escape`; the exact
   discrete bounds are the bounds of `t*` read at `T`); before the exit the solution
-  stays near the cycle: with one `G > 0`, `‖x‖ ≤ G ‖X(u) − x_*(u)‖ ≤ G² ‖x‖` on `[0, 2π]` and
-  `‖w_{i+1}‖ ≤ G ‖X(u) − x_*(u − t_i)‖ ≤ G² ‖w_{i+1}‖` on `[t_i, t_i + 2π]`, `i + 1 < T`,
-  `t_i = 2π(i + 1)`, `w_j = W(Πʲ ξ − p₀)`, `‖w_j‖ < s` (`flight_bounds`);
+  stays near the cycle: with one `G > 0`, `‖w_i‖ ≤ G ‖X(u) − x_*(u)‖ ≤ G² ‖w_i‖` on
+  `[2πi, 2π(i + 1)]`, `i < T`, `w_i = W(Πⁱ ξ − p₀)` (`w₀ = x`, `‖w_i‖ < s`; the re-phased
+  cycle `x_*(u − 2πi)` is `x_*(u)` by `2π`-periodicity) (`flight_bounds`);
 * `c < 0`, **on the invariant plane and in continuous time**: there is `δ > 0` such that for
   `0 < ‖x‖ < δ` the returns of `p₀ + V x` stay on the plane with the same rate, and every
   solution `X` on `ℝ` of the cut-off field from `p₀ + V x` has `Πᵏ(p₀ + V x) = X(2πk)` and, for
@@ -1838,13 +1833,11 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
                 p * (2 * c) * (1 - s ^ 2) * tₑ ≤ (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
                 tₑ ≤ 2 * Real.pi * T ∧ 2 * Real.pi * T < tₑ + 2 * Real.pi ∧
                 T = ⌈tₑ / (2 * Real.pi)⌉₊) ∧
-              (∀ u ∈ Icc 0 (2 * Real.pi),
-                ‖x‖ ≤ G * ‖X u - nsCycle u‖ ∧ ‖X u - nsCycle u‖ ≤ G * ‖x‖) ∧
-              ∀ i : ℕ, i + 1 < T → ∀ u ∈ Icc (2 * Real.pi * (i + 1)) (2 * Real.pi * (i + 2)),
-                ‖nsW ((poincareMap hK τ)^[i + 1] (nsCycle 0 + nsV x) - nsCycle 0)‖ ≤
-                  G * ‖X u - nsCycle (u - 2 * Real.pi * (i + 1))‖ ∧
-                ‖X u - nsCycle (u - 2 * Real.pi * (i + 1))‖ ≤
-                  G * ‖nsW ((poincareMap hK τ)^[i + 1] (nsCycle 0 + nsV x) - nsCycle 0)‖) ∧
+              ∀ i < T, ∀ u ∈ Icc (2 * Real.pi * i) (2 * Real.pi * (i + 1)),
+                ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖ ≤
+                  G * ‖X u - nsCycle u‖ ∧
+                ‖X u - nsCycle u‖ ≤
+                  G * ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖) ∧
       (c < 0 → ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
         (∀ k, (poincareMap hK τ)^[k] (nsCycle 0 + nsV x) =
           nsCycle 0 + nsV (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + nsV x) - nsCycle 0))) ∧
