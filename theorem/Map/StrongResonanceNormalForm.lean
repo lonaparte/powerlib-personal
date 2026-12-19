@@ -563,8 +563,10 @@ ray read in the constructed coordinate `U = ev (nfSeq μ Pf 4).1 ∘ cplx`:
 `λ · quartic (−c₁/d) (U y) ≤ quartic (μ² c̄₁/d) (U y)`, while the orbits that stay in the closed
 sector (`quartic (μ² c̄₁/d) (U (Fʲ y)) ≤ λ · quartic (−c₁/d) (U (Fʲ y))` for every `j`) satisfy
 `‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²` (`‖Fᵏ y‖ = O(k^{−1/2})`), and, if `F` is continuous, such
-orbits exist from starts `y ≠ 0` arbitrarily close to `0` (for every `λ > 0`); `Λ < 0` ⇒ `0` is
-unstable (`StrongResonanceBoundary.resonance14_boundary` through `resonance14_nf14_of_jet`). -/
+orbits exist (for every `λ > 0`) from a start on every segment `cplx y = r ζ (1 + iτ)`,
+`|τ| ≤ 1`, across each fast half-ray `ℝ₊ ζ` (`(μ² c̄₁/d) ζ⁴ = 1`) at every small distance `r`;
+`Λ < 0` ⇒ `0` is unstable (`StrongResonanceBoundary.resonance14_boundary` through
+`resonance14_nf14_of_jet`). -/
 @[tmio T, powerlib_foundation] theorem resonance14_boundary_of_jet {F : ℝ² → ℝ²} {μ : ℂ}
     (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1) {Pf : MvPolynomial (Fin 2) ℂ}
     (hPf : OrdGE 2 (Pf - C μ * X 0))
@@ -592,13 +594,17 @@ unstable (`StrongResonanceBoundary.resonance14_boundary` through `resonance14_nf
                 (-nf14Coeff μ Pf 2 1 / nf14Coeff μ Pf 0 3)
                 (ev (nfSeq μ Pf 4).1 (Map.cplx (F^[j] y)))) → ∀ k : ℕ,
               ‖F^[k] y‖ ^ 2 * (1 + A * k * ‖y‖ ^ 2) ≤ B * ‖y‖ ^ 2) ∧
-          (Continuous F → ∀ lam > 0, ∀ ε > 0, ∃ y : ℝ², y ≠ 0 ∧ ‖y‖ < ε ∧ ∀ j : ℕ,
+          (Continuous F → ∀ lam > 0, ∃ r₁ > 0, ∀ ζ : ℂ,
+            μ ^ 2 * conj (nf14Coeff μ Pf 2 1) / nf14Coeff μ Pf 0 3 * ζ ^ 4 = 1 →
+            ∀ r : ℝ, 0 < r → r < r₁ → ∃ τ ∈ Set.Icc (-1 : ℝ) 1, ∀ j : ℕ,
             StrongResonanceBoundary.quartic
                 (μ ^ 2 * conj (nf14Coeff μ Pf 2 1) / nf14Coeff μ Pf 0 3)
-                (ev (nfSeq μ Pf 4).1 (Map.cplx (F^[j] y))) ≤
+                (ev (nfSeq μ Pf 4).1 (Map.cplx
+                  (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)))))) ≤
               lam * StrongResonanceBoundary.quartic
                 (-nf14Coeff μ Pf 2 1 / nf14Coeff μ Pf 0 3)
-                (ev (nfSeq μ Pf 4).1 (Map.cplx (F^[j] y))))) ∧
+                (ev (nfSeq μ Pf 4).1 (Map.cplx
+                  (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)))))))) ∧
       (StrongResonanceBoundary.r14BoundaryCoeff (nf14Coeff μ Pf 2 1) (nf14Coeff μ Pf 0 3)
         (nf14Coeff μ Pf 3 2) (nf14Coeff μ Pf 1 4) (nf14Coeff μ Pf 5 0) < 0 →
         Map.Unstable F 0) := by
