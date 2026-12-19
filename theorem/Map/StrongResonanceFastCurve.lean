@@ -75,31 +75,6 @@ section Lipschitz
 
 variable {A κ p q s : ℂ}
 
-/-- `‖aⁱ − bⁱ‖ ≤ i ρ^{i−1} ‖a − b‖` on the closed ball of radius `ρ`. -/
-@[tmio T, powerlib_foundation] private theorem norm_pow_sub_le {a b : ℂ} {ρ : ℝ} (ha : ‖a‖ ≤ ρ)
-    (hb : ‖b‖ ≤ ρ) (i : ℕ) : ‖a ^ i - b ^ i‖ ≤ i * ρ ^ (i - 1) * ‖a - b‖ := by
-  have hρ : 0 ≤ ρ := (norm_nonneg a).trans ha
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    have e : a ^ (i + 1) - b ^ (i + 1) = a * (a ^ i - b ^ i) + (a - b) * b ^ i := by ring
-    rw [e]
-    have h1 : ‖a * (a ^ i - b ^ i)‖ ≤ ρ * (i * ρ ^ (i - 1) * ‖a - b‖) := by
-      rw [norm_mul]; exact mul_le_mul ha ih (norm_nonneg _) hρ
-    have h2 : ‖(a - b) * b ^ i‖ ≤ ‖a - b‖ * ρ ^ i := by
-      rw [norm_mul, norm_pow]
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hb i) (norm_nonneg _)
-    have h3 : ρ * (i * ρ ^ (i - 1)) = i * ρ ^ i := by
-      rcases Nat.eq_zero_or_pos i with h | h
-      · subst h; simp
-      · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt h
-        simp only [Nat.zero_add, Nat.add_sub_cancel]; push_cast; ring
-    calc ‖a * (a ^ i - b ^ i) + (a - b) * b ^ i‖ ≤ ρ * (i * ρ ^ (i - 1) * ‖a - b‖) +
-          ‖a - b‖ * ρ ^ i := (norm_add_le _ _).trans (add_le_add h1 h2)
-      _ = ((i + 1 : ℕ) : ℝ) * ρ ^ (i + 1 - 1) * ‖a - b‖ := by
-        rw [Nat.add_sub_cancel, show ρ * (i * ρ ^ (i - 1) * ‖a - b‖) =
-          ρ * (i * ρ ^ (i - 1)) * ‖a - b‖ by ring, h3]; push_cast; ring
-
 /-- `‖aⁱ āʲ − bⁱ b̄ʲ‖ ≤ (i + j) ρ^{i+j−1} ‖a − b‖` on the closed ball of radius `ρ`. -/
 @[tmio T, powerlib_foundation] private theorem norm_mono_sub_le {a b : ℂ} {ρ : ℝ} (ha : ‖a‖ ≤ ρ)
     (hb : ‖b‖ ≤ ρ) (i j : ℕ) :
@@ -108,8 +83,8 @@ variable {A κ p q s : ℂ}
   have e : a ^ i * conj a ^ j - b ^ i * conj b ^ j =
       (a ^ i - b ^ i) * conj a ^ j + b ^ i * (conj a ^ j - conj b ^ j) := by ring
   have hc : ‖conj a - conj b‖ = ‖a - b‖ := by rw [← map_sub, Complex.norm_conj]
-  have h1 := norm_pow_sub_le ha hb i
-  have h2 := norm_pow_sub_le (a := conj a) (b := conj b) (ρ := ρ)
+  have h1 := NeimarkSackerHigher.norm_pow_sub_pow_le ha hb i
+  have h2 := NeimarkSackerHigher.norm_pow_sub_pow_le (x := conj a) (y := conj b) (M := ρ)
     (by rw [Complex.norm_conj]; exact ha) (by rw [Complex.norm_conj]; exact hb) j
   rw [hc] at h2
   have k1 : ‖(a ^ i - b ^ i) * conj a ^ j‖ ≤ i * ρ ^ (i + j - 1) * ‖a - b‖ := by
