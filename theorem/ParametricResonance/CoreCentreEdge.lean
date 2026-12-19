@@ -80,8 +80,11 @@ Scope.
   `ρ(E) < 1`; the cores `BlockAveraging.fullN 0 0 ω A_s A₁ B 0 ε` and the physical systems
   `BlockAveraging.physJ` (`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`); statements for all
   sufficiently small `ε > 0`.
-* Not covered: `Re aₖ = 0` for every `k ≥ 2` with some `harmK D n > 0` first (no order
-  decides); `harmK D n = 0` for every `n`. The degenerate edge
+* `Re aₖ = 0` for every `k ≥ 2` with some `harmK D n > 0` first (no order decides) is the
+  flat modulus (`pair_branch_flat`, `core_centre_edge_flat`): `det C = 1` exactly, a simple
+  non-real pair on the unit circle, the rest inside. Not covered: `harmK D n = 0` for every `n`
+  (`det F ≡ 0`: an exact multiplier `−1`; not derived here), and the physical-coordinates form
+  of `core_centre_edge_flat`. The degenerate edge
   `a₁ = b₁ = 0` (`G₁ = 0`) is included: there `secondM D = 0` and
   `thirdK D = |a₂|² − |b₂|² = det G₂`, so `G₂` decides as `G₁` does at first order (parts 4
   and 5 with `n = 2`, `k = 1`; `ZeroDamping.core_zero_damping` for `Re a₂ > 0`), with the higher
@@ -109,6 +112,9 @@ Results.
 * `edge_jury_third`, `block_edge_third` — the next order for `tr G₂ = 0`, `mixedDet(G₁, G₂) > 0`.
 * `edge_jury_fourth`, `block_edge_fourth` — the fourth order for `mixedDet(G₁, G₂) = 0`.
 * `real_branch` — a real critical multiplier `< −1` from the first nonzero `δₙ < 0`.
+* `pair_branch_flat`, `core_centre_edge_flat` — every modulus coefficient zero with the first
+  nonzero `δₙ > 0` (cores: `Re aₖ = 0` for all `k`, the first nonzero `harmK D n > 0`): a simple
+  non-real pair on the unit circle, every other multiplier inside.
 * `block_edge` — the block monodromy on the edge.
 * `core_centre_edge`, `physical_centre_edge` — cores and physical coordinates.
 
@@ -1099,6 +1105,129 @@ an eigenvalue of `Φ(ε)` of modulus `> 1` for all small `ε > 0` (the critical 
   · rw [hsp]; exact Or.inl hr'
   · rwa [Complex.norm_real, Real.norm_eq_abs]
 
+open CriticalBranch (tc mtc effCoeff detCoeff) in
+/-- **The flat modulus: a pair on the unit circle.** For `Φ(ε)` as in `ZeroDamping.pair_branch`
+(entries analytic at `0`, `Φ(0) = diag(−I, E)`, `ρ(E) < 1`, `τ₀ = 0`) with the first nonzero
+Taylor coefficient of the determinant of the effective matrix positive (`δ₀ = … = δₙ₋₁ = 0 <
+δₙ`) and every modulus coefficient zero (`τₖ + δₖ₋₁ = 0` for all `k ≥ 1`, the case no order of
+`ZeroDamping.pair_branch` decides): for all small `ε > 0` the critical block has `det C = 1`
+exactly (`det C − 1 = ε m(ε)` with `m` analytic and every Taylor coefficient zero,
+`CriticalBranch.eventually_eq_zero_of_tc`) and `|tr C| < 2`, so every multiplier lies in the
+closed unit disc, there is a non-real multiplier of modulus one, and the multipliers on the
+circle are one simple (semisimple) non-real pair `μ, μ̄`: neither asymptotic stability nor
+Floquet instability. -/
+@[tmio T, powerlib_foundation] theorem pair_branch_flat
+    {Φ : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} {E : Matrix Y Y ℝ}
+    (hΦ : ∀ i j, AnalyticAt ℝ (fun ε => Φ ε i j) 0) (h0 : Φ 0 = fromBlocks (-1) 0 0 E)
+    (hρ : spectralRadius ℂ (E.map (algebraMap ℝ ℂ)) < 1)
+    (hτ0 : (effCoeff (mtc Φ) 0).trace = 0) {n : ℕ}
+    (hδ : ∀ j < n, detCoeff (effCoeff (mtc Φ)) j = 0) (hδn : 0 < detCoeff (effCoeff (mtc Φ)) n)
+    (hk : ∀ j, 1 ≤ j →
+      (effCoeff (mtc Φ) j).trace + detCoeff (effCoeff (mtc Φ)) (j - 1) = 0) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), (∀ μ ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1) ∧
+      (∃ μ ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), ‖μ‖ = 1 ∧ μ.im ≠ 0) ∧
+      ∀ μ ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
+        (∀ μ' ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
+        ∀ v : Fin 2 ⊕ Y → ℂ, ((Φ ε).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
+          ((Φ ε).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
+  obtain ⟨-, -, -, -, hE, -⟩ :=
+    BlockDecoupling.riccati_eventually (Z := Fin 2) hρ le_rfl le_rfl le_rfl le_rfl
+  obtain ⟨X, F, -, hFa, hric, hCF, hFc, hS'c, hS'0⟩ := CriticalBranch.effective_family hΦ h0 hE
+  obtain ⟨hτa, hδa, hcoef⟩ := FourthOrderIdentification.tc_trace_det hFa
+  have hFc' : mtc F = effCoeff (mtc Φ) := funext hFc
+  set τ : ℝ → ℝ := fun ε => (F ε).trace with hτdef
+  set δ : ℝ → ℝ := fun ε => (F ε).det with hδdef
+  have hτc : ∀ j, tc τ j = (effCoeff (mtc Φ) j).trace := fun j => by
+    rw [(hcoef j).1, hFc']
+  have hδc : ∀ j, tc δ j = detCoeff (effCoeff (mtc Φ)) j := fun j => by
+    rw [(hcoef j).2, hFc']
+  -- `1 − det C = −ε m(ε)` with every Taylor coefficient of `m` zero: `det C = 1`
+  set m : ℝ → ℝ := fun ε => τ ε + ε * δ ε with hmdef
+  have hma : AnalyticAt ℝ m 0 := hτa.add (analyticAt_id.mul hδa)
+  have hmc : ∀ j, tc m j = 0 := by
+    intro j
+    rcases Nat.eq_zero_or_pos j with rfl | hj
+    · rw [hmdef, CriticalBranch.tc_add (f := τ) (g := fun ε => ε * δ ε) hτa
+        (analyticAt_id.mul hδa), CriticalBranch.tc_id_mul_zero, hτc, hτ0, add_zero]
+    · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+      rw [hmdef, CriticalBranch.tc_add (f := τ) (g := fun ε => ε * δ ε) hτa
+        (analyticAt_id.mul hδa), CriticalBranch.tc_id_mul hδa, hτc, hδc]
+      have := hk (i + 1) (by omega)
+      rwa [Nat.add_sub_cancel] at this
+  have hmz := CriticalBranch.eventually_eq_zero_of_tc hma hmc
+  have hδp : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < δ ε :=
+    CriticalBranch.eventually_pos_of_tc hδa (k := n) (fun j hj => by rw [hδc]; exact hδ j hj)
+      (by rw [hδc]; exact hδn)
+  have hlim : Filter.Tendsto (fun ε => ε * τ ε) (𝓝 0) (𝓝 0) := by
+    have h := (Filter.tendsto_id (x := 𝓝 (0 : ℝ))).mul hτa.continuousAt.tendsto
+    simpa using h
+  have hsmall : ∀ᶠ ε in 𝓝 (0 : ℝ), -1 < ε * τ ε :=
+    hlim.eventually (lt_mem_nhds (by norm_num : (-1 : ℝ) < 0))
+  obtain ⟨c, η, -, hc1, hη, hin⟩ := BlockDecoupling.lower_block_inside hρ
+  have hSn : ∀ᶠ ε in 𝓝 (0 : ℝ),
+      ‖(Φ ε).toBlocks₂₂ + X ε * (Φ ε).toBlocks₁₂ - E‖ ≤ η := by
+    have h := hS'c.eventually (Metric.closedBall_mem_nhds _ hη)
+    filter_upwards [h] with ε hε
+    rw [dist_eq_norm, hS'0] at hε
+    exact hε
+  have hC : ∀ ε, ((Φ ε).toBlocks₁₁ - (Φ ε).toBlocks₁₂ * X ε).det = 1 + ε * m ε ∧
+      ((Φ ε).toBlocks₁₁ - (Φ ε).toBlocks₁₂ * X ε).trace = -2 - ε * τ ε := fun ε => by
+    rw [hCF ε, hmdef, hτdef, hδdef]
+    constructor
+    · simp [Matrix.det_fin_two, Matrix.trace_fin_two]; ring
+    · simp [Matrix.trace_fin_two]; ring
+  filter_upwards [nhdsWithin_le_nhds hmz, hδp, nhdsWithin_le_nhds hsmall,
+    nhdsWithin_le_nhds hric, nhdsWithin_le_nhds hSn, self_mem_nhdsWithin] with
+    ε hm hδε hsm hr hs (hε : 0 < ε)
+  set Cm := (Φ ε).toBlocks₁₁ - (Φ ε).toBlocks₁₂ * X ε with hCm
+  obtain ⟨hd, ht⟩ := hC ε
+  rw [hm, mul_zero, add_zero] at hd
+  -- `τ = −εδ`: `tr C = −2 + ε²δ ∈ (−2, −1)`
+  have hτε : τ ε = -(ε * δ ε) := by
+    have : τ ε + ε * δ ε = 0 := hm
+    linarith
+  have htr1 : -2 < Cm.trace := by
+    rw [ht, hτε]; have : 0 < ε * (ε * δ ε) := by positivity
+    linarith
+  have htr2 : Cm.trace < -1 := by rw [ht]; linarith
+  have hdisc : Cm.trace ^ 2 < 4 * Cm.det := by rw [hd]; nlinarith
+  have hsp : spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)) =
+      spectrum ℂ (Cm.map (algebraMap ℝ ℂ)) ∪
+        spectrum ℂ (((Φ ε).toBlocks₂₂ + X ε * (Φ ε).toBlocks₁₂).map (algebraMap ℝ ℂ)) := by
+    conv_lhs => rw [← Matrix.fromBlocks_toBlocks (Φ ε)]
+    exact BlockDecoupling.spectrum_decoupled _ _ _ _ hr
+  have hcp : ((Φ ε).map (algebraMap ℝ ℂ)).charpoly = (Cm.map (algebraMap ℝ ℂ)).charpoly *
+      (((Φ ε).toBlocks₂₂ + X ε * (Φ ε).toBlocks₁₂).map (algebraMap ℝ ℂ)).charpoly := by
+    conv_lhs => rw [← Matrix.fromBlocks_toBlocks (Φ ε)]
+    exact BlockDecoupling.charpoly_decoupled_complex _ _ _ _ hr
+  have hinS : ∀ μ ∈ spectrum ℂ
+      (((Φ ε).toBlocks₂₂ + X ε * (Φ ε).toBlocks₁₂).map (algebraMap ℝ ℂ)), ‖μ‖ < 1 :=
+    fun μ hμ => (hin _ hs μ hμ).trans hc1
+  refine ⟨fun μ hμ => ?_, ?_, pair_of_split hcp hdisc hinS⟩
+  · rw [hsp] at hμ
+    rcases hμ with hμ | hμ
+    · refine Periodic.norm_le_one_of_abs_trace_le (by rw [hd]; norm_num) (by rw [hd]) ?_ hμ
+      rw [abs_of_neg (by linarith), hd]; linarith
+    · exact (hinS μ hμ).le
+  · -- the root `tr/2 + i √(1 − tr²/4)` of `μ² − tr μ + 1`
+    set a := Cm.trace / 2 with ha
+    have hb : 0 < 1 - a ^ 2 := by rw [ha]; nlinarith
+    set μ : ℂ := ⟨a, Real.sqrt (1 - a ^ 2)⟩ with hμdef
+    have him : μ.im ≠ 0 := (Real.sqrt_pos.2 hb).ne'
+    have hroot : μ ∈ spectrum ℂ (Cm.map (algebraMap ℝ ℂ)) := by
+      rw [Periodic.mem_spectrum_iff_root, hd]
+      have hs3 : √(1 - a * a) * √(1 - a * a) = 1 - a * a :=
+        Real.mul_self_sqrt (by nlinarith)
+      have htr : Cm.trace = 2 * a := by rw [ha]; ring
+      apply Complex.ext <;> simp [pow_two, hμdef, Complex.mul_re, Complex.mul_im, htr]
+      · rw [hs3]; ring
+      · ring
+    refine ⟨μ, by rw [hsp]; exact Or.inl hroot, ?_, him⟩
+    have h2 := Periodic.sq_norm_eq_det_of_im_ne_zero hroot him
+    rw [hd] at h2
+    have h0 : 0 ≤ ‖μ‖ := norm_nonneg _
+    nlinarith
+
 /-! ## Cores and physical coordinates -/
 
 /-- The conclusion of `pair_of_split` (one simple non-real pair on or outside the unit circle)
@@ -1317,6 +1446,92 @@ Floquet instability. -/
     filter_upwards [h] with ε hε
     rw [FourthOrderIdentification.frame_eq_monodromy 0 0 hω As A B ε] at hε
     exact hε
+
+/-- **The centre's edge with every damping coefficient zero.** For `fullN 0 0 ω A_s A₁ B 0 ε`
+(`ω > 0`, `T = 2π/ω`, `ρ(e^{TA_s}) < 1`) with harmonic data `D`, `Re a₁ = 0`, `|b₁| = |a₁|`,
+`harmK D 1 = … = harmK D (n−1) = 0 < harmK D n` and `Re aₖ = 0` for every `k ≥ 2` (the case
+left open by part 4 of `core_centre_edge`: no order decides): for all small `ε > 0` every Floquet
+multiplier lies in the closed unit disc, there is a non-real multiplier of modulus one, and the
+multipliers on the unit circle are one simple non-real pair `μ, μ̄`, semisimple
+(`pair_branch_flat`; the modulus coefficients `τₖ + δₖ₋₁ = 2T Re a_{k+1}` all vanish,
+`ZeroDamping.modulus_coeff_harmonic`). The core is neither asymptotically stable nor Floquet
+unstable. -/
+@[tmio T, powerlib_foundation] theorem core_centre_edge_flat {ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
+    (hre : (coreData ω As A B).a1.re = 0)
+    (hab : ‖(coreData ω As A B).b1‖ = ‖(coreData ω As A B).a1‖) {n : ℕ}
+    (hK : ∀ i, 1 ≤ i → i < n → harmK (coreData ω As A B) i = 0)
+    (hpos : 0 < harmK (coreData ω As A B) n)
+    (hall : ∀ j, 2 ≤ j → (aS (coreData ω As A B) j).re = 0) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      (∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1) ∧
+      (∃ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), ‖μ‖ = 1 ∧ μ.im ≠ 0) ∧
+      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
+        (∀ μ' ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
+        ∀ v : Fin 2 ⊕ Y → ℂ, ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
+          ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+            (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
+  set D := coreData ω As A B with hD
+  set T := 2 * Real.pi / ω with hTdef
+  have hT : 0 < T := by positivity
+  obtain ⟨MF, -, hM⟩ := BlockAveraging.exists_bound_Fzc 0 0 ω hT.le As A B
+  set F := BlockAveraging.Fzc 0 0 ω T As A B with hF
+  obtain ⟨hΨ, hmtc, hΨ0⟩ := BlockAllOrders.frame_family hM hT.le (BlockAveraging.expS As T)
+  have hmono : ∀ ε, fromBlocks (-1) 0 0 (BlockAveraging.expS As T) *
+      Periodic.monodromy (fun t => ε • F t) T 0 =
+      Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) T 0 := fun ε =>
+    FourthOrderIdentification.frame_eq_monodromy 0 0 hω As A B ε
+  have hφ : CriticalBranch.mtc (fun ε => fromBlocks (-1) 0 0 (BlockAveraging.expS As T) *
+      Periodic.monodromy (fun t => ε • F t) T 0) =
+      BlockAllOrders.frameCoeff F T (BlockAveraging.expS As T) := funext hmtc
+  have hB0 := ZeroDamping.add_fromBlocks_slowFlow_zero B
+  have hreall : ∀ j, 1 ≤ j → (aS D j).re = 0 := fun j hj => by
+    rcases Nat.lt_or_ge j 2 with h2 | h2
+    · obtain rfl : j = 1 := by omega
+      rw [(BlockAllOrdersHarmonic.cS_low D).2.2.2.1, hre]
+    · exact hall j h2
+  have hτ0 : (CriticalBranch.effCoeff (CriticalBranch.mtc fun ε =>
+      fromBlocks (-1) 0 0 (BlockAveraging.expS As T) *
+        Periodic.monodromy (fun t => ε • F t) T 0) 0).trace = 0 := by
+    rw [hφ, AllOrdersIdentification.frame_trace_zero (s := 0) (d := 0) hω As A B hρ, hB0,
+      ← hD, hre]
+    simp
+  obtain ⟨h0, -, -, -⟩ := AllOrdersIdentification.harmK_low D
+  have hKall : ∀ i < n, harmK D i = 0 := fun i hi => by
+    rcases Nat.eq_zero_or_pos i with rfl | hi1
+    · rw [h0, hab, sub_self]
+    · exact hK i hi1 hi
+  obtain ⟨hiff, hlast⟩ := AllOrdersIdentification.frame_detCoeff_harmonic (s := 0) (d := 0) hω
+    As A B hρ n
+  simp only [hB0, ← hD, ← hTdef, ← hF] at hiff hlast
+  have hk : ∀ j, 1 ≤ j → (CriticalBranch.effCoeff (CriticalBranch.mtc fun ε =>
+      fromBlocks (-1) 0 0 (BlockAveraging.expS As T) *
+        Periodic.monodromy (fun t => ε • F t) T 0) j).trace +
+      CriticalBranch.detCoeff (CriticalBranch.effCoeff (CriticalBranch.mtc fun ε =>
+        fromBlocks (-1) 0 0 (BlockAveraging.expS As T) *
+          Periodic.monodromy (fun t => ε • F t) T 0)) (j - 1) = 0 := by
+    intro j hj1
+    have hid := fun i (hi : i < j + 1) =>
+      AllOrdersIdentification.frame_eq_harmonic (s := 0) (d := 0) hω As A B hρ (j + 1) hi
+    simp only [hB0, ← hD, ← hTdef, ← hF] at hid
+    obtain ⟨-, htop⟩ := ZeroDamping.modulus_coeff_harmonic D hT.le hj1
+      fun i hi1 _ => hreall i hi1
+    rw [hφ, (hid j (by omega)).1, (hid (j - 1) (by omega)).2, htop, hreall (j + 1) (by omega),
+      mul_zero]
+  have h := pair_branch_flat hΨ hΨ0 hρ hτ0 (n := n)
+    (fun j hj => by rw [hφ]; exact hiff.mp hKall j hj)
+    (by rw [hφ, hlast hKall]; exact mul_pos (by positivity) hpos) hk
+  filter_upwards [h] with ε hε
+  rw [hmono ε] at hε
+  exact hε
+
 section Physical
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
