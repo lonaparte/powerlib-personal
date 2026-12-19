@@ -23,7 +23,10 @@ and the asymptotic phase `ψ` with `‖Pᵏ(p + e) − p − (V(rᵏ ψ e) + y(r
   is comparable to `‖w_k‖` once the algebraic part dominates.
 * **The escape time on `ℝⁿ`** (`ns_escape_of_candidate`): at `ρ_j > 0`, the centre coordinate of
   an orbit starting on the surface leaves every small punctured disc, on the surface, with the
-  exit-time bounds of `Map.NeimarkSackerEscape.escape_bounds`.
+  exit-time bounds of `Map.NeimarkSackerEscape.escape_bounds`; the surface contains every point
+  that ends orbit segments of every length in a small ball about `p` (the small full backward
+  orbits; `mem_surface_of_backward`, from the geometric shadowing by the asymptotic phase and the
+  `1`-Lipschitz `y`).
 * **The periodic orbit** (`ns_rate_of_jet`): the same rate and dichotomy for a map of `Fin n → ℝ`
   with the hypotheses of `NeimarkSackerHigherReduction.orbit_of_neimarkSacker_higher` on the
   Poincaré map `Π` (the successive returns `Πᵏ ξ` to the section), read on `ℝⁿ` by
@@ -36,7 +39,12 @@ Scope.
   power of the deflated map of norm below one, non-resonance `μᵐ ≠ 1`, `m ≤ N + 1`, the expansion
   of order `N`, a candidate of order `N` and the planar expansion `Pf` as hypotheses; they are
   constructed in `theorem/Periodic/NeimarkSackerJetCandidate.lean`). `y` is the surface of the
-  restricted map built there (a centre manifold of a cut-off map), not a canonical one.
+  restricted map built there (a centre manifold of a cut-off map), not a canonical one; the
+  escape theorems state the property that pins it down where the small full backward orbits fill
+  a neighbourhood of `p` on a surface (a repelling centre): it contains them. For `nsField`
+  (`c > 0`) the points of the invariant plane near `p` are such ends, so every surface with this
+  property, that of `ns_escape_of_jet` included, is the plane near `p`
+  (`NeimarkSackerCyclesRate.nsField_rate`).
 * The normal form is supplied by the caller: the theorems assert that `Pf` has one
   (`Map.NeimarkSackerHigher.exists_normalForm`) and give the rate and the escape time for every
   normal form `U, a, K` of `Pf`, so a caller who knows one in closed form (e.g. `Pf` itself already
@@ -52,7 +60,8 @@ Scope.
   `NeimarkSackerCyclesRate.nsField_rate`, from every start near the cycle); the escape time is
   that of the returns (`ns_escape_of_jet`; for `nsField`, whose invariant plane is an admissible
   surface, it is proved on that plane, also in continuous time, in
-  `NeimarkSackerCyclesRate.nsField_rate`). The return map of the flow examples `nsField` as a
+  `NeimarkSackerCyclesRate.nsField_rate`, where the surface of `ns_escape_of_jet` is shown to be
+  that plane near `p` for `c > 0`). The return map of the flow examples `nsField` as a
   function on the section is `NeimarkSackerCyclesReturnMap.nsField_returnMap`, and on the
   section it is the smooth Poincaré map of the cut-off field
   (`NeimarkSackerCyclesReturnMap.nsField_poincareMap`); the remaining hypotheses here (splitting,
@@ -65,11 +74,12 @@ normal form), §5.4 (the restricted map on the centre manifold); Carr, *Applicat
 Manifold Theory* (1981), Ch. 2 (the reduction principle and the asymptotic phase); the open items
 of `theorem/Map/NeimarkSackerRate.lean` and `theorem/Map/NeimarkSackerEscape.lean` (Scope: no rate
 for maps on `ℝⁿ` or for periodic orbits; "the reduction would carry it over through the
-restricted map, not formalized").
+restricted map, not formalized"); wave-14 brief H5m, item 3 (whether the surface of
+`ns_escape_of_jet` is the invariant plane for `nsField`: the small full backward orbits).
 
 Results.
 * Auxiliary: `tendsto_mul_pow_of_shadow`, `iterate_surface`, `restricted_normalForm`,
-  `iterate_euclidMap_sub` (private).
+  `mem_surface_of_backward`, `iterate_euclidMap_sub` (private).
 * **`ns_rate_of_candidate`**, **`ns_escape_of_candidate`** — the map on `ℝⁿ`.
 * **`ns_rate_of_jet`**, **`ns_escape_of_jet`** — the Poincaré map of a periodic orbit, in
   coordinates `Fin n → ℝ`.
@@ -376,6 +386,60 @@ expansion `Pf` has a normal form, and the invariant surface `x ↦ p + V x + y(x
           _ ≤ ‖W‖ * (C * ϑ ^ k * ‖e‖) := mul_le_mul_of_nonneg_left (hb k) (norm_nonneg _)
           _ = ‖W‖ * (C * ‖e‖) * ϑ ^ k := by ring
 
+/-- **The surface contains the small full backward orbits.** If every orbit segment of `P` that
+stays in the ball of radius `ρ` about `p` is shadowed at a geometric rate by an orbit on the
+`1`-Lipschitz surface `x ↦ p + V x + y(x)` (`W ∘ y = 0`, `W V = I`), then every point `q` that is
+the end `Pᵏ(p + e) = q` of such segments for every length `k` lies on the surface. -/
+@[tmio T, powerlib_foundation] private theorem mem_surface_of_backward {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
+    (hWV : ∀ x, W (V x) = x) {y : ℝ² → ℝⁿ} (hWy : ∀ x, W (y x) = 0) (hyL : LipschitzWith 1 y)
+    {r : ℝ² → ℝ²} {ψ : ℝⁿ → ℝ²} {C ϑ ρ : ℝ} (hϑ0 : 0 ≤ ϑ) (hϑ1 : ϑ < 1)
+    (hph : ∀ e k, (∀ j < k, ‖P^[j] (p + e) - p‖ < ρ) →
+      ‖P^[k] (p + e) - p - (V (r^[k] (ψ e)) + y (r^[k] (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖)
+    {q : ℝⁿ} (hq : ∀ k, ∃ e, (∀ j < k, ‖P^[j] (p + e) - p‖ < ρ) ∧ P^[k] (p + e) = q) :
+    q - p = V (W (q - p)) + y (W (q - p)) := by
+  set v := q - p with hv
+  set w := W v with hw
+  set B := (1 + (‖V‖ + 1) * ‖W‖) * (|C| * ρ) with hB
+  have hbd : ∀ k, ‖v - (V w + y w)‖ ≤ B * ϑ ^ (k + 1) := by
+    intro k
+    obtain ⟨e, he, hk⟩ := hq (k + 1)
+    have he0 : ‖e‖ < ρ := by simpa using he 0 (Nat.succ_pos k)
+    set a := r^[k + 1] (ψ e) with ha
+    set D := v - (V a + y a) with hD
+    have hD' : ‖D‖ ≤ |C| * ρ * ϑ ^ (k + 1) := by
+      have h := hph e (k + 1) he
+      rw [hk] at h
+      calc ‖D‖ ≤ C * ϑ ^ (k + 1) * ‖e‖ := h
+        _ ≤ |C| * ϑ ^ (k + 1) * ρ := by
+            have h1 : C * ϑ ^ (k + 1) ≤ |C| * ϑ ^ (k + 1) :=
+              mul_le_mul_of_nonneg_right (le_abs_self C) (pow_nonneg hϑ0 _)
+            have h2 : 0 ≤ |C| * ϑ ^ (k + 1) := mul_nonneg (abs_nonneg C) (pow_nonneg hϑ0 _)
+            nlinarith [norm_nonneg e]
+        _ = |C| * ρ * ϑ ^ (k + 1) := by ring
+    have hwa : w - a = W D := by rw [hD, map_sub, map_add, hWV, hWy, add_zero]
+    have hwa' : ‖w - a‖ ≤ ‖W‖ * ‖D‖ := by rw [hwa]; exact W.le_opNorm D
+    have hya : ‖y a - y w‖ ≤ ‖w - a‖ := by
+      have := hyL.norm_sub_le a w
+      rwa [NNReal.coe_one, one_mul, norm_sub_rev a w] at this
+    have hVa : ‖V (a - w)‖ ≤ ‖V‖ * ‖w - a‖ := by rw [norm_sub_rev w a]; exact V.le_opNorm _
+    have e : v - (V w + y w) = D + V (a - w) + (y a - y w) := by
+      rw [hD, map_sub]; abel
+    rw [e]
+    calc ‖D + V (a - w) + (y a - y w)‖ ≤ ‖D‖ + ‖V (a - w)‖ + ‖y a - y w‖ :=
+          (norm_add_le _ _).trans (by gcongr; exact norm_add_le _ _)
+      _ ≤ ‖D‖ + ‖V‖ * (‖W‖ * ‖D‖) + ‖W‖ * ‖D‖ := by
+          gcongr
+          · exact hVa.trans (mul_le_mul_of_nonneg_left hwa' (norm_nonneg _))
+          · exact hya.trans hwa'
+      _ = (1 + (‖V‖ + 1) * ‖W‖) * ‖D‖ := by ring
+      _ ≤ (1 + (‖V‖ + 1) * ‖W‖) * (|C| * ρ * ϑ ^ (k + 1)) := by gcongr
+      _ = B * ϑ ^ (k + 1) := by rw [hB]; ring
+  have ht : Tendsto (fun k : ℕ => B * ϑ ^ (k + 1)) atTop (𝓝 0) := by
+    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one hϑ0 hϑ1).comp (tendsto_add_atTop_nat 1)
+    simpa using h.const_mul B
+  have h0 : ‖v - (V w + y w)‖ ≤ 0 := ge_of_tendsto' ht hbd
+  exact sub_eq_zero.mp (norm_le_zero_iff.mp h0)
+
 /-- **The escape time of a map on `ℝⁿ` at a first positive radial coefficient.** Under the
 hypotheses of `NeimarkSackerHigherReduction.neimarkSacker_higher_of_candidate`, `Pf` has a normal
 form, and for the invariant surface `x ↦ p + V x + y(x)` of the restricted map and **every** normal
@@ -387,7 +451,9 @@ centre coordinate `w_i = W(Pⁱ(p + V x + y x) − p)` of the orbit leaves the p
 (`Pⁱ(p + V x + y x) = p + V w_i + y(w_i)`, `i ≤ T`) and
 `V(x)^{−j} − (4/s²)^j ≤ (1 + ε) j ρ_j T`, `(1 − ε) j ρ_j (T − 1) ≤ V(x)^{−j}`
 (`V = NeimarkSackerRate.nfSq U`, `Map.NeimarkSackerEscape.escape_bounds` for the restricted
-map). -/
+map). The surface contains the small full backward orbits: there is `ρ > 0` such that every `q`
+with `Pᵏ(p + e) = q` for orbit segments in the ball of radius `ρ` about `p` of every length `k`
+lies on it, `q − p = V(W(q − p)) + y(W(q − p))` (`mem_surface_of_backward`). -/
 @[tmio T, powerlib_foundation] theorem ns_escape_of_candidate {P : ℝⁿ → ℝⁿ}
     {p : ℝⁿ} {μ : ℂ} (hμ : ‖μ‖ = 1) {N : ℕ} (hN : 1 ≤ N)
     (hres : ∀ m : ℕ, 1 ≤ m → m ≤ N + 1 → μ ^ m ≠ 1)
@@ -406,6 +472,8 @@ map). -/
       fun x => ‖x‖ ^ (N + 1)) :
     ∃ y : ℝ² → ℝⁿ,
       (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧ (∀ x, W (y x) = 0) ∧
+      (∃ ρ > 0, ∀ q : ℝⁿ, (∀ k, ∃ e, (∀ j < k, ‖P^[j] (p + e) - p‖ < ρ) ∧ P^[k] (p + e) = q) →
+        q - p = V (W (q - p)) + y (W (q - p))) ∧
       (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ),
         OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
         (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1))) ∧
@@ -425,9 +493,10 @@ map). -/
               y (W (P^[i] (p + (V x + y x)) - p))) ∧
             (nfSq U x ^ j)⁻¹ - (4 / s ^ 2) ^ j ≤ (1 + ε) * (j * radialCoeff a K j) * T ∧
             (1 - ε) * (j * radialCoeff a K j) * (T - 1) ≤ (nfSq U x ^ j)⁻¹ := by
-  obtain ⟨r, y, hNF, hF, -, hy, hWy, -, -, -, δ₃, hδ₃, ρ, -, hδρ, hcj, -⟩ := restricted_normalForm
-    hμ hN hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay hφ hφ0 hWφ hD hPf hs
-  refine ⟨y, hy, hWy, hNF, fun U a K hU ha0 hconjP j hj hjN hρj hpos ε hε hε1 => ?_⟩
+  obtain ⟨r, y, hNF, hF, -, hy, hWy, hyL, -, -, δ₃, hδ₃, ρ, hρ, hδρ, hcj, ψ, C, ϑ, hϑ0, hϑ1, -,
+    hph⟩ := restricted_normalForm hμ hN hres hP hPp hMV hWM hWV hm hLm hρ₀ hTay hφ hφ0 hWφ hD hPf hs
+  refine ⟨y, hy, hWy, ⟨ρ, hρ, fun q hq => mem_surface_of_backward hWV hWy hyL hϑ0 hϑ1 hph hq⟩, hNF,
+    fun U a K hU ha0 hconjP j hj hjN hρj hpos ε hε hε1 => ?_⟩
   obtain ⟨hstep, hconj⟩ := conj_of_expansion hPf hF hU hconjP
   obtain ⟨r₀, hr₀, hesc⟩ := escape_bounds hμ hU ha0 hstep hconj hj hjN hρj hpos hε hε1
   refine ⟨min r₀ δ₃, lt_min hr₀ hδ₃, fun s hs hsr x hx0 hxs => ?_⟩
@@ -655,7 +724,11 @@ for every `0 < ε < 1`: there is `r₀ > 0` such that for every radius `0 < s �
 punctured disc `0 < ‖w‖ < s`; at every exit time `T` the returns stayed on the surface
 (`i ≤ T`) and `V(x)^{−j} − (4/s²)^j ≤ (1 + ε) j ρ_j T`, `(1 − ε) j ρ_j (T − 1) ≤ V(x)^{−j}`
 (`V = NeimarkSackerRate.nfSq U`; `ns_escape_of_candidate` for `FlipOrbit.euclidMap F`,
-`NeimarkSackerHigherReduction.euclid_candidate`). -/
+`NeimarkSackerHigherReduction.euclid_candidate`). The surface contains the small full backward
+orbits: there is `ρ > 0` such that every `q` with `Fᵏ(p + e) = q` for orbit segments in the ball
+of radius `ρ` about `p` of every length `k` lies on it, `q − p = V(W(q − p)) + y(W(q − p))`; for
+`nsField` (`c > 0`) this makes it the invariant plane near `p`
+(`NeimarkSackerCyclesRate.nsField_rate`). -/
 @[tmio T, powerlib_foundation] theorem ns_escape_of_jet {F : (Fin n → ℝ) → Fin n → ℝ}
     {p : Fin n → ℝ} {Mm : Matrix (Fin n) (Fin n) ℝ} (hPp : F p = p)
     (hPD : HasStrictFDerivAt F (Matrix.toLin' Mm).toContinuousLinearMap p) {μ : ℂ}
@@ -676,6 +749,9 @@ punctured disc `0 < ‖w‖ < s`; at every exit time `T` the returns stayed on t
       =O[𝓝 0] fun x => ‖x‖ ^ (N + 1)) :
     ∃ y : ℝ² → (Fin n → ℝ),
       (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ N) ∧ (∀ x, W (y x) = 0) ∧
+      (∃ ρ > 0, ∀ q : Fin n → ℝ,
+        (∀ k, ∃ e, (∀ j < k, ‖F^[j] (p + e) - p‖ < ρ) ∧ F^[k] (p + e) = q) →
+        q - p = V (W (q - p)) + y (W (q - p))) ∧
       (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ),
         OrdGE 2 (U - MvPolynomial.X 0) ∧ a 0 = μ ∧ (∀ k, N ≤ 2 * k → a k = 0) ∧
         (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1))) ∧
@@ -697,8 +773,8 @@ punctured disc `0 < ‖w‖ < s`; at every exit time `T` the returns stayed on t
             (1 - ε) * (j * radialCoeff a K j) * (T - 1) ≤ (nfSq U x ^ j)⁻¹ := by
   obtain ⟨m, ρ, C', hm, hLm, hρ, hP', hPp', hTay', hMV', hWM', hWV', hφE', hφE0, hWφE, hDE,
     hsE⟩ := euclid_candidate hPp hPD hMV hWM hWV hL hS hρ₀ hTay hφ hφ0 hWφ hD hs
-  obtain ⟨yE, hyE, hWyE, hNF, hv⟩ := ns_escape_of_candidate hμ hN hres hP' hPp' hMV' hWM' hWV'
-    hm hLm hρ hTay' hφE' hφE0 hWφE hDE hPf hsE
+  obtain ⟨yE, hyE, hWyE, ⟨ρE, hρE, hback⟩, hNF, hv⟩ := ns_escape_of_candidate hμ hN hres hP'
+    hPp' hMV' hWM' hWV' hm hLm hρ hTay' hφE' hφE0 hWφE hDE hPf hsE
   set εL : ℝⁿ →L[ℝ] (Fin n → ℝ) := (εE : ℝⁿ →L[ℝ] (Fin n → ℝ)) with hεL
   set εS : (Fin n → ℝ) →L[ℝ] ℝⁿ := ((εE).symm : (Fin n → ℝ) →L[ℝ] ℝⁿ) with hεS
   have hWy : ∀ x, W (εE (yE x)) = 0 := fun x => hWyE x
@@ -715,7 +791,28 @@ punctured disc `0 < ‖w‖ < s`; at every exit time `T` the returns stayed on t
   have hW : ∀ v : Fin n → ℝ, (W.comp εL) ((εE).symm v) = W v := fun v => by
     show W (εE ((εE).symm v)) = W v
     rw [ContinuousLinearEquiv.apply_symm_apply]
-  refine ⟨fun x => εE (yE x), hy, hWy, hNF,
+  -- the small full backward orbits lie on the surface, read in the coordinates `Fin n → ℝ`
+  have hS1 : 0 < ‖εS‖ + 1 := by positivity
+  have hsurf : ∀ q : Fin n → ℝ, (∀ k, ∃ e, (∀ j < k, ‖F^[j] (p + e) - p‖ < ρE / (‖εS‖ + 1)) ∧
+      F^[k] (p + e) = q) → q - p = V (W (q - p)) + εE (yE (W (q - p))) := by
+    intro q hq
+    have h := hback ((εE).symm q) fun k => by
+      obtain ⟨e, he, hk⟩ := hq k
+      refine ⟨(εE).symm e, fun j hj => ?_, ?_⟩
+      · rw [hit e j]
+        calc ‖(εE).symm (F^[j] (p + e) - p)‖ ≤ ‖εS‖ * ‖F^[j] (p + e) - p‖ := εS.le_opNorm _
+          _ ≤ ‖εS‖ * (ρE / (‖εS‖ + 1)) := by
+              gcongr; exact (he j hj).le
+          _ < ρE := by
+              rw [mul_div_assoc', div_lt_iff₀ hS1]; nlinarith
+      · have h1 := hit e k
+        rw [hk, map_sub] at h1
+        exact sub_left_inj.mp h1
+    rw [← map_sub, hW] at h
+    have h' := congrArg εE h
+    simpa only [hεS, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, map_add,
+      ContinuousLinearEquiv.apply_symm_apply] using h'
+  refine ⟨fun x => εE (yE x), hy, hWy, ⟨ρE / (‖εS‖ + 1), div_pos hρE hS1, hsurf⟩, hNF,
     fun U a K hU ha0 hconjP j hj hjN hρj hpos ε hε hε1 => ?_⟩
   obtain ⟨r₀, hr₀, hesc⟩ := hv U a K hU ha0 hconjP j hj hjN hρj hpos ε hε hε1
   refine ⟨r₀, hr₀, fun s hs hsr x hx0 hxs => ?_⟩
