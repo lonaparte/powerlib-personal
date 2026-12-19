@@ -90,11 +90,15 @@ Scope.
   and `bG Gₘ 2` themselves converge, with explicit limits
   (`CoupledSecondCoeffs.coupled_two_tendsto`); at `j = 3`, and at every `j` when the harmonic
   order of the approximants is bounded, likewise (`CoupledSecondCoeffs.coupled_three_tendsto`,
-  `CoupledSecondCoeffs.coupled_bounded_tendsto`). Not covered: `Im aG Gₘ j`, `bG Gₘ j` for
-  `j ≥ 4` and unbounded harmonic order.
+  `CoupledSecondCoeffs.coupled_bounded_tendsto`). For unbounded harmonic order every `aG Gₘ j`,
+  `bG Gₘ j` converges when the modal remainder harmonics are bounded and Cauchy in `ℓ²`
+  (`CoupledUnboundedCoeffs.coeffs_tendsto_of_l2`). Not covered: that `ℓ²` hypothesis from
+  bounded pointwise convergence alone (Parseval for the approximants), for `j ≥ 4`.
 * A fixed finite truncation `|h| ≤ L` of the remainders does not give `harmG 3` exactly in
   general: `CoupledKappaTruncation.truncation_witness` has `harmG 3 = 8/((H−1)ω)` for `L ≥ H`
-  and `0` for `L < H`. The results above identify `κₖ` as a limit of truncations.
+  and `0` for `L < H`; at the level of the critical exponent `κ₃ = −(8π/3)/((H − 1)ω²)` for
+  `L ≥ H` and `κ₃ = 0` for `L < H` (`CoupledKappaTruncation.kappa_truncation_witness`). The
+  results above identify `κₖ` as a limit of truncations.
 * Generic mathematics; no model family.
 
 Source: the open items of `theorem/ParametricResonance/CoupledThirdOrder.lean` (Scope: "Only `Δ₃`

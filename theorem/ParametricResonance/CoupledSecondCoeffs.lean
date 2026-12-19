@@ -39,12 +39,14 @@ Scope.
 * Orders two and three. `CoupledAllOrders.coupled_harmG_tendsto` gives convergence of
   `harmG Gₘ j` and `Re a_{j+1}(Gₘ)` for every `j ≤ N`; the complex `a_j`, `b_j` themselves are
   covered here for `j ≤ 3` (`j = 1`: constant), with explicit limits, and for every `j` when the
-  harmonic order `Lₘ` of the approximants is bounded. Not covered: `Im a_j(Gₘ)`, `b_j(Gₘ)` for
-  `j ≥ 4` and unbounded `Lₘ`. From `j = 4` on they contain sums
+  harmonic order `Lₘ` of the approximants is bounded. From `j = 4` on they contain sums
   `∑_{|h| ≤ L} R̂_{0,h} (…) R̂_{0,−h}` over all harmonics, so no fixed truncation gives them
-  (`CoupledKappaTruncation.truncation_witness`);
-  convergence would need `ℓ²` estimates (Bessel's inequality for the approximants and the decay
-  `1/|m|` of the harmonic solve).
+  (`CoupledKappaTruncation.truncation_witness`). For unbounded `Lₘ` the `ℓ²` estimates (the decay
+  `1/|m|` of the harmonic solve, uniform bounds and `ℓ²`-Lipschitz bounds of every `a_j`, `b_j`)
+  and the convergence of every `a_j(Gₘ)`, `b_j(Gₘ)` when the modal kernels are bounded and Cauchy
+  in `ℓ²` are in `CoupledUnboundedCoeffs` (`CoupledUnboundedCoeffs.coeffs_tendsto_of_l2`). Not
+  covered: deriving that `ℓ²` hypothesis from bounded pointwise convergence of the approximants
+  (Parseval's identity for trigonometric polynomials), and explicit limits for `j ≥ 4`.
 
 Source: the wave-14 question of this library (convergence of the individual coefficients
 `aG`, `bG` along the approximation, left open by the report on
